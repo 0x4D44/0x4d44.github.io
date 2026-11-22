@@ -15,6 +15,7 @@ import {buildWaverleyCityGround,Footprints,LANDUSE,slopeOf} from './waverley-cit
 import {Streets,shopBand,shopTexture} from './waverley-city-shops.ts';
 import {nelsonMonument,nationalColumns,castleWalls,obelisk,stGilesCrown,governorsHouse,stoneShell,stonePyramid,crocketedPinnacle,scottArches,scottStatue,MONUMENT_OMIT_IDS,GOVERNORS_HOUSE} from './waverley-city-monuments.ts';
 import {unpackWaverleyScene} from '../../core/waverley-data.ts';
+import {WAVERLEY_STEPS_ROOF_ID} from './waverley-station.ts';
 import sceneFile from './data/waverley-scene.json' with {type:'json'};
 import data from './data/waverley-city.json' with {type:'json'};
 /** Grey-buff, not tan (lead, round 2). Each tint below is the target albedo over its texture's average colour, channel by channel, so
@@ -246,7 +247,10 @@ export function buildWaverleyCityLandmarks(ground:Pick<Terrain,'rangeUnder'|'hei
  // clear of every mapped building and roof outline, whichever element draws it.
  let cover:ReturnType<typeof buildWaverleyCityGround>|undefined;
  if(ground.extent&&ground.normalAt&&ground.stepIn){
-  cover=buildWaverleyCityGround(ground as Terrain,new Footprints([...scene().buildings,...scene().roofs].map(b=>ringOf(b.outer))));
+  // the Waverley Steps draw their own ground (W2's treads and plinths, waverley-frontage-steps.ts), cut below the drape's lift: the drape
+  // leaves their cover, as Perth's leaves its frontage
+  const steps=scene().roofs.find(r=>r.id===WAVERLEY_STEPS_ROOF_ID)?.outer;
+  cover=buildWaverleyCityGround(ground as Terrain,new Footprints([...scene().buildings,...scene().roofs].map(b=>ringOf(b.outer))),LANDUSE,steps?{cut:[steps]}:{});
   group.add(cover.group);stats.triangles+=cover.stats.triangles;stats.drawCalls+=cover.stats.drawCalls;
  }
  let disposed=false;

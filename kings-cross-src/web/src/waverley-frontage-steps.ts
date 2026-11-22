@@ -8,15 +8,22 @@
 // 1.8 m; the stair sits on the ground under it (never below the scene's ground anywhere across the strip), so its flights fall where
 // the ground falls; the west 55% is stair and the east part escalators (R-wv1-d2); the canopy 4.5 m over the highest tread within
 // 8 m, trees on every second landing, paint and glass tones.
+// The mall's side: R-wv1-d2 shows the mall's clad wall rising from the steps to the canopy along the edge the cover shares with the mall's
+// OSM outline (relation/1113940). ASSUMED: the wall stands in the cover's west 3% (about 0.2 m), its 1.2 m panels and their warm
+// timber-like tones (read off the photo; no brand or sign is drawn), and a stone plinth along either edge wherever the scene's ground,
+// which rounds the cutting off, would stand above a tread (the plinth tops it by 5 cm). The city drape (lifted 0.25 m) is cut out over
+// the cover (waverley-city.ts), so it never lies over the treads.
 import type {Pt} from '../../core/geo.ts';
 import type {Terrain} from '../../core/terrain.ts';
 import type {Batch,Rgb,V3} from './materials.ts';
 import {rgb} from './materials.ts';
 import {bridgeFrame} from './waverley-frontage-bridges.ts';
-import {obox,unit} from './waverley-frontage-mesh.ts';
+import {obox,prism,unit} from './waverley-frontage-mesh.ts';
 
 export const WAVERLEY_STEPS={rise:.17,going:.3,flight:12,landing:1.8,clearance:4.5,stairShare:.55,escalator:[.6,.97] as const,tree:.2} as const;
-export const STEPS_COLOURS={stone:0x8c8a86,nosing:0xd9b21a,escalator:0x3b3d40,steel:0xb9bec2,handrail:0x222426,tree:0xdfe2e2,mullion:0xc9cdcf} as const;
+export const STEPS_COLOURS={stone:0x8c8a86,nosing:0xd9b21a,escalator:0x3b3d40,steel:0xb9bec2,handrail:0x222426,tree:0xdfe2e2,mullion:0xc9cdcf,cladding:[0xb88552,0xa67647,0xc49461] as const} as const;
+/** The mall's wall along the steps: its share of the strip's width (from the west edge) and its panel width; the trees' facets. */
+export const STEPS_WALL={share:.03,panel:1.2,treeSides:10} as const;
 const C=(h:number):Rgb=>rgb(h);
 
 export interface Tread {s0:number;s1:number;y:number;flight:boolean}
@@ -41,7 +48,15 @@ export function layTreads(length:number,top:(s0:number,s1:number)=>number):Tread
  return out;
 }
 
-export interface StepsInput {ring:Pt[];ground:Pick<Terrain,'heightAt'>}
+export interface StepsInput {ring:Pt[];ground:Pick<Terrain,'heightAt'>;/** the mall's OSM outline: the wall runs where the strip's west edge lies on it */mall?:readonly Pt[]}
+const segDist=(p:Pt,a:Pt,b:Pt)=>{const dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dz)/(dx*dx+dz*dz||1)));return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dz);};
+/** A round tube of `sides` facets from p to q, radius r, open-ended. */
+function tube(b:Batch,p:V3,q:V3,r:number,sides:number,col:Rgb){
+ const d=unit([q[0]-p[0],q[1]-p[1],q[2]-p[2]]),u=unit(Math.abs(d[1])<.9?[d[2],0,-d[0]]:[1,0,0]),w:V3=[d[1]*u[2]-d[2]*u[1],d[2]*u[0]-d[0]*u[2],d[0]*u[1]-d[1]*u[0]];
+ const dirAt=(a:number):V3=>[u[0]*Math.cos(a)+w[0]*Math.sin(a),u[1]*Math.cos(a)+w[1]*Math.sin(a),u[2]*Math.cos(a)+w[2]*Math.sin(a)];
+ for(let i=0;i<sides;i++){const a0=i*2*Math.PI/sides,a1=(i+1)*2*Math.PI/sides,n0=dirAt(a0),n1=dirAt(a1),at=(c:V3,n:V3):V3=>[c[0]+n[0]*r,c[1]+n[1]*r,c[2]+n[2]*r];
+  b.poly([at(p,n0),at(p,n1),at(q,n1),at(q,n0)],undefined,{normal:dirAt((a0+a1)/2),color:col});}
+}
 /** The steps: stone flights and landings, escalators beside the flights, balustrades, and the glazed canopy on its trees. */
 export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput){
  const S=WAVERLEY_STEPS,f=bridgeFrame(input.ring),g=input.ground,up:V3=[0,1,0];
@@ -73,10 +88,20 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput){
    const n=unit([f.at(tr.s0,t1)[0]-f.at(tr.s0,t0)[0],0,f.at(tr.s0,t1)[1]-f.at(tr.s0,t0)[1]]);
    paint.poly([q(tr.s0,t,line(tr.s0)+.01),q(tr.s1,t,line(tr.s1)+.01),q(tr.s1,t,tr.y-.03),q(tr.s0,t,tr.y-.03)],undefined,{normal:[n[0]*sd,0,n[2]*sd],color:C(STEPS_COLOURS.steel)});}
  }
- // the cheek walls along both edges: from under the tread to the handrail or the ground beside it, whichever is higher (ASSUMED 0.4 m thick)
- for(const tr of treads)for(const [t0,t1] of [[0,.03],[.97,1]] as [number,number][]){let gy=-Infinity;
+ // the mall's wall: the s range where the strip's west edge lies on the mall's outline (within 0.5 m)
+ let w0=Infinity,w1=-Infinity;
+ if(input.mall){const m=input.mall;for(let s=0;s<=f.length+1e-9;s+=.25){const p=f.at(Math.min(s,f.length),0);if(m.some((a,i)=>segDist(p,a,m[(i+1)%m.length])<.5)){w0=Math.min(w0,s);w1=Math.max(w1,Math.min(s,f.length));}}
+  if(w1>=f.length-.25)w1=f.length;}
+ // the cheek walls along both edges: from under the tread to the handrail or the ground beside it, whichever is higher (ASSUMED 0.4 m thick);
+ // on the west, only where the mall's wall does not take the edge
+ for(const tr of treads)for(const [t0,t1] of [[0,.03],[.97,1]] as [number,number][]){if(t0===0&&tr.s0>=w0-1e-9&&tr.s1<=w1+1e-9)continue;let gy=-Infinity;
   for(let k=0;k<=4;k++){const p=f.at(tr.s0+(tr.s1-tr.s0)*k/4,(t0+t1)/2),q=f.at(tr.s0+(tr.s1-tr.s0)*k/4,t0<.5?0:1);gy=Math.max(gy,g.heightAt(p[0],p[1]),g.heightAt(q[0],q[1]));}
   box(tr.s0,tr.s1,t0,t1,low(tr.s0,tr.s1)-.3,Math.max(tr.y+1.1,gy+.15),C(STEPS_COLOURS.stone));}
+ // the plinths: along either edge band, wherever the ground stands above the tread, a stone plinth 5 cm over it
+ const plinths:{s0:number;s1:number;t0:number;t1:number;y:number}[]=[];
+ for(const tr of treads)for(const [t0,t1] of [[STEPS_WALL.share,.2],[.8,.97]] as [number,number][]){let gy=-Infinity;
+  for(let k=0;k<=6;k++)for(let j=0;j<=4;j++){const p=f.at(tr.s0+(tr.s1-tr.s0)*k/6,t0+(t1-t0)*j/4);gy=Math.max(gy,g.heightAt(p[0],p[1]));}
+  if(gy>tr.y-.005){const y=gy+.05;box(tr.s0,tr.s1,t0,t1,low(tr.s0,tr.s1)-.3,y,C(STEPS_COLOURS.stone));plinths.push({s0:tr.s0,s1:tr.s1,t0,t1,y});}}
  // nosings: a yellow strip at the top and foot of every flight (R-wv1-d2)
  for(const fl of flights)for(const [s,y] of [[fl.s0,fl.y0],[fl.s1-S.going,fl.y1+S.rise]] as [number,number][])box(s,s+.05,.03,S.stairShare,y-.01,y+.006,C(STEPS_COLOURS.nosing));
  // balustrades either side of each escalator: glass panel and a black handrail, following the flight's pitch
@@ -101,16 +126,30 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput){
    obox(paint,[(a[0]+b[0])/2,(a[1]+b[1])/2-.06,(a[2]+b[2])/2],unit([b[0]-a[0],b[1]-a[1],b[2]-a[2]]),up,unit([-(b[2]-a[2]),0,b[0]-a[0]]),[Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2])/2,.07,.07],C(STEPS_COLOURS.mullion));}
   const a=row(s0,.02,y0),b=row(s0,.98,y0);obox(paint,[(a[0]+b[0])/2,y0+.2,(a[2]+b[2])/2],unit([b[0]-a[0],0,b[2]-a[2]]),up,unit([-(b[2]-a[2]),0,b[0]-a[0]]),[f.width(s0)*.48,.09,.07],C(STEPS_COLOURS.mullion));
  }
- // the trees: a white tube on every second landing's centre, branching in four arms to the canopy (R-wv1-d2)
- const trees:{x:number;z:number;y0:number;y1:number}[]=[];
+ // the trees: a round white tube on every second landing's centre, splaying in six round arms to the canopy (R-wv1-d2)
+ const trees:{x:number;z:number;y0:number;y1:number;arms:number}[]=[],white=C(STEPS_COLOURS.tree),TS=STEPS_WALL.treeSides;
+ const eave=(s:number)=>{let i=0;while(i+1<knots.length-1&&knots[i+1]<s)i++;return ch[i]+(ch[i+1]-ch[i])*(s-knots[i])/(knots[i+1]-knots[i]);};
  treads.filter(t=>!t.flight&&t.s1-t.s0>=S.landing-1e-6).forEach((tr,k)=>{
-  if(k%2)return;const s=(tr.s0+tr.s1)/2,c=f.at(s,.5);let i=0;while(i+1<knots.length-1&&knots[i+1]<s)i++;
-  const yc=ch[i]+(ch[i+1]-ch[i])*(s-knots[i])/(knots[i+1]-knots[i]),fork=tr.y+(yc-tr.y)*.55;
-  obox(paint,[c[0],(tr.y+fork)/2,c[1]],[1,0,0],up,[0,0,1],[S.tree,(fork-tr.y)/2,S.tree],C(STEPS_COLOURS.tree));
-  for(const [ds,dt] of [[-1.6,.3],[1.6,.3],[-1.6,-.3],[1.6,-.3]]){const e=f.at(s+ds,.5+dt),top:V3=[e[0],yc+.45-Math.abs(dt)*.9,e[1]],bot:V3=[c[0],fork,c[1]];
-   const ax=unit([top[0]-bot[0],top[1]-bot[1],top[2]-bot[2]]),len=Math.hypot(top[0]-bot[0],top[1]-bot[1],top[2]-bot[2]),side=unit([ax[2],0,-ax[0]]);
-   obox(paint,[(top[0]+bot[0])/2,(top[1]+bot[1])/2,(top[2]+bot[2])/2],ax,unit([side[1]*ax[2]-side[2]*ax[1],side[2]*ax[0]-side[0]*ax[2],side[0]*ax[1]-side[1]*ax[0]]),side,[len/2,S.tree*.6,S.tree*.6],C(STEPS_COLOURS.tree));}
-  trees.push({x:c[0],z:c[1],y0:tr.y,y1:yc});
+  if(k%2)return;const s=(tr.s0+tr.s1)/2,c=f.at(s,.5),yc=eave(s),fork=tr.y+(yc-tr.y)*.55;
+  prism(paint,c[0],c[1],S.tree,tr.y,fork+S.tree,TS,white,Math.PI/TS,false);
+  const arms:[number,number][]=[[-1.6,.3],[1.6,.3],[-1.6,-.3],[1.6,-.3],[-2.4,0],[2.4,0]];
+  for(const [ds,dt] of arms){const e=f.at(s+ds,.5+dt),top:V3=[e[0],yc+.45-Math.abs(dt)*.9,e[1]];tube(paint,[c[0],fork,c[1]],top,S.tree*.6,8,white);}
+  trees.push({x:c[0],z:c[1],y0:tr.y,y1:yc,arms:arms.length});
  });
- return {frame:f,treads,flights,canopy:knots.map((s,i)=>({s,y:ch[i]})),trees};
+ // the mall's wall on the west edge, panel by panel from under the treads up to the canopy's eave; its inner face toward the steps, its
+ // outer face toward the mall's terrace (above which it closes the canopy's west side)
+ const wall:{s0:number;s1:number;panels:{s0:number;s1:number;y0:number;top0:number;top1:number}[]}={s0:w0,s1:w1,panels:[]};
+ if(w1>w0){const cuts=[w0,...knots.filter(k=>k>w0+1e-6&&k<w1-1e-6),w1],tW=STEPS_WALL.share;let n=0;
+  for(let i=0;i+1<cuts.length;i++){const m=Math.max(1,Math.round((cuts[i+1]-cuts[i])/STEPS_WALL.panel));
+   for(let j=0;j<m;j++){const s0=cuts[i]+(cuts[i+1]-cuts[i])*j/m,s1=cuts[i]+(cuts[i+1]-cuts[i])*(j+1)/m,top0=eave(s0),top1=eave(s1);
+    let y0=low(s0,s1)-.3;for(const tr of treads)if(tr.s1>s0&&tr.s0<s1)y0=Math.min(y0,tr.y-.3);
+    const q=(s:number,t:number,y:number):V3=>{const p=f.at(s,t);return [p[0],y,p[1]];},col=C(STEPS_COLOURS.cladding[n++%3]);
+    const inward=unit([f.at(s0,1)[0]-f.at(s0,0)[0],0,f.at(s0,1)[1]-f.at(s0,0)[1]]),along=unit([f.at(s1,0)[0]-f.at(s0,0)[0],0,f.at(s1,0)[1]-f.at(s0,0)[1]]);
+    paint.poly([q(s0,tW,y0),q(s0,tW,top0),q(s1,tW,top1),q(s1,tW,y0)],undefined,{normal:inward,color:col});
+    paint.poly([q(s0,0,y0),q(s1,0,y0),q(s1,0,top1),q(s0,0,top0)],undefined,{normal:[-inward[0],0,-inward[2]],color:col});
+    paint.poly([q(s0,0,top0),q(s1,0,top1),q(s1,tW,top1),q(s0,tW,top0)],undefined,{facing:[0,1,0],color:col});
+    if(j===0&&i===0||j===m-1&&i===cuts.length-2){const se=j===0&&i===0?s0:s1,te=se===s0?top0:top1,sg=se===s0?-1:1;
+     paint.poly([q(se,0,y0),q(se,tW,y0),q(se,tW,te),q(se,0,te)],undefined,{normal:[along[0]*sg,0,along[2]*sg],color:col});}
+    wall.panels.push({s0,s1,y0,top0,top1});}}}
+ return {frame:f,treads,flights,canopy:knots.map((s,i)=>({s,y:ch[i]})),trees,wall,plinths};
 }

@@ -338,3 +338,28 @@ test('the Balmoral roofline: a gable or a stack at least every third bay along t
  for(let i=1;i<big.length;i++)if(!(big[i-1]<st&&big[i]>st))assert.ok(big[i]-big[i-1]<=3*BALMORAL_LEVELS.bay+.5,`a ${(big[i]-big[i-1]).toFixed(1)} m run without a gable or stack at ${big[i-1].toFixed(1)} m along the front`);
  assert.ok(big[0]<3*BALMORAL_LEVELS.bay&&big.at(-1)!>bl-3*BALMORAL_LEVELS.bay,'from one end of the front to the other');
 });
+test('the Waverley Steps: the mall wall closes the west side up to the canopy, no ground shows above a tread, and the trees are round tubes',()=>{
+ const st=frontageOf().steps,f=st.frame,g=realScene().terrain,ring=ringOf(extra.waverleySteps.ring),mall=ringOf(extra.princesMall.ring),body=ringOf(extra.balmoralBody.ring);
+ // R-wv1-d2: the mall's clad wall rises from the steps to the canopy along the whole edge the cover shares with the mall's OSM outline
+ const shared:number[]=[];for(let s=0;s<=f.length;s+=.25){const p=f.at(s,0);if(edgeDist(p[0],p[1],mall)<.5)shared.push(s);}
+ assert.ok(shared.length>100,'the cover shares its west edge with the mall');
+ const wall=st.wall as {s0:number;s1:number;panels:{s0:number;s1:number;y0:number;top0:number;top1:number}[]};
+ assert.ok(wall&&wall.s0<=shared[0]+.3&&wall.s1>=shared.at(-1)!-.3,`the wall runs ${wall?.s0}-${wall?.s1} over the shared edge ${shared[0]}-${shared.at(-1)}`);
+ const eave=(s:number)=>{const k=st.canopy as {s:number;y:number}[];let i=0;while(i+2<k.length&&k[i+1].s<s)i++;return k[i].y+(k[i+1].y-k[i].y)*(s-k[i].s)/(k[i+1].s-k[i].s);};
+ let s=wall.s0;
+ for(const p of wall.panels){assert.ok(Math.abs(p.s0-s)<1e-6,'the panels are contiguous');s=p.s1;
+  assert.ok(Math.abs(p.top0-eave(p.s0))<.05&&Math.abs(p.top1-eave(p.s1))<.05,`wall top ${p.top0.toFixed(2)} meets the canopy eave ${eave(p.s0).toFixed(2)} at s ${p.s0.toFixed(1)}`);
+  for(const t of st.treads)if(t.s1>p.s0&&t.s0<p.s1)assert.ok(p.y0<=t.y-.2,`the wall runs down past the tread at s ${t.s0.toFixed(1)}`);
+  for(const q of [f.at(p.s0,0),f.at(p.s1,.03)]){assert.ok(inRing(q[0],q[1],ring)||edgeDist(q[0],q[1],ring)<=.05,'the wall stands in the cover');assert.ok(!inRing(q[0],q[1],body),'and out of the hotel');}}
+ assert.ok(Math.abs(s-wall.s1)<1e-6);
+ // nowhere across a tread does the scene's ground stand above the walking surface: a stone plinth takes the strip's edges where it rises
+ const plinths=st.plinths as {s0:number;s1:number;t0:number;t1:number;y:number}[];
+ for(const t of st.treads)for(const s of [t.s0+.02,(t.s0+t.s1)/2,t.s1-.02])for(let k=1;k<=19;k++){const tt=k/20,p=f.at(s,tt);
+  const top=Math.max(t.y,...plinths.filter(q=>s>=q.s0-1e-9&&s<=q.s1+1e-9&&tt>=q.t0-1e-9&&tt<=q.t1+1e-9).map(q=>q.y));
+  assert.ok(top>=g.heightAt(p[0],p[1])-.005,`ground ${(g.heightAt(p[0],p[1])-top).toFixed(2)} m above the steps at s ${s.toFixed(2)}, t ${tt}`);}
+ // the trees are round: the trunk foot has at least 8 facets (R-wv1-d2: white tubes), and at least four arms leave each fork
+ const v=positions(realScene().parts.buildings.getObjectByName('waverley-frontage-structure') as THREE.Mesh);
+ for(const tr of st.trees as {x:number;z:number;y0:number;y1:number;arms:number}[]){
+  const angles=new Set(v.filter(q=>Math.abs(q.y-tr.y0)<1e-3&&Math.hypot(q.x-tr.x,q.z-tr.z)<.35&&Math.hypot(q.x-tr.x,q.z-tr.z)>.05).map(q=>Math.round(Math.atan2(q.z-tr.z,q.x-tr.x)*36/Math.PI)));
+  assert.ok(angles.size>=8,`trunk foot has ${angles.size} facets`);assert.ok(tr.arms>=4);}
+});

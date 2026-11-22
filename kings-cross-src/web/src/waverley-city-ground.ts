@@ -38,6 +38,15 @@ export const DRAPE_SEAT={sample:1,clear:.1} as const;
  *  quad's diagonals cross, it is swapped for the other diagonal if that one stands higher there. Elsewhere (a hollow, where the drawn
  *  terrain takes the lower fold) the drape keeps its own. `index` is rewritten in place (same triangle count, same winding); returns
  *  the swaps made. */
+/** Whether a plan triangle and a simple ring overlap: a corner of either inside the other, or two edges crossing. */
+export function triangleOverlaps(t:readonly Pt[],r:readonly Pt[]):boolean{
+ const inside=(p:Pt,q:readonly Pt[])=>{let yes=false;for(let i=0,j=q.length-1;i<q.length;j=i++)if((q[i][1]>p[1])!==(q[j][1]>p[1])&&p[0]<(q[j][0]-q[i][0])*(p[1]-q[i][1])/(q[j][1]-q[i][1])+q[i][0])yes=!yes;return yes;};
+ if(t.some(p=>inside(p,r))||r.some(p=>inside(p,t)))return true;
+ const side=(a:Pt,b:Pt,c:Pt)=>Math.sign((b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]));
+ for(let i=0;i<3;i++)for(let j=0;j<r.length;j++){const a=t[i],b=t[(i+1)%3],c=r[j],d=r[(j+1)%r.length];
+  if(side(a,b,c)*side(a,b,d)<0&&side(c,d,a)*side(c,d,b)<0)return true;}
+ return false;
+}
 export function foldUp(pos:Float32Array,index:number[],ground:Pick<Terrain,'heightAt'>):number{
  let swaps=0;
  for(let pass=0;pass<4;pass++){
@@ -302,14 +311,14 @@ function paintGround(ground:Pick<Terrain,'normalAt'|'heightAt'>,slopeAt:(x:numbe
 export interface WaverleyCityGround {group:THREE.Group;stats:{triangles:number;drawCalls:number};trees:Tree[];dispose():void}
 /** The draped land-use cover and the trees; `footprints` are every mapped building and roof outline (trees stand clear of them). */
 /** `options` (another station's ground, Perth's): its wood and scrub fill spacing, and whether a massed wood tree (not a mapped or hanging one) has a trunk, and the drape's tolerance and lift (DRAPE_TOLERANCE). */
-export function buildWaverleyCityGround(ground:Terrain,footprints:Footprints,LANDUSE:Landuse=WAVERLEY_LANDUSE,options:{fillStep?:{wood:number;scrub:number};woodTrunks?:boolean;drape?:number;/** ground another element draws itself (Perth's frontage): no drape triangle with its centroid or any corner there */uncovered?:(x:number,z:number)=>boolean;woodland?:Woodland;rockTones?:readonly string[];/** paint for the mapped water on the drape, where it shows above a water sheet (Perth's shore) */waterPaint?:string;/** gardens painted over the land use (Perth's residential land) */gardens?:GardenPaint;/** texels across the extent's x span (CANVAS_WIDTH by default) */canvasWidth?:number;/** open land the drape is cut out over (OpenGround) */open?:OpenGround;/** draw the mapped trees (natural=tree nodes) with the massed trees (coarse crowns, treated as wood trees: bare foliage on the ground when `woodTrunks` is false) instead of in their own crown and trunk draws, two draws fewer (Perth's west, where there are 6) */mappedWithMassed?:boolean}={}):WaverleyCityGround{
+export function buildWaverleyCityGround(ground:Terrain,footprints:Footprints,LANDUSE:Landuse=WAVERLEY_LANDUSE,options:{fillStep?:{wood:number;scrub:number};woodTrunks?:boolean;drape?:number;/** ground another element draws itself (Perth's frontage): no drape triangle with its centroid or any corner there */uncovered?:(x:number,z:number)=>boolean;woodland?:Woodland;rockTones?:readonly string[];/** paint for the mapped water on the drape, where it shows above a water sheet (Perth's shore) */waterPaint?:string;/** gardens painted over the land use (Perth's residential land) */gardens?:GardenPaint;/** texels across the extent's x span (CANVAS_WIDTH by default) */canvasWidth?:number;/** open land the drape is cut out over (OpenGround) */open?:OpenGround;/** outlines another element draws its own ground in, below the drape's lift (Waverley's steps): no drape triangle overlapping one, even with every corner outside it */cut?:readonly (readonly Pt[])[];/** draw the mapped trees (natural=tree nodes) with the massed trees (coarse crowns, treated as wood trees: bare foliage on the ground when `woodTrunks` is false) instead of in their own crown and trunk draws, two draws fewer (Perth's west, where there are 6) */mappedWithMassed?:boolean}={}):WaverleyCityGround{
  const group=new THREE.Group();group.name='waverley-city-ground';
  const stats={triangles:0,drawCalls:0},geometries:THREE.BufferGeometry[]=[],materials:THREE.Material[]=[];
  const {x0,z0,x1,z1}=LANDUSE.extent;
  // The drape: the terrain mesh rebuilt over the drawn surface, less the railway bed.
  const drape=options.drape??DRAPE_TOLERANCE,tm=buildTerrainMesh(ground,{maxLeaf:16,tolerance:()=>drape});
  const P=tm.positions,keep:number[]=[],bed=(i:number)=>Math.abs(P[i*3+1]-WAVERLEY_LEVELS.ground)<.01;
- for(let i=0;i<tm.indices.length;i+=3){const a=tm.indices[i],b=tm.indices[i+1],c=tm.indices[i+2];/* the flattened bed is exactly at the rail datum (natural ground below it is drawn); a triangle touching it is left to the terrain, so the drape never spans the ballast */if(bed(a)||bed(b)||bed(c))continue;if(options.uncovered&&[a,b,c].some(v=>options.uncovered!(P[v*3],P[v*3+2]))||options.uncovered?.((P[a*3]+P[b*3]+P[c*3])/3,(P[a*3+2]+P[b*3+2]+P[c*3+2])/3))continue;keep.push(a,b,c);}
+ for(let i=0;i<tm.indices.length;i+=3){const a=tm.indices[i],b=tm.indices[i+1],c=tm.indices[i+2];/* the flattened bed is exactly at the rail datum (natural ground below it is drawn); a triangle touching it is left to the terrain, so the drape never spans the ballast */if(bed(a)||bed(b)||bed(c))continue;if(options.cut&&options.cut.some(r=>triangleOverlaps([[P[a*3],P[a*3+2]],[P[b*3],P[b*3+2]],[P[c*3],P[c*3+2]]],r)))continue;if(options.uncovered&&[a,b,c].some(v=>options.uncovered!(P[v*3],P[v*3+2]))||options.uncovered?.((P[a*3]+P[b*3]+P[c*3])/3,(P[a*3+2]+P[b*3+2]+P[c*3+2])/3))continue;keep.push(a,b,c);}
  const pos=new Float32Array(P.length),uv=new Float32Array(P.length/3*2);
  for(let i=0;i<P.length/3;i++){const x=P[i*3],z=P[i*3+2];pos[i*3]=x;pos[i*3+1]=ground.heightAt(x,z)+(options.drape??DRAPE_LIFT);pos[i*3+2]=z;uv[i*2]=(x-x0)/(x1-x0);uv[i*2+1]=1-(z-z0)/(z1-z0);}
  foldUp(pos,keep,ground);seatDrape(pos,keep,ground);

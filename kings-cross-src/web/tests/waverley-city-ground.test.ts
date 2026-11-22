@@ -3,7 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {buildWaverleyScene,waverleyRailwayFootprint} from '../src/waverley-scene.ts';
-import {LANDUSE,DRAPE_LIFT,Footprints,placeTrees} from '../src/waverley-city-ground.ts';
+import {LANDUSE,DRAPE_LIFT,Footprints,placeTrees,triangleOverlaps} from '../src/waverley-city-ground.ts';
+import {WAVERLEY_STEPS_ROOF_ID} from '../src/waverley-station.ts';
 import {roofPlan,roofSurface,withCreases,rectangleOf,ROOF_ASSUMED,CHIMNEY} from '../src/waverley-city-roofs.ts';
 import {cityHeight,LIDAR_HEIGHTS} from '../src/waverley-city-heights.ts';
 import {buildWaverleyCity} from '../src/waverley-city.ts';
@@ -153,4 +154,16 @@ test('round 4: Waverley enables mapped slush and the visible Calton path reaches
  const at=(x:number,z:number)=>data[Math.floor((1-(z-rect.y)*rect.w)*height)*width+Math.floor((x-rect.x)*rect.z*width)]/255;
  assert.ok(at(337,-285)<.4,'mapped 3 m path 32 m in front of the Calton eye has a trodden core');
  assert.ok(at(345,-285)>.95,'snow stays on the grass beside that visible path');
+});
+
+test('the drape leaves the Waverley Steps cover, whose treads stand below its lift: no drape triangle overlaps it, even one spanning the strip',()=>{
+ // a triangle whose corners all lie outside a narrow strip but which spans it still overlaps; one beside it does not
+ const strip:Pt[]=[[0,0],[2,0],[2,20],[0,20]];
+ assert.ok(triangleOverlaps([[-5,5],[7,5],[1,-8]],strip),'spanning');assert.ok(triangleOverlaps([[1,5],[9,5],[9,9]],strip),'a corner inside');
+ assert.ok(triangleOverlaps([[-1,-1],[30,-1],[-1,30]],strip),'containing');assert.ok(!triangleOverlaps([[3,0],[9,0],[9,9]],strip),'beside');
+ const steps=data.roofs.find(r=>r.id===WAVERLEY_STEPS_ROOF_ID)!.outer,cover=scene.group.getObjectByName('waverley-ground-cover') as THREE.Mesh;
+ const xs=steps.map(p=>p[0]),zs=steps.map(p=>p[1]),ray=new THREE.Raycaster();let probes=0;
+ for(let x=Math.min(...xs);x<=Math.max(...xs);x+=.5)for(let z=Math.min(...zs);z<=Math.max(...zs);z+=.5){if(!pip(x,z,steps))continue;probes++;
+  ray.set(new THREE.Vector3(x,200,z),new THREE.Vector3(0,-1,0));assert.equal(ray.intersectObject(cover,false).length,0,`drape over the steps at ${x.toFixed(1)},${z.toFixed(1)}`);}
+ assert.ok(probes>500,`${probes} probes`);
 });
