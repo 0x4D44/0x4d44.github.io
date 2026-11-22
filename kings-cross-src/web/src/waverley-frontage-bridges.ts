@@ -5,23 +5,30 @@
 // North Bridge's two piers stand in the only bands across the bridge clear of every drawn track's ballast and every platform (pier 1 on the
 // roof of the station block OSM way/225997712, which fills its band), and Waverley Bridge's six support lines stand on island platforms
 // by the rule WAVERLEY_BRIDGE_COLUMN (precomputed by tools/build-waverley-frontage-extra.ts, checked by tests).
-// ASSUMED: arch springing 6.4 m above the rail datum (above the 3.9 m train envelope, core/train-emr.ts), rib section 1.3 x 0.5 m, pier
-// widths (the free bands: 3.5 and 3.1 m), the spandrel post pitch (span/20), parapet height 1.1 m, the deck's 1 m structural depth,
-// the paint colours (R-wv2-a2 blue and cream parapet, R-wv2-c2 grey ribs) and Waverley Bridge's 0.55 m columns (R-wv2-b shows columns on
-// the platforms under the deck).
+// ASSUMED from R-wv2-c2 and R-wv1-a: 5.8 m intrados rise (~1/9 span), 1.3 m girder depth, 0.64 m flanges,
+// 0.24 m web, 0.12 m flange thickness; the spring line follows the DTM deck grade. The pier bands (5 and 3.5 m)
+// fit the mapped railway. Pilasters, ~0.32 m stone courses, ~2.65 m arcade bays and ~3 m railing panels are photo-scaled.
+// Deck depth 1 m and parapet height 1.1 m are ASSUMED. Colours follow the photos (pale blue-grey, oxblood and sandstone).
+// Waverley Bridge's 0.55 m columns are ASSUMED from R-wv2-b (columns on the platforms under the deck).
 import type {Pt} from '../../core/geo.ts';
 import type {Batch,Rgb,V3} from './materials.ts';
 import {rgb} from './materials.ts';
 import {WAVERLEY_LEVELS} from './waverley-mesh.ts';
-import {obox,unit,wallBox} from './waverley-frontage-mesh.ts';
+import {ccw,crossV,obox,unit,wallBox} from './waverley-frontage-mesh.ts';
 
-export const NORTH_BRIDGE={spanLength:53,ribsPerSpan:6,springing:6.4,rib:[1.3,.5] as const,deckDepth:1,
+export const NORTH_BRIDGE={spanLength:53,ribsPerSpan:6,rise:5.8,
+ /** Nominal height of the night lighting wash. The actual spring line follows the deck grade. */
+ springing:6.4,
+ rib:{depth:1.3,flangeWidth:.64,webWidth:.24,flangeDepth:.12},deckDepth:1,
  /** Along the bridge from its north end (m): spans and piers. Pier 2 fills the 3.5 m band between platform 10's end and the next track. */
  spans:[[0,53],[58,109.25],[112.75,165.55]] as [number,number][],piers:[[53,58],[109.25,112.75]] as [number,number][],
  parapet:1.1} as const;
 export const BRIDGE_COLOURS={rib:0x7d8b92,spandrel:0x3f4b57,blue:0x4c78ad,cream:0xe4dcc4,trim:0x6b2f2a,coping:0xcfc6b0,pier:0x786d60,
  balustrade:0xd8d2bd,panel:0xc4bda7,girder:0x8d9188,column:0x5d6a62} as const;
 const C=(h:number):Rgb=>rgb(h);
+const NORTH_PAINT={web:C(0xb0bec3),flange:C(0x713c37),steel:C(0x46596a),arcade:C(0x9aafb8),
+ moulding:C(0xb6bfc0),rail:C(BRIDGE_COLOURS.blue),panel:C(BRIDGE_COLOURS.cream),
+ stone:[C(0x9a876e),C(0x907d65),C(0xa08d76),C(0x85745f)],dressing:C(0xb09b80)};
 const inRing=([x,z]:Pt,p:readonly Pt[])=>{let yes=false;for(let i=0,j=p.length-1;i<p.length;j=i++)if((p[i][1]>z)!==(p[j][1]>z)&&x<(p[j][0]-p[i][0])*(z-p[i][1])/(p[j][1]-p[i][1])+p[i][0])yes=!yes;return yes;};
 const segDist=([x,z]:Pt,a:Pt,b:Pt)=>{const dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1)));return Math.hypot(x-a[0]-t*dx,z-a[1]-t*dz);};
 /**
@@ -67,20 +74,14 @@ export function bridgeFrame(ring:readonly Pt[]){
 type Frame=ReturnType<typeof bridgeFrame>;
 const dir=(a:Pt,b:Pt):V3=>unit([b[0]-a[0],0,b[1]-a[1]]);
 
-/** The deck-edge parapets on each long side, in pieces of `pitch` m, leaving out `gaps` (ranges of s). */
-function parapets(b:Batch,f:Frame,deck:Deck,style:'north'|'waverley',gaps:readonly [number,number][]=[]):void{
- const pitch=style==='north'?3:2.2,H=NORTH_BRIDGE.parapet;
+/** Waverley Bridge's stone deck-edge parapets. */
+function parapets(b:Batch,f:Frame,deck:Deck):void{
+ const pitch=2.2,H=NORTH_BRIDGE.parapet;
  for(const side of [0,1]){
   for(let s=0;s+.2<f.length;s+=pitch){
-   const s1=Math.min(f.length,s+pitch),m=(s+s1)/2;if(gaps.some(([a,c])=>m>a-.3&&m<c+.3))continue;
+   const s1=Math.min(f.length,s+pitch),m=(s+s1)/2;
    const w=f.width(m),inset=.25/w,t=side?1-inset:inset,a=f.at(s,t),c=f.at(s1,t),y=deck(f.at(m,t)),ax=dir(a,c),out:V3=side?dir(f.at(m,0),f.at(m,1)):dir(f.at(m,1),f.at(m,0));
    const mid:V3=[(a[0]+c[0])/2,0,(a[1]+c[1])/2],len=Math.hypot(c[0]-a[0],c[1]-a[1]);
-   if(style==='north'){
-    wallBox(b,a,c,y,y+H-.12,.18,C(BRIDGE_COLOURS.blue),.01);
-    wallBox(b,a,c,y+H-.12,y+H,.26,C(BRIDGE_COLOURS.coping),.01);
-    for(const o of [1,-1]){const n:V3=[out[0]*o,0,out[2]*o],at=(d:number,h:V3,col:number)=>obox(b,[mid[0]+n[0]*(.18+d),y+.5,mid[2]+n[2]*(.18+d)],ax,[0,1,0],n,h,C(col));
-     at(.01,[len/2-.3,.3,.01],BRIDGE_COLOURS.trim);at(.02,[len/2-.42,.2,.01],BRIDGE_COLOURS.cream);}
-   }else{
     wallBox(b,a,c,y,y+.25,.24,C(BRIDGE_COLOURS.panel),.01);
     wallBox(b,a,c,y+.25,y+H-.24,.18,C(BRIDGE_COLOURS.balustrade),.01);
     wallBox(b,a,c,y+H-.24,y+H-.16,.22,C(BRIDGE_COLOURS.panel),.01);// bed moulding
@@ -92,7 +93,6 @@ function parapets(b:Batch,f:Frame,deck:Deck,style:'north'|'waverley',gaps:readon
     for(const o of [1,-1]){const n:V3=[out[0]*o,0,out[2]*o];obox(b,[mid[0]+n[0]*.19,y+.62,mid[2]+n[2]*.19],ax,[0,1,0],n,[len/2-.42,.2,.005],C(BRIDGE_COLOURS.panel));}
     obox(b,[a[0],y+.55,a[1]],ax,[0,1,0],out,[.3,.55,.34],C(BRIDGE_COLOURS.balustrade));// post block at each panel joint
     obox(b,[a[0],y+H+.07,a[1]],ax,[0,1,0],out,[.36,.07,.4],C(BRIDGE_COLOURS.coping));// its cap
-   }
   }
  }
 }
@@ -106,61 +106,153 @@ function fascia(b:Batch,f:Frame,deck:Deck,colour:number,stiffener:number):void{
  }
 }
 
-export interface NorthBridgeInput {ring:Pt[];deck:Deck;ground:(ring:Pt[])=>number;seatTop:number}
-/** North Bridge below and beside its deck: two masonry piers with pedestals, three spans of six segmental ribs, spandrel posts, fascia, parapets. */
-export function northBridge(b:Batch,input:NorthBridgeInput){
- const f=bridgeFrame(input.ring),N=NORTH_BRIDGE,deck=input.deck,up:V3=[0,1,0];
- const pierParts:{ring:Pt[];bottom:number;top:number}[]=[];
- N.piers.forEach(([s0,s1],k)=>{
-  const sm=(s0+s1)/2,w=f.width(sm),e=.8/w,ax=dir(f.at(s0,.5),f.at(s1,.5)),az=dir(f.at(sm,0),f.at(sm,1));
-  const ring:Pt[]=[f.at(s0,-e),f.at(s1,-e),f.at(s1,1+e),f.at(s0,1+e)];
-  const bottom=k===0?input.seatTop:input.ground(ring)-.15,top=Math.min(...ring.map(deck))-.9,c=f.at(sm,.5);
-  obox(b,[c[0],(bottom+top)/2,c[1]],ax,up,az,[(s1-s0)/2,(top-bottom)/2,w/2+.8],C(BRIDGE_COLOURS.pier));
-  obox(b,[c[0],N.springing-.25,c[1]],ax,up,az,[(s1-s0)/2+.15,.25,w/2+.95],C(BRIDGE_COLOURS.coping));// impost band at the springing
-  pierParts.push({ring,bottom,top});
-  // pedestals rising through the parapet line on both faces (R-wv2-c2)
-  for(const t of [0,1]){const p=f.at(sm,t),o=t?az:[-az[0],0,-az[2]] as V3,y=deck(p),q:V3=[p[0]+o[0]*.2,0,p[1]+o[2]*.2];
-   obox(b,[q[0],(y-.9+y+2.3)/2,q[2]],ax,up,az,[(s1-s0)/2+.1,(3.2)/2,.9],C(BRIDGE_COLOURS.pier));
-   obox(b,[q[0],y+2.45,q[2]],ax,up,az,[(s1-s0)/2+.25,.15,1.05],C(BRIDGE_COLOURS.coping));
-   obox(b,[q[0],y+2.85,q[2]],ax,up,az,[.6,.25,.6],C(BRIDGE_COLOURS.pier));}
- });
- // the north end, over the platforms: a diaphragm from the springing up to the deck (no abutment on the platforms)
- {const w=f.width(0),ax=dir(f.at(0,.5),f.at(1,.5)),az=dir(f.at(0,0),f.at(0,1)),c=f.at(.5,.5),top=Math.min(deck(f.at(0,0)),deck(f.at(0,1)))-.9;
-  obox(b,[c[0],(N.springing-.6+top)/2,c[1]],ax,up,az,[.5,(top-N.springing+.6)/2,w/2],C(BRIDGE_COLOURS.pier));}
- // the south abutment, on clear ground beyond the last span
- {const s0=N.spans[2][1],s1=f.length,sm=(s0+s1)/2,w=f.width(sm),ring:Pt[]=[f.at(s0,0),f.at(s1,0),f.at(s1,1),f.at(s0,1)],bottom=input.ground(ring)-.15,top=Math.min(...ring.map(deck))-.9,c=f.at(sm,.5);
-  obox(b,[c[0],(bottom+top)/2,c[1]],dir(f.at(s0,.5),f.at(s1,.5)),up,dir(f.at(sm,0),f.at(sm,1)),[(s1-s0)/2,(top-bottom)/2,w/2],C(BRIDGE_COLOURS.pier));
-  pierParts.push({ring,bottom,top});}
- // six segmental ribs a span; intrados through the two springings and a crown just under the deck structure
- const ribs:{s:number;t:number;y:number}[][]=[];
- for(const [sa,sb] of N.spans)for(let i=0;i<N.ribsPerSpan;i++){
-  const t=.04+i*.92/(N.ribsPerSpan-1),sm=(sa+sb)/2,yc=deck(f.at(sm,t))-N.deckDepth-N.rib[0],h=yc-N.springing,c=sb-sa,R=(c*c/4+h*h)/(2*h);
-  const y=(s:number)=>N.springing+Math.sqrt(Math.max(0,R*R-(s-sm)**2))-(R-h),seg=24,half=N.rib[1]/2/f.width(sm),line:{s:number;t:number;y:number}[]=[];
-  for(let k=0;k<seg;k++){
-   const s0=sa+(sb-sa)*k/seg,s1=sa+(sb-sa)*(k+1)/seg;
-   const q=(s:number,dt:number,top:boolean):V3=>{const p=f.at(s,t+dt);return [p[0],y(s)+(top?N.rib[0]:0),p[1]];};
-   const across=dir(f.at(s0,t-half),f.at(s0,t+half)),tan=unit([...(()=>{const a=f.at(s0,t),e=f.at(s1,t);return [e[0]-a[0],y(s1)-y(s0),e[1]-a[1]] as V3;})()]);
-   const nUp=unit([across[1]*tan[2]-across[2]*tan[1],across[2]*tan[0]-across[0]*tan[2],across[0]*tan[1]-across[1]*tan[0]]),upward:V3=nUp[1]<0?[-nUp[0],-nUp[1],-nUp[2]]:nUp;
-   const col=C(BRIDGE_COLOURS.rib);
-   b.poly([q(s0,-half,false),q(s1,-half,false),q(s1,half,false),q(s0,half,false)],undefined,{normal:[-upward[0],-upward[1],-upward[2]],color:col});
-   b.poly([q(s0,-half,true),q(s1,-half,true),q(s1,half,true),q(s0,half,true)],undefined,{normal:upward,color:col});
-   b.poly([q(s0,-half,false),q(s1,-half,false),q(s1,-half,true),q(s0,-half,true)],undefined,{normal:[-across[0],0,-across[2]],color:col});
-   b.poly([q(s0,half,false),q(s1,half,false),q(s1,half,true),q(s0,half,true)],undefined,{normal:across,color:col});
-   line.push({s:s0,t,y:y(s0)});
-  }
-  ribs.push(line);
-  // spandrel posts on the two outer ribs (HES: cast-iron arcading), and a rail under the deck tying their heads
-  if(i===0||i===N.ribsPerSpan-1){
-   const out:V3=i===0?dir(f.at(sm,1),f.at(sm,0)):dir(f.at(sm,0),f.at(sm,1)),ax=dir(f.at(sa,t),f.at(sb,t));
-   for(let k=1;k<20;k++){const s=sa+c*k/20,p=f.at(s,t),y0=y(s)+N.rib[0],y1=deck(p)-N.deckDepth;if(y1-y0<.15)continue;
-    obox(b,[p[0],(y0+y1)/2,p[1]],ax,up,out,[.14,(y1-y0)/2,.2],C(BRIDGE_COLOURS.spandrel));}
-   for(let k=0;k<20;k++){const s0=sa+c*k/20,s1=sa+c*(k+1)/20,p=f.at(s0,t),q=f.at(s1,t),ym=deck(f.at((s0+s1)/2,t))-N.deckDepth-.35,yr=y((s0+s1)/2)+N.rib[0];
-    if(ym-.18>yr)wallBox(b,p,q,ym-.18,ym+.18,.12,C(BRIDGE_COLOURS.spandrel));}
+/** A ruled band of the bridge, with across offsets in metres from the centre or either edge. */
+function bridgeBand(f:Frame,s0:number,s1:number,t:number,offset0:number,offset1:number):Pt[]{
+ const at=(s:number,d:number)=>f.at(s,t+d/f.width(s));
+ return [at(s0,offset0),at(s0,offset1),at(s1,offset1),at(s1,offset0)];
+}
+
+/** A coloured prism on an exact plan ring, with independently graded top and bottom. */
+function bridgePrism(b:Batch,ring:Pt[],bottom:Deck,top:Deck,color:Rgb):void{
+ const lift=(p:Pt,y:Deck):V3=>[p[0],y(p),p[1]];
+ const r=ccw(ring);
+ for(let i=0;i<r.length;i++){
+  const p=r[i],q=r[(i+1)%r.length];
+  b.poly([lift(q,bottom),lift(p,bottom),lift(p,top),lift(q,top)],undefined,{color});
+ }
+ b.poly(r.map(p=>lift(p,top)),undefined,{normal:[0,1,0],color});
+ b.poly(r.map(p=>lift(p,bottom)),undefined,{normal:[0,-1,0],color});
+}
+
+function northPier(b:Batch,f:Frame,deck:Deck,s0:number,s1:number,bottom:number){
+ const start=b.count,P=NORTH_PAINT;
+ const sm=(s0+s1)/2;
+ const band=(a:number,c:number,d:number)=>bridgeBand(f,s0+a,s1-a,.5,-c,d);
+ // Measure the entire footprint, including the pilasters and projecting caps.
+ const reach=.8;
+ const ring=[f.at(s0,-reach/f.width(s0)),f.at(s0,1+reach/f.width(s0)),
+  f.at(s1,1+reach/f.width(s1)),f.at(s1,-reach/f.width(s1))];
+ const core=band(0,f.width(sm)/2+.32,f.width(sm)/2+.32),top=Math.min(...core.map(deck))-NORTH_BRIDGE.deckDepth;
+ for(let y=bottom,i=0;y<top;y+=.32,i++){
+  const col=P.stone[i%P.stone.length];
+  bridgePrism(b,core,()=>y,()=>Math.min(y+.32,top),col);
+ }
+ for(const side of [0,1]){
+  const sign=side===0?-1:1;
+  const end=bridgeBand(f,s0+.16,s1-.16,side,-sign*.63,sign*.65);
+  // The tall sandstone pilaster carries a stepped impost and cornice and continues through the parapet.
+  const base=deck(f.at(sm,side)),cap=base+1.58;
+  bridgePrism(b,end,()=>bottom,()=>cap,P.stone[0]);
+  const moulding=bridgeBand(f,s0+.06,s1-.06,side,-sign*.71,sign*reach);
+  const impost=bottom+.38*(base-bottom);
+  bridgePrism(b,moulding,()=>impost,()=>impost+.22,P.dressing);
+  bridgePrism(b,moulding,()=>base-.48,()=>base-.23,P.dressing);
+  bridgePrism(b,moulding,()=>cap,()=>cap+.19,P.dressing);
+  bridgePrism(b,end,()=>cap+.19,()=>cap+.32,P.stone[3]);
+ }
+ return {ring,bottom,top,vertices:[start,b.count] as const};
+}
+
+function northGirder(b:Batch,f:Frame,deck:Deck,sa:number,sb:number,t:number,outer:boolean){
+ const N=NORTH_BRIDGE,R=N.rib,P=NORTH_PAINT,length=sb-sa,mid=(sa+sb)/2,half=length/2;
+ const radius=(half*half+N.rise*N.rise)/(2*N.rise);
+ const soffit=(s:number)=>deck(f.at(s,t))-N.deckDepth;
+ const intrados=(s:number)=>soffit(s)-R.depth+Math.sqrt(radius*radius-(s-mid)**2)-radius;
+ const segments=24;
+ const line=Array.from({length:segments+1},(_,i)=>{const s=sa+length*i/segments;return {s,t,y:intrados(s)};});
+ const F=R.flangeWidth/2,W=R.webWidth/2,D=R.flangeDepth,H=R.depth;
+ const profile=[
+  [-F,0],[F,0],[F,D],[W,D],[W,H-D],[F,H-D],
+  [F,H],[-F,H],[-F,H-D],[-W,H-D],[-W,D],[-F,D],
+ ];
+ const sections=line.map(({s,y})=>profile.map(([dx,dy]):V3=>{
+  const [x,z]=f.at(s,t+dx/f.width(s));return [x,y+dy,z];
+ }));
+ for(let i=0;i<segments;i++)for(let k=0;k<profile.length;k++){
+  const a=sections[i],c=sections[i+1],next=(k+1)%profile.length;
+  const color=k===3||k===9?P.web:P.flange;
+  b.poly([a[k],a[next],c[next],c[k]],undefined,{color});
+ }
+ // The outer faces carry cast-iron arcading. The four interior girders carry straight posts.
+ const bays=outer?20:10,pitch=length/bays;
+ const springDrop=.87,headRise=.60,halfDepth=outer?.13:.11;
+ for(let i=0;i<=bays;i++){
+  const s=sa+i*pitch,lo=intrados(s)+H-.025,hi=soffit(s);
+  const postHalf=outer?.11:.12;
+  if(hi-lo>.09)bridgePrism(b,bridgeBand(f,s-postHalf,s+postHalf,t,-halfDepth,halfDepth),()=>lo,()=>hi,outer?P.arcade:P.steel);
+ }
+ if(outer)for(let i=0;i<bays;i++){
+  const start=sa+i*pitch,end=start+pitch;
+  // The small arcade opens through where there is depth for a full head and merges into the girder at the crown.
+  if([start,end].some(s=>soffit(s)-springDrop<intrados(s)+H+.04))continue;
+  const point=(angle:number):V3=>{
+   const s=start+pitch*(1-Math.cos(angle))/2,[x,z]=f.at(s,t);
+   return [x,soffit(s)-springDrop+headRise*Math.sin(angle),z];
+  };
+  for(let k=0;k<8;k++){
+   const a=point(k*Math.PI/8),c=point((k+1)*Math.PI/8),delta:V3=[c[0]-a[0],c[1]-a[1],c[2]-a[2]];
+   const along=unit(delta),out=unit([delta[2],0,-delta[0]]),up=crossV(along,out);
+   obox(b,[(a[0]+c[0])/2,(a[1]+c[1])/2,(a[2]+c[2])/2],along,up,out,[Math.hypot(...delta)/2+.012,.064,halfDepth],P.arcade);
   }
  }
- fascia(b,f,deck,BRIDGE_COLOURS.spandrel,2.65);
+ return line;
+}
+
+function northDeckEdges(b:Batch,f:Frame,deck:Deck,parapet:boolean):void{
+ const P=NORTH_PAINT,N=NORTH_BRIDGE;
+ const runs=parapet?[...N.spans.slice(0,2),[N.spans[2][0],f.length]]:[[0,f.length]];
+ const pitch=parapet?3:2.65;
+ for(const side of [0,1])for(const [start,end] of runs){
+  const count=Math.round((end-start)/pitch),step=(end-start)/count,sign=side===0?-1:1;
+  const rail=(s0:number,s1:number,inset:number,half:number,low:number,high:number,color:Rgb)=>{
+   const centre=-sign*inset,ring=bridgeBand(f,s0,s1,side,centre-half,centre+half);
+   bridgePrism(b,ring,p=>deck(p)+low,p=>deck(p)+high,color);
+  };
+  for(let i=0;i<count;i++){
+   const a=start+i*step,c=a+step;
+   if(parapet){
+    rail(a,c,.25,.20,0,.19,P.moulding);
+    rail(a+.12,c-.12,.25,.115,.19,.81,P.rail);
+    rail(a+.25,c-.25,.25,.13,.30,.70,P.panel);
+    rail(a,c,.25,.09,N.parapet-.08,N.parapet,P.moulding);
+    rail(a,a+.17,.25,.145,.19,N.parapet,P.rail);
+   }else{
+    rail(a,c,-.04,.06,-N.deckDepth,-.12,P.steel);
+    rail(a,c,-.09,.065,-.27,-.17,P.moulding);
+    rail(a,c,-.12,.07,-.16,-.06,P.moulding);
+    rail(a,a+.14,-.12,.05,-.96,-.29,P.steel);
+   }
+  }
+  if(parapet)rail(end-.17,end,.25,.145,.19,N.parapet,P.rail);
+ }
+}
+
+export interface NorthBridgeInput {ring:Pt[];deck:Deck;ground:(ring:Pt[])=>number;seatTop:number}
+/** Three six-girder arches, the masonry supports and the two deck elevations, in the existing frontage batch. */
+export function northBridge(b:Batch,input:NorthBridgeInput){
+ const f=bridgeFrame(input.ring),N=NORTH_BRIDGE,deck=input.deck;
+ const pierParts=N.piers.map(([s0,s1],i)=>{
+  const ring=bridgeBand(f,s0,s1,.5,-f.width((s0+s1)/2)/2,f.width((s0+s1)/2)/2);
+  return northPier(b,f,deck,s0,s1,i===0?input.seatTop:input.ground(ring)-.15);
+ });
+ // The extreme north end is over platforms. Close the high ends of the girders with a diaphragm.
+ const northEnd=[f.at(0,0),f.at(0,1),f.at(1,1),f.at(1,0)];
+ const underDeck=(p:Pt)=>deck(p)-N.deckDepth;
+ bridgePrism(b,northEnd,p=>underDeck(p)-N.rib.depth-N.rise-.12,underDeck,NORTH_PAINT.stone[3]);
+
+ // The ground meets the south abutment beyond the third span.
+ const s=N.spans[2][1],end=[f.at(s,0),f.at(s,1),f.at(f.length,1),f.at(f.length,0)];
+ const bottom=input.ground(end)-.15,start=b.count;
+ bridgePrism(b,end,()=>bottom,underDeck,NORTH_PAINT.stone[1]);
+ pierParts.push({ring:end,bottom,top:Math.min(...end.map(underDeck)),vertices:[start,b.count]});
+
+ const ribs=N.spans.flatMap(([a,c])=>Array.from({length:N.ribsPerSpan},(_,i)=>{
+  const t=.04+i*.92/(N.ribsPerSpan-1);
+  return northGirder(b,f,deck,a,c,t,i===0||i===N.ribsPerSpan-1);
+ }));
+ northDeckEdges(b,f,deck,false);
  const archEnd=b.count;
- parapets(b,f,deck,'north',N.piers.map(([a,c])=>[a-.2,c+.2] as [number,number]));
+ northDeckEdges(b,f,deck,true);
  return {frame:f,piers:pierParts,ribs,archEnd};
 }
 
@@ -177,7 +269,7 @@ export function waverleyBridge(b:Batch,input:WaverleyBridgeInput){
    columns.push({x,z,bottom,top});}
  }
  fascia(b,f,deck,BRIDGE_COLOURS.girder,1.8);
- parapets(b,f,deck,'waverley');
+ parapets(b,f,deck);
  const ramp=input.ground?marketStreetRamp(b,f,deck,input.ground):null;
  return {frame:f,columns,ramp};
 }

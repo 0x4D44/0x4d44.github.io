@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
+import {readFileSync} from 'node:fs';
+import {gzipSync} from 'node:zlib';
 import {buildWaverleyFrontage,WAVERLEY_FRONTAGE_HEIGHTS,WAVERLEY_FRONTAGE_SOURCES,WAVERLEY_FRONTAGE_OMIT_IDS} from '../src/waverley-frontage.ts';
 import {BALMORAL_LEVELS,towerFrame} from '../src/waverley-frontage-balmoral.ts';
 import {NORTH_BRIDGE,WAVERLEY_BRIDGE_COLUMN,bridgeFrame} from '../src/waverley-frontage-bridges.ts';
@@ -8,6 +10,7 @@ import {MALL_ROOF} from '../src/waverley-frontage-mall.ts';
 import {ccw,simplifyRing} from '../src/waverley-frontage-mesh.ts';
 import {buildWaverleyScene,waverleyRailwayFootprint,waverleyRailwayIntrusions,waverleyTrackSegments} from '../src/waverley-scene.ts';
 import {WAVERLEY_LEVELS} from '../src/waverley-mesh.ts';
+import {WAVERLEY_ROOF_PROFILE,WAVERLEY_ROOF_STRIP_LIFT} from '../src/waverley-roof.ts';
 import {unpackWaverleyScene} from '../../core/waverley-data.ts';
 import data from '../src/data/waverley-frontage.json' with {type:'json'};
 import extra from '../src/data/waverley-frontage-extra.json' with {type:'json'};
@@ -87,12 +90,102 @@ test('North Bridge: three 53 m spans of six arched ribs on two masonry piers (HE
  const nb=frontageOf().northBridge,N=NORTH_BRIDGE;
  assert.equal(N.spans.length,3);for(const [a,b]of N.spans)assert.ok(Math.abs(b-a-53)<=2,`span ${b-a}`);
  assert.equal(N.piers.length,2);assert.equal(nb.ribs.length,3*6);
- // the ribs spring at the springing line, rise to a crown, and keep under the deck structure
+ // Each spring line follows the deck grade. Check the crown vertically above its graded chord.
  const f=nb.frame;
  for(const rib of nb.ribs as {s:number;t:number;y:number}[][]){
-  assert.ok(Math.abs(rib[0].y-N.springing)<1e-6);const crown=Math.max(...rib.map(p=>p.y));assert.ok(crown>N.springing+4,`rise ${crown-N.springing}`);
+  const rise=rib[rib.length>>1].y-(rib[0].y+rib.at(-1)!.y)/2;
+  assert.ok(Math.abs(rise-N.rise)<.001&&rise>4,`rise ${rise} m above the graded spring line`);
  }
  assert.ok(f.length>165&&f.length<172,`mapped length ${f.length}`);
+});
+type NorthRib=readonly {s:number;t:number;y:number}[];
+const northStructure=()=>realScene().parts.buildings.getObjectByName('waverley-frontage-structure') as THREE.Mesh;
+
+test('North Bridge ribs span the three measured openings spring to spring with a reference-scaled rise',()=>{
+ const ribs=frontageOf().northBridge.ribs as NorthRib[];
+ const openings=new Map<number,number>();
+ for(const rib of ribs){
+  const first=rib[0],last=rib.at(-1)!;
+  openings.set(first.s,last.s);
+ }
+ assert.equal(openings.size,3);
+ for(const [start,end] of openings)assert.ok(Math.abs(end-start-53)<=2,`drawn opening ${start}–${end} m`);
+ for(const rib of ribs){
+  const first=rib[0],last=rib.at(-1)!,mid=rib[rib.length>>1];
+  assert.ok(Math.abs(mid.s-(first.s+last.s)/2)<1e-6,'the chord is sampled through the crown');
+  const rise=mid.y-(first.y+last.y)/2;
+  assert.ok(Math.abs(rise-5.8)<.03,`photographic intrados rise ${rise.toFixed(2)} m`);
+ }
+});
+
+test('North Bridge each span has six distinct painted girders with a web and flanges',()=>{
+ const {frame,ribs}=frontageOf().northBridge;
+ const geometry=northStructure().geometry;
+ const marked=geometry.getAttribute('northBridgeDeck'),p=geometry.getAttribute('position');
+ const archVertices:THREE.Vector3[]=[];
+ for(let i=0;i<p.count;i++)if(marked.getX(i)>0)archVertices.push(new THREE.Vector3(p.getX(i),p.getY(i),p.getZ(i)));
+ for(const [start] of NORTH_BRIDGE.spans){
+  const span=(ribs as NorthRib[]).filter(r=>r[0].s===start);
+  assert.equal(span.length,6);
+  assert.equal(new Set(span.map(r=>r[0].t)).size,6);
+  for(const rib of span){
+   const {s,t,y}=rib[rib.length>>1];
+   for(const [offset,halfWidth] of [[0,.32],[.12,.12],[1.18,.12],[1.3,.32]]){
+    for(const sign of [-1,1]){
+     const [x,z]=frame.at(s,t+sign*halfWidth/frame.width(s));
+     assert.ok(archVertices.some(v=>Math.abs(v.x-x)<.001&&Math.abs(v.y-y-offset)<.001&&Math.abs(v.z-z)<.001),`missing girder section at ${s.toFixed(2)} m, rib ${t}, height ${offset} m`);
+    }
+   }
+  }
+ }
+});
+
+test('North Bridge rendered pier footprints and pilasters keep clear of ballast and platforms',()=>{
+ const mesh=northStructure(),p=mesh.geometry.getAttribute('position');
+ const tracks=waverleyTrackSegments(scene),half=WAVERLEY_LEVELS.ballastHalfWidth;
+ const state=frontageOf().northBridge;
+ const piers=state.piers as {ring:Pt[];vertices?:readonly [number,number]}[];
+ assert.equal(piers.length,3,'two piers and the south abutment');
+ for(const [k,{ring,vertices}] of piers.entries()){
+  assert.ok(vertices&&vertices[1]-vertices[0]>20,`support ${k} has actual masonry vertices to probe`);
+  const probe=(x:number,z:number)=>{
+   for(const [ax,az,bx,bz] of tracks)assert.ok(segDist(x,z,[ax,az],[bx,bz])>=half,`support ${k} overlaps ballast at ${x.toFixed(2)},${z.toFixed(2)}`);
+   for(const platform of scene.platforms)assert.ok(!inRing(x,z,platform.path as Pt[]),`support ${k} overlaps platform ${platform.ref}`);
+  };
+  for(const [i,a] of ring.entries()){
+   const c=ring[(i+1)%ring.length],steps=Math.ceil(Math.hypot(c[0]-a[0],c[1]-a[1])/.2);
+   for(let j=0;j<steps;j++)probe(a[0]+(c[0]-a[0])*j/steps,a[1]+(c[1]-a[1])*j/steps);
+  }
+  for(let i=vertices[0];i<vertices[1];i++){
+   const x=p.getX(i),z=p.getZ(i);
+   assert.ok(inRing(x,z,ring)||edgeDist(x,z,ring)<.001,`support ${k} extends outside the probed footprint`);
+   probe(x,z);
+  }
+ }
+});
+
+test('North Bridge mapped deck underside clears the highest roof ridge across the whole crossing',()=>{
+ const mesh=realScene().group.getObjectByName('waverley-bridge-decks') as THREE.Mesh;
+ const ring=ringOf(data.bridges[0].ring),p=mesh.geometry.getAttribute('position');
+ const roof=scene.roofs.find(r=>r.id==='relation/240040')!;
+ assert.ok(ring.some(([x,z])=>inRing(x,z,roof.outer)),'the bridge crosses the mapped train shed');
+ const ridge=WAVERLEY_ROOF_PROFILE.gutter+WAVERLEY_ROOF_PROFILE.rise+WAVERLEY_ROOF_STRIP_LIFT;
+ for(const [x,z] of ring){
+  const heights=Array.from({length:p.count},(_,i)=>i).filter(i=>Math.hypot(p.getX(i)-x,p.getZ(i)-z)<.001).map(i=>p.getY(i));
+  assert.ok(heights.length>=2&&Math.max(...heights)-Math.min(...heights)>=.999,`mapped deck thickness at ${x},${z}`);
+  assert.ok(Math.min(...heights)>ridge,`deck underside at ${x},${z} clears the full roof profile`);
+ }
+});
+
+test('North Bridge fits the W2 triangle, draw and compressed source budgets',()=>{
+ const mesh=northStructure(),frontage=mesh.parent!;
+ const triangles=mesh.geometry.index!.count/3-67981;
+ const draws=frontage.children.filter(o=>(o as THREE.Mesh).isMesh).length-7;
+ const bytes=gzipSync(readFileSync(new URL('../src/waverley-frontage-bridges.ts',import.meta.url)),{level:9}).length;
+ assert.ok(triangles<=240000,`frontage batch added ${triangles} triangles`);
+ assert.ok(draws<=24,`frontage added ${draws} draws`);
+ assert.ok(bytes<=36000,`the entire bridge module compresses to ${bytes} B`);
+ assert.equal((mesh.material as THREE.MeshLambertMaterial).map,null,'bridge details use vertex colours');
 });
 test('North Bridge piers and abutment stand clear of every drawn track and platform, and of every drawn city block',()=>{
  const nb=frontageOf().northBridge,tracks=waverleyTrackSegments(scene),half=WAVERLEY_LEVELS.ballastHalfWidth;

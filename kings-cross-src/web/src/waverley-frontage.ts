@@ -22,7 +22,7 @@ export const WAVERLEY_FRONTAGE_SOURCES={
  clock:{url:'https://www.smithofderby.com/projects/balmoral-hotel/',diameter:3.2,basis:'clock maker project sheet Size: 3.2m'},
  northBridge:{url:'https://portal.historicenvironment.scot/designation/LB30035',spans:3,ribsPerSpan:6,span:53,basis:'HES: 3 wide spans, each constructed of 6 arched iron girders, on masonry piers; 175 ft (53 m) spans (Wikipedia, Canmore summary)'},
  waverleyBridge:{url:'https://portal.historicenvironment.scot/designation/LB30270',spans:7,basis:'HES: Waverley Bridge has seven plate girder spans'},
- assumptions:'Deck structural depth 1m and parapets 1.1m; deck elevations interpolated from the unwarped Scottish context DTM at the mapped ends, not surveyed clearances. Balmoral stage heights, cornice 25.5m, attic, gables, dormers, stacks and corner domes scaled from R-wv2-b / R-wv2-a2 (waverley-frontage-balmoral.ts); arch springing 6.4m, rib section, pier widths and paint colours (waverley-frontage-bridges.ts).',
+ assumptions:'Deck structural depth 1m and parapets 1.1m; deck elevations interpolated from the unwarped Scottish context DTM at the mapped ends, not surveyed clearances. Balmoral stage heights, cornice 25.5m, attic, gables, dormers, stacks and corner domes scaled from R-wv2-b / R-wv2-a2 (waverley-frontage-balmoral.ts); North Bridge intrados rise 5.8m, graded spring line, girder section, pier widths, arcade and parapet details and paint colours (waverley-frontage-bridges.ts).',
 } as const;
 /** The city buildings this element draws itself: the Balmoral tower, the hotel body and Princes Mall. */
 export const WAVERLEY_FRONTAGE_OMIT_IDS=[data.balmoral.id,extra.balmoralBody.id,extra.princesMall.id];
