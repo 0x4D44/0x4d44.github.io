@@ -14,6 +14,7 @@ import {WAVERLEY_LEVELS,fillSurface,meshAdder} from './waverley-mesh.ts';
 import {paintMaterial,waverleyOpenPlatformLamps,waverleyStationPlan,waverleyStructureBatches,WAVERLEY_STRUCTURE} from './waverley-station-structure.ts';
 import {lightOpenPlatformPaving} from './station-lamps.ts';
 import {centralBlockBatches,WAVERLEY_CENTRAL_BLOCK_ID} from './waverley-station-block.ts';
+import {addWaverleyFootbridges,waverleyBridgeDeck} from './waverley-footbridges.ts';
 
 /** The mapped Waverley station roof (OSM relation/240040): drawn as the ridge-and-furrow shed, and flattened under by waverley-scene.ts. */
 export const WAVERLEY_STATION_ROOF_ID='relation/240040';
@@ -56,7 +57,8 @@ export interface WaverleyStation {
  omitBuildingIds:string[];
  dispose():void;
 }
-export function buildWaverleyStation(data:Pick<WaverleyData,'platforms'|'roofs'|'rails'|'buildings'>,ground:Pick<Terrain,'rangeUnder'>):WaverleyStation {
+/** `context`: the unwarped DTM, for Waverley Bridge's drawn deck where the ramps leave it (waverley-footbridges.ts). */
+export function buildWaverleyStation(data:Pick<WaverleyData,'platforms'|'roofs'|'rails'|'buildings'>,ground:Pick<Terrain,'rangeUnder'>,context?:Pick<Terrain,'heightAt'>):WaverleyStation {
  const platforms=new THREE.Group(),roofGroup=new THREE.Group();platforms.name='waverley-platforms';roofGroup.name='waverley-roof';
  const stats={triangles:0,drawCalls:0},geometries=new Set<THREE.BufferGeometry>(),add=meshAdder(stats,geometries),owned:THREE.Material[]=[];
  const own=<T extends THREE.Material>(m:T):T=>{owned.push(m);return m;};
@@ -97,6 +99,8 @@ export function buildWaverleyStation(data:Pick<WaverleyData,'platforms'|'roofs'|
   const blockTop=own(material('slate').clone() as THREE.MeshLambertMaterial);blockTop.color.multiply(new THREE.Color(0xada99f));
   add(platforms,parts.stone,sandstone,'waverley-central-block');add(platforms,parts.windows,material('sash'),'waverley-central-block-windows');add(platforms,parts.top,blockTop,'waverley-central-block-top');
  }
+ // S6: the footbridges and the ramps (waverley-footbridges.ts).
+ addWaverleyFootbridges(platforms,add,own,{data,ground,bridgeDeck:context&&waverleyBridgeDeck(context),roofOuter:stationRoof?.outer,roofHoles:stationRoof?.holes,roofColumns:plan.columns});
  const roof=new Batch(),roofRunners=new Batch(),roofStrips=new Batch();
  for(const r of data.roofs){
   if(r.id===WAVERLEY_STATION_ROOF_ID){

@@ -1,0 +1,108 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import type {Pt} from '../../core/geo.ts';
+import {unpackWaverleyScene} from '../../core/waverley-data.ts';
+import {createTerrain} from '../../core/terrain.ts';
+import type {TerrainFile} from '../../core/terrain.ts';
+import dataFile from '../src/data/waverley-scene.json' with {type:'json'};
+import terrainFile from '../src/data/waverley-terrain.json' with {type:'json'};
+import frontage from '../src/data/waverley-frontage.json' with {type:'json'};
+import {buildWaverleyStation,waverleyStationRoof,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_STATION_ROOF_ID} from '../src/waverley-station.ts';
+import {waverleyGround} from '../src/waverley-scene.ts';
+import {waverleyRailPieces,waverleyStationPlan,WAVERLEY_STRUCTURE} from '../src/waverley-station-structure.ts';
+import {lanternMaterial,waverleyBridgeDeck,WAVERLEY_ENCLOSED_SPAN,WAVERLEY_FOOTBRIDGE,WAVERLEY_FOOTBRIDGE_DECKS,WAVERLEY_RAMP,WAVERLEY_RAMPS} from '../src/waverley-footbridges.ts';
+import type {WaverleyFootbridgePlan} from '../src/waverley-footbridges.ts';
+import {windowNight} from '../src/materials.ts';
+
+const data=unpackWaverleyScene(dataFile as never),context=createTerrain(terrainFile as unknown as TerrainFile),ground=waverleyGround(data,context);
+const roof=waverleyStationRoof(data.roofs.find(r=>r.id===WAVERLEY_STATION_ROOF_ID))!,tracks=waverleyRailPieces(data);
+const segDist=(p:Pt,[a,b]:readonly [Pt,Pt]):number=>{const dx=b[0]-a[0],dz=b[1]-a[1],l=dx*dx+dz*dz,t=l?Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dz)/l)):0;return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dz);};
+const trackDist=(p:Pt):number=>Math.min(...tracks.map(s=>segDist(p,s)));
+const inRing=(p:Pt,r:readonly Pt[]):boolean=>{let yes=false;for(let i=0,j=r.length-1;i<r.length;j=i++)if((r[i][1]>p[1])!==(r[j][1]>p[1])&&p[0]<(r[j][0]-r[i][0])*(p[1]-r[i][1])/(r[j][1]-r[i][1])+r[i][0])yes=!yes;return yes;};
+const ringDist=(p:Pt,r:readonly Pt[]):number=>Math.min(...r.map((a,i)=>segDist(p,[a,r[(i+1)%r.length]])));
+const lengthOf=(p:readonly Pt[]):number=>p.slice(1).reduce((s,q,i)=>s+Math.hypot(q[0]-p[i][0],q[1]-p[i][1]),0);
+const station=buildWaverleyStation(data,ground,context),group=station.platforms.getObjectByName('waverley-footbridges') as THREE.Group;
+const plan=group.userData.footbridges as WaverleyFootbridgePlan;
+/** Every corner and centroid of every triangle the footbridges and ramps draw. */
+function points():{name:string;p:THREE.Vector3}[]{
+ const out:{name:string;p:THREE.Vector3}[]=[];
+ group.traverse(o=>{if(!(o instanceof THREE.Mesh))return;const pos=o.geometry.getAttribute('position'),idx=o.geometry.index!;
+  for(let i=0;i<idx.count;i+=3){const v=[0,1,2].map(k=>new THREE.Vector3().fromBufferAttribute(pos,idx.getX(i+k)));out.push(...v.map(p=>({name:o.name,p})),{name:o.name,p:v[0].clone().add(v[1]).add(v[2]).divideScalar(3)});}});
+ return out;
+}
+
+test('S6 footbridges: the OSM count and spans (main ~170 m, the 32 x 9.8 m enclosed span, the east bridge 33 + 19 m)',()=>{
+ const main=WAVERLEY_FOOTBRIDGE_DECKS.find(d=>d.id==='way/233937572')!;
+ assert.ok(Math.abs(lengthOf(main.path)-170)<2,`main bridge ${lengthOf(main.path).toFixed(1)} m`);
+ assert.ok(Math.abs(lengthOf(WAVERLEY_FOOTBRIDGE_DECKS.find(d=>d.id==='way/323457477')!.path)-33.4)<.5);
+ assert.ok(Math.abs(lengthOf(WAVERLEY_FOOTBRIDGE_DECKS.find(d=>d.id==='way/226878991')!.path)-19)<.5);
+ const r=WAVERLEY_ENCLOSED_SPAN.ring,long=Math.hypot(r[1][0]-r[0][0],r[1][1]-r[0][1]),short=Math.hypot(r[0][0]-r[5][0],r[0][1]-r[5][1]);
+ assert.ok(Math.abs(long-32)<1&&Math.abs(short-9.8)<.6,`enclosed span ${long.toFixed(1)} x ${short.toFixed(1)} m`);
+ assert.equal(WAVERLEY_RAMPS.length,2);
+ for(const ramp of WAVERLEY_RAMPS)assert.ok(Math.abs(lengthOf(ramp.slope)-100)<2&&lengthOf(ramp.covered)>40,`${ramp.name} ramp ${lengthOf(ramp.slope).toFixed(0)} + ${lengthOf(ramp.covered).toFixed(0)} m`);
+ // the lattice: soffit and depth as R-wv1-d, the top clear of the roof's gutter girders
+ const gutterUnderside=WAVERLEY_STRUCTURE.gutterGirderTop-WAVERLEY_STRUCTURE.gutterGirderDepth;
+ assert.ok(WAVERLEY_FOOTBRIDGE.soffit>=4.8&&WAVERLEY_FOOTBRIDGE.girder>=1.5&&WAVERLEY_FOOTBRIDGE.soffit+WAVERLEY_FOOTBRIDGE.girder<gutterUnderside);
+});
+
+test('S6 footbridges and ramps are drawn in four batches, counted, under the Waverley caps',()=>{
+ const names=group.children.map(c=>c.name).sort();
+ assert.deepEqual(names,['waverley-footbridge-ironwork','waverley-ramp-decks','waverley-ramp-lanterns','waverley-ramp-walls']);
+ let tris=0;group.traverse(o=>{if(o instanceof THREE.Mesh)tris+=o.geometry.index!.count/3;});
+ assert.ok(tris>5000&&tris<60000,`${tris} triangles`);
+ assert.ok(plan.columns.length>=20,`${plan.columns.length} columns`);
+ assert.ok(plan.shafts.length>=7,`${plan.shafts.length} lift shafts and stair towers`);
+ assert.ok(plan.lamps.length>=2,`${plan.lamps.length} lamp standards`);
+});
+
+test('S6 nothing stands in a train: no part lower than 4.8 m within 1.7 m of a track centre line; columns and shafts clear of the tracks',()=>{
+ for(const {name,p}of points())if(p.y<WAVERLEY_FOOTBRIDGE.envelopeTop-1e-6)assert.ok(trackDist([p.x,p.z])>=WAVERLEY_FOOTBRIDGE.envelopeHalf,`${name} at ${p.toArray().map(v=>v.toFixed(2))} is in a train's envelope`);
+ for(const c of plan.columns)assert.ok(trackDist([c.x,c.z])>=WAVERLEY_FOOTBRIDGE.trackClear,`column at ${c.x},${c.z}`);
+ for(const s of plan.shafts){const h=WAVERLEY_FOOTBRIDGE.shaftHalf;for(const [dx,dz]of [[-h,-h],[h,-h],[h,h],[-h,h]])assert.ok(trackDist([s.at[0]+dx,s.at[1]+dz])>=WAVERLEY_FOOTBRIDGE.envelopeHalf,`${s.id}`);}
+});
+
+test('S6 nothing pierces the roof: under the station roof every part is below the gutter girders; columns stand on the floor or a platform, clear of the roof columns, the bridges and the central block',()=>{
+ const limit=WAVERLEY_STRUCTURE.gutterGirderTop-WAVERLEY_STRUCTURE.gutterGirderDepth;
+ for(const {name,p}of points()){const q:Pt=[p.x,p.z];if(inRing(q,roof.outer)&&!roof.holes.some(h=>inRing(q,h))&&ringDist(q,roof.outer)>.05)assert.ok(p.y<=limit,`${name} at ${p.toArray().map(v=>v.toFixed(2))} reaches the roof's girders`);}
+ const roofColumns=waverleyStationPlan(data,roof,WAVERLEY_ROOF_CUTOUTS).columns,bridges=frontage.bridges.map(b=>b.ring as Pt[]),block=data.buildings.find(b=>b.id==='way/225997712')!.outer;
+ const platforms=data.platforms.map(p=>p.path);
+ for(const c of plan.columns){
+  const p:Pt=[c.x,c.z];
+  assert.ok(!bridges.some(b=>inRing(p,b))&&!inRing(p,block),`column ${p} under a bridge or in the block`);
+  assert.ok(roofColumns.every(r=>Math.hypot(r.x-c.x,r.z-c.z)>=1.2),`column ${p} on a roof column`);
+  const floor=platforms.some(r=>inRing(p,r))?.915:ground.rangeUnder([[c.x-.3,c.z-.3],[c.x+.3,c.z-.3],[c.x+.3,c.z+.3],[c.x-.3,c.z+.3]],.3).min;
+  assert.ok(Math.abs(c.y0-floor)<1e-6&&c.y1===WAVERLEY_FOOTBRIDGE.soffit,`column ${p} stands ${c.y0} on ${floor}`);
+ }
+});
+
+test('S6 ramps leave Waverley Bridge at its drawn deck and fall to the station floor, the balustrade stepping down',()=>{
+ const deck=waverleyBridgeDeck(context),wb=frontage.bridges[1].ring as Pt[];
+ assert.equal(plan.ramps.length,2);
+ for(const r of plan.ramps){
+  const first=r.sections[0],last=r.sections.at(-1)!;
+  assert.ok(ringDist(first.centre,wb)<.05,`${r.name} ramp starts on Waverley Bridge's face`);
+  assert.ok(Math.abs(first.y-deck(first.centre))<1e-6,`${r.name} ramp meets the drawn deck`);
+  const fall=first.y-last.y;assert.ok(fall>5&&fall<8,`${r.name} ramp falls ${fall.toFixed(2)} m`);
+  assert.ok(Math.abs(last.y-(ground.heightAt(...last.centre)+.02))<.1,`${r.name} ramp lands on the floor`);
+  for(let k=1;k<r.sections.length;k++)assert.ok(r.sections[k].y<=r.sections[k-1].y+1e-9,'the ramp only falls');
+  for(const s of r.sections)assert.ok(s.left+s.right>=WAVERLEY_RAMP.carriageway*.6,`${r.name} ramp ${(s.left+s.right).toFixed(1)} m wide at ${s.s.toFixed(0)} m`);
+ }
+ // stepped: the walls' tops are level along each step, so they take few distinct heights per step
+ const walls=group.getObjectByName('waverley-ramp-walls') as THREE.Mesh,pos=walls.geometry.getAttribute('position');
+ const tops=new Set<string>();for(let i=0;i<pos.count;i++)if(pos.getY(i)>2)tops.add(pos.getY(i).toFixed(3));
+ assert.ok(tops.size<4*plan.ramps.reduce((s,r)=>s+r.sections.length,0),'the parapet is stepped, not sloped');
+});
+
+test('S6 the ramp lanterns glow only after dark (windowNight), as the platform blades do',()=>{
+ const m=lanternMaterial(),shader={uniforms:{} as Record<string,unknown>,fragmentShader:'#include <common>\n#include <emissivemap_fragment>',vertexShader:''};
+ m.onBeforeCompile(shader as never,undefined as never);
+ assert.equal(shader.uniforms.uWinNight,windowNight);assert.match(shader.fragmentShader,/totalEmissiveRadiance = max\( totalEmissiveRadiance, .* \* uWinNight \)/);
+ assert.equal(m.emissive.getHex(),0,'no glow by day');m.dispose();
+});
+
+test('S6 dispose frees the footbridge materials',()=>{
+ const s=buildWaverleyStation(data,ground,context),g=s.platforms.getObjectByName('waverley-footbridges')!;let freed=0;
+ for(const name of ['waverley-footbridge-ironwork','waverley-ramp-walls','waverley-ramp-lanterns'])((g.getObjectByName(name) as THREE.Mesh).material as THREE.Material).addEventListener('dispose',()=>freed++);
+ s.dispose();assert.equal(freed,3);
+});

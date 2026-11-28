@@ -111,7 +111,7 @@ export function buildWaverleyScene(options:WaverleyOptions={}):WaverleyScene {
   const m=new THREE.InstancedMesh(g,material('concrete'),sleepers.length),matrix=new THREE.Matrix4(),q=new THREE.Quaternion(),up=new THREE.Vector3(0,1,0);
   sleepers.forEach(([x,yaw,z],i)=>{q.setFromAxisAngle(up,yaw);matrix.compose(new THREE.Vector3(x,-.125,z),q,new THREE.Vector3(1,1,1));m.setMatrixAt(i,matrix);});m.instanceMatrix.needsUpdate=true;m.name='waverley-sleepers';track.add(m);geometries.add(g);stats.triangles+=sleepers.length*g.index!.count/3;stats.drawCalls++;stats.sleepers=sleepers.length;
  }
- const station=buildWaverleyStation(data,ground);
+ const station=buildWaverleyStation(data,ground,contextTerrain);
  const parts={terrain,track,platforms:station.platforms,roof:station.roof,buildings};
  for(const [key,value]of Object.entries(parts)){value.name=`waverley-${key}`;group.add(value);}
  parts.roof.visible=options.roofVisible!==false;parts.buildings.visible=options.cityVisible!==false;
