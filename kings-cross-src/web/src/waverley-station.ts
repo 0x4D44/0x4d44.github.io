@@ -48,7 +48,18 @@ export function waverleyRoofOutline(outer:readonly Pt[]):Pt[]{
  const wb=WAVERLEY_ROOF_CUTOUTS.find(h=>h.some(p=>p[0]<-90));if(!wb)return ring;let fx=-Infinity;
  for(let k=0;k<wb.length;k++){const a=wb[k],b=wb[(k+1)%wb.length];if((a[1]-E.faceZ)*(b[1]-E.faceZ)<=0&&a[1]!==b[1]){const x=a[0]+(b[0]-a[0])*(E.faceZ-a[1])/(b[1]-a[1]);if(x>fx)fx=x;}}
  const face:Pt=[fx+E.faceGap,E.faceZ],l=Math.hypot(c[0]-face[0],c[1]-face[1]),c2:Pt=[c[0]+(face[0]-c[0])/l*E.cornerInset,c[1]+(face[1]-c[1])/l*E.cornerInset];
- return [...ring.slice(0,i+1),c2,face,...ring.slice(i+1)];
+ const slot=rampSlotEnd(ring[(i+ring.length-1)%ring.length],ring[i],c2,face);
+ return [...ring.slice(0,i+1),...slot?[slot]:[c2],face,...ring.slice(i+1)];
+}
+/**
+ * Wave 3 (lead ruling): OSM's outline leaves an open slot for the south ramp (R-wv1-a3's open ramp trench), its south side the edge
+ * (20.5,12.1)-(-48.2,31.5). The extension carries that side on to the bridge: it starts where the side's line meets the extension's
+ * bridge edge c2-face, so the slot's continuation from the bridge face to where OSM's slot begins stays open, nothing wider. The ramp
+ * now leaves Waverley Bridge's MEASURED deck (about 9.2 m there) above the gutter girders. Null if the line misses that edge.
+ */
+function rampSlotEnd(a:Pt,b:Pt,c2:Pt,face:Pt):Pt|null{
+ const d:Pt=[b[0]-a[0],b[1]-a[1]],e:Pt=[face[0]-c2[0],face[1]-c2[1]],den=d[0]*e[1]-d[1]*e[0];if(Math.abs(den)<1e-9)return null;
+ const u=((c2[0]-a[0])*d[1]-(c2[1]-a[1])*d[0])/den;return u>0&&u<1?[c2[0]+e[0]*u,c2[1]+e[1]*u]:null;
 }
 /** The station roof with its outline extended (waverleyRoofOutline); the mapped one if it is missing. */
 export function waverleyStationRoof<T extends Pick<WaverleyArea,'outer'|'holes'>>(roof:T|undefined):T|undefined{return roof&&{...roof,outer:waverleyRoofOutline(roof.outer)};}
