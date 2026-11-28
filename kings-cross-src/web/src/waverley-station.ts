@@ -129,8 +129,9 @@ export function buildWaverleyStation(data:Pick<WaverleyData,'platforms'|'roofs'|
  // The underside shares the top's geometry: one buffer, two draws.
  const top=roofGroup.getObjectByName('waverley-mapped-roofs') as THREE.Mesh|undefined;
  if(top){const under=new THREE.Mesh(top.geometry,glazing);under.name='waverley-roof-underside';roofGroup.add(under);stats.triangles+=roof.triangles;stats.drawCalls++;}
- // The fold rafters and purlins are white-painted steel (R-wv1-b, R-wv1-b3).
- const steel=own(material('whiteSteel').clone() as THREE.MeshLambertMaterial);steel.color.setHex(0xeceeeb);
+ // The fold rafters and purlins are white-painted steel (R-wv1-b, R-wv1-b3). Seen from below they face away from the sun and the blue sky,
+ // so the paint's own glow is the ironwork's (paintMaterial) and the white is a shade warm, or they read slate blue (round 1 score).
+ const steel=own(material('whiteSteel').clone() as THREE.MeshLambertMaterial);steel.color.setHex(0xf6f3ea);steel.emissive.setHex(0x2a2c2e);
  add(roofGroup,roofRunners,steel,'waverley-roof-runners');
  // The opaque gutter walkways and ridge cappings over the glazing (waverley-roof.ts WAVERLEY_ROOF_BANDS): aluminium grey, both sides.
  const strips=own(material('whiteSteel').clone() as THREE.MeshLambertMaterial);strips.color.setHex(0x9ea4a9);strips.side=THREE.DoubleSide;

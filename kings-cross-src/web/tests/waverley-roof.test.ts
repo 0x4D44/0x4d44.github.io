@@ -39,3 +39,17 @@ test('Waverley roof S1/S2: purlins between the fold rafters under the glass, fur
  assert.ok(out.length>100&&Math.max(...out)<=R.ribOut+R.ribDepth+1e-6,`${out.length} rib corners outside the outline, at most ${Math.max(...out)} m`);
  assert.ok(rails.triangles<6000,`${rails.triangles} rail triangles on a 36 x 24 m fixture`);
 });
+test('Waverley roof S1/S2 round 2: purlins and rails stop clear of a slanting edge, not only of a square one (wv-waverley-bridge-east)',()=>{
+ // A footprint whose west edge leans 15 degrees off north-south, as the roof's west extension and the bridges' flanks do.
+ const lean:Pt[]=[[0,0],[48,0],[48,30],[8,30]],{ribs,rails}=ridgeRoofBatches(lean,[]),U=WAVERLEY_ROOF_PURLINS,P=WAVERLEY_ROOF_PROFILE;
+ const segDist=(p:Pt,a:Pt,b:Pt)=>{const dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dz)/(dx*dx+dz*dz)));return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dz);};
+ const clearance=(p:Pt)=>Math.min(...lean.map((a,i)=>segDist(p,a,lean[(i+1)%lean.length])));
+ const inside=(p:Pt)=>p[1]>0&&p[1]<30&&p[0]<48&&p[0]>8*p[1]/30;
+ let n=0;
+ for(const [b,isPurlin]of [[ribs,true],[rails,false]] as const)for(let i=0;i<b.positions.length;i+=3){
+  const x=b.positions[i],z=b.positions[i+2],t=((x-P.phase)%(P.pitch/2)+P.pitch/2)%(P.pitch/2);
+  if(isPurlin&&Math.min(t,P.pitch/2-t)<.1)continue;if(!isPurlin&&!inside([x,z]))continue; // fold rafters and the gable ribs outside the outline
+  n++;assert.ok(clearance([x,z])>=U.edge-.06,`${isPurlin?'purlin':'rail'} corner (${x.toFixed(2)}, ${z.toFixed(2)}) only ${clearance([x,z]).toFixed(2)} m from an edge`);
+ }
+ assert.ok(n>500,`${n} corners checked`);
+});
