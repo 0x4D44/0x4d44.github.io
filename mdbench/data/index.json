@@ -1,6 +1,6 @@
 {
  "schema": "mdbench-site/1",
- "generated": "2026-11-28T19:36:34Z",
+ "generated": "2026-11-28T23:15:01Z",
  "families": [
   {
    "id": "claude",
@@ -42,6 +42,13 @@
    "file": "recall-v2.json",
    "status": "results",
    "description": "A harder recall set: 45 public-domain texts from famous to obscure, including middle chapters of lesser-read novels, written out from memory."
+  },
+  {
+   "id": "recall-facts",
+   "title": "Recall: Facts",
+   "file": "recall-facts.json",
+   "status": "results",
+   "description": "151 obscure questions on Scottish hydro-electric power and the North of Scotland Hydro-Electric Board, closed book. A wrong answer costs twice what a right one earns."
   },
   {
    "id": "strange-machine",

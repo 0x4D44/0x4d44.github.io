@@ -11,9 +11,9 @@ const DATA = join(dirname(fileURLToPath(import.meta.url)), "..", "data");
 const load = async (f) => JSON.parse(await readFile(join(DATA, f), "utf8"));
 const ix = await load("index.json");
 
-test("index is valid: swe, recall and recall v2 have results, strange-machine has a suite page", () => {
+test("index is valid: swe, recall, recall v2 and facts have results, strange-machine has a suite page", () => {
   assert.deepEqual(validateIndex(ix), []);
-  assert.deepEqual(ix.suites.map((s) => [s.id, s.status]), [["swe", "results"], ["recall", "results"], ["recall-v2", "results"], ["strange-machine", "page"]]);
+  assert.deepEqual(ix.suites.map((s) => [s.id, s.status]), [["swe", "results"], ["recall", "results"], ["recall-v2", "results"], ["recall-facts", "results"], ["strange-machine", "page"]]);
   for (const s of ix.suites.filter((x) => x.status === "planned")) {
     assert.equal(s.file, null);
     assert.match(s.description, /^Coming soon/);
