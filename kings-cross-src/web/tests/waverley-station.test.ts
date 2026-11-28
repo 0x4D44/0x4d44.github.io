@@ -7,7 +7,8 @@ import dataFile from '../src/data/waverley-scene.json' with {type:'json'};
 import {buildWaverleyStation,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_ROOF_EXTENSION,WAVERLEY_STATION_OMIT_IDS,WAVERLEY_STATION_ROOF_ID,waverleyRoofOutline,waverleyStationRoof} from '../src/waverley-station.ts';
 import {waverleyRailPieces,waverleyStationPlan,waverleyStructureBatches,WAVERLEY_EDGE_BANDS,WAVERLEY_STRUCTURE} from '../src/waverley-station-structure.ts';
 import {WAVERLEY_STATION_TEXTURES} from '../src/waverley-station-textures.ts';
-import {centralBlockBatches,WAVERLEY_BLOCK,WAVERLEY_CENTRAL_BLOCK_ID} from '../src/waverley-station-block.ts';
+import {centralBlockBatches,WAVERLEY_BLOCK,WAVERLEY_BLOCK_HEIGHT,WAVERLEY_CENTRAL_BLOCK_ID,WAVERLEY_CONCOURSE_UNIT_IDS} from '../src/waverley-station-block.ts';
+import {bookingHallWell} from '../src/waverley-booking-hall.ts';
 import {ridgeRoofBatches,roofHeight,WAVERLEY_ROOF_BANDS,WAVERLEY_ROOF_PROFILE,WAVERLEY_ROOF_STRIP_LIFT} from '../src/waverley-roof.ts';
 import {WAVERLEY_LEVELS} from '../src/waverley-mesh.ts';
 
@@ -70,7 +71,8 @@ test('W1 ironwork: under the glazing, above every train, and no chord coplanar w
  const chords=[S.gutterGirderTop,S.gutterGirderTop-S.chordDepth,S.gutterGirderTop-S.gutterGirderDepth,S.gutterGirderTop-S.gutterGirderDepth+S.chordDepth];
  const other=[S.platformGirderTop,S.platformGirderTop-S.chordDepth,S.platformGirderTop-S.platformGirderDepth,S.platformGirderTop-S.platformGirderDepth+S.chordDepth];
  for(const a of chords)for(const b of other)assert.ok(Math.abs(a-b)>=.07-1e-9,`chord faces at ${a} and ${b} are too close`);
- assert.ok(S.valanceBottom>data.buildings.find(b=>b.id===WAVERLEY_CENTRAL_BLOCK_ID)!.height+.04+.3,'the valance clears the block and its cornice');
+ // Three storeys (HES LB30270): the block's cornice stands over the ridges round the hole, so the hole needs no valance under the glazing.
+ assert.ok(WAVERLEY_LEVELS.ground+WAVERLEY_BLOCK_HEIGHT>WAVERLEY_ROOF_PROFILE.gutter+WAVERLEY_ROOF_PROFILE.rise+.3,'the block rises past the roof round its hole');
 });
 
 test('W1 columns are fluted, with a leafy capital (R-wv1-b)',()=>{
@@ -107,17 +109,17 @@ test('W1 platform edge bands lie on their platforms, along track edges only',()=
  assert.equal(WAVERLEY_EDGE_BANDS[1].to-WAVERLEY_EDGE_BANDS[1].from,.4,'the DfT 400 mm warning strip');
 });
 
-test('W1 draws the central block itself: the mapped block leaves the city loop and the replacement covers its footprint',async()=>{
- assert.deepEqual([...WAVERLEY_STATION_OMIT_IDS],[WAVERLEY_CENTRAL_BLOCK_ID]);
+test('W1 draws the central block itself: the mapped block leaves the city loop and the replacement covers its footprint, but for the hall\'s well',async()=>{
+ assert.deepEqual([...WAVERLEY_STATION_OMIT_IDS],[WAVERLEY_CENTRAL_BLOCK_ID,...WAVERLEY_CONCOURSE_UNIT_IDS]);
  const {buildWaverleyScene}=await import('../src/waverley-scene.ts');const scene=buildWaverleyScene({lighting:false});
  assert.ok(!scene.buildingIds.includes(WAVERLEY_CENTRAL_BLOCK_ID),'the generic block is not drawn');
  const block=data.buildings.find(b=>b.id===WAVERLEY_CENTRAL_BLOCK_ID)!,top=scene.parts.platforms.getObjectByName('waverley-central-block-top') as THREE.Mesh;
  assert.ok(top,'the replacement is drawn');scene.group.updateMatrixWorld(true);
  const xs=block.outer.map(p=>p[0]),zs=block.outer.map(p=>p[1]);let hits=0,inside=0;
  for(let x=Math.min(...xs);x<=Math.max(...xs);x+=3)for(let z=Math.min(...zs);z<=Math.max(...zs);z+=3){
-  if(!inRing([x,z],block.outer))continue;inside++;
+  if(!inRing([x,z],block.outer)||inRing([x,z],bookingHallWell()))continue;inside++;
   const h=new THREE.Raycaster(new THREE.Vector3(x,50,z),new THREE.Vector3(0,-1,0)).intersectObject(top);
-  if(h.length&&Math.abs(h[0].point.y-(scene.terrain.rangeUnder(block.outer,4).min+block.height))<1e-3)hits++;
+  if(h.length&&Math.abs(h[0].point.y-(scene.terrain.rangeUnder(block.outer,4).min+WAVERLEY_BLOCK_HEIGHT))<1e-3)hits++;
  }
  assert.ok(inside>100);assert.equal(hits,inside,'every point of the footprint is roofed by the block at its height');
  scene.dispose();
@@ -126,12 +128,12 @@ test('W1 draws the central block itself: the mapped block leaves the city loop a
 test('W1 central block: windows sit on the walls between plinth and cornice, never coplanar with them',()=>{
  const block=data.buildings.find(b=>b.id===WAVERLEY_CENTRAL_BLOCK_ID)!,{windows,stone}=centralBlockBatches(block,0);
  assert.ok(windows.triangles>=40&&stone.triangles>100);
- // The balustraded parapet stands on the cornice, under the valance round the roof's hole.
+ // The balustraded parapet stands on the cornice, above the roof round its hole (the block is three storeys, HES LB30270).
  const top=Math.max(...stone.positions.filter((_,i)=>i%3===1));
- assert.ok(Math.abs(top-(block.height+.04+WAVERLEY_BLOCK.parapetHeight))<1e-6,`parapet top ${top}`);
- assert.ok(top<WAVERLEY_STRUCTURE.valanceBottom-.05,'the parapet clears the valance');
+ assert.ok(Math.abs(top-(WAVERLEY_BLOCK_HEIGHT+.04+WAVERLEY_BLOCK.parapetHeight))<1e-6,`parapet top ${top}`);
+ assert.ok(top>WAVERLEY_ROOF_PROFILE.gutter+WAVERLEY_ROOF_PROFILE.rise,'the parapet stands over the roof round the hole');
  assert.ok(WAVERLEY_BLOCK.pilasterDepth>=.3,'pilasters stand proud enough to cast a shadow (R-wv1-b3)');
- const ys=windows.positions.filter((_,i)=>i%3===1);assert.ok(Math.max(...ys)<=block.height-WAVERLEY_BLOCK.cornice,'windows stop under the cornice');
+ const ys=windows.positions.filter((_,i)=>i%3===1);assert.ok(Math.max(...ys)<=WAVERLEY_BLOCK_HEIGHT-WAVERLEY_BLOCK.cornice,'windows stop under the cornice');
  assert.ok(WAVERLEY_BLOCK.windowLift>0&&WAVERLEY_BLOCK.doorLift>WAVERLEY_BLOCK.plinthDepth,'a door stands clear of the plinth in front of it');
 });
 

@@ -363,6 +363,11 @@ if (abs(vStationLampNormal.x) > 0.10) {
 // waverley-roof-fog-end`,
   });
   patch('waverley-roof-underside',[.08,.12,.18]);
+  // The booking hall (waverley-booking-hall.ts): its glass turns from the well's daylight to the pendants' warm light, the room a little
+  // warmer, and the roof lantern glows from inside for views from above.
+  patch('waverley-booking-hall-glass',[0,0,0],'1.0',false,'\ntotalEmissiveRadiance = mix(totalEmissiveRadiance, vec3(0.95,0.66,0.36) * diffuseColor.rgb, uStationLampLevel);');
+  patch('waverley-booking-hall',[.12,.08,.045]);
+  patch('waverley-booking-hall-lantern',[.75,.48,.24],'1.0',true);
   const scott = scene.getObjectByName('waverley-scott-monument');
   if (scott) {
     const foot = new THREE.Box3().setFromObject(scott).min.y.toFixed(3);

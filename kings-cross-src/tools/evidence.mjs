@@ -806,7 +806,7 @@ export function stationCameras(data) {
 /**
  * The frozen Edinburgh Waverley cameras (Waverley's own frame: x east, y up, z south, origin 55.9519018 N 3.1904199 W,
  * core/waverley-data.ts WAVERLEY_ORIGIN, rail datum y = 0). tools/tests/frozen-waverley-cameras.json
- * holds the Waverley baseline views and the night rubric's signal view in capture order.
+ * holds the Waverley baseline views, the night rubric's signal view and the booking hall (S5) in capture order.
  * Like FROZEN_STATION_CAMERAS they are literals and read no model: change one only on purpose, here and in the test's copy together,
  * and re-freeze the Waverley baseline with it. A camera with no fov (wv-overview) is shot at the page's 50 degrees.
  */
@@ -894,6 +894,12 @@ const FROZEN_WAVERLEY_CAMERAS = {
     fov: 45, near: 0.1,
     source: 'R-nw-i (John Lucas, Red signals at Edinburgh Waverley): west end of platform 6, eye 1.6 m above the deck, looking east at running signal E456 with the east roof pendants in view',
   },
+  'wv-booking-hall': {
+    pos: [84.99, 1.42, -34.79],
+    target: [87.01, 6.8, -27.57],
+    fov: 60,
+    source: "R-wv1-c's standpoint in the booking hall (OSM way/1251687158; waverley-booking-hall.ts): on the hall's cross axis 7.5 m north-west of its centre, eye 1.6 m above the floor (-0.18 m), looking up past the drum at the dome over the central bay with the far wall's windows at the foot of the frame, as the kim traynor 2010 photo does. Placed 2026-11-28 (S5)",
+  },
   'wv-footbridge-p11': {
     pos: [73.5, 2.515, 21.2],
     target: [100, 5.5, 14.22],
@@ -909,7 +915,7 @@ export function waverleyCameras() {
 
 /** The fixed Waverley views each element is scored from (gfx-rubrics/waverley/rubric-<element>.md, "Fixed views"). */
 export const WAVERLEY_ELEMENT_VIEWS = {
-  'waverley-station': ['wv-roof-from-north-bridge', 'wv-platform-11-east', 'wv-platform-5-west', 'wv-roof-underside', 'wv-overview', 'wv-footbridge-p11'],
+  'waverley-station': ['wv-roof-from-north-bridge', 'wv-platform-11-east', 'wv-platform-5-west', 'wv-roof-underside', 'wv-overview', 'wv-footbridge-p11', 'wv-booking-hall'],
   'waverley-frontage': ['wv-balmoral-east-end', 'wv-waverley-bridge-east', 'wv-north-bridge-side', 'wv-roof-from-north-bridge', 'wv-waverley-steps'],
   'waverley-city': ['wv-calton-hill-panorama', 'wv-castle-from-princes-st', 'wv-scott-monument', 'wv-calton-hill-from-north-bridge', 'wv-overview'],
 };

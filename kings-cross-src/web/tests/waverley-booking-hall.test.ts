@@ -1,0 +1,73 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import type {Pt} from '../../core/geo.ts';
+import {unpackWaverleyScene} from '../../core/waverley-data.ts';
+import dataFile from '../src/data/waverley-scene.json' with {type:'json'};
+import {buildWaverleyStation} from '../src/waverley-station.ts';
+import {WAVERLEY_BLOCK_HEIGHT,WAVERLEY_CENTRAL_BLOCK_ID} from '../src/waverley-station-block.ts';
+import {bookingHallBatches,bookingHallDomeY,bookingHallFrame,bookingHallWell,WAVERLEY_HALL} from '../src/waverley-booking-hall.ts';
+import {WAVERLEY_LEVELS} from '../src/waverley-mesh.ts';
+
+const data=unpackWaverleyScene(dataFile as never),block=data.buildings.find(b=>b.id===WAVERLEY_CENTRAL_BLOCK_ID)!,base=WAVERLEY_LEVELS.ground;
+const flat={rangeUnder:()=>({min:base,max:base,mean:base})};
+const inRing=(p:Pt,r:readonly Pt[]):boolean=>{let yes=false;for(let i=0,j=r.length-1;i<r.length;j=i++)if((r[i][1]>p[1])!==(r[j][1]>p[1])&&p[0]<(r[j][0]-r[i][0])*(p[1]-r[i][1])/(r[j][1]-r[i][1])+r[i][0])yes=!yes;return yes;};
+const segDist=(p:Pt,a:Pt,b:Pt):number=>{const dx=b[0]-a[0],dz=b[1]-a[1],l=dx*dx+dz*dz,t=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dz)/l));return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dz);};
+/** tools/evidence.mjs 'wv-booking-hall' (frozen there and in tools/tests/frozen-waverley-cameras.json). */
+const EYE=new THREE.Vector3(84.99,1.42,-34.79),LOOK=new THREE.Vector3(87.01,6.8,-27.57);
+
+test('S5 the hall stands where OSM maps it, inside the central block, and its well inside the hall',()=>{
+ const F=bookingHallFrame(),outer=block.outer;
+ assert.ok(Math.abs(F.lu-24.1)<.2&&Math.abs(F.lv-23.0)<.2,`hall ${F.lu.toFixed(2)} x ${F.lv.toFixed(2)} m (OSM way/1251687158 about 24.1 x 23.1)`);
+ for(const c of WAVERLEY_HALL.corners){
+  // The hall's west wall is the block's (OSM draws them within 0.03 m of each other).
+  const wall=Math.min(...outer.map((a,i)=>segDist(c,a,outer[(i+1)%outer.length])));
+  assert.ok(inRing(c,outer)||wall<.1,`hall corner ${c} is in the block`);
+ }
+ const hall=WAVERLEY_HALL.corners;for(const p of bookingHallWell())assert.ok(inRing(p,hall),'the well is over the hall');
+ const H=WAVERLEY_HALL;
+ assert.ok(bookingHallDomeY(H.cupolaRadius)+H.cupolaHeight<WAVERLEY_BLOCK_HEIGHT+H.curb,'the cupola stays inside the lantern\'s curb');
+ assert.ok(H.drumRadius<H.centralBay/2-H.beamWidth/2,'the drum clears the central bay\'s beams');
+});
+
+test('S5 nine compartments: eight laylights round a central dome of about 8 m on a 16-panel drum',()=>{
+ const {glass}=bookingHallBatches(0,WAVERLEY_BLOCK_HEIGHT),H=WAVERLEY_HALL,F=bookingHallFrame(),[cx,cz]=F.centre;
+ const laylightY=H.height+H.laylightRecess;let laylight=0,domeR=0;
+ for(let i=0;i<glass.indices.length;i+=3){
+  const vs=glass.indices.slice(i,i+3).map(n=>glass.positions.slice(n*3,n*3+3));
+  if(vs.every(v=>Math.abs(v[1]-laylightY)<1e-9)){laylight++;continue;}
+  for(const v of vs){const r=Math.hypot(v[0]-cx,v[2]-cz);domeR=Math.max(domeR,r);assert.ok(v[1]>=H.height+H.drumHeight-1e-9,'dome glass springs from the drum');}
+ }
+ assert.equal(laylight,8*2,'one laylight (two triangles) in each outer compartment');
+ assert.ok(domeR>3.5&&domeR<=4,`dome glass radius ${domeR.toFixed(2)} m (MEASURED ~8 m across)`);
+ assert.ok(bookingHallDomeY(0)-bookingHallDomeY(domeR)>1.5,'the dome rises over its drum');
+ assert.equal(H.drumPanels,16);
+});
+
+test('S5 the hall is a room: from the frozen standpoint every way round meets its walls, and the view up meets the dome',()=>{
+ const s=buildWaverleyStation(data,flat);s.platforms.updateMatrixWorld(true);s.roof.updateMatrixWorld(true);
+ const meshes:THREE.Object3D[]=[];for(const g of [s.platforms,s.roof])g.traverse(o=>{if(o instanceof THREE.Mesh)meshes.push(o);});
+ const first=(from:THREE.Vector3,dir:THREE.Vector3)=>new THREE.Raycaster(from,dir.clone().normalize()).intersectObjects(meshes,false)[0];
+ for(let k=0;k<24;k++){
+  const a=k/24*Math.PI*2,hit=first(EYE,new THREE.Vector3(Math.cos(a),0,Math.sin(a)));
+  assert.ok(hit&&hit.object.name==='waverley-booking-hall'&&hit.distance<34,`looking ${k*15} degrees round: ${hit?.object.name} at ${hit?.distance.toFixed(1)}`);
+ }
+ // Up through the room: the ceiling or a laylight, never the sky or the block's roof seen from beneath.
+ for(const [ds,dt]of [[4,4],[12,4],[20,12],[4,18]]){const F=bookingHallFrame(),[x,z]=F.at(ds,dt),hit=first(new THREE.Vector3(x,EYE.y,z),new THREE.Vector3(0,1,0));
+  assert.ok(hit&&hit.object.name.startsWith('waverley-booking-hall')&&hit.point.y<base+WAVERLEY_HALL.height+1,`up at ${ds},${dt}: ${hit?.object.name}`);}
+ const look=first(EYE,LOOK.clone().sub(EYE)),[cx,cz]=bookingHallFrame().centre,dome=first(EYE,new THREE.Vector3(cx,base+bookingHallDomeY(1.5),cz).sub(EYE));
+ assert.ok(look,'the camera looks at the hall');
+ assert.equal(dome?.object.name,'waverley-booking-hall-glass','the camera sees the dome\'s glass');
+ s.dispose();
+});
+
+test('S5 from above, the well shows as a glazed lantern in the block\'s flat roof',()=>{
+ const s=buildWaverleyStation(data,flat);s.platforms.updateMatrixWorld(true);s.roof.updateMatrixWorld(true);
+ const meshes:THREE.Object3D[]=[];for(const g of [s.platforms,s.roof])g.traverse(o=>{if(o instanceof THREE.Mesh)meshes.push(o);});
+ const [cx,cz]=bookingHallFrame().centre,down=(x:number,z:number)=>new THREE.Raycaster(new THREE.Vector3(x,80,z),new THREE.Vector3(0,-1,0)).intersectObjects(meshes,false)[0];
+ const hit=down(cx,cz);
+ assert.equal(hit?.object.name,'waverley-booking-hall-lantern');assert.ok(hit!.point.y>base+WAVERLEY_BLOCK_HEIGHT,'over the roof');
+ const well=bookingHallWell(),off=[(well[0][0]+well[1][0])/2*1.0,(well[0][1]+well[1][1])/2] as Pt,dx=off[0]-cx,dz=off[1]-cz;
+ const beside=down(cx+dx*1.6,cz+dz*1.6);assert.equal(beside?.object.name,'waverley-central-block-top','beside the well, the flat roof');
+ s.dispose();
+});

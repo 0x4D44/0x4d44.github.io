@@ -13,7 +13,8 @@ import frontage from './data/waverley-frontage.json' with {type:'json'};
 import {WAVERLEY_LEVELS,fillSurface,meshAdder} from './waverley-mesh.ts';
 import {paintMaterial,waverleyOpenPlatformLamps,waverleyStationPlan,waverleyStructureBatches,WAVERLEY_STRUCTURE} from './waverley-station-structure.ts';
 import {lightOpenPlatformPaving} from './station-lamps.ts';
-import {centralBlockBatches,WAVERLEY_CENTRAL_BLOCK_ID} from './waverley-station-block.ts';
+import {centralBlockBatches,concourseUnitBatch,WAVERLEY_BLOCK_HEIGHT,WAVERLEY_CENTRAL_BLOCK_ID,WAVERLEY_CONCOURSE_UNIT_IDS} from './waverley-station-block.ts';
+import {bookingHallBatches,bookingHallGlassTexture,bookingHallWell} from './waverley-booking-hall.ts';
 import {addWaverleyFootbridges,waverleyBridgeDeck} from './waverley-footbridges.ts';
 
 /** The mapped Waverley station roof (OSM relation/240040): drawn as the ridge-and-furrow shed, and flattened under by waverley-scene.ts. */
@@ -25,8 +26,8 @@ export const WAVERLEY_STEPS_ROOF_ID='way/577519823';
  * W2's OSM data (data/waverley-frontage.json), read only; each is all but straight-sided, so its hull is its outline. */
 export const WAVERLEY_ROOF_CUTOUTS:readonly Pt[][]=frontage.bridges.map(b=>convexHull(b.ring.map(p=>[p[0],p[1]] as Pt)));
 /** Mapped city blocks W1 draws itself, so waverley-scene.ts leaves them out of the city loop, as it does for WAVERLEY_FRONTAGE_OMIT_IDS
- *  and WAVERLEY_CITY_OMIT_IDS: the central block (waverley-station-block.ts). */
-export const WAVERLEY_STATION_OMIT_IDS:readonly string[]=[WAVERLEY_CENTRAL_BLOCK_ID];
+ *  and WAVERLEY_CITY_OMIT_IDS: the central block and the concourse units under the roof (waverley-station-block.ts). */
+export const WAVERLEY_STATION_OMIT_IDS:readonly string[]=[WAVERLEY_CENTRAL_BLOCK_ID,...WAVERLEY_CONCOURSE_UNIT_IDS];
 /**
  * The roof's west end on the south half, run out to Waverley Bridge's east face (a lead ruling for round 2, against the rubric's "unchanged
  * OSM outline": R-wv1-a3 shows the glazing reaching the bridge, where OSM's outline stops about 15 m short and leaves a strip of open track).
@@ -73,7 +74,9 @@ export function buildWaverleyStation(data:Pick<WaverleyData,'platforms'|'roofs'|
  // Snow collects in longitudinal bands; the lower panes remain visible between
  // them. Use the drawn roof's pitch and phase rather than a second profile.
  cassettes.userData.snowRidges=new THREE.Vector2(WAVERLEY_ROOF_PROFILE.pitch,WAVERLEY_ROOF_PROFILE.phase);
- const stationRoof=waverleyStationRoof(data.roofs.find(r=>r.id===WAVERLEY_STATION_ROOF_ID)),plan=waverleyStationPlan(data,stationRoof,WAVERLEY_ROOF_CUTOUTS),structure=waverleyStructureBatches(plan);
+ const block=data.buildings.find(b=>b.id===WAVERLEY_CENTRAL_BLOCK_ID);
+ // The block (three storeys, waverley-station-block.ts) stands above the glazing round the roof's hole, so the hole takes no valance.
+ const stationRoof=waverleyStationRoof(data.roofs.find(r=>r.id===WAVERLEY_STATION_ROOF_ID)),plan=waverleyStationPlan(data,stationRoof,WAVERLEY_ROOF_CUTOUTS),structure=waverleyStructureBatches(block?{...plan,holes:[]}:plan);
  roofGroup.userData.platformLampHeads=plan.lamps.flatMap(p=>[p.x,WAVERLEY_LEVELS.platform+WAVERLEY_STRUCTURE.lampRim-.02,p.z]);
  const openPlatformLamps=waverleyOpenPlatformLamps(plan);
  roofGroup.userData.openPlatformLamps=openPlatformLamps;
@@ -91,14 +94,23 @@ export function buildWaverleyStation(data:Pick<WaverleyData,'platforms'|'roofs'|
  add(platforms,structure.tactile,blister,'waverley-platform-tactile');
  add(platforms,structure.fittings,own(paintMaterial(material('whiteSteel'))),'waverley-columns-and-furniture');
  // The central block (waverley-station-block.ts), standing on the flattened station floor.
- const block=data.buildings.find(b=>b.id===WAVERLEY_CENTRAL_BLOCK_ID);
  if(block){
-  const parts=centralBlockBatches(block,ground.rangeUnder(block.outer,4).min),sandstone=own(material('stone').clone() as THREE.MeshLambertMaterial);sandstone.vertexColors=true;
+  const base=ground.rangeUnder(block.outer,4).min,parts=centralBlockBatches(block,base,[bookingHallWell()]),sandstone=own(material('stone').clone() as THREE.MeshLambertMaterial);sandstone.vertexColors=true;
   // Divide out the stone texture's own average (materials.ts stone, 0xa99a7c), so the block's colour is its paint and the texture adds only coursing.
   const avg=new THREE.Color(0xa99a7c);if(sandstone.map)sandstone.color.setRGB(1/avg.r,1/avg.g,1/avg.b);else sandstone.color.setHex(0xffffff);
-  const blockTop=own(material('slate').clone() as THREE.MeshLambertMaterial);blockTop.color.multiply(new THREE.Color(0xada99f));
+  // The flat roof reads light grey from North Bridge (R-wv1-a), not a dark slab (665140cd baseline score).
+  const blockTop=own(material('slate').clone() as THREE.MeshLambertMaterial);blockTop.color.multiply(new THREE.Color(0xdcd9d1));
   add(platforms,parts.stone,sandstone,'waverley-central-block');add(platforms,parts.windows,material('sash'),'waverley-central-block-windows');add(platforms,parts.top,blockTop,'waverley-central-block-top');
+  // The booking hall inside it (waverley-booking-hall.ts): mahogany and iron in vertex colour; the dome and laylights lit by the well's
+  // daylight (emissive, so the glass reads bright from the dark hall as in R-wv1-c); the lantern over the well in the roof's cassette glass.
+  const hall=bookingHallBatches(base,WAVERLEY_BLOCK_HEIGHT),hallMap=bookingHallGlassTexture();
+  const hallGlass=own(new THREE.MeshLambertMaterial({color:hallMap?0xffffff:0xd9e2e2,map:hallMap,emissive:0x9aa6aa,emissiveMap:hallMap}));
+  const lanternGlass=own(cassettes.clone());delete lanternGlass.userData.snowRidges;
+  add(platforms,hall.interior,own(new THREE.MeshLambertMaterial({vertexColors:true})),'waverley-booking-hall');
+  add(platforms,hall.glass,hallGlass,'waverley-booking-hall-glass');add(platforms,hall.lantern,lanternGlass,'waverley-booking-hall-lantern');
  }
+ const units=data.buildings.filter(b=>WAVERLEY_CONCOURSE_UNIT_IDS.includes(b.id));
+ add(platforms,concourseUnitBatch(units,u=>ground.rangeUnder(u.outer,4).min),own(new THREE.MeshLambertMaterial({vertexColors:true})),'waverley-concourse-units');
  // S6: the footbridges and the ramps (waverley-footbridges.ts).
  addWaverleyFootbridges(platforms,add,own,{data,ground,bridgeDeck:context&&waverleyBridgeDeck(context),roofOuter:stationRoof?.outer,roofHoles:stationRoof?.holes,roofColumns:plan.columns});
  const roof=new Batch(),roofRunners=new Batch(),roofStrips=new Batch();

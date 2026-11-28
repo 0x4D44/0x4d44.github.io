@@ -1,6 +1,6 @@
 // The Edinburgh Waverley cameras are frozen like the London station cameras (frozen-cameras.test.mjs): each is a literal in
 // tools/evidence.mjs (FROZEN_WAVERLEY_CAMERAS). tools/tests/frozen-waverley-cameras.json holds the 13 baseline
-// views from gfx-rubrics/waverley/frozen-cameras.json the night rubric's signal view and the S6 footbridge view (wv-footbridge-p11, 2026-11-28). The scorers'
+// views from gfx-rubrics/waverley/frozen-cameras.json the night rubric's signal view and the S6 footbridge view (wv-footbridge-p11, 2026-11-28) and the booking hall (S5, 2026-11-28). The scorers'
 // camera check compares pos, target and fov with it and voids a view that moved. To change a camera on purpose, change both together
 // and re-freeze the Waverley baseline.
 import assert from 'node:assert/strict';
@@ -24,11 +24,11 @@ function differences(cameras, expected) {
   return found;
 }
 
-test('every Waverley camera is its frozen value, field for field, in the frozen order, and there are 15', () => {
+test('every Waverley camera is its frozen value, field for field, in the frozen order, and there are 16', () => {
   const cameras = waverleyCameras();
   assert.deepEqual(differences(cameras, frozen), []);
   assert.deepEqual(Object.keys(cameras), Object.keys(frozen));
-  assert.equal(Object.keys(cameras).length, 15);
+  assert.equal(Object.keys(cameras).length, 16);
 });
 
 test('every call returns fresh cameras, so editing one call\'s result changes nothing for the next', () => {
@@ -42,7 +42,7 @@ test('the element view lists name only frozen cameras, and --views resolves elem
   for (const [element, views] of Object.entries(WAVERLEY_ELEMENT_VIEWS)) for (const view of views) assert.ok(Object.hasOwn(frozen, view), `${element} lists ${view}`);
   assert.equal(resolveWaverleyViews('all'), null);
   assert.deepEqual([...resolveWaverleyViews('waverley-frontage,wv-overview')], [...WAVERLEY_ELEMENT_VIEWS['waverley-frontage'], 'wv-overview']);
-  assert.throws(() => resolveWaverleyViews('wv-booking-hall'), /unknown Waverley view/);
+  assert.throws(() => resolveWaverleyViews('wv-booking-office'), /unknown Waverley view/);
 });
 
 test('a Waverley capture selects Edinburgh with trains off and carries the London pin, and refuses the London pack\'s live options', () => {
