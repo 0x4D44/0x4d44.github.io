@@ -30,7 +30,7 @@ export const STEPS_COLOURS={stone:0x8c8a86,nosing:0xd9b21a,escalator:0x3b3d40,st
  riser:0x6d6b67,stepNosing:0x56534e,
  /** the canopy lamps under the eave (ASSUMED) */lamp:0xe8e4d8} as const;
 /** The mall's wall along the steps: its share of the strip's width (from the west edge) and its panel width; the trees' facets. */
-export const STEPS_WALL={share:.03,panel:1.2,treeSides:10,/** the head's glazed run, where the timber stops at the terrace (ASSUMED) */headGlass:8} as const;
+export const STEPS_WALL={share:.03,panel:1.2,treeSides:10,/** the head's glazed run, where the timber stops at the terrace (ASSUMED) */headGlass:4} as const;
 const C=(h:number):Rgb=>rgb(h);
 
 export interface Tread {s0:number;s1:number;y:number;flight:boolean}
@@ -225,7 +225,9 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
     wb.poly([q(s0,0,y0),q(s1,0,y0),q(s1,0,c1),q(s0,0,c0)],undefined,{normal:[-inward[0],0,-inward[2]],color:col});
     // over the head the timber's top lies at the floor: a grey sill under the glass, not a tan strip
     wb.poly([q(s0,0,c0),q(s1,0,c1),q(s1,tW,c1),q(s0,tW,c0)],undefined,{facing:[0,1,0],color:head?C(STEPS_COLOURS.coping):col});
-    if(c0<top0-.01||c1<top1-.01)glass.poly([q(s0,tW,c0),q(s1,tW,c1),q(s1,tW,top1),q(s0,tW,top0)],undefined,{normal:inward});
+    if(c0<top0-.01||c1<top1-.01){glass.poly([q(s0,tW,c0),q(s1,tW,c1),q(s1,tW,top1),q(s0,tW,top0)],undefined,{normal:inward});
+     // a steel mullion at the panel's edge, so the glazed side reads
+     const m=q(s0,tW,(c0+top0)/2);obox(paint,m,along,up,inward,[.05,(top0-c0)/2,.05],C(STEPS_COLOURS.mullion));}
     // the timber's end where the head's glass meets it, and the run's two ends
     if(head&&s1>glassTo-1e-6){wb.poly([q(s1,0,c1),q(s1,tW,c1),q(s1,tW,top1),q(s1,0,top1)],undefined,{normal:[-along[0],0,-along[2]],color:col});}
     if(j===0&&i===0||j===m-1&&i===cuts.length-2){const se=j===0&&i===0?s0:s1,te=se===s0?c0:c1,sg=se===s0?-1:1;
