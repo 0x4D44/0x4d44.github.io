@@ -74,6 +74,16 @@ export function bridgeFrame(ring:readonly Pt[]){
  return {west,east,length,at,width};
 }
 type Frame=ReturnType<typeof bridgeFrame>;
+/**
+ * Waverley Bridge's deck (wave 3, MEASURED centreline probe): the unwarped context DTM on the bridge's centreline at its north and south
+ * ends (about 9.9 m and 8.7 m over the rails), linear in z between, clamped beyond. The outline's corners fall off the bridge on the coarse
+ * DTM grid (6.9 and 5.4 m, which put the deck under the shed glazing); the 6.0-6.6 m dip mid-way (z 60-69) is DTM noise under the
+ * girders and is not followed. Also the S6 ramps' deck (waverley-footbridges.ts waverleyBridgeDeck).
+ */
+export function waverleyBridgeDeckRule(ring:readonly Pt[],context:{heightAt(x:number,z:number):number}):(p:Pt)=>number{
+ const f=bridgeFrame(ring),[a,b]=[f.at(0,.5),f.at(f.length,.5)].sort((p,q)=>p[1]-q[1]),y0=context.heightAt(...a),y1=context.heightAt(...b);
+ return p=>y0+(y1-y0)*Math.max(0,Math.min(1,(p[1]-a[1])/(b[1]-a[1])));
+}
 const dir=(a:Pt,b:Pt):V3=>unit([b[0]-a[0],0,b[1]-a[1]]);
 
 /**

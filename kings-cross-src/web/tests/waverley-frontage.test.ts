@@ -276,7 +276,15 @@ test('bridge decks use unwarped public context terrain instead of the flattened 
   const mesh=built.group.getObjectByName('waverley-bridge-decks') as THREE.Mesh;
   mesh.geometry.computeBoundingBox();assert.ok(mesh.geometry.boundingBox!.min.y>6,'1m slab remains above the railway flattening');
   const p=mesh.geometry.getAttribute('position');
-  for(const bridge of data.bridges){
+  // re-pinned wave 3: North Bridge keeps the outline-end rule; Waverley Bridge's deck follows the DTM at its centreline ends (MEASURED probe),
+  // checked at the same 1e-4 tolerance at every outline vertex
+  const wb=ringOf(data.bridges[1].ring),f=bridgeFrame(wb),[c0,c1]=[f.at(0,.5),f.at(f.length,.5)].sort((p,q)=>p[1]-q[1]);
+  for(const [x,z] of wb){
+   const expected=context.heightAt(...c0)+(context.heightAt(...c1)-context.heightAt(...c0))*Math.max(0,Math.min(1,(z-c0[1])/(c1[1]-c0[1])));let found=false;
+   for(let i=0;i<p.count;i++)if(Math.abs(p.getX(i)-x)<1e-4&&Math.abs(p.getZ(i)-z)<1e-4&&Math.abs(p.getY(i)-expected)<1e-4)found=true;
+   assert.ok(found,`Waverley Bridge deck at ${x},${z} follows the unwarped centreline rule`);
+  }
+  for(const bridge of data.bridges.slice(0,1)){
    const byZ=[...bridge.ring].sort((a,b)=>a[1]-b[1]);
    for(const endpoint of [byZ[0],byZ.at(-1)!]){
     const expected=context.heightAt(endpoint[0],endpoint[1]);let found=false;
@@ -486,7 +494,7 @@ test('wave 3 Balmoral (R-wv2-a, R-wv2-a2, R-wv2-b): the crown clears the near cl
 test('wave 3 (F4, R-wv2-b2): Waverley Bridge parapet is one continuous coping graded with the deck, nothing standing above it',()=>{
  const built=buildWaverleyFrontage(ground);
  try {
-  const ring=ringOf(data.bridges[1].ring),byZ=[...ring].sort((a,b)=>a[1]-b[1]),a=byZ[0],b=byZ.at(-1)!,y0=ground.heightAt(...a),y1=ground.heightAt(...b);
+  const ring=ringOf(data.bridges[1].ring),f=bridgeFrame(ring),[a,b]=[f.at(0,.5),f.at(f.length,.5)].sort((p,q)=>p[1]-q[1]),y0=ground.heightAt(...a),y1=ground.heightAt(...b);
   const deck=(x:number,z:number)=>y0+(y1-y0)*Math.max(0,Math.min(1,(z-a[1])/(b[1]-a[1]))),H=NORTH_BRIDGE.parapet;
   const struct=built.group.getObjectByName('waverley-frontage-structure') as THREE.Mesh,col=struct.geometry.getAttribute('color');
   const cope=rgb(BRIDGE_COLOURS.coping).map(v=>v.toFixed(3)).join(',');
@@ -517,5 +525,15 @@ test('wave 3 (F3, F6, R-wv1-a): shadowed inner girders and soffits, rusticated p
    const proud=c.crown-c.deck-NORTH_BRIDGE.parapet;assert.ok(proud>.8&&proud<1.2,`pier ${k} capped ${proud.toFixed(2)} m over its parapet`);
    if(c.spring-.5>pier.bottom)assert.ok(ys.some(y=>Math.abs(y-c.spring)<1e-4),`pier ${k}: a capital at the springing, ${c.spring.toFixed(2)} m`);
   }
+ }
+});
+
+test('wave 3 (F4, R-wv2-b, R-wv1-a3): Waverley Bridge deck at its measured height, the parapet over the shed glazing',()=>{
+ const mesh=realScene().group.getObjectByName('waverley-bridge-decks') as THREE.Mesh,p=mesh.geometry.getAttribute('position'),wb=ringOf(data.bridges[1].ring);
+ const ridge=WAVERLEY_ROOF_PROFILE.gutter+WAVERLEY_ROOF_PROFILE.rise;
+ for(const [x,z] of wb){
+  const top=Math.max(...Array.from({length:p.count},(_,i)=>i).filter(i=>Math.hypot(p.getX(i)-x,p.getZ(i)-z)<.001).map(i=>p.getY(i)));
+  assert.ok(top>8.3&&top<10.3,`deck ${top.toFixed(2)} m at ${x.toFixed(1)},${z.toFixed(1)} (centreline probe 9.9 north to 8.7 south)`);
+  if(Math.abs(z-70)<4)assert.ok(top+1.6>ridge,`the wv-waverley-bridge-east eye (deck + 1.6 m) ${(top+1.6).toFixed(2)} m over the ${ridge} m ridge`);
  }
 });

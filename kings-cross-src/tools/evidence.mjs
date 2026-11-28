@@ -842,10 +842,10 @@ const FROZEN_WAVERLEY_CAMERAS = {
     source: 'East end of Princes Street in front of Register House (OSM relation/963741 south face), eye 1.7 m above model ground, looking south at the Balmoral tower (OSM way/313744197, 58 m HES LB30315)',
   },
   'wv-waverley-bridge-east': {
-    pos: [-57.42, 7.24, 70],
-    target: [60, 10, -95],
+    pos: [-57.42, 10.47, 70],
+    target: [60, 13.23, -95],
     fov: 60,
-    source: 'Waverley Bridge east parapet line (OSM way/377738788) at z 70 (south of the OSM block way/377738789 on its east side), 1.5 m inside its east parapet line, eye 1.6 m above deck, looking north-east over the west roof to Princes Mall, Waverley Steps and the Balmoral',
+    source: 'Waverley Bridge east parapet line (OSM way/377738788) at z 70 (south of the OSM block way/377738789 on its east side), 1.5 m inside its east parapet line, eye 1.6 m above deck (MEASURED centreline probe, wave 3; eye and target raised 3.23 m with the deck), looking north-east over the west roof to Princes Mall, Waverley Steps and the Balmoral',
   },
   'wv-north-bridge-side': {
     pos: [345, 2.515, -63.48],

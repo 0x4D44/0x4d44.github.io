@@ -29,6 +29,7 @@ import type {Rgb,V3} from './materials.ts';
 import {WAVERLEY_LEVELS,cleanRing} from './waverley-mesh.ts';
 import {obox,revolve,unit,crossV} from './waverley-frontage-mesh.ts';
 import {paintMaterial,waverleyRailPieces} from './waverley-station-structure.ts';
+import {waverleyBridgeDeckRule} from './waverley-frontage-bridges.ts';
 import type {WaverleyColumn} from './waverley-station-structure.ts';
 import frontage from './data/waverley-frontage.json' with {type:'json'};
 
@@ -238,11 +239,9 @@ function stoneBox(b:Batch,a:Pt,p:Pt,y0:number,y1:number,half:number,color:Rgb):v
  for(const s of [0,l])b.poly([c(s,-half,y0),c(s,half,y0),c(s,half,y1),c(s,-half,y1)],uv(2*half,h),{normal:[u[0]*(s?1:-1),0,u[1]*(s?1:-1)],color});
  b.poly([c(0,-half,y1),c(l,-half,y1),c(l,half,y1),c(0,half,y1)],[[0,0],[l*k,0],[l*k,2*half*k],[0,2*half*k]],{normal:[0,1,0],color});
 }
-/** The deck Waverley Bridge is drawn with (waverley-frontage.ts deckOf): the unwarped DTM at the outline's northmost and southmost points,
- *  linear in z between. Repeated here (W2's builder keeps it private) so a ramp meets the deck the page draws. */
+/** The deck Waverley Bridge is drawn with (waverley-frontage-bridges.ts waverleyBridgeDeckRule), so a ramp meets the deck the page draws. */
 export function waverleyBridgeDeck(context:Pick<Terrain,'heightAt'>):(p:Pt)=>number{
- const ring=frontage.bridges[1].ring.map(q=>[q[0],q[1]] as Pt),byZ=[...ring].sort((a,b)=>a[1]-b[1]),a=byZ[0],b=byZ.at(-1)!,y0=context.heightAt(...a),y1=context.heightAt(...b);
- return p=>y0+(y1-y0)*Math.max(0,Math.min(1,(p[1]-a[1])/(b[1]-a[1])));
+ return waverleyBridgeDeckRule(frontage.bridges[1].ring.map(q=>[q[0],q[1]] as Pt),context);
 }
 const WAVERLEY_BRIDGE_RING:Pt[]=frontage.bridges[1].ring.map(q=>[q[0],q[1]] as Pt);
 const NORTH_BRIDGE_RING:Pt[]=frontage.bridges[0].ring.map(q=>[q[0],q[1]] as Pt);

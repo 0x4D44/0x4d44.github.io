@@ -11,7 +11,7 @@ import {shell} from './waverley-mesh.ts';
 import {balmoralTime} from './clocks.ts';
 import type {ClockDial} from './clocks.ts';
 import {BALMORAL_COLOURS,BALMORAL_LEVELS,balmoralBody,balmoralFacadeTexture,balmoralTower,balmoralTowerTexture,towerFrame} from './waverley-frontage-balmoral.ts';
-import {northBridge,waverleyBridge} from './waverley-frontage-bridges.ts';
+import {northBridge,waverleyBridge,waverleyBridgeDeckRule} from './waverley-frontage-bridges.ts';
 import {princesMall} from './waverley-frontage-mall.ts';
 import {waverleySteps,waverleyStepsPlan} from './waverley-frontage-steps.ts';
 import type {StepsPlan} from './waverley-frontage-steps.ts';
@@ -43,11 +43,13 @@ export function buildWaverleyFrontage(ground:Pick<Terrain,'heightAt'|'rangeUnder
  const deckOf=(ring:Pt[])=>{const byZ=[...ring].sort((a,b)=>a[1]-b[1]),a=byZ[0],b=byZ.at(-1)!,y0=contextTerrain.heightAt(...a),y1=contextTerrain.heightAt(...b);
   return (p:Pt)=>y0+(y1-y0)*Math.max(0,Math.min(1,(p[1]-a[1])/(b[1]-a[1])));};
  const [nb,wb]=data.bridges.map(b=>ringOf(b.ring));
- for(const r of [nb,wb]){const deck=deckOf(r);shell(decks,r,p=>deck(p)-1,deck);}
+ // North Bridge keeps the end-corner rule; Waverley Bridge follows its measured centreline (wave 3, waverleyBridgeDeckRule)
+ const wbDeck=waverleyBridgeDeckRule(wb,contextTerrain);
+ for(const [r,deck] of [[nb,deckOf(nb)],[wb,wbDeck]] as const)shell(decks,r,p=>deck(p)-1,deck);
  const seat=ringOf(extra.northBridgePierSeat.ring);
  const northDeck=deckOf(nb);
  const north=northBridge(paint,{ring:nb,deck:northDeck,ground:r=>ground.rangeUnder(r,2).min,seatTop:ground.rangeUnder(seat,4).min+extra.northBridgePierSeat.height});
- const waverley=waverleyBridge(paint,{ring:wb,deck:deckOf(wb),columns:extra.waverleyBridgeColumns,ground:(x,z)=>ground.heightAt(x,z)});
+ const waverley=waverleyBridge(paint,{ring:wb,deck:wbDeck,columns:extra.waverleyBridgeColumns,ground:(x,z)=>ground.heightAt(x,z)});
  const mallRing=ringOf(extra.princesMall.ring),mallNorth=[...mallRing].sort((a,b)=>a[1]-b[1])[0];
  const mall=princesMall(paint,{ring:mallRing,holes:extra.princesMall.holes.map(ringOf),roof:contextTerrain.heightAt(...mallNorth),foot:uncut.rangeUnder(mallRing,4).min-.15});
  const stepsWall=new Batch({colored:true}),steps=waverleySteps(paint,glass,{ring:ringOf(extra.waverleySteps.ring),ground,mall:mallRing,mallRoof:mall.roof,plan:stepsPlan},stepsWall);
