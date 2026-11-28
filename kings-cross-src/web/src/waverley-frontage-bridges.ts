@@ -8,7 +8,7 @@
 // ASSUMED from R-wv2-c2 and R-wv1-a: 5.8 m intrados rise (~1/9 span), 1.3 m girder depth, 0.64 m flanges,
 // 0.24 m web, 0.12 m flange thickness; the spring line follows the DTM deck grade. The pier bands (5 and 3.5 m)
 // fit the mapped railway. Pilasters, ~0.32 m stone courses, ~2.65 m arcade bays and ~3 m railing panels are photo-scaled.
-// Deck depth 1 m and parapet height 1.1 m are ASSUMED. Colours follow the photos (pale blue-grey, oxblood and sandstone).
+// Deck depth 1 m and parapet height 1.1 m are ASSUMED. Colours follow R-wv1-a: cream webs and arcading, oxblood flange edges, blue spandrel plates behind the outer arcades, sandstone masonry (tones ASSUMED).
 // Waverley Bridge's 0.55 m columns are ASSUMED from R-wv2-b (columns on the platforms under the deck).
 import type {Pt} from '../../core/geo.ts';
 import type {Batch,Rgb,V3} from './materials.ts';
@@ -26,7 +26,7 @@ export const NORTH_BRIDGE={spanLength:53,ribsPerSpan:6,rise:5.8,
 export const BRIDGE_COLOURS={rib:0x7d8b92,spandrel:0x3f4b57,blue:0x4c78ad,cream:0xe4dcc4,trim:0x6b2f2a,coping:0xcfc6b0,pier:0x786d60,
  balustrade:0xd8d2bd,panel:0xc4bda7,girder:0x8d9188,column:0x5d6a62} as const;
 const C=(h:number):Rgb=>rgb(h);
-const NORTH_PAINT={web:C(0xb0bec3),flange:C(0x713c37),steel:C(0x46596a),arcade:C(0x9aafb8),
+const NORTH_PAINT={web:C(BRIDGE_COLOURS.cream),flange:C(0x713c37),steel:C(0x46596a),arcade:C(BRIDGE_COLOURS.cream),spandrel:C(0x3f5f8a),
  moulding:C(0xb6bfc0),rail:C(BRIDGE_COLOURS.blue),panel:C(BRIDGE_COLOURS.cream),
  stone:[C(0x9a876e),C(0x907d65),C(0xa08d76),C(0x85745f)],dressing:C(0xb09b80)};
 const inRing=([x,z]:Pt,p:readonly Pt[])=>{let yes=false;for(let i=0,j=p.length-1;i<p.length;j=i++)if((p[i][1]>z)!==(p[j][1]>z)&&x<(p[j][0]-p[i][0])*(z-p[i][1])/(p[j][1]-p[i][1])+p[i][0])yes=!yes;return yes;};
@@ -181,6 +181,12 @@ function northGirder(b:Batch,f:Frame,deck:Deck,sa:number,sb:number,t:number,oute
   const postHalf=outer?.11:.12;
   if(hi-lo>.09)bridgePrism(b,bridgeBand(f,s-postHalf,s+postHalf,t,-halfDepth,halfDepth),()=>lo,()=>hi,outer?P.arcade:P.steel);
  }
+ // R-wv1-a: behind the outer girders' cream arcade the spandrel reads blue; a plate in the girder's plane, both faces
+ if(outer)for(let i=0;i<segments;i++){const a=line[i],c=line[i+1],pa=f.at(a.s,t),pc=f.at(c.s,t),ya=a.y+H,yc=c.y+H,ta=soffit(a.s),tc=soffit(c.s);
+  if(ta-ya<.05&&tc-yc<.05)continue;
+  const q:V3[]=[[pa[0],ya,pa[1]],[pc[0],yc,pc[1]],[pc[0],Math.max(yc,tc),pc[1]],[pa[0],Math.max(ya,ta),pa[1]]],n=unit([pc[1]-pa[1],0,-(pc[0]-pa[0])]);
+  b.poly(q,undefined,{normal:n,color:P.spandrel});b.poly([...q].reverse(),undefined,{normal:[-n[0],0,-n[2]],color:P.spandrel});
+ }
  if(outer)for(let i=0;i<bays;i++){
   const start=sa+i*pitch,end=start+pitch;
   // The small arcade opens through where there is depth for a full head and merges into the girder at the crown.
@@ -242,9 +248,8 @@ export function northBridge(b:Batch,input:NorthBridgeInput){
 
  // The ground meets the south abutment beyond the third span.
  const s=N.spans[2][1],end=[f.at(s,0),f.at(s,1),f.at(f.length,1),f.at(f.length,0)];
- const bottom=input.ground(end)-.15,start=b.count;
- bridgePrism(b,end,()=>bottom,underDeck,NORTH_PAINT.stone[1]);
- pierParts.push({ring:end,bottom,top:Math.min(...end.map(underDeck)),vertices:[start,b.count]});
+ // dressed as the river piers (coursed stone, pilasters, impost and cornice: R-wv1-a), so the third span springs from masonry
+ pierParts.push(northPier(b,f,deck,s,f.length,input.ground(end)-.15));
 
  const ribs=N.spans.flatMap(([a,c])=>Array.from({length:N.ribsPerSpan},(_,i)=>{
   const t=.04+i*.92/(N.ribsPerSpan-1);

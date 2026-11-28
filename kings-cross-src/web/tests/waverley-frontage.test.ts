@@ -5,7 +5,8 @@ import {readFileSync} from 'node:fs';
 import {gzipSync} from 'node:zlib';
 import {buildWaverleyFrontage,WAVERLEY_FRONTAGE_HEIGHTS,WAVERLEY_FRONTAGE_SOURCES,WAVERLEY_FRONTAGE_OMIT_IDS} from '../src/waverley-frontage.ts';
 import {BALMORAL_LEVELS,towerFrame} from '../src/waverley-frontage-balmoral.ts';
-import {NORTH_BRIDGE,WAVERLEY_BRIDGE_COLUMN,bridgeFrame} from '../src/waverley-frontage-bridges.ts';
+import {BRIDGE_COLOURS,NORTH_BRIDGE,WAVERLEY_BRIDGE_COLUMN,bridgeFrame} from '../src/waverley-frontage-bridges.ts';
+import {rgb} from '../src/materials.ts';
 import {MALL_ROOF} from '../src/waverley-frontage-mall.ts';
 import {ccw,simplifyRing} from '../src/waverley-frontage-mesh.ts';
 import {buildWaverleyScene,waverleyRailwayFootprint,waverleyRailwayIntrusions,waverleyTrackSegments} from '../src/waverley-scene.ts';
@@ -162,6 +163,21 @@ test('North Bridge rendered pier footprints and pilasters keep clear of ballast 
    probe(x,z);
   }
  }
+});
+
+test('North Bridge livery and abutment (R-wv1-a): cream girder webs edged maroon, a blue spandrel behind a cream arcade, the south abutment dressed as a pier',()=>{
+ const g=northStructure().geometry,col=g.getAttribute('color'),marked=g.getAttribute('northBridgeDeck');
+ const key=(i:number)=>[col.getX(i),col.getY(i),col.getZ(i)].map(v=>v.toFixed(3)).join(',');
+ const want=(h:number)=>rgb(h).map(v=>v.toFixed(3)).join(',');
+ const arch=new Map<string,number>();for(let i=0;i<col.count;i++)if(marked.getX(i)>0)arch.set(key(i),(arch.get(key(i))??0)+1);
+ for(const [name,h] of [['cream web and arcade',BRIDGE_COLOURS.cream],['maroon flange',0x713c37],['blue spandrel',0x3f5f8a]] as [string,number][])
+  assert.ok((arch.get(want(h))??0)>500,`${name}: ${arch.get(want(h))??0} vertices`);
+ assert.equal(arch.get(want(0xb0bec3))??0,0,'no pale blue-grey webs left');
+ const piers=frontageOf().northBridge.piers as {ring:Pt[];vertices:readonly [number,number]}[],south=piers[2],tones=new Set<string>();
+ for(let i=south.vertices[0];i<south.vertices[1];i++)tones.add(key(i));
+ assert.ok(tones.size>=4,`the south abutment shows ${tones.size} stone tones, coursed like the piers`);
+ const f=frontageOf().northBridge.frame,[x,z]=south.ring[0],edge=f.at(NORTH_BRIDGE.spans[2][1],0);
+ assert.ok(Math.hypot(x-edge[0],z-edge[1])>.7,'its pilasters stand proud of the deck edge');
 });
 
 test('North Bridge mapped deck underside clears the highest roof ridge across the whole crossing',()=>{
