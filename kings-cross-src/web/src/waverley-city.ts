@@ -12,7 +12,8 @@ import {centre,fillSurface,meshAdder,walls} from './waverley-mesh.ts';
 import {cityHeight,tinyBlock} from './waverley-city-heights.ts';
 import {roofPlan,roofSurface,roofPeak,withCreases,chimney,dormer,rectangleOf,crowSteps} from './waverley-city-roofs.ts';
 import type {RoofVariety} from './waverley-city-roofs.ts';
-import {buildWaverleyCityGround,Footprints,LANDUSE,slopeOf} from './waverley-city-ground.ts';
+import {buildWaverleyCityGround,Footprints,LANDUSE,slopeOf,CITY_HAZE_GLSL} from './waverley-city-ground.ts';
+export {CITY_HAZE,cityHazeGrade} from './waverley-city-ground.ts';
 import {Streets,shopBand,shopTexture} from './waverley-city-shops.ts';
 import {caltonCrag,nelsonMonument,nationalColumns,castleWalls,obelisk,stGilesCrown,governorsHouse,stoneShell,stonePyramid,crocketedPinnacle,scottArches,scottStatue,MONUMENT_OMIT_IDS,GOVERNORS_HOUSE,CASTLE_CRAG} from './waverley-city-monuments.ts';
 import {unpackWaverleyScene} from '../../core/waverley-data.ts';
@@ -103,14 +104,15 @@ export const inCastle=([x,z]:Pt):boolean=>{const [x0,x1,z0,z1]=CASTLE_CRAG.box;r
  *  Castle's box (CASTLE_CRAG.box, eased over CASTLE_AIR.edge m) has its fog depth scaled by CASTLE_AIR.depth. ASSUMED. Its monuments batch
  *  (the curtain walls) also takes CASTLE_TONE.walls there. */
 export const CASTLE_AIR={depth:.35,edge:12} as const;
+/** W4 C6: outside the Castle's box the same patch grades the fog depth up with distance (waverley-city-ground.ts CITY_HAZE). */
 export function castleAir<M extends THREE.Material>(m:M):M{
  const before=m.onBeforeCompile,key=m.customProgramCacheKey(),[x0,x1,z0,z1]=CASTLE_CRAG.box.map(v=>v.toFixed(1)),e=CASTLE_AIR.edge.toFixed(1);
  m.onBeforeCompile=(sh,r)=>{before.call(m,sh,r);
-  sh.vertexShader=sh.vertexShader.replace('#include <fog_vertex>',`#include <fog_vertex>
+  sh.vertexShader=sh.vertexShader.replace('#include <common>',`#include <common>\n${CITY_HAZE_GLSL}`).replace('#include <fog_vertex>',`#include <fog_vertex>
 #ifdef USE_FOG
  { vec4 castleAirW = modelMatrix * vec4( transformed, 1.0 );
  float castleAirZone = smoothstep( ${x0}-${e}, ${x0}, castleAirW.x ) * ( 1.0 - smoothstep( ${x1}, ${x1}+${e}, castleAirW.x ) ) * smoothstep( ${z0}-${e}, ${z0}, castleAirW.z ) * ( 1.0 - smoothstep( ${z1}, ${z1}+${e}, castleAirW.z ) );
- vFogDepth *= mix( 1.0, ${CASTLE_AIR.depth.toFixed(3)}, castleAirZone ); }
+ vFogDepth *= mix( cityHazeGrade( vFogDepth ), ${CASTLE_AIR.depth.toFixed(3)}, castleAirZone ); }
 #endif`);};
  m.customProgramCacheKey=()=>`${key}+castle-air`;
  return m;

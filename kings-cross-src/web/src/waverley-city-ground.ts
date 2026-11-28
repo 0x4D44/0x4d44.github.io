@@ -229,6 +229,23 @@ export function mownLawns(LANDUSE:Landuse=WAVERLEY_LANDUSE):Ring[][]{
 /** A street's paint by its class, as the builder's ROAD_WIDTH (or an OSM width tag) gives it: >= 8.5 m primary to tertiary, 5-5.5 m
  *  pedestrian, the rest residential, unclassified and service. ASSUMED shades. */
 export const roadColour=(width:number)=>width>=8.5?GROUND_COLOURS.road:width>=5&&width<6?GROUND_COLOURS.setts:GROUND_COLOURS.lane;
+/** W4 C6 (R-wv3-c: the far ground heavily hazed; the model's middle distance read nearly clear): the city's own materials (fabric,
+ *  monuments, ground cover, crowns; castleAir in waverley-city.ts, cityHaze here) grade their fog depth up with distance, by nothing
+ *  under `from` m (the station's own views), rising to 1 + `boost` at `to` m and beyond, and not at all from a camera above the haze
+ *  layer (`fade`, as station-weather.ts WAVERLEY_HAZE.fade, which is not changed). ASSUMED amounts. */
+export const CITY_HAZE={from:300,to:1000,boost:.4,fade:[100,300]} as const;
+const smooth=(a:number,b:number,x:number)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};
+/** The fog depth's factor at depth d (m) from a camera at height camY (m): the shader's own sum, for the tests. */
+export const cityHazeGrade=(d:number,camY:number)=>1+CITY_HAZE.boost*smooth(CITY_HAZE.from,CITY_HAZE.to,d)*(1-smooth(CITY_HAZE.fade[0],CITY_HAZE.fade[1],camY));
+export const CITY_HAZE_GLSL=`float cityHazeGrade( float d ) { return 1.0 + ${CITY_HAZE.boost.toFixed(3)} * smoothstep( ${CITY_HAZE.from.toFixed(1)}, ${CITY_HAZE.to.toFixed(1)}, d ) * ( 1.0 - smoothstep( ${CITY_HAZE.fade[0].toFixed(1)}, ${CITY_HAZE.fade[1].toFixed(1)}, cameraPosition.y ) ); }`;
+/** The grade alone on a material's own program (the crowns; the fabric's comes with castleAir). */
+export function cityHaze<M extends THREE.Material>(m:M):M{
+ const before=m.onBeforeCompile,key=m.customProgramCacheKey();
+ m.onBeforeCompile=(sh,r)=>{before.call(m,sh,r);
+  sh.vertexShader=sh.vertexShader.replace('#include <common>',`#include <common>\n${CITY_HAZE_GLSL}`).replace('#include <fog_vertex>','#include <fog_vertex>\n#ifdef USE_FOG\n vFogDepth *= cityHazeGrade( vFogDepth );\n#endif');};
+ m.customProgramCacheKey=()=>`${key}+city-haze`;
+ return m;
+}
 /** W4 C6 (Princes Street read as one flat tan band in wv-castle-from-princes-st, y 640-800): on Waverley's ground every carriageway
  *  (STREET_EDGE.min m and wider: Princes Street's 7 m, the primaries) has a granite kerb `kerb` m wide each side and a flagged footway
  *  `footway` m wide beyond it, cooler and paler than the city's tan paving. The footways are painted before the land use, so a garden,
@@ -373,7 +390,7 @@ export function buildWaverleyCityGround(ground:Terrain,footprints:Footprints,LAN
   const wv=LANDUSE===WAVERLEY_LANDUSE;
   const fineG=wv?crownGeometry(3):new THREE.SphereGeometry(1,6,4),coarseG=ico(0),trunkG=new THREE.CylinderGeometry(1,1,1,wv?4:3,1,true);geometries.push(fineG,coarseG,trunkG);
   const leaf=new THREE.MeshLambertMaterial({color:0xffffff}),bark=new THREE.MeshLambertMaterial({color:0x4a3f33});materials.push(leaf,bark);leaf.name='waverley-tree-crowns';bark.name='waverley-tree-trunks';
-  if(wv)leafBreakup(leaf); // W4 C3: ragged, clumped crowns in their own program (Perth's keep theirs)
+  if(wv)cityHaze(leafBreakup(leaf)); // W4 C3: ragged, clumped crowns in their own program (Perth's keep theirs); W4 C6: the city's haze grade
   const own=!options.mappedWithMassed,mapped=trees.filter(t=>t.kind==='tree'&&own),massed=trees.filter(t=>t.kind!=='tree'||!own),trunked=trees.filter(t=>t.kind!=='scrub'&&(options.woodTrunks!==false||t.kind==='tree'&&own||t.hanging));
   const m=new THREE.Matrix4(),q=new THREE.Quaternion(),col=new THREE.Color(),up=new THREE.Vector3(0,1,0);
   const crownsOf=(list:Tree[],geo:THREE.BufferGeometry,name:string)=>{
