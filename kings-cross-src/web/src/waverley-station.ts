@@ -7,11 +7,12 @@ import type {WaverleyScene as WaverleyData} from '../../core/waverley-data.ts';
 import type {Terrain} from '../../core/terrain.ts';
 import {Batch,material} from './materials.ts';
 import type {WaverleyArea} from '../../core/waverley-data.ts';
-import {stationTexture} from './waverley-station-textures.ts';
+import {stationTexture,WAVERLEY_STATION_TEXTURES} from './waverley-station-textures.ts';
 import {convexHull,ridgeRoofBatches,WAVERLEY_GLAZING_MILK,WAVERLEY_ROOF_PROFILE} from './waverley-roof.ts';
 import frontage from './data/waverley-frontage.json' with {type:'json'};
 import {WAVERLEY_LEVELS,fillSurface,meshAdder} from './waverley-mesh.ts';
-import {paintMaterial,waverleyOpenPlatformLamps,waverleyStationPlan,waverleyStructureBatches,WAVERLEY_STRUCTURE} from './waverley-station-structure.ts';
+import {paintMaterial,waverleyOpenPlatformLamps,waverleyRailPieces,waverleyStationPlan,waverleyStructureBatches,WAVERLEY_STRUCTURE} from './waverley-station-structure.ts';
+import {lightClusterPools,waverleyFurnitureBatches,waverleyFurniturePlan} from './waverley-furniture.ts';
 import {lightOpenPlatformPaving} from './station-lamps.ts';
 import {centralBlockBatches,concourseUnitBatches,WAVERLEY_BLOCK_HEIGHT,WAVERLEY_CENTRAL_BLOCK_ID,WAVERLEY_CONCOURSE_UNIT_IDS} from './waverley-station-block.ts';
 import {bookingHallBatches,bookingHallGlassTexture,bookingHallWell} from './waverley-booking-hall.ts';
@@ -79,8 +80,11 @@ export function buildWaverleyStation(data:Pick<WaverleyData,'platforms'|'roofs'|
  // them. Use the drawn roof's pitch and phase rather than a second profile.
  cassettes.userData.snowRidges=new THREE.Vector2(WAVERLEY_ROOF_PROFILE.pitch,WAVERLEY_ROOF_PROFILE.phase);
  const block=data.buildings.find(b=>b.id===WAVERLEY_CENTRAL_BLOCK_ID);
+ const stationRoof=waverleyStationRoof(data.roofs.find(r=>r.id===WAVERLEY_STATION_ROOF_ID)),plan=waverleyStationPlan(data,stationRoof,WAVERLEY_ROOF_CUTOUTS);
+ // S4 fit-out (waverley-furniture.ts): its pendant clusters replace the structure's single lamps (same places, same night heads); its benches join the structure's.
  // The block (three storeys, waverley-station-block.ts) stands above the glazing round the roof's hole, so the hole takes no valance.
- const stationRoof=waverleyStationRoof(data.roofs.find(r=>r.id===WAVERLEY_STATION_ROOF_ID)),plan=waverleyStationPlan(data,stationRoof,WAVERLEY_ROOF_CUTOUTS),structure=waverleyStructureBatches(block?{...plan,holes:[]}:plan);
+ const fit=waverleyFurniturePlan(plan,waverleyRailPieces(data)),fitted=waverleyFurnitureBatches(fit),structure=waverleyStructureBatches({...plan,...(block?{holes:[]}:{}),lamps:[],benches:[...plan.benches,...fit.benches]});
+ structure.fittings.append(fitted.fittings);structure.ironwork.append(fitted.overhead);
  roofGroup.userData.platformLampHeads=plan.lamps.flatMap(p=>[p.x,WAVERLEY_LEVELS.platform+WAVERLEY_STRUCTURE.lampRim-.02,p.z]);
  const openPlatformLamps=waverleyOpenPlatformLamps(plan);
  roofGroup.userData.openPlatformLamps=openPlatformLamps;
@@ -88,10 +92,12 @@ export function buildWaverleyStation(data:Pick<WaverleyData,'platforms'|'roofs'|
  // and darker faces (R-wv1-b: the platform wall under the coper is dark, weathered stone). Faces skip the seam between two polygons of one island.
  const platformTops=new Batch();
  for(const p of data.platforms)fillSurface(platformTops,p.path,[],()=>WAVERLEY_LEVELS.platform);
- const faceStone=own(material('stone').clone() as THREE.MeshLambertMaterial);faceStone.color.multiply(new THREE.Color(0x7a6e60));
+ const faceStone=own(material('stone').clone() as THREE.MeshLambertMaterial),courseMap=stationTexture('coursing');
+ // S3 (R-wv1-b): coursed stone under the coper, its shadow line along the top. The faces' v is height; the map wants depth under the coper.
+ if(courseMap){courseMap.repeat.y=-1/WAVERLEY_STATION_TEXTURES.coursing.tile[1];courseMap.offset.y=WAVERLEY_LEVELS.platform/WAVERLEY_STATION_TEXTURES.coursing.tile[1];faceStone.map=courseMap;faceStone.color.setHex(0xffffff);}else faceStone.color.multiply(new THREE.Color(0x7a6e60));
  // Paving: 0.6 m flags (waverley-station-textures.ts `flags`) where there is a document; the KX slab texture otherwise.
  const flagMap=stationTexture('flags'),paving=own(material('concourseFloor').clone() as THREE.MeshLambertMaterial);if(flagMap){paving.map=flagMap;paving.color.setHex(0xffffff);}
- const openPoolMap=lightOpenPlatformPaving(paving,openPlatformLamps);
+ const openPoolMap=lightOpenPlatformPaving(paving,openPlatformLamps),clusterPoolMap=lightClusterPools(paving,fit.clusters);
  const blister=own(material('platformEdgeStrip').clone() as THREE.MeshLambertMaterial),blisterMap=stationTexture('blister');blister.map=blisterMap;blister.color.setHex(blisterMap?0xffffff:0xcfae3a);
  add(platforms,platformTops,paving,'waverley-platform-surfaces');add(platforms,structure.faces,faceStone,'waverley-platform-faces');
  structure.edges.append(structure.lip);add(platforms,structure.edges,own(paintMaterial(material('platformEdgeStrip'))),'waverley-platform-edges');
@@ -138,5 +144,5 @@ export function buildWaverleyStation(data:Pick<WaverleyData,'platforms'|'roofs'|
  add(roofGroup,roofStrips,strips,'waverley-roof-strips');add(roofGroup,roofRails,strips,'waverley-roof-rails');
  add(roofGroup,structure.ironwork,own(paintMaterial(material('whiteSteel'))),'waverley-roof-ironwork');
  let disposed=false;
- return {platforms,roof:roofGroup,stats,omitBuildingIds:[...WAVERLEY_STATION_OMIT_IDS],dispose(){if(disposed)return;disposed=true;openPoolMap?.dispose();for(const g of [platforms,roofGroup]){g.removeFromParent();g.clear();}for(const g of geometries)g.dispose();for(const m of owned)m.dispose();}};
+ return {platforms,roof:roofGroup,stats,omitBuildingIds:[...WAVERLEY_STATION_OMIT_IDS],dispose(){if(disposed)return;disposed=true;openPoolMap?.dispose();clusterPoolMap?.dispose();for(const g of [platforms,roofGroup]){g.removeFromParent();g.clear();}for(const g of geometries)g.dispose();for(const m of owned)m.dispose();}};
 }

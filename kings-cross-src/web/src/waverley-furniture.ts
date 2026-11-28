@@ -1,0 +1,252 @@
+// W1 station, S4: the platforms' fit-out beyond the structure (waverley-station-structure.ts places the columns, girders, offices, signs and
+// the hung screens; this file adds what R-wv1-b and R-wv1-b2 show besides). Each type is read off a reference photograph (refs/waverley):
+//  lamp clusters + cable trays  R-wv1-b2 (platform 7): a long run of globe pendants hung close together under a cable tray that runs along
+//                               the girders; R-wv1-b: pendants hung in groups from the girders. Here: a tray under each platform girder,
+//                               column to column, and a cluster of three pendants at the span's middle (where the night pool falls).
+//  column screens               R-wv1-b: a departure screen bracketed to a column at about 3 m, wider than the column, dark with amber text.
+//  benches                      R-wv1-b2: plain metal benches on the platform's middle line, several to a bay.
+//  kiosks                       R-wv1-b: small single-storey booths among the offices and hoardings (generic: no brand, no lettering).
+//  gatelines                    R-wv1-b: green railings across and along the platforms; Waverley's platform gatelines: a row of ticket gates
+//                               across the platform near the concourse end, green railing either side (generic cabinets, no brand).
+// No dimension is published (refs/waverley/DIMENSIONS.md): every number in WAVERLEY_FURNITURE is ASSUMED from those photographs against the
+// 0.915 m platform, and says so. Everything stays off the KX safety line (furniture.ts bandAt) and out of the train envelope.
+import * as THREE from 'three';
+import type {Pt} from '../../core/geo.ts';
+import {Batch,rgb,windowNight} from './materials.ts';
+import type {Rgb,V3} from './materials.ts';
+import {bandAt,worldPoint} from './furniture.ts';
+import type {TrackSegment} from './furniture.ts';
+import {WAVERLEY_LEVELS} from './waverley-mesh.ts';
+import {WAVERLEY_PAINT,WAVERLEY_STRUCTURE} from './waverley-station-structure.ts';
+import type {WaverleyPlacement,WaverleyStationPlan} from './waverley-station-structure.ts';
+
+export const WAVERLEY_FURNITURE={
+ /** Cable tray: 0.3 m wide, 0.08 m lips, its underside 5.55 m above the rail (0.55 m over the pendants' rims), hung on rods about every 6 m from
+  *  the platform girder; it stops 0.5 m short of each column's capital. ASSUMED, R-wv1-b2. */
+ trayWidth:.3,trayLip:.08,trayBottom:5.55,trayHanger:6,trayEnd:.5,
+ /** A cluster: three pendants 0.9 m apart along the tray, each a 0.44 m shade over a 0.2 m globe, the globe's bottom 4.0 m above the deck. ASSUMED, R-wv1-b2. */
+ clusterCount:3,clusterGap:.9,shadeRadius:.22,shadeHeight:.26,globeRadius:.1,globeBottom:4.0,
+ /** Column screens: 1.1 x 0.42 x 0.1 m, bottom 2.9 m up, back to back on the column's two faces along the platform, on every third column
+  *  (offset from the signs'). ASSUMED, R-wv1-b. */
+ screenWidth:1.1,screenHeight:.42,screenDepth:.1,screenBottom:2.9,screenEvery:3,
+ /** A bench in every span: the structure benches every second span's middle; the others get one at their middle. ASSUMED, R-wv1-b2. */
+ /** Kiosk: 2.6 m along the platform, 1.6 m across, 2.7 m high, one a platform in a span clear of the office by `kioskGap`. ASSUMED, R-wv1-b. */
+ kioskLength:2.6,kioskDepth:1.6,kioskHeight:2.7,kioskGap:20,
+ /** Gateline: this far in from the platform's concourse end (m), at an end within `gateReach` of the central block; cabinets 1.4 m long,
+  *  0.28 m wide, 1.05 m high, 0.95 m apart across the platform. ASSUMED. */
+ gateInset:8,gateReach:55,gateLength:1.4,gateWidth:.28,gateHeight:1.05,gatePitch:.95,
+ /** Envelope half-width of a train from the track centre line (the W1 test figure, furniture.ts FIGURES.trackProbe). ASSUMED. */
+ envelope:1.7,
+} as const;
+export const WAVERLEY_FURNITURE_PAINT={tray:0x8d9396,shade:0x3c4246,globe:0xf6f1df,screen:0x16181a,amber:0xe8962a,kiosk:0x2f4f45,fascia:0xe7e3d8,hatch:0x9fb3b8,gate:0x9aa1a6,gateTop:0x2b2e31} as const;
+
+export interface WaverleyCluster {x:number;z:number;rotY:number;ref:string;heads:Pt[]}
+export interface WaverleyFurniturePlan {
+ /** One cluster a span (the span's lamp), its pendants along the platform. */
+ clusters:WaverleyCluster[];
+ /** Cable trays, column to column less trayEnd at each end. */
+ trays:[Pt,Pt][];
+ /** Column screens (the column's centre; drawn on both faces along the platform). */
+ columnScreens:WaverleyPlacement[];
+ /** Benches added to the structure's (drawn with them). */
+ benches:WaverleyPlacement[];
+ kiosks:(WaverleyPlacement&{length:number})[];
+ /** Gatelines: the cabinets' centres and the line's rotation (local x across the platform). */
+ gates:WaverleyPlacement[];
+ /** Railings beside the kiosks and at each gateline's ends: [from, to]. */
+ railings:[Pt,Pt][];
+}
+const segDist=(p:Pt,a:Pt,b:Pt):number=>{const dx=b[0]-a[0],dz=b[1]-a[1],l=dx*dx+dz*dz,t=l?Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dz)/l)):0;return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dz);};
+const inRing=(p:Pt,r:readonly Pt[]):boolean=>{let yes=false;for(let i=0,j=r.length-1;i<r.length;j=i++)if((r[i][1]>p[1])!==(r[j][1]>p[1])&&p[0]<(r[j][0]-r[i][0])*(p[1]-r[i][1])/(r[j][1]-r[i][1])+r[i][0])yes=!yes;return yes;};
+/** Unit vector along the platform for a placement's rotY (local z of materials.ts box). */
+const alongOf=(rotY:number):Pt=>[Math.sin(rotY),Math.cos(rotY)];
+
+/** Where the fit-out goes (pure). `tracks` are the drawn rails (waverleyRailPieces). */
+export function waverleyFurniturePlan(plan:WaverleyStationPlan,tracks:readonly TrackSegment[]):WaverleyFurniturePlan{
+ const F=WAVERLEY_FURNITURE,S=WAVERLEY_STRUCTURE,out:WaverleyFurniturePlan={clusters:[],trays:[],columnScreens:[],benches:[],kiosks:[],gates:[],railings:[]};
+ const trackDist=(p:Pt):number=>tracks.reduce((m,[a,b])=>Math.min(m,segDist(p,a,b)),Infinity);
+ const onPlatform=(p:Pt):boolean=>plan.frames.some(f=>inRing(p,f.pts));
+ const underRoof=(p:Pt):boolean=>inRing(p,plan.outline)&&!plan.holes.some(h=>inRing(p,h))&&!plan.cutouts.some(c=>inRing(p,c));
+ // Trays and clusters: one a span; the cluster at the span's lamp (its middle).
+ for(const [a,b]of plan.spans){
+  const len=Math.hypot(b[0]-a[0],b[1]-a[1]),u:Pt=[(b[0]-a[0])/len,(b[1]-a[1])/len],e=S.capitalRadius+F.trayEnd;
+  if(len>2*e+1)out.trays.push([[a[0]+u[0]*e,a[1]+u[1]*e],[b[0]-u[0]*e,b[1]-u[1]*e]]);
+ }
+ for(const l of plan.lamps){
+  const d=alongOf(l.rotY),heads:Pt[]=[];
+  for(let k=0;k<F.clusterCount;k++){const s=(k-(F.clusterCount-1)/2)*F.clusterGap;heads.push([l.x+d[0]*s,l.z+d[1]*s]);}
+  out.clusters.push({x:l.x,z:l.z,rotY:l.rotY,ref:l.ref,heads});
+ }
+ // Column screens on every third column, skipping those with a sign; the column must stand far enough from the track for the screen's width.
+ const signed=(c:Pt):boolean=>plan.signs.some(s=>Math.hypot(s.x-c[0],s.z-c[1])<.01);
+ plan.columns.forEach((c,i)=>{
+  if(i%F.screenEvery!==0||signed([c.x,c.z])||trackDist([c.x,c.z])<F.envelope+F.screenWidth/2)return;
+  const near=plan.lamps.filter(l=>l.ref===c.ref).sort((p,q)=>Math.hypot(p.x-c.x,p.z-c.z)-Math.hypot(q.x-c.x,q.z-c.z))[0];
+  if(near)out.columnScreens.push({x:c.x,z:c.z,rotY:near.rotY,ref:c.ref});
+ });
+ // Keep-outs for what stands on the floor: offices, kiosks, columns, benches.
+ const boxes:{c:Pt;rotY:number;hu:number;hv:number}[]=plan.offices.map(o=>({c:[o.x,o.z] as Pt,rotY:o.rotY,hu:o.length/2+.6,hv:S.buildingDepth/2+S.officeRail+.3}));
+ const clear=(p:Pt,half:number):boolean=>boxes.every(b=>{const d=alongOf(b.rotY),n:Pt=[d[1],-d[0]],dx=p[0]-b.c[0],dz=p[1]-b.c[1];return Math.abs(dx*d[0]+dz*d[1])>b.hu+half||Math.abs(dx*n[0]+dz*n[1])>b.hv+.3;});
+ // Kiosks: one a platform, in the span whose middle is widest clear of the safety line, at least kioskGap from the office.
+ for(const f of plan.frames){
+  const office=plan.offices.find(o=>o.ref===f.ref);let best:{l:WaverleyPlacement;t:number;mid:number;w:number}|undefined;
+  for(const l of plan.lamps){
+   if(l.ref!==f.ref||(office&&Math.hypot(office.x-l.x,office.z-l.z)<F.kioskGap))continue;
+   const t=l.x*f.axis[0]+l.z*f.axis[1];let w=Infinity,mid=0;
+   for(const dt of [-F.kioskLength/2-.6,0,F.kioskLength/2+.6]){const band=bandAt(f,t+dt,F.kioskDepth/2+.2);if(!band){w=-1;break;}w=Math.min(w,band.s1-band.s0);if(dt===0)mid=band.mid;}
+   if(w>=0&&(!best||w>best.w))best={l,t,mid,w};
+  }
+  if(!best)continue;
+  const c=worldPoint(f,best.t,best.mid),p:Pt=[c[0],c[1]];if(!onPlatform(p)||!underRoof(p))continue;
+  out.kiosks.push({x:p[0],z:p[1],rotY:best.l.rotY,ref:f.ref,length:F.kioskLength});
+  boxes.push({c:p,rotY:best.l.rotY,hu:F.kioskLength/2+.6,hv:F.kioskDepth/2+S.officeRail+.3});
+  // A railing along each long side (R-wv1-b), the kiosk's length plus 0.5 m each end, where the platform has room clear of the safety line.
+  const d=alongOf(best.l.rotY),n:Pt=[d[1],-d[0]],r=F.kioskDepth/2+S.officeRail,h=F.kioskLength/2+.5;
+  if([-h,0,h].every(dt=>bandAt(f,best!.t+dt,r)))for(const sg of [-1,1])out.railings.push([[p[0]-d[0]*h+n[0]*r*sg,p[1]-d[1]*h+n[1]*r*sg],[p[0]+d[0]*h+n[0]*r*sg,p[1]+d[1]*h+n[1]*r*sg]]);
+ }
+ // Gatelines: at a platform end near the central block (the concourse), gateInset in, across the band clear of the safety line.
+ const block=plan.holes.flat();
+ for(const f of plan.frames){
+  if(!block.length)break;
+  const endAt=(t:number,dir:number):Pt=>{const b=bandAt(f,t+dir*.5,0);return worldPoint(f,t+dir*.5,b?b.mid:0);},toBlock=(p:Pt)=>Math.min(...block.map(q=>Math.hypot(q[0]-p[0],q[1]-p[1])));
+  // The end nearer the central block only.
+  const ends=([[f.tLo,1],[f.tHi,-1]] as const).map(([e,d])=>({e,d,dist:toBlock(endAt(e,d))})).sort((a,b)=>a.dist-b.dist).slice(0,1);
+  for(const {e:end,d:dir}of ends){
+   const t=end+dir*F.gateInset,band=bandAt(f,t,F.gateWidth/2);if(!band||band.s1-band.s0<2*F.gatePitch)continue;
+   if(toBlock(endAt(end,dir))>F.gateReach||!underRoof(worldPoint(f,t,band.mid)))continue;
+   const rotY=Math.atan2(-f.n[1],f.n[0]),n=Math.floor((band.s1-band.s0)/F.gatePitch)+1,s0=(band.s0+band.s1)/2-(n-1)*F.gatePitch/2;
+   const cab:Pt[]=[];for(let k=0;k<n;k++){const q=worldPoint(f,t,s0+k*F.gatePitch);if(onPlatform(q)&&trackDist(q)>=F.envelope+F.gateWidth/2+.1&&plan.columns.every(c=>Math.hypot(c.x-q[0],c.z-q[1])>F.gateLength/2+S.pedestalRadius+.2))cab.push(q);}
+   if(cab.length<2)continue;
+   for(const q of cab)out.gates.push({x:q[0],z:q[1],rotY,ref:f.ref});
+   boxes.push({c:worldPoint(f,t,(band.s0+band.s1)/2),rotY:Math.atan2(f.axis[0],f.axis[1]),hu:F.gateLength/2+1,hv:(band.s1-band.s0)/2+1});
+  }
+ }
+ // Benches: one at the middle of every span the structure left without one (it benches every second span), where the bench keeps the W1
+ // envelope (1.7 m + half its length) and is clear of columns, offices, kiosks and gatelines.
+ const taken=plan.benches.map(b=>[b.x,b.z] as Pt);
+ for(const l of plan.lamps){
+  const p:Pt=[l.x,l.z];
+  if(!onPlatform(p)||trackDist(p)<F.envelope+S.benchLength/2||!clear(p,S.benchLength/2))continue;
+  if(plan.columns.some(c=>Math.hypot(c.x-p[0],c.z-p[1])<S.benchLength/2+S.pedestalRadius+.3))continue;
+  if(taken.some(q=>Math.hypot(q[0]-p[0],q[1]-p[1])<S.benchLength+.6))continue;
+  out.benches.push({x:p[0],z:p[1],rotY:l.rotY,ref:l.ref});taken.push(p);
+ }
+ return out;
+}
+
+/** A vertical frustum of `sides` faces, r0 at y0 to r1 at y1, capped as asked. */
+function frustum(b:Batch,x:number,z:number,r0:number,r1:number,y0:number,y1:number,sides:number,color:Rgb,capBottom=false,capTop=true):void{
+ const ring=(r:number,y:number):V3[]=>Array.from({length:sides},(_,i)=>[x+r*Math.cos(i/sides*Math.PI*2),y,z+r*Math.sin(i/sides*Math.PI*2)]);
+ const lo=ring(r0,y0),hi=ring(r1,y1);
+ for(let i=0;i<sides;i++){const j=(i+1)%sides,m=(i+.5)/sides*Math.PI*2;b.poly([lo[i],lo[j],hi[j],hi[i]],undefined,{facing:[Math.cos(m),0,Math.sin(m)],color});}
+ if(capTop)b.poly(hi,undefined,{facing:[0,1,0],color});if(capBottom)b.poly([...lo].reverse(),undefined,{facing:[0,-1,0],color});
+}
+export interface WaverleyFurnitureBatches {
+ /** Roof part: trays, hangers and the pendant clusters. */
+ overhead:Batch;
+ /** Platforms part: column screens, kiosks, gates and railings. */
+ fittings:Batch;
+}
+export function waverleyFurnitureBatches(fp:WaverleyFurniturePlan):WaverleyFurnitureBatches{
+ const F=WAVERLEY_FURNITURE,S=WAVERLEY_STRUCTURE,C=Object.fromEntries(Object.entries(WAVERLEY_FURNITURE_PAINT).map(([k,v])=>[k,rgb(v)])) as Record<keyof typeof WAVERLEY_FURNITURE_PAINT,Rgb>;
+ const iron=rgb(WAVERLEY_PAINT.iron),green=rgb(WAVERLEY_PAINT.railing),overhead=new Batch({colored:true,uv:false}),fittings=new Batch({colored:true,uv:false});
+ const deck=WAVERLEY_LEVELS.platform,underGirder=S.platformGirderTop-S.platformGirderDepth;
+ for(const [a,b]of fp.trays){
+  const len=Math.hypot(b[0]-a[0],b[1]-a[1]),rotY=Math.atan2(-(b[1]-a[1]),b[0]-a[0]),c:Pt=[(a[0]+b[0])/2,(a[1]+b[1])/2],y=F.trayBottom;
+  overhead.box([c[0],y+.01,c[1]],[len,.02,F.trayWidth],{rotY,color:C.tray});
+  for(const s of [-1,1]){const o=s*F.trayWidth/2,dx=Math.sin(rotY)*o,dz=Math.cos(rotY)*o;overhead.box([c[0]+dx,y+F.trayLip/2,c[1]+dz],[len,F.trayLip,.02],{rotY,color:C.tray,skip:['-y']});}
+  const n=Math.max(1,Math.round(len/F.trayHanger));
+  for(let k=0;k<=n;k++){const q:Pt=[a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n];overhead.box([q[0],(y+F.trayLip+underGirder)/2,q[1]],[.03,underGirder-y-F.trayLip,.03],{color:iron,skip:['+y','-y']});}
+ }
+ for(const cl of fp.clusters)for(const [x,z]of cl.heads){
+  const g0=deck+F.globeBottom,g1=g0+2*F.globeRadius,s0=g1-.04,s1=s0+F.shadeHeight;
+  // A globe (a six-sided drum, capped below) under a six-sided shade; their tops are hidden, so left open.
+  frustum(overhead,x,z,F.globeRadius*.7,F.globeRadius,g0,g1,6,C.globe,true,false);frustum(overhead,x,z,F.shadeRadius,.05,s0,s1,6,C.shade,false,false);
+  overhead.box([x,(s1+F.trayBottom)/2,z],[.02,F.trayBottom-s1,.02],{color:C.shade,skip:['+y','-y']});
+ }
+ for(const s of fp.columnScreens){
+  const d=alongOf(s.rotY),y=deck+F.screenBottom+F.screenHeight/2,off=S.shaftRadius+F.screenDepth/2+.02;
+  for(const sg of [-1,1]){
+   const c:V3=[s.x+d[0]*off*sg,y,s.z+d[1]*off*sg];fittings.box(c,[F.screenWidth,F.screenHeight,F.screenDepth],{rotY:s.rotY,color:C.screen});
+   for(const k of [-1,1])fittings.box([c[0]+d[0]*(F.screenDepth/2+.004)*sg,y+k*.08,c[2]+d[1]*(F.screenDepth/2+.004)*sg],[F.screenWidth*.86,.07,.008],{rotY:s.rotY,color:C.amber,skip:['+y','-y','+x','-x']});
+  }
+  // The bracket: a band round the column under the screens.
+  fittings.box([s.x,y-F.screenHeight/2-.04,s.z],[2*S.shaftRadius+.04,.08,2*S.shaftRadius+.04],{rotY:s.rotY,color:iron});
+ }
+ for(const k of fp.kiosks){
+  // A booth (R-wv1-b): dark green body, a pale fascia band, a serving hatch on each long side, a flat roof overhanging 0.1 m.
+  const H=F.kioskHeight,D=F.kioskDepth,along=k.rotY+Math.PI/2;
+  fittings.box([k.x,deck+(H-.4)/2,k.z],[k.length,H-.4,D],{rotY:along,color:C.kiosk,skip:['-y']});
+  fittings.box([k.x,deck+H-.2,k.z],[k.length+.04,.4,D+.04],{rotY:along,color:C.fascia,skip:['-y']});
+  fittings.box([k.x,deck+H+.04,k.z],[k.length+.2,.08,D+.2],{rotY:along,color:rgb(WAVERLEY_PAINT.officeRoof)});
+  fittings.box([k.x,deck+1.45,k.z],[k.length*.6,.8,D+.04],{rotY:along,color:C.hatch,skip:['+y','-y','+x','-x']});
+ }
+ for(const g of fp.gates){
+  // A ticket-gate cabinet: grey body along the platform (local z), a dark top.
+  fittings.box([g.x,deck+F.gateHeight/2,g.z],[F.gateWidth,F.gateHeight,F.gateLength],{rotY:g.rotY,color:C.gate,skip:['-y']});
+  fittings.box([g.x,deck+F.gateHeight+.02,g.z],[F.gateWidth+.02,.04,F.gateLength+.02],{rotY:g.rotY,color:C.gateTop});
+ }
+ for(const [a,b]of fp.railings){
+  const len=Math.hypot(b[0]-a[0],b[1]-a[1]),d:Pt=[(b[0]-a[0])/len,(b[1]-a[1])/len],rotY=Math.atan2(-d[1],d[0]),y0=deck,y1=deck+S.railHeight,at=(s:number):Pt=>[a[0]+d[0]*s,a[1]+d[1]*s];
+  for(const y of [y0+.12,y1-.03]){const c=at(len/2);fittings.box([c[0],y,c[1]],[len,.05,.04],{rotY,color:green});}
+  for(let s=0;s<=len+1e-6;s+=S.railPost){const c=at(Math.min(s,len));fittings.box([c[0],(y0+y1)/2,c[1]],[.06,S.railHeight,.06],{rotY,color:green,skip:['-y']});}
+  for(let s=S.railBar;s<len;s+=S.railBar){const c=at(s);fittings.box([c[0],(y0+.12+y1-.03)/2,c[1]],[.018,y1-.03-y0-.12,.018],{rotY,color:green,skip:['+y','-y']});}
+ }
+ return {overhead,fittings};
+}
+/** The pendant clusters' centres as night lamp heads (x, y, z flat): one a cluster, at the globes' height. */
+export function clusterLampHeads(fp:WaverleyFurniturePlan):number[]{
+ const y=WAVERLEY_LEVELS.platform+WAVERLEY_FURNITURE.globeBottom+WAVERLEY_FURNITURE.globeRadius;
+ return fp.clusters.flatMap(c=>[c.x,y,c.z]);
+}
+
+/**
+ * S4 night: each pendant cluster pools its light on the platform floor (the baseline's night captures: floors 28-46 luma with only faint
+ * pools, the glass above the pendants the brightest thing). As the King's Cross shed does it (kx-shed-pools.ts SHED_POOL), the paving draws the
+ * pools in its own shader from a small baked map: no light, no draw, nothing on the glass, which stays as dark as it was. ASSUMED amounts,
+ * judged against SHED_POOL's fit (gain 0.85 gave about sRGB 160 under a KX lamp): `gain` 0.55 for a modest pool, `sigma` 1.6 m round
+ * each globe (a cluster spreads 1.8 m along the platform), `max` caps overlap, `tint` the pendants' warm white, `cell` the map's cell (m).
+ */
+export const WAVERLEY_CLUSTER_POOL={sigma:1.6,gain:.55,max:1,tint:0xfff0dc,cell:.5} as const;
+/** The pools' strength (0..max) at world (x, z) from the clusters' globes. */
+export function clusterPoolAt(clusters:readonly Pick<WaverleyCluster,'heads'>[],x:number,z:number):number{
+ const P=WAVERLEY_CLUSTER_POOL,k=1/(2*P.sigma*P.sigma),reach2=(4*P.sigma)**2;let e=0;
+ for(const c of clusters)for(const [hx,hz]of c.heads){const d2=(x-hx)**2+(z-hz)**2;if(d2<reach2)e+=Math.exp(-d2*k);}
+ return Math.min(P.max,e);
+}
+/** Bake the pools into a map over the clusters' extent and add them to `material` (the platform paving) after dark. Returns the map to dispose. */
+export function lightClusterPools(material:THREE.MeshLambertMaterial,clusters:readonly WaverleyCluster[]):THREE.DataTexture|undefined{
+ if(!clusters.length)return;
+ const P=WAVERLEY_CLUSTER_POOL,pad=4*P.sigma+P.cell,xs=clusters.flatMap(c=>c.heads.map(h=>h[0])),zs=clusters.flatMap(c=>c.heads.map(h=>h[1]));
+ const x0=Math.min(...xs)-pad,z0=Math.min(...zs)-pad,nx=Math.ceil((Math.max(...xs)+pad-x0)/P.cell),nz=Math.ceil((Math.max(...zs)+pad-z0)/P.cell);
+ const bytes=new Uint8Array(nx*nz*4),k=1/(2*P.sigma*P.sigma),r=Math.ceil(4*P.sigma/P.cell),acc=new Float32Array(nx*nz);
+ for(const c of clusters)for(const [hx,hz]of c.heads){
+  const ci=Math.floor((hx-x0)/P.cell),cj=Math.floor((hz-z0)/P.cell);
+  for(let j=Math.max(0,cj-r);j<=Math.min(nz-1,cj+r);j++)for(let i=Math.max(0,ci-r);i<=Math.min(nx-1,ci+r);i++){const dx=x0+(i+.5)*P.cell-hx,dz=z0+(j+.5)*P.cell-hz;acc[j*nx+i]+=Math.exp(-(dx*dx+dz*dz)*k);}
+ }
+ for(let i=0;i<acc.length;i++){const v=Math.round(255*Math.min(P.max,acc[i])/P.max);bytes[i*4]=bytes[i*4+1]=bytes[i*4+2]=v;bytes[i*4+3]=255;}
+ const map=new THREE.DataTexture(bytes,nx,nz);map.minFilter=map.magFilter=THREE.LinearFilter;map.needsUpdate=true;
+ const rect=new THREE.Vector4(x0,z0,1/(nx*P.cell),1/(nz*P.cell)),tint=new THREE.Color(P.tint);
+ const before=material.onBeforeCompile,key=material.customProgramCacheKey();
+ material.onBeforeCompile=(shader,renderer)=>{
+  before.call(material,shader,renderer);
+  Object.assign(shader.uniforms,{uClusterPoolMap:{value:map},uClusterPoolRect:{value:rect},uClusterPoolTint:{value:tint},uClusterPoolNight:windowNight});
+  shader.fragmentShader=shader.fragmentShader
+   .replace('#include <common>',`#include <common>
+uniform sampler2D uClusterPoolMap;
+uniform vec4 uClusterPoolRect;
+uniform vec3 uClusterPoolTint;
+uniform float uClusterPoolNight;`)
+   .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
+// waverley-cluster-pools-begin
+if (uClusterPoolNight > 0.003) {
+  vec3 poolWorld = cameraPosition - vViewPosition * mat3(viewMatrix);
+  vec2 poolUV = (poolWorld.xz - uClusterPoolRect.xy) * uClusterPoolRect.zw;
+  if (poolUV.x > 0.0 && poolUV.x < 1.0 && poolUV.y > 0.0 && poolUV.y < 1.0)
+    totalEmissiveRadiance += ${P.gain.toFixed(3)} * ${P.max.toFixed(3)} * uClusterPoolNight * texture2D(uClusterPoolMap, poolUV).r * uClusterPoolTint * diffuseColor.rgb;
+}
+// waverley-cluster-pools-end`);
+ };
+ material.customProgramCacheKey=()=>key+'+waverley-cluster-pools';
+ return map;
+}

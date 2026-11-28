@@ -5,6 +5,15 @@ import {createTerrain} from '../../core/terrain.ts';
 import type {TerrainFile} from '../../core/terrain.ts';
 import {unpackWaverleyScene} from '../../core/waverley-data.ts';
 import {waverleyGround} from '../src/waverley-scene.ts';
+import * as THREE from 'three';
+import type {Pt} from '../../core/geo.ts';
+import {buildWaverleyStation,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_STATION_ROOF_ID,waverleyStationRoof} from '../src/waverley-station.ts';
+import {waverleyRailPieces,waverleyStationPlan,WAVERLEY_STRUCTURE} from '../src/waverley-station-structure.ts';
+import {clusterPoolAt,lightClusterPools,waverleyFurnitureBatches,waverleyFurniturePlan,WAVERLEY_CLUSTER_POOL,WAVERLEY_FURNITURE} from '../src/waverley-furniture.ts';
+import {WAVERLEY_STATION_TEXTURES} from '../src/waverley-station-textures.ts';
+import {WAVERLEY_LEVELS} from '../src/waverley-mesh.ts';
+import {SHED_POOL} from '../src/kx-shed-pools.ts';
+const SHED_GAIN=SHED_POOL.gain;
 
 const json=(name:string)=>JSON.parse(readFileSync(new URL(`../src/data/${name}`,import.meta.url),'utf8'));
 const data=unpackWaverleyScene(json('waverley-scene.json'));
@@ -16,4 +25,72 @@ test('S3 defect: no earth bank under North Bridge\'s south span (the DTM keeps t
  // Beside the bridge the ground is unchanged, and the station floor stays level.
  for(const [x,z]of [[196,64],[84,80]] as const)assert.equal(ground.heightAt(x,z),waverleyGround(data,raw,[]).heightAt(x,z));
  assert.ok(Math.abs(ground.heightAt(130,0)+.2)<1e-6);
+});
+
+const plan=waverleyStationPlan(data,waverleyStationRoof(data.roofs.find(r=>r.id===WAVERLEY_STATION_ROOF_ID)),WAVERLEY_ROOF_CUTOUTS),tracks=waverleyRailPieces(data),fp=waverleyFurniturePlan(plan,tracks);
+const segDist=(p:Pt,a:Pt,b:Pt):number=>{const dx=b[0]-a[0],dz=b[1]-a[1],l=dx*dx+dz*dz,t=l?Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dz)/l)):0;return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dz);};
+const trackDist=(p:Pt):number=>Math.min(...tracks.map(([a,b])=>segDist(p,a,b)));
+const inRing=(p:Pt,r:readonly Pt[]):boolean=>{let yes=false;for(let i=0,j=r.length-1;i<r.length;j=i++)if((r[i][1]>p[1])!==(r[j][1]>p[1])&&p[0]<(r[j][0]-r[i][0])*(p[1]-r[i][1])/(r[j][1]-r[i][1])+r[i][0])yes=!yes;return yes;};
+const onPlatform=(p:Pt):boolean=>data.platforms.some(q=>inRing(p,q.path));
+/** The W1 tests' train envelope: half-width from the track centre line (waverley-station.test.ts ENVELOPE_HALF). */
+const ENVELOPE=1.7;
+
+test('S4 fit-out: pendant clusters on trays, column screens, kiosks, gatelines and more benches, each on its platform and out of the train envelope',()=>{
+ const F=WAVERLEY_FURNITURE,S=WAVERLEY_STRUCTURE;
+ assert.equal(fp.clusters.length,plan.lamps.length,'a cluster in every span');assert.ok(fp.trays.length>=100,`${fp.trays.length} trays`);
+ for(const c of fp.clusters){assert.equal(c.heads.length,F.clusterCount);for(const h of c.heads){assert.ok(onPlatform(h),`pendant at ${h}`);assert.ok(trackDist(h)>=ENVELOPE+F.shadeRadius,`pendant at ${h} over a train`);}}
+ assert.ok(fp.columnScreens.length>=20,`${fp.columnScreens.length} column screens`);
+ for(const s of fp.columnScreens){assert.ok(plan.columns.some(c=>c.x===s.x&&c.z===s.z),'on a column');assert.ok(trackDist([s.x,s.z])>=ENVELOPE+F.screenWidth/2);}
+ assert.ok(fp.kiosks.length>=8,`${fp.kiosks.length} kiosks`);assert.ok(new Set(fp.kiosks.map(k=>k.ref)).size===fp.kiosks.length,'one a platform');
+ for(const k of fp.kiosks){
+  const d:Pt=[Math.sin(k.rotY),Math.cos(k.rotY)],n:Pt=[d[1],-d[0]];
+  for(const [u,v]of [[-1,-1],[1,-1],[1,1],[-1,1]]){const c:Pt=[k.x+d[0]*u*k.length/2+n[0]*v*F.kioskDepth/2,k.z+d[1]*u*k.length/2+n[1]*v*F.kioskDepth/2];assert.ok(onPlatform(c),`kiosk corner ${c}`);assert.ok(trackDist(c)>=ENVELOPE,`kiosk corner ${c} in the envelope`);}
+  for(const c of plan.columns)assert.ok(Math.hypot(c.x-k.x,c.z-k.z)>F.kioskLength/2,`a column in the kiosk on ${k.ref}`);
+  for(const o of plan.offices.filter(o=>o.ref===k.ref))assert.ok(Math.hypot(o.x-k.x,o.z-k.z)>=F.kioskGap-2,`${Math.hypot(o.x-k.x,o.z-k.z).toFixed(2)} m from the office`);
+ }
+ assert.ok(fp.gates.length>=10&&new Set(fp.gates.map(g=>g.ref)).size>=3,`${fp.gates.length} gates`);
+ for(const g of fp.gates){assert.ok(onPlatform([g.x,g.z]));assert.ok(trackDist([g.x,g.z])>=ENVELOPE+F.gateWidth/2,`gate at ${g.x},${g.z}`);}
+ assert.ok(fp.benches.length>=10,`${fp.benches.length} more benches`);
+ for(const b of fp.benches){
+  const p:Pt=[b.x,b.z];assert.ok(onPlatform(p)&&trackDist(p)>=ENVELOPE+S.benchLength/2,`bench at ${p}`);
+  for(const q of [...plan.benches,...fp.benches])if(q!==b)assert.ok(Math.hypot(q.x-b.x,q.z-b.z)>=S.benchLength,'benches do not overlap');
+  for(const k of fp.kiosks)assert.ok(Math.hypot(k.x-b.x,k.z-b.z)>F.kioskLength/2+S.benchLength/2,'bench in a kiosk');
+ }
+ for(const [a,b]of fp.railings)for(const p of [a,b])assert.ok(onPlatform(p)&&trackDist(p)>=ENVELOPE,`railing end ${p}`);
+ const {overhead,fittings}=waverleyFurnitureBatches(fp);
+ // Every pendant hangs under its tray, over the platform's 4 m.
+ for(let i=1;i<overhead.positions.length;i+=3)assert.ok(overhead.positions[i]>WAVERLEY_LEVELS.platform+F.globeBottom-1e-6&&overhead.positions[i]<S.platformGirderTop-S.platformGirderDepth+1e-6);
+ assert.ok(fittings.triangles>1000);
+});
+
+test('S4: the station draws the clusters in place of the single cones, at no extra draw, the night heads unchanged',()=>{
+ const flat={rangeUnder:()=>({min:WAVERLEY_LEVELS.ground,max:WAVERLEY_LEVELS.ground,mean:WAVERLEY_LEVELS.ground})},s=buildWaverleyStation(data,flat);
+ try{
+  assert.equal(s.roof.userData.platformLampHeads.length,plan.lamps.length*3);assert.equal(s.stats.drawCalls,13);
+  // No vertex at the old cones' rim (4.1 m over the deck): the clusters' globes start at 4.0 and their shades at 4.16.
+  const iron=(s.roof.getObjectByName('waverley-roof-ironwork') as THREE.Mesh).geometry.getAttribute('position');let rim=0;
+  for(let i=0;i<iron.count;i++)if(Math.abs(iron.getY(i)-(WAVERLEY_LEVELS.platform+WAVERLEY_STRUCTURE.lampRim))<1e-4)rim++;
+  assert.equal(rim,0,'no single cone shades left');
+ }finally{s.dispose();}
+});
+
+test('S4 night: each cluster pools on the floor, dark between clusters, in the paving\'s own shader',()=>{
+ const P=WAVERLEY_CLUSTER_POOL;
+ for(const c of fp.clusters.slice(0,20))assert.ok(clusterPoolAt(fp.clusters,c.x,c.z)>.9);
+ // Midway between neighbouring clusters along a platform (half a span, about 6 m): a dark floor between the pools.
+ for(const [a,b]of plan.spans.slice(0,20)){const m:Pt=[(a[0]+b[0])/2,(a[1]+b[1])/2],l=fp.clusters.find(c=>Math.hypot(c.x-m[0],c.z-m[1])<.01)!;const q:Pt=[a[0]+(b[0]-a[0])*.02,a[1]+(b[1]-a[1])*.02];
+  assert.ok(l&&clusterPoolAt(fp.clusters,q[0],q[1])<.1,`pool ${clusterPoolAt(fp.clusters,q[0],q[1]).toFixed(2)} at a column`);}
+ const m=new THREE.MeshLambertMaterial(),map=lightClusterPools(m,fp.clusters)!;
+ try{
+  assert.ok(map.image.width<=2048&&map.image.height<=2048,`${map.image.width}x${map.image.height}`);
+  const shader={uniforms:{} as Record<string,unknown>,fragmentShader:'#include <common>\n#include <lights_fragment_end>',vertexShader:''};
+  m.onBeforeCompile(shader as never,undefined as never);
+  assert.match(shader.fragmentShader,/waverley-cluster-pools-begin/);assert.ok(shader.uniforms.uClusterPoolMap&&shader.uniforms.uClusterPoolNight);
+  assert.match(m.customProgramCacheKey(),/waverley-cluster-pools/);assert.ok(P.gain<SHED_GAIN,'modest: under the King\'s Cross shed\'s pools');
+ }finally{map.dispose();m.dispose();}
+});
+
+test('S3: the platform faces are coursed stone with the coper\'s shadow line, one face height to the tile',()=>{
+ const T=WAVERLEY_STATION_TEXTURES.coursing;assert.ok(T.tile[1]>=WAVERLEY_LEVELS.platform-WAVERLEY_LEVELS.ground,'the face fits one tile, so the shadow line falls once, under the coper');
+ assert.ok(T.px[0]<=2048&&T.px[1]<=2048);
 });
