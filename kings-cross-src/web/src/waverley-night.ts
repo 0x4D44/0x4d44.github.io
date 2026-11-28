@@ -379,8 +379,9 @@ totalEmissiveRadiance += uStationLampLevel*vec3(1.0,0.68,0.34)*diffuseColor.rgb*
   // The mapped Castle walls span x -756..-524 and z 274..444 m. Light the
   // summit from the north-east with a softer fill on returns. After dark the
   // wash is warm sodium/amber-white (round 7: the cool white read as snow),
-  // brightest low on the rock and falling off up the walls (CASTLE_NIGHT).
-  for (const name of ['waverley-city-monuments', 'waverley-building-walls', 'waverley-building-ashlar', 'waverley-building-tops', 'waverley-castle-crag']) {
+  // brightest low on the rock and falling off up the walls (CASTLE_NIGHT); the
+  // crag and the ground under it take the same wash, so the rock is one lit surface.
+  for (const name of ['waverley-city-monuments', 'waverley-building-walls', 'waverley-building-ashlar', 'waverley-building-tops', 'waverley-castle-crag', 'waverley-ground', 'waverley-ground-cover']) {
     patch(name,[0,0,0],'1.0',false,lit=>`
 // castle-wash-begin
 float castleX = smoothstep(-760.0,-752.0,vStationLampWorld.x)*(1.0-smoothstep(-532.0,-520.0,vStationLampWorld.x));

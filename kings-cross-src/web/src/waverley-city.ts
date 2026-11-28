@@ -240,8 +240,8 @@ export function buildWaverleyCityLandmarks(ground:Pick<Terrain,'rangeUnder'|'hei
  const house=scene().buildings.find(b=>b.id===GOVERNORS_HOUSE.id);governorsHouse(monuments,house,house?cityHeight(house).height:0,ground);
  const pale=material('stone').clone() as THREE.MeshLambertMaterial;pale.color.setHex(MONUMENT_STONE);pale.vertexColors=true;
  add(group,monuments,pale,'waverley-city-monuments');
- // the Castle's crag (CASTLE_CRAG): bare faceted dolerite, its tones in the vertex colours
- const rock=new THREE.MeshLambertMaterial({vertexColors:true,flatShading:true});add(group,crag,rock,'waverley-castle-crag');
+ // the Castle's crag (CASTLE_CRAG): bare dolerite, smooth-shaded, its tones in the vertex colours
+ const rock=new THREE.MeshLambertMaterial({vertexColors:true});add(group,crag,rock,'waverley-castle-crag');
  // The ground's land use and the trees, over the drawn terrain (a full terrain only: the real scene, not a test stub). Trees keep
  // clear of every mapped building and roof outline, whichever element draws it.
  let cover:ReturnType<typeof buildWaverleyCityGround>|undefined;

@@ -42,6 +42,10 @@ test('Castle Rock: a crag mass stands under the cliff-edge curtains, steep-faced
   const n=b.clone().sub(a).cross(c.clone().sub(a)),area=n.length()/2;if(!area)continue;all+=area;if(Math.abs(n.y)/(2*area)<Math.cos(65*Math.PI/180))steep+=area;
   for(const v of [a,b,c])assert.ok(v.x>-775&&v.x<-505&&v.z>255&&v.z<460&&v.y>15,`within the Castle precinct, on the rock (${v.toArray().map(t=>t.toFixed(0))})`);}
  g.dispose();
+ // one smooth surface, not box facets: smooth-shaded, and its vertex normals vary across each run (not one normal per face)
+ assert.equal(crag.material.flatShading,false);
+ const N=crag.geometry.getAttribute('normal');let bent=0;for(let i=0;i+2<N.count;i+=3){const n0=new THREE.Vector3().fromBufferAttribute(N,i),n1=new THREE.Vector3().fromBufferAttribute(N,i+1);if(n0.dot(n1)<.999)bent++;}
+ assert.ok(bent>.5*N.count/3,`smooth normals on ${bent} of ${N.count/3} triangles`);
  assert.ok(all>1500,`${all.toFixed(0)} m2 of crag`);
  assert.ok(steep>.45*all,`its faces steeper than 65 degrees: ${(steep/all*100).toFixed(0)} % of its area`);
 });
@@ -83,6 +87,7 @@ test('after dark the Castle is warm amber-white, graded up its walls and onto th
   assert.ok(high[2]!<.7*high[0]!&&high[2]!>.3*high[0]!,`amber-white, not the cool white that read as snow (${high.map(v=>v.toFixed(3))})`);
   assert.ok(luma(low)>1.35*luma(high),`falls off up the walls: ${luma(low).toFixed(3)} at 62 m, ${luma(high).toFixed(3)} at 92 m`);
   assert.ok(luma(run('waverley-castle-crag','castle-wash',[-640,52,355]))>.1,'the rock under the walls is lit');
+  assert.ok(luma(run('waverley-ground','castle-wash',[-640,52,300],[0,.5,-.87]))>.05,'and the ground the crag stands on, so the lit rock does not float in black');
   const nelson=(y:number)=>luma(run('waverley-city-monuments','calton-flood',[488,y,-273],[0,0,-1]));
   assert.ok(nelson(60)>.15&&nelson(60)>1.3*nelson(84),`Nelson lit from its foot: ${nelson(60).toFixed(3)} at 60 m, ${nelson(84).toFixed(3)} at 84 m`);
   assert.ok(luma(run('waverley-city-monuments','calton-flood',[537,58,-315],[1,0,0]))>.15,'the National Monument lit');

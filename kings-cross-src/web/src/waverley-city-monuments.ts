@@ -56,11 +56,13 @@ export const CASTLE_FACE={crenelMax:20,buttressPitch:7,buttressWidth:1.3,buttres
  *  `jitter` m, by a hash of its position) tall, leaning `lean` (run over rise) outward, its foot `sink` m into the ground. Only on the
  *  Castle Rock (the drawn walls, and only where the face stays inside the precinct's `box`, x0 x1 z0 z1: no crag over Ramsay Garden
  *  or the Esplanade's neighbours); the terrain itself is not changed. Its tones are the ground's crag tones (waverley-city-ground.ts). */
-export const CASTLE_CRAG={box:[-760,-520,270,448],edgeDrop:4,height:9,jitter:5,ledgeFall:.3,lean:.15,sink:1.8,reach:22,tones:['#4a463e','#55493c','#5a554c','#474a37','#524e45','#5e5040'] as const,
- /** round 7b (lead's capture: the crag read as pale slabs): the tones are sRGB, so they go to linear for the vertex colours; the face
-  *  darker than the ledge (`face`, `ledge` of the tone), each 3 m column of face its own shade (`striation` either way) so it reads in
-  *  vertical strips, the foot the ground's painted rock tone so it meets the slope without an edge. ASSUMED. */
- face:.62,ledge:.9,striation:.3} as const;
+export const CASTLE_CRAG={box:[-760,-520,270,448],edgeDrop:4,height:9,jitter:5,ledgeFall:.3,lean:.15,sink:1.8,reach:22,
+ /** round 7c (scorer: the crag read as box-faceted blocks, a crest plate, posts; lit facets floating at night): one smooth-shaded
+  *  surface per run, its profile in seven points (the wall foot, the ledge, its rim, three on the face, the foot), each jittered up to
+  *  `rough` m by a hash of its place so neighbours share it; dark greenish-grey dolerite `tones` (sRGB, to linear), the face at `face` of
+  *  the tone, `joint` either way in 2 m vertical strips (the jointing), the ledge rows `scrub` of the time the scrub green; a run of
+  *  fewer than `minRun` sections is left out, and each run's ends close down onto the ground. ASSUMED, after R-wv3-a. */
+ rough:.7,tones:['#454840','#3e4139','#4b4d45','#40433a','#4a4840'] as const,scrubTone:'#334026',face:.7,joint:.28,scrub:.3,minRun:3} as const;
 
 type Ground=Pick<Terrain,'heightAt'|'rangeUnder'>;
 interface Area {id:string;outer:Pt[];height:number;minHeight:number}
@@ -224,28 +226,45 @@ function wallRun(b:Batch,pts:Pt[],normals:Pt[],tops:{hi:number;lo:number}[],curt
   if(crag)castleCrag(crag,pts,pts.map((_,i)=>[side(i)[0]*so,side(i)[1]*so] as Pt),ground);
 }
 const cragHash=(x:number,z:number,k:number)=>{const v=Math.sin(x*12.9898+z*78.233+k*37.719)*43758.5453;return v-Math.floor(v);};
-/** The crag under one drawn curtain run (CASTLE_CRAG): at each of its points whose outer ground falls away as a cliff edge, a section
- *  from the wall foot out over the ledge and down the face to the ground; neighbouring sections joined into strips, the open ends capped. */
+/** The crag under one drawn wall run (CASTLE_CRAG): at each of its points whose outer ground falls away as a cliff edge, a jittered
+ *  seven-point section from the wall foot out over the ledge and down the face into the ground; neighbouring sections joined into one
+ *  smooth-shaded surface, each run's ends closing down onto the ground. */
 export function castleCrag(b:Batch,pts:readonly Pt[],out:readonly Pt[],ground:Pick<Terrain,'heightAt'>):void{
- const C=CASTLE_CRAG,half=CASTLE_WALL.thickness/2,lin=(c:number)=>Math.pow(c/255,2.2),tone=(x:number,z:number,k:number,dark=1):[number,number,number]=>{const h=parseInt(C.tones[Math.floor(cragHash(x,z,k)*C.tones.length)].slice(1),16);return [lin((h>>16)&255)*dark,lin((h>>8)&255)*dark,lin(h&255)*dark];};
- const sections=pts.map((p,i):V3[]|undefined=>{const o=out[i],at=(t:number):Pt=>[p[0]+o[0]*t,p[1]+o[1]*t],h=(t:number)=>ground.heightAt(...at(t));
+ const C=CASTLE_CRAG,half=CASTLE_WALL.thickness/2;
+ const section=(p:Pt,o:Pt):V3[]|undefined=>{const at=(t:number):Pt=>[p[0]+o[0]*t,p[1]+o[1]*t],h=(t:number)=>ground.heightAt(...at(t));
   const crest=h(half+.5);if(crest-h(half+10.5)<C.edgeDrop)return undefined;
   const far=at(half+C.reach*.6);if(far[0]<C.box[0]||far[0]>C.box[1]||far[1]<C.box[2]||far[1]>C.box[3])return undefined;
   // the face stands where the ground has fallen H below the crest (or at the reach, where it never does)
   const H=C.height+C.jitter*cragHash(p[0],p[1],1);let tf=half+C.reach;for(let t=half+1;t<=half+C.reach;t+=.5)if(h(t)<=crest-H){tf=t;break;}
-  const top=crest-.2,edge=tf+(cragHash(p[0],p[1],3)-.5)*1.2,lip=Math.max(h(edge)+2,top-(tf-half)*C.ledgeFall*(.6+.8*cragHash(p[0],p[1],2)));
-  const mid=edge+(lip-h(edge))*.5*C.lean+(cragHash(p[0],p[1],4)-.3)*.9,midY=(lip+h(edge))/2+(cragHash(p[0],p[1],5)-.5)*1.5,tb=edge+(lip-h(edge))*C.lean;
-  const v=(t:number,y:number):V3=>{const q=at(t);return [q[0],y,q[1]];};
-  return [v(half-.1,top-.1),v(edge-.4,lip),v(mid,midY),v(tb,h(tb)-C.sink)];});
- for(let i=1;i<pts.length;i++){const A=sections[i-1],B=sections[i];if(!A||!B)continue;
-  for(let k=0;k<3;k++){const quad=[A[k],B[k],B[k+1],A[k+1]],c=quad.reduce((s,q)=>[s[0]+q[0]/4,s[1]+q[1]/4,s[2]+q[2]/4],[0,0,0]),o=out[i];
-   // two triangles each, so a twisted quad stays two flat facets; the ledge lighter, the face darker in vertical strips
-   const strip=1+C.striation*(2*cragHash(Math.round(c[0]/3),Math.round(c[2]/3),7)-1),col=tone(c[0],c[2],k,k===0?C.ledge:C.face*strip);
-   for(const t of [[0,1,2],[0,2,3]])b.poly(t.map(j=>quad[j]),undefined,{facing:[o[0],k===0?1:.15,o[1]],color:col});}}
- // the open ends: a run that ends, or a section the cliff-edge test drops, leaves its neighbour's section open to view
- for(let i=0;i<pts.length;i++){const S=sections[i];if(!S)continue;const prev=i>0&&sections[i-1],next=i<pts.length-1&&sections[i+1];
-  for(const [has,j] of [[prev,i-1],[next,i+1]] as const){if(has)continue;const q=pts[Math.max(0,Math.min(pts.length-1,j))],d=[pts[i][0]-q[0],pts[i][1]-q[1]],l=Math.hypot(d[0],d[1])||1,dir:V3=j<i?[-(d[0]/l),0,-(d[1]/l)]:[d[0]/l,0,d[1]/l];
-   const foot:V3=[S[0][0],S[3][1],S[0][2]];b.poly([S[0],S[1],S[2],S[3],foot],undefined,{facing:pts.length>1?dir:[1,0,0],color:tone(S[0][0],S[0][2],9,C.face)});}}
+  // its top a little over the ground at the wall's face, so no grass shows between the wall and the rock
+  const top=Math.max(h(half),crest)+.3,edge=tf+(cragHash(p[0],p[1],3)-.5)*1.2,lip=Math.max(h(edge)+2,top-(tf-half)*C.ledgeFall*(.6+.8*cragHash(p[0],p[1],2)));
+  const tb=edge+(lip-h(edge))*C.lean,foot=h(tb)-C.sink,j=(k:number)=>(cragHash(p[0],p[1],10+k)-.5)*2*C.rough;
+  const prof:[number,number][]=[[half-.4,top],[(half+edge)/2+j(1)*.5,(top+lip)/2+j(2)*.6],[edge-.3+j(3)*.4,lip+j(4)*.3]];
+  for(const f of [.3,.55,.8])prof.push([edge+(tb-edge)*f+j(5+f*10),lip+(foot-lip)*f+j(6+f*10)]);
+  prof.push([tb,foot]);
+  return prof.map(([t,y])=>{const q=at(t);return [q[0],y,q[1]] as V3;});};
+ // runs of consecutive sections; each closed at both ends by the next point's section pressed down into the ground
+ const secs=pts.map((p,i)=>section(p,out[i]));
+ const sink=(s:V3[]):V3[]=>s.map(v=>[v[0],ground.heightAt(v[0],v[2])-C.sink,v[2]] as V3);
+ const shift=(s:V3[],d:Pt):V3[]=>s.map(v=>[v[0]+d[0],v[1],v[2]+d[1]] as V3);
+ for(let i=0;i<pts.length;){if(!secs[i]){i++;continue;}let e=i;while(e+1<pts.length&&secs[e+1])e++;
+  if(e-i+1>=C.minRun){const run=secs.slice(i,e+1) as V3[][],dir=(a:number,c:number):Pt=>{const l=Math.hypot(pts[c][0]-pts[a][0],pts[c][1]-pts[a][1])||1;return [(pts[c][0]-pts[a][0])/l*3,(pts[c][1]-pts[a][1])/l*3];};
+   grid(b,[sink(shift(run[0],dir(i+1,i))),...run,sink(shift(run.at(-1)!,dir(e-1,e)))],out[Math.floor((i+e)/2)]);}
+  i=e+1;}
+}
+/** One smooth-shaded surface over a grid of sections (rows the profile points), its vertex normals from the grid's neighbours turned
+ *  outward, its colours by CASTLE_CRAG: tone by place, the face darker in jointed strips, scrub on the ledge. */
+function grid(b:Batch,G:V3[][],o:Pt):void{
+ const C=CASTLE_CRAG,lin=(c:number)=>Math.pow(c/255,2.2),rgb=(hex:string,k=1):[number,number,number]=>{const h=parseInt(hex.slice(1),16);return [lin((h>>16)&255)*k,lin((h>>8)&255)*k,lin(h&255)*k];};
+ const I=G.length,K=G[0].length,sub=(a:V3,c:V3):V3=>[a[0]-c[0],a[1]-c[1],a[2]-c[2]];
+ const normal=(i:number,k:number):V3=>{const u=sub(G[Math.min(I-1,i+1)][k],G[Math.max(0,i-1)][k]),v=sub(G[i][Math.min(K-1,k+1)],G[i][Math.max(0,k-1)]);
+  let n:V3=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];if(n[0]*o[0]+n[1]*.3+n[2]*o[1]<0)n=[-n[0],-n[1],-n[2]];const l=Math.hypot(...n)||1;return [n[0]/l,n[1]/l,n[2]/l];};
+ const colour=(i:number,k:number):[number,number,number]=>{const v=G[i][k],t=C.tones[Math.floor(cragHash(Math.round(v[0]),Math.round(v[2]),k)*C.tones.length)];
+  if(k<=2&&cragHash(Math.round(v[0]/4),Math.round(v[2]/4),21)<C.scrub)return rgb(C.scrubTone);
+  const joint=1+C.joint*(2*cragHash(Math.round(v[0]/2),Math.round(v[2]/2),22)-1);return rgb(t,k<=1?1:C.face*joint*(k>=5?.85:1));};
+ const N=G.map((s,i)=>s.map((_,k)=>normal(i,k))),Cl=G.map((s,i)=>s.map((_,k)=>colour(i,k)));
+ for(let i=1;i<I;i++)for(let k=1;k<K;k++){const q:[number,number][]=[[i-1,k-1],[i,k-1],[i,k],[i-1,k]];
+  for(const t of [[0,1,2],[0,2,3]]){const c=t.map(j=>q[j]);b.poly(c.map(([a,d])=>G[a][d]),undefined,{normals:c.map(([a,d])=>N[a][d]),colors:c.map(([a,d])=>Cl[a][d])});}}
 }
 
 /** The Political Martyrs' obelisk on its OSM footprint, to the OSM 27 m (OBELISK_FORM, ASSUMED proportions). */
