@@ -14,6 +14,7 @@ import * as THREE from 'three';
 import {createTerrain,buildTerrainMesh} from '../../core/terrain.ts';
 import type {Extent,Terrain,TerrainFile} from '../../core/terrain.ts';
 import {project} from '../../core/geo.ts';
+import {flatRing} from './world.ts';
 import type {Pt} from '../../core/geo.ts';
 import file from './data/waverley-backdrop.json' with {type:'json'};
 
@@ -39,11 +40,17 @@ export const FAR_HILLS=[
  *  it may veil (a cap), and the shade of the fog colour it veils towards (under 1: a hill stays darker and greyer than the horizon sky
  *  behind it, a silhouette at night). The cap gives way to the full fog when the weather brings the fog nearer than FOG_RELAX (mist, rain). */
 export const PARK_AIR={depth:.6,cap:.45,shade:.85} as const,FAR_AIR={depth:.3,cap:.72,shade:.78} as const,FOG_RELAX=[1200,2000] as const;
-export const FAR_REACH=8600,FAR_STEP=200;
+/** The land beyond (m): to FAR_REACH round the origin (a square: its corners lie past the camera's 9 km far plane), on a FAR_STEP grid. It
+ *  replaces the world's flat ring, which is WORLD_HALF m out (world.ts, a 9 km square), so the scene carves that square away. */
+export const FAR_REACH=8500,FAR_STEP=200,WORLD_HALF=4500,FAR_FADE=[7900,8800] as const;
+/** The flat land's air: the full fog depth, capped a little under the fog colour and towards a shade of it, so the plain under a far ridge
+ *  is never brighter than the sky (FAR_AIR is the hills'; a vertex 0-40 m up blends from one to the other). The edge walls fog over
+ *  EDGE_FOG times their depth so they fade into the haze where the landing view sees them (round 2: a slate band). ASSUMED. */
+export const LAND_AIR={depth:1,cap:.85,shade:.9} as const,EDGE_FOG=2.5;
 /** The far hills sink into the ground as the camera climbs out of the haze layer (the landing view at 400 m sees the flat world's edge, not a horizon). */
 export const FAR_SINK=[100,300] as const;
 const GROUND_Y=-.2;
-const COLOURS={grass:[.3,.38,.17],gorse:[.36,.33,.14],crag:[.22,.19,.17],town:[.3,.28,.26],roof:[.22,.23,.25],skirt:[.24,.24,.25],far:[.27,.31,.25]} as const;
+const COLOURS={grass:[.3,.38,.17],gorse:[.36,.33,.14],crag:[.22,.19,.17],town:[.3,.28,.26],roof:[.22,.23,.25],skirt:[.13,.135,.14],land:[.12,.13,.12],far:[.27,.31,.25]} as const;
 const hash=(x:number,z:number,k=0):number=>{let h=Math.imul(Math.round(x)^0x9e3779b9,0x85ebca6b)^Math.imul(Math.round(z)+k*7919,0xc2b2ae35);h^=h>>>15;h=Math.imul(h,0x2c1b3c6d);h^=h>>>12;return (h>>>0)/4294967296;};
 const pip=(x:number,z:number,p:readonly Pt[]):boolean=>{let yes=false;for(let i=0,j=p.length-1;i<p.length;j=i++)if((p[i][1]>z)!==(p[j][1]>z)&&x<(p[j][0]-p[i][0])*(z-p[i][1])/(p[j][1]-p[i][1])+p[i][0])yes=!yes;return yes;};
 const inside=(e:Extent,x:number,z:number,m=0)=>x>=e.x0-m&&x<=e.x1+m&&z>=e.z0-m&&z<=e.z1+m;
@@ -84,21 +91,26 @@ export function buildWaverleyBackdrop(ground:Pick<Terrain,'heightAt'|'extent'|'d
  //    which wv-overview saw the sky; where it stands above, it is the ground's cut face. (Round 1's sloping apron lay under the plane and
  //    showed through it as the pale rims and the flecks in the overview sky.)
  const outline:Pt[]=[[main.x0,main.z0],[main.x1,main.z0],[main.x1,pe.z0],[pe.x1,pe.z0],[pe.x1,pe.z1],[pe.x0,pe.z1],[pe.x0,main.z1],[main.x0,main.z1]];
- const S=COLOURS.skirt,edgeAir={depth:1,cap:1,shade:1};
+ const S=COLOURS.skirt,edgeAir={depth:EDGE_FOG,cap:1,shade:1};
  for(let i=0;i<outline.length;i++){const a=outline[i],b=outline[(i+1)%outline.length],len=Math.hypot(b[0]-a[0],b[1]-a[1]),steps=Math.max(1,Math.round(len/16));
   const o=[(b[1]-a[1])/len,0,-(b[0]-a[0])/len],inn=[-o[0],0,-o[2]]; // the ring runs clockwise seen from above (x east, z south): o points out
   for(let k=0;k<steps;k++){const p:Pt=[a[0]+(b[0]-a[0])*k/steps,a[1]+(b[1]-a[1])*k/steps],q:Pt=[a[0]+(b[0]-a[0])*(k+1)/steps,a[1]+(b[1]-a[1])*(k+1)/steps];
    const hp=field(...p),hq=field(...q);if(Math.abs(hp-GROUND_Y)<.05&&Math.abs(hq-GROUND_Y)<.05)continue;
    const P0=[p[0],hp,p[1]],Q0=[q[0],hq,q[1]],P1=[p[0],GROUND_Y,p[1]],Q1=[q[0],GROUND_Y,q[1]];
    for(const [tri,n] of [[[P0,Q0,Q1,P0,Q1,P1],o],[[P0,Q1,Q0,P0,P1,Q1],inn]] as const)for(const v of tri)put(v[0],v[1],v[2],S,n,edgeAir);}}
- // 3. the far hills: cells of a FAR_STEP lattice where a hill stands clear of the flat ground, outside the drawn ground
- const datum=ground.datumAod,drawn=(x:number,z:number)=>inside(main,x,z,64)||inside(pe,x,z,64),fh=(x:number,z:number)=>farHillHeight(x,z,datum);
- const farCol=(x:number,z:number,y:number)=>{const k=.85+hash(x,z,5)*.2+Math.min(.15,y/2000);return [COLOURS.far[0]*k,COLOURS.far[1]*k,COLOURS.far[2]*k];};
- for(let x=-FAR_REACH;x<FAR_REACH;x+=FAR_STEP)for(let z=-FAR_REACH;z<FAR_REACH;z+=FAR_STEP){
-  const c:Pt[]=[[x,z],[x+FAR_STEP,z],[x+FAR_STEP,z+FAR_STEP],[x,z+FAR_STEP]];
-  if(c.some(([a,b])=>Math.hypot(a,b)>FAR_REACH||drawn(a,b)))continue;
-  const h=c.map(([a,b])=>fh(a,b));if(Math.max(...h)<1)continue;
-  for(const t of [[0,2,1],[0,3,2]])for(const k of t)put(c[k][0],h[k],c[k][1],farCol(c[k][0],c[k][1],h[k]),normal(fh,c[k][0],c[k][1],60),FAR_AIR,1);}
+ // 3. the land beyond, to FAR_REACH: one surface over every cell of the world's flat ring round the drawn ground (world.ts flatRing; the world's
+ //    own ring is carved away, `extents`), on its own FAR_STEP grid, lifted where a far hill stands. Round 2 score: the world's ring, fogged
+ //    to the full (pale) fog colour and ending 4.5 km out, showed as bright sky under a far ridge in wv-calton-hill-panorama (x 825-930).
+ const datum=ground.datumAod,fh=(x:number,z:number)=>farHillHeight(x,z,datum);
+ const ringGeometry=flatRing(main,FAR_REACH,GROUND_Y,[pe]),rects=ringGeometry.getAttribute('position');
+ const mixAir=(t:number)=>({depth:LAND_AIR.depth+(FAR_AIR.depth-LAND_AIR.depth)*t,cap:LAND_AIR.cap+(FAR_AIR.cap-LAND_AIR.cap)*t,shade:LAND_AIR.shade+(FAR_AIR.shade-LAND_AIR.shade)*t});
+ // a hill's far side settles to the plain from FAR_FADE m out, so nothing of it meets the camera's 9 km far plane
+ const landAt=(x:number,z:number)=>{const r=Math.hypot(x,z),fade=1-Math.min(1,Math.max(0,(r-FAR_FADE[0])/(FAR_FADE[1]-FAR_FADE[0]))),y=GROUND_Y+Math.max(0,fh(x,z)-GROUND_Y)*fade*fade*(3-2*fade),t=Math.min(1,(y-GROUND_Y)/40),k=.9+hash(x,z,5)*.2+Math.min(.15,y/2000),L=COLOURS.land,F=COLOURS.far;
+  return {y,c:[0,1,2].map(i=>(L[i]+(F[i]-L[i])*t)*k),n:y>GROUND_Y+.01?normal(fh,x,z,60):[0,1,0],air:mixAir(t*t*(3-2*t))};};
+ for(let r=0;r<rects.count;r+=6){const x0=rects.getX(r),z0=rects.getZ(r),x1=rects.getX(r+2),z1=rects.getZ(r+2),nx=Math.max(1,Math.ceil((x1-x0)/FAR_STEP)),nz=Math.max(1,Math.ceil((z1-z0)/FAR_STEP));
+  for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){const c:Pt[]=[[x0+(x1-x0)*i/nx,z0+(z1-z0)*j/nz],[x0+(x1-x0)*(i+1)/nx,z0+(z1-z0)*j/nz],[x0+(x1-x0)*(i+1)/nx,z0+(z1-z0)*(j+1)/nz],[x0+(x1-x0)*i/nx,z0+(z1-z0)*(j+1)/nz]];
+   const v=c.map(([x,z])=>landAt(x,z));for(const t of [[0,2,1],[0,3,2]])for(const k of t)put(c[k][0],v[k].y,c[k][1],v[k].c,v[k].n,v[k].air,1);}}
+ ringGeometry.dispose();
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
  g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));g.setAttribute('air',new THREE.Float32BufferAttribute(air,4));
  const material=new THREE.MeshLambertMaterial({color:0xffffff,vertexColors:true});material.name='waverley-backdrop';
@@ -123,5 +135,5 @@ export function buildWaverleyBackdrop(ground:Pick<Terrain,'heightAt'|'extent'|'d
  const groundAt=(x:number,z:number)=>{if(inMain(x,z))return ground.heightAt(x,z);if(inside(pe,x,z))return park.heightAt(x,z);
   const far=farHillHeight(x,z,datum);return far>GROUND_Y?far:GROUND_Y;};
  let disposed=false;
- return {group,stats:{triangles:pos.length/9,drawCalls:1},extents:[{...pe}],groundAt,dispose(){if(disposed)return;disposed=true;group.removeFromParent();g.dispose();material.dispose();}};
+ return {group,stats:{triangles:pos.length/9,drawCalls:1},extents:[{...pe},{x0:-WORLD_HALF,z0:-WORLD_HALF,x1:WORLD_HALF,z1:WORLD_HALF}],groundAt,dispose(){if(disposed)return;disposed=true;group.removeFromParent();g.dispose();material.dispose();}};
 }
