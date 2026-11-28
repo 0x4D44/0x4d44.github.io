@@ -21,7 +21,7 @@ import {Batch,material,rgb,windowNight} from './materials.ts';
 import type {Rgb,V3} from './materials.ts';
 import {WAVERLEY_LEVELS,cleanRing} from './waverley-mesh.ts';
 import {obox,revolve,unit,crossV} from './waverley-frontage-mesh.ts';
-import {waverleyRailPieces} from './waverley-station-structure.ts';
+import {paintMaterial,waverleyRailPieces} from './waverley-station-structure.ts';
 import type {WaverleyColumn} from './waverley-station-structure.ts';
 import frontage from './data/waverley-frontage.json' with {type:'json'};
 
@@ -56,8 +56,8 @@ export const WAVERLEY_RAMP={
  /** Lamp standards on the parapets every 20 m, alternate sides: post 3.4 m, lantern 0.45 m (HES "lamp standards"; spacing and sizes ASSUMED). */
  lampEvery:20,lampPost:3.4,lantern:.45,
 } as const;
-/** Paint: dark grey lattice and columns (R-wv1-b, R-wv1-d), deck edge, the enclosure's pale cladding and dark glazing, lamp standards. ASSUMED shades. */
-export const WAVERLEY_FOOTBRIDGE_PAINT={iron:0x4b4f52,deck:0x8a8780,clad:0xd9d2bf,glazing:0x2c3236,shaft:0x5a5f60,lamp:0x1f2a24,lantern:0xffd9a0} as const;
+/** Paint: mid grey lattice and columns (R-wv1-b's sunlit footbridge reads mid grey against the pale roof steel; R-wv1-d is a night shot), deck edge, the enclosure's pale cladding and dark glazing, lamp standards. ASSUMED shades. */
+export const WAVERLEY_FOOTBRIDGE_PAINT={iron:0x7d8387,deck:0x9a968e,clad:0xd9d2bf,glazing:0x2c3236,shaft:0x5a5f60,lamp:0x1f2a24,lantern:0xffd9a0} as const;
 
 interface DeckPath {id:string;path:Pt[];width:number;columns:boolean}
 /** The bridge decks at y = soffit, all OSM. The main bridge (way 233937572, ~170 m, covered, level 1) runs from the lift at its north end
@@ -143,6 +143,26 @@ function doric(b:Batch,x:number,z:number,y0:number,y1:number,color:Rgb):void{
  revolve(b,x,z,[[.2,y0+.3],[.17,y0+.42],[.14,y1-.36],[.16,y1-.3],[.24,y1-.14]],10,color);
  obox(b,[x,y1-.07,z],X,Y,Z,[.28,.07,.28],color);
 }
+/**
+ * A lift case or stair tower (R-wv1-b's lift cases: a pale framed box, glazed between corner posts): a dark green plinth, pale cladding, a
+ * cornice; on each face a glazed ground-storey panel split by a mullion and, where the case rises past the deck (`deck`), a glazed upper
+ * storey; a door in the face furthest from the tracks (`away` scores a face's outward direction). Sizes and colours ASSUMED.
+ */
+function shaftCase(b:Batch,at:Pt,y0:number,y1:number,deck:number|undefined,away:(n:Pt)=>number):void{
+ const h=F.shaftHalf,X:V3=[1,0,0],Y:V3=[0,1,0],Z:V3=[0,0,1],clad=C(P.clad),green=C(P.lamp),glass=C(P.glazing),frame=C(P.iron);
+ obox(b,[at[0],(y0+y1)/2,at[1]],X,Y,Z,[h,(y1-y0)/2,h],clad);
+ obox(b,[at[0],y0+.25,at[1]],X,Y,Z,[h+.04,.25,h+.04],green);
+ obox(b,[at[0],y1-.12,at[1]],X,Y,Z,[h+.1,.12,h+.1],frame);
+ for(const [x,z]of [[-1,-1],[1,-1],[1,1],[-1,1]])obox(b,[at[0]+x*(h-.06),(y0+y1)/2,at[1]+z*(h-.06)],X,Y,Z,[.09,(y1-y0)/2,.09],frame);
+ const faces:Pt[]=[[1,0],[-1,0],[0,1],[0,-1]],door=faces.reduce((a,f)=>away(f)>away(a)?f:a);
+ for(const n of faces){
+  const t:V3=[n[1],0,-n[0]],o:V3=[n[0],0,n[1]],pane=(c:number,y:number,w:number,ht:number,col:Rgb,d=.02)=>obox(b,[at[0]+n[0]*(h+d)+t[0]*c,y,at[1]+n[1]*(h+d)+t[2]*c],t,Y,o,[w/2,ht/2,d],col);
+  const lo=y0+.7,hi=Math.min(y0+2.9,(deck??y1)-.35);
+  if(n===door){pane(-.45,lo+1.05-.2,1.0,2.1,green,.03);pane(.6,(lo+hi)/2,.7,hi-lo,glass);}
+  else if(hi-lo>.6){pane(0,(lo+hi)/2,1.9,hi-lo,glass);pane(0,(lo+hi)/2,.08,hi-lo,frame,.04);}
+  if(deck!==undefined&&y1-deck>1.2){const a=deck+.35,c=y1-.4;pane(0,(a+c)/2,1.9,c-a,glass);for(const m of [-.48,.48])pane(m,(a+c)/2,.08,c-a,frame,.04);pane(0,a-.05,2.1,.1,frame,.04);}
+ }
+}
 /** A box from plan point a to p, y0..y1, `half` thick, with UVs in metres (for the stone texture). */
 function stoneBox(b:Batch,a:Pt,p:Pt,y0:number,y1:number,half:number):void{
  const dx=p[0]-a[0],dz=p[1]-a[1],l=Math.hypot(dx,dz);if(l<1e-4||y1-y0<1e-3)return;
@@ -211,9 +231,7 @@ export function waverleyFootbridges(input:WaverleyFootbridgeInput):{plan:Waverle
   if(Math.min(...corners.map(trackDist),trackDist(s.at))<F.envelopeHalf+.2||blocked.some(r=>inRing(s.at,r)))continue;
   const y0=Math.min(...corners.map(floorAt)),inSpan=inRing(s.at,WAVERLEY_ENCLOSED_SPAN.ring),y1=inSpan?F.soffit:top;
   plan.shafts.push({id:s.id,at:s.at,y0,y1});
-  obox(paint,[s.at[0],(y0+y1)/2,s.at[1]],[1,0,0],[0,1,0],[0,0,1],[h,(y1-y0)/2,h],C(P.shaft));
-  // a dark glazed panel on each face of the shaft's upper storey (ASSUMED, R-wv1-b's lift cases)
-  if(!inSpan)for(const [nx,nz]of [[1,0],[-1,0],[0,1],[0,-1]] as Pt[])obox(paint,[s.at[0]+nx*(h+.01),deckTop+.7,s.at[1]+nz*(h+.01)],[nz,0,-nx],[0,1,0],[nx,0,nz],[h*.7,.55,.01],C(P.glazing));
+  shaftCase(paint,s.at,y0,y1,inSpan?undefined:deckTop,([nx,nz])=>trackDist([s.at[0]+nx*3,s.at[1]+nz*3]));
  }
  const column=(p:Pt):void=>{
   if(trackDist(p)<F.trackClear||blocked.some(r=>inRing(p,r))||!shaftFree(p))return;
@@ -343,7 +361,9 @@ export function lanternMaterial():THREE.MeshLambertMaterial{
 export function addWaverleyFootbridges(parent:THREE.Group,add:(g:THREE.Group,b:Batch,m:THREE.Material,name:string)=>void,own:<T extends THREE.Material>(m:T)=>T,input:WaverleyFootbridgeInput):WaverleyFootbridgePlan{
  const g=new THREE.Group();g.name='waverley-footbridges';parent.add(g);
  const {plan,paint,stone,asphalt,lanterns}=waverleyFootbridges(input);
- add(g,paint,own(new THREE.MeshLambertMaterial({vertexColors:true})),'waverley-footbridge-ironwork');
+ // the roof steel's own paint (waverley-station-structure.ts paintMaterial): vertex colours and the small emissive floor that keeps
+ // ironwork in the shed's shade from going black, so the bridges take the scene's light as the roof girders do
+ add(g,paint,own(paintMaterial(material('whiteSteel'))),'waverley-footbridge-ironwork');
  const ashlar=own(material('stone').clone() as THREE.MeshLambertMaterial);ashlar.color.multiply(new THREE.Color(0xc9bda6));
  add(g,stone,ashlar,'waverley-ramp-walls');
  add(g,asphalt,material('asphalt'),'waverley-ramp-decks');
