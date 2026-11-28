@@ -9,7 +9,7 @@ import {southWallBatches,SOUTH_WALL_PAVING,WAVERLEY_SOUTH_WALL} from '../src/wav
 import * as THREE from 'three';
 import type {Pt} from '../../core/geo.ts';
 import {buildWaverleyStation,WAVERLEY_FOOTBRIDGE_FOOTPRINTS,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_STATION_ROOF_ID,waverleyStationRoof} from '../src/waverley-station.ts';
-import {waverleyRailPieces,waverleyStationPlan,waverleyStructureBatches,WAVERLEY_STRUCTURE} from '../src/waverley-station-structure.ts';
+import {waverleyFitClear,waverleyRailPieces,waverleyStationPlan,waverleyStructureBatches,WAVERLEY_STRUCTURE} from '../src/waverley-station-structure.ts';
 import {clusterPoolAt,lightClusterPools,waverleyFurnitureBatches,waverleyFurniturePlan,WAVERLEY_CLUSTER_POOL,WAVERLEY_FURNITURE} from '../src/waverley-furniture.ts';
 import {boardAtlasUV,WAVERLEY_STATION_TEXTURES} from '../src/waverley-station-textures.ts';
 import {WAVERLEY_LEVELS} from '../src/waverley-mesh.ts';
@@ -45,7 +45,9 @@ test('S3 defect, as the cameras see it: the round-1 mound pixels hit the wall, t
  }finally{s.dispose();}
 });
 
-const plan=waverleyStationPlan(data,waverleyStationRoof(data.roofs.find(r=>r.id===WAVERLEY_STATION_ROOF_ID)),WAVERLEY_ROOF_CUTOUTS,WAVERLEY_FOOTBRIDGE_FOOTPRINTS),tracks=waverleyRailPieces(data),fp=waverleyFurniturePlan(plan,tracks);
+// The plan and fit-out as the station builds them (waverley-station.ts): the fit-out laid out on the plan without footbridges, then cleared of them.
+const stationRoof=waverleyStationRoof(data.roofs.find(r=>r.id===WAVERLEY_STATION_ROOF_ID)),plan=waverleyStationPlan(data,stationRoof,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_FOOTBRIDGE_FOOTPRINTS),tracks=waverleyRailPieces(data);
+const fp=waverleyFitClear(waverleyFurniturePlan(waverleyStationPlan(data,stationRoof,WAVERLEY_ROOF_CUTOUTS),tracks),plan,WAVERLEY_FOOTBRIDGE_FOOTPRINTS);
 const segDist=(p:Pt,a:Pt,b:Pt):number=>{const dx=b[0]-a[0],dz=b[1]-a[1],l=dx*dx+dz*dz,t=l?Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dz)/l)):0;return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dz);};
 const trackDist=(p:Pt):number=>Math.min(...tracks.map(([a,b])=>segDist(p,a,b)));
 const inRing=(p:Pt,r:readonly Pt[]):boolean=>{let yes=false;for(let i=0,j=r.length-1;i<r.length;j=i++)if((r[i][1]>p[1])!==(r[j][1]>p[1])&&p[0]<(r[j][0]-r[i][0])*(p[1]-r[i][1])/(r[j][1]-r[i][1])+r[i][0])yes=!yes;return yes;};

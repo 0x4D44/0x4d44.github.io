@@ -14,7 +14,7 @@ import { buildWaverleyScene } from '../src/waverley-scene.ts';
 import { loadWaverleyScene } from '../src/waverley.ts';
 import { createWaverleyWeather, sceneWeatherOptions } from '../src/station-weather.ts';
 import { waverleyOpenPlatformLamps, waverleyStationPlan, WAVERLEY_STRUCTURE } from '../src/waverley-station-structure.ts';
-import { waverleyStationRoof, WAVERLEY_STATION_ROOF_ID, WAVERLEY_ROOF_CUTOUTS } from '../src/waverley-station.ts';
+import { waverleyStationRoof, WAVERLEY_FOOTBRIDGE_FOOTPRINTS, WAVERLEY_STATION_ROOF_ID, WAVERLEY_ROOF_CUTOUTS } from '../src/waverley-station.ts';
 import { unpackWaverleyScene } from '../../core/waverley-data.ts';
 import { loadWaverleyLamps } from '../src/waverley-lamps.ts';
 
@@ -109,7 +109,8 @@ async function edinburgh() {
 test('Waverley lights every physical canopy pendant at its own head and clips the pools to platform slabs',async()=>{
   const {view}=await edinburgh();
   try {
-    const plan=waverleyStationPlan(data,waverleyStationRoof(data.roofs.find(r=>r.id===WAVERLEY_STATION_ROOF_ID)),WAVERLEY_ROOF_CUTOUTS);
+    // The plan as the station builds it: clear of the footbridges (waverley-station.ts).
+    const plan=waverleyStationPlan(data,waverleyStationRoof(data.roofs.find(r=>r.id===WAVERLEY_STATION_ROOF_ID)),WAVERLEY_ROOF_CUTOUTS,WAVERLEY_FOOTBRIDGE_FOOTPRINTS);
     const layer=named<THREE.Group>(view.scene,'waverley-platform-lamps');
     const heads=named<THREE.Points>(layer,'street-lamp-halos').geometry.getAttribute('position');
     const covered=plan.lamps.map(p=>[p.x,.915+WAVERLEY_STRUCTURE.lampRim-.02,p.z]);

@@ -183,8 +183,8 @@ export function deckFootprints(path:readonly Pt[],width:number):Pt[][]{
 export function nearFootbridge(p:Pt,bridges:readonly (readonly Pt[])[]):boolean{return bridges.some(r=>inRing(p,r)||edgeDistance(p,r)<WAVERLEY_STRUCTURE.bridgeClear);}
 /** The fit-out, laid out on the plan without footbridges (so its every-n-th choices, benches and column screens, fall where they always
  *  have), with what would stand in a footbridge taken out: clusters the station `plan` dropped, trays cut round the bridge (pieces over 1 m),
- *  screens on displaced columns, benches, kiosks and gates on or by a deck. */
-export function waverleyFitClear(fp:WaverleyFurniturePlan,plan:Pick<WaverleyStationPlan,'lamps'|'columns'>,bridges:readonly (readonly Pt[])[]):WaverleyFurniturePlan{
+ *  screens on displaced columns, benches, kiosks and gates on or by a deck; the board faces follow the station plan's own screens and signs. */
+export function waverleyFitClear(fp:WaverleyFurniturePlan,plan:Pick<WaverleyStationPlan,'lamps'|'columns'|'screens'|'signs'>,bridges:readonly (readonly Pt[])[]):WaverleyFurniturePlan{
  if(!bridges.length)return fp;
  const near=(p:Pt)=>nearFootbridge(p,bridges),reach=(o:{x:number;z:number;rotY:number},h:number)=>{const ax=Math.cos(o.rotY+Math.PI/2),az=-Math.sin(o.rotY+Math.PI/2);return [-1,0,1].some(k=>near([o.x+ax*h*k,o.z+az*h*k]));};
  const trays:[Pt,Pt][]=[];
@@ -193,7 +193,7 @@ export function waverleyFitClear(fp:WaverleyFurniturePlan,plan:Pick<WaverleyStat
   for(let k=0;k<=n+1;k++){const ok=k<=n&&!near(at(k));if(ok&&k0<0)k0=k;if(!ok&&k0>=0){const p=at(k0),q=at(k-1);if(Math.hypot(q[0]-p[0],q[1]-p[1])>1)trays.push([p,q]);k0=-1;}}
  }
  const ghost=(x:number,z:number)=>plan.columns.some(c=>c.ghost&&Math.hypot(c.x-x,c.z-z)<.01);
- return {...fp,trays,clusters:fp.clusters.filter(c=>plan.lamps.some(l=>Math.hypot(l.x-c.x,l.z-c.z)<.01)),columnScreens:fp.columnScreens.filter(s=>!ghost(s.x,s.z)),
+ return {...fp,trays,hungScreens:plan.screens,signs:plan.signs,clusters:fp.clusters.filter(c=>plan.lamps.some(l=>Math.hypot(l.x-c.x,l.z-c.z)<.01)),columnScreens:fp.columnScreens.filter(s=>!ghost(s.x,s.z)),
   benches:fp.benches.filter(b=>!reach(b,WAVERLEY_STRUCTURE.benchLength/2)),kiosks:fp.kiosks.filter(k=>!reach(k,k.length/2)),gates:fp.gates.filter(g=>!near([g.x,g.z]))};
 }
 /** Where everything goes (pure: no three.js objects). `bridges`: the footbridges' plan footprints, which no column, tray or lamp may meet. */
