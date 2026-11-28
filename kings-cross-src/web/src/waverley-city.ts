@@ -239,8 +239,9 @@ float scottHash( vec3 p ) { p = fract( p * 0.3183099 + 0.1 ); p *= 17.0; return 
 float scottNoise( vec3 x ) { vec3 i = floor( x ), f = fract( x ); f = f * f * ( 3.0 - 2.0 * f );
  return mix( mix( mix( scottHash( i ), scottHash( i + vec3( 1, 0, 0 ) ), f.x ), mix( scottHash( i + vec3( 0, 1, 0 ) ), scottHash( i + vec3( 1, 1, 0 ) ), f.x ), f.y ),
   mix( mix( scottHash( i + vec3( 0, 0, 1 ) ), scottHash( i + vec3( 1, 0, 1 ) ), f.x ), mix( scottHash( i + vec3( 0, 1, 1 ) ), scottHash( i + vec3( 1, 1, 1 ) ), f.x ), f.y ), f.z ); }
-float scottSoot( vec3 p ) { float streak = scottNoise( vec3( p.x / ${f(S.cell)}, p.y / ${f(S.cell*S.streak)}, p.z / ${f(S.cell)} ) ), patch = scottNoise( p / ${f(S.patch)} + 3.1 );
- return mix( ${f(S.range[0])}, ${f(S.range[1])}, clamp( 0.55 * streak + 0.45 * patch, 0.0, 1.0 ) ); }`)
+// (no "patch": a reserved word in GLSL ES 3.00, the program fails to compile and the monument vanishes)
+float scottSoot( vec3 p ) { float streak = scottNoise( vec3( p.x / ${f(S.cell)}, p.y / ${f(S.cell*S.streak)}, p.z / ${f(S.cell)} ) ), broad = scottNoise( p / ${f(S.patch)} + 3.1 );
+ return mix( ${f(S.range[0])}, ${f(S.range[1])}, clamp( 0.55 * streak + 0.45 * broad, 0.0, 1.0 ) ); }`)
    .replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb *= scottSoot( vScottW );');};
  m.customProgramCacheKey=()=>`${key}+${SCOTT_SOOT_KEY}`;
  return m;

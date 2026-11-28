@@ -47,7 +47,7 @@ export const FAR_HILLS=[
 /** W4 C6 (Salisbury Crags read as a pale blue-grey card in wv-north-bridge-west, R-wv3-d2: dark rock bands over summer green-gold): the
  *  bare crag veils less (CRAG_AIR, a lower cap toward a darker shade) than the park's grass; the ground steeper than PARK_RELIEF.band[0]
  *  degrees darkens toward the crag's tone, up to `bandDark` of it at band[1]; and `gold` of the upper hill's grass is summer gold too. ASSUMED. */
-export const CRAG_AIR={depth:.6,cap:.22,shade:.6} as const,PARK_RELIEF={band:[24,38],bandDark:.55,gold:.35} as const;
+export const CRAG_AIR={depth:.6,cap:.22,shade:.6} as const,PARK_RELIEF={band:[24,38],bandDark:.55,gold:.35,town:28} as const;
 export const PARK_AIR={depth:.6,cap:.45,shade:.85} as const,FAR_AIR={depth:.3,cap:.55,shade:.85} as const,FOG_RELAX=[1200,2000] as const;
 /** The land beyond (m): to FAR_REACH round the origin (a square: its corners lie past the camera's 9 km far plane), on a FAR_STEP grid. It
  *  replaces the world's flat ring, which is WORLD_HALF m out (world.ts, a 9 km square), so the scene carves that square away. */
@@ -109,7 +109,9 @@ export function buildWaverleyBackdrop(ground:Pick<Terrain,'heightAt'|'extent'|'d
  const P=patch.positions,I=patch.indices;
  const cover=(x:number,z:number,y:number,slope:number):readonly number[]=>{
   const r=hash(x,z,1);
-  if(!pip(x,z,HOLYROOD_PARK)){const c=r<.55?COLOURS.roof:COLOURS.town,k=.85+hash(x,z,2)*.3;return [c[0]*k,c[1]*k,c[2]*k];}
+  // W4 C6: the Salisbury Crags' west face (x 880-1072, z 624-848) lies outside the rough park outline and was painted roofscape, a pale
+  // blue-grey card in wv-north-bridge-west: no town stands on ground steeper than PARK_RELIEF.town degrees, which is the park's
+  if(!pip(x,z,HOLYROOD_PARK)&&slope<=PARK_RELIEF.town){const c=r<.55?COLOURS.roof:COLOURS.town,k=.85+hash(x,z,2)*.3;return [c[0]*k,c[1]*k,c[2]*k];}
   if(slope>38)return COLOURS.crag; // Salisbury Crags, the summit crags and Samson's Ribs (R-wv3-d2: dark rock faces; round 3: a neutral dark grey; W4: a little warmer and darker, veiled less (CRAG_AIR), the brown read mauve through the haze)
   // W4 C6: the crag's foot and the steep ground between the bands darken toward it (PARK_RELIEF), so the crags read as bands, not one card
   const rock=Math.min(1,Math.max(0,(slope-PARK_RELIEF.band[0])/(PARK_RELIEF.band[1]-PARK_RELIEF.band[0])))*PARK_RELIEF.bandDark;
@@ -119,7 +121,7 @@ export function buildWaverleyBackdrop(ground:Pick<Terrain,'heightAt'|'extent'|'d
  const slopeAt=(x:number,z:number)=>{const dx=(field(x+16,z)-field(x-16,z))/32,dz=(field(x,z+16)-field(x,z-16))/32;return Math.atan(Math.hypot(dx,dz))*180/Math.PI;};
  for(let i=0;i<I.length;i+=3){const v=[I[i],I[i+1],I[i+2]];const cx=v.reduce((s,k)=>s+P[k*3],0)/3,cz=v.reduce((s,k)=>s+P[k*3+2],0)/3;
   if(cx>main.x0&&cx<main.x1&&cz>main.z0&&cz<main.z1)continue;
-  for(const k of v){const x=P[k*3],z=P[k*3+2],y=P[k*3+1],a=slopeAt(x,z);put(x,y,z,cover(x,z,y,a),normal(field,x,z,16),a>38&&pip(x,z,HOLYROOD_PARK)?CRAG_AIR:PARK_AIR);}}
+  for(const k of v){const x=P[k*3],z=P[k*3+2],y=P[k*3+1],a=slopeAt(x,z);put(x,y,z,cover(x,z,y,a),normal(field,x,z,16),a>38?CRAG_AIR:PARK_AIR);}}
  // 2. a skirt round the union of the main extent and the patch: a wall at each outline edge between the ground's edge and the world's flat
  //    plane (y = -0.2), faced both ways. Where the edge lies below the plane (the north edge falls to -22 m) it closes the slot through
  //    which wv-overview saw the sky; where it stands above, it is the ground's cut face. (Round 1's sloping apron lay under the plane and

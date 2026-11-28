@@ -74,3 +74,9 @@ test('W4 C6: the city\'s own materials grade their haze up with distance past CI
  // the grade itself: none near, CITY_HAZE.boost more at and past CITY_HAZE.to
  assert.equal(cityHazeGrade(CITY_HAZE.from-1,0),1);assert.ok(Math.abs(cityHazeGrade(CITY_HAZE.to+100,0)-(1+CITY_HAZE.boost))<1e-9);assert.equal(cityHazeGrade(2000,400),1);
 });
+
+test('W4 C6: the Salisbury Crags\' west face, outside the rough park outline, is crag, not roofscape (wv-north-bridge-west x 340-660)',()=>{
+ const mesh=scene.parts.terrain.getObjectByName('waverley-backdrop-ground') as THREE.Mesh,p=mesh.geometry.getAttribute('position'),air=mesh.geometry.getAttribute('air');
+ let face=0;for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i);if(x>=940&&x<=1080&&z>=620&&z<=850&&p.getY(i)>40&&Math.abs(air.getY(i)-CRAG_AIR.cap)<1e-6)face++;}
+ assert.ok(face>=6,`${face} crag vertices on the west face`);
+});
