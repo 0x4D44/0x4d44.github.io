@@ -24,6 +24,7 @@ import type {Rgb,V3} from './materials.ts';
 import {bandAt,crossSection,distanceToEdges,FIGURES,platformFrame,stripChains,worldPoint} from './furniture.ts';
 import type {Frame,StripChain,TrackSegment} from './furniture.ts';
 import {WAVERLEY_LEVELS,cleanRing} from './waverley-mesh.ts';
+import type {WaverleyFurniturePlan} from './waverley-furniture.ts';
 import {footprintRuns,roofHeight,WAVERLEY_ROOF_PROFILE} from './waverley-roof.ts';
 
 export const WAVERLEY_STRUCTURE={
@@ -67,14 +68,15 @@ export const WAVERLEY_STRUCTURE={
  /** The pedestal (R-wv1-b: a moulded dark green pedestal with gilt lines): a plinth 0.08 m wider than the die and 0.2 m tall, the die, a gilt
   *  band 0.015 m proud at 0.55-0.62 m, and a cornice flaring 0.07 m over its top 0.16 m. ASSUMED, R-wv1-b. */
  plinthOut:.08,plinthHeight:.2,bandBottom:.55,bandTop:.62,bandOut:.015,corniceOut:.07,corniceHeight:.16,
- /** Secondary steel in every bay (R-wv1-b, R-wv1-b3: the roof's underside a dense white mesh of layered members): under every rafter pair a
-  *  flat tie across the bay 0.15 m under the gutter girders' top, and a king post from its middle up to the ridge; along each slope two
-  *  purlins under the rafters at its third points, continuous over the rafter runs. Ties and posts 0.1 m flats, purlins 0.1 x 0.14 m.
+ /** Secondary steel in every bay (R-wv1-b, R-wv1-b3: the roof's underside a dense white mesh of layered members): on the rafter pairs a
+  *  tie across the bay (every trussEvery-th pair) its top 0.15 m under the gutter girders' top, and a king post from its middle up to
+  *  the ridge; along each slope a
+  *  purlin under the rafters at its middle, continuous over the rafter runs. Tie 0.14 x 0.2 m, post 0.14 m square, purlins 0.12 x 0.16 m.
   *  ASSUMED sizes, R-wv1-b3. */
- tieDrop:.15,tieWidth:.1,purlinWidth:.1,purlinDepth:.14,
+ trussEvery:2,tieDrop:.15,tieWidth:.14,tieDepth:.2,postWidth:.14,purlinWidth:.12,purlinDepth:.16,
  /** A column stands clear of every footbridge (R-wv1-d: the bridge passes between the columns): none within this distance of a deck's
-  *  footprint (m), the capital's reach plus a hand. ASSUMED. A platform girder, tray and pendants that would pass over or through a deck are
-  *  left out with it. */
+  *  footprint (m), the capital's reach plus a hand; nor does a tray, pendant, bench or screen. The platform girder runs on over the bridge
+  *  (its 6.55 m underside clears the bridge's 6.4 m lattice top). ASSUMED. */
  bridgeClear:.8,
  /** A column stands this far inside the roof outline and its hole at least (m). ASSUMED. */
  roofMargin:1.0,
@@ -112,13 +114,18 @@ export const WAVERLEY_STRUCTURE={
 /** Paint, read off R-wv1-b: white ironwork (R-wv1-b3: the steel reads near white under the glazing), white columns, gilt capitals, dark green pedestals; the furniture's colours likewise. ASSUMED shades. */
 export const WAVERLEY_PAINT={iron:0xe8eae8,column:0xeeece4,gilt:0xc9a032,pedestal:0x24493a,lamp:0xf1f0ea,bench:0x8f969b,sign:0x1f4a96,signFace:0xf4f4f0,screen:0x1b1d20,valance:0xe6dcc0,fascia:0xa9afb4,railing:0x2c5a3f,render:0xd8ccb2,office:0x34465a,officeRoof:0x6d7175,door:0x24493a} as const;
 
-export interface WaverleyColumn {x:number;z:number;ref:string}
+/** `ghost`: a column the footbridge displaced (WAVERLEY_STRUCTURE.bridgeClear). It is not drawn, but it keeps its place in the run, so the
+ *  signs, screens and benches counted along the run (every second or third) stay where they were. */
+export interface WaverleyColumn {x:number;z:number;ref:string;ghost?:true}
 export interface WaverleyPlacement {x:number;z:number;rotY:number;ref:string}
 export interface WaverleyStationPlan {
  frames:Frame[];
  columns:WaverleyColumn[];
- /** Platform girders, column to column. */
+ /** Platform girders, column to column, each with a tray and its pendant cluster at the middle (waverley-furniture.ts), clear of every
+  *  footbridge; */
  spans:[Pt,Pt][];
+ /** ... girders a footbridge crosses: drawn (over the bridge's top); the fit-out's tray under one is cut round the bridge (waverleyFitClear). */
+ bridged:[Pt,Pt][];
  /** The roof's hole rings (the central block's outline), for the valance, and the bridges it stops at (no valance under a deck). */
  holes:Pt[][];cutouts:readonly (readonly Pt[])[];
  /** Gutter girders: [x, z0, z1]. */
@@ -172,17 +179,44 @@ export function deckFootprints(path:readonly Pt[],width:number):Pt[][]{
  }
  return out;
 }
-/** Where everything goes (pure: no three.js objects). `bridges`: the footbridges' plan footprints, which no column, platform girder or lamp may meet. */
+/** Within WAVERLEY_STRUCTURE.bridgeClear of a footbridge footprint? */
+export function nearFootbridge(p:Pt,bridges:readonly (readonly Pt[])[]):boolean{return bridges.some(r=>inRing(p,r)||edgeDistance(p,r)<WAVERLEY_STRUCTURE.bridgeClear);}
+/** The fit-out, laid out on the plan without footbridges (so its every-n-th choices, benches and column screens, fall where they always
+ *  have), with what would stand in a footbridge taken out: clusters the station `plan` dropped, trays cut round the bridge (pieces over 1 m),
+ *  screens on displaced columns, benches, kiosks and gates on or by a deck. */
+export function waverleyFitClear(fp:WaverleyFurniturePlan,plan:Pick<WaverleyStationPlan,'lamps'|'columns'>,bridges:readonly (readonly Pt[])[]):WaverleyFurniturePlan{
+ if(!bridges.length)return fp;
+ const near=(p:Pt)=>nearFootbridge(p,bridges),reach=(o:{x:number;z:number;rotY:number},h:number)=>{const ax=Math.cos(o.rotY+Math.PI/2),az=-Math.sin(o.rotY+Math.PI/2);return [-1,0,1].some(k=>near([o.x+ax*h*k,o.z+az*h*k]));};
+ const trays:[Pt,Pt][]=[];
+ for(const [a,b]of fp.trays){
+  const n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/.25)),at=(k:number):Pt=>[a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n];let k0=-1;
+  for(let k=0;k<=n+1;k++){const ok=k<=n&&!near(at(k));if(ok&&k0<0)k0=k;if(!ok&&k0>=0){const p=at(k0),q=at(k-1);if(Math.hypot(q[0]-p[0],q[1]-p[1])>1)trays.push([p,q]);k0=-1;}}
+ }
+ const ghost=(x:number,z:number)=>plan.columns.some(c=>c.ghost&&Math.hypot(c.x-x,c.z-z)<.01);
+ return {...fp,trays,clusters:fp.clusters.filter(c=>plan.lamps.some(l=>Math.hypot(l.x-c.x,l.z-c.z)<.01)),columnScreens:fp.columnScreens.filter(s=>!ghost(s.x,s.z)),
+  benches:fp.benches.filter(b=>!reach(b,WAVERLEY_STRUCTURE.benchLength/2)),kiosks:fp.kiosks.filter(k=>!reach(k,k.length/2)),gates:fp.gates.filter(g=>!near([g.x,g.z]))};
+}
+/** Where everything goes (pure: no three.js objects). `bridges`: the footbridges' plan footprints, which no column, tray or lamp may meet. */
 export function waverleyStationPlan(data:Pick<WaverleyData,'platforms'|'rails'>,roof:Pick<WaverleyArea,'outer'|'holes'>|undefined,cutouts:readonly (readonly Pt[])[]=[],bridges:readonly (readonly Pt[])[]=[]):WaverleyStationPlan{
  const S=WAVERLEY_STRUCTURE,P=WAVERLEY_ROOF_PROFILE,frames=waverleyPlatformFrames(data),tracks=waverleyRailPieces(data);
- const plan:WaverleyStationPlan={frames,columns:[],spans:[],holes:[],cutouts,gutters:[],purlins:[],outline:[],edgeGirders:[],railings:[],lamps:[],benches:[],signs:[],screens:[],offices:[]};
+ const plan:WaverleyStationPlan={frames,columns:[],spans:[],bridged:[],holes:[],cutouts,gutters:[],purlins:[],outline:[],edgeGirders:[],railings:[],lamps:[],benches:[],signs:[],screens:[],offices:[]};
  if(!roof)return plan;
  const outer=cleanRing(roof.outer),xs=outer.map(p=>p[0]);plan.holes=roof.holes.map(cleanRing);plan.outline=outer;
  const nearTrack=(p:Pt,d:number):boolean=>tracks.some(([a,b])=>segDist(p,a,b)<d);
  const nearCut=(p:Pt):boolean=>cutouts.some(c=>inRing(p,c)||edgeDistance(p,c)<.5);
- // Clear of the footbridges: a column by S.bridgeClear, a span (girder, tray, pendants) along its whole length by the same.
- const nearBridge=(p:Pt):boolean=>bridges.some(r=>inRing(p,r)||edgeDistance(p,r)<S.bridgeClear);
+ // Clear of the footbridges by S.bridgeClear: a column, a tray and its pendants, a bench or screen (`half`: its reach along a-b).
+ const nearBridge=(p:Pt):boolean=>nearFootbridge(p,bridges);
+ const clearAt=(p:Pt,a:Pt,b:Pt,half:number):boolean=>{const l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,u:Pt=[(b[0]-a[0])/l,(b[1]-a[1])/l];return [-1,0,1].every(k=>!nearBridge([p[0]+u[0]*half*k,p[1]+u[1]*half*k]));};
  const spanClear=(a:Pt,b:Pt):boolean=>{const n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/.5));for(let k=0;k<=n;k++)if(nearBridge([a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n]))return false;return true;};
+ /** The platform girder a-b: a span (tray, lamp at its middle, waverley-furniture.ts) where clear of every bridge. Where a bridge crosses
+  *  it, the girder is `bridged`; its lamp stays at the middle if that is clear. */
+ const lampReach=1.2;
+ const placeSpan=(a:Pt,b:Pt,rotY:number,ref:string):void=>{
+  const mid:Pt=[(a[0]+b[0])/2,(a[1]+b[1])/2],lamp={x:mid[0],z:mid[1],rotY,ref};
+  if(spanClear(a,b)){plan.spans.push([a,b]);plan.lamps.push(lamp);return;}
+  plan.bridged.push([a,b]);
+  if(clearAt(mid,a,b,lampReach))plan.lamps.push(lamp);
+ };
  for(let k=Math.ceil((Math.min(...xs)-P.phase)/P.pitch);P.phase+k*P.pitch<Math.max(...xs);k++){
   const x=P.phase+k*P.pitch;
   for(const [z0,z1]of footprintRuns(roof.outer,[...roof.holes,...cutouts],x)){
@@ -207,12 +241,12 @@ export function waverleyStationPlan(data:Pick<WaverleyData,'platforms'|'rails'>,
   for(let i=1;i<mids.length;i++){
    const a=mids[i-1],b=mids[i],ka=Math.floor((a.p[0]-P.phase)/P.pitch),kb=Math.floor((b.p[0]-P.phase)/P.pitch);if(ka===kb)continue;
    const x=P.phase+Math.max(ka,kb)*P.pitch,t=a.t+(b.t-a.t)*(x-a.p[0])/(b.p[0]-a.p[0]),band=bandAt(f,t,S.pedestalRadius);if(!band)continue;
-   const p=worldPoint(f,t,band.mid);if(!underRoof(roof,p,S.roofMargin,cutouts)||nearBridge(p))continue;
+   const p=worldPoint(f,t,band.mid);if(!underRoof(roof,p,S.roofMargin,cutouts))continue;
    if(plan.columns.some(c=>Math.hypot(c.x-p[0],c.z-p[1])<S.mergeDistance))continue;
-   const c={x:p[0],z:p[1],ref:f.ref};plan.columns.push(c);own.push({t,c});
+   const c:WaverleyColumn={x:p[0],z:p[1],ref:f.ref,...(nearBridge(p)?{ghost:true as const}:{})};plan.columns.push(c);own.push({t,c});
   }
   own.sort((a,b)=>a.t-b.t);
-  own.forEach(({c},i)=>{if(i%S.signEvery===1)plan.signs.push({x:c.x,z:c.z,rotY:rotAcross(f),ref:f.ref});});
+  own.forEach(({c},i)=>{if(i%S.signEvery===1&&!c.ghost)plan.signs.push({x:c.x,z:c.z,rotY:rotAcross(f),ref:f.ref});});
   // The platform building's span: the one whose band, S.buildingDepth/2 clear of the safety line, is widest along its whole length.
   let office=-1,officeWidth=0;
   for(let i=1;i<own.length;i++){
@@ -222,10 +256,9 @@ export function waverleyStationPlan(data:Pick<WaverleyData,'platforms'|'rails'>,
    if(w>=0&&w>officeWidth-1e-9&&(office<0||w>officeWidth)){office=i;officeWidth=w;}
   }
   for(let i=1;i<own.length;i++){
-   const a=own[i-1],b=own[i];if(Math.hypot(a.c.x-b.c.x,a.c.z-b.c.z)>S.maxSpan||!spanClear([a.c.x,a.c.z],[b.c.x,b.c.z]))continue;
-   plan.spans.push([[a.c.x,a.c.z],[b.c.x,b.c.z]]);
-   const mid:Pt=[(a.c.x+b.c.x)/2,(a.c.z+b.c.z)/2],tm=(a.t+b.t)/2,rotY=rotAcross(f);
-   plan.lamps.push({x:mid[0],z:mid[1],rotY,ref:f.ref});
+   const a=own[i-1],b=own[i];if(Math.hypot(a.c.x-b.c.x,a.c.z-b.c.z)>S.maxSpan)continue;
+   const mid:Pt=[(a.c.x+b.c.x)/2,(a.c.z+b.c.z)/2],tm=(a.t+b.t)/2,rotY=rotAcross(f),A:Pt=[a.c.x,a.c.z],B:Pt=[b.c.x,b.c.z];
+   placeSpan(A,B,rotY,f.ref);
    if(i===office){
     const band=bandAt(f,tm,S.buildingDepth/2)!,c=worldPoint(f,tm,band.mid),span=Math.hypot(a.c.x-b.c.x,a.c.z-b.c.z);
     plan.offices.push({x:c[0],z:c[1],rotY,ref:f.ref,length:span-2*(S.pedestalRadius+S.buildingEnd)});
@@ -236,10 +269,10 @@ export function waverleyStationPlan(data:Pick<WaverleyData,'platforms'|'rails'>,
     if(room)for(const sgn of [-1,1])plan.railings.push([[a.c.x+ux*e+nx*r*sgn+(c[0]-mid[0]),a.c.z+uz*e+nz*r*sgn+(c[1]-mid[1])],[b.c.x-ux*e+nx*r*sgn+(c[0]-mid[0]),b.c.z-uz*e+nz*r*sgn+(c[1]-mid[1])]]);
     continue;
    }
-   if(i%S.benchEvery===0&&bandAt(f,tm,S.benchLength/2))plan.benches.push({x:mid[0],z:mid[1],rotY,ref:f.ref});
+   if(i%S.benchEvery===0&&bandAt(f,tm,S.benchLength/2)&&clearAt(mid,A,B,S.benchLength/2))plan.benches.push({x:mid[0],z:mid[1],rotY,ref:f.ref});
    if(i%S.screenEvery===1&&bandAt(f,tm,S.screenWidth/2)){
     // Hung a quarter span off the bench/lamp point, so it never meets the lamp.
-    const q:Pt=[mid[0]+(b.c.x-a.c.x)/4,mid[1]+(b.c.z-a.c.z)/4];plan.screens.push({x:q[0],z:q[1],rotY,ref:f.ref});
+    const q:Pt=[mid[0]+(b.c.x-a.c.x)/4,mid[1]+(b.c.z-a.c.z)/4];if(clearAt(q,A,B,S.screenWidth/2))plan.screens.push({x:q[0],z:q[1],rotY,ref:f.ref});
    }
   }
  }
@@ -259,17 +292,16 @@ export function waverleyStationPlan(data:Pick<WaverleyData,'platforms'|'rails'>,
   for(let k=1;k<mids.length;k++){
    const a=mids[k-1],b=mids[k],ka=Math.floor((a.p[0]-P.phase)/P.pitch),kb=Math.floor((b.p[0]-P.phase)/P.pitch);if(ka===kb)continue;
    const x=P.phase+Math.max(ka,kb)*P.pitch,u=(x-a.p[0])/(b.p[0]-a.p[0]),p:Pt=[x,a.p[1]+(b.p[1]-a.p[1])*u];
-   if(!free(p,S.pedestalRadius)||!underRoof(roof,p,S.roofMargin,cutouts)||nearBridge(p)||plan.columns.some(c=>Math.hypot(c.x-p[0],c.z-p[1])<S.mergeDistance))continue;
-   const c={x:p[0],z:p[1],ref};plan.columns.push(c);own.push({t:a.t+(b.t-a.t)*u,c});
+   if(!free(p,S.pedestalRadius)||!underRoof(roof,p,S.roofMargin,cutouts)||plan.columns.some(c=>Math.hypot(c.x-p[0],c.z-p[1])<S.mergeDistance))continue;
+   const c:WaverleyColumn={x:p[0],z:p[1],ref,...(nearBridge(p)?{ghost:true as const}:{})};plan.columns.push(c);own.push({t:a.t+(b.t-a.t)*u,c});
   }
   const rotY=rotAcross(f);
-  own.forEach(({c},k)=>{if(k%S.signEvery===1)plan.signs.push({x:c.x,z:c.z,rotY,ref});});
+  own.forEach(({c},k)=>{if(k%S.signEvery===1&&!c.ghost)plan.signs.push({x:c.x,z:c.z,rotY,ref});});
   for(let k=1;k<own.length;k++){
-   const a=own[k-1].c,b=own[k].c;if(Math.hypot(a.x-b.x,a.z-b.z)>S.maxSpan||!spanClear([a.x,a.z],[b.x,b.z]))continue;
-   plan.spans.push([[a.x,a.z],[b.x,b.z]]);const mid:Pt=[(a.x+b.x)/2,(a.z+b.z)/2];
-   plan.lamps.push({x:mid[0],z:mid[1],rotY,ref});
-   if(k%S.benchEvery===0&&free(mid,S.benchLength/2))plan.benches.push({x:mid[0],z:mid[1],rotY,ref});
-   const q:Pt=[mid[0]+(b.x-a.x)/4,mid[1]+(b.z-a.z)/4];if(k%S.screenEvery===1&&free(q,S.screenWidth/2))plan.screens.push({x:q[0],z:q[1],rotY,ref});
+   const a=own[k-1].c,b=own[k].c,A:Pt=[a.x,a.z],B:Pt=[b.x,b.z];if(Math.hypot(a.x-b.x,a.z-b.z)>S.maxSpan)continue;
+   placeSpan(A,B,rotY,ref);const mid:Pt=[(a.x+b.x)/2,(a.z+b.z)/2];
+   if(k%S.benchEvery===0&&free(mid,S.benchLength/2)&&clearAt(mid,A,B,S.benchLength/2))plan.benches.push({x:mid[0],z:mid[1],rotY,ref});
+   const q:Pt=[mid[0]+(b.x-a.x)/4,mid[1]+(b.z-a.z)/4];if(k%S.screenEvery===1&&free(q,S.screenWidth/2)&&clearAt(q,A,B,S.screenWidth/2))plan.screens.push({x:q[0],z:q[1],rotY,ref});
   }
  }
  // The south edge: a girder 1 m in from each south-facing perimeter edge, in 1 m pieces clear of the bridges, tying the gutter girders' ends.
@@ -399,7 +431,7 @@ export function waverleyStructureBatches(plan:WaverleyStationPlan):WaverleyStruc
  const ironwork=new Batch({colored:true,uv:false}),secondary=new Batch({colored:true,uv:false}),fittings=new Batch({colored:true,uv:false}),edges=new Batch({colored:true,uv:false}),faces=new Batch(),tactile=new Batch(),lip=new Batch({colored:true,uv:false});
  const deck=WAVERLEY_LEVELS.platform,underGirder=S.platformGirderTop-S.platformGirderDepth;
  for(const [x,z0,z1]of plan.gutters)latticeGirder(ironwork,[x,z0],[x,z1],S.gutterGirderTop,S.gutterGirderDepth,C.iron);
- for(const [a,b]of plan.spans)latticeGirder(ironwork,a,b,S.platformGirderTop,S.platformGirderDepth,C.iron);
+ for(const [a,b]of [...plan.spans,...plan.bridged])latticeGirder(ironwork,a,b,S.platformGirderTop,S.platformGirderDepth,C.iron);
  for(const l of plan.lamps){
   const rim=deck+S.lampRim;
   ironwork.box([l.x,(rim+S.lampShade+underGirder)/2,l.z],[.04,underGirder-rim-S.lampShade,.04],{color:C.iron});
@@ -419,20 +451,18 @@ export function waverleyStructureBatches(plan:WaverleyStationPlan):WaverleyStruc
  for(const [x0,x1,z]of plan.purlins){
   const xm=(x0+x1)/2,cos=Math.cos(Math.atan2(WAVERLEY_ROOF_PROFILE.rise,WAVERLEY_ROOF_PROFILE.pitch/2)),drop=(S.rafterGap+S.rafterDepth/2)/cos,at=(x:number):V3=>[x,roofHeight(x)-drop,z];
   bar(ironwork,at(x0),at(xm),S.rafterWidth,S.rafterDepth,C.iron,['up']);bar(ironwork,at(xm),at(x1),S.rafterWidth,S.rafterDepth,C.iron,['up']);
-  // S2 secondary steel (R-wv1-b3): the tie across the bay, a flat seen from below, and the king post up to the ridge rafters, a flat seen
-  // along the bay; each one quad, both faces.
-  const yt=S.gutterGirderTop-S.tieDrop,yk=roofHeight(xm)-(S.rafterGap+S.rafterDepth)/cos,w=S.tieWidth/2;
-  const tie:V3[]=[[x0,yt,z-w],[x1,yt,z-w],[x1,yt,z+w],[x0,yt,z+w]],post:V3[]=[[xm-w,yt,z],[xm+w,yt,z],[xm+w,yk,z],[xm-w,yk,z]];
-  for(const q of [tie,post]){secondary.poly(q,undefined,{color:C.iron});secondary.poly([...q].reverse(),undefined,{color:C.iron});}
+  // S2 secondary steel (R-wv1-b3): the tie across the bay (its top hidden) and the king post up to the ridge rafters, solid bars.
+  const yt=S.gutterGirderTop-S.tieDrop-S.tieDepth/2,yk=roofHeight(xm)-(S.rafterGap+S.rafterDepth)/cos;
+  if(Math.round(z/S.purlinSpacing)%S.trussEvery===0){bar(secondary,[x0,yt,z],[x1,yt,z],S.tieWidth,S.tieDepth,C.iron,['up']);bar(secondary,[xm,yt+S.tieDepth/2,z],[xm,yk,z],S.postWidth,S.postWidth,C.iron);}
  }
- // Purlins along each slope at its third points, under the rafters, one bar over each unbroken run of rafters (every purlinSpacing in z).
+ // A purlin along each slope at its middle, under the rafters, one bar over each unbroken run of rafters (every purlinSpacing in z).
  {
   const cos=Math.cos(Math.atan2(WAVERLEY_ROOF_PROFILE.rise,WAVERLEY_ROOF_PROFILE.pitch/2)),drop=(S.rafterGap+S.rafterDepth+S.purlinDepth/2)/cos;
   const byBay=new Map<number,number[]>();for(const [x0,,z]of plan.purlins){const k=Math.round(x0*1000);byBay.set(k,[...(byBay.get(k)??[]),z]);}
   for(const [k,zs]of byBay){
    const x0=k/1000,span=WAVERLEY_ROOF_PROFILE.pitch-S.chordWidth;zs.sort((a,b)=>a-b);
    const runs:[number,number][]=[];for(const z of zs){const r=runs.at(-1);if(r&&z-r[1]<S.purlinSpacing*1.01)r[1]=z;else runs.push([z,z]);}
-   for(const [za,zb]of runs){if(zb-za<1)continue;for(const f of [1/6,2/6,4/6,5/6]){const x=x0+span*f,y=roofHeight(x)-drop;bar(secondary,[x,y,za],[x,y,zb],S.purlinWidth,S.purlinDepth,C.iron,['up']);}}
+   for(const [za,zb]of runs){if(zb-za<1)continue;for(const f of [1/4,3/4]){const x=x0+span*f,y=roofHeight(x)-drop;bar(secondary,[x,y,za],[x,y,zb],S.purlinWidth,S.purlinDepth,C.iron,['up']);}}
   }
  }
  for(const [a,b]of plan.edgeGirders)latticeGirder(ironwork,a,b,S.platformGirderTop,S.platformGirderDepth,C.iron);
@@ -443,6 +473,7 @@ export function waverleyStructureBatches(plan:WaverleyStationPlan):WaverleyStruc
   for(let s=S.railBar;s<len;s+=S.railBar){const c=at(s);fittings.box([c[0],(y0+.12+y1-.03)/2,c[1]],[.018,y1-.03-y0-.12,.018],{rotY,color:C.railing,skip:['+y','-y']});}
  }
  for(const c of plan.columns){
+  if(c.ghost)continue;
   const y1=deck+S.pedestalHeight,y3=underGirder-S.abacus,y2=y3-S.capitalHeight;
   // The moulded pedestal (R-wv1-b): plinth, die, a gilt band, a flared cornice under the shaft.
   const R=S.pedestalRadius,yc=y1-S.corniceHeight;

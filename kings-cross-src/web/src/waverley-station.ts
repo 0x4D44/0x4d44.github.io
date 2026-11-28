@@ -11,7 +11,7 @@ import {stationTexture,WAVERLEY_STATION_TEXTURES} from './waverley-station-textu
 import {addRoofSheen,convexHull,ridgeRoofBatches,WAVERLEY_GLAZING_MILK,WAVERLEY_ROOF_PROFILE,WAVERLEY_ROOF_SHEEN} from './waverley-roof.ts';
 import frontage from './data/waverley-frontage.json' with {type:'json'};
 import {WAVERLEY_LEVELS,fillSurface,meshAdder} from './waverley-mesh.ts';
-import {deckFootprints,paintMaterial,waverleyOpenPlatformLamps,waverleyRailPieces,waverleyStationPlan,waverleyStructureBatches,WAVERLEY_STRUCTURE} from './waverley-station-structure.ts';
+import {deckFootprints,paintMaterial,waverleyFitClear,waverleyOpenPlatformLamps,waverleyRailPieces,waverleyStationPlan,waverleyStructureBatches,WAVERLEY_STRUCTURE} from './waverley-station-structure.ts';
 import {boardMaterial,globeMaterial,lightClusterPools,waverleyFurnitureBatches,waverleyFurniturePlan} from './waverley-furniture.ts';
 import {lightOpenPlatformPaving} from './station-lamps.ts';
 import {centralBlockBatches,concourseUnitBatches,shopfrontPools,WAVERLEY_BLOCK_HEIGHT,WAVERLEY_CENTRAL_BLOCK_ID,WAVERLEY_CONCOURSE_UNIT_IDS} from './waverley-station-block.ts';
@@ -88,7 +88,8 @@ export function buildWaverleyStation(data:Pick<WaverleyData,'platforms'|'roofs'|
  const stationRoof=waverleyStationRoof(data.roofs.find(r=>r.id===WAVERLEY_STATION_ROOF_ID)),plan=waverleyStationPlan(data,stationRoof,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_FOOTBRIDGE_FOOTPRINTS);
  // S4 fit-out (waverley-furniture.ts): its pendant clusters replace the structure's single lamps (same places, same night heads); its benches join the structure's.
  // The block (three storeys, waverley-station-block.ts) stands above the glazing round the roof's hole, so the hole takes no valance.
- const fit=waverleyFurniturePlan(plan,waverleyRailPieces(data)),fitted=waverleyFurnitureBatches(fit),structure=waverleyStructureBatches({...plan,...(block?{holes:[]}:{}),lamps:[],benches:[...plan.benches,...fit.benches]});
+ // The fit-out is laid out on the plan without the footbridges, then cleared of them, so its counted choices stay put (waverleyFitClear).
+ const fit=waverleyFitClear(waverleyFurniturePlan(waverleyStationPlan(data,stationRoof,WAVERLEY_ROOF_CUTOUTS),waverleyRailPieces(data)),plan,WAVERLEY_FOOTBRIDGE_FOOTPRINTS),fitted=waverleyFurnitureBatches(fit),structure=waverleyStructureBatches({...plan,...(block?{holes:[]}:{}),lamps:[],benches:[...plan.benches,...fit.benches]});
  structure.fittings.append(fitted.fittings);structure.ironwork.append(fitted.overhead);structure.ironwork.append(structure.secondary);
  roofGroup.userData.platformLampHeads=plan.lamps.flatMap(p=>[p.x,WAVERLEY_LEVELS.platform+WAVERLEY_STRUCTURE.lampRim-.02,p.z]);
  const openPlatformLamps=waverleyOpenPlatformLamps(plan);
@@ -139,7 +140,7 @@ export function buildWaverleyStation(data:Pick<WaverleyData,'platforms'|'roofs'|
  add(platforms,units.trim,own(new THREE.MeshLambertMaterial({vertexColors:true})),'waverley-concourse-units');
  {const pools=shopfrontPools(units.pools);add(platforms,pools.batch,own(pools.material),'waverley-shop-pools');}
  // S6: the footbridges and the ramps (waverley-footbridges.ts).
- addWaverleyFootbridges(platforms,add,own,{data,ground,bridgeDeck:context&&waverleyBridgeDeck(context),roofOuter:stationRoof?.outer,roofHoles:stationRoof?.holes,roofColumns:plan.columns});
+ addWaverleyFootbridges(platforms,add,own,{data,ground,bridgeDeck:context&&waverleyBridgeDeck(context),roofOuter:stationRoof?.outer,roofHoles:stationRoof?.holes,roofColumns:plan.columns.filter(c=>!c.ghost)});
  const roof=new Batch(),roofRunners=new Batch(),roofStrips=new Batch({colored:true}),roofRails=new Batch({colored:true});
  for(const r of data.roofs){
   if(r.id===WAVERLEY_STATION_ROOF_ID){
