@@ -104,7 +104,7 @@ export function buildWaverleyStation(data:Pick<WaverleyData,'platforms'|'roofs'|
  // S4 fit-out (waverley-furniture.ts): its pendant clusters replace the structure's single lamps (same places, same night heads); its benches join the structure's.
  // The block (three storeys, waverley-station-block.ts) stands above the glazing round the roof's hole, so the hole takes no valance.
  // The fit-out is laid out on the plan without the footbridges, then cleared of them, so its counted choices stay put (waverleyFitClear).
- const fit=waverleyFitClear(waverleyFurniturePlan(waverleyStationPlan(data,stationRoof,WAVERLEY_ROOF_CUTOUTS),waverleyRailPieces(data)),plan,WAVERLEY_FOOTBRIDGE_FOOTPRINTS),fitted=waverleyFurnitureBatches(fit),structure=waverleyStructureBatches({...plan,...(block?{holes:[]}:{}),lamps:[],benches:[...plan.benches,...fit.benches]});
+ const fit=waverleyFitClear(waverleyFurniturePlan(waverleyStationPlan(data,stationRoof,WAVERLEY_ROOF_CUTOUTS),waverleyRailPieces(data)),plan,WAVERLEY_FOOTBRIDGE_FOOTPRINTS),fitted=waverleyFurnitureBatches(fit),structure=waverleyStructureBatches({...plan,...(block?{holes:[]}:{}),lamps:[],benches:[...plan.benches,...fit.benches]},{detail:true});
  structure.fittings.append(fitted.fittings);structure.ironwork.append(fitted.overhead);structure.ironwork.append(structure.secondary);
  roofGroup.userData.platformLampHeads=plan.lamps.flatMap(p=>[p.x,WAVERLEY_LEVELS.platform+WAVERLEY_STRUCTURE.lampRim-.02,p.z]);
  const openPlatformLamps=waverleyOpenPlatformLamps(plan);

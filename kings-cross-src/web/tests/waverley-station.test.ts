@@ -5,7 +5,7 @@ import type {Pt} from '../../core/geo.ts';
 import {unpackWaverleyScene} from '../../core/waverley-data.ts';
 import dataFile from '../src/data/waverley-scene.json' with {type:'json'};
 import {buildWaverleyStation,WAVERLEY_FOOTBRIDGE_FOOTPRINTS,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_ROOF_EXTENSION,WAVERLEY_STATION_OMIT_IDS,WAVERLEY_STATION_ROOF_ID,waverleyRoofOutline,waverleyStationRoof} from '../src/waverley-station.ts';
-import {waverleyFitClear,waverleyRailPieces,waverleyStationPlan,waverleyStructureBatches,WAVERLEY_EDGE_BANDS,WAVERLEY_STRUCTURE} from '../src/waverley-station-structure.ts';
+import {waverleyFitClear,waverleyRailPieces,waverleyStationPlan,waverleyStructureBatches,WAVERLEY_CAPITAL_GILT,WAVERLEY_EDGE_BANDS,WAVERLEY_STRUCTURE} from '../src/waverley-station-structure.ts';
 import {WAVERLEY_STATION_TEXTURES} from '../src/waverley-station-textures.ts';
 import {centralBlockBatches,WAVERLEY_BLOCK,WAVERLEY_BLOCK_HEIGHT,WAVERLEY_CENTRAL_BLOCK_ID,WAVERLEY_CONCOURSE_UNIT_IDS} from '../src/waverley-station-block.ts';
 import {bookingHallWell} from '../src/waverley-booking-hall.ts';
@@ -399,4 +399,48 @@ test('wave 3: opening the south ramp slot takes only the columns in it; every si
  kept('bench',[...before.plan.benches,...before.fit.benches],[...after.plan.benches,...after.fit.benches],S.benchLength/2);
  kept('departure board',before.fit.columnScreens,after.fit.columnScreens,S.capitalRadius);
  kept('kiosk',before.fit.kiosks,after.fit.kiosks,2);kept('gate',before.fit.gates,after.fit.gates,1);
+});
+
+test('W4 S2: every rafter pair trussed with gusset plates, a lower purlin line and a longitudinal tie; Waverley builds the detail (R-wv1-b3)',()=>{
+ const S=WAVERLEY_STRUCTURE,plain=waverleyStructureBatches(plan).secondary,{secondary}=waverleyStructureBatches(plan,{detail:true});
+ // A tie (three faces), a king post (four) and three gusset plates (two faces of one triangle) on every rafter pair: 20 triangles a truss.
+ assert.ok(secondary.triangles>=plan.purlins.length*20,`${secondary.triangles} secondary triangles for ${plan.purlins.length} rafter pairs`);
+ assert.ok(secondary.triangles>plain.triangles*1.8,'about twice the wave-3 secondary steel');
+ const xs=new Set<number>();
+ for(let i=0;i<secondary.positions.length;i+=3){const x=secondary.positions[i],y=secondary.positions[i+1];
+  assert.ok(y>=S.gutterGirderTop-S.tieDrop-S.tieDepth-1e-6&&y<roofHeight(x)-S.rafterGap,`secondary steel at ${y.toFixed(2)} m, between the ties and the glass`);
+  assert.ok(y>WAVERLEY_LEVELS.platform+ENVELOPE_TOP,'above every train');xs.add(Math.round(x*100));}
+ // The lower purlin line: a purlin plateLow up each slope from the gutter (its faces 0.06 m either side).
+ const [x0]=plan.purlins[0],low=x0+(WAVERLEY_ROOF_PROFILE.pitch-S.chordWidth)*S.plateLow;
+ assert.ok(xs.has(Math.round((low-S.purlinWidth/2)*100))&&xs.has(Math.round((low+S.purlinWidth/2)*100)),'a purlin low on the slope');
+ const s=buildWaverleyStation(data,flat),iron=meshOf(s.roof,'waverley-roof-ironwork').geometry.getAttribute('position');
+ let low2=0;for(let i=0;i<iron.count;i++)if(Math.abs(iron.getX(i)-(low-S.purlinWidth/2))<1e-3)low2++;assert.ok(low2>100,`the station draws the lower purlins (${low2})`);
+});
+
+test('W4 S2: gilt Corinthian heads with volutes under a gilt square abacus, gilt lozenges on the green pedestals (R-wv1-b)',()=>{
+ const S=WAVERLEY_STRUCTURE,c=plan.columns[0],one={...plan,signs:[],screens:[],benches:[],railings:[],offices:[],columns:[c]};
+ const {fittings}=waverleyStructureBatches(one,{detail:true}),plainTris=waverleyStructureBatches(one).fittings.triangles;
+ const gilt=new THREE.Color(WAVERLEY_CAPITAL_GILT),rs:number[]=[];let giltV=0;
+ for(let i=0;i<fittings.positions.length;i+=3){rs.push(Math.hypot(fittings.positions[i]-c.x,fittings.positions[i+2]-c.z));
+  if(Math.abs(fittings.colors[i]-gilt.r)<1e-6&&Math.abs(fittings.colors[i+1]-gilt.g)<1e-6&&Math.abs(fittings.colors[i+2]-gilt.b)<1e-6)giltV++;}
+ const near=(r:number)=>rs.some(v=>Math.abs(v-r)<1e-6);
+ assert.ok(giltV>100,`${giltV} bright gilt vertices`);
+ assert.ok(near(Math.hypot(S.voluteAt,S.voluteRadius)),'a volute disc at each corner');
+ assert.ok(near(S.pedestalRadius*Math.cos(Math.PI/8)+S.bossOut),'lozenges proud of the die faces');
+ assert.ok(near(S.capitalRadius*2.1/2*Math.SQRT2),'the abacus is square');
+ assert.ok(S.voluteAt+S.voluteRadius<=S.capitalRadius+S.leafOut+S.curl,'within the column\'s footbridge clearance reach');
+ assert.ok(fittings.triangles-plainTris<=70,`${fittings.triangles-plainTris} triangles of ornament a column`);
+});
+
+test('W4 S3: the platform wall stands back under a deep coper, closed at its ends (R-wv1-b)',()=>{
+ const S=WAVERLEY_STRUCTURE,{faces}=waverleyStructureBatches(plan,{detail:true}),edges=plan.frames.flatMap(f=>f.edges.filter(e=>e.kind==='track'));
+ let soffit=0,set=0;
+ for(let i=0;i<faces.positions.length;i+=3){const p:Pt=[faces.positions[i],faces.positions[i+2]],y=faces.positions[i+1];
+  assert.ok(y<=WAVERLEY_LEVELS.platform+1e-9,'no face above the deck');
+  if(Math.abs(y-(WAVERLEY_LEVELS.platform-S.coperNose))<1e-9)soffit++;
+  if(edges.some(e=>Math.abs(segDist(p,[e.a,e.b])-S.faceSet)<1e-6))set++;}
+ assert.ok(soffit>edges.length*4&&set>edges.length*4,`${soffit} soffit and ${set} set-back vertices for ${edges.length} track edges`);
+ assert.ok(S.faceSet+S.coperLip>=.15,'the coper overhangs the wall by at least 0.15 m');
+ const s=buildWaverleyStation(data,flat),fp=meshOf(s.platforms,'waverley-platform-faces').geometry.getAttribute('position');
+ let low=0;for(let i=0;i<fp.count;i++)if(Math.abs(fp.getY(i)-(WAVERLEY_LEVELS.platform-S.coperNose))<1e-6)low++;assert.ok(low>edges.length*4,'the station draws the set-back wall');
 });

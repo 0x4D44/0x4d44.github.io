@@ -5,12 +5,13 @@
 //             (about 28,000 panes over 34,000 m2 is 1.2 m2 a pane, Network Rail 2011; 2.4 x 0.6 = 1.44 m2 is the nearest even split).
 //  blister    the platform-edge warning strip: buff-yellow with raised dots (DfT, Guidance on the use of tactile paving surfaces: blister
 //             paving, dots in a square grid at about 66 mm); R-wv1-b and R-wv1-b2.
-//  flags      the platform paving: smooth light-grey slabs 0.6 m square, a little varied in tone, fine pale joints, no stains (R-wv1-b,
-//             R-wv1-b2: pale, even slabs; 600 mm flag ASSUMED). Round 5 took out the round stain blobs, which repeated down the platform.
+//  flags      the platform paving: long narrow mid-grey flags, 0.96 x 0.48 m, laid along the platform (u, world x) in a half bond, a little
+//             varied in tone, fine darker joints, no stains (R-wv1-b, R-wv1-b2: long flags along the edge; sizes ASSUMED from them). Round 5
+//             took out the round stain blobs, which repeated down the platform.
 //  ashlar     the station's south retaining wall (waverley-south-wall.ts): buff sandstone in 0.45 m courses of 1.2 m blocks, staggered,
 //             fine darker joints and a little tone in each block, and a 0.8 m pilaster every 7.2 m, painted with a lit and a shaded
 //             edge (R-wv1-b2, b3: the buff coursed walls divided into bays). Sizes ASSUMED from R-wv1-b2.
-//  coursing   the platform wall under the coper: dark grey-brown weathered sandstone in 0.3 m courses of 0.9 m blocks, staggered, with the coper's
+//  coursing   the platform wall under the coper: dark grey weathered stone (wave 4: cooler and darker, with soot streaks, R-wv1-b) in 0.3 m courses of 0.9 m blocks, staggered, with the coper's
 //             shadow line along the top (R-wv1-b: the coursed face and the dark band under the overhanging coper). u along the face, v down
 //             from the coper (metres); course and block sizes ASSUMED from R-wv1-b against the 0.915 m platform.
 import * as THREE from 'three';
@@ -48,12 +49,14 @@ const PAINT:Record<StationTextureName,(g:Ctx,w:number,h:number)=>void>={
   // Light-grey slabs of varied tone with a faint fine grain (R-wv1-b, b2), eight to the 4.8 m tile (wave 3: the 2.4 m tile's four repeated
   // visibly); joints 3 px (about 3 cm) and about 30 levels darker in the map, so they still read at mid distance once mipmapped (round 2:
   // at 1 px they averaged away).
-  const random=rng(4170),n=8,s=w/n;
-  // Wave 3: a mid-light grey, each slab +-8% (the baseline's 202 +-3% rendered near-white, mean 205 in wv-platform-5-west against
-  // R-wv1-b's mid-grey; ASSUMED 168 from that photo's shaded flags).
-  for(let i=0;i<n;i++)for(let j=0;j<n;j++){const t=168+Math.round((random()*2-1)*13);g.fillStyle=`rgb(${t-1},${t},${t-5})`;g.fillRect(i*s,j*s,s,s);}
+  // Wave 4: five flags along by ten across the tile (0.96 x 0.48 m), each course shifted half a flag, ASSUMED 140 +-8% (wave 3's 168
+  // rendered a mean 183 in wv-platform-5-west against R-wv1-b2's 155; the score asked for about 30 levels darker).
+  const random=rng(4170),nu=5,nv=10,su=w/nu,sv=h/nv;
+  for(let j=0;j<nv;j++)for(let i=-1;i<nu;i++){const x=i*su+(j%2?su/2:0),t=140+Math.round((random()*2-1)*11);g.fillStyle=`rgb(${t-1},${t},${t-4})`;g.fillRect(x,j*sv,su,sv);}
   for(let k=0;k<900;k++){const t=random()<.5?0:255;g.fillStyle=`rgba(${t},${t},${t},0.05)`;g.fillRect(random()*w,random()*h,1,1);}
-  g.strokeStyle='#8a8c87';g.lineWidth=3;for(let i=0;i<=n;i++){g.beginPath();g.moveTo(i*s,0);g.lineTo(i*s,h);g.stroke();g.beginPath();g.moveTo(0,i*s);g.lineTo(w,i*s);g.stroke();}
+  g.strokeStyle='#6e706c';g.lineWidth=3;
+  for(let j=0;j<=nv;j++){g.beginPath();g.moveTo(0,j*sv);g.lineTo(w,j*sv);g.stroke();}
+  for(let j=0;j<nv;j++)for(let i=0;i<=nu;i++){const x=i*su+(j%2?su/2:0);g.beginPath();g.moveTo(x,j*sv);g.lineTo(x,(j+1)*sv);g.stroke();}
  },
  ashlar(g,w,h){
   // Six 1.2 m blocks a course across the 7.2 m tile, two courses; then the pilaster, 0.8 m, on the tile's left edge.
@@ -70,9 +73,11 @@ const PAINT:Record<StationTextureName,(g:Ctx,w:number,h:number)=>void>={
   // v = 0 (the canvas's bottom row, flipY) is the coper's underside: the shadow band first, then four 0.3 m courses of staggered 0.9 m
   // blocks, each a little varied in tone, with dark recessed joints.
   const random=rng(5150),mh=h/1.2,course=.3*mh,block=w/2,shadow=.1*mh; // wave 3: a 0.1 m shadow band, darker, so the coper's line reads (R-wv1-b)
-  g.fillStyle='#3e3b37';g.fillRect(0,0,w,h);
+  g.fillStyle='#2a2a29';g.fillRect(0,0,w,h);
   for(let c=0;c<4;c++){const top=h-shadow-(c+1)*course;
-   for(let b=-1;b<3;b++){const x=b*block+(c%2?block/2:0),t=random();g.fillStyle=`rgb(${84+Math.floor(t*18)},${80+Math.floor(t*16)},${74+Math.floor(t*14)})`;g.fillRect(x+1.5,top+1.5,block-3,course-3);}}
+   for(let b=-1;b<3;b++){const x=b*block+(c%2?block/2:0),t=random();g.fillStyle=`rgb(${62+Math.floor(t*16)},${62+Math.floor(t*15)},${59+Math.floor(t*13)})`;g.fillRect(x+1.5,top+1.5,block-3,course-3);}}
+  // Wave 4: soot and damp streaks down the face (R-wv1-b: the wall is weathered dark, not even).
+  for(let k=0;k<14;k++){const x=random()*w,sw=2+random()*6;g.fillStyle=`rgba(18,18,17,${(.12+random()*.18).toFixed(2)})`;const len=h*(.4+random()*.6);g.fillRect(x,h-len,sw,len);} // from the coper (the canvas's bottom) down
   const grad=g.createLinearGradient(0,h,0,h-shadow*2.2);grad.addColorStop(0,'rgba(12,10,9,1)');grad.addColorStop(.5,'rgba(12,10,9,0.85)');grad.addColorStop(1,'rgba(20,17,15,0)');
   g.fillStyle=grad;g.fillRect(0,h-shadow*2.2,w,shadow*2.2);
  },

@@ -110,7 +110,16 @@ export const WAVERLEY_STRUCTURE={
  valanceBottom:7.0,valancePiece:1,
  /** The platform-edge strip lies this far above the platform top (the KX figure, backed by a polygon offset). */
  stripLift:FIGURES.stripLift,
+ /** Wave 4, S2 and S3 (Waverley only, `detail`; Perth keeps the round-N structure). All ASSUMED, read off R-wv1-b and R-wv1-b3:
+  *  gusset plates (plateLeg along the tie) in the angle of every tie and rafter and either side of each king post's foot; a lower purlin
+  *  line, plateLow of the slope up from each gutter, and a longitudinal tie under the king posts; four gilt volutes (voluteRadius, their
+  *  centres voluteAt from the column's axis, voluteDrop under the abacus) at the abacus's corners; a gilt lozenge (bossHalf high, bossOut
+  *  proud) on each face of the pedestal's die between the band and the cornice, and a gilt fillet on the cornice; the platform wall set
+  *  back faceSet under the coper, so the coper overhangs it by faceSet + coperLip (R-wv1-b: a deep coper over a shadowed stone face). */
+ plateLeg:.8,plateLow:.1,voluteRadius:.09,voluteAt:.47,voluteDrop:.1,bossHalf:.09,bossOut:.012,faceSet:.14,
 } as const;
+/** Wave 4, S2: the capitals' gilt, brighter than WAVERLEY_PAINT.gilt (R-wv1-b, b3: the heads read bright gold in daylight, not bronze). ASSUMED shade. */
+export const WAVERLEY_CAPITAL_GILT=0xf2c34a;
 /** Paint, read off R-wv1-b: white ironwork (R-wv1-b3: the steel reads near white under the glazing), white columns, gilt capitals, dark green pedestals; the furniture's colours likewise. ASSUMED shades. */
 export const WAVERLEY_PAINT={iron:0xe8eae8,column:0xeeece4,gilt:0xc9a032,pedestal:0x24493a,lamp:0xf1f0ea,bench:0x8f969b,sign:0x1f4a96,signFace:0xf4f4f0,screen:0x1b1d20,valance:0xe6dcc0,fascia:0xa9afb4,railing:0x2c5a3f,render:0xd8ccb2,office:0x34465a,officeRoof:0x6d7175,door:0x24493a} as const;
 
@@ -432,7 +441,9 @@ function roofScreen(b:Batch,a:Pt,c:Pt,bottom:number,piece:number,color:Rgb,skip:
   }
  }
 }
-export function waverleyStructureBatches(plan:WaverleyStationPlan):WaverleyStructureBatches{
+/** `detail` (wave 4, Waverley only): the denser secondary steel, gilt capitals with volutes, ornamented pedestals and the set-back platform
+ *  wall (WAVERLEY_STRUCTURE plateLeg..faceSet). Perth builds on this function without it. */
+export function waverleyStructureBatches(plan:WaverleyStationPlan,{detail=false}:{detail?:boolean}={}):WaverleyStructureBatches{
  const S=WAVERLEY_STRUCTURE,C=Object.fromEntries(Object.entries(WAVERLEY_PAINT).map(([k,v])=>[k,rgb(v)])) as Record<keyof typeof WAVERLEY_PAINT,Rgb>;
  const ironwork=new Batch({colored:true,uv:false}),secondary=new Batch({colored:true,uv:false}),fittings=new Batch({colored:true,uv:false}),edges=new Batch({colored:true,uv:false}),faces=new Batch(),tactile=new Batch(),lip=new Batch({colored:true,uv:false});
  const deck=WAVERLEY_LEVELS.platform,underGirder=S.platformGirderTop-S.platformGirderDepth;
@@ -459,7 +470,16 @@ export function waverleyStructureBatches(plan:WaverleyStationPlan):WaverleyStruc
   bar(ironwork,at(x0),at(xm),S.rafterWidth,S.rafterDepth,C.iron,['up']);bar(ironwork,at(xm),at(x1),S.rafterWidth,S.rafterDepth,C.iron,['up']);
   // S2 secondary steel (R-wv1-b3): the tie across the bay (its top hidden) and the king post up to the ridge rafters, solid bars.
   const yt=S.gutterGirderTop-S.tieDrop-S.tieDepth/2,yk=roofHeight(xm)-(S.rafterGap+S.rafterDepth)/cos;
-  if(Math.round(z/S.purlinSpacing)%S.trussEvery===0){bar(secondary,[x0,yt,z],[x1,yt,z],S.tieWidth,S.tieDepth,C.iron,['up']);bar(secondary,[xm,yt+S.tieDepth/2,z],[xm,yk,z],S.postWidth,S.postWidth,C.iron);}
+  if(detail||Math.round(z/S.purlinSpacing)%S.trussEvery===0){bar(secondary,[x0,yt,z],[x1,yt,z],S.tieWidth,S.tieDepth,C.iron,['up']);bar(secondary,[xm,yt+S.tieDepth/2,z],[xm,yk,z],S.postWidth,S.postWidth,C.iron);}
+  if(detail){
+   // Wave 4 (R-wv1-b3): gusset plates in the plane of the truss, both faces: where each end of the tie meets the rafter over it, a
+   // triangle from the meeting point plateLeg along the tie and up to the rafter's underside; and either side of the king post's foot.
+   const top=yt+S.tieDepth/2,k=WAVERLEY_ROOF_PROFILE.rise/(WAVERLEY_ROOF_PROFILE.pitch/2),under=(x:number):number=>roofHeight(x)-(S.rafterGap+S.rafterDepth)/cos;
+   const plate=(q:V3[]):void=>{secondary.poly(q,undefined,{color:C.iron});secondary.poly([...q].reverse(),undefined,{color:C.iron});};
+   const meet=Math.max(S.chordWidth,(top-under(x0))/k);
+   for(const [xe,dir]of [[x0,1],[x1,-1]] as [number,number][]){const xa=xe+dir*meet,xb=xa+dir*S.plateLeg;plate([[xa,top,z],[xb,top,z],[xb,under(xb)-.01,z]]);}
+   plate([[xm-S.plateLeg/2,top,z],[xm+S.plateLeg/2,top,z],[xm,top+S.plateLeg/2,z]]);
+  }
  }
  // A purlin along each slope at its middle, under the rafters, one bar over each unbroken run of rafters (every purlinSpacing in z).
  {
@@ -468,7 +488,9 @@ export function waverleyStructureBatches(plan:WaverleyStationPlan):WaverleyStruc
   for(const [k,zs]of byBay){
    const x0=k/1000,span=WAVERLEY_ROOF_PROFILE.pitch-S.chordWidth;zs.sort((a,b)=>a-b);
    const runs:[number,number][]=[];for(const z of zs){const r=runs.at(-1);if(r&&z-r[1]<S.purlinSpacing*1.01)r[1]=z;else runs.push([z,z]);}
-   for(const [za,zb]of runs){if(zb-za<1)continue;for(const f of [1/4,3/4]){const x=x0+span*f,y=roofHeight(x)-drop;bar(secondary,[x,y,za],[x,y,zb],S.purlinWidth,S.purlinDepth,C.iron,['up']);}}
+   for(const [za,zb]of runs){if(zb-za<1)continue;for(const f of detail?[S.plateLow,1/4,3/4,1-S.plateLow]:[1/4,3/4]){const x=x0+span*f,y=roofHeight(x)-drop;bar(secondary,[x,y,za],[x,y,zb],S.purlinWidth,S.purlinDepth,C.iron,['up']);}
+    // Wave 4: the longitudinal tie under the king posts, at the ties' level (R-wv1-b3: a second, lower layer of steel along the bay).
+    if(detail){const xm=x0+WAVERLEY_ROOF_PROFILE.pitch/2,yt=S.gutterGirderTop-S.tieDrop-S.tieDepth/2;bar(secondary,[xm,yt,za],[xm,yt,zb],S.tieWidth,S.tieDepth,C.iron,['up']);}}
   }
  }
  for(const [a,b]of plan.edgeGirders)latticeGirder(ironwork,a,b,S.platformGirderTop,S.platformGirderDepth,C.iron);
@@ -482,22 +504,30 @@ export function waverleyStructureBatches(plan:WaverleyStationPlan):WaverleyStruc
   if(c.ghost)continue;
   const y1=deck+S.pedestalHeight,y3=underGirder-S.abacus,y2=y3-S.capitalHeight;
   // The moulded pedestal (R-wv1-b): plinth, die, a gilt band, a flared cornice under the shaft.
-  const R=S.pedestalRadius,yc=y1-S.corniceHeight;
+  const R=S.pedestalRadius,yc=y1-S.corniceHeight,Gc=detail?rgb(WAVERLEY_CAPITAL_GILT):C.gilt;
   frustum(fittings,c.x,c.z,R+S.plinthOut,R+S.plinthOut,deck,deck+S.plinthHeight,8,C.pedestal);
   frustum(fittings,c.x,c.z,R,R,deck+S.plinthHeight,yc,8,C.pedestal,false);
   frustum(fittings,c.x,c.z,R+S.bandOut,R+S.bandOut,deck+S.bandBottom,deck+S.bandTop,8,C.gilt,false);
   frustum(fittings,c.x,c.z,R,R+S.corniceOut,yc,y1,8,C.pedestal);
+  if(detail){
+   // Wave 4 (R-wv1-b: gilt ornament on the green pedestals): a gilt lozenge on each face of the die between the band and the cornice,
+   // and a gilt fillet round the cornice's top.
+   const ym=(deck+S.bandTop+yc)/2,ap=R*Math.cos(Math.PI/8)+S.bossOut;
+   for(let k=0;k<8;k++){const a=(k+.5)/8*Math.PI*2,ca=Math.cos(a),sa=Math.sin(a),tx=-sa,tz=ca,h=S.bossHalf,w=h*.7,cx=c.x+ca*ap,cz=c.z+sa*ap;
+    fittings.poly([[cx,ym-h,cz],[cx+tx*w,ym,cz+tz*w],[cx,ym+h,cz],[cx-tx*w,ym,cz-tz*w]],undefined,{facing:[ca,0,sa],color:Gc});}
+   frustum(fittings,c.x,c.z,R+S.corniceOut+.005,R+S.corniceOut+.005,y1-.035,y1,8,Gc,false);
+  }
   // A fluted shaft (R-wv1-b, b3): S.flutes flutes, the arrises at the full radius, the flute bottoms S.fluteDepth of it.
   const sides=2*S.flutes,ring=(r:number,k:number):[number,number]=>{const a=k/sides*Math.PI*2,f=k%2?S.fluteDepth:1;return [c.x+r*f*Math.cos(a),c.z+r*f*Math.sin(a)];};
   for(let k=0;k<sides;k++){const [ax,az]=ring(S.shaftRadius,k),[bx,bz]=ring(S.shaftRadius,k+1),m=(k+.5)/sides*Math.PI*2;
    fittings.poly([[ax,y1,az],[bx,y1,bz],[bx,y2,bz],[ax,y2,az]],undefined,{facing:[Math.cos(m),0,Math.sin(m)],color:C.column});}
-  frustum(fittings,c.x,c.z,S.shaftRadius,S.capitalRadius,y2,y3,8,C.gilt,false);
-  frustum(fittings,c.x,c.z,S.shaftRadius+S.astragal,S.shaftRadius+S.astragal,y2-S.astragalHeight,y2,8,C.gilt,false);
+  frustum(fittings,c.x,c.z,S.shaftRadius,S.capitalRadius,y2,y3,8,Gc,false);
+  frustum(fittings,c.x,c.z,S.shaftRadius+S.astragal,S.shaftRadius+S.astragal,y2-S.astragalHeight,y2,8,Gc,false);
   // The leafy capital (R-wv1-b's gilt Corinthian heads): S.leaves leaves curling out from the bell, each a gilt blade from the necking out
   // past the bell to its tip, both faces.
   // Bunched in two rows: the tall upper leaves curl out past the abacus and droop at the tip (the blade to the bell's rim, then a curled tip
   // from just inside it); the short lower leaves sit between them.
-  const face=(q:V3[]):void=>{fittings.poly(q,undefined,{color:C.gilt});fittings.poly([...q].reverse(),undefined,{color:C.gilt});};
+  const face=(q:V3[]):void=>{fittings.poly(q,undefined,{color:Gc});fittings.poly([...q].reverse(),undefined,{color:Gc});};
   for(let k=0;k<S.leaves;k++){
    const a=(k+.5)/S.leaves*Math.PI*2,ca=Math.cos(a),sa=Math.sin(a),tx=-sa,tz=ca,w=S.leafWidth/2,r0=S.shaftRadius,r1=S.capitalRadius+S.leafOut,ym=y2+S.capitalHeight*S.leafTip;
    const pt=(r:number,y:number,o=0):V3=>[c.x+ca*r+tx*o,y,c.z+sa*r+tz*o],tip=pt(r1+S.curl,ym+S.capitalHeight*(1-S.leafTip)-S.droop);
@@ -505,7 +535,11 @@ export function waverleyStructureBatches(plan:WaverleyStationPlan):WaverleyStruc
    const b=k/S.leaves*Math.PI*2,cb=Math.cos(b),sb=Math.sin(b),lo=(r:number,y:number,o=0):V3=>[c.x+cb*r-sb*o,y,c.z+sb*r+cb*o];
    face([lo(r0,y2,w*.9),lo(r0,y2,-w*.9),lo(r0+S.lowLeafOut,y2+S.capitalHeight*S.lowLeafTip)]);
   }
-  fittings.box([c.x,y3+S.abacus/2,c.z],[S.capitalRadius*2.1,S.abacus,S.capitalRadius*2.1],{color:C.column});
+  // Wave 4: a gilt square abacus, and a volute curling out under each of its corners (R-wv1-b's Corinthian heads), a hexagonal disc
+  // facing out along the diagonal, both faces.
+  fittings.box([c.x,y3+S.abacus/2,c.z],[S.capitalRadius*2.1,S.abacus,S.capitalRadius*2.1],{color:detail?Gc:C.column});
+  if(detail)for(let k=0;k<4;k++){const a=(k+.5)*Math.PI/2,ca=Math.cos(a),sa=Math.sin(a),cx=c.x+ca*S.voluteAt,cz=c.z+sa*S.voluteAt,cy=y3-S.voluteDrop,r=S.voluteRadius;
+   face(Array.from({length:6},(_,i):V3=>{const t=i/6*Math.PI*2;return [cx-sa*r*Math.cos(t),cy+r*Math.sin(t),cz+ca*r*Math.cos(t)];}));}
  }
  for(const s of plan.signs){
   // On the column's face, across the platform's axis: its plane faces along the platform, as the sign in R-wv1-b.
@@ -555,9 +589,27 @@ export function waverleyStructureBatches(plan:WaverleyStationPlan):WaverleyStruc
     lip.poly([[e.a[0],bot,e.a[1]],[e.b[0],bot,e.b[1]],[e.b[0]+o[0],bot,e.b[1]+o[1]],[e.a[0]+o[0],bot,e.a[1]+o[1]]],undefined,{facing:[0,-1,0],color:cl});
     lip.poly([[e.a[0],top,e.a[1]],[e.b[0],top,e.b[1]],[e.b[0]+o[0],top,e.b[1]+o[1]],[e.a[0]+o[0],top,e.a[1]+o[1]]],undefined,{facing:[0,1,0],color:cl});
    }
-   if(e.kind!=='shared'&&e.length>1e-6){const g=WAVERLEY_LEVELS.ground;faces.poly([[e.a[0],g,e.a[1]],[e.b[0],g,e.b[1]],[e.b[0],deck,e.b[1]],[e.a[0],deck,e.a[1]]],[[along,g],[along+e.length,g],[along+e.length,deck],[along,deck]],{normal:[-e.inward[0],0,-e.inward[1]]});}
+   if(e.kind!=='shared'&&e.length>1e-6){
+    const g=WAVERLEY_LEVELS.ground;
+    if(detail&&e.kind==='track'){
+     // Wave 4 (R-wv1-b): the wall set back faceSet under the coper, its top at the coper's underside, and the coper's soffit from the
+     // wall to the edge (the nosing's underside, `lip`, carries it on out). UVs as the plain face, so the coursing's shadow band is on top.
+     const top=deck-S.coperNose,[a,b]=[e.a,e.b].map((p):Pt=>[p[0]+e.inward[0]*S.faceSet,p[1]+e.inward[1]*S.faceSet]);
+     faces.poly([[a[0],g,a[1]],[b[0],g,b[1]],[b[0],top,b[1]],[a[0],top,a[1]]],[[along,g],[along+e.length,g],[along+e.length,top],[along,top]],{normal:[-e.inward[0],0,-e.inward[1]]});
+     faces.poly([[a[0],top,a[1]],[b[0],top,b[1]],[e.b[0],top,e.b[1]],[e.a[0],top,e.a[1]]],[[along,top],[along+e.length,top],[along+e.length,top],[along,top]],{normal:[0,-1,0],facing:[0,-1,0]});
+    }else faces.poly([[e.a[0],g,e.a[1]],[e.b[0],g,e.b[1]],[e.b[0],deck,e.b[1]],[e.a[0],deck,e.a[1]]],[[along,g],[along+e.length,g],[along+e.length,deck],[along,deck]],{normal:[-e.inward[0],0,-e.inward[1]]});
+   }
    along+=e.length;
   }
+  // Wave 4: where a set-back wall meets its neighbour (another track edge at an angle, or an open edge's wall on the line), a return closes
+  // the gap, both faces. None at a seam between two polygons of one island.
+  if(detail)f.edges.forEach((cur,i)=>{
+   const prev=f.edges[(i-1+f.edges.length)%f.edges.length];if(prev.kind==='shared'||cur.kind==='shared'||(prev.kind!=='track'&&cur.kind!=='track'))return;
+   const g=WAVERLEY_LEVELS.ground,end=(e:typeof cur,p:Pt):[Pt,number]=>e.kind==='track'?[[p[0]+e.inward[0]*S.faceSet,p[1]+e.inward[1]*S.faceSet],deck-S.coperNose]:[p,deck];
+   const [p,tp]=end(prev,prev.b),[q,tq]=end(cur,cur.a),d=Math.hypot(q[0]-p[0],q[1]-p[1]);if(d<1e-4)return;
+   const quad:V3[]=[[p[0],g,p[1]],[q[0],g,q[1]],[q[0],tq,q[1]],[p[0],tp,p[1]]],uv:[number,number][]=[[0,g],[d,g],[d,tq],[0,tp]];
+   faces.poly(quad,uv);faces.poly([...quad].reverse(),[...uv].reverse());
+  });
  }
  return {ironwork,secondary,fittings,edges,faces,tactile,lip};
 }
