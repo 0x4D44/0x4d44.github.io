@@ -5,6 +5,7 @@ import {createTerrain} from '../../core/terrain.ts';
 import type {TerrainFile} from '../../core/terrain.ts';
 import {unpackWaverleyScene} from '../../core/waverley-data.ts';
 import {buildWaverleyScene,waverleyGround} from '../src/waverley-scene.ts';
+import {southWallBatches,SOUTH_WALL_PAVING,WAVERLEY_SOUTH_WALL} from '../src/waverley-south-wall.ts';
 import * as THREE from 'three';
 import type {Pt} from '../../core/geo.ts';
 import {buildWaverleyStation,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_STATION_ROOF_ID,waverleyStationRoof} from '../src/waverley-station.ts';
@@ -110,4 +111,22 @@ test('S4 night: each cluster pools on the floor, dark between clusters, in the p
 test('S3: the platform faces are coursed stone with the coper\'s shadow line, one face height to the tile',()=>{
  const T=WAVERLEY_STATION_TEXTURES.coursing;assert.ok(T.tile[1]>=WAVERLEY_LEVELS.platform-WAVERLEY_LEVELS.ground,'the face fits one tile, so the shadow line falls once, under the coper');
  assert.ok(T.px[0]<=2048&&T.px[1]<=2048);
+});
+
+test('S3 south wall (round 2): buff sandstone with pilasters and a cope, a paved grey terrace and apron, starting clear of the west view',()=>{
+ const raw=createTerrain(json('waverley-terrain.json') as TerrainFile),ground=waverleyGround(data,raw),W=WAVERLEY_SOUTH_WALL;
+ assert.ok(W.line[0][0]>=90,'the west end stays out of wv-roof-from-north-bridge (round 2: a block at its left edge)');
+ const {wall,paving}=southWallBatches(ground,WAVERLEY_ROOF_CUTOUTS,tracks);
+ // Face and parapet back (2 quads), cope (5 faces), and a pilaster (4 faces) on every second piece: more than the bare face's 4 triangles a piece.
+ const pieces=paving.triangles/4;assert.ok(pieces>40,`${pieces} pieces`);assert.ok(wall.triangles>=pieces*(4+10)+(pieces/2)*8-8,`${wall.triangles} wall triangles`);
+ // The paving is dark grey, never the earth's brown; the apron stays off the track beds.
+ assert.ok(SOUTH_WALL_PAVING.every(c=>Math.abs(c-SOUTH_WALL_PAVING[0])<.03&&c<.4));
+ for(let i=0;i<paving.positions.length;i+=3){const p:Pt=[paving.positions[i],paving.positions[i+2]];if(paving.positions[i+1]<0)assert.ok(trackDist(p)>=W.trackClear-1e-6,`apron at ${p}`);}
+ const flat={rangeUnder:()=>({min:WAVERLEY_LEVELS.ground,max:WAVERLEY_LEVELS.ground,mean:WAVERLEY_LEVELS.ground})},st=buildWaverleyStation(data,{...flat,heightAt:ground.heightAt});
+ try{
+  const m=(st.platforms.getObjectByName('waverley-south-wall') as THREE.Mesh).material as THREE.MeshLambertMaterial,h=m.color.getHex(),c={r:(h>>16)/255,g:(h>>8&255)/255,b:(h&255)/255};
+  // sRGB: buff (about 179/170/152 before light), where round 2's wall was chocolate (38/29/16 lit).
+  assert.ok(c.r>.6&&c.g>.55&&c.b>.5&&c.r-c.b<.15,`wall colour ${h.toString(16)} is buff, not brown`);
+  assert.ok(st.platforms.getObjectByName('waverley-south-wall-paving'));
+ }finally{st.dispose();}
 });

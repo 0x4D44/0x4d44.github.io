@@ -17,7 +17,7 @@ import {lightOpenPlatformPaving} from './station-lamps.ts';
 import {centralBlockBatches,concourseUnitBatches,WAVERLEY_BLOCK_HEIGHT,WAVERLEY_CENTRAL_BLOCK_ID,WAVERLEY_CONCOURSE_UNIT_IDS} from './waverley-station-block.ts';
 import {bookingHallBatches,bookingHallGlassTexture,bookingHallWell} from './waverley-booking-hall.ts';
 import {addWaverleyFootbridges,waverleyBridgeDeck} from './waverley-footbridges.ts';
-import {southWallBatch} from './waverley-south-wall.ts';
+import {southWallBatches} from './waverley-south-wall.ts';
 
 /** The mapped Waverley station roof (OSM relation/240040): drawn as the ridge-and-furrow shed, and flattened under by waverley-scene.ts. */
 export const WAVERLEY_STATION_ROOF_ID='relation/240040';
@@ -105,7 +105,12 @@ export function buildWaverleyStation(data:Pick<WaverleyData,'platforms'|'roofs'|
  add(platforms,structure.tactile,blister,'waverley-platform-tactile');
  add(platforms,structure.fittings,own(paintMaterial(material('whiteSteel'))),'waverley-columns-and-furniture');
  // The south retaining wall (waverley-south-wall.ts), on the scene's walled ground; a ground without heights (a test stub) has none.
- if(ground.heightAt){const wall=southWallBatch(ground as Pick<Terrain,'heightAt'>,WAVERLEY_ROOF_CUTOUTS);if(wall.triangles){const m=own(material('stone').clone() as THREE.MeshLambertMaterial);m.color.multiply(new THREE.Color(0x8a8378));add(platforms,wall,m,'waverley-south-wall');}}
+ if(ground.heightAt){
+  const {wall,paving:apron}=southWallBatches(ground as Pick<Terrain,'heightAt'>,WAVERLEY_ROOF_CUTOUTS,waverleyRailPieces(data));
+  // Buff sandstone (R-wv1-b2, b3), its own coursed map (waverley-station-textures.ts `ashlar`); the paving dark grey, offset over the ground.
+  if(wall.triangles){const ashlar=stationTexture('ashlar'),m=own(new THREE.MeshLambertMaterial({color:ashlar?0xffffff:0xb3aa98,map:ashlar}));add(platforms,wall,m,'waverley-south-wall');
+   const pm=own(new THREE.MeshLambertMaterial({vertexColors:true,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}));add(platforms,apron,pm,'waverley-south-wall-paving');}
+ }
  // The concourse units under the roof (their stone shares the block's sandstone) and the central block (waverley-station-block.ts),
  // standing on the flattened station floor.
  const units=concourseUnitBatches(data.buildings.filter(b=>WAVERLEY_CONCOURSE_UNIT_IDS.includes(b.id)),u=>ground.rangeUnder(u.outer,4).min);

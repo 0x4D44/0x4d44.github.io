@@ -7,6 +7,8 @@
 //             paving, dots in a square grid at about 66 mm); R-wv1-b and R-wv1-b2.
 //  flags      the platform paving: smooth light-grey slabs 0.6 m square, a little varied in tone, fine pale joints, no stains (R-wv1-b,
 //             R-wv1-b2: pale, even slabs; 600 mm flag ASSUMED). Round 5 took out the round stain blobs, which repeated down the platform.
+//  ashlar     the station's south retaining wall (waverley-south-wall.ts): buff sandstone in 0.45 m courses of 1.2 m blocks, staggered,
+//             fine darker joints and a little tone in each block (R-wv1-b2, b3: the buff coursed walls). Sizes ASSUMED from R-wv1-b2.
 //  coursing   the platform wall under the coper: dark grey-brown weathered sandstone in 0.3 m courses of 0.9 m blocks, staggered, with the coper's
 //             shadow line along the top (R-wv1-b: the coursed face and the dark band under the overhanging coper). u along the face, v down
 //             from the coper (metres); course and block sizes ASSUMED from R-wv1-b against the 0.915 m platform.
@@ -19,6 +21,7 @@ export const WAVERLEY_STATION_TEXTURES={
  blister:{tile:[.4,.4],px:[96,96]},
  flags:{tile:[2.4,2.4],px:[256,256]},
  coursing:{tile:[1.8,1.2],px:[192,128]},
+ ashlar:{tile:[2.4,.9],px:[256,96]},
 } as const satisfies Record<string,StationTextureSpec>;
 export type StationTextureName=keyof typeof WAVERLEY_STATION_TEXTURES;
 type Ctx=CanvasRenderingContext2D;
@@ -41,11 +44,20 @@ const PAINT:Record<StationTextureName,(g:Ctx,w:number,h:number)=>void>={
   }
  },
  flags(g,w,h){
-  // Light-grey slabs of slightly varied tone with a faint fine grain (R-wv1-b, b2), four to the 2.4 m tile, thin pale-grey joints.
+  // Light-grey slabs of slightly varied tone with a faint fine grain (R-wv1-b, b2), four to the 2.4 m tile; joints 3 px (about 3 cm) and
+  // about 30 levels darker in the map, so they still read at mid distance once mipmapped (round 2: at 1 px they averaged away).
   const random=rng(4170),n=4,s=w/n;
-  for(let i=0;i<n;i++)for(let j=0;j<n;j++){const t=192+Math.floor(random()*14);g.fillStyle=`rgb(${t},${t},${t-3})`;g.fillRect(i*s,j*s,s,s);}
+  // Each slab +-3% in tone, a cool neutral grey (round 2: toward 225/226/219 sunlit).
+  for(let i=0;i<n;i++)for(let j=0;j<n;j++){const t=202+Math.round((random()*2-1)*6);g.fillStyle=`rgb(${t-1},${t},${t-5})`;g.fillRect(i*s,j*s,s,s);}
   for(let k=0;k<900;k++){const t=random()<.5?0:255;g.fillStyle=`rgba(${t},${t},${t},0.05)`;g.fillRect(random()*w,random()*h,1,1);}
-  g.strokeStyle='#adaeac';g.lineWidth=1;for(let i=0;i<=n;i++){g.beginPath();g.moveTo(i*s,0);g.lineTo(i*s,h);g.stroke();g.beginPath();g.moveTo(0,i*s);g.lineTo(w,i*s);g.stroke();}
+  g.strokeStyle='#acaea9';g.lineWidth=3;for(let i=0;i<=n;i++){g.beginPath();g.moveTo(i*s,0);g.lineTo(i*s,h);g.stroke();g.beginPath();g.moveTo(0,i*s);g.lineTo(w,i*s);g.stroke();}
+ },
+ ashlar(g,w,h){
+  const random=rng(7310),rows=2,cols=2,ch=h/rows,cw=w/cols;
+  g.fillStyle='#8f8675';g.fillRect(0,0,w,h);
+  for(let r=0;r<rows;r++)for(let c=-1;c<=cols;c++){const x=c*cw+(r%2?cw/2:0),t=random()*14-7;
+   g.fillStyle=`rgb(${Math.round(176+t)},${Math.round(168+t)},${Math.round(152+t)})`;g.fillRect(x+1.5,r*ch+1.5,cw-3,ch-3);
+   g.fillStyle='rgba(120,110,95,0.10)';g.fillRect(x+1.5,r*ch+ch*.6,cw-3,ch*.4-1.5);}
  },
  coursing(g,w,h){
   // v = 0 (the canvas's bottom row, flipY) is the coper's underside: the shadow band first, then four 0.3 m courses of staggered 0.9 m
