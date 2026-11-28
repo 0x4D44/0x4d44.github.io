@@ -297,7 +297,7 @@
    "tags": [
     "perf"
    ],
-   "note": "Speed was timed on four different days on a shared machine. The four seats added on 18 Nov were timed on a near-idle box, the others under heavier load. The speed gate (gain separated from noise) holds, but speed-of-reference fractions from different days are not strictly comparable. The top seven seats score within 3 points of each other; their order is within judge noise. The four seats added on 19 Nov (GPT-6.2 Astra xhigh, GPT-6.2 Sol ultra, Opus 4.8 high and GPT-5 high) were judged in a separate panel with four of the published seats as anchors. The anchors moved by up to 6.0 points against their published scores, in both directions, so compare them with the anchors in that panel rather than with this table. They have no panel rank. In the separate panel these seats score within 3 points of the next, so their order is within judge noise: GPT-6 Astra xhigh, GPT-6.2 Astra xhigh, GPT-6.2 Sol ultra and GPT-6.1 Sol ultra."
+   "note": "Speed was timed on four different days on a shared machine. The four seats added on 18 Nov were timed on a near-idle box, the others under heavier load. The speed gate (gain separated from noise) holds, but speed-of-reference fractions from different days are not strictly comparable. The top seven seats score within 3 points of each other; their order is within judge noise. The four seats added on 19 Nov (GPT-6.2 Astra xhigh, GPT-6.2 Sol ultra, Opus 4.8 high and GPT-5 high) were judged in a separate panel with four of the published seats as anchors. The anchors moved by up to 6.0 points against their published scores, in both directions, so compare them with the anchors in that panel rather than with this table. They have no panel rank. In the separate panel these seats score within 3 points of the next, so their order is within judge noise: GPT-6 Astra xhigh, GPT-6.2 Astra xhigh, GPT-6.2 Sol ultra and GPT-6.1 Sol ultra. The three seats added on 25 Nov (GPT-5.3-Codex high, GPT-5.6 Sol high and GPT-4.1) were judged in a separate panel with four of the published seats as anchors. The anchors moved by up to 6.0 points against their published scores, in both directions, so compare them with the anchors in that panel rather than with this table. They have no panel rank. In the separate panel, GPT-4.1 and o3 high score within 3 points of each other; their order is within judge noise."
   }
  ],
  "results": [
@@ -5440,6 +5440,72 @@
     "parity_ok": true,
     "speed_ok": true,
     "speed_of_ref": 1.024
+   },
+   "flags": [
+    "separate_panel"
+   ]
+  },
+  {
+   "seat": "gpt-4.1",
+   "task": "FIX-02",
+   "run": 1,
+   "date": "2026-11-25",
+   "metrics": {
+    "score": 15.7,
+    "rubric": 17.7,
+    "score_claude": 15.3,
+    "score_gpt": 16.0,
+    "judge_sd": 1.1,
+    "bonus": 0.0,
+    "cost_usd": 2.116,
+    "wall_min": 3.7,
+    "gates_ok": false,
+    "builds": true,
+    "parity_ok": true
+   },
+   "flags": [
+    "separate_panel"
+   ]
+  },
+  {
+   "seat": "gpt-5.6-sol-high",
+   "task": "FIX-02",
+   "run": 1,
+   "date": "2026-11-25",
+   "metrics": {
+    "score": 25.7,
+    "rubric": 26.2,
+    "score_claude": 24.7,
+    "score_gpt": 26.7,
+    "judge_sd": 1.2,
+    "bonus": 0.0,
+    "cost_usd": 8.04,
+    "wall_min": 61.0,
+    "gates_ok": true,
+    "builds": true,
+    "parity_ok": true
+   },
+   "flags": [
+    "separate_panel"
+   ]
+  },
+  {
+   "seat": "gpt-5.3-codex-high",
+   "task": "FIX-02",
+   "run": 1,
+   "date": "2026-11-25",
+   "metrics": {
+    "score": 34.8,
+    "rubric": 37.5,
+    "score_claude": 34.7,
+    "score_gpt": 35.0,
+    "judge_sd": 0.9,
+    "bonus": 0.0,
+    "cost_usd": 5.478,
+    "wall_min": 80.2,
+    "gates_ok": true,
+    "builds": true,
+    "parity_ok": true
    },
    "flags": [
     "separate_panel"
