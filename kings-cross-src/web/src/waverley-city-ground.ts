@@ -171,7 +171,9 @@ export const OUTLOOK={reach:20,over:1.5} as const;
  *  ring (the OSM grass holding GARDEN_BANK.at) is filled on a GARDEN_BANK.step lattice with no gaps wherever the ground is at least
  *  GARDEN_BANK.minSlope degrees and rises to the south (the castle bank, not the flat lawns nor Princes Street's bank across the railway), with
  *  woodland trees. Waverley only. */
-export const GARDEN_BANK={at:[-520,150] as Pt,step:7,minSlope:14} as const;
+/** Round 1 score: the canopy hid the lawn and paths at the bank's foot (R-wv3-a keeps a strip of lawn and the paths in front of the
+ *  trees): the fill keeps GARDEN_BANK.pathClear m off every mapped path, so the paths along and up the bank stay open with their verges. */
+export const GARDEN_BANK={at:[-520,150] as Pt,step:7,minSlope:16,pathClear:4.5} as const;
 export const crownDepth=(kind:'tree'|'wood'|'scrub')=>kind==='tree'?.42:.4;
 /** Ground slope in degrees from central differences over 2 m. */
 export const slopeOf=(ground:Pick<Terrain,'heightAt'>,x:number,z:number)=>{const dx=(ground.heightAt(x+2,z)-ground.heightAt(x-2,z))/4,dz=(ground.heightAt(x,z+2)-ground.heightAt(x,z-2))/4;return Math.atan(Math.hypot(dx,dz))*180/Math.PI;};
@@ -203,7 +205,10 @@ export function placeTrees(ground:Pick<Terrain,'heightAt'>,footprints:Footprints
   for(let gx=Math.ceil(ax/step)*step;gx<bx;gx+=step)for(let gz=Math.ceil(az/step)*step;gz<bz;gz+=step){if(hash(gx,gz,9)<gaps)continue;const x=gx+(hash(gx,gz,2)-.5)*step*.9,z=gz+(hash(gx,gz,3)-.5)*step*.9;if(pip(x,z,o)&&!holes.some(h=>pip(x,z,h)))put(x,z);}}};
  const steep=(x:number,z:number)=>slopeOf(ground,x,z)>=SCRUB_TREE_MIN_SLOPE_DEG;
  fill(LANDUSE.areas.wood,step.wood,.25,(x,z)=>take(x,z,'wood'));
- if(LANDUSE===WAVERLEY_LANDUSE)fill(LANDUSE.areas.grass.filter(rs=>pip(...GARDEN_BANK.at,rs[0])),GARDEN_BANK.step,0,(x,z)=>{if(slopeOf(ground,x,z)>=GARDEN_BANK.minSlope&&ground.heightAt(x,z+2)>ground.heightAt(x,z-2))take(x,z,'wood');});
+ if(LANDUSE===WAVERLEY_LANDUSE){const bank=LANDUSE.areas.grass.filter(rs=>pip(...GARDEN_BANK.at,rs[0])),near=GARDEN_BANK.pathClear;
+  const segs:[Pt,Pt][]=[];for(const rs of bank){let ax=Infinity,bx=-Infinity,az=Infinity,bz=-Infinity;for(const [x,z]of rs[0]){ax=Math.min(ax,x);bx=Math.max(bx,x);az=Math.min(az,z);bz=Math.max(bz,z);}
+   for(const p of LANDUSE.paths)for(let i=0;i+1<p.line.length;i++){const a=p.line[i],b=p.line[i+1];if(Math.max(a[0],b[0])>=ax-near&&Math.min(a[0],b[0])<=bx+near&&Math.max(a[1],b[1])>=az-near&&Math.min(a[1],b[1])<=bz+near)segs.push([a,b]);}}
+  fill(bank,GARDEN_BANK.step,0,(x,z)=>{if(slopeOf(ground,x,z)>=GARDEN_BANK.minSlope&&ground.heightAt(x,z+2)>ground.heightAt(x,z-2)&&!segs.some(([a,b])=>segDist(x,z,a,b)<near))take(x,z,'wood');});}
  // scrub: gorse on the gentler ground, the hanging wood on the steep faces
  fill(LANDUSE.areas.scrub,step.scrub,.25,(x,z)=>{if(!steep(x,z))take(x,z,'scrub');});
  for(const [x,z]of woodland.gorse??[])take(x,z,'scrub');
@@ -365,7 +370,7 @@ export function buildWaverleyCityGround(ground:Terrain,footprints:Footprints,LAN
     // a massed wood tree with no trunk (options.woodTrunks false) is foliage down to the ground, not a crown floating over it
     const bare=options.woodTrunks===false&&(t.kind==='wood'||t.kind==='tree'&&!own)&&!t.hanging;
     if(wv){const f=crownShape(hash(t.x,t.z,41),hash(t.x,t.z,42),hash(t.x,t.z,43),hash(t.x,t.z,44));q.setFromEuler(new THREE.Euler(f.lean.x,r*6.283,f.lean.z));
-     m.compose(new THREE.Vector3(t.x,t.y+t.height-ch,t.z),q,new THREE.Vector3(t.crown*f.sx,ch*f.sy,t.crown*f.sz));}
+     m.compose(new THREE.Vector3(t.x,t.y+t.height-ch+ch*Math.max(0,f.sy-1)*.7,t.z),q,new THREE.Vector3(t.crown*f.sx,ch*f.sy,t.crown*f.sz));} // a deeper crown grows upward, clear of the ground
     else m.compose(new THREE.Vector3(t.x,bare?t.y+ch:t.y+t.height-ch,t.z),q,new THREE.Vector3(t.crown,ch,t.crown));crowns.setMatrixAt(i,m);
     // ASSUMED leaf greens (R-wv3-a: fresh lime-greens in sun, darker conifers and holly between)
     if(wv)leafColour(hash(t.x,t.z,45),hash(t.x,t.z,46),col);else col.setRGB(.24+r*.1,.36+r*.12,.14+r*.05,THREE.SRGBColorSpace);if(t.kind!=='tree')col.multiplyScalar(.85);if(t.kind!=='tree'&&options.woodland?.tone)options.woodland.tone(t,col);crowns.setColorAt(i,col);});

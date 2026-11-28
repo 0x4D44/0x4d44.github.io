@@ -23,6 +23,10 @@ test('the castle bank of West Princes Street Gardens is one continuous canopy (R
  assert.ok(on>300,`${on} bank samples`);assert.ok(covered/on>.8,`${(100*covered/on).toFixed(0)}% of the bank under a crown`);
  // the lawn north of the railway keeps its specimen trees only
  const lawn=trees.filter(q=>q.kind==='wood'&&pip(q.x,q.z,ring)&&q.z<100);assert.ok(lawn.length<40,`${lawn.length} wood trees on the Princes Street side`);
+ // round 1 score: the paths and their verges stay open in front of and through the canopy (R-wv3-a)
+ const seg=(x:number,z:number,a:readonly number[],c:readonly number[])=>{const dx=c[0]-a[0],dz=c[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1)));return Math.hypot(x-a[0]-t*dx,z-a[1]-t*dz);};
+ const filled=trees.filter(q=>q.kind==='wood'&&pip(q.x,q.z,ring)&&q.z>=100&&!LANDUSE.areas.wood.some(w=>pip(q.x,q.z,w[0]))); // the bank fill, not the mapped wood's own
+ for(const q of filled)assert.ok(!LANDUSE.paths.some(p=>p.line.some((a,i)=>i+1<p.line.length&&seg(q.x,q.z,a,p.line[i+1])<GARDEN_BANK.pathClear-1e-6)),`a bank tree on a path at ${q.x.toFixed(0)},${q.z.toFixed(0)}`);
 });
 
 test('a mapped crown is three lobes inside the unit sphere: a lumpy outline, not one ball',()=>{
@@ -35,6 +39,9 @@ test('a mapped crown is three lobes inside the unit sphere: a lumpy outline, not
  const m=new THREE.Matrix4(),s=new THREE.Vector3(),q=new THREE.Quaternion(),v=new THREE.Vector3();let oval=0,lean=0;
  for(let i=0;i<crowns.count;i++){crowns.getMatrixAt(i,m);m.decompose(v,q,s);if(Math.abs(s.x-s.z)>.03*Math.max(s.x,s.z))oval++;if(Math.abs(new THREE.Euler().setFromQuaternion(q,'YXZ').x)>.03)lean++;}
  assert.ok(oval>crowns.count*.6&&lean>crowns.count*.3,`${oval} oval, ${lean} leaning of ${crowns.count}`);
+ // round 1 score: some tall narrow crowns (birch, poplar) among the round ones
+ let tall=0;for(let i=0;i<crowns.count;i++){crowns.getMatrixAt(i,m);m.decompose(v,q,s);if(s.y/Math.max(s.x,s.z)>2)tall++;}
+ assert.ok(tall>crowns.count*.08&&tall<crowns.count*.35,`${tall} tall narrow crowns of ${crowns.count}`);
 });
 
 test('the leaves are a mixed palette: fresh, mid, dark, olive, blue-green and the odd copper beech, in their shares',()=>{

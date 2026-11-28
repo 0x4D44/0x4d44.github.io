@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {buildWaverleyScene} from '../src/waverley-scene.ts';
-import {FAR_HILLS,HOLYROOD_PARK,WAVERLEY_BACKDROP_EXTENT,FAR_FOG,APRON} from '../src/waverley-backdrop.ts';
+import {FAR_HILLS,HOLYROOD_PARK,WAVERLEY_BACKDROP_EXTENT,FAR_AIR,PARK_AIR} from '../src/waverley-backdrop.ts';
 import {project} from '../../core/geo.ts';
 
 const scene=buildWaverleyScene({lighting:false});
@@ -35,29 +35,36 @@ test('Arthur\'s Seat and Salisbury Crags stand beyond the extent, at the DTM\'s 
 test('the park patch meets the main ground edge to edge, and nothing of it is drawn over the main extent',()=>{
  const p=pos(),e=scene.terrain.extent;let joint=0;
  for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
-  if(Math.abs(x-e.x1)<1e-6&&z>=WAVERLEY_BACKDROP_EXTENT.z0&&z<=e.z1||Math.abs(z-e.z1)<1e-6&&x>=WAVERLEY_BACKDROP_EXTENT.x0&&x<=e.x1){joint++;assert.ok(Math.abs(y-scene.terrain.heightAt(x,z))<.01,`joint at ${x},${z}`);}}
+  if(Math.abs(x-e.x1)<1e-6&&z>=WAVERLEY_BACKDROP_EXTENT.z0&&z<=e.z1||Math.abs(z-e.z1)<1e-6&&x>=WAVERLEY_BACKDROP_EXTENT.x0&&x<=e.x1){joint++;const nor=mesh.geometry.getAttribute('normal');if(Math.abs(nor.getY(i))>.01)assert.ok(Math.abs(y-scene.terrain.heightAt(x,z))<.01,`joint at ${x},${z}`);}} // (a skirt post, normal level, may stand at a corner)
  assert.ok(joint>40,`${joint} joint vertices`);
  for(let i=0;i<p.count;i+=3){const cx=(p.getX(i)+p.getX(i+1)+p.getX(i+2))/3,cz=(p.getZ(i)+p.getZ(i+1)+p.getZ(i+2))/3;
   assert.ok(!(cx>e.x0+.01&&cx<e.x1-.01&&cz>e.z0+.01&&cz<e.z1-.01),'no backdrop over the main ground');}
 });
 
-test('no edge of the drawn ground stands open: just outside every edge the apron runs down to the flat ground (wv-overview\'s pale rims)',()=>{
- const e=scene.terrain.extent,b=WAVERLEY_BACKDROP_EXTENT;
- const edges:[number,number][]=[];
- for(let x=e.x0+8;x<e.x1;x+=96)edges.push([x,e.z0-2]);for(let z=e.z0+8;z<e.z1;z+=96)edges.push([e.x0-2,z]);for(let x=e.x0+8;x<b.x0;x+=96)edges.push([x,e.z1+2]);
- for(let x=b.x0+8;x<b.x1;x+=96)edges.push([x,b.z1+2]);for(let z=b.z0+8;z<b.z1;z+=96)edges.push([b.x1+2,z]);for(let x=e.x1+8;x<b.x1;x+=96)edges.push([x,b.z0-2]);
- for(const [x,z]of edges){const y=surfaceAt(x,z);assert.ok(y!==undefined,`apron at ${x},${z}`);}
- // and its outer rim lies at or under the world's flat ground
- const p=pos();let rim=0;for(let i=0;i<p.count;i++)if(Math.abs(p.getY(i)+.5)<1e-6)rim++;assert.ok(rim>100&&APRON>=200);
+test('no edge of the drawn ground stands open: a skirt joins every edge to the flat world plane, and nothing lies just under that plane (wv-overview\'s rims and flecks)',()=>{
+ const e=scene.terrain.extent,b=WAVERLEY_BACKDROP_EXTENT,p=pos(),key=(x:number,z:number)=>`${Math.round(x)},${Math.round(z)}`;
+ const ys=new Map<string,number[]>();for(let i=0;i<p.count;i++){const k=key(p.getX(i),p.getZ(i));let a=ys.get(k);if(!a)ys.set(k,a=[]);a.push(p.getY(i));}
+ const outline:[number,number][][]=[[[e.x0,e.z0],[e.x1,e.z0]],[[e.x0,e.z0],[e.x0,e.z1]],[[e.x0,e.z1],[b.x0,e.z1]],[[b.x0,b.z1],[b.x1,b.z1]],[[b.x1,b.z0],[b.x1,b.z1]],[[e.x1,b.z0],[b.x1,b.z0]],[[e.x1,e.z0],[e.x1,b.z0]],[[b.x0,e.z1],[b.x0,b.z1]]];
+ let walls=0;
+ for(const [[x0,z0],[x1,z1]]of outline){const n=Math.round(Math.hypot(x1-x0,z1-z0)/16);for(let k=0;k<=n;k++){const x=x0+(x1-x0)*k/n,z=z0+(z1-z0)*k/n,h=scene.groundAt!(x,z);
+  if(Math.abs(h+.2)<.05)continue;const at=ys.get(key(x,z))??[];assert.ok(at.some(y=>Math.abs(y+.2)<1e-6)&&at.some(y=>Math.abs(y-h)<.05),`skirt at ${x},${z} (ground ${h.toFixed(1)})`);walls++;}}
+ assert.ok(walls>300,`${walls} skirt posts`);
+ const drawn=(x:number,z:number)=>x>=e.x0-.01&&x<=e.x1+.01&&z>=e.z0-.01&&z<=e.z1+.01||x>=b.x0-.01&&x<=b.x1+.01&&z>=b.z0-.01&&z<=b.z1+.01;
+ for(let i=0;i<p.count;i++)if(!drawn(p.getX(i),p.getZ(i)))assert.ok(p.getY(i)>=-.2-1e-6,`nothing under the flat plane outside the drawn ground (${p.getX(i)},${p.getY(i)},${p.getZ(i)})`);
 });
 
 test('the far hills rise on the horizon, with their own longer fog, inside the camera\'s far plane',()=>{
  const allermuir=FAR_HILLS.find(h=>h.name==='Allermuir Hill')!,at=project(allermuir.at[0],allermuir.at[1],{lat:55.9519018,lon:-3.1904199});
  const y=surfaceAt(...at);assert.ok(y!==undefined&&y>allermuir.aod-scene.terrain.datumAod-80,`Allermuir at ${y}`);
- const fog=mesh.geometry.getAttribute('fogScale'),p=pos();let far=0;
- for(let i=0;i<p.count;i++){assert.ok(Math.hypot(p.getX(i),p.getZ(i))<9000);if(Math.abs(fog.getX(i)-FAR_FOG)<1e-6)far++;}
+ const air=mesh.geometry.getAttribute('air'),p=pos();let far=0;
+ for(let i=0;i<p.count;i++){assert.ok(Math.hypot(p.getX(i),p.getZ(i))<9000);if(air.getW(i)===1){far++;assert.ok(Math.abs(air.getX(i)-FAR_AIR.depth)<1e-6);}}
+ // round 1: the hills read lighter than the sky behind them. Their fog is capped and veils towards a darker shade of the fog colour, the park's less
+ assert.ok(FAR_AIR.cap<1&&FAR_AIR.shade<1&&PARK_AIR.cap<FAR_AIR.cap&&PARK_AIR.depth>FAR_AIR.depth);
+ // smooth shading: normals are the ground's, not the facets'
+ const nor=mesh.geometry.getAttribute('normal');let tilted=0;for(let i=0;i<p.count;i+=3)if(nor.getY(i)>0&&(Math.abs(nor.getX(i)-nor.getX(i+1))>1e-3||Math.abs(nor.getZ(i)-nor.getZ(i+2))>1e-3))tilted++;assert.ok(tilted>1000,`${tilted} smoothly shaded triangles`);
  assert.ok(far>300,`${far} far-hill vertices`);
  const shader={vertexShader:THREE.ShaderLib.lambert.vertexShader,fragmentShader:THREE.ShaderLib.lambert.fragmentShader,uniforms:{}} as unknown as THREE.WebGLProgramParametersWithUniforms;
  (mesh.material as THREE.Material).onBeforeCompile(shader,undefined as unknown as THREE.WebGLRenderer);
- assert.match(shader.vertexShader,/vFogDepth \*= fogScale/);
+ assert.match(shader.vertexShader,/vFogDepth \*= air\.x/);assert.match(shader.vertexShader,/cameraPosition\.y/,'the far hills sink from high views');
+ assert.match(shader.fragmentShader,/fogColor \* mix\( 1\.0, vAir\.y/);assert.match(shader.fragmentShader,/min\( airFog, airCap \)/);
 });

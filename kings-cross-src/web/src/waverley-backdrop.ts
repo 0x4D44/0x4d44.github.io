@@ -2,13 +2,13 @@
 //  1. Holyrood Park (Arthur's Seat, Salisbury Crags) east and south-east of the extent: SOURCED, the same Scottish Phase V 0.5 m DTM
 //     the scene's terrain uses (OGLv3), on a 32 m lattice (data/waverley-backdrop.json, tools/build-waverley-backdrop.ts). Its cover is
 //     ASSUMED: grass, gorse and bare crag inside an approximate park outline (HOLYROOD_PARK), a mottled roofscape outside it.
-//  2. An apron round the drawn ground (main extent and park patch): APRON m wide, from the edge's own height down to the world's flat
-//     ground, so no edge stands open to the sky (the pale-blue rims at the top of wv-overview were the background seen through the
-//     step between the terrain's low north edge and the flat plane at y = -0.2).
+//  2. A skirt round the drawn ground (main extent and park patch), from the edge's own height to the world's flat ground, so no edge
+//     stands open to the sky (the pale-blue rims at the top of wv-overview were the background seen through the step between the
+//     terrain's low north edge and the flat plane at y = -0.2).
 //  3. The far hills, ASSUMED silhouettes: smooth bumps at the SOURCED summit positions and heights (OS 1:50k, general knowledge) of the
-//     Braid, Blackford, Craiglockhart and Corstorphine hills and the Pentland front, 3-8 km out. Their fog runs over FAR_FOG of their
-//     depth, so they read as pale blue shapes on the horizon instead of vanishing in the 3 km haze (the haze is the scene's: weather
-//     that thickens it hides them too).
+//     Braid, Blackford, Craiglockhart and Corstorphine hills and the Pentland front, 3-8 km out. Their fog (FAR_AIR) runs over part of their
+//     depth and is capped, towards a darker shade of the fog colour, so they read as grey-blue shapes darker than the horizon sky
+//     instead of vanishing in the haze or glowing in it (weather that thickens the fog hides them).
 // One mesh, one draw. No bitmap textures.
 import * as THREE from 'three';
 import {createTerrain,buildTerrainMesh} from '../../core/terrain.ts';
@@ -35,14 +35,15 @@ export const FAR_HILLS=[
  {name:'Capelaw Hill',at:[55.8885,-3.2565],aod:454,r:1400},
  {name:'Craigmillar',at:[55.9260,-3.1400],aod:110,r:700},
 ] as const;
-/** ASSUMED: apron width (m); the far hills' fog depth factor; how far out the far hills are drawn (m, inside the camera's 9 km far plane). */
-/** ASSUMED: the scene's haze is the lowest layer of the air (station-weather.ts WAVERLEY_HAZE fades out between 100 and 300 m up), so a sight
- *  line to the upper hill runs partly above it: the park's fog depth is cut by up to HAZE_OVER.cut from HAZE_OVER.from to .to m up. */
-export const HAZE_OVER={from:20,to:190,cut:.45} as const;
-const hazeOver=(y:number)=>{const t=Math.min(1,Math.max(0,(y-HAZE_OVER.from)/(HAZE_OVER.to-HAZE_OVER.from)));return 1-HAZE_OVER.cut*t*t*(3-2*t);};
-export const APRON=320,FAR_FOG=.3,FAR_REACH=8600,FAR_STEP=200;
+/** ASSUMED, the air (round 1 score: the hills read lighter than the sky, as if lit from behind). Each part's fog: its depth scale, the most
+ *  it may veil (a cap), and the shade of the fog colour it veils towards (under 1: a hill stays darker and greyer than the horizon sky
+ *  behind it, a silhouette at night). The cap gives way to the full fog when the weather brings the fog nearer than FOG_RELAX (mist, rain). */
+export const PARK_AIR={depth:.6,cap:.45,shade:.85} as const,FAR_AIR={depth:.3,cap:.72,shade:.78} as const,FOG_RELAX=[1200,2000] as const;
+export const FAR_REACH=8600,FAR_STEP=200;
+/** The far hills sink into the ground as the camera climbs out of the haze layer (the landing view at 400 m sees the flat world's edge, not a horizon). */
+export const FAR_SINK=[100,300] as const;
 const GROUND_Y=-.2;
-const COLOURS={grass:[.36,.43,.22],gorse:[.37,.36,.2],crag:[.25,.22,.2],town:[.4,.39,.37],roof:[.3,.31,.33],apron:[.42,.41,.38],far:[.33,.38,.3]} as const;
+const COLOURS={grass:[.3,.38,.17],gorse:[.36,.33,.14],crag:[.22,.19,.17],town:[.3,.28,.26],roof:[.22,.23,.25],skirt:[.24,.24,.25],far:[.27,.31,.25]} as const;
 const hash=(x:number,z:number,k=0):number=>{let h=Math.imul(Math.round(x)^0x9e3779b9,0x85ebca6b)^Math.imul(Math.round(z)+k*7919,0xc2b2ae35);h^=h>>>15;h=Math.imul(h,0x2c1b3c6d);h^=h>>>12;return (h>>>0)/4294967296;};
 const pip=(x:number,z:number,p:readonly Pt[]):boolean=>{let yes=false;for(let i=0,j=p.length-1;i<p.length;j=i++)if((p[i][1]>z)!==(p[j][1]>z)&&x<(p[j][0]-p[i][0])*(z-p[i][1])/(p[j][1]-p[i][1])+p[i][0])yes=!yes;return yes;};
 const inside=(e:Extent,x:number,z:number,m=0)=>x>=e.x0-m&&x<=e.x1+m&&z>=e.z0-m&&z<=e.z1+m;
@@ -61,8 +62,10 @@ export function buildWaverleyBackdrop(ground:Pick<Terrain,'heightAt'|'extent'|'d
  const main=ground.extent,park=createTerrain(WAVERLEY_BACKDROP_FILE),pe=WAVERLEY_BACKDROP_EXTENT;
  const inMain=(x:number,z:number)=>inside(main,x,z);
  const field=(x:number,z:number)=>inMain(x,z)?ground.heightAt(x,z):park.heightAt(x,z);
- const pos:number[]=[],col:number[]=[],fog:number[]=[];
- const put=(x:number,y:number,z:number,c:readonly number[],f=1)=>{pos.push(x,y,z);col.push(c[0],c[1],c[2]);fog.push(f);};
+ const pos:number[]=[],col:number[]=[],nor:number[]=[],air:number[]=[];
+ const put=(x:number,y:number,z:number,c:readonly number[],n:readonly number[],a:{depth:number;cap:number;shade:number},far=0)=>{pos.push(x,y,z);col.push(c[0],c[1],c[2]);nor.push(n[0],n[1],n[2]);air.push(a.depth,a.cap,a.shade,far);};
+ // smooth shading: each vertex takes the ground's own normal (round 1 score: the hill read as facets)
+ const normal=(h:(x:number,z:number)=>number,x:number,z:number,d:number)=>{const nx=h(x-d,z)-h(x+d,z),nz=h(x,z-d)-h(x,z+d),l=Math.hypot(nx,2*d,nz);return [nx/l,2*d/l,nz/l];};
  // 1. the park patch: the quadtree mesh over the patch's extent, 16 m where it meets the main extent (whose edge is a 16 m lattice), less what the main ground draws
  const patch=buildTerrainMesh({extent:pe,heightAt:field,stepIn:(x0,z0,x1,z1)=>x0<=main.x1+16&&z0<=main.z1+16?16:32},{maxLeaf:64,tolerance:()=>.4,detail:(x,z,s)=>x<=main.x1+16&&z<=main.z1+16&&x+s>=main.x0&&z+s>=main.z0});
  const P=patch.positions,I=patch.indices;
@@ -70,40 +73,55 @@ export function buildWaverleyBackdrop(ground:Pick<Terrain,'heightAt'|'extent'|'d
   const r=hash(x,z,1);
   if(!pip(x,z,HOLYROOD_PARK)){const c=r<.55?COLOURS.roof:COLOURS.town,k=.85+hash(x,z,2)*.3;return [c[0]*k,c[1]*k,c[2]*k];}
   if(slope>38)return COLOURS.crag; // Salisbury Crags, the summit crags and Samson's Ribs (R-wv3-d2: dark rock faces)
-  const g=y>60&&r<.45?COLOURS.gorse:COLOURS.grass,k=.9+hash(x,z,3)*.2;return [g[0]*k,g[1]*k,g[2]*k];};
+  // R-wv3-d2: the gorse (green-gold in May) clothes the lower slopes and the Crags' foot, the grass the upper hill
+  const g=y<110&&r<.5?COLOURS.gorse:COLOURS.grass,k=.9+hash(x,z,3)*.2;return [g[0]*k,g[1]*k,g[2]*k];};
  const slopeAt=(x:number,z:number)=>{const dx=(field(x+16,z)-field(x-16,z))/32,dz=(field(x,z+16)-field(x,z-16))/32;return Math.atan(Math.hypot(dx,dz))*180/Math.PI;};
  for(let i=0;i<I.length;i+=3){const v=[I[i],I[i+1],I[i+2]];const cx=v.reduce((s,k)=>s+P[k*3],0)/3,cz=v.reduce((s,k)=>s+P[k*3+2],0)/3;
   if(cx>main.x0&&cx<main.x1&&cz>main.z0&&cz<main.z1)continue;
-  for(const k of v){const x=P[k*3],z=P[k*3+2],y=P[k*3+1];put(x,y,z,cover(x,z,y,slopeAt(x,z)),hazeOver(y));}}
- // 2. the apron round the union of the main extent and the patch, an outward strip along each outline edge sampled every 16 m, a fan at each convex corner
+  for(const k of v){const x=P[k*3],z=P[k*3+2],y=P[k*3+1];put(x,y,z,cover(x,z,y,slopeAt(x,z)),normal(field,x,z,16),PARK_AIR);}}
+ // 2. a skirt round the union of the main extent and the patch: a wall at each outline edge between the ground's edge and the world's flat
+ //    plane (y = -0.2), faced both ways. Where the edge lies below the plane (the north edge falls to -22 m) it closes the slot through
+ //    which wv-overview saw the sky; where it stands above, it is the ground's cut face. (Round 1's sloping apron lay under the plane and
+ //    showed through it as the pale rims and the flecks in the overview sky.)
  const outline:Pt[]=[[main.x0,main.z0],[main.x1,main.z0],[main.x1,pe.z0],[pe.x1,pe.z0],[pe.x1,pe.z1],[pe.x0,pe.z1],[pe.x0,main.z1],[main.x0,main.z1]];
- const out=(a:Pt,b:Pt):Pt=>{const dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz);return [dz/l,-dx/l];}; // the ring runs clockwise seen from above (x east, z south): the left normal points out
- const low=GROUND_Y-.3,A=COLOURS.apron;
- const quad=(p:Pt,q:Pt,np:Pt,nq:Pt)=>{const hp=field(...p),hq=field(...q),P2:Pt=[p[0]+np[0]*APRON,p[1]+np[1]*APRON],Q2:Pt=[q[0]+nq[0]*APRON,q[1]+nq[1]*APRON];
-  put(p[0],hp,p[1],A);put(q[0],hq,q[1],A);put(Q2[0],low,Q2[1],A);put(p[0],hp,p[1],A);put(Q2[0],low,Q2[1],A);put(P2[0],low,P2[1],A);};
- for(let i=0;i<outline.length;i++){const a=outline[i],b=outline[(i+1)%outline.length],n=out(a,b),len=Math.hypot(b[0]-a[0],b[1]-a[1]),steps=Math.max(1,Math.round(len/16));
-  for(let s=0;s<steps;s++){const p:Pt=[a[0]+(b[0]-a[0])*s/steps,a[1]+(b[1]-a[1])*s/steps],q:Pt=[a[0]+(b[0]-a[0])*(s+1)/steps,a[1]+(b[1]-a[1])*(s+1)/steps];quad(p,q,n,n);}
-  const c=outline[(i+1)%outline.length],m=out(c,outline[(i+2)%outline.length]),turn=n[0]*m[1]-n[1]*m[0];
-  if(turn>0){const h=field(...c);for(let k=0;k<4;k++){const t0=k/4,t1=(k+1)/4,d0=[n[0]*(1-t0)+m[0]*t0,n[1]*(1-t0)+m[1]*t0],d1=[n[0]*(1-t1)+m[0]*t1,n[1]*(1-t1)+m[1]*t1],l0=Math.hypot(d0[0],d0[1]),l1=Math.hypot(d1[0],d1[1]);
-   put(c[0],h,c[1],A);put(c[0]+d1[0]/l1*APRON,low,c[1]+d1[1]/l1*APRON,A);put(c[0]+d0[0]/l0*APRON,low,c[1]+d0[1]/l0*APRON,A);}}}
- // 3. the far hills: cells of a FAR_STEP lattice where a hill stands clear of the flat ground, outside the drawn ground and its apron
- const datum=ground.datumAod,drawn=(x:number,z:number)=>inside(main,x,z,APRON)||inside(pe,x,z,APRON);
+ const S=COLOURS.skirt,edgeAir={depth:1,cap:1,shade:1};
+ for(let i=0;i<outline.length;i++){const a=outline[i],b=outline[(i+1)%outline.length],len=Math.hypot(b[0]-a[0],b[1]-a[1]),steps=Math.max(1,Math.round(len/16));
+  const o=[(b[1]-a[1])/len,0,-(b[0]-a[0])/len],inn=[-o[0],0,-o[2]]; // the ring runs clockwise seen from above (x east, z south): o points out
+  for(let k=0;k<steps;k++){const p:Pt=[a[0]+(b[0]-a[0])*k/steps,a[1]+(b[1]-a[1])*k/steps],q:Pt=[a[0]+(b[0]-a[0])*(k+1)/steps,a[1]+(b[1]-a[1])*(k+1)/steps];
+   const hp=field(...p),hq=field(...q);if(Math.abs(hp-GROUND_Y)<.05&&Math.abs(hq-GROUND_Y)<.05)continue;
+   const P0=[p[0],hp,p[1]],Q0=[q[0],hq,q[1]],P1=[p[0],GROUND_Y,p[1]],Q1=[q[0],GROUND_Y,q[1]];
+   for(const [tri,n] of [[[P0,Q0,Q1,P0,Q1,P1],o],[[P0,Q1,Q0,P0,P1,Q1],inn]] as const)for(const v of tri)put(v[0],v[1],v[2],S,n,edgeAir);}}
+ // 3. the far hills: cells of a FAR_STEP lattice where a hill stands clear of the flat ground, outside the drawn ground
+ const datum=ground.datumAod,drawn=(x:number,z:number)=>inside(main,x,z,64)||inside(pe,x,z,64),fh=(x:number,z:number)=>farHillHeight(x,z,datum);
  const farCol=(x:number,z:number,y:number)=>{const k=.85+hash(x,z,5)*.2+Math.min(.15,y/2000);return [COLOURS.far[0]*k,COLOURS.far[1]*k,COLOURS.far[2]*k];};
  for(let x=-FAR_REACH;x<FAR_REACH;x+=FAR_STEP)for(let z=-FAR_REACH;z<FAR_REACH;z+=FAR_STEP){
   const c:Pt[]=[[x,z],[x+FAR_STEP,z],[x+FAR_STEP,z+FAR_STEP],[x,z+FAR_STEP]];
   if(c.some(([a,b])=>Math.hypot(a,b)>FAR_REACH||drawn(a,b)))continue;
-  const h=c.map(([a,b])=>farHillHeight(a,b,datum));if(Math.max(...h)<1)continue;
-  for(const t of [[0,2,1],[0,3,2]])for(const k of t)put(c[k][0],h[k],c[k][1],farCol(c[k][0],c[k][1],h[k]),FAR_FOG);}
+  const h=c.map(([a,b])=>fh(a,b));if(Math.max(...h)<1)continue;
+  for(const t of [[0,2,1],[0,3,2]])for(const k of t)put(c[k][0],h[k],c[k][1],farCol(c[k][0],c[k][1],h[k]),normal(fh,c[k][0],c[k][1],60),FAR_AIR,1);}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
- g.setAttribute('fogScale',new THREE.Float32BufferAttribute(fog,1));g.computeVertexNormals();
+ g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));g.setAttribute('air',new THREE.Float32BufferAttribute(air,4));
  const material=new THREE.MeshLambertMaterial({color:0xffffff,vertexColors:true});material.name='waverley-backdrop';
- material.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float fogScale;')
-  .replace('#include <fog_vertex>','#include <fog_vertex>\n#ifdef USE_FOG\n vFogDepth *= fogScale;\n#endif');};
- material.customProgramCacheKey=()=>'waverley-backdrop-fog';
+ material.onBeforeCompile=sh=>{
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 air;\nvarying vec2 vAir;')
+   .replace('#include <begin_vertex>','#include <begin_vertex>\n// the far hills sink as the camera climbs out of the haze (FAR_SINK)\ntransformed.y = mix( transformed.y, -1.0, air.w * smoothstep( '+FAR_SINK[0].toFixed(1)+', '+FAR_SINK[1].toFixed(1)+', cameraPosition.y ) );')
+   .replace('#include <fog_vertex>','#include <fog_vertex>\n#ifdef USE_FOG\n vFogDepth *= air.x;\n#endif\nvAir = air.yz;');
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 vAir;')
+   .replace('#include <fog_fragment>',`#ifdef USE_FOG
+ #ifdef FOG_EXP2
+  float airFog = 1.0 - exp( - fogDensity * fogDensity * vFogDepth * vFogDepth );
+  float airCap = 1.0;
+ #else
+  float airFog = smoothstep( fogNear, fogFar, vFogDepth );
+  float airCap = mix( 1.0, vAir.x, smoothstep( ${FOG_RELAX[0].toFixed(1)}, ${FOG_RELAX[1].toFixed(1)}, fogFar ) );
+ #endif
+ gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor * mix( 1.0, vAir.y, airCap < 1.0 ? 1.0 : 0.0 ), min( airFog, airCap ) );
+#endif`);};
+ material.customProgramCacheKey=()=>'waverley-backdrop-air';
  const mesh=new THREE.Mesh(g,material);mesh.name='waverley-backdrop-ground';mesh.frustumCulled=false;
  const group=new THREE.Group();group.name='waverley-backdrop';group.add(mesh);
  const groundAt=(x:number,z:number)=>{if(inMain(x,z))return ground.heightAt(x,z);if(inside(pe,x,z))return park.heightAt(x,z);
-  const far=farHillHeight(x,z,datum);return far>GROUND_Y?far:GROUND_Y;}; // the apron is a short ramp to the flat ground: the camera clamp takes the flat ground there
+  const far=farHillHeight(x,z,datum);return far>GROUND_Y?far:GROUND_Y;};
  let disposed=false;
  return {group,stats:{triangles:pos.length/9,drawCalls:1},extents:[{...pe}],groundAt,dispose(){if(disposed)return;disposed=true;group.removeFromParent();g.dispose();material.dispose();}};
 }

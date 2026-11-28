@@ -29,10 +29,15 @@ export function leafColour(r:number,s:number,col:THREE.Color):THREE.Color{
  const [a,b,c]=LEAF_PALETTE[k].rgb,m=.88+s*.24;return col.setRGB(a*m,b*m,c*m,THREE.SRGBColorSpace);
 }
 /** The crown's shape per tree, from seeds in [0, 1): its two horizontal radii 0.82-1 of the placed crown (never wider: the placed crown
- *  is what clears the walls), its depth 0.9-1.2 of the placed depth, and a lean of up to CROWN_LEAN radians. */
-export const CROWN_LEAN=.12;
+ *  is what clears the walls), its depth 0.85-1.3 of the placed depth, and a lean of up to CROWN_LEAN radians. One tree in TALL_NARROW.share
+ *  (round 1 score: R-wv3-a has birch and poplar shapes among the round crowns) is a tall narrow crown instead: TALL_NARROW.width of the
+ *  radius, TALL_NARROW.depth of the depth. ASSUMED. */
+export const CROWN_LEAN=.12,TALL_NARROW={share:.15,width:[.5,.62],depth:[1.45,1.75]} as const;
 export function crownShape(a:number,b:number,c:number,d:number):{sx:number;sz:number;sy:number;lean:THREE.Euler}{
- return {sx:.82+a*.18,sz:.82+b*.18,sy:.9+c*.3,lean:new THREE.Euler((d-.5)*2*CROWN_LEAN,0,(a-.5)*2*CROWN_LEAN)};
+ const lean=new THREE.Euler((d-.5)*2*CROWN_LEAN,0,(a-.5)*2*CROWN_LEAN);
+ if(c>=1-TALL_NARROW.share){const t=(c-(1-TALL_NARROW.share))/TALL_NARROW.share,w=TALL_NARROW.width,h=TALL_NARROW.depth;
+  return {sx:w[0]+a*(w[1]-w[0]),sz:w[0]+b*(w[1]-w[0]),sy:h[0]+t*(h[1]-h[0]),lean:new THREE.Euler(lean.x/3,0,lean.z/3)};}
+ return {sx:.82+a*.18,sz:.82+b*.18,sy:.85+c/(1-TALL_NARROW.share)*.45,lean};
 }
 /** Trunk radius (m) for a tree's height: a mature park tree is some 0.5-0.8 m across at 10-14 m (ASSUMED), so the trunk shows under the crown. */
 export const trunkRadius=(height:number)=>.12+height*.026;
