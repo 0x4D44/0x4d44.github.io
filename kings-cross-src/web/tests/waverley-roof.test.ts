@@ -34,9 +34,9 @@ test('Waverley roof S1/S2: purlins between the fold rafters under the glass, fur
  let top=0,over=0;
  for(let i=0;i<rails.positions.length;i+=3){const [x,y,z]=rails.positions.slice(i,i+3);if(x>0&&x<36&&z>0&&z<24)top=Math.max(top,y);if(y>roofHeight(x)+.5&&x>13+.01&&x<23-.01&&z>6+.01&&z<18-.01)over++;}
  assert.ok(Math.abs(top-(P.gutter+R.height))<1e-6,`handrail top ${top}`);assert.equal(over,0,'no rail over the hole');
- // Gable ribs stand just outside the outline: some corner at x < 0 or z < 0 by up to ribOut + ribDepth.
+ // Gable ribs stand just outside the outline, ribOut proud of it.
  const out=[];for(let i=0;i<rails.positions.length;i+=3){const [x,,z]=rails.positions.slice(i,i+3);if(x<0||z<0||x>36||z>24)out.push(Math.max(-x,-z,x-36,z-24));}
- assert.ok(out.length>100&&Math.max(...out)<=R.ribOut+R.ribDepth+1e-6,`${out.length} rib corners outside the outline, at most ${Math.max(...out)} m`);
+ assert.ok(out.length>100&&Math.max(...out)<=R.ribOut+1e-6,`${out.length} rib corners outside the outline, at most ${Math.max(...out)} m`);
  assert.ok(rails.triangles<6000,`${rails.triangles} rail triangles on a 36 x 24 m fixture`);
 });
 test('Waverley roof S1/S2 round 2: purlins and rails stop clear of a slanting edge, not only of a square one (wv-waverley-bridge-east)',()=>{
@@ -51,5 +51,5 @@ test('Waverley roof S1/S2 round 2: purlins and rails stop clear of a slanting ed
   if(isPurlin&&Math.min(t,P.pitch/2-t)<.1)continue;if(!isPurlin&&!inside([x,z]))continue; // fold rafters and the gable ribs outside the outline
   n++;assert.ok(clearance([x,z])>=U.edge-.06,`${isPurlin?'purlin':'rail'} corner (${x.toFixed(2)}, ${z.toFixed(2)}) only ${clearance([x,z]).toFixed(2)} m from an edge`);
  }
- assert.ok(n>500,`${n} corners checked`);
+ assert.ok(n>300,`${n} corners checked`); // round 4: members are fewer faces (plates; purlins without top and ends)
 });

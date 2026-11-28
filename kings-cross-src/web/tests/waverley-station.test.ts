@@ -295,7 +295,7 @@ test('W1 roof S1/S2: the cassettes hide the slopes behind them, milky white glaz
  for(const c of [um.color,um.emissive]){const v=[c.r*pane[0],c.g*pane[1],c.b*pane[2]];assert.ok(Math.max(...v)/Math.min(...v)<1.05,`underside ${v.map(n=>n.toFixed(3))} is grey`);}
  const runners=meshOf(s.roof,'waverley-roof-runners').material as THREE.MeshLambertMaterial;assert.ok(runners.color.r>.8&&runners.color.b>.8,'white-painted rafters and purlins');
  assert.ok(runners.color.r>=runners.color.b&&runners.emissive.getHex()===0x2a2c2e,'warm white with the ironwork\'s glow, so the purlins do not read slate blue from below');
- const rails=meshOf(s.roof,'waverley-roof-rails');assert.ok(rails.geometry.index!.count/3>5000,'furrow rails and gable ribs are drawn');
+ const rails=meshOf(s.roof,'waverley-roof-rails');assert.ok(rails.geometry.index!.count/3>2000,'furrow rails and gable ribs are drawn (round 4: single plates, within the station budget)');
  s.dispose();
 });
 

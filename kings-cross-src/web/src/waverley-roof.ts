@@ -32,10 +32,11 @@ export const WAVERLEY_ROOF_STRIP_LIFT=.03;
  *  R-wv1-b3's light secondary members are: at 0.1 x 0.2 m they read as heavy pale bars from wv-waverley-bridge-east (round 2). ASSUMED sizes and count, read off R-wv1-b3; no published figure. */
 export const WAVERLEY_ROOF_PURLINS={perSlope:4,width:.06,depth:.12,gap:.05,edge:.6} as const;
 /** On top of the roof (R-wv1-a: rails and gantries in the furrows): a handrail each side of every gutter walkway, `inset` in from the band's
- *  edge, `height` over the gutter, posts every `post` m; and the ribbed cladding of the gable ends (R-wv1-a): vertical ribs every `rib` m
- *  round the outline, `ribWidth` x `ribDepth` (m) and standing `ribOut` proud of it, from `ribBottom` (the fascia's foot) up to the glazing.
- *  ASSUMED sizes from those photos. */
-export const WAVERLEY_ROOF_RAILS={inset:.1,height:1.1,post:4.5,bar:.05,rib:.9,ribWidth:.06,ribDepth:.04,ribOut:.03,ribBottom:7.9} as const;
+ *  edge, `height` over the gutter, posts at most `post` m apart; and the ribbed cladding of the gable ends (R-wv1-a): vertical ribs every
+ *  `rib` m along the gable edges, `ribWidth` wide and standing `ribOut` proud of the outline, from `ribBottom` (the fascia's foot) up to the
+ *  glazing. Rails, posts and ribs are single two-sided plates. ASSUMED sizes from those photos; the post and rib spacing are set by the
+ *  station's 240,000-triangle budget (round 4), not by a photograph. */
+export const WAVERLEY_ROOF_RAILS={inset:.1,height:1.1,post:9,bar:.05,rib:1.2,ribWidth:.06,ribOut:.03,ribBottom:7.9} as const;
 /** The roof's height (y) at east coordinate x: gutter at each furrow, ridge midway, straight slopes. */
 export function roofHeight(x:number,profile:RidgeRoofProfile=WAVERLEY_ROOF_PROFILE):number{
  const half=profile.pitch/2,t=((x-profile.phase)%profile.pitch+profile.pitch)%profile.pitch;return profile.gutter+profile.rise*(1-Math.abs(t-half)/half);
@@ -99,6 +100,8 @@ export function ridgeRoofBatches(outer:readonly Pt[],holes:readonly (readonly Pt
  const glass=new Batch(),ribs=new Batch(),solid=new Batch(),rails=new Batch(),rings=[clean(outer),...holes.map(clean)],points=rings.flat(),half=profile.pitch/2;
  if(rings[0].length<3)return {glass,ribs,solid,rails};
  const height=(x:number):number=>roofHeight(x,profile);
+ // Each strip's pieces, gathered per band and drawn after the glazing as few quads as the band allows (below).
+ const bandPieces=new Map<string,{a:number;b:number;polys:Pt[][]}>(),glassPieces=new Map<string,{a:number;b:number;polys:Pt[][]}>();
  const faces=THREE.ShapeUtils.triangulateShape(rings[0].map(p=>new THREE.Vector2(...p)),rings.slice(1).map(r=>r.map(p=>new THREE.Vector2(...p))));
  for(const face of faces){
   const triangle=face.map(i=>points[i]),lo=Math.min(...triangle.map(p=>p[0])),hi=Math.max(...triangle.map(p=>p[0]));
@@ -108,19 +111,34 @@ export function ridgeRoofBatches(outer:readonly Pt[],holes:readonly (readonly Pt
    let pieces=[clip(clip(triangle,x0,true),x0+half,false)];
    for(const cut of cutouts)pieces=pieces.flatMap(p=>p.length<3?[]:subtractConvex(p,cut));
    for(const poly of pieces){
-   for(let i=1;i+1<poly.length;i++){
-    const pts=[poly[0],poly[i],poly[i+1]] as [Pt,Pt,Pt];
-    glass.tri(...pts.map(p=>[p[0],height(p[0]),p[1]] as V3) as [V3,V3,V3],pts,[0,1,0]);
-   }
+   if(poly.length>=3){const key=`g${k}`;if(!glassPieces.has(key))glassPieces.set(key,{a:x0,b:x0+half,polys:[]});glassPieces.get(key)!.polys.push(poly);}
    // The solid strips over this half pitch: the gutter band at its furrow end, the capping at its ridge end (k even rises from a furrow).
    const rising=((k%2)+2)%2===0,[g0,g1]=rising?[x0,x0+bands.gutter]:[x0+half-bands.gutter,x0+half],[r0,r1]=rising?[x0+half-bands.ridge,x0+half]:[x0,x0+bands.ridge];
    for(const [a,b]of [[g0,g1],[r0,r1]]){
     const band=clip(clip(poly,a,true),b,false);
-    for(let i=1;i+1<band.length;i++){const pts=[band[0],band[i],band[i+1]] as [Pt,Pt,Pt];solid.tri(...pts.map(p=>[p[0],height(p[0])+WAVERLEY_ROOF_STRIP_LIFT,p[1]] as V3) as [V3,V3,V3],pts,[0,1,0]);}
+    if(band.length>=3){const key=`${a}`;if(!bandPieces.has(key))bandPieces.set(key,{a,b,polys:[]});bandPieces.get(key)!.polys.push(band);}
    }
    }
   }
  }
+ // A band is a plane: where its outline is straight across it, one quad a run (the runs at its two edges paired) covers exactly what
+ // its clipped pieces do, at a fraction of their triangles; the areas are compared, and any band they do not match keeps its pieces.
+ // The glazing of each half pitch is merged the same way (UVs stay plan metres).
+ const merge=(pieces:Map<string,{a:number;b:number;polys:Pt[][]}>,to:Batch,up:number):void=>{
+  const lift=(p:Pt):V3=>[p[0],height(p[0])+up,p[1]];
+  const one=(a:number,b:number,polys:Pt[][],split:boolean):void=>{
+   const area=polys.reduce((s,q)=>s+Math.abs(area2(q))/2,0),ra=footprintRuns(outer,blockedAll,a),rb=footprintRuns(outer,blockedAll,b);
+   const quads=ra.length===rb.length&&ra.every((r,i)=>r[1]>rb[i][0]&&rb[i][1]>r[0])?ra.map((r,i):Pt[]=>[[a,r[0]],[b,rb[i][0]],[b,rb[i][1]],[a,r[1]]]):undefined;
+   if(quads&&Math.abs(quads.reduce((s,q)=>s+Math.abs(area2(q))/2,0)-area)<=1e-6*Math.max(1,area)){for(const q of quads)to.poly(q.map(lift),q,{facing:[0,1,0]});return;}
+   // A corner of the outline inside the band: try again between each pair of corner x's, then fall back to the clipped pieces.
+   const xs=split?[...new Set(cornerXs.filter(x=>x>a+1e-6&&x<b-1e-6))].sort((u,v)=>u-v):[];
+   if(xs.length){const cuts=[a,...xs,b];for(let i=0;i+1<cuts.length;i++)one(cuts[i],cuts[i+1],polys.map(q=>clip(clip(q,cuts[i],true),cuts[i+1],false)).filter(q=>q.length>=3),false);return;}
+   for(const band of polys)for(let i=1;i+1<band.length;i++){const pts=[band[0],band[i],band[i+1]] as [Pt,Pt,Pt];to.tri(...pts.map(lift) as [V3,V3,V3],pts,[0,1,0]);}
+  };
+  for(const {a,b,polys}of pieces.values())one(a,b,polys,true);
+ };
+ const blockedAll=[...holes,...cutouts],cornerXs=[...rings.flat(),...cutouts.flat()].map(p=>p[0]);
+ merge(glassPieces,glass,0);merge(bandPieces,solid,WAVERLEY_ROOF_STRIP_LIFT);
  const lo=Math.min(...rings[0].map(p=>p[0])),hi=Math.max(...rings[0].map(p=>p[0]));
  // Ridge and gutter runners terminate 0.3 m inside the footprint/hole/bridge edge (so a runner's corner never pokes past a slanting edge), rather than bridging
  // the central building. Fine cassette bars remain in the existing KX texture.
@@ -138,16 +156,17 @@ export function ridgeRoofBatches(outer:readonly Pt[],holes:readonly (readonly Pt
  };
  for(let k=Math.ceil((lo-profile.phase)/step);profile.phase+k*step<hi;k++){
   const x=profile.phase+k*step,fold=k%U.perSlope===0,[w,h,gap]=fold?[WAVERLEY_FOLD_RAFTER[0],WAVERLEY_FOLD_RAFTER[1],0]:[U.width,U.depth,U.gap];
-  for(const [z0,z1]of fold?footprintRuns(outer,blocked,x):insetRuns(x))if(z1-z0>.8)ribs.box([x,height(x)-gap-h/2,(z0+z1)/2],[w,h,z1-z0-.6]);
+  for(const [z0,z1]of fold?footprintRuns(outer,blocked,x):insetRuns(x))if(z1-z0>.8)ribs.box([x,height(x)-gap-h/2,(z0+z1)/2],[w,h,z1-z0-.6],{skip:['+y','+z','-z']}); // top under the glass and ends never seen
  }
  // The furrow walkways' handrails: a rail and its posts each side of every gutter, 0.3 m clear of the footprint's, a hole's or a bridge's edge.
  for(let k=Math.ceil((lo-profile.phase)/profile.pitch);profile.phase+k*profile.pitch<hi;k++)for(const side of [-1,1]){
   const x=profile.phase+k*profile.pitch+side*(bands.gutter-R.inset),top=profile.gutter+R.height,foot=height(x)+WAVERLEY_ROOF_STRIP_LIFT;
   for(const [z0,z1]of insetRuns(x)){
    if(z1-z0<=.8)continue;
-   rails.box([x,top-R.bar/2,(z0+z1)/2],[R.bar,R.bar,z1-z0-.6],{skip:['-y']});
-   const n=Math.max(1,Math.round((z1-z0-.6)/R.post));
-   for(let i=0;i<=n;i++)rails.box([x,(foot+top-R.bar)/2,z0+.3+(z1-z0-.6)*i/n],[R.bar,top-R.bar-foot,R.bar],{skip:['+y','-y']});
+   // Flat plates, one quad each (the rails' material is two-sided): the rail a vertical strip, each post a vertical strip across it.
+   const za=z0+.3,zb=z1-.3;rails.poly([[x,top-R.bar,za],[x,top-R.bar,zb],[x,top,zb],[x,top,za]]);
+   const n=Math.max(1,Math.round((zb-za)/R.post));
+   for(let i=0;i<=n;i++){const z=za+(zb-za)*i/n;rails.poly([[x,foot,z-R.bar/2],[x,foot,z+R.bar/2],[x,top-R.bar,z+R.bar/2],[x,top-R.bar,z-R.bar/2]]);}
   }
  }
  // The gable ends' ribbed cladding: vertical ribs just outside each outline edge, none where a bridge passes over the edge.
@@ -155,14 +174,16 @@ export function ridgeRoofBatches(outer:readonly Pt[],holes:readonly (readonly Pt
  for(let i=0;i<ring.length;i++){
   const a=ring[i],b=ring[(i+1)%ring.length],len=Math.hypot(b[0]-a[0],b[1]-a[1]);if(len<R.rib)continue;
   const d:Pt=[(b[0]-a[0])/len,(b[1]-a[1])/len],mid:Pt=[(a[0]+b[0])/2,(a[1]+b[1])/2];let nrm:Pt=[d[1],-d[0]];
+  // Gable ends only: an edge that crosses the ridges (within 45 degrees of east-west). One running with them is a level eaves.
+  if(Math.abs(d[0])<Math.SQRT1_2)continue;
   if(inside([mid[0]+nrm[0]*.05,mid[1]+nrm[1]*.05],ring))nrm=[-nrm[0],-nrm[1]];
-  const off=R.ribOut+R.ribDepth/2,rotY=Math.atan2(-d[1],d[0]),n=Math.floor(len/R.rib);
-  // The rib's face against the fascia is never seen: its local +z is world (-d.z, d.x).
-  const back=-d[1]*nrm[0]+d[0]*nrm[1]>0?'-z':'+z';
+  // Each rib is its outer face only, one quad `ribOut` proud of the outline: the darker aluminium stripe on the paler fascia.
+  const off=R.ribOut,w=R.ribWidth/2,n=Math.floor(len/R.rib);
   for(let j=0;j<n;j++){
    const s=(j+.5)*len/n,p:Pt=[a[0]+d[0]*s+nrm[0]*off,a[1]+d[1]*s+nrm[1]*off],top=height(p[0]);
    if(top-R.ribBottom<.15||cutouts.some(c=>inside(p,clean(c))))continue;
-   rails.box([p[0],(R.ribBottom+top)/2,p[1]],[R.ribWidth,top-R.ribBottom,R.ribDepth],{rotY,skip:['+y','-y',back]});
+   const q0:Pt=[p[0]-d[0]*w,p[1]-d[1]*w],q1:Pt=[p[0]+d[0]*w,p[1]+d[1]*w];
+   rails.poly([[q0[0],R.ribBottom,q0[1]],[q1[0],R.ribBottom,q1[1]],[q1[0],height(q1[0]),q1[1]],[q0[0],height(q0[0]),q0[1]]],undefined,{facing:[nrm[0],0,nrm[1]]});
   }
  }
  return {glass,ribs,solid,rails};
