@@ -4,11 +4,12 @@
 // (11 m to the roof, about the shed's ridge in R-wv1-a, so the block closes the roof's hole and needs no valance). The elevation is read
 // off R-wv1-b3 (the block's sandstone flank by the cab road: a dark plinth, pilasters, a moulded cornice) and R-wv1-a3 (rows of windows
 // seen from the Scott Monument, a balustraded roof line). Bay width, window sizes, plinth and cornice depths are ASSUMED, scaled from
-// those photographs. The booking hall and its dome are waverley-booking-hall.ts; the block's flat roof leaves their well open for the
-// hall's glazed lantern.
+// those photographs. The booking hall and its dome are waverley-booking-hall.ts; the block's roof (hipped slate round a lead deck,
+// pitchedRoof) leaves their well open for the hall's glazed lantern.
+import * as THREE from 'three';
 import type {Pt} from '../../core/geo.ts';
 import type {WaverleyArea} from '../../core/waverley-data.ts';
-import {Batch,rgb} from './materials.ts';
+import {Batch,rgb,windowNight} from './materials.ts';
 import type {Rgb,V3} from './materials.ts';
 import {cleanRing,fillSurface} from './waverley-mesh.ts';
 
@@ -31,42 +32,72 @@ export const WAVERLEY_BLOCK={
   *  the wall face; a 0.15 m plinth, square balusters 0.12 m every 0.3 m, a 0.12 m coping 0.35 m wide, a pier every 4 balusters' bay.
   *  ASSUMED sizes, scaled from R-wv1-a3. */
  parapetHeight:.85,parapetSetback:.15,parapetBase:.15,baluster:.12,balusterEvery:.3,coping:.12,copingWidth:.35,
+ /** Dressings that give the elevation its shadow lines (R-wv1-b3, ASSUMED sizes): rusticated ground floor, a channel every 0.5 m, 0.05 m
+  *  high; a sill under every window (0.3 m wider, 0.12 m high, 0.15 m proud); a hood cornice over the ground and first floor windows (0.5 m
+  *  wider, 0.18 m high, 0.22 m proud); a frieze 0.4 m deep under the cornice, 0.06 m proud, with modillions (0.16 x 0.24 m, 0.26 m proud)
+  *  three a bay. */
+ rustEvery:.5,rustHeight:.05,sill:[.3,.12,.15] as const,hood:[.5,.18,.22] as const,frieze:.4,friezeDepth:.06,modillion:[.16,.24,.26] as const,modillionsPerBay:3,
+ /** Entrances (R-wv1-b3: deep dark doorways under an entablature): the opening 1.8 x 3.2 m, dark, 0.1 m proud of the plinth; an
+  *  entablature 0.6 m wider, 0.4 m high, 0.35 m proud over it (ASSUMED). */
+ doorWidth:1.8,doorTop:3.2,doorHood:[.6,.4,.35] as const,
+ /** The roof (R-wv1-a3: dark slate roofs, hipped, round the hall's well; HES's "flat-roofed" is read as the lead deck round the well):
+  *  hipped spans of at most 11.5 m, pitched 30 degrees, capped at 3.4 m (a flat crown beyond), their eaves on the wall face
+  *  (the parapet hides the foot of the slope), and a lead deck 1 m wide round the well. ASSUMED, scaled from R-wv1-a3. */
+ roofSpan:11.5,roofPitch:30,roofRise:3.4,eavesInset:0,deck:1,
 } as const;
 /** Sandstone (R-wv1-b3's pale buff, not orange-brown), a darker plinth and the dressings' paler stone. These are the colours as seen: the
  *  block's material divides out the stone texture's own average (waverley-station.ts), so the texture adds only its coursing. ASSUMED shades. */
 /** The block's wall height over its base: the three storeys (ASSUMED heights, HES count). */
 export const WAVERLEY_BLOCK_HEIGHT=WAVERLEY_BLOCK.storeys.reduce((a,b)=>a+b,0);
-export const WAVERLEY_BLOCK_PAINT={wall:0xc9bb98,plinth:0x8f846f,dressing:0xd8ccad} as const;
+export const WAVERLEY_BLOCK_PAINT={wall:0xc9bb98,plinth:0x8f846f,dressing:0xd8ccad,channel:0x8a7c62,doorway:0x241e19} as const;
 export interface WaverleyBlockBatches {stone:Batch;windows:Batch;top:Batch}
-/** The block's walls, dressings and windows from its footprint, standing on `base` (y), WAVERLEY_BLOCK_HEIGHT tall; its flat roof is
- *  left open over `wells` (the booking hall's light well, waverley-booking-hall.ts). */
+/** The block's walls, dressings and windows from its footprint, standing on `base` (y), WAVERLEY_BLOCK_HEIGHT tall; its roof (eaves just
+ *  over that height) is left open over `wells` (the booking hall's light well, waverley-booking-hall.ts). */
 export function centralBlockBatches(area:Pick<WaverleyArea,'outer'>,base:number,wells:readonly (readonly Pt[])[]=[]):WaverleyBlockBatches{
  const B=WAVERLEY_BLOCK,stone=new Batch({colored:true}),windows=new Batch(),top=new Batch(),r=cleanRing(area.outer),h=WAVERLEY_BLOCK_HEIGHT;
  const floors=B.storeys.map((_,i)=>B.storeys.slice(0,i).reduce((a,b)=>a+b,0));
- const wall=rgb(WAVERLEY_BLOCK_PAINT.wall),plinth=rgb(WAVERLEY_BLOCK_PAINT.plinth),dressing=rgb(WAVERLEY_BLOCK_PAINT.dressing);
+ const wall=rgb(WAVERLEY_BLOCK_PAINT.wall),plinth=rgb(WAVERLEY_BLOCK_PAINT.plinth),dressing=rgb(WAVERLEY_BLOCK_PAINT.dressing),channel=rgb(WAVERLEY_BLOCK_PAINT.channel),doorway=rgb(WAVERLEY_BLOCK_PAINT.doorway);
  let signed=0;for(let i=0;i<r.length;i++){const p=r[i],q=r[(i+1)%r.length];signed+=p[0]*q[1]-q[0]*p[1];}
  const sink=base-.15,y=(v:number):number=>base+v;
  for(let i=0;i<r.length;i++){
   const a=r[i],b=r[(i+1)%r.length],len=Math.hypot(b[0]-a[0],b[1]-a[1]);if(len<.5)continue;
   const d:Pt=[(b[0]-a[0])/len,(b[1]-a[1])/len],out:Pt=signed>0?[d[1],-d[0]]:[-d[1],d[0]],at=(s:number,off:number,yy:number):V3=>[a[0]+d[0]*s+out[0]*off,yy,a[1]+d[1]*s+out[1]*off];
-  const rotY=Math.atan2(-d[1],d[0]);
+  // A box's local +z is out of the wall on a clockwise footprint; its face against the wall (`back`) is hidden and left out.
+  const rotY=Math.atan2(-d[1],d[0]),back=signed>0?'+z':'-z';
   // The wall face itself, from the foundation to the top.
   stone.poly([at(0,0,sink),at(len,0,sink),at(len,0,y(h)),at(0,0,y(h))],[[0,0],[len,0],[len,h+.15],[0,h+.15]],{facing:[out[0],0,out[1]],color:wall});
   // Plinth, string course and cornice: bands along the whole face, proud of it (boxes long axis along d).
   // Proud boxes start at the wall face, never inside it: the booking hall's west wall stands 0.03 m inside this one (OSM).
-  const band=(y0:number,y1:number,depth:number,color:Rgb,extra=0):void=>{const c=at(len/2,depth/2,(y0+y1)/2);stone.box(c,[len+2*extra,y1-y0,depth],{rotY,color});};
+  const band=(y0:number,y1:number,depth:number,color:Rgb,extra=0):void=>{const c=at(len/2,depth/2,(y0+y1)/2);stone.box(c,[len+2*extra,y1-y0,depth],{rotY,color,skip:[back]});};
   band(sink,y(B.plinth),B.plinthDepth,plinth);for(const f of floors.slice(1))band(y(f-B.stringHeight/2),y(f+B.stringHeight/2),B.stringDepth,dressing);// The cornice stands 0.04 m over the block's flat top, so its top face is not coplanar with it.
   band(y(h-B.cornice),y(h+.04),B.corniceDepth,dressing,B.corniceDepth);
   // Bays: pilasters between them, a window per storey in each (a door instead on every third ground-floor bay).
   const n=Math.max(1,Math.round(len/B.bay)),w=len/n;
-  for(let k=0;k<=n;k++){const s=Math.min(len-B.pilasterWidth/2,Math.max(B.pilasterWidth/2,k*w));stone.box(at(s,B.pilasterDepth/2,(y(B.plinth)+y(h-B.cornice))/2),[B.pilasterWidth,h-B.cornice-B.plinth,B.pilasterDepth],{rotY,color:dressing});}
+  for(let k=0;k<=n;k++){const s=Math.min(len-B.pilasterWidth/2,Math.max(B.pilasterWidth/2,k*w));stone.box(at(s,B.pilasterDepth/2,(y(B.plinth)+y(h-B.cornice))/2),[B.pilasterWidth,h-B.cornice-B.plinth,B.pilasterDepth],{rotY,color:dressing,skip:[back,'+y','-y']});}
+  // Rusticated ground floor: dark channels along the face, under the pilasters, windows and doors.
+  for(let yy=B.plinth+B.rustEvery;yy<B.storeys[0]-B.stringHeight;yy+=B.rustEvery)stone.poly([at(0,.012,y(yy)),at(len,.012,y(yy)),at(len,.012,y(yy+B.rustHeight)),at(0,.012,y(yy+B.rustHeight))],[[0,0],[len,0],[len,.05],[0,.05]],{facing:[out[0],0,out[1]],color:channel});
+  // The frieze under the cornice, and its modillions.
+  band(y(h-B.cornice-B.frieze),y(h-B.cornice),B.friezeDepth,dressing);
+  const mods=n*B.modillionsPerBay,[mw,mh,md]=B.modillion;
+  for(let k=0;k<mods;k++)stone.box(at((k+.5)*len/mods,md/2,y(h-B.cornice-mh/2)),[mw,mh,md],{rotY,color:dressing,skip:['+y','+x','-x',back]});
   for(let k=0;k<n;k++){
    const s=(k+.5)*w;if(w<B.windowWidth+B.pilasterWidth+.2)continue;
    const door=k%B.doorEvery===1;
-   for(const [y0,y1,lift]of floors.map((f,i)=>i===0&&door?[0,B.doorHeight,B.doorLift]:[f+B.sills[i],f+B.sills[i]+B.windowHeights[i],B.windowLift])){
-    if(y1>h-B.cornice-.1)continue;
-    const s0=s-B.windowWidth/2,s1=s+B.windowWidth/2;
+   for(const [i,f]of floors.entries()){
+    const y0=f+B.sills[i],y1=y0+B.windowHeights[i];
+    if(y1>h-B.cornice-B.frieze-.1)continue;
+    if(i===0&&door){
+     // An entrance: a dark doorway clear of the plinth, an entablature over it.
+     const d0=s-B.doorWidth/2,d1=s+B.doorWidth/2,[hw,hh,hd]=B.doorHood;
+     stone.poly([at(d0,B.doorLift,y(0)),at(d1,B.doorLift,y(0)),at(d1,B.doorLift,y(B.doorTop)),at(d0,B.doorLift,y(B.doorTop))],[[0,0],[1,0],[1,1],[0,1]],{facing:[out[0],0,out[1]],color:doorway});
+     stone.box(at(s,hd/2,y(B.doorTop+hh/2)),[B.doorWidth+hw,hh,hd],{rotY,color:dressing,skip:[back]});
+     continue;
+    }
+    const s0=s-B.windowWidth/2,s1=s+B.windowWidth/2,lift=B.windowLift;
     windows.poly([at(s0,lift,y(y0)),at(s1,lift,y(y0)),at(s1,lift,y(y1)),at(s0,lift,y(y1))],[[0,0],[1.4,0],[1.4,2.6],[0,2.6]],{facing:[out[0],0,out[1]]});
+    // A sill under it; a hood cornice over the lower two floors' windows.
+    const [sw,sh,sd]=B.sill;stone.box(at(s,sd/2,y(y0-sh/2)),[B.windowWidth+sw,sh,sd],{rotY,color:dressing,skip:['-y',back]});
+    if(i<2){const [hw,hh,hd]=B.hood;stone.box(at(s,hd/2,y(y1+.08+hh/2)),[B.windowWidth+hw,hh,hd],{rotY,color:dressing,skip:[back]});}
    }
   }
   // The parapet: plinth, balusters and coping, standing on the cornice's top, set back from the face.
@@ -77,11 +108,41 @@ export function centralBlockBatches(area:Pick<WaverleyArea,'outer'>,base:number,
    stone.box([mid[0],yc-B.coping/2,mid[2]],[inner,B.coping,B.copingWidth],{rotY,color:dressing});
    const m=Math.max(1,Math.round(inner/B.balusterEvery));
    for(let k=0;k<m;k++){const s=P+(k+.5)*inner/m,c=at(s,-P,0),pier=k%5===0;
-    stone.box([c[0],(yb+B.parapetBase+yc-B.coping)/2,c[2]],pier?[.3,yc-B.coping-yb-B.parapetBase,.3]:[B.baluster,yc-B.coping-yb-B.parapetBase,B.baluster],{rotY,color:dressing,skip:['+y','-y']});}
+    stone.box([c[0],(yb+B.parapetBase+yc-B.coping)/2,c[2]],pier?[.3,yc-B.coping-yb-B.parapetBase,.3]:[B.baluster,yc-B.coping-yb-B.parapetBase,B.baluster],{rotY,color:dressing,skip:pier?['+y','-y']:['+y','-y','+x','-x']});}
   }
  }
- fillSurface(top,r,wells,()=>y(h));
+ if(!pitchedRoof(top,r,wells,y(h)+.03))fillSurface(top,r,wells,()=>y(h));
  return {stone,windows,top};
+}
+/** The block's roof on its (rectangular) footprint `r`, eaves at `ye`: a lead deck round the one well, and round it four rectangles
+ *  (south and north across the whole block, west and east of the deck), each hipped in spans of at most WAVERLEY_BLOCK.roofSpan with
+ *  their ridges along the rectangle's long side. False (and nothing drawn) for a footprint that is not a rectangle. */
+function pitchedRoof(top:Batch,r:readonly Pt[],wells:readonly (readonly Pt[])[],ye:number):boolean{
+ const B=WAVERLEY_BLOCK;if(r.length!==4||wells.length>1)return false;
+ const o=r[0],T:Pt=[r[1][0]-o[0],r[1][1]-o[1]],S:Pt=[r[3][0]-o[0],r[3][1]-o[1]],lt=Math.hypot(...T),ls=Math.hypot(...S);
+ if(Math.abs(T[0]*S[0]+T[1]*S[1])/(lt*ls)>.02)return false;
+ const tu:Pt=[T[0]/lt,T[1]/lt],su:Pt=[S[0]/ls,S[1]/ls],P=(s:number,t:number,yy:number):V3=>[o[0]+su[0]*s+tu[0]*t,yy,o[1]+su[1]*s+tu[1]*t];
+ const tan=Math.tan(B.roofPitch*Math.PI/180),e=B.eavesInset;
+ const hip=(s0:number,s1:number,t0:number,t1:number):void=>{
+  const ds=s1-s0,dt=t1-t0;if(ds<.5||dt<.5)return;
+  const i=Math.min(Math.min(ds,dt)/2,B.roofRise/tan),yr=ye+i*tan,sl=i/Math.cos(B.roofPitch*Math.PI/180);
+  const a:V3=P(s0+i,t0+i,yr),b:V3=P(s1-i,t0+i,yr),c:V3=P(s1-i,t1-i,yr),d:V3=P(s0+i,t1-i,yr);
+  const slope=(p:V3,q:V3,qi:V3,pi:V3,len:number,f:Pt):void=>top.poly([p,q,qi,pi],[[0,0],[len,0],[len-i,sl],[i,sl]],{facing:[f[0],1,f[1]]});
+  slope(P(s0,t0,ye),P(s1,t0,ye),b,a,ds,[-tu[0],-tu[1]]);slope(P(s1,t0,ye),P(s1,t1,ye),c,b,dt,su);
+  slope(P(s1,t1,ye),P(s0,t1,ye),d,c,ds,tu);slope(P(s0,t1,ye),P(s0,t0,ye),a,d,dt,[-su[0],-su[1]]);
+  if(i<Math.min(ds,dt)/2-1e-6)top.poly([a,b,c,d],[[0,0],[ds-2*i,0],[ds-2*i,dt-2*i],[0,dt-2*i]],{facing:[0,1,0]});
+ };
+ // Spans across the rectangle's short side, so the ridges run along its long one.
+ const spans=(s0:number,s1:number,t0:number,t1:number):void=>{
+  const alongS=s1-s0>=t1-t0,short=alongS?t1-t0:s1-s0,n=Math.max(1,Math.ceil(short/B.roofSpan-1e-9));
+  for(let k=0;k<n;k++)alongS?hip(s0,s1,t0+k*short/n,t0+(k+1)*short/n):hip(s0+k*short/n,s0+(k+1)*short/n,t0,t1);
+ };
+ if(!wells.length){spans(e,ls-e,e,lt-e);return true;}
+ const loc=wells[0].map(p=>[(p[0]-o[0])*su[0]+(p[1]-o[1])*su[1],(p[0]-o[0])*tu[0]+(p[1]-o[1])*tu[1]]);
+ const s0=Math.min(...loc.map(p=>p[0]))-B.deck,s1=Math.max(...loc.map(p=>p[0]))+B.deck,t0=Math.min(...loc.map(p=>p[1]))-B.deck,t1=Math.max(...loc.map(p=>p[1]))+B.deck;
+ spans(e,ls-e,e,t0);spans(e,ls-e,t1,lt-e);spans(e,s0,t0,t1);spans(s1,ls-e,t0,t1);
+ fillSurface(top,[[s0,t0],[s1,t0],[s1,t1],[s0,t1]].map(([s,t])=>{const p=P(s,t,0);return [p[0],p[2]] as Pt;}),wells,()=>ye);
+ return true;
 }
 
 /** Mapped buildings under the station roof: concourse shops way/70084894 and way/70084903 (building=retail), way/636953336,
@@ -97,10 +158,12 @@ export const WAVERLEY_CONCOURSE_UNIT={height:3.5,bay:3.2,plinth:.3,riser:.45,gla
  pilaster:.4,pilasterDepth:.12,doorEvery:3,doorWidth:1.2,
  /** Only the glass is bluer than it is green (waverley-night.ts lights the shopfronts by that test), so the top is a warm grey. */
  paint:{glass:0x34444e,frame:0x24493a,door:0x1f3b30,fascia:0x1f3a33,sign:0xd9c48a,top:0x6f716d}} as const;
-export interface ConcourseUnitBatches {stone:Batch;trim:Batch}
+export interface ConcourseUnitBatches {stone:Batch;trim:Batch;
+ /** Where each shopfront's light pools on the floor after dark (x, floor y, z): 1.2 m out from the middle of its glass (ASSUMED). */
+ pools:V3[]}
 /** The units' stone (for the block's sandstone material: uv metres, vertex colour) and their painted trim and glass (vertex colour). */
 export function concourseUnitBatches(areas:readonly Pick<WaverleyArea,'outer'|'tags'>[],base:(a:Pick<WaverleyArea,'outer'>)=>number):ConcourseUnitBatches{
- const U=WAVERLEY_CONCOURSE_UNIT,stone=new Batch({colored:true}),trim=new Batch({colored:true,uv:false});
+ const U=WAVERLEY_CONCOURSE_UNIT,stone=new Batch({colored:true}),trim=new Batch({colored:true,uv:false}),pools:V3[]=[];
  const P=Object.fromEntries(Object.entries(U.paint).map(([k,v])=>[k,rgb(v)])) as Record<keyof typeof U.paint,Rgb>;
  const wall=rgb(WAVERLEY_BLOCK_PAINT.wall),plinth=rgb(WAVERLEY_BLOCK_PAINT.plinth),dressing=rgb(WAVERLEY_BLOCK_PAINT.dressing);
  for(const area of areas){
@@ -121,6 +184,7 @@ export function concourseUnitBatches(areas:readonly Pick<WaverleyArea,'outer'|'t
     const s0=k*w+U.pilaster/2+.08,s1=(k+1)*w-U.pilaster/2-.08,m=(s0+s1)/2;if(s1-s0<.8)continue;
     // A sign panel on the fascia, then the shopfront: frame, glass, a transom bar; or a glazed door in its own frame.
     rect(trim,m-Math.min(1.2,(s1-s0)/2-.1),m+Math.min(1.2,(s1-s0)/2-.1),U.fascia[0]+.12,U.fascia[1]-.12,.14,P.sign);
+    pools.push(at(m,1.2,0));
     rect(trim,s0,s1,U.plinth,U.glassTop+.1,.03,P.frame);
     const door=k%U.doorEvery===1&&s1-s0>U.doorWidth+.6;
     if(door){const d0=m-U.doorWidth/2,d1=m+U.doorWidth/2;rect(trim,d0,d1,0,U.glassTop,.06,P.door);rect(trim,d0+.15,d1-.15,1.0,U.transom-.05,.08,P.glass);
@@ -132,5 +196,23 @@ export function concourseUnitBatches(areas:readonly Pick<WaverleyArea,'outer'|'t
   }
   const n=trim.count;fillSurface(trim,r,[],()=>y0+h-.01);for(let i=n*3;i<trim.colors.length;i+=3)[trim.colors[i],trim.colors[i+1],trim.colors[i+2]]=P.top;
  }
- return {stone,trim};
+ return {stone,trim,pools};
+}
+
+/** After dark each shopfront pools its light on the floor in front of it (the concourse floor is the city's ground, so the pools are their
+ *  own additive decal, nothing by day): a square of WAVERLEY_SHOP_POOL.size m, a Gaussian falling to the edge, the shops' warm light.
+ *  ASSUMED amounts. */
+export const WAVERLEY_SHOP_POOL={size:3.2,lift:.03,falloff:3.2,colour:0x8c6438} as const;
+export function shopfrontPools(pools:readonly V3[]):{batch:Batch;material:THREE.MeshBasicMaterial}{
+ const S=WAVERLEY_SHOP_POOL,batch=new Batch(),h=S.size/2;
+ for(const [x,y,z]of pools)batch.poly([[x-h,y+S.lift,z-h],[x+h,y+S.lift,z-h],[x+h,y+S.lift,z+h],[x-h,y+S.lift,z+h]],[[0,0],[1,0],[1,1],[0,1]],{facing:[0,1,0]});
+ const material=new THREE.MeshBasicMaterial({color:S.colour,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+ material.onBeforeCompile=shader=>{
+  shader.uniforms.uShopNight=windowNight;
+  shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vShopPool;').replace('#include <begin_vertex>','#include <begin_vertex>\nvShopPool = uv*2.0-1.0;');
+  shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nuniform float uShopNight;\nvarying vec2 vShopPool;')
+   .replace('vec4 diffuseColor = vec4( diffuse, opacity );',`vec4 diffuseColor = vec4( diffuse, opacity );\n// shop-pool-begin\ndiffuseColor.a *= uShopNight*exp(-dot(vShopPool,vShopPool)*${S.falloff.toFixed(2)});\n// shop-pool-end`);
+ };
+ material.customProgramCacheKey=()=>'waverley-shop-pools';
+ return {batch,material};
 }

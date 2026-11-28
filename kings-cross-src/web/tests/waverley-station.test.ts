@@ -119,9 +119,12 @@ test('W1 draws the central block itself: the mapped block leaves the city loop a
  for(let x=Math.min(...xs);x<=Math.max(...xs);x+=3)for(let z=Math.min(...zs);z<=Math.max(...zs);z+=3){
   if(!inRing([x,z],block.outer)||inRing([x,z],bookingHallWell()))continue;inside++;
   const h=new THREE.Raycaster(new THREE.Vector3(x,50,z),new THREE.Vector3(0,-1,0)).intersectObject(top);
-  if(h.length&&Math.abs(h[0].point.y-(scene.terrain.rangeUnder(block.outer,4).min+WAVERLEY_BLOCK_HEIGHT))<1e-3)hits++;
+  // Re-pinned in wave 3 (S1 item 3): the roof is hipped slate round a lead deck, so it stands from its eaves (just over the walls) to
+  // the ridges, no longer flat at the walls' height.
+  const eaves=scene.terrain.rangeUnder(block.outer,4).min+WAVERLEY_BLOCK_HEIGHT;
+  if(h.length&&h[0].point.y>=eaves&&h[0].point.y<=eaves+.03+WAVERLEY_BLOCK.roofRise+1e-6)hits++;
  }
- assert.ok(inside>100);assert.equal(hits,inside,'every point of the footprint is roofed by the block at its height');
+ assert.ok(inside>100);assert.equal(hits,inside,'every point of the footprint is roofed by the block, between its eaves and its ridges');
  scene.dispose();
 });
 

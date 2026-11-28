@@ -7,6 +7,7 @@ import type { NightLayer } from './night.ts';
 import { BALMORAL_COLOURS, BALMORAL_LEVELS } from './waverley-frontage-balmoral.ts';
 import { NORTH_BRIDGE } from './waverley-frontage-bridges.ts';
 import { WAVERLEY_STATION_TEXTURES } from './waverley-station-textures.ts';
+import { bookingHallFrame, bookingHallPendants } from './waverley-booking-hall.ts';
 
 /** The share of the roof underside's daylight glow left at full night (waverley-underside-night). ASSUMED: dark glass, a trace of sky. */
 export const WAVERLEY_UNDERSIDE_NIGHT_GLOW = .1;
@@ -246,6 +247,57 @@ const CALTON_FLOOD = `
     *caltonFace*${CALTON_NIGHT.gain.toFixed(2)}*mix(${CALTON_NIGHT.floor.toFixed(2)},1.0,exp(-caltonUp/${CALTON_NIGHT.reach.toFixed(1)}));
 // calton-flood-end`;
 
+/** The booking hall after dark (e99bccb0 score: the dome glowed like daylit glass at 22:00, median 224). Nothing lights the glass from
+ *  behind at night, so the dome and the laylights glow only with the pendants' light from below: bright over the lamp (the laylights over
+ *  theirs, the dome over the room's middle), falling to the rim. The hall windows go dark. The opal globes glow, and each pools its light
+ *  on the floor (a Gaussian `sigma` m wide, `gain` over the floor's colour). The shopfronts' glass is brighter at the top, where the
+ *  shop's own lights are, than at the stall riser. ASSUMED amounts, linear. */
+export const WAVERLEY_HALL_NIGHT = {colour:[.95,.66,.36], dome:[.40,.05], domeReach:[.6,4.0], laylight:[.55,.07], laylightReach:[.3,2.6], window:.04,
+  globe:[2.0,1.7,1.2], pool:{gain:.8,sigma:1.7}, shop:[.30,.62], shopColour:[.95,.70,.40]} as const;
+const glsl = (n:number):string => n.toFixed(3);
+const vec2 = (p:readonly number[]):string => `vec2(${glsl(p[0]!)},${glsl(p[1]!)})`;
+/** The hall glass's night emission (waverley-booking-hall-glass): the dome is the glass within 4.4 m of the hall's axis, a window the
+ *  upright glass outside it, a laylight the rest. */
+export function bookingHallGlassNight():string {
+  const N = WAVERLEY_HALL_NIGHT, c = bookingHallFrame().centre, near = bookingHallPendants().map(p=>`length(vStationLampWorld.xz-${vec2(p)})`)
+    .reduce((a,b)=>`min(${a},${b})`);
+  return `
+// booking-hall-night-begin
+float hallR = length(vStationLampWorld.xz-${vec2(c)});
+float hallLay = ${near};
+float hallDome = 1.0-step(4.4,hallR);
+float hallWin = (1.0-hallDome)*(1.0-step(0.3,abs(vStationLampNormal.y)));
+float hallGlow = hallDome*mix(${glsl(N.dome[0])},${glsl(N.dome[1])},smoothstep(${glsl(N.domeReach[0])},${glsl(N.domeReach[1])},hallR))
+  + (1.0-hallDome)*(1.0-hallWin)*mix(${glsl(N.laylight[0])},${glsl(N.laylight[1])},smoothstep(${glsl(N.laylightReach[0])},${glsl(N.laylightReach[1])},hallLay))
+  + hallWin*${glsl(N.window)};
+totalEmissiveRadiance = mix(totalEmissiveRadiance,vec3(${N.colour.map(glsl).join(',')})*diffuseColor.rgb*hallGlow,uStationLampLevel);
+// booking-hall-night-end`;
+}
+/** The hall room's night light (waverley-booking-hall), its floor at world y `floor`: the globes (the only vertex colour this pale,
+ *  WAVERLEY_HALL_PAINT.pendant) glow, and the floor takes their pools. */
+export function bookingHallRoomNight(floor:number):string {
+  const N = WAVERLEY_HALL_NIGHT, k = glsl(1/(2*N.pool.sigma*N.pool.sigma));
+  const pools = bookingHallPendants().map(p=>{const d=`(vStationLampWorld.xz-${vec2(p)})`;return `exp(-dot(${d},${d})*${k})`;}).join('+');
+  return `
+// booking-hall-lamps-begin
+float hallGlobe = step(0.75,diffuseColor.r);
+totalEmissiveRadiance += uStationLampLevel*hallGlobe*vec3(${N.globe.map(glsl).join(',')});
+float hallFloor = step(0.9,vStationLampNormal.y)*(1.0-step(${glsl(floor+.3)},vStationLampWorld.y));
+totalEmissiveRadiance += uStationLampLevel*hallFloor*min(1.0,${pools})*${glsl(N.pool.gain)}*vec3(${N.colour.map(glsl).join(',')})*diffuseColor.rgb;
+// booking-hall-lamps-end`;
+}
+/** The shopfronts' glass (waverley-concourse-units, the one trim colour bluer than green), lit from within, graded up the glass from a
+ *  floor at world y `floor`. */
+export function shopfrontNight(floor:number):string {
+  const N = WAVERLEY_HALL_NIGHT;
+  return `
+// shopfront-night-begin
+float shopGlass = step(diffuseColor.g+0.002,diffuseColor.b);
+float shopGrade = mix(${glsl(N.shop[0])},${glsl(N.shop[1])},smoothstep(0.45,2.45,vStationLampWorld.y-${glsl(floor)}));
+totalEmissiveRadiance += uStationLampLevel*shopGlass*shopGrade*vec3(${N.shopColour.map(glsl).join(',')});
+// shopfront-night-end`;
+}
+
 export function createWaverleyGlow(scene: THREE.Object3D, sky?: THREE.Mesh): NightLayer & {dispose():void} {
   const level = {value:0}, undo: (()=>void)[] = [];
   const nightPrograms: THREE.Material[] = [];
@@ -382,11 +434,13 @@ diffuseColor.a = mix(diffuseColor.a,${WAVERLEY_UNDERSIDE_NIGHT_OPACITY},uStation
 // waverley-underside-night-end`);
   // The booking hall (waverley-booking-hall.ts): its glass turns from the well's daylight to the pendants' warm light, the room a little
   // warmer, and the roof lantern glows from inside for views from above.
-  patch('waverley-booking-hall-glass',[0,0,0],'1.0',false,'\ntotalEmissiveRadiance = mix(totalEmissiveRadiance, vec3(0.95,0.66,0.36) * diffuseColor.rgb, uStationLampLevel);');
-  patch('waverley-booking-hall',[.12,.08,.045]);
+  patch('waverley-booking-hall-glass',[0,0,0],'1.0',false,bookingHallGlassNight());
+  const hallRoom = scene.getObjectByName('waverley-booking-hall');
+  patch('waverley-booking-hall',[.12,.08,.045],'1.0',false,hallRoom?bookingHallRoomNight(new THREE.Box3().setFromObject(hallRoom).min.y):'');
   patch('waverley-booking-hall-lantern',[.75,.48,.24],'1.0',true);
   // The concourse shopfronts (waverley-station-block.ts): only their glass, the one trim colour bluer than green, is lit from within.
-  patch('waverley-concourse-units',[0,0,0],'1.0',false,'\ntotalEmissiveRadiance += uStationLampLevel * step(diffuseColor.g + 0.002, diffuseColor.b) * vec3(0.55,0.40,0.22);');
+  const shops = scene.getObjectByName('waverley-concourse-units');
+  patch('waverley-concourse-units',[0,0,0],'1.0',false,shops?shopfrontNight(new THREE.Box3().setFromObject(shops).min.y):'');
   const scott = scene.getObjectByName('waverley-scott-monument');
   if (scott) {
     const foot = new THREE.Box3().setFromObject(scott).min.y.toFixed(3);
