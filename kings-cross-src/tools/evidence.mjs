@@ -894,17 +894,17 @@ const FROZEN_WAVERLEY_CAMERAS = {
     fov: 45, near: 0.1,
     source: 'R-nw-i (John Lucas, Red signals at Edinburgh Waverley): west end of platform 6, eye 1.6 m above the deck, looking east at running signal E456 with the east roof pendants in view',
   },
-  'wv-booking-hall': {
-    pos: [84.99, 1.42, -34.79],
-    target: [87.01, 6.8, -27.57],
-    fov: 60,
-    source: "R-wv1-c's standpoint in the booking hall (OSM way/1251687158; waverley-booking-hall.ts): on the hall's cross axis 7.5 m north-west of its centre, eye 1.6 m above the floor (-0.18 m), looking up past the drum at the dome over the central bay with the far wall's windows at the foot of the frame, as the kim traynor 2010 photo does. Placed 2026-11-28 (S5)",
-  },
   'wv-footbridge-p11': {
     pos: [73.5, 2.515, 21.2],
     target: [100, 5.5, 14.22],
     fov: 60,
     source: 'R-wv1-d (Christine Johnstone 2010, footbridge between platforms 11 and 10; geotag 55.95176 N, 3.18901 W): OSM platform 11 centreline at x 73.5 (on the line of wv-platform-11-east, 1.7 m east of the roof column at x 71.8), eye 1.6 m above the ASSUMED 0.915 m deck, looking east along the platform under the main footbridge (OSM way/233937572, crossing platform 11 at x 83) with the south wall on the right, as the photo does',
+  },
+  'wv-booking-hall': {
+    pos: [84.99, 1.42, -34.79],
+    target: [87.01, 6.8, -27.57],
+    fov: 60,
+    source: "R-wv1-c's standpoint in the booking hall (OSM way/1251687158; waverley-booking-hall.ts): on the hall's cross axis 7.5 m north-west of its centre, eye 1.6 m above the floor (-0.18 m), looking up past the drum at the dome over the central bay with the far wall's windows at the foot of the frame, as the kim traynor 2010 photo does. Placed 2026-11-28 (S5)",
   },
 };
 
