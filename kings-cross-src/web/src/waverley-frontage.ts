@@ -50,7 +50,7 @@ export function buildWaverleyFrontage(ground:Pick<Terrain,'heightAt'|'rangeUnder
  const waverley=waverleyBridge(paint,{ring:wb,deck:deckOf(wb),columns:extra.waverleyBridgeColumns,ground:(x,z)=>ground.heightAt(x,z)});
  const mallRing=ringOf(extra.princesMall.ring),mallNorth=[...mallRing].sort((a,b)=>a[1]-b[1])[0];
  const mall=princesMall(paint,{ring:mallRing,holes:extra.princesMall.holes.map(ringOf),roof:contextTerrain.heightAt(...mallNorth),foot:uncut.rangeUnder(mallRing,4).min-.15});
- const steps=waverleySteps(paint,glass,{ring:ringOf(extra.waverleySteps.ring),ground,mall:mallRing,plan:stepsPlan});
+ const stepsWall=new Batch({colored:true}),steps=waverleySteps(paint,glass,{ring:ringOf(extra.waverleySteps.ring),ground,mall:mallRing,mallRoof:mall.roof,plan:stepsPlan},stepsWall);
  // the Balmoral: P is the street at the tower's north corner, the body stands on the lowest ground under its outline (as the city's blocks do)
  const tr=ringOf(data.balmoral.ring),body=ringOf(extra.balmoralBody.ring),northCorner=[...tr].sort((a,b)=>a[1]-b[1])[0],P=ground.heightAt(...northCorner);
  const input={towerRing:tr,bodyRing:body,P,foot:uncut.rangeUnder(body,4).min-.15};
@@ -84,6 +84,8 @@ export function buildWaverleyFrontage(ground:Pick<Terrain,'heightAt'|'rangeUnder
  add(spire,paintMat,'waverley-balmoral-spire-and-hands')
   ?.setAttribute('northBridgeDeck',new THREE.BufferAttribute(new Float32Array(spire.count),1));
  add(dial,dialMat,'waverley-balmoral-clock-dials');
+ // the mall's wall down the steps, on its own material: the night lights it in pools from the canopy lamps (waverley-night.ts)
+ add(stepsWall,own(new THREE.MeshLambertMaterial({vertexColors:true})),'waverley-steps-wall')?.setAttribute('stepsPool',new THREE.BufferAttribute(steps.pool,2));
  group.userData.frontage={northBridge:north,waverleyBridge:waverley,mall,steps,hotel,P};
  let disposed=false;return {group,stats,omitBuildingIds:[...WAVERLEY_FRONTAGE_OMIT_IDS],dispose(){if(disposed)return;disposed=true;group.removeFromParent();for(const g of ownedGeometries)g.dispose();for(const m of ownedMaterials)m.dispose();for(const t of ownedTextures)t.dispose();group.clear();}};
 }

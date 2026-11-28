@@ -38,7 +38,7 @@ test('published tower, dial and bridge figures retain primary citations',()=>{
 });
 test('frontage keeps mapped bridge layers, finite bounded geometry and owned disposal',()=>{
  assert.deepEqual(data.bridges.map(b=>[b.id,b.layer]),[['way/380552925',2],['way/377738788',1]]);
- const built=buildWaverleyFrontage(ground);assert.equal(built.stats.drawCalls,7);assert.ok(built.stats.triangles<240000);
+ const built=buildWaverleyFrontage(ground);assert.equal(built.stats.drawCalls,8);// wave 3: +1, the steps' mall wall on its own night-lit materialassert.ok(built.stats.triangles<240000);
  assert.deepEqual(built.omitBuildingIds,WAVERLEY_FRONTAGE_OMIT_IDS);
  let count=0,disposed=0;
  built.group.traverse((obj:THREE.Object3D)=>{if(obj instanceof THREE.Mesh){count++;const p=obj.geometry.getAttribute('position');for(let i=0;i<p.count;i++)for(const v of [p.getX(i),p.getY(i),p.getZ(i)])assert.ok(Number.isFinite(v));obj.geometry.addEventListener('dispose',()=>disposed++);}});
@@ -102,6 +102,7 @@ test('North Bridge: three 53 m spans of six arched ribs on two masonry piers (HE
 });
 type NorthRib=readonly {s:number;t:number;y:number}[];
 const northStructure=()=>realScene().parts.buildings.getObjectByName('waverley-frontage-structure') as THREE.Mesh;
+const stepsWall=()=>realScene().parts.buildings.getObjectByName('waverley-steps-wall') as THREE.Mesh;
 
 test('North Bridge ribs span the three measured openings spring to spring with a reference-scaled rise',()=>{
  const ribs=frontageOf().northBridge.ribs as NorthRib[];
@@ -282,7 +283,7 @@ test('bridge decks use unwarped public context terrain instead of the flattened 
     assert.ok(found,`${bridge.id} endpoint deck follows the unwarped source height`);
    }
   }
-  assert.equal(built.stats.drawCalls,7);
+  assert.equal(built.stats.drawCalls,8);// wave 3: +1, the steps' mall wall
  } finally {built.dispose();}
 });
 
@@ -370,9 +371,10 @@ test('the Waverley Steps fall in full flights from the head landing, the handrai
 });
 
 test('the Waverley Steps read as the photos do: a warm timber mall wall from the head down, its panels jointed, a smooth glazed band under the eave and a coping, a nosing on every step, and a pair of escalators (R-wv1-d2, R-wv2-b3)',()=>{
- const g=northStructure().geometry,col=g.getAttribute('color'),seen=new Map<string,number>();
+ // wave 3: the mall's wall moved to its own mesh (waverley-steps-wall, lit at night), so its colours are counted there with the structure's
+ const g=stepsWall().geometry,col=g.getAttribute('color'),seen=new Map<string,number>();
  const key=(r:number,gg:number,b:number)=>[r,gg,b].map(v=>v.toFixed(3)).join(',');
- for(let i=0;i<col.count;i++){const k=key(col.getX(i),col.getY(i),col.getZ(i));seen.set(k,(seen.get(k)??0)+1);}
+ for(const c of [northStructure().geometry.getAttribute('color'),col])for(let i=0;i<c.count;i++){const k=key(c.getX(i),c.getY(i),c.getZ(i));seen.set(k,(seen.get(k)??0)+1);}
  const count=(h:number)=>seen.get(key(...rgb(h)))??0,st=frontageOf().steps;
  // R-wv1-d2: warm timber, not flat saturated board: a warm hue, moderate saturation, several tones
  assert.ok(new Set(STEPS_COLOURS.cladding).size>=4);
@@ -389,14 +391,17 @@ test('the Waverley Steps read as the photos do: a warm timber mall wall from the
  for(let i=0;i<col.count&&checked<400;i++){if(key(col.getX(i),col.getY(i),col.getZ(i))!==glazing)continue;checked++;
   const drop=eave(along(pos.getX(i),pos.getZ(i)))-pos.getY(i);assert.ok(Math.abs(drop-1.1)<.03||Math.abs(drop-2.3)<.03,`glazed band edge ${drop.toFixed(2)} m under the eave`);}
  assert.ok(checked>20);
- assert.ok(count(STEPS_COLOURS.glazing)>=4*panels*.8,'a glazed band along the wall');
+ // wave 3: the timber stops at the mall's terrace, so the band runs where the timber reaches 1.1 m under the eave (the head's glass has none)
+ const banded=(st.wall.panels as {top0:number;top1:number}[]).filter(p=>Math.max(p.top0,p.top1)-1.1<=frontageOf().mall.roof).length;assert.ok(banded>20);
+ assert.ok(count(STEPS_COLOURS.glazing)>=4*banded*.8,'a glazed band along the wall');
  assert.ok(count(STEPS_COLOURS.coping)>=8*panels,'a coping along its top');
  const steps=(st.treads as {flight:boolean}[]).filter(t=>t.flight).length;
  assert.ok(count(STEPS_COLOURS.stepNosing)>=24*steps,`a nosing on each of ${steps} steps`);
  const glass=positions(realScene().parts.buildings.getObjectByName('waverley-steps-canopy') as THREE.Mesh),f=st.frame;
  for(const fl of st.flights as {s0:number;s1:number}[]){const m=fl.s0,lines=new Set<number>();
   for(const v of glass){const a=f.at(m,0),b=f.at(m,1),t=((v.x-a[0])*(b[0]-a[0])+(v.z-a[1])*(b[1]-a[1]))/((b[0]-a[0])**2+(b[1]-a[1])**2);
-   const p=f.at(m,t);if(Math.hypot(p[0]-v.x,p[1]-v.z)<.05&&t>.5&&t<1)lines.add(Math.round(t*100));}
+   // wave 3 (R-wv1-d2): the escalator pair runs down the middle, so its balustrades sit in the middle third, not the east half
+   const p=f.at(m,t);if(Math.hypot(p[0]-v.x,p[1]-v.z)<.05&&t>.3&&t<.7)lines.add(Math.round(t*100));}
   assert.ok(lines.size>=3,`flight at s ${fl.s0.toFixed(1)}: ${lines.size} balustrades beside and between the escalators`);}
 });
 
@@ -424,4 +429,33 @@ test('the Waverley Steps: the mall wall closes the west side up to the canopy, n
  for(const tr of st.trees as {x:number;z:number;y0:number;y1:number;arms:number}[]){
   const angles=new Set(v.filter(q=>Math.abs(q.y-tr.y0)<1e-3&&Math.hypot(q.x-tr.x,q.z-tr.z)<.35&&Math.hypot(q.x-tr.x,q.z-tr.z)>.05).map(q=>Math.round(Math.atan2(q.z-tr.z,q.x-tr.x)*36/Math.PI)));
   assert.ok(angles.size>=8,`trunk foot has ${angles.size} facets`);assert.ok(tr.arms>=4);}
+});
+
+test('wave 3 steps (R-wv1-d2, R-wv2-b3): stairs either side of a middle escalator pair, the timber wall stops at the terrace with glass above, no tree on the head landing, the wall lit in pools at night',async()=>{
+ const fr=frontageOf(),st=fr.steps,f=st.frame,treads=st.treads as {s0:number;s1:number;y:number;flight:boolean}[];
+ const wall=stepsWall();assert.ok(wall,'the mall wall is its own mesh');
+ // the timber never stands above the mall's terrace (it rose 4.5 m over Princes Street as a box at the head)
+ const wv=positions(wall);assert.ok(wv.length>100);
+ for(const v of wv)assert.ok(v.y<=fr.mall.roof+1e-6,`timber at ${v.y.toFixed(2)}, ${(v.y-fr.mall.roof).toFixed(2)} m over the terrace`);
+ // above the terrace the canopy's west side is glass, at the wall line
+ const glass=positions(realScene().parts.buildings.getObjectByName('waverley-steps-canopy') as THREE.Mesh);
+ const westGlass=glass.filter(v=>{const a=f.at(1.5,0),b=f.at(1.5,1),t=((v.x-a[0])*(b[0]-a[0])+(v.z-a[1])*(b[1]-a[1]))/((b[0]-a[0])**2+(b[1]-a[1])**2);return t<.05&&v.y>fr.mall.roof+1;});
+ assert.ok(westGlass.length>=4,'glass closes the west side above the terrace');
+ // a dark nosing on every step on both stairs, left and right of the escalators
+ const nose=rgb(STEPS_COLOURS.stepNosing),colour=northStructure().geometry.getAttribute('color'),pos=positions(northStructure());
+ const fl=treads.findIndex(t=>t.flight),tr=treads[fl+3],a=f.at(tr.s1-.025,0),b=f.at(tr.s1-.025,1),ts:number[]=[];
+ for(let i=0;i<pos.length;i++){if(Math.abs(colour.getX(i)-nose[0])>1e-3||Math.abs(colour.getY(i)-nose[1])>1e-3||Math.abs(colour.getZ(i)-nose[2])>1e-3)continue;
+  const v=pos[i],t=((v.x-a[0])*(b[0]-a[0])+(v.z-a[1])*(b[1]-a[1]))/((b[0]-a[0])**2+(b[1]-a[1])**2),p=f.at(tr.s1-.025,t);
+  if(Math.hypot(p[0]-v.x,p[1]-v.z)<.04&&Math.abs(v.y-tr.y)<.02)ts.push(t);}
+ assert.ok(ts.some(t=>t<.36)&&ts.some(t=>t>.64),`nosings across t ${ts.map(t=>t.toFixed(2)).join(' ')}: a stair each side`);
+ assert.ok(!ts.some(t=>t>.4&&t<.6),'no stair nosing on the escalators');
+ // no tree on the head landing: the one there stood full height in the head-landing eye's face
+ for(const t of st.trees as {y0:number}[])assert.ok(Math.abs(t.y0-treads[0].y)>1e-6,'a tree on the head landing');
+ // night: the wall carries the pool coordinates and the glow lights it from the canopy lamps
+ const pool=wall.geometry.getAttribute('stepsPool');assert.equal(pool.count,wv.length);assert.ok((st.lamps as number[]).length>=8);
+ const {createWaverleyGlow}=await import('../src/waverley-night.ts'),glow=createWaverleyGlow(realScene().group);
+ try{glow.setLevel(1);const src={uniforms:{},vertexShader:THREE.ShaderLib.lambert!.vertexShader,fragmentShader:THREE.ShaderLib.lambert!.fragmentShader};
+  (wall.material as THREE.Material).onBeforeCompile(src as never,undefined as never);
+  assert.ok(src.fragmentShader.includes('steps-wall-pools-begin')&&src.vertexShader.includes('vStepsPool = stepsPool'),'the pools reach the wall');}
+ finally{glow.setLevel(0);glow.dispose();}
 });
