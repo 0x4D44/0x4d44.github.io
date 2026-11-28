@@ -906,7 +906,7 @@ const FROZEN_WAVERLEY_CAMERAS = {
     fov: 60,
     source: "R-wv1-c's standpoint in the booking hall (OSM way/1251687158; waverley-booking-hall.ts): on the hall's cross axis 7.5 m north-west of its centre, eye 1.6 m above the floor (-0.18 m), looking up past the drum at the dome over the central bay with the far wall's windows at the foot of the frame, as the kim traynor 2010 photo does. Placed 2026-11-28 (S5)",
   },
-  'wv-north-bridge-east': {
+  'wv-north-bridge-west': {
     pos: [38, 18, -67],
     target: [126, 8, -2],
     fov: 32,
@@ -922,7 +922,7 @@ export function waverleyCameras() {
 /** The fixed Waverley views each element is scored from (gfx-rubrics/waverley/rubric-<element>.md, "Fixed views"). */
 export const WAVERLEY_ELEMENT_VIEWS = {
   'waverley-station': ['wv-roof-from-north-bridge', 'wv-platform-11-east', 'wv-platform-5-west', 'wv-roof-underside', 'wv-overview', 'wv-footbridge-p11', 'wv-booking-hall'],
-  'waverley-frontage': ['wv-balmoral-east-end', 'wv-waverley-bridge-east', 'wv-north-bridge-side', 'wv-roof-from-north-bridge', 'wv-waverley-steps', 'wv-north-bridge-east'],
+  'waverley-frontage': ['wv-balmoral-east-end', 'wv-waverley-bridge-east', 'wv-north-bridge-side', 'wv-roof-from-north-bridge', 'wv-waverley-steps', 'wv-north-bridge-west'],
   'waverley-city': ['wv-calton-hill-panorama', 'wv-castle-from-princes-st', 'wv-scott-monument', 'wv-calton-hill-from-north-bridge', 'wv-overview'],
 };
 

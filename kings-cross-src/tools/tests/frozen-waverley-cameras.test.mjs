@@ -1,6 +1,6 @@
 // The Edinburgh Waverley cameras are frozen like the London station cameras (frozen-cameras.test.mjs): each is a literal in
 // tools/evidence.mjs (FROZEN_WAVERLEY_CAMERAS). tools/tests/frozen-waverley-cameras.json holds the 13 baseline
-// views from gfx-rubrics/waverley/frozen-cameras.json the night rubric's signal view and the S6 footbridge view (wv-footbridge-p11, 2026-11-28) and the booking hall (S5, 2026-11-28) and W2's North Bridge view (2026-11-28). The scorers'
+// views from gfx-rubrics/waverley/frozen-cameras.json the night rubric's signal view and the S6 footbridge view (wv-footbridge-p11, 2026-11-28) and the booking hall (S5, 2026-11-28) and W2's wv-north-bridge-west (2026-11-28). The scorers'
 // camera check compares pos, target and fov with it and voids a view that moved. To change a camera on purpose, change both together
 // and re-freeze the Waverley baseline.
 import assert from 'node:assert/strict';

@@ -8,6 +8,7 @@ import {BALMORAL_LEVELS,towerFrame} from '../src/waverley-frontage-balmoral.ts';
 import {BRIDGE_COLOURS,NORTH_BRIDGE,WAVERLEY_BRIDGE_COLUMN,bridgeFrame} from '../src/waverley-frontage-bridges.ts';
 import {rgb} from '../src/materials.ts';
 import {MALL_ROOF} from '../src/waverley-frontage-mall.ts';
+import {STEPS_COLOURS} from '../src/waverley-frontage-steps.ts';
 import {ccw,simplifyRing} from '../src/waverley-frontage-mesh.ts';
 import {buildWaverleyScene,waverleyRailwayFootprint,waverleyRailwayIntrusions,waverleyTrackSegments} from '../src/waverley-scene.ts';
 import {WAVERLEY_LEVELS} from '../src/waverley-mesh.ts';
@@ -366,6 +367,26 @@ test('the Waverley Steps fall in full flights from the head landing, the handrai
   for(const t of treads)for(const q of [t.s0,t.s1])if(q>eye.s+.5&&q<s-.2)assert.ok(line(q)>t.y,`flight ${k} handrail (s ${s.toFixed(1)}) hidden behind the tread at s ${q.toFixed(1)}`);}
  // the drawn ground is cut below the treads along the walking line, so nothing stands above them there
  for(const t of treads)for(const tt of [.1,.5,.9]){const p=st.frame.at((t.s0+t.s1)/2,tt);assert.ok(g.heightAt(p[0],p[1])<=t.y+.005,`ground over the tread at s ${t.s0.toFixed(1)}`);}
+});
+
+test('the Waverley Steps read as the photos do: a pale, low-saturation mall wall with joints, a glazed band and a coping, a nosing on every step, and a pair of escalators (R-wv1-d2, R-wv2-b3)',()=>{
+ const g=northStructure().geometry,col=g.getAttribute('color'),seen=new Map<string,number>();
+ const key=(r:number,gg:number,b:number)=>[r,gg,b].map(v=>v.toFixed(3)).join(',');
+ for(let i=0;i<col.count;i++){const k=key(col.getX(i),col.getY(i),col.getZ(i));seen.set(k,(seen.get(k)??0)+1);}
+ const count=(h:number)=>seen.get(key(...rgb(h)))??0,st=frontageOf().steps;
+ for(const h of STEPS_COLOURS.cladding){const c=new THREE.Color(h),hsl={h:0,s:0,l:0};c.getHSL(hsl,THREE.SRGBColorSpace);
+  assert.ok(hsl.s<.2&&hsl.l>.6,`cladding ${h.toString(16)} is pale and greyish (s ${hsl.s.toFixed(2)}, l ${hsl.l.toFixed(2)})`);}
+ const panels=st.wall.panels.length;assert.ok(panels>20);
+ assert.ok(count(STEPS_COLOURS.joint)>=4*panels,`horizontal joints: ${count(STEPS_COLOURS.joint)} vertices for ${panels} panels`);
+ assert.ok(count(STEPS_COLOURS.glazing)>=4*panels*.8,'a glazed band along the wall');
+ assert.ok(count(STEPS_COLOURS.coping)>=8*panels,'a coping along its top');
+ const steps=(st.treads as {flight:boolean}[]).filter(t=>t.flight).length;
+ assert.ok(count(STEPS_COLOURS.stepNosing)>=24*steps,`a nosing on each of ${steps} steps`);
+ const glass=positions(realScene().parts.buildings.getObjectByName('waverley-steps-canopy') as THREE.Mesh),f=st.frame;
+ for(const fl of st.flights as {s0:number;s1:number}[]){const m=fl.s0,lines=new Set<number>();
+  for(const v of glass){const a=f.at(m,0),b=f.at(m,1),t=((v.x-a[0])*(b[0]-a[0])+(v.z-a[1])*(b[1]-a[1]))/((b[0]-a[0])**2+(b[1]-a[1])**2);
+   const p=f.at(m,t);if(Math.hypot(p[0]-v.x,p[1]-v.z)<.05&&t>.5&&t<1)lines.add(Math.round(t*100));}
+  assert.ok(lines.size>=3,`flight at s ${fl.s0.toFixed(1)}: ${lines.size} balustrades beside and between the escalators`);}
 });
 
 test('the Waverley Steps: the mall wall closes the west side up to the canopy, no ground shows above a tread, and the trees are round tubes',()=>{
