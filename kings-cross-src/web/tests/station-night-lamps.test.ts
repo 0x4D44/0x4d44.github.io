@@ -143,7 +143,8 @@ test('Waverley roof emits cool light through its cassette texture and opaque sno
   try {
     const roof=named<THREE.Mesh>(view.scene,'waverley-mapped-roofs');
     const s=shader(roof.material as THREE.Material,'lambert');
-    assert.match(s.fragmentShader,/vec3\(0.11,0.17,0.24\) \* diffuseColor.rgb/);
+    // Wave 3 (waverley-night.ts): the panes' day diffuse is lighter (WAVERLEY_ROOF_SHEEN), so the night lift is cut 0.11,0.17,0.24 -> 0.06,0.09,0.13 to keep its old absolute level.
+    assert.match(s.fragmentShader,/vec3\(0.06,0.09,0.13\) \* diffuseColor.rgb/);
     assert.match(s.fragmentShader,/1.0 - uStationLampSnow/);
     assert.ok(s.uniforms.uSnowCover,'existing snow material hook is preserved');
   } finally {view.dispose();}
