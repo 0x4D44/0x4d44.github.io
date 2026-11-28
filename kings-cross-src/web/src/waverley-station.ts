@@ -121,8 +121,8 @@ export function buildWaverleyStation(data:Pick<WaverleyData,'platforms'|'roofs'|
   const base=ground.rangeUnder(block.outer,4).min,parts=centralBlockBatches(block,base,[bookingHallWell()]),sandstone=own(material('stone').clone() as THREE.MeshLambertMaterial);sandstone.vertexColors=true;
   // Divide out the stone texture's own average (materials.ts stone, 0xa99a7c), so the block's colour is its paint and the texture adds only coursing.
   const avg=new THREE.Color(0xa99a7c);if(sandstone.map)sandstone.color.setRGB(1/avg.r,1/avg.g,1/avg.b);else sandstone.color.setHex(0xffffff);
-  // The roof: dark slate, hipped round the well (R-wv1-a3; e99bccb0 score, S1 item 3).
-  const blockTop=own(material('slate').clone() as THREE.MeshLambertMaterial);
+  // The roof: dark slate, hipped round the well (R-wv1-a3; e99bccb0 score, S1 item 3), a3's even dark grey without the tile map's noise.
+  const blockTop=own(material('slate').clone() as THREE.MeshLambertMaterial);blockTop.map=null;blockTop.color.setHex(0x4e5257);
   parts.stone.append(units.stone);  add(platforms,parts.stone,sandstone,'waverley-central-block');add(platforms,parts.windows,material('sash'),'waverley-central-block-windows');add(platforms,parts.top,blockTop,'waverley-central-block-top');
   // The booking hall inside it (waverley-booking-hall.ts): mahogany and iron in vertex colour; the dome and laylights lit by the well's
   // daylight (emissive, so the glass reads bright from the dark hall as in R-wv1-c); the lantern over the well in the roof's cassette glass.

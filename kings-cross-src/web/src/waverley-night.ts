@@ -252,9 +252,10 @@ const CALTON_FLOOD = `
  *  theirs, the dome over the room's middle), falling to the rim. The hall windows go dark. The opal globes glow, and each pools its light
  *  on the floor (a Gaussian `sigma` m wide, `gain` over the floor's colour). The shopfronts' glass is brighter at the top, where the
  *  shop's own lights are, than at the stall riser. ASSUMED amounts, linear. */
-export const WAVERLEY_HALL_NIGHT = {colour:[.95,.66,.36], dome:[.40,.05], domeReach:[.6,4.0], laylight:[.55,.07], laylightReach:[.3,2.6], window:.04,
+export const WAVERLEY_HALL_NIGHT = {colour:[.95,.66,.36], dome:[.17,.012], domeReach:[0,3.8], laylight:[.24,.012], laylightReach:[0,2.2], window:.04, glassColour:[.85,.72,.55],
   globe:[2.0,1.7,1.2], pool:{gain:.8,sigma:1.7}, shop:[.30,.62], shopColour:[.95,.70,.40]} as const;
-const glsl = (n:number):string => n.toFixed(3);
+// Parenthesised: a negative number after a minus would read as GLSL's `--` (the e99bccb0 floors are below zero).
+const glsl = (n:number):string => `(${n.toFixed(3)})`;
 const vec2 = (p:readonly number[]):string => `vec2(${glsl(p[0]!)},${glsl(p[1]!)})`;
 /** The hall glass's night emission (waverley-booking-hall-glass): the dome is the glass within 4.4 m of the hall's axis, a window the
  *  upright glass outside it, a laylight the rest. */
@@ -270,7 +271,7 @@ float hallWin = (1.0-hallDome)*(1.0-step(0.3,abs(vStationLampNormal.y)));
 float hallGlow = hallDome*mix(${glsl(N.dome[0])},${glsl(N.dome[1])},smoothstep(${glsl(N.domeReach[0])},${glsl(N.domeReach[1])},hallR))
   + (1.0-hallDome)*(1.0-hallWin)*mix(${glsl(N.laylight[0])},${glsl(N.laylight[1])},smoothstep(${glsl(N.laylightReach[0])},${glsl(N.laylightReach[1])},hallLay))
   + hallWin*${glsl(N.window)};
-totalEmissiveRadiance = mix(totalEmissiveRadiance,vec3(${N.colour.map(glsl).join(',')})*diffuseColor.rgb*hallGlow,uStationLampLevel);
+totalEmissiveRadiance = mix(totalEmissiveRadiance,vec3(${N.glassColour.map(glsl).join(',')})*diffuseColor.rgb*hallGlow,uStationLampLevel);
 // booking-hall-night-end`;
 }
 /** The hall room's night light (waverley-booking-hall), its floor at world y `floor`: the globes (the only vertex colour this pale,

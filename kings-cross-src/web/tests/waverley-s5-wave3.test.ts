@@ -68,14 +68,18 @@ test('S5 wave 3: the hall has a coffered ring at the dome\'s rim, iron under its
  assert.equal(bookingHallPendants().length,8);
 });
 
-/** The shader text between a patch's markers, from a scene holding one mesh of `name` whose floor is at y 0. */
+/** The shader text between a patch's markers, from the station itself (its floor below zero, as in the scene: the round-1 HOLD was a
+ *  `y--0.2` that no GPU compiles, so the shopfronts' trim was never drawn). The whole text must read as GLSL, not only the snippet. */
+const station=buildWaverleyStation(data,flat),nightScene=new THREE.Scene();nightScene.add(station.platforms);
 function nightCode(name:string,marker:string):string{
- const scene=new THREE.Scene(),m=new THREE.MeshLambertMaterial(),mesh=new THREE.Mesh(new THREE.BoxGeometry(1,1,1).translate(0,.5,0),m);mesh.name=name;scene.add(mesh);
- const glow=createWaverleyGlow(scene);glow.setLevel(1);
+ const m=(nightScene.getObjectByName(name) as THREE.Mesh).material as THREE.Material;
+ const glow=createWaverleyGlow(nightScene);glow.setLevel(1);
  const shader={vertexShader:THREE.ShaderLib.lambert.vertexShader,fragmentShader:THREE.ShaderLib.lambert.fragmentShader,uniforms:{}} as unknown as THREE.WebGLProgramParametersWithUniforms;
  m.onBeforeCompile(shader,{} as THREE.WebGLRenderer);glow.setLevel(0);glow.dispose();
  const code=shader.fragmentShader.split(`// ${marker}-begin`)[1]?.split(`// ${marker}-end`)[0];
- assert.ok(code,`${name} carries ${marker}`);return code!;
+ assert.ok(code,`${name} carries ${marker}`);
+ assert.doesNotMatch(code!,/--/,'no `--` (a negative number after a minus) in the patch');
+ return code!;
 }
 const run=(code:string,world:number[],normal:number[],diffuse:number[]):number=>{
  const vars={vStationLampWorld:world,vStationLampNormal:normal,diffuseColor:[...diffuse,1],uStationLampLevel:1,totalEmissiveRadiance:[.6,.65,.66]};
@@ -114,5 +118,18 @@ test('S5 wave 3 night: every shopfront pools its light on the floor in front of 
  const alpha=(uv:number[],night:number):number=>{const vars={diffuseColor:[1,1,1,1],vShopPool:uv,uShopNight:night};new Glsl('').run(code,{vars});return (vars.diffuseColor as number[])[3]!;};
  assert.equal(alpha([0,0],0),0,'nothing by day');
  assert.ok(alpha([0,0],1)>.9&&alpha([1,0],1)<.06,'a pool, bright at its middle, gone at its edge');
+ s.dispose();
+});
+
+test('S5 wave 3: from the platform 11 eye the concourse shopfronts are seen, not hidden by the block\'s new walls',()=>{
+ const s=buildWaverleyStation(data,flat);s.platforms.updateMatrixWorld(true);s.roof.updateMatrixWorld(true);
+ const meshes:THREE.Object3D[]=[];for(const g of [s.platforms,s.roof])g.traverse(o=>{if(o instanceof THREE.Mesh&&o.visible)meshes.push(o);});
+ const trim=s.platforms.getObjectByName('waverley-concourse-units') as THREE.Mesh;
+ assert.ok(trim&&trim.visible&&trim.geometry.index!.count>1000,'the shopfront trim and glass are drawn');
+ // tools/evidence.mjs 'wv-platform-11-east' (frozen); the shops at about (0-335, 430-525) of its 1280 x 800 frame.
+ const cam=new THREE.PerspectiveCamera(60,1.6,.1,1000);cam.position.set(20,2.515,35.3);cam.lookAt(65,6,23.44);cam.updateMatrixWorld();
+ let seen=0;for(const px of [60,150,240,320]){const r=new THREE.Raycaster();r.setFromCamera(new THREE.Vector2(px/640-1,1-480/400),cam);
+  const hit=r.intersectObjects(meshes,false).find(h=>h.object.name!=='waverley-shop-pools');if(hit?.object===trim)seen++;}
+ assert.ok(seen>=3,`${seen} of 4 rays meet the shopfronts`);
  s.dispose();
 });
