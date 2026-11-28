@@ -23,6 +23,7 @@ const ringOf=(p:number[][]):Pt[]=>p.map(q=>[q[0],q[1]]);
 const inRing=(x:number,z:number,p:readonly Pt[])=>{let yes=false;for(let i=0,j=p.length-1;i<p.length;j=i++)if((p[i][1]>z)!==(p[j][1]>z)&&x<(p[j][0]-p[i][0])*(z-p[i][1])/(p[j][1]-p[i][1])+p[i][0])yes=!yes;return yes;};
 const segDist=(x:number,z:number,a:Pt,b:Pt)=>{const dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1)));return Math.hypot(x-a[0]-t*dx,z-a[1]-t*dz);};
 const edgeDist=(x:number,z:number,r:readonly Pt[])=>Math.min(...r.map((p,i)=>segDist(x,z,p,r[(i+1)%r.length])));
+const positionsY=(m:THREE.Mesh,i:number)=>m.geometry.getAttribute('position').getY(i);
 const positions=(m:THREE.Mesh)=>{const p=m.geometry.getAttribute('position'),out:THREE.Vector3[]=[];for(let i=0;i<p.count;i++)out.push(new THREE.Vector3(p.getX(i),p.getY(i),p.getZ(i)));return out;};
 const scene=unpackWaverleyScene(sceneFile as never);
 let real:ReturnType<typeof buildWaverleyScene>|undefined;
@@ -436,14 +437,14 @@ test('wave 3 steps (R-wv1-d2, R-wv2-b3): stairs either side of a middle escalato
  const wall=stepsWall();assert.ok(wall,'the mall wall is its own mesh');
  // over the head the timber never stands above the mall's terrace (it rose 4.5 m over Princes Street as a box there); down the run it
  // rises full height to the eave, an enclosed corridor (R-wv1-d2)
- const wv=positions(wall);assert.ok(wv.length>100);const g0=st.wall.glassTo as number;assert.ok(g0>=3&&g0<=12,`head glass to s ${g0}`);
+ const wv=positions(wall);assert.ok(wv.length>100);
+ const wc=wall.geometry.getAttribute('color'),scr=rgb(STEPS_COLOURS.screen[1]),scr0=rgb(STEPS_COLOURS.screen[0]);let screenTop=0;const g0=st.wall.glassTo as number;assert.ok(g0>=3&&g0<=12,`head glass to s ${g0}`);
  const sOf=(x:number,z:number)=>{let best=Infinity,at=0;for(let q=0;q<=f.length;q+=.05){const p=f.at(q,0),d=Math.hypot(p[0]-x,p[1]-z);if(d<best){best=d;at=q;}}return at;};
- for(const v of wv)if(sOf(v.x,v.z)<g0-.1)assert.ok(v.y<=fr.mall.roof+1e-6,`timber at s ${sOf(v.x,v.z).toFixed(1)} ${(v.y-fr.mall.roof).toFixed(2)} m over the terrace`);
+ for(let i=0;i<wv.length;i++){const v=wv[i];if(sOf(v.x,v.z)<g0-.1&&!(Math.abs(wc.getX(i)-scr[0])<1e-3||Math.abs(wc.getX(i)-scr0[0])<1e-3))assert.ok(v.y<=fr.mall.roof+1e-6,`timber at s ${sOf(v.x,v.z).toFixed(1)} ${(v.y-fr.mall.roof).toFixed(2)} m over the terrace`);}
  for(const p of st.wall.panels as {s0:number;top0:number}[])if(p.s0>=g0+4)assert.ok(wv.some(v=>Math.abs(sOf(v.x,v.z)-p.s0)<.1&&Math.abs(v.y-p.top0)<.02),`the timber reaches the eave at s ${p.s0.toFixed(1)}`);
- // above the terrace the canopy's west side is glass, at the wall line
- const glass=positions(realScene().parts.buildings.getObjectByName('waverley-steps-canopy') as THREE.Mesh);
- const westGlass=glass.filter(v=>{const a=f.at(1.5,0),b=f.at(1.5,1),t=((v.x-a[0])*(b[0]-a[0])+(v.z-a[1])*(b[1]-a[1]))/((b[0]-a[0])**2+(b[1]-a[1])**2);return t<.05&&v.y>fr.mall.roof+1;});
- assert.ok(westGlass.length>=4,'glass closes the west side above the terrace');
+ // above the terrace over the head a tinted glazed screen closes the west side up to the eave (round 2: clear glass did not read)
+ for(let i=0;i<wc.count;i++)if(Math.abs(wc.getX(i)-scr[0])<1e-3&&Math.abs(wc.getY(i)-scr[1])<1e-3&&Math.abs(wc.getZ(i)-scr[2])<1e-3)screenTop=Math.max(screenTop,positionsY(wall,i));
+ assert.ok(screenTop>fr.mall.roof+3,`the screen reaches ${(screenTop-fr.mall.roof).toFixed(1)} m over the terrace`);
  // a dark nosing on every step on both stairs, left and right of the escalators
  const nose=rgb(STEPS_COLOURS.stepNosing),colour=northStructure().geometry.getAttribute('color'),pos=positions(northStructure());
  const fl=treads.findIndex(t=>t.flight),tr=treads[fl+3],a=f.at(tr.s1-.025,0),b=f.at(tr.s1-.025,1),ts:number[]=[];
