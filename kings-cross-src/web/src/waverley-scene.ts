@@ -19,7 +19,7 @@ import type {V3} from './materials.ts';
 import {WAVERLEY_LEVELS,meshAdder} from './waverley-mesh.ts';
 import {RAILWAY_OVERLAP_TOLERANCE,addTrackLines,lineSegments,stationGround,stationRailwayFootprint,stationRailwayIntrusions,stationTrackCurves,stationTrackSegments} from './station-railway.ts';
 import type {TrackSegment} from './station-railway.ts';
-import {buildWaverleyStation,WAVERLEY_STATION_ROOF_ID,WAVERLEY_STATION_OMIT_IDS} from './waverley-station.ts';
+import {buildWaverleyStation,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_STATION_ROOF_ID,WAVERLEY_STATION_OMIT_IDS} from './waverley-station.ts';
 import {buildWaverleyFrontage,waverleyFrontageStepsPlan,WAVERLEY_FRONTAGE_OMIT_IDS} from './waverley-frontage.ts';
 import {stepsCutting} from './waverley-frontage-steps.ts';
 import {buildWaverleyCity,buildWaverleyCityLandmarks,WAVERLEY_CITY_OMIT_IDS} from './waverley-city.ts';
@@ -67,10 +67,27 @@ export interface WaverleyScene {
 }
 /** No tram/tunnel is drawn as a surface train track, nor a duplicate junction edge (station-railway.ts stationTrackSegments). */
 export const waverleyTrackSegments=(data:WaverleyData):TrackSegment[]=>stationTrackSegments(data);
+/** The DTM keeps the decks of the bridges over the station (see VERTICAL LIMIT): North Bridge's stands 19-23 m over the rails and,
+ *  blended out from the station floor, drew a brown earth bank under the bridge's south span (baseline 665140cd, wv-platform-11-east).
+ *  Inside each bridge's ring (W2's OSM outlines, WAVERLEY_ROOF_CUTOUTS) the source is taken from beside the deck instead: on the line
+ *  of constant z, interpolated across between one 16 m DTM cell beyond each flank (both bridges run about north-south). The ground under
+ *  a bridge is then what lies either side of it; the deck itself is W2's geometry. */
+export function waverleyUnbridged(raw:Terrain,bridges:readonly (readonly Pt[])[]):Terrain{
+ if(!bridges.length)return raw;const cell=16;
+ const heightAt=(x:number,z:number):number=>{
+  for(const r of bridges){
+   let lo=Infinity,hi=-Infinity,inside=false;
+   for(let i=0,j=r.length-1;i<r.length;j=i++){const a=r[j],b=r[i];if((a[1]>z)!==(b[1]>z)){const cx=a[0]+(b[0]-a[0])*(z-a[1])/(b[1]-a[1]);lo=Math.min(lo,cx);hi=Math.max(hi,cx);if(cx>x)inside=!inside;}}
+   if(!inside)continue;const x0=lo-cell,x1=hi+cell;return raw.heightAt(x0,z)+(raw.heightAt(x1,z)-raw.heightAt(x0,z))*(x-x0)/(x1-x0);
+  }
+  return raw.heightAt(x,z);
+ };
+ return {...raw,heightAt};
+}
 /** Keep source terrain intact; derive the preview's station-floor plateau separately (station-railway.ts stationGround): the platforms and
  *  the station roof's outline are level, the rest blends to the source away from the open rail. */
-export function waverleyGround(data:WaverleyData,raw:Terrain):Terrain {
- return stationGround(raw,waverleyTrackSegments(data),[...data.platforms.map(p=>p.path),...data.roofs.filter(r=>r.id===WAVERLEY_STATION_ROOF_ID).map(r=>r.outer)]);
+export function waverleyGround(data:WaverleyData,raw:Terrain,bridges:readonly (readonly Pt[])[]=WAVERLEY_ROOF_CUTOUTS):Terrain {
+ return stationGround(waverleyUnbridged(raw,bridges),waverleyTrackSegments(data),[...data.platforms.map(p=>p.path),...data.roofs.filter(r=>r.id===WAVERLEY_STATION_ROOF_ID).map(r=>r.outer)]);
 }
 export {RAILWAY_OVERLAP_TOLERANCE};
 /** The railway's plan footprint as convex pieces (station-railway.ts stationRailwayFootprint). */
