@@ -241,8 +241,8 @@ function northDeckEdges(b:Batch,f:Frame,deck:Deck,parapet:boolean):void{
     rail(a,c,.25,.20,0,.19,P.coping);
     rail(a+.12,c-.12,.25,.115,.19,.81,P.rail);
     rail(a+.25,c-.25,.25,.13,.30,.70,P.panel);
-    rail(a,c,.25,.17,N.parapet-.1,N.parapet,P.coping);
-    rail(a,a+.17,.25,.145,.19,N.parapet,P.rail);
+    rail(a,c,.25,.09,N.parapet-.08,N.parapet,P.coping);// BASE size: a deeper cope hid the view beyond (round 1)
+    rail(a,a+.17,.25,.145,.19,N.parapet-.08,P.rail);// posts stop under the coping (no shared top face)
    }else{
     rail(a,c,-.04,.06,-N.deckDepth,-.12,P.steel);
     rail(a,c,-.09,.065,-.27,-.17,P.moulding);
@@ -250,7 +250,7 @@ function northDeckEdges(b:Batch,f:Frame,deck:Deck,parapet:boolean):void{
     rail(a,a+.14,-.12,.05,-.96,-.29,P.steel);
    }
   }
-  if(parapet)rail(end-.17,end,.25,.145,.19,N.parapet,P.rail);
+  if(parapet)rail(end-.17,end,.25,.145,.19,N.parapet-.08,P.rail);
  }
 }
 
