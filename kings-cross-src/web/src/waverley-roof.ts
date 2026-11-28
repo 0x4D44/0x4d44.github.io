@@ -19,8 +19,22 @@ export const WAVERLEY_ROOF_PROFILE={gutter:8,rise:2.4,pitch:12,phase:0} as const
  * that read as solid bands between the glazed slopes from North Bridge and the Scott Monument (R-wv1-a, R-wv1-a3). ASSUMED widths, scaled
  * from those photos against the ASSUMED 12 m pitch; no published figure. */
 export const WAVERLEY_ROOF_BANDS={gutter:.9,ridge:.35} as const;
+/** The underside glazing seen from the platforms: milky, not the KX pane's sky blue (R-wv1-b, R-wv1-b3 show white steel under milky glass).
+ *  `color` and `emissive` (sRGB) are the inverse of the KX shedGlass pane's tint (materials.ts paintShedGlass, rgb 178,208,230: linear
+ *  1 : 0.71 : 0.56), so pane x colour and pane x glow come out neutral; the glow is near the KX one in strength. `opacity` hides most of what
+ *  is behind the glass (lit buildings at night). MEASURED from the KX texture; the milkiness itself is ASSUMED. */
+export const WAVERLEY_GLAZING_MILK={color:0xffdbc6,emissive:0x9c877a,opacity:.84} as const;
 /** How far the solid strips stand above the glazing they cover (m): the glazing writes no depth, so this only keeps the strip on top. */
 export const WAVERLEY_ROOF_STRIP_LIFT=.03;
+/** The secondary steel under the glazing between the fold rafters (R-wv1-b, R-wv1-b3: layered purlins, so from below every bay reads as a
+ *  white steel mesh): `perSlope` - 1 purlins up each slope, evenly between gutter and ridge, w x h (m), their tops `gap` under the glazing
+ *  (enough that the uphill corner of a level purlin stays under the slope). ASSUMED sizes and count, read off R-wv1-b3; no published figure. */
+export const WAVERLEY_ROOF_PURLINS={perSlope:4,width:.1,depth:.2,gap:.06} as const;
+/** On top of the roof (R-wv1-a: rails and gantries in the furrows): a handrail each side of every gutter walkway, `inset` in from the band's
+ *  edge, `height` over the gutter, posts every `post` m; and the ribbed cladding of the gable ends (R-wv1-a): vertical ribs every `rib` m
+ *  round the outline, `ribWidth` x `ribDepth` (m) and standing `ribOut` proud of it, from `ribBottom` (the fascia's foot) up to the glazing.
+ *  ASSUMED sizes from those photos. */
+export const WAVERLEY_ROOF_RAILS={inset:.1,height:1.1,post:3,bar:.05,rib:.6,ribWidth:.06,ribDepth:.04,ribOut:.03,ribBottom:7.9} as const;
 /** The roof's height (y) at east coordinate x: gutter at each furrow, ridge midway, straight slopes. */
 export function roofHeight(x:number,profile:RidgeRoofProfile=WAVERLEY_ROOF_PROFILE):number{
  const half=profile.pitch/2,t=((x-profile.phase)%profile.pitch+profile.pitch)%profile.pitch;return profile.gutter+profile.rise*(1-Math.abs(t-half)/half);
@@ -79,10 +93,10 @@ export function footprintRuns(outer:readonly Pt[],holes:readonly (readonly Pt[])
 }
 /** Split triangulated OSM faces at each gutter/ridge; `cutouts` are convex outlines (the bridges over the roof) the roof stops at. Clipping triangles retains
  * concavities and holes exactly; moving only original OSM corners would bridge bays. */
-export function ridgeRoofBatches(outer:readonly Pt[],holes:readonly (readonly Pt[])[],profile:RidgeRoofProfile=WAVERLEY_ROOF_PROFILE,bands:{gutter:number;ridge:number}=WAVERLEY_ROOF_BANDS,cutouts:readonly (readonly Pt[])[]=[]):{glass:Batch;ribs:Batch;solid:Batch}{
+export function ridgeRoofBatches(outer:readonly Pt[],holes:readonly (readonly Pt[])[],profile:RidgeRoofProfile=WAVERLEY_ROOF_PROFILE,bands:{gutter:number;ridge:number}=WAVERLEY_ROOF_BANDS,cutouts:readonly (readonly Pt[])[]=[]):{glass:Batch;ribs:Batch;solid:Batch;rails:Batch}{
  if(!Number.isFinite(profile.pitch)||profile.pitch<=0||![profile.gutter,profile.rise,profile.phase].every(Number.isFinite))throw Error('Invalid Waverley roof profile');
- const glass=new Batch(),ribs=new Batch(),solid=new Batch(),rings=[clean(outer),...holes.map(clean)],points=rings.flat(),half=profile.pitch/2;
- if(rings[0].length<3)return {glass,ribs,solid};
+ const glass=new Batch(),ribs=new Batch(),solid=new Batch(),rails=new Batch(),rings=[clean(outer),...holes.map(clean)],points=rings.flat(),half=profile.pitch/2;
+ if(rings[0].length<3)return {glass,ribs,solid,rails};
  const height=(x:number):number=>roofHeight(x,profile);
  const faces=THREE.ShapeUtils.triangulateShape(rings[0].map(p=>new THREE.Vector2(...p)),rings.slice(1).map(r=>r.map(p=>new THREE.Vector2(...p))));
  for(const face of faces){
@@ -109,9 +123,34 @@ export function ridgeRoofBatches(outer:readonly Pt[],holes:readonly (readonly Pt
  const lo=Math.min(...rings[0].map(p=>p[0])),hi=Math.max(...rings[0].map(p=>p[0]));
  // Ridge and gutter runners terminate 0.3 m inside the footprint/hole/bridge edge (so a runner's corner never pokes past a slanting edge), rather than bridging
  // the central building. Fine cassette bars remain in the existing KX texture.
- for(let k=Math.ceil((lo-profile.phase)/half);profile.phase+k*half<hi;k++){
-  const x=profile.phase+k*half;
-  for(const [z0,z1]of footprintRuns(outer,[...holes,...cutouts],x))if(z1-z0>.8)ribs.box([x,height(x)-WAVERLEY_FOLD_RAFTER[1]/2,(z0+z1)/2],[WAVERLEY_FOLD_RAFTER[0],WAVERLEY_FOLD_RAFTER[1],z1-z0-.6]);
+ // The purlins run the same way between them, every 1/perSlope of a slope.
+ const U=WAVERLEY_ROOF_PURLINS,R=WAVERLEY_ROOF_RAILS,step=half/U.perSlope,blocked=[...holes,...cutouts];
+ for(let k=Math.ceil((lo-profile.phase)/step);profile.phase+k*step<hi;k++){
+  const x=profile.phase+k*step,fold=k%U.perSlope===0,[w,h,gap]=fold?[WAVERLEY_FOLD_RAFTER[0],WAVERLEY_FOLD_RAFTER[1],0]:[U.width,U.depth,U.gap];
+  for(const [z0,z1]of footprintRuns(outer,blocked,x))if(z1-z0>.8)ribs.box([x,height(x)-gap-h/2,(z0+z1)/2],[w,h,z1-z0-.6]);
  }
- return {glass,ribs,solid};
+ // The furrow walkways' handrails: a rail and its posts each side of every gutter, 0.3 m clear of the footprint's, a hole's or a bridge's edge.
+ for(let k=Math.ceil((lo-profile.phase)/profile.pitch);profile.phase+k*profile.pitch<hi;k++)for(const side of [-1,1]){
+  const x=profile.phase+k*profile.pitch+side*(bands.gutter-R.inset),top=profile.gutter+R.height,foot=height(x)+WAVERLEY_ROOF_STRIP_LIFT;
+  for(const [z0,z1]of footprintRuns(outer,blocked,x)){
+   if(z1-z0<=.8)continue;
+   rails.box([x,top-R.bar/2,(z0+z1)/2],[R.bar,R.bar,z1-z0-.6],{skip:['-y']});
+   const n=Math.max(1,Math.round((z1-z0-.6)/R.post));
+   for(let i=0;i<=n;i++)rails.box([x,(foot+top-R.bar)/2,z0+.3+(z1-z0-.6)*i/n],[R.bar,top-R.bar-foot,R.bar],{skip:['+y','-y']});
+  }
+ }
+ // The gable ends' ribbed cladding: vertical ribs just outside each outline edge, none where a bridge passes over the edge.
+ const ring=rings[0];
+ for(let i=0;i<ring.length;i++){
+  const a=ring[i],b=ring[(i+1)%ring.length],len=Math.hypot(b[0]-a[0],b[1]-a[1]);if(len<R.rib)continue;
+  const d:Pt=[(b[0]-a[0])/len,(b[1]-a[1])/len],mid:Pt=[(a[0]+b[0])/2,(a[1]+b[1])/2];let nrm:Pt=[d[1],-d[0]];
+  if(inside([mid[0]+nrm[0]*.05,mid[1]+nrm[1]*.05],ring))nrm=[-nrm[0],-nrm[1]];
+  const off=R.ribOut+R.ribDepth/2,rotY=Math.atan2(-d[1],d[0]),n=Math.floor(len/R.rib);
+  for(let j=0;j<n;j++){
+   const s=(j+.5)*len/n,p:Pt=[a[0]+d[0]*s+nrm[0]*off,a[1]+d[1]*s+nrm[1]*off],top=height(p[0]);
+   if(top-R.ribBottom<.15||cutouts.some(c=>inside(p,clean(c))))continue;
+   rails.box([p[0],(R.ribBottom+top)/2,p[1]],[R.ribWidth,top-R.ribBottom,R.ribDepth],{rotY,skip:['+y','-y']});
+  }
+ }
+ return {glass,ribs,solid,rails};
 }

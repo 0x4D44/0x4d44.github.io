@@ -8,6 +8,8 @@ import { BALMORAL_COLOURS, BALMORAL_LEVELS } from './waverley-frontage-balmoral.
 import { NORTH_BRIDGE } from './waverley-frontage-bridges.ts';
 import { WAVERLEY_STATION_TEXTURES } from './waverley-station-textures.ts';
 
+/** The share of the roof underside's daylight glow left at full night (waverley-underside-night). ASSUMED: dark glass, a trace of sky. */
+export const WAVERLEY_UNDERSIDE_NIGHT_GLOW = .1;
 /** The wall UV is in metres and the stone facade map repeats every 3 by 3.6 m. */
 export const WAVERLEY_WALL_TILE = [3, 3.6] as const;
 export const WAVERLEY_WALL_WINDOWS = {
@@ -362,7 +364,12 @@ if (abs(vStationLampNormal.x) > 0.10) {
 }
 // waverley-roof-fog-end`,
   });
-  patch('waverley-roof-underside',[.08,.12,.18]);
+  // From below the glass is dark at night: its daylight glow (the milky pane, waverley-station.ts) fades with the lamps coming on, so the
+  // roof never reads brighter than the lit floor; only lamplit steel and a faint sky stay.
+  patch('waverley-roof-underside',[.02,.025,.035],'1.0',false,`
+// waverley-underside-night-begin
+totalEmissiveRadiance *= mix(1.0,${WAVERLEY_UNDERSIDE_NIGHT_GLOW},uStationLampLevel);
+// waverley-underside-night-end`);
   // The booking hall (waverley-booking-hall.ts): its glass turns from the well's daylight to the pendants' warm light, the room a little
   // warmer, and the roof lantern glows from inside for views from above.
   patch('waverley-booking-hall-glass',[0,0,0],'1.0',false,'\ntotalEmissiveRadiance = mix(totalEmissiveRadiance, vec3(0.95,0.66,0.36) * diffuseColor.rgb, uStationLampLevel);');

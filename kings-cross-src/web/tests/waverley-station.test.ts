@@ -284,3 +284,16 @@ test('W1 coper nosing: a lip just proud of each track face, from the coper down 
  }
  assert.ok(S.coperLip>0&&S.coperLip<=.05,'proud, but only just');
 });
+
+test('W1 roof S1/S2: the cassettes hide the slopes behind them, milky white glazing and white steel from below, rails on top',()=>{
+ const s=buildWaverleyStation(data,flat),tm=meshOf(s.roof,'waverley-mapped-roofs').material as THREE.MeshLambertMaterial,um=meshOf(s.roof,'waverley-roof-underside').material as THREE.MeshLambertMaterial;
+ // From North Bridge the camera is under the plane of every slope facing away: without depth from the cassettes in front, those slopes'
+ // undersides (and the girders under them) were painted over the roof.
+ assert.equal(tm.depthWrite,true,'the cassettes write depth');assert.ok(tm.polygonOffset&&tm.polygonOffsetFactor>0,'the strips and rails win over the glass');
+ // Milky, not sky blue: the KX pane (linear 0.445, 0.63, 0.79) times the underside's colour and glow comes out neutral within 5%.
+ const pane=[178,208,230].map(c=>new THREE.Color().setRGB(c/255,c/255,c/255,THREE.SRGBColorSpace).r);
+ for(const c of [um.color,um.emissive]){const v=[c.r*pane[0],c.g*pane[1],c.b*pane[2]];assert.ok(Math.max(...v)/Math.min(...v)<1.05,`underside ${v.map(n=>n.toFixed(3))} is grey`);}
+ const runners=meshOf(s.roof,'waverley-roof-runners').material as THREE.MeshLambertMaterial;assert.ok(runners.color.r>.8&&runners.color.b>.8,'white-painted rafters and purlins');
+ const rails=meshOf(s.roof,'waverley-roof-rails');assert.ok(rails.geometry.index!.count/3>5000,'furrow rails and gable ribs are drawn');
+ s.dispose();
+});

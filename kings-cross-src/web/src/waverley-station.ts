@@ -8,7 +8,7 @@ import type {Terrain} from '../../core/terrain.ts';
 import {Batch,material} from './materials.ts';
 import type {WaverleyArea} from '../../core/waverley-data.ts';
 import {stationTexture} from './waverley-station-textures.ts';
-import {convexHull,ridgeRoofBatches,WAVERLEY_ROOF_PROFILE} from './waverley-roof.ts';
+import {convexHull,ridgeRoofBatches,WAVERLEY_GLAZING_MILK,WAVERLEY_ROOF_PROFILE} from './waverley-roof.ts';
 import frontage from './data/waverley-frontage.json' with {type:'json'};
 import {WAVERLEY_LEVELS,fillSurface,meshAdder} from './waverley-mesh.ts';
 import {paintMaterial,waverleyOpenPlatformLamps,waverleyStationPlan,waverleyStructureBatches,WAVERLEY_STRUCTURE} from './waverley-station-structure.ts';
@@ -64,13 +64,17 @@ export function buildWaverleyStation(data:Pick<WaverleyData,'platforms'|'roofs'|
  const stats={triangles:0,drawCalls:0},geometries=new Set<THREE.BufferGeometry>(),add=meshAdder(stats,geometries),owned:THREE.Material[]=[];
  const own=<T extends THREE.Material>(m:T):T=>{owned.push(m);return m;};
  // Own variant of the KX glazing; never mutate the cached shared material.
- const glazing=own(material('shedGlass').clone() as THREE.MeshLambertMaterial);glazing.color.multiply(new THREE.Color(0xf2f4ef));glazing.vertexColors=false;
- glazing.opacity=.78;glazing.forceSinglePass=true;glazing.side=THREE.BackSide;
+ // From below the glazing is milky, not sky blue (R-wv1-b, R-wv1-b3): the KX pane's blue is divided out of its colour and glow (waverley-roof.ts).
+ const glazing=own(material('shedGlass').clone() as THREE.MeshLambertMaterial);glazing.color.setHex(WAVERLEY_GLAZING_MILK.color);glazing.emissive.setHex(WAVERLEY_GLAZING_MILK.emissive);glazing.vertexColors=false;
+ glazing.opacity=WAVERLEY_GLAZING_MILK.opacity;glazing.forceSinglePass=true;glazing.side=THREE.BackSide;
  // From above, the aluminium cassettes (R-wv1-a, R-wv1-a3): silver-grey, near opaque, the bars visible (waverley-station-textures.ts). The
- // underside keeps the translucent KX glazing. Each mesh shows one face, so neither is drawn over the other.
+ // underside is the milky glazing above. Each mesh shows one face (but see depthWrite below).
  const cassettes=own(material('shedGlass').clone() as THREE.MeshLambertMaterial),cassetteMap=stationTexture('cassettes');cassettes.vertexColors=false;cassettes.side=THREE.FrontSide;
  // The pinned noon light is strong (sun 3.24, sky 1.02, exposure 1.25): the panes are toned down so a lit slope reads mid-grey, as in R-wv1-a.
  cassettes.color.setHex(cassetteMap?0x959595:0x75797d);cassettes.map=cassetteMap;cassettes.emissive.setHex(0x101214);cassettes.emissiveMap=cassetteMap;cassettes.opacity=.97;cassettes.forceSinglePass=true;
+ // The cassettes write depth, so the underside of a slope hidden behind a ridge is never painted over the slope in front (from North
+ // Bridge it showed as blue glass with the girders through it); the offset keeps the strips and rails on top at any distance.
+ cassettes.depthWrite=true;cassettes.polygonOffset=true;cassettes.polygonOffsetFactor=1;cassettes.polygonOffsetUnits=1;
  // Snow collects in longitudinal bands; the lower panes remain visible between
  // them. Use the drawn roof's pitch and phase rather than a second profile.
  cassettes.userData.snowRidges=new THREE.Vector2(WAVERLEY_ROOF_PROFILE.pitch,WAVERLEY_ROOF_PROFILE.phase);
@@ -114,21 +118,23 @@ export function buildWaverleyStation(data:Pick<WaverleyData,'platforms'|'roofs'|
  add(platforms,units.trim,own(new THREE.MeshLambertMaterial({vertexColors:true})),'waverley-concourse-units');
  // S6: the footbridges and the ramps (waverley-footbridges.ts).
  addWaverleyFootbridges(platforms,add,own,{data,ground,bridgeDeck:context&&waverleyBridgeDeck(context),roofOuter:stationRoof?.outer,roofHoles:stationRoof?.holes,roofColumns:plan.columns});
- const roof=new Batch(),roofRunners=new Batch(),roofStrips=new Batch();
+ const roof=new Batch(),roofRunners=new Batch(),roofStrips=new Batch(),roofRails=new Batch();
  for(const r of data.roofs){
   if(r.id===WAVERLEY_STATION_ROOF_ID){
    const shaped=ridgeRoofBatches(stationRoof!.outer,r.holes,undefined,undefined,WAVERLEY_ROOF_CUTOUTS);
-   for(const [from,to]of [[shaped.glass,roof],[shaped.ribs,roofRunners],[shaped.solid,roofStrips]])to.append(from);
+   for(const [from,to]of [[shaped.glass,roof],[shaped.ribs,roofRunners],[shaped.solid,roofStrips],[shaped.rails,roofRails]])to.append(from);
   }else if(r.id!==WAVERLEY_STEPS_ROOF_ID){const base=ground.rangeUnder(r.outer,16).mean;fillSurface(roof,r.outer,r.holes,()=>base+r.height);}
  }
  add(roofGroup,roof,cassettes,'waverley-mapped-roofs');
  // The underside shares the top's geometry: one buffer, two draws.
  const top=roofGroup.getObjectByName('waverley-mapped-roofs') as THREE.Mesh|undefined;
  if(top){const under=new THREE.Mesh(top.geometry,glazing);under.name='waverley-roof-underside';roofGroup.add(under);stats.triangles+=roof.triangles;stats.drawCalls++;}
- add(roofGroup,roofRunners,material('ribPaint'),'waverley-roof-runners');
+ // The fold rafters and purlins are white-painted steel (R-wv1-b, R-wv1-b3).
+ const steel=own(material('whiteSteel').clone() as THREE.MeshLambertMaterial);steel.color.setHex(0xeceeeb);
+ add(roofGroup,roofRunners,steel,'waverley-roof-runners');
  // The opaque gutter walkways and ridge cappings over the glazing (waverley-roof.ts WAVERLEY_ROOF_BANDS): aluminium grey, both sides.
  const strips=own(material('whiteSteel').clone() as THREE.MeshLambertMaterial);strips.color.setHex(0x9ea4a9);strips.side=THREE.DoubleSide;
- add(roofGroup,roofStrips,strips,'waverley-roof-strips');
+ add(roofGroup,roofStrips,strips,'waverley-roof-strips');add(roofGroup,roofRails,strips,'waverley-roof-rails');
  add(roofGroup,structure.ironwork,own(paintMaterial(material('whiteSteel'))),'waverley-roof-ironwork');
  let disposed=false;
  return {platforms,roof:roofGroup,stats,omitBuildingIds:[...WAVERLEY_STATION_OMIT_IDS],dispose(){if(disposed)return;disposed=true;openPoolMap?.dispose();for(const g of [platforms,roofGroup]){g.removeFromParent();g.clear();}for(const g of geometries)g.dispose();for(const m of owned)m.dispose();}};

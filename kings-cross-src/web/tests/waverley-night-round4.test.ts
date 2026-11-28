@@ -48,3 +48,13 @@ test('Princes Street lamp pools leave a dark gap across the frozen Balmoral road
  assert.equal(lit[2],false,'the road at x1000,y724 must remain a dark gap between two local lamp pools');assert.ok(lit.filter(Boolean).length<=3,'local pools must not read as a continuous road-wide orange strip');assert.ok(lit.some(Boolean),'retain actual local ground lighting');
  }finally{for(const m of decals)m.geometry.dispose();material.dispose();lamps.dispose();}
 });
+
+test('Waverley roof underside: its daylight glow fades to a trace at night, so the glass from below is darker than the lit floor',async()=>{
+ const {createWaverleyGlow,WAVERLEY_UNDERSIDE_NIGHT_GLOW}=await import('../src/waverley-night.ts');
+ const scene=new THREE.Scene(),m=new THREE.MeshLambertMaterial(),mesh=new THREE.Mesh(new THREE.BufferGeometry(),m);mesh.name='waverley-roof-underside';scene.add(mesh);
+ createWaverleyGlow(scene);
+ const shader={vertexShader:THREE.ShaderLib.lambert.vertexShader,fragmentShader:THREE.ShaderLib.lambert.fragmentShader,uniforms:{}} as unknown as THREE.WebGLProgramParametersWithUniforms;
+ m.onBeforeCompile(shader,{} as THREE.WebGLRenderer);
+ assert.match(shader.fragmentShader,/totalEmissiveRadiance \*= mix\(1\.0,0\.1,uStationLampLevel\);/);
+ assert.ok(WAVERLEY_UNDERSIDE_NIGHT_GLOW<=.15);
+});

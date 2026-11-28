@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import {ridgeRoofBatches,WAVERLEY_ROOF_PROFILE} from '../src/waverley-roof.ts';
+import {ridgeRoofBatches,roofHeight,WAVERLEY_ROOF_PROFILE,WAVERLEY_ROOF_PURLINS,WAVERLEY_ROOF_RAILS} from '../src/waverley-roof.ts';
 import type {Pt} from '../../core/geo.ts';
 const outer:Pt[]=[[0,0],[36,0],[36,24],[0,24]],hole:Pt[]=[[13,6],[23,6],[23,18],[13,18]];
 test('Waverley glazed roof is a symmetric transverse ridge-and-furrow profile below the reported height limit',()=>{
@@ -21,4 +21,21 @@ test('Waverley profiled glazing preserves the polygon area and hole, with no fac
   assert.ok(new THREE.Raycaster(new THREE.Vector3(6,100,12),new THREE.Vector3(0,-1,0)).intersectObject(mesh).length>0);
   mesh.geometry.dispose();(mesh.material as THREE.Material).dispose();
  }
+});
+test('Waverley roof S1/S2: purlins between the fold rafters under the glass, furrow handrails and ribbed gables on top',()=>{
+ const {ribs,rails}=ridgeRoofBatches(outer,[hole]),U=WAVERLEY_ROOF_PURLINS,R=WAVERLEY_ROOF_RAILS,P=WAVERLEY_ROOF_PROFILE;
+ // Every purlin corner is under the glazing (the fold rafters, centred on the fold, are hidden under the strips there).
+ const xs=new Set<number>(),fold=(x:number)=>{const t=((x-P.phase)%(P.pitch/2)+P.pitch/2)%(P.pitch/2);return Math.min(t,P.pitch/2-t)<.1;};
+ for(let i=0;i<ribs.positions.length;i+=3){const [x,y]=ribs.positions.slice(i,i+2);if(!fold(x))assert.ok(y<=roofHeight(x)-U.gap/2,`purlin corner ${y.toFixed(3)} at the glass at x ${x}`);xs.add(Math.round(x*100)/100);}
+ const step=P.pitch/2/U.perSlope,between=[...xs].filter(x=>{const t=((x-P.phase)%(P.pitch/2)+P.pitch/2)%(P.pitch/2);return t>.5&&t<P.pitch/2-.5;});
+ assert.ok(between.length>=2*(U.perSlope-1),`purlins between the folds: ${between.length} faces' x`);
+ assert.ok(Math.abs(step-1.5)<1e-9,'a purlin every 1.5 m up each 6 m slope');
+ // Rails: everything over the glazing; rail tops at the handrail height; all of it inside the outline, none over the hole.
+ let top=0,over=0;
+ for(let i=0;i<rails.positions.length;i+=3){const [x,y,z]=rails.positions.slice(i,i+3);if(x>0&&x<36&&z>0&&z<24)top=Math.max(top,y);if(y>roofHeight(x)+.5&&x>13+.01&&x<23-.01&&z>6+.01&&z<18-.01)over++;}
+ assert.ok(Math.abs(top-(P.gutter+R.height))<1e-6,`handrail top ${top}`);assert.equal(over,0,'no rail over the hole');
+ // Gable ribs stand just outside the outline: some corner at x < 0 or z < 0 by up to ribOut + ribDepth.
+ const out=[];for(let i=0;i<rails.positions.length;i+=3){const [x,,z]=rails.positions.slice(i,i+3);if(x<0||z<0||x>36||z>24)out.push(Math.max(-x,-z,x-36,z-24));}
+ assert.ok(out.length>100&&Math.max(...out)<=R.ribOut+R.ribDepth+1e-6,`${out.length} rib corners outside the outline, at most ${Math.max(...out)} m`);
+ assert.ok(rails.triangles<6000,`${rails.triangles} rail triangles on a 36 x 24 m fixture`);
 });
