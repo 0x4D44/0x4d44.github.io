@@ -40,7 +40,10 @@ export const WAVERLEY_FOOTBRIDGE={
  shaftHalf:1.2,
  /** The enclosed span (OSM way 226874677, building=yes, covered): walls to 7.8 m with a glazed band 5.8-7.2 m (ASSUMED). It stands outside the
   *  roof's outline, so its top is not held under the gutter girders; the roof's clad gable starts at 7.9 m. */
- enclosureTop:7.8,bandBottom:5.8,bandTop:7.2,
+ enclosureTop:7.4,bandBottom:5.8,bandTop:7.2,
+ /** The enclosed span's glazing: mullions every 1.3 m, a slim roof plate 0.1 m thick overhanging 0.25 m (ASSUMED: a glazed box over the
+  *  lattice, as Waverley's enclosed bridges; 2.3 m clear inside). Stair risers 0.17 m, handrails 1.0 m above the pitch line (ASSUMED). */
+ mullion:1.3,eaves:.25,riser:.17,handrail:1,
  /** A train's half-width and the top of its envelope above rail (as waverley-station.test.ts). ASSUMED. */
  envelopeHalf:1.7,envelopeTop:4.8,
 } as const;
@@ -57,12 +60,14 @@ export const WAVERLEY_RAMP={
  lampEvery:20,lampPost:3.4,lantern:.45,
  /** The sooted plinth course at a wall's foot, 1.4 m (ASSUMED, R-wv2-b's darker lower courses). */
  plinth:1.4,
+ /** Balusters every 0.3 m, 0.15 x 0.18 m (ASSUMED). */
+ baluster:.3,
 } as const;
 /** Ramp ashlar, weathered grey-buff Craigleith-type sandstone with soot (R-wv1-a3, R-wv2-b): the face, the plinth, string course, coping and
  *  piers. Vertex colours over the stone texture, whose own average is divided out. ASSUMED shades. */
 export const ASHLAR={face:rgb(0x8a8375),soot:rgb(0x625c53),course:rgb(0x9f978a),coping:rgb(0xaea696),pier:rgb(0x948c7e)} as const;
 /** Paint: mid grey lattice and columns (R-wv1-b's sunlit footbridge reads mid grey against the pale roof steel; R-wv1-d is a night shot), deck edge, the enclosure's pale cladding and dark glazing, lamp standards. ASSUMED shades. */
-export const WAVERLEY_FOOTBRIDGE_PAINT={iron:0x7d8387,deck:0x9a968e,clad:0xd9d2bf,glazing:0x2c3236,shaft:0x5a5f60,lamp:0x1f2a24,lantern:0xffd9a0} as const;
+export const WAVERLEY_FOOTBRIDGE_PAINT={iron:0x7d8387,deck:0x9a968e,clad:0xd9d2bf,glazing:0x2c3236,glass:0x8fa6ae,infill:0x5f6569,roof:0x6b7277,shaft:0x5a5f60,lamp:0x1f2a24,lantern:0xffd9a0} as const;
 
 interface DeckPath {id:string;path:Pt[];width:number;columns:boolean}
 /** The bridge decks at y = soffit, all OSM. The main bridge (way 233937572, ~170 m, covered, level 1) runs from the lift at its north end
@@ -266,22 +271,49 @@ export function waverleyFootbridges(input:WaverleyFootbridgeInput):{plan:Waverle
  for(const d of WAVERLEY_FOOTBRIDGE_DECKS){
   // A spur begins at the main deck's edge (no two deck tops overlap) and ends at its shaft's face.
   const spur=d.width===F.spur,path=spur?trim(d.path,F.main/2-.05,WAVERLEY_FOOTBRIDGE_SHAFTS.some(s=>s.at===d.path.at(-1)||(s.at[0]===d.path.at(-1)![0]&&s.at[1]===d.path.at(-1)![1]))?F.shaftHalf-.05:0):[...d.path];
-  if(path)deckRun(until(path,WAVERLEY_ENCLOSED_SPAN.ring),d.width,d.columns);
+  if(!path)continue;const run=until(path,WAVERLEY_ENCLOSED_SPAN.ring);deckRun(run,d.width,d.columns);
+  // globes hung under the main bridge's soffit every 9 m where no train passes under them (R-wv1-d), ASSUMED drop 0.6 m
+  if(d.id==='way/233937572'){const L=lengthOf(run);for(let s=F.columnEvery/2;s<L;s+=F.columnEvery){const {p}=at(run,s);if(trackDist(p)<F.envelopeHalf+.5)continue;
+   revolve(paint,p[0],p[1],[[.02,F.soffit-.45],[.02,F.soffit]],4,iron);obox(lanterns,[p[0],F.soffit-.6,p[1]],[1,0,0],[0,1,0],[0,0,1],[.16,.16,.16]);plan.lamps.push([p[0],F.soffit-.6,p[1]]);}}
  }
  // The stair down to the concourse: deck height at its head, the floor at its foot.
- {const p=WAVERLEY_FOOTBRIDGE_STAIR.path,L=lengthOf(p),y1=floorAt(p.at(-1)!)-F.deck;deckRun(p,F.spur,false,s=>F.soffit+(y1-F.soffit)*s/L);}
- // The enclosed span: floor at the soffit, walls to enclosureTop with a glazed band, a flat roof; lattice girders along its long sides.
+ {
+  const [a,b]=WAVERLEY_FOOTBRIDGE_STAIR.path,L=Math.hypot(b[0]-a[0],b[1]-a[1]),y0=deckTop,y1=floorAt(b),rise=y0-y1,steps=Math.max(2,Math.round(rise/F.riser));
+  const u:V3=[(b[0]-a[0])/L,0,(b[1]-a[1])/L],side:V3=[-u[2],0,u[0]],half=F.spur/2,go=L/steps,r=rise/steps,tread=C(P.deck);
+  const at3=(s:number,o:number,y:number):V3=>[a[0]+u[0]*s+side[0]*o,y,a[1]+u[2]*s+side[2]*o];
+  // treads and risers: one block per step from its tread down to the pitch line's underside
+  for(let i=0;i<steps;i++){const yTop=y0-(i+1)*r,c=at3((i+.5)*go,0,yTop-.14);obox(paint,c,u,[0,1,0],side,[go/2,.14,half-.12],tread);}
+  // the soffit under the flight, the stringers, the handrails on posts
+  paint.poly([at3(0,half,y0-.35),at3(L,half,y1-.35),at3(L,-half,y1-.35),at3(0,-half,y0-.35)],undefined,{facing:[0,-1,0],color:iron});
+  for(const o of [half-.06,-half+.06]){
+   beam(paint,at3(0,o,y0-.1),at3(L,o,y1-.1),side,.12,.5,iron);
+   beam(paint,at3(0,o,y0+F.handrail),at3(L,o,y1+F.handrail),side,.06,.06,iron);
+   const posts=Math.max(2,Math.round(L/1.5));for(let j=0;j<=posts;j++){const s=L*j/posts,y=y0+(y1-y0)*j/posts;beam(paint,at3(s,o,y),at3(s,o,y+F.handrail),side,.05,.05,iron);}
+  }
+ }
+ const roof=input.roofOuter,holes=input.roofHoles??[];
+ const underRoof=(p:Pt)=>!!roof&&inRing(p,roof)&&!holes.some(h=>inRing(p,h));
+ // The enclosed span: floor at the soffit; the lattice girders along its long sides over a dark infill to the girder top, glazing with
+ // mullions above to the eaves, and a slim roof plate overhanging wherever that stays out from under the station roof (its north edge is
+ // the roof's outline).
  {
   const ring=WAVERLEY_ENCLOSED_SPAN.ring,n=ring.length,cx=ring.reduce((s,p)=>s+p[0],0)/n,cz=ring.reduce((s,p)=>s+p[1],0)/n;
-  const fill=(y:number,up:boolean,color:Rgb)=>{for(const f of THREE.ShapeUtils.triangulateShape(ring.map(p=>new THREE.Vector2(...p)),[]))paint.poly(f.map(i=>[ring[i][0],y,ring[i][1]] as V3),undefined,{facing:[0,up?1:-1,0],color});};
-  fill(F.soffit,false,iron);fill(F.soffit+F.deck,true,C(P.deck));fill(F.enclosureTop,true,C(P.clad));
+  const fillRing=(r:readonly Pt[],y:number,up:boolean,color:Rgb)=>{for(const f of THREE.ShapeUtils.triangulateShape(r.map(p=>new THREE.Vector2(...p)),[]))paint.poly(f.map(i=>[r[i][0],y,r[i][1]] as V3),undefined,{facing:[0,up?1:-1,0],color});};
+  const eaves=F.enclosureTop,grow=(p:Pt,o:number):Pt=>{const d=unit([p[0]-cx,0,p[1]-cz]),q:Pt=[p[0]+d[0]*o,p[1]+d[2]*o];return underRoof(q)?p:q;},roofRing=ring.map(p=>grow(p,F.eaves));
+  fillRing(ring,F.soffit,false,iron);fillRing(ring,F.soffit+F.deck,true,C(P.deck));
+  fillRing(roofRing,eaves+.1,true,C(P.roof));fillRing(roofRing,eaves,false,C(P.roof));
   for(let i=0;i<n;i++){
    const a=ring[i],b=ring[(i+1)%n],l=Math.hypot(b[0]-a[0],b[1]-a[1]),mid:Pt=[(a[0]+b[0])/2,(a[1]+b[1])/2],out:V3=unit([mid[0]-cx,0,mid[1]-cz]);
    const v=(p:Pt,y:number,o=0):V3=>[p[0]+out[0]*o,y,p[1]+out[2]*o];
-   paint.poly([v(a,F.soffit),v(b,F.soffit),v(b,F.enclosureTop),v(a,F.enclosureTop)],undefined,{facing:out,color:C(P.clad)});
+   paint.poly([v(a,F.soffit),v(b,F.soffit),v(b,top),v(a,top)],undefined,{facing:out,color:C(P.infill)});
+   paint.poly([v(a,top),v(b,top),v(b,eaves),v(a,eaves)],undefined,{facing:out,color:C(P.glass)});
+   const ra=roofRing[i],rb=roofRing[(i+1)%n];paint.poly([[ra[0],eaves,ra[1]],[rb[0],eaves,rb[1]],[rb[0],eaves+.1,rb[1]],[ra[0],eaves+.1,ra[1]]],undefined,{facing:out,color:C(P.roof)});
+   // no mullions on the edge that is the station roof's outline: it faces in under the roof, and they would stand proud into it
+   if(l<.5||!!roof&&ringDist(mid,roof)<.1)continue;
+   const side:V3=out,m=Math.max(1,Math.round(l/F.mullion)),P3=(t:number,y:number):V3=>{const q=lerp(a,b,(.12+(l-.24)*t)/l);return [q[0]+out[0]*.03,y,q[1]+out[2]*.03];};
+   for(let j=0;j<=m;j++)beam(paint,P3(j/m,top),P3(j/m,eaves),side,.07,.09,iron);
+   for(const y of [top+.04,eaves-.04,top+(eaves-top)*.55])beam(paint,P3(0,y),P3(1,y),side,.07,.07,iron);
    if(l>15){
-    paint.poly([v(a,F.bandBottom,.02),v(b,F.bandBottom,.02),v(b,F.bandTop,.02),v(a,F.bandTop,.02)],undefined,{facing:out,color:C(P.glazing)});
-    // the side girder stands just proud of the wall
     lattice(paint,[a[0]+out[0]*.15,a[1]+out[2]*.15],[b[0]+out[0]*.15,b[1]+out[2]*.15],F.soffit,F.girder,iron);
     const k=Math.max(1,Math.round(l/F.columnEvery));for(let j=0;j<=k;j++){const p=lerp(a,b,j/k),q:Pt=[p[0]-out[0]*.4,p[1]-out[2]*.4];column(q);}
    }
@@ -289,8 +321,6 @@ export function waverleyFootbridges(input:WaverleyFootbridgeInput):{plan:Waverle
   plan.footprints.push(ring);
  }
  // The ramps.
- const roof=input.roofOuter,holes=input.roofHoles??[];
- const underRoof=(p:Pt)=>!!roof&&inRing(p,roof)&&!holes.some(h=>inRing(p,h));
  const halfW=R.carriageway/2+R.wall;
  let lampSide=1;
  for(const ramp of WAVERLEY_RAMPS){
@@ -332,13 +362,23 @@ export function waverleyFootbridges(input:WaverleyFootbridgeInput):{plan:Waverle
     const crest=covered?Math.min(Math.max(A.y,B.y)+R.parapet,top-.15):Math.max(A.y,B.y)+R.parapet;
     const bottom=span?Math.min(A.y,B.y)-R.fascia:Math.min(A.foot,B.foot);
     // weathered buff ashlar (R-wv1-a3, R-wv2-b): a sooted plinth course, a string course at the deck line, a coping proud of both faces
-    if(crest-bottom>.05)stoneBox(stone,pa,pb,bottom,crest,R.wall/2,ASHLAR.face);
+    // the balustrade: the wall stops 0.22 m above the higher end of the step and balusters carry the coping (HES "stepped balustrade")
+    const base=Math.max(A.y,B.y)+.22,balustrade=crest-base>.45,wallTop=balustrade?base:crest;
+    if(wallTop-bottom>.05)stoneBox(stone,pa,pb,bottom,wallTop,R.wall/2,ASHLAR.face);
+    if(balustrade){const l=Math.hypot(pb[0]-pa[0],pb[1]-pa[1]),m=Math.max(1,Math.round(l/R.baluster));
+     stoneBox(stone,pa,pb,base-.08,base,R.wall/2+.04,ASHLAR.course);
+     for(let j=0;j<m;j++){const c=lerp(pa,pb,(j+.5)/m),d=unit([pb[0]-pa[0],0,pb[1]-pa[1]]);
+      stoneBox(stone,[c[0]-d[0]*.075,c[1]-d[2]*.075],[c[0]+d[0]*.075,c[1]+d[2]*.075],base,crest,.09,ASHLAR.pier);}}
     const plinthTop=Math.min(bottom+R.plinth,crest-.3);if(!span&&plinthTop-bottom>.2)stoneBox(stone,pa,pb,bottom,plinthTop,R.wall/2+.05,ASHLAR.soot);
     const deckLine=Math.min(A.y,B.y)-.1;if(deckLine-bottom>.6)stoneBox(stone,pa,pb,deckLine,deckLine+.16,R.wall/2+.05,ASHLAR.course);
     stoneBox(stone,pa,pb,crest,crest+.18,R.wall/2+.14,ASHLAR.coping);
     // the stepped balustrade's piers: one at every second step, standing above the coping with a cap
     if(k%2===0){const d=unit([pb[0]-pa[0],0,pb[1]-pa[1]]),q:Pt=[pa[0]+d[0]*.45,pa[1]+d[2]*.45],pierTop=covered?Math.min(crest+.5,top-.15):crest+.5;
-     stoneBox(stone,pa,q,bottom,pierTop,R.wall/2+.16,ASHLAR.pier);stoneBox(stone,[pa[0]-d[0]*.08,pa[1]-d[2]*.08],[q[0]+d[0]*.08,q[1]+d[2]*.08],pierTop,pierTop+.14,R.wall/2+.24,ASHLAR.coping);}
+     stoneBox(stone,pa,q,bottom,pierTop,R.wall/2+.16,ASHLAR.pier);stoneBox(stone,[pa[0]-d[0]*.08,pa[1]-d[2]*.08],[q[0]+d[0]*.08,q[1]+d[2]*.08],pierTop,pierTop+.14,R.wall/2+.24,ASHLAR.coping);
+     // a lantern on every fourth step's pier (the lamp standards that fit under the roof: a 0.6 m bracket and a 0.6 m lantern), ASSUMED
+     const lt=pierTop+.14,c:Pt=[(pa[0]+q[0])/2,(pa[1]+q[1])/2];
+     if(k%4===0&&(!covered||lt+1.3<top-.05)){const col=C(P.lamp);revolve(paint,c[0],c[1],[[.06,lt],[.05,lt+.6]],6,col);
+      obox(lanterns,[c[0],lt+.9,c[1]],[1,0,0],[0,1,0],[0,0,1],[.2,.3,.2]);revolve(paint,c[0],c[1],[[.28,lt+1.2],[0,lt+1.35]],4,col,Math.PI/4);plan.lamps.push([c[0],lt+.9,c[1]]);}}
    }
    if(span){const ul=pt(A,nA,A.left),ur=pt(A,nA,-A.right),vl=pt(B,nB,B.left),vr=pt(B,nB,-B.right),yA=A.y-R.fascia,yB=B.y-R.fascia;
     stone.poly([v(ul,yA),v(vl,yB),v(vr,yB),v(ur,yA)],[[0,0],[1,0],[1,1],[0,1]],{facing:[0,-1,0],color:ASHLAR.soot});}
@@ -366,7 +406,7 @@ export function lanternMaterial():THREE.MeshLambertMaterial{
  m.onBeforeCompile=shader=>{
   shader.uniforms.uWinNight=windowNight;
   shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nuniform float uWinNight;').replace('#include <emissivemap_fragment>',
-   '#include <emissivemap_fragment>\ntotalEmissiveRadiance = max( totalEmissiveRadiance, vec3( 1.0, 0.72, 0.42 ) * 1.6 * uWinNight );');
+   '#include <emissivemap_fragment>\ntotalEmissiveRadiance = max( totalEmissiveRadiance, vec3( 1.0, 0.72, 0.42 ) * 3.0 * uWinNight );');
  };
  m.customProgramCacheKey=()=>'waverley-ramp-lantern-night';
  return m;

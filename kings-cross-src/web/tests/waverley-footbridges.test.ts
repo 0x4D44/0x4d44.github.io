@@ -88,10 +88,12 @@ test('S6 ramps leave Waverley Bridge at its drawn deck and fall to the station f
   for(let k=1;k<r.sections.length;k++)assert.ok(r.sections[k].y<=r.sections[k-1].y+1e-9,'the ramp only falls');
   for(const s of r.sections)assert.ok(s.left+s.right>=WAVERLEY_RAMP.carriageway*.6,`${r.name} ramp ${(s.left+s.right).toFixed(1)} m wide at ${s.s.toFixed(0)} m`);
  }
- // stepped: the walls' tops are level along each step, so they take few distinct heights per step
- const walls=group.getObjectByName('waverley-ramp-walls') as THREE.Mesh,pos=walls.geometry.getAttribute('position');
- const tops=new Set<string>();for(let i=0;i<pos.count;i++)if(pos.getY(i)>2)tops.add(pos.getY(i).toFixed(3));
- assert.ok(tops.size<4*plan.ramps.reduce((s,r)=>s+r.sections.length,0),'the parapet is stepped, not sloped');
+ // stepped: every upward face of the walls, balustrade, coping and piers is level (the parapet steps down, it never slopes)
+ const walls=group.getObjectByName('waverley-ramp-walls') as THREE.Mesh,pos=walls.geometry.getAttribute('position'),nor=walls.geometry.getAttribute('normal'),idx=walls.geometry.index!;
+ let tops=0;
+ for(let i=0;i<idx.count;i+=3){const v=[0,1,2].map(k=>idx.getX(i+k));if(nor.getY(v[0])<.99)continue;tops++;
+  assert.ok(Math.max(...v.map(j=>pos.getY(j)))-Math.min(...v.map(j=>pos.getY(j)))<1e-6,`a sloping top face at ${pos.getX(v[0]).toFixed(1)},${pos.getZ(v[0]).toFixed(1)}`);}
+ assert.ok(tops>100,`${tops} level top faces`);
 });
 
 test('S6 the ramp lanterns glow only after dark (windowNight), as the platform blades do',()=>{
