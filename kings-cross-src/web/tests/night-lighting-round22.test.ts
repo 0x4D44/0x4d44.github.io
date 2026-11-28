@@ -198,7 +198,7 @@ test('the live Waverley night variants return to the exact main daylight program
     console.log('Waverley daylight shader hashes', signatures);
     assert.deepEqual(signatures, [
       '14966994cca1fd3b74fbceb0aa0c9c7d766a51bbcc3af8ca08073dfef62dcc5f',
-      '37fae3e197c1e50aece4eb345bd6c820aa4bd1766f3917db590d059984b8e769',
+      '2315d7f39bf6409198d3f60c3ec94d6d6f91eccbaf41148f6d97bdf7d912fc8a', // re-pinned wave 4 (S1): the roof's day program gained the sun glare (waverley-roof.ts WAVERLEY_ROOF_GLARE)
       '6f2356dfe7e4e364cfb388ac9ebaff2a9101795470247153b11c2d72c587f030',
       '8e7a166963da0967ed8b632d98b69e7db07fd0c00b8c16620349449f6134b117',
       '151207eb917e12e844d51ec9f459780c7775d586627e846d31c1de854383146f', // re-pinned W3 city round 2: waverley-city-monuments' daylight program gains CASTLE_AIR (waverley-city.ts castleAir, the Castle box's fog depth x0.35)
