@@ -84,7 +84,7 @@ test('S4 fit-out: pendant clusters on trays, column screens, kiosks, gatelines a
 test('S4: the station draws the clusters in place of the single cones, at no extra draw, the night heads unchanged',()=>{
  const flat={rangeUnder:()=>({min:WAVERLEY_LEVELS.ground,max:WAVERLEY_LEVELS.ground,mean:WAVERLEY_LEVELS.ground})},s=buildWaverleyStation(data,flat);
  try{
-  assert.equal(s.roof.userData.platformLampHeads.length,plan.lamps.length*3);assert.equal(s.stats.drawCalls,14);
+  assert.equal(s.roof.userData.platformLampHeads.length,plan.lamps.length*3);assert.equal(s.stats.drawCalls,23); // main's 22 station draws (S5 hall, S6 footbridges, roof rails) + the globes; the clusters themselves add none
   // No vertex at the old cones' rim (4.1 m over the deck): the clusters' globes start at 4.0 and their shades at 4.16.
   const iron=(s.roof.getObjectByName('waverley-roof-ironwork') as THREE.Mesh).geometry.getAttribute('position');let rim=0;
   for(let i=0;i<iron.count;i++)if(Math.abs(iron.getY(i)-(WAVERLEY_LEVELS.platform+WAVERLEY_STRUCTURE.lampRim))<1e-4)rim++;
