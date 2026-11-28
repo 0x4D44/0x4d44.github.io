@@ -15,7 +15,9 @@
   detect.py embed                  embed those texts (text-embedding-3-small) into ../data/embeddings/detect.json
   detect.py                        build ../site/detect.json: grouped-split logistic regressions on the
                                    embeddings and on style counts (style_vec), blended; error rates per kind,
-                                   the topic-matched comparison, and what the style view adds (better)
+                                   the topic-matched comparison, and what the style view adds (better);
+                                   with ../data/embeddings/binoculars.json (tools/binoculars.py), the
+                                   Binoculars score as a third view, reported beside the blend, not in it
 
 The site file holds only rates, counts, distances and 2-D points: never human text, prompts or titles.
 """
@@ -504,6 +506,9 @@ def build(data_dir=None):
                           "humans_new": {"reddit": rates(items, sC, hum_wp), "author": rates(items, sC, hum_ax),
                                          "wiki": rates(items, sC, hum_wk), "news": rates(items, sC, hum_nw_all)}}
         out["better"] = better(items, eC, sC)
+        bino = binoculars(items, eC, sC, data_dir)
+        if bino:
+            out["binoculars"] = bino
         out["distances"] = distances(items, x, mm)
         out["map"] = map_points(items, x)
     return out
@@ -516,6 +521,12 @@ def better(items, s_emb, s_both):
     """What the style view adds: AUC per genre with embeddings alone and with both, and how much model text
     each catches when the threshold is set so FALSE_ALARMS of the human texts are called AI. The threshold
     is read off these same held-out human scores, so on new human writing the rate will run a little higher."""
+    return {"false_alarms": FALSE_ALARMS, "n_style": len(style_vec("")),
+            **better_views(items, {"embedding": s_emb, "both": s_both})}
+
+
+def better_views(items, views):
+    """For each named score: AUC by genre and family, and the fixed-threshold table."""
     n = len(items)
     hum = [i for i in range(n) if items[i]["y"] == 0]
     mod = [i for i in range(n) if items[i]["y"] == 1]
@@ -526,10 +537,10 @@ def better(items, s_emb, s_both):
         for fam in ("gpt", "claude"):
             mm = [i for i in mod if items[i]["set"] == s and items[i]["kind"] == fam]
             if hh and mm:
-                genres.append({"genre": label, "family": fam, "auc_embedding": stories.r4(auc(s_emb[hh], s_emb[mm])),
-                               "auc_both": stories.r4(auc(s_both[hh], s_both[mm]))})
+                genres.append({"genre": label, "family": fam,
+                               **{"auc_" + k: stories.r4(auc(s[hh], s[mm])) for k, s in views.items()}})
     fixed = {}
-    for name, s in (("embedding", s_emb), ("both", s_both)):
+    for name, s in views.items():
         t = float(np.sort(s[hum])[::-1][int(FALSE_ALARMS * len(hum))])   # just FALSE_ALARMS of humans above it
         kinds = {}
         for k in ("reddit", "gutenberg", "author", "wiki", "news"):
@@ -543,7 +554,22 @@ def better(items, s_emb, s_both):
                 sets[st] = stories.r4(float(np.mean(s[ix] > t)))
         fixed[name] = {"threshold": stories.r4(t), "caught": stories.r4(float(np.mean(s[mod] > t))),
                        "humans_called_ai": kinds, "caught_by_set": sets}
-    return {"false_alarms": FALSE_ALARMS, "n_style": len(style_vec("")), "genres": genres, "fixed": fixed}
+    return {"genres": genres, "fixed": fixed}
+
+
+def binoculars(items, s_emb, s_both, data_dir=None):
+    """The third view, once tools/binoculars.py has scored every text. The score alone needs no training (low
+    is model-like); fitted as a third regression it joins the blend with a third of the weight. Each is judged
+    as better() judges the two: AUC by genre, and what it catches at the line where FALSE_ALARMS of humans sit."""
+    p = os.path.join(data_dir or DATA, "embeddings", "binoculars.json")
+    sc = read_json(p) if os.path.exists(p) else {}
+    if not items or any(it["id"] not in sc for it in items):
+        return None
+    bf = np.array([[sc[it["id"]][0], sc[it["id"]][1], sc[it["id"]][0] / sc[it["id"]][1]] for it in items])
+    s_bino = cross_scores(items, bf, list(range(len(items))))
+    views = {"two": s_both, "raw": 1 / (1 + np.exp(bf[:, 2] - 1)),   # a monotone map of -score into (0, 1)
+             "three": 1 / (1 + np.exp(-(2 * logit(s_both) + logit(s_bino)) / 3))}
+    return {"observer": "Qwen2.5-1.5B", "performer": "Qwen2.5-1.5B-Instruct", **better_views(items, views)}
 
 
 def distances(items, x, mm):

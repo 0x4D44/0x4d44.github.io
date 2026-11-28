@@ -191,10 +191,20 @@ NEWS_JUNK = re.compile(r", external\b|^Follow (?:BBC|us)|^Listen to|^Sign up|^Ge
 BRAND = re.compile(r"\b(?:the\s+)?BBC(?:\s+(?:News|Sport|Radio(?:\s+\d+)?|World Service|Arabic|Verify|Wales|Scotland|London|One|Two|Three|Four|Breakfast|Newshour))*\b", re.I)
 
 
-def unbrand(text):
-    """The newsroom's name out of its own copy ("told the BBC"): a word only the human side would use."""
-    t = text or ""
-    return BRAND.sub(lambda m: "The broadcaster" if re.search(r"(?:^|[.!?\"”]\s+|\n)$", t[:m.start()]) else "the broadcaster", t)
+SENTENCE_END = re.compile(r"(?<=[.!?])\s+|(?<=[.!?][\"”’'])\s+")
+
+
+def unbrand(text, name=BRAND):
+    """The newsroom's name out of its own copy ("told the BBC", "the BBC understands"). Only the human side
+    names it, and a stand-in word would be as plain a cue, so every sentence that names it is dropped; the
+    models' news is put through the same."""
+    paras = []
+    for p in (text or "").split("\n\n"):
+        if name.search(p):
+            p = " ".join(s for s in SENTENCE_END.split(p.strip()) if s and not name.search(s))
+        if p.strip():
+            paras.append(p)
+    return "\n\n".join(paras)
 
 
 def news_passage(text, lo=250, hi=400):

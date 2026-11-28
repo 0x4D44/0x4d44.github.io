@@ -5,7 +5,7 @@
 
 Nothing here calls an API. Each chapter file carries only what its page draws.
 """
-import collections, json, math, os, random, re, statistics
+import collections, glob, json, math, os, random, re, statistics
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(HERE, "..", "data")
@@ -212,9 +212,12 @@ def bill():
     models = {m: {"calls": p["calls"], "cost": round(p["cost"], 4),
                   "median_secs": round(statistics.median(p["secs"]), 2),
                   "out_tokens": p["out"], "reasoning_tokens": p["reasoning"]} for m, p in per.items()}
-    extra = {k: round(sum(r.get("cost", 0.0) for r in map(json.loads, open(os.path.join(DATA, f))) ), 4)
-             for k, f in (("images", "_images.jsonl"), ("probes", "_probe.jsonl"),
-                          ("embeddings", "_embeddings.jsonl")) if os.path.exists(os.path.join(DATA, f))}
+    extra = {}
+    for k, pat in (("images", "_images.jsonl"), ("probes", "_probe.jsonl"), ("embeddings", "_embeddings.jsonl"),
+                   ("relay", "relay-*.jsonl"), ("detector", "detect-*.jsonl"), ("stochasticity", "stoch-*.jsonl")):
+        fs = sorted(glob.glob(os.path.join(DATA, pat)))
+        if fs:
+            extra[k] = round(sum(r.get("cost", 0.0) for f in fs for r in map(json.loads, open(f))), 4)
     return {"models": models, "extra": extra}
 
 

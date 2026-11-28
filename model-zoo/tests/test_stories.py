@@ -217,8 +217,11 @@ class GroupedSplit(unittest.TestCase):
             os.makedirs(os.path.join(d, "embeddings"))
             rng = np.random.default_rng(5)
             emb = {}
+            emb_ai = set()
             def put(i, ai):
                 emb[i] = (rng.normal(size=8) + (1.5 if ai else -1.5)).tolist()
+                if ai:
+                    emb_ai.add(i)
             q = [{"model": m, "sample": s, "ok": True, "text": "Title\nA model story %d." % s}
                  for m in ("gpt-a", "claude-b", "claude-c") for s in range(4)]
             for r in q:
@@ -285,6 +288,13 @@ class GroupedSplit(unittest.TestCase):
             self.assertLessEqual(called, out["better"]["false_alarms"])   # the threshold holds false alarms to the target
             self.assertEqual({(g["genre"], g["family"]) for g in out["better"]["genres"]},
                              {(g, f) for g in ("stories", "essays", "nonfiction", "news") for f in ("gpt", "claude")})
+            self.assertNotIn("binoculars", out)              # no third view until every text has its score
+            bino = {i: [2.0 + (0 if i in emb_ai else 1) + rng.normal() * 0.1, 3.0] for i in emb}
+            with open(os.path.join(d, "embeddings", "binoculars.json"), "w") as f:
+                json.dump(bino, f)
+            b = D.build(data_dir=d)["binoculars"]
+            self.assertEqual(set(b["fixed"]), {"two", "raw", "three"})
+            self.assertGreater(min(g["auc_raw"] for g in b["genres"]), 0.9)    # low score reads as model
 
     def test_style_vec_ignores_typesetting_but_sees_habits(self):
         a = D.style_vec("“Well,” she said -- it's late. *Very* late.")
@@ -304,8 +314,9 @@ class GroupedSplit(unittest.TestCase):
         self.assertIsNone(D.corpus.news_passage(lead + "\nToo short."))
 
     def test_unbrand(self):
-        self.assertEqual(D.corpus.unbrand("He told BBC Radio Ulster's show. The BBC has asked. BBC News said it, told the BBC."),
-                         "He told the broadcaster Ulster's show. The broadcaster has asked. The broadcaster said it, told the broadcaster.")
+        self.assertEqual(D.corpus.unbrand("Rain fell. He told BBC Radio Ulster's show.\n\nThe BBC has asked. \"No,\" he said. "
+                                          "BBC News said it, told the BBC."), "Rain fell.\n\n\"No,\" he said.")
+        self.assertEqual(D.corpus.unbrand("The BBC said so."), "")
 
     def test_scrub_drops_the_heading_and_the_title(self):
         t = D.scrub("# On Owning Nothing\n\nI wrote on owning nothing last year. On Owning Nothing, again.", "On Owning Nothing")

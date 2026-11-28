@@ -126,3 +126,5 @@
 {"n": 100, "tokens": 35181, "cost": 0.00070362, "for": "detect"}
 {"n": 100, "tokens": 38520, "cost": 0.0007704, "for": "detect"}
 {"n": 1, "tokens": 383, "cost": 7.66e-06, "for": "detect"}
+{"n": 65, "tokens": 23498, "cost": 0.00046996000000000006}
+{"n": 6, "tokens": 2044, "cost": 4.088e-05, "for": "detect"}

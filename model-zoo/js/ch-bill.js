@@ -138,7 +138,9 @@ Zoo.chapter("bill", ["bill", "models"], function (el, data) {
   // Totals by provider, plus the costs that were not answers.
   var prov = { openai: { cost: 0, calls: 0, n: 0 }, anthropic: { cost: 0, calls: 0, n: 0 } };
   rows.forEach(function (r) { var p = prov[r.m.provider] || prov.openai; p.cost += r.cost; p.calls += r.calls; p.n++; });
-  var EXTRA = { images: "Image generation (haggis scenes)", probes: "Probes (checking which models answer)", embeddings: "Embeddings (story map)" };
+  var EXTRA = { images: "Image generation (haggis scenes)", probes: "Probes (checking which models answer)",
+    embeddings: "Embeddings (story map, detector, books library)", relay: "The relay",
+    detector: "Detector texts (stories, essays, encyclopedia, news)", stochasticity: "Stochasticity runs" };
   var tot = h("table", { class: "data totals" }, [
     h("thead", null, [h("tr", null, [h("th", { text: "Where the money went" }), h("th", { class: "num", text: "Answers" }), h("th", { class: "num", text: "Cost" })])]),
     h("tbody", null, [

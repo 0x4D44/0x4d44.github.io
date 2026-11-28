@@ -389,6 +389,16 @@ Zoo.chapter("stories", ["stories", "detect", "books"], function (el, data) {
       (nNews && C.humans_called_ai.news != null ? "; of the " + nNews + " BBC passages, " + Math.round(C.humans_called_ai.news * nNews) + " do. " : ". ") +
       (C.caught_by_set.news != null ? "Model news passages caught at that line: " + p100(E.caught_by_set.news) + " by the embedding alone, " + p100(C.caught_by_set.news) + " with both. " : "") +
       "The line was read off these same held-out scores, so on fresh human writing expect a little more than " + p100(B.false_alarms) + "." }));
+    var BN = D.binoculars;
+    if (BN) {
+      var raws = BN.genres.map(function (g) { return g.auc_raw; });
+      el.appendChild(h("p", { class: "note", text: "We also tried a third view, one that reads the words the way a model does. The Binoculars method runs each passage through two small open models, " +
+        BN.observer + " and its chat-tuned twin, on this machine, and asks how unsurprising each word is next to what such a model would expect. Model writing tends to be unsurprising. " +
+        "It needs no training, and here it is weak: alone it tells the two sides apart with an AUC of " + Math.min.apply(null, raws).toFixed(2) + " to " + Math.max.apply(null, raws).toFixed(2) +
+        " across the genres above, and at the " + p100(B.false_alarms) + " line it catches " + p100(BN.fixed.raw.caught) + " of the model texts. " +
+        "Fitted as a third view beside the other two, it moves the catch at that line from " + p100(BN.fixed.two.caught) + " to " + p100(BN.fixed.three.caught) + ", about the size of the noise, so the numbers above leave it out. " +
+        "The method’s published results use models nearly five times this size, and the models that wrote these texts are far larger again." }));
+    }
   }
 
   // The closing paragraph's numbers come from the data, so it stays true if the data is rebuilt.
@@ -481,6 +491,12 @@ Zoo.chapter("stories", ["stories", "detect", "books"], function (el, data) {
       nfr.map(function (r) { return pc(r.matched) + " of " + nm(r.model) + "’s"; }).join(", ") + " passages AI; after, " +
       nfr.map(function (r) { return pc(r.with_nonfiction); }).join(", ") + ". That same detector calls " +
       pc(D.matched.humans_new.wiki && D.matched.humans_new.wiki.fpr) + " of the human Wikipedia passages AI" + (D.matched.humans_new.news ? " and " + pc(D.matched.humans_new.news.fpr) + " of the BBC ones" : "") + ", so it is still wrong about non-fiction in both directions." }));
+    var moved = rows.filter(function (r) { return r.form !== "non-fiction" && r.model !== "unknown" && r.n >= 25 && Math.abs(r.with_nonfiction - r.matched) >= 0.15; });
+    function shift(r) { return nm(r.model) + "’s " + (FORM[r.form] || r.form) + " (" + pc(r.matched) + " to " + pc(r.with_nonfiction) + ")"; }
+    var fell = moved.filter(function (r) { return r.with_nonfiction < r.matched; }), rose = moved.filter(function (r) { return r.with_nonfiction > r.matched; });
+    if (moved.length) el.appendChild(h("p", { class: "note", text: "Learning non-fiction also moved its verdicts on fiction, both ways. With the Wikipedia and news sets in its training, " +
+      [fell.length ? fell.map(shift).join(", ") + (fell.length > 1 ? " fell" : " fell") : "", rose.length ? rose.map(shift).join(", ") + " rose" : ""].filter(Boolean).join(", and ") + ". " +
+      "Nothing about those passages changed, only the human writing the detector was shown. A shift of tens of points from one change of training data is a reason to read any single cell in this table as rough." }));
 
     var W = BK.who || {};
     if (W.models && W.families) {
