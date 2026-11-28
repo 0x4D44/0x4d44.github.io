@@ -50,11 +50,12 @@ const PAINT:Record<StationTextureName,(g:Ctx,w:number,h:number)=>void>={
   // visibly); joints 3 px (about 3 cm) and about 30 levels darker in the map, so they still read at mid distance once mipmapped (round 2:
   // at 1 px they averaged away).
   // Wave 4: five flags along by ten across the tile (0.96 x 0.48 m), each course shifted half a flag, ASSUMED 140 +-8% (wave 3's 168
-  // rendered a mean 183 in wv-platform-5-west against R-wv1-b2's 155; the score asked for about 30 levels darker).
+  // rendered a mean 183 in wv-platform-5-west against R-wv1-b2's 155; the score asked for about 30 levels darker). Cool neutral: blue
+  // 20 over red (the first wave-4 flags rendered warm taupe, R-B about +20, against the photo's R-B about -5), luma kept.
   const random=rng(4170),nu=5,nv=10,su=w/nu,sv=h/nv;
-  for(let j=0;j<nv;j++)for(let i=-1;i<nu;i++){const x=i*su+(j%2?su/2:0),t=140+Math.round((random()*2-1)*11);g.fillStyle=`rgb(${t-1},${t},${t-4})`;g.fillRect(x,j*sv,su,sv);}
+  for(let j=0;j<nv;j++)for(let i=-1;i<nu;i++){const x=i*su+(j%2?su/2:0),t=140+Math.round((random()*2-1)*11);g.fillStyle=`rgb(${t-11},${t},${t+9})`;g.fillRect(x,j*sv,su,sv);}
   for(let k=0;k<900;k++){const t=random()<.5?0:255;g.fillStyle=`rgba(${t},${t},${t},0.05)`;g.fillRect(random()*w,random()*h,1,1);}
-  g.strokeStyle='#6e706c';g.lineWidth=3;
+  g.strokeStyle='#666c72';g.lineWidth=3;
   for(let j=0;j<=nv;j++){g.beginPath();g.moveTo(0,j*sv);g.lineTo(w,j*sv);g.stroke();}
   for(let j=0;j<nv;j++)for(let i=0;i<=nu;i++){const x=i*su+(j%2?su/2:0);g.beginPath();g.moveTo(x,j*sv);g.lineTo(x,(j+1)*sv);g.stroke();}
  },

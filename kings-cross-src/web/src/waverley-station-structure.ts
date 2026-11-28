@@ -113,10 +113,11 @@ export const WAVERLEY_STRUCTURE={
  /** Wave 4, S2 and S3 (Waverley only, `detail`; Perth keeps the round-N structure). All ASSUMED, read off R-wv1-b and R-wv1-b3:
   *  gusset plates (plateLeg along the tie) in the angle of every tie and rafter and either side of each king post's foot; a lower purlin
   *  line, plateLow of the slope up from each gutter, and a longitudinal tie under the king posts; four gilt volutes (voluteRadius, their
-  *  centres voluteAt from the column's axis, voluteDrop under the abacus) at the abacus's corners; a gilt lozenge (bossHalf high, bossOut
+  *  centres voluteAt from the column's axis, voluteDrop under the abacus) tucked in under the abacus's corners, in the
+  *  older, darker gilt (the scorer, wave 4: larger bright discs read as plates sticking out past the abacus); a gilt lozenge (bossHalf high, bossOut
   *  proud) on each face of the pedestal's die between the band and the cornice, and a gilt fillet on the cornice; the platform wall set
   *  back faceSet under the coper, so the coper overhangs it by faceSet + coperLip (R-wv1-b: a deep coper over a shadowed stone face). */
- plateLeg:.8,plateLow:.1,voluteRadius:.09,voluteAt:.47,voluteDrop:.1,bossHalf:.09,bossOut:.012,faceSet:.14,
+ plateLeg:.8,plateLow:.1,voluteRadius:.06,voluteAt:.4,voluteDrop:.08,bossHalf:.09,bossOut:.012,faceSet:.14,
 } as const;
 /** Wave 4, S2: the capitals' gilt, brighter than WAVERLEY_PAINT.gilt (R-wv1-b, b3: the heads read bright gold in daylight, not bronze). ASSUMED shade. */
 export const WAVERLEY_CAPITAL_GILT=0xf2c34a;
@@ -535,11 +536,12 @@ export function waverleyStructureBatches(plan:WaverleyStationPlan,{detail=false}
    const b=k/S.leaves*Math.PI*2,cb=Math.cos(b),sb=Math.sin(b),lo=(r:number,y:number,o=0):V3=>[c.x+cb*r-sb*o,y,c.z+sb*r+cb*o];
    face([lo(r0,y2,w*.9),lo(r0,y2,-w*.9),lo(r0+S.lowLeafOut,y2+S.capitalHeight*S.lowLeafTip)]);
   }
-  // Wave 4: a gilt square abacus, and a volute curling out under each of its corners (R-wv1-b's Corinthian heads), a hexagonal disc
-  // facing out along the diagonal, both faces.
+  // Wave 4: a gilt square abacus, and a small volute tucked under each of its corners (R-wv1-b's Corinthian heads), a hexagonal disc
+  // facing out along the diagonal, both faces, in the darker gilt so it reads as a shadowed scroll, not a plate.
   fittings.box([c.x,y3+S.abacus/2,c.z],[S.capitalRadius*2.1,S.abacus,S.capitalRadius*2.1],{color:detail?Gc:C.column});
   if(detail)for(let k=0;k<4;k++){const a=(k+.5)*Math.PI/2,ca=Math.cos(a),sa=Math.sin(a),cx=c.x+ca*S.voluteAt,cz=c.z+sa*S.voluteAt,cy=y3-S.voluteDrop,r=S.voluteRadius;
-   face(Array.from({length:6},(_,i):V3=>{const t=i/6*Math.PI*2;return [cx-sa*r*Math.cos(t),cy+r*Math.sin(t),cz+ca*r*Math.cos(t)];}));}
+   const q=Array.from({length:6},(_,i):V3=>{const t=i/6*Math.PI*2;return [cx-sa*r*Math.cos(t),cy+r*Math.sin(t),cz+ca*r*Math.cos(t)];});
+   fittings.poly(q,undefined,{color:C.gilt});fittings.poly([...q].reverse(),undefined,{color:C.gilt});}
  }
  for(const s of plan.signs){
   // On the column's face, across the platform's axis: its plane faces along the platform, as the sign in R-wv1-b.

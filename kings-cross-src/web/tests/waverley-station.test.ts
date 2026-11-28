@@ -429,6 +429,11 @@ test('W4 S2: gilt Corinthian heads with volutes under a gilt square abacus, gilt
  assert.ok(near(S.pedestalRadius*Math.cos(Math.PI/8)+S.bossOut),'lozenges proud of the die faces');
  assert.ok(near(S.capitalRadius*2.1/2*Math.SQRT2),'the abacus is square');
  assert.ok(S.voluteAt+S.voluteRadius<=S.capitalRadius+S.leafOut+S.curl,'within the column\'s footbridge clearance reach');
+ // Tucked under the abacus (the wave-4 scorer: a bright disc past its corner read as a plate): every volute corner inside the abacus's
+ // square, in plan, and below it.
+ const half=S.capitalRadius*2.1/2;
+ assert.ok((S.voluteAt+S.voluteRadius)/Math.SQRT2<=half*.8,'well inside the abacus\'s corner');
+ assert.ok(S.voluteDrop>=S.voluteRadius,'under the abacus, not through it');
  assert.ok(fittings.triangles-plainTris<=70,`${fittings.triangles-plainTris} triangles of ornament a column`);
 });
 
