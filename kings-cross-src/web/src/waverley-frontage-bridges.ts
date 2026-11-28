@@ -27,8 +27,9 @@ export const BRIDGE_COLOURS={rib:0x7d8b92,spandrel:0x3f4b57,blue:0x4c78ad,cream:
  balustrade:0xd8d2bd,panel:0xc4bda7,girder:0x8d9188,column:0x5d6a62} as const;
 const C=(h:number):Rgb=>rgb(h);
 // Wave 3 (R-wv1-a): the parapet coping near-white cream and its posts navy; under the arches the soffits and the four inner girders are
-// shadowed steel, the cream face and maroon edge on the outer ribs only (tones ASSUMED from the photo).
-const NORTH_PAINT={web:C(BRIDGE_COLOURS.cream),flange:C(0x713c37),steel:C(0x46596a),soffit:C(0x2f3a44),arcade:C(BRIDGE_COLOURS.cream),spandrel:C(0x3f5f8a),
+// shadowed steel, the cream face and maroon edge on the outer ribs only (tones ASSUMED from the photo). Round 2: mid steel, not near-black,
+// so the platforms' view up (noon ~25-40) and the night wash (diffuse-scaled, waverley-night.ts) still read them; wv1-a's soffit is dark, not black.
+const NORTH_PAINT={web:C(BRIDGE_COLOURS.cream),flange:C(0x713c37),steel:C(0x46596a),soffit:C(0x464c52),underside:C(0x565a5d),arcade:C(BRIDGE_COLOURS.cream),spandrel:C(0x3f5f8a),
  moulding:C(0xb6bfc0),coping:C(0xeee8d6),rail:C(0x2a3b5a),panel:C(BRIDGE_COLOURS.cream),
  stone:[C(0x9a876e),C(0x907d65),C(0xa08d76),C(0x85745f)],dressing:C(0xb09b80)};
 const inRing=([x,z]:Pt,p:readonly Pt[])=>{let yes=false;for(let i=0,j=p.length-1;i<p.length;j=i++)if((p[i][1]>z)!==(p[j][1]>z)&&x<(p[j][0]-p[i][0])*(z-p[i][1])/(p[j][1]-p[i][1])+p[i][0])yes=!yes;return yes;};
@@ -191,7 +192,7 @@ function northGirder(b:Batch,f:Frame,deck:Deck,sa:number,sb:number,t:number,oute
   const a=sections[i],c=sections[i+1],next=(k+1)%profile.length;
   // the outward web (profile edge 9 faces west, 3 east) cream and the flanges maroon on an outer rib; its inner web, every soffit and
   // the inner girders in shadow
-  const face=t<.5?9:3,color=k===0||!outer?P.soffit:k===face?P.web:k===3||k===9?P.soffit:P.flange;
+  const face=t<.5?9:3,color=k===0?P.underside:!outer?P.soffit:k===face?P.web:k===3||k===9?P.soffit:P.flange;
   b.poly([a[k],a[next],c[next],c[k]],undefined,{color});
  }
  // The outer faces carry cast-iron arcading. The four interior girders carry straight posts.

@@ -514,7 +514,7 @@ test('wave 3 (F3, F6, R-wv1-a): shadowed inner girders and soffits, rusticated p
  const key=(i:number)=>[col.getX(i),col.getY(i),col.getZ(i)].map(v=>v.toFixed(3)).join(','),want=(h:number)=>rgb(h).map(v=>v.toFixed(3)).join(',');
  const count=(h:number,from:number,to:number,arch:boolean)=>{let n=0;for(let i=from;i<to;i++)if((marked.getX(i)>0)===arch&&key(i)===want(h))n++;return n;};
  const nb=frontageOf().northBridge;
- assert.ok(count(0x2f3a44,0,p.count,true)>10000,`shadowed steel under the arches: ${count(0x2f3a44,0,p.count,true)} vertices`);
+ assert.ok(count(0x464c52,0,p.count,true)+count(0x565a5d,0,p.count,true)>10000,'shadowed steel under the arches');
  assert.ok(count(0xeee8d6,nb.archEnd,p.count,false)>500&&count(0x2a3b5a,nb.archEnd,p.count,false)>500,'a cream coping and navy posts');
  assert.equal(count(0xb6bfc0,nb.archEnd,p.count,false),0,'no cool grey coping');
  for(const [k,pier] of (nb.piers as {bottom:number;caps:{deck:number;crown:number;spring:number}[];vertices:readonly [number,number]}[]).entries()){

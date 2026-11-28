@@ -40,16 +40,17 @@ export const WAVERLEY_STATION_OMIT_IDS:readonly string[]=[WAVERLEY_CENTRAL_BLOCK
 export const WAVERLEY_ROOF_EXTENSION={from:[-48.2,31.5] as Pt,to:[-57.9,-3.4] as Pt,corner:[-61.9,47.7] as Pt,faceZ:-3.4,faceGap:.05,cornerInset:.5};
 /** The station roof's outline with the west extension spliced in after `from` (OSM's corners matched to 0.2 m). An outline without those
  *  corners (a test fixture, or OSM redrawn) comes back unchanged; waverley-station.test.ts checks the real one is extended. */
-export function waverleyRoofOutline(outer:readonly Pt[]):Pt[]{
+export function waverleyRoofOutline(outer:readonly Pt[]):Pt[]{return extendRoof(outer).ring;}
+function extendRoof(outer:readonly Pt[]):{ring:Pt[];slot:Pt[]|null}{
  const E=WAVERLEY_ROOF_EXTENSION,ring=outer.length>1&&outer[0][0]===outer.at(-1)![0]&&outer[0][1]===outer.at(-1)![1]?outer.slice(0,-1):[...outer];
  const find=(q:Pt):number=>ring.findIndex(p=>Math.hypot(p[0]-q[0],p[1]-q[1])<.2);
- const i=find(E.from),j=find(E.to),k=find(E.corner);if(i<0||j<0||k<0||(i+1)%ring.length!==j)return ring;const c=ring[k];
+ const i=find(E.from),j=find(E.to),k=find(E.corner);if(i<0||j<0||k<0||(i+1)%ring.length!==j)return {ring,slot:null};const c=ring[k];
  // Waverley Bridge's east face: the hull edge whose x is greatest at z = faceZ, among the edges spanning it.
- const wb=WAVERLEY_ROOF_CUTOUTS.find(h=>h.some(p=>p[0]<-90));if(!wb)return ring;let fx=-Infinity;
+ const wb=WAVERLEY_ROOF_CUTOUTS.find(h=>h.some(p=>p[0]<-90));if(!wb)return {ring,slot:null};let fx=-Infinity;
  for(let k=0;k<wb.length;k++){const a=wb[k],b=wb[(k+1)%wb.length];if((a[1]-E.faceZ)*(b[1]-E.faceZ)<=0&&a[1]!==b[1]){const x=a[0]+(b[0]-a[0])*(E.faceZ-a[1])/(b[1]-a[1]);if(x>fx)fx=x;}}
  const face:Pt=[fx+E.faceGap,E.faceZ],l=Math.hypot(c[0]-face[0],c[1]-face[1]),c2:Pt=[c[0]+(face[0]-c[0])/l*E.cornerInset,c[1]+(face[1]-c[1])/l*E.cornerInset];
  const slot=rampSlotEnd(ring[(i+ring.length-1)%ring.length],ring[i],c2,face);
- return [...ring.slice(0,i+1),...slot?[slot]:[c2],face,...ring.slice(i+1)];
+ return {ring:[...ring.slice(0,i+1),...slot?[slot]:[c2],face,...ring.slice(i+1)],slot:slot&&[ring[i],slot,c2]};
 }
 /**
  * Wave 3 (lead ruling): OSM's outline leaves an open slot for the south ramp (R-wv1-a3's open ramp trench), its south side the edge
@@ -61,8 +62,11 @@ function rampSlotEnd(a:Pt,b:Pt,c2:Pt,face:Pt):Pt|null{
  const d:Pt=[b[0]-a[0],b[1]-a[1]],e:Pt=[face[0]-c2[0],face[1]-c2[1]],den=d[0]*e[1]-d[1]*e[0];if(Math.abs(den)<1e-9)return null;
  const u=((c2[0]-a[0])*d[1]-(c2[1]-a[1])*d[0])/den;return u>0&&u<1?[c2[0]+e[0]*u,c2[1]+e[1]*u]:null;
 }
-/** The station roof with its outline extended (waverleyRoofOutline); the mapped one if it is missing. */
-export function waverleyStationRoof<T extends Pick<WaverleyArea,'outer'|'holes'>>(roof:T|undefined):T|undefined{return roof&&{...roof,outer:waverleyRoofOutline(roof.outer)};}
+/** The station roof with its outline extended (waverleyRoofOutline); the mapped one if it is missing. `rampSlot`: the south ramp slot's
+ *  continuation the extension leaves open (a triangle), so the plan counts its columns' places as before (waverleyStationPlan). */
+export function waverleyStationRoof<T extends Pick<WaverleyArea,'outer'|'holes'>>(roof:T|undefined):(T&{rampSlot:Pt[]|null})|undefined{
+ if(!roof)return undefined;const {ring,slot}=extendRoof(roof.outer);return {...roof,outer:ring,rampSlot:slot};
+}
 export interface WaverleyStation {
  platforms:THREE.Group;
  roof:THREE.Group;

@@ -116,7 +116,8 @@ export const WAVERLEY_PAINT={iron:0xe8eae8,column:0xeeece4,gilt:0xc9a032,pedesta
 
 /** `ghost`: a column the footbridge displaced (WAVERLEY_STRUCTURE.bridgeClear). It is not drawn, but it keeps its place in the run, so the
  *  signs, screens and benches counted along the run (every second or third) stay where they were. */
-export interface WaverleyColumn {x:number;z:number;ref:string;ghost?:true}
+/** `slotBefore`: column places in the south ramp's open slot counted before this one (wave 3), so every-n-th choices keep their places. */
+export interface WaverleyColumn {x:number;z:number;ref:string;ghost?:true;slotBefore?:number}
 export interface WaverleyPlacement {x:number;z:number;rotY:number;ref:string}
 export interface WaverleyStationPlan {
  frames:Frame[];
@@ -197,7 +198,7 @@ export function waverleyFitClear(fp:WaverleyFurniturePlan,plan:Pick<WaverleyStat
   benches:fp.benches.filter(b=>!reach(b,WAVERLEY_STRUCTURE.benchLength/2)),kiosks:fp.kiosks.filter(k=>!reach(k,k.length/2)),gates:fp.gates.filter(g=>!near([g.x,g.z]))};
 }
 /** Where everything goes (pure: no three.js objects). `bridges`: the footbridges' plan footprints, which no column, tray or lamp may meet. */
-export function waverleyStationPlan(data:Pick<WaverleyData,'platforms'|'rails'>,roof:Pick<WaverleyArea,'outer'|'holes'>|undefined,cutouts:readonly (readonly Pt[])[]=[],bridges:readonly (readonly Pt[])[]=[]):WaverleyStationPlan{
+export function waverleyStationPlan(data:Pick<WaverleyData,'platforms'|'rails'>,roof:(Pick<WaverleyArea,'outer'|'holes'>&{rampSlot?:readonly Pt[]|null})|undefined,cutouts:readonly (readonly Pt[])[]=[],bridges:readonly (readonly Pt[])[]=[]):WaverleyStationPlan{
  const S=WAVERLEY_STRUCTURE,P=WAVERLEY_ROOF_PROFILE,frames=waverleyPlatformFrames(data),tracks=waverleyRailPieces(data);
  const plan:WaverleyStationPlan={frames,columns:[],spans:[],bridged:[],holes:[],cutouts,gutters:[],purlins:[],outline:[],edgeGirders:[],railings:[],lamps:[],benches:[],signs:[],screens:[],offices:[]};
  if(!roof)return plan;
@@ -206,6 +207,10 @@ export function waverleyStationPlan(data:Pick<WaverleyData,'platforms'|'rails'>,
  const nearCut=(p:Pt):boolean=>cutouts.some(c=>inRing(p,c)||edgeDistance(p,c)<.5);
  // Clear of the footbridges by S.bridgeClear: a column, a tray and its pendants, a bench or screen (`half`: its reach along a-b).
  const nearBridge=(p:Pt):boolean=>nearFootbridge(p,bridges);
+ // Wave 3: a column place in the south ramp's open slot (waverleyStationRoof rampSlot) still counts for the every-third sign, so the boards
+ // east of it stay where they were before the slot opened.
+ const inSlot=(p:Pt):boolean=>!!roof.rampSlot&&inRing(p,roof.rampSlot);let slotPlaces=0;
+ const slots=():{slotBefore?:number}=>slotPlaces?{slotBefore:slotPlaces}:{};
  const clearAt=(p:Pt,a:Pt,b:Pt,half:number):boolean=>{const l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,u:Pt=[(b[0]-a[0])/l,(b[1]-a[1])/l];return [-1,0,1].every(k=>!nearBridge([p[0]+u[0]*half*k,p[1]+u[1]*half*k]));};
  const spanClear=(a:Pt,b:Pt):boolean=>{const n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/.5));for(let k=0;k<=n;k++)if(nearBridge([a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n]))return false;return true;};
  /** The platform girder a-b: a span (tray, lamp at its middle, waverley-furniture.ts) where clear of every bridge. Where a bridge crosses
@@ -237,16 +242,16 @@ export function waverleyStationPlan(data:Pick<WaverleyData,'platforms'|'rails'>,
   // Where this platform's middle line crosses a furrow line: sample the middle every 0.5 m along the platform's axis.
   const mids:{t:number;p:Pt}[]=[];
   for(let t=f.tLo+.25;t<f.tHi;t+=.5){const s=crossSection(f.pts,f.axis,t);if(s)mids.push({t,p:worldPoint(f,t,(s.lo+s.hi)/2)});}
-  const own:{t:number;c:WaverleyColumn}[]=[];
+  const own:{t:number;c:WaverleyColumn}[]=[],slotted:number[]=[],slotIndex=(t:number)=>slotted.filter(u=>u<t).length;
   for(let i=1;i<mids.length;i++){
    const a=mids[i-1],b=mids[i],ka=Math.floor((a.p[0]-P.phase)/P.pitch),kb=Math.floor((b.p[0]-P.phase)/P.pitch);if(ka===kb)continue;
    const x=P.phase+Math.max(ka,kb)*P.pitch,t=a.t+(b.t-a.t)*(x-a.p[0])/(b.p[0]-a.p[0]),band=bandAt(f,t,S.pedestalRadius);if(!band)continue;
-   const p=worldPoint(f,t,band.mid);if(!underRoof(roof,p,S.roofMargin,cutouts))continue;
+   const p=worldPoint(f,t,band.mid);if(!underRoof(roof,p,S.roofMargin,cutouts)){if(inSlot(p)){slotted.push(t);slotPlaces++;}continue;}
    if(plan.columns.some(c=>Math.hypot(c.x-p[0],c.z-p[1])<S.mergeDistance))continue;
-   const c:WaverleyColumn={x:p[0],z:p[1],ref:f.ref,...(nearBridge(p)?{ghost:true as const}:{})};plan.columns.push(c);own.push({t,c});
+   const c:WaverleyColumn={x:p[0],z:p[1],ref:f.ref,...(nearBridge(p)?{ghost:true as const}:{}),...slots()};plan.columns.push(c);own.push({t,c});
   }
   own.sort((a,b)=>a.t-b.t);
-  own.forEach(({c},i)=>{if(i%S.signEvery===1&&!c.ghost)plan.signs.push({x:c.x,z:c.z,rotY:rotAcross(f),ref:f.ref});});
+  own.forEach(({t,c},i)=>{if((i+slotIndex(t))%S.signEvery===1&&!c.ghost)plan.signs.push({x:c.x,z:c.z,rotY:rotAcross(f),ref:f.ref});});
   // The platform building's span: the one whose band, S.buildingDepth/2 clear of the safety line, is widest along its whole length.
   let office=-1,officeWidth=0;
   for(let i=1;i<own.length;i++){
@@ -288,15 +293,16 @@ export function waverleyStationPlan(data:Pick<WaverleyData,'platforms'|'rails'>,
    const a=crossSection(f.pts,f.axis,t),b=crossSection(g.pts,f.axis,t);if(!a||!b||Math.min(Math.abs(a.hi-b.lo),Math.abs(b.hi-a.lo))>.6)continue;
    mids.push({t,p:worldPoint(f,t,(Math.min(a.lo,b.lo)+Math.max(a.hi,b.hi))/2)});
   }
-  const own:{t:number;c:WaverleyColumn}[]=[];
+  const own:{t:number;c:WaverleyColumn}[]=[],slotted:number[]=[],slotIndex=(t:number)=>slotted.filter(u=>u<t).length;
   for(let k=1;k<mids.length;k++){
    const a=mids[k-1],b=mids[k],ka=Math.floor((a.p[0]-P.phase)/P.pitch),kb=Math.floor((b.p[0]-P.phase)/P.pitch);if(ka===kb)continue;
    const x=P.phase+Math.max(ka,kb)*P.pitch,u=(x-a.p[0])/(b.p[0]-a.p[0]),p:Pt=[x,a.p[1]+(b.p[1]-a.p[1])*u];
+   if(free(p,S.pedestalRadius)&&!underRoof(roof,p,S.roofMargin,cutouts)&&inSlot(p)){slotted.push(a.t+(b.t-a.t)*u);slotPlaces++;}
    if(!free(p,S.pedestalRadius)||!underRoof(roof,p,S.roofMargin,cutouts)||plan.columns.some(c=>Math.hypot(c.x-p[0],c.z-p[1])<S.mergeDistance))continue;
-   const c:WaverleyColumn={x:p[0],z:p[1],ref,...(nearBridge(p)?{ghost:true as const}:{})};plan.columns.push(c);own.push({t:a.t+(b.t-a.t)*u,c});
+   const c:WaverleyColumn={x:p[0],z:p[1],ref,...(nearBridge(p)?{ghost:true as const}:{}),...slots()};plan.columns.push(c);own.push({t:a.t+(b.t-a.t)*u,c});
   }
   const rotY=rotAcross(f);
-  own.forEach(({c},k)=>{if(k%S.signEvery===1&&!c.ghost)plan.signs.push({x:c.x,z:c.z,rotY,ref});});
+  own.forEach(({t,c},k)=>{if((k+slotIndex(t))%S.signEvery===1&&!c.ghost)plan.signs.push({x:c.x,z:c.z,rotY,ref});});
   for(let k=1;k<own.length;k++){
    const a=own[k-1].c,b=own[k].c,A:Pt=[a.x,a.z],B:Pt=[b.x,b.z];if(Math.hypot(a.x-b.x,a.z-b.z)>S.maxSpan)continue;
    placeSpan(A,B,rotY,ref);const mid:Pt=[(a.x+b.x)/2,(a.z+b.z)/2];

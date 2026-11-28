@@ -90,7 +90,7 @@ export function waverleyFurniturePlan(plan:WaverleyStationPlan,tracks:readonly T
  // Column screens on every third column, skipping those with a sign; the column must stand far enough from the track for the screen's width.
  const signed=(c:Pt):boolean=>plan.signs.some(s=>Math.hypot(s.x-c[0],s.z-c[1])<.01);
  plan.columns.forEach((c,i)=>{
-  if(i%F.screenEvery!==0||signed([c.x,c.z])||trackDist([c.x,c.z])<F.envelope+F.screenWidth/2)return;
+  if((i+(c.slotBefore??0))%F.screenEvery!==0||signed([c.x,c.z])||trackDist([c.x,c.z])<F.envelope+F.screenWidth/2)return;
   const near=plan.lamps.filter(l=>l.ref===c.ref).sort((p,q)=>Math.hypot(p.x-c.x,p.z-c.z)-Math.hypot(q.x-c.x,q.z-c.z))[0];
   if(near)out.columnScreens.push({x:c.x,z:c.z,rotY:near.rotY,ref:c.ref});
  });

@@ -381,3 +381,21 @@ test('W3 the footbridge keep-out takes only what stands in a bridge: signs, scre
  // The girder runs on over the bridge, above its lattice.
  assert.ok(plan.bridged.length>0&&S.platformGirderTop-S.platformGirderDepth>WAVERLEY_FOOTBRIDGE.soffit+WAVERLEY_FOOTBRIDGE.girder);
 });
+
+test('wave 3: opening the south ramp slot takes only the columns in it; every sign, screen, departure board, bench and lamp elsewhere stays put',()=>{
+ // The keep-out test above compares two plans under one roof outline, so a change to the outline itself (the ramp slot) was invisible to it.
+ const slot=roof.rampSlot!;assert.ok(slot,'the extension leaves the slot open');
+ const closed={...roof,outer:roof.outer.map(p=>p===slot[1]||(p[0]===slot[1][0]&&p[1]===slot[1][1])?slot[2]:p),rampSlot:null};
+ const S=WAVERLEY_STRUCTURE,lay=(r:typeof roof)=>{const p=waverleyStationPlan(data,r,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_FOOTBRIDGE_FOOTPRINTS);
+  return {plan:p,fit:waverleyFitClear(waverleyFurniturePlan(waverleyStationPlan(data,r,WAVERLEY_ROOF_CUTOUTS),tracks),p,WAVERLEY_FOOTBRIDGE_FOOTPRINTS)};};
+ const before=lay(closed),after=lay(roof),segs=slot.map((a,i):[Pt,Pt]=>[a,slot[(i+1)%slot.length]]);
+ const inSlot=(x:number,z:number,reach:number)=>inRing([x,z],slot)||segs.some(s=>segDist([x,z],s)<reach+1);
+ const kept=(name:string,b:{x:number;z:number}[],a:{x:number;z:number}[],reach:number)=>{for(const o of b)if(!inSlot(o.x,o.z,reach))
+  assert.ok(a.some(q=>Math.hypot(q.x-o.x,q.z-o.z)<.01),`${name} at ${o.x.toFixed(1)},${o.z.toFixed(1)} is gone though clear of the slot`);};
+ assert.ok(before.plan.columns.length>after.plan.columns.length,'columns in the slot go');
+ kept('column',before.plan.columns,after.plan.columns,S.capitalRadius);kept('sign',before.plan.signs,after.plan.signs,S.capitalRadius);
+ kept('screen',before.plan.screens,after.plan.screens,S.screenWidth/2);kept('lamp',before.plan.lamps,after.plan.lamps,1.2);
+ kept('bench',[...before.plan.benches,...before.fit.benches],[...after.plan.benches,...after.fit.benches],S.benchLength/2);
+ kept('departure board',before.fit.columnScreens,after.fit.columnScreens,S.capitalRadius);
+ kept('kiosk',before.fit.kiosks,after.fit.kiosks,2);kept('gate',before.fit.gates,after.fit.gates,1);
+});
