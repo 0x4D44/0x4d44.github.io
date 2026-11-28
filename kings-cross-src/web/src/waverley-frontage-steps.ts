@@ -18,12 +18,12 @@ import type {Terrain} from '../../core/terrain.ts';
 import type {Batch,Rgb,V3} from './materials.ts';
 import {rgb} from './materials.ts';
 import {bridgeFrame} from './waverley-frontage-bridges.ts';
-import {obox,prism,unit} from './waverley-frontage-mesh.ts';
+import {obox,unit} from './waverley-frontage-mesh.ts';
 
 export const WAVERLEY_STEPS={rise:.17,going:.3,flight:12,landing:1.8,clearance:4.5,stairShare:.55,escalator:[.6,.97] as const,tree:.2} as const;
 export const STEPS_COLOURS={stone:0x8c8a86,nosing:0xd9b21a,escalator:0x3b3d40,steel:0xb9bec2,handrail:0x222426,tree:0xdfe2e2,mullion:0xc9cdcf,
- /** the mall's side (R-wv1-d2, R-wv2-b3): pale buff cladding of barely varying panels, darker joints, a pale coping, a dark glazed band; tones ASSUMED */
- cladding:[0xc6c0b3,0xc2bcaf,0xcac4b7] as const,joint:0x8f8a80,coping:0xdedad0,glazing:0x46524f,
+ /** the mall's side (R-wv1-d2): warm timber panels of varying tone with dark vertical joints, a grey coping, a dark glazed band; tones ASSUMED */
+ cladding:[0xb98a5e,0xa97c54,0xc4966a,0xb28259] as const,joint:0x4a3628,coping:0xa7a9a5,glazing:0x3c4544,
  /** the stair: risers a shade darker than the treads, a pale nosing on every step (ASSUMED) */
  riser:0x6d6b67,stepNosing:0xb4b1aa} as const;
 /** The mall's wall along the steps: its share of the strip's width (from the west edge) and its panel width; the trees' facets. */
@@ -103,7 +103,7 @@ function tube(b:Batch,p:V3,q:V3,r:number,sides:number,col:Rgb){
  const d=unit([q[0]-p[0],q[1]-p[1],q[2]-p[2]]),u=unit(Math.abs(d[1])<.9?[d[2],0,-d[0]]:[1,0,0]),w:V3=[d[1]*u[2]-d[2]*u[1],d[2]*u[0]-d[0]*u[2],d[0]*u[1]-d[1]*u[0]];
  const dirAt=(a:number):V3=>[u[0]*Math.cos(a)+w[0]*Math.sin(a),u[1]*Math.cos(a)+w[1]*Math.sin(a),u[2]*Math.cos(a)+w[2]*Math.sin(a)];
  for(let i=0;i<sides;i++){const a0=i*2*Math.PI/sides,a1=(i+1)*2*Math.PI/sides,n0=dirAt(a0),n1=dirAt(a1),at=(c:V3,n:V3):V3=>[c[0]+n[0]*r,c[1]+n[1]*r,c[2]+n[2]*r];
-  b.poly([at(p,n0),at(p,n1),at(q,n1),at(q,n0)],undefined,{normal:dirAt((a0+a1)/2),color:col});}
+  b.poly([at(p,n0),at(p,n1),at(q,n1),at(q,n0)],undefined,{normals:[n0,n1,n1,n0],color:col});}// smooth-shaded, so it reads round
 }
 /** The steps: stone flights and landings, escalators beside the flights, balustrades, and the glazed canopy on its trees. */
 export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput){
@@ -139,7 +139,9 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput){
  // the mall's wall: the s range where the strip's west edge lies on the mall's outline (within 0.5 m)
  let w0=Infinity,w1=-Infinity;
  if(input.mall){const m=input.mall;for(let s=0;s<=f.length+1e-9;s+=.25){const p=f.at(Math.min(s,f.length),0);if(m.some((a,i)=>segDist(p,a,m[(i+1)%m.length])<.5)){w0=Math.min(w0,s);w1=Math.max(w1,Math.min(s,f.length));}}
-  if(w1>=f.length-.25)w1=f.length;}
+  if(w1>=f.length-.25)w1=f.length;
+  // R-wv1-d2: the mall's wall and its entrance stand beside the head landing too, so the wall runs from the head (ASSUMED)
+  if(w0<=STEPS_CUTTING.head+1)w0=0;}
  // the cheek walls along both edges: from under the tread to the handrail or the ground beside it, whichever is higher (ASSUMED 0.4 m thick);
  // on the west, only where the mall's wall does not take the edge
  for(const tr of treads)for(const [t0,t1] of [[0,.03],[.97,1]] as [number,number][]){if(t0===0&&tr.s0>=w0-1e-9&&tr.s1<=w1+1e-9)continue;let gy=-Infinity;
@@ -186,7 +188,7 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput){
  const eave=(s:number)=>{let i=0;while(i+1<knots.length-1&&knots[i+1]<s)i++;return ch[i]+(ch[i+1]-ch[i])*(s-knots[i])/(knots[i+1]-knots[i]);};
  treads.filter(t=>!t.flight&&t.s1-t.s0>=S.landing-1e-6).forEach((tr,k)=>{
   if(k%2)return;const s=(tr.s0+tr.s1)/2,c=f.at(s,.5),yc=eave(s),fork=tr.y+(yc-tr.y)*.55;
-  prism(paint,c[0],c[1],S.tree,tr.y,fork+S.tree,TS,white,Math.PI/TS,false);
+  tube(paint,[c[0],tr.y,c[1]],[c[0],fork+S.tree,c[1]],S.tree,TS,white);
   const arms:[number,number][]=[[-1.6,.3],[1.6,.3],[-1.6,-.3],[1.6,-.3],[-2.4,0],[2.4,0]];
   for(const [ds,dt] of arms){const e=f.at(s+ds,.5+dt),top:V3=[e[0],yc+.45-Math.abs(dt)*.9,e[1]];tube(paint,[c[0],fork,c[1]],top,S.tree*.6,8,white);}
   trees.push({x:c[0],z:c[1],y0:tr.y,y1:yc,arms:arms.length});
@@ -198,19 +200,18 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput){
   for(let i=0;i+1<cuts.length;i++){const m=Math.max(1,Math.round((cuts[i+1]-cuts[i])/STEPS_WALL.panel));
    for(let j=0;j<m;j++){const s0=cuts[i]+(cuts[i+1]-cuts[i])*j/m,s1=cuts[i]+(cuts[i+1]-cuts[i])*(j+1)/m,top0=eave(s0),top1=eave(s1);
     let y0=low(s0,s1)-.3;for(const tr of treads)if(tr.s1>s0&&tr.s0<s1)y0=Math.min(y0,tr.y-.3);
-    const q=(s:number,t:number,y:number):V3=>{const p=f.at(s,t);return [p[0],y,p[1]];},col=C(STEPS_COLOURS.cladding[n++%3]);
+    const q=(s:number,t:number,y:number):V3=>{const p=f.at(s,t);return [p[0],y,p[1]];},col=C(STEPS_COLOURS.cladding[[0,2,1,3,2,0,3,1][n++%8]]);
     const inward=unit([f.at(s0,1)[0]-f.at(s0,0)[0],0,f.at(s0,1)[1]-f.at(s0,0)[1]]),along=unit([f.at(s1,0)[0]-f.at(s0,0)[0],0,f.at(s1,0)[1]-f.at(s0,0)[1]]);
     paint.poly([q(s0,tW,y0),q(s0,tW,top0),q(s1,tW,top1),q(s1,tW,y0)],undefined,{normal:inward,color:col});
     paint.poly([q(s0,0,y0),q(s1,0,y0),q(s1,0,top1),q(s0,0,top0)],undefined,{normal:[-inward[0],0,-inward[2]],color:col});
     paint.poly([q(s0,0,top0),q(s1,0,top1),q(s1,tW,top1),q(s0,tW,top0)],undefined,{facing:[0,1,0],color:col});
     if(j===0&&i===0||j===m-1&&i===cuts.length-2){const se=j===0&&i===0?s0:s1,te=se===s0?top0:top1,sg=se===s0?-1:1;
      paint.poly([q(se,0,y0),q(se,tW,y0),q(se,tW,te),q(se,0,te)],undefined,{normal:[along[0]*sg,0,along[2]*sg],color:col});}
-    // horizontal joints every 1.5 m up from the walking level, a glazed band 2.2-3.4 m over it, and a coping along the top: on the steps' face
-    const walk=Math.min(...treads.filter(t=>t.s1>s0&&t.s0<s1).map(t=>t.y)),band=(ya:number,yb:number,c:number,out=.012)=>{
-     const lo=(top:number)=>Math.min(ya,top),hi=(top:number)=>Math.min(yb,top);if(hi(top0)-lo(top0)<.01&&hi(top1)-lo(top1)<.01)return;
-     paint.poly([q(s0,tW+out/f.width(s0),lo(top0)),q(s0,tW+out/f.width(s0),hi(top0)),q(s1,tW+out/f.width(s1),hi(top1)),q(s1,tW+out/f.width(s1),lo(top1))],undefined,{normal:inward,color:C(c)});};
-    for(let y=walk+1.5;y<Math.max(top0,top1)-.4;y+=1.5)if(y<walk+2.1||y>walk+3.5)band(y,y+.05,STEPS_COLOURS.joint);
-    band(walk+2.2,walk+3.4,STEPS_COLOURS.glazing);
+    // on the steps' face: a dark vertical joint at each panel's edge, a glazed band 1.1-2.3 m under the eave (so it runs parallel to the
+    // canopy, one smooth slope, never stepping with the treads), and a coping along the top
+    const o=(s:number,k:number)=>tW+k/f.width(s);
+    paint.poly([q(s0,o(s0,.012),y0),q(s0,o(s0,.012),top0-.28),q(s0+.03,o(s0,.012),top0-.28),q(s0+.03,o(s0,.012),y0)],undefined,{normal:inward,color:C(STEPS_COLOURS.joint)});
+    paint.poly([q(s0,o(s0,.006),top0-2.3),q(s0,o(s0,.006),top0-1.1),q(s1,o(s1,.006),top1-1.1),q(s1,o(s1,.006),top1-2.3)],undefined,{normal:inward,color:C(STEPS_COLOURS.glazing)});
     paint.poly([q(s0,tW+.025/f.width(s0),top0-.28),q(s0,tW+.025/f.width(s0),top0),q(s1,tW+.025/f.width(s1),top1),q(s1,tW+.025/f.width(s1),top1-.28)],undefined,{normal:inward,color:C(STEPS_COLOURS.coping)});
     paint.poly([q(s0,tW+.025/f.width(s0),top0-.28),q(s1,tW+.025/f.width(s1),top1-.28),q(s1,tW,top1-.28),q(s0,tW,top0-.28)],undefined,{facing:[0,-1,0],color:C(STEPS_COLOURS.coping)});
     wall.panels.push({s0,s1,y0,top0,top1});}}}

@@ -369,15 +369,26 @@ test('the Waverley Steps fall in full flights from the head landing, the handrai
  for(const t of treads)for(const tt of [.1,.5,.9]){const p=st.frame.at((t.s0+t.s1)/2,tt);assert.ok(g.heightAt(p[0],p[1])<=t.y+.005,`ground over the tread at s ${t.s0.toFixed(1)}`);}
 });
 
-test('the Waverley Steps read as the photos do: a pale, low-saturation mall wall with joints, a glazed band and a coping, a nosing on every step, and a pair of escalators (R-wv1-d2, R-wv2-b3)',()=>{
+test('the Waverley Steps read as the photos do: a warm timber mall wall from the head down, its panels jointed, a smooth glazed band under the eave and a coping, a nosing on every step, and a pair of escalators (R-wv1-d2, R-wv2-b3)',()=>{
  const g=northStructure().geometry,col=g.getAttribute('color'),seen=new Map<string,number>();
  const key=(r:number,gg:number,b:number)=>[r,gg,b].map(v=>v.toFixed(3)).join(',');
  for(let i=0;i<col.count;i++){const k=key(col.getX(i),col.getY(i),col.getZ(i));seen.set(k,(seen.get(k)??0)+1);}
  const count=(h:number)=>seen.get(key(...rgb(h)))??0,st=frontageOf().steps;
+ // R-wv1-d2: warm timber, not flat saturated board: a warm hue, moderate saturation, several tones
+ assert.ok(new Set(STEPS_COLOURS.cladding).size>=4);
  for(const h of STEPS_COLOURS.cladding){const c=new THREE.Color(h),hsl={h:0,s:0,l:0};c.getHSL(hsl,THREE.SRGBColorSpace);
-  assert.ok(hsl.s<.2&&hsl.l>.6,`cladding ${h.toString(16)} is pale and greyish (s ${hsl.s.toFixed(2)}, l ${hsl.l.toFixed(2)})`);}
+  assert.ok(hsl.h>=20/360&&hsl.h<=40/360&&hsl.s>=.25&&hsl.s<=.6&&hsl.l>=.4&&hsl.l<=.7,`cladding ${h.toString(16)} reads as timber (h ${(hsl.h*360).toFixed(0)}, s ${hsl.s.toFixed(2)}, l ${hsl.l.toFixed(2)})`);}
  const panels=st.wall.panels.length;assert.ok(panels>20);
- assert.ok(count(STEPS_COLOURS.joint)>=4*panels,`horizontal joints: ${count(STEPS_COLOURS.joint)} vertices for ${panels} panels`);
+ assert.ok(st.wall.s0<=.01,`the wall starts at the head, not ${st.wall.s0.toFixed(2)} m down`);
+ assert.ok(count(STEPS_COLOURS.joint)>=4*panels,`vertical joints: ${count(STEPS_COLOURS.joint)} vertices for ${panels} panels`);
+ // the glazed band runs 1.1-2.3 m under the canopy eave, one smooth slope: every glazing vertex sits at one of those two offsets
+ const pos=g.getAttribute('position'),k=st.canopy as {s:number;y:number}[],f0=st.frame;
+ const eave=(s:number)=>{let i=0;while(i+2<k.length&&k[i+1].s<s)i++;return k[i].y+(k[i+1].y-k[i].y)*(s-k[i].s)/(k[i+1].s-k[i].s);};
+ const along=(x:number,z:number)=>{let best=Infinity,at=0;for(let q=0;q<=f0.length;q+=.01){const p=f0.at(q,0),d=Math.hypot(p[0]-x,p[1]-z);if(d<best){best=d;at=q;}}return at;};
+ const glazing=key(...rgb(STEPS_COLOURS.glazing));let checked=0;
+ for(let i=0;i<col.count&&checked<400;i++){if(key(col.getX(i),col.getY(i),col.getZ(i))!==glazing)continue;checked++;
+  const drop=eave(along(pos.getX(i),pos.getZ(i)))-pos.getY(i);assert.ok(Math.abs(drop-1.1)<.03||Math.abs(drop-2.3)<.03,`glazed band edge ${drop.toFixed(2)} m under the eave`);}
+ assert.ok(checked>20);
  assert.ok(count(STEPS_COLOURS.glazing)>=4*panels*.8,'a glazed band along the wall');
  assert.ok(count(STEPS_COLOURS.coping)>=8*panels,'a coping along its top');
  const steps=(st.treads as {flight:boolean}[]).filter(t=>t.flight).length;
