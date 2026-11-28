@@ -33,8 +33,8 @@ const C=(h:number):Rgb=>rgb(h);
 const NORTH_PAINT={web:C(BRIDGE_COLOURS.cream),flange:C(0x713c37),steel:C(0x46596a),soffit:C(0x747a80),underside:C(0x83878a),arcade:C(BRIDGE_COLOURS.cream),spandrel:C(0x3e4744),
  moulding:C(0xb6bfc0),coping:C(0xeee8d6),rail:C(0x2a3b5a),panel:C(BRIDGE_COLOURS.cream),
  stone:[C(0x857565),C(0x7c6d5e),C(0x8a7a69),C(0x706253)],dressing:C(0xa8957c),
- /** wave 4: the piers' core, seen only through the arches (the faces toward the spans, under the deck): sooted and in shadow, not lit tan */
- core:[C(0x4f4842),C(0x48423c),C(0x544c45),C(0x433d38)]};
+ /** wave 4: the piers' core, seen through the arches (the faces toward the spans, under the deck): sooted, a step darker than the shafts, not lit tan (held mid-dark so the platform views still read stone) */
+ core:[C(0x675d53),C(0x5f564d),C(0x6c6157),C(0x585048)]};
 const inRing=([x,z]:Pt,p:readonly Pt[])=>{let yes=false;for(let i=0,j=p.length-1;i<p.length;j=i++)if((p[i][1]>z)!==(p[j][1]>z)&&x<(p[j][0]-p[i][0])*(z-p[i][1])/(p[j][1]-p[i][1])+p[i][0])yes=!yes;return yes;};
 const segDist=([x,z]:Pt,a:Pt,b:Pt)=>{const dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1)));return Math.hypot(x-a[0]-t*dx,z-a[1]-t*dz);};
 /**

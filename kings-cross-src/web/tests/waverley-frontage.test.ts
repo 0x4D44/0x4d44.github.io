@@ -581,7 +581,7 @@ test('wave 4 (F3, R-wv1-a): the North Bridge arcade is open, its spandrel plate 
  let plates=0;
  for(let i=0;i<nb.archEnd;i++)if(key(i)===want(0x3e4744)){plates++;const d=fromSide(p.getX(i),p.getZ(i));assert.ok(d>2,`a spandrel plate vertex ${d.toFixed(2)} m from the elevation: in the outer girder's plane`);}
  assert.ok(plates>500,`${plates} spandrel plate vertices`);
- const dark=new Set([0x4f4842,0x48423c,0x544c45,0x433d38].map(want));
+ const dark=new Set([0x675d53,0x5f564d,0x6c6157,0x585048].map(want));
  for(const [k,pier] of (nb.piers as {vertices:readonly [number,number]}[]).entries()){let n=0;for(let i=pier.vertices[0];i<pier.vertices[1];i++)if(dark.has(key(i)))n++;
   assert.ok(n>=24,`pier ${k}: ${n} dark core vertices`);}
 });
