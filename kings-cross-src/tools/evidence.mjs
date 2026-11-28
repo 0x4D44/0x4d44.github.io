@@ -912,10 +912,10 @@ const FROZEN_WAVERLEY_CAMERAS = {
     fov: 32,
     source: 'R-wv1-a (M J Richardson 2015, geograph 4700459, geotag 55.95255 N, 3.18983 W: an upper floor of the Balmoral Hotel, projected with core/geo.ts project to about x 37, z -72), eye 2 m off the south-west corner of the hotel body (OSM extra balmoralBody) at y 18 (ASSUMED: a little above the North Bridge deck, as the parapet in the photo sits just under the horizon), looking east-south-east across the roof at the west elevation of North Bridge (arches, piers and spandrels); the frozen F3 view since 2026-11-28, wv-north-bridge-side kept',
   },  'wv-calton-hill-d2': {
-    pos: [112, 14.92, -48],
-    target: [509, 13.6, -97],
-    fov: 39,
-    source: "R-wv3-d2 (roof and Calton Hill, 2017) solved from the photo: its obelisk top (Political Martyrs', OSM way/239888879, 55.6 m), the Nelson Monument's battlement top (OSM way/465938528, 88.4 m) and the Governor's House round-tower top (OSM way/239888878 + LiDAR, 40.4 m) at x 105, 180 and 432 of 1600 and the far horizon at y 370 of 751 fit (least squares over position, yaw and focal length, 15 px rms) by an eye on North Bridge 22 m south of wv-calton-hill-from-north-bridge, 1.6 m above the deck (13.3 m, MEASURED), looking 83 degrees east of north and 0.2 degrees down, with a 59.5 degree horizontal field (39 degrees vertical at 1280x800). From there the obelisk, Nelson and the Governor's House stand apart, in the photo's order (x 85, 140, 338 here; the photo's 84, 144, 346 scaled to 1280); the National Monument is hidden behind the hill, as in the photo. C4's official view since 2026-11-28; wv-calton-hill-from-north-bridge kept as context",
+    pos: [122, 19, -54],
+    target: [520.2, 12, -92.3],
+    fov: 42.1,
+    source: "R-wv3-d2 (roof and Calton Hill, 2017) solved from the photo: its obelisk top (Political Martyrs', OSM way/239888879, 55.6 m), the Nelson Monument's battlement top (OSM way/465938528, 88.4 m) and the Governor's House round-tower top (OSM way/239888878 + LiDAR, 40.4 m) at x 105, 180 and 432 of 1600, fitted over position, yaw, pitch and focal length at each eye height (15.0 px rms here; 14.6 px at the deck-level eye, 1.6 m up). The photo looks down onto the roof ridges, the glazing filling the foot of the frame with no parapet or deck in it; an eye at 15 or 17 m keeps the parapet and deck in the bottom third, and 19 m is the lowest that clears them (ASSUMED: a raised standpoint over the east side of North Bridge, 5.8 m above its deck at 13.2 m, MEASURED). Looking 84.5 degrees east of north and 1 degree down, a 63 degree horizontal field (42.1 degrees vertical at 1280x800). From there the obelisk, Nelson and the Governor's House stand apart in the photo's order (x 89, 145, 341 here; the photo's 84, 144, 346 scaled to 1280); the National Monument is hidden behind the hill, as in the photo. C4's official view since 2026-11-28; wv-calton-hill-from-north-bridge kept as context",
   },
 };
 

@@ -62,15 +62,20 @@ export const CASTLE_CRAG={box:[-760,-520,270,448],edgeDrop:4,height:24,jitter:8,
   *  `rough` m by a hash of its place so neighbours share it; dark greenish-grey dolerite `tones` (sRGB, to linear), the face at `face` of
   *  the tone, `joint` either way in 2 m vertical strips (the jointing), the ledge rows `scrub` of the time the scrub green; a run of
   *  fewer than `minRun` sections is left out, and each run's ends close down onto the ground. ASSUMED, after R-wv3-a. */
- rough:.7,tones:['#454840','#3e4139','#4b4d45','#40433a','#4a4840'] as const,scrubTone:'#334026',face:.7,joint:.28,scrub:.3,minRun:3} as const;
+ rough:.7,tones:['#4a463e','#55493c','#5a554c','#615c53','#524e45','#5e5040'] as const,scrubTone:'#3a4128',face:.8,joint:.32,scrub:.12,minRun:3,
+ /** wave 3 round 2 (scorer: the taller faces read as smooth dark-green slabs beside the textured slope, green caps on their tops, and as
+  *  flat pale stage flats at night): the ground's own crag tones (ROCK_TONES, waverley-city-ground.ts), so the faces match the painted
+  *  rock round them; `fall` darker per profile row down the face; vertex normals turned up to `bump` by a hash of their place, so the
+  *  smooth faces break up under the sun and the floodlight; scrub only on the ledge's own rows (never the rim or the face). ASSUMED. */
+ fall:.07,bump:.35} as const;
 type CragForm={box:readonly number[];edgeDrop:number;height:number;jitter:number;ledgeFall:number;lean:number;sink:number;reach:number;floor:number;
- rough:number;tones:readonly string[];scrubTone:string;face:number;joint:number;scrub:number;minRun:number};
+ rough:number;tones:readonly string[];scrubTone:string;face:number;joint:number;scrub:number;minRun:number;fall:number;bump:number};
 /** ASSUMED Salisbury-style crag under the Governor's House (wave 3, R-wv3-d, -d2: the Calton Craigs' dark red-brown andesite under the
  *  Old Calton Jail, a broken top and dense scrub on its ledges, where the 16 m DTM draws a smooth 50 degree brown ramp). The CASTLE_CRAG
  *  section along the crest line: each `step` m from x `from` to `to`, the crest the last point south of `north` (z) before the ground
  *  falls `edgeDrop` m in the next 10 m; the face out to the south. Only inside `box` (x0 x1 z0 z1); red-brown tones, more scrub. */
 export const CALTON_CRAG={...CASTLE_CRAG,box:[262,356,-160,-100],from:264,to:354,step:3,north:-160,height:12,jitter:7,reach:24,floor:2,ledgeFall:.4,
- tones:['#4a3329','#55392c','#3f2c24','#5b4031','#47352b'] as const,scrubTone:'#2f3b1f',scrub:.55} as const;
+ tones:['#4a3d34','#52443a','#3f352e','#574a3e','#463b33'] as const,scrubTone:'#2f3b1f',scrub:.75,smooth:3} as const;
 
 type Ground=Pick<Terrain,'heightAt'|'rangeUnder'>;
 interface Area {id:string;outer:Pt[];height:number;minHeight:number}
@@ -139,7 +144,7 @@ export function governorsHouse(b:Batch,house:{outer:Pt[]}|undefined,height:numbe
  *  the narrower sixth stage, battlemented, to the OSM 32 m; the mast and time ball above (HES). */
 export function nelsonMonument(b:Batch,parts:ReadonlyMap<string,Area>,ground:Ground):void{
  const base=parts.get(NELSON.base),drum=parts.get(NELSON.drum),tower=parts.get(NELSON.tower);if(!base||!drum||!tower)return;
- const y0=ground.rangeUnder(base.outer,1).min,c=centroid(drum.outer),r0=Math.sqrt(areaOf(drum.outer)/Math.PI),r6=Math.sqrt(areaOf(tower.outer)/Math.PI),N=20;
+ const y0=ground.rangeUnder(base.outer,1).min,c=centroid(drum.outer),r0=Math.sqrt(areaOf(drum.outer)/Math.PI),r6=Math.sqrt(areaOf(tower.outer)/Math.PI),N=16;
  stoneShell(b,base.outer,y0-.15,y0+base.height);
  const sc=centroid(base.outer);merlons(b,base.outer,()=>y0+base.height,true,m=>{const dx=m[0]-sc[0],dz=m[1]-sc[1],l=Math.hypot(dx,dz)||1;return [dx/l,dz/l];});
  // five stages from the OSM drum's min_height to its height, each ASSUMED 3 % narrower than the one below (the "telescope" of R-wv3-d)
@@ -152,7 +157,7 @@ export function nelsonMonument(b:Batch,parts:ReadonlyMap<string,Area>,ground:Gro
  const y6=y0+tower.height-BATTLEMENT.height;frustum(b,c,r6,r6,top5,y6,N);cap(b,circle(c,r6,N),()=>y6);
  merlons(b,circle(c,r6-.2,12),()=>y6,true,m=>{const dx=m[0]-c[0],dz=m[1]-c[1],l=Math.hypot(dx,dz);return [dx/l,dz/l];});
  // HES's compass mast and time ball: mast ASSUMED 6 m, 0.15 m radius; ball ASSUMED 1.5 m across, at its raised (13:00) position
- frustum(b,c,.15,.1,y6,y6+6,6);const ball=new THREE.SphereGeometry(.75,10,6),p=ball.getAttribute('position');
+ frustum(b,c,.15,.1,y6,y6+6,6);const ball=new THREE.SphereGeometry(.75,8,4),p=ball.getAttribute('position');
  const ix=ball.index!;for(let i=0;i<ix.count;i+=3){const v=[0,1,2].map(k=>{const j=ix.getX(i+k);return [p.getX(j)+c[0],p.getY(j)+y6+5,p.getZ(j)+c[1]] as V3;});b.tri(v[0],v[1],v[2],undefined,[(v[0][0]+v[1][0]+v[2][0])/3-c[0],(v[0][1]+v[1][1]+v[2][1])/3-(y6+5),(v[0][2]+v[1][2]+v[2][2])/3-c[1]]);}
  ball.dispose();
 }
@@ -163,7 +168,7 @@ export function nationalColumns(b:Batch,parts:ReadonlyMap<string,Area>,ground:Gr
  for(const id of NATIONAL_COLUMNS){const p=parts.get(id);if(!p)continue;
   const y0=ground.rangeUnder(p.outer,4).min,c=centroid(p.outer),r=Math.sqrt(areaOf(p.outer)/Math.PI),bottom=y0+p.minHeight,top=y0+p.height;
   // ASSUMED capital: echinus 0.35 m flaring to 1.15 r, abacus 0.3 m square of side 2.4 r
-  frustum(b,c,r,r*.8,bottom,top-.65,16);frustum(b,c,r*.8,r*1.15,top-.65,top-.3,16);
+  frustum(b,c,r,r*.8,bottom,top-.65,12);frustum(b,c,r*.8,r*1.15,top-.65,top-.3,12);
   const h=1.2*r;stoneShell(b,[[c[0]-h,c[1]-h],[c[0]+h,c[1]-h],[c[0]+h,c[1]+h],[c[0]-h,c[1]+h]],top-.3,top);}
 }
 
@@ -251,7 +256,7 @@ export function castleCrag(b:Batch,pts:readonly Pt[],out:readonly Pt[],ground:Pi
   const top=Math.max(h(half),crest)+.3,edge=tf+(cragHash(p[0],p[1],3)-.5)*1.2,lip=Math.max(h(edge)+2,top-(tf-half)*C.ledgeFall*(.6+.8*cragHash(p[0],p[1],2)));
   const tb=edge+(lip-h(edge))*C.lean,foot=h(tb)-C.sink,j=(k:number)=>(cragHash(p[0],p[1],10+k)-.5)*2*C.rough;
   const prof:[number,number][]=[[half-.4,top],[(half+edge)/2+j(1)*.5,(top+lip)/2+j(2)*.6],[edge-.3+j(3)*.4,lip+j(4)*.3]];
-  for(const f of [.3,.55,.8])prof.push([edge+(tb-edge)*f+j(5+f*10),lip+(foot-lip)*f+j(6+f*10)]);
+  for(const f of [.22,.42,.62,.82])prof.push([edge+(tb-edge)*f+j(5+f*10),lip+(foot-lip)*f+j(6+f*10)]);
   prof.push([tb,foot]);
   return prof.map(([t,y])=>{const q=at(t);return [q[0],y,q[1]] as V3;});};
  // runs of consecutive sections; each closed at both ends by the next point's section pressed down into the ground
@@ -269,10 +274,11 @@ function grid(b:Batch,G:V3[][],o:Pt,C:CragForm):void{
  const lin=(c:number)=>Math.pow(c/255,2.2),rgb=(hex:string,k=1):[number,number,number]=>{const h=parseInt(hex.slice(1),16);return [lin((h>>16)&255)*k,lin((h>>8)&255)*k,lin(h&255)*k];};
  const I=G.length,K=G[0].length,sub=(a:V3,c:V3):V3=>[a[0]-c[0],a[1]-c[1],a[2]-c[2]];
  const normal=(i:number,k:number):V3=>{const u=sub(G[Math.min(I-1,i+1)][k],G[Math.max(0,i-1)][k]),v=sub(G[i][Math.min(K-1,k+1)],G[i][Math.max(0,k-1)]);
-  let n:V3=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];if(n[0]*o[0]+n[1]*.3+n[2]*o[1]<0)n=[-n[0],-n[1],-n[2]];const l=Math.hypot(...n)||1;return [n[0]/l,n[1]/l,n[2]/l];};
+  let n:V3=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];if(n[0]*o[0]+n[1]*.3+n[2]*o[1]<0)n=[-n[0],-n[1],-n[2]];let l=Math.hypot(...n)||1;
+  const w=G[i][k],q=(s:number)=>(cragHash(Math.round(w[0]*2),Math.round(w[2]*2),s)-.5)*2*C.bump;n=[n[0]/l+q(31),n[1]/l+q(32)*.5,n[2]/l+q(33)];l=Math.hypot(...n)||1;return [n[0]/l,n[1]/l,n[2]/l];};
  const colour=(i:number,k:number):[number,number,number]=>{const v=G[i][k],t=C.tones[Math.floor(cragHash(Math.round(v[0]),Math.round(v[2]),k)*C.tones.length)];
-  if(k<=2&&cragHash(Math.round(v[0]/4),Math.round(v[2]/4),21)<C.scrub)return rgb(C.scrubTone);
-  const joint=1+C.joint*(2*cragHash(Math.round(v[0]/2),Math.round(v[2]/2),22)-1);return rgb(t,k<=1?1:C.face*joint*(k>=5?.85:1));};
+  if(k<=1&&cragHash(Math.round(v[0]/4),Math.round(v[2]/4),21)<C.scrub)return rgb(C.scrubTone);
+  const joint=1+C.joint*(2*cragHash(Math.round(v[0]/2),Math.round(v[2]/2),22)-1);return rgb(t,k<=1?1:C.face*joint*(1-C.fall*Math.max(0,k-2)));};
  const N=G.map((s,i)=>s.map((_,k)=>normal(i,k))),Cl=G.map((s,i)=>s.map((_,k)=>colour(i,k)));
  for(let i=1;i<I;i++)for(let k=1;k<K;k++){const q:[number,number][]=[[i-1,k-1],[i,k-1],[i,k],[i-1,k]];
   for(const t of [[0,1,2],[0,2,3]]){const c=t.map(j=>q[j]);b.poly(c.map(([a,d])=>G[a][d]),undefined,{normals:c.map(([a,d])=>N[a][d]),colors:c.map(([a,d])=>Cl[a][d])});}}
@@ -282,6 +288,8 @@ function grid(b:Batch,G:V3[][],o:Pt,C:CragForm):void{
 export function caltonCrag(b:Batch,ground:Pick<Terrain,'heightAt'>):void{
  const C=CALTON_CRAG,pts:Pt[]=[];
  for(let x=C.from;x<=C.to;x+=C.step){let z=C.north;while(z<C.box[3]&&ground.heightAt(x,z)-ground.heightAt(x,z+10)<C.edgeDrop)z+=.5;if(z<C.box[3])pts.push([x,z-1]);}
+ // the crest line smoothed over `smooth` points either side: the half-metre scan stepped it into a zig-zag seen from above (wv-overview)
+ const crest=pts.map(p=>[...p] as Pt);for(const [k,p]of crest.entries()){const w=crest.slice(Math.max(0,k-C.smooth),k+C.smooth+1);pts[k]=[p[0],w.reduce((a,q)=>a+q[1],0)/w.length];}
  castleCrag(b,pts,pts.map(()=>[0,1] as Pt),ground,C);
 }
 /** The Political Martyrs' obelisk on its OSM footprint, to the OSM 27 m (OBELISK_FORM, ASSUMED proportions). */
