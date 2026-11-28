@@ -11,7 +11,7 @@ import frontage from '../src/data/waverley-frontage.json' with {type:'json'};
 import {buildWaverleyStation,waverleyStationRoof,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_STATION_ROOF_ID} from '../src/waverley-station.ts';
 import {waverleyGround} from '../src/waverley-scene.ts';
 import {waverleyRailPieces,waverleyStationPlan,WAVERLEY_STRUCTURE} from '../src/waverley-station-structure.ts';
-import {lanternMaterial,waverleyBridgeDeck,WAVERLEY_ENCLOSED_SPAN,WAVERLEY_FOOTBRIDGE,WAVERLEY_FOOTBRIDGE_DECKS,WAVERLEY_RAMP,WAVERLEY_RAMPS} from '../src/waverley-footbridges.ts';
+import {lanternMaterial,waverleyBalustradeTexture,waverleyBridgeDeck,WAVERLEY_FOOTBRIDGE_PAINT,WAVERLEY_FOOTBRIDGE_SHAFTS,WAVERLEY_ENCLOSED_SPAN,WAVERLEY_FOOTBRIDGE,WAVERLEY_FOOTBRIDGE_DECKS,WAVERLEY_RAMP,WAVERLEY_RAMPS} from '../src/waverley-footbridges.ts';
 import type {WaverleyFootbridgePlan} from '../src/waverley-footbridges.ts';
 import {windowNight} from '../src/materials.ts';
 
@@ -46,9 +46,10 @@ test('S6 footbridges: the OSM count and spans (main ~170 m, the 32 x 9.8 m enclo
  assert.ok(WAVERLEY_FOOTBRIDGE.soffit>=4.8&&WAVERLEY_FOOTBRIDGE.girder>=1.5&&WAVERLEY_FOOTBRIDGE.soffit+WAVERLEY_FOOTBRIDGE.girder<gutterUnderside);
 });
 
-test('S6 footbridges and ramps are drawn in four batches, counted, under the Waverley caps',()=>{
+// Wave 3 re-pin: four batches -> five, the cast-iron balustrade's cut-out material (alphaTest) is its own draw.
+test('S6 footbridges and ramps are drawn in five batches, counted, under the Waverley caps',()=>{
  const names=group.children.map(c=>c.name).sort();
- assert.deepEqual(names,['waverley-footbridge-ironwork','waverley-ramp-decks','waverley-ramp-lanterns','waverley-ramp-walls']);
+ assert.deepEqual(names,['waverley-footbridge-balustrade','waverley-footbridge-ironwork','waverley-ramp-decks','waverley-ramp-lanterns','waverley-ramp-walls']);
  let tris=0;group.traverse(o=>{if(o instanceof THREE.Mesh)tris+=o.geometry.index!.count/3;});
  assert.ok(tris>5000&&tris<60000,`${tris} triangles`);
  assert.ok(plan.columns.length>=20,`${plan.columns.length} columns`);
@@ -105,6 +106,33 @@ test('S6 the ramp lanterns glow only after dark (windowNight), as the platform b
 
 test('S6 dispose frees the footbridge materials',()=>{
  const s=buildWaverleyStation(data,ground,context),g=s.platforms.getObjectByName('waverley-footbridges')!;let freed=0;
- for(const name of ['waverley-footbridge-ironwork','waverley-ramp-walls','waverley-ramp-lanterns'])((g.getObjectByName(name) as THREE.Mesh).material as THREE.Material).addEventListener('dispose',()=>freed++);
- s.dispose();assert.equal(freed,3);
+ for(const name of ['waverley-footbridge-ironwork','waverley-ramp-walls','waverley-ramp-lanterns','waverley-footbridge-balustrade'])((g.getObjectByName(name) as THREE.Mesh).material as THREE.Material).addEventListener('dispose',()=>freed++);
+ s.dispose();assert.equal(freed,4);
+});
+
+test('S6 wave 3: an ornate cast-iron balustrade behind the lattice, globe lamps on the deck, and framed lift cases (R-wv1-d, R-wv1-b)',()=>{
+ const F=WAVERLEY_FOOTBRIDGE,deckTop=F.soffit+F.deck,limit=WAVERLEY_STRUCTURE.gutterGirderTop-WAVERLEY_STRUCTURE.gutterGirderDepth;
+ const mesh=group.getObjectByName('waverley-footbridge-balustrade') as THREE.Mesh|undefined;
+ assert.ok(mesh,'the balustrade is drawn');
+ const m=mesh.material as THREE.MeshLambertMaterial;
+ assert.ok(m.alphaTest>=.5&&m.map===waverleyBalustradeTexture()&&m.side===THREE.DoubleSide,'a cut-out pattern, seen from both sides');
+ // the pattern is pierced (neither a solid plate nor bare), and its mips keep the bars (max alpha), so a far bridge keeps its railing
+ const t=waverleyBalustradeTexture(),a=t.image.data as Uint8Array;let iron=0;for(let i=3;i<a.length;i+=4)if(a[i]>127)iron++;
+ const share=iron/(a.length/4);assert.ok(share>.25&&share<.7,`${(share*100).toFixed(0)}% iron`);
+ const mips=t.mipmaps as unknown as {data:Uint8Array}[];assert.equal(mips.at(-1)!.data[3],255,'the last mip is iron');
+ // it stands on the deck, 1.05 m high, and runs both sides of the main bridge
+ const pos=mesh.geometry.getAttribute('position');let run=0;
+ for(let i=0;i<pos.count;i++)assert.ok(pos.getY(i)>=deckTop-1e-6&&pos.getY(i)<=deckTop+F.balustrade+1e-6,`balustrade vertex at ${pos.getY(i).toFixed(2)} m`);
+ const idx=mesh.geometry.index!;for(let i=0;i<idx.count;i+=6){const v=[0,1,2].map(k=>idx.getX(i+k)),lo=v.filter(j=>pos.getY(j)<deckTop+.01);if(lo.length===2)run+=Math.hypot(pos.getX(lo[0])-pos.getX(lo[1]),pos.getZ(lo[0])-pos.getZ(lo[1]));}
+ // both sides of the main bridge to the enclosed span and of the east bridge: 225 m at wave 3 (MEASURED)
+ assert.ok(run>200,`${run.toFixed(0)} m of balustrade`);
+ // globe lamps along the decks at the balustrade's top, under the roof's girders
+ assert.ok(plan.deckLamps.length>=25,`${plan.deckLamps.length} deck lamps`);
+ for(const [x,y,z]of plan.deckLamps)assert.ok(y>deckTop+.8&&y+F.globe<limit,`deck lamp at ${x.toFixed(1)},${y.toFixed(2)},${z.toFixed(1)}`);
+ // every lift case carries the shed columns' gilt (its pilaster caps), not a bare box
+ const paint=group.getObjectByName('waverley-footbridge-ironwork') as THREE.Mesh,pp=paint.geometry.getAttribute('position'),col=paint.geometry.getAttribute('color');
+ const gilt=new THREE.Color(WAVERLEY_FOOTBRIDGE_PAINT.gilt);assert.ok(plan.shafts.length>=7);
+ for(const s of plan.shafts){let n=0;for(let i=0;i<pp.count;i++)if(Math.abs(pp.getX(i)-s.at[0])<F.shaftHalf+.3&&Math.abs(pp.getZ(i)-s.at[1])<F.shaftHalf+.3&&Math.abs(col.getX(i)-gilt.r)<.02&&Math.abs(col.getY(i)-gilt.g)<.02&&Math.abs(col.getZ(i)-gilt.b)<.02)n++;
+  assert.ok(n>=4*24,`${s.id}: ${n} gilt vertices`);}
+ assert.ok(WAVERLEY_FOOTBRIDGE_SHAFTS.length>=plan.shafts.length);
 });
