@@ -12,7 +12,7 @@ import {convexHull,ridgeRoofBatches,WAVERLEY_GLAZING_MILK,WAVERLEY_ROOF_PROFILE}
 import frontage from './data/waverley-frontage.json' with {type:'json'};
 import {WAVERLEY_LEVELS,fillSurface,meshAdder} from './waverley-mesh.ts';
 import {paintMaterial,waverleyOpenPlatformLamps,waverleyRailPieces,waverleyStationPlan,waverleyStructureBatches,WAVERLEY_STRUCTURE} from './waverley-station-structure.ts';
-import {globeMaterial,lightClusterPools,waverleyFurnitureBatches,waverleyFurniturePlan} from './waverley-furniture.ts';
+import {boardMaterial,globeMaterial,lightClusterPools,waverleyFurnitureBatches,waverleyFurniturePlan} from './waverley-furniture.ts';
 import {lightOpenPlatformPaving} from './station-lamps.ts';
 import {centralBlockBatches,concourseUnitBatches,WAVERLEY_BLOCK_HEIGHT,WAVERLEY_CENTRAL_BLOCK_ID,WAVERLEY_CONCOURSE_UNIT_IDS} from './waverley-station-block.ts';
 import {bookingHallBatches,bookingHallGlassTexture,bookingHallWell} from './waverley-booking-hall.ts';
@@ -104,6 +104,8 @@ export function buildWaverleyStation(data:Pick<WaverleyData,'platforms'|'roofs'|
  structure.edges.append(structure.lip);add(platforms,structure.edges,own(paintMaterial(material('platformEdgeStrip'))),'waverley-platform-edges');
  add(platforms,structure.tactile,blister,'waverley-platform-tactile');
  add(platforms,structure.fittings,own(paintMaterial(material('whiteSteel'))),'waverley-columns-and-furniture');
+ // Wave 3: the screens' departures and the signs' platform numbers (waverley-furniture.ts boards), one draw.
+ add(platforms,fitted.boards,own(boardMaterial()),'waverley-departure-boards');
  // The south retaining wall (waverley-south-wall.ts), on the scene's walled ground; a ground without heights (a test stub) has none.
  if(ground.heightAt){
   const {wall,paving:apron}=southWallBatches(ground as Pick<Terrain,'heightAt'>,WAVERLEY_ROOF_CUTOUTS,waverleyRailPieces(data));

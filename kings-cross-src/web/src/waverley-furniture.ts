@@ -18,6 +18,7 @@ import type {Rgb,V3} from './materials.ts';
 import {bandAt,worldPoint} from './furniture.ts';
 import type {TrackSegment} from './furniture.ts';
 import {WAVERLEY_LEVELS} from './waverley-mesh.ts';
+import {BOARD_ATLAS,boardAtlasUV,boardTexture} from './waverley-station-textures.ts';
 import {WAVERLEY_PAINT,WAVERLEY_STRUCTURE} from './waverley-station-structure.ts';
 import type {WaverleyPlacement,WaverleyStationPlan} from './waverley-station-structure.ts';
 
@@ -26,13 +27,15 @@ export const WAVERLEY_FURNITURE={
   *  the platform girder; it stops 0.5 m short of each column's capital. ASSUMED, R-wv1-b2. */
  trayWidth:.3,trayLip:.08,trayBottom:5.55,trayHanger:6,trayEnd:.5,
  /** A cluster: three pendants 0.9 m apart along the tray, each a 0.44 m shade over a 0.2 m globe, the globe's bottom 4.0 m above the deck. ASSUMED, R-wv1-b2. */
- clusterCount:3,clusterGap:.9,shadeRadius:.22,shadeHeight:.26,globeRadius:.1,globeBottom:4.0,
+ clusterCount:3,clusterGap:.9,shadeRadius:.2,shadeHeight:.2,globeRadius:.1,globeBottom:4.0,
+ /** The lantern's shade is flat-topped (0.1 m across the top, R-wv1-b), each on its own 0.03 m drop rod to the tray. ASSUMED, R-wv1-b. */
+ shadeTop:.1,rodWidth:.03,
  /** Column screens: 1.1 x 0.42 x 0.1 m, bottom 2.9 m up, back to back on the column's two faces along the platform, on every third column
   *  (offset from the signs'). ASSUMED, R-wv1-b. */
  screenWidth:1.1,screenHeight:.42,screenDepth:.1,screenBottom:2.9,screenEvery:3,
- /** More benches: the structure benches every second span's middle; one in four of the others gets one at its middle (R-wv1-b2's
-  *  density, held to the station's triangle cap: a bench is 180 triangles). ASSUMED. */
- benchEvery:4,
+ /** More benches: the structure benches every second span's middle; one in `benchEvery` of the others gets one at its middle (R-wv1-b2's
+  *  density, held to the station's triangle cap: a bench is 180 triangles; wave 3, one in five, paying for the boards). ASSUMED. */
+ benchEvery:5,
  /** Kiosk: 2.6 m along the platform, 1.6 m across, 2.7 m high, one a platform in a span clear of the office by `kioskGap`. ASSUMED, R-wv1-b. */
  kioskLength:2.6,kioskDepth:1.6,kioskHeight:2.7,kioskGap:20,
  /** Gateline: this far in from the platform's concourse end (m), at an end within `gateReach` of the central block; cabinets 1.4 m long,
@@ -41,7 +44,7 @@ export const WAVERLEY_FURNITURE={
  /** Envelope half-width of a train from the track centre line (the W1 test figure, furniture.ts FIGURES.trackProbe). ASSUMED. */
  envelope:1.7,
 } as const;
-export const WAVERLEY_FURNITURE_PAINT={tray:0x8d9396,shade:0xc3c8cb,globe:0xf6f1df,screen:0x16181a,amber:0xe8962a,kiosk:0xd8ccb2,fascia:0x1f3f73,frame:0x2d5aa0,glass:0x3e505b,door:0x22344f,gate:0x9aa1a6,gateTop:0x2b2e31} as const;
+export const WAVERLEY_FURNITURE_PAINT={tray:0x8d9396,shade:0xc3c8cb,rod:0x5d6266,globe:0xf6f1df,screen:0x16181a,kiosk:0xd8ccb2,fascia:0x1f3f73,frame:0x2d5aa0,glass:0x3e505b,door:0x22344f,gate:0x9aa1a6,gateTop:0x2b2e31} as const;
 
 export interface WaverleyCluster {x:number;z:number;rotY:number;ref:string;heads:Pt[]}
 export interface WaverleyFurniturePlan {
@@ -58,6 +61,9 @@ export interface WaverleyFurniturePlan {
  gates:WaverleyPlacement[];
  /** Railings beside the kiosks and at each gateline's ends: [from, to]. */
  railings:[Pt,Pt][];
+ /** The structure's hung screens and number signs (waverley-station-structure.ts), which get faces from the board atlas. */
+ hungScreens:WaverleyPlacement[];
+ signs:WaverleyPlacement[];
 }
 const segDist=(p:Pt,a:Pt,b:Pt):number=>{const dx=b[0]-a[0],dz=b[1]-a[1],l=dx*dx+dz*dz,t=l?Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dz)/l)):0;return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dz);};
 const inRing=(p:Pt,r:readonly Pt[]):boolean=>{let yes=false;for(let i=0,j=r.length-1;i<r.length;j=i++)if((r[i][1]>p[1])!==(r[j][1]>p[1])&&p[0]<(r[j][0]-r[i][0])*(p[1]-r[i][1])/(r[j][1]-r[i][1])+r[i][0])yes=!yes;return yes;};
@@ -66,7 +72,7 @@ const alongOf=(rotY:number):Pt=>[Math.sin(rotY),Math.cos(rotY)];
 
 /** Where the fit-out goes (pure). `tracks` are the drawn rails (waverleyRailPieces). */
 export function waverleyFurniturePlan(plan:WaverleyStationPlan,tracks:readonly TrackSegment[]):WaverleyFurniturePlan{
- const F=WAVERLEY_FURNITURE,S=WAVERLEY_STRUCTURE,out:WaverleyFurniturePlan={clusters:[],trays:[],columnScreens:[],benches:[],kiosks:[],gates:[],railings:[]};
+ const F=WAVERLEY_FURNITURE,S=WAVERLEY_STRUCTURE,out:WaverleyFurniturePlan={clusters:[],trays:[],columnScreens:[],benches:[],kiosks:[],gates:[],railings:[],hungScreens:plan.screens,signs:plan.signs};
  const trackDist=(p:Pt):number=>tracks.reduce((m,[a,b])=>Math.min(m,segDist(p,a,b)),Infinity);
  const onPlatform=(p:Pt):boolean=>plan.frames.some(f=>inRing(p,f.pts));
  const underRoof=(p:Pt):boolean=>inRing(p,plan.outline)&&!plan.holes.some(h=>inRing(p,h))&&!plan.cutouts.some(c=>inRing(p,c));
@@ -153,59 +159,88 @@ export interface WaverleyFurnitureBatches {
  globes:Batch;
  /** Platforms part: column screens, kiosks, gates and railings. */
  fittings:Batch;
+ /** Platforms part, its own draw (boardMaterial): the faces of every screen and number sign, from the board atlas. */
+ boards:Batch;
+}
+/** Platform `ref`'s number for its sign ("9w" is 9), or undefined where the atlas has none. */
+const platformNumber=(ref:string):number|undefined=>{const n=parseInt(ref,10);return n>=1&&n<=BOARD_ATLAS.numbers?n:undefined;};
+/** A face from the board atlas: centre `c`, facing (mx, mz), w x h, its uv rectangle; u runs to the viewer's right. */
+function atlasFace(b:Batch,c:V3,m:Pt,w:number,h:number,[u0,v0,u1,v1]:[number,number,number,number]):void{
+ const r:Pt=[m[1]*w/2,-m[0]*w/2];
+ b.poly([[c[0]-r[0],c[1]-h/2,c[2]-r[1]],[c[0]+r[0],c[1]-h/2,c[2]+r[1]],[c[0]+r[0],c[1]+h/2,c[2]+r[1]],[c[0]-r[0],c[1]+h/2,c[2]-r[1]]],[[u0,v0],[u1,v0],[u1,v1],[u0,v1]],{facing:[m[0],0,m[1]]});
 }
 export function waverleyFurnitureBatches(fp:WaverleyFurniturePlan):WaverleyFurnitureBatches{
  const F=WAVERLEY_FURNITURE,S=WAVERLEY_STRUCTURE,C=Object.fromEntries(Object.entries(WAVERLEY_FURNITURE_PAINT).map(([k,v])=>[k,rgb(v)])) as Record<keyof typeof WAVERLEY_FURNITURE_PAINT,Rgb>;
- const green=rgb(WAVERLEY_PAINT.railing),overhead=new Batch({colored:true,uv:false}),fittings=new Batch({colored:true,uv:false}),globes=new Batch({colored:true,uv:false});
+ const green=rgb(WAVERLEY_PAINT.railing),overhead=new Batch({colored:true,uv:false}),fittings=new Batch({colored:true,uv:false}),globes=new Batch({colored:true,uv:false}),boards=new Batch();
  const deck=WAVERLEY_LEVELS.platform,underGirder=S.platformGirderTop-S.platformGirderDepth;
  for(const [a,b]of fp.trays){
-  // The tray as seen from the platform: its underside, one quad (round 3, the station's triangle cap: lips and hangers dropped).
-  const len=Math.hypot(b[0]-a[0],b[1]-a[1]),n:Pt=[-(b[1]-a[1])/len*F.trayWidth/2,(b[0]-a[0])/len*F.trayWidth/2],y=F.trayBottom;
+  // The tray as seen from the platform: its underside, one quad (round 3, the station's triangle cap: lips and hangers dropped). Wave 3:
+  // shaded as the pale galvanised tray reads in R-wv1-b (its normal up, the skylight on it), not the dark brown band a down-facing quad
+  // made against the white steel.
+  const len=Math.hypot(b[0]-a[0],b[1]-a[1]),n:Pt=[-(b[1]-a[1])/len*F.trayWidth/2,(b[0]-a[0])/len*F.trayWidth/2],y=F.trayBottom,k=overhead.normals.length;
   overhead.poly([[a[0]+n[0],y,a[1]+n[1]],[b[0]+n[0],y,b[1]+n[1]],[b[0]-n[0],y,b[1]-n[1]],[a[0]-n[0],y,a[1]-n[1]]],undefined,{facing:[0,-1,0],color:C.tray});
+  for(let i=k;i<overhead.normals.length;i+=3){overhead.normals[i]=0;overhead.normals[i+1]=1;overhead.normals[i+2]=0;}
  }
  for(const cl of fp.clusters){
-  const g0=deck+F.globeBottom,g1=g0+2*F.globeRadius,s0=g1-.04,s1=s0+F.shadeHeight;
-  // Each pendant a three-sided globe (capped below) under a three-sided pale metal shade (R-wv1-b2: silver housings), tops hidden; one
-  // hanger, a single quad, for the cluster. Low-poly for the station's triangle cap (round 3): 13 triangles a pendant.
-  for(const [x,z]of cl.heads){frustum(globes,x,z,F.globeRadius*.7,F.globeRadius,g0,g1,3,C.globe,true,false);frustum(overhead,x,z,F.shadeRadius,.05,s0,s1,3,C.shade,false,false);}
-  const [h0,h1]=[cl.heads[0],cl.heads.at(-1)!];overhead.poly([[h0[0],s1-.02,h0[1]],[h1[0],s1-.02,h1[1]],[h1[0],F.trayBottom,h1[1]],[h0[0],F.trayBottom,h0[1]]],undefined,{color:C.shade});
+  const g0=deck+F.globeBottom,g1=g0+2*F.globeRadius,s0=g1-.04,s1=s0+F.shadeHeight,d=alongOf(cl.rotY),n:Pt=[d[1]*F.rodWidth/2,-d[0]*F.rodWidth/2];
+  // Each pendant a drop-rod lantern (R-wv1-b: a rod down from the girder to a flat-topped silver shade, the lamp beneath): a three-sided
+  // globe (open below, wave 3: the cameras see it from the side) under a three-sided shade, broad at the top so it never reads as a point (wave 3: the old cones, closing to a
+  // point, on one wide hanger quad read as white arrows), and its own rod to the tray as two thin quads facing up and down the platform,
+  // where the cameras look from. 16 triangles a pendant.
+  for(const [x,z]of cl.heads){
+   frustum(globes,x,z,F.globeRadius*.7,F.globeRadius,g0,g1,3,C.globe,false,false);frustum(overhead,x,z,F.shadeRadius,F.shadeTop,s0,s1,3,C.shade,false,false);
+   const rod:V3[]=[[x-n[0],s1-.02,z-n[1]],[x+n[0],s1-.02,z+n[1]],[x+n[0],F.trayBottom,z+n[1]],[x-n[0],F.trayBottom,z-n[1]]];
+   for(const sg of [-1,1])overhead.poly(rod,undefined,{facing:[d[0]*sg,0,d[1]*sg],color:C.rod});
+  }
  }
  for(const s of fp.columnScreens){
   const d=alongOf(s.rotY),y=deck+F.screenBottom+F.screenHeight/2,off=S.shaftRadius+F.screenDepth/2+.02;
   for(const sg of [-1,1]){
    const c:V3=[s.x+d[0]*off*sg,y,s.z+d[1]*off*sg];fittings.box(c,[F.screenWidth,F.screenHeight,F.screenDepth],{rotY:s.rotY,color:C.screen,skip:['+y',sg>0?'-z':'+z']});
-   // The amber text: one band on the outward face (round 3: two lines and the bracket dropped for the triangle cap).
-   const o=F.screenDepth/2+.004,q:V3=[c[0]+d[0]*o*sg,y,c[2]+d[1]*o*sg],h=F.screenWidth*.43,v=.09,ax=Math.cos(s.rotY),az=-Math.sin(s.rotY);
-   fittings.poly([[q[0]-ax*h,y-v,q[2]-az*h],[q[0]+ax*h,y-v,q[2]+az*h],[q[0]+ax*h,y+v,q[2]+az*h],[q[0]-ax*h,y+v,q[2]-az*h]],undefined,{facing:[d[0]*sg,0,d[1]*sg],color:C.amber});
+   // The departures on the outward face, from the board atlas (wave 3: an amber band before).
+   const o=F.screenDepth/2+.004;atlasFace(boards,[c[0]+d[0]*o*sg,y,c[2]+d[1]*o*sg],[d[0]*sg,d[1]*sg],F.screenWidth*.92,F.screenHeight*.84,boardAtlasUV());
   }
+ }
+ // Wave 3: the structure's hung screens (blank black slabs before) show the departures on both faces, and its blue signs the platform's
+ // number, white on blue (R-wv1-b). Sizes and placement are the structure's (WAVERLEY_STRUCTURE), each face 5 mm proud of its box.
+ for(const s of fp.hungScreens){
+  const d=alongOf(s.rotY),y=deck+S.screenBottom+S.screenHeight/2,o=S.screenDepth/2+.005;
+  for(const sg of [-1,1])atlasFace(boards,[s.x+d[0]*o*sg,y,s.z+d[1]*o*sg],[d[0]*sg,d[1]*sg],S.screenWidth*.94,S.screenHeight*.86,boardAtlasUV());
+ }
+ for(const s of fp.signs){
+  const n=platformNumber(s.ref);if(n===undefined)continue;
+  const d=alongOf(s.rotY),y=deck+S.signBottom+S.signSize/2,o=S.shaftRadius+.045;
+  for(const sg of [-1,1])atlasFace(boards,[s.x+d[0]*o*sg,y,s.z+d[1]*o*sg],[d[0]*sg,d[1]*sg],S.signSize,S.signSize,boardAtlasUV(n));
  }
  for(const k of fp.kiosks){
   // A booth as R-wv1-b's police office: a pale rendered block, a navy fascia band, a roof edge overhanging 0.12 m, blue-framed glazing
-  // (three lights split by two mullions) on each long side, and a dark blue door on each end. Sizes ASSUMED.
-  const H=F.kioskHeight,D=F.kioskDepth,L=k.length,along=k.rotY+Math.PI/2,ax=Math.cos(along),az=-Math.sin(along);
+  // on each long side, and a dark blue door on each end (wave 3: mullions and door heads dropped, triangle-neutral). Sizes ASSUMED.
+  const H=F.kioskHeight,D=F.kioskDepth,L=k.length,along=k.rotY+Math.PI/2;
   fittings.box([k.x,deck+(H-.35)/2,k.z],[L,H-.35,D],{rotY:along,color:C.kiosk,skip:['-y']});
   fittings.box([k.x,deck+H-.175,k.z],[L+.04,.35,D+.04],{rotY:along,color:C.fascia,skip:['-y']});
   fittings.box([k.x,deck+H+.04,k.z],[L+.24,.08,D+.24],{rotY:along,color:rgb(WAVERLEY_PAINT.officeRoof)});
   const gw=L-.7,gy=deck+1.5;
   fittings.box([k.x,gy,k.z],[gw,1.5,D+.04],{rotY:along,color:C.frame,skip:['+y','-y','+x','-x']});
   fittings.box([k.x,gy+.02,k.z],[gw-.14,1.34,D+.06],{rotY:along,color:C.glass,skip:['+y','-y','+x','-x']});
-  for(const m of [-1,1])fittings.box([k.x+ax*m*(gw-.14)/6,gy+.02,k.z+az*m*(gw-.14)/6],[.06,1.34,D+.08],{rotY:along,color:C.frame,skip:['+y','-y','+x','-x']});
   fittings.box([k.x,deck+1.05,k.z],[L+.04,2.1,.9],{rotY:along,color:C.door,skip:['+y','-y','+z','-z']});
-  fittings.box([k.x,deck+2.17,k.z],[L+.06,.08,1.06],{rotY:along,color:C.frame,skip:['+y','-y','+z','-z']});
  }
  for(const g of fp.gates){
   // A ticket-gate cabinet: grey body along the platform (local z), a dark top.
   fittings.box([g.x,deck+F.gateHeight/2,g.z],[F.gateWidth,F.gateHeight,F.gateLength],{rotY:g.rotY,color:C.gate,skip:['-y']});
-  fittings.box([g.x,deck+F.gateHeight+.02,g.z],[F.gateWidth+.02,.04,F.gateLength+.02],{rotY:g.rotY,color:C.gateTop});
+  // The dark top as one quad (wave 3, triangle-neutral: a 4 cm box's sides are under a pixel at the cameras' range).
+  {const d=alongOf(g.rotY),n:Pt=[d[1],-d[0]],u=F.gateLength/2+.01,v=F.gateWidth/2+.01,y=deck+F.gateHeight+.002;
+   fittings.poly([[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>[g.x+d[0]*a*u+n[0]*b*v,y,g.z+d[1]*a*u+n[1]*b*v] as V3),undefined,{facing:[0,1,0],color:C.gateTop});}
  }
  for(const [a,b]of fp.railings){
   const len=Math.hypot(b[0]-a[0],b[1]-a[1]),d:Pt=[(b[0]-a[0])/len,(b[1]-a[1])/len],rotY=Math.atan2(-d[1],d[0]),y0=deck,y1=deck+S.railHeight,at=(s:number):Pt=>[a[0]+d[0]*s,a[1]+d[1]*s];
   // Rails, posts, and the bars as one dark-green infill panel, both faces (round 3: the station's triangle cap).
-  for(const y of [y0+.12,y1-.03]){const c=at(len/2);fittings.box([c[0],y,c[1]],[len,.05,.04],{rotY,color:green,skip:['+x','-x','-y']});}
-  for(let s=0;s<=len+1e-6;s+=S.railPost){const c=at(Math.min(s,len));fittings.box([c[0],(y0+y1)/2,c[1]],[.06,S.railHeight,.06],{rotY,color:green,skip:['-y','+y']});}
+  // Wave 3: the top rail only (the bottom one sat against the panel's foot).
+  for(const y of [y1-.03]){const c=at(len/2);fittings.box([c[0],y,c[1]],[len,.05,.04],{rotY,color:green,skip:['+x','-x','-y']});}
+  // Posts only at the ends (wave 3, triangle-neutral: the intermediate posts sat on the dark panel and did not read).
+  for(const s of [0,len]){const c=at(s);fittings.box([c[0],(y0+y1)/2,c[1]],[.06,S.railHeight,.06],{rotY,color:green,skip:['-y','+y']});}
   const panel:V3[]=[[a[0],y0+.14,a[1]],[b[0],y0+.14,b[1]],[b[0],y1-.05,b[1]],[a[0],y1-.05,a[1]]];fittings.poly(panel,undefined,{color:green});fittings.poly([...panel].reverse(),undefined,{color:green});
  }
- return {overhead,globes,fittings};
+ return {overhead,globes,fittings,boards};
 }
 /** The pendant clusters' centres as night lamp heads (x, y, z flat): one a cluster, at the globes' height. */
 export function clusterLampHeads(fp:WaverleyFurniturePlan):number[]{
@@ -277,4 +312,10 @@ export function globeMaterial():THREE.MeshLambertMaterial{
  };
  m.customProgramCacheKey=()=>'waverley-pendant-globes';
  return m;
+}
+
+/** The boards' material: the atlas unlit (the screens are lit displays, the signs read as printed faces), so a board is amber on black by day
+ *  and night alike. Without a document (Node) the faces are plain dark. */
+export function boardMaterial():THREE.MeshBasicMaterial{
+ const map=boardTexture();return new THREE.MeshBasicMaterial({map,color:map?0xe6e6e6:0x16181a});
 }

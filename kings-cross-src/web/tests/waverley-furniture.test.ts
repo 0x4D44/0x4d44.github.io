@@ -11,7 +11,7 @@ import type {Pt} from '../../core/geo.ts';
 import {buildWaverleyStation,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_STATION_ROOF_ID,waverleyStationRoof} from '../src/waverley-station.ts';
 import {waverleyRailPieces,waverleyStationPlan,waverleyStructureBatches,WAVERLEY_STRUCTURE} from '../src/waverley-station-structure.ts';
 import {clusterPoolAt,lightClusterPools,waverleyFurnitureBatches,waverleyFurniturePlan,WAVERLEY_CLUSTER_POOL,WAVERLEY_FURNITURE} from '../src/waverley-furniture.ts';
-import {WAVERLEY_STATION_TEXTURES} from '../src/waverley-station-textures.ts';
+import {boardAtlasUV,WAVERLEY_STATION_TEXTURES} from '../src/waverley-station-textures.ts';
 import {WAVERLEY_LEVELS} from '../src/waverley-mesh.ts';
 import {SHED_POOL} from '../src/kx-shed-pools.ts';
 const SHED_GAIN=SHED_POOL.gain;
@@ -84,7 +84,7 @@ test('S4 fit-out: pendant clusters on trays, column screens, kiosks, gatelines a
 test('S4: the station draws the clusters in place of the single cones, at no extra draw, the night heads unchanged',()=>{
  const flat={rangeUnder:()=>({min:WAVERLEY_LEVELS.ground,max:WAVERLEY_LEVELS.ground,mean:WAVERLEY_LEVELS.ground})},s=buildWaverleyStation(data,flat);
  try{
-  assert.equal(s.roof.userData.platformLampHeads.length,plan.lamps.length*3);assert.equal(s.stats.drawCalls,24); // main's 22 station draws (S5 hall, S6 footbridges, roof rails) + the globes + the wave-3 footbridge balustrade's own material; the clusters themselves add none
+  assert.equal(s.roof.userData.platformLampHeads.length,plan.lamps.length*3);assert.equal(s.stats.drawCalls,25); // main's 22 station draws (S5 hall, S6 footbridges, roof rails) + the globes + the wave-3 footbridge balustrade's own material + (wave 3) the boards' faces; the clusters themselves add none
   // No vertex at the old cones' rim (4.1 m over the deck): the clusters' globes start at 4.0 and their shades at 4.16.
   const iron=(s.roof.getObjectByName('waverley-roof-ironwork') as THREE.Mesh).geometry.getAttribute('position');let rim=0;
   for(let i=0;i<iron.count;i++)if(Math.abs(iron.getY(i)-(WAVERLEY_LEVELS.platform+WAVERLEY_STRUCTURE.lampRim))<1e-4)rim++;
@@ -138,4 +138,36 @@ test('S4 budget (round 3): the fit-out adds at most 6,500 triangles to the stati
  const cones=waverleyStructureBatches({...none,lamps:plan.lamps}).ironwork.triangles,benches=waverleyStructureBatches({...none,benches:fp.benches}).fittings.triangles;
  const added=b.overhead.triangles+b.globes.triangles+b.fittings.triangles+benches-cones;
  assert.ok(added<=6500,`${added} triangles added`);assert.ok(S.benchLength>0);
+});
+
+test('S4 wave 3: each pendant hangs on its own drop rod under a flat-topped shade, no hanger across the cluster, no pointed cone',()=>{
+ const F=WAVERLEY_FURNITURE,{overhead}=waverleyFurnitureBatches({...fp,trays:[],columnScreens:[],kiosks:[],gates:[],railings:[],hungScreens:[],signs:[]}),P=overhead.positions;
+ const deck=WAVERLEY_LEVELS.platform,shadeBottom=deck+F.globeBottom+2*F.globeRadius-.04;
+ for(const c of fp.clusters.slice(0,30))for(const [hx,hz]of c.heads){
+  let atTray=0,topY=-Infinity,topR=0;const near:number[][]=[];
+  for(let i=0;i<P.length;i+=3){const r=Math.hypot(P[i]-hx,P[i+2]-hz);if(r<.35&&P[i+1]>shadeBottom-1e-6)near.push([r,P[i+1]]);}
+  for(const [r,y]of near){if(Math.abs(y-F.trayBottom)<1e-6&&r<.05)atTray++;}
+  // The shade: its highest ring away from the rod; a cone's top closes to a point, a lantern's stays broad.
+  for(const [r,y]of near)if(r>.03&&y<F.trayBottom-1e-6&&y>=topY-1e-9){if(y>topY+1e-9)topR=0;topY=y;topR=Math.max(topR,r);}
+  assert.ok(atTray>=2,`pendant at ${hx.toFixed(1)},${hz.toFixed(1)}: ${atTray} rod corners at the tray`);
+  assert.ok(topR>=.4*F.shadeRadius,`shade top radius ${topR.toFixed(3)} m: a point, not a lantern`);
+ }
+ // Nothing hangs wider than a rod above the shades: no hanger quad spanning the cluster.
+ for(let i=0;i<P.length;i+=3)if(P[i+1]>shadeBottom+F.shadeHeight+1e-3){const r=Math.min(...fp.clusters.flatMap(c=>c.heads.map(h=>Math.hypot(P[i]-h[0],P[i+2]-h[1]))));assert.ok(r<.05,`overhead vertex ${r.toFixed(2)} m from any rod`);}
+});
+
+test('S4 wave 3: every screen shows departures and every numbered sign its platform, faces on both sides from the board atlas',()=>{
+ const {boards}=waverleyFurnitureBatches({...fp,clusters:[],trays:[],kiosks:[],gates:[],railings:[]});
+ const numbered=plan.signs.filter(s=>parseInt(s.ref,10)>=1&&parseInt(s.ref,10)<=20);
+ assert.ok(plan.screens.length>20&&numbered.length>20&&fp.columnScreens.length>=20,`${plan.screens.length} hung, ${fp.columnScreens.length} column screens, ${numbered.length} signs`);
+ assert.equal(boards.triangles,2*2*(plan.screens.length+fp.columnScreens.length+numbered.length),'a quad on each face');
+ const U=boards.uvs,P=boards.positions,board=boardAtlasUV();
+ // Faces in order: column screens, hung screens, then signs (two each); each sign's face carries its own platform's number.
+ const quad=(q:number)=>[0,1,2,3].map(k=>[U[(q*4+k)*2],U[(q*4+k)*2+1]]);
+ const inRect=(uv:number[][],[u0,v0,u1,v1]:number[])=>uv.every(([u,v])=>u>=u0-1e-9&&u<=u1+1e-9&&v>=v0-1e-9&&v<=v1+1e-9);
+ const C=2*fp.columnScreens.length;for(let q=0;q<C+2*plan.screens.length;q++)assert.ok(inRect(quad(q),board),'a screen shows the board');
+ numbered.forEach((s,i)=>{for(const k of [0,1]){const q=C+2*plan.screens.length+2*i+k;assert.ok(inRect(quad(q),boardAtlasUV(parseInt(s.ref,10))),`sign on ${s.ref}`);
+  const c=[0,1,2,3].map(j=>P[(q*4+j)*3+1]);assert.ok(Math.min(...c)>WAVERLEY_LEVELS.platform+WAVERLEY_STRUCTURE.signBottom-1e-6,'at the sign');}});
+ const flat={rangeUnder:()=>({min:WAVERLEY_LEVELS.ground,max:WAVERLEY_LEVELS.ground,mean:WAVERLEY_LEVELS.ground})},st=buildWaverleyStation(data,flat);
+ try{assert.ok(st.platforms.getObjectByName('waverley-departure-boards'));}finally{st.dispose();}
 });

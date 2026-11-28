@@ -20,7 +20,7 @@ export interface StationTextureSpec {tile:[number,number];px:[number,number]}
 export const WAVERLEY_STATION_TEXTURES={
  cassettes:{tile:[2.4,.6],px:[256,64]},
  blister:{tile:[.4,.4],px:[96,96]},
- flags:{tile:[2.4,2.4],px:[256,256]},
+ flags:{tile:[4.8,4.8],px:[512,512]},
  coursing:{tile:[1.8,1.2],px:[192,128]},
  ashlar:{tile:[7.2,.9],px:[768,96]},
 } as const satisfies Record<string,StationTextureSpec>;
@@ -45,13 +45,15 @@ const PAINT:Record<StationTextureName,(g:Ctx,w:number,h:number)=>void>={
   }
  },
  flags(g,w,h){
-  // Light-grey slabs of slightly varied tone with a faint fine grain (R-wv1-b, b2), four to the 2.4 m tile; joints 3 px (about 3 cm) and
-  // about 30 levels darker in the map, so they still read at mid distance once mipmapped (round 2: at 1 px they averaged away).
-  const random=rng(4170),n=4,s=w/n;
-  // Each slab +-3% in tone, a cool neutral grey (round 2: toward 225/226/219 sunlit).
-  for(let i=0;i<n;i++)for(let j=0;j<n;j++){const t=202+Math.round((random()*2-1)*6);g.fillStyle=`rgb(${t-1},${t},${t-5})`;g.fillRect(i*s,j*s,s,s);}
+  // Light-grey slabs of varied tone with a faint fine grain (R-wv1-b, b2), eight to the 4.8 m tile (wave 3: the 2.4 m tile's four repeated
+  // visibly); joints 3 px (about 3 cm) and about 30 levels darker in the map, so they still read at mid distance once mipmapped (round 2:
+  // at 1 px they averaged away).
+  const random=rng(4170),n=8,s=w/n;
+  // Wave 3: a mid-light grey, each slab +-8% (the baseline's 202 +-3% rendered near-white, mean 205 in wv-platform-5-west against
+  // R-wv1-b's mid-grey; ASSUMED 168 from that photo's shaded flags).
+  for(let i=0;i<n;i++)for(let j=0;j<n;j++){const t=168+Math.round((random()*2-1)*13);g.fillStyle=`rgb(${t-1},${t},${t-5})`;g.fillRect(i*s,j*s,s,s);}
   for(let k=0;k<900;k++){const t=random()<.5?0:255;g.fillStyle=`rgba(${t},${t},${t},0.05)`;g.fillRect(random()*w,random()*h,1,1);}
-  g.strokeStyle='#acaea9';g.lineWidth=3;for(let i=0;i<=n;i++){g.beginPath();g.moveTo(i*s,0);g.lineTo(i*s,h);g.stroke();g.beginPath();g.moveTo(0,i*s);g.lineTo(w,i*s);g.stroke();}
+  g.strokeStyle='#8a8c87';g.lineWidth=3;for(let i=0;i<=n;i++){g.beginPath();g.moveTo(i*s,0);g.lineTo(i*s,h);g.stroke();g.beginPath();g.moveTo(0,i*s);g.lineTo(w,i*s);g.stroke();}
  },
  ashlar(g,w,h){
   // Six 1.2 m blocks a course across the 7.2 m tile, two courses; then the pilaster, 0.8 m, on the tile's left edge.
@@ -67,11 +69,11 @@ const PAINT:Record<StationTextureName,(g:Ctx,w:number,h:number)=>void>={
  coursing(g,w,h){
   // v = 0 (the canvas's bottom row, flipY) is the coper's underside: the shadow band first, then four 0.3 m courses of staggered 0.9 m
   // blocks, each a little varied in tone, with dark recessed joints.
-  const random=rng(5150),mh=h/1.2,course=.3*mh,block=w/2,shadow=.07*mh;
+  const random=rng(5150),mh=h/1.2,course=.3*mh,block=w/2,shadow=.1*mh; // wave 3: a 0.1 m shadow band, darker, so the coper's line reads (R-wv1-b)
   g.fillStyle='#3e3b37';g.fillRect(0,0,w,h);
   for(let c=0;c<4;c++){const top=h-shadow-(c+1)*course;
    for(let b=-1;b<3;b++){const x=b*block+(c%2?block/2:0),t=random();g.fillStyle=`rgb(${84+Math.floor(t*18)},${80+Math.floor(t*16)},${74+Math.floor(t*14)})`;g.fillRect(x+1.5,top+1.5,block-3,course-3);}}
-  const grad=g.createLinearGradient(0,h,0,h-shadow*2.2);grad.addColorStop(0,'rgba(20,17,15,0.95)');grad.addColorStop(.45,'rgba(20,17,15,0.75)');grad.addColorStop(1,'rgba(20,17,15,0)');
+  const grad=g.createLinearGradient(0,h,0,h-shadow*2.2);grad.addColorStop(0,'rgba(12,10,9,1)');grad.addColorStop(.5,'rgba(12,10,9,0.85)');grad.addColorStop(1,'rgba(20,17,15,0)');
   g.fillStyle=grad;g.fillRect(0,h-shadow*2.2,w,shadow*2.2);
  },
 };
@@ -85,4 +87,40 @@ export function stationTexture(name:StationTextureName):THREE.CanvasTexture|null
   if(g){PAINT[name](g,c.width,c.height);t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(1/spec.tile[0],1/spec.tile[1]);}
  }
  cache.set(name,t);return t;
+}
+
+/**
+ * Wave 3, S4: the screens' and signs' faces, one atlas (1024 x 512, not repeated). Top: a departure board, amber text on black in five
+ * lines (R-wv1-b: the screens are dark with amber lines). The text is generic and synthetic (times and places made up, no timetable).
+ * Below: platform numbers 1-20, white on Network blue in a white keyline (R-wv1-b: the "19" sign), ten to a row.
+ * `board` is the board's rectangle and `cell` a number's, in canvas pixels from the top left.
+ */
+export const BOARD_ATLAS={px:[1024,512],board:[0,0,1024,300],cell:[102.4,102],cellsTop:300,numbers:20} as const;
+/** The (u0, v0, u1, v1) of the board, or of platform `n`'s number, in the atlas (flipY: v up from the canvas's bottom). */
+export function boardAtlasUV(n?:number):[number,number,number,number]{
+ const A=BOARD_ATLAS,[W,H]=A.px;
+ if(n===undefined)return [A.board[0]/W,1-(A.board[1]+A.board[3])/H,(A.board[0]+A.board[2])/W,1-A.board[1]/H];
+ const i=n-1,x=(i%10)*A.cell[0],y=A.cellsTop+Math.floor(i/10)*A.cell[1];
+ return [x/W,1-(y+A.cell[1])/H,(x+A.cell[0])/W,1-y/H];
+}
+let boardCache:THREE.CanvasTexture|null|undefined;
+/** The atlas as a texture; null in Node. Cached (one per page). */
+export function boardTexture():THREE.CanvasTexture|null{
+ if(boardCache!==undefined)return boardCache;
+ boardCache=null;
+ if(typeof document==='undefined')return null;
+ const A=BOARD_ATLAS,c=document.createElement('canvas');[c.width,c.height]=A.px;const g=c.getContext('2d');if(!g)return null;
+ const [bx,by,bw,bh]=A.board;g.fillStyle='#0b0c0d';g.fillRect(bx,by,bw,bh);
+ // Synthetic departures (no real data): time, destination, platform, status.
+ const rows=[['10:04','Glasgow','12','On time'],['10:12','Aberdeen','7','On time'],['10:21','North Berwick','3','Exp 10:24'],['10:30','London','5','On time'],['10:36','Dundee','19','On time']];
+ g.textBaseline='middle';const lh=bh/(rows.length+.6);
+ g.fillStyle='#f39a2c';g.font=`bold ${Math.round(lh*.62)}px monospace`;
+ rows.forEach((r,i)=>{const y=by+lh*(i+.8);g.fillText(r[0],bx+24,y);g.fillText(r[1],bx+190,y);g.fillText(r[2],bx+700,y);g.fillText(r[3],bx+790,y);});
+ g.fillStyle='rgba(243,154,44,0.35)';g.fillRect(bx+16,by+lh*.3,bw-32,3);
+ for(let n=1;n<=A.numbers;n++){
+  const i=n-1,x=(i%10)*A.cell[0],y=A.cellsTop+Math.floor(i/10)*A.cell[1],[w,h]=A.cell;
+  g.fillStyle='#1f4a96';g.fillRect(x,y,w,h);g.strokeStyle='#f4f4f0';g.lineWidth=5;g.strokeRect(x+7,y+7,w-14,h-14);
+  g.fillStyle='#f4f4f0';g.font=`bold ${Math.round(h*.58)}px sans-serif`;g.textAlign='center';g.fillText(String(n),x+w/2,y+h*.54);g.textAlign='start';
+ }
+ const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;boardCache=t;return t;
 }
