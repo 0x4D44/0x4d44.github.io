@@ -6,9 +6,13 @@ import * as THREE from 'three';
 /** A crown of `lobes` smooth icosahedral blobs (20 faces each) round the axis, inside the unit sphere: its outline is lumpy, not one
  *  ball. Each lobe's normals lean out from the crown's centre as well as from its own (CROWN_NORMAL_BLEND), so the lobes shade as one mass. */
 export const CROWN_NORMAL_BLEND=.45;
+/** W3 C3 (the crowns read as uniform balls): the lobes differ, a big one low on one side, a middle one high, a small one out at the
+ *  edge, at uneven angles round the axis, so each crown is lopsided and its outline broken (R-wv3-a: sycamore, lime and beech crowns).
+ *  Each lobe: its angle round the axis (radians), its centre's reach out and height, and its radius; every lobe stays inside the unit sphere. ASSUMED. */
+export const CROWN_LOBES=[{a:0,out:.28,y:-.1,r:.7},{a:2.3,out:.38,y:.16,r:.58},{a:4.1,out:.45,y:.02,r:.5},{a:5.2,out:.36,y:.08,r:.56}] as const;
 export function crownGeometry(lobes:number):THREE.BufferGeometry{
- const parts:{c:THREE.Vector3;r:number}[]=lobes<=1?[{c:new THREE.Vector3(),r:1}]:Array.from({length:lobes},(_,i)=>{const a=i*2*Math.PI/lobes;
-  return {c:new THREE.Vector3(Math.cos(a)*.36,[-.12,.16,0,.08][i%4],Math.sin(a)*.36),r:.64};});
+ const parts:{c:THREE.Vector3;r:number}[]=lobes<=1?[{c:new THREE.Vector3(),r:1}]:Array.from({length:lobes},(_,i)=>{const L=CROWN_LOBES[i%CROWN_LOBES.length];
+  return {c:new THREE.Vector3(Math.cos(L.a)*L.out,L.y,Math.sin(L.a)*L.out),r:L.r};});
  const pos:number[]=[],nor:number[]=[],v=new THREE.Vector3(),n=new THREE.Vector3(),o=new THREE.Vector3();
  for(const {c,r}of parts){const g=new THREE.IcosahedronGeometry(1,0),p=g.getAttribute('position');
   for(let i=0;i<p.count;i++){v.set(p.getX(i),p.getY(i),p.getZ(i)).normalize();n.copy(v);v.multiplyScalar(r).add(c);
@@ -18,10 +22,11 @@ export function crownGeometry(lobes:number):THREE.BufferGeometry{
  return g;
 }
 /** Leaf colours (sRGB) and how often each is drawn: fresh lime-green in sun, mid green, the dark of holly, yew and conifers, olive,
- *  a cooler blue-green, and the odd copper beech. ASSUMED. */
+ *  a cooler blue-green, and the odd copper beech. ASSUMED. W3 C3: the copper beech was a saturated rust-red that pulled the eye (the
+ *  panorama's foreground crown): now one tree in fifty, a deep dull purple-brown. */
 export const LEAF_PALETTE=[
- {rgb:[.33,.45,.17],share:.24},{rgb:[.25,.37,.15],share:.26},{rgb:[.16,.26,.12],share:.2},
- {rgb:[.3,.35,.15],share:.14},{rgb:[.2,.32,.2],share:.12},{rgb:[.3,.2,.16],share:.04},
+ {rgb:[.33,.45,.17],share:.24},{rgb:[.25,.37,.15],share:.28},{rgb:[.16,.26,.12],share:.2},
+ {rgb:[.3,.35,.15],share:.14},{rgb:[.2,.32,.2],share:.12},{rgb:[.2,.14,.13],share:.02},
 ] as const;
 /** The leaf colour for a tree's seed r in [0, 1) and a second seed s for its brightness (0.88-1.12). */
 export function leafColour(r:number,s:number,col:THREE.Color):THREE.Color{

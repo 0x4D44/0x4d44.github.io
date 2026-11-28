@@ -14,7 +14,7 @@ import {roofPlan,roofSurface,roofPeak,withCreases,chimney,dormer,rectangleOf,cro
 import type {RoofVariety} from './waverley-city-roofs.ts';
 import {buildWaverleyCityGround,Footprints,LANDUSE,slopeOf} from './waverley-city-ground.ts';
 import {Streets,shopBand,shopTexture} from './waverley-city-shops.ts';
-import {nelsonMonument,nationalColumns,castleWalls,obelisk,stGilesCrown,governorsHouse,stoneShell,stonePyramid,crocketedPinnacle,scottArches,scottStatue,MONUMENT_OMIT_IDS,GOVERNORS_HOUSE} from './waverley-city-monuments.ts';
+import {nelsonMonument,nationalColumns,castleWalls,obelisk,stGilesCrown,governorsHouse,stoneShell,stonePyramid,crocketedPinnacle,scottArches,scottStatue,MONUMENT_OMIT_IDS,GOVERNORS_HOUSE,CASTLE_CRAG} from './waverley-city-monuments.ts';
 import {unpackWaverleyScene} from '../../core/waverley-data.ts';
 import {WAVERLEY_STEPS_ROOF_ID} from './waverley-station.ts';
 import sceneFile from './data/waverley-scene.json' with {type:'json'};
@@ -64,14 +64,14 @@ export function cityBlockColours(id:string):{color:Rgb;roofColor:Rgb}{
  const tone=.8+(hash%23)*.01,warm=((hash>>>5)%7)*.008,roofTone=.82+((hash>>>9)%13)*.02;
  return {color:[tone*(1+warm),tone,tone*(.97-warm)],roofColor:[roofTone,roofTone,roofTone*1.02]};
 }
-/** Waverley's sandstone, block by block (W2 C5: R-wv3-c2, -c3 show warm sandstone varying from building to building, buff, honey, cream,
+/** Waverley's sandstone, block by block (W3 C5: the spread widened, honey warmer and soot darker, after R-wv3-c3's honey-to-sooty-grey range; W2 C5: R-wv3-c2, -c3 show warm sandstone varying from building to building, buff, honey, cream,
  *  pinkish and soot-darkened, where one cool grey read as a single wall): a multiplier over the block's cityBlockColours tint, picked by a
  *  hash of its id with the given shares. ASSUMED tones; Perth's fabric (a style) keeps its own. */
 /** cityBlockHash avalanched, so neighbouring ids (way/1000, way/1001) draw unrelated tones and roofs. */
 const mixedHash=(id:string):number=>{let h=cityBlockHash(id);h^=h>>>16;h=Math.imul(h,0x7feb352d);h^=h>>>15;h=Math.imul(h,0x846ca68b);h^=h>>>16;return h>>>0;};
 export const WAVERLEY_SANDSTONE=[
- {name:'buff',rgb:[1.1,1.02,.86],share:.2},{name:'honey',rgb:[1.16,1.04,.82],share:.15},{name:'grey',rgb:[1,1,.98],share:.2},
- {name:'cream',rgb:[1.14,1.1,.98],share:.15},{name:'soot',rgb:[.8,.78,.76],share:.15},{name:'pink',rgb:[1.08,.96,.88],share:.15},
+ {name:'buff',rgb:[1.12,1.02,.82],share:.2},{name:'honey',rgb:[1.26,1.06,.7],share:.15},{name:'grey',rgb:[.96,.96,.95],share:.2},
+ {name:'cream',rgb:[1.18,1.12,.96],share:.15},{name:'soot',rgb:[.6,.58,.56],share:.15},{name:'pink',rgb:[1.1,.95,.85],share:.15},
 ] as const;
 export function waverleySandstone(id:string):Rgb{
  const r=((mixedHash(id)>>>13)%1000)/1000;let k=0,acc=WAVERLEY_SANDSTONE[0].share;while(k<WAVERLEY_SANDSTONE.length-1&&r>=acc)acc+=WAVERLEY_SANDSTONE[++k].share;
@@ -82,11 +82,21 @@ export function waverleySandstone(id:string):Rgb{
  *  3.5-6.5 m, and the tenement stacks every 9-13 m, 2.6-3.8 m long, 1.6-2.4 m over the ridge (R-wv3-c2, -c3: dense, long stacks). */
 export function roofVariety(id:string):RoofVariety{
  const h=mixedHash(id),f=(k:number,n:number)=>((h>>>k)%n)/(n-1);
- return {pitchDeg:34+18*f(3,10),maxRise:3.5+3*f(7,7),chimneySpacing:9+4*f(11,5),stack:{along:.9,across:2.6+1.2*f(15,4),above:1.6+.8*f(19,5)}};
+ return {pitchDeg:34+18*f(3,10),maxRise:OLD_TOWN_ROOF.rise[0]+(OLD_TOWN_ROOF.rise[1]-OLD_TOWN_ROOF.rise[0])*f(7,7),chimneySpacing:OLD_TOWN_ROOF.spacing[0]+(OLD_TOWN_ROOF.spacing[1]-OLD_TOWN_ROOF.spacing[0])*f(11,5),
+  stack:{along:.9,across:2.6+1.2*f(15,4),above:OLD_TOWN_ROOF.above[0]+(OLD_TOWN_ROOF.above[1]-OLD_TOWN_ROOF.above[0])*f(19,5)}};
 }
+/** W3 C5 (the Old Town read as one flat-faced wall from Calton Hill, R-wv3-c3): taller roofs, so more of them close to a sharp ridge
+ *  under a gable (and take dormers), a stack at about every tenement's party wall, standing higher. ASSUMED: platform rise 4.5-8.5 m
+ *  (wave 2: 3.5-6.5), stacks every 6.5-10 m (9-13), 2.2-3.4 m over the ridge (1.6-2.4). */
+export const OLD_TOWN_ROOF={rise:[4.5,8.5],spacing:[6.5,10],above:[2.2,3.4]} as const;
+/** W3 C1: the Castle's buildings are dark grey-brown stone, a dark crowning mass on the ridge from Calton Hill (R-wv3-c3) and Princes
+ *  Street (R-wv3-a), where the city's sandstone tones read as a pale smudge in the haze. Blocks whose centre lies in the Castle's box
+ *  (CASTLE_CRAG.box, the night wash's) take CASTLE_TONE over their walls, stacks and slates. ASSUMED. */
+export const CASTLE_TONE={walls:[.58,.56,.54],roof:[.72,.72,.74]} as const;
+export const inCastle=([x,z]:Pt):boolean=>{const [x0,x1,z0,z1]=CASTLE_CRAG.box;return x>=x0&&x<=x1&&z>=z0&&z<=z1;};
 /** ASSUMED: the Old Town (the blocks whose centre lies south of OLD_TOWN_Z, the ridge from the Castle to the Canongate) has crow-stepped
  *  gables on a CROW_SHARE of its pitched tenement roofs, and roofVariety's pitches and stacks (R-wv3-c2, -c3); the New Town's Georgian terraces have none. */
-export const OLD_TOWN_Z=120,CROW_SHARE=.4;
+export const OLD_TOWN_Z=120,CROW_SHARE=.5;
 export interface WaverleyCityPart {group:THREE.Group;stats:{triangles:number;drawCalls:number};omitBuildingIds:string[];dispose():void}
 export interface WaverleyCityFabric extends WaverleyCityPart {/** The ids of the mapped blocks drawn, in data order. */ buildingIds:string[];/** How many drawn blocks stand at an OSM, a LiDAR (waverley-city-heights.ts) or an ASSUMED height. */ heightBasis:{OSM:number;LiDAR:number;ASSUMED:number}}
 
@@ -117,7 +127,9 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
   const oldTown=!style&&centre([...b.outer])[1]>OLD_TOWN_Z,variety=oldTown?roofVariety(b.id):undefined;
   const base=ground.rangeUnder(b.outer,4).min,plan=roofPlan({...b,height:h.height},base,variety);
   const {color:blockColor,roofColor}=cityBlockColours(b.id),stone=style?undefined:waverleySandstone(b.id);
-  const color:Rgb=stone?[blockColor[0]*stone[0],blockColor[1]*stone[1],blockColor[2]*stone[2]]:blockColor;
+  const castle=!style&&inCastle(centre([...b.outer])),tone=castle?CASTLE_TONE.walls:[1,1,1];
+  const color:Rgb=stone?[blockColor[0]*stone[0]*tone[0],blockColor[1]*stone[1]*tone[1],blockColor[2]*stone[2]*tone[2]]:blockColor;
+  const slates:Rgb=castle?[roofColor[0]*CASTLE_TONE.roof[0],roofColor[1]*CASTLE_TONE.roof[1],roofColor[2]*CASTLE_TONE.roof[2]]:roofColor;
   // One foundation plane, ASSUMED 0.15m rendering sink. Elevated OSM parts keep their real
   // min_height void; terrain never pulls individual wall corners into shards.
   const planes=plan.shape==='planes',outer=planes?withCreases(b.outer,plan.creases):b.outer,holes=planes?b.holes.map(h=>withCreases(h,plan.creases)):b.holes;
@@ -134,7 +146,7 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
   if(planes)roofSurface(buildingTops,b.outer,b.holes,plan);
   else{fillSurface(buildingTops,b.outer,b.holes,()=>plan.eave);if(plan.shape!=='flat')roofPeak(buildingTops,b.outer,plan);}
   // slates vary a little block to block (ASSUMED, R-wv3-c: weathered grey slate, some darker, some bluer)
-  for(let i=roofFrom;i<buildingTops.colors.length;i+=3){buildingTops.colors[i]*=roofColor[0];buildingTops.colors[i+1]*=roofColor[1];buildingTops.colors[i+2]*=roofColor[2];}
+  for(let i=roofFrom;i<buildingTops.colors.length;i+=3){buildingTops.colors[i]*=slates[0];buildingTops.colors[i+1]*=slates[1];buildingTops.colors[i+2]*=slates[2];}
   for(const c of plan.chimneys)chimney(plainWalls,c,plan.u,plan.eave,color,variety?.stack); // stacks are plain ashlar, not windowed fabric
   if(variety&&plan.chimneys.length&&!plain&&((mixedHash(b.id)>>>23)%100)/100<CROW_SHARE)crowSteps(plainWalls,plan,b.outer,color);
   if(style?.dormers!==false)for(const d of plan.dormers??[])dormer(plainWalls,buildingTops,d,plan.at,color);

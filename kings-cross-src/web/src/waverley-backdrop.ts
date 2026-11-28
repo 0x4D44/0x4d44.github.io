@@ -39,7 +39,9 @@ export const FAR_HILLS=[
 /** ASSUMED, the air (round 1 score: the hills read lighter than the sky, as if lit from behind). Each part's fog: its depth scale, the most
  *  it may veil (a cap), and the shade of the fog colour it veils towards (under 1: a hill stays darker and greyer than the horizon sky
  *  behind it, a silhouette at night). The cap gives way to the full fog when the weather brings the fog nearer than FOG_RELAX (mist, rain). */
-export const PARK_AIR={depth:.6,cap:.45,shade:.85} as const,FAR_AIR={depth:.3,cap:.72,shade:.78} as const,FOG_RELAX=[1200,2000] as const;
+/** W3 C6 (the far hills and Arthur's Seat read as flat pale cards, R-wv3-d2): both veiled less and towards a darker shade (wave 2: park
+ *  cap .45 shade .85, far hills cap .72 shade .78). */
+export const PARK_AIR={depth:.6,cap:.32,shade:.8} as const,FAR_AIR={depth:.3,cap:.6,shade:.7} as const,FOG_RELAX=[1200,2000] as const;
 /** The land beyond (m): to FAR_REACH round the origin (a square: its corners lie past the camera's 9 km far plane), on a FAR_STEP grid. It
  *  replaces the world's flat ring, which is WORLD_HALF m out (world.ts, a 9 km square), so the scene carves that square away. */
 export const FAR_REACH=8500,FAR_STEP=200,WORLD_HALF=4500,FAR_FADE=[7900,8800] as const;
@@ -60,15 +62,24 @@ export function airTarget(fog:readonly [number,number,number],shade:number):[num
 }
 export const FAR_SINK=[100,300] as const;
 const GROUND_Y=-.2;
-const COLOURS={grass:[.3,.38,.17],gorse:[.36,.33,.14],crag:[.22,.19,.17],town:[.3,.28,.26],roof:[.22,.23,.25],skirt:[.13,.135,.14],land:[.12,.13,.12],far:[.27,.31,.25]} as const;
+const COLOURS={grass:[.3,.38,.17],gorse:[.36,.33,.14],crag:[.22,.19,.17],town:[.3,.28,.26],roof:[.22,.23,.25],skirt:[.13,.135,.14],land:[.12,.13,.12],far:[.24,.31,.16],farGold:[.34,.32,.15],farCrag:[.16,.15,.13]} as const;
+/** Smooth value noise in [0, 1) on a `cell` m lattice (the hash at each lattice corner, eased between): broad patches, not per-vertex speckle. */
+const noise=(x:number,z:number,cell:number,k:number):number=>{const fx=x/cell,fz=z/cell,ix=Math.floor(fx),iz=Math.floor(fz),tx=fx-ix,tz=fz-iz,sx=tx*tx*(3-2*tx),sz=tz*tz*(3-2*tz);
+ const h=(a:number,b:number)=>hash(a*cell,b*cell,k);return (h(ix,iz)*(1-sx)+h(ix+1,iz)*sx)*(1-sz)+(h(ix,iz+1)*(1-sx)+h(ix+1,iz+1)*sx)*sz;};
+/** ASSUMED, W3 C6: a far hill's ridge is broken, not a smooth arc: its height above the plain varies by up to FAR_RELIEF.amp of itself, in
+ *  two octaves (`cells` m), and its flanks are patched green and summer gold (`gold` the share of gold), with darker rock where steep (over `cragDeg`).
+ *  Salisbury Crags and the park's crag bands: bare rock over PARK_CRAG_DEG (wave 2: 38; the 32 m lattice smooths the cliffs), the grass and gorse in broad patches. */
+export const FAR_RELIEF={amp:.12,cells:[600,260],gold:.4,cragDeg:16} as const,PARK_CRAG_DEG=30;
 const hash=(x:number,z:number,k=0):number=>{let h=Math.imul(Math.round(x)^0x9e3779b9,0x85ebca6b)^Math.imul(Math.round(z)+k*7919,0xc2b2ae35);h^=h>>>15;h=Math.imul(h,0x2c1b3c6d);h^=h>>>12;return (h>>>0)/4294967296;};
 const pip=(x:number,z:number,p:readonly Pt[]):boolean=>{let yes=false;for(let i=0,j=p.length-1;i<p.length;j=i++)if((p[i][1]>z)!==(p[j][1]>z)&&x<(p[j][0]-p[i][0])*(z-p[i][1])/(p[j][1]-p[i][1])+p[i][0])yes=!yes;return yes;};
 const inside=(e:Extent,x:number,z:number,m=0)=>x>=e.x0-m&&x<=e.x1+m&&z>=e.z0-m&&z<=e.z1+m;
 
-/** The far hills' height (y, the scene's datum) at a point: the highest of the bumps, GROUND_Y where none rises. */
+/** The far hills' height (y, the scene's datum) at a point: the highest of the bumps, GROUND_Y where none rises, its ridge broken by FAR_RELIEF. */
 export function farHillHeight(x:number,z:number,datumAod:number):number{
  let y=GROUND_Y;for(const h of FAR_HILLS){const [cx,cz]=local(h.at[0],h.at[1]),d2=((x-cx)**2+(z-cz)**2)/(h.r*h.r);if(d2>9)continue;y=Math.max(y,(h.aod-datumAod)*Math.exp(-d2*.9));}
- return y;
+ if(y<=GROUND_Y)return y;
+ const [a,b]=FAR_RELIEF.cells,n=.65*noise(x,z,a,8)+.35*noise(x,z,b,9);
+ return GROUND_Y+(y-GROUND_Y)*(1+FAR_RELIEF.amp*(2*n-1));
 }
 
 export interface WaverleyBackdrop {group:THREE.Group;stats:{triangles:number;drawCalls:number};/** the ground drawn beyond the main extent (the park patch), for the world's carve */extents:Extent[];
@@ -89,9 +100,9 @@ export function buildWaverleyBackdrop(ground:Pick<Terrain,'heightAt'|'extent'|'d
  const cover=(x:number,z:number,y:number,slope:number):readonly number[]=>{
   const r=hash(x,z,1);
   if(!pip(x,z,HOLYROOD_PARK)){const c=r<.55?COLOURS.roof:COLOURS.town,k=.85+hash(x,z,2)*.3;return [c[0]*k,c[1]*k,c[2]*k];}
-  if(slope>38)return COLOURS.crag; // Salisbury Crags, the summit crags and Samson's Ribs (R-wv3-d2: dark rock faces)
-  // R-wv3-d2: the gorse (green-gold in May) clothes the lower slopes and the Crags' foot, the grass the upper hill
-  const g=y<110&&r<.5?COLOURS.gorse:COLOURS.grass,k=.9+hash(x,z,3)*.2;return [g[0]*k,g[1]*k,g[2]*k];};
+  if(slope>PARK_CRAG_DEG)return COLOURS.crag; // Salisbury Crags, the summit crags and Samson's Ribs (R-wv3-d2: dark rock faces)
+  // R-wv3-d2: the gorse (green-gold in May) clothes the lower slopes and the Crags' foot, the grass the upper hill, in broad patches
+  const g=y<110&&noise(x,z,120,6)<.5?COLOURS.gorse:COLOURS.grass,k=.82+noise(x,z,90,3)*.3-Math.min(.15,Math.max(0,slope-18)*.012);return [g[0]*k,g[1]*k,g[2]*k];};
  const slopeAt=(x:number,z:number)=>{const dx=(field(x+16,z)-field(x-16,z))/32,dz=(field(x,z+16)-field(x,z-16))/32;return Math.atan(Math.hypot(dx,dz))*180/Math.PI;};
  for(let i=0;i<I.length;i+=3){const v=[I[i],I[i+1],I[i+2]];const cx=v.reduce((s,k)=>s+P[k*3],0)/3,cz=v.reduce((s,k)=>s+P[k*3+2],0)/3;
   if(cx>main.x0&&cx<main.x1&&cz>main.z0&&cz<main.z1)continue;
@@ -101,7 +112,8 @@ export function buildWaverleyBackdrop(ground:Pick<Terrain,'heightAt'|'extent'|'d
  //    which wv-overview saw the sky; where it stands above, it is the ground's cut face. (Round 1's sloping apron lay under the plane and
  //    showed through it as the pale rims and the flecks in the overview sky.)
  const outline:Pt[]=[[main.x0,main.z0],[main.x1,main.z0],[main.x1,pe.z0],[pe.x1,pe.z0],[pe.x1,pe.z1],[pe.x0,pe.z1],[pe.x0,main.z1],[main.x0,main.z1]];
- const S=COLOURS.skirt,edgeAir={depth:EDGE_FOG,cap:1,shade:1};
+ // W3 C6: the edge walls veil towards the land's own shade (LAND_AIR), not the full fog colour, which drew a pale rim along wv-overview's horizon
+ const S=COLOURS.skirt,edgeAir={depth:EDGE_FOG,cap:LAND_AIR.cap,shade:LAND_AIR.shade};
  for(let i=0;i<outline.length;i++){const a=outline[i],b=outline[(i+1)%outline.length],len=Math.hypot(b[0]-a[0],b[1]-a[1]),steps=Math.max(1,Math.round(len/16));
   const o=[(b[1]-a[1])/len,0,-(b[0]-a[0])/len],inn=[-o[0],0,-o[2]]; // the ring runs clockwise seen from above (x east, z south): o points out
   for(let k=0;k<steps;k++){const p:Pt=[a[0]+(b[0]-a[0])*k/steps,a[1]+(b[1]-a[1])*k/steps],q:Pt=[a[0]+(b[0]-a[0])*(k+1)/steps,a[1]+(b[1]-a[1])*(k+1)/steps];
@@ -115,8 +127,11 @@ export function buildWaverleyBackdrop(ground:Pick<Terrain,'heightAt'|'extent'|'d
  const ringGeometry=flatRing(main,FAR_REACH,GROUND_Y,[pe]),rects=ringGeometry.getAttribute('position');
  const mixAir=(t:number)=>({depth:LAND_AIR.depth+(FAR_AIR.depth-LAND_AIR.depth)*t,cap:LAND_AIR.cap+(FAR_AIR.cap-LAND_AIR.cap)*t,shade:LAND_AIR.shade+(FAR_AIR.shade-LAND_AIR.shade)*t});
  // a hill's far side settles to the plain from FAR_FADE m out, so nothing of it meets the camera's 9 km far plane
- const landAt=(x:number,z:number)=>{const r=Math.hypot(x,z),fade=1-Math.min(1,Math.max(0,(r-FAR_FADE[0])/(FAR_FADE[1]-FAR_FADE[0]))),y=GROUND_Y+Math.max(0,fh(x,z)-GROUND_Y)*fade*fade*(3-2*fade),t=Math.min(1,(y-GROUND_Y)/40),k=.9+hash(x,z,5)*.2+Math.min(.15,y/2000),L=COLOURS.land,F=COLOURS.far;
-  return {y,c:[0,1,2].map(i=>(L[i]+(F[i]-L[i])*t)*k),n:y>GROUND_Y+.01?normal(fh,x,z,60):[0,1,0],air:mixAir(t*t*(3-2*t))};};
+ const landAt=(x:number,z:number)=>{const r=Math.hypot(x,z),fade=1-Math.min(1,Math.max(0,(r-FAR_FADE[0])/(FAR_FADE[1]-FAR_FADE[0]))),y=GROUND_Y+Math.max(0,fh(x,z)-GROUND_Y)*fade*fade*(3-2*fade),t=Math.min(1,(y-GROUND_Y)/40),k=.9+hash(x,z,5)*.2+Math.min(.15,y/2000),L=COLOURS.land;
+  // the hill's flank: green or summer gold in broad patches, darker rock where it is steep (FAR_RELIEF)
+  const n=y>GROUND_Y+.01?normal(fh,x,z,60):[0,1,0],steep=Math.acos(Math.min(1,n[1]))*180/Math.PI,gold=noise(x,z,700,7)<FAR_RELIEF.gold?1:0;
+  const F=steep>FAR_RELIEF.cragDeg?COLOURS.farCrag:gold?COLOURS.farGold:COLOURS.far;
+  return {y,c:[0,1,2].map(i=>(L[i]+(F[i]-L[i])*t)*k),n,air:mixAir(t*t*(3-2*t))};};
  for(let r=0;r<rects.count;r+=6){const x0=rects.getX(r),z0=rects.getZ(r),x1=rects.getX(r+2),z1=rects.getZ(r+2),nx=Math.max(1,Math.ceil((x1-x0)/FAR_STEP)),nz=Math.max(1,Math.ceil((z1-z0)/FAR_STEP));
   for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){const c:Pt[]=[[x0+(x1-x0)*i/nx,z0+(z1-z0)*j/nz],[x0+(x1-x0)*(i+1)/nx,z0+(z1-z0)*j/nz],[x0+(x1-x0)*(i+1)/nx,z0+(z1-z0)*(j+1)/nz],[x0+(x1-x0)*i/nx,z0+(z1-z0)*(j+1)/nz]];
    const v=c.map(([x,z])=>landAt(x,z));for(const t of [[0,2,1],[0,3,2]])for(const k of t)put(c[k][0],v[k].y,c[k][1],v[k].c,v[k].n,v[k].air,1);}}
