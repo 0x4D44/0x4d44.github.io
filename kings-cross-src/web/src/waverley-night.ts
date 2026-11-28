@@ -219,6 +219,25 @@ const ROOF_AIR_RECEIVERS = [
   'waverley-roof-strips', 'waverley-central-block', 'waverley-central-block-top',
 ] as const;
 
+/** ASSUMED Castle floodlight after dark (round 7, after the Castle's warm architectural lighting): amber-white, `gain` over the stone at
+ *  the foot, falling to `top` of that between `fallFrom` and `fallTo` m up (world y: the walls stand on ground at 54-81 m), and reaching
+ *  down onto the crag from `rockTo` to nothing at `rockFrom`. */
+export const CASTLE_NIGHT = {colour:[1.0,0.78,0.52], gain:3.1, top:.5, fallFrom:50, fallTo:100, rockFrom:40, rockTo:58} as const;
+/** Calton Hill's floodlit monuments (round 7): the Nelson Monument (its OSM base, x 479.9..496.4, z -282.0..-265.7, MEASURED off
+ *  waverley-scene.json) and the National Monument's columns (x 531.8..542.4, z -331.7..-301.3), each lit from its foot (ground about
+ *  56 and 53 m) in warm white, `gain` at the foot falling by e over `reach` m to `floor`. ASSUMED strengths. */
+export const CALTON_NIGHT = {colour:[1.0,0.84,0.62], gain:1.5, reach:16, floor:.45} as const;
+const CALTON_FLOOD = `
+// calton-flood-begin
+  float nelson = step(477.0,vStationLampWorld.x)*step(vStationLampWorld.x,499.0)*step(-285.0,vStationLampWorld.z)*step(vStationLampWorld.z,-263.0);
+  float national = step(529.0,vStationLampWorld.x)*step(vStationLampWorld.x,545.0)*step(-334.0,vStationLampWorld.z)*step(vStationLampWorld.z,-299.0);
+  float caltonFoot = mix(53.0,56.0,nelson);
+  float caltonUp = max(0.0,vStationLampWorld.y-caltonFoot);
+  float caltonFace = 1.0-0.85*abs(normalize(vStationLampNormal).y);
+  totalEmissiveRadiance += uStationLampLevel*max(nelson,national)*vec3(${CALTON_NIGHT.colour.map(c=>c.toFixed(2)).join(",")})*diffuseColor.rgb
+    *caltonFace*${CALTON_NIGHT.gain.toFixed(2)}*mix(${CALTON_NIGHT.floor.toFixed(2)},1.0,exp(-caltonUp/${CALTON_NIGHT.reach.toFixed(1)}));
+// calton-flood-end`;
+
 export function createWaverleyGlow(scene: THREE.Object3D, sky?: THREE.Mesh): NightLayer & {dispose():void} {
   const level = {value:0}, undo: (()=>void)[] = [];
   const nightPrograms: THREE.Material[] = [];
@@ -351,20 +370,23 @@ if (abs(vStationLampNormal.x) > 0.10) {
 // scott-monument-wash-begin
 float scottHeight = max(0.0,vStationLampWorld.y-${foot});
 float scottSpire = smoothstep(25.0,34.0,scottHeight);
-float scottGain = 0.43+0.32*exp(-scottHeight/30.0)+0.19*scottSpire;
+// floodlit from its base (round 7): bright at the plinth, a third of that by the upper galleries, the spire's tip lifted a little
+float scottGain = 0.30+0.80*exp(-scottHeight/18.0)+0.12*scottSpire;
 float scottFace = 0.65+0.35*abs(dot(normalize(vStationLampNormal),normalize(vec3(0.55,0.25,-0.8))));
 totalEmissiveRadiance += uStationLampLevel*vec3(1.0,0.68,0.34)*diffuseColor.rgb*scottGain*scottFace;
 // scott-monument-wash-end`);
   }
   // The mapped Castle walls span x -756..-524 and z 274..444 m. Light the
-  // summit from the north-east with a softer fill on returns.
-  for (const name of ['waverley-city-monuments', 'waverley-building-walls', 'waverley-building-ashlar', 'waverley-building-tops']) {
+  // summit from the north-east with a softer fill on returns. After dark the
+  // wash is warm sodium/amber-white (round 7: the cool white read as snow),
+  // brightest low on the rock and falling off up the walls (CASTLE_NIGHT).
+  for (const name of ['waverley-city-monuments', 'waverley-building-walls', 'waverley-building-ashlar', 'waverley-building-tops', 'waverley-castle-crag']) {
     patch(name,[0,0,0],'1.0',false,lit=>`
 // castle-wash-begin
 float castleX = smoothstep(-760.0,-752.0,vStationLampWorld.x)*(1.0-smoothstep(-532.0,-520.0,vStationLampWorld.x));
 float castleZ = smoothstep(270.0,278.0,vStationLampWorld.z)*(1.0-smoothstep(440.0,448.0,vStationLampWorld.z));
 float castleZone = castleX*castleZ*smoothstep(55.0,74.0,vStationLampWorld.y);
-if (castleZone > 0.0 && uStationLampLevel > 0.0) {
+if (${lit ? `castleX*castleZ*smoothstep(${CASTLE_NIGHT.rockFrom.toFixed(1)},${CASTLE_NIGHT.rockTo.toFixed(1)},vStationLampWorld.y)` : 'castleZone'} > 0.0 && uStationLampLevel > 0.0) {
   vec3 castleNormal = normalize(vStationLampNormal);
   float castleFacing = max(0.0,dot(castleNormal,normalize(vec3(0.65,-0.16,-0.75))));
   float castleFace = (1.0-0.92*abs(castleNormal.y))*(0.32+0.68*castleFacing);
@@ -375,9 +397,12 @@ if (castleZone > 0.0 && uStationLampLevel > 0.0) {
   float castleFog = smoothstep(fogNear,fogFar,vFogDepth);
   castleAir -= smoothstep(0.60,0.85,uStationLampFog)*castleFog;
 #endif
-  totalEmissiveRadiance += uStationLampLevel*${lit ? 'vec3(1.0,0.96,0.98)' : 'vec3(1.0,0.68,0.37)'}*diffuseColor.rgb*(${lit ? '2.25' : '0.98'}*castleZone*castleFace*castleAir);
+  ${lit ? `float castleLit = castleX*castleZ*smoothstep(${CASTLE_NIGHT.rockFrom.toFixed(1)},${CASTLE_NIGHT.rockTo.toFixed(1)},vStationLampWorld.y);
+  float castleFall = mix(1.0,${CASTLE_NIGHT.top.toFixed(2)},smoothstep(${CASTLE_NIGHT.fallFrom.toFixed(1)},${CASTLE_NIGHT.fallTo.toFixed(1)},vStationLampWorld.y));
+  totalEmissiveRadiance += uStationLampLevel*vec3(${CASTLE_NIGHT.colour.map(c=>c.toFixed(2)).join(",")})*diffuseColor.rgb*(${CASTLE_NIGHT.gain.toFixed(2)}*castleLit*castleFall*castleFace*castleAir);`
+  : 'totalEmissiveRadiance += uStationLampLevel*vec3(1.0,0.68,0.37)*diffuseColor.rgb*(0.98*castleZone*castleFace*castleAir);'}
 }
-// castle-wash-end`,false,undefined,{fog:`
+// castle-wash-end${lit && name === 'waverley-city-monuments' ? CALTON_FLOOD : ''}`,false,undefined,{fog:`
 // castle-fog-colour-begin
 // At the dense-fog limit the lit masonry meets the fog colour. The rest of
 // the ridge can keep its silhouette from the skyline fog hook.

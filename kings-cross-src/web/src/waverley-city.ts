@@ -13,7 +13,7 @@ import {cityHeight,tinyBlock} from './waverley-city-heights.ts';
 import {roofPlan,roofSurface,roofPeak,withCreases,chimney,dormer,rectangleOf} from './waverley-city-roofs.ts';
 import {buildWaverleyCityGround,Footprints,LANDUSE,slopeOf} from './waverley-city-ground.ts';
 import {Streets,shopBand,shopTexture} from './waverley-city-shops.ts';
-import {nelsonMonument,nationalColumns,castleWalls,obelisk,stGilesCrown,governorsHouse,stoneShell,stonePyramid,MONUMENT_OMIT_IDS,GOVERNORS_HOUSE} from './waverley-city-monuments.ts';
+import {nelsonMonument,nationalColumns,castleWalls,obelisk,stGilesCrown,governorsHouse,stoneShell,stonePyramid,crocketedPinnacle,scottArches,MONUMENT_OMIT_IDS,GOVERNORS_HOUSE} from './waverley-city-monuments.ts';
 import {unpackWaverleyScene} from '../../core/waverley-data.ts';
 import sceneFile from './data/waverley-scene.json' with {type:'json'};
 import data from './data/waverley-city.json' with {type:'json'};
@@ -50,6 +50,7 @@ export const TINY_CLIFF_IDS=['way/258095237','way/258095246'] as const;
 export const onCliff=(b:Parameters<typeof tinyBlock>[0],ground:Pick<Terrain,'heightAt'>):boolean=>tinyBlock(b)&&slopeOf(ground,...centre([...b.outer]))>TINY_CLIFF_DEG;
 export const WAVERLEY_CITY_OMIT_IDS=[data.scott.id,...data.scott.parts.map(p=>p.id),...MONUMENT_OMIT_IDS,...TINY_CLIFF_IDS];
 const ringOf=(p:number[][]):Pt[]=>p.map(q=>[q[0],q[1]]);
+const areaOfRing=(r:readonly Pt[])=>{let a=0;for(let i=0;i<r.length;i++){const p=r[i],q=r[(i+1)%r.length];a+=p[0]*q[1]-q[0]*p[1];}return Math.abs(a)/2;};
 function cityBlockHash(id:string):number{
  let hash=0;for(const c of id)hash=(hash*31+c.charCodeAt(0))>>>0;
  return hash;
@@ -143,6 +144,11 @@ export const SCOTT_PINNACLE={side:.8,height:3.5,lesserSide:.45,lesserHeight:2.3,
 /** ASSUMED gallery on each tier face (R-wv3-b: an open arcade at each stage, near-black inside): over 0.55 of the face's width, from
  *  1 m over the tier's floor to 1.2 m under its top, `lancets` pointed openings between stone mullions `mullion` m wide, each head
  *  rising `point` of its width to its apex, 3 cm proud of the face, at 0.16 of the stone's tone. */
+/** ASSUMED, after R-wv3-b (round 7: "many more pinnacles", a lacy, spiky outline): each slim buttress shaft ends in a crocketed pinnacle
+ *  `shaftSpire` m tall on `shaftSide` of its square; each buttress tower's spire is `towerSpire` of its plan, off a `towerShaft` m
+ *  stage, with a `towerCorner` m pinnacle `towerCornerSpire` m tall at each corner; each tier ledge carries pinnacles at the shares
+ *  `along` of each side's half-length, `alongSide` m square, `alongSpire` m tall. */
+export const SCOTT_PINNACLES={shaftSide:.75,shaftSpire:2.8,towerSpire:.42,towerShaft:1.2,towerCorner:.45,towerCornerSpire:2.6,along:[-.45,0,.45],alongSide:.4,alongSpire:1.9} as const;
 export const SCOTT_GALLERY={width:.55,sill:1,head:1.2,proud:.03,tone:.16,lancets:3,mullion:.35,point:.7} as const;
 /** The Scott Monument's stone over the ashlar texture (average 0xa99a7c): to about 0x5d5953, the sooted Binny sandstone's dark
  *  grey-brown (R-wv3-b: near-black in shade, only dark brown where lit), darker than the city. Round 4 took it a quarter darker than
@@ -158,10 +164,28 @@ export function buildWaverleyCityLandmarks(ground:Pick<Terrain,'rangeUnder'|'hei
  const group=new THREE.Group();group.name='waverley-city-landmarks';
  const stats={triangles:0,drawCalls:0},geometries=new Set<THREE.BufferGeometry>(),add=meshAdder(stats,geometries);
  const scott=new Batch({colored:true}),sr=ringOf(data.scott.ring),sb=ground.rangeUnder(sr,2).min;
+ // the arches (scottArches): the four piers under the canopy (flat parts to 20 m of over 4 m2), the four corner buttress towers, and
+ // OSM's stepped arch parts (raised parts ending at 20 m), which the clean pointed arches replace
+ const spirePart=data.scott.parts.find(p=>p.id===SCOTT_SPIRE)!,ctr=centre(sr),angle=(r:Pt[])=>{const c=centre(r);return Math.atan2(c[1]-ctr[1],c[0]-ctr[0]);};
+ const piers=data.scott.parts.filter(p=>!p.minHeight&&p.height===20&&p.roofShape==='flat'&&areaOfRing(ringOf(p.ring))>4).map(p=>ringOf(p.ring)).sort((a,b)=>angle(a)-angle(b));
+ const towers=data.scott.parts.filter(p=>p.id!==SCOTT_SPIRE&&p.roofShape==='pyramidal'&&p.roofHeight>0).map(p=>ringOf(p.ring));
+ const near=(r:Pt[])=>{const c=centre(r);return towers.reduce((m,t)=>{const a=centre(t),b=centre(m);return Math.hypot(a[0]-c[0],a[1]-c[1])<Math.hypot(b[0]-c[0],b[1]-c[1])?t:m;});};
+ const arches=scottArches(scott,[...piers.map((a,i)=>({a,b:piers[(i+1)%piers.length]})),...piers.map(a=>({a,b:near(a)}))],
+  data.scott.parts.filter(p=>p.minHeight>0&&p.height===20&&p.id!==SCOTT_SPIRE).map(p=>({...p,ring:ringOf(p.ring)})),{ring:ringOf(spirePart.ring),minHeight:spirePart.minHeight},sb);
+ const P=SCOTT_PINNACLES;
  for(const p of data.scott.parts){const r=ringOf(p.ring),pitched=['pyramidal','cone'].includes(p.roofShape)&&p.roofHeight>0,wallTop=p.height-(pitched?p.roofHeight:0);
+  if(arches.has(p.id))continue;
   if(wallTop>p.minHeight)stoneShell(scott,r,sb+p.minHeight,sb+wallTop);
+  // the slim shafts clustered round each buttress (OSM skillion parts of under 1 m2) each end in a crocketed pinnacle
+  if(p.roofShape==='skillion'){const c=centre(r),e=Math.sqrt(areaOfRing(r))*P.shaftSide/2;crocketedPinnacle(scott,[[c[0]-e,c[1]-e],[c[0]+e,c[1]-e],[c[0]+e,c[1]+e],[c[0]-e,c[1]+e]],sb+p.height,0,P.shaftSpire);continue;}
   if(!pitched)continue;
-  if(p.id!==SCOTT_SPIRE){stonePyramid(scott,r,sb+wallTop,sb+p.height);continue;}
+  if(p.id!==SCOTT_SPIRE){
+   // a buttress tower: a slender crocketed spire off a narrow ledge, a pinnacle at each of its four outermost corners
+   const c=centre(r),slim=r.map(q=>[c[0]+(q[0]-c[0])*P.towerSpire,c[1]+(q[1]-c[1])*P.towerSpire] as Pt);
+   crocketedPinnacle(scott,slim,sb+wallTop,P.towerShaft,p.roofHeight-P.towerShaft,.2,[.2,.4,.6,.8]);
+   const e=P.towerCorner/2;for(const [sx,sz]of [[1,1],[1,-1],[-1,1],[-1,-1]]){const q=r.reduce((m,v)=>(v[0]-c[0])*sx+(v[1]-c[1])*sz>(m[0]-c[0])*sx+(m[1]-c[1])*sz?v:m),d=Math.hypot(q[0]-c[0],q[1]-c[1])||1,o=[q[0]-(q[0]-c[0])/d*e*1.5,q[1]-(q[1]-c[1])/d*e*1.5];
+    crocketedPinnacle(scott,[[o[0]-e,o[1]-e],[o[0]+e,o[1]-e],[o[0]+e,o[1]+e],[o[0]-e,o[1]+e]],sb+wallTop-.1,.5,P.towerCornerSpire);}
+   continue;}
   const c=centre(r),at=(k:number)=>r.map(q=>[c[0]+(q[0]-c[0])*k,c[1]+(q[1]-c[1])*k] as [number,number]);
   // each tier steps in from the one below; its pinnacles stand on the ledge so left, at the lower tier's four outermost corners
   const inRing=(x:number,z:number,p:readonly [number,number][])=>{let yes=false;for(let i=0,j=p.length-1;i<p.length;j=i++)if((p[i][1]>z)!==(p[j][1]>z)&&x<(p[j][0]-p[i][0])*(z-p[i][1])/(p[j][1]-p[i][1])+p[i][0])yes=!yes;return yes;};
@@ -185,7 +209,11 @@ export function buildWaverleyCityLandmarks(ground:Pick<Terrain,'rangeUnder'|'hei
     if(e0<=.05)break;
     // the OSM ring is not a true rectangle: where the ledge is narrower than the rectangles say, a slimmer pinnacle (0.7 of the width)
     const e=[e0,e0*.7].find(e=>[at2(a-e,b-e),at2(a+e,b-e),at2(a+e,b+e),at2(a-e,b+e)].every(q=>inRing(q[0],q[1],ring)&&!inRing(q[0],q[1],upper)));if(e===undefined)continue;
-    const lq=[at2(a-e,b-e),at2(a+e,b-e),at2(a+e,b+e),at2(a-e,b+e)];stoneShell(scott,lq,sb+y-.1,sb+y+.4);stonePyramid(scott,lq,sb+y+.4,sb+y+lh);break;}};
+    const lq=[at2(a-e,b-e),at2(a+e,b-e),at2(a+e,b+e),at2(a-e,b+e)];stoneShell(scott,lq,sb+y-.1,sb+y+.4);stonePyramid(scott,lq,sb+y+.4,sb+y+lh);break;}
+   // and pinnacles along each side of the ledge between the clusters (SCOTT_PINNACLES.along), where the ledge holds one
+   for(const [sx,sz]of [[1,0],[-1,0],[0,1],[0,-1]])for(const f of P.along){const a=sx?sx*(R.L+U.L)/2:f*R.L,b2=sz?sz*(R.W+U.W)/2:f*R.W,e=Math.min(P.alongSide,.8*(sx?R.L-U.L:R.W-U.W))/2;
+    if(e<=.05)continue;const lq=[at2(a-e,b2-e),at2(a+e,b2-e),at2(a+e,b2+e),at2(a-e,b2+e)];if(!lq.every(q=>inRing(q[0],q[1],ring)&&!inRing(q[0],q[1],upper)))continue;
+    crocketedPinnacle(scott,lq,sb+y-.1,.4,P.alongSpire,.12,[.4]);}};
   let y=wallTop,below=r;
   // each tier face carries its gallery: a dark recess (SCOTT_GALLERY) standing for the open arcade R-wv3-b shows at every stage
   // on each of the four sides of the plan's minimum-area rectangle (the OSM ring is a chamfered square of many short edges)
@@ -206,10 +234,12 @@ export function buildWaverleyCityLandmarks(ground:Pick<Terrain,'rangeUnder'|'hei
  add(group,scott,stone,'waverley-scott-monument');
  const parts=new Map(scene().buildings.filter(b=>MONUMENT_OMIT_IDS.includes(b.id)).map(b=>[b.id,b]));
  const monuments=new Batch({colored:true});nelsonMonument(monuments,parts,ground);nationalColumns(monuments,parts,ground);obelisk(monuments,parts,ground);stGilesCrown(monuments,parts,ground);
- castleWalls(monuments,LANDUSE.castleWalls,ground);
+ const crag=new Batch({colored:true});castleWalls(monuments,LANDUSE.castleWalls,ground,crag);
  const house=scene().buildings.find(b=>b.id===GOVERNORS_HOUSE.id);governorsHouse(monuments,house,house?cityHeight(house).height:0,ground);
  const pale=material('stone').clone() as THREE.MeshLambertMaterial;pale.color.setHex(MONUMENT_STONE);pale.vertexColors=true;
  add(group,monuments,pale,'waverley-city-monuments');
+ // the Castle's crag (CASTLE_CRAG): bare faceted dolerite, its tones in the vertex colours
+ const rock=new THREE.MeshLambertMaterial({vertexColors:true,flatShading:true});add(group,crag,rock,'waverley-castle-crag');
  // The ground's land use and the trees, over the drawn terrain (a full terrain only: the real scene, not a test stub). Trees keep
  // clear of every mapped building and roof outline, whichever element draws it.
  let cover:ReturnType<typeof buildWaverleyCityGround>|undefined;
@@ -218,5 +248,5 @@ export function buildWaverleyCityLandmarks(ground:Pick<Terrain,'rangeUnder'|'hei
   group.add(cover.group);stats.triangles+=cover.stats.triangles;stats.drawCalls+=cover.stats.drawCalls;
  }
  let disposed=false;
- return {group,stats,omitBuildingIds:[...WAVERLEY_CITY_OMIT_IDS],dispose(){if(disposed)return;disposed=true;cover?.dispose();group.removeFromParent();for(const g of geometries)g.dispose();stone.dispose();pale.dispose();group.clear();}};
+ return {group,stats,omitBuildingIds:[...WAVERLEY_CITY_OMIT_IDS],dispose(){if(disposed)return;disposed=true;cover?.dispose();group.removeFromParent();for(const g of geometries)g.dispose();stone.dispose();pale.dispose();rock.dispose();group.clear();}};
 }

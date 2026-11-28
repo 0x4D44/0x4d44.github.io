@@ -114,7 +114,8 @@ test('Castle masonry reads above Calton’s skyline while dense fog still exting
   }
   const stone = wash(-579, 380);
   console.log('Castle linear emission', stone, luma(stone));
-  assert.ok(luma(stone) > .32 && stone[2]! > .70*stone[0]!);
+  // round 7 (Waverley to 9): warm amber-white, no longer the cool white that read as snow (blue was over .70 of red)
+  assert.ok(luma(stone) > .32 && stone[2]! < .70*stone[0]! && stone[2]! > .30*stone[0]!);
   assert.deepEqual(wash(-579, 380, 1), [0, 0, 0]);
   assert.deepEqual(wash(-500, 380), [0, 0, 0]);
 });

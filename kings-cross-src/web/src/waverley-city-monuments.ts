@@ -45,6 +45,18 @@ export const BATTLEMENT={merlon:.7,gap:.6,height:.8,depth:.45} as const;
  *  across it) read as a tilted slab on the cliff, where R-wv3-a shows bare rock. A battery along the cliff edge (level walk) stays.
  *  A piece the cuts leave shorter than minPiece (m) is dropped: it stood on the face as a post. */
 export const CASTLE_WALL={curtain:4,other:1.5,thickness:2,sink:.4,maxSlopeDeg:35,obliqueClimbDeg:15,obliqueCrossDeg:55,minPiece:6} as const;
+/** ASSUMED, after R-wv3-a (round 7): the curtain walls are mostly plain, high masonry with a flat coping, buttressed on their outer
+ *  face; only short runs (the towers' and batteries' tops, a drawn run no longer than `crenelMax` m) are crenellated. Buttresses every
+ *  `buttressPitch` m along a curtain run's outer (lower) face, `buttressWidth` wide, `buttressProud` out from it, from its foot to
+ *  `buttressDrop` m under the wall top; the coping `coping` m deep, `copingProud` m out from both faces. */
+export const CASTLE_FACE={crenelMax:20,buttressPitch:7,buttressWidth:1.3,buttressProud:.7,buttressDrop:1.2,coping:.35,copingProud:.12} as const;
+/** ASSUMED crag under the cliff-edge curtains (R-wv3-a: near-vertical dolerite under the walls, a broken crest). The 16 m DTM smooths the
+ *  crag into a 45-60 degree ramp, so where a drawn curtain's outer ground falls more than `edgeDrop` m in the 10 m beyond its face, a rock
+ *  mass stands out from the wall foot over the ramp: a rough ledge falling `ledgeFall` (share of its width) to a face `height` m (+ up to
+ *  `jitter` m, by a hash of its position) tall, leaning `lean` (run over rise) outward, its foot `sink` m into the ground. Only on the
+ *  Castle Rock (the drawn curtains, and only where the face stays inside the precinct's `box`, x0 x1 z0 z1: no crag over Ramsay Garden
+ *  or the Esplanade's neighbours); the terrain itself is not changed. Its tones are the ground's crag tones (waverley-city-ground.ts). */
+export const CASTLE_CRAG={box:[-760,-520,270,448],edgeDrop:7,height:9,jitter:5,ledgeFall:.25,lean:.15,sink:1,reach:28,tones:['#4a463e','#55493c','#5a554c','#474a37','#524e45','#5e5040'] as const} as const;
 
 type Ground=Pick<Terrain,'heightAt'|'rangeUnder'>;
 interface Area {id:string;outer:Pt[];height:number;minHeight:number}
@@ -148,7 +160,7 @@ export function castleWallSection(ground:Pick<Terrain,'heightAt'>,p:Pt,n:Pt,rise
 export const walkSlopeDeg=(a:Pt,ha:number,q:Pt,hq:number)=>Math.atan2(Math.abs(hq-ha),Math.hypot(q[0]-a[0],q[1]-a[1]))*180/Math.PI;
 /** The Castle's walls along their OSM lines: from the lower ground beside them (less CASTLE_WALL.sink) to the higher ground plus the
  *  ASSUMED height, CASTLE_WALL.thickness thick, battlemented on top. */
-export function castleWalls(b:Batch,walls:readonly {curtain:boolean;line:Pt[]}[],ground:Ground):void{
+export function castleWalls(b:Batch,walls:readonly {curtain:boolean;line:Pt[]}[],ground:Ground,crag?:Batch):void{
  for(const w of walls){
   // resample every 3 m so the top follows the ground
   const pts:Pt[]=[];for(let i=1;i<w.line.length;i++){const a=w.line[i-1],q=w.line[i],n=Math.max(1,Math.ceil(Math.hypot(q[0]-a[0],q[1]-a[1])/3));for(let k=0;k<n;k++)pts.push([a[0]+(q[0]-a[0])*k/n,a[1]+(q[1]-a[1])*k/n]);}
@@ -169,10 +181,10 @@ export function castleWalls(b:Batch,walls:readonly {curtain:boolean;line:Pt[]}[]
   for(let i=1;i<=pts.length;i++){if(i<pts.length&&!steep(i))continue;
    // a piece the cuts leave shorter than minPiece is a stub standing on the face like a post, not a wall: dropped too
    const cut=from>0||i<pts.length,len=pts.slice(from+1,i).reduce((s,p,k)=>s+Math.hypot(p[0]-pts[from+k][0],p[1]-pts[from+k][1]),0);
-   if(i-from>1&&!(cut&&len<CASTLE_WALL.minPiece))wallRun(b,pts.slice(from,i),normals.slice(from,i),tops.slice(from,i));from=i;}
+   if(i-from>1&&!(cut&&len<CASTLE_WALL.minPiece))wallRun(b,pts.slice(from,i),normals.slice(from,i),tops.slice(from,i),w.curtain,ground,crag);from=i;}
  }
 }
-function wallRun(b:Batch,pts:Pt[],normals:Pt[],tops:{hi:number;lo:number}[]):void{
+function wallRun(b:Batch,pts:Pt[],normals:Pt[],tops:{hi:number;lo:number}[],curtain=false,ground?:Pick<Terrain,'heightAt'>,crag?:Batch):void{
  const half=CASTLE_WALL.thickness/2,side=(i:number)=>normals[i];
   for(let i=1;i<pts.length;i++){const a=pts[i-1],q=pts[i],na=side(i-1),nq=side(i),ta=tops[i-1],tq=tops[i];
    const L=(p:Pt,n:Pt,s:number):Pt=>[p[0]+n[0]*half*s,p[1]+n[1]*half*s];
@@ -182,9 +194,52 @@ function wallRun(b:Batch,pts:Pt[],normals:Pt[],tops:{hi:number;lo:number}[]):voi
   }
   for(const i of [0,pts.length-1]){const p=pts[i],n=side(i),t=tops[i],q=pts[i===0?1:i-1],l=Math.hypot(q[0]-p[0],q[1]-p[1])||1,u:Pt=[(p[0]-q[0])/l,(p[1]-q[1])/l];
    b.poly([[p[0]+n[0]*half,t.lo,p[1]+n[1]*half],[p[0]-n[0]*half,t.lo,p[1]-n[1]*half],[p[0]-n[0]*half,t.hi,p[1]-n[1]*half],[p[0]+n[0]*half,t.hi,p[1]+n[1]*half]],undefined,{facing:[u[0],0,u[1]]});}
-  // battlements on the outer face line
-  const outer=pts.map((p,i)=>{const n=side(i);return [p[0]+n[0]*(half-BATTLEMENT.depth/2),p[1]+n[1]*(half-BATTLEMENT.depth/2)] as Pt;});
-  merlons(b,outer,m=>{let best=0,d=Infinity;for(let i=0;i<outer.length;i++){const e=Math.hypot(outer[i][0]-m[0],outer[i][1]-m[1]);if(e<d){d=e;best=i;}}return tops[best].hi;},false);
+  const runLen=pts.slice(1).reduce((s,p,i)=>s+Math.hypot(p[0]-pts[i][0],p[1]-pts[i][1]),0),F=CASTLE_FACE;
+  if(runLen<=F.crenelMax){
+   // a short run: battlements on the outer face line
+   const outer=pts.map((p,i)=>{const n=side(i);return [p[0]+n[0]*(half-BATTLEMENT.depth/2),p[1]+n[1]*(half-BATTLEMENT.depth/2)] as Pt;});
+   merlons(b,outer,m=>{let best=0,d=Infinity;for(let i=0;i<outer.length;i++){const e=Math.hypot(outer[i][0]-m[0],outer[i][1]-m[1]);if(e<d){d=e;best=i;}}return tops[best].hi;},false);
+  }else for(let i=1;i<pts.length;i++){
+   // a long run is plain: a flat coping proud of both faces
+   const a=pts[i-1],q=pts[i],na=side(i-1),nq=side(i),w=half+F.copingProud,ya=tops[i-1].hi,yq=tops[i].hi,L=(p:Pt,n:Pt,s:number):Pt=>[p[0]+n[0]*w*s,p[1]+n[1]*w*s];
+   for(const sd of [1,-1]){const p=L(a,na,sd),r=L(q,nq,sd);
+    b.poly([[p[0],ya-F.coping,p[1]],[r[0],yq-F.coping,r[1]],[r[0],yq+.06,r[1]],[p[0],ya+.06,p[1]]],undefined,{facing:[na[0]*sd,0,na[1]*sd]});}
+   const A=L(a,na,1),B=L(q,nq,1),C=L(q,nq,-1),D=L(a,na,-1);b.poly([[A[0],ya+.06,A[1]],[B[0],yq+.06,B[1]],[C[0],yq+.06,C[1]],[D[0],ya+.06,D[1]]],undefined,{facing:[0,1,0]});
+  }
+  if(!curtain||!ground)return;
+  // the outer face is the one over the lower ground
+  const mid=pts[Math.floor(pts.length/2)],nm=side(Math.floor(pts.length/2)),so=ground.heightAt(mid[0]+nm[0]*(half+3),mid[1]+nm[1]*(half+3))<=ground.heightAt(mid[0]-nm[0]*(half+3),mid[1]-nm[1]*(half+3))?1:-1;
+  // buttresses at a steady pitch along the run, plain piers with flat tops
+  if(runLen>F.crenelMax){let s=F.buttressPitch/2;
+   for(let i=1;i<pts.length;i++){const a=pts[i-1],q=pts[i],l=Math.hypot(q[0]-a[0],q[1]-a[1]);if(!l)continue;const u:Pt=[(q[0]-a[0])/l,(q[1]-a[1])/l];
+    for(;s<=l;s+=F.buttressPitch){const f=s/l,n=side(i),o:Pt=[n[0]*so,n[1]*so],c:Pt=[a[0]+u[0]*s+o[0]*half,a[1]+u[1]*s+o[1]*half],hw=F.buttressWidth/2;
+     const top=tops[i-1].hi+(tops[i].hi-tops[i-1].hi)*f-F.buttressDrop,foot=Math.min(tops[i-1].lo,tops[i].lo,ground.heightAt(c[0]+o[0]*F.buttressProud,c[1]+o[1]*F.buttressProud)-CASTLE_WALL.sink);
+     if(top-foot<2)continue;
+     stoneShell(b,[[c[0]-u[0]*hw-o[0]*.05,c[1]-u[1]*hw-o[1]*.05],[c[0]+u[0]*hw-o[0]*.05,c[1]+u[1]*hw-o[1]*.05],[c[0]+u[0]*hw+o[0]*F.buttressProud,c[1]+u[1]*hw+o[1]*F.buttressProud],[c[0]-u[0]*hw+o[0]*F.buttressProud,c[1]-u[1]*hw+o[1]*F.buttressProud]],foot,top);}
+    s-=l;}}
+  if(crag)castleCrag(crag,pts,pts.map((_,i)=>[side(i)[0]*so,side(i)[1]*so] as Pt),ground);
+}
+const cragHash=(x:number,z:number,k:number)=>{const v=Math.sin(x*12.9898+z*78.233+k*37.719)*43758.5453;return v-Math.floor(v);};
+/** The crag under one drawn curtain run (CASTLE_CRAG): at each of its points whose outer ground falls away as a cliff edge, a section
+ *  from the wall foot out over the ledge and down the face to the ground; neighbouring sections joined into strips, the open ends capped. */
+export function castleCrag(b:Batch,pts:readonly Pt[],out:readonly Pt[],ground:Pick<Terrain,'heightAt'>):void{
+ const C=CASTLE_CRAG,half=CASTLE_WALL.thickness/2,tone=(x:number,z:number,k:number,dark=1):[number,number,number]=>{const h=parseInt(C.tones[Math.floor(cragHash(x,z,k)*C.tones.length)].slice(1),16);return [((h>>16)&255)/255*dark,((h>>8)&255)/255*dark,(h&255)/255*dark];};
+ const sections=pts.map((p,i):V3[]|undefined=>{const o=out[i],at=(t:number):Pt=>[p[0]+o[0]*t,p[1]+o[1]*t],h=(t:number)=>ground.heightAt(...at(t));
+  const crest=h(half+.5);if(crest-h(half+10.5)<C.edgeDrop)return undefined;
+  const far=at(half+C.reach*.6);if(far[0]<C.box[0]||far[0]>C.box[1]||far[1]<C.box[2]||far[1]>C.box[3])return undefined;
+  const H=C.height+C.jitter*cragHash(p[0],p[1],1);let tf=-1;for(let t=half+1;t<=half+C.reach;t+=.5)if(h(t)<=crest-H){tf=t;break;}if(tf<0)return undefined;
+  const top=crest-.2,lip=top-(tf-half)*C.ledgeFall*(.6+.8*cragHash(p[0],p[1],2)),edge=tf+(cragHash(p[0],p[1],3)-.5)*1.2;if(lip<h(edge)+1.5)return undefined;
+  const mid=edge+(lip-h(edge))*.5*C.lean+(cragHash(p[0],p[1],4)-.3)*.9,midY=(lip+h(edge))/2+(cragHash(p[0],p[1],5)-.5)*1.5,tb=edge+(lip-h(edge))*C.lean;
+  const v=(t:number,y:number):V3=>{const q=at(t);return [q[0],y,q[1]];};
+  return [v(half-.1,top-.1),v(edge-.4,lip),v(mid,midY),v(tb,h(tb)-C.sink)];});
+ for(let i=1;i<pts.length;i++){const A=sections[i-1],B=sections[i];if(!A||!B)continue;
+  for(let k=0;k<3;k++){const quad=[A[k],B[k],B[k+1],A[k+1]],c=quad.reduce((s,q)=>[s[0]+q[0]/4,s[1]+q[1]/4,s[2]+q[2]/4],[0,0,0]),o=out[i];
+   // two triangles each, so a twisted quad stays two flat facets; the ledge a little paler, the face shaded darker
+   const col=tone(c[0],c[2],k,k===0?1.1:.85);for(const t of [[0,1,2],[0,2,3]])b.poly(t.map(j=>quad[j]),undefined,{facing:[o[0],k===0?1:.15,o[1]],color:col});}}
+ // the open ends: a run that ends, or a section the cliff-edge test drops, leaves its neighbour's section open to view
+ for(let i=0;i<pts.length;i++){const S=sections[i];if(!S)continue;const prev=i>0&&sections[i-1],next=i<pts.length-1&&sections[i+1];
+  for(const [has,j] of [[prev,i-1],[next,i+1]] as const){if(has)continue;const q=pts[Math.max(0,Math.min(pts.length-1,j))],d=[pts[i][0]-q[0],pts[i][1]-q[1]],l=Math.hypot(d[0],d[1])||1,dir:V3=j<i?[-(d[0]/l),0,-(d[1]/l)]:[d[0]/l,0,d[1]/l];
+   const foot:V3=[S[0][0],S[3][1],S[0][2]];b.poly([S[0],S[1],S[2],S[3],foot],undefined,{facing:pts.length>1?dir:[1,0,0],color:tone(S[0][0],S[0][2],9,.8)});}}
 }
 
 /** The Political Martyrs' obelisk on its OSM footprint, to the OSM 27 m (OBELISK_FORM, ASSUMED proportions). */
@@ -228,3 +283,48 @@ export function stGilesCrown(b:Batch,parts:ReadonlyMap<string,Area>,ground:Groun
  // the lantern and its spirelet to the OSM top
  stoneShell(b,sq(c,C.lantern),meet-1.5,top+C.lanternTop,col);stonePyramid(b,sq(c,C.lantern),top+C.lanternTop,y0+t.height,col);
 }
+
+/** A slender crocketed pinnacle on `ring` (any convex ring, its own centroid the apex): a shaft from y0 to y0+shaft, a spire to
+ *  y0+shaft+spire with `crockets` leafy knobs (each `knob` m, standing `knob`/2 out) up every arris at the shares `at`, and a finial knob
+ *  over the tip (R-wv3-b: every pinnacle of the Scott Monument is crocketed and finialled). ASSUMED sizes, set by the caller. */
+export function crocketedPinnacle(b:Batch,ring:readonly Pt[],y0:number,shaft:number,spire:number,knob=.16,at:readonly number[]=[.3,.6]):void{
+ const c=centroid(ring),y1=y0+shaft,tip=y1+spire,box=(x:number,z:number,e:number):Pt[]=>[[x-e,z-e],[x+e,z-e],[x+e,z+e],[x-e,z+e]];
+ if(shaft>0)stoneShell(b,ring,y0,y1);stonePyramid(b,ring,y1,tip);
+ for(const k of ring){const d=Math.hypot(k[0]-c[0],k[1]-c[1])||1;for(const f of at){const x=k[0]+(c[0]-k[0])*f+(k[0]-c[0])/d*knob/2,z=k[1]+(c[1]-k[1])*f+(k[1]-c[1])/d*knob/2,y=y1+spire*f;
+  stonePyramid(b,box(x,z,knob/2),y-.04,y+knob*1.6);}}
+ const e=Math.max(.08,knob*.6);stoneShell(b,box(c[0],c[1],e),tip-.2,tip+.05);stonePyramid(b,box(c[0],c[1],e),tip+.05,tip+e*3);
+}
+/** The Scott Monument's four ground-stage arches and its four flying arches to the corner buttresses (R-wv3-b: clean, open, pointed
+ *  arches), in place of OSM's stepped arch parts. An arch spans between two supports (piers or buttress towers) along the line joining
+ *  their centroids; its opening is the gap between them, its thickness the stepped parts' across that line, its crown the lowest mapped
+ *  thing over the opening's middle (a stepped part, or the spire part's floor over the crossing), its top the steps' top. A two-centred
+ *  pointed arch springs from the gap's ends: equilateral (ASSUMED: R-wv3-b's arches are about as tall in the point as they are wide),
+ *  or a steeper lancet from the lowest step where that is lower. Returns the stepped parts it replaces. */
+export function scottArches(b:Batch,supports:{a:readonly Pt[];b:readonly Pt[]}[],steps:readonly {id:string;ring:readonly Pt[];minHeight:number;height:number}[],crossing:{ring:readonly Pt[];minHeight:number},base:number):Set<string>{
+ const used=new Set<string>(),inRing=(x:number,z:number,p:readonly Pt[])=>{let yes=false;for(let i=0,j=p.length-1;i<p.length;j=i++)if((p[i][1]>z)!==(p[j][1]>z)&&x<(p[j][0]-p[i][0])*(z-p[i][1])/(p[j][1]-p[i][1])+p[i][0])yes=!yes;return yes;};
+ // each stepped part belongs to the one arch whose line passes nearest its centroid (between that arch's supports)
+ const frame=(sp:typeof supports[number])=>{const ca=centroid(sp.a),cb=centroid(sp.b),L=Math.hypot(cb[0]-ca[0],cb[1]-ca[1]),u:Pt=[(cb[0]-ca[0])/L,(cb[1]-ca[1])/L],v:Pt=[-u[1],u[0]];
+  return {ca,L,u,v,S:(p:Pt)=>(p[0]-ca[0])*u[0]+(p[1]-ca[1])*u[1],D:(p:Pt)=>(p[0]-ca[0])*v[0]+(p[1]-ca[1])*v[1]};};
+ const frames=supports.map(frame),owner=new Map(steps.map(p=>{const c=centroid(p.ring);let best=-1,bd=1.6;
+  frames.forEach((f,k)=>{const s=f.S(c),d=Math.abs(f.D(c));if(s>0&&s<f.L&&d<bd){bd=d;best=k;}});return [p.id,best];}));
+ for(const [k,sp] of supports.entries()){const {ca,u,v,S,D}=frames[k];
+  const mine=steps.filter(p=>owner.get(p.id)===k);if(!mine.length)continue;
+  const s0=Math.max(...sp.a.map(S)),s1=Math.min(...sp.b.map(S)),span=s1-s0;if(span<=.5)continue;
+  const ds=mine.flatMap(p=>p.ring.map(D)),d0=Math.min(...ds),d1=Math.max(...ds),top=Math.max(...mine.map(p=>p.height));
+  const midP:Pt=[ca[0]+u[0]*(s0+s1)/2,ca[1]+u[1]*(s0+s1)/2],over=mine.filter(p=>inRing(midP[0],midP[1],p.ring));
+  // equilateral, or a steeper lancet where OSM's lowest step is lower still (the narrow flying arches)
+  const crown=over.length?Math.min(...over.map(p=>p.minHeight)):crossing.minHeight,spring=Math.min(crown-span*Math.sqrt(3)/2,...mine.map(p=>p.minHeight)),rise=crown-spring;
+  for(const p of mine)used.add(p.id);
+  // two-centred: each curve's centre on the springing line, R from the half-span and the rise
+  const R=(span*span/4+rise*rise)/span,tMax=Math.acos(Math.min(1,(R-span/2)/R)),N=7,curve:[number,number][]=[];
+  for(let i=0;i<=N;i++){const t=i/N*tMax;curve.push([s0+R-R*Math.cos(t),spring+R*Math.sin(t)]);}
+  for(let i=N-1;i>=0;i--){const t=i/N*tMax;curve.push([s1-R+R*Math.cos(t),spring+R*Math.sin(t)]);}
+  const P=(s:number,d:number,y:number):V3=>[ca[0]+u[0]*s+v[0]*d,base+y,ca[1]+u[1]*s+v[1]*d];
+  for(let i=1;i<curve.length;i++){const [sa,ya]=curve[i-1],[sb,yb]=curve[i],left=i<=N,cs=left?s0+R:s1-R;
+   for(const [d,f] of [[d0,-1],[d1,1]] as const)b.poly([P(sa,d,ya),P(sb,d,yb),P(sb,d,top),P(sa,d,top)],[[sa,ya],[sb,yb],[sb,top],[sa,top]],{facing:[v[0]*f,0,v[1]*f]});
+   const m=(sa+sb)/2,my=(ya+yb)/2,fc=[cs-m,spring-my],fl=Math.hypot(fc[0],fc[1])||1;
+   b.poly([P(sa,d0,ya),P(sb,d0,yb),P(sb,d1,yb),P(sa,d1,ya)],[[0,sa],[0,sb],[d1-d0,sb],[d1-d0,sa]],{facing:[u[0]*fc[0]/fl,fc[1]/fl,u[1]*fc[0]/fl]});}
+  b.poly([P(s0,d0,top),P(s1,d0,top),P(s1,d1,top),P(s0,d1,top)],undefined,{facing:[0,1,0]});}
+ return used;
+}
+
