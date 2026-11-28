@@ -39,7 +39,8 @@ test('published tower, dial and bridge figures retain primary citations',()=>{
 });
 test('frontage keeps mapped bridge layers, finite bounded geometry and owned disposal',()=>{
  assert.deepEqual(data.bridges.map(b=>[b.id,b.layer]),[['way/380552925',2],['way/377738788',1]]);
- const built=buildWaverleyFrontage(ground);assert.equal(built.stats.drawCalls,8);// wave 3: +1, the steps' mall wall on its own night-lit materialassert.ok(built.stats.triangles<240000);
+ const built=buildWaverleyFrontage(ground);assert.equal(built.stats.drawCalls,8); // wave 3: +1, the steps' mall wall on its own night-lit material
+ assert.ok(built.stats.triangles<240000);
  assert.deepEqual(built.omitBuildingIds,WAVERLEY_FRONTAGE_OMIT_IDS);
  let count=0,disposed=0;
  built.group.traverse((obj:THREE.Object3D)=>{if(obj instanceof THREE.Mesh){count++;const p=obj.geometry.getAttribute('position');for(let i=0;i<p.count;i++)for(const v of [p.getX(i),p.getY(i),p.getZ(i)])assert.ok(Number.isFinite(v));obj.geometry.addEventListener('dispose',()=>disposed++);}});

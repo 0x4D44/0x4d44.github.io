@@ -118,8 +118,9 @@ test('Waverley default scene includes the mapped landmarks within the complete s
  assert.equal(built.stats.triangles,triangles);assert.equal(built.stats.drawCalls,draws);
  // Sized for the three Waverley elements under Arthur's 2026-11-09 21:56 budget ruling; still far under the 2,000,000-triangle frame ceiling.
  assert.ok(triangles<1500000,`complete geometry has ${triangles} triangles`);
- // The binding Waverley cap: at most 240,000 triangles over the 834,228 baseline of the whole Node-built scene.
- assert.ok(triangles<=834228+240000,`complete geometry has ${triangles} triangles, over the Waverley cap`);
+ // The binding Waverley cap: at most 400,000 triangles over the 834,228 baseline of the whole Node-built scene (Arthur, 2026-11-28 23:12,
+ // raised from +240,000 for wave 4; the 2,000,000-triangle frame ceiling still binds).
+ assert.ok(triangles<=834228+400000,`complete geometry has ${triangles} triangles, over the Waverley cap`);
  assert.ok(draws<=150,`complete geometry has ${draws} draws`);built.dispose();
 });
 
