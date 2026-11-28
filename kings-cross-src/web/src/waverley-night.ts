@@ -259,8 +259,9 @@ export const WAVERLEY_HALL_NIGHT = {colour:[.95,.66,.36], dome:[.17,.012], domeR
   globe:[2.0,1.7,1.2], pool:{gain:.8,sigma:1.7}, shop:[.30,.62], shopColour:[.95,.70,.40],
   /** Wave 4 (station baseline: the globes threw no light on the walls, so the hall read closed at 22:00): each globe also pools its light
    *  on the upright faces round it, a Gaussian in 3-D about the globe `sigma` m wide, `gain` over the wall's colour. Pools, not a wash:
-   *  the nearest wall is about 3.8 m off a globe. ASSUMED amounts. */
-  wall:{gain:2.6,sigma:2.4}} as const;
+   *  the nearest wall is about 3.8 m off a globe, and the light stops under the entablature (`top` m over the floor), leaving the
+   *  ceiling's beams dark. ASSUMED amounts. */
+  wall:{gain:1.8,sigma:2.2,top:6.7}} as const;
 // Parenthesised: a negative number after a minus would read as GLSL's `--` (the e99bccb0 floors are below zero).
 const glsl = (n:number):string => `(${n.toFixed(3)})`;
 const vec2 = (p:readonly number[]):string => `vec2(${glsl(p[0]!)},${glsl(p[1]!)})`;
@@ -294,7 +295,7 @@ float hallGlobe = step(0.75,diffuseColor.r);
 totalEmissiveRadiance += uStationLampLevel*hallGlobe*vec3(${N.globe.map(glsl).join(',')});
 float hallFloor = step(0.9,vStationLampNormal.y)*(1.0-step(${glsl(floor+.3)},vStationLampWorld.y));
 totalEmissiveRadiance += uStationLampLevel*hallFloor*min(1.0,${pools})*${glsl(N.pool.gain)}*vec3(${N.colour.map(glsl).join(',')})*diffuseColor.rgb;
-float hallUpright = 1.0-step(0.3,abs(vStationLampNormal.y));
+float hallUpright = (1.0-step(0.3,abs(vStationLampNormal.y)))*(1.0-smoothstep(${glsl(floor+N.wall.top-1.0)},${glsl(floor+N.wall.top)},vStationLampWorld.y));
 totalEmissiveRadiance += uStationLampLevel*hallUpright*min(1.0,${walls})*${glsl(N.wall.gain)}*vec3(${N.colour.map(glsl).join(',')})*diffuseColor.rgb;
 // booking-hall-lamps-end`;
 }

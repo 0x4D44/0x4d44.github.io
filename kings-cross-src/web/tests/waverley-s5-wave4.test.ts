@@ -94,6 +94,8 @@ test('S5 wave 4 night: each globe pools its light on the hall walls round it, no
  const yg=base+H.height-H.pendantDrop-.3,[ax,az]=F.at((F.gs[0]!+F.gs[1]!)/2,.02),[bx,bz]=F.at(F.lu/2,.02),n=[F.n[0],0,F.n[1]];
  const lit=run([ax,yg,az],n,wall),between=run([bx,base+.5,bz],n,wall);
  assert.ok(lit>3*Math.max(between,1e-5),`a pool on the wall by the globe (${lit.toFixed(4)}) and little between (${between.toFixed(4)})`);
- assert.ok(lit>.02,`the pool reads (${lit.toFixed(4)})`);
+ assert.ok(lit>.008,`the pool reads (${lit.toFixed(4)})`);
+ // Pools, not a wash: the beams' upright faces up by the ceiling take none of it.
+ const beam=run([ax,base+H.height-.4,az],n,wall);assert.ok(beam<.1*lit,`the ceiling's beams stay dark (${beam.toFixed(4)})`);
  assert.equal(bookingHallPendants().length,8);
 });
