@@ -238,7 +238,7 @@ export function bookingHallBatches(base:number,roof:number):BookingHallBatches{
 
 // The glass atlas (procedural canvas, 1536 x 512, no image assets), three 512 px cells across: one cell of the dome's geometric tracery
 // (R-wv1-c: pale glass in a dark cast-iron lattice of diagonals and roundels); a laylight (R-wv1-c's outer bays: warm-lit glass under fine
-// scrolled ironwork, six motifs a side); a hall window (pale daylit panes in a sash). Null in Node, where the material keeps its colour.
+// lattice ironwork, six bays a side); a hall window (pale daylit panes in a sash). Null in Node, where the material keeps its colour.
 let atlas:THREE.CanvasTexture|null|undefined;
 export function bookingHallGlassTexture():THREE.CanvasTexture|null{
  if(atlas!==undefined)return atlas;atlas=null;
@@ -253,18 +253,16 @@ export function bookingHallGlassTexture():THREE.CanvasTexture|null{
  for(const [x,y]of [[0,0],[256,0],[256,256],[0,256]]){g.beginPath();g.arc(x,y,40,0,Math.PI*2);g.stroke();}
  for(const [x,y]of [[128,40],[216,128],[128,216],[40,128]]){g.beginPath();g.arc(x,y,16,0,Math.PI*2);g.stroke();}
  g.restore();
- // The laylight: warm glass, darker towards the edges, under scrolled ironwork (C-scrolls back to back round a small boss).
+ // The laylight: warm glass, darker towards the edges, under fine ironwork: a diagonal lattice across each bay with a quatrefoil round a
+ // small boss at its centre (R-wv1-c). Every motif is mirror-symmetric: the earlier back-to-back C-scrolls, turned four ways round the
+ // boss, read at the hall camera as a hooked-cross symbol (station baseline at d3cade4a), so nothing here may have a rotational hand.
  const lx=512,warm=g.createRadialGradient(lx+256,256,40,lx+256,256,380);warm.addColorStop(0,'#f6e7b8');warm.addColorStop(1,'#d9c590');g.fillStyle=warm;g.fillRect(lx,0,512,512);
  const m=512/6;g.strokeStyle='#33261a';g.lineCap='round';
  for(let i=0;i<6;i++)for(let j=0;j<6;j++){
-  const x=lx+(i+.5)*m,y=(j+.5)*m,q=m*.42;g.lineWidth=3.6;
-  for(let k=0;k<4;k++){
-   const a=k*Math.PI/2,ca=Math.cos(a),sa=Math.sin(a),pt=(u:number,v:number):[number,number]=>[x+u*ca-v*sa,y+u*sa+v*ca];
-   g.beginPath();g.moveTo(...pt(6,0));g.bezierCurveTo(...pt(q*.5,-q*.55),...pt(q*1.05,-q*.1),...pt(q*.75,q*.25));g.stroke();
-   g.beginPath();g.arc(...pt(q*.62,q*.12),q*.16,0,Math.PI*1.6);g.stroke();
-   g.beginPath();g.moveTo(...pt(6,0));g.bezierCurveTo(...pt(q*.5,q*.55),...pt(q*.2,q*.95),...pt(-q*.1,q*.8));g.stroke();
-  }
-  g.fillStyle='#33261a';g.beginPath();g.arc(x,y,6,0,Math.PI*2);g.fill();
+  const x0=lx+i*m,y0=j*m,x=x0+m/2,y=y0+m/2,q=m*.17;
+  g.lineWidth=2.4;g.beginPath();g.moveTo(x0,y0);g.lineTo(x0+m,y0+m);g.moveTo(x0+m,y0);g.lineTo(x0,y0+m);g.stroke();
+  g.lineWidth=3.2;for(const [u,v] of [[1,0],[-1,0],[0,1],[0,-1]]){g.beginPath();g.arc(x+u*q,y+v*q,q,0,Math.PI*2);g.stroke();}
+  g.fillStyle='#33261a';g.beginPath();g.arc(x,y,5,0,Math.PI*2);g.fill();
  }
  g.lineWidth=5;g.strokeStyle='#3b3024';for(let k=0;k<=6;k++){g.beginPath();g.moveTo(lx+k*m,0);g.lineTo(lx+k*m,512);g.stroke();g.beginPath();g.moveTo(lx,k*m);g.lineTo(lx+512,k*m);g.stroke();}
  // The window: pale daylit panes, a sash of six over six in a painted frame.
