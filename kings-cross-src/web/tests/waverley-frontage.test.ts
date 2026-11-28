@@ -459,3 +459,22 @@ test('wave 3 steps (R-wv1-d2, R-wv2-b3): stairs either side of a middle escalato
   assert.ok(src.fragmentShader.includes('steps-wall-pools-begin')&&src.vertexShader.includes('vStepsPool = stepsPool'),'the pools reach the wall');}
  finally{glow.setLevel(0);glow.dispose();}
 });
+
+test('wave 3 Balmoral (R-wv2-a, R-wv2-a2, R-wv2-b): the crown clears the near clock gable from Princes Street, a flagpole over it, a gallery round the dials, bays rising into their own gables',()=>{
+ const T=BALMORAL_LEVELS.tower,fr=frontageOf(),P=fr.P as number,{centre,along,back,half}=towerFrame(ringOf(data.balmoral.ring));
+ // the frozen wv-balmoral-east-end eye (tools/evidence.mjs): the sight line over the near gable's apex, carried on to the tower's axis
+ const eye=[70,17.86,-185];
+ const faces:[number[],number][]=[[[-back[0],-back[2]],half[1]],[[back[0],back[2]],half[1]],[[-along[0],-along[2]],half[0]],[[along[0],along[2]],half[0]]];
+ const [n,dist]=faces.sort((p,q)=>((q[0][0]*(eye[0]-centre[0])+q[0][1]*(eye[2]-centre[1])))-((p[0][0]*(eye[0]-centre[0])+p[0][1]*(eye[2]-centre[1]))))[0];
+ const apex=[centre[0]+n[0]*dist,P+T.gable,centre[1]+n[1]*dist],dA=Math.hypot(apex[0]-eye[0],apex[2]-eye[2]),dC=Math.hypot(centre[0]-eye[0],centre[1]-eye[2]);
+ const over=eye[1]+(apex[1]-eye[1])*dC/dA;
+ // (the 58 m top caps how high the crown can go: the old crown showed only its finial here, the line meeting the axis at about P+57)
+ assert.ok(over<=P+T.cornice+2.5&&P+T.dome-over>=1.5,`the sight line over the gable meets the axis at P+${(over-P).toFixed(1)}: the upper bell (to P+${T.dome}), lantern and finial show`);
+ assert.ok(T.lantern[1]-T.lantern[0]>=2.8,'an arcaded drum under the bell');
+ const v=positions(northStructure());
+ assert.ok(v.some(q=>q.y>P+T.top+3&&Math.hypot(q.x-centre[0],q.z-centre[1])<.2),'a flagpole over the finial');
+ // the gallery: stonework 0.8 m or more proud of the dial faces at the corbel table
+ assert.ok(v.some(q=>Math.abs(q.y-(P+T.corbel+1.02))<.1&&Math.abs((q.x-centre[0])*n[0]+(q.z-centre[1])*n[1])>dist+.8),'a gallery round the dials');
+ const bays=fr.hotel.bayGables as {apex:number}[];assert.ok(bays.length>=2,`${bays.length} bay gables`);
+ for(const b of bays)assert.ok(b.apex>P+BALMORAL_LEVELS.gable,'each bay rises over the roofline gables');
+});

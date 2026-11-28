@@ -169,7 +169,7 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
  // balustrades either side of the escalators: glass panel and a black handrail, following the flight's pitch
  // R-wv1-d2: a pair of escalators in the middle, so a balustrade on either side and one down the middle between them
  for(const fl of flights)for(const t of [S.stairs[0][1]+.01,(S.escalator[0]+S.escalator[1])/2,S.stairs[1][0]-.01]){
-  const a=f.at(fl.s0,t),b=f.at(fl.s1,t),n=50;
+  const a=f.at(fl.s0,t),b=f.at(fl.s1,t),n=4;// the pitch line is straight: four pieces follow the strip's slight curve in plan (50 cost 14,000 triangles)
   const pt=(p:Pt,y:number):V3=>[p[0],y,p[1]];
   glass.poly([pt(a,fl.y0),pt(b,fl.y1),pt(b,fl.y1+1.0),pt(a,fl.y0+1.0)],undefined,{normal:unit([-(b[1]-a[1]),0,b[0]-a[0]])});
   for(let k=0;k<n;k++){const p=f.at(fl.s0+(fl.s1-fl.s0)*k/n,t),q=f.at(fl.s0+(fl.s1-fl.s0)*(k+1)/n,t),y0=fl.y0+(fl.y1-fl.y0)*k/n+1.0,y1=fl.y0+(fl.y1-fl.y0)*(k+1)/n+1.0;

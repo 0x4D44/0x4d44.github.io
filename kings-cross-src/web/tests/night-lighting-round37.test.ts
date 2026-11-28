@@ -117,9 +117,10 @@ test('Balmoral cornice, gables up to the pediment tops, dormers and turret drums
   glow.setLevel(1);
   const sample = atticTrim(trim(shader(materials[1]!).fragmentShader));
   assert.deepEqual(sample, {
-    cornice: [244,194,113], pavilion: [[240,190,106],[221,171,95],[217,165,89],[216,164,88],[197,141,70],[173,116,55]],
+    // Waverley wave 3 re-pin: the warmer, pinker Balmoral stone and cornice albedo (BALMORAL_COLOURS) lift these by 1-4 levels
+    cornice: [248,196,116], pavilion: [[240,190,106],[221,171,95],[217,165,89],[216,164,88],[198,141,70],[173,116,55]],
     centre: [221,171,95], centreEdge: [221,171,95], dormer: [221,171,95], dormerPediment: [238,204,145],
-    dormerPitch: [216,162,84], pane: [222,171,90], eastDrum: [222,173,97], westDrum: [202,147,74],
+    dormerPitch: [216,162,84], pane: [222,171,90], eastDrum: [222,173,97], westDrum: [203,147,74],
   });
 });
 
