@@ -25,9 +25,8 @@ export const WAVERLEY_SOUTH_WALL={
  floor:12,slab:20,
  /** The wall fades into the ground over this many metres at each end. */
  taper:10,
- /** Parapet over the terrace: 1.0 m high, 0.35 m thick, under a cope 0.2 m deep projecting 0.12 m; pieces of the face about 4 m;
-  *  a pilaster 0.8 m wide and 0.22 m proud every second piece (R-wv1-b2: the coursed sandstone wall divided into bays). ASSUMED sizes. */
- parapet:1,parapetDepth:.35,piece:4,cope:.2,copeOut:.12,pilaster:.8,pilasterOut:.22,pilasterEvery:2,
+ /** Parapet over the terrace: 1.0 m high, 0.35 m thick, under a cope 0.2 m deep projecting 0.12 m; pieces of the face about 4 m. ASSUMED. */
+ parapet:1,parapetDepth:.35,piece:4,cope:.2,copeOut:.12,
  /** The paved apron in front of the wall, out toward the tracks, stopping this far short of a track's centre line (m); at most `apron`. */
  trackClear:2.4,apron:25,
 } as const;
@@ -59,7 +58,7 @@ export const SOUTH_WALL_PAVING=[.32,.32,.31] as const;
 export function southWallBatches(ground:Pick<Terrain,'heightAt'>,cutouts:readonly (readonly Pt[])[],tracks:readonly (readonly [Pt,Pt])[]=[]):{wall:Batch;paving:Batch}{
  const W=WAVERLEY_SOUTH_WALL,b=new Batch(),pv=new Batch({colored:true,uv:false}),y0=WAVERLEY_LEVELS.ground,L=W.line,grey=[...SOUTH_WALL_PAVING] as [number,number,number];
  const trackDist=(p:Pt):number=>{let best=Infinity;for(const [a,c]of tracks){const dx=c[0]-a[0],dz=c[1]-a[1],l=dx*dx+dz*dz,t=l?Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dz)/l)):0;best=Math.min(best,Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dz));}return best;};
- let along=0,n0=0;
+ let along=0;
  for(let i=0;i+1<L.length;i++){
   const a=L[i],c=L[i+1],len=Math.hypot(c[0]-a[0],c[1]-a[1]),u:Pt=[(c[0]-a[0])/len,(c[1]-a[1])/len],n:Pt=[-u[1],u[0]],k=Math.max(1,Math.round(len/W.piece)),pl=len/k,rotY=Math.atan2(-u[1],u[0]);
   for(let j=0;j<k;j++,along+=pl){
@@ -74,12 +73,11 @@ export function southWallBatches(ground:Pick<Terrain,'heightAt'>,cutouts:readonl
    const q0=back(p0,W.parapetDepth),q1=back(p1,W.parapetDepth);
    b.poly([[q1[0],top,q1[1]],[q0[0],top,q0[1]],[q0[0],tp,q0[1]],[q1[0],tp,q1[1]]],[[along+pl,top],[along,top],[along,tp],[along+pl,tp]],{normal:[n[0],0,n[1]]});
    // The cope along the parapet's top, projecting both sides.
-   const cm=back(m,W.parapetDepth/2);b.box([cm[0],tp+W.cope/2,cm[1]],[pl+.02,W.cope,W.parapetDepth+2*W.copeOut],{rotY,skip:['-y']});
-   // A pilaster every pilasterEvery pieces, from the floor to under the cope.
-   if((n0++)%W.pilasterEvery===0){const pc=back(p0,-W.pilasterOut/2);b.box([pc[0],(y0+tp)/2,pc[1]],[W.pilaster,tp-y0,W.pilasterOut],{rotY,skip:['-y','+y']});}
+   const cm=back(m,W.parapetDepth/2);b.box([cm[0],tp+W.cope/2,cm[1]],[pl+.02,W.cope,W.parapetDepth+2*W.copeOut],{rotY,skip:['-y','+x','-x']});
+   // The pilasters are in the wall's map (waverley-station-textures.ts ashlar: one every 7.2 m), not geometry (round 3: the triangle cap).
    // The terrace's paving behind the parapet, and the apron in front of the wall out toward the tracks.
    pv.poly([[q0[0],top,q0[1]],[q1[0],top,q1[1]],[s1[0],top,s1[1]],[s0[0],top,s0[1]]],undefined,{normal:[0,1,0],color:grey});
-   const reach=Math.max(0,Math.min(W.apron,trackDist(m)-W.trackClear-W.pilasterOut));
+   const reach=Math.max(0,Math.min(W.apron,...[p0,m,p1].map(q=>trackDist(q)-W.trackClear)));
    if(reach>.5){const f0=back(p0,-reach),f1=back(p1,-reach),ya=y0+.02;pv.poly([[f0[0],ya,f0[1]],[f1[0],ya,f1[1]],[p1[0],ya,p1[1]],[p0[0],ya,p0[1]]],undefined,{normal:[0,1,0],color:grey});}
   }
  }

@@ -8,7 +8,8 @@
 //  flags      the platform paving: smooth light-grey slabs 0.6 m square, a little varied in tone, fine pale joints, no stains (R-wv1-b,
 //             R-wv1-b2: pale, even slabs; 600 mm flag ASSUMED). Round 5 took out the round stain blobs, which repeated down the platform.
 //  ashlar     the station's south retaining wall (waverley-south-wall.ts): buff sandstone in 0.45 m courses of 1.2 m blocks, staggered,
-//             fine darker joints and a little tone in each block (R-wv1-b2, b3: the buff coursed walls). Sizes ASSUMED from R-wv1-b2.
+//             fine darker joints and a little tone in each block, and a 0.8 m pilaster every 7.2 m, painted with a lit and a shaded
+//             edge (R-wv1-b2, b3: the buff coursed walls divided into bays). Sizes ASSUMED from R-wv1-b2.
 //  coursing   the platform wall under the coper: dark grey-brown weathered sandstone in 0.3 m courses of 0.9 m blocks, staggered, with the coper's
 //             shadow line along the top (R-wv1-b: the coursed face and the dark band under the overhanging coper). u along the face, v down
 //             from the coper (metres); course and block sizes ASSUMED from R-wv1-b against the 0.915 m platform.
@@ -21,7 +22,7 @@ export const WAVERLEY_STATION_TEXTURES={
  blister:{tile:[.4,.4],px:[96,96]},
  flags:{tile:[2.4,2.4],px:[256,256]},
  coursing:{tile:[1.8,1.2],px:[192,128]},
- ashlar:{tile:[2.4,.9],px:[256,96]},
+ ashlar:{tile:[7.2,.9],px:[768,96]},
 } as const satisfies Record<string,StationTextureSpec>;
 export type StationTextureName=keyof typeof WAVERLEY_STATION_TEXTURES;
 type Ctx=CanvasRenderingContext2D;
@@ -53,11 +54,15 @@ const PAINT:Record<StationTextureName,(g:Ctx,w:number,h:number)=>void>={
   g.strokeStyle='#acaea9';g.lineWidth=3;for(let i=0;i<=n;i++){g.beginPath();g.moveTo(i*s,0);g.lineTo(i*s,h);g.stroke();g.beginPath();g.moveTo(0,i*s);g.lineTo(w,i*s);g.stroke();}
  },
  ashlar(g,w,h){
-  const random=rng(7310),rows=2,cols=2,ch=h/rows,cw=w/cols;
+  // Six 1.2 m blocks a course across the 7.2 m tile, two courses; then the pilaster, 0.8 m, on the tile's left edge.
+  const random=rng(7310),rows=2,cols=6,ch=h/rows,cw=w/cols,pw=w*.8/7.2;
   g.fillStyle='#8f8675';g.fillRect(0,0,w,h);
   for(let r=0;r<rows;r++)for(let c=-1;c<=cols;c++){const x=c*cw+(r%2?cw/2:0),t=random()*14-7;
    g.fillStyle=`rgb(${Math.round(176+t)},${Math.round(168+t)},${Math.round(152+t)})`;g.fillRect(x+1.5,r*ch+1.5,cw-3,ch-3);
    g.fillStyle='rgba(120,110,95,0.10)';g.fillRect(x+1.5,r*ch+ch*.6,cw-3,ch*.4-1.5);}
+  g.fillStyle='#bdb39d';g.fillRect(0,0,pw,h);g.fillStyle='#d2c9b4';g.fillRect(0,0,3,h);g.fillStyle='#6f6656';g.fillRect(pw-4,0,4,h);
+  g.fillStyle='rgba(60,52,40,0.35)';g.fillRect(pw,0,6,h);
+  g.fillStyle='#9a917f';for(let r=0;r<=rows;r++)g.fillRect(0,r*ch-1,pw,2);
  },
  coursing(g,w,h){
   // v = 0 (the canvas's bottom row, flipY) is the coper's underside: the shadow band first, then four 0.3 m courses of staggered 0.9 m

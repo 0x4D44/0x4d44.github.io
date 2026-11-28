@@ -30,7 +30,9 @@ export const WAVERLEY_FURNITURE={
  /** Column screens: 1.1 x 0.42 x 0.1 m, bottom 2.9 m up, back to back on the column's two faces along the platform, on every third column
   *  (offset from the signs'). ASSUMED, R-wv1-b. */
  screenWidth:1.1,screenHeight:.42,screenDepth:.1,screenBottom:2.9,screenEvery:3,
- /** A bench in every span: the structure benches every second span's middle; the others get one at their middle. ASSUMED, R-wv1-b2. */
+ /** More benches: the structure benches every second span's middle; one in four of the others gets one at its middle (R-wv1-b2's
+  *  density, held to the station's triangle cap: a bench is 180 triangles). ASSUMED. */
+ benchEvery:4,
  /** Kiosk: 2.6 m along the platform, 1.6 m across, 2.7 m high, one a platform in a span clear of the office by `kioskGap`. ASSUMED, R-wv1-b. */
  kioskLength:2.6,kioskDepth:1.6,kioskHeight:2.7,kioskGap:20,
  /** Gateline: this far in from the platform's concourse end (m), at an end within `gateReach` of the central block; cabinets 1.4 m long,
@@ -124,12 +126,14 @@ export function waverleyFurniturePlan(plan:WaverleyStationPlan,tracks:readonly T
  }
  // Benches: one at the middle of every span the structure left without one (it benches every second span), where the bench keeps the W1
  // envelope (1.7 m + half its length) and is clear of columns, offices, kiosks and gatelines.
- const taken=plan.benches.map(b=>[b.x,b.z] as Pt);
+ // Budget (station cap, round 3): one in every `benchEvery` of the spans that qualify.
+ const taken=plan.benches.map(b=>[b.x,b.z] as Pt);let eligible=0;
  for(const l of plan.lamps){
   const p:Pt=[l.x,l.z];
   if(!onPlatform(p)||trackDist(p)<F.envelope+S.benchLength/2||!clear(p,S.benchLength/2))continue;
   if(plan.columns.some(c=>Math.hypot(c.x-p[0],c.z-p[1])<S.benchLength/2+S.pedestalRadius+.3))continue;
   if(taken.some(q=>Math.hypot(q[0]-p[0],q[1]-p[1])<S.benchLength+.6))continue;
+  if((eligible++)%F.benchEvery!==0)continue;
   out.benches.push({x:p[0],z:p[1],rotY:l.rotY,ref:l.ref});taken.push(p);
  }
  return out;
@@ -152,29 +156,28 @@ export interface WaverleyFurnitureBatches {
 }
 export function waverleyFurnitureBatches(fp:WaverleyFurniturePlan):WaverleyFurnitureBatches{
  const F=WAVERLEY_FURNITURE,S=WAVERLEY_STRUCTURE,C=Object.fromEntries(Object.entries(WAVERLEY_FURNITURE_PAINT).map(([k,v])=>[k,rgb(v)])) as Record<keyof typeof WAVERLEY_FURNITURE_PAINT,Rgb>;
- const iron=rgb(WAVERLEY_PAINT.iron),green=rgb(WAVERLEY_PAINT.railing),overhead=new Batch({colored:true,uv:false}),fittings=new Batch({colored:true,uv:false}),globes=new Batch({colored:true,uv:false});
+ const green=rgb(WAVERLEY_PAINT.railing),overhead=new Batch({colored:true,uv:false}),fittings=new Batch({colored:true,uv:false}),globes=new Batch({colored:true,uv:false});
  const deck=WAVERLEY_LEVELS.platform,underGirder=S.platformGirderTop-S.platformGirderDepth;
  for(const [a,b]of fp.trays){
-  const len=Math.hypot(b[0]-a[0],b[1]-a[1]),rotY=Math.atan2(-(b[1]-a[1]),b[0]-a[0]),c:Pt=[(a[0]+b[0])/2,(a[1]+b[1])/2],y=F.trayBottom;
-  overhead.box([c[0],y+.01,c[1]],[len,.02,F.trayWidth],{rotY,color:C.tray});
-  for(const s of [-1,1]){const o=s*F.trayWidth/2,dx=Math.sin(rotY)*o,dz=Math.cos(rotY)*o;overhead.box([c[0]+dx,y+F.trayLip/2,c[1]+dz],[len,F.trayLip,.02],{rotY,color:C.tray,skip:['-y']});}
-  const n=Math.max(1,Math.round(len/F.trayHanger));
-  for(let k=0;k<=n;k++){const q:Pt=[a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n];overhead.box([q[0],(y+F.trayLip+underGirder)/2,q[1]],[.03,underGirder-y-F.trayLip,.03],{color:iron,skip:['+y','-y']});}
+  // The tray as seen from the platform: its underside, one quad (round 3, the station's triangle cap: lips and hangers dropped).
+  const len=Math.hypot(b[0]-a[0],b[1]-a[1]),n:Pt=[-(b[1]-a[1])/len*F.trayWidth/2,(b[0]-a[0])/len*F.trayWidth/2],y=F.trayBottom;
+  overhead.poly([[a[0]+n[0],y,a[1]+n[1]],[b[0]+n[0],y,b[1]+n[1]],[b[0]-n[0],y,b[1]-n[1]],[a[0]-n[0],y,a[1]-n[1]]],undefined,{facing:[0,-1,0],color:C.tray});
  }
- for(const cl of fp.clusters)for(const [x,z]of cl.heads){
+ for(const cl of fp.clusters){
   const g0=deck+F.globeBottom,g1=g0+2*F.globeRadius,s0=g1-.04,s1=s0+F.shadeHeight;
-  // A globe (a six-sided drum, capped below) under a six-sided pale metal shade (R-wv1-b2: silver housings); their tops are hidden, so left open.
-  frustum(globes,x,z,F.globeRadius*.7,F.globeRadius,g0,g1,6,C.globe,true,false);frustum(overhead,x,z,F.shadeRadius,.05,s0,s1,6,C.shade,false,false);
-  overhead.box([x,(s1+F.trayBottom)/2,z],[.02,F.trayBottom-s1,.02],{color:C.shade,skip:['+y','-y']});
+  // Each pendant a three-sided globe (capped below) under a three-sided pale metal shade (R-wv1-b2: silver housings), tops hidden; one
+  // hanger, a single quad, for the cluster. Low-poly for the station's triangle cap (round 3): 13 triangles a pendant.
+  for(const [x,z]of cl.heads){frustum(globes,x,z,F.globeRadius*.7,F.globeRadius,g0,g1,3,C.globe,true,false);frustum(overhead,x,z,F.shadeRadius,.05,s0,s1,3,C.shade,false,false);}
+  const [h0,h1]=[cl.heads[0],cl.heads.at(-1)!];overhead.poly([[h0[0],s1-.02,h0[1]],[h1[0],s1-.02,h1[1]],[h1[0],F.trayBottom,h1[1]],[h0[0],F.trayBottom,h0[1]]],undefined,{color:C.shade});
  }
  for(const s of fp.columnScreens){
   const d=alongOf(s.rotY),y=deck+F.screenBottom+F.screenHeight/2,off=S.shaftRadius+F.screenDepth/2+.02;
   for(const sg of [-1,1]){
-   const c:V3=[s.x+d[0]*off*sg,y,s.z+d[1]*off*sg];fittings.box(c,[F.screenWidth,F.screenHeight,F.screenDepth],{rotY:s.rotY,color:C.screen});
-   for(const k of [-1,1])fittings.box([c[0]+d[0]*(F.screenDepth/2+.004)*sg,y+k*.08,c[2]+d[1]*(F.screenDepth/2+.004)*sg],[F.screenWidth*.86,.07,.008],{rotY:s.rotY,color:C.amber,skip:['+y','-y','+x','-x']});
+   const c:V3=[s.x+d[0]*off*sg,y,s.z+d[1]*off*sg];fittings.box(c,[F.screenWidth,F.screenHeight,F.screenDepth],{rotY:s.rotY,color:C.screen,skip:['+y',sg>0?'-z':'+z']});
+   // The amber text: one band on the outward face (round 3: two lines and the bracket dropped for the triangle cap).
+   const o=F.screenDepth/2+.004,q:V3=[c[0]+d[0]*o*sg,y,c[2]+d[1]*o*sg],h=F.screenWidth*.43,v=.09,ax=Math.cos(s.rotY),az=-Math.sin(s.rotY);
+   fittings.poly([[q[0]-ax*h,y-v,q[2]-az*h],[q[0]+ax*h,y-v,q[2]+az*h],[q[0]+ax*h,y+v,q[2]+az*h],[q[0]-ax*h,y+v,q[2]-az*h]],undefined,{facing:[d[0]*sg,0,d[1]*sg],color:C.amber});
   }
-  // The bracket: a band round the column under the screens.
-  fittings.box([s.x,y-F.screenHeight/2-.04,s.z],[2*S.shaftRadius+.04,.08,2*S.shaftRadius+.04],{rotY:s.rotY,color:iron});
  }
  for(const k of fp.kiosks){
   // A booth as R-wv1-b's police office: a pale rendered block, a navy fascia band, a roof edge overhanging 0.12 m, blue-framed glazing
@@ -197,9 +200,10 @@ export function waverleyFurnitureBatches(fp:WaverleyFurniturePlan):WaverleyFurni
  }
  for(const [a,b]of fp.railings){
   const len=Math.hypot(b[0]-a[0],b[1]-a[1]),d:Pt=[(b[0]-a[0])/len,(b[1]-a[1])/len],rotY=Math.atan2(-d[1],d[0]),y0=deck,y1=deck+S.railHeight,at=(s:number):Pt=>[a[0]+d[0]*s,a[1]+d[1]*s];
-  for(const y of [y0+.12,y1-.03]){const c=at(len/2);fittings.box([c[0],y,c[1]],[len,.05,.04],{rotY,color:green});}
-  for(let s=0;s<=len+1e-6;s+=S.railPost){const c=at(Math.min(s,len));fittings.box([c[0],(y0+y1)/2,c[1]],[.06,S.railHeight,.06],{rotY,color:green,skip:['-y']});}
-  for(let s=S.railBar;s<len;s+=S.railBar){const c=at(s);fittings.box([c[0],(y0+.12+y1-.03)/2,c[1]],[.018,y1-.03-y0-.12,.018],{rotY,color:green,skip:['+y','-y']});}
+  // Rails, posts, and the bars as one dark-green infill panel, both faces (round 3: the station's triangle cap).
+  for(const y of [y0+.12,y1-.03]){const c=at(len/2);fittings.box([c[0],y,c[1]],[len,.05,.04],{rotY,color:green,skip:['+x','-x','-y']});}
+  for(let s=0;s<=len+1e-6;s+=S.railPost){const c=at(Math.min(s,len));fittings.box([c[0],(y0+y1)/2,c[1]],[.06,S.railHeight,.06],{rotY,color:green,skip:['-y','+y']});}
+  const panel:V3[]=[[a[0],y0+.14,a[1]],[b[0],y0+.14,b[1]],[b[0],y1-.05,b[1]],[a[0],y1-.05,a[1]]];fittings.poly(panel,undefined,{color:green});fittings.poly([...panel].reverse(),undefined,{color:green});
  }
  return {overhead,globes,fittings};
 }

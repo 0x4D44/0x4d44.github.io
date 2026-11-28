@@ -9,7 +9,7 @@ import {southWallBatches,SOUTH_WALL_PAVING,WAVERLEY_SOUTH_WALL} from '../src/wav
 import * as THREE from 'three';
 import type {Pt} from '../../core/geo.ts';
 import {buildWaverleyStation,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_STATION_ROOF_ID,waverleyStationRoof} from '../src/waverley-station.ts';
-import {waverleyRailPieces,waverleyStationPlan,WAVERLEY_STRUCTURE} from '../src/waverley-station-structure.ts';
+import {waverleyRailPieces,waverleyStationPlan,waverleyStructureBatches,WAVERLEY_STRUCTURE} from '../src/waverley-station-structure.ts';
 import {clusterPoolAt,lightClusterPools,waverleyFurnitureBatches,waverleyFurniturePlan,WAVERLEY_CLUSTER_POOL,WAVERLEY_FURNITURE} from '../src/waverley-furniture.ts';
 import {WAVERLEY_STATION_TEXTURES} from '../src/waverley-station-textures.ts';
 import {WAVERLEY_LEVELS} from '../src/waverley-mesh.ts';
@@ -117,8 +117,9 @@ test('S3 south wall (round 2): buff sandstone with pilasters and a cope, a paved
  const raw=createTerrain(json('waverley-terrain.json') as TerrainFile),ground=waverleyGround(data,raw),W=WAVERLEY_SOUTH_WALL;
  assert.ok(W.line[0][0]>=90,'the west end stays out of wv-roof-from-north-bridge (round 2: a block at its left edge)');
  const {wall,paving}=southWallBatches(ground,WAVERLEY_ROOF_CUTOUTS,tracks);
- // Face and parapet back (2 quads), cope (5 faces), and a pilaster (4 faces) on every second piece: more than the bare face's 4 triangles a piece.
- const pieces=paving.triangles/4;assert.ok(pieces>40,`${pieces} pieces`);assert.ok(wall.triangles>=pieces*(4+10)+(pieces/2)*8-8,`${wall.triangles} wall triangles`);
+ // Face and parapet back (2 quads) and the cope (3 faces) a piece; the pilasters are in the map, one every 7.2 m tile (round 3: triangle cap).
+ const pieces=paving.triangles/4;assert.ok(pieces>40,`${pieces} pieces`);assert.ok(wall.triangles>=pieces*(4+6)-8,`${wall.triangles} wall triangles`);
+ assert.ok(wall.triangles<=pieces*12,'no pilaster geometry');assert.equal(WAVERLEY_STATION_TEXTURES.ashlar.tile[0],7.2);
  // The paving is dark grey, never the earth's brown; the apron stays off the track beds.
  assert.ok(SOUTH_WALL_PAVING.every(c=>Math.abs(c-SOUTH_WALL_PAVING[0])<.03&&c<.4));
  for(let i=0;i<paving.positions.length;i+=3){const p:Pt=[paving.positions[i],paving.positions[i+2]];if(paving.positions[i+1]<0)assert.ok(trackDist(p)>=W.trackClear-1e-6,`apron at ${p}`);}
@@ -129,4 +130,12 @@ test('S3 south wall (round 2): buff sandstone with pilasters and a cope, a paved
   assert.ok(c.r>.6&&c.g>.55&&c.b>.5&&c.r-c.b<.15,`wall colour ${h.toString(16)} is buff, not brown`);
   assert.ok(st.platforms.getObjectByName('waverley-south-wall-paving'));
  }finally{st.dispose();}
+});
+
+test('S4 budget (round 3): the fit-out adds at most 6,500 triangles to the station over the structure it replaces',()=>{
+ const E={clusters:[],trays:[],columnScreens:[],benches:[],kiosks:[],gates:[],railings:[]},b=waverleyFurnitureBatches({...E,...fp,benches:[]});
+ const S=WAVERLEY_STRUCTURE,none={...plan,lamps:[],benches:[],signs:[],screens:[],columns:[],railings:[],offices:[],spans:[],gutters:[],purlins:[],outline:[],holes:[],cutouts:[],edgeGirders:[]};
+ const cones=waverleyStructureBatches({...none,lamps:plan.lamps}).ironwork.triangles,benches=waverleyStructureBatches({...none,benches:fp.benches}).fittings.triangles;
+ const added=b.overhead.triangles+b.globes.triangles+b.fittings.triangles+benches-cones;
+ assert.ok(added<=6500,`${added} triangles added`);assert.ok(S.benchLength>0);
 });
