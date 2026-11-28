@@ -17,6 +17,7 @@ export {CITY_HAZE,cityHazeGrade} from './waverley-city-ground.ts';
 import {Streets,shopBand,shopTexture} from './waverley-city-shops.ts';
 import {caltonCrag,nelsonMonument,nationalColumns,castleWalls,obelisk,stGilesCrown,governorsHouse,stoneShell,stonePyramid,crocketedPinnacle,scottArches,scottStatue,MONUMENT_OMIT_IDS,GOVERNORS_HOUSE,CASTLE_CRAG} from './waverley-city-monuments.ts';
 import {unpackWaverleyScene} from '../../core/waverley-data.ts';
+import {PARK_AIR} from './waverley-backdrop.ts';
 import {WAVERLEY_STEPS_ROOF_ID} from './waverley-station.ts';
 import sceneFile from './data/waverley-scene.json' with {type:'json'};
 import data from './data/waverley-city.json' with {type:'json'};
@@ -104,17 +105,23 @@ export const inCastle=([x,z]:Pt):boolean=>{const [x0,x1,z0,z1]=CASTLE_CRAG.box;r
  *  Castle's box (CASTLE_CRAG.box, eased over CASTLE_AIR.edge m) has its fog depth scaled by CASTLE_AIR.depth. ASSUMED. Its monuments batch
  *  (the curtain walls) also takes CASTLE_TONE.walls there. */
 export const CASTLE_AIR={depth:.35,edge:12} as const;
-/** W4 C6: outside the Castle's box the same patch grades the fog depth up with distance (waverley-city-ground.ts CITY_HAZE). */
-export function castleAir<M extends THREE.Material>(m:M):M{
- const before=m.onBeforeCompile,key=m.customProgramCacheKey(),[x0,x1,z0,z1]=CASTLE_CRAG.box.map(v=>v.toFixed(1)),e=CASTLE_AIR.edge.toFixed(1);
+/** W4 C6: on the fabric and monuments (kind 'fabric') the same patch grades the fog depth up with distance outside the Castle's box
+ *  (waverley-city-ground.ts CITY_HAZE). The ground (kind 'ground': the terrain, its cover, the crags) is not graded (round 1 of wave 4:
+ *  graded, the Salisbury Crags' north end inside the extent went to a pale card in wv-north-bridge-west); instead the ground east and
+ *  south of HOLYROOD_AIR's corner (eased over its `edge` m) veils as the park beyond the extent does (waverley-backdrop.ts PARK_AIR.depth),
+ *  so the crag reads as one dark mass across the extent's edge. ASSUMED corner (the foot of the Crags and Calton Road's south side). */
+export const HOLYROOD_AIR={x0:860,z0:380,edge:60,depth:PARK_AIR.depth} as const;
+export function castleAir<M extends THREE.Material>(m:M,kind:'ground'|'fabric'='ground'):M{
+ const before=m.onBeforeCompile,key=m.customProgramCacheKey(),[x0,x1,z0,z1]=CASTLE_CRAG.box.map(v=>v.toFixed(1)),e=CASTLE_AIR.edge.toFixed(1),H=HOLYROOD_AIR;
+ const outside=kind==='fabric'?'cityHazeGrade( vFogDepth )':`mix( 1.0, ${H.depth.toFixed(3)}, smoothstep( ${(H.x0-H.edge).toFixed(1)}, ${H.x0.toFixed(1)}, castleAirW.x ) * smoothstep( ${(H.z0-H.edge).toFixed(1)}, ${H.z0.toFixed(1)}, castleAirW.z ) )`;
  m.onBeforeCompile=(sh,r)=>{before.call(m,sh,r);
   sh.vertexShader=sh.vertexShader.replace('#include <common>',`#include <common>\n${CITY_HAZE_GLSL}`).replace('#include <fog_vertex>',`#include <fog_vertex>
 #ifdef USE_FOG
  { vec4 castleAirW = modelMatrix * vec4( transformed, 1.0 );
  float castleAirZone = smoothstep( ${x0}-${e}, ${x0}, castleAirW.x ) * ( 1.0 - smoothstep( ${x1}, ${x1}+${e}, castleAirW.x ) ) * smoothstep( ${z0}-${e}, ${z0}, castleAirW.z ) * ( 1.0 - smoothstep( ${z1}, ${z1}+${e}, castleAirW.z ) );
- vFogDepth *= mix( cityHazeGrade( vFogDepth ), ${CASTLE_AIR.depth.toFixed(3)}, castleAirZone ); }
+ vFogDepth *= mix( ${outside}, ${CASTLE_AIR.depth.toFixed(3)}, castleAirZone ); }
 #endif`);};
- m.customProgramCacheKey=()=>`${key}+castle-air`;
+ m.customProgramCacheKey=()=>`${key}+castle-air-${kind}`;
  return m;
 }
 /** ASSUMED: the Old Town (the blocks whose centre lies south of OLD_TOWN_Z, the ridge from the Castle to the Canongate) has crow-stepped
@@ -134,14 +141,14 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
  // a tall window and surround to each 3.0 x 3.6 m bay, materials.ts CITY_TEXTURES.stone), toned to Edinburgh's grey-buff sandstone
  // (R-wv3-c, -c3); the shades and the per-block variation are ASSUMED, not a facade survey.
  const style=options.style;
- const sandstone=cityMaterial('stone').clone() as THREE.MeshLambertMaterial;sandstone.color.setHex(style?.stone??WAVERLEY_CITY_STONE);sandstone.vertexColors=true;if(!style)castleAir(sandstone);
- const slate=material('slate').clone() as THREE.MeshLambertMaterial;slate.color.multiply(new THREE.Color(0xada99f));slate.vertexColors=true;if(!style)castleAir(slate);
+ const sandstone=cityMaterial('stone').clone() as THREE.MeshLambertMaterial;sandstone.color.setHex(style?.stone??WAVERLEY_CITY_STONE);sandstone.vertexColors=true;if(!style)castleAir(sandstone,'fabric');
+ const slate=material('slate').clone() as THREE.MeshLambertMaterial;slate.color.multiply(new THREE.Color(0xada99f));slate.vertexColors=true;if(!style)castleAir(slate,'fabric');
  slate.userData.snowRoof=true;
  const snowRoof:number[]=[];
  const wallWindowData:number[]=[];
  const buildings=new Batch({colored:true}),plainWalls=new Batch({colored:true}),buildingTops=new Batch({colored:true}),shops=new Batch(),streets=options.style?.streets??new Streets();
  const foot=ground.heightAt?(p:Pt)=>ground.heightAt!(p[0],p[1]):undefined;
- const ashlar=material('stone').clone() as THREE.MeshLambertMaterial;ashlar.color.setHex(style?.ashlar??WAVERLEY_CITY_ASHLAR);ashlar.vertexColors=true;if(!style)castleAir(ashlar);
+ const ashlar=material('stone').clone() as THREE.MeshLambertMaterial;ashlar.color.setHex(style?.ashlar??WAVERLEY_CITY_ASHLAR);ashlar.vertexColors=true;if(!style)castleAir(ashlar,'fabric');
  const omitted=new Set(options.omitBuildingIds??[]),buildingIds:string[]=[],heightBasis={OSM:0,LiDAR:0,ASSUMED:0};
  for(const b of city.buildings){
   if(omitted.has(b.id))continue;
@@ -343,7 +350,7 @@ export function buildWaverleyCityLandmarks(ground:Pick<Terrain,'rangeUnder'|'hei
  // the white marble statue under the Scott canopy, in the pale stone
  {const pl=data.scott.parts.find(p=>p.id==='way/445166835');if(pl)scottStatue(monuments,centre(ringOf(pl.ring)),sb+pl.height);}
  const house=scene().buildings.find(b=>b.id===GOVERNORS_HOUSE.id);governorsHouse(monuments,house,house?cityHeight(house).height:0,ground);
- const pale=material('stone').clone() as THREE.MeshLambertMaterial;pale.color.setHex(MONUMENT_STONE);pale.vertexColors=true;castleAir(pale);
+ const pale=material('stone').clone() as THREE.MeshLambertMaterial;pale.color.setHex(MONUMENT_STONE);pale.vertexColors=true;castleAir(pale,'fabric');
  add(group,monuments,pale,'waverley-city-monuments');
  // the Castle's crag (CASTLE_CRAG): bare dolerite, smooth-shaded, its tones in the vertex colours
  const rock=castleAir(new THREE.MeshLambertMaterial({vertexColors:true}));add(group,crag,rock,'waverley-castle-crag');

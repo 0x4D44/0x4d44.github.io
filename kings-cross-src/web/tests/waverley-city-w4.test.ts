@@ -7,7 +7,7 @@ import {buildWaverleyScene} from '../src/waverley-scene.ts';
 import {LEAF_PALETTE,LEAF_BREAKUP_KEY} from '../src/waverley-city-trees.ts';
 import {streetEdges,STREET_EDGE,STREET_PAINT,GROUND_COLOURS} from '../src/waverley-city-ground.ts';
 import {CRAG_AIR,PARK_AIR} from '../src/waverley-backdrop.ts';
-import {SCOTT_TIERS,SCOTT_GABLET,SCOTT_SOOT_KEY,WAVERLEY_SANDSTONE,CITY_HAZE,cityHazeGrade} from '../src/waverley-city.ts';
+import {SCOTT_TIERS,SCOTT_GABLET,SCOTT_SOOT_KEY,WAVERLEY_SANDSTONE,CITY_HAZE,cityHazeGrade,HOLYROOD_AIR} from '../src/waverley-city.ts';
 import {WAVERLEY_HAZE} from '../src/station-weather.ts';
 
 const scene=buildWaverleyScene({lighting:false});
@@ -65,12 +65,14 @@ test('W4 C5: the stone runs from honey to sooty grey-brown block by block: a thi
  assert.ok(dark.some(t=>t.rgb[0]/t.rgb[2]>=1.15));
 });
 
-test('W4 C6: the city\'s own materials grade their haze up with distance past CITY_HAZE.from m (never in the Castle\'s clearer air, never from high views)',()=>{
+test('W4 C6: the city\'s fabric, monuments and crowns grade their haze up with distance past CITY_HAZE.from m (never in the Castle\'s clearer air, never from high views); the ground does not, and veils as the park east of HOLYROOD_AIR',()=>{
  assert.deepEqual([...CITY_HAZE.fade],[...WAVERLEY_HAZE.fade],'fades out above the camera heights the haze itself does');
- for(const name of ['waverley-building-walls','waverley-building-ashlar','waverley-building-tops','waverley-ground-cover','waverley-tree-crowns']){
-  const o=scene.parts.buildings.getObjectByName(name) as THREE.Mesh;assert.ok(o,name);
-  const sh=compiled(o.material as THREE.Material,'lambert');assert.match(sh.vertexShader,/cityHazeGrade/,name);
- }
+ const fog=(name:string,root=scene.parts.buildings)=>{const o=root.getObjectByName(name) as THREE.Mesh;assert.ok(o,name);const v=compiled(o.material as THREE.Material,'lambert').vertexShader;return v.slice(v.indexOf('#include <fog_vertex>'));};
+ for(const name of ['waverley-building-walls','waverley-building-ashlar','waverley-building-tops','waverley-city-monuments','waverley-tree-crowns'])assert.match(fog(name),/cityHazeGrade\( vFogDepth \)/,name);
+ // round 1: graded, the Crags' north end inside the extent went pale in wv-north-bridge-west
+ for(const [name,root] of [['waverley-ground-cover',scene.parts.buildings],['waverley-ground',scene.parts.terrain]] as const){const f=fog(name,root);
+  assert.doesNotMatch(f,/cityHazeGrade\( vFogDepth \)/,name);assert.match(f,new RegExp(`mix\\( 1\\.0, ${HOLYROOD_AIR.depth.toFixed(3)}`),name);}
+ assert.equal(HOLYROOD_AIR.depth,PARK_AIR.depth);
  // the grade itself: none near, CITY_HAZE.boost more at and past CITY_HAZE.to
  assert.equal(cityHazeGrade(CITY_HAZE.from-1,0),1);assert.ok(Math.abs(cityHazeGrade(CITY_HAZE.to+100,0)-(1+CITY_HAZE.boost))<1e-9);assert.equal(cityHazeGrade(2000,400),1);
 });
