@@ -1,0 +1,55 @@
+// W3 city C3 (wave 2): Princes Street Gardens' castle bank as one canopy, lumpy crowns in mixed greens, trunks with mass
+// (web/src/waverley-city-trees.ts, the drawing in waverley-city-ground.ts).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import {buildWaverleyScene} from '../src/waverley-scene.ts';
+import {LANDUSE,Footprints,placeTrees,GARDEN_BANK,slopeOf} from '../src/waverley-city-ground.ts';
+import {crownGeometry,LEAF_PALETTE,trunkRadius} from '../src/waverley-city-trees.ts';
+import {unpackWaverleyScene} from '../../core/waverley-data.ts';
+import sceneFile from '../src/data/waverley-scene.json' with {type:'json'};
+
+const data=unpackWaverleyScene(sceneFile);
+const scene=buildWaverleyScene({lighting:false});
+test.after(()=>scene.dispose());
+const pip=(x:number,z:number,p:readonly (readonly number[])[])=>{let y=false;for(let i=0,j=p.length-1;i<p.length;j=i++)if((p[i][1]>z)!==(p[j][1]>z)&&x<(p[j][0]-p[i][0])*(z-p[i][1])/(p[j][1]-p[i][1])+p[i][0])y=!y;return y;};
+
+test('the castle bank of West Princes Street Gardens is one continuous canopy (R-wv3-a), the flat lawns stay open',()=>{
+ const trees=placeTrees(scene.terrain,new Footprints([...data.buildings,...data.roofs].map(b=>b.outer)));
+ const ring=LANDUSE.areas.grass.find(rs=>pip(...GARDEN_BANK.at,rs[0]))![0],t=scene.terrain;
+ const bank=(x:number,z:number)=>pip(x,z,ring)&&slopeOf(t,x,z)>=GARDEN_BANK.minSlope+4&&t.heightAt(x,z+2)>t.heightAt(x,z-2)&&Math.abs(t.heightAt(x,z)+.2)>2;
+ let on=0,covered=0;
+ for(let x=-900;x<-300;x+=5)for(let z=100;z<330;z+=5)if(bank(x,z)){on++;if(trees.some(q=>Math.hypot(q.x-x,q.z-z)<=q.crown+.5))covered++;}
+ assert.ok(on>300,`${on} bank samples`);assert.ok(covered/on>.8,`${(100*covered/on).toFixed(0)}% of the bank under a crown`);
+ // the lawn north of the railway keeps its specimen trees only
+ const lawn=trees.filter(q=>q.kind==='wood'&&pip(q.x,q.z,ring)&&q.z<100);assert.ok(lawn.length<40,`${lawn.length} wood trees on the Princes Street side`);
+});
+
+test('a mapped crown is three lobes inside the unit sphere: a lumpy outline, not one ball',()=>{
+ const g=crownGeometry(3),p=g.getAttribute('position');assert.equal(p.count/3,60);
+ let out=0;for(let i=0;i<p.count;i++){const r=Math.hypot(p.getX(i),p.getZ(i));assert.ok(r<=1+1e-6&&Math.abs(p.getY(i))<=1+1e-6);if(r<.75)out++;}
+ assert.ok(out>10,'the outline dips between the lobes');g.dispose();
+ const crowns=scene.parts.buildings.getObjectByName('waverley-tree-crowns') as THREE.InstancedMesh;
+ assert.equal(crowns.geometry.getAttribute('position').count,180);
+ // non-uniform: most crowns are wider one way than the other, and some lean
+ const m=new THREE.Matrix4(),s=new THREE.Vector3(),q=new THREE.Quaternion(),v=new THREE.Vector3();let oval=0,lean=0;
+ for(let i=0;i<crowns.count;i++){crowns.getMatrixAt(i,m);m.decompose(v,q,s);if(Math.abs(s.x-s.z)>.03*Math.max(s.x,s.z))oval++;if(Math.abs(new THREE.Euler().setFromQuaternion(q,'YXZ').x)>.03)lean++;}
+ assert.ok(oval>crowns.count*.6&&lean>crowns.count*.3,`${oval} oval, ${lean} leaning of ${crowns.count}`);
+});
+
+test('the leaves are a mixed palette: fresh, mid, dark, olive, blue-green and the odd copper beech, in their shares',()=>{
+ const crowns=scene.parts.buildings.getObjectByName('waverley-tree-crowns') as THREE.InstancedMesh,c=new THREE.Color(),seen=new Set<number>();
+ const lin=LEAF_PALETTE.map(e=>new THREE.Color().setRGB(e.rgb[0],e.rgb[1],e.rgb[2],THREE.SRGBColorSpace));
+ for(let i=0;i<crowns.count;i++){crowns.getColorAt(i,c);let best=0,bd=Infinity;lin.forEach((l,k)=>{const r=c.r/l.r,d=Math.abs(c.g/l.g-r)+Math.abs(c.b/l.b-r);if(d<bd){bd=d;best=k;}});seen.add(best);}
+ assert.equal(seen.size,LEAF_PALETTE.length,'every tone in use');
+ assert.ok(Math.abs(LEAF_PALETTE.reduce((s,e)=>s+e.share,0)-1)<1e-9);
+});
+
+test('trunks have mass: four sides, some 0.5-0.8 m across on a 10-14 m tree',()=>{
+ const trunks=scene.parts.buildings.getObjectByName('waverley-tree-trunks') as THREE.InstancedMesh;
+ assert.equal(trunks.geometry.index!.count/3,8);
+ assert.ok(2*trunkRadius(10)>=.5&&2*trunkRadius(14)<=.97);
+ const m=new THREE.Matrix4(),s=new THREE.Vector3(),q=new THREE.Quaternion(),v=new THREE.Vector3();let thick=0;
+ for(let i=0;i<trunks.count;i++){trunks.getMatrixAt(i,m);m.decompose(v,q,s);if(s.x>=.25)thick++;}
+ assert.ok(thick>trunks.count/2,`${thick} of ${trunks.count} trunks at least 0.5 m across`);
+});
