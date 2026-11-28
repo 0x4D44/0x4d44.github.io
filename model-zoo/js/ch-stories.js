@@ -481,11 +481,13 @@ Zoo.chapter("stories", ["stories", "detect", "books"], function (el, data) {
           h("td", { class: "num", text: r.n_docs == null ? "–" : String(r.n_docs) })]
           .concat(cols.map(function (c) { return h("td", { class: "num", text: pc(r[c[0]]) }); })));
       }))])]));
+    var lower = rows.filter(function (r) { return r.documents != null && r.n_docs > 1 && r.documents < r.with_nonfiction - 0.05; });
     el.appendChild(h("p", { class: "note", text: "Each detector is trained on every text of the sections above (the first on the free stories and the human texts only) and scores every passage here; " +
       "there are no human texts in the library, so this counts only what each one misses. “Unlabelled” is writing whose model nobody recorded. " +
       "“Whole documents” judges each file on every one of its passages, not just the sample, with the last detector: a file is called AI when its passages’ log-odds average above even. " +
       "One passage is a noisy witness and a file of ten is judged on all ten, so most models’ files are caught more often than their passages. " +
-      "Where the passages split close to even (Fable 5.2, Sonnet 4.5’s scripts, the unlabelled non-fiction) the file verdict can land lower. Where a model has one file (Claude Opus 3, Sonnet 3.5), that column is one verdict." }));
+      (lower.length ? "For " + lower.map(function (r) { return nm(r.model) + "’s " + (FORM[r.form] || r.form); }).join(" and ") + " the files fare worse than the passages: each file counts once, however long it is. " : "") +
+      "Where a model has one file (Claude Opus 3, Sonnet 3.5), that column is one verdict." }));
     var nfr = rows.filter(function (r) { return r.form === "non-fiction"; });
     if (nfr.length) el.appendChild(h("p", { class: "note", text: "Fiction is easy for it once it has seen matched texts. Non-fiction is harder. Before it learned from the Wikipedia and news sets it called " +
       nfr.map(function (r) { return pc(r.matched) + " of " + nm(r.model) + "’s"; }).join(", ") + " passages AI; after, " +
@@ -517,10 +519,11 @@ Zoo.chapter("stories", ["stories", "detect", "books"], function (el, data) {
       var U = (BK.unknown || []).filter(function (u) { return u.n >= 20; });
       if (U.length) {
         var cl = U.filter(function (u) { return u.claude_share >= 0.5; }).length;
-        el.appendChild(h("p", { class: "note", text: "Of the " + U.length + " unlabelled collections, the test calls " + cl + " mostly Claude. " +
-          "It names models with confidence it has not earned: one collection dated " + (U.filter(function (u) { return u.top === "claude-opus-4.5" && u.date < "2025.11.24"; })
-            .map(function (u) { return u.date.replace(/\./g, "-") + " is put down to Claude Opus 4.5 in " + pc(u.top_share) + " of its passages, though that model came out on 24 November 2025. " +
-              "It shares its subject with a later Opus 4.5 collection, and subject is what the guess followed."; })[0] || "") }));
+        var early = U.filter(function (u) { return u.top === "claude-opus-4.5" && u.date < "2025.11.24"; })[0];
+        el.appendChild(h("p", { class: "note", text: (U.length === 1 ? "Of the one unlabelled collection left, the test calls it mostly " + (cl ? "Claude" : "not Claude") + ". " :
+          "Of the " + U.length + " unlabelled collections, the test calls " + cl + " mostly Claude. ") +
+          (early ? "It names models with confidence it has not earned: one collection dated " + early.date.replace(/\./g, "-") + " is put down to Claude Opus 4.5 in " + pc(early.top_share) +
+            " of its passages, though that model came out on 24 November 2025. It shares its subject with a later Opus 4.5 collection, and subject is what the guess followed." : "") }));
       }
     }
 

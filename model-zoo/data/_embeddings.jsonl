@@ -128,3 +128,20 @@
 {"n": 1, "tokens": 383, "cost": 7.66e-06, "for": "detect"}
 {"n": 65, "tokens": 23498, "cost": 0.00046996000000000006}
 {"n": 6, "tokens": 2044, "cost": 4.088e-05, "for": "detect"}
+{"n": 100, "tokens": 34837, "cost": 0.0006967400000000001, "for": "books"}
+{"n": 100, "tokens": 34794, "cost": 0.00069588, "for": "books"}
+{"n": 100, "tokens": 34632, "cost": 0.00069264, "for": "books"}
+{"n": 100, "tokens": 35832, "cost": 0.0007166399999999999, "for": "books"}
+{"n": 100, "tokens": 35628, "cost": 0.0007125600000000001, "for": "books"}
+{"n": 100, "tokens": 35557, "cost": 0.00071114, "for": "books"}
+{"n": 100, "tokens": 35243, "cost": 0.00070486, "for": "books"}
+{"n": 100, "tokens": 35662, "cost": 0.00071324, "for": "books"}
+{"n": 100, "tokens": 35384, "cost": 0.00070768, "for": "books"}
+{"n": 100, "tokens": 35659, "cost": 0.0007131800000000001, "for": "books"}
+{"n": 100, "tokens": 35957, "cost": 0.00071914, "for": "books"}
+{"n": 100, "tokens": 35837, "cost": 0.00071674, "for": "books"}
+{"n": 100, "tokens": 36149, "cost": 0.00072298, "for": "books"}
+{"n": 100, "tokens": 35617, "cost": 0.00071234, "for": "books"}
+{"n": 100, "tokens": 35780, "cost": 0.0007156, "for": "books"}
+{"n": 100, "tokens": 36469, "cost": 0.00072938, "for": "books"}
+{"n": 73, "tokens": 27575, "cost": 0.0005515, "for": "books"}

@@ -1,7 +1,7 @@
 {
- "generated": "2026-11-27T23:06:06Z",
- "n_passages": 1496,
- "n_files": 431,
+ "generated": "2026-11-28T23:02:55Z",
+ "n_passages": 1348,
+ "n_files": 379,
  "n_labelled": 1328,
  "detector": [
   {
@@ -11,7 +11,7 @@
    "n_docs": 3,
    "plain": 0.2558,
    "matched": 0.5581,
-   "with_nonfiction": 0.3023,
+   "with_nonfiction": 0.3488,
    "documents": 0.3333
   },
   {
@@ -21,7 +21,7 @@
    "n_docs": 3,
    "plain": 0.2558,
    "matched": 0.5581,
-   "with_nonfiction": 0.3023,
+   "with_nonfiction": 0.3488,
    "documents": 0.3333
   },
   {
@@ -31,7 +31,7 @@
    "n_docs": 1,
    "plain": 0.0167,
    "matched": 0.2,
-   "with_nonfiction": 0.3833,
+   "with_nonfiction": 0.3917,
    "documents": 0.0
   },
   {
@@ -41,7 +41,7 @@
    "n_docs": 1,
    "plain": 0.0167,
    "matched": 0.2,
-   "with_nonfiction": 0.3833,
+   "with_nonfiction": 0.3917,
    "documents": 0.0
   },
   {
@@ -51,7 +51,7 @@
    "n_docs": 9,
    "plain": 0.2734,
    "matched": 0.9453,
-   "with_nonfiction": 0.9453,
+   "with_nonfiction": 0.9531,
    "documents": 1.0
   },
   {
@@ -101,7 +101,7 @@
    "n_docs": 9,
    "plain": 0.2734,
    "matched": 0.9453,
-   "with_nonfiction": 0.9453,
+   "with_nonfiction": 0.9531,
    "documents": 1.0
   },
   {
@@ -111,7 +111,7 @@
    "n_docs": 1,
    "plain": 0.0196,
    "matched": 1.0,
-   "with_nonfiction": 0.9412,
+   "with_nonfiction": 0.9804,
    "documents": 1.0
   },
   {
@@ -121,48 +121,48 @@
    "n_docs": 1,
    "plain": 0.0196,
    "matched": 1.0,
-   "with_nonfiction": 0.9412,
+   "with_nonfiction": 0.9804,
    "documents": 1.0
   },
   {
    "model": "claude-sonnet-4.5",
    "form": null,
    "n": 160,
-   "n_docs": 292,
-   "plain": 0.3187,
-   "matched": 0.8187,
-   "with_nonfiction": 0.8375,
-   "documents": 0.8253
+   "n_docs": 479,
+   "plain": 0.3,
+   "matched": 0.8688,
+   "with_nonfiction": 0.8562,
+   "documents": 0.8246
   },
   {
    "model": "claude-sonnet-4.5",
    "form": "novels",
-   "n": 61,
-   "n_docs": 110,
-   "plain": 0.1803,
-   "matched": 0.9672,
-   "with_nonfiction": 0.918,
-   "documents": 0.9455
+   "n": 96,
+   "n_docs": 285,
+   "plain": 0.2812,
+   "matched": 0.9583,
+   "with_nonfiction": 0.9167,
+   "documents": 0.8561
   },
   {
    "model": "claude-sonnet-4.5",
    "form": "scripts-and-tv",
-   "n": 29,
+   "n": 18,
    "n_docs": 49,
-   "plain": 0.3103,
-   "matched": 0.2069,
-   "with_nonfiction": 0.5172,
-   "documents": 0.2857
+   "plain": 0.2222,
+   "matched": 0.1667,
+   "with_nonfiction": 0.5,
+   "documents": 0.3469
   },
   {
    "model": "claude-sonnet-4.5",
    "form": "short-stories",
-   "n": 70,
-   "n_docs": 133,
-   "plain": 0.4429,
-   "matched": 0.9429,
-   "with_nonfiction": 0.9,
-   "documents": 0.9248
+   "n": 46,
+   "n_docs": 143,
+   "plain": 0.3696,
+   "matched": 0.9565,
+   "with_nonfiction": 0.8696,
+   "documents": 0.9371
   },
   {
    "model": "gemini",
@@ -199,9 +199,9 @@
    "form": null,
    "n": 158,
    "n_docs": 86,
-   "plain": 0.5,
+   "plain": 0.5316,
    "matched": 0.9937,
-   "with_nonfiction": 0.9873,
+   "with_nonfiction": 0.9937,
    "documents": 0.9884
   },
   {
@@ -209,9 +209,9 @@
    "form": "short-stories",
    "n": 158,
    "n_docs": 86,
-   "plain": 0.5,
+   "plain": 0.5316,
    "matched": 0.9937,
-   "with_nonfiction": 0.9873,
+   "with_nonfiction": 0.9937,
    "documents": 0.9884
   },
   {
@@ -287,41 +287,21 @@
   {
    "model": "unknown",
    "form": null,
-   "n": 168,
-   "n_docs": 189,
-   "plain": 0.2619,
-   "matched": 0.6369,
-   "with_nonfiction": 0.7798,
-   "documents": 0.8254
+   "n": 20,
+   "n_docs": 2,
+   "plain": 0.0,
+   "matched": 0.4,
+   "with_nonfiction": 0.95,
+   "documents": 1.0
   },
   {
    "model": "unknown",
    "form": "non-fiction",
-   "n": 48,
-   "n_docs": 4,
+   "n": 20,
+   "n_docs": 2,
    "plain": 0.0,
-   "matched": 0.25,
-   "with_nonfiction": 0.6875,
-   "documents": 0.5
-  },
-  {
-   "model": "unknown",
-   "form": "novels",
-   "n": 90,
-   "n_docs": 175,
-   "plain": 0.2667,
-   "matched": 0.7222,
-   "with_nonfiction": 0.7667,
-   "documents": 0.8229
-  },
-  {
-   "model": "unknown",
-   "form": "short-stories",
-   "n": 30,
-   "n_docs": 10,
-   "plain": 0.6667,
-   "matched": 1.0,
-   "with_nonfiction": 0.9667,
+   "matched": 0.4,
+   "with_nonfiction": 0.95,
    "documents": 1.0
   }
  ],
@@ -350,31 +330,31 @@
     "o3-mini": 93
    },
    "shared_prompts": {
-    "n": 126,
+    "n": 125,
     "models": [
      "gemini",
      "o1-pro",
      "o3-mini"
     ],
-    "correct": 0.7857
+    "correct": 0.792
    },
-   "correct": 0.7786,
+   "correct": 0.7624,
    "per_class": {
-    "claude-fable-5.2": 0.2558,
+    "claude-fable-5.2": 0.2791,
     "claude-opus-4": 0.4844,
-    "claude-opus-4.1": 0.8562,
-    "claude-opus-4.5": 0.6207,
-    "claude-sonnet-4.5": 0.9,
+    "claude-opus-4.1": 0.8125,
+    "claude-opus-4.5": 0.569,
+    "claude-sonnet-4.5": 0.8562,
     "gemini": 0.6667,
-    "o1": 0.8599,
-    "o1-pro": 0.9367,
+    "o1": 0.8471,
+    "o1-pro": 0.9557,
     "o3-mini": 0.9892
    },
    "confusion": {
     "claude-fable-5.2": {
-     "claude-fable-5.2": 11,
+     "claude-fable-5.2": 12,
      "claude-opus-4": 0,
-     "claude-opus-4.1": 29,
+     "claude-opus-4.1": 28,
      "claude-opus-4.5": 1,
      "claude-sonnet-4.5": 2,
      "gemini": 0,
@@ -385,20 +365,20 @@
     "claude-opus-4": {
      "claude-fable-5.2": 0,
      "claude-opus-4": 62,
-     "claude-opus-4.1": 20,
-     "claude-opus-4.5": 28,
-     "claude-sonnet-4.5": 17,
+     "claude-opus-4.1": 19,
+     "claude-opus-4.5": 27,
+     "claude-sonnet-4.5": 20,
      "gemini": 0,
      "o1": 0,
-     "o1-pro": 1,
+     "o1-pro": 0,
      "o3-mini": 0
     },
     "claude-opus-4.1": {
      "claude-fable-5.2": 0,
-     "claude-opus-4": 5,
-     "claude-opus-4.1": 137,
-     "claude-opus-4.5": 3,
-     "claude-sonnet-4.5": 14,
+     "claude-opus-4": 4,
+     "claude-opus-4.1": 130,
+     "claude-opus-4.5": 4,
+     "claude-sonnet-4.5": 21,
      "gemini": 0,
      "o1": 1,
      "o1-pro": 0,
@@ -406,24 +386,24 @@
     },
     "claude-opus-4.5": {
      "claude-fable-5.2": 0,
-     "claude-opus-4": 10,
-     "claude-opus-4.1": 25,
-     "claude-opus-4.5": 72,
-     "claude-sonnet-4.5": 9,
+     "claude-opus-4": 3,
+     "claude-opus-4.1": 23,
+     "claude-opus-4.5": 66,
+     "claude-sonnet-4.5": 24,
      "gemini": 0,
      "o1": 0,
      "o1-pro": 0,
      "o3-mini": 0
     },
     "claude-sonnet-4.5": {
-     "claude-fable-5.2": 0,
-     "claude-opus-4": 1,
-     "claude-opus-4.1": 9,
-     "claude-opus-4.5": 0,
-     "claude-sonnet-4.5": 144,
+     "claude-fable-5.2": 1,
+     "claude-opus-4": 3,
+     "claude-opus-4.1": 10,
+     "claude-opus-4.5": 3,
+     "claude-sonnet-4.5": 137,
      "gemini": 0,
-     "o1": 1,
-     "o1-pro": 5,
+     "o1": 4,
+     "o1-pro": 2,
      "o3-mini": 0
     },
     "gemini": {
@@ -434,29 +414,29 @@
      "claude-sonnet-4.5": 0,
      "gemini": 64,
      "o1": 0,
-     "o1-pro": 11,
-     "o3-mini": 21
+     "o1-pro": 10,
+     "o3-mini": 22
     },
     "o1": {
      "claude-fable-5.2": 0,
-     "claude-opus-4": 1,
+     "claude-opus-4": 0,
      "claude-opus-4.1": 0,
-     "claude-opus-4.5": 1,
-     "claude-sonnet-4.5": 7,
+     "claude-opus-4.5": 0,
+     "claude-sonnet-4.5": 10,
      "gemini": 0,
-     "o1": 135,
-     "o1-pro": 13,
+     "o1": 133,
+     "o1-pro": 14,
      "o3-mini": 0
     },
     "o1-pro": {
      "claude-fable-5.2": 0,
-     "claude-opus-4": 1,
+     "claude-opus-4": 0,
      "claude-opus-4.1": 0,
      "claude-opus-4.5": 0,
      "claude-sonnet-4.5": 1,
-     "gemini": 1,
-     "o1": 4,
-     "o1-pro": 148,
+     "gemini": 0,
+     "o1": 3,
+     "o1-pro": 151,
      "o3-mini": 3
     },
     "o3-mini": {
@@ -484,13 +464,13 @@
     "openai": 408
    },
    "shared_prompts": {
-    "n": 126,
+    "n": 125,
     "models": [
      "gemini",
      "o1-pro",
      "o3-mini"
     ],
-    "correct": 0.8175
+    "correct": 0.816
    },
    "correct": 0.9532,
    "per_class": {
@@ -501,8 +481,8 @@
    "confusion": {
     "claude": {
      "claude": 599,
-     "gemini": 1,
-     "openai": 7
+     "gemini": 0,
+     "openai": 8
     },
     "gemini": {
      "claude": 0,
@@ -624,25 +604,25 @@
    "paragraphs of 10 words or fewer (%)": 8
   },
   "claude-sonnet-4.5": {
-   "files": 243,
-   "words": 1011149,
-   "em dashes": 8.47,
-   "semicolons": 0.21,
-   "ellipses": 1.12,
-   "contractions (n't)": 10.55,
-   "-ly adverbs": 13.73,
-   "“I”": 25.45,
-   "“you”": 15.18,
-   "“said”": 3.56,
-   "fancy speech tags": 0.22,
-   "“not X but Y”": 0.29,
-   "“perhaps”": 0.1,
-   "“maybe”": 1.95,
-   "testament, tapestry, delve…": 0.02,
-   "numbers": 16.48,
-   "words per sentence": 8.2,
-   "sentences of 5 words or fewer (%)": 44,
-   "paragraphs of 10 words or fewer (%)": 33
+   "files": 428,
+   "words": 1468163,
+   "em dashes": 8.24,
+   "semicolons": 0.17,
+   "ellipses": 1.1,
+   "contractions (n't)": 10.27,
+   "-ly adverbs": 14.41,
+   "“I”": 26.05,
+   "“you”": 15.97,
+   "“said”": 4.04,
+   "fancy speech tags": 0.23,
+   "“not X but Y”": 0.25,
+   "“perhaps”": 0.09,
+   "“maybe”": 1.84,
+   "testament, tapestry, delve…": 0.01,
+   "numbers": 14.16,
+   "words per sentence": 7.6,
+   "sentences of 5 words or fewer (%)": 48,
+   "paragraphs of 10 words or fewer (%)": 38
   },
   "claude-opus-4.1": {
    "files": 61,
@@ -756,54 +736,9 @@
    "form": "non-fiction",
    "n": 20,
    "top": "o1-pro",
-   "top_share": 0.4,
-   "claude_share": 0.35,
+   "top_share": 0.3,
+   "claude_share": 0.5,
    "caught": 0.95
-  },
-  {
-   "date": "2025.10.02",
-   "form": "short-stories",
-   "n": 30,
-   "top": "claude-opus-4.5",
-   "top_share": 0.6333,
-   "claude_share": 1.0,
-   "caught": 0.9667
-  },
-  {
-   "date": "2025.10.27",
-   "form": "novels",
-   "n": 30,
-   "top": "claude-sonnet-4.5",
-   "top_share": 0.6333,
-   "claude_share": 1.0,
-   "caught": 0.9667
-  },
-  {
-   "date": "2025.10.27",
-   "form": "novels",
-   "n": 30,
-   "top": "claude-fable-5.2",
-   "top_share": 0.5,
-   "claude_share": 0.8667,
-   "caught": 0.3667
-  },
-  {
-   "date": "2025.10.30",
-   "form": "non-fiction",
-   "n": 27,
-   "top": "o1",
-   "top_share": 0.7778,
-   "claude_share": 0.2222,
-   "caught": 0.5185
-  },
-  {
-   "date": "2025.11.09",
-   "form": "novels",
-   "n": 30,
-   "top": "claude-opus-4.1",
-   "top_share": 0.5667,
-   "claude_share": 1.0,
-   "caught": 0.9667
   }
  ]
 }
