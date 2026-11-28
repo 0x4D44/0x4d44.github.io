@@ -141,7 +141,8 @@ test('W1 station: every part is counted, and dispose frees the owned materials',
  const s=buildWaverleyStation(data,flat);let tris=0,draws=0;
  for(const g of [s.platforms,s.roof])g.traverse(o=>{if(o instanceof THREE.Mesh){tris+=o.geometry.index!.count/3;draws++;}});
  assert.equal(s.stats.triangles,tris);assert.equal(s.stats.drawCalls,draws);
- assert.ok(s.stats.triangles<240000,`${s.stats.triangles} triangles`);assert.ok(s.stats.drawCalls<=6+24);
+ // The station's share of the Waverley scene cap (+240,000 over the 834,228 baseline, waverley-scene.test.ts), allocated by wave (W3: 290,000).
+ assert.ok(s.stats.triangles<290000,`${s.stats.triangles} triangles`);assert.ok(s.stats.drawCalls<=6+24);
  const m=(s.roof.getObjectByName('waverley-roof-ironwork') as THREE.Mesh).material as THREE.Material;let freed=0;m.addEventListener('dispose',()=>freed++);
  s.dispose();assert.equal(freed,1);
 });
