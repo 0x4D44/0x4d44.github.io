@@ -12,7 +12,8 @@ import * as THREE from 'three';
 import type {Pt} from '../../core/geo.ts';
 import type {WaverleyScene as WaverleyData} from '../../core/waverley-data.ts';
 import {unpackWaverleyScene} from '../../core/waverley-data.ts';
-import {createTerrain, buildTerrainMesh, overMesh} from '../../core/terrain.ts';
+import {createTerrain, buildTerrainMesh, overMesh, terrainFromFunction} from '../../core/terrain.ts';
+import {walledGround} from './waverley-south-wall.ts';
 import type {Terrain, TerrainFile} from '../../core/terrain.ts';
 import {Batch, material, terrainMaterial} from './materials.ts';
 import type {V3} from './materials.ts';
@@ -87,7 +88,9 @@ export function waverleyUnbridged(raw:Terrain,bridges:readonly (readonly Pt[])[]
 /** Keep source terrain intact; derive the preview's station-floor plateau separately (station-railway.ts stationGround): the platforms and
  *  the station roof's outline are level, the rest blends to the source away from the open rail. */
 export function waverleyGround(data:WaverleyData,raw:Terrain,bridges:readonly (readonly Pt[])[]=WAVERLEY_ROOF_CUTOUTS):Terrain {
- return stationGround(waverleyUnbridged(raw,bridges),waverleyTrackSegments(data),[...data.platforms.map(p=>p.path),...data.roofs.filter(r=>r.id===WAVERLEY_STATION_ROOF_ID).map(r=>r.outer)]);
+ const source=waverleyUnbridged(raw,bridges),g=stationGround(source,waverleyTrackSegments(data),[...data.platforms.map(p=>p.path),...data.roofs.filter(r=>r.id===WAVERLEY_STATION_ROOF_ID).map(r=>r.outer)]);
+ // The south side is walled, not banked (waverley-south-wall.ts), wherever the bridges are (the real station, not a test fixture without them).
+ return bridges.length?terrainFromFunction(walledGround(g,source),raw.extent,8,{q:.001,groundY:WAVERLEY_LEVELS.ground,datumAod:raw.datumAod}):g;
 }
 export {RAILWAY_OVERLAP_TOLERANCE};
 /** The railway's plan footprint as convex pieces (station-railway.ts stationRailwayFootprint). */

@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {createTerrain} from '../../core/terrain.ts';
 import type {TerrainFile} from '../../core/terrain.ts';
 import {unpackWaverleyScene} from '../../core/waverley-data.ts';
-import {waverleyGround} from '../src/waverley-scene.ts';
+import {buildWaverleyScene,waverleyGround} from '../src/waverley-scene.ts';
 import * as THREE from 'three';
 import type {Pt} from '../../core/geo.ts';
 import {buildWaverleyStation,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_STATION_ROOF_ID,waverleyStationRoof} from '../src/waverley-station.ts';
@@ -18,13 +18,30 @@ const SHED_GAIN=SHED_POOL.gain;
 const json=(name:string)=>JSON.parse(readFileSync(new URL(`../src/data/${name}`,import.meta.url),'utf8'));
 const data=unpackWaverleyScene(json('waverley-scene.json'));
 
-test('S3 defect: no earth bank under North Bridge\'s south span (the DTM keeps the deck; the ground under it is what lies beside it)',()=>{
- const raw=createTerrain(json('waverley-terrain.json') as TerrainFile),ground=waverleyGround(data,raw);
- // Under the deck, south of the platforms (baseline 665140cd: 5.0, 10.9 and 17.6 m drawn here, the DTM's deck blended down).
- for(const [x,z,max]of [[148,56,2.5],[148,64,6],[140,72,8]] as const)assert.ok(ground.heightAt(x,z)<max,`ground ${ground.heightAt(x,z).toFixed(1)} m at ${x},${z}`);
- // Beside the bridge the ground is unchanged, and the station floor stays level.
- for(const [x,z]of [[196,64],[84,80]] as const)assert.equal(ground.heightAt(x,z),waverleyGround(data,raw,[]).heightAt(x,z));
+test('S3 defect: no earth bank inside the station south of the tracks: floor level under North Bridge, a wall in front of the risen ground',()=>{
+ const raw=createTerrain(json('waverley-terrain.json') as TerrainFile),ground=waverleyGround(data,raw),floor=WAVERLEY_LEVELS.ground+1e-3;
+ // The ground the round-1 day captures showed as a brown bank (ray-probed: the ground cover's hits in wv-platform-11-east at (1000-1170,
+ // 340-470) and wv-platform-5-west at (290-380, 375-430), under North Bridge's south span): now the station floor.
+ for(const [x,z]of [[124,59],[142,63],[137,64],[148,67],[134,70],[125,67],[142,72],[164,53],[152,53],[143,56],[185,43]] as const)
+  assert.ok(ground.heightAt(x,z)<=floor,`ground ${ground.heightAt(x,z).toFixed(2)} m at ${x},${z}`);
  assert.ok(Math.abs(ground.heightAt(130,0)+.2)<1e-6);
+});
+
+test('S3 defect, as the cameras see it: the round-1 mound pixels hit the wall, the bridge or the floor, never risen ground',()=>{
+ const s=buildWaverleyScene({lighting:false});
+ try{
+  s.group.updateMatrixWorld(true);const rc=new THREE.Raycaster();let rays=0;
+  const views=[{pos:[20,2.515,35.3],target:[65,6,23.44],fov:60,box:[1000,1170,340,470]},{pos:[290,2.515,-51.61],target:[160,7,-16.25],fov:60,box:[290,380,375,430]},
+   {pos:[119,2.515,5],target:[141.29,3.5,4.47],fov:45,box:[950,1100,300,460]}];
+  for(const v of views){
+   const cam=new THREE.PerspectiveCamera(v.fov,1280/800,.1,5000);cam.position.set(v.pos[0],v.pos[1],v.pos[2]);cam.lookAt(v.target[0],v.target[1],v.target[2]);cam.updateMatrixWorld(true);
+   for(let px=v.box[0];px<=v.box[1];px+=17)for(let py=v.box[2];py<=v.box[3];py+=13){
+    rc.setFromCamera(new THREE.Vector2(px/640-1,1-py/400),cam);const h=rc.intersectObject(s.group,true)[0];if(!h)continue;rays++;
+    if(h.object.name.startsWith('waverley-ground'))assert.ok(h.point.y<WAVERLEY_LEVELS.ground+.05,`(${px},${py}) hits ground at ${h.point.x.toFixed(0)},${h.point.y.toFixed(1)},${h.point.z.toFixed(0)}`);
+   }
+  }
+  assert.ok(rays>100);
+ }finally{s.dispose();}
 });
 
 const plan=waverleyStationPlan(data,waverleyStationRoof(data.roofs.find(r=>r.id===WAVERLEY_STATION_ROOF_ID)),WAVERLEY_ROOF_CUTOUTS),tracks=waverleyRailPieces(data),fp=waverleyFurniturePlan(plan,tracks);
@@ -66,7 +83,7 @@ test('S4 fit-out: pendant clusters on trays, column screens, kiosks, gatelines a
 test('S4: the station draws the clusters in place of the single cones, at no extra draw, the night heads unchanged',()=>{
  const flat={rangeUnder:()=>({min:WAVERLEY_LEVELS.ground,max:WAVERLEY_LEVELS.ground,mean:WAVERLEY_LEVELS.ground})},s=buildWaverleyStation(data,flat);
  try{
-  assert.equal(s.roof.userData.platformLampHeads.length,plan.lamps.length*3);assert.equal(s.stats.drawCalls,13);
+  assert.equal(s.roof.userData.platformLampHeads.length,plan.lamps.length*3);assert.equal(s.stats.drawCalls,14);
   // No vertex at the old cones' rim (4.1 m over the deck): the clusters' globes start at 4.0 and their shades at 4.16.
   const iron=(s.roof.getObjectByName('waverley-roof-ironwork') as THREE.Mesh).geometry.getAttribute('position');let rim=0;
   for(let i=0;i<iron.count;i++)if(Math.abs(iron.getY(i)-(WAVERLEY_LEVELS.platform+WAVERLEY_STRUCTURE.lampRim))<1e-4)rim++;

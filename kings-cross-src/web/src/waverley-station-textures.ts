@@ -7,7 +7,7 @@
 //             paving, dots in a square grid at about 66 mm); R-wv1-b and R-wv1-b2.
 //  flags      the platform paving: smooth light-grey slabs 0.6 m square, a little varied in tone, fine pale joints, no stains (R-wv1-b,
 //             R-wv1-b2: pale, even slabs; 600 mm flag ASSUMED). Round 5 took out the round stain blobs, which repeated down the platform.
-//  coursing   the platform wall under the coper: dark weathered sandstone in 0.3 m courses of 0.9 m blocks, staggered, with the coper's
+//  coursing   the platform wall under the coper: dark grey-brown weathered sandstone in 0.3 m courses of 0.9 m blocks, staggered, with the coper's
 //             shadow line along the top (R-wv1-b: the coursed face and the dark band under the overhanging coper). u along the face, v down
 //             from the coper (metres); course and block sizes ASSUMED from R-wv1-b against the 0.915 m platform.
 import * as THREE from 'three';
@@ -45,15 +45,15 @@ const PAINT:Record<StationTextureName,(g:Ctx,w:number,h:number)=>void>={
   const random=rng(4170),n=4,s=w/n;
   for(let i=0;i<n;i++)for(let j=0;j<n;j++){const t=192+Math.floor(random()*14);g.fillStyle=`rgb(${t},${t},${t-3})`;g.fillRect(i*s,j*s,s,s);}
   for(let k=0;k<900;k++){const t=random()<.5?0:255;g.fillStyle=`rgba(${t},${t},${t},0.05)`;g.fillRect(random()*w,random()*h,1,1);}
-  g.strokeStyle='#9c9d9b';g.lineWidth=1.5;for(let i=0;i<=n;i++){g.beginPath();g.moveTo(i*s,0);g.lineTo(i*s,h);g.stroke();g.beginPath();g.moveTo(0,i*s);g.lineTo(w,i*s);g.stroke();}
+  g.strokeStyle='#adaeac';g.lineWidth=1;for(let i=0;i<=n;i++){g.beginPath();g.moveTo(i*s,0);g.lineTo(i*s,h);g.stroke();g.beginPath();g.moveTo(0,i*s);g.lineTo(w,i*s);g.stroke();}
  },
  coursing(g,w,h){
   // v = 0 (the canvas's bottom row, flipY) is the coper's underside: the shadow band first, then four 0.3 m courses of staggered 0.9 m
   // blocks, each a little varied in tone, with dark recessed joints.
   const random=rng(5150),mh=h/1.2,course=.3*mh,block=w/2,shadow=.07*mh;
-  g.fillStyle='#4a4038';g.fillRect(0,0,w,h);
+  g.fillStyle='#3e3b37';g.fillRect(0,0,w,h);
   for(let c=0;c<4;c++){const top=h-shadow-(c+1)*course;
-   for(let b=-1;b<3;b++){const x=b*block+(c%2?block/2:0),t=random();g.fillStyle=`rgb(${92+Math.floor(t*22)},${80+Math.floor(t*18)},${66+Math.floor(t*14)})`;g.fillRect(x+1.5,top+1.5,block-3,course-3);}}
+   for(let b=-1;b<3;b++){const x=b*block+(c%2?block/2:0),t=random();g.fillStyle=`rgb(${84+Math.floor(t*18)},${80+Math.floor(t*16)},${74+Math.floor(t*14)})`;g.fillRect(x+1.5,top+1.5,block-3,course-3);}}
   const grad=g.createLinearGradient(0,h,0,h-shadow*2.2);grad.addColorStop(0,'rgba(20,17,15,0.95)');grad.addColorStop(.45,'rgba(20,17,15,0.75)');grad.addColorStop(1,'rgba(20,17,15,0)');
   g.fillStyle=grad;g.fillRect(0,h-shadow*2.2,w,shadow*2.2);
  },

@@ -12,11 +12,12 @@ import {convexHull,ridgeRoofBatches,WAVERLEY_GLAZING_MILK,WAVERLEY_ROOF_PROFILE}
 import frontage from './data/waverley-frontage.json' with {type:'json'};
 import {WAVERLEY_LEVELS,fillSurface,meshAdder} from './waverley-mesh.ts';
 import {paintMaterial,waverleyOpenPlatformLamps,waverleyRailPieces,waverleyStationPlan,waverleyStructureBatches,WAVERLEY_STRUCTURE} from './waverley-station-structure.ts';
-import {lightClusterPools,waverleyFurnitureBatches,waverleyFurniturePlan} from './waverley-furniture.ts';
+import {globeMaterial,lightClusterPools,waverleyFurnitureBatches,waverleyFurniturePlan} from './waverley-furniture.ts';
 import {lightOpenPlatformPaving} from './station-lamps.ts';
 import {centralBlockBatches,concourseUnitBatches,WAVERLEY_BLOCK_HEIGHT,WAVERLEY_CENTRAL_BLOCK_ID,WAVERLEY_CONCOURSE_UNIT_IDS} from './waverley-station-block.ts';
 import {bookingHallBatches,bookingHallGlassTexture,bookingHallWell} from './waverley-booking-hall.ts';
 import {addWaverleyFootbridges,waverleyBridgeDeck} from './waverley-footbridges.ts';
+import {southWallBatch} from './waverley-south-wall.ts';
 
 /** The mapped Waverley station roof (OSM relation/240040): drawn as the ridge-and-furrow shed, and flattened under by waverley-scene.ts. */
 export const WAVERLEY_STATION_ROOF_ID='relation/240040';
@@ -60,7 +61,7 @@ export interface WaverleyStation {
  dispose():void;
 }
 /** `context`: the unwarped DTM, for Waverley Bridge's drawn deck where the ramps leave it (waverley-footbridges.ts). */
-export function buildWaverleyStation(data:Pick<WaverleyData,'platforms'|'roofs'|'rails'|'buildings'>,ground:Pick<Terrain,'rangeUnder'>,context?:Pick<Terrain,'heightAt'>):WaverleyStation {
+export function buildWaverleyStation(data:Pick<WaverleyData,'platforms'|'roofs'|'rails'|'buildings'>,ground:Pick<Terrain,'rangeUnder'>&Partial<Pick<Terrain,'heightAt'>>,context?:Pick<Terrain,'heightAt'>):WaverleyStation {
  const platforms=new THREE.Group(),roofGroup=new THREE.Group();platforms.name='waverley-platforms';roofGroup.name='waverley-roof';
  const stats={triangles:0,drawCalls:0},geometries=new Set<THREE.BufferGeometry>(),add=meshAdder(stats,geometries),owned:THREE.Material[]=[];
  const own=<T extends THREE.Material>(m:T):T=>{owned.push(m);return m;};
@@ -103,6 +104,8 @@ export function buildWaverleyStation(data:Pick<WaverleyData,'platforms'|'roofs'|
  structure.edges.append(structure.lip);add(platforms,structure.edges,own(paintMaterial(material('platformEdgeStrip'))),'waverley-platform-edges');
  add(platforms,structure.tactile,blister,'waverley-platform-tactile');
  add(platforms,structure.fittings,own(paintMaterial(material('whiteSteel'))),'waverley-columns-and-furniture');
+ // The south retaining wall (waverley-south-wall.ts), on the scene's walled ground; a ground without heights (a test stub) has none.
+ if(ground.heightAt){const wall=southWallBatch(ground as Pick<Terrain,'heightAt'>,WAVERLEY_ROOF_CUTOUTS);if(wall.triangles){const m=own(material('stone').clone() as THREE.MeshLambertMaterial);m.color.multiply(new THREE.Color(0x8a8378));add(platforms,wall,m,'waverley-south-wall');}}
  // The concourse units under the roof (their stone shares the block's sandstone) and the central block (waverley-station-block.ts),
  // standing on the flattened station floor.
  const units=concourseUnitBatches(data.buildings.filter(b=>WAVERLEY_CONCOURSE_UNIT_IDS.includes(b.id)),u=>ground.rangeUnder(u.outer,4).min);
@@ -143,6 +146,7 @@ export function buildWaverleyStation(data:Pick<WaverleyData,'platforms'|'roofs'|
  const strips=own(material('whiteSteel').clone() as THREE.MeshLambertMaterial);strips.color.setHex(0x9ea4a9);strips.side=THREE.DoubleSide;
  add(roofGroup,roofStrips,strips,'waverley-roof-strips');add(roofGroup,roofRails,strips,'waverley-roof-rails');
  add(roofGroup,structure.ironwork,own(paintMaterial(material('whiteSteel'))),'waverley-roof-ironwork');
+ add(roofGroup,fitted.globes,own(globeMaterial()),'waverley-pendant-globes');
  let disposed=false;
  return {platforms,roof:roofGroup,stats,omitBuildingIds:[...WAVERLEY_STATION_OMIT_IDS],dispose(){if(disposed)return;disposed=true;openPoolMap?.dispose();clusterPoolMap?.dispose();for(const g of [platforms,roofGroup]){g.removeFromParent();g.clear();}for(const g of geometries)g.dispose();for(const m of owned)m.dispose();}};
 }

@@ -5,7 +5,8 @@
 //                               column to column, and a cluster of three pendants at the span's middle (where the night pool falls).
 //  column screens               R-wv1-b: a departure screen bracketed to a column at about 3 m, wider than the column, dark with amber text.
 //  benches                      R-wv1-b2: plain metal benches on the platform's middle line, several to a bay.
-//  kiosks                       R-wv1-b: small single-storey booths among the offices and hoardings (generic: no brand, no lettering).
+//  kiosks                       R-wv1-b: small single-storey booths among the offices (generic: no brand, no lettering), drawn as the
+//                               photo's police office is: a rendered block, blue-framed glazing, a navy fascia band, a door, a roof edge.
 //  gatelines                    R-wv1-b: green railings across and along the platforms; Waverley's platform gatelines: a row of ticket gates
 //                               across the platform near the concourse end, green railing either side (generic cabinets, no brand).
 // No dimension is published (refs/waverley/DIMENSIONS.md): every number in WAVERLEY_FURNITURE is ASSUMED from those photographs against the
@@ -38,7 +39,7 @@ export const WAVERLEY_FURNITURE={
  /** Envelope half-width of a train from the track centre line (the W1 test figure, furniture.ts FIGURES.trackProbe). ASSUMED. */
  envelope:1.7,
 } as const;
-export const WAVERLEY_FURNITURE_PAINT={tray:0x8d9396,shade:0x3c4246,globe:0xf6f1df,screen:0x16181a,amber:0xe8962a,kiosk:0x2f4f45,fascia:0xe7e3d8,hatch:0x9fb3b8,gate:0x9aa1a6,gateTop:0x2b2e31} as const;
+export const WAVERLEY_FURNITURE_PAINT={tray:0x8d9396,shade:0xc3c8cb,globe:0xf6f1df,screen:0x16181a,amber:0xe8962a,kiosk:0xd8ccb2,fascia:0x1f3f73,frame:0x2d5aa0,glass:0x3e505b,door:0x22344f,gate:0x9aa1a6,gateTop:0x2b2e31} as const;
 
 export interface WaverleyCluster {x:number;z:number;rotY:number;ref:string;heads:Pt[]}
 export interface WaverleyFurniturePlan {
@@ -142,14 +143,16 @@ function frustum(b:Batch,x:number,z:number,r0:number,r1:number,y0:number,y1:numb
  if(capTop)b.poly(hi,undefined,{facing:[0,1,0],color});if(capBottom)b.poly([...lo].reverse(),undefined,{facing:[0,-1,0],color});
 }
 export interface WaverleyFurnitureBatches {
- /** Roof part: trays, hangers and the pendant clusters. */
+ /** Roof part: trays, hangers and the pendants' pale metal shades. */
  overhead:Batch;
+ /** Roof part, its own draw: the pendants' globes, lit after dark (globeMaterial). */
+ globes:Batch;
  /** Platforms part: column screens, kiosks, gates and railings. */
  fittings:Batch;
 }
 export function waverleyFurnitureBatches(fp:WaverleyFurniturePlan):WaverleyFurnitureBatches{
  const F=WAVERLEY_FURNITURE,S=WAVERLEY_STRUCTURE,C=Object.fromEntries(Object.entries(WAVERLEY_FURNITURE_PAINT).map(([k,v])=>[k,rgb(v)])) as Record<keyof typeof WAVERLEY_FURNITURE_PAINT,Rgb>;
- const iron=rgb(WAVERLEY_PAINT.iron),green=rgb(WAVERLEY_PAINT.railing),overhead=new Batch({colored:true,uv:false}),fittings=new Batch({colored:true,uv:false});
+ const iron=rgb(WAVERLEY_PAINT.iron),green=rgb(WAVERLEY_PAINT.railing),overhead=new Batch({colored:true,uv:false}),fittings=new Batch({colored:true,uv:false}),globes=new Batch({colored:true,uv:false});
  const deck=WAVERLEY_LEVELS.platform,underGirder=S.platformGirderTop-S.platformGirderDepth;
  for(const [a,b]of fp.trays){
   const len=Math.hypot(b[0]-a[0],b[1]-a[1]),rotY=Math.atan2(-(b[1]-a[1]),b[0]-a[0]),c:Pt=[(a[0]+b[0])/2,(a[1]+b[1])/2],y=F.trayBottom;
@@ -160,8 +163,8 @@ export function waverleyFurnitureBatches(fp:WaverleyFurniturePlan):WaverleyFurni
  }
  for(const cl of fp.clusters)for(const [x,z]of cl.heads){
   const g0=deck+F.globeBottom,g1=g0+2*F.globeRadius,s0=g1-.04,s1=s0+F.shadeHeight;
-  // A globe (a six-sided drum, capped below) under a six-sided shade; their tops are hidden, so left open.
-  frustum(overhead,x,z,F.globeRadius*.7,F.globeRadius,g0,g1,6,C.globe,true,false);frustum(overhead,x,z,F.shadeRadius,.05,s0,s1,6,C.shade,false,false);
+  // A globe (a six-sided drum, capped below) under a six-sided pale metal shade (R-wv1-b2: silver housings); their tops are hidden, so left open.
+  frustum(globes,x,z,F.globeRadius*.7,F.globeRadius,g0,g1,6,C.globe,true,false);frustum(overhead,x,z,F.shadeRadius,.05,s0,s1,6,C.shade,false,false);
   overhead.box([x,(s1+F.trayBottom)/2,z],[.02,F.trayBottom-s1,.02],{color:C.shade,skip:['+y','-y']});
  }
  for(const s of fp.columnScreens){
@@ -174,12 +177,18 @@ export function waverleyFurnitureBatches(fp:WaverleyFurniturePlan):WaverleyFurni
   fittings.box([s.x,y-F.screenHeight/2-.04,s.z],[2*S.shaftRadius+.04,.08,2*S.shaftRadius+.04],{rotY:s.rotY,color:iron});
  }
  for(const k of fp.kiosks){
-  // A booth (R-wv1-b): dark green body, a pale fascia band, a serving hatch on each long side, a flat roof overhanging 0.1 m.
-  const H=F.kioskHeight,D=F.kioskDepth,along=k.rotY+Math.PI/2;
-  fittings.box([k.x,deck+(H-.4)/2,k.z],[k.length,H-.4,D],{rotY:along,color:C.kiosk,skip:['-y']});
-  fittings.box([k.x,deck+H-.2,k.z],[k.length+.04,.4,D+.04],{rotY:along,color:C.fascia,skip:['-y']});
-  fittings.box([k.x,deck+H+.04,k.z],[k.length+.2,.08,D+.2],{rotY:along,color:rgb(WAVERLEY_PAINT.officeRoof)});
-  fittings.box([k.x,deck+1.45,k.z],[k.length*.6,.8,D+.04],{rotY:along,color:C.hatch,skip:['+y','-y','+x','-x']});
+  // A booth as R-wv1-b's police office: a pale rendered block, a navy fascia band, a roof edge overhanging 0.12 m, blue-framed glazing
+  // (three lights split by two mullions) on each long side, and a dark blue door on each end. Sizes ASSUMED.
+  const H=F.kioskHeight,D=F.kioskDepth,L=k.length,along=k.rotY+Math.PI/2,ax=Math.cos(along),az=-Math.sin(along);
+  fittings.box([k.x,deck+(H-.35)/2,k.z],[L,H-.35,D],{rotY:along,color:C.kiosk,skip:['-y']});
+  fittings.box([k.x,deck+H-.175,k.z],[L+.04,.35,D+.04],{rotY:along,color:C.fascia,skip:['-y']});
+  fittings.box([k.x,deck+H+.04,k.z],[L+.24,.08,D+.24],{rotY:along,color:rgb(WAVERLEY_PAINT.officeRoof)});
+  const gw=L-.7,gy=deck+1.5;
+  fittings.box([k.x,gy,k.z],[gw,1.5,D+.04],{rotY:along,color:C.frame,skip:['+y','-y','+x','-x']});
+  fittings.box([k.x,gy+.02,k.z],[gw-.14,1.34,D+.06],{rotY:along,color:C.glass,skip:['+y','-y','+x','-x']});
+  for(const m of [-1,1])fittings.box([k.x+ax*m*(gw-.14)/6,gy+.02,k.z+az*m*(gw-.14)/6],[.06,1.34,D+.08],{rotY:along,color:C.frame,skip:['+y','-y','+x','-x']});
+  fittings.box([k.x,deck+1.05,k.z],[L+.04,2.1,.9],{rotY:along,color:C.door,skip:['+y','-y','+z','-z']});
+  fittings.box([k.x,deck+2.17,k.z],[L+.06,.08,1.06],{rotY:along,color:C.frame,skip:['+y','-y','+z','-z']});
  }
  for(const g of fp.gates){
   // A ticket-gate cabinet: grey body along the platform (local z), a dark top.
@@ -192,7 +201,7 @@ export function waverleyFurnitureBatches(fp:WaverleyFurniturePlan):WaverleyFurni
   for(let s=0;s<=len+1e-6;s+=S.railPost){const c=at(Math.min(s,len));fittings.box([c[0],(y0+y1)/2,c[1]],[.06,S.railHeight,.06],{rotY,color:green,skip:['-y']});}
   for(let s=S.railBar;s<len;s+=S.railBar){const c=at(s);fittings.box([c[0],(y0+.12+y1-.03)/2,c[1]],[.018,y1-.03-y0-.12,.018],{rotY,color:green,skip:['+y','-y']});}
  }
- return {overhead,fittings};
+ return {overhead,globes,fittings};
 }
 /** The pendant clusters' centres as night lamp heads (x, y, z flat): one a cluster, at the globes' height. */
 export function clusterLampHeads(fp:WaverleyFurniturePlan):number[]{
@@ -249,4 +258,19 @@ if (uClusterPoolNight > 0.003) {
  };
  material.customProgramCacheKey=()=>key+'+waverley-cluster-pools';
  return map;
+}
+
+/** The globes' material: the pendants' warm white, glowing after dark (materials.ts windowNight, the level the windows and the platform
+ *  lamps come on with), so a cluster reads as a light against the glass, not a silhouette (round-1 score, night wv-platform-5-west).
+ *  `glow` is the emissive at full night, linear. ASSUMED. */
+export const WAVERLEY_GLOBE_GLOW=[1.5,1.38,1.15] as const;
+export function globeMaterial():THREE.MeshLambertMaterial{
+ const m=new THREE.MeshLambertMaterial({vertexColors:true});const [r,g,b]=WAVERLEY_GLOBE_GLOW;
+ m.onBeforeCompile=shader=>{
+  shader.uniforms.uGlobeNight=windowNight;
+  shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nuniform float uGlobeNight;')
+   .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>\ntotalEmissiveRadiance += uGlobeNight * vec3(${r.toFixed(3)}, ${g.toFixed(3)}, ${b.toFixed(3)});`);
+ };
+ m.customProgramCacheKey=()=>'waverley-pendant-globes';
+ return m;
 }
