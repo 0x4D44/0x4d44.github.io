@@ -48,6 +48,16 @@ export const FAR_REACH=8500,FAR_STEP=200,WORLD_HALF=4500,FAR_FADE=[7900,8800] as
  *  EDGE_FOG times their depth so they fade into the haze where the landing view sees them (round 2: a slate band). ASSUMED. */
 export const LAND_AIR={depth:1,cap:.85,shade:.9} as const,EDGE_FOG=2.5;
 /** The far hills sink into the ground as the camera climbs out of the haze layer (the landing view at 400 m sees the flat world's edge, not a horizon). */
+/** Round 3 score: at night the city-lit fog colour is lighter than the night sky's horizon, so the hills and plain veiled towards it read as
+ *  a lighter, inverted silhouette. Where the fog colour is dark (its linear luminance under NIGHT_AIR.lum[1], the night; full below
+ *  .lum[0]) the veil's target is darkened further, to NIGHT_AIR.dark of its day shade. Daylight fog is far brighter than .lum[1]: the day
+ *  look is untouched. ASSUMED. */
+export const NIGHT_AIR={dark:.45,lum:[.03,.15]} as const;
+/** The colour (linear) a capped part of the backdrop veils towards under fog colour `fog` (linear): the shader's own sum, for the tests. */
+export function airTarget(fog:readonly [number,number,number],shade:number):[number,number,number]{
+ const lum=.2126*fog[0]+.7152*fog[1]+.0722*fog[2],t=Math.min(1,Math.max(0,(lum-NIGHT_AIR.lum[0])/(NIGHT_AIR.lum[1]-NIGHT_AIR.lum[0]))),k=shade*(NIGHT_AIR.dark+(1-NIGHT_AIR.dark)*t*t*(3-2*t));
+ return [fog[0]*k,fog[1]*k,fog[2]*k];
+}
 export const FAR_SINK=[100,300] as const;
 const GROUND_Y=-.2;
 const COLOURS={grass:[.3,.38,.17],gorse:[.36,.33,.14],crag:[.22,.19,.17],town:[.3,.28,.26],roof:[.22,.23,.25],skirt:[.13,.135,.14],land:[.12,.13,.12],far:[.27,.31,.25]} as const;
@@ -127,7 +137,8 @@ export function buildWaverleyBackdrop(ground:Pick<Terrain,'heightAt'|'extent'|'d
   float airFog = smoothstep( fogNear, fogFar, vFogDepth );
   float airCap = mix( 1.0, vAir.x, smoothstep( ${FOG_RELAX[0].toFixed(1)}, ${FOG_RELAX[1].toFixed(1)}, fogFar ) );
  #endif
- gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor * mix( 1.0, vAir.y, airCap < 1.0 ? 1.0 : 0.0 ), min( airFog, airCap ) );
+ float airNight = mix( ${NIGHT_AIR.dark.toFixed(3)}, 1.0, smoothstep( ${NIGHT_AIR.lum[0].toFixed(3)}, ${NIGHT_AIR.lum[1].toFixed(3)}, dot( fogColor, vec3( 0.2126, 0.7152, 0.0722 ) ) ) );
+ gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor * mix( 1.0, vAir.y * airNight, airCap < 1.0 ? 1.0 : 0.0 ), min( airFog, airCap ) );
 #endif`);};
  material.customProgramCacheKey=()=>'waverley-backdrop-air';
  const mesh=new THREE.Mesh(g,material);mesh.name='waverley-backdrop-ground';mesh.frustumCulled=false;

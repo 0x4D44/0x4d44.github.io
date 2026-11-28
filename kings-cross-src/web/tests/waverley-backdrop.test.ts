@@ -4,7 +4,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {buildWaverleyScene} from '../src/waverley-scene.ts';
-import {FAR_HILLS,HOLYROOD_PARK,WAVERLEY_BACKDROP_EXTENT,FAR_AIR,PARK_AIR,LAND_AIR,WORLD_HALF,FAR_REACH} from '../src/waverley-backdrop.ts';
+import {FAR_HILLS,HOLYROOD_PARK,WAVERLEY_BACKDROP_EXTENT,FAR_AIR,PARK_AIR,LAND_AIR,WORLD_HALF,FAR_REACH,airTarget} from '../src/waverley-backdrop.ts';
+import {createAtmosphere} from '../src/atmosphere.ts';
+import {WAVERLEY_HAZE} from '../src/station-weather.ts';
+import {forcedObservation,weatherState} from '../src/weather.ts';
+import {addWorld} from '../src/world.ts';
 import {project} from '../../core/geo.ts';
 
 const scene=buildWaverleyScene({lighting:false});
@@ -78,4 +82,24 @@ test('the land runs on under every far ridge to the horizon: no sky between a hi
  assert.ok(n>200);
  // the panorama's sight line at x 830, y 410 (2-4 km out, south-west): land, not sky
  assert.ok(surfaceAt(-2600,2180)!==undefined&&surfaceAt(-5200,2550)!==undefined);
+});
+
+test('at night the hills and plain veil towards a colour darker than the night sky\'s horizon; by day their veil is unchanged (round 3)',()=>{
+ const sceneA=new THREE.Scene(),world=addWorld(sceneA,{grid:false});
+ const atmosphere=createAtmosphere({scene:sceneA,world,sites:null,litFogCloud:true,location:{lat:55.9519,lon:-3.1904},haze:WAVERLEY_HAZE,cityFogTint:[.215,.185,.16]});
+ const camera=new THREE.PerspectiveCamera(),target=new THREE.Vector3();camera.position.set(365,45.4,-301);let wall=0;
+ const at=(iso:string)=>{const t=Date.parse(iso);atmosphere.update({camera,target,timeMs:t,wallMs:wall+=1000,weather:weatherState(forcedObservation('clear',t))});
+  const fog=(sceneA.fog as THREE.Fog).color.toArray() as [number,number,number];
+  const pos=world.sky.geometry.getAttribute('position'),col=world.sky.geometry.getAttribute('color');let lum=Infinity,horizon:[number,number,number]=[0,0,0];
+  for(let i=0;i<pos.count;i++)if(pos.getY(i)>=0&&pos.getY(i)<300){const c:[number,number,number]=[col.getX(i),col.getY(i),col.getZ(i)],l=.2126*c[0]+.7152*c[1]+.0722*c[2];if(l<lum){lum=l;horizon=c;}}
+  return {fog,horizon,lum};};
+ const L=(c:readonly number[])=>.2126*c[0]+.7152*c[1]+.0722*c[2];
+ try{
+  const night=at('2026-11-28T22:00:00Z');
+  for(const air of [FAR_AIR,PARK_AIR,LAND_AIR]){const t=airTarget(night.fog,air.shade);
+   assert.ok(L(t)<.8*night.lum,`night veil ${t.map(v=>v.toFixed(4))} against the horizon ${night.horizon.map(v=>v.toFixed(4))}`);
+   for(let k=0;k<3;k++)assert.ok(t[k]<night.horizon[k],'darker in every channel');}
+  const day=at('2026-06-21T11:00:00Z');
+  for(const air of [FAR_AIR,PARK_AIR,LAND_AIR])airTarget(day.fog,air.shade).forEach((v,k)=>assert.ok(Math.abs(v-day.fog[k]*air.shade)<1e-9,'the day veil is the fog colour times its shade, as before'));
+ }finally{atmosphere.dispose();}
 });
