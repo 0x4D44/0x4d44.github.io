@@ -28,8 +28,9 @@ export const WAVERLEY_GLAZING_MILK={color:0xffdbc6,emissive:0x9c877a,opacity:.84
 export const WAVERLEY_ROOF_STRIP_LIFT=.03;
 /** The secondary steel under the glazing between the fold rafters (R-wv1-b, R-wv1-b3: layered purlins, so from below every bay reads as a
  *  white steel mesh): `perSlope` - 1 purlins up each slope, evenly between gutter and ridge, w x h (m), their tops `gap` under the glazing
- *  (enough that the uphill corner of a level purlin stays under the slope); purlins and rails stop `edge` short of any edge. ASSUMED sizes and count, read off R-wv1-b3; no published figure. */
-export const WAVERLEY_ROOF_PURLINS={perSlope:4,width:.1,depth:.2,gap:.06,edge:.6} as const;
+ *  (enough that the uphill corner of a level purlin stays under the slope); purlins and rails stop `edge` short of any edge. Thin, as
+ *  R-wv1-b3's light secondary members are: at 0.1 x 0.2 m they read as heavy pale bars from wv-waverley-bridge-east (round 2). ASSUMED sizes and count, read off R-wv1-b3; no published figure. */
+export const WAVERLEY_ROOF_PURLINS={perSlope:4,width:.06,depth:.12,gap:.05,edge:.6} as const;
 /** On top of the roof (R-wv1-a: rails and gantries in the furrows): a handrail each side of every gutter walkway, `inset` in from the band's
  *  edge, `height` over the gutter, posts every `post` m; and the ribbed cladding of the gable ends (R-wv1-a): vertical ribs every `rib` m
  *  round the outline, `ribWidth` x `ribDepth` (m) and standing `ribOut` proud of it, from `ribBottom` (the fascia's foot) up to the glazing.
