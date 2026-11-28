@@ -30,7 +30,8 @@ export const STEPS_COLOURS={stone:0x8c8a86,nosing:0xd9b21a,escalator:0x3b3d40,st
  screen:[0x4c5c5e,0x7d9497] as const,
  /** the stair: risers a shade darker than the treads, a pale nosing on every step (ASSUMED) */
  riser:0x6d6b67,stepNosing:0x56534e,
- /** the canopy lamps under the eave (ASSUMED) */lamp:0xe8e4d8} as const;
+ /** the canopy lamps under the eave (ASSUMED) */lamp:0xe8e4d8,
+ /** the escalator newels: brushed steel, lighter than the balustrade (ASSUMED) */newel:0xd2d6d8} as const;
 /** The mall's wall along the steps: its share of the strip's width (from the west edge) and its panel width; the trees' facets. */
 export const STEPS_WALL={share:.03,panel:1.2,treeSides:10,/** the head's glazed run, where the timber stops at the terrace (ASSUMED) */headGlass:11} as const;// (s 0-10.4 is in plain sight of Princes Street past the hotel's north-west corner)
 const C=(h:number):Rgb=>rgb(h);
@@ -184,15 +185,18 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
    obox(paint,[(p[0]+q[0])/2,(y0+y1)/2+.04,(p[1]+q[1])/2],d,up,side,[hl,.05,.045],C(STEPS_COLOURS.handrail));
    // a slim steel decking along the balustrade's foot, over the pitch line
    obox(paint,[(p[0]+q[0])/2,(y0+y1)/2-.95,(p[1]+q[1])/2],d,up,side,[hl,.03,.04],C(STEPS_COLOURS.steel));}
-  // the handrail runs on flat over the head of the flight and loops down at its newel, so it reads as one continuous rail
+  // the handrail runs on flat over the head of the flight and round the top of its newel, so it reads as one continuous rail
   {const h0=f.at(fl.s0,t),hb=f.at(Math.max(0,fl.s0-.45),t),dd=unit([h0[0]-hb[0],0,h0[1]-hb[1]]),sd=unit([-dd[2],0,dd[0]]);
    obox(paint,[(h0[0]+hb[0])/2,fl.y0+1.04,(h0[1]+hb[1])/2],dd,up,sd,[Math.hypot(h0[0]-hb[0],h0[1]-hb[1])/2+.04,.05,.045],C(STEPS_COLOURS.handrail));
-   // the newel: a rounded steel end (a half disc, 1 m tall, on the balustrade's line) with the rail looping round it and back into the
-   // balustrade at its foot, never a post to the floor
-   const R=.42,cy=fl.y0+.62,arc=(k:number):V3=>{const a=Math.PI*k/8;return [hb[0]-dd[0]*R*Math.sin(a),cy+R*Math.cos(a),hb[1]-dd[2]*R*Math.sin(a)];};
-   for(let k=0;k<8;k++){const p=arc(k),q=arc(k+1),e=(a:V3,b:V3):V3=>[a[0]+(a[0]-b[0])*.25,a[1]+(a[1]-b[1])*.25,a[2]+(a[2]-b[2])*.25];tube(paint,e(p,q),e(q,p),.045,8,C(STEPS_COLOURS.handrail));// overlapped, so no gap shows at the joints
-    for(const sg of [-1,1])paint.poly([[hb[0],cy,hb[1]],[p[0]-sd[0]*sg*.02,p[1]-.04*Math.cos(Math.PI*k/8),p[2]-sd[2]*sg*.02],[q[0]-sd[0]*sg*.02,q[1]-.04*Math.cos(Math.PI*(k+1)/8),q[2]-sd[2]*sg*.02]],undefined,{facing:[sd[0]*sg,0,sd[2]*sg],color:C(STEPS_COLOURS.steel)});}
-   const foot=arc(8);tube(paint,foot,[h0[0],fl.y0+.2,h0[1]],.045,6,C(STEPS_COLOURS.handrail));}
+   // the newel: a solid half-round end of brushed steel closing the balustrade (radius 0.5 m, top at the rail), the black rail hugging
+   // only the upper part of its edge and running into it at 0.8 m; nothing black below that, nothing to the floor
+   const R=.5,cy=fl.y0+.55,arc=(k:number,r=R):V3=>{const a=Math.PI*k/8;return [hb[0]-dd[0]*r*Math.sin(a),cy+r*Math.cos(a),hb[1]-dd[2]*r*Math.sin(a)];};
+   for(let k=0;k<8;k++)for(const sg of [-1,1]){const o=(v:V3):V3=>[v[0]+sd[0]*sg*.03,v[1],v[2]+sd[2]*sg*.03];
+    paint.poly([o([hb[0],cy,hb[1]]),o(arc(k)),o(arc(k+1))],undefined,{facing:[sd[0]*sg,0,sd[2]*sg],color:C(STEPS_COLOURS.newel)});}
+   for(let k=0;k<8;k++){const a=arc(k),b=arc(k+1),m=Math.PI*(k+.5)/8,out:V3=[-dd[0]*Math.sin(m),Math.cos(m),-dd[2]*Math.sin(m)];
+    paint.poly([[a[0]-sd[0]*.03,a[1],a[2]-sd[2]*.03],[b[0]-sd[0]*.03,b[1],b[2]-sd[2]*.03],[b[0]+sd[0]*.03,b[1],b[2]+sd[2]*.03],[a[0]+sd[0]*.03,a[1],a[2]+sd[2]*.03]],undefined,{facing:out,color:C(STEPS_COLOURS.newel)});}
+   const rail=(k:number)=>arc(k,R+.02);for(let k=0;k<3;k++){const e=(a:V3,b:V3):V3=>[a[0]+(a[0]-b[0])*.25,a[1]+(a[1]-b[1])*.25,a[2]+(a[2]-b[2])*.25];
+    const p=rail(k),q=rail(Math.min(k+1,2.65));tube(paint,k?e(p,q):p,e(q,p),.045,8,C(STEPS_COLOURS.handrail));}}
  }
  // the canopy: knots every 4 m along the strip, each 4.5 m over the highest tread within 8 m; a low ridge on the centreline
  const level=(s:number)=>{let y=-Infinity;for(const tr of treads)if(tr.s1>=s-8&&tr.s0<=s+8)y=Math.max(y,tr.y);return y;};
