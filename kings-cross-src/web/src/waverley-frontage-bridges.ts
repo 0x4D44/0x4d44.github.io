@@ -28,8 +28,9 @@ export const BRIDGE_COLOURS={rib:0x7d8b92,spandrel:0x3f4b57,blue:0x4c78ad,cream:
 const C=(h:number):Rgb=>rgb(h);
 // Wave 3 (R-wv1-a): the parapet coping near-white cream and its posts navy; under the arches the soffits and the four inner girders are
 // shadowed steel, the cream face and maroon edge on the outer ribs only (tones ASSUMED from the photo). Round 2: mid steel, not near-black,
-// so the platforms' view up (noon ~25-40) and the night wash (diffuse-scaled, waverley-night.ts) still read them; wv1-a's soffit is dark, not black.
-const NORTH_PAINT={web:C(BRIDGE_COLOURS.cream),flange:C(0x713c37),steel:C(0x46596a),soffit:C(0x464c52),underside:C(0x565a5d),arcade:C(BRIDGE_COLOURS.cream),spandrel:C(0x3f5f8a),
+// so the platforms' view up (noon ~25-40: these faces see only sky light, measured in cap-br6) and the night wash (diffuse-scaled,
+// waverley-night.ts) still read them; wv1-a's soffit is dark, not black.
+const NORTH_PAINT={web:C(BRIDGE_COLOURS.cream),flange:C(0x713c37),steel:C(0x46596a),soffit:C(0x8a9096),underside:C(0x9da1a3),arcade:C(BRIDGE_COLOURS.cream),spandrel:C(0x3f5f8a),
  moulding:C(0xb6bfc0),coping:C(0xeee8d6),rail:C(0x2a3b5a),panel:C(BRIDGE_COLOURS.cream),
  stone:[C(0x9a876e),C(0x907d65),C(0xa08d76),C(0x85745f)],dressing:C(0xb09b80)};
 const inRing=([x,z]:Pt,p:readonly Pt[])=>{let yes=false;for(let i=0,j=p.length-1;i<p.length;j=i++)if((p[i][1]>z)!==(p[j][1]>z)&&x<(p[j][0]-p[i][0])*(z-p[i][1])/(p[j][1]-p[i][1])+p[i][0])yes=!yes;return yes;};
