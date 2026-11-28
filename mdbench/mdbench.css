@@ -2,7 +2,7 @@
 :root {
   --bg: #f4f6f8; --surface: #fcfcfd; --fg: #11161c; --fg2: #4a5561; --muted: #6b7580;
   --rule: #dfe3e8; --axis: #c3c9d0; --accent: #0d5c86;
-  --claude: #eb6834; --gpt: #2a78d6;
+  --claude: #eb6834; --gpt: #2a78d6; --gemini: #1e8e3e;
   --heat-lo: #fcfcfd; --heat-hi: #1c5cab; --heat-ink-hi: #ffffff;
   --good: #1f7a4d; --bad: #b0352b; --warn: #8a5a00; --warn-bg: #fff4d6;
   --display: "Bricolage Grotesque", "Avenir Next", system-ui, sans-serif;
@@ -13,7 +13,7 @@
 @media (prefers-color-scheme: dark) { :root {
   --bg: #0e1114; --surface: #151a1f; --fg: #eef2f5; --fg2: #b5bec8; --muted: #8a949e;
   --rule: #262d34; --axis: #3a434c; --accent: #6cb8e6;
-  --claude: #d95926; --gpt: #3987e5;
+  --claude: #d95926; --gpt: #3987e5; --gemini: #34a853;
   --heat-lo: #151a1f; --heat-hi: #3987e5; --heat-ink-hi: #ffffff;
   --good: #4fc488; --bad: #ef7a6e; --warn: #f0c060; --warn-bg: #2e2510;
   color-scheme: dark; } }
@@ -71,7 +71,7 @@ td.seatcell { white-space: nowrap; }
 td.taskcell { min-width: 12em; }
 th.task { padding-inline: 4px; }
 .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 7px; vertical-align: 1px; }
-.dot.claude { background: var(--claude); } .dot.gpt { background: var(--gpt); }
+.dot.claude { background: var(--claude); } .dot.gpt { background: var(--gpt); } .dot.gemini { background: var(--gemini); }
 .sd { color: var(--muted); font-size: 0.85em; }
 .scorebar { position: relative; display: inline-block; width: 90px; height: 8px; background: var(--rule); border-radius: 4px; vertical-align: middle; margin-left: 8px; overflow: hidden; }
 .scorebar i { position: absolute; inset: 0 auto 0 0; background: var(--accent); border-radius: 4px; }
@@ -92,7 +92,7 @@ svg.chart text { font: 11px var(--body); fill: var(--fg2); }
 svg.chart .ax { stroke: var(--axis); stroke-width: 1; }
 svg.chart .grid { stroke: var(--rule); stroke-width: 1; }
 svg.chart .pt { stroke: var(--surface); stroke-width: 2; }
-svg.chart .pt.claude { fill: var(--claude); } svg.chart .pt.gpt { fill: var(--gpt); }
+svg.chart .pt.claude { fill: var(--claude); } svg.chart .pt.gpt { fill: var(--gpt); } svg.chart .pt.gemini { fill: var(--gemini); }
 svg.chart .lbl { fill: var(--fg); font-size: 11px; }
 svg.chart .iso { stroke: var(--axis); stroke-dasharray: 3 4; fill: none; }
 .tip { position: fixed; pointer-events: none; z-index: 10; background: var(--surface); color: var(--fg); border: 1px solid var(--axis); border-radius: 6px; padding: 6px 9px; font-size: 0.8rem; box-shadow: 0 4px 14px rgba(0,0,0,.15); max-width: 260px; }

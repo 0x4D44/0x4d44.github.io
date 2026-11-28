@@ -1,6 +1,6 @@
 {
  "schema": "mdbench-site/1",
- "generated": "2026-11-28T19:11:10Z",
+ "generated": "2026-11-28T19:36:34Z",
  "families": [
   {
    "id": "claude",
@@ -13,6 +13,12 @@
    "label": "GPT",
    "vendor": "OpenAI",
    "harness": "Codex CLI (codex exec)"
+  },
+  {
+   "id": "gemini",
+   "label": "Gemini",
+   "vendor": "Google",
+   "harness": "Antigravity CLI (agy -p)"
   }
  ],
  "suites": [
@@ -498,6 +504,21 @@
    "cost_note": "list price reported by Claude Code",
    "released": "2025-09-29",
    "baseline": true
+  },
+  {
+   "id": "gemini-4-neon-high",
+   "name": "Gemini 4 Neon",
+   "label": "Gemini 4 Neon · high",
+   "family": "gemini",
+   "vendor": "Google",
+   "model": "gemini-4-neon-high",
+   "effort": "high",
+   "harness": "Antigravity CLI",
+   "billing": "subscription",
+   "cost_basis": "none",
+   "cost_note": "no cost: the Antigravity CLI reports tokens only",
+   "released": null,
+   "baseline": false
   }
  ],
  "pages": [

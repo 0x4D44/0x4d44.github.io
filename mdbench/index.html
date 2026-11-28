@@ -76,7 +76,7 @@ try {
       <p class="cap">${esc(su.agg.head.label)}: ${esc(su.agg.head.description || "")}</p></div>`).join("");
   const rows = ix.seats.map((s) => {
     const inSuites = Object.values(loaded).filter((su) => su.agg.cells[s.id]).map((su) => su.title + (su.sample ? " (sample)" : ""));
-    return `<tr><td class="seatcell">${seatHTML(ix, s.id)}</td><td>${esc(s.vendor)}</td><td><code>${esc(s.model)}</code></td><td>${esc(s.effort || "–")}</td><td>${s.billing === "api" ? "API" : "subscription"}</td><td>${s.cost_basis === "reported" ? "reported" : "estimate"}</td><td>${esc(s.released || "–")}</td><td>${inSuites.length ? esc(inSuites.join(", ")) : '<span class="note">not yet run</span>'}</td></tr>`;
+    return `<tr><td class="seatcell">${seatHTML(ix, s.id)}</td><td>${esc(s.vendor)}</td><td><code>${esc(s.model)}</code></td><td>${esc(s.effort || "–")}</td><td>${s.billing === "api" ? "API" : "subscription"}</td><td>${{ reported: "reported", estimate: "estimate", none: "none" }[s.cost_basis]}</td><td>${esc(s.released || "–")}</td><td>${inSuites.length ? esc(inSuites.join(", ")) : '<span class="note">not yet run</span>'}</td></tr>`;
   }).join("");
   document.getElementById("seat-table").innerHTML = `<div class="tw"><table><thead><tr><th>Seat</th><th>Vendor</th><th>Model</th><th>Effort</th><th>Billing</th><th>Cost</th><th>Released</th><th>Results in</th></tr></thead><tbody>${rows}</tbody></table></div>`;
   document.body.dataset.ready = "1";
