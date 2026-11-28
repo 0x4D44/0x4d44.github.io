@@ -5,7 +5,7 @@ import {readFileSync} from 'node:fs';
 import {gzipSync} from 'node:zlib';
 import {buildWaverleyFrontage,WAVERLEY_FRONTAGE_HEIGHTS,WAVERLEY_FRONTAGE_SOURCES,WAVERLEY_FRONTAGE_OMIT_IDS} from '../src/waverley-frontage.ts';
 import {BALMORAL_LEVELS,towerFrame} from '../src/waverley-frontage-balmoral.ts';
-import {BRIDGE_COLOURS,NORTH_BRIDGE,WAVERLEY_BRIDGE_COLUMN,bridgeFrame} from '../src/waverley-frontage-bridges.ts';
+import {BRIDGE_COLOURS,NORTH_BRIDGE,WAVERLEY_BRIDGE,WAVERLEY_BRIDGE_COLUMN,bridgeFrame} from '../src/waverley-frontage-bridges.ts';
 import {rgb} from '../src/materials.ts';
 import {MALL_ROOF} from '../src/waverley-frontage-mall.ts';
 import {STEPS_COLOURS} from '../src/waverley-frontage-steps.ts';
@@ -174,7 +174,9 @@ test('North Bridge livery and abutment (R-wv1-a): cream girder webs edged maroon
  const key=(i:number)=>[col.getX(i),col.getY(i),col.getZ(i)].map(v=>v.toFixed(3)).join(',');
  const want=(h:number)=>rgb(h).map(v=>v.toFixed(3)).join(',');
  const arch=new Map<string,number>();for(let i=0;i<col.count;i++)if(marked.getX(i)>0)arch.set(key(i),(arch.get(key(i))??0)+1);
- for(const [name,h] of [['cream web and arcade',BRIDGE_COLOURS.cream],['maroon flange',0x713c37],['blue spandrel',0x3f5f8a]] as [string,number][])
+ // re-pinned wave 4 (F3/F6 baseline d3cade4a: the navy spandrel fill read solid; R-wv1-a's is darker and greyer, behind an open arcade):
+ // the spandrel plate is now grey-green 0x3e4744, one girder in (the wave-4 test below holds where it stands); same >500 floor
+ for(const [name,h] of [['cream web and arcade',BRIDGE_COLOURS.cream],['maroon flange',0x713c37],['grey-green spandrel',0x3e4744]] as [string,number][])
   assert.ok((arch.get(want(h))??0)>500,`${name}: ${arch.get(want(h))??0} vertices`);
  assert.equal(arch.get(want(0xb0bec3))??0,0,'no pale blue-grey webs left');
  const piers=frontageOf().northBridge.piers as {ring:Pt[];vertices:readonly [number,number]}[],south=piers[2],tones=new Set<string>();
@@ -496,7 +498,9 @@ test('wave 3 (F4, R-wv2-b2): Waverley Bridge parapet is one continuous coping gr
  const built=buildWaverleyFrontage(ground);
  try {
   const ring=ringOf(data.bridges[1].ring),f=bridgeFrame(ring),[a,b]=[f.at(0,.5),f.at(f.length,.5)].sort((p,q)=>p[1]-q[1]),y0=ground.heightAt(...a),y1=ground.heightAt(...b);
-  const deck=(x:number,z:number)=>y0+(y1-y0)*Math.max(0,Math.min(1,(z-a[1])/(b[1]-a[1]))),H=NORTH_BRIDGE.parapet;
+  // re-pinned wave 4 (F4, R-wv2-b2: the coping thinner and lower): Waverley Bridge's parapet is its own 0.95 m, not North Bridge's 1.1 m;
+  // the same rule, nothing above the coping top and >300 coping-top vertices on it
+  const deck=(x:number,z:number)=>y0+(y1-y0)*Math.max(0,Math.min(1,(z-a[1])/(b[1]-a[1]))),H=WAVERLEY_BRIDGE.parapet;
   const struct=built.group.getObjectByName('waverley-frontage-structure') as THREE.Mesh,col=struct.geometry.getAttribute('color');
   const cope=rgb(BRIDGE_COLOURS.coping).map(v=>v.toFixed(3)).join(',');
   let parapet=0,top=0;
@@ -537,4 +541,47 @@ test('wave 3 (F4, R-wv2-b, R-wv1-a3): Waverley Bridge deck at its measured heigh
   assert.ok(top>8.3&&top<10.3,`deck ${top.toFixed(2)} m at ${x.toFixed(1)},${z.toFixed(1)} (centreline probe 9.9 north to 8.7 south)`);
   if(Math.abs(z-70)<4)assert.ok(top+1.6>ridge,`the wv-waverley-bridge-east eye (deck + 1.6 m) ${(top+1.6).toFixed(2)} m over the ${ridge} m ridge`);
  }
+});
+
+test('wave 4 (F4 from the Mound, R-wv2-b; HES LB30270): 7-column support lines of octagonal columns, a 1.6 m girder band, a dark soffit, a thin low coping',()=>{
+ const g=northStructure().geometry,col=g.getAttribute('color'),p=g.getAttribute('position'),wb=frontageOf().waverleyBridge,f=wb.frame;
+ const key=(i:number)=>[col.getX(i),col.getY(i),col.getZ(i)].map(v=>v.toFixed(3)).join(','),want=(h:number)=>rgb(h).map(v=>v.toFixed(3)).join(',');
+ const counts=extra.waverleyBridgeColumns.map(l=>l.cols.length);
+ assert.ok(counts.every(n=>n>=5&&n<=7)&&counts.includes(7),`columns per support line ${counts} (HES: 7 per span, where the islands seat them)`);
+ const ring=ringOf(data.bridges[1].ring);
+ // each column is octagonal: at mid-height eight distinct facet corners round its centre, none of them a square box's four
+ for(const c of wb.columns as {x:number;z:number;bottom:number;top:number}[]){
+  const angles=new Set<string>();
+  for(let i=0;i<p.count;i++){const dx=p.getX(i)-c.x,dz=p.getZ(i)-c.z,r=Math.hypot(dx,dz);if(r>.15&&r<.32&&p.getY(i)>c.bottom+.9&&p.getY(i)<c.top-.42)angles.add(((Math.atan2(dz,dx)+2*Math.PI)%(2*Math.PI)).toFixed(2));}
+  assert.ok(angles.size>=8,`column at ${c.x.toFixed(1)},${c.z.toFixed(1)}: ${angles.size} facet corners on its shaft`);
+ }
+ // the girder band and the dark soffit along the whole bridge, both sides
+ const girder=want(WAVERLEY_BRIDGE.colour.girder),soffit=want(WAVERLEY_BRIDGE.colour.soffit),cope=want(BRIDGE_COLOURS.coping);
+ let dark=0,copes=0;const near=(x:number,z:number)=>inRing(x,z,ring)||edgeDist(x,z,ring)<.6;
+ const tops:number[]=[];
+ for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i);if(!near(x,z))continue;const k=key(i);
+  if(k===soffit)dark++;
+  if(k===cope)copes++,tops.push(p.getY(i));}
+ assert.ok(dark>=40,`${dark} dark soffit vertices under Waverley Bridge`);
+ // the coping: a 7 cm slab (its top and underside levels pair up 0.07 m apart over the deck's grade)
+ const levels=[...new Set(tops.map(y=>y.toFixed(3)))].map(Number).sort((a,b)=>a-b);
+ assert.ok(levels.some(y=>levels.some(u=>Math.abs(u-y-WAVERLEY_BRIDGE.coping)<1e-3)),'a coping 0.07 m thick');
+ assert.ok(copes>300);
+ const band=Array.from({length:p.count},(_,i)=>i).filter(i=>key(i)===girder&&near(p.getX(i),p.getZ(i)));
+ assert.ok(band.length>500,`${band.length} girder-band vertices`);
+ const s=[0,.25,.5,.75,1].map(k=>f.at(f.length*k,0));
+ for(const q of s){const ys=band.filter(i=>Math.hypot(p.getX(i)-q[0],p.getZ(i)-q[1])<2.5).map(i=>p.getY(i));
+  assert.ok(ys.length>0&&Math.max(...ys)-Math.min(...ys)>WAVERLEY_BRIDGE.girder-.1,`girder band ${ys.length?(Math.max(...ys)-Math.min(...ys)).toFixed(2):'missing'} m deep at ${q[0].toFixed(1)},${q[1].toFixed(1)}`);}
+});
+
+test('wave 4 (F3, R-wv1-a): the North Bridge arcade is open, its spandrel plate one girder in; the piers\' cores, seen through the arches, are dark',()=>{
+ const g=northStructure().geometry,col=g.getAttribute('color'),p=g.getAttribute('position'),nb=frontageOf().northBridge;
+ const key=(i:number)=>[col.getX(i),col.getY(i),col.getZ(i)].map(v=>v.toFixed(3)).join(','),want=(h:number)=>rgb(h).map(v=>v.toFixed(3)).join(',');
+ const f=nb.frame,sides=[f.west,f.east] as Pt[][],fromSide=(x:number,z:number)=>Math.min(...sides.map(l=>Math.min(...l.slice(1).map((q,i)=>segDist(x,z,l[i],q)))));
+ let plates=0;
+ for(let i=0;i<nb.archEnd;i++)if(key(i)===want(0x3e4744)){plates++;const d=fromSide(p.getX(i),p.getZ(i));assert.ok(d>2,`a spandrel plate vertex ${d.toFixed(2)} m from the elevation: in the outer girder's plane`);}
+ assert.ok(plates>500,`${plates} spandrel plate vertices`);
+ const dark=new Set([0x4f4842,0x48423c,0x544c45,0x433d38].map(want));
+ for(const [k,pier] of (nb.piers as {vertices:readonly [number,number]}[]).entries()){let n=0;for(let i=pier.vertices[0];i<pier.vertices[1];i++)if(dark.has(key(i)))n++;
+  assert.ok(n>=24,`pier ${k}: ${n} dark core vertices`);}
 });

@@ -23,8 +23,9 @@ const area=(id:string)=>{const b=scene.buildings.find(b=>b.id===id);if(!b)throw 
 const wb=frontage.bridges.find(b=>b.id==='way/377738788')!,f=bridgeFrame(wb.ring.map(p=>[p[0],p[1]] as Pt));
 const tracks=waverleyTrackSegments(scene).map(([ax,az,bx,bz])=>[[ax,az],[bx,bz]] as [Pt,Pt]),platforms=scene.platforms.map(p=>p.path as Pt[]);
 // The platforms run across the bridge, so each support line is a row of columns along one island platform under the deck: on a
-// 0.25 m grid over the bridge (0.8 m in from its sides), the points where a column is allowed, grouped by platform; in each 4.5 m
-// slot across the bridge (ASSUMED column pitch) the point deepest inside its platform. The six platforms seating the most columns
+// 0.25 m grid over the bridge (0.8 m in from its sides), the points where a column is allowed, grouped by platform; in each 2.8 m
+// slot across the bridge (wave 4: HES LB30270 "each span is carried on 7 octagonal, tapering cast iron columns", so about 3.1 m
+// across the ~22 m deck, SOURCED count, pitch ASSUMED; 2.8 m slots, at least 2.5 m apart, seat 5-7 per line on the mapped islands) the point deepest inside its platform. The six platforms seating the most columns
 // carry the six lines, which divide the bridge into its seven spans.
 const inRing=([x,z]:Pt,p:readonly Pt[])=>{let yes=false;for(let i=0,j=p.length-1;i<p.length;j=i++)if((p[i][1]>z)!==(p[j][1]>z)&&x<(p[j][0]-p[i][0])*(z-p[i][1])/(p[j][1]-p[i][1])+p[i][0])yes=!yes;return yes;};
 const segDist=([x,z]:Pt,a:Pt,b:Pt)=>{const dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1)));return Math.hypot(x-a[0]-t*dx,z-a[1]-t*dz);};
@@ -36,8 +37,8 @@ for(let s=.25;s<f.length;s+=.25){const w=f.width(s);for(let a=.8;a<=w-.8;a+=.25)
 }}
 const lines=[...rows.values()].map(points=>{
  const slots=new Map<number,typeof points[number]>();
- for(const q of points){const k=Math.floor(q.across/4.5),b=slots.get(k);if(!b||q.depth>b.depth)slots.set(k,q);}
- const cols=[...slots.values()].sort((a,b)=>a.across-b.across).filter((q,i,a)=>i===0||Math.hypot(q.p[0]-a[i-1].p[0],q.p[1]-a[i-1].p[1])>=3);
+ for(const q of points){const k=Math.floor(q.across/2.8),b=slots.get(k);if(!b||q.depth>b.depth)slots.set(k,q);}
+ const cols=[...slots.values()].sort((a,b)=>a.across-b.across).filter((q,i,a)=>i===0||Math.hypot(q.p[0]-a[i-1].p[0],q.p[1]-a[i-1].p[1])>=2.5);
  return {s:cols.reduce((t,q)=>t+q.s,0)/cols.length,cols:cols.map(q=>q.p)};
 }).sort((a,b)=>b.cols.length-a.cols.length).slice(0,6).sort((a,b)=>a.s-b.s);
 const columns=lines.map(l=>({s:Math.round(l.s*100)/100,cols:r(l.cols)}));

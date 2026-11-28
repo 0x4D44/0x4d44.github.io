@@ -917,6 +917,12 @@ const FROZEN_WAVERLEY_CAMERAS = {
     fov: 42.1,
     source: "R-wv3-d2 (roof and Calton Hill, 2017) solved from the photo: its obelisk top (Political Martyrs', OSM way/239888879, 55.6 m), the Nelson Monument's battlement top (OSM way/465938528, 88.4 m) and the Governor's House round-tower top (OSM way/239888878 + LiDAR, 40.4 m) at x 105, 180 and 432 of 1600, fitted over position, yaw, pitch and focal length at each eye height (15.0 px rms here; 14.6 px at the deck-level eye, 1.6 m up). The photo looks down onto the roof ridges, the glazing filling the foot of the frame with no parapet or deck in it; an eye at 15 or 17 m keeps the parapet and deck in the bottom third, and 19 m is the lowest that clears them (ASSUMED: a raised standpoint over the east side of North Bridge, 5.8 m above its deck at 13.2 m, MEASURED). Looking 84.5 degrees east of north and 1 degree down, a 63 degree horizontal field (42.1 degrees vertical at 1280x800). From there the obelisk, Nelson and the Governor's House stand apart in the photo's order (x 89, 145, 341 here; the photo's 84, 144, 346 scaled to 1280); the National Monument is hidden behind the hill, as in the photo. C4's official view since 2026-11-28; wv-calton-hill-from-north-bridge kept as context",
   },
+  'wv-waverley-bridge-mound': {
+    pos: [-296.39, 8.62, 122.87],
+    target: [-206.41, 10.43, 79.26],
+    fov: 15.34,
+    source: "R-wv2-b (Ermell 2011, station west end from the Mound) solved from the photo: the Balmoral's west clock dial centre (P+45 m), its crown top (P+58 m, HES), the Nelson Monument's battlement top (OSM way/465938528, 88.4 m), the Political Martyrs' obelisk top (OSM way/239888879, 55.6 m) and the Governor's House round-tower top (OSM way/239888878 + LiDAR, 40.4 m) at (168,218), (182,90), (742,352), (790,420) and (993,458) of 1600x1200, with Waverley Bridge's west coping on the photo's line (y 632-645 across x 350-1550) and its ends off the trees at left and the frame at right, fitted over position, yaw, pitch and focal length with the eye 1.6 m above the drawn ground (21.9 px rms on the five landmarks; MEASURED fit, .scratch/fit-mound.ts in the bridges worktree). The eye lands on the east slope of the Mound above the tunnel mouths, 8.6 m over the rails (model ground 7.0 m, MEASURED from the DTM; the photo looks down on the platform canopies under the bridge, so the eye stands above them); held at the Mound's top terrace (15 m) the fit doubles to 40.6 px, so the slope is kept (ASSUMED: a garden path there). Looking 64.1 degrees east of north and 1 degree up, a 24.3 degree horizontal field (15.34 degrees vertical at 1280x800). F4's official view since 2026-11-28 (Arthur 23:12): Waverley Bridge's west elevation, its plate girders, the columns on the platforms, the ramps and abutments; wv-waverley-bridge-east kept as context",
+  },
 };
 
 /** The Waverley cameras by name: a fresh copy of FROZEN_WAVERLEY_CAMERAS on every call. */
@@ -927,7 +933,7 @@ export function waverleyCameras() {
 /** The fixed Waverley views each element is scored from (gfx-rubrics/waverley/rubric-<element>.md, "Fixed views"). */
 export const WAVERLEY_ELEMENT_VIEWS = {
   'waverley-station': ['wv-roof-from-north-bridge', 'wv-platform-11-east', 'wv-platform-5-west', 'wv-roof-underside', 'wv-overview', 'wv-footbridge-p11', 'wv-booking-hall'],
-  'waverley-frontage': ['wv-balmoral-east-end', 'wv-waverley-bridge-east', 'wv-north-bridge-side', 'wv-roof-from-north-bridge', 'wv-waverley-steps', 'wv-north-bridge-west'],
+  'waverley-frontage': ['wv-balmoral-east-end', 'wv-waverley-bridge-east', 'wv-north-bridge-side', 'wv-roof-from-north-bridge', 'wv-waverley-steps', 'wv-north-bridge-west', 'wv-waverley-bridge-mound'],
   'waverley-city': ['wv-calton-hill-panorama', 'wv-castle-from-princes-st', 'wv-scott-monument', 'wv-calton-hill-from-north-bridge', 'wv-overview', 'wv-calton-hill-d2'],
 };
 
