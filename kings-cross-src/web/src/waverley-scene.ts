@@ -23,7 +23,7 @@ import type {TrackSegment} from './station-railway.ts';
 import {buildWaverleyStation,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_STATION_ROOF_ID,WAVERLEY_STATION_OMIT_IDS} from './waverley-station.ts';
 import {buildWaverleyFrontage,waverleyFrontageStepsPlan,WAVERLEY_FRONTAGE_OMIT_IDS} from './waverley-frontage.ts';
 import {stepsCutting} from './waverley-frontage-steps.ts';
-import {buildWaverleyCity,buildWaverleyCityLandmarks,WAVERLEY_CITY_OMIT_IDS} from './waverley-city.ts';
+import {buildWaverleyCity,buildWaverleyCityLandmarks,WAVERLEY_CITY_OMIT_IDS,castleAir} from './waverley-city.ts';
 import {addWaverleyLights} from './station-weather.ts';
 import {buildWaverleyBackdrop} from './waverley-backdrop.ts';
 import type {Extent} from '../../core/terrain.ts';
@@ -125,7 +125,7 @@ export function buildWaverleyScene(options:WaverleyOptions={}):WaverleyScene {
  const groundMaterial=terrainMaterial('ground').clone() as THREE.MeshLambertMaterial;
  // Neutral warm ground separates sandstone/slate/glazing without inventing land-use
  // polygons; real roads/parks are not classified by this context-only DTM.
- groundMaterial.color.setHex(0x757568);ownedMaterials.add(groundMaterial);
+ groundMaterial.color.setHex(0x757568);ownedMaterials.add(groundMaterial);castleAir(groundMaterial); // W3 C1: the Castle Rock under clearer air (waverley-city.ts CASTLE_AIR)
  const terrainMesh=new THREE.Mesh(tg,groundMaterial);terrainMesh.name='waverley-ground';terrain.add(terrainMesh);geometries.add(tg);stats.triangles+=tm.triangles;stats.drawCalls++;
  // The drawn centre lines are the live graph's curves (edinburgh-live.ts builds it with {curves: true} on the same rails).
  const ballast=new Batch(),rails=new Batch(),lines:number[]=[],sleepers:V3[]=[],railLines:Pt[][]=[];

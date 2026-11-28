@@ -49,6 +49,8 @@ test('C6: the far ridges are broken, the park veiled less, and the edge skirt ve
  assert.ok((Math.max(...ring)-Math.min(...ring))/Math.max(...ring)>.06,`ring heights ${Math.min(...ring).toFixed(0)}-${Math.max(...ring).toFixed(0)} m`);
  assert.ok(Backdrop.PARK_AIR.cap<=.35&&Backdrop.FAR_AIR.cap<=.6&&Backdrop.FAR_AIR.shade<=.7);
  const mesh=scene.parts.terrain.getObjectByName('waverley-backdrop-ground') as THREE.Mesh,air=mesh.geometry.getAttribute('air'),col=mesh.geometry.getAttribute('color');
- let skirt=0;for(let i=0;i<air.count;i++)if(Math.abs(air.getX(i)-Backdrop.EDGE_FOG)<1e-6&&Math.abs(col.getX(i)-.13)<1e-6){skirt++;assert.ok(air.getY(i)<1&&air.getZ(i)<1,'the skirt is capped and shaded');}
+ let skirt=0;for(let i=0;i<air.count;i++)if(Math.abs(col.getX(i)-.13)<1e-6&&Math.abs(col.getZ(i)-.14)<1e-6){skirt++;
+  // the debug capture showed the rim is this wall: it veils and shades exactly as the plain beyond it
+  assert.deepEqual([air.getX(i),air.getY(i),air.getZ(i)].map(v=>+v.toFixed(4)),[Backdrop.LAND_AIR.depth,Backdrop.LAND_AIR.cap,Backdrop.LAND_AIR.shade],'the skirt veils as the land');}
  assert.ok(skirt>300,`${skirt} skirt vertices`);
 });
