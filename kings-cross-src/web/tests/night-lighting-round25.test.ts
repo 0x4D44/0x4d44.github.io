@@ -187,7 +187,7 @@ test('Waverley roof fog switches on and off through weather while Waverley and L
       '88bfc7b244a2892a7870c19f817280831533a634374bb5e26674a3d6738bf9ef',
       '14966994cca1fd3b74fbceb0aa0c9c7d766a51bbcc3af8ca08073dfef62dcc5f',
       '6f2356dfe7e4e364cfb388ac9ebaff2a9101795470247153b11c2d72c587f030',
-      '6d3f28d051f04b6c57659a0bb15a7cfc0fc8aff039fda1e9a31bc9d2cbd3daef',
+      '37fae3e197c1e50aece4eb345bd6c820aa4bd1766f3917db590d059984b8e769',
       '6d715a0726977aeb3ce3652cfb936784a4148361275da9fe154f7325c64ef6d6',
     ]);
     assert.deepEqual(londonDay, [

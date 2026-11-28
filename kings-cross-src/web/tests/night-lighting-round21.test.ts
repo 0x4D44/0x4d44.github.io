@@ -125,7 +125,7 @@ test('Waverley full daylight and Perth preserve their material identity, shaders
     const daySignatures = materials.map(signature), dayKeys = materials.map(m=>m.customProgramCacheKey());
     assert.deepEqual(daySignatures,[
       '14966994cca1fd3b74fbceb0aa0c9c7d766a51bbcc3af8ca08073dfef62dcc5f',
-      '6d3f28d051f04b6c57659a0bb15a7cfc0fc8aff039fda1e9a31bc9d2cbd3daef',
+      '37fae3e197c1e50aece4eb345bd6c820aa4bd1766f3917db590d059984b8e769',
     ],'Waverley daylight programs match round 20');
     assert.equal(perthSignature,'fbe9ccb1d866a1e05005d384046a3e1eb767bfd05575c603b90393c1ccf37cc3');
     const counts = topology();

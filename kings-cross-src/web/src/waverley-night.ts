@@ -10,6 +10,8 @@ import { WAVERLEY_STATION_TEXTURES } from './waverley-station-textures.ts';
 
 /** The share of the roof underside's daylight glow left at full night (waverley-underside-night). ASSUMED: dark glass, a trace of sky. */
 export const WAVERLEY_UNDERSIDE_NIGHT_GLOW = .1;
+/** The roof underside's opacity at full night: near opaque, so lit buildings beyond do not show through as shapes. ASSUMED. */
+export const WAVERLEY_UNDERSIDE_NIGHT_OPACITY = .97;
 /** The wall UV is in metres and the stone facade map repeats every 3 by 3.6 m. */
 export const WAVERLEY_WALL_TILE = [3, 3.6] as const;
 export const WAVERLEY_WALL_WINDOWS = {
@@ -142,9 +144,13 @@ const NORTH_BRIDGE_PANES = [
 const northBridgePaneMatch = NORTH_BRIDGE_PANES.map(([u,v]) =>
   `(roofPaneCell.x == ${u}.0 && roofPaneCell.y == ${v}.0)`).join(' || ');
 
+/** How far (m, in plan) each pendant's light reaches on the glazing seen from above. Wave 3: 17 m from lamps 12 m apart lit the whole roof as
+ *  one cream wash (median 184 sRGB in wv-roof-from-north-bridge); at this reach the light falls to nothing half way between lamps, so the
+ *  roof reads as pools over the pendant rows on dark glass. ASSUMED, set against that view. */
+export const WAVERLEY_ROOF_POOL_REACH = 6;
 /** Diffuse transmission seen from above the existing enclosed pendant rows. */
 function roofLightMap(heads: readonly number[]) {
-  const reach = 17;
+  const reach = WAVERLEY_ROOF_POOL_REACH;
   const lamps: THREE.Vector2[] = [];
   for (let i = 0; i < heads.length; i += 3) lamps.push(new THREE.Vector2(heads[i],heads[i+2]));
   const bounds = new THREE.Box2().setFromPoints(lamps).expandByScalar(reach+1);
@@ -309,7 +315,9 @@ reflectedLight.directDiffuse *= mix(1.0,0.45,uStationLampLevel);
   if (roofLight) undo.push(() => roofLight.map.dispose());
   // The top cassettes use the same geometry and map in both programs. Only
   // the glazed slopes above the interior acquire the transmitted light.
-  patch('waverley-mapped-roofs',[.11,.17,.24],'1.0',true,'',false,undefined,roofLight && {
+  // Wave 3: the panes' diffuse colour is lighter by day (waverley-roof.ts WAVERLEY_ROOF_SHEEN), so the night's flat lift on it is cut to keep
+  // its old absolute level, and the day's sky sheen fades out as the lamps come on.
+  patch('waverley-mapped-roofs',[.06,.09,.13],'1.0',true,'\n#define WAVERLEY_SHEEN_DAY (1.0-uStationLampLevel)',false,undefined,roofLight && {
     uniforms: {uWaverleyRoofLight:{value:roofLight.map}, uWaverleyRoofRect:{value:roofLight.rect}, uWaverleyRoofWet:surfaceUniforms.wet},
     declarations: 'uniform sampler2D uWaverleyRoofLight;\nuniform vec4 uWaverleyRoofRect;\nuniform float uWaverleyRoofWet;',
     code: `
@@ -369,6 +377,8 @@ if (abs(vStationLampNormal.x) > 0.10) {
   patch('waverley-roof-underside',[.02,.025,.035],'1.0',false,`
 // waverley-underside-night-begin
 totalEmissiveRadiance *= mix(1.0,${WAVERLEY_UNDERSIDE_NIGHT_GLOW},uStationLampLevel);
+// At night the milky glass hides what is behind it (wave 3: the Balmoral crown's violet wash showed through as a blob in wv-platform-5-west).
+diffuseColor.a = mix(diffuseColor.a,${WAVERLEY_UNDERSIDE_NIGHT_OPACITY},uStationLampLevel);
 // waverley-underside-night-end`);
   // The booking hall (waverley-booking-hall.ts): its glass turns from the well's daylight to the pendants' warm light, the room a little
   // warmer, and the roof lantern glows from inside for views from above.

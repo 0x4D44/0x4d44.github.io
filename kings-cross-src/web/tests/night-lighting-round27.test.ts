@@ -156,7 +156,24 @@ test('North Bridge clear-night glazing carries warm glints above the pendants an
   const cam = camera('wv-roof-from-north-bridge');
   const ray = new THREE.Raycaster();
   built.group.updateMatrixWorld(true);
-  const reads = [[1020,500],[1008,504],[1020,516],[1016,522],[818,534],[606,550]].map(([px,py]) => {
+  // Wave 3 re-pin: the roof's light is now pools round the pendants (waverley-night.ts WAVERLEY_ROOF_POOL_REACH), so the six fixed pixels
+  // of round 27 fell on dark glass between them. The probes are now the first six pixels, scanning the near slopes (within 85 m, where the clear glint is whole), whose glass lies on a
+  // pool's shoulder (interior light 0.55-0.7: where the clear glint is strong, not a pool's core); the assertion on them is unchanged.
+  const lightAt = (x: number, z: number) => {
+    // bilinear, as the shader's texture2D (and `sample` above) reads it
+    const px = (x-rect.x)*rect.z*width-.5, py = (z-rect.y)*rect.w*height-.5, i = Math.floor(px), j = Math.floor(py);
+    const at = (a: number, b: number) => data[THREE.MathUtils.clamp(b,0,height-1)*width+THREE.MathUtils.clamp(a,0,width-1)]!/255;
+    const lerp = THREE.MathUtils.lerp;
+    return lerp(lerp(at(i,j),at(i+1,j),px-i), lerp(at(i,j+1),at(i+1,j+1),px-i), py-j);
+  };
+  const probes: [number, number][] = [];
+  for (let py = 470; py < 590 && probes.length < 6; py += 4) for (let px = 580; px < 1240 && probes.length < 6; px += 23) {
+    ray.setFromCamera(new THREE.Vector2((px+.5)/640-1,1-(py+.5)/400), cam);
+    const hit = ray.intersectObject(glazing, false)[0];
+    if (hit?.normal && hit.distance < 85 && Math.abs(hit.normal.x) > .10 && lightAt(hit.point.x,hit.point.z) > .55 && lightAt(hit.point.x,hit.point.z) < .7) probes.push([px,py]);
+  }
+  assert.equal(probes.length, 6, 'six pool-shoulder pixels on the near slopes');
+  const reads = probes.map(([px,py]) => {
     ray.setFromCamera(new THREE.Vector2((px!+.5)/640-1,1-(py!+.5)/400), cam);
     const hit = ray.intersectObject(glazing, false)[0];
     assert.ok(hit?.normal && Math.abs(hit.normal.x) > .10);
@@ -257,7 +274,7 @@ test('round 27 night programs keep the main day-clear fingerprints, material ide
     assert.deepEqual(day, [
       '8e7a166963da0967ed8b632d98b69e7db07fd0c00b8c16620349449f6134b117',
       '6f2356dfe7e4e364cfb388ac9ebaff2a9101795470247153b11c2d72c587f030',
-      '6d3f28d051f04b6c57659a0bb15a7cfc0fc8aff039fda1e9a31bc9d2cbd3daef',
+      '37fae3e197c1e50aece4eb345bd6c820aa4bd1766f3917db590d059984b8e769',
       '014feac3ab0cd4d4c1358b53a467cd01a51633784732779bb12cfdc9edb7b13c',
       '88bfc7b244a2892a7870c19f817280831533a634374bb5e26674a3d6738bf9ef',
       '2f34f2a6011d30e26949695b680ada384190ca1092ed72a5e4830fb4c941f74a',

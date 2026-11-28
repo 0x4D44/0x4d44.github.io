@@ -187,7 +187,7 @@ test('day shader bytes, shared materials and Perth weather match the controls af
     assert.deepEqual(day(),[
       '66b2eadefe7abaa37e7dc9cd62ae938c7d8a331abc23a000820efada78413e93',
       '4aeb4eb21d33b24a62859a04a74b833e236572ccd4d079703f9401e0c05466ec',
-      'd119ec416dc7fc58a61ace2a7ca88b248dde00807226ced763cf378fae8503ad',
+      'e7a683e4210518de12c6f08cd06b77736d981a7c132c576007c60d4d665eb96f',
       '44bdef302b3378e39d95d5ac5f4a1d4a20b82795f2d0337c7c05e770255a3ea9',
       '996f504cb2d9e36754209f01a07f43891ba8a23888d566e0bd00cc5ce368aa65',
       'd11b29ab8dd58ec0e307156043b198a425cc281a4c30100c3dc5649f9a9ddf99',

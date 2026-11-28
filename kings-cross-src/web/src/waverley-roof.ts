@@ -12,7 +12,7 @@ export const WAVERLEY_FOLD_RAFTER=[.1,.16] as const;
 import * as THREE from 'three';
 import type {Pt} from '../../core/geo.ts';
 import {Batch} from './materials.ts';
-import type {V3} from './materials.ts';
+import type {Rgb,V3} from './materials.ts';
 export interface RidgeRoofProfile {gutter:number;rise:number;pitch:number;phase:number}
 export const WAVERLEY_ROOF_PROFILE={gutter:8,rise:2.4,pitch:12,phase:0} as const;
 /** The opaque strips of each pitch, half-widths in plan (m) either side of a furrow and of a ridge: the gutter walkway and the ridge capping
@@ -24,6 +24,10 @@ export const WAVERLEY_ROOF_BANDS={gutter:.9,ridge:.35} as const;
  *  1 : 0.71 : 0.56), so pane x colour and pane x glow come out neutral; the glow is near the KX one in strength. `opacity` hides most of what
  *  is behind the glass (lit buildings at night). MEASURED from the KX texture; the milkiness itself is ASSUMED. */
 export const WAVERLEY_GLAZING_MILK={color:0xffdbc6,emissive:0x9c877a,opacity:.84} as const;
+/** The solid strips' tones (linear vertex colours on the strips' pale aluminium, waverley-station.ts): the ridge cappings bright metal
+ *  flashing, the furrow walkways dark open grating, the rails and gable ribs at the strips' former mid grey (R-wv1-a: bright ridges,
+ *  dark gutter walkways between the silver slopes). ASSUMED tones, read off that photo. */
+export const WAVERLEY_ROOF_TONES={ridge:[.75,.75,.75] as Rgb,gutter:[.15,.155,.16] as Rgb,rail:[.46,.46,.46] as Rgb};
 /** How far the solid strips stand above the glazing they cover (m): the glazing writes no depth, so this only keeps the strip on top. */
 export const WAVERLEY_ROOF_STRIP_LIFT=.03;
 /** The secondary steel under the glazing between the fold rafters (R-wv1-b, R-wv1-b3: layered purlins, so from below every bay reads as a
@@ -97,11 +101,11 @@ export function footprintRuns(outer:readonly Pt[],holes:readonly (readonly Pt[])
  * concavities and holes exactly; moving only original OSM corners would bridge bays. */
 export function ridgeRoofBatches(outer:readonly Pt[],holes:readonly (readonly Pt[])[],profile:RidgeRoofProfile=WAVERLEY_ROOF_PROFILE,bands:{gutter:number;ridge:number}=WAVERLEY_ROOF_BANDS,cutouts:readonly (readonly Pt[])[]=[]):{glass:Batch;ribs:Batch;solid:Batch;rails:Batch}{
  if(!Number.isFinite(profile.pitch)||profile.pitch<=0||![profile.gutter,profile.rise,profile.phase].every(Number.isFinite))throw Error('Invalid Waverley roof profile');
- const glass=new Batch(),ribs=new Batch(),solid=new Batch(),rails=new Batch(),rings=[clean(outer),...holes.map(clean)],points=rings.flat(),half=profile.pitch/2;
+ const glass=new Batch(),ribs=new Batch(),solid=new Batch({colored:true}),rails=new Batch({colored:true}),rings=[clean(outer),...holes.map(clean)],points=rings.flat(),half=profile.pitch/2;
  if(rings[0].length<3)return {glass,ribs,solid,rails};
  const height=(x:number):number=>roofHeight(x,profile);
  // Each strip's pieces, gathered per band and drawn after the glazing as few quads as the band allows (below).
- const bandPieces=new Map<string,{a:number;b:number;polys:Pt[][]}>(),glassPieces=new Map<string,{a:number;b:number;polys:Pt[][]}>();
+ const bandPieces=new Map<string,{a:number;b:number;polys:Pt[][];color?:Rgb}>(),glassPieces=new Map<string,{a:number;b:number;polys:Pt[][];color?:Rgb}>();
  const faces=THREE.ShapeUtils.triangulateShape(rings[0].map(p=>new THREE.Vector2(...p)),rings.slice(1).map(r=>r.map(p=>new THREE.Vector2(...p))));
  for(const face of faces){
   const triangle=face.map(i=>points[i]),lo=Math.min(...triangle.map(p=>p[0])),hi=Math.max(...triangle.map(p=>p[0]));
@@ -114,9 +118,9 @@ export function ridgeRoofBatches(outer:readonly Pt[],holes:readonly (readonly Pt
    if(poly.length>=3){const key=`g${k}`;if(!glassPieces.has(key))glassPieces.set(key,{a:x0,b:x0+half,polys:[]});glassPieces.get(key)!.polys.push(poly);}
    // The solid strips over this half pitch: the gutter band at its furrow end, the capping at its ridge end (k even rises from a furrow).
    const rising=((k%2)+2)%2===0,[g0,g1]=rising?[x0,x0+bands.gutter]:[x0+half-bands.gutter,x0+half],[r0,r1]=rising?[x0+half-bands.ridge,x0+half]:[x0,x0+bands.ridge];
-   for(const [a,b]of [[g0,g1],[r0,r1]]){
+   for(const [a,b,color]of [[g0,g1,WAVERLEY_ROOF_TONES.gutter],[r0,r1,WAVERLEY_ROOF_TONES.ridge]] as const){
     const band=clip(clip(poly,a,true),b,false);
-    if(band.length>=3){const key=`${a}`;if(!bandPieces.has(key))bandPieces.set(key,{a,b,polys:[]});bandPieces.get(key)!.polys.push(band);}
+    if(band.length>=3){const key=`${a}`;if(!bandPieces.has(key))bandPieces.set(key,{a,b,polys:[],color});bandPieces.get(key)!.polys.push(band);}
    }
    }
   }
@@ -124,18 +128,18 @@ export function ridgeRoofBatches(outer:readonly Pt[],holes:readonly (readonly Pt
  // A band is a plane: where its outline is straight across it, one quad a run (the runs at its two edges paired) covers exactly what
  // its clipped pieces do, at a fraction of their triangles; the areas are compared, and any band they do not match keeps its pieces.
  // The glazing of each half pitch is merged the same way (UVs stay plan metres).
- const merge=(pieces:Map<string,{a:number;b:number;polys:Pt[][]}>,to:Batch,up:number):void=>{
+ const merge=(pieces:Map<string,{a:number;b:number;polys:Pt[][];color?:Rgb}>,to:Batch,up:number):void=>{
   const lift=(p:Pt):V3=>[p[0],height(p[0])+up,p[1]];
-  const one=(a:number,b:number,polys:Pt[][],split:boolean):void=>{
+  const one=(a:number,b:number,polys:Pt[][],split:boolean,color?:Rgb):void=>{
    const area=polys.reduce((s,q)=>s+Math.abs(area2(q))/2,0),ra=footprintRuns(outer,blockedAll,a),rb=footprintRuns(outer,blockedAll,b);
    const quads=ra.length===rb.length&&ra.every((r,i)=>r[1]>rb[i][0]&&rb[i][1]>r[0])?ra.map((r,i):Pt[]=>[[a,r[0]],[b,rb[i][0]],[b,rb[i][1]],[a,r[1]]]):undefined;
-   if(quads&&Math.abs(quads.reduce((s,q)=>s+Math.abs(area2(q))/2,0)-area)<=1e-6*Math.max(1,area)){for(const q of quads)to.poly(q.map(lift),q,{facing:[0,1,0]});return;}
+   if(quads&&Math.abs(quads.reduce((s,q)=>s+Math.abs(area2(q))/2,0)-area)<=1e-6*Math.max(1,area)){for(const q of quads)to.poly(q.map(lift),q,{facing:[0,1,0],color});return;}
    // A corner of the outline inside the band: try again between each pair of corner x's, then fall back to the clipped pieces.
    const xs=split?[...new Set(cornerXs.filter(x=>x>a+1e-6&&x<b-1e-6))].sort((u,v)=>u-v):[];
-   if(xs.length){const cuts=[a,...xs,b];for(let i=0;i+1<cuts.length;i++)one(cuts[i],cuts[i+1],polys.map(q=>clip(clip(q,cuts[i],true),cuts[i+1],false)).filter(q=>q.length>=3),false);return;}
-   for(const band of polys)for(let i=1;i+1<band.length;i++){const pts=[band[0],band[i],band[i+1]] as [Pt,Pt,Pt];to.tri(...pts.map(lift) as [V3,V3,V3],pts,[0,1,0]);}
+   if(xs.length){const cuts=[a,...xs,b];for(let i=0;i+1<cuts.length;i++)one(cuts[i],cuts[i+1],polys.map(q=>clip(clip(q,cuts[i],true),cuts[i+1],false)).filter(q=>q.length>=3),false,color);return;}
+   for(const band of polys)for(let i=1;i+1<band.length;i++){const pts=[band[0],band[i],band[i+1]];if(Math.abs(area2(pts))<1e-12)continue;to.poly(pts.map(lift),pts,{facing:[0,1,0],color});}
   };
-  for(const {a,b,polys}of pieces.values())one(a,b,polys,true);
+  for(const {a,b,polys,color}of pieces.values())one(a,b,polys,true,color);
  };
  const blockedAll=[...holes,...cutouts],cornerXs=[...rings.flat(),...cutouts.flat()].map(p=>p[0]);
  merge(glassPieces,glass,0);merge(bandPieces,solid,WAVERLEY_ROOF_STRIP_LIFT);
@@ -164,9 +168,9 @@ export function ridgeRoofBatches(outer:readonly Pt[],holes:readonly (readonly Pt
   for(const [z0,z1]of insetRuns(x)){
    if(z1-z0<=.8)continue;
    // Flat plates, one quad each (the rails' material is two-sided): the rail a vertical strip, each post a vertical strip across it.
-   const za=z0+.3,zb=z1-.3;rails.poly([[x,top-R.bar,za],[x,top-R.bar,zb],[x,top,zb],[x,top,za]]);
+   const za=z0+.3,zb=z1-.3;rails.poly([[x,top-R.bar,za],[x,top-R.bar,zb],[x,top,zb],[x,top,za]],undefined,{color:WAVERLEY_ROOF_TONES.rail});
    const n=Math.max(1,Math.round((zb-za)/R.post));
-   for(let i=0;i<=n;i++){const z=za+(zb-za)*i/n;rails.poly([[x,foot,z-R.bar/2],[x,foot,z+R.bar/2],[x,top-R.bar,z+R.bar/2],[x,top-R.bar,z-R.bar/2]]);}
+   for(let i=0;i<=n;i++){const z=za+(zb-za)*i/n;rails.poly([[x,foot,z-R.bar/2],[x,foot,z+R.bar/2],[x,top-R.bar,z+R.bar/2],[x,top-R.bar,z-R.bar/2]],undefined,{color:WAVERLEY_ROOF_TONES.rail});}
   }
  }
  // The gable ends' ribbed cladding: vertical ribs just outside each outline edge, none where a bridge passes over the edge.
@@ -183,8 +187,35 @@ export function ridgeRoofBatches(outer:readonly Pt[],holes:readonly (readonly Pt
    const s=(j+.5)*len/n,p:Pt=[a[0]+d[0]*s+nrm[0]*off,a[1]+d[1]*s+nrm[1]*off],top=height(p[0]);
    if(top-R.ribBottom<.15||cutouts.some(c=>inside(p,clean(c))))continue;
    const q0:Pt=[p[0]-d[0]*w,p[1]-d[1]*w],q1:Pt=[p[0]+d[0]*w,p[1]+d[1]*w];
-   rails.poly([[q0[0],R.ribBottom,q0[1]],[q1[0],R.ribBottom,q1[1]],[q1[0],height(q1[0]),q1[1]],[q0[0],height(q0[0]),q0[1]]],undefined,{facing:[nrm[0],0,nrm[1]]});
+   rails.poly([[q0[0],R.ribBottom,q0[1]],[q1[0],R.ribBottom,q1[1]],[q1[0],height(q1[0]),q1[1]],[q0[0],height(q0[0]),q0[1]]],undefined,{facing:[nrm[0],0,nrm[1]],color:WAVERLEY_ROOF_TONES.rail});
   }
  }
  return {glass,ribs,solid,rails};
+}
+/** S1 from above (R-wv1-a, R-wv1-a3): the cassettes read silver, not matte charcoal. `color` (sRGB) lifts the panes' diffuse response; the glass
+ *  also reflects the sky: the hemisphere's sky colour, greyed by `grey`, times base + gain x (1 - N.V)^2, so slopes seen at a glance (far from
+ *  North Bridge) read brighter than slopes seen square on (the overview). The night layer (waverley-night.ts) fades it with the lamps.
+ *  ASSUMED values, aimed at a glazing luminance of ~150-180 sRGB in wv-roof-from-north-bridge at noon (wave 3 brief). */
+export const WAVERLEY_ROOF_SHEEN={color:0xc4c4c4,base:.06,gain:.45,grey:.8} as const;
+/** Add the sky sheen to the top cassettes' Lambert program, after the lights (and the roof shade) are summed. */
+export function addRoofSheen(material:THREE.MeshLambertMaterial):void{
+ const before=material.onBeforeCompile,key=material.customProgramCacheKey(),S=WAVERLEY_ROOF_SHEEN;
+ material.onBeforeCompile=(shader,renderer)=>{
+  before.call(material,shader,renderer);
+  shader.fragmentShader=shader.fragmentShader.replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
+// waverley-roof-sheen-begin
+#if NUM_HEMI_LIGHTS > 0
+#ifndef WAVERLEY_SHEEN_DAY
+#define WAVERLEY_SHEEN_DAY 1.0
+#endif
+{
+  float sheenGlance = 1.0-clamp(dot(normalize(normal),normalize(vViewPosition)),0.0,1.0);
+  vec3 sheenSky = hemisphereLights[0].skyColor;
+  sheenSky = mix(sheenSky,vec3(dot(sheenSky,vec3(0.2126,0.7152,0.0722))),${S.grey.toFixed(2)});
+  reflectedLight.indirectDiffuse += sheenSky*(${S.base.toFixed(3)}+${S.gain.toFixed(3)}*sheenGlance*sheenGlance)*(WAVERLEY_SHEEN_DAY);
+}
+#endif
+// waverley-roof-sheen-end`);
+ };
+ material.customProgramCacheKey=()=>key+'-waverley-roof-sheen';
 }

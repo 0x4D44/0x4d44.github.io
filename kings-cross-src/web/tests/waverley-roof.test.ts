@@ -53,3 +53,26 @@ test('Waverley roof S1/S2 round 2: purlins and rails stop clear of a slanting ed
  }
  assert.ok(n>300,`${n} corners checked`); // round 4: members are fewer faces (plates; purlins without top and ends)
 });
+test('Waverley roof wave 3: silver sky sheen from above that fades at night, bright ridges over dark gutter walkways, night light in pools',async()=>{
+ const roof=await import('../src/waverley-roof.ts'),night=await import('../src/waverley-night.ts');
+ // Strips: every gutter band darker than every ridge band (R-wv1-a), by vertex colour, not extra geometry.
+ const {solid}=roof.ridgeRoofBatches(outer,[hole]);assert.ok(solid.colored&&solid.colors.length===solid.positions.length,'the strips carry a tone per vertex');
+ let gutter=0,ridge=0;
+ for(let i=0;i<solid.positions.length;i+=3){const x=solid.positions[i]!,t=((x%12)+12)%12,c=solid.colors[i]!,nearGutter=Math.min(t,12-t)<=.9+1e-6;
+  if(nearGutter){gutter++;assert.ok(Math.abs(c-roof.WAVERLEY_ROOF_TONES.gutter[0])<1e-9);}else{ridge++;assert.ok(Math.abs(c-roof.WAVERLEY_ROOF_TONES.ridge[0])<1e-9);}}
+ assert.ok(gutter>0&&ridge>0&&roof.WAVERLEY_ROOF_TONES.ridge[0]>3*roof.WAVERLEY_ROOF_TONES.gutter[0]);
+ // Sheen: added to the cassettes' program from the hemisphere's sky after the lights, scaled by WAVERLEY_SHEEN_DAY.
+ const m=new THREE.MeshLambertMaterial();roof.addRoofSheen(m);
+ const s={vertexShader:THREE.ShaderLib.lambert.vertexShader,fragmentShader:THREE.ShaderLib.lambert.fragmentShader,uniforms:{}} as unknown as THREE.WebGLProgramParametersWithUniforms;
+ m.onBeforeCompile(s,{} as THREE.WebGLRenderer);
+ assert.match(s.fragmentShader,/#include <lights_fragment_end>\n\/\/ waverley-roof-sheen-begin[\s\S]*hemisphereLights\[0\]\.skyColor[\s\S]*WAVERLEY_SHEEN_DAY/);
+ // At night the top's sheen is switched off by the lamps' level, and the underside closes up.
+ const scene=new THREE.Scene();for(const name of ['waverley-mapped-roofs','waverley-roof-underside']){const mesh=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshLambertMaterial());mesh.name=name;scene.add(mesh);}
+ const glow=night.createWaverleyGlow(scene);
+ const shaderOf=(name:string)=>{const t={vertexShader:THREE.ShaderLib.lambert.vertexShader,fragmentShader:THREE.ShaderLib.lambert.fragmentShader,uniforms:{}} as unknown as THREE.WebGLProgramParametersWithUniforms;((scene.getObjectByName(name) as THREE.Mesh).material as THREE.Material).onBeforeCompile(t,{} as THREE.WebGLRenderer);return t.fragmentShader;};
+ assert.match(shaderOf('waverley-mapped-roofs'),/#define WAVERLEY_SHEEN_DAY \(1\.0-uStationLampLevel\)/);
+ assert.match(shaderOf('waverley-roof-underside'),/diffuseColor\.a = mix\(diffuseColor\.a,0\.97,uStationLampLevel\);/);
+ glow.dispose();
+ // Pools: with lamps 12 m apart the interior light falls to nothing half way between them, so the glazing from above is lit in pools.
+ assert.ok(night.WAVERLEY_ROOF_POOL_REACH<=6,`pool reach ${night.WAVERLEY_ROOF_POOL_REACH} m`);
+});
