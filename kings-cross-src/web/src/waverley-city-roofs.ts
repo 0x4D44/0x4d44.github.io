@@ -40,7 +40,12 @@ export interface RoofPlan {
  chimneys:{x:number;z:number;y:number}[];u:Pt;
  /** Dormers: the centre of each one's front face on the roof, and the unit direction it looks (down the slope). */
  dormers?:{x:number;z:number;y:number;n:Pt}[];
+ /** A pitched roof's minimum-area rectangle (centre, ridge direction u, across it v, half-length L, half-width W), its platform half-width w,
+  *  and whether it is hipped: for the crow-stepped gables (crowSteps). */
+ frame?:{c:Pt;u:Pt;v:Pt;L:number;W:number;w:number;hipped:boolean};
 }
+/** A block's own roof (Waverley's fabric, waverley-city.ts `roofVariety`): its ASSUMED pitch and platform rise, and its stacks' spacing and size. Omitted, ROOF_ASSUMED and CHIMNEY. */
+export interface RoofVariety {pitchDeg:number;maxRise:number;chimneySpacing:number;stack:{along:number;across:number;above:number}}
 /** The minimum-area rectangle of a ring: centre, unit long axis u, half-length L along it, half-width W across it. */
 export function rectangleOf(r:readonly Pt[]):{c:Pt;u:Pt;L:number;W:number}{
  const pts=[...r].sort((a,b)=>a[0]-b[0]||a[1]-b[1]),cross=(o:Pt,a:Pt,b:Pt)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);
@@ -60,7 +65,7 @@ const num=(v:string|undefined)=>{const n=v===undefined?NaN:parseFloat(v);return 
 
 export interface RoofInput {id:string;outer:Pt[];holes:Pt[][];height:number;minHeight:number;heightBasis:string;tags:Record<string,string>;kind:'building'|'part'}
 /** The roof a block takes, given its base y. */
-export function roofPlan(b:RoofInput,base:number):RoofPlan{
+export function roofPlan(b:RoofInput,base:number,variety?:RoofVariety):RoofPlan{
  const top=base+b.height,floor=base+b.minHeight,outer=cleanRing(b.outer),t=b.tags;
  const flat=(assumed:boolean):RoofPlan=>({shape:'flat',at:()=>top,eave:top,top,creases:[],assumed,chimneys:[],u:[1,0]});
  if(outer.length<3)return flat(false);
@@ -73,7 +78,7 @@ export function roofPlan(b:RoofInput,base:number):RoofPlan{
  }
  const {c,u,L,W}=rectangleOf(outer),v:Pt=[-u[1],u[0]];
  const d=(x:number,z:number)=>(x-c[0])*v[0]+(z-c[1])*v[1],e=(x:number,z:number)=>(x-c[0])*u[0]+(z-c[1])*u[1];
- const slope=Math.tan(ROOF_ASSUMED.pitchDeg*Math.PI/180),tagRise=num(t['roof:height'])??(num(t['roof:levels'])!==undefined?num(t['roof:levels'])!*2.5:undefined);
+ const slope=Math.tan((variety?.pitchDeg??ROOF_ASSUMED.pitchDeg)*Math.PI/180),tagRise=num(t['roof:height'])??(num(t['roof:levels'])!==undefined?num(t['roof:levels'])!*2.5:undefined);
  // the rise never takes more than half the wall
  const cap=(r:number)=>Math.max(0,Math.min(r,(top-floor)/2));
  if(shape==='flat'||W<1.5)return flat(assumed);
@@ -86,7 +91,7 @@ export function roofPlan(b:RoofInput,base:number):RoofPlan{
   return {shape:'planes',at:(x,z)=>eave+rise*(d(x,z)+W)/(2*W),eave,top,creases:[],assumed,chimneys:[],u};
  }
  const hipped=['hipped','mansard','half-hipped','pyramidal_hipped','side_hipped'].includes(shape)&&L>W*1.05;
- const rise=cap(tagRise??Math.min(ROOF_ASSUMED.maxRise,slope*W)),eave=top-rise;
+ const rise=cap(tagRise??Math.min(variety?.maxRise??ROOF_ASSUMED.maxRise,slope*W)),eave=top-rise;
  if(rise<.3)return flat(assumed);
  const s=tagRise!==undefined?rise/W:slope,w=W-rise/s; // w: half-width of the flat platform (0: a sharp ridge)
  const at=(x:number,z:number)=>{const dd=W-Math.abs(d(x,z));let h=Math.min(rise,s*dd);if(hipped)h=Math.min(h,s*(L-Math.abs(e(x,z))));return eave+Math.max(0,h);};
@@ -98,7 +103,7 @@ export function roofPlan(b:RoofInput,base:number):RoofPlan{
  }
  const kind=t.building??'yes',chimneys:{x:number;z:number;y:number}[]=[];
  if(b.kind==='building'&&CHIMNEY_KINDS.has(kind)){
-  const ends=L-CHIMNEY.along,n=Math.max(1,Math.round(2*ends/CHIMNEY.spacing));
+  const ends=L-(variety?.stack.along??CHIMNEY.along),n=Math.max(1,Math.round(2*ends/(variety?.chimneySpacing??CHIMNEY.spacing)));
   for(let i=0;i<=n;i++){const ee=-ends+2*ends*i/n,x=c[0]+u[0]*ee,z=c[1]+u[1]*ee;
    if(pip(x,z,outer)&&!b.holes.some(h=>pip(x,z,h)))chimneys.push({x,z,y:at(x,z)});}
  }
@@ -111,7 +116,20 @@ export function roofPlan(b:RoofInput,base:number):RoofPlan{
     const corners=[[-hw,0],[hw,0],[-hw,back],[hw,back]].map(([a,k])=>[x+u[0]*a-v[0]*side*k,z+u[1]*a-v[1]*side*k] as Pt);
     if(corners.every(q=>pip(q[0],q[1],outer)&&!b.holes.some(h=>pip(q[0],q[1],h))))dormers.push({x,z,y:at(x,z),n:[v[0]*side,v[1]*side]});}}
  }
- return {shape:'planes',at,eave,top,creases,assumed,chimneys,u,dormers};
+ return {shape:'planes',at,eave,top,creases,assumed,chimneys,u,dormers,frame:{c,u,v,L,W,w:Math.max(0,w),hipped}};
+}
+/** Crow-stepped gables, the Old Town's (R-wv3-c2, -c3; ASSUMED dimensions): on each gable end of a pitched, unhipped roof, a stepped parapet
+ *  of CROW_STEP.depth m stone blocks up each rake from the eave to the ridge (or the platform's edge), each about CROW_STEP.rise m above the
+ *  slates. Only where the gable end is the footprint's own wall (its corners inside the plan). Returns the steps drawn. */
+export const CROW_STEP={depth:.5,rise:.45,tread:1.3,max:5} as const;
+export function crowSteps(batch:Batch,plan:RoofPlan,ring:readonly Pt[],color:Rgb):number{
+ const f=plan.frame;if(!f||f.hipped||plan.top-plan.eave<1.5)return 0;
+ const {c,u,v,L,W,w}=f,at=(e:number,d:number):Pt=>[c[0]+u[0]*e+v[0]*d,c[1]+u[1]*e+v[1]*d],inside=(p:Pt)=>pip(p[0],p[1],ring);
+ const n=Math.max(2,Math.min(CROW_STEP.max,Math.round((W-w)/CROW_STEP.tread))),span=(W-w)/n;let drawn=0;
+ for(const e of [1,-1]){if(!inside(at(e*(L-.6),W-.4))||!inside(at(e*(L-.6),-(W-.4))))continue;
+  for(const sd of [1,-1])for(let i=0;i<n;i++){const dOut=W-i*span,dIn=dOut-span,p=at(e*(L-CROW_STEP.depth/2),sd*(dOut+dIn)/2),hi=at(e*(L-CROW_STEP.depth/2),sd*dIn);
+   chimney(batch,{x:p[0],z:p[1],y:plan.at(hi[0],hi[1])+CROW_STEP.rise},u,plan.at(...at(e*(L-CROW_STEP.depth/2),sd*dOut))-.05,color,{along:CROW_STEP.depth,across:span,above:0});drawn++;}}
+ return drawn;
 }
 /** A dormer: its front (in `front`, the walls' batch) from the roof up DORMER.height, its cheeks and its little gabled roof (in `roof`,
  *  the slates), the cheeks and roof running back up the slope until they meet the roof plane. */
@@ -167,8 +185,8 @@ export function roofPeak(batch:Batch,ring:readonly Pt[],plan:RoofPlan):void{
    if(i+2===steps.length)batch.tri(lo[j],lo[k],hi[j],undefined,out);else batch.quadUV(lo[j],lo[k],hi[k],hi[j],undefined,out);}}
 }
 /** A chimney stack: a box (no floor) from the eave to CHIMNEY.above over the ridge, turned to the ridge. */
-export function chimney(batch:Batch,at:{x:number;z:number;y:number},u:Pt,eave:number,color:Rgb):void{
- const v:Pt=[-u[1],u[0]],a=CHIMNEY.along/2,b=CHIMNEY.across/2,y0=eave,y1=at.y+CHIMNEY.above;
+export function chimney(batch:Batch,at:{x:number;z:number;y:number},u:Pt,eave:number,color:Rgb,size:{along:number;across:number;above:number}=CHIMNEY):void{
+ const v:Pt=[-u[1],u[0]],a=size.along/2,b=size.across/2,y0=eave,y1=at.y+size.above;
  const P=(su:number,sv:number,y:number):V3=>[at.x+u[0]*a*su+v[0]*b*sv,y,at.z+u[1]*a*su+v[1]*b*sv];
  const corners:[number,number][]=[[-1,-1],[1,-1],[1,1],[-1,1]];
  for(let i=0;i<4;i++){const [p,q]=[corners[i],corners[(i+1)%4]],mid:V3=[(u[0]*(p[0]+q[0])*a+v[0]*(p[1]+q[1])*b),0,(u[1]*(p[0]+q[0])*a+v[1]*(p[1]+q[1])*b)];

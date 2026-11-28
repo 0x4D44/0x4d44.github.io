@@ -10,7 +10,8 @@ import {Batch,material,cityMaterial} from './materials.ts';
 import type {Rgb,MaterialName} from './materials.ts';
 import {centre,fillSurface,meshAdder,walls} from './waverley-mesh.ts';
 import {cityHeight,tinyBlock} from './waverley-city-heights.ts';
-import {roofPlan,roofSurface,roofPeak,withCreases,chimney,dormer,rectangleOf} from './waverley-city-roofs.ts';
+import {roofPlan,roofSurface,roofPeak,withCreases,chimney,dormer,rectangleOf,crowSteps} from './waverley-city-roofs.ts';
+import type {RoofVariety} from './waverley-city-roofs.ts';
 import {buildWaverleyCityGround,Footprints,LANDUSE,slopeOf} from './waverley-city-ground.ts';
 import {Streets,shopBand,shopTexture} from './waverley-city-shops.ts';
 import {nelsonMonument,nationalColumns,castleWalls,obelisk,stGilesCrown,governorsHouse,stoneShell,stonePyramid,crocketedPinnacle,scottArches,scottStatue,MONUMENT_OMIT_IDS,GOVERNORS_HOUSE} from './waverley-city-monuments.ts';
@@ -63,6 +64,29 @@ export function cityBlockColours(id:string):{color:Rgb;roofColor:Rgb}{
  const tone=.8+(hash%23)*.01,warm=((hash>>>5)%7)*.008,roofTone=.82+((hash>>>9)%13)*.02;
  return {color:[tone*(1+warm),tone,tone*(.97-warm)],roofColor:[roofTone,roofTone,roofTone*1.02]};
 }
+/** Waverley's sandstone, block by block (W2 C5: R-wv3-c2, -c3 show warm sandstone varying from building to building, buff, honey, cream,
+ *  pinkish and soot-darkened, where one cool grey read as a single wall): a multiplier over the block's cityBlockColours tint, picked by a
+ *  hash of its id with the given shares. ASSUMED tones; Perth's fabric (a style) keeps its own. */
+/** cityBlockHash avalanched, so neighbouring ids (way/1000, way/1001) draw unrelated tones and roofs. */
+const mixedHash=(id:string):number=>{let h=cityBlockHash(id);h^=h>>>16;h=Math.imul(h,0x7feb352d);h^=h>>>15;h=Math.imul(h,0x846ca68b);h^=h>>>16;return h>>>0;};
+export const WAVERLEY_SANDSTONE=[
+ {name:'buff',rgb:[1.1,1.02,.86],share:.2},{name:'honey',rgb:[1.16,1.04,.82],share:.15},{name:'grey',rgb:[1,1,.98],share:.2},
+ {name:'cream',rgb:[1.14,1.1,.98],share:.15},{name:'soot',rgb:[.8,.78,.76],share:.15},{name:'pink',rgb:[1.08,.96,.88],share:.15},
+] as const;
+export function waverleySandstone(id:string):Rgb{
+ const r=((mixedHash(id)>>>13)%1000)/1000;let k=0,acc=WAVERLEY_SANDSTONE[0].share;while(k<WAVERLEY_SANDSTONE.length-1&&r>=acc)acc+=WAVERLEY_SANDSTONE[++k].share;
+ const [a,b,c]=WAVERLEY_SANDSTONE[k].rgb;return [a,b,c];
+}
+/** The Old Town's roofs, block by block (W2 C5: the photos' roofscape is not one pitch; the New Town keeps ROOF_ASSUMED and CHIMNEY,
+ *  whose roofs and stacks the frozen North Bridge camera's Market Street wet-road checks see past): an ASSUMED pitch of 34-52 degrees, a platform rise of
+ *  3.5-6.5 m, and the tenement stacks every 9-13 m, 2.6-3.8 m long, 1.6-2.4 m over the ridge (R-wv3-c2, -c3: dense, long stacks). */
+export function roofVariety(id:string):RoofVariety{
+ const h=mixedHash(id),f=(k:number,n:number)=>((h>>>k)%n)/(n-1);
+ return {pitchDeg:34+18*f(3,10),maxRise:3.5+3*f(7,7),chimneySpacing:9+4*f(11,5),stack:{along:.9,across:2.6+1.2*f(15,4),above:1.6+.8*f(19,5)}};
+}
+/** ASSUMED: the Old Town (the blocks whose centre lies south of OLD_TOWN_Z, the ridge from the Castle to the Canongate) has crow-stepped
+ *  gables on a CROW_SHARE of its pitched tenement roofs, and roofVariety's pitches and stacks (R-wv3-c2, -c3); the New Town's Georgian terraces have none. */
+export const OLD_TOWN_Z=120,CROW_SHARE=.4;
 export interface WaverleyCityPart {group:THREE.Group;stats:{triangles:number;drawCalls:number};omitBuildingIds:string[];dispose():void}
 export interface WaverleyCityFabric extends WaverleyCityPart {/** The ids of the mapped blocks drawn, in data order. */ buildingIds:string[];/** How many drawn blocks stand at an OSM, a LiDAR (waverley-city-heights.ts) or an ASSUMED height. */ heightBasis:{OSM:number;LiDAR:number;ASSUMED:number}}
 
@@ -90,8 +114,10 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
   if(omitted.has(b.id))continue;
   buildingIds.push(b.id);
   const h=(style?.height??cityHeight)(b);heightBasis[h.basis]++;
-  const base=ground.rangeUnder(b.outer,4).min,plan=roofPlan({...b,height:h.height},base);
-  const {color,roofColor}=cityBlockColours(b.id);
+  const oldTown=!style&&centre([...b.outer])[1]>OLD_TOWN_Z,variety=oldTown?roofVariety(b.id):undefined;
+  const base=ground.rangeUnder(b.outer,4).min,plan=roofPlan({...b,height:h.height},base,variety);
+  const {color:blockColor,roofColor}=cityBlockColours(b.id),stone=style?undefined:waverleySandstone(b.id);
+  const color:Rgb=stone?[blockColor[0]*stone[0],blockColor[1]*stone[1],blockColor[2]*stone[2]]:blockColor;
   // One foundation plane, ASSUMED 0.15m rendering sink. Elevated OSM parts keep their real
   // min_height void; terrain never pulls individual wall corners into shards.
   const planes=plan.shape==='planes',outer=planes?withCreases(b.outer,plan.creases):b.outer,holes=planes?b.holes.map(h=>withCreases(h,plan.creases)):b.holes;
@@ -109,7 +135,8 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
   else{fillSurface(buildingTops,b.outer,b.holes,()=>plan.eave);if(plan.shape!=='flat')roofPeak(buildingTops,b.outer,plan);}
   // slates vary a little block to block (ASSUMED, R-wv3-c: weathered grey slate, some darker, some bluer)
   for(let i=roofFrom;i<buildingTops.colors.length;i+=3){buildingTops.colors[i]*=roofColor[0];buildingTops.colors[i+1]*=roofColor[1];buildingTops.colors[i+2]*=roofColor[2];}
-  for(const c of plan.chimneys)chimney(plainWalls,c,plan.u,plan.eave,color); // stacks are plain ashlar, not windowed fabric
+  for(const c of plan.chimneys)chimney(plainWalls,c,plan.u,plan.eave,color,variety?.stack); // stacks are plain ashlar, not windowed fabric
+  if(variety&&plan.chimneys.length&&!plain&&((mixedHash(b.id)>>>23)%100)/100<CROW_SHARE)crowSteps(plainWalls,plan,b.outer,color);
   if(style?.dormers!==false)for(const d of plan.dormers??[])dormer(plainWalls,buildingTops,d,plan.at,color);
   // Per-block snow depth follows the existing deterministic slate palette.
   // Height above the eave lets the fragment shader keep a narrow exposed edge;
