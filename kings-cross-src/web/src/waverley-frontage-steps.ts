@@ -181,13 +181,13 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
   glass.poly([pt(a,fl.y0),pt(b,fl.y1),pt(b,fl.y1+1.0),pt(a,fl.y0+1.0)],undefined,{normal:unit([-(b[1]-a[1]),0,b[0]-a[0]])});
   for(let k=0;k<n;k++){const p=f.at(fl.s0+(fl.s1-fl.s0)*k/n,t),q=f.at(fl.s0+(fl.s1-fl.s0)*(k+1)/n,t),y0=fl.y0+(fl.y1-fl.y0)*k/n+1.0,y1=fl.y0+(fl.y1-fl.y0)*(k+1)/n+1.0;
    const d=unit([q[0]-p[0],y1-y0,q[1]-p[1]]),side=unit([-(q[1]-p[1]),0,q[0]-p[0]]),hl=Math.hypot(q[0]-p[0],y1-y0,q[1]-p[1])/2;
-   obox(paint,[(p[0]+q[0])/2,(y0+y1)/2+.04,(p[1]+q[1])/2],d,up,side,[hl,.07,.08],C(STEPS_COLOURS.handrail));
+   obox(paint,[(p[0]+q[0])/2,(y0+y1)/2+.04,(p[1]+q[1])/2],d,up,side,[hl,.05,.045],C(STEPS_COLOURS.handrail));
    // a slim steel decking along the balustrade's foot, over the pitch line
    obox(paint,[(p[0]+q[0])/2,(y0+y1)/2-.95,(p[1]+q[1])/2],d,up,side,[hl,.03,.04],C(STEPS_COLOURS.steel));}
   // the handrail runs on flat over the head of the flight and loops down at its newel, so it reads as one continuous rail
-  {const h0=f.at(fl.s0,t),hb=f.at(Math.max(0,fl.s0-.9),t),dd=unit([h0[0]-hb[0],0,h0[1]-hb[1]]),sd=unit([-dd[2],0,dd[0]]);
-   obox(paint,[(h0[0]+hb[0])/2,fl.y0+1.04,(h0[1]+hb[1])/2],dd,up,sd,[Math.hypot(h0[0]-hb[0],h0[1]-hb[1])/2+.05,.07,.08],C(STEPS_COLOURS.handrail));
-   obox(paint,[hb[0],fl.y0+.55,hb[1]],dd,up,sd,[.07,.5,.08],C(STEPS_COLOURS.handrail));}
+  {const h0=f.at(fl.s0,t),hb=f.at(Math.max(0,fl.s0-.45),t),dd=unit([h0[0]-hb[0],0,h0[1]-hb[1]]),sd=unit([-dd[2],0,dd[0]]);
+   obox(paint,[(h0[0]+hb[0])/2,fl.y0+1.04,(h0[1]+hb[1])/2],dd,up,sd,[Math.hypot(h0[0]-hb[0],h0[1]-hb[1])/2+.04,.05,.045],C(STEPS_COLOURS.handrail));
+   obox(paint,[hb[0],fl.y0+.55,hb[1]],dd,up,sd,[.045,.5,.045],C(STEPS_COLOURS.handrail));}
  }
  // the canopy: knots every 4 m along the strip, each 4.5 m over the highest tread within 8 m; a low ridge on the centreline
  const level=(s:number)=>{let y=-Infinity;for(const tr of treads)if(tr.s1>=s-8&&tr.s0<=s+8)y=Math.max(y,tr.y);return y;};
