@@ -26,7 +26,10 @@ test('S5 the hall stands where OSM maps it, inside the central block, and its we
  }
  const hall=WAVERLEY_HALL.corners;for(const p of bookingHallWell())assert.ok(inRing(p,hall),'the well is over the hall');
  const H=WAVERLEY_HALL;
- assert.ok(bookingHallDomeY(H.cupolaRadius)+H.cupolaHeight<WAVERLEY_BLOCK_HEIGHT+H.curb,'the cupola stays inside the lantern\'s curb');
+ // Re-pinned in wave 4 (the eye raised into a 1.1 m lantern, R-wv1-c): the cupola now stands up through the curb into the roof
+ // lantern, so the bound is the lantern's glass, not the curb's top: at least 0.3 m clear of it (raycast in waverley-s5-wave4.test.ts),
+ // and here the cupola's top under the lantern's highest glass by as much.
+ assert.ok(bookingHallDomeY(H.cupolaRadius)+H.cupolaHeight<WAVERLEY_BLOCK_HEIGHT+H.curb+H.lanternRise-.3,'the cupola stays under the roof lantern\'s glass');
  assert.ok(H.drumRadius<H.centralBay/2-H.beamWidth/2,'the drum clears the central bay\'s beams');
 });
 

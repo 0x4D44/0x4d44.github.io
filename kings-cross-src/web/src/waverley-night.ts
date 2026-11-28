@@ -7,7 +7,7 @@ import type { NightLayer } from './night.ts';
 import { BALMORAL_COLOURS, BALMORAL_LEVELS } from './waverley-frontage-balmoral.ts';
 import { NORTH_BRIDGE } from './waverley-frontage-bridges.ts';
 import { WAVERLEY_STATION_TEXTURES } from './waverley-station-textures.ts';
-import { bookingHallFrame, bookingHallPendants } from './waverley-booking-hall.ts';
+import { bookingHallFrame, bookingHallPendants, WAVERLEY_HALL } from './waverley-booking-hall.ts';
 
 /** The share of the roof underside's daylight glow left at full night (waverley-underside-night). ASSUMED: dark glass, a trace of sky. */
 export const WAVERLEY_UNDERSIDE_NIGHT_GLOW = .1;
@@ -256,7 +256,11 @@ const CALTON_FLOOD = `
  *  on the floor (a Gaussian `sigma` m wide, `gain` over the floor's colour). The shopfronts' glass is brighter at the top, where the
  *  shop's own lights are, than at the stall riser. ASSUMED amounts, linear. */
 export const WAVERLEY_HALL_NIGHT = {colour:[.95,.66,.36], dome:[.17,.012], domeReach:[0,3.8], laylight:[.24,.012], laylightReach:[0,2.2], window:.04, glassColour:[.85,.72,.55],
-  globe:[2.0,1.7,1.2], pool:{gain:.8,sigma:1.7}, shop:[.30,.62], shopColour:[.95,.70,.40]} as const;
+  globe:[2.0,1.7,1.2], pool:{gain:.8,sigma:1.7}, shop:[.30,.62], shopColour:[.95,.70,.40],
+  /** Wave 4 (station baseline: the globes threw no light on the walls, so the hall read closed at 22:00): each globe also pools its light
+   *  on the upright faces round it, a Gaussian in 3-D about the globe `sigma` m wide, `gain` over the wall's colour. Pools, not a wash:
+   *  the nearest wall is about 3.8 m off a globe. ASSUMED amounts. */
+  wall:{gain:2.6,sigma:2.4}} as const;
 // Parenthesised: a negative number after a minus would read as GLSL's `--` (the e99bccb0 floors are below zero).
 const glsl = (n:number):string => `(${n.toFixed(3)})`;
 const vec2 = (p:readonly number[]):string => `vec2(${glsl(p[0]!)},${glsl(p[1]!)})`;
@@ -278,16 +282,20 @@ totalEmissiveRadiance = mix(totalEmissiveRadiance,vec3(${N.glassColour.map(glsl)
 // booking-hall-night-end`;
 }
 /** The hall room's night light (waverley-booking-hall), its floor at world y `floor`: the globes (the only vertex colour this pale,
- *  WAVERLEY_HALL_PAINT.pendant) glow, and the floor takes their pools. */
+ *  WAVERLEY_HALL_PAINT.pendant) glow, and the floor and the walls take their pools. */
 export function bookingHallRoomNight(floor:number):string {
   const N = WAVERLEY_HALL_NIGHT, k = glsl(1/(2*N.pool.sigma*N.pool.sigma));
   const pools = bookingHallPendants().map(p=>{const d=`(vStationLampWorld.xz-${vec2(p)})`;return `exp(-dot(${d},${d})*${k})`;}).join('+');
+  const H = WAVERLEY_HALL, gy = floor+H.height-H.pendantDrop-.05-H.globeRadius, kw = glsl(1/(2*N.wall.sigma*N.wall.sigma));
+  const walls = bookingHallPendants().map(p=>{const d=`(vStationLampWorld-vec3(${glsl(p[0])},${glsl(gy)},${glsl(p[1])}))`;return `exp(-dot(${d},${d})*${kw})`;}).join('+');
   return `
 // booking-hall-lamps-begin
 float hallGlobe = step(0.75,diffuseColor.r);
 totalEmissiveRadiance += uStationLampLevel*hallGlobe*vec3(${N.globe.map(glsl).join(',')});
 float hallFloor = step(0.9,vStationLampNormal.y)*(1.0-step(${glsl(floor+.3)},vStationLampWorld.y));
 totalEmissiveRadiance += uStationLampLevel*hallFloor*min(1.0,${pools})*${glsl(N.pool.gain)}*vec3(${N.colour.map(glsl).join(',')})*diffuseColor.rgb;
+float hallUpright = 1.0-step(0.3,abs(vStationLampNormal.y));
+totalEmissiveRadiance += uStationLampLevel*hallUpright*min(1.0,${walls})*${glsl(N.wall.gain)}*vec3(${N.colour.map(glsl).join(',')})*diffuseColor.rgb;
 // booking-hall-lamps-end`;
 }
 /** The shopfronts' glass (waverley-concourse-units, the one trim colour bluer than green), lit from within, graded up the glass from a

@@ -24,8 +24,12 @@ export const WAVERLEY_HALL={
  /** Giant Order pilasters 0.9 m wide, 0.3 m proud, floor to entablature; the entablature 1.1 m deep (ASSUMED). */
  pilasterWidth:.9,pilasterDepth:.3,entablature:1.1,dado:1.1,
  /** The drum: 8 m across (MEASURED), 1.45 m high with 16 panels (MEASURED, rough); the dome over it rises 1.9 m to a 1.7 m cupola ring
-  *  0.55 m high (ASSUMED, R-wv1-c: a shallow saucer). */
- drumRadius:4,drumHeight:1.45,drumPanels:16,domeRise:1.9,cupolaRadius:.85,cupolaHeight:.55,segments:32,
+  *  (ASSUMED, R-wv1-c: a shallow saucer). The eye is raised into a glazed lantern 1.1 m high (R-wv1-c: a drum of upright glass over the
+  *  eye; wave 4, it was a flat 0.55 m ring), standing up into the roof lantern's glass. ASSUMED height. */
+ drumRadius:4,drumHeight:1.45,drumPanels:16,domeRise:1.9,cupolaRadius:.85,cupolaHeight:1.1,segments:32,
+ /** The dome's cast-iron meridians 0.05 m wide, the ring round the eye 0.08 m, the eye-lantern's mullions 0.04 m: fine and pale against
+  *  the glass, as R-wv1-c (wave 4: 0.12 m black ribs read heavy). ASSUMED sizes. */
+ domeRib:.05,eyeRing:.08,eyeMullion:.04,
  /** Upper-storey windows 1.3 x 1.7 m from 4.4 m; ground-floor openings to the shops 3.4 m tall (ASSUMED, R-wv1-c's lower edge). */
  window:[1.3,1.7,4.4] as const,opening:3.4,
  /** Pendants hang 2.4 m under the ceiling, one in each outer bay (R-wv1-c shows them under the laylights): a shallow bowl 0.9 m across,
@@ -46,7 +50,7 @@ export const WAVERLEY_HALL={
 export const WAVERLEY_HALL_PAINT={
  floor:0x7a7369,wall:0x4a3424,dado:0x33241a,pilaster:0x5b402b,capital:0x8a6a45,entablature:0x3d2b1e,frieze:0x5c4430,beam:0x45301f,
  ceiling:0x5e4431,coffer:0x705238,frame:0x8a7050,opening:0x16110d,iron:0x2f2a26,drumFrieze:0xa9cdc6,gilt:0xc9a54f,panel:0x7a5a3e,
- pendant:0xf0e2bd,bowl:0x6b4f2e,curb:0x7b7e80,bar:0x5c6166,well:0xb9b2a3,
+ pendant:0xf0e2bd,bowl:0x6b4f2e,curb:0x7b7e80,bar:0x5c6166,well:0xb9b2a3,rib:0x8f897d,
 } as const;
 /** The hall's frame: origin at its south-west corner, `u` along the long axis (s), `n` square to it (t), and the room's extents. */
 export function bookingHallFrame(){
@@ -196,18 +200,21 @@ export function bookingHallBatches(base:number,roof:number):BookingHallBatches{
   const a=ang(k),b=ang(k+1),r0=rings[i],r1=rings[i+1],mid=(a+b)/2;
   face(glass,[Q(r0,a,yDome(r0)),Q(r0,b,yDome(r0)),Q(r1,b,yDome(r1)),Q(r1,a,yDome(r1))],toAxis(mid,-1.2),undefined,[[0,0],[1/3,0],[1/3,1],[0,1]]);
  }
- // Cast-iron ribs under the glass: 16 meridians and a ring round the cupola.
+ // Cast-iron ribs under the glass: 16 fine pale meridians and a ring round the eye.
  for(let k=0;k<P16;k++){
-  const th=k/P16*Math.PI*2;
+  const th=k/P16*Math.PI*2,hw=H.domeRib/2;
   for(let i=0;i+1<rings.length;i++){
-   const r0=rings[i],r1=rings[i+1],w0=.06/r0,w1=.06/r1,y0=yDome(r0)-.05,y1=yDome(r1)-.05;
-   face(interior,[Q(r0,th-w0,y0),Q(r0,th+w0,y0),Q(r1,th+w1,y1),Q(r1,th-w1,y1)],down,C.iron);
+   const r0=rings[i],r1=rings[i+1],w0=hw/r0,w1=hw/r1,y0=yDome(r0)-.05,y1=yDome(r1)-.05;
+   face(interior,[Q(r0,th-w0,y0),Q(r0,th+w0,y0),Q(r1,th+w1,y1),Q(r1,th-w1,y1)],down,C.rib);
   }
+  // The eye-lantern's mullions, just inside its glass.
+  const ym=yDome(H.cupolaRadius),wm=H.eyeMullion/2/H.cupolaRadius;
+  face(interior,[Q(H.cupolaRadius-.03,th-wm,ym),Q(H.cupolaRadius-.03,th+wm,ym),Q(H.cupolaRadius-.03,th+wm,ym+H.cupolaHeight),Q(H.cupolaRadius-.03,th-wm,ym+H.cupolaHeight)],toAxis(th),C.rib);
  }
  const yc=yDome(H.cupolaRadius);
  for(let k=0;k<N;k++){
   const a=ang(k),b=ang(k+1);
-  face(interior,[Q(H.cupolaRadius+.18,a,yc-.04),Q(H.cupolaRadius+.18,b,yc-.04),Q(H.cupolaRadius,b,yc-.04),Q(H.cupolaRadius,a,yc-.04)],down,C.iron);
+  face(interior,[Q(H.cupolaRadius+H.eyeRing,a,yc-.04),Q(H.cupolaRadius+H.eyeRing,b,yc-.04),Q(H.cupolaRadius,b,yc-.04),Q(H.cupolaRadius,a,yc-.04)],down,C.rib);
   face(glass,[Q(H.cupolaRadius,a,yc),Q(H.cupolaRadius,b,yc),Q(H.cupolaRadius,b,yc+H.cupolaHeight),Q(H.cupolaRadius,a,yc+H.cupolaHeight)],toAxis((a+b)/2),undefined,[[0,0],[1/3,0],[1/3,1],[0,1]]);
   face(glass,[P(cs,ct,yc+H.cupolaHeight),Q(H.cupolaRadius,a,yc+H.cupolaHeight),Q(H.cupolaRadius,b,yc+H.cupolaHeight)],down,undefined,[[1/6,.5],[0,0],[1/3,0]]);
  }
@@ -257,14 +264,19 @@ export function bookingHallGlassTexture():THREE.CanvasTexture|null{
  // small boss at its centre (R-wv1-c). Every motif is mirror-symmetric: the earlier back-to-back C-scrolls, turned four ways round the
  // boss, read at the hall camera as a hooked-cross symbol (station baseline at d3cade4a), so nothing here may have a rotational hand.
  const lx=512,warm=g.createRadialGradient(lx+256,256,40,lx+256,256,380);warm.addColorStop(0,'#f6e7b8');warm.addColorStop(1,'#d9c590');g.fillStyle=warm;g.fillRect(lx,0,512,512);
+ // Wave 4 (R-wv1-c's fine diagonal lattice with floral infill): the lattice at half the bay's pitch in thin bars, and the quatrefoils
+ // smaller, their petals tinted, so the ironwork reads as a fine mesh rather than a row of bold motifs.
  const m=512/6;g.strokeStyle='#33261a';g.lineCap='round';
+ g.save();g.beginPath();g.rect(lx,0,512,512);g.clip();
+ g.lineWidth=1.6;g.beginPath();for(let k=-12;k<=12;k++){const o=k*m/2;g.moveTo(lx+o,0);g.lineTo(lx+o+512,512);g.moveTo(lx+512-o,0);g.lineTo(lx-o,512);}g.stroke();
  for(let i=0;i<6;i++)for(let j=0;j<6;j++){
-  const x0=lx+i*m,y0=j*m,x=x0+m/2,y=y0+m/2,q=m*.17;
-  g.lineWidth=2.4;g.beginPath();g.moveTo(x0,y0);g.lineTo(x0+m,y0+m);g.moveTo(x0+m,y0);g.lineTo(x0,y0+m);g.stroke();
-  g.lineWidth=3.2;for(const [u,v] of [[1,0],[-1,0],[0,1],[0,-1]]){g.beginPath();g.arc(x+u*q,y+v*q,q,0,Math.PI*2);g.stroke();}
-  g.fillStyle='#33261a';g.beginPath();g.arc(x,y,5,0,Math.PI*2);g.fill();
+  const x=lx+i*m+m/2,y=j*m+m/2,q=m*.12;
+  g.fillStyle='rgba(176,128,58,0.45)';g.lineWidth=2.2;
+  for(const [u,v] of [[1,0],[-1,0],[0,1],[0,-1]]){g.beginPath();g.arc(x+u*q,y+v*q,q,0,Math.PI*2);g.fill();g.stroke();}
+  g.fillStyle='#33261a';g.beginPath();g.arc(x,y,4,0,Math.PI*2);g.fill();
  }
- g.lineWidth=5;g.strokeStyle='#3b3024';for(let k=0;k<=6;k++){g.beginPath();g.moveTo(lx+k*m,0);g.lineTo(lx+k*m,512);g.stroke();g.beginPath();g.moveTo(lx,k*m);g.lineTo(lx+512,k*m);g.stroke();}
+ g.restore();
+ g.lineWidth=4;g.strokeStyle='#3b3024';for(let k=0;k<=6;k++){g.beginPath();g.moveTo(lx+k*m,0);g.lineTo(lx+k*m,512);g.stroke();g.beginPath();g.moveTo(lx,k*m);g.lineTo(lx+512,k*m);g.stroke();}
  // The window: pale daylit panes, a sash of six over six in a painted frame.
  const wx=1024,sky=g.createLinearGradient(0,0,0,512);sky.addColorStop(0,'#e8eef0');sky.addColorStop(1,'#bfcbd0');g.fillStyle=sky;g.fillRect(wx,0,512,512);
  g.strokeStyle='#5a4532';g.lineWidth=22;g.strokeRect(wx+11,11,490,490);g.lineWidth=12;g.beginPath();g.moveTo(wx,256);g.lineTo(wx+512,256);g.stroke();
