@@ -230,8 +230,10 @@ const ROOF_AIR_RECEIVERS = [
 
 /** ASSUMED Castle floodlight after dark (round 7, after the Castle's warm architectural lighting): amber-white, `gain` over the stone at
  *  the foot, falling to `top` of that between `fallFrom` and `fallTo` m up (world y: the walls stand on ground at 54-81 m), and reaching
- *  down onto the crag from `rockTo` to nothing at `rockFrom`. */
-export const CASTLE_NIGHT = {colour:[1.0,0.78,0.52], gain:3.1, top:.5, fallFrom:50, fallTo:100, rockFrom:40, rockTo:58} as const;
+ *  down onto the crag from `rockTo` to nothing at `rockFrom`, and north out over the rock's foot from `northTo` to nothing at `northFrom`
+ *  (wave 3: the wash ended at a hard line, y 465-480 in wv-castle-from-princes-st, where an 18 m height ramp met the 8 m precinct edge;
+ *  both ramps now run the whole face, and the light is warmer, after the Castle's sodium-amber floodlighting). */
+export const CASTLE_NIGHT = {colour:[1.0,0.72,0.42], gain:3.3, top:.5, fallFrom:50, fallTo:100, rockFrom:6, rockTo:60, northFrom:215, northTo:290} as const;
 /** Calton Hill's floodlit monuments (round 7): the Nelson Monument (its OSM base, x 479.9..496.4, z -282.0..-265.7, MEASURED off
  *  waverley-scene.json) and the National Monument's columns (x 531.8..542.4, z -331.7..-301.3), each lit from its foot (ground about
  *  56 and 53 m) in warm white, `gain` at the foot falling by e over `reach` m to `floor`. ASSUMED strengths. */
@@ -466,7 +468,8 @@ totalEmissiveRadiance += uStationLampLevel*vec3(1.0,0.68,0.34)*diffuseColor.rgb*
 float castleX = smoothstep(-760.0,-752.0,vStationLampWorld.x)*(1.0-smoothstep(-532.0,-520.0,vStationLampWorld.x));
 float castleZ = smoothstep(270.0,278.0,vStationLampWorld.z)*(1.0-smoothstep(440.0,448.0,vStationLampWorld.z));
 float castleZone = castleX*castleZ*smoothstep(55.0,74.0,vStationLampWorld.y);
-if (${lit ? `castleX*castleZ*smoothstep(${CASTLE_NIGHT.rockFrom.toFixed(1)},${CASTLE_NIGHT.rockTo.toFixed(1)},vStationLampWorld.y)` : 'castleZone'} > 0.0 && uStationLampLevel > 0.0) {
+${lit ? `float castleRockZ = smoothstep(${CASTLE_NIGHT.northFrom.toFixed(1)},${CASTLE_NIGHT.northTo.toFixed(1)},vStationLampWorld.z)*(1.0-smoothstep(440.0,448.0,vStationLampWorld.z));
+` : ''}if (${lit ? `castleX*castleRockZ*smoothstep(${CASTLE_NIGHT.rockFrom.toFixed(1)},${CASTLE_NIGHT.rockTo.toFixed(1)},vStationLampWorld.y)` : 'castleZone'} > 0.0 && uStationLampLevel > 0.0) {
   vec3 castleNormal = normalize(vStationLampNormal);
   float castleFacing = max(0.0,dot(castleNormal,normalize(vec3(0.65,-0.16,-0.75))));
   float castleFace = (1.0-0.92*abs(castleNormal.y))*(0.32+0.68*castleFacing);
@@ -477,7 +480,7 @@ if (${lit ? `castleX*castleZ*smoothstep(${CASTLE_NIGHT.rockFrom.toFixed(1)},${CA
   float castleFog = smoothstep(fogNear,fogFar,vFogDepth);
   castleAir -= smoothstep(0.60,0.85,uStationLampFog)*castleFog;
 #endif
-  ${lit ? `float castleLit = castleX*castleZ*smoothstep(${CASTLE_NIGHT.rockFrom.toFixed(1)},${CASTLE_NIGHT.rockTo.toFixed(1)},vStationLampWorld.y);
+  ${lit ? `float castleLit = castleX*castleRockZ*smoothstep(${CASTLE_NIGHT.rockFrom.toFixed(1)},${CASTLE_NIGHT.rockTo.toFixed(1)},vStationLampWorld.y);
   float castleFall = mix(1.0,${CASTLE_NIGHT.top.toFixed(2)},smoothstep(${CASTLE_NIGHT.fallFrom.toFixed(1)},${CASTLE_NIGHT.fallTo.toFixed(1)},vStationLampWorld.y));
   totalEmissiveRadiance += uStationLampLevel*vec3(${CASTLE_NIGHT.colour.map(c=>c.toFixed(2)).join(",")})*diffuseColor.rgb*(${CASTLE_NIGHT.gain.toFixed(2)}*castleLit*castleFall*castleFace*castleAir);`
   : 'totalEmissiveRadiance += uStationLampLevel*vec3(1.0,0.68,0.37)*diffuseColor.rgb*(0.98*castleZone*castleFace*castleAir);'}
