@@ -1,6 +1,6 @@
 // The Edinburgh Waverley cameras are frozen like the London station cameras (frozen-cameras.test.mjs): each is a literal in
 // tools/evidence.mjs (FROZEN_WAVERLEY_CAMERAS). tools/tests/frozen-waverley-cameras.json holds the 13 baseline
-// views from gfx-rubrics/waverley/frozen-cameras.json the night rubric's signal view and the S6 footbridge view (wv-footbridge-p11, 2026-11-28) and the booking hall (S5, 2026-11-28) and W2's wv-north-bridge-west (2026-11-28). The scorers'
+// views from gfx-rubrics/waverley/frozen-cameras.json the night rubric's signal view and the S6 footbridge view (wv-footbridge-p11, 2026-11-28) and the booking hall (S5, 2026-11-28) and W2's wv-north-bridge-west (2026-11-28) and W3's wv-calton-hill-d2 (2026-11-28, C4's view at R-wv3-d2's standpoint). The scorers'
 // camera check compares pos, target and fov with it and voids a view that moved. To change a camera on purpose, change both together
 // and re-freeze the Waverley baseline.
 import assert from 'node:assert/strict';
@@ -24,11 +24,11 @@ function differences(cameras, expected) {
   return found;
 }
 
-test('every Waverley camera is its frozen value, field for field, in the frozen order, and there are 17', () => {
+test('every Waverley camera is its frozen value, field for field, in the frozen order, and there are 18', () => {
   const cameras = waverleyCameras();
   assert.deepEqual(differences(cameras, frozen), []);
   assert.deepEqual(Object.keys(cameras), Object.keys(frozen));
-  assert.equal(Object.keys(cameras).length, 17);
+  assert.equal(Object.keys(cameras).length, 18);
 });
 
 test('every call returns fresh cameras, so editing one call\'s result changes nothing for the next', () => {
