@@ -201,7 +201,7 @@ test('the live Waverley night variants return to the exact main daylight program
       '37fae3e197c1e50aece4eb345bd6c820aa4bd1766f3917db590d059984b8e769',
       '6f2356dfe7e4e364cfb388ac9ebaff2a9101795470247153b11c2d72c587f030',
       '8e7a166963da0967ed8b632d98b69e7db07fd0c00b8c16620349449f6134b117',
-      '6d715a0726977aeb3ce3652cfb936784a4148361275da9fe154f7325c64ef6d6',
+      '151207eb917e12e844d51ec9f459780c7775d586627e846d31c1de854383146f', // re-pinned W3 city round 2: waverley-city-monuments' daylight program gains CASTLE_AIR (waverley-city.ts castleAir, the Castle box's fog depth x0.35)
     ]);
     at('2026-11-20T22:30:00Z', 1000);
     assert.ok(meshes.every((mesh, i) => mesh.material === materials[i] && mesh.geometry === geometries[i]));

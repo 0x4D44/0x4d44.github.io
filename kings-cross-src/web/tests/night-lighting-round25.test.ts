@@ -188,7 +188,7 @@ test('Waverley roof fog switches on and off through weather while Waverley and L
       '14966994cca1fd3b74fbceb0aa0c9c7d766a51bbcc3af8ca08073dfef62dcc5f',
       '6f2356dfe7e4e364cfb388ac9ebaff2a9101795470247153b11c2d72c587f030',
       '37fae3e197c1e50aece4eb345bd6c820aa4bd1766f3917db590d059984b8e769',
-      '6d715a0726977aeb3ce3652cfb936784a4148361275da9fe154f7325c64ef6d6',
+      '151207eb917e12e844d51ec9f459780c7775d586627e846d31c1de854383146f', // re-pinned W3 city round 2: waverley-city-monuments' daylight program gains CASTLE_AIR (waverley-city.ts castleAir, the Castle box's fog depth x0.35)
     ]);
     assert.deepEqual(londonDay, [
       '92c1407c78636c8b3a721d9865a1d6c56c4f9eabe55f948799cdded1e5f6bf42',

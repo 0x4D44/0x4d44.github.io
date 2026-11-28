@@ -92,10 +92,11 @@ test('Waverley night programs restore the original day materials and KX and Pert
   const day = materials.map(fingerprint);
   assert.deepEqual(day, [
     '3b5095bbe90dd8c8b35f7010fb3ecabc553bd1fede29d7f4b409ac2583354ede',
-    '0aab669a9be27bf6ec5380851048a71bbec6478f17471fafbcdeaf66a8d26bf9',
-    '3f984952ca2cf4844e5731727c152c6db8e69bf97036121dc638569362e7f4ba',
-    '3f984952ca2cf4844e5731727c152c6db8e69bf97036121dc638569362e7f4ba',
-    '3f984952ca2cf4844e5731727c152c6db8e69bf97036121dc638569362e7f4ba',
+    // re-pinned W3 city round 2: the city walls, ashlar, slates and monuments' daylight programs gain CASTLE_AIR (waverley-city.ts castleAir, the Castle box's fog depth x0.35)
+    '0607f2e70df80acffe6ae5b14b539d1ca3f343e612409dafb520c7c3131776d3',
+    'af41ffe639a13b13a936d3707640ba05a7fd1b7d4ea17fc5eca7ab8a5f68e620',
+    'af41ffe639a13b13a936d3707640ba05a7fd1b7d4ea17fc5eca7ab8a5f68e620',
+    'af41ffe639a13b13a936d3707640ba05a7fd1b7d4ea17fc5eca7ab8a5f68e620',
   ]);
   glow.setLevel(1);
   assert.match(shader(materials[0]!).fragmentShader, /balmoral-amber-rooms-begin/);
