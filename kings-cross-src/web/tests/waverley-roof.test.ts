@@ -57,10 +57,15 @@ test('Waverley roof wave 3: silver sky sheen from above that fades at night, bri
  const roof=await import('../src/waverley-roof.ts'),night=await import('../src/waverley-night.ts');
  // Strips: every gutter band darker than every ridge band (R-wv1-a), by vertex colour, not extra geometry.
  const {solid}=roof.ridgeRoofBatches(outer,[hole]);assert.ok(solid.colored&&solid.colors.length===solid.positions.length,'the strips carry a tone per vertex');
- let gutter=0,ridge=0;
- for(let i=0;i<solid.positions.length;i+=3){const x=solid.positions[i]!,t=((x%12)+12)%12,c=solid.colors[i]!,nearGutter=Math.min(t,12-t)<=.9+1e-6;
-  if(nearGutter){gutter++;assert.ok(Math.abs(c-roof.WAVERLEY_ROOF_TONES.gutter[0])<1e-9);}else{ridge++;assert.ok(Math.abs(c-roof.WAVERLEY_ROOF_TONES.ridge[0])<1e-9);}}
- assert.ok(gutter>0&&ridge>0&&roof.WAVERLEY_ROOF_TONES.ridge[0]>3*roof.WAVERLEY_ROOF_TONES.gutter[0]);
+ // Re-pinned in wave 4 (same exactness): the walkway is now grated strips and each band carries a flashing strip next to the glass
+ // (WAVERLEY_ROOF_GUTTER), so a face is checked against the strip its centre lies in, by its distance from the nearest furrow, not
+ // against one gutter tone; every walkway tone stays under a third of the ridge capping's.
+ let gutter=0,ridge=0;const walkTones=roof.WAVERLEY_ROOF_GUTTER.strips.filter(([,to])=>to<=roof.WAVERLEY_ROOF_GUTTER.walkway+1e-9).map(([,,c])=>c[0]);
+ for(let i=0;i<solid.indices.length;i+=3){const f=[0,1,2].map(j=>solid.indices[i+j]!*3),x=f.reduce((s,n)=>s+solid.positions[n]!,0)/3,t=((x%12)+12)%12,d=Math.min(t,12-t),c=solid.colors[f[0]!]!;
+  assert.ok(f.every(n=>solid.colors[n]===c),'one tone a face');
+  if(d<=roof.WAVERLEY_ROOF_GUTTER.walkway){gutter++;assert.ok(walkTones.some(w=>Math.abs(c-w)<1e-9),`walkway tone ${c}`);}
+  else if(6-d<=.35){ridge++;assert.ok(Math.abs(c-roof.WAVERLEY_ROOF_TONES.ridge[0])<1e-9);}}
+ assert.ok(gutter>0&&ridge>0&&walkTones.every(w=>roof.WAVERLEY_ROOF_TONES.ridge[0]>3*w));
  // Sheen: added to the cassettes' program from the hemisphere's sky after the lights, scaled by WAVERLEY_SHEEN_DAY.
  const m=new THREE.MeshLambertMaterial();roof.addRoofSheen(m);
  const s={vertexShader:THREE.ShaderLib.lambert.vertexShader,fragmentShader:THREE.ShaderLib.lambert.fragmentShader,uniforms:{}} as unknown as THREE.WebGLProgramParametersWithUniforms;
@@ -75,4 +80,53 @@ test('Waverley roof wave 3: silver sky sheen from above that fades at night, bri
  glow.dispose();
  // Pools: with lamps 12 m apart the interior light falls to nothing half way between them, so the glazing from above is lit in pools.
  assert.ok(night.WAVERLEY_ROOF_POOL_REACH<=6,`pool reach ${night.WAVERLEY_ROOF_POOL_REACH} m`);
+});
+test('Waverley roof wave 4 (S1): grated recessed walkways, flashing at the foot and head of every glazed field, solid slopes, sun glare, soft night pane glow',async()=>{
+ const roof=await import('../src/waverley-roof.ts'),night=await import('../src/waverley-night.ts'),{Glsl,Sampler}=await import('./glsl.ts');
+ const G=roof.WAVERLEY_ROOF_GUTTER,T=roof.WAVERLEY_ROOF_TONES,P=WAVERLEY_ROOF_PROFILE;
+ // A fixture from x 36 to 60 holds the furrow at 48, whose east-facing slope [42, 48] is solid (WAVERLEY_ROOF_SOLID_SLOPES).
+ const box:Pt[]=[[36,0],[60,0],[60,24],[36,24]],{solid,rails}=ridgeRoofBatches(box,[]);
+ const faces:{x:number;c:number;area:number}[]=[];
+ for(let i=0;i<solid.indices.length;i+=3){const v=[0,1,2].map(j=>solid.positions.slice(solid.indices[i+j]!*3,solid.indices[i+j]!*3+3));
+  faces.push({x:(v[0]![0]!+v[1]![0]!+v[2]![0]!)/3,c:solid.colors[solid.indices[i]!*3]!,area:Math.abs((v[1]![0]!-v[0]![0]!)*(v[2]![2]!-v[0]![2]!)-(v[1]![2]!-v[0]![2]!)*(v[2]![0]!-v[0]![0]!))/2});}
+ // The walkway beside the furrow at 60 (its west half, [59.1, 60]): a dark channel, then slats alternately lit and shaded, mean 0.05-0.09.
+ const walk=faces.filter(f=>f.x>60-G.walkway&&f.x<60),tones=[...new Set(walk.sort((a,b)=>b.x-a.x).map(f=>f.c))];
+ const mean=walk.reduce((s,f)=>s+f.c*f.area,0)/walk.reduce((s,f)=>s+f.area,0);
+ assert.ok(mean>=.05&&mean<=.09,`walkway mean tone ${mean}`);
+ let flips=0;const seq=walk.map(f=>f.c).filter((c,i,a)=>i===0||c!==a[i-1]);for(let i=2;i<seq.length;i++)if((seq[i]!-seq[i-1]!)*(seq[i-1]!-seq[i-2]!)<0)flips++;
+ assert.ok(flips>=4&&tones.length>=3,`grating: ${flips} light/dark alternations over ${tones.length} tones`);
+ // Flashing on both ends of each glazed field (the slope [48, 54] rises from the furrow at 48 to the ridge at 54).
+ const tonesIn=(a:number,b:number)=>faces.filter(f=>f.x>a&&f.x<b).map(f=>f.c);
+ for(const [a,b]of [[48+G.walkway,48+1.25],[54-.6,54-.35]])assert.ok(tonesIn(a,b).length>0&&tonesIn(a,b).every(c=>c===T.flashing[0]),`flashing in x ${a}-${b}`);
+ assert.equal(tonesIn(48+1.25,54-.6).length,0,'the glazed field between the flashings is open glass');
+ // The solid slope [42, 48] is sheeted from its gutter flashing up to its ridge flashing: no glass shows on it.
+ const covered=faces.filter(f=>f.x>42&&f.x<48).reduce((s,f)=>s+f.area,0);
+ assert.ok(Math.abs(covered-6*24)<1e-6,`solid slope covers ${covered} of ${6*24} m2`);assert.ok(tonesIn(42+.6,48-1.25).length>0&&tonesIn(42+.6,48-1.25).every(c=>c===T.solid[0]));
+ // The handrails stand at the walkway's edges, not the flashing's.
+ const railXs=new Set<number>();for(let i=0;i<rails.positions.length;i+=3){const x=rails.positions[i]!,z=rails.positions[i+2]!;if(z>0&&z<24&&x>36&&x<60)railXs.add(Math.round(x*100)/100);}
+ assert.ok([48-(G.walkway-roof.WAVERLEY_ROOF_RAILS.inset),48+(G.walkway-roof.WAVERLEY_ROOF_RAILS.inset)].every(x=>railXs.has(Math.round(x*100)/100)),`rails at ${[...railXs].slice(0,8)}`);
+ // Glare: the sun's (first directional light's) Blinn lobe, broken per cassette column, scaled by WAVERLEY_SHEEN_DAY so night switches it off.
+ const m=new THREE.MeshLambertMaterial();roof.addRoofSheen(m);
+ const s={vertexShader:THREE.ShaderLib.lambert.vertexShader,fragmentShader:THREE.ShaderLib.lambert.fragmentShader,uniforms:{}} as unknown as THREE.WebGLProgramParametersWithUniforms;
+ m.onBeforeCompile(s,{} as THREE.WebGLRenderer);
+ assert.match(s.fragmentShader,/waverley-roof-sheen-begin[\s\S]*directionalLights\[0\]\.direction[\s\S]*floor\(vMapUv\)[\s\S]*directionalLights\[0\]\.color[^\n]*WAVERLEY_SHEEN_DAY[\s\S]*waverley-roof-sheen-end/);
+ // Night: the five North Bridge pane glows are soft bells inside their cassettes, not flat cores with a hard rim.
+ const scene=new THREE.Scene(),group=new THREE.Group();group.name='waverley-roof';group.userData.platformLampHeads=[92,7,10];scene.add(group);
+ const top=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshLambertMaterial());top.name='waverley-mapped-roofs';group.add(top);
+ const glow=night.createWaverleyGlow(scene);glow.setLevel(1);
+ try{
+  const t={vertexShader:THREE.ShaderLib.lambert.vertexShader,fragmentShader:THREE.ShaderLib.lambert.fragmentShader,uniforms:{}} as unknown as THREE.WebGLProgramParametersWithUniforms;
+  top.material.onBeforeCompile(t,{} as THREE.WebGLRenderer);
+  const src=t.fragmentShader.split('// waverley-roof-transmission-begin')[1]!.split('// waverley-roof-transmission-end')[0]!.replace(/^\s*#.*$/gm,'');
+  const code=new Glsl('').snippet(src),u=t.uniforms as Record<string,THREE.IUniform>,rect=(u.uWaverleyRoofRect!.value as THREE.Vector4).toArray();
+  // Pane [37, 7] of the 2.4 x 0.6 m tile: x 88.8-91.2, z 4.2-4.8; the warm core's red-blue step against the cool glass, by v across it.
+  const warm=(v:number)=>{const vars:Record<string,unknown>={vStationLampWorld:[90,P.gutter+1.2,4.2+.6*v],vStationLampNormal:[.37,.93,0],cameraPosition:[115,25,30],
+   diffuseColor:[.062,.062,.062,1],sampledDiffuseColor:[.2,.2,.2,1],uStationLampLevel:1,uStationLampSnow:0,uStationLampFog:0,uWaverleyRoofWet:0,uWaverleyRoofRect:rect,
+   uWaverleyRoofLight:new Sampler(null),totalEmissiveRadiance:[0,0,0]};
+   code({vars:vars as never,fns:{texture2D:()=>[.5,0,0,1]}});const e=vars.totalEmissiveRadiance as number[];return e[0]!-e[2]!;};
+  const centre=warm(.5),edge=warm(.03),outside=warm(-.03),quarter=warm(.25);
+  assert.ok(centre-outside>.05,`a warm core: ${centre} against ${outside} beyond the bar`);
+  assert.ok(edge-outside<.15*(centre-outside),`no hard rim: ${edge} at the bar against ${outside} past it, core ${centre}`);
+  assert.ok(quarter-outside<.85*(centre-outside),`no flat core: ${quarter} a quarter in against ${centre}`);
+ }finally{glow.dispose();}
 });

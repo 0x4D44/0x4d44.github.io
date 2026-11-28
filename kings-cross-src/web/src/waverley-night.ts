@@ -418,10 +418,11 @@ if (abs(vStationLampNormal.x) > 0.10 && uStationLampSnow < 1.0) {
     vec2 roofPaneCell = floor(roofPane);
     if (${northBridgePaneMatch}) {
       vec2 paneUv = fract(roofPane);
-      // Leave the painted strips at the cassette edges visible. The narrow
-      // feather covers partial pixels but leaves a flat, rectangular core.
-      float paneSpot = smoothstep(0.025,0.075,paneUv.x)*(1.0-smoothstep(0.91,0.99,paneUv.x))
-        *smoothstep(0.05,0.18,paneUv.y)*(1.0-smoothstep(0.79,0.92,paneUv.y));
+      // Wave 4 (station score d3cade4a, defect 1): a soft bell inside the
+      // cassette, falling to nothing at its bars, not a flat rectangular core
+      // with a narrow feather (that read as dashes painted on the glass).
+      vec2 paneBell = sin(3.14159*clamp(paneUv,0.0,1.0));
+      float paneSpot = paneBell.x*paneBell.y*paneBell.y;
       float spotView = smoothstep(0.035,0.095,roofSight)*(1.0-smoothstep(60.0,125.0,length(roofEye)));
       paneLight = mix(paneLight,vec3(0.53,0.43,0.135),clearWeather*paneSpot*spotView);
     }

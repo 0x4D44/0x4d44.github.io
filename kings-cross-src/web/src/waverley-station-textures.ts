@@ -3,6 +3,7 @@
 //  cassettes  the roof's aluminium glazing cassettes seen from above (HES LB30270: "aluminium cassette system with laminated glass"):
 //             grey-silver panes between bright bars, as R-wv1-a and R-wv1-a3 show. Module 2.4 m up the slope by 0.6 m across it, ASSUMED
 //             (about 28,000 panes over 34,000 m2 is 1.2 m2 a pane, Network Rail 2011; 2.4 x 0.6 = 1.44 m2 is the nearest even split).
+//             Wave 4: a secondary bar halves each cassette both ways (R-wv1-a's dense bars).
 //  blister    the platform-edge warning strip: buff-yellow with raised dots (DfT, Guidance on the use of tactile paving surfaces: blister
 //             paving, dots in a square grid at about 66 mm); R-wv1-b and R-wv1-b2.
 //  flags      the platform paving: long narrow mid-grey flags, 0.96 x 0.48 m, laid along the platform (u, world x) in a half bond, a little
@@ -35,6 +36,9 @@ const PAINT:Record<StationTextureName,(g:Ctx,w:number,h:number)=>void>={
   // The bars are kept close to the panes in tone: brighter bars alias to salt-and-pepper speckle at overview distance (round 1 score).
   g.fillStyle='#a9adb0';g.fillRect(0,0,w,Math.max(2,h*.09));g.fillRect(0,0,Math.max(3,w*.02),h);
   g.fillStyle='#62676b';g.fillRect(0,h*.09,w,1);
+  // Wave 4 (S1 item 2, R-wv1-a: narrow lights between dense bars): a lighter secondary bar halves each cassette both ways, so the lights
+  // read 1.2 m up the slope by 0.3 m across it. ASSUMED from that photo; the 2.4 x 0.6 m module (and every tile index) is unchanged.
+  g.fillStyle='#9a9ea1';g.fillRect(0,h*.5,w,Math.max(2,h*.05));g.fillRect(w*.5,0,Math.max(2,w*.012),h);
  },
  blister(g,w,h){
   g.fillStyle='#cfae3a';g.fillRect(0,0,w,h);

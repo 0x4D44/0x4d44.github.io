@@ -12,13 +12,16 @@ export const WAVERLEY_FOLD_RAFTER=[.1,.16] as const;
 import * as THREE from 'three';
 import type {Pt} from '../../core/geo.ts';
 import {Batch} from './materials.ts';
+import {WAVERLEY_STATION_TEXTURES} from './waverley-station-textures.ts';
 import type {Rgb,V3} from './materials.ts';
 export interface RidgeRoofProfile {gutter:number;rise:number;pitch:number;phase:number}
 export const WAVERLEY_ROOF_PROFILE={gutter:8,rise:2.4,pitch:12,phase:0} as const;
-/** The opaque strips of each pitch, half-widths in plan (m) either side of a furrow and of a ridge: the gutter walkway and the ridge capping
- * that read as solid bands between the glazed slopes from North Bridge and the Scott Monument (R-wv1-a, R-wv1-a3). ASSUMED widths, scaled
- * from those photos against the ASSUMED 12 m pitch; no published figure. */
-export const WAVERLEY_ROOF_BANDS={gutter:.9,ridge:.35} as const;
+/** The opaque strips of each pitch, half-widths in plan (m) either side of a furrow and of a ridge: the gutter walkway with its flashing,
+ * and the ridge capping with its flashing, that read as solid bands between the glazed slopes from North Bridge and the Scott Monument
+ * (R-wv1-a, R-wv1-a3). ASSUMED widths, scaled from those photos against the ASSUMED 12 m pitch; no published figure. Wave 4: each band
+ * gained a solid aluminium flashing strip between it and the glass (R-wv1-a: a plain metal strip along the foot and the head of every
+ * glazed field), so the glazed field is narrower and the slope reads glazed-against-solid. */
+export const WAVERLEY_ROOF_BANDS={gutter:1.25,ridge:.6} as const;
 /** The underside glazing seen from the platforms: milky, not the KX pane's sky blue (R-wv1-b, R-wv1-b3 show white steel under milky glass).
  *  `color` and `emissive` (sRGB) are the inverse of the KX shedGlass pane's tint (materials.ts paintShedGlass, rgb 178,208,230: linear
  *  1 : 0.71 : 0.56), so pane x colour and pane x glow come out neutral; the glow is near the KX one in strength. `opacity` hides most of what
@@ -26,8 +29,21 @@ export const WAVERLEY_ROOF_BANDS={gutter:.9,ridge:.35} as const;
 export const WAVERLEY_GLAZING_MILK={color:0xffdbc6,emissive:0x9c877a,opacity:.84} as const;
 /** The solid strips' tones (linear vertex colours on the strips' pale aluminium, waverley-station.ts): the ridge cappings bright metal
  *  flashing, the furrow walkways dark open grating, the rails and gable ribs at the strips' former mid grey (R-wv1-a: bright ridges,
- *  dark gutter walkways between the silver slopes). ASSUMED tones, read off that photo. */
-export const WAVERLEY_ROOF_TONES={ridge:[.75,.75,.75] as Rgb,gutter:[.15,.155,.16] as Rgb,rail:[.46,.46,.46] as Rgb};
+ *  dark gutter walkways between the silver slopes). `flashing` is the plain strip at the foot and head of each glazed field, `solid` a
+ *  fully sheeted slope. ASSUMED tones, read off that photo. */
+export const WAVERLEY_ROOF_TONES={ridge:[.75,.75,.75] as Rgb,gutter:[.075,.077,.08] as Rgb,rail:[.46,.46,.46] as Rgb,flashing:[.4,.4,.4] as Rgb,solid:[.34,.345,.35] as Rgb};
+const grey=(t:number):Rgb=>[t,t*1.02,t*1.05];
+/** Wave 4, S1 item 1: each furrow as a recessed gutter with a grated walkway (R-wv1-a: a dark band in every valley, its open grating
+ *  showing as fine lines along the walk). Strips by distance from the furrow line (m), each [from, to, tone]: the gutter channel itself,
+ *  six grating slats alternately lit and in shadow, the shadow of the kerb under the glass, then the flashing up to the glazing. The
+ *  walkway averages ~0.075 linear, aimed at a luminance of 60-80 sRGB by day in wv-roof-from-north-bridge (scorer, d3cade4a). From the
+ *  ridge: the capping, then its flashing. ASSUMED widths and tones; no published figure. Vertex colours only: no texture, no extra draw. */
+export const WAVERLEY_ROOF_GUTTER={walkway:.9,strips:[[0,.12,grey(.035)],[.12,.24,grey(.1)],[.24,.36,grey(.06)],[.36,.48,grey(.1)],[.48,.6,grey(.06)],[.6,.72,grey(.1)],[.72,.84,grey(.06)],[.84,.9,grey(.025)],[.9,1.25,WAVERLEY_ROOF_TONES.flashing]] as readonly (readonly [number,number,Rgb])[]} as const;
+export const WAVERLEY_ROOF_RIDGE_STRIPS:readonly (readonly [number,number,Rgb])[]=[[0,.35,WAVERLEY_ROOF_TONES.ridge],[.35,.6,WAVERLEY_ROOF_TONES.flashing]];
+/** Wave 4, S1 item 2: whole slopes sheeted in metal, not glazed (R-wv1-a: the near-left slope is solid ribbed sheet beside glazed ones),
+ *  given by the east (x) of the slope's low end at its furrow, both facing east toward North Bridge. Which slopes are solid is ASSUMED:
+ *  no source places them; these two are chosen so one reads in wv-roof-from-north-bridge. */
+export const WAVERLEY_ROOF_SOLID_SLOPES=[84,48] as const;
 /** How far the solid strips stand above the glazing they cover (m): the glazing writes no depth, so this only keeps the strip on top. */
 export const WAVERLEY_ROOF_STRIP_LIFT=.03;
 /** The secondary steel under the glazing between the fold rafters (R-wv1-b, R-wv1-b3: layered purlins, so from below every bay reads as a
@@ -104,6 +120,16 @@ export function ridgeRoofBatches(outer:readonly Pt[],holes:readonly (readonly Pt
  const glass=new Batch(),ribs=new Batch(),solid=new Batch({colored:true}),rails=new Batch({colored:true}),rings=[clean(outer),...holes.map(clean)],points=rings.flat(),half=profile.pitch/2;
  if(rings[0].length<3)return {glass,ribs,solid,rails};
  const height=(x:number):number=>roofHeight(x,profile);
+ // The strips over half pitch k, [x0, x0 + half] (k even rises from a furrow): the gutter strips from its furrow end, the ridge strips from
+ // its ridge end, scaled to `bands` (the tables are for the default widths), and the whole glazed field between them on a solid slope.
+ const halfStrips=(k:number):[number,number,Rgb][]=>{
+  const x0=profile.phase+k*half,rising=((k%2)+2)%2===0,fromFurrow=(d0:number,d1:number):[number,number]=>rising?[x0+d0,x0+d1]:[x0+half-d1,x0+half-d0];
+  const fromRidge=(d0:number,d1:number):[number,number]=>rising?[x0+half-d1,x0+half-d0]:[x0+d0,x0+d1],G=bands.gutter/WAVERLEY_ROOF_BANDS.gutter,Rr=bands.ridge/WAVERLEY_ROOF_BANDS.ridge;
+  const out:[number,number,Rgb][]=[...WAVERLEY_ROOF_GUTTER.strips.map(([d0,d1,c]):[number,number,Rgb]=>[...fromFurrow(d0*G,d1*G),c]),...WAVERLEY_ROOF_RIDGE_STRIPS.map(([d0,d1,c]):[number,number,Rgb]=>[...fromRidge(d0*Rr,d1*Rr),c])];
+  const furrow=rising?x0:x0+half;
+  if(WAVERLEY_ROOF_SOLID_SLOPES.some(x=>Math.abs(x-furrow)<1e-6&&!rising))out.push([...fromFurrow(bands.gutter,half-bands.ridge),WAVERLEY_ROOF_TONES.solid]);
+  return out;
+ };
  // Each strip's pieces, gathered per band and drawn after the glazing as few quads as the band allows (below).
  const bandPieces=new Map<string,{a:number;b:number;polys:Pt[][];color?:Rgb}>(),glassPieces=new Map<string,{a:number;b:number;polys:Pt[][];color?:Rgb}>();
  const faces=THREE.ShapeUtils.triangulateShape(rings[0].map(p=>new THREE.Vector2(...p)),rings.slice(1).map(r=>r.map(p=>new THREE.Vector2(...p))));
@@ -117,8 +143,7 @@ export function ridgeRoofBatches(outer:readonly Pt[],holes:readonly (readonly Pt
    for(const poly of pieces){
    if(poly.length>=3){const key=`g${k}`;if(!glassPieces.has(key))glassPieces.set(key,{a:x0,b:x0+half,polys:[]});glassPieces.get(key)!.polys.push(poly);}
    // The solid strips over this half pitch: the gutter band at its furrow end, the capping at its ridge end (k even rises from a furrow).
-   const rising=((k%2)+2)%2===0,[g0,g1]=rising?[x0,x0+bands.gutter]:[x0+half-bands.gutter,x0+half],[r0,r1]=rising?[x0+half-bands.ridge,x0+half]:[x0,x0+bands.ridge];
-   for(const [a,b,color]of [[g0,g1,WAVERLEY_ROOF_TONES.gutter],[r0,r1,WAVERLEY_ROOF_TONES.ridge]] as const){
+   for(const [a,b,color]of halfStrips(k)){
     const band=clip(clip(poly,a,true),b,false);
     if(band.length>=3){const key=`${a}`;if(!bandPieces.has(key))bandPieces.set(key,{a,b,polys:[],color});bandPieces.get(key)!.polys.push(band);}
    }
@@ -164,7 +189,7 @@ export function ridgeRoofBatches(outer:readonly Pt[],holes:readonly (readonly Pt
  }
  // The furrow walkways' handrails: a rail and its posts each side of every gutter, 0.3 m clear of the footprint's, a hole's or a bridge's edge.
  for(let k=Math.ceil((lo-profile.phase)/profile.pitch);profile.phase+k*profile.pitch<hi;k++)for(const side of [-1,1]){
-  const x=profile.phase+k*profile.pitch+side*(bands.gutter-R.inset),top=profile.gutter+R.height,foot=height(x)+WAVERLEY_ROOF_STRIP_LIFT;
+  const x=profile.phase+k*profile.pitch+side*(WAVERLEY_ROOF_GUTTER.walkway-R.inset),top=profile.gutter+R.height,foot=height(x)+WAVERLEY_ROOF_STRIP_LIFT;
   for(const [z0,z1]of insetRuns(x)){
    if(z1-z0<=.8)continue;
    // Flat plates, one quad each (the rails' material is two-sided): the rail a vertical strip, each post a vertical strip across it.
@@ -197,22 +222,40 @@ export function ridgeRoofBatches(outer:readonly Pt[],holes:readonly (readonly Pt
  *  North Bridge) read brighter than slopes seen square on (the overview). The night layer (waverley-night.ts) fades it with the lamps.
  *  ASSUMED values, aimed at a glazing luminance of ~150-180 sRGB in wv-roof-from-north-bridge at noon (wave 3 brief). */
 export const WAVERLEY_ROOF_SHEEN={color:0xc4c4c4,base:.06,gain:.45,grey:.8} as const;
+/** Wave 4, S1 item 3: the sun's glare on the panes (R-wv1-a: bright stripes along the cassettes toward the sun). A broad Blinn lobe on the
+ *  sun (the first directional light), its width `power`, strength `gain` x the sun's colour, broken pane by pane: each cassette's light
+ *  is scaled by `floor` + `spread` x a hash of its column across the slope (z) and of the slope it is on, so the glare falls in stripes
+ *  down each slope rather than as one smooth patch. Top cassettes only (the underside's material is separate), faded at night with the sheen.
+ *  ASSUMED values, set against wv-roof-from-north-bridge at the capture's midsummer noon. */
+export const WAVERLEY_ROOF_GLARE={power:5,gain:.32,floor:.25,spread:1.5} as const;
 /** Add the sky sheen to the top cassettes' Lambert program, after the lights (and the roof shade) are summed. */
 export function addRoofSheen(material:THREE.MeshLambertMaterial):void{
- const before=material.onBeforeCompile,key=material.customProgramCacheKey(),S=WAVERLEY_ROOF_SHEEN;
+ const before=material.onBeforeCompile,key=material.customProgramCacheKey(),S=WAVERLEY_ROOF_SHEEN,G=WAVERLEY_ROOF_GLARE;
  material.onBeforeCompile=(shader,renderer)=>{
   before.call(material,shader,renderer);
   shader.fragmentShader=shader.fragmentShader.replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
 // waverley-roof-sheen-begin
-#if NUM_HEMI_LIGHTS > 0
 #ifndef WAVERLEY_SHEEN_DAY
 #define WAVERLEY_SHEEN_DAY 1.0
 #endif
+#if NUM_HEMI_LIGHTS > 0
 {
   float sheenGlance = 1.0-clamp(dot(normalize(normal),normalize(vViewPosition)),0.0,1.0);
   vec3 sheenSky = hemisphereLights[0].skyColor;
   sheenSky = mix(sheenSky,vec3(dot(sheenSky,vec3(0.2126,0.7152,0.0722))),${S.grey.toFixed(2)});
   reflectedLight.indirectDiffuse += sheenSky*(${S.base.toFixed(3)}+${S.gain.toFixed(3)}*sheenGlance*sheenGlance)*(WAVERLEY_SHEEN_DAY);
+}
+#endif
+#if NUM_DIR_LIGHTS > 0
+{
+  // The sun's glare, pane by pane (WAVERLEY_ROOF_GLARE).
+  vec3 glareHalf = normalize(directionalLights[0].direction+normalize(vViewPosition));
+  float glare = pow(max(dot(normalize(normal),glareHalf),0.0),${G.power.toFixed(1)});
+#ifdef USE_MAP
+  vec2 glareCell = floor(vMapUv);
+  glare *= ${G.floor.toFixed(2)}+${G.spread.toFixed(2)}*fract(sin(glareCell.y*12.9898+floor(glareCell.x/${(WAVERLEY_ROOF_PROFILE.pitch/2/WAVERLEY_STATION_TEXTURES.cassettes.tile[0]).toFixed(2)})*7.233)*43758.5453);
+#endif
+  reflectedLight.indirectDiffuse += directionalLights[0].color*(glare*${G.gain.toFixed(3)})*(WAVERLEY_SHEEN_DAY);
 }
 #endif
 // waverley-roof-sheen-end`);
