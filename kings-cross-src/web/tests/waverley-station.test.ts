@@ -305,25 +305,29 @@ test('W1 roof S1/S2: the cassettes hide the slopes behind them, milky white glaz
  s.dispose();
 });
 
-test('W1 roof round 3: from wv-waverley-bridge-east every purlin a pixel sees has glazing over it (re-cast of the scored pixels)',async()=>{
+test('W1 roof round 3: from wv-waverley-bridge-east every purlin a pixel sees has glazing or roof cover in front of it, every rail stands on the glazing',async()=>{
+ // Reworked in wave 3: the camera rose 3.23 m with Waverley Bridge's measured deck and now looks down on the roof, so the round-2 box
+ // (x 40-260, y 180-370, looking up at the underside) sees sky. The whole frame is cast instead, each ray against the steel and the cover.
  const {default:cams}=await import('../../tools/tests/frozen-waverley-cameras.json',{with:{type:'json'}});
  const c=cams['wv-waverley-bridge-east'];
  const s=buildWaverleyStation(data,flat);s.roof.updateMatrixWorld(true);
  const cam=new THREE.PerspectiveCamera(c.fov,1280/800,.1,2000);cam.position.set(c.pos[0],c.pos[1],c.pos[2]);cam.lookAt(c.target[0],c.target[1],c.target[2]);cam.updateMatrixWorld();
- const under=meshOf(s.roof,'waverley-roof-underside'),over=meshOf(s.roof,'waverley-mapped-roofs'),members=[meshOf(s.roof,'waverley-roof-runners'),meshOf(s.roof,'waverley-roof-rails')],rc=new THREE.Raycaster();
- let seen=0;
- // The round-2 capture's box (1280 x 800 frame, x 40-260, y 180-370) where the score saw purlins run out past the glazing.
- for(let px=40;px<=260;px+=10)for(let py=180;py<=370;py+=10){
+ const under=meshOf(s.roof,'waverley-roof-underside'),over=meshOf(s.roof,'waverley-mapped-roofs'),cover=[over,under,meshOf(s.roof,'waverley-roof-strips')];
+ const runners=meshOf(s.roof,'waverley-roof-runners'),rails=meshOf(s.roof,'waverley-roof-rails'),rc=new THREE.Raycaster();
+ let roofSeen=0;
+ for(let px=0;px<=1280;px+=10)for(let py=0;py<=800;py+=10){
   rc.setFromCamera(new THREE.Vector2(px/640-1,1-py/400),cam);
-  const hit=rc.intersectObjects(members,false)[0];if(!hit)continue;seen++;
-  // A purlin hangs under the glazing, a rail stands on it: look up from one (at the BackSide underside), down from the other (at the top).
-  // The gable ribs stand on the outline, up to 0.07 m outside it and below the glazing's edge, so a rail hit is probed from 3 m above
-  // and may be 0.15 m off the glass, no more.
-  const dir=hit.object.name==='waverley-roof-rails'?-1:1,offsets=dir>0?[[0,0]]:[[0,0],[.15,0],[-.15,0],[0,.15],[0,-.15]];
-  const covered=offsets.some(([dx,dz])=>new THREE.Raycaster(hit.point.clone().add(new THREE.Vector3(dx,dir>0?-.01:3,dz)),new THREE.Vector3(0,dir,0),0,dir>0?3:6).intersectObject(dir>0?under:over).length>0);
-  assert.ok(covered,`pixel (${px}, ${py}) sees ${hit.object.name} at ${hit.point.toArray().map(n=>n.toFixed(2))} with no glazing over it`);
+  const hit=rc.intersectObjects([runners,rails,...cover],false)[0];if(!hit)continue;roofSeen++;
+  // A purlin hangs under the glazing: one seen first must be a grazing view through a seam between cover pieces, with the glazing's
+  // underside straight above it within 3 m (round 3's probe). A purlin past the glazing's edge, or one above the glass, has none.
+  if(hit.object===runners){
+   assert.ok(new THREE.Raycaster(hit.point.clone().add(new THREE.Vector3(0,-.01,0)),new THREE.Vector3(0,1,0),0,3).intersectObject(under).length>0,`pixel (${px}, ${py}) sees a purlin at ${hit.point.toArray().map(n=>n.toFixed(2))} with no glazing over it`);continue;}
+  if(hit.object!==rails)continue;
+  // A rail stands on the glazing: probed from 3 m above, it may be 0.15 m off the glass (the gable ribs stand up to 0.07 m outside), no more.
+  const covered=[[0,0],[.15,0],[-.15,0],[0,.15],[0,-.15]].some(([dx,dz])=>new THREE.Raycaster(hit.point.clone().add(new THREE.Vector3(dx,3,dz)),new THREE.Vector3(0,-1,0),0,6).intersectObject(over).length>0);
+  assert.ok(covered,`pixel (${px}, ${py}) sees a rail at ${hit.point.toArray().map(n=>n.toFixed(2))} off the glazing`);
  }
- assert.ok(seen>10,`${seen} pixels see roof steel`);
+ assert.ok(roofSeen>10,`${roofSeen} pixels see the roof`);
  s.dispose();
 });
 

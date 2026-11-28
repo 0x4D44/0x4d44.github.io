@@ -84,7 +84,8 @@ test('S6 ramps leave Waverley Bridge at its drawn deck and fall to the station f
   const first=r.sections[0],last=r.sections.at(-1)!;
   assert.ok(ringDist(first.centre,wb)<.05,`${r.name} ramp starts on Waverley Bridge's face`);
   assert.ok(Math.abs(first.y-deck(first.centre))<1e-6,`${r.name} ramp meets the drawn deck`);
-  const fall=first.y-last.y;assert.ok(fall>5&&fall<8,`${r.name} ramp falls ${fall.toFixed(2)} m`);
+  // re-pinned wave 3: the deck is the MEASURED centreline (waverleyBridgeDeckRule), the falls 9.97 (north) and 9.42 m (south); same 3 m band
+  const fall=first.y-last.y;assert.ok(fall>8.5&&fall<11.5,`${r.name} ramp falls ${fall.toFixed(2)} m`);
   assert.ok(Math.abs(last.y-(ground.heightAt(...last.centre)+.02))<.1,`${r.name} ramp lands on the floor`);
   for(let k=1;k<r.sections.length;k++)assert.ok(r.sections[k].y<=r.sections[k-1].y+1e-9,'the ramp only falls');
   for(const s of r.sections)assert.ok(s.left+s.right>=WAVERLEY_RAMP.carriageway*.6,`${r.name} ramp ${(s.left+s.right).toFixed(1)} m wide at ${s.s.toFixed(0)} m`);
