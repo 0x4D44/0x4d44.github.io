@@ -89,10 +89,10 @@ test('Waverley roof wave 4 (S1): grated recessed walkways, flashing at the foot 
  const faces:{x:number;c:number;area:number}[]=[];
  for(let i=0;i<solid.indices.length;i+=3){const v=[0,1,2].map(j=>solid.positions.slice(solid.indices[i+j]!*3,solid.indices[i+j]!*3+3));
   faces.push({x:(v[0]![0]!+v[1]![0]!+v[2]![0]!)/3,c:solid.colors[solid.indices[i]!*3]!,area:Math.abs((v[1]![0]!-v[0]![0]!)*(v[2]![2]!-v[0]![2]!)-(v[1]![2]!-v[0]![2]!)*(v[2]![0]!-v[0]![0]!))/2});}
- // The walkway beside the furrow at 60 (its west half, [59.1, 60]): a dark channel, then slats alternately lit and shaded, mean 0.05-0.09.
+ // The walkway beside the furrow at 60 (its west half, [59.1, 60]): a dark channel, then slats alternately lit and shaded, mean 0.07-0.12.
  const walk=faces.filter(f=>f.x>60-G.walkway&&f.x<60),tones=[...new Set(walk.sort((a,b)=>b.x-a.x).map(f=>f.c))];
  const mean=walk.reduce((s,f)=>s+f.c*f.area,0)/walk.reduce((s,f)=>s+f.area,0);
- assert.ok(mean>=.05&&mean<=.09,`walkway mean tone ${mean}`);
+ assert.ok(mean>=.07&&mean<=.12,`walkway mean tone ${mean}`);
  let flips=0;const seq=walk.map(f=>f.c).filter((c,i,a)=>i===0||c!==a[i-1]);for(let i=2;i<seq.length;i++)if((seq[i]!-seq[i-1]!)*(seq[i-1]!-seq[i-2]!)<0)flips++;
  assert.ok(flips>=4&&tones.length>=3,`grating: ${flips} light/dark alternations over ${tones.length} tones`);
  // Flashing on both ends of each glazed field (the slope [48, 54] rises from the furrow at 48 to the ridge at 54).

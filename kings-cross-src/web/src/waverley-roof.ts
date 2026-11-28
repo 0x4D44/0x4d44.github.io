@@ -31,14 +31,14 @@ export const WAVERLEY_GLAZING_MILK={color:0xffdbc6,emissive:0x9c877a,opacity:.84
  *  flashing, the furrow walkways dark open grating, the rails and gable ribs at the strips' former mid grey (R-wv1-a: bright ridges,
  *  dark gutter walkways between the silver slopes). `flashing` is the plain strip at the foot and head of each glazed field, `solid` a
  *  fully sheeted slope. ASSUMED tones, read off that photo. */
-export const WAVERLEY_ROOF_TONES={ridge:[.75,.75,.75] as Rgb,gutter:[.075,.077,.08] as Rgb,rail:[.46,.46,.46] as Rgb,flashing:[.4,.4,.4] as Rgb,solid:[.34,.345,.35] as Rgb};
+export const WAVERLEY_ROOF_TONES={ridge:[.75,.75,.75] as Rgb,gutter:[.1,.102,.105] as Rgb,rail:[.46,.46,.46] as Rgb,flashing:[.4,.4,.4] as Rgb,solid:[.34,.345,.35] as Rgb};
 const grey=(t:number):Rgb=>[t,t*1.02,t*1.05];
 /** Wave 4, S1 item 1: each furrow as a recessed gutter with a grated walkway (R-wv1-a: a dark band in every valley, its open grating
  *  showing as fine lines along the walk). Strips by distance from the furrow line (m), each [from, to, tone]: the gutter channel itself,
  *  six grating slats alternately lit and in shadow, the shadow of the kerb under the glass, then the flashing up to the glazing. The
- *  walkway averages ~0.075 linear, aimed at a luminance of 60-80 sRGB by day in wv-roof-from-north-bridge (scorer, d3cade4a). From the
+ *  walkway averages ~0.1 linear, aimed at a luminance of 60-80 sRGB by day in wv-roof-from-north-bridge (scorer, d3cade4a). From the
  *  ridge: the capping, then its flashing. ASSUMED widths and tones; no published figure. Vertex colours only: no texture, no extra draw. */
-export const WAVERLEY_ROOF_GUTTER={walkway:.9,strips:[[0,.12,grey(.035)],[.12,.24,grey(.1)],[.24,.36,grey(.06)],[.36,.48,grey(.1)],[.48,.6,grey(.06)],[.6,.72,grey(.1)],[.72,.84,grey(.06)],[.84,.9,grey(.025)],[.9,1.25,WAVERLEY_ROOF_TONES.flashing]] as readonly (readonly [number,number,Rgb])[]} as const;
+export const WAVERLEY_ROOF_GUTTER={walkway:.9,strips:[[0,.12,grey(.045)],[.12,.24,grey(.13)],[.24,.36,grey(.08)],[.36,.48,grey(.13)],[.48,.6,grey(.08)],[.6,.72,grey(.13)],[.72,.84,grey(.08)],[.84,.9,grey(.035)],[.9,1.25,WAVERLEY_ROOF_TONES.flashing]] as readonly (readonly [number,number,Rgb])[]} as const;
 export const WAVERLEY_ROOF_RIDGE_STRIPS:readonly (readonly [number,number,Rgb])[]=[[0,.35,WAVERLEY_ROOF_TONES.ridge],[.35,.6,WAVERLEY_ROOF_TONES.flashing]];
 /** Wave 4, S1 item 2: whole slopes sheeted in metal, not glazed (R-wv1-a: the near-left slope is solid ribbed sheet beside glazed ones),
  *  given by the east (x) of the slope's low end at its furrow, both facing east toward North Bridge. Which slopes are solid is ASSUMED:
@@ -226,8 +226,8 @@ export const WAVERLEY_ROOF_SHEEN={color:0xc4c4c4,base:.06,gain:.45,grey:.8} as c
  *  sun (the first directional light), its width `power`, strength `gain` x the sun's colour, broken pane by pane: each cassette's light
  *  is scaled by `floor` + `spread` x a hash of its column across the slope (z) and of the slope it is on, so the glare falls in stripes
  *  down each slope rather than as one smooth patch. Top cassettes only (the underside's material is separate), faded at night with the sheen.
- *  ASSUMED values, set against wv-roof-from-north-bridge at the capture's midsummer noon. */
-export const WAVERLEY_ROOF_GLARE={power:5,gain:.32,floor:.25,spread:1.5} as const;
+ *  ASSUMED values, set against wv-roof-from-north-bridge at the capture's midsummer noon (first try, gain .32, washed the glass to ~235). */
+export const WAVERLEY_ROOF_GLARE={power:8,gain:.11,floor:.4,spread:1.2} as const;
 /** Add the sky sheen to the top cassettes' Lambert program, after the lights (and the roof shade) are summed. */
 export function addRoofSheen(material:THREE.MeshLambertMaterial):void{
  const before=material.onBeforeCompile,key=material.customProgramCacheKey(),S=WAVERLEY_ROOF_SHEEN,G=WAVERLEY_ROOF_GLARE;
