@@ -26,8 +26,10 @@ export const NORTH_BRIDGE={spanLength:53,ribsPerSpan:6,rise:5.8,
 export const BRIDGE_COLOURS={rib:0x7d8b92,spandrel:0x3f4b57,blue:0x4c78ad,cream:0xe4dcc4,trim:0x6b2f2a,coping:0xcfc6b0,pier:0x786d60,
  balustrade:0xd8d2bd,panel:0xc4bda7,girder:0x8d9188,column:0x5d6a62} as const;
 const C=(h:number):Rgb=>rgb(h);
-const NORTH_PAINT={web:C(BRIDGE_COLOURS.cream),flange:C(0x713c37),steel:C(0x46596a),arcade:C(BRIDGE_COLOURS.cream),spandrel:C(0x3f5f8a),
- moulding:C(0xb6bfc0),rail:C(BRIDGE_COLOURS.blue),panel:C(BRIDGE_COLOURS.cream),
+// Wave 3 (R-wv1-a): the parapet coping near-white cream and its posts navy; under the arches the soffits and the four inner girders are
+// shadowed steel, the cream face and maroon edge on the outer ribs only (tones ASSUMED from the photo).
+const NORTH_PAINT={web:C(BRIDGE_COLOURS.cream),flange:C(0x713c37),steel:C(0x46596a),soffit:C(0x2f3a44),arcade:C(BRIDGE_COLOURS.cream),spandrel:C(0x3f5f8a),
+ moulding:C(0xb6bfc0),coping:C(0xeee8d6),rail:C(0x2a3b5a),panel:C(BRIDGE_COLOURS.cream),
  stone:[C(0x9a876e),C(0x907d65),C(0xa08d76),C(0x85745f)],dressing:C(0xb09b80)};
 const inRing=([x,z]:Pt,p:readonly Pt[])=>{let yes=false;for(let i=0,j=p.length-1;i<p.length;j=i++)if((p[i][1]>z)!==(p[j][1]>z)&&x<(p[j][0]-p[i][0])*(z-p[i][1])/(p[j][1]-p[i][1])+p[i][0])yes=!yes;return yes;};
 const segDist=([x,z]:Pt,a:Pt,b:Pt)=>{const dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1)));return Math.hypot(x-a[0]-t*dx,z-a[1]-t*dz);};
@@ -74,26 +76,28 @@ export function bridgeFrame(ring:readonly Pt[]){
 type Frame=ReturnType<typeof bridgeFrame>;
 const dir=(a:Pt,b:Pt):V3=>unit([b[0]-a[0],0,b[1]-a[1]]);
 
-/** Waverley Bridge's stone deck-edge parapets. */
+/**
+ * Waverley Bridge's stone deck-edge parapets, as R-wv2-b2 shows them: one continuous pale coping graded with the deck over a run of sunk
+ * panels, each framed top and bottom, between slim pilasters, on a plinth. Wave 3: replaces the stepped block parapet (per-bay level
+ * boxes, heavy post blocks). Pitch 2.2 m, pilasters 0.36 m, 7 cm relief: ASSUMED, photo-scaled.
+ */
 function parapets(b:Batch,f:Frame,deck:Deck):void{
- const pitch=2.2,H=NORTH_BRIDGE.parapet;
+ const pitch=2.2,H=NORTH_BRIDGE.parapet,stone=C(BRIDGE_COLOURS.balustrade),sunk=C(BRIDGE_COLOURS.panel),cope=C(BRIDGE_COLOURS.coping);
  for(const side of [0,1]){
-  for(let s=0;s+.2<f.length;s+=pitch){
-   const s1=Math.min(f.length,s+pitch),m=(s+s1)/2;
-   const w=f.width(m),inset=.25/w,t=side?1-inset:inset,a=f.at(s,t),c=f.at(s1,t),y=deck(f.at(m,t)),ax=dir(a,c),out:V3=side?dir(f.at(m,0),f.at(m,1)):dir(f.at(m,1),f.at(m,0));
-   const mid:V3=[(a[0]+c[0])/2,0,(a[1]+c[1])/2],len=Math.hypot(c[0]-a[0],c[1]-a[1]);
-    wallBox(b,a,c,y,y+.25,.24,C(BRIDGE_COLOURS.panel),.01);
-    wallBox(b,a,c,y+.25,y+H-.24,.18,C(BRIDGE_COLOURS.balustrade),.01);
-    wallBox(b,a,c,y+H-.24,y+H-.16,.22,C(BRIDGE_COLOURS.panel),.01);// bed moulding
-    wallBox(b,a,c,y+H-.16,y+H-.05,.3,C(BRIDGE_COLOURS.coping),.01);// the cope, overhanging both faces
-    wallBox(b,a,c,y+H-.05,y+H,.24,C(BRIDGE_COLOURS.coping),.01);// its weathered top
-    // R-wv2-b: each bay a sunk panel inside a raised frame, between heavy post blocks with caps
-    wallBox(b,a,c,y+H-.42,y+H-.24,.25,C(BRIDGE_COLOURS.balustrade),.01);// the frame's top rail, standing 7 cm proud of the panel
-    wallBox(b,a,c,y+.25,y+.4,.25,C(BRIDGE_COLOURS.balustrade),.01);// and its bottom rail
-    for(const o of [1,-1]){const n:V3=[out[0]*o,0,out[2]*o];obox(b,[mid[0]+n[0]*.19,y+.62,mid[2]+n[2]*.19],ax,[0,1,0],n,[len/2-.42,.2,.005],C(BRIDGE_COLOURS.panel));}
-    obox(b,[a[0],y+.55,a[1]],ax,[0,1,0],out,[.3,.55,.34],C(BRIDGE_COLOURS.balustrade));// post block at each panel joint
-    obox(b,[a[0],y+H+.07,a[1]],ax,[0,1,0],out,[.36,.07,.4],C(BRIDGE_COLOURS.coping));// its cap
+  const sign=side===0?-1:1;
+  // a band centred 0.25 m in from the deck edge, `half` either side of that line, from `low` to `high` over the deck at each corner
+  const run=(s0:number,s1:number,half:number,low:number,high:number,color:Rgb)=>
+   bridgePrism(b,bridgeBand(f,Math.max(0,s0),Math.min(f.length,s1),side,-sign*.25-half,-sign*.25+half),p=>deck(p)+low,p=>deck(p)+high,color);
+  const count=Math.max(1,Math.round(f.length/pitch)),step=f.length/count;
+  for(let i=0;i<count;i++){
+   const s=i*step,s1=s+step;
+   run(s,s1,.22,-.05,.22,sunk);// plinth
+   run(s,s1,.12,.22,H-.2,sunk);// the sunk panel
+   run(s,s1,.17,.22,.34,stone);run(s,s1,.17,H-.34,H-.2,stone);// its frame, top and bottom
+   run(s,s1,.22,H-.2,H-.12,sunk);// bed moulding
+   run(s,s1,.28,H-.12,H,cope);// the coping, overhanging both faces
   }
+  for(let i=0;i<=count;i++)run(i*step-.18,i*step+.18,.21,.22,H-.2,stone);// pilasters
  }
 }
 /** The deck's edge girder faces, 0.06 m proud of each long side, with stiffeners. */
@@ -132,7 +136,7 @@ function northPier(b:Batch,f:Frame,deck:Deck,s0:number,s1:number,bottom:number){
  const reach=.8;
  const ring=[f.at(s0,-reach/f.width(s0)),f.at(s0,1+reach/f.width(s0)),
   f.at(s1,1+reach/f.width(s1)),f.at(s1,-reach/f.width(s1))];
- const core=band(0,f.width(sm)/2+.32,f.width(sm)/2+.32),top=Math.min(...core.map(deck))-NORTH_BRIDGE.deckDepth;
+ const core=band(0,f.width(sm)/2+.32,f.width(sm)/2+.32),top=Math.min(...core.map(deck))-NORTH_BRIDGE.deckDepth,caps:{deck:number;crown:number;spring:number}[]=[];
  for(let y=bottom,i=0;y<top;y+=.32,i++){
   const col=P.stone[i%P.stone.length];
   bridgePrism(b,core,()=>y,()=>Math.min(y+.32,top),col);
@@ -140,17 +144,22 @@ function northPier(b:Batch,f:Frame,deck:Deck,s0:number,s1:number,bottom:number){
  for(const side of [0,1]){
   const sign=side===0?-1:1;
   const end=bridgeBand(f,s0+.16,s1-.16,side,-sign*.63,sign*.65);
-  // The tall sandstone pilaster carries a stepped impost and cornice and continues through the parapet.
-  const base=deck(f.at(sm,side)),cap=base+1.58;
-  bridgePrism(b,end,()=>bottom,()=>cap,P.stone[0]);
+  // Wave 3 (R-wv1-a, R-wv2-c): a rusticated shaft from the ground, 0.64 m courses every other one 5 cm proud (ASSUMED from the photos),
+  // a capital at the arch springing, the cornice at the deck and a cap about 1 m proud of the parapet, not a storey.
+  const base=deck(f.at(sm,side)),cap=base+NORTH_BRIDGE.parapet+.68;
+  for(let y=bottom,i=0;y<cap;y+=.64,i++){
+   const e=i%2?0:.05,course=bridgeBand(f,s0+.16-e,s1-.16+e,side,-sign*(.63+e),sign*(.65+e));
+   bridgePrism(b,course,()=>y,()=>Math.min(y+.64,cap),i%2?P.stone[3]:P.stone[0]);
+  }
   const moulding=bridgeBand(f,s0+.06,s1-.06,side,-sign*.71,sign*reach);
-  const impost=bottom+.38*(base-bottom);
-  bridgePrism(b,moulding,()=>impost,()=>impost+.22,P.dressing);
+  const spring=base-NORTH_BRIDGE.deckDepth-NORTH_BRIDGE.rib.depth-NORTH_BRIDGE.rise;
+  if(spring-.5>bottom){bridgePrism(b,moulding,()=>spring-.34,()=>spring,P.dressing);bridgePrism(b,bridgeBand(f,s0+.1,s1-.1,side,-sign*.68,sign*.75),()=>spring-.5,()=>spring-.34,P.stone[2]);}
   bridgePrism(b,moulding,()=>base-.48,()=>base-.23,P.dressing);
   bridgePrism(b,moulding,()=>cap,()=>cap+.19,P.dressing);
   bridgePrism(b,end,()=>cap+.19,()=>cap+.32,P.stone[3]);
+  caps.push({deck:base,crown:cap+.32,spring});
  }
- return {ring,bottom,top,vertices:[start,b.count] as const};
+ return {ring,bottom,top,caps,vertices:[start,b.count] as const};
 }
 
 function northGirder(b:Batch,f:Frame,deck:Deck,sa:number,sb:number,t:number,outer:boolean){
@@ -170,7 +179,9 @@ function northGirder(b:Batch,f:Frame,deck:Deck,sa:number,sb:number,t:number,oute
  }));
  for(let i=0;i<segments;i++)for(let k=0;k<profile.length;k++){
   const a=sections[i],c=sections[i+1],next=(k+1)%profile.length;
-  const color=k===3||k===9?P.web:P.flange;
+  // the outward web (profile edge 9 faces west, 3 east) cream and the flanges maroon on an outer rib; its inner web, every soffit and
+  // the inner girders in shadow
+  const face=t<.5?9:3,color=k===0||!outer?P.soffit:k===face?P.web:k===3||k===9?P.soffit:P.flange;
   b.poly([a[k],a[next],c[next],c[k]],undefined,{color});
  }
  // The outer faces carry cast-iron arcading. The four interior girders carry straight posts.
@@ -217,10 +228,10 @@ function northDeckEdges(b:Batch,f:Frame,deck:Deck,parapet:boolean):void{
   for(let i=0;i<count;i++){
    const a=start+i*step,c=a+step;
    if(parapet){
-    rail(a,c,.25,.20,0,.19,P.moulding);
+    rail(a,c,.25,.20,0,.19,P.coping);
     rail(a+.12,c-.12,.25,.115,.19,.81,P.rail);
     rail(a+.25,c-.25,.25,.13,.30,.70,P.panel);
-    rail(a,c,.25,.09,N.parapet-.08,N.parapet,P.moulding);
+    rail(a,c,.25,.17,N.parapet-.1,N.parapet,P.coping);
     rail(a,a+.17,.25,.145,.19,N.parapet,P.rail);
    }else{
     rail(a,c,-.04,.06,-N.deckDepth,-.12,P.steel);

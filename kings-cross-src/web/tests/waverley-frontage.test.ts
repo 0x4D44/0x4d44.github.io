@@ -482,3 +482,40 @@ test('wave 3 Balmoral (R-wv2-a, R-wv2-a2, R-wv2-b): the crown clears the near cl
  const bays=fr.hotel.bayGables as {apex:number}[];assert.ok(bays.length>=2,`${bays.length} bay gables`);
  for(const b of bays)assert.ok(b.apex>P+BALMORAL_LEVELS.gable,'each bay rises over the roofline gables');
 });
+
+test('wave 3 (F4, R-wv2-b2): Waverley Bridge parapet is one continuous coping graded with the deck, nothing standing above it',()=>{
+ const built=buildWaverleyFrontage(ground);
+ try {
+  const ring=ringOf(data.bridges[1].ring),byZ=[...ring].sort((a,b)=>a[1]-b[1]),a=byZ[0],b=byZ.at(-1)!,y0=ground.heightAt(...a),y1=ground.heightAt(...b);
+  const deck=(x:number,z:number)=>y0+(y1-y0)*Math.max(0,Math.min(1,(z-a[1])/(b[1]-a[1]))),H=NORTH_BRIDGE.parapet;
+  const struct=built.group.getObjectByName('waverley-frontage-structure') as THREE.Mesh,col=struct.geometry.getAttribute('color');
+  const cope=rgb(BRIDGE_COLOURS.coping).map(v=>v.toFixed(3)).join(',');
+  let parapet=0,top=0;
+  for(const [i,v] of positions(struct).entries()){
+   if(!(inRing(v.x,v.z,ring)||edgeDist(v.x,v.z,ring)<.6))continue;
+   const over=v.y-deck(v.x,v.z);if(over<.3||over>3)continue;parapet++;
+   assert.ok(over<=H+1e-6,`parapet part ${over.toFixed(3)} m over the deck at ${v.x.toFixed(1)},${v.z.toFixed(1)}: above the coping`);
+   if(Math.abs(over-H)<1e-6&&[col.getX(i),col.getY(i),col.getZ(i)].map(c=>c.toFixed(3)).join(',')===cope)top++;
+  }
+  assert.ok(parapet>2000&&top>300,`${parapet} parapet vertices, ${top} on the graded coping top`);
+ } finally {built.dispose();}
+});
+
+test('wave 3 (F3, F6, R-wv1-a): shadowed inner girders and soffits, rusticated piers capped about 1 m over the parapet, a cream coping on navy posts',()=>{
+ const g=northStructure().geometry,col=g.getAttribute('color'),marked=g.getAttribute('northBridgeDeck'),p=g.getAttribute('position');
+ const key=(i:number)=>[col.getX(i),col.getY(i),col.getZ(i)].map(v=>v.toFixed(3)).join(','),want=(h:number)=>rgb(h).map(v=>v.toFixed(3)).join(',');
+ const count=(h:number,from:number,to:number,arch:boolean)=>{let n=0;for(let i=from;i<to;i++)if((marked.getX(i)>0)===arch&&key(i)===want(h))n++;return n;};
+ const nb=frontageOf().northBridge;
+ assert.ok(count(0x2f3a44,0,p.count,true)>10000,`shadowed steel under the arches: ${count(0x2f3a44,0,p.count,true)} vertices`);
+ assert.ok(count(0xeee8d6,nb.archEnd,p.count,false)>500&&count(0x2a3b5a,nb.archEnd,p.count,false)>500,'a cream coping and navy posts');
+ assert.equal(count(0xb6bfc0,nb.archEnd,p.count,false),0,'no cool grey coping');
+ for(const [k,pier] of (nb.piers as {bottom:number;caps:{deck:number;crown:number;spring:number}[];vertices:readonly [number,number]}[]).entries()){
+  const ys:number[]=[];for(let i=pier.vertices[0];i<pier.vertices[1];i++)ys.push(p.getY(i));
+  const levels=new Set(ys.map(y=>y.toFixed(2))),top=Math.max(...ys);
+  assert.ok(levels.size>=(top-pier.bottom)/.64,`pier ${k}: ${levels.size} distinct levels over ${(top-pier.bottom).toFixed(1)} m, not coursed`);
+  for(const c of pier.caps){
+   const proud=c.crown-c.deck-NORTH_BRIDGE.parapet;assert.ok(proud>.8&&proud<1.2,`pier ${k} capped ${proud.toFixed(2)} m over its parapet`);
+   if(c.spring-.5>pier.bottom)assert.ok(ys.some(y=>Math.abs(y-c.spring)<1e-4),`pier ${k}: a capital at the springing, ${c.spring.toFixed(2)} m`);
+  }
+ }
+});
