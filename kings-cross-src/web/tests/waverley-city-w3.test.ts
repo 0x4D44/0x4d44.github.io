@@ -42,12 +42,13 @@ test('C3: crowns are lopsided (lobes of mixed sizes) and the copper beech is rar
  assert.ok(copper.share<=.02,`copper share ${copper.share}`);assert.ok(copper.rgb[0]<=.22&&copper.rgb[0]-copper.rgb[2]<=.08,'deep and dull');
 });
 
-test('C6: the far ridges are broken, the park veiled less, and the edge skirt veils like the land (wv-overview\'s pale rim)',()=>{
+test('C6: the far ridges are broken, the far hills on the haze curve, and the edge skirt veils like the land (wv-overview\'s pale rim)',()=>{
  const origin={lat:55.9519018,lon:-3.1904199},hill=Backdrop.FAR_HILLS.find(h=>h.name==='Allermuir Hill')!,[cx,cz]=project(hill.at[0],hill.at[1],origin);
  // a single smooth bump is the same height all round a ring about its summit; a broken ridge is not
  const ring=Array.from({length:24},(_,i)=>Backdrop.farHillHeight(cx+Math.cos(i*Math.PI/12)*700,cz+Math.sin(i*Math.PI/12)*700,scene.terrain.datumAod));
  assert.ok((Math.max(...ring)-Math.min(...ring))/Math.max(...ring)>.06,`ring heights ${Math.min(...ring).toFixed(0)}-${Math.max(...ring).toFixed(0)} m`);
- assert.ok(Backdrop.PARK_AIR.cap<=.35&&Backdrop.FAR_AIR.cap<=.6&&Backdrop.FAR_AIR.shade<=.7);
+ // round 3: the far hills veil 40-60% beyond 4 km (the haze curve), the park as wave 2's
+ assert.ok(Backdrop.FAR_AIR.cap>=.4&&Backdrop.FAR_AIR.cap<=.6&&Backdrop.PARK_AIR.cap<=.45);
  const mesh=scene.parts.terrain.getObjectByName('waverley-backdrop-ground') as THREE.Mesh,air=mesh.geometry.getAttribute('air'),col=mesh.geometry.getAttribute('color');
  let skirt=0;for(let i=0;i<air.count;i++)if(Math.abs(col.getX(i)-.13)<1e-6&&Math.abs(col.getZ(i)-.14)<1e-6){skirt++;
   // the debug capture showed the rim is this wall: it veils and shades exactly as the plain beyond it
