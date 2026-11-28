@@ -12,6 +12,10 @@ import {cap,centre} from './waverley-mesh.ts';
 
 /** OSM parts the Nelson Monument replaces: the 6th-stage tower (15-32 m), the 5-stage drum (3-26 m), the star-shaped base (0-3 m). */
 export const NELSON={tower:'way/465938528',drum:'way/465938538',base:'way/1518651668',height:32} as const;
+/** Wave 4 (scorer: "a smooth pale cylinder", where R-wv3-d2 shows a darker, battlemented, stepped telescope tower): the stone sooted to
+ *  `tone` like the obelisk beside it; each of the five stages `step` narrower than the one below; string courses `course` m proud and
+ *  `courseH` m tall, so the steps read at 400 m. ASSUMED, after R-wv3-d2. */
+export const NELSON_FORM={tone:.5,step:.06,course:.35,courseH:.5} as const;
 /** The National Monument's 12 columns (OSM building:parts, 3 to 13 m on the stylobate): 8 across the west front, 2 returns each side. */
 export const NATIONAL_COLUMNS=['way/465938541','way/465938545','way/465938548','way/465938551','way/465938555','way/465938558','way/465938562','way/465938565','way/465938568','way/465938572','way/465938575','way/465938582'] as const;
 /** The Political Martyrs' Monument (OSM way/239888879, man_made=obelisk, height 27, a 2 m pyramidal top), Old Calton Burial Ground. */
@@ -31,7 +35,11 @@ export const ST_GILES_TONE=.7;
  *  shows it battlemented, with a round tower over its north-west corner. The tower stands on the round bay the OSM outline maps there
  *  (a run of outline points on one circle, `roundBays`), ASSUMED `towerRise` m over the parapet, and both tops carry BATTLEMENT
  *  merlons. Its sooted stone at ASSUMED `tone`. The fabric still draws the block itself. */
-export const GOVERNORS_HOUSE={id:'way/239888878',towerRise:3.5,tone:.7} as const;
+export const GOVERNORS_HOUSE={id:'way/239888878',towerRise:3.5,tone:.7,
+ /** wave 4 (scorer: R-wv3-d2 shows a square crenellated tower beside the round one; only the round one read): a square tower `side` m on
+  *  plan, centred at `at` inside the outline's south-west corner (the corner left of the round bay from the station roof), `rise` m over
+  *  the parapet, battlemented. Position, size and rise ASSUMED, after R-wv3-d2 (it stands a little over the round tower there). */
+ square:{at:[321.65,-138.15],side:4.5,rise:5.5}} as const;
 export const MONUMENT_OMIT_IDS:string[]=[NELSON.tower,NELSON.drum,NELSON.base,...NATIONAL_COLUMNS,OBELISK.id,ST_GILES.id];
 /** ASSUMED: merlon width, gap and height on every castellated top (a common Georgian-Gothic battlement, matched to R-wv3-d). */
 export const BATTLEMENT={merlon:.7,gap:.6,height:.8,depth:.45} as const;
@@ -43,8 +51,9 @@ export const BATTLEMENT={merlon:.7,gap:.6,height:.8,depth:.45} as const;
  *  as panels on the cliff. Nor is one drawn where it climbs (walk over obliqueClimbDeg) across a crag face (ground across it over
  *  obliqueCrossDeg): round 4, the run down Castle Rock's west flank in wv-castle-from-princes-st (walk 24-27 degrees, the rock 61-66
  *  across it) read as a tilted slab on the cliff, where R-wv3-a shows bare rock. A battery along the cliff edge (level walk) stays.
- *  A piece the cuts leave shorter than minPiece (m) is dropped: it stood on the face as a post. */
-export const CASTLE_WALL={curtain:4,other:1.5,thickness:2,sink:.4,maxSlopeDeg:35,obliqueClimbDeg:15,obliqueCrossDeg:55,minPiece:6} as const;
+ *  A piece the cuts leave shorter than minPiece (m) is dropped: it stood on the face as a post. Wave 4 (scorer: the curtain walls "short
+ *  and near-black, with flat tops" where R-wv3-a shows tall, plain curtains standing high over the crag): the curtain rise 4 m to 7 m. */
+export const CASTLE_WALL={curtain:7,other:1.5,thickness:2,sink:.4,maxSlopeDeg:35,obliqueClimbDeg:15,obliqueCrossDeg:55,minPiece:6} as const;
 /** ASSUMED, after R-wv3-a (round 7): the curtain walls are mostly plain, high masonry with a flat coping, buttressed on their outer
  *  face; only short runs (the towers' and batteries' tops, a drawn run no longer than `crenelMax` m) are crenellated. Buttresses every
  *  `buttressPitch` m along a curtain run's outer (lower) face, `buttressWidth` wide, `buttressProud` out from it, from its foot to
@@ -75,15 +84,20 @@ export const CASTLE_CRAG={box:[-760,-520,270,448],edgeDrop:4,height:24,jitter:8,
  scrubRows:1,scrubUp:.55,band:.78,lift:.3,
  /** round 4 (scorer: the Calton crag's foot a dark jagged line from above): the last `footRows` profile rows take `footTone`, the
   *  ground's scrub colour (waverley-city-ground.ts GROUND_COLOURS.scrub), so the face's foot blends into the slope it sinks into. */
- footRows:0,footTone:'#45502c'} as const;
+ footRows:0,footTone:'#45502c',
+ /** wave 4: 0 jitters each section's face height by a hash of its place; over 0, by a smooth wave of that length (m) along the run. */
+ jitterWave:0} as const;
 type CragForm={box:readonly number[];edgeDrop:number;height:number;jitter:number;ledgeFall:number;lean:number;sink:number;reach:number;floor:number;
- rough:number;tones:readonly string[];scrubTone:string;face:number;joint:number;scrub:number;minRun:number;fall:number;bump:number;scrubRows:number;scrubUp:number;band:number;lift:number;footRows:number;footTone:string};
+ rough:number;tones:readonly string[];scrubTone:string;face:number;joint:number;scrub:number;minRun:number;fall:number;bump:number;scrubRows:number;scrubUp:number;band:number;lift:number;footRows:number;footTone:string;jitterWave:number};
 /** ASSUMED Salisbury-style crag under the Governor's House (wave 3, R-wv3-d, -d2: the Calton Craigs' dark red-brown andesite under the
  *  Old Calton Jail, a broken top and dense scrub on its ledges, where the 16 m DTM draws a smooth 50 degree brown ramp). The CASTLE_CRAG
  *  section along the crest line: each `step` m from x `from` to `to`, the crest the last point south of `north` (z) before the ground
  *  falls `edgeDrop` m in the next 10 m; the face out to the south. Only inside `box` (x0 x1 z0 z1); red-brown tones, more scrub. */
 export const CALTON_CRAG={...CASTLE_CRAG,box:[262,356,-160,-100],from:264,to:354,step:3,north:-160,height:12,jitter:7,reach:24,floor:2,ledgeFall:.4,
- tones:['#4a3d34','#52443a','#3f352e','#574a3e','#463b33'] as const,scrubTone:'#2f3b1f',scrub:.75,smooth:3,scrubRows:2,lift:-.25,rough:.4,footRows:3,fall:0,band:1,face:.9} as const;
+ tones:['#4a3d34','#52443a','#3f352e','#574a3e','#463b33'] as const,scrubTone:'#2f3b1f',scrub:.75,smooth:3,scrubRows:2,lift:-.25,rough:.4,footRows:3,fall:0,band:1,face:.9,
+ /** wave 4 (scorer: a faint brown zig-zag stripe along the crag in wv-overview): the face height swings over a 48 m wave, not from one 3 m
+  *  section to the next, so the face's foot (where the ground has fallen that far) no longer zig-zags across the slope. ASSUMED. */
+ jitterWave:48} as const;
 
 type Ground=Pick<Terrain,'heightAt'|'rangeUnder'>;
 interface Area {id:string;outer:Pt[];height:number;minHeight:number}
@@ -143,6 +157,8 @@ export function governorsHouse(b:Batch,house:{outer:Pt[]}|undefined,height:numbe
  const start=b.positions.length/3;
  merlons(b,house.outer,()=>roof,true);
  const bay=roundBays(house.outer).sort((p,q)=>q.r-p.r)[0];
+ {const {at:[x,z],side,rise}=G.square,h=side/2,top=roof+rise,sq:Pt[]=[[x-h,z-h],[x+h,z-h],[x+h,z+h],[x-h,z+h]];
+  stoneShell(b,sq,roof-.1,top);merlons(b,sq.map(([px,pz])=>[x+(px-x)*(h-BATTLEMENT.depth/2)/h,z+(pz-z)*(h-BATTLEMENT.depth/2)/h] as Pt),()=>top,true,m=>{const dx=m[0]-x,dz=m[1]-z;return Math.abs(dx)>Math.abs(dz)?[Math.sign(dx),0]:[0,Math.sign(dz)];});}
  if(bay){const top=roof+G.towerRise,N=16;frustum(b,bay.c,bay.r,bay.r,roof-.1,top,N);cap(b,circle(bay.c,bay.r,N),()=>top);
   merlons(b,circle(bay.c,bay.r-BATTLEMENT.depth/2,12),()=>top,true,m=>{const dx=m[0]-bay.c[0],dz=m[1]-bay.c[1],l=Math.hypot(dx,dz)||1;return [dx/l,dz/l];});}
  // the batch is toned for the pale Calton stone: this house is the sooted city stone
@@ -152,15 +168,14 @@ export function governorsHouse(b:Batch,house:{outer:Pt[]}|undefined,height:numbe
  *  the narrower sixth stage, battlemented, to the OSM 32 m; the mast and time ball above (HES). */
 export function nelsonMonument(b:Batch,parts:ReadonlyMap<string,Area>,ground:Ground):void{
  const base=parts.get(NELSON.base),drum=parts.get(NELSON.drum),tower=parts.get(NELSON.tower);if(!base||!drum||!tower)return;
- const y0=ground.rangeUnder(base.outer,1).min,c=centroid(drum.outer),r0=Math.sqrt(areaOf(drum.outer)/Math.PI),r6=Math.sqrt(areaOf(tower.outer)/Math.PI),N=16;
+ const y0=ground.rangeUnder(base.outer,1).min,c=centroid(drum.outer),r0=Math.sqrt(areaOf(drum.outer)/Math.PI),r6=Math.sqrt(areaOf(tower.outer)/Math.PI),N=16,F=NELSON_FORM,start=b.positions.length/3;
  stoneShell(b,base.outer,y0-.15,y0+base.height);
  const sc=centroid(base.outer);merlons(b,base.outer,()=>y0+base.height,true,m=>{const dx=m[0]-sc[0],dz=m[1]-sc[1],l=Math.hypot(dx,dz)||1;return [dx/l,dz/l];});
- // five stages from the OSM drum's min_height to its height, each ASSUMED 3 % narrower than the one below (the "telescope" of R-wv3-d)
+ // five stages from the OSM drum's min_height to its height, each NELSON_FORM.step narrower than the one below (the "telescope" of R-wv3-d)
  const s0=drum.minHeight,s1=drum.height,stage=(s1-s0)/5;
- for(let i=0;i<5;i++){const r=r0*(1-.03*i),ya=y0+s0+i*stage,yb=ya+stage;frustum(b,c,r,r,ya,yb,N);
-  // ASSUMED string course: 0.35 m tall, 0.2 m proud
-  frustum(b,c,r+.2,r+.2,yb-.35,yb,N);cap(b,circle(c,r+.2,N),()=>yb);}
- const top5=y0+s1,rTop=r0*(1-.03*4)+.2;merlons(b,circle(c,rTop-.1,24),()=>top5,true,m=>{const dx=m[0]-c[0],dz=m[1]-c[1],l=Math.hypot(dx,dz);return [dx/l,dz/l];});
+ for(let i=0;i<5;i++){const r=r0*(1-F.step*i),ya=y0+s0+i*stage,yb=ya+stage;frustum(b,c,r,r,ya,yb,N);
+  frustum(b,c,r+F.course,r+F.course,yb-F.courseH,yb,N);cap(b,circle(c,r+F.course,N),()=>yb);}
+ const top5=y0+s1,rTop=r0*(1-F.step*4)+F.course;merlons(b,circle(c,rTop-.1,24),()=>top5,true,m=>{const dx=m[0]-c[0],dz=m[1]-c[1],l=Math.hypot(dx,dz);return [dx/l,dz/l];});
  // the sixth stage, OSM's narrower tower part, to 32 m with its battlements (their top at the OSM height)
  const y6=y0+tower.height-BATTLEMENT.height;frustum(b,c,r6,r6,top5,y6,N);cap(b,circle(c,r6,N),()=>y6);
  merlons(b,circle(c,r6-.2,12),()=>y6,true,m=>{const dx=m[0]-c[0],dz=m[1]-c[1],l=Math.hypot(dx,dz);return [dx/l,dz/l];});
@@ -168,6 +183,8 @@ export function nelsonMonument(b:Batch,parts:ReadonlyMap<string,Area>,ground:Gro
  frustum(b,c,.15,.1,y6,y6+6,6);const ball=new THREE.SphereGeometry(.75,8,4),p=ball.getAttribute('position');
  const ix=ball.index!;for(let i=0;i<ix.count;i+=3){const v=[0,1,2].map(k=>{const j=ix.getX(i+k);return [p.getX(j)+c[0],p.getY(j)+y6+5,p.getZ(j)+c[1]] as V3;});b.tri(v[0],v[1],v[2],undefined,[(v[0][0]+v[1][0]+v[2][0])/3-c[0],(v[0][1]+v[1][1]+v[2][1])/3-(y6+5),(v[0][2]+v[1][2]+v[2][2])/3-c[1]]);}
  ball.dispose();
+ // the batch is toned for the pale Calton stone: Nelson is sooted (NELSON_FORM.tone)
+ for(let i=start*3;i<b.colors.length;i++)b.colors[i]=F.tone;
 }
 
 /** The National Monument's 12 Doric columns: round shafts on the OSM column parts (3 to 13 m), tapering ASSUMED to 0.8 of the base
@@ -258,7 +275,7 @@ export function castleCrag(b:Batch,pts:readonly Pt[],out:readonly Pt[],ground:Pi
  const section=(p:Pt,o:Pt):V3[]|undefined=>{const at=(t:number):Pt=>[p[0]+o[0]*t,p[1]+o[1]*t],h=(t:number)=>ground.heightAt(...at(t));
   const crest=h(half+.5);if(crest-h(half+10.5)<C.edgeDrop)return undefined;
   // the face stands where the ground has fallen H below the crest (or at the reach, where it never does), and never below `floor`
-  const H=Math.min(C.height+C.jitter*cragHash(p[0],p[1],1),crest-C.floor);let tf=half+C.reach;for(let t=half+1;t<=half+C.reach;t+=.5)if(h(t)<=crest-H){tf=t;break;}
+  const H=Math.min(C.height+C.jitter*(C.jitterWave>0?.5+.5*Math.sin((p[0]+p[1])*2*Math.PI/C.jitterWave):cragHash(p[0],p[1],1)),crest-C.floor);let tf=half+C.reach;for(let t=half+1;t<=half+C.reach;t+=.5)if(h(t)<=crest-H){tf=t;break;}
   const far=at(tf);if(H<C.edgeDrop||far[0]<C.box[0]||far[0]>C.box[1]||far[1]<C.box[2]||far[1]>C.box[3])return undefined;
   // its top a little over the ground at the wall's face, so no grass shows between the wall and the rock
   const top=Math.max(h(half),crest)+C.lift,edge=tf+(cragHash(p[0],p[1],3)-.5)*1.2,lip=Math.max(h(edge)+2,top-(tf-half)*C.ledgeFall*(.6+.8*cragHash(p[0],p[1],2)));

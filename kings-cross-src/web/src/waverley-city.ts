@@ -97,8 +97,10 @@ export function roofVariety(id:string):RoofVariety{
 export const OLD_TOWN_ROOF={rise:[3,10],spacing:[6.5,10],above:[2.2,3.4],tone:[.72,1.18]} as const;
 /** W3 C1: the Castle's buildings are dark grey-brown stone, a dark crowning mass on the ridge from Calton Hill (R-wv3-c3) and Princes
  *  Street (R-wv3-a), where the city's sandstone tones read as a pale smudge in the haze. Blocks whose centre lies in the Castle's box
- *  (CASTLE_CRAG.box, the night wash's) take CASTLE_TONE over their walls, stacks and slates. ASSUMED. */
-export const CASTLE_TONE={walls:[.58,.56,.54],roof:[.72,.72,.74]} as const;
+ *  (CASTLE_CRAG.box, the night wash's) take CASTLE_TONE over their walls, stacks and slates. ASSUMED.
+ *  Wave 4 (scorer: the ranges "short and near-black" from Princes Street, where R-wv3-a shows plain grey sandstone in the sun): the walls
+ *  lifted from [.58,.56,.54] to a paler grey, still under the city's honey stone. ASSUMED. */
+export const CASTLE_TONE={walls:[.8,.78,.76],roof:[.72,.72,.74]} as const;
 export const inCastle=([x,z]:Pt):boolean=>{const [x0,x1,z0,z1]=CASTLE_CRAG.box;return x>=x0&&x<=x1&&z>=z0&&z<=z1;};
 /** W3 C1, round 2 (lead's ruling: reduce the haze per material, not WAVERLEY_HAZE): the Scottish haze's linear fog veiled the Castle about
  *  half at 1.2 km from Calton Hill, a pale smudge where R-wv3-c3 shows a dark crowning mass. On the city's own materials, a fragment in the

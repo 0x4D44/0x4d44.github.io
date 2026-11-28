@@ -1,0 +1,64 @@
+// Waverley wave 4, city (C1, C4): the Nelson Monument sooted and stepped as a telescope, the Governor's House's square tower beside its
+// round one, the Castle's curtain walls standing taller and paler, and the Calton crag's face without the zig-zag seen from above
+// (web/src/waverley-city-monuments.ts, web/src/waverley-city.ts).
+import test,{after} from 'node:test';
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import {buildWaverleyScene} from '../src/waverley-scene.ts';
+import {castleWalls,caltonCrag,governorsHouse,NELSON,NELSON_FORM,GOVERNORS_HOUSE,BATTLEMENT,CASTLE_WALL} from '../src/waverley-city-monuments.ts';
+import {buildWaverleyCityLandmarks,CASTLE_TONE} from '../src/waverley-city.ts';
+import {LANDUSE} from '../src/waverley-city-ground.ts';
+import {Batch} from '../src/materials.ts';
+import {unpackWaverleyScene} from '../../core/waverley-data.ts';
+import sceneFile from '../src/data/waverley-scene.json' with {type:'json'};
+
+const data=unpackWaverleyScene(sceneFile);
+const flat={heightAt:()=>0,rangeUnder:()=>({min:0,max:0,mean:0})};
+const scene=buildWaverleyScene({lighting:false});
+after(()=>scene.dispose());
+
+test('Nelson is a sooted telescope: its stone at NELSON_FORM.tone, its fifth stage at most 0.8 of the first, its courses 0.3 m proud',()=>{
+ const built=buildWaverleyCityLandmarks(flat);
+ try{
+  const m=built.group.getObjectByName('waverley-city-monuments') as THREE.Mesh,P=m.geometry.getAttribute('position'),C=m.geometry.getAttribute('color');
+  const drum=data.buildings.find(b=>b.id===NELSON.drum)!,c=drum.outer.reduce((a,v)=>[a[0]+v[0]/drum.outer.length,a[1]+v[1]/drum.outer.length],[0,0]);
+  const stage=(drum.height-drum.minHeight)/5,rings=(y:number)=>{const r:number[]=[];for(let i=0;i<P.count;i++){const d=Math.hypot(P.getX(i)-c[0],P.getZ(i)-c[1]);if(d<4&&Math.abs(P.getY(i)-y)<1e-6)r.push(d);}return r;};
+  const first=Math.min(...rings(drum.minHeight)),fifth=Math.min(...rings(drum.minHeight+4*stage));
+  assert.ok(fifth/first<=.8,`fifth stage ${fifth.toFixed(2)} m over the first ${first.toFixed(2)} m: a telescope, not a cylinder`);
+  assert.ok(Math.max(...rings(drum.minHeight+stage))-first>=.3-1e-6,'the first string course stands 0.3 m proud');
+  let pale=0,n=0;for(let i=0;i<P.count;i++)if(Math.hypot(P.getX(i)-c[0],P.getZ(i)-c[1])<3.5&&P.getY(i)>drum.minHeight+.5){n++;if(Math.abs(C.getX(i)-NELSON_FORM.tone)>1e-6)pale++;}
+  assert.ok(n>100&&pale===0,`${pale} of ${n} Nelson points not at the sooted tone`);
+  assert.ok(NELSON_FORM.tone<=.55,'darker than the pale Calton stone');
+ }finally{built.dispose();}
+});
+
+test('the Governor’s House has a square battlemented tower beside its round one, standing over it',()=>{
+ const house=data.buildings.find(b=>b.id===GOVERNORS_HOUSE.id)!,b=new Batch({colored:true});governorsHouse(b,house,17,flat);
+ const {at:[x,z],side,rise}=GOVERNORS_HOUSE.square,P=b.positions;let top=0,merlonTops=0;
+ for(let i=0;i<P.length;i+=3){const inSq=Math.abs(P[i]-x)<=side/2+1e-6&&Math.abs(P[i+2]-z)<=side/2+1e-6;
+  if(inSq&&Math.abs(P[i+1]-(17+rise))<1e-6)top++;if(inSq&&Math.abs(P[i+1]-(17+rise+BATTLEMENT.height))<1e-6)merlonTops++;}
+ assert.ok(top>=4,`its roof at 17 + ${rise} m (${top} points)`);
+ assert.ok(merlonTops/4>=8,`merlons round its top (${merlonTops/4})`);
+ assert.ok(rise>GOVERNORS_HOUSE.towerRise,'taller than the round tower (R-wv3-d2)');
+ // inside the mapped outline, every corner
+ const pip=(px:number,pz:number)=>{let y=false;const r=house.outer;for(let i=0,j=r.length-1;i<r.length;j=i++){const a=r[i],q=r[j];if((a[1]>pz)!==(q[1]>pz)&&px<(q[0]-a[0])*(pz-a[1])/(q[1]-a[1])+a[0])y=!y;}return y;};
+ for(const [sx,sz]of [[-1,-1],[1,-1],[1,1],[-1,1]])assert.ok(pip(x+sx*side/2,z+sz*side/2),`corner ${sx},${sz} on the house`);
+});
+
+test('the Castle’s curtain walls stand 6.5 m and more over the ground inside them, in a paler grey stone',()=>{
+ const b=new Batch();castleWalls(b,LANDUSE.castleWalls.filter(w=>w.curtain),scene.terrain);const P=b.positions,t=scene.terrain;
+ let over=0;for(let i=0;i<P.length;i+=3){let g=-Infinity;for(let k=0;k<8;k++){const a=k*Math.PI/4;g=Math.max(g,t.heightAt(P[i]+Math.cos(a)*2,P[i+2]+Math.sin(a)*2));}over=Math.max(over,P[i+1]-g);}
+ assert.ok(over>=6.5,`the tallest curtain stands ${over.toFixed(2)} m over its ground`);
+ assert.ok(CASTLE_WALL.curtain>=6.5);
+ const [r,g,bl]=CASTLE_TONE.walls;assert.ok(.2126*r+.7152*g+.0722*bl>=.75&&r-bl<=.06,`Castle stone ${CASTLE_TONE.walls}: pale and grey`);
+});
+
+test('the Calton crag’s face foot runs smoothly along the crest: no zig-zag from one 3 m section to the next (wv-overview)',()=>{
+ const b=new Batch({colored:true});caltonCrag(b,scene.terrain);
+ const bins=new Map<number,number>(),P=b.positions;for(let i=0;i<P.length;i+=3){const k=Math.round(P[i]/3);bins.set(k,Math.max(bins.get(k)??-Infinity,P[i+2]));}
+ const ks=[...bins.keys()].sort((p,q)=>p-q),steps=ks.slice(1).map((k,i)=>Math.abs(bins.get(k)!-bins.get(ks[i])!));
+ // measured: 2.08 m mean and 6.64 m worst with the per-section hash, 1.02 and 2.62 on the 48 m wave
+ assert.ok(steps.length>20,'the crag is drawn');
+ assert.ok(steps.reduce((s,d)=>s+d,0)/steps.length<=1.3,`mean step ${(steps.reduce((s,d)=>s+d,0)/steps.length).toFixed(2)} m`);
+ assert.ok(Math.max(...steps)<=3.5,`worst step ${Math.max(...steps).toFixed(2)} m`);
+});
