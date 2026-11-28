@@ -53,12 +53,13 @@ export function centralBlockBatches(area:Pick<WaverleyArea,'outer'>,base:number,
   // The wall face itself, from the foundation to the top.
   stone.poly([at(0,0,sink),at(len,0,sink),at(len,0,y(h)),at(0,0,y(h))],[[0,0],[len,0],[len,h+.15],[0,h+.15]],{facing:[out[0],0,out[1]],color:wall});
   // Plinth, string course and cornice: bands along the whole face, proud of it (boxes long axis along d).
-  const band=(y0:number,y1:number,depth:number,color:Rgb,extra=0):void=>{const c=at(len/2,depth/2-.05,(y0+y1)/2);stone.box(c,[len+2*extra,y1-y0,depth+.1],{rotY,color});};
+  // Proud boxes start at the wall face, never inside it: the booking hall's west wall stands 0.03 m inside this one (OSM).
+  const band=(y0:number,y1:number,depth:number,color:Rgb,extra=0):void=>{const c=at(len/2,depth/2,(y0+y1)/2);stone.box(c,[len+2*extra,y1-y0,depth],{rotY,color});};
   band(sink,y(B.plinth),B.plinthDepth,plinth);for(const f of floors.slice(1))band(y(f-B.stringHeight/2),y(f+B.stringHeight/2),B.stringDepth,dressing);// The cornice stands 0.04 m over the block's flat top, so its top face is not coplanar with it.
   band(y(h-B.cornice),y(h+.04),B.corniceDepth,dressing,B.corniceDepth);
   // Bays: pilasters between them, a window per storey in each (a door instead on every third ground-floor bay).
   const n=Math.max(1,Math.round(len/B.bay)),w=len/n;
-  for(let k=0;k<=n;k++){const s=Math.min(len-B.pilasterWidth/2,Math.max(B.pilasterWidth/2,k*w));stone.box(at(s,B.pilasterDepth/2-.05,(y(B.plinth)+y(h-B.cornice))/2),[B.pilasterWidth,h-B.cornice-B.plinth,B.pilasterDepth+.1],{rotY,color:dressing});}
+  for(let k=0;k<=n;k++){const s=Math.min(len-B.pilasterWidth/2,Math.max(B.pilasterWidth/2,k*w));stone.box(at(s,B.pilasterDepth/2,(y(B.plinth)+y(h-B.cornice))/2),[B.pilasterWidth,h-B.cornice-B.plinth,B.pilasterDepth],{rotY,color:dressing});}
   for(let k=0;k<n;k++){
    const s=(k+.5)*w;if(w<B.windowWidth+B.pilasterWidth+.2)continue;
    const door=k%B.doorEvery===1;

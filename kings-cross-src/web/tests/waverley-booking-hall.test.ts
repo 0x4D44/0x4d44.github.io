@@ -71,3 +71,24 @@ test('S5 from above, the well shows as a glazed lantern in the block\'s flat roo
  const beside=down(cx+dx*1.6,cz+dz*1.6);assert.equal(beside?.object.name,'waverley-central-block-top','beside the well, the flat roof');
  s.dispose();
 });
+
+test('S5 nothing but the hall stands inside the hall: no block, city or frontage geometry within its walls up to the ceiling',async()=>{
+ const {buildWaverleyScene}=await import('../src/waverley-scene.ts');const scene=buildWaverleyScene({lighting:false});scene.group.updateMatrixWorld(true);
+ const F=bookingHallFrame(),floor=scene.terrain.rangeUnder(block.outer,4).min,inset=.05,v=new THREE.Vector3(),found=new Map<string,number>();
+ const inside=(x:number,y:number,z:number):boolean=>{
+  const dx=x-F.origin[0],dz=z-F.origin[1],s=dx*F.u[0]+dz*F.u[1],t=dx*F.n[0]+dz*F.n[1];
+  return s>inset&&s<F.lu-inset&&t>inset&&t<F.lv-inset&&y>floor+inset&&y<floor+WAVERLEY_HALL.height-inset;
+ };
+ scene.group.traverse(o=>{
+  if(!(o instanceof THREE.Mesh)||o.name.startsWith('waverley-booking-hall')||o.name==='waverley-ground')return;
+  const pos=o.geometry.getAttribute('position'),idx=o.geometry.index;
+  const at=(i:number):THREE.Vector3=>new THREE.Vector3().fromBufferAttribute(pos,i).applyMatrix4(o.matrixWorld);
+  const n=idx?idx.count:pos.count;
+  for(let i=0;i+2<n;i+=3){
+   const [a,b,c]=[0,1,2].map(k=>at(idx?idx.getX(i+k):i+k));
+   for(const p of [a,b,c,v.copy(a).add(b).add(c).divideScalar(3)])if(inside(p.x,p.y,p.z)){found.set(o.name,(found.get(o.name)??0)+1);break;}
+  }
+ });
+ assert.deepEqual([...found].map(([k,n])=>`${k}: ${n} triangles`),[]);
+ scene.dispose();
+});
