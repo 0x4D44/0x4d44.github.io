@@ -140,22 +140,26 @@ test('S4 budget (round 3): the fit-out adds at most 6,500 triangles to the stati
  assert.ok(added<=6500,`${added} triangles added`);assert.ok(S.benchLength>0);
 });
 
-test('S4 wave 3: each pendant hangs on its own drop rod under a flat-topped shade, no hanger across the cluster, no pointed cone',()=>{
- const F=WAVERLEY_FURNITURE,{overhead}=waverleyFurnitureBatches({...fp,trays:[],columnScreens:[],kiosks:[],gates:[],railings:[],hungScreens:[],signs:[]}),P=overhead.positions;
- const deck=WAVERLEY_LEVELS.platform,shadeBottom=deck+F.globeBottom+2*F.globeRadius-.04;
+test('S4 wave 3: each pendant hangs on its own drop rod as an opal bowl lantern, no hanger across the cluster, no point or pyramid',()=>{
+ const F=WAVERLEY_FURNITURE,b=waverleyFurnitureBatches({...fp,trays:[],columnScreens:[],kiosks:[],gates:[],railings:[],hungScreens:[],signs:[]}),P=b.overhead.positions,G=b.globes.positions;
+ const deck=WAVERLEY_LEVELS.platform,top=deck+F.globeBottom+2*F.globeRadius-.04+F.shadeHeight;
  for(const c of fp.clusters.slice(0,30))for(const [hx,hz]of c.heads){
-  let atTray=0,topY=-Infinity,topR=0;const near:number[][]=[];
-  for(let i=0;i<P.length;i+=3){const r=Math.hypot(P[i]-hx,P[i+2]-hz);if(r<.35&&P[i+1]>shadeBottom-1e-6)near.push([r,P[i+1]]);}
-  for(const [r,y]of near){if(Math.abs(y-F.trayBottom)<1e-6&&r<.05)atTray++;}
-  // The shade: its highest ring away from the rod; a cone's top closes to a point, a lantern's stays broad.
-  for(const [r,y]of near)if(r>.03&&y<F.trayBottom-1e-6&&y>=topY-1e-9){if(y>topY+1e-9)topR=0;topY=y;topR=Math.max(topR,r);}
+  let atTray=0;for(let i=0;i<P.length;i+=3)if(Math.abs(P[i+1]-F.trayBottom)<1e-6&&Math.hypot(P[i]-hx,P[i+2]-hz)<.05)atTray++;
   assert.ok(atTray>=2,`pendant at ${hx.toFixed(1)},${hz.toFixed(1)}: ${atTray} rod corners at the tray`);
-  assert.ok(topR>=.4*F.shadeRadius,`shade top radius ${topR.toFixed(3)} m: a point, not a lantern`);
+  // The lantern: its widest ring is its flat top, so from below it is a bowl, never a point or a pale shade wider than the lamp.
+  let topR=0,maxR=0;for(let i=0;i<G.length;i+=3){const r=Math.hypot(G[i]-hx,G[i+2]-hz);if(r>.3)continue;maxR=Math.max(maxR,r);if(Math.abs(G[i+1]-top)<1e-6)topR=Math.max(topR,r);}
+  assert.ok(topR>=F.globeRadius&&topR>=maxR-1e-9,`lantern top radius ${topR.toFixed(3)} m of ${maxR.toFixed(3)}`);
  }
- // Nothing hangs wider than a rod above the shades: no hanger quad spanning the cluster.
- for(let i=0;i<P.length;i+=3)if(P[i+1]>shadeBottom+F.shadeHeight+1e-3){const r=Math.min(...fp.clusters.flatMap(c=>c.heads.map(h=>Math.hypot(P[i]-h[0],P[i+2]-h[1]))));assert.ok(r<.05,`overhead vertex ${r.toFixed(2)} m from any rod`);}
+ // The overhead part is only the rods (and, when asked, the trays): nothing there wider than a rod.
+ for(let i=0;i<P.length;i+=3){const r=Math.min(...fp.clusters.flatMap(c=>c.heads.map(h=>Math.hypot(P[i]-h[0],P[i+2]-h[1]))));assert.ok(r<.05,`overhead vertex ${r.toFixed(2)} m from any rod`);}
 });
 
+test('S4 wave 3: the bench nearest wv-footbridge-p11\'s eye (the nearest bench in any frozen view) stays',()=>{
+ // wv-footbridge-p11 (tools/evidence.mjs): eye (73.5, 21.2) looking east; e99bccb0 drew a bench 4.6 m away, at (77.8, 19.6), in the
+ // foreground (round-1 score: thinning the benches took it out).
+ const eye:Pt=[73.5,21.2],near=[...plan.benches,...fp.benches].map(b=>({b,d:Math.hypot(b.x-eye[0],b.z-eye[1])})).sort((p,q)=>p.d-q.d)[0];
+ assert.ok(near&&near.d<5,`nearest bench ${near?.d.toFixed(1)} m from the eye`);
+});
 test('S4 wave 3: every screen shows departures and every numbered sign its platform, faces on both sides from the board atlas',()=>{
  const {boards}=waverleyFurnitureBatches({...fp,clusters:[],trays:[],kiosks:[],gates:[],railings:[]});
  const numbered=plan.signs.filter(s=>parseInt(s.ref,10)>=1&&parseInt(s.ref,10)<=20);

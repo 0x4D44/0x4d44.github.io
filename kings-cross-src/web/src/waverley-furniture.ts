@@ -27,15 +27,16 @@ export const WAVERLEY_FURNITURE={
   *  the platform girder; it stops 0.5 m short of each column's capital. ASSUMED, R-wv1-b2. */
  trayWidth:.3,trayLip:.08,trayBottom:5.55,trayHanger:6,trayEnd:.5,
  /** A cluster: three pendants 0.9 m apart along the tray, each a 0.44 m shade over a 0.2 m globe, the globe's bottom 4.0 m above the deck. ASSUMED, R-wv1-b2. */
- clusterCount:3,clusterGap:.9,shadeRadius:.2,shadeHeight:.2,globeRadius:.1,globeBottom:4.0,
- /** The lantern's shade is flat-topped (0.1 m across the top, R-wv1-b), each on its own 0.03 m drop rod to the tray. ASSUMED, R-wv1-b. */
- shadeTop:.1,rodWidth:.03,
+ clusterCount:3,clusterGap:.9,shadeRadius:.14,shadeHeight:.2,globeRadius:.1,globeBottom:4.0,
+ /** Wave 3: each pendant one opal bowl lantern, `globeRadius` across its foot widening to `shadeRadius` at its flat top, 0.36 m tall (the
+  *  old globe and shade together), on its own 0.03 m drop rod to the tray. ASSUMED, R-wv1-b. */
+ rodWidth:.03,
  /** Column screens: 1.1 x 0.42 x 0.1 m, bottom 2.9 m up, back to back on the column's two faces along the platform, on every third column
   *  (offset from the signs'). ASSUMED, R-wv1-b. */
  screenWidth:1.1,screenHeight:.42,screenDepth:.1,screenBottom:2.9,screenEvery:3,
  /** More benches: the structure benches every second span's middle; one in `benchEvery` of the others gets one at its middle (R-wv1-b2's
-  *  density, held to the station's triangle cap: a bench is 180 triangles; wave 3, one in five, paying for the boards). ASSUMED. */
- benchEvery:5,
+  *  density, held to the station's triangle cap: a bench is 180 triangles). ASSUMED. */
+ benchEvery:4,
  /** Kiosk: 2.6 m along the platform, 1.6 m across, 2.7 m high, one a platform in a span clear of the office by `kioskGap`. ASSUMED, R-wv1-b. */
  kioskLength:2.6,kioskDepth:1.6,kioskHeight:2.7,kioskGap:20,
  /** Gateline: this far in from the platform's concourse end (m), at an end within `gateReach` of the central block; cabinets 1.4 m long,
@@ -182,13 +183,13 @@ export function waverleyFurnitureBatches(fp:WaverleyFurniturePlan):WaverleyFurni
   for(let i=k;i<overhead.normals.length;i+=3){overhead.normals[i]=0;overhead.normals[i+1]=1;overhead.normals[i+2]=0;}
  }
  for(const cl of fp.clusters){
-  const g0=deck+F.globeBottom,g1=g0+2*F.globeRadius,s0=g1-.04,s1=s0+F.shadeHeight,d=alongOf(cl.rotY),n:Pt=[d[1]*F.rodWidth/2,-d[0]*F.rodWidth/2];
-  // Each pendant a drop-rod lantern (R-wv1-b: a rod down from the girder to a flat-topped silver shade, the lamp beneath): a three-sided
-  // globe (open below, wave 3: the cameras see it from the side) under a three-sided shade, broad at the top so it never reads as a point (wave 3: the old cones, closing to a
-  // point, on one wide hanger quad read as white arrows), and its own rod to the tray as two thin quads facing up and down the platform,
-  // where the cameras look from. 16 triangles a pendant.
+  const g0=deck+F.globeBottom,s1=g0+2*F.globeRadius-.04+F.shadeHeight,d=alongOf(cl.rotY),n:Pt=[d[1]*F.rodWidth/2,-d[0]*F.rodWidth/2];
+  // Each pendant a drop-rod lantern (R-wv1-b: a rod down from the girder to the lamp): one five-sided opal bowl, capped below, widening to
+  // a flat top (wave 3: the cones on one wide hanger quad, and then a pale three-sided shade, read as arrows or a house from below), glowing
+  // after dark (globeMaterial); its own rod to the tray as two thin quads facing up and down the platform, where the cameras look from.
+  // 17 triangles a pendant.
   for(const [x,z]of cl.heads){
-   frustum(globes,x,z,F.globeRadius*.7,F.globeRadius,g0,g1,3,C.globe,false,false);frustum(overhead,x,z,F.shadeRadius,F.shadeTop,s0,s1,3,C.shade,false,false);
+   frustum(globes,x,z,F.globeRadius,F.shadeRadius,g0,s1,5,C.globe,true,false);
    const rod:V3[]=[[x-n[0],s1-.02,z-n[1]],[x+n[0],s1-.02,z+n[1]],[x+n[0],F.trayBottom,z+n[1]],[x-n[0],F.trayBottom,z-n[1]]];
    for(const sg of [-1,1])overhead.poly(rod,undefined,{facing:[d[0]*sg,0,d[1]*sg],color:C.rod});
   }
@@ -214,15 +215,17 @@ export function waverleyFurnitureBatches(fp:WaverleyFurniturePlan):WaverleyFurni
  }
  for(const k of fp.kiosks){
   // A booth as R-wv1-b's police office: a pale rendered block, a navy fascia band, a roof edge overhanging 0.12 m, blue-framed glazing
-  // on each long side, and a dark blue door on each end (wave 3: mullions and door heads dropped, triangle-neutral). Sizes ASSUMED.
-  const H=F.kioskHeight,D=F.kioskDepth,L=k.length,along=k.rotY+Math.PI/2;
+  // (three lights split by two mullions) on each long side, and a dark blue door on each end. Sizes ASSUMED.
+  const H=F.kioskHeight,D=F.kioskDepth,L=k.length,along=k.rotY+Math.PI/2,ax=Math.cos(along),az=-Math.sin(along);
   fittings.box([k.x,deck+(H-.35)/2,k.z],[L,H-.35,D],{rotY:along,color:C.kiosk,skip:['-y']});
   fittings.box([k.x,deck+H-.175,k.z],[L+.04,.35,D+.04],{rotY:along,color:C.fascia,skip:['-y']});
   fittings.box([k.x,deck+H+.04,k.z],[L+.24,.08,D+.24],{rotY:along,color:rgb(WAVERLEY_PAINT.officeRoof)});
   const gw=L-.7,gy=deck+1.5;
   fittings.box([k.x,gy,k.z],[gw,1.5,D+.04],{rotY:along,color:C.frame,skip:['+y','-y','+x','-x']});
   fittings.box([k.x,gy+.02,k.z],[gw-.14,1.34,D+.06],{rotY:along,color:C.glass,skip:['+y','-y','+x','-x']});
+  for(const m of [-1,1])fittings.box([k.x+ax*m*(gw-.14)/6,gy+.02,k.z+az*m*(gw-.14)/6],[.06,1.34,D+.08],{rotY:along,color:C.frame,skip:['+y','-y','+x','-x']});
   fittings.box([k.x,deck+1.05,k.z],[L+.04,2.1,.9],{rotY:along,color:C.door,skip:['+y','-y','+z','-z']});
+  fittings.box([k.x,deck+2.17,k.z],[L+.06,.08,1.06],{rotY:along,color:C.frame,skip:['+y','-y','+z','-z']});
  }
  for(const g of fp.gates){
   // A ticket-gate cabinet: grey body along the platform (local z), a dark top.
