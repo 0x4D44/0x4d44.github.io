@@ -13,7 +13,7 @@ import {cityHeight,tinyBlock} from './waverley-city-heights.ts';
 import {roofPlan,roofSurface,roofPeak,withCreases,chimney,dormer,rectangleOf} from './waverley-city-roofs.ts';
 import {buildWaverleyCityGround,Footprints,LANDUSE,slopeOf} from './waverley-city-ground.ts';
 import {Streets,shopBand,shopTexture} from './waverley-city-shops.ts';
-import {nelsonMonument,nationalColumns,castleWalls,obelisk,stGilesCrown,governorsHouse,stoneShell,stonePyramid,crocketedPinnacle,scottArches,MONUMENT_OMIT_IDS,GOVERNORS_HOUSE} from './waverley-city-monuments.ts';
+import {nelsonMonument,nationalColumns,castleWalls,obelisk,stGilesCrown,governorsHouse,stoneShell,stonePyramid,crocketedPinnacle,scottArches,scottStatue,MONUMENT_OMIT_IDS,GOVERNORS_HOUSE} from './waverley-city-monuments.ts';
 import {unpackWaverleyScene} from '../../core/waverley-data.ts';
 import sceneFile from './data/waverley-scene.json' with {type:'json'};
 import data from './data/waverley-city.json' with {type:'json'};
@@ -235,6 +235,8 @@ export function buildWaverleyCityLandmarks(ground:Pick<Terrain,'rangeUnder'|'hei
  const parts=new Map(scene().buildings.filter(b=>MONUMENT_OMIT_IDS.includes(b.id)).map(b=>[b.id,b]));
  const monuments=new Batch({colored:true});nelsonMonument(monuments,parts,ground);nationalColumns(monuments,parts,ground);obelisk(monuments,parts,ground);stGilesCrown(monuments,parts,ground);
  const crag=new Batch({colored:true});castleWalls(monuments,LANDUSE.castleWalls,ground,crag);
+ // the white marble statue under the Scott canopy, in the pale stone
+ {const pl=data.scott.parts.find(p=>p.id==='way/445166835');if(pl)scottStatue(monuments,centre(ringOf(pl.ring)),sb+pl.height);}
  const house=scene().buildings.find(b=>b.id===GOVERNORS_HOUSE.id);governorsHouse(monuments,house,house?cityHeight(house).height:0,ground);
  const pale=material('stone').clone() as THREE.MeshLambertMaterial;pale.color.setHex(MONUMENT_STONE);pale.vertexColors=true;
  add(group,monuments,pale,'waverley-city-monuments');

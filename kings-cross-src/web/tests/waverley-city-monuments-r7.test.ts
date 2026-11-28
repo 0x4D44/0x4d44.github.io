@@ -40,7 +40,7 @@ test('Castle Rock: a crag mass stands under the cliff-edge curtains, steep-faced
  let steep=0,all=0;const a=new THREE.Vector3(),b=new THREE.Vector3(),c=new THREE.Vector3();
  for(let i=0;i<P.count;i+=3){a.fromBufferAttribute(P,i);b.fromBufferAttribute(P,i+1);c.fromBufferAttribute(P,i+2);
   const n=b.clone().sub(a).cross(c.clone().sub(a)),area=n.length()/2;if(!area)continue;all+=area;if(Math.abs(n.y)/(2*area)<Math.cos(65*Math.PI/180))steep+=area;
-  for(const v of [a,b,c])assert.ok(v.x>-775&&v.x<-505&&v.z>255&&v.z<460&&v.y>20,`within the Castle precinct (${v.toArray().map(t=>t.toFixed(0))})`);}
+  for(const v of [a,b,c])assert.ok(v.x>-775&&v.x<-505&&v.z>255&&v.z<460&&v.y>15,`within the Castle precinct, on the rock (${v.toArray().map(t=>t.toFixed(0))})`);}
  g.dispose();
  assert.ok(all>1500,`${all.toFixed(0)} m2 of crag`);
  assert.ok(steep>.45*all,`its faces steeper than 65 degrees: ${(steep/all*100).toFixed(0)} % of its area`);
@@ -53,6 +53,10 @@ test('the Scott Monument: clean pointed arches in place of OSM’s stepped ones,
   // the stepped arch parts' floors: 13, 14 and 14.5 m (the canopy's arches), 16 and 17.5 m (the flying arches)
   let steps=0;for(let i=0;i<P.count;i++){const r=Math.hypot(P.getX(i)-c[0],P.getZ(i)-c[1]),y=P.getY(i);if(r<11&&[13,14,14.5,16,17.5].some(h=>Math.abs(y-h)<1e-6))steps++;}
   assert.equal(steps,0,`${steps} corners on a stepped arch floor`);
+  // the white marble statue sits under the canopy, in the pale stone: what shows the arches as open
+  const pale=mesh(built.group,'waverley-city-monuments')!.geometry.getAttribute('position');let statue=0;
+  for(let i=0;i<pale.count;i++)if(Math.hypot(pale.getX(i)-c[0],pale.getZ(i)-c[1])<2.5&&pale.getY(i)>5&&pale.getY(i)<9.5)statue++;
+  assert.ok(statue>=16,`the statue under the canopy (${statue} corners)`);
   // every slim shaft (OSM skillion part) ends in a pinnacle at least 2.5 m over its mapped top
   const shafts=cityData.scott.parts.filter(p=>p.roofShape==='skillion');assert.equal(shafts.length,24);
   for(const p of shafts){const k=p.ring.reduce((a,q)=>[a[0]+q[0]/p.ring.length,a[1]+q[1]/p.ring.length],[0,0]);let top=0;

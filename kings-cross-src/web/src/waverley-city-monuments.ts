@@ -51,12 +51,16 @@ export const CASTLE_WALL={curtain:4,other:1.5,thickness:2,sink:.4,maxSlopeDeg:35
  *  `buttressDrop` m under the wall top; the coping `coping` m deep, `copingProud` m out from both faces. */
 export const CASTLE_FACE={crenelMax:20,buttressPitch:7,buttressWidth:1.3,buttressProud:.7,buttressDrop:1.2,coping:.35,copingProud:.12} as const;
 /** ASSUMED crag under the cliff-edge curtains (R-wv3-a: near-vertical dolerite under the walls, a broken crest). The 16 m DTM smooths the
- *  crag into a 45-60 degree ramp, so where a drawn curtain's outer ground falls more than `edgeDrop` m in the 10 m beyond its face, a rock
+ *  crag into a 45-60 degree ramp, so where a drawn wall's outer ground falls more than `edgeDrop` m in the 10 m beyond its face, a rock
  *  mass stands out from the wall foot over the ramp: a rough ledge falling `ledgeFall` (share of its width) to a face `height` m (+ up to
  *  `jitter` m, by a hash of its position) tall, leaning `lean` (run over rise) outward, its foot `sink` m into the ground. Only on the
- *  Castle Rock (the drawn curtains, and only where the face stays inside the precinct's `box`, x0 x1 z0 z1: no crag over Ramsay Garden
+ *  Castle Rock (the drawn walls, and only where the face stays inside the precinct's `box`, x0 x1 z0 z1: no crag over Ramsay Garden
  *  or the Esplanade's neighbours); the terrain itself is not changed. Its tones are the ground's crag tones (waverley-city-ground.ts). */
-export const CASTLE_CRAG={box:[-760,-520,270,448],edgeDrop:7,height:9,jitter:5,ledgeFall:.25,lean:.15,sink:1,reach:28,tones:['#4a463e','#55493c','#5a554c','#474a37','#524e45','#5e5040'] as const} as const;
+export const CASTLE_CRAG={box:[-760,-520,270,448],edgeDrop:4,height:9,jitter:5,ledgeFall:.3,lean:.15,sink:1.8,reach:22,tones:['#4a463e','#55493c','#5a554c','#474a37','#524e45','#5e5040'] as const,
+ /** round 7b (lead's capture: the crag read as pale slabs): the tones are sRGB, so they go to linear for the vertex colours; the face
+  *  darker than the ledge (`face`, `ledge` of the tone), each 3 m column of face its own shade (`striation` either way) so it reads in
+  *  vertical strips, the foot the ground's painted rock tone so it meets the slope without an edge. ASSUMED. */
+ face:.62,ledge:.9,striation:.3} as const;
 
 type Ground=Pick<Terrain,'heightAt'|'rangeUnder'>;
 interface Area {id:string;outer:Pt[];height:number;minHeight:number}
@@ -206,11 +210,11 @@ function wallRun(b:Batch,pts:Pt[],normals:Pt[],tops:{hi:number;lo:number}[],curt
     b.poly([[p[0],ya-F.coping,p[1]],[r[0],yq-F.coping,r[1]],[r[0],yq+.06,r[1]],[p[0],ya+.06,p[1]]],undefined,{facing:[na[0]*sd,0,na[1]*sd]});}
    const A=L(a,na,1),B=L(q,nq,1),C=L(q,nq,-1),D=L(a,na,-1);b.poly([[A[0],ya+.06,A[1]],[B[0],yq+.06,B[1]],[C[0],yq+.06,C[1]],[D[0],ya+.06,D[1]]],undefined,{facing:[0,1,0]});
   }
-  if(!curtain||!ground)return;
+  if(!ground)return;
   // the outer face is the one over the lower ground
   const mid=pts[Math.floor(pts.length/2)],nm=side(Math.floor(pts.length/2)),so=ground.heightAt(mid[0]+nm[0]*(half+3),mid[1]+nm[1]*(half+3))<=ground.heightAt(mid[0]-nm[0]*(half+3),mid[1]-nm[1]*(half+3))?1:-1;
   // buttresses at a steady pitch along the run, plain piers with flat tops
-  if(runLen>F.crenelMax){let s=F.buttressPitch/2;
+  if(curtain&&runLen>F.crenelMax){let s=F.buttressPitch/2;
    for(let i=1;i<pts.length;i++){const a=pts[i-1],q=pts[i],l=Math.hypot(q[0]-a[0],q[1]-a[1]);if(!l)continue;const u:Pt=[(q[0]-a[0])/l,(q[1]-a[1])/l];
     for(;s<=l;s+=F.buttressPitch){const f=s/l,n=side(i),o:Pt=[n[0]*so,n[1]*so],c:Pt=[a[0]+u[0]*s+o[0]*half,a[1]+u[1]*s+o[1]*half],hw=F.buttressWidth/2;
      const top=tops[i-1].hi+(tops[i].hi-tops[i-1].hi)*f-F.buttressDrop,foot=Math.min(tops[i-1].lo,tops[i].lo,ground.heightAt(c[0]+o[0]*F.buttressProud,c[1]+o[1]*F.buttressProud)-CASTLE_WALL.sink);
@@ -223,23 +227,25 @@ const cragHash=(x:number,z:number,k:number)=>{const v=Math.sin(x*12.9898+z*78.23
 /** The crag under one drawn curtain run (CASTLE_CRAG): at each of its points whose outer ground falls away as a cliff edge, a section
  *  from the wall foot out over the ledge and down the face to the ground; neighbouring sections joined into strips, the open ends capped. */
 export function castleCrag(b:Batch,pts:readonly Pt[],out:readonly Pt[],ground:Pick<Terrain,'heightAt'>):void{
- const C=CASTLE_CRAG,half=CASTLE_WALL.thickness/2,tone=(x:number,z:number,k:number,dark=1):[number,number,number]=>{const h=parseInt(C.tones[Math.floor(cragHash(x,z,k)*C.tones.length)].slice(1),16);return [((h>>16)&255)/255*dark,((h>>8)&255)/255*dark,(h&255)/255*dark];};
+ const C=CASTLE_CRAG,half=CASTLE_WALL.thickness/2,lin=(c:number)=>Math.pow(c/255,2.2),tone=(x:number,z:number,k:number,dark=1):[number,number,number]=>{const h=parseInt(C.tones[Math.floor(cragHash(x,z,k)*C.tones.length)].slice(1),16);return [lin((h>>16)&255)*dark,lin((h>>8)&255)*dark,lin(h&255)*dark];};
  const sections=pts.map((p,i):V3[]|undefined=>{const o=out[i],at=(t:number):Pt=>[p[0]+o[0]*t,p[1]+o[1]*t],h=(t:number)=>ground.heightAt(...at(t));
   const crest=h(half+.5);if(crest-h(half+10.5)<C.edgeDrop)return undefined;
   const far=at(half+C.reach*.6);if(far[0]<C.box[0]||far[0]>C.box[1]||far[1]<C.box[2]||far[1]>C.box[3])return undefined;
-  const H=C.height+C.jitter*cragHash(p[0],p[1],1);let tf=-1;for(let t=half+1;t<=half+C.reach;t+=.5)if(h(t)<=crest-H){tf=t;break;}if(tf<0)return undefined;
-  const top=crest-.2,lip=top-(tf-half)*C.ledgeFall*(.6+.8*cragHash(p[0],p[1],2)),edge=tf+(cragHash(p[0],p[1],3)-.5)*1.2;if(lip<h(edge)+1.5)return undefined;
+  // the face stands where the ground has fallen H below the crest (or at the reach, where it never does)
+  const H=C.height+C.jitter*cragHash(p[0],p[1],1);let tf=half+C.reach;for(let t=half+1;t<=half+C.reach;t+=.5)if(h(t)<=crest-H){tf=t;break;}
+  const top=crest-.2,edge=tf+(cragHash(p[0],p[1],3)-.5)*1.2,lip=Math.max(h(edge)+2,top-(tf-half)*C.ledgeFall*(.6+.8*cragHash(p[0],p[1],2)));
   const mid=edge+(lip-h(edge))*.5*C.lean+(cragHash(p[0],p[1],4)-.3)*.9,midY=(lip+h(edge))/2+(cragHash(p[0],p[1],5)-.5)*1.5,tb=edge+(lip-h(edge))*C.lean;
   const v=(t:number,y:number):V3=>{const q=at(t);return [q[0],y,q[1]];};
   return [v(half-.1,top-.1),v(edge-.4,lip),v(mid,midY),v(tb,h(tb)-C.sink)];});
  for(let i=1;i<pts.length;i++){const A=sections[i-1],B=sections[i];if(!A||!B)continue;
   for(let k=0;k<3;k++){const quad=[A[k],B[k],B[k+1],A[k+1]],c=quad.reduce((s,q)=>[s[0]+q[0]/4,s[1]+q[1]/4,s[2]+q[2]/4],[0,0,0]),o=out[i];
-   // two triangles each, so a twisted quad stays two flat facets; the ledge a little paler, the face shaded darker
-   const col=tone(c[0],c[2],k,k===0?1.1:.85);for(const t of [[0,1,2],[0,2,3]])b.poly(t.map(j=>quad[j]),undefined,{facing:[o[0],k===0?1:.15,o[1]],color:col});}}
+   // two triangles each, so a twisted quad stays two flat facets; the ledge lighter, the face darker in vertical strips
+   const strip=1+C.striation*(2*cragHash(Math.round(c[0]/3),Math.round(c[2]/3),7)-1),col=tone(c[0],c[2],k,k===0?C.ledge:C.face*strip);
+   for(const t of [[0,1,2],[0,2,3]])b.poly(t.map(j=>quad[j]),undefined,{facing:[o[0],k===0?1:.15,o[1]],color:col});}}
  // the open ends: a run that ends, or a section the cliff-edge test drops, leaves its neighbour's section open to view
  for(let i=0;i<pts.length;i++){const S=sections[i];if(!S)continue;const prev=i>0&&sections[i-1],next=i<pts.length-1&&sections[i+1];
   for(const [has,j] of [[prev,i-1],[next,i+1]] as const){if(has)continue;const q=pts[Math.max(0,Math.min(pts.length-1,j))],d=[pts[i][0]-q[0],pts[i][1]-q[1]],l=Math.hypot(d[0],d[1])||1,dir:V3=j<i?[-(d[0]/l),0,-(d[1]/l)]:[d[0]/l,0,d[1]/l];
-   const foot:V3=[S[0][0],S[3][1],S[0][2]];b.poly([S[0],S[1],S[2],S[3],foot],undefined,{facing:pts.length>1?dir:[1,0,0],color:tone(S[0][0],S[0][2],9,.8)});}}
+   const foot:V3=[S[0][0],S[3][1],S[0][2]];b.poly([S[0],S[1],S[2],S[3],foot],undefined,{facing:pts.length>1?dir:[1,0,0],color:tone(S[0][0],S[0][2],9,C.face)});}}
 }
 
 /** The Political Martyrs' obelisk on its OSM footprint, to the OSM 27 m (OBELISK_FORM, ASSUMED proportions). */
@@ -328,3 +334,13 @@ export function scottArches(b:Batch,supports:{a:readonly Pt[];b:readonly Pt[]}[]
  return used;
 }
 
+/** Sir John Steell's white Carrara marble statue of Scott (seated, his dog Maida beside him) under the canopy, on OSM's 3 m inner
+ *  plinth (way/445166835). ASSUMED blocks: a pedestal 2.4 m square to 2.6 m over the plinth, the seated figure's lap 2 x 2.2 m to
+ *  1.5 m over it, the torso 1.4 x 1 m to 1.6 m more, the head 0.6 m; the dog a 0.6 x 1.3 m block 1 m tall. Pale: it is what shows the
+ *  ground-stage arches as open (R-wv3-b). */
+export function scottStatue(b:Batch,c:Pt,plinth:number):void{
+ const sq=(x:number,z:number,w:number,d:number):Pt[]=>[[x-w/2,z-d/2],[x+w/2,z-d/2],[x+w/2,z+d/2],[x-w/2,z+d/2]],white:[number,number,number]=[1,1,1];
+ const y0=plinth,y1=y0+2.6,y2=y1+1.5,y3=y2+1.6;
+ stoneShell(b,sq(c[0],c[1],2.4,2.4),y0-.05,y1,white);stoneShell(b,sq(c[0],c[1],2,2.2),y1,y2,white);stoneShell(b,sq(c[0],c[1]+.3,1.4,1),y2,y3,white);
+ stoneShell(b,sq(c[0],c[1]+.3,.6,.6),y3,y3+.6,white);stoneShell(b,sq(c[0]+1.5,c[1],.6,1.3),y1,y1+1,white);
+}
