@@ -10,7 +10,7 @@ import type {Pt} from '../../core/geo.ts';
 import type {WaverleyArea} from '../../core/waverley-data.ts';
 import {Batch,rgb} from './materials.ts';
 import type {Rgb,V3} from './materials.ts';
-import {cleanRing,fillSurface,walls} from './waverley-mesh.ts';
+import {cleanRing,fillSurface} from './waverley-mesh.ts';
 
 export const WAVERLEY_CENTRAL_BLOCK_ID='way/225997712';
 export const WAVERLEY_BLOCK={
@@ -83,18 +83,52 @@ export function centralBlockBatches(area:Pick<WaverleyArea,'outer'>,base:number,
  return {stone,windows,top};
 }
 
-/** Mapped buildings wholly under the station roof: concourse shops way/70084894 and way/70084903 (building=retail), way/636953336, and
- *  way/636953342 (building:levels=2). With no height in OSM the city's ASSUMED 12 m default, or its ASSUMED pitched roof, stood them 3-5 m
+/** Mapped buildings under the station roof: concourse shops way/70084894 and way/70084903 (building=retail), way/636953336,
+ *  way/636953342 (building:levels=2), all wholly under it, and way/458824572 (two-thirds under it, straddling the north edge; capped by
+ *  the lead's 28 Nov ruling for a footprint more than half under the roof). With no height in OSM the city's ASSUMED 12 m default, or its ASSUMED pitched roof, stood them 3-5 m
  *  up through the glazing (the "sandstone bars" of the 665140cd baseline score). W1 draws them instead as flat-topped units, 3 m a
- *  tagged level, else 3.5 m (ASSUMED single storey), all under the 6.45 m girder soffits; rendered pale, a dark fascia, a grey top. */
-export const WAVERLEY_CONCOURSE_UNIT_IDS:readonly string[]=['way/70084894','way/70084903','way/636953336','way/636953342'];
-export const WAVERLEY_CONCOURSE_UNIT={height:3.5,fascia:.6,paint:{wall:0xd8ccb2,fascia:0x2f3a40,top:0x6d7175}} as const;
-export function concourseUnitBatch(areas:readonly Pick<WaverleyArea,'outer'|'tags'>[],base:(a:Pick<WaverleyArea,'outer'>)=>number):Batch{
- const U=WAVERLEY_CONCOURSE_UNIT,b=new Batch({colored:true,uv:false}),wall=rgb(U.paint.wall),fascia=rgb(U.paint.fascia),top=rgb(U.paint.top);
- for(const a of areas){
-  const y=base(a),r=cleanRing(a.outer),levels=Number(a.tags['building:levels']),h=levels>0?3*levels:U.height;
-  walls(b,r,[],()=>y,()=>y+h-U.fascia,wall);walls(b,r,[],()=>y+h-U.fascia,()=>y+h,fascia);
-  const n=b.count;fillSurface(b,r,[],()=>y+h);for(let i=n*3;i<b.colors.length;i+=3)[b.colors[i],b.colors[i+1],b.colors[i+2]]=top;
+ *  tagged level, else 3.5 m (ASSUMED single storey), all under the 6.45 m girder soffits. Elevation (ASSUMED, after R-wv1-b's concourse
+ *  offices and R-wv1-b3's stonework): sandstone walls on a dark plinth, a pilaster every bay of about 3.2 m, a shopfront in each bay (a
+ *  stall riser, plate glass with a transom, every third bay a glazed door), a painted fascia board over them and a moulded cornice; a
+ *  second level gets a sash window a bay. */
+export const WAVERLEY_CONCOURSE_UNIT_IDS:readonly string[]=['way/70084894','way/70084903','way/636953336','way/636953342','way/458824572'];
+export const WAVERLEY_CONCOURSE_UNIT={height:3.5,bay:3.2,plinth:.3,riser:.45,glassTop:2.45,transom:2.0,fascia:[2.6,3.05] as const,cornice:.3,
+ pilaster:.4,pilasterDepth:.12,doorEvery:3,doorWidth:1.2,
+ paint:{glass:0x34444e,frame:0x24493a,door:0x1f3b30,fascia:0x1f3a33,sign:0xd9c48a,top:0x6d7175}} as const;
+export interface ConcourseUnitBatches {stone:Batch;trim:Batch}
+/** The units' stone (for the block's sandstone material: uv metres, vertex colour) and their painted trim and glass (vertex colour). */
+export function concourseUnitBatches(areas:readonly Pick<WaverleyArea,'outer'|'tags'>[],base:(a:Pick<WaverleyArea,'outer'>)=>number):ConcourseUnitBatches{
+ const U=WAVERLEY_CONCOURSE_UNIT,stone=new Batch({colored:true}),trim=new Batch({colored:true,uv:false});
+ const P=Object.fromEntries(Object.entries(U.paint).map(([k,v])=>[k,rgb(v)])) as Record<keyof typeof U.paint,Rgb>;
+ const wall=rgb(WAVERLEY_BLOCK_PAINT.wall),plinth=rgb(WAVERLEY_BLOCK_PAINT.plinth),dressing=rgb(WAVERLEY_BLOCK_PAINT.dressing);
+ for(const area of areas){
+  const y0=base(area),r=cleanRing(area.outer),levels=Number(area.tags['building:levels']),h=levels>0?3*levels:U.height;
+  let signed=0;for(let i=0;i<r.length;i++){const p=r[i],q=r[(i+1)%r.length];signed+=p[0]*q[1]-q[0]*p[1];}
+  for(let i=0;i<r.length;i++){
+   const a=r[i],b=r[(i+1)%r.length],len=Math.hypot(b[0]-a[0],b[1]-a[1]);if(len<.3)continue;
+   const d:Pt=[(b[0]-a[0])/len,(b[1]-a[1])/len],out:Pt=signed>0?[d[1],-d[0]]:[-d[1],d[0]],facing:V3=[out[0],0,out[1]],rotY=Math.atan2(-d[1],d[0]);
+   const at=(s:number,off:number,y:number):V3=>[a[0]+d[0]*s+out[0]*off,y0+y,a[1]+d[1]*s+out[1]*off];
+   const rect=(bt:Batch,s0:number,s1:number,ya:number,yb:number,off:number,color:Rgb):void=>bt.poly([at(s0,off,ya),at(s1,off,ya),at(s1,off,yb),at(s0,off,yb)],[[s0,ya],[s1,ya],[s1,yb],[s0,yb]],{facing,color});
+   const band=(bt:Batch,ya:number,yb:number,depth:number,color:Rgb):void=>bt.box(at(len/2,depth/2-.02,(ya+yb)/2),[len+.02,yb-ya,depth+.04],{rotY,color,skip:['-y']});
+   rect(stone,0,len,-.1,h,0,wall);band(stone,-.1,U.plinth,.05,plinth);band(stone,h-U.cornice,h,.2,dressing);
+   if(len<2)continue;
+   band(trim,U.fascia[0],U.fascia[1],.1,P.fascia);
+   const n=Math.max(1,Math.round(len/U.bay)),w=len/n;
+   for(let k=0;k<=n;k++){const s=Math.min(len-U.pilaster/2,Math.max(U.pilaster/2,k*w));stone.box(at(s,U.pilasterDepth/2-.02,(U.plinth+h-U.cornice)/2),[U.pilaster,h-U.cornice-U.plinth,U.pilasterDepth+.04],{rotY,color:dressing});}
+   for(let k=0;k<n;k++){
+    const s0=k*w+U.pilaster/2+.08,s1=(k+1)*w-U.pilaster/2-.08,m=(s0+s1)/2;if(s1-s0<.8)continue;
+    // A sign panel on the fascia, then the shopfront: frame, glass, a transom bar; or a glazed door in its own frame.
+    rect(trim,m-Math.min(1.2,(s1-s0)/2-.1),m+Math.min(1.2,(s1-s0)/2-.1),U.fascia[0]+.12,U.fascia[1]-.12,.14,P.sign);
+    rect(trim,s0,s1,U.plinth,U.glassTop+.1,.03,P.frame);
+    const door=k%U.doorEvery===1&&s1-s0>U.doorWidth+.6;
+    if(door){const d0=m-U.doorWidth/2,d1=m+U.doorWidth/2;rect(trim,d0,d1,0,U.glassTop,.06,P.door);rect(trim,d0+.15,d1-.15,1.0,U.transom-.05,.08,P.glass);
+     if(d0-s0>.5){rect(trim,s0+.08,d0-.08,U.riser,U.glassTop,.05,P.glass);}if(s1-d1>.5){rect(trim,d1+.08,s1-.08,U.riser,U.glassTop,.05,P.glass);}}
+    else rect(trim,s0+.08,s1-.08,U.riser,U.glassTop,.05,P.glass);
+    rect(trim,s0,s1,U.transom-.03,U.transom+.03,.07,P.frame);
+    if(h>=U.height+2)for(let f=1;f<levels;f++){const yw=3*f+.6;rect(trim,m-.65,m+.65,yw-.08,yw+1.68,.03,dressing);rect(trim,m-.55,m+.55,yw,yw+1.6,.05,P.glass);}
+   }
+  }
+  const n=trim.count;fillSurface(trim,r,[],()=>y0+h-.01);for(let i=n*3;i<trim.colors.length;i+=3)[trim.colors[i],trim.colors[i+1],trim.colors[i+2]]=P.top;
  }
- return b;
+ return {stone,trim};
 }

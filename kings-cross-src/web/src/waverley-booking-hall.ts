@@ -34,9 +34,11 @@ export const WAVERLEY_HALL={
   *  block's flat roof). */
  curb:.7,lanternRise:1.6,lanternTop:1.4,
 } as const;
+/** Mahogany and stained glass as in R-wv1-c / R-wv1-c2: mid-brown panelling with lit detail, not black. The ceiling's faces look down
+ *  and get only the sky's ground bounce, so they are painted lighter than the wood they show, to read as R-wv1-c's brown coffers. ASSUMED. */
 export const WAVERLEY_HALL_PAINT={
- floor:0x7d766d,wall:0x5e3826,dado:0x3f2519,pilaster:0x6e432c,capital:0x9a7046,entablature:0x4a2b1d,frieze:0x7a5236,beam:0x3b2216,
- ceiling:0x4f2f20,coffer:0x6a442d,window:0x1e262d,frame:0x8b6a4b,opening:0x16110d,iron:0x2f2a26,drumFrieze:0x9fc4be,gilt:0xc9a54f,
+ floor:0x8a8278,wall:0x7a4c33,dado:0x55321f,pilaster:0x8c5a3a,capital:0xb08656,entablature:0x6a4029,frieze:0x936443,beam:0x6c4430,
+ ceiling:0x8e5f40,coffer:0xa87850,window:0x4b5a66,frame:0xa07e5a,opening:0x16110d,iron:0x2f2a26,drumFrieze:0x9fc4be,gilt:0xc9a54f,
  pendant:0xf0e2bd,curb:0x7b7e80,bar:0x5c6166,
 } as const;
 /** The hall's frame: origin at its south-west corner, `u` along the long axis (s), `n` square to it (t), and the room's extents. */

@@ -31,3 +31,22 @@ test('no building drawn under the station roof pokes up through its glazing (bas
  assert.deepEqual([...through].map(([k,d])=>`${k} ${d.toFixed(2)} m`),[]);
  scene.dispose();
 });
+
+test('the concourse units have real elevations: a shopfront (glass) in front of every wall long enough for one, under a fascia',async()=>{
+ const {concourseUnitBatches,WAVERLEY_CONCOURSE_UNIT,WAVERLEY_CONCOURSE_UNIT_IDS}=await import('../src/waverley-station-block.ts');
+ const U=WAVERLEY_CONCOURSE_UNIT,glass=new THREE.Color(U.paint.glass);
+ for(const id of WAVERLEY_CONCOURSE_UNIT_IDS){
+  const area=data.buildings.find(b=>b.id===id)!,{trim,stone}=concourseUnitBatches([area],()=>0);
+  assert.ok(stone.triangles>0,`${id} has stone walls`);
+  const r=area.outer.length>1&&area.outer[0][0]===area.outer.at(-1)![0]&&area.outer[0][1]===area.outer.at(-1)![1]?area.outer.slice(0,-1):area.outer;
+  for(let i=0;i<r.length;i++){
+   const a=r[i],b=r[(i+1)%r.length];if(Math.hypot(b[0]-a[0],b[1]-a[1])<3)continue;
+   let panes=0;
+   for(let v=0;v<trim.count;v++){
+    if(Math.abs(trim.colors[v*3]-glass.r)>1e-6||Math.abs(trim.colors[v*3+2]-glass.b)>1e-6)continue;
+    const p:Pt=[trim.positions[v*3],trim.positions[v*3+2]];if(segDist(p,a,b)<.1&&trim.positions[v*3+1]<U.fascia[0])panes++;
+   }
+   assert.ok(panes>=4,`${id} wall ${i} (${Math.hypot(b[0]-a[0],b[1]-a[1]).toFixed(1)} m) has a shopfront`);
+  }
+ }
+});
