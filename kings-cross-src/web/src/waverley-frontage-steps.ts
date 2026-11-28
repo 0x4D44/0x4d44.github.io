@@ -190,7 +190,7 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
    // the newel: a rounded steel end (a half disc, 1 m tall, on the balustrade's line) with the rail looping round it and back into the
    // balustrade at its foot, never a post to the floor
    const R=.42,cy=fl.y0+.62,arc=(k:number):V3=>{const a=Math.PI*k/8;return [hb[0]-dd[0]*R*Math.sin(a),cy+R*Math.cos(a),hb[1]-dd[2]*R*Math.sin(a)];};
-   for(let k=0;k<8;k++){const p=arc(k),q=arc(k+1);tube(paint,p,q,.045,6,C(STEPS_COLOURS.handrail));
+   for(let k=0;k<8;k++){const p=arc(k),q=arc(k+1),e=(a:V3,b:V3):V3=>[a[0]+(a[0]-b[0])*.25,a[1]+(a[1]-b[1])*.25,a[2]+(a[2]-b[2])*.25];tube(paint,e(p,q),e(q,p),.045,8,C(STEPS_COLOURS.handrail));// overlapped, so no gap shows at the joints
     for(const sg of [-1,1])paint.poly([[hb[0],cy,hb[1]],[p[0]-sd[0]*sg*.02,p[1]-.04*Math.cos(Math.PI*k/8),p[2]-sd[2]*sg*.02],[q[0]-sd[0]*sg*.02,q[1]-.04*Math.cos(Math.PI*(k+1)/8),q[2]-sd[2]*sg*.02]],undefined,{facing:[sd[0]*sg,0,sd[2]*sg],color:C(STEPS_COLOURS.steel)});}
    const foot=arc(8);tube(paint,foot,[h0[0],fl.y0+.2,h0[1]],.045,6,C(STEPS_COLOURS.handrail));}
  }
