@@ -11,9 +11,9 @@ const DATA = join(dirname(fileURLToPath(import.meta.url)), "..", "data");
 const load = async (f) => JSON.parse(await readFile(join(DATA, f), "utf8"));
 const ix = await load("index.json");
 
-test("index is valid: swe and recall have results, strange-machine has a suite page", () => {
+test("index is valid: swe, recall and recall v2 have results, strange-machine has a suite page", () => {
   assert.deepEqual(validateIndex(ix), []);
-  assert.deepEqual(ix.suites.map((s) => [s.id, s.status]), [["swe", "results"], ["recall", "results"], ["strange-machine", "page"]]);
+  assert.deepEqual(ix.suites.map((s) => [s.id, s.status]), [["swe", "results"], ["recall", "results"], ["recall-v2", "results"], ["strange-machine", "page"]]);
   for (const s of ix.suites.filter((x) => x.status === "planned")) {
     assert.equal(s.file, null);
     assert.match(s.description, /^Coming soon/);
@@ -35,6 +35,13 @@ for (const s of ix.suites.filter((x) => x.file)) {
     assert.deepEqual(validateSuite(await load(s.file), ix), []);
   });
 }
+
+test("recall-v2: 45 text items in tiers A-D, first attempt only", async () => {
+  const su = await load("recall-v2.json");
+  assert.equal(su.tasks.length, 45);
+  assert.deepEqual([...new Set(su.tasks.map((t) => t.group))].sort(), ["A", "B", "C", "D"]);
+  assert.ok(!su.metrics.some((m) => m.id === "second_delta"));
+});
 
 test("swe: 10 exercises, the six phase-1 seats on all of them, later seats on some", async () => {
   const su = await load("swe.json");
