@@ -12,7 +12,7 @@
 // ASSUMED (no OSM height on these nodes): 8 to 14 m, crowns about 0.6 of the height across, as the mature limes, elms and
 // sycamores of R-wv3-a. No tree stands in a building or on the railway; a crown is narrowed to clear the nearest wall.
 import * as THREE from 'three';
-import {crownGeometry,leafColour,crownShape,trunkRadius} from './waverley-city-trees.ts';
+import {crownGeometry,leafColour,crownShape,trunkRadius,leafBreakup} from './waverley-city-trees.ts';
 import type {Pt} from '../../core/geo.ts';
 import {buildTerrainMesh} from '../../core/terrain.ts';
 import type {Terrain} from '../../core/terrain.ts';
@@ -229,6 +229,12 @@ export function mownLawns(LANDUSE:Landuse=WAVERLEY_LANDUSE):Ring[][]{
 /** A street's paint by its class, as the builder's ROAD_WIDTH (or an OSM width tag) gives it: >= 8.5 m primary to tertiary, 5-5.5 m
  *  pedestrian, the rest residential, unclassified and service. ASSUMED shades. */
 export const roadColour=(width:number)=>width>=8.5?GROUND_COLOURS.road:width>=5&&width<6?GROUND_COLOURS.setts:GROUND_COLOURS.lane;
+/** W4 C6 (Princes Street read as one flat tan band in wv-castle-from-princes-st, y 640-800): on Waverley's ground every carriageway
+ *  (STREET_EDGE.min m and wider: Princes Street's 7 m, the primaries) has a granite kerb `kerb` m wide each side and a flagged footway
+ *  `footway` m wide beyond it, cooler and paler than the city's tan paving. The footways are painted before the land use, so a garden,
+ *  lawn or wood beside the street keeps its own paint; the kerbs go just under the tarmac. ASSUMED widths and tones (Perth's ground keeps GROUND_COLOURS). */
+export const STREET_EDGE={min:6.5,kerb:.45,footway:5} as const,STREET_PAINT={kerb:'#7b7972',footway:'#5f5f5c'} as const;
+export const streetEdges=(width:number):{kerb:number;footway:number}|undefined=>width>=STREET_EDGE.min?{kerb:width+2*STREET_EDGE.kerb,footway:width+2*STREET_EDGE.footway}:undefined;
 /** Paint the ground cover; `slopeAt` gives the ground's slope in degrees. Browser only (null in Node). */
 /** Gardens painted over land use (Perth's residential land, perth-gardens.ts): plots in their tones, hedges round them and tree crowns,
  *  clipped to `rings`. */
@@ -261,6 +267,9 @@ function paintGround(ground:Pick<Terrain,'normalAt'|'heightAt'>,slopeAt:(x:numbe
  // Unmapped ground steeper than UNMAPPED_ROCK_DEG is rough rock, not paving: nothing is paved at that pitch (round 3 drew the paving tone
  // on the Castle's summit bank as a pale slab). Mapped land use paints over it.
  for(let x=x0;x<x1;x+=cell)for(let z=z0;z<z1;z+=cell)if(slope(x,z)>UNMAPPED_ROCK_DEG){g.fillStyle=TONES[Math.floor(hash(x,z,11)*TONES.length)];g.fillRect((x-x0)*s,(z-z0)*s,cell*s+.5,cell*s+.5);}
+ const wvStreets=LANDUSE===WAVERLEY_LANDUSE;
+ // the footways (STREET_EDGE) under the land use, so a garden beside the street paints over its own side
+ if(wvStreets){g.lineCap='round';g.lineJoin='round';g.strokeStyle=STREET_PAINT.footway;for(const r of LANDUSE.roads){const e=streetEdges(r.width);if(!e)continue;g.lineWidth=e.footway*s;line(r.line);g.stroke();}g.lineCap='butt';g.lineJoin='miter';}
  const A=LANDUSE.areas;
  for(const [k,col]of [['park',GROUND_COLOURS.park],['garden',GROUND_COLOURS.garden],['grass',GROUND_COLOURS.grass],['pitch',GROUND_COLOURS.pitch],['flower',GROUND_COLOURS.flower],['scrub',GROUND_COLOURS.scrub],['wood',GROUND_COLOURS.wood],['paved',GROUND_COLOURS.paved],['water',WATER_PAINT],['rock',GROUND_COLOURS.rock]] as const){
   g.fillStyle=col;for(const rs of A[k]){path(rs);g.fill('evenodd');}
@@ -311,6 +320,8 @@ function paintGround(ground:Pick<Terrain,'normalAt'|'heightAt'>,slopeAt:(x:numbe
  g.strokeStyle=GROUND_COLOURS.path;for(const p of LANDUSE.paths){g.lineWidth=p.width*s;line(p.line);g.stroke();}
  // streets by class, which the builder's ROAD_WIDTH carries: main roads asphalt, lanes and service roads a paler worn asphalt,
  // pedestrian streets (the Royal Mile's setts, Rose Street) stone; narrow first, so a main road runs over its side streets
+ // (Waverley: each carriageway's kerbs, STREET_EDGE, first, so the tarmac lies between them)
+ if(wvStreets){g.strokeStyle=STREET_PAINT.kerb;for(const r of LANDUSE.roads){const e=streetEdges(r.width);if(!e)continue;g.lineWidth=e.kerb*s;line(r.line);g.stroke();}}
  for(const r of [...LANDUSE.roads].sort((a,b)=>a.width-b.width)){g.strokeStyle=roadColour(r.width);g.lineWidth=r.width*s;line(r.line);g.stroke();}
  // Texture: a low-contrast mottle so a lawn or a street is not one flat tone at close range. Seeded, so every load is the same.
  if(open)g.globalCompositeOperation='source-atop'; // (the mottle stays off the cleared land)
@@ -362,6 +373,7 @@ export function buildWaverleyCityGround(ground:Terrain,footprints:Footprints,LAN
   const wv=LANDUSE===WAVERLEY_LANDUSE;
   const fineG=wv?crownGeometry(3):new THREE.SphereGeometry(1,6,4),coarseG=ico(0),trunkG=new THREE.CylinderGeometry(1,1,1,wv?4:3,1,true);geometries.push(fineG,coarseG,trunkG);
   const leaf=new THREE.MeshLambertMaterial({color:0xffffff}),bark=new THREE.MeshLambertMaterial({color:0x4a3f33});materials.push(leaf,bark);leaf.name='waverley-tree-crowns';bark.name='waverley-tree-trunks';
+  if(wv)leafBreakup(leaf); // W4 C3: ragged, clumped crowns in their own program (Perth's keep theirs)
   const own=!options.mappedWithMassed,mapped=trees.filter(t=>t.kind==='tree'&&own),massed=trees.filter(t=>t.kind!=='tree'||!own),trunked=trees.filter(t=>t.kind!=='scrub'&&(options.woodTrunks!==false||t.kind==='tree'&&own||t.hanging));
   const m=new THREE.Matrix4(),q=new THREE.Quaternion(),col=new THREE.Color(),up=new THREE.Vector3(0,1,0);
   const crownsOf=(list:Tree[],geo:THREE.BufferGeometry,name:string)=>{

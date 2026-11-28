@@ -1,0 +1,65 @@
+// Wave 4 city (C2, C3, C5, C6): the Scott Monument's soot and spire gablets, the leafy crowns, the stone range and chimney pots,
+// Arthur's Seat's colour and Princes Street's kerbs.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import {buildWaverleyScene} from '../src/waverley-scene.ts';
+import {LEAF_PALETTE,LEAF_BREAKUP_KEY} from '../src/waverley-city-trees.ts';
+import {streetEdges,STREET_EDGE,STREET_PAINT,GROUND_COLOURS} from '../src/waverley-city-ground.ts';
+import {CRAG_AIR,PARK_AIR} from '../src/waverley-backdrop.ts';
+import {SCOTT_TIERS,SCOTT_GABLET,SCOTT_SOOT_KEY,WAVERLEY_SANDSTONE} from '../src/waverley-city.ts';
+
+const scene=buildWaverleyScene({lighting:false});
+test.after(()=>scene.dispose());
+/** The program text a material compiles to: its onBeforeCompile over three's own shader for its type. */
+const compiled=(m:THREE.Material,lib:keyof typeof THREE.ShaderLib)=>{const sh={vertexShader:THREE.ShaderLib[lib].vertexShader,fragmentShader:THREE.ShaderLib[lib].fragmentShader,uniforms:{}} as unknown as THREE.WebGLProgramParametersWithUniforms;m.onBeforeCompile(sh,{} as THREE.WebGLRenderer);return sh;};
+
+test('W4 C3: the Waverley crowns are broken up per fragment, clumped tones, a darker underside and a ragged outline; Perth\'s are not touched',()=>{
+ for(const name of ['waverley-tree-crowns','waverley-wood-crowns']){
+  const m=(scene.parts.buildings.getObjectByName(name) as THREE.InstancedMesh).material as THREE.MeshLambertMaterial;
+  assert.ok(m.customProgramCacheKey().includes(LEAF_BREAKUP_KEY),name);
+  const sh=compiled(m,'lambert');
+  assert.match(sh.fragmentShader,/leafNoise\( vLeafW/);assert.match(sh.fragmentShader,/discard;/);assert.match(sh.vertexShader,/instanceMatrix \* leafW/);
+ }
+ // the copper beech no longer a red that pulls the eye (panorama x 935-1095): red at most 1.25 of green
+ const copper=LEAF_PALETTE.find(e=>e.rgb[0]>e.rgb[1])!;assert.ok(copper.rgb[0]/copper.rgb[1]<=1.25,`copper ${copper.rgb}`);
+});
+
+test('W4 C2: the Scott Monument\'s stone is sooted in streaks and patches, and a gablet stands over every tier face, its spire crocketed',()=>{
+ const mesh=scene.parts.buildings.getObjectByName('waverley-scott-monument') as THREE.Mesh,m=mesh.material as THREE.MeshLambertMaterial;
+ assert.ok(m.customProgramCacheKey().includes(SCOTT_SOOT_KEY));
+ const sh=compiled(m,'lambert');assert.match(sh.fragmentShader,/scottSoot\(/);assert.match(sh.vertexShader,/vScottW/);
+ const p=mesh.geometry.getAttribute('position');let sb=Infinity;for(let i=0;i<p.count;i++)sb=Math.min(sb,p.getY(i));
+ // a gablet over each of the four faces of every tier: an upright triangle (front and back) on the tier's top, its apex SCOTT_GABLET's rise over it
+ const g=mesh.geometry,ix=g.index,tri=(k:number)=>[0,1,2].map(j=>new THREE.Vector3().fromBufferAttribute(p,ix?ix.getX(k*3+j):k*3+j));
+ for(const t of SCOTT_TIERS){const top=sb+t.top;let n=0;
+  for(let k=0;k<(ix?ix.count:p.count)/3;k++){const v=tri(k),N=new THREE.Vector3().crossVectors(v[1].clone().sub(v[0]),v[2].clone().sub(v[0])).normalize();
+   const ys=v.map(q=>q.y).sort((a,b)=>a-b);if(Math.abs(N.y)<.05&&Math.abs(ys[0]-top)<.02&&Math.abs(ys[1]-top)<.02&&ys[2]-top>=SCOTT_GABLET.minRise&&ys[2]-top<=SCOTT_GABLET.maxRise)n++;}
+  assert.ok(n>=8,`${n} gablet faces on the tier at ${t.top} m`);}
+});
+
+test('W4 C6: a carriageway (Princes Street\'s 7 m) has pale granite kerbs and cool flagged footways either side, painted under the land use; a lane has none',()=>{
+ const e=streetEdges(7)!;assert.equal(e.kerb,7+2*STREET_EDGE.kerb);assert.equal(e.footway,7+2*STREET_EDGE.footway);
+ assert.equal(streetEdges(4.5),undefined);assert.equal(streetEdges(5.5),undefined);
+ const lum=(h:string)=>[1,3,5].reduce((s,i)=>s+parseInt(h.slice(i,i+2),16),0)/3,warmth=(h:string)=>parseInt(h.slice(1,3),16)-parseInt(h.slice(5,7),16);
+ assert.ok(lum(STREET_PAINT.kerb)>lum(STREET_PAINT.footway)&&lum(STREET_PAINT.footway)>lum(GROUND_COLOURS.lane),'kerb over footway over tarmac');
+ assert.ok(warmth(STREET_PAINT.footway)<warmth(GROUND_COLOURS.paving),'the flags cooler than the city\'s tan paving');
+});
+
+test('W4 C6: Salisbury Crags are dark bands veiled less than the park\'s grass, and the steep ground darkens toward them',()=>{
+ assert.ok(CRAG_AIR.cap<PARK_AIR.cap&&CRAG_AIR.shade<PARK_AIR.shade);
+ const mesh=scene.parts.terrain.getObjectByName('waverley-backdrop-ground') as THREE.Mesh,air=mesh.geometry.getAttribute('air'),col=mesh.geometry.getAttribute('color');
+ let crag=0,band=0;for(let i=0;i<air.count;i++){if(Math.abs(air.getY(i)-CRAG_AIR.cap)<1e-6){crag++;assert.ok(col.getX(i)<.15,'a crag vertex is dark');}
+  // a band vertex: in the park's air, darker than any plain grass or gorse tone (0.9 of the darkest, 0.38 green at 0.67)
+  else if(Math.abs(air.getY(i)-PARK_AIR.cap)<1e-6&&col.getY(i)<.38*.67*.9&&col.getY(i)>.12)band++;}
+ assert.ok(crag>30,`${crag} crag vertices`);assert.ok(band>30,`${band} darkened band vertices`);
+});
+
+test('W4 C5: the stone runs from honey to sooty grey-brown block by block: a third of the blocks dark, the darkest half the city stone',()=>{
+ const lum=(c:readonly number[])=>.2126*c[0]+.7152*c[1]+.0722*c[2];
+ const dark=WAVERLEY_SANDSTONE.filter(t=>lum(t.rgb)<.8);
+ assert.ok(dark.reduce((s,t)=>s+t.share,0)>=.33,'a third of the blocks sooted or grey-brown');
+ assert.ok(Math.min(...WAVERLEY_SANDSTONE.map(t=>lum(t.rgb)))<=.52&&Math.max(...WAVERLEY_SANDSTONE.map(t=>lum(t.rgb)))>=1.05,'honey to soot');
+ // the grey-brown is warm, not a neutral grey
+ assert.ok(dark.some(t=>t.rgb[0]/t.rgb[2]>=1.15));
+});

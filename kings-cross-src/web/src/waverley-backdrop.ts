@@ -44,6 +44,10 @@ export const FAR_HILLS=[
  *  than the Old Town 4 km nearer, and Arthur's Seat mauve beside the main ground's hazed crags): the park's air is wave 2's again, and the far
  *  hills veil 40-60% towards a near-horizon shade beyond 4 km, keeping their green and gold. At night every part veils fully to its dark
  *  target (airTarget), a silhouette darker than the sky. */
+/** W4 C6 (Salisbury Crags read as a pale blue-grey card in wv-north-bridge-west, R-wv3-d2: dark rock bands over summer green-gold): the
+ *  bare crag veils less (CRAG_AIR, a lower cap toward a darker shade) than the park's grass; the ground steeper than PARK_RELIEF.band[0]
+ *  degrees darkens toward the crag's tone, up to `bandDark` of it at band[1]; and `gold` of the upper hill's grass is summer gold too. ASSUMED. */
+export const CRAG_AIR={depth:.6,cap:.22,shade:.6} as const,PARK_RELIEF={band:[24,38],bandDark:.55,gold:.35} as const;
 export const PARK_AIR={depth:.6,cap:.45,shade:.85} as const,FAR_AIR={depth:.3,cap:.55,shade:.85} as const,FOG_RELAX=[1200,2000] as const;
 /** The land beyond (m): to FAR_REACH round the origin (a square: its corners lie past the camera's 9 km far plane), on a FAR_STEP grid. It
  *  replaces the world's flat ring, which is WORLD_HALF m out (world.ts, a 9 km square), so the scene carves that square away. */
@@ -66,7 +70,7 @@ export function airTarget(fog:readonly [number,number,number],shade:number):[num
 }
 export const FAR_SINK=[100,300] as const;
 const GROUND_Y=-.2;
-const COLOURS={grass:[.3,.38,.17],gorse:[.36,.33,.14],crag:[.16,.16,.15],town:[.3,.28,.26],roof:[.22,.23,.25],skirt:[.13,.135,.14],land:[.12,.13,.12],far:[.22,.32,.13],farGold:[.36,.33,.12],farWood:[.1,.16,.08]} as const;
+const COLOURS={grass:[.32,.39,.16],gorse:[.42,.38,.14],crag:[.12,.11,.095],town:[.3,.28,.26],roof:[.22,.23,.25],skirt:[.13,.135,.14],land:[.12,.13,.12],far:[.22,.32,.13],farGold:[.36,.33,.12],farWood:[.1,.16,.08]} as const;
 /** Smooth value noise in [0, 1) on a `cell` m lattice (the hash at each lattice corner, eased between): broad patches, not per-vertex speckle. */
 const noise=(x:number,z:number,cell:number,k:number):number=>{const fx=x/cell,fz=z/cell,ix=Math.floor(fx),iz=Math.floor(fz),tx=fx-ix,tz=fz-iz,sx=tx*tx*(3-2*tx),sz=tz*tz*(3-2*tz);
  const h=(a:number,b:number)=>hash(a*cell,b*cell,k);return (h(ix,iz)*(1-sx)+h(ix+1,iz)*sx)*(1-sz)+(h(ix,iz+1)*(1-sx)+h(ix+1,iz+1)*sx)*sz;};
@@ -106,13 +110,16 @@ export function buildWaverleyBackdrop(ground:Pick<Terrain,'heightAt'|'extent'|'d
  const cover=(x:number,z:number,y:number,slope:number):readonly number[]=>{
   const r=hash(x,z,1);
   if(!pip(x,z,HOLYROOD_PARK)){const c=r<.55?COLOURS.roof:COLOURS.town,k=.85+hash(x,z,2)*.3;return [c[0]*k,c[1]*k,c[2]*k];}
-  if(slope>38)return COLOURS.crag; // Salisbury Crags, the summit crags and Samson's Ribs (R-wv3-d2: dark rock faces; round 3: a neutral dark grey, the brown read mauve through the haze)
+  if(slope>38)return COLOURS.crag; // Salisbury Crags, the summit crags and Samson's Ribs (R-wv3-d2: dark rock faces; round 3: a neutral dark grey; W4: a little warmer and darker, veiled less (CRAG_AIR), the brown read mauve through the haze)
+  // W4 C6: the crag's foot and the steep ground between the bands darken toward it (PARK_RELIEF), so the crags read as bands, not one card
+  const rock=Math.min(1,Math.max(0,(slope-PARK_RELIEF.band[0])/(PARK_RELIEF.band[1]-PARK_RELIEF.band[0])))*PARK_RELIEF.bandDark;
   // R-wv3-d2: the gorse (green-gold in May) clothes the lower slopes and the Crags' foot, the grass the upper hill, in broad patches
-  const g=y<110&&noise(x,z,120,6)<.5?COLOURS.gorse:COLOURS.grass,k=.82+noise(x,z,90,3)*.3-Math.min(.15,Math.max(0,slope-18)*.012);return [g[0]*k,g[1]*k,g[2]*k];};
+  const g=y<110&&noise(x,z,120,6)<.5?COLOURS.gorse:noise(x,z,160,4)<PARK_RELIEF.gold?COLOURS.gorse:COLOURS.grass,k=.82+noise(x,z,90,3)*.3-Math.min(.15,Math.max(0,slope-18)*.012),C=COLOURS.crag;
+  return [0,1,2].map(i=>g[i]*k*(1-rock)+C[i]*rock);};
  const slopeAt=(x:number,z:number)=>{const dx=(field(x+16,z)-field(x-16,z))/32,dz=(field(x,z+16)-field(x,z-16))/32;return Math.atan(Math.hypot(dx,dz))*180/Math.PI;};
  for(let i=0;i<I.length;i+=3){const v=[I[i],I[i+1],I[i+2]];const cx=v.reduce((s,k)=>s+P[k*3],0)/3,cz=v.reduce((s,k)=>s+P[k*3+2],0)/3;
   if(cx>main.x0&&cx<main.x1&&cz>main.z0&&cz<main.z1)continue;
-  for(const k of v){const x=P[k*3],z=P[k*3+2],y=P[k*3+1];put(x,y,z,cover(x,z,y,slopeAt(x,z)),normal(field,x,z,16),PARK_AIR);}}
+  for(const k of v){const x=P[k*3],z=P[k*3+2],y=P[k*3+1],a=slopeAt(x,z);put(x,y,z,cover(x,z,y,a),normal(field,x,z,16),a>38&&pip(x,z,HOLYROOD_PARK)?CRAG_AIR:PARK_AIR);}}
  // 2. a skirt round the union of the main extent and the patch: a wall at each outline edge between the ground's edge and the world's flat
  //    plane (y = -0.2), faced both ways. Where the edge lies below the plane (the north edge falls to -22 m) it closes the slot through
  //    which wv-overview saw the sky; where it stands above, it is the ground's cut face. (Round 1's sloping apron lay under the plane and

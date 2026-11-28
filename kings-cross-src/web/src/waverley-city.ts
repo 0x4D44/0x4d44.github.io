@@ -67,11 +67,14 @@ export function cityBlockColours(id:string):{color:Rgb;roofColor:Rgb}{
 /** Waverley's sandstone, block by block (W3 C5: the spread widened, honey warmer and soot darker, after R-wv3-c3's honey-to-sooty-grey range; W2 C5: R-wv3-c2, -c3 show warm sandstone varying from building to building, buff, honey, cream,
  *  pinkish and soot-darkened, where one cool grey read as a single wall): a multiplier over the block's cityBlockColours tint, picked by a
  *  hash of its id with the given shares. ASSUMED tones; Perth's fabric (a style) keeps its own. */
+/** W4 C5 (the panorama's fabric still read one honey-tan, R-wv3-c3 / -c: sooty grey-brown blocks beside the honey ones): soot darker
+ *  (0.6 to 0.5) and a fifth of the blocks, and a warm grey-brown added, so a third of the city reads dark; honey, buff and cream fewer. */
 /** cityBlockHash avalanched, so neighbouring ids (way/1000, way/1001) draw unrelated tones and roofs. */
 const mixedHash=(id:string):number=>{let h=cityBlockHash(id);h^=h>>>16;h=Math.imul(h,0x7feb352d);h^=h>>>15;h=Math.imul(h,0x846ca68b);h^=h>>>16;return h>>>0;};
 export const WAVERLEY_SANDSTONE=[
- {name:'buff',rgb:[1.12,1.02,.82],share:.2},{name:'honey',rgb:[1.26,1.06,.7],share:.15},{name:'grey',rgb:[.96,.96,.95],share:.2},
- {name:'cream',rgb:[1.18,1.12,.96],share:.15},{name:'soot',rgb:[.6,.58,.56],share:.15},{name:'pink',rgb:[1.1,.95,.85],share:.15},
+ {name:'buff',rgb:[1.12,1.02,.82],share:.17},{name:'honey',rgb:[1.26,1.06,.7],share:.13},{name:'grey',rgb:[.96,.96,.95],share:.14},
+ {name:'cream',rgb:[1.18,1.12,.96],share:.1},{name:'soot',rgb:[.5,.48,.46],share:.2},{name:'pink',rgb:[1.1,.95,.85],share:.11},
+ {name:'grey-brown',rgb:[.78,.71,.62],share:.15},
 ] as const;
 export function waverleySandstone(id:string):Rgb{
  const r=((mixedHash(id)>>>13)%1000)/1000;let k=0,acc=WAVERLEY_SANDSTONE[0].share;while(k<WAVERLEY_SANDSTONE.length-1&&r>=acc)acc+=WAVERLEY_SANDSTONE[++k].share;
@@ -208,12 +211,38 @@ export const SCOTT_PINNACLE={side:.8,height:3.5,lesserSide:.45,lesserHeight:2.3,
  *  stage, with a `towerCorner` m pinnacle `towerCornerSpire` m tall at each corner; each tier ledge carries pinnacles at the shares
  *  `along` of each side's half-length, `alongSide` m square, `alongSpire` m tall. */
 export const SCOTT_PINNACLES={shaftSide:.75,shaftSpire:2.8,towerSpire:.42,towerShaft:1.2,towerCorner:.45,towerCornerSpire:2.6,along:[-.45,0,.45],alongSide:.4,alongSpire:1.9} as const;
+/** W4 C2 (the spire's outline read smooth-sided, R-wv3-b: a gablet over every gallery, crockets up the spire's arrises): over the
+ *  middle of each tier face, standing on the tier's top in the face's plane, a steep gablet `width` of the face's half-width each side,
+ *  rising `pitch` times that (kept between `minRise` and `maxRise` m), `depth` m thick, with a finial knob; and `spireCrockets` knobs
+ *  `crocket` m square up each of the top pyramid's four arrises. ASSUMED sizes, by eye off R-wv3-b. */
+export const SCOTT_GABLET={width:.3,pitch:2,minRise:1,maxRise:3,depth:.35,finial:.16,spireCrockets:[.15,.3,.45,.6,.75],crocket:.3} as const;
 export const SCOTT_GALLERY={width:.55,sill:1,head:1.2,proud:.03,tone:.16,lancets:3,mullion:.35,point:.7} as const;
 /** The Scott Monument's stone over the ashlar texture (average 0xa99a7c): to about 0x5d5953, the sooted Binny sandstone's dark
  *  grey-brown (R-wv3-b: near-black in shade, only dark brown where lit), darker than the city. Round 4 took it a quarter darker than
  *  round 3's 0x6e6962 (scorer's round 3 note), to 0x534f4a, which rendered near-black in sun too (scorer's round 5 note); round 6 is about
  *  half way back (x1.12, the same hue), short of round 3's 0xa6adc9, which the round 3 scorer found too light. The Calton monuments' paler Craigleith stone: to about 0x87837c. ASSUMED. */
 export const SCOTT_STONE=0x8c92a9,MONUMENT_STONE=0xccd9ff;
+/** W4 C2 (the stone read one flat smooth brown; R-wv3-b: the sooted Binny sandstone is near-black in streaks down the shafts and under
+ *  the ledges, browner where weathered clean): the monument's own program shades its stone by two value noises in world space, streaks
+ *  stretched `streak` times down the height on a `cell` m lattice, and broad `patch` m patches, between `range` of the stone's tone.
+ *  ASSUMED; the mean stays about the stone's tone. */
+export const SCOTT_SOOT={cell:.9,streak:6,patch:7,range:[.5,1.32]} as const,SCOTT_SOOT_KEY='scott-soot';
+export function scottSoot<M extends THREE.Material>(m:M):M{
+ const before=m.onBeforeCompile,key=m.customProgramCacheKey(),S=SCOTT_SOOT,f=(v:number)=>v.toFixed(3);
+ m.onBeforeCompile=(sh,r)=>{before.call(m,sh,r);
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vScottW;').replace('#include <begin_vertex>','#include <begin_vertex>\nvScottW = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
+varying vec3 vScottW;
+float scottHash( vec3 p ) { p = fract( p * 0.3183099 + 0.1 ); p *= 17.0; return fract( p.x * p.y * p.z * ( p.x + p.y + p.z ) ); }
+float scottNoise( vec3 x ) { vec3 i = floor( x ), f = fract( x ); f = f * f * ( 3.0 - 2.0 * f );
+ return mix( mix( mix( scottHash( i ), scottHash( i + vec3( 1, 0, 0 ) ), f.x ), mix( scottHash( i + vec3( 0, 1, 0 ) ), scottHash( i + vec3( 1, 1, 0 ) ), f.x ), f.y ),
+  mix( mix( scottHash( i + vec3( 0, 0, 1 ) ), scottHash( i + vec3( 1, 0, 1 ) ), f.x ), mix( scottHash( i + vec3( 0, 1, 1 ) ), scottHash( i + vec3( 1, 1, 1 ) ), f.x ), f.y ), f.z ); }
+float scottSoot( vec3 p ) { float streak = scottNoise( vec3( p.x / ${f(S.cell)}, p.y / ${f(S.cell*S.streak)}, p.z / ${f(S.cell)} ) ), patch = scottNoise( p / ${f(S.patch)} + 3.1 );
+ return mix( ${f(S.range[0])}, ${f(S.range[1])}, clamp( 0.55 * streak + 0.45 * patch, 0.0, 1.0 ) ); }`)
+   .replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb *= scottSoot( vScottW );');};
+ m.customProgramCacheKey=()=>`${key}+${SCOTT_SOOT_KEY}`;
+ return m;
+}
 let sceneData:ReturnType<typeof unpackWaverleyScene>|undefined;
 const scene=()=>sceneData??=unpackWaverleyScene(sceneFile);
 
@@ -285,11 +314,24 @@ export function buildWaverleyCityLandmarks(ground:Pick<Terrain,'rangeUnder'|'hei
     const lw=(2*h-(lancets-1)*mullion)/lancets,top=yb-head,spring=top-lw*point;if(lw<=0||spring<=ya+sill)continue;
     for(let k=0;k<lancets;k++){const a=-h+k*(lw+mullion),b2=a+lw;
      scott.poly([P(a,ya+sill),P(b2,ya+sill),P(b2,spring),P((a+b2)/2,top),P(a,spring)],undefined,{facing:[n[0],0,n[1]],color:[tone,tone,tone]});}}};
-  for(const t of SCOTT_TIERS){const ring=at(t.scale);stoneShell(scott,ring,sb+y,sb+t.top);gallery(ring,sb+y,sb+t.top);pinnacles(below,y,ring);below=ring;y=t.top;}
+  // a gablet over each tier face's gallery (SCOTT_GABLET), upright on the tier's top in the face's plane
+  const gablets=(ring:[number,number][],yt:number)=>{const G=SCOTT_GABLET,R=rectangleOf(ring),v:[number,number]=[-R.u[1],R.u[0]];
+   for(const [ax,half,n,off]of [[R.u,R.L,v,R.W],[R.u,R.L,[-v[0],-v[1]],R.W],[v,R.W,R.u,R.L],[v,R.W,[-R.u[0],-R.u[1]],R.L]] as const){
+    const hw=half*G.width,rise=Math.min(G.maxRise,Math.max(G.minRise,hw*G.pitch)),P=(s:number,o:number,yy:number):[number,number,number]=>[R.c[0]+ax[0]*s+n[0]*o,yy,R.c[1]+ax[1]*s+n[1]*o];
+    const fo=off+.02,bo=off-G.depth;
+    scott.poly([P(-hw,fo,yt),P(hw,fo,yt),P(0,fo,yt+rise)],undefined,{facing:[n[0],0,n[1]]});
+    scott.poly([P(hw,bo,yt),P(-hw,bo,yt),P(0,bo,yt+rise)],undefined,{facing:[-n[0],0,-n[1]]});
+    for(const k of [-1,1])scott.poly([P(k*hw,fo,yt),P(0,fo,yt+rise),P(0,bo,yt+rise),P(k*hw,bo,yt)],undefined,{facing:[ax[0]*k*rise,hw,ax[1]*k*rise]});
+    const a=P(0,(fo+bo)/2,0),e=G.finial/2;stonePyramid(scott,[[a[0]-e,a[2]-e],[a[0]+e,a[2]-e],[a[0]+e,a[2]+e],[a[0]-e,a[2]+e]],yt+rise-.1,yt+rise+G.finial*3);}};
+  for(const t of SCOTT_TIERS){const ring=at(t.scale);stoneShell(scott,ring,sb+y,sb+t.top);gallery(ring,sb+y,sb+t.top);gablets(ring,sb+t.top);pinnacles(below,y,ring);below=ring;y=t.top;}
   pinnacles(below,y);
   stonePyramid(scott,at(SCOTT_TIERS.at(-1)!.scale),sb+y,sb+p.height);
+  // crockets up the top pyramid's four arrises (SCOTT_GABLET.spireCrockets), on its plan rectangle's corners
+  {const R=rectangleOf(at(SCOTT_TIERS.at(-1)!.scale)),v=[-R.u[1],R.u[0]],e=SCOTT_GABLET.crocket/2;
+   for(const [sa,sz]of [[1,1],[1,-1],[-1,1],[-1,-1]])for(const f of SCOTT_GABLET.spireCrockets){const k=1-f,x=R.c[0]+(R.u[0]*sa*R.L+v[0]*sz*R.W)*k,z=R.c[1]+(R.u[1]*sa*R.L+v[1]*sz*R.W)*k,yy=sb+y+(p.height-y)*f;
+    stonePyramid(scott,[[x-e,z-e],[x+e,z-e],[x+e,z+e],[x-e,z+e]],yy-.1,yy+e*3.5);}}
  }
- const stone=material('stone').clone() as THREE.MeshLambertMaterial;stone.color.setHex(SCOTT_STONE);stone.vertexColors=true;
+ const stone=scottSoot(material('stone').clone() as THREE.MeshLambertMaterial);stone.color.setHex(SCOTT_STONE);stone.vertexColors=true;
  add(group,scott,stone,'waverley-scott-monument');
  const parts=new Map(scene().buildings.filter(b=>MONUMENT_OMIT_IDS.includes(b.id)).map(b=>[b.id,b]));
  const monuments=new Batch({colored:true});nelsonMonument(monuments,parts,ground);nationalColumns(monuments,parts,ground);obelisk(monuments,parts,ground);stGilesCrown(monuments,parts,ground);

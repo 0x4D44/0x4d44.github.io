@@ -23,10 +23,11 @@ export function crownGeometry(lobes:number):THREE.BufferGeometry{
 }
 /** Leaf colours (sRGB) and how often each is drawn: fresh lime-green in sun, mid green, the dark of holly, yew and conifers, olive,
  *  a cooler blue-green, and the odd copper beech. ASSUMED. W3 C3: the copper beech was a saturated rust-red that pulled the eye (the
- *  panorama's foreground crown): now one tree in fifty, a deep dull purple-brown. */
+ *  panorama's foreground crown): now one tree in fifty, a deep dull purple-brown. W4 C3 (the panorama's foreground copper crown, x 935-1095,
+ *  still a dark red-brown that pulled the eye): a dull bronze-brown, red barely over green. */
 export const LEAF_PALETTE=[
  {rgb:[.33,.45,.17],share:.24},{rgb:[.25,.37,.15],share:.28},{rgb:[.16,.26,.12],share:.2},
- {rgb:[.3,.35,.15],share:.14},{rgb:[.2,.32,.2],share:.12},{rgb:[.2,.14,.13],share:.02},
+ {rgb:[.3,.35,.15],share:.14},{rgb:[.2,.32,.2],share:.12},{rgb:[.2,.17,.125],share:.02},
 ] as const;
 /** The leaf colour for a tree's seed r in [0, 1) and a second seed s for its brightness (0.88-1.12). */
 export function leafColour(r:number,s:number,col:THREE.Color):THREE.Color{
@@ -46,3 +47,36 @@ export function crownShape(a:number,b:number,c:number,d:number):{sx:number;sz:nu
 }
 /** Trunk radius (m) for a tree's height: a mature park tree is some 0.5-0.8 m across at 10-14 m (ASSUMED), so the trunk shows under the crown. */
 export const trunkRadius=(height:number)=>.12+height*.026;
+/** W4 C3 (every crown read as a smooth faceted ball, R-wv3-a and -b show leaf masses with ragged edges and sky between the clumps):
+ *  the Waverley crowns' own program breaks each crown up per fragment, at no geometry cost. A value noise in world space on a
+ *  `clump` m lattice (a leaf clump's size) shades the leaves `shade` darker to lighter; the crown's underside (its own unit-sphere
+ *  height, -1 to 1) darkens to `under` of the top, the self-shade under a canopy; and toward the silhouette (where the face turns
+ *  away from the eye, rim 0 to 1) a fragment whose noise is under rim * `rag` - `ragFrom` is cut away, so the outline is ragged
+ *  and the sky shows between clumps at the edge. ASSUMED sizes and tones. */
+export const LEAF_BREAKUP={clump:.85,shade:[.72,1.14],under:.66,rag:1.05,ragFrom:.42} as const;
+export const LEAF_BREAKUP_KEY='waverley-leaf-breakup';
+export function leafBreakup<M extends THREE.Material>(m:M):M{
+ const before=m.onBeforeCompile,key=m.customProgramCacheKey(),B=LEAF_BREAKUP,f=(v:number)=>v.toFixed(3);
+ m.onBeforeCompile=(sh,r)=>{before.call(m,sh,r);
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vLeafW;\nvarying float vLeafUp;')
+   .replace('#include <begin_vertex>',`#include <begin_vertex>
+ { vec4 leafW = vec4( transformed, 1.0 );
+ #ifdef USE_INSTANCING
+  leafW = instanceMatrix * leafW;
+ #endif
+  vLeafW = ( modelMatrix * leafW ).xyz; vLeafUp = clamp( position.y, -1.0, 1.0 ); }`);
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
+varying vec3 vLeafW;
+varying float vLeafUp;
+float leafHash( vec3 p ) { p = fract( p * 0.3183099 + 0.1 ); p *= 17.0; return fract( p.x * p.y * p.z * ( p.x + p.y + p.z ) ); }
+float leafNoise( vec3 x ) { vec3 i = floor( x ), f = fract( x ); f = f * f * ( 3.0 - 2.0 * f );
+ return mix( mix( mix( leafHash( i ), leafHash( i + vec3( 1, 0, 0 ) ), f.x ), mix( leafHash( i + vec3( 0, 1, 0 ) ), leafHash( i + vec3( 1, 1, 0 ) ), f.x ), f.y ),
+  mix( mix( leafHash( i + vec3( 0, 0, 1 ) ), leafHash( i + vec3( 1, 0, 1 ) ), f.x ), mix( leafHash( i + vec3( 0, 1, 1 ) ), leafHash( i + vec3( 1, 1, 1 ) ), f.x ), f.y ), f.z ); }`)
+   .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+ { float leafN = 0.6 * leafNoise( vLeafW / ${f(B.clump)} ) + 0.4 * leafNoise( vLeafW / ${f(B.clump*.42)} + 7.3 );
+  float leafRim = 1.0 - abs( dot( normal, normalize( vViewPosition ) ) );
+  if ( leafN < leafRim * ${f(B.rag)} - ${f(B.ragFrom)} ) discard;
+  diffuseColor.rgb *= mix( ${f(B.shade[0])}, ${f(B.shade[1])}, leafN ) * mix( ${f(B.under)}, 1.0, smoothstep( -0.9, 0.6, vLeafUp ) ); }`);};
+ m.customProgramCacheKey=()=>`${key}+${LEAF_BREAKUP_KEY}`;
+ return m;
+}
