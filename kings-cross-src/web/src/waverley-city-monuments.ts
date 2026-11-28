@@ -62,20 +62,25 @@ export const CASTLE_CRAG={box:[-760,-520,270,448],edgeDrop:4,height:24,jitter:8,
   *  `rough` m by a hash of its place so neighbours share it; dark greenish-grey dolerite `tones` (sRGB, to linear), the face at `face` of
   *  the tone, `joint` either way in 2 m vertical strips (the jointing), the ledge rows `scrub` of the time the scrub green; a run of
   *  fewer than `minRun` sections is left out, and each run's ends close down onto the ground. ASSUMED, after R-wv3-a. */
- rough:.7,tones:['#4a463e','#55493c','#5a554c','#615c53','#524e45','#5e5040'] as const,scrubTone:'#3a4128',face:.8,joint:.32,scrub:.12,minRun:3,
+ rough:.7,tones:['#4a463e','#55493c','#5a554c','#615c53','#524e45','#5e5040'] as const,scrubTone:'#3a4128',face:.8,joint:.42,scrub:.12,minRun:3,
  /** wave 3 round 2 (scorer: the taller faces read as smooth dark-green slabs beside the textured slope, green caps on their tops, and as
   *  flat pale stage flats at night): the ground's own crag tones (ROCK_TONES, waverley-city-ground.ts), so the faces match the painted
   *  rock round them; `fall` darker per profile row down the face; vertex normals turned up to `bump` by a hash of their place, so the
   *  smooth faces break up under the sun and the floodlight; scrub only on the ledge's own rows (never the rim or the face). ASSUMED. */
- fall:.07,bump:.35} as const;
+ fall:.07,bump:.35,
+ /** round 3 (scorer: a yellow-green streak down a run's end face at night, smooth slabs by day, a jagged ribbon from above): scrub only on
+  *  the first `scrubRows` rows and only where the surface faces up (normal y over `scrubUp`), never on a face or a run's end; the face
+  *  rows at and below the rim banded `band` darker on alternate rows and `joint` either way per 3 m section (vertical joints); the
+  *  top row `lift` m over the ground at the wall's face. ASSUMED. */
+ scrubRows:1,scrubUp:.55,band:.78,lift:.3} as const;
 type CragForm={box:readonly number[];edgeDrop:number;height:number;jitter:number;ledgeFall:number;lean:number;sink:number;reach:number;floor:number;
- rough:number;tones:readonly string[];scrubTone:string;face:number;joint:number;scrub:number;minRun:number;fall:number;bump:number};
+ rough:number;tones:readonly string[];scrubTone:string;face:number;joint:number;scrub:number;minRun:number;fall:number;bump:number;scrubRows:number;scrubUp:number;band:number;lift:number};
 /** ASSUMED Salisbury-style crag under the Governor's House (wave 3, R-wv3-d, -d2: the Calton Craigs' dark red-brown andesite under the
  *  Old Calton Jail, a broken top and dense scrub on its ledges, where the 16 m DTM draws a smooth 50 degree brown ramp). The CASTLE_CRAG
  *  section along the crest line: each `step` m from x `from` to `to`, the crest the last point south of `north` (z) before the ground
  *  falls `edgeDrop` m in the next 10 m; the face out to the south. Only inside `box` (x0 x1 z0 z1); red-brown tones, more scrub. */
 export const CALTON_CRAG={...CASTLE_CRAG,box:[262,356,-160,-100],from:264,to:354,step:3,north:-160,height:12,jitter:7,reach:24,floor:2,ledgeFall:.4,
- tones:['#4a3d34','#52443a','#3f352e','#574a3e','#463b33'] as const,scrubTone:'#2f3b1f',scrub:.75,smooth:3} as const;
+ tones:['#4a3d34','#52443a','#3f352e','#574a3e','#463b33'] as const,scrubTone:'#2f3b1f',scrub:.75,smooth:3,scrubRows:2,lift:-.25,rough:.4} as const;
 
 type Ground=Pick<Terrain,'heightAt'|'rangeUnder'>;
 interface Area {id:string;outer:Pt[];height:number;minHeight:number}
@@ -253,7 +258,7 @@ export function castleCrag(b:Batch,pts:readonly Pt[],out:readonly Pt[],ground:Pi
   const H=Math.min(C.height+C.jitter*cragHash(p[0],p[1],1),crest-C.floor);let tf=half+C.reach;for(let t=half+1;t<=half+C.reach;t+=.5)if(h(t)<=crest-H){tf=t;break;}
   const far=at(tf);if(H<C.edgeDrop||far[0]<C.box[0]||far[0]>C.box[1]||far[1]<C.box[2]||far[1]>C.box[3])return undefined;
   // its top a little over the ground at the wall's face, so no grass shows between the wall and the rock
-  const top=Math.max(h(half),crest)+.3,edge=tf+(cragHash(p[0],p[1],3)-.5)*1.2,lip=Math.max(h(edge)+2,top-(tf-half)*C.ledgeFall*(.6+.8*cragHash(p[0],p[1],2)));
+  const top=Math.max(h(half),crest)+C.lift,edge=tf+(cragHash(p[0],p[1],3)-.5)*1.2,lip=Math.max(h(edge)+2,top-(tf-half)*C.ledgeFall*(.6+.8*cragHash(p[0],p[1],2)));
   const tb=edge+(lip-h(edge))*C.lean,foot=h(tb)-C.sink,j=(k:number)=>(cragHash(p[0],p[1],10+k)-.5)*2*C.rough;
   const prof:[number,number][]=[[half-.4,top],[(half+edge)/2+j(1)*.5,(top+lip)/2+j(2)*.6],[edge-.3+j(3)*.4,lip+j(4)*.3]];
   for(const f of [.22,.42,.62,.82])prof.push([edge+(tb-edge)*f+j(5+f*10),lip+(foot-lip)*f+j(6+f*10)]);
@@ -277,8 +282,9 @@ function grid(b:Batch,G:V3[][],o:Pt,C:CragForm):void{
   let n:V3=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];if(n[0]*o[0]+n[1]*.3+n[2]*o[1]<0)n=[-n[0],-n[1],-n[2]];let l=Math.hypot(...n)||1;
   const w=G[i][k],q=(s:number)=>(cragHash(Math.round(w[0]*2),Math.round(w[2]*2),s)-.5)*2*C.bump;n=[n[0]/l+q(31),n[1]/l+q(32)*.5,n[2]/l+q(33)];l=Math.hypot(...n)||1;return [n[0]/l,n[1]/l,n[2]/l];};
  const colour=(i:number,k:number):[number,number,number]=>{const v=G[i][k],t=C.tones[Math.floor(cragHash(Math.round(v[0]),Math.round(v[2]),k)*C.tones.length)];
-  if(k<=1&&cragHash(Math.round(v[0]/4),Math.round(v[2]/4),21)<C.scrub)return rgb(C.scrubTone);
-  const joint=1+C.joint*(2*cragHash(Math.round(v[0]/2),Math.round(v[2]/2),22)-1);return rgb(t,k<=1?1:C.face*joint*(1-C.fall*Math.max(0,k-2)));};
+  if(k<=C.scrubRows&&N[i][k][1]>C.scrubUp&&cragHash(Math.round(v[0]/4),Math.round(v[2]/4),21)<C.scrub)return rgb(C.scrubTone);
+  const joint=1+C.joint*(2*cragHash(Math.round(v[0]/3),Math.round(v[2]/3),22)-1),band=k>=2&&k%2===0?C.band:1;
+  return rgb(t,k<=1?1:C.face*joint*band*(1-C.fall*Math.max(0,k-2)));};
  const N=G.map((s,i)=>s.map((_,k)=>normal(i,k))),Cl=G.map((s,i)=>s.map((_,k)=>colour(i,k)));
  for(let i=1;i<I;i++)for(let k=1;k<K;k++){const q:[number,number][]=[[i-1,k-1],[i,k-1],[i,k],[i-1,k]];
   for(const t of [[0,1,2],[0,2,3]]){const c=t.map(j=>q[j]);b.poly(c.map(([a,d])=>G[a][d]),undefined,{normals:c.map(([a,d])=>N[a][d]),colors:c.map(([a,d])=>Cl[a][d])});}}
