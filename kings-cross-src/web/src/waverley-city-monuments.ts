@@ -83,7 +83,7 @@ type CragForm={box:readonly number[];edgeDrop:number;height:number;jitter:number
  *  section along the crest line: each `step` m from x `from` to `to`, the crest the last point south of `north` (z) before the ground
  *  falls `edgeDrop` m in the next 10 m; the face out to the south. Only inside `box` (x0 x1 z0 z1); red-brown tones, more scrub. */
 export const CALTON_CRAG={...CASTLE_CRAG,box:[262,356,-160,-100],from:264,to:354,step:3,north:-160,height:12,jitter:7,reach:24,floor:2,ledgeFall:.4,
- tones:['#4a3d34','#52443a','#3f352e','#574a3e','#463b33'] as const,scrubTone:'#2f3b1f',scrub:.75,smooth:3,scrubRows:2,lift:-.25,rough:.4,footRows:2} as const;
+ tones:['#4a3d34','#52443a','#3f352e','#574a3e','#463b33'] as const,scrubTone:'#2f3b1f',scrub:.75,smooth:3,scrubRows:2,lift:-.25,rough:.4,footRows:3,fall:0,band:1,face:.9} as const;
 
 type Ground=Pick<Terrain,'heightAt'|'rangeUnder'>;
 interface Area {id:string;outer:Pt[];height:number;minHeight:number}
