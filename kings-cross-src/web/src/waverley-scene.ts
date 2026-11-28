@@ -24,6 +24,8 @@ import {buildWaverleyFrontage,waverleyFrontageStepsPlan,WAVERLEY_FRONTAGE_OMIT_I
 import {stepsCutting} from './waverley-frontage-steps.ts';
 import {buildWaverleyCity,buildWaverleyCityLandmarks,WAVERLEY_CITY_OMIT_IDS} from './waverley-city.ts';
 import {addWaverleyLights} from './station-weather.ts';
+import {buildWaverleyBackdrop} from './waverley-backdrop.ts';
+import type {Extent} from '../../core/terrain.ts';
 export {polygonSurface} from './waverley-mesh.ts';
 export {WAVERLEY_LEVELS};
 // Separate lazy assets: neither OSM nor Scottish terrain enters the London entry chunk.
@@ -57,6 +59,10 @@ export interface WaverleyScene {
  stats:{triangles:number;drawCalls:number;platforms:number;buildings:number;roofs:number;sleepers:number};
  /** The mapped city blocks drawn as generic fabric: not those an element replaces, nor those standing on the railway. */
  buildingIds:string[];
+ /** Ground drawn beyond `terrain`'s extent (the Holyrood Park patch, waverley-backdrop.ts), for the world's carve; none on synthetic data. */
+ terrainMore?:Extent[];
+ /** The drawn ground's height wherever it is drawn, beyond `terrain` too (the camera clamp). */
+ groundAt?(x:number,z:number):number;
  dispose():void;
 }
 /** No tram/tunnel is drawn as a surface train track, nor a duplicate junction edge (station-railway.ts stationTrackSegments). */
@@ -120,10 +126,12 @@ export function buildWaverleyScene(options:WaverleyOptions={}):WaverleyScene {
  parts.roof.visible=options.roofVisible!==false;parts.buildings.visible=options.cityVisible!==false;
  const frontage=landmarks?buildWaverleyFrontage(ground,contextTerrain,stepsPlan):undefined;
  const cityLandmarks=landmarks?buildWaverleyCityLandmarks(ground):undefined;
- const elements=[station,city,frontage,cityLandmarks].filter(e=>e!==undefined);
+ // The ground beyond the extent (Arthur's Seat, the apron, the far hills), with the real data only.
+ const backdrop=landmarks?buildWaverleyBackdrop(ground):undefined;if(backdrop)terrain.add(backdrop.group);
+ const elements=[station,city,frontage,cityLandmarks,backdrop].filter(e=>e!==undefined);
  for(const e of [city,frontage,cityLandmarks])if(e)parts.buildings.add(e.group);
  for(const e of elements){stats.triangles+=e.stats.triangles;stats.drawCalls+=e.stats.drawCalls;}
  if(options.lighting!==false)addWaverleyLights(group);
  let disposed=false;
- return {group,parts,origin:{...data.origin},attribution:`${data.attribution}; ${terrainFile.attribution}`,groundAttribution:terrainFile.attribution,terrain:ground,stats,buildingIds:city.buildingIds,dispose(){if(disposed)return;disposed=true;group.removeFromParent();for(const e of elements)e.dispose();for(const g of geometries)g.dispose();for(const m of ownedMaterials)m.dispose();group.clear();}};
+ return {group,parts,origin:{...data.origin},attribution:`${data.attribution}; ${terrainFile.attribution}`,groundAttribution:terrainFile.attribution,terrain:ground,stats,buildingIds:city.buildingIds,...backdrop?{terrainMore:backdrop.extents,groundAt:backdrop.groundAt}:{},dispose(){if(disposed)return;disposed=true;group.removeFromParent();for(const e of elements)e.dispose();for(const g of geometries)g.dispose();for(const m of ownedMaterials)m.dispose();group.clear();}};
 }
