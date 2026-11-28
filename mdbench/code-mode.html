@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>mdbench: Code Mode trial</title>
-<meta name="description" content="Does Claude Code's experimental Code Mode cut tokens? Opus 5.5 medium with and without it on the same mdbench exercises: tokens, cost, turns and time.">
+<meta name="description" content="Does Claude Code's experimental Code Mode cut tokens? Opus 5.5 medium with and without it on the same mdbench exercises: about 7% cheaper, with no clear cost in quality.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=IBM+Plex+Sans:wght@400;600&family=JetBrains+Mono:wght@400;600;700&display=swap">
@@ -27,6 +27,13 @@ td.d { font-family: var(--mono); font-size: 0.86em; white-space: nowrap; }
   <h1>Code Mode trial</h1>
   <p class="lede col">Claude Code has an experimental <b>Code Mode</b>: instead of calling each tool in its own turn, the model writes one script per turn that runs shell commands, reads and edits files, and returns only what it needs. Fewer round trips should mean less context re-read on every turn. Here is one seat, Opus 5.5 at medium effort, run with and without it on the same exercises.</p>
 </header>
+
+<section id="verdict">
+  <div class="stack col"><div class="eyebrow">00 · Verdict</div><h2>Cheaper, with no clear cost in quality</h2>
+  <p>Code Mode cut the cost of a run by about 7% and the context re-read on every turn (cache reads) by about 25%.</p>
+  <p>Scores came out 2.1 points lower, which is inside the measurement noise. Each Code Mode run ran alongside a plain run of the same exercise. Across those 12 pairs the gap averages −2.1 points, with a 95% range of about −5.8 to +1.6; single pairs ranged from −11 to +8. The data fit no difference, and they also fit a small loss of a few points.</p>
+  <p>A third round on 27–28 November re-ran the two exercises with the largest gaps, two more runs per arm, and is not in the tables below. DES-02 came out level (64.6 plain, 64.5 Code Mode). On FIX-02 every run in both arms hit the two-hour limit on a busy machine, so that result says nothing about Code Mode. The trial is closed: telling a gap of two or three points from none would take about 20 pairs per exercise.</p></div>
+</section>
 
 <section id="headline">
   <div class="stack col"><div class="eyebrow">01 · Headline</div><h2>Code Mode against the plain seat</h2>
