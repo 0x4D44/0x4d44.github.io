@@ -48,7 +48,51 @@ export function layTreads(length:number,top:(s0:number,s1:number)=>number):Tread
  return out;
 }
 
-export interface StepsInput {ring:Pt[];ground:Pick<Terrain,'heightAt'>;/** the mall's OSM outline: the wall runs where the strip's west edge lies on it */mall?:readonly Pt[]}
+/**
+ * The steps' cutting (R-wv1-d2): from the head landing the stair falls in full flights all the way to the station, as the photo looks
+ * straight down flights and escalators from Princes Street. The context DTM (16 m nodes) rounds the cutting between the hotel and the
+ * mall off into a near-flat first 24 m, so the treads are planned from the head and foot levels alone and the drawn ground is cut below
+ * them (stepsCutting). ASSUMED: a 3 m head landing; flights of up to 12 equal risers (at most 170 mm, Approved Document K) on 300 mm
+ * goings, the landings between them of equal length (at least 1.8 m), and the cut 1.5 m wider than the cover each side, under the
+ * hotel's and the mall's walls, so no drawn ground facet slopes into the strip.
+ */
+export const STEPS_CUTTING={head:3,depth:.3,margin:1.5} as const;
+export interface StepsPlan {/** the ground the plan was made over, before the cut */uncut:Pick<Terrain,'heightAt'|'rangeUnder'>;treads:Tread[];frame:ReturnType<typeof bridgeFrame>;/** the cut ground's height here, or null outside the cut */floor(x:number,z:number):number|null}
+/** The treads planned from the head and foot of the cover (`ground` uncut), or null where full flights do not fit. */
+export function waverleyStepsPlan(ring:readonly Pt[],ground:Pick<Terrain,'heightAt'|'rangeUnder'>):StepsPlan|null{
+ const S=WAVERLEY_STEPS,C2=STEPS_CUTTING,f=bridgeFrame(ring),L=f.length;
+ const top=(s0:number,s1:number)=>{let y=-Infinity;for(let s=s0;s<=s1+1e-9;s+=.15)for(const t of [.2,.35,.5,.65,.8]){const p=f.at(Math.min(s,L),t);y=Math.max(y,ground.heightAt(p[0],p[1]));}return y;};
+ const y0=top(0,S.landing)+.02,y1=top(L-S.landing,L)+.02,n=Math.ceil((y0-y1)/S.rise-1e-9),flights=Math.ceil(n/S.flight);
+ if(n<3*flights)return null;
+ const rise=(y0-y1)/n,landing=flights>1?(L-C2.head-S.landing-n*S.going)/(flights-1):0;
+ if(flights>1&&landing<S.landing)return null;
+ const treads:Tread[]=[{s0:0,s1:C2.head,y:y0,flight:false}];let s:number=C2.head,y=y0;
+ for(let k=0;k<flights;k++){const m=Math.floor(n/flights)+(k<n%flights?1:0);
+  for(let j=0;j<m;j++){y-=rise;treads.push({s0:s,s1:s+S.going,y,flight:true});s+=S.going;}
+  const s1=k<flights-1?s+landing:L;treads.push({s0:s,s1,y,flight:false});s=s1;}
+ // (x, z) to the strip's (s, t): the nearest of its cross-sections every 0.25 m
+ const cuts:{s:number;a:Pt;b:Pt}[]=[];for(let q=0;q<=L+1e-9;q+=.25)cuts.push({s:Math.min(q,L),a:f.at(Math.min(q,L),0),b:f.at(Math.min(q,L),1)});
+ const xs=cuts.flatMap(c=>[c.a[0],c.b[0]]),zs=cuts.flatMap(c=>[c.a[1],c.b[1]]),M=C2.margin+.5;
+ const box=[Math.min(...xs)-M,Math.max(...xs)+M,Math.min(...zs)-M,Math.max(...zs)+M];
+ const floor=(x:number,z:number)=>{
+  if(x<box[0]||x>box[1]||z<box[2]||z>box[3])return null;
+  let best=Infinity,at=cuts[0];for(const c of cuts){const d=Math.abs((c.b[0]-c.a[0])*(z-c.a[1])-(c.b[1]-c.a[1])*(x-c.a[0]))/Math.hypot(c.b[0]-c.a[0],c.b[1]-c.a[1]);if(d<best){best=d;at=c;}}
+  if(best>.2||at.s<C2.head)return null;
+  const w=Math.hypot(at.b[0]-at.a[0],at.b[1]-at.a[1]),t=((x-at.a[0])*(at.b[0]-at.a[0])+(z-at.a[1])*(at.b[1]-at.a[1]))/(w*w);
+  if(t<-C2.margin/w||t>1+C2.margin/w)return null;
+  const tr=treads.find(q=>at.s>=q.s0-1e-9&&at.s<=q.s1+1e-9)!;return tr.y-C2.depth;};
+ return {uncut:ground,treads,frame:f,floor};
+}
+/** The field with the steps' cutting: never above the plan's floor inside the cut, refined to 1 m there so the cut keeps its edges. */
+export function stepsCutting<T extends Pick<Terrain,'extent'|'heightAt'|'stepIn'>>(field:T,plan:StepsPlan):Pick<Terrain,'extent'|'heightAt'|'stepIn'>{
+ const xs=plan.frame.west.concat(plan.frame.east).map(p=>p[0]),zs=plan.frame.west.concat(plan.frame.east).map(p=>p[1]),M=STEPS_CUTTING.margin+2;
+ const near=(x0:number,z0:number,x1:number,z1:number)=>x1>=Math.min(...xs)-M&&x0<=Math.max(...xs)+M&&z1>=Math.min(...zs)-M&&z0<=Math.max(...zs)+M;
+ return {extent:field.extent,
+  heightAt:(x,z)=>{const h=field.heightAt(x,z),c=plan.floor(x,z);return c===null?h:Math.min(h,c);},
+  stepIn:(x0,z0,x1,z1)=>near(x0,z0,x1,z1)?Math.min(1,field.stepIn(x0,z0,x1,z1)):field.stepIn(x0,z0,x1,z1)};
+}
+
+export interface StepsInput {ring:Pt[];ground:Pick<Terrain,'heightAt'>;/** the mall's OSM outline: the wall runs where the strip's west edge lies on it */mall?:readonly Pt[];/** the planned treads (waverleyStepsPlan), laid over the cut ground */plan?:StepsPlan|null}
 const segDist=(p:Pt,a:Pt,b:Pt)=>{const dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dz)/(dx*dx+dz*dz||1)));return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dz);};
 /** A round tube of `sides` facets from p to q, radius r, open-ended. */
 function tube(b:Batch,p:V3,q:V3,r:number,sides:number,col:Rgb){
@@ -65,7 +109,7 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput){
  const sample=(s0:number,s1:number)=>{const out:number[]=[],n=Math.max(2,Math.ceil((s1-s0)/.15));
   for(let k=0;k<=n;k++)for(const t of [.2,.35,.5,.65,.8]){const p=f.at(Math.max(0,Math.min(f.length,s0+(s1-s0)*k/n)),t);out.push(g.heightAt(p[0],p[1]));}return out;};
  const top=(s0:number,s1:number)=>Math.max(...sample(s0,s1)),low=(s0:number,s1:number)=>Math.min(...sample(s0,s1));
- const treads=layTreads(f.length,top);
+ const treads=input.plan?input.plan.treads.map(t=>({...t})):layTreads(f.length,top);
  const box=(s0:number,s1:number,t0:number,t1:number,y0:number,y1:number,col:Rgb)=>{
   const sm=(s0+s1)/2,tm=(t0+t1)/2,c=f.at(sm,tm),w=f.width(sm),ax=unit([f.at(s1,tm)[0]-f.at(s0,tm)[0],0,f.at(s1,tm)[1]-f.at(s0,tm)[1]]),az=unit([f.at(sm,t1)[0]-f.at(sm,t0)[0],0,f.at(sm,t1)[1]-f.at(sm,t0)[1]]);
   obox(paint,[c[0],(y0+y1)/2,c[1]],ax,up,az,[(s1-s0)/2,(y1-y0)/2,(t1-t0)*w/2],col);
@@ -95,7 +139,7 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput){
  // the cheek walls along both edges: from under the tread to the handrail or the ground beside it, whichever is higher (ASSUMED 0.4 m thick);
  // on the west, only where the mall's wall does not take the edge
  for(const tr of treads)for(const [t0,t1] of [[0,.03],[.97,1]] as [number,number][]){if(t0===0&&tr.s0>=w0-1e-9&&tr.s1<=w1+1e-9)continue;let gy=-Infinity;
-  for(let k=0;k<=4;k++){const p=f.at(tr.s0+(tr.s1-tr.s0)*k/4,(t0+t1)/2),q=f.at(tr.s0+(tr.s1-tr.s0)*k/4,t0<.5?0:1);gy=Math.max(gy,g.heightAt(p[0],p[1]),g.heightAt(q[0],q[1]));}
+  for(let k=0;k<=4;k++){const sk=tr.s0+(tr.s1-tr.s0)*k/4,o=(STEPS_CUTTING.margin+1.7)/f.width(sk),p=f.at(sk,(t0+t1)/2),q=f.at(sk,t0<.5?0:1),r=f.at(sk,t0<.5?-o:1+o);gy=Math.max(gy,g.heightAt(p[0],p[1]),g.heightAt(q[0],q[1]),input.plan?g.heightAt(r[0],r[1]):-Infinity);}
   box(tr.s0,tr.s1,t0,t1,low(tr.s0,tr.s1)-.3,Math.max(tr.y+1.1,gy+.15),C(STEPS_COLOURS.stone));}
  // the plinths: along either edge band, wherever the ground stands above the tread, a stone plinth 5 cm over it
  const plinths:{s0:number;s1:number;t0:number;t1:number;y:number}[]=[];

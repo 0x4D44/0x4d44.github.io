@@ -354,6 +354,20 @@ test('the Balmoral roofline: a gable or a stack at least every third bay along t
  for(let i=1;i<big.length;i++)if(!(big[i-1]<st&&big[i]>st))assert.ok(big[i]-big[i-1]<=3*BALMORAL_LEVELS.bay+.5,`a ${(big[i]-big[i-1]).toFixed(1)} m run without a gable or stack at ${big[i-1].toFixed(1)} m along the front`);
  assert.ok(big[0]<3*BALMORAL_LEVELS.bay&&big.at(-1)!>bl-3*BALMORAL_LEVELS.bay,'from one end of the front to the other');
 });
+test('the Waverley Steps fall in full flights from the head landing, the handrails of every flight in sight of the frozen head-landing eye (R-wv1-d2), the ground cut below them',()=>{
+ const st=frontageOf().steps,treads=st.treads as {s0:number;s1:number;y:number;flight:boolean}[],g=realScene().terrain;
+ const eye={s:.3,y:17.543};// tools/tests/frozen-waverley-cameras.json wv-waverley-steps: 1.6 m over the head landing at s 0.3
+ assert.ok(Math.abs(treads[0].y+1.6-eye.y)<.005,`the head landing at ${treads[0].y.toFixed(3)} keeps the frozen eye 1.6 m over it`);
+ const flights=st.flights as {s0:number;s1:number;y0:number;y1:number}[];
+ assert.ok(flights[0].s0<=4,`the first flight starts ${flights[0].s0.toFixed(1)} m from Princes Street`);
+ for(const [k,fl] of flights.entries()){if(k<flights.length-1)assert.ok(Math.round((fl.y0-fl.y1)/.17)>=10,`flight ${k} has ${((fl.y0-fl.y1)/.17).toFixed(1)} risers`);
+  // the escalator handrail (1 m over the pitch line) at mid-flight: the sight line from the eye to it clears every tread before it
+  const s=(fl.s0+fl.s1)/2,y=(fl.y0+fl.y1)/2+1,line=(q:number)=>eye.y+(y-eye.y)*(q-eye.s)/(s-eye.s);
+  for(const t of treads)for(const q of [t.s0,t.s1])if(q>eye.s+.5&&q<s-.2)assert.ok(line(q)>t.y,`flight ${k} handrail (s ${s.toFixed(1)}) hidden behind the tread at s ${q.toFixed(1)}`);}
+ // the drawn ground is cut below the treads along the walking line, so nothing stands above them there
+ for(const t of treads)for(const tt of [.1,.5,.9]){const p=st.frame.at((t.s0+t.s1)/2,tt);assert.ok(g.heightAt(p[0],p[1])<=t.y+.005,`ground over the tread at s ${t.s0.toFixed(1)}`);}
+});
+
 test('the Waverley Steps: the mall wall closes the west side up to the canopy, no ground shows above a tread, and the trees are round tubes',()=>{
  const st=frontageOf().steps,f=st.frame,g=realScene().terrain,ring=ringOf(extra.waverleySteps.ring),mall=ringOf(extra.princesMall.ring),body=ringOf(extra.balmoralBody.ring);
  // R-wv1-d2: the mall's clad wall rises from the steps to the canopy along the whole edge the cover shares with the mall's OSM outline

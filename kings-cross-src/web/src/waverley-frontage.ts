@@ -13,7 +13,8 @@ import type {ClockDial} from './clocks.ts';
 import {BALMORAL_COLOURS,BALMORAL_LEVELS,balmoralBody,balmoralFacadeTexture,balmoralTower,balmoralTowerTexture,towerFrame} from './waverley-frontage-balmoral.ts';
 import {northBridge,waverleyBridge} from './waverley-frontage-bridges.ts';
 import {princesMall} from './waverley-frontage-mall.ts';
-import {waverleySteps} from './waverley-frontage-steps.ts';
+import {waverleySteps,waverleyStepsPlan} from './waverley-frontage-steps.ts';
+import type {StepsPlan} from './waverley-frontage-steps.ts';
 import data from './data/waverley-frontage.json' with {type:'json'};
 import extra from './data/waverley-frontage-extra.json' with {type:'json'};
 export const WAVERLEY_FRONTAGE_HEIGHTS={balmoral:58,clockDiameter:3.2} as const;
@@ -28,7 +29,11 @@ export const WAVERLEY_FRONTAGE_SOURCES={
 export const WAVERLEY_FRONTAGE_OMIT_IDS=[data.balmoral.id,extra.balmoralBody.id,extra.princesMall.id];
 const ringOf=(p:number[][]):Pt[]=>p.map(q=>[q[0],q[1]]);
 export interface WaverleyFrontage {group:THREE.Group;stats:{drawCalls:number;triangles:number};omitBuildingIds:string[];dispose():void}
-export function buildWaverleyFrontage(ground:Pick<Terrain,'heightAt'|'rangeUnder'>,contextTerrain:Pick<Terrain,'heightAt'>=ground):WaverleyFrontage{
+/** The Waverley Steps' plan over the uncut ground: the scene cuts its drawn ground below it (stepsCutting) and passes it back here. */
+export const waverleyFrontageStepsPlan=(ground:Pick<Terrain,'heightAt'|'rangeUnder'>):StepsPlan|null=>waverleyStepsPlan(ringOf(extra.waverleySteps.ring),ground);
+export function buildWaverleyFrontage(ground:Pick<Terrain,'heightAt'|'rangeUnder'>,contextTerrain:Pick<Terrain,'heightAt'>=ground,stepsPlan:StepsPlan|null=null):WaverleyFrontage{
+ // the hotel and the mall stand on the ground as it was before the steps' cutting went in beside (and 1.5 m under) them
+ const uncut=stepsPlan?.uncut??ground;
  const group=new THREE.Group();group.name='waverley-frontage';const stats={drawCalls:0,triangles:0};
  const ownedGeometries:THREE.BufferGeometry[]=[],ownedMaterials:THREE.Material[]=[],ownedTextures:THREE.Texture[]=[];
  const add=(b:Batch,m:THREE.Material,name:string)=>{if(!b.triangles)return;const g=b.build(),mesh=new THREE.Mesh(g,m);mesh.name=name;group.add(mesh);ownedGeometries.push(g);stats.drawCalls++;stats.triangles+=b.triangles;return g;};
@@ -44,11 +49,11 @@ export function buildWaverleyFrontage(ground:Pick<Terrain,'heightAt'|'rangeUnder
  const north=northBridge(paint,{ring:nb,deck:northDeck,ground:r=>ground.rangeUnder(r,2).min,seatTop:ground.rangeUnder(seat,4).min+extra.northBridgePierSeat.height});
  const waverley=waverleyBridge(paint,{ring:wb,deck:deckOf(wb),columns:extra.waverleyBridgeColumns,ground:(x,z)=>ground.heightAt(x,z)});
  const mallRing=ringOf(extra.princesMall.ring),mallNorth=[...mallRing].sort((a,b)=>a[1]-b[1])[0];
- const mall=princesMall(paint,{ring:mallRing,holes:extra.princesMall.holes.map(ringOf),roof:contextTerrain.heightAt(...mallNorth),foot:ground.rangeUnder(mallRing,4).min-.15});
- const steps=waverleySteps(paint,glass,{ring:ringOf(extra.waverleySteps.ring),ground,mall:mallRing});
+ const mall=princesMall(paint,{ring:mallRing,holes:extra.princesMall.holes.map(ringOf),roof:contextTerrain.heightAt(...mallNorth),foot:uncut.rangeUnder(mallRing,4).min-.15});
+ const steps=waverleySteps(paint,glass,{ring:ringOf(extra.waverleySteps.ring),ground,mall:mallRing,plan:stepsPlan});
  // the Balmoral: P is the street at the tower's north corner, the body stands on the lowest ground under its outline (as the city's blocks do)
  const tr=ringOf(data.balmoral.ring),body=ringOf(extra.balmoralBody.ring),northCorner=[...tr].sort((a,b)=>a[1]-b[1])[0],P=ground.heightAt(...northCorner);
- const input={towerRing:tr,bodyRing:body,P,foot:ground.rangeUnder(body,4).min-.15};
+ const input={towerRing:tr,bodyRing:body,P,foot:uncut.rangeUnder(body,4).min-.15};
  const batches={facade,tower,paint,spire,dial};
  const frame=balmoralTower(batches,input,data.balmoral.clockDiameter/2);
  const hotel=balmoralBody(batches,input,frame);

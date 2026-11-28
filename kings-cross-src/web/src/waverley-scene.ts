@@ -20,7 +20,8 @@ import {WAVERLEY_LEVELS,meshAdder} from './waverley-mesh.ts';
 import {RAILWAY_OVERLAP_TOLERANCE,addTrackLines,lineSegments,stationGround,stationRailwayFootprint,stationRailwayIntrusions,stationTrackCurves,stationTrackSegments} from './station-railway.ts';
 import type {TrackSegment} from './station-railway.ts';
 import {buildWaverleyStation,WAVERLEY_STATION_ROOF_ID,WAVERLEY_STATION_OMIT_IDS} from './waverley-station.ts';
-import {buildWaverleyFrontage,WAVERLEY_FRONTAGE_OMIT_IDS} from './waverley-frontage.ts';
+import {buildWaverleyFrontage,waverleyFrontageStepsPlan,WAVERLEY_FRONTAGE_OMIT_IDS} from './waverley-frontage.ts';
+import {stepsCutting} from './waverley-frontage-steps.ts';
 import {buildWaverleyCity,buildWaverleyCityLandmarks,WAVERLEY_CITY_OMIT_IDS} from './waverley-city.ts';
 import {addWaverleyLights} from './station-weather.ts';
 export {polygonSurface} from './waverley-mesh.ts';
@@ -83,12 +84,14 @@ export function buildWaverleyScene(options:WaverleyOptions={}):WaverleyScene {
  const stats={triangles:0,drawCalls:0,platforms:data.platforms.length,buildings:data.buildings.length,roofs:data.roofs.length,sleepers:0};
  const add=meshAdder(stats,geometries);
  // This source extent is in whole 16 m blocks, not necessarily whole KX 64 m blocks.
- const tm=buildTerrainMesh(field,{maxLeaf:16,tolerance:()=>.08});
+ const landmarks=!options.data;
+ // the Waverley Steps' cutting (waverley-frontage-steps.ts): planned over the uncut ground, then cut into the drawn ground
+ const uncut=buildTerrainMesh(field,{maxLeaf:16,tolerance:()=>.08}),stepsPlan=landmarks?waverleyFrontageStepsPlan(overMesh(field,uncut)):null;
+ const tm=stepsPlan?buildTerrainMesh(stepsCutting(field,stepsPlan),{maxLeaf:16,tolerance:()=>.08}):uncut;
  const ground=overMesh(field,tm);
  // The elements, each in its own file. They are built in this order (city, then ground and track, station, frontage, city landmarks) so
  // that their materials keep the order, and so the draw order, they had when all of this was one function; the scene graph keeps its old order.
  // Elements draw their own replacements of mapped city blocks; the synthetic-data path (tests) draws no landmarks.
- const landmarks=!options.data;
  // City blocks standing on the track or a platform are not drawn (waverleyRailwayIntrusions), whatever the data.
  const city=buildWaverleyCity(data,ground,{omitBuildingIds:[...landmarks?[...WAVERLEY_STATION_OMIT_IDS,...WAVERLEY_FRONTAGE_OMIT_IDS,...WAVERLEY_CITY_OMIT_IDS]:[],...waverleyRailwayIntrusions(data)]});
  const terrain=new THREE.Group(),track=new THREE.Group(),buildings=new THREE.Group();
@@ -115,7 +118,7 @@ export function buildWaverleyScene(options:WaverleyOptions={}):WaverleyScene {
  const parts={terrain,track,platforms:station.platforms,roof:station.roof,buildings};
  for(const [key,value]of Object.entries(parts)){value.name=`waverley-${key}`;group.add(value);}
  parts.roof.visible=options.roofVisible!==false;parts.buildings.visible=options.cityVisible!==false;
- const frontage=landmarks?buildWaverleyFrontage(ground,contextTerrain):undefined;
+ const frontage=landmarks?buildWaverleyFrontage(ground,contextTerrain,stepsPlan):undefined;
  const cityLandmarks=landmarks?buildWaverleyCityLandmarks(ground):undefined;
  const elements=[station,city,frontage,cityLandmarks].filter(e=>e!==undefined);
  for(const e of [city,frontage,cityLandmarks])if(e)parts.buildings.add(e.group);
