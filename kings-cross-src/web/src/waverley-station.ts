@@ -11,12 +11,12 @@ import {stationTexture,WAVERLEY_STATION_TEXTURES} from './waverley-station-textu
 import {addRoofSheen,convexHull,ridgeRoofBatches,WAVERLEY_GLAZING_MILK,WAVERLEY_ROOF_PROFILE,WAVERLEY_ROOF_SHEEN} from './waverley-roof.ts';
 import frontage from './data/waverley-frontage.json' with {type:'json'};
 import {WAVERLEY_LEVELS,fillSurface,meshAdder} from './waverley-mesh.ts';
-import {paintMaterial,waverleyOpenPlatformLamps,waverleyRailPieces,waverleyStationPlan,waverleyStructureBatches,WAVERLEY_STRUCTURE} from './waverley-station-structure.ts';
+import {deckFootprints,paintMaterial,waverleyOpenPlatformLamps,waverleyRailPieces,waverleyStationPlan,waverleyStructureBatches,WAVERLEY_STRUCTURE} from './waverley-station-structure.ts';
 import {boardMaterial,globeMaterial,lightClusterPools,waverleyFurnitureBatches,waverleyFurniturePlan} from './waverley-furniture.ts';
 import {lightOpenPlatformPaving} from './station-lamps.ts';
 import {centralBlockBatches,concourseUnitBatches,shopfrontPools,WAVERLEY_BLOCK_HEIGHT,WAVERLEY_CENTRAL_BLOCK_ID,WAVERLEY_CONCOURSE_UNIT_IDS} from './waverley-station-block.ts';
 import {bookingHallBatches,bookingHallGlassTexture,bookingHallWell} from './waverley-booking-hall.ts';
-import {addWaverleyFootbridges,waverleyBridgeDeck} from './waverley-footbridges.ts';
+import {addWaverleyFootbridges,waverleyBridgeDeck,WAVERLEY_ENCLOSED_SPAN,WAVERLEY_FOOTBRIDGE,WAVERLEY_FOOTBRIDGE_DECKS,WAVERLEY_FOOTBRIDGE_SHAFTS,WAVERLEY_FOOTBRIDGE_STAIR} from './waverley-footbridges.ts';
 import {southWallBatches} from './waverley-south-wall.ts';
 
 /** The mapped Waverley station roof (OSM relation/240040): drawn as the ridge-and-furrow shed, and flattened under by waverley-scene.ts. */
@@ -60,6 +60,10 @@ export interface WaverleyStation {
  omitBuildingIds:string[];
  dispose():void;
 }
+/** The footbridges' plan footprints (waverley-footbridges.ts: decks, the stair, the enclosed span, the shafts), which the roof's columns and
+ *  platform girders keep clear of (waverley-station-structure.ts). */
+export const WAVERLEY_FOOTBRIDGE_FOOTPRINTS:readonly (readonly Pt[])[]=[...WAVERLEY_FOOTBRIDGE_DECKS.flatMap(d=>deckFootprints(d.path,d.width)),...deckFootprints(WAVERLEY_FOOTBRIDGE_STAIR.path,WAVERLEY_FOOTBRIDGE.spur),
+ WAVERLEY_ENCLOSED_SPAN.ring,...WAVERLEY_FOOTBRIDGE_SHAFTS.map(({at:[x,z]}):Pt[]=>{const h=WAVERLEY_FOOTBRIDGE.shaftHalf;return [[x-h,z-h],[x+h,z-h],[x+h,z+h],[x-h,z+h]];})];
 /** `context`: the unwarped DTM, for Waverley Bridge's drawn deck where the ramps leave it (waverley-footbridges.ts). */
 export function buildWaverleyStation(data:Pick<WaverleyData,'platforms'|'roofs'|'rails'|'buildings'>,ground:Pick<Terrain,'rangeUnder'>&Partial<Pick<Terrain,'heightAt'>>,context?:Pick<Terrain,'heightAt'>):WaverleyStation {
  const platforms=new THREE.Group(),roofGroup=new THREE.Group();platforms.name='waverley-platforms';roofGroup.name='waverley-roof';
@@ -81,11 +85,11 @@ export function buildWaverleyStation(data:Pick<WaverleyData,'platforms'|'roofs'|
  // them. Use the drawn roof's pitch and phase rather than a second profile.
  cassettes.userData.snowRidges=new THREE.Vector2(WAVERLEY_ROOF_PROFILE.pitch,WAVERLEY_ROOF_PROFILE.phase);
  const block=data.buildings.find(b=>b.id===WAVERLEY_CENTRAL_BLOCK_ID);
- const stationRoof=waverleyStationRoof(data.roofs.find(r=>r.id===WAVERLEY_STATION_ROOF_ID)),plan=waverleyStationPlan(data,stationRoof,WAVERLEY_ROOF_CUTOUTS);
+ const stationRoof=waverleyStationRoof(data.roofs.find(r=>r.id===WAVERLEY_STATION_ROOF_ID)),plan=waverleyStationPlan(data,stationRoof,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_FOOTBRIDGE_FOOTPRINTS);
  // S4 fit-out (waverley-furniture.ts): its pendant clusters replace the structure's single lamps (same places, same night heads); its benches join the structure's.
  // The block (three storeys, waverley-station-block.ts) stands above the glazing round the roof's hole, so the hole takes no valance.
  const fit=waverleyFurniturePlan(plan,waverleyRailPieces(data)),fitted=waverleyFurnitureBatches(fit),structure=waverleyStructureBatches({...plan,...(block?{holes:[]}:{}),lamps:[],benches:[...plan.benches,...fit.benches]});
- structure.fittings.append(fitted.fittings);structure.ironwork.append(fitted.overhead);
+ structure.fittings.append(fitted.fittings);structure.ironwork.append(fitted.overhead);structure.ironwork.append(structure.secondary);
  roofGroup.userData.platformLampHeads=plan.lamps.flatMap(p=>[p.x,WAVERLEY_LEVELS.platform+WAVERLEY_STRUCTURE.lampRim-.02,p.z]);
  const openPlatformLamps=waverleyOpenPlatformLamps(plan);
  roofGroup.userData.openPlatformLamps=openPlatformLamps;

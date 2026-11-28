@@ -45,7 +45,7 @@ export const WAVERLEY_FURNITURE={
  /** Envelope half-width of a train from the track centre line (the W1 test figure, furniture.ts FIGURES.trackProbe). ASSUMED. */
  envelope:1.7,
 } as const;
-export const WAVERLEY_FURNITURE_PAINT={tray:0x8d9396,shade:0xc3c8cb,rod:0x5d6266,globe:0xf6f1df,screen:0x16181a,kiosk:0xd8ccb2,fascia:0x1f3f73,frame:0x2d5aa0,glass:0x3e505b,door:0x22344f,gate:0x9aa1a6,gateTop:0x2b2e31} as const;
+export const WAVERLEY_FURNITURE_PAINT={tray:WAVERLEY_PAINT.iron,shade:0xc3c8cb,rod:0x5d6266,globe:0xf6f1df,screen:0x16181a,kiosk:0xd8ccb2,fascia:0x1f3f73,frame:0x2d5aa0,glass:0x3e505b,door:0x22344f,gate:0x9aa1a6,gateTop:0x2b2e31} as const;
 
 export interface WaverleyCluster {x:number;z:number;rotY:number;ref:string;heads:Pt[]}
 export interface WaverleyFurniturePlan {

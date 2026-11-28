@@ -4,15 +4,16 @@ import * as THREE from 'three';
 import type {Pt} from '../../core/geo.ts';
 import {unpackWaverleyScene} from '../../core/waverley-data.ts';
 import dataFile from '../src/data/waverley-scene.json' with {type:'json'};
-import {buildWaverleyStation,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_ROOF_EXTENSION,WAVERLEY_STATION_OMIT_IDS,WAVERLEY_STATION_ROOF_ID,waverleyRoofOutline,waverleyStationRoof} from '../src/waverley-station.ts';
+import {buildWaverleyStation,WAVERLEY_FOOTBRIDGE_FOOTPRINTS,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_ROOF_EXTENSION,WAVERLEY_STATION_OMIT_IDS,WAVERLEY_STATION_ROOF_ID,waverleyRoofOutline,waverleyStationRoof} from '../src/waverley-station.ts';
 import {waverleyRailPieces,waverleyStationPlan,waverleyStructureBatches,WAVERLEY_EDGE_BANDS,WAVERLEY_STRUCTURE} from '../src/waverley-station-structure.ts';
 import {WAVERLEY_STATION_TEXTURES} from '../src/waverley-station-textures.ts';
 import {centralBlockBatches,WAVERLEY_BLOCK,WAVERLEY_BLOCK_HEIGHT,WAVERLEY_CENTRAL_BLOCK_ID,WAVERLEY_CONCOURSE_UNIT_IDS} from '../src/waverley-station-block.ts';
 import {bookingHallWell} from '../src/waverley-booking-hall.ts';
 import {ridgeRoofBatches,roofHeight,WAVERLEY_ROOF_BANDS,WAVERLEY_ROOF_PROFILE,WAVERLEY_ROOF_STRIP_LIFT} from '../src/waverley-roof.ts';
 import {WAVERLEY_LEVELS} from '../src/waverley-mesh.ts';
+import {WAVERLEY_FOOTBRIDGE,WAVERLEY_FOOTBRIDGE_DECKS} from '../src/waverley-footbridges.ts';
 
-const data=unpackWaverleyScene(dataFile as never),mapped=data.roofs.find(r=>r.id===WAVERLEY_STATION_ROOF_ID)!,roof=waverleyStationRoof(mapped)!,plan=waverleyStationPlan(data,roof,WAVERLEY_ROOF_CUTOUTS),tracks=waverleyRailPieces(data);
+const data=unpackWaverleyScene(dataFile as never),mapped=data.roofs.find(r=>r.id===WAVERLEY_STATION_ROOF_ID)!,roof=waverleyStationRoof(mapped)!,plan=waverleyStationPlan(data,roof,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_FOOTBRIDGE_FOOTPRINTS),tracks=waverleyRailPieces(data);
 const flat={rangeUnder:()=>({min:WAVERLEY_LEVELS.ground,max:WAVERLEY_LEVELS.ground,mean:WAVERLEY_LEVELS.ground})};
 /** A train's half-width from the track centre line, metres: the KX figure for a platform face (furniture.ts FIGURES.trackProbe), ASSUMED. */
 const ENVELOPE_HALF=1.7;
@@ -323,4 +324,32 @@ test('W1 roof round 3: from wv-waverley-bridge-east every purlin a pixel sees ha
  }
  assert.ok(seen>10,`${seen} pixels see roof steel`);
  s.dispose();
+});
+
+test('W3 roof columns, platform girders and pendants stand clear of every footbridge deck (R-wv1-d)',()=>{
+ // Each deck as its centre line and half-width, straight from waverley-footbridges.ts. A column (out to its capital's leaves) must not reach
+ // into a deck's footprint: the deck and its 1.6 m lattice (4.8-6.4 m) are under the column's 6.55 m head, so any overlap in plan is a clash.
+ const S=WAVERLEY_STRUCTURE,F=WAVERLEY_FOOTBRIDGE,reach=S.capitalRadius+S.leafOut+S.curl;
+ const decks=WAVERLEY_FOOTBRIDGE_DECKS.flatMap(d=>d.path.slice(1).map((b,i):{seg:[Pt,Pt];half:number;id:string}=>({seg:[d.path[i],b],half:d.width/2,id:d.id})));
+ for(const c of plan.columns)for(const d of decks){const g=segDist([c.x,c.z],d.seg);assert.ok(g>=d.half+reach,`column ${c.ref} at ${c.x.toFixed(1)},${c.z.toFixed(1)} is ${(g-d.half).toFixed(2)} m from ${d.id}'s deck edge`);}
+ // A platform girder (and the tray and pendant cluster hung from it, 5.55 m and 4.0-4.5 m up, in the deck's lattice) never passes over a deck.
+ for(const [a,b]of plan.spans)for(let k=0;k<=20;k++){const p:Pt=[a[0]+(b[0]-a[0])*k/20,a[1]+(b[1]-a[1])*k/20];for(const d of decks)assert.ok(segDist(p,d.seg)>=d.half,`span ${a.map(v=>v.toFixed(1))} -> ${b.map(v=>v.toFixed(1))} passes over ${d.id}`);}
+ for(const l of plan.lamps)for(const d of decks)assert.ok(segDist([l.x,l.z],d.seg)>=d.half+F.spur/2,`pendants at ${l.x.toFixed(1)},${l.z.toFixed(1)} under ${d.id}`);
+ // The main bridge does cross platforms under the roof: without the footprints some column would stand in it.
+ const bare=waverleyStationPlan(data,roof,WAVERLEY_ROOF_CUTOUTS);
+ assert.ok(bare.columns.some(c=>decks.some(d=>segDist([c.x,c.z],d.seg)<d.half+reach)),'the test sees the clash it guards');
+});
+
+test('W3 S2: secondary steel under the glazing in every bay, bunched capitals and banded pedestals (R-wv1-b, b3)',()=>{
+ const S=WAVERLEY_STRUCTURE,{secondary}=waverleyStructureBatches(plan);
+ // Ties and king posts: two double-faced quads a rafter pair (8 triangles); the purlins come on top.
+ assert.ok(secondary.triangles>plan.purlins.length*8,`${secondary.triangles} secondary triangles for ${plan.purlins.length} rafter pairs`);
+ for(let i=0;i<secondary.positions.length;i+=3){const x=secondary.positions[i],y=secondary.positions[i+1];
+  assert.ok(y>=S.gutterGirderTop-S.tieDrop-1e-6&&y<roofHeight(x)-S.rafterGap,`secondary steel at ${y.toFixed(2)} m, between the ties and the glass`);
+  assert.ok(y>WAVERLEY_LEVELS.platform+ENVELOPE_TOP,'above every train');}
+ const c=plan.columns[0],{fittings}=waverleyStructureBatches({...plan,signs:[],screens:[],benches:[],railings:[],offices:[],columns:[c]});
+ const rs:number[]=[];for(let i=0;i<fittings.positions.length;i+=3)rs.push(Math.hypot(fittings.positions[i]-c.x,fittings.positions[i+2]-c.z));
+ const near=(r:number)=>rs.some(v=>Math.abs(v-r)<1e-6);
+ assert.ok(near(S.pedestalRadius+S.plinthOut)&&near(S.pedestalRadius+S.bandOut)&&near(S.pedestalRadius+S.corniceOut),'plinth, gilt band and cornice');
+ assert.ok(near(S.shaftRadius+S.lowLeafOut)&&near(S.capitalRadius+S.leafOut+S.curl),'a lower row of leaves and curled upper tips');
 });
