@@ -72,15 +72,18 @@ export const CASTLE_CRAG={box:[-760,-520,270,448],edgeDrop:4,height:24,jitter:8,
   *  the first `scrubRows` rows and only where the surface faces up (normal y over `scrubUp`), never on a face or a run's end; the face
   *  rows at and below the rim banded `band` darker on alternate rows and `joint` either way per 3 m section (vertical joints); the
   *  top row `lift` m over the ground at the wall's face. ASSUMED. */
- scrubRows:1,scrubUp:.55,band:.78,lift:.3} as const;
+ scrubRows:1,scrubUp:.55,band:.78,lift:.3,
+ /** round 4 (scorer: the Calton crag's foot a dark jagged line from above): the last `footRows` profile rows take `footTone`, the
+  *  ground's scrub colour (waverley-city-ground.ts GROUND_COLOURS.scrub), so the face's foot blends into the slope it sinks into. */
+ footRows:0,footTone:'#45502c'} as const;
 type CragForm={box:readonly number[];edgeDrop:number;height:number;jitter:number;ledgeFall:number;lean:number;sink:number;reach:number;floor:number;
- rough:number;tones:readonly string[];scrubTone:string;face:number;joint:number;scrub:number;minRun:number;fall:number;bump:number;scrubRows:number;scrubUp:number;band:number;lift:number};
+ rough:number;tones:readonly string[];scrubTone:string;face:number;joint:number;scrub:number;minRun:number;fall:number;bump:number;scrubRows:number;scrubUp:number;band:number;lift:number;footRows:number;footTone:string};
 /** ASSUMED Salisbury-style crag under the Governor's House (wave 3, R-wv3-d, -d2: the Calton Craigs' dark red-brown andesite under the
  *  Old Calton Jail, a broken top and dense scrub on its ledges, where the 16 m DTM draws a smooth 50 degree brown ramp). The CASTLE_CRAG
  *  section along the crest line: each `step` m from x `from` to `to`, the crest the last point south of `north` (z) before the ground
  *  falls `edgeDrop` m in the next 10 m; the face out to the south. Only inside `box` (x0 x1 z0 z1); red-brown tones, more scrub. */
 export const CALTON_CRAG={...CASTLE_CRAG,box:[262,356,-160,-100],from:264,to:354,step:3,north:-160,height:12,jitter:7,reach:24,floor:2,ledgeFall:.4,
- tones:['#4a3d34','#52443a','#3f352e','#574a3e','#463b33'] as const,scrubTone:'#2f3b1f',scrub:.75,smooth:3,scrubRows:2,lift:-.25,rough:.4} as const;
+ tones:['#4a3d34','#52443a','#3f352e','#574a3e','#463b33'] as const,scrubTone:'#2f3b1f',scrub:.75,smooth:3,scrubRows:2,lift:-.25,rough:.4,footRows:2} as const;
 
 type Ground=Pick<Terrain,'heightAt'|'rangeUnder'>;
 interface Area {id:string;outer:Pt[];height:number;minHeight:number}
@@ -282,6 +285,7 @@ function grid(b:Batch,G:V3[][],o:Pt,C:CragForm):void{
   let n:V3=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];if(n[0]*o[0]+n[1]*.3+n[2]*o[1]<0)n=[-n[0],-n[1],-n[2]];let l=Math.hypot(...n)||1;
   const w=G[i][k],q=(s:number)=>(cragHash(Math.round(w[0]*2),Math.round(w[2]*2),s)-.5)*2*C.bump;n=[n[0]/l+q(31),n[1]/l+q(32)*.5,n[2]/l+q(33)];l=Math.hypot(...n)||1;return [n[0]/l,n[1]/l,n[2]/l];};
  const colour=(i:number,k:number):[number,number,number]=>{const v=G[i][k],t=C.tones[Math.floor(cragHash(Math.round(v[0]),Math.round(v[2]),k)*C.tones.length)];
+  if(k>=K-C.footRows)return rgb(C.footTone);
   if(k<=C.scrubRows&&N[i][k][1]>C.scrubUp&&cragHash(Math.round(v[0]/4),Math.round(v[2]/4),21)<C.scrub)return rgb(C.scrubTone);
   const joint=1+C.joint*(2*cragHash(Math.round(v[0]/3),Math.round(v[2]/3),22)-1),band=k>=2&&k%2===0?C.band:1;
   return rgb(t,k<=1?1:C.face*joint*band*(1-C.fall*Math.max(0,k-2)));};
