@@ -194,5 +194,19 @@
     "fov": 45,
     "near": 0.1,
     "source": "R-nw-i (John Lucas, Red signals at Edinburgh Waverley): west end of platform 6, eye 1.6 m above the deck, looking east at running signal E456 with the east roof pendants in view"
+  },
+  "wv-footbridge-p11": {
+    "pos": [
+      73.5,
+      2.515,
+      21.2
+    ],
+    "target": [
+      100,
+      5.5,
+      14.22
+    ],
+    "fov": 60,
+    "source": "R-wv1-d (Christine Johnstone 2010, footbridge between platforms 11 and 10; geotag 55.95176 N, 3.18901 W): OSM platform 11 centreline at x 73.5 (on the line of wv-platform-11-east, 1.7 m east of the roof column at x 71.8), eye 1.6 m above the ASSUMED 0.915 m deck, looking east along the platform under the main footbridge (OSM way/233937572, crossing platform 11 at x 83) with the south wall on the right, as the photo does"
   }
 }
