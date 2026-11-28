@@ -26,7 +26,8 @@ test('S5 wave 3: the block\'s roof is hipped slate round a lead deck, the lanter
  }
  assert.ok(slopes>=20,`${slopes} sloped slate triangles at ${WAVERLEY_BLOCK.roofPitch} degrees`);
  const ys=top.positions.filter((_,i)=>i%3===1),ridge=Math.max(...ys);
- assert.ok(ridge>WAVERLEY_BLOCK_HEIGHT+2.5&&ridge<=WAVERLEY_BLOCK_HEIGHT+.03+WAVERLEY_BLOCK.roofRise+1e-9,`ridges at ${ridge.toFixed(2)} m`);
+ // Low (round 2: the 3.4 m ridges hid North Bridge's arch and the glazing behind): about a metre over the eaves.
+ assert.ok(ridge>WAVERLEY_BLOCK_HEIGHT+.7&&ridge<=WAVERLEY_BLOCK_HEIGHT+.03+WAVERLEY_BLOCK.roofRise+1e-9&&WAVERLEY_BLOCK.roofRise<=1.2,`ridges at ${ridge.toFixed(2)} m`);
  assert.ok(Math.min(...ys)>=WAVERLEY_BLOCK_HEIGHT,'the eaves stand on the walls');
  assert.ok(deck>0,'a flat lead deck round the well');
  // The ridges stay clear of the well: nothing of the roof over it.
@@ -49,6 +50,12 @@ test('S5 wave 3: the block\'s elevations carry entrances, sills, hoods, a frieze
  for(const [i,f]of WAVERLEY_BLOCK.storeys.map((_,i)=>[i,WAVERLEY_BLOCK.storeys.slice(0,i).reduce((a,b)=>a+b,0)]))
   assert.ok(yDressing.has(Math.round((f+WAVERLEY_BLOCK.sills[i])*100)),`sills on storey ${i}`);
  assert.ok(panes>=40,`${panes} windows`);
+ // Every entrance has its paned leaf and fanlight (round 2: flat black rectangles).
+ for(let v=0;v<stone.count;v+=4)if(same(stone.colors.slice(v*3,v*3+3),doorway)){
+  const c=[0,1,2,3].map(k=>stone.positions.slice((v+k)*3,(v+k)*3+3)).reduce((a,p)=>a.map((x,i)=>x+p[i]!/4),[0,0,0]);
+  let near=0;for(let w=0;w<windows.count;w++)if(Math.hypot(windows.positions[w*3]!-c[0]!,windows.positions[w*3+2]!-c[2]!)<1.2&&windows.positions[w*3+1]!<WAVERLEY_BLOCK.doorTop+.1)near++;
+  assert.ok(near>=8,`a leaf and a fanlight in the entrance at ${c.map(x=>x.toFixed(1))}`);
+ }
 });
 
 test('S5 wave 3: the hall has a coffered ring at the dome\'s rim, iron under its laylights and globe pendants, not boxes',()=>{
@@ -132,4 +139,19 @@ test('S5 wave 3: from the platform 11 eye the concourse shopfronts are seen, not
   const hit=r.intersectObjects(meshes,false).find(h=>h.object.name!=='waverley-shop-pools');if(hit?.object===trim)seen++;}
  assert.ok(seen>=3,`${seen} of 4 rays meet the shopfronts`);
  s.dispose();
+});
+
+test('S5 wave 3: under the bridge deck that crosses the block the roof stays flat, so no ridge shows through the road',async()=>{
+ const {buildWaverleyScene}=await import('../src/waverley-scene.ts');const scene=buildWaverleyScene({lighting:false});scene.group.updateMatrixWorld(true);
+ const top=scene.group.getObjectByName('waverley-central-block-top') as THREE.Mesh,deck=scene.group.getObjectByName('waverley-bridge-decks') as THREE.Mesh;
+ const o=block.outer,ring=[o[0]!,o[1]!,o[3]!];// the roof's own frame: from the south-west corner, t to the north-west, s to the south-east
+ const T=[ring[1]![0]-ring[0]![0],ring[1]![1]-ring[0]![1]],S=[ring[2]![0]-ring[0]![0],ring[2]![1]-ring[0]![1]],lt=Math.hypot(T[0]!,T[1]!),ls=Math.hypot(S[0]!,S[1]!);
+ let crossed=0;
+ for(let s=1;s<ls;s+=1.5)for(let t=1;t<lt;t+=1.5){
+  const x=ring[0]![0]+S[0]!/ls*s+T[0]!/lt*t,z=ring[0]![1]+S[1]!/ls*s+T[1]!/lt*t,ray=new THREE.Raycaster(new THREE.Vector3(x,80,z),new THREE.Vector3(0,-1,0));
+  const d=ray.intersectObject(deck)[0],r=ray.intersectObject(top)[0];
+  if(d&&r){crossed++;assert.ok(r.point.y<d.point.y-.2,`roof ${r.point.y.toFixed(2)} under the deck ${d.point.y.toFixed(2)} at s ${s}, t ${t}`);}
+ }
+ assert.ok(crossed>50,`${crossed} points where the deck crosses the block`);
+ scene.dispose();
 });

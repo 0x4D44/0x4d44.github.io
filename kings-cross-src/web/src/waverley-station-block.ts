@@ -40,10 +40,14 @@ export const WAVERLEY_BLOCK={
  /** Entrances (R-wv1-b3: deep dark doorways under an entablature): the opening 1.8 x 3.2 m, dark, 0.1 m proud of the plinth; an
   *  entablature 0.6 m wider, 0.4 m high, 0.35 m proud over it (ASSUMED). */
  doorWidth:1.8,doorTop:3.2,doorHood:[.6,.4,.35] as const,
- /** The roof (R-wv1-a3: dark slate roofs, hipped, round the hall's well; HES's "flat-roofed" is read as the lead deck round the well):
-  *  hipped spans of at most 11.5 m, pitched 30 degrees, capped at 3.4 m (a flat crown beyond), their eaves on the wall face
-  *  (the parapet hides the foot of the slope), and a lead deck 1 m wide round the well. ASSUMED, scaled from R-wv1-a3. */
- roofSpan:11.5,roofPitch:30,roofRise:3.4,eavesInset:0,deck:1,
+ /** The reveal's jambs 0.25 m wide, 0.25 m proud; a fanlight 0.7 m deep over the leaf (ASSUMED, R-wv1-b3). */
+ doorJamb:[.25,.25] as const,fanlight:.7,
+ /** The roof (R-wv1-a3: dark slate roofs, low and hipped, round the hall's well, barely over the balustrade and about the glazing's
+  *  height; HES's "flat-roofed" is read as the lead deck round the well): hipped spans of at most 11.5 m, pitched 22 degrees, capped at
+  *  1.0 m (a flat crown beyond), their eaves on the wall face (the parapet hides the foot of the slope), and a lead deck 1 m wide round
+  *  the well. ASSUMED, scaled from R-wv1-a3. Where the bridge deck crosses the block (`underDeck`: metres along its long side from its
+  *  south-west corner, MEASURED off the scene's bridge deck, which spans 31-55 m at 13.1-14.1 m), the roof stays flat at the eaves. */
+ roofSpan:11.5,roofPitch:22,roofRise:1,eavesInset:0,deck:1,underDeck:[30.5,55.5] as const,
 } as const;
 /** Sandstone (R-wv1-b3's pale buff, not orange-brown), a darker plinth and the dressings' paler stone. These are the colours as seen: the
  *  block's material divides out the stone texture's own average (waverley-station.ts), so the texture adds only its coursing. ASSUMED shades. */
@@ -91,6 +95,12 @@ export function centralBlockBatches(area:Pick<WaverleyArea,'outer'>,base:number,
      const d0=s-B.doorWidth/2,d1=s+B.doorWidth/2,[hw,hh,hd]=B.doorHood;
      stone.poly([at(d0,B.doorLift,y(0)),at(d1,B.doorLift,y(0)),at(d1,B.doorLift,y(B.doorTop)),at(d0,B.doorLift,y(B.doorTop))],[[0,0],[1,0],[1,1],[0,1]],{facing:[out[0],0,out[1]],color:doorway});
      stone.box(at(s,hd/2,y(B.doorTop+hh/2)),[B.doorWidth+hw,hh,hd],{rotY,color:dressing,skip:[back]});
+     // Its stone reveal (a jamb each side, proud of the plinth) and, set in it, a paned door leaf under a fanlight (the sash glass,
+     // which glows after dark as the windows do).
+     const [jw,jd]=B.doorJamb;for(const js of [d0-jw/2,d1+jw/2])stone.box(at(js,jd/2,y(B.doorTop/2)),[jw,B.doorTop,jd],{rotY,color:dressing,skip:[back,'-y']});
+     const l0=d0+.08,l1=d1-.08,lf=B.doorLift+.02,ft=B.doorTop-B.fanlight;
+     windows.poly([at(l0,lf,y(0)),at(l1,lf,y(0)),at(l1,lf,y(ft-.08)),at(l0,lf,y(ft-.08))],[[0,0],[1.4,0],[1.4,2.6],[0,2.6]],{facing:[out[0],0,out[1]]});
+     windows.poly([at(l0,lf,y(ft)),at(l1,lf,y(ft)),at(l1,lf,y(B.doorTop-.06)),at(l0,lf,y(B.doorTop-.06))],[[0,1.3],[1.4,1.3],[1.4,2.6],[0,2.6]],{facing:[out[0],0,out[1]]});
      continue;
     }
     const s0=s-B.windowWidth/2,s1=s+B.windowWidth/2,lift=B.windowLift;
@@ -140,8 +150,12 @@ function pitchedRoof(top:Batch,r:readonly Pt[],wells:readonly (readonly Pt[])[],
  if(!wells.length){spans(e,ls-e,e,lt-e);return true;}
  const loc=wells[0].map(p=>[(p[0]-o[0])*su[0]+(p[1]-o[1])*su[1],(p[0]-o[0])*tu[0]+(p[1]-o[1])*tu[1]]);
  const s0=Math.min(...loc.map(p=>p[0]))-B.deck,s1=Math.max(...loc.map(p=>p[0]))+B.deck,t0=Math.min(...loc.map(p=>p[1]))-B.deck,t1=Math.max(...loc.map(p=>p[1]))+B.deck;
- spans(e,ls-e,e,t0);spans(e,ls-e,t1,lt-e);spans(e,s0,t0,t1);spans(s1,ls-e,t0,t1);
- fillSurface(top,[[s0,t0],[s1,t0],[s1,t1],[s0,t1]].map(([s,t])=>{const p=P(s,t,0);return [p[0],p[2]] as Pt;}),wells,()=>ye);
+ // Pieces split round the bridge deck's band, which stays flat (and so under the deck).
+ const [u0,u1]=B.underDeck,cut=(a:number,b:number,t0:number,t1:number):void=>{if(a<u0)spans(a,Math.min(b,u0),t0,t1);if(b>u1)spans(Math.max(a,u1),b,t0,t1);};
+ cut(e,ls-e,e,t0);cut(e,ls-e,t1,lt-e);cut(e,s0,t0,t1);cut(s1,ls-e,t0,t1);
+ const flat=(rect:number[][]):Pt[]=>rect.map(([s,t])=>{const p=P(s,t,0);return [p[0],p[2]] as Pt;});
+ fillSurface(top,flat([[s0,t0],[s1,t0],[s1,t1],[s0,t1]]),wells,()=>ye);
+ if(u1>u0&&u0>s1)fillSurface(top,flat([[u0,e],[u1,e],[u1,lt-e],[u0,lt-e]]),[],()=>ye);
  return true;
 }
 
