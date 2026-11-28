@@ -31,7 +31,7 @@ export const STEPS_COLOURS={stone:0x8c8a86,nosing:0xd9b21a,escalator:0x3b3d40,st
  /** the stair: risers a shade darker than the treads, a pale nosing on every step (ASSUMED) */
  riser:0x6d6b67,stepNosing:0x56534e,
  /** the canopy lamps under the eave (ASSUMED) */lamp:0xe8e4d8,
- /** the escalator newels: brushed steel, lighter than the balustrade (ASSUMED) */newel:0xd2d6d8} as const;
+ /** the escalator newels: brushed steel, lighter than the balustrade (ASSUMED) */newel:0xe4e7e9} as const;
 /** The mall's wall along the steps: its share of the strip's width (from the west edge) and its panel width; the trees' facets. */
 export const STEPS_WALL={share:.03,panel:1.2,treeSides:10,/** the head's glazed run, where the timber stops at the terrace (ASSUMED) */headGlass:11} as const;// (s 0-10.4 is in plain sight of Princes Street past the hotel's north-west corner)
 const C=(h:number):Rgb=>rgb(h);
@@ -192,7 +192,7 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
    // only the upper part of its edge and running into it at 0.8 m; nothing black below that, nothing to the floor
    const R=.5,cy=fl.y0+.55,arc=(k:number,r=R):V3=>{const a=Math.PI*k/8;return [hb[0]-dd[0]*r*Math.sin(a),cy+r*Math.cos(a),hb[1]-dd[2]*r*Math.sin(a)];};
    for(let k=0;k<8;k++)for(const sg of [-1,1]){const o=(v:V3):V3=>[v[0]+sd[0]*sg*.03,v[1],v[2]+sd[2]*sg*.03];
-    paint.poly([o([hb[0],cy,hb[1]]),o(arc(k)),o(arc(k+1))],undefined,{facing:[sd[0]*sg,0,sd[2]*sg],color:C(STEPS_COLOURS.newel)});}
+    paint.poly([o([hb[0],cy,hb[1]]),o(arc(k)),o(arc(k+1))],undefined,{normal:unit([sd[0]*sg,.9,sd[2]*sg]),color:C(STEPS_COLOURS.newel)});}// brushed: a normal tipped up, so the face catches the sky as polished steel does
    for(let k=0;k<8;k++){const a=arc(k),b=arc(k+1),m=Math.PI*(k+.5)/8,out:V3=[-dd[0]*Math.sin(m),Math.cos(m),-dd[2]*Math.sin(m)];
     paint.poly([[a[0]-sd[0]*.03,a[1],a[2]-sd[2]*.03],[b[0]-sd[0]*.03,b[1],b[2]-sd[2]*.03],[b[0]+sd[0]*.03,b[1],b[2]+sd[2]*.03],[a[0]+sd[0]*.03,a[1],a[2]+sd[2]*.03]],undefined,{facing:out,color:C(STEPS_COLOURS.newel)});}
    const rail=(k:number)=>arc(k,R+.02);for(let k=0;k<3;k++){const e=(a:V3,b:V3):V3=>[a[0]+(a[0]-b[0])*.25,a[1]+(a[1]-b[1])*.25,a[2]+(a[2]-b[2])*.25];
