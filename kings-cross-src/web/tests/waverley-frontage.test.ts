@@ -391,8 +391,8 @@ test('the Waverley Steps read as the photos do: a warm timber mall wall from the
  for(let i=0;i<col.count&&checked<400;i++){if(key(col.getX(i),col.getY(i),col.getZ(i))!==glazing)continue;checked++;
   const drop=eave(along(pos.getX(i),pos.getZ(i)))-pos.getY(i);assert.ok(Math.abs(drop-1.1)<.03||Math.abs(drop-2.3)<.03,`glazed band edge ${drop.toFixed(2)} m under the eave`);}
  assert.ok(checked>20);
- // wave 3: the timber stops at the mall's terrace, so the band runs where the timber reaches 1.1 m under the eave (the head's glass has none)
- const banded=(st.wall.panels as {top0:number;top1:number}[]).filter(p=>Math.max(p.top0,p.top1)-1.1<=frontageOf().mall.roof).length;assert.ok(banded>20);
+ // wave 3: over the head the timber stops at the mall's terrace under glass, so the band runs down the rest of the wall
+ const banded=(st.wall.panels as {s0:number}[]).filter(p=>p.s0>=st.wall.glassTo-1e-6).length;assert.ok(banded>20);
  assert.ok(count(STEPS_COLOURS.glazing)>=4*banded*.8,'a glazed band along the wall');
  assert.ok(count(STEPS_COLOURS.coping)>=8*panels,'a coping along its top');
  const steps=(st.treads as {flight:boolean}[]).filter(t=>t.flight).length;
@@ -434,9 +434,12 @@ test('the Waverley Steps: the mall wall closes the west side up to the canopy, n
 test('wave 3 steps (R-wv1-d2, R-wv2-b3): stairs either side of a middle escalator pair, the timber wall stops at the terrace with glass above, no tree on the head landing, the wall lit in pools at night',async()=>{
  const fr=frontageOf(),st=fr.steps,f=st.frame,treads=st.treads as {s0:number;s1:number;y:number;flight:boolean}[];
  const wall=stepsWall();assert.ok(wall,'the mall wall is its own mesh');
- // the timber never stands above the mall's terrace (it rose 4.5 m over Princes Street as a box at the head)
- const wv=positions(wall);assert.ok(wv.length>100);
- for(const v of wv)assert.ok(v.y<=fr.mall.roof+1e-6,`timber at ${v.y.toFixed(2)}, ${(v.y-fr.mall.roof).toFixed(2)} m over the terrace`);
+ // over the head the timber never stands above the mall's terrace (it rose 4.5 m over Princes Street as a box there); down the run it
+ // rises full height to the eave, an enclosed corridor (R-wv1-d2)
+ const wv=positions(wall);assert.ok(wv.length>100);const g0=st.wall.glassTo as number;assert.ok(g0>=3&&g0<=12,`head glass to s ${g0}`);
+ const sOf=(x:number,z:number)=>{let best=Infinity,at=0;for(let q=0;q<=f.length;q+=.05){const p=f.at(q,0),d=Math.hypot(p[0]-x,p[1]-z);if(d<best){best=d;at=q;}}return at;};
+ for(const v of wv)if(sOf(v.x,v.z)<g0-.1)assert.ok(v.y<=fr.mall.roof+1e-6,`timber at s ${sOf(v.x,v.z).toFixed(1)} ${(v.y-fr.mall.roof).toFixed(2)} m over the terrace`);
+ for(const p of st.wall.panels as {s0:number;top0:number}[])if(p.s0>=g0+4)assert.ok(wv.some(v=>Math.abs(sOf(v.x,v.z)-p.s0)<.1&&Math.abs(v.y-p.top0)<.02),`the timber reaches the eave at s ${p.s0.toFixed(1)}`);
  // above the terrace the canopy's west side is glass, at the wall line
  const glass=positions(realScene().parts.buildings.getObjectByName('waverley-steps-canopy') as THREE.Mesh);
  const westGlass=glass.filter(v=>{const a=f.at(1.5,0),b=f.at(1.5,1),t=((v.x-a[0])*(b[0]-a[0])+(v.z-a[1])*(b[1]-a[1]))/((b[0]-a[0])**2+(b[1]-a[1])**2);return t<.05&&v.y>fr.mall.roof+1;});
