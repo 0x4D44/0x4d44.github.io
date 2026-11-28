@@ -36,6 +36,8 @@ test('S5 nine compartments: eight laylights round a central dome of about 8 m on
  for(let i=0;i<glass.indices.length;i+=3){
   const vs=glass.indices.slice(i,i+3).map(n=>glass.positions.slice(n*3,n*3+3));
   if(vs.every(v=>Math.abs(v[1]-laylightY)<1e-9)){laylight++;continue;}
+  // The hall's window panes share the glass; the dome is the glass inside the central bay.
+  if(vs.some(v=>Math.hypot(v[0]-cx,v[2]-cz)>H.centralBay/2))continue;
   for(const v of vs){const r=Math.hypot(v[0]-cx,v[2]-cz);domeR=Math.max(domeR,r);assert.ok(v[1]>=H.height+H.drumHeight-1e-9,'dome glass springs from the drum');}
  }
  assert.equal(laylight,8*2,'one laylight (two triangles) in each outer compartment');

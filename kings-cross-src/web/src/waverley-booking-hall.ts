@@ -20,7 +20,7 @@ export const WAVERLEY_HALL={
  /** The central bay is 9 m square, the outer bays share the rest (ASSUMED: wide enough that the MEASURED ~8 m dome clears the beams). */
  centralBay:9,
  /** Main ceiling beams 0.7 m wide, 0.9 m deep; the coffered band round each laylight 1.2 m wide, its ribs every 1.1 m (ASSUMED, R-wv1-c). */
- beamWidth:.7,beamDepth:.9,cofferBand:1.2,cofferEvery:1.1,ribWidth:.14,ribDepth:.22,laylightRecess:.35,
+ beamWidth:.7,beamDepth:.9,cofferBand:1.2,cofferEvery:.75,ribWidth:.14,ribDepth:.22,laylightRecess:.35,
  /** Giant Order pilasters 0.9 m wide, 0.3 m proud, floor to entablature; the entablature 1.1 m deep (ASSUMED). */
  pilasterWidth:.9,pilasterDepth:.3,entablature:1.1,dado:1.1,
  /** The drum: 8 m across (MEASURED), 1.45 m high with 16 panels (MEASURED, rough); the dome over it rises 1.9 m to a 1.7 m cupola ring
@@ -34,11 +34,12 @@ export const WAVERLEY_HALL={
   *  block's flat roof). */
  curb:.7,lanternRise:1.6,lanternTop:1.4,
 } as const;
-/** Mahogany and stained glass as in R-wv1-c / R-wv1-c2: mid-brown panelling with lit detail, not black. The ceiling's faces look down
- *  and get only the sky's ground bounce, so they are painted lighter than the wood they show, to read as R-wv1-c's brown coffers. ASSUMED. */
+/** Dark umber mahogany as in R-wv1-c (very dark, brown not red), its detail just legible; the ceiling's faces look down and get only the
+ *  sky's ground bounce, so they are painted a little lighter than the wood they show. Gilt and pale blue-green on the drum (R-wv1-c2).
+ *  ASSUMED shades. Window panes are glass (the atlas's third cell), pale with daylight. */
 export const WAVERLEY_HALL_PAINT={
- floor:0x8a8278,wall:0x7a4c33,dado:0x55321f,pilaster:0x8c5a3a,capital:0xb08656,entablature:0x6a4029,frieze:0x936443,beam:0x6c4430,
- ceiling:0x8e5f40,coffer:0xa87850,window:0x4b5a66,frame:0xa07e5a,opening:0x16110d,iron:0x2f2a26,drumFrieze:0x9fc4be,gilt:0xc9a54f,
+ floor:0x7a7369,wall:0x4a3424,dado:0x33241a,pilaster:0x5b402b,capital:0x8a6a45,entablature:0x3d2b1e,frieze:0x5c4430,beam:0x45301f,
+ ceiling:0x5e4431,coffer:0x705238,frame:0x8a7050,opening:0x16110d,iron:0x2f2a26,drumFrieze:0xa9cdc6,gilt:0xc9a54f,panel:0x7a5a3e,
  pendant:0xf0e2bd,curb:0x7b7e80,bar:0x5c6166,
 } as const;
 /** The hall's frame: origin at its south-west corner, `u` along the long axis (s), `n` square to it (t), and the room's extents. */
@@ -91,7 +92,8 @@ export function bookingHallBatches(base:number,roof:number):BookingHallBatches{
    const m=(G[k]+G[k+1])/2,bw=G[k+1]-G[k],count=bw>8.5?3:2,[ww,wh,wy]=H.window;
    for(let i=0;i<count;i++){
     const c=m+(i-(count-1)/2)*bw/count;
-    rect(c-ww/2-.12,c+ww/2+.12,wy-.12,wy+wh+.12,.02,C.frame);rect(c-ww/2,c+ww/2,wy,wy+wh,.04,C.window);
+    rect(c-ww/2-.12,c+ww/2+.12,wy-.12,wy+wh+.12,.02,C.frame);
+    face(glass,[W(c-ww/2,.04,wy),W(c+ww/2,.04,wy),W(c+ww/2,.04,wy+wh),W(c-ww/2,.04,wy+wh)],inn,undefined,[[2/3,0],[1,0],[1,1],[2/3,1]]);
    }
    // The ground floor's openings to the shops and the ticket area (HES: "altered"): one to a bay, a fascia over each.
    const ow=k===1?4:3;rect(m-ow/2,m+ow/2,0,H.opening,.1,C.opening);rect(m-ow/2-.2,m+ow/2+.2,H.opening,H.opening+.4,.12,C.frieze);
@@ -99,6 +101,9 @@ export function bookingHallBatches(base:number,roof:number):BookingHallBatches{
  }
  // The nine-compartment ceiling: main beams on the grid, the outer eight bays each a coffered band round a recessed laylight.
  for(const [i,g]of gs.entries()){const s=i===0?H.beamWidth/2:i===3?lu-H.beamWidth/2:g;box(s,lv/2,Y-H.beamDepth/2,H.beamWidth,H.beamDepth,lv,C.beam,['+y']);}
+ // Coffered beam soffits: a bead along each edge and cross-ribs every 0.8 m (R-wv1-c: the beams are panelled, not plain).
+ for(const [i,g]of gs.entries()){const s=i===0?H.beamWidth/2:i===3?lu-H.beamWidth/2:g,yb=Y-H.beamDepth-.04;for(const e of [-.29,.29])box(s+e,lv/2,yb,.06,.08,lv,C.coffer);for(let k=1,n=Math.round(lv/.8);k<n;k++)box(s,k*lv/n,yb,.58,.08,.07,C.coffer);}
+ for(const [j,g]of gt.entries()){const t=j===0?H.beamWidth/2:j===3?lv-H.beamWidth/2:g,yb=Y-H.beamDepth-.03;for(const e of [-.29,.29])box(lu/2,t+e,yb,lu,.06,.06,C.coffer);for(let k=1,n=Math.round(lu/.8);k<n;k++)box(k*lu/n,t,yb,.07,.06,.58,C.coffer);}
  for(const [j,g]of gt.entries()){const t=j===0?H.beamWidth/2:j===3?lv-H.beamWidth/2:g;box(lu/2,t,Y-H.beamDepth/2+.01,lu,H.beamDepth-.02,H.beamWidth,C.beam,['+y']);}
  for(let i=0;i<3;i++)for(let j=0;j<3;j++){
   if(i===1&&j===1)continue;
@@ -107,7 +112,7 @@ export function bookingHallBatches(base:number,roof:number):BookingHallBatches{
   // The recess walls, facing into the laylight, and the laylight itself (uv: the right half of the glass atlas).
   for(const [p,q,f]of [[[a0,b0],[a1,b0],[0,1]],[[a1,b0],[a1,b1],[-1,0]],[[a1,b1],[a0,b1],[0,-1]],[[a0,b1],[a0,b0],[1,0]]] as [Pt,Pt,Pt][])
    face(interior,[P(p[0],p[1],Y),P(q[0],q[1],Y),P(q[0],q[1],Y+R),P(p[0],p[1],Y+R)],D(f[0],f[1]),C.coffer);
-  face(glass,[P(a0,b0,Y+R),P(a1,b0,Y+R),P(a1,b1,Y+R),P(a0,b1,Y+R)],down,undefined,[[.5,0],[1,0],[1,1],[.5,1]]);
+  face(glass,[P(a0,b0,Y+R),P(a1,b0,Y+R),P(a1,b1,Y+R),P(a0,b1,Y+R)],down,undefined,[[1/3,0],[2/3,0],[2/3,1],[1/3,1]]);
   // Coffers: a moulded rim round the laylight and ribs across the band.
   const rib=H.ribWidth,dep=H.ribDepth,yr=Y-dep/2;
   box((a0+a1)/2,b0-rib/2,yr,a1-a0+2*rib,dep,rib,C.coffer,['+y']);box((a0+a1)/2,b1+rib/2,yr,a1-a0+2*rib,dep,rib,C.coffer,['+y']);
@@ -122,6 +127,8 @@ export function bookingHallBatches(base:number,roof:number):BookingHallBatches{
  const cs=(gs[1]+gs[2])/2,ct=(gt[1]+gt[2])/2,N=H.segments,half=H.centralBay/2,Rd=H.drumRadius;
  const Q=(r:number,th:number,y:number):V3=>P(cs+r*Math.cos(th),ct+r*Math.sin(th),y),ang=(k:number)=>k/N*Math.PI*2;
  const toAxis=(th:number,dy=0):V3=>D(-Math.cos(th),-Math.sin(th),dy);
+ // A moulded square frame round the dome bay, stepped off the beams' faces.
+ {const e0=half-H.beamWidth/2;for(const [w,dep,off]of [[.08,.45,e0-.04],[.06,.25,e0-.11]] as const){box(cs,ct-off,Y-dep/2,2*off+w,dep,w,C.frame,['+y']);box(cs,ct+off,Y-dep/2,2*off+w,dep,w,C.frame,['+y']);box(cs-off,ct,Y-dep/2,w,dep,2*off-w,C.frame,['+y']);box(cs+off,ct,Y-dep/2,w,dep,2*off-w,C.frame,['+y']);}}
  for(let k=0;k<N;k++){
   const a=ang(k),b=ang(k+1),sq=(th:number)=>half/Math.max(Math.abs(Math.cos(th)),Math.abs(Math.sin(th)));
   face(interior,[Q(sq(a),a,Y),Q(sq(b),b,Y),Q(Rd,b,Y),Q(Rd,a,Y)],down,C.ceiling);
@@ -132,21 +139,28 @@ export function bookingHallBatches(base:number,roof:number):BookingHallBatches{
   band(Rd,Y+.3,Y+1.15,C.drumFrieze);
   band(Rd-.2,Y+1.15,Y+H.drumHeight,C.beam);ring(Rd-.2,Rd,Y+1.15,C.beam,down);
  }
- // 16 panels: a wooden pilaster strip between each, and in each a gilt garland swag between two putti (R-wv1-c2).
- const P16=H.drumPanels;
+ // 16 panels (R-wv1-c2): panelled wooden pilasters between pale blue-green panels, each with a gilt garland swag hung from ribbons
+ // between two putti; a dentil course under the upper cornice and a band of gilt rosettes on the lower one.
+ const P16=H.drumPanels,rotAt=(th:number):number=>{const t=D(-Math.sin(th),Math.cos(th));return Math.atan2(-t[2],t[0]);};
  for(let k=0;k<P16;k++){
-  const a=k/P16*Math.PI*2,b=(k+1)/P16*Math.PI*2,tan=D(-Math.sin(a),Math.cos(a));
-  interior.box(Q(Rd-.07,a,Y+.725),[.32,.85,.14],{rotY:Math.atan2(-tan[2],tan[0]),color:C.pilaster});
-  const r=Rd-.03,lerp=(f:number)=>a+(b-a)*f;
-  const swag=(f0:number,y0:number,f1:number,y1:number):void=>face(interior,[Q(r,lerp(f0),y0-.05),Q(r,lerp(f1),y1-.05),Q(r,lerp(f1),y1+.05),Q(r,lerp(f0),y0+.05)],toAxis(lerp((f0+f1)/2)),C.gilt);
-  swag(.22,Y+.95,.5,Y+.62);swag(.5,Y+.62,.78,Y+.95);
-  for(const f of [.15,.85])face(interior,[Q(r,lerp(f-.035),Y+.4),Q(r,lerp(f+.035),Y+.4),Q(r,lerp(f+.035),Y+.95),Q(r,lerp(f-.035),Y+.95)],toAxis(lerp(f)),C.gilt);
+  const a=k/P16*Math.PI*2,b=(k+1)/P16*Math.PI*2,r=Rd-.03,lerp=(f:number)=>a+(b-a)*f;
+  interior.box(Q(Rd-.07,a,Y+.665),[.32,.73,.14],{rotY:rotAt(a),color:C.pilaster});
+  for(const [y0,y1]of [[Y+.38,Y+.66],[Y+.72,Y+.98]])face(interior,[Q(Rd-.15,a-.024,y0),Q(Rd-.15,a+.024,y0),Q(Rd-.15,a+.024,y1),Q(Rd-.15,a-.024,y1)],toAxis(a),C.panel);
+  // The garland: a sagging arc, thickest at the middle, with a ribbon dropping at each end.
+  const G=10,arc=(i:number):[number,number,number]=>{const f=.2+.6*i/G,sag=Math.sin(Math.PI*i/G);return [f,Y+.97-.3*sag,.03+.05*sag];};
+  for(let i=0;i<G;i++){const [f0,y0,h0]=arc(i),[f1,y1,h1]=arc(i+1);face(interior,[Q(r,lerp(f0),y0-h0),Q(r,lerp(f1),y1-h1),Q(r,lerp(f1),y1+h1),Q(r,lerp(f0),y0+h0)],toAxis(lerp((f0+f1)/2)),C.gilt);}
+  for(const f of [.2,.8])face(interior,[Q(r,lerp(f-.008),Y+.72),Q(r,lerp(f+.008),Y+.72),Q(r,lerp(f+.008),Y+1.0),Q(r,lerp(f-.008),Y+1.0)],toAxis(lerp(f)),C.gilt);
+  // Putti: a body and a head.
+  for(const f of [.11,.89]){face(interior,[Q(r,lerp(f-.03),Y+.36),Q(r,lerp(f+.03),Y+.36),Q(r,lerp(f+.03),Y+.82),Q(r,lerp(f-.03),Y+.82)],toAxis(lerp(f)),C.gilt);
+   face(interior,[Q(r,lerp(f-.022),Y+.84),Q(r,lerp(f+.022),Y+.84),Q(r,lerp(f+.022),Y+.97),Q(r,lerp(f-.022),Y+.97)],toAxis(lerp(f)),C.gilt);}
  }
+ for(let k=0,n=Math.round(Math.PI*2*Rd/.16);k<n;k++){const th=k/n*Math.PI*2;interior.box(Q(Rd-.1,th,Y+1.1),[.07,.1,.2],{rotY:rotAt(th),color:C.beam,skip:['+y']});}
+ for(let k=0,n=Math.round(Math.PI*2*Rd/.22);k<n;k++){const th=k/n*Math.PI*2,rr=Rd-.125,w=.05/rr;face(interior,[Q(rr,th,Y+.1),Q(rr,th+w,Y+.15),Q(rr,th,Y+.2),Q(rr,th-w,Y+.15)],toAxis(th),C.gilt);}
  // The dome: glass rings from the drum's cornice to the cupola, facing down into the hall; each cell one tracery motif (left half of the atlas).
  const rings=[Rd-.2,3.1,2.3,1.5,H.cupolaRadius],yDome=(r:number)=>bookingHallDomeY(r);
  for(let i=0;i+1<rings.length;i++)for(let k=0;k<N;k++){
   const a=ang(k),b=ang(k+1),r0=rings[i],r1=rings[i+1],mid=(a+b)/2;
-  face(glass,[Q(r0,a,yDome(r0)),Q(r0,b,yDome(r0)),Q(r1,b,yDome(r1)),Q(r1,a,yDome(r1))],toAxis(mid,-1.2),undefined,[[0,0],[.5,0],[.5,1],[0,1]]);
+  face(glass,[Q(r0,a,yDome(r0)),Q(r0,b,yDome(r0)),Q(r1,b,yDome(r1)),Q(r1,a,yDome(r1))],toAxis(mid,-1.2),undefined,[[0,0],[1/3,0],[1/3,1],[0,1]]);
  }
  // Cast-iron ribs under the glass: 16 meridians and a ring round the cupola.
  for(let k=0;k<P16;k++){
@@ -160,8 +174,8 @@ export function bookingHallBatches(base:number,roof:number):BookingHallBatches{
  for(let k=0;k<N;k++){
   const a=ang(k),b=ang(k+1);
   face(interior,[Q(H.cupolaRadius+.18,a,yc-.04),Q(H.cupolaRadius+.18,b,yc-.04),Q(H.cupolaRadius,b,yc-.04),Q(H.cupolaRadius,a,yc-.04)],down,C.iron);
-  face(glass,[Q(H.cupolaRadius,a,yc),Q(H.cupolaRadius,b,yc),Q(H.cupolaRadius,b,yc+H.cupolaHeight),Q(H.cupolaRadius,a,yc+H.cupolaHeight)],toAxis((a+b)/2),undefined,[[0,0],[.5,0],[.5,1],[0,1]]);
-  face(glass,[P(cs,ct,yc+H.cupolaHeight),Q(H.cupolaRadius,a,yc+H.cupolaHeight),Q(H.cupolaRadius,b,yc+H.cupolaHeight)],down,undefined,[[.25,.5],[0,0],[.5,0]]);
+  face(glass,[Q(H.cupolaRadius,a,yc),Q(H.cupolaRadius,b,yc),Q(H.cupolaRadius,b,yc+H.cupolaHeight),Q(H.cupolaRadius,a,yc+H.cupolaHeight)],toAxis((a+b)/2),undefined,[[0,0],[1/3,0],[1/3,1],[0,1]]);
+  face(glass,[P(cs,ct,yc+H.cupolaHeight),Q(H.cupolaRadius,a,yc+H.cupolaHeight),Q(H.cupolaRadius,b,yc+H.cupolaHeight)],down,undefined,[[1/6,.5],[0,0],[1/3,0]]);
  }
  // The lantern over the well, on the block's flat roof: a lead curb, then glass hipped up to a flat glass top, with glazing bars.
  const s0=gs[1],s1=gs[2],t0=gt[1],t1=gt[2],c0=roof,c1=roof+H.curb,inset=.3,top=c1+H.lanternRise,ht=H.lanternTop/2;
@@ -186,14 +200,15 @@ export function bookingHallBatches(base:number,roof:number):BookingHallBatches{
  return {interior,glass,lantern};
 }
 
-// The glass atlas (procedural canvas, 512 x 256, no image assets): left half one cell of the dome's geometric tracery (R-wv1-c: pale
-// glass in a dark cast-iron lattice of diagonals and roundels), right half a laylight (a grid of ornamental leaded squares, R-wv1-c's
-// outer bays, warmer glass). Null in Node, where the material keeps its plain colour.
+// The glass atlas (procedural canvas, 1536 x 512, no image assets), three 512 px cells across: one cell of the dome's geometric tracery
+// (R-wv1-c: pale glass in a dark cast-iron lattice of diagonals and roundels); a laylight (R-wv1-c's outer bays: warm-lit glass under fine
+// scrolled ironwork, six motifs a side); a hall window (pale daylit panes in a sash). Null in Node, where the material keeps its colour.
 let atlas:THREE.CanvasTexture|null|undefined;
 export function bookingHallGlassTexture():THREE.CanvasTexture|null{
  if(atlas!==undefined)return atlas;atlas=null;
  if(typeof document==='undefined')return atlas;
- const c=document.createElement('canvas');c.width=512;c.height=256;const g=c.getContext('2d');if(!g)return atlas;
+ const c=document.createElement('canvas');c.width=1536;c.height=512;const g=c.getContext('2d');if(!g)return atlas;
+ g.save();g.scale(2,2);
  const glow=g.createRadialGradient(128,128,10,128,128,180);glow.addColorStop(0,'#f4f8f8');glow.addColorStop(1,'#cfdadc');g.fillStyle=glow;g.fillRect(0,0,256,256);
  g.strokeStyle='#3b3430';g.lineWidth=7;g.strokeRect(3,3,250,250);g.lineWidth=4;
  g.beginPath();g.moveTo(128,0);g.lineTo(256,128);g.lineTo(128,256);g.lineTo(0,128);g.closePath();g.stroke();
@@ -201,12 +216,24 @@ export function bookingHallGlassTexture():THREE.CanvasTexture|null{
  g.beginPath();g.arc(128,128,46,0,Math.PI*2);g.stroke();
  for(const [x,y]of [[0,0],[256,0],[256,256],[0,256]]){g.beginPath();g.arc(x,y,40,0,Math.PI*2);g.stroke();}
  for(const [x,y]of [[128,40],[216,128],[128,216],[40,128]]){g.beginPath();g.arc(x,y,16,0,Math.PI*2);g.stroke();}
- g.fillStyle='#d8d2a4';g.fillRect(256,0,256,256);
- for(let i=0;i<4;i++)for(let j=0;j<4;j++){
-  const x=256+i*64,y=j*64;g.fillStyle=(i+j)%2?'#e6e0b4':'#cfd0a2';g.fillRect(x+3,y+3,58,58);
-  g.strokeStyle='#4a3a2c';g.lineWidth=3;g.beginPath();g.arc(x+32,y+32,14,0,Math.PI*2);g.stroke();
-  g.beginPath();g.moveTo(x+32,y+6);g.lineTo(x+32,y+58);g.moveTo(x+6,y+32);g.lineTo(x+58,y+32);g.stroke();
+ g.restore();
+ // The laylight: warm glass, darker towards the edges, under scrolled ironwork (C-scrolls back to back round a small boss).
+ const lx=512,warm=g.createRadialGradient(lx+256,256,40,lx+256,256,380);warm.addColorStop(0,'#f6e7b8');warm.addColorStop(1,'#d9c590');g.fillStyle=warm;g.fillRect(lx,0,512,512);
+ const m=512/6;g.strokeStyle='#4a3826';g.lineCap='round';
+ for(let i=0;i<6;i++)for(let j=0;j<6;j++){
+  const x=lx+(i+.5)*m,y=(j+.5)*m,q=m*.42;g.lineWidth=2.2;
+  for(let k=0;k<4;k++){
+   const a=k*Math.PI/2,ca=Math.cos(a),sa=Math.sin(a),pt=(u:number,v:number):[number,number]=>[x+u*ca-v*sa,y+u*sa+v*ca];
+   g.beginPath();g.moveTo(...pt(6,0));g.bezierCurveTo(...pt(q*.5,-q*.55),...pt(q*1.05,-q*.1),...pt(q*.75,q*.25));g.stroke();
+   g.beginPath();g.arc(...pt(q*.62,q*.12),q*.16,0,Math.PI*1.6);g.stroke();
+   g.beginPath();g.moveTo(...pt(6,0));g.bezierCurveTo(...pt(q*.5,q*.55),...pt(q*.2,q*.95),...pt(-q*.1,q*.8));g.stroke();
+  }
+  g.fillStyle='#4a3826';g.beginPath();g.arc(x,y,4,0,Math.PI*2);g.fill();
  }
- g.strokeStyle='#3b3430';g.lineWidth=6;for(let k=0;k<=4;k++){g.beginPath();g.moveTo(256+k*64,0);g.lineTo(256+k*64,256);g.stroke();g.beginPath();g.moveTo(256,k*64);g.lineTo(512,k*64);g.stroke();}
+ g.lineWidth=5;g.strokeStyle='#3b3024';for(let k=0;k<=6;k++){g.beginPath();g.moveTo(lx+k*m,0);g.lineTo(lx+k*m,512);g.stroke();g.beginPath();g.moveTo(lx,k*m);g.lineTo(lx+512,k*m);g.stroke();}
+ // The window: pale daylit panes, a sash of six over six in a painted frame.
+ const wx=1024,sky=g.createLinearGradient(0,0,0,512);sky.addColorStop(0,'#e8eef0');sky.addColorStop(1,'#bfcbd0');g.fillStyle=sky;g.fillRect(wx,0,512,512);
+ g.strokeStyle='#5a4532';g.lineWidth=22;g.strokeRect(wx+11,11,490,490);g.lineWidth=12;g.beginPath();g.moveTo(wx,256);g.lineTo(wx+512,256);g.stroke();
+ g.lineWidth=6;for(const f of [1/3,2/3]){g.beginPath();g.moveTo(wx+512*f,0);g.lineTo(wx+512*f,512);g.stroke();}for(const f of [1/4,3/4]){g.beginPath();g.moveTo(wx,512*f);g.lineTo(wx+512,512*f);g.stroke();}
  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;atlas=t;return t;
 }
