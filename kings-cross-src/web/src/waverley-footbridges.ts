@@ -55,7 +55,12 @@ export const WAVERLEY_RAMP={
  fascia:.5,
  /** Lamp standards on the parapets every 20 m, alternate sides: post 3.4 m, lantern 0.45 m (HES "lamp standards"; spacing and sizes ASSUMED). */
  lampEvery:20,lampPost:3.4,lantern:.45,
+ /** The sooted plinth course at a wall's foot, 1.4 m (ASSUMED, R-wv2-b's darker lower courses). */
+ plinth:1.4,
 } as const;
+/** Ramp ashlar, weathered grey-buff Craigleith-type sandstone with soot (R-wv1-a3, R-wv2-b): the face, the plinth, string course, coping and
+ *  piers. Vertex colours over the stone texture, whose own average is divided out. ASSUMED shades. */
+export const ASHLAR={face:rgb(0x8a8375),soot:rgb(0x625c53),course:rgb(0x9f978a),coping:rgb(0xaea696),pier:rgb(0x948c7e)} as const;
 /** Paint: mid grey lattice and columns (R-wv1-b's sunlit footbridge reads mid grey against the pale roof steel; R-wv1-d is a night shot), deck edge, the enclosure's pale cladding and dark glazing, lamp standards. ASSUMED shades. */
 export const WAVERLEY_FOOTBRIDGE_PAINT={iron:0x7d8387,deck:0x9a968e,clad:0xd9d2bf,glazing:0x2c3236,shaft:0x5a5f60,lamp:0x1f2a24,lantern:0xffd9a0} as const;
 
@@ -152,25 +157,29 @@ function shaftCase(b:Batch,at:Pt,y0:number,y1:number,deck:number|undefined,away:
  const h=F.shaftHalf,X:V3=[1,0,0],Y:V3=[0,1,0],Z:V3=[0,0,1],clad=C(P.clad),green=C(P.lamp),glass=C(P.glazing),frame=C(P.iron);
  obox(b,[at[0],(y0+y1)/2,at[1]],X,Y,Z,[h,(y1-y0)/2,h],clad);
  obox(b,[at[0],y0+.25,at[1]],X,Y,Z,[h+.04,.25,h+.04],green);
- obox(b,[at[0],y1-.12,at[1]],X,Y,Z,[h+.1,.12,h+.1],frame);
+ // a deep cornice and a flat cap that read from a platform, and a band at the deck line
+ obox(b,[at[0],y1-.2,at[1]],X,Y,Z,[h+.18,.2,h+.18],green);obox(b,[at[0],y1-.45,at[1]],X,Y,Z,[h+.08,.05,h+.08],frame);
+ if(deck!==undefined&&y1-deck>1.2)obox(b,[at[0],deck+.05,at[1]],X,Y,Z,[h+.07,.1,h+.07],green);
  for(const [x,z]of [[-1,-1],[1,-1],[1,1],[-1,1]])obox(b,[at[0]+x*(h-.06),(y0+y1)/2,at[1]+z*(h-.06)],X,Y,Z,[.09,(y1-y0)/2,.09],frame);
  const faces:Pt[]=[[1,0],[-1,0],[0,1],[0,-1]],door=faces.reduce((a,f)=>away(f)>away(a)?f:a);
  for(const n of faces){
   const t:V3=[n[1],0,-n[0]],o:V3=[n[0],0,n[1]],pane=(c:number,y:number,w:number,ht:number,col:Rgb,d=.02)=>obox(b,[at[0]+n[0]*(h+d)+t[0]*c,y,at[1]+n[1]*(h+d)+t[2]*c],t,Y,o,[w/2,ht/2,d],col);
   const lo=y0+.7,hi=Math.min(y0+2.9,(deck??y1)-.35);
   if(n===door){pane(-.45,lo+1.05-.2,1.0,2.1,green,.03);pane(.6,(lo+hi)/2,.7,hi-lo,glass);}
-  else if(hi-lo>.6){pane(0,(lo+hi)/2,1.9,hi-lo,glass);pane(0,(lo+hi)/2,.08,hi-lo,frame,.04);}
-  if(deck!==undefined&&y1-deck>1.2){const a=deck+.35,c=y1-.4;pane(0,(a+c)/2,1.9,c-a,glass);for(const m of [-.48,.48])pane(m,(a+c)/2,.08,c-a,frame,.04);pane(0,a-.05,2.1,.1,frame,.04);}
+  else if(hi-lo>.6){pane(0,(lo+hi)/2,1.9,hi-lo,glass);for(const m of [-.48,0,.48])pane(m,(lo+hi)/2,.08,hi-lo,clad,.04);pane(0,lo+(hi-lo)*.62,1.9,.08,clad,.04);}
+  if(deck!==undefined&&y1-deck>1.2){const a=deck+.35,c=y1-.4;pane(0,(a+c)/2,1.9,c-a,glass);for(const m of [-.48,0,.48])pane(m,(a+c)/2,.08,c-a,clad,.04);pane(0,a-.05,2.1,.1,frame,.04);}
  }
 }
-/** A box from plan point a to p, y0..y1, `half` thick, with UVs in metres (for the stone texture). */
-function stoneBox(b:Batch,a:Pt,p:Pt,y0:number,y1:number,half:number):void{
+/** A box from plan point a to p, y0..y1, `half` thick, in `color`, with UVs in half-metres: the stone texture's 0.6 x 0.3 m blocks come out
+ *  1.2 x 0.6 m, coursing that reads from Waverley Bridge (ASSUMED course height; HES gives none). */
+function stoneBox(b:Batch,a:Pt,p:Pt,y0:number,y1:number,half:number,color:Rgb):void{
  const dx=p[0]-a[0],dz=p[1]-a[1],l=Math.hypot(dx,dz);if(l<1e-4||y1-y0<1e-3)return;
- const u:Pt=[dx/l,dz/l],n:Pt=[-u[1],u[0]],h=y1-y0;
+ const u:Pt=[dx/l,dz/l],n:Pt=[-u[1],u[0]],h=y1-y0,k=.5;
  const c=(s:number,t:number,y:number):V3=>[a[0]+u[0]*s+n[0]*t,y,a[1]+u[1]*s+n[1]*t];
- for(const t of [half,-half])b.poly([c(0,t,y0),c(l,t,y0),c(l,t,y1),c(0,t,y1)],[[0,0],[l,0],[l,h],[0,h]],{normal:[n[0]*Math.sign(t),0,n[1]*Math.sign(t)]});
- for(const s of [0,l])b.poly([c(s,-half,y0),c(s,half,y0),c(s,half,y1),c(s,-half,y1)],[[0,0],[2*half,0],[2*half,h],[0,h]],{normal:[u[0]*(s?1:-1),0,u[1]*(s?1:-1)]});
- b.poly([c(0,-half,y1),c(l,-half,y1),c(l,half,y1),c(0,half,y1)],[[0,0],[l,0],[l,2*half],[0,2*half]],{normal:[0,1,0]});
+ const uv=(w:number,ht:number):[number,number][]=>[[0,y0*k],[w*k,y0*k],[w*k,y0*k+ht*k],[0,y0*k+ht*k]];
+ for(const t of [half,-half])b.poly([c(0,t,y0),c(l,t,y0),c(l,t,y1),c(0,t,y1)],uv(l,h),{normal:[n[0]*Math.sign(t),0,n[1]*Math.sign(t)],color});
+ for(const s of [0,l])b.poly([c(s,-half,y0),c(s,half,y0),c(s,half,y1),c(s,-half,y1)],uv(2*half,h),{normal:[u[0]*(s?1:-1),0,u[1]*(s?1:-1)],color});
+ b.poly([c(0,-half,y1),c(l,-half,y1),c(l,half,y1),c(0,half,y1)],[[0,0],[l*k,0],[l*k,2*half*k],[0,2*half*k]],{normal:[0,1,0],color});
 }
 /** The deck Waverley Bridge is drawn with (waverley-frontage.ts deckOf): the unwarped DTM at the outline's northmost and southmost points,
  *  linear in z between. Repeated here (W2's builder keeps it private) so a ramp meets the deck the page draws. */
@@ -221,7 +230,7 @@ export function waverleyFootbridges(input:WaverleyFootbridgeInput):{plan:Waverle
  const trackDist=(p:Pt):number=>{let d=Infinity;for(const [a,b]of tracks)d=Math.min(d,segDist(p,a,b));return d;};
  const floorAt=(p:Pt):number=>platforms.some(r=>inRing(p,r))?WAVERLEY_LEVELS.platform:ground.rangeUnder([[p[0]-.3,p[1]-.3],[p[0]+.3,p[1]-.3],[p[0]+.3,p[1]+.3],[p[0]-.3,p[1]+.3]],.3).min;
  const blocked=[WAVERLEY_BRIDGE_RING,NORTH_BRIDGE_RING,...data.buildings.filter(b=>b.id==='way/225997712').map(b=>cleanRing(b.outer))];
- const paint=new Batch({colored:true,uv:false}),stone=new Batch(),asphalt=new Batch(),lanterns=new Batch({uv:false});
+ const paint=new Batch({colored:true,uv:false}),stone=new Batch({colored:true}),asphalt=new Batch(),lanterns=new Batch({uv:false});
  const plan:WaverleyFootbridgePlan={columns:[],shafts:[],ramps:[],lamps:[],footprints:[]};
  const top=F.soffit+F.girder,deckTop=F.soffit+F.deck,iron=C(P.iron);
  const shaftFree=(p:Pt)=>!plan.shafts.some(s=>Math.max(Math.abs(s.at[0]-p[0]),Math.abs(s.at[1]-p[1]))<F.shaftHalf+.4);
@@ -322,12 +331,17 @@ export function waverleyFootbridges(input:WaverleyFootbridgeInput):{plan:Waverle
     const covered=[pa,pb,pt(A,nA,oa+R.wall),pt(B,nB,ob+R.wall),pt(A,nA,oa-R.wall),pt(B,nB,ob-R.wall)].some(q=>underRoof(q)||!!roof&&ringDist(q,roof)<.3);
     const crest=covered?Math.min(Math.max(A.y,B.y)+R.parapet,top-.15):Math.max(A.y,B.y)+R.parapet;
     const bottom=span?Math.min(A.y,B.y)-R.fascia:Math.min(A.foot,B.foot);
-    if(crest-bottom>.05)stoneBox(stone,pa,pb,bottom,crest,R.wall/2);
-    // a coping 0.08 m proud each side
-    stoneBox(stone,pa,pb,crest,crest+.12,R.wall/2+.08);
+    // weathered buff ashlar (R-wv1-a3, R-wv2-b): a sooted plinth course, a string course at the deck line, a coping proud of both faces
+    if(crest-bottom>.05)stoneBox(stone,pa,pb,bottom,crest,R.wall/2,ASHLAR.face);
+    const plinthTop=Math.min(bottom+R.plinth,crest-.3);if(!span&&plinthTop-bottom>.2)stoneBox(stone,pa,pb,bottom,plinthTop,R.wall/2+.05,ASHLAR.soot);
+    const deckLine=Math.min(A.y,B.y)-.1;if(deckLine-bottom>.6)stoneBox(stone,pa,pb,deckLine,deckLine+.16,R.wall/2+.05,ASHLAR.course);
+    stoneBox(stone,pa,pb,crest,crest+.18,R.wall/2+.14,ASHLAR.coping);
+    // the stepped balustrade's piers: one at every second step, standing above the coping with a cap
+    if(k%2===0){const d=unit([pb[0]-pa[0],0,pb[1]-pa[1]]),q:Pt=[pa[0]+d[0]*.45,pa[1]+d[2]*.45],pierTop=covered?Math.min(crest+.5,top-.15):crest+.5;
+     stoneBox(stone,pa,q,bottom,pierTop,R.wall/2+.16,ASHLAR.pier);stoneBox(stone,[pa[0]-d[0]*.08,pa[1]-d[2]*.08],[q[0]+d[0]*.08,q[1]+d[2]*.08],pierTop,pierTop+.14,R.wall/2+.24,ASHLAR.coping);}
    }
    if(span){const ul=pt(A,nA,A.left),ur=pt(A,nA,-A.right),vl=pt(B,nB,B.left),vr=pt(B,nB,-B.right),yA=A.y-R.fascia,yB=B.y-R.fascia;
-    stone.poly([v(ul,yA),v(vl,yB),v(vr,yB),v(ur,yA)],[[0,0],[1,0],[1,1],[0,1]],{facing:[0,-1,0]});}
+    stone.poly([v(ul,yA),v(vl,yB),v(vr,yB),v(ur,yA)],[[0,0],[1,0],[1,1],[0,1]],{facing:[0,-1,0],color:ASHLAR.soot});}
   }
   // lamp standards on the parapet, alternate sides, only under the open sky
   for(let s=R.lampEvery/2;s<L-2;s+=R.lampEvery){
@@ -364,7 +378,8 @@ export function addWaverleyFootbridges(parent:THREE.Group,add:(g:THREE.Group,b:B
  // the roof steel's own paint (waverley-station-structure.ts paintMaterial): vertex colours and the small emissive floor that keeps
  // ironwork in the shed's shade from going black, so the bridges take the scene's light as the roof girders do
  add(g,paint,own(paintMaterial(material('whiteSteel'))),'waverley-footbridge-ironwork');
- const ashlar=own(material('stone').clone() as THREE.MeshLambertMaterial);ashlar.color.multiply(new THREE.Color(0xc9bda6));
+ // the stone texture gives the coursing; its own warm average (materials.ts stone, 0xa99a7c) is divided out, so the colour is ASHLAR's
+ const ashlar=own(material('stone').clone() as THREE.MeshLambertMaterial),avg=new THREE.Color(0xa99a7c);ashlar.vertexColors=true;ashlar.color.setRGB(1/avg.r,1/avg.g,1/avg.b);
  add(g,stone,ashlar,'waverley-ramp-walls');
  add(g,asphalt,material('asphalt'),'waverley-ramp-decks');
  add(g,lanterns,own(lanternMaterial()),'waverley-ramp-lanterns');
