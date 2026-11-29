@@ -708,7 +708,7 @@ export function scottArches(b:Batch,supports:{a:readonly Pt[];b:readonly Pt[]}[]
    const m=(sa+sp)/2,my=(ya+yp)/2,fc=[cs-m,spring-my],fl=Math.hypot(fc[0],fc[1])||1;
    b.poly([P(sp,da,yp),P(sa,da,ya),P(sa,db,ya),P(sp,db,yp)],[[0,sp],[0,sa],[db-da,sa],[db-da,sp]],{facing:[u[0]*fc[0]/fl,fc[1]/fl,u[1]*fc[0]/fl],color:rv});}};
   // a ground arch's face into the crossing (the nearer the crossing's middle) takes `inner` of the tone: the canopy's lit inside
-  const dc=D(centroid(crossing.ring)),inTone:[number,number,number]=[A.inner,A.inner,A.inner],inward=(f:number)=>Math.abs(dc)>1&&Math.sign(dc)===f;
+  const dc=D(centroid(crossing.ring)),inTone:[number,number,number]=[...A.crown],inward=(f:number)=>Math.abs(dc)>1&&Math.sign(dc)===f;
   for(let i=1;i<curve.length;i++){const [sa,ya]=curve[i-1],[sb,yb]=curve[i];
    for(const [d,f] of [[d0,-1],[d1,1]] as const)b.poly([P(sa,d,ya),P(sb,d,yb),P(sb,d,top),P(sa,d,top)],[[sa,ya],[sb,yb],[sb,top],[sa,top]],{facing:[v[0]*f,0,v[1]*f],color:inward(f)?inTone:undefined});}
   if(!inner)soffit(curve,d0,d1);
@@ -751,8 +751,11 @@ export const SCOTT_FACES={shafts:4,pitch:.75,shaft:.22,proud:.2,span:.82,foot:.3
  *  `gableSpan` m, a crocketed gablet stands in the spandrel, its rakes `rake` m square rising from the hood's springing to `gableTop` m
  *  under the arch's top, `crockets` knobs `knob` m up each rake and a finial. The reveals and soffits take `reveal` of the stone's tone
  *  (the vault's warm bounce, lighter than the face's soot), and a ground arch's face into the crossing `inner`, so the opening reads
- *  as a lit hollow. ASSUMED, by eye off R-wv3-b. */
-export const SCOTT_ARCH={inset:.32,recess:.3,hood:.22,hoodOut:.14,gableSpan:3,rake:.24,gableTop:.4,crockets:4,knob:.2,reveal:1.6,inner:2.2} as const;
+ *  as a lit hollow. Fix (landing scorer, p1: the inside at reveal 1.6 and inner 2.2 read as a pale grey curtain, x 600-630, y 495-597,
+ *  brighter by day than the sunlit outer stone, cooler than the floodlit stone at night): a shadowed vault in warm sandstone, the reveals
+ *  `reveal` (a step darker than the face), the canopy's walls `inner` at their foot darkening to `crown` at the vault's springing, and
+ *  the arches' inner faces, the vault's crown, `crown`; all under half the sunlit face's tone, warm so the floodlight keeps them warm. ASSUMED, by eye off R-wv3-b. */
+export const SCOTT_ARCH={inset:.32,recess:.3,hood:.22,hoodOut:.14,gableSpan:3,rake:.24,gableTop:.4,crockets:4,knob:.2,reveal:.8,inner:[.5,.44,.36],crown:[.26,.23,.19]} as const;
 /** The attached shafts, crockets and niches (SCOTT_FACES) on the Scott Monument's piers, buttress towers and bases: each part's plan
  *  rectangle, from the top of the tallest larger part it stands in (or its own foot) to `top`. */
 export function scottFaces(b:Batch,parts:readonly {ring:readonly Pt[];minHeight:number;top:number;lining?:number}[],base:number,mid:Pt):void{
@@ -769,8 +772,8 @@ export function scottFaces(b:Batch,parts:readonly {ring:readonly Pt[];minHeight:
    if(n[0]*(c[0]-mid[0])+n[1]*(c[1]-mid[1])<=0){
     // a pier's faces into the canopy are lined in SCOTT_ARCH.inner's tone to the vault's springing (`lining`): the lit inside seen
     // through the arches, where the soot read as a solid dark mass
-    if(p.lining){const t=SCOTT_ARCH.inner,q=(s:number,y:number):V3=>{const r=at(s,off+.01);return [r[0],y,r[1]];};
-     b.poly([q(-half,y0-F.foot),q(half,y0-F.foot),q(half,base+p.lining),q(-half,base+p.lining)],undefined,{facing:[n[0],0,n[1]],color:[t,t,t]});}
+    if(p.lining){const lo=[...SCOTT_ARCH.inner] as [number,number,number],hi=[...SCOTT_ARCH.crown] as [number,number,number],q=(s:number,y:number):V3=>{const r=at(s,off+.01);return [r[0],y,r[1]];};
+     b.poly([q(-half,y0-F.foot),q(half,y0-F.foot),q(half,base+p.lining),q(-half,base+p.lining)],undefined,{facing:[n[0],0,n[1]],colors:[lo,lo,hi,hi]});}
     continue;}
    const k=Math.max(2,Math.min(F.shafts,Math.round(2*half/F.pitch))),w=2*half*F.span,ss=Array.from({length:k},(_,i)=>-w/2+i*w/(k-1));
    for(const s of ss){const q=[at(s-e,off-.02),at(s+e,off-.02),at(s+e,off+F.proud),at(s-e,off+F.proud)];

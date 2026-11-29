@@ -19,7 +19,7 @@ test('W12 C2: a pier carries shafts and dark niches on its outer faces only, and
  scottFaces(b,[{ring:sq,minHeight:0,top:20,lining:15}],0,[0,0]);
  const P=b.positions,C=b.colors;let outer=0,inner=0,dark=0,lined=0;
  for(let i=0;i<P.length;i+=3){if(P[i]>11.2+.01)outer++;if(P[i]<8.8-.02)inner++;
-  if(Math.abs(C[i]-SCOTT_FACES.tone)<1e-6)dark++;if(Math.abs(C[i]-SCOTT_ARCH.inner)<1e-6)lined++;}
+  if(Math.abs(C[i]-SCOTT_FACES.tone)<1e-6)dark++;if(Math.abs(C[i]-SCOTT_ARCH.inner[0])<1e-6||Math.abs(C[i]-SCOTT_ARCH.crown[0])<1e-6)lined++;}
  assert.ok(outer>0,'shafts stand proud of the face turned away from the middle');
  assert.equal(inner,0,'nothing stands proud into the canopy');
  assert.ok(dark>0,'niches in the gallery soot');assert.ok(lined>0,'the inner faces lined in the canopy\'s lit tone');
@@ -31,7 +31,9 @@ test('W12 C2: the built monument has the moulded faces, the arches\' lit reveals
  const m=scene.group.getObjectByName('waverley-scott-monument') as THREE.Mesh,c=m.geometry.getAttribute('color');
  const n=(v:number)=>{let k=0;for(let i=0;i<c.count;i++)if(Math.abs(c.getX(i)-v)<1e-4)k++;return k;};
  assert.ok(n(SCOTT_ARCH.reveal)>200,`reveals: ${n(SCOTT_ARCH.reveal)}`);
- assert.ok(n(SCOTT_ARCH.inner)>100,`inside: ${n(SCOTT_ARCH.inner)}`);
+ assert.ok(n(SCOTT_ARCH.crown[0])>100,`inside: ${n(SCOTT_ARCH.crown[0])}`);
+ // landing scorer (p1): the inside a shadowed vault, under half the face's tone and warm, its crown darker than its walls' foot
+ const A=SCOTT_ARCH;assert.ok(A.reveal<1&&A.inner[0]<=.5&&A.crown[0]<A.inner[0]&&A.inner[0]>A.inner[2]&&A.crown[0]>A.crown[2],'a warm, shadowed vault');
  assert.ok(n(SCOTT_FACES.tone)>100,`niches: ${n(SCOTT_FACES.tone)}`);
 });
 
