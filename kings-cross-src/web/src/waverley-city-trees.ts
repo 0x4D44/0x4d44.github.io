@@ -54,12 +54,24 @@ export const trunkRadius=(height:number)=>.12+height*.026;
  *  away from the eye, rim 0 to 1) a fragment whose noise is under rim * `rag` - `ragFrom` is cut away, so the outline is ragged
  *  and the sky shows between clumps at the edge; the clumps also tilt the shading normal by up to `bump`, so the light breaks over
  *  them rather than over the lobes' facets. ASSUMED sizes and tones. */
-export const LEAF_BREAKUP={clump:.6,shade:[.66,1.18],under:.62,rag:1.25,ragFrom:.3,bump:.55} as const;
+export const LEAF_BREAKUP={clump:.6,shade:[.66,1.18],under:.62,rag:1.05,ragFrom:.45,soft:.06,upper:[-.15,.35],bump:.55,fogCap:.55,fogRelax:[1200,2000]} as const;
+/** W4 pass 2 (scorer: the cut left thin dark slivers under the crowns and floating fragments, stair-stepped; far crowns at the Crags'
+ *  foot hazed to pale puffs): the cut is made only on the crown's upper part (none below `upper[0]` of its unit height, full from
+ *  `upper[1]`), less deep (rag 1.05, from .45), and its edge is a `soft`-wide alpha ramp written to coverage (alphaToCoverage under the
+ *  page's MSAA), not a hard per-pixel discard; and a crown is veiled at most `fogCap` by the clear air's linear fog (no CITY_HAZE grade),
+ *  the cap giving way as weather brings the fog's far plane under `fogRelax` m (mist, rain hide them as before). ASSUMED. */
 export const LEAF_BREAKUP_KEY='waverley-leaf-breakup';
+/** The share t of the way from fogNear to fogFar at which smoothstep reaches c (bisection). */
+export function fogCapT(c:number):number{let a=0,b=1;for(let i=0;i<40;i++){const t=(a+b)/2;if(t*t*(3-2*t)<c)a=t;else b=t;}return (a+b)/2;}
 export function leafBreakup<M extends THREE.Material>(m:M):M{
  const before=m.onBeforeCompile,key=m.customProgramCacheKey(),B=LEAF_BREAKUP,f=(v:number)=>v.toFixed(3);
  m.onBeforeCompile=(sh,r)=>{before.call(m,sh,r);
-  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vLeafW;\nvarying float vLeafUp;')
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vLeafW;\nvarying float vLeafUp;\n#if defined( USE_FOG ) && !defined( FOG_EXP2 )\nuniform float fogNear;\nuniform float fogFar;\n#endif')
+   // the fog cap: the depth at which smoothstep( fogNear, fogFar, d ) reaches fogCap, relaxed in weather (LEAF_BREAKUP.fogRelax)
+   .replace('#include <fog_vertex>',`#include <fog_vertex>
+#if defined( USE_FOG ) && !defined( FOG_EXP2 )
+ vFogDepth = min( vFogDepth, mix( 1.0e6, mix( fogNear, fogFar, ${f(fogCapT(B.fogCap))} ), smoothstep( ${f(B.fogRelax[0])}, ${f(B.fogRelax[1])}, fogFar ) ) );
+#endif`)
    .replace('#include <begin_vertex>',`#include <begin_vertex>
  { vec4 leafW = vec4( transformed, 1.0 );
  #ifdef USE_INSTANCING
@@ -76,9 +88,12 @@ float leafNoise( vec3 x ) { vec3 i = floor( x ), f = fract( x ); f = f * f * ( 3
    .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
  { float leafN = 0.6 * leafNoise( vLeafW / ${f(B.clump)} ) + 0.4 * leafNoise( vLeafW / ${f(B.clump*.42)} + 7.3 );
   float leafRim = 1.0 - abs( dot( normal, normalize( vViewPosition ) ) );
-  if ( leafN < leafRim * ${f(B.rag)} - ${f(B.ragFrom)} ) discard;
+  float leafCut = ( leafRim * ${f(B.rag)} - ${f(B.ragFrom)} ) * smoothstep( ${f(B.upper[0])}, ${f(B.upper[1])}, vLeafUp );
+  if ( leafN < leafCut - ${f(B.soft)} ) discard;
+  diffuseColor.a *= smoothstep( leafCut - ${f(B.soft)}, leafCut + ${f(B.soft)}, leafN );
   normal = normalize( normal + ${f(B.bump)} * ( vec3( leafNoise( vLeafW / ${f(B.clump*.7)} + 1.7 ), leafNoise( vLeafW / ${f(B.clump*.7)} + 4.1 ), leafNoise( vLeafW / ${f(B.clump*.7)} + 9.3 ) ) - 0.5 ) );
   diffuseColor.rgb *= mix( ${f(B.shade[0])}, ${f(B.shade[1])}, leafN ) * mix( ${f(B.under)}, 1.0, smoothstep( -0.9, 0.6, vLeafUp ) ); }`);};
+ (m as THREE.Material).alphaToCoverage=true;
  m.customProgramCacheKey=()=>`${key}+${LEAF_BREAKUP_KEY}`;
  return m;
 }

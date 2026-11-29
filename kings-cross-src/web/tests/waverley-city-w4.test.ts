@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {buildWaverleyScene} from '../src/waverley-scene.ts';
-import {LEAF_PALETTE,LEAF_BREAKUP_KEY} from '../src/waverley-city-trees.ts';
+import {LEAF_PALETTE,LEAF_BREAKUP_KEY,LEAF_BREAKUP,fogCapT} from '../src/waverley-city-trees.ts';
 import {streetEdges,STREET_EDGE,STREET_PAINT,GROUND_COLOURS} from '../src/waverley-city-ground.ts';
 import {CRAG_AIR,PARK_AIR} from '../src/waverley-backdrop.ts';
 import {SCOTT_TIERS,SCOTT_GABLET,SCOTT_SOOT_KEY,WAVERLEY_SANDSTONE,CITY_HAZE,cityHazeGrade,HOLYROOD_AIR} from '../src/waverley-city.ts';
@@ -50,7 +50,7 @@ test('W4 C6: a carriageway (Princes Street\'s 7 m) has pale granite kerbs and co
 test('W4 C6: Salisbury Crags are dark bands veiled less than the park\'s grass, and the steep ground darkens toward them',()=>{
  assert.ok(CRAG_AIR.cap<PARK_AIR.cap&&CRAG_AIR.shade<PARK_AIR.shade);
  const mesh=scene.parts.terrain.getObjectByName('waverley-backdrop-ground') as THREE.Mesh,air=mesh.geometry.getAttribute('air'),col=mesh.geometry.getAttribute('color');
- let crag=0,band=0;for(let i=0;i<air.count;i++){if(Math.abs(air.getY(i)-CRAG_AIR.cap)<1e-6){crag++;assert.ok(col.getX(i)<.15,'a crag vertex is dark');}
+ let crag=0,band=0;for(let i=0;i<air.count;i++){if(Math.abs(air.getY(i)-CRAG_AIR.cap)<1e-6){crag++;assert.ok(.2126*col.getX(i)+.7152*col.getY(i)+.0722*col.getZ(i)<.13,'a crag vertex is dark');assert.ok(col.getX(i)>col.getY(i)&&col.getY(i)>col.getZ(i),'red-brown dolerite (pass 2)');}
   // a band vertex: in the park's air, darker than any plain grass or gorse tone (0.9 of the darkest, 0.38 green at 0.67)
   else if(Math.abs(air.getY(i)-PARK_AIR.cap)<1e-6&&col.getY(i)<.38*.67*.9&&col.getY(i)>.12)band++;}
  assert.ok(crag>30,`${crag} crag vertices`);assert.ok(band>30,`${band} darkened band vertices`);
@@ -68,7 +68,7 @@ test('W4 C5: the stone runs from honey to sooty grey-brown block by block: a thi
 test('W4 C6: the city\'s fabric, monuments and crowns grade their haze up with distance past CITY_HAZE.from m (never in the Castle\'s clearer air, never from high views); the ground does not, and veils as the park east of HOLYROOD_AIR',()=>{
  assert.deepEqual([...CITY_HAZE.fade],[...WAVERLEY_HAZE.fade],'fades out above the camera heights the haze itself does');
  const fog=(name:string,root=scene.parts.buildings)=>{const o=root.getObjectByName(name) as THREE.Mesh;assert.ok(o,name);const v=compiled(o.material as THREE.Material,'lambert').vertexShader;return v.slice(v.indexOf('#include <fog_vertex>'));};
- for(const name of ['waverley-building-walls','waverley-building-ashlar','waverley-building-tops','waverley-city-monuments','waverley-tree-crowns'])assert.match(fog(name),/cityHazeGrade\( vFogDepth \)/,name);
+ for(const name of ['waverley-building-walls','waverley-building-ashlar','waverley-building-tops','waverley-city-monuments'])assert.match(fog(name),/cityHazeGrade\( vFogDepth \)/,name);
  // round 1: graded, the Crags' north end inside the extent went pale in wv-north-bridge-west
  for(const [name,root] of [['waverley-ground-cover',scene.parts.buildings],['waverley-ground',scene.parts.terrain]] as const){const f=fog(name,root);
   assert.doesNotMatch(f,/cityHazeGrade\( vFogDepth \)/,name);assert.match(f,new RegExp(`mix\\( 1\\.0, ${HOLYROOD_AIR.depth.toFixed(3)}`),name);}
@@ -81,4 +81,14 @@ test('W4 C6: the Salisbury Crags\' west face, outside the rough park outline, is
  const mesh=scene.parts.terrain.getObjectByName('waverley-backdrop-ground') as THREE.Mesh,p=mesh.geometry.getAttribute('position'),air=mesh.geometry.getAttribute('air');
  let face=0;for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i);if(x>=940&&x<=1080&&z>=620&&z<=850&&p.getY(i)>40&&Math.abs(air.getY(i)-CRAG_AIR.cap)<1e-6)face++;}
  assert.ok(face>=6,`${face} crag vertices on the west face`);
+});
+
+test('W4 pass 2: the crowns\' cut is soft and on their upper part only (no slivers under them), and a far crown is veiled at most LEAF_BREAKUP.fogCap in clear air, not graded',()=>{
+ for(const name of ['waverley-tree-crowns','waverley-wood-crowns']){
+  const m=(scene.parts.buildings.getObjectByName(name) as THREE.InstancedMesh).material as THREE.MeshLambertMaterial,sh=compiled(m,'lambert');
+  assert.ok(m.alphaToCoverage,`${name}: the cut's edge written to coverage`);
+  assert.match(sh.fragmentShader,/smoothstep\( -0\.150, 0\.350, vLeafUp \)/,'no cut below the crown\'s middle');assert.match(sh.fragmentShader,/diffuseColor\.a \*= smoothstep/);
+  const v=sh.vertexShader.slice(sh.vertexShader.indexOf('#include <fog_vertex>'));assert.match(v,/vFogDepth = min\( vFogDepth/);assert.doesNotMatch(v,/cityHazeGrade/);
+ }
+ const t=fogCapT(LEAF_BREAKUP.fogCap);assert.ok(Math.abs(t*t*(3-2*t)-LEAF_BREAKUP.fogCap)<1e-6);
 });
