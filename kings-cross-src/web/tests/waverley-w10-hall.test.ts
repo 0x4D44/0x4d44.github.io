@@ -1,0 +1,51 @@
+// Wave 10, the booking hall (station baseline 9ae434f3, "What blocks 9", S5 items 1-4): taller, chubbier putti with curls and fruit
+// clusters (R-wv1-c2), bolder dentils and rosettes, a brass gallery round each globe's crown, and ornament on the dark ceiling round the
+// dome (R-wv1-c).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {rgb} from '../src/materials.ts';
+import {WAVERLEY_BLOCK_HEIGHT} from '../src/waverley-station-block.ts';
+import {bookingHallBatches,bookingHallFrame,bookingHallFriezeParts,bookingHallLamps,WAVERLEY_HALL,WAVERLEY_HALL_PAINT} from '../src/waverley-booking-hall.ts';
+
+const same=(a:ArrayLike<number>,b:ArrayLike<number>)=>[0,1,2].every(i=>Math.abs(a[i]!-b[i]!)<1e-6);
+const hall=bookingHallBatches(0,WAVERLEY_BLOCK_HEIGHT).interior;
+const verts=(hex:number)=>{const c=rgb(hex),out:number[][]=[];for(let v=0;v<hall.count;v++)if(same(hall.colors.slice(v*3,v*3+3),c))out.push(Array.from(hall.positions.slice(v*3,v*3+3)));return out;};
+
+test('W10 S5: each putto stands most of the frieze tall, curls round its head, with three clusters of fruit and grapes (R-wv1-c2)',()=>{
+ const parts=bookingHallFriezeParts(),o=(k:string)=>parts.filter(p=>p.kind===k).flatMap(p=>p.pts.map(([,y])=>y));
+ const feet=Math.min(...o('leg')),crown=Math.max(...o('head'),...o('curl'));
+ // Wave 9: feet 0.37 to crown 0.93 (0.56 of the panel, about 0.82 m); c2's putti fill most of the frieze.
+ assert.ok(crown-feet>=.62,`putto ${(crown-feet).toFixed(2)} panel units tall`);
+ assert.equal(parts.filter(p=>p.kind==='curl').length,2*5,'five curls round each head');
+ assert.ok(parts.filter(p=>p.kind==='leg').length>=2*2*3,'foot, calf and thigh to each leg');
+ assert.ok(parts.filter(p=>p.kind==='fruit').length>=8,'three clusters of fruit and the grapes');
+});
+
+test('W10 S5: a brass gallery round every globe\'s crown, wider than the globe, so it shows from the floor',()=>{
+ const H=WAVERLEY_HALL,brass=verts(WAVERLEY_HALL_PAINT.brass),yc=H.height-H.beamDepth-.04-H.lampDrop-H.globeRadius;
+ for(const [x,z]of bookingHallLamps()){
+  const mine=brass.filter(p=>Math.hypot(p[0]!-x,p[2]!-z)<.4),r=Math.max(...mine.map(p=>Math.hypot(p[0]!-x,p[2]!-z)));
+  assert.ok(mine.length>=40,`gallery at ${x.toFixed(1)},${z.toFixed(1)}`);assert.ok(r>H.globeRadius+.04,`gallery out to ${r.toFixed(2)} m`);
+  assert.ok(mine.every(p=>p[1]!>yc&&p[1]!<yc+H.globeRadius),'over the globe\'s equator, under its crown');}
+ assert.ok(rgb(WAVERLEY_HALL_PAINT.brass)[0]!<.75,'not lit as a globe at night');
+});
+
+test('W10 S5: the rosettes are 0.18 m across with dark hearts; the dentils 0.1 m wide',()=>{
+ const H=WAVERLEY_HALL,[cx,cz]=bookingHallFrame().centre,gilt=verts(WAVERLEY_HALL_PAINT.gilt).filter(p=>p[1]!<H.height+H.drumCornice&&p[1]!>H.height);
+ const ys=gilt.map(p=>p[1]!);assert.ok(Math.max(...ys)-Math.min(...ys)>=.17,`rosettes ${(Math.max(...ys)-Math.min(...ys)).toFixed(2)} m tall`);
+ const shade=verts(WAVERLEY_HALL_PAINT.giltShade).filter(p=>p[1]!<H.height+H.drumCornice&&p[1]!>H.height);assert.ok(shade.length>=60*6,'a dark heart in each');
+ const f1=H.height+H.drumHeight-H.drumCornice,dent=verts(WAVERLEY_HALL_PAINT.frame).filter(p=>Math.abs(p[1]!-(f1-.05))<=.051&&Math.abs(Math.hypot(p[0]!-cx,p[2]!-cz)-(H.drumRadius-.11))<.12);
+ // Width from the dentil nearest the +s axis: its vertices' tangential spread.
+ const F=bookingHallFrame(),tan=dent.map(p=>{const dx=p[0]!-cx,dz=p[2]!-cz,s=dx*F.u[0]+dz*F.u[1],t=dx*F.n[0]+dz*F.n[1];return s>3.5?t:NaN;}).filter(t=>Math.abs(t)<.08);
+ assert.ok(Math.max(...tan)-Math.min(...tan)>=.095,`dentil ${(Math.max(...tan)-Math.min(...tan)).toFixed(3)} m wide`);
+});
+
+test('W10 S5: the ceiling round the dome is ornamented in every quarter, just under the ceiling and clear of the drum',()=>{
+ const H=WAVERLEY_HALL,F=bookingHallFrame(),[cx,cz]=F.centre,orn=verts(WAVERLEY_HALL_PAINT.stencil);
+ const quarters=new Set<string>();
+ for(const p of orn){const dx=p[0]!-cx,dz=p[2]!-cz,s=dx*F.u[0]+dz*F.u[1],t=dx*F.n[0]+dz*F.n[1],r=Math.hypot(s,t);
+  assert.ok(Math.abs(p[1]!-(H.height-.012))<1e-9,'just under the ceiling');
+  assert.ok(r>H.drumRadius+H.cofferRing&&Math.max(Math.abs(s),Math.abs(t))<H.centralBay/2-H.beamWidth/2-.05,`at ${s.toFixed(2)},${t.toFixed(2)} on the field`);
+  if(r>5.3)quarters.add(`${Math.sign(s)},${Math.sign(t)}`);}
+ assert.equal(quarters.size,4,'a patera in each corner');assert.ok(orn.length>=1000,`${orn.length} ornament vertices`);
+});
