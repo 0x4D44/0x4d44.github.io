@@ -26,7 +26,9 @@ test('W13 C4: the Calton crag\'s clumps are leaf-clump crowns in their own tones
  for(let i=0;i<P.count;i++)assert.ok(!(P.getX(i)>x0-40&&P.getX(i)<x1+40&&P.getZ(i)>z0-40&&P.getZ(i)<z1+40),'no dome on the Calton crag');
  const {m,out}=positions('waverley-tree-crowns'),col=new THREE.Color();
  for(const c of clumps){const i=out.findIndex(p=>Math.hypot(p.x-c.x,p.z-c.z)<1e-3);assert.ok(i>=0,'drawn as a crown');
-  m.getColorAt(i,col);const k=CRAG_CROWN.lift*.85;assert.ok(Math.abs(col.r-c.tone[0]*k)<1e-4&&Math.abs(col.g-c.tone[1]*k)<1e-4,'in its own tone');}
+  m.getColorAt(i,col);const k=Math.max(CRAG_CROWN.lift,CRAG_CROWN.floor/c.tone[1])*.85;assert.ok(Math.abs(col.r-c.tone[0]*k)<1e-4&&Math.abs(col.g-c.tone[1]*k)<1e-4,'in its own hue');
+  // pass 2: no near-black crown (the scorer's three dome blobs were the darkest tones)
+  assert.ok(col.g>=CRAG_CROWN.floor*.85-1e-6,`a crown's green ${col.g.toFixed(3)}`);}
  // mixed hues, holly to yellow-green (CALTON_CRAG.clumpTones), not one green
  const hues=new Set(clumps.map(c=>c.tone.join()));assert.ok(hues.size>=5,`${hues.size} tones`);
 });
@@ -52,6 +54,16 @@ test('W13 C4: from the d2 eye the shoulder over the crag is clothed: most of the
    if(near.some(t=>{const ch=depth(t),cy=t.y+t.height-ch;return ((q.x-t.x)/(.8*t.crown))**2+((q.z-t.z)/(.8*t.crown))**2+((q.y-cy)/(.8*ch))**2<1;})){hit++;break;}}}
  assert.ok(hit/n>=.5,`${hit} of ${n} sight lines meet foliage`);
  assert.ok(trees.filter(t=>inBox(t,CALTON_SHOULDER.box)&&t.full).length>=15,'the shoulder planted');
+});
+
+// pass 2 (landing scorer, p1: the row hid the North Bridge arch and the obelisk's plinth in wv-calton-hill-panorama, x 290-420, y 455-490)
+test('W13 C4 pass 2: no shoulder tree stands in the panorama eye\'s sight line to the North Bridge arch and the obelisk\'s plinth',()=>{
+ const cam=new THREE.PerspectiveCamera(50,1280/800,.1,5000);cam.position.set(365,45.4,-301);cam.lookAt(-300,45,250);cam.updateMatrixWorld();cam.updateProjectionMatrix();
+ const placed=trees.filter(t=>t.full&&inBox(t,CALTON_SHOULDER.box)&&!t.hanging);assert.ok(placed.length>=15);
+ for(const t of placed){const p=new THREE.Vector3(t.x,t.y+t.height,t.z).project(cam),x=(p.x+1)*640,y=(1-p.y)*400;
+  assert.ok(!(x>=290&&x<=420&&y>=455&&y<=490),`a shoulder tree's top at ${x.toFixed(0)}, ${y.toFixed(0)} in the arch's wedge`);}
+ // and the hanging wood on the shoulder is full: no bare stem behind the turret
+ assert.ok(trees.filter(t=>t.hanging&&inBox(t,CALTON_SHOULDER.box)).every(t=>t.full));
 });
 
 test('W13 C4: the Calton Road block is cleaned sandstone with a round turret capped in slate at its corner',()=>{

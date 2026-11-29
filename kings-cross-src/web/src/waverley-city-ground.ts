@@ -218,6 +218,7 @@ export interface Tree {x:number;z:number;y:number;height:number;crown:number;kin
  *  massed tree (`keep`: clumps and gaps, open sightlines), its leaf colour (`tone`), and scrub placed at given points (`gorse`). */
 export interface Woodland {size?(x:number,z:number,kind:'wood'|'scrub'):number;keep?(t:Tree):boolean;tone?(t:Tree,col:THREE.Color):void;gorse?:readonly Pt[]}
 const lerp=([a,b]:readonly [number,number],r:number)=>a+(b-a)*r;
+const inBox=(t:{x:number;z:number},[x0,x1,z0,z1]:readonly number[])=>t.x>=x0&&t.x<=x1&&t.z>=z0&&t.z<=z1;
 /** W11 C4 (absolute scorer, 50760dd3: Calton Hill's crag scrub in wv-calton-hill-d2, x 190-600, y 320-440, "rows of same-size lozenges on
  *  a smooth slope"; R-wv3-d2: irregular dense clumps of trees and gorse of every size, the rock showing between them): inside `box`
  *  ([x0, x1, z0, z1], Calton Hill's south face, ASSUMED), the hanging wood follows a clump field, a value noise of two octaves (`cells` m,
@@ -258,7 +259,18 @@ export const CALTON_CREST={box:[385,525,-305,-248] as const,step:8,gaps:.1,peak:
  *  the mapped scrub's gentle ground (gorse there; its trees stand only on the steep faces, SCRUB_TREE_MIN_SLOPE_DEG). ASSUMED. */
 /** Own capture (p1c): 5-8.5 m crowns on the shoulder rose over the lawn's edge in wv-calton-hill-panorama as a dark row hiding North
  *  Bridge (x 1450-1780, y 450-500); held to 5-6 m (woodland's floor), which still screens 62 of 105 d2 sight lines (the W13 test). */
-export const CALTON_SHOULDER={box:[246,306,-172,-136] as const,step:5,gaps:.1,size:[5,6] as [number,number],maxSlope:40} as const;
+/** W13 pass 2 (landing scorer, p1: in wv-calton-hill-panorama the row hid the North Bridge arch, x ~320-410, y ~462-487, and the obelisk's
+ *  plinth, x ~290-320, y 470-495, the arch lit at night; R-wv3-c2 shows the arch): no shoulder tree in the panorama eye's sight-line
+ *  wedge, bearings `clear.az` (degrees, atan2 of z over x) from `clear.eye` (the frozen panorama eye, x 365, z -301). MEASURED (Node
+ *  projection through the frozen camera: bearing 117 at the frame's x 280, 127 at x 430). `maxSlope` 40 to 50 (the scorer's tan earth
+ *  patch, d2 x 155-235, y 325-355, is the 46-55 degree ground over the crag's lip; 50 is the massed trees' own limit, SCRUB_MAX_SLOPE_DEG),
+ *  and the hanging wood inside `box` is full too (the lawn between its trunks, d2 x 0-140, y 320-375; a bare stem behind the turret's
+ *  cone, x 142-146, y 350-365). The d2 band and the panorama's arch lie on one line between the two eyes, so inside the wedge the
+ *  shoulder is clothed low instead: gorse and broom (scrub) `low.size` m tall on a `low.step` m lattice with no gaps, under the lawn's edge from the
+ *  panorama eye (MEASURED: about 5.3 px a metre there, a 2.6 m top at y ~486, the arch's foot); d2 coverage 54 of 105 (W13 test). */
+export const CALTON_SHOULDER={box:[246,306,-172,-136] as const,step:5,gaps:.1,size:[5,6] as [number,number],maxSlope:50,clear:{eye:[365,-301] as Pt,az:[117,127] as const},low:{step:4,size:[2.2,2.6] as [number,number]}} as const;
+/** Whether (x, z) lies in the panorama's sight-line wedge (CALTON_SHOULDER.clear). */
+export function inPanoramaWedge(x:number,z:number):boolean{const C=CALTON_SHOULDER.clear,a=Math.atan2(z-C.eye[1],x-C.eye[0])*180/Math.PI;return a>=C.az[0]&&a<=C.az[1];}
 /** The trees that stand: mapped nodes and wood/scrub fill, each clear of every footprint and off the railway bed. */
 export function placeTrees(ground:Pick<Terrain,'heightAt'>,footprints:Footprints,LANDUSE:Landuse=WAVERLEY_LANDUSE,step:{wood:number;scrub:number}=FILL_STEP,woodland:Woodland={}):Tree[]{
  const out:Tree[]=[],{x0,z0,x1,z1}=LANDUSE.extent;
@@ -293,7 +305,8 @@ export function placeTrees(ground:Pick<Terrain,'heightAt'>,footprints:Footprints
   {const n=out.length;fill([[[[bx0,bz0],[bx1,bz0],[bx1,bz1],[bx0,bz1]]]],C.step,C.gaps,(x,z)=>{if(outlookDistance(x,z,monuments)>C.monument&&outlookDistance(x,z,points)>C.peak)take(x,z,'wood');});full(n);}
   // W13 C4: the shoulder over the crag (CALTON_SHOULDER)
   const S=CALTON_SHOULDER,[sx0,sx1,sz0,sz1]=S.box,n=out.length;
-  fill([[[[sx0,sz0],[sx1,sz0],[sx1,sz1],[sx0,sz1]]]],S.step,S.gaps,(x,z)=>{const a=slopeOf(ground,x,z);if(a<=S.maxSlope&&(a>=SCRUB_TREE_MIN_SLOPE_DEG||!LANDUSE.areas.scrub.some(rs=>pip(x,z,rs[0])&&!rs.slice(1).some(h=>pip(x,z,h)))))take(x,z,'wood',S.size);});full(n);}
+  fill([[[[sx0,sz0],[sx1,sz0],[sx1,sz1],[sx0,sz1]]]],S.step,S.gaps,(x,z)=>{const a=slopeOf(ground,x,z);if(!inPanoramaWedge(x,z)&&a<=S.maxSlope&&(a>=SCRUB_TREE_MIN_SLOPE_DEG||!LANDUSE.areas.scrub.some(rs=>pip(x,z,rs[0])&&!rs.slice(1).some(h=>pip(x,z,h)))))take(x,z,'wood',S.size);});full(n);
+  fill([[[[sx0,sz0],[sx1,sz0],[sx1,sz1],[sx0,sz1]]]],S.low.step,0,(x,z)=>{if(inPanoramaWedge(x,z)&&slopeOf(ground,x,z)<=S.maxSlope)take(x,z,'scrub',S.low.size);});}
  if(LANDUSE===WAVERLEY_LANDUSE){const bank=LANDUSE.areas.grass.filter(rs=>pip(...GARDEN_BANK.at,rs[0])),near=GARDEN_BANK.pathClear;
   const segs:[Pt,Pt][]=[];for(const rs of bank){let ax=Infinity,bx=-Infinity,az=Infinity,bz=-Infinity;for(const [x,z]of rs[0]){ax=Math.min(ax,x);bx=Math.max(bx,x);az=Math.min(az,z);bz=Math.max(bz,z);}
    for(const p of LANDUSE.paths)for(let i=0;i+1<p.line.length;i++){const a=p.line[i],b=p.line[i+1];if(Math.max(a[0],b[0])>=ax-near&&Math.min(a[0],b[0])<=bx+near&&Math.max(a[1],b[1])>=az-near&&Math.min(a[1],b[1])<=bz+near)segs.push([a,b]);}}
@@ -320,6 +333,8 @@ export function placeTrees(ground:Pick<Terrain,'heightAt'>,footprints:Footprints
    const t=out[n],place=outlookGround(x,z);if(place!==undefined&&t.y+t.height>place+OUTLOOK.over){out.pop();take(x,z,'scrub');}else t.hanging=true;};
   if(c!==undefined&&c>=C.dense){const x2=x+HANGING_WOOD_STEP/2,z2=z+HANGING_WOOD_STEP/2*(hash(x,z,64)<.5?1:-1);if(steep(x2,z2)&&caltonClump(x2,z2)!>=C.gap)hang(x2,z2);}
   hang(x,z);});
+ // W13 pass 2: the hanging wood on the Calton shoulder is full too (CALTON_SHOULDER)
+ if(LANDUSE===WAVERLEY_LANDUSE)for(const t of out)if(t.hanging&&inBox(t,CALTON_SHOULDER.box))t.full=true;
  return out;
 }
 
@@ -329,11 +344,14 @@ export function placeTrees(ground:Pick<Terrain,'heightAt'>,footprints:Footprints
  *  blots; the crowns are `size` times the clump's radius and their tone `lift` times its own. Pass 2 (own capture: flat dark ellipses, the
  *  crown's half-depth half the clump's height against a radius 1.2 times it): the crown as deep as it is wide, standing on the clump's foot.
  *  ASSUMED. */
-export const CRAG_CROWN={size:1.2,lift:1.8} as const;
+/** Pass 2 (landing scorer, p1: three "dark, round, dome-like blobs" left, d2 x 230-250, y 335-350, x 270-285, y 357-372, x 305-322,
+ *  y 360-375: MEASURED, Node projection, the crowns in the two darkest clump tones, 41,58,32 on screen): no crown's linear green under
+ *  `floor`, the darkest lifted to it with their hue. ASSUMED floor (about the palette's middle green after the lift). */
+export const CRAG_CROWN={size:1.2,lift:1.8,floor:.09} as const;
 export function cragCrowns(clumps:readonly {x:number;y:number;z:number;r:number;height:number;tone:readonly [number,number,number]}[]):Tree[]{
  const L=CRAG_CROWN.lift;
  // height h with crownDepth('scrub') 0.4: half-depth 0.4 h = R, middle at y + 0.6 h = the foot + R
- return clumps.map(c=>{const R=c.r*CRAG_CROWN.size,h=R/crownDepth('scrub');return {x:c.x,z:c.z,y:c.y+R-.6*h,height:h,crown:R,kind:'scrub',tone:[c.tone[0]*L,c.tone[1]*L,c.tone[2]*L] as const};});
+ return clumps.map(c=>{const R=c.r*CRAG_CROWN.size,h=R/crownDepth('scrub'),k=Math.max(L,CRAG_CROWN.floor/c.tone[1]);return {x:c.x,z:c.z,y:c.y+R-.6*h,height:h,crown:R,kind:'scrub',tone:[c.tone[0]*k,c.tone[1]*k,c.tone[2]*k] as const};});
 }
 /** The lawns painted with mown stripes: the lawns and kept parks (grass, garden, pitch) whose box is over 400 m2. */
 export function mownLawns(LANDUSE:Landuse=WAVERLEY_LANDUSE):Ring[][]{
