@@ -95,3 +95,11 @@ test('a long curtain is masonry, not fencing: smooth along its run, level course
  assert.ok(tops.size>=40,`${tops.size} wall-top corners at the graded tone`);assert.ok(dark.size>=40,`${dark.size} string-course corners`);
  assert.ok(CASTLE_COURSE.top<.85&&CASTLE_COURSE.tone<CASTLE_COURSE.top);
 });
+
+test('with the parapets in front of the Castle buildings, no drawn wall face climbs a crag face either (the 35 degree walk cut)',()=>{
+ const b=new Batch();castleWalls(b,LANDUSE.castleWalls,scene.terrain,undefined,castleBuildingAt());
+ const P=b.positions,cos=Math.cos((35+5)*Math.PI/180);let steep=0;
+ for(let t=0;t<b.indices.length;t+=3){const [i,j,k]=[0,1,2].map(n=>b.indices[t+n]*3),u=[P[j]-P[i],P[j+1]-P[i+1],P[j+2]-P[i+2]],v=[P[k]-P[i],P[k+1]-P[i+1],P[k+2]-P[i+2]];
+  const n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],l=Math.hypot(...n);if(!l)continue;const ny=Math.abs(n[1])/l;if(ny>.05&&ny<cos)steep++;}
+ assert.equal(steep,0,`${steep} drawn faces climb a crag face`);
+});

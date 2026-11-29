@@ -63,7 +63,7 @@ export const CASTLE_WALL={curtain:7,other:1.5,thickness:2,sink:.4,maxSlopeDeg:35
  *  `rise` m over the higher ground (the base case, 4 m, showed two window rows; R-wv3-a shows two to three storeys), so the building reads above it; its outer face still runs down to the lower ground. It
  *  ramps back up to the full rise at `ramp` (rise over run, 27 degrees), under the 35 degree walk cut.
  *  ASSUMED, after R-wv3-a. */
-export const CASTLE_FRONT={reach:15,rise:3,ramp:.5} as const;
+export const CASTLE_FRONT={reach:15,rise:3,ramp:.3} as const;
 /** Wave 4 pass 2 (scorer: the pale walls read as timber fencing, vertical stripes, and at night as flat cream panels): each face smooth-
  *  shaded along the run, its ashlar courses level (v the height itself, u running on along the run); its colour graded from 1 at the foot
  *  to `top` at the wall top (the floodlight from the foot, falling off up the wall); a long run's string course `below` m under its top,
@@ -229,7 +229,9 @@ export function castleWalls(b:Batch,walls:readonly {curtain:boolean;line:Pt[]}[]
   // the parapet's rise ramps back up to the curtain's at `ramp` (rise over run), so the walk never steps (nor is cut) where it changes
   const want=pts.map((p,i)=>w.curtain?(near(p,normals[i])?CASTLE_FRONT.rise:CASTLE_WALL.curtain):CASTLE_WALL.other);
   const rises=want.map((_,i)=>Math.min(...want.map((r,j)=>r+Math.abs(along[i]-along[j])*CASTLE_FRONT.ramp)));
-  const tops=pts.map((p,i)=>castleWallSection(ground,p,normals[i],rises[i]));
+  // the cuts below are decided on the full rises, so a parapet never changes which pieces are drawn (nor the crag under them: round 4's
+  // west-flank run stays gone); the pieces are drawn to the parapet tops
+  const tops=pts.map((p,i)=>castleWallSection(ground,p,normals[i],want[i]===CASTLE_FRONT.rise?CASTLE_WALL.curtain:want[i])),drawn=pts.map((p,i)=>castleWallSection(ground,p,normals[i],rises[i]));
   // walls stand on the crag top, not down its face: cut each line where its walk would climb or drop steeper than maxSlopeDeg.
   // (The slope across a wall stays: a battery on the cliff edge is steep across, and is drawn.)
   let from=0;
@@ -237,14 +239,16 @@ export function castleWalls(b:Batch,walls:readonly {curtain:boolean;line:Pt[]}[]
   const half=CASTLE_WALL.thickness/2,face=(i:number,s:number):Pt=>[pts[i][0]+normals[i][0]*half*s,pts[i][1]+normals[i][1]*half*s];
   // ... and on the walk itself: at a sharp bend its quad shears, so each of its two triangles must lie within the limit too
   const tilt=(p:V3,q:V3,r:V3)=>{const u=[q[0]-p[0],q[1]-p[1],q[2]-p[2]],v=[r[0]-p[0],r[1]-p[1],r[2]-p[2]],n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],l=Math.hypot(n[0],n[1],n[2]);return l?Math.acos(Math.min(1,Math.abs(n[1])/l))*180/Math.PI:0;};
-  const walk=(i:number):V3[]=>{const A=face(i-1,1),B=face(i,1),C=face(i,-1),D=face(i-1,-1),ya=tops[i-1].hi,yq=tops[i].hi;return [[A[0],ya,A[1]],[B[0],yq,B[1]],[C[0],yq,C[1]],[D[0],ya,D[1]]];};
+  const walk=(i:number,T=tops):V3[]=>{const A=face(i-1,1),B=face(i,1),C=face(i,-1),D=face(i-1,-1),ya=T[i-1].hi,yq=T[i].hi;return [[A[0],ya,A[1]],[B[0],yq,B[1]],[C[0],yq,C[1]],[D[0],ya,D[1]]];};
   const across=(i:number)=>{const k=half+1,g=(s:number)=>ground.heightAt(pts[i][0]+normals[i][0]*k*s,pts[i][1]+normals[i][1]*k*s);return Math.atan2(Math.abs(g(1)-g(-1)),2*k)*180/Math.PI;};
   const oblique=(i:number)=>walkSlopeDeg(pts[i-1],tops[i-1].hi,pts[i],tops[i].hi)>CASTLE_WALL.obliqueClimbDeg&&Math.min(across(i-1),across(i))>CASTLE_WALL.obliqueCrossDeg;
-  const steep=(i:number)=>{const [A,B,C,D]=walk(i);return oblique(i)||[1,0,-1].some(s=>walkSlopeDeg(face(i-1,s),tops[i-1].hi,face(i,s),tops[i].hi)>CASTLE_WALL.maxSlopeDeg)||tilt(A,B,C)>CASTLE_WALL.maxSlopeDeg||tilt(A,C,D)>CASTLE_WALL.maxSlopeDeg;};
+  // ... and the parapet's drawn walk too: where it ramps over a sharp bend its quad may shear past the limit, so that piece is cut
+  const drawnSteep=(i:number)=>{const [A,B,C,D]=walk(i,drawn);return [1,0,-1].some(s=>walkSlopeDeg(face(i-1,s),drawn[i-1].hi,face(i,s),drawn[i].hi)>CASTLE_WALL.maxSlopeDeg)||tilt(A,B,C)>CASTLE_WALL.maxSlopeDeg||tilt(A,C,D)>CASTLE_WALL.maxSlopeDeg;};
+  const steep=(i:number)=>{const [A,B,C,D]=walk(i);return oblique(i)||[1,0,-1].some(s=>walkSlopeDeg(face(i-1,s),tops[i-1].hi,face(i,s),tops[i].hi)>CASTLE_WALL.maxSlopeDeg)||tilt(A,B,C)>CASTLE_WALL.maxSlopeDeg||tilt(A,C,D)>CASTLE_WALL.maxSlopeDeg||drawnSteep(i);};
   for(let i=1;i<=pts.length;i++){if(i<pts.length&&!steep(i))continue;
    // a piece the cuts leave shorter than minPiece is a stub standing on the face like a post, not a wall: dropped too
    const cut=from>0||i<pts.length,len=pts.slice(from+1,i).reduce((s,p,k)=>s+Math.hypot(p[0]-pts[from+k][0],p[1]-pts[from+k][1]),0);
-   if(i-from>1&&!(cut&&len<CASTLE_WALL.minPiece))wallRun(b,pts.slice(from,i),normals.slice(from,i),tops.slice(from,i),w.curtain,ground,crag);from=i;}
+   if(i-from>1&&!(cut&&len<CASTLE_WALL.minPiece))wallRun(b,pts.slice(from,i),normals.slice(from,i),drawn.slice(from,i),w.curtain,ground,crag);from=i;}
  }
 }
 function wallRun(b:Batch,pts:Pt[],normals:Pt[],tops:{hi:number;lo:number}[],curtain=false,ground?:Pick<Terrain,'heightAt'>,crag?:Batch):void{
