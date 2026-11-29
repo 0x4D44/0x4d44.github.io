@@ -529,6 +529,7 @@ export function ashlarMaterial():THREE.MeshLambertMaterial{
   before.call(m,shader,renderer);
   shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
 // waverley-ramp-ashlar-begin
+#ifdef USE_MAP
 {
   vec3 ashlarWorld = cameraPosition - vViewPosition * mat3( viewMatrix );
   vec3 ashlarN = normalize( cross( dFdx( ashlarWorld ), dFdy( ashlarWorld ) ) );
@@ -544,6 +545,7 @@ export function ashlarMaterial():THREE.MeshLambertMaterial{
     diffuseColor.rgb *= ( 1.0 + ${f(A.tone)} * ( mod( row, 2.0 ) * 2.0 - 1.0 ) ) * mix( 1.0, ${f(A.shade)}, joint );
   }
 }
+#endif
 // waverley-ramp-ashlar-end`);
  };
  m.customProgramCacheKey=()=>key+'+waverley-ramp-ashlar';
