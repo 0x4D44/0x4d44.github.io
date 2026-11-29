@@ -8,7 +8,7 @@ import type {Terrain} from '../../core/terrain.ts';
 import {Batch,material} from './materials.ts';
 import type {WaverleyArea} from '../../core/waverley-data.ts';
 import {stationTexture,WAVERLEY_STATION_TEXTURES,WAVERLEY_W7_GLAZING} from './waverley-station-textures.ts';
-import {addRoofSheen,convexHull,ridgeRoofBatches,roofFurnitureBatch,WAVERLEY_GLAZING_MILK,WAVERLEY_ROOF_PROFILE,WAVERLEY_ROOF_SHEEN,WAVERLEY_STATION_ROOF_LOOK} from './waverley-roof.ts';
+import {addRoofSheen,addStripGrating,convexHull,ridgeRoofBatches,roofFurnitureBatch,WAVERLEY_GLAZING_MILK,WAVERLEY_ROOF_PROFILE,WAVERLEY_ROOF_SHEEN,WAVERLEY_STATION_ROOF_LOOK} from './waverley-roof.ts';
 import frontage from './data/waverley-frontage.json' with {type:'json'};
 import {WAVERLEY_LEVELS,fillSurface,meshAdder} from './waverley-mesh.ts';
 import {deckFootprints,paintMaterial,WAVERLEY_W7_IRON_GLOW,waverleyCapital,waverleyFitClear,waverleyOpenPlatformLamps,waverleyRailPieces,waverleyStationPlan,waverleyStructureBatches,WAVERLEY_STRUCTURE} from './waverley-station-structure.ts';
@@ -190,7 +190,7 @@ export function buildWaverleyStation(data:Pick<WaverleyData,'platforms'|'roofs'|
  add(roofGroup,roofRunners,steel,'waverley-roof-runners');
  // The opaque gutter walkways and ridge cappings over the glazing (waverley-roof.ts WAVERLEY_ROOF_BANDS): aluminium grey, both sides.
  // Pale aluminium toned per strip by vertex colour (waverley-roof.ts WAVERLEY_ROOF_TONES): bright ridges, dark gutter walkways, mid-grey rails.
- const strips=own(material('whiteSteel').clone() as THREE.MeshLambertMaterial);strips.color.setHex(0xdfe3e6);strips.vertexColors=true;strips.side=THREE.DoubleSide;
+ const strips=own(material('whiteSteel').clone() as THREE.MeshLambertMaterial);strips.color.setHex(0xdfe3e6);strips.vertexColors=true;strips.side=THREE.DoubleSide;addStripGrating(strips); // wave 7: grating cross-bars (waverley-roof.ts)
  add(roofGroup,roofStrips,strips,'waverley-roof-strips');add(roofGroup,roofRails,strips,'waverley-roof-rails');
  // Wave 7 (S2 item 1): the girders' and rafters' side faces, out of the sun, rendered near-black bars across the glass; a warmer, stronger
  // glow (WAVERLEY_W7_IRON_GLOW) keeps them pale steel from the platforms.

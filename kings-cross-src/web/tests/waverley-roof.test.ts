@@ -215,7 +215,10 @@ test('Waverley roof wave 6 (S1): thin bright ridges over a dark flashing, a thir
  for(const [a,b]of [[42,48],[54,60]]){const cov=f.filter(q=>q.x>a&&q.x<b).reduce((s,q)=>s+q.area,0);assert.ok(Math.abs(cov-6*24)<1e-6,`slope [${a}, ${b}] sheeted: ${cov} m2`);}
  assert.ok(L.solidSlopes.includes(60)&&L.solidSlopes.includes(84)&&L.solidSlopes.includes(48));
  // Quiet seams: the lit and the shaded strip both within 0.15 of the sheet, so the sheet reads plain against the cassettes' bars.
- assert.ok(Math.abs(L.seams.light-T.solid[0])<=.15&&Math.abs(L.seams.dark-T.solid[0])<=.15&&L.seams.light>L.seams.dark,`seams ${L.seams.light}/${L.seams.dark} on ${T.solid[0]}`);
+ // Re-pinned in wave 7 (same 0.15 tolerance): the station's sheet is now its own paler tone (L.solidTone, WAVERLEY_STATION_SOLID), so the
+ // seams are measured against that sheet, not the default look's WAVERLEY_ROOF_TONES.solid, which Perth keeps.
+ const sheet=(L.solidTone??T.solid)[0];
+ assert.ok(Math.abs(L.seams.light-sheet)<=.15&&Math.abs(L.seams.dark-sheet)<=.15&&L.seams.light>L.seams.dark,`seams ${L.seams.light}/${L.seams.dark} on ${sheet}`);
  const seamTones=new Set<number>();for(let i=0;i<station.rails.positions.length;i+=3){const x=station.rails.positions[i]!,z=station.rails.positions[i+2]!;if(x>54.5&&x<58.8&&z>.5&&z<23.5)seamTones.add(station.rails.colors[i]!);}
  assert.deepEqual([...seamTones].sort(),[L.seams.dark,L.seams.light].sort(),'the seams on [54, 60] carry the quiet tones');
  // The default look (Perth's roofs draw with it) is unchanged: the 0.35 m capping at the ridge tone, and the slope at 60 still glazed.
@@ -252,4 +255,39 @@ test('Waverley roof wave 6 (S1): the transoms glint along their length, filtered
  assert.ok(far.every(v=>Math.abs(v-far[0]!)<1e-6&&v<.1*on&&v>0),`far: ${far}`);
  // Night: off with the sky sheen.
  assert.equal(run(12+.5*T.width,south,0),0);
+});
+test('Waverley roof wave 7 (S1): paler close-seamed matte sheeted slopes, a broad sun sheen on the glazing, cross-barred dark gratings',async()=>{
+ const roof=await import('../src/waverley-roof.ts'),{Glsl,DERIVATIVES}=await import('./glsl.ts'),L=roof.WAVERLEY_STATION_ROOF_LOOK,T=roof.WAVERLEY_ROOF_TONES;
+ // Item 3: the station's sheeted slope [42, 48] is a paler sheet than the default look's, with seams every 0.3 m (half the cassettes' 0.6 m).
+ const box:Pt[]=[[36,0],[60,0],[60,24],[36,24]],st=ridgeRoofBatches(box,[],undefined,undefined,[],L);
+ const sheet=new Set<number>();for(let i=0;i<st.solid.indices.length;i+=3){const n=st.solid.indices[i]!*3,x=[0,1,2].reduce((a,j)=>a+st.solid.positions[st.solid.indices[i+j]!*3]!,0)/3;if(x>43&&x<46.5)sheet.add(st.solid.colors[n]!);}
+ assert.deepEqual([...sheet],[L.solidTone![0]],'one sheet tone on the slope');assert.ok(L.solidTone![0]>=T.solid[0]+.12,`sheet ${L.solidTone![0]} against ${T.solid[0]}`);
+ const lit=new Set<number>();for(let i=0;i<st.rails.positions.length;i+=3){const x=st.rails.positions[i]!,z=st.rails.positions[i+2]!;if(x>42&&x<48&&z>1&&z<23&&st.rails.colors[i]===L.seams.light)lit.add(Math.round(z*1000)/1000);}
+ const starts=[...lit].filter(z=>!lit.has(Math.round((z-L.seams.width)*1000)/1000)).sort((a,b)=>a-b);
+ assert.ok(starts.length>=60&&starts.slice(1).every((z,i)=>Math.abs(z-starts[i]!-.3)<1e-3),`${starts.length} seams 0.3 m apart`);
+ // Item 2: a broad lobe in the sheen block; on S1's slopes facing North Bridge (N.H ~0.83 on the left to ~0.6 on the right) it adds a sheen
+ // that fades across the view, and next to nothing on the slopes facing away (N.H under 0.36).
+ const m=new THREE.MeshLambertMaterial();roof.addRoofSheen(m);
+ const s={vertexShader:THREE.ShaderLib.lambert.vertexShader,fragmentShader:THREE.ShaderLib.lambert.fragmentShader,uniforms:{}} as unknown as THREE.WebGLProgramParametersWithUniforms;
+ m.onBeforeCompile(s,{} as THREE.WebGLRenderer);
+ const G=roof.WAVERLEY_ROOF_GLARE,glare=s.fragmentShader.match(/float glare = ([^;]*);/)![1]!;
+ assert.match(glare,new RegExp(`pow\\(glareCos,${G.broad.toFixed(1)}\\)\\*${G.broadGain.toFixed(3)}`),'the broad lobe is in the glare sum');
+ const lobe=(c:number)=>Math.pow(c,G.power)*G.gain+Math.pow(c,G.core)*G.coreGain+Math.pow(c,G.broad)*G.broadGain;
+ assert.ok(lobe(.83)>.1&&lobe(.83)<.2&&lobe(.6)>.015&&lobe(.6)<.5*lobe(.83)&&lobe(.36)<.005,`sheen ${lobe(.83)}, ${lobe(.6)}, ${lobe(.36)}`);
+ // Item 4: the strips' program lifts a dark grating strip by a filtered cross-bar every 1.2 m along z, and leaves pale strips alone.
+ const sm=new THREE.MeshLambertMaterial({vertexColors:true});roof.addStripGrating(sm);
+ const t={vertexShader:THREE.ShaderLib.lambert.vertexShader,fragmentShader:THREE.ShaderLib.lambert.fragmentShader,uniforms:{}} as unknown as THREE.WebGLProgramParametersWithUniforms;
+ sm.onBeforeCompile(t,{} as THREE.WebGLRenderer);
+ assert.match(t.vertexShader,/vRoofGrateZ = \(modelMatrix\*vec4\(transformed,1\.0\)\)\.z;/);
+ const block=t.fragmentShader.split('// waverley-roof-grate-begin')[1]!.split('// waverley-roof-grate-end')[0]!.replace(/^\s*#.*$/gm,'');
+ const code=new Glsl('').snippet(block),R=roof.WAVERLEY_ROOF_GRATE;
+ const run=(tone:number,z:number,width=.02)=>{DERIVATIVES.width=width;const vars:Record<string,unknown>={vColor:[tone,tone,tone],vRoofGrateZ:z,diffuseColor:[1,1,1,1]};
+  try{code({vars:vars as never});return (vars.diffuseColor as number[])[0]!;}finally{DERIVATIVES.width=.002;}};
+ assert.ok(run(.07,2.4+.5*R.width)>=R.gain-.01,'on a bar the grating is lifted');assert.equal(run(.07,2.4+.6),1,'between the bars it is not');
+ assert.equal(run(.4,2.4+.5*R.width),1,'pale strips (flashing, capping) carry no bars');
+ const far=[0,.3,.7].map(z=>run(.07,z,6));assert.ok(far.every(v=>Math.abs(v-far[0]!)<1e-6&&v>1&&v<1.5),`far rows average: ${far}`);
+ // The station draws its strips with it.
+ const {buildWaverleyStation}=await import('../src/waverley-station.ts'),{unpackWaverleyScene}=await import('../../core/waverley-data.ts'),{default:data}=await import('../src/data/waverley-scene.json',{with:{type:'json'}});
+ const flat={rangeUnder:()=>({min:0,max:0,mean:0})},built=buildWaverleyStation(unpackWaverleyScene(data as never),flat as never);
+ try{const strips=built.roof.getObjectByName('waverley-roof-strips') as THREE.Mesh;assert.match((strips.material as THREE.Material).customProgramCacheKey(),/waverley-roof-grate/);}finally{built.dispose();}
 });

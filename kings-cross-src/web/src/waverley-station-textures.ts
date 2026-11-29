@@ -156,9 +156,11 @@ const PAINT:Record<StationTextureName,(g:Ctx,w:number,h:number)=>void>={
  cladding(g,w,h){
   // Wave 6: the roof's gable and flank cladding (R-wv1-a: vertical aluminium cladding closes each ridge), u along the edge, v up (metres):
   // standing seams every 0.3 m, each a lit edge and a shadow, on a pale aluminium a little darker towards its foot. ASSUMED sizes and tones.
-  const grad=g.createLinearGradient(0,h,0,0);grad.addColorStop(0,'#8e9398');grad.addColorStop(1,'#b9bec2');g.fillStyle=grad;g.fillRect(0,0,w,h);
+  // Wave 7, S1 item 1 (station baseline 8965d8d0: the gable teeth over the south edge read paper-white, where R-wv1-a2 shows them a pale
+  // stone-grey over the buff wall): a warm grey a step darker (was #8e9398 to #b9bec2), the seams' lit edge softer. ASSUMED tones.
+  const grad=g.createLinearGradient(0,h,0,0);grad.addColorStop(0,'#7f7a70');grad.addColorStop(1,'#a39d90');g.fillStyle=grad;g.fillRect(0,0,w,h);
   const n=8,sw=w/n;
-  for(let i=0;i<n;i++){const x=i*sw;g.fillStyle='rgba(255,255,255,0.35)';g.fillRect(x,0,2,h);g.fillStyle='rgba(40,44,48,0.45)';g.fillRect(x+2,0,2,h);g.fillStyle='rgba(40,44,48,0.12)';g.fillRect(x+sw*.55,0,sw*.45,h);}
+  for(let i=0;i<n;i++){const x=i*sw;g.fillStyle='rgba(255,250,240,0.22)';g.fillRect(x,0,2,h);g.fillStyle='rgba(40,44,48,0.45)';g.fillRect(x+2,0,2,h);g.fillStyle='rgba(40,44,48,0.12)';g.fillRect(x+sw*.55,0,sw*.45,h);}
  },
  glazing(g,w,h){
   // Wave 6 (S2, two scorers running: "the mesh is much sparser than b3's"): the cassette glazing seen from below (R-wv1-b, b3: a close

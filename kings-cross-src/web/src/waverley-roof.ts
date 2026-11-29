@@ -63,7 +63,7 @@ export const WAVERLEY_ROOF_PURLINS={perSlope:4,width:.06,depth:.12,gap:.05,edge:
  *  station's 240,000-triangle budget (round 4), not by a photograph. */
 /** How one call of ridgeRoofBatches tones its strips: the ridge's strips, which slopes are sheeted, and their seams. The default is the
  *  wave 4-5 look, which Perth's roofs (perth-station-structure.ts) still draw with; the Waverley train shed draws WAVERLEY_STATION_ROOF_LOOK. */
-export interface RidgeRoofLook {ridgeStrips:readonly (readonly [number,number,Rgb])[];solidSlopes:readonly number[];seams:{pitch:number;width:number;light:number;dark:number;lift:number}}
+export interface RidgeRoofLook {ridgeStrips:readonly (readonly [number,number,Rgb])[];solidSlopes:readonly number[];seams:{pitch:number;width:number;light:number;dark:number;lift:number};solidTone?:Rgb}
 export const WAVERLEY_ROOF_LOOK:RidgeRoofLook={ridgeStrips:WAVERLEY_ROOF_RIDGE_STRIPS,solidSlopes:WAVERLEY_ROOF_SOLID_SLOPES,seams:WAVERLEY_ROOF_SEAMS};
 /** Wave 6, S1 items 1-2 (station baseline f3cf4cb2, listed since d3cade4a): from the frozen wv-roof-from-north-bridge camera (eye 16.7 m,
  *  6.3 m over the ridges) the furrows are geometrically hidden: over the nearer ridge the sight line meets the far slope 1.4-3.6 m up from its
@@ -78,7 +78,13 @@ export const WAVERLEY_ROOF_LOOK:RidgeRoofLook={ridgeStrips:WAVERLEY_ROOF_RIDGE_S
  *  dark strip as a grating of eight 0.06 m slats along the ridge, alternately 0.05 and 0.095 (mean 0.0725, the pass 2 tone), as
  *  R-wv1-a's dark strips show fine longitudinal lines. ASSUMED slat width and tones. */
 const WAVERLEY_RIDGE_GRATING:[number,number,Rgb][]=Array.from({length:8},(_,i):[number,number,Rgb]=>[.12+i*.06,.18+i*.06,grey(i%2?.095:.05)]);
-export const WAVERLEY_STATION_ROOF_LOOK:RidgeRoofLook={ridgeStrips:[[0,.12,WAVERLEY_ROOF_TONES.ridge],...WAVERLEY_RIDGE_GRATING],solidSlopes:[84,60,48],seams:{...WAVERLEY_ROOF_SEAMS,light:.48,dark:.24}};
+/** Wave 7, S1 item 3 (station baseline 8965d8d0, listed three waves running: "wv1-a's standing-seam slopes are paler, matte and tightly
+ *  seamed; in this view I cannot tell them from the glazing"): the sheeted slopes a paler sheet (`solidTone`, was WAVERLEY_ROOF_TONES.solid
+ *  0.34) with seams half as far apart and wider (0.08 m strips, about a pixel there), still within 0.15 of the sheet, so they read as
+ *  close ribbing at native size from wv-roof-from-north-bridge (0.3 m apart is ~3 px on the nearest solid slope; the cassettes' bars are 0.6 m). They take no sheen (only the cassettes do), so
+ *  they stay matte beside the glazing's sun sheen (WAVERLEY_ROOF_GLARE.broad). ASSUMED tones and pitch, read off R-wv1-a. */
+export const WAVERLEY_STATION_SOLID={tone:grey(.5),seams:{pitch:.3,width:.08,light:.64,dark:.36}} as const;
+export const WAVERLEY_STATION_ROOF_LOOK:RidgeRoofLook={ridgeStrips:[[0,.12,WAVERLEY_ROOF_TONES.ridge],...WAVERLEY_RIDGE_GRATING],solidSlopes:[84,60,48],seams:{...WAVERLEY_ROOF_SEAMS,...WAVERLEY_STATION_SOLID.seams},solidTone:WAVERLEY_STATION_SOLID.tone};
 export const WAVERLEY_ROOF_RAILS={inset:.1,height:1.1,post:9,bar:.05,rib:1.2,ribWidth:.06,ribOut:.03,ribBottom:7.9} as const;
 /** Wave 5, S1 (w4 roof score, "what blocks 9" item 5): the roof's access gantries (R-wv1-a: a railed walkway climbing over the ridges in
  *  the middle of the roof). Each runs east-west across the ridges at plan z `lines[i][0]`, from x `lines[i][1]` to `lines[i][2]`, wherever
@@ -161,7 +167,7 @@ export function ridgeRoofBatches(outer:readonly Pt[],holes:readonly (readonly Pt
   const fromRidge=(d0:number,d1:number):[number,number]=>rising?[x0+half-d1,x0+half-d0]:[x0+d0,x0+d1],G=bands.gutter/WAVERLEY_ROOF_BANDS.gutter,Rr=bands.ridge/WAVERLEY_ROOF_BANDS.ridge;
   const out:[number,number,Rgb][]=[...WAVERLEY_ROOF_GUTTER.strips.map(([d0,d1,c]):[number,number,Rgb]=>[...fromFurrow(d0*G,d1*G),c]),...look.ridgeStrips.map(([d0,d1,c]):[number,number,Rgb]=>[...fromRidge(d0*Rr,d1*Rr),c])];
   const furrow=rising?x0:x0+half;
-  if(look.solidSlopes.some(x=>Math.abs(x-furrow)<1e-6&&!rising))out.push([...fromFurrow(bands.gutter,half-bands.ridge),WAVERLEY_ROOF_TONES.solid]);
+  if(look.solidSlopes.some(x=>Math.abs(x-furrow)<1e-6&&!rising))out.push([...fromFurrow(bands.gutter,half-bands.ridge),look.solidTone??WAVERLEY_ROOF_TONES.solid]);
   return out;
  };
  // Each strip's pieces, gathered per band and drawn after the glazing as few quads as the band allows (below).
@@ -307,7 +313,13 @@ export const WAVERLEY_ROOF_SHEEN={color:0xa8a8a8,base:.06,gain:.25,grey:.8} as c
 // clipping at its core): a second, much narrower lobe, pow(N.H, `core`) x `coreGain`, puts a small near-white core inside the soft halo.
 // ASSUMED values, set against wv-north-bridge-west, where N.H peaks near 0.998 (above): there the core adds ~0.6 x the sun to the halo's ~0.4
 // and is gone by 0.994, the inner part of the halo.
-export const WAVERLEY_ROOF_GLARE={power:400,gain:.9,core:900,coreGain:3} as const;
+// Wave 7, S1 item 2 (station baseline 8965d8d0: "wv1-a shows a broad sun highlight and bright cassettes over whole slopes; the model has
+// flat mid-grey panes across x 470-1280, y 390-620"): a third, broad lobe, pow(N.H, `broad`) x `broadGain`. In wv-roof-from-north-bridge
+// at the capture's noon the slopes facing North Bridge have N.H from ~0.83 (left, near the gables) to ~0.6 (right), and those facing
+// away 0.2-0.36 (computed from the camera, the sun at 54.7 deg elevation 30 deg east of south and the profile), so the lobe lights every
+// glazed slope facing the bridge, brightest on the left and fading to the right, and leaves the slopes facing away (and the matte sheeted
+// slopes, which take no sheen) as they were. ASSUMED power and gain, set against that view.
+export const WAVERLEY_ROOF_GLARE={power:400,gain:.9,core:900,coreGain:3,broad:6,broadGain:.4} as const;
 /** Wave 6, S1 item 3 (station baseline f3cf4cb2, listed since d3cade4a: R-wv1-a's bright stripes along the cassettes, where the model is
  *  flat grey; the glare lobe above never reaches the S1 view). The cassettes' transoms, the bars across each slope along the ridges (every
  *  `spacing` m up it: the texture's bar at u 0 and its secondary at u 0.5), are rounded aluminium caps `width` m wide. A round bar along
@@ -345,7 +357,7 @@ export function addRoofSheen(material:THREE.MeshLambertMaterial):void{
   // The sun's glare: one smooth specular lobe (WAVERLEY_ROOF_GLARE).
   vec3 glareHalf = normalize(directionalLights[0].direction+normalize(vViewPosition));
   float glareCos = max(dot(normalize(normal),glareHalf),0.0);
-  float glare = pow(glareCos,${G.power.toFixed(1)})*${G.gain.toFixed(3)}+pow(glareCos,${G.core.toFixed(1)})*${G.coreGain.toFixed(3)};
+  float glare = pow(glareCos,${G.power.toFixed(1)})*${G.gain.toFixed(3)}+pow(glareCos,${G.core.toFixed(1)})*${G.coreGain.toFixed(3)}+pow(glareCos,${G.broad.toFixed(1)})*${G.broadGain.toFixed(3)};
   reflectedLight.indirectDiffuse += directionalLights[0].color*glare*(WAVERLEY_SHEEN_DAY);
 }
 #endif
@@ -375,4 +387,35 @@ export function addRoofSheen(material:THREE.MeshLambertMaterial):void{
 // waverley-roof-transom-end`);
  };
  material.customProgramCacheKey=()=>key+'-waverley-roof-sheen';
+}
+/** Wave 7, S1 item 4 (station baseline 8965d8d0: "wv1-a's valley strips show grating and seams; the model's dark strips are flat
+ *  fills"): the dark grating strips (ridge flashings and gutter walkways, every strip whose tone is under `below`) carry a pale cross-bar
+ *  every `spacing` m along the ridges (world z), `width` m wide, `gain` x the strip's tone: the grating panels' frames, ~10 px apart on the
+ *  nearer rows of wv-roof-from-north-bridge where the 0.06 m slats are under a pixel. Filtered over the pixel (as the transoms' glint), so
+ *  far rows average to a slightly paler strip, not speckle. No geometry. ASSUMED spacing, width and tone (R-wv1-a; no published section). */
+export const WAVERLEY_ROOF_GRATE={below:.115,spacing:1.2,width:.1,gain:3.5} as const;
+/** Add the grating's cross-bars (WAVERLEY_ROOF_GRATE) to the roof strips' vertex-coloured Lambert program. */
+export function addStripGrating(material:THREE.MeshLambertMaterial):void{
+ const before=material.onBeforeCompile,key=material.customProgramCacheKey(),G=WAVERLEY_ROOF_GRATE;
+ material.onBeforeCompile=(shader,renderer)=>{
+  before.call(material,shader,renderer);
+  shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying float vRoofGrateZ;')
+   .replace('#include <project_vertex>','#include <project_vertex>\nvRoofGrateZ = (modelMatrix*vec4(transformed,1.0)).z;');
+  shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying float vRoofGrateZ;')
+   .replace('#include <color_fragment>',`#include <color_fragment>
+// waverley-roof-grate-begin
+#ifdef USE_COLOR
+if (dot(vColor.rgb,vec3(1.0/3.0)) < ${G.below.toFixed(3)}) {
+  float grateU = vRoofGrateZ/${G.spacing.toFixed(3)};
+  float grateW = max(fwidth(grateU),1e-4);
+  float grateB = ${(G.width/G.spacing).toFixed(4)};
+  float grateA = grateU-0.5*grateW;
+  float grateZ = grateU+0.5*grateW;
+  float grateCover = clamp(((floor(grateZ)*grateB+min(fract(grateZ),grateB))-(floor(grateA)*grateB+min(fract(grateA),grateB)))/grateW,0.0,1.0);
+  diffuseColor.rgb *= 1.0+${(G.gain-1).toFixed(3)}*grateCover;
+}
+#endif
+// waverley-roof-grate-end`);
+ };
+ material.customProgramCacheKey=()=>key+'-waverley-roof-grate';
 }
