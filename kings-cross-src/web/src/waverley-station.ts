@@ -15,7 +15,7 @@ import {deckFootprints,paintMaterial,waverleyCapital,waverleyFitClear,waverleyOp
 import {boardMaterial,cageMaterial,catenaryLines,globeMaterial,lightClusterPools,trayMaterial,waverleyFurnitureBatches,waverleyFurniturePlan} from './waverley-furniture.ts';
 import {lightOpenPlatformPaving} from './station-lamps.ts';
 import {centralBlockBatches,concourseUnitBatches,shopfrontPools,WAVERLEY_BLOCK_HEIGHT,WAVERLEY_CENTRAL_BLOCK_ID,WAVERLEY_CONCOURSE_UNIT_IDS} from './waverley-station-block.ts';
-import {bookingHallBatches,bookingHallGlassTexture,bookingHallWell} from './waverley-booking-hall.ts';
+import {BOOKING_HALL_EYE_GAIN,bookingHallBatches,bookingHallGlassTexture,bookingHallWell} from './waverley-booking-hall.ts';
 import {addWaverleyFootbridges,waverleyBridgeDeck,WAVERLEY_ENCLOSED_SPAN,WAVERLEY_FOOTBRIDGE,WAVERLEY_FOOTBRIDGE_DECKS,WAVERLEY_FOOTBRIDGE_SHAFTS,WAVERLEY_FOOTBRIDGE_STAIR} from './waverley-footbridges.ts';
 import {southWallBatches} from './waverley-south-wall.ts';
 
@@ -164,7 +164,9 @@ export function buildWaverleyStation(data:Pick<WaverleyData,'platforms'|'roofs'|
   const hallGlass=own(new THREE.MeshLambertMaterial({color:hallMap?0xffffff:0xd9e2e2,map:hallMap,emissive:hallMap?0xffffff:0x9aa6aa,emissiveMap:hallMap}));
   const lanternGlass=own(cassettes.clone());delete lanternGlass.userData.snowRidges;
   add(platforms,hall.interior,own(new THREE.MeshLambertMaterial({vertexColors:true})),'waverley-booking-hall');
-  add(platforms,hall.glass,hallGlass,'waverley-booking-hall-glass');add(platforms,hall.lantern,lanternGlass,'waverley-booking-hall-lantern');
+  add(platforms,hall.glass,hallGlass,'waverley-booking-hall-glass');
+  // Wave 6: the eye's glass on the same atlas, its daylight emission raised so it is the brightest thing in the hall.
+  {const eyeGlass=own(hallGlass.clone());if(hallMap)eyeGlass.emissiveIntensity=BOOKING_HALL_EYE_GAIN;add(platforms,hall.eye,eyeGlass,'waverley-booking-hall-eye');}add(platforms,hall.lantern,lanternGlass,'waverley-booking-hall-lantern');
  }
  add(platforms,units.trim,own(new THREE.MeshLambertMaterial({vertexColors:true})),'waverley-concourse-units');
  {const pools=shopfrontPools(units.pools);add(platforms,pools.batch,own(pools.material),'waverley-shop-pools');}

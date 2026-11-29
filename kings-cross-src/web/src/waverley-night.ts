@@ -484,6 +484,7 @@ diffuseColor.a = mix(diffuseColor.a,${WAVERLEY_UNDERSIDE_NIGHT_OPACITY},uStation
   // The booking hall (waverley-booking-hall.ts): its glass turns from the well's daylight to the pendants' warm light, the room a little
   // warmer, and the roof lantern glows from inside for views from above.
   patch('waverley-booking-hall-glass',[0,0,0],'1.0',false,bookingHallGlassNight());
+  patch('waverley-booking-hall-eye',[0,0,0],'1.0',false,bookingHallGlassNight());   // wave 6: the eye's glass, split off for its day gain
   const hallRoom = scene.getObjectByName('waverley-booking-hall');
   patch('waverley-booking-hall',[.12,.08,.045],'1.0',false,hallRoom?bookingHallRoomNight(new THREE.Box3().setFromObject(hallRoom).min.y):'');
   patch('waverley-booking-hall-lantern',[.75,.48,.24],'1.0',true);

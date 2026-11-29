@@ -62,7 +62,9 @@ test('S5 the hall is a room: from the frozen standpoint every way round meets it
   assert.ok(hit&&hit.object.name.startsWith('waverley-booking-hall')&&hit.point.y<base+WAVERLEY_HALL.height+1,`up at ${ds},${dt}: ${hit?.object.name}`);}
  const look=first(EYE,LOOK.clone().sub(EYE)),[cx,cz]=bookingHallFrame().centre,dome=first(EYE,new THREE.Vector3(cx,base+bookingHallDomeY(1.5),cz).sub(EYE));
  assert.ok(look,'the camera looks at the hall');
- assert.equal(dome?.object.name,'waverley-booking-hall-glass','the camera sees the dome\'s glass');
+ // Re-pinned in wave 6 pass 2 (was: the glass batch only): this ray, aimed up the axis, meets the eye's glass, which is now its own
+ // brighter batch (waverley-booking-hall-eye, w6 hall p1 score); either is the dome's glass.
+ assert.ok(['waverley-booking-hall-glass','waverley-booking-hall-eye'].includes(dome?.object.name??''),`the camera sees the dome's glass (${dome?.object.name})`);
  s.dispose();
 });
 

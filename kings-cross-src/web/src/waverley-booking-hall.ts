@@ -82,11 +82,16 @@ export function bookingHallDomeY(r:number):number{
 /** The atlas texel the dome's ribs map to: the middle of a pale swatch painted clear of the eye's disc in the fourth cell (canvas
  *  1544-1680, 16-200; v counts up from the canvas's foot). */
 export const BOOKING_HALL_RIB_UV:[number,number]=[1612/2048,1-108/1024];
-export interface BookingHallBatches {interior:Batch;glass:Batch;lantern:Batch}
+/** The eye ring's mid-tone swatch (canvas 1904-2040, 16-200), and the eye's daylight gain: its glass is drawn with the atlas at this
+ *  emissive intensity, so it is the brightest thing in the hall (w6 hall p1 score: at gain 1 white glass tone-maps to about 233, level
+ *  with the dome round it, where R-wv1-c's lantern is blown out). ASSUMED. */
+export const BOOKING_HALL_EYE_RIM_UV:[number,number]=[1972/2048,1-108/1024];
+export const BOOKING_HALL_EYE_GAIN=2.2;
+export interface BookingHallBatches {interior:Batch;glass:Batch;lantern:Batch;/** The eye's glass, drawn brighter (BOOKING_HALL_EYE_GAIN). */eye:Batch}
 /** The hall on the block's `base` (y), with the lantern on the block's flat roof `roof` metres over the base. */
 export function bookingHallBatches(base:number,roof:number):BookingHallBatches{
  const H=WAVERLEY_HALL,C=Object.fromEntries(Object.entries(WAVERLEY_HALL_PAINT).map(([k,v])=>[k,rgb(v)])) as Record<keyof typeof WAVERLEY_HALL_PAINT,Rgb>;
- const F=bookingHallFrame(),interior=new Batch({colored:true,uv:false}),glass=new Batch(),lantern=new Batch(),{gs,gt,lu,lv}=F;
+ const F=bookingHallFrame(),interior=new Batch({colored:true,uv:false}),glass=new Batch(),lantern=new Batch(),eye=new Batch(),{gs,gt,lu,lv}=F;
  const P=(s:number,t:number,y:number):V3=>{const p=F.at(s,t);return [p[0],base+y,p[1]];};
  const D=(ds:number,dt:number,dy=0):V3=>[F.u[0]*ds+F.n[0]*dt,dy,F.u[1]*ds+F.n[1]*dt];
  const face=(b:Batch,pts:V3[],facing:V3,color?:Rgb,uv?:[number,number][]):void=>b.poly(pts,uv,{facing,...(color?{color}:{})});
@@ -198,17 +203,22 @@ export function bookingHallBatches(base:number,roof:number):BookingHallBatches{
   const a=k/P16*Math.PI*2,b=(k+1)/P16*Math.PI*2,r=Rd-.03,lerp=(f:number)=>a+(b-a)*f;
   interior.box(Q(Rd-.07,a,(fy(.3)+fy(1.03))/2),[.32,fy(1.03)-fy(.3),.14],{rotY:rotAt(a),color:C.pilaster});
   for(const [y0,y1]of [[fy(.38),fy(.66)],[fy(.72),fy(.98)]])face(interior,[Q(Rd-.15,a-.024,y0),Q(Rd-.15,a+.024,y0),Q(Rd-.15,a+.024,y1),Q(Rd-.15,a-.024,y1)],toAxis(a),C.panel);
-  // The garland: a sagging arc, thickest at the middle, with a ribbon dropping at each end. Wave 6 (hall1 capture: on the taller frieze
-  // the 5 cm putti read as gilt slivers by the pilasters): putti about 0.22 m wide and clear of the pilasters, the garland slung between
-  // their hands and fuller (R-wv1-c2: a putto about a sixth of the panel, the swag heavy with fruit). ASSUMED sizes.
-  const G=10,arc=(i:number):[number,number,number]=>{const f=.28+.44*i/G,sag=Math.sin(Math.PI*i/G);return [f,fy(.97-.3*sag),.04+.07*sag];};
-  for(let i=0;i<G;i++){const [f0,y0,h0]=arc(i),[f1,y1,h1]=arc(i+1);face(interior,[Q(r,lerp(f0),y0-h0),Q(r,lerp(f1),y1-h1),Q(r,lerp(f1),y1+h1),Q(r,lerp(f0),y0+h0)],toAxis(lerp((f0+f1)/2)),C.gilt);}
-  for(const f of [.28,.72])face(interior,[Q(r,lerp(f-.008),fy(.72)),Q(r,lerp(f+.008),fy(.72)),Q(r,lerp(f+.008),fy(1.0)),Q(r,lerp(f-.008),fy(1.0))],toAxis(lerp(f)),C.gilt);
-  // Putti: a body and a head.
-  // A figure, not a letter: legs narrower than the shoulders and the head sitting on them with no gap (hall2 capture: a block with a
-  // separate square head over it read as the letter i at 4x).
-  for(const f of [.19,.81]){face(interior,[Q(r,lerp(f-.045),fy(.36)),Q(r,lerp(f+.045),fy(.36)),Q(r,lerp(f+.065),fy(.8)),Q(r,lerp(f-.065),fy(.8))],toAxis(lerp(f)),C.gilt);
-   face(interior,[Q(r,lerp(f-.025),fy(.8)),Q(r,lerp(f+.025),fy(.8)),Q(r,lerp(f+.035),fy(.97)),Q(r,lerp(f-.035),fy(.97))],toAxis(lerp(f)),C.gilt);}
+  // Wave 6 pass 2 (w6 hall p1 score: flat bottle-shaped putti read as vases, the crescent swag as a plain band): each putto a child's
+  // silhouette, its head about a quarter of its height, legs apart and both arms raised to the garland; the garland a string of beads
+  // (lozenges, fullest at the middle) slung between the inner hands, a ribbon tail falling either side of each end (R-wv1-c2). Every
+  // shape is mirror-symmetric about its putto or the panel's middle. ASSUMED sizes; `f` across the panel, `o` up wave 5's frieze.
+  const gilt=(pts:[number,number][]):void=>{const m=pts.reduce((s,[f])=>s+f,0)/pts.length;face(interior,pts.map(([f,o])=>Q(r,lerp(f),fy(o))),toAxis(lerp(m)),C.gilt);};
+  for(const f of [.2,.8]){
+   for(const sd of [-1,1]){
+    gilt([[f+sd*.01,.55],[f+sd*.05,.55],[f+sd*.085,.36],[f+sd*.04,.36]]);   // a leg, splayed
+    gilt([[f+sd*.05,.74],[f+sd*.11,.88],[f+sd*.105,.93],[f+sd*.05,.79]]);   // an arm, raised outward
+   }
+   gilt([[f-.05,.54],[f+.05,.54],[f+.058,.79],[f-.058,.79]]);                // the body
+   gilt([[f-.02,.78],[f+.02,.78],[f+.045,.82],[f+.045,.91],[f+.02,.95],[f-.02,.95],[f-.045,.91],[f-.045,.82]]);   // the head
+  }
+  const G=11,bead=(i:number):[number,number,number]=>{const t=i/(G-1),sag=Math.sin(Math.PI*t);return [.31+.38*t,.9-.3*sag,.016+.016*sag];};
+  for(let i=0;i<G;i++){const [f,o,w]=bead(i),dh=w*1.5;gilt([[f,o-dh],[f+w,o],[f,o+dh],[f-w,o]]);}
+  for(const sd of [-1,1])for(const lean of [-1,1]){const f=.5+sd*.19;gilt([[f-.005,.9],[f+.005,.9],[f+lean*.035+.005,.6],[f+lean*.035-.005,.6]]);}
  }
  for(let k=0;k<H.cofferRibs;k++){const th=(k+.5)/H.cofferRibs*Math.PI*2,c=Rd+H.cofferRing/2;interior.box(Q(c,th,Y+H.cofferStep-.08),[.12,.16,H.cofferRing],{rotY:rotAt(th),color:C.frame,skip:['+y']});}
  for(let k=0,n=Math.round(Math.PI*2*Rd/.16);k<n;k++){const th=k/n*Math.PI*2;interior.box(Q(Rd-.1,th,f1-.05),[.07,.1,.2],{rotY:rotAt(th),color:C.beam,skip:['+y','-x','+x']});}
@@ -228,17 +238,17 @@ export function bookingHallBatches(base:number,roof:number):BookingHallBatches{
   const th=k/P16*Math.PI*2,hw=H.domeRib/2;
   for(let i=0;i+1<rings.length;i++){
    // The last run stops on the eye's ring, outside the eye's glass.
-   const r0=rings[i],r1=i+2<rings.length?rings[i+1]:H.cupolaRadius+H.eyeRing,w0=hw/r0,w1=hw/r1,y0=Math.max(yDome(r0)-.05,H.height+H.drumHeight),y1=yDome(r1)-.05;
+   const r0=rings[i],r1=i+2<rings.length?rings[i+1]:H.cupolaRadius+H.eyeRing,w0=hw/r0,w1=hw/r1,y0=Math.max(yDome(r0)-.05,H.height+H.drumHeight+.01),y1=yDome(r1)-.05;
    rib([Q(r0,th-w0,y0),Q(r0,th+w0,y0),Q(r1,th+w1,y1),Q(r1,th-w1,y1)]);
   }
  }
  const yc=yDome(H.cupolaRadius);
  for(let k=0;k<N;k++){
   const a=ang(k),b=ang(k+1);
-  const ri=H.cupolaRadius+.005,ro=H.cupolaRadius+H.eyeRing;rib([Q(ro,a,yc-.04),Q(ro,b,yc-.04),Q(ri,b,yc-.04),Q(ri,a,yc-.04)]);
-  face(glass,[Q(H.cupolaRadius,a,yc),Q(H.cupolaRadius,b,yc),Q(H.cupolaRadius,b,yc+H.cupolaHeight),Q(H.cupolaRadius,a,yc+H.cupolaHeight)],toAxis((a+b)/2),undefined,[[.75,.02],[1,.02],[1,.1],[.75,.1]]);
+  const ri=H.cupolaRadius+.005,ro=H.cupolaRadius+H.eyeRing,ring=[Q(ro,a,yc-.04),Q(ro,b,yc-.04),Q(ri,b,yc-.04),Q(ri,a,yc-.04)];face(glass,ring,down,undefined,ring.map(()=>BOOKING_HALL_EYE_RIM_UV));
+  face(eye,[Q(H.cupolaRadius,a,yc),Q(H.cupolaRadius,b,yc),Q(H.cupolaRadius,b,yc+H.cupolaHeight),Q(H.cupolaRadius,a,yc+H.cupolaHeight)],toAxis((a+b)/2),undefined,[[.75,.02],[1,.02],[1,.1],[.75,.1]]);
   // The eye's top: the disc painted in the atlas's fourth cell, mapped by angle round its centre (.875, .5), radius .125 x .25.
-  face(glass,[P(cs,ct,yc+H.cupolaHeight),Q(H.cupolaRadius,a,yc+H.cupolaHeight),Q(H.cupolaRadius,b,yc+H.cupolaHeight)],down,undefined,[[.875,.5],[.875+.125*Math.cos(a),.5+.25*Math.sin(a)],[.875+.125*Math.cos(b),.5+.25*Math.sin(b)]]);
+  face(eye,[P(cs,ct,yc+H.cupolaHeight),Q(H.cupolaRadius,a,yc+H.cupolaHeight),Q(H.cupolaRadius,b,yc+H.cupolaHeight)],down,undefined,[[.875,.5],[.875+.125*Math.cos(a),.5+.25*Math.sin(a)],[.875+.125*Math.cos(b),.5+.25*Math.sin(b)]]);
  }
  // The lantern over the well, on the block's flat roof: a lead curb, then glass hipped up to a flat glass top, with glazing bars.
  const s0=gs[1],s1=gs[2],t0=gt[1],t1=gt[2],c0=roof,c1=roof+H.curb,inset=.3,top=c1+H.lanternRise,ht=H.lanternTop/2;
@@ -262,7 +272,7 @@ export function bookingHallBatches(base:number,roof:number):BookingHallBatches{
  }
  const tc=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([x,y])=>P(cs+x*ht,ct+y*ht,top));
  face(lantern,tc,up,undefined,[[0,0],[H.lanternTop,0],[H.lanternTop,H.lanternTop],[0,H.lanternTop]]);
- return {interior,glass,lantern};
+ return {interior,glass,lantern,eye};
 }
 
 // The glass atlas (procedural canvas, 2048 x 1024, no image assets), four 512 px cells across:
@@ -282,8 +292,9 @@ export const WAVERLEY_HALL_GLASS={
  /** Wave 6 (station baseline f3cf4cb2: the lace read as heavy black filigree over white, and the eye's dark rings made it darker than
   *  the dome, where R-wv1-c has light glass with fine pale tracery and the lantern brightest): the ironwork painted a pale warm grey,
   *  darkest at the rim (`lace`, the shadowed outer ring), lighter towards the eye (`laceEye`), the ribs and the eye's irons lighter
-  *  still. ASSUMED shades. */
- lace:'#858784',laceEye:'#9fa19d',rib:'#b3b1a8',eyeIron:'#c3c5c0',
+  *  still. Pass 2 (w6 hall p1 score: too faint to read): the outer lace mid-grey (`lace`), the clear bars in the inner rings pale
+  *  (`laceEye`), and a mid-tone ring (`eyeRim`) round the eye to part it from the dome. ASSUMED shades. */
+ lace:'#5a5c5c',laceEye:'#b6b6b0',rib:'#b3b1a8',eyeIron:'#d4d6d2',eyeRim:'#8c8a83',
 } as const;
 let atlas:THREE.CanvasTexture|null|undefined;
 export function bookingHallGlassTexture():THREE.CanvasTexture|null{
@@ -310,7 +321,9 @@ export function bookingHallGlassTexture():THREE.CanvasTexture|null{
  // hairline noise from the floor). Rings 3 and 4 (towards the eye): clear radiating panes, one bar across each, as R-wv1-c (pass 1's
  // fine lozenge in ring 3 read only as faint zig-zag stars, w5 hall p1 score).
  // Wave 6: pale irons, thinner (16 and 13 px were the heavy black filigree of the f3cf4cb2 baseline): 10 px at the rim, 8 px next in.
- for(let ring=0;ring<2;ring++){g.strokeStyle=ring?GL.laceEye:GL.lace;lace(0,1024-(ring+1)*256,512,256,ring?8:10);}
+ // Pass 2 (w6 hall p1 score: pale 8-10 px lace measured p10 195 / p90 224 against R-wv1-c's dark tracery on bright glass): the two outer
+ // rings (the outer 39% of the radius) dense mid-grey lace at 12 px; rings 3 and 4 clear radial glass with a pale bar across each.
+ for(let ring=0;ring<2;ring++){g.strokeStyle=GL.lace;lace(0,1024-(ring+1)*256,512,256,12);}
  g.strokeStyle=GL.laceEye;g.lineWidth=6;g.beginPath();g.moveTo(0,384);g.lineTo(512,384);g.moveTo(0,128);g.lineTo(512,128);g.stroke();
  g.restore();
  // 2. The laylight.
@@ -371,5 +384,6 @@ export function bookingHallGlassTexture():THREE.CanvasTexture|null{
   g.fillStyle=GL.eyeIron;g.beginPath();g.arc(ex,ey,22,0,Math.PI*2);g.fill();}
  // The ribs' swatch (BOOKING_HALL_RIB_UV), clear of the disc.
  g.fillStyle=GL.rib;g.fillRect(1544,16,136,184);
+ g.fillStyle=GL.eyeRim;g.fillRect(1904,16,136,184);
  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;atlas=t;return t;
 }

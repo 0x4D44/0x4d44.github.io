@@ -45,7 +45,9 @@ test('S5 wave 5: the Giant Order pilasters are fluted, with a gilt necking (HES 
 
 test('S5 wave 5 pass 2: the eye\'s top maps the atlas\'s painted oculus by angle, its sides a plain strip, and no upright mullions',async()=>{
  const {rgb}=await import('../src/materials.ts'),{WAVERLEY_HALL_PAINT}=await import('../src/waverley-booking-hall.ts');
- const {glass,interior}=bookingHallBatches(0,WAVERLEY_BLOCK_HEIGHT),H=WAVERLEY_HALL,[cx,cz]=bookingHallFrame().centre;
+ // Re-pinned in wave 6 pass 2 (was: the eye read from the glass batch): the eye's glass is its own batch, drawn at a raised daylight
+ // gain so it is the hall's brightest glass (w6 hall p1 score); the same mapping is asked of it there.
+ const {eye:glass,interior}=bookingHallBatches(0,WAVERLEY_BLOCK_HEIGHT),H=WAVERLEY_HALL,[cx,cz]=bookingHallFrame().centre;
  let rims=0;
  for(let v=0;v<glass.count;v++){const u=glass.uvs[v*2]!,t=glass.uvs[v*2+1]!,r=Math.hypot(glass.positions[v*3]!-cx,glass.positions[v*3+2]!-cz);
   // The eye's glass only: the windows' cell ends at u 0.75 too.
