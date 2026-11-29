@@ -110,9 +110,10 @@ export const FASCIA_GRADE={cols:8,spread:.6,top:3.2,fall:.9,trim:4.6,/** pass 2 
 /** the pool coordinates (along, depth) of a fascia vertex at u (0-1 along the panel) and height y between its foot F0 and top F1 */
 export const fasciaGrade_=(u:number,y:number,F0:number,F1:number,box:boolean):[number,number]=>[2+FASCIA_GRADE.spread*(2*u-1),
  box?FASCIA_GRADE.top+FASCIA_GRADE.fall*Math.max(0,Math.min(1,(F1-y)/(F1-F0))):FASCIA_GRADE.trim+FASCIA_GRADE.trimFall*Math.max(0,Math.min(1,(F0+.1-y)/.4))];
-/** wave 10 pass 2 (w10s1 night: the lobby glowed 233,219,191, near white and flat): its night pool depth, a dimmer glow than the
- *  fascia's 3.2 (gain about 0.47 against 0.75; ASSUMED) */
-export const LOBBY_DEPTH=5;
+/** wave 10 pass 3 (scorer: at night the lobby one flat warm tone, 149,124,89): its pool depth by height over the head landing h, so the
+ *  glow falls off away from the ceiling's light strip down the back wall and over the floor to the mat, and deeper in, the inner doorway,
+ *  dimmer still: gain about 0.56 at the strip to 0.3 at the mat (ASSUMED; pass 2 gave it one depth, 5, after w10s1's 233,219,191). Night only: the day never reads the pool. */
+export const lobbyNightDepth=(h:number,inner:boolean)=>4.3+3*Math.max(0,Math.min(1,(LOBBY_BANDS[2]-h)/(LOBBY_BANDS[2]-LOBBY_BANDS[0])))+(inner?1.5:0);
 /** wave 5: the trees' stone bases (ASSUMED) */
 export const TREE_BASE={r:.42,h:.45} as const;
 /** The escalator's line down a flight: level for ESC_FLAT m from its head (ESC_HEAD m before the flight), then down at ESC_PITCH to
@@ -164,6 +165,9 @@ export function waverleyStepsPlan(ring:readonly Pt[],ground:Pick<Terrain,'height
  for(let k=0;k<flights;k++){const m=Math.floor(n/flights)+(k<n%flights?1:0);
   for(let j=0;j<m;j++){y-=rise;treads.push({s0:s,s1:s+S.going,y,flight:true});s+=S.going;}
   const s1=k<flights-1?s+landing:L;treads.push({s0:s,s1,y,flight:false});s=s1;}
+ // the flights as the escalators see them (waverleySteps: from a flight's first riser to its last tread)
+ const escFlights:{s0:number;s1:number;y0:number;y1:number}[]=[];for(const [i,q] of treads.entries())if(q.flight){const p=treads[i-1];
+  if(!p.flight)escFlights.push({s0:q.s0,s1:q.s1,y0:p.y,y1:q.y});else{const e=escFlights[escFlights.length-1];e.s1=q.s1;e.y1=q.y;}}
  // (x, z) to the strip's (s, t): the nearest of its cross-sections every 0.25 m
  const cuts:{s:number;a:Pt;b:Pt}[]=[];for(let q=0;q<=L+1e-9;q+=.25)cuts.push({s:Math.min(q,L),a:f.at(Math.min(q,L),0),b:f.at(Math.min(q,L),1)});
  const xs=cuts.flatMap(c=>[c.a[0],c.b[0]]),zs=cuts.flatMap(c=>[c.a[1],c.b[1]]),M=C2.margin+.5;
@@ -171,10 +175,19 @@ export function waverleyStepsPlan(ring:readonly Pt[],ground:Pick<Terrain,'height
  const floor=(x:number,z:number)=>{
   if(x<box[0]||x>box[1]||z<box[2]||z>box[3])return null;
   let best=Infinity,at=cuts[0];for(const c of cuts){const d=Math.abs((c.b[0]-c.a[0])*(z-c.a[1])-(c.b[1]-c.a[1])*(x-c.a[0]))/Math.hypot(c.b[0]-c.a[0],c.b[1]-c.a[1]);if(d<best){best=d;at=c;}}
-  if(best>.2||at.s<C2.head)return null;
   const w=Math.hypot(at.b[0]-at.a[0],at.b[1]-at.a[1]),t=((x-at.a[0])*(at.b[0]-at.a[0])+(z-at.a[1])*(at.b[1]-at.a[1]))/(w*w);
+  // (wave 10 pass 2: in a unit's well the cut starts where the escalator does, ESC_HEAD m up the head landing)
+  // (and 1 m either side of it: the drawn ground is a 1 m mesh, so a node at the stairs' cut leaned up into the well; the stairs and
+  // slabs there are solid down to their foot)
+  const inWell=WAVERLEY_STEPS.escalator.some(u=>{const W=escWell(u);return t>=W.a-1/w&&t<=W.b+1/w;});
+  if(best>.2||at.s<(inWell?C2.head-ESC_HEAD:C2.head))return null;
   if(t<-C2.margin/w||t>1+C2.margin/w)return null;
-  const tr=treads.find(q=>at.s>=q.s0-1e-9&&at.s<=q.s1+1e-9)!;return tr.y-C2.depth;};
+  const tr=treads.find(q=>at.s>=q.s0-1e-9&&at.s<=q.s1+1e-9)!;
+  // wave 10 pass 2 (scorer: a buff plane through the steps in wv-waverley-steps): the escalators start ESC_HEAD m up the landing and
+  // fall at ESC_PITCH, below the stair's treads, so in each unit's well the cut also keeps under the escalator's line
+  if(inWell){const fl=escFlights.find(q=>at.s>=q.s0-ESC_HEAD-1e-9&&at.s<=q.s1+1e-9);
+   if(fl)return Math.min(tr.y,escLine(fl,at.s))-C2.depth;}
+  return tr.y-C2.depth;};
  return {uncut:ground,treads,frame:f,floor};
 }
 /** The field with the steps' cutting: never above the plan's floor inside the cut, refined to 1 m there so the cut keeps its edges. */
@@ -211,7 +224,7 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
   obox(paint,[c[0],(y0+y1)/2,c[1]],ax,up,az,[(s1-s0)/2,(y1-y0)/2,(t1-t0)*w/2],col);
  };
  const flights:{s0:number;s1:number;y0:number;y1:number}[]=[];
- /** wall-batch vertex ranges the night lights whole (the indicators, the shopfront glass) */const glowVerts:[number,number][]=[],lampVerts:[number,number][]=[],lobbyVerts:[number,number][]=[];
+ /** wall-batch vertex ranges the night lights whole (the indicators, the shopfront glass) */const glowVerts:[number,number][]=[],lampVerts:[number,number][]=[],lobbyVerts:[number,number][]=[],lobbyInner:[number,number][]=[];let lobbyFloor=0;
  for(const [i,tr] of treads.entries()){
   const foot=low(tr.s0,tr.s1)-.3,stone=C(STEPS_COLOURS.stone);
   if(tr.flight){
@@ -540,7 +553,7 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
    // wave 10: the lobby behind the glass, lit whole at night with the fascia (LOBBY_BANDS: heights over the floor where the bands meet)
    const lobby=(a:number,b:number,ya:number,yb:number)=>{const g0=wb.count,L=STEPS_COLOURS.lobby,h=[ya,y+LOBBY_BANDS[0],y+LOBBY_BANDS[1],y+LOBBY_BANDS[2],yb];
     for(let k=0;k<4;k++)if(h[k+1]>h[k])face(a,b,.02,Math.max(h[k],ya),Math.min(h[k+1],yb),L[k]);
-    const m=(a+b)/2,w=(b-a)*.25;face(m-w,m+w,.022,y+LOBBY_BANDS[1],y+LOBBY_BANDS[1]+1.1,STEPS_COLOURS.lobbyInner);face(a,b,.022,y+LOBBY_BANDS[2]-.1,y+LOBBY_BANDS[2],STEPS_COLOURS.lobbyLight);
+    const m=(a+b)/2,w=(b-a)*.25,i0=wb.count;face(m-w,m+w,.022,y+LOBBY_BANDS[1],y+LOBBY_BANDS[1]+1.1,STEPS_COLOURS.lobbyInner);lobbyInner.push([i0,wb.count]);lobbyFloor=y;face(a,b,.022,y+LOBBY_BANDS[2]-.1,y+LOBBY_BANDS[2],STEPS_COLOURS.lobbyLight);
     glowVerts.push([g0,wb.count]);lobbyVerts.push([g0,wb.count]);};
    for(const [a,b] of [[sa+.08,sm-.03],[sm+.03,sb-.08]]){lobby(a,b,y,y+DH);face(a,b,.025,y,y+.28,STEPS_COLOURS.steel);
     obox(wb,q((a+b)/2,o((a+b)/2,.07),y+1.05),along,up,inward,[(b-a)/2-.12,.025,.025],steel);}
@@ -662,7 +675,7 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
    if(input.glow?.some(([a,b])=>v>=a&&v<b)){pool[2*v]=2;pool[2*v+1]=0;continue;}
    if(fasciaGrade&&v>=fasciaGrade.box[0]&&v<fasciaGrade.end){const G=fasciaGrade,u=Math.max(0,Math.min(1,((x-G.origin[0])*G.along[0]+(z-G.origin[1])*G.along[2])/G.length));
     [pool[2*v],pool[2*v+1]]=fasciaGrade_(u,y,G.F0,G.F1,v<G.box[1]);continue;}
-   if(v>=fascia.v0&&v<fascia.v1||glowVerts.some(([a,b])=>v>=a&&v<b)){pool[2*v]=2;pool[2*v+1]=lampVerts.some(([a,b])=>v>=a&&v<b)?INDICATOR_DEPTH:lobbyVerts.some(([a,b])=>v>=a&&v<b)?LOBBY_DEPTH:3.2;}
+   if(v>=fascia.v0&&v<fascia.v1||glowVerts.some(([a,b])=>v>=a&&v<b)){pool[2*v]=2;pool[2*v+1]=lampVerts.some(([a,b])=>v>=a&&v<b)?INDICATOR_DEPTH:lobbyVerts.some(([a,b])=>v>=a&&v<b)?lobbyNightDepth(y-lobbyFloor,lobbyInner.some(([a,b])=>v>=a&&v<b)):3.2;}
    else if(s<glassTo&&d>.01&&y<=fascia.F1+.01){pool[2*v]=3*s;pool[2*v+1]=Math.max(0,fascia.F0-y)*4+1.9;}}
   // the floor pools: the peak (along 2, depth 0.3) at each disc's centre vertex, none (along 2.9) at its rim
   for(const fp of floorPools)for(let v=fp.v0;v<fp.v1;v++){const centre=Math.abs(wb.positions[3*v]-fp.x)<1e-6&&Math.abs(wb.positions[3*v+2]-fp.z)<1e-6;pool[2*v]=centre?2:2.9;pool[2*v+1]=.3;}}

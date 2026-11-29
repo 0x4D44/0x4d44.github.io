@@ -61,6 +61,9 @@ test('wave 10 (night, the fascia flat and bright): the light-box graded, brighte
  const trim:number[]=[];for(let i=0;i<C.count;i++)if(same(C,i,STEPS_COLOURS.trim))trim.push(stepsPoolGain(sp.getX(i),sp.getY(i)));
  assert.ok(Math.max(...trim)>=1.5*Math.min(...trim)&&Math.max(...trim)<Math.max(...gains),`pink ${Math.min(...trim).toFixed(2)}-${Math.max(...trim).toFixed(2)}`);
  for(let i=0;i<C.count;i++)if(same(C,i,STEPS_COLOURS.lobby[2]))assert.ok(stepsPoolGain(sp.getX(i),sp.getY(i))<.6,'the lobby dimmer than the panel');
+ // pass 3 (scorer: the lobby one flat warm tone at night): its glow falls off from the ceiling's strip down to the mat
+ const lob:number[]=[];for(let i=0;i<C.count;i++)if(STEPS_COLOURS.lobby.some(h=>same(C,i,h)))lob.push(stepsPoolGain(sp.getX(i),sp.getY(i)));
+ assert.ok(Math.max(...lob)>=1.6*Math.min(...lob),`lobby gain ${Math.min(...lob).toFixed(2)}-${Math.max(...lob).toFixed(2)}`);
 });
 
 test('wave 10 (F5 item 1, R-wv2-b3): the head fan\'s blades teal glass, its fascia pale stone, the blades hung from a curved spine',()=>{
@@ -72,4 +75,15 @@ test('wave 10 (F5 item 1, R-wv2-b3): the head fan\'s blades teal glass, its fasc
  const g=mesh('waverley-frontage-structure').geometry,C=g.getAttribute('color'),P=g.getAttribute('position'),top=Math.max(...fan.front);let over=0;
  const head=st.frame.at(0,.5);for(let i=0;i<C.count;i++)if(same(C,i,STEPS_COLOURS.fin)&&P.getY(i)>top+.6&&Math.hypot(P.getX(i)-head[0],P.getZ(i)-head[1])<8)over++;
  assert.ok(over>=16,`${over} spine vertices over the fan`);
+});
+
+test('wave 10 pass 2 (scorer: a buff plane cut through the steps in wv-waverley-steps): no ground stands above any escalator step',()=>{
+ const g=mesh('waverley-frontage-structure').geometry,C=g.getAttribute('color'),P=g.getAttribute('position');
+ const ground=scene().group.getObjectByName('waverley-ground') as THREE.Mesh;scene().group.updateMatrixWorld(true);
+ const ray=new THREE.Raycaster();let checked=0;const bad:string[]=[];
+ for(let i=0;i<C.count;i+=3)if(same(C,i,STEPS_COLOURS.escStep)){const x=P.getX(i),y=P.getY(i),z=P.getZ(i);checked++;
+  ray.set(new THREE.Vector3(x,y+3,z),new THREE.Vector3(0,-1,0));ray.far=3-.005;
+  const h=ray.intersectObject(ground)[0];if(h)bad.push(`${(h.point.y-y).toFixed(2)} m at ${x.toFixed(1)},${z.toFixed(1)}`);}
+ assert.ok(checked>100,`${checked} escalator-step vertices`);
+ assert.equal(bad.length,0,`ground over ${bad.length} escalator steps, e.g. ${bad.slice(0,3).join('; ')}`);
 });
