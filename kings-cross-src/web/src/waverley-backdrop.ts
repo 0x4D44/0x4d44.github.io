@@ -234,7 +234,10 @@ float cragNoise( vec3 x ) { vec3 i = floor( x ), f = fract( x ); f = f * f * ( 3
 #endif`);};
  material.customProgramCacheKey=()=>'waverley-backdrop-air';
  const mesh=new THREE.Mesh(g,material);mesh.name='waverley-backdrop-ground';mesh.frustumCulled=false;
- mesh.onBeforeRender=(_r,scene)=>{const b=scene.background,f=scene.fog;if(b instanceof THREE.Color)horizonSky.value.copy(b);else if(f)horizonSky.value.copy(f.color);};
+ // fog is mixed in after the output colour-space conversion (three's fog_fragment follows colorspace_fragment), so fogColor's raw
+ // values are display values; the background is stored linear and encoded on output, so the uniform takes its sRGB encoding (pass 2's
+ // own capture: the linear value drew the edge a dark saturated blue, (117, 156, 205))
+ mesh.onBeforeRender=(_r,scene)=>{const b=scene.background,f=scene.fog;if(b instanceof THREE.Color)horizonSky.value.copy(b).convertLinearToSRGB();else if(f)horizonSky.value.copy(f.color);};
  const group=new THREE.Group();group.name='waverley-backdrop';group.add(mesh);
  const groundAt=(x:number,z:number)=>{if(inMain(x,z))return ground.heightAt(x,z);if(inside(pe,x,z))return park.heightAt(x,z);
   const far=farHillHeight(x,z,datum);return far>GROUND_Y?far:GROUND_Y;};

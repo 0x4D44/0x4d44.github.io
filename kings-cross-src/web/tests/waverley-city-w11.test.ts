@@ -112,5 +112,5 @@ test('W11 C6 pass 2: by day the plain\'s horizon share veils to the sky\'s own h
  assert.match(sh.fragmentShader,/airHorizon = clamp\( \( vAir\.y - 0\.900 \) \/ 0\.100, 0\.0, 1\.0 \) \* \( airNight - 0\.300 \) \/ 0\.700/);
  const u=(sh.uniforms as Record<string,{value:THREE.Color}>).horizonSky;assert.ok(u);
  const s=new THREE.Scene();s.background=new THREE.Color(.7,.8,.9);mesh.onBeforeRender(undefined as unknown as THREE.WebGLRenderer,s,new THREE.Camera(),mesh.geometry,mesh.material as THREE.Material,null);
- assert.deepEqual(u.value.toArray(),[.7,.8,.9],'the uniform follows the scene background');
+ const want=new THREE.Color(.7,.8,.9).convertLinearToSRGB().toArray();u.value.toArray().forEach((v,k)=>assert.ok(Math.abs(v-want[k])<1e-9,'the uniform follows the scene background, in display values as fogColor is'));
 });
