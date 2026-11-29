@@ -7,6 +7,9 @@ import * as THREE from 'three';
 import {BALMORAL_COLOURS,BALMORAL_LEVELS,towerFrame} from '../src/waverley-frontage-balmoral.ts';
 import {rgb} from '../src/materials.ts';
 import {buildWaverleyScene} from '../src/waverley-scene.ts';
+import {createWaverleyGlow} from '../src/waverley-night.ts';
+import {Glsl,type Value} from './glsl.ts';
+const glsl=new Glsl('');
 
 type Pt=[number,number];
 const data=JSON.parse(readFileSync(new URL('../src/data/waverley-frontage.json',import.meta.url),'utf8'));
@@ -25,18 +28,22 @@ const luma=(c:readonly number[])=>.2126*c[0]!+.7152*c[1]!+.0722*c[2]!;
 
 test('wave 5 F2: a tall ogee bell, taller than it is wide at the shoulder, pinched to a neck, then an open lantern with no core',()=>{
  const h=T.dome-T.cornice,shoulder=rAt(T.cornice,T.cornice+.3*h);
- assert.ok(h>=1.35*shoulder,`bell ${h.toFixed(1)} m tall on a ${shoulder.toFixed(2)} m shoulder`);
+ // pass 2 (coordinator ruling, 2026-11-29): at least as tall as it is wide (was 1.35 times the shoulder radius)
+ assert.ok(h>=2*shoulder,`bell ${h.toFixed(1)} m tall on a ${shoulder.toFixed(2)} m shoulder`);
  // the ogee: by 60% of the way up the bell it has drawn in to under half the shoulder (a dome would still be ~80%)
  assert.ok(rAt(T.cornice+.6*h,T.cornice+.62*h)<.5*shoulder,'a concave upper bell');
  // open: between the bell's neck and the lantern cap nothing stands inside the ring of posts
- const inner=spire.filter(q=>q.y>P+T.dome+.05&&q.y<P+T.dome+1.15&&Math.hypot(q.x-centre[0],q.z-centre[1])<.55);
+ const inner=spire.filter(q=>q.y>P+T.dome+.05&&q.y<P+T.dome+1.55&&Math.hypot(q.x-centre[0],q.z-centre[1])<.55);
  assert.equal(inner.length,0,'nothing inside the lantern: the sky shows through it');
+ // pass 2: a lantern at least 1.5 m tall: its posts run that far over the neck before the cap
+ assert.ok(spire.some(q=>q.y>=P+T.dome+1.5&&q.y<P+T.dome+1.62&&Math.hypot(q.x-centre[0],q.z-centre[1])<.9&&Math.hypot(q.x-centre[0],q.z-centre[1])>.6),'a 1.5 m lantern');
 });
 
-test('wave 5 F2: an arcaded drum at least 3.5 m tall with pale piers over a balustraded podium',()=>{
+// pass 2 re-pin (coordinator ruling: lower the drum to give the bell room): at least 2.8 m, the wave-3 floor, piers now on a 1.95 m ring
+test('wave 5 F2: an arcaded drum at least 2.8 m tall with pale piers over a balustraded podium',()=>{
  const pale=rgb(BALMORAL_COLOURS.cornice),[l0,l1]=T.lantern;
- assert.ok(l1-l0>=3.5,'drum height');
- const piers=paint.filter(q=>{const r=Math.hypot(q.x-centre[0],q.z-centre[1]);return r>1.9&&r<2.7&&q.y>P+l0+.8&&q.y<P+l1-.7&&q.c.every((v,i)=>Math.abs(v-pale[i]!)<1e-3);});
+ assert.ok(l1-l0>=2.8,'drum height');
+ const piers=paint.filter(q=>{const r=Math.hypot(q.x-centre[0],q.z-centre[1]);return r>1.6&&r<2.3&&q.y>P+l0+.6&&q.y<P+l1-.45&&q.c.every((v,i)=>Math.abs(v-pale[i]!)<1e-3);});
  const angles=new Set(piers.map(q=>Math.round(Math.atan2(q.z-centre[1],q.x-centre[0])/(Math.PI/4)*2)));
  assert.ok(angles.size>=8,`pale piers round the drum (${angles.size} directions)`);
 });
@@ -81,4 +88,23 @@ test('wave 5 F1: four projecting bays, two on Princes Street west of the tower, 
   const near=paint.filter(q=>Math.hypot(q.x-g.x,q.z-g.z)<1.2&&Math.abs(q.y-(P+BALMORAL_LEVELS.cornice+2.7))<1.4);
   assert.ok(near.some(q=>is(q,pane))&&near.some(q=>is(q,pale)&&q.y>P+BALMORAL_LEVELS.cornice+2.7+1.15),`a framed attic window at ${g.x.toFixed(0)},${g.z.toFixed(0)}`);
  }
+});
+
+test('wave 5 pass 2 night: the west corner dome is a neutral dark lead grey with a warm spill low on it, not navy',()=>{
+ const glow=createWaverleyGlow(built.group);glow.setLevel(1);
+ try{
+  const m=mesh('waverley-frontage-structure'),src={vertexShader:THREE.ShaderLib.lambert.vertexShader,fragmentShader:THREE.ShaderLib.lambert.fragmentShader,uniforms:{} as Record<string,THREE.IUniform>};
+  (m.material as THREE.Material).onBeforeCompile(src as never,undefined as never);
+  const cut=(tag:string)=>{const a=src.fragmentShader.indexOf(`// ${tag}-begin`);assert.ok(a>=0,tag);return src.fragmentShader.slice(src.fragmentShader.indexOf('\n',a),src.fragmentShader.indexOf(`// ${tag}-end`,a));};
+  const west=frontage.hotel.corners.west as number[],lead=rgb(BALMORAL_COLOURS.lead),L=BALMORAL_LEVELS;
+  const at=(h:number)=>{const vars:Record<string,Value>={vStationLampWorld:[west[0]!+2,P+h,west[1]!],vColor:[...lead],trimHeight:h,trimRadiance:[.2,.08,.02],
+   reflectedLight_directDiffuse:[.01,.02,.05],reflectedLight_indirectDiffuse:[.02,.03,.08]};
+   glsl.run((cut('balmoral-west-dome')+cut('balmoral-west-dome-diffuse')).replaceAll('reflectedLight.','reflectedLight_'),{vars});return vars;};
+  const low=at(L.westDome+.2),high=at(L.westDome+4.2);// the lead runs to P+35
+  const tr=(v:Record<string,Value>)=>v.trimRadiance as number[],ind=(v:Record<string,Value>)=>v.reflectedLight_indirectDiffuse as number[];
+  assert.ok(tr(low)[0]!>tr(low)[1]!&&tr(low)[1]!>tr(low)[2]!,`warm spill low ${tr(low)}`);
+  assert.ok(luma(tr(high))<.3*luma(tr(low)),'fading upward');
+  const hi=tr(high);assert.ok(Math.max(...hi)-Math.min(...hi)<.2*Math.max(...hi),`neutral high ${hi}`);
+  const f=ind(high);assert.ok(Math.abs(f[2]!-f[0]!)<1e-6,`the night fill on it is grey, not blue ${f}`);
+ }finally{glow.setLevel(0);glow.dispose();}
 });

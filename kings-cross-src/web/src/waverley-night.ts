@@ -730,7 +730,14 @@ float capFaces = (1.0-smoothstep(0.65,0.95,normalize(vStationLampNormal).y))*smo
 trimRadiance = mix(trimRadiance,max(trimRadiance,max(baseCapRadiance,vec3(0.105,0.0431,0.0094)*trimZone)),capFaces);
 ${lit ? `float corniceFace = smoothstep(23.2,24.1,trimHeight)*(1.0-smoothstep(26.0,27.0,trimHeight));
 trimRadiance *= mix(vec3(1.0),vec3(1.43,1.16,0.82),corniceFace);
-${BALMORAL_ROOFLINE}` : ''}totalEmissiveRadiance += uStationLampLevel*trimRadiance;
+${BALMORAL_ROOFLINE}${corners ? `
+// balmoral-west-dome-begin
+// Wave 5: the west corner dome rose clear of the raised mansard. Unlit, its lead read as a saturated navy blob under the blue night fill
+// against the floodlit gables; it is a neutral dark lead grey, with a little warm floodlight spill on its lower side fading upward.
+float westDome = (1.0-smoothstep(3.7,4.1,length(vStationLampWorld.xz-vec2(${corners.west.join(',')}))))
+  *step(${(BALMORAL_LEVELS.westDome-0.05).toFixed(2)},trimHeight)*(1.0-step(0.003,length(vColor.rgb-vec3(${rgb(BALMORAL_COLOURS.lead).join(',')}))));
+trimRadiance = mix(trimRadiance,vec3(0.010,0.0098,0.0094)+vec3(0.15,0.085,0.035)*exp(-max(0.0,trimHeight-${BALMORAL_LEVELS.westDome.toFixed(2)})/0.9),westDome);
+// balmoral-west-dome-end` : ''}` : ''}totalEmissiveRadiance += uStationLampLevel*trimRadiance;
 // balmoral-trim-end
 ${towerBox.isEmpty() ? '' : `
 if ((${bounds(towerBox,2)}) > 0.0 && trimHeight >= 39.4) {
@@ -760,7 +767,12 @@ if (vNorthBridgeDeck > 0.0 && uStationLampLevel > 0.0) {
       declaration:'attribute float northBridgeDeck;',
       get varying() {return 'varying float vNorthBridgeDeck;'+(hasNight() ? '\nvarying vec2 vBalmoralTrimUv;' : '');},
       get assignment() {return 'vNorthBridgeDeck = northBridgeDeck;'+(hasNight() ? '\nvBalmoralTrimUv = uv;' : '');},
-    },{diffuse:towerPaint ? towerDiffuse : undefined, fog:towerBox.isEmpty() ? undefined : towerFog(`(${bounds(towerBox,2)})*smoothstep(39.4,41.0,trimHeight)`)});
+    },{diffuse:(towerPaint ? towerDiffuse : '')+(corners ? `
+// balmoral-west-dome-diffuse-begin
+// the night fill on the west dome's lead taken to its own luminance: grey, not navy (wave 5)
+reflectedLight.directDiffuse = mix(reflectedLight.directDiffuse,vec3(dot(reflectedLight.directDiffuse,vec3(0.2126,0.7152,0.0722))),westDome);
+reflectedLight.indirectDiffuse = mix(reflectedLight.indirectDiffuse,vec3(dot(reflectedLight.indirectDiffuse,vec3(0.2126,0.7152,0.0722))),westDome);
+// balmoral-west-dome-diffuse-end` : '') || undefined, fog:towerBox.isEmpty() ? undefined : towerFog(`(${bounds(towerBox,2)})*smoothstep(39.4,41.0,trimHeight)`)});
   }
   const roofAir = { value: 0 };
   const airPrograms = new Set<THREE.Material>();
