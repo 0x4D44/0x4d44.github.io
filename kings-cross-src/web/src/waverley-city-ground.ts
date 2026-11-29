@@ -354,11 +354,16 @@ export const CITY_HAZE_GLSL=`float cityHazeGrade( float d ) { return 1.0 + ${CIT
  *  of the greenest and least green sample tore the edge into stepped shards). On even grass its stripe, the luminance over the four
  *  samples' mean, is pushed up to `stripe` lighter or darker, in full once it departs by `swing` of the mean. ASSUMED. */
 export const GROUND_CRISP={near:120,far:260,reach:3,bare:.15,lawn:.4,stripe:.06,swing:.12,soft:1.5} as const;
+/** W12 C6 (scorer, 90b121cd: the panorama's foreground lawn, x 0-900, y 560-800, flat olive with no texture): near the eye the grass
+ *  takes its tufts, a value noise over the ground on `cells` m lattices (weighted `mix`) shading it `amp` darker to lighter, and darker
+ *  tussocks where a coarse noise passes `tussock`; all of it fades out as a pixel spans more than `fade` m of ground (no shimmer far off),
+ *  and only on grass (the fragment's own grassiness). ASSUMED. */
+export const GRASS_TUFT={cells:[.45,1.6,5],mix:[.3,.4,.3],amp:.16,tussock:[.66,.78],tussockDark:.72,fade:[.06,.3]} as const;
 export function groundCrisp<M extends THREE.MeshLambertMaterial>(m:M):M{
- const before=m.onBeforeCompile,key=m.customProgramCacheKey(),C=GROUND_CRISP,f=(v:number)=>v.toFixed(3);
+ const before=m.onBeforeCompile,key=m.customProgramCacheKey(),C=GROUND_CRISP,T=GRASS_TUFT,f=(v:number)=>v.toFixed(3);
  m.onBeforeCompile=(sh,r)=>{before.call(m,sh,r);
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vCrispW;').replace('#include <begin_vertex>','#include <begin_vertex>\nvCrispW = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
-  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vCrispW;\nfloat crispGreen( vec3 c ) { return ( c.g - 0.5 * ( c.r + c.b ) ) / ( dot( c, vec3( 0.2126, 0.7152, 0.0722 ) ) + 0.02 ); }')
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vCrispW;\nfloat crispGreen( vec3 c ) { return ( c.g - 0.5 * ( c.r + c.b ) ) / ( dot( c, vec3( 0.2126, 0.7152, 0.0722 ) ) + 0.02 ); }\nfloat tuftHash( vec2 p ) { p = fract( p * vec2( 0.3183099, 0.3678794 ) + 0.1 ); p *= 17.0; return fract( p.x * p.y * ( p.x + p.y ) ); }\nfloat tuftNoise( vec2 x ) { vec2 i = floor( x ), f = fract( x ); f = f * f * ( 3.0 - 2.0 * f ); return mix( mix( tuftHash( i ), tuftHash( i + vec2( 1, 0 ) ), f.x ), mix( tuftHash( i + vec2( 0, 1 ) ), tuftHash( i + vec2( 1, 1 ) ), f.x ), f.y ); }')
    .replace('#include <map_fragment>',`#include <map_fragment>
 #ifdef USE_MAP
  { float crispNear = 1.0 - smoothstep( ${f(C.near)}, ${f(C.far)}, length( vCrispW - cameraPosition ) );
@@ -379,6 +384,11 @@ export function groundCrisp<M extends THREE.MeshLambertMaterial>(m:M):M{
     float l0 = dot( c0, vec3( 0.2126, 0.7152, 0.0722 ) ), la = dot( c1 + c2 + c3 + c4, vec3( 0.2126, 0.7152, 0.0722 ) ) * 0.25;
     crisp *= 1.0 + ${f(C.stripe)} * clamp( ( l0 - la ) / ( ${f(C.swing)} * la + 1e-4 ), -1.0, 1.0 ) * ( 1.0 - span ) * smoothstep( 0.9, 1.0, k0 );
    }
+   // W12 C6: the grass's tufts and tussocks near the eye (GRASS_TUFT)
+   { float tuftPx = fwidth( vCrispW.x ) + fwidth( vCrispW.z ), tuftOn = ( 1.0 - smoothstep( ${f(T.fade[0])}, ${f(T.fade[1])}, tuftPx ) ) * smoothstep( 0.9, 1.0, k0 );
+    float tuft = ${T.cells.map((c,i)=>`${f(T.mix[i])} * tuftNoise( vCrispW.xz / ${f(c)} + ${f(i*7.3)} )`).join(' + ')};
+    float tuss = smoothstep( ${f(T.tussock[0])}, ${f(T.tussock[1])}, tuftNoise( vCrispW.xz / ${f(T.cells[2]*.6)} + 3.7 ) );
+    crisp *= mix( 1.0, ( 1.0 + ${f(T.amp)} * ( 2.0 * tuft - 1.0 ) ) * mix( 1.0, ${f(T.tussockDark)}, tuss ), tuftOn ); }
    diffuseColor.rgb = mix( c0, crisp, crispNear );
   } }
 #endif`);};
@@ -571,9 +581,10 @@ export function buildWaverleyCityGround(ground:Terrain,footprints:Footprints,LAN
   if(trunked.length){const trunks=new THREE.InstancedMesh(trunkG,bark,trunked.length);
    trunked.forEach((t,i)=>{const r=hash(t.x,t.z,7),ch=t.height*crownDepth(t.kind),th=t.height-ch*1.2+.4;q.setFromAxisAngle(up,r*6.283);
     const tr=wv?trunkRadius(t.height):.15+t.height*.012;m.compose(new THREE.Vector3(t.x,t.y-.4+th/2,t.z),q,new THREE.Vector3(tr,th,tr));trunks.setMatrixAt(i,m);
-    // W12 C3: a tall narrow crown is a birch on BIRCH_BARK of them, its white bark with it; a conifer's bark is the darkest
+    // W12 C3: a tall narrow crown is a birch on BIRCH_BARK of them, its white bark with it; a conifer's bark is the darkest; the white bark
+    // only on a tree a birch's size (own capture: a 21 m tree's white trunk drew a pale column)
     const birch=wv&&t.height<=BIRCH.height&&formOf(t).form==='tall'&&hash(t.x,t.z,49)<BIRCH_BARK;if(birch){m.compose(new THREE.Vector3(t.x,t.y-.4+th/2,t.z),q,new THREE.Vector3(tr*BIRCH.radius,th,tr*BIRCH.radius));trunks.setMatrixAt(i,m);}
-    if(wv){const f=formOf(t).form;if(birch){const [a,b,c]=BARK_PALETTE[2].rgb;col.setRGB(a,b,c,THREE.SRGBColorSpace);}else if(f==='conifer'){const [a,b,c]=BARK_PALETTE[0].rgb;col.setRGB(a,b,c,THREE.SRGBColorSpace);}else barkColour(hash(t.x,t.z,47),col);trunks.setColorAt(i,col);}});
+    if(wv){const f=formOf(t).form;if(birch){const [a,b,c]=BARK_PALETTE[2].rgb;col.setRGB(a,b,c,THREE.SRGBColorSpace);}else if(f==='conifer'){const [a,b,c]=BARK_PALETTE[0].rgb;col.setRGB(a,b,c,THREE.SRGBColorSpace);}else barkColour(hash(t.x,t.z,47)*(t.height<=BIRCH.height?1:1-BARK_PALETTE[2].share),col);trunks.setColorAt(i,col);}});
    if(trunks.instanceColor)trunks.instanceColor.needsUpdate=true;
    trunks.instanceMatrix.needsUpdate=true;trunks.name='waverley-tree-trunks';trunks.computeBoundingSphere();group.add(trunks);stats.triangles+=trunked.length*(trunkG.index?trunkG.index.count:trunkG.getAttribute('position').count)/3;stats.drawCalls++;}
  }

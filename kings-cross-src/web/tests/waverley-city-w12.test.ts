@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {buildWaverleyScene} from '../src/waverley-scene.ts';
 import {buildWaverleyCity,cityBlockColours,cityBandTone,cityToned,CITY_BANDS,FABRIC_BOUNCE,gardenPavilion,roofless,waverleyHeight,roofVariety,lotRing,FACADE_LOTS,GARDEN_PAVILION,RUIN,OLD_TOWN_ROOF,OLD_TOWN_STACKS,FLAT_ROOF,STACKS} from '../src/waverley-city.ts';
-import {inWestGardens,BIRCH_BARK} from '../src/waverley-city-ground.ts';
+import {inWestGardens,BIRCH_BARK,GRASS_TUFT} from '../src/waverley-city-ground.ts';
 import {crownShape,SPECIES,CONE,BARK_PALETTE} from '../src/waverley-city-trees.ts';
 import {roofPlan} from '../src/waverley-city-roofs.ts';
 import {cityHeight} from '../src/waverley-city-heights.ts';
@@ -51,7 +51,7 @@ test('W12 C3: the gardens\' trees take species forms, conifers mirrored and draw
  // birch bark: a tall crown's trunk is white on BIRCH_BARK of them
  const trunks=scene.group.getObjectByName('waverley-tree-trunks') as THREE.InstancedMesh,col=new THREE.Color(),white=new THREE.Color().setRGB(...BARK_PALETTE[2].rgb,THREE.SRGBColorSpace);
  let w=0;for(let i=0;i<trunks.count;i++){trunks.getColorAt(i,col);if(Math.abs(col.r-white.r)<1e-4)w++;}
- assert.ok(w/trunks.count>.12&&BIRCH_BARK>.5,`${w} of ${trunks.count} trunks white`);
+ assert.ok(w/trunks.count>.05&&BIRCH_BARK>.5,`${w} of ${trunks.count} trunks white`);
 });
 
 test('W12 C5: the Old Town\'s tall and deep blocks keep pitched roofs, with denser stacks and more pots',()=>{
@@ -88,4 +88,7 @@ test('W12 C6: the backdrop breaks the park\'s cover into bushes, gorse and crag 
  const mesh=scene.parts.terrain.getObjectByName('waverley-backdrop-ground') as THREE.Mesh,sh=program(mesh.material as THREE.Material);
  assert.match(sh.fragmentShader,/bkBush/);assert.match(sh.fragmentShader,/bkBand/);assert.match(sh.fragmentShader,/bkWood/);
  assert.ok(sh.fragmentShader.includes(BACKDROP_BREAKUP.bushCell.toFixed(3))&&BACKDROP_BREAKUP.farPatch>100);
+ // the panorama's foreground lawn: the ground cover's tufts near the eye (GRASS_TUFT)
+ const cover=scene.group.getObjectByName('waverley-ground-cover') as THREE.Mesh,gs=program(cover.material as THREE.Material);
+ assert.match(gs.fragmentShader,/tuftNoise\( vCrispW\.xz/);assert.ok(gs.fragmentShader.includes(GRASS_TUFT.amp.toFixed(3))&&GRASS_TUFT.fade[1]<1);
 });
