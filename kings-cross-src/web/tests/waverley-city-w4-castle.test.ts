@@ -5,7 +5,7 @@ import test,{after} from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {buildWaverleyScene} from '../src/waverley-scene.ts';
-import {castleWalls,caltonCrag,governorsHouse,NELSON,NELSON_FORM,GOVERNORS_HOUSE,BATTLEMENT,CASTLE_WALL,CASTLE_FRONT,CASTLE_COURSE,CASTLE_FACE} from '../src/waverley-city-monuments.ts';
+import {castleWalls,caltonCrag,governorsHouse,NELSON,NELSON_FORM,GOVERNORS_HOUSE,BATTLEMENT,CASTLE_WALL,CASTLE_FRONT,CASTLE_COURSE,CASTLE_FACE,castleWallSection,pierGrade} from '../src/waverley-city-monuments.ts';
 import {buildWaverleyCityLandmarks,CASTLE_TONE,castleBuildingAt} from '../src/waverley-city.ts';
 import {LANDUSE} from '../src/waverley-city-ground.ts';
 import {Batch} from '../src/materials.ts';
@@ -67,12 +67,14 @@ test('the Calton crag’s face foot runs smoothly along the crest: no zig-zag fr
 test('a curtain drops to a parapet where a Castle building stands behind it, so the building reads over the wall line',()=>{
  const cliff={heightAt:(_x:number,z:number)=>z>0?-1.2*z:0,rangeUnder:()=>({min:0,max:0,mean:0})};
  const top=(f?:(p:[number,number])=>boolean)=>{const b=new Batch({colored:true});castleWalls(b,[{curtain:true,line:[[0,0],[60,0]]}],cliff,undefined,f);let t=-Infinity;for(let i=1;i<b.positions.length;i+=3)t=Math.max(t,b.positions[i]);return t;};
- assert.ok(Math.abs(top()-CASTLE_WALL.curtain-.06)<1e-6,'a free curtain at its full rise (its coping 0.06 m over)');
- assert.ok(Math.abs(top(([,z])=>z<-5)-CASTLE_FRONT.rise-.06)<1e-6,'one fronting a building at the parapet rise');
+ // re-pinned wave 5: the long curtains now carry merlons on the coping (BATTLEMENT.height over it), so the highest point is theirs
+ assert.ok(Math.abs(top()-CASTLE_WALL.curtain-.06-BATTLEMENT.height)<1e-6,'a free curtain at its full rise (its coping 0.06 m over, merlons on it)');
+ assert.ok(Math.abs(top(([,z])=>z<-5)-CASTLE_FRONT.rise-.06-BATTLEMENT.height)<1e-6,'one fronting a building at the parapet rise');
  // fronting its middle only: it ramps from parapet to full rise, never steeper than the walk cut, and is not cut there
  {const b=new Batch();castleWalls(b,[{curtain:true,line:[[0,0],[90,0]]}],cliff,undefined,([x,z])=>z<-5&&x>30&&x<60);
   const P=b.positions,at=(x0:number)=>{let t=-Infinity;for(let i=0;i<P.length;i+=3)if(Math.abs(P[i]-x0)<1.6)t=Math.max(t,P[i+1]);return t;};
-  assert.ok(at(45)<CASTLE_FRONT.rise+.5&&at(5)>CASTLE_WALL.curtain-.5,`parapet ${at(45).toFixed(2)} m mid-run, full ${at(5).toFixed(2)} m at the end`);
+  // re-pinned wave 5: the merlons on the coping add BATTLEMENT.height to the parapet's highest point; the same 0.5 m margin
+  assert.ok(at(45)<CASTLE_FRONT.rise+BATTLEMENT.height+.5&&at(5)>CASTLE_WALL.curtain-.5,`parapet ${at(45).toFixed(2)} m mid-run, full ${at(5).toFixed(2)} m at the end`);
   for(let x=1;x<89;x+=3)assert.ok(at(x)>0,`wall drawn at x ${x}`);}
  assert.ok(CASTLE_FRONT.rise<=3,'low enough to show the storeys behind');
  // on the real Castle: the barracks behind the north curtain and the Palace block are found
@@ -114,6 +116,9 @@ test('a curtain drops in front of a tall Castle tower 30 m behind it; the piers 
  assert.ok(Number.isFinite(full)&&full-fronted>=CASTLE_WALL.curtain-CASTLE_FRONT.rise-.5,`the curtain before the tower drops ${(full-fronted).toFixed(2)} m`);
  assert.ok(CASTLE_FACE.buttressProud<.7&&CASTLE_FACE.buttressProud>.5,'shallower, still over the round-7 test\'s 0.5 m');
  const w=new Batch({colored:true});castleWalls(w,[{curtain:true,line:[[0,0],[60,0]]}],{heightAt:(_x:number,z:number)=>z>0?-1.2*z:0,rangeUnder:()=>({min:0,max:0,mean:0})});
- let piers=0;for(let i=0;i<w.positions.length;i+=3)if(w.positions[i+2]>1.5){piers++;assert.ok(Math.abs(w.colors[i]-CASTLE_FACE.buttressTone)<1e-6,'a pier in its tone');}
- assert.ok(piers>0&&CASTLE_FACE.buttressTone<CASTLE_COURSE.top,'piers drawn, darker than the wall top');
+ // re-pinned wave 5: the wall's grade steepened (CASTLE_COURSE.top .72 to .6), so a flat pier tone could not stay under the wall top's
+ // without standing dark at the foot; each pier is now graded with the face, at buttressTone of its tone at that height (pierGrade)
+ const sec=castleWallSection({heightAt:(_x:number,z:number)=>z>0?-1.2*z:0},[30,0],[0,1],CASTLE_WALL.curtain);
+ let piers=0;for(let i=0;i<w.positions.length;i+=3)if(w.positions[i+2]>1.5){piers++;assert.ok(Math.abs(w.colors[i]-pierGrade(w.positions[i+1],sec.lo,sec.hi))<1e-6,'a pier in its graded tone');}
+ assert.ok(piers>0&&CASTLE_FACE.buttressTone<1,'piers drawn, darker than the wall face at every height');
 });
