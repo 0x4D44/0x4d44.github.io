@@ -86,7 +86,7 @@ export const CROWN_LEAN=.12,TALL_NARROW={share:.15,width:[.5,.62],depth:[1.45,1.
  *  sRGB); on the next `broad.share`, a broad spreading crown (beech, sycamore, horse chestnut): the full width, `depth` of the depth, a
  *  low flat dome. The rest keep the round and the tall narrow (birch, poplar) forms. An OSM needleleaved tree is always a conifer
  *  (SOURCED leaf_type). Shares and sizes ASSUMED from R-wv3-a and -b. */
-export const SPECIES={conifer:{share:.14,width:[.46,.56],depth:[1.75,2.1],leaf:[.1,.18,.13]},broad:{share:.25,width:[.96,1],depth:[.62,.74]}} as const;
+export const SPECIES={conifer:{share:.14,width:[.46,.56],depth:[1.75,2.1],leaf:[.15,.26,.16]},broad:{share:.25,width:[.96,1],depth:[.62,.74]}} as const;
 export type CrownForm='round'|'tall'|'conifer'|'broad';
 export function crownShape(a:number,b:number,c:number,d:number,e?:number,needle=false):{sx:number;sz:number;sy:number;lean:THREE.Euler;form:CrownForm}{
  const lean=new THREE.Euler((d-.5)*2*CROWN_LEAN,0,(a-.5)*2*CROWN_LEAN),S=SPECIES;
