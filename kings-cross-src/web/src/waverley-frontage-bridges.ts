@@ -260,11 +260,11 @@ export const WAVERLEY_BRIDGE_SHADE={inset:.15,opacity:.75,step:3,below:.3,
  /** p1 score fix: the veil fades in over `feather` m from each end of the bridge (a hard end split a lit hut in the Mound view, ASSUMED) */
  feather:4,
  /** after dark the veil thins by this fraction (waverley-night.ts), so the lamplit platforms under the deck read through it (ASSUMED) */
- night:.6,
+ night:.35,// pass 3d (br8: the under-deck brighter at 22:00 than at noon, sRGB 45 against 25; the pale rear columns lamp-lit white): was 0.6
  /** Wave 7 (F4 night: the under-deck read near black, with no light from below): after dark the outer veil takes a warm tint, graded
   *  from full at its foot to none at the girders, as lamplight from the platforms under the deck (linear RGB at full night, set by
   *  waverley-night.ts; ASSUMED tone, tuned from captures) */
- glow:[.12,.07,.03] as readonly [number,number,number]} as const;
+ glow:[.07,.04,.017] as readonly [number,number,number]} as const;
 type ShadePanel={a:Pt;c:Pt;top:[number,number];bottom:[number,number]};
 export function waverleyBridgeShade(b:Batch,ring:readonly Pt[],deck:Deck,ground:(x:number,z:number)=>number){
  const f=bridgeFrame(ring),S=WAVERLEY_BRIDGE_SHADE,out=outwardOf(f,0),alpha:number[]=[],glow:number[]=[],n=Math.ceil(f.length/S.step);
