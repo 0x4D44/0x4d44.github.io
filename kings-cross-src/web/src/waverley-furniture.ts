@@ -83,7 +83,7 @@ export const WAVERLEY_FURNITURE={
   *  (generic UK headspan drop; no Network Rail data). */
  oleOffset:.6,oleEnd:1.5,oleTrim:13,oleTube:.08,oleArm:.05,insulator:.45,insulatorWidth:.16,
 } as const;
-export const WAVERLEY_FURNITURE_PAINT={tray:0x80888d,trayLip:0x5f676c,ole:0x2b2f32,insulator:0x5b3b2a,cage:0x9aa1a5,head:0x1b1d1f,aspect:0xd8261c,wire:0x34383b,shade:0xc3c8cb,rod:0x5d6266,globe:0xf6f1df,screen:0x16181a,kiosk:0xd8ccb2,fascia:0x1f3f73,frame:0x2d5aa0,glass:0x3e505b,door:0x22344f,gate:0x9aa1a6,gateTop:0x2b2e31} as const;
+export const WAVERLEY_FURNITURE_PAINT={tray:0xaab1b5,trayLip:0x7c8489,ole:0x2b2f32,insulator:0x5b3b2a,cage:0x9aa1a5,head:0x1b1d1f,aspect:0xd8261c,wire:0x34383b,shade:0xc3c8cb,rod:0x5d6266,globe:0xf6f1df,screen:0x16181a,kiosk:0xd8ccb2,fascia:0x1f3f73,frame:0x2d5aa0,glass:0x3e505b,door:0x22344f,gate:0x9aa1a6,gateTop:0x2b2e31} as const;
 
 export interface WaverleyCluster {x:number;z:number;rotY:number;ref:string;heads:Pt[]}
 export interface WaverleyFurniturePlan {
@@ -422,17 +422,21 @@ export function catenaryLines(wires:readonly [V3,V3][]):THREE.LineSegments|undef
  *  7 px closed the near cages in wv-platform-11-east to dark blocks once mipped). Wave 5 (fit-out p1 score: pale grey boxes at distance):
  *  a dark angle frame `cageFrame` px wide round each face (its texels dark, so the vertex grey reads near black there), kept at every mip
  *  by MAX alpha so a far cage still has its edges; the mesh drawn at each mip where its pitch is still 3 texels or more (the wires one texel,
- *  on the same lines) and open below that, so at distance a cage reads as an open dark frame, not a solid box. Cached. */
+ *  on the same lines) and open below that, so at distance a cage reads as an open dark frame, not a solid box. Wave 5 pass 3 (fit-out
+ *  w5 p1 score: far cages read as hollow picture frames, wv-north-bridge-side 750-960 / 1090-1260, 380-440): where the mesh is too fine
+ *  to draw, its texels keep the wires' grey at `tint` alpha (blended, cageMaterial), and the frame there is one texel and a lighter grey
+ *  (`farShade`), so a far cage reads as a grey wire box (R-wv1-b2's left), not an outline. ASSUMED against R-wv1-b2. Cached. */
 export const WAVERLEY_CAGE_FRAME_SHADE=60;
+export const WAVERLEY_CAGE_FAR={tint:.4,farShade:110} as const;
 let cageMap:THREE.DataTexture|undefined;
 export function cageTexture():THREE.DataTexture{
  if(cageMap)return cageMap;
  const n=128,pitch=12,frameShade=WAVERLEY_CAGE_FRAME_SHADE,mips:{data:Uint8Array;width:number;height:number}[]=[];
  for(let w=n,k=0;w>=1;w/=2,k++){
-  const d=new Uint8Array(w*w*4),f=WAVERLEY_FURNITURE.cageFrame/2**k,p=pitch/2**k,wire=Math.max(1,2/2**k);
+  const d=new Uint8Array(w*w*4),fine=pitch/2**k>=3,f=fine?WAVERLEY_FURNITURE.cageFrame/2**k:1,p=pitch/2**k,wire=Math.max(1,2/2**k);
   for(let j=0;j<w;j++)for(let i=0;i<w;i++){
-   const q=4*(j*w+i),frame=i<f||j<f||i>=w-f||j>=w-f||w<=2,mesh=p>=3&&((i%p)<wire||(j%p)<wire);
-   d[q]=d[q+1]=d[q+2]=frame?frameShade:255;d[q+3]=frame||mesh?255:0;
+   const q=4*(j*w+i),frame=i<f||j<f||i>=w-f||j>=w-f||w<=2,mesh=fine&&((i%p)<wire||(j%p)<wire);
+   d[q]=d[q+1]=d[q+2]=frame?(fine?frameShade:WAVERLEY_CAGE_FAR.farShade):255;d[q+3]=frame||mesh?255:fine?0:Math.round(255*WAVERLEY_CAGE_FAR.tint);
   }
   mips.push({data:d,width:w,height:w});
  }
@@ -440,10 +444,11 @@ export function cageTexture():THREE.DataTexture{
  t.mipmaps=mips as unknown as THREE.DataTexture['mipmaps'];t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=false;t.needsUpdate=true;t.name='waverley-signal-cage';
  return cageMap=t;
 }
-/** The cages' material: grey galvanised mesh in vertex colour (the heads black, the aspects red), cut out, both sides. The red aspects are
+/** The cages' material: grey galvanised mesh in vertex colour (the heads black, the aspects red), cut out, both sides. Wave 5 pass 3:
+ *  blended (the far mesh's grey tint at WAVERLEY_CAGE_FAR.tint), the gaps still cut out (alphaTest 0.02), depth written. The red aspects are
  *  lit lamps, day and night (R-wv1-b2: they read bright red under the roof): the shader adds their own red as emission. */
 export function cageMaterial():THREE.MeshLambertMaterial{
- const m=new THREE.MeshLambertMaterial({vertexColors:true,map:cageTexture(),alphaTest:.5,side:THREE.DoubleSide,emissive:0x2a2d30});
+ const m=new THREE.MeshLambertMaterial({vertexColors:true,map:cageTexture(),alphaTest:.02,transparent:true,side:THREE.DoubleSide,emissive:0x2a2d30});
  m.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>',
   '#include <emissivemap_fragment>\nif (vColor.r > 0.5 && vColor.g < 0.3) totalEmissiveRadiance += vec3(1.6, 0.12, 0.08);');};
  m.customProgramCacheKey=()=>'waverley-signal-cages';
@@ -515,10 +520,12 @@ export const WAVERLEY_GLOBE_DAY=[.42,.41,.37] as const;
 /** Wave 4 (fit-out p1 score: flat white silhouettes at night, the clipped core grown): each bowl graded by vertex colour, a dark warm rim,
  *  a warm mid ring, the opal white only at its foot; the glow (night and day) scales with that colour over the opal's, so the rim reads
  *  dark against the bright foot. ASSUMED shades. */
-export const WAVERLEY_BOWL_GRADE={rim:0x6e5232,mid:0xc9a46e,
+export const WAVERLEY_BOWL_GRADE={rim:0x46321e,mid:0x9c7a4a,
  /** the night glow's share at the foot: 0.4 brings wv-platform-5-west's clipped core (970-1100, 105-200, luma >= 250) from 598 px (0.55: 444) under
   *  main's 436. MEASURED in the fit-out 6/7 captures. */
  night:.4} as const;
+// Wave 5 pass 3 (w5 p1 score: the night bowls still flat white in wv-platform-5-west): rim 0x6e5232 -> 0x46321e and mid ring 0xc9a46e ->
+// 0x9c7a4a, so the glow falls off from the opal foot over the whole underside. ASSUMED.
 export function globeMaterial():THREE.MeshLambertMaterial{
  const m=new THREE.MeshLambertMaterial({vertexColors:true});const [r,g,b]=WAVERLEY_GLOBE_GLOW,opal=rgb(WAVERLEY_FURNITURE_PAINT.globe);
  m.onBeforeCompile=shader=>{

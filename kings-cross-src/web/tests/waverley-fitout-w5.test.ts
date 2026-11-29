@@ -8,7 +8,7 @@ import type {Pt} from '../../core/geo.ts';
 import {unpackWaverleyScene} from '../../core/waverley-data.ts';
 import {WAVERLEY_FOOTBRIDGE_FOOTPRINTS,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_STATION_ROOF_ID,waverleyStationRoof} from '../src/waverley-station.ts';
 import {waverleyFitClear,waverleyRailPieces,waverleyStationPlan,WAVERLEY_STRUCTURE} from '../src/waverley-station-structure.ts';
-import {cageTexture,waverleyFurnitureBatches,waverleyFurniturePlan,WAVERLEY_CAGE_FRAME_SHADE,WAVERLEY_FURNITURE,WAVERLEY_FURNITURE_PAINT} from '../src/waverley-furniture.ts';
+import {cageTexture,waverleyFurnitureBatches,waverleyFurniturePlan,WAVERLEY_CAGE_FAR,WAVERLEY_CAGE_FRAME_SHADE,WAVERLEY_FURNITURE,WAVERLEY_FURNITURE_PAINT} from '../src/waverley-furniture.ts';
 import {balustradeMaterial,lanternMaterial,soffitMaterial,waverleyFootbridges,WAVERLEY_BRIDGE_NIGHT,WAVERLEY_FOOTBRIDGE,WAVERLEY_FOOTBRIDGE_DECKS,WAVERLEY_LANTERN_GLOW,WAVERLEY_RAMP} from '../src/waverley-footbridges.ts';
 import {WAVERLEY_LEVELS} from '../src/waverley-mesh.ts';
 
@@ -27,11 +27,12 @@ test('S4 wave 5: a cage is framed in dark angle at every distance, its mesh open
  const mips=cageTexture().mipmaps as unknown as {data:Uint8Array;width:number}[];
  for(const {data:d,width:w}of mips){
   // the corner texel is frame: opaque and dark, at every level
-  assert.equal(d[3],255,`frame opaque at ${w} px`);assert.ok(d[0]<=WAVERLEY_CAGE_FRAME_SHADE,`frame dark at ${w} px (${d[0]})`);
-  if(w<16)continue;
-  // the face's middle quarter: mesh (some wire, mostly open) up close, all open once the face is 16 px
-  let on=0,n=0;for(let j=w*3/8;j<w*5/8;j++)for(let i=w*3/8;i<w*5/8;i++){n++;if(d[4*(j*w+i)+3]>127)on++;}
-  if(w>=32)assert.ok(on/n>.1&&on/n<.7,`mesh at ${w} px: ${(on/n).toFixed(2)} wire`);else assert.equal(on,0,`open at ${w} px`);
+  assert.equal(d[3],255,`frame opaque at ${w} px`);assert.ok(d[0]<=(w>=32?WAVERLEY_CAGE_FRAME_SHADE:WAVERLEY_CAGE_FAR.farShade),`frame dark at ${w} px (${d[0]})`);
+  // pass 3 (w5 p1 score: far cages hollow picture frames): the far frame is one texel, the mesh inside a grey tint at 0.3-0.5 alpha
+  if(w<32&&w>2){const q=4*((w>>1)*w+1);assert.equal(d[q],255,`frame one texel at ${w} px`);}
+  if(w<8)continue;
+  let on=0,n=0,tint=0;for(let j=w*3/8;j<w*5/8;j++)for(let i=w*3/8;i<w*5/8;i++){n++;const a=d[4*(j*w+i)+3];if(a>127)on++;if(a>=.3*255&&a<=.5*255&&d[4*(j*w+i)]===255)tint++;}
+  if(w>=32)assert.ok(on/n>.1&&on/n<.7,`mesh at ${w} px: ${(on/n).toFixed(2)} wire`);else assert.equal(tint,n,`grey tint at ${w} px`);
  }
  // the frame is a real band (R-wv1-b2's angle), the wires pale, the cage tall over a head still above the train
  assert.ok(F.cageFrame>=8);assert.ok(WAVERLEY_FURNITURE_PAINT.cage<0xb0b0b0,'mid grey mesh, not the pale box');
@@ -40,7 +41,7 @@ test('S4 wave 5: a cage is framed in dark angle at every distance, its mesh open
 
 test('S4 wave 5: cable trays read under the girders: 0.45 m galvanised grey, side lips, hanger rods to the girder',()=>{
  const b=waverleyFurnitureBatches({...fp,clusters:[],columnScreens:[],kiosks:[],gates:[],railings:[],hungScreens:[],signs:[],cages:[],ole:[]}),P=b.overhead.positions,N=b.overhead.normals;
- assert.ok(F.trayWidth>=.45&&F.trayLip>=.1);assert.ok((WAVERLEY_FURNITURE_PAINT.tray>>16)<0xa0,'not the white steel');
+ assert.ok(F.trayWidth>=.45&&F.trayLip>=.1);assert.ok((WAVERLEY_FURNITURE_PAINT.tray>>16)<0xc0&&(WAVERLEY_FURNITURE_PAINT.tray>>16)>0x98,'light galvanised (pass 3: registers from the platform eye), not the white steel nor a dark band');
  let lips=0,rods=0;const underGirder=S.platformGirderTop-S.platformGirderDepth;
  for(let i=0;i<P.length;i+=3){if(Math.abs(N[i+1])<.01&&Math.abs(P[i+1]-F.trayBottom-F.trayLip)<1e-6)lips++;if(Math.abs(P[i+1]-underGirder)<1e-6)rods++;}
  assert.ok(lips>=fp.trays.length*4,`${lips} lip-top vertices for ${fp.trays.length} trays`);

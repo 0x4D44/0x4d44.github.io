@@ -52,7 +52,8 @@ test('S4 wave 4: each pendant is a round eight-sided opal bowl, smooth-shaded, n
 });
 test('S4 wave 4: the signal aspects light themselves red',()=>{
  const m=cageMaterial(),shader={uniforms:{},fragmentShader:'#include <emissivemap_fragment>',vertexShader:''};
- try{m.onBeforeCompile(shader as never,undefined as never);assert.match(shader.fragmentShader,/vColor\.r > 0\.5/);assert.ok(m.alphaTest>=.5&&m.side===THREE.DoubleSide);}finally{m.dispose();}
+ try{m.onBeforeCompile(shader as never,undefined as never);assert.match(shader.fragmentShader,/vColor\.r > 0\.5/);// re-pinned wave 5 pass 3: alphaTest .5 -> .02 and blended, so a far cage keeps its mesh's grey tint (w5 p1 score: hollow frames); the gaps still cut out
+  assert.ok(m.alphaTest>0&&m.transparent&&m.side===THREE.DoubleSide);}finally{m.dispose();}
 });
 
 test('S4 wave 4: the overhead line over the tracks under the roof, clear of the trains, and only the contact wire under a footbridge',()=>{
