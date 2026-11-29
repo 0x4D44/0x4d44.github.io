@@ -957,7 +957,7 @@ export const WAVERLEY_W8_IRON_UV={web:2,flange:4,rivet:6,angle:8,span:.98,flange
 // dome, darker than the member by day and night alike, as the lattice flats' since wave 11), `dot` m in radius, `pitch` m apart, and only
 // within `group` m of a panel point (the gusset where the lattice meets the chord; a chord's u counts panels, latticeGirder, so the group
 // sits on every panel point whatever the girder's panel length; elsewhere u is metres and the groups fall every metre). ASSUMED, R-wv1-b3.
-export const WAVERLEY_W12_RIVETS={pitch:.06,dot:.012,lit:.4,group:.22} as const;
+export const WAVERLEY_W12_RIVETS={pitch:.06,dot:.015,lit:.35,group:.22} as const;
 export const WAVERLEY_W10_RIVETS={dot:WAVERLEY_W12_RIVETS.dot,lit:WAVERLEY_W12_RIVETS.lit,fade:[.03,.07] as const} as const;
 /** Wave 11, S2 item 2 (station baseline 50760dd3: "rivets show only as small dots on the chords, none on the webs"; R-wv1-b3 shows dotted
  *  rows down the lattice flats too): each lattice girder's flats (the diagonals, latticeGirder) carry UV class `cls` on their broad faces,

@@ -6,7 +6,7 @@ import {readFileSync} from 'node:fs';
 import * as THREE from 'three';
 import {unpackWaverleyScene} from '../../core/waverley-data.ts';
 import {WAVERLEY_FOOTBRIDGE_FOOTPRINTS,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_STATION_ROOF_ID,waverleyStationRoof} from '../src/waverley-station.ts';
-import {addIronProfile,waverleyStationPlan,waverleyStructureBatches,WAVERLEY_W8_IRON_UV,WAVERLEY_W10_BRACE,WAVERLEY_W10_RIVETS} from '../src/waverley-station-structure.ts';
+import {addIronProfile,waverleyStationPlan,waverleyStructureBatches,WAVERLEY_W8_IRON_UV,WAVERLEY_W10_BRACE,WAVERLEY_W10_RIVETS,WAVERLEY_W12_RIVETS} from '../src/waverley-station-structure.ts';
 import {addGableFaces,addRoofSheen,roofHeight,WAVERLEY_GABLE_GLAZING,WAVERLEY_ROOF_PROFILE,WAVERLEY_ROOF_W10_GLASS} from '../src/waverley-roof.ts';
 import {WAVERLEY_GABLE_FACE} from '../src/waverley-station-textures.ts';
 import * as night from '../src/waverley-night.ts';
@@ -48,20 +48,23 @@ test('W10 S2: a second, lower layer of light braces crosses every braced panel a
  assert.ok(WAVERLEY_W10_BRACE.drop>=.62+.15,'a gap between the layers that reads as depth');
 });
 
-test('W10 S2: rivet heads are small bright dots with no dark centre, on webs as well as undersides, and still fade far off',()=>{
+test('W10 S2 (re-pinned W12: dark): rivet heads are small solid dots, on webs as well as undersides, and still fade far off',()=>{
  const m=new THREE.MeshLambertMaterial({vertexColors:true});addIronProfile(m);
  const t={vertexShader:THREE.ShaderLib.lambert.vertexShader,fragmentShader:THREE.ShaderLib.lambert.fragmentShader,uniforms:{}} as unknown as THREE.WebGLProgramParametersWithUniforms;
  m.onBeforeCompile(t,{} as THREE.WebGLRenderer);
  const code=new Glsl('').snippet(t.fragmentShader.split('// waverley-iron-profile-begin')[1]!.split('// waverley-iron-profile-end')[0]!);
  const run=(u:number,v:number,width=.002)=>{DERIVATIVES.width=width;const vars:Record<string,unknown>={vIronUv:[u,v],diffuseColor:[1,1,1,1]};
   try{code({vars:vars as never});return (vars.diffuseColor as number[])[0]!;}finally{DERIVATIVES.width=.002;}};
- const R=WAVERLEY_W10_RIVETS,head=U.rivetPitch/2,at=(cls:number,f:number)=>cls+U.span*f,row=at(U.rivet,U.rivetRows[0]);
- // fix (w10 p2 score, defect 1): a small bright dot, no dark centre, no wider than a third of wave 10 p1's 0.045 m ring
- assert.ok(run(head,row)>1.5,'a head is bright at its centre');
+ // Re-pinned wave 12 roof (deliberately; station baseline 90b121cd, S2 item 2, both scorers: "the rivets are pale beads; R-wv1-b3 shows
+ // small, dense, dark heads clustered at the gussets"; WAVERLEY_W12_RIVETS): each head a small dark dot, solid (no ring of another tone),
+ // at the same margins from 1 as the bright ones were (1.5 -> 0.5, 1.4x -> 1/1.4x), on the new pitch; small and fading far off as before.
+ const R=WAVERLEY_W10_RIVETS,head=WAVERLEY_W12_RIVETS.pitch/2,at=(cls:number,f:number)=>cls+U.span*f,row=at(U.rivet,U.rivetRows[0]);
+ // fix (w10 p2 score, defect 1): a small dot, no wider than a third of wave 10 p1's 0.045 m ring
+ assert.ok(run(head,row)<.5,'a head is dark at its centre');
  assert.ok(R.dot<=.015+1e-9&&run(head+R.dot+.006,row)===1,'and small: bare flange just past it');
- let low=Infinity;for(let i=0;i<60;i++)for(let j=-3;j<=3;j++)low=Math.min(low,run(i*U.rivetPitch/60,at(U.rivet,U.rivetRows[0]+j*.01))); // clear of the arrises
- assert.ok(low>=1-1e-9,`no dark core: darkest ${low}`);
- assert.ok(run(head,at(U.web,U.flangeBottom/2))>run(0,at(U.web,U.flangeBottom/2))*1.4,'a rivet row on the web\'s flange line');
+ let high=-Infinity;for(let i=0;i<60;i++)for(let j=-3;j<=3;j++)high=Math.max(high,run(i*WAVERLEY_W12_RIVETS.pitch/60,at(U.rivet,U.rivetRows[0]+j*.01))); // clear of the arrises
+ assert.ok(high<=1+1e-9,`no bright ring: brightest ${high}`);
+ assert.ok(run(head,at(U.web,U.flangeBottom/2))<run(0,at(U.web,U.flangeBottom/2))/1.4,'a rivet row on the web\'s flange line');
  const ring=head;
  assert.ok(Math.abs(run(ring,at(U.rivet,U.rivetRows[0]),.2)-run(0,at(U.rivet,U.rivetRows[0]),.2))<.03,'far off they fade');
 });

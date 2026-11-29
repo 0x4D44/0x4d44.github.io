@@ -65,7 +65,14 @@ export const WAVERLEY_ROOF_PURLINS={perSlope:4,width:.06,depth:.12,gap:.05,edge:
  *  station's 240,000-triangle budget (round 4), not by a photograph. */
 /** How one call of ridgeRoofBatches tones its strips: the ridge's strips, which slopes are sheeted, and their seams. The default is the
  *  wave 4-5 look, which Perth's roofs (perth-station-structure.ts) still draw with; the Waverley train shed draws WAVERLEY_STATION_ROOF_LOOK. */
-export interface RidgeRoofLook {ridgeStrips:readonly (readonly [number,number,Rgb])[];solidSlopes:readonly number[];seams:{pitch:number;width:number;light:number;dark:number;lift:number};solidTone?:Rgb}
+export interface RidgeRoofLook {ridgeStrips:readonly (readonly [number,number,Rgb])[];solidSlopes:readonly number[];seams:{pitch:number;width:number;light:number;dark:number;lift:number};solidTone?:Rgb;purlinGap?:number}
+/** Wave 12, S1 item 1 (station baseline 90b121cd: "three to four bright white horizontal bar lines on each slope", wv-roof-from-north-bridge
+ *  x 570-1280, y 480-600; they stayed when the cassettes' painted bars and glint were quietened, and turned dark at night): they were the
+ *  three purlins of each slope, 0.05 m under the glazing, drawn over it, since the cassettes' polygon offset (waverley-station.ts, which
+ *  keeps the strips and rails on top) pushes the glass back by more than that at a glance from North Bridge. The Waverley shed's purlins
+ *  hang this far (m) under the glazing instead, still over the 0.62 m brace layer (WAVERLEY_W8_BRACE). MEASURED on the capture (the lines
+ *  are three a slope, the purlins' count); the depth ASSUMED. Perth's roofs keep WAVERLEY_ROOF_PURLINS.gap. */
+export const WAVERLEY_W12_PURLIN_GAP=.3;
 export const WAVERLEY_ROOF_LOOK:RidgeRoofLook={ridgeStrips:WAVERLEY_ROOF_RIDGE_STRIPS,solidSlopes:WAVERLEY_ROOF_SOLID_SLOPES,seams:WAVERLEY_ROOF_SEAMS};
 /** Wave 6, S1 items 1-2 (station baseline f3cf4cb2, listed since d3cade4a): from the frozen wv-roof-from-north-bridge camera (eye 16.7 m,
  *  6.3 m over the ridges) the furrows are geometrically hidden: over the nearer ridge the sight line meets the far slope 1.4-3.6 m up from its
@@ -91,7 +98,7 @@ const WAVERLEY_RIDGE_GRATING:[number,number,Rgb][]=Array.from({length:8},(_,i):[
 // 0.38 / 0.17 about it, so each rib shows a lit and a shaded edge at native size and the slope averages to the sheet's tone at distance.
 // Pass 2: .28 rendered 162 sRGB; .22 with seams .32 / .12.
 export const WAVERLEY_STATION_SOLID={tone:grey(.22),seams:{pitch:.3,width:.08,light:.32,dark:.12}} as const;
-export const WAVERLEY_STATION_ROOF_LOOK:RidgeRoofLook={ridgeStrips:[[0,.12,WAVERLEY_ROOF_TONES.ridge],...WAVERLEY_RIDGE_GRATING],solidSlopes:[84,60,48],seams:{...WAVERLEY_ROOF_SEAMS,...WAVERLEY_STATION_SOLID.seams},solidTone:WAVERLEY_STATION_SOLID.tone};
+export const WAVERLEY_STATION_ROOF_LOOK:RidgeRoofLook={ridgeStrips:[[0,.12,WAVERLEY_ROOF_TONES.ridge],...WAVERLEY_RIDGE_GRATING],solidSlopes:[84,60,48],seams:{...WAVERLEY_ROOF_SEAMS,...WAVERLEY_STATION_SOLID.seams},solidTone:WAVERLEY_STATION_SOLID.tone,purlinGap:WAVERLEY_W12_PURLIN_GAP};
 export const WAVERLEY_ROOF_RAILS={inset:.1,height:1.1,post:9,bar:.05,rib:1.2,ribWidth:.06,ribOut:.03,ribBottom:7.9} as const;
 /** Wave 5, S1 (w4 roof score, "what blocks 9" item 5): the roof's access gantries (R-wv1-a: a railed walkway climbing over the ridges in
  *  the middle of the roof). Each runs east-west across the ridges at plan z `lines[i][0]`, from x `lines[i][1]` to `lines[i][2]`, wherever
@@ -247,7 +254,7 @@ export function ridgeRoofBatches(outer:readonly Pt[],holes:readonly (readonly Pt
  // steel carried to the wall head). Other edges keep the `edge` clearance.
  const gablePath=gableEdgePath(outer),onGableEdge=(p:Pt):boolean=>gablePath.slice(1).some((q,k)=>segDistance(p,gablePath[k],q)<.05);
  for(let k=Math.ceil((lo-profile.phase)/step);profile.phase+k*step<hi;k++){
-  const x=profile.phase+k*step,fold=k%U.perSlope===0,[w,h,gap]=fold?[WAVERLEY_FOLD_RAFTER[0],WAVERLEY_FOLD_RAFTER[1],0]:[U.width,U.depth,U.gap];
+  const x=profile.phase+k*step,fold=k%U.perSlope===0,[w,h,gap]=fold?[WAVERLEY_FOLD_RAFTER[0],WAVERLEY_FOLD_RAFTER[1],0]:[U.width,U.depth,look.purlinGap??U.gap];
   const full=fold?[]:footprintRuns(outer,blocked,x);
   for(const [z0,z1]of fold?footprintRuns(outer,blocked,x):insetRuns(x))if(z1-z0>.8){
    let za=z0+.3,zb=z1-.3;
@@ -525,16 +532,27 @@ float waverleyRoofBar( float u, float w ) {
 {
   // wave 10: darker blue-grey panes between silver bars by day (WAVERLEY_ROOF_W10_GLASS).
   float paneGlass = 1.0-smoothstep(${W.glass[0].toFixed(3)},${W.glass[1].toFixed(3)},dot(sampledDiffuseColor.rgb,vec3(0.2126,0.7152,0.0722)));
-  // wave 12: the bars are glass-toned now (above), so every texel takes the glass's tint, and the fine bars (WAVERLEY_W12_CASSETTE_BARS) lift it
+  // wave 12: the bars are glass-toned now (above), so every texel takes the glass's tint; the fine bars lift it after (roof-bar-lines)
   paneGlass = 1.0;
-  vec2 barPlan = vMapUv*vec2(${WAVERLEY_STATION_TEXTURES.cassettes.tile.map(v=>v.toFixed(3)).join(',')});
-  float barLines = 1.0+${B.lift.toFixed(3)}*waverleyRoofBar(barPlan.x/${B.transom.toFixed(3)},${(B.width/B.transom).toFixed(4)})+${B.mullionLift.toFixed(3)}*waverleyRoofBar(barPlan.y/${B.mullion.toFixed(3)},${(B.width/B.mullion).toFixed(4)});
-  vec3 paneK = mix(vec3(1.0),mix(vec3(${W.bar.toFixed(3)}),vec3(${W.tint.map(v=>v.toFixed(3)).join(',')})*barLines,paneGlass),WAVERLEY_SHEEN_DAY);
+  vec3 paneK = mix(vec3(1.0),mix(vec3(${W.bar.toFixed(3)}),vec3(${W.tint.map(v=>v.toFixed(3)).join(',')}),paneGlass),WAVERLEY_SHEEN_DAY);
   reflectedLight.directDiffuse *= paneK;
   reflectedLight.indirectDiffuse *= paneK;
 }
 #endif
 // waverley-roof-sheen-end
+// waverley-roof-bar-lines-begin
+// wave 12: the fine cassette bars (WAVERLEY_W12_CASSETTE_BARS), every transom m up the slope (plan x) and mullion m across it (plan z)
+#ifdef USE_MAP
+{
+  float roofBarLines = 1.0;
+  vec2 barPlan = vMapUv*vec2(${WAVERLEY_STATION_TEXTURES.cassettes.tile.map(v=>v.toFixed(3)).join(',')});
+  roofBarLines += ${B.lift.toFixed(3)}*waverleyRoofBar(barPlan.x/${B.transom.toFixed(3)},${(B.width/B.transom).toFixed(4)})+${B.mullionLift.toFixed(3)}*waverleyRoofBar(barPlan.y/${B.mullion.toFixed(3)},${(B.width/B.mullion).toFixed(4)});
+  vec3 barK = mix(vec3(1.0),vec3(roofBarLines),WAVERLEY_SHEEN_DAY);
+  reflectedLight.directDiffuse *= barK;
+  reflectedLight.indirectDiffuse *= barK;
+}
+#endif
+// waverley-roof-bar-lines-end
 // waverley-roof-transom-begin
 #if NUM_DIR_LIGHTS > 0 && defined(USE_MAP)
 {
@@ -657,9 +675,10 @@ export const WAVERLEY_W11_ARCADE_RELIEF={bay:3,pilaster:.36,pier:.18,spring:[6.3
  *  about 0.2-0.3 m, and stone-filled"): on the wall's face toward the station (world normal against WAVERLEY_GABLE_FACE.out) the painted
  *  arch opening (waverley-station-textures.ts `arcade`: 2.1 m wide on the 3 m bay's middle, from the sill at 4.1 m, a round head springing
  *  at 6.3 m) is filled with the map's own coursed ashlar from beside it (`sample` m into the bay, clear of the pilaster), set back `reveal`
- *  m: a band that wide inside the jambs and the head at `revealTone` (the reveal's shade), the infill at `fillTone`. The outer face, seen
+ *  m: a band that wide inside the jambs and the head at `revealTone` (the reveal's shade), the infill at `fillTone`; within `skip` m of
+ *  the springing course's painted band the stone is taken `course` m lower (one course), so that band does not run through the arch. The outer face, seen
  *  from North Bridge (S1), keeps the painted arcade. ASSUMED depth and tones (R-wv1-b2). */
-export const WAVERLEY_W12_ARCADE_INNER={bay:3,height:8.4,centre:1.5,half:1.05,sill:4.1,spring:6.3,sample:.3,reveal:.25,revealTone:.72,fillTone:.93} as const;
+export const WAVERLEY_W12_ARCADE_INNER={bay:3,height:8.4,centre:1.5,half:1.05,sill:4.1,spring:6.3,sample:.3,course:.35,skip:.15,reveal:.25,revealTone:.72,fillTone:.93} as const;
 export function addArcadeInnerFill(material:THREE.MeshLambertMaterial):void{
  const before=material.onBeforeCompile,key=material.customProgramCacheKey(),A=WAVERLEY_W12_ARCADE_INNER,F=WAVERLEY_GABLE_FACE,f=(x:number)=>x.toFixed(4);
  material.onBeforeCompile=(shader,renderer)=>{before.call(material,shader,renderer);
@@ -676,7 +695,9 @@ export function addArcadeInnerFill(material:THREE.MeshLambertMaterial):void{
   // the reveal: within its width of a jamb or the head
   float arcadeEdge = min( ${f(A.half)}-abs( arcadeX ), arcadeY < ${f(A.spring)} ? 1.0 : ${f(A.half)}-length( vec2( arcadeX, arcadeY-${f(A.spring)} ) ) );
   float arcadeShade = mix( ${f(A.revealTone)}, ${f(A.fillTone)}, step( ${f(A.reveal)}, arcadeEdge ) );
-  vec3 arcadeStone = texture2D( map, vec2( floor( vMapUv.x )+${f(A.sample/A.bay)}, vMapUv.y ) ).rgb;
+  // the ashlar from beside the arch, a course lower where the springing course (painted across the bay beside it) would run through
+  float arcadeSampleY = arcadeY-${f(A.course)}*step( abs( arcadeY-${f(A.spring+.07)} ), ${f(A.skip)} );
+  vec3 arcadeStone = texture2D( map, vec2( floor( vMapUv.x )+${f(A.sample/A.bay)}, arcadeSampleY/${f(A.height)} ) ).rgb;
   diffuseColor.rgb = mix( diffuseColor.rgb, arcadeStone*arcadeShade, arcadeIn*arcadeInside );
 }
 #endif

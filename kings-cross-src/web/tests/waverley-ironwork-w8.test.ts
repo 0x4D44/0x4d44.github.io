@@ -7,7 +7,7 @@ import {readFileSync} from 'node:fs';
 import * as THREE from 'three';
 import {unpackWaverleyScene} from '../../core/waverley-data.ts';
 import {WAVERLEY_FOOTBRIDGE_FOOTPRINTS,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_STATION_ROOF_ID,waverleyStationRoof} from '../src/waverley-station.ts';
-import {addIronProfile,waverleyFitClear,waverleyRailPieces,waverleyStationPlan,WAVERLEY_STRUCTURE,waverleyStructureBatches,WAVERLEY_W8_IRON_UV} from '../src/waverley-station-structure.ts';
+import {addIronProfile,waverleyFitClear,waverleyRailPieces,waverleyStationPlan,WAVERLEY_STRUCTURE,waverleyStructureBatches,WAVERLEY_W8_IRON_UV,WAVERLEY_W12_RIVETS} from '../src/waverley-station-structure.ts';
 import {addRoofSheen,WAVERLEY_ROOF_SILVER} from '../src/waverley-roof.ts';
 import {waverleyFurnitureBatches,waverleyFurniturePlan,WAVERLEY_FURNITURE,WAVERLEY_FURNITURE_PAINT} from '../src/waverley-furniture.ts';
 import {WAVERLEY_W8_ARCADE} from '../src/waverley-station-textures.ts';
@@ -40,13 +40,17 @@ test('W8 S2: the ironwork program shades a web darker than its flange edges, dot
   try{code({vars:vars as never});return (vars.diffuseColor as number[])[0]!;}finally{DERIVATIVES.width=.002;}};
  const at=(cls:number,f:number)=>cls+U.span*f;
  assert.equal(run(1,0),1,'a lamp or tray (v 0) is untouched');
- const web=run(1,at(U.web,.5)),edge=run(1,at(U.web,.05)),shadow=run(1,at(U.web,1-U.flangeTop-U.shadowBand/2));
+ // Re-pinned wave 12 roof (deliberately; WAVERLEY_W12_RIVETS): the web's row of heads is dark now and grouped round each whole u (a panel
+ // point), and u 1 put the flange-edge sample on a head; the section is read at u 1.5, mid-panel, clear of the heads (same thresholds).
+ const web=run(1.5,at(U.web,.5)),edge=run(1.5,at(U.web,.05)),shadow=run(1.5,at(U.web,1-U.flangeTop-U.shadowBand/2));
  assert.ok(edge>web+.4&&shadow<web,`flange edge ${edge}, web ${web}, shadow ${shadow}`);
  // a rivet head: on a row, at a pitch's middle; between rivets nothing (bar the arris, away from it here)
- const on=run(U.rivetPitch/2,at(U.rivet,U.rivetRows[0])),off=run(0,at(U.rivet,U.rivetRows[0]));
+ const on=run(WAVERLEY_W12_RIVETS.pitch/2,at(U.rivet,U.rivetRows[0])),off=run(0,at(U.rivet,U.rivetRows[0]));
  // Re-pinned wave 10 roof fix (deliberately; w10 roof p2 score, defect 1: the dark-cored heads read as perforations): a head is a small
  // bright dot now, not a dark one (WAVERLEY_W10_RIVETS); between rivets still nothing.
- assert.ok(on>1.3&&off===1,`rivet ${on}, between ${off}`);
+ // Re-pinned wave 12 roof (deliberately; station baseline 90b121cd, S2 item 2, both scorers: the bright heads read as pale beads, R-wv1-b3's
+ // are small dark heads; WAVERLEY_W12_RIVETS): a head is a small dark dot again, a solid one (no ring), at the same 0.3 margin from 1.
+ assert.ok(on<.7&&off===1,`rivet ${on}, between ${off}`);
  assert.ok(run(U.rivetPitch/2,at(U.rivet,U.rivetRows[0]),.2)>.97,'far away the rivets fade out (only the arrises\' faint mean remains)');
  assert.ok(run(1,at(U.angle,.1))>run(1,at(U.angle,.6))+.2,'a brace has a lit leg edge');
 });
