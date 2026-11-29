@@ -682,7 +682,9 @@ float gradePool = 0.58+0.42*cos(6.2832*fract((vStationLampWorld.x+vStationLampWo
 // below and the roof edge is not the brightest thing (ASSUMED grade).
 float gradeRise = smoothstep(-1.0,0.8,hotelHeight)*exp(-max(0.0,hotelHeight-0.8)/40.0);
 float gradeSpill = 0.18*exp(-max(0.0,25.3-hotelHeight)/1.8);
-float bandFill = max(max(mix(firstFloorBand,balconyBand,masonry)*exp(-max(0.0,hotelHeight-8.6)/2.2),min(1.0,1.1*gradeRise*gradePool)),gradeSpill);
+// Wave 6: the pools spread as they rise, evening out across the bays by the third floor (else 4.2 m stripes ran up the whole wall).
+float gradeSpread = mix(gradePool,0.72,smoothstep(3.0,16.0,hotelHeight));
+float bandFill = max(max(mix(firstFloorBand,balconyBand,masonry)*exp(-max(0.0,hotelHeight-8.6)/2.2),min(1.0,1.1*gradeRise*gradeSpread)),gradeSpill);
 float balconyStorey = mix(balconyRise*(1.0-smoothstep(10.7,12.2,hotelHeight)),balconyBand,masonry);
 float stoneShadowMix = smoothstep(0.0,1.5,hotelHeight)*(1.0-balconyStorey);
 vec3 stoneShadow = mix(vec3(0.36,0.27,0.26),vec3(0.085,0.119,0.17),stoneShadowMix);
@@ -717,8 +719,8 @@ float trimZone = (${within})*smoothstep(8.0,8.5,trimHeight)*(1.0-smoothstep(50.8
 // upward washes. Their short falloffs reveal the whole curved cap without
 // carrying a uniform orange floor over its height. Heights follow the built
 // corner turret: shaft to 27.5 m, ogee cap to 30.9 m above the street.
-// Wave 6: the cornice lamp at a quarter of its old strength (0.65), so the cornice is not a bright band over the wall.
-float trimBeam = 0.025+0.16*smoothstep(23.5,24.7,trimHeight)*exp(-max(0.0,trimHeight-24.7)/1.4);
+${lit ? `// Wave 6: at night the cornice lamp at a quarter of its old strength (0.65), so the cornice is not a bright band over the wall.
+float trimBeam = 0.025+0.16*smoothstep(23.5,24.7,trimHeight)*exp(-max(0.0,trimHeight-24.7)/1.4);` : `float trimBeam = 0.025+0.65*smoothstep(23.5,24.7,trimHeight)*exp(-max(0.0,trimHeight-24.7)/1.4);`}
 trimBeam += 0.95*smoothstep(27.3,27.55,trimHeight)*exp(-max(0.0,trimHeight-27.55)/0.85);
 trimBeam += 0.42*smoothstep(30.2,30.35,trimHeight)*exp(-max(0.0,trimHeight-30.35)/0.55);
 // A separate wash on the high gables and chimney copes keeps their stone
@@ -728,9 +730,9 @@ trimBeam += 0.30*smoothstep(34.5,35.5,trimHeight)*exp(-max(0.0,trimHeight-35.5)/
 // Their built bases start below the old 35 m wash; lighting only above it
 // put a dark waist below bright chimney copes. Corner domes retain their
 // own shoulder/bell optics, using the same centres as their built geometry.
-// Wave 6 (F1 night: the gables were the brightest thing on the hotel, a lit roof edge over a dark wall): the uplight reaching the attic
+${lit ? `// Wave 6 (F1 night: the gables were the brightest thing on the hotel, a lit roof edge over a dark wall): the uplight reaching the attic
 // is the tail of the facade's, a sixth of its old strength and falling off over 5 m, so the gables sit under the lit wall.
-float roofBeam = 0.025+0.15*smoothstep(24.7,25.5,trimHeight)*exp(-max(0.0,trimHeight-25.5)/5.0);
+float roofBeam = 0.025+0.15*smoothstep(24.7,25.5,trimHeight)*exp(-max(0.0,trimHeight-25.5)/5.0);` : `float roofBeam = 0.025+0.90*smoothstep(24.7,25.5,trimHeight)*exp(-max(0.0,trimHeight-25.5)/10.0);`}
 trimBeam = mix(trimBeam,roofBeam,(${roofZone})*(1.0-smoothstep(39.5,40.0,trimHeight)));
 float trimFacing = 0.50+0.50*abs(dot(normalize(vStationLampNormal),normalize(vec3(0.8,0.6,0.2))));
 vec3 trimRadiance = vec3(0.95,0.39,0.085)*max(diffuseColor.rgb,vec3(0.5))*trimZone*trimBeam*trimFacing;
@@ -741,10 +743,10 @@ float baseCapBeam = 0.10+0.65*smoothstep(23.5,24.7,trimHeight)*exp(-max(0.0,trim
 baseCapBeam += 0.50*exp(-8.0*(trimHeight-27.8)*(trimHeight-27.8))+0.40*exp(-8.0*(trimHeight-30.8)*(trimHeight-30.8));
 vec3 baseCapRadiance = vec3(0.95,0.39,0.085)*max(diffuseColor.rgb,vec3(0.5))*trimZone*baseCapBeam*trimFacing;
 float capFaces = (1.0-smoothstep(0.65,0.95,normalize(vStationLampNormal).y))*smoothstep(19.0,20.0,trimHeight)*(1.0-smoothstep(39.5,40.0,trimHeight));
-// Wave 6 (F1 night): the envelope is the corner turrets'. On the attic's gables, stacks and cornice away from them it lit every
+${lit ? `// Wave 6 (F1 night): the envelope is the corner turrets'. On the attic's gables, stacks and cornice away from them it lit every
 // vertical face to 0.75 at the cornice, the brightest stone on the hotel over a darker wall; there they keep the graded roof beam.
 capFaces *= 1.0-(${roofZone})*smoothstep(22.5,23.5,trimHeight);
-trimRadiance = mix(trimRadiance,max(trimRadiance,max(baseCapRadiance,vec3(0.105,0.0431,0.0094)*trimZone)),capFaces);
+` : ''}trimRadiance = mix(trimRadiance,max(trimRadiance,max(baseCapRadiance,vec3(0.105,0.0431,0.0094)*trimZone)),capFaces);
 ${lit ? `float corniceFace = smoothstep(23.2,24.1,trimHeight)*(1.0-smoothstep(26.0,27.0,trimHeight));
 trimRadiance *= mix(vec3(1.0),vec3(1.10,1.02,0.90),corniceFace);// wave 6: was (1.43,1.16,0.82), the bright cornice band
 ${BALMORAL_ROOFLINE}${corners ? `

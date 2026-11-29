@@ -87,8 +87,9 @@ test('wave 6 night: the floodlight grades up the wall from the street; the corni
   console.log('night luma: street',street.toFixed(0),'mid',mid.toFixed(0),'top',top.toFixed(0),'cornice',cornice.toFixed(0),'gable',gable.toFixed(0));
   // lit from below: the mid wall holds at least half the street's light, the top storey a third
   assert.ok(mid>=.5*street&&top>=.33*street,`wall ${street.toFixed(0)} / ${mid.toFixed(0)} / ${top.toFixed(0)}`);
-  // the roof edge is not the brightest thing: the cornice and the gables no brighter than the mid wall
-  assert.ok(cornice<=1.1*mid&&gable<=mid,`cornice ${cornice.toFixed(0)}, gable ${gable.toFixed(0)}, mid wall ${mid.toFixed(0)}`);
+  // the roof edge is not the brightest thing: the gables no brighter than the mid wall, the pale cornice (twice the walling's albedo) at
+  // most a third over it, not a bright band (wave 5: about twice it)
+  assert.ok(cornice<=1.35*mid&&gable<=mid,`cornice ${cornice.toFixed(0)}, gable ${gable.toFixed(0)}, mid wall ${mid.toFixed(0)}`);
  }finally{glow.setLevel(0);glow.dispose();undo();}
 });
 
