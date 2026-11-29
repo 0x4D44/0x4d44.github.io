@@ -136,7 +136,11 @@ export const WAVERLEY_GLOBE={ball:.17,equator:.19,neck:.06,foot:.12,gallery:0x8a
   *  pale lattice and the far shade's lip ragged): the shade a step darker (0xb4b9bc -> 0x9da2a5, its day share .55 -> .45), and its lip
   *  widened with distance: the cut drops `lip` m per metre from the eye (about a pixel at the capture's 60-degree, 800-pixel view), so a
   *  far rim is a pixel-wide band, not a hairline the samples catch and miss. ASSUMED. */
- lip:.0013} as const;
+ lip:.0013,
+ /** Wave 9 fix pass 2 (fx4 capture: the inside of the far shade's mouth, white by day beside the grey outside, read as a bite out of its
+  *  lip at (1030,170) of wv-platform-5-west): the reflector's own day light `innerDay` of the bowl's (it was innerGlow, .45), so by day the
+  *  mouth's inside reads a shade darker than the outside, not white. Night unchanged. ASSUMED. */
+ innerDay:.15} as const;
 export interface WaverleyCluster {x:number;z:number;rotY:number;ref:string;heads:Pt[]}
 export interface WaverleyFurniturePlan {
  /** One cluster a span (the span's lamp), its pendants along the platform. */
@@ -675,7 +679,7 @@ if ( dot( globeHit - vGlobeC, globeUp ) < globeCut ) {
   globeHit = globeRd * ( globeB + sqrt( globeH ) );
   if ( dot( globeHit - vGlobeC, globeUp ) < globeCut ) discard;
   normal = normalize( vGlobeC - globeHit );
-  globeTint = vec3( ${tint(G.reflector)} ); globeGlow = ${G.innerGlow.toFixed(2)}; globeDayShare = ${G.innerGlow.toFixed(2)};
+  globeTint = vec3( ${tint(G.reflector)} ); globeGlow = ${G.innerGlow.toFixed(2)}; globeDayShare = ${G.innerDay.toFixed(2)};
  }
 }
 vec4 globeClip = projectionMatrix * vec4( globeHit, 1.0 );

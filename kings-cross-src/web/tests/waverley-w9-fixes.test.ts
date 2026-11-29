@@ -50,6 +50,7 @@ test('W9 S4: the traced pendant: a ray at the side meets the dark-glowing shade,
   const below=run([0,3,-3],[0,3-G.bowlDrop,-3]);assert.equal(below[1],0);assert.equal(below[0],1,'the bowl glows full');
   const past=run([0,3,-.5],[.14,3,-.5]);assert.equal(past[1],0,'the inside of the shade, seen through its mouth');
   assert.ok(Math.abs(past[0]-G.innerGlow)<1e-9,'the reflector glows by innerGlow');
+  assert.ok(G.innerDay<G.shadeDay,'by day the mouth\'s inside darker than the shade\'s outside (no white bite out of the lip)');
  }finally{m.dispose();}
 });
 
