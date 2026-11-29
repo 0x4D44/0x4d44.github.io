@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {buildWaverleyScene} from '../src/waverley-scene.ts';
-import {placeTrees,Footprints,crownDepth,CALTON_CREST} from '../src/waverley-city-ground.ts';
+import {placeTrees,Footprints,crownDepth,CALTON_CREST,TREE_SIZE} from '../src/waverley-city-ground.ts';
 import {scottFaces,SCOTT_FACES,SCOTT_ARCH,NATIONAL_COLUMNS,NATIONAL_FORM} from '../src/waverley-city-monuments.ts';
 import {Batch} from '../src/materials.ts';
 import type {Pt} from '../../core/geo.ts';
@@ -38,7 +38,7 @@ test('W12 C2: the built monument has the moulded faces, the arches\' lit reveals
 test('W12 C4: from the d2 eye (R-wv3-d2), the crest trees hide the National Monument\'s colonnade, as the photo does',()=>{
  const eye=new THREE.Vector3(122,19,-54),T=scene.terrain;
  const fp=new Footprints([...data.buildings,...data.roofs].map(b=>b.outer)),trees=placeTrees(T,fp);
- assert.ok(trees.filter(t=>t.kind==='wood'&&t.x>=CALTON_CREST.box[0]&&t.x<=CALTON_CREST.box[1]&&t.z>=CALTON_CREST.box[2]&&t.z<=CALTON_CREST.box[3]&&t.height>=CALTON_CREST.size[0]).length>=20,'a wood on the crest');
+ assert.ok(trees.filter(t=>t.kind==='wood'&&t.x>=CALTON_CREST.box[0]&&t.x<=CALTON_CREST.box[1]&&t.z>=CALTON_CREST.box[2]&&t.z<=CALTON_CREST.box[3]&&t.height>=TREE_SIZE.wood[0]).length>=20,'a wood on the crest');
  const near=trees.filter(t=>t.x>300&&t.x<560&&t.z>-340&&t.z<-120);
  const blocked=(p:THREE.Vector3)=>{const d=p.clone().sub(eye),L=d.length();d.normalize();
   for(let s=10;s<L-12;s+=1){const q=eye.clone().addScaledVector(d,s);if(T.heightAt(q.x,q.z)>q.y)return true;
