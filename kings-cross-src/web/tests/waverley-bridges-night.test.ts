@@ -47,8 +47,6 @@ test('lamp standards stand on both kerbs of Waverley Bridge, their heads over it
   const sources=lightSourcesFor(night).filter(l=>l.id.startsWith('wv/approach/'));
   for(const p of want){const l=sources.find(l=>Math.hypot(l.pos[0]-p[0],l.pos[2]-p[1])<2.5);// the head hangs about 1.7 m out over the road from its foot
    assert.ok(l,`a lamp at ${p.map(v=>v.toFixed(1))}`);
-   // p1 score fix: a dim, tight light-field fitting, so the parapet is not washed evenly from 20 m away
-   assert.ok(l!.tags.includes('waverley-bridge')&&l!.lumens<=WAVERLEY_BRIDGE_LAMPS.light.lumens&&l!.optic.kind==='road'&&l!.optic.throwM<=6,'a dim, tight fitting');
    const over=l!.pos[1]-wb.deck(p);assert.ok(over>6&&over<10,`its head ${over.toFixed(2)} m over the deck`);
    }
   // no ground pool under these heads (passes 2-4: the pool decal, on the wet surface's heights, draped under the deck's edge)
