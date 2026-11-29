@@ -44,13 +44,13 @@ test('wave 7 mall: nothing of the mall\'s face (piers, openings, coping) stands 
  assert.equal(bad.length,0,`${bad.length} mall vertices inside the steps' cover, e.g. ${bad[0]?.toArray().map(x=>x.toFixed(2))}`);
 });
 
-test('wave 7 huts (the scorer: stray blocks from the Mound): a gap between huts, white roofs and doors',()=>{
- const huts=(frontage().mall.pavilions as {x:number;z:number}[]).filter(p=>Math.abs(p.x-(frontage().mall.pavilions[0].x))<1e-6).sort((a,b)=>a.z-b.z);
- assert.ok(huts.length>=3);
- const trim=where('waverley-frontage-structure',[MALL_COLOURS.hutTrim]);
- assert.ok(trim.length>=huts.length*3*4,`${trim.length} white trim vertices on ${huts.length} huts`);
- // each hut is 1.4 m deep along the row on a 1.95 m spacing, so 0.55 m of lawn shows between neighbours
- for(let i=1;i<huts.length;i++)if(Math.abs(huts[i].z-huts[i-1].z)<2.5)assert.ok(huts[i].z-huts[i-1].z-1.4>=.5,'a gap between huts');
+// re-pinned wave 12 (F4, both frontage scorers on 90b121cd: from the Mound the huts read as buses parked on the mall's roof, x 182-277,
+// y 357-382; they were R-wv1-a3's 2015 summer installation, and R-wv2-b and R-wv2-b2 show none): the huts are no longer drawn, so this
+// test, which pinned their gaps, white roofs and doors, now pins their absence (waverley-frontage-w12.test.ts checks the colours too)
+test('wave 7 huts, superseded wave 12: no huts on the terrace, no hut trim, only the marquee',()=>{
+ const pav=frontage().mall.pavilions as {x:number;z:number}[];
+ assert.equal(pav.length,1,'the marquee only');
+ assert.equal(where('waverley-frontage-structure',[MALL_COLOURS.hutTrim]).length,0,'no white hut trim');
 });
 
 test('wave 7 head canopy (R-wv2-b3, the scorer: still a barrel pavilion): pale aqua glass blades with green front edges, a stone portal and a dark sign band',()=>{

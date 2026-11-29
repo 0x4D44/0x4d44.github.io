@@ -13,16 +13,16 @@ import {rgb} from './materials.ts';
 import {fillSurface} from './waverley-mesh.ts';
 import {ccw,obox,ringArea,unit,wallBox} from './waverley-frontage-mesh.ts';
 
-export const MALL_COLOURS={/** wave 10: grey, was buff 0xb5ab98 (and the face tones below with it; R-wv2-b2, R-wv1-a3). Pass 2: cooler and darker (0xa4a39d rendered 189,183,171 in sun from Waverley Bridge, still warm; MEASURED in the w10s1 capture) */cladding:0x686c70,band:0x39434a,coping:0xb4b4b0,post:0x8a9296,paving:0xb9b4aa,glass:0xa9c0bb,glassShade:0x8ea7a3,frame:0x55605f,lawn:0x67913f,kerb:0x8c877d,canopy:0xb8d0cc,
+export const MALL_COLOURS={/** wave 10: grey, was buff 0xb5ab98 (and the face tones below with it; R-wv2-b2, R-wv1-a3). Pass 2: cooler and darker (0xa4a39d rendered 189,183,171 in sun from Waverley Bridge, still warm; MEASURED in the w10s1 capture) */cladding:0x5e6266,band:0x39434a,coping:0xb4b4b0,post:0x8a9296,paving:0xb9b4aa,glass:0xa9c0bb,glassShade:0x8ea7a3,frame:0x55605f,lawn:0x67913f,kerb:0x8c877d,canopy:0xb8d0cc,
  /** wave 4 (R-wv1-a3): the terrace's pavilions. SOURCED: R-wv1-a3 (Scott Monument, 2015) shows a row of small painted beach huts in
   *  blue, yellow, red, green and white down the lawn's west side and a white marquee beside them, a summer installation on the terrace
   *  that year; drawn as the photo shows them (ASSUMED tones and sizes; no sign or brand) */
  huts:[0x4f7fb0,0xd9b445,0xb5483e,0x5f9a58,0x3f8f9a,0xe0dcd0] as const,hutRoof:0x5b5f63,marquee:0xeeece6,
  /** wave 7 (R-wv1-a3; the scorer: "an unbroken buff plane"): the outer walls in bays, the cladding a shade apart bay to bay, a paler
   *  pier between bays, a grey-buff string course at each storey, the coping's shadow under it and dark glazed openings (ASSUMED tones) */
- claddingAlt:0x5e6266,/** wave 12 (F5 item 3, frontage baseline 90b121cd, both scorers: the mall face read flat pale grey, sRGB about 115 at x 0-600, y 355-410
+ claddingAlt:0x55595d,/** wave 12 (F5 item 3, frontage baseline 90b121cd, both scorers: the mall face read flat pale grey, sRGB about 115 at x 0-600, y 355-410
   *  of wv-waverley-bridge-east, where R-wv2-b2 shows a darker grey with material variation): the cladding darker (was 0x82868a and
-  *  0x7b7f83) and each bay's storey panel one of four greys, picked by a fixed hash (ASSUMED tones) */claddingVar:[0x72716d,0x575b5f] as const,pier:0x979b9d,course:0x6c7073,copingShadow:0x5c5f62,opening:0x3a4448,/** wave 7 pass 3: a lit room's window, warm and dark (ASSUMED); wave 10: a cool grey, as by day it read as a brown window */litRoom:0x4c5153,openingHead:0xbdbdb8,
+  *  0x7b7f83; p1's 0x686c70 set MEASURED a median of only 96 there) and each bay's storey panel one of four greys, picked by a fixed hash (ASSUMED tones) */claddingVar:[0x69685f,0x4e5256] as const,pier:0x979b9d,course:0x6c7073,copingShadow:0x5c5f62,opening:0x3a4448,/** wave 7 pass 3: a lit room's window, warm and dark (ASSUMED); wave 10: a cool grey, as by day it read as a brown window */litRoom:0x4c5153,openingHead:0xbdbdb8,
  /** wave 10 (frontage baseline 9ae434f3, F5 item 3 and F6 item 3: from Waverley Bridge the wall read as a buff office block with dark and
   *  brown windows; R-wv2-b2 shows grey arched glazing on the mall's Waverley Bridge face, R-wv1-a3 a grey face over the station): each
   *  window's arched head pane, a shade paler as it catches the sky, under a pale arch band in openingHead (ASSUMED tones) */

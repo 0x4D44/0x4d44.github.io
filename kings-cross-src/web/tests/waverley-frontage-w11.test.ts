@@ -24,7 +24,9 @@ test('wave 11 F3: the bridge decks are dark asphalt (R-wv2-a2), not the pale gre
 });
 
 test('wave 11 F3: the piers\' outward faces take a little extra sun, so they read weathered stone rather than black',()=>{
- assert.ok(NORTH_PIER.lean>0&&NORTH_PIER.lean<=.12);
+ // re-pinned wave 12 (F3, both frontage scorers on 90b121cd: the piers still near-black, sRGB 45 against R-wv1-a's weathered 80-90):
+ // the lean may rise to 0.8 (was <= 0.12); the lit-vertex count below is unchanged
+ assert.ok(NORTH_PIER.lean>0&&NORTH_PIER.lean<=.8);
  const nb=frontage.northBridge,f=nb.frame,m=f.at(f.length/2,.5),a=f.at(f.length/2,0),c=f.at(f.length/2,1),ax=[c[0]-a[0],c[1]-a[1]];
  for(const [k,pier] of (nb.piers as {vertices:readonly [number,number]}[]).entries()){let lit=0;
   for(let i=pier.vertices[0];i<pier.vertices[1];i++){if(!NORTH_PIER.stone.some(h=>is(i,h)))continue;

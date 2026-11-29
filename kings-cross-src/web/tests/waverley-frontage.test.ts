@@ -680,7 +680,9 @@ test('wave 4 steps (R-wv1-d2, R-wv1-a3): a glazed canopy on transverse beams wit
  assert.ok(lin&&lin.top<=treads[0].y,'the lining stays below Princes Street');assert.ok(lin.shopfronts>=3,`${lin?.shopfronts} shopfronts`);assert.ok(lin.area>=200,`${lin?.area.toFixed(0)} m2 of ashlar`);
  // R-wv1-a3: pavilions stand on the terrace's lawn, inside the outline and off its inner rings
  const mall=fr.mall,ring=ringOf(extra.princesMall.ring),holes=extra.princesMall.holes.map(ringOf);
- assert.ok((mall.pavilions as unknown[])?.length>=6,'pavilions on the terrace');
+ // re-pinned wave 12 (F4, both frontage scorers on 90b121cd: from the Mound the 2015 beach huts read as buses parked on the roof; R-wv2-b
+ // and R-wv2-b2 show none): the marquee alone stands on the lawn (was >= 6 with the huts); the placement rules below are unchanged
+ assert.equal((mall.pavilions as unknown[])?.length,1,'the marquee on the terrace');
  for(const p of mall.pavilions as {x:number;z:number;h:number}[]){assert.ok(inRing(p.x,p.z,ring)&&!holes.some(h=>inRing(p.x,p.z,h)));assert.ok(p.h>=2&&p.h<=4.5);}
 });
 

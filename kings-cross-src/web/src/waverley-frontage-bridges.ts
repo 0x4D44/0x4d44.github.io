@@ -193,9 +193,9 @@ export const WAVERLEY_BRIDGE_END={along:1.3,proud:.32,/** wave 12: down past the
 /** Wave 12 (F4, frontage baseline 90b121cd, both scorers: the parapet read as a thin strip with faint sunk panels at Mound x 190-1280,
  *  y 428-447; R-wv2-b and R-wv2-b2 show a chest-high parapet of bold raised square panels between pilasters, each in a shadowed recess):
  *  `perBay` near-square panels (about 0.7 by 0.5 m) in each 2.2 m bay (so a pilaster stands over every stiffener and one between), each `panel` stone standing
- *  `panelHalf` m either side of the parapet's line, 0.1 m proud of its `recess`, an unlit shade band `margin` m wide all round it (p1: 0x6d655a read as black outlines); pilasters
+ *  `panelHalf` m either side of the parapet's line, 0.1 m proud of its `recess`, an unlit shade band `margin` m wide all round it (p1: 0x6d655a and p2: 0xa0978a read as dark outlines); pilasters
  *  `pilaster` m wide; the recess from the `plinth` to `rail` m under the bed moulding (ASSUMED, photo-scaled; tones ASSUMED). */
-export const WAVERLEY_PARAPET={perBay:2,pilaster:.2,margin:.1,plinth:.2,rail:.08,recessHalf:.1,panelHalf:.2,recess:0xa0978a,panel:0xe6dfcc} as const;
+export const WAVERLEY_PARAPET={perBay:2,pilaster:.2,margin:.1,plinth:.2,rail:.08,recessHalf:.1,panelHalf:.2,recess:0xbfb6a4,panel:0xe6dfcc} as const;
 const SUN=new WeakMap<Batch,Map<number,number>>();
 /** Mark the outward faces (vertices from `from` on, whose normal points along `out`) to take `k` of extra sun (WAVERLEY_BRIDGE.lean). */
 function leanOut(b:Batch,from:number,out:V3,k:number=WAVERLEY_BRIDGE.lean.girder):void{
