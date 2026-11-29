@@ -157,3 +157,79 @@ float leafNoise( vec3 x ) { vec3 i = floor( x ), f = fract( x ); f = f * f * ( 3
  m.customProgramCacheKey=()=>`${key}+${LEAF_BREAKUP_KEY}`;
  return m;
 }
+/** W8 C3 (absolute scorer, waves 4-7: every crown still reads as a faceted lozenge, x 0-1280 y 280-640 in wv-castle-from-princes-st,
+ *  the panorama's foreground crowns hexagonal facets; R-wv3-a and R-wv3-b show soft, irregular, broken crowns with sky between the
+ *  clumps): a Waverley crown is no longer a closed polyhedron but a cloud of `n` leaf clumps, each a quad turned to face the eye
+ *  (leafSprites' program), so no facet edge can show from any side. Every corner of a clump's quad carries the clump's centre as its
+ *  position (so the crown's wobble, taper and lean move whole clumps) and its corner and size in `leafCorner`; its normal points out
+ *  from the crown's centre, so the crown shades as one rounded mass. The centres sit `reach` of the way out to where their direction
+ *  leaves the union of the first `lobes` CROWN_LOBES (the lopsided outline of before), a clump `size` of the unit crown across;
+ *  one clump at the centre fills the middle. Two triangles a clump: 9 clumps is 18 faces where the lobed crown had 60. ASSUMED. */
+export const LEAF_SPRITES={tree:9,wood:6,garden:14,reach:.52,size:[.44,.58],first:.62} as const;
+export function spriteCrownGeometry(n:number,lobes=3):THREE.BufferGeometry{
+ const c=new THREE.Vector3(),reach=(dir:THREE.Vector3)=>Math.max(...CROWN_LOBES.slice(0,lobes).map(L=>{c.set(Math.cos(L.a)*L.out,L.y,Math.sin(L.a)*L.out);const b=dir.dot(c),q=b*b-(c.lengthSq()-L.r*L.r);return q<0?0:b+Math.sqrt(q);}));
+ const S=LEAF_SPRITES,dirs:THREE.Vector3[]=[],m=n-1;
+ // Fibonacci directions over the crown, thinned below (the underside is seen least and shaded darkest): y from 0.95 down to -0.6
+ for(let k=0;k<m;k++){const y=.95-1.55*(k+.5)/m,r=Math.sqrt(Math.max(0,1-y*y)),a=k*2.39996;dirs.push(new THREE.Vector3(Math.cos(a)*r,y,Math.sin(a)*r));}
+ const far=Math.max(...dirs.map(reach),1e-6),pos:number[]=[],nor:number[]=[],cor:number[]=[],idx:number[]=[];
+ const add=(p:THREE.Vector3,nrm:THREE.Vector3,size:number)=>{const b=pos.length/3;for(const [x,y]of[[-1,-1],[1,-1],[1,1],[-1,1]]){pos.push(p.x,p.y,p.z);nor.push(nrm.x,nrm.y,nrm.z);cor.push(x,y,size);}idx.push(b,b+1,b+2,b,b+2,b+3);};
+ add(new THREE.Vector3(0,.05,0),new THREE.Vector3(0,1,0),S.first);
+ dirs.forEach((d,k)=>{const t=((k*.618034)%1),size=S.size[0]+t*(S.size[1]-S.size[0]);add(d.clone().multiplyScalar(S.reach*reach(d)/far),d.clone().normalize(),size);});
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));
+ g.setAttribute('leafCorner',new THREE.Float32BufferAttribute(cor,3));g.setIndex(idx);
+ // the clumps reach past their centres: bound the whole crown, or an instance at a frame's edge is culled early
+ g.boundingSphere=new THREE.Sphere(new THREE.Vector3(),1.25);g.boundingBox=new THREE.Box3(new THREE.Vector3(-1.25,-1.25,-1.25),new THREE.Vector3(1.25,1.25,1.25));
+ return g;
+}
+/** A clump's leaves (leafSprites' fragment program): it covers its quad out to `edge` short of its rim, the rim broken by two octaves
+ *  of noise (clump `scale` and 2.7 times finer) by up to `ragged`, so the crown's outline is a run of leaf clumps with sky between
+ *  them. The break-up fades out as the clump shrinks on screen, from full at `detailPx[1]` px across its radius to none at `detailPx[0]`
+ *  (then a clump is a clean disc): no speckle or dot grid in a far crown (the W4 outline cut's failure). Inner clumps (nearer the crown's
+ *  centre) are shaded `inner` darker, the depth of the canopy. ASSUMED. */
+export const LEAF_CLUMP={edge:.12,scale:3.2,ragged:.72,detailPx:[4,16],inner:.78,tilt:.5,leaf:{scale:11,shade:[.76,1.08],detailPx:[30,90]}} as const;
+/** LEAF_CLUMP.leaf: in a crown near enough that a clump spans `detailPx` px or more of radius, the leaves themselves: a noise `scale`
+ *  times the clump's own shades them `shade` dark to light (no holes cut: pass 1's pin-holes read as speckle). ASSUMED. */
+export const LEAF_SPRITES_KEY='waverley-leaf-sprites';
+/** leafBreakup, for spriteCrownGeometry's clouds: each clump's quad turned to face the eye in world space (and mapped back through the
+ *  instance, so every later chunk sees an ordinary vertex), its normal tilted out at its corners, its outline cut to leaf clumps. */
+export function leafSprites<M extends THREE.Material>(m:M):M{
+ leafBreakup(m);
+ const before=m.onBeforeCompile,key=m.customProgramCacheKey(),C=LEAF_CLUMP,f=(v:number)=>v.toFixed(3);
+ m.onBeforeCompile=(sh,r)=>{before.call(m,sh,r);
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 leafCorner;\nvarying vec2 vLeafUV;\nvarying float vLeafSeed;\nvarying float vLeafInner;')
+   .replace('#include <normal_vertex>',`transformedNormal = normalize( normalize( transformedNormal ) + vec3( leafCorner.xy * ${f(C.tilt)}, 0.15 ) );
+#include <normal_vertex>`)
+   .replace('#include <morphtarget_vertex>',`#include <morphtarget_vertex>
+ { mat4 leafMI = modelMatrix;
+ #ifdef USE_INSTANCING
+  leafMI = modelMatrix * instanceMatrix;
+ #endif
+  vec3 leafC = ( leafMI * vec4( transformed, 1.0 ) ).xyz;
+  float leafS = 0.5 * ( length( leafMI[ 0 ].xyz ) + length( leafMI[ 2 ].xyz ) ), leafSy = clamp( length( leafMI[ 1 ].xyz ), 0.8 * leafS, 1.6 * leafS );
+  vec3 leafRight = vec3( viewMatrix[ 0 ][ 0 ], viewMatrix[ 1 ][ 0 ], viewMatrix[ 2 ][ 0 ] ), leafUpV = vec3( viewMatrix[ 0 ][ 1 ], viewMatrix[ 1 ][ 1 ], viewMatrix[ 2 ][ 1 ] );
+  vec3 leafP = leafC + leafRight * leafCorner.x * leafCorner.z * leafS + leafUpV * leafCorner.y * leafCorner.z * leafSy;
+  transformed = ( inverse( leafMI ) * vec4( leafP, 1.0 ) ).xyz;
+  vLeafW = leafP; vLeafUV = leafCorner.xy; vLeafSeed = fract( dot( leafC, vec3( 0.1373, 0.2711, 0.4193 ) ) );
+  vLeafInner = clamp( length( position ) / ${f(LEAF_SPRITES.reach)}, 0.0, 1.0 ); }`);
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 vLeafUV;\nvarying float vLeafSeed;\nvarying float vLeafInner;')
+   .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+ // W8 C3: a clump's leaves, its rim broken into smaller clumps where it is big enough on screen to show them (LEAF_CLUMP)
+ { float leafR = length( vLeafUV ), leafPx = max( fwidth( leafR ), 1e-5 );
+  float leafDetail = 1.0 - smoothstep( 1.0 / ${f(C.detailPx[1])}, 1.0 / ${f(C.detailPx[0])}, leafPx );
+  vec3 leafQ = vec3( vLeafUV * ${f(C.scale)}, vLeafSeed * 37.0 );
+  float leafCut = 0.65 * leafNoise( leafQ ) + 0.35 * leafNoise( leafQ * 2.7 + 5.1 );
+  float leafFine = 1.0 - smoothstep( 1.0 / ${f(C.leaf.detailPx[1])}, 1.0 / ${f(C.leaf.detailPx[0])}, leafPx );
+  float leafLeaf = leafNoise( leafQ * ${f(C.leaf.scale/C.scale)} + 3.7 );
+  if ( 1.0 - leafR + leafDetail * ${f(C.ragged)} * ( leafCut - 0.5 ) < ${f(C.edge)} ) discard;
+  diffuseColor.rgb *= mix( 1.0, mix( ${f(C.leaf.shade[0])}, ${f(C.leaf.shade[1])}, leafLeaf ), leafFine );
+  diffuseColor.rgb *= mix( ${f(C.inner)}, 1.0, vLeafInner ); }`);};
+ m.customProgramCacheKey=()=>`${key}+${LEAF_SPRITES_KEY}`;
+ return m;
+}
+/** W8 C3 (scorer: R-wv3-a shows light trunks, the birch at its centre; ours were one dark brown, 0x4a3f33, lost in shade): bark tones
+ *  (sRGB) and shares: the grey-brown of sycamore and lime, the paler grey of beech, and the white of birch. ASSUMED from R-wv3-a. */
+export const BARK_PALETTE=[{rgb:[.34,.3,.26],share:.6},{rgb:[.46,.43,.38],share:.28},{rgb:[.78,.76,.7],share:.12}] as const;
+export function barkColour(r:number,col:THREE.Color):THREE.Color{
+ let k=0,acc=BARK_PALETTE[0].share;while(k<BARK_PALETTE.length-1&&r>=acc)acc+=BARK_PALETTE[++k].share;
+ const [a,b,c]=BARK_PALETTE[k].rgb;return col.setRGB(a,b,c,THREE.SRGBColorSpace);
+}

@@ -12,7 +12,7 @@
 // ASSUMED (no OSM height on these nodes): 8 to 14 m, crowns about 0.6 of the height across, as the mature limes, elms and
 // sycamores of R-wv3-a. No tree stands in a building or on the railway; a crown is narrowed to clear the nearest wall.
 import * as THREE from 'three';
-import {crownGeometry,massedCrownGeometry,gardenCrownGeometry,leafColour,crownShape,trunkRadius,leafBreakup} from './waverley-city-trees.ts';
+import {leafColour,crownShape,trunkRadius,spriteCrownGeometry,leafSprites,LEAF_SPRITES,barkColour} from './waverley-city-trees.ts';
 import type {Pt} from '../../core/geo.ts';
 import {buildTerrainMesh} from '../../core/terrain.ts';
 import type {Terrain} from '../../core/terrain.ts';
@@ -298,6 +298,46 @@ export const CITY_HAZE_GLSL=`float cityHazeGrade( float d ) { return 1.0 + ${CIT
  *  shadows across them): on Waverley's mown lawns, broad patches `patch` m across graded darker or lighter by up to `grade`; stripes
  *  `stripe` m wide, alternately lighter (`light`) and darker (`dark`); and under each tree a shadow of its crown (`shadow` dark), cast
  *  north by `cast` of the crown's height: the noon sun about 55 degrees high in the pinned views (1 / tan 55 = 0.7). ASSUMED tones. */
+/** W8 C3 (absolute scorer: the Scott view's lawn, x 0-1100 y 450-800, a blurred green slope with smeared grey path bands, where R-wv3-b
+ *  has a striped lawn and a crisp dark path edge): the cover's map is a texel a metre, so near the eye its edges and the lawns' 4 m
+ *  stripes are bilinear smears. Within `near` m of the eye (fading out to `far`), the cover's program samples the map `reach` texels
+ *  either side in x and in z: where the five samples' greenness (green over the mean of red and blue, over the luminance, so a tree's
+ *  shadow on a lawn is as green as the lawn) runs from under `bare` (a path or a road: grey) to over `lawn` (grass), the fragment
+ *  takes the greenest or the least green sample's colour by which side of the half-way greenness it lies, across a band one pixel
+ *  wide (a crisp edge where the blur was); elsewhere on a lawn (greenness over `lawn`) its stripe, the luminance over the four
+ *  samples' mean, is pushed up to `stripe` lighter or darker, in full once it departs by `swing` of the mean (no change where the
+ *  lawn is even, so no speckle). ASSUMED. */
+export const GROUND_CRISP={near:120,far:260,reach:3,bare:.15,lawn:.4,stripe:.06,swing:.12} as const;
+export function groundCrisp<M extends THREE.MeshLambertMaterial>(m:M):M{
+ const before=m.onBeforeCompile,key=m.customProgramCacheKey(),C=GROUND_CRISP,f=(v:number)=>v.toFixed(3);
+ m.onBeforeCompile=(sh,r)=>{before.call(m,sh,r);
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vCrispW;').replace('#include <begin_vertex>','#include <begin_vertex>\nvCrispW = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vCrispW;\nfloat crispGreen( vec3 c ) { return ( c.g - 0.5 * ( c.r + c.b ) ) / ( dot( c, vec3( 0.2126, 0.7152, 0.0722 ) ) + 0.02 ); }')
+   .replace('#include <map_fragment>',`#include <map_fragment>
+#ifdef USE_MAP
+ { float crispNear = 1.0 - smoothstep( ${f(C.near)}, ${f(C.far)}, length( vCrispW - cameraPosition ) );
+  if ( crispNear > 0.0 ) {
+   vec2 crispT = ${f(C.reach)} / vec2( textureSize( map, 0 ) );
+   vec3 c0 = diffuseColor.rgb, c1 = texture2D( map, vMapUv + vec2( crispT.x, 0.0 ) ).rgb, c2 = texture2D( map, vMapUv - vec2( crispT.x, 0.0 ) ).rgb;
+   vec3 c3 = texture2D( map, vMapUv + vec2( 0.0, crispT.y ) ).rgb, c4 = texture2D( map, vMapUv - vec2( 0.0, crispT.y ) ).rgb;
+   float g0 = crispGreen( c0 ), g1 = crispGreen( c1 ), g2 = crispGreen( c2 ), g3 = crispGreen( c3 ), g4 = crispGreen( c4 );
+   vec3 hi = c0, lo = c0; float gh = g0, gl = g0;
+   if ( g1 > gh ) { gh = g1; hi = c1; } if ( g2 > gh ) { gh = g2; hi = c2; } if ( g3 > gh ) { gh = g3; hi = c3; } if ( g4 > gh ) { gh = g4; hi = c4; }
+   if ( g1 < gl ) { gl = g1; lo = c1; } if ( g2 < gl ) { gl = g2; lo = c2; } if ( g3 < gl ) { gl = g3; lo = c3; } if ( g4 < gl ) { gl = g4; lo = c4; }
+   vec3 crisp = c0;
+   if ( gl < ${f(C.bare)} && gh > ${f(C.lawn)} ) {
+    float t = ( g0 - gl ) / ( gh - gl ), w = fwidth( t ) + 0.06;
+    crisp = mix( lo, hi, smoothstep( 0.5 - w, 0.5 + w, t ) );
+   } else if ( g0 > ${f(C.lawn)} ) {
+    float l0 = dot( c0, vec3( 0.2126, 0.7152, 0.0722 ) ), la = dot( c1 + c2 + c3 + c4, vec3( 0.2126, 0.7152, 0.0722 ) ) * 0.25;
+    crisp = c0 * ( 1.0 + ${f(C.stripe)} * clamp( ( l0 - la ) / ( ${f(C.swing)} * la + 1e-4 ), -1.0, 1.0 ) );
+   }
+   diffuseColor.rgb = mix( c0, crisp, crispNear );
+  } }
+#endif`);};
+ m.customProgramCacheKey=()=>`${key}+waverley-ground-crisp`;
+ return m;
+}
 export const LAWN={patch:18,grade:.16,stripe:4,light:.1,dark:.09,shadow:.38,cast:.7} as const;
 export const STREET_EDGE={min:6.5,kerb:.45,footway:5} as const,STREET_PAINT={kerb:'#7b7972',footway:'#5f5f5c'} as const;
 export const streetEdges=(width:number):{kerb:number;footway:number}|undefined=>width>=STREET_EDGE.min?{kerb:width+2*STREET_EDGE.kerb,footway:width+2*STREET_EDGE.footway}:undefined;
@@ -426,6 +466,7 @@ export function buildWaverleyCityGround(ground:Terrain,footprints:Footprints,LAN
  const trees=placeTrees(ground,footprints,LANDUSE,options.fillStep,options.woodland);
  const map=paintGround(ground,slopeAt,LANDUSE,options.rockTones,options.waterPaint,options.gardens,options.canvasWidth,options.open,trees);
  const cover=new THREE.MeshLambertMaterial({map,color:map?0xffffff:GROUND_COLOURS.paving});
+ if(LANDUSE===WAVERLEY_LANDUSE)groundCrisp(cover); // W8 C3: crisp path edges and mown stripes near the eye
  // Urban carriageways down to 5.5 m are traffic-cleared. Worn park paths keep
  // a readable compacted line; the narrow lanes keep their default retention.
  const snowMask=snowLanduseMask({...LANDUSE,water:LANDUSE.areas.water,
@@ -447,9 +488,10 @@ export function buildWaverleyCityGround(ground:Terrain,footprints:Footprints,LAN
   const ico=(detail:number)=>{const g=new THREE.IcosahedronGeometry(1,detail),p=g.getAttribute('position'),n=g.getAttribute('normal');for(let i=0;i<p.count;i++){const v=new THREE.Vector3(p.getX(i),p.getY(i),p.getZ(i)).normalize();n.setXYZ(i,v.x,v.y,v.z);}return g;}; // smooth normals: a rounded crown, not facets
   // Waverley's (round W2, C3): a mapped tree's crown is three lobes, a lumpy outline (waverley-city-trees.ts), its trunk four-sided and thicker
   const wv=LANDUSE===WAVERLEY_LANDUSE;
-  const fineG=wv?crownGeometry(3):new THREE.SphereGeometry(1,6,4),coarseG=wv?massedCrownGeometry():ico(0),trunkG=new THREE.CylinderGeometry(1,1,1,wv?4:3,1,true);geometries.push(fineG,coarseG,trunkG);
-  const leaf=new THREE.MeshLambertMaterial({color:0xffffff}),bark=new THREE.MeshLambertMaterial({color:0x4a3f33});materials.push(leaf,bark);leaf.name='waverley-tree-crowns';bark.name='waverley-tree-trunks';
-  if(wv)leafBreakup(leaf); // W4 C3: ragged, clumped crowns in their own program, their haze capped (Perth's keep theirs; no CITY_HAZE grade: pass 2, far crowns read as pale puffs)
+  // W8 C3: Waverley's crowns are clouds of leaf clumps turned to the eye (spriteCrownGeometry), not closed polyhedra
+  const fineG=wv?spriteCrownGeometry(LEAF_SPRITES.tree):new THREE.SphereGeometry(1,6,4),coarseG=wv?spriteCrownGeometry(LEAF_SPRITES.wood):ico(0),trunkG=new THREE.CylinderGeometry(1,1,1,wv?4:3,1,true);geometries.push(fineG,coarseG,trunkG);
+  const leaf=new THREE.MeshLambertMaterial({color:0xffffff}),bark=new THREE.MeshLambertMaterial({color:wv?0xffffff:0x4a3f33});materials.push(leaf,bark);leaf.name='waverley-tree-crowns';bark.name='waverley-tree-trunks';
+  if(wv)leafSprites(leaf); // W8 C3: clumps turned to the eye, their outline cut to leaves; W4 C3: ragged, clumped crowns in their own program, their haze capped (Perth's keep theirs; no CITY_HAZE grade: pass 2, far crowns read as pale puffs)
   const own=!options.mappedWithMassed,close=(t:Tree)=>wv&&t.kind!=='tree'&&outlookDistance(t.x,t.z,LANDUSE)<CLOSE_CROWN.reach;
   const gardens=wv?trees.filter(t=>t.garden):[],round=new Set(gardens);
   const mapped=trees.filter(t=>!round.has(t)&&(t.kind==='tree'&&own||close(t))),lobed=new Set(mapped),massed=trees.filter(t=>!lobed.has(t)&&!round.has(t));
@@ -473,10 +515,11 @@ export function buildWaverleyCityGround(ground:Terrain,footprints:Footprints,LAN
   };
   if(mapped.length)crownsOf(mapped,fineG,'waverley-tree-crowns');
   if(massed.length)crownsOf(massed,coarseG,'waverley-wood-crowns');
-  if(gardens.length){const gg=gardenCrownGeometry();geometries.push(gg);crownsOf(gardens,gg,'waverley-garden-crowns');}
+  if(gardens.length){const gg=spriteCrownGeometry(LEAF_SPRITES.garden);geometries.push(gg);crownsOf(gardens,gg,'waverley-garden-crowns');}
   if(trunked.length){const trunks=new THREE.InstancedMesh(trunkG,bark,trunked.length);
    trunked.forEach((t,i)=>{const r=hash(t.x,t.z,7),ch=t.height*crownDepth(t.kind),th=t.height-ch*1.2+.4;q.setFromAxisAngle(up,r*6.283);
-    const tr=wv?trunkRadius(t.height):.15+t.height*.012;m.compose(new THREE.Vector3(t.x,t.y-.4+th/2,t.z),q,new THREE.Vector3(tr,th,tr));trunks.setMatrixAt(i,m);});
+    const tr=wv?trunkRadius(t.height):.15+t.height*.012;m.compose(new THREE.Vector3(t.x,t.y-.4+th/2,t.z),q,new THREE.Vector3(tr,th,tr));trunks.setMatrixAt(i,m);if(wv)trunks.setColorAt(i,barkColour(hash(t.x,t.z,47),col));});
+   if(trunks.instanceColor)trunks.instanceColor.needsUpdate=true;
    trunks.instanceMatrix.needsUpdate=true;trunks.name='waverley-tree-trunks';trunks.computeBoundingSphere();group.add(trunks);stats.triangles+=trunked.length*(trunkG.index?trunkG.index.count:trunkG.getAttribute('position').count)/3;stats.drawCalls++;}
  }
  let disposed=false;
