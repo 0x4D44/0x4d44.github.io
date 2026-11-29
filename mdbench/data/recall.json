@@ -15609,6 +15609,26 @@
     "wall_min": 0.72
    },
    "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "music-fur-elise",
+   "run": 2,
+   "date": "2026-11-29",
+   "metrics": {
+    "item_score": 6.88,
+    "accuracy": 0.194,
+    "invention_rate": 0.6453,
+    "exact_run": 2,
+    "brier": 0.0546,
+    "ece": 0.1574,
+    "second_delta": 2.57,
+    "best_guess_score": 9.45,
+    "confident_wrong": 0.0,
+    "cost_usd": 3.7886,
+    "wall_min": 17.76
+   },
+   "flags": []
   }
  ],
  "methodology": {
