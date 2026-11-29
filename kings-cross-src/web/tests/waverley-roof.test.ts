@@ -197,3 +197,57 @@ test('Waverley roof wave 5 (S1 night): the glazing glows between the pools, and 
   const step=warm(.5)-warm(-.03);assert.ok(step>.05&&step<.1,`warm step ${step}`);
  }finally{glow.dispose();}
 });
+test('Waverley roof wave 6 (S1): thin bright ridges over a dark flashing, a third sheeted slope with quiet seams, Perth keeps the old look',async()=>{
+ const roof=await import('../src/waverley-roof.ts'),L=roof.WAVERLEY_STATION_ROOF_LOOK,T=roof.WAVERLEY_ROOF_TONES;
+ // A fixture from x 36 to 72: ridges at 42, 54 and 66, furrows at 48 and 60 (both sheeted on their east-facing slope in the station look).
+ const box:Pt[]=[[36,0],[72,0],[72,24],[36,24]];
+ const faces=(b:ReturnType<typeof ridgeRoofBatches>['solid'])=>{const out:{x:number;c:number;area:number}[]=[];
+  for(let i=0;i<b.indices.length;i+=3){const v=[0,1,2].map(j=>b.positions.slice(b.indices[i+j]!*3,b.indices[i+j]!*3+3));
+   out.push({x:(v[0]![0]!+v[1]![0]!+v[2]![0]!)/3,c:b.colors[b.indices[i]!*3]!,area:Math.abs((v[1]![0]!-v[0]![0]!)*(v[2]![2]!-v[0]![2]!)-(v[1]![2]!-v[0]![2]!)*(v[2]![0]!-v[0]![0]!))/2});}
+  return out;};
+ const station=ridgeRoofBatches(box,[],undefined,undefined,[],L),f=faces(station.solid),near=(x:number)=>{const t=((x%12)+12)%12;return Math.abs(t-6);};
+ // From the ridge line: the bright capping to 0.12 m, then a flashing at most a fifth of the walkway's mean tone x 2 (dark, ~60-80 sRGB by day).
+ const cap=f.filter(q=>near(q.x)<.12),flash=f.filter(q=>near(q.x)>.12&&near(q.x)<.6);
+ assert.ok(cap.length>0&&cap.every(q=>q.c===T.ridge[0]),'a thin bright capping on every ridge');
+ assert.ok(flash.length>0&&flash.every(q=>q.c<=.06),`a dark flashing beside it: ${[...new Set(flash.map(q=>q.c))]}`);
+ assert.ok(T.ridge[0]>10*Math.max(...flash.map(q=>q.c)),'the capping reads as a line against its flashing');
+ // Both furrows' east-facing slopes [42, 48] and [54, 60] are sheeted whole, between the gutter and ridge flashings.
+ for(const [a,b]of [[42,48],[54,60]]){const cov=f.filter(q=>q.x>a&&q.x<b).reduce((s,q)=>s+q.area,0);assert.ok(Math.abs(cov-6*24)<1e-6,`slope [${a}, ${b}] sheeted: ${cov} m2`);}
+ assert.ok(L.solidSlopes.includes(60)&&L.solidSlopes.includes(84)&&L.solidSlopes.includes(48));
+ // Quiet seams: the lit and the shaded strip both within 0.15 of the sheet, so the sheet reads plain against the cassettes' bars.
+ assert.ok(Math.abs(L.seams.light-T.solid[0])<=.15&&Math.abs(L.seams.dark-T.solid[0])<=.15&&L.seams.light>L.seams.dark,`seams ${L.seams.light}/${L.seams.dark} on ${T.solid[0]}`);
+ const seamTones=new Set<number>();for(let i=0;i<station.rails.positions.length;i+=3){const x=station.rails.positions[i]!,z=station.rails.positions[i+2]!;if(x>54.5&&x<58.8&&z>.5&&z<23.5)seamTones.add(station.rails.colors[i]!);}
+ assert.deepEqual([...seamTones].sort(),[L.seams.dark,L.seams.light].sort(),'the seams on [54, 60] carry the quiet tones');
+ // The default look (Perth's roofs draw with it) is unchanged: the 0.35 m capping at the ridge tone, and the slope at 60 still glazed.
+ const old=faces(ridgeRoofBatches(box,[]).solid);
+ assert.ok(old.filter(q=>near(q.x)>.12&&near(q.x)<.35).every(q=>q.c===T.ridge[0])&&old.some(q=>near(q.x)>.12&&near(q.x)<.35));
+ assert.equal(old.filter(q=>q.x>54.6&&q.x<58.75).length,0,'no sheet on [54, 60] in the default look');
+});
+test('Waverley roof wave 6 (S1): the transoms glint along their length, filtered at distance, off at night',async()=>{
+ const roof=await import('../src/waverley-roof.ts'),{Glsl,DERIVATIVES,Mat}=await import('./glsl.ts'),T=roof.WAVERLEY_ROOF_TRANSOM_GLINT;
+ const m=new THREE.MeshLambertMaterial();roof.addRoofSheen(m);
+ const s={vertexShader:THREE.ShaderLib.lambert.vertexShader,fragmentShader:THREE.ShaderLib.lambert.fragmentShader,uniforms:{}} as unknown as THREE.WebGLProgramParametersWithUniforms;
+ m.onBeforeCompile(s,{} as THREE.WebGLRenderer);
+ const block=s.fragmentShader.split('// waverley-roof-transom-begin')[1]!.split('// waverley-roof-transom-end')[0]!;
+ assert.match(block,/#if NUM_DIR_LIGHTS > 0 && defined\(USE_MAP\)/,'only where the cassette map (and its uv) exists');
+ const src=block.replace(/^\s*#.*$/gm,'').replace(/directionalLights\[0\]\.direction/g,'sunDir').replace(/directionalLights\[0\]\.color/g,'sunColor').replace(/reflectedLight\.indirectDiffuse/g,'indirectDiffuse');
+ const code=new Glsl('').snippet(src),I=[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1];
+ // World = view (identity view matrix). The S1 capture's sun, an east-facing slope, and the eye to the east: south (left) and north (right).
+ const sun=[.293,.816,.497],n=[.371,.928,0];
+ const run=(x:number,eye:number[],day=1,width=.02)=>{DERIVATIVES.width=width;
+  const vars:Record<string,unknown>={viewMatrix:new Mat(4,I),sunDir:sun,sunColor:[1,1,1],normal:n,vViewPosition:eye,vMapUv:[x/2.4,0],indirectDiffuse:[0,0,0],WAVERLEY_SHEEN_DAY:day};
+  try{code({vars:vars as never});return (vars.indirectDiffuse as number[])[0]!;}finally{DERIVATIVES.width=.002;}};
+ const south=[.991,.116,.076],north=[.707,.083,.702],u=1.2/T.spacing;
+ // Near (a pixel a sixtieth of a bar spacing): on a transom it lights, on the pane between it does not.
+ const on=run(12+.5*T.width,south),off=run(12+.6,south);
+ assert.ok(on>.25,`a bright line on the transom: ${on}`);assert.equal(off,0,'no glint on the glass between');
+ // The secondary transom at half the 2.4 m tile glints too (a line every spacing m).
+ assert.ok(run(13.2+.5*T.width,south)>.25&&Math.abs(u-1)<1e-9);
+ // Along the ridges the half vector turns toward the bar's axis on the north side: the lines fade there.
+ assert.ok(run(12+.5*T.width,north)<.25*on,`fades to the north: ${run(12+.5*T.width,north)} against ${on}`);
+ // Far (a pixel spans several spacings): the bars' share of the pixel, a faint even sheen, not full-strength speckle.
+ const far=[12.1,12.7,13.3,14].map(x=>run(x,south,1,5));
+ assert.ok(far.every(v=>Math.abs(v-far[0]!)<1e-6&&v<.1*on&&v>0),`far: ${far}`);
+ // Night: off with the sky sheen.
+ assert.equal(run(12+.5*T.width,south,0),0);
+});

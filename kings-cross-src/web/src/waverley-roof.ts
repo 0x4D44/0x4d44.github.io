@@ -12,6 +12,7 @@ export const WAVERLEY_FOLD_RAFTER=[.1,.16] as const;
 import * as THREE from 'three';
 import type {Pt} from '../../core/geo.ts';
 import {Batch} from './materials.ts';
+import {WAVERLEY_STATION_TEXTURES} from './waverley-station-textures.ts';
 import type {Rgb,V3} from './materials.ts';
 export interface RidgeRoofProfile {gutter:number;rise:number;pitch:number;phase:number}
 export const WAVERLEY_ROOF_PROFILE={gutter:8,rise:2.4,pitch:12,phase:0} as const;
@@ -60,6 +61,20 @@ export const WAVERLEY_ROOF_PURLINS={perSlope:4,width:.06,depth:.12,gap:.05,edge:
  *  `rib` m along the gable edges, `ribWidth` wide and standing `ribOut` proud of the outline, from `ribBottom` (the fascia's foot) up to the
  *  glazing. Rails, posts and ribs are single two-sided plates. ASSUMED sizes from those photos; the post and rib spacing are set by the
  *  station's 240,000-triangle budget (round 4), not by a photograph. */
+/** How one call of ridgeRoofBatches tones its strips: the ridge's strips, which slopes are sheeted, and their seams. The default is the
+ *  wave 4-5 look, which Perth's roofs (perth-station-structure.ts) still draw with; the Waverley train shed draws WAVERLEY_STATION_ROOF_LOOK. */
+export interface RidgeRoofLook {ridgeStrips:readonly (readonly [number,number,Rgb])[];solidSlopes:readonly number[];seams:{pitch:number;width:number;light:number;dark:number;lift:number}}
+export const WAVERLEY_ROOF_LOOK:RidgeRoofLook={ridgeStrips:WAVERLEY_ROOF_RIDGE_STRIPS,solidSlopes:WAVERLEY_ROOF_SOLID_SLOPES,seams:WAVERLEY_ROOF_SEAMS};
+/** Wave 6, S1 items 1-2 (station baseline f3cf4cb2, listed since d3cade4a): from the frozen wv-roof-from-north-bridge camera (eye 16.7 m,
+ *  6.3 m over the ridges) the furrows are geometrically hidden: over the nearer ridge the sight line meets the far slope 1.4-3.6 m up from its
+ *  furrow (computed from WAVERLEY_ROOF_PROFILE for rows 25-60 m off), so the dark walkway never shows there and the junction between rows is
+ *  the ridge. The wave 4-5 ridge (0.35 m half-width at 0.75 under 0.25 m at 0.4) read as a wide pale band, which the scorer took for the
+ *  furrow. R-wv1-a2 (the same standpoint) and R-wv1-a show a thin bright capping with a dark strip beside it between darker slopes: here
+ *  a 0.12 m bright capping and a dark flashing to 0.6 m (aimed at 60-80 sRGB by day, as the walkway). Seen from above, the furrow keeps its
+ *  wider dark walkway. Sheeted slopes: a third one at 60, so wv-roof-from-north-bridge shows two whole solid slopes between glazed rows, and
+ *  their seams kept close to the sheet's tone, so the sheet reads smooth against the pane grid (R-wv1-a: a pale plain slope with fine ribs;
+ *  the wave 4 seams at 0.72/0.1 read as one more grid). ASSUMED widths, tones and slopes; no published figure. */
+export const WAVERLEY_STATION_ROOF_LOOK:RidgeRoofLook={ridgeStrips:[[0,.12,WAVERLEY_ROOF_TONES.ridge],[.12,.6,grey(.05)]],solidSlopes:[84,60,48],seams:{...WAVERLEY_ROOF_SEAMS,light:.48,dark:.24}};
 export const WAVERLEY_ROOF_RAILS={inset:.1,height:1.1,post:9,bar:.05,rib:1.2,ribWidth:.06,ribOut:.03,ribBottom:7.9} as const;
 /** Wave 5, S1 (w4 roof score, "what blocks 9" item 5): the roof's access gantries (R-wv1-a: a railed walkway climbing over the ridges in
  *  the middle of the roof). Each runs east-west across the ridges at plan z `lines[i][0]`, from x `lines[i][1]` to `lines[i][2]`, wherever
@@ -130,7 +145,7 @@ export function footprintRuns(outer:readonly Pt[],holes:readonly (readonly Pt[])
 }
 /** Split triangulated OSM faces at each gutter/ridge; `cutouts` are convex outlines (the bridges over the roof) the roof stops at. Clipping triangles retains
  * concavities and holes exactly; moving only original OSM corners would bridge bays. */
-export function ridgeRoofBatches(outer:readonly Pt[],holes:readonly (readonly Pt[])[],profile:RidgeRoofProfile=WAVERLEY_ROOF_PROFILE,bands:{gutter:number;ridge:number}=WAVERLEY_ROOF_BANDS,cutouts:readonly (readonly Pt[])[]=[]):{glass:Batch;ribs:Batch;solid:Batch;rails:Batch}{
+export function ridgeRoofBatches(outer:readonly Pt[],holes:readonly (readonly Pt[])[],profile:RidgeRoofProfile=WAVERLEY_ROOF_PROFILE,bands:{gutter:number;ridge:number}=WAVERLEY_ROOF_BANDS,cutouts:readonly (readonly Pt[])[]=[],look:RidgeRoofLook=WAVERLEY_ROOF_LOOK):{glass:Batch;ribs:Batch;solid:Batch;rails:Batch}{
  if(!Number.isFinite(profile.pitch)||profile.pitch<=0||![profile.gutter,profile.rise,profile.phase].every(Number.isFinite))throw Error('Invalid Waverley roof profile');
  const glass=new Batch(),ribs=new Batch(),solid=new Batch({colored:true}),rails=new Batch({colored:true}),rings=[clean(outer),...holes.map(clean)],points=rings.flat(),half=profile.pitch/2;
  if(rings[0].length<3)return {glass,ribs,solid,rails};
@@ -140,9 +155,9 @@ export function ridgeRoofBatches(outer:readonly Pt[],holes:readonly (readonly Pt
  const halfStrips=(k:number):[number,number,Rgb][]=>{
   const x0=profile.phase+k*half,rising=((k%2)+2)%2===0,fromFurrow=(d0:number,d1:number):[number,number]=>rising?[x0+d0,x0+d1]:[x0+half-d1,x0+half-d0];
   const fromRidge=(d0:number,d1:number):[number,number]=>rising?[x0+half-d1,x0+half-d0]:[x0+d0,x0+d1],G=bands.gutter/WAVERLEY_ROOF_BANDS.gutter,Rr=bands.ridge/WAVERLEY_ROOF_BANDS.ridge;
-  const out:[number,number,Rgb][]=[...WAVERLEY_ROOF_GUTTER.strips.map(([d0,d1,c]):[number,number,Rgb]=>[...fromFurrow(d0*G,d1*G),c]),...WAVERLEY_ROOF_RIDGE_STRIPS.map(([d0,d1,c]):[number,number,Rgb]=>[...fromRidge(d0*Rr,d1*Rr),c])];
+  const out:[number,number,Rgb][]=[...WAVERLEY_ROOF_GUTTER.strips.map(([d0,d1,c]):[number,number,Rgb]=>[...fromFurrow(d0*G,d1*G),c]),...look.ridgeStrips.map(([d0,d1,c]):[number,number,Rgb]=>[...fromRidge(d0*Rr,d1*Rr),c])];
   const furrow=rising?x0:x0+half;
-  if(WAVERLEY_ROOF_SOLID_SLOPES.some(x=>Math.abs(x-furrow)<1e-6&&!rising))out.push([...fromFurrow(bands.gutter,half-bands.ridge),WAVERLEY_ROOF_TONES.solid]);
+  if(look.solidSlopes.some(x=>Math.abs(x-furrow)<1e-6&&!rising))out.push([...fromFurrow(bands.gutter,half-bands.ridge),WAVERLEY_ROOF_TONES.solid]);
   return out;
  };
  // Each strip's pieces, gathered per band and drawn after the glazing as few quads as the band allows (below).
@@ -214,8 +229,8 @@ export function ridgeRoofBatches(outer:readonly Pt[],holes:readonly (readonly Pt
   }
  }
  // The sheeted slopes' standing seams (WAVERLEY_ROOF_SEAMS), kept clear of every edge as the purlins are.
- const M=WAVERLEY_ROOF_SEAMS;
- for(const furrow of WAVERLEY_ROOF_SOLID_SLOPES){
+ const M=look.seams;
+ for(const furrow of look.solidSlopes){
   const xa=furrow-half+bands.ridge,xb=furrow-bands.gutter;if(xb<=lo||xa>=hi)continue;
   const ra=insetRuns(xa),rb=insetRuns(xb),runs:[number,number][]=[];
   for(const [a0,a1]of ra)for(const [b0,b1]of rb){const z0=Math.max(a0,b0)+.3,z1=Math.min(a1,b1)-.3;if(z1-z0>M.pitch)runs.push([z0,z1]);}
@@ -289,9 +304,20 @@ export const WAVERLEY_ROOF_SHEEN={color:0xa8a8a8,base:.06,gain:.25,grey:.8} as c
 // ASSUMED values, set against wv-north-bridge-west, where N.H peaks near 0.998 (above): there the core adds ~0.6 x the sun to the halo's ~0.4
 // and is gone by 0.994, the inner part of the halo.
 export const WAVERLEY_ROOF_GLARE={power:400,gain:.9,core:900,coreGain:3} as const;
+/** Wave 6, S1 item 3 (station baseline f3cf4cb2, listed since d3cade4a: R-wv1-a's bright stripes along the cassettes, where the model is
+ *  flat grey; the glare lobe above never reaches the S1 view). The cassettes' transoms, the bars across each slope along the ridges (every
+ *  `spacing` m up it: the texture's bar at u 0 and its secondary at u 0.5), are rounded aluminium caps `width` m wide. A round bar along
+ *  the axis T mirrors the sun wherever some normal round it meets the half vector H, so its highlight is (1 - (H.T)^2)^`power` (an
+ *  anisotropic lobe: a line along the bar, not a spot), times `gain` x the sun's colour, times the share of the pixel the bars cover (a
+ *  filtered pulse on the map's u, so at distance the lines average to a faint sheen, not speckle). At the S1 capture's noon sun H.T is
+ *  about 0.34 on the south (near, left) half of the view and 0.67 on the north, so the lines are bright on the left and fade to the right.
+ *  ASSUMED cap width, power and gain (no published section); the 1.2 m spacing is the texture's (waverley-station-textures.ts). */
+/** The cassette texture's tile along u (m): vMapUv.x is plan x over it. */
+const WAVERLEY_TRANSOM_TILE=WAVERLEY_STATION_TEXTURES.cassettes.tile[0];
+export const WAVERLEY_ROOF_TRANSOM_GLINT={width:.05,spacing:1.2,power:6,gain:.8} as const;
 /** Add the sky sheen to the top cassettes' Lambert program, after the lights (and the roof shade) are summed. */
 export function addRoofSheen(material:THREE.MeshLambertMaterial):void{
- const before=material.onBeforeCompile,key=material.customProgramCacheKey(),S=WAVERLEY_ROOF_SHEEN,G=WAVERLEY_ROOF_GLARE;
+ const before=material.onBeforeCompile,key=material.customProgramCacheKey(),S=WAVERLEY_ROOF_SHEEN,G=WAVERLEY_ROOF_GLARE,T=WAVERLEY_ROOF_TRANSOM_GLINT;
  material.onBeforeCompile=(shader,renderer)=>{
   before.call(material,shader,renderer);
   shader.fragmentShader=shader.fragmentShader.replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
@@ -316,7 +342,28 @@ export function addRoofSheen(material:THREE.MeshLambertMaterial):void{
   reflectedLight.indirectDiffuse += directionalLights[0].color*glare*(WAVERLEY_SHEEN_DAY);
 }
 #endif
-// waverley-roof-sheen-end`);
+// waverley-roof-sheen-end
+// waverley-roof-transom-begin
+#if NUM_DIR_LIGHTS > 0 && defined(USE_MAP)
+{
+  // The transoms' glint (WAVERLEY_ROOF_TRANSOM_GLINT): the world z axis (along the ridges) in view space, the sun's half vector.
+  vec3 transomAxis = normalize((viewMatrix*vec4(0.0,0.0,1.0,0.0)).xyz);
+  vec3 transomHalf = normalize(directionalLights[0].direction+normalize(vViewPosition));
+  float transomDot = dot(transomHalf,transomAxis);
+  float transomSpec = pow(max(1.0-transomDot*transomDot,0.0),${T.power.toFixed(1)});
+  // Only the cap's upper side faces out of the glass: the half vector less its part along the bar must lean off the slope.
+  transomSpec *= clamp(4.0*dot(normalize(normal),transomHalf-transomDot*transomAxis),0.0,1.0);
+  // The bars' share of this pixel: a pulse train of width w a period, integrated over the pixel's footprint in u.
+  float transomU = vMapUv.x*${(WAVERLEY_TRANSOM_TILE/T.spacing).toFixed(3)};
+  float transomW = max(fwidth(transomU),1e-4);
+  float transomB = ${(T.width/T.spacing).toFixed(4)};
+  float transomA = transomU-0.5*transomW;
+  float transomZ = transomU+0.5*transomW;
+  float transomCover = ((floor(transomZ)*transomB+min(fract(transomZ),transomB))-(floor(transomA)*transomB+min(fract(transomA),transomB)))/transomW;
+  reflectedLight.indirectDiffuse += directionalLights[0].color*transomSpec*transomCover*${T.gain.toFixed(3)}*(WAVERLEY_SHEEN_DAY);
+}
+#endif
+// waverley-roof-transom-end`);
  };
  material.customProgramCacheKey=()=>key+'-waverley-roof-sheen';
 }

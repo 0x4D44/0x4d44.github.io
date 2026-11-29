@@ -8,7 +8,7 @@ import type {Terrain} from '../../core/terrain.ts';
 import {Batch,material} from './materials.ts';
 import type {WaverleyArea} from '../../core/waverley-data.ts';
 import {stationTexture,WAVERLEY_STATION_TEXTURES} from './waverley-station-textures.ts';
-import {addRoofSheen,convexHull,ridgeRoofBatches,roofFurnitureBatch,WAVERLEY_GLAZING_MILK,WAVERLEY_ROOF_PROFILE,WAVERLEY_ROOF_SHEEN} from './waverley-roof.ts';
+import {addRoofSheen,convexHull,ridgeRoofBatches,roofFurnitureBatch,WAVERLEY_GLAZING_MILK,WAVERLEY_ROOF_PROFILE,WAVERLEY_ROOF_SHEEN,WAVERLEY_STATION_ROOF_LOOK} from './waverley-roof.ts';
 import frontage from './data/waverley-frontage.json' with {type:'json'};
 import {WAVERLEY_LEVELS,fillSurface,meshAdder} from './waverley-mesh.ts';
 import {deckFootprints,paintMaterial,waverleyCapital,waverleyFitClear,waverleyOpenPlatformLamps,waverleyRailPieces,waverleyStationPlan,waverleyStructureBatches,WAVERLEY_STRUCTURE} from './waverley-station-structure.ts';
@@ -173,7 +173,7 @@ export function buildWaverleyStation(data:Pick<WaverleyData,'platforms'|'roofs'|
  const roof=new Batch(),roofRunners=new Batch(),roofStrips=new Batch({colored:true}),roofRails=new Batch({colored:true});
  for(const r of data.roofs){
   if(r.id===WAVERLEY_STATION_ROOF_ID){
-   const shaped=ridgeRoofBatches(stationRoof!.outer,r.holes,undefined,undefined,WAVERLEY_ROOF_CUTOUTS);
+   const shaped=ridgeRoofBatches(stationRoof!.outer,r.holes,undefined,undefined,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_STATION_ROOF_LOOK); // wave 6: thin ridges, a third solid slope
    for(const [from,to]of [[shaped.glass,roof],[shaped.ribs,roofRunners],[shaped.solid,roofStrips],[shaped.rails,roofRails]])to.append(from);
    roofRails.append(roofFurnitureBatch(stationRoof!.outer,r.holes,WAVERLEY_ROOF_CUTOUTS)); // wave 5: gantries and plant boxes on top (waverley-roof.ts)
   }else if(r.id!==WAVERLEY_STEPS_ROOF_ID){const base=ground.rangeUnder(r.outer,16).mean;fillSurface(roof,r.outer,r.holes,()=>base+r.height);}
