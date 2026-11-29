@@ -11,7 +11,7 @@ import {buildWaverleyStation,WAVERLEY_FOOTBRIDGE_FOOTPRINTS,WAVERLEY_ROOF_CUTOUT
 import {waverleyFitClear,waverleyRailPieces,waverleyStationPlan,WAVERLEY_STRUCTURE} from '../src/waverley-station-structure.ts';
 import {cageTexture,globeMaterial,trayTexture,waverleyFurnitureBatches,waverleyFurniturePlan,WAVERLEY_BOWL_GRADE,WAVERLEY_CAGE_FAR,WAVERLEY_FURNITURE,WAVERLEY_GLOBE,WAVERLEY_TRAY_MAP} from '../src/waverley-furniture.ts';
 import {waverleyFootbridges,WAVERLEY_FOOTBRIDGE,WAVERLEY_FOOTBRIDGE_DECKS} from '../src/waverley-footbridges.ts';
-import {createPlatformLamps,WV_PENDANT_HALO} from '../src/station-lamps.ts';
+import {createPlatformLamps,WV_PENDANT_HALO,WV_PENDANT_HALO_EYE} from '../src/station-lamps.ts';
 import {createSignals,SIGNAL_PAINT_NIGHT} from '../src/signals.ts';
 import type {OverlaySignal} from '../src/signals.ts';
 import {WAVERLEY_LEVELS} from '../src/waverley-mesh.ts';
@@ -120,6 +120,12 @@ test('S4 wave 6 pass 3: no lens core over a pendant (a clipped crescent at the g
   assert.equal(c.count,3,'the clear-air lens cores');
   for(const i of [0,1])assert.equal(c.getX(i)+c.getY(i)+c.getZ(i),0,`pendant ${i}: no lens core`);
   assert.ok(c.getX(2)>.5,'the open platform lamp keeps its core');
+  // the halos drawn nearer the eye than the globe round each head, so the globe cannot cut a crescent out of the halo's peak
+  const halo=(layer.group.getObjectByName('street-lamp-halos') as THREE.Points).material as THREE.PointsMaterial;
+  const vs={uniforms:{} as Record<string,unknown>,vertexShader:THREE.ShaderLib.points.vertexShader,fragmentShader:THREE.ShaderLib.points.fragmentShader};
+  halo.onBeforeCompile(vs as never,undefined as never);
+  assert.ok(vs.vertexShader.includes(`mvPosition.xyz -= normalize( mvPosition.xyz ) * ${WV_PENDANT_HALO_EYE.toFixed(3)};`),'halo toward the eye');
+  assert.ok(WV_PENDANT_HALO_EYE>WAVERLEY_GLOBE.ball+.2&&WV_PENDANT_HALO_EYE<1);
  }finally{layer.dispose();}
  const m=globeMaterial(),sh={uniforms:{} as Record<string,unknown>,fragmentShader:'#include <common>\n#include <emissivemap_fragment>',vertexShader:''};
  try{m.onBeforeCompile(sh as never,undefined as never);

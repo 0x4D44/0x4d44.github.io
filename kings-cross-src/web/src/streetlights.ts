@@ -219,6 +219,9 @@ export interface StreetLightOptions {
   haloSize?: number;
   /** A halo's colour in place of its kind's, where given (Waverley's pendants: their warm opal globes, not the LED-4000 legacy blue-white). */
   haloColorAt?: (spot: LampSpot) => number | undefined;
+  /** Draw each halo this far (m) nearer the eye than its head, so the fitting round the head (Waverley's opal globes) does not cut a hard
+   *  bright crescent out of the halo's peak; real occluders metres away still hide it. */
+  haloTowardEye?: number;
   /** Relative head diameter, e.g. the forecourt's blazing LED strips. */
   haloScaleAt?: (spot:LampSpot)=>number;
   /** A small white-hot core in pixels, including at panorama distances. */
@@ -297,6 +300,16 @@ export function createStreetLights(spots: readonly LampSpot[], options: StreetLi
   // Light has no solid surface, even when hidden by day: sightlines pass through.
   halos.raycast = (): void => {};
   if (options.fog) fadeLightInFog(haloMaterial,false,false,!!(options.kxOptics || options.lightFog),!!options.softFog);
+  if (options.haloTowardEye) {
+    const before=haloMaterial.onBeforeCompile,key=haloMaterial.customProgramCacheKey(),k=options.haloTowardEye.toFixed(3);
+    haloMaterial.onBeforeCompile=(shader,renderer)=>{
+      before.call(haloMaterial,shader,renderer);
+      shader.vertexShader=shader.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
+mvPosition.xyz -= normalize( mvPosition.xyz ) * ${k};
+gl_Position = projectionMatrix * mvPosition;`);
+    };
+    haloMaterial.customProgramCacheKey=()=>`${key}+halo-toward-eye-${k}`;
+  }
   if (options.haloScaleAt) {
     haloGeometry.setAttribute('lampHaloScale',new THREE.Float32BufferAttribute(haloScales,1));
     const before=haloMaterial.onBeforeCompile;
