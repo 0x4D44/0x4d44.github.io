@@ -182,10 +182,14 @@ export const WAVERLEY_GIRDER_PLATE={drop:1.05,out:.06,colour:0x6b6157} as const;
  *  20 m, 10 m at 40 m), so a north abutment: the road carried on `gap` m over the nearest track on a stone lintel from the end pier's
  *  foot (its face 3.3 m or more from every track centre north of it, the column rule's 3.2 m: MEASURED), then a coursed stone abutment
  *  `length` m long, the bridge's full width plus the end pier's reach, down to the ground, under a road surface and solid parapets
- *  graded level with the deck's end, the gardens' trees standing north of it. Its courses alternate two close `stone` tones (p1: the
- *  end pier's contrasting pair read as stripes over a 10 m face), marked by the end pier's joints. (p1's wing wall running north hid
- *  the trees from the Mound and is gone.) ASSUMED: all sizes and tones. */
-export const WAVERLEY_BRIDGE_ABUTMENT={gap:1.5,length:3.5,stone:[0x887e71,0x80776a] as readonly number[],road:0x56585b} as const;
+ *  graded level with the deck's end, the gardens' trees standing about it. (p1's wing wall running north hid the trees from the Mound
+ *  and is gone.) ASSUMED: all sizes and tones. */
+/** Pass 2 (the p1 LAND score: from the Mound, x 128-222, y 420-565, a tall flat box striped like planks, 6 px courses and dark joints,
+ *  hiding the garden foliage at x 160-180): `length` m (was 3.5), `course` m courses in two near tones with no joint lines, a darker
+ *  `plinth` ([height, proud]) at the foot, a pale string course ([drop under the road, depth, proud]) under the parapet, and the west and
+ *  north faces battered `batter` m from foot to string course; the sixth garden tree now stands in front of it (WAVERLEY_BRIDGE_GARDEN). */
+export const WAVERLEY_BRIDGE_ABUTMENT={gap:1.5,length:3,course:.35,batter:.7,plinth:[.9,.15] as readonly number[],string:[.35,.25,.12] as readonly number[],
+ stone:[0x857b6e,0x81786b] as readonly number[],plinthColour:0x6f675c,road:0x56585b} as const;
 /** Wave 11 (F4, frontage baseline 50760dd3: the end pier at x 188-205 of the Mound view a plain tan box): coursed stone, `course` m courses
  *  alternating `stone` and `stone2` (was one tan 0x857862), each bed marked by a dark `joint` m line on the outward face; the cap `cap`
  *  `capDepth` m deep and `capProud` m past the pier's face with a `capShadow` m shadow line under its lip (ASSUMED, photo-scaled). */
@@ -195,7 +199,9 @@ export const WAVERLEY_BRIDGE_END={along:1.3,proud:.32,/** wave 12: down past the
  *  `perBay` near-square panels (about 0.7 by 0.5 m) in each 2.2 m bay (so a pilaster stands over every stiffener and one between), each `panel` stone standing
  *  `panelHalf` m either side of the parapet's line, 0.1 m proud of its `recess`, an unlit shade band `margin` m wide all round it (p1: 0x6d655a and p2: 0xa0978a read as dark outlines); pilasters
  *  `pilaster` m wide; the recess from the `plinth` to `rail` m under the bed moulding (ASSUMED, photo-scaled; tones ASSUMED). */
-export const WAVERLEY_PARAPET={perBay:2,pilaster:.2,margin:.1,plinth:.2,rail:.08,recessHalf:.1,panelHalf:.2,recess:0xbfb6a4,panel:0xe6dfcc} as const;
+// Pass 2 (the p1 LAND score: from the Mound the panels read as thin grey square outlines, 106,104,103): relief in the cream frame's own
+// tones, the recess's top and north margins `lit` (with the stone's extra sun) and its bottom and south margins a shaded cream `recess`
+export const WAVERLEY_PARAPET={perBay:2,pilaster:.2,margin:.1,plinth:.2,rail:.08,recessHalf:.1,panelHalf:.2,recess:0xc0b296,lit:0xf6f0e0,panel:0xe6dfcc} as const;
 const SUN=new WeakMap<Batch,Map<number,number>>();
 /** Mark the outward faces (vertices from `from` on, whose normal points along `out`) to take `k` of extra sun (WAVERLEY_BRIDGE.lean). */
 function leanOut(b:Batch,from:number,out:V3,k:number=WAVERLEY_BRIDGE.lean.girder):void{
@@ -283,6 +289,8 @@ function parapets(b:Batch,f:Frame,deck:Deck):void{
    // wave 12: two raised square panels a bay, each standing proud of a shadowed recess that frames it
    for(let k=0;k<P.perBay;k++){const a=s+step*k/P.perBay,c=a+step/P.perBay,m=(a+c)/2,w=((c-a)-P.pilaster-2*P.margin)/2;
     run(a,c,P.recessHalf,r0,r1,C(P.recess));
+    // pass 2: the recess's top and north (left from the Mound) margins catch the light, its bottom and south margins stay shaded
+    {const l=a+P.pilaster/2;run(l,c-P.pilaster/2,P.recessHalf+.01,r1-P.margin,r1,C(P.lit));run(l,l+P.margin,P.recessHalf+.01,r0,r1-P.margin,C(P.lit));}
     run(m-w,m+w,P.panelHalf,r0+P.margin,r1-P.margin,C(P.panel));}
   }
   for(let i=0;i<=count*P.perBay;i++){const s=i*step/P.perBay;run(s-P.pilaster/2,s+P.pilaster/2,.21,r0,top,stone);}// pilasters, up under the coping (wave 4: no notch at the bed moulding)
@@ -429,7 +437,10 @@ export function waverleyBridgeShade(b:Batch,ring:readonly Pt[],deck:Deck,ground:
  */
 // Wave 10 (F4, frontage baseline 9ae434f3: the bridge end x 0-200 in the Mound view stood against Princes Mall's cream flank): a sixth
 // tree behind the deck's north end, so the deck runs into greenery as R-wv2-b shows (place found by search against this test's rules)
-export const WAVERLEY_BRIDGE_GARDEN={trees:[[-96,-32,18],[-93.5,-26.5,16],[-99,-23.5,15],[-91.5,-38.5,17],[-89.5,-30.5,15],[-87.5,-24,14]] as readonly (readonly [number,number,number])[],
+// Wave 12 pass 2 (the p1 LAND score: the new north abutment hid this tree's foliage at Mound x 160-180, y 450-470): the sixth tree moved
+// from behind the deck's end (-87.5, -24) to in front of it, 7 m west of the bridge's line and 3 m north of its end (MEASURED: 7.6 m
+// from the outline, 5.8 m from the nearest track centre, on the gardens' ground at rail level), so the abutment stands in its foliage
+export const WAVERLEY_BRIDGE_GARDEN={trees:[[-96,-32,18],[-93.5,-26.5,16],[-99,-23.5,15],[-91.5,-38.5,17],[-89.5,-30.5,15],[-107.7,-11.8,14]] as readonly (readonly [number,number,number])[],
  /** crown radius and depth as shares of the height (CROWN_SPREAD / crownDepth's tree values, a little narrower to clear the roofs) */
  spread:.36,depth:.42,
  /** fix 4 (p2 LAND score: the sixth tree's hashed leaf read olive-khaki, 88,98,46, against the others' dark greens, 21,47,16): a tree's
@@ -692,19 +703,21 @@ function northAbutment(b:Batch,f:Frame,deck:Deck,ground:(x:number,z:number)=>num
  const A=WAVERLEY_BRIDGE_ABUTMENT,E=WAVERLEY_BRIDGE_END,W=WAVERLEY_BRIDGE,y0=deck(f.at(0,.5)),reach=.24+E.proud,w=f.width(0);
  const s1=-A.gap,s2=-A.gap-A.length,band=(sa:number,sb:number)=>bridgeBand(f,sa,sb,.5,-w/2-reach,w/2+reach);
  const lowOver=(r:Pt[])=>{let m=Infinity;for(const p of r)for(const q of r)m=Math.min(m,ground((p[0]+q[0])/2,(p[1]+q[1])/2));return m;};
- const foot=lowOver(band(s2,s1))-.3,from=b.count;
- const coursed=(ring:Pt[],lo:number,hi:number)=>{for(let y=lo,i=0;y<hi;y+=E.course,i++)bridgePrism(b,ring,()=>y,()=>Math.min(y+E.course,hi),C(A.stone[i%2]!));};
- coursed(band(s1,0),end.low,y0-.02);// the lintel over the track
- coursed(band(s2,s1),foot,y0-.02);// the abutment
+ const foot=lowOver(band(s2-A.batter-A.plinth[1],s1))-.3,from=b.count,string=y0-A.string[0];
+ // the abutment's ring at height y: its west and north faces battered, `batter` m further out at the foot than under the string course
+ const at=(y:number,k=0)=>{const e=A.batter*Math.max(0,Math.min(1,(string-y)/(string-foot)))+k;return bridgeBand(f,s2-e,s1,.5,-w/2-reach-e,w/2+reach);};
+ const courses=(lo:number,hi:number,ring:(y:number)=>Pt[])=>{for(let y=lo,i=0;y<hi-1e-6;y+=A.course,i++){const y1=Math.min(y+A.course,hi);bridgePrism(b,ring((y+y1)/2),()=>y,()=>y1,C(A.stone[i%2]!));}};
+ courses(end.low,y0-.02,()=>band(s1,0));// the lintel over the track, plain coursed
+ bridgePrism(b,at(foot,A.plinth[1]),()=>foot,()=>foot+A.plinth[0],C(A.plinthColour));// the plinth, proud of the battered foot
+ courses(foot+A.plinth[0],string-A.string[1],y=>at(y));// the battered courses
+ bridgePrism(b,at(string,A.string[2]),()=>string-A.string[1],()=>string,C(BRIDGE_COLOURS.coping));// the string course
+ courses(string,y0-.02,()=>at(string));// the last courses under the road
  // the road over them, level with the deck's end, and solid parapets with the bridge's coping on both edges
  {const q=band(s2,0).map(p=>[p[0],y0-.02,p[1]] as V3);b.poly([q[0],q[3],q[2],q[1]],undefined,{facing:[0,1,0],color:C(A.road)});}
  for(const side of [0,1]){const sign=side?1:-1,o=(k:number)=>sign*(reach-k);
   bridgePrism(b,bridgeBand(f,s2,0,side,o(.3),o(0)),()=>y0-.02,()=>y0+W.parapet-W.coping,C(BRIDGE_COLOURS.balustrade));
   bridgePrism(b,bridgeBand(f,s2,0,side,o(.34),o(-.04)),()=>y0+W.parapet-W.coping,()=>y0+W.parapet,C(BRIDGE_COLOURS.coping));}
  leanOut(b,from,outwardOf(f,0),W.lean.stone);
- // the bed joints on the west face, 6 mm proud
- const out=outwardOf(f,0),face=(s:number,y:number):V3=>{const [x,z]=f.at(s,-(reach+.006)/f.width(0));return [x,y,z];};
- for(let y=foot+E.course;y<y0-.1;y+=E.course){const sb=y>end.low?0:s1;b.poly([face(s2,y-E.joint/2),face(sb,y-E.joint/2),face(sb,y+E.joint/2),face(s2,y+E.joint/2)],undefined,{facing:out,color:C(E.jointColour)});}
  return {lintel:[s1,0] as const,abutment:[s2,s1] as const,foot,top:y0};
 }
 
