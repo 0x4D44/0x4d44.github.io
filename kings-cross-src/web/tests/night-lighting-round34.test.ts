@@ -183,7 +183,9 @@ test('the changed night program reaches only Balmoral glazing and facade stone a
   // and re-pinned (Waverley wave 10, F6 frontage baseline 9ae434f3: balmoralWeathering adds the honey-to-weathered-red tone field and the
   // cornice-shadow soot, in this night variant too, outside the room and stone code; before it, f8c23b59)
   // Wave 10 pass 2 (the LAND score's defects): the cornice soot's noise and streaks, in this variant too; pass-1 value 190466a5
-  assert.equal(sha(source.replace(roomCode, '').replace(stoneCode, '')), '86b66d73f0a80b2c1e0d99a513ba4b3211caf72cf02a8269470a6ab2c4462c45');
+  // and re-pinned (Waverley wave 12, F6 frontage baseline 90b121cd: balmoralWeathering's grey-buff weathering field, in this night variant
+  // too, outside the room and stone code; before it, 86b66d73)
+  assert.equal(sha(source.replace(roomCode, '').replace(stoneCode, '')), 'a41d315774d820835285754814b3ce25b13db5bfbdcbb1af2e50616d201c0ec9');
   const sample = rooms(source);
   assert.deepEqual(sample(54, 21.3, .78), [0,0,0]);
   assert.deepEqual(sample(54, 23.0), [0,0,0]);
