@@ -125,7 +125,7 @@ export const CASTLE_CRAG={box:[-760,-520,270,448],edgeDrop:4,height:24,jitter:8,
   *  the tone, `joint` either way in 2 m vertical strips (the jointing), the ledge rows `scrub` of the time the scrub green; a run of
   *  fewer than `minRun` sections is left out, and each run's ends close down onto the ground. ASSUMED, after R-wv3-a. Wave 5: scrub on
  *  0.35 of the up-facing ledge cells (was 0.12, on the top row only; see jointTilt). */
- rough:.7,tones:['#454842','#4c4f48','#52554d','#585a52','#4a4c44','#50534a'] as const,scrubTone:'#363d2c',face:.95,joint:.25,scrub:.2,minRun:3,
+ rough:.7,tones:['#454842','#4c4f48','#52554d','#585a52','#4a4c44','#50534a'] as const,scrubTone:'#363d2c',face:.8,joint:.25,scrub:.2,minRun:3,
  /** wave 3 round 2 (scorer: the taller faces read as smooth dark-green slabs beside the textured slope, green caps on their tops, and as
   *  flat pale stage flats at night): the ground's own crag tones (ROCK_TONES, waverley-city-ground.ts), so the faces match the painted
   *  rock round them; `fall` darker per profile row down the face; vertex normals turned up to `bump` by a hash of their place, so the
@@ -168,9 +168,12 @@ export const CASTLE_CRAG={box:[-760,-520,270,448],edgeDrop:4,height:24,jitter:8,
  /** each run's closing end is pressed into the ground `endTaper` m on. (Pass 3 tried 9 m, and no crag under runs under 20 m, for the
   *  scorer's dark box at x 552-602, y 383-470: both pushed rock off the precinct or under its tested face area, and the box, the crag
   *  under curtain way index 19, stayed.) */
- endTaper:3} as const;
-// (wave 7: `face` .8 to .95: the north faces stand in shade at the frozen view, where the stepped blocks' light and shade read only a
-// step paler; R-wv3-a's rock is dark grey, not near-black. ASSUMED.)
+ endTaper:3,
+ /** landing fix (scorer: scrub beads evenly spaced along the right cliff's skyline, lit green dots at night): Castle clumps only from
+  *  profile row `clumpFromRow` down (the step ledges under the rim), none on the rim or the ledge behind it. ASSUMED. */
+ clumpFromRow:3} as const;
+// (wave 7 tried `face` .95; the landing scorer found the paler face exposed the slabs' seams and edges that BASE's dark face hid: back
+// to .8.)
 /** Wave 6 (city baseline, C1 1st gap two waves running: the crag "large smooth slabs with visible facet edges", where R-wv3-a shows
  *  jointed dark rock with ledges and scrub tufts): both crags wear a jointed-rock map over their vertex tones, in metres (u along the
  *  run, v the height), one `size` m square tile of `px` texels. Columns `col` m wide (by hash) split by vertical joints `joint` m wide,
@@ -228,7 +231,7 @@ export function cragJointTexture():THREE.DataTexture{
 export let cragMapScale=1;
 type CragForm={box:readonly number[];edgeDrop:number;height:number;jitter:number;ledgeFall:number;lean:number;sink:number;reach:number;floor:number;
  rough:number;tones:readonly string[];scrubTone:string;face:number;joint:number;scrub:number;minRun:number;fall:number;bump:number;scrubRows:number;scrubUp:number;band:number;lift:number;footRows:number;footTone:string;jitterWave:number;jointTilt:number;crisp:boolean;stripWidths:readonly number[];blend:number;endShade:number;
- steps:number;stepLean:number;stepLedge:number;stepJut:number;minLedge:number;block:number;recess:number;clumps:number;faceClumps:number;clumpR:readonly number[];clumpTones:readonly string[];facet:number;rimStep:number;endTaper:number};
+ steps:number;stepLean:number;stepLedge:number;stepJut:number;minLedge:number;block:number;recess:number;clumps:number;faceClumps:number;clumpR:readonly number[];clumpTones:readonly string[];facet:number;rimStep:number;endTaper:number;clumpFromRow:number};
 /** ASSUMED Salisbury-style crag under the Governor's House (wave 3, R-wv3-d, -d2: the Calton Craigs' dark red-brown andesite under the
  *  Old Calton Jail, a broken top and dense scrub on its ledges, where the 16 m DTM draws a smooth 50 degree brown ramp). The CASTLE_CRAG
  *  section along the crest line: each `step` m from x `from` to `to`, the crest the last point south of `north` (z) before the ground
@@ -237,7 +240,7 @@ export const CALTON_CRAG={...CASTLE_CRAG,box:[262,356,-160,-100],
  /** wave 7 (city baseline, C4 1st gap: "olive terraces with hard boundaries", where R-wv3-d2 shows red-brown rock mostly under dense
   *  scrub and trees): two stepped blocks (CASTLE_CRAG.steps) and scrub clumps on `clumps` of the up-facing cells and `faceClumps` of
   *  the steep ones, so the bushes break every ledge's edge and much of the face. ASSUMED, after R-wv3-d2. */
- steps:3,stepJut:.8,block:6,recess:1.2,clumps:.55,faceClumps:.2,clumpR:[2.5,8],facet:.3,rimStep:1,
+ steps:3,stepJut:.8,block:6,recess:1.2,clumpFromRow:0,clumps:.55,faceClumps:.2,clumpR:[2.5,8],facet:.3,rimStep:1,
  /** pass 2 (lead, d2: "uniform dark-green blobs"; R-wv3-d2's scrub varies from dark holly to yellow-green and gorse-olive, the
   *  red-brown rock showing between): fewer clumps, of a wider size range, in a wider range of greens. ASSUMED. */
  clumpTones:['#2e4220','#4f6a2a','#2a3a1e','#67792f','#3d5424','#5a5e2c','#22301a'] as const,from:264,to:354,step:3,north:-160,height:12,jitter:7,reach:24,floor:2,ledgeFall:.4,
@@ -568,7 +571,7 @@ function grid(b:Batch,G:V3[][],o:Pt,C:CragForm,scrub?:Batch):void{
   const at=([a,d]:[number,number]):[number,number,number]=>C.crisp?(a<i?prev:col):colour(strip[Math.max(1,a)],a,d+1,N[a][d][1]);
   for(const t of [[0,1,2],[0,2,3]]){const c=t.map(j=>q[j]);b.poly(c.map(([a,d])=>G[a][d]),c.map(([a,d])=>[U[a],V[a][d]] as [number,number]),{normals:c.map(nrm),colors:c.map(at)});}
   // wave 7: a scrub clump on some up-facing cells (and a few steep ones), off the run's two closing ends and the foot rows
-  if(scrub&&i>1&&i<I-1&&k-1<K-1-C.footRows){const m=q.map(([a,d])=>G[a][d]),c:V3=[(m[0][0]+m[1][0]+m[2][0]+m[3][0])/4,(m[0][1]+m[1][1]+m[2][1]+m[3][1])/4,(m[0][2]+m[1][2]+m[2][2]+m[3][2])/4];
+  if(scrub&&i>1&&i<I-1&&k-1<K-1-C.footRows&&k-1>=C.clumpFromRow){const m=q.map(([a,d])=>G[a][d]),c:V3=[(m[0][0]+m[1][0]+m[2][0]+m[3][0])/4,(m[0][1]+m[1][1]+m[2][1]+m[3][1])/4,(m[0][2]+m[1][2]+m[2][2]+m[3][2])/4];
    const hsh=(s:number)=>cragHash(Math.round(c[0]*4),Math.round(c[2]*4),s);
    // pass 3 (scorer: "an evenly spaced grid of blob[s]"): each clump at a random point in its cell (bilinear), not the cell's centre
    const fu=hsh(67),fv=hsh(68),lerp=(a:V3,b:V3,t:number):V3=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t],at=lerp(lerp(m[0],m[1],fu),lerp(m[3],m[2],fu),fv);

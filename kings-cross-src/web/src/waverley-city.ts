@@ -12,7 +12,7 @@ import {centre,fillSurface,meshAdder,walls} from './waverley-mesh.ts';
 import {cityHeight,tinyBlock} from './waverley-city-heights.ts';
 import {roofPlan,roofSurface,roofPeak,withCreases,chimney,dormer,rectangleOf,crowSteps} from './waverley-city-roofs.ts';
 import type {RoofVariety} from './waverley-city-roofs.ts';
-import {buildWaverleyCityGround,Footprints,LANDUSE,slopeOf,CITY_HAZE_GLSL} from './waverley-city-ground.ts';
+import {buildWaverleyCityGround,Footprints,LANDUSE,slopeOf,CITY_HAZE_GLSL,ROCK_TONES} from './waverley-city-ground.ts';
 export {CITY_HAZE,cityHazeGrade} from './waverley-city-ground.ts';
 import {Streets,shopBand,shopTexture} from './waverley-city-shops.ts';
 import {CRAG_JOINTS,caltonCrag,nelsonMonument,nationalColumns,castleWalls,obelisk,stGilesCrown,governorsHouse,stoneShell,stonePyramid,crocketedPinnacle,scottArches,scottStatue,MONUMENT_OMIT_IDS,GOVERNORS_HOUSE,CASTLE_CRAG,NATIONAL_FORM,cragJointTexture,cragMapScale} from './waverley-city-monuments.ts';
@@ -134,11 +134,14 @@ export const HOLYROOD_AIR={x0:860,z0:380,edge:60,depth:PARK_AIR.depth} as const;
  *  way to the crags' own jointed-rock map (CRAG_JOINTS), projected on whichever vertical plane the face turns to most (x-y or z-y), in
  *  the crag's mean tone (CASTLE_CRAG.tones, at its face share), so the rock between the drawn slabs is one material with them. ASSUMED.
  *  First capture: the box's hard edge cut a dark arch across the north face (z 270) and the 24 m tile read as a grid: the zone eases
- *  out over `edge` m beyond the box and the map's contrast is `contrast` of its own. */
-export const CASTLE_ROCK_FACE={from:.75,to:.5,edge:30,contrast:.6} as const;
+ *  out over `edge` m beyond the box and the map's contrast is `contrast` of its own.
+ *  Landing fix (scorer: the face "a lighter, even grey with a regular joint grid" that exposed the slabs' seams BASE's dark face hid,
+ *  the lattice reading as masonry): the tone the ground's own dark grey-brown rock paint (ROCK_TONES, mean) at `tone`, the map at
+ *  `contrast` .3. */
+export const CASTLE_ROCK_FACE={from:.75,to:.5,edge:30,contrast:.3,tone:.75} as const;
 export function castleRockFace<M extends THREE.Material>(m:M):M{
  const before=m.onBeforeCompile,key=m.customProgramCacheKey(),[x0,x1,z0,z1]=CASTLE_CRAG.box.map(v=>v.toFixed(1)),F=CASTLE_ROCK_FACE;
- const lin=(c:number)=>Math.pow(c/255,2.2),tone=CASTLE_CRAG.tones.map(h=>{const v=parseInt(h.slice(1),16);return [lin((v>>16)&255),lin((v>>8)&255),lin(v&255)];}).reduce((a,c)=>a.map((x,i)=>x+c[i]/CASTLE_CRAG.tones.length),[0,0,0]).map(v=>v*CASTLE_CRAG.face);
+ const lin=(c:number)=>Math.pow(c/255,2.2),tone=ROCK_TONES.map(h=>{const v=parseInt(h.slice(1),16);return [lin((v>>16)&255),lin((v>>8)&255),lin(v&255)];}).reduce((a,c)=>a.map((x,i)=>x+c[i]/ROCK_TONES.length),[0,0,0]).map(v=>v*CASTLE_ROCK_FACE.tone);
  const rock=cragJointTexture(),size=(1/CRAG_JOINTS.size).toFixed(5);
  m.onBeforeCompile=(sh,r)=>{before.call(m,sh,r);sh.uniforms.castleRockMap={value:rock};
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vCastleRockW;\nvarying vec3 vCastleRockN;')
