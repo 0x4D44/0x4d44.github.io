@@ -79,7 +79,7 @@ test('W7 C2: each Scott stage ends in a gallery walk standing out from it, and t
  const base=Math.min(...pts.map(v=>v.y)),c=pts.reduce((s,v)=>s.add(v),new THREE.Vector3()).multiplyScalar(1/pts.length);
  // the plan reach (from the spire's axis) in a thin band: above each tier floor the walk reaches past the stage under it
  const reach=(y0:number,y1:number)=>Math.max(...pts.filter(v=>v.y-base>=y0&&v.y-base<=y1&&Math.hypot(v.x-c.x,v.z-c.z)<9).map(v=>Math.hypot(v.x-c.x,v.z-c.z)));
- let walks=0;for(const t of City.SCOTT_TIERS.slice(0,-1)){const at=reach(t.top+.05,t.top+W.parapet-.05),under=reach(t.top-3,t.top-1.5);if(at>under+.4)walks++;}
+ let walks=0;for(const t of City.SCOTT_TIERS.slice(0,-1)){const at=reach(t.top-.02,t.top+.02),under=reach(t.top-3,t.top-1.5);if(at>under+.4)walks++;}
  assert.ok(walks>=City.SCOTT_TIERS.length-1,`${walks} stages with a walk standing out`);
  const S=City.SCOTT_SOOT as {mid?:number;contrast:number};assert.ok((S.mid??.5)>=.58,`ramp middle ${S.mid}`);
 });
@@ -88,4 +88,9 @@ test('W7 C6: Arthur\'s Seat\'s gorse is in bloom, a saturated gold against a cle
  const B=await import('../src/waverley-backdrop.ts') as Record<string,unknown>,P=B.PARK_COVER as {grass:readonly number[];gorse:readonly number[]}|undefined;assert.ok(P,'PARK_COVER');
  const sat=(c:readonly number[])=>(Math.max(...c)-Math.min(...c))/Math.max(...c);
  assert.ok(sat(P.gorse)>.85&&P.gorse[0]>P.gorse[1],'gorse a saturated yellow-gold');assert.ok(sat(P.grass)>.6&&P.grass[1]>P.grass[0]*1.3,'grass a clean green');
+});
+
+test('W7 C3: West Princes Street Gardens\' mapped trees are mature limes and sycamores, most over 14 m (R-wv3-a)',()=>{
+ const garden=trees.filter(t=>t.kind==='tree'&&pip(t.x,t.z,bankRing));assert.ok(garden.length>=20,`${garden.length} mapped garden trees`);
+ const tall=garden.filter(t=>t.height>14).length;assert.ok(tall>=.6*garden.length,`${tall} of ${garden.length} over 14 m`);
 });

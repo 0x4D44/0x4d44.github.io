@@ -196,6 +196,10 @@ export const GARDEN_BANK={at:[-520,150] as Pt,step:8.5,minSlope:16,pathClear:4.5
 /** W7 C3 (scorer, wave 6: "no shrub band" from the castle view; the 2-2.8 m bushes, 1-1.4 m crowns every 4.5 m with a third left out,
  *  vanished at 100-200 m): rhododendron and laurel grow broad, 2.4-3.4 m high and wider than high (`spread` 0.75), set closer (`step` 3.6 m)
  *  with fewer gaps (0.15), so the crowns meet in one low band. ASSUMED. */
+/** W7 C3 (R-wv3-a: the gardens' mapped specimen trees are mature limes and sycamores standing 15-20 m over the lawns, where TREE_SIZE.tree
+ *  drew the castle view's near crowns 8-14 m): a broadleaved mapped tree untagged for height in West Princes Street Gardens' lawn ring is
+ *  this tall. ASSUMED. */
+export const GARDEN_TREE:[number,number]=[12,20];
 export const SHRUB_BAND={step:3.6,off:3.2,rise:.2,level:.05,gaps:.15,size:[2.4,3.4] as [number,number],spread:.75} as const;
 export const crownDepth=(kind:'tree'|'wood'|'scrub')=>kind==='tree'?.42:.4;
 /** Ground slope in degrees from central differences over 2 m. */
@@ -222,7 +226,9 @@ export function placeTrees(ground:Pick<Terrain,'heightAt'>,footprints:Footprints
   const t:Tree={x,z,y,height,crown,kind};if(kind!=='tree'&&woodland.keep&&!woodland.keep(t))return;
   out.push(t);
  };
- LANDUSE.trees.forEach(([x,z],i)=>{const tag=LANDUSE.treeTags.get(i);take(x,z,'tree',TREE_SIZE.tree,tag?.needle?TREE_SIZE.needleSpread:CROWN_SPREAD.tree,tag?.height);});
+ // W7 C3: a mapped tree in West Princes Street Gardens (GARDEN_BANK's lawn ring) is a mature park lime or sycamore (GARDEN_TREE)
+ const garden=LANDUSE===WAVERLEY_LANDUSE?LANDUSE.areas.grass.filter(rs=>pip(...GARDEN_BANK.at,rs[0])):[];
+ LANDUSE.trees.forEach(([x,z],i)=>{const tag=LANDUSE.treeTags.get(i),inGarden=!tag?.needle&&garden.some(rs=>pip(x,z,rs[0]));take(x,z,'tree',inGarden?GARDEN_TREE:TREE_SIZE.tree,tag?.needle?TREE_SIZE.needleSpread:CROWN_SPREAD.tree,tag?.height);});
  // woods and scrub: a jittered lattice with gaps (a quarter of the cells left open), so a bank reads as clumps, not a grid of dots
  const fill=(rings:Ring[][],step:number,gaps:number,put:(x:number,z:number)=>void)=>{for(const rs of rings){const [o,...holes]=rs;let ax=Infinity,bx=-Infinity,az=Infinity,bz=-Infinity;for(const [x,z]of o){ax=Math.min(ax,x);bx=Math.max(bx,x);az=Math.min(az,z);bz=Math.max(bz,z);}
   for(let gx=Math.ceil(ax/step)*step;gx<bx;gx+=step)for(let gz=Math.ceil(az/step)*step;gz<bz;gz+=step){if(hash(gx,gz,9)<gaps)continue;const x=gx+(hash(gx,gz,2)-.5)*step*.9,z=gz+(hash(gx,gz,3)-.5)*step*.9;if(pip(x,z,o)&&!holes.some(h=>pip(x,z,h)))put(x,z);}}};

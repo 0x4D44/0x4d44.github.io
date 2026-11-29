@@ -7,7 +7,7 @@ import type {Pt} from '../../core/geo.ts';
 import {buildWaverleyScene} from '../src/waverley-scene.ts';
 import {roofPlan,dormer,DORMER} from '../src/waverley-city-roofs.ts';
 import {Streets,shopBand,SHOP_BAND,SHOP_STREETS} from '../src/waverley-city-shops.ts';
-import {LANDUSE,Footprints,placeTrees,TREE_SIZE,CROWN_SPREAD,roadColour,GROUND_COLOURS,slopeOf,GARDEN_BANK,SHRUB_BAND} from '../src/waverley-city-ground.ts';
+import {LANDUSE,Footprints,placeTrees,TREE_SIZE,CROWN_SPREAD,roadColour,GROUND_COLOURS,slopeOf,GARDEN_BANK,SHRUB_BAND,GARDEN_TREE} from '../src/waverley-city-ground.ts';
 import {stoneShell,OBELISK,OBELISK_FORM,ST_GILES} from '../src/waverley-city-monuments.ts';
 import {buildWaverleyCityLandmarks,SCOTT_GALLERY,SCOTT_TIERS} from '../src/waverley-city.ts';
 import {Batch} from '../src/materials.ts';
@@ -47,12 +47,12 @@ test('trees are held to their species size: scrub 1.2-2.8 m, every crown within 
  try{
   const trees=placeTrees(scene.terrain,new Footprints([...data.buildings,...data.roofs].map(b=>b.outer)));
   // W7 re-pin (deliberate, same tolerance): West Princes Street Gardens' castle bank (GARDEN_BANK's lawn ring) is held to its own sizes,
-  // the bank's limes and sycamores (GARDEN_BANK.size, .spread) and its rhododendron and laurel band (SHRUB_BAND.size, .spread), not
+  // the bank's limes and sycamores (GARDEN_BANK.size, .spread; the mapped ones GARDEN_TREE) and its rhododendron and laurel band (SHRUB_BAND.size, .spread), not
   // woodland's and gorse's (R-wv3-a; the scorer's "small same-sized blobs" and "no shrub band"). Everywhere else is held as before.
   const pipT=(x:number,z:number,p:readonly (readonly number[])[])=>{let y=false;for(let i=0,j=p.length-1;i<p.length;j=i++)if((p[i][1]>z)!==(p[j][1]>z)&&x<(p[j][0]-p[i][0])*(z-p[i][1])/(p[j][1]-p[i][1])+p[i][0])y=!y;return y;};
-  const bankRing=LANDUSE.areas.grass.find(rs=>pipT(...GARDEN_BANK.at,rs[0]))![0],onBank=(t:{x:number;z:number;kind:string})=>t.kind!=='tree'&&pipT(t.x,t.z,bankRing);
-  for(const t of trees){const bank=onBank(t),[lo,hi]=t.kind==='scrub'?(bank?[TREE_SIZE.scrub[0],SHRUB_BAND.size[1]]:TREE_SIZE.scrub):t.kind==='wood'?[TREE_SIZE.scrubTree[0],bank?Math.max(TREE_SIZE.wood[1],GARDEN_BANK.size[1]):TREE_SIZE.wood[1]]:[0,TREE_SIZE.tree[1]];
-   const spread=bank?Math.max(CROWN_SPREAD[t.kind],t.kind==='scrub'?SHRUB_BAND.spread:GARDEN_BANK.spread):CROWN_SPREAD[t.kind];
+  const bankRing=LANDUSE.areas.grass.find(rs=>pipT(...GARDEN_BANK.at,rs[0]))![0],onBank=(t:{x:number;z:number;kind:string})=>pipT(t.x,t.z,bankRing);
+  for(const t of trees){const bank=onBank(t),[lo,hi]=t.kind==='scrub'?(bank?[TREE_SIZE.scrub[0],SHRUB_BAND.size[1]]:TREE_SIZE.scrub):t.kind==='wood'?[TREE_SIZE.scrubTree[0],bank?Math.max(TREE_SIZE.wood[1],GARDEN_BANK.size[1]):TREE_SIZE.wood[1]]:[0,bank?GARDEN_TREE[1]:TREE_SIZE.tree[1]];
+   const spread=bank&&t.kind!=='tree'?Math.max(CROWN_SPREAD[t.kind],t.kind==='scrub'?SHRUB_BAND.spread:GARDEN_BANK.spread):CROWN_SPREAD[t.kind];
    assert.ok(t.height>=lo-1e-9&&t.height<=hi+1e-9,`${t.kind} ${t.height.toFixed(1)} m`);assert.ok(t.crown<=t.height*spread+1e-9);}
   // gorse, broom and hawthorn scrub: literal limits, so a retune of TREE_SIZE has to come here with its reason
   assert.ok(trees.filter(t=>t.kind==='scrub'&&!onBank(t)).every(t=>t.height<=2.8+1e-9&&t.crown<=1.4+1e-9),'no scrub over 2.8 m tall or 1.4 m in crown radius');
