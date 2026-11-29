@@ -1,0 +1,89 @@
+// Wave 11, station roof (station baseline 50760dd3, S1 and S2 "what blocks 9"): the gable screens' night tone, rivets on the lattice
+// flats, quieter cassettes by day, an even roof glow along the bay at night, and the arcade's mouldings in relief.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import * as THREE from 'three';
+import {unpackWaverleyScene} from '../../core/waverley-data.ts';
+import {buildWaverleyStation,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_STATION_ROOF_ID,waverleyStationRoof} from '../src/waverley-station.ts';
+import {addIronProfile,waverleyRailPieces,WAVERLEY_W11_WEB_RIVETS} from '../src/waverley-station-structure.ts';
+import {addGableFaces,gableWallBatches,WAVERLEY_GABLE_WALL,WAVERLEY_ROOF_W10_GLASS,WAVERLEY_W11_ARCADE_RELIEF} from '../src/waverley-roof.ts';
+import * as night from '../src/waverley-night.ts';
+
+const json=(name:string)=>JSON.parse(readFileSync(new URL(`../src/data/${name}`,import.meta.url),'utf8')),data=unpackWaverleyScene(json('waverley-scene.json'));
+const luma=(c:readonly number[])=>.2126*c[0]!+.7152*c[1]!+.0722*c[2]!;
+const srgb=(l:number)=>255*(l<=.0031308?12.92*l:1.055*l**(1/2.4)-.055);
+const compile=(m:THREE.Material)=>{const t={vertexShader:THREE.ShaderLib.lambert.vertexShader,fragmentShader:THREE.ShaderLib.lambert.fragmentShader,uniforms:{}} as unknown as THREE.WebGLProgramParametersWithUniforms;
+ m.onBeforeCompile(t,{} as THREE.WebGLRenderer);return t;};
+
+test('W11 S2: after dark the whole gable screen (glass and bars) takes the glazing\'s night tone; by day nothing changes',()=>{
+ // Main 50760dd3's capture, wv-roof-underside night (MEASURED, linear): the screen x 870-890 / y 165-190 against the glazing x 822-832.
+ const screen=[.0188,.0235,.0327],glazing=[.0126,.0143,.0152],T=night.WAVERLEY_GABLE_NIGHT_TONE;
+ for(let i=0;i<3;i++)assert.ok(Math.abs(srgb(screen[i]!*T[i]!)-srgb(glazing[i]!))<=3,`channel ${i}: ${srgb(screen[i]!*T[i]!).toFixed(1)} against ${srgb(glazing[i]!).toFixed(1)}`);
+ const day=new THREE.MeshLambertMaterial();addGableFaces(day);assert.doesNotMatch(compile(day).fragmentShader,/gableNightTone/,'the day program has none of it');
+ const scene=new THREE.Scene(),m=new THREE.MeshLambertMaterial();addGableFaces(m);const mesh=new THREE.Mesh(new THREE.BufferGeometry(),m);mesh.name='waverley-gable-cladding';scene.add(mesh);
+ const glow=night.createWaverleyGlow(scene);glow.setLevel(1);
+ try{
+  const fs=compile(m).fragmentShader;
+  assert.match(fs,/vec3 gableNightTone = mix\(vec3\(1\.0\),vec3\([^;]*\),uStationLampLevel\*gableIn\);/,'the screen face, bars included, by the lamp level');
+  assert.match(fs,/diffuseColor\.rgb \*= gableNightTone;\s*totalEmissiveRadiance \*= gableNightTone;/,'its lamp-lit diffuse and its glow');
+  assert.match(fs,/#define WAVERLEY_GABLE_GLASS_NIGHT \(uStationLampLevel\*vec3\([^\n]*\)\*vec3\(/,'and the glass light');
+  assert.ok(fs.indexOf('diffuseColor.rgb *= gableNightTone')<fs.indexOf('// waverley-gable-sky-begin'),'before the lights read the diffuse');
+ }finally{glow.dispose();}
+});
+
+test('W11 S2: the lattice girders\' flats carry a rivet row down their middle (shader only, no triangles)',()=>{
+ const flat={rangeUnder:()=>({min:0,max:0,mean:0})},built=buildWaverleyStation(data,flat as never);
+ try{
+  const iron=built.roof.getObjectByName('waverley-roof-ironwork') as THREE.Mesh,uv=iron.geometry.getAttribute('uv');
+  let flats=0;for(let i=0;i<uv.count;i++)if(Math.floor(uv.getY(i))===WAVERLEY_W11_WEB_RIVETS.cls)flats++;
+  assert.ok(flats>1000,`${flats} lattice-flat vertices`);
+ }finally{built.dispose();}
+ const m=new THREE.MeshLambertMaterial();addIronProfile(m);const fs=compile(m).fragmentShader;
+ const branch=fs.split(`ironCls > ${(WAVERLEY_W11_WEB_RIVETS.cls-.5).toFixed(4)}`)[1]!.split('} else if')[0]!;
+ assert.match(branch,/flatAcross = abs\(ironF-0\.5\)\*/);assert.match(branch,/ironK = flatRivetK;/);
+});
+
+test('W11 S1: by day the panes a tenth darker than wave 10\'s and the bars under them, so the slopes read near-uniform',()=>{
+ const W=WAVERLEY_ROOF_W10_GLASS;
+ assert.ok(luma(W.tint)<=.91*luma([.6,.64,.73]),'darker panes');assert.ok(W.bar<luma(W.tint)*1.2,'bars no brighter than the glass\'s light');
+});
+
+test('W11 S1 night: the glazing from above takes the light averaged along the bay, so two pendant rows 11 m apart read as one band',()=>{
+ // Two lamps on one slope's line, 11 m apart in z (the pendant rows under a slope, platformLampHeads).
+ const scene=new THREE.Scene(),group=new THREE.Group();group.name='waverley-roof';group.userData.platformLampHeads=[60,7,20,60,7,31];scene.add(group);
+ const top=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshLambertMaterial());top.name='waverley-mapped-roofs';group.add(top);
+ const glow=night.createWaverleyGlow(scene);glow.setLevel(1);
+ try{
+  const t=compile(top.material),u=t.uniforms as Record<string,THREE.IUniform>,map=u.uWaverleyRoofLight!.value as THREE.DataTexture,rect=u.uWaverleyRoofRect!.value as THREE.Vector4;
+  const {data:cells,width,height}=map.image as {data:Uint8Array;width:number;height:number};
+  const raw=(x:number,z:number)=>cells[Math.max(0,Math.min(height-1,Math.floor(z-rect.y)))*width+Math.floor(x-rect.x)]!/255;
+  const S=night.WAVERLEY_ROOF_BAY_SPREAD,bay=(x:number,z:number)=>[-3,-2,-1,0,1,2,3].reduce((a,k)=>a+(4-Math.abs(k))*raw(x,z+k*S/3),0)/16;
+  // Raw, the gap between the pools is well under them; along the bay it is within a fifth of them, and the band still falls off at its ends.
+  assert.ok(raw(60,25.5)<.6*raw(60,20),`raw: gap ${raw(60,25.5)} against pool ${raw(60,20)}`);
+  assert.ok(bay(60,25.5)>.8*bay(60,20),`along the bay: gap ${bay(60,25.5)} against pool ${bay(60,20)}`);
+  assert.ok(bay(60,45)<.3*bay(60,25.5),'falling off past the rows');
+  const src=t.fragmentShader.split('// waverley-roof-transmission-begin')[1]!;
+  assert.equal(src.split('texture2D(uWaverleyRoofLight').length-1,8,'the raw sample and seven along the bay');
+  assert.match(src,new RegExp(`roofLightUv\\+vec2\\(0\\.0,${S.toFixed(3)}\\*uWaverleyRoofRect\\.w\\)`),'reaching the spread along z');
+  assert.match(src,/interiorLight = mix\(interiorLight,roofBayLight\/16\.0,roofBayShare\);/);
+ }finally{glow.dispose();}
+});
+
+test('W11 S1: the arcade\'s pilasters, springing blocks, sill course and cornice stand proud of the wall\'s outer face, inside the roof rails\' draw',()=>{
+ const r=data.roofs.find(q=>q.id===WAVERLEY_STATION_ROOF_ID)!,outer=waverleyStationRoof(r)!.outer,R=WAVERLEY_W11_ARCADE_RELIEF,W=WAVERLEY_GABLE_WALL;
+ const {wall,relief}=gableWallBatches(outer,waverleyRailPieces(data),WAVERLEY_ROOF_CUTOUTS);
+ assert.ok(relief.triangles>500&&relief.triangles<3000,`${relief.triangles} relief triangles`);
+ const ys=new Set<number>();for(let i=1;i<relief.positions.length;i+=3)ys.add(+relief.positions[i]!.toFixed(3));
+ for(const y of [R.spring[0],R.spring[1],R.sill[1],R.cornice[0],R.cornice[1]])assert.ok(ys.has(+y.toFixed(3)),`a moulding edge at ${y} m`);
+ assert.ok([...ys].every(y=>y<=W.top),'all under the coping');
+ // Every relief corner lies on or proud of the wall's outer face: no farther from the wall's centreline than out + thick/2 + the deepest projection.
+ const xs=relief.positions.filter((_,i)=>i%3===0),wx=wall.positions.filter((_,i)=>i%3===0);
+ assert.ok(Math.min(...xs)>=Math.min(...wx)-1&&Math.max(...xs)<=Math.max(...wx)+1,'along the wall');
+ const flat={rangeUnder:()=>({min:0,max:0,mean:0})},built=buildWaverleyStation(data,flat as never);
+ try{
+  const rails=built.roof.getObjectByName('waverley-roof-rails') as THREE.Mesh,cols=rails.geometry.getAttribute('color');
+  let stone=0;for(let i=0;i<cols.count;i++)if(Math.abs(cols.getX(i)-R.stone[0])<1e-6&&Math.abs(cols.getZ(i)-R.stone[2])<1e-6)stone++;
+  assert.ok(stone>100,`${stone} pilaster vertices in the rails' draw`);
+ }finally{built.dispose();}
+});

@@ -387,10 +387,11 @@ function bar(batch:Batch,a:V3,b:V3,w:number,h:number,color:Rgb,skip:readonly ('u
  const at=(e:V3,sx:number,sy:number):V3=>[e[0]+side[0]*sx*w/2+up[0]*sy*h/2,e[1]+side[1]*sx*w/2+up[1]*sy*h/2,e[2]+side[2]*sx*w/2+up[2]*sy*h/2];
  const neg=(v:V3):V3=>[-v[0],-v[1],-v[2]];
  // Wave 8 (WAVERLEY_W8_IRON_UV): with `detail`, each face says what part of the section it is, for the ironwork's profile shading.
- const L=Math.hypot(...sub3(b,a)),U=WAVERLEY_W8_IRON_UV,uvOn=shaded!==null&&batch.textured&&kind!=='flat';
+ // Wave 11: a flat's broad faces carry the lattice-web class (WAVERLEY_W11_WEB_RIVETS: a rivet row down its middle); its UV as the others'.
+ const L=Math.hypot(...sub3(b,a)),U=WAVERLEY_W8_IRON_UV,uvOn=shaded!==null&&batch.textured;
  for(const [s0,t0,s1,t1,n]of [[1,-1,1,1,side],[-1,-1,-1,1,neg(side)],[-1,1,1,1,up],[-1,-1,1,-1,neg(up)]] as [number,number,number,number,V3][]){
   if(t0===1&&t1===1&&skip.includes('up')||t0===-1&&t1===-1&&skip.includes('down'))continue;
-  const web=s0===s1,cls=web?U.web:kind==='rivet'&&t0===-1?U.rivet:U.flange,v=(p:number):number=>cls+U.span*(p+1)/2,[p0,p1]=web?[t0,t1]:[s0,s1];
+  const web=s0===s1,cls=kind==='flat'?WAVERLEY_W11_WEB_RIVETS.cls:web?U.web:kind==='rivet'&&t0===-1?U.rivet:U.flange,v=(p:number):number=>cls+U.span*(p+1)/2,[p0,p1]=web?[t0,t1]:[s0,s1];
   batch.poly([at(a,s0,t0),at(b,s0,t0),at(b,s1,t1),at(a,s1,t1)],uvOn?[[0,v(p0)],[L,v(p0)],[L,v(p1)],[0,v(p1)]]:undefined,{facing:n,color:web&&batch===shaded?[color[0]*WAVERLEY_W7_MEMBERS.side,color[1]*WAVERLEY_W7_MEMBERS.side,color[2]*WAVERLEY_W7_MEMBERS.side]:color});
  }
 }
@@ -951,6 +952,12 @@ export const WAVERLEY_W8_IRON_UV={web:2,flange:4,rivet:6,angle:8,span:.98,flange
 // chords look like perforated plate", wv-roof-underside day): each head a small bright dot `dot` m in radius (a third of the ring's 0.045),
 // `lit` x the paint, with no dark core; wave 8's dark rivetRadius core is gone. Webs keep their row (shader only, no triangles).
 export const WAVERLEY_W10_RIVETS={dot:.015,lit:2,fade:[.03,.07] as const} as const;
+/** Wave 11, S2 item 2 (station baseline 50760dd3: "rivets show only as small dots on the chords, none on the webs"; R-wv1-b3 shows dotted
+ *  rows down the lattice flats too): each lattice girder's flats (the diagonals, latticeGirder) carry UV class `cls` on their broad faces,
+ *  and the ironwork's shader puts one row of rivet heads down the middle of each at the chords' pitch (WAVERLEY_W8_IRON_UV rivetPitch;
+ *  WAVERLEY_W10_RIVETS: the same bright dot and fade), across a `width` m face (the flats' 0.08 m depth, WAVERLEY_STRUCTURE latticeDepth).
+ *  Shader only, no triangles. ASSUMED, read off R-wv1-b3. */
+export const WAVERLEY_W11_WEB_RIVETS={cls:10,width:.08} as const;
 export const WAVERLEY_W8_BRACE={drop:.62} as const;
 /** Wave 10, S2 item 2: the second, lower brace layer (structureBatches): `split` panels across each slope's braced run, one diagonal each, alternating into diamonds, `drop` m
  *  under the glazing (square to the slope; under the first layer's 0.62 m with a gap that reads as depth, and over the ties at 7.6 m
@@ -992,6 +999,11 @@ if (vIronUv.y > 1.5) {
     float rivetAcross = min(abs(ironF-${f(U.rivetRows[0])}),abs(ironF-${f(U.rivetRows[1])}))*${f(U.rivetWidth)};
     ${rivet('rivetAcross','rivetK')}
     ironK = rivetK*(1.0-${f(1-U.arrisTone)}*(1.0-smoothstep(${f(U.arris)}-ironW,${f(U.arris)}+ironW,min(ironF,1.0-ironF))));
+  } else if (ironCls > ${f(WAVERLEY_W11_WEB_RIVETS.cls-.5)}) {
+    // wave 11 (WAVERLEY_W11_WEB_RIVETS): a lattice flat's face, one rivet row down its middle
+    float flatAcross = abs(ironF-0.5)*${f(WAVERLEY_W11_WEB_RIVETS.width)};
+    ${rivet('flatAcross','flatRivetK')}
+    ironK = flatRivetK;
   } else if (ironCls > ${f(U.angle-.5)}) {
     float legLit = 1.0-smoothstep(${f(U.legEdge)}-ironW,${f(U.legEdge)}+ironW,ironF);
     ironK = mix(${f(U.legFace)},1.0,legLit);

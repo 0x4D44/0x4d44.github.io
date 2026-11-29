@@ -68,7 +68,7 @@ test('W10 S2: rivet heads are small bright dots with no dark centre, on webs as 
 
 test('W10 S1: by day the cassette panes a darker blue-grey and the bars silver, faded out at night with the sheen',()=>{
  const W=WAVERLEY_ROOF_W10_GLASS;
- assert.ok(luma(W.tint)<.65&&W.tint[2]>W.tint[0]+.1,'darker and bluer');assert.ok(W.bar>1,'silver bars');
+ assert.ok(luma(W.tint)<.65&&W.tint[2]>W.tint[0]+.1,'darker and bluer');assert.ok(W.bar<1,'quiet bars'); // re-pinned wave 11 (deliberately: station baseline 50760dd3, S1 item 1, the lifted bars read as a white tile grid; R-wv1-a2's slopes are near-uniform), was W.bar>1
  const m=new THREE.MeshLambertMaterial();addRoofSheen(m);
  const t={vertexShader:THREE.ShaderLib.lambert.vertexShader,fragmentShader:THREE.ShaderLib.lambert.fragmentShader,uniforms:{}} as unknown as THREE.WebGLProgramParametersWithUniforms;
  m.onBeforeCompile(t,{} as THREE.WebGLRenderer);

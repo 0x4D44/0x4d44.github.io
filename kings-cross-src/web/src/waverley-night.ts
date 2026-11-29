@@ -22,6 +22,13 @@ export const WAVERLEY_UNDERSIDE_NIGHT_GLOW = .1;
 // Fix p2 (fix p1 capture: the gable glass still 51,55,67 against the glazing's 28,31,33 beside it, x 870-890 / 822-832, y 165-190):
 // the paint's glow was the floor (faded above), and the glazing beside it is near neutral at night, so a greyer, darker tone.
 export const WAVERLEY_GABLE_GLASS_NIGHT = [.011, .0125, .0145] as const;
+/** Wave 11 (station baseline 50760dd3, S2 item 1: in wv-roof-underside night the gable screen measured 37,42,49 sRGB, x 870-890 /
+ *  y 165-190, against the glazing beside it 29,32,33, x 822-832; linear .0188,.0235,.0327 against .0126,.0143,.0152, MEASURED on main's
+ *  capture). Wave 10's fix p2 aimed at the glass alone: the lamp-lit pale bars and lattice (over half the screen's light at night, their
+ *  paint glow unfaded and their diffuse at 0.78 of the map) kept the screen light and blue. After dark the whole screen face (glass and
+ *  bars) takes this factor on its diffuse and its glow, the ratio of the two linear tones, so the screen's mean meets the glazing's. Night
+ *  only (scaled by the lamp level, so the day program's output is unchanged). MEASURED ratio. */
+export const WAVERLEY_GABLE_NIGHT_TONE = [.67, .61, .47] as const;
 /** The roof underside's opacity at full night: near opaque, so lit buildings beyond do not show through as shapes. ASSUMED. */
 export const WAVERLEY_UNDERSIDE_NIGHT_OPACITY = .97;
 /** The wall UV is in metres and the stone facade map repeats every 3 by 3.6 m. */
@@ -184,6 +191,11 @@ export const WAVERLEY_ROOF_GLOW_FLOOR = { reach: 16, level: .32 } as const;
  *  with a faint glow (the scorer's ceiling: no slope above ~0.4 luminance; pass 3b: a warm tint read olive, ~102,100,51, so the light stays cool white). ASSUMED, set against that view. */
 /** Wave 10: how far (m) the five North Bridge panes' strip's full-strength glow feathers to WAVERLEY_ROOF_NIGHT_GAIN (was 4, linear). ASSUMED. */
 export const WAVERLEY_ROOF_PANE_FEATHER = 10;
+/** Wave 11 (station baseline 50760dd3, S1 night: "the roof glow at x 560-1000, y 460-580 still forms separate spots. It should be an even
+ *  fall-off along the bay"): the glazing seen from above takes the interior light averaged along the ridges (world z) over +-this many
+ *  m (a triangle kernel, 7 taps), so the two pendant rows under a slope (about 11 m apart in z, MEASURED off platformLampHeads) read as one
+ *  band falling off at its ends, not two pools. Off the five North Bridge panes' strip only (their glints keep the raw map). ASSUMED. */
+export const WAVERLEY_ROOF_BAY_SPREAD = 9;
 /** Wave 10: the north edge (z, m) of the five North Bridge panes' full-strength core: the last pane's far bar (pane [39, 14] ends at 9.0). MEASURED from NORTH_BRIDGE_PANES and the 0.6 m tile. */
 export const WAVERLEY_ROOF_PANE_CORE_Z = 9;
 export const WAVERLEY_ROOF_NIGHT_GAIN = .1; // pass 3b: at 0.4 the near slopes still measured ~193,188,112; the five North Bridge panes' strip keeps full strength (shader)
@@ -480,7 +492,13 @@ if (abs(vStationLampNormal.x) > 0.10 && uStationLampSnow < 1.0) {
   diffuseColor.rgb *= barShade;
   totalEmissiveRadiance *= barShade;
 #endif
+  // Wave 11 (WAVERLEY_ROOF_BAY_SPREAD): the light along the bay (world z, along the ridges) averaged over a triangle kernel, so the
+  // pendant rows' pools merge into one even fall-off; the five North Bridge panes' strip keeps its own sample.
   float interiorLight = texture2D(uWaverleyRoofLight,roofLightUv).r;
+  vec2 roofBayOff = max(vec2(88.8,4.2)-vStationLampWorld.xz,vStationLampWorld.xz-vec2(96.0,${WAVERLEY_ROOF_PANE_CORE_Z.toFixed(1)}));
+  float roofBayShare = smoothstep(2.0,6.0,length(max(roofBayOff,vec2(0.0))));
+  float roofBayLight = ${[-3,-2,-1,0,1,2,3].map(k=>`${(4-Math.abs(k)).toFixed(1)}*texture2D(uWaverleyRoofLight,roofLightUv+vec2(0.0,${(k*WAVERLEY_ROOF_BAY_SPREAD/3).toFixed(3)}*uWaverleyRoofRect.w)).r`).join('\n    +')};
+  interiorLight = mix(interiorLight,roofBayLight/16.0,roofBayShare);
   float pendantGlint = 0.08*smoothstep(0.57,0.92,interiorLight); // wave 7: 0.20 -> 0.08, no hot cream core over each pendant
   vec3 paneLight = vec3(0.93,0.99,1.0)*(0.022+0.32*interiorLight+pendantGlint);
   // Warm the slopes over the pendant rows. Midtones have more headroom
@@ -549,9 +567,14 @@ diffuseColor.a = mix(diffuseColor.a,${WAVERLEY_UNDERSIDE_NIGHT_OPACITY},uStation
   // they take that glazing's own night tone (WAVERLEY_GABLE_GLASS_NIGHT), so both read as one glass. Night variant only.
   patch('waverley-gable-cladding',[.02,.025,.035],'1.0',false,`
 #define WAVERLEY_GABLE_SKY_DAY (1.0-uStationLampLevel)
-#define WAVERLEY_GABLE_GLASS_NIGHT (uStationLampLevel*vec3(${WAVERLEY_GABLE_GLASS_NIGHT.map(glsl).join(',')}))
+#define WAVERLEY_GABLE_GLASS_NIGHT (uStationLampLevel*vec3(${WAVERLEY_GABLE_GLASS_NIGHT.map(glsl).join(',')})*vec3(${WAVERLEY_GABLE_NIGHT_TONE.map(glsl).join(',')}))
 // fix p2: the paint's daylight glow (emissive 0x2a2c2e) fades on the glass as the main glazing's does (WAVERLEY_UNDERSIDE_NIGHT_GLOW)
-totalEmissiveRadiance *= mix(1.0,${WAVERLEY_UNDERSIDE_NIGHT_GLOW},uStationLampLevel*gableGlass);`);
+totalEmissiveRadiance *= mix(1.0,${WAVERLEY_UNDERSIDE_NIGHT_GLOW},uStationLampLevel*gableGlass);
+// wave 11: the whole screen face (bars too) toward the glazing's night tone (WAVERLEY_GABLE_NIGHT_TONE): its diffuse (lit by the lamps
+// after this) and its glow, the glass light added later scaled with them.
+vec3 gableNightTone = mix(vec3(1.0),vec3(${WAVERLEY_GABLE_NIGHT_TONE.map(glsl).join(',')}),uStationLampLevel*gableIn);
+diffuseColor.rgb *= gableNightTone;
+totalEmissiveRadiance *= gableNightTone;`);
   // Wave 7 (structure): the roof ironwork's daylight glow (waverley-station-structure.ts WAVERLEY_W7_IRON_GLOW) falls back at night.
   patch('waverley-roof-ironwork',[0,0,0],'1.0',false,`
 // waverley-iron-night-begin

@@ -363,7 +363,11 @@ export const WAVERLEY_ROOF_SILVER={power:6,gain:.07,near:.55,far:1.4} as const;
  *  at the capture's noon the mirror lobe cannot reach this eye (WAVERLEY_ROOF_SILVER above, N.H ~0.77). ASSUMED tint and bar lift. */
 // Pass 2 (p1 capture: at .55/.6/.7 and 1.12 the slopes read 127-139 sRGB but the bars a hard white grid, solar-panel like, in
 // wv-calton-hill-d2 and wv-waverley-bridge-east): the panes a touch lighter, the bars barely lifted.
-export const WAVERLEY_ROOF_W10_GLASS={glass:[.16,.3] as const,tint:[.6,.64,.73] as const,bar:1.04} as const;
+// Wave 11 (station baseline 50760dd3, S1 item 1: "lighter than a2 ... bright white bars that read as a tile grid; a darker base (about
+// 15%), lower bar contrast"): on main x 570-1280, y 480-600 measured mean 162 sRGB, p10-p90 118-227, against R-wv1-a2's slopes 139, p10-p90
+// 120-152 (x 750-1500, y 680-800 of the photo, MEASURED in memory): the panes 10% darker, and the bars no longer lifted but dimmed under
+// the glass's light, so the slopes read as near-uniform glazing with faint bars. ASSUMED values, set against those numbers.
+export const WAVERLEY_ROOF_W10_GLASS={glass:[.16,.3] as const,tint:[.54,.576,.657] as const,bar:.6} as const;
 /** Wave 6, S1 item 3 (station baseline f3cf4cb2, listed since d3cade4a: R-wv1-a's bright stripes along the cassettes, where the model is
  *  flat grey; the glare lobe above never reaches the S1 view). The cassettes' transoms, the bars across each slope along the ridges (every
  *  `spacing` m up it: the texture's bar at u 0 and its secondary at u 0.5), are rounded aluminium caps `width` m wide. A round bar along
@@ -584,11 +588,22 @@ export function gableEdgePath(outer:readonly Pt[]):Pt[]{
  if(fwd<=back)for(let k=0;k<=fwd;k++)path.push(ring[(i0+k)%n]);else for(let k=0;k<=back;k++)path.push(ring[(i0-k+n)%n]);
  return path;
 }
+/** Wave 11, S1 item 2 (station baseline 50760dd3: "the arcade bays at x 450-720, y 560-720 are flat. a2 shows moulded bays with a
+ *  springing course"): the arcade's mouldings stand proud of the wall's outer face, on the painted ones (waverley-station-textures.ts
+ *  `arcade`, WAVERLEY_W8_ARCADE: a 3 m bay, the pilaster at each bay edge, the arch 2.1 m wide on the bay's middle): a pilaster `pilaster`
+ *  m wide and `pier` m proud from the sill course to the cornice; the springing course a block `spring` [bottom, top] m high, `springOut` m
+ *  proud and `springWidth` m wide over each pilaster (between two arches; the arch openings break it, as the map's); the sill course a
+ *  ledge along the wall at `sill` [bottom, top], `sillOut` m proud; the cornice at `cornice` [bottom, top], `corniceOut` m proud. Front, top
+ *  and bottom faces only where they show. Colours are linear, divided by the strips' paint (0xdfe3e6) so the stone reads as the map's
+ *  `#c6baa0` pilaster and `#d4c9ae` courses. ASSUMED sizes (R-wv1-a2, form only), the heights the map's. */
+export const WAVERLEY_W11_ARCADE_RELIEF={bay:3,pilaster:.36,pier:.1,spring:[6.3,6.46] as const,springOut:.16,springWidth:.9,sill:[3.96,4.1] as const,sillOut:.08,
+ cornice:[7.6,7.86] as const,corniceOut:.14,stone:[.77,.64,.44] as Rgb,course:[.84,.7,.5] as Rgb} as const;
 /** The gable-edge wall (WAVERLEY_GABLE_WALL): `wall` textured in plan metres (u along the wall, v the height: waverley-station-textures.ts
- *  `arcade`), `rail` the railing, vertex-coloured. `tracks` are the track centrelines the wall keeps clear of. */
-export function gableWallBatches(outer:readonly Pt[],tracks:readonly (readonly [Pt,Pt])[],cutouts:readonly (readonly Pt[])[]=[]):{wall:Batch;rail:Batch}{
- const W=WAVERLEY_GABLE_WALL,wall=new Batch(),rail=new Batch({colored:true}),ring=clean(outer),path=gableEdgePath(outer);
- if(!path.length)return {wall,rail};
+ *  `arcade`), `rail` the railing, vertex-coloured; `relief` the arcade's mouldings on the outer face (WAVERLEY_W11_ARCADE_RELIEF),
+ *  vertex-coloured. `tracks` are the track centrelines the wall keeps clear of. */
+export function gableWallBatches(outer:readonly Pt[],tracks:readonly (readonly [Pt,Pt])[],cutouts:readonly (readonly Pt[])[]=[]):{wall:Batch;rail:Batch;relief:Batch}{
+ const W=WAVERLEY_GABLE_WALL,R=WAVERLEY_W11_ARCADE_RELIEF,wall=new Batch(),rail=new Batch({colored:true}),relief=new Batch({colored:true}),ring=clean(outer),path=gableEdgePath(outer);
+ if(!path.length)return {wall,rail,relief};
  const segDist=(p:Pt,[a,b]:readonly [Pt,Pt])=>{const dx=b[0]-a[0],dz=b[1]-a[1],L=dx*dx+dz*dz,t=L?Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dz)/L)):0;return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dz);};
  const clearAt=(p:Pt)=>tracks.every(s=>segDist(p,s)>=W.envelope);
  let u=0;
@@ -614,6 +629,21 @@ export function gableWallBatches(outer:readonly Pt[],tracks:readonly (readonly [
     const p0=at(s0,o),p1=at(s1,o),q:V3[]=[[p0[0],f,p0[1]],[p1[0],f,p1[1]],[p1[0],W.top,p1[1]],[p0[0],W.top,p0[1]]],uv:[number,number][]=[[ua,f],[ub,f],[ub,W.top],[ua,W.top]];
     wall.poly(q,uv,{facing:[nrm[0]*sign,0,nrm[1]*sign]});
    }
+   // Wave 11: the mouldings on this run's outer face (WAVERLEY_W11_ARCADE_RELIEF), none below its foot.
+   {const face=outerO,P=(s:number,o:number,y:number):V3=>{const q=at(s,face+o);return [q[0],y,q[1]];},out:V3=[nrm[0],0,nrm[1]];
+    // a block from s0 to s1 along the wall, y0 to y1, `o` proud: its front, its top, its bottom and its two ends
+    const block=(b0:number,b1:number,y0:number,y1:number,o:number,color:Rgb)=>{if(y0<f-1e-9||b1-b0<1e-3)return;
+     relief.poly([P(b0,o,y0),P(b1,o,y0),P(b1,o,y1),P(b0,o,y1)],undefined,{facing:out,color});
+     relief.poly([P(b0,0,y1),P(b1,0,y1),P(b1,o,y1),P(b0,o,y1)],undefined,{facing:[0,1,0],color});
+     relief.poly([P(b0,0,y0),P(b1,0,y0),P(b1,o,y0),P(b0,o,y0)],undefined,{facing:[0,-1,0],color});
+     for(const [e,sg]of [[b0,-1],[b1,1]] as const)relief.poly([P(e,0,y0),P(e,o,y0),P(e,o,y1),P(e,0,y1)],undefined,{facing:[d[0]*sg,0,d[1]*sg],color});};
+    for(const [[y0,y1],o]of [[R.sill,R.sillOut],[R.cornice,R.corniceOut]] as const)block(s0,s1,y0,y1,o,R.course);
+    // pilasters and springing blocks on every bay edge (u a multiple of the bay) inside the run, clipped to it
+    for(let k=Math.ceil((ua-R.springWidth/2)/R.bay);k*R.bay<=ub+R.springWidth/2;k++){
+     const c=k*R.bay-u,clip=(a:number,b:number):[number,number]=>[Math.max(s0,a),Math.min(s1,b)];
+     {const [b0,b1]=clip(c-R.pilaster/2,c+R.pilaster/2);block(b0,b1,Math.max(f,R.sill[1]),R.cornice[0],R.pier,R.stone);}
+     {const [b0,b1]=clip(c-R.springWidth/2,c+R.springWidth/2);block(b0,b1,R.spring[0],R.spring[1],R.springOut,R.course);}
+    }}
    // The underside of a carried piece, so it is not open from below.
    if(f>0){const c=[at(s0,inner),at(s1,inner),at(s1,outerO),at(s0,outerO)];wall.poly(c.map(p=>[p[0],f,p[1]] as V3),c.map(p=>[p[0],p[1]] as [number,number]),{facing:[0,-1,0]});}
    j=e+1;
@@ -630,5 +660,5 @@ export function gableWallBatches(outer:readonly Pt[],tracks:readonly (readonly [
   for(let j=0;j<=np;j++){const p=at(sa+(len-sa)*j/np,W.out),h=W.bar/2;rail.poly([[p[0]-d[0]*h,W.top,p[1]-d[1]*h],[p[0]+d[0]*h,W.top,p[1]+d[1]*h],[p[0]+d[0]*h,W.top+W.rail,p[1]+d[1]*h],[p[0]-d[0]*h,W.top+W.rail,p[1]-d[1]*h]],undefined,{facing:face,color:W.railTone});}
   u+=full;
  }
- return {wall,rail};
+ return {wall,rail,relief};
 }
