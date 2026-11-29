@@ -173,7 +173,9 @@ test('W1 station: every part is counted, and dispose frees the owned materials',
  // Re-pinned wave 7 roof fix (same form): 6+28 -> 6+29, the pale gable cladding's own map (p3 score, defect 2: the grey ribbed screens elsewhere).
  // Re-pinned wave 8 hall p5 (same form): 6+29 -> 6+30, the guidance strip's striped map and the west canopies' soffits, lit at night,
  // in one draw (the brief's +1 draw; the p1 strip as geometry in the edge batch cost +3,228 triangles).
- assert.ok(s.stats.drawCalls<=6+30,`${s.stats.drawCalls} draws`);
+ // Re-pinned wave 13 hall (same form): 6+30 -> 6+31, the concourse units' balustrade on its own painted map (the brief's +1 draw;
+ // as geometry its balusters would cost about 2,800 triangles).
+ assert.ok(s.stats.drawCalls<=6+31,`${s.stats.drawCalls} draws`);
  const m=(s.roof.getObjectByName('waverley-roof-ironwork') as THREE.Mesh).material as THREE.Material;let freed=0;m.addEventListener('dispose',()=>freed++);
  s.dispose();assert.equal(freed,1);
 });
