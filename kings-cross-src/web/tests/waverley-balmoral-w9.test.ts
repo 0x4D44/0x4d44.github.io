@@ -36,14 +36,16 @@ test('wave 9 F1: the Dutch gables stand only on the street fronts; elsewhere the
  assert.ok(f.filter(q=>q.kind==='dormer'&&(q.n[0]<-.8||q.n[1]>.8)).length>=6,'dormers on the west and south faces');
 });
 
-test('wave 9 F1: the canted bays carry pedimented stone dormers, not Dutch gables, still over the roofline',()=>{
+// Re-pinned (wave 12, F1: both frontage baseline scorers on 90b121cd and the wave-12 brief: from the Mound these plain triangular
+// pediments are where R-wv2-b shows curved Dutch gables with finials): the canted bays now rise into stepped Dutch gables, still over the
+// roofline (waverley-balmoral-w12 asserts the outline); the street fronts' own Dutch gables are unchanged
+test('wave 9 F1: the canted bays carry big stone dormer gables, still over the roofline',()=>{
  const canted=(frontage.hotel.bayGables as {apex:number;canted:boolean;outline:[number,number][]}[]).filter(b=>b.canted);
  assert.ok(canted.length>=3);
  for(const b of canted){
   assert.ok(b.apex>P+L.gable,'over the roofline gables');
-  // straight cheeks to an entablature, then a pediment: no more than two widths over the cornice (a Dutch gable steps in three or more times)
   const widths=new Set(b.outline.filter(([,y])=>y>P+L.cornice+.1&&y<b.apex-1.2).map(([x])=>x.toFixed(2)));
-  assert.ok(widths.size<=2,`cheek widths ${[...widths]}`);
+  assert.ok(widths.size>=3,`a Dutch gable steps in three or more times: cheek widths ${[...widths]}`);
  }
 });
 

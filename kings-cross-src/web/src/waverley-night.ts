@@ -769,7 +769,9 @@ totalEmissiveRadiance -= (totalEmissiveRadiance+towerBuiltFlood)*(1.0-towerStone
 // balmoral-shaft-tone-begin
 float shaftTone = (1.0-smoothstep(40.6,41.0,towerHeight))*uStationLampLevel;
 float shaftLuma = dot(totalEmissiveRadiance,vec3(0.2126,0.7152,0.0722));
-totalEmissiveRadiance = mix(totalEmissiveRadiance,0.72*shaftLuma*vec3(1.21,0.97,0.70),0.75*shaftTone);
+// Wave 12 (frontage baselines 90b121cd night, wv-balmoral-east-end x 600-720 y 250-400: the shaft still cool grey under the warm stage):
+// the buff toning eases off up the shaft, to under half its weight at the corbel table, so the top keeps the floodlight's warmth (ASSUMED)
+totalEmissiveRadiance = mix(totalEmissiveRadiance,0.72*shaftLuma*vec3(1.21,0.97,0.70),0.75*shaftTone*(1.0-0.55*smoothstep(29.0,40.6,towerHeight)));
 // balmoral-shaft-tone-end
 ${stageFlood('towerHeight')}
 // Wave 9 (frontage baseline 06b3b692 night, wv-balmoral-east-end x 600-720 y 250-390: the shaft dropped abruptly to dark brown under the
@@ -780,8 +782,10 @@ totalEmissiveRadiance += uStationLampLevel*towerFloodFacing*towerFloodStone*0.4*
   *(1.0-smoothstep(40.6,41.0,towerHeight))*smoothstep(37.0,38.0,towerHeight)*vec3(0.20,0.16,0.115);
 // Wave 10 (frontage baseline 9ae434f3 night, the same box: the shaft still dark brown under the bright stage): a broad, weaker spill over
 // the whole shaft above the body's cornice, rising toward the corbel table on a 6 m fall-off, under the wave-9 term (ASSUMED weights)
-totalEmissiveRadiance += uStationLampLevel*towerFloodFacing*towerFloodStone*0.22*exp(-max(0.0,40.6-towerHeight)/6.0)
-  *(1.0-smoothstep(40.6,41.0,towerHeight))*smoothstep(27.0,29.5,towerHeight)*vec3(0.20,0.16,0.115);
+// Wave 12 (the same box, 90b121cd: MEASURED (81,63,47) on the shaft against (161,130,89) on the stage): twice the weight (0.44, was 0.22),
+// warming from the buff low down toward the stage flood's hue under the corbel table, so the shaft grades up into the stage (ASSUMED)
+totalEmissiveRadiance += uStationLampLevel*towerFloodFacing*towerFloodStone*0.44*exp(-max(0.0,40.6-towerHeight)/6.0)
+  *(1.0-smoothstep(40.6,41.0,towerHeight))*smoothstep(27.0,29.5,towerHeight)*mix(vec3(0.20,0.16,0.115),vec3(0.20,0.14,0.08),smoothstep(30.0,40.6,towerHeight));
 // balmoral-shaft-spill-end
 // balmoral-tower-grade-end`, diffuse:towerDiffuse, fog:towerFog('1.0')});
     patch('waverley-balmoral-facade',[0,0,0],'1.0',false,lit=>`
