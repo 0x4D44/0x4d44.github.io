@@ -115,6 +115,24 @@ test('wave 9 F6: the soot varies by storey and bay together: broad patches, per-
  assert.match(w,/wSill/,'sill streaks per window');
 });
 
+// night: the facade trim under the cornice (string courses, bay soffits, head undersides) floodlit warm, not slate-blue
+test('wave 9 night: the string courses and soffits under the cornice take the floodlit warm stone, not navy',()=>{
+ const undo=lightWaverleyNight(built.group,.60),glow=createWaverleyGlow(built.group);glow.setLevel(1);
+ try{
+  const m=(built.group.getObjectByName('waverley-frontage-structure') as THREE.Mesh).material as THREE.Material;
+  const src={vertexShader:THREE.ShaderLib.lambert.vertexShader,fragmentShader:THREE.ShaderLib.lambert.fragmentShader,uniforms:{}};m.onBeforeCompile(src as never,undefined as never);
+  const code=src.fragmentShader.split('// balmoral-trim-begin')[1]!.split('// balmoral-trim-end')[0]!;
+  const run=new Glsl('').snippet(code),dress=rgb(BALMORAL_COLOURS.cornice);
+  const display=(c:number[])=>toSrgb(acesFilmic(c as unknown as V3,2.3)).map(v=>v*255);
+  // the underside of the sill course on the North Bridge front (x 84), facing down; the sky fill as w7's probe (0.025 of the albedo)
+  for(const h of [12.78,16.48,20.08]){
+   const vars:Record<string,any>={vStationLampWorld:[84,P+h,-106.7],vStationLampNormal:[0,-1,0],diffuseColor:[...dress,1],vColor:[...dress],vBalmoralTrimUv:[0,0],uStationLampLevel:1,totalEmissiveRadiance:[0,0,0]};
+   run({vars});const d=display((vars.totalEmissiveRadiance as number[]).map((c,i)=>c+dress[i]!*.025));
+   assert.ok(d[0]!>=100&&d[0]!<=190&&d[0]!>d[1]!+30&&d[1]!>d[2]!,`soffit at P+${h}: ${d.map(v=>v.toFixed(0))}`);
+  }
+ }finally{glow.setLevel(0);glow.dispose();undo();}
+});
+
 // last: it puts the scene's materials into their night programs
 test('wave 9 night: the top of the tower shaft grades up to the corbel table under the floodlit stage, not a hard drop',()=>{
  const undo=lightWaverleyNight(built.group,.60),glow=createWaverleyGlow(built.group);glow.setLevel(1);

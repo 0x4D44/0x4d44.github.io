@@ -842,6 +842,14 @@ ${lit ? `// Wave 8 (frontage baseline 8b85c035 night: a hard-edged hot patch on 
 trimRadiance *= 1.0-0.5*(1.0-(${roofZone(true)}))*smoothstep(19.0,20.0,trimHeight);
 ` : ''}${lit ? `float corniceFace = smoothstep(23.2,24.1,trimHeight)*(1.0-smoothstep(26.0,27.0,trimHeight));
 trimRadiance *= mix(vec3(1.0),vec3(1.10,1.02,0.90),corniceFace);// wave 6: was (1.43,1.16,0.82), the bright cornice band
+// balmoral-soffit-begin
+// Wave 9 (Balmoral p1 score, night: the new string courses, the bay soffits and the window-head undersides read as thin slate-blue lines,
+// (49,42,53) at x 390 y 461-464 of wv-balmoral-east-end, across the floodlit wall, which is (113-170,50-88,22-44) there): the street
+// floodlights light the facade's trim below the cornice too, undersides included, at about the wall's floodlit stone, graded down with
+// height as the wall's wash is (ASSUMED gain, tuned to the wall's measured display range). Night program only: the day bytes stay main's.
+float soffitTrim = trimZone*(1.0-smoothstep(22.6,23.4,trimHeight));
+trimRadiance = max(trimRadiance,vec3(0.95,0.39,0.085)*max(diffuseColor.rgb,vec3(0.5))*(0.10+0.12*exp(-max(0.0,trimHeight-8.0)/9.0))*soffitTrim);
+// balmoral-soffit-end
 ${BALMORAL_ROOFLINE}${corners ? `
 // balmoral-west-dome-begin
 // Wave 5: the west corner dome rose clear of the raised mansard. Unlit, its lead read as a saturated navy blob under the blue night fill
