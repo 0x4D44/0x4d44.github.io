@@ -312,6 +312,12 @@ export function bookingHallGlassTexture():THREE.CanvasTexture|null{
    // read as handwriting at the hall camera (coordinator, hallp2b), so nothing here curls.
    g.beginPath();g.moveTo(0,.86*h);g.lineTo(.86*h,.86*h);g.lineTo(.86*h,0);g.stroke();
    for(const [rx,ry]of [[.86,.86],[0,.86],[.86,0]]){g.beginPath();g.arc(rx*h,ry*h,.1*h,0,Math.PI*2);g.stroke();}
+   // Pass 3 (w5 hall p2 score: the corners plain amber, the grille rigid against wv1-c's flowing lace): a leaf in the corner, from the
+   // roundel to the corner's ring, its two sides plain circle arcs mirrored across the diagonal. Not C-scroll pairs: drawn free in the
+   // corner they read as the letters C and U at 4x (pass 3 preview), so the leaf is tied to the roundel and the ring at both ends.
+   {const e0=.438,e1=.79,sag=.13,c=(e1-e0)*Math.SQRT2,R=(c*c/4+sag*sag)/(2*sag),off=R-sag,mid=(e0+e1)/2;
+    for(const sg of [1,-1]){const cx=(mid-sg*off/Math.SQRT2)*h,cy=(mid+sg*off/Math.SQRT2)*h,a0=Math.atan2(e0*h-cy,e0*h-cx),a1=Math.atan2(e1*h-cy,e1*h-cx);
+     let d=a1-a0;if(d>Math.PI)d-=2*Math.PI;if(d<-Math.PI)d+=2*Math.PI;g.beginPath();g.arc(cx,cy,R*h,a0,a0+d,d<0);g.stroke();}}
    g.restore();
   }
   g.fillStyle=GL.scroll;g.beginPath();g.arc(x,y,3.5,0,Math.PI*2);g.fill();
@@ -326,6 +332,12 @@ export function bookingHallGlassTexture():THREE.CanvasTexture|null{
  g.restore();
  // 4. The eye.
  const eye=g.createLinearGradient(0,1024,0,0);eye.addColorStop(0,GL.eye[1]);eye.addColorStop(1,GL.eye[0]);g.fillStyle=eye;g.fillRect(1536,0,512,1024);
+ // The eye's drum wall (v 0.02-0.1, canvas y 922-1004; a segment 0.128 m wide by 0.6 m high on 512 x 82 px): lozenge leading one
+ // segment wide, about 0.13 m tall, at the lower dome lace's tone (w5 hall p2 score: the drum read as a blank white cylinder). The
+ // strip is about 70 times coarser down than across, so the bars are near-flat lines 3 px thick, about 2 cm.
+ {g.save();g.beginPath();g.rect(1536,912,512,102);g.clip();g.strokeStyle=GL.lace;g.lineWidth=3;const p=17.5;g.beginPath();
+  for(let y=912-p;y<1014+p;y+=p){g.moveTo(1536,y);g.lineTo(2048,y+p);g.moveTo(2048,y);g.lineTo(1536,y+p);}g.stroke();
+  g.lineWidth=4;g.beginPath();g.moveTo(1536,925);g.lineTo(2048,925);g.moveTo(1536,1000);g.lineTo(2048,1000);g.stroke();g.restore();}
  // Its top, a disc of radius 256 px at (1792, 512) (R-wv1-c's oculus, a ringed lantern with its own lace): a ring of 24 radial panes at
  // the rim, then a fine lace of eight roundels round a boss (pass 2 capture: irons under 10 px read faint, so 8-14 px, about 1-2 cm). Eight- and 24-fold with straight or round bars: mirror-symmetric throughout.
  {const ex=1792,ey=512;g.strokeStyle=GL.lace;g.lineCap='round';

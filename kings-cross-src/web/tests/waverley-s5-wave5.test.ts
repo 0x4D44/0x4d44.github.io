@@ -67,3 +67,21 @@ test('S5 wave 5 pass 2: the ground floor\'s rustication channels are tall and da
  assert.ok(WAVERLEY_BLOCK.rustHeight>=.14,`channels ${WAVERLEY_BLOCK.rustHeight} m`);
  assert.ok(L(WAVERLEY_BLOCK_PAINT.wall)-L(WAVERLEY_BLOCK_PAINT.channel)>=70,'channels well under the wall\'s tone');
 });
+
+test('S5 wave 5 pass 3: the atlas leads the eye\'s drum in lozenges and puts a leaf of two arcs in every laylight corner',async()=>{
+ // A recording stand-in for the browser's canvas: every call is logged, nothing is drawn.
+ const calls:{f:string;a:unknown[]}[]=[];
+ const ctx=new Proxy({},{get:(_,f:string)=>f==='createLinearGradient'||f==='createRadialGradient'?()=>({addColorStop(){}}):(...a:unknown[])=>{calls.push({f,a});},set:()=>true});
+ const g=globalThis as {document?:unknown};const had=g.document;
+ g.document={createElement:()=>({width:0,height:0,getContext:()=>ctx})};
+ try{const {bookingHallGlassTexture}=await import('../src/waverley-booking-hall.ts');assert.ok(bookingHallGlassTexture(),'the atlas is drawn');}
+ finally{g.document=had;}
+ // The drum strip (u 0.75-1, v 0.02-0.1: canvas x 1536-2048, y 922-1004): diagonal bars running across a whole segment.
+ const lines=calls.filter((c,i)=>c.f==='lineTo'&&calls[i-1]?.f==='moveTo').map((c,i,all)=>[calls[calls.indexOf(c)-1]!.a,c.a] as number[][]);
+ const drum=lines.filter(([[x0,y0],[x1,y1]])=>Math.min(x0!,x1!)===1536&&Math.max(x0!,x1!)===2048&&y0!==y1&&Math.max(y0!,y1!)>922&&Math.min(y0!,y1!)<1004);
+ assert.ok(drum.length>=8,`${drum.length} lozenge bars on the drum`);
+ // The laylight's corner leaves: 36 bays x 4 corners x 2 arcs, each arc a circle's short span (under half a turn).
+ const m=512/6,h=m/2,e0=.438,e1=.79,sag=.13,c=(e1-e0)*Math.SQRT2,R=(c*c/4+sag*sag)/(2*sag)*h;
+ const leaves=calls.filter(k=>k.f==='arc'&&Math.abs((k.a[2] as number)-R)<1e-6&&Math.abs((k.a[4] as number)-(k.a[3] as number))<Math.PI);
+ assert.ok(leaves.length>=36*4*2,`${leaves.length} leaf arcs`);
+});
