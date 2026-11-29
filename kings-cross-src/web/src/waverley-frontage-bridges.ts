@@ -197,7 +197,11 @@ export const WAVERLEY_BRIDGE_ABUTMENT={gap:1.5,length:3,course:.35,batter:.7,pli
  stone:[0x655d53,0x61594f] as readonly number[],plinthColour:0x514a42,road:0x56585b,
  /** wave 13: the face toward the bridge's end, over the track under the lintel, in the deck's shade (the scene casts no shadows; from
   *  the Mound it read sunlit through the veil's feathered end, MEASURED about sRGB 108,97,82 at x 190-222): this tone, no extra sun (ASSUMED) */
- underDeck:0x4d463d} as const;
+ underDeck:0x4d463d,
+ /** Pass 2 (the p1 LAND score: the shaded face read as a flat dark-brown slab, its coursing barely showing): its courses in three shade
+  *  tones picked by a hash of the course (not alternating, so no stripes), and a lighter dressed `rim` `rimWidth` m wide down its west
+  *  arris, `rimProud` m proud, so it reads as stone in shade (ASSUMED tones) */
+ underTones:[0x4d463d,0x5a5247,0x443d35] as readonly number[],rim:0x7d7466,rimWidth:.4,rimProud:.08} as const;
 /** Wave 11 (F4, frontage baseline 50760dd3: the end pier at x 188-205 of the Mound view a plain tan box): coursed stone, `course` m courses
  *  alternating `stone` and `stone2` (was one tan 0x857862), each bed marked by a dark `joint` m line on the outward face; the cap `cap`
  *  `capDepth` m deep and `capProud` m past the pier's face with a `capShadow` m shadow line under its lip (ASSUMED, photo-scaled). */
@@ -339,8 +343,10 @@ function parapetSkin(b:Batch,f:Frame,deck:Deck,side:number,count:number,step:num
   quad(a+L,c-D,r-L,r,S.lit);// the top margin, lit
   quad(a+L,c-D,b0+D,r-L,S.panel);// the raised panel
   shades.push([c-D,c,b0,r],[a+L,c-D,b0,b0+D]);// the south and bottom margins, in shade
-  // the skin's top, back under the coping, so no gap shows from above
-  {const p=[at(a-S.pilaster/2,S.out,hi),at(c+S.pilaster/2,S.out,hi),at(c+S.pilaster/2,-.01,hi),at(a-S.pilaster/2,-.01,hi)];b.poly(p,undefined,{facing:[0,1,0],color:C(S.stone)});}
+  // the skin's top: pass 2 (the p1 LAND score: from wv-waverley-bridge-east a 2-3 px paler lip showed past the coping's far arris,
+  // the skin's stone-toned top 0.07 m under it) carried up as the coping itself, its tone and height, out to the skin's face
+  {const t=W.parapet,p=[at(a-S.pilaster/2,S.out,t),at(c+S.pilaster/2,S.out,t),at(c+S.pilaster/2,-.01,t),at(a-S.pilaster/2,-.01,t)];b.poly(p,undefined,{facing:[0,1,0],color:C(BRIDGE_COLOURS.coping)});
+   quad(a-S.pilaster/2,c+S.pilaster/2,hi,t,BRIDGE_COLOURS.coping);}
  }
  leanOut(b,from,out,W.lean.stone);
  for(const [s0,s1,y0,y1] of shades)quad(s0,s1,y0,y1,S.shade);
@@ -779,8 +785,15 @@ function northAbutment(b:Batch,f:Frame,deck:Deck,ground:(x:number,z:number)=>num
   bridgePrism(b,bridgeBand(f,s2,0,side,o(.34),o(-.04)),()=>y0+W.parapet-W.coping,()=>y0+W.parapet,C(BRIDGE_COLOURS.coping));}
  leanOut(b,from,outwardOf(f,0),W.lean.stone);
  // wave 13 (WAVERLEY_BRIDGE_ABUTMENT.underDeck): the faces toward the end, under the lintel, in shade
- {const south=dir(f.at(0,.5),f.at(1,.5)),dark=C(A.underDeck),m=SUN.get(b);
-  for(let v=from;v<b.count;v++)if(b.normals[3*v]!*south[0]+b.normals[3*v+2]!*south[2]>.9&&b.positions[3*v+1]!<=string-A.string[1]!+1e-3){b.colors.splice(3*v,3,...dark);m?.delete(v);}}
+ // pass 2: each face (four vertices, every face here a quad) its course's hashed shade tone, and a dressed rim down the west arris
+ {const south=dir(f.at(0,.5),f.at(1,.5)),m=SUN.get(b),lim=string-A.string[1]!+1e-3;
+  for(let v=from;v+3<b.count;v+=4){const face=[v,v+1,v+2,v+3];
+   if(!face.every(k=>b.normals[3*k]!*south[0]+b.normals[3*k+2]!*south[2]>.9&&b.positions[3*k+1]!<=lim))continue;
+   const ym=face.reduce((t,k)=>t+b.positions[3*k+1]!,0)/4,i=Math.floor((ym-foot)/A.course),h=Math.floor(Math.abs(Math.sin(i*12.9898+4.1)*43758.5453)*3)%3,c=C(A.underTones[h]!);
+   for(const k of face){b.colors.splice(3*k,3,...c);m?.delete(k);}}
+  const e=(y:number)=>A.batter*Math.max(0,Math.min(1,(string-y)/(string-foot))),west=(y:number)=>-w/2-reach-e(y);
+  const P=(off:number,y:number):V3=>{const s=s1+A.rimProud,[x,z]=f.at(s,.5+off/f.width(s));return [x,y,z];},yt=string-A.string[1]!,yb=foot+A.plinth[0]!;
+  b.poly([P(west(yb),yb),P(west(yb)+A.rimWidth,yb),P(west(yt)+A.rimWidth,yt),P(west(yt),yt)],undefined,{facing:south,color:C(A.rim)});}
  return {lintel:[s1,0] as const,abutment:[s2,s1] as const,foot,top:y0};
 }
 
@@ -797,22 +810,38 @@ function northAbutment(b:Batch,f:Frame,deck:Deck,ground:(x:number,z:number)=>num
  * ASSUMED: every size and tone (R-wv1-a, photo-scaled; the Scotsman's weathered sandstone and dark glass in shade). Pass 2: the cut's face
  * lighter (was 0x857761, which read dark brown against the sandstone blocks round it; it faces north, in shade).
  */
-export const NORTH_BRIDGE_SOUTH_FACADES={from:104,window:[1.2,2.1] as readonly number[],bay:2.6,storey:3.5,sill:1.6,glass:.2,string:.22,course:.12,clear:1.2,back:.12,
+export const NORTH_BRIDGE_SOUTH_FACADES={from:104,window:[1.2,2.1] as readonly number[],/** pass 2: 2.1 m (was 2.6), two a wall piece */bay:2.1,storey:3.5,sill:1.6,glass:.2,string:.22,course:.12,clear:1.2,back:.12,
  glassColour:0x48505a,stringColour:0xb3a487,stoneColour:0xa39276,
  /** p1 (the panes read as black holes): each pane in a pale dressed surround `frame` m wide all round, `course` m proud */
- frame:.14} as const;
+ frame:.14,
+ /** Pass 2 (the p1 LAND score, HELD: the wall's windows also covered the station's blind arcade on the same face, wv-north-bridge-side
+  *  x 345-440 y 375-425 and wv-platform-5-west x 340-430 y 385-428; R-wv1-b2 shows arched recesses there, no windows): on the wall,
+  *  storeys stacked down from its top and none whose surround or string course reaches under `wallFloor` m, the highest this face shows
+  *  in any station view (MEASURED: 14.0 m from wv-platform-5-west at x 108, by ray from each frozen eye), so the upper storeys of the
+  *  Scotsman rise over the arcade. */
+ wallFloor:14.8,
+ /** Pass 2 (F3: the panes read flat black beside the city's glazed windows): each pane graded from `skyGlass` at its head (the sky in
+  *  the glass) to `glassColour` at its sill, crossed by a meeting rail and a mid bar `bar` m wide in the surround's stone, `bars` m proud */
+ skyGlass:0x8797a8,bar:.08,bars:.3,
+ /** Pass 2 (F3: the cut's face ended in a bare line at y 232): a cornice `cornice` m deep standing `corniceOut` m proud, its soffit in
+  *  `corniceShade` (ASSUMED) */
+ cornice:.45,corniceOut:.32,corniceShade:0x5d5446} as const;
 export function northBridgeSouthFacades(b:Batch,nbRing:readonly Pt[],ground:{heightAt(x:number,z:number):number}){
  const F=NORTH_BRIDGE_SOUTH_FACADES,S=WAVERLEY_SOUTH_WALL,L=S.line,y0=WAVERLEY_LEVELS.ground,hull=convexHull(nbRing);
  const inside=(q:Pt)=>{let yes=false;for(let i=0,j=hull.length-1;i<hull.length;j=i++)if((hull[i]![1]>q[1])!==(hull[j]![1]>q[1])&&q[0]<(hull[j]![0]-hull[i]![0])*(q[1]-hull[i]![1])/(hull[j]![1]-hull[i]![1])+hull[i]![0])yes=!yes;return yes;};
  const east=Math.max(...hull.map(p=>p[0])),from=b.count;let windows=0;const faces:{a:Pt;c:Pt;top:number}[]=[];
  // the face (toward the station, -n) at offset d south of the line; a quad from y to y1 between along-positions a and c
- const quad=(p0:Pt,p1:Pt,n:Pt,d:number,ya:number,yb:number,c:number)=>{const q=(p:Pt,y:number):V3=>[p[0]+n[0]*d,y,p[1]+n[1]*d];b.poly([q(p0,ya),q(p1,ya),q(p1,yb),q(p0,yb)],undefined,{facing:[-n[0],0,-n[1]],color:C(c)});};
- const dress=(p0:Pt,p1:Pt,n:Pt,d:number,top:number,u:Pt,len:number)=>{
-  for(let y=y0+F.sill;y+F.window[1]!<=top-F.clear;y+=F.storey){
+ const quad=(p0:Pt,p1:Pt,n:Pt,d:number,ya:number,yb:number,c:number,head?:number)=>{const q=(p:Pt,y:number):V3=>[p[0]+n[0]*d,y,p[1]+n[1]*d],lo=C(c),hi=C(head??c);b.poly([q(p0,ya),q(p1,ya),q(p1,yb),q(p0,yb)],undefined,{facing:[-n[0],0,-n[1]],colors:[lo,lo,hi,hi]});};
+ // storeys stacked down from the top, sills on a 3.5 m grid from the foot; none under `floor`
+ const dress=(p0:Pt,p1:Pt,n:Pt,d:number,top:number,u:Pt,len:number,floor:number)=>{
+  for(let y=y0+F.sill;y+F.window[1]!<=top-F.clear;y+=F.storey){if(y-F.string-.05<floor)continue;
    quad(p0,p1,n,d-F.course,y-F.string-.05,y-.05,F.stringColour);
-   for(let k=F.bay/2;k+F.window[0]!/2<=len;k+=F.bay){const m:Pt=[p0[0]+u[0]*k,p0[1]+u[1]*k],h=F.window[0]!/2;
-    quad([m[0]-u[0]*(h+F.frame),m[1]-u[1]*(h+F.frame)],[m[0]+u[0]*(h+F.frame),m[1]+u[1]*(h+F.frame)],n,d-F.course,y-F.frame,y+F.window[1]!+F.frame,F.stringColour);
-    quad([m[0]-u[0]*h,m[1]-u[1]*h],[m[0]+u[0]*h,m[1]+u[1]*h],n,d-F.glass,y,y+F.window[1]!,F.glassColour);windows++;}}};
+   for(let k=F.bay/2;k+F.window[0]!/2<=len;k+=F.bay){const m:Pt=[p0[0]+u[0]*k,p0[1]+u[1]*k],h=F.window[0]!/2,at=(e:number):Pt=>[m[0]+u[0]*e,m[1]+u[1]*e];
+    quad(at(-h-F.frame),at(h+F.frame),n,d-F.course,y-F.frame,y+F.window[1]!+F.frame,F.stringColour);
+    quad(at(-h),at(h),n,d-F.glass,y,y+F.window[1]!,F.glassColour,F.skyGlass);windows++;
+    // the sash: a meeting rail across the middle and a bar up the centre
+    quad(at(-h),at(h),n,d-F.bars,y+F.window[1]!/2-F.bar/2,y+F.window[1]!/2+F.bar/2,F.stringColour);
+    quad(at(-F.bar/2),at(F.bar/2),n,d-F.bars,y,y+F.window[1]!,F.stringColour);}}};
  for(let i=0;i+1<L.length;i++){
   const a=L[i]!,c=L[i+1]!,len=Math.hypot(c[0]-a[0],c[1]-a[1]),u:Pt=[(c[0]-a[0])/len,(c[1]-a[1])/len],n:Pt=[-u[1],u[0]],k=Math.max(1,Math.round(len/S.piece)),pl=len/k;
   for(let j=0;j<k;j++){
@@ -822,11 +851,17 @@ export function northBridgeSouthFacades(b:Batch,nbRing:readonly Pt[],ground:{hei
    // the wall's own piece (southWallBatches): its top the ground at the slab's back edge; none inside the bridge
    const walled=![p0,p1,m].some(inside);
    if(walled){const top=Math.max(...[p0,m,p1].map(q=>{const r=back(q,S.slab);return ground.heightAt(r[0],r[1]);}))+.05;
-    if(top-y0>=4){dress(p0,p1,n,0,top,u,pl);faces.push({a:p0,c:p1,top});}}
+    // pass 2: up to the wall's own parapet (it stands S.parapet over the terrace)
+    if(top-y0>=4){dress(p0,p1,n,0,top+S.parapet,u,pl,F.wallFloor);faces.push({a:p0,c:p1,top:top+S.parapet});}}
    // the cut's back, S.floor south of the face, where the bridge cuts the wall and its terrace slab (so nothing covers the cut)
    const q0=back(p0,S.floor),q1=back(p1,S.floor),qm=back(m,S.floor);
    if(!walled&&[q0,q1,qm].every(q=>!inside(q))){const top=Math.min(...[q0,qm,q1].map(q=>Math.max(...[.6,1.5,3,5].map(d=>{const r=back(q,d);return ground.heightAt(r[0],r[1]);}))));// the drawn ground's rise is a sloped 8 m cell: its top
-    if(top-y0>=4){quad(q0,q1,n,-F.back,y0-.1,top,F.stoneColour);dress(q0,q1,n,-F.back,top,u,pl);faces.push({a:q0,c:q1,top});}}
+    if(top-y0>=4){quad(q0,q1,n,-F.back,y0-.1,top,F.stoneColour);dress(q0,q1,n,-F.back,top,u,pl,-Infinity);faces.push({a:q0,c:q1,top});
+     // pass 2: the cornice along its top, a pale face over a shaded soffit, its top back to the face
+     const o=-F.back-F.corniceOut,e=(p:Pt,k:number):Pt=>[p[0]-u[0]*k,p[1]-u[1]*k],r0=e(q0,.02),r1=e(q1,-.02),v=(p:Pt,dd:number,y:number):V3=>[p[0]+n[0]*dd,y,p[1]+n[1]*dd];
+     quad(r0,r1,n,o,top-F.cornice,top+.05,F.stringColour);
+     b.poly([v(r0,-F.back,top-F.cornice),v(r1,-F.back,top-F.cornice),v(r1,o,top-F.cornice),v(r0,o,top-F.cornice)],undefined,{facing:[0,-1,0],color:C(F.corniceShade)});
+     b.poly([v(r0,o,top+.05),v(r1,o,top+.05),v(r1,-F.back,top+.05),v(r0,-F.back,top+.05)],undefined,{facing:[0,1,0],color:C(F.stringColour)});}}
   }
  }
  return {faces,windows,vertices:[from,b.count] as const};

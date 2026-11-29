@@ -45,7 +45,10 @@ test('wave 13 F4: the parapet\'s elevation is one raised panel a bay from the co
 test('wave 13 F4: the abutment is weathered darker, its face toward the end in shade, shrubs at its west foot clear of the tracks',()=>{
  const A=WAVERLEY_BRIDGE_ABUTMENT;
  for(const h of A.stone)assert.ok(luma(h)<luma(0x81786b)*.85,'darker than wave 12\'s stone');
- const dark=all(A.underDeck);assert.ok(dark.length>=8&&dark.every(i=>SUN.getX(i)===0),'the face toward the end in shade');
+ const dark=A.underTones.flatMap(h=>all(h));assert.ok(dark.length>=8&&dark.every(i=>SUN.getX(i)===0),'the face toward the end in shade');
+ // pass 2: coursed in shade, not one flat tone: at least two of the tones used, and a lighter dressed rim
+ assert.ok(A.underTones.filter(h=>all(h).length>=8).length>=2,'coursed in more than one shade tone');
+ assert.ok(all(A.rim).length>=4&&luma(A.rim)>luma(A.underTones[1]!),'a lighter rim down the arris');
  assert.ok(luma(A.underDeck)<luma(A.stone[1]!),'darker than the lit stone');
  const crowns=built.group.getObjectByName('waverley-bridge-garden-crowns') as THREE.InstancedMesh,G=WAVERLEY_BRIDGE_GARDEN;
  assert.equal(crowns.count,G.trees.length+G.shrubs.length,'the shrubs in the garden\'s one draw');
@@ -60,9 +63,15 @@ test('wave 13 F4: the abutment is weathered darker, its face toward the end in s
 
 test('wave 13 F3: windowed storeys at North Bridge\'s south end, on the wall where the Scotsman rises and at the back of the cut beyond the bridge',()=>{
  const F=NORTH_BRIDGE_SOUTH_FACADES,sf=frontage.southFacades as {faces:{a:Pt;c:Pt;top:number}[];windows:number;vertices:[number,number]};
- assert.ok(sf.windows>=40,`${sf.windows} windows`);
+ assert.ok(sf.windows>=20,`${sf.windows} windows`);
  const glass=all(F.glassColour).filter(i=>i>=sf.vertices[0]&&i<sf.vertices[1]);
- assert.equal(glass.length,4*sf.windows,'one pane a window');
+ assert.equal(glass.length,2*sf.windows,'one pane a window (its sill pair; its head is the sky tone)');
+ assert.equal(all(F.skyGlass).filter(i=>i>=sf.vertices[0]&&i<sf.vertices[1]).length,2*sf.windows,'the sky in each pane\'s head');
+ assert.ok(luma(F.skyGlass)>luma(F.glassColour),'the head lighter');
+ // pass 2 (HELD p1: windows over the station's blind arcade): nothing on the south wall under wallFloor, the face the station views see
+ const WL=WAVERLEY_SOUTH_WALL.line,onWall=(i:number)=>WL.slice(1).some((b,k)=>segDist(P.getX(i),P.getZ(i),WL[k]! as Pt,b as Pt)<.5);
+ const wallBits=Array.from({length:sf.vertices[1]-sf.vertices[0]},(_,k)=>k+sf.vertices[0]).filter(onWall);
+ assert.ok(wallBits.length>0&&wallBits.every(i=>P.getY(i)>=F.wallFloor-1e-6),'nothing under wallFloor on the wall');
  // every pane faces the station (north) and stays under the wall's top at its piece
  for(const i of glass)assert.ok(N.getZ(i)<-.4,'facing the station (north)');
  // (a pane belongs to the piece its foot projects inside of)
