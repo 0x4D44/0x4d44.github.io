@@ -103,8 +103,9 @@ export const CASTLE_CRAG={box:[-760,-520,270,448],edgeDrop:4,height:24,jitter:8,
  /** round 3 (scorer: a yellow-green streak down a run's end face at night, smooth slabs by day, a jagged ribbon from above): scrub only on
   *  the first `scrubRows` rows and only where the surface faces up (normal y over `scrubUp`), never on a face or a run's end; the face
   *  rows at and below the rim banded `band` darker on alternate rows and `joint` either way per 3 m section (vertical joints); the
-  *  top row `lift` m over the ground at the wall's face. ASSUMED. */
- scrubRows:5,scrubUp:.55,band:.78,lift:.3,
+  *  top row `lift` m over the ground at the wall's face. ASSUMED. Wave 5: scrubRows 1 to 5 (a ledge anywhere on the profile may carry
+  *  scrub, still only where it faces up; scrub .12 to .35 above); band .78 to .9 (crisp cell rows at .78 read as a checkerboard). */
+ scrubRows:5,scrubUp:.55,band:.9,lift:.3,
  /** round 4 (scorer: the Calton crag's foot a dark jagged line from above): the last `footRows` profile rows take `footTone`, the
   *  ground's scrub colour (waverley-city-ground.ts GROUND_COLOURS.scrub), so the face's foot blends into the slope it sinks into. */
  footRows:0,footTone:'#45502c',
