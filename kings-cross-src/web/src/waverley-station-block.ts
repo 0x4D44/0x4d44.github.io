@@ -204,14 +204,14 @@ export const WAVERLEY_CONCOURSE_UNIT={height:3.5,bay:3.2,plinth:.3,riser:.45,gla
   *  after R-wv1-b3's stone screen. */
  moulding:[[0,.3],[.04,.3],[.04,.2],[.14,.16],[.34,.16],[.34,.06],[.3,0],[0,0]] as const,
  /** A capital on every pilaster's head: 0.12 m wider, 0.18 m high, 0.06 m prouder than its shaft; a sunk panel on the shaft's face,
-  *  inset 0.07 m each side, from 0.25 m over the plinth to 0.15 m under the capital. ASSUMED (R-wv1-b3: panelled piers under caps). */
- capital:[.12,.18,.06] as const,panel:[.07,.25,.15] as const,
+  *  (pass 2: 0.2 m wider and 0.12 m prouder, as at 0.12 / 0.06 it did not read from wv-platform-11-east), inset 0.07 m each side, from 0.25 m over the plinth to 0.15 m under the capital. ASSUMED (R-wv1-b3: panelled piers under caps). */
+ capital:[.2,.18,.12] as const,panel:[.07,.25,.15] as const,
  /** A balustrade on the cornice in front of the girder band, where there is one (R-wv1-b3: the screen's buff balustrade between its piers):
   *  0.45 m high, its face 0.29 m out (clear of the girder's 0.25 m), a pier over every pilaster and the balusters between painted on its
   *  map (concourseBalustradeTexture), one bay to the tile. ASSUMED sizes. */
  balustrade:[.45,.29] as const,
  /** The panel's sunk shade and the balustrade's paint as seen (sRGB): stone lit and shaded, the gaps the girder's dark. ASSUMED. */
- carved:{panel:0xb9ab8b,lit:0xd8ccad,shade:0x9e9177,gap:0x262826}} as const;
+ carved:{panel:0xa39577,lit:0xd8ccad,shade:0x9e9177,gap:0x262826}} as const;
 export interface ConcourseUnitBatches {stone:Batch;trim:Batch;
  /** Wave 13: the balustrade over the single-storey units' cornices (uv: u in bays, v up its height), for concourseBalustradeTexture. */
  balustrade:Batch;
@@ -221,7 +221,7 @@ export interface ConcourseUnitBatches {stone:Batch;trim:Batch;
 export function concourseUnitBatches(areas:readonly Pick<WaverleyArea,'outer'|'tags'>[],base:(a:Pick<WaverleyArea,'outer'>)=>number):ConcourseUnitBatches{
  const U=WAVERLEY_CONCOURSE_UNIT,stone=new Batch({colored:true}),trim=new Batch({colored:true,uv:false}),balustrade=new Batch(),pools:V3[]=[];
  const P=Object.fromEntries(Object.entries(U.paint).map(([k,v])=>[k,rgb(v)])) as Record<keyof typeof U.paint,Rgb>;
- const wall=rgb(WAVERLEY_BLOCK_PAINT.wall),plinth=rgb(WAVERLEY_BLOCK_PAINT.plinth),dressing=rgb(WAVERLEY_BLOCK_PAINT.dressing);
+ const wall=rgb(WAVERLEY_BLOCK_PAINT.wall),plinth=rgb(WAVERLEY_BLOCK_PAINT.plinth),dressing=rgb(WAVERLEY_BLOCK_PAINT.dressing),channel=rgb(WAVERLEY_BLOCK_PAINT.channel);
  for(const area of areas){
   const y0=base(area),r=cleanRing(area.outer),levels=Number(area.tags['building:levels']),h=levels>0?3*levels:U.height;
   let signed=0;for(let i=0;i<r.length;i++){const p=r[i],q=r[(i+1)%r.length];signed+=p[0]*q[1]-q[0]*p[1];}
@@ -233,9 +233,10 @@ export function concourseUnitBatches(areas:readonly Pick<WaverleyArea,'outer'|'t
    const band=(bt:Batch,ya:number,yb:number,depth:number,color:Rgb):void=>bt.box(at(len/2,depth/2-.02,(ya+yb)/2),[len+.02,yb-ya,depth+.04],{rotY,color,skip:['-y']});
    rect(len>=2?trim:stone,0,len,-.1,h,0,len>=2?P.render:wall);band(stone,-.1,U.plinth,.05,plinth);
    // Wave 13: the moulded cornice, strip by strip along the profile, each run past the wall's ends by its own projection so the strips
-   // of two walls meet at a corner (the corona's soffit in the plinth's darker stone, its shadow line).
+   // of two walls meet at a corner (the downward strips and the bed moulding in the rustication's dark channel, the shadow line under the corona: pass 1's plinth
+   // shade did not read from wv-platform-11-east).
    for(let j=0;j+1<U.moulding.length;j++){const [o1,d1]=U.moulding[j],[o2,d2]=U.moulding[j+1],y1=h-d1,y2=h-d2,e=Math.max(o1,o2),dy=y2-y1,dof=o2-o1;
-    stone.poly([at(-e,o1,y1),at(len+e,o1,y1),at(len+e,o2,y2),at(-e,o2,y2)],[[-e,y1],[len+e,y1],[len+e,y2],[-e,y2]],{facing:[out[0]*dy,-dof,out[1]*dy],color:dy===0&&dof>0?plinth:dressing});}
+    stone.poly([at(-e,o1,y1),at(len+e,o1,y1),at(len+e,o2,y2),at(-e,o2,y2)],[[-e,y1],[len+e,y1],[len+e,y2],[-e,y2]],{facing:[out[0]*dy,-dof,out[1]*dy],color:dof>0&&dy<=.05?channel:dressing});}
    const girder=h+U.girder[0]<=U.girderClear;
    if(girder&&len>=2){const [bh,bo]=U.balustrade,n=Math.max(1,Math.round(len/U.bay)),w=len/n;
     balustrade.poly([at(-bo,bo,h),at(len+bo,bo,h),at(len+bo,bo,h+bh),at(-bo,bo,h+bh)],[[-bo/w,0],[(len+bo)/w,0],[(len+bo)/w,1],[-bo/w,1]],{facing});}

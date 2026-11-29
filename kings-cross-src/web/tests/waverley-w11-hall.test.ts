@@ -58,7 +58,7 @@ test('W11 S5: the ceiling ornament is in relief, a lit edge and a shadow under e
  const lin=(hex:number)=>{const c=rgb(hex);return .2126*c[0]!+.7152*c[1]!+.0722*c[2]!;};
  const was=lin(0xa8854f)-lin(P.ceiling),now=lin(P.stencil)-lin(P.ceiling);
  // Re-pinned in wave 13 (station baseline 30f13284, S5: "darken the paterae and lozenge ring by about 30% by day", R-wv1-c): the paint at
- // 0.7 of wave 11's in sRGB leaves 0.108 of wave 10's linear contrast (was 0.55-0.70, at 0.625); the same window, scaled to it.
- assert.ok(now<=.7/.625*.108*was&&now>=.55/.625*.108*was,`ornament contrast ${(now/was).toFixed(3)} of wave 10's`);
+ // 0.89 of wave 11's in sRGB leaves 0.404 of wave 10's linear contrast (was 0.55-0.70, at 0.625); the same window, scaled to it.
+ assert.ok(now<=.7/.625*.404*was&&now>=.55/.625*.404*was,`ornament contrast ${(now/was).toFixed(3)} of wave 10's`);
  assert.ok(lin(P.stencilShade)<lin(P.ceiling)&&lin(P.stencilLight)>lin(P.stencil),'shadow under the ceiling, lit edge over the ornament');
 });

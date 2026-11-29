@@ -106,8 +106,10 @@ export const WAVERLEY_HALL_PAINT={
   *  (pass 1: the edge in the old shade kept the night's peaks) and a shadow at 0.4 of the ceiling's. ASSUMED.
   *  Wave 13 (station baseline 30f13284, S5 item 1 of scorer 2: "the large star paterae and the lozenge ring stand out against the dark
   *  ceiling; in wv1-c the surround above the laylights is subdued and barely legible. Darken them by about 30% by day"): the paint and
-  *  its lit edge at 0.7 of wave 11's in each sRGB channel (were 0x927245 and 0x9e7c4b), the shadow kept. ASSUMED. */
- stencil:0x665030,stencilLight:0x6f5735,stencilShade:0x3c2a1d,
+  *  its lit edge at 0.89 of wave 11's in each sRGB channel (were 0x927245 and 0x9e7c4b), the shadow kept. The ornament's pixels track its
+  *  linear contrast with the ceiling, not its paint: pass 1's 0.7 cut that contrast to a sixth and the paterae's pixels by 70% (p98 11.8 to
+  *  3.6 in the scorer's boxes); 0.89 leaves 0.65 of it, about 30% off the pixels. ASSUMED. */
+ stencil:0x82653d,stencilLight:0x8d6e43,stencilShade:0x3c2a1d,
 } as const;
 /** The hall's frame: origin at its south-west corner, `u` along the long axis (s), `n` square to it (t), and the room's extents. */
 export function bookingHallFrame(){

@@ -13,15 +13,15 @@ const data=unpackWaverleyScene(dataFile as never),U=WAVERLEY_CONCOURSE_UNIT;
 const same=(a:ArrayLike<number>,b:ArrayLike<number>)=>[0,1,2].every(i=>Math.abs(a[i]!-b[i]!)<1e-6);
 const ch=(n:number)=>[n>>16,(n>>8)&255,n&255];
 
-test('W13 S5: the ceiling ornament and its lit edge at 0.7 of wave 11 in each sRGB channel; its shadow and the frieze gilt as they were',()=>{
+test('W13 S5: the ceiling ornament and its lit edge at 0.89 of wave 11 in each sRGB channel; its shadow and the frieze gilt as they were',()=>{
  const P=WAVERLEY_HALL_PAINT;
- for(const [now,was]of [[P.stencil,0x927245],[P.stencilLight,0x9e7c4b]] as const)ch(now).forEach((c,i)=>assert.ok(Math.abs(c-.7*ch(was)[i]!)<=1,`0x${now.toString(16)} channel ${i}`));
+ for(const [now,was]of [[P.stencil,0x927245],[P.stencilLight,0x9e7c4b]] as const)ch(now).forEach((c,i)=>assert.ok(Math.abs(c-.89*ch(was)[i]!)<=1,`0x${now.toString(16)} channel ${i}`));
  // The drum's frieze and rosettes keep their wave-12 paint (the hall p3 pass that quietened them was held).
  assert.deepEqual([P.stencilShade,P.gilt,P.giltShade,P.giltLight,P.frame],[0x3c2a1d,0xdcc27a,0x7a6430,0xdec98a,0x8a7050]);
 });
 
 test('W13 S5: every concourse unit wall carries a moulded cornice with a dark corona soffit, every pilaster a capital and a sunk panel',()=>{
- const soffit=rgb(WAVERLEY_BLOCK_PAINT.plinth),panel=rgb(U.carved.panel),[cw,chh]=U.capital;
+ const soffit=rgb(WAVERLEY_BLOCK_PAINT.channel),panel=rgb(U.carved.panel),[cw,chh]=U.capital;
  for(const id of WAVERLEY_CONCOURSE_UNIT_IDS){
   const area=data.buildings.find(b=>b.id===id)!,levels=Number(area.tags['building:levels']),h=levels>0?3*levels:U.height,{stone}=concourseUnitBatches([area],()=>0);
   let soffits=0,panels=0,capitals=0;
