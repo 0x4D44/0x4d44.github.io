@@ -8,7 +8,7 @@ import type {Terrain} from '../../core/terrain.ts';
 import {Batch,material} from './materials.ts';
 import type {WaverleyArea} from '../../core/waverley-data.ts';
 import {stationTexture,WAVERLEY_STATION_TEXTURES,WAVERLEY_W7_GLAZING} from './waverley-station-textures.ts';
-import {addRoofSheen,addStripGrating,convexHull,gableWallBatches,ridgeRoofBatches,roofFurnitureBatch,WAVERLEY_GLAZING_MILK,WAVERLEY_ROOF_PROFILE,WAVERLEY_ROOF_SHEEN,WAVERLEY_STATION_ROOF_LOOK} from './waverley-roof.ts';
+import {addGableFaces,addRoofSheen,addStripGrating,convexHull,gableWallBatches,ridgeRoofBatches,roofFurnitureBatch,WAVERLEY_GLAZING_MILK,WAVERLEY_ROOF_PROFILE,WAVERLEY_ROOF_SHEEN,WAVERLEY_STATION_ROOF_LOOK} from './waverley-roof.ts';
 import frontage from './data/waverley-frontage.json' with {type:'json'};
 import {WAVERLEY_LEVELS,fillSurface,meshAdder} from './waverley-mesh.ts';
 import {addIronProfile,deckFootprints,guideTexture,paintMaterial,WAVERLEY_W8_GUIDE_MESH,WAVERLEY_W7_IRON_GLOW,waverleyCapital,waverleyFitClear,waverleyOpenPlatformLamps,waverleyRailPieces,waverleyStationPlan,waverleyStructureBatches,WAVERLEY_STRUCTURE} from './waverley-station-structure.ts';
@@ -206,7 +206,7 @@ structure.ironwork.append(fitted.overhead);structure.ironwork.append(fitted.ole)
  // Wave 6: the gable and flank cladding, ribbed aluminium (waverley-station-textures.ts `cladding`), with the paint's glow from the glazing.
  {const ribs=stationTexture('cladding');add(roofGroup,structure.cladding,own(new THREE.MeshLambertMaterial({color:ribs?0xffffff:0xa9afb4,map:ribs,emissive:0x2a2c2e})),'waverley-roof-cladding');}
  // Wave 7 fix (p3 score, defect 2): the pale gable infills along the ruled gable edge on their own map; the other screens stay grey ribbed.
- {const pale=stationTexture('gableCladding');if(structure.gableCladding.triangles)add(roofGroup,structure.gableCladding,own(new THREE.MeshLambertMaterial({color:pale?0xffffff:0xcfcac0,map:pale,emissive:0x2a2c2e})),'waverley-gable-cladding');}
+ {const pale=stationTexture('gableCladding');if(structure.gableCladding.triangles){const m=new THREE.MeshLambertMaterial({color:pale?0xffffff:0xcfcac0,map:pale,emissive:0x2a2c2e});addGableFaces(m);add(roofGroup,structure.gableCladding,own(m),'waverley-gable-cladding');}} // wave 9: plain outward faces (waverley-roof.ts)
  add(roofGroup,fitted.globes,own(globeMaterial()),'waverley-pendant-globes');
  add(roofGroup,fitted.trays,own(trayMaterial()),'waverley-cable-trays'); // wave 6 S4: the trays' undersides as ladder trays of cable (waverley-furniture.ts)
  // Wave 4 S4 (waverley-furniture.ts): the signal cages, one draw, and the overhead line, one LineSegments draw.

@@ -7,7 +7,7 @@ import {readFileSync} from 'node:fs';
 import {unpackWaverleyScene} from '../../core/waverley-data.ts';
 import type {Pt} from '../../core/geo.ts';
 import {WAVERLEY_FOOTBRIDGE_FOOTPRINTS,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_STATION_ROOF_ID,waverleyStationRoof} from '../src/waverley-station.ts';
-import {gableEdgePath,ridgeRoofBatches,roofHeight,WAVERLEY_ROOF_PURLINS,WAVERLEY_ROOF_RAILS,WAVERLEY_STATION_ROOF_LOOK} from '../src/waverley-roof.ts';
+import {addGableFaces,gableEdgePath,ridgeRoofBatches,roofHeight,WAVERLEY_ROOF_PURLINS,WAVERLEY_ROOF_RAILS,WAVERLEY_STATION_ROOF_LOOK} from '../src/waverley-roof.ts';
 import {globeMaterial,WAVERLEY_FURNITURE_PAINT,WAVERLEY_GLOBE} from '../src/waverley-furniture.ts';
 import {WAVERLEY_GABLE_FACE} from '../src/waverley-station-textures.ts';
 import {waverleyStationPlan,waverleyStructureBatches,WAVERLEY_STRUCTURE} from '../src/waverley-station-structure.ts';
@@ -41,6 +41,10 @@ test('W9 S4: the traced pendant: a ray at the side meets the dark-glowing shade,
   const run=(c:number[],p:number[])=>{const vars:Record<string,unknown>={vViewPosition:p.map(v=>-v),vGlobeC:c,normal:[0,0,1],viewMatrix:I,projectionMatrix:I,gl_FragDepth:0,diffuseColor:[1,1,1,1],globeOut:[0,0,0,0]};
    code({vars:vars as never});return vars.globeOut as number[];};
   const G=WAVERLEY_GLOBE,opal=WAVERLEY_FURNITURE_PAINT.globe;
+  // the lip widens with distance: a ray just under the cut meets the shade's outside far off, the mouth near by
+  const lipAt=(d:number)=>run([0,0,-d],[0,-.03,-d]);// a ray 3 cm under the shade's centre, just under the cut
+  assert.equal(lipAt(30)[0],0,'far (30 m): the shade\'s outside, its lip a band');
+  assert.ok(lipAt(2)[0]>0,'near (2 m): under the lip, the lit mouth');
   const side=run([0,0,-5],[0,.1,-5]);assert.equal(side[1],0,'a hit');assert.equal(side[0],0,'the shade\'s outside does not glow');
   assert.ok(side[2]>.3&&side[2]<.85,`tinted to the shade's grey (${side[2]} of the opal)`);void opal;
   const below=run([0,3,-3],[0,3-G.bowlDrop,-3]);assert.equal(below[1],0);assert.equal(below[0],1,'the bowl glows full');
@@ -58,9 +62,21 @@ test('W9 S1: no dark ribs on the gable infills along the ruled gable edge; ribs 
  for(let i=0;i<rails.positions.length;i+=3){const y=rails.positions[i+1]!;if(Math.abs(y-R.ribBottom)>1e-6)continue;
   const p:Pt=[rails.positions[i]!,rails.positions[i+2]!];if(toEdge(p)<R.ribOut+.01)onGable++;else elsewhere++;}
  assert.equal(onGable,0,'no rib foot on the gable edge');assert.ok(elsewhere>100,`${elsewhere} rib corners elsewhere`);
- // the infills' face: pale and plain (near-white, the seam faint)
- for(const h of [WAVERLEY_GABLE_FACE.foot,WAVERLEY_GABLE_FACE.head])assert.ok(luma(parseInt(h.slice(1),16))>.65,`${h} near-white`);
- assert.ok(WAVERLEY_GABLE_FACE.seam<=.08);
+ assert.ok(luma(WAVERLEY_GABLE_FACE.plain)>.8,'the outward face near-white');
+});
+
+test('W9 fix: the gable infills plain near-white on their outward face only; the face toward the station keeps its ribbed map',()=>{
+ const m=new THREE.MeshLambertMaterial();addGableFaces(m);
+ const sh={uniforms:{},vertexShader:'',fragmentShader:'#include <normal_fragment_maps>'};
+ m.onBeforeCompile(sh as never,undefined as never);
+ const block=sh.fragmentShader.split('// waverley-gable-face-begin')[1]!.split('// waverley-gable-face-end')[0]!,code=new Glsl('').snippet(block);
+ // a view turned a quarter round y: view x = world -z, view z = world x (columns of the view matrix are the world axes in view space)
+ const V=new Mat(4,[0,0,1,0, 0,1,0,0, -1,0,0,0, 0,0,0,1]);
+ const run=(world:number[])=>{const n=[-world[2]!,world[1]!,world[0]!];const vars:Record<string,unknown>={normal:n,viewMatrix:V,diffuseColor:[.2,.3,.4,1]};code({vars:vars as never});return vars.diffuseColor as number[];};
+ const [ox,oz]=WAVERLEY_GABLE_FACE.out,plain=new THREE.Color(WAVERLEY_GABLE_FACE.plain);
+ const outside=run([ox,0,oz]),inside=run([-ox,0,-oz]);
+ assert.ok(Math.abs(outside[0]!-plain.r)<1e-3&&Math.abs(outside[2]!-plain.b)<1e-3,`outward face plain: ${outside}`);
+ assert.deepEqual(inside.slice(0,3),[.2,.3,.4],'inward face keeps the map');
 });
 
 test('W9 S2: under-glass purlins run into the gable screens on the ruled gable edge, not a metre short of them',()=>{

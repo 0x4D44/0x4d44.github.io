@@ -131,7 +131,12 @@ export const WAVERLEY_GLOBE={ball:.17,equator:.19,neck:.06,foot:.12,gallery:0x8a
   *  the same 12-triangle box serves. The shade is `shade` grey outside, `reflector` white inside; only the bowl glows full, the reflector
   *  by `innerGlow` of it (lit by the lamp it hangs over), the shade's outside by day only (`shadeDay` of the bowl's day light, R-wv1-b's
   *  pale shades under the white roof). Light positions and pools unchanged. Sizes and shades ASSUMED from R-wv1-b, b2, b3. */
- shadeCut:-.02,bowl:.09,bowlDrop:.07,shade:0xb4b9bc,reflector:0xeeebe2,innerGlow:.45,shadeDay:.55} as const;
+ shadeCut:-.02,bowl:.09,bowlDrop:.07,shade:0x9da2a5,reflector:0xeeebe2,innerGlow:.45,shadeDay:.45,
+ /** Wave 9 fix (w9 fixes p1 score, item 2: in wv-platform-5-west, about (1030,170) and (920,250), the far shades low in contrast against the
+  *  pale lattice and the far shade's lip ragged): the shade a step darker (0xb4b9bc -> 0x9da2a5, its day share .55 -> .45), and its lip
+  *  widened with distance: the cut drops `lip` m per metre from the eye (about a pixel at the capture's 60-degree, 800-pixel view), so a
+  *  far rim is a pixel-wide band, not a hairline the samples catch and miss. ASSUMED. */
+ lip:.0013} as const;
 export interface WaverleyCluster {x:number;z:number;rotY:number;ref:string;heads:Pt[]}
 export interface WaverleyFurniturePlan {
  /** One cluster a span (the span's lamp), its pendants along the platform. */
@@ -658,7 +663,8 @@ vec3 globeUp = normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz );
 vec3 globeTint = vec3( ${tint(G.shade)} );
 float globeGlow = 0.0;
 float globeDayShare = ${G.shadeDay.toFixed(2)};
-if ( dot( globeHit - vGlobeC, globeUp ) < ${G.shadeCut.toFixed(3)} ) {
+float globeCut = ${G.shadeCut.toFixed(3)} - ${G.lip.toFixed(4)} * length( vGlobeC );
+if ( dot( globeHit - vGlobeC, globeUp ) < globeCut ) {
  vec3 bowlC = vGlobeC - globeUp * ${G.bowlDrop.toFixed(3)};
  float bowlB = dot( globeRd, bowlC );
  float bowlH = bowlB * bowlB - dot( bowlC, bowlC ) + ${(G.bowl*G.bowl).toFixed(5)};
@@ -667,7 +673,7 @@ if ( dot( globeHit - vGlobeC, globeUp ) < ${G.shadeCut.toFixed(3)} ) {
   globeTint = vec3( 1.0 ); globeGlow = 1.0; globeDayShare = 1.0;
  } else {
   globeHit = globeRd * ( globeB + sqrt( globeH ) );
-  if ( dot( globeHit - vGlobeC, globeUp ) < ${G.shadeCut.toFixed(3)} ) discard;
+  if ( dot( globeHit - vGlobeC, globeUp ) < globeCut ) discard;
   normal = normalize( vGlobeC - globeHit );
   globeTint = vec3( ${tint(G.reflector)} ); globeGlow = ${G.innerGlow.toFixed(2)}; globeDayShare = ${G.innerGlow.toFixed(2)};
  }

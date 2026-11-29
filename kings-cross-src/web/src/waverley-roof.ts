@@ -12,7 +12,7 @@ export const WAVERLEY_FOLD_RAFTER=[.1,.16] as const;
 import * as THREE from 'three';
 import type {Pt} from '../../core/geo.ts';
 import {Batch} from './materials.ts';
-import {WAVERLEY_STATION_TEXTURES} from './waverley-station-textures.ts';
+import {WAVERLEY_GABLE_FACE,WAVERLEY_STATION_TEXTURES} from './waverley-station-textures.ts';
 import type {Rgb,V3} from './materials.ts';
 export interface RidgeRoofProfile {gutter:number;rise:number;pitch:number;phase:number}
 export const WAVERLEY_ROOF_PROFILE={gutter:8,rise:2.4,pitch:12,phase:0} as const;
@@ -369,6 +369,21 @@ const WAVERLEY_TRANSOM_TILE=WAVERLEY_STATION_TEXTURES.cassettes.tile[0];
 // at `cap` x the sun (S1's lines, ~0.15, are under it), and faded to `nearFloor` of itself where a pixel spans less than `nearFade` of a
 // bar spacing (closer than S1's nearest row, ~0.05), so the near lines are a soft sheen. ASSUMED values, set against those two views.
 export const WAVERLEY_ROOF_TRANSOM_GLINT={width:.05,spacing:1.2,power:6,gain:.6,cap:.18,nearFade:[.008,.04],nearFloor:.3} as const;
+/** Wave 9 fix (w9 fixes p1 score, item 1): the gable infills' material: its map (the ribbed stone-grey) on the face toward the station,
+ *  and on the outward face (the world normal along WAVERLEY_GABLE_FACE.out) a plain near-white, so from above the gables read opaque
+ *  white (S1) and from below the slope keeps its seams and tone (S2). The infills' two faces are separate triangles, so each is one or
+ *  the other whole. */
+export function addGableFaces(material:THREE.MeshLambertMaterial):void{
+ const F=WAVERLEY_GABLE_FACE,c=new THREE.Color(F.plain),before=material.onBeforeCompile;
+ material.onBeforeCompile=(shader,renderer)=>{before.call(material,shader,renderer);
+  shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+// waverley-gable-face-begin
+vec3 gableWorldN = ( vec4( normal, 0.0 ) * viewMatrix ).xyz;
+float gableOut = step( 0.0, gableWorldN.x * ${F.out[0].toFixed(4)} + gableWorldN.z * ${F.out[1].toFixed(4)} );
+diffuseColor.rgb = mix( diffuseColor.rgb, vec3( ${c.r.toFixed(4)}, ${c.g.toFixed(4)}, ${c.b.toFixed(4)} ), gableOut );
+// waverley-gable-face-end`);};
+ material.customProgramCacheKey=()=>'waverley-gable-faces';
+}
 /** Add the sky sheen to the top cassettes' Lambert program, after the lights (and the roof shade) are summed. */
 export function addRoofSheen(material:THREE.MeshLambertMaterial):void{
  const before=material.onBeforeCompile,key=material.customProgramCacheKey(),S=WAVERLEY_ROOF_SHEEN,G=WAVERLEY_ROOF_GLARE,T=WAVERLEY_ROOF_TRANSOM_GLINT,V=WAVERLEY_ROOF_SILVER;
