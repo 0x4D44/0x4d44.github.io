@@ -201,8 +201,9 @@ test('Balmoral changes activate only at night and restore the exact day and Pert
     // re-pinned (Waverley wave 8 fix, F6 LAND score: the Balmoral facade's soot is drawn per bay in its day shader, balmoralWeathering,
     // so its day program changes deliberately; every other program's fingerprint is unchanged)
     // re-pinned (Waverley wave 10, F1/F6: balmoralWeathering adds a honey-to-weathered-red tone field and the cornice-shadow soot, and the
-    // dressings' pale threshold follows the new sandstone dressings, so the facade's day program changes deliberately; same assertion; before it, 45cfd7be)
-    '15366cb8bd0cfd4b7bf23dcef190f5622ca929636ae305aca1580cc279999f8f',
+    // dressings' pale threshold follows the new sandstone dressings, so the facade's day program changes deliberately; same assertion; before it, 45cfd7be) Wave 10 pass 2 (the LAND score's defects): the
+    // cornice soot follows a smooth noise with streaks down from the cornice; pass-1 value 15366cb8.
+    '0e8693cd1eba1675d219ae8d91fda57206a326de53057d66ecb9d1d1a4717c39',
     '748de0954a864f506a093b4d6390145b173ee56b84f6a0f9d882c2f3b6b1d83f', // re-pinned wave 5 (F4, scorer w5-bridges p1): the frontage paint's day program adds the warm-key-only bridgeSun term (waverley-frontage.ts)
   ]);
   glow.setLevel(.003);

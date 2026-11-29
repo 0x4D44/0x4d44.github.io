@@ -258,8 +258,9 @@ test('the live Waverley night variants return to the exact main daylight program
       // re-pinned (Waverley wave 8 fix, F6 LAND score: the Balmoral facade's soot is drawn per bay in its day shader, balmoralWeathering,
       // so its day program changes deliberately; every other program's fingerprint is unchanged)
       // re-pinned (Waverley wave 10, F1/F6: balmoralWeathering adds a honey-to-weathered-red tone field and the cornice-shadow soot, and the
-      // dressings' pale threshold follows the new sandstone dressings, so the facade's day program changes deliberately; same assertion; before it, bc7eb8e6)
-      'd1e7b098b41236bd3f85c74aee5628028778e9a20b2925550d0374a974e66d05',
+      // dressings' pale threshold follows the new sandstone dressings, so the facade's day program changes deliberately; same assertion; before it, bc7eb8e6) Wave 10 pass 2 (the LAND score's defects): the
+      // cornice soot follows a smooth noise with streaks down from the cornice; pass-1 value d1e7b098.
+      '038ef40c0811471bc7f1f866540944ad82f34d4cecf9b083d9bce5c310de5180',
       'dfe2a750b140eeff09c7a25ea52e3d1837ec15a3407ac5fc8de74ac3c3869bd4', // re-pinned wave 8 (S1): the roof's day program gained the sun-facing slopes' silver sheen (waverley-roof.ts WAVERLEY_ROOF_SILVER); before that, 2f7e2f85. Re-pinned wave 7 (S1): the roof's day program gained the sky Fresnel term (waverley-roof.ts WAVERLEY_ROOF_SHEEN.fresnel); before that, c90c7728. Re-pinned wave 6 (S1): the roof's day program gained the transoms' anisotropic glint (waverley-roof.ts WAVERLEY_ROOF_TRANSOM_GLINT; pass 3 capped it and faded it up close); before it, re-pinned wave 5 (S1): the roof's day program gained a narrow near-white glare core inside the lobe (waverley-roof.ts WAVERLEY_ROOF_GLARE core, coreGain)
       '06ce5ce553d4b25463a0a01d6eb614a80f4c7e3b11fe6c5a4ad9b843a682fd14', // re-pinned wave 5 (F4, scorer w5-bridges p1): the frontage paint's day program adds the warm-key-only bridgeSun term (waverley-frontage.ts), so the Waverley Bridge elevation reads sunlit by day and plain under the moon
       '8e7a166963da0967ed8b632d98b69e7db07fd0c00b8c16620349449f6134b117',

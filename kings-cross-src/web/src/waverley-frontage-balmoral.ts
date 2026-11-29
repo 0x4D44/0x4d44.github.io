@@ -173,7 +173,21 @@ export function balmoralWeathering():string{
  }
  // wave 10 (F6): the heaviest soot in the cornice's shadow, a band whose depth varies by bay
  float wTop = ${f(L.cornice-1.6)}-wH;
- if (wTop > 0.0) wSoot = max(wSoot,(0.3+0.25*fract(sin(wBay*3.17)*23131.3))*exp(-wTop/(0.6+1.4*fract(sin(wBay*8.41)*17713.9))));
+ // wave 10 pass 2 (the LAND score: on the east-end view's right-hand block, x 773-940 y 430-450, the band read as a regular rectangle):
+ // its weight and depth follow a smooth noise along the facade (about 1.3 bays), not a constant per bay, and up to three streaks per bay
+ // run down from the cornice at hashed places, widths and lengths (ASSUMED weights)
+ if (wTop > 0.0 && wTop < 5.0) {
+  float cU = vMapUv.x/1.3, cI = floor(cU), cF = fract(cU);
+  cF = cF*cF*(3.0-2.0*cF);
+  float cN = mix(fract(sin(cI*17.31)*28713.7),fract(sin((cI+1.0)*17.31)*28713.7),cF);
+  float cBand = (0.18+0.3*cN)*exp(-wTop/(0.35+1.1*cN));
+  for (int k = 0; k < 3; k++) {
+   float s = wBay*5.83+float(k)*9.71;
+   float x = fract(sin(s*1.9)*31415.9), w = (0.08+0.22*fract(sin(s*2.7)*27182.8))/${f(L.bay)}, len = 0.8+3.4*fract(sin(s*3.3)*16180.3);
+   cBand = max(cBand,(0.14+0.24*fract(sin(s*4.1)*14142.1))*step(0.3,fract(sin(s*5.3)*17320.5))*(1.0-smoothstep(0.35*w,w,abs(wU-x)))*clamp(1.0-wTop/len,0.0,1.0));
+  }
+  wSoot = max(wSoot,cBand);
+ }
  wSoot = min(wSoot*wPatch,0.7);
  // the dressings (the lighter sandstone of BALMORAL_COLOURS.cornice in the texture) take less of it
  float wPale = smoothstep(0.37,0.42,dot(sampledDiffuseColor.rgb,vec3(0.2126,0.7152,0.0722)));
@@ -390,7 +404,7 @@ function atticWindow(b:BalmoralBatches,m:V3,along:V3,n:V3,o:number,y:number,hw:n
  obox(b.paint,q(0,o+.08,y-hh-.12),along,up,n,[hw+.25,.08,.1],dress);
 }
 /** A canted two-storey oriel at plan point m on a wall (outward normal n), standing d m proud of it: see balmoralBody. */
-function oriel(b:BalmoralBatches,P:number,m:Pt,along:V3,n:V3,d:number,v:(y:number)=>number){
+function oriel(b:BalmoralBatches,P:number,m:Pt,along:V3,n:V3,d:number,v:(y:number)=>number,uo=0){
  const L=BALMORAL_LEVELS,stone=C(BALMORAL_COLOURS.stone),cornice=C(BALMORAL_COLOURS.cornice);
  const pt=(x:number,o:number,y:number):V3=>[m[0]+along[0]*x+n[0]*o,y,m[1]+along[2]*x+n[2]*o],dot=(p:V3,q:V3)=>p[0]*q[0]+p[2]*q[2];
  // a canted two-storey oriel in the bay's middle (R-wv2-a2), from a corbelled base at the second floor to a balustraded cap at the fourth.
@@ -408,7 +422,7 @@ function oriel(b:BalmoralBatches,P:number,m:Pt,along:V3,n:V3,d:number,v:(y:numbe
  const q=plan(0);
  for(let k=0;k<3;k++){const [x0,o0]=q[k],[x1,o1]=q[k+1],w0=Math.hypot(x1-x0,o1-o0),p0=pt(x0,o0,oy0),p1=pt(x1,o1,oy0);
   const nn=unit([p1[2]-p0[2],0,-(p1[0]-p0[0])]),face=dot(nn,n)<0?[-nn[0],0,-nn[2]] as V3:nn,du=w0/2/L.bay;
-  b.facade.poly([pt(x0,o0,oy0),pt(x1,o1,oy0),pt(x1,o1,oy1),pt(x0,o0,oy1)],[[.5-du,v(oy0)],[.5+du,v(oy0)],[.5+du,v(oy1)],[.5-du,v(oy1)]],{normal:face});}
+  b.facade.poly([pt(x0,o0,oy0),pt(x1,o1,oy0),pt(x1,o1,oy1),pt(x0,o0,oy1)],[[uo+.5-du,v(oy0)],[uo+.5+du,v(oy0)],[uo+.5+du,v(oy1)],[uo+.5-du,v(oy1)]],{normal:face});}
  // the corbelled base: three courses stepping back to the wall, and the cap: a cornice and a balustrade
  for(let k=0;k<3;k++)ext(plan(-.28*k),oy0-.32*(k+1),oy0-.32*k,k?stone:cornice);
  ext(plan(.14),oy1,oy1+.28,cornice);
@@ -459,6 +473,14 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
   return ey+(P+T.corbel-MOUND_SHAFT_CLEAR*(T.stage-T.corbel)-ey)*d/dt;};
  // a gable outline (x, y over P) drawn down so its apex meets cap: heights over the cornice scaled
  const fit=(g:[number,number][],cap:number)=>{const apex=Math.max(...g.map(([,y])=>y)),k=Math.min(1,(cap-P-L.cornice)/(apex-L.cornice));return g.map(([x,y])=>[x,y>L.cornice?L.cornice+(y-L.cornice)*k:y] as [number,number]);};
+ // wave 10 pass 2 (the LAND score: a hard vertical tint seam at x 773 of wv-balmoral-east-end, a bay redder than the wall beside it): the
+ // facade shader's tone and soot fields run on the facade u, so a bay's or oriel's faces take whole-bay offsets (window positions keep their
+ // fract) that bring their u to the wall's u at that point: uWall gives the wall's u (run round the outline over the bay) at plan point m
+ const runs:number[]=[];{let r=0;for(let i=0;i<ring.length;i++){runs.push(r);r+=Math.hypot(ring[(i+1)%ring.length][0]-ring[i][0],ring[(i+1)%ring.length][1]-ring[i][1]);}}
+ const uWall=(m:Pt)=>{let best=Infinity,u=0;for(let i=0;i<ring.length;i++){const a=ring[i],c=ring[(i+1)%ring.length],len=Math.hypot(c[0]-a[0],c[1]-a[1]);if(len<1e-6)continue;
+  const t=Math.max(0,Math.min(len,((m[0]-a[0])*(c[0]-a[0])+(m[1]-a[1])*(c[1]-a[1]))/len)),d=Math.hypot(a[0]+(c[0]-a[0])*t/len-m[0],a[1]+(c[1]-a[1])*t/len-m[1]);
+  if(d<best){best=d;u=(runs[i]!+t)/L.bay;}}return u;};
+ const shift=(m:Pt,u:number)=>Math.round(uWall(m)-u);
  let run=0;
  for(let i=0;i<ring.length;i++){
   const a=ring[i],c=ring[(i+1)%ring.length],len=Math.hypot(c[0]-a[0],c[1]-a[1]);if(len<1e-6)continue;
@@ -467,7 +489,7 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
  }
  cap(b.paint,ring,()=>top);
  // the roofline on the outline with the OSM's sub-metre notches smoothed out (never the walls)
- const roof=ccw(simplifyRing(ring,1.2)),inner=insetRing(roof,L.mansardInset),y1=top+.6,y2=P+L.mansard;let gk=0;const features:{kind:'gable'|'dormer'|'stack';x:number;z:number;n:[number,number];sx?:number;sz?:number;pair?:boolean}[]=[];
+ const roof=ccw(simplifyRing(ring,1.2)),inner=insetRing(roof,L.mansardInset),y1=top+.6,y2=P+L.mansard;let gk=0;const gableDraws:[(nearBay:boolean)=>void,Pt][]=[];const features:{kind:'gable'|'dormer'|'stack';x:number;z:number;n:[number,number];sx?:number;sz?:number;pair?:boolean}[]=[];
  for(let i=0;i<roof.length;i++){
   const a=roof[i],c=roof[(i+1)%roof.length],len=Math.hypot(c[0]-a[0],c[1]-a[1]);if(len<.5)continue;
   const n:V3=[(c[1]-a[1])/len,0,-(c[0]-a[0])/len],along:V3=[(c[0]-a[0])/len,0,(c[1]-a[1])/len];
@@ -493,15 +515,24 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
     // wave 6: lifts of +1.0 / -0.7 m (were +1.4 / -0.9) on the lowered attic, and a third outline (F1, R-wv2-a2: the gables vary in type,
     // not one stepped tooth): a straight-sided gable under a segmental pediment, with obelisk finials on the shoulders of the stepped ones
     const lift=[0,1.0,-.7][Math.floor(k/3)%3]!,type=(Math.floor(k/3)+2)%3;
+    // wave 10 pass 2 (the LAND score: pale faceted slivers in the valley where a stepped body gable met a bay's stepped gable, wv-balmoral-
+    // east-end x 845-880 y 380-415): the body gable is drawn once the bays are placed (gableDraws, below); one within a bay gable's half-width
+    // plus its own and a metre keeps main's outline and shoulder finials, as the bay's taller gable stands over it
+    gableDraws.push([nearBay=>{
     // wave 10 (F1): types 0 and 1 are stepped, scrolled Dutch gables (dutchGable) of three tiers, their tiers over the first and their apex
     // lifted as before, with finials on every step and the apex; the third type keeps its straight sides under a segmental pediment
-    const dg=type===0?dutchGable(L.cornice,[[2.8,L.cornice+3.6],[2.0,L.cornice+5.0+lift],[1.2,L.cornice+6.2+lift]],L.gable+lift)
+    const dg=nearBay?null:type===0?dutchGable(L.cornice,[[2.8,L.cornice+3.6],[2.0,L.cornice+5.0+lift],[1.2,L.cornice+6.2+lift]],L.gable+lift)
      :type===1?dutchGable(L.cornice,[[2.8,L.cornice+4.4],[2.0,L.cornice+6.4+lift],[1.3,L.cornice+7.3+lift]],L.gable+1+lift):null;
-    const g0=(dg?dg.half:[[2.8,L.cornice],[2.8,L.cornice+4.6],[2.4,L.cornice+4.8],[2.4,L.gable-1.5],[2.7,L.gable-1.3],[2.1,L.gable-.55],[1.1,L.gable-.12],[0,L.gable]].map(([x,y])=>[x!,y!>L.cornice+4.5?y!+lift:y!])) as [number,number][];
+    const g0=(dg?dg.half:nearBay&&type<2?(type===0?[[2.8,L.cornice],[2.8,L.cornice+3.6],[2.2,L.cornice+4.0],[1.9,L.cornice+5.6],[1.2,L.cornice+6.1],[1.2,L.gable-1.6],[.6,L.gable-.9],[0,L.gable]]
+     :[[2.8,L.cornice],[2.8,L.cornice+4.4],[2.0,L.cornice+4.6],[2.0,L.cornice+6.4],[1.5,L.cornice+6.6],[1.2,L.gable+.4],[.6,L.gable+.85],[0,L.gable+1]]).map(([x,y])=>[x!,y!>L.cornice+4.5?y!+lift:y!])
+     :[[2.8,L.cornice],[2.8,L.cornice+4.6],[2.4,L.cornice+4.8],[2.4,L.gable-1.5],[2.7,L.gable-1.3],[2.1,L.gable-.55],[1.1,L.gable-.12],[0,L.gable]].map(([x,y])=>[x!,y!>L.cornice+4.5?y!+lift:y!])) as [number,number][];
     const g=fit(g0,roofCap(m[0],m[1]));
     slab(b.paint,[...g.map(([x,y])=>[x,P+y] as [number,number]),...g.slice(0,-1).reverse().map(([x,y])=>[-x,P+y] as [number,number])],[m[0]+n[0]*.05,0,m[1]+n[2]*.05],along,n,3.2,stone);
     if(dg)gableFinials(b,g,dg.ledges,m,along,n,P,.3);
+    else if(type<2)for(const sd of [-1,1]){const [x,y]=g[2]!,q:Pt=[m[0]+along[0]*sd*(x-.25)-n[0]*.3,m[1]+along[2]*sd*(x-.25)-n[2]*.3];
+     prism(b.paint,q[0],q[1],.2,P+y,P+y+.25,4,cornice,Math.PI/4,false);prism(b.paint,q[0],q[1],.14,P+y+.25,P+y+1.0,4,cornice,Math.PI/4);}
     atticWindow(b,[m[0],0,m[1]],along,n,.08,P+L.cornice+2.7,.7,1.1);atticWindow(b,[m[0],0,m[1]],along,n,.08,P+L.cornice+5.2,.4,.4);
+    },[m[0],m[1]]]);
    }else{
     // a dormer on the mansard: stone cheeks, window, pitched cap
     features.push({kind:'dormer',x:m[0],z:m[1],n:[n[0],n[2]]});
@@ -614,7 +645,7 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
    if((n[2]<-.8||n[0]>.8)&&s>=2.05&&len-s>=2.05&&Math.hypot(m[0]-tower.centre[0],m[1]-tower.centre[1])>=10
     &&cornerTurrets.every(t=>Math.hypot(m[0]-t[0],m[1]-t[1])>=4.5)&&oriels.every(o=>Math.hypot(m[0]-o.x,m[1]-o.z)>=8)
     &&bays.every(([ba,bc,bt,bw])=>Math.hypot(m[0]-(ba[0]+(bc[0]-ba[0])*bt),m[1]-(ba[1]+(bc[1]-ba[1])*bt))>=bw+2.4)){
-    oriel(b,P,m,along,n,0,v);oriels.push({x:m[0],z:m[1]});continue;}
+    oriel(b,P,m,along,n,0,v,shift(m,.5));oriels.push({x:m[0],z:m[1]});continue;}
    // wave 6: none under or beside a projecting bay (its face hides them; a 1.15 m pediment beside it pokes out of its cheek)
    if(bays.some(([ba,bc,bt,bw])=>Math.hypot(m[0]-(ba[0]+(bc[0]-ba[0])*bt),m[1]-(ba[1]+(bc[1]-ba[1])*bt))<bw+1.2))continue;
    const q=(o:number,y:number):V3=>[m[0]+n[0]*o,y,m[1]+n[2]*o];
@@ -637,6 +668,10 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
   }
   runW+=len;
  }
+ // the body gables (see gableDraws), now the bays are placed
+ const bayAt=bays.map(([a,c,t,w,o0])=>{const len=Math.hypot(c[0]-a[0],c[1]-a[1]),al:Pt=[(c[0]-a[0])/len,(c[1]-a[1])/len],s=len*t;return {x:a[0]+al[0]*s+al[1]*o0,z:a[1]+al[1]*s-al[0]*o0,w};})
+  .filter(q=>Math.hypot(q.x-tower.centre[0],q.z-tower.centre[1])>=12);
+ for(const [draw,[gx,gz]] of gableDraws)draw(bayAt.some(q=>Math.hypot(q.x-gx,q.z-gz)<q.w+2.8+1));
  const dot=(p:V3,q:V3)=>p[0]*q[0]+p[2]*q[2];
  for(const [a,c,t,w,o0] of bays){const len=Math.hypot(c[0]-a[0],c[1]-a[1]);
   const along:V3=[(c[0]-a[0])/len,0,(c[1]-a[1])/len],n:V3=[along[2],0,-along[0]],s=len*t,m:Pt=[a[0]+along[0]*s+along[2]*o0,a[1]+along[2]*s-along[0]*o0];
@@ -649,11 +684,11 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
   // (was 1.2; the oriels' 1.4 m reach off the outline, the most the outline test allows) and glazed on their splays as well as the front, each splay a window column of the facade tile (u 0.30-0.70 round the
   // window centre at 0.5, where wave 7 mapped the plain seam), so they read as canted bays; an entablature caps the front under the
   // dormer. Over each, a big pedimented stone dormer of two attic storeys in place of the Dutch gable (R-wv2-b; ASSUMED sizes)
-  if(canted){const d=1.4,wf=w-d,y0=P+8.5,y3=top,u0=s/L.bay,uw=wf/L.bay,pt=(x:number,o:number,y:number):V3=>[m[0]+along[0]*x+n[0]*o,y,m[1]+along[2]*x+n[2]*o];
+  if(canted){const d=1.4,wf=w-d,y0=P+8.5,y3=top,u0=s/L.bay+shift(m,s/L.bay),uw=wf/L.bay,us0=.5+shift(m,.5),pt=(x:number,o:number,y:number):V3=>[m[0]+along[0]*x+n[0]*o,y,m[1]+along[2]*x+n[2]*o];
    b.facade.poly([pt(-wf,d,y0),pt(wf,d,y0),pt(wf,d,y3),pt(-wf,d,y3)],[[u0-uw,v(y0)],[u0+uw,v(y0)],[u0+uw,v(y3)],[u0-uw,v(y3)]],{normal:n});
    const us=Math.hypot(d,d)/2/L.bay;
    for(const sd of [-1,1]){const q=sd<0?[pt(-w,0,y0),pt(-wf,d,y0),pt(-wf,d,y3),pt(-w,0,y3)]:[pt(wf,d,y0),pt(w,0,y0),pt(w,0,y3),pt(wf,d,y3)];
-    b.facade.poly(q,[[.5-us,v(y0)],[.5+us,v(y0)],[.5+us,v(y3)],[.5-us,v(y3)]],{normal:unit([n[0]+along[0]*sd,0,n[2]+along[2]*sd])});}
+    b.facade.poly(q,[[us0-us,v(y0)],[us0+us,v(y0)],[us0+us,v(y3)],[us0-us,v(y3)]],{normal:unit([n[0]+along[0]*sd,0,n[2]+along[2]*sd])});}
    b.paint.poly([pt(-w,0,y0),pt(w,0,y0),pt(wf,d,y0),pt(-wf,d,y0)],undefined,{facing:[0,-1,0],color:cornice});
    // the corbelled foot: two stepped courses under the bay's floor, so it reads as carried, not painted (ASSUMED)
    for(const [k2,dy] of [[.0,.3],[.45,.6]] as [number,number][])b.paint.poly([pt(-w+k2,0,y0-dy),pt(w-k2,0,y0-dy),pt(wf-k2*.5,d-k2,y0-dy),pt(-wf+k2*.5,d-k2,y0-dy)],undefined,{facing:[0,-1,0],color:k2?stone:cornice});
@@ -669,12 +704,12 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
    atticWindow(b,pt(0,0,0),along,n,d+.06,top+2.6,.8,1.1);atticWindow(b,pt(-1.3,0,0),along,n,d+.06,top+4.9,.45,.6);atticWindow(b,pt(1.3,0,0),along,n,d+.06,top+4.9,.45,.6);
    obox(b.paint,pt(0,d+.15,apex+.15),along,[0,1,0],n,[.3,.2,.3],cornice);bayGables.push({x:m[0],z:m[1],apex,stepped:false,canted:true,outline:bg});
    continue;}
-  const d=.6,y0=P+8.5,y3=top,u0=s/L.bay,uw=w/L.bay,ob=o0?-1.2:0;// ob: where the cheeks start (behind a stepped wall on the simplified line)
+  const d=.6,y0=P+8.5,y3=top,u0=s/L.bay+shift(m,s/L.bay),uw=w/L.bay,ob=o0?-1.2:0,uc=shift(m,0);// ob: where the cheeks start (behind a stepped wall on the simplified line)
   const pt=(x:number,o:number,y:number):V3=>[m[0]+along[0]*x+n[0]*o,y,m[1]+along[2]*x+n[2]*o];
   b.facade.poly([pt(-w,d,y0),pt(w,d,y0),pt(w,d,y3),pt(-w,d,y3)],[[u0-uw,v(y0)],[u0+uw,v(y0)],[u0+uw,v(y3)],[u0-uw,v(y3)]],{normal:n});
   // the cheeks: a strip of the tile's edge with no window in it. A stepped bay's 1.8 m cheek keeps the facade's scale (u = metres over a
   // bay, centred on the tile seam, u -0.21 to 0.21, clear of the window frames from 0.28); the raw bays' 0.6 m cheeks keep 0 to 0.15
-  const [ua,ub]=ob?[-(d-ob)/2/L.bay,(d-ob)/2/L.bay]:[0,.15];
+  const [ua,ub]=ob?[uc-(d-ob)/2/L.bay,uc+(d-ob)/2/L.bay]:[uc,uc+.15];
   for(const sd of [-1,1])b.facade.poly(sd<0?[pt(-w,ob,y0),pt(-w,d,y0),pt(-w,d,y3),pt(-w,ob,y3)]:[pt(w,d,y0),pt(w,ob,y0),pt(w,ob,y3),pt(w,d,y3)],[[ua,v(y0)],[ub,v(y0)],[ub,v(y3)],[ua,v(y3)]],{normal:[along[0]*sd,0,along[2]*sd]});
   b.paint.poly([pt(-w,ob,y0),pt(w,ob,y0),pt(w,d,y0),pt(-w,d,y0)],undefined,{facing:[0,-1,0],color:cornice});
   // the bay breaks the cornice and rises into its own gable (R-wv2-a2): a shaped gable on the bay's face, apex over the body's gables
@@ -686,7 +721,7 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
   slab(b.paint,[...bg,...bg.slice(0,-1).reverse().map(([x,y])=>[-x,y] as [number,number])],pt(0,d,0),along,n,d+1.2,stone);
   atticWindow(b,pt(0,0,0),along,n,d+.06,top+2.6,.8,1.1);atticWindow(b,pt(0,0,0),along,n,d+.06,top+5.3,.45,.5);
   {const fm=pt(0,d-.3,0);gableFinials(b,bgr,dgb.ledges,[fm[0],fm[2]],along,n,P,0);}bayGables.push({x:m[0],z:m[1],apex,stepped:o0!==0,canted:false,outline:bg});
-  oriel(b,P,m,along,n,d,v);
+  oriel(b,P,m,along,n,d,v,shift(m,.5));
  }
  // the corner domes: the large one on the west (Waverley Steps) corner in R-wv2-b, a small turret on the North Bridge corner in R-wv2-a2
  const corner=(x:number,z:number)=>{let k=0;for(let i=1;i<roof.length;i++)if(Math.hypot(roof[i][0]-x,roof[i][1]-z)<Math.hypot(roof[k][0]-x,roof[k][1]-z))k=i;return k;};

@@ -163,8 +163,9 @@ test('the changed night program reaches only Balmoral glazing and facade stone a
   // re-pinned (Waverley wave 8 fix, F6 LAND score: the Balmoral facade's soot is drawn per bay in its day shader, balmoralWeathering,
   // so its day program changes deliberately; every other program's fingerprint is unchanged)
   // re-pinned (Waverley wave 10, F1/F6: balmoralWeathering adds a honey-to-weathered-red tone field and the cornice-shadow soot, and the
-  // dressings' pale threshold follows the new sandstone dressings, so the facade's day program changes deliberately; same assertion; before it, 45cfd7be)
-  const day = '15366cb8bd0cfd4b7bf23dcef190f5622ca929636ae305aca1580cc279999f8f';
+  // dressings' pale threshold follows the new sandstone dressings, so the facade's day program changes deliberately; same assertion; before it, 45cfd7be) Wave 10 pass 2 (the LAND score's defects): the
+  // cornice soot follows a smooth noise with streaks down from the cornice; pass-1 value 15366cb8.
+  const day = '0e8693cd1eba1675d219ae8d91fda57206a326de53057d66ecb9d1d1a4717c39';
   const dayKey = material.customProgramCacheKey();
   assert.equal(fingerprint(), day);
   glow.setLevel(1);
@@ -179,7 +180,8 @@ test('the changed night program reaches only Balmoral glazing and facade stone a
   // the sill washes per window, in this night variant too, outside the room and stone code; before it, 8118e588)
   // and re-pinned (Waverley wave 10, F6 frontage baseline 9ae434f3: balmoralWeathering adds the honey-to-weathered-red tone field and the
   // cornice-shadow soot, in this night variant too, outside the room and stone code; before it, f8c23b59)
-  assert.equal(sha(source.replace(roomCode, '').replace(stoneCode, '')), '190466a5becf8e7aa74bf674a99ad76459a0f4155736bae9e2b290064d6e23d8');
+  // Wave 10 pass 2 (the LAND score's defects): the cornice soot's noise and streaks, in this variant too; pass-1 value 190466a5
+  assert.equal(sha(source.replace(roomCode, '').replace(stoneCode, '')), '86b66d73f0a80b2c1e0d99a513ba4b3211caf72cf02a8269470a6ab2c4462c45');
   const sample = rooms(source);
   assert.deepEqual(sample(54, 21.3, .78), [0,0,0]);
   assert.deepEqual(sample(54, 23.0), [0,0,0]);
