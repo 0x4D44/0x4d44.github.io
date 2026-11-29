@@ -88,3 +88,9 @@ test('S5 wave 7: the putti are modelled, a darker gilt below and left of every p
  assert.ok(H.relief[0]>0&&H.relief[1]>0,'the shade falls left and down');
 });
 
+
+test('S5 wave 7: at night only the globes glow: no other paint in the room reaches the globe test\'s red (waverley-night.ts, 0.75)',()=>{
+ // hall1 capture: a pale gilt of 0xe6 lit the putti's bodies up like lamps after dark.
+ for(const [k,v]of Object.entries(WAVERLEY_HALL_PAINT))if(k!=='pendant')assert.ok(rgb(v)[0]!<.75,`${k} red ${rgb(v)[0]!.toFixed(3)}`);
+ assert.ok(rgb(WAVERLEY_HALL_PAINT.pendant)[0]!>=.75,'the globes do');
+});

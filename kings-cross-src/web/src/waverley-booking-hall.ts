@@ -67,7 +67,7 @@ export const WAVERLEY_HALL={
  *  ASSUMED shades. Window panes are glass (the atlas's third cell), pale with daylight. */
 export const WAVERLEY_HALL_PAINT={
  floor:0x7a7369,wall:0x523a28,wallPanel:0x5f4430,dado:0x33241a,pilaster:0x5b402b,capital:0x8a6a45,entablature:0x3d2b1e,frieze:0x5c4430,beam:0x45301f,
- ceiling:0x5e4431,coffer:0x705238,frame:0x8a7050,opening:0x16110d,iron:0x2f2a26,drumFrieze:0xa9cdc6,gilt:0xc9a54f,giltShade:0x7d5f26,giltLight:0xe6cc82,panel:0x7a5a3e,
+ ceiling:0x5e4431,coffer:0x705238,frame:0x8a7050,opening:0x16110d,iron:0x2f2a26,drumFrieze:0xa9cdc6,gilt:0xc9a54f,giltShade:0x7d5f26,giltLight:0xd8bc74,panel:0x7a5a3e,
  pendant:0xf0e2bd,bowl:0x6b4f2e,flute:0x3f2c1d,curb:0x7b7e80,bar:0x5c6166,well:0xb9b2a3,rib:0x8f897d,
 } as const;
 /** The hall's frame: origin at its south-west corner, `u` along the long axis (s), `n` square to it (t), and the room's extents. */
@@ -245,8 +245,10 @@ export function bookingHallBatches(base:number,roof:number):BookingHallBatches{
    }
    relief([[f-.05,.54],[f+.05,.54],[f+.056,.79],[f-.056,.79]]);                   // the body
    relief([[f-.02,.78],[f+.02,.78],[f+.045,.82],[f+.045,.91],[f+.02,.95],[f-.02,.95],[f-.045,.91],[f-.045,.82]]);   // the head
-   flat([[f-.028,.6],[f+.028,.6],[f+.032,.74],[f-.032,.74]],r-.012,C.giltLight);  // the lit middle of the body
-   flat([[f-.02,.84],[f+.02,.84],[f+.02,.9],[f-.02,.9]],r-.012,C.giltLight);      // and of the head
+   // The lit middle of the body, tapered at both ends, and a lozenge on the head (hall1 capture: square plates read as panels). The
+   // pale gilt stays under the night shader's globe test (waverley-night.ts: red over 0.75 glows; hall1's 0xe6 lit the putti up).
+   flat([[f,.58],[f+.026,.63],[f+.026,.72],[f,.765],[f-.026,.72],[f-.026,.63]],r-.012,C.giltLight);
+   flat([[f,.83],[f+.022,.865],[f,.9],[f-.022,.865]],r-.012,C.giltLight);
    relief([[f-.1,.33],[f+.1,.33],[f+.1,.36],[f-.1,.36]]);                         // the plinth line under its feet
   }
   const G=11,bead=(i:number):[number,number,number]=>{const t=i/(G-1),sag=Math.sin(Math.PI*t);return [.31+.38*t,.9-.3*sag,.016+.016*sag];};
