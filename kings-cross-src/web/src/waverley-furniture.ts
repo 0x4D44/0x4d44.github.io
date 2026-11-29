@@ -425,7 +425,7 @@ export function globeMaterial():THREE.MeshLambertMaterial{
  m.onBeforeCompile=shader=>{
   shader.uniforms.uGlobeNight=windowNight;
   shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nuniform float uGlobeNight;')
-   .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>\nvec3 bowlGrade = vColor / vec3(${opal.map(v=>v.toFixed(4)).join(', ')});
+   .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>\nvec3 bowlGrade = vColor.rgb / vec3(${opal.map(v=>v.toFixed(4)).join(', ')});
 totalEmissiveRadiance += uGlobeNight * bowlGrade * vec3(${r.toFixed(3)}, ${g.toFixed(3)}, ${b.toFixed(3)});
 // wave 4: opal glass by day, lit through by the skylight (the first capture's bowls, their undersides away from the sky, read brown)
 totalEmissiveRadiance += (1.0 - uGlobeNight) * bowlGrade * vec3(${WAVERLEY_GLOBE_DAY.map(v=>v.toFixed(3)).join(', ')});`);
