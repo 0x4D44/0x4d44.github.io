@@ -1,6 +1,6 @@
 // Wave 9, the booking hall and the west canopies (station baseline 06b3b692, "What blocks 9", S4 and S5): putti modelled as c2's with a
 // U of fruit and ribbon bows, pale cream-green laylights, smooth capped globes, legible dentils and rosettes; at night the laylights lit
-// by the globes under them and each globe pooling on the beams; grey canopy roofs over deep green valances, pools under them at night.
+// by the globes under them and each globe pooling on the beams in a warm white; grey canopy roofs over deep green valances.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
@@ -8,9 +8,8 @@ import {createHash} from 'node:crypto';
 import {unpackWaverleyScene} from '../../core/waverley-data.ts';
 import dataFile from '../src/data/waverley-scene.json' with {type:'json'};
 import {rgb} from '../src/materials.ts';
-import {buildWaverleyStation,WAVERLEY_FOOTBRIDGE_FOOTPRINTS,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_STATION_ROOF_ID,waverleyStationRoof} from '../src/waverley-station.ts';
-import {waverleyStationPlan} from '../src/waverley-station-structure.ts';
-import {clusterPoolAt,waverleyWestCanopies,westCanopyLampHeads,WAVERLEY_W8_CANOPY,WAVERLEY_W9_CANOPY_LAMPS} from '../src/waverley-furniture.ts';
+import {buildWaverleyStation} from '../src/waverley-station.ts';
+import {WAVERLEY_W8_CANOPY} from '../src/waverley-furniture.ts';
 import {WAVERLEY_BLOCK_HEIGHT,WAVERLEY_CENTRAL_BLOCK_ID} from '../src/waverley-station-block.ts';
 import {bookingHallBatches,bookingHallFrame,bookingHallFriezeParts,bookingHallLamps,bookingHallPendants,bookingHallSwag,WAVERLEY_HALL,WAVERLEY_HALL_GLASS,WAVERLEY_HALL_PAINT,WAVERLEY_W8_FRIEZE} from '../src/waverley-booking-hall.ts';
 import {WAVERLEY_LEVELS} from '../src/waverley-mesh.ts';
@@ -18,10 +17,8 @@ import {createWaverleyGlow} from '../src/waverley-night.ts';
 import {Glsl} from './glsl.ts';
 
 const data=unpackWaverleyScene(dataFile as never),base=WAVERLEY_LEVELS.ground,flat={rangeUnder:()=>({min:base,max:base,mean:base})};
-const plan=waverleyStationPlan(data,waverleyStationRoof(data.roofs.find(r=>r.id===WAVERLEY_STATION_ROOF_ID)),WAVERLEY_ROOF_CUTOUTS,WAVERLEY_FOOTBRIDGE_FOOTPRINTS);
 const same=(a:ArrayLike<number>,b:ArrayLike<number>)=>[0,1,2].every(i=>Math.abs(a[i]!-b[i]!)<1e-6);
 const lum=(hex:number)=>{const c=rgb(hex);return .2126*c[0]!+.7152*c[1]!+.0722*c[2]!;};
-const inRing=(p:readonly number[],r:readonly (readonly number[])[]):boolean=>{let y=false;for(let i=0,j=r.length-1;i<r.length;j=i++)if((r[i]![1]!>p[1]!)!==(r[j]![1]!>p[1]!)&&p[0]!<(r[j]![0]!-r[i]![0]!)*(p[1]!-r[i]![1]!)/(r[j]![1]!-r[i]![1]!)+r[i]![0]!)y=!y;return y;};
 
 test('W9 S5: the putti stand as c2\'s, an arm up behind the head, and hold a deep U of fruit with ribbons rising to bows (R-wv1-c2)',()=>{
  const parts=bookingHallFriezeParts(),top=(k:string)=>Math.max(...parts.filter(p=>p.kind===k).flatMap(p=>p.pts.map(([,o])=>o)));
@@ -92,23 +89,17 @@ test('W9 S5 night: the laylight glass over each globe is lit, not only over the 
  const mid2=run(room,[far[0],ys,far[1]],[0,-1,0],beam);
  assert.ok(near>.02&&near>2*mid2,`a pool on the beam over the globe (${near.toFixed(3)}) brighter than halfway to the next (${mid2.toFixed(3)})`);
  assert.ok(run(room,[lx,ys,lz],[0,-1,0],[0,0,0])<1e-6,'the pool is the paint lit, nothing added to black');
+ // Pass 2 (w9 hall p1 cmp score: copper-orange streaks): on the beam's brown the pool's light is less red-led than the paint itself.
+ const vars={vStationLampWorld:[lx,ys,lz],vStationLampNormal:[0,-1,0],diffuseColor:[...beam,1],uStationLampLevel:1,totalEmissiveRadiance:[0,0,0]};
+ new Glsl('').run(room,{vars});const e=vars.totalEmissiveRadiance as number[];
+ assert.ok(e[2]!/e[0]!>1.3*beam[2]!/beam[0]!,`pool ${e.map(x=>x.toFixed(3))} warm white over the paint ${beam.map(x=>x.toFixed(3))}`);
 });
 
-test('W9 S4: grey canopy roofs over deep green valances (R-wv2-b), and lamps pooling under them and on to the platform ends at night',()=>{
+test('W9 S4: grey canopy roofs over deep green valances (R-wv2-b)',()=>{
+ // Pass 2 (w9 hall p1 cmp score: the pools under the canopies read as hard neutral bands with no visible source): no canopy lamps.
  const C=WAVERLEY_W8_CANOPY,v=rgb(C.valanceOut);
  assert.ok(lum(C.roof)<=.17,`roof paint ${C.roof.toString(16)} (lum ${lum(C.roof).toFixed(3)}; wave 8's 0x8f9393 drew 191 grey)`);
  assert.ok(v[1]!>2*v[0]!&&v[1]!>v[2]!*1.15,`valance ${C.valanceOut.toString(16)} green`);
- const canopies=waverleyWestCanopies(plan),heads=westCanopyLampHeads(canopies,plan),L9=WAVERLEY_W9_CANOPY_LAMPS;
- for(const h of heads)assert.ok(plan.frames.some(f=>inRing(h,f.pts)),`lamp at ${h} over a platform`);
- for(const {a,b,halfWidth}of canopies){
-  const L=Math.hypot(b[0]-a[0],b[1]-a[1]),u=[(b[0]-a[0])/L,(b[1]-a[1])/L],n=[-u[1]!,u[0]!];
-  const along=heads.map(h=>({s:(h[0]-a[0])*u[0]!+(h[1]-a[1])*u[1]!,t:(h[0]-a[0])*n[0]!+(h[1]-a[1])*n[1]!}));
-  const under=along.filter(q=>q.s>=0&&q.s<=L&&Math.abs(q.t)<=halfWidth+1e-6).length;
-  assert.ok(under>=2*Math.floor(L/L9.every),`${under} lamps under a ${L.toFixed(0)} m canopy`);
-  assert.ok(along.some(q=>q.s<-1&&Math.abs(q.t)<.5),'a lamp on past its west end');
-  // Each pools on the paving (the pendant clusters' map, lightClusterPools).
-  assert.ok(clusterPoolAt([{heads}],a[0]+u[0]!*L9.every/2+n[0]!*(halfWidth-L9.inset),a[1]+u[1]!*L9.every/2+n[1]!*(halfWidth-L9.inset))>.5,'a pool by the eaves');
- }
 });
 
 test('W9 night-only: the hall\'s day programs are main 06b3b692\'s, byte for byte; the wave 9 light is in the night programs only',()=>{

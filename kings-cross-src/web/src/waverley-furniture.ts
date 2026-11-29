@@ -571,8 +571,8 @@ export function clusterPoolAt(clusters:readonly Pick<WaverleyCluster,'heads'>[],
  return Math.min(P.max,e);
 }
 /** Bake the pools into a map over the clusters' extent and add them to `material` (the platform paving) after dark. Returns the map to dispose. */
-export function lightClusterPools(material:THREE.MeshLambertMaterial,clusters:readonly Pick<WaverleyCluster,'heads'>[]):THREE.DataTexture|undefined{
- if(!clusters.some(c=>c.heads.length))return;// wave 9: the west canopies add a cluster that may hold no heads
+export function lightClusterPools(material:THREE.MeshLambertMaterial,clusters:readonly WaverleyCluster[]):THREE.DataTexture|undefined{
+ if(!clusters.length)return;
  const P=WAVERLEY_CLUSTER_POOL,pad=4*P.sigma+P.cell,xs=clusters.flatMap(c=>c.heads.map(h=>h[0])),zs=clusters.flatMap(c=>c.heads.map(h=>h[1]));
  const x0=Math.min(...xs)-pad,z0=Math.min(...zs)-pad,nx=Math.ceil((Math.max(...xs)+pad-x0)/P.cell),nz=Math.ceil((Math.max(...zs)+pad-z0)/P.cell);
  const bytes=new Uint8Array(nx*nz*4),k=1/(2*P.sigma*P.sigma),r=Math.ceil(4*P.sigma/P.cell),acc=new Float32Array(nx*nz);
@@ -736,21 +736,6 @@ export function waverleyWestCanopies(plan:Pick<WaverleyStationPlan,'frames'|'ram
   }
  }
  return out;
-}
-/** Wave 9 (station baseline 06b3b692, S4 night: "the platform ends and the new canopies are completely unlit, with no pools and no lit
- *  canopy undersides"; from the Mound the soffits face away, so the light has to show where it lands): lamps under each west canopy,
- *  every `every` m along both eaves `inset` m in, and on along the canopy's line past its west end to the platform's end, every
- *  `endEvery` m. They pool on the paving as the pendant clusters do (lightClusterPools, WAVERLEY_CLUSTER_POOL): heads only, no light, no
- *  draw. Every head stands on a platform. ASSUMED spacing. */
-export const WAVERLEY_W9_CANOPY_LAMPS={every:4,inset:.35,endEvery:6,endReach:90} as const;
-export function westCanopyLampHeads(canopies:readonly WaverleyCanopy[],plan:Pick<WaverleyStationPlan,'frames'>):Pt[]{
- const L9=WAVERLEY_W9_CANOPY_LAMPS,out:Pt[]=[],on=(p:Pt):boolean=>plan.frames.some(f=>inRing(p,f.pts));
- for(const {a,b,halfWidth:h}of canopies){
-  const L=Math.hypot(b[0]-a[0],b[1]-a[1]),u:Pt=[(b[0]-a[0])/L,(b[1]-a[1])/L],n:Pt=[-u[1],u[0]],at=(s:number,t:number):Pt=>[a[0]+u[0]*s+n[0]*t,a[1]+u[1]*s+n[1]*t];
-  for(let s=L9.every/2;s<L;s+=L9.every)for(const t of [-(h-L9.inset),h-L9.inset])out.push(at(s,t));
-  for(let s=-L9.endEvery;s>=-L9.endReach;s-=L9.endEvery)out.push(at(s,0));// filtered to the platforms below, as the island curves away
- }
- return out.filter(on);
 }
 /** The canopies (waverleyWestCanopies) into a coloured batch, on the deck at `deck`. */
 /** `soffit`: the undersides and the valances' inner faces, drawn apart so the night can light them (waverley-night.ts); `b` if none. */

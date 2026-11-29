@@ -398,7 +398,7 @@ export function bookingHallBatches(base:number,roof:number):BookingHallBatches{
 // Null in Node, where the material keeps its colour.
 /** The atlas's glass shades, as CSS colours (ASSUMED from R-wv1-c, against a white daylight emissive in waverley-station.ts). */
 export const WAVERLEY_HALL_GLASS={
- domeRim:'#b9cad3',domeEye:'#f1f6f7',laylight:['#e2e6cb','#b3bc99'],scroll:'#1f1912',window:['#a9b4b9','#8794a0'],sash:'#4a3929',
+ domeRim:'#b9cad3',domeEye:'#f1f6f7',laylight:['#eceed4','#c4cba8'],scroll:'#1f1912',window:['#a9b4b9','#8794a0'],sash:'#4a3929',
  eye:['#ffffff','#f7fafb'],drum:'#ffffff',
  /** Wave 6 (station baseline f3cf4cb2: the lace read as heavy black filigree over white, and the eye's dark rings made it darker than
   *  the dome, where R-wv1-c has light glass with fine pale tracery and the lantern brightest): the ironwork painted a pale warm grey,
@@ -443,15 +443,17 @@ export function bookingHallGlassTexture():THREE.CanvasTexture|null{
  const warm=g.createRadialGradient(256,256,30,256,256,370);warm.addColorStop(0,GL.laylight[0]);warm.addColorStop(1,GL.laylight[1]);g.fillStyle=warm;g.fillRect(0,0,512,512);
  // Wave 9 (station baseline 06b3b692, S5 item 2: "the laylights are saturated amber ... wv1-c shows pale cream-green glass behind dark
  // scrolled ironwork"): the glass pale cream-green (laylight), the irons darker (scroll) and about twice as heavy, so the scrollwork
- // reads dark over the glass at native size as in c (its laylights' mean is dark for all their pale glass). ASSUMED weights.
- g.strokeStyle=GL.scroll;g.lineCap='round';g.lineWidth=3.6;
+ // reads dark over the glass at native size as in c (its laylights' mean is dark for all their pale glass). Pass 2 (w9 hall p1 cmp score:
+ // glass about 18% of each panel against about 40% in c, and paler there, about 245/242/218): the irons about two thirds as heavy
+ // (diagonals 3.6 -> 2.4, motifs 5.2 -> 3.6, grid 8 -> 5.5) and the glass a step paler. ASSUMED weights.
+ g.strokeStyle=GL.scroll;g.lineCap='round';g.lineWidth=2.4;
  g.beginPath();for(let k=-6;k<=6;k++){const o=k*m;g.moveTo(o,0);g.lineTo(o+512,512);g.moveTo(512-o,0);g.lineTo(-o,512);}g.stroke();
  // In each bay a roundel with a quatrefoil round the boss, in a beaded border; drawn a quadrant at a time, each the mirror image of
  // its neighbours (not turned round the centre).
  for(let i=0;i<6;i++)for(let j=0;j<6;j++){
   const x=i*m+h,y=j*m+h;
   for(const [sx,sy]of [[1,1],[-1,1],[1,-1],[-1,-1]]){
-   g.save();g.translate(x,y);g.scale(sx,sy);g.lineWidth=5.2;
+   g.save();g.translate(x,y);g.scale(sx,sy);g.lineWidth=3.6;
    // The centre: a quarter of a roundel round the boss and one lobe of a quatrefoil in it (hallp2c: the C-scroll lyre's curls still read
    // as script at 4x, so the centre is circles too).
    g.beginPath();g.arc(0,0,.62*h,0,Math.PI/2);g.stroke();for(const [lx2,ly2]of [[.3,0],[0,.3]]){g.beginPath();g.arc(lx2*h,ly2*h,.22*h,0,Math.PI*2);g.stroke();}
@@ -468,9 +470,9 @@ export function bookingHallGlassTexture():THREE.CanvasTexture|null{
      let d=a1-a0;if(d>Math.PI)d-=2*Math.PI;if(d<-Math.PI)d+=2*Math.PI;g.beginPath();g.arc(cx,cy,R*h,a0,a0+d,d<0);g.stroke();}}
    g.restore();
   }
-  g.fillStyle=GL.scroll;g.beginPath();g.arc(x,y,6,0,Math.PI*2);g.fill();
+  g.fillStyle=GL.scroll;g.beginPath();g.arc(x,y,4.5,0,Math.PI*2);g.fill();
  }
- g.lineWidth=8;g.strokeStyle='#3b3024';for(let k=0;k<=6;k++){g.beginPath();g.moveTo(k*m,0);g.lineTo(k*m,512);g.stroke();g.beginPath();g.moveTo(0,k*m);g.lineTo(512,k*m);g.stroke();}
+ g.lineWidth=5.5;g.strokeStyle='#3b3024';for(let k=0;k<=6;k++){g.beginPath();g.moveTo(k*m,0);g.lineTo(k*m,512);g.stroke();g.beginPath();g.moveTo(0,k*m);g.lineTo(512,k*m);g.stroke();}
  g.restore();
  // 3. The window: daylit panes, a sash of six over six in a painted frame.
  g.save();g.translate(1024,0);g.scale(1,2);
