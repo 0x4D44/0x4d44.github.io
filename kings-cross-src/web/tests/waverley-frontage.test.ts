@@ -8,7 +8,7 @@ import {BALMORAL_LEVELS,towerFrame} from '../src/waverley-frontage-balmoral.ts';
 import {BRIDGE_COLOURS,NORTH_ARCADE,NORTH_BRIDGE,NORTH_IRONWORK,NORTH_PARAPET,NORTH_PIER,WAVERLEY_BRIDGE,WAVERLEY_BRIDGE_COLUMN,WAVERLEY_BRIDGE_GARDEN,WAVERLEY_BRIDGE_SHADE,WAVERLEY_PARAPET_SKIN,bridgeFrame} from '../src/waverley-frontage-bridges.ts';
 import {rgb} from '../src/materials.ts';
 import {MALL_ROOF} from '../src/waverley-frontage-mall.ts';
-import {STEPS_COLOURS,WAVERLEY_STEPS} from '../src/waverley-frontage-steps.ts';
+import {STEPS_COLOURS,STEPS_CUTTING,WAVERLEY_STEPS} from '../src/waverley-frontage-steps.ts';
 import {ccw,simplifyRing} from '../src/waverley-frontage-mesh.ts';
 import {buildWaverleyScene,waverleyRailwayFootprint,waverleyRailwayIntrusions,waverleyTrackSegments} from '../src/waverley-scene.ts';
 import {WAVERLEY_LEVELS} from '../src/waverley-mesh.ts';
@@ -393,11 +393,18 @@ test('the Waverley Steps fall in full flights from the head landing, the handrai
  const eye={s:.3,y:17.543};// tools/tests/frozen-waverley-cameras.json wv-waverley-steps: 1.6 m over the head landing at s 0.3
  assert.ok(Math.abs(treads[0].y+1.6-eye.y)<.005,`the head landing at ${treads[0].y.toFixed(3)} keeps the frozen eye 1.6 m over it`);
  const flights=st.flights as {s0:number;s1:number;y0:number;y1:number}[];
- assert.ok(flights[0].s0<=4,`the first flight starts ${flights[0].s0.toFixed(1)} m from Princes Street`);
+ // re-pinned wave 13 (deliberate; F5 item 1, both frontage scorers on 30f13284: R-wv1-d2 has a broad level head landing): the first
+ // flight starts at the end of the 6.5 m head landing (was within 4 m)
+ assert.ok(flights[0].s0<=STEPS_CUTTING.head+1e-9,`the first flight starts ${flights[0].s0.toFixed(1)} m from Princes Street`);
  for(const [k,fl] of flights.entries()){if(k<flights.length-1)assert.ok(Math.round((fl.y0-fl.y1)/.17)>=10,`flight ${k} has ${((fl.y0-fl.y1)/.17).toFixed(1)} risers`);
   // the escalator handrail (1 m over the pitch line) at mid-flight: the sight line from the eye to it clears every tread before it
-  const s=(fl.s0+fl.s1)/2,y=(fl.y0+fl.y1)/2+1,line=(q:number)=>eye.y+(y-eye.y)*(q-eye.s)/(s-eye.s);
-  for(const t of treads)for(const q of [t.s0,t.s1])if(q>eye.s+.5&&q<s-.2)assert.ok(line(q)>t.y,`flight ${k} handrail (s ${s.toFixed(1)}) hidden behind the tread at s ${q.toFixed(1)}`);}
+  // re-pinned wave 13 (deliberate; F5 item 1: the eye now stands back on the 6.5 m head landing, R-wv1-d2, so from the third flight
+  // on the mid-flight handrail drops up to 0.12 m behind the landing's edge): some part of each flight's handrail, sampled every 0.5 m
+  // along it, clears every tread before it (was: the mid-flight point)
+  const seen=(s:number)=>{const y=fl.y0+(fl.y1-fl.y0)*(s-fl.s0)/(fl.s1-fl.s0)+1,line=(q:number)=>eye.y+(y-eye.y)*(q-eye.s)/(s-eye.s);
+   return treads.every(t=>[t.s0,t.s1].every(q=>!(q>eye.s+.5&&q<s-.2)||line(q)>t.y));};
+  let any=false;for(let s=fl.s0+.25;s<fl.s1;s+=.5)if(seen(s))any=true;
+  assert.ok(any,`flight ${k} handrail hidden behind the treads before it all along`);}
  // the drawn ground is cut below the treads along the walking line, so nothing stands above them there
  for(const t of treads)for(const tt of [.1,.5,.9]){const p=st.frame.at((t.s0+t.s1)/2,tt);assert.ok(g.heightAt(p[0],p[1])<=t.y+.005,`ground over the tread at s ${t.s0.toFixed(1)}`);}
 });

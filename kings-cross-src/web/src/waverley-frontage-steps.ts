@@ -126,6 +126,9 @@ export const fasciaGrade_=(u:number,y:number,F0:number,F1:number,box:boolean):[n
  *  so it reads lit by its visible sources: the ceiling's light strip (LOBBY_STRIP_DEPTH, a source at the pool's peak), the light-box
  *  and the sign's green face. The sign column's pale body takes the downlights' scallops, not the whole glow. ASSUMED. Night only. */
 export const LOBBY_STRIP_DEPTH=.3;
+/** wave 13 (the same defect: the door frames' heads lit about 0.8 by the fascia downlights' scallops): the entrance storey's scallops
+ *  start at depth 3.0 under the fascia (was 1.9), peak gain about 0.62 (ASSUMED). Night only. */
+export const ENTRANCE_POOL=3;
 export const lobbyNightDepth=(h:number,inner:boolean)=>7.9+4*Math.max(0,Math.min(1,(LOBBY_BANDS[2]-h)/(LOBBY_BANDS[2]-LOBBY_BANDS[0])))+(inner?1.5:0);
 /** wave 5: the trees' stone bases (ASSUMED) */
 export const TREE_BASE={r:.42,h:.45} as const;
@@ -309,7 +312,9 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
  // on the west, only where the mall's wall does not take the edge
  for(const tr of treads)for(const [t0,t1] of [[0,.03],[.97,1]] as [number,number][]){if(t0===0&&tr.s0>=w0-1e-9&&tr.s1<=w1+1e-9)continue;let gy=-Infinity;
   for(let k=0;k<=4;k++){const sk=tr.s0+(tr.s1-tr.s0)*k/4,o=(STEPS_CUTTING.margin+1.7)/f.width(sk),p=f.at(sk,(t0+t1)/2),q=f.at(sk,t0<.5?0:1),r=f.at(sk,t0<.5?-o:1+o);gy=Math.max(gy,g.heightAt(p[0],p[1]),g.heightAt(q[0],q[1]),input.plan?g.heightAt(r[0],r[1]):-Infinity);}
-  box(tr.s0,tr.s1,t0,t1,low(tr.s0,tr.s1)-.3,Math.max(tr.y+1.1,gy+.15),C(STEPS_COLOURS.stone));}
+  // (wave 13: beside the longer head landing the east cheek, now in sight of the head eye, is the hotel skin's buff base, not a dark
+  // grey stone slab under it; ASSUMED)
+  box(tr.s0,tr.s1,t0,t1,low(tr.s0,tr.s1)-.3,Math.max(tr.y+1.1,gy+.15),C(tr===treads[0]&&t0>.5?STEPS_COLOURS.skin:STEPS_COLOURS.stone));}
  // wave 4 (R-wv1-d2): the east wall down the cutting, below Princes Street, faced in pale buff ashlar (0.6 m courses), shopfronts at
  // the foot of every landing with room for one and windows above them (ASSUMED: the courses, a 3.2 m shopfront storey, 1.1 x 1.8 m
  // windows every 3 m). It stands just inside the cheek wall's face, from 0.2 m under the pitch line to 0.3 m under the street.
@@ -672,13 +677,17 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
  // (night only: by day it is the floor). ASSUMED: one on each stair's centre line and one between them at the middle of every landing
  // (the head's at its front half, clear of the escalators' heads), radius 0.85 m, 16 facets (at 8 the rim's faint fringe read as an octagon); none on the flights, where a flat disc
  // would float over the treads
- const floorPools:{v0:number;v1:number;x:number;y:number;z:number}[]=[],HEAD_POOLS=[3.3,4.9] as const;
+ const floorPools:{v0:number;v1:number;x:number;y:number;z:number}[]=[],HEAD_POOLS=[3.3,4.9] as const;let headFloor:[number,number]=[0,0];
  // wave 13 (F5 night, both scorers on 30f13284: the floor under the head eye, x 450-850, y 560-800 of wv-waverley-steps, near black,
  // 16,23,33): on the longer head landing (STEPS_CUTTING.head) a row at HEAD_POOLS[0] across all five lanes, the stairs' and the units',
  // and one at HEAD_POOLS[1] on the three stairs' lines short of the units' comb plates, as a lit public route (ASSUMED)
  if(wb!==paint)for(const [i,tr] of treads.entries()){if(tr.flight||tr.s1-tr.s0<S.landing-1e-6)continue;
   const lanes=S.stairs.map(([a,b])=>(a+b)/2),units=S.escalator.map(([a,b])=>(a+b)/2);
   const spots:[number,number][]=i===0?[...lanes.filter(t=>Math.abs(t-.5)>1e-9).map(t=>[1.2,t] as [number,number]),...[...lanes,...units].map(t=>[HEAD_POOLS[0],t] as [number,number]),...lanes.map(t=>[HEAD_POOLS[1],t] as [number,number])]:lanes.map(t=>[(tr.s0+tr.s1)/2,t] as [number,number]);
+  // wave 13: on the head the landing's top in sight is drawn again in the wall's mesh (pool coordinates off every peak, so the shader's
+  // floor gain), so the pools' rims meet a floor lit alike, not the structure's unlit navy (pass 1 capture: brown rings on navy)
+  if(i===0){const v0=wb.count,y=tr.y+.001,sW=tr.s1-ESC_HEAD,q=(s:number,t:number):V3=>{const p=f.at(s,t);return [p[0],y,p[1]];};
+   wb.poly([q(2,.03),q(sW,.03),q(sW,.97),q(2,.97)],undefined,{facing:[0,1,0],color:C(STEPS_COLOURS.paving)});headFloor=[v0,wb.count];}
   for(const [s,t] of spots){
    // (wave 13: the head's new pools in sight of the head eye lie under the paving joints (0.003 m up), so by day the joints run over
    // them unbroken, and the five-lane row is 0.6 m across, so neighbours 1.2 m apart never overlap)
@@ -702,11 +711,12 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
    if(input.glow?.some(([a,b])=>v>=a&&v<b)){pool[2*v]=2;pool[2*v+1]=0;continue;}
    if(fasciaGrade&&v>=fasciaGrade.box[0]&&v<fasciaGrade.end){const G=fasciaGrade,u=Math.max(0,Math.min(1,((x-G.origin[0])*G.along[0]+(z-G.origin[1])*G.along[2])/G.length));
     [pool[2*v],pool[2*v+1]]=fasciaGrade_(u,y,G.F0,G.F1,v<G.box[1]);continue;}
-   if(v>=signBody[0]&&v<signBody[1]){pool[2*v]=3*s;pool[2*v+1]=Math.max(0,fascia.F0-y)*4+1.9;continue;}
+   if(v>=signBody[0]&&v<signBody[1]){pool[2*v]=3*s;pool[2*v+1]=Math.max(0,fascia.F0-y)*4+ENTRANCE_POOL;continue;}
    if(lobbyStrip.some(([a,b])=>v>=a&&v<b)){pool[2*v]=2;pool[2*v+1]=LOBBY_STRIP_DEPTH;continue;}
    if(v>=fascia.v0&&v<fascia.v1||glowVerts.some(([a,b])=>v>=a&&v<b)){pool[2*v]=2;pool[2*v+1]=lampVerts.some(([a,b])=>v>=a&&v<b)?INDICATOR_DEPTH:lobbyVerts.some(([a,b])=>v>=a&&v<b)?lobbyNightDepth(y-lobbyFloor,lobbyInner.some(([a,b])=>v>=a&&v<b)):3.2;}
-   else if(s<glassTo&&d>.01&&y<=fascia.F1+.01){pool[2*v]=3*s;pool[2*v+1]=Math.max(0,fascia.F0-y)*4+1.9;}}
+   else if(s<glassTo&&d>.01&&y<=fascia.F1+.01){pool[2*v]=3*s;pool[2*v+1]=Math.max(0,fascia.F0-y)*4+ENTRANCE_POOL;}}
   // the floor pools: the peak (along 2, depth 0.3) at each disc's centre vertex, none (along 2.9) at its rim
+  for(let v=headFloor[0];v<headFloor[1];v++){pool[2*v]=0;pool[2*v+1]=.3;}// (along 0: two metres off every peak, the floor gain)
   for(const fp of floorPools)for(let v=fp.v0;v<fp.v1;v++){const centre=Math.abs(wb.positions[3*v]-fp.x)<1e-6&&Math.abs(wb.positions[3*v+2]-fp.z)<1e-6;pool[2*v]=centre?2:2.9;pool[2*v+1]=.3;}}
  wall.glassTo=headEnd;// the head's screen ends at a panel edge
  return {frame:f,treads,flights,canopy:knots.map((s,i)=>({s,y:ch[i]})),trees,wall:{...wall,inward:STEPS_WALL.share},plinths,lamps,pool,
@@ -766,6 +776,10 @@ function fanCanopy(paint:Batch,glass:Batch,f:ReturnType<typeof bridgeFrame>,s0:n
  for(let m=0;m<M;m++){const ka=R*m/M,kb=R*(m+1)/M;
   paint.poly([fp(ka,FAN.fascia),fp(kb,FAN.fascia),fp(kb,0),fp(ka,0)],undefined,{normal:north,color:fc});
   paint.poly([sh(fp(ka,FAN.fascia)),sh(fp(kb,FAN.fascia)),fp(kb,FAN.fascia),fp(ka,FAN.fascia)],undefined,{facing:[0,-1,0],color:fc});}
- // (wave 13: no piers; the fascia spans from the mall's wall to the hotel's, R-wv2-b3)
+ // (wave 13: no piers; the fascia spans from the mall's wall to the hotel's, R-wv2-b3: past the blades' outer ribs it runs on level
+ // 0.1 of the width into each wall and 0.2 m higher, so no gap at its ends shows the light-box from Princes Street)
+ {const w=f.width(s0),ac=unit([f.at(s0,1)[0]-f.at(s0,0)[0],0,f.at(s0,1)[1]-f.at(s0,0)[1]]);
+  for(const [k,sg] of [[0,-1],[R,1]] as [number,number][]){const a=fp(k,FAN.fascia),b0=fp(k,0),b:V3=[b0[0],b0[1]+.2,b0[2]],m=(v:V3):V3=>[v[0]+ac[0]*sg*.1*w,v[1],v[2]+ac[2]*sg*.1*w];
+   paint.poly(sg>0?[a,m(a),m(b),b]:[m(a),a,b,m(b)],undefined,{normal:north,color:fc});}}
  return {ribs:R+1,fixings,s1,front:Array.from({length:R+1},(_,j)=>yF(tF(j))),spine};
 }

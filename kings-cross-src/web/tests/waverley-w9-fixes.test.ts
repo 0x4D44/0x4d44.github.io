@@ -113,7 +113,9 @@ test('W9 F5: the steps canopy\'s glazing bars face the eye below but are shaded 
   for(let i=0;i<ix.count;i+=3){const [a,b,d]=[ix.getX(i),ix.getX(i+1),ix.getX(i+2)];const k=tones.findIndex(t=>is(a,t));if(k<0)continue;
    const A=new THREE.Vector3().fromBufferAttribute(p,a),B=new THREE.Vector3().fromBufferAttribute(p,b),D=new THREE.Vector3().fromBufferAttribute(p,d);
    const face=B.sub(A).cross(D.sub(A)).normalize();
-   if(face.y<-.95&&n.getY(a)>.99&&n.getY(b)>.99&&n.getY(d)>.99)lit[k]++;}
+   // re-pinned wave 13 (deliberate; F5 item 2: the roof's planes now pitch 27 degrees to a ridge, R-wv1-d2, so a bar in them faces
+   // down at cos 27 = 0.89; was -0.95 under the 12 degree pitch)
+   if(face.y<-.85&&n.getY(a)>.99&&n.getY(b)>.99&&n.getY(d)>.99)lit[k]++;}
   assert.ok(lit[0]!>=40&&lit[1]!>=200,`down-facing bars shaded up: ${lit}`);
  }finally{sc.dispose();}
 });
