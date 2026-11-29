@@ -33,7 +33,9 @@ test('wave 6 head canopy (R-wv2-b3): a fan of glass on stainless ribs and point 
  assert.ok(fan&&fan.ribs===FAN.ribs+1,'the head bay is the fan');
  assert.ok(fan.fixings>=fan.ribs*2,`${fan.fixings} point fixings`);
  assert.ok(Math.max(...fan.front)-Math.min(...fan.front)>=FAN.wave*1.5,'the front edge waves');
- assert.ok(Math.min(...fan.front)>st.treads[0].y+WAVERLEY_STEPS.clearance,'the fan stands over the barrel\'s old eave');
+ // re-pinned wave 13 (deliberate; F5 item 3, R-wv2-b3: the fascia hangs over the entrance, the blades rising back from it): the front
+ // edge between the doors' heads and the barrel's eave (was over the eave)
+ assert.ok(Math.min(...fan.front)>st.treads[0].y+3&&Math.max(...fan.front)<st.treads[0].y+WAVERLEY_STEPS.clearance,'the fan\'s front over the entrance, under the eave');
  // the ribs fan: gathered at the back to FAN.gather of the width
  assert.ok(FAN.gather<.6);
  const g=mesh('waverley-frontage-structure').geometry,c=g.getAttribute('color');let fascia=0,fin=0;
@@ -43,7 +45,9 @@ test('wave 6 head canopy (R-wv2-b3): a fan of glass on stainless ribs and point 
 
 test('wave 6 steps roof (R-wv1-d2): straight transverse beams every 2 m and a denser pane grid, a tree on every landing below the head',()=>{
  const st=frontage().steps,grid=st.grid as {along:number;across:number;beams:number};
- assert.ok(grid.across<=.5&&grid.along<=.45,`panes ${grid.across} x ${grid.along.toFixed(2)} m`);
+ // re-pinned wave 13 (deliberate; F5 item 2, both frontage scorers on 30f13284: a dense flat grid where R-wv1-d2 shows a ridged roof):
+ // a bar down every strip, at most 0.8 m apart (was every half strip, at most 0.45 m); still 0.5 m across
+ assert.ok(grid.across<=.5&&grid.along<=.8,`panes ${grid.across} x ${grid.along.toFixed(2)} m`);
  assert.ok(grid.beams>=2*((st.canopy as unknown[]).length-2),`${grid.beams} beams`);
  // pitched: the canopy glass beyond the head is two flat planes, so at the quarter points it lies on the chord from eave to ridge (a
  // barrel's sine bowed 0.2 m above it)

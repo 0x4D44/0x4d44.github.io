@@ -64,13 +64,17 @@ test('wave 7 head canopy (R-wv2-b3, the scorer: still a barrel pavilion): pale a
  for(const v of blades)assert.ok(inRing(v.x,v.z,steps)||steps.some((p,j)=>segDist([v.x,v.z],p,steps[(j+1)%steps.length])<.05),'a blade outside the cover');
  // the portal: grey stone round the doorway on the wall, stone-cased piers under the fascia, no pink left
  assert.ok(where('waverley-steps-wall',STEPS_COLOURS.portalTones).length>=4,'stone round the doorway');
- assert.ok(where('waverley-frontage-structure',[STEPS_COLOURS.portalStone]).length>=2*24,'two stone piers');
+ // re-pinned wave 13 (deliberate; F5 item 3, both frontage scorers on 30f13284: from wv-balmoral-east-end the piers read as a portal
+ // frame, where R-wv2-b3 has no portal): no piers under the fascia now; was at least 2 x 24 pier vertices
+ assert.equal(where('waverley-frontage-structure',[STEPS_COLOURS.portalStone]).length,0,'no portal piers');
  // pass 2 (the coordinator, R-wv1-d2): over the doorway a large pale light-box in a pink frame and band, not pass 1's dark band
  assert.ok(where('waverley-steps-wall',[STEPS_COLOURS.lightBox]).length>=4,'a light-box over the door');
  assert.ok(where('waverley-steps-wall',[STEPS_COLOURS.trim]).length>=4*5,'its pink frame and band');
  // pass 2 (the scorer: a white truss arch hid the fan): the bays behind the fan are framed in dark steel, and the fan rises to its front
  assert.ok(where('waverley-frontage-structure',[STEPS_COLOURS.headSteel]).length>=4*20,'dark steel behind the fan');
- assert.ok(FAN.lift>=2,'the fan rises to its front edge, so its underside faces the street');
+ // re-pinned wave 13 (deliberate; F5 item 3, R-wv2-b3: the blades fan up from a wavy fascia hung over the entrance): the front edge
+ // hangs FAN.front m over the head landing, under the bay's eave, so the blades rise back from it (was FAN.lift >= 2 m over the eave)
+ const st=frontage().steps;assert.ok(Math.max(...(st.fan.front as number[]))<st.canopy[1].y,'the fan rises from its front edge to the bay\'s back');
 });
 
 test('wave 7 pass 2 (R-wv1-d2): the far end of the cover closes in a green-tinted glazed screen',()=>{
@@ -82,7 +86,9 @@ test('wave 7 pass 2 (R-wv1-d2): the far end of the cover closes in a green-tinte
 
 test('wave 7 steps (R-wv1-d2): four twigs on every tree, rusticated skin with staggered joints, a low shopfront on the first landing, a return at the arch',()=>{
  const st=frontage().steps;
- for(const t of st.trees as {twigs:number}[])assert.equal(t.twigs,4,'a twig off each diagonal limb');
+ // re-pinned wave 13 (deliberate; F5 item 2, both frontage scorers on 30f13284: many thin upward-fanning branches, R-wv1-d2 has fewer,
+ // heavier forks): no twigs, four heavy arms (was four twigs a tree)
+ for(const t of st.trees as {twigs:number;arms:number}[]){assert.equal(t.twigs,0,'no twigs');assert.equal(t.arms,4,'four arms');}
  assert.ok(where('waverley-steps-wall',[STEPS_COLOURS.skinArris]).length>=4*40,'a lit arris on the courses');
  // upright joints: skin-joint quads taller than wide
  const g=mesh('waverley-steps-wall').geometry,c=g.getAttribute('color'),p=g.getAttribute('position');let upright=0;

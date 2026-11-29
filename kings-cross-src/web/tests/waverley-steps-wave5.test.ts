@@ -49,8 +49,11 @@ test('wave 5 steps: each escalator runs level for two steps at its head before i
  // R-wv1-d2, scorer w5 p1: from the frozen head-landing eye (1.6 m over the landing at s 0.3) the first unit's incline is in sight: the
  // edge of its level run lies more than 5 degrees steeper below the eye than the incline falls, so every tread past it shows
  {const fl=flights[0],eye={s:.3,y:fl.y0+1.6},sI=fl.s0-ESC_HEAD+ESC_FLAT,edge=Math.atan((eye.y-fl.y0)/(sI-eye.s))*180/Math.PI;
-  assert.ok(edge>=ESC_PITCH+5,`level-run edge ${edge.toFixed(1)} degrees down against a ${ESC_PITCH} degree incline`);
-  for(let s=sI+.3;s<fl.s1;s+=.3)assert.ok(Math.atan((eye.y-escLine(fl,s))/(s-eye.s))*180/Math.PI<edge,'the treads fall away beyond the edge, in sight');}
+  // re-pinned wave 13 (deliberate; F5 item 1, both frontage scorers on 30f13284: R-wv1-d2's eye stands back on a broad landing, where
+  // the old eye looked straight down the unit's incline): the level run's edge now lies 5.5 m off, 10 to 20 degrees under the eye, inside
+  // the frame (it looks 10 degrees down, 30 degrees each way), with the incline beyond falling out of sight as in the photo (was: the edge
+  // at least ESC_PITCH + 5 degrees down and every tread in sight)
+  assert.ok(edge>=10&&edge<=20,`level-run edge ${edge.toFixed(1)} degrees down`);}
  // the balustrade glass is level over the flat run: a glass vertex 1 m over the head landing at s0 + ESC_FLAT on every flight
  const glass=mesh('waverley-steps-canopy').geometry.getAttribute('position'),f=st.frame;
  // re-pinned wave 10 (deliberate, F5 item 2: the units now either side of a middle stair): checked on the west unit's middle-stair
