@@ -169,7 +169,7 @@ export const WAVERLEY_ROOF_POOL_REACH = 6;
  *  between the pools and they read as brighter patches on lit glass. The interior light is the larger of the two. ASSUMED, set against
  *  wv-roof-from-north-bridge and wv-overview at night; the wave 3 wash (a cream sheet, median 184) was every pane at a pool's strength. */
 /** Wave 5: how far the five North Bridge panes' warm glint (NORTH_BRIDGE_PANES) moves the pane's light toward amber at its core. ASSUMED. */
-export const WAVERLEY_ROOF_PANE_WARMTH = .4;
+export const WAVERLEY_ROOF_PANE_WARMTH = .38; // wave 7: .4 -> .38, so the five panes keep the same warm step over the cooler glint round them
 export const WAVERLEY_ROOF_GLOW_FLOOR = { reach: 16, level: .32 } as const;
 /** Diffuse transmission seen from above the existing enclosed pendant rows. */
 function roofLightMap(heads: readonly number[]) {
@@ -185,7 +185,9 @@ function roofLightMap(heads: readonly number[]) {
       for (let x = Math.floor(lamp.x-reach); x < Math.ceil(lamp.x+reach); x++) {
         const distance = Math.hypot(x+.5-lamp.x,z+.5-lamp.y)/reach;
         const falloff = Math.max(0,1-distance*distance);
-        const gain = falloff*falloff*(.55+.45*falloff*falloff);
+        // Wave 7 (w7 roof p1 score, defect 5: cream ovals on the slopes read as spotlights on the roof): a broader, flatter bell
+        // (was falloff^2 x (0.55 + 0.45 falloff^2)), so the light spreads through the glass. ASSUMED shape.
+        const gain = falloff*(.6+.4*falloff);
         const i = (z-z0)*width+x-x0;
         cells[i] = Math.max(cells[i]!,Math.round(255*gain));
       }
@@ -437,7 +439,7 @@ if (abs(vStationLampNormal.x) > 0.10 && uStationLampSnow < 1.0) {
   totalEmissiveRadiance *= barShade;
 #endif
   float interiorLight = texture2D(uWaverleyRoofLight,roofLightUv).r;
-  float pendantGlint = 0.20*smoothstep(0.57,0.92,interiorLight);
+  float pendantGlint = 0.08*smoothstep(0.57,0.92,interiorLight); // wave 7: 0.20 -> 0.08, no hot cream core over each pendant
   vec3 paneLight = vec3(0.93,0.99,1.0)*(0.022+0.32*interiorLight+pendantGlint);
   // Warm the slopes over the pendant rows. Midtones have more headroom
   // than the already bright centres. Distant and intervening panes stay cool.
@@ -448,7 +450,7 @@ if (abs(vStationLampNormal.x) > 0.10 && uStationLampSnow < 1.0) {
     *(1.0-smoothstep(85.0,165.0,length(roofEye)))*clearWeather;
   float glintHeadroom = 1.0-0.67*smoothstep(0.58,0.96,interiorLight);
   float coolCut = mix(0.08,0.23,smoothstep(0.67,0.94,interiorLight));
-  paneLight += clearGlint*vec3(0.62*glintHeadroom,0.55*glintHeadroom,-coolCut);
+  paneLight += clearGlint*vec3(0.40*glintHeadroom,0.36*glintHeadroom,-coolCut); // wave 7: 0.62/0.55 -> 0.40/0.36, a cooler, softer glint
   if (clearWeather > 0.0 && vStationLampWorld.x > 88.8 && vStationLampWorld.x < 96.0
       && vStationLampWorld.z > 4.2 && vStationLampWorld.z < 14.4) {
     vec2 roofPane = vStationLampWorld.xz/vec2(${WAVERLEY_STATION_TEXTURES.cassettes.tile.join(',')});

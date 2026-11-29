@@ -92,6 +92,9 @@ export const WAVERLEY_ROOF_RAILS={inset:.1,height:1.1,post:9,bar:.05,rib:1.2,rib
  *  side stringers `stringer` deep, a handrail and a knee rail each side (`rail` and half of it over the deck, `bar` deep), and posts at
  *  every fold. ASSUMED sizes and tones from that photo; where they run is ASSUMED (no source places them): the first crosses the middle of
  *  wv-roof-from-north-bridge, as the gantry in R-wv1-a crosses the middle of the photo. */
+// Wave 7 (w7 roof p1 score, defect 4: at x 1080-1255, y 470-525 of wv-roof-from-north-bridge the first gantry's open handrail and knee
+// rail over the cassettes read as a fine line grid, the roof see-through): each side is one solid sheet-metal panel from the stringer up
+// to the handrail, so the gantry reads as a solid walkway. ASSUMED (R-wv1-a's gantry is railed; the open rails do not read at this size).
 export const WAVERLEY_ROOF_GANTRIES={width:.8,lift:.35,stringer:.22,rail:1,bar:.05,lines:[[6,-70,112],[-50,-24,80],[-60,142,298]],deck:grey(.16),side:grey(.42),handrail:grey(.62)} as const;
 /** Wave 5, S1: plant boxes standing in the furrows (R-wv1-a: pale sheet-metal housings on the roof beside the walkways), each centred on
  *  a furrow at plan [x, z], `size` [x, y, z] (m), sitting on the gutter; any not wholly over the roof is left out. ASSUMED places, size and
@@ -285,7 +288,7 @@ export function roofFurnitureBatch(outer:readonly Pt[],holes:readonly (readonly 
    rails.poly([[xa,ya,zs[0]],[xb,yb,zs[0]],[xb,yb,zs[1]],[xa,ya,zs[1]]],undefined,{facing:[0,1,0],color:Gy.deck});
    for(const [i,zz]of zs.entries()){
     const out:V3=[0,0,i?1:-1],band=(lo:number,hi:number,color:Rgb):void=>rails.poly([[xa,ya+lo,zz],[xb,yb+lo,zz],[xb,yb+hi,zz],[xa,ya+hi,zz]],undefined,{facing:out,color});
-    band(-Gy.stringer,0,Gy.side);band(Gy.rail-Gy.bar,Gy.rail,Gy.handrail);band(Gy.rail/2-Gy.bar,Gy.rail/2,Gy.handrail);
+    band(-Gy.stringer,Gy.rail-Gy.bar,Gy.side);band(Gy.rail-Gy.bar,Gy.rail,Gy.handrail); // wave 7: solid sides (below)
     // Posts at the fold that starts this piece (and at the end of a run), from the glazing to the handrail.
     for(const [x,y]of last?[[xa,ya],[xb,yb]]:[[xa,ya]])rails.poly([[x-Gy.bar/2,height(x)+WAVERLEY_ROOF_STRIP_LIFT,zz],[x+Gy.bar/2,height(x)+WAVERLEY_ROOF_STRIP_LIFT,zz],[x+Gy.bar/2,y+Gy.rail,zz],[x-Gy.bar/2,y+Gy.rail,zz]],undefined,{facing:out,color:Gy.handrail});
    }
@@ -301,7 +304,9 @@ export function roofFurnitureBatch(outer:readonly Pt[],holes:readonly (readonly 
  *  ASSUMED values, aimed at a glazing luminance of ~150-180 sRGB in wv-roof-from-north-bridge at noon (wave 3 brief). */
 // Wave 4 pass 2: color 0xc4c4c4 -> 0xa8a8a8 and gain .45 -> .25, so the glass outside the sun's lobe reads mid-dark (scorer: R-wv1-a's
 // glass median ~103-118; wv-north-bridge-west's near roof measured ~145 outside the lobe with the darker panes alone).
-export const WAVERLEY_ROOF_SHEEN={color:0xa8a8a8,base:.06,gain:.25,grey:.8} as const;
+// Wave 7 pass 2 (w7 roof p1 score, item 2: no broad sheen; the sun lobe only lifted every slope flat): a Schlick-style sky reflection,
+// `fresnel` x (1 - N.V)^5 x the greyed sky, so slopes seen nearer grazing (the farther rows from North Bridge) catch more sky. ASSUMED gain.
+export const WAVERLEY_ROOF_SHEEN={color:0xa8a8a8,base:.06,gain:.25,grey:.8,fresnel:2} as const;
 /** Wave 4, S1 item 3: the sun's glare on the glass (R-wv1-a: one hot spot where the sun reflects toward the viewer, blooming to near-white,
  *  soft-edged, the rest of the glass mid-dark). A narrow Blinn lobe on the sun (the first directional light): pow(N.H, `power`) x `gain` x
  *  the sun's colour, added after the lights, so it is not dimmed by the pane colour and goes near-white only inside the lobe. The slopes
@@ -343,7 +348,9 @@ export function addRoofSheen(material:THREE.MeshLambertMaterial):void{
   float sheenGlance = 1.0-clamp(dot(normalize(normal),normalize(vViewPosition)),0.0,1.0);
   vec3 sheenSky = hemisphereLights[0].skyColor;
   sheenSky = mix(sheenSky,vec3(dot(sheenSky,vec3(0.2126,0.7152,0.0722))),${S.grey.toFixed(2)});
-  reflectedLight.indirectDiffuse += sheenSky*(${S.base.toFixed(3)}+${S.gain.toFixed(3)}*sheenGlance*sheenGlance)*(WAVERLEY_SHEEN_DAY);
+  float sheenFresnel = sheenGlance*sheenGlance;
+  sheenFresnel = sheenFresnel*sheenFresnel*sheenGlance;
+  reflectedLight.indirectDiffuse += sheenSky*(${S.base.toFixed(3)}+${S.gain.toFixed(3)}*sheenGlance*sheenGlance+${S.fresnel.toFixed(3)}*sheenFresnel)*(WAVERLEY_SHEEN_DAY);
 }
 #endif
 #if NUM_DIR_LIGHTS > 0
@@ -387,7 +394,9 @@ export function addRoofSheen(material:THREE.MeshLambertMaterial):void{
  *  every `spacing` m along the ridges (world z), `width` m wide, `gain` x the strip's tone: the grating panels' frames, ~10 px apart on the
  *  nearer rows of wv-roof-from-north-bridge where the 0.06 m slats are under a pixel. Filtered over the pixel (as the transoms' glint), so
  *  far rows average to a slightly paler strip, not speckle. No geometry. ASSUMED spacing, width and tone (R-wv1-a; no published section). */
-export const WAVERLEY_ROOF_GRATE={below:.115,spacing:1.2,width:.1,gain:3.5} as const;
+// Pass 2 (w7 roof p1 score, item 3: at 1.2 m the bars read as segmented flat panels, not grating): a bar every 0.4 m, narrower and brighter,
+// ~3-4 px apart on the nearer rows, so the strip reads as a close grating; the far rows average to a strip ~1.6x its tone.
+export const WAVERLEY_ROOF_GRATE={below:.115,spacing:.4,width:.07,gain:4.5} as const;
 /** Add the grating's cross-bars (WAVERLEY_ROOF_GRATE) to the roof strips' vertex-coloured Lambert program. */
 export function addStripGrating(material:THREE.MeshLambertMaterial):void{
  const before=material.onBeforeCompile,key=material.customProgramCacheKey(),G=WAVERLEY_ROOF_GRATE;
@@ -412,4 +421,57 @@ if (dot(vColor.rgb,vec3(1.0/3.0)) < ${G.below.toFixed(3)}) {
 // waverley-roof-grate-end`);
  };
  material.customProgramCacheKey=()=>key+'-waverley-roof-grate';
+}
+/** Wave 7 pass 2, S1 item 1 (lead ruling 2026-11-29 05:52): the masonry wall under the roof's sawtooth gable edge, the outline from
+ *  (82.9, 35.4) by (21, 52.3) to (-55, 73.4). SOURCED: R-wv1-a2 (photo, form only) shows a buff masonry wall with an arcade along its upper
+ *  part and a railing on its coping, the gables standing on it. ASSUMED: everything measured. The wall's centre runs `out` m outside the
+ *  outline, `thick` m thick, from the ground (y 0) to `top`, its coping a ledge from the outline out to the wall's face so no gap shows
+ *  between it and the gables. Where any part of a 1 m piece of it at ground level would come within `envelope` m of a track centreline (the
+ *  station tests' train envelope half-width) the piece is carried over the trains instead, its foot at `hungFoot` (under the edge girder's
+ *  bottom, 6.55 m, so it hides it). The railing on the coping: `rail` m high, a top and a mid rail `bar` m deep, posts every `post` m. */
+export const WAVERLEY_GABLE_WALL={ends:[[82.9,35.4],[-55,73.4]] as Pt[],out:1,thick:.6,top:8.05,envelope:1.7,hungFoot:6.4,rail:1.1,bar:.06,post:1.5,railTone:grey(.2)} as const;
+/** The gable-edge wall (WAVERLEY_GABLE_WALL): `wall` textured in plan metres (u along the wall, v the height: waverley-station-textures.ts
+ *  `arcade`), `rail` the railing, vertex-coloured. `tracks` are the track centrelines the wall keeps clear of. */
+export function gableWallBatches(outer:readonly Pt[],tracks:readonly (readonly [Pt,Pt])[]):{wall:Batch;rail:Batch}{
+ const W=WAVERLEY_GABLE_WALL,wall=new Batch(),rail=new Batch({colored:true}),ring=clean(outer);
+ if(ring.length<3)return {wall,rail};
+ const nearest=(q:Pt)=>ring.reduce((b,p,i)=>Math.hypot(p[0]-q[0],p[1]-q[1])<Math.hypot(ring[b][0]-q[0],ring[b][1]-q[1])?i:b,0);
+ let i0=nearest(W.ends[0]),i1=nearest(W.ends[1]);
+ const near=(i:number,q:Pt)=>Math.hypot(ring[i][0]-q[0],ring[i][1]-q[1])<1;
+ if(!near(i0,W.ends[0])||!near(i1,W.ends[1]))return {wall,rail};
+ // Walk the ring the short way from one end to the other.
+ const n=ring.length,fwd=(i1-i0+n)%n,back=(i0-i1+n)%n,path:Pt[]=[];
+ if(fwd<=back)for(let k=0;k<=fwd;k++)path.push(ring[(i0+k)%n]);else for(let k=0;k<=back;k++)path.push(ring[(i0-k+n)%n]);
+ const segDist=(p:Pt,[a,b]:readonly [Pt,Pt])=>{const dx=b[0]-a[0],dz=b[1]-a[1],L=dx*dx+dz*dz,t=L?Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dz)/L)):0;return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dz);};
+ const clearAt=(p:Pt)=>tracks.every(s=>segDist(p,s)>=W.envelope);
+ let u=0;
+ for(let k=0;k+1<path.length;k++){
+  const a=path[k],b=path[k+1],len=Math.hypot(b[0]-a[0],b[1]-a[1]);if(len<1e-6)continue;
+  const d:Pt=[(b[0]-a[0])/len,(b[1]-a[1])/len];let nrm:Pt=[d[1],-d[0]];
+  const mid:Pt=[(a[0]+b[0])/2,(a[1]+b[1])/2];if(inside([mid[0]+nrm[0]*.05,mid[1]+nrm[1]*.05],ring))nrm=[-nrm[0],-nrm[1]];
+  const at=(s:number,o:number):Pt=>[a[0]+d[0]*s+nrm[0]*o,a[1]+d[1]*s+nrm[1]*o];
+  const inner=W.out-W.thick/2,outerO=W.out+W.thick/2,pieces=Math.max(1,Math.ceil(len)),foots:number[]=[];
+  for(let j=0;j<pieces;j++){const s0=len*j/pieces,s1=len*(j+1)/pieces;foots.push([s0,s1].every(s=>[inner,outerO].every(o=>clearAt(at(s,o))))?0:W.hungFoot);}
+  // Runs of pieces with one foot: one quad each face.
+  for(let j=0;j<pieces;){
+   let e=j;while(e+1<pieces&&foots[e+1]===foots[j])e++;
+   const s0=len*j/pieces,s1=len*(e+1)/pieces,f=foots[j],ua=u+s0,ub=u+s1;
+   for(const [o,sign]of [[outerO,1],[inner,-1]] as const){
+    const p0=at(s0,o),p1=at(s1,o),q:V3[]=[[p0[0],f,p0[1]],[p1[0],f,p1[1]],[p1[0],W.top,p1[1]],[p0[0],W.top,p0[1]]],uv:[number,number][]=[[ua,f],[ub,f],[ub,W.top],[ua,W.top]];
+    wall.poly(q,uv,{facing:[nrm[0]*sign,0,nrm[1]*sign]});
+   }
+   // The underside of a carried piece, so it is not open from below.
+   if(f>0){const c=[at(s0,inner),at(s1,inner),at(s1,outerO),at(s0,outerO)];wall.poly(c.map(p=>[p[0],f,p[1]] as V3),c.map(p=>[p[0],p[1]] as [number,number]),{facing:[0,-1,0]});}
+   j=e+1;
+  }
+  // The coping ledge from the outline out to the wall's face, the gables standing on its inner edge.
+  {const c=[at(0,0),at(len,0),at(len,outerO),at(0,outerO)];wall.poly(c.map(p=>[p[0],W.top,p[1]] as V3),c.map((p,i)=>[u+(i===1||i===2?len:0),W.top-.05] as [number,number]),{facing:[0,1,0]});}
+  // The railing on the coping, over the wall's centre: top and mid rails, posts every `post` m.
+  const r0=at(0,W.out),r1=at(len,W.out),face:V3=[nrm[0],0,nrm[1]];
+  for(const y of [W.top+W.rail,W.top+W.rail/2])rail.poly([[r0[0],y-W.bar,r0[1]],[r1[0],y-W.bar,r1[1]],[r1[0],y,r1[1]],[r0[0],y,r0[1]]],undefined,{facing:face,color:W.railTone});
+  const np=Math.max(1,Math.round(len/W.post));
+  for(let j=0;j<=np;j++){const p=at(len*j/np,W.out),h=W.bar/2;rail.poly([[p[0]-d[0]*h,W.top,p[1]-d[1]*h],[p[0]+d[0]*h,W.top,p[1]+d[1]*h],[p[0]+d[0]*h,W.top+W.rail,p[1]+d[1]*h],[p[0]-d[0]*h,W.top+W.rail,p[1]-d[1]*h]],undefined,{facing:face,color:W.railTone});}
+  u+=len;
+ }
+ return {wall,rail};
 }

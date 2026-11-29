@@ -32,6 +32,7 @@ export const WAVERLEY_STATION_TEXTURES={
  glazing:{tile:[2.4,2.4],px:[256,256]},
  cladding:{tile:[2.4,2.4],px:[128,128]},
  ashlar:{tile:[7.2,28.8],px:[256,1024]},
+ arcade:{tile:[3,8.4],px:[192,512]},
 } as const satisfies Record<string,StationTextureSpec>;
 export type StationTextureName=keyof typeof WAVERLEY_STATION_TEXTURES;
 /** Wave 7 (station baseline 8965d8d0, S2 item 1 two waves running: "the glazing bars render dark on pale glass, where b3 shows a white
@@ -127,6 +128,27 @@ const PAINT:Record<StationTextureName,(g:Ctx,w:number,h:number)=>void>={
   g.fillStyle='#c4baa3';g.fillRect(0,0,pw,h);g.fillStyle='#d8cfba';g.fillRect(0,0,3,h);g.fillStyle='#7a705f';g.fillRect(pw-4,0,4,h);
   g.fillStyle='rgba(60,52,40,0.35)';g.fillRect(pw,0,6,h);
   g.fillStyle='#a59c89';for(let r=0;r<=rows;r++)g.fillRect(0,h-r*ch-1,pw,2);
+ },
+ arcade(g,w,h){
+  // Wave 7: the masonry wall under the roof's gable edge (R-wv1-a2, form only: buff ashlar, a blind arcade along its upper part, a plain
+  // coping), u along the wall (one 3 m bay a tile), v the height above rail (m, 0 to 8.4: the canvas's bottom row is 0). Coursing every
+  // 0.35 m; a plinth to 1 m; a string course at 3.9 m; arches 2.1 m wide from 4.1 m, round heads springing at 6.3 m, recessed and shadowed;
+  // a cornice band from 7.6 m and the coping to 8.05 m. ASSUMED sizes and tones (pale buff, as a2 and the station's sandstone).
+  const Y=(m:number)=>h*(1-m/8.4),X=(m:number)=>w*m/3,random=rng(7330);
+  g.fillStyle='#b9ad93';g.fillRect(0,0,w,h);
+  for(let m=0;m<8.4;m+=.35){const t=random()*12-6;g.fillStyle=`rgb(${Math.round(186+t)},${Math.round(174+t)},${Math.round(148+t)})`;g.fillRect(0,Y(m+.35)+1,w,Y(m)-Y(m+.35)-1);
+   g.fillStyle='rgba(110,98,78,0.35)';g.fillRect(0,Y(m)-1,w,1);g.fillRect(((m*7)%3)/3*w,Y(m+.35),1,Y(m)-Y(m+.35));}
+  g.fillStyle='rgba(95,84,66,0.25)';g.fillRect(0,Y(1),w,Y(0)-Y(1));
+  const band=(a:number,b:number,c:string)=>{g.fillStyle=c;g.fillRect(0,Y(b),w,Y(a)-Y(b));g.fillStyle='rgba(70,60,45,0.45)';g.fillRect(0,Y(a)-2,w,2);};
+  band(3.75,3.95,'#cbbfa6');
+  // The blind arch: a recess 2.1 m wide (bay centre at 1.5 m), jambs to 6.3 m, a round head, its top and left in shadow (sun from the south-east).
+  const cx=X(1.5),rx=X(1.05),ry=Y(6.3)-Y(7.35);
+  g.beginPath();g.moveTo(cx-rx,Y(4.1));g.lineTo(cx-rx,Y(6.3));g.ellipse(cx,Y(6.3),rx,ry,0,Math.PI,0);g.lineTo(cx+rx,Y(4.1));g.closePath();
+  g.fillStyle='#8e826a';g.fill();
+  g.save();g.clip();g.fillStyle='rgba(50,42,30,0.35)';g.fillRect(cx-rx,Y(7.4),2*rx,ry*.9);g.fillRect(cx-rx,Y(7.4),X(.18),Y(4.1)-Y(7.4));g.restore();
+  g.strokeStyle='#d6cbb2';g.lineWidth=3;g.beginPath();g.ellipse(cx,Y(6.3),rx+2,ry+2,0,Math.PI,0);g.stroke();
+  g.fillStyle='#d2c7ae';g.fillRect(cx-rx-3,Y(4.1),2*rx+6,3);
+  band(7.6,7.85,'#cdc1a7');band(7.85,8.05,'#ddd3bc');
  },
  coursing(g,w,h){
   // Wave 6 (S3, the station baseline: "uniform dark brick" where R-wv1-b shows a weathered stone face): v = 0 (the canvas's bottom row,

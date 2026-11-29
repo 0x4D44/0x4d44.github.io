@@ -276,9 +276,43 @@ test('Waverley roof wave 7 (S1): paler close-seamed matte sheeted slopes and cro
   try{code({vars:vars as never});return (vars.diffuseColor as number[])[0]!;}finally{DERIVATIVES.width=.002;}};
  assert.ok(run(.07,2.4+.5*R.width)>=R.gain-.01,'on a bar the grating is lifted');assert.equal(run(.07,2.4+.6),1,'between the bars it is not');
  assert.equal(run(.4,2.4+.5*R.width),1,'pale strips (flashing, capping) carry no bars');
- const far=[0,.3,.7].map(z=>run(.07,z,6));assert.ok(far.every(v=>Math.abs(v-far[0]!)<1e-6&&v>1&&v<1.5),`far rows average: ${far}`);
+ const far=[0,.3,.7].map(z=>run(.07,z,6));assert.ok(far.every(v=>Math.abs(v-far[0]!)<1e-6&&v>1.3&&v<1.8),`far rows average: ${far}`);
  // The station draws its strips with it.
  const {buildWaverleyStation}=await import('../src/waverley-station.ts'),{unpackWaverleyScene}=await import('../../core/waverley-data.ts'),{default:data}=await import('../src/data/waverley-scene.json',{with:{type:'json'}});
  const flat={rangeUnder:()=>({min:0,max:0,mean:0})},built=buildWaverleyStation(unpackWaverleyScene(data as never),flat as never);
  try{const strips=built.roof.getObjectByName('waverley-roof-strips') as THREE.Mesh;assert.match((strips.material as THREE.Material).customProgramCacheKey(),/waverley-roof-grate/);}finally{built.dispose();}
+});
+test('Waverley roof wave 7 pass 2 (S1): the gable-edge masonry wall (R-wv1-a2) clears every track, a sky Fresnel on the glazing, solid gantry sides',async()=>{
+ const roof=await import('../src/waverley-roof.ts'),W=roof.WAVERLEY_GABLE_WALL,st=await import('../src/waverley-station.ts'),{waverleyRailPieces}=await import('../src/waverley-station-structure.ts');
+ const {unpackWaverleyScene}=await import('../../core/waverley-data.ts'),{default:raw}=await import('../src/data/waverley-scene.json',{with:{type:'json'}});
+ const data=unpackWaverleyScene(raw as never),r=data.roofs.find(q=>q.id===st.WAVERLEY_STATION_ROOF_ID)!,outer=st.waverleyStationRoof(r)!.outer,tracks=waverleyRailPieces(data);
+ const {wall,rail}=roof.gableWallBatches(outer,tracks);
+ assert.ok(wall.triangles>0&&wall.triangles+rail.triangles<1500,`${wall.triangles} wall and ${rail.triangles} rail triangles`);
+ const seg=(p:Pt,[a,b]:readonly [Pt,Pt])=>{const dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dz)/(dx*dx+dz*dz)));return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dz);};
+ const vs:number[][]=[];for(let i=0;i<wall.positions.length;i+=3)vs.push(wall.positions.slice(i,i+3));
+ // Along the whole gable edge: x from -55 to 82.9, top at the coping; feet at the ground or carried over the trains.
+ const xs=vs.map(v=>v[0]!);assert.ok(Math.min(...xs)<-54&&Math.max(...xs)>82,`wall from x ${Math.min(...xs)} to ${Math.max(...xs)}`);
+ assert.ok(vs.every(([,y])=>y===0||Math.abs(y!-W.hungFoot)<1e-9||Math.abs(y!-W.top)<1e-9),'feet at 0 or the hung foot, tops at the coping');
+ // Every ground-level corner keeps the train envelope from every track centreline; some of it stands on the ground.
+ const ground=vs.filter(([,y])=>y===0);assert.ok(ground.length>=4,`${ground.length} ground corners`);
+ for(const [x,,z]of ground)assert.ok(tracks.every(t=>seg([x!,z!],t)>=W.envelope-1e-6),`ground corner ${x},${z} inside the train envelope`);
+ // The carried part's foot is over the trains and under the edge girder's bottom (7.7 - 1.15 m), so it hides that girder.
+ assert.ok(W.hungFoot>=5.5&&W.hungFoot<=7.7-1.15);
+ // It stands outside the roof's outline (the roof footprint is unchanged), within out + thick/2 of it.
+ const inR=(p:Pt)=>{let y=false;for(let i=0,j=outer.length-1;i<outer.length;j=i++)if((outer[i][1]>p[1])!==(outer[j][1]>p[1])&&p[0]<(outer[j][0]-outer[i][0])*(p[1]-outer[i][1])/(outer[j][1]-outer[i][1])+outer[i][0])y=!y;return y;};
+ assert.ok(vs.filter(([,y])=>y!<W.top-1e-9).every(([x,,z])=>!inR([x!,z!])),'the wall itself stands outside the outline');
+ // The railing on the coping: rail tops at coping + rail.
+ const ry=rail.positions.filter((_,i)=>i%3===1);assert.ok(Math.abs(Math.max(...ry)-W.top-W.rail)<1e-9&&Math.min(...ry)>=W.top-1e-9);
+ // The station draws it, one draw, textured.
+ const flat={rangeUnder:()=>({min:0,max:0,mean:0})},built=st.buildWaverleyStation(data,flat as never);
+ try{const m=built.platforms.getObjectByName('waverley-gable-wall') as THREE.Mesh;assert.ok(m&&(m.geometry.index!.count/3)===wall.triangles);}finally{built.dispose();}
+ // The sky Fresnel: (1 - N.V)^5 in the sheen, scaled by WAVERLEY_SHEEN_DAY.
+ const mm=new THREE.MeshLambertMaterial();roof.addRoofSheen(mm);
+ const s={vertexShader:THREE.ShaderLib.lambert.vertexShader,fragmentShader:THREE.ShaderLib.lambert.fragmentShader,uniforms:{}} as unknown as THREE.WebGLProgramParametersWithUniforms;
+ mm.onBeforeCompile(s,{} as THREE.WebGLRenderer);
+ assert.match(s.fragmentShader,new RegExp(`\\+${roof.WAVERLEY_ROOF_SHEEN.fresnel.toFixed(3)}\\*sheenFresnel\\)\\*\\(WAVERLEY_SHEEN_DAY\\)`));
+ // Gantry sides: one solid panel each side from the stringer to the handrail, no open knee rail.
+ const G=roof.WAVERLEY_ROOF_GANTRIES,big:Pt[]=[[-80,-80],[320,-80],[320,80],[-80,80]],b=roof.roofFurnitureBatch(big,[]);
+ const side:number[]=[];for(let i=0;i<b.positions.length;i+=3)if(b.colors[i]===G.side[0])side.push(b.positions[i+1]!-roofHeight(b.positions[i]!)-G.lift);
+ assert.ok(side.some(d=>Math.abs(d-(G.rail-G.bar))<1e-6)&&side.some(d=>Math.abs(d+G.stringer)<1e-6),'side panels from the stringer to the handrail');
 });
