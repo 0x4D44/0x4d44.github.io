@@ -169,12 +169,12 @@ export const WAVERLEY_ROOF_POOL_REACH = 6;
  *  between the pools and they read as brighter patches on lit glass. The interior light is the larger of the two. ASSUMED, set against
  *  wv-roof-from-north-bridge and wv-overview at night; the wave 3 wash (a cream sheet, median 184) was every pane at a pool's strength. */
 /** Wave 5: how far the five North Bridge panes' warm glint (NORTH_BRIDGE_PANES) moves the pane's light toward amber at its core. ASSUMED. */
-export const WAVERLEY_ROOF_PANE_WARMTH = .3; // wave 7: .4 -> .38 (pass 2), -> .3 (pass 3, over the dimmed glow), so the five panes keep the same pinned warm step
+export const WAVERLEY_ROOF_PANE_WARMTH = .25; // wave 7: .4 -> .38 (pass 2), -> .25 (pass 3, over the dimmed glow), so the five panes keep the same pinned warm step
 export const WAVERLEY_ROOF_GLOW_FLOOR = { reach: 16, level: .32 } as const;
 /** Wave 7 pass 3 (w7 roof p2 score, regression: at 22:00 the near slopes of wv-roof-from-north-bridge read as a near-white floodlit sheet,
  *  ~226,226,194): the light through the panes seen from above at this share of its old strength, warm, so the slopes stay dark blue-grey
  *  with a faint glow (the scorer's ceiling: no slope above ~0.4 luminance). ASSUMED, set against that view. */
-export const WAVERLEY_ROOF_NIGHT_GAIN = .4;
+export const WAVERLEY_ROOF_NIGHT_GAIN = .1; // pass 3b: at 0.4 the near slopes still measured ~193,188,112 (0.4 of the glow is still ~0.5 linear after the tone curve)
 /** Diffuse transmission seen from above the existing enclosed pendant rows. */
 function roofLightMap(heads: readonly number[]) {
   const reach = WAVERLEY_ROOF_POOL_REACH, floor = WAVERLEY_ROOF_GLOW_FLOOR;
