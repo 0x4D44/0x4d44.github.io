@@ -386,7 +386,11 @@ export const WAVERLEY_ROOF_W10_GLASS={glass:[.16,.3] as const,tint:[.57,.608,.69
  *  pulse box-filtered over the pixel, so near they read as fine silver bars and far they average into the slope. Faded with
  *  WAVERLEY_SHEEN_DAY, so the night program's output at full night is unchanged. ASSUMED sizes and lifts, read off R-wv1-a; the 0.6 m
  *  module is the cassettes' (HES LB30270 "aluminium cassette system"; ASSUMED size). */
-export const WAVERLEY_W12_CASSETTE_BARS={pane:.105,transom:.6,mullion:.6,width:.03,lift:.35,mullionLift:.2} as const;
+// Wave 13 (station baseline 30f13284, S1 item 2, s2 scorer: "white bar lines on the slopes", x 570-1280, y 470-600; brief: the bars sat
+// +15 to +45 sRGB over a ~125-130 pane at x 900, y 470-600, MEASURED on main; "bring them to about +20 and make the cross bars a touch
+// denser"): the transoms' lift 0.35 -> 0.25 and a mullion every 0.4 m (was 0.6: the cassette's centre rib as well as its edges, ASSUMED),
+// the far average still under 3% (W12 test); the transoms' glint halved below (WAVERLEY_ROOF_TRANSOM_GLINT), the brightest of the lines.
+export const WAVERLEY_W12_CASSETTE_BARS={pane:.105,transom:.6,mullion:.4,width:.03,lift:.25,mullionLift:.2} as const;
 /** Wave 6, S1 item 3 (station baseline f3cf4cb2, listed since d3cade4a: R-wv1-a's bright stripes along the cassettes, where the model is
  *  flat grey; the glare lobe above never reaches the S1 view). The cassettes' transoms, the bars across each slope along the ridges (every
  *  `spacing` m up it: the texture's bar at u 0 and its secondary at u 0.5), are rounded aluminium caps `width` m wide. A round bar along
@@ -403,7 +407,9 @@ const WAVERLEY_TRANSOM_TILE=WAVERLEY_STATION_TEXTURES.cassettes.tile[0];
 // Wave 12 (station baseline 90b121cd, S1 item 1: "a white tile grid on the slopes ... make the cross bars finer"): the cap 0.025 m wide (was
 // 0.05), so at S1's native pixel (~0.1-0.3 m of slope) each line carries half the light it did. ASSUMED. Pass 5: the far lines sat at
 // the cap, so the width alone left them as bright (MEASURED, x 880-900 y 470-600: lines 32 L over the pane, main 41); the cap halved too.
-export const WAVERLEY_ROOF_TRANSOM_GLINT={width:.025,spacing:1.2,power:6,gain:.6,cap:.09,nearFade:[.008,.04],nearFloor:.3} as const;
+// Wave 13 (S1 item 2, above): the lines at +30 to +50 over the pane at x 900 were the glint at its cap (MEASURED, y 491, 505, 559 of
+// main's capture); gain and cap halved, so a line sits about +20 over the pane. ASSUMED.
+export const WAVERLEY_ROOF_TRANSOM_GLINT={width:.025,spacing:1.2,power:6,gain:.3,cap:.045,nearFade:[.008,.04],nearFloor:.3} as const;
 /** Wave 9 fix (w9 fixes p1 score, item 1): the gable infills' material: its map (the ribbed stone-grey) on the face toward the station,
  *  and on the outward face (the world normal along WAVERLEY_GABLE_FACE.out) a plain near-white, so from above the gables read opaque
  *  white (S1) and from below the slope keeps its seams and tone (S2). The infills' two faces are separate triangles, so each is one or
@@ -697,6 +703,56 @@ export function addArcadeInnerFill(material:THREE.MeshLambertMaterial):void{
 #endif
 // waverley-arcade-inner-end`);};
  material.customProgramCacheKey=()=>key+'-waverley-arcade-inner';
+}
+/** Wave 13, S1 item 3 (station baseline 30f13284, both scorers: "at x 380-470, y 390-470 of wv-roof-from-north-bridge the far arcade reads as
+ *  a comb of verticals; a2 shows round arch heads under a lighter springing course and cornice"). There a 3 m bay spans 2-5 px across, so
+ *  the painted arch (waverley-station-textures.ts `arcade`: 2.1 m wide from the sill at 4.1 m, its head springing at 6.3 m) mips to a dark
+ *  stripe from sill to head, and the stripes are the comb. Where a bay spans fewer than ~1/`far[1]` pixels (fwidth of the bay coordinate
+ *  from `far[0]` to `far[1]`), the outer face (world normal along WAVERLEY_GABLE_FACE.out) is drawn from the map's own stone beside the arch
+ *  at each height (`sample` m into the bay: its coursing, sill course, springing course and cornice) with the arch box-filtered across the
+ *  pixel: dark (`head` x the stone) only from `deep` m up to the round head, the blind recess below it a shade (`recess`), a pale
+ *  archivolt `ring` m wide round the head (`ringTone`), and the springing course and cornice lifted (`course`), so at that size each bay
+ *  reads as a short round-headed dark arch under pale bands, not a tall stripe. The near bays (more pixels a bay) keep the painted arcade;
+ *  the face toward the station is untouched. No geometry. ASSUMED tones and depths (R-wv1-a2, form only). */
+export const WAVERLEY_W13_ARCADE_FAR={far:[.12,.22] as const,bay:3,height:8.4,centre:1.5,half:1.05,sill:4.1,spring:6.3,deep:5.6,sample:.3,head:.5,recess:.86,ring:.3,ringTone:1.16,
+ course:1.12,courses:[[6.3,6.44],[7.6,8.05]] as const} as const;
+export function addArcadeFarHeads(material:THREE.MeshLambertMaterial):void{
+ const before=material.onBeforeCompile,key=material.customProgramCacheKey(),A=WAVERLEY_W13_ARCADE_FAR,F=WAVERLEY_GABLE_FACE,f=(x:number)=>x.toFixed(4);
+ const hw=(r:number,y:string)=>`sqrt( max( ${f(r*r)}-( ${y}-${f(A.spring)} )*( ${y}-${f(A.spring)} ), 0.0 ) )`;
+ material.onBeforeCompile=(shader,renderer)=>{before.call(material,shader,renderer);
+  shader.fragmentShader=shader.fragmentShader.replace('#include <common>',`#include <common>
+// waverley-arcade-far-functions-begin
+// the share of the pixel's footprint in u covered by a pulse [c-h, c+h] (bay units) repeating every bay, box-filtered
+float waverleyArcadeSpan( float u, float c, float h ) {
+  float fw = max( fwidth( u ), 1e-4 );
+  float w = 2.0*h;
+  float a = u-( c-h )-0.5*fw;
+  float b = a+fw;
+  return clamp( ( ( floor( b )*w+min( fract( b ), w ) )-( floor( a )*w+min( fract( a ), w ) ) )/fw, 0.0, 1.0 );
+}
+// waverley-arcade-far-functions-end`).replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+// waverley-arcade-far-begin
+#ifdef USE_MAP
+{
+  vec3 arcadeFarN = ( vec4( normal, 0.0 ) * viewMatrix ).xyz;
+  float arcadeFarOut = step( 0.0, arcadeFarN.x*${f(F.out[0])}+arcadeFarN.z*${f(F.out[1])} );
+  float arcadeFar = arcadeFarOut*smoothstep( ${f(A.far[0])}, ${f(A.far[1])}, fwidth( vMapUv.x ) );
+  // no branch: fwidth and the map's mip need every pixel of the quad
+  {
+    float farY = vMapUv.y*${f(A.height)};
+    vec3 farStone = texture2D( map, vec2( floor( vMapUv.x )+${f(A.sample/A.bay)}, vMapUv.y ) ).rgb;
+    float farC = ${f(A.centre/A.bay)};
+    // the arch's share of the pixel at this height: the jambs below the springing, the round head above it
+    float farOpen = farY > ${f(A.sill)} ? waverleyArcadeSpan( vMapUv.x, farC, ( farY < ${f(A.spring)} ? ${f(A.half)} : ${hw(A.half,'farY')} )/${f(A.bay)} ) : 0.0;
+    float farRing = farY > ${f(A.spring)} ? max( waverleyArcadeSpan( vMapUv.x, farC, ${hw(A.half+A.ring,'farY')}/${f(A.bay)} )-farOpen, 0.0 ) : 0.0;
+    float farK = mix( 1.0, farY < ${f(A.deep)} ? ${f(A.recess)} : ${f(A.head)}, farOpen )*mix( 1.0, ${f(A.ringTone)}, farRing );
+    farK *= ${A.courses.map(([a,b])=>`( farY > ${f(a)} && farY < ${f(b)} ? ${f(A.course)} : 1.0 )`).join('*')};
+    diffuseColor.rgb = mix( diffuseColor.rgb, farStone*farK, arcadeFar );
+  }
+}
+#endif
+// waverley-arcade-far-end`);};
+ material.customProgramCacheKey=()=>key+'-waverley-arcade-far';
 }
 /** The gable-edge wall (WAVERLEY_GABLE_WALL): `wall` textured in plan metres (u along the wall, v the height: waverley-station-textures.ts
  *  `arcade`), `rail` the railing, vertex-coloured; `relief` the arcade's mouldings on the outer face (WAVERLEY_W11_ARCADE_RELIEF),

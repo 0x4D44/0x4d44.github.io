@@ -209,12 +209,21 @@ export const WAVERLEY_ROOF_NIGHT_GAIN = .1; // pass 3b: at 0.4 the near slopes s
  *  kept, a warm white (red over green over blue; about 255,230,190 on screen at full strength: green well under red, so it reads lamp-warm, not khaki), warm enough that the near midtone glass
  *  keeps round 27's clear-glint warmth (red 22 levels over blue). ASSUMED. */
 export const WAVERLEY_ROOF_POOL_WHITE = [1, .8, .52] as const;
+/** Wave 13 roof (station baseline 30f13284, S1 night, both scorers: in wv-roof-from-north-bridge the upper near slope glows to x ~930 and
+ *  drops to 25-45 sRGB from x 960 to 1260, the lower band fades from ~85 to 35 between x 1000 and 1280, and a dark notch at x 690-750,
+ *  y 555-585; "make each bay's glow an even band to the right edge"). MEASURED by projecting the frozen camera: those are the slopes past
+ *  the last pendant rows (x 90 and 102 at z 16.5 / 13.3 toward the central block, and z 24 toward the arcade), where the map fell to its
+ *  own fall-off. Past a column's outermost lit cell (`cut` of the column's peak) the map holds that cell's light along the bay (world z)
+ *  for `tail` m, then feathers to its own over `feather` m: monotone outward, so the bay closing still finds no light past the rows to fill,
+ *  and between the rows the map is unchanged. The map only feeds the night program; the day shader is untouched. ASSUMED lengths and cut
+ *  (the concourse light reaches the glazing to the roof's ends; no source places it). */
+export const WAVERLEY_ROOF_BAY_HOLD = { cut: .6, tail: 20, feather: 6 } as const;
 /** Diffuse transmission seen from above the existing enclosed pendant rows. */
 function roofLightMap(heads: readonly number[]) {
-  const reach = WAVERLEY_ROOF_POOL_REACH, floor = WAVERLEY_ROOF_GLOW_FLOOR;
+  const reach = WAVERLEY_ROOF_POOL_REACH, floor = WAVERLEY_ROOF_GLOW_FLOOR, hold = WAVERLEY_ROOF_BAY_HOLD;
   const lamps: THREE.Vector2[] = [];
   for (let i = 0; i < heads.length; i += 3) lamps.push(new THREE.Vector2(heads[i],heads[i+2]));
-  const bounds = new THREE.Box2().setFromPoints(lamps).expandByScalar(Math.max(reach,floor.reach)+1);
+  const bounds = new THREE.Box2().setFromPoints(lamps).expandByScalar(Math.max(reach,floor.reach,hold.tail+hold.feather)+1);
   const x0 = Math.floor(bounds.min.x), z0 = Math.floor(bounds.min.y);
   const width = Math.ceil(bounds.max.x)-x0, depth = Math.ceil(bounds.max.y)-z0;
   const cells = new Uint8Array(width*depth);
@@ -237,6 +246,23 @@ function roofLightMap(heads: readonly number[]) {
         const d = Math.hypot(x+.5-lamp.x,z+.5-lamp.y)/floor.reach, broad = Math.max(0,1-d*d);
         const i = (z-z0)*width+x-x0;
         cells[i] = Math.max(cells[i]!,Math.round(255*floor.level*broad*broad));
+      }
+    }
+  }
+  // Wave 13 (WAVERLEY_ROOF_BAY_HOLD): each column's light held along the bay past its outermost lit cell, both ways.
+  for (let x = 0; x < width; x++) {
+    let peak = 0;
+    for (let z = 0; z < depth; z++) peak = Math.max(peak,cells[z*width+x]!);
+    if (!peak) continue;
+    let lo = -1, hi = -1;
+    for (let z = 0; z < depth; z++) if (cells[z*width+x]! >= hold.cut*peak) { if (lo < 0) lo = z; hi = z; }
+    for (const [edge,step] of [[hi,1],[lo,-1]] as const) {
+      const held = cells[edge*width+x]!;
+      for (let d = 1; d <= hold.tail+hold.feather; d++) {
+        const z = edge+step*d;
+        if (z < 0 || z >= depth) break;
+        const k = d <= hold.tail ? 1 : 1-(d-hold.tail)/hold.feather, i = z*width+x;
+        cells[i] = Math.max(cells[i]!,Math.round(held*k));
       }
     }
   }
