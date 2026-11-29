@@ -8,7 +8,7 @@ import type {Pt} from '../../core/geo.ts';
 import {unpackWaverleyScene} from '../../core/waverley-data.ts';
 import {buildWaverleyStation,WAVERLEY_FOOTBRIDGE_FOOTPRINTS,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_STATION_ROOF_ID,waverleyStationRoof} from '../src/waverley-station.ts';
 import {waverleyFitClear,waverleyRailPieces,waverleyStationPlan,WAVERLEY_STRUCTURE} from '../src/waverley-station-structure.ts';
-import {cageTexture,waverleyFurnitureBatches,waverleyFurniturePlan,WAVERLEY_FURNITURE} from '../src/waverley-furniture.ts';
+import {cageMaterial,cageTexture,globeMaterial,waverleyFurnitureBatches,waverleyFurniturePlan,WAVERLEY_FURNITURE,WAVERLEY_GLOBE_DAY} from '../src/waverley-furniture.ts';
 import {waverleyBalustradeTexture,waverleyFootbridges,WAVERLEY_BALUSTRADE_PATTERN,WAVERLEY_ENCLOSED_SPAN,WAVERLEY_FOOTBRIDGE,WAVERLEY_FOOTBRIDGE_DECKS} from '../src/waverley-footbridges.ts';
 import {WAVERLEY_LEVELS} from '../src/waverley-mesh.ts';
 
@@ -38,6 +38,14 @@ test('S4 wave 4: each pendant is a round eight-sided opal bowl, smooth-shaded, n
  const [hx,hz]=fp.clusters[0].heads[0],dirs=new Set<string>();
  for(let i=0;i<G.positions.length;i+=3)if(Math.hypot(G.positions[i]-hx,G.positions[i+2]-hz)<.3&&Math.abs(G.normals[i+1])<.5)dirs.add(Math.round(Math.atan2(G.normals[i+2],G.normals[i])/(Math.PI/4)).toString());
  assert.ok(dirs.size>=8,`${dirs.size} normal directions round the rim`);
+ // a shallow bowl 0.4 m across, and opal by day: its own light when the night ramp is off (the first capture's undersides read brown)
+ assert.ok(F.shadeRadius>=.2);
+ const m=globeMaterial(),shader={uniforms:{} as Record<string,unknown>,fragmentShader:'#include <common>\n#include <emissivemap_fragment>',vertexShader:''};
+ try{m.onBeforeCompile(shader as never,undefined as never);assert.match(shader.fragmentShader,/\(1\.0 - uGlobeNight\) \* vec3/);assert.ok(Math.min(...WAVERLEY_GLOBE_DAY)>.3);}finally{m.dispose();}
+});
+test('S4 wave 4: the signal aspects light themselves red',()=>{
+ const m=cageMaterial(),shader={uniforms:{},fragmentShader:'#include <emissivemap_fragment>',vertexShader:''};
+ try{m.onBeforeCompile(shader as never,undefined as never);assert.match(shader.fragmentShader,/vColor\.r > 0\.5/);assert.ok(m.alphaTest>=.5&&m.side===THREE.DoubleSide);}finally{m.dispose();}
 });
 
 test('S4 wave 4: the overhead line over the tracks under the roof, clear of the trains, and only the contact wire under a footbridge',()=>{

@@ -31,9 +31,10 @@ export const WAVERLEY_FURNITURE={
   *  the platform girder; it stops 0.5 m short of each column's capital. ASSUMED, R-wv1-b2. */
  trayWidth:.3,trayLip:.08,trayBottom:5.55,trayHanger:6,trayEnd:.5,
  /** A cluster: three pendants 0.9 m apart along the tray, each a 0.44 m shade over a 0.2 m globe, the globe's bottom 4.0 m above the deck. ASSUMED, R-wv1-b2. */
- clusterCount:3,clusterGap:.9,shadeRadius:.14,shadeHeight:.2,globeRadius:.1,globeBottom:4.0,
+ clusterCount:3,clusterGap:.9,shadeRadius:.2,shadeHeight:.2,globeRadius:.1,globeBottom:4.0,
  /** Wave 3: each pendant one opal bowl lantern, `globeRadius` across its foot widening to `shadeRadius` at its flat top, 0.36 m tall (the
-  *  old globe and shade together), on its own 0.03 m drop rod to the tray. ASSUMED, R-wv1-b. */
+  *  old globe and shade together), on its own 0.03 m drop rod to the tray. ASSUMED, R-wv1-b. Wave 4: a round bowl 0.4 m across (shadeRadius
+  *  0.14 -> 0.2) and 0.22 m deep, its rim where the lantern's top was. ASSUMED, R-wv1-b/b2. */
  rodWidth:.03,
  /** Column screens: 1.1 x 0.42 x 0.1 m, bottom 2.9 m up, back to back on the column's two faces along the platform, on every third column
   *  (offset from the signs'). ASSUMED, R-wv1-b. */
@@ -234,9 +235,10 @@ export function waverleyFurnitureBatches(fp:WaverleyFurniturePlan):WaverleyFurni
   // a flat top (wave 3: the cones on one wide hanger quad, and then a pale three-sided shade, read as arrows or a house from below), glowing
   // after dark (globeMaterial); its own rod to the tray as two thin quads facing up and down the platform, where the cameras look from.
   // Wave 4 (d3cade4a score: the five-sided bowls still read as stacked prisms): each a round opal bowl as R-wv1-b/b2's lamps, eight
-  // sides, its flat rim on top, curving through a ring at a third of its depth to a point below, smooth-shaded. 26 triangles a pendant.
+  // sides, its flat rim on top, a shallow round bowl 0.4 m across and 0.22 m deep through a ring 0.12 m down, smooth-shaded (the first
+  // wave-4 capture's 0.28 x 0.36 m pointed bowl read as an acorn). 26 triangles a pendant.
   for(const [x,z]of cl.heads){
-   bowl(globes,x,z,[[F.shadeRadius,s1],[F.shadeRadius*.78,g0+(s1-g0)*.35],[0,g0]],8,C.globe);
+   bowl(globes,x,z,[[F.shadeRadius,s1],[F.shadeRadius*.85,s1-.12],[0,s1-.22]],8,C.globe);
    const rod:V3[]=[[x-n[0],s1-.02,z-n[1]],[x+n[0],s1-.02,z+n[1]],[x+n[0],F.trayBottom,z+n[1]],[x-n[0],F.trayBottom,z-n[1]]];
    for(const sg of [-1,1])overhead.poly(rod,undefined,{facing:[d[0]*sg,0,d[1]*sg],color:C.rod});
   }
@@ -408,12 +410,16 @@ if (uClusterPoolNight > 0.003) {
  *  lamps come on with), so a cluster reads as a light against the glass, not a silhouette (round-1 score, night wv-platform-5-west).
  *  `glow` is the emissive at full night, linear. ASSUMED. */
 export const WAVERLEY_GLOBE_GLOW=[1.5,1.38,1.15] as const;
+/** Wave 4: the bowls' own light by day (opal glass with the skylight through it), linear. ASSUMED. */
+export const WAVERLEY_GLOBE_DAY=[.42,.41,.37] as const;
 export function globeMaterial():THREE.MeshLambertMaterial{
  const m=new THREE.MeshLambertMaterial({vertexColors:true});const [r,g,b]=WAVERLEY_GLOBE_GLOW;
  m.onBeforeCompile=shader=>{
   shader.uniforms.uGlobeNight=windowNight;
   shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nuniform float uGlobeNight;')
-   .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>\ntotalEmissiveRadiance += uGlobeNight * vec3(${r.toFixed(3)}, ${g.toFixed(3)}, ${b.toFixed(3)});`);
+   .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>\ntotalEmissiveRadiance += uGlobeNight * vec3(${r.toFixed(3)}, ${g.toFixed(3)}, ${b.toFixed(3)});
+// wave 4: opal glass by day, lit through by the skylight (the first capture's bowls, their undersides away from the sky, read brown)
+totalEmissiveRadiance += (1.0 - uGlobeNight) * vec3(${WAVERLEY_GLOBE_DAY.map(v=>v.toFixed(3)).join(', ')});`);
  };
  m.customProgramCacheKey=()=>'waverley-pendant-globes';
  return m;
