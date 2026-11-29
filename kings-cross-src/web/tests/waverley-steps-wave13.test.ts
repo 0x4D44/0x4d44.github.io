@@ -6,7 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {rgb} from '../src/materials.ts';
-import {ESC_HEAD,FAN,LOBBY_STRIP_DEPTH,STEPS_COLOURS,STEPS_CUTTING,STEPS_ROOF,WAVERLEY_STEPS} from '../src/waverley-frontage-steps.ts';
+import {ESC_BALUSTRADES,ESC_HEAD,FAN,HEAD_FLOOR_DEPTH,LOBBY_STRIP_DEPTH,STEPS_COLOURS,STEPS_CUTTING,STEPS_ROOF,WAVERLEY_STEPS,WIDE_STAIR_RAIL} from '../src/waverley-frontage-steps.ts';
 import {stepsPoolGain} from '../src/waverley-night.ts';
 import {buildWaverleyScene} from '../src/waverley-scene.ts';
 import cams from '../../tools/tests/frozen-waverley-cameras.json' with {type:'json'};
@@ -65,7 +65,8 @@ test('wave 13 F5 night: pools on the head landing in the head eye\'s view, the l
  for(let i=0;i<C.count;i++){const g=stepsPoolGain(sp.getX(i),sp.getY(i));
   if(STEPS_COLOURS.lobby.some(h=>same(C,i,h)))lobby.push(g);if(same(C,i,STEPS_COLOURS.lobbyLight))strip.push(g);if(same(C,i,STEPS_COLOURS.fascia))body.push(g);}
  assert.ok(lobby.length>=48&&Math.max(...lobby)<=.26,`lobby gain up to ${Math.max(...lobby).toFixed(2)} (was 0.56)`);
- assert.ok(strip.length>=12&&strip.every(g=>g>=stepsPoolGain(2,LOBBY_STRIP_DEPTH)-1e-6&&g>1.5),'the ceiling strip at the pool\'s peak');
+ // pass 2 (the w13 steps scorer: the strip clipped near white): the strip at the wall's level, brighter than the lobby, gain at most 0.35
+ assert.ok(strip.length>=12&&strip.every(g=>Math.abs(g-stepsPoolGain(2,LOBBY_STRIP_DEPTH))<1e-6&&g<=.35&&g>Math.max(...lobby)),'the ceiling strip at the wall\'s level');
  assert.ok(body.length>=24&&body.some(g=>g<.3),'the sign column\'s body takes the downlights\' scallops');
 });
 
@@ -74,4 +75,24 @@ test('wave 13 F5 night pass 2: the head landing\'s lit floor lies on each band\'
  for(const pl of (st.plinths as {s0:number;s1:number;t0:number;t1:number;y:number}[]).filter(p=>p.s0===head.s0&&p.s1===head.s1)){const c=f.at(3.3,(pl.t0+pl.t1)/2);
   let top=false;for(let i=0;i<P.count;i++)if(same(C,i,STEPS_COLOURS.paving)&&Math.hypot(P.getX(i)-c[0],P.getZ(i)-c[1])<.5&&P.getY(i)>pl.y)top=true;
   assert.ok(top,`a lit pool or floor on the plinth at t ${pl.t0}-${pl.t1}`);}
+});
+
+test('wave 13 F5 pass 2 (R-wv1-d2): twin escalators side by side under a shared balustrade, a wide stair east of them on a thin tube rail',()=>{
+ const [u0,u1]=WAVERLEY_STEPS.escalator,S=WAVERLEY_STEPS.stairs;
+ assert.ok(u1[0]-u0[1]<.05,'the units side by side');assert.equal(ESC_BALUSTRADES.length,3,'three balustrades, the middle one shared');
+ const wide=S.find(([a,b])=>a>=u1[1]-1e-9)!;assert.ok((wide[1]-wide[0])*steps().frame.width(20)>=2.4,'a wide stair east of the units');
+ assert.ok(WIDE_STAIR_RAIL>wide[0]&&WIDE_STAIR_RAIL<wide[1]);
+ // the rail: thin steel tube vertices along the wide stair's centre line on every flight
+ const st=steps(),f=st.frame,P=mesh('waverley-frontage-structure').geometry.getAttribute('position'),C=mesh('waverley-frontage-structure').geometry.getAttribute('color');
+ for(const fl of st.flights as {s0:number;s1:number;y0:number;y1:number}[]){const sm=(fl.s0+fl.s1)/2,c=f.at(sm,WIDE_STAIR_RAIL),y=(fl.y0+fl.y1)/2+.9;let n=0;
+  for(let i=0;i<P.count;i++)if(same(C,i,STEPS_COLOURS.steel)&&Math.hypot(P.getX(i)-c[0],P.getZ(i)-c[1])<.6&&Math.abs(P.getY(i)-y)<.3)n++;assert.ok(n>=6,`rail at flight s ${fl.s0.toFixed(1)}`);}
+});
+
+test('wave 13 F5 pass 2 night: the head floor at the pools\' rims lifted off black, the units\' heads in a row of pools, the east cheek dressed in skin',()=>{
+ const st=steps(),f=st.frame,pools=st.floorPools as {x:number;z:number;y:number;near:boolean}[],head=st.treads[0];
+ assert.ok(stepsPoolGain(2,HEAD_FLOOR_DEPTH)>=.18&&stepsPoolGain(2,HEAD_FLOOR_DEPTH)<=.25,'the floor about 0.2');
+ for(const t of WAVERLEY_STEPS.escalator.map(([a,b])=>(a+b)/2)){const c=f.at(head.s1-ESC_HEAD-1.55,t);assert.ok(pools.some(p=>p.near&&Math.hypot(p.x-c[0],p.z-c[1])<.2),`a pool before the unit at t ${t}`);}
+ const W=mesh('waverley-steps-wall').geometry,P=W.getAttribute('position'),C=W.getAttribute('color'),c=f.at(5,1);let skin=0;
+ for(let i=0;i<C.count;i++)if(same(C,i,STEPS_COLOURS.skin)&&Math.hypot(P.getX(i)-c[0],P.getZ(i)-c[1])<2.5&&P.getY(i)<head.y+1.2)skin++;
+ assert.ok(skin>=4,'the east cheek by the head landing faced in skin');
 });

@@ -23,9 +23,11 @@ test('wave 10 (F5 item 2, R-wv1-d2): across each flight a stair, an escalator, a
  for(const fl of st.flights as {s0:number;s1:number;y0:number;y1:number}[]){const sm=(fl.s0+fl.s1)/2,steps:number[]=[];
   for(let i=0;i<C.count;i++)if(same(C,i,STEPS_COLOURS.escStep)){const p=f.at(sm,.5);if(Math.abs(P.getX(i)-p[0])+Math.abs(P.getZ(i)-p[1])<4){const c=f.at(sm,tOf(sm,P.getX(i),P.getZ(i)));
    if(Math.hypot(c[0]-P.getX(i),c[1]-P.getZ(i))<1)steps.push(tOf(sm,P.getX(i),P.getZ(i)));}}
-  // escalator steps on both sides of the middle, none on the middle stair
-  assert.ok(steps.some(t=>t>.2&&t<.4)&&steps.some(t=>t>.6&&t<.8),`flight at s ${fl.s0.toFixed(1)}: escalator steps at t ${Math.min(...steps).toFixed(2)}-${Math.max(...steps).toFixed(2)}`);
-  assert.ok(!steps.some(t=>t>.42&&t<.58),'no escalator step on the middle stair');}
+  // re-pinned wave 13 pass 2 (deliberate; the w13 steps scorer, R-wv1-d2: two units side by side, a wide stair east of them; the old
+  // layout read as a stair dressed in escalator balustrades): steps in both units (t 0.19-0.35 and 0.37-0.53), none on the wide stair
+  // (t over 0.55) or the narrow one (under 0.17) (was: either side of a middle stair, none in 0.42-0.58)
+  assert.ok(steps.some(t=>t>.19&&t<.35)&&steps.some(t=>t>.37&&t<.53),`flight at s ${fl.s0.toFixed(1)}: escalator steps at t ${Math.min(...steps).toFixed(2)}-${Math.max(...steps).toFixed(2)}`);
+  assert.ok(!steps.some(t=>t>.56||t<.17),'no escalator step on a stair');}
 });
 
 test('wave 10 (F6 item 2, R-wv1-d2): the hotel\'s face down the steps grey-buff, not cream',()=>{

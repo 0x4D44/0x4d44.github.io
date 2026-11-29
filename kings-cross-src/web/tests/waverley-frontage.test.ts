@@ -444,8 +444,10 @@ test('the Waverley Steps read as the photos do: a warm timber mall wall from the
    // Re-pinned wave 10 (deliberate; frontage baseline 9ae434f3 F5 item 2: R-wv1-d2 shows the two units either side of a middle stair,
    // and the middle pair hid under its middle balustrade): a balustrade either side of each unit, so four between the side stairs (t
    // 0.2-0.8, was three in 0.3-0.7); same 5 cm match
-   const p=f.at(m,t);if(Math.hypot(p[0]-v.x,p[1]-v.z)<.05&&t>.2&&t<.8)lines.add(Math.round(t*100));}
-  assert.ok(lines.size>=4,`flight at s ${fl.s0.toFixed(1)}: ${lines.size} balustrades beside the escalators`);}
+   // re-pinned wave 13 pass 2 (deliberate; the w13 steps scorer, R-wv1-d2: twin units side by side under a shared balustrade): three
+   // balustrades, the outer two and the shared one, in t 0.15-0.6 (was four in 0.2-0.8); same 5 cm match
+   const p=f.at(m,t);if(Math.hypot(p[0]-v.x,p[1]-v.z)<.05&&t>.15&&t<.6)lines.add(Math.round(t*100));}
+  assert.ok(lines.size>=3,`flight at s ${fl.s0.toFixed(1)}: ${lines.size} balustrades beside the escalators`);}
 });
 
 test('the Waverley Steps: the mall wall closes the west side up to the canopy, no ground shows above a tread, and the trees are round tubes',()=>{

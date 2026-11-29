@@ -100,7 +100,9 @@ test('wave 5 steps, scorer pass 1: discrete downlight pools on the near wall at 
   // re-pinned wave 10 (deliberate, F5 item 2): four newels, one either side of each unit (ESC_BALUSTRADES; were three at t 0.32, 0.5,
   // 0.68 round the middle pair); same 0.35 m match
   for(const t of ESC_BALUSTRADES){const p=f.at(fl.s0-ESC_HEAD-.45,t);/* pass 2: the newels moved with the unit's head */if(ped.some(v=>Math.abs(v.y-fl.y0)<1e-3&&Math.hypot(v.x-p[0],v.z-p[1])<.35))feet.add(t);}
-  assert.equal(feet.size,4,`pedestals at s ${fl.s0.toFixed(1)}: ${[...feet]}`);}
+  // re-pinned wave 13 pass 2 (deliberate; twin units under a shared balustrade): one pedestal per balustrade, ESC_BALUSTRADES.length
+  // (three; was four)
+  assert.equal(feet.size,ESC_BALUSTRADES.length,`pedestals at s ${fl.s0.toFixed(1)}: ${[...feet]}`);}
 });
 
 test('wave 5 steps pass 2: the escalator well opens in the landing, lit warm shopfronts on the east wall, a backlit pale-green sign column (R-wv1-d2)',()=>{
