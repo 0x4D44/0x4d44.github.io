@@ -70,7 +70,10 @@ test('S5 wave 3: the hall has a coffered ring at the dome\'s rim, iron under its
   if(same(c,globe))globeNormals.add(n.map(x=>x.toFixed(2)).join());
  }
  assert.ok(bars>=8*(H.laylightBars+1)*2*2,`${bars} iron bar triangles under the laylights`);
- assert.ok(ribs>=H.cofferRibs*4,`${ribs} coffer ring triangles`);
+ // Re-pinned in wave 7 pass 2 (was: ribs >= 32 radial ribs x 4): the w7 hall p1 score read the radial ribs as gear teeth round the
+ // well, where R-wv1-c has a flat moulded surround; the ring's frame-coloured parts are now two flat moulding rings, two triangles a
+ // segment each, so at least that many.
+ assert.ok(ribs>=2*H.ringSegments*2,`${ribs} coffer ring moulding triangles`);
  assert.ok(globeNormals.size>=24,`the globes are rounded (${globeNormals.size} facet normals; a cube has 6)`);
  assert.equal(bookingHallPendants().length,8);
 });
@@ -97,7 +100,10 @@ test('S5 wave 3 night: the dome and laylights glow only from the pendants below,
  const code=nightCode('waverley-booking-hall-glass','booking-hall-night'),[cx,cz]=bookingHallFrame().centre,pale=[.9,.9,.88],y=WAVERLEY_HALL.height+2;
  const at=(r:number)=>run(code,[cx+r,y,cz],[0,-.8,.6],pale);
  assert.ok(at(0)<.45,`dome centre ${at(0).toFixed(3)}: not the daylit glow`);
- assert.ok(at(0)>3*at(3.9),`dome graded: centre ${at(0).toFixed(3)}, rim ${at(3.9).toFixed(3)}`);
+ // Re-pinned in wave 7 pass 2 (was: centre > 3x the rim): the w7 hall p1 score read the bright centre over a dark lace band as
+ // implausible at 22:00, nothing visible lighting it; the dome glass now takes one dim, even glow from the lamps under it, its centre
+ // no more than 1.5x its rim and both dim.
+ assert.ok(at(0)<=1.5*at(3.9)&&at(0)>=at(3.9)&&at(0)<.1,`dome even and dim: centre ${at(0).toFixed(3)}, rim ${at(3.9).toFixed(3)}`);
  const [px,pz]=bookingHallPendants()[0]!,lay=(d:number)=>run(code,[px+d,y,pz],[0,-1,0],pale);
  assert.ok(lay(0)>3*lay(2.2),`laylight graded: over the pendant ${lay(0).toFixed(3)}, edge ${lay(2.2).toFixed(3)}`);
  const [wx,wz]=bookingHallFrame().at(.04,6);assert.ok(run(code,[wx,5,wz],[1,0,0],pale)<.06,'the hall windows are dark');

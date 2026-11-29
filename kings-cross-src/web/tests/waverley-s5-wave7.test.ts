@@ -59,15 +59,18 @@ test('S5 wave 7: from the hall camera the dome\'s opening is whole in the frame,
  s.dispose();
 });
 
-test('S5 wave 7: a lamp at each corner of every laylight, about ten of them in the hall camera\'s frame',()=>{
+test('S5 wave 7: one kind of lamp, hung close under the beams round the dome compartment, about ten of them in the hall camera\'s frame',()=>{
  const H=WAVERLEY_HALL,lamps=bookingHallLamps(),{interior}=bookingHallBatches(base,WAVERLEY_BLOCK_HEIGHT),globe=rgb(WAVERLEY_HALL_PAINT.pendant);
- assert.equal(lamps.length,32);
- const y=base+H.height-H.pendantDrop-.05-H.globeRadius;let seen=0;
+ // Re-pinned in pass 2 (was 32 at the laylight corners, 2.4 m down): the w7 hall p1 score read them as a low double row in front of
+ // the windows; R-wv1-c has about ten small lamps close to the ceiling.
+ assert.equal(lamps.length,16);
+ const y=base+H.height-H.beamDepth-.04-H.lampDrop-H.globeRadius;
+ assert.ok(H.height-H.beamDepth-H.lampDrop>H.height-1.5,'the globes hang within 1.5 m of the ceiling');let seen=0;
  for(const [x,z]of lamps){const [sx,sy]=px(new THREE.Vector3(x,y,z)),v=new THREE.Vector3(x,y,z).project(camera);if(v.z<1&&sx>0&&sx<1280&&sy>0&&sy<800)seen++;
   // A globe hangs there.
   let n=0;for(let i=0;i<interior.count;i++)if(same(interior.colors.slice(i*3,i*3+3),globe)&&Math.hypot(interior.positions[i*3]!-x,interior.positions[i*3+2]!-z)<=H.globeRadius+1e-6)n++;
   assert.ok(n>=12,`a globe at ${x.toFixed(1)},${z.toFixed(1)} (${n} vertices)`);}
- assert.ok(seen>=8&&seen<=16,`${seen} lamps in the frame`);
+ assert.ok(seen>=8&&seen<=12,`${seen} lamps in the frame`);
 });
 
 test('S5 wave 7: the walls are panelled between the pilasters, windows and openings',()=>{
@@ -81,8 +84,9 @@ test('S5 wave 7: the walls are panelled between the pilasters, windows and openi
 test('S5 wave 7: the putti are modelled, a darker gilt below and left of every part and a pale one lighting body and head, on a plinth, with fruit at the sag',()=>{
  const H=WAVERLEY_HALL,{interior}=bookingHallBatches(0,WAVERLEY_BLOCK_HEIGHT),[shade,light,gilt]=[WAVERLEY_HALL_PAINT.giltShade,WAVERLEY_HALL_PAINT.giltLight,WAVERLEY_HALL_PAINT.gilt].map(rgb);
  const count=(c:number[])=>{let n=0;for(let i=0;i<interior.indices.length;i+=3){const v=interior.indices[i]!;if(interior.positions[v*3+1]!>H.height&&same(interior.colors.slice(v*3,v*3+3),c))n++;}return n;};
- // Per panel, two putti: four limbs, a body, a head (six triangles) and a plinth shaded (16 triangles), five fruit shaded (10).
- assert.ok(count(shade!)>=H.drumPanels*(2*16+10),`${count(shade!)} shade triangles`);
+ // Per panel, two putti: four limbs, a body, a head (six triangles), a plinth and (pass 2, w7 hall p1 score: blobs, a V of dots) a
+ // five-part ribbon curl shaded (26 triangles); the garland one solid ten-segment swag (20) and five fruit (10), all shaded.
+ assert.ok(count(shade!)>=H.drumPanels*(2*26+20+10),`${count(shade!)} shade triangles`);
  assert.ok(count(light!)>=H.drumPanels*2*2*2,`${count(light!)} lit triangles`);
  assert.ok(count(gilt!)>count(shade!),'the gilt over its shade');
  assert.ok(H.relief[0]>0&&H.relief[1]>0,'the shade falls left and down');
