@@ -74,10 +74,13 @@ test('S4 wave 7: a second, narrower tray run beside each tray and risers to the 
  let second=0,risers=0;
  for(let v=n*4;v<P.length/3;v+=4){const ys=[0,1,2,3].map(j=>P[(v+j)*3+1]);
   if(ys.every(y=>Math.abs(y-F.trayBottom-F.run2Rise)<1e-9)){second++;assert.equal(N[v*3+1],1,'its underside lit as the first run\'s');}
-  else if(Math.min(...ys)===F.trayBottom&&Math.abs(Math.max(...ys)-underGirder)<1e-9){risers++;assert.ok(Math.abs(N[v*3+1])<1e-9,'a riser faces along the tray');}}
+  else if(Math.min(...ys)===F.trayBottom&&Math.abs(Math.max(...ys)-underGirder)<1e-9){risers++;
+   // pass 3 (fit-out p2 score: near-black slabs over the capitals): lit as the underside, and well clear of every column's head
+   assert.equal(N[v*3+1],1,'a riser lit as the tray');
+   for(let j=0;j<4;j++){const x=P[(v+j)*3],z=P[(v+j)*3+2];assert.ok(Math.min(...plan.columns.map(c=>Math.hypot(c.x-x,c.z-z)))>=S2.capitalRadius+.8,`riser corner ${x.toFixed(1)},${z.toFixed(1)} by a capital`);}}}
  // pass 2 (fit-out p1 score, S4 item 3: a jog per run, R-wv1-b3): three pieces a run long enough to jog, one otherwise
  const long=fp.trays.filter(([a,b])=>Math.hypot(b[0]-a[0],b[1]-a[1])-0>=F.run2JogMin).length;assert.ok(long>=.8*n,`${long} of ${n} runs jog`);
- assert.equal(second,n+2*long);assert.equal(risers,2*n);
+ assert.equal(second,n+2*long);assert.equal(risers,4*n,'two risers a tray, each both faces');
  assert.ok(F.trayBottom+F.run2Rise+F.trayLip<underGirder&&F.run2Offset-F.run2Width/2>F.trayWidth/2,'beside the first, under the girder');
  let lip=0;for(let i=0;i<overhead.positions.length;i+=3)if(Math.abs(overhead.positions[i+1]-(F.trayBottom+F.run2Rise+F.trayLip))<1e-9)lip++;assert.equal(lip,2*second,'its outer lip');
  assert.ok(F.run2Jog>=.3&&F.run2Offset+F.run2Jog+F.run2Width/2<S2.capitalRadius+F.trayEnd+1,'a jog that reads, still by its tray');

@@ -75,8 +75,9 @@ export const WAVERLEY_FOOTBRIDGE={
   *  panel. ASSUMED, R-wv1-d. 
   *  Wave 7 pass 2 (fit-out p1 score, S6 item 3: "hang lamps on the footbridge as in wv1-d"): each globe on a bracket `lampOut` outside the
   *  girder line, in front of the lattice as R-wv1-d's hang, so a platform eye sees the whole globe and not half of one behind the chord;
-  *  one every three 1.7 m panels. ASSUMED, R-wv1-d. */
- deckLampEvery:5.1,globe:.17,lampOut:.3,lampSides:6,
+  *  one every three 1.7 m panels. ASSUMED, R-wv1-d. Pass 3 (fit-out p2 score: the globes read as faceted hexagons, day and night):
+  *  ten sides round (six before). */
+ deckLampEvery:5.1,globe:.17,lampOut:.3,lampSides:10,
  /** Wave 6 (station baseline f3cf4cb2, S6 item 3: no lamps visible on the deck from wv-footbridge-p11): each globe's top `lampDrop` under the
   *  top chord (0.1 m under the girder's top before, where the chord hid it from the platform), so it shows in the lattice's panels against
   *  the dark balustrade, as R-wv1-d's globes do. ASSUMED.

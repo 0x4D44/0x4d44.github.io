@@ -43,6 +43,10 @@ export const WAVERLEY_FURNITURE={
  /** Wave 7 pass 2 (fit-out p1 score, S4 item 3: "at least one jog or drop per run as in b3"): the second run jogs `run2Jog` further out
   *  over `run2JogLength` m at `run2JogAt` of its length (a run under `run2JogMin` m stays straight). ASSUMED, R-wv1-b3. */
  run2Jog:.35,run2JogLength:.8,run2JogAt:.4,run2JogMin:3,
+ /** Wave 7 pass 3 (fit-out p2 score: the end risers, single-sided and facing along the tray, drew as near-black slabs over the gilt
+  *  capitals, wv-platform-5-west 860-880 x 215-250): each riser `riserIn` m in from its tray's end (a quarter of a shorter tray), well clear
+  *  of the column head, both faces drawn and lit as the tray's underside (the tray's grey). ASSUMED. */
+ riserIn:1.5,
  /** A cluster: three pendants 0.9 m apart along the tray, each a 0.44 m shade over a 0.2 m globe, the globe's bottom 4.0 m above the deck. ASSUMED, R-wv1-b2.
   *  Wave 7 (station baseline 8965d8d0, S4 item 3: "b2 has a long row of hanging lamps per bay; the model has clusters of three spaced far
   *  apart"): a row of five a span, `rowGap` apart along the tray (the 12.4 m span's middle and 2.4 / 4.8 m either side, inside the tray's
@@ -352,9 +356,12 @@ export function waverleyFurnitureBatches(fp:WaverleyFurniturePlan):WaverleyFurni
  for(const [a,b]of fp.trays){
   const len=Math.hypot(b[0]-a[0],b[1]-a[1]),u:Pt=[(b[0]-a[0])/len,(b[1]-a[1])/len],o:Pt=[-u[1]*F.run2Offset,u[0]*F.run2Offset],y=F.trayBottom+F.run2Rise;
   const A:Pt=[a[0]+o[0],a[1]+o[1]],B:Pt=[b[0]+o[0],b[1]+o[1]],m:Pt=[-u[1]*F.trayWidth/2,u[0]*F.trayWidth/2],y0=F.trayBottom;
-  // the first run's risers at its ends, facing in along it (the map's v up the riser)
-  for(const [e,sg]of [[a,1],[b,-1]] as [Pt,number][]){const h=(underGirder-y0)/F.trayTile;
-   trays.poly([[e[0]-m[0],y0,e[1]-m[1]],[e[0]+m[0],y0,e[1]+m[1]],[e[0]+m[0],underGirder,e[1]+m[1]],[e[0]-m[0],underGirder,e[1]-m[1]]],[[0,0],[1,0],[1,h],[0,h]],{facing:[u[0]*sg,0,u[1]*sg],color:C.tray});}
+  // the first run's risers near its ends (pass 3: riserIn in from them, both faces, lit as the underside; the map's v up the riser)
+  const ri=Math.min(F.riserIn,len/4);
+  for(const [e0,sg]of [[a,1],[b,-1]] as [Pt,number][]){const h=(underGirder-y0)/F.trayTile,e:Pt=[e0[0]+u[0]*ri*sg,e0[1]+u[1]*ri*sg];
+   for(const f of [1,-1]){const k3=trays.normals.length;
+    trays.poly([[e[0]-m[0],y0,e[1]-m[1]],[e[0]+m[0],y0,e[1]+m[1]],[e[0]+m[0],underGirder,e[1]+m[1]],[e[0]-m[0],underGirder,e[1]-m[1]]],[[0,0],[1,0],[1,h],[0,h]],{facing:[u[0]*f,0,u[1]*f],color:C.tray});
+    for(let i=k3;i<trays.normals.length;i+=3){trays.normals[i]=0;trays.normals[i+1]=1;trays.normals[i+2]=0;}}}
   // the run's centre line: straight, or jogging out part way (pass 2), each piece an underside quad and its outer lip
   const out:Pt=[-u[1],u[0]],at=(s:number,j:number):Pt=>[A[0]+u[0]*s+out[0]*j,A[1]+u[1]*s+out[1]*j],line:Pt[]=len<F.run2JogMin?[A,B]:
    [A,at(len*F.run2JogAt,0),at(len*F.run2JogAt+F.run2JogLength,F.run2Jog),at(len,F.run2Jog)];
