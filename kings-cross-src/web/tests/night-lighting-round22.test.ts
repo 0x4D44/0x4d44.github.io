@@ -114,7 +114,10 @@ test('Balmoral crown takes a warm graded floodlight above the clock stage and le
   assert.deepEqual(sample(55, base + 47, -126), [0, 0, 0]);
   assert.deepEqual(sample(130, 15, 30), [0, 0, 0]);
   // re-pinned (wave 6, F1 night: the cornice face's warm boost 1.43 -> 1.10, so the cornice is not a bright band): red over .30 (was .38) and 2.5 times green (was 3; the flatter boost is less red)
-  assert.ok(cornice[0] > .30 && cornice[0] > 2.5*cornice[1]);
+  // re-pinned (Waverley wave 8 night: this sample, at 74,-136, stands inside the North Bridge corner turret's envelope, the hard-edged hot
+  // patch the frontage baseline 8b85c035 named in wv-balmoral-east-end; the envelope's lamps are at half strength there): red over .15
+  // (was .30, measured .35 -> .175), still 2.5 times green
+  assert.ok(cornice[0] > .15 && cornice[0] > 2.5*cornice[1]);
 });
 
 test('North Bridge glazing has dark cassette bars and distinct glints at the actual pendant rows', () => {
