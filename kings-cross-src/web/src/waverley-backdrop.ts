@@ -81,7 +81,11 @@ export function airTarget(fog:readonly [number,number,number],shade:number):[num
 }
 export const FAR_SINK=[100,300] as const;
 const GROUND_Y=-.2;
-const COLOURS={grass:[.32,.39,.16],gorse:[.42,.38,.14],crag:CRAG_FACE.face,town:[.3,.28,.26],roof:[.22,.23,.25],skirt:[.13,.135,.14],land:[.12,.13,.12],far:[.22,.32,.13],farGold:[.36,.33,.12],farWood:[.1,.16,.08]} as const;
+/** W7 C6 (scorer, three waves: Arthur's Seat a smooth khaki wash; R-wv3-d2: its lower slopes in flowering gorse, a saturated yellow-gold,
+ *  in broad patches against fresh green grass, the crags dark between): the park's gorse in bloom and its grass a cleaner green, so the
+ *  hill reads as patches of two clear colours, not one wash. ASSUMED tones (linear vertex colours). */
+export const PARK_COVER={grass:[.24,.34,.11],gorse:[.56,.43,.035]} as const;
+const COLOURS={grass:PARK_COVER.grass,gorse:PARK_COVER.gorse,crag:CRAG_FACE.face,town:[.3,.28,.26],roof:[.22,.23,.25],skirt:[.13,.135,.14],land:[.12,.13,.12],far:[.22,.32,.13],farGold:[.36,.33,.12],farWood:[.1,.16,.08]} as const;
 /** Smooth value noise in [0, 1) on a `cell` m lattice (the hash at each lattice corner, eased between): broad patches, not per-vertex speckle. */
 const noise=(x:number,z:number,cell:number,k:number):number=>{const fx=x/cell,fz=z/cell,ix=Math.floor(fx),iz=Math.floor(fz),tx=fx-ix,tz=fz-iz,sx=tx*tx*(3-2*tx),sz=tz*tz*(3-2*tz);
  const h=(a:number,b:number)=>hash(a*cell,b*cell,k);return (h(ix,iz)*(1-sx)+h(ix+1,iz)*sx)*(1-sz)+(h(ix,iz+1)*(1-sx)+h(ix+1,iz+1)*sx)*sz;};

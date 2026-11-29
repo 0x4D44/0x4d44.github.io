@@ -383,7 +383,7 @@ export const SCOTT_SOOT={cell:.9,streak:6,patch:7,contrast:.38,mid:.62,dark:[.38
  *  on corbels): at the top of the canopy stage and of each SCOTT_TIERS stage but the last, a gallery floor round the stage's plan rectangle,
  *  `out` m out from its faces and `floor` m thick, over a corbel course `corbelOut` m out and `corbel` m deep, and a parapet `parapet` m
  *  high and `wall` m thick round the floor's edge (open at its middle, so it reads as a walk, not a block). ASSUMED sizes, by eye off R-wv3-b. */
-export const SCOTT_GALLERY_WALK={out:.7,floor:.3,corbel:.55,corbelOut:.3,parapet:.75,wall:.18} as const;
+export const SCOTT_GALLERY_WALK={out:.55,floor:.35,corbel:.8,corbelOut:.25,parapet:1,wall:.22} as const; // pass 2: pass 1's 0.7 m floor on a 0.55 m course read as thin shelves
 export function scottSoot<M extends THREE.Material>(m:M):M{
  const before=m.onBeforeCompile,key=m.customProgramCacheKey(),S=SCOTT_SOOT,f=(v:number)=>v.toFixed(3);
  m.onBeforeCompile=(sh,r)=>{before.call(m,sh,r);

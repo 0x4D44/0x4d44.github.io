@@ -83,3 +83,9 @@ test('W7 C2: each Scott stage ends in a gallery walk standing out from it, and t
  assert.ok(walks>=City.SCOTT_TIERS.length-1,`${walks} stages with a walk standing out`);
  const S=City.SCOTT_SOOT as {mid?:number;contrast:number};assert.ok((S.mid??.5)>=.58,`ramp middle ${S.mid}`);
 });
+
+test('W7 C6: Arthur\'s Seat\'s gorse is in bloom, a saturated gold against a clean green, not one khaki wash (R-wv3-d2)',async()=>{
+ const B=await import('../src/waverley-backdrop.ts') as Record<string,unknown>,P=B.PARK_COVER as {grass:readonly number[];gorse:readonly number[]}|undefined;assert.ok(P,'PARK_COVER');
+ const sat=(c:readonly number[])=>(Math.max(...c)-Math.min(...c))/Math.max(...c);
+ assert.ok(sat(P.gorse)>.85&&P.gorse[0]>P.gorse[1],'gorse a saturated yellow-gold');assert.ok(sat(P.grass)>.6&&P.grass[1]>P.grass[0]*1.3,'grass a clean green');
+});
