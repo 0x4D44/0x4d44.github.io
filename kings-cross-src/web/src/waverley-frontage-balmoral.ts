@@ -449,9 +449,9 @@ export function dutchGable(y0:number,tiers:readonly [number,number][],apex:numbe
 }
 /** A gable's finials (wave 10, F1, R-wv2-a2): an obelisk on each tier's outer top corner, both sides, and a ball and point on the apex; in
  *  the dressing stone, `back` m behind the face. ASSUMED sizes. */
-function gableFinials(b:BalmoralBatches,half:readonly [number,number][],ledges:readonly number[],m:Pt,along:V3,n:V3,P:number,back:number){
+function gableFinials(b:BalmoralBatches,half:readonly [number,number][],ledges:readonly number[],m:Pt,along:V3,n:V3,P:number,back:number,sides:readonly number[]=[-1,1]){
  const cornice=C(BALMORAL_COLOURS.cornice),at=(x:number):Pt=>[m[0]+along[0]*x-n[0]*back,m[1]+along[2]*x-n[2]*back];
- for(const i of ledges)for(const sd of [-1,1]){const [x,y]=half[i]!,q=at(sd*(x-.18));
+ for(const i of ledges)for(const sd of sides){const [x,y]=half[i]!,q=at(sd*(x-.18));
   prism(b.paint,q[0],q[1],.2,P+y,P+y+.25,4,cornice,Math.PI/4,false);prism(b.paint,q[0],q[1],.13,P+y+.25,P+y+1.0,4,cornice,Math.PI/4);}
  const apex=half[half.length-1]![1],q=at(0);
  prism(b.paint,q[0],q[1],.2,P+apex-.05,P+apex+.35,6,cornice,0,false);prism(b.paint,q[0],q[1],.08,P+apex+.35,P+apex+.9,4,cornice,Math.PI/4);
@@ -716,11 +716,17 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
   // wave 7: under the Mound's sight line to the tower (roofCap) the gable is drawn down, its finial with it
   // wave 10 (F1, R-wv2-a2): a stepped, scrolled Dutch gable of three tiers (dutchGable), same foot and apex, with finials on the steps
   const dgb=dutchGable(L.cornice-.5,[[w,L.cornice+3.2],[w-.9,L.cornice+5.6],[1.5,L.cornice+7.6]],L.gable+1.6);
-  const bgr=fit(dgb.half,roofCap(m[0],m[1])-.4),bg=bgr.map(([x,y])=>[x,P+y] as [number,number]);
+  // wave 10 pass 2 (the LAND score: pale faceted slivers in the valley, wv-balmoral-east-end x 845-880 y 380-415, where the steps' lit
+  // top faces showed against the body gable beside the bay): on a side where a body gable stands out past the bay's (its centre over a
+  // metre off the bay's axis, within both half-widths and a metre), the bay keeps main's plain shoulder; elsewhere the steps stand to the sky
+  const plain=(side:number)=>features.some(f=>f.kind==='gable'&&Math.hypot(f.x-m[0],f.z-m[1])<w+2.8+1&&side*((f.x-m[0])*along[0]+(f.z-m[1])*along[2])>1);
+  const old=fit(([[w,L.cornice-.5],[w,L.cornice+3.2],[w-.7,L.cornice+3.5],[w-.7,L.cornice+5.6],[2.2,L.cornice+6.0],[1.4,L.gable+.6],[.7,L.gable+1.3],[0,L.gable+1.6]] as [number,number][]),roofCap(m[0],m[1])-.4);
+  const stepped=fit(dgb.half,roofCap(m[0],m[1])-.4),toP=(h:[number,number][])=>h.map(([x,y])=>[x,P+y] as [number,number]);
+  const sides=[-1,1].filter(sd=>!plain(sd)),right=toP(plain(1)?old:stepped),left=toP(plain(-1)?old:stepped),bg=right;
   const apex=bg[bg.length-1]![1];
-  slab(b.paint,[...bg,...bg.slice(0,-1).reverse().map(([x,y])=>[-x,y] as [number,number])],pt(0,d,0),along,n,d+1.2,stone);
+  slab(b.paint,[...right,...left.slice(0,-1).reverse().map(([x,y])=>[-x,y] as [number,number])],pt(0,d,0),along,n,d+1.2,stone);
   atticWindow(b,pt(0,0,0),along,n,d+.06,top+2.6,.8,1.1);atticWindow(b,pt(0,0,0),along,n,d+.06,top+5.3,.45,.5);
-  {const fm=pt(0,d-.3,0);gableFinials(b,bgr,dgb.ledges,[fm[0],fm[2]],along,n,P,0);}bayGables.push({x:m[0],z:m[1],apex,stepped:o0!==0,canted:false,outline:bg});
+  {const fm=pt(0,d-.3,0);gableFinials(b,stepped,dgb.ledges,[fm[0],fm[2]],along,n,P,0,sides);}bayGables.push({x:m[0],z:m[1],apex,stepped:o0!==0,canted:false,outline:bg});
   oriel(b,P,m,along,n,d,v,shift(m,.5));
  }
  // the corner domes: the large one on the west (Waverley Steps) corner in R-wv2-b, a small turret on the North Bridge corner in R-wv2-a2
