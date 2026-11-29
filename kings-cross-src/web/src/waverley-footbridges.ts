@@ -287,12 +287,12 @@ export interface WaverleyFootbridgeInput {
  /** The station roof's outline and hole (the ramps keep inside its slots; lamps stand only under the sky), and its columns. */
  roofOuter?:readonly Pt[];roofHoles?:readonly (readonly Pt[])[];roofColumns?:readonly WaverleyColumn[];
 }
-export function waverleyFootbridges(input:WaverleyFootbridgeInput):{plan:WaverleyFootbridgePlan;paint:Batch;stone:Batch;asphalt:Batch;lanterns:Batch;balustrade:Batch}{
+export function waverleyFootbridges(input:WaverleyFootbridgeInput):{plan:WaverleyFootbridgePlan;paint:Batch;soffit:Batch;stone:Batch;asphalt:Batch;lanterns:Batch;balustrade:Batch}{
  const {data,ground}=input,tracks=waverleyRailPieces(data),platforms=data.platforms.map(p=>cleanRing(p.path));
  const trackDist=(p:Pt):number=>{let d=Infinity;for(const [a,b]of tracks)d=Math.min(d,segDist(p,a,b));return d;};
  const floorAt=(p:Pt):number=>platforms.some(r=>inRing(p,r))?WAVERLEY_LEVELS.platform:ground.rangeUnder([[p[0]-.3,p[1]-.3],[p[0]+.3,p[1]-.3],[p[0]+.3,p[1]+.3],[p[0]-.3,p[1]+.3]],.3).min;
  const blocked=[WAVERLEY_BRIDGE_RING,NORTH_BRIDGE_RING,...data.buildings.filter(b=>b.id==='way/225997712').map(b=>cleanRing(b.outer))];
- const paint=new Batch({colored:true,uv:false}),stone=new Batch({colored:true}),asphalt=new Batch(),lanterns=new Batch({uv:false}),balustrade=new Batch();
+ const paint=new Batch({colored:true,uv:false}),soffit=new Batch({colored:true,uv:false}),stone=new Batch({colored:true}),asphalt=new Batch(),lanterns=new Batch({uv:false}),balustrade=new Batch();
  const plan:WaverleyFootbridgePlan={columns:[],shafts:[],ramps:[],lamps:[],deckLamps:[],footprints:[]};
  const roof=input.roofOuter,holes=input.roofHoles??[];
  const underRoof=(p:Pt)=>!!roof&&inRing(p,roof)&&!holes.some(h=>inRing(p,h));
@@ -319,7 +319,7 @@ export function waverleyFootbridges(input:WaverleyFootbridgeInput):{plan:Waverle
    plan.footprints.push([l0,l1,r1,r0]);
    const v=(p:Pt,yy:number):V3=>[p[0],yy,p[1]];
    paint.poly([v(l0,ya+F.deck),v(r0,ya+F.deck),v(r1,yb+F.deck),v(l1,yb+F.deck)],undefined,{facing:[0,1,0],color:C(P.deck)});
-   paint.poly([v(l0,ya),v(l1,yb),v(r1,yb),v(r0,ya)],undefined,{facing:[0,-1,0],color:iron});
+   soffit.poly([v(l0,ya),v(l1,yb),v(r1,yb),v(r0,ya)],undefined,{facing:[0,-1,0],color:iron});
    // the girders, one along each edge, their bottom chord at the soffit; a sloping run (the stair) gets solid stringers instead
    if(Math.abs(yb-ya)<.01){lattice(paint,l0,l1,ya,F.girder,iron);lattice(paint,r0,r1,ya,F.girder,iron);
     // the balustrade behind the lattice, a cut-out quad a side, inset from the girder line toward the deck's centre
@@ -370,7 +370,8 @@ export function waverleyFootbridges(input:WaverleyFootbridgeInput):{plan:Waverle
   const ring=WAVERLEY_ENCLOSED_SPAN.ring,n=ring.length,cx=ring.reduce((s,p)=>s+p[0],0)/n,cz=ring.reduce((s,p)=>s+p[1],0)/n;
   const fillRing=(r:readonly Pt[],y:number,up:boolean,color:Rgb)=>{for(const f of THREE.ShapeUtils.triangulateShape(r.map(p=>new THREE.Vector2(...p)),[]))paint.poly(f.map(i=>[r[i][0],y,r[i][1]] as V3),undefined,{facing:[0,up?1:-1,0],color});};
   const eaves=F.enclosureTop,grow=(p:Pt,o:number):Pt=>{const d=unit([p[0]-cx,0,p[1]-cz]),q:Pt=[p[0]+d[0]*o,p[1]+d[2]*o];return underRoof(q)?p:q;},roofRing=ring.map(p=>grow(p,F.eaves));
-  fillRing(ring,F.soffit,false,iron);fillRing(ring,F.soffit+F.deck,true,C(P.deck));
+  for(const f of THREE.ShapeUtils.triangulateShape(ring.map(p=>new THREE.Vector2(...p)),[]))soffit.poly(f.map(i=>[ring[i][0],F.soffit,ring[i][1]] as V3),undefined,{facing:[0,-1,0],color:iron});
+  fillRing(ring,F.soffit+F.deck,true,C(P.deck));
   fillRing(roofRing,eaves+.1,true,C(P.roof));fillRing(roofRing,eaves,false,C(P.roof));
   for(let i=0;i<n;i++){
    const a=ring[i],b=ring[(i+1)%n],l=Math.hypot(b[0]-a[0],b[1]-a[1]),mid:Pt=[(a[0]+b[0])/2,(a[1]+b[1])/2],out:V3=unit([mid[0]-cx,0,mid[1]-cz]);
@@ -468,7 +469,38 @@ export function waverleyFootbridges(input:WaverleyFootbridgeInput):{plan:Waverle
   const [cl,cr]=offsets(ramp.covered,R.carriageway/2);
   for(let i=1;i<ramp.covered.length;i++){const q=(p:Pt):V3=>[p[0],floor,p[1]];asphalt.poly([q(cl[i-1]),q(cr[i-1]),q(cr[i]),q(cl[i])],[cl[i-1],cr[i-1],cr[i],cl[i]].map(p=>[p[0],p[1]] as [number,number]),{facing:[0,1,0]});}
  }
- return {plan,paint,stone,asphalt,lanterns,balustrade};
+ return {plan,paint,soffit,stone,asphalt,lanterns,balustrade};
+}
+/** The lanterns' glow at full night, linear. Wave 5 (fit-out p1 score: the deck lamps read cold white against wv1-d's warm globes): the
+ *  wave-4 (3.0, 2.16, 1.26) clipped every channel through the filmic map to white; this keeps the red channel under ~1.4 and the blue
+ *  under a fifth of it, so the tone map leaves an amber globe. ASSUMED against R-wv1-d. */
+export const WAVERLEY_LANTERN_GLOW=[1.4,.82,.3] as const;
+/** Wave 5 night light on the bridges (fit-out p1 score: "the footbridge soffit is still near-black at night"; R-wv1-d: the balustrade glows
+ *  warm in the deck lamps' light behind the dark lattice): emissive added at full night, linear, to the soffit (`soffit`, the lamps under it
+ *  and the platforms' light thrown up) and to the balustrade (`balustrade`). ASSUMED against R-wv1-d. */
+export const WAVERLEY_BRIDGE_NIGHT={soffit:[.11,.085,.06],balustrade:[.34,.21,.09]} as const;
+/** The deck soffit's paint: the ironwork's own (paintMaterial over whiteSteel, vertex colour P.iron), and a warm lift after dark (WAVERLEY_BRIDGE_NIGHT). */
+export function soffitMaterial():THREE.MeshLambertMaterial{
+ const m=paintMaterial(material('whiteSteel')),before=m.onBeforeCompile,key=m.customProgramCacheKey();
+ m.onBeforeCompile=(shader,renderer)=>{
+  before.call(m,shader,renderer);
+  shader.uniforms.uWinNight=windowNight;
+  shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nuniform float uWinNight;').replace('#include <emissivemap_fragment>',
+   `#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3( ${WAVERLEY_BRIDGE_NIGHT.soffit.map(v=>v.toFixed(3)).join(', ')} ) * uWinNight;`);
+ };
+ m.customProgramCacheKey=()=>key+'+waverley-footbridge-soffit-night';
+ return m;
+}
+/** The balustrade: the cut-out pattern on dark iron, both sides, the paint's emissive floor, and the deck lamps' warm light on it after dark. */
+export function balustradeMaterial():THREE.MeshLambertMaterial{
+ const m=new THREE.MeshLambertMaterial({color:P.balustrade,emissive:0x1c1e20,map:waverleyBalustradeTexture(),alphaTest:.5,side:THREE.DoubleSide});
+ m.onBeforeCompile=shader=>{
+  shader.uniforms.uWinNight=windowNight;
+  shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nuniform float uWinNight;').replace('#include <emissivemap_fragment>',
+   `#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3( ${WAVERLEY_BRIDGE_NIGHT.balustrade.map(v=>v.toFixed(3)).join(', ')} ) * uWinNight;`);
+ };
+ m.customProgramCacheKey=()=>'waverley-footbridge-balustrade-night';
+ return m;
 }
 /** The lanterns' glass: pale by day, a modest warm glow after dark (windowNight, the lamps' own ramp, as the platform blades use). */
 export function lanternMaterial():THREE.MeshLambertMaterial{
@@ -476,25 +508,26 @@ export function lanternMaterial():THREE.MeshLambertMaterial{
  m.onBeforeCompile=shader=>{
   shader.uniforms.uWinNight=windowNight;
   shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nuniform float uWinNight;').replace('#include <emissivemap_fragment>',
-   '#include <emissivemap_fragment>\ntotalEmissiveRadiance = max( totalEmissiveRadiance, vec3( 1.0, 0.72, 0.42 ) * 3.0 * uWinNight );');
+   `#include <emissivemap_fragment>\ntotalEmissiveRadiance = max( totalEmissiveRadiance, vec3( ${WAVERLEY_LANTERN_GLOW.map(v=>v.toFixed(3)).join(', ')} ) * uWinNight );`);
  };
  m.customProgramCacheKey=()=>'waverley-ramp-lantern-night';
  return m;
 }
-/** Builds the footbridges and ramps into `parent` (a child group 'waverley-footbridges'): five draws. */
+/** Builds the footbridges and ramps into `parent` (a child group 'waverley-footbridges'): six draws (wave 5: the soffit its own). */
 export function addWaverleyFootbridges(parent:THREE.Group,add:(g:THREE.Group,b:Batch,m:THREE.Material,name:string)=>void,own:<T extends THREE.Material>(m:T)=>T,input:WaverleyFootbridgeInput):WaverleyFootbridgePlan{
  const g=new THREE.Group();g.name='waverley-footbridges';parent.add(g);
- const {plan,paint,stone,asphalt,lanterns,balustrade}=waverleyFootbridges(input);
+ const {plan,paint,soffit,stone,asphalt,lanterns,balustrade}=waverleyFootbridges(input);
  // the roof steel's own paint (waverley-station-structure.ts paintMaterial): vertex colours and the small emissive floor that keeps
  // ironwork in the shed's shade from going black, so the bridges take the scene's light as the roof girders do
  add(g,paint,own(paintMaterial(material('whiteSteel'))),'waverley-footbridge-ironwork');
+ add(g,soffit,own(soffitMaterial()),'waverley-footbridge-soffit');
  // the stone texture gives the coursing; its own warm average (materials.ts stone, 0xa99a7c) is divided out, so the colour is ASHLAR's
  const ashlar=own(material('stone').clone() as THREE.MeshLambertMaterial),avg=new THREE.Color(0xa99a7c);ashlar.vertexColors=true;ashlar.color.setRGB(1/avg.r,1/avg.g,1/avg.b);
  add(g,stone,ashlar,'waverley-ramp-walls');
  add(g,asphalt,material('asphalt'),'waverley-ramp-decks');
  add(g,lanterns,own(lanternMaterial()),'waverley-ramp-lanterns');
  // the cast-iron balustrade: the cut-out pattern on dark iron, seen from both sides, with the paint's emissive floor so it keeps its shape in the shade
- add(g,balustrade,own(new THREE.MeshLambertMaterial({color:P.balustrade,emissive:0x1c1e20,map:waverleyBalustradeTexture(),alphaTest:.5,side:THREE.DoubleSide})),'waverley-footbridge-balustrade');
+ add(g,balustrade,own(balustradeMaterial()),'waverley-footbridge-balustrade');
  g.userData.footbridges=plan;
  return plan;
 }

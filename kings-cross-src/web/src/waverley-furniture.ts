@@ -21,15 +21,18 @@ import type {Rgb,V3} from './materials.ts';
 import {bandAt,worldPoint} from './furniture.ts';
 import type {TrackSegment} from './furniture.ts';
 import {WAVERLEY_LEVELS} from './waverley-mesh.ts';
+import {roofHeight} from './waverley-roof.ts';
 import {BOARD_ATLAS,boardAtlasUV,boardTexture} from './waverley-station-textures.ts';
 import {WAVERLEY_PAINT,WAVERLEY_STRUCTURE} from './waverley-station-structure.ts';
 import {WAVERLEY_ENCLOSED_SPAN,WAVERLEY_FOOTBRIDGE_DECKS} from './waverley-footbridges.ts';
 import type {WaverleyPlacement,WaverleyStationPlan} from './waverley-station-structure.ts';
 
 export const WAVERLEY_FURNITURE={
- /** Cable tray: 0.3 m wide, 0.08 m lips, its underside 5.55 m above the rail (0.55 m over the pendants' rims), hung on rods about every 6 m from
-  *  the platform girder; it stops 0.5 m short of each column's capital. ASSUMED, R-wv1-b2. */
- trayWidth:.3,trayLip:.08,trayBottom:5.55,trayHanger:6,trayEnd:.5,
+ /** Cable tray: its underside 5.55 m above the rail (0.55 m over the pendants' rims), hung on rods about every 6 m from the platform girder;
+  *  it stops 0.5 m short of each column's capital. ASSUMED, R-wv1-b2. Wave 5 (fit-out p1 score: "add cable trays ... none exist yet": the
+  *  0.3 m pale underside alone vanished against the white girders): 0.45 m wide, galvanised mid grey, with 0.1 m side lips and hanger rods
+  *  to the girder's bottom chord (R-wv1-b2: a broad grey ladder tray under the girders). ASSUMED. */
+ trayWidth:.45,trayLip:.1,trayBottom:5.55,trayHanger:6,trayEnd:.5,trayRod:.04,
  /** A cluster: three pendants 0.9 m apart along the tray, each a 0.44 m shade over a 0.2 m globe, the globe's bottom 4.0 m above the deck. ASSUMED, R-wv1-b2. */
  clusterCount:3,clusterGap:.9,shadeRadius:.2,shadeHeight:.2,globeRadius:.1,globeBottom:4.0,
  /** Wave 3: each pendant one opal bowl lantern, `globeRadius` across its foot widening to `shadeRadius` at its flat top, 0.36 m tall (the
@@ -66,9 +69,19 @@ export const WAVERLEY_FURNITURE={
   *  `cageEvery`-th gutter girder (6.45 m) where it crosses a track under the roof, `cageOffset` to the side of the track centre (clear of the
   *  wires); the signal head under it, 0.5 x 0.35 x 0.22 m, its bottom above the train envelope (4.8 m), two red aspects on each face.
   *  ASSUMED from R-wv1-b2; placement is a rule, not a signalling plan. */
- cageAcross:1,cageAlong:.9,cageHeight:1.2,cageEvery:3,cageOffset:1,cageBridgeClear:2.5,headWidth:.5,headHeight:.35,headDepth:.22,
+ cageAcross:1,cageAlong:.9,cageHeight:1.29,cageEvery:3,cageOffset:1,cageBridgeClear:2.5,headWidth:.5,headHeight:.3,headDepth:.22,
+ /** Wave 5 (fit-out p1 score: pale grey boxes at 50 m, R-wv1-b2's cages tall and open with dark angle frames): 1.29 m tall (1.2 before) over a
+  *  0.3 m head (0.35), the most the 6.45 m gutter girder and the 4.8 m envelope leave (head bottom 4.86 m); each face framed in dark angle
+  *  `cageFrame` of its 128 px, the frame kept at every distance, the mesh dropped once a face is under ~32 px across so a far cage reads
+  *  as an open frame, not a solid box. ASSUMED, R-wv1-b2. */
+ cageFrame:10,
+ /** Wave 5 overhead line supports (fit-out p1 score: "OLE registration arms and insulators on the girders", R-wv1-b2's dark ribbed
+  *  insulators on the cross girders): where the contact wire crosses a gutter girder and its messenger runs, a drop tube from the girder's
+  *  underside `oleOffset` to the side of the track, an insulator at its head (`insulator` long), a stay to the messenger and a registration
+  *  arm to the contact wire. Tube 0.08 m, arms 0.05 m, insulator 0.16 m across. ASSUMED (generic UK headspan drop; no Network Rail data). */
+ oleOffset:.6,oleEnd:1.5,oleTube:.08,oleArm:.05,insulator:.45,insulatorWidth:.16,
 } as const;
-export const WAVERLEY_FURNITURE_PAINT={tray:WAVERLEY_PAINT.iron,cage:0xb9bfc3,head:0x1b1d1f,aspect:0xd8261c,wire:0x34383b,shade:0xc3c8cb,rod:0x5d6266,globe:0xf6f1df,screen:0x16181a,kiosk:0xd8ccb2,fascia:0x1f3f73,frame:0x2d5aa0,glass:0x3e505b,door:0x22344f,gate:0x9aa1a6,gateTop:0x2b2e31} as const;
+export const WAVERLEY_FURNITURE_PAINT={tray:0x8f979c,trayLip:0x5f676c,ole:0x2b2f32,insulator:0x5b3b2a,cage:0x9aa1a5,head:0x1b1d1f,aspect:0xd8261c,wire:0x34383b,shade:0xc3c8cb,rod:0x5d6266,globe:0xf6f1df,screen:0x16181a,kiosk:0xd8ccb2,fascia:0x1f3f73,frame:0x2d5aa0,glass:0x3e505b,door:0x22344f,gate:0x9aa1a6,gateTop:0x2b2e31} as const;
 
 export interface WaverleyCluster {x:number;z:number;rotY:number;ref:string;heads:Pt[]}
 export interface WaverleyFurniturePlan {
@@ -92,6 +105,8 @@ export interface WaverleyFurniturePlan {
  wires:[V3,V3][];
  /** Wave 4: the signal cages' centres (top under the gutter girder) and the track's heading (local z along the track). */
  cages:WaverleyPlacement[];
+ /** Wave 5: the overhead line's supports: the wire point on the track centre line where it crosses a gutter girder, and the drop tube's foot. */
+ ole:{at:Pt;tube:Pt;top:number;messenger:boolean}[];
 }
 const segDist=(p:Pt,a:Pt,b:Pt):number=>{const dx=b[0]-a[0],dz=b[1]-a[1],l=dx*dx+dz*dz,t=l?Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dz)/l)):0;return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dz);};
 const inRing=(p:Pt,r:readonly Pt[]):boolean=>{let yes=false;for(let i=0,j=r.length-1;i<r.length;j=i++)if((r[i][1]>p[1])!==(r[j][1]>p[1])&&p[0]<(r[j][0]-r[i][0])*(p[1]-r[i][1])/(r[j][1]-r[i][1])+r[i][0])yes=!yes;return yes;};
@@ -100,7 +115,7 @@ const alongOf=(rotY:number):Pt=>[Math.sin(rotY),Math.cos(rotY)];
 
 /** Where the fit-out goes (pure). `tracks` are the drawn rails (waverleyRailPieces). */
 export function waverleyFurniturePlan(plan:WaverleyStationPlan,tracks:readonly TrackSegment[]):WaverleyFurniturePlan{
- const F=WAVERLEY_FURNITURE,S=WAVERLEY_STRUCTURE,out:WaverleyFurniturePlan={clusters:[],trays:[],columnScreens:[],benches:[],kiosks:[],gates:[],railings:[],hungScreens:plan.screens,signs:plan.signs,wires:[],cages:[]};
+ const F=WAVERLEY_FURNITURE,S=WAVERLEY_STRUCTURE,out:WaverleyFurniturePlan={clusters:[],trays:[],columnScreens:[],benches:[],kiosks:[],gates:[],railings:[],hungScreens:plan.screens,signs:plan.signs,wires:[],cages:[],ole:[]};
  const trackDist=(p:Pt):number=>tracks.reduce((m,[a,b])=>Math.min(m,segDist(p,a,b)),Infinity);
  const onPlatform=(p:Pt):boolean=>plan.frames.some(f=>inRing(p,f.pts));
  const underRoof=(p:Pt):boolean=>inRing(p,plan.outline)&&!plan.holes.some(h=>inRing(p,h))&&!plan.cutouts.some(c=>inRing(p,c));
@@ -142,6 +157,28 @@ export function waverleyFurniturePlan(plan:WaverleyStationPlan,tracks:readonly T
    if(!underRoof(side)||bridgeGap(side)<F.cageBridgeClear||trackDist(side)<F.cageOffset-1e-6||out.cages.some(c=>Math.hypot(c.x-side[0],c.z-side[1])<1.5))continue;
    out.cages.push({x:side[0],z:side[1],rotY:Math.atan2(u[0],u[1]),ref:''});
   }
+ }
+ // Wave 5 overhead line supports: where a contact wire piece that carries a messenger crosses a gutter girder, the tube on the side of the
+ // track away from its cage (nearer the next track), one a crossing.
+ const oleSide=(m:Pt,a:V3,b:V3):Pt=>{const len=Math.hypot(b[0]-a[0],b[2]-a[2]),nrm:Pt=[-(b[2]-a[2])/len,(b[0]-a[0])/len],far=(q:Pt)=>Math.min(Infinity,...out.cages.map(c=>Math.hypot(c.x-q[0],c.z-q[1])));
+  return [1,-1].map(sg=>[m[0]+nrm[0]*F.oleOffset*sg,m[1]+nrm[1]*F.oleOffset*sg] as Pt).sort((p,q)=>far(q)-far(p))[0];};
+ const messengerAt=(m:Pt)=>out.wires.some(([a,b])=>a[1]===F.messenger&&b[1]===F.messenger&&segDist(m,[a[0],a[2]],[b[0],b[2]])<.05);
+ for(const [a,b]of out.wires){
+  if(a[1]!==F.contactWire||b[1]!==F.contactWire||a[0]===b[0])continue;
+  for(const [gx,z0,z1]of plan.gutters){
+   if((a[0]-gx)*(b[0]-gx)>0)continue;
+   const t=(gx-a[0])/(b[0]-a[0]),m:Pt=[gx,a[2]+(b[2]-a[2])*t];if(m[1]<Math.min(z0,z1)||m[1]>Math.max(z0,z1)||!messengerAt(m))continue;
+   if(out.ole.some(o=>Math.hypot(o.at[0]-m[0],o.at[1]-m[1])<.5))continue;
+   out.ole.push({at:m,tube:oleSide(m,a,b),top:S.gutterGirderTop-S.gutterGirderDepth,messenger:true});
+  }
+ }
+ // ... and every run's free end (the wire stops under the roof, wireEave in) more than oleEnd from a support is anchored there: the tube
+ // up to the rafters' underside over it (waverley-roof.ts roofHeight, less the rafters' gap and depth), so no wire ends in the air.
+ const ends=new Map<string,{p:Pt;a:V3;b:V3;n:number}>();
+ for(const [a,b]of out.wires){if(a[1]!==F.contactWire||b[1]!==F.contactWire)continue;for(const q of [a,b]){const k=`${q[0].toFixed(2)},${q[2].toFixed(2)}`,e=ends.get(k)??{p:[q[0],q[2]] as Pt,a,b,n:0};e.n++;ends.set(k,e);}}
+ for(const e of ends.values()){
+  if(e.n!==1||out.ole.some(o=>Math.hypot(o.at[0]-e.p[0],o.at[1]-e.p[1])<F.oleEnd))continue;
+  out.ole.push({at:e.p,tube:oleSide(e.p,e.a,e.b),top:roofHeight(e.p[0])-S.rafterGap-S.rafterDepth,messenger:messengerAt(e.p)});
  }
  // Column screens on every third column, skipping those with a sign; the column must stand far enough from the track for the screen's width.
  const signed=(c:Pt):boolean=>plan.signs.some(s=>Math.hypot(s.x-c[0],s.z-c[1])<.01);
@@ -232,6 +269,21 @@ export function waverleyFurnitureBatches(fp:WaverleyFurniturePlan):WaverleyFurni
   const len=Math.hypot(b[0]-a[0],b[1]-a[1]),n:Pt=[-(b[1]-a[1])/len*F.trayWidth/2,(b[0]-a[0])/len*F.trayWidth/2],y=F.trayBottom,k=overhead.normals.length;
   overhead.poly([[a[0]+n[0],y,a[1]+n[1]],[b[0]+n[0],y,b[1]+n[1]],[b[0]-n[0],y,b[1]-n[1]],[a[0]-n[0],y,a[1]-n[1]]],undefined,{facing:[0,-1,0],color:C.tray});
   for(let i=k;i<overhead.normals.length;i+=3){overhead.normals[i]=0;overhead.normals[i+1]=1;overhead.normals[i+2]=0;}
+  // Wave 5: the side lips, their outer faces (a platform sees the near lip's), and hanger rods every trayHanger m up to the girder's underside.
+  const u:Pt=[(b[0]-a[0])/len,(b[1]-a[1])/len];
+  for(const sg of [1,-1])overhead.poly([[a[0]+n[0]*sg,y,a[1]+n[1]*sg],[b[0]+n[0]*sg,y,b[1]+n[1]*sg],[b[0]+n[0]*sg,y+F.trayLip,b[1]+n[1]*sg],[a[0]+n[0]*sg,y+F.trayLip,a[1]+n[1]*sg]],undefined,{facing:[n[0]*sg,0,n[1]*sg],color:C.trayLip});
+  const hangers=Math.max(1,Math.round(len/F.trayHanger));
+  for(let j=0;j<hangers;j++){const s=(j+.5)/hangers*len,c:Pt=[a[0]+u[0]*s,a[1]+u[1]*s];
+   rod(overhead,[c[0],y+F.trayLip,c[1]],[c[0],underGirder,c[1]],F.trayRod,C.ole);}
+ }
+ for(const o of fp.ole){
+  // Wave 5: a drop tube from the gutter girder's underside, its insulator at the head, a stay to the messenger and a registration arm to
+  // the contact wire (R-wv1-b2), dark steel and brown porcelain.
+  const top=o.top,foot=F.contactWire+.25,[tx,tz]=o.tube,[mx,mz]=o.at;
+  rod(overhead,[tx,top-F.insulator,tz],[tx,foot,tz],F.oleTube,C.ole);
+  rod(overhead,[tx,top,tz],[tx,top-F.insulator,tz],F.insulatorWidth,C.insulator);
+  if(o.messenger)rod(overhead,[tx,F.messenger+.25,tz],[mx,F.messenger,mz],F.oleArm,C.ole);
+  rod(overhead,[tx,foot,tz],[mx,F.contactWire+.02,mz],F.oleArm,C.ole);
  }
  for(const cl of fp.clusters){
   const g0=deck+F.globeBottom,s1=g0+2*F.globeRadius-.04+F.shadeHeight,d=alongOf(cl.rotY),n:Pt=[d[1]*F.rodWidth/2,-d[0]*F.rodWidth/2];
@@ -311,6 +363,15 @@ export function waverleyFurnitureBatches(fp:WaverleyFurniturePlan):WaverleyFurni
  }
  return {overhead,globes,fittings,boards,cages};
 }
+/** Wave 5: a square member `w` across from p to q, its four long faces only (its ends are under a pixel at every camera). */
+function rod(b:Batch,p:V3,q:V3,w:number,color:Rgb):void{
+ const d:V3=[q[0]-p[0],q[1]-p[1],q[2]-p[2]],l=Math.hypot(...d);if(l<1e-4)return;
+ const ax:V3=[d[0]/l,d[1]/l,d[2]/l],ref:V3=Math.abs(ax[1])>.9?[1,0,0]:[0,1,0],cr=(a:V3,c:V3):V3=>[a[1]*c[2]-a[2]*c[1],a[2]*c[0]-a[0]*c[2],a[0]*c[1]-a[1]*c[0]];
+ const e1=cr(ax,ref),l1=Math.hypot(...e1),u:V3=[e1[0]/l1*w/2,e1[1]/l1*w/2,e1[2]/l1*w/2],v0=cr(ax,u),v:V3=[v0[0],v0[1],v0[2]];
+ const at=(o:V3,s:number,k:number):V3=>[o[0]+u[0]*s+v[0]*k,o[1]+u[1]*s+v[1]*k,o[2]+u[2]*s+v[2]*k];
+ for(const [s0,k0,s1,k1,nx,ny,nz]of [[1,-1,1,1,...u],[1,1,-1,1,...v],[-1,1,-1,-1,-u[0],-u[1],-u[2]],[-1,-1,1,-1,-v[0],-v[1],-v[2]]] as number[][])
+  b.poly([at(p,s0,k0),at(q,s0,k0),at(q,s1,k1),at(p,s1,k1)],undefined,{facing:[nx,ny,nz],color});
+}
 /** A smooth surface of revolution about (x, z) through `ring` ([radius, y] from the top down; a last radius of 0 closes it to a point),
  *  `sides` facets round, its normals from the axis point level with the rim (so it shades as a round bowl). */
 function bowl(b:Batch,x:number,z:number,ring:readonly [number,number][],sides:number,colors:readonly Rgb[]):void{
@@ -331,16 +392,24 @@ export function catenaryLines(wires:readonly [V3,V3][]):THREE.LineSegments|undef
  const m=new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:WAVERLEY_FURNITURE_PAINT.wire}));m.name='waverley-overhead-line';return m;
 }
 /** Wave 4: the cages' wire mesh, a cut-out (alpha 0 between the wires) 128 px a face: squares of 2 px wire every 12 px (about 0.1 m;
- *  7 px closed the near cages in wv-platform-11-east to dark blocks once mipped) inside a solid 6 px frame; mips keep the MAX alpha (as the footbridge balustrade's), so a far cage greys over rather than vanishing. Cached. */
+ *  7 px closed the near cages in wv-platform-11-east to dark blocks once mipped). Wave 5 (fit-out p1 score: pale grey boxes at distance):
+ *  a dark angle frame `cageFrame` px wide round each face (its texels dark, so the vertex grey reads near black there), kept at every mip
+ *  by MAX alpha so a far cage still has its edges; the mesh drawn at each mip where its pitch is still 3 texels or more (the wires one texel,
+ *  on the same lines) and open below that, so at distance a cage reads as an open dark frame, not a solid box. Cached. */
+export const WAVERLEY_CAGE_FRAME_SHADE=60;
 let cageMap:THREE.DataTexture|undefined;
 export function cageTexture():THREE.DataTexture{
  if(cageMap)return cageMap;
- const n=128,data=new Uint8Array(n*n*4);
- for(let j=0;j<n;j++)for(let i=0;i<n;i++){const q=4*(j*n+i),frame=i<6||j<6||i>=n-6||j>=n-6;data[q]=data[q+1]=data[q+2]=255;data[q+3]=frame||i%12<2||j%12<2?255:0;}
- const t=new THREE.DataTexture(data,n,n,THREE.RGBAFormat),mips:{data:Uint8Array;width:number;height:number}[]=[{data,width:n,height:n}];
- for(let w=n/2;w>=1;w/=2){const up=mips.at(-1)!.data,uw=w*2,d=new Uint8Array(w*w*4);
-  for(let j=0;j<w;j++)for(let i=0;i<w;i++){const q=4*(j*w+i);d[q]=d[q+1]=d[q+2]=255;d[q+3]=Math.max(up[4*(2*j*uw+2*i)+3],up[4*(2*j*uw+2*i+1)+3],up[4*((2*j+1)*uw+2*i)+3],up[4*((2*j+1)*uw+2*i+1)+3]);}
-  mips.push({data:d,width:w,height:w});}
+ const n=128,pitch=12,frameShade=WAVERLEY_CAGE_FRAME_SHADE,mips:{data:Uint8Array;width:number;height:number}[]=[];
+ for(let w=n,k=0;w>=1;w/=2,k++){
+  const d=new Uint8Array(w*w*4),f=WAVERLEY_FURNITURE.cageFrame/2**k,p=pitch/2**k,wire=Math.max(1,2/2**k);
+  for(let j=0;j<w;j++)for(let i=0;i<w;i++){
+   const q=4*(j*w+i),frame=i<f||j<f||i>=w-f||j>=w-f||w<=2,mesh=p>=3&&((i%p)<wire||(j%p)<wire);
+   d[q]=d[q+1]=d[q+2]=frame?frameShade:255;d[q+3]=frame||mesh?255:0;
+  }
+  mips.push({data:d,width:w,height:w});
+ }
+ const t=new THREE.DataTexture(mips[0].data,n,n,THREE.RGBAFormat);
  t.mipmaps=mips as unknown as THREE.DataTexture['mipmaps'];t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=false;t.needsUpdate=true;t.name='waverley-signal-cage';
  return cageMap=t;
 }
