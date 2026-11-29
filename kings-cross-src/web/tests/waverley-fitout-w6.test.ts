@@ -11,7 +11,7 @@ import {buildWaverleyStation,WAVERLEY_FOOTBRIDGE_FOOTPRINTS,WAVERLEY_ROOF_CUTOUT
 import {waverleyFitClear,waverleyRailPieces,waverleyStationPlan,WAVERLEY_STRUCTURE} from '../src/waverley-station-structure.ts';
 import {cageTexture,globeMaterial,trayTexture,waverleyFurnitureBatches,waverleyFurniturePlan,WAVERLEY_BOWL_GRADE,WAVERLEY_CAGE_FAR,WAVERLEY_FURNITURE,WAVERLEY_GLOBE,WAVERLEY_TRAY_MAP} from '../src/waverley-furniture.ts';
 import {waverleyFootbridges,WAVERLEY_FOOTBRIDGE,WAVERLEY_FOOTBRIDGE_DECKS} from '../src/waverley-footbridges.ts';
-import {createPlatformLamps,WV_PENDANT_HALO,WV_PENDANT_HALO_EYE} from '../src/station-lamps.ts';
+import {createPlatformLamps,WV_PENDANT_HALO,WV_PENDANT_HALO_EYE,WV_PENDANT_HALO_HOLE} from '../src/station-lamps.ts';
 import {createSignals,SIGNAL_PAINT_NIGHT} from '../src/signals.ts';
 import type {OverlaySignal} from '../src/signals.ts';
 import {WAVERLEY_LEVELS} from '../src/waverley-mesh.ts';
@@ -126,6 +126,8 @@ test('S4 wave 6 pass 3: no lens core over a pendant (a clipped crescent at the g
   halo.onBeforeCompile(vs as never,undefined as never);
   assert.ok(vs.vertexShader.includes(`mvPosition.xyz -= normalize( mvPosition.xyz ) * ${WV_PENDANT_HALO_EYE.toFixed(3)};`),'halo toward the eye');
   assert.ok(WV_PENDANT_HALO_EYE>WAVERLEY_GLOBE.ball+.2&&WV_PENDANT_HALO_EYE<1);
+  assert.ok(vs.fragmentShader.includes(`diffuseColor.a *= smoothstep( ${(WV_PENDANT_HALO_HOLE*.55).toFixed(3)}, ${(WV_PENDANT_HALO_HOLE*1.3).toFixed(3)}, length( gl_PointCoord - 0.5 ) * 2.0 );`),'the centre open over the globe');
+  assert.ok(Math.abs(WV_PENDANT_HALO_HOLE-WAVERLEY_GLOBE.ball/1.6)<.02,'the hole is the globe in the 3.2 m halo');
  }finally{layer.dispose();}
  const m=globeMaterial(),sh={uniforms:{} as Record<string,unknown>,fragmentShader:'#include <common>\n#include <emissivemap_fragment>',vertexShader:''};
  try{m.onBeforeCompile(sh as never,undefined as never);

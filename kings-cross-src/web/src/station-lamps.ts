@@ -143,6 +143,9 @@ export const WV_PENDANT_HALO = 0xffe0b8;
 /** Wave 6 pass 3: the pendants' halos drawn this far (m) toward the eye, past the 0.17 m globe round the head, which cut a hard clipped
  *  crescent out of the halo's peak (the lens core's removal left it). ASSUMED. */
 export const WV_PENDANT_HALO_EYE = .45;
+/** ... and its centre left open over the globe (its 0.17 m radius in the 3.2 m halo, about 0.11 of the halo's radius): drawn in front at
+ *  full strength the halo blew the globe out white (pass-3b capture: 1,080 px at luma >= 250 in wv-platform-5-west 980-1080, 120-230). ASSUMED. */
+export const WV_PENDANT_HALO_HOLE = .11;
 
 /** The KX decals' ceiling: SHED_POOL.tint's red is full, so at 0.2 its peak would land a Float32 step over the 0.2 bound. */
 const KX_POOL_CEILING = .199;
@@ -167,7 +170,7 @@ export function createPlatformLamps(heads: readonly number[], rings: readonly (r
   const layer = createStreetLights([...spots,...open], {posts:false,headAt:s=>[s.x,s.y+s.height,s.z],fog:true,
     sourceCores: station === 'kx' ? 'kx-platform' : 'wv-platform',
     analyticPool:true,poolCeiling:station==='kx'?KX_POOL_CEILING:.20,poolTint:station==='kx'?SHED_POOL.tint:undefined,poolAt:(_s,i)=>i<spots.length,poolGainAt:poolGain.length?(_s,i)=>poolGain[i]??1:undefined,poolFloor:floor,poolLiftAt:()=>.004,poolRadiusAt:(_s,i)=>radii[i]!,
-    poolWeather:true,weatherEffects:true,enhancedFog:true,softFog:fogAir,boundedFog:fogAir?station:undefined,lightFog:station==='kx',suppressSnow:true,fogHaloSpread:station==='wv'?9:undefined,haloColorAt:station==='wv'?s=>spots.includes(s)?WV_PENDANT_HALO:undefined:undefined,sourceCoreAt:station==='wv'?s=>!spots.includes(s):undefined,haloTowardEye:station==='wv'?WV_PENDANT_HALO_EYE:undefined,haloSize:3.2,coreSize:1.5,reflectionReach:8,poolFocus:station==='kx'?1.4:undefined});
+    poolWeather:true,weatherEffects:true,enhancedFog:true,softFog:fogAir,boundedFog:fogAir?station:undefined,lightFog:station==='kx',suppressSnow:true,fogHaloSpread:station==='wv'?9:undefined,haloColorAt:station==='wv'?s=>spots.includes(s)?WV_PENDANT_HALO:undefined:undefined,sourceCoreAt:station==='wv'?s=>!spots.includes(s):undefined,haloTowardEye:station==='wv'?WV_PENDANT_HALO_EYE:undefined,haloHole:station==='wv'?WV_PENDANT_HALO_HOLE:undefined,haloSize:3.2,coreSize:1.5,reflectionReach:8,poolFocus:station==='kx'?1.4:undefined});
   layer.group.name='station-platform-lamps';
   const sources = station === 'wv' ? [
     ...spots.map((s, i) => downlight('wv', 'pendant', i, [s.x, s.y + s.height, s.z], s.y, 'led-4000', 4000, 60, radii[i]!, 'under-roof')),
