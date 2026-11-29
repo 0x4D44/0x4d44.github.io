@@ -15,7 +15,10 @@ import { NORTH_BRIDGE, WAVERLEY_BRIDGE_LAMPS, WAVERLEY_BRIDGE_SHADE, WAVERLEY_RE
 // discrete pools; wv-waverley-bridge-east's foreground parapet had none): reach 5 -> 3.2 m, gain 0.12 -> 0.16 and a more amber tone, so each
 // pool is a tighter warm core; and the parapet's deck-side faces, `inner` m over the deck at the lamp (from just over the deck to the
 // coping), take the same pool (ASSUMED, tuned from captures). Night program only.
-export const WAVERLEY_BRIDGE_PARAPET = { reach: 3.2, gain: 0.16, colour: [1.0, 0.5, 0.15], inner: [-0.05, 1.0], innerReach: 6, moon: 0.5 } as const;// p1 fix pass 2: br6 patches peaked at 127,109,108 (base 51,62,85), too bright and pink
+// Fix (p2 fix capture: a thin blue line along the plinth's foot through the warm deck in wv-waverley-bridge-east): the band is taken from
+// the deck's height at the lamp, but the deck grades about 0.012 m a metre, so 6 m off the plinth's foot fell under it; the band now runs
+// 0.25 m under to 1.15 m over (was -0.05 to 1.0), still clear of the girders and of anything over the 0.95 m parapet's coping.
+export const WAVERLEY_BRIDGE_PARAPET = { reach: 3.2, gain: 0.16, colour: [1.0, 0.5, 0.15], inner: [-0.25, 1.15], innerReach: 6, moon: 0.5 } as const;// p1 fix pass 2: br6 patches peaked at 127,109,108 (base 51,62,85), too bright and pink
 import { WAVERLEY_STATION_TEXTURES } from './waverley-station-textures.ts';
 import { WAVERLEY_W7_IRON_NIGHT ,WAVERLEY_W8_GUIDE_MESH} from './waverley-station-structure.ts';
 import { bookingHallFrame, bookingHallLamps, bookingHallPendants, WAVERLEY_HALL } from './waverley-booking-hall.ts';
