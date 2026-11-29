@@ -103,8 +103,11 @@ export const WAVERLEY_HALL_PAINT={
  /** Wave 10: the globes' brass galleries, and the ornament painted on the dark ceiling round the dome (R-wv1-c). ASSUMED shades. */
  brass:0xc9a55a,
  /** Wave 11 (S5 item 4: loud at night): the ornament 38% nearer the ceiling in linear light (was 0xa8854f), over a lit edge 18% nearer
-  *  (pass 1: the edge in the old shade kept the night's peaks) and a shadow at 0.4 of the ceiling's. ASSUMED. */
- stencil:0x927245,stencilLight:0x9e7c4b,stencilShade:0x3c2a1d,
+  *  (pass 1: the edge in the old shade kept the night's peaks) and a shadow at 0.4 of the ceiling's. ASSUMED.
+  *  Wave 13 (station baseline 30f13284, S5 item 1 of scorer 2: "the large star paterae and the lozenge ring stand out against the dark
+  *  ceiling; in wv1-c the surround above the laylights is subdued and barely legible. Darken them by about 30% by day"): the paint and
+  *  its lit edge at 0.7 of wave 11's in each sRGB channel (were 0x927245 and 0x9e7c4b), the shadow kept. ASSUMED. */
+ stencil:0x665030,stencilLight:0x6f5735,stencilShade:0x3c2a1d,
 } as const;
 /** The hall's frame: origin at its south-west corner, `u` along the long axis (s), `n` square to it (t), and the room's extents. */
 export function bookingHallFrame(){

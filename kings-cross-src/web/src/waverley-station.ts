@@ -14,7 +14,7 @@ import {WAVERLEY_LEVELS,fillSurface,meshAdder} from './waverley-mesh.ts';
 import {addFlagWear,addIronProfile,deckFootprints,guideTexture,paintMaterial,WAVERLEY_W8_GUIDE_MESH,WAVERLEY_W7_IRON_GLOW,waverleyCapital,waverleyFitClear,waverleyOpenPlatformLamps,waverleyRailPieces,waverleyStationPlan,waverleyStructureBatches,WAVERLEY_STRUCTURE} from './waverley-station-structure.ts';
 import {boardMaterial,cageMaterial,catenaryLines,globeMaterial,lightClusterPools,trayMaterial,waverleyFurnitureBatches,waverleyFurniturePlan,waverleyWestCanopies,westCanopyBatch,westCanopyLamps} from './waverley-furniture.ts';
 import {lightOpenPlatformPaving} from './station-lamps.ts';
-import {centralBlockBatches,concourseUnitBatches,shopfrontPools,WAVERLEY_BLOCK_HEIGHT,WAVERLEY_CENTRAL_BLOCK_ID,WAVERLEY_CONCOURSE_UNIT_IDS} from './waverley-station-block.ts';
+import {centralBlockBatches,concourseBalustradeTexture,concourseUnitBatches,shopfrontPools,WAVERLEY_BLOCK_HEIGHT,WAVERLEY_CENTRAL_BLOCK_ID,WAVERLEY_CONCOURSE_UNIT,WAVERLEY_CONCOURSE_UNIT_IDS} from './waverley-station-block.ts';
 import {BOOKING_HALL_EYE_GAIN,bookingHallBatches,bookingHallFriezeTexture,bookingHallGlassTexture,bookingHallWell} from './waverley-booking-hall.ts';
 import {addWaverleyFootbridges,waverleyBridgeDeck,WAVERLEY_ENCLOSED_SPAN,WAVERLEY_FOOTBRIDGE,WAVERLEY_FOOTBRIDGE_DECKS,WAVERLEY_FOOTBRIDGE_SHAFTS,WAVERLEY_FOOTBRIDGE_STAIR} from './waverley-footbridges.ts';
 import {southWallBatches} from './waverley-south-wall.ts';
@@ -175,6 +175,8 @@ structure.ironwork.append(fitted.overhead);structure.ironwork.append(fitted.ole)
   {const eyeGlass=own(hallGlass.clone());if(hallMap)eyeGlass.emissiveIntensity=BOOKING_HALL_EYE_GAIN;add(platforms,hall.eye,eyeGlass,'waverley-booking-hall-eye');}add(platforms,hall.lantern,lanternGlass,'waverley-booking-hall-lantern');
  }
  add(platforms,units.trim,own(new THREE.MeshLambertMaterial({vertexColors:true})),'waverley-concourse-units');
+ // Wave 13 S5: the units' balustrade on its painted map (waverley-station-block.ts concourseBalustradeTexture), the dressings' stone without one.
+ {const map=concourseBalustradeTexture();add(platforms,units.balustrade,own(new THREE.MeshLambertMaterial({map,color:map?0xffffff:WAVERLEY_CONCOURSE_UNIT.carved.lit})),'waverley-concourse-balustrade');}
  {const pools=shopfrontPools(units.pools);add(platforms,pools.batch,own(pools.material),'waverley-shop-pools');}
  // S6: the footbridges and the ramps (waverley-footbridges.ts).
  addWaverleyFootbridges(platforms,add,own,{data,ground,bridgeDeck:context&&waverleyBridgeDeck(context),roofOuter:stationRoof?.outer,roofHoles:stationRoof?.holes,roofColumns:plan.columns.filter(c=>!c.ghost)});

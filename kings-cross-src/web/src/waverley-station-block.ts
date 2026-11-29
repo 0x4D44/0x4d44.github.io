@@ -197,13 +197,29 @@ export const WAVERLEY_CONCOURSE_UNIT={height:3.5,bay:3.2,plinth:.3,riser:.45,gla
  /** Only the glass is bluer than it is green (waverley-night.ts lights the shopfronts by that test), so the top is a warm grey. */
  paint:{glass:0x34444e,frame:0x24493a,door:0x1f3b30,fascia:0x1f3a33,sign:0xd9c48a,top:0x6f716d,render:0xcdbf9e,girder:0x313432,stiffener:0x5c605b,
   /** Mullions a lighter green than the frame, so they divide the glass even on a face in shadow (wave 4 capture). */
-  mullion:0x4f7a66}} as const;
+  mullion:0x4f7a66},
+ /** Wave 13 (station baseline 30f13284, S5 item 1: "plain buff piers with flat green shopfronts; b and b3 show carved buff stone with
+  *  cornices, balustrades and pilaster detail"). The cornice a moulded profile in place of a plain band: (out from the wall, down from
+  *  the top) a fillet, the frieze, a bed moulding, the corona's soffit, the corona and a cyma, all 0.3 m high and 0.34 m proud. ASSUMED,
+  *  after R-wv1-b3's stone screen. */
+ moulding:[[0,.3],[.04,.3],[.04,.2],[.14,.16],[.34,.16],[.34,.06],[.3,0],[0,0]] as const,
+ /** A capital on every pilaster's head: 0.12 m wider, 0.18 m high, 0.06 m prouder than its shaft; a sunk panel on the shaft's face,
+  *  inset 0.07 m each side, from 0.25 m over the plinth to 0.15 m under the capital. ASSUMED (R-wv1-b3: panelled piers under caps). */
+ capital:[.12,.18,.06] as const,panel:[.07,.25,.15] as const,
+ /** A balustrade on the cornice in front of the girder band, where there is one (R-wv1-b3: the screen's buff balustrade between its piers):
+  *  0.45 m high, its face 0.29 m out (clear of the girder's 0.25 m), a pier over every pilaster and the balusters between painted on its
+  *  map (concourseBalustradeTexture), one bay to the tile. ASSUMED sizes. */
+ balustrade:[.45,.29] as const,
+ /** The panel's sunk shade and the balustrade's paint as seen (sRGB): stone lit and shaded, the gaps the girder's dark. ASSUMED. */
+ carved:{panel:0xb9ab8b,lit:0xd8ccad,shade:0x9e9177,gap:0x262826}} as const;
 export interface ConcourseUnitBatches {stone:Batch;trim:Batch;
+ /** Wave 13: the balustrade over the single-storey units' cornices (uv: u in bays, v up its height), for concourseBalustradeTexture. */
+ balustrade:Batch;
  /** Where each shopfront's light pools on the floor after dark (x, floor y, z): 1.2 m out from the middle of its glass (ASSUMED). */
  pools:V3[]}
 /** The units' stone (for the block's sandstone material: uv metres, vertex colour) and their painted trim and glass (vertex colour). */
 export function concourseUnitBatches(areas:readonly Pick<WaverleyArea,'outer'|'tags'>[],base:(a:Pick<WaverleyArea,'outer'>)=>number):ConcourseUnitBatches{
- const U=WAVERLEY_CONCOURSE_UNIT,stone=new Batch({colored:true}),trim=new Batch({colored:true,uv:false}),pools:V3[]=[];
+ const U=WAVERLEY_CONCOURSE_UNIT,stone=new Batch({colored:true}),trim=new Batch({colored:true,uv:false}),balustrade=new Batch(),pools:V3[]=[];
  const P=Object.fromEntries(Object.entries(U.paint).map(([k,v])=>[k,rgb(v)])) as Record<keyof typeof U.paint,Rgb>;
  const wall=rgb(WAVERLEY_BLOCK_PAINT.wall),plinth=rgb(WAVERLEY_BLOCK_PAINT.plinth),dressing=rgb(WAVERLEY_BLOCK_PAINT.dressing);
  for(const area of areas){
@@ -215,13 +231,25 @@ export function concourseUnitBatches(areas:readonly Pick<WaverleyArea,'outer'|'t
    const at=(s:number,off:number,y:number):V3=>[a[0]+d[0]*s+out[0]*off,y0+y,a[1]+d[1]*s+out[1]*off];
    const rect=(bt:Batch,s0:number,s1:number,ya:number,yb:number,off:number,color:Rgb):void=>bt.poly([at(s0,off,ya),at(s1,off,ya),at(s1,off,yb),at(s0,off,yb)],[[s0,ya],[s1,ya],[s1,yb],[s0,yb]],{facing,color});
    const band=(bt:Batch,ya:number,yb:number,depth:number,color:Rgb):void=>bt.box(at(len/2,depth/2-.02,(ya+yb)/2),[len+.02,yb-ya,depth+.04],{rotY,color,skip:['-y']});
-   rect(len>=2?trim:stone,0,len,-.1,h,0,len>=2?P.render:wall);band(stone,-.1,U.plinth,.05,plinth);band(stone,h-U.cornice,h,.2,dressing);
-   if(h+U.girder[0]<=U.girderClear){const [gd,gt,ge,gw]=U.girder;band(trim,h,h+gd,gt,P.girder);
+   rect(len>=2?trim:stone,0,len,-.1,h,0,len>=2?P.render:wall);band(stone,-.1,U.plinth,.05,plinth);
+   // Wave 13: the moulded cornice, strip by strip along the profile, each run past the wall's ends by its own projection so the strips
+   // of two walls meet at a corner (the corona's soffit in the plinth's darker stone, its shadow line).
+   for(let j=0;j+1<U.moulding.length;j++){const [o1,d1]=U.moulding[j],[o2,d2]=U.moulding[j+1],y1=h-d1,y2=h-d2,e=Math.max(o1,o2),dy=y2-y1,dof=o2-o1;
+    stone.poly([at(-e,o1,y1),at(len+e,o1,y1),at(len+e,o2,y2),at(-e,o2,y2)],[[-e,y1],[len+e,y1],[len+e,y2],[-e,y2]],{facing:[out[0]*dy,-dof,out[1]*dy],color:dy===0&&dof>0?plinth:dressing});}
+   const girder=h+U.girder[0]<=U.girderClear;
+   if(girder&&len>=2){const [bh,bo]=U.balustrade,n=Math.max(1,Math.round(len/U.bay)),w=len/n;
+    balustrade.poly([at(-bo,bo,h),at(len+bo,bo,h),at(len+bo,bo,h+bh),at(-bo,bo,h+bh)],[[-bo/w,0],[(len+bo)/w,0],[(len+bo)/w,1],[-bo/w,1]],{facing});}
+   if(girder){const [gd,gt,ge,gw]=U.girder;band(trim,h,h+gd,gt,P.girder);
     for(let k=1,m=Math.floor(len/ge);k<m+1&&len>=2;k++){const s=k*len/(m+1);rect(trim,s-gw/2,s+gw/2,h+.04,h+gd-.04,gt+.01,P.stiffener);}}
    if(len<2)continue;
    band(trim,U.fascia[0],U.fascia[1],.1,P.fascia);
    const n=Math.max(1,Math.round(len/U.bay)),w=len/n;
-   for(let k=0;k<=n;k++){const s=Math.min(len-U.pilaster/2,Math.max(U.pilaster/2,k*w));stone.box(at(s,U.pilasterDepth/2-.02,(U.plinth+h-U.cornice)/2),[U.pilaster,h-U.cornice-U.plinth,U.pilasterDepth+.04],{rotY,color:dressing});}
+   // Pilasters (wave 13: their back, top and bottom faces, never seen, left out to pay for the capitals), each with a capital and a sunk
+   // panel on its face.
+   const back=signed>0?'+z':'-z',panel=rgb(U.carved.panel),[cw,ch,cd]=U.capital,[pi,pb,pt]=U.panel,yc=h-U.cornice;
+   for(let k=0;k<=n;k++){const s=Math.min(len-U.pilaster/2,Math.max(U.pilaster/2,k*w));stone.box(at(s,U.pilasterDepth/2-.02,(U.plinth+yc)/2),[U.pilaster,yc-U.plinth,U.pilasterDepth+.04],{rotY,color:dressing,skip:[back,'+y','-y']});
+    stone.box(at(s,(U.pilasterDepth+cd)/2-.02,yc-ch/2),[U.pilaster+cw,ch,U.pilasterDepth+cd+.04],{rotY,color:dressing,skip:[back,'+y']});
+    rect(stone,s-U.pilaster/2+pi,s+U.pilaster/2-pi,U.plinth+pb,yc-ch-pt,U.pilasterDepth+.005,panel);}
    for(let k=0;k<n;k++){
     const s0=k*w+U.pilaster/2+.08,s1=(k+1)*w-U.pilaster/2-.08,m=(s0+s1)/2;if(s1-s0<.8)continue;
     // A sign panel on the fascia, then the shopfront: frame, glass, a transom bar; or a glazed door in its own frame.
@@ -241,7 +269,31 @@ export function concourseUnitBatches(areas:readonly Pick<WaverleyArea,'outer'|'t
   }
   const n=trim.count;fillSurface(trim,r,[],()=>y0+h-.01);for(let i=n*3;i<trim.colors.length;i+=3)[trim.colors[i],trim.colors[i+1],trim.colors[i+2]]=P.top;
  }
- return {stone,trim,pools};
+ return {stone,trim,balustrade,pools};
+}
+
+let balustradeMap:THREE.CanvasTexture|null|undefined;
+/** Wave 13: the balustrade's map, one bay across (u 0-1, a pier's half at each end) and its height up (v 0-1): a plinth and a coping in
+ *  lit stone, between them nine turned balusters lit from the left over the girder's dark (WAVERLEY_CONCOURSE_UNIT.carved). Null without
+ *  a document (Node tests), when the balustrade takes the stone's paint. */
+export function concourseBalustradeTexture():THREE.CanvasTexture|null{
+ if(balustradeMap!==undefined)return balustradeMap;balustradeMap=null;
+ if(typeof document==='undefined')return balustradeMap;
+ const Wd=512,Ht=96,c=document.createElement('canvas');c.width=Wd;c.height=Ht;const g=c.getContext('2d');if(!g)return balustradeMap;
+ const C=WAVERLEY_CONCOURSE_UNIT.carved,hex=(n:number)=>`#${n.toString(16).padStart(6,'0')}`,pier=.1*Wd,base=.22*Ht,cope=.18*Ht;
+ g.fillStyle=hex(C.gap);g.fillRect(0,0,Wd,Ht);
+ // Nine balusters between the piers: a turned vase, lit on its left half, its shade on the right.
+ const n=9,span=Wd-2*pier;
+ for(let k=0;k<n;k++){const x=pier+(k+.5)*span/n,r=span/n*.3,y0=cope,y1=Ht-base;
+  const prof=(t:number)=>r*(t<.12?.95:t<.2?.6:t<.75?.55+.45*Math.sin((t-.2)/.55*Math.PI*.85):t<.85?.5:.95);
+  for(const [side,col]of [[-1,C.lit],[1,C.shade]] as const){g.beginPath();g.moveTo(x,y0);
+   for(let i=0;i<=24;i++){const t=i/24;g.lineTo(x+side*prof(1-t),y0+t*(y1-y0));}g.lineTo(x,y1);g.closePath();g.fillStyle=hex(col);g.fill();}}
+ // The plinth and the coping (a shadow line under each), and the piers: lit faces, a shaded edge on the right one's side.
+ g.fillStyle=hex(C.lit);g.fillRect(0,Ht-base,Wd,base);g.fillRect(0,0,Wd,cope);
+ g.fillStyle=hex(C.shade);g.fillRect(0,cope,Wd,.05*Ht);g.fillRect(0,Ht-base,Wd,.04*Ht);
+ g.fillStyle=hex(C.lit);g.fillRect(0,0,pier,Ht);g.fillRect(Wd-pier,0,pier,Ht);
+ g.fillStyle=hex(C.shade);g.fillRect(pier-.012*Wd,cope,.012*Wd,Ht-cope-base);g.fillRect(Wd-pier,cope,.008*Wd,Ht-cope-base);
+ const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;t.wrapS=THREE.RepeatWrapping;balustradeMap=t;return t;
 }
 
 /** After dark each shopfront pools its light on the floor in front of it (the concourse floor is the city's ground, so the pools are their
