@@ -175,9 +175,10 @@ export function balmoralTower(b:BalmoralBatches,input:BalmoralInput,dialRadius:n
   const y=P+T.turret;
   revolve(b.paint,p[0],p[2],[[0,y],[r+.06,y],[r+.06,y+.15],[r-.02,y+.55],[r-.2,y+1.05],[.42,y+1.55],[.24,y+2.05],[.15,P+T.turretCap],[.08,P+T.turretCap+.6],[.04,P+T.turretCap+1.2],[0,P+T.turretCap+1.6]],8,lead,Math.PI/8);
  }
- // the roof behind the gables and the octagonal lantern on it
+ // the roof behind the gables and the octagonal lantern on it; wave 5: lead, not the batch's bare white (it read as a pale slab under the drum
+ // from the Mound)
  const sq=[at(-half[0],-half[1],0),at(half[0],-half[1],0),at(half[0],half[1],0),at(-half[0],half[1],0)];
- for(let i=0;i<4;i++){const a=sq[i],e=sq[(i+1)%4],m=[(a[0]+e[0])/2-centre[0],0,(a[2]+e[2])/2-centre[1]] as V3;b.paint.tri([a[0],P+T.stage,a[2]],[e[0],P+T.stage,e[2]],[centre[0],P+T.stage+2.4,centre[1]],undefined,m);}
+ for(let i=0;i<4;i++){const a=sq[i],e=sq[(i+1)%4],m=[(a[0]+e[0])/2-centre[0],0,(a[2]+e[2])/2-centre[1]] as V3;b.paint.poly([[a[0],P+T.stage,a[2]],[e[0],P+T.stage,e[2]],[centre[0],P+T.stage+2.4,centre[1]]],undefined,{facing:m,color:lead});}
  const [l0,l1]=T.lantern,pale=cornice;
  // wave 5: the drum (R-wv2-a, R-wv2-b): a podium with a balustrade round it, then eight pale piers on the octagon's corners with the dark
  // core seen through the arches between them, an entablature and the bell's cornice. ASSUMED sizes

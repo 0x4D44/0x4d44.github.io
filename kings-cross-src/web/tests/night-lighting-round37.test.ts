@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { NIGHT_EXPOSURE } from '../../core/daylight.ts';
 import { rgb } from '../src/materials.ts';
 import { lightWaverleyNight } from '../src/station-weather.ts';
-import { BALMORAL_COLOURS } from '../src/waverley-frontage-balmoral.ts';
+import { BALMORAL_COLOURS, BALMORAL_LEVELS } from '../src/waverley-frontage-balmoral.ts';
 import { createWaverleyGlow } from '../src/waverley-night.ts';
 import { buildWaverleyScene } from '../src/waverley-scene.ts';
 import { acesFilmic, toSrgb, type V3 } from './aces.ts';
@@ -78,7 +78,8 @@ test('Balmoral roof mass, chimneys and corner turret lead caps keep the round 37
   const sample = trim(shader(materials[1]!).fragmentShader);
   const surfaces = {
     mansard: sample(80,-120,29.4,'slate',[.89,.3773,-.25]),
-    roofDeck: sample(70,-110,31.5,'roofDeck',[0,1,0]),
+    // re-pinned (wave 5, F1: the mansard rose 2 m): the deck sampled at its built height, BALMORAL_LEVELS.mansard, not the old 31.5
+    roofDeck: sample(70,-110,BALMORAL_LEVELS.mansard,'roofDeck',[0,1,0]),
     stack: sample(84,-103,36,'stone',[.96,0,-.27],[.5,.5]),
     chimneyCope: sample(84,-103,38.7,'cornice',[0,1,0],[.5,.5]),
     chimneyPot: sample(84,-103,39,'chimneyPot'),
