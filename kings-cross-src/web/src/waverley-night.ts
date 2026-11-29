@@ -327,9 +327,9 @@ export function bookingHallRoomNight(floor:number):string {
   return `
 // booking-hall-lamps-begin
 float hallGlobe = step(0.75,diffuseColor.r);
-// Wave 7 pass 3 (w7 hall p2 cmp score: flat white octagons at night): the globe brightest where it faces down, falling to a third at its
-// sides, so from the floor each reads as a lit sphere, not a disc.
-totalEmissiveRadiance += uStationLampLevel*hallGlobe*(0.35+0.65*max(0.0,-vStationLampNormal.y))*vec3(${N.globe.map(glsl).join(',')});
+// Wave 7 pass 3 (w7 hall p2 cmp score: flat white octagons at night): the globe brightest where it faces down, falling to an eighth at its
+// sides, so from the floor each reads as a lit sphere, not a disc (hall5 capture: a linear fall to a third still saturated flat).
+totalEmissiveRadiance += uStationLampLevel*hallGlobe*(0.12+0.88*pow(max(0.0,-vStationLampNormal.y),2.0))*vec3(${N.globe.map(glsl).join(',')});
 float hallFloor = step(0.9,vStationLampNormal.y)*(1.0-step(${glsl(floor+.3)},vStationLampWorld.y));
 totalEmissiveRadiance += uStationLampLevel*hallFloor*min(1.0,${pools})*${glsl(N.pool.gain)}*vec3(${N.colour.map(glsl).join(',')})*diffuseColor.rgb;
 float hallUpright = (1.0-step(0.3,abs(vStationLampNormal.y)))*(1.0-smoothstep(${glsl(floor+N.wall.top-1.0)},${glsl(floor+N.wall.top)},vStationLampWorld.y));

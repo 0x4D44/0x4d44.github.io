@@ -111,11 +111,11 @@ test('S5 wave 7 pass 3: the globes shade round (smooth normals, radial from each
   if(same(c,globe)){n++;const q=interior.normals.slice(i*3,i*3+3);assert.ok(d<1e-9||[0,1,2].every(k=>Math.abs(q[k]!-p[k]!/d)<1e-6),'a globe normal points from its centre');}
   else if(same(c,iron)&&p[1]!>H.globeRadius*.7)caps++;
  }
- assert.ok(n>=16*10*8,`${n} globe vertices`);assert.ok(caps>=16*10*3,`${caps} cap vertices`);
+ assert.ok(n>=16*8*12,`${n} globe vertices`);assert.ok(caps>=16*4*3,`${caps} cap vertices`);
  const code=bookingHallRoomNight(0).split('// booking-hall-lamps-begin')[1]!.split('// booking-hall-lamps-end')[0]!;
  const glow=(normal:number[]):number=>{const vars={vStationLampWorld:[0,4,0],vStationLampNormal:normal,diffuseColor:[...globe,1],uStationLampLevel:1,totalEmissiveRadiance:[0,0,0]};
   new Glsl('').run(code,{vars});const e=vars.totalEmissiveRadiance as number[];return .2126*e[0]!+.7152*e[1]!+.0722*e[2]!;};
- assert.ok(glow([0,-1,0])>2.5*glow([1,0,0]),`down ${glow([0,-1,0]).toFixed(3)}, side ${glow([1,0,0]).toFixed(3)}`);
+ assert.ok(glow([0,-1,0])>5*glow([1,0,0]),`down ${glow([0,-1,0]).toFixed(3)}, side ${glow([1,0,0]).toFixed(3)}`);
 });
 
 test('S5 wave 7 pass 3: past the dome compartment\'s far beam, the far row of laylights shows as deep as on main (BASE, 0.9 m beams, 9 m bay)',()=>{

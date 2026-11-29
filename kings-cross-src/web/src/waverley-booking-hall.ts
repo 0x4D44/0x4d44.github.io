@@ -122,19 +122,20 @@ export function bookingHallBatches(base:number,roof:number):BookingHallBatches{
  const face=(b:Batch,pts:V3[],facing:V3,color?:Rgb,uv?:[number,number][]):void=>b.poly(pts,uv,{facing,...(color?{color}:{})});
  const box=(s:number,t:number,y:number,ds:number,dy:number,dt:number,color:Rgb,skip?:string[]):void=>interior.box(P(s,t,y),[ds,dy,dt],{rotY:F.rotY,color,...(skip?{skip}:{})});
  const up:V3=[0,1,0],down:V3=[0,-1,0],Y=H.height;
- // A lamp hung at yp: an opal globe under it, ten sides round in three bands, its normals smooth (radial from its centre) so it shades
+ // A lamp hung at yp: an opal globe under it, eight sides round in four bands (hall5 capture: ten in three drew a hexagonal outline), its normals smooth (radial from its centre) so it shades
  // round, and a small iron cap where the rod meets it. Pass 3 (w7 hall p2 cmp score: six-sided flat-shaded globes read as faceted
  // polyhedra by day and flat octagons at night).
  const pendant=(cs:number,ct:number,yp:number):void=>{
-  const M=10,g=H.globeRadius,yc=yp-.05-g,at=(r:number,k:number,y:number):V3=>P(cs+r*Math.cos(k/M*Math.PI*2),ct+r*Math.sin(k/M*Math.PI*2),y);
+  const M=8,g=H.globeRadius,yc=yp-.05-g,at=(r:number,k:number,y:number):V3=>P(cs+r*Math.cos(k/M*Math.PI*2),ct+r*Math.sin(k/M*Math.PI*2),y);
   const pt=(k:number,f:number):V3=>at(g*Math.sin(f*Math.PI),k,yc+g*Math.cos(f*Math.PI));
   const nr=(k:number,f:number):V3=>{const d=D(Math.cos(k/M*Math.PI*2)*Math.sin(f*Math.PI),Math.sin(k/M*Math.PI*2)*Math.sin(f*Math.PI),Math.cos(f*Math.PI));return d;};
   const ball=(pts:[number,number][]):void=>interior.poly(pts.map(([k,f])=>pt(k,f)),undefined,{normals:pts.map(([k,f])=>nr(k,f)),color:C.pendant});
   for(let k=0;k<M;k++){
-   ball([[k,0],[k+1,1/3],[k,1/3]]);ball([[k,1/3],[k+1,1/3],[k+1,2/3],[k,2/3]]);ball([[k,2/3],[k+1,2/3],[k,1]]);
-   // The cap: a shallow iron cone from the rod down over the globe's crown.
-   face(interior,[at(0,k,yc+g+.05),at(.11,k+1,yc+g*.8),at(.11,k,yc+g*.8)],D(Math.cos((k+.5)/M*Math.PI*2),Math.sin((k+.5)/M*Math.PI*2),-1),C.iron);
+   ball([[k,0],[k+1,.25],[k,.25]]);ball([[k,.25],[k+1,.25],[k+1,.5],[k,.5]]);ball([[k,.5],[k+1,.5],[k+1,.75],[k,.75]]);ball([[k,.75],[k+1,.75],[k,1]]);
   }
+  // The cap: a shallow four-sided iron pyramid from the rod down over the globe's crown.
+  for(let k=0;k<4;k++){const a0=k/4*Math.PI*2,a1=(k+1)/4*Math.PI*2,cp=(a:number):V3=>P(cs+.11*Math.cos(a),ct+.11*Math.sin(a),yc+g*.8);
+   face(interior,[P(cs,ct,yc+g+.05),cp(a1),cp(a0)],D(Math.cos((a0+a1)/2),Math.sin((a0+a1)/2),-1),C.iron);}
  };
  // The floor (a pale stone, R-wv1-c is too dark to say more).
  face(interior,[P(0,0,.02),P(lu,0,.02),P(lu,lv,.02),P(0,lv,.02)],up,C.floor);
@@ -210,7 +211,8 @@ export function bookingHallBatches(base:number,roof:number):BookingHallBatches{
  // The lamps (bookingHallLamps): a rod from the ceiling beside the beam and an opal globe level with `lampDrop` under its soffit.
  {const soffit=Y-H.beamDepth-.04;
   for(const [x,z]of bookingHallLamps()){const dx=x-F.origin[0],dz=z-F.origin[1],ls=dx*F.u[0]+dz*F.u[1],lt=dx*F.n[0]+dz*F.n[1];
-   box(ls,lt,(Y+soffit-H.lampDrop)/2,.04,Y-soffit+H.lampDrop,.04,C.iron,['+y','-y']);pendant(ls,lt,soffit-H.lampDrop+.05);}}
+   // The rod: an iron strip 0.04 m wide, faced both ways across the hall (a box's four sides cost twice as much for the same line).
+   for(const sd of [-1,1])face(interior,[P(ls-.02,lt,soffit-H.lampDrop),P(ls+.02,lt,soffit-H.lampDrop),P(ls+.02,lt,Y),P(ls-.02,lt,Y)],D(0,sd),C.iron);pendant(ls,lt,soffit-H.lampDrop+.05);}}
  // The central bay: the ceiling closes in from the bay's square to the drum's circle; the drum, the dome and its cupola above.
  const cs=(gs[1]+gs[2])/2,ct=(gt[1]+gt[2])/2,N=H.segments,half=H.centralBay/2,Rd=H.drumRadius;
  const Q=(r:number,th:number,y:number):V3=>P(cs+r*Math.cos(th),ct+r*Math.sin(th),y),ang=(k:number)=>k/N*Math.PI*2;
