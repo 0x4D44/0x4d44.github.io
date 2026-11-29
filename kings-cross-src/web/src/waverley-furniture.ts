@@ -42,8 +42,9 @@ export const WAVERLEY_FURNITURE={
  run2Width:.3,run2Offset:.4,run2Rise:.3,
  /** Wave 7 pass 3-4 (fit-out p2, p3 scores: dark end risers over the capitals, a floating jog, the run over an abacus): the second run
   *  stops `riserIn` short of each end of its tray and turns up there in a slim light-galvanised riser (WAVERLEY_FURNITURE_PAINT.riser)
-  *  to the girder over the first tray: R-wv1-b3's drops. ASSUMED. */
- riserIn:2,
+  *  to the girder over the first tray: R-wv1-b3's drops. A tray shorter than `run2Min` has no second run (on a 2 m tray it would end
+ *  beside the capitals). ASSUMED. */
+ riserIn:2,run2Min:4,
  /** A cluster: three pendants 0.9 m apart along the tray, each a 0.44 m shade over a 0.2 m globe, the globe's bottom 4.0 m above the deck. ASSUMED, R-wv1-b2.
   *  Wave 7 (station baseline 8965d8d0, S4 item 3: "b2 has a long row of hanging lamps per bay; the model has clusters of three spaced far
   *  apart"): a row of five a span, `rowGap` apart along the tray (the 12.4 m span's middle and 2.4 / 4.8 m either side, inside the tray's
@@ -354,7 +355,8 @@ export function waverleyFurnitureBatches(fp:WaverleyFurniturePlan):WaverleyFurni
  // near abacus, wv-platform-5-west 872-902 x 200-211), and turning up at both ends in a slim light riser to the platform girder's
  // underside over the first tray (the dark map on the old risers read as black open boxes against the roof), so both ends meet steel.
  for(const [a,b]of fp.trays){
-  const len=Math.hypot(b[0]-a[0],b[1]-a[1]),u:Pt=[(b[0]-a[0])/len,(b[1]-a[1])/len],out:Pt=[-u[1],u[0]],y=F.trayBottom+F.run2Rise,ri=Math.min(F.riserIn,len/4),L2=len-2*ri;
+  const len=Math.hypot(b[0]-a[0],b[1]-a[1]);if(len<F.run2Min)continue;
+  const u:Pt=[(b[0]-a[0])/len,(b[1]-a[1])/len],out:Pt=[-u[1],u[0]],y=F.trayBottom+F.run2Rise,ri=Math.min(F.riserIn,len/4),L2=len-2*ri;
   const at=(s:number,j:number):Pt=>[a[0]+u[0]*(ri+s)+out[0]*j,a[1]+u[1]*(ri+s)+out[1]*j],P=at(0,F.run2Offset),Q=at(L2,F.run2Offset),w:Pt=[out[0]*F.run2Width/2,out[1]*F.run2Width/2],k2=trays.normals.length;
   trays.poly([[P[0]+w[0],y,P[1]+w[1]],[Q[0]+w[0],y,Q[1]+w[1]],[Q[0]-w[0],y,Q[1]-w[1]],[P[0]-w[0],y,P[1]-w[1]]],[[0,0],[0,L2/F.trayTile],[1,L2/F.trayTile],[1,0]],{facing:[0,-1,0],color:C.tray});
   for(let i=k2;i<trays.normals.length;i+=3){trays.normals[i]=0;trays.normals[i+1]=1;trays.normals[i+2]=0;}

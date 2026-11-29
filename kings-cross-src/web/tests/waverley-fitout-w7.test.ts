@@ -72,10 +72,11 @@ test('S4 wave 7: a second, narrower tray run beside each tray, turning up in lig
  // pass 4 (fit-out p3 score): straight (the jog read as a floating cranked drop), clear of the column heads, its ends meeting steel in
  // slim light risers (the dark-mapped risers read as black open boxes)
  const {trays,overhead}=waverleyFurnitureBatches({...fp,clusters:[],columnScreens:[],kiosks:[],gates:[],railings:[],hungScreens:[],signs:[],cages:[],ole:[]});
- const n=fp.trays.length,P=trays.positions,N=trays.normals,O=overhead.positions,ON=overhead.normals,underGirder=WAVERLEY_STRUCTURE.platformGirderTop-WAVERLEY_STRUCTURE.platformGirderDepth;
+ // a tray shorter than run2Min has none (on a 2 m tray it ended beside the capitals)
+ const n=fp.trays.filter(([a,b])=>Math.hypot(b[0]-a[0],b[1]-a[1])>=F.run2Min).length,P=trays.positions,N=trays.normals,O=overhead.positions,ON=overhead.normals,underGirder=WAVERLEY_STRUCTURE.platformGirderTop-WAVERLEY_STRUCTURE.platformGirderDepth;
  const clear=(x:number,z:number)=>Math.min(...plan.columns.map(c=>Math.hypot(c.x-x,c.z-z)))>=S2.capitalRadius+1.2;
  let second=0;
- for(let v=n*4;v<P.length/3;v+=4){second++;for(let j=0;j<4;j++){assert.ok(Math.abs(P[(v+j)*3+1]-F.trayBottom-F.run2Rise)<1e-9);assert.ok(clear(P[(v+j)*3],P[(v+j)*3+2]),'second run clear of a capital');}assert.equal(N[v*3+1],1);}
+ for(let v=fp.trays.length*4;v<P.length/3;v+=4){second++;for(let j=0;j<4;j++){assert.ok(Math.abs(P[(v+j)*3+1]-F.trayBottom-F.run2Rise)<1e-9);assert.ok(clear(P[(v+j)*3],P[(v+j)*3+2]),'second run clear of a capital');}assert.equal(N[v*3+1],1);}
  assert.equal(second,n,'one straight piece a tray');
  // risers in the ironwork's draw, light galvanised by vertex colour, lit from above, both faces, from the run's lip to the girder's underside
  let top=0;const rc=WAVERLEY_FURNITURE_PAINT.riser,lum=.2126*(rc>>16)+.7152*((rc>>8)&255)+.0722*(rc&255),tc=WAVERLEY_FURNITURE_PAINT.tray;
