@@ -198,13 +198,15 @@ export function bookingHallBatches(base:number,roof:number):BookingHallBatches{
   const a=k/P16*Math.PI*2,b=(k+1)/P16*Math.PI*2,r=Rd-.03,lerp=(f:number)=>a+(b-a)*f;
   interior.box(Q(Rd-.07,a,(fy(.3)+fy(1.03))/2),[.32,fy(1.03)-fy(.3),.14],{rotY:rotAt(a),color:C.pilaster});
   for(const [y0,y1]of [[fy(.38),fy(.66)],[fy(.72),fy(.98)]])face(interior,[Q(Rd-.15,a-.024,y0),Q(Rd-.15,a+.024,y0),Q(Rd-.15,a+.024,y1),Q(Rd-.15,a-.024,y1)],toAxis(a),C.panel);
-  // The garland: a sagging arc, thickest at the middle, with a ribbon dropping at each end.
-  const G=10,arc=(i:number):[number,number,number]=>{const f=.2+.6*i/G,sag=Math.sin(Math.PI*i/G);return [f,fy(.97-.3*sag),.03+.05*sag];};
+  // The garland: a sagging arc, thickest at the middle, with a ribbon dropping at each end. Wave 6 (hall1 capture: on the taller frieze
+  // the 5 cm putti read as gilt slivers by the pilasters): putti about 0.22 m wide and clear of the pilasters, the garland slung between
+  // their hands and fuller (R-wv1-c2: a putto about a sixth of the panel, the swag heavy with fruit). ASSUMED sizes.
+  const G=10,arc=(i:number):[number,number,number]=>{const f=.28+.44*i/G,sag=Math.sin(Math.PI*i/G);return [f,fy(.97-.3*sag),.04+.07*sag];};
   for(let i=0;i<G;i++){const [f0,y0,h0]=arc(i),[f1,y1,h1]=arc(i+1);face(interior,[Q(r,lerp(f0),y0-h0),Q(r,lerp(f1),y1-h1),Q(r,lerp(f1),y1+h1),Q(r,lerp(f0),y0+h0)],toAxis(lerp((f0+f1)/2)),C.gilt);}
-  for(const f of [.2,.8])face(interior,[Q(r,lerp(f-.008),fy(.72)),Q(r,lerp(f+.008),fy(.72)),Q(r,lerp(f+.008),fy(1.0)),Q(r,lerp(f-.008),fy(1.0))],toAxis(lerp(f)),C.gilt);
+  for(const f of [.28,.72])face(interior,[Q(r,lerp(f-.008),fy(.72)),Q(r,lerp(f+.008),fy(.72)),Q(r,lerp(f+.008),fy(1.0)),Q(r,lerp(f-.008),fy(1.0))],toAxis(lerp(f)),C.gilt);
   // Putti: a body and a head.
-  for(const f of [.11,.89]){face(interior,[Q(r,lerp(f-.03),fy(.36)),Q(r,lerp(f+.03),fy(.36)),Q(r,lerp(f+.03),fy(.82)),Q(r,lerp(f-.03),fy(.82))],toAxis(lerp(f)),C.gilt);
-   face(interior,[Q(r,lerp(f-.022),fy(.84)),Q(r,lerp(f+.022),fy(.84)),Q(r,lerp(f+.022),fy(.97)),Q(r,lerp(f-.022),fy(.97))],toAxis(lerp(f)),C.gilt);}
+  for(const f of [.19,.81]){face(interior,[Q(r,lerp(f-.065),fy(.36)),Q(r,lerp(f+.065),fy(.36)),Q(r,lerp(f+.05),fy(.82)),Q(r,lerp(f-.05),fy(.82))],toAxis(lerp(f)),C.gilt);
+   face(interior,[Q(r,lerp(f-.04),fy(.84)),Q(r,lerp(f+.04),fy(.84)),Q(r,lerp(f+.04),fy(.99)),Q(r,lerp(f-.04),fy(.99))],toAxis(lerp(f)),C.gilt);}
  }
  for(let k=0;k<H.cofferRibs;k++){const th=(k+.5)/H.cofferRibs*Math.PI*2,c=Rd+H.cofferRing/2;interior.box(Q(c,th,Y+H.cofferStep-.08),[.12,.16,H.cofferRing],{rotY:rotAt(th),color:C.frame,skip:['+y']});}
  for(let k=0,n=Math.round(Math.PI*2*Rd/.16);k<n;k++){const th=k/n*Math.PI*2;interior.box(Q(Rd-.1,th,f1-.05),[.07,.1,.2],{rotY:rotAt(th),color:C.beam,skip:['+y','-x','+x']});}
