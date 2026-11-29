@@ -93,10 +93,11 @@ test('Waverley night programs restore the original day materials and KX and Pert
   assert.deepEqual(day, [
     '3b5095bbe90dd8c8b35f7010fb3ecabc553bd1fede29d7f4b409ac2583354ede',
     // re-pinned W3 city round 2: the city walls, ashlar, slates and monuments' daylight programs gain CASTLE_AIR (waverley-city.ts castleAir, the Castle box's fog depth x0.35)
-    '0607f2e70df80acffe6ae5b14b539d1ca3f343e612409dafb520c7c3131776d3',
-    'af41ffe639a13b13a936d3707640ba05a7fd1b7d4ea17fc5eca7ab8a5f68e620',
-    'af41ffe639a13b13a936d3707640ba05a7fd1b7d4ea17fc5eca7ab8a5f68e620',
-    'af41ffe639a13b13a936d3707640ba05a7fd1b7d4ea17fc5eca7ab8a5f68e620',
+    // re-pinned W4 city: castleAir's 'fabric' kind adds the distance haze grade (waverley-city-ground.ts CITY_HAZE) to the walls', ashlar's, slates' and monuments' daylight programs
+    '68d84eb34a597909297b6046f04d0d7bf66dc2ffcab6bca5feb8e1bff46df514',
+    '4cbefc9ea46088496e2d5f19b07226ae4af256c04a0a408dd8bb53fe3425e8a3',
+    '4cbefc9ea46088496e2d5f19b07226ae4af256c04a0a408dd8bb53fe3425e8a3',
+    '4cbefc9ea46088496e2d5f19b07226ae4af256c04a0a408dd8bb53fe3425e8a3',
   ]);
   glow.setLevel(1);
   assert.match(shader(materials[0]!).fragmentShader, /balmoral-amber-rooms-begin/);

@@ -201,7 +201,7 @@ test('the live Waverley night variants return to the exact main daylight program
       '6289ebd1d93e89c767e6681015ae24c757ebfc726a0e14503ff3fcfa13610594', // re-pinned wave 4 (S1): the roof's day program gained the sun glare lobe and a dimmer sheen (waverley-roof.ts WAVERLEY_ROOF_GLARE, pass 2)
       '6f2356dfe7e4e364cfb388ac9ebaff2a9101795470247153b11c2d72c587f030',
       '8e7a166963da0967ed8b632d98b69e7db07fd0c00b8c16620349449f6134b117',
-      '151207eb917e12e844d51ec9f459780c7775d586627e846d31c1de854383146f', // re-pinned W3 city round 2: waverley-city-monuments' daylight program gains CASTLE_AIR (waverley-city.ts castleAir, the Castle box's fog depth x0.35)
+      '251eeef64fb8002efec69f5c69bab7602c2069713a2172efd64d1e4052976293', // re-pinned W4 city: castleAir's 'fabric' kind adds the distance haze grade (waverley-city-ground.ts CITY_HAZE) to this daylight program; before it, re-pinned W3 city round 2: waverley-city-monuments' daylight program gains CASTLE_AIR (waverley-city.ts castleAir, the Castle box's fog depth x0.35)
     ]);
     at('2026-11-20T22:30:00Z', 1000);
     assert.ok(meshes.every((mesh, i) => mesh.material === materials[i] && mesh.geometry === geometries[i]));
