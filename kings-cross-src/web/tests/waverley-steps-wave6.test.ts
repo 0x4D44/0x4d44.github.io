@@ -58,6 +58,8 @@ test('wave 6 steps roof (R-wv1-d2): straight transverse beams every 2 m and a de
 test('wave 6 (F6, R-wv1-d2): the hotel\'s face down the steps is pale buff rusticated ashlar with windows, in the night-lit wall mesh',()=>{
  const st=frontage().steps,skin=st.skin as {area:number;windows:number;s0:number;s1:number};
  assert.ok(skin.area>=150&&skin.windows>=2,`skin ${skin.area.toFixed(0)} m2, ${skin.windows} windows`);
+ // lead (w6 p1 score): each end of the skin finishes on a quoined pilaster, not a bare cut against the hotel's own face
+ const ends=skin as unknown as {pilasters:number;quoins:number};assert.ok(ends.pilasters===2&&ends.quoins>=10,`${ends.pilasters} end pilasters, ${ends.quoins} quoins`);
  const c=hsl(STEPS_COLOURS.skin);assert.ok(c.h>=35/360&&c.h<=50/360&&c.l>=.65&&c.s<=.4,'pale buff');
  const g=mesh('waverley-steps-wall').geometry,col=g.getAttribute('color');let n=0,j=0;
  for(let i=0;i<col.count;i++){if(same(col,i,STEPS_COLOURS.skin))n++;if(same(col,i,STEPS_COLOURS.skinJoint))j++;}

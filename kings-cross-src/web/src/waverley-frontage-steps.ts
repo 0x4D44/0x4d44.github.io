@@ -491,7 +491,7 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
  // deep channelled joints, and tall windows (1.1 x 2.4 m, every 3 m, in pale surrounds with a glazing bar) wherever one clears the
  // lining below (which stands in front of it up to Princes Street) and the eave. It goes in the wall's mesh, so at night the canopy
  // lamps wash it in pools like the mall's side (ASSUMED: courses, window size and spacing).
- const skin={area:0,windows:0,s0:Infinity,s1:-Infinity};
+ const skin={area:0,windows:0,s0:Infinity,s1:-Infinity,pilasters:0,quoins:0};
  if(input.hotel&&wb!==paint){const hotel=input.hotel,K=.003,T=.97,east=(s:number)=>unit([f.at(s,0)[0]-f.at(s,1)[0],0,f.at(s,0)[1]-f.at(s,1)[1]]);
   const q=(s:number,k:number,y:number):V3=>{const p=f.at(s,T-k/f.width(s));return [p[0],y,p[1]];};
   const beside=(s:number)=>{const p=f.at(s,1+.6/f.width(s));return hotel.some(r=>inPoly(p,r));};
@@ -510,7 +510,15 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
    if(y1>Math.min(eave(sa),eave(sb))-.4)continue;
    quad(sa-.12,sb+.12,y0-.12,y0-.12,y1+.12,y1+.12,K+.006,STEPS_COLOURS.skinSurround);
    quad(sa,sb,y0,y0,(y0+y1)/2,(y0+y1)/2,K+.009,STEPS_COLOURS.skinGlass[0]);quad(sa,sb,(y0+y1)/2,(y0+y1)/2,y1,y1,K+.009,STEPS_COLOURS.skinGlass[1]);
-   quad(s-.025,s+.025,y0,y0,y1,y1,K+.012,STEPS_COLOURS.skinBar);quad(sa,sb,y0+1.6,y0+1.6,y0+1.65,y0+1.65,K+.012,STEPS_COLOURS.skinBar);skin.windows++;}}
+   quad(s-.025,s+.025,y0,y0,y1,y1,K+.012,STEPS_COLOURS.skinBar);quad(sa,sb,y0+1.6,y0+1.6,y0+1.65,y0+1.65,K+.012,STEPS_COLOURS.skinBar);skin.windows++;}
+  // wave 6 (lead): the skin's ends finish on a quoined pilaster, so where it stops beside the hotel's own face it reads as a deliberate
+  // edge, not a cut: a pilaster 0.45 m wide standing 0.12 m proud with its return faces closed, and over it quoins in the surround's
+  // tone, alternately 0.6 and 0.42 m long, 0.54 m high on 0.6 m courses, 0.05 m prouder (ASSUMED sizes)
+  for(const end of Number.isFinite(skin.s0)?[skin.s0,skin.s1]:[]){const into=end===skin.s0?1:-1,sc=end+into*.225,e=east(sc),al=unit([f.at(sc+.5,T)[0]-f.at(sc,T)[0],0,f.at(sc+.5,T)[1]-f.at(sc,T)[1]]);
+   const b=floorAt(sc)+1.0,t=eave(sc)-.05,base=(k:number)=>{const p=f.at(sc,T-(K+k)/f.width(sc));return p;};
+   {const c=base(.06);obox(W2,[c[0],(b+t)/2,c[1]],al,[0,1,0],e,[.225,(t-b)/2,.06],C(STEPS_COLOURS.skin));skin.pilasters++;}
+   for(let y=b,k=0;y+.3<t;y+=.6,k++){const L=k%2?.21:.3,c=f.at(sc-into*(.225-L),T-(K+.085)/f.width(sc)),top=Math.min(y+.57,t);
+    obox(W2,[c[0],(y+.03+top)/2,c[1]],al,[0,1,0],e,[L,(top-y-.03)/2,.085],C(STEPS_COLOURS.skinSurround));skin.quoins++;}}}
  // wave 6 (the scorer: the walkway floor uniform navy at night): a downlight pool on the walking line under the canopy every 4 m, a
  // decal disc of the floor's own colour in the wall's mesh whose pool coordinates run from the peak at its centre to none at its rim
  // (night only: by day it is the floor). ASSUMED: one on each stair's centre line and one between them at the middle of every landing
