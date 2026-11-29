@@ -63,8 +63,9 @@ export const BALMORAL_LEVELS={
 // the lead a neutral dark grey, not blue (R-wv2-b)
 // wave 5 (F2): the lead a weathered light grey, as the crown and spires read at noon in R-wv2-b (wave 4's dark grey read as a black dome); ASSUMED
 // wave 7 (F6, F1: from the Mound the shaded west face read grey-brown, like brick, (54,47,42) against R-wv2-b's sunlit (162,145,93),
-// whose honey is yellower than ours): the walling a little yellower and lighter, still darker than the old salmon (ASSUMED)
-export const BALMORAL_COLOURS={stone:0xb49860,cornice:0xd8c8a8,slate:0x4a4e53,lead:0x8e9193,pane:0x262b32,surround:0xd2c2a2} as const;
+// whose honey is yellower than ours): the walling a little yellower and lighter, still darker than the old salmon; pass 2: 0xb49860 read
+// mustard from Princes Street, so less saturated (ASSUMED)
+export const BALMORAL_COLOURS={stone:0xb2966c,cornice:0xd8c8a8,slate:0x4a4e53,lead:0x8e9193,pane:0x262b32,surround:0xd2c2a2} as const;
 
 /** The tower's own frame: corners of OSM way/313744197 (a rectangle to 0.1 m), `along` Princes Street, `back` into the hotel. */
 export function towerFrame(ring:readonly Pt[]){
@@ -91,7 +92,7 @@ function ashlarCanvas(w:number,h:number,paint:(g:CanvasRenderingContext2D)=>void
 }
 // wave 6 (F6: the stone read as one flat tone; R-wv2-a2, R-wv2-b): the dressings (frames, heads, sills, bands) a paler, greyer freestone
 // against the warmer walling, so they separate at the frozen views' distance (ASSUMED values; the walling and its mean unchanged)
-const STONE='#b49860',LIGHT='#ddd3bd',SHADE='#5e4e40',GLASS='#262b32',FRAME='#e6dcc6',SOOT='rgba(52,42,32,';
+const STONE='#b2966c',LIGHT='#ddd3bd',SHADE='#5e4e40',GLASS='#262b32',FRAME='#e6dcc6',SOOT='rgba(52,42,32,';
 /** The frozen wv-waverley-bridge-mound eye (MEASURED fit to R-wv2-b, tools/tests/frozen-waverley-cameras.json) and the roofline rule
  *  under the tower from it (balmoralBody): ASSUMED, read off R-wv2-b. The radius is the tower's half-diagonal (8.5 m) plus a metre. */
 export const MOUND_EYE=[-296.39,8.62,122.87] as const,MOUND_TOWER_RADIUS=9.5,MOUND_SHAFT_CLEAR=.6;
