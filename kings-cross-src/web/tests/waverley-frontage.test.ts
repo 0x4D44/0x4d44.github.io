@@ -653,3 +653,31 @@ test('wave 4 steps (R-wv1-d2, R-wv1-a3): a glazed canopy on transverse beams wit
  assert.ok((mall.pavilions as unknown[])?.length>=6,'pavilions on the terrace');
  for(const p of mall.pavilions as {x:number;z:number;h:number}[]){assert.ok(inRing(p.x,p.z,ring)&&!holes.some(h=>inRing(p.x,p.z,h)));assert.ok(p.h>=2&&p.h<=4.5);}
 });
+
+test('wave 5 (F4 from the Mound, R-wv2-b): a pale stone band over a shallower tan girder band, both elevations leaning to the light; slim dark columns',()=>{
+ const g=northStructure().geometry,col=g.getAttribute('color'),p=g.getAttribute('position'),n=g.getAttribute('normal'),wb=frontageOf().waverleyBridge,f=wb.frame,W=WAVERLEY_BRIDGE;
+ const key=(i:number)=>[col.getX(i),col.getY(i),col.getZ(i)].map(v=>v.toFixed(3)).join(','),want=(h:number)=>rgb(h).map(v=>v.toFixed(3)).join(',');
+ const ring=ringOf(data.bridges[1].ring),near=(x:number,z:number)=>inRing(x,z,ring)||edgeDist(x,z,ring)<.6;
+ const panel=want(BRIDGE_COLOURS.panel),girder=want(W.colour.girder);
+ const a=f.at(f.length/2,0),c=f.at(f.length/2,1),across=[c[0]-a[0],c[1]-a[1]].map(v=>v/Math.hypot(c[0]-a[0],c[1]-a[1]));
+ // every outward-facing (west or east) girder and parapet-stone face leans up by W.lean: lit as the photo's sunlit elevation, not the noon shade
+ let leaned=0,flat=0;
+ for(let i=0;i<p.count;i++){const k=key(i);if((k!==girder&&k!==panel)||!near(p.getX(i),p.getZ(i)))continue;
+  const m=f.at(f.length/2,.5),west=(p.getX(i)-m[0])*across[0]+(p.getZ(i)-m[1])*across[1]<0;
+  const h=(n.getX(i)*across[0]+n.getZ(i)*across[1])*(west?-1:1);if(edgeDist(p.getX(i),p.getZ(i),ring)>.6||h<.5)continue;
+  if(Math.abs(n.getY(i)-W.lean/Math.hypot(1,W.lean))<.05)leaned++;else flat++;}
+ assert.ok(leaned>1000&&flat===0,`${leaned} leaned outward faces, ${flat} left upright`);
+ // the stone cornice: panel stone down to W.cornice under the deck at the elevation, so the pale band (cornice to coping) is at least 1.4
+ // times the tan girder band showing under it (R-wv2-b MEASURED: about 44 px of parapet over 20 px of girder)
+ assert.ok((W.parapet+W.cornice)/(W.girder-W.cornice)>=1.4,'pale band over girder band');
+ for(const q of [.2,.5,.8].flatMap(k=>[f.at(f.length*k,0),f.at(f.length*k,1)])){
+  const ys=Array.from({length:p.count},(_,i)=>i).filter(i=>key(i)===panel&&Math.hypot(p.getX(i)-q[0],p.getZ(i)-q[1])<1.5).map(i=>p.getY(i));
+  const gy=Array.from({length:p.count},(_,i)=>i).filter(i=>key(i)===girder&&Math.hypot(p.getX(i)-q[0],p.getZ(i)-q[1])<1.5).map(i=>p.getY(i));
+  assert.ok(ys.length&&gy.length,'stone and girder at the elevation');
+  const drop=Math.max(...gy)-Math.min(...ys);assert.ok(drop>W.cornice-.1,`the stone reaches ${drop.toFixed(2)} m down the girder at ${q[0].toFixed(1)},${q[1].toFixed(1)}`);
+ }
+ // the columns: dark (recessive under the deck) and slim, every shaft facet within 0.25 m of its centre at mid-height
+ assert.ok(rgb(BRIDGE_COLOURS.column).every(v=>v<.32),'a dark column paint');
+ for(const cl of wb.columns as {x:number;z:number;bottom:number;top:number}[]){const mid=(cl.bottom+cl.top)/2;
+  for(let i=0;i<p.count;i++){if(Math.abs(p.getY(i)-mid)>1)continue;const r=Math.hypot(p.getX(i)-cl.x,p.getZ(i)-cl.z);if(r<.5)assert.ok(r<.25,`a shaft facet ${r.toFixed(2)} m out`);}}
+});

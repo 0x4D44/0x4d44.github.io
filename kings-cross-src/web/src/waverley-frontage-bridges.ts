@@ -24,7 +24,8 @@ export const NORTH_BRIDGE={spanLength:53,ribsPerSpan:6,rise:5.8,
  spans:[[0,53],[58,109.25],[112.75,165.55]] as [number,number][],piers:[[53,58],[109.25,112.75]] as [number,number][],
  parapet:1.1} as const;
 export const BRIDGE_COLOURS={rib:0x7d8b92,spandrel:0x3f4b57,blue:0x4c78ad,cream:0xe4dcc4,trim:0x6b2f2a,coping:0xcfc6b0,pier:0x786d60,
- balustrade:0xefeadb,panel:0xe3dccb,girder:0x8d9188,column:0x5d6a62} as const;
+ balustrade:0xefeadb,panel:0xe3dccb,girder:0x8d9188,column:0x434c47} as const;
+// wave 5 (F4, R-wv2-b): the Waverley Bridge columns a darker green-grey, recessive in the shade under the deck as the photo shows them (tone ASSUMED)
 const C=(h:number):Rgb=>rgb(h);
 // Wave 3 (R-wv1-a): the parapet coping near-white cream and its posts navy; under the arches the soffits and the four inner girders are
 // shadowed steel, the cream face and maroon edge on the outer ribs only (tones ASSUMED from the photo). Round 2: mid steel, not near-black,
@@ -57,11 +58,25 @@ export const WAVERLEY_BRIDGE_COLUMN={base:.42,shaft:.275,edgeZone:1.15,minEdge:1
  * (SOURCED). Plate girders 1.6 m deep under the deck top with a 0.12 m bottom flange (ASSUMED: R-wv2-b shows the girder band about as deep
  * as the parapet is high), painted a light warm tan (R-wv2-b: about RGB 160,135,115 in sun, black only in the soffit below; wave 4 lead
  * fix, tone ASSUMED as the lightest albedo the noon pin's shade on this west face allows); the parapet 0.95 m with a 7 cm coping 0.24 m
- * proud (ASSUMED, R-wv2-b2: thinner and lower than the 1.1 m North Bridge rail); columns 0.21 m (top) to 0.27 m (foot) to the facets,
+ * proud (ASSUMED, R-wv2-b2: thinner and lower than the 1.1 m North Bridge rail); columns 0.18 m (top) to 0.23 m (foot) to the facets (wave 5: slimmer, R-wv2-b),
  * a two-step 0.9 m base with a chamfer, a 0.35 m cap and four 0.7 m brackets to the girders (ASSUMED proportions for "Gothic bases and
  * bracketed tops"); longitudinal girders under the brick-arch soffit on the column lines (ASSUMED, read from the columns).
  */
-export const WAVERLEY_BRIDGE={parapet:.95,coping:.07,girder:1.6,flange:.12,soffit:1.05,colour:{girder:0xe2cfb4,flange:0xc9b49a,soffit:0x2f2a27}} as const;
+export const WAVERLEY_BRIDGE={parapet:.95,coping:.07,girder:1.6,flange:.12,soffit:1.05,
+ /** wave 5 (F4, R-wv2-b: the pale parapet band about twice as deep as the tan girder band under it, a dark shadow line between): a stone
+  * cornice in front of the girder's top, from `cornice` m under the deck to 5 cm over it, 0.2 m proud of the deck edge (ASSUMED, photo-scaled) */
+ cornice:.65,
+ /** wave 5 (F4): how far the outward faces' normals lean up (n + k*up), so the west elevation under the noon pin reads the photo's sunlit
+  * values (R-wv2-b MEASURED: parapet about RGB 165,161,150, girder 145,122,104) and not a shade value (wave 4 cap: about 107,109,114 and 105,99,97) */
+ lean:.7,
+ colour:{girder:0xd8bb9e,flange:0xc4aa8c,soffit:0x2f2a27}} as const;
+/** Lean the outward faces' normals (vertices from `from` on, whose normal points along `out`) up by WAVERLEY_BRIDGE.lean. */
+function leanOut(b:Batch,from:number,out:V3):void{
+ for(let i=from;i<b.count;i++){const x=b.normals[3*i]!,y=b.normals[3*i+1]!,z=b.normals[3*i+2]!;if(x*out[0]+z*out[2]<.5)continue;
+  const Y=y+WAVERLEY_BRIDGE.lean,l=Math.hypot(x,Y,z);b.normals[3*i]=x/l;b.normals[3*i+1]=Y/l;b.normals[3*i+2]=z/l;}
+}
+/** A bridge's outward horizontal direction on side 0 (west) or 1 (east), at mid-length. */
+const outward=(f:{length:number;at(s:number,t:number):Pt},side:number):V3=>{const a=f.at(f.length/2,0),c=f.at(f.length/2,1);return side?unit([c[0]-a[0],0,c[1]-a[1]]):unit([a[0]-c[0],0,a[1]-c[1]]);};
 type Deck=(p:Pt)=>number;
 const lerp=(a:Pt,b:Pt,t:number):Pt=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
 function along(path:readonly Pt[],f:number):Pt{
@@ -113,7 +128,7 @@ function parapets(b:Batch,f:Frame,deck:Deck):void{
   // a band centred 0.25 m in from the deck edge, `half` either side of that line, from `low` to `high` over the deck at each corner
   const run=(s0:number,s1:number,half:number,low:number,high:number,color:Rgb)=>
    bridgePrism(b,bridgeBand(f,Math.max(0,s0),Math.min(f.length,s1),side,-sign*.25-half,-sign*.25+half),p=>deck(p)+low,p=>deck(p)+high,color);
-  const count=Math.max(1,Math.round(f.length/pitch)),step=f.length/count;
+  const count=Math.max(1,Math.round(f.length/pitch)),step=f.length/count,from=b.count;
   for(let i=0;i<count;i++){
    const s=i*step,s1=s+step;
    run(s,s1,.22,-.05,.22,sunk);// plinth
@@ -123,18 +138,21 @@ function parapets(b:Batch,f:Frame,deck:Deck):void{
    run(s,s1,.24,H-K,H,cope);// the coping, a thin slab overhanging both faces (wave 4)
   }
   for(let i=0;i<=count;i++)run(i*step-.18,i*step+.18,.21,.22,H-K,stone);// pilasters, up under the coping (wave 4: no notch at the bed moulding)
+  leanOut(b,from,outward(f,side));
  }
 }
 /** The deck's edge plate girders, 0.06 m proud of each long side: web to WAVERLEY_BRIDGE.girder under the deck, a bottom flange, stiffeners. */
 function fascia(b:Batch,f:Frame,deck:Deck,stiffener:number):void{
- const W=WAVERLEY_BRIDGE,web=C(W.colour.girder),flange=C(W.colour.flange);
- for(const side of [0,1])for(let s=0;s+.2<f.length;s+=stiffener){
+ const out0=(side:number)=>outward(f,side);
+ const W=WAVERLEY_BRIDGE,web=C(W.colour.girder),flange=C(W.colour.flange),stone=C(BRIDGE_COLOURS.panel);
+ for(const side of [0,1]){const from=b.count;for(let s=0;s+.2<f.length;s+=stiffener){
   const s1=Math.min(f.length,s+stiffener),t=side,a=f.at(s,t),c=f.at(s1,t),m=f.at((s+s1)/2,t),y=deck(m),out:V3=side?dir(f.at(s,0),f.at(s,1)):dir(f.at(s,1),f.at(s,0));
   const o=(p:Pt,k:number):Pt=>[p[0]+out[0]*k,p[1]+out[2]*k];
   wallBox(b,o(a,.06),o(c,.06),y-W.girder,y-.02,.05,web,.005);
   wallBox(b,o(a,.1),o(c,.1),y-W.girder,y-W.girder+W.flange,.1,flange,.005);
   obox(b,[o(a,.14)[0],y-W.girder/2,o(a,.14)[1]],dir(a,c),[0,1,0],out,[.07,W.girder/2-.02,.05],flange);
- }
+  wallBox(b,o(a,.1),o(c,.1),y-W.cornice,y+.05,.1,stone,.005);// wave 5: the stone cornice over the girder's top
+ }leanOut(b,from,out0(side));}
 }
 /**
  * Under the deck (wave 4): the brick-arch soffit in shadow, a girder on each column line along the bridge, and a cross-head on each support
@@ -147,12 +165,14 @@ function underDeck(b:Batch,f:Frame,deck:Deck,lines:readonly {s:number;cols:numbe
  // the longitudinal girders: seven across (the column count per support line, HES), the outer ones are the fascia girders
  for(let k=1;k<=5;k++){const t=k/6;for(let s=0;s<f.length;s+=10)bridgePrism(b,bridgeBand(f,s,Math.min(f.length,s+10),t,-.2,.2),low,slab,dark);}
  // a cross-head over each support line's columns, column to column, run on to the edge girders across the deck, within the girders'
- // depth (wave 4 fix: no dark ends standing proud under the fascia)
+ // depth (wave 4 fix: no dark ends standing proud under the fascia); wave 5: their ends at the elevations lean as the fascia does
+ const heads=b.count;
  for(const line of lines){const pts=line.cols.map(c=>[c[0],c[1]] as Pt),ax=dir(f.at(line.s,0),f.at(line.s,1)),w=f.width(line.s);
   const first=pts[0],last=pts.at(-1)!,w0=f.at(line.s,0),w1=f.at(line.s,1),reachTo=(p:Pt,e:Pt)=>Math.abs((e[0]-p[0])*ax[0]+(e[1]-p[1])*ax[2]);
   const ends:Pt[]=[[first[0]-ax[0]*reachTo(first,w0),first[1]-ax[2]*reachTo(first,w0)],[last[0]+ax[0]*reachTo(last,w1),last[1]+ax[2]*reachTo(last,w1)]];
   const path=[ends[0],...pts,ends[1]];
   for(let i=1;i<path.length;i++){const a=path[i-1],c=path[i],m:Pt=[(a[0]+c[0])/2,(a[1]+c[1])/2];if(w>0)wallBox(b,a,c,low(m),slab(m),.3,head);}}
+ for(const side of [0,1])leanOut(b,heads,outward(f,side));
 }
 /**
  * One of Waverley Bridge's cast-iron columns (HES LB30270: octagonal, tapering, Gothic base, bracketed top), from the platform to the
@@ -162,7 +182,7 @@ function bridgeColumn(b:Batch,x:number,z:number,bottom:number,top:number,ax:V3,a
  const K=WAVERLEY_BRIDGE_COLUMN,col=C(BRIDGE_COLOURS.column),ph=Math.atan2(ax[2],ax[0])+Math.PI/8,r=(a:number)=>a/Math.cos(Math.PI/8);
  // the base: a square plinth, a chamfered octagonal step, then the moulded foot of the shaft
  obox(b,[x,bottom+.15,z],ax,[0,1,0],az,[K.base,.15,K.base],col);
- revolve(b,x,z,[[r(.38),bottom+.3],[r(.38),bottom+.55],[r(.3),bottom+.75],[r(.3),bottom+.9],[r(.27),bottom+.95],[r(.21),top-.45],[r(.3),top-.4],[r(.3),top-.25],[r(.36),top-.25],[r(.36),top],[0,top]],8,col,ph);
+ revolve(b,x,z,[[r(.38),bottom+.3],[r(.38),bottom+.55],[r(.3),bottom+.75],[r(.3),bottom+.9],[r(.23),bottom+.95],[r(.18),top-.45],[r(.27),top-.4],[r(.3),top-.25],[r(.36),top-.25],[r(.36),top],[0,top]],8,col,ph);
  for(const [u,k] of [[ax,1],[ax,-1],[az,1],[az,-1]] as [V3,number][]){const d:V3=[u[0]*k,0,u[2]*k],up:V3=[0,1,0],side=unit(crossV(up,d));
   for(let i=0;i<3;i++){const reach=.35+.12*i,h=.18+.14*i;obox(b,[x+d[0]*(.25+reach/2),top-h/2,z+d[2]*(.25+reach/2)],d,up,side,[reach/2,h/2,.05],col);}}
 }
