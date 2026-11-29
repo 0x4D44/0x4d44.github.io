@@ -106,7 +106,7 @@ export const LOBBY_BANDS=[.3,.85,2.3] as const;
  *  STEPS_POOL (waverley-night.ts) the gain runs about 0.75 at the top middle to 0.36 at the bottom corners (it was 0.75 everywhere).
  *  ASSUMED: set from the shader's curve, not measured. */
 export const FASCIA_GRADE={cols:8,spread:.6,top:3.2,fall:.9,trim:4.6,/** pass 2 (w10s1 night: the pink band under the panel still flat in the
- *  scorer's box, which sees only its near end): the band's depth grows by `trimFall` from its top to its foot (ASSUMED) */trimFall:2} as const;
+ *  scorer's box, which sees only its near end): the band's depth grows by `trimFall` from its top to its foot (ASSUMED) */trimFall:3} as const;
 /** the pool coordinates (along, depth) of a fascia vertex at u (0-1 along the panel) and height y between its foot F0 and top F1 */
 export const fasciaGrade_=(u:number,y:number,F0:number,F1:number,box:boolean):[number,number]=>[2+FASCIA_GRADE.spread*(2*u-1),
  box?FASCIA_GRADE.top+FASCIA_GRADE.fall*Math.max(0,Math.min(1,(F1-y)/(F1-F0))):FASCIA_GRADE.trim+FASCIA_GRADE.trimFall*Math.max(0,Math.min(1,(F0+.1-y)/.4))];
@@ -681,7 +681,7 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
 export const FAN={ribs:12,gather:.4,wave:.5,lift:2.1,fixing:.9,fascia:.3,waves:1.5,reach:0,slot:.08,
  /** wave 10 (F5 item 1, R-wv2-b3: the blades hang from a curved steel spine): a stainless tube on the centreline over the glass, its
   *  radius `spine[0]`, arching `spine[1]` m over the blades at mid-length in `spine[2]` pieces, a bracket down to the glass at each joint (ASSUMED) */
- spine:[.16,1.1,6] as const} as const;
+ spine:[.16,2.2,6] as const} as const;
 function fanCanopy(paint:Batch,glass:Batch,f:ReturnType<typeof bridgeFrame>,s0:number,s1:number,y0:number,y1:number,arch:(t:number)=>number,floor:number):{ribs:number;fixings:number;s1:number;front:number[];spine:number}{
  const R=FAN.ribs,up:V3=[0,1,0],row=(s:number,t:number,y:number):V3=>{const p=f.at(s,t);return [p[0],y,p[1]];};
  const north=unit((()=>{const a=f.at(s0,.5),b=f.at(s0+1,.5);return [a[0]-b[0],0,a[1]-b[1]] as V3;})());
