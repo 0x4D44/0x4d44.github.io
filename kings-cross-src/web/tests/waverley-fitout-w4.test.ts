@@ -100,7 +100,10 @@ test('S6 wave 4: deck lamps on both sides of the bridges, between the lattice an
  const ground={rangeUnder:()=>({min:WAVERLEY_LEVELS.ground,max:WAVERLEY_LEVELS.ground,mean:WAVERLEY_LEVELS.ground})};
  const {plan:fb}=waverleyFootbridges({data,ground});const main=WAVERLEY_FOOTBRIDGE_DECKS[0],half=main.width/2,F2=WAVERLEY_FOOTBRIDGE;
  // lamps away from the line's bends (within 3 m of a joint the other leg's offset is not this one's)
- const onMain=fb.deckLamps.filter(([x,,z])=>main.path.every(q=>Math.hypot(q[0]-x,q[1]-z)>3)).map(([x,,z])=>Math.min(...main.path.slice(1).map((q,i)=>segDist([x,z],main.path[i],q)))).filter(d=>d<half);
+ // Re-pinned wave 7 pass 2 (fit-out p1 score, S6 item 3: "hang lamps on the footbridge as in wv1-d"; from wv-footbridge-p11 the
+ // chord hid the inboard globes' tops): each globe now on a bracket outside the girder line, in front of the lattice, so the band
+ // checked is outside the chord (and within a bracket's reach), not between the lattice and the balustrade.
+ const onMain=fb.deckLamps.filter(([x,,z])=>main.path.every(q=>Math.hypot(q[0]-x,q[1]-z)>3)).map(([x,,z])=>Math.min(...main.path.slice(1).map((q,i)=>segDist([x,z],main.path[i],q)))).filter(d=>d<half+1);
  assert.ok(onMain.length>=30,`${onMain.length} lamps on the main bridge`);
- for(const d of onMain){assert.ok(d>half-F2.inset+F2.globe-1e-6,`lamp ${d.toFixed(2)} m off the line is behind the balustrade`);assert.ok(d<half-F2.chord/2-F2.globe+1e-6,'lamp clear of the lattice');}
+ for(const d of onMain){assert.ok(d<half+.5,`lamp ${d.toFixed(2)} m off the line is on its bracket`);assert.ok(d>half+F2.chord/2+F2.globe-1e-6,'lamp clear of the lattice');}
 });
