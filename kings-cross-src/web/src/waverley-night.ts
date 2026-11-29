@@ -10,7 +10,7 @@ import { NORTH_BRIDGE, WAVERLEY_BRIDGE_LAMPS, WAVERLEY_BRIDGE_SHADE, WAVERLEY_RE
 export const WAVERLEY_BRIDGE_PARAPET = { reach: 4, gain: 0.06, colour: [1.0, 0.55, 0.22] } as const;// p1 fix pass 2: br6 patches peaked at 127,109,108 (base 51,62,85), too bright and pink
 import { WAVERLEY_STATION_TEXTURES } from './waverley-station-textures.ts';
 import { WAVERLEY_W7_IRON_NIGHT ,WAVERLEY_W8_GUIDE_MESH} from './waverley-station-structure.ts';
-import { bookingHallFrame, bookingHallPendants, WAVERLEY_HALL } from './waverley-booking-hall.ts';
+import { bookingHallFrame, bookingHallLamps, bookingHallPendants, WAVERLEY_HALL } from './waverley-booking-hall.ts';
 
 /** The share of the roof underside's daylight glow left at full night (waverley-underside-night). ASSUMED: dark glass, a trace of sky. */
 export const WAVERLEY_UNDERSIDE_NIGHT_GLOW = .1;
@@ -308,7 +308,12 @@ export const WAVERLEY_HALL_NIGHT = {colour:[.95,.66,.36], dome:[.03,.022], domeR
    *  on the upright faces round it, a Gaussian in 3-D about the globe `sigma` m wide, `gain` over the wall's colour. Pools, not a wash:
    *  the nearest wall is about 3.8 m off a globe, and the light stops under the entablature (`top` m over the floor), leaving the
    *  ceiling's beams dark. ASSUMED amounts. */
-  wall:{gain:1.8,sigma:2.2,top:6.7}} as const;
+  wall:{gain:1.8,sigma:2.2,top:6.7},
+  /** Wave 9 (station baseline 06b3b692, S5 night: "the side laylight bays fall half to black ... the globes should cast visible pools"):
+   *  the 16 globes round the dome compartment (bookingHallLamps) light the laylight glass over them, `lampLay` glow falling to nothing
+   *  `lampLayReach` m off a globe in plan (the bay-middle glow alone left the halves of the side bays by those globes dark), and pool their
+   *  light on the beams and ceiling round them, a Gaussian in 3-D `halo.sigma` m wide, `halo.gain` over the paint. ASSUMED amounts. */
+  lampLay:.2,lampLayReach:2.0,halo:{gain:2.2,sigma:.8}} as const;
 // Parenthesised: a negative number after a minus would read as GLSL's `--` (the e99bccb0 floors are below zero).
 const glsl = (n:number):string => `(${n.toFixed(3)})`;
 const vec2 = (p:readonly number[]):string => `vec2(${glsl(p[0]!)},${glsl(p[1]!)})`;
@@ -317,14 +322,17 @@ const vec2 = (p:readonly number[]):string => `vec2(${glsl(p[0]!)},${glsl(p[1]!)}
 export function bookingHallGlassNight():string {
   const N = WAVERLEY_HALL_NIGHT, c = bookingHallFrame().centre, near = bookingHallPendants().map(p=>`length(vStationLampWorld.xz-${vec2(p)})`)
     .reduce((a,b)=>`min(${a},${b})`);
+  const nearLamp = bookingHallLamps().map(p=>`length(vStationLampWorld.xz-${vec2(p)})`).reduce((a,b)=>`min(${a},${b})`);
   return `
 // booking-hall-night-begin
 float hallR = length(vStationLampWorld.xz-${vec2(c)});
 float hallLay = ${near};
+float hallLampLay = ${nearLamp};
 float hallDome = 1.0-step(4.4,hallR);
 float hallWin = (1.0-hallDome)*(1.0-step(0.3,abs(vStationLampNormal.y)));
 float hallGlow = hallDome*mix(${glsl(N.dome[0])},${glsl(N.dome[1])},smoothstep(${glsl(N.domeReach[0])},${glsl(N.domeReach[1])},hallR))
-  + (1.0-hallDome)*(1.0-hallWin)*mix(${glsl(N.laylight[0])},${glsl(N.laylight[1])},smoothstep(${glsl(N.laylightReach[0])},${glsl(N.laylightReach[1])},hallLay))
+  + (1.0-hallDome)*(1.0-hallWin)*max(mix(${glsl(N.laylight[0])},${glsl(N.laylight[1])},smoothstep(${glsl(N.laylightReach[0])},${glsl(N.laylightReach[1])},hallLay)),
+      ${glsl(N.lampLay)}*(1.0-smoothstep(0.0,${glsl(N.lampLayReach)},hallLampLay)))
   + hallWin*${glsl(N.window)};
 totalEmissiveRadiance = mix(totalEmissiveRadiance,vec3(${N.glassColour.map(glsl).join(',')})*diffuseColor.rgb*hallGlow,uStationLampLevel);
 // booking-hall-night-end`;
@@ -336,6 +344,8 @@ export function bookingHallRoomNight(floor:number):string {
   const pools = bookingHallPendants().map(p=>{const d=`(vStationLampWorld.xz-${vec2(p)})`;return `exp(-dot(${d},${d})*${k})`;}).join('+');
   const H = WAVERLEY_HALL, gy = floor+H.height-H.pendantDrop-.05-H.globeRadius, kw = glsl(1/(2*N.wall.sigma*N.wall.sigma));
   const walls = bookingHallPendants().map(p=>{const d=`(vStationLampWorld-vec3(${glsl(p[0])},${glsl(gy)},${glsl(p[1])}))`;return `exp(-dot(${d},${d})*${kw})`;}).join('+');
+  const ly = floor+H.height-H.beamDepth-.04-H.lampDrop-H.globeRadius, kh = glsl(1/(2*N.halo.sigma*N.halo.sigma));
+  const halos = bookingHallLamps().map(p=>{const d=`(vStationLampWorld-vec3(${glsl(p[0])},${glsl(ly)},${glsl(p[1])}))`;return `exp(-dot(${d},${d})*${kh})`;}).join('+');
   return `
 // booking-hall-lamps-begin
 float hallGlobe = step(0.75,diffuseColor.r);
@@ -346,6 +356,8 @@ float hallFloor = step(0.9,vStationLampNormal.y)*(1.0-step(${glsl(floor+.3)},vSt
 totalEmissiveRadiance += uStationLampLevel*hallFloor*min(1.0,${pools})*${glsl(N.pool.gain)}*vec3(${N.colour.map(glsl).join(',')})*diffuseColor.rgb;
 float hallUpright = (1.0-step(0.3,abs(vStationLampNormal.y)))*(1.0-smoothstep(${glsl(floor+N.wall.top-1.0)},${glsl(floor+N.wall.top)},vStationLampWorld.y));
 totalEmissiveRadiance += uStationLampLevel*hallUpright*min(1.0,${walls})*${glsl(N.wall.gain)}*vec3(${N.colour.map(glsl).join(',')})*diffuseColor.rgb;
+// Wave 9: each globe's pool on the beams and ceiling round it (WAVERLEY_HALL_NIGHT.halo); not on the globes themselves.
+totalEmissiveRadiance += uStationLampLevel*(1.0-hallGlobe)*min(1.0,${halos})*${glsl(N.halo.gain)}*vec3(${N.colour.map(glsl).join(',')})*diffuseColor.rgb;
 // booking-hall-lamps-end`;
 }
 /** The shopfronts' glass (waverley-concourse-units, the one trim colour bluer than green), lit from within, graded up the glass from a

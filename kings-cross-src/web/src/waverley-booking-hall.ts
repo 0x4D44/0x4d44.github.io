@@ -75,10 +75,11 @@ export const WAVERLEY_HALL={
 } as const;
 /** Dark umber mahogany as in R-wv1-c (very dark, brown not red), its detail just legible; the ceiling's faces look down and get only the
  *  sky's ground bounce, so they are painted a little lighter than the wood they show. Gilt and pale blue-green on the drum (R-wv1-c2).
- *  ASSUMED shades. Window panes are glass (the atlas's third cell), pale with daylight. */
+ *  Wave 9 (station baseline 06b3b692, S5 item 1: flat gilt silhouettes): the gilt a paler, yellower gold, as c2's lit relief, under the
+ *  night globe test's red (0.75 linear) all the same. ASSUMED shades. Window panes are glass (the atlas's third cell), pale with daylight. */
 export const WAVERLEY_HALL_PAINT={
  floor:0x7a7369,wall:0x523a28,wallPanel:0x5f4430,dado:0x33241a,pilaster:0x5b402b,capital:0x8a6a45,entablature:0x3d2b1e,frieze:0x5c4430,beam:0x45301f,
- ceiling:0x5e4431,coffer:0x705238,frame:0x8a7050,opening:0x16110d,iron:0x2f2a26,drumFrieze:0xa9cdc6,gilt:0xc9a54f,giltShade:0x7d5f26,giltLight:0xd8bc74,panel:0x7a5a3e,
+ ceiling:0x5e4431,coffer:0x705238,frame:0x8a7050,opening:0x16110d,iron:0x2f2a26,drumFrieze:0xa9cdc6,gilt:0xcdb36a,giltShade:0x76602c,giltLight:0xdcc88a,panel:0x7a5a3e,
  pendant:0xf0e2bd,flute:0x3f2c1d,curb:0x7b7e80,bar:0x5c6166,well:0xb9b2a3,rib:0x8f897d,
 } as const;
 /** The hall's frame: origin at its south-west corner, `u` along the long axis (s), `n` square to it (t), and the room's extents. */
@@ -108,36 +109,46 @@ export function bookingHallLamps():Pt[]{
  *  wave 7 drew them: `relief` parts are gilt over a darker copy (WAVERLEY_HALL.relief), `light` the paler gilt over a body or head. The
  *  geometry (bookingHallBatches) and the frieze map (bookingHallFriezeTexture) both read them, so the map's modelling sits on the shapes. */
 export interface BookingHallFriezePart {pts:[number,number][];layer:'relief'|'light';kind:'leg'|'arm'|'body'|'head'|'plinth'|'ribbon'|'swag'|'fruit'|'bodyLight'|'headLight'}
+/** Wave 9: the garland's middle line and depth at t (0 at the left hand, 1 at the right), in the panel's units: a deep U of fruit slung
+ *  between the putti's inner hands, its sag about two putti's waists below them (R-wv1-c2). ASSUMED shape. */
+export function bookingHallSwag(t:number):[number,number,number]{const sag=Math.sin(Math.PI*t);return [.29+.42*t,.66-.18*sag,.022+.03*sag];}
 export function bookingHallFriezeParts():BookingHallFriezePart[]{
  const parts:BookingHallFriezePart[]=[],put=(kind:BookingHallFriezePart['kind'])=>(pts:[number,number][]):void=>{parts.push({pts,layer:kind.endsWith('Light')?'light':'relief',kind});};
- // Pass 2 (w7 hall p1 score: the putti low-poly blobs, the garland a V of dots): the head stands clear of the body over a neck gap,
- // the arms clear of its sides and the legs of each other; the outer hand trails a ribbon that curls up and over; and the garland is
- // one solid swag, fullest at its sag, slung between the two inner hands with the fruit bunched under it (c2).
- for(const f of [.2,.8]){
-  const out=f<.5?-1:1;
+ // A band along a polyline, one quad a segment (every part a convex polygon: the room's faces are fans), w(i) its half-width at point i.
+ const band=(kind:BookingHallFriezePart['kind'],line:readonly [number,number][],w:(i:number)=>number):void=>{
+  for(let i=0;i+1<line.length;i++){const p=line[i]!,q=line[i+1]!,l=Math.hypot(q[0]-p[0],q[1]-p[1]),nx=-(q[1]-p[1])/l,ny=(q[0]-p[0])/l,a=w(i),b=w(i+1);
+   put(kind)([[p[0]-nx*a,p[1]-ny*a],[q[0]-nx*b,q[1]-ny*b],[q[0]+nx*b,q[1]+ny*b],[p[0]+nx*a,p[1]+ny*a]]);}};
+ const ell=(cf:number,co:number,rf:number,ro:number,n:number):[number,number][]=>Array.from({length:n},(_,k)=>{const a=Math.PI/2-k/n*Math.PI*2;return [cf+rf*Math.cos(a),co+ro*Math.sin(a)];});
+ // Wave 9 (station baseline 06b3b692, S5 item 1: "the putti and garland are flat gilt silhouettes ... c2 shows modelled figures in relief
+ // with ribbon tails and a fruit garland"; wave 8's arms-up figures read as gingerbread men holding a V): each putto now stands as c2's
+ // do, a round belly and a round head, legs tapered to small feet, the outer arm bent up behind the head and the inner hand at its waist
+ // holding the garland's end; the garland a deep U of fruit with a bunch of grapes under the sag; from each end a ribbon rises in folds
+ // to a bow at the panel's top and its tail flutters down. One unit across (f) is 1.57 m of drum, one up (o) 1.47 m. ASSUMED shapes.
+ for(const c of [.2,.8]){
+  const s=c<.5?-1:1;// the outer side
   for(const sd of [-1,1]){
-   put('leg')([[f+sd*.014,.54],[f+sd*.04,.54],[f+sd*.066,.37],[f+sd*.044,.37]]);   // a leg, splayed
-   put('arm')([[f+sd*.064,.73],[f+sd*.108,.885],[f+sd*.096,.905],[f+sd*.058,.765]]);  // an arm, raised outward, clear of the body
+   put('leg')([[c+sd*.004,.565],[c+sd*.046,.565],[c+sd*.04,.385],[c+sd*.018,.385]]);       // a leg, tapered from the hip
+   put('leg')([[c+sd*.016,.37],[c+sd*.052,.37],[c+sd*.046,.39],[c+sd*.016,.39]]);          // its foot, turned out
   }
-  put('body')([[f-.044,.55],[f+.044,.55],[f+.05,.76],[f-.05,.76]]);                   // the body
-  put('head')([[f-.02,.8],[f+.02,.8],[f+.045,.835],[f+.045,.925],[f+.02,.96],[f-.02,.96],[f-.045,.925],[f-.045,.835]]);   // the head
-  // The lit middle of the body, tapered at both ends, and a lozenge on the head (hall1 capture: square plates read as panels). The
-  // pale gilt stays under the night shader's globe test (waverley-night.ts: red over 0.75 glows; hall1's 0xe6 lit the putti up).
-  put('bodyLight')([[f,.59],[f+.024,.63],[f+.024,.7],[f,.745],[f-.024,.7],[f-.024,.63]]);
-  put('headLight')([[f,.85],[f+.022,.88],[f,.915],[f-.022,.88]]);
-  put('plinth')([[f-.1,.33],[f+.1,.33],[f+.1,.36],[f-.1,.36]]);                         // the plinth line under its feet
-  // The ribbon from the inner hand, over the swag's end: up, over and down towards the panel's middle, mirrored between the two putti
-  // (hall3 capture: drawn from the outer hand it stood behind the pilaster).
-  const hand:[number,number]=[f-out*.104,.9],rib=([[0,0],[.012,.05],[.04,.085],[.068,.07],[.074,.03],[.062,-.02]] as const).map(([df,o]):[number,number]=>[hand[0]-out*df,hand[1]+o]);
-  for(let i=0;i+1<rib.length;i++){const p=rib[i]!,q=rib[i+1]!,l=Math.hypot(q[0]-p[0],q[1]-p[1]),nf=-(q[1]-p[1])/l*.008,no=(q[0]-p[0])/l*.008;
-   put('ribbon')([[p[0]-nf,p[1]-no],[q[0]-nf,q[1]-no],[q[0]+nf,q[1]+no],[p[0]+nf,p[1]+no]]);}
+  put('body')(ell(c,.665,.05,.105,10));                                                      // the belly and chest
+  put('head')(ell(c,.86,.066,.07,8));                                                        // the head, a quarter of the figure
+  band('arm',[[c+s*.04,.745],[c+s*.088,.84],[c+s*.05,.925]],i=>[.017,.014,.013][i]!);        // the outer arm, bent up behind the head
+  band('arm',[[c-s*.035,.745],[c-s*.09,.665]],i=>[.017,.013][i]!);                           // the inner arm, down to the garland
+  put('plinth')([[c-.1,.33],[c+.1,.33],[c+.1,.36],[c-.1,.36]]);                               // the base line under its feet
+  // The lit middle of the belly, tapered at both ends, and a lozenge on the head.
+  put('bodyLight')([[c,.6],[c+.026,.635],[c+.026,.7],[c,.74],[c-.026,.7],[c-.026,.635]]);
+  put('headLight')([[c+.01,.84],[c+.034,.875],[c+.01,.91],[c-.014,.875]]);
+  // The ribbon: from the inner hand up in folds to a bow, and its tail fluttering down towards the panel's middle.
+  const k=-s,rib:[number,number][]=([[0,.67],[.024,.75],[.018,.83],[.042,.91],[.08,.98],[.12,1.02],[.15,.985],[.142,.915],[.168,.86]] as const).map(([d,o]):[number,number]=>[c-s*.09+k*d,o]);
+  band('ribbon',rib,i=>i%2?.009:.014);
+  const [bx,by]=rib[5]!;put('ribbon')([[bx,by],[bx-.04,by+.03],[bx-.036,by-.018]]);put('ribbon')([[bx,by],[bx+.04,by+.03],[bx+.036,by-.018]]);
  }
- // The swag: ten segments from hand to hand, its middle line sagging 0.3 and its depth growing from 0.05 at the hands to 0.1 at the sag
- // (hall3 capture: 0.13 drew a wedge, not a festoon).
- const SW=10,swag=(t:number):[number,number,number]=>{const sag=Math.sin(Math.PI*t);return [.3+.4*t,.9-.3*sag,.025+.025*sag];};
- for(let i=0;i<SW;i++){const [fa,oa,ha]=swag(i/SW),[fb,ob,hb]=swag((i+1)/SW);put('swag')([[fa,oa-ha],[fb,ob-hb],[fb,ob+hb],[fa,oa+ha]]);}
- // The fruit: five rounder lozenges bunched under the sag, the lowest a pendant grape cluster (c2).
- for(const [df,o,w]of [[-.03,.56,.026],[.03,.56,.026],[-.016,.52,.024],[.016,.52,.024],[0,.475,.02]] as const)put('fruit')([[.5+df,o-w*1.6],[.5+df+w,o],[.5+df,o+w*1.6],[.5+df-w,o]]);
+ // The garland: fourteen segments, its lower edge swelling over each fruit (bookingHallSwag).
+ const SW=14,sw=Array.from({length:SW+1},(_,i)=>bookingHallSwag(i/SW));
+ for(let i=0;i<SW;i++){const [fa,oa,ha]=sw[i]!,[fb,ob,hb]=sw[i+1]!,ba=ha*(1+.3*(i%2)),bb=hb*(1+.3*((i+1)%2));put('swag')([[fa,oa-ba],[fb,ob-bb],[fb,ob+hb*.8],[fa,oa+ha*.8]]);}
+ // The fruit: five round fruit along the sag (six-sided) and a bunch of grapes hanging under it (c2).
+ for(const t of [.3,.4,.5,.6,.7]){const [f,o,h]=bookingHallSwag(t),r=t===.5?.03:.024;put('fruit')(ell(f,o-h*.5,r,r*1.07,6));}
+ {const [,o,h]=bookingHallSwag(.5),y=o-h*1.25;put('fruit')([[.47,y],[.53,y],[.522,y-.045],[.5,y-.075],[.478,y-.045]]);}
  return parts;
 }
 /** The dome's glass height over the hall floor at plan radius r from its axis (a spherical cap on the drum). */
@@ -170,17 +181,24 @@ export function bookingHallBatches(base:number,roof:number):BookingHallBatches{
  // A lamp hung at yp: an opal globe under it, eight sides round in four bands (hall5 capture: ten in three drew a hexagonal outline), its normals smooth (radial from its centre) so it shades
  // round, and a small iron cap where the rod meets it. Pass 3 (w7 hall p2 cmp score: six-sided flat-shaded globes read as faceted
  // polyhedra by day and flat octagons at night).
+ // Wave 9 (station baseline 06b3b692, S5 item 3: "the globes are faceted/octagonal ... smooth, with caps and drop rods"): twelve sides round
+ // in six bands (a 0.5 px chord error on the nearest, 30 px globe), and a bell-shaped iron cap of eight sides, a collar over the globe's
+ // crown flaring from the rod. ASSUMED sizes.
  const pendant=(cs:number,ct:number,yp:number):void=>{
-  const M=8,g=H.globeRadius,yc=yp-.05-g,at=(r:number,k:number,y:number):V3=>P(cs+r*Math.cos(k/M*Math.PI*2),ct+r*Math.sin(k/M*Math.PI*2),y);
+  const M=12,B=6,g=H.globeRadius,yc=yp-.05-g,at=(r:number,k:number,y:number):V3=>P(cs+r*Math.cos(k/M*Math.PI*2),ct+r*Math.sin(k/M*Math.PI*2),y);
   const pt=(k:number,f:number):V3=>at(g*Math.sin(f*Math.PI),k,yc+g*Math.cos(f*Math.PI));
   const nr=(k:number,f:number):V3=>{const d=D(Math.cos(k/M*Math.PI*2)*Math.sin(f*Math.PI),Math.sin(k/M*Math.PI*2)*Math.sin(f*Math.PI),Math.cos(f*Math.PI));return d;};
   const ball=(pts:[number,number][]):void=>interior.poly(pts.map(([k,f])=>pt(k,f)),undefined,{normals:pts.map(([k,f])=>nr(k,f)),color:C.pendant});
   for(let k=0;k<M;k++){
-   ball([[k,0],[k+1,.25],[k,.25]]);ball([[k,.25],[k+1,.25],[k+1,.5],[k,.5]]);ball([[k,.5],[k+1,.5],[k+1,.75],[k,.75]]);ball([[k,.75],[k+1,.75],[k,1]]);
+   ball([[k,0],[k+1,1/B],[k,1/B]]);
+   for(let j=1;j+1<B;j++)ball([[k,j/B],[k+1,j/B],[k+1,(j+1)/B],[k,(j+1)/B]]);
+   ball([[k,1-1/B],[k+1,1-1/B],[k,1]]);
   }
-  // The cap: a shallow four-sided iron pyramid from the rod down over the globe's crown.
-  for(let k=0;k<4;k++){const a0=k/4*Math.PI*2,a1=(k+1)/4*Math.PI*2,cp=(a:number):V3=>P(cs+.11*Math.cos(a),ct+.11*Math.sin(a),yc+g*.8);
-   face(interior,[P(cs,ct,yc+g+.05),cp(a1),cp(a0)],D(Math.cos((a0+a1)/2),Math.sin((a0+a1)/2),-1),C.iron);}
+  // The cap: a bell of eight sides from the rod (0.03 m) out to a 0.12 m rim over the globe's crown, its lower half flared.
+  const ring=[[.03,yc+g+.06],[.06,yc+g+.02],[.12,yc+g*.8]] as const;
+  for(let k=0;k<8;k++){const a0=k/8*Math.PI*2,a1=(k+1)/8*Math.PI*2,cp=(r:number,y:number,a:number):V3=>P(cs+r*Math.cos(a),ct+r*Math.sin(a),y);
+   for(let j=0;j+1<ring.length;j++){const [r0,y0]=ring[j]!,[r1,y1]=ring[j+1]!,m=(a0+a1)/2,slope=(r1-r0)/Math.max(1e-6,y0-y1);
+    face(interior,[cp(r0,y0,a0),cp(r0,y0,a1),cp(r1,y1,a1),cp(r1,y1,a0)],D(Math.cos(m),Math.sin(m),slope),C.iron);}}
  };
  // The floor (a pale stone, R-wv1-c is too dark to say more).
  face(interior,[P(0,0,.02),P(lu,0,.02),P(lu,lv,.02),P(0,lv,.02)],up,C.floor);
@@ -311,8 +329,10 @@ export function bookingHallBatches(base:number,roof:number):BookingHallBatches{
   // Wave 8: the parts (bookingHallFriezeParts) carry UVs on the frieze map (bookingHallFriezeTexture), which models each in light and shade.
   for(const part of bookingHallFriezeParts()){if(part.layer==='light')flat(part.pts,r-.012,C.giltLight);else relief(part.pts);}
  }
- for(let k=0,n=Math.round(Math.PI*2*Rd/.16);k<n;k++){const th=k/n*Math.PI*2;interior.box(Q(Rd-.1,th,f1-.05),[.07,.1,.2],{rotY:rotAt(th),color:C.beam,skip:['+y','-x','+x']});}
- for(let k=0,n=Math.round(Math.PI*2*Rd/.22);k<n;k++){const th=k/n*Math.PI*2,rr=Rd-.125,w=.05/rr;face(interior,[Q(rr,th,Y+.1),Q(rr,th+w,Y+.15),Q(rr,th,Y+.2),Q(rr,th-w,Y+.15)],toAxis(th),C.gilt);}
+ // Wave 9 (S5 item 4: "dentil cornice and rosette band legible", c2): the dentils in the frame's paler oak against the dark cornice over
+ // them (they were the cornice's own dark paint), and each rosette a six-petalled disc 0.13 m across in place of a 0.1 m lozenge. ASSUMED.
+ for(let k=0,n=Math.round(Math.PI*2*Rd/.16);k<n;k++){const th=k/n*Math.PI*2;interior.box(Q(Rd-.1,th,f1-.05),[.07,.1,.2],{rotY:rotAt(th),color:C.frame,skip:['+y','-x','+x']});}
+ for(let k=0,n=Math.round(Math.PI*2*Rd/.22);k<n;k++){const th=k/n*Math.PI*2,rr=Rd-.125,w=.065/rr;face(interior,[0,1,2,3,4,5].map(j=>{const a=j/6*Math.PI*2;return Q(rr,th+w*Math.sin(a),Y+.15+.065*Math.cos(a));}),toAxis(th),C.gilt);}
  // The dome: glass rings from the drum's cornice to the eye, facing down into the hall. The atlas's first cell is a strip from the rim
  // (v 0) to the eye (v 1), a quarter of it to each ring, so the glass brightens and its tracery thins towards the eye (R-wv1-c).
  const rings=[Rd-.2,3.1,2.3,1.5,H.cupolaRadius],yDome=(r:number)=>bookingHallDomeY(r);
@@ -370,7 +390,7 @@ export function bookingHallBatches(base:number,roof:number):BookingHallBatches{
 // 1. the dome, a strip from its rim (bottom, v 0) to the eye (top, v 1), 256 px to a ring. R-wv1-c: dense dark cast-iron lace of
 //    diagonals and roundels in the lower half, clearer radiating panes above, and the glass brightening towards the sunlit eye. Each
 //    ring's segment is about as deep as it is wide but has half the texels down as across, so its motifs are drawn squashed 2:1;
-// 2. a laylight: amber glass under dense geometric ironwork (R-wv1-c's outer bays), six bays a side;
+// 2. a laylight: pale cream-green glass under dense dark geometric ironwork (R-wv1-c's outer bays), six bays a side;
 // 3. a hall window: daylit panes in a sash, held darker than the domes, as in R-wv1-c;
 // 4. the eye: the brightest glass in the hall (R-wv1-c), its mullions are geometry.
 // Every ironwork motif is mirror-symmetric about both its axes: the earlier back-to-back C-scrolls, turned four ways round a boss, read
@@ -378,7 +398,7 @@ export function bookingHallBatches(base:number,roof:number):BookingHallBatches{
 // Null in Node, where the material keeps its colour.
 /** The atlas's glass shades, as CSS colours (ASSUMED from R-wv1-c, against a white daylight emissive in waverley-station.ts). */
 export const WAVERLEY_HALL_GLASS={
- domeRim:'#b9cad3',domeEye:'#f1f6f7',laylight:['#e4bd6c','#a47634'],scroll:'#2c2116',window:['#a9b4b9','#8794a0'],sash:'#4a3929',
+ domeRim:'#b9cad3',domeEye:'#f1f6f7',laylight:['#e2e6cb','#b3bc99'],scroll:'#1f1912',window:['#a9b4b9','#8794a0'],sash:'#4a3929',
  eye:['#ffffff','#f7fafb'],drum:'#ffffff',
  /** Wave 6 (station baseline f3cf4cb2: the lace read as heavy black filigree over white, and the eye's dark rings made it darker than
   *  the dome, where R-wv1-c has light glass with fine pale tracery and the lantern brightest): the ironwork painted a pale warm grey,
@@ -421,14 +441,17 @@ export function bookingHallGlassTexture():THREE.CanvasTexture|null{
  const lx=512,m=512/6,h=m/2;
  g.save();g.translate(lx,0);g.scale(1,2);g.beginPath();g.rect(0,0,512,512);g.clip();
  const warm=g.createRadialGradient(256,256,30,256,256,370);warm.addColorStop(0,GL.laylight[0]);warm.addColorStop(1,GL.laylight[1]);g.fillStyle=warm;g.fillRect(0,0,512,512);
- g.strokeStyle=GL.scroll;g.lineCap='round';g.lineWidth=1.8;
+ // Wave 9 (station baseline 06b3b692, S5 item 2: "the laylights are saturated amber ... wv1-c shows pale cream-green glass behind dark
+ // scrolled ironwork"): the glass pale cream-green (laylight), the irons darker (scroll) and about twice as heavy, so the scrollwork
+ // reads dark over the glass at native size as in c (its laylights' mean is dark for all their pale glass). ASSUMED weights.
+ g.strokeStyle=GL.scroll;g.lineCap='round';g.lineWidth=3.6;
  g.beginPath();for(let k=-6;k<=6;k++){const o=k*m;g.moveTo(o,0);g.lineTo(o+512,512);g.moveTo(512-o,0);g.lineTo(-o,512);}g.stroke();
  // In each bay a roundel with a quatrefoil round the boss, in a beaded border; drawn a quadrant at a time, each the mirror image of
  // its neighbours (not turned round the centre).
  for(let i=0;i<6;i++)for(let j=0;j<6;j++){
   const x=i*m+h,y=j*m+h;
   for(const [sx,sy]of [[1,1],[-1,1],[1,-1],[-1,-1]]){
-   g.save();g.translate(x,y);g.scale(sx,sy);g.lineWidth=2.8;
+   g.save();g.translate(x,y);g.scale(sx,sy);g.lineWidth=5.2;
    // The centre: a quarter of a roundel round the boss and one lobe of a quatrefoil in it (hallp2c: the C-scroll lyre's curls still read
    // as script at 4x, so the centre is circles too).
    g.beginPath();g.arc(0,0,.62*h,0,Math.PI/2);g.stroke();for(const [lx2,ly2]of [[.3,0],[0,.3]]){g.beginPath();g.arc(lx2*h,ly2*h,.22*h,0,Math.PI*2);g.stroke();}
@@ -445,9 +468,9 @@ export function bookingHallGlassTexture():THREE.CanvasTexture|null{
      let d=a1-a0;if(d>Math.PI)d-=2*Math.PI;if(d<-Math.PI)d+=2*Math.PI;g.beginPath();g.arc(cx,cy,R*h,a0,a0+d,d<0);g.stroke();}}
    g.restore();
   }
-  g.fillStyle=GL.scroll;g.beginPath();g.arc(x,y,3.5,0,Math.PI*2);g.fill();
+  g.fillStyle=GL.scroll;g.beginPath();g.arc(x,y,6,0,Math.PI*2);g.fill();
  }
- g.lineWidth=4;g.strokeStyle='#3b3024';for(let k=0;k<=6;k++){g.beginPath();g.moveTo(k*m,0);g.lineTo(k*m,512);g.stroke();g.beginPath();g.moveTo(0,k*m);g.lineTo(512,k*m);g.stroke();}
+ g.lineWidth=8;g.strokeStyle='#3b3024';for(let k=0;k<=6;k++){g.beginPath();g.moveTo(k*m,0);g.lineTo(k*m,512);g.stroke();g.beginPath();g.moveTo(0,k*m);g.lineTo(512,k*m);g.stroke();}
  g.restore();
  // 3. The window: daylit panes, a sash of six over six in a painted frame.
  g.save();g.translate(1024,0);g.scale(1,2);
@@ -497,7 +520,9 @@ export function bookingHallGlassTexture():THREE.CanvasTexture|null{
  *  shaded under the upper cornice. Every value is a multiplier at most 1 (white), so nothing gets paler than its paint and the night's
  *  globe test (red over 0.75) is never reached. Null in Node. ASSUMED shading, from R-wv1-c2. */
 export const BOOKING_HALL_FRIEZE_WHITE_UV:[number,number]=[.5,.25];
-export const WAVERLEY_W8_FRIEZE={size:1024,rim:'#dbd6ce',lit:'#ffffff',mid:'#fbfaf8',cast:.26,castBlur:7,cornice:.8,leaf:'#b8b2a8',fruitRim:'#aaa49a'} as const;
+/** Wave 9 (station baseline 06b3b692, S5 item 1: still flat at native size): the modelling's shade `rim` 0.86 -> about 0.45 linear and
+ *  `mid` a step down, so each figure turns from a lit face to a shaded edge (c2), and the cast shadow 0.26 -> 0.4. ASSUMED. */
+export const WAVERLEY_W8_FRIEZE={size:1024,rim:'#b3a796',lit:'#ffffff',mid:'#ece7df',cast:.4,castBlur:7,cornice:.8,leaf:'#a59d90',fruitRim:'#968e80'} as const;
 let friezeMap:THREE.CanvasTexture|null|undefined;
 export function bookingHallFriezeTexture():THREE.CanvasTexture|null{
  if(friezeMap!==undefined)return friezeMap;friezeMap=null;
@@ -531,7 +556,7 @@ export function bookingHallFriezeTexture():THREE.CanvasTexture|null{
   g.fillStyle=Z.rim;g.save();g.globalCompositeOperation='multiply';path(p.pts,-rf,-ro);g.fill();g.restore();
  }
  // The garland: leaves and round fruit along the swag, a dark gap round each (c2), and a grape cluster on the lowest fruit.
- const swag=(t:number):[number,number,number]=>{const sag=Math.sin(Math.PI*t);return [.3+.4*t,.9-.3*sag,.025+.025*sag];};
+ const swag=bookingHallSwag;
  g.save();g.beginPath();for(const p of parts.filter(q=>q.kind==='swag'||q.kind==='fruit')){p.pts.forEach(([f,o],i)=>i?g.lineTo(X(f),Yc(o)):g.moveTo(X(f),Yc(o)));g.closePath();}g.clip();
  for(let i=0;i<=40;i++){const t=i/40,[f,o,h]=swag(t);for(const side of [-.55,0,.55]){const x=X(f),y=Yc(o+side*h),r=Math.max(3,h*S*.42);
   g.fillStyle=Z.leaf;g.beginPath();g.ellipse(x-1.5,y+1.5,r,r*.7,(i%2?.6:-.6),0,Math.PI*2);g.fill();
@@ -541,8 +566,8 @@ export function bookingHallFriezeTexture():THREE.CanvasTexture|null{
   for(const [dx,dy]of [[-1,-1],[1,-1],[0,0],[-1,1],[1,1],[0,2]]){g.fillStyle=Z.fruitRim;g.beginPath();g.arc(cx+dx*r*1.1,cy+dy*r,r*.95,0,Math.PI*2);g.fill();g.fillStyle='#f4f1ec';g.beginPath();g.arc(cx+dx*r*1.1+r*.2,cy+dy*r-r*.2,r*.55,0,Math.PI*2);g.fill();}}
  // The putti: a sash across the hips and curls on the crown, in shade lines (c2).
  g.strokeStyle=Z.rim;g.lineCap='round';
- for(const f of [.2,.8]){g.lineWidth=5;g.beginPath();g.moveTo(X(f-.046),Yc(.575));g.quadraticCurveTo(X(f),Yc(.555),X(f+.046),Yc(.585));g.stroke();
-  g.lineWidth=3;for(const d of [-.025,0,.025]){g.beginPath();g.arc(X(f+d),Yc(.945),5,Math.PI*.1,Math.PI*.9);g.stroke();}}
+ for(const f of [.2,.8]){g.lineWidth=6;g.beginPath();g.moveTo(X(f-.048),Yc(.6));g.quadraticCurveTo(X(f),Yc(.575),X(f+.048),Yc(.61));g.stroke();
+  g.lineWidth=4;for(const d of [-.03,0,.03]){g.beginPath();g.arc(X(f+d),Yc(.915),6,Math.PI*.1,Math.PI*.9);g.stroke();}}
  g.restore();
  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;friezeMap=t;return t;
 }

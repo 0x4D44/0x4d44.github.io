@@ -12,7 +12,7 @@ import {addRoofSheen,addStripGrating,convexHull,gableWallBatches,ridgeRoofBatche
 import frontage from './data/waverley-frontage.json' with {type:'json'};
 import {WAVERLEY_LEVELS,fillSurface,meshAdder} from './waverley-mesh.ts';
 import {addIronProfile,deckFootprints,guideTexture,paintMaterial,WAVERLEY_W8_GUIDE_MESH,WAVERLEY_W7_IRON_GLOW,waverleyCapital,waverleyFitClear,waverleyOpenPlatformLamps,waverleyRailPieces,waverleyStationPlan,waverleyStructureBatches,WAVERLEY_STRUCTURE} from './waverley-station-structure.ts';
-import {boardMaterial,cageMaterial,catenaryLines,globeMaterial,lightClusterPools,trayMaterial,waverleyFurnitureBatches,waverleyFurniturePlan,waverleyWestCanopies,westCanopyBatch} from './waverley-furniture.ts';
+import {boardMaterial,cageMaterial,catenaryLines,globeMaterial,lightClusterPools,trayMaterial,waverleyFurnitureBatches,waverleyFurniturePlan,waverleyWestCanopies,westCanopyBatch,westCanopyLampHeads} from './waverley-furniture.ts';
 import {lightOpenPlatformPaving} from './station-lamps.ts';
 import {centralBlockBatches,concourseUnitBatches,shopfrontPools,WAVERLEY_BLOCK_HEIGHT,WAVERLEY_CENTRAL_BLOCK_ID,WAVERLEY_CONCOURSE_UNIT_IDS} from './waverley-station-block.ts';
 import {BOOKING_HALL_EYE_GAIN,bookingHallBatches,bookingHallFriezeTexture,bookingHallGlassTexture,bookingHallWell} from './waverley-booking-hall.ts';
@@ -107,7 +107,7 @@ export function buildWaverleyStation(data:Pick<WaverleyData,'platforms'|'roofs'|
  // The block (three storeys, waverley-station-block.ts) stands above the glazing round the roof's hole, so the hole takes no valance.
  // The fit-out is laid out on the plan without the footbridges, then cleared of them, so its counted choices stay put (waverleyFitClear).
  const fit=waverleyFitClear(waverleyFurniturePlan(waverleyStationPlan(data,stationRoof,WAVERLEY_ROOF_CUTOUTS),waverleyRailPieces(data)),plan,WAVERLEY_FOOTBRIDGE_FOOTPRINTS),fitted=waverleyFurnitureBatches(fit),structure=waverleyStructureBatches({...plan,...(block?{holes:[]}:{}),lamps:[],benches:[...plan.benches,...fit.benches]},{detail:true});
- structure.fittings.append(fitted.fittings);westCanopyBatch(structure.fittings,waverleyWestCanopies(plan),undefined,structure.guide);// wave 8 S4: the west-end canopies (waverley-furniture.ts)
+ const westCanopies=waverleyWestCanopies(plan);structure.fittings.append(fitted.fittings);westCanopyBatch(structure.fittings,westCanopies,undefined,structure.guide);// wave 8 S4: the west-end canopies (waverley-furniture.ts)
 structure.ironwork.append(fitted.overhead);structure.ironwork.append(fitted.ole);structure.ironwork.append(structure.secondary);
  roofGroup.userData.platformLampHeads=plan.lamps.flatMap(p=>[p.x,WAVERLEY_LEVELS.platform+WAVERLEY_STRUCTURE.lampRim-.02,p.z]);
  const openPlatformLamps=waverleyOpenPlatformLamps(plan);
@@ -124,7 +124,7 @@ structure.ironwork.append(fitted.overhead);structure.ironwork.append(fitted.ole)
  const flagMap=stationTexture('flags'),paving=own(material('concourseFloor').clone() as THREE.MeshLambertMaterial);if(flagMap){paving.map=flagMap;paving.color.setHex(0xffffff);}
  // The concourse units (waverley-station-block.ts).
  const units=concourseUnitBatches(data.buildings.filter(b=>WAVERLEY_CONCOURSE_UNIT_IDS.includes(b.id)),u=>ground.rangeUnder(u.outer,4).min);
- const openPoolMap=lightOpenPlatformPaving(paving,openPlatformLamps),clusterPoolMap=lightClusterPools(paving,fit.clusters);
+ const openPoolMap=lightOpenPlatformPaving(paving,openPlatformLamps),clusterPoolMap=lightClusterPools(paving,[...fit.clusters,{heads:westCanopyLampHeads(westCanopies,plan)}]);// wave 9 S4: pools under the west canopies
  const blister=own(material('platformEdgeStrip').clone() as THREE.MeshLambertMaterial),blisterMap=stationTexture('blister');blister.map=blisterMap;blister.color.setHex(blisterMap?0xffffff:0xcfae3a);blister.vertexColors=true;// wave 8: tinted under open sky (WAVERLEY_W8_OPEN_TACTILE)
  add(platforms,platformTops,paving,'waverley-platform-surfaces');add(platforms,structure.faces,faceStone,'waverley-platform-faces');
  structure.edges.append(structure.lip);add(platforms,structure.edges,own(paintMaterial(material('platformEdgeStrip'))),'waverley-platform-edges');

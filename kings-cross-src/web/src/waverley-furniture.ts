@@ -571,7 +571,7 @@ export function clusterPoolAt(clusters:readonly Pick<WaverleyCluster,'heads'>[],
  return Math.min(P.max,e);
 }
 /** Bake the pools into a map over the clusters' extent and add them to `material` (the platform paving) after dark. Returns the map to dispose. */
-export function lightClusterPools(material:THREE.MeshLambertMaterial,clusters:readonly WaverleyCluster[]):THREE.DataTexture|undefined{
+export function lightClusterPools(material:THREE.MeshLambertMaterial,clusters:readonly Pick<WaverleyCluster,'heads'>[]):THREE.DataTexture|undefined{
  if(!clusters.length)return;
  const P=WAVERLEY_CLUSTER_POOL,pad=4*P.sigma+P.cell,xs=clusters.flatMap(c=>c.heads.map(h=>h[0])),zs=clusters.flatMap(c=>c.heads.map(h=>h[1]));
  const x0=Math.min(...xs)-pad,z0=Math.min(...zs)-pad,nx=Math.ceil((Math.max(...xs)+pad-x0)/P.cell),nz=Math.ceil((Math.max(...zs)+pad-z0)/P.cell);
@@ -698,8 +698,13 @@ export function boardMaterial():THREE.MeshBasicMaterial{
  *  round the eaves under a pale `fascia` band (R-wv2-b: a light line along each valance's top); posts `post` m square on the middle line every `postEvery` m, none within `postClear` m of a
  *  Waverley Bridge column (data/waverley-frontage-extra.json, read only). The roof pale grey (R-wv2-b: light grey hipped roofs over
  *  dark green valances). No dimension is published: all ASSUMED from R-wv2-b and R-wv1-a3 against the 0.915 m platform. */
-export const WAVERLEY_W8_CANOPY={under:8,length:60,minLength:12,clear:.9,minWidth:2.4,eaves:3.6,rise:1.1,valance:.75,fascia:.12,post:.2,postEvery:6,postClear:1,
- roof:0x8f9393,roofUnder:0x5f6260,ridge:0x6f7373,fasciaColor:0xc9c6ba,valanceOut:0x24493a,valanceIn:0x1b3329,postColor:0x24493a,westOf:-85} as const;
+/** Wave 9 (station baseline 06b3b692, S4 item 2: "short, freestanding and near-white roofs. wv2-b shows long canopies with grey roofs and
+ *  deep green valances running back under the bridge"): the roof paint 0x8f9393 -> 0x6a6e6f (it drew 191 grey in the Mound view where
+ *  wv2-b's roofs are about 145-180), the valance 0x24493a -> 0x1e6a4c (it drew a blue-grey 35,46,46 where wv2-b's are green, about
+ *  25,65,58) and 0.75 -> 0.9 m deep, the ridge capping darker. ASSUMED. Length unchanged: the canopies already run 40-60 m and 8 m in
+ *  under the deck; a longer `under` slid them east (their west ends in by up to 9 m) and a longer `length` narrowed them to 2.5 m. */
+export const WAVERLEY_W8_CANOPY={under:8,length:60,minLength:12,clear:.9,minWidth:2.4,eaves:3.6,rise:1.1,valance:.9,fascia:.12,post:.2,postEvery:6,postClear:1,
+ roof:0x6a6e6f,roofUnder:0x5f6260,ridge:0x4f5354,fasciaColor:0xc9c6ba,valanceOut:0x1e6a4c,valanceIn:0x1b3329,postColor:0x24493a,westOf:-85} as const;
 export interface WaverleyCanopy {a:Pt;b:Pt;halfWidth:number}
 /** Where the west-end canopies go (pure): from each platform end west of `westOf` (x) with a ramp (plan.ramps), along the platform's middle
  *  line to Waverley Bridge (the roof cutout reaching furthest west), re-centred every 0.5 m between the platform's edges. */
@@ -731,6 +736,21 @@ export function waverleyWestCanopies(plan:Pick<WaverleyStationPlan,'frames'|'ram
   }
  }
  return out;
+}
+/** Wave 9 (station baseline 06b3b692, S4 night: "the platform ends and the new canopies are completely unlit, with no pools and no lit
+ *  canopy undersides"; from the Mound the soffits face away, so the light has to show where it lands): lamps under each west canopy,
+ *  every `every` m along both eaves `inset` m in, and on along the canopy's line past its west end to the platform's end, every
+ *  `endEvery` m. They pool on the paving as the pendant clusters do (lightClusterPools, WAVERLEY_CLUSTER_POOL): heads only, no light, no
+ *  draw. Every head stands on a platform. ASSUMED spacing. */
+export const WAVERLEY_W9_CANOPY_LAMPS={every:4,inset:.35,endEvery:6,endReach:40} as const;
+export function westCanopyLampHeads(canopies:readonly WaverleyCanopy[],plan:Pick<WaverleyStationPlan,'frames'>):Pt[]{
+ const L9=WAVERLEY_W9_CANOPY_LAMPS,out:Pt[]=[],on=(p:Pt):boolean=>plan.frames.some(f=>inRing(p,f.pts));
+ for(const {a,b,halfWidth:h}of canopies){
+  const L=Math.hypot(b[0]-a[0],b[1]-a[1]),u:Pt=[(b[0]-a[0])/L,(b[1]-a[1])/L],n:Pt=[-u[1],u[0]],at=(s:number,t:number):Pt=>[a[0]+u[0]*s+n[0]*t,a[1]+u[1]*s+n[1]*t];
+  for(let s=L9.every/2;s<L;s+=L9.every)for(const t of [-(h-L9.inset),h-L9.inset])out.push(at(s,t));
+  for(let s=-L9.endEvery;s>=-L9.endReach;s-=L9.endEvery){const p=at(s,0);if(!on(p))break;out.push(p);}
+ }
+ return out.filter(on);
 }
 /** The canopies (waverleyWestCanopies) into a coloured batch, on the deck at `deck`. */
 /** `soffit`: the undersides and the valances' inner faces, drawn apart so the night can light them (waverley-night.ts); `b` if none. */
