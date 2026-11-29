@@ -263,7 +263,7 @@ export function bookingHallBatches(base:number,roof:number):BookingHallBatches{
 // Null in Node, where the material keeps its colour.
 /** The atlas's glass shades, as CSS colours (ASSUMED from R-wv1-c, against a white daylight emissive in waverley-station.ts). */
 export const WAVERLEY_HALL_GLASS={
- domeRim:'#b9cad3',domeEye:'#fbfdfd',lace:'#3a3430',laylight:['#f2d184','#b9893f'],scroll:'#2c2116',window:['#a9b4b9','#8794a0'],sash:'#4a3929',
+ domeRim:'#b9cad3',domeEye:'#fbfdfd',lace:'#3a3430',laylight:['#e4bd6c','#a47634'],scroll:'#2c2116',window:['#a9b4b9','#8794a0'],sash:'#4a3929',
  eye:['#ffffff','#eef4f6'],
 } as const;
 let atlas:THREE.CanvasTexture|null|undefined;
@@ -287,11 +287,11 @@ export function bookingHallGlassTexture():THREE.CanvasTexture|null{
   g.restore();
  };
  g.save();g.beginPath();g.rect(0,0,512,1024);g.clip();
- // Rings 1 and 2 (rim, canvas bottom): two by two motifs a segment, about 0.35 m each.
- for(let ring=0;ring<2;ring++){const y0=1024-(ring+1)*256;for(let i=0;i<2;i++)for(let j=0;j<2;j++)lace(i*256,y0+j*128,256,128,ring?7:9);}
- // Ring 3: one motif across, in thinner iron. Ring 4 (by the eye): clear panes, one bar across.
- lace(0,256,512,256,6);
- g.lineWidth=5;g.beginPath();g.moveTo(0,128);g.lineTo(512,128);g.stroke();
+ // Rings 1 and 2 (rim, canvas bottom): one bold motif a segment, irons about 4 cm (hall-1 capture: two by two in 1 cm irons read as
+ // hairline noise from the floor). Ring 3: a lozenge in finer iron. Ring 4 (by the eye): clear panes, one bar across.
+ for(let ring=0;ring<2;ring++)lace(0,1024-(ring+1)*256,512,256,ring?13:16);
+ g.save();g.translate(0,256);g.scale(2,1);g.lineWidth=8;g.beginPath();g.moveTo(128,0);g.lineTo(256,128);g.lineTo(128,256);g.lineTo(0,128);g.closePath();g.stroke();g.restore();
+ g.lineWidth=7;g.beginPath();g.moveTo(0,128);g.lineTo(512,128);g.stroke();
  g.restore();
  // 2. The laylight.
  const lx=512,m=512/6,h=m/2;
@@ -303,7 +303,7 @@ export function bookingHallGlassTexture():THREE.CanvasTexture|null{
  for(let i=0;i<6;i++)for(let j=0;j<6;j++){
   const x=i*m+h,y=j*m+h;
   for(const [sx,sy]of [[1,1],[-1,1],[1,-1],[-1,-1]]){
-   g.save();g.translate(x,y);g.scale(sx,sy);g.lineWidth=2.6;
+   g.save();g.translate(x,y);g.scale(sx,sy);g.lineWidth=3.4;
    g.beginPath();g.moveTo(0,.86*h);g.bezierCurveTo(.55*h,.9*h,.88*h,.55*h,.62*h,.3*h);g.arc(.46*h,.38*h,.17*h,-.45,Math.PI*1.1,false);g.stroke();
    g.restore();
   }
