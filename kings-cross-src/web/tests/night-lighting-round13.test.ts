@@ -143,7 +143,10 @@ for (const station of ['kx','wv'] as const) {
     const [centre,inner,shoulder,outer] = nightFog;
     const baseline = station==='kx'
       ? [140.1657847454381,97.86379485771413,78.54496559731349,72.99849371229809]
-      : [240.71373528223157,120.715530538291,84.03075649160937,78.4324821839284];
+      // re-pinned Waverley wave 6: the pendants' halos take their globes' warm white (station-lamps.ts WV_PENDANT_HALO, station baseline
+      // f3cf4cb2: a bluish-white hot spot under the footbridge), not LED-4000's 0xcfe4ff; the luma moves under 0.1 at each radius.
+      // Was [240.71373528223157,120.715530538291,84.03075649160937,78.4324821839284].
+      : [240.7520830966571,120.7880378843358,84.07769257085347,78.47457300263062];
     assert.ok(daylightFog.every((value,i) => Math.abs(value-baseline[i]!) < 1e-8),`daylight fog ${daylightFog}`);
     assert.ok(shoulder! >= (station==='kx'?81:87),`centre / 12 / 24 / 36 px: ${[centre,inner,shoulder,outer]}`);
     assert.ok(centre! < 240 && centre! > inner! && inner! > shoulder! && shoulder! > outer!,`centre / 12 / 24 / 36 px: ${[centre,inner,shoulder,outer]}`);
