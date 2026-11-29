@@ -20,7 +20,7 @@ export const MALL_COLOURS={cladding:0xb5ab98,band:0x39434a,coping:0xcfc8b8,post:
  huts:[0x4f7fb0,0xd9b445,0xb5483e,0x5f9a58,0x3f8f9a,0xe0dcd0] as const,hutRoof:0x5b5f63,marquee:0xeeece6,
  /** wave 7 (R-wv1-a3; the scorer: "an unbroken buff plane"): the outer walls in bays, the cladding a shade apart bay to bay, a paler
   *  pier between bays, a grey-buff string course at each storey, the coping's shadow under it and dark glazed openings (ASSUMED tones) */
- claddingAlt:0xa69c88,pier:0xcac2ad,course:0x968d7b,copingShadow:0x6f695e,opening:0x30383c,openingHead:0xd2cbbb,
+ claddingAlt:0xa69c88,pier:0xcac2ad,course:0x968d7b,copingShadow:0x6f695e,opening:0x30383c,/** wave 7 pass 3: a lit room's window, warm and dark (ASSUMED) */litRoom:0x5a4c3c,openingHead:0xd2cbbb,
  /** wave 7: each hut a white door and white bargeboards over a white-painted gable roof, so it reads as a hut, not a block (R-wv1-a3) */
  hutTrim:0xf0ede4} as const;
 /** Wave 7 (R-wv1-a3): the outer walls' order. ASSUMED: 7.5 m bays, 0.7 m piers standing 0.2 m proud, 4 m storeys down from the
@@ -38,10 +38,10 @@ export const MALL_EDGE={coping:[-.35,.25] as const,glass:1.1,post:3} as const;
 const C=(h:number):Rgb=>rgb(h);
 const inRing=(x:number,z:number,p:readonly Pt[])=>{let yes=false;for(let i=0,j=p.length-1;i<p.length;j=i++)if((p[i][1]>z)!==(p[j][1]>z)&&x<(p[j][0]-p[i][0])*(z-p[i][1])/(p[j][1]-p[i][1])+p[i][0])yes=!yes;return yes;};
 
-export interface MallInput {ring:Pt[];holes:Pt[][];roof:number;foot:number;/** wave 7: the ground, so the openings and piers keep above it (flat at `foot` without) */ground?:(x:number,z:number)=>number;/** wave 7: an outline whose edges the mall's walls share (the steps' cover): no piers or openings there, where the steps' own wall stands */covered?:readonly Pt[]}
+export interface MallInput {ring:Pt[];holes:Pt[][];roof:number;foot:number;/** wave 7: the ground, so the openings and piers keep above it (flat at `foot` without) */ground?:(x:number,z:number)=>number;/** wave 7: an outline whose edges the mall's walls share (the steps' cover): no piers or openings there, where the steps' own wall stands */covered?:readonly Pt[];/** wave 7 pass 3: a batch for the lit windows (the steps' night-lit wall mesh) */lit?:Batch}
 /** The mall: clad walls from the lowest ground to the terrace, its coping and balustrade, the terrace, rooflights, lawn and canopy. */
 export function princesMall(b:Batch,input:MallInput){
- const {roof,foot}=input,outer=ccw(input.ring),edge={rail:0,posts:0},face={bays:0,piers:0,windows:0,doors:0,courses:0},gnd=input.ground??(()=>foot);
+ const {roof,foot}=input,outer=ccw(input.ring),edge={rail:0,posts:0},face={bays:0,piers:0,windows:0,doors:0,courses:0,lit:0},litRanges:[number,number][]=[],gnd=input.ground??(()=>foot);
  // the outer walls only: the inner rings are city blocks standing in the terrace, which draw their own walls
  for(const r of [outer])for(let i=0;i<r.length;i++){
   const a=r[i],c=r[(i+1)%r.length],len=Math.hypot(c[0]-a[0],c[1]-a[1]);if(len<1e-6)continue;
@@ -51,16 +51,18 @@ export function princesMall(b:Batch,input:MallInput){
   const [k0,k1]=MALL_EDGE.coping,o=shared?.12:MALL_FACE.coping,out=(p:Pt,y:number):V3=>[p[0]+n[0]*o,y,p[1]+n[2]*o];
   // wave 7: the cladding bay by bay, alternate bays a shade apart
   const F=MALL_FACE,nb=Math.max(1,Math.round(len/F.bay)),at=(t:number,y:number,k=0):V3=>[a[0]+(c[0]-a[0])*t+n[0]*k,y,a[1]+(c[1]-a[1])*t+n[2]*k];
+  // (wave 7 pass 3: the face's decals stand 0.08-0.14 m off it: at the Mound view's 310 m the depth buffer resolves about 5 cm, and
+  // the 2 cm windows z-fought the cladding in pale streaks)
   const quad=(t0:number,t1:number,y0:number,y1:number,k:number,col:number)=>b.poly([at(t0,y0,k),at(t1,y0,k),at(t1,y1,k),at(t0,y1,k)],undefined,{normal:n,color:C(col)});
   for(let q=0;q<nb;q++)quad(q/nb,(q+1)/nb,foot,roof+k0,0,q%2?MALL_COLOURS.claddingAlt:MALL_COLOURS.cladding);
   face.bays+=nb;
   const gAt=(t:number)=>gnd(a[0]+(c[0]-a[0])*t,a[1]+(c[1]-a[1])*t);
   // the coping's shadow on the wall under it
-  if(roof+k0-F.shadow>Math.max(gAt(0),gAt(1))){quad(0,1,roof+k0-F.shadow,roof+k0,.01,MALL_COLOURS.copingShadow);}
+  if(roof+k0-F.shadow>Math.max(gAt(0),gAt(1))){quad(0,1,roof+k0-F.shadow,roof+k0,.08,MALL_COLOURS.copingShadow);}
   if(!shared&&len>=4&&roof-Math.min(gAt(0),gAt(.5),gAt(1))>1.5){const al=unit([c[0]-a[0],0,c[1]-a[1]]);
    // a string course at each storey line, clipped to where it clears the ground
    for(let y=roof+k0-F.storey;y>foot+.5;y-=F.storey){let t0=-1,t1=-1;for(let k=0;k<=20;k++){const t=k/20;if(gAt(t)<y-.3){if(t0<0)t0=t;t1=t;}}
-    if(t1-t0>.05){quad(t0,t1,y-F.course/2,y+F.course/2,.03,MALL_COLOURS.course);face.courses++;}}
+    if(t1-t0>.05){quad(t0,t1,y-F.course/2,y+F.course/2,.1,MALL_COLOURS.course);face.courses++;}}
    // (no pier where the edge meets the steps' cover: it would stand into the steps' foot)
    const nearCover=(t:number)=>!!cv&&cv.some((p,j)=>{const r=cv[(j+1)%cv.length],x=a[0]+(c[0]-a[0])*t,z=a[1]+(c[1]-a[1])*t,dx=r[0]-p[0],dz=r[1]-p[1],u=Math.max(0,Math.min(1,((x-p[0])*dx+(z-p[1])*dz)/(dx*dx+dz*dz||1)));return Math.hypot(x-p[0]-u*dx,z-p[1]-u*dz)<F.pier;});
    for(let q=0;q<=nb;q++){const t=q/nb,g0=gAt(t);if(roof+k0-g0<1.5||nearCover(t))continue;
@@ -70,10 +72,15 @@ export function princesMall(b:Batch,input:MallInput){
     // a dark window in each storey of the bay whose sill clears the ground, under a pale head
     // (the top storey's under the coping's shadow, each lower one under its string course)
     for(let y=roof+k0-F.shadow+F.course/2;y>foot;y-=F.storey){const s0=y-F.course/2-.5-F.window[1];if(s0<gl+.6)break;
-     quad(t0,t1,s0,s0+F.window[1],.02,MALL_COLOURS.opening);quad(t0-.15/len,t1+.15/len,s0+F.window[1],s0+F.window[1]+.22,.04,MALL_COLOURS.openingHead);face.windows++;}
+     // wave 7 pass 3 (the scorer: at night every opening sat unlit in the blue wash): about one window in three is a lit room, drawn in
+     // `lit` (the steps' wall mesh, whose night patch makes its listed ranges glow whole) in a warm dark tone that reads as an interior
+     // by day (ASSUMED share and tone; the pick is a fixed hash of the window's place, so it never flickers between builds)
+     const room=((Math.floor(tm*997+y*31+len*7)*2654435761)>>>0)%3===0;
+     if(room&&input.lit){const L=input.lit,v0=L.count;L.poly([at(t0,s0,.08),at(t1,s0,.08),at(t1,s0+F.window[1],.08),at(t0,s0+F.window[1],.08)],undefined,{normal:n,color:C(MALL_COLOURS.litRoom)});litRanges.push([v0,L.count]);face.lit++;}
+     else quad(t0,t1,s0,s0+F.window[1],.08,MALL_COLOURS.opening);quad(t0-.15/len,t1+.15/len,s0+F.window[1],s0+F.window[1]+.22,.14,MALL_COLOURS.openingHead);face.windows++;}
     // at the foot, every third bay, a wide opening where the ground is level enough to stand in it
     const dw=F.door[0]/2/len;if(q%F.doorEvery===1&&Math.abs(gAt(tm-dw)-gAt(tm+dw))<.4){const g0=Math.max(gAt(tm-dw),gAt(tm+dw));
-     quad(tm-dw,tm+dw,g0-.1,g0+F.door[1],.02,MALL_COLOURS.opening);quad(tm-dw-.15/len,tm+dw+.15/len,g0+F.door[1],g0+F.door[1]+.3,.04,MALL_COLOURS.openingHead);face.doors++;}}}
+     quad(tm-dw,tm+dw,g0-.1,g0+F.door[1],.08,MALL_COLOURS.opening);quad(tm-dw-.15/len,tm+dw+.15/len,g0+F.door[1],g0+F.door[1]+.3,.14,MALL_COLOURS.openingHead);face.doors++;}}}
   // wave 6: the coping, standing proud (wave 7: 0.3 m, was 0.12), its top and underside closed
   b.poly([out(a,roof+k0),out(c,roof+k0),out(c,roof+k1),out(a,roof+k1)],undefined,{normal:n,color:C(MALL_COLOURS.coping)});
   b.poly([[a[0],roof+k1,a[1]],out(a,roof+k1),out(c,roof+k1),[c[0],roof+k1,c[1]]],undefined,{facing:[0,1,0],color:C(MALL_COLOURS.coping)});
@@ -142,7 +149,7 @@ export function princesMall(b:Batch,input:MallInput){
    b.poly([[x-1.02,e-.1,z-.8],[x-1.02,e-.1,z+.8],[x,rt,z+.8],[x,rt,z-.8]],undefined,{facing:[-.6,1,0],color:wt});
    b.poly([[x+1.02,e-.1,z+.8],[x+1.02,e-.1,z-.8],[x,rt,z-.8],[x,rt,z+.8]],undefined,{facing:[.6,1,0],color:wt});
    for(const sz of [-1,1])b.poly([[x-.9,e,z+.7*sz],[x+.9,e,z+.7*sz],[x,rt-.05,z+.7*sz]],undefined,{facing:[0,0,sz],color:hc});
-   b.poly([[x-.91,roof+.15,z-.38],[x-.91,roof+.15,z+.38],[x-.91,roof+2.25,z+.38],[x-.91,roof+2.25,z-.38]],undefined,{facing:[-1,0,0],color:wt});
+   b.poly([[x-.96,roof+.15,z-.38],[x-.96,roof+.15,z+.38],[x-.96,roof+2.25,z+.38],[x-.96,roof+2.25,z-.38]],undefined,{facing:[-1,0,0],color:wt});
    pavilions.push({x,z,h:3.2});}
   const mx=lawnCells.reduce((a,c)=>a+c.x,0)/lawnCells.length,mz=lawnCells.reduce((a,c)=>a+c.z,0)/lawnCells.length;
   const m=lawnCells.filter(c=>Math.abs(c.x-xw)>1e-6).sort((p,q)=>Math.hypot(p.x-mx,p.z-mz)-Math.hypot(q.x-mx,q.z-mz))[0];
@@ -159,5 +166,5 @@ export function princesMall(b:Batch,input:MallInput){
   let prev:Pt=base,py=roof-2.4;
   for(let j=1;j<=6;j++){const d=j,y=roof-2.4-.04*d*d,p:Pt=[base[0]+out[0]*d,base[1]+out[2]*d];wallBox(b,prev,p,Math.min(py,y)-.03,Math.max(py,y)+.03,.5,C(MALL_COLOURS.canopy));prev=p;py=y;}
  }
- return {lights,roof,pyramid,pavilions,edge,face};
+ return {lights,roof,pyramid,pavilions,edge,face,litRanges};
 }

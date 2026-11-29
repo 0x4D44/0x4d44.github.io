@@ -153,7 +153,7 @@ export function stepsCutting<T extends Pick<Terrain,'extent'|'heightAt'|'stepIn'
   stepIn:(x0,z0,x1,z1)=>near(x0,z0,x1,z1)?Math.min(1,field.stepIn(x0,z0,x1,z1)):field.stepIn(x0,z0,x1,z1)};
 }
 
-export interface StepsInput {ring:Pt[];ground:Pick<Terrain,'heightAt'>;/** the mall's terrace (its roof, at Princes Street): the timber wall stops there and glass closes it above */mallRoof?:number;/** the mall's OSM outline: the wall runs where the strip's west edge lies on it */mall?:readonly Pt[];/** the planned treads (waverleyStepsPlan), laid over the cut ground */plan?:StepsPlan|null;/** wave 6: the hotel's outlines (body and tower): the ashlar skin runs where one stands beside the east edge */hotel?:readonly (readonly Pt[])[]}
+export interface StepsInput {ring:Pt[];ground:Pick<Terrain,'heightAt'>;/** the mall's terrace (its roof, at Princes Street): the timber wall stops there and glass closes it above */mallRoof?:number;/** the mall's OSM outline: the wall runs where the strip's west edge lies on it */mall?:readonly Pt[];/** the planned treads (waverleyStepsPlan), laid over the cut ground */plan?:StepsPlan|null;/** wave 6: the hotel's outlines (body and tower): the ashlar skin runs where one stands beside the east edge */hotel?:readonly (readonly Pt[])[];/** wave 7 pass 3: vertex ranges already in the wall batch (the mall's lit windows) that glow whole at night */glow?:readonly [number,number][]}
 const inPoly=(p:Pt,r:readonly Pt[])=>{let yes=false;for(let i=0,j=r.length-1;i<r.length;j=i++)if((r[i][1]>p[1])!==(r[j][1]>p[1])&&p[0]<(r[j][0]-r[i][0])*(p[1]-r[i][1])/(r[j][1]-r[i][1])+r[i][0])yes=!yes;return yes;};
 const segDist=(p:Pt,a:Pt,b:Pt)=>{const dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dz)/(dx*dx+dz*dz||1)));return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dz);};
 /** A round tube of `sides` facets from p to q, radius r, open-ended. */
@@ -601,6 +601,7 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
    // (pass 3 lead: depth 3.2, so the panel glows at about 0.4 of the shader's peak and never clips; it reached 254 at depth 0)
    // lead, pass 3: the depth runs x4 with a 1.6 offset (at x2.4 the measured wall stayed 150-200 at night), so a pool falls to about a
    // third within 1.2 m and the wall's floor stays dim
+   if(input.glow?.some(([a,b])=>v>=a&&v<b)){pool[2*v]=2;pool[2*v+1]=0;continue;}
    if(v>=fascia.v0&&v<fascia.v1||glowVerts.some(([a,b])=>v>=a&&v<b)){pool[2*v]=2;pool[2*v+1]=lampVerts.some(([a,b])=>v>=a&&v<b)?INDICATOR_DEPTH:3.2;}
    else if(s<glassTo&&d>.01&&y<=fascia.F1+.01){pool[2*v]=3*s;pool[2*v+1]=Math.max(0,fascia.F0-y)*4+1.9;}}
   // the floor pools: the peak (along 2, depth 0.3) at each disc's centre vertex, none (along 2.9) at its rim

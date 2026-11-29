@@ -92,3 +92,14 @@ test('wave 7 steps (R-wv1-d2): four twigs on every tree, rusticated skin with st
  assert.equal(st.skin.returns,1,'the skin turns onto the hotel\'s street face');
  assert.equal(st.skin.windows>=2,true);
 });
+
+test('wave 7 pass 3 (the scorer: every mall opening unlit at night; pale streaks by day): about a third of the windows are lit rooms that glow whole, and the decals stand clear of the face',()=>{
+ const mall=frontage().mall,face=mall.face as {windows:number;lit:number},ranges=mall.litRanges as [number,number][];
+ assert.ok(face.lit>=(face.windows+face.lit)/5&&face.lit<=(face.windows+face.lit)/2,`${face.lit} lit of ${face.windows+face.lit}`);
+ const g=mesh('waverley-steps-wall').geometry,pool=g.getAttribute('stepsPool'),col=g.getAttribute('color');
+ for(const [a,b] of ranges)for(let v=a;v<b;v++){assert.equal(pool.getX(v),2);assert.equal(pool.getY(v),0);assert.ok(same(col,v,MALL_COLOURS.litRoom));}
+ // at the Mound view's ~310 m the depth buffer resolves about 5 cm: every window stands at least 7 cm off the cladding's plane
+ const s=frontage().mall,dark=where('waverley-frontage-structure',[MALL_COLOURS.opening]).filter(v=>v.z>-69&&v.z<-37&&v.x>-84&&v.x<31&&v.y>.5&&v.y<s.roof-1);
+ const a:Pt=[31,-68.6],b:Pt=[-83.4,-37.6],L=Math.hypot(b[0]-a[0],b[1]-a[1]);
+ for(const v of dark){const d=Math.abs((b[0]-a[0])*(v.z-a[1])-(b[1]-a[1])*(v.x-a[0]))/L;assert.ok(d>=.07,`a window ${d.toFixed(3)} m off the face`);}
+});
