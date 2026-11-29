@@ -1,5 +1,5 @@
 // Wave 8 city fabric (C2, C3, C5): the crowns as clouds of leaf clumps turned to the eye, light trunks, crisp lawn and path edges near
-// the eye, the Scott Monument's stages open to the sky with sunlit soot, each block's own window rhythm and the near stacks' pots.
+// the eye, the Scott Monument's stages open to the sky with sunlit soot, and each block's own window rhythm.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
@@ -42,6 +42,9 @@ test('W8 C3: the trunks take a bark palette with pale birch among the grey-brown
  assert.equal(tones.size,(T.BARK_PALETTE as readonly unknown[]).length);
  const pale=[...tones.entries()].filter(([k])=>new THREE.Color('#'+k).getHSL({h:0,s:0,l:0}).l>.4).reduce((s,[,n])=>s+n,0);
  assert.ok(pale>t.count*.05&&pale<t.count*.25,`${pale} pale trunks of ${t.count}`);
+ // pass 2: after dark the trunks fall to a dark grey with the crowns (the night level, 0 by day)
+ const sh=program(t.material as THREE.Material);assert.ok(((sh as unknown as {uniforms:Record<string,unknown>}).uniforms).uBarkNight,'uBarkNight');
+ assert.match(sh.fragmentShader,/clamp\( uBarkNight, 0\.0, 1\.0 \)/);assert.ok((T.BARK_NIGHT as {night:number}).night<=.35);
 });
 
 test('W8 C3: Waverley\'s ground cover crisps its grass-path edges and lawn stripes near the eye; Perth\'s cover is not touched',()=>{
@@ -49,7 +52,9 @@ test('W8 C3: Waverley\'s ground cover crisps its grass-path edges and lawn strip
  assert.ok(m.customProgramCacheKey().includes('waverley-ground-crisp'));
  const sh=program(m),K=G.GROUND_CRISP as {near:number;far:number;bare:number;lawn:number};
  assert.match(sh.fragmentShader,new RegExp(`smoothstep\\( ${K.near.toFixed(3)}, ${K.far.toFixed(3)}, length\\( vCrispW - cameraPosition \\) \\)`));
- assert.match(sh.fragmentShader,/crisp = mix\( lo, hi, smoothstep/);assert.ok(K.bare<K.lawn);
+ // pass 2: no hard pick of one sample (it tore the edge): the edge is a smoothstep over a screen-space width
+ assert.match(sh.fragmentShader,/mix\( bare, grass, smoothstep\( 0\.5 - w, 0\.5 \+ w, k0 \) \)/);assert.match(sh.fragmentShader,/w = max\( fwidth\( k0 \)/);
+ assert.doesNotMatch(sh.fragmentShader,/if \( g1 > gh \)/);assert.ok(K.bare<K.lawn);
 });
 
 test('W8 C2: each Scott tier stage is open: a level line through a lancet crosses the whole stage without meeting its stone',()=>{
@@ -85,17 +90,5 @@ test('W8 C5: each windowed block keeps its own bay and storey (FACADE_RHYTHM), t
  try{const w=part.group.getObjectByName('waverley-building-walls') as THREE.Mesh,p=w.geometry.getAttribute('position'),uv=w.geometry.getAttribute('uv');
   const r=rhythm(b.id,b.outer.reduce((s,q)=>s+q[1],0)/b.outer.length>City.OLD_TOWN_Z);
   const len=Math.hypot(p.getX(1)-p.getX(0),p.getZ(1)-p.getZ(0));assert.ok(Math.abs((uv.getX(1)-uv.getX(0))-len*r.u)<1e-3,'u along the wall at the block\'s rate');
- }finally{part.dispose();}
-});
-
-test('W8 C5: a stack near the Calton Hill panorama carries separate pots; a far one W7\'s single strip',()=>{
- const S=C.STACKS as {pots:number;farPots:number;near:{at:readonly number[];reach:number};pot:{each:{side:number;min:number;max:number}}}|undefined;
- assert.ok(S&&S.near&&S.pot.each.min>=2&&S.pots>=S.farPots,'STACKS.near and each');
- const near=data.buildings.filter(b=>{const c=b.outer.reduce((a,q)=>[a[0]+q[0]/b.outer.length,a[1]+q[1]/b.outer.length],[0,0]);return Math.hypot(c[0]-S.near.at[0],c[1]-S.near.at[1])<S.near.reach;});
- const part=City.buildWaverleyCity({buildings:near},flat);
- try{const a=part.group.getObjectByName('waverley-building-ashlar') as THREE.Mesh,p=a.geometry.getAttribute('position'),col=a.geometry.getAttribute('color');
-  // the pots: boxes of the pot tone (red over blue), each.side across
-  let small=0;for(let i=0;i+3<col.count;i+=4)if(col.getX(i)>col.getZ(i)*1.6){const w=Math.hypot(p.getX(i+1)-p.getX(i),p.getZ(i+1)-p.getZ(i));if(Math.abs(w-S.pot.each.side)<1e-3)small++;}
-  assert.ok(small>=40,`${small} separate pot faces`);
  }finally{part.dispose();}
 });

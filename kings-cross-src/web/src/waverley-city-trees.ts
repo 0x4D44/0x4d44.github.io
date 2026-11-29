@@ -2,6 +2,7 @@
 // palette and a trunk with some mass. All ASSUMED from R-wv3-a and R-wv3-b (Princes Street Gardens: sycamore, lime, beech, elm and holly,
 // fresh and dark greens side by side, the odd copper beech; mature trunks); deterministic per tree from a seed in [0, 1).
 import * as THREE from 'three';
+import {windowNight} from './materials.ts';
 
 /** A crown of `lobes` smooth blobs round the axis, inside the unit sphere: its outline is lumpy, not one ball. Each lobe's normals
  *  lean out from the crown's centre as well as from its own (CROWN_NORMAL_BLEND), so the lobes shade as one mass. */
@@ -232,4 +233,17 @@ export const BARK_PALETTE=[{rgb:[.34,.3,.26],share:.6},{rgb:[.46,.43,.38],share:
 export function barkColour(r:number,col:THREE.Color):THREE.Color{
  let k=0,acc=BARK_PALETTE[0].share;while(k<BARK_PALETTE.length-1&&r>=acc)acc+=BARK_PALETTE[++k].share;
  const [a,b,c]=BARK_PALETTE[k].rgb;return col.setRGB(a,b,c,THREE.SRGBColorSpace);
+}
+/** Pass 2 (scorer: the pale trunks stood out at night, RGB about 22, 30, 49 against near-black crowns, wv-castle-from-princes-st and
+ *  wv-scott-monument): after dark a trunk's colour falls to `night` of its own luminance, grey, as dark as the crowns round it; the
+ *  birch white is for day only. It follows the night level (materials.ts windowNight, 0 by day, so the day's look is unchanged). ASSUMED. */
+export const BARK_NIGHT={night:.3} as const;
+export function barkNight<M extends THREE.Material>(m:M):M{
+ const before=m.onBeforeCompile,key=m.customProgramCacheKey();
+ m.onBeforeCompile=(sh,r)=>{before.call(m,sh,r);sh.uniforms.uBarkNight=windowNight;
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float uBarkNight;')
+   .replace('#include <color_fragment>',`#include <color_fragment>
+ diffuseColor.rgb = mix( diffuseColor.rgb, vec3( dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ) * ${BARK_NIGHT.night.toFixed(3)} ), clamp( uBarkNight, 0.0, 1.0 ) );`);};
+ m.customProgramCacheKey=()=>`${key}+waverley-bark-night`;
+ return m;
 }

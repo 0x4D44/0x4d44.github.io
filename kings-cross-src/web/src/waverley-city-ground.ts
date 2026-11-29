@@ -12,7 +12,7 @@
 // ASSUMED (no OSM height on these nodes): 8 to 14 m, crowns about 0.6 of the height across, as the mature limes, elms and
 // sycamores of R-wv3-a. No tree stands in a building or on the railway; a crown is narrowed to clear the nearest wall.
 import * as THREE from 'three';
-import {leafColour,crownShape,trunkRadius,spriteCrownGeometry,leafSprites,LEAF_SPRITES,barkColour} from './waverley-city-trees.ts';
+import {leafColour,crownShape,trunkRadius,spriteCrownGeometry,leafSprites,LEAF_SPRITES,barkColour,barkNight} from './waverley-city-trees.ts';
 import type {Pt} from '../../core/geo.ts';
 import {buildTerrainMesh} from '../../core/terrain.ts';
 import type {Terrain} from '../../core/terrain.ts';
@@ -301,13 +301,13 @@ export const CITY_HAZE_GLSL=`float cityHazeGrade( float d ) { return 1.0 + ${CIT
 /** W8 C3 (absolute scorer: the Scott view's lawn, x 0-1100 y 450-800, a blurred green slope with smeared grey path bands, where R-wv3-b
  *  has a striped lawn and a crisp dark path edge): the cover's map is a texel a metre, so near the eye its edges and the lawns' 4 m
  *  stripes are bilinear smears. Within `near` m of the eye (fading out to `far`), the cover's program samples the map `reach` texels
- *  either side in x and in z: where the five samples' greenness (green over the mean of red and blue, over the luminance, so a tree's
- *  shadow on a lawn is as green as the lawn) runs from under `bare` (a path or a road: grey) to over `lawn` (grass), the fragment
- *  takes the greenest or the least green sample's colour by which side of the half-way greenness it lies, across a band one pixel
- *  wide (a crisp edge where the blur was); elsewhere on a lawn (greenness over `lawn`) its stripe, the luminance over the four
- *  samples' mean, is pushed up to `stripe` lighter or darker, in full once it departs by `swing` of the mean (no change where the
- *  lawn is even, so no speckle). ASSUMED. */
-export const GROUND_CRISP={near:120,far:260,reach:3,bare:.15,lawn:.4,stripe:.06,swing:.12} as const;
+ *  either side in x and in z. Each sample's grassiness runs from 0 at `bare` greenness (green over the mean of red and blue, over the
+ *  luminance: a path or a road is grey, a tree's shadow on a lawn as green as the lawn) to 1 at `lawn`; where the samples span grass
+ *  and bare, the fragment takes the grass or the bare ground (each the grassiness-weighted mean of the samples) by its own grassiness
+ *  across half way, over a band `soft` pixels wide (fwidth): one smooth edge where the blur was, every term continuous (pass 1's pick
+ *  of the greenest and least green sample tore the edge into stepped shards). On even grass its stripe, the luminance over the four
+ *  samples' mean, is pushed up to `stripe` lighter or darker, in full once it departs by `swing` of the mean. ASSUMED. */
+export const GROUND_CRISP={near:120,far:260,reach:3,bare:.15,lawn:.4,stripe:.06,swing:.12,soft:1.5} as const;
 export function groundCrisp<M extends THREE.MeshLambertMaterial>(m:M):M{
  const before=m.onBeforeCompile,key=m.customProgramCacheKey(),C=GROUND_CRISP,f=(v:number)=>v.toFixed(3);
  m.onBeforeCompile=(sh,r)=>{before.call(m,sh,r);
@@ -321,16 +321,17 @@ export function groundCrisp<M extends THREE.MeshLambertMaterial>(m:M):M{
    vec3 c0 = diffuseColor.rgb, c1 = texture2D( map, vMapUv + vec2( crispT.x, 0.0 ) ).rgb, c2 = texture2D( map, vMapUv - vec2( crispT.x, 0.0 ) ).rgb;
    vec3 c3 = texture2D( map, vMapUv + vec2( 0.0, crispT.y ) ).rgb, c4 = texture2D( map, vMapUv - vec2( 0.0, crispT.y ) ).rgb;
    float g0 = crispGreen( c0 ), g1 = crispGreen( c1 ), g2 = crispGreen( c2 ), g3 = crispGreen( c3 ), g4 = crispGreen( c4 );
-   vec3 hi = c0, lo = c0; float gh = g0, gl = g0;
-   if ( g1 > gh ) { gh = g1; hi = c1; } if ( g2 > gh ) { gh = g2; hi = c2; } if ( g3 > gh ) { gh = g3; hi = c3; } if ( g4 > gh ) { gh = g4; hi = c4; }
-   if ( g1 < gl ) { gl = g1; lo = c1; } if ( g2 < gl ) { gl = g2; lo = c2; } if ( g3 < gl ) { gl = g3; lo = c3; } if ( g4 < gl ) { gl = g4; lo = c4; }
-   vec3 crisp = c0;
-   if ( gl < ${f(C.bare)} && gh > ${f(C.lawn)} ) {
-    float t = ( g0 - gl ) / ( gh - gl ), w = fwidth( t ) + 0.06;
-    crisp = mix( lo, hi, smoothstep( 0.5 - w, 0.5 + w, t ) );
-   } else if ( g0 > ${f(C.lawn)} ) {
+   // pass 2 (scorer: torn, stair-stepped shards along the path edge, a hard lens across the path): every term continuous. Each
+   // sample's grassiness, the grass and the bare ground as grassiness-weighted means of the samples, the edge where this fragment's
+   // own grassiness crosses half way, over a band fwidth wide on screen, and all of it only as far as the samples span grass and bare
+   float k0 = smoothstep( ${f(C.bare)}, ${f(C.lawn)}, g0 ), k1 = smoothstep( ${f(C.bare)}, ${f(C.lawn)}, g1 ), k2 = smoothstep( ${f(C.bare)}, ${f(C.lawn)}, g2 ), k3 = smoothstep( ${f(C.bare)}, ${f(C.lawn)}, g3 ), k4 = smoothstep( ${f(C.bare)}, ${f(C.lawn)}, g4 );
+   float kg = k0 + k1 + k2 + k3 + k4, kb = 5.0 - kg;
+   vec3 grass = ( c0 * k0 + c1 * k1 + c2 * k2 + c3 * k3 + c4 * k4 ) / max( kg, 1e-3 ), bare = ( c0 * ( 1.0 - k0 ) + c1 * ( 1.0 - k1 ) + c2 * ( 1.0 - k2 ) + c3 * ( 1.0 - k3 ) + c4 * ( 1.0 - k4 ) ) / max( kb, 1e-3 );
+   float span = smoothstep( 0.5, 1.5, min( kg, kb ) ), w = max( fwidth( k0 ), 1e-3 ) * ${f(C.soft)};
+   vec3 crisp = mix( c0, mix( bare, grass, smoothstep( 0.5 - w, 0.5 + w, k0 ) ), span );
+   {
     float l0 = dot( c0, vec3( 0.2126, 0.7152, 0.0722 ) ), la = dot( c1 + c2 + c3 + c4, vec3( 0.2126, 0.7152, 0.0722 ) ) * 0.25;
-    crisp = c0 * ( 1.0 + ${f(C.stripe)} * clamp( ( l0 - la ) / ( ${f(C.swing)} * la + 1e-4 ), -1.0, 1.0 ) );
+    crisp *= 1.0 + ${f(C.stripe)} * clamp( ( l0 - la ) / ( ${f(C.swing)} * la + 1e-4 ), -1.0, 1.0 ) * ( 1.0 - span ) * smoothstep( 0.9, 1.0, k0 );
    }
    diffuseColor.rgb = mix( c0, crisp, crispNear );
   } }
@@ -491,6 +492,7 @@ export function buildWaverleyCityGround(ground:Terrain,footprints:Footprints,LAN
   // W8 C3: Waverley's crowns are clouds of leaf clumps turned to the eye (spriteCrownGeometry), not closed polyhedra
   const fineG=wv?spriteCrownGeometry(LEAF_SPRITES.tree):new THREE.SphereGeometry(1,6,4),coarseG=wv?spriteCrownGeometry(LEAF_SPRITES.wood):ico(0),trunkG=new THREE.CylinderGeometry(1,1,1,wv?4:3,1,true);geometries.push(fineG,coarseG,trunkG);
   const leaf=new THREE.MeshLambertMaterial({color:0xffffff}),bark=new THREE.MeshLambertMaterial({color:wv?0xffffff:0x4a3f33});materials.push(leaf,bark);leaf.name='waverley-tree-crowns';bark.name='waverley-tree-trunks';
+  if(wv)barkNight(bark); // pass 2: the pale trunks darken with the crowns after dark
   if(wv)leafSprites(leaf); // W8 C3: clumps turned to the eye, their outline cut to leaves; W4 C3: ragged, clumped crowns in their own program, their haze capped (Perth's keep theirs; no CITY_HAZE grade: pass 2, far crowns read as pale puffs)
   const own=!options.mappedWithMassed,close=(t:Tree)=>wv&&t.kind!=='tree'&&outlookDistance(t.x,t.z,LANDUSE)<CLOSE_CROWN.reach;
   const gardens=wv?trees.filter(t=>t.garden):[],round=new Set(gardens);

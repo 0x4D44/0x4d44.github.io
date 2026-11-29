@@ -219,12 +219,7 @@ function frontageRuns(batch:Batch,from:number,id:string,ring:readonly Pt[],band:
  *  ridge `across` of the roof's, its height over the ridge `above` of it, slid up to `shift` m along the ridge; and a `pots` share carries a
  *  row of pots on top, `pot.side` m square, `pot.row` of the stack's length, `pot.height` m tall, in `pot.tone` of the stone (the buff-red of
  *  fireclay pots). ASSUMED. Leaving stacks out pays for the pots. */
-/** W8 C5 (absolute scorer: R-wv3-c2's dense stacks, each with several pots; ours a single strip on under half the stacks): `pots` of
- *  the stacks within `near.reach` m of the Calton Hill panorama's eye (`near.at`, wv-calton-hill-panorama: the roofs R-wv3-c2 shows
- *  near) carry a row of separate clay pots, `each.side` m square and `each.height` m tall (each its own), about one every `each.spacing`
- *  m along the stack's row (`each.min` to `each.max` of them); further off (a pot under a pixel: the Old Town ridge's, 600-900 m out,
- *  showed no change for 40,000 more faces) `farPots` of the stacks keep W7's single strip of pots. ASSUMED, by eye off R-wv3-c2. */
-export const STACKS={skip:.3,across:[.6,1.5],above:[.55,1.4],shift:1.2,pots:.7,farPots:.45,near:{at:[365,-301],reach:220},pot:{side:.45,row:.8,height:.7,tone:[1.05,.72,.55],each:{side:.34,height:[.45,.8],spacing:.55,min:2,max:5}}} as const;
+export const STACKS={skip:.3,across:[.6,1.5],above:[.55,1.4],shift:1.2,pots:.45,pot:{side:.45,row:.8,height:.7,tone:[1.05,.72,.55]}} as const;
 /** W7 (scorer, the castle view's near-black glassy wall, x 0-280, y 0-800, by night a flat tan panel x 0-90): the frozen eye of
  *  wv-castle-from-princes-st stands 0.6 m inside way/311099112's outline, so what it saw was way/311099155's party wall on their shared edge,
  *  facing it in shade with its window grid. A party wall is never seen from outside: a wall triangle whose corners all lie within `on` m of
@@ -344,13 +339,7 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
    const h=mixedHash(`${b.id}#${k}`),f=(sh:number)=>((h>>>sh)%1000)/1000,base=variety?.stack??CHIMNEY;if(f(0)<STACKS.skip)continue;
    const size={along:base.along,across:base.across*(STACKS.across[0]+(STACKS.across[1]-STACKS.across[0])*f(10)),above:base.above*(STACKS.above[0]+(STACKS.above[1]-STACKS.above[0])*f(20))};
    const sh=(f(5)-.5)*2*STACKS.shift,at={x:c.x+plan.u[0]*sh,z:c.z+plan.u[1]*sh,y:c.y};chimney(plainWalls,at,plan.u,plan.eave,color,size);
-   // W8 C5: a row of separate pots along the stack (STACKS.pot.each), not one strip
-   const near=Math.hypot(at.x-STACKS.near.at[0],at.z-STACKS.near.at[1])<STACKS.near.reach;
-   if(f(15)<(near?STACKS.pots:STACKS.farPots)){const P=STACKS.pot,E=P.each,v:Pt=[-plan.u[1],plan.u[0]],run=size.across*P.row,tone:Rgb=[color[0]*P.tone[0],color[1]*P.tone[1],color[2]*P.tone[2]];
-    if(!near){chimney(plainWalls,{x:at.x,z:at.z,y:at.y+size.above},plan.u,at.y+size.above-.05,tone,{along:P.side,across:run,above:P.height});continue;}
-    const n=Math.max(E.min,Math.min(E.max,Math.round(run/E.spacing)));
-    for(let j=0;j<n;j++){const o=n>1?-run/2+E.side/2+j*(run-E.side)/(n-1):0,ph=E.height[0]+(E.height[1]-E.height[0])*(((h>>>(j*3+1))%7)/6),top=at.y+size.above;
-     chimney(plainWalls,{x:at.x+v[0]*o,z:at.z+v[1]*o,y:top},plan.u,top-.05,tone,{along:E.side,across:E.side,above:ph});}}}
+   if(f(15)<STACKS.pots){const P=STACKS.pot;chimney(plainWalls,{x:at.x,z:at.z,y:at.y+size.above},plan.u,at.y+size.above-.05,[color[0]*P.tone[0],color[1]*P.tone[1],color[2]*P.tone[2]],{along:P.side,across:size.across*P.row,above:P.height});}}
   if(variety&&plan.chimneys.length&&!plain&&((mixedHash(b.id)>>>23)%100)/100<CROW_SHARE)crowSteps(plainWalls,plan,b.outer,color);
   if(style?.dormers!==false)for(const d of plan.dormers??[])dormer(plainWalls,buildingTops,d,plan.at,color);
   // Per-block snow depth follows the existing deterministic slate palette.
@@ -404,7 +393,9 @@ export const SCOTT_GABLET={width:.3,pitch:2,minRise:1,maxRise:3,depth:.35,finial
  *  stage is built open: four walls `wall` m thick on its plan rectangle, each pierced by SCOTT_GALLERY's lancets, here `width` of the
  *  face (not 0.55: wider, so the sky reads through), with their reveals, a floor and ceiling, and a stair core `core` of the stage's
  *  plan in the middle. ASSUMED, by eye off R-wv3-b. */
-export const SCOTT_OPEN={wall:.45,width:.72,core:.42} as const;
+/** Pass 2 (scorer: a lit mid-brown lozenge inside the left lancets, the far wall's inner face seen through the near opening): the
+ *  stage's inside, its walls' inner faces, floor, ceiling and core, at `inside` of the stone's tone, the shade within the stage. ASSUMED. */
+export const SCOTT_OPEN={wall:.45,width:.72,core:.42,inside:.3} as const;
 export const SCOTT_GALLERY={width:.55,sill:1,head:1.2,proud:.03,tone:.16,lancets:3,mullion:.35,point:.7} as const;
 /** The Scott Monument's stone over the ashlar texture (average 0xa99a7c): to about 0x5d5953, the sooted Binny sandstone's dark
  *  grey-brown (R-wv3-b: near-black in shade, only dark brown where lit), darker than the city. Round 4 took it a quarter darker than
@@ -426,9 +417,10 @@ export const SCOTT_STONE=0x8c92a9,MONUMENT_STONE=0xccd9ff;
  *  up to `mid`, so most of the stone falls to soot, the rest weathered stone (the tones are not changed). Pass 2 (blind scorer: a little more
  *  lighter sandstone between the soot): 0.62 to 0.57. ASSUMED. */
 /** W8 C2 (absolute scorer: the stone one even dark brown; R-wv3-b: near-black soot in shade, the sunlit faces and arrises catching
- *  the light): the soot darker and greyer (`dark` .38/.355/.34 to .3/.29/.285), and the sun's direct light on the stone `sun` times
- *  as strong, so a lit face stands out from the sooted ones in shade (it scales with the sun: nothing changes at night). ASSUMED. */
-export const SCOTT_SOOT={cell:.9,streak:6,patch:7,contrast:.38,mid:.57,dark:[.3,.29,.285],warm:[1.55,1.42,1.2],sun:1.45} as const,SCOTT_SOOT_KEY='scott-soot';
+ *  the light): the soot darker and greyer (`dark` .38/.355/.34 to .2/.19/.19), more of the stone sooted (the ramp's middle `mid`
+ *  0.57 to 0.64; pass 1's .3 soot at 0.57 left the body's mean as it was), and the sun's direct light on the stone `sun` times as
+ *  strong, so a lit face stands out from the sooted ones in shade (it scales with the sun: nothing changes at night). ASSUMED. */
+export const SCOTT_SOOT={cell:.9,streak:6,patch:7,contrast:.38,dark:[.2,.19,.19],warm:[1.55,1.42,1.2],sun:1.45,mid:.64} as const,SCOTT_SOOT_KEY='scott-soot';
 /** W7 C2 (scorer, wave 6: the spire tapers as a smooth cone; R-wv3-b shows each stage ending in a gallery round the spire, a pierced
  *  balustrade between corner pinnacles): at the top of the canopy stage and of each SCOTT_TIERS stage but the last, a narrow walk set into
  *  the shaft, `out` m out from the stage's faces and `floor` m thick on a corbel course `corbelOut` m out and `corbel` m deep; round its edge
@@ -565,7 +557,7 @@ export function buildWaverleyCityLandmarks(ground:Pick<Terrain,'rangeUnder'|'hei
     for(let k=0;k+1<ops.length;k++)pieces.push([[ops[k][1],ys],[ops[k+1][0],ys],[ops[k+1][0],top],[ops[k][1],top]]);
     for(const [a,b]of ops){const m=(a+b)/2;pieces.push([[a,spring],[m,top],[a,top]],[[b,spring],[b,top],[m,top]]);}
     for(const pc of pieces){const inner=full?pc.map(([s,yy])=>[Math.max(-half+T,Math.min(half-T,s)),yy] as [number,number]):pc;
-     scott.poly(pc.map(([s,yy])=>P(s,off,yy)),undefined,{facing:[n[0],0,n[1]]});scott.poly(inner.map(([s,yy])=>P(s,off-T,yy)).reverse(),undefined,{facing:[-n[0],0,-n[1]]});}
+     scott.poly(pc.map(([s,yy])=>P(s,off,yy)),undefined,{facing:[n[0],0,n[1]]});scott.poly(inner.map(([s,yy])=>P(s,off-T,yy)).reverse(),undefined,{facing:[-n[0],0,-n[1]],color:[O.inside,O.inside,O.inside]});}
     // each opening's reveals: its jambs, sill and the two slopes of its pointed head, facing into the opening, in the gallery's dark
     // tone (the soot deep in the opening, as the closed tiers' recesses)
     for(const [a,b]of ops){const m=(a+b)/2,dk=G.tone,q=(s0:number,y0:number,s1:number,y1:number,f:[number,number,number])=>scott.poly([P(s0,off,y0),P(s1,off,y1),P(s1,off-T,y1),P(s0,off-T,y0)],undefined,{facing:f,color:[dk,dk,dk]});
@@ -573,8 +565,8 @@ export function buildWaverleyCityLandmarks(ground:Pick<Terrain,'rangeUnder'|'hei
      q(a,spring,m,top,[ax[0]*(top-spring)+0,-(m-a),ax[1]*(top-spring)]);q(m,top,b,spring,[-ax[0]*(top-spring),-(b-m),-ax[1]*(top-spring)]);}
     if(full)for(const e of[-1,1])scott.poly([P(e*half,off,ya),P(e*half,off-T,ya),P(e*half,off-T,yb),P(e*half,off,yb)],undefined,{facing:[ax[0]*e,0,ax[1]*e]});}
    // the stage's floor and its ceiling (seen up through the openings), and the stair core in the middle
-   scott.poly(plan.map(q=>[q[0],ya+.01,q[1]] as [number,number,number]),undefined,{facing:[0,1,0]});scott.poly(plan.map(q=>[q[0],yb-.01,q[1]] as [number,number,number]),undefined,{facing:[0,-1,0]});
-   stoneShell(scott,at(scale*O.core),ya,yb);return true;};
+   const io:[number,number,number]=[O.inside,O.inside,O.inside];scott.poly(plan.map(q=>[q[0],ya+.01,q[1]] as [number,number,number]),undefined,{facing:[0,1,0],color:io});scott.poly(plan.map(q=>[q[0],yb-.01,q[1]] as [number,number,number]),undefined,{facing:[0,-1,0],color:io});
+   stoneShell(scott,at(scale*O.core),ya,yb,io);return true;};
   for(const [k,t]of SCOTT_TIERS.entries()){const ring=at(t.scale);if(!openStage(ring,t.scale,sb+y,sb+t.top)){stoneShell(scott,ring,sb+y,sb+t.top);gallery(ring,sb+y,sb+t.top);}
    else stoneShell(scott,ring,sb+t.top-.02,sb+t.top); // the stage's top, as the closed tier's (its cap under the walk and the tier above)
 gablets(ring,sb+t.top);pinnacles(below,y,ring);if(k<SCOTT_TIERS.length-1)walk(ring,sb+t.top);below=ring;y=t.top;}
