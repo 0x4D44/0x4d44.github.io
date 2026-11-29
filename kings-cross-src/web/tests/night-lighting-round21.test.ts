@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { createWaverleyWeather, lightPerthNight, lightWaverleyNight } from '../src/station-weather.ts';
 import { addRoofShade } from '../src/lighting.ts';
 import { loadWaverleyScene } from '../src/waverley.ts';
-import { createWaverleyGlow } from '../src/waverley-night.ts';
+import { createWaverleyGlow, WAVERLEY_ROOF_NIGHT_GAIN } from '../src/waverley-night.ts';
 import { buildWaverleyScene } from '../src/waverley-scene.ts';
 import waverleyData from '../src/data/waverley-scene.json' with {type:'json'};
 import { Glsl, Sampler } from './glsl.ts';
@@ -98,7 +98,9 @@ test('upper Waverley glazing is cool-white above mapped pendant rows and dim ove
     const lit = sample(162.25,-2.1), dark = sample(151,-46.7); // Calton glazing probes, projected onto the east shed
     const frame = sample(x,z,.57), flat = sample(x,z,.20,0), snow = sample(x,z,.20,.37,1);
     console.log('Waverley roof linear RGB and luma',{lit,dark,frame,flat,snow,litLuma:luma(lit),darkLuma:luma(dark)});
-    assert.ok(luma(lit) > .23 && luma(lit) > 4*luma(dark), 'covered pendant rows brighten the top slopes');
+    // Re-pinned wave 7 roof pass 3 (w7 roof p2 score: the near slopes read as a near-white floodlit sheet at 22:00): the light through the
+    // panes is scaled by WAVERLEY_ROOF_NIGHT_GAIN, so the floor scales with it; the 4x contrast over dark areas is unchanged.
+    assert.ok(luma(lit) > .23*WAVERLEY_ROOF_NIGHT_GAIN && luma(lit) > 4*luma(dark), 'covered pendant rows brighten the top slopes');
     assert.ok(lit[2] > lit[0] && lit[0] > .83*lit[2], 'the glazing reads cool white');
     assert.ok(luma(frame) < .2*luma(lit) && luma(flat) < .2*luma(lit),'opaque cassette bars and flat roofs retain their darker response');
     assert.deepEqual(snow,[0,0,0]);

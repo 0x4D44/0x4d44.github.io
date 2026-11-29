@@ -137,7 +137,8 @@ test('Waverley roof wave 4 (S1): grated recessed walkways, flashing at the foot 
    uWaverleyRoofLight:new Sampler(null),totalEmissiveRadiance:[0,0,0]};
    code({vars:vars as never,fns:{texture2D:()=>[.5,0,0,1]}});const e=vars.totalEmissiveRadiance as number[];return e[0]!-e[2]!;};
   const centre=warm(.5),edge=warm(.03),outside=warm(-.03),quarter=warm(.25);
-  assert.ok(centre-outside>.05,`a warm core: ${centre} against ${outside} beyond the bar`);
+  // Re-pinned wave 7 roof pass 3 (same floor, scaled): the glow seen from above is scaled by WAVERLEY_ROOF_NIGHT_GAIN.
+  assert.ok(centre-outside>.05*night.WAVERLEY_ROOF_NIGHT_GAIN,`a warm core: ${centre} against ${outside} beyond the bar`);
   assert.ok(edge-outside<.15*(centre-outside),`no hard rim: ${edge} at the bar against ${outside} past it, core ${centre}`);
   assert.ok(quarter-outside<.85*(centre-outside),`no flat core: ${quarter} a quarter in against ${centre}`);
  }finally{glow.dispose();}
@@ -194,7 +195,8 @@ test('Waverley roof wave 5 (S1 night): the glazing glows between the pools, and 
    diffuseColor:[.062,.062,.062,1],sampledDiffuseColor:[.2,.2,.2,1],uStationLampLevel:1,uStationLampSnow:0,uStationLampFog:0,uWaverleyRoofWet:0,uWaverleyRoofRect:rect.toArray(),
    uWaverleyRoofLight:new Sampler(null),totalEmissiveRadiance:[0,0,0]};
    code({vars:vars as never,fns:{texture2D:()=>[.5,0,0,1]}});const e=vars.totalEmissiveRadiance as number[];return e[0]!-e[2]!;};
-  const step=warm(.5)-warm(-.03);assert.ok(step>.05&&step<.1,`warm step ${step}`);
+  // Re-pinned wave 7 roof pass 3 (same band): the glow seen from above and the panes' amber are both scaled by WAVERLEY_ROOF_NIGHT_GAIN.
+  const step=warm(.5)-warm(-.03),G=night.WAVERLEY_ROOF_NIGHT_GAIN;assert.ok(step>.05*G&&step<.1*G,`warm step ${step}`);
  }finally{glow.dispose();}
 });
 test('Waverley roof wave 6 (S1): thin bright ridges over a dark flashing, a third sheeted slope with quiet seams, Perth keeps the old look',async()=>{

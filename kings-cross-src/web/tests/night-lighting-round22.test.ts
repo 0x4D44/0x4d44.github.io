@@ -4,7 +4,7 @@ import test, { after } from 'node:test';
 import * as THREE from 'three';
 import { addRoofShade } from '../src/lighting.ts';
 import { createWaverleyWeather, lightPerthNight, lightWaverleyNight } from '../src/station-weather.ts';
-import { createWaverleyGlow } from '../src/waverley-night.ts';
+import { createWaverleyGlow, WAVERLEY_ROOF_NIGHT_GAIN } from '../src/waverley-night.ts';
 import { buildWaverleyScene } from '../src/waverley-scene.ts';
 import { loadWaverleyScene } from '../src/waverley.ts';
 import waverleyData from '../src/data/waverley-scene.json' with { type: 'json' };
@@ -146,8 +146,13 @@ test('North Bridge glazing has dark cassette bars and distinct glints at the act
   const glint = sample(x, z, .20), edge = sample(x, z, .33), bar = sample(x, z, .57);
   const shoulder = sample(x, z + 11, .20), snow = sample(x, z, .57, 1);
   console.log('Waverley cassette samples', {glint, edge, bar, shoulder, snow});
-  assert.ok(glint.emitted > .44 && glint.emitted > shoulder.emitted + .13);
-  assert.ok(edge.emitted < .67*glint.emitted && bar.diffuse < .07 && bar.emitted < .04);
+  // Re-pinned wave 7 roof pass 3: both floors scaled by WAVERLEY_ROOF_NIGHT_GAIN (the pane light seen from above dimmed; w7 roof p2 score).
+  assert.ok(glint.emitted > .44*WAVERLEY_ROOF_NIGHT_GAIN && glint.emitted > shoulder.emitted + .13*WAVERLEY_ROOF_NIGHT_GAIN);
+  // Re-pinned wave 7 roof pass 3 (same 0.67): the pane light is now WAVERLEY_ROOF_NIGHT_GAIN of its old strength, so the station-light
+  // patch's own unscaled glow (uStationLampLevel x [.06,.09,.13] x diffuse, in every lit material) is a larger share; the edge is compared
+  // on the transmitted light alone, each sample less its own share of that glow.
+  const pane = (q: {emitted:number;diffuse:number}) => q.emitted - luma([.06,.09,.13])*q.diffuse;
+  assert.ok(pane(edge) < .67*pane(glint) && bar.diffuse < .07 && bar.emitted < .04);
   assert.equal(snow.emitted, 0);
   assert.equal(snow.diffuse, .57*.30);
 });
