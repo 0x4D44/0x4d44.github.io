@@ -132,6 +132,13 @@ export const WAVERLEY_STRUCTURE={
   *  down to rampMin wide. ASSUMED. The braces of the S2 grid (waverleyStructureBatches) are braceWidth flats. ASSUMED, R-wv1-b3. */
  braceWidth:.1,rampGrade:8,rampRails:4.5,rampTrack:1.45,rampMin:.8,
 } as const;
+/** Wave 6, S2: the lattice girder along each bridge flank under the roof (waverleyStructureBatches): 0.6 m in from the cladding, top at
+ *  the cladding's foot, as deep as a gutter girder. ASSUMED. */
+export const WAVERLEY_W6_FLANK={inset:.6,depth:1.5} as const;
+/** Wave 6, S3: the palisade across each ramp head (R-wv2-b: green fences with gates at the platform ends, seen from the Mound). 1.6 m high,
+ *  set back 0.5 m on the deck from the end edge and 0.35 m in from each flank (clear of the coper), posts every 2.4 m, two rails, pales
+ *  0.065 m wide every 0.2 m, a 1.5 m gate in the middle, its pales 0.1 m shorter. ASSUMED sizes, read off R-wv2-b (no drawing). */
+export const WAVERLEY_W6_FENCE={height:1.6,setback:.5,flank:.35,postEvery:2.4,rails:[.25,1.4] as const,pale:.2,paleWidth:.065,gate:1.5} as const;
 /** Wave 5, S3 colour (ASSUMED shade): the coper's weathered nosing, well darker than its top so it reads at platform eye as a dark band under the pale coper (the scorers,
  *  R-wv1-b). */
 export const WAVERLEY_W5_COLOURS={nosing:0x5e5c57} as const;
@@ -410,6 +417,54 @@ function frustum(b:Batch,x:number,z:number,r0:number,r1:number,y0:number,y1:numb
  if(capTop)b.poly(top,undefined,{facing:[0,1,0],color});
 }
 
+/** Wave 6, S2 (two scorers running: "faceted bronze cones, not gilt Corinthian"): the capital of R-wv1-b and R-wv1-b3, a nearly upright
+ *  bell under two rows of acanthus leaves that bend out and curl over at the tip, a scroll (volute) under each corner of a square abacus
+ *  whose faces are hollowed. All sizes ASSUMED, read off those photos against the shaft; the reach stays inside
+ *  the wave-4 capital's (capitalRadius + leafOut + curl), so every clearance check holds. One geometry, instanced on every column (y = 0 at
+ *  the necking, under which the astragal ring sits). The gilt in three shades (ASSUMED, R-wv1-b: bright leaf ribs and tips, mid gilt
+ *  blades, the bell's shadowed ground well darker), so the head reads as a cluster, not a cone. */
+export const WAVERLEY_W6_CAPITAL={
+ bell:[.18,.25] as const,lowLeaf:{base:.1,mid:.19,tip:.3,out:.36,half:.08},highLeaf:{base:.12,mid:.39,tip:.52,out:.42,half:.085},
+ volute:{at:.27,top:.6,reach:.5,radius:.075},abacus:{half:.44,hollow:.05},
+ gilt:{bright:0xf7d36a,mid:0xdcab3c,dark:0x7c5a1c},
+} as const;
+/** The wave-6 capital (WAVERLEY_W6_CAPITAL) about its own axis, y = 0 at the necking, up to the abacus's top at capitalHeight + abacus. */
+export function waverleyCapital():Batch{
+ const S=WAVERLEY_STRUCTURE,K=WAVERLEY_W6_CAPITAL,b=new Batch({colored:true,uv:false}),H=S.capitalHeight;
+ const [bright,mid,dark]=[K.gilt.bright,K.gilt.mid,K.gilt.dark].map(rgb);
+ // Normals lean out and up (the gilt catches the light from the glazing above; flat faces turned down read bronze-black from the platform).
+ const lean=(a:number,up=.6):V3=>norm3([Math.cos(a),up,Math.sin(a)]);
+ const tri=(p:V3[],cs:Rgb[],a:number,up=.6):void=>b.poly(p,undefined,{colors:cs,normals:p.map(()=>lean(a,up))});
+ // The astragal ring at the necking and the bell's dark ground.
+ frustum(b,0,0,S.shaftRadius+S.astragal,S.shaftRadius+S.astragal,-S.astragalHeight,0,6,mid,false);
+ for(let i=0;i<8;i++){const a0=i/8*Math.PI*2,a1=(i+1)/8*Math.PI*2,m=(a0+a1)/2,[r0,r1]=K.bell;
+  tri([[r0*Math.cos(a0),0,r0*Math.sin(a0)],[r0*Math.cos(a1),0,r0*Math.sin(a1)],[r1*Math.cos(a1),H,r1*Math.sin(a1)],[r1*Math.cos(a0),H,r1*Math.sin(a0)]],[dark,dark,dark,dark],m,.2);}
+ // Two rows of leaves, eight each, the upper row between the lower: a blade from the bell, creased along its rib, bending out at the
+ // middle and curling over at the tip (five triangles: bright rib and tip, mid edges, dark root).
+ const leaf=(a:number,L:{base:number;mid:number;tip:number;out:number;half:number},rise:number):void=>{
+  const ca=Math.cos(a),sa=Math.sin(a),at=(r:number,y:number,o:number):V3=>[ca*r-sa*o,y,sa*r+ca*o],r0=K.bell[0]+(K.bell[1]-K.bell[0])*L.base/H+.01;
+  const rm=K.bell[0]+(K.bell[1]-K.bell[0])*L.mid/H,bl=at(r0,L.base-rise,-L.half*.6),br=at(r0,L.base-rise,L.half*.6),ml=at(rm+.03,L.mid,-L.half),mr=at(rm+.03,L.mid,L.half),mc=at(rm+.08,L.mid+.02,0),t=at(L.out,L.tip,0);
+  tri([bl,br,mc],[dark,dark,bright],a);tri([bl,mc,ml],[dark,bright,mid],a);tri([br,mr,mc],[dark,mid,bright],a);
+  tri([ml,mc,t],[mid,bright,bright],a,1);tri([mc,mr,t],[bright,mid,bright],a,1);
+ };
+ for(let k=0;k<8;k++){leaf((k+.5)/8*Math.PI*2,K.lowLeaf,K.lowLeaf.base);leaf(k/8*Math.PI*2,K.highLeaf,K.lowLeaf.base);}
+ // A volute under each corner of the abacus: a ribbon rising from the upper leaves out along the diagonal, rolling over and down into a
+ // scroll (most of a turn), its broad face square to the diagonal's side so the scroll shows from along the platform.
+ const V=K.volute;
+ for(let k=0;k<4;k++){
+  const a=(k+.5)*Math.PI/2,ca=Math.cos(a),sa=Math.sin(a),w=.035,pts:[number,number][]=[[V.at,K.highLeaf.mid]];
+  const cx=V.reach-V.radius,cy=V.top-V.radius;for(let i=0;i<=3;i++){const t=Math.PI*(.9-i*.55),r=V.radius*(1-i*.15);pts.push([cx+r*Math.cos(t)*(i?1:1.6),cy+r*Math.sin(t)]);}
+  for(let i=0;i+1<pts.length;i++){const [r0,y0]=pts[i],[r1,y1]=pts[i+1],P=(r:number,y:number,o:number):V3=>[ca*r-sa*o,y,sa*r+ca*o];
+   tri([P(r0,y0,-w),P(r1,y1,-w),P(r1,y1,w),P(r0,y0,w)],[mid,bright,bright,mid],a,.3);}
+ }
+ // The abacus: a square, each face hollowed by `hollow` at its middle (eight corners), sides and soffit (its top is under the girder).
+ const A=K.abacus,ring:[number,number][]=[];for(let k=0;k<4;k++){const a=k*Math.PI/2,c=Math.cos(a),s=Math.sin(a);ring.push([A.half*(c-s),A.half*(s+c)],[-(A.half-A.hollow)*s,(A.half-A.hollow)*c]);}
+ const y0=H,y1=H+S.abacus;
+ for(let i=0;i<ring.length;i++){const [x0,z0]=ring[i],[x1,z1]=ring[(i+1)%ring.length],m=Math.atan2((z0+z1)/2,(x0+x1)/2);
+  tri([[x0,y0,z0],[x1,y0,z1],[x1,y1,z1],[x0,y1,z0]],[mid,mid,bright,bright],m,.1);
+  b.poly([[0,y0,0],[x1,y0,z1],[x0,y0,z0]],undefined,{facing:[0,-1,0],color:dark});}
+ return b;
+}
 export interface WaverleyStructureBatches {
  /** Roof part: girders, lamps and their rods. */
  ironwork:Batch;
@@ -427,6 +482,8 @@ export interface WaverleyStructureBatches {
  lip:Batch;
  /** Platforms part, drawn with the platform tops (the flags' map, UVs world metres as fillSurface): the end ramps' sloping paving. */
  ramps:Batch;
+ /** Wave 6 (`detail`): each column's necking, where one instance of waverleyCapital stands (the capital is then not in `fittings`). */
+ capitalAt:V3[];
 }
 /** The bands laid along a track edge, metres in from the coper's face: a pale coper, then the yellow blister strip, 0.4 m deep with its
  * front 0.6 m back from the edge (DfT, Guidance on the use of tactile paving surfaces: a 400 mm platform-edge warning strip; the 0.6 m
@@ -511,7 +568,7 @@ export function waverleyPlatformRamps(frames:readonly Frame[],tracks:readonly Tr
  *  wall (WAVERLEY_STRUCTURE plateLeg..faceSet). Perth builds on this function without it. */
 export function waverleyStructureBatches(plan:WaverleyStationPlan,{detail=false}:{detail?:boolean}={}):WaverleyStructureBatches{
  const S=WAVERLEY_STRUCTURE,C=Object.fromEntries(Object.entries(WAVERLEY_PAINT).map(([k,v])=>[k,rgb(v)])) as Record<keyof typeof WAVERLEY_PAINT,Rgb>;
- const ironwork=new Batch({colored:true,uv:false}),secondary=new Batch({colored:true,uv:false}),fittings=new Batch({colored:true,uv:false}),edges=new Batch({colored:true,uv:false}),faces=new Batch(),tactile=new Batch(),lip=new Batch({colored:true,uv:false}),ramps=new Batch();
+ const capitalAt:V3[]=[],ironwork=new Batch({colored:true,uv:false}),secondary=new Batch({colored:true,uv:false}),fittings=new Batch({colored:true,uv:false}),edges=new Batch({colored:true,uv:false}),faces=new Batch(),tactile=new Batch(),lip=new Batch({colored:true,uv:false}),ramps=new Batch();
  const deck=WAVERLEY_LEVELS.platform,underGirder=S.platformGirderTop-S.platformGirderDepth;
  for(const [x,z0,z1]of plan.gutters)latticeGirder(ironwork,[x,z0],[x,z1],S.gutterGirderTop,S.gutterGirderDepth,C.iron);
  for(const [a,b]of [...plan.spans,...plan.bridged])latticeGirder(ironwork,a,b,S.platformGirderTop,S.platformGirderDepth,C.iron);
@@ -529,6 +586,21 @@ export function waverleyStructureBatches(plan:WaverleyStationPlan,{detail=false}
  for(let i=0;i<o.length;i++)roofScreen(ironwork,o[i],o[(i+1)%o.length],S.fasciaBottom,S.valancePiece,C.fascia,underDeck);
  const outsideRoof=(q:Pt):boolean=>!inRing(q,o)||plan.holes.some(h=>inRing(q,h));
  for(const c of plan.cutouts)for(let i=0;i<c.length;i++)roofScreen(ironwork,c[i],c[(i+1)%c.length],S.fasciaBottom,S.valancePiece,C.fascia,q=>outsideRoof(q)||edgeDistance(q,o)<.05);
+ // Wave 6 (station baseline defect 3: from the platforms under North Bridge the cladding along a bridge's flank read as a bare grey slab):
+ // a lattice girder along each bridge flank under the roof, flankInset in from the cladding, carrying the gutter girders' ends as the
+ // south edge girder does (R-wv1-b3: lattice girders at every edge of the roof). Only where the whole girder is under the roof and clear of
+ // its outline. ASSUMED, as the gutter girders.
+ if(detail){
+  const inset=WAVERLEY_W6_FLANK.inset,under=(q:Pt):boolean=>!outsideRoof(q)&&!plan.cutouts.some(c=>inRing(q,c))&&edgeDistance(q,o)>inset+.5;
+  for(const c of plan.cutouts)for(let i=0;i<c.length;i++){
+   const a=c[i],b=c[(i+1)%c.length],len=Math.hypot(b[0]-a[0],b[1]-a[1]);if(len<2)continue;
+   const u:Pt=[(b[0]-a[0])/len,(b[1]-a[1])/len],side=[1,-1].find(sg=>under([(a[0]+b[0])/2-u[1]*inset*sg,(a[1]+b[1])/2+u[0]*inset*sg]))??1;
+   const at=(t:number):Pt=>[a[0]+u[0]*t-u[1]*inset*side,a[1]+u[1]*t+u[0]*inset*side];
+   let start=-1;const n=Math.floor(len);
+   for(let k=0;k<=n;k++){const ok=k<n&&under(at(k))&&under(at(k+.5))&&under(at(k+1));
+    if(ok&&start<0)start=k;else if(!ok&&start>=0){if(k-start>=3)latticeGirder(ironwork,at(start+.2),at(k-.2),S.fasciaBottom,WAVERLEY_W6_FLANK.depth,C.iron);start=-1;}}
+  }
+ }
  // Rafters: a bar up each slope, its top rafterGap under the glazing (measured square to the slope; the drop is the same vertically,
  // divided by the slope's cosine). The top face is left out: it is hidden under the cassettes.
  const pairs=new Set(plan.purlins.map(([x0,,z])=>`${Math.round(x0*1000)}:${Math.round(z*1000)}`));
@@ -604,6 +676,7 @@ export function waverleyStructureBatches(plan:WaverleyStationPlan,{detail=false}
   const sides=2*S.flutes,ring=(r:number,k:number):[number,number]=>{const a=k/sides*Math.PI*2,f=k%2?S.fluteDepth:1;return [c.x+r*f*Math.cos(a),c.z+r*f*Math.sin(a)];};
   for(let k=0;k<sides;k++){const [ax,az]=ring(S.shaftRadius,k),[bx,bz]=ring(S.shaftRadius,k+1),m=(k+.5)/sides*Math.PI*2;
    fittings.poly([[ax,y1,az],[bx,y1,bz],[bx,y2,bz],[ax,y2,az]],undefined,{facing:[Math.cos(m),0,Math.sin(m)],color:C.column});}
+  if(detail){capitalAt.push([c.x,y2,c.z]);continue;} // wave 6: the instanced Corinthian capital (waverleyCapital)
   frustum(fittings,c.x,c.z,S.shaftRadius,S.capitalRadius,y2,y3,8,Gc,false);
   frustum(fittings,c.x,c.z,S.shaftRadius+S.astragal,S.shaftRadius+S.astragal,y2-S.astragalHeight,y2,8,Gc,false);
   // The leafy capital (R-wv1-b's gilt Corinthian heads): S.leaves leaves curling out from the bell, each a gilt blade from the necking out
@@ -715,7 +788,24 @@ export function waverleyStructureBatches(plan:WaverleyStationPlan,{detail=false}
    faces.poly(tri,uv);faces.poly([...tri].reverse(),[...uv].reverse());
   }
  }
- return {ironwork,secondary,fittings,edges,faces,tactile,lip,ramps};
+ // Wave 6, S3 (R-wv2-b from the Mound: green palisade fences with gates across the platform ends at the ramp heads): a palisade across
+ // each ramp's head, set back on the deck, its flanks clear of the coper, with a gate in the middle (WAVERLEY_W6_FENCE).
+ if(detail)for(const [a,b,b2,a2]of plan.ramps??[]){
+  const F=WAVERLEY_W6_FENCE,len=Math.hypot(b[0]-a[0],b[1]-a[1]),u:Pt=[(b[0]-a[0])/len,(b[1]-a[1])/len],mid:Pt=[(a[0]+b[0]-a2[0]-b2[0])/2,(a[1]+b[1]-a2[1]-b2[1])/2];
+  const ml=Math.hypot(...mid),n:Pt=[mid[0]/ml,mid[1]/ml],run=len-2*F.flank;if(run<F.gate+1)continue;
+  const at=(s:number):Pt=>[a[0]+u[0]*(F.flank+s)+n[0]*F.setback,a[1]+u[1]*(F.flank+s)+n[1]*F.setback],rotY=Math.atan2(-u[1],u[0]),col=C.railing,y0=deck;
+  const g0=(run-F.gate)/2,g1=g0+F.gate;
+  // Posts at the ends, either side of the gate, and every postEvery between.
+  const posts=new Set<number>([0,run,g0,g1]);for(let s=F.postEvery;s<g0-.5;s+=F.postEvery)posts.add(s);for(let s=run-F.postEvery;s>g1+.5;s-=F.postEvery)posts.add(s);
+  for(const s of posts){const c=at(s),gate=s===g0||s===g1;fittings.box([c[0],y0+F.height/2+.05,c[1]],[gate?.12:.08,F.height+.1,gate?.12:.08],{rotY,color:col,skip:['-y']});}
+  // Two rails, both leaves' too; the pales (both faces, 4 triangles) every `pale`, clear of the posts.
+  for(const y of F.rails)for(const [s0,s1]of [[0,g0],[g0,g1],[g1,run]]){const c=at((s0+s1)/2);fittings.box([c[0],y0+y,c[1]],[s1-s0,.06,.05],{rotY,color:col,skip:['+x','-x']});}
+  for(let s=F.pale;s<run-F.pale/2;s+=F.pale){if(Math.abs(s-g0)<.08||Math.abs(s-g1)<.08)continue;const p0=at(s-F.paleWidth/2),p1=at(s+F.paleWidth/2),top=y0+F.height+(s>g0&&s<g1?-.1:0);
+   const q:V3[]=[[p0[0],y0+.05,p0[1]],[p1[0],y0+.05,p1[1]],[p1[0],top,p1[1]],[p0[0],top,p0[1]]];fittings.poly(q,undefined,{color:col});fittings.poly([...q].reverse(),undefined,{color:col});}
+  // The gate's diagonal brace, bottom rail to top rail across the leaf.
+  {const p=at(g0+.06),q=at(g1-.06),[r0,r1]=F.rails;bar(fittings,[p[0],y0+r0,p[1]],[q[0],y0+r1,q[1]],.05,.05,col);}
+ }
+ return {ironwork,secondary,fittings,edges,faces,tactile,lip,ramps,capitalAt};
 }
 /** The paint material for a coloured batch: the colours are the vertices'; the small emissive term stands in for the light that comes down through the glazing, so an underside is not black (as materials.ts ribPaint). */
 export function paintMaterial(base:THREE.Material):THREE.MeshLambertMaterial{

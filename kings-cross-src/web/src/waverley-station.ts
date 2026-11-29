@@ -11,7 +11,7 @@ import {stationTexture,WAVERLEY_STATION_TEXTURES} from './waverley-station-textu
 import {addRoofSheen,convexHull,ridgeRoofBatches,roofFurnitureBatch,WAVERLEY_GLAZING_MILK,WAVERLEY_ROOF_PROFILE,WAVERLEY_ROOF_SHEEN} from './waverley-roof.ts';
 import frontage from './data/waverley-frontage.json' with {type:'json'};
 import {WAVERLEY_LEVELS,fillSurface,meshAdder} from './waverley-mesh.ts';
-import {deckFootprints,paintMaterial,waverleyFitClear,waverleyOpenPlatformLamps,waverleyRailPieces,waverleyStationPlan,waverleyStructureBatches,WAVERLEY_STRUCTURE} from './waverley-station-structure.ts';
+import {deckFootprints,paintMaterial,waverleyCapital,waverleyFitClear,waverleyOpenPlatformLamps,waverleyRailPieces,waverleyStationPlan,waverleyStructureBatches,WAVERLEY_STRUCTURE} from './waverley-station-structure.ts';
 import {boardMaterial,cageMaterial,catenaryLines,globeMaterial,lightClusterPools,waverleyFurnitureBatches,waverleyFurniturePlan} from './waverley-furniture.ts';
 import {lightOpenPlatformPaving} from './station-lamps.ts';
 import {centralBlockBatches,concourseUnitBatches,shopfrontPools,WAVERLEY_BLOCK_HEIGHT,WAVERLEY_CENTRAL_BLOCK_ID,WAVERLEY_CONCOURSE_UNIT_IDS} from './waverley-station-block.ts';
@@ -88,6 +88,8 @@ export function buildWaverleyStation(data:Pick<WaverleyData,'platforms'|'roofs'|
  // From below the glazing is milky, not sky blue (R-wv1-b, R-wv1-b3): the KX pane's blue is divided out of its colour and glow (waverley-roof.ts).
  const glazing=own(material('shedGlass').clone() as THREE.MeshLambertMaterial);glazing.color.setHex(WAVERLEY_GLAZING_MILK.color);glazing.emissive.setHex(WAVERLEY_GLAZING_MILK.emissive);glazing.vertexColors=false;
  glazing.opacity=WAVERLEY_GLAZING_MILK.opacity;glazing.forceSinglePass=true;glazing.side=THREE.BackSide;
+ // Wave 6, S2: the glazing bars under the glass (waverley-station-textures.ts `glazing`, plan-metre UVs as the cassettes), in the light and the glow.
+ {const bars=stationTexture('glazing');if(bars){glazing.map=bars;glazing.emissiveMap=bars;}}
  // From above, the aluminium cassettes (R-wv1-a, R-wv1-a3): silver-grey, near opaque, the bars visible (waverley-station-textures.ts). The
  // underside is the milky glazing above. Each mesh shows one face (but see depthWrite below).
  const cassettes=own(material('shedGlass').clone() as THREE.MeshLambertMaterial),cassetteMap=stationTexture('cassettes');cassettes.vertexColors=false;cassettes.side=THREE.FrontSide;
@@ -127,6 +129,14 @@ export function buildWaverleyStation(data:Pick<WaverleyData,'platforms'|'roofs'|
  structure.edges.append(structure.lip);add(platforms,structure.edges,own(paintMaterial(material('platformEdgeStrip'))),'waverley-platform-edges');
  add(platforms,structure.tactile,blister,'waverley-platform-tactile');
  add(platforms,structure.fittings,own(paintMaterial(material('whiteSteel'))),'waverley-columns-and-furniture');
+ // Wave 6, S2: the gilt Corinthian capitals, one geometry instanced on every column (waverley-station-structure.ts waverleyCapital), both
+ // faces lit (the leaves are single sheets), a warm glow standing in for the light the gilt catches from the glazing (ASSUMED).
+ if(structure.capitalAt.length){
+  const cap=waverleyCapital(),g=cap.build();geometries.add(g);
+  const m=new THREE.InstancedMesh(g,own(new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide,emissive:0x3a2c0e})),structure.capitalAt.length);m.name='waverley-capitals';
+  structure.capitalAt.forEach(([x,y,z],i)=>m.setMatrixAt(i,new THREE.Matrix4().makeTranslation(x,y,z)));m.instanceMatrix.needsUpdate=true;m.computeBoundingSphere();
+  platforms.add(m);stats.triangles+=cap.triangles*structure.capitalAt.length;stats.drawCalls++;
+ }
  // Wave 3: the screens' departures and the signs' platform numbers (waverley-furniture.ts boards), one draw.
  add(platforms,fitted.boards,own(boardMaterial()),'waverley-departure-boards');
  // The south retaining wall (waverley-south-wall.ts), on the scene's walled ground; a ground without heights (a test stub) has none.
