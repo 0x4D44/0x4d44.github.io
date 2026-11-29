@@ -34,6 +34,11 @@ test('S5 wave 6: the dome\'s ironwork is pale and fine, darkest at the rim, and 
  for(const c of dome){const s=c.style.strokeStyle as string;if(s===GL.scroll||s==='#3b3024'||s===GL.sash)continue;n++;
   assert.ok(lum(s)>=lum(GL.lace),`stroke ${s} no darker than the lace`);assert.ok((c.style.lineWidth as number)<=12,`stroke ${c.style.lineWidth} px`);}
  assert.ok(n>=10,`${n} pale strokes`);
+ // Hall5 (w6 hall p2 score: the eye a blank white lamp disc): 8-12 mid-grey radial bars cross the eye's disc, which keeps its frame ring.
+ const bars=calls.filter(c=>c.f==='lineTo'&&c.style.strokeStyle===GL.eyeBar&&Math.hypot((c.a[0] as number)-1792,(c.a[1] as number)-512)>200);
+ assert.ok(bars.length>=8&&bars.length<=12,`${bars.length} radial bars in the eye`);
+ assert.ok(lum(GL.eyeBar)<lum(GL.rib)-20&&lum(GL.eyeBar)>lum(GL.lace),'the eye\'s bars mid-grey, to read at its raised gain');
+ assert.ok(WAVERLEY_HALL.eyeRing>=.1,'a frame ring round the eye');
  // The ribs' swatch is painted in the rib colour, clear of the eye's disc (radius 256 px round 1792, 512).
  const sw=calls.find(c=>c.f==='fillRect'&&c.style.fillStyle===GL.rib);assert.ok(sw,'the rib swatch is painted');
  const [x,y,w,h]=sw.a as number[],u=BOOKING_HALL_RIB_UV[0]*2048,v=(1-BOOKING_HALL_RIB_UV[1])*1024;

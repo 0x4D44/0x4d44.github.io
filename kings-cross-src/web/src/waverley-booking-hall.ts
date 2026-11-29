@@ -35,7 +35,7 @@ export const WAVERLEY_HALL={
  /** The dome's cast-iron meridians 0.05 m wide and the ring round the eye 0.08 m: fine and pale against the glass, as R-wv1-c (wave 4:
   *  0.12 m black ribs read heavy). The eye's own glazing (a ring of radial panes round a fine lace) is painted in the atlas; wave 5
   *  pass 1's upright mullions read as thick bars over a plain white disc (w5 hall p1 score). ASSUMED sizes. */
- domeRib:.05,eyeRing:.08,
+ domeRib:.05,eyeRing:.1,
  /** Upper-storey windows 1.3 x 1.7 m from 4.4 m; ground-floor openings to the shops 3.4 m tall (ASSUMED, R-wv1-c's lower edge). */
  window:[1.3,1.7,4.4] as const,opening:3.4,
  /** Pendants hang 2.4 m under the ceiling, one in each outer bay (R-wv1-c shows them under the laylights): a shallow bowl 0.9 m across,
@@ -294,7 +294,7 @@ export const WAVERLEY_HALL_GLASS={
   *  darkest at the rim (`lace`, the shadowed outer ring), lighter towards the eye (`laceEye`), the ribs and the eye's irons lighter
   *  still. Pass 2 (w6 hall p1 score: too faint to read): the outer lace mid-grey (`lace`), the clear bars in the inner rings pale
   *  (`laceEye`), and a mid-tone ring (`eyeRim`) round the eye to part it from the dome. ASSUMED shades. */
- lace:'#5a5c5c',laceEye:'#b6b6b0',rib:'#b3b1a8',eyeIron:'#d4d6d2',eyeRim:'#8c8a83',
+ lace:'#5a5c5c',laceEye:'#b6b6b0',rib:'#b3b1a8',eyeIron:'#d4d6d2',eyeRim:'#8c8a83',eyeBar:'#8e908c',eyeLattice:'#b0b2ae',
 } as const;
 let atlas:THREE.CanvasTexture|null|undefined;
 export function bookingHallGlassTexture():THREE.CanvasTexture|null{
@@ -370,7 +370,7 @@ export function bookingHallGlassTexture():THREE.CanvasTexture|null{
  // segment wide and about 0.3 m tall, bars 10 px (about 7 cm) at the lower dome lace's tone, on glass as bright as the inner dome (w5
  // hall p2 score: the drum read as a blank white cylinder; hallp3b: 6 px bars at 0.13 m drew about 1 px and aliased into a dotted
  // halftone, and the #b4c0c6 glass sat darker than the dome where R-wv1-c has the lantern brightest).
- {g.save();g.beginPath();g.rect(1536,912,512,102);g.clip();g.fillStyle=GL.drum;g.fillRect(1536,912,512,102);g.strokeStyle=GL.eyeIron;g.lineWidth=10;const p=41;g.beginPath();
+ {g.save();g.beginPath();g.rect(1536,912,512,102);g.clip();g.fillStyle=GL.drum;g.fillRect(1536,912,512,102);g.strokeStyle=GL.eyeLattice;g.lineWidth=8;const p=41;g.beginPath();
   for(let y=912-p;y<1014+p;y+=p){g.moveTo(1536,y);g.lineTo(2048,y+p);g.moveTo(2048,y);g.lineTo(1536,y+p);}g.stroke();
   g.lineWidth=4;g.beginPath();g.moveTo(1536,925);g.lineTo(2048,925);g.moveTo(1536,1000);g.lineTo(2048,1000);g.stroke();g.restore();}
  // Its top, a disc of radius 256 px at (1792, 512) (R-wv1-c's oculus, a ringed lantern with its own lace): a ring of 24 radial panes at
@@ -381,7 +381,10 @@ export function bookingHallGlassTexture():THREE.CanvasTexture|null{
   g.lineWidth=6;g.beginPath();for(let k=0;k<24;k++){const a=k/24*Math.PI*2;g.moveTo(ex+196*Math.cos(a),ey+196*Math.sin(a));g.lineTo(ex+250*Math.cos(a),ey+250*Math.sin(a));}g.stroke();
   g.lineWidth=5;for(let k=0;k<8;k++){const a=k/8*Math.PI*2;g.beginPath();g.arc(ex+110*Math.cos(a),ey+110*Math.sin(a),44,0,Math.PI*2);g.stroke();}
   g.beginPath();g.arc(ex,ey,154,0,Math.PI*2);g.stroke();g.beginPath();g.arc(ex,ey,66,0,Math.PI*2);g.stroke();
-  g.fillStyle=GL.eyeIron;g.beginPath();g.arc(ex,ey,22,0,Math.PI*2);g.fill();}
+  g.fillStyle=GL.eyeIron;g.beginPath();g.arc(ex,ey,22,0,Math.PI*2);g.fill();
+  // Hall5 (w6 hall p2 score: at gain 2.2 the pale irons blew out and the eye read as a blank lamp disc): ten radial glazing bars from the
+  // boss to the rim, mid-grey so they still read at the eye's raised gain (R-wv1-c: a lantern ring with its own bars). Ten-fold, straight.
+  g.strokeStyle=GL.eyeBar;g.lineWidth=10;g.beginPath();for(let k=0;k<10;k++){const a=k/10*Math.PI*2;g.moveTo(ex+30*Math.cos(a),ey+30*Math.sin(a));g.lineTo(ex+250*Math.cos(a),ey+250*Math.sin(a));}g.stroke();}
  // The ribs' swatch (BOOKING_HALL_RIB_UV), clear of the disc.
  g.fillStyle=GL.rib;g.fillRect(1544,16,136,184);
  g.fillStyle=GL.eyeRim;g.fillRect(1904,16,136,184);
