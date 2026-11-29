@@ -382,7 +382,7 @@ const sub3=(a:V3,b:V3):V3=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]];
 const cross3=(a:V3,b:V3):V3=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 const norm3=(a:V3):V3=>{const l=Math.hypot(...a)||1;return [a[0]/l,a[1]/l,a[2]/l];};
 /** A bar from a to b, w wide and h deep, its ends left open (they always butt into a chord or a column). */
-function bar(batch:Batch,a:V3,b:V3,w:number,h:number,color:Rgb,skip:readonly ('up'|'down')[]=[],kind:'I'|'rivet'|'flat'='I'):void{
+function bar(batch:Batch,a:V3,b:V3,w:number,h:number,color:Rgb,skip:readonly ('up'|'down')[]=[],kind:'I'|'rivet'|'flat'='I',uLength?:number):void{
  const d=norm3(sub3(b,a));let side=cross3([0,1,0],d);if(Math.hypot(...side)<1e-6)side=[1,0,0];side=norm3(side);const up=cross3(d,side);
  const at=(e:V3,sx:number,sy:number):V3=>[e[0]+side[0]*sx*w/2+up[0]*sy*h/2,e[1]+side[1]*sx*w/2+up[1]*sy*h/2,e[2]+side[2]*sx*w/2+up[2]*sy*h/2];
  const neg=(v:V3):V3=>[-v[0],-v[1],-v[2]];
@@ -392,17 +392,18 @@ function bar(batch:Batch,a:V3,b:V3,w:number,h:number,color:Rgb,skip:readonly ('u
  for(const [s0,t0,s1,t1,n]of [[1,-1,1,1,side],[-1,-1,-1,1,neg(side)],[-1,1,1,1,up],[-1,-1,1,-1,neg(up)]] as [number,number,number,number,V3][]){
   if(t0===1&&t1===1&&skip.includes('up')||t0===-1&&t1===-1&&skip.includes('down'))continue;
   const web=s0===s1,cls=kind==='flat'?WAVERLEY_W11_WEB_RIVETS.cls:web?U.web:kind==='rivet'&&t0===-1?U.rivet:U.flange,v=(p:number):number=>cls+U.span*(p+1)/2,[p0,p1]=web?[t0,t1]:[s0,s1];
-  batch.poly([at(a,s0,t0),at(b,s0,t0),at(b,s1,t1),at(a,s1,t1)],uvOn?[[0,v(p0)],[L,v(p0)],[L,v(p1)],[0,v(p1)]]:undefined,{facing:n,color:web&&batch===shaded?[color[0]*WAVERLEY_W7_MEMBERS.side,color[1]*WAVERLEY_W7_MEMBERS.side,color[2]*WAVERLEY_W7_MEMBERS.side]:color});
+  batch.poly([at(a,s0,t0),at(b,s0,t0),at(b,s1,t1),at(a,s1,t1)],uvOn?[[0,v(p0)],[uLength??L,v(p0)],[uLength??L,v(p1)],[0,v(p1)]]:undefined,{facing:n,color:web&&batch===shaded?[color[0]*WAVERLEY_W7_MEMBERS.side,color[1]*WAVERLEY_W7_MEMBERS.side,color[2]*WAVERLEY_W7_MEMBERS.side]:color});
  }
 }
 /** A Warren lattice girder from a to b (plan), its top at `top`: two chords and diagonals at 45 degrees. */
 export function latticeGirder(batch:Batch,a:Pt,b:Pt,top:number,depth:number,color:Rgb):void{
  const S=WAVERLEY_STRUCTURE,len=Math.hypot(b[0]-a[0],b[1]-a[1]);if(len<.5)return;
  const yt=top-S.chordDepth/2,yb=top-depth+S.chordDepth/2,p=(s:number,y:number):V3=>[a[0]+(b[0]-a[0])*s,y,a[1]+(b[1]-a[1])*s];
- bar(batch,p(0,yt),p(1,yt),S.chordWidth,S.chordDepth,color,[],'rivet');bar(batch,p(0,yb),p(1,yb),S.chordWidth,S.chordDepth,color,[],'rivet');
  // Square panels, each crossed by both diagonals, a vertical at every panel point (the doubled lattice of R-wv1-b3). The verticals sit
  // between the chords; the diagonals run chord face to chord face.
  const n=Math.max(1,Math.round(len/(depth-S.chordDepth))),yi=yt-S.chordDepth/2,yo=yb+S.chordDepth/2;
+ // Wave 12 (WAVERLEY_W12_RIVETS): the chords' u counts panels (n along the chord), so their rivet groups sit on the panel points.
+ bar(batch,p(0,yt),p(1,yt),S.chordWidth,S.chordDepth,color,[],'rivet',n);bar(batch,p(0,yb),p(1,yb),S.chordWidth,S.chordDepth,color,[],'rivet',n);
  // The flats are thin plates: their two broad faces only (their 0.08 m edges are left out, which halves the lattice's triangles).
  for(let i=0;i<n;i++){const s0=i/n,s1=(i+1)/n;bar(batch,p(s0,yo),p(s1,yi),S.latticeWidth,S.latticeDepth,color,['up','down'],'flat');bar(batch,p(s0,yi),p(s1,yo),S.latticeWidth*.8,S.latticeDepth,color,['up','down'],'flat');}
  // (The second set is narrower, so where the two cross no faces share a plane.)
@@ -951,7 +952,13 @@ export const WAVERLEY_W8_IRON_UV={web:2,flange:4,rivet:6,angle:8,span:.98,flange
 // Fix (w10 roof p2 score, defect 1: "the rivets read as oversized pale rings with dark centres, about a third of the chord's depth, so the
 // chords look like perforated plate", wv-roof-underside day): each head a small bright dot `dot` m in radius (a third of the ring's 0.045),
 // `lit` x the paint, with no dark core; wave 8's dark rivetRadius core is gone. Webs keep their row (shader only, no triangles).
-export const WAVERLEY_W10_RIVETS={dot:.015,lit:2,fade:[.03,.07] as const} as const;
+// Wave 12, S2 item 2 (station baseline 90b121cd, both scorers: "in wv-roof-underside, x 700-1218, y 20-340, the rivets are pale, sparse
+// beads; R-wv1-b3 shows small, dense, dark heads clustered at the gussets"): the heads on the chords' and webs' rows `lit` < 1 (a shadowed
+// dome, darker than the member by day and night alike, as the lattice flats' since wave 11), `dot` m in radius, `pitch` m apart, and only
+// within `group` m of a panel point (the gusset where the lattice meets the chord; a chord's u counts panels, latticeGirder, so the group
+// sits on every panel point whatever the girder's panel length; elsewhere u is metres and the groups fall every metre). ASSUMED, R-wv1-b3.
+export const WAVERLEY_W12_RIVETS={pitch:.06,dot:.012,lit:.4,group:.22} as const;
+export const WAVERLEY_W10_RIVETS={dot:WAVERLEY_W12_RIVETS.dot,lit:WAVERLEY_W12_RIVETS.lit,fade:[.03,.07] as const} as const;
 /** Wave 11, S2 item 2 (station baseline 50760dd3: "rivets show only as small dots on the chords, none on the webs"; R-wv1-b3 shows dotted
  *  rows down the lattice flats too): each lattice girder's flats (the diagonals, latticeGirder) carry UV class `cls` on their broad faces,
  *  and the ironwork's shader puts one row of rivet heads down the middle of each, `pitch` m apart, each head `dot` m in radius at `lit` x the
@@ -972,9 +979,10 @@ export const WAVERLEY_W10_BRACE={split:2,drop:.8,width:.1} as const;
 export function addIronProfile(material:THREE.MeshLambertMaterial):void{
  const before=material.onBeforeCompile,key=material.customProgramCacheKey(),U=WAVERLEY_W8_IRON_UV,f=(x:number)=>x.toFixed(4);
  // wave 10 (WAVERLEY_W10_RIVETS): `out` = a rivet head's tone `across` m off its row: a small bright dot, faded where a pixel is coarse
- const R=WAVERLEY_W10_RIVETS,rivet=(across:string,out:string,pitch:number=U.rivetPitch,dot:number=R.dot,lit:number=R.lit)=>`float ${out}Px = fwidth(vIronUv.x);
+ const R=WAVERLEY_W10_RIVETS,G=WAVERLEY_W12_RIVETS,rivet=(across:string,out:string,pitch:number=G.pitch,dot:number=R.dot,lit:number=R.lit,group=true)=>`float ${out}Px = fwidth(vIronUv.x);
     float ${out}R = length(vec2(abs(fract(vIronUv.x/${f(pitch)})-0.5)*${f(pitch)},${across}));
-    float ${out}Dot = 1.0-smoothstep(${f(dot)}-${out}Px,${f(dot)}+${out}Px,${out}R);
+    float ${out}Dot = 1.0-smoothstep(${f(dot)}-${out}Px,${f(dot)}+${out}Px,${out}R);${group?`
+    ${out}Dot *= 1.0-step(${f(G.group)},abs(fract(vIronUv.x+0.5)-0.5)); // wave 12: only round each panel point (WAVERLEY_W12_RIVETS)`:''}
     float ${out} = 1.0+${f(lit-1)}*${out}Dot*(1.0-smoothstep(${f(R.fade[0])},${f(R.fade[1])},${out}Px));`;
  material.onBeforeCompile=(shader,renderer)=>{
   before.call(material,shader,renderer);
@@ -1005,7 +1013,7 @@ if (vIronUv.y > 1.5) {
   } else if (ironCls > ${f(WAVERLEY_W11_WEB_RIVETS.cls-.5)}) {
     // wave 11 (WAVERLEY_W11_WEB_RIVETS): a lattice flat's face, one rivet row down its middle
     float flatAcross = abs(ironF-0.5)*${f(WAVERLEY_W11_WEB_RIVETS.width)};
-    ${rivet('flatAcross','flatRivetK',WAVERLEY_W11_WEB_RIVETS.pitch,WAVERLEY_W11_WEB_RIVETS.dot,WAVERLEY_W11_WEB_RIVETS.lit)}
+    ${rivet('flatAcross','flatRivetK',WAVERLEY_W11_WEB_RIVETS.pitch,WAVERLEY_W11_WEB_RIVETS.dot,WAVERLEY_W11_WEB_RIVETS.lit,false)}
     ironK = flatRivetK;
   } else if (ironCls > ${f(U.angle-.5)}) {
     float legLit = 1.0-smoothstep(${f(U.legEdge)}-ironW,${f(U.legEdge)}+ironW,ironF);
