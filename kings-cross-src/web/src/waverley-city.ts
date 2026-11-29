@@ -227,6 +227,7 @@ export const STACKS={skip:.3,across:[.6,1.5],above:[.55,1.4],shift:1.2,pots:.45,
  *  stands above its roof and is kept. Elevated parts (min_height) shelter nothing. Waverley only (Perth's style keeps its walls). ASSUMED
  *  tolerances. */
 export const PARTY_WALL={on:.05,over:.05} as const;
+const inside=([x,z]:Pt,r:readonly Pt[]):boolean=>{let y=false;for(let i=0,j=r.length-1;i<r.length;j=i++)if((r[i][1]>z)!==(r[j][1]>z)&&x<(r[j][0]-r[i][0])*(z-r[i][1])/(r[j][1]-r[i][1])+r[i][0])y=!y;return y;};
 export class PartyWalls {
  private cells=new Map<string,number[]>();
  private blocks:readonly {id:string;ring:readonly Pt[];eave:number}[];
@@ -236,9 +237,12 @@ export class PartyWalls {
    for(let cx=Math.floor(Math.min(...xs)/16);cx<=Math.floor(Math.max(...xs)/16);cx++)for(let cz=Math.floor(Math.min(...zs)/16);cz<=Math.floor(Math.max(...zs)/16);cz++){const k=`${cx},${cz}`;let a=this.cells.get(k);if(!a)this.cells.set(k,a=[]);a.push(i);}});
  }
  /** The highest eave of another block (not `id`) whose outline passes within PARTY_WALL.on of every plan point given, or -Infinity. */
- shelter(id:string,pts:readonly Pt[]):number{
+ shelter(id:string,pts:readonly Pt[],out?:Pt):number{
   let best=-Infinity;const [x,z]=pts[0];
+  // pass 3 (blind scorer: a church tower in the panorama lost its walls): only a neighbour across the wall shelters it, its outline
+  // holding a point `out` 0.3 m outside the wall; a building outline and its own OSM parts share edges from the same side
   for(const i of this.cells.get(`${Math.floor(x/16)},${Math.floor(z/16)}`)??[]){const b=this.blocks[i];if(b.id===id||b.eave<=best)continue;
+   if(out&&!inside(out,b.ring))continue;
    const on=(p:Pt)=>b.ring.some((a,j)=>{const c=b.ring[(j+1)%b.ring.length],dx=c[0]-a[0],dz=c[1]-a[1],t=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dz)/(dx*dx+dz*dz||1)));return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dz)<=PARTY_WALL.on;});
    if(pts.every(on))best=b.eave;}
   return best;
@@ -248,7 +252,8 @@ export class PartyWalls {
   const P=batch.positions,keep:number[]=[];let n=0;
   for(let t=from;t<batch.indices.length;t+=3){const v=[batch.indices[t],batch.indices[t+1],batch.indices[t+2]];
    const top=Math.max(...v.map(k=>P[k*3+1]));
-   if(this.shelter(id,v.map(k=>[P[k*3],P[k*3+2]] as Pt))>=top-PARTY_WALL.over){n++;continue;}
+   const N=batch.normals,nx=N[v[0]*3],nz=N[v[0]*3+2],nl=Math.hypot(nx,nz)||1,cx=(P[v[0]*3]+P[v[1]*3]+P[v[2]*3])/3,cz=(P[v[0]*3+2]+P[v[1]*3+2]+P[v[2]*3+2])/3;
+   if(this.shelter(id,v.map(k=>[P[k*3],P[k*3+2]] as Pt),[cx+nx/nl*.3,cz+nz/nl*.3])>=top-PARTY_WALL.over){n++;continue;}
    keep.push(...v);}
   batch.indices.length=from;batch.indices.push(...keep);
   return n;

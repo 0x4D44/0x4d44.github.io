@@ -90,9 +90,11 @@ test('W7 C6: Arthur\'s Seat\'s gorse is in bloom, a saturated gold against a cle
  assert.ok(sat(P.gorse)>.85&&P.gorse[0]>P.gorse[1],'gorse a saturated yellow-gold');assert.ok(sat(P.grass)>.6&&P.grass[1]>P.grass[0]*1.3,'grass a clean green');
 });
 
-test('W7 C3: West Princes Street Gardens\' mapped trees are mature limes and sycamores, most over 14 m (R-wv3-a)',()=>{
+// pass 3: pass 2's 12-20 m garden trees hid the Castle from Princes Street (C1 fell); this test, wave 7's own, now holds the reverse
+test('W7 C3: West Princes Street Gardens\' mapped trees are drawn rounded (Tree.garden) but no taller than the mapped species size, so the Castle stays in sight',()=>{
  const garden=trees.filter(t=>t.kind==='tree'&&pip(t.x,t.z,bankRing));assert.ok(garden.length>=20,`${garden.length} mapped garden trees`);
- const tall=garden.filter(t=>t.height>14).length;assert.ok(tall>=.6*garden.length,`${tall} of ${garden.length} over 14 m`);
+ assert.ok(garden.every(t=>t.garden),'every one in the rounded draw');
+ const tall=garden.filter(t=>t.height>14+1e-9).length;assert.equal(tall,0,`${tall} over 14 m`);
 });
 
 test('W7 C3 pass 2: the gardens\' near crowns are rounded (80 faces, 42 corners) in their own draw, and a tall narrow crown tapers',()=>{
@@ -116,4 +118,13 @@ test('W7 C5 pass 2: the stacks are irregular, some left out, some with pots (not
 
 test('W7 C2 pass 2: each gallery balustrade is pierced (dark openings) and has corner pinnacles',()=>{
  const W=C.SCOTT_GALLERY_WALK as {openings:number;pinnacle:number;out:number}|undefined;assert.ok(W&&W.openings>=4&&W.pinnacle>0&&W.out<.5);
+});
+
+test('W7 pass 3: a part sharing its building\'s outline from the same side keeps its walls (the panorama\'s floating spire); only a neighbour across a wall hides it',()=>{
+ const flat={heightAt:()=>0,rangeUnder:()=>({min:0,max:0,mean:0})},blk=(id:string,outer:[number,number][],height:number,tags:Record<string,string>)=>({id,outer,holes:[],height,minHeight:0,heightBasis:'OSM height',tags:{...tags,'roof:shape':'flat'},kind:'building' as const});
+ const hall=blk('way/9001',[[0,0],[10,0],[10,10],[0,10]],30,{building:'church'}),tower=blk('way/9002',[[0,0],[10,0],[10,4],[0,4]],20,{'building:part':'yes'});
+ const city=City.buildWaverleyCity({buildings:[hall,tower] as never},flat),a=city.group.getObjectByName('waverley-building-ashlar') as THREE.Mesh|undefined,w=city.group.getObjectByName('waverley-building-walls') as THREE.Mesh|undefined;
+ // the tower's south wall (z = 0, up to 20 m) is still drawn, in whichever wall batch holds it
+ let south=0;for(const m of [a,w]){if(!m)continue;const p=m.geometry.getAttribute('position'),ix=m.geometry.index!;for(let t=0;t<ix.count;t+=3){const v=[0,1,2].map(k=>ix.getX(t+k));if(v.every(k=>Math.abs(p.getZ(k))<1e-6)&&Math.max(...v.map(k=>p.getY(k)))<20.5&&Math.max(...v.map(k=>p.getY(k)))>19.5)south++;}}
+ assert.ok(south>=2,`${south} triangles of the tower's south wall`);city.dispose();
 });

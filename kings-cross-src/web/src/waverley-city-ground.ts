@@ -197,7 +197,9 @@ export const GARDEN_BANK={at:[-520,150] as Pt,step:8.5,minSlope:16,pathClear:4.5
 /** W7 C3 (R-wv3-a: the gardens' mapped specimen trees are mature limes and sycamores standing 15-20 m over the lawns, where TREE_SIZE.tree
  *  drew the castle view's near crowns 8-14 m): a broadleaved mapped tree untagged for height in West Princes Street Gardens' lawn ring is
  *  this tall. ASSUMED. */
-export const GARDEN_TREE:[number,number]=[12,20];
+/** Pass 3 (blind scorer, C1 down 7.5 to 7.0: a 12-20 m mapped tree on the lawn hid the Castle's west range and crag from Princes Street,
+ *  wv-castle-from-princes-st x 385-600): back to TREE_SIZE.tree's 8-14 m; the garden trees keep only their rounded crowns (GARDEN_CROWN). */
+export const GARDEN_TREE:[number,number]=[8,14];
 /** W7 C3 pass 2: the trees seen nearest from Princes Street, drawn with gardenCrownGeometry's rounded crowns in a draw of their own: West
  *  Princes Street Gardens' mapped broadleaves and the castle bank's trees `bankFrom` m and taller (the big crowns over the smaller ones). ASSUMED. */
 export const GARDEN_CROWN={bankFrom:15} as const;
