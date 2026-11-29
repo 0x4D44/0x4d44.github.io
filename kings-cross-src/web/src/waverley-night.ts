@@ -195,10 +195,13 @@ export const WAVERLEY_ROOF_GLOW_FLOOR = { reach: 16, level: .32 } as const;
 /** Wave 10: how far (m) the five North Bridge panes' strip's full-strength glow feathers to WAVERLEY_ROOF_NIGHT_GAIN (was 4, linear). ASSUMED. */
 export const WAVERLEY_ROOF_PANE_FEATHER = 10;
 /** Wave 11 (station baseline 50760dd3, S1 night: "the roof glow at x 560-1000, y 460-580 still forms separate spots. It should be an even
- *  fall-off along the bay"): the glazing seen from above takes the interior light averaged along the ridges (world z) over +-this many
- *  m (a triangle kernel, 7 taps), so the two pendant rows under a slope (about 11 m apart in z, MEASURED off platformLampHeads) read as one
- *  band falling off at its ends, not two pools. Off the five North Bridge panes' strip only (their glints keep the raw map). ASSUMED. */
+ *  fall-off along the bay"): along the ridges (world z) the glazing seen from above fills the gap between two lit stretches up to
+ *  +-this many m apart (three taps a side; each farther tap `TAPER` of the nearer), so the two pendant rows under a slope (about 11 m apart
+ *  in z, MEASURED off platformLampHeads) read as one band, while past the end rows the glass keeps its own fall-off and the pool cores
+ *  their strength (pass 2: a 7-tap average dimmed the cores and lit the dark glass past the rows, against the round 21/26/27 pins).
+ *  Off the five North Bridge panes' strip only (their glints keep the raw map). ASSUMED. */
 export const WAVERLEY_ROOF_BAY_SPREAD = 9;
+export const WAVERLEY_ROOF_BAY_TAPER = .9;
 /** Wave 10: the north edge (z, m) of the five North Bridge panes' full-strength core: the last pane's far bar (pane [39, 14] ends at 9.0). MEASURED from NORTH_BRIDGE_PANES and the 0.6 m tile. */
 export const WAVERLEY_ROOF_PANE_CORE_Z = 9;
 export const WAVERLEY_ROOF_NIGHT_GAIN = .1; // pass 3b: at 0.4 the near slopes still measured ~193,188,112; the five North Bridge panes' strip keeps full strength (shader)
@@ -495,13 +498,16 @@ if (abs(vStationLampNormal.x) > 0.10 && uStationLampSnow < 1.0) {
   diffuseColor.rgb *= barShade;
   totalEmissiveRadiance *= barShade;
 #endif
-  // Wave 11 (WAVERLEY_ROOF_BAY_SPREAD): the light along the bay (world z, along the ridges) averaged over a triangle kernel, so the
-  // pendant rows' pools merge into one even fall-off; the five North Bridge panes' strip keeps its own sample.
+  // Wave 11 (WAVERLEY_ROOF_BAY_SPREAD): the gaps along the bay (world z, along the ridges) between two lit stretches are filled, a closing:
+  // the light is at least the lesser of the brightest tap on either side (each tap at WAVERLEY_ROOF_BAY_TAPER of the last), so the pendant
+  // rows' pools merge into one band while past the last row, with nothing on that side, the glass keeps its own fall-off. Pool cores
+  // keep their light; the five North Bridge panes' strip keeps its own sample.
   float interiorLight = texture2D(uWaverleyRoofLight,roofLightUv).r;
   vec2 roofBayOff = max(vec2(88.8,4.2)-vStationLampWorld.xz,vStationLampWorld.xz-vec2(96.0,${WAVERLEY_ROOF_PANE_CORE_Z.toFixed(1)}));
   float roofBayShare = smoothstep(2.0,6.0,length(max(roofBayOff,vec2(0.0))));
-  float roofBayLight = ${[-3,-2,-1,0,1,2,3].map(k=>`${(4-Math.abs(k)).toFixed(1)}*texture2D(uWaverleyRoofLight,roofLightUv+vec2(0.0,${(k*WAVERLEY_ROOF_BAY_SPREAD/3).toFixed(3)}*uWaverleyRoofRect.w)).r`).join('\n    +')};
-  interiorLight = mix(interiorLight,roofBayLight/16.0,roofBayShare);
+${[-1,1].map(sg=>{const t=[1,2,3].map(k=>`${(WAVERLEY_ROOF_BAY_TAPER**(k-1)).toFixed(3)}*texture2D(uWaverleyRoofLight,roofLightUv+vec2(0.0,${(sg*k*WAVERLEY_ROOF_BAY_SPREAD/3).toFixed(3)}*uWaverleyRoofRect.w)).r`);
+  return `  float roofBay${sg<0?'Back':'Ahead'} = max(max(${t[0]},${t[1]}),${t[2]});`;}).join('\n')}
+  interiorLight = max(interiorLight,roofBayShare*min(roofBayBack,roofBayAhead));
   float pendantGlint = 0.08*smoothstep(0.57,0.92,interiorLight); // wave 7: 0.20 -> 0.08, no hot cream core over each pendant
   vec3 paneLight = vec3(0.93,0.99,1.0)*(0.022+0.32*interiorLight+pendantGlint);
   // Warm the slopes over the pendant rows. Midtones have more headroom

@@ -63,15 +63,17 @@ test('W11 S1 night: the glazing from above takes the light averaged along the ba
   const t=compile(top.material),u=t.uniforms as Record<string,THREE.IUniform>,map=u.uWaverleyRoofLight!.value as THREE.DataTexture,rect=u.uWaverleyRoofRect!.value as THREE.Vector4;
   const {data:cells,width,height}=map.image as {data:Uint8Array;width:number;height:number};
   const raw=(x:number,z:number)=>cells[Math.max(0,Math.min(height-1,Math.floor(z-rect.y)))*width+Math.floor(x-rect.x)]!/255;
-  const S=night.WAVERLEY_ROOF_BAY_SPREAD,bay=(x:number,z:number)=>[-3,-2,-1,0,1,2,3].reduce((a,k)=>a+(4-Math.abs(k))*raw(x,z+k*S/3),0)/16;
-  // Raw, the gap between the pools is well under them; along the bay it is within a fifth of them, and the band still falls off at its ends.
+  const S=night.WAVERLEY_ROOF_BAY_SPREAD,P=night.WAVERLEY_ROOF_BAY_TAPER,side=(x:number,z:number,sg:number)=>Math.max(...[1,2,3].map(k=>P**(k-1)*raw(x,z+sg*k*S/3)));
+  const bay=(x:number,z:number)=>Math.max(raw(x,z),Math.min(side(x,z,-1),side(x,z,1)));
+  // Raw, the gap between the pools is well under them; along the bay it is within a fifth of them, the cores keep their light, and past
+  // the rows the glass keeps its own fall-off.
   assert.ok(raw(60,25.5)<.6*raw(60,20),`raw: gap ${raw(60,25.5)} against pool ${raw(60,20)}`);
   assert.ok(bay(60,25.5)>.8*bay(60,20),`along the bay: gap ${bay(60,25.5)} against pool ${bay(60,20)}`);
-  assert.ok(bay(60,45)<.3*bay(60,25.5),'falling off past the rows');
+  assert.equal(bay(60,20),raw(60,20),'the core');for(const z of [40,45,50])assert.equal(bay(60,z),raw(60,z),`past the rows at z ${z}`);
   const src=t.fragmentShader.split('// waverley-roof-transmission-begin')[1]!;
-  assert.equal(src.split('texture2D(uWaverleyRoofLight').length-1,8,'the raw sample and seven along the bay');
+  assert.equal(src.split('texture2D(uWaverleyRoofLight').length-1,7,'the raw sample and three each side along the bay');
   assert.match(src,new RegExp(`roofLightUv\\+vec2\\(0\\.0,${S.toFixed(3)}\\*uWaverleyRoofRect\\.w\\)`),'reaching the spread along z');
-  assert.match(src,/interiorLight = mix\(interiorLight,roofBayLight\/16\.0,roofBayShare\);/);
+  assert.match(src,/interiorLight = max\(interiorLight,roofBayShare\*min\(roofBayBack,roofBayAhead\)\);/);
  }finally{glow.dispose();}
 });
 
