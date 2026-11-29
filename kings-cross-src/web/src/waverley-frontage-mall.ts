@@ -1,33 +1,55 @@
 // W2 frontage: Princes Mall (Waverley Market), OSM relation/1113940 (building=retail, layer -1; ODbL), its outline and six inner rings unchanged.
 // The mall is sunk below Princes Street with its roof a public terrace at street level: the glazed roof, the lawn and the curved glass
 // canopy over the Waverley Bridge entrance are in R-wv1-a3 (wv1-a3-roof-from-scott-monument-2015.jpg) and R-wv2-b3 (the canopy).
-// ASSUMED: the terrace level (the unwarped DTM at the outline's northmost corner, on Princes Street), the extents of the glazed roof
-// (the outline's north-east half) and of the lawn, the 6 m glazing module, the cladding tones and the canopy's 6 m reach and fall.
+// MEASURED (wave 6): the terrace level, the unwarped DTM at the outline's northmost corner on Princes Street (15.96 m in the scene's
+// frame), against the Scottish Government LiDAR Phase V 0.5 m DSM (OGLv3; tiles NT27SE/NT27SW, waverley-city-heights.ts): sampled on a
+// 4 m lattice over the outline the open terrace reads 15.4-16.3 m and the glazed areas 17.0-17.2 m (DSM less the DTM-to-scene offset,
+// 50.9 m at that corner), so the terrace is at street level as drawn and the glazing stands only 1.1-1.3 m over it.
+// ASSUMED: the extents of the glazed roof (the outline's north-east half) and of the lawn, the 6 m glazing module, the cladding tones
+// and the canopy's 6 m reach and fall.
 import type {Pt} from '../../core/geo.ts';
 import type {Batch,Rgb,V3} from './materials.ts';
 import {rgb} from './materials.ts';
 import {fillSurface} from './waverley-mesh.ts';
 import {ccw,obox,ringArea,unit,wallBox} from './waverley-frontage-mesh.ts';
 
-export const MALL_COLOURS={cladding:0xa8a397,band:0x39434a,paving:0xb9b4aa,glass:0xa9c0bb,glassShade:0x8ea7a3,frame:0x55605f,lawn:0x67913f,kerb:0x8c877d,canopy:0xb8d0cc,
- /** wave 4 (R-wv1-a3): the terrace's pavilions, a row of small painted huts and a white marquee (ASSUMED tones; no sign or brand) */
+export const MALL_COLOURS={cladding:0xb5ab98,band:0x39434a,coping:0xcfc8b8,post:0x8a9296,paving:0xb9b4aa,glass:0xa9c0bb,glassShade:0x8ea7a3,frame:0x55605f,lawn:0x67913f,kerb:0x8c877d,canopy:0xb8d0cc,
+ /** wave 4 (R-wv1-a3): the terrace's pavilions. SOURCED: R-wv1-a3 (Scott Monument, 2015) shows a row of small painted beach huts in
+  *  blue, yellow, red, green and white down the lawn's west side and a white marquee beside them, a summer installation on the terrace
+  *  that year; drawn as the photo shows them (ASSUMED tones and sizes; no sign or brand) */
  huts:[0x4f7fb0,0xd9b445,0xb5483e,0x5f9a58,0x3f8f9a,0xe0dcd0] as const,hutRoof:0x5b5f63,marquee:0xeeece6} as const;
-/** The glazed roof: a hipped glass pyramid over the largest clear rectangle of the glazed area (R-wv1-a3). ASSUMED: 0.6 m kerb, 3.2 m rise, 1.5 m bars. */
-export const MALL_ROOF={kerb:.6,rise:3.2,bar:1.5,cell:6} as const;
+/** The glazed roof: a low hipped glass roof over the largest clear rectangle of the glazed area (R-wv1-a3). Wave 6: MEASURED, its top
+ *  1.3 m over the terrace (the LiDAR DSM over the glazed areas, above; it stood 3.8 m, a pyramid the terrace does not have); ASSUMED:
+ *  the 0.4 m kerb and 0.9 m rise that make it, and the 1.5 m bars. */
+export const MALL_ROOF={kerb:.4,rise:.9,bar:1.5,cell:6} as const;
+/** Wave 6 (R-wv1-a3): the terrace's edge, a stone coping and a balustrade of steel posts and rail, so the lawn, huts and rooflight
+ *  show over it, not a solid parapet (it read as a slab); and no dark band under it (R-wv1-a3 shows the clad wall running up to the
+ *  coping). ASSUMED: the coping 0.35 m under to 0.25 m over the terrace, the glass to 1.1 m, posts every 3 m. */
+export const MALL_EDGE={coping:[-.35,.25] as const,glass:1.1,post:3} as const;
 const C=(h:number):Rgb=>rgb(h);
 const inRing=(x:number,z:number,p:readonly Pt[])=>{let yes=false;for(let i=0,j=p.length-1;i<p.length;j=i++)if((p[i][1]>z)!==(p[j][1]>z)&&x<(p[j][0]-p[i][0])*(z-p[i][1])/(p[j][1]-p[i][1])+p[i][0])yes=!yes;return yes;};
 
 export interface MallInput {ring:Pt[];holes:Pt[][];roof:number;foot:number}
-/** The mall: clad walls from the lowest ground to the terrace, a dark glazed band under the terrace edge, the terrace, rooflights, lawn and canopy. */
+/** The mall: clad walls from the lowest ground to the terrace, its coping and balustrade, the terrace, rooflights, lawn and canopy. */
 export function princesMall(b:Batch,input:MallInput){
- const {roof,foot}=input,outer=ccw(input.ring);
+ const {roof,foot}=input,outer=ccw(input.ring),edge={rail:0,posts:0};
  // the outer walls only: the inner rings are city blocks standing in the terrace, which draw their own walls
  for(const r of [outer])for(let i=0;i<r.length;i++){
   const a=r[i],c=r[(i+1)%r.length],len=Math.hypot(c[0]-a[0],c[1]-a[1]);if(len<1e-6)continue;
   const n:V3=[(c[1]-a[1])/len,0,-(c[0]-a[0])/len];
-  b.poly([[a[0],foot,a[1]],[c[0],foot,c[1]],[c[0],roof-2.6,c[1]],[a[0],roof-2.6,a[1]]],undefined,{normal:n,color:C(MALL_COLOURS.cladding)});
-  b.poly([[a[0],roof-2.6,a[1]],[c[0],roof-2.6,c[1]],[c[0],roof-.6,c[1]],[a[0],roof-.6,a[1]]],undefined,{normal:n,color:C(MALL_COLOURS.band)});
-  b.poly([[a[0],roof-.6,a[1]],[c[0],roof-.6,c[1]],[c[0],roof+1.0,c[1]],[a[0],roof+1.0,a[1]]],undefined,{normal:n,color:C(MALL_COLOURS.cladding)});// terrace balustrade wall
+  const [k0,k1]=MALL_EDGE.coping,o=.12,out=(p:Pt,y:number):V3=>[p[0]+n[0]*o,y,p[1]+n[2]*o];
+  b.poly([[a[0],foot,a[1]],[c[0],foot,c[1]],[c[0],roof+k0,c[1]],[a[0],roof+k0,a[1]]],undefined,{normal:n,color:C(MALL_COLOURS.cladding)});
+  // wave 6: the coping, standing 0.12 m proud, its top and underside closed
+  b.poly([out(a,roof+k0),out(c,roof+k0),out(c,roof+k1),out(a,roof+k1)],undefined,{normal:n,color:C(MALL_COLOURS.coping)});
+  b.poly([[a[0],roof+k1,a[1]],out(a,roof+k1),out(c,roof+k1),[c[0],roof+k1,c[1]]],undefined,{facing:[0,1,0],color:C(MALL_COLOURS.coping)});
+  b.poly([[a[0],roof+k0,a[1]],[c[0],roof+k0,c[1]],out(c,roof+k0),out(a,roof+k0)],undefined,{facing:[0,-1,0],color:C(MALL_COLOURS.band)});
+  // the balustrade on the coping: a steel top rail on posts every MALL_EDGE.post m; its frameless glass is not drawn (at the frozen views'
+  // 100-150 m it is invisible in the photos, and in the steps' glass mesh it would break that mesh's cover-only rule)
+  const gy=roof+MALL_EDGE.glass;
+  const along=unit([c[0]-a[0],0,c[1]-a[1]]),steel=C(MALL_COLOURS.post);
+  obox(b,[(a[0]+c[0])/2,gy,(a[1]+c[1])/2],along,[0,1,0],n,[len/2,.03,.03],steel);edge.rail+=len;
+  for(let k=0,m=Math.max(1,Math.round(len/MALL_EDGE.post));k<m;k++){const t=(k+.5)/m;
+   obox(b,[a[0]+(c[0]-a[0])*t,(roof+k1+gy)/2,a[1]+(c[1]-a[1])*t],along,[0,1,0],n,[.03,(gy-roof-k1)/2,.03],steel);edge.posts++;}
  }
  // the terrace, then the rooflights and the lawn standing on it
  const start=b.count,paving=C(MALL_COLOURS.paving);fillSurface(b,input.ring,input.holes,()=>roof);
@@ -98,5 +120,5 @@ export function princesMall(b:Batch,input:MallInput){
   let prev:Pt=base,py=roof-2.4;
   for(let j=1;j<=6;j++){const d=j,y=roof-2.4-.04*d*d,p:Pt=[base[0]+out[0]*d,base[1]+out[2]*d];wallBox(b,prev,p,Math.min(py,y)-.03,Math.max(py,y)+.03,.5,C(MALL_COLOURS.canopy));prev=p;py=y;}
  }
- return {lights,roof,pyramid,pavilions};
+ return {lights,roof,pyramid,pavilions,edge};
 }

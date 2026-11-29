@@ -52,7 +52,7 @@ export function buildWaverleyFrontage(ground:Pick<Terrain,'heightAt'|'rangeUnder
  const waverley=waverleyBridge(paint,{ring:wb,deck:wbDeck,columns:extra.waverleyBridgeColumns,ground:(x,z)=>ground.heightAt(x,z)});
  const mallRing=ringOf(extra.princesMall.ring),mallNorth=[...mallRing].sort((a,b)=>a[1]-b[1])[0];
  const mall=princesMall(paint,{ring:mallRing,holes:extra.princesMall.holes.map(ringOf),roof:contextTerrain.heightAt(...mallNorth),foot:uncut.rangeUnder(mallRing,4).min-.15});
- const stepsWall=new Batch({colored:true}),steps=waverleySteps(paint,glass,{ring:ringOf(extra.waverleySteps.ring),ground,mall:mallRing,mallRoof:mall.roof,plan:stepsPlan},stepsWall);
+ const stepsWall=new Batch({colored:true}),steps=waverleySteps(paint,glass,{ring:ringOf(extra.waverleySteps.ring),ground,mall:mallRing,mallRoof:mall.roof,plan:stepsPlan,hotel:[ringOf(extra.balmoralBody.ring),ringOf(data.balmoral.ring)]},stepsWall);
  // the Balmoral: P is the street at the tower's north corner, the body stands on the lowest ground under its outline (as the city's blocks do)
  const tr=ringOf(data.balmoral.ring),body=ringOf(extra.balmoralBody.ring),northCorner=[...tr].sort((a,b)=>a[1]-b[1])[0],P=ground.heightAt(...northCorner);
  const input={towerRing:tr,bodyRing:body,P,foot:uncut.rangeUnder(body,4).min-.15};
