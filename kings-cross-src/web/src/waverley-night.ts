@@ -214,12 +214,20 @@ export const WAVERLEY_ROOF_POOL_WHITE = [1, .8, .52] as const;
  *  y 555-585; "make each bay's glow an even band to the right edge"). MEASURED by projecting the frozen camera: those are the slopes past
  *  the last pendant rows (x 90 and 102 at z 16.5 / 13.3 toward the central block, and z 24 toward the arcade), where the map fell to its
  *  own fall-off. Past a column's outermost lit cell (`cut` of the column's peak) the map holds that cell's light along the bay (world z)
- *  for `tail` m, then feathers to its own over `feather` m: monotone outward, so the bay closing still finds no light past the rows to fill,
- *  and between the rows the map is unchanged. The map only feeds the night program; the day shader is untouched. ASSUMED lengths and cut
- *  (the concourse light reaches the glazing to the roof's ends; no source places it). */
-export const WAVERLEY_ROOF_BAY_HOLD = { cut: .6, tail: 20, feather: 6 } as const;
+ *  for `tail` m, then feathers to its own over `feather` m, wherever the cell is under the roof (the footprint the station hands over,
+ *  `roofFootprint`: the glass outside it, or over the central block's well, is never drawn, and without a footprint nothing is held):
+ *  monotone outward, so the bay closing still finds no light past the rows to fill, and between the rows the map is unchanged. The map
+ *  only feeds the night program; the day shader is untouched. ASSUMED lengths and cut (the concourse light reaches the glazing to the
+ *  roof's ends; no source places it). Pass 2 (p1 capture: at a cut of 0.6 the held upper slope read 49-56 sRGB, under the 60-80 asked): 0.75. */
+export const WAVERLEY_ROOF_BAY_HOLD = { cut: .75, tail: 20, feather: 6 } as const;
+const inRing = (x: number, z: number, r: readonly (readonly [number, number])[]) => {
+  let yes = false;
+  for (let i = 0, j = r.length-1; i < r.length; j = i++) if ((r[i]![1] > z) !== (r[j]![1] > z) && x < (r[j]![0]-r[i]![0])*(z-r[i]![1])/(r[j]![1]-r[i]![1])+r[i]![0]) yes = !yes;
+  return yes;
+};
 /** Diffuse transmission seen from above the existing enclosed pendant rows. */
-function roofLightMap(heads: readonly number[]) {
+type RoofFootprint = { outer: readonly (readonly [number, number])[]; holes: readonly (readonly (readonly [number, number])[])[] };
+function roofLightMap(heads: readonly number[], footprint?: RoofFootprint) {
   const reach = WAVERLEY_ROOF_POOL_REACH, floor = WAVERLEY_ROOF_GLOW_FLOOR, hold = WAVERLEY_ROOF_BAY_HOLD;
   const lamps: THREE.Vector2[] = [];
   for (let i = 0; i < heads.length; i += 3) lamps.push(new THREE.Vector2(heads[i],heads[i+2]));
@@ -250,7 +258,8 @@ function roofLightMap(heads: readonly number[]) {
     }
   }
   // Wave 13 (WAVERLEY_ROOF_BAY_HOLD): each column's light held along the bay past its outermost lit cell, both ways.
-  for (let x = 0; x < width; x++) {
+  const underRoof = (x: number, z: number) => !!footprint && inRing(x0+x+.5,z0+z+.5,footprint.outer) && !footprint.holes.some(h => inRing(x0+x+.5,z0+z+.5,h));
+  for (let x = 0; x < width && footprint; x++) {
     let peak = 0;
     for (let z = 0; z < depth; z++) peak = Math.max(peak,cells[z*width+x]!);
     if (!peak) continue;
@@ -262,7 +271,7 @@ function roofLightMap(heads: readonly number[]) {
         const z = edge+step*d;
         if (z < 0 || z >= depth) break;
         const k = d <= hold.tail ? 1 : 1-(d-hold.tail)/hold.feather, i = z*width+x;
-        cells[i] = Math.max(cells[i]!,Math.round(held*k));
+        if (underRoof(x,z)) cells[i] = Math.max(cells[i]!,Math.round(held*k));
       }
     }
   }
@@ -508,7 +517,7 @@ reflectedLight.directDiffuse *= mix(1.0,0.45,uStationLampLevel);
   };
   const roof = scene.getObjectByName('waverley-roof');
   const heads = roof?.userData.platformLampHeads as number[] | undefined;
-  const roofLight = heads?.length ? roofLightMap(heads) : undefined;
+  const roofLight = heads?.length ? roofLightMap(heads, roof?.userData.roofFootprint as RoofFootprint | undefined) : undefined;
   if (roofLight) undo.push(() => roofLight.map.dispose());
   // The top cassettes use the same geometry and map in both programs. Only
   // the glazed slopes above the interior acquire the transmitted light.
