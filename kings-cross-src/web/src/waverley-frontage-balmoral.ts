@@ -31,7 +31,7 @@ export const BALMORAL_LEVELS={
  // wave 6: the lowest cope, 2.9 m lower again (see mansard); the stacks stand at three heights up to 0.9 m over it, with taller cans
  bay:4.2,// window bay, R-wv2-a2 (about 17 bays along Princes Street)
  below:18,// the facade texture's reach below P: the station side falls ~16 m to the platforms (OSM ground, DTM)
- tower:{shaft:39.6,corbel:41,stage:47.6,dial:45,turret:48.6,turretCap:50.3,gable:48.2,lantern:[47.6,52.6],cornice:52.6,dome:56.35,top:58,flag:61.5},// top: HES 58 m
+ tower:{shaft:39.6,corbel:41,stage:47.6,dial:45,turret:48.6,turretCap:50.95,gable:48.2,lantern:[47.6,52.6],cornice:52.6,dome:56.35,top:58,flag:61.5},// top: HES 58 m
  // wave 7 (F2, the frontage baseline: from wv-balmoral-east-end the sight line over the near clock gable meets the axis at about P+53,
  // so the bell's wide lower half sat under it and only the lantern and neck showed; R-wv2-a has a dominant bell, the scorer asks for a
  // taller drum): the drum 5 m (was 4.4), so the bell stands from P+52.6, 3.75 m tall (was 3.6) on a 2.75 m shoulder (was 2.6), its
@@ -65,7 +65,11 @@ export const BALMORAL_LEVELS={
 // wave 7 (F6, F1: from the Mound the shaded west face read grey-brown, like brick, (54,47,42) against R-wv2-b's sunlit (162,145,93),
 // whose honey is yellower than ours): the walling a little yellower and lighter, still darker than the old salmon; pass 2: 0xb49860 read
 // mustard from Princes Street, so less saturated (ASSUMED)
-export const BALMORAL_COLOURS={stone:0xb2966c,cornice:0xd8c8a8,slate:0x4a4e53,lead:0x8e9193,pane:0x262b32,surround:0xd2c2a2} as const;
+// wave 8 (F6, the frontage baseline 8b85c035: one saturated mustard-buff, no weathering; R-wv2-b MEASURED in memory: the sunlit west face
+// about (160,139,118), the north face (144,129,113), saturation ~0.25 against our rendered (111,89,59), ~0.47): a weathered grey-buff
+// walling, g/r 0.89 and b/r 0.77 (the noon key warms it back to the photo's ratios), a little darker than the dressings' pale grey
+// freestone (ASSUMED values tuned to those ratios; the dressings 0xd8c8a8 -> 0xd6ccb8, the surround with them)
+export const BALMORAL_COLOURS={stone:0xa08e7b,cornice:0xd6ccb8,slate:0x4a4e53,lead:0x8e9193,pane:0x262b32,surround:0xcfc4ae} as const;
 
 /** The tower's own frame: corners of OSM way/313744197 (a rectangle to 0.1 m), `along` Princes Street, `back` into the hotel. */
 export function towerFrame(ring:readonly Pt[]){
@@ -92,7 +96,8 @@ function ashlarCanvas(w:number,h:number,paint:(g:CanvasRenderingContext2D)=>void
 }
 // wave 6 (F6: the stone read as one flat tone; R-wv2-a2, R-wv2-b): the dressings (frames, heads, sills, bands) a paler, greyer freestone
 // against the warmer walling, so they separate at the frozen views' distance (ASSUMED values; the walling and its mean unchanged)
-const STONE='#b2966c',LIGHT='#ddd3bd',SHADE='#5e4e40',GLASS='#262b32',FRAME='#e6dcc6',SOOT='rgba(52,42,32,';
+// wave 8 (F6): the walling from BALMORAL_COLOURS, the dressings a cooler pale freestone, the soot a cold grey-brown (ASSUMED)
+const STONE=`#${BALMORAL_COLOURS.stone.toString(16).padStart(6,'0')}`,LIGHT='#dcd4c4',SHADE='#4e463e',GLASS='#262b32',FRAME='#e4ddcf',SOOT='rgba(44,40,36,';
 /** The frozen wv-waverley-bridge-mound eye (MEASURED fit to R-wv2-b, tools/tests/frozen-waverley-cameras.json) and the roofline rule
  *  under the tower from it (balmoralBody): ASSUMED, read off R-wv2-b. The radius is the tower's half-diagonal (8.5 m) plus a metre. */
 export const MOUND_EYE=[-296.39,8.62,122.87] as const,MOUND_TOWER_RADIUS=9.5,MOUND_SHAFT_CLEAR=.6;
@@ -136,6 +141,14 @@ export function balmoralFacadeTexture():THREE.CanvasTexture|null{
   for(const y0 of [8.2,12.0,15.6,19.2]){const w=g.createLinearGradient(0,Y(y0),0,Y(y0-1.8));w.addColorStop(0,SOOT+'.26)');w.addColorStop(1,SOOT+'0)');g.fillStyle=w;g.fillRect(0,Y(y0),W,Y(y0-1.8)-Y(y0));}
   // soot under the main cornice, fading over two metres
   const soot=g.createLinearGradient(0,Y(23.6),0,Y(21.4));soot.addColorStop(0,'rgba(40,34,28,.4)');soot.addColorStop(1,'rgba(40,34,28,0)');g.fillStyle=soot;g.fillRect(0,Y(23.6),W,Y(21.4)-Y(23.6));
+  // wave 8 (F6, R-wv2-a2, R-wv2-b: the stone soot-streaked, not a clean tone): rain-washed streaks run down from under each projecting band
+  // and the cornice, narrow and of uneven length and weight, at fixed pseudo-random places in the pier between the windows and beside
+  // them (never a full-height stripe at the bay edge: wave 7 found those read as dark piers); and a grey film over the upper storeys,
+  // heaviest under the cornice, so the dressings stand pale against a darker, sooted walling (ASSUMED weights and lengths)
+  {let k=11;const r=()=>{k=(k*48271)%2147483647;return k/2147483647;};
+   for(const y0 of [23.6,19.2,15.6,12.0,8.2])for(let i=0;i<5;i++){const x=[.15,.55,3.3,3.75,4.0][i]!+(r()-.5)*.25,w=.08+.16*r(),len=1.2+2.6*r(),a=.16+.2*r();
+    const st=g.createLinearGradient(0,Y(y0),0,Y(y0-len));st.addColorStop(0,SOOT+a.toFixed(2)+')');st.addColorStop(1,SOOT+'0)');g.fillStyle=st;g.fillRect(x*kx,Y(y0),w*kx,Y(y0-len)-Y(y0));}
+   const film=g.createLinearGradient(0,Y(23.6),0,Y(9));film.addColorStop(0,'rgba(60,56,52,.22)');film.addColorStop(1,'rgba(60,56,52,0)');g.fillStyle=film;g.fillRect(0,Y(23.6),W,Y(9)-Y(23.6));}
   // below the street, on the station side: plain storeys of 3.6 m
   for(let m=-L.below+1;m<-1;m+=3.6)win(L.bay/2,m,1.3,2.0);
   win(L.bay/2,.6,2.4,3.7,true);// ground floor: tall round-headed openings (R-wv2-a2)
@@ -208,6 +221,9 @@ export function balmoralTower(b:BalmoralBatches,input:BalmoralInput,dialRadius:n
  }
  // corner turrets: octagonal, on the corners, ogee caps (HES "polygonal turrets and ogee crown spires")
  for(const [s,t]of [[-1,-1],[1,-1],[1,1],[-1,1]]){
+  // wave 8 (F2, frontage baseline 8b85c035: the corner turrets read as small grey domes; R-wv2-a: polygonal turrets under tall ogee caps):
+  // the cap 2.35 m tall (was 1.7) to P+turretCap, a longer waist and neck, its point still a metre under the bell's cornice; the shaft
+  // stays 0.85 m so the near one keeps clear of the sight line to the crown (ASSUMED, R-wv2-a, R-wv2-b)
   const p=at(s*(half[0]-.3),t*(half[1]-.3),0),r=.85;// wave 5: 0.3 m in; wave 7: 0.85 m (see BALMORAL_LEVELS)
   prism(b.paint,p[0],p[2],r,P+T.shaft,P+T.turret,8,stone,Math.PI/8,false);
   // wave 6 (F2, HES "polygonal turrets"; R-wv2-a, R-wv2-b): bartizans, not posts. Each is carried on a corbelled cone of three stepped
@@ -224,7 +240,7 @@ export function balmoralTower(b:BalmoralBatches,input:BalmoralInput,dialRadius:n
   // wave 6 (F2): an ogee that reads as one: a convex bulb swelling past the turret's face, a concave waist to a slim neck and a ball under
   // the point (it was a short cone at the frozen views' distance; ASSUMED profile, same height)
   // wave 7: the bulb swells 0.3 m past the turret's face and the waist runs longer (ASSUMED)
-  revolve(b.paint,p[0],p[2],[[0,y],[r+.08,y],[r+.08,y+.1],[r+.3,y+.3],[r+.26,y+.6],[r-.1,y+.95],[.42,P+T.turretCap-.3],[.19,P+T.turretCap],[.13,P+T.turretCap+.1],[.17,P+T.turretCap+.2],[.1,P+T.turretCap+.3],[0,P+T.turretCap+.6]],8,lead,Math.PI/8);
+  revolve(b.paint,p[0],p[2],[[0,y],[r+.08,y],[r+.08,y+.1],[r+.3,y+.3],[r+.28,y+.75],[r-.05,y+1.2],[.5,P+T.turretCap-.5],[.22,P+T.turretCap-.1],[.15,P+T.turretCap],[.13,P+T.turretCap+.1],[.17,P+T.turretCap+.2],[.1,P+T.turretCap+.3],[0,P+T.turretCap+.6]],8,lead,Math.PI/8);
  }
  // the roof behind the gables and the octagonal lantern on it; wave 5: lead, not the batch's bare white (it read as a pale slab under the drum
  // from the Mound)

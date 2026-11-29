@@ -580,7 +580,9 @@ test('wave 4 (F4 from the Mound, R-wv2-b; HES LB30270): 7-column support lines o
  // each column is octagonal: at mid-height eight distinct facet corners round its centre, none of them a square box's four
  for(const c of wb.columns as {x:number;z:number;bottom:number;top:number}[]){
   const angles=new Set<string>();
-  for(let i=0;i<p.count;i++){const dx=p.getX(i)-c.x,dz=p.getZ(i)-c.z,r=Math.hypot(dx,dz);if(r>.15&&r<.32&&p.getY(i)>c.bottom+.9&&p.getY(i)<c.top-.42)angles.add(((Math.atan2(dz,dx)+2*Math.PI)%(2*Math.PI)).toFixed(2));}
+  // re-pinned wave 8 (F4, frontage baseline 8b85c035: the columns read as heavy clusters from the Mound; R-wv2-b): the shafts slimmed to
+  // 0.12-0.15 m to the facets and a line's rear columns to 0.6 of that, so the facet corners are sought from 0.07 m (was 0.15); still eight
+  for(let i=0;i<p.count;i++){const dx=p.getX(i)-c.x,dz=p.getZ(i)-c.z,r=Math.hypot(dx,dz);if(r>.07&&r<.32&&p.getY(i)>c.bottom+.9&&p.getY(i)<c.top-.42)angles.add(((Math.atan2(dz,dx)+2*Math.PI)%(2*Math.PI)).toFixed(2));}
   assert.ok(angles.size>=8,`column at ${c.x.toFixed(1)},${c.z.toFixed(1)}: ${angles.size} facet corners on its shaft`);
  }
  // the girder band and the dark soffit along the whole bridge, both sides
