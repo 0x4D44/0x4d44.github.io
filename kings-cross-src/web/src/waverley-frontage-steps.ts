@@ -69,6 +69,8 @@ export const ESC_FLAT=.4;
  *  skirts are in sight; at the stair's line (34 degrees, starting at the riser) they were edge-on. ASSUMED: one level step (0.4 m, at least one step's going), 30
  *  degrees (the usual escalator pitch). */
 export const ESC_HEAD=1,ESC_PITCH=30;
+/** wave 5 pass 2c: the indicator lamps sit in the pedestal's top this far behind the unit's head (ASSUMED) */
+export const INDICATOR_BACK=.12;
 /** wave 5: the trees' stone bases (ASSUMED) */
 export const TREE_BASE={r:.42,h:.45} as const;
 /** The escalator's line down a flight: level for ESC_FLAT m from its head (ESC_HEAD m before the flight), then down at ESC_PITCH to
@@ -282,7 +284,7 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
  for(const fl of flights)for(const [s,y] of [[fl.s0,fl.y0],[fl.s1-S.going,fl.y1+S.rise]] as [number,number][])for(const [t0,t1] of S.stairs)box(s,s+.05,t0,t1,y-.01,y+.006,C(STEPS_COLOURS.nosing));
  // balustrades either side of the escalators: glass panel and a black handrail, following the flight's pitch
  // R-wv1-d2: a pair of escalators in the middle, so a balustrade on either side and one down the middle between them
- let lamps2=0,stairPosts=0;const indicatorVerts=glowVerts;
+ let lamps2=0,stairPosts=0;const indicatorVerts=glowVerts,indicatorAt:{x:number;y:number;z:number;red:boolean}[]=[];
  for(const fl of flights)for(const t of [S.stairs[0][1]+.01,(S.escalator[0]+S.escalator[1])/2,S.stairs[1][0]-.01]){
   // wave 5: the balustrade follows the escalator (escLine): level over its flat steps, then down; the pitch line is straight, so four
   // pieces follow the strip's slight curve in plan (50 cost 14,000 triangles)
@@ -293,13 +295,15 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
    glass.poly([pt(a,ya),pt(b,yb),pt(b,yb+1.0),pt(a,ya+1.0)],undefined,{normal:unit([-(b[1]-a[1]),0,b[0]-a[0]])});}
   for(let k=0;k+1<knotsB.length;k++){const p=f.at(knotsB[k],t),q=f.at(knotsB[k+1],t),y0=escLine(fl,knotsB[k])+1.0,y1=escLine(fl,knotsB[k+1])+1.0;
    const d=unit([q[0]-p[0],y1-y0,q[1]-p[1]]),side=unit([-(q[1]-p[1]),0,q[0]-p[0]]),hl=Math.hypot(q[0]-p[0],y1-y0,q[1]-p[1])/2;
-   obox(paint,[(p[0]+q[0])/2,(y0+y1)/2+.04,(p[1]+q[1])/2],d,up,side,[hl,.05,.045],C(STEPS_COLOURS.handrail));
+   // (wave 5 pass 2c: the rail 7 cm square, was 10 x 9 cm: the head-landing eye stands nearly over the near balustrade, and the old
+   // rail read as a black slab at the frame's bottom centre)
+   obox(paint,[(p[0]+q[0])/2,(y0+y1)/2+.03,(p[1]+q[1])/2],d,up,side,[hl,.035,.035],C(STEPS_COLOURS.handrail));
    // the escalator's stainless decking along the balustrade's foot: wave 5, a 0.14 m band in the newel's mid stainless (R-wv1-d2: the
    // units' balustrades read steel-clad below the glass; was a 6 cm strip; pass 1's 0.24 m pale band read as white beams; ASSUMED)
    obox(paint,[(p[0]+q[0])/2,(y0+y1)/2-.91,(p[1]+q[1])/2],d,up,side,[hl,.07,.05],C(STEPS_COLOURS.newel));}
   // the handrail runs on flat over the head of the flight and round the top of its newel, so it reads as one continuous rail
   {const h0=f.at(sE,t),hb=f.at(Math.max(0,sE-.45),t),dd=unit([h0[0]-hb[0],0,h0[1]-hb[1]]),sd=unit([-dd[2],0,dd[0]]);
-   obox(paint,[(h0[0]+hb[0])/2,fl.y0+1.04,(h0[1]+hb[1])/2],dd,up,sd,[Math.hypot(h0[0]-hb[0],h0[1]-hb[1])/2+.04,.05,.045],C(STEPS_COLOURS.handrail));
+   obox(paint,[(h0[0]+hb[0])/2,fl.y0+1.03,(h0[1]+hb[1])/2],dd,up,sd,[Math.hypot(h0[0]-hb[0],h0[1]-hb[1])/2+.03,.035,.035],C(STEPS_COLOURS.handrail));
    // the newel: a solid half-round end of brushed steel closing the balustrade (top at the rail), the black rail hugging only the upper
    // part of its edge; nothing black below that, nothing to the floor. Wave 4: radius 0.36 m (was 0.5) and a mid stainless tone, so the
    // near newels read slim (the scorer saw large white hoops at x 170-300 in wv-waverley-steps; R-wv1-d2; ASSUMED)
@@ -309,7 +313,7 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
    for(let k=0;k<8;k++){const a=arc(k),b=arc(k+1),m=Math.PI*(k+.5)/8,out:V3=[-dd[0]*Math.sin(m),Math.cos(m),-dd[2]*Math.sin(m)];
     paint.poly([[a[0]-sd[0]*.03,a[1],a[2]-sd[2]*.03],[b[0]-sd[0]*.03,b[1],b[2]-sd[2]*.03],[b[0]+sd[0]*.03,b[1],b[2]+sd[2]*.03],[a[0]+sd[0]*.03,a[1],a[2]+sd[2]*.03]],undefined,{facing:out,color:C(STEPS_COLOURS.newel)});}
    const rail=(k:number)=>arc(k,R+.02);for(let k=0;k<3;k++){const e=(a:V3,b:V3):V3=>[a[0]+(a[0]-b[0])*.25,a[1]+(a[1]-b[1])*.25,a[2]+(a[2]-b[2])*.25];
-    const p=rail(k),q=rail(Math.min(k+1,2.65));tube(paint,k?e(p,q):p,e(q,p),.035,8,C(STEPS_COLOURS.handrail));}
+    const p=rail(k),q=rail(Math.min(k+1,2.65));tube(paint,k?e(p,q):p,e(q,p),.03,8,C(STEPS_COLOURS.handrail));}
    // wave 5 (R-wv1-d2): under each newel a stainless pedestal from the floor to the newel's foot, flush with the newel's end and running
    // on to the glass, so the balustrade's end reaches the floor; on its end face the unit's indicator, green on the west unit (the
    // outer newel, way in) and red on the east unit (the middle newel, which faces the head-landing eye; the east unit's outer newel is
@@ -317,9 +321,12 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
    const outer=t<.4?-1:t>.6?1:0,lampCol=outer<0?STEPS_COLOURS.lampGo:outer===0?STEPS_COLOURS.lampStop:null;
    {const e:V3=[hb[0]-dd[0]*R,0,hb[1]-dd[2]*R],L=Math.hypot(h0[0]-e[0],h0[1]-e[2]),ph=cy-R+.02-fl.y0;
     obox(paint,[(e[0]+h0[0])/2,fl.y0+ph/2,(e[2]+h0[1])/2],dd,up,sd,[L/2,ph/2,.045],C(STEPS_COLOURS.newel));
-    if(lampCol!==null){const i0=wallBatch.count;
-     // the indicator goes in the wall's mesh, so the night lights it (its pool set whole below)
-     obox(wallBatch,[e[0]-dd[0]*.006,fl.y0+.3,e[2]-dd[2]*.006],dd,up,sd,[.006,.035,.035],C(lampCol));indicatorVerts.push([i0,wallBatch.count]);lamps2++;}}
+    // wave 5 pass 2c: the indicator is a lamp set in the pedestal's top just behind the newel, where the balustrade glass starts, facing
+    // up (with the heads 1 m up the landing a lamp at the pedestal's foot fell below the frozen eye's frame, and the middle newel's end
+    // lies outside it to the left; ASSUMED). The lamp goes in the wall's mesh, so the night lights it whole (its pool set below)
+    if(lampCol!==null){const h1=f.at(sE-INDICATOR_BACK,t),i0=wallBatch.count,ly=fl.y0+ph+.012;
+     obox(wallBatch,[h1[0],ly,h1[1]],dd,up,sd,[.06,.012,.035],C(lampCol));
+     indicatorVerts.push([i0,wallBatch.count]);indicatorAt.push({x:h1[0],y:ly,z:h1[1],red:lampCol===STEPS_COLOURS.lampStop});lamps2++;}}
    // and on the stair's side of an outer balustrade, stainless posts every 1.2 m carrying a stainless handrail 0.9 m over the stair's
    // pitch line (R-wv1-d2: the glass balustrades beside the stairs have steel posts and rails; ASSUMED spacing)
    if(outer){const tt=t+outer*.012,pl=(s:number)=>fl.y0+(fl.y1-fl.y0)*(s-fl.s0)/(fl.s1-fl.s0),steel=C(STEPS_COLOURS.steel);
@@ -475,5 +482,5 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
    else if(s<glassTo&&d>.01&&y<=fascia.F1+.01){pool[2*v]=3*s;pool[2*v+1]=Math.max(0,fascia.F0-y)*4+1.9;}}}
  wall.glassTo=headEnd;// the head's screen ends at a panel edge
  return {frame:f,treads,flights,canopy:knots.map((s,i)=>({s,y:ch[i]})),trees,wall:{...wall,inward:STEPS_WALL.share},plinths,lamps,pool,
-  grid:{along:f.width(f.length/2)*.96/8,across:PANE,beams},escalator:{steps:escSteps,combs,newel:NEWEL_R,flat:escFlat,heads,indicators:lamps2,stairPosts},entrance,lining};
+  grid:{along:f.width(f.length/2)*.96/8,across:PANE,beams},escalator:{steps:escSteps,combs,newel:NEWEL_R,flat:escFlat,heads,indicatorAt,indicators:lamps2,stairPosts},entrance,lining};
 }

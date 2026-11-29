@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
+import {readFileSync} from 'node:fs';
 import {rgb} from '../src/materials.ts';
 import {ESC_FLAT,ESC_HEAD,ESC_PITCH,STEPS_COLOURS,TREE_BASE,escLine} from '../src/waverley-frontage-steps.ts';
 import {buildWaverleyScene} from '../src/waverley-scene.ts';
@@ -108,4 +109,13 @@ test('wave 5 steps pass 2: the escalator well opens in the landing, lit warm sho
   if(STEPS_COLOURS.shopLit.some(h=>same(wc,i,h))&&whole)lit++;if(same(wc,i,STEPS_COLOURS.signGreen)&&whole)green++;}
  assert.ok(lit>=8*lin.shopfronts,`${lit} shop-glass vertices lit`);assert.ok(green>=4,'the sign column carries a lit pale-green panel');
  const g=hsl(STEPS_COLOURS.signGreen);assert.ok(g.h>=80/360&&g.h<=130/360&&g.l>=.75,'pale green');
+});
+
+test('wave 5 steps pass 2c: the first flight\'s red and green indicators project inside the frozen wv-waverley-steps frame',()=>{
+ const cams=JSON.parse(readFileSync(new URL('../../tools/tests/frozen-waverley-cameras.json',import.meta.url),'utf8')),cam=cams['wv-waverley-steps'];
+ const c=new THREE.PerspectiveCamera(cam.fov,1280/800,.1,2000);c.position.set(...(cam.pos as [number,number,number]));c.lookAt(...(cam.target as [number,number,number]));c.updateMatrixWorld();
+ const st=steps(),fl=(st.flights as {s0:number;y0:number}[])[0],at=(st.escalator.indicatorAt as {x:number;y:number;z:number;red:boolean}[]).filter(l=>Math.abs(l.y-fl.y0)<1.5&&Math.hypot(l.x-c.position.x,l.z-c.position.z)<6);
+ assert.ok(at.some(l=>l.red)&&at.some(l=>!l.red),'a red and a green lamp at the first head');
+ for(const l of at){const v=new THREE.Vector3(l.x,l.y,l.z).project(c);
+  assert.ok(v.z<1&&Math.abs(v.x)<=.95&&Math.abs(v.y)<=.95,`${l.red?'red':'green'} lamp at NDC ${v.x.toFixed(2)}, ${v.y.toFixed(2)}`);}
 });
