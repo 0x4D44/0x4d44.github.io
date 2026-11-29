@@ -26,7 +26,7 @@ test('W11 S3: the guidance strip runs past each pedestal on the track side, not 
   let best:{d:number;foot:number[];n:number[]}|undefined;
   for(const e of tracks){const dx=e.b[0]-e.a[0],dz=e.b[1]-e.a[1],l=Math.hypot(dx,dz),t=((c.x-e.a[0])*dx+(c.z-e.a[1])*dz)/(l*l);if(t<0||t>1)continue;
    const foot=[e.a[0]+dx*t,e.a[1]+dz*t],d=Math.hypot(c.x-foot[0]!,c.z-foot[1]!);if(!best||d<best.d)best={d,foot,n:[(c.x-foot[0]!)/d,(c.z-foot[1]!)/d]};}
-  if(!best||best.d-R-G.pass>=G.band[1]||best.d-R-G.pass-(G.band[1]-G.band[0])<G.min)continue;// clear of the band already, or too near the edge to pass
+  if(!best||best.d-R-G.pass>=G.band[1]||best.d-R-G.pass-(G.band[1]-G.band[0])<G.passMin)continue;// clear of the band already, or too near the edge to pass
   onLine++;
   // a point of the strip on the line from the edge to the pedestal, between the warning strip and the plinth
   let hit=false;for(let u=G.min;u<=best.d-R&&!hit;u+=.05){const p=[best.foot[0]!+best.n[0]!*u,best.foot[1]!+best.n[1]!*u];hit=tris.some(t=>Math.abs(t[0]![0]!-p[0]!)<60&&inTri(p,t[0]!,t[1]!,t[2]!));}

@@ -712,8 +712,9 @@ totalEmissiveRadiance += (1.0 - uGlobeNight) * bowlGrade * vec3(${WAVERLEY_GLOBE
 /** Wave 11 (station baseline 50760dd3, S4 item 2: the trays near-black ladders in wv-platform-11-east, x 555-630, y 50-300, rendered 20-65,
  *  MEASURED on main's capture; R-wv1-b3 shows pale galvanised wire-mesh baskets, a shade under the white steel): a mesh tray, pale rails and
  *  rungs with a wire grid (`wire`, every `mesh` px each way) over cables seen pale through it, the tint (WAVERLEY_FURNITURE_PAINT.tray)
- *  0x8f979c -> 0xbec4c8; the mean about 228, so the tray renders a light grey band under the white girders. ASSUMED, R-wv1-b3. */
-export const WAVERLEY_TRAY_MAP={rail:240,rung:236,gap:200,wire:244,mesh:6,cables:[226,214,232,206,222,236,210,228,218]} as const;
+ *  0x8f979c -> 0xbec4c8; the mean about 197 (first capture: a 228 mean rendered 185-195, as white as the steel), so the tray renders a
+ *  light grey mesh band a shade under the white girders. ASSUMED, R-wv1-b3. */
+export const WAVERLEY_TRAY_MAP={rail:222,rung:216,gap:150,wire:226,mesh:6,cables:[188,170,198,162,182,204,168,194,178]} as const;
 let trayMap:THREE.DataTexture|undefined;
 export function trayTexture():THREE.DataTexture{
  if(trayMap)return trayMap;
