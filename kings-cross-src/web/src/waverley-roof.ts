@@ -83,7 +83,8 @@ const WAVERLEY_RIDGE_GRATING:[number,number,Rgb][]=Array.from({length:8},(_,i):[
  *  0.34) with seams half as far apart and wider (0.08 m strips, about a pixel there), still within 0.15 of the sheet, so they read as
  *  close ribbing at native size from wv-roof-from-north-bridge (0.3 m apart is ~3 px on the nearest solid slope; the cassettes' bars are 0.6 m). They take no sheen (only the cassettes do), so
  *  they stay matte beside the glazing's sheen and glints. ASSUMED tones and pitch, read off R-wv1-a. */
-export const WAVERLEY_STATION_SOLID={tone:grey(.5),seams:{pitch:.3,width:.08,light:.64,dark:.36}} as const;
+// Pass 3 (w7 roof p2 score: still not clearly paler than the cassettes): the sheet 0.5 -> 0.62, the seams 0.74/0.5 (within 0.15 of it).
+export const WAVERLEY_STATION_SOLID={tone:grey(.62),seams:{pitch:.3,width:.08,light:.74,dark:.5}} as const;
 export const WAVERLEY_STATION_ROOF_LOOK:RidgeRoofLook={ridgeStrips:[[0,.12,WAVERLEY_ROOF_TONES.ridge],...WAVERLEY_RIDGE_GRATING],solidSlopes:[84,60,48],seams:{...WAVERLEY_ROOF_SEAMS,...WAVERLEY_STATION_SOLID.seams},solidTone:WAVERLEY_STATION_SOLID.tone};
 export const WAVERLEY_ROOF_RAILS={inset:.1,height:1.1,post:9,bar:.05,rib:1.2,ribWidth:.06,ribOut:.03,ribBottom:7.9} as const;
 /** Wave 5, S1 (w4 roof score, "what blocks 9" item 5): the roof's access gantries (R-wv1-a: a railed walkway climbing over the ridges in
@@ -93,10 +94,11 @@ export const WAVERLEY_ROOF_RAILS={inset:.1,height:1.1,post:9,bar:.05,rib:1.2,rib
  *  every fold. ASSUMED sizes and tones from that photo; where they run is ASSUMED (no source places them): the first crosses the middle of
  *  wv-roof-from-north-bridge, as the gantry in R-wv1-a crosses the middle of the photo. */
 // Wave 7 (w7 roof p1 score, defect 4: at x 1080-1255, y 470-525 of wv-roof-from-north-bridge the first gantry's open handrail and knee
-// rail over the cassettes read as a fine line grid, the roof see-through): each side is one solid dark sheet-metal panel (`sheet`) from the
+// rail over the cassettes read as a fine line grid, the roof see-through): each side is one solid sheet-metal panel (`sheet`) from the
 // stringer up to knee height in place of the knee rail, the handrail alone above it, so the gantry reads as a solid dark walkway. Pass 3:
-// a pale panel to the handrail read as broad grey planks across the slopes. ASSUMED (R-wv1-a's gantry is railed and dark against the glass).
-export const WAVERLEY_ROOF_GANTRIES={width:.8,lift:.35,stringer:.22,rail:1,bar:.05,lines:[[6,-70,112],[-50,-24,80],[-60,142,298]],deck:grey(.16),side:grey(.42),sheet:grey(.18),handrail:grey(.62)} as const;
+// a pale panel to the handrail read as broad grey planks across the slopes. Pass 3 (w7 roof p2 score: the dark knee panels at x 860-1250,
+// y 430-520 read as a row of flat dark-grey gables): the knee panel pale aluminium, as the gable faces. ASSUMED tones.
+export const WAVERLEY_ROOF_GANTRIES={width:.8,lift:.35,stringer:.22,rail:1,bar:.05,lines:[[6,-70,112],[-50,-24,80],[-60,142,298]],deck:grey(.16),side:grey(.42),sheet:grey(.58),handrail:grey(.62)} as const;
 /** Wave 5, S1: plant boxes standing in the furrows (R-wv1-a: pale sheet-metal housings on the roof beside the walkways), each centred on
  *  a furrow at plan [x, z], `size` [x, y, z] (m), sitting on the gutter; any not wholly over the roof is left out. ASSUMED places, size and
  *  tone (no source; read off that photo). */

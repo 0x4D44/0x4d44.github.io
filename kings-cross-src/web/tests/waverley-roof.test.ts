@@ -316,6 +316,7 @@ test('Waverley roof wave 7 pass 2 (S1): the gable-edge masonry wall (R-wv1-a2) c
  // Gantry sides: one solid panel each side from the stringer to the handrail, no open knee rail.
  const G=roof.WAVERLEY_ROOF_GANTRIES,big:Pt[]=[[-80,-80],[320,-80],[320,80],[-80,80]],b=roof.roofFurnitureBatch(big,[]);
  const side:number[]=[];for(let i=0;i<b.positions.length;i+=3)if(b.colors[i]===G.sheet[0])side.push(b.positions[i+1]!-roofHeight(b.positions[i]!)-G.lift);
- assert.ok(side.some(d=>Math.abs(d-G.rail/2)<1e-6)&&side.some(d=>Math.abs(d+G.stringer)<1e-6)&&side.every(d=>d<=G.rail/2+1e-6),'dark side panels from the stringer to knee height');
- assert.ok(G.sheet[0]<G.side[0],'darker than the old stringer');
+ assert.ok(side.some(d=>Math.abs(d-G.rail/2)<1e-6)&&side.some(d=>Math.abs(d+G.stringer)<1e-6)&&side.every(d=>d<=G.rail/2+1e-6),'side panels from the stringer to knee height');
+ // Re-pinned pass 3 (deliberately; the dark panels read as dark gables): the panel is pale aluminium, as the gable faces.
+ assert.ok(G.sheet[0]>=.5,'a pale panel');
 });
