@@ -80,7 +80,7 @@ test('W10 S1: by day the cassette panes a darker blue-grey and the bars silver, 
  assert.match(sheen,/directDiffuse \*= paneK;[\s\S]*indirectDiffuse \*= paneK;/);
 });
 
-test('W10 night: the North Bridge panes\' strip glow is the five panes\' cells only and fades geometrically over 10 m, with no edge 4 m out',()=>{
+test('W10 night (re-pinned wave 12 roof p2): the North Bridge panes\' strip glows as the rest of the roof, no core and no feather',()=>{
  const scene=new THREE.Scene(),group=new THREE.Group();group.name='waverley-roof';group.userData.platformLampHeads=[92,7,10];scene.add(group);
  const top=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshLambertMaterial());top.name='waverley-mapped-roofs';group.add(top);
  const glow=night.createWaverleyGlow(scene);glow.setLevel(1);
@@ -93,10 +93,10 @@ test('W10 night: the North Bridge panes\' strip glow is the five panes\' cells o
    diffuseColor:[.062,.062,.062,1],sampledDiffuseColor:[.1,.1,.1,1],uStationLampLevel:1,uStationLampSnow:0,uStationLampFog:0,uWaverleyRoofWet:0,uWaverleyRoofRect:rect,
    uWaverleyRoofLight:new Sampler(null),totalEmissiveRadiance:[0,0,0]};
    code({vars:vars as never,fns:{texture2D:()=>[.3,0,0,1]}});return luma(vars.totalEmissiveRadiance as number[]);};
-  const Z=night.WAVERLEY_ROOF_PANE_CORE_Z,inside=at(8),four=at(Z+4),two=at(Z+2),far=at(Z+12);
-  assert.ok(Z<=9.6,'the full-strength core stops at the five panes, not the strip to z 14.4');
-  assert.ok(four>1.5*far,`still glowing 4 m out: ${four} against ${far} far off`);
-  assert.ok(inside/two<two/four*1.6&&two<inside&&four<two,`a graded fall: ${inside}, ${two}, ${four}`);
+  // Re-pinned wave 12 roof p2 (deliberately; w12 roof p1 score, HOLD: these five pane cores were the yellow diagonal streaks at x 1040-1140, y 470-525 in wv-roof-from-north-bridge night, and the full-strength glow round them the white lobe at x 900-1000; the owner's scorer asks for an even band, waverley-night.ts WAVERLEY_ROOF_NIGHT_GAIN): was a full-strength core to z 9 falling geometrically over 10 m; under even light the
+  // glow is now the same at the five panes, beside them and far off.
+  const inside=at(8),four=at(13),two=at(11),far=at(21);
+  assert.ok([two,four,far].every(v=>Math.abs(v-inside)<1e-6*Math.max(inside,1e-3))&&inside>0,`one level: ${inside}, ${two}, ${four}, ${far}`);
  }finally{glow.dispose();}
 });
 

@@ -122,7 +122,7 @@ test('Waverley roof wave 4 (S1): grated recessed walkways, flashing at the foot 
  const sheenBlock=s.fragmentShader.split('waverley-roof-sheen-begin')[1]!.split('waverley-roof-sheen-end')[0]!;
  assert.ok(!/vMapUv|fract\(sin/.test(sheenBlock),'no per-cassette tone in the glare');
  assert.ok(roof.WAVERLEY_ROOF_GLARE.power>=100,'a narrow lobe: one spot, not a wash');
- // Night: the five North Bridge pane glows are soft bells inside their cassettes, not flat cores with a hard rim.
+ // Night: the five North Bridge pane glows were soft bells inside their cassettes. Re-pinned wave 12 roof p2 (deliberately; w12 roof p1 score, HOLD: these five pane cores were the yellow diagonal streaks at x 1040-1140, y 470-525 in wv-roof-from-north-bridge night, and the full-strength glow round them the white lobe at x 900-1000; the owner's scorer asks for an even band, waverley-night.ts WAVERLEY_ROOF_NIGHT_GAIN): no warm core at all, no rim.
  const scene=new THREE.Scene(),group=new THREE.Group();group.name='waverley-roof';group.userData.platformLampHeads=[92,7,10];scene.add(group);
  const top=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshLambertMaterial());top.name='waverley-mapped-roofs';group.add(top);
  const glow=night.createWaverleyGlow(scene);glow.setLevel(1);
@@ -137,9 +137,8 @@ test('Waverley roof wave 4 (S1): grated recessed walkways, flashing at the foot 
    uWaverleyRoofLight:new Sampler(null),totalEmissiveRadiance:[0,0,0]};
    code({vars:vars as never,fns:{texture2D:()=>[.5,0,0,1]}});const e=vars.totalEmissiveRadiance as number[];return e[0]!-e[2]!;};
   const centre=warm(.5),edge=warm(.03),outside=warm(-.03),quarter=warm(.25);
-  assert.ok(centre-outside>.05,`a warm core: ${centre} against ${outside} beyond the bar`);
-  assert.ok(edge-outside<.15*(centre-outside),`no hard rim: ${edge} at the bar against ${outside} past it, core ${centre}`);
-  assert.ok(quarter-outside<.85*(centre-outside),`no flat core: ${quarter} a quarter in against ${centre}`);
+  assert.ok(Math.abs(centre-outside)<1e-6,`no warm core: ${centre} against ${outside} beyond the bar`);
+  assert.ok(Math.abs(edge-outside)<1e-6&&Math.abs(quarter-outside)<1e-6,`no rim: ${edge} at the bar, ${quarter} a quarter in, against ${outside}`);
  }finally{glow.dispose();}
 });
 test('Waverley roof wave 5 (S1): railed gantries climb over the ridges and plant boxes stand in the furrows, all clear of every edge and hole',async()=>{
@@ -194,7 +193,8 @@ test('Waverley roof wave 5 (S1 night): the glazing glows between the pools, and 
    diffuseColor:[.062,.062,.062,1],sampledDiffuseColor:[.2,.2,.2,1],uStationLampLevel:1,uStationLampSnow:0,uStationLampFog:0,uWaverleyRoofWet:0,uWaverleyRoofRect:rect.toArray(),
    uWaverleyRoofLight:new Sampler(null),totalEmissiveRadiance:[0,0,0]};
    code({vars:vars as never,fns:{texture2D:()=>[.5,0,0,1]}});const e=vars.totalEmissiveRadiance as number[];return e[0]!-e[2]!;};
-  const step=warm(.5)-warm(-.03);assert.ok(step>.05&&step<.1,`warm step ${step}`);
+  // Re-pinned wave 12 roof p2 (deliberately; w12 roof p1 score, HOLD: these five pane cores were the yellow diagonal streaks at x 1040-1140, y 470-525 in wv-roof-from-north-bridge night, and the full-strength glow round them the white lobe at x 900-1000; the owner's scorer asks for an even band, waverley-night.ts WAVERLEY_ROOF_NIGHT_GAIN): was a step of .05-.1; the pane is the band's colour.
+  const step=warm(.5)-warm(-.03);assert.ok(Math.abs(step)<1e-6,`warm step ${step}`);
  }finally{glow.dispose();}
 });
 test('Waverley roof wave 6 (S1): thin bright ridges over a dark flashing, a third sheeted slope with quiet seams, Perth keeps the old look',async()=>{

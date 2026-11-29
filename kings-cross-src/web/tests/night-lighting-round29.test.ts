@@ -164,7 +164,8 @@ test('Balmoral stage has a lifted warm cornice and stops above the corbel', () =
 
 });
 
-test('five North Bridge glints follow cassette edges with bounded brightness', () => {
+// Re-pinned wave 12 roof p2 (deliberately; w12 roof p1 score, HOLD: these five pane cores were the yellow diagonal streaks at x 1040-1140, y 470-525 in wv-roof-from-north-bridge night, and the full-strength glow round them the white lobe at x 900-1000; the owner's scorer asks for an even band, waverley-night.ts WAVERLEY_ROOF_NIGHT_GAIN): was 'five glints with a warm step >= 12 at each cassette edge'; now no warm step at their edges.
+test('five North Bridge pane sites carry no warm glint at their cassette edges, with bounded brightness', () => {
   const glazing = mesh(roof);
   const { fragmentShader, uniforms } = shader(glazing.material);
   const code = glsl.snippet(block(fragmentShader,'station-light') + block(fragmentShader,'waverley-roof-transmission'));
@@ -207,7 +208,7 @@ test('five North Bridge glints follow cassette edges with bounded brightness', (
       oppositeEdge:warmth(core)-warmth(otherSide)};
   });
   console.log('North Bridge glint colour steps', readings);
-  assert.equal(readings.filter(r => r.edge >= 12 && r.oppositeEdge >= 12 && Math.max(...r.core) < 240).length,5);
+  assert.equal(readings.filter(r => Math.abs(r.edge) <= 3 && Math.abs(r.oppositeEdge) <= 3 && Math.max(...r.core) < 240).length,5);
   for (const [x,y] of sites) {
     assert.deepEqual(sample(x,y,1),sample(x,y,0,1));
     assert.deepEqual(sample(x,y,0,0,1),[0,0,0]);
@@ -244,6 +245,7 @@ test('round 29 runs in night variants and keeps published day shader and Perth c
       assert.equal(digest(JSON.stringify(remoteWeatherSnapshot('pt',state,true))),weatherReceipts[`pt/${state}`]);
     }
     const dayRoof = shader(materials[2]!).fragmentShader;
-    assert.ok(active.includes('roofPaneCell') && !dayRoof.includes('roofPaneCell'));
+    // Re-pinned wave 12 roof p2 (deliberately; w12 roof p1 score, HOLD: these five pane cores were the yellow diagonal streaks at x 1040-1140, y 470-525 in wv-roof-from-north-bridge night, and the full-strength glow round them the white lobe at x 900-1000; the owner's scorer asks for an even band, waverley-night.ts WAVERLEY_ROOF_NIGHT_GAIN): the night-only token was the five panes' roofPaneCell, now gone; roofPoolWarm is the same block's night-only term.
+    assert.ok(active.includes('roofPoolWarm') && !dayRoof.includes('roofPoolWarm'));
   } finally { glow.setLevel(1); }
 });

@@ -76,7 +76,8 @@ test('W11 S1 night: the glazing from above takes the light averaged along the ba
   const src=t.fragmentShader.split('// waverley-roof-transmission-begin')[1]!;
   assert.equal(src.split('texture2D(uWaverleyRoofLight').length-1,7,'the raw sample and three each side along the bay');
   assert.match(src,new RegExp(`roofLightUv\\+vec2\\(0\\.0,${S.toFixed(3)}\\*uWaverleyRoofRect\\.w\\)`),'reaching the spread along z');
-  assert.match(src,/interiorLight = max\(interiorLight,roofBayShare\*min\(roofBayBack,roofBayAhead\)\);/);
+  // Re-pinned wave 12 roof p2 (deliberately): the closing now covers the five North Bridge panes' strip too (it was masked by roofBayShare).
+  assert.match(src,/interiorLight = max\(interiorLight,min\(roofBayBack,roofBayAhead\)\);/);
  }finally{glow.dispose();}
 });
 

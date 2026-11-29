@@ -19,7 +19,6 @@ import { NORTH_BRIDGE, WAVERLEY_BRIDGE_LAMPS, WAVERLEY_BRIDGE_SHADE, WAVERLEY_RE
 // the deck's height at the lamp, but the deck grades about 0.012 m a metre, so 6 m off the plinth's foot fell under it; the band now runs
 // 0.25 m under to 1.15 m over (was -0.05 to 1.0), still clear of the girders and of anything over the 0.95 m parapet's coping.
 export const WAVERLEY_BRIDGE_PARAPET = { reach: 3.2, gain: 0.16, colour: [1.0, 0.5, 0.15], inner: [-0.25, 1.15], innerReach: 6, moon: 0.5 } as const;// p1 fix pass 2: br6 patches peaked at 127,109,108 (base 51,62,85), too bright and pink
-import { WAVERLEY_STATION_TEXTURES } from './waverley-station-textures.ts';
 import { WAVERLEY_W7_IRON_NIGHT ,WAVERLEY_W8_GUIDE_MESH} from './waverley-station-structure.ts';
 import { bookingHallFrame, bookingHallLamps, bookingHallPendants, WAVERLEY_HALL } from './waverley-booking-hall.ts';
 
@@ -179,14 +178,6 @@ if (trimZone > 0.0 && trimHeight > 26.05 && trimHeight < 39.45) {
 // balmoral-roofline-end
 `;
 
-// Cassette tile indices on the shed slopes seen from North Bridge. The
-// roof mesh maps its world x/z in metres directly to these glazing bars.
-const NORTH_BRIDGE_PANES = [
-  [37, 7], [37, 11], [38, 11], [38, 7], [39, 14],
-] as const;
-const northBridgePaneMatch = NORTH_BRIDGE_PANES.map(([u,v]) =>
-  `(roofPaneCell.x == ${u}.0 && roofPaneCell.y == ${v}.0)`).join(' || ');
-
 /** How far (m, in plan) each pendant's light reaches on the glazing seen from above. Wave 3: 17 m from lamps 12 m apart lit the whole roof as
  *  one cream wash (median 184 sRGB in wv-roof-from-north-bridge); at this reach the light falls to nothing half way between lamps, so the
  *  roof reads as pools over the pendant rows on dark glass. ASSUMED, set against that view. */
@@ -195,30 +186,25 @@ export const WAVERLEY_ROOF_POOL_REACH = 6;
  *  `reach` m (in plan), falling smoothly to nothing there, at most `level` of a pool's core, so the glazing over the lit interior glows
  *  between the pools and they read as brighter patches on lit glass. The interior light is the larger of the two. ASSUMED, set against
  *  wv-roof-from-north-bridge and wv-overview at night; the wave 3 wash (a cream sheet, median 184) was every pane at a pool's strength. */
-/** Wave 5: how far the five North Bridge panes' warm glint (NORTH_BRIDGE_PANES) moves the pane's light toward amber at its core. ASSUMED. */
-export const WAVERLEY_ROOF_PANE_WARMTH = .38; // wave 7: .4 -> .38, so the five panes keep their pinned warm step over the softer glint round them
 export const WAVERLEY_ROOF_GLOW_FLOOR = { reach: 16, level: .32 } as const;
 /** Wave 7 pass 3 (w7 roof p2 score, regression: at 22:00 the near slopes of wv-roof-from-north-bridge read as a near-white floodlit sheet,
  *  ~226,226,194): the light through the panes seen from above at this share of its old strength, so the slopes stay dark blue-grey
  *  with a faint glow (the scorer's ceiling: no slope above ~0.4 luminance; pass 3b: a warm tint read olive, ~102,100,51, so the light stays cool white). ASSUMED, set against that view. */
-/** Wave 10: how far (m) the five North Bridge panes' strip's full-strength glow feathers to WAVERLEY_ROOF_NIGHT_GAIN (was 4, linear). ASSUMED. */
-export const WAVERLEY_ROOF_PANE_FEATHER = 10;
 /** Wave 11 (station baseline 50760dd3, S1 night: "the roof glow at x 560-1000, y 460-580 still forms separate spots. It should be an even
  *  fall-off along the bay"): along the ridges (world z) the glazing seen from above fills the gap between two lit stretches up to
  *  +-this many m apart (three taps a side; each farther tap `TAPER` of the nearer), so the two pendant rows under a slope (about 11 m apart
  *  in z, MEASURED off platformLampHeads) read as one band, while past the end rows the glass keeps its own fall-off and the pool cores
  *  their strength (pass 2: a 7-tap average dimmed the cores and lit the dark glass past the rows, against the round 21/26/27 pins).
- *  Off the five North Bridge panes' strip only (their glints keep the raw map). ASSUMED. */
+ *  Wave 12 roof p2: over the whole roof, the five panes' strip included (it is gone, WAVERLEY_ROOF_NIGHT_GAIN). ASSUMED. */
 export const WAVERLEY_ROOF_BAY_SPREAD = 9;
 export const WAVERLEY_ROOF_BAY_TAPER = .9;
-/** Wave 10: the north edge (z, m) of the five North Bridge panes' full-strength core: the last pane's far bar (pane [39, 14] ends at 9.0). MEASURED from NORTH_BRIDGE_PANES and the 0.6 m tile. */
-export const WAVERLEY_ROOF_PANE_CORE_Z = 9;
-/** Wave 12 (station baseline 90b121cd, S1 night: "a cool white hotspot at x 920-1095, y 480-530 and a bright yellow diagonal streak at
- *  x 1040-1070, y 480-525 read as a light leak; the glow should be an even band along each bay"): the five North Bridge panes' core
- *  (its strength pinned by night-lighting rounds 28/29, the W10 fall-off test and wave 5's warm step: a core under ~0.8 of full strength
- *  breaks one of them, MEASURED by sweeping it) now takes the pools' warm white (WAVERLEY_ROOF_POOL_WHITE) like the band round it, so it
- *  reads as the brightest stretch of the cream band, not a cool white patch; only the five panes' own bells keep their glint's colour. */
-export const WAVERLEY_ROOF_NIGHT_GAIN = .1; // pass 3b: at 0.4 the near slopes still measured ~193,188,112; the five North Bridge panes' strip keeps full strength (shader)
+/** Wave 12 roof p2 (w12 roof p1 score, HOLD: in wv-roof-from-north-bridge at night a yellow diagonal streak at x 1040-1070, y 480-525, a
+ *  second at x 1078-1140, y 470-505 once the hip strips no longer hid it, and a cool white lobe at x 900-1000, y 470-530). The source,
+ *  MEASURED by projecting the frozen camera: the streaks were wave 4's five warm "North Bridge pane" bells (cassettes [37|38, 7|11] of the
+ *  2.4 x 0.6 m tile, x 88.8-93.6, z 4.2-7.2, project to x 1015-1128, y 479-514), and the lobe the full-strength glow round them (gain 1,
+ *  feathering to this gain over 10 m along z, so z 9-14 project to x ~900-1000). Both are gone: the whole roof seen from above takes this
+ *  one gain and the bay closing, so each bay reads as one even band. Night program only (the transmission block is the night variant's). */
+export const WAVERLEY_ROOF_NIGHT_GAIN = .1; // pass 3b: at 0.4 the near slopes still measured ~193,188,112; wave 12 roof p2: everywhere, the five panes' strip too
 /** Wave 7 fix (p3 score, defect 1: the dimmed pools read olive): the colour the roof's glow takes over the pools after dark, its luminance
  *  kept, a warm white (red over green over blue; about 255,230,190 on screen at full strength: green well under red, so it reads lamp-warm, not khaki), warm enough that the near midtone glass
  *  keeps round 27's clear-glint warmth (red 22 levels over blue). ASSUMED. */
@@ -522,13 +508,11 @@ if (abs(vStationLampNormal.x) > 0.10 && uStationLampSnow < 1.0) {
   // Wave 11 (WAVERLEY_ROOF_BAY_SPREAD): the gaps along the bay (world z, along the ridges) between two lit stretches are filled, a closing:
   // the light is at least the lesser of the brightest tap on either side (each tap at WAVERLEY_ROOF_BAY_TAPER of the last), so the pendant
   // rows' pools merge into one band while past the last row, with nothing on that side, the glass keeps its own fall-off. Pool cores
-  // keep their light; the five North Bridge panes' strip keeps its own sample.
+  // keep their light. Wave 12 roof p2: the whole roof (the five North Bridge panes' strip kept its raw sample, a gap in the band).
   float interiorLight = texture2D(uWaverleyRoofLight,roofLightUv).r;
-  vec2 roofBayOff = max(vec2(88.8,4.2)-vStationLampWorld.xz,vStationLampWorld.xz-vec2(96.0,${WAVERLEY_ROOF_PANE_CORE_Z.toFixed(1)}));
-  float roofBayShare = smoothstep(2.0,6.0,length(max(roofBayOff,vec2(0.0))));
 ${[-1,1].map(sg=>{const t=[1,2,3].map(k=>`${(WAVERLEY_ROOF_BAY_TAPER**(k-1)).toFixed(3)}*texture2D(uWaverleyRoofLight,roofLightUv+vec2(0.0,${(sg*k*WAVERLEY_ROOF_BAY_SPREAD/3).toFixed(3)}*uWaverleyRoofRect.w)).r`);
   return `  float roofBay${sg<0?'Back':'Ahead'} = max(max(${t[0]},${t[1]}),${t[2]});`;}).join('\n')}
-  interiorLight = max(interiorLight,roofBayShare*min(roofBayBack,roofBayAhead));
+  interiorLight = max(interiorLight,min(roofBayBack,roofBayAhead));
   float pendantGlint = 0.08*smoothstep(0.57,0.92,interiorLight); // wave 7: 0.20 -> 0.08, no hot cream core over each pendant
   vec3 paneLight = vec3(0.93,0.99,1.0)*(0.022+0.32*interiorLight+pendantGlint);
   // Warm the slopes over the pendant rows. Midtones have more headroom
@@ -541,40 +525,14 @@ ${[-1,1].map(sg=>{const t=[1,2,3].map(k=>`${(WAVERLEY_ROOF_BAY_TAPER**(k-1)).toF
   float glintHeadroom = 1.0-0.67*smoothstep(0.58,0.96,interiorLight);
   float coolCut = mix(0.08,0.23,smoothstep(0.67,0.94,interiorLight));
   paneLight += clearGlint*vec3(0.40*glintHeadroom,0.36*glintHeadroom,-coolCut); // wave 7: 0.62/0.55 -> 0.40/0.36, a cooler, softer glint
-  // Wave 7 pass 3: the glow is dimmed to WAVERLEY_ROOF_NIGHT_GAIN everywhere but round the five North Bridge panes' strip (x 88.8-96,
-  // z 4.2-14.4), which keeps its warm glints at full strength, feathered back to the dimmed glow over 4 m so it has no edge.
-  // Wave 10: measured from the five panes' own cells (z 4.2-9.0, NORTH_BRIDGE_PANES; was the strip to z 14.4, whose bare north
-  // half glowed at full strength as the blotch's hard face), so past the panes the glow is already falling.
-  vec2 roofPaneOff = max(vec2(88.8,4.2)-vStationLampWorld.xz,vStationLampWorld.xz-vec2(96.0,${WAVERLEY_ROOF_PANE_CORE_Z.toFixed(1)}));
-  float roofPaneDist = length(max(roofPaneOff,vec2(0.0)));
-  // Wave 10 (same defect: the strip's full-strength glow ended in a hard-edged blotch, x 860-1060, y 480-520): the gain falls
-  // geometrically, not linearly, over WAVERLEY_ROOF_PANE_FEATHER m, so each metre out dims it by the same ratio.
-  float roofNightGain = pow(${WAVERLEY_ROOF_NIGHT_GAIN.toFixed(3)},smoothstep(0.0,${WAVERLEY_ROOF_PANE_FEATHER.toFixed(1)},roofPaneDist));
-  float roofPaneBell = 0.0;
-  if (clearWeather > 0.0 && vStationLampWorld.x > 88.8 && vStationLampWorld.x < 96.0
-      && vStationLampWorld.z > 4.2 && vStationLampWorld.z < 14.4) {
-    vec2 roofPane = vStationLampWorld.xz/vec2(${WAVERLEY_STATION_TEXTURES.cassettes.tile.join(',')});
-    vec2 roofPaneCell = floor(roofPane);
-    if (${northBridgePaneMatch}) {
-      vec2 paneUv = fract(roofPane);
-      // Wave 4 (station score d3cade4a, defect 1): a soft bell inside the
-      // cassette, falling to nothing at its bars, not a flat rectangular core
-      // with a narrow feather (that read as dashes painted on the glass).
-      vec2 paneBell = sin(3.14159*clamp(paneUv,0.0,1.0));
-      float paneSpot = paneBell.x*paneBell.y*paneBell.y;
-      float spotView = smoothstep(0.035,0.095,roofSight)*(1.0-smoothstep(60.0,125.0,length(roofEye)));
-      // Wave 5 (w4 roof score, item 4: at full strength the five panes still read as hard amber dashes): a warm hint over the lit glass.
-      paneLight = mix(paneLight,vec3(0.53,0.43,0.135),clearWeather*paneSpot*spotView*${WAVERLEY_ROOF_PANE_WARMTH.toFixed(2)});
-      roofPaneBell = clearWeather*sqrt(paneSpot)*spotView; // wave 12: where the pane keeps its own colour (below)
-    }
-  }
-  totalEmissiveRadiance += uStationLampLevel*paneLight*roofNightGain*cassetteTransmission*(1.0-uStationLampSnow);
+  // Wave 7 pass 3: the glow is dimmed to WAVERLEY_ROOF_NIGHT_GAIN. Wave 12 roof p2: everywhere (the five North Bridge panes' full-strength
+  // strip and their warm bells were the white lobe and yellow streaks in wv-roof-from-north-bridge).
+  totalEmissiveRadiance += uStationLampLevel*paneLight*${WAVERLEY_ROOF_NIGHT_GAIN.toFixed(3)}*cassetteTransmission*(1.0-uStationLampSnow);
   // Wave 7 fix (p3 score, defect 1: the dimmed pools read olive, 93,97,67). At the gain the glint's blue cut and the undimmed station
-  // glow's green lead (.06,.09,.13 on the pane) are no longer hidden by the tone curve. Over the pools, off the five panes' strip, the glow
+  // glow's green lead (.06,.09,.13 on the pane) are no longer hidden by the tone curve. Over the pools the glow
   // keeps its luminance but takes WAVERLEY_ROOF_POOL_WHITE, so red leads green; the dark glass between pools stays blue-grey.
   vec3 roofPoolWhite = vec3(${WAVERLEY_ROOF_POOL_WHITE.map(glsl).join(',')});
-  // Wave 12: the core round the five panes takes the pools' warm white too (it was cool, a pale patch in the cream band); the panes' own bells keep their glint's colour.
-  float roofPoolWarm = uStationLampLevel*max(smoothstep(0.0,4.0,roofPaneDist),1.0-roofPaneBell)*smoothstep(0.15,0.5,interiorLight);
+  float roofPoolWarm = uStationLampLevel*smoothstep(0.15,0.5,interiorLight);
   totalEmissiveRadiance = mix(totalEmissiveRadiance,
     roofPoolWhite*dot(totalEmissiveRadiance,vec3(0.2126,0.7152,0.0722))/dot(roofPoolWhite,vec3(0.2126,0.7152,0.0722)),roofPoolWarm);
 }

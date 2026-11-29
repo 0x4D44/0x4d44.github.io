@@ -131,7 +131,8 @@ test('Balmoral crown and stage share a warm floodlit hue through the lower-right
   assert.ok(stageAt(36)[0]! > stageAt(36)[2]!+35);
 });
 
-test('five North Bridge panes gain distinct warm cores and retain bars, snow and fog masking', () => {
+// Re-pinned wave 12 roof p2 (deliberately; w12 roof p1 score, HOLD: these five pane cores were the yellow diagonal streaks at x 1040-1140, y 470-525 in wv-roof-from-north-bridge night, and the full-strength glow round them the white lobe at x 900-1000; the owner's scorer asks for an even band, waverley-night.ts WAVERLEY_ROOF_NIGHT_GAIN): was 'distinct warm cores' (contrast >= 11 and red >= blue + 20 over the rims); the five sites now sit in the band.
+test('five North Bridge pane sites read as part of the even band and retain bars, snow and fog masking', () => {
   const glazing = mesh(roof);
   const { fragmentShader, uniforms } = shader(glazing.material);
   const code = glsl.snippet(block(fragmentShader,'station-light') + block(fragmentShader,'waverley-roof-transmission'));
@@ -175,7 +176,7 @@ test('five North Bridge panes gain distinct warm cores and retain bars, snow and
     return {core,rims,contrast:luma(core)-(luma(rims[0]!)+luma(rims[1]!))/2};
   });
   console.log('North Bridge pane cores and neighbouring glass', readings);
-  assert.ok(readings.every(({core,contrast}) => contrast >= 11 && core[0]! >= core[2]!+20 && luma(core) < 241));
+  assert.ok(readings.every(({core,contrast}) => Math.abs(contrast) <= 3 && luma(core) < 241), 'no pane stands out of the band');
 });
 
 test('day shader bytes, shared materials and Perth weather match the controls after the night variants run', () => {
@@ -206,6 +207,7 @@ test('day shader bytes, shared materials and Perth weather match the controls af
       assert.equal(digest(JSON.stringify(remoteWeatherSnapshot('pt',state,true))),weatherReceipts[`pt/${state}`]);
     }
     const dayRoof = shader(materials[2]!).fragmentShader;
-    assert.ok(active.includes('paneSpot') && !dayRoof.includes('paneSpot'));
+    // Re-pinned wave 12 roof p2 (deliberately; w12 roof p1 score, HOLD: these five pane cores were the yellow diagonal streaks at x 1040-1140, y 470-525 in wv-roof-from-north-bridge night, and the full-strength glow round them the white lobe at x 900-1000; the owner's scorer asks for an even band, waverley-night.ts WAVERLEY_ROOF_NIGHT_GAIN): the night-only token was the five panes' paneSpot, now gone; roofPoolWarm is the same block's night-only term.
+    assert.ok(active.includes('roofPoolWarm') && !dayRoof.includes('roofPoolWarm'));
   } finally { glow.setLevel(1); }
 });
