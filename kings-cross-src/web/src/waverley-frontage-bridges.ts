@@ -163,9 +163,14 @@ function leanOut(b:Batch,from:number,out:V3,k:number=WAVERLEY_BRIDGE.lean.girder
  *  `dark` of its day value, scaled by the night level (`level`, set by waverley-night.ts); by day the factor is exactly 1 (ASSUMED, tuned from captures). */
 export const WAVERLEY_REAR_COLUMN_NIGHT={dark:.12,level:{value:0}};
 const REAR=new WeakMap<Batch,[number,number][]>();
+/** Wave 10 fix 2 (p2 LAND score, night: the arcade backs read as black holes where BASE showed the east span's warm glow through the
+ *  openings): the back plates' vertex ranges, flagged 2 in `rearColumn`; after dark (the rear-column night program, level > 0.003) they
+ *  are not drawn, so the lamplit structure beyond reads through the arcade as on main. By day that code is not in the program. */
+export const NORTH_ARCADE_BACK_FLAG=2;
+const ARCADE_BACK=new WeakMap<Batch,[number,number][]>();
 /** The batch's per-vertex `rearColumn` flags (1 on a support line's rear columns), for waverley-frontage.ts's material. */
 export function rearColumnAttribute(b:Batch):Float32Array{
- const a=new Float32Array(b.count);for(const [f,t] of REAR.get(b)??[])a.fill(1,f,t);return a;
+ const a=new Float32Array(b.count);for(const [f,t] of REAR.get(b)??[])a.fill(1,f,t);for(const [f,t] of ARCADE_BACK.get(b)??[])a.fill(NORTH_ARCADE_BACK_FLAG,f,t);return a;
 }
 export function bridgeSunAttribute(b:Batch):Float32Array{
  const a=new Float32Array(b.count);for(const [i,k] of SUN.get(b)??[])a[i]=k;return a;
@@ -517,7 +522,8 @@ function northGirder(b:Batch,f:Frame,deck:Deck,sa:number,sb:number,t:number,oute
    // outward face only (pass 2, br1: drawn both sides it read as a black band across the sky through the arcade from wv-platform-signal,
    // under the bridge): from inside, the arcade stays open to the inner girders and the sky
    const ow=t<.5?outwardOf(f,0):outwardOf(f,1),m=n[0]*ow[0]+n[2]*ow[2]>0?n:[-n[0],0,-n[2]] as V3;
-   const from=b.count;b.poly(m===n?q:[...q].reverse(),undefined,{normal:m,color:dark});leanOut(b,from,ow,K.lean);}}
+   const from=b.count;b.poly(m===n?q:[...q].reverse(),undefined,{normal:m,color:dark});leanOut(b,from,ow,K.lean);
+   let r=ARCADE_BACK.get(b);if(!r)ARCADE_BACK.set(b,r=[]);r.push([from,b.count]);}}
  return line;
 }
 

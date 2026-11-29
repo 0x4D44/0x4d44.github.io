@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import test,{after} from 'node:test';
 import * as THREE from 'three';
-import {NORTH_ARCADE_BACK,NORTH_BRIDGE,NORTH_IMPOST,NORTH_PARAPET,WAVERLEY_BRIDGE,WAVERLEY_BRIDGE_END,WAVERLEY_BRIDGE_GARDEN,WAVERLEY_GIRDER_SHADOW} from '../src/waverley-frontage-bridges.ts';
+import {NORTH_ARCADE_BACK,NORTH_ARCADE_BACK_FLAG,WAVERLEY_REAR_COLUMN_NIGHT,NORTH_BRIDGE,NORTH_IMPOST,NORTH_PARAPET,WAVERLEY_BRIDGE,WAVERLEY_BRIDGE_END,WAVERLEY_BRIDGE_GARDEN,WAVERLEY_GIRDER_SHADOW} from '../src/waverley-frontage-bridges.ts';
 import {rgb} from '../src/materials.ts';
 import {buildWaverleyScene,waverleyTrackSegments} from '../src/waverley-scene.ts';
 import {unpackWaverleyScene} from '../../core/waverley-data.ts';
@@ -86,4 +86,15 @@ test('wave 10 F4: a sixth garden tree stands behind the bridge\'s north end, in 
  const crowns=built.group.getObjectByName('waverley-bridge-garden-crowns') as THREE.InstancedMesh,c=new THREE.Color(),d=new THREE.Color();
  crowns.getColorAt(5,c);crowns.getColorAt(0,d);assert.ok(c.equals(d),'the same leaf as the first garden tree');
  assert.ok(c.g>1.5*c.b&&c.r<c.g*.75,`green, not khaki: ${c.toArray().map(v=>v.toFixed(3))}`);
+});
+
+test('wave 10 fix 2 (night): the arcade backs are flagged and not drawn after dark, so the east span\'s warm glow reads through; by day the program has no such code',()=>{
+ const flag=g.getAttribute('rearColumn'),v=all(NORTH_ARCADE_BACK.colour).filter(i=>i<frontage.northBridge.archEnd);
+ assert.ok(v.length>0&&v.every(i=>flag.getX(i)===NORTH_ARCADE_BACK_FLAG),'every back-plate vertex flagged');
+ let flagged=0;for(let i=0;i<flag.count;i++)if(flag.getX(i)===NORTH_ARCADE_BACK_FLAG)flagged++;assert.equal(flagged,v.length,'only they');
+ const compile=(level:number)=>{WAVERLEY_REAR_COLUMN_NIGHT.level.value=level;const sh={uniforms:{},vertexShader:THREE.ShaderLib.lambert!.vertexShader,fragmentShader:THREE.ShaderLib.lambert!.fragmentShader};
+  (mesh.material as THREE.Material).onBeforeCompile(sh as never,undefined as never);WAVERLEY_REAR_COLUMN_NIGHT.level.value=0;return sh.fragmentShader;};
+ assert.doesNotMatch(compile(0),/discard/,'the day program keeps its bytes');
+ assert.match(compile(1),/if\(vRearColumn>1\.5\)discard;/,'dropped after dark');
+ assert.match(compile(1),/min\(vRearColumn,1\.0\)\*uRearColumnNight/,'the rear columns still darken by at most their own factor');
 });
