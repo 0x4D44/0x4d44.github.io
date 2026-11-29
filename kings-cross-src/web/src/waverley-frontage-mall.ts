@@ -13,20 +13,26 @@ import {rgb} from './materials.ts';
 import {fillSurface} from './waverley-mesh.ts';
 import {ccw,obox,ringArea,unit,wallBox} from './waverley-frontage-mesh.ts';
 
-export const MALL_COLOURS={cladding:0xb5ab98,band:0x39434a,coping:0xcfc8b8,post:0x8a9296,paving:0xb9b4aa,glass:0xa9c0bb,glassShade:0x8ea7a3,frame:0x55605f,lawn:0x67913f,kerb:0x8c877d,canopy:0xb8d0cc,
+export const MALL_COLOURS={/** wave 10: grey, was buff 0xb5ab98 (and the face tones below with it; R-wv2-b2, R-wv1-a3) */cladding:0xa4a39d,band:0x39434a,coping:0xc6c4bc,post:0x8a9296,paving:0xb9b4aa,glass:0xa9c0bb,glassShade:0x8ea7a3,frame:0x55605f,lawn:0x67913f,kerb:0x8c877d,canopy:0xb8d0cc,
  /** wave 4 (R-wv1-a3): the terrace's pavilions. SOURCED: R-wv1-a3 (Scott Monument, 2015) shows a row of small painted beach huts in
   *  blue, yellow, red, green and white down the lawn's west side and a white marquee beside them, a summer installation on the terrace
   *  that year; drawn as the photo shows them (ASSUMED tones and sizes; no sign or brand) */
  huts:[0x4f7fb0,0xd9b445,0xb5483e,0x5f9a58,0x3f8f9a,0xe0dcd0] as const,hutRoof:0x5b5f63,marquee:0xeeece6,
  /** wave 7 (R-wv1-a3; the scorer: "an unbroken buff plane"): the outer walls in bays, the cladding a shade apart bay to bay, a paler
   *  pier between bays, a grey-buff string course at each storey, the coping's shadow under it and dark glazed openings (ASSUMED tones) */
- claddingAlt:0xa69c88,pier:0xcac2ad,course:0x968d7b,copingShadow:0x6f695e,opening:0x30383c,/** wave 7 pass 3: a lit room's window, warm and dark (ASSUMED) */litRoom:0x5a4c3c,openingHead:0xd2cbbb,
+ claddingAlt:0x9a9992,pier:0xb8b6ae,course:0x8a8983,copingShadow:0x6f6d68,opening:0x3a4448,/** wave 7 pass 3: a lit room's window, warm and dark (ASSUMED); wave 10: a grey-brown, as by day it read as a brown window */litRoom:0x57524b,openingHead:0xc4c1b8,
+ /** wave 10 (frontage baseline 9ae434f3, F5 item 3 and F6 item 3: from Waverley Bridge the wall read as a buff office block with dark and
+  *  brown windows; R-wv2-b2 shows grey arched glazing on the mall's Waverley Bridge face, R-wv1-a3 a grey face over the station): each
+  *  window's arched head pane, a shade paler as it catches the sky, under a pale arch band in openingHead (ASSUMED tones) */
+ archPane:0x56666c,
  /** wave 7: each hut a white door and white bargeboards over a white-painted gable roof, so it reads as a hut, not a block (R-wv1-a3) */
  hutTrim:0xf0ede4} as const;
 /** Wave 7 (R-wv1-a3): the outer walls' order. ASSUMED: 7.5 m bays, 0.7 m piers standing 0.2 m proud, 4 m storeys down from the
  *  coping, a 0.3 m string course at each, the coping now 0.3 m proud with a 0.4 m shadow under it, and in each bay of each storey with
  *  its sill 0.6 m clear of the ground a dark window 3.6 x 1.9 m under a pale head; at the foot every third bay a 4 x 3.2 m opening. */
-export const MALL_FACE={bay:7.5,pier:.7,proud:.2,storey:4,course:.3,coping:.3,shadow:.4,window:[3.6,1.9] as const,door:[4,3.2] as const,doorEvery:3} as const;
+export const MALL_FACE={bay:7.5,pier:.7,proud:.2,storey:4,course:.3,coping:.3,shadow:.4,window:[3.6,1.5] as const,door:[4,3.2] as const,doorEvery:3,
+ /** wave 10 (R-wv2-b2: grey arched glazing): each window (now 1.5 m to its springing, was 1.9) carries a segmental arch head `arch` m
+  *  high in `archSegs` facets under a pale band `archBand` m deep; its crown 0.35 m under the course over it (ASSUMED) */arch:.6,archSegs:8,archBand:.2} as const;
 /** The glazed roof: a low hipped glass roof over the largest clear rectangle of the glazed area (R-wv1-a3). Wave 6: MEASURED, its top
  *  1.3 m over the terrace (the LiDAR DSM over the glazed areas, above; it stood 3.8 m, a pyramid the terrace does not have); ASSUMED:
  *  the 0.4 m kerb and 0.9 m rise that make it, and the 1.5 m bars. */
@@ -71,13 +77,19 @@ export function princesMall(b:Batch,input:MallInput){
    for(let q=0;q<nb;q++){const tm=(q+.5)/nb,hw=F.window[0]/2/len,t0=tm-hw,t1=tm+hw,gl=Math.max(gAt(t0),gAt(tm),gAt(t1));
     // a dark window in each storey of the bay whose sill clears the ground, under a pale head
     // (the top storey's under the coping's shadow, each lower one under its string course)
-    for(let y=roof+k0-F.shadow+F.course/2;y>foot;y-=F.storey){const s0=y-F.course/2-.5-F.window[1];if(s0<gl+.6)break;
+    for(let y=roof+k0-F.shadow+F.course/2;y>foot;y-=F.storey){const s0=y-F.course/2-.35-F.window[1]-F.arch;if(s0<gl+.6)break;
      // wave 7 pass 3 (the scorer: at night every opening sat unlit in the blue wash): about one window in three is a lit room, drawn in
      // `lit` (the steps' wall mesh, whose night patch makes its listed ranges glow whole) in a warm dark tone that reads as an interior
      // by day (ASSUMED share and tone; the pick is a fixed hash of the window's place, so it never flickers between builds)
      const hh=Math.sin(q*12.9898+y*78.233+len*3.17)*43758.5453,room=hh-Math.floor(hh)<.34;// (pass 6's integer hash lit runs of neighbours)
-     if(room&&input.lit){const L=input.lit,v0=L.count;L.poly([at(t0,s0,.08),at(t1,s0,.08),at(t1,s0+F.window[1],.08),at(t0,s0+F.window[1],.08)],undefined,{normal:n,color:C(MALL_COLOURS.litRoom)});litRanges.push([v0,L.count]);face.lit++;}
-     else quad(t0,t1,s0,s0+F.window[1],.08,MALL_COLOURS.opening);quad(t0-.15/len,t1+.15/len,s0+F.window[1],s0+F.window[1]+.22,.14,MALL_COLOURS.openingHead);face.windows++;}
+     // wave 10 (R-wv2-b2): the light's segmental arch head, a fan from the springing, and the pale band round it
+     const sp=s0+F.window[1],hwm=F.window[0]/2,R=(hwm*hwm+F.arch*F.arch)/(2*F.arch),yc=sp+F.arch-R,phi=Math.asin(hwm/R);
+     const arc=(k:number,r:number,dk:number)=>{const th=-phi+2*phi*k/F.archSegs;return at(tm+r*Math.sin(th)/len,yc+r*Math.cos(th),dk);};
+     const head=(B:Batch,col:number)=>B.poly(Array.from({length:F.archSegs+1},(_,k)=>arc(k,R,.08)),undefined,{normal:n,color:C(col)});
+     if(room&&input.lit){const L=input.lit,v0=L.count;L.poly([at(t0,s0,.08),at(t1,s0,.08),at(t1,sp,.08),at(t0,sp,.08)],undefined,{normal:n,color:C(MALL_COLOURS.litRoom)});head(L,MALL_COLOURS.litRoom);litRanges.push([v0,L.count]);face.lit++;}
+     else{quad(t0,t1,s0,sp,.08,MALL_COLOURS.opening);head(b,MALL_COLOURS.archPane);}
+     for(let k=0;k<F.archSegs;k++)b.poly([arc(k,R,.14),arc(k+1,R,.14),arc(k+1,R+F.archBand,.14),arc(k,R+F.archBand,.14)],undefined,{normal:n,color:C(MALL_COLOURS.openingHead)});
+     face.windows++;}
     // at the foot, every third bay, a wide opening where the ground is level enough to stand in it
     const dw=F.door[0]/2/len;if(q%F.doorEvery===1&&Math.abs(gAt(tm-dw)-gAt(tm+dw))<.4){const g0=Math.max(gAt(tm-dw),gAt(tm+dw));
      quad(tm-dw,tm+dw,g0-.1,g0+F.door[1],.08,MALL_COLOURS.opening);quad(tm-dw-.15/len,tm+dw+.15/len,g0+F.door[1],g0+F.door[1]+.3,.14,MALL_COLOURS.openingHead);face.doors++;}}}

@@ -46,7 +46,11 @@ export const STEPS_COLOURS={stone:0x8c8a86,nosing:0xd9b21a,escalator:0x3b3d40,st
  ashlar:0xcbb994,ashlarJoint:0xb2a283,shopGlass:0x2f3639,
  /** wave 5 pass 2 (R-wv1-d2): the lit shop interiors behind the glass, warm orange low, paler high (ASSUMED) */shopLit:[0xc9783a,0xe0a565] as const,shopFrame:0xa8602e,window:0x3a3f42,
  /** wave 4 (R-wv1-d2): the mall entrance at the head, a dark doorway under a pale lit fascia with a deep pink trim (ASSUMED; no lettering) */
- door:0x262d2f,entranceClad:0xb3b5b1,entranceTones:[0xa6a7a2,0xbdb9b0] as const,
+ door:0x262d2f,/** wave 10 (frontage baseline 9ae434f3, defect: the doorway a flat black void at x 1060-1280 of wv-waverley-steps; R-wv2-b3 shows
+  *  the mall's lit lobby through its glass doors, a dark mat, a pale tiled floor and pale lit walls): seen through the glass, bottom up,
+  *  the mat, the floor, the lit back wall and the ceiling, the bands where the frozen head eye (1.6 m up, about 3 m off the door) sees a
+  *  lobby 3 m deep and 3 m high meet the door's plane (ASSUMED depth, height and tones) */lobby:[0x3e3c3a,0xbdb6a8,0xd9cfb8,0x6a6660] as const,
+ entranceClad:0xb3b5b1,entranceTones:[0xa6a7a2,0xbdb9b0] as const,
  /** wave 5 (R-wv1-d2): the slabs darker (they rendered 120,117,113; the photo's slabs read about 87,91,92; MEASURED in memory) */
  paving:0x4a4c4d,pavingJoint:0x343637,fascia:0xe4e2da,trim:0xa8466f,/** wave 5 pass 2: the sign column's backlit panel (ASSUMED) */signGreen:0xcfe6b4,
  /** wave 5 (R-wv1-d2): the entrance storey's steps face in warm timber panels, darker and duller than the run's (the photo's near wall
@@ -63,7 +67,10 @@ export const STEPS_COLOURS={stone:0x8c8a86,nosing:0xd9b21a,escalator:0x3b3d40,st
  fanGlass:[0xc9efe7,0xa8ddd2] as const,fanEdge:0x4f9486,portalStone:0x8f8c86,portalTones:[0x96938c] as const,portalBand:0x2e3236,lightBox:0xeeebe2,/** wave 7 pass 2 (R-wv1-d2): the far end's green-tinted glazed screen (ASSUMED tones) */endScreen:[0x86ab9c,0x9fc2b4] as const,
  /** wave 6 (R-wv1-d2, F6): the hotel's face down the steps under the canopy, pale buff rusticated ashlar with deep channelled joints,
   *  tall windows in pale surrounds (ASSUMED tones; the photo's stone reads about 200,190,165 in sun) */
- skin:0xd9cba8,skinJoint:0x9a8a6b,/** wave 7: the lit top edge of each block (ASSUMED) */skinArris:0xe6dcc0,skinSurround:0xdcd2b8,skinGlass:[0x2c3335,0x4d5a5e] as const,skinBar:0xcfc9b8,
+ /** wave 10 (frontage baseline 9ae434f3, F6 item 2: the wall read pale cream, rendered median 181,172,150 at x 0-520, y 0-500 of
+  *  wv-waverley-steps, where R-wv1-d2's wall reads grey-buff, median about 147,145,136 with R-B near 11; MEASURED in memory): the stone
+  *  greyer and darker (was 0xd9cba8; joints, arris and surrounds with it). ASSUMED tones. */
+ skin:0xbdb6a4,skinJoint:0x847d6c,/** wave 7: the lit top edge of each block (ASSUMED) */skinArris:0xcfcabb,skinSurround:0xc9c4b5,skinGlass:[0x2c3335,0x4d5a5e] as const,skinBar:0xcfc9b8,
  /** wave 5 (R-wv1-d2): the east wall's coping, and a blank sign band over each shopfront (no lettering, no brand; ASSUMED tones) */
  liningCoping:0xd9cdb0,signBand:0x2d4560,signPanel:0xd8d2c2,
  /** wave 5: the tree's foot stands on a stone base (ASSUMED) */treeBase:0x9a9893} as const;
@@ -83,6 +90,17 @@ export const ESC_FLAT=.4;
 export const ESC_HEAD=1,ESC_PITCH=30;
 /** wave 5 pass 2c: the indicator lamps sit in the pedestal's top this far behind the unit's head (ASSUMED) */
 export const INDICATOR_BACK=.12,INDICATOR_R=.015,/** the lamps' night pool depth: dimmer than the fascia's 3.2, so the red keeps some green and blue and peaks near 240 (ASSUMED) */INDICATOR_DEPTH=4.4;
+/** wave 10: the lobby's bands seen through the door, m over the head landing: the mat's edge, the back wall's foot, the ceiling's line
+ *  (the head eye, 1.6 m up and about 3 m off the door, sees a 3 m deep, 3 m high lobby's floor line at 0.8 m and its ceiling at 2.3 m; ASSUMED) */
+export const LOBBY_BANDS=[.3,.85,2.3] as const;
+/** wave 10 (night, the fascia flat and bright): the light-box's night grade, as pool coordinates per vertex: `along` off the pool's peak
+ *  by up to `spread` toward either end, the depth `top` at its top falling to `top + fall` at its foot, the pink frame at `trim`. With
+ *  STEPS_POOL (waverley-night.ts) the gain runs about 0.75 at the top middle to 0.36 at the bottom corners (it was 0.75 everywhere).
+ *  ASSUMED: set from the shader's curve, not measured. */
+export const FASCIA_GRADE={cols:8,spread:.6,top:3.2,fall:.9,trim:4.6} as const;
+/** the pool coordinates (along, depth) of a fascia vertex at u (0-1 along the panel) and height y between its foot F0 and top F1 */
+export const fasciaGrade_=(u:number,y:number,F0:number,F1:number,box:boolean):[number,number]=>[2+FASCIA_GRADE.spread*(2*u-1),
+ box?FASCIA_GRADE.top+FASCIA_GRADE.fall*Math.max(0,Math.min(1,(F1-y)/(F1-F0))):FASCIA_GRADE.trim];
 /** wave 5: the trees' stone bases (ASSUMED) */
 export const TREE_BASE={r:.42,h:.45} as const;
 /** The escalator's line down a flight: level for ESC_FLAT m from its head (ESC_HEAD m before the flight), then down at ESC_PITCH to
@@ -438,6 +456,7 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
  // there the timber stops at the terrace and a tinted glazed screen, framed, closes the side to the eave; down the run the timber rises
  // full height to the eave, so the walk is an enclosed corridor (R-wv1-d2)
  let entrance:{s0:number;s1:number;y:number;doorHeight:number;sidelight:number}|null=null,fascia={v0:0,v1:0,F0:0,F1:0},sidelight=0;
+ let fasciaGrade:{box:[number,number];end:number;origin:Pt;along:V3;length:number;F0:number;F1:number}|null=null;
  const roofCap=input.mallRoof??Infinity,lamps:number[]=[],glassTo=Number.isFinite(roofCap)?w0+STEPS_WALL.headGlass:-Infinity;let headEnd=-Infinity;
  if(w1>w0){const cuts=[w0,...knots.filter(k=>k>w0+1e-6&&k<w1-1e-6),w1],tW=STEPS_WALL.share;let n=0;
   for(let i=0;i+1<cuts.length;i++){const m=Math.max(1,Math.round((cuts[i+1]-cuts[i])/STEPS_WALL.panel));
@@ -494,7 +513,10 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
    {const pa=Math.max(w0,.2),pb=Math.min(treads[0].s1+1.4,w1),F0=y+2.85;face(pa,pb,.008,y,F0-.3,STEPS_COLOURS.portalTones[0]);
     for(let yy=y+.95;yy<F0-.2;yy+=.95)face(pa,pb,.01,yy-.015,yy+.015,STEPS_COLOURS.headJoint);
     for(const sj of [pa+.6,pb-.6])face(sj-.015,sj+.015,.01,y,F0,STEPS_COLOURS.headJoint);}
-   for(const [a,b] of [[sa+.08,sm-.03],[sm+.03,sb-.08]]){face(a,b,.02,y,y+DH,STEPS_COLOURS.door);face(a,b,.025,y,y+.28,STEPS_COLOURS.steel);
+   // wave 10: the lobby behind the glass, lit whole at night with the fascia (LOBBY_BANDS: heights over the floor where the bands meet)
+   const lobby=(a:number,b:number,ya:number,yb:number)=>{const g0=wb.count,L=STEPS_COLOURS.lobby,h=[ya,y+LOBBY_BANDS[0],y+LOBBY_BANDS[1],y+LOBBY_BANDS[2],yb];
+    for(let k=0;k<4;k++)if(h[k+1]>h[k])face(a,b,.02,Math.max(h[k],ya),Math.min(h[k+1],yb),L[k]);glowVerts.push([g0,wb.count]);};
+   for(const [a,b] of [[sa+.08,sm-.03],[sm+.03,sb-.08]]){lobby(a,b,y,y+DH);face(a,b,.025,y,y+.28,STEPS_COLOURS.steel);
     obox(wb,q((a+b)/2,o((a+b)/2,.07),y+1.05),along,up,inward,[(b-a)/2-.12,.025,.025],steel);}
    for(const s of [sa+.04,sb-.04])obox(wb,q(s,o(s,.06),y+DH/2+.04),along,up,inward,[.06,DH/2+.04,.06],steel);
    obox(wb,q(sm,o(sm,.04),y+DH/2),along,up,inward,[.03,DH/2,.03],steel);
@@ -502,12 +524,17 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
    const fa=Math.max(w0,.2),fb=Math.min(hd.s1+1.4,w1),F0=y+2.85,F1=y+3.85,lit:V3=unit([inward[0],.35,inward[2]]);
    // wave 7 pass 2 (R-wv1-d2, the coordinator): a large pale light-box (no lettering) in a deep pink frame, a pink band under it, over a
    // dark recessed doorway
-   const fv0=wb.count;face(fa,fb,.16,F0,F1,STEPS_COLOURS.lightBox,lit);
+   // wave 10 (frontage baseline 9ae434f3, night: the fascia "stays flat and bright"): the light-box in FASCIA_GRADE.cols columns by two
+   // rows, so the night can grade it per vertex (fasciaGrade, below), brightest at the top middle, the pink frame dimmer
+   const fv0=wb.count,FG=FASCIA_GRADE;for(let k=0;k<FG.cols;k++)for(const [ya,yb] of [[F0,(F0+F1)/2],[(F0+F1)/2,F1]])face(fa+(fb-fa)*k/FG.cols,fa+(fb-fa)*(k+1)/FG.cols,.16,ya,yb,STEPS_COLOURS.lightBox,lit);
+   const fv1=wb.count;
    for(const [a,b,ya,yb] of [[fa,fb,F0-.3,F0+.08],[fa,fb,F1-.12,F1],[fa,fa+.14,F0,F1],[fb-.14,fb,F0,F1]] as [number,number,number,number][])face(a,b,.165,ya,yb,STEPS_COLOURS.trim,lit);
+
    // the underside and top, both pale: the underside's normal faces out of the panel more than down, so it takes the light
    wb.poly([q(fa,o(fa,0),F0),q(fb,o(fb,0),F0),q(fb,o(fb,.16),F0),q(fa,o(fa,.16),F0)],undefined,{normal:unit([inward[0],-.25,inward[2]]),color:C(STEPS_COLOURS.trim)});
    wb.poly([q(fa,o(fa,0),F1),q(fb,o(fb,0),F1),q(fb,o(fb,.16),F1),q(fa,o(fa,.16),F1)],undefined,{facing:[0,1,0],color:C(STEPS_COLOURS.trim)});
    for(const se of [fa,fb])wb.poly([q(se,o(se,0),F0),q(se,o(se,.16),F0),q(se,o(se,.16),F1),q(se,o(se,0),F1)],undefined,{normal:se===fa?[-along[0],0,-along[2]]:along,color:C(STEPS_COLOURS.trim)});
+   fasciaGrade={box:[fv0,fv1],end:wb.count,origin:f.at(fa,0),along,length:fb-fa,F0,F1};
    // the sign column under the fascia's far end
    {const c=fb-.35;obox(wb,q(c,o(c,.07),y+1.55),along,up,inward,[.18,1.25,.07],C(STEPS_COLOURS.fascia));
     // wave 5 pass 2 (R-wv1-d2): its face a backlit pale-green panel (no text), lit whole with the fascia at night
@@ -516,7 +543,7 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
    {const c=fb-.35;
    // wave 5: a glazed sidelight between the doors and the sign column, in a steel frame, so the storey keeps glass beside its door from
    // Princes Street too (ASSUMED)
-   const ga=sb+.12,gb=c-.28;if(gb-ga>.3){face(ga,gb,.02,y+.1,y+DH,STEPS_COLOURS.door);
+   const ga=sb+.12,gb=c-.28;if(gb-ga>.3){lobby(ga,gb,y+.1,y+DH);
     for(const s of [ga-.03,gb+.03])obox(wb,q(s,o(s,.05),y+DH/2+.05),along,up,inward,[.04,DH/2+.05,.05],steel);
     obox(wb,q((ga+gb)/2,o((ga+gb)/2,.05),y+DH+.06),along,up,inward,[(gb-ga)/2+.07,.06,.05],steel);sidelight=gb-ga;}}
    entrance={s0:sa,s1:sb,y,doorHeight:DH,sidelight};}
@@ -607,6 +634,8 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
    // lead, pass 3: the depth runs x4 with a 1.6 offset (at x2.4 the measured wall stayed 150-200 at night), so a pool falls to about a
    // third within 1.2 m and the wall's floor stays dim
    if(input.glow?.some(([a,b])=>v>=a&&v<b)){pool[2*v]=2;pool[2*v+1]=0;continue;}
+   if(fasciaGrade&&v>=fasciaGrade.box[0]&&v<fasciaGrade.end){const G=fasciaGrade,u=Math.max(0,Math.min(1,((x-G.origin[0])*G.along[0]+(z-G.origin[1])*G.along[2])/G.length));
+    [pool[2*v],pool[2*v+1]]=fasciaGrade_(u,y,G.F0,G.F1,v<G.box[1]);continue;}
    if(v>=fascia.v0&&v<fascia.v1||glowVerts.some(([a,b])=>v>=a&&v<b)){pool[2*v]=2;pool[2*v+1]=lampVerts.some(([a,b])=>v>=a&&v<b)?INDICATOR_DEPTH:3.2;}
    else if(s<glassTo&&d>.01&&y<=fascia.F1+.01){pool[2*v]=3*s;pool[2*v+1]=Math.max(0,fascia.F0-y)*4+1.9;}}
   // the floor pools: the peak (along 2, depth 0.3) at each disc's centre vertex, none (along 2.9) at its rim
