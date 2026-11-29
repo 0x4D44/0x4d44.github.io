@@ -55,9 +55,9 @@ export function gardenCrownGeometry(lobes=3):THREE.BufferGeometry{
  *  toward its top in the crowns' own program, to `top` of its width at the crown's top, from its widest at `from` of the way up
  *  (unit-sphere height). ASSUMED. */
 /** Fix (blind scorer, pass 3: the castle view's poplar read as one pointed, saturated kite, a giant leaf): the taper only to `top` 0.6, the
- *  crown's top `blunt` of its unit height pulled down over its upper fifth (a rounded head, no point), and a tall crown's leaf colour
+ *  crown above `head` of its unit height squashed by `blunt` (the tip to 0.78, its ring nearly level with it: a round head, no point), and a tall crown's leaf colour
  *  `desat` of the way to its own grey, as saturated as the round crowns beside it. ASSUMED. */
-export const TAPER={aspect:1.8,top:.6,from:-.35,blunt:.22,desat:.35} as const;
+export const TAPER={aspect:1.8,top:.6,from:-.35,head:.7,blunt:.75,desat:.35} as const;
 /** Leaf colours (sRGB) and how often each is drawn: fresh lime-green in sun, mid green, the dark of holly, yew and conifers, olive,
  *  a cooler blue-green, and the odd copper beech. ASSUMED. W3 C3: the copper beech was a saturated rust-red that pulled the eye (the
  *  panorama's foreground crown): now one tree in fifty, a deep dull purple-brown. W4 C3 (the panorama's foreground copper crown, x 935-1095,
@@ -129,7 +129,7 @@ export function leafBreakup<M extends THREE.Material>(m:M):M{
   { float leafAspect = length( instanceMatrix[ 1 ].xyz ) / max( 1e-4, length( instanceMatrix[ 0 ].xyz ) );
    vLeafTall = step( ${f(TAPER.aspect)}, leafAspect );
    transformed.xz *= mix( 1.0, mix( 1.0, ${f(TAPER.top)}, smoothstep( ${f(TAPER.from)}, 1.0, position.y ) ), vLeafTall );
-   transformed.y -= vLeafTall * ${f(TAPER.blunt)} * smoothstep( 0.6, 1.0, position.y ); }
+   transformed.y -= vLeafTall * ${f(TAPER.blunt)} * max( 0.0, position.y - ${f(TAPER.head)} ); }
  #else
   vLeafTall = 0.0;
  #endif
