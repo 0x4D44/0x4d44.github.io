@@ -358,7 +358,7 @@ export const GROUND_CRISP={near:120,far:260,reach:3,bare:.15,lawn:.4,stripe:.06,
  *  takes its tufts, a value noise over the ground on `cells` m lattices (weighted `mix`) shading it `amp` darker to lighter, and darker
  *  tussocks where a coarse noise passes `tussock`; all of it fades out as a pixel spans more than `fade` m of ground (no shimmer far off),
  *  and only on grass (the fragment's own grassiness). ASSUMED. */
-export const GRASS_TUFT={cells:[.6,1.8,4.5],mix:[.35,.4,.25],amp:.26,tussock:[.64,.74],tussockDark:.7,fade:[.25,.9]} as const; // pass 3: fade .06-.3 left only one soft dark blob (the near lawn is seen grazing, a pixel spans ~.3 m)
+export const GRASS_TUFT={cells:[.6,1.8,4.5],mix:[.35,.4,.25],amp:.26,tussock:[.64,.74],tussockDark:.7,fade:[.25,.9],grass:[.3,.6]} as const; // pass 4: on grass from `grass` grassiness (k0): Calton Hill's olive rough grass sits about 0.7, which the stripes' 0.9 left bare // pass 3: fade .06-.3 left only one soft dark blob (the near lawn is seen grazing, a pixel spans ~.3 m)
 export function groundCrisp<M extends THREE.MeshLambertMaterial>(m:M):M{
  const before=m.onBeforeCompile,key=m.customProgramCacheKey(),C=GROUND_CRISP,T=GRASS_TUFT,f=(v:number)=>v.toFixed(3);
  m.onBeforeCompile=(sh,r)=>{before.call(m,sh,r);
@@ -385,7 +385,7 @@ export function groundCrisp<M extends THREE.MeshLambertMaterial>(m:M):M{
     crisp *= 1.0 + ${f(C.stripe)} * clamp( ( l0 - la ) / ( ${f(C.swing)} * la + 1e-4 ), -1.0, 1.0 ) * ( 1.0 - span ) * smoothstep( 0.9, 1.0, k0 );
    }
    // W12 C6: the grass's tufts and tussocks near the eye (GRASS_TUFT)
-   { float tuftPx = fwidth( vCrispW.x ) + fwidth( vCrispW.z ), tuftOn = ( 1.0 - smoothstep( ${f(T.fade[0])}, ${f(T.fade[1])}, tuftPx ) ) * smoothstep( 0.9, 1.0, k0 );
+   { float tuftPx = fwidth( vCrispW.x ) + fwidth( vCrispW.z ), tuftOn = ( 1.0 - smoothstep( ${f(T.fade[0])}, ${f(T.fade[1])}, tuftPx ) ) * smoothstep( ${f(T.grass[0])}, ${f(T.grass[1])}, k0 );
     float tuft = ${T.cells.map((c,i)=>`${f(T.mix[i])} * tuftNoise( vCrispW.xz / ${f(c)} + ${f(i*7.3)} )`).join(' + ')};
     float tuss = smoothstep( ${f(T.tussock[0])}, ${f(T.tussock[1])}, tuftNoise( vCrispW.xz / ${f(T.cells[2]*.6)} + 3.7 ) );
     crisp *= mix( 1.0, ( 1.0 + ${f(T.amp)} * ( 2.0 * tuft - 1.0 ) ) * mix( 1.0, ${f(T.tussockDark)}, tuss ), tuftOn ); }

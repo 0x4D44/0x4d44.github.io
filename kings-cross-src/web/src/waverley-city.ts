@@ -170,14 +170,18 @@ export function castleRockFace<M extends THREE.Material>(m:M):M{
  *  shaded wall takes the sunlit paving's and the facing walls' bounce. Waverley's city walls and ashlar (outside the Castle's box, whose
  *  tone a held branch owns) add `share` of the first directional light's diffuse on the side turned from it, fading in as the wall turns
  *  from the light. It scales with the sun, so it is gone at night. ASSUMED share. */
-export const FABRIC_BOUNCE={share:.3} as const;
+/** Pass 3 (own capture: the bounce lifted the Governor's House walls, way/239888878, toned dark by GOVERNORS_HOUSE.tone and owned by the
+ *  Calton Hill work, to a pale buff in wv-calton-hill-d2): its footprint's box, `keep` m round, takes none. */
+export const FABRIC_BOUNCE={share:.3,keep:6} as const;
 export function fabricBounce<M extends THREE.Material>(m:M):M{
  const before=m.onBeforeCompile,key=m.customProgramCacheKey(),[x0,x1,z0,z1]=CASTLE_CRAG.box.map(v=>v.toFixed(1));
+ const gh=scene().buildings.find(b=>b.id===GOVERNORS_HOUSE.id),k=FABRIC_BOUNCE.keep,g=gh?[Math.min(...gh.outer.map(p=>p[0]))-k,Math.max(...gh.outer.map(p=>p[0]))+k,Math.min(...gh.outer.map(p=>p[1]))-k,Math.max(...gh.outer.map(p=>p[1]))+k].map(v=>v.toFixed(1)):['0.0','-1.0','0.0','-1.0'];
  m.onBeforeCompile=(sh,r)=>{before.call(m,sh,r);
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vBounceW;').replace('#include <worldpos_vertex>','#include <worldpos_vertex>\n vBounceW = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vBounceW;').replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
 #if NUM_DIR_LIGHTS > 0
- { float bounceOut = 1.0 - step( ${x0}, vBounceW.x ) * step( vBounceW.x, ${x1} ) * step( ${z0}, vBounceW.z ) * step( vBounceW.z, ${z1} );
+ { float bounceOut = ( 1.0 - step( ${x0}, vBounceW.x ) * step( vBounceW.x, ${x1} ) * step( ${z0}, vBounceW.z ) * step( vBounceW.z, ${z1} ) )
+   * ( 1.0 - step( ${g[0]}, vBounceW.x ) * step( vBounceW.x, ${g[1]} ) * step( ${g[2]}, vBounceW.z ) * step( vBounceW.z, ${g[3]} ) );
   float bounceAway = 1.0 - clamp( dot( normal, directionalLights[ 0 ].direction ) * 2.0, 0.0, 1.0 );
   reflectedLight.indirectDiffuse += bounceOut * bounceAway * ${FABRIC_BOUNCE.share.toFixed(3)} * directionalLights[ 0 ].color * BRDF_Lambert( diffuseColor.rgb ); }
 #endif`);};
