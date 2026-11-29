@@ -23,7 +23,7 @@ test('W12 S5: the laylights are amber-yellow, blue lowered and saturation lifted
  for(const css of WAVERLEY_HALL_GLASS.laylight){const [r,g,b]=hex(css);assert.ok(g>=.92*r,`${css} olive (green ${(g/r).toFixed(2)} of red)`);assert.ok(b>=.53*r,`${css} blue ${(b/r).toFixed(2)} of red`);}
 });
 
-test('W12 S5 pass 3: each rib runs down to the drum ring and carries a lit spine a third its width, no wider',()=>{
+test('W12 S5 pass 3: each rib runs down to the drum ring and carries a lit spine a fifth its width, no wider',()=>{
  const H=WAVERLEY_HALL,{glass}=bookingHallBatches(0,WAVERLEY_BLOCK_HEIGHT),[cx,cz]=bookingHallFrame().centre,rim=H.drumRadius-.2;
  const pick=(uv:readonly number[])=>{const out:number[][]=[];for(let v=0;v<glass.count;v++)if(glass.uvs[v*2]===uv[0]&&glass.uvs[v*2+1]===uv[1])out.push(Array.from(glass.positions.slice(v*3,v*3+3)));return out;};
  const ribs=pick(BOOKING_HALL_RIB_UV).filter(p=>Math.hypot(p[0]!-cx,p[2]!-cz)>H.cupolaRadius+H.eyeRing+.01||p[1]!<bookingHallDomeY(H.cupolaRadius+H.eyeRing)-.06);
@@ -34,7 +34,11 @@ test('W12 S5 pass 3: each rib runs down to the drum ring and carries a lit spine
  const foot=H.height+H.drumHeight+.0005,next=bookingHallDomeY(3.1)-.05;
  for(let f=.05;f<1;f+=.05){const r=rim+(3.1-rim)*f;assert.ok(foot+(next-foot)*f<bookingHallDomeY(r),`rib under the glass at r ${r.toFixed(2)}`);}
  const spine=pick(BOOKING_HALL_RIB_LIGHT_UV);assert.equal(spine.length,16*4*4,'a spine on each run of each rib');
- assert.ok(lum(WAVERLEY_HALL_GLASS.ribLight)>lum(WAVERLEY_HALL_GLASS.rib)+20&&lum(WAVERLEY_HALL_GLASS.ribLight)<lum(WAVERLEY_HALL_GLASS.lace),'lit, but still iron');
+ // A fifth of the rib's width (w12hall3 capture: at a third, paler, the spine made the ribs read thin and pale): at the rim, the
+ // spine's two corners are a fifth as far apart as the rib's.
+ const sRim=spine.filter(p=>Math.abs(Math.hypot(p[0]!-cx,p[2]!-cz)-rim)<1e-6),d=(ps:number[][],k:number)=>Math.hypot(ps[k]![0]!-ps[k+1]![0]!,ps[k]![2]!-ps[k+1]![2]!);
+ assert.ok(Math.abs(d(sRim,0)-H.domeRib/5)<1e-3,`spine ${d(sRim,0).toFixed(3)} m wide`);
+ assert.ok(lum(WAVERLEY_HALL_GLASS.ribLight)>lum(WAVERLEY_HALL_GLASS.rib)+12&&lum(WAVERLEY_HALL_GLASS.ribLight)<lum(WAVERLEY_HALL_GLASS.lace),'lit, but still iron');
 });
 
 test('W12 S5: the dome\'s 16 ribs are dark against the lace and 0.08 m wide (R-wv1-c)',()=>{

@@ -474,8 +474,8 @@ export function bookingHallBatches(base:number,roof:number):BookingHallBatches{
    const r0=rings[i],r1=i+2<rings.length?rings[i+1]:H.cupolaRadius+H.eyeRing,w0=hw/r0,w1=hw/r1,y0=i?yDome(r0)-.05:H.height+H.drumHeight+.0005,y1=yDome(r1)-.05;
    rib([Q(r0,th-w0,y0),Q(r0,th+w0,y0),Q(r1,th+w1,y1),Q(r1,th-w1,y1)]);
    // Pass 3 (w12 hall p1 cmp score: "flat bars; give them a slight lit/shaded edge so they read as cast-iron members"): a lit spine a
-   // third of the rib's width down its middle, 5 mm under it (at its foot on the rim, 0.3 mm), so each reads as a rounded member, its edges in shade. No wider, no darker.
-   {const s0=w0/3,s1=w1/3,l=(pts:V3[]):void=>face(glass,pts,down,undefined,pts.map(()=>BOOKING_HALL_RIB_LIGHT_UV));
+   // fifth of the rib's width down its middle (w12hall3 capture: a third in '#57534b' made the ribs read thin and pale), 5 mm under it (at its foot on the rim, 0.3 mm), so each reads as a rounded member, its edges in shade. No wider, no darker.
+   {const s0=w0/5,s1=w1/5,l=(pts:V3[]):void=>face(glass,pts,down,undefined,pts.map(()=>BOOKING_HALL_RIB_LIGHT_UV));
     const ys=i?y0-.005:H.height+H.drumHeight+.0002;l([Q(r0,th-s0,ys),Q(r0,th+s0,ys),Q(r1,th+s1,y1-.005),Q(r1,th-s1,y1-.005)]);}
   }
  }
@@ -532,7 +532,7 @@ export const WAVERLEY_HALL_GLASS={
   *  darkest at the rim (`lace`, the shadowed outer ring), lighter towards the eye (`laceEye`), the ribs and the eye's irons lighter
   *  still. Pass 2 (w6 hall p1 score: too faint to read): the outer lace mid-grey (`lace`), the clear bars in the inner rings pale
   *  (`laceEye`), and a mid-tone ring (`eyeRim`) round the eye to part it from the dome. ASSUMED shades. */
- lace:'#5a5c5c',laceEye:'#b6b6b0',rib:'#3c3a35',ribLight:'#57534b',eyeIron:'#d4d6d2',eyeRim:'#7a7872',eyeBar:'#3c3e3c',eyeLattice:'#7c7e7a',
+ lace:'#5a5c5c',laceEye:'#b6b6b0',rib:'#3c3a35',ribLight:'#4d4943',eyeIron:'#d4d6d2',eyeRim:'#7a7872',eyeBar:'#3c3e3c',eyeLattice:'#7c7e7a',
 } as const;
 let atlas:THREE.CanvasTexture|null|undefined;
 export function bookingHallGlassTexture():THREE.CanvasTexture|null{
