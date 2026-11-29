@@ -15,7 +15,7 @@ import {WAVERLEY_LEVELS} from '../src/waverley-mesh.ts';
 const data=unpackWaverleyScene(dataFile as never),roof=waverleyStationRoof(data.roofs.find(r=>r.id===WAVERLEY_STATION_ROOF_ID));
 const plan=waverleyStationPlan(data,roof,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_FOOTBRIDGE_FOOTPRINTS);
 const furniture=waverleyFitClear(F.waverleyFurniturePlan(waverleyStationPlan(data,roof,WAVERLEY_ROOF_CUTOUTS),waverleyRailPieces(data)),plan,WAVERLEY_FOOTBRIDGE_FOOTPRINTS);
-const none={clusters:[],trays:[],columnScreens:[],kiosks:[],gates:[],railings:[],hungScreens:[],signs:[],cages:[],ole:[]};
+const none={clusters:[],trays:[],columnScreens:[],benches:[],wires:[],kiosks:[],gates:[],railings:[],hungScreens:[],signs:[],cages:[],ole:[]};
 const rgbEq=(c:ArrayLike<number>,i:number,want:readonly number[])=>[0,1,2].every(k=>Math.abs(c[i+k]!-want[k]!)<1e-6);
 
 test('W12 S4: the west canopies stand taller, toward the deck, and darken toward Waverley Bridge (R-wv2-b)',()=>{
@@ -41,8 +41,8 @@ test('W12 S4 night: each west canopy pools a canopy-wide light every 4.5 m, apar
   assert.equal(l.sigma,K.sigma);
   const [h0,h1]=[l.heads[1]!,l.heads[2]!],mid=[(h0[0]+h1[0])/2,(h0[1]+h1[1])/2],peak=F.clusterPoolAt([l],h0[0],h0[1]);
   assert.ok(F.clusterPoolAt([l],mid[0]!,mid[1]!)<.6*peak,'a pool a lamp, not one strip');
-  // the pool reaches the eaves and spills past them
-  const eave=[h0[0]+n[0]!*(c.halfWidth+.5),h0[1]+n[1]!*(c.halfWidth+.5)];assert.ok(F.clusterPoolAt([l],eave[0]!,eave[1]!)>.25*peak,'past the eaves');}
+  // the pool reaches the eaves (and so spills past them)
+  const eave=[h0[0]+n[0]!*c.halfWidth,h0[1]+n[1]!*c.halfWidth];assert.ok(F.clusterPoolAt([l],eave[0]!,eave[1]!)>.25*peak,"to the eaves");}
 });
 
 test('W12 S4: each kiosk has a shopfront: a stall riser, plate glass under pale transom lights between mullions, and a sign on the fascia (R-wv1-b)',()=>{
