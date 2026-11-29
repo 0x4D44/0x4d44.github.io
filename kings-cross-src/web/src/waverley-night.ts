@@ -20,6 +20,7 @@ import { NORTH_BRIDGE, WAVERLEY_BRIDGE_LAMPS, WAVERLEY_BRIDGE_SHADE, WAVERLEY_RE
 // 0.25 m under to 1.15 m over (was -0.05 to 1.0), still clear of the girders and of anything over the 0.95 m parapet's coping.
 export const WAVERLEY_BRIDGE_PARAPET = { reach: 3.2, gain: 0.16, colour: [1.0, 0.5, 0.15], inner: [-0.25, 1.15], innerReach: 6, moon: 0.5 } as const;// p1 fix pass 2: br6 patches peaked at 127,109,108 (base 51,62,85), too bright and pink
 import { WAVERLEY_W7_IRON_NIGHT ,WAVERLEY_W8_GUIDE_MESH} from './waverley-station-structure.ts';
+import { entranceNightGlsl, type EntranceBox } from './waverley-frontage-steps.ts';
 import { bookingHallFrame, bookingHallLamps, bookingHallPendants, WAVERLEY_HALL } from './waverley-booking-hall.ts';
 
 /** The share of the roof underside's daylight glow left at full night (waverley-underside-night). ASSUMED: dark glass, a trace of sky. */
@@ -638,6 +639,7 @@ totalEmissiveRadiance *= mix(1.0,${WAVERLEY_W7_IRON_NIGHT.toFixed(2)},uStationLa
   // that draw that look down or sideways (its soffits and valance backs, not the guidance strip on the floor) glow warm, as lit from the
   // platform lamps under them (ASSUMED gain, set from captures). Night only.
   patch(WAVERLEY_W8_GUIDE_MESH,WAVERLEY_W8_SOFFIT_NIGHT,'(1.0-step(0.5,vStationLampNormal.y))');
+  const stepsEntrance = scene.getObjectByName('waverley-frontage')?.userData.frontage?.steps?.entranceBox as EntranceBox|undefined;
   // The mall's wall down the Waverley Steps: warm pools under the canopy lamps, one every 4 m (STEPS lamps), fading down the wall.
   // Wave 4: the wall takes the platform ambient cut (the scene's night lights washed it at 150-190 top to bottom), so the pools read.
   patch('waverley-steps-wall',[0,0,0],'1.0',false,`
@@ -647,7 +649,8 @@ float poolDrop = max(0.0,vStepsPool.y-0.3);
 float poolSpread = ${glsl(STEPS_POOL.spread[0])}+${glsl(STEPS_POOL.spread[1])}*poolDrop;
 totalEmissiveRadiance += uStationLampLevel*diffuseColor.rgb*vec3(1.0,0.74,0.46)
   *(${glsl(STEPS_POOL.floor)}+${glsl(STEPS_POOL.peak)}*exp(-poolAlong*poolAlong/(poolSpread*poolSpread))*exp(-poolDrop/${glsl(STEPS_POOL.fall)}));
-// steps-wall-pools-end`,true,{declaration:'attribute vec2 stepsPool;',varying:'varying vec2 vStepsPool;',assignment:'vStepsPool = stepsPool;'});
+// steps-wall-pools-end`,true,{declaration:'attribute vec2 stepsPool;',varying:'varying vec2 vStepsPool;',assignment:'vStepsPool = stepsPool;'},
+    stepsEntrance?{diffuse:entranceNightGlsl(stepsEntrance)}:undefined);// wave 13: the mall entrance's received light cut at night (night program only)
   // The concourse shopfronts (waverley-station-block.ts): only their glass, the one trim colour bluer than green, is lit from within.
   const shops = scene.getObjectByName('waverley-concourse-units');
   patch('waverley-concourse-units',[0,0,0],'1.0',false,shops?shopfrontNight(new THREE.Box3().setFromObject(shops).min.y):'');
