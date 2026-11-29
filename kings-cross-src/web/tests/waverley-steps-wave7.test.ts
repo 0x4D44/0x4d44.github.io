@@ -65,8 +65,19 @@ test('wave 7 head canopy (R-wv2-b3, the scorer: still a barrel pavilion): pale a
  // the portal: grey stone round the doorway on the wall, stone-cased piers under the fascia, no pink left
  assert.ok(where('waverley-steps-wall',STEPS_COLOURS.portalTones).length>=4,'stone round the doorway');
  assert.ok(where('waverley-frontage-structure',[STEPS_COLOURS.portalStone]).length>=2*24,'two stone piers');
- assert.ok(where('waverley-steps-wall',[STEPS_COLOURS.portalBand]).length>=4,'a dark sign band');
- assert.equal(where('waverley-steps-wall',[STEPS_COLOURS.trim]).length,0,'no pink trim on the fascia');
+ // pass 2 (the coordinator, R-wv1-d2): over the doorway a large pale light-box in a pink frame and band, not pass 1's dark band
+ assert.ok(where('waverley-steps-wall',[STEPS_COLOURS.lightBox]).length>=4,'a light-box over the door');
+ assert.ok(where('waverley-steps-wall',[STEPS_COLOURS.trim]).length>=4*5,'its pink frame and band');
+ // pass 2 (the scorer: a white truss arch hid the fan): the bays behind the fan are framed in dark steel, and the fan rises to its front
+ assert.ok(where('waverley-frontage-structure',[STEPS_COLOURS.headSteel]).length>=4*20,'dark steel behind the fan');
+ assert.ok(FAN.lift>=2,'the fan rises to its front edge, so its underside faces the street');
+});
+
+test('wave 7 pass 2 (R-wv1-d2): the far end of the cover closes in a green-tinted glazed screen',()=>{
+ const st=frontage().steps,f=st.frame,v=where('waverley-frontage-structure',STEPS_COLOURS.endScreen);
+ assert.ok(v.length>=8,'the screen\'s panes');
+ const foot=f.at(f.length,.5);for(const p of v)assert.ok(Math.hypot(p.x-foot[0],p.z-foot[1])<f.width(f.length)/2+.3,'at the foot');
+ for(const h of STEPS_COLOURS.endScreen){const c=new THREE.Color(h),o={h:0,s:0,l:0};c.getHSL(o,THREE.SRGBColorSpace);assert.ok(o.h>120/360&&o.h<180/360,'green-tinted');}
 });
 
 test('wave 7 steps (R-wv1-d2): four twigs on every tree, rusticated skin with staggered joints, a low shopfront on the first landing, a return at the arch',()=>{
