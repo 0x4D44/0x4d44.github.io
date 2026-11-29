@@ -5,7 +5,7 @@ import type {Pt} from '../../core/geo.ts';
 import {unpackWaverleyScene} from '../../core/waverley-data.ts';
 import dataFile from '../src/data/waverley-scene.json' with {type:'json'};
 import {buildWaverleyStation,WAVERLEY_FOOTBRIDGE_FOOTPRINTS,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_ROOF_EXTENSION,WAVERLEY_STATION_OMIT_IDS,WAVERLEY_STATION_ROOF_ID,waverleyRoofOutline,waverleyStationRoof} from '../src/waverley-station.ts';
-import {waverleyFitClear,waverleyRailPieces,waverleyStationPlan,waverleyStructureBatches,WAVERLEY_CAPITAL_GILT,WAVERLEY_EDGE_BANDS,WAVERLEY_STRUCTURE} from '../src/waverley-station-structure.ts';
+import {waverleyFitClear,waverleyRailPieces,waverleyStationPlan,waverleyStructureBatches,WAVERLEY_CAPITAL_GILT,WAVERLEY_EDGE_BANDS,WAVERLEY_STRUCTURE,WAVERLEY_W5_COLOURS} from '../src/waverley-station-structure.ts';
 import {WAVERLEY_STATION_TEXTURES} from '../src/waverley-station-textures.ts';
 import {centralBlockBatches,WAVERLEY_BLOCK,WAVERLEY_BLOCK_HEIGHT,WAVERLEY_CENTRAL_BLOCK_ID,WAVERLEY_CONCOURSE_UNIT_IDS} from '../src/waverley-station-block.ts';
 import {bookingHallWell} from '../src/waverley-booking-hall.ts';
@@ -449,4 +449,57 @@ test('W4 S3: the platform wall stands back under a deep coper, closed at its end
  assert.ok(S.faceSet+S.coperLip>=.15,'the coper overhangs the wall by at least 0.15 m');
  const s=buildWaverleyStation(data,flat),fp=meshOf(s.platforms,'waverley-platform-faces').geometry.getAttribute('position');
  let low=0;for(let i=0;i<fp.count;i++)if(Math.abs(fp.getY(i)-(WAVERLEY_LEVELS.platform-S.coperNose))<1e-6)low++;assert.ok(low>edges.length*4,'the station draws the set-back wall');
+});
+
+test('W5 S2: an infill rafter between every two neighbouring pairs, purlins about a metre apart up each slope, a dark trough over every gutter girder (R-wv1-b3)',()=>{
+ const S=WAVERLEY_STRUCTURE,P=WAVERLEY_ROOF_PROFILE,{secondary}=waverleyStructureBatches(plan,{detail:true}),pos=secondary.positions,col=secondary.colors;
+ const key=(x:number,z:number)=>`${Math.round(x*1000)}:${Math.round(z*1000)}`,pairs=new Set(plan.purlins.map(([x0,,z])=>key(x0,z)));
+ const infill=plan.purlins.filter(([x0,,z])=>pairs.has(key(x0,z+S.purlinSpacing)));assert.ok(infill.length>plan.purlins.length*.7,`${infill.length} infill rafters`);
+ // An infill rafter's side faces stand infillWidth/2 either side of the halfway line, the whole way from gutter girder to gutter girder.
+ const zs=new Map<number,number>();for(let i=0;i<pos.length;i+=3){const k=Math.round(pos[i+2]*1000);zs.set(k,(zs.get(k)??0)+1);}
+ const [x0,,z]=infill[0],zi=z+S.purlinSpacing/2;
+ assert.ok((zs.get(Math.round((zi-S.infillWidth/2)*1000))??0)>=8&&(zs.get(Math.round((zi+S.infillWidth/2)*1000))??0)>=8,'an infill rafter halfway between two pairs');
+ // Purlins: plateLow up from each gutter and then at most 0.9 m apart up the slope to the ridge, on both slopes.
+ const span=P.pitch-S.chordWidth,lines=new Set<number>();
+ for(let i=0;i<pos.length;i+=3)if(Math.abs(pos[i+2]-z)>S.purlinSpacing)lines.add(Math.round((pos[i]-x0)*100));
+ const centres=[...Array(20).keys()].map(k=>S.plateLow+k*S.purlinStep).filter(f=>f<.5-S.purlinStep/2);
+ assert.ok(centres.length>=5&&S.purlinStep*span<=.9,`${centres.length} purlins a slope, ${(S.purlinStep*span).toFixed(2)} m apart`);
+ for(const f of centres)for(const g of [f,1-f])assert.ok([-1,0,1].some(d=>lines.has(Math.round((span*g-S.purlinWidth/2)*100)+d)),`a purlin at ${g.toFixed(3)} of the bay`);
+ // The trough: dark, troughWidth wide over the girder's chord, its underside below the chord's top, its top under the gutter.
+ const dark=new THREE.Color(WAVERLEY_W5_COLOURS.trough),[gx]=plan.gutters[0];let trough=0;
+ for(let i=0;i<pos.length;i+=3)if(Math.abs(col[i]-dark.r)<1e-6&&Math.abs(col[i+1]-dark.g)<1e-6&&Math.abs(col[i+2]-dark.b)<1e-6){
+  trough++;assert.ok(pos[i+1]<P.gutter&&pos[i+1]>=S.gutterGirderTop-S.troughDepth-.02,'the trough sits on the girder, under the gutter');}
+ assert.ok(trough>=plan.gutters.length*.9*16,`${trough} trough corners for ${plan.gutters.length} gutter girders`);
+ assert.ok(dark.r*.299+dark.g*.587+dark.b*.114<.25,'the trough reads dark from below');
+ assert.ok(pos.some((v,i)=>i%3===0&&Math.abs(v-(gx+S.troughWidth/2))<1e-6),'as wide as troughWidth');
+});
+
+test('W5 S3: ramps run down off the platform ends where the lines go on, never across a track, and the coper\'s nosing is darker stone (R-wv1-b, R-wv2-b)',()=>{
+ const S=WAVERLEY_STRUCTURE,ramps=plan.ramps??[];assert.ok(ramps.length>=10,`${ramps.length} end ramps`);
+ const L=(WAVERLEY_LEVELS.platform-WAVERLEY_LEVELS.ground)*S.rampGrade;
+ for(const [a,b,b2,a2]of ramps){
+  const ends=plan.frames.flatMap(f=>f.edges).filter(e=>e.kind==='end');
+  assert.ok(ends.some(e=>Math.hypot(e.a[0]-a[0],e.a[1]-a[1])<1e-9&&Math.hypot(e.b[0]-b[0],e.b[1]-b[1])<1e-9),'starts on a platform end edge');
+  for(const [p,q]of [[a,a2],[b,b2]])assert.ok(Math.hypot(q[0]-p[0],q[1]-p[1])>=L-1e-6,'no steeper than 1 in rampGrade');
+  assert.ok(Math.hypot(b2[0]-a2[0],b2[1]-a2[1])>=S.rampMin-1e-9,'its foot at least rampMin wide');
+  const floor=Math.min(trackDist(a),trackDist(b),S.rampTrack)-.03;
+  for(let i=0;i<=6;i++)for(let j=0;j<=10;j++){const u=i/6,v=j/10,t:Pt=[a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u],f:Pt=[a2[0]+(b2[0]-a2[0])*u,a2[1]+(b2[1]-a2[1])*u],p:Pt=[t[0]+(f[0]-t[0])*v,t[1]+(f[1]-t[1])*v];
+   assert.ok(trackDist(p)>=floor,`ramp at ${p.map(n=>n.toFixed(1))} is ${trackDist(p).toFixed(2)} m from a track`);
+   if(v>0)assert.ok(!onPlatform(p),'off every platform');}
+  // A running line goes on past its foot.
+  assert.ok(trackDist([(a2[0]+b2[0])/2,(a2[1]+b2[1])/2])<=S.rampRails,'only where the lines carry on');
+ }
+ // Both the west (Mound) and east ends carry ramps.
+ assert.ok(ramps.some(r=>r[0][0]<-150)&&ramps.some(r=>r[0][0]>300),'ramps at both ends of the station');
+ const {edges,faces}=waverleyStructureBatches(plan,{detail:true}),plain=waverleyStructureBatches(plan);
+ assert.equal(edges.triangles-plain.edges.triangles,ramps.length*2,'one sloping top a ramp');
+ const deck=WAVERLEY_LEVELS.platform;let slope=0;
+ for(let i=0;i<faces.positions.length;i+=3)assert.ok(faces.positions[i+1]<=deck+1e-9,'no face above the deck');
+ for(let i=0;i<edges.positions.length;i+=3)if(Math.abs(edges.positions[i+1]-WAVERLEY_LEVELS.ground)<1e-9)slope++;
+ assert.equal(slope,ramps.length*2,'each ramp reaches the ground');
+ // The nosing: face and soffit darker than the coper's top, top kept pale.
+ const {lip}=waverleyStructureBatches(plan,{detail:true}),nose=new THREE.Color(WAVERLEY_W5_COLOURS.nosing),cop=new THREE.Color(WAVERLEY_EDGE_BANDS[0].color);
+ let dark=0,pale=0;for(let i=0;i<lip.colors.length;i+=3){if(Math.abs(lip.colors[i]-nose.r)<1e-6&&Math.abs(lip.colors[i+2]-nose.b)<1e-6)dark++;if(Math.abs(lip.colors[i]-cop.r)<1e-6&&Math.abs(lip.colors[i+2]-cop.b)<1e-6)pale++;}
+ assert.ok(dark===pale*2&&pale>0,`${dark} dark nosing and ${pale} pale coper-top corners`);
+ assert.ok(nose.r<cop.r-.1,'a darker edge');
 });
