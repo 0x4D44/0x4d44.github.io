@@ -9,7 +9,8 @@
 //  flags      the platform paving: long narrow pale warm-grey flags (wave 6: 1.2 x 0.4 m; were 0.96 x 0.48 m), laid along the platform (u, world x) in a third bond, a little
 //             varied in tone, fine darker joints, no stains (R-wv1-b, R-wv1-b2: long flags along the edge; sizes ASSUMED from them). Round 5
 //             took out the round stain blobs, which repeated down the platform.
-//  ashlar     the station's south retaining wall (waverley-south-wall.ts): buff sandstone in 0.45 m courses of 1.2 m blocks, staggered,
+//  ashlar     the station's south retaining wall (waverley-south-wall.ts): buff sandstone in 0.45 m courses of 1.2 m blocks, staggered
+//             (wave 7: two blind arches a bay, WAVERLEY_W7_ARCADE, on a 28.8 m tall tile),
 //             fine darker joints and a little tone in each block, and a 0.8 m pilaster every 7.2 m, painted with a lit and a shaded
 //             edge (R-wv1-b2, b3: the buff coursed walls divided into bays). Sizes ASSUMED from R-wv1-b2.
 //  coursing   the platform wall under the coper: weathered grey-brown sandstone (wave 6: was dark grey brick-like courses) in 0.36 m
@@ -17,7 +18,8 @@
 //             face and the dark band under the overhanging coper). u along the face, v down from the coper (metres); sizes ASSUMED from
 //             R-wv1-b against the 0.915 m platform.
 //  cladding   wave 6: the roof's gable and flank cladding seen from inside, vertical ribbed aluminium (R-wv1-a), seams every 0.3 m.
-//  glazing    wave 6: the roof's glazing bars seen from below (R-wv1-b, b3), panes in the KX tint the milky material divides out, between grey bars.
+//  glazing    wave 6: the roof's glazing bars seen from below (R-wv1-b, b3), panes in the KX tint the milky material divides out; wave 7:
+//             white bars and a light criss-cross over pale panes (WAVERLEY_W7_GLAZING), on a 2.4 m square tile.
 import * as THREE from 'three';
 import {rng} from './materials.ts';
 
@@ -27,11 +29,28 @@ export const WAVERLEY_STATION_TEXTURES={
  blister:{tile:[.4,.4],px:[96,96]},
  flags:{tile:[4.8,4.8],px:[512,512]},
  coursing:{tile:[3.6,1.2],px:[384,128]},
- glazing:{tile:[2.4,.6],px:[256,64]},
+ glazing:{tile:[2.4,2.4],px:[256,256]},
  cladding:{tile:[2.4,2.4],px:[128,128]},
- ashlar:{tile:[7.2,.9],px:[768,96]},
+ ashlar:{tile:[7.2,28.8],px:[256,1024]},
 } as const satisfies Record<string,StationTextureSpec>;
 export type StationTextureName=keyof typeof WAVERLEY_STATION_TEXTURES;
+/** Wave 7 (station baseline 8965d8d0, S2 item 1 two waves running: "the glazing bars render dark on pale glass, where b3 shows a white
+ *  riveted mesh"; item 2: "no secondary lattice ... b3's upper half has a deep criss-cross of light members"). Tones as fractions of the
+ *  KX pane tint (the `glazing` paint below): the panes a little under it, the bars and the criss-cross brighter than the panes, so from
+ *  below the mesh reads white on pale glass. `gain` is the glazing's emissive intensity (waverley-station.ts), lifting the milky panes
+ *  toward R-wv1-b/b3's bright glass. ASSUMED values, set against those photos in wv-platform-5-west and wv-roof-underside. */
+export const WAVERLEY_W7_GLAZING={pane:.86,bar:1.1,lattice:1.06,barWidth:.05,transomWidth:.04,latticeWidth:.07,gain:1.35} as const;
+/** Wave 7, S3 (station baseline 8965d8d0): the flags near uniform in tone with faint joints (item 1, R-wv1-b2: "not a patchwork"), a
+ *  muted ochre warning strip (item 2: b2's is ~198,189,171 against the model's saturated 205,184,93), and the face's coursing holding at
+ *  distance under a crisp coper shadow (item 3): pale mortar beds ~3 cm. `flagSpread` is +- levels per flag; `joint` how many levels
+ *  under the flag mean; the blister's base, dot and dot-shadow colours; `bed` the mortar beds (m); `coperShadow` how far under the deck
+ *  the coper's shadow is solid (m). ASSUMED values, read off R-wv1-b and R-wv1-b2. */
+/** Wave 7, S2 item 3 (the station baseline: the south wall "plain buff with pilaster strips, where b2 shows a tall wall of blind arches",
+ *  under the 20:10 ruling's sandstone wall): two blind arches a 7.2 m bay, `span` m wide, from a plinth at `sill` to the springing at
+ *  `spring` m above the wall's foot level (world y; the ground is -0.2), round heads, an arch ring `ring` m wide, and the strip between
+ *  them carried to `top`; the stone (sRGB, before light) a shade paler than wave 6's 176,168,152. ASSUMED, read off R-wv1-b2. */
+export const WAVERLEY_W7_ARCADE={span:2.2,sill:.6,spring:5.2,ring:.28,top:7.2,stone:[196,187,168] as const,ringTone:'#d3c9b2',recessShade:[70,58,44,.32] as const} as const;
+export const WAVERLEY_W7_PAVING={flagSpread:2,joint:10,blister:['#bfa76f','#d2bf8c','#917f55'] as const,bed:.03,coperShadow:.21} as const;
 type Ctx=CanvasRenderingContext2D;
 const PAINT:Record<StationTextureName,(g:Ctx,w:number,h:number)=>void>={
  cassettes(g,w,h){
@@ -48,12 +67,13 @@ const PAINT:Record<StationTextureName,(g:Ctx,w:number,h:number)=>void>={
   g.fillStyle='#9a9ea1';g.fillRect(0,h*.5,w,Math.max(2,h*.05));g.fillRect(w*.5,0,Math.max(2,w*.012),h);
  },
  blister(g,w,h){
-  g.fillStyle='#cfae3a';g.fillRect(0,0,w,h);
+  const [base,dot,shade]=WAVERLEY_W7_PAVING.blister;
+  g.fillStyle=base;g.fillRect(0,0,w,h);
   const n=6,step=w/n;
   for(let i=0;i<n;i++)for(let j=0;j<n;j++){
    const x=(i+.5)*step,y=(j+.5)*step,r=step*.28;
-   g.fillStyle='#e6c955';g.beginPath();g.arc(x-1,y-1,r,0,Math.PI*2);g.fill();
-   g.fillStyle='#9f8428';g.beginPath();g.arc(x+1,y+1,r*.85,0,Math.PI*.9);g.fill();
+   g.fillStyle=dot;g.beginPath();g.arc(x-1,y-1,r,0,Math.PI*2);g.fill();
+   g.fillStyle=shade;g.beginPath();g.arc(x+1,y+1,r*.85,0,Math.PI*.9);g.fill();
   }
  },
  flags(g,w,h){
@@ -63,22 +83,48 @@ const PAINT:Record<StationTextureName,(g:Ctx,w:number,h:number)=>void>={
   // 153,155,159 and R-wv1-b's at 141,142,132); joints 2 px (about 2 cm) and only about 16 levels darker, so the long lines
   // read along the platform and the pattern never turns to a grid at distance. A faint grain, no stains.
   const random=rng(4170),nu=4,nv=12,su=w/nu,sv=h/nv;
-  for(let j=0;j<nv;j++)for(let i=-1;i<nu;i++){const x=i*su+((j%3)*su/3),t=132+Math.round((random()*2-1)*7);g.fillStyle=`rgb(${t-6},${t},${t+6})`;g.fillRect(x,j*sv,su,sv);}
+  for(let j=0;j<nv;j++)for(let i=-1;i<nu;i++){const x=i*su+((j%3)*su/3),t=132+Math.round((random()*2-1)*WAVERLEY_W7_PAVING.flagSpread);g.fillStyle=`rgb(${t-6},${t},${t+6})`;g.fillRect(x,j*sv,su,sv);}
   for(let k=0;k<1400;k++){const t=random()<.5?0:255;g.fillStyle=`rgba(${t},${t},${t},0.05)`;g.fillRect(random()*w,random()*h,1,1);}
-  g.strokeStyle='rgb(110,116,122)';g.lineWidth=2;
+  // Wave 7: the joints WAVERLEY_W7_PAVING.joint levels under the flags' mean (were ~22), the flags +- flagSpread (were 7).
+  const jt=132-WAVERLEY_W7_PAVING.joint;g.strokeStyle=`rgb(${jt-6},${jt},${jt+6})`;g.lineWidth=2;
   for(let j=0;j<=nv;j++){g.beginPath();g.moveTo(0,j*sv);g.lineTo(w,j*sv);g.stroke();}
   for(let j=0;j<nv;j++)for(let i=0;i<=nu;i++){const x=i*su+((j%3)*su/3);g.beginPath();g.moveTo(x,j*sv);g.lineTo(x,(j+1)*sv);g.stroke();}
  },
  ashlar(g,w,h){
-  // Six 1.2 m blocks a course across the 7.2 m tile, two courses; then the pilaster, 0.8 m, on the tile's left edge.
-  const random=rng(7310),rows=2,cols=6,ch=h/rows,cw=w/cols,pw=w*.8/7.2;
-  g.fillStyle='#8f8675';g.fillRect(0,0,w,h);
-  for(let r=0;r<rows;r++)for(let c=-1;c<=cols;c++){const x=c*cw+(r%2?cw/2:0),t=random()*14-7;
-   g.fillStyle=`rgb(${Math.round(176+t)},${Math.round(168+t)},${Math.round(152+t)})`;g.fillRect(x+1.5,r*ch+1.5,cw-3,ch-3);
-   g.fillStyle='rgba(120,110,95,0.10)';g.fillRect(x+1.5,r*ch+ch*.6,cw-3,ch*.4-1.5);}
-  g.fillStyle='#bdb39d';g.fillRect(0,0,pw,h);g.fillStyle='#d2c9b4';g.fillRect(0,0,3,h);g.fillStyle='#6f6656';g.fillRect(pw-4,0,4,h);
+  // Six 1.2 m blocks a course across the 7.2 m tile in 0.45 m courses; then the pilaster, 0.8 m, on the tile's left edge. Wave 7 (S2 item
+  // 3, the station baseline: "a flat buff south wall with no arcade, where b2 shows a tall wall of blind arches"): the tile is 28.8 m tall
+  // (taller than the wall anywhere) so its v (world height, from the ground at -0.2) runs once from the foot, and each 7.2 m bay holds two
+  // tall round-headed blind arches (WAVERLEY_W7_ARCADE) between the pilasters, a plinth and an impost band; the stone a shade paler (the
+  // north-facing wall rendered ~80 against b2's ~144). R-wv1-b2. ASSUMED sizes and tones, read off that photo.
+  const A=WAVERLEY_W7_ARCADE,random=rng(7310),m=w/WAVERLEY_STATION_TEXTURES.ashlar.tile[0],Y=(v:number):number=>h-v*m;// canvas row of height v (flipY)
+  const ch=.45*m,cw=1.2*m,pw=.8*m,rows=Math.ceil(h/ch);
+  g.fillStyle='#9d9482';g.fillRect(0,0,w,h);
+  for(let r=0;r<rows;r++)for(let c=-1;c<=6;c++){const x=c*cw+(r%2?cw/2:0),y=h-(r+1)*ch,t=random()*14-7;
+   g.fillStyle=`rgb(${Math.round(A.stone[0]+t)},${Math.round(A.stone[1]+t)},${Math.round(A.stone[2]+t)})`;g.fillRect(x+1,y+1,cw-2,ch-2);
+   g.fillStyle='rgba(120,110,95,0.10)';g.fillRect(x+1,y+ch*.6,cw-2,ch*.4-1);}
+  // The blind arches: a recess in shade (its head and left jamb darkest, under the arch ring and the light from the right), a pale
+  // arch ring of voussoirs round it, the plinth and the impost band across the bay.
+  const field=(7.2-.8)/2;
+  for(const k of [0,1]){
+   const cx=(.8+field*(k+.5))*m,a=A.span/2*m,y0=Y(A.sill),ys=Y(A.spring),ring=A.ring*m;
+   const recess=(grow:number):void=>{g.beginPath();g.moveTo(cx-a-grow,y0);g.lineTo(cx-a-grow,ys);g.arc(cx,ys,a+grow,Math.PI,0);g.lineTo(cx+a+grow,y0);g.closePath();};
+   g.fillStyle=A.ringTone;recess(ring);g.fill();
+   g.fillStyle='rgba(70,58,42,0.30)';recess(ring);g.save();g.clip();g.fillRect(cx+a,0,ring,h);g.restore();// the ring's shaded right flank
+   g.save();recess(0);g.clip();
+   g.fillStyle=`rgba(${A.recessShade.join(',')})`;g.fillRect(0,0,w,h);
+   const lip=g.createLinearGradient(0,Y(A.spring+A.span/2),0,Y(A.spring-1.2));lip.addColorStop(0,'rgba(40,32,24,0.45)');lip.addColorStop(1,'rgba(40,32,24,0)');
+   g.fillStyle=lip;g.fillRect(0,0,w,h);g.fillStyle='rgba(40,32,24,0.28)';g.fillRect(cx-a,0,.18*m,h);
+   g.restore();
+   // voussoir joints radiating round the head
+   g.strokeStyle='rgba(110,98,80,0.55)';g.lineWidth=1;for(let i=1;i<9;i++){const t=Math.PI+Math.PI*i/9,c=Math.cos(t),s=Math.sin(t);g.beginPath();g.moveTo(cx+c*a,ys+s*a);g.lineTo(cx+c*(a+ring),ys+s*(a+ring));g.stroke();}
+  }
+  // The strip between the two arches, the plinth and the impost band (a lit top edge, a shadow under it).
+  const mid=(.8+field)*m;g.fillStyle='#c9bfa8';g.fillRect(mid-.2*m,Y(A.top),.4*m,Y(0)-Y(A.top));g.fillStyle='rgba(70,58,42,0.35)';g.fillRect(mid+.2*m-3,Y(A.top),3,Y(0)-Y(A.top));
+  for(const [v,d]of [[A.sill,.25],[A.spring,.18]] as const){g.fillStyle=A.ringTone;g.fillRect(0,Y(v),w,d*m);g.fillStyle='rgba(255,248,232,0.35)';g.fillRect(0,Y(v),w,2);g.fillStyle='rgba(50,42,30,0.40)';g.fillRect(0,Y(v)+d*m,w,3);}
+  // The pilaster, full height.
+  g.fillStyle='#c4baa3';g.fillRect(0,0,pw,h);g.fillStyle='#d8cfba';g.fillRect(0,0,3,h);g.fillStyle='#7a705f';g.fillRect(pw-4,0,4,h);
   g.fillStyle='rgba(60,52,40,0.35)';g.fillRect(pw,0,6,h);
-  g.fillStyle='#9a917f';for(let r=0;r<=rows;r++)g.fillRect(0,r*ch-1,pw,2);
+  g.fillStyle='#a59c89';for(let r=0;r<=rows;r++)g.fillRect(0,h-r*ch-1,pw,2);
  },
  coursing(g,w,h){
   // Wave 6 (S3, the station baseline: "uniform dark brick" where R-wv1-b shows a weathered stone face): v = 0 (the canvas's bottom row,
@@ -86,20 +132,24 @@ const PAINT:Record<StationTextureName,(g:Ctx,w:number,h:number)=>void>={
   // 1.5 m long, a grey-brown, each block its own tone and a little lighter at its top edge (the light from above); dark mortar joints;
   // then soot from the trains darkening the face towards the ballast (the canvas's top) and a few damp streaks down from the coper.
   // Tones ASSUMED, read off R-wv1-b's left platform wall (mid grey-brown, darker low down); sizes ASSUMED against the 0.915 m platform.
-  const random=rng(5150),mh=h/1.2,course=.36*mh,shadow=.1*mh,px=w/3.6;
-  g.fillStyle='#3a342d';g.fillRect(0,0,w,h);
+  // Wave 7 (S3 item 3, "the coper lacks a shadow line, so the face coursing fades at distance"): pale mortar beds (WAVERLEY_W7_PAVING.bed,
+  // were dark joints that averaged into the stone at distance), and the shadow under the coper solid to coperShadow below the deck, so
+  // ~6 cm of it shows under the 0.15 m nosing (v = 0 is the deck's level: the wave-6 band was mostly hidden behind the nosing).
+  const random=rng(5150),mh=h/1.2,course=.36*mh,shadow=.1*mh,px=w/3.6,bed=Math.max(2,WAVERLEY_W7_PAVING.bed*mh)/2;
+  g.fillStyle='#a39a88';g.fillRect(0,0,w,h);
   for(let c=0;c<3;c++){const top=h-shadow-(c+1)*course;let x=-random()*px;
    while(x<w){const len=(.9+random()*.6)*px,t=random(),r=100+Math.floor(t*26),gg=95+Math.floor(t*22),b=87+Math.floor(t*18);
-    g.fillStyle=`rgb(${r},${gg},${b})`;g.fillRect(x+1.5,top+1.5,len-3,course-3);
-    g.fillStyle='rgba(255,246,228,0.10)';g.fillRect(x+1.5,top+1.5,len-3,3);
-    g.fillStyle='rgba(30,26,22,0.16)';g.fillRect(x+1.5,top+course-5,len-3,3.5);
+    g.fillStyle=`rgb(${r},${gg},${b})`;g.fillRect(x+1,top+bed,len-2,course-2*bed);
+    g.fillStyle='rgba(255,246,228,0.10)';g.fillRect(x+1,top+bed,len-2,3);
+    g.fillStyle='rgba(30,26,22,0.22)';g.fillRect(x+1,top+course-bed-4,len-2,4);
     x+=len;}}
   // Soot rising from the ballast (the canvas's top rows are the foot of the wall).
   const soot=g.createLinearGradient(0,0,0,h*.75);soot.addColorStop(0,'rgba(22,20,18,0.78)');soot.addColorStop(.45,'rgba(26,23,20,0.32)');soot.addColorStop(1,'rgba(30,26,22,0)');
   g.fillStyle=soot;g.fillRect(0,0,w,h*.75);
   for(let k=0;k<12;k++){const x=random()*w,sw=2+random()*5;g.fillStyle=`rgba(24,22,20,${(.10+random()*.14).toFixed(2)})`;const len=h*(.3+random()*.5);g.fillRect(x,h-len,sw,len);} // damp streaks from the coper down
-  const grad=g.createLinearGradient(0,h,0,h-shadow*2.2);grad.addColorStop(0,'rgba(12,10,9,1)');grad.addColorStop(.5,'rgba(12,10,9,0.85)');grad.addColorStop(1,'rgba(20,17,15,0)');
-  g.fillStyle=grad;g.fillRect(0,h-shadow*2.2,w,shadow*2.2);
+  const solid=WAVERLEY_W7_PAVING.coperShadow*mh,fade=solid+.08*mh;
+  const grad=g.createLinearGradient(0,h,0,h-fade);grad.addColorStop(0,'rgba(12,10,9,1)');grad.addColorStop(solid/fade,'rgba(12,10,9,0.95)');grad.addColorStop(1,'rgba(20,17,15,0)');
+  g.fillStyle=grad;g.fillRect(0,h-fade,w,fade);
  },
  cladding(g,w,h){
   // Wave 6: the roof's gable and flank cladding (R-wv1-a: vertical aluminium cladding closes each ridge), u along the edge, v up (metres):
@@ -110,17 +160,21 @@ const PAINT:Record<StationTextureName,(g:Ctx,w:number,h:number)=>void>={
  },
  glazing(g,w,h){
   // Wave 6 (S2, two scorers running: "the mesh is much sparser than b3's"): the cassette glazing seen from below (R-wv1-b, b3: a close
-  // grid of glazing bars under the glass). The panes the KX pane's tint (below), the bars a light steel grey with a darker
-  // shadowed edge: the long bar up the slope every 0.6 m (across this tile's v), a transom every 1.2 m up the slope (u), the cassette
-  // module of `cassettes` (u up the slope, v across it, metres). Bar widths ASSUMED, about 5 and 4 cm.
+  // grid of glazing bars under the glass): the long bar up the slope every 0.6 m (across v), a transom every 1.2 m up the slope (u), the
+  // cassette module of `cassettes` (u up the slope, v across it, metres).
   // Every shade carries the KX pane's blue tint (materials.ts paintShedGlass, 178,208,230), which the milky material divides out
-  // (waverley-roof.ts WAVERLEY_GLAZING_MILK), so the pane comes out neutral as before and the bars a neutral grey (pass 1 painted the
-  // panes white, and the glass went pink).
-  const tint=(k:number):string=>`rgb(${Math.round(178*k)},${Math.round(208*k)},${Math.round(230*k)})`;
-  g.fillStyle=tint(1);g.fillRect(0,0,w,h);
-  const bar=Math.max(3,Math.round(h*.085)),tr=Math.max(3,Math.round(w*.018));
-  g.fillStyle=tint(.56);g.fillRect(0,0,w,bar);g.fillRect(0,0,tr,h);g.fillRect(w/2,0,tr,h);
-  g.fillStyle=tint(.4);g.fillRect(0,bar,w,1);g.fillRect(tr,0,1,h);g.fillRect(w/2+tr,0,1,h);
+  // (waverley-roof.ts WAVERLEY_GLAZING_MILK), so the pane comes out neutral (pass 1 painted the panes white, and the glass went pink).
+  // Wave 7 (WAVERLEY_W7_GLAZING): the bars brighter than the panes, not darker (b3's white mesh), and a criss-cross of light secondary
+  // members, a diagonal each way across every 2.4 m square of the tile (R-wv1-b3's upper half), continuous from tile to tile.
+  const W7=WAVERLEY_W7_GLAZING,tint=(k:number):string=>`rgb(${Math.min(255,Math.round(178*k))},${Math.min(255,Math.round(208*k))},${Math.min(255,Math.round(230*k))})`;
+  const mu=w/WAVERLEY_STATION_TEXTURES.glazing.tile[0],mv=h/WAVERLEY_STATION_TEXTURES.glazing.tile[1];
+  g.fillStyle=tint(W7.pane);g.fillRect(0,0,w,h);
+  g.strokeStyle=tint(W7.lattice);g.lineWidth=W7.latticeWidth*mu;g.lineCap='butt';
+  for(const [dx,dy]of [[0,0],[-w,0],[w,0],[0,-h],[0,h]]){g.beginPath();g.moveTo(dx,dy);g.lineTo(dx+w,dy+h);g.moveTo(dx+w,dy);g.lineTo(dx,dy+h);g.stroke();}
+  const bar=Math.max(3,Math.round(W7.barWidth*mv)),tr=Math.max(3,Math.round(W7.transomWidth*mu));
+  g.fillStyle=tint(W7.bar);
+  for(let k=0;k<4;k++)g.fillRect(0,Math.round(k*h/4),w,bar);
+  for(let k=0;k<2;k++)g.fillRect(Math.round(k*w/2),0,tr,h);
  },
 };
 const cache=new Map<StationTextureName,THREE.CanvasTexture|null>();

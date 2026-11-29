@@ -7,7 +7,7 @@ import type {WaverleyScene as WaverleyData} from '../../core/waverley-data.ts';
 import type {Terrain} from '../../core/terrain.ts';
 import {Batch,material} from './materials.ts';
 import type {WaverleyArea} from '../../core/waverley-data.ts';
-import {stationTexture,WAVERLEY_STATION_TEXTURES} from './waverley-station-textures.ts';
+import {stationTexture,WAVERLEY_STATION_TEXTURES,WAVERLEY_W7_GLAZING} from './waverley-station-textures.ts';
 import {addRoofSheen,convexHull,ridgeRoofBatches,roofFurnitureBatch,WAVERLEY_GLAZING_MILK,WAVERLEY_ROOF_PROFILE,WAVERLEY_ROOF_SHEEN,WAVERLEY_STATION_ROOF_LOOK} from './waverley-roof.ts';
 import frontage from './data/waverley-frontage.json' with {type:'json'};
 import {WAVERLEY_LEVELS,fillSurface,meshAdder} from './waverley-mesh.ts';
@@ -89,7 +89,7 @@ export function buildWaverleyStation(data:Pick<WaverleyData,'platforms'|'roofs'|
  const glazing=own(material('shedGlass').clone() as THREE.MeshLambertMaterial);glazing.color.setHex(WAVERLEY_GLAZING_MILK.color);glazing.emissive.setHex(WAVERLEY_GLAZING_MILK.emissive);glazing.vertexColors=false;
  glazing.opacity=WAVERLEY_GLAZING_MILK.opacity;glazing.forceSinglePass=true;glazing.side=THREE.BackSide;
  // Wave 6, S2: the glazing bars under the glass (waverley-station-textures.ts `glazing`, plan-metre UVs as the cassettes), in the light and the glow.
- {const bars=stationTexture('glazing');if(bars){glazing.map=bars;glazing.emissiveMap=bars;}}
+ {const bars=stationTexture('glazing');if(bars){glazing.map=bars;glazing.emissiveMap=bars;glazing.emissiveIntensity=WAVERLEY_W7_GLAZING.gain;}}// wave 7: brighter milky panes under white bars
  // From above, the aluminium cassettes (R-wv1-a, R-wv1-a3): silver-grey, near opaque, the bars visible (waverley-station-textures.ts). The
  // underside is the milky glazing above. Each mesh shows one face (but see depthWrite below).
  const cassettes=own(material('shedGlass').clone() as THREE.MeshLambertMaterial),cassetteMap=stationTexture('cassettes');cassettes.vertexColors=false;cassettes.side=THREE.FrontSide;
