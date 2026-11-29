@@ -8,7 +8,7 @@ import dataFile from '../src/data/waverley-scene.json' with {type:'json'};
 import {rgb} from '../src/materials.ts';
 import {buildWaverleyStation} from '../src/waverley-station.ts';
 import {centralBlockBatches,concourseUnitBatches,WAVERLEY_BLOCK,WAVERLEY_BLOCK_HEIGHT,WAVERLEY_BLOCK_PAINT,WAVERLEY_CENTRAL_BLOCK_ID,WAVERLEY_CONCOURSE_UNIT,WAVERLEY_CONCOURSE_UNIT_IDS} from '../src/waverley-station-block.ts';
-import {bookingHallBatches,bookingHallDomeY,bookingHallFrame,bookingHallPendants,bookingHallWell,WAVERLEY_HALL,WAVERLEY_HALL_PAINT} from '../src/waverley-booking-hall.ts';
+import {BOOKING_HALL_RIB_UV,bookingHallBatches,bookingHallDomeY,bookingHallFrame,bookingHallPendants,bookingHallWell,WAVERLEY_HALL,WAVERLEY_HALL_PAINT} from '../src/waverley-booking-hall.ts';
 import {WAVERLEY_LEVELS} from '../src/waverley-mesh.ts';
 import {createWaverleyGlow} from '../src/waverley-night.ts';
 import {Glsl} from './glsl.ts';
@@ -59,12 +59,19 @@ test('S5 wave 4: the concourse units are rendered under a dark girder band, and 
 });
 
 test('S5 wave 4: the dome\'s ribs are fine and pale, and its eye rises as a glazed lantern under the roof lantern\'s glass',()=>{
- const H=WAVERLEY_HALL,{interior,lantern}=bookingHallBatches(0,WAVERLEY_BLOCK_HEIGHT),[cx,cz]=bookingHallFrame().centre;
- const iron=rgb(WAVERLEY_HALL_PAINT.iron),rib=rgb(WAVERLEY_HALL_PAINT.rib);
+ const H=WAVERLEY_HALL,{interior,glass,lantern}=bookingHallBatches(0,WAVERLEY_BLOCK_HEIGHT),[cx,cz]=bookingHallFrame().centre;
+ const iron=rgb(WAVERLEY_HALL_PAINT.iron);
  let black=0,ribs=0;
  for(let i=0;i<interior.indices.length;i+=3){
   const v=interior.indices[i]!,p=interior.positions.slice(v*3,v*3+3),c=interior.colors.slice(v*3,v*3+3);
-  if(Math.hypot(p[0]!-cx,p[2]!-cz)<H.drumRadius-.1&&p[1]!>H.height+H.drumHeight){if(same(c,iron))black++;if(same(c,rib))ribs++;}
+  if(Math.hypot(p[0]!-cx,p[2]!-cz)<H.drumRadius-.1&&p[1]!>H.height+H.drumHeight&&same(c,iron))black++;
+ }
+ // Re-pinned in wave 6 (was: interior triangles in WAVERLEY_HALL_PAINT.rib): the room's downward faces drew the rib colour near-black
+ // (19/15/10, station baseline f3cf4cb2), so the ribs are now glass faces mapped to the atlas's pale rib swatch; the same count is asked
+ // of them there (waverley-s5-wave6.test.ts holds the swatch pale).
+ for(let i=0;i<glass.indices.length;i+=3){
+  const v=glass.indices[i]!,p=glass.positions.slice(v*3,v*3+3),uv=glass.uvs.slice(v*2,v*2+2);
+  if(Math.hypot(p[0]!-cx,p[2]!-cz)<H.drumRadius-.1&&p[1]!>H.height+H.drumHeight&&uv[0]===BOOKING_HALL_RIB_UV[0]&&uv[1]===BOOKING_HALL_RIB_UV[1])ribs++;
  }
  assert.equal(black,0,'no black iron in the dome');
  assert.ok(ribs>=H.drumPanels*4*2,`${ribs} pale rib triangles`);
