@@ -23,7 +23,8 @@ import type {TrackSegment} from './station-railway.ts';
 import {buildWaverleyStation,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_STATION_ROOF_ID,WAVERLEY_STATION_OMIT_IDS} from './waverley-station.ts';
 import {buildWaverleyFrontage,waverleyFrontageStepsPlan,WAVERLEY_FRONTAGE_OMIT_IDS} from './waverley-frontage.ts';
 import {stepsCutting} from './waverley-frontage-steps.ts';
-import {buildWaverleyCity,buildWaverleyCityLandmarks,WAVERLEY_CITY_OMIT_IDS,castleAir} from './waverley-city.ts';
+import {buildWaverleyCity,buildWaverleyCityLandmarks,WAVERLEY_CITY_OMIT_IDS,castleAir,blockCovers} from './waverley-city.ts';
+import {dropCovered,drapeCovers} from './waverley-city-ground.ts';
 import {addWaverleyLights} from './station-weather.ts';
 import {buildWaverleyBackdrop} from './waverley-backdrop.ts';
 import type {Extent} from '../../core/terrain.ts';
@@ -100,6 +101,10 @@ export const waverleyRailwayIntrusions=(data:WaverleyData,footprint:readonly Pt[
 /** The drawn track's centre lines (station-railway.ts stationTrackCurves): the faired curves by default, the chords with curves false. */
 export const waverleyTrackLines=(data:WaverleyData,curves=true):Pt[][]=>stationTrackCurves(data,{curves});
 
+/** W13 budget: the sleepers between these x (m, east) keep their ends; beyond them, on the open line west of the Mound and east of the
+ *  platforms' east end, an end (0.25 x 0.04 m over the ballast) is under 0.31 px in every frozen view (the nearest, wv-waverley-bridge-mound's telephoto, 0.09 px west of -240) (MEASURED: each end projected into
+ *  tools/tests/frozen-waverley-cameras.json at 1280 x 800, no occlusion), so those sleepers are drawn without them (4 triangles each). */
+export const WAVERLEY_SLEEPER_ENDS={x0:-240,x1:340} as const;
 /** Lazy import contract: const {buildWaverleyScene}=await import('./waverley-scene.ts'); const w=buildWaverleyScene(); scene.add(w.group); */
 export function buildWaverleyScene(options:WaverleyOptions={}):WaverleyScene {
  const data=options.data??unpackWaverleyScene(dataFile);
@@ -134,11 +139,15 @@ export function buildWaverleyScene(options:WaverleyOptions={}):WaverleyScene {
  add(track,ballast,material('ballast'),'waverley-ballast');add(track,rails,material('steel'),'waverley-rail-heads');
  if(lines.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(lines,3));geometries.add(g);const lineMaterial=new THREE.LineBasicMaterial({color:0xc3c8cc});ownedMaterials.add(lineMaterial);const m=new THREE.LineSegments(g,lineMaterial);m.name='waverley-distant-rails';track.add(m);stats.drawCalls++;}
  if(sleepers.length){
-  const g=new THREE.BoxGeometry(2.6,.05,.25);
-  // The downward face is buried below the ballast; retain top and four sides.
-  g.setIndex(Array.from(g.index!.array).filter((_n,i)=>i<18||i>=24));g.clearGroups();
-  const m=new THREE.InstancedMesh(g,material('concrete'),sleepers.length),matrix=new THREE.Matrix4(),q=new THREE.Quaternion(),up=new THREE.Vector3(0,1,0);
-  sleepers.forEach(([x,yaw,z],i)=>{q.setFromAxisAngle(up,yaw);matrix.compose(new THREE.Vector3(x,-.125,z),q,new THREE.Vector3(1,1,1));m.setMatrixAt(i,matrix);});m.instanceMatrix.needsUpdate=true;m.name='waverley-sleepers';track.add(m);geometries.add(g);stats.triangles+=sleepers.length*g.index!.count/3;stats.drawCalls++;stats.sleepers=sleepers.length;
+  // The downward face is buried below the ballast; retain top and four sides. W13 budget: beyond WAVERLEY_SLEEPER_ENDS the open line's
+  // sleepers keep the top and the two long sides, as King's Cross draws every sleeper (track.ts), their ends left out.
+  // BoxGeometry's faces, six indices each: 0 +x and 1 -x (the ends), 2 +y, 3 -y (buried), 4 +z, 5 -z.
+  const box=(drop:readonly number[])=>{const g=new THREE.BoxGeometry(2.6,.05,.25);g.setIndex(Array.from(g.index!.array).filter((_n,i)=>!drop.includes(Math.floor(i/6))));g.clearGroups();return g;};
+  const E=WAVERLEY_SLEEPER_ENDS,ended=(s:V3)=>s[0]>=E.x0&&s[0]<=E.x1;
+  for(const [list,g,name] of [[sleepers.filter(ended),box([3]),'waverley-sleepers'],[sleepers.filter(s=>!ended(s)),box([0,1,3]),'waverley-sleepers-far']] as const){if(!list.length){g.dispose();continue;}
+   const m=new THREE.InstancedMesh(g,material('concrete'),list.length),matrix=new THREE.Matrix4(),q=new THREE.Quaternion(),up=new THREE.Vector3(0,1,0);
+   list.forEach(([x,yaw,z],i)=>{q.setFromAxisAngle(up,yaw);matrix.compose(new THREE.Vector3(x,-.125,z),q,new THREE.Vector3(1,1,1));m.setMatrixAt(i,matrix);});m.instanceMatrix.needsUpdate=true;m.name=name;track.add(m);geometries.add(g);stats.triangles+=list.length*g.index!.count/3;stats.drawCalls++;}
+  stats.sleepers=sleepers.length;
  }
  const station=buildWaverleyStation(data,ground,contextTerrain);
  const parts={terrain,track,platforms:station.platforms,roof:station.roof,buildings};
@@ -148,6 +157,9 @@ export function buildWaverleyScene(options:WaverleyOptions={}):WaverleyScene {
  const cityLandmarks=landmarks?buildWaverleyCityLandmarks(ground):undefined;
  // The ground beyond the extent (Arthur's Seat, the apron, the far hills), with the real data only.
  const backdrop=landmarks?buildWaverleyBackdrop(ground):undefined;if(backdrop)terrain.add(backdrop.group);
+ // W13 budget (dropCovered): the terrain the drape hides, then the drape the drawn city blocks shut in, are left out (no pixel changes)
+ const drape=cityLandmarks?.group.getObjectByName('waverley-ground-cover') as THREE.Mesh|undefined;
+ if(cityLandmarks&&drape){stats.triangles-=dropCovered(tg,drapeCovers(drape.geometry));cityLandmarks.stats.triangles-=dropCovered(drape.geometry,blockCovers(data,ground,city.buildingIds));}
  const elements=[station,city,frontage,cityLandmarks,backdrop].filter(e=>e!==undefined);
  for(const e of [city,frontage,cityLandmarks])if(e)parts.buildings.add(e.group);
  for(const e of elements){stats.triangles+=e.stats.triangles;stats.drawCalls+=e.stats.drawCalls;}

@@ -128,7 +128,10 @@ export function crowSteps(batch:Batch,plan:RoofPlan,ring:readonly Pt[],color:Rgb
  const n=Math.max(2,Math.min(CROW_STEP.max,Math.round((W-w)/CROW_STEP.tread))),span=(W-w)/n;let drawn=0;
  for(const e of [1,-1]){if(!inside(at(e*(L-.6),W-.4))||!inside(at(e*(L-.6),-(W-.4))))continue;
   for(const sd of [1,-1])for(let i=0;i<n;i++){const dOut=W-i*span,dIn=dOut-span,p=at(e*(L-CROW_STEP.depth/2),sd*(dOut+dIn)/2),hi=at(e*(L-CROW_STEP.depth/2),sd*dIn);
-   chimney(batch,{x:p[0],z:p[1],y:plan.at(hi[0],hi[1])+CROW_STEP.rise},u,plan.at(...at(e*(L-CROW_STEP.depth/2),sd*dOut))-.05,color,{along:CROW_STEP.depth,across:span,above:0});drawn++;}}
+   // W13 budget: a step's face toward the ridge is shut in, by the next step up over the roof (it stands higher and its foot is the roof
+   // line there) and by the roof below; the top step's by its twin over the other slope where the two meet on a sharp ridge (w 0)
+   const shut=i<n-1||w<1e-6;
+   chimney(batch,{x:p[0],z:p[1],y:plan.at(hi[0],hi[1])+CROW_STEP.rise},u,plan.at(...at(e*(L-CROW_STEP.depth/2),sd*dOut))-.05,color,{along:CROW_STEP.depth,across:span,above:0},shut?[-v[0]*sd,-v[1]*sd]:undefined);drawn++;}}
  return drawn;
 }
 /** A dormer: its front (in `front`, the walls' batch) from the roof up DORMER.height, its cheeks and its little gabled roof (in `roof`,
@@ -184,12 +187,14 @@ export function roofPeak(batch:Batch,ring:readonly Pt[],plan:RoofPlan):void{
   for(let j=0;j<r.length;j++){const k=(j+1)%r.length,out:V3=[(r[j][0]+r[k][0])/2-c[0],.3,(r[j][1]+r[k][1])/2-c[1]];
    if(i+2===steps.length)batch.tri(lo[j],lo[k],hi[j],undefined,out);else batch.quadUV(lo[j],lo[k],hi[k],hi[j],undefined,out);}}
 }
-/** A chimney stack: a box (no floor) from the eave to CHIMNEY.above over the ridge, turned to the ridge. */
-export function chimney(batch:Batch,at:{x:number;z:number;y:number},u:Pt,eave:number,color:Rgb,size:{along:number;across:number;above:number}=CHIMNEY):void{
+/** A chimney stack: a box (no floor) from the eave to CHIMNEY.above over the ridge, turned to the ridge; with `shut` (a plan direction), the
+ *  wall facing it is left out (crowSteps: a face another solid shuts in). */
+export function chimney(batch:Batch,at:{x:number;z:number;y:number},u:Pt,eave:number,color:Rgb,size:{along:number;across:number;above:number}=CHIMNEY,shut?:Pt):void{
  const v:Pt=[-u[1],u[0]],a=size.along/2,b=size.across/2,y0=eave,y1=at.y+size.above;
  const P=(su:number,sv:number,y:number):V3=>[at.x+u[0]*a*su+v[0]*b*sv,y,at.z+u[1]*a*su+v[1]*b*sv];
  const corners:[number,number][]=[[-1,-1],[1,-1],[1,1],[-1,1]];
  for(let i=0;i<4;i++){const [p,q]=[corners[i],corners[(i+1)%4]],mid:V3=[(u[0]*(p[0]+q[0])*a+v[0]*(p[1]+q[1])*b),0,(u[1]*(p[0]+q[0])*a+v[1]*(p[1]+q[1])*b)];
+  if(shut&&(mid[0]*shut[0]+mid[2]*shut[1])>.99*Math.hypot(mid[0],mid[2])*Math.hypot(shut[0],shut[1]))continue;
   const len=i%2?2*b:2*a;batch.poly([P(p[0],p[1],y0),P(q[0],q[1],y0),P(q[0],q[1],y1),P(p[0],p[1],y1)],[[0,0],[len,0],[len,y1-y0],[0,y1-y0]],{facing:mid,color});}
  batch.poly([P(-1,-1,y1),P(1,-1,y1),P(1,1,y1),P(-1,1,y1)],undefined,{facing:[0,1,0],color:[color[0]*.6,color[1]*.6,color[2]*.6]});
 }

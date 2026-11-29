@@ -599,3 +599,46 @@ export function buildWaverleyCityGround(ground:Terrain,footprints:Footprints,LAN
  let disposed=false;
  return {group,stats,trees,dispose(){if(disposed)return;disposed=true;group.removeFromParent();for(const x of geometries)x.dispose();for(const x of materials)x.dispose();map?.dispose();group.clear();}};
 }
+
+/** W13 budget: ground no eye reaches. A plan triangle a cover holds up, and whether the covered surface's point (x, z, its height y) lies
+ *  clear under it: under the drape by DRAPE_HIDES.terrain m, or inside a drawn block below its `top`. */
+export interface GroundCover {t:readonly [Pt,Pt,Pt];clear:(x:number,z:number,y:number)=>boolean}
+/** MEASURED margins (m): the drape over the drawn terrain, where it hides it (its least gap over the hidden facets is 0.058 m, and the
+ *  terrain's own polygon offset pushes it back further); and the area tolerance of a full cover (the covers' clipped areas must sum to
+ *  the facet's to this share, over by no more than `over`, so a gap or an overlap between covers keeps the facet). */
+export const DRAPE_HIDES={terrain:.05,under:1e-6,over:1e-4} as const;
+const cross2=(a:Pt,b:Pt,c:Pt)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
+const ccw3=(q:[Pt,Pt,Pt]):[Pt,Pt,Pt]=>cross2(q[0],q[1],q[2])<0?[q[0],q[2],q[1]]:q;
+function clipTo(poly:Pt[],t:readonly [Pt,Pt,Pt]):Pt[]{
+ let out=poly;
+ for(let i=0;i<3&&out.length;i++){const a=t[i],b=t[(i+1)%3],inp=out;out=[];
+  for(let j=0;j<inp.length;j++){const p=inp[j],q=inp[(j+1)%inp.length],sp=cross2(a,b,p),sq=cross2(a,b,q);if(sp>=0)out.push(p);if(sp*sq<0){const s=sp/(sp-sq);out.push([p[0]+(q[0]-p[0])*s,p[1]+(q[1]-p[1])*s]);}}}
+ return out;
+}
+const coverArea=(p:readonly Pt[])=>{let s=0;for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length];s+=a[0]*b[1]-b[0]*a[1];}return s/2;};
+/** Leave out of `g` (an indexed mesh, plan x/z) every triangle whose whole plan area the `covers` (non-overlapping plan triangles) hold,
+ *  with every covered point clear under its cover: clipped exactly to each cover, its pieces' areas summed, each piece's corners tested
+ *  (the surfaces are planar on a piece, so the corners settle it). Returns the triangles left out. */
+export function dropCovered(g:THREE.BufferGeometry,covers:readonly GroundCover[]):number{
+ const P=g.getAttribute('position').array,I=g.index!.array,C=16,grid=new Map<string,number[]>();
+ const cells=(q:readonly Pt[],f:(k:string)=>void)=>{const xs=q.map(p=>p[0]),zs=q.map(p=>p[1]);for(let x=Math.floor(Math.min(...xs)/C);x<=Math.floor(Math.max(...xs)/C);x++)for(let z=Math.floor(Math.min(...zs)/C);z<=Math.floor(Math.max(...zs)/C);z++)f(`${x},${z}`);};
+ const ts=covers.map(c=>ccw3([...c.t] as [Pt,Pt,Pt]));
+ ts.forEach((t,i)=>cells(t,k=>{let a=grid.get(k);if(!a)grid.set(k,a=[]);a.push(i);}));
+ const keep:number[]=[];let n=0;
+ for(let i=0;i<I.length;i+=3){const v=[I[i],I[i+1],I[i+2]],q=ccw3(v.map(k=>[P[k*3],P[k*3+2]] as Pt) as [Pt,Pt,Pt]),A=coverArea(q);
+  const yAt=(x:number,z:number)=>{const [a,b,c]=v.map(k=>[P[k*3],P[k*3+2]] as Pt),D=cross2(a,b,c),u=cross2([x,z],b,c)/D,w=cross2(a,[x,z],c)/D;return u*P[v[0]*3+1]+w*P[v[1]*3+1]+(1-u-w)*P[v[2]*3+1];};
+  let held=A>1e-9,sum=0;const seen=new Set<number>();
+  if(held)cells(q,k=>{for(const j of grid.get(k)??[]){if(!held||seen.has(j))continue;seen.add(j);const piece=clipTo(q,ts[j]);if(piece.length<3)continue;const a=coverArea(piece);if(a<=0)continue;
+   sum+=a;if(!piece.every(([x,z])=>covers[j].clear(x,z,yAt(x,z))))held=false;}});
+  if(held&&sum>=A*(1-DRAPE_HIDES.under)&&sum<=A*(1+DRAPE_HIDES.over)){n++;continue;}
+  keep.push(v[0],v[1],v[2]);}
+ if(n)g.setIndex(keep);
+ return n;
+}
+/** The drape's facets as covers of the terrain under it: a point is hidden where the drape stands DRAPE_HIDES.terrain m over it. */
+export function drapeCovers(drape:THREE.BufferGeometry):GroundCover[]{
+ const P=drape.getAttribute('position').array,I=drape.index!.array,out:GroundCover[]=[];
+ for(let i=0;i<I.length;i+=3){const v=[I[i],I[i+1],I[i+2]],t=v.map(k=>[P[k*3],P[k*3+2]] as Pt) as [Pt,Pt,Pt],D=cross2(t[0],t[1],t[2]);if(Math.abs(D)<1e-12)continue;
+  out.push({t,clear:(x,z,y)=>{const u=cross2([x,z],t[1],t[2])/D,w=cross2(t[0],[x,z],t[2])/D;return u*P[v[0]*3+1]+w*P[v[1]*3+1]+(1-u-w)*P[v[2]*3+1]-y>=DRAPE_HIDES.terrain;}});}
+ return out;
+}

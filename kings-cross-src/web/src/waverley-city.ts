@@ -13,6 +13,7 @@ import {cityHeight,tinyBlock} from './waverley-city-heights.ts';
 import {roofPlan,roofSurface,roofPeak,withCreases,chimney,CHIMNEY,dormer,rectangleOf,crowSteps} from './waverley-city-roofs.ts';
 import type {RoofVariety} from './waverley-city-roofs.ts';
 import {buildWaverleyCityGround,Footprints,LANDUSE,slopeOf,CITY_HAZE_GLSL,ROCK_TONES,inWestGardens} from './waverley-city-ground.ts';
+import type {GroundCover} from './waverley-city-ground.ts';
 export {CITY_HAZE,cityHazeGrade} from './waverley-city-ground.ts';
 import {Streets,shopBand,shopTexture} from './waverley-city-shops.ts';
 import {CRAG_JOINTS,caltonCrag,nelsonMonument,nationalColumns,castleWalls,obelisk,stGilesCrown,governorsHouse,stoneShell,stonePyramid,crocketedPinnacle,scottArches,scottFaces,scottStatue,MONUMENT_OMIT_IDS,GOVERNORS_HOUSE,CASTLE_CRAG,NATIONAL_FORM,cragJointTexture,cragMapScale} from './waverley-city-monuments.ts';
@@ -338,6 +339,24 @@ export const roofless=(b:{tags:Record<string,string|undefined>}):boolean=>b.tags
 /** Waverley's height rule: cityHeight, but an unmeasured ruin (roofless, basis ASSUMED) at RUIN.height. */
 export function waverleyHeight(b:Parameters<typeof cityHeight>[0]):ReturnType<typeof cityHeight>{
  const h=cityHeight(b);return roofless(b as {tags:Record<string,string|undefined>})&&h.basis==='ASSUMED'?{height:RUIN.height,basis:'ASSUMED'}:h;
+}
+/** W13 budget: the ground a drawn block shuts in. A grounded (no min_height), roofed (not a ruin) block's walls stand from BLOCK_SEAL.sink
+ *  under its lowest ground (buildWaverleyCity's 0.15 m sink) to its eave and its roof closes it, so the drape inside it, below `share`
+ *  of its height over that foot, is never seen. A block whose ground along its outline (every `step` m) falls more than `dip` m below that
+ *  foot's ground is left out: the drape stands at least DRAPE_SEAT.clear (0.1 m) over the ground there, so no lower than the walls' foot at
+ *  0.25 m under the block's lowest ground, and its wall could stand clear of the drape past that. ASSUMED share and step. */
+export const BLOCK_SEAL={share:.5,step:1,dip:-.25} as const;
+export function blockCovers(city:Pick<WaverleyData,'buildings'>,ground:Pick<Terrain,'rangeUnder'|'heightAt'>,drawn:readonly string[]):GroundCover[]{
+ const ids=new Set(drawn),out:GroundCover[]=[];
+ for(const b of city.buildings){
+  if(!ids.has(b.id)||b.minHeight>0||roofless(b))continue;
+  const base=ground.rangeUnder(b.outer,4).min,top=base+waverleyHeight(b).height*BLOCK_SEAL.share,rings=[b.outer,...b.holes];
+  if(rings.some(r=>r.some((a,i)=>{const c=r[(i+1)%r.length],n=Math.max(1,Math.ceil(Math.hypot(c[0]-a[0],c[1]-a[1])/BLOCK_SEAL.step));
+   for(let k=0;k<n;k++)if(ground.heightAt(a[0]+(c[0]-a[0])*k/n,a[1]+(c[1]-a[1])*k/n)<base+BLOCK_SEAL.dip)return true;return false;})))continue;
+  const pts=rings.flat(),faces=THREE.ShapeUtils.triangulateShape(b.outer.map(p=>new THREE.Vector2(...p)),b.holes.map(h=>h.map(p=>new THREE.Vector2(...p))));
+  for(const f of faces)out.push({t:[pts[f[0]],pts[f[1]],pts[f[2]]],clear:(_x,_z,y)=>y<top});
+ }
+ return out;
 }
 /** W8 C5 (absolute scorer: every facade has one window rhythm, the 3.0 x 3.6 m bay of the city stone's map; R-wv3-c2 and -c3: narrow
  *  tall-windowed tenements of low storeys on the Old Town ridge, broad Georgian bays and tall principal floors in the New Town): each
