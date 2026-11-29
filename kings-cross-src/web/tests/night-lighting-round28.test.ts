@@ -190,7 +190,7 @@ test('day shader bytes, shared materials and Perth weather match the controls af
   try {
     assert.deepEqual(day(),[
       '66b2eadefe7abaa37e7dc9cd62ae938c7d8a331abc23a000820efada78413e93',
-      '4aeb4eb21d33b24a62859a04a74b833e236572ccd4d079703f9401e0c05466ec',
+      '748de0954a864f506a093b4d6390145b173ee56b84f6a0f9d882c2f3b6b1d83f', // re-pinned wave 5 (F4, scorer w5-bridges p1): the frontage paint's day program adds the warm-key-only bridgeSun term (waverley-frontage.ts)
       'de0b81e5bc6f816037849e9fc5d0c597b150e8e3f37a722004bc3bc31f942cab', // re-pinned wave 5 (S1): the roof's day program gained a narrow near-white glare core inside the lobe (waverley-roof.ts WAVERLEY_ROOF_GLARE core, coreGain)
       '44bdef302b3378e39d95d5ac5f4a1d4a20b82795f2d0337c7c05e770255a3ea9',
       '996f504cb2d9e36754209f01a07f43891ba8a23888d566e0bd00cc5ce368aa65',

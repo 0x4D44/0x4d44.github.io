@@ -240,7 +240,7 @@ test('the new night programs preserve main day-clear fingerprints, material iden
     const day = daylight(), keys = originals.map(m => m.customProgramCacheKey());
     assert.deepEqual(day, [
       '8e7a166963da0967ed8b632d98b69e7db07fd0c00b8c16620349449f6134b117',
-      '6f2356dfe7e4e364cfb388ac9ebaff2a9101795470247153b11c2d72c587f030',
+      '06ce5ce553d4b25463a0a01d6eb614a80f4c7e3b11fe6c5a4ad9b843a682fd14', // re-pinned wave 5 (F4, scorer w5-bridges p1): the frontage paint's day program adds the warm-key-only bridgeSun term (waverley-frontage.ts), so the Waverley Bridge elevation reads sunlit by day and plain under the moon
       '3ca7e352ede9d7b0967df4ac87cb80a890b6de8dbccd7a0ca56be272a94511c2', // re-pinned wave 5 (S1): the roof's day program gained a narrow near-white glare core inside the lobe (waverley-roof.ts WAVERLEY_ROOF_GLARE core, coreGain)
       '014feac3ab0cd4d4c1358b53a467cd01a51633784732779bb12cfdc9edb7b13c',
       '88bfc7b244a2892a7870c19f817280831533a634374bb5e26674a3d6738bf9ef',

@@ -180,7 +180,7 @@ test('Balmoral changes activate only at night and restore the exact day and Pert
   const keys = materials.map(material => material.customProgramCacheKey());
   assert.deepEqual(day, [
     '3b5095bbe90dd8c8b35f7010fb3ecabc553bd1fede29d7f4b409ac2583354ede',
-    '4aeb4eb21d33b24a62859a04a74b833e236572ccd4d079703f9401e0c05466ec',
+    '748de0954a864f506a093b4d6390145b173ee56b84f6a0f9d882c2f3b6b1d83f', // re-pinned wave 5 (F4, scorer w5-bridges p1): the frontage paint's day program adds the warm-key-only bridgeSun term (waverley-frontage.ts)
   ]);
   glow.setLevel(.003);
   assert.deepEqual(materials.map(fingerprint), day);
