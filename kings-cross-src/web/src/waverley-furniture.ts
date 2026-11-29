@@ -545,8 +545,9 @@ export const WAVERLEY_BOWL_GRADE={night:.3,
  /** wave 6 (first capture: the night globes flat white discs, wv-platform-5-west's clipped core 310 px against main's 186): the glow at the
   *  globe's limb against its face-on centre. ASSUMED. */
  limb:.25,
- /** pass 3: no channel of the night glow over this (linear), so no part of a globe clips white. ASSUMED. */
- cap:.45} as const;
+ /** pass 3: no channel of the night glow over this (linear), so no part of a globe clips white. 0.45 left the nearest globe's centre in
+  *  wv-platform-5-west (989-999, 194-204) at luma 253 (MEASURED, pass-3d capture). ASSUMED. */
+ cap:.4} as const;
 export function globeMaterial():THREE.MeshLambertMaterial{
  const m=new THREE.MeshLambertMaterial({vertexColors:true});const [r,g,b]=WAVERLEY_GLOBE_GLOW,opal=rgb(WAVERLEY_FURNITURE_PAINT.globe);
  m.onBeforeCompile=shader=>{
