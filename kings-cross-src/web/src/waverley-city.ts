@@ -200,7 +200,8 @@ export function flooredBand(stone:readonly number[],band:readonly [number,number
  *  2014-23, east of the station between Calton Road and the Canongate). Every OSM building=office except the two station offices (their
  *  own glazing, EAST/WEST_STATION_OFFICE), and the New Waverley blocks OSM mapped there under building=yes (`ids`), take `rgb` for their
  *  sandstone and band, one tone over the whole block. ASSUMED tone (a cream sandstone, as built). */
-export const MODERN_STONE={rgb:[1.3,1.24,1.08] as const,ids:['way/1562554297','way/1562554298','way/1562554299','way/1562554300','way/1562554301','way/1562554302','way/1562554303']} as const;
+export const MODERN_STONE={rgb:[1.62,1.54,1.34] as const, // pass 2: 1.3 still read dark brown-grey in d2's shaded faces
+ ids:['way/1562554297','way/1562554298','way/1562554299','way/1562554300','way/1562554301','way/1562554302','way/1562554303']} as const;
 export const modernBlock=(b:{id:string;tags:Record<string,string|undefined>}):boolean=>(b.tags.building==='office'&&b.id!==EAST_STATION_OFFICE&&b.id!==WEST_STATION_OFFICE)||(MODERN_STONE.ids as readonly string[]).includes(b.id);
 /** Whether a block takes a CITY_BANDS tone: windowed fabric only (not plain: elevated, small or a PLAIN_KINDS kind), not an OSM
  *  building:part, not in the Castle's box. */

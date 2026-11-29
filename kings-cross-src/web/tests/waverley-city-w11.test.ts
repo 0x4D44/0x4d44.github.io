@@ -73,6 +73,10 @@ test('W11 C4: Calton Hill\'s hanging wood grows in clumps of mixed size with roc
  let gaps=0,n=0;for(let x=x0;x<=x1;x+=6)for(let z=z0;z<=z1;z+=6){n++;if(caltonClump(x,z)!<CALTON_CLUMPS.gap)gaps++;}
  assert.ok(gaps/n>.15&&gaps/n<.5,`${(100*gaps/n).toFixed(0)}% of the face in gaps`);
  assert.ok(trees.filter(t=>t.hanging).length>900,'the hanging wood elsewhere stands');
+ // pass 2: a clump's heart is dense (a second tree half a step off), so its crowns merge; and the panorama eye's foreground (z < -245) is untouched
+ const dense=inBox.filter(t=>caltonClump(t.x,t.z)!>=CALTON_CLUMPS.dense);let paired=0;for(const t of dense)if(dense.some(u=>u!==t&&Math.hypot(u.x-t.x,u.z-t.z)<4.5))paired++;
+ assert.ok(paired>=20,`${paired} trees in merged pairs at clump hearts`);
+ assert.ok(z0>=-250,'the box stops short of the panorama eye (z -301)');
 });
 
 test('W11 C4: the National Monument\'s columns are stout Greek Doric (4.2), so the front reads against the sky',()=>{

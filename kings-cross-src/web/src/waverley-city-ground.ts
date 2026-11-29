@@ -218,7 +218,10 @@ const lerp=([a,b]:readonly [number,number],r:number)=>a+(b-a)*r;
  *  the first weighted `mix`). Where it falls under `gap` the rock shows, with a gorse bush on `gorse` of those places; above it a tree
  *  grows with the field, from `size[0]` m tall at a clump's edge to `size[1]` m at its heart (within woodland's species size), so the
  *  clumps are big crowns over smaller ones, not a lattice of equal ones. ASSUMED. */
-export const CALTON_CLUMPS={box:[270,720,-300,-90] as const,cells:[30,11] as const,mix:.65,gap:.4,gorse:.35,size:[[5,7],[9,13]] as const} as const;
+/** Pass 2 (own capture: at gap 0.4 the face hardly changed, and the box reached the panorama's own foreground trees at z -300): more rock
+ *  (`gap` 0.47), bigger hearts, a second tree half a step off where the field passes `dense` so a clump's crowns merge into one mass, and
+ *  the box's south edge at z -245, clear of the panorama eye's foreground. */
+export const CALTON_CLUMPS={box:[270,720,-245,-90] as const,cells:[30,11] as const,mix:.65,gap:.47,gorse:.35,size:[[5,8],[10,15]] as const,dense:.56} as const;
 const valueNoise=(x:number,z:number,cell:number,k:number):number=>{const fx=x/cell,fz=z/cell,ix=Math.floor(fx),iz=Math.floor(fz),tx=fx-ix,tz=fz-iz,sx=tx*tx*(3-2*tx),sz=tz*tz*(3-2*tz);
  const h=(a:number,b:number)=>hash(a*cell,b*cell,k);return (h(ix,iz)*(1-sx)+h(ix+1,iz)*sx)*(1-sz)+(h(ix,iz+1)*(1-sx)+h(ix+1,iz+1)*sx)*sz;};
 /** The Calton clump field at (x, z) in [0, 1), or undefined outside CALTON_CLUMPS.box. */
@@ -273,8 +276,10 @@ export function placeTrees(ground:Pick<Terrain,'heightAt'>,footprints:Footprints
   // W11 C4: on Calton Hill's south face the clump field (CALTON_CLUMPS) leaves rock between clumps and sizes the trees in them
   const c=LANDUSE===WAVERLEY_LANDUSE?caltonClump(x,z):undefined,C=CALTON_CLUMPS;let size:readonly [number,number]=TREE_SIZE.scrubTree;
   if(c!==undefined){if(c<C.gap){if(hash(x,z,63)<C.gorse)take(x,z,'scrub');return;}const r=Math.min(1,(c-C.gap)/(1-C.gap-.15));size=[lerp(C.size[0],r),lerp(C.size[1],r)];}
-  const n=out.length;take(x,z,'wood',size,CROWN_SPREAD.wood);if(out.length===n)return;
-  const t=out[n],place=outlookGround(x,z);if(place!==undefined&&t.y+t.height>place+OUTLOOK.over){out.pop();take(x,z,'scrub');}else t.hanging=true;});
+  const hang=(x:number,z:number)=>{const n=out.length;take(x,z,'wood',size,CROWN_SPREAD.wood);if(out.length===n)return;
+   const t=out[n],place=outlookGround(x,z);if(place!==undefined&&t.y+t.height>place+OUTLOOK.over){out.pop();take(x,z,'scrub');}else t.hanging=true;};
+  if(c!==undefined&&c>=C.dense){const x2=x+HANGING_WOOD_STEP/2,z2=z+HANGING_WOOD_STEP/2*(hash(x,z,64)<.5?1:-1);if(steep(x2,z2)&&caltonClump(x2,z2)!>=C.gap)hang(x2,z2);}
+  hang(x,z);});
  return out;
 }
 

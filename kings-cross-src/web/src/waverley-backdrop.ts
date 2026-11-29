@@ -73,10 +73,11 @@ export const LAND_AIR={depth:1,cap:.85,shade:.9} as const;
  *  step to the sky. From `from` m out (radially, so the camera's far plane in the diagonals is covered too) to FAR_REACH the plain's air
  *  eases to this one, the fog colour itself (`shade` 1), so its far edge melts into the horizon sky. The cap stays under 1, so at night
  *  the plain still veils to its dark target (a silhouette, never the city-lit fog). The far hills keep FAR_AIR. ASSUMED. */
-export const HORIZON_AIR={depth:1,cap:.995,shade:1,from:3000} as const;
-/** The plain's air at a radial distance r (m) from the origin: LAND_AIR, eased to HORIZON_AIR from HORIZON_AIR.from to FAR_REACH. */
+export const HORIZON_AIR={depth:1,cap:.995,shade:1,from:1200} as const;
+/** The plain's air at a radial distance r (m) from the origin: LAND_AIR, eased to HORIZON_AIR from HORIZON_AIR.from to FAR_REACH, fastest
+ *  at first (pass 2: from 3 km with a smoothstep only the top 3 px of the band, past 5 km, moved; the band's body is the plain 2-4 km out). */
 export function landAir(r:number):{depth:number;cap:number;shade:number}{
- const t=Math.min(1,Math.max(0,(r-HORIZON_AIR.from)/(FAR_REACH-HORIZON_AIR.from))),h=t*t*(3-2*t);
+ const t=Math.min(1,Math.max(0,(r-HORIZON_AIR.from)/(FAR_REACH-HORIZON_AIR.from))),h=1-(1-t)*(1-t);
  return {depth:LAND_AIR.depth+(HORIZON_AIR.depth-LAND_AIR.depth)*h,cap:LAND_AIR.cap+(HORIZON_AIR.cap-LAND_AIR.cap)*h,shade:LAND_AIR.shade+(HORIZON_AIR.shade-LAND_AIR.shade)*h};
 }
 /** The far hills sink into the ground as the camera climbs out of the haze layer (the landing view at 400 m sees the flat world's edge, not a horizon). */
