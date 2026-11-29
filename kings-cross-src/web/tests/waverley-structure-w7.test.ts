@@ -73,3 +73,15 @@ test('W7 S3: near-uniform flags with faint joints, a muted ochre warning strip, 
  const course=(await paintCalls('coursing')).filter(c=>c.f==='fillRect'&&/^#/.test(String(c.style.fillStyle)));
  assert.ok(course.length&&lum([0,2,4].map(i=>parseInt((course[0].style.fillStyle as string).slice(1+i,3+i),16)))>130,'pale mortar under the blocks');
 });
+
+test('W7 S2 night: the roof ironwork\'s daylight glow falls back to the paint\'s at night (pass 2 glowed white over the lamplit floor)',async()=>{
+ const {createWaverleyGlow}=await import('../src/waverley-night.ts'),{WAVERLEY_W7_IRON_NIGHT}=await import('../src/waverley-station-structure.ts');
+ const lin=(hex:number)=>new THREE.Color(hex).r;
+ assert.ok(Math.abs(WAVERLEY_W7_IRON_NIGHT-lin(0x2a2c2e)/lin(WAVERLEY_W7_IRON_GLOW))<.06,'back to about the paint\'s own glow');
+ const scene=new THREE.Scene(),mesh=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshLambertMaterial());mesh.name='waverley-roof-ironwork';scene.add(mesh);
+ const glow=createWaverleyGlow(scene);
+ try{const t={vertexShader:THREE.ShaderLib.lambert.vertexShader,fragmentShader:THREE.ShaderLib.lambert.fragmentShader,uniforms:{}} as unknown as THREE.WebGLProgramParametersWithUniforms;
+  (mesh.material as THREE.Material).onBeforeCompile(t,{} as THREE.WebGLRenderer);
+  assert.match(t.fragmentShader,new RegExp(`totalEmissiveRadiance \\*= mix\\(1\\.0,${WAVERLEY_W7_IRON_NIGHT.toFixed(2)},uStationLampLevel\\);`));}
+ finally{glow.dispose();}
+});

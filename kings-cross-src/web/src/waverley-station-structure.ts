@@ -801,6 +801,9 @@ export function waverleyStructureBatches(plan:WaverleyStationPlan,{detail=false}
  *  0x2a2c2e, so the members' shaded sides read pale steel against the glass as in R-wv1-b3, a shade warm (a cool glow read slate blue,
  *  round 1). ASSUMED, set against wv-platform-5-west and wv-roof-underside. */
 export const WAVERLEY_W7_IRON_GLOW=0x5a5650;
+/** ... and at night that glow (light down through the glazing) falls back to paintMaterial's 0x2a2c2e: about the linear ratio of the two (.23-.34 by channel)
+ *  (waverley-night.ts; pass 2's capture showed the ironwork glowing white over the lamplit floor). MEASURED from the two colours. */
+export const WAVERLEY_W7_IRON_NIGHT=.26;
 /** The paint material for a coloured batch: the colours are the vertices'; the small emissive term stands in for the light that comes down through the glazing, so an underside is not black (as materials.ts ribPaint). */
 export function paintMaterial(base:THREE.Material):THREE.MeshLambertMaterial{
  const m=base.clone() as THREE.MeshLambertMaterial;m.color.setHex(0xffffff);m.vertexColors=true;m.map=null;m.emissive=new THREE.Color(0x2a2c2e);return m;

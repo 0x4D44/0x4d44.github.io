@@ -9,6 +9,7 @@ import { NORTH_BRIDGE, WAVERLEY_BRIDGE_LAMPS, WAVERLEY_BRIDGE_SHADE } from './wa
 /** Wave 6: the warm patch each Waverley Bridge deck lamp lays on the parapet's outward face at night (ASSUMED). */
 export const WAVERLEY_BRIDGE_PARAPET = { reach: 4, gain: 0.06, colour: [1.0, 0.55, 0.22] } as const;// p1 fix pass 2: br6 patches peaked at 127,109,108 (base 51,62,85), too bright and pink
 import { WAVERLEY_STATION_TEXTURES } from './waverley-station-textures.ts';
+import { WAVERLEY_W7_IRON_NIGHT } from './waverley-station-structure.ts';
 import { bookingHallFrame, bookingHallPendants, WAVERLEY_HALL } from './waverley-booking-hall.ts';
 
 /** The share of the roof underside's daylight glow left at full night (waverley-underside-night). ASSUMED: dark glass, a trace of sky. */
@@ -481,6 +482,11 @@ totalEmissiveRadiance *= mix(1.0,${WAVERLEY_UNDERSIDE_NIGHT_GLOW},uStationLampLe
 // At night the milky glass hides what is behind it (wave 3: the Balmoral crown's violet wash showed through as a blob in wv-platform-5-west).
 diffuseColor.a = mix(diffuseColor.a,${WAVERLEY_UNDERSIDE_NIGHT_OPACITY},uStationLampLevel);
 // waverley-underside-night-end`);
+  // Wave 7 (structure): the roof ironwork's daylight glow (waverley-station-structure.ts WAVERLEY_W7_IRON_GLOW) falls back at night.
+  patch('waverley-roof-ironwork',[0,0,0],'1.0',false,`
+// waverley-iron-night-begin
+totalEmissiveRadiance *= mix(1.0,${WAVERLEY_W7_IRON_NIGHT.toFixed(2)},uStationLampLevel);
+// waverley-iron-night-end`);
   // The booking hall (waverley-booking-hall.ts): its glass turns from the well's daylight to the pendants' warm light, the room a little
   // warmer, and the roof lantern glows from inside for views from above.
   patch('waverley-booking-hall-glass',[0,0,0],'1.0',false,bookingHallGlassNight());
