@@ -51,7 +51,9 @@ test('wave 4 F2: a wide ogee bell and open lantern, the bell over 3.3 m in radiu
  const T=BALMORAL_LEVELS.tower,{centre}=towerFrame(ringOf(data.balmoral.ring));
  const v=positions(mesh('waverley-balmoral-spire-and-hands')).filter(q=>Math.hypot(q.x-centre[0],q.z-centre[1])<4);
  const r=(y0:number,y1:number)=>Math.max(...v.filter(q=>q.y>=P+y0&&q.y<=P+y1).map(q=>Math.hypot(q.x-centre[0],q.z-centre[1])));
- assert.ok(r(T.cornice,T.cornice+1.5)>=3.3,`bell shoulder radius ${r(T.cornice,T.cornice+1.5).toFixed(2)} m`);
+ // Re-pinned (wave 5, F2): R-wv2-a and R-wv2-b both measure the bell at about 45% of the ~12 m tower, so a 2.7-3.1 m shoulder; wave 4's
+ // 3.4 m read as a squat dark dome. A 0.4 m band at the photos' width
+ assert.ok(r(T.cornice,T.cornice+1.5)>=2.7&&r(T.cornice,T.cornice+1.5)<=3.1,`bell shoulder radius ${r(T.cornice,T.cornice+1.5).toFixed(2)} m`);
  assert.ok(r(T.dome,T.dome+1)>=.7&&r(T.dome+.1,T.dome+.9)<1,'lantern posts on a ring under 1 m');
  assert.ok(T.gable-T.stage<=.6+1e-9,'the clock gables stop 0.6 m over the stage');
  assert.ok(Math.max(...v.map(q=>q.y))<=P+58+1e-4);

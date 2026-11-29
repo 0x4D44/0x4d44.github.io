@@ -85,7 +85,10 @@ test('the hotel stands on its unchanged OSM outline, walls to the main cornice, 
   for(const v of facade){const vertex=body.some(p=>Math.abs(p[0]-v.x)<1e-3&&Math.abs(p[1]-v.z)<1e-3);
    if(!vertex){bays++;assert.ok(edgeDist(v.x,v.z,body)<=.6+.8+.05&&v.y>=P+8.5-1e-3,`facade corner ${v.x.toFixed(2)},${v.z.toFixed(2)} off the outline is not a projecting bay's`);}
    assert.ok(v.y<=P+BALMORAL_LEVELS.cornice+1e-3);}
-  assert.ok(bays>=2*24&&bays<=3*24+1e-9,`two or three projecting bays (${bays/24})`);
+  // Re-pinned (wave 5, F1: a bay per ~9 m of street edge, so four, and canted oriels flat on the wall where one fits, 12 vertices each):
+  // every off-outline vertex is still a bay's or an oriel's, and there are between two and five bays
+  const hotel=built.group.userData.frontage.hotel,nb=hotel.bayGables.length;
+  assert.ok(nb>=2&&nb<=5&&bays===24*nb+12*hotel.oriels.length,`${nb} projecting bays and ${hotel.oriels.length} wall oriels for ${bays} vertices`);
   assert.ok(facade.some(v=>Math.abs(v.y-P-BALMORAL_LEVELS.cornice)<1e-3));
   for(const v of positions(built.group.getObjectByName('waverley-balmoral-tower') as THREE.Mesh))assert.ok(v.y>=P+BALMORAL_LEVELS.cornice-1e-3,'the textured tower starts at the cornice, above the coplanar body wall');
   // HES: 5 storeys, mezzanine and attic. The cornice holds six levels; the attic is above it

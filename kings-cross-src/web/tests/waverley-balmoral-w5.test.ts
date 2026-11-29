@@ -1,0 +1,84 @@
+// Wave 5 Balmoral (F2, F1): the crown a tall narrow ogee on an arcaded drum with an open lantern, in light lead, clear of the near corner
+// turret from Princes Street; ogee spires on slim turrets; a tall steep slate mansard; more bays; dressed attic windows.
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import test,{after} from 'node:test';
+import * as THREE from 'three';
+import {BALMORAL_COLOURS,BALMORAL_LEVELS,towerFrame} from '../src/waverley-frontage-balmoral.ts';
+import {rgb} from '../src/materials.ts';
+import {buildWaverleyScene} from '../src/waverley-scene.ts';
+
+type Pt=[number,number];
+const data=JSON.parse(readFileSync(new URL('../src/data/waverley-frontage.json',import.meta.url),'utf8'));
+const built=buildWaverleyScene({lighting:false});
+after(()=>built.dispose());
+const frontage=built.group.getObjectByName('waverley-frontage')!.userData.frontage,P=frontage.P as number;
+const T=BALMORAL_LEVELS.tower,{centre,along,back,half}=towerFrame(data.balmoral.ring.map((p:number[])=>[p[0],p[1]] as Pt));
+const mesh=(name:string)=>built.group.getObjectByName(name) as THREE.Mesh;
+type V={x:number;y:number;z:number;c:number[]};
+const verts=(name:string):V[]=>{const m=mesh(name),p=m.geometry.getAttribute('position'),c=m.geometry.getAttribute('color'),out:V[]=[];const v=new THREE.Vector3();
+ for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).applyMatrix4(m.matrixWorld);out.push({x:v.x,y:v.y,z:v.z,c:c?[c.getX(i),c.getY(i),c.getZ(i)]:[1,1,1]});}return out;};
+const spire=verts('waverley-balmoral-spire-and-hands').filter(q=>Math.hypot(q.x-centre[0],q.z-centre[1])<4);
+const paint=verts('waverley-frontage-structure');
+const rAt=(y0:number,y1:number)=>Math.max(...spire.filter(q=>q.y>=P+y0-1e-6&&q.y<=P+y1+1e-6).map(q=>Math.hypot(q.x-centre[0],q.z-centre[1])));
+const luma=(c:readonly number[])=>.2126*c[0]!+.7152*c[1]!+.0722*c[2]!;
+
+test('wave 5 F2: a tall ogee bell, taller than it is wide at the shoulder, pinched to a neck, then an open lantern with no core',()=>{
+ const h=T.dome-T.cornice,shoulder=rAt(T.cornice,T.cornice+.3*h);
+ assert.ok(h>=1.35*shoulder,`bell ${h.toFixed(1)} m tall on a ${shoulder.toFixed(2)} m shoulder`);
+ // the ogee: by 60% of the way up the bell it has drawn in to under half the shoulder (a dome would still be ~80%)
+ assert.ok(rAt(T.cornice+.6*h,T.cornice+.62*h)<.5*shoulder,'a concave upper bell');
+ // open: between the bell's neck and the lantern cap nothing stands inside the ring of posts
+ const inner=spire.filter(q=>q.y>P+T.dome+.05&&q.y<P+T.dome+1.15&&Math.hypot(q.x-centre[0],q.z-centre[1])<.55);
+ assert.equal(inner.length,0,'nothing inside the lantern: the sky shows through it');
+});
+
+test('wave 5 F2: an arcaded drum at least 3.5 m tall with pale piers over a balustraded podium',()=>{
+ const pale=rgb(BALMORAL_COLOURS.cornice),[l0,l1]=T.lantern;
+ assert.ok(l1-l0>=3.5,'drum height');
+ const piers=paint.filter(q=>{const r=Math.hypot(q.x-centre[0],q.z-centre[1]);return r>1.9&&r<2.7&&q.y>P+l0+.8&&q.y<P+l1-.7&&q.c.every((v,i)=>Math.abs(v-pale[i]!)<1e-3);});
+ const angles=new Set(piers.map(q=>Math.round(Math.atan2(q.z-centre[1],q.x-centre[0])/(Math.PI/4)*2)));
+ assert.ok(angles.size>=8,`pale piers round the drum (${angles.size} directions)`);
+});
+
+test('wave 5 F2: the crown and spires are a light lead grey, not near-black, and still neutral',()=>{
+ const lead=rgb(BALMORAL_COLOURS.lead);
+ assert.ok(luma(lead)>.22,`lead luma ${luma(lead).toFixed(3)}`);
+ assert.ok(Math.abs(lead[2]!-lead[0]!)<.03,'neutral grey');
+});
+
+test('wave 5 F2: from the frozen wv-balmoral-east-end eye the near corner turret stands clear of the sight line to the crown axis',()=>{
+ const eye=[70,-185];// tools/tests/frozen-waverley-cameras.json wv-balmoral-east-end
+ const d=[centre[0]-eye[0]!,centre[1]-eye[1]!],l=Math.hypot(d[0]!,d[1]!);
+ let worst=Infinity;
+ for(const [s,t] of [[-1,-1],[1,-1],[1,1],[-1,1]]){
+  // the turret axis: find it from the paint batch, the cap's widest ring just over T.turret
+  const guess=[centre[0]+along[0]*s*half[0]+back[0]*t*half[1],centre[1]+along[2]*s*half[0]+back[2]*t*half[1]];
+  const cap=paint.filter(q=>Math.abs(q.y-(P+T.turret))<.01&&Math.hypot(q.x-guess[0]!,q.z-guess[1]!)<2);
+  const cx=cap.reduce((a,q)=>a+q.x,0)/cap.length,cz=cap.reduce((a,q)=>a+q.z,0)/cap.length,capR=Math.max(...cap.map(q=>Math.hypot(q.x-cx,q.z-cz)));
+  const along2=((cx-eye[0]!)*d[0]!+(cz-eye[1]!)*d[1]!)/l;if(along2>l)continue;// behind the axis
+  const off=Math.abs((cx-eye[0]!)*d[1]!-(cz-eye[1]!)*d[0]!)/l;worst=Math.min(worst,off-capR);
+ }
+ assert.ok(worst>=.6,`the nearest turret cap clears the sight line by ${worst.toFixed(2)} m`);
+});
+
+test('wave 5 F1: a tall steep slate mansard between the gables, still dark-roofed at night (normal.y under 0.6)',()=>{
+ const L=BALMORAL_LEVELS;
+ assert.ok(L.mansard-(L.cornice+.6)>=7,'at least 7 m of slate over the cornice');
+ const ny=L.mansardInset/Math.hypot(L.mansardInset,L.mansard-L.cornice-.6);assert.ok(ny<.6,`slope normal.y ${ny.toFixed(2)}`);
+ const slate=rgb(BALMORAL_COLOURS.slate);
+ assert.ok(paint.some(q=>Math.abs(q.y-(P+L.mansard))<1e-3&&q.c.every((v,i)=>Math.abs(v-slate[i]!)<1e-3)),'slate reaches the mansard top');
+});
+
+test('wave 5 F1: four projecting bays, two on Princes Street west of the tower, and every attic window in a pale frame',()=>{
+ const bays=frontage.hotel.bayGables as {x:number;z:number}[];
+ assert.ok(bays.length>=4,`${bays.length} bays`);
+ assert.ok(bays.filter(b=>b.x<48&&b.z<-115).length>=2,'two west of the tower on Princes Street');
+ const pane=rgb(BALMORAL_COLOURS.pane),pale=rgb(BALMORAL_COLOURS.cornice),is=(q:V,c:number[])=>q.c.every((v,i)=>Math.abs(v-c[i]!)<1e-3);
+ // the gable attic windows: the panes at P+cornice+2.7 (body gables) each sit on a pale frame wider than the glass
+ const gables=(frontage.hotel.features as {kind:string;x:number;z:number}[]).filter(f=>f.kind==='gable');
+ for(const g of gables){
+  const near=paint.filter(q=>Math.hypot(q.x-g.x,q.z-g.z)<1.2&&Math.abs(q.y-(P+BALMORAL_LEVELS.cornice+2.7))<1.4);
+  assert.ok(near.some(q=>is(q,pane))&&near.some(q=>is(q,pale)&&q.y>P+BALMORAL_LEVELS.cornice+2.7+1.15),`a framed attic window at ${g.x.toFixed(0)},${g.z.toFixed(0)}`);
+ }
+});
