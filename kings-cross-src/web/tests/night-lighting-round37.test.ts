@@ -121,9 +121,12 @@ test('Balmoral cornice, gables up to the pediment tops, dormers and turret drums
     // Waverley wave 3 re-pin: the warmer, pinker Balmoral stone and cornice albedo (BALMORAL_COLOURS) lift these by 1-4 levels.
     // Waverley wave 4 re-pin (F6, R-wv2-b at noon, the lead's 2026-11-29 pass-2 ruling): the buff-honey stone and lighter dressings
     // move these by 0-8 levels, mostly in blue.
-    cornice: [249,203,122], pavilion: [[240,190,103],[221,171,92],[217,164,86],[216,163,85],[197,140,67],[173,114,51]],
-    centre: [221,171,92], centreEdge: [221,171,92], dormer: [221,170,92], dormerPediment: [238,204,145],
-    dormerPitch: [216,162,84], pane: [222,170,90], eastDrum: [222,172,94], westDrum: [202,146,71],
+    // Waverley wave 6 re-pin (F1 night, the frontage baseline: the gables and cornice were the brightest stone, a lit roof edge over a
+    // dark wall): away from the corner turrets the attic keeps the graded roof beam, not the turrets' envelope, and the cornice lamp is a
+    // quarter of its old strength, so these fall by about half; the turret drums are unchanged.
+    cornice: [159,96,46], pavilion: [[127,74,29],[106,63,26],[97,58,24],[96,57,24],[72,43,18],[37,30,27]],
+    centre: [106,63,26], centreEdge: [106,63,26], dormer: [105,63,26], dormerPediment: [145,106,74],
+    dormerPitch: [83,46,17], pane: [85,46,14], eastDrum: [222,172,94], westDrum: [202,146,71],
   });
 });
 
@@ -133,9 +136,11 @@ test('Balmoral top facade has the graded night falloff and cornice spill across 
   const sample = atticWall(stone(shader(materials[0]!).fragmentShader));
   assert.deepEqual(sample.map(row => row.map(round)), [
     // and (the lead's 2026-11-29 pass-2 ruling: the lit cornice spills smoothly down the top storey): it brightens smoothly toward the cornice
-    [[62,46,35],[85,63,46],[96,71,51],[114,85,60],[158,122,86]],
-    [[62,46,35],[86,63,46],[96,71,51],[114,85,60],[159,122,86]],
-    [[62,46,35],[85,62,46],[95,70,51],[113,85,60],[158,122,86]],
+    // and re-pinned (wave 6, F1 night: the floodlight grades up the wall from the street, so the top storey is lit and falls off gently
+    // to the cornice instead of brightening into a cornice band)
+    [[140,99,71],[134,96,70],[130,95,69],[123,92,68],[116,91,67]],
+    [[141,99,71],[135,97,70],[130,95,69],[123,93,68],[117,91,67]],
+    [[139,99,71],[133,96,70],[129,94,69],[122,92,68],[116,91,67]],
   ]);
 });
 
@@ -147,14 +152,17 @@ test('Balmoral balcony lighting is sharp at the slab and falls off up the storey
   const heights = [8.10, 8.48, 10.5, 11.96, 12.25, 14.2, 17.8, 21.3];
   const readings = heights.map(height => sample(height));
   const glass = [9.5, 10.5, 11.5].map(height => round(sample(height, 58, -132, [.025,.032,.042])));
-  assert.deepEqual(glass, [[37,28,23], [16,9,8], [7,5,5]]);
+  // re-pinned (wave 6, F1 night: the longer street-up grade lifts empty glass by 40% of what it gives the stone): a little lighter, still dark
+  assert.deepEqual(glass, [[41,29,24], [21,13,11], [13,9,8]]);
   console.log('balcony and wall by height', heights.map((h, i) => [h, round(readings[i]!), Math.round(luma(readings[i]!))]));
   const [below, bottom, core, top, above, ...midWall] = readings.map(luma);
-  assert.ok(bottom! - below! > 100);
-  // the last mid-wall sample, 21.3 m, takes the cornice spill (the lead's 2026-11-29 pass-2 ruling: the lit cornice spills smoothly down the top storey)
-  assert.ok(bottom! > core! && core! > top! && top! > above! && above! > midWall[0]! && midWall[0]! > midWall[1]!);
-  assert.ok(midWall.every(value => value < 46));
-  assert.deepEqual(readings.slice(-3).map(round), [[57,41,31], [46,35,28], [52,39,30]]);
+  // re-pinned (wave 6, F1 night: the brief's street-up grade lights the wall under and over the slab, so the slab stands 60 over the wall
+  // below it, not 100, and the mid wall is lit, falling off steadily to the cornice rather than dark (under 46) with a cornice spill;
+  // the head of the first-floor storey, 11.96 m, dips under the wall over it where the balcony wash has run out)
+  assert.ok(bottom! - below! > 60);
+  assert.ok(bottom! > core! && core! > top! && above! > midWall[0]! && midWall[0]! > midWall[1]! && midWall[1]! > midWall[2]!);
+  assert.ok(midWall.every(value => value < .75*bottom!));
+  assert.deepEqual(readings.slice(-3).map(round), [[163,114,81], [152,107,77], [144,101,73]]);
   assert.ok(readings[2]![0]! - readings[2]![1]! > 48);
 });
 

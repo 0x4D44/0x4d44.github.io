@@ -105,6 +105,12 @@ if (hotelHeight > 0.0 && hotelHeight < 23.3 && uWinNight > 0.003) {
   vec4 aperture = vec4(0.5-halfWidth,0.5+halfWidth,sill,head);
   float paneMask = winPane(vec2(fract(vMapUv.x),hotelHeight),aperture,hotelCellSpan*0.5);
   float mullion = 1.0-0.54*smoothstep(0.06,0.24,dot(sampledDiffuseColor.rgb,vec3(0.2126,0.7152,0.0722)));
+  // Wave 6 (steps scorer: the ground-floor arch read as a flat orange lightbox from wv-waverley-steps): its glazing bars read dark against
+  // the room, and the glow fades up into the fanlight above the transom (a lit lower room, the head in shadow; ASSUMED grade).
+  if (roomRow == -2.0) {
+    mullion = 1.0-0.88*smoothstep(0.06,0.24,dot(sampledDiffuseColor.rgb,vec3(0.2126,0.7152,0.0722)));
+    gain *= mix(1.0,0.35,smoothstep(sill+1.9,head,hotelHeight));
+  }
   // Swap the hash axes for the colour so it varies independently of occupancy.
   float tone = balmoralRoomHash(room.yx,275.0);
   vec3 lamp = vec3(1.28,0.84,0.40);
@@ -684,7 +690,8 @@ float gradeRise = smoothstep(-1.0,0.8,hotelHeight)*exp(-max(0.0,hotelHeight-0.8)
 float gradeSpill = 0.18*exp(-max(0.0,25.3-hotelHeight)/1.8);
 // Wave 6: the pools spread as they rise, evening out across the bays by the third floor (else 4.2 m stripes ran up the whole wall).
 float gradeSpread = mix(gradePool,0.72,smoothstep(3.0,16.0,hotelHeight));
-float bandFill = max(max(mix(firstFloorBand,balconyBand,masonry)*exp(-max(0.0,hotelHeight-8.6)/2.2),min(1.0,1.1*gradeRise*gradeSpread)),gradeSpill);
+// The longer rise lifts the stone, not the empty glass (its texels keep 40% of it), so unlit windows stay dark against the wall.
+float bandFill = max(max(mix(firstFloorBand,balconyBand,masonry)*exp(-max(0.0,hotelHeight-8.6)/2.2),min(1.0,1.1*gradeRise*gradeSpread)*mix(0.4,1.0,masonry)),gradeSpill);
 float balconyStorey = mix(balconyRise*(1.0-smoothstep(10.7,12.2,hotelHeight)),balconyBand,masonry);
 float stoneShadowMix = smoothstep(0.0,1.5,hotelHeight)*(1.0-balconyStorey);
 vec3 stoneShadow = mix(vec3(0.36,0.27,0.26),vec3(0.085,0.119,0.17),stoneShadowMix);

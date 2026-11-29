@@ -84,7 +84,10 @@ test('Balmoral stone falls into warm shadow between the balcony and top cornice 
   console.log('Balmoral estimated display luma', [ground, first, body, texture, upper, top, room].map(luma), 'body RGB', body);
   // Re-pinned (Arthur 2026-11-28 23:12/23:15 ruling: graded floodlight replaces the uniform orange banding): no top-storey band; the top storey is darker than the one under it.
   // Restored to the original (the lead's 2026-11-29 pass-2 ruling: the lit cornice spills smoothly down the top storey instead of a hard dark band): the top storey again sits over the one under it.
-  assert.ok(luma(body) < .63*luma(first) && luma(upper) < .60*luma(top));
+  // Re-pinned (wave 6, F1 night: the frontage baseline found this inverted, a lit roof edge over a dark wall; the brief: grade the floodlight
+  // up from the street so the wall is lit and the roof edge is not the brightest thing): the body storeys stay under the lit balcony
+  // storey, the top storey now under the one below it but over half the balcony storey (no warm-shadow trough, no cornice band).
+  assert.ok(luma(body) < .75*luma(first) && luma(top) < luma(upper) && luma(top) > .5*luma(first));
   assert.ok(luma(body) > luma(texture)+5 && body[0]! > body[1]! && body[1]! > body[2]!);
   assert.ok(luma(room) > luma(body)+90);
 });

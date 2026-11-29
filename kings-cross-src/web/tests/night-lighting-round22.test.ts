@@ -76,12 +76,16 @@ test('Balmoral floodlight picks out the built courses without losing the lower w
   const window = room(windowLight.map(channel => channel*Number(wall.material.defines!.WIN_GAIN)) as RGB);
   const litWallContrast = luma(window) - luma(between);
   console.log('Balmoral facade emission', {ground, lower, between, upper, sill, underCornice, litWallContrast});
-  assert.ok(luma(sill) - luma(between) > .023 && luma(sill) > 1.8*luma(between), 'the third-storey sill stands out from the wall');
+  // Re-pinned (wave 6, F1 night: the wall between the courses now carries the floodlight up from the street, so the same .023 lift over it
+  // is a smaller ratio): at least 1.6 times the wall (was 1.8).
+  assert.ok(luma(sill) - luma(between) > .023 && luma(sill) > 1.6*luma(between), 'the third-storey sill stands out from the wall');
   // Re-pinned (Arthur 2026-11-28 23:12/23:15 ruling: graded floodlight replaces the uniform orange banding): the floodlight falls off upward, so the frieze is darker than the storey under it, not a lit band.
   // and (the lead's 2026-11-29 pass-2 ruling: the lit cornice spills smoothly down the top storey instead of a hard dark band).
-  assert.ok(luma(underCornice) > luma(upper) && luma(underCornice) < 2*luma(upper), 'a soft cornice spill, not a lit band at the frieze');
+  // and re-pinned (wave 6, F1 night: the roof edge is not the brightest thing): the frieze now sits under the storey below it, but over a third of it.
+  assert.ok(luma(underCornice) < luma(upper) && luma(underCornice) > luma(upper)/3, 'no lit band at the frieze, and no hard dark band');
   assert.ok(luma(ground) > .040 && luma(lower) > .062 && luma(between) > .022 && luma(upper) > .014, 'all storeys keep visible fill');
-  assert.ok(between[0]/between[1] > 2.8 && litWallContrast > .385 && luma(glass) < .09*luma(between),
+  // re-pinned (wave 6: the floodlit wall is brighter, so a lit room stands a little less over it): contrast over .36 (was .385)
+  assert.ok(between[0]/between[1] > 2.8 && litWallContrast > .36 && luma(glass) < .09*luma(between),
     'orange-gold stone sets off occupied rooms and allows empty windows to stay dark');
   assert.deepEqual(room([0, 0, 0]), glass);
   assert.deepEqual(room([.75, .65, .55]), glass.map((channel, i) => channel + [.75, .65, .55][i]!));
@@ -109,7 +113,8 @@ test('Balmoral crown takes a warm graded floodlight above the clock stage and le
   assert.ok(cap[0] > cap[2] && cap[2] < .035 && luma(cap) > .060361);
   assert.deepEqual(sample(55, base + 47, -126), [0, 0, 0]);
   assert.deepEqual(sample(130, 15, 30), [0, 0, 0]);
-  assert.ok(cornice[0] > .38 && cornice[0] > 3*cornice[1]);
+  // re-pinned (wave 6, F1 night: the cornice face's warm boost 1.43 -> 1.10, so the cornice is not a bright band): red over .30 (was .38) and 2.5 times green (was 3; the flatter boost is less red)
+  assert.ok(cornice[0] > .30 && cornice[0] > 2.5*cornice[1]);
 });
 
 test('North Bridge glazing has dark cassette bars and distinct glints at the actual pendant rows', () => {

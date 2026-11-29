@@ -57,7 +57,9 @@ test('Balmoral lower and middle masonry take an orange-gold wash with bright fir
       'the amber light covers the lower and middle body at visible strength');
     // Re-pinned (Arthur 2026-11-28 23:12/23:15 ruling: graded floodlight replaces the uniform orange banding): no cornice band; 24.9 m is darker than 21 m.
     // and (the lead's 2026-11-29 pass-2 ruling: the lit cornice spills smoothly down the top storey instead of a hard dark band): 24.9 m sits above 21 m, but by under the old band's factor of 2.
-    assert.ok(luma(bands[1]!) > 1.8*luma(bands[2]!) && luma(bands[4]!) > luma(bands[3]!) && luma(bands[4]!) < 2*luma(bands[3]!));
+    // and re-pinned (wave 6, F1 night: the floodlight grades up the wall from the street and the roof edge is not the brightest thing; the
+    // frontage baseline measured a lit cornice band over a dark wall): 24.9 m now sits under 21 m, but over a third of it (no hard dark band).
+    assert.ok(luma(bands[1]!) > 1.8*luma(bands[2]!) && luma(bands[4]!) < luma(bands[3]!) && luma(bands[4]!) > luma(bands[3]!)/3);
     assert.ok(bands.every(([r,g,b])=>r > 2*g && g > 3*b));
     assert.ok(luma(clearGlass) < .085*luma(bands[1]!), 'unoccupied glass stays distinct from the flooded stone');
     assert.equal(wall.material.defines?.WIN_MODE,'vec4( 0.6, 0.0, 0.12, 0.1 )', 'the occupied-room schedule is preserved');

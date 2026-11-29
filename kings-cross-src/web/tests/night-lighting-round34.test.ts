@@ -130,8 +130,10 @@ test('Balmoral stone falls off upward from the street pools and the balcony, wit
   const brightness = paints.map(luma);
   console.log('Balmoral stone display luma by height', brightness);
   // and (the lead's 2026-11-29 pass-2 ruling: the lit cornice spills smoothly down the top storey instead of a hard dark band): down from the balcony to the mid wall, then a smooth rise to the cornice, under the first floor's level.
-  assert.ok(brightness[0]! > 60 && brightness[4]! > brightness[5]! && brightness[5]! < brightness[6]! && brightness[6]! < brightness[7]!);
-  assert.ok(brightness[2]! > 145 && brightness[3]! > 92 && brightness[7]! > 60 && brightness[7]! < brightness[3]!);
+  // and re-pinned (wave 6, F1 night: the brief's street-up grade, the roof edge not the brightest thing): from the mid wall it falls off
+  // steadily to the cornice, which keeps over 60% of the mid wall's light (no cornice band, no dark trough under it).
+  assert.ok(brightness[0]! > 60 && brightness[4]! > brightness[5]! && brightness[5]! > brightness[6]! && brightness[6]! > brightness[7]!);
+  assert.ok(brightness[2]! > 145 && brightness[3]! > 92 && brightness[7]! > .6*brightness[4]! && brightness[7]! < brightness[3]!);
   assert.ok([0,2,3].every(i => paints[i]![0]!-paints[i]![1]! > 18));
 });
 
@@ -164,7 +166,8 @@ test('the changed night program reaches only Balmoral glazing and facade stone a
   const roomCode = block(source, 'balmoral-amber-rooms');
   const stoneCode = block(source, 'balmoral-stone-grade');
   // Re-pinned (Arthur 2026-11-28 23:12/23:15 ruling: graded floodlight replaces the uniform orange banding): the night variant's bands drop the cornice beam and the uplight its frieze beam.
-  assert.equal(sha(source.replace(roomCode, '').replace(stoneCode, '')), 'ec62066fe88bd567487feec5ff3cc1efc5cebc456c1c3fa35b9768cb10929618');
+  // and re-pinned (wave 6, F1 night: the body uplight's floor and reach, and a third of the cornice spill, for the street-up grade)
+  assert.equal(sha(source.replace(roomCode, '').replace(stoneCode, '')), '33e8ce247e29ee35724d943e948ad04090a4086af95c5c4e74a6f33d84428b12');
   const sample = rooms(source);
   assert.deepEqual(sample(54, 21.3, .78), [0,0,0]);
   assert.deepEqual(sample(54, 23.0), [0,0,0]);

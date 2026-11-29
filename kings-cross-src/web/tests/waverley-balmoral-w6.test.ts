@@ -94,3 +94,21 @@ test('wave 6 night: the floodlight grades up the wall from the street; the corni
 });
 
 after(()=>built.dispose());
+
+test('wave 6 night (steps scorer): a lit ground-floor arch has dark glazing bars and a glow fading up into its fanlight, not a flat lightbox',()=>{
+ const undo=lightWaverleyNight(built.group,.60),glow=createWaverleyGlow(built.group);glow.setLevel(1);
+ try{
+  const f=source('waverley-balmoral-facade');
+  const decl=f.split('#include <common>')[1]!.split('#include')[0]!.replace(/^\s*#.*$/gm,'');
+  const run=new Glsl(decl).snippet(block(f,'balmoral-amber-rooms')+block(f,'balmoral-room-contrast'));
+  // as night-lighting-round34: a pane texel (dark glass) or a bar texel (the pale frame), u across the bay, v from the height
+  const at=(bay:number,h:number,u=.45,texel=[.025,.032,.042])=>{const vars:Record<string,any>={hotelHeight:h,vMapUv:[bay+u,(h+18)/43.5],uWinNight:1,
+   sampledDiffuseColor:[...texel,1],totalEmissiveRadiance:[0,0,0],balmoralStoneEmission:[0,0,0]};run({vars,fns:{fwidth:()=>[.03,.08]}});return luma(vars.totalEmissiveRadiance);};
+  const lit=Array.from({length:56},(_,b)=>b).filter(b=>at(b,1.6)>.02);
+  assert.ok(lit.length>0,'some ground-floor rooms are lit');
+  for(const b of lit){
+   assert.ok(at(b,3.9)<.55*at(b,1.6),`bay ${b}: the fanlight ${at(b,3.9).toFixed(3)} under the lower lights ${at(b,1.6).toFixed(3)}`);
+   assert.ok(at(b,1.6,.45,[.85,.80,.70])<.2*at(b,1.6),`bay ${b}: a glazing bar reads dark against the lit room`);
+  }
+ }finally{glow.setLevel(0);glow.dispose();undo();}
+});

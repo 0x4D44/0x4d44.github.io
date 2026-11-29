@@ -123,6 +123,13 @@ export function balmoralFacadeTexture():THREE.CanvasTexture|null{
   // below the street, on the station side: plain storeys of 3.6 m
   for(let m=-L.below+1;m<-1;m+=3.6)win(L.bay/2,m,1.3,2.0);
   win(L.bay/2,.6,2.4,3.7,true);// ground floor: tall round-headed openings (R-wv2-a2)
+  // wave 6 (the steps scorer: from wv-waverley-steps this arch filled the frame as a flat lightbox at night): a glazed screen of four
+  // lights under a transom at the springing, the fanlight split by radiating bars (ASSUMED pattern), 0.09 m bars
+  {const cx=L.bay/2*kx,x0=cx-1.2*kx,sp=Y(.6+3.7-1.2),bw=.09*kx,r=1.2*kx;g.fillStyle=FRAME;
+   for(const f of [.25,.75])g.fillRect(x0+f*2.4*kx-bw/2,sp,bw,Y(.6)-sp);
+   g.fillRect(x0,sp-bw/2,2.4*kx,bw);g.fillRect(x0,Y(.6+1.4)-bw/2,2.4*kx,bw);
+   g.strokeStyle=FRAME;g.lineWidth=bw;for(const a of [Math.PI*.25,Math.PI*.5,Math.PI*.75]){g.beginPath();g.moveTo(cx,sp);g.lineTo(cx+Math.cos(a)*r,sp-Math.sin(a)*r);g.stroke();}
+   g.beginPath();g.arc(cx,sp,r*.45,Math.PI,0);g.stroke();}
   win(L.bay/2,5.3,1.5,1.9);// mezzanine (HES)
   g.fillStyle=LIGHT;g.fillRect(0,Y(8.6),W,.4*ky);g.fillStyle=SHADE;g.fillRect(0,Y(8.2),W,.12*ky);// first-floor balcony band
   win(L.bay/2,9.2,1.5,2.6,false,'triangle');win(L.bay/2,13.0,1.45,2.4,false,'segment');win(L.bay/2,16.7,1.4,2.2,false,'hood');win(L.bay/2,20.3,1.35,2.0);
