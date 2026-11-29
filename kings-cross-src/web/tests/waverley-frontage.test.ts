@@ -774,6 +774,14 @@ test('wave 6 (F4, R-wv2-b): a dark shade under Waverley Bridge on its west eleva
  const west=[...f.west] as Pt[];
  for(const c of wb.columns as {x:number;z:number}[]){const d=Math.min(...west.slice(1).map((q,i)=>segDist(c.x,c.z,west[i],q)));
   assert.ok(d>=WAVERLEY_BRIDGE_SHADE.inset+WAVERLEY_BRIDGE_COLUMN.reach,`a column ${d.toFixed(2)} m in from the west edge, behind the veil`);}
+ // p1 score fix: no hard end in the Mound view; the veil fades in over WAVERLEY_BRIDGE_SHADE.feather from each drawn end
+ {const al=mesh.geometry.getAttribute('shadeAlpha'),west=[...f.west] as Pt[];const along=(i:number)=>{const x=pos.getX(i),z=pos.getZ(i);let best=Infinity,acc=0,at=0;
+   for(let k=1;k<west.length;k++){const a=west[k-1]!,b=west[k]!,dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz),u=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(L*L))),d=Math.hypot(x-a[0]-u*dx,z-a[1]-u*dz);if(d<best){best=d;at=acc+u*L;}acc+=L;}return at;};
+  const ss=Array.from({length:pos.count},(_,i)=>along(i)),lo=Math.min(...ss),hi=Math.max(...ss);
+  for(let i=0;i<pos.count;i++){const e=Math.min(ss[i]!-lo,hi-ss[i]!);
+   if(e<.05)assert.ok(al.getX(i)<1e-6,`a veil end at alpha ${al.getX(i)}`);
+   if(e>=WAVERLEY_BRIDGE_SHADE.feather+.5)assert.ok(Math.abs(al.getX(i)-1)<1e-6,'whole inside the feather');
+   else assert.ok(al.getX(i)<=e/WAVERLEY_BRIDGE_SHADE.feather+.1,`alpha ${al.getX(i).toFixed(2)} ${e.toFixed(2)} m from the end`);}}
  // a veil, and never a black wall: it must not hide all of what stands behind it
  assert.ok(WAVERLEY_BRIDGE_SHADE.opacity<.95);
 });

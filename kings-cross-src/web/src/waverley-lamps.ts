@@ -17,6 +17,8 @@ import { unpackWaverleyScene } from '../../core/waverley-data.ts';
 import type { WaverleyScene } from '../../core/waverley-data.ts';
 import type * as THREE from 'three';
 import { createLampWetSurface, lampSurfaceAt } from './lamp-wet-surface.ts';
+import { WAVERLEY_BRIDGE_LAMPS } from './waverley-frontage-bridges.ts';
+export { WAVERLEY_BRIDGE_LAMPS };
 import type { LampWetSurface } from './lamp-wet-surface.ts';
 import { urbanLampOptions } from './station-lamps.ts';
 import { registerLights } from '../../core/light-sources.ts';
@@ -134,8 +136,6 @@ export function waverleyLampSpots(file: LampRoadsFile, ground: (x: number, z: nu
   });
 }
 
-/** Wave 6: where Waverley Bridge's night lamps stand along its frame (s from the north end) and across it (t, kerbs). ASSUMED. */
-export const WAVERLEY_BRIDGE_LAMPS={pitch:24,first:6,sides:[.07,.93],at(length:number):number[]{const out:number[]=[];for(let s=this.first;s<length-4;s+=this.pitch)out.push(s);return out;}} as const;
 /** Wave 6: the Waverley Bridge deck lamps: heads, posts and halos, no ground pool and so no wet reflection. The pool decal follows the wet
  *  surface's heights, which near the deck's edges are the ground under it: passes 2-4 drew an orange wedge, then a blob, under the deck. */
 const WAVERLEY_BRIDGE_SPOTS=new WeakSet<LampSpot>();

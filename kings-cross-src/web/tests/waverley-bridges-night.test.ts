@@ -19,15 +19,20 @@ test('the shade under Waverley Bridge thins after dark, and is whole by day',()=
  glow.setLevel(0);
 });
 
-test('Waverley Bridge\'s outward parapet stone takes a faint warm wash at night, its girder and every other face none',()=>{
+test('Waverley Bridge\'s outward parapet stone takes faint warm patches round its deck lamps at night, nothing between them, its girder and every other face none',()=>{
  const mesh=scene.group.getObjectByName('waverley-frontage-structure') as THREE.Mesh;
  const compile=(level:number)=>{glow.setLevel(level);const s={uniforms:{},vertexShader:THREE.ShaderLib.lambert!.vertexShader,fragmentShader:THREE.ShaderLib.lambert!.fragmentShader};
   (mesh.material as THREE.Material).onBeforeCompile(s as never,undefined as never);glow.setLevel(0);return s;};
  assert.doesNotMatch(compile(0).fragmentShader,/waverley-bridge-parapet/,'the day program keeps its bytes');
  const s=compile(1);
  const code=s.fragmentShader.split('// waverley-bridge-parapet-begin')[1]!.split('// waverley-bridge-parapet-end')[0]!;
- const wash=(sun:number,level=1)=>{const vars={vBridgeSun:sun,uStationLampLevel:level,diffuseColor:[.7,.68,.6,1],totalEmissiveRadiance:[0,0,0]};new Glsl('').run(code,{vars});return vars.totalEmissiveRadiance as number[];};
+ const f=scene.group.getObjectByName('waverley-frontage')!.userData.frontage.waverleyBridge.frame as {length:number;at:(s:number,t:number)=>Pt};
+ const s0=WAVERLEY_BRIDGE_LAMPS.at(f.length)[1]!,lamp=f.at(s0,0),between=f.at(s0+WAVERLEY_BRIDGE_LAMPS.pitch/2,0);
+ const wash=(sun:number,level=1,at:Pt=lamp)=>{const vars={vBridgeSun:sun,uStationLampLevel:level,vStationLampWorld:[at[0],9,at[1]],diffuseColor:[.7,.68,.6,1],totalEmissiveRadiance:[0,0,0]};new Glsl('').run(code,{vars});return vars.totalEmissiveRadiance as number[];};
  const stone=wash(.3);
+ // graded: between two lamps (12 m from each) under a tenth of the patch at a lamp (p1 score: an even wash)
+ assert.ok(wash(.3,1,between)[0]!<.1*stone[0]!,`between lamps ${wash(.3,1,between)[0]!.toFixed(4)} against ${stone[0]!.toFixed(4)} at one`);
+ assert.ok(stone[1]!<.7*stone[0]!&&stone[2]!<.4*stone[0]!,'warm (amber), not mauve-pink');
  assert.ok(stone[0]!>.02&&stone[0]!<.12&&stone[0]!>stone[2]!,`a faint warm wash ${stone.map(v=>v.toFixed(3))}`);
  assert.deepEqual(wash(.19),[0,0,0],'not the girder');assert.deepEqual(wash(0),[0,0,0]);assert.deepEqual(wash(.3,0),[0,0,0],'not by day');
 });

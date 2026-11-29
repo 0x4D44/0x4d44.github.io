@@ -105,7 +105,14 @@ export function buildWaverleyFrontage(ground:Pick<Terrain,'heightAt'|'rangeUnder
  add(dial,dialMat,'waverley-balmoral-clock-dials');
  // wave 6 (F4): the shade under Waverley Bridge, seen from the west (waverley-frontage-bridges.ts waverleyBridgeShade): a dark veil that
  // never writes depth, so what stands under the deck shows through it, darkened
- add(shade,own(new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:WAVERLEY_BRIDGE_SHADE.opacity,depthWrite:false})),'waverley-bridge-shade');
+ const shadeMat=own(new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:WAVERLEY_BRIDGE_SHADE.opacity,depthWrite:false}));
+ // its ends feathered by a per-vertex alpha (WAVERLEY_BRIDGE_SHADE.feather)
+ shadeMat.onBeforeCompile=shader=>{
+  shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nattribute float shadeAlpha;\nvarying float vShadeAlpha;').replace('#include <begin_vertex>','#include <begin_vertex>\nvShadeAlpha=shadeAlpha;');
+  shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying float vShadeAlpha;').replace('#include <alphamap_fragment>','#include <alphamap_fragment>\ndiffuseColor.a*=vShadeAlpha;');
+ };
+ shadeMat.customProgramCacheKey=()=>'waverley-bridge-shade';
+ add(shade,shadeMat,'waverley-bridge-shade')?.setAttribute('shadeAlpha',new THREE.BufferAttribute(bridgeShade.alpha,1));
  // the mall's wall down the steps, on its own material: the night lights it in pools from the canopy lamps (waverley-night.ts)
  add(stepsWall,own(new THREE.MeshLambertMaterial({vertexColors:true})),'waverley-steps-wall')?.setAttribute('stepsPool',new THREE.BufferAttribute(steps.pool,2));
  group.userData.frontage={northBridge:north,waverleyBridge:{...waverley,shade:bridgeShade,deck:wbDeck},mall,steps,hotel,P};

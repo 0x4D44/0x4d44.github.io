@@ -5,7 +5,9 @@ import { surfaceUniforms } from './atmosphere.ts';
 import { rgb, type WallGrid } from './materials.ts';
 import type { NightLayer } from './night.ts';
 import { BALMORAL_COLOURS, BALMORAL_LEVELS } from './waverley-frontage-balmoral.ts';
-import { NORTH_BRIDGE, WAVERLEY_BRIDGE_SHADE } from './waverley-frontage-bridges.ts';
+import { NORTH_BRIDGE, WAVERLEY_BRIDGE_LAMPS, WAVERLEY_BRIDGE_SHADE } from './waverley-frontage-bridges.ts';
+/** Wave 6: the warm patch each Waverley Bridge deck lamp lays on the parapet's outward face at night (ASSUMED). */
+export const WAVERLEY_BRIDGE_PARAPET = { reach: 5, gain: 0.10, colour: [1.0, 0.60, 0.28] } as const;
 import { WAVERLEY_STATION_TEXTURES } from './waverley-station-textures.ts';
 import { bookingHallFrame, bookingHallPendants, WAVERLEY_HALL } from './waverley-booking-hall.ts';
 
@@ -559,6 +561,9 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb,fogColor,castleVeil);
     const base=scene.getObjectByName('waverley-frontage')?.userData.frontage?.P??box.max.y-BALMORAL_LEVELS.cornice;
     const height=`(${p}.y-${base.toFixed(3)})`;
     const corners=scene.getObjectByName('waverley-frontage')?.userData.frontage?.hotel?.corners as {west:readonly number[];ne:readonly number[]}|undefined;
+    // wave 6: the Waverley Bridge deck lamps' feet, for the parapet patches (waverley-bridge-parapet below)
+    const wbFrame=scene.getObjectByName('waverley-frontage')?.userData.frontage?.waverleyBridge?.frame as {length:number;at:(s:number,t:number)=>[number,number]}|undefined;
+    const wbLamps=wbFrame?WAVERLEY_BRIDGE_LAMPS.at(wbFrame.length).flatMap(s=>WAVERLEY_BRIDGE_LAMPS.sides.map(t=>wbFrame.at(s,t))):[];
     const roofZone=corners?`smoothstep(3.0,4.0,length(${p}.xz-vec2(${corners.ne.join(',')})))*smoothstep(4.0,5.0,length(${p}.xz-vec2(${corners.west.join(',')})))`:'0.0';
     const towerFog = (zone: string) => `
 // balmoral-tower-fog-begin
@@ -801,8 +806,12 @@ if (vNorthBridgeDeck > 0.0 && uStationLampLevel > 0.0) {
 // north-bridge-wash-end${lit ? `
 // waverley-bridge-parapet-begin
 // Wave 6 (F4 night): Waverley Bridge's outward parapet and cornice stone (bridgeSun's stone lean, waverley-frontage-bridges.ts) faintly
-// lit warm by its deck lamps' spill, so the deck edge reads against the dark under it (gain ASSUMED). Night program only: the day bytes stay main's.
-if (vBridgeSun > 0.25 && uStationLampLevel > 0.0) totalEmissiveRadiance += uStationLampLevel*vec3(1.0,0.69,0.38)*diffuseColor.rgb*0.09;
+// lit warm in patches round its deck lamps (WAVERLEY_BRIDGE_LAMPS), nothing between them (p1 score: an even 0.09 wash read mauve-pink
+// at about 3x BASE). Gain, 5 m reach and tone ASSUMED. Night program only: the day bytes stay main's.
+if (vBridgeSun > 0.25 && uStationLampLevel > 0.0) {
+  float wbPool = 0.0;${wbLamps.map(([x,z])=>`\n  {vec2 d = vStationLampWorld.xz-vec2(${x.toFixed(2)},${z.toFixed(2)}); wbPool += exp(-dot(d,d)/${(WAVERLEY_BRIDGE_PARAPET.reach**2).toFixed(1)});}`).join('')}
+  totalEmissiveRadiance += uStationLampLevel*vec3(${WAVERLEY_BRIDGE_PARAPET.colour.join(',')})*diffuseColor.rgb*${WAVERLEY_BRIDGE_PARAPET.gain.toFixed(3)}*min(wbPool,1.0);
+}
 // waverley-bridge-parapet-end` : ''}`,false,{
       declaration:'attribute float northBridgeDeck;',
       get varying() {return 'varying float vNorthBridgeDeck;'+(hasNight() ? '\nvarying vec2 vBalmoralTrimUv;' : '');},

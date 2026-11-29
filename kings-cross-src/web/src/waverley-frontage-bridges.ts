@@ -226,20 +226,31 @@ function bridgeColumn(b:Batch,x:number,z:number,bottom:number,top:number,ax:V3,a
  * MEASURED about RGB 2-10 under the girder). What stands under the deck (columns, platforms, walls, trains) reads through it, darkened;
  * it is invisible from the east, inside the station. Returns the panels' corners for the tests.
  */
+/** Wave 6: where Waverley Bridge's night lamps stand along its frame (s from the north end) and across it (t, kerbs) (ASSUMED); drawn by
+ *  waverley-lamps.ts, and the parapet's night wash pools round them (waverley-night.ts). */
+export const WAVERLEY_BRIDGE_LAMPS={pitch:24,first:6,sides:[.07,.93],at(length:number):number[]{const out:number[]=[];for(let s=this.first;s<length-4;s+=this.pitch)out.push(s);return out;}} as const;
 export const WAVERLEY_BRIDGE_SHADE={inset:.15,opacity:.82,step:3,below:.3,
+ /** p1 score fix: the veil fades in over `feather` m from each end of the bridge (a hard end split a lit hut in the Mound view, ASSUMED) */
+ feather:4,
  /** after dark the veil thins by this fraction (waverley-night.ts), so the lamplit platforms under the deck read through it (ASSUMED) */
  night:.6} as const;
 export function waverleyBridgeShade(b:Batch,ring:readonly Pt[],deck:Deck,ground:(x:number,z:number)=>number){
- const f=bridgeFrame(ring),S=WAVERLEY_BRIDGE_SHADE,out=outwardOf(f,0),panels:{a:Pt;c:Pt;top:[number,number];bottom:[number,number]}[]=[];
+ const f=bridgeFrame(ring),S=WAVERLEY_BRIDGE_SHADE,out=outwardOf(f,0),panels:{a:Pt;c:Pt;top:[number,number];bottom:[number,number]}[]=[],alpha:number[]=[];
  const at=(s:number):Pt=>f.at(s,S.inset/f.width(s)),n=Math.ceil(f.length/S.step);
- for(let i=0;i<n;i++){const a=at(i*f.length/n),c=at((i+1)*f.length/n);
+ const cells=Array.from({length:n},(_,i)=>{const s0=i*f.length/n,s1=(i+1)*f.length/n,a=at(s0),c=at(s1);
   const top:[number,number]=[deck(a)-WAVERLEY_BRIDGE.girder,deck(c)-WAVERLEY_BRIDGE.girder];
   const bottom:[number,number]=[Math.min(top[0],ground(...a)-S.below),Math.min(top[1],ground(...c)-S.below)];
-  if(top[0]-bottom[0]<.3&&top[1]-bottom[1]<.3)continue;
+  return {s0,s1,a,c,top,bottom,drawn:!(top[0]-bottom[0]<.3&&top[1]-bottom[1]<.3)};});
+ // the fade runs in from wherever the drawn veil ends (the ground may cut it short of the bridge's ends)
+ const drawn=cells.filter(q=>q.drawn),first=drawn[0]?.s0??0,last=drawn.at(-1)?.s1??f.length;
+ const fade=(s:number)=>Math.max(0,Math.min(1,Math.min(s-first,last-s)/S.feather));
+ for(const {s0,s1,a,c,top,bottom,drawn:on} of cells){if(!on)continue;
+  const from=b.count;
   b.poly([[a[0],bottom[0],a[1]],[c[0],bottom[1],c[1]],[c[0],top[1],c[1]],[a[0],top[0],a[1]]],undefined,{facing:out});
+  for(let v=from;v<b.count;v++){const dx=b.positions[3*v]!-a[0],dz=b.positions[3*v+2]!-a[1];alpha[v]=Math.hypot(dx,dz)<1e-6?fade(s0):fade(s1);}
   panels.push({a,c,top,bottom});
  }
- return {panels,outward:out};
+ return {panels,outward:out,alpha:Float32Array.from(alpha)};
 }
 
 /** A ruled band of the bridge, with across offsets in metres from the centre or either edge. */
