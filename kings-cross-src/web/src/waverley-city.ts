@@ -102,6 +102,12 @@ export const OLD_TOWN_ROOF={rise:[3,10],spacing:[6.5,10],above:[2.2,3.4],tone:[.
  *  lifted from [.58,.56,.54] to a paler grey, still under the city's honey stone. ASSUMED. */
 export const CASTLE_TONE={walls:[.8,.78,.76],roof:[.72,.72,.74]} as const;
 export const inCastle=([x,z]:Pt):boolean=>{const [x0,x1,z0,z1]=CASTLE_CRAG.box;return x>=x0&&x<=x1&&z>=z0&&z<=z1;};
+/** Whether a point lies inside a drawn Castle building (a mapped block whose centre is in the Castle's box, of 40 m2 or more: a hut or
+ *  kiosk does not lower a curtain): the curtains drop to a parapet in front of them (CASTLE_FRONT). */
+export function castleBuildingAt():(p:Pt)=>boolean{
+ const rings=scene().buildings.filter(b=>inCastle(centre([...b.outer]))&&!WAVERLEY_CITY_OMIT_IDS.includes(b.id)&&Math.abs(b.outer.reduce((s,p,i)=>{const q=b.outer[(i+1)%b.outer.length];return s+p[0]*q[1]-q[0]*p[1];},0))/2>=40).map(b=>b.outer);
+ return ([x,z])=>rings.some(r=>{let y=false;for(let i=0,j=r.length-1;i<r.length;j=i++){const a=r[i],q=r[j];if((a[1]>z)!==(q[1]>z)&&x<(q[0]-a[0])*(z-a[1])/(q[1]-a[1])+a[0])y=!y;}return y;});
+}
 /** W3 C1, round 2 (lead's ruling: reduce the haze per material, not WAVERLEY_HAZE): the Scottish haze's linear fog veiled the Castle about
  *  half at 1.2 km from Calton Hill, a pale smudge where R-wv3-c3 shows a dark crowning mass. On the city's own materials, a fragment in the
  *  Castle's box (CASTLE_CRAG.box, eased over CASTLE_AIR.edge m) has its fog depth scaled by CASTLE_AIR.depth. ASSUMED. Its monuments batch
@@ -347,7 +353,7 @@ export function buildWaverleyCityLandmarks(ground:Pick<Terrain,'rangeUnder'|'hei
  add(group,scott,stone,'waverley-scott-monument');
  const parts=new Map(scene().buildings.filter(b=>MONUMENT_OMIT_IDS.includes(b.id)).map(b=>[b.id,b]));
  const monuments=new Batch({colored:true});nelsonMonument(monuments,parts,ground);nationalColumns(monuments,parts,ground);obelisk(monuments,parts,ground);stGilesCrown(monuments,parts,ground);
- const crag=new Batch({colored:true}),wallsFrom=monuments.positions.length;castleWalls(monuments,LANDUSE.castleWalls,ground,crag);
+ const crag=new Batch({colored:true}),wallsFrom=monuments.positions.length;castleWalls(monuments,LANDUSE.castleWalls,ground,crag,castleBuildingAt());
  for(let i=wallsFrom;i<monuments.positions.length;i+=3)if(inCastle([monuments.positions[i],monuments.positions[i+2]]))for(let k=0;k<3;k++)monuments.colors[i+k]*=CASTLE_TONE.walls[k];
  // the white marble statue under the Scott canopy, in the pale stone
  {const pl=data.scott.parts.find(p=>p.id==='way/445166835');if(pl)scottStatue(monuments,centre(ringOf(pl.ring)),sb+pl.height);}

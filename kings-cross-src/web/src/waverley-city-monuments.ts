@@ -58,6 +58,16 @@ export const CASTLE_WALL={curtain:7,other:1.5,thickness:2,sink:.4,maxSlopeDeg:35
  *  face; only short runs (the towers' and batteries' tops, a drawn run no longer than `crenelMax` m) are crenellated. Buttresses every
  *  `buttressPitch` m along a curtain run's outer (lower) face, `buttressWidth` wide, `buttressProud` out from it, from its foot to
  *  `buttressDrop` m under the wall top; the coping `coping` m deep, `copingProud` m out from both faces. */
+/** Wave 4 pass 2 (scorer: the 7 m curtains hid the barracks' windows and the Palace's roof, where R-wv3-a shows two to three storeys and
+ *  roofs standing over the wall line): where a Castle building lies within `reach` m of a curtain on either side, the curtain stands only
+ *  `rise` m (a parapet) over the higher ground, so the building reads above it; its outer face still runs down to the lower ground.
+ *  ASSUMED, after R-wv3-a. */
+export const CASTLE_FRONT={reach:15,rise:1.5} as const;
+/** Wave 4 pass 2 (scorer: the pale walls read as timber fencing, vertical stripes, and at night as flat cream panels): each face smooth-
+ *  shaded along the run, its ashlar courses level (v the height itself, u running on along the run); its colour graded from 1 at the foot
+ *  to `top` at the wall top (the floodlight from the foot, falling off up the wall); a long run's string course `below` m under its top,
+ *  `h` tall and `proud` m out, in the shadow tone `tone`. ASSUMED, after R-wv3-a. */
+export const CASTLE_COURSE={top:.72,below:1.4,h:.3,proud:.18,tone:.55} as const;
 export const CASTLE_FACE={crenelMax:20,buttressPitch:7,buttressWidth:1.3,buttressProud:.7,buttressDrop:1.2,coping:.35,copingProud:.12} as const;
 /** ASSUMED crag under the cliff-edge curtains (R-wv3-a: near-vertical dolerite under the walls, a broken crest). The 16 m DTM smooths the
  *  crag into a 45-60 degree ramp, so where a drawn wall's outer ground falls more than `edgeDrop` m in the 10 m beyond its face, a rock
@@ -207,13 +217,14 @@ export function castleWallSection(ground:Pick<Terrain,'heightAt'>,p:Pt,n:Pt,rise
 export const walkSlopeDeg=(a:Pt,ha:number,q:Pt,hq:number)=>Math.atan2(Math.abs(hq-ha),Math.hypot(q[0]-a[0],q[1]-a[1]))*180/Math.PI;
 /** The Castle's walls along their OSM lines: from the lower ground beside them (less CASTLE_WALL.sink) to the higher ground plus the
  *  ASSUMED height, CASTLE_WALL.thickness thick, battlemented on top. */
-export function castleWalls(b:Batch,walls:readonly {curtain:boolean;line:Pt[]}[],ground:Ground,crag?:Batch):void{
+export function castleWalls(b:Batch,walls:readonly {curtain:boolean;line:Pt[]}[],ground:Ground,crag?:Batch,fronted?:(p:Pt)=>boolean):void{
  for(const w of walls){
   // resample every 3 m so the top follows the ground
   const pts:Pt[]=[];for(let i=1;i<w.line.length;i++){const a=w.line[i-1],q=w.line[i],n=Math.max(1,Math.ceil(Math.hypot(q[0]-a[0],q[1]-a[1])/3));for(let k=0;k<n;k++)pts.push([a[0]+(q[0]-a[0])*k/n,a[1]+(q[1]-a[1])*k/n]);}
   pts.push(w.line.at(-1)!);
   const side=(i:number):Pt=>{const a=pts[Math.max(0,i-1)],q=pts[Math.min(pts.length-1,i+1)],l=Math.hypot(q[0]-a[0],q[1]-a[1])||1;return [-(q[1]-a[1])/l,(q[0]-a[0])/l];};
-  const normals=pts.map((_,i)=>side(i)),tops=pts.map((p,i)=>castleWallSection(ground,p,normals[i],w.curtain?CASTLE_WALL.curtain:CASTLE_WALL.other));
+  const near=(p:Pt,n:Pt)=>!!fronted&&[1,-1].some(s=>{for(let k=1;k<=CASTLE_FRONT.reach;k+=2)if(fronted([p[0]+n[0]*k*s,p[1]+n[1]*k*s]))return true;return false;});
+  const normals=pts.map((_,i)=>side(i)),tops=pts.map((p,i)=>castleWallSection(ground,p,normals[i],w.curtain?(near(p,normals[i])?CASTLE_FRONT.rise:CASTLE_WALL.curtain):CASTLE_WALL.other));
   // walls stand on the crag top, not down its face: cut each line where its walk would climb or drop steeper than maxSlopeDeg.
   // (The slope across a wall stays: a battery on the cliff edge is steep across, and is drawn.)
   let from=0;
@@ -233,10 +244,12 @@ export function castleWalls(b:Batch,walls:readonly {curtain:boolean;line:Pt[]}[]
 }
 function wallRun(b:Batch,pts:Pt[],normals:Pt[],tops:{hi:number;lo:number}[],curtain=false,ground?:Pick<Terrain,'heightAt'>,crag?:Batch):void{
  const half=CASTLE_WALL.thickness/2,side=(i:number)=>normals[i];
+  // the distance run along the wall to each point: the faces' u runs on, so no texture seam every 3 m
+  const run=[0];for(let i=1;i<pts.length;i++)run.push(run[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));
   for(let i=1;i<pts.length;i++){const a=pts[i-1],q=pts[i],na=side(i-1),nq=side(i),ta=tops[i-1],tq=tops[i];
    const L=(p:Pt,n:Pt,s:number):Pt=>[p[0]+n[0]*half*s,p[1]+n[1]*half*s];
-   for(const s of [1,-1]){const pa=L(a,na,s),pq=L(q,nq,s),len=Math.hypot(pq[0]-pa[0],pq[1]-pa[1]);
-    b.poly([[pa[0],ta.lo,pa[1]],[pq[0],tq.lo,pq[1]],[pq[0],tq.hi,pq[1]],[pa[0],ta.hi,pa[1]]],[[0,0],[len,0],[len,tq.hi-tq.lo],[0,ta.hi-ta.lo]],{facing:[na[0]*s,0,na[1]*s]});}
+   for(const s of [1,-1]){const pa=L(a,na,s),pq=L(q,nq,s),len=Math.hypot(pq[0]-pa[0],pq[1]-pa[1]),u0=run[i-1],G=CASTLE_COURSE.top,fa:V3=[na[0]*s,0,na[1]*s],fq:V3=[nq[0]*s,0,nq[1]*s];
+    b.poly([[pa[0],ta.lo,pa[1]],[pq[0],tq.lo,pq[1]],[pq[0],tq.hi,pq[1]],[pa[0],ta.hi,pa[1]]],[[u0,ta.lo],[u0+len,tq.lo],[u0+len,tq.hi],[u0,ta.hi]],{facing:[na[0]*s,0,na[1]*s],normals:[fa,fq,fq,fa],colors:[[1,1,1],[1,1,1],[G,G,G],[G,G,G]]});}
    const A=L(a,na,1),B=L(q,nq,1),C=L(q,nq,-1),D=L(a,na,-1);b.poly([[A[0],ta.hi,A[1]],[B[0],tq.hi,B[1]],[C[0],tq.hi,C[1]],[D[0],ta.hi,D[1]]],undefined,{facing:[0,1,0]});
   }
   for(const i of [0,pts.length-1]){const p=pts[i],n=side(i),t=tops[i],q=pts[i===0?1:i-1],l=Math.hypot(q[0]-p[0],q[1]-p[1])||1,u:Pt=[(p[0]-q[0])/l,(p[1]-q[1])/l];
@@ -252,6 +265,11 @@ function wallRun(b:Batch,pts:Pt[],normals:Pt[],tops:{hi:number;lo:number}[],curt
    for(const sd of [1,-1]){const p=L(a,na,sd),r=L(q,nq,sd);
     b.poly([[p[0],ya-F.coping,p[1]],[r[0],yq-F.coping,r[1]],[r[0],yq+.06,r[1]],[p[0],ya+.06,p[1]]],undefined,{facing:[na[0]*sd,0,na[1]*sd]});}
    const A=L(a,na,1),B=L(q,nq,1),C=L(q,nq,-1),D=L(a,na,-1);b.poly([[A[0],ya+.06,A[1]],[B[0],yq+.06,B[1]],[C[0],yq+.06,C[1]],[D[0],ya+.06,D[1]]],undefined,{facing:[0,1,0]});
+   // the string course under the coping (CASTLE_COURSE), both faces, in its shadow tone
+   const K=CASTLE_COURSE,t=K.tone,ws=half+K.proud,M=(p:Pt,n:Pt,s:number):Pt=>[p[0]+n[0]*ws*s,p[1]+n[1]*ws*s];
+   for(const sd of [1,-1]){const p=M(a,na,sd),r=M(q,nq,sd),y0a=ya-K.below,y0q=yq-K.below;
+    b.poly([[p[0],y0a-K.h,p[1]],[r[0],y0q-K.h,r[1]],[r[0],y0q,r[1]],[p[0],y0a,p[1]]],undefined,{facing:[na[0]*sd,0,na[1]*sd],color:[t,t,t]});
+    const pi=L(a,na,sd),ri=L(q,nq,sd);b.poly([[pi[0],y0a,pi[1]],[ri[0],y0q,ri[1]],[r[0],y0q,r[1]],[p[0],y0a,p[1]]],undefined,{facing:[0,1,0],color:[t,t,t]});}
   }
   if(!ground)return;
   // the outer face is the one over the lower ground

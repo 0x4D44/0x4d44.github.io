@@ -5,8 +5,8 @@ import test,{after} from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {buildWaverleyScene} from '../src/waverley-scene.ts';
-import {castleWalls,caltonCrag,governorsHouse,NELSON,NELSON_FORM,GOVERNORS_HOUSE,BATTLEMENT,CASTLE_WALL} from '../src/waverley-city-monuments.ts';
-import {buildWaverleyCityLandmarks,CASTLE_TONE} from '../src/waverley-city.ts';
+import {castleWalls,caltonCrag,governorsHouse,NELSON,NELSON_FORM,GOVERNORS_HOUSE,BATTLEMENT,CASTLE_WALL,CASTLE_FRONT,CASTLE_COURSE} from '../src/waverley-city-monuments.ts';
+import {buildWaverleyCityLandmarks,CASTLE_TONE,castleBuildingAt} from '../src/waverley-city.ts';
 import {LANDUSE} from '../src/waverley-city-ground.ts';
 import {Batch} from '../src/materials.ts';
 import {unpackWaverleyScene} from '../../core/waverley-data.ts';
@@ -61,4 +61,32 @@ test('the Calton crag’s face foot runs smoothly along the crest: no zig-zag fr
  assert.ok(steps.length>20,'the crag is drawn');
  assert.ok(steps.reduce((s,d)=>s+d,0)/steps.length<=1.3,`mean step ${(steps.reduce((s,d)=>s+d,0)/steps.length).toFixed(2)} m`);
  assert.ok(Math.max(...steps)<=3.5,`worst step ${Math.max(...steps).toFixed(2)} m`);
+});
+
+// pass 2 (scorer: the 7 m curtains hid the barracks' windows and the Palace's roof; the pale walls read as fencing, flat panels at night)
+test('a curtain drops to a parapet where a Castle building stands behind it, so the building reads over the wall line',()=>{
+ const cliff={heightAt:(_x:number,z:number)=>z>0?-1.2*z:0,rangeUnder:()=>({min:0,max:0,mean:0})};
+ const top=(f?:(p:[number,number])=>boolean)=>{const b=new Batch({colored:true});castleWalls(b,[{curtain:true,line:[[0,0],[60,0]]}],cliff,undefined,f);let t=-Infinity;for(let i=1;i<b.positions.length;i+=3)t=Math.max(t,b.positions[i]);return t;};
+ assert.ok(Math.abs(top()-CASTLE_WALL.curtain-.06)<1e-6,'a free curtain at its full rise (its coping 0.06 m over)');
+ assert.ok(Math.abs(top(([x,z])=>z<-5&&z>-20&&x>10&&x<50)-CASTLE_FRONT.rise-.06)<1e-6,'one fronting a building at the parapet rise');
+ assert.ok(CASTLE_FRONT.rise<=2,'low enough to show the storeys behind');
+ // on the real Castle: the barracks behind the north curtain and the Palace block are found
+ const at=castleBuildingAt();let inside=0;for(let x=-760;x<=-520;x+=4)for(let z=270;z<=448;z+=4)if(at([x,z]))inside++;
+ assert.ok(inside*16>3000,`Castle buildings cover ${inside*16} m2 of the precinct`);
+});
+
+test('a long curtain is masonry, not fencing: smooth along its run, level courses, graded foot to top, a string course under the coping',()=>{
+ const cliff={heightAt:(_x:number,z:number)=>z>0?-1.2*z:0,rangeUnder:()=>({min:0,max:0,mean:0})};
+ const b=new Batch({colored:true});castleWalls(b,[{curtain:true,line:[[0,0],[30,0],[60,3]]}],cliff);
+ const P=b.positions,N=b.normals,U=b.uvs,C=b.colors;
+ // the faces' u runs on along the wall (no seam every 3 m), and v is the height, so the courses lie level
+ let maxU=0,levelV=0,faces=0;for(let i=0;i<P.length/3;i++){if(Math.abs(N[i*3+1])>.01)continue;maxU=Math.max(maxU,U[i*2]);if(Math.abs(U[i*2+1]-P[i*3+1])<1e-6)levelV++;faces++;}
+ assert.ok(maxU>55,`u runs the length of the wall (${maxU.toFixed(1)})`);assert.ok(levelV>faces*.5,`courses level on ${levelV} of ${faces} face points`);
+ // the vertical faces are smooth-shaded: some face normal is neither the first leg's nor the second's (blended at the bend)
+ const legs=[[0,1],[-3/Math.hypot(30,3),30/Math.hypot(30,3)]];let blended=0;for(let i=0;i<P.length/3;i++){const nx=N[i*3],nz=N[i*3+2];if(Math.abs(N[i*3+1])>.01)continue;if(!legs.some(([x,z])=>Math.abs(Math.abs(nx*x+nz*z)-1)<1e-3))blended++;}
+ assert.ok(blended>0,'a blended normal at the bend');
+ // graded: the top corners darker than the feet; the string course in its shadow tone
+ const tops=new Set<number>(),dark=new Set<number>();for(let i=0;i<C.length;i+=3){if(Math.abs(C[i]-CASTLE_COURSE.top)<1e-6)tops.add(i);if(Math.abs(C[i]-CASTLE_COURSE.tone)<1e-6)dark.add(i);}
+ assert.ok(tops.size>=40,`${tops.size} wall-top corners at the graded tone`);assert.ok(dark.size>=40,`${dark.size} string-course corners`);
+ assert.ok(CASTLE_COURSE.top<.85&&CASTLE_COURSE.tone<CASTLE_COURSE.top);
 });
