@@ -8,7 +8,7 @@ import {Glsl,Mat,Sampler} from './glsl.ts';
 import {unpackWaverleyScene} from '../../core/waverley-data.ts';
 import {WAVERLEY_ROOF_CUTOUTS,WAVERLEY_STATION_ROOF_ID,waverleyStationRoof} from '../src/waverley-station.ts';
 import {addIronProfile,waverleyRailPieces,WAVERLEY_W8_IRON_UV,WAVERLEY_W12_RIVETS} from '../src/waverley-station-structure.ts';
-import {addArcadeInnerFill,addRoofSheen,gableWallBatches,WAVERLEY_ROOF_GANTRIES,WAVERLEY_W11_ARCADE_RELIEF,WAVERLEY_W12_ARCADE_INNER,WAVERLEY_W12_CASSETTE_BARS} from '../src/waverley-roof.ts';
+import {addArcadeInnerFill,addRoofSheen,addRunnersUnderGlass,roofHeight,gableWallBatches,WAVERLEY_ROOF_GANTRIES,WAVERLEY_W11_ARCADE_RELIEF,WAVERLEY_W12_ARCADE_INNER,WAVERLEY_W12_CASSETTE_BARS} from '../src/waverley-roof.ts';
 import {WAVERLEY_GABLE_FACE} from '../src/waverley-station-textures.ts';
 import * as night from '../src/waverley-night.ts';
 
@@ -93,4 +93,17 @@ test('W12 S2: inside the station the gable wall\'s arches are filled with its as
  for(const [x,y]of [[.1,5.2],[A.centre,3.5],[A.centre,A.spring+A.half+.1]])assert.equal(run(x,y,true).c,.1,`untouched at ${x}, ${y}`);
  assert.equal(run(A.centre,5.2,false).c,.1,'the outer face keeps the painted arch');
  assert.ok(A.reveal>=.2&&A.reveal<=.3,'a shallow 0.2-0.3 m reveal');
+});
+
+test('W12 S1: the runners under the glazing are not drawn while the eye is above the roof surface (the purlins showed through it from North Bridge)',()=>{
+ const m=new THREE.MeshLambertMaterial();addRunnersUnderGlass(m);const t=compile(m);
+ const block=t.fragmentShader.split('// waverley-runners-under-glass-begin')[1]!.split('// waverley-runners-under-glass-end')[0]!;
+ const code=new Glsl('').snippet(block.replace('discard;','gone = 1.0;'));
+ const gone=(_p:number[],eye:number[])=>{const vars:Record<string,unknown>={cameraPosition:eye,gone:0};code({vars:vars as never});return vars.gone===1;};
+ // A purlin 0.05 m under a rising slope (x 3) and a falling one (x 9), seen from North Bridge (wv-roof-from-north-bridge) and from a platform.
+ for(const x of [3,9]){const p=[x,roofHeight(x)-.11,20];
+  assert.ok(gone(p,[125.47,16.73,35]),`from North Bridge, x ${x}`);assert.ok(gone(p,[x-30,10.47,20]),`from Waverley Bridge, x ${x}`);assert.ok(!gone(p,[x-60,8.62,20]),`from the Mound end of Waverley Bridge, x ${x}`);
+  assert.ok(!gone(p,[x-30,2.515,20])&&!gone(p,[x+20,2.515,26]),`from the platforms, x ${x}`);}
+ // Under the eaves from outside, and from between the ridges at gutter height: still drawn.
+ assert.ok(!gone([3,roofHeight(3)-.11,20],[-10,4,20])&&!gone([3,roofHeight(3)-.11,20],[6,9,40]));
 });
