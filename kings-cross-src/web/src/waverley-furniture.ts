@@ -534,21 +534,26 @@ if (uClusterPoolNight > 0.003) {
 /** The globes' material: the pendants' warm white, glowing after dark (materials.ts windowNight, the level the windows and the platform
  *  lamps come on with), so a cluster reads as a light against the glass, not a silhouette (round-1 score, night wv-platform-5-west).
  *  `glow` is the emissive at full night, linear. ASSUMED. */
-export const WAVERLEY_GLOBE_GLOW=[1.5,1.38,1.15] as const;
+export const WAVERLEY_GLOBE_GLOW=[1.55,1.3,.95] as const; // wave 6: warmer (1.5, 1.38, 1.15 read neutral white on the white globes; R-wv1-d's lit globes are warm)
 /** Wave 4: the bowls' own light by day (opal glass with the skylight through it), linear. ASSUMED. */
 export const WAVERLEY_GLOBE_DAY=[.42,.41,.37] as const;
 /** The night glow's share (globeMaterial). Wave 4-5: each bowl graded by vertex colour (a dark warm rim, a warm mid ring, the opal white only
  *  at its foot), 0.4 bringing wv-platform-5-west's clipped core (970-1100, 105-200, luma >= 250) from 598 px under main's 436, MEASURED in
  *  the fit-out 6/7 captures. Wave 6: the grade is the white globe's (WAVERLEY_GLOBE: grey gallery, pale shoulder, opal below the equator),
- *  so more of each pendant glows; 0.32 to hold the clipped core near wave 5's. ASSUMED, to be MEASURED in the wave-6 captures. */
-export const WAVERLEY_BOWL_GRADE={night:.32} as const;
+ *  so more of each pendant glows; 0.3 with the limb fall-off below to hold the clipped core near wave 5's. ASSUMED. */
+export const WAVERLEY_BOWL_GRADE={night:.3,
+ /** wave 6 (first capture: the night globes flat white discs, wv-platform-5-west's clipped core 310 px against main's 186): the glow at the
+  *  globe's limb against its face-on centre. ASSUMED. */
+ limb:.35} as const;
 export function globeMaterial():THREE.MeshLambertMaterial{
  const m=new THREE.MeshLambertMaterial({vertexColors:true});const [r,g,b]=WAVERLEY_GLOBE_GLOW,opal=rgb(WAVERLEY_FURNITURE_PAINT.globe);
  m.onBeforeCompile=shader=>{
   shader.uniforms.uGlobeNight=windowNight;
   shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nuniform float uGlobeNight;')
    .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>\nvec3 bowlGrade = vColor.rgb / vec3(${opal.map(v=>v.toFixed(4)).join(', ')});
-totalEmissiveRadiance += uGlobeNight * ${WAVERLEY_BOWL_GRADE.night.toFixed(2)} * bowlGrade * vec3(${r.toFixed(3)}, ${g.toFixed(3)}, ${b.toFixed(3)});
+// wave 6: a lit globe is brightest where its glass faces the eye and falls off to its limb (WAVERLEY_BOWL_GRADE.limb), so it reads round
+float globeFacing = clamp( dot( normalize( normal ), normalize( vViewPosition ) ), 0.0, 1.0 );
+totalEmissiveRadiance += uGlobeNight * ${WAVERLEY_BOWL_GRADE.night.toFixed(2)} * mix( ${WAVERLEY_BOWL_GRADE.limb.toFixed(2)}, 1.0, globeFacing ) * bowlGrade * vec3(${r.toFixed(3)}, ${g.toFixed(3)}, ${b.toFixed(3)});
 // wave 4: opal glass by day, lit through by the skylight (the first capture's bowls, their undersides away from the sky, read brown)
 totalEmissiveRadiance += (1.0 - uGlobeNight) * bowlGrade * vec3(${WAVERLEY_GLOBE_DAY.map(v=>v.toFixed(3)).join(', ')});`);
  };
@@ -560,7 +565,7 @@ totalEmissiveRadiance += (1.0 - uGlobeNight) * bowlGrade * vec3(${WAVERLEY_GLOBE
  *  by 64 along one trayTile: pale galvanised side rails (3 px, about 4 cm) and rungs (3 px every 32, the 0.3 m pitch) over runs of dark
  *  cable 3 px wide, each its own shade, a darker line between. Grey only; the vertex colour (WAVERLEY_FURNITURE_PAINT.tray) tints it. At
  *  distance the mips average it to a mid-dark grey band, darker than the white girders it hangs under. Shades ASSUMED. Cached. */
-export const WAVERLEY_TRAY_MAP={rail:235,rung:215,gap:38,cables:[78,102,64,118,86,58,108,72,96]} as const;
+export const WAVERLEY_TRAY_MAP={rail:235,rung:215,gap:62,cables:[104,128,92,142,112,86,134,98,122]} as const;
 let trayMap:THREE.DataTexture|undefined;
 export function trayTexture():THREE.DataTexture{
  if(trayMap)return trayMap;

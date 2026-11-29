@@ -185,9 +185,10 @@ const LENS_RADIUS = .19;
 
 /** A facing aspect uses its existing lens mesh for the disc of optical glare.
  * The directional falloff and ordinary depth test keep housings and trains opaque. */
-/** What an unlit painted signal post or box keeps of its day colour at full night (MeshBasic: it takes no scene light of its own). ASSUMED:
- *  about the night's grey on the platforms' unlit ironwork. */
-export const SIGNAL_PAINT_NIGHT = .12;
+/** What an unlit painted signal post or box keeps of its day colour at full night (MeshBasic: it takes no scene light of its own). The first
+ *  try, 0.12, left wv-waverley-bridge-mound's posts at sRGB 79 (MEASURED; main 215), still paler than the dark platform ends round them;
+ *  0.04 for about the night's grey on the unlit ironwork. ASSUMED. */
+export const SIGNAL_PAINT_NIGHT = .04;
 function darkenAtNight(material: THREE.MeshBasicMaterial, level: THREE.IUniform<number>): void {
   const prior = material.onBeforeCompile, key = material.customProgramCacheKey();
   material.onBeforeCompile = (shader, renderer) => {

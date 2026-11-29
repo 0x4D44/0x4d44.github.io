@@ -135,9 +135,9 @@ if (uOpenPlatformNight > 0.003 && uOpenPlatformWet > 0.45 && uOpenPlatformSnow <
 
 
 /** Waverley wave 6 (station baseline f3cf4cb2: a bluish-white hot spot round the pendant under the footbridge in wv-footbridge-p11): the
- *  pendants' halos take their opal globes' warm white (waverley-furniture.ts WAVERLEY_GLOBE_GLOW, about 1, 0.92, 0.77), not the LED-4000
+ *  pendants' halos take their opal globes' warm white (waverley-furniture.ts WAVERLEY_GLOBE_GLOW, about 1, 0.84, 0.61), not the LED-4000
  *  legacy halo's 0xcfe4ff; nearly the same luma. The registry keeps the heads LED-4000. ASSUMED. */
-export const WV_PENDANT_HALO = 0xffe8c8;
+export const WV_PENDANT_HALO = 0xffe0b8;
 
 /** The KX decals' ceiling: SHED_POOL.tint's red is full, so at 0.2 its peak would land a Float32 step over the 0.2 bound. */
 const KX_POOL_CEILING = .199;

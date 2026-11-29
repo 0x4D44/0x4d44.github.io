@@ -104,11 +104,11 @@ test('S3 wave 6: the instanced signal posts and boxes go dark after dark (unlit 
   for(const name of ['signal-posts','signal-boxes']){
    const m=(scene.getObjectByName(name) as THREE.InstancedMesh).material as THREE.MeshBasicMaterial,sh={uniforms:{} as Record<string,{value:number}>,fragmentShader:'#include <common>\n#include <opaque_fragment>',vertexShader:'#include <common>\n#include <project_vertex>'};
    m.onBeforeCompile(sh as never,undefined as never);
-   assert.match(sh.fragmentShader,/outgoingLight \*= mix\( 1\.0, 0\.12, uSignalPaintNight \)/,name);
+   assert.ok(sh.fragmentShader.includes(`outgoingLight *= mix( 1.0, ${SIGNAL_PAINT_NIGHT.toFixed(2)}, uSignalPaintNight )`),name);
    assert.ok(sh.fragmentShader.indexOf('uSignalPaintNight );')<sh.fragmentShader.indexOf('if ( uHeadlampCount > 0 )'),'darkened before the headlamps add their light');
    layer.setNightLevel(1);assert.equal(sh.uniforms.uSignalPaintNight.value,1);layer.setNightLevel(0);assert.equal(sh.uniforms.uSignalPaintNight.value,0);
   }
-  assert.ok(SIGNAL_PAINT_NIGHT<=.15);
+  assert.ok(SIGNAL_PAINT_NIGHT>0&&SIGNAL_PAINT_NIGHT<=.1,'dark at night, not black');
   const lamp=(scene.getObjectByName('signal-lamps') as THREE.InstancedMesh).material as THREE.Material;assert.ok(!lamp.customProgramCacheKey().includes('signal-paint-night'),'the lamps are their own light');
  }finally{layer.dispose();}
 });
