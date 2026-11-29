@@ -34,9 +34,13 @@ test('S5 wave 5: the dome glass maps rim to eye up the atlas strip, and the stri
 // Re-pinned in wave 9 (was "amber, not cream": blue < 0.65 red): the station baseline 06b3b692 scored the amber laylights as wrong,
 // "wv1-c shows pale cream-green glass behind dark scrolled ironwork" (S5 item 2). Same form, the opposite hue: green leads red, blue
 // trails green, and the glass is pale.
-test('S5 wave 9: the laylights are pale cream-green, not amber',()=>{
+// Re-pinned in wave 11 (was "cream-green": green >= red, blue < green, blue >= 0.65 red): the station baseline 50760dd3 scored the
+// cream-green as near-white against R-wv1-c's "warm amber glass" (S5 item 3; c's glass measures about 249,244,203 and 185,175,135). Same
+// form and the same paleness bound; the hue warm (red leads green, green leads blue), with blue held at 0.6 of red or more so it is not
+// wave 5's saturated amber again (#b9893f, 0.34).
+test('S5 wave 11: the laylights are pale warm amber, neither cream-green nor saturated',()=>{
  for(const css of WAVERLEY_HALL_GLASS.laylight){const n=parseInt(css.slice(1),16),r=n>>16,g=(n>>8)&255,b=n&255;
-  assert.ok(g>=r&&b<g&&b>=.65*r,`${css} is cream-green (red ${r}, green ${g}, blue ${b})`);assert.ok(lum(css)>=150,`${css} is pale`);}
+  assert.ok(r>g&&b<g&&b>=.6*r,`${css} is pale amber (red ${r}, green ${g}, blue ${b})`);assert.ok(lum(css)>=150,`${css} is pale`);}
 });
 
 test('S5 wave 5: the Giant Order pilasters are fluted, with a gilt necking (HES LB30270)',async()=>{
