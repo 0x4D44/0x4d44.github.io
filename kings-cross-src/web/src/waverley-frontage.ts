@@ -11,7 +11,7 @@ import {shell} from './waverley-mesh.ts';
 import {balmoralTime} from './clocks.ts';
 import type {ClockDial} from './clocks.ts';
 import {BALMORAL_DIAL_OFFSET,BALMORAL_DIAL_SKY,BALMORAL_COLOURS,BALMORAL_LEVELS,balmoralBody,balmoralWeathering,balmoralFacadeTexture,balmoralTower,balmoralTowerTexture,towerFrame} from './waverley-frontage-balmoral.ts';
-import {BRIDGE_DECK_TONE,WAVERLEY_BRIDGE_DECK_POOL,WAVERLEY_BRIDGE_LAMPS,WAVERLEY_BRIDGE_SHADE,WAVERLEY_REAR_COLUMN_NIGHT,bridgeSunAttribute,rearColumnAttribute,northBridge,waverleyBridge,waverleyBridgeDeckRule,waverleyBridgeGarden,waverleyBridgeShade} from './waverley-frontage-bridges.ts';
+import {BRIDGE_DECK_TONE,WAVERLEY_BRIDGE_DECK_POOL,WAVERLEY_BRIDGE_LAMPS,WAVERLEY_BRIDGE_SHADE,WAVERLEY_REAR_COLUMN_NIGHT,bridgeSunAttribute,rearColumnAttribute,northBridge,northBridgeSouthFacades,waverleyBridge,waverleyBridgeDeckRule,waverleyBridgeGarden,waverleyBridgeShade} from './waverley-frontage-bridges.ts';
 import {princesMall} from './waverley-frontage-mall.ts';
 import {waverleySteps,waverleyStepsPlan} from './waverley-frontage-steps.ts';
 import type {StepsPlan} from './waverley-frontage-steps.ts';
@@ -49,6 +49,8 @@ export function buildWaverleyFrontage(ground:Pick<Terrain,'heightAt'|'rangeUnder
  const seat=ringOf(extra.northBridgePierSeat.ring);
  const northDeck=deckOf(nb);
  const north=northBridge(paint,{ring:nb,deck:northDeck,ground:r=>ground.rangeUnder(r,2).min,seatTop:ground.rangeUnder(seat,4).min+extra.northBridgePierSeat.height});
+ // wave 13 (F3): windowed storeys at the bridge's south end (waverley-frontage-bridges.ts northBridgeSouthFacades)
+ const southFacades=northBridgeSouthFacades(paint,nb,ground);
  const waverley=waverleyBridge(paint,{ring:wb,deck:wbDeck,columns:extra.waverleyBridgeColumns,ground:(x,z)=>ground.heightAt(x,z)});
  const bridgeShade=waverleyBridgeShade(shade,wb,wbDeck,(x,z)=>ground.heightAt(x,z));
  // wave 7 (F4): the gardens' trees at the bridge's north-west corner (waverley-frontage-bridges.ts WAVERLEY_BRIDGE_GARDEN), trunks in the paint
@@ -148,6 +150,6 @@ totalEmissiveRadiance += uWbDeckNight*vec3(${D.colour.join(',')})*diffuseColor.r
  group.add(garden.mesh);ownedGeometries.push(garden.mesh.geometry);ownedMaterials.push(garden.mesh.material as THREE.Material);stats.drawCalls++;stats.triangles+=garden.triangles;
  // the mall's wall down the steps, on its own material: the night lights it in pools from the canopy lamps (waverley-night.ts)
  add(stepsWall,own(new THREE.MeshLambertMaterial({vertexColors:true})),'waverley-steps-wall')?.setAttribute('stepsPool',new THREE.BufferAttribute(steps.pool,2));
- group.userData.frontage={northBridge:north,waverleyBridge:{...waverley,shade:bridgeShade,deck:wbDeck,garden:garden.trees},mall,steps,hotel,P};
+ group.userData.frontage={northBridge:north,southFacades,waverleyBridge:{...waverley,shade:bridgeShade,deck:wbDeck,garden:garden.trees},mall,steps,hotel,P};
  let disposed=false;return {group,stats,omitBuildingIds:[...WAVERLEY_FRONTAGE_OMIT_IDS],dispose(){if(disposed)return;disposed=true;group.removeFromParent();for(const g of ownedGeometries)g.dispose();for(const m of ownedMaterials)m.dispose();for(const t of ownedTextures)t.dispose();group.clear();}};
 }
