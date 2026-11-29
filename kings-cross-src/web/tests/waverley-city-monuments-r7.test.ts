@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {buildWaverleyScene} from '../src/waverley-scene.ts';
 import {buildWaverleyCityLandmarks} from '../src/waverley-city.ts';
-import {castleWalls,CASTLE_WALL} from '../src/waverley-city-monuments.ts';
+import {castleWalls,CASTLE_WALL,CASTLE_FACE} from '../src/waverley-city-monuments.ts';
 import {Batch} from '../src/materials.ts';
 import {createWaverleyGlow} from '../src/waverley-night.ts';
 import {lightWaverleyNight} from '../src/station-weather.ts';
@@ -27,9 +27,13 @@ test('a long curtain is plain and buttressed on its outer face; only a short run
  // the wall top stands CASTLE_WALL.curtain over the inner ground: merlons rise 0.8 m over it. Re-pinned wave 4: the literal 4.5 assumed
  // the 4 m curtain; the curtain is now 7 m (R-wv3-a's tall curtains), so the cut is the wall top + 0.5 m, the same margin as before
  const merlon=(b:Batch)=>{let n=0;for(let i=1;i<b.positions.length;i+=3)if(b.positions[i]>CASTLE_WALL.curtain+.5)n++;return n;};
- // Re-pinned wave 5, deliberately reversed: the wave 4 scorers asked for R-wv3-a's "toothed skyline" on the long curtains too (this
- // round-7 reading had them plain), so a 60 m run now carries merlons on its coping; the same 0.5 m cut and the same 40-corner floor
- assert.ok(merlon(long)>=40,`merlons along a 60 m curtain (${merlon(long)} merlon corners)`);
+ assert.equal(merlon(long),0,'no merlons along a 60 m curtain');
+ // Wave 5, deliberate: R-wv3-a shows the upper curtains toothed and the long lower one plain, so the round-7 rule above now holds only
+ // below CASTLE_FACE.upper; the same 60 m run on the summit (its inner ground 75 m) carries merlons: the same 0.5 m cut, the same
+ // 40-corner floor as the short run
+ {const summit={heightAt:(x:number,z:number)=>75+cliff.heightAt(x,z),rangeUnder:cliff.rangeUnder},b=new Batch();castleWalls(b,[{curtain:true,line:[[0,0],[60,0]]}],summit);
+  let n=0;for(let i=1;i<b.positions.length;i+=3)if(b.positions[i]>75+CASTLE_WALL.curtain+.5)n++;
+  assert.ok(75>=CASTLE_FACE.upper&&n>=40,`merlons along a 60 m curtain on the summit (${n} merlon corners)`);}
  assert.ok(merlon(short)>=40,`a 15 m run keeps its battlements (${merlon(short)} merlon corners)`);
  // buttresses: masonry standing more than 0.5 m proud of the outer face (z = 1), every few metres along the run
  const proud=new Set<number>();for(let i=0;i<long.positions.length;i+=3)if(long.positions[i+2]>1.5)proud.add(Math.round(long.positions[i]));

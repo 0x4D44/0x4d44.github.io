@@ -18,44 +18,49 @@ const scene=buildWaverleyScene({lighting:false});
 after(()=>scene.dispose());
 const mesh=(name:string)=>scene.group.getObjectByName(name) as THREE.Mesh;
 const cliff={heightAt:(_x:number,z:number)=>z>0?-1.2*z:0,rangeUnder:()=>({min:0,max:0,mean:0})};
+const summit={heightAt:(x:number,z:number)=>75+cliff.heightAt(x,z),rangeUnder:cliff.rangeUnder};
 
-test('a long curtain carries a crenellated parapet on its coping, on the outer face, in the graded top tone',()=>{
- const b=new Batch({colored:true});castleWalls(b,[{curtain:true,line:[[0,0],[60,0]]}],cliff);
- const P=b.positions,C=b.colors,top=CASTLE_WALL.curtain+.06;
+test('a long curtain on the summit carries a crenellated parapet on its coping, on the outer face, in the graded top tone',()=>{
+ const b=new Batch({colored:true});castleWalls(b,[{curtain:true,line:[[0,0],[60,0]]}],summit);
+ const P=b.positions,C=b.colors,top=75+CASTLE_WALL.curtain+.06;
  // merlon tops: BATTLEMENT.height over the coping top, every BATTLEMENT.merlon+gap along the run, on the outer (+z, lower) side only
  const marks=new Set<number>();let inner=0,pale=0;
  for(let i=0;i<P.length;i+=3)if(Math.abs(P[i+1]-(top+BATTLEMENT.height))<1e-6){marks.add(Math.round(P[i]/(BATTLEMENT.merlon+BATTLEMENT.gap)));if(P[i+2]<0)inner++;if(Math.abs(C[i]-CASTLE_COURSE.top)>1e-6)pale++;}
  assert.ok(marks.size>=40,`merlons along the 60 m run (${marks.size} pitches)`);
  assert.equal(inner,0,'none on the inner face');assert.equal(pale,0,'the merlons take the wall top’s graded tone');
  // the parapet's foot sits on the coping: no merlon point between the coping top and the wall top is below it
- for(let i=0;i<P.length;i+=3)if(P[i+1]>CASTLE_WALL.curtain+.1)assert.ok(P[i+1]>=top-.05-1e-6,'no merlon sinks into the coping');
+ for(let i=0;i<P.length;i+=3)if(P[i+1]>75+CASTLE_WALL.curtain+.1)assert.ok(P[i+1]>=top-.05-1e-6,'no merlon sinks into the coping');
  assert.ok(CASTLE_COURSE.top<=.62,`the floodlit grade falls about 40% from foot to coping (top ${CASTLE_COURSE.top})`);
  assert.ok(CASTLE_FACE.crenelMax>0);
 });
 
 test('a ramped curtain’s merlons follow its coping: each stands on the coping top under it, none floating',()=>{
- const ramp={heightAt:(x:number,z:number)=>(z>0?-1.2*z:0)+x*.2,rangeUnder:()=>({min:0,max:0,mean:0})};
+ const ramp={heightAt:(x:number,z:number)=>75+(z>0?-1.2*z:0)+x*.2,rangeUnder:()=>({min:0,max:0,mean:0})};
  const b=new Batch({colored:true});castleWalls(b,[{curtain:true,line:[[0,0],[40,0]]}],ramp);const P=b.positions;let n=0;
- for(let i=0;i<P.length;i+=3){const x=P[i],y=P[i+1],z=P[i+2];if(z<=0)continue;const coping=CASTLE_WALL.curtain+x*.2+.06;
+ for(let i=0;i<P.length;i+=3){const x=P[i],y=P[i+1],z=P[i+2];if(z<=0)continue;const coping=75+CASTLE_WALL.curtain+x*.2+.06;
   if(Math.abs(y-(coping+BATTLEMENT.height))<.25){n++;}}
  assert.ok(n>=4*20,`${n} merlon top corners at the ramped coping plus ${BATTLEMENT.height} m`);
 });
 
-test('the Castle crag is jointed, not smeared: one colour per cell, its face strips leaning either way, scrub on its ledges',()=>{
- const m=mesh('waverley-castle-crag'),g=m.geometry.toNonIndexed(),C=g.getAttribute('color'),N=g.getAttribute('normal'),P=g.getAttribute('position');
- let mixed=0;for(let i=0;i<C.count;i+=3)for(const k of [1,2])if(Math.abs(C.getX(i)-C.getX(i+k))+Math.abs(C.getY(i)-C.getY(i+k))+Math.abs(C.getZ(i)-C.getZ(i+k))>1e-6)mixed++;
- assert.equal(mixed,0,'each triangle one colour (crisp strips and scrub patches, no corner-to-corner blend)');
- // scrub: green over red on a share of the up-facing area
+test('the Castle crag is jointed, not striped: strips of irregular width, some edges blended, the run ends shaded, scrub on its ledges',()=>{
+ const m=mesh('waverley-castle-crag'),g=m.geometry.toNonIndexed(),C=g.getAttribute('color'),P=g.getAttribute('position');
+ let one=0,n=0;for(let i=0;i<C.count;i+=3){n++;if([1,2].every(k=>Math.abs(C.getX(i)-C.getX(i+k))+Math.abs(C.getY(i)-C.getY(i+k))+Math.abs(C.getZ(i)-C.getZ(i+k))<1e-6))one++;}
+ assert.ok(one>.6*n&&one<n,`most cells one colour (${one} of ${n} triangles), some strip edges blended`);
  const a=new THREE.Vector3(),b=new THREE.Vector3(),c=new THREE.Vector3();let up=0,scrub=0;
- for(let i=0;i<P.count;i+=3){a.fromBufferAttribute(P,i);b.fromBufferAttribute(P,i+1);c.fromBufferAttribute(P,i+2);const n=b.clone().sub(a).cross(c.clone().sub(a)),area=n.length()/2;if(!area||n.y/(2*area)<.6)continue;
-  up+=area;if(C.getY(i)>C.getX(i))scrub+=area;}
- assert.ok(scrub>.2*up,`scrub on ${(scrub/up*100).toFixed(0)}% of the up-facing ledges`);
+ for(let i=0;i<P.count;i+=3){a.fromBufferAttribute(P,i);b.fromBufferAttribute(P,i+1);c.fromBufferAttribute(P,i+2);const nn=b.clone().sub(a).cross(c.clone().sub(a)),area=nn.length()/2;if(!area||nn.y/(2*area)<.6)continue;
+  up+=area;if(C.getY(i)>C.getX(i)*1.02&&C.getY(i)>C.getZ(i))scrub+=area;}
+ assert.ok(scrub>.08*up,`scrub on ${(scrub/up*100).toFixed(0)}% of the up-facing ledges`);
  g.dispose();
- // a straight cliff: the face cells' normals lean along the run (x), some each way
- const crag={heightAt:(_x:number,z:number)=>100+(z>0?Math.max(-60,-3*z):0)};const pts:Pt[]=Array.from({length:20},(_,i)=>[i*3,0] as Pt);
+ // a straight cliff: the face's tone changes along the run at irregular spacings (strips 3 to 9 m), the face leaning both ways
+ const crag={heightAt:(_x:number,z:number)=>100+(z>0?Math.max(-60,-3*z):0)};const pts:Pt[]=Array.from({length:40},(_,i)=>[i*3,0] as Pt);
  const out=new Batch({colored:true});castleCrag(out,pts,pts.map(()=>[0,1] as Pt),crag,{...CASTLE_CRAG,box:[-1e4,1e4,-1e4,1e4],bump:0});
- let left=0,right=0;for(let i=0;i<out.normals.length;i+=3)if(Math.abs(out.normals[i+1])<.5){if(out.normals[i]>.15)right++;else if(out.normals[i]<-.15)left++;}
- assert.ok(left>20&&right>20,`face normals lean both ways along the run (${left} left, ${right} right)`);
+ // per section column, the colour of the first face cell's far corner (row 4 of the profile), in run order
+ const col=new Map<number,string>();for(let i=0;i<out.positions.length;i+=3){const x=out.positions[i],y=out.positions[i+1];if(y<80&&y>60&&Math.abs(x/3-Math.round(x/3))<1e-6&&x>0&&x<117)col.set(Math.round(x/3),out.colors.slice(i,i+3).map(v=>v.toFixed(4)).join());}
+ const runs:number[]=[];let len=1;const xs=[...col.keys()].sort((p,q)=>p-q);for(let k=1;k<xs.length;k++){if(col.get(xs[k])===col.get(xs[k-1]))len++;else{runs.push(len);len=1;}}
+ assert.ok(new Set(runs).size>=2,`strips of more than one width (${runs.join(' ')} sections)`);
+ let left=0,right=0;for(let i=0;i<out.normals.length;i+=3)if(Math.abs(out.normals[i+1])<.5){if(out.normals[i]>.1)right++;else if(out.normals[i]<-.1)left++;}
+ assert.ok(left>10&&right>10,`face normals lean both ways along the run (${left} left, ${right} right)`);
+ assert.ok(CASTLE_CRAG.endShade<1&&CASTLE_CRAG.tones.every(t=>{const h=parseInt(t.slice(1),16),r=(h>>16)&255,gr=(h>>8)&255;return r<=gr+2;}),'grey-green basalt: no tone redder than it is green');
 });
 
 test('the Calton crag’s up-facing ledges are the ground’s scrub, so no brown ribbon shows from above (wv-overview); its face stays red-brown',()=>{

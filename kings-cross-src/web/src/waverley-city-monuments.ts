@@ -80,7 +80,11 @@ export const CASTLE_FACE={crenelMax:20,buttressPitch:7,buttressWidth:1.3,buttres
  /** wave 4 pass 3 (scorer: the pale piers read as fence posts on the north curtain): 0.55 m proud (was 0.7) and toned `buttressTone`, a
   *  little under the wall's own graded tone. Wave 5: the wall's grade is steeper (CASTLE_COURSE.top .6), so a flat .7 pier stood paler
   *  than the wall's top: the pier is graded with the wall, at `buttressTone` of the face's tone at each height (pierGrade). ASSUMED. */
- buttressTone:.9} as const;
+ buttressTone:.9,
+ /** wave 5 pass 2 (scorer: R-wv3-a shows merlons on the upper curtains, plain stepped coping on the long lower one on the right): a long
+  *  run is crenellated only where its inner ground averages `upper` m or more (the summit's curtains stand on 77-81 m, the north curtain
+  *  under the barracks on 52-62 m). ASSUMED threshold, after R-wv3-a. */
+ upper:70} as const;
 /** ASSUMED crag under the cliff-edge curtains (R-wv3-a: near-vertical dolerite under the walls, a broken crest). The 16 m DTM smooths the
  *  crag into a 45-60 degree ramp, so where a drawn wall's outer ground falls more than `edgeDrop` m in the 10 m beyond its face, a rock
  *  mass stands out from the wall foot over the ramp: a rough ledge falling `ledgeFall` (share of its width) to a face `height` m (+ up to
@@ -94,7 +98,7 @@ export const CASTLE_CRAG={box:[-760,-520,270,448],edgeDrop:4,height:24,jitter:8,
   *  the tone, `joint` either way in 2 m vertical strips (the jointing), the ledge rows `scrub` of the time the scrub green; a run of
   *  fewer than `minRun` sections is left out, and each run's ends close down onto the ground. ASSUMED, after R-wv3-a. Wave 5: scrub on
  *  0.35 of the up-facing ledge cells (was 0.12, on the top row only; see jointTilt). */
- rough:.7,tones:['#4a463e','#55493c','#5a554c','#615c53','#524e45','#5e5040'] as const,scrubTone:'#3a4128',face:.8,joint:.42,scrub:.35,minRun:3,
+ rough:.7,tones:['#454842','#4c4f48','#52554d','#585a52','#4a4c44','#50534a'] as const,scrubTone:'#363d2c',face:.8,joint:.25,scrub:.2,minRun:3,
  /** wave 3 round 2 (scorer: the taller faces read as smooth dark-green slabs beside the textured slope, green caps on their tops, and as
   *  flat pale stage flats at night): the ground's own crag tones (ROCK_TONES, waverley-city-ground.ts), so the faces match the painted
   *  rock round them; `fall` darker per profile row down the face; vertex normals turned up to `bump` by a hash of their place, so the
@@ -114,9 +118,14 @@ export const CASTLE_CRAG={box:[-760,-520,270,448],edgeDrop:4,height:24,jitter:8,
  /** wave 5 (scorer: "rock breakup with vertical jointing and scrub"): each 3 m strip's face normals lean up to `jointTilt` along the run
   *  (grid). Scrub on any up-facing ledge row of the profile (`scrubRows`), on `scrub` of them. `crisp`: one colour per cell (else per
   *  corner, blended). ASSUMED, after R-wv3-a. */
- jointTilt:.3,crisp:true} as const;
+ jointTilt:.18,crisp:true,
+ /** wave 5 pass 2 (scorer: regular tan/red-brown stripes, a pale flat end slab, bright flat scrub; R-wv3-a's rock dark grey and
+  *  irregular): strips of 1 to 3 sections (3-9 m, `stripWidths` drawn by hash), `blend` of their edges blended, the joint lean .3 to .18,
+  *  a run's end cells at `endShade`. The tones (above) moved from tan/red-brown to grey-green basalt, `joint` .42 to .25, and the scrub
+  *  a dark moss near the rock's tone on .2 of the ledges. ASSUMED, after R-wv3-a. */
+ stripWidths:[1,1,1,2,2,3],blend:.5,endShade:.6} as const;
 type CragForm={box:readonly number[];edgeDrop:number;height:number;jitter:number;ledgeFall:number;lean:number;sink:number;reach:number;floor:number;
- rough:number;tones:readonly string[];scrubTone:string;face:number;joint:number;scrub:number;minRun:number;fall:number;bump:number;scrubRows:number;scrubUp:number;band:number;lift:number;footRows:number;footTone:string;jitterWave:number;jointTilt:number;crisp:boolean};
+ rough:number;tones:readonly string[];scrubTone:string;face:number;joint:number;scrub:number;minRun:number;fall:number;bump:number;scrubRows:number;scrubUp:number;band:number;lift:number;footRows:number;footTone:string;jitterWave:number;jointTilt:number;crisp:boolean;stripWidths:readonly number[];blend:number;endShade:number};
 /** ASSUMED Salisbury-style crag under the Governor's House (wave 3, R-wv3-d, -d2: the Calton Craigs' dark red-brown andesite under the
  *  Old Calton Jail, a broken top and dense scrub on its ledges, where the 16 m DTM draws a smooth 50 degree brown ramp). The CASTLE_CRAG
  *  section along the crest line: each `step` m from x `from` to `to`, the crest the last point south of `north` (z) before the ground
@@ -131,7 +140,7 @@ export const CALTON_CRAG={...CASTLE_CRAG,box:[262,356,-160,-100],from:264,to:354
   *  (GROUND_COLOURS.scrub, the footTone), so from above the ledge melts into the slope and only the steep red-brown face shows. ASSUMED. */
  scrubRows:5,scrub:.9,scrubTone:'#45502c',
  /** wave 5: blended corner colours (crisp cells cut the face into dark saw-teeth from above, wv-overview) and a lighter joint lean. */
- crisp:false,jointTilt:.15,
+ crisp:false,jointTilt:.15,endShade:1,
  /** wave 5: scrub only where a corner faces up past `scrubUp`, and the ground's colour on the last `footRows` rows (was 3): at .55 and
   *  3 the scrub and the foot took most of the steep face too (37% of it red-brown); at .65 and 2, 67%, with 97% of the ledges green. */
  scrubUp:.65,footRows:2} as const;
@@ -321,9 +330,12 @@ function wallRun(b:Batch,pts:Pt[],normals:Pt[],tops:{hi:number;lo:number}[],curt
   }
   // the outer face is the one over the lower ground (with no ground, the +normal side)
   const mid=pts[Math.floor(pts.length/2)],nm=side(Math.floor(pts.length/2)),so=!ground||ground.heightAt(mid[0]+nm[0]*(half+3),mid[1]+nm[1]*(half+3))<=ground.heightAt(mid[0]-nm[0]*(half+3),mid[1]-nm[1]*(half+3))?1:-1;
-  if(runLen>F.crenelMax){
+  // the run's inner (higher) ground, averaged along it: an upper curtain stands on the summit (CASTLE_FACE.upper)
+  const inner=ground?pts.reduce((t,p,i)=>{const n=side(i);return t+Math.max(ground.heightAt(p[0]+n[0]*(half+1),p[1]+n[1]*(half+1)),ground.heightAt(p[0]-n[0]*(half+1),p[1]-n[1]*(half+1)));},0)/pts.length:-Infinity;
+  if(runLen>F.crenelMax&&inner>=F.upper){
    // wave 5 (scorer: R-wv3-a's "toothed skyline"; the long curtains read as flat-topped): a crenellated parapet on the coping along the
-   // outer face line, each merlon's foot on the coping top under it (interpolated along the run, so none floats or sinks where it ramps)
+   // outer face line, each merlon's foot on the coping top under it (interpolated along the run, so none floats or sinks where it ramps).
+   // Only on the upper curtains (pass 2, scorer: R-wv3-a's long lower curtain on the right, stepping down, has plain coping)
    const G=CASTLE_COURSE.top,inset=half+F.copingProud-BATTLEMENT.depth/2,outer=pts.map((p,i)=>{const n=side(i);return [p[0]+n[0]*inset*so,p[1]+n[1]*inset*so] as Pt;});
    const at=(m:Pt)=>{let best=tops[0].hi+.06,d=Infinity;for(let i=1;i<outer.length;i++){const a=outer[i-1],q=outer[i],dx=q[0]-a[0],dz=q[1]-a[1],l2=dx*dx+dz*dz||1,f=Math.max(0,Math.min(1,((m[0]-a[0])*dx+(m[1]-a[1])*dz)/l2)),e=Math.hypot(a[0]+dx*f-m[0],a[1]+dz*f-m[1]);
     if(e<d){d=e;best=tops[i-1].hi+(tops[i].hi-tops[i-1].hi)*f+.06;}}return best;};
@@ -385,18 +397,25 @@ function grid(b:Batch,G:V3[][],o:Pt,C:CragForm):void{
   let n:V3=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];if(n[0]*o[0]+n[1]*.3+n[2]*o[1]<0)n=[-n[0],-n[1],-n[2]];let l=Math.hypot(...n)||1;
   const w=G[i][k],q=(s:number)=>(cragHash(Math.round(w[0]*2),Math.round(w[2]*2),s)-.5)*2*C.bump;n=[n[0]/l+q(31),n[1]/l+q(32)*.5,n[2]/l+q(33)];l=Math.hypot(...n)||1;return [n[0]/l,n[1]/l,n[2]/l];};
  const N=G.map((s,i)=>s.map((_,k)=>normal(i,k)));
- // cell (i,k) spans sections i-1..i and profile rows k-1..k; its strip is keyed on its wall-foot point, so a strip keeps one tone down the face
- const colour=(i:number,k:number,up:number):[number,number,number]=>{const v=G[Math.max(1,i)][0],strip=(s:number)=>cragHash(Math.round(v[0]/3),Math.round(v[2]/3),s),r=k-1;
+ // cell (i,k) spans sections i-1..i and profile rows k-1..k. Wave 5 pass 2 (scorer: the 3 m strips read as regular tan and red-brown
+ // stripes): the cells are grouped into strips of `stripWidths` sections (by a hash of the strip's first section), each strip one tone
+ // down the face; `blend` of the strip edges blend into the strip before; the run's two end cells (the closures pressed into the ground,
+ // a pale flat slab facing the sun) at `endShade`.
+ const strip=new Array<number>(I).fill(1),anchor:V3[]=[G[0][0]];{let id=0,left=0;for(let i=1;i<I;i++){if(left<=0){id++;anchor[id]=G[i][0];
+  left=C.stripWidths[Math.floor(cragHash(Math.round(G[i][0][0]),Math.round(G[i][0][2]),25)*C.stripWidths.length)];}strip[i]=id;left--;}}
+ const sh=(id:number,s:number)=>cragHash(Math.round(anchor[id][0]),Math.round(anchor[id][2]),s);
+ const colour=(id:number,i:number,k:number,up:number):[number,number,number]=>{const r=k-1;
   if(r>=K-C.footRows)return rgb(C.footTone);
   if(r<=C.scrubRows&&up>C.scrubUp&&cragHash(Math.round(G[i][k][0]/4),Math.round(G[i][k][2]/4),21+r)<C.scrub)return rgb(C.scrubTone);
-  const t=C.tones[Math.floor(strip(1)*C.tones.length)],joint=1+C.joint*(2*strip(22)-1),band=r>=2&&r%2===0?C.band:1;
-  return rgb(t,r<=1?1:C.face*joint*band*(1-C.fall*Math.max(0,r-2)));};
- for(let i=1;i<I;i++)for(let k=1;k<K;k++){const q:[number,number][]=[[i-1,k-1],[i,k-1],[i,k],[i-1,k]],up=q.reduce((s,[a,d])=>s+N[a][d][1],0)/4,col=colour(i,k,up);
+  const t=C.tones[Math.floor(sh(id,1)*C.tones.length)],joint=1+C.joint*(2*sh(id,22)-1),band=r>=2&&r%2===0?C.band:1,end=i<=1||i>=I-1?C.endShade:1;
+  return rgb(t,end*(r<=1?1:C.face*joint*band*(1-C.fall*Math.max(0,r-2))));};
+ for(let i=1;i<I;i++)for(let k=1;k<K;k++){const q:[number,number][]=[[i-1,k-1],[i,k-1],[i,k],[i-1,k]],up=q.reduce((s,[a,d])=>s+N[a][d][1],0)/4,col=colour(strip[i],i,k,up);
+  const blend=i>1&&strip[i]!==strip[i-1]&&sh(strip[i],26)<C.blend,prev=blend?colour(strip[i-1],i-1,k,up):col;
   // the face cells (below the rim) lean along the run by their strip's hash: the vertical joints
-  const lean=k-1>=2?(cragHash(Math.round(G[i][0][0]/3),Math.round(G[i][0][2]/3),23)*2-1)*C.jointTilt:0,along=sub(G[i][k],G[i-1][k]),al=Math.hypot(...along)||1;
+  const lean=k-1>=2?(sh(strip[i],23)*2-1)*C.jointTilt:0,along=sub(G[i][k],G[i-1][k]),al=Math.hypot(...along)||1;
   const nrm=([a,d]:[number,number]):V3=>{const n=N[a][d],m:V3=[n[0]+along[0]/al*lean,n[1]+along[1]/al*lean,n[2]+along[2]/al*lean],l=Math.hypot(...m)||1;return [m[0]/l,m[1]/l,m[2]/l];};
   // smooth (crisp false): each corner its own colour at its own facing, so the scrub edges blend (the Calton crag seen from above)
-  const at=([a,d]:[number,number]):[number,number,number]=>C.crisp?col:colour(a,d+1,N[a][d][1]);
+  const at=([a,d]:[number,number]):[number,number,number]=>C.crisp?(a<i?prev:col):colour(strip[Math.max(1,a)],a,d+1,N[a][d][1]);
   for(const t of [[0,1,2],[0,2,3]]){const c=t.map(j=>q[j]);b.poly(c.map(([a,d])=>G[a][d]),undefined,{normals:c.map(nrm),colors:c.map(at)});}}
 }
 

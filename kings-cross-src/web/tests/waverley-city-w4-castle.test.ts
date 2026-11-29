@@ -67,14 +67,12 @@ test('the Calton crag’s face foot runs smoothly along the crest: no zig-zag fr
 test('a curtain drops to a parapet where a Castle building stands behind it, so the building reads over the wall line',()=>{
  const cliff={heightAt:(_x:number,z:number)=>z>0?-1.2*z:0,rangeUnder:()=>({min:0,max:0,mean:0})};
  const top=(f?:(p:[number,number])=>boolean)=>{const b=new Batch({colored:true});castleWalls(b,[{curtain:true,line:[[0,0],[60,0]]}],cliff,undefined,f);let t=-Infinity;for(let i=1;i<b.positions.length;i+=3)t=Math.max(t,b.positions[i]);return t;};
- // re-pinned wave 5: the long curtains now carry merlons on the coping (BATTLEMENT.height over it), so the highest point is theirs
- assert.ok(Math.abs(top()-CASTLE_WALL.curtain-.06-BATTLEMENT.height)<1e-6,'a free curtain at its full rise (its coping 0.06 m over, merlons on it)');
- assert.ok(Math.abs(top(([,z])=>z<-5)-CASTLE_FRONT.rise-.06-BATTLEMENT.height)<1e-6,'one fronting a building at the parapet rise');
+ assert.ok(Math.abs(top()-CASTLE_WALL.curtain-.06)<1e-6,'a free curtain at its full rise (its coping 0.06 m over)');
+ assert.ok(Math.abs(top(([,z])=>z<-5)-CASTLE_FRONT.rise-.06)<1e-6,'one fronting a building at the parapet rise');
  // fronting its middle only: it ramps from parapet to full rise, never steeper than the walk cut, and is not cut there
  {const b=new Batch();castleWalls(b,[{curtain:true,line:[[0,0],[90,0]]}],cliff,undefined,([x,z])=>z<-5&&x>30&&x<60);
   const P=b.positions,at=(x0:number)=>{let t=-Infinity;for(let i=0;i<P.length;i+=3)if(Math.abs(P[i]-x0)<1.6)t=Math.max(t,P[i+1]);return t;};
-  // re-pinned wave 5: the merlons on the coping add BATTLEMENT.height to the parapet's highest point; the same 0.5 m margin
-  assert.ok(at(45)<CASTLE_FRONT.rise+BATTLEMENT.height+.5&&at(5)>CASTLE_WALL.curtain-.5,`parapet ${at(45).toFixed(2)} m mid-run, full ${at(5).toFixed(2)} m at the end`);
+  assert.ok(at(45)<CASTLE_FRONT.rise+.5&&at(5)>CASTLE_WALL.curtain-.5,`parapet ${at(45).toFixed(2)} m mid-run, full ${at(5).toFixed(2)} m at the end`);
   for(let x=1;x<89;x+=3)assert.ok(at(x)>0,`wall drawn at x ${x}`);}
  assert.ok(CASTLE_FRONT.rise<=3,'low enough to show the storeys behind');
  // on the real Castle: the barracks behind the north curtain and the Palace block are found
