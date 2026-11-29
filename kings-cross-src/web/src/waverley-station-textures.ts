@@ -165,8 +165,9 @@ const PAINT:Record<StationTextureName,(g:Ctx,w:number,h:number)=>void>={
    g.strokeStyle=dark;g.lineWidth=1.5;g.beginPath();g.ellipse(cx,Y(6.3),rx+X(grow)-width/2,ry+X(grow)-width/2,0,Math.PI,0);g.stroke();}
   {const kw=X(A8.key[0]),kh=X(A8.key[1]),ky=Y(6.3)-ry-X(A8.ring);g.fillStyle='#ddd3bb';g.fillRect(cx-kw/2,ky-kh/2,kw,kh);g.fillStyle=dark;g.fillRect(cx+kw/2-2,ky-kh/2,2,kh);g.fillRect(cx-kw/2,ky+kh/2-2,kw,2);}
   // the springing course across the bay at the arch's springing (broken by the opening), and the sill course under the arches
-  for(const [v,d]of [[6.3,A8.course],[A8.sill,A8.course]] as const){g.fillStyle='#d4c9ae';for(const [x0,x1]of v===6.3?[[0,cx-rx],[cx+rx,w]]:[[0,w]])g.fillRect(x0,Y(v),x1-x0,X(d));
-   g.fillStyle=lit;g.fillRect(0,Y(v),w,2);g.fillStyle=dark;g.fillRect(0,Y(v)+X(d),w,3);}
+  // (pass 2: the springing course's lit and shadow lines stop at the opening too; across it they read as a wire over the arch)
+  for(const [v,d]of [[6.3,A8.course],[A8.sill,A8.course]] as const)for(const [x0,x1]of v===6.3?[[0,cx-rx],[cx+rx,w]]:[[0,w]]){
+   g.fillStyle='#d4c9ae';g.fillRect(x0,Y(v),x1-x0,X(d));g.fillStyle=lit;g.fillRect(x0,Y(v),x1-x0,2);g.fillStyle=dark;g.fillRect(x0,Y(v)+X(d),x1-x0,3);}
   // the cornice: a band, a row of dentils with shadowed gaps, and the coping
   band(7.6,7.85,'#cdc1a7');
   {const n=Math.round(3/A8.dentil),dw=w/n,top=Y(7.82),hgt=Y(7.66)-Y(7.82);for(let i=0;i<n;i++){g.fillStyle='#ddd2b9';g.fillRect(i*dw+1,top,dw*.55,hgt);g.fillStyle=dark;g.fillRect(i*dw+1+dw*.55,top,dw*.45-1,hgt);}}

@@ -261,7 +261,12 @@ test('Waverley roof wave 7 (S1): paler close-seamed matte sheeted slopes and cro
  // Item 3: the station's sheeted slope [42, 48] is a paler sheet than the default look's, with seams every 0.3 m (half the cassettes' 0.6 m).
  const box:Pt[]=[[36,0],[60,0],[60,24],[36,24]],st=ridgeRoofBatches(box,[],undefined,undefined,[],L);
  const sheet=new Set<number>();for(let i=0;i<st.solid.indices.length;i+=3){const n=st.solid.indices[i]!*3,x=[0,1,2].reduce((a,j)=>a+st.solid.positions[st.solid.indices[i+j]!*3]!,0)/3;if(x>43&&x<46.5)sheet.add(st.solid.colors[n]!);}
- assert.deepEqual([...sheet],[L.solidTone![0]],'one sheet tone on the slope');assert.ok(L.solidTone![0]>=T.solid[0]+.12,`sheet ${L.solidTone![0]} against ${T.solid[0]}`);
+ assert.deepEqual([...sheet],[L.solidTone![0]],'one sheet tone on the slope');
+ // Re-pinned wave 8 (station baseline 8b85c035, S1 item 2: the pale 0.62 sheet rendered blank near-white, 209 sRGB, where R-wv1-a's solid
+ // slopes are matte mid-grey): the sheet is now under the wave-4 default (was: at least 0.12 paler than it), and its seams stand at least
+ // 0.15 apart either side of it so they read (the wave-7 seams within 0.15 of the sheet vanished).
+ assert.ok(L.solidTone![0]<=T.solid[0]&&L.solidTone![0]>=.2,`sheet ${L.solidTone![0]} against ${T.solid[0]}`);
+ assert.ok(L.seams.light-L.seams.dark>=.15&&L.seams.light>L.solidTone![0]&&L.seams.dark<L.solidTone![0],`seams ${L.seams.light}/${L.seams.dark}`);
  const lit=new Set<number>();for(let i=0;i<st.rails.positions.length;i+=3){const x=st.rails.positions[i]!,z=st.rails.positions[i+2]!;if(x>42&&x<48&&z>1&&z<23&&st.rails.colors[i]===L.seams.light)lit.add(Math.round(z*1000)/1000);}
  const starts=[...lit].filter(z=>!lit.has(Math.round((z-L.seams.width)*1000)/1000)).sort((a,b)=>a-b);
  assert.ok(starts.length>=60&&starts.slice(1).every((z,i)=>Math.abs(z-starts[i]!-.3)<1e-3),`${starts.length} seams 0.3 m apart`);

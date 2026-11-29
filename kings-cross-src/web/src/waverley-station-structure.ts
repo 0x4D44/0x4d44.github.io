@@ -835,11 +835,13 @@ export const WAVERLEY_W7_IRON_GLOW=0x555553;
  *  its fraction, scaled by `span`, runs across the face; u is metres along the member), and the ironwork's shader (addIronProfile) shades
  *  by it: no geometry. A side face is an I-section's web: a lit bottom-flange edge (`flangeBottom` of the face's depth), the web at
  *  `webTone`, a shadow band `shadowBand` deep under the top flange at `shadowTone` x the web, and the top flange's edge (`flangeTop`) at
- *  `topTone`. A riveted underside (chords and rafters) has two rows of rivet heads `rivetRows` across it, `rivetPitch` m apart along it,
+ *  `topTone`, the bottom flange's edge lifted to `flangeLit` (over the side faces' WAVERLEY_W7_MEMBERS.side). An underside's arrises
+ *  (`arris` of its width at each edge) are at `arrisTone`, so each flange reads as a defined plate. Pass 2: web .66 -> .5, top .9 -> 1.1
+ *  (the pass-1 bands showed only at 3x). A riveted underside (chords and rafters) has two rows of rivet heads `rivetRows` across it, `rivetPitch` m apart along it,
  *  `rivetRadius` m (on an assumed `rivetWidth` m flange), `rivetTone` x the paint, faded out where a pixel spans more than `rivetFade` m so
  *  far members do not speckle. A brace (an angle) has its lit leg along one edge (`legEdge` of its width) and its face at `legFace`.
  *  ASSUMED proportions and tones, read off R-wv1-b3 (no published section). */
-export const WAVERLEY_W8_IRON_UV={web:2,flange:4,rivet:6,angle:8,span:.98,flangeBottom:.16,flangeTop:.12,shadowBand:.16,webTone:.66,shadowTone:.72,topTone:.9,
+export const WAVERLEY_W8_IRON_UV={web:2,flange:4,rivet:6,angle:8,span:.98,flangeBottom:.16,flangeTop:.12,shadowBand:.16,webTone:.5,shadowTone:.7,topTone:1.1,flangeLit:1.2,arris:.07,arrisTone:.8,
  rivetRows:[.25,.75] as const,rivetPitch:.15,rivetRadius:.022,rivetWidth:.3,rivetTone:.55,rivetFade:[.02,.05] as const,legEdge:.24,legFace:.74} as const;
 /** Wave 8, S2 item 2: the braces' depth under the glazing, measured square to the slope (m): under the purlins' 0.49 m undersides with a
  *  hand's gap. ASSUMED, R-wv1-b3 (the criss-cross hangs below the glazing bars as its own layer). */
@@ -864,7 +866,9 @@ if (vIronUv.y > 1.5) {
     float ironBot = 1.0-smoothstep(${f(U.flangeBottom)}-ironW,${f(U.flangeBottom)}+ironW,ironF);
     float ironTop = smoothstep(${f(1-U.flangeTop)}-ironW,${f(1-U.flangeTop)}+ironW,ironF);
     float ironShadow = smoothstep(${f(1-U.flangeTop-U.shadowBand)}-ironW,${f(1-U.flangeTop-U.shadowBand)}+ironW,ironF)*(1.0-ironTop);
-    ironK = mix(mix(${f(U.webTone)},1.0,ironBot),${f(U.topTone)},ironTop)*(1.0-${f(1-U.shadowTone)}*ironShadow);
+    ironK = mix(mix(${f(U.webTone)},${f(U.flangeLit)},ironBot),${f(U.topTone)},ironTop)*(1.0-${f(1-U.shadowTone)}*ironShadow);
+  } else if (ironCls < ${f(U.flange+.5)}) {
+    ironK = 1.0-${f(1-U.arrisTone)}*(1.0-smoothstep(${f(U.arris)}-ironW,${f(U.arris)}+ironW,min(ironF,1.0-ironF)));
   } else if (ironCls > ${f(U.rivet-.5)} && ironCls < ${f(U.rivet+.5)}) {
     float rivetAlong = vIronUv.x/${f(U.rivetPitch)};
     float rivetPx = fwidth(vIronUv.x);
@@ -872,7 +876,7 @@ if (vIronUv.y > 1.5) {
     float rivetAcross = min(abs(ironF-${f(U.rivetRows[0])}),abs(ironF-${f(U.rivetRows[1])}))*${f(U.rivetWidth)};
     float rivetR = length(vec2(rivetD,rivetAcross));
     float rivetDot = 1.0-smoothstep(${f(U.rivetRadius)}-rivetPx,${f(U.rivetRadius)}+rivetPx,rivetR);
-    ironK = 1.0-${f(1-U.rivetTone)}*rivetDot*(1.0-smoothstep(${f(U.rivetFade[0])},${f(U.rivetFade[1])},rivetPx));
+    ironK = (1.0-${f(1-U.rivetTone)}*rivetDot*(1.0-smoothstep(${f(U.rivetFade[0])},${f(U.rivetFade[1])},rivetPx)))*(1.0-${f(1-U.arrisTone)}*(1.0-smoothstep(${f(U.arris)}-ironW,${f(U.arris)}+ironW,min(ironF,1.0-ironF))));
   } else if (ironCls > ${f(U.angle-.5)}) {
     float legLit = 1.0-smoothstep(${f(U.legEdge)}-ironW,${f(U.legEdge)}+ironW,ironF);
     ironK = mix(${f(U.legFace)},1.0,legLit);

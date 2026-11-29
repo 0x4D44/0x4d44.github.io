@@ -102,7 +102,7 @@ export const WAVERLEY_FURNITURE={
   *  (generic UK headspan drop; no Network Rail data). */
  oleOffset:.6,oleEnd:1.5,oleTrim:13,oleTube:.08,oleArm:.05,insulator:.45,insulatorWidth:.16,
 } as const;
-export const WAVERLEY_FURNITURE_PAINT={tray:0x8f979c,riser:0x7c8489,trayLip:0x7c8489,ole:0x2b2f32,insulator:0x5b3b2a,cage:0x9aa1a5,head:0x1b1d1f,aspect:0xd8261c,wire:0x34383b,shade:0xc3c8cb,rod:0x5d6266,globe:0xf6f1df,screen:0x16181a,kiosk:0xd8ccb2,fascia:0x1f3f73,frame:0x2d5aa0,glass:0x3e505b,door:0x22344f,gate:0x9aa1a6,gateTop:0x2b2e31} as const;
+export const WAVERLEY_FURNITURE_PAINT={tray:0x8f979c,riser:0x8f979c,trayLip:0x7c8489,ole:0x2b2f32,insulator:0x5b3b2a,cage:0x9aa1a5,head:0x1b1d1f,aspect:0xd8261c,wire:0x34383b,shade:0xc3c8cb,rod:0x5d6266,globe:0xf6f1df,screen:0x16181a,kiosk:0xd8ccb2,fascia:0x1f3f73,frame:0x2d5aa0,glass:0x3e505b,door:0x22344f,gate:0x9aa1a6,gateTop:0x2b2e31} as const;
 
 /** Wave 6: the pendant as R-wv1-b2's white opal globe (not the brown-graded bowl of waves 3-5): 0.34 m across at its equator (`ball`, the
  *  radius), the equator `equator` m over the globe's foot (WAVERLEY_FURNITURE.globeBottom), drawn in to a `neck` round the rod at the old
@@ -355,8 +355,8 @@ export function waverleyFurnitureBatches(fp:WaverleyFurniturePlan):WaverleyFurni
  // near abacus, wv-platform-5-west 872-902 x 200-211), and turning up at both ends in a slim light riser to the platform girder's
  // underside over the first tray (the dark map on the old risers read as black open boxes against the roof), so both ends meet steel.
  // Wave 8 (station baseline 8b85c035, S4 item 1: the run's near end still floated in wv-roof-underside, x 590-605, y 305-390: its pale
- // 0xbcc2c6 riser vanished against the white steel behind it): the risers in the lips' galvanised grey (WAVERLEY_FURNITURE_PAINT.riser),
- // so the run visibly turns up into the girder. ASSUMED tone, R-wv1-b3.
+ // 0xbcc2c6 riser vanished against the white steel behind it): the risers in the tray's galvanised grey (WAVERLEY_FURNITURE_PAINT.riser),
+ // so the run visibly turns up into the girder: the tray's own grey (the wave-7 test keeps them no darker than it). ASSUMED, R-wv1-b3.
  for(const [a,b]of fp.trays){
   const len=Math.hypot(b[0]-a[0],b[1]-a[1]);if(len<F.run2Min)continue;
   const u:Pt=[(b[0]-a[0])/len,(b[1]-a[1])/len],out:Pt=[-u[1],u[0]],y=F.trayBottom+F.run2Rise,ri=Math.min(F.riserIn,len/4),L2=len-2*ri;

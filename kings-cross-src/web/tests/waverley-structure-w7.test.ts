@@ -10,7 +10,7 @@ import {unpackWaverleyScene} from '../../core/waverley-data.ts';
 import {waverleyGround} from '../src/waverley-scene.ts';
 import {southWallBatches} from '../src/waverley-south-wall.ts';
 import {WAVERLEY_FOOTBRIDGE_FOOTPRINTS,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_STATION_ROOF_ID,waverleyStationRoof} from '../src/waverley-station.ts';
-import {waverleyRailPieces,waverleyStationPlan,waverleyStructureBatches,WAVERLEY_EDGE_BANDS,WAVERLEY_STRUCTURE,WAVERLEY_W7_IRON_GLOW,WAVERLEY_W7_MEMBERS} from '../src/waverley-station-structure.ts';
+import {waverleyRailPieces,waverleyStationPlan,waverleyStructureBatches,WAVERLEY_EDGE_BANDS,WAVERLEY_STRUCTURE,WAVERLEY_W7_IRON_GLOW,WAVERLEY_W7_MEMBERS,WAVERLEY_W8_BRACE} from '../src/waverley-station-structure.ts';
 import {roofHeight,WAVERLEY_ROOF_PROFILE} from '../src/waverley-roof.ts';
 import {WAVERLEY_STATION_TEXTURES,WAVERLEY_W7_ARCADE,WAVERLEY_W7_GLAZING,WAVERLEY_W7_PAVING} from '../src/waverley-station-textures.ts';
 import type {StationTextureName} from '../src/waverley-station-textures.ts';
@@ -96,7 +96,9 @@ test('W7 pass 4 S2/S3: braces cross both ways in every panel; member sides shade
  const M=WAVERLEY_W7_MEMBERS,b=waverleyStructureBatches(plan,{detail:true}),plain=waverleyStructureBatches(plan);
  // The braces lie in the slope's plane db under the glazing. One diagonal a slope (wave 5) is at most 4 triangles a braced pair; the X
  // gives more than that (not every pair is braced in both slopes, so the bound is the single-diagonal maximum, not 8 a pair).
- const S=WAVERLEY_STRUCTURE,P=WAVERLEY_ROOF_PROFILE,cos=Math.cos(Math.atan2(P.rise,P.pitch/2)),db=(S.rafterGap+S.rafterDepth)/cos+.01,pos=b.secondary.positions;
+ // Re-pinned wave 8 (station baseline 8b85c035, S2 item 2: the braces read as lines drawn on the glass): they now hang
+ // WAVERLEY_W8_BRACE.drop under the glazing, below the purlins (was (rafterGap + rafterDepth) / cos + 0.01); same count, same tolerance.
+ const S=WAVERLEY_STRUCTURE,P=WAVERLEY_ROOF_PROFILE,cos=Math.cos(Math.atan2(P.rise,P.pitch/2)),db=WAVERLEY_W8_BRACE.drop/cos,pos=b.secondary.positions;
  let tris=0;for(let i=0;i<pos.length;i+=9)if([0,3,6].every(k=>Math.abs(pos[i+k+1]-(roofHeight(pos[i+k])-db))<1e-6))tris++;
  const braced=plan.purlins.filter(([x0,,z])=>plan.purlins.some(([x1,,z1])=>Math.abs(x1-x0)<1e-3&&Math.abs(z1-z-S.purlinSpacing)<1e-3)).length;
  assert.ok(tris>braced*4*1.1,`${tris} brace triangles for ${braced} braced pairs: an X in each slope`);

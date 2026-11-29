@@ -87,7 +87,8 @@ const WAVERLEY_RIDGE_GRATING:[number,number,Rgb][]=Array.from({length:8},(_,i):[
 // Wave 8 (station baseline 8b85c035, S1 item 2: "the solid slopes are blank near-white (209 sRGB); wv1-a's are matte mid-grey with tight
 // standing seams"): the sheet 0.62 -> 0.28 (aimed at ~140 sRGB there, under the glazing's new silver, WAVERLEY_ROOF_SILVER), and the seams
 // 0.38 / 0.17 about it, so each rib shows a lit and a shaded edge at native size and the slope averages to the sheet's tone at distance.
-export const WAVERLEY_STATION_SOLID={tone:grey(.28),seams:{pitch:.3,width:.08,light:.38,dark:.17}} as const;
+// Pass 2: .28 rendered 162 sRGB; .22 with seams .32 / .12.
+export const WAVERLEY_STATION_SOLID={tone:grey(.22),seams:{pitch:.3,width:.08,light:.32,dark:.12}} as const;
 export const WAVERLEY_STATION_ROOF_LOOK:RidgeRoofLook={ridgeStrips:[[0,.12,WAVERLEY_ROOF_TONES.ridge],...WAVERLEY_RIDGE_GRATING],solidSlopes:[84,60,48],seams:{...WAVERLEY_ROOF_SEAMS,...WAVERLEY_STATION_SOLID.seams},solidTone:WAVERLEY_STATION_SOLID.tone};
 export const WAVERLEY_ROOF_RAILS={inset:.1,height:1.1,post:9,bar:.05,rib:1.2,ribWidth:.06,ribOut:.03,ribBottom:7.9} as const;
 /** Wave 5, S1 (w4 roof score, "what blocks 9" item 5): the roof's access gantries (R-wv1-a: a railed walkway climbing over the ridges in
@@ -334,7 +335,8 @@ export const WAVERLEY_ROOF_GLARE={power:400,gain:.9,core:900,coreGain:3} as cons
  *  west-facing slopes of wv-north-bridge-west (N.L ~0.64) ~0.07 x gain; times (`near` + `far` x (1 - N.V)^2), so it grows toward the
  *  far rows, seen at a glance (a gradient up the view, as R-wv1-a's sheen grows toward its sun). ASSUMED values, aimed at ~155-170 sRGB
  *  on S1's glazed slopes. */
-export const WAVERLEY_ROOF_SILVER={power:6,gain:.12,near:.55,far:1.4} as const;
+// Pass 2: gain .12 lifted S1's glazing 130 -> 175 sRGB (washed out, the panes lost their bars); .07.
+export const WAVERLEY_ROOF_SILVER={power:6,gain:.07,near:.55,far:1.4} as const;
 /** Wave 6, S1 item 3 (station baseline f3cf4cb2, listed since d3cade4a: R-wv1-a's bright stripes along the cassettes, where the model is
  *  flat grey; the glare lobe above never reaches the S1 view). The cassettes' transoms, the bars across each slope along the ridges (every
  *  `spacing` m up it: the texture's bar at u 0 and its secondary at u 0.5), are rounded aluminium caps `width` m wide. A round bar along
@@ -420,8 +422,9 @@ export function addRoofSheen(material:THREE.MeshLambertMaterial):void{
 // Wave 8 (station baseline 8b85c035, S1 item 3: "the valley strips are coarse dashed blocks; wv1-a shows a fine grating with longitudinal
 // seams"): the cross-bars half as far apart and half as wide (the same share of the strip, so the same mean tone), about a pixel on the
 // nearer rows, and longitudinal seams along the strip (world x every `seam` m, `seamWidth` wide, `seamGain` x its tone), so the strip
-// reads as a fine grating run along the ridge, not as dashes across it. ASSUMED, read off R-wv1-a.
-export const WAVERLEY_ROOF_GRATE={below:.115,spacing:.2,width:.035,gain:4.5,seam:.3,seamWidth:.03,seamGain:2.5} as const;
+// reads as a fine grating run along the ridge, not as dashes across it; the bars' gain 4.5 -> 3.2 so with the seams (x1.15 on average)
+// the far rows still average ~1.6x the strip's tone. ASSUMED, read off R-wv1-a.
+export const WAVERLEY_ROOF_GRATE={below:.115,spacing:.2,width:.035,gain:3.2,seam:.3,seamWidth:.03,seamGain:2.5} as const;
 /** Add the grating's cross-bars (WAVERLEY_ROOF_GRATE) to the roof strips' vertex-coloured Lambert program. */
 export function addStripGrating(material:THREE.MeshLambertMaterial):void{
  const before=material.onBeforeCompile,key=material.customProgramCacheKey(),G=WAVERLEY_ROOF_GRATE;
