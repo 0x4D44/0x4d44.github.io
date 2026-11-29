@@ -256,7 +256,9 @@ export const CALTON_CREST={box:[385,525,-305,-248] as const,step:8,gaps:.1,peak:
  *  jittered lattice with `gaps` of the cells open, woodland's crown spread (R-wv3-d2: bushes and small trees from the building's roofline up to the obelisk's foot,
  *  no lawn). Inside `box` ([x0, x1, z0, z1]), on ground no steeper than `maxSlope` degrees (the crag face below stays rock), and not on
  *  the mapped scrub's gentle ground (gorse there; its trees stand only on the steep faces, SCRUB_TREE_MIN_SLOPE_DEG). ASSUMED. */
-export const CALTON_SHOULDER={box:[246,306,-172,-136] as const,step:5,gaps:.1,size:[5,8.5] as [number,number],maxSlope:40} as const;
+/** Own capture (p1c): 5-8.5 m crowns on the shoulder rose over the lawn's edge in wv-calton-hill-panorama as a dark row hiding North
+ *  Bridge (x 1450-1780, y 450-500); held to 5-6 m (woodland's floor), which still screens 62 of 105 d2 sight lines (the W13 test). */
+export const CALTON_SHOULDER={box:[246,306,-172,-136] as const,step:5,gaps:.1,size:[5,6] as [number,number],maxSlope:40} as const;
 /** The trees that stand: mapped nodes and wood/scrub fill, each clear of every footprint and off the railway bed. */
 export function placeTrees(ground:Pick<Terrain,'heightAt'>,footprints:Footprints,LANDUSE:Landuse=WAVERLEY_LANDUSE,step:{wood:number;scrub:number}=FILL_STEP,woodland:Woodland={}):Tree[]{
  const out:Tree[]=[],{x0,z0,x1,z1}=LANDUSE.extent;
