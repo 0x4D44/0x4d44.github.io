@@ -302,13 +302,13 @@ export function bookingHallGlassTexture():THREE.CanvasTexture|null{
  for(let i=0;i<6;i++)for(let j=0;j<6;j++){
   const x=i*m+h,y=j*m+h;
   for(const [sx,sy]of [[1,1],[-1,1],[1,-1],[-1,-1]]){
-   g.save();g.translate(x,y);g.scale(sx,sy);g.lineWidth=3.4;
+   g.save();g.translate(x,y);g.scale(sx,sy);g.lineWidth=2.8;
    g.beginPath();g.moveTo(0,.86*h);g.bezierCurveTo(.55*h,.9*h,.88*h,.55*h,.62*h,.3*h);g.arc(.46*h,.38*h,.17*h,-.45,Math.PI*1.1,false);g.stroke();
-   // A second, smaller tier filling the cell to its edges (w5 hall p1 score: plain amber between the lyres): a quarter-roundel in the
-   // corner, and a small scroll along each edge, the pair in one quadrant mirror images across its diagonal.
-   g.lineWidth=2.4;g.beginPath();g.arc(h,h,.3*h,Math.PI,Math.PI*1.5);g.stroke();
-   for(const sw of [false,true]){const X=(x:number,y:number):[number,number]=>sw?[y,x]:[x,y];
-    g.beginPath();g.moveTo(...X(.08*h,.97*h));g.quadraticCurveTo(...X(.45*h,.97*h),...X(.55*h,.8*h));for(let k=1;k<=12;k++){const t=1.01+k/12*4;g.lineTo(...X((.5+.094*Math.cos(t))*h,(.72+.094*Math.sin(t))*h));}g.stroke();}
+   // A second tier filling the cell to its edges (w5 hall p1 score: plain amber between the lyres): a straight border bar with a small
+   // ring at each corner and edge midpoint, a beaded frame round the lyre. Plain geometry only: pass 2's edge hooks and corner arcs
+   // read as handwriting at the hall camera (coordinator, hallp2b), so nothing here curls.
+   g.beginPath();g.moveTo(0,.86*h);g.lineTo(.86*h,.86*h);g.lineTo(.86*h,0);g.stroke();
+   for(const [rx,ry]of [[.86,.86],[0,.86],[.86,0]]){g.beginPath();g.arc(rx*h,ry*h,.1*h,0,Math.PI*2);g.stroke();}
    g.restore();
   }
   g.fillStyle=GL.scroll;g.beginPath();g.arc(x,y,3.5,0,Math.PI*2);g.fill();
