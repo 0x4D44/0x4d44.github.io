@@ -16,7 +16,7 @@ export const WAVERLEY_UNDERSIDE_NIGHT_OPACITY = .97;
 /** The wall UV is in metres and the stone facade map repeats every 3 by 3.6 m. */
 export const WAVERLEY_WALL_TILE = [3, 3.6] as const;
 /** Wave 6: a city window this near the eye (m) dims from 1 at `to` to `floor` at `from` (waverleyWindowLight). ASSUMED. */
-export const WAVERLEY_NEAR_WINDOW = {from:3, to:9, floor:.1} as const;
+export const WAVERLEY_NEAR_WINDOW = {from:3, to:12, floor:.1} as const;
 export const WAVERLEY_WALL_WINDOWS = {
   cell: WAVERLEY_WALL_TILE,
   profile: {

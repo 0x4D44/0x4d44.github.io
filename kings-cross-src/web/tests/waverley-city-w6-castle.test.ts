@@ -52,10 +52,14 @@ test('the crags’ jointed-rock map: mean 1, vertical joints across every row, l
  assert.ok(green>.01*n*n&&green<.12*n*n,`tufts on ${(green/n/n*100).toFixed(1)}% of the tile`);
 });
 
-test('the crag surface carries the map in metres: u along the run, v its height; both crag meshes wear it',()=>{
+test('the crag surface carries the map in metres: u along the run, v down its profile (the height on the face); both crag meshes wear it',()=>{
  const crag={heightAt:(_x:number,z:number)=>100+(z>0?Math.max(-60,-3*z):0)},pts:Pt[]=Array.from({length:30},(_,i)=>[i*3,0] as Pt);
  const b=new Batch({colored:true});castleCrag(b,pts,pts.map(()=>[0,1] as Pt),crag,{...CASTLE_CRAG,box:[-1e4,1e4,-1e4,1e4]});
- let maxU=0;for(let k=0;k<b.count;k++){assert.ok(Math.abs(b.uvs[2*k+1]-b.positions[3*k+1])<1e-9,'v is the height');maxU=Math.max(maxU,b.uvs[2*k]);}
+ let maxU=0,face=0;for(let k=0;k<b.count;k++){maxU=Math.max(maxU,b.uvs[2*k]);assert.ok(b.uvs[2*k+1]<=b.positions[3*k+1]+1e-9,'v never above the height');}
+ // v runs down the profile in metres: on the face (steeper than 70 degrees) it falls as the height does; on a ledge it falls by the slope's length
+ for(let t=0;t<b.count;t+=3){const P=(j:number)=>new THREE.Vector3(b.positions[3*(t+j)],b.positions[3*(t+j)+1],b.positions[3*(t+j)+2]);const nn=P(1).sub(P(0)).cross(P(2).sub(P(0))).normalize();
+  if(Math.abs(nn.y)<.3){face++;for(const j of [1,2])for(const i of [0,1,2])if(i!==j){const dv=b.uvs[2*(t+j)+1]-b.uvs[2*(t+i)+1],dy=b.positions[3*(t+j)+1]-b.positions[3*(t+i)+1];if(Math.abs(dy)>2&&b.uvs[2*(t+j)]===b.uvs[2*(t+i)])assert.ok(Math.abs(dv/dy-1)<.08,`v follows the height on the face (${(dv/dy).toFixed(3)})`);}}}
+ assert.ok(face>20);
  assert.ok(maxU>80&&maxU<100,`u runs the length of the run in metres (${maxU.toFixed(1)})`);
  for(const name of ['waverley-castle-crag','waverley-calton-crag']){const m=scene.group.getObjectByName(name) as THREE.Mesh<THREE.BufferGeometry,THREE.MeshLambertMaterial>;
   assert.ok(m.material.map?.name==='waverley-crag-joints',`${name} wears the joint map`);

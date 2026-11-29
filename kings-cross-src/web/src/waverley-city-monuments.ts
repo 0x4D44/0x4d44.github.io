@@ -139,10 +139,11 @@ export const CASTLE_CRAG={box:[-760,-520,270,448],edgeDrop:4,height:24,jitter:8,
  *  each `jointDark` dark by hash and kinking up to `wander` m off straight; each column its own brightness (+-`block`) and its own ledges every
  *  `ledge` m, each tilted up to `tilt` m across the column, a lit lip `lip` m tall at `lipLight` over a shadow `shadow` m deep at
  *  `shadowDark`, the block shading down `grade` to its foot; a mottle of +-`mottle` over `mottleCell` m cells; scrub tufts (`tuftRGB`,
- *  `tuftR` m across, flattened `tuftFlat`) on `tuft` of the lips. The map is normalised to a mean of 1, so the rock keeps its judged
+ *  `tuftR` m across, flattened `tuftFlat`) on `tuft` of the lips (first capture: lips at 1.18 and shadows at .6 read as masonry courses
+ *  under the floodlight, so the joints lead and the ledges are softer and sparser). The map is normalised to a mean of 1, so the rock keeps its judged
  *  tone. Linear multipliers. ASSUMED, after R-wv3-a. */
-export const CRAG_JOINTS={size:24,px:256,col:[1.4,4.6],joint:.45,jointDark:[.55,.85],wander:.5,block:.14,ledge:[2.2,6.5],tilt:.6,lip:.3,lipLight:1.18,
- shadow:.7,shadowDark:.6,grade:.12,mottle:.12,mottleCell:3,tuft:.5,tuftR:[1,2.2],tuftFlat:1.8,tuftRGB:[.46,.6,.33]} as const;
+export const CRAG_JOINTS={size:24,px:256,col:[1.4,4.6],joint:.5,jointDark:[.5,.8],wander:.5,block:.16,ledge:[3,8],tilt:1.1,lip:.3,lipLight:1.08,
+ shadow:.7,shadowDark:.7,grade:.12,mottle:.12,mottleCell:3,tuft:.35,tuftR:[1,2.2],tuftFlat:1.3,tuftRGB:[.46,.6,.33]} as const;
 let cragMap:THREE.DataTexture|undefined;
 /** The texels of CRAG_JOINTS's tile (RGB, row 0 at v 0), mean 1 over the tile; exported for its test. */
 export function cragJointTexels():Float32Array{
@@ -464,8 +465,10 @@ function grid(b:Batch,G:V3[][],o:Pt,C:CragForm):void{
   let n:V3=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];if(n[0]*o[0]+n[1]*.3+n[2]*o[1]<0)n=[-n[0],-n[1],-n[2]];let l=Math.hypot(...n)||1;
   const w=G[i][k],q=(s:number)=>(cragHash(Math.round(w[0]*2),Math.round(w[2]*2),s)-.5)*2*C.bump;n=[n[0]/l+q(31),n[1]/l+q(32)*.5,n[2]/l+q(33)];l=Math.hypot(...n)||1;return [n[0]/l,n[1]/l,n[2]/l];};
  const N=G.map((s,i)=>s.map((_,k)=>normal(i,k)));
- // wave 6: the jointed-rock map's u, metres run along the sections' tops (CRAG_JOINTS); its v is the height
+ // wave 6: the jointed-rock map's u, metres run along the sections' tops (CRAG_JOINTS); its v the section's top height less the metres
+ // down its profile, so on a face it is the height and a ledge is not stretched into streaks
  const U=[0];for(let i=1;i<I;i++)U.push(U[i-1]+Math.hypot(G[i][0][0]-G[i-1][0][0],G[i][0][2]-G[i-1][0][2]));
+ const V=G.map(s=>{const v=[s[0][1]];for(let k=1;k<K;k++)v.push(v[k-1]-Math.hypot(...sub(s[k],s[k-1])));return v;});
  // cell (i,k) spans sections i-1..i and profile rows k-1..k. Wave 5 pass 2 (scorer: the 3 m strips read as regular tan and red-brown
  // stripes): the cells are grouped into strips of `stripWidths` sections (by a hash of the strip's first section), each strip one tone
  // down the face; `blend` of the strip edges blend into the strip before; the run's two end cells (the closures pressed into the ground,
@@ -485,7 +488,7 @@ function grid(b:Batch,G:V3[][],o:Pt,C:CragForm):void{
   const nrm=([a,d]:[number,number]):V3=>{const n=N[a][d],m:V3=[n[0]+along[0]/al*lean,n[1]+along[1]/al*lean,n[2]+along[2]/al*lean],l=Math.hypot(...m)||1;return [m[0]/l,m[1]/l,m[2]/l];};
   // smooth (crisp false): each corner its own colour at its own facing, so the scrub edges blend (the Calton crag seen from above)
   const at=([a,d]:[number,number]):[number,number,number]=>C.crisp?(a<i?prev:col):colour(strip[Math.max(1,a)],a,d+1,N[a][d][1]);
-  for(const t of [[0,1,2],[0,2,3]]){const c=t.map(j=>q[j]);b.poly(c.map(([a,d])=>G[a][d]),c.map(([a,d])=>[U[a],G[a][d][1]] as [number,number]),{normals:c.map(nrm),colors:c.map(at)});}}
+  for(const t of [[0,1,2],[0,2,3]]){const c=t.map(j=>q[j]);b.poly(c.map(([a,d])=>G[a][d]),c.map(([a,d])=>[U[a],V[a][d]] as [number,number]),{normals:c.map(nrm),colors:c.map(at)});}}
 }
 
 /** The crag under the Governor's House (CALTON_CRAG): its crest line found on the ground, the castle crag's sections south off it. */
