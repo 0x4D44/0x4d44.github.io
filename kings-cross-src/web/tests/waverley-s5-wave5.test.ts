@@ -31,8 +31,12 @@ test('S5 wave 5: the dome glass maps rim to eye up the atlas strip, and the stri
  assert.ok(lum(WAVERLEY_HALL_GLASS.window[0])<lum(WAVERLEY_HALL_GLASS.domeRim),'the windows are held under the dome');
 });
 
-test('S5 wave 5: the laylights are amber, not cream',()=>{
- for(const css of WAVERLEY_HALL_GLASS.laylight){const n=parseInt(css.slice(1),16),r=n>>16,b=n&255;assert.ok(b<.65*r,`${css} is amber (blue ${b} against red ${r})`);}
+// Re-pinned in wave 9 (was "amber, not cream": blue < 0.65 red): the station baseline 06b3b692 scored the amber laylights as wrong,
+// "wv1-c shows pale cream-green glass behind dark scrolled ironwork" (S5 item 2). Same form, the opposite hue: green leads red, blue
+// trails green, and the glass is pale.
+test('S5 wave 9: the laylights are pale cream-green, not amber',()=>{
+ for(const css of WAVERLEY_HALL_GLASS.laylight){const n=parseInt(css.slice(1),16),r=n>>16,g=(n>>8)&255,b=n&255;
+  assert.ok(g>=r&&b<g&&b>=.65*r,`${css} is cream-green (red ${r}, green ${g}, blue ${b})`);assert.ok(lum(css)>=150,`${css} is pale`);}
 });
 
 test('S5 wave 5: the Giant Order pilasters are fluted, with a gilt necking (HES LB30270)',async()=>{
