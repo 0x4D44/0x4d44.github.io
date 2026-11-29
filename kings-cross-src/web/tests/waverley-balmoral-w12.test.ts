@@ -83,8 +83,9 @@ test('wave 12 night: the tower shaft grades up into the clock stage\'s floodligh
  const at=(h:number)=>{const vars={vStationLampWorld:[55,P+h,-126],vStationLampNormal:[0,0,-1],vBalmoralTowerU:.42,diffuseColor:[.3,.22,.16,1],uStationLampLevel:1,
   uWinNight:1,totalEmissiveRadiance:[0,0,0],towerBuiltFlood:[0,0,0]};
   glsl.run(block('balmoral-tower-wash')+block('balmoral-tower-grade'),{vars});return vars.totalEmissiveRadiance as number[];};
- const top=at(40.3),stage=at(42.2),low=at(30);
- assert.ok(luma(top)>=.45*luma(stage),`the shaft's top ${luma(top).toFixed(4)} against the stage ${luma(stage).toFixed(4)}`);
- assert.ok(luma(top)>1.6*luma(low),'brighter toward the corbel table');
- assert.ok(top[2]!/top[0]!<.5,`warm under the stage ${top.map(v=>v.toFixed(4))}`);
+ // the shader model over a flat albedo (main 90b121cd: 38.5 m at 0.47 of the stage at 42.2 m, b/r 0.52 there and 0.49 at 40.3 m)
+ const mid=at(38.5),top=at(40.3),stage=at(42.2),low=at(30);
+ assert.ok(luma(mid)>=.7*luma(stage),`the shaft's upper storey ${luma(mid).toFixed(4)} against the stage ${luma(stage).toFixed(4)}`);
+ assert.ok(luma(mid)>2*luma(low),'brighter toward the corbel table');
+ for(const c of [mid,top])assert.ok(c[2]!/c[0]!<.45,`warm under the stage, in the flood's hue ${c.map(v=>v.toFixed(4))}`);
 });

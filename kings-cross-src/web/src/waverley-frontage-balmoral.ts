@@ -203,14 +203,14 @@ export function balmoralWeathering():string{
  vec3 wTone = mix(vec3(1.07,1.06,0.99),vec3(0.84,0.73,0.69),smoothstep(0.2,0.8,tN));
  diffuseColor.rgb *= wTone*(1.0-wSoot*(1.0-0.75*wPale))*(0.95+0.1*fract(sin(wBay*91.7)*15731.7));
  // wave 12 (F6, the frontage baseline 90b121cd: the honey is flat, without R-wv2-b's and R-wv1-a's grey weathering): a third value noise
- // (about 3 bays by 7 m, offset from the other two) draws whole patches toward a weathered grey, the sandstone's own luma a little cooler
- // and darker, up to about half way, so stretches of the walling read grey-buff beside the clean honey (ASSUMED weights)
+ // (about 3 bays by 7 m, offset from the other two) draws whole patches toward a weathered grey-buff, the sandstone's own luma with a
+ // little warmth kept (pass 2: a cool grey read lavender in the Mound's sky-lit shade), up to 0.45 of the way (ASSUMED weights)
  vec2 gP = vec2(vMapUv.x/3.1+0.71,wH/7.0+0.23), gI = floor(gP), gF = fract(gP);
  gF = gF*gF*(3.0-2.0*gF);
  float gN = mix(mix(fract(sin(dot(gI,vec2(27.1,63.7)))*35791.1),fract(sin(dot(gI+vec2(1.0,0.0),vec2(27.1,63.7)))*35791.1),gF.x),
   mix(fract(sin(dot(gI+vec2(0.0,1.0),vec2(27.1,63.7)))*35791.1),fract(sin(dot(gI+vec2(1.0,1.0),vec2(27.1,63.7)))*35791.1),gF.x),gF.y);
- float wGrey = 0.55*smoothstep(0.35,0.85,gN);
- diffuseColor.rgb = mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(0.2126,0.7152,0.0722)))*vec3(0.93,0.94,0.97),wGrey);
+ float wGrey = 0.45*smoothstep(0.35,0.85,gN);
+ diffuseColor.rgb = mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(0.2126,0.7152,0.0722)))*vec3(1.03,0.98,0.89),wGrey);
 }
 // balmoral-weathering-end
 #endif`;
@@ -511,7 +511,7 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
  }
  cap(b.paint,ring,()=>top);
  // the roofline on the outline with the OSM's sub-metre notches smoothed out (never the walls)
- const roof=ccw(simplifyRing(ring,1.2)),inner=insetRing(roof,L.mansardInset),y1=top+.6,y2=P+L.mansard;let gk=0;const gableDraws:[(nearBay:boolean)=>void,Pt][]=[];const features:{kind:'gable'|'dormer'|'stack';x:number;z:number;n:[number,number];sx?:number;sz?:number;pair?:boolean}[]=[];
+ const roof=ccw(simplifyRing(ring,1.2)),inner=insetRing(roof,L.mansardInset),y1=top+.6,y2=P+L.mansard;let gk=0;const gableDraws:[(nearBay:boolean)=>void,Pt][]=[],dormerDraws:[(toward:number)=>void,Pt,V3,boolean][]=[];const features:{kind:'gable'|'dormer'|'stack';x:number;z:number;n:[number,number];sx?:number;sz?:number;pair?:boolean}[]=[];
  for(let i=0;i<roof.length;i++){
   const a=roof[i],c=roof[(i+1)%roof.length],len=Math.hypot(c[0]-a[0],c[1]-a[1]);if(len<.5)continue;
   const n:V3=[(c[1]-a[1])/len,0,-(c[0]-a[0])/len],along:V3=[(c[0]-a[0])/len,0,(c[1]-a[1])/len];
@@ -561,6 +561,10 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
    }else{
     // a dormer on the mansard: stone cheeks, window, pitched cap
     features.push({kind:'dormer',x:m[0],z:m[1],n:[n[0],n[2]]});
+    // wave 12 (the frontage baselines 90b121cd: a slate sliver in the valley beside the Princes Street bay gable, wv-balmoral-east-end x
+    // 838-860 y 370-410, MEASURED by picking: the mansard at P+30.9 between this dormer and the bay gable): the dormer is drawn once the
+    // bays are placed, its upper dormer on the side toward a bay gable within 7 m, so it fills that gap
+    dormerDraws.push([toward=>{
     const c0:V3=[m[0]-n[0]*1.3,0,m[1]-n[2]*1.3];
     // wave 7 (F1, R-wv2-a2: a band of large dormers, not a row of small ones): 2.4 m wide and 3 m tall (were 2 and 2.6), the window
     // with them, the roof and pediment over it raised to suit (ASSUMED sizes; the top at P+30.1, under the upper dormer's foot)
@@ -574,12 +578,13 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
     for(const sd of [-1,1])obox(b.paint,[c0[0]+along[0]*sd*.98+n[0]*1.06,y1+1.45,c0[2]+along[2]*sd*.98+n[2]*1.06],along,[0,1,0],n,[.13,1.05,.06],cornice);
     // pass 3 (F1, R-wv2-a2, R-wv2-b): a second, smaller dormer high on the steep slate over the first, beside it, so the slate band is
     // broken in two rows (ASSUMED sizes; its foot on the slate 1.65 m in, its back buried in it)
-    const c1:V3=[m[0]-n[0]*2.15+along[0]*(k%2?.9:-.9),0,m[1]-n[2]*2.15+along[2]*(k%2?.9:-.9)],yu=y1+4.7;
+    const side=toward||(k%2?1:-1),c1:V3=[m[0]-n[0]*2.15+along[0]*side*.9,0,m[1]-n[2]*2.15+along[2]*side*.9],yu=y1+4.7;
     // wave 7: 1.2 m wide (was 1), its window with it (ASSUMED)
     obox(b.paint,[c1[0],yu,c1[2]],along,[0,1,0],n,[.6,.6,.5],stone);
     obox(b.paint,[c1[0]+n[0]*.51,yu-.05,c1[2]+n[2]*.51],along,[0,1,0],n,[.36,.42,.01],pane);
     for(const side of [-1,1])b.paint.poly([[c1[0]+along[0]*side*.7+n[0]*.55,yu+.6,c1[2]+along[2]*side*.7+n[2]*.55],[c1[0]+n[0]*.55,yu+1.15,c1[2]+n[2]*.55],[c1[0]-n[0]*.5,yu+1.15,c1[2]-n[2]*.5],[c1[0]+along[0]*side*.7-n[0]*.5,yu+.6,c1[2]+along[2]*side*.7-n[2]*.5]],undefined,{facing:[along[0]*side,1,along[2]*side],color:slate});
     b.paint.poly(segHead(.72,.5).map(([x,y])=>[c1[0]+along[0]*x+n[0]*.56,yu+.6+y,c1[2]+along[2]*x+n[2]*.56] as V3),undefined,{normal:n,color:cornice});
+    },m,along,street]);
    }
    // wave 12 (F1, the frontage baseline 90b121cd: R-wv2-a2 shows more and heavier stacks over the street fronts, east-end x 380-930 y
    // 230-440): a stack also rises behind each street-front Dutch gable, 4.4 m in so it clears the gable's 3.2 m slab (ASSUMED)
@@ -709,6 +714,8 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
  const bayAt=bays.map(([a,c,t,w,o0])=>{const len=Math.hypot(c[0]-a[0],c[1]-a[1]),al:Pt=[(c[0]-a[0])/len,(c[1]-a[1])/len],s=len*t;return {x:a[0]+al[0]*s+al[1]*o0,z:a[1]+al[1]*s-al[0]*o0,w};})
   .filter(q=>Math.hypot(q.x-tower.centre[0],q.z-tower.centre[1])>=12);
  for(const [draw,[gx,gz]] of gableDraws)draw(bayAt.some(q=>Math.hypot(q.x-gx,q.z-gz)<q.w+2.8+1));
+ for(const [draw,[dx,dz],al,street] of dormerDraws){const q=street?bayAt.find(q=>Math.hypot(q.x-dx,q.z-dz)<7):undefined;
+  draw(q?Math.sign((q.x-dx)*al[0]+(q.z-dz)*al[2]):0);}
  const dot=(p:V3,q:V3)=>p[0]*q[0]+p[2]*q[2];
  for(const [a,c,t,w,o0] of bays){const len=Math.hypot(c[0]-a[0],c[1]-a[1]);
   const along:V3=[(c[0]-a[0])/len,0,(c[1]-a[1])/len],n:V3=[along[2],0,-along[0]],s=len*t,m:Pt=[a[0]+along[0]*s+along[2]*o0,a[1]+along[2]*s-along[0]*o0];

@@ -770,16 +770,18 @@ totalEmissiveRadiance -= (totalEmissiveRadiance+towerBuiltFlood)*(1.0-towerStone
 float shaftTone = (1.0-smoothstep(40.6,41.0,towerHeight))*uStationLampLevel;
 float shaftLuma = dot(totalEmissiveRadiance,vec3(0.2126,0.7152,0.0722));
 // Wave 12 (frontage baselines 90b121cd night, wv-balmoral-east-end x 600-720 y 250-400: the shaft still cool grey under the warm stage):
-// the buff toning eases off up the shaft, to under half its weight at the corbel table, so the top keeps the floodlight's warmth (ASSUMED)
-totalEmissiveRadiance = mix(totalEmissiveRadiance,0.72*shaftLuma*vec3(1.21,0.97,0.70),0.75*shaftTone*(1.0-0.55*smoothstep(29.0,40.6,towerHeight)));
+// the buff toning eases off over the shaft's top 4 m, to 0.4 of its weight at the corbel table, so the top keeps the floodlight's warmth
+// (ASSUMED); lower down the shaft keeps the body's buff
+totalEmissiveRadiance = mix(totalEmissiveRadiance,0.72*shaftLuma*vec3(1.21,0.97,0.70),0.75*shaftTone*(1.0-0.6*smoothstep(36.5,40.6,towerHeight)));
 // balmoral-shaft-tone-end
 ${stageFlood('towerHeight')}
 // Wave 9 (frontage baseline 06b3b692 night, wv-balmoral-east-end x 600-720 y 250-390: the shaft dropped abruptly to dark brown under the
 // bright clock stage): the gallery lamps' spill grades the top of the shaft up to the corbel table, the stage flood at two fifths of its
 // strength there (under the corbel band's) in the shaft's buff (not the stage's orange), from nothing 3.6 m down (ASSUMED fall-off). Night program only, as the rest of this block.
 // balmoral-shaft-spill-begin
-totalEmissiveRadiance += uStationLampLevel*towerFloodFacing*towerFloodStone*0.4*exp(-max(0.0,40.6-towerHeight)/2.0)
-  *(1.0-smoothstep(40.6,41.0,towerHeight))*smoothstep(37.0,38.0,towerHeight)*vec3(0.20,0.16,0.115);
+// Wave 12: at 0.85 (was 0.4) and in the stage flood's warmer hue, so the top of the shaft meets the lit stage without a cut (ASSUMED)
+totalEmissiveRadiance += uStationLampLevel*towerFloodFacing*towerFloodStone*0.85*exp(-max(0.0,40.6-towerHeight)/2.0)
+  *(1.0-smoothstep(40.6,41.0,towerHeight))*smoothstep(37.0,38.0,towerHeight)*vec3(0.20,0.14,0.08);
 // Wave 10 (frontage baseline 9ae434f3 night, the same box: the shaft still dark brown under the bright stage): a broad, weaker spill over
 // the whole shaft above the body's cornice, rising toward the corbel table on a 6 m fall-off, under the wave-9 term (ASSUMED weights)
 // Wave 12 (the same box, 90b121cd: MEASURED (81,63,47) on the shaft against (161,130,89) on the stage): twice the weight (0.44, was 0.22),
