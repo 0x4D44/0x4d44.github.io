@@ -105,6 +105,10 @@ export const WAVERLEY_FURNITURE={
   *  (generic UK headspan drop; no Network Rail data). */
  oleOffset:.6,oleEnd:1.5,oleTrim:13,oleTube:.08,oleArm:.05,insulator:.45,insulatorWidth:.16,
 } as const;
+/** Wave 12: the kiosk's shopfront (waverleyFurnitureBatches): heights in m over the deck (stall riser top, transom, glass head), the
+ *  solid `pier` at each end of a long side, `bays` lights, the frame `bar`, the fascia sign's plaque [w, h] m; tones sRGB. ASSUMED, R-wv1-b. */
+export const WAVERLEY_W12_KIOSK={stall:.45,transom:1.85,head:2.25,pier:.3,bays:3,bar:.07,sign:[1.3,.22] as const,
+ stallColor:0x4a4f53,glassLow:0x56707c,glassHigh:0xa7bcc4,signFace:0xf1efe8} as const;
 export const WAVERLEY_FURNITURE_PAINT={tray:0xbec4c8,riser:0xbec4c8,trayLip:0xa3aaae,ole:0x2b2f32,insulator:0x5b3b2a,cage:0x9aa1a5,head:0x1b1d1f,aspect:0xd8261c,wire:0x34383b,shade:0xc3c8cb,rod:0x5d6266,globe:0xf6f1df,screen:0x16181a,kiosk:0xd8ccb2,fascia:0x1f3f73,frame:0x2d5aa0,glass:0x3e505b,door:0x22344f,gate:0x9aa1a6,gateTop:0x2b2e31} as const;
 
 /** Wave 6: the pendant as R-wv1-b2's white opal globe (not the brown-graded bowl of waves 3-5): 0.34 m across at its equator (`ball`, the
@@ -141,7 +145,8 @@ export const WAVERLEY_GLOBE={ball:.17,equator:.19,neck:.06,foot:.12,gallery:0x8a
   *  lip at (1030,170) of wv-platform-5-west): the reflector's own day light `innerDay` of the bowl's (it was innerGlow, .45), so by day the
   *  mouth's inside reads a shade darker than the outside, not white. Night unchanged. ASSUMED. */
  innerDay:.15} as const;
-export interface WaverleyCluster {x:number;z:number;rotY:number;ref:string;heads:Pt[]}
+/** `sigma`: this cluster's own pool radius (m) where it is not WAVERLEY_CLUSTER_POOL.sigma (wave 12: the west canopies' lamps). */
+export interface WaverleyCluster {x:number;z:number;rotY:number;ref:string;heads:Pt[];sigma?:number}
 export interface WaverleyFurniturePlan {
  /** One cluster a span (the span's lamp), its pendants along the platform. */
  clusters:WaverleyCluster[];
@@ -389,7 +394,10 @@ export function waverleyFurnitureBatches(fp:WaverleyFurniturePlan):WaverleyFurni
   // angled dark bar in wv-platform-11-east, x 589-613, y 125-170): upright, a vertical panel across the run's end from its lip to the
   // girder's underside, spanning from the run's outer edge in to the girder's bottom chord (WAVERLEY_STRUCTURE.chordWidth / 2), so the
   // run turns straight up into the girder.
-  for(const s of [0,L2]){const pin=at(s,S.chordWidth/2),pout=at(s,F.run2Offset+F.run2Width/2),y0=y+F.trayLip,v=(underGirder-y0)/F.trayTile;
+  // Wave 12 (station baseline 90b121cd, S4: "a perforated vertical box/offset panel" over the column in wv-platform-11-east, x 590-628,
+  // y 70-122: the riser ran in past the run's inner edge to the girder's chord, so it stood wider than the run and offset over the first
+  // tray): the riser the run's own width, straight up from its end. ASSUMED.
+  for(const s of [0,L2]){const pin=at(s,F.run2Offset-F.run2Width/2),pout=at(s,F.run2Offset+F.run2Width/2),y0=y+F.trayLip,v=(underGirder-y0)/F.trayTile;
    for(const f of [1,-1]){const k3=overhead.normals.length;
     overhead.poly([[pin[0],y0,pin[1]],[pout[0],y0,pout[1]],[pout[0],underGirder,pout[1]],[pin[0],underGirder,pin[1]]],undefined,{facing:[u[0]*f,0,u[1]*f],color:C.riser});
     for(let i=k3;i<overhead.normals.length;i+=3){overhead.normals[i]=0;overhead.normals[i+1]=1;overhead.normals[i+2]=0;}}
@@ -462,10 +470,15 @@ export function waverleyFurnitureBatches(fp:WaverleyFurniturePlan):WaverleyFurni
   fittings.box([k.x,deck+(H-.35)/2,k.z],[L,H-.35,D],{rotY:along,color:C.kiosk,skip:['-y']});
   fittings.box([k.x,deck+H-.175,k.z],[L+.04,.35,D+.04],{rotY:along,color:C.fascia,skip:['-y']});
   fittings.box([k.x,deck+H+.04,k.z],[L+.24,.08,D+.24],{rotY:along,color:rgb(WAVERLEY_PAINT.officeRoof)});
-  const gw=L-.7,gy=deck+1.5;
-  fittings.box([k.x,gy,k.z],[gw,1.5,D+.04],{rotY:along,color:C.frame,skip:['+y','-y','+x','-x']});
-  fittings.box([k.x,gy+.02,k.z],[gw-.14,1.34,D+.06],{rotY:along,color:C.glass,skip:['+y','-y','+x','-x']});
-  for(const m of [-1,1])fittings.box([k.x+ax*m*(gw-.14)/6,gy+.02,k.z+az*m*(gw-.14)/6],[.06,1.34,D+.08],{rotY:along,color:C.frame,skip:['+y','-y','+x','-x']});
+  // Wave 12 (station baseline 90b121cd, S4: "bare boxes with blue panes"; R-wv1-b's office has glazed shopfront bays, a fascia and a
+  // sign): on each long side a dark stall riser, `bays` lights of plate glass from the riser to the transom between blue mullions, pale
+  // transom lights over them, and a generic sign (a white plaque with two navy rules for lettering, no brand) on the fascia. ASSUMED.
+  const K=WAVERLEY_W12_KIOSK,gw=L-2*K.pier,side=(c:number,y0:number,y1:number,w:number,d:number,color:Rgb)=>fittings.box([k.x+ax*c,deck+(y0+y1)/2,k.z+az*c],[w,y1-y0,D+d],{rotY:along,color,skip:['+y','-y','+x','-x']});
+  side(0,0,K.stall,gw,.04,rgb(K.stallColor));side(0,K.stall,K.head,gw,.04,C.frame);
+  side(0,K.stall+K.bar,K.transom-K.bar/2,gw-2*K.bar,.06,rgb(K.glassLow));side(0,K.transom+K.bar/2,K.head-K.bar,gw-2*K.bar,.06,rgb(K.glassHigh));
+  for(let i=1;i<K.bays;i++)side(-gw/2+i*gw/K.bays,K.stall,K.head,K.bar,.08,C.frame);
+  side(0,H-.35/2-K.sign[1]/2,H-.35/2+K.sign[1]/2,K.sign[0],.08,rgb(K.signFace));
+  for(const r of [-1,1])side(-K.sign[0]*.12,H-.35/2+r*K.sign[1]*.2-.02,H-.35/2+r*K.sign[1]*.2+.02,K.sign[0]*(r<0?.5:.68),.1,C.fascia);
   fittings.box([k.x,deck+1.05,k.z],[L+.04,2.1,.9],{rotY:along,color:C.door,skip:['+y','-y','+z','-z']});
   fittings.box([k.x,deck+2.17,k.z],[L+.06,.08,1.06],{rotY:along,color:C.frame,skip:['+y','-y','+z','-z']});
  }
@@ -582,21 +595,21 @@ export function clusterLampHeads(fp:WaverleyFurniturePlan):number[]{
  */
 export const WAVERLEY_CLUSTER_POOL={sigma:.85,gain:.55,max:1,tint:0xfff0dc,cell:.5} as const;
 /** The pools' strength (0..max) at world (x, z) from the clusters' globes. */
-export function clusterPoolAt(clusters:readonly Pick<WaverleyCluster,'heads'>[],x:number,z:number):number{
- const P=WAVERLEY_CLUSTER_POOL,k=1/(2*P.sigma*P.sigma),reach2=(4*P.sigma)**2;let e=0;
- for(const c of clusters)for(const [hx,hz]of c.heads){const d2=(x-hx)**2+(z-hz)**2;if(d2<reach2)e+=Math.exp(-d2*k);}
+export function clusterPoolAt(clusters:readonly Pick<WaverleyCluster,'heads'|'sigma'>[],x:number,z:number):number{
+ const P=WAVERLEY_CLUSTER_POOL;let e=0;
+ for(const c of clusters){const sg=c.sigma??P.sigma,k=1/(2*sg*sg),reach2=(4*sg)**2;for(const [hx,hz]of c.heads){const d2=(x-hx)**2+(z-hz)**2;if(d2<reach2)e+=Math.exp(-d2*k);}}
  return Math.min(P.max,e);
 }
 /** Bake the pools into a map over the clusters' extent and add them to `material` (the platform paving) after dark. Returns the map to dispose. */
 export function lightClusterPools(material:THREE.MeshLambertMaterial,clusters:readonly WaverleyCluster[]):THREE.DataTexture|undefined{
  if(!clusters.length)return;
- const P=WAVERLEY_CLUSTER_POOL,pad=4*P.sigma+P.cell,xs=clusters.flatMap(c=>c.heads.map(h=>h[0])),zs=clusters.flatMap(c=>c.heads.map(h=>h[1]));
+ const P=WAVERLEY_CLUSTER_POOL,pad=4*Math.max(P.sigma,...clusters.map(c=>c.sigma??P.sigma))+P.cell,xs=clusters.flatMap(c=>c.heads.map(h=>h[0])),zs=clusters.flatMap(c=>c.heads.map(h=>h[1]));
  const x0=Math.min(...xs)-pad,z0=Math.min(...zs)-pad,nx=Math.ceil((Math.max(...xs)+pad-x0)/P.cell),nz=Math.ceil((Math.max(...zs)+pad-z0)/P.cell);
- const bytes=new Uint8Array(nx*nz*4),k=1/(2*P.sigma*P.sigma),r=Math.ceil(4*P.sigma/P.cell),acc=new Float32Array(nx*nz);
- for(const c of clusters)for(const [hx,hz]of c.heads){
+ const bytes=new Uint8Array(nx*nz*4),acc=new Float32Array(nx*nz);
+ for(const c of clusters){const sg=c.sigma??P.sigma,k=1/(2*sg*sg),r=Math.ceil(4*sg/P.cell);for(const [hx,hz]of c.heads){
   const ci=Math.floor((hx-x0)/P.cell),cj=Math.floor((hz-z0)/P.cell);
   for(let j=Math.max(0,cj-r);j<=Math.min(nz-1,cj+r);j++)for(let i=Math.max(0,ci-r);i<=Math.min(nx-1,ci+r);i++){const dx=x0+(i+.5)*P.cell-hx,dz=z0+(j+.5)*P.cell-hz;acc[j*nx+i]+=Math.exp(-(dx*dx+dz*dz)*k);}
- }
+ }}
  for(let i=0;i<acc.length;i++){const v=Math.round(255*Math.min(P.max,acc[i])/P.max);bytes[i*4]=bytes[i*4+1]=bytes[i*4+2]=v;bytes[i*4+3]=255;}
  const map=new THREE.DataTexture(bytes,nx,nz);map.minFilter=map.magFilter=THREE.LinearFilter;map.needsUpdate=true;
  const rect=new THREE.Vector4(x0,z0,1/(nx*P.cell),1/(nz*P.cell)),tint=new THREE.Color(P.tint);
@@ -717,13 +730,17 @@ totalEmissiveRadiance += (1.0 - uGlobeNight) * bowlGrade * vec3(${WAVERLEY_GLOBE
 /** Pass 3 (w11 platforms p2 score: in wv-footbridge-p11 the tray, x 540-640, y 0-200, a near-uniform off-white strip with no mesh): the
  *  side rails a dark outer edge (`rail`) and a pale top (`railTop`), the wire grid every `mesh` px pale over darker cables, so mesh and
  *  edges read at that distance; the mean about the same (193). ASSUMED, R-wv1-b3. */
-export const WAVERLEY_TRAY_MAP={rail:120,railTop:240,rung:236,gap:130,wire:238,mesh:5,cables:[170,150,182,142,164,188,154,176,160]} as const;
+/** Wave 12 (station baseline 90b121cd, S4: in wv-footbridge-p11, x 540-640, y 0-200, the tray still "a near-blank off-white strip, with
+ *  little mesh"): a coarser, harder grid, wires `wireWidth` px wide every `mesh` px each way (at about a texel a pixel there, 4 px cells
+ *  of cable between 2 px wires), the wires near white and the cables through the holes well darker, so the mesh reads at native size;
+ *  the mean held pale (about 196). ASSUMED, R-wv1-b3. */
+export const WAVERLEY_TRAY_MAP={rail:120,railTop:248,rung:246,wire:250,mesh:6,wireWidth:2,wireAt:3,cables:[128,112,140,118,134,108,124,138,116]} as const;
 let trayMap:THREE.DataTexture|undefined;
 export function trayTexture():THREE.DataTexture{
  if(trayMap)return trayMap;
  const w=32,h=64,d=new Uint8Array(w*h*4),T=WAVERLEY_TRAY_MAP;
  for(let j=0;j<h;j++)for(let i=0;i<w;i++){
-  const q=4*(j*w+i),c=i-3,v=i===0||i===w-1?T.rail:i<3||i>=w-3?T.railTop:j%32<3?T.rung:j%T.mesh===0||c%T.mesh===0?T.wire:c%3===2?T.gap:T.cables[Math.floor(c/3)%T.cables.length];
+  const q=4*(j*w+i),c=i-3,wire=(k:number)=>(k%T.mesh+T.mesh-T.wireAt)%T.mesh<T.wireWidth,v=i===0||i===w-1?T.rail:i<3||i>=w-3?T.railTop:j%32<3?T.rung:wire(j)||wire(c)?T.wire:T.cables[(Math.floor(c/T.mesh)+3*Math.floor(j/T.mesh))%T.cables.length];
   d[q]=d[q+1]=d[q+2]=v;d[q+3]=255;
  }
  const t=new THREE.DataTexture(d,w,h,THREE.RGBAFormat);t.wrapS=THREE.ClampToEdgeWrapping;t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;
@@ -759,7 +776,15 @@ export function boardMaterial():THREE.MeshBasicMaterial{
  *  back under Waverley Bridge until its deck hides their far ends): `under` 8 -> 16 m, so each east end climbs the view to the deck's
  *  shadow, and `length` 60 -> 75 m, so the west ends stay where they were; a canopy whose west end is not west of `bridgeWest` (x) is
  *  wholly under the bridge and is not drawn. ASSUMED, R-wv2-b. */
-export const WAVERLEY_W8_CANOPY={under:16,length:75,bridgeWest:-100,minLength:12,clear:.9,minWidth:2.4,eaves:3.6,rise:1.1,valance:.9,fascia:.12,post:.2,postEvery:6,postClear:1,
+/** Wave 12 (station baseline 90b121cd, S4 item 1, both scorers: in the Mound view, x 260-1150, y 490-580, "short hipped sheds in full sun,
+ *  standing well in front of the bridge"; R-wv2-b's run back under Waverley Bridge in its shadow, their ridges up against the deck's
+ *  soffit): the eaves 3.6 -> 4.4 m and the hips' rise 1.1 -> 1.5 m, so the roofs climb the view to the deck (the ridge at the deck's
+ *  west face 28 px under the girders' foot before, y 493 against 465 on main's capture, MEASURED; 16 px higher after, projected through
+ *  the frozen camera; R-wv2-b about 13 px);
+ *  roof, valance, fascia, ridge and posts darkened from full paint `shadeRamp` m west of the deck's west face (the east end less `under`)
+ *  to `shade` of it there and on under the deck (the deck's shade and the sky it hides, ASSUMED); posts every `postEvery` 6 -> 9 m, so
+ *  the space under each reads as shade, not a row of stalks. ASSUMED, R-wv2-b. */
+export const WAVERLEY_W8_CANOPY={under:16,length:75,bridgeWest:-100,minLength:12,clear:.9,minWidth:2.4,eaves:4.4,rise:1.5,valance:.9,fascia:.12,post:.2,postEvery:9,postClear:1,shade:.55,shadeRamp:6,
  roof:0x6a6e6f,roofUnder:0x5f6260,ridge:0x4f5354,fasciaColor:0xc9c6ba,valanceOut:0x1e6a4c,valanceIn:0x1b3329,postColor:0x24493a,westOf:-85} as const;
 export interface WaverleyCanopy {a:Pt;b:Pt;halfWidth:number}
 /** Where the west-end canopies go (pure): from each platform end west of `westOf` (x) with a ramp (plan.ramps), along the platform's middle
@@ -796,12 +821,16 @@ export function waverleyWestCanopies(plan:Pick<WaverleyStationPlan,'frames'|'ram
 /** Wave 11 (station baseline 50760dd3, S4 item 5: at night the west canopies and platform ends in the Mound view unlit, no pools): a lamp
  *  under each canopy's ridge every `every` m, `inset` m in from each end, as pendant heads for the platform's night pools
  *  (lightClusterPools, its own globe pools: no new light, no new draw, nothing by day). ASSUMED, R-wv2-b. */
-export const WAVERLEY_W11_CANOPY_LAMPS={every:3,inset:1.5} as const;
+/** Wave 12 (station baseline 90b121cd, night, wv-waverley-bridge-mound x 120-1180, y 560-670: "no light pools on the platform ends or
+ *  under the canopies"; at sigma 0.85 m on the ridge line every 3 m the pools were a thin pale line between the posts): a lamp every
+ *  `every` 3 -> 4.5 m, each pooling `sigma` m round it, so a pool covers the canopy's width and spills past its eaves, and the next is
+ *  apart from it (about a third of the peak between two). ASSUMED, R-wv2-b. */
+export const WAVERLEY_W11_CANOPY_LAMPS={every:4.5,inset:1.5,sigma:1.3} as const;
 export function westCanopyLamps(canopies:readonly WaverleyCanopy[]):WaverleyCluster[]{
  const K=WAVERLEY_W11_CANOPY_LAMPS;
  return canopies.map(({a,b})=>{const L=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.round((L-2*K.inset)/K.every)),heads:Pt[]=[];
   for(let k=0;k<=n;k++){const s=K.inset+k*(L-2*K.inset)/n;heads.push([a[0]+(b[0]-a[0])*s/L,a[1]+(b[1]-a[1])*s/L]);}
-  return {x:(a[0]+b[0])/2,z:(a[1]+b[1])/2,rotY:Math.atan2(-(b[1]-a[1]),b[0]-a[0]),ref:'west-canopy',heads};});
+  return {x:(a[0]+b[0])/2,z:(a[1]+b[1])/2,rotY:Math.atan2(-(b[1]-a[1]),b[0]-a[0]),ref:'west-canopy',heads,sigma:K.sigma};});
 }
 /** The canopies (waverleyWestCanopies) into a coloured batch, on the deck at `deck`. */
 /** `soffit`: the undersides and the valances' inner faces, drawn apart so the night can light them (waverley-night.ts); `b` if none. */
@@ -811,21 +840,34 @@ export function westCanopyBatch(b:Batch,canopies:readonly WaverleyCanopy[],deck:
   const L=Math.hypot(e[0]-a[0],e[1]-a[1]),u:Pt=[(e[0]-a[0])/L,(e[1]-a[1])/L],n:Pt=[-u[1],u[0]],y=deck+C.eaves,top=y+C.rise;
   const P=(s:number,t:number,yy:number):V3=>[a[0]+u[0]*s+n[0]*t,yy,a[1]+u[1]*s+n[1]*t];
   const r0=Math.min(h,L/2),r1=L-r0;// the ridge, the hips at 45 degrees in plan
-  const c00=P(0,-h,y),c10=P(L,-h,y),c11=P(L,h,y),c01=P(0,h,y),R0=P(r0,0,top),R1=P(r1,0,top);
-  const roofFaces:V3[][]=[[c00,c10,R1,R0],[c11,c01,R0,R1],[c10,c11,R1],[c01,c00,R0]];
-  for(const f of roofFaces){b.poly(f,undefined,{facing:[0,1,0],color:col(C.roof)});soffit.poly([...f].reverse(),undefined,{facing:[0,-1,0],color:col(C.roofUnder)});}
+  // Wave 12: the shade toward the bridge (WAVERLEY_W8_CANOPY.shadeRamp): full paint out west, `shade` of it from the deck's west face
+  // (`under` m back from the east end) on in; the faces are cut where the ramp starts and ends so the vertex colours carry it.
+  const face=L-C.under,sh=(s:number)=>1-(1-C.shade)*Math.min(1,Math.max(0,(s-(face-C.shadeRamp))/C.shadeRamp));
+  const tint=(hex:number,s:number):Rgb=>{const c=col(hex),k=sh(s);return [c[0]*k,c[1]*k,c[2]*k];};
+  const cuts=[...new Set([0,face-C.shadeRamp,face,L].map(s=>Math.min(L,Math.max(0,s))))].sort((p,q)=>p-q);
+  const pieces=(lo:number,hi:number):[number,number][]=>{const k=[lo,...cuts.filter(s=>s>lo+1e-6&&s<hi-1e-6),hi],out:[number,number][]=[];for(let i=0;i+1<k.length;i++)out.push([k[i]!,k[i+1]!]);return out;};
+  // a strip between two edges that run with s (eaves, valance, fascia, ridge), its colour graded by sh
+  const strip=(lo:number,hi:number,e1:(s:number)=>V3,e2:(s:number)=>V3,hex:number,facing:V3)=>{for(const [s0,s1]of pieces(lo,hi))
+   b.poly([e1(s0),e1(s1),e2(s1),e2(s0)],undefined,{facing,colors:[tint(hex,s0),tint(hex,s1),tint(hex,s1),tint(hex,s0)]});};
+  const c00=P(0,-h,y),c10=P(L,-h,y),c11=P(L,h,y),c01=P(0,h,y),R0=P(r0,0,top),R1=P(r1,0,top),rs=(s:number)=>Math.min(r1,Math.max(r0,s));
+  // The roof: each long slope from its eave to the ridge (a piece's ridge end clamped to the ridge), the hips at the ends.
+  for(const t of [-h,h])for(const [s0,s1]of pieces(0,L)){const q=[P(s0,t,y),P(s1,t,y),P(rs(s1),0,top),P(rs(s0),0,top)],cs=[s0,s1,rs(s1),rs(s0)];
+   const keep=q.map((v,i)=>({v,c:tint(C.roof,cs[i]!)})).filter((v,i,all)=>i===0||Math.hypot(v.v[0]-all[i-1]!.v[0],v.v[1]-all[i-1]!.v[1],v.v[2]-all[i-1]!.v[2])>1e-6);
+   if(keep.length>=3)b.poly(keep.map(k=>k.v),undefined,{facing:[0,1,0],colors:keep.map(k=>k.c)});}
+  b.poly([c10,c11,R1],undefined,{facing:[0,1,0],colors:[tint(C.roof,L),tint(C.roof,L),tint(C.roof,r1)]});b.poly([c01,c00,R0],undefined,{facing:[0,1,0],color:tint(C.roof,0)});
+  for(const f of [[c00,c10,R1,R0],[c11,c01,R0,R1],[c10,c11,R1],[c01,c00,R0]])soffit.poly([...f].reverse(),undefined,{facing:[0,-1,0],color:col(C.roofUnder)});
   // A darker ridge capping, 0.12 m each side of the ridge line, so the hip reads from the Mound.
-  {const k=.12/Math.hypot(h,C.rise),lift=.01;b.poly([P(r0,-h*k,top-C.rise*k+lift),P(r1,-h*k,top-C.rise*k+lift),P(r1,0,top+lift),P(r0,0,top+lift)],undefined,{facing:[0,1,0],color:col(C.ridge)});b.poly([P(r0,0,top+lift),P(r1,0,top+lift),P(r1,h*k,top-C.rise*k+lift),P(r0,h*k,top-C.rise*k+lift)],undefined,{facing:[0,1,0],color:col(C.ridge)});}
-  // The valance round the eaves, both faces.
-  const ring=[c00,c10,c11,c01];
-  for(let i=0;i<4;i++){const p=ring[i],q=ring[(i+1)%4],f:V3[]=[[p[0],y-C.valance,p[2]],[q[0],y-C.valance,q[2]],[q[0],y,q[2]],[p[0],y,p[2]]];
-   const mx=(p[0]+q[0])/2-(a[0]+e[0])/2,mz=(p[2]+q[2])/2-(a[1]+e[1])/2;
-   b.poly(f,undefined,{facing:[mx,0,mz],color:col(C.valanceOut)});soffit.poly([...f].reverse(),undefined,{facing:[-mx,0,-mz],color:col(C.valanceIn)});}
-  // The pale fascia along the valance's top, outside only.
-  for(let i=0;i<4;i++){const p=ring[i],q=ring[(i+1)%4],mx=(p[0]+q[0])/2-(a[0]+e[0])/2,mz=(p[2]+q[2])/2-(a[1]+e[1])/2,o=.01/Math.hypot(mx,mz),lift=(v:V3,yy:number):V3=>[v[0]+mx*o,yy,v[2]+mz*o];
-   b.poly([lift(p,y-C.fascia),lift(q,y-C.fascia),lift(q,y),lift(p,y)],undefined,{facing:[mx,0,mz],color:col(C.fasciaColor)});}
+  {const k=.12/Math.hypot(h,C.rise),lift=.01;for(const sg of [-1,1])strip(r0,r1,s=>P(s,sg*h*k,top-C.rise*k+lift),s=>P(s,0,top+lift),C.ridge,[0,1,0]);}
+  // The valance round the eaves, both faces; the pale fascia along its top, outside only. The long sides graded, the east end in shade.
+  for(const t of [-h,h]){const o=t>0?.01:-.01;
+   strip(0,L,s=>P(s,t,y-C.valance),s=>P(s,t,y),C.valanceOut,[n[0]*t,0,n[1]*t]);
+   strip(0,L,s=>P(s,t+o,y-C.fascia),s=>P(s,t+o,y),C.fasciaColor,[n[0]*t,0,n[1]*t]);
+   const f:V3[]=[P(0,t,y-C.valance),P(L,t,y-C.valance),P(L,t,y),P(0,t,y)];soffit.poly([...f].reverse(),undefined,{facing:[-n[0]*t,0,-n[1]*t],color:col(C.valanceIn)});}
+  for(const [s,sg]of [[0,-1],[L,1]] as [number,number][]){const f:V3[]=[P(s,-h,y-C.valance),P(s,h,y-C.valance),P(s,h,y),P(s,-h,y)],d:V3=[u[0]*sg,0,u[1]*sg];
+   b.poly(f,undefined,{facing:d,color:tint(C.valanceOut,s)});soffit.poly([...f].reverse(),undefined,{facing:[-d[0],0,-d[2]],color:col(C.valanceIn)});
+   b.poly([P(s+.01*sg,-h,y-C.fascia),P(s+.01*sg,h,y-C.fascia),P(s+.01*sg,h,y),P(s+.01*sg,-h,y)],undefined,{facing:d,color:tint(C.fasciaColor,s)});}
   // Posts on the middle line.
   const rotY=Math.atan2(-u[1],u[0]),np=Math.max(1,Math.round((L-C.postEvery)/C.postEvery));
-  for(let k=0;k<=np;k++){const s=C.postEvery/2+k*(L-C.postEvery)/np,p=P(s,0,deck+(C.eaves)/2);if(bridgeCols.some(q=>Math.hypot(q[0]-p[0],q[1]-p[2])<C.postClear))continue;b.box(p,[C.post,C.eaves,C.post],{rotY,color:col(C.postColor),skip:['+y','-y']});}
+  for(let k=0;k<=np;k++){const s=C.postEvery/2+k*(L-C.postEvery)/np,p=P(s,0,deck+(C.eaves)/2);if(bridgeCols.some(q=>Math.hypot(q[0]-p[0],q[1]-p[2])<C.postClear))continue;b.box(p,[C.post,C.eaves,C.post],{rotY,color:tint(C.postColor,s),skip:['+y','-y']});}
  }
 }

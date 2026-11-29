@@ -1036,7 +1036,9 @@ export const WAVERLEY_W8_OPEN_WEST=-50;
 export const WAVERLEY_W8_GUIDE_MESH='waverley-guidance-strip-and-canopy-soffits';
 /** Wave 11: `pass`, m, how far clear of a pedestal's plinth the strip runs where it moves toward the edge to pass one, never nearer the edge
  *  than `passMin` (about a flag's width behind the warning strip). ASSUMED, R-wv1-b2. */
-export const WAVERLEY_W8_GUIDE={band:[2.12,2.42] as const,stripes:5,bandColor:0x6f706c,min:1.15,gap:.06,pass:.12,passMin:1.55,benchRoom:.42,benchStep:.8,tipMitre:2,sample:4} as const;
+/** Wave 12 (station baseline 90b121cd, S3: in wv-platform-5-west, x 650-800, y 440-800, the guidance band "heavier than b2's thin
+ *  set-back strip"): `band` [2.12, 2.42] -> [2.17, 2.37] m from the edge, 0.30 -> 0.20 m wide, on the same middle line. ASSUMED, R-wv1-b2. */
+export const WAVERLEY_W8_GUIDE={band:[2.17,2.37] as const,stripes:5,bandColor:0x6f706c,min:1.15,gap:.06,pass:.12,passMin:1.55,benchRoom:.42,benchStep:.8,tipMitre:2,sample:4} as const;
 export const WAVERLEY_W7_MEMBERS={side:.8,brace:.14,coper:0xbebdb7,guide:[1.3,1.45] as const,guideColor:0x6d6e6b} as const;
 let shaded:Batch|null=null;// the `detail` ironwork batch while it is built: its bars' sides take WAVERLEY_W7_MEMBERS.side (the secondary steel stays all white iron)
 /** ... and at night that glow (light down through the glazing) falls back to paintMaterial's 0x2a2c2e: about the linear ratio of the two (.23-.34 by channel)

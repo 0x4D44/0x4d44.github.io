@@ -64,6 +64,11 @@ export const WAVERLEY_GABLE_FACE={plain:0xe1e0da,out:[.2641,.9645] as const} as 
  *  opening and `ringWidth` m wide (the inner ring 0.45 / 0.6 of that), a keystone `key` [w, h] m, and dentils every `dentil` m in the
  *  cornice. ASSUMED sizes, read off R-wv1-a2 (form only). */
 export const WAVERLEY_W8_ARCADE={pilaster:.36,sill:4.1,course:.14,ring:.16,ringWidth:.14,key:[.22,.32] as const,dentil:.25} as const;
+/** Wave 12 (station baseline 90b121cd, S3: "the flags are a cool blue-grey; b and b2 show a warmer, paler, worn concrete"; they rendered
+ *  about 142,142,137 in wv-platform-5-west, MEASURED, against R-wv1-b's sunlit flags at about 212,212,202 and its shaded ones 173,178,173):
+ *  the flags' mean level 132 -> `base`, and the channel skew (R-6, B+6 before) to `red`, `blue`, so they render paler and a shade warm
+ *  (wave 6's R+5, B-7 rendered tan: this stays inside it). ASSUMED, read off R-wv1-b and R-wv1-b2. */
+export const WAVERLEY_W12_FLAGS={base:150,red:-4,blue:4} as const;
 export const WAVERLEY_W7_PAVING={flagSpread:2,joint:10,blister:['#ada27f','#c0b693','#837a5d'] as const,bed:.03,coperShadow:.21} as const;
 type Ctx=CanvasRenderingContext2D;
 const PAINT:Record<StationTextureName,(g:Ctx,w:number,h:number)=>void>={
@@ -96,11 +101,12 @@ const PAINT:Record<StationTextureName,(g:Ctx,w:number,h:number)=>void>={
   // near neutral, a shade warm (pass 1's R+5 B-7 rendered tan, R-B +30 in wv-platform-5-west, against R-wv1-b2's paving at about
   // 153,155,159 and R-wv1-b's at 141,142,132); joints 2 px (about 2 cm) and only about 16 levels darker, so the long lines
   // read along the platform and the pattern never turns to a grid at distance. A faint grain, no stains.
-  const random=rng(4170),nu=4,nv=12,su=w/nu,sv=h/nv;
-  for(let j=0;j<nv;j++)for(let i=-1;i<nu;i++){const x=i*su+((j%3)*su/3),t=132+Math.round((random()*2-1)*WAVERLEY_W7_PAVING.flagSpread);g.fillStyle=`rgb(${t-6},${t},${t+6})`;g.fillRect(x,j*sv,su,sv);}
+  // Wave 12 (WAVERLEY_W12_FLAGS): paler and a shade warmer.
+  const random=rng(4170),nu=4,nv=12,su=w/nu,sv=h/nv,F=WAVERLEY_W12_FLAGS,tone=(t:number)=>`rgb(${t+F.red},${t},${t+F.blue})`;
+  for(let j=0;j<nv;j++)for(let i=-1;i<nu;i++){const x=i*su+((j%3)*su/3),t=F.base+Math.round((random()*2-1)*WAVERLEY_W7_PAVING.flagSpread);g.fillStyle=tone(t);g.fillRect(x,j*sv,su,sv);}
   for(let k=0;k<1400;k++){const t=random()<.5?0:255;g.fillStyle=`rgba(${t},${t},${t},0.05)`;g.fillRect(random()*w,random()*h,1,1);}
   // Wave 7: the joints WAVERLEY_W7_PAVING.joint levels under the flags' mean (were ~22), the flags +- flagSpread (were 7).
-  const jt=132-WAVERLEY_W7_PAVING.joint;g.strokeStyle=`rgb(${jt-6},${jt},${jt+6})`;g.lineWidth=2;
+  const jt=F.base-WAVERLEY_W7_PAVING.joint;g.strokeStyle=tone(jt);g.lineWidth=2;
   for(let j=0;j<=nv;j++){g.beginPath();g.moveTo(0,j*sv);g.lineTo(w,j*sv);g.stroke();}
   for(let j=0;j<nv;j++)for(let i=0;i<=nu;i++){const x=i*su+((j%3)*su/3);g.beginPath();g.moveTo(x,j*sv);g.lineTo(x,(j+1)*sv);g.stroke();}
  },
