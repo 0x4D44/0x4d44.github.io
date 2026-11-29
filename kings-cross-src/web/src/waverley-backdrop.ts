@@ -68,6 +68,17 @@ export const FAR_REACH=8500,FAR_STEP=200,WORLD_HALF=4500,FAR_FADE=[7900,8800] as
  *  air, so they veil as the plain beyond them (W3 round 2: at 2.5 times the depth they fogged fully, a pale rim
  *  between the city and the plain in wv-overview; round 2 of the city's first pass had them a dark slate band). ASSUMED. */
 export const LAND_AIR={depth:1,cap:.85,shade:.9} as const;
+/** W11 C6 (absolute scorer, 50760dd3: a flat band, sRGB about (147, 175, 205), with a hard top edge against the horizon sky (180, 205, 232)
+ *  across wv-calton-hill-panorama x 840-1030, y 403-420, "the edge of the world"): the plain veiled to LAND_AIR's cap ends at FAR_REACH as a
+ *  step to the sky. From `from` m out (radially, so the camera's far plane in the diagonals is covered too) to FAR_REACH the plain's air
+ *  eases to this one, the fog colour itself (`shade` 1), so its far edge melts into the horizon sky. The cap stays under 1, so at night
+ *  the plain still veils to its dark target (a silhouette, never the city-lit fog). The far hills keep FAR_AIR. ASSUMED. */
+export const HORIZON_AIR={depth:1,cap:.995,shade:1,from:3000} as const;
+/** The plain's air at a radial distance r (m) from the origin: LAND_AIR, eased to HORIZON_AIR from HORIZON_AIR.from to FAR_REACH. */
+export function landAir(r:number):{depth:number;cap:number;shade:number}{
+ const t=Math.min(1,Math.max(0,(r-HORIZON_AIR.from)/(FAR_REACH-HORIZON_AIR.from))),h=t*t*(3-2*t);
+ return {depth:LAND_AIR.depth+(HORIZON_AIR.depth-LAND_AIR.depth)*h,cap:LAND_AIR.cap+(HORIZON_AIR.cap-LAND_AIR.cap)*h,shade:LAND_AIR.shade+(HORIZON_AIR.shade-LAND_AIR.shade)*h};
+}
 /** The far hills sink into the ground as the camera climbs out of the haze layer (the landing view at 400 m sees the flat world's edge, not a horizon). */
 /** Round 3 score: at night the city-lit fog colour is lighter than the night sky's horizon, so the hills and plain veiled towards it read as
  *  a lighter, inverted silhouette. Where the fog colour is dark (its linear luminance under NIGHT_AIR.lum[1], the night; full below
@@ -85,6 +96,10 @@ const GROUND_Y=-.2;
  *  in broad patches against fresh green grass, the crags dark between): the park's gorse in bloom and its grass a cleaner green, so the
  *  hill reads as patches of two clear colours, not one wash. ASSUMED tones (linear vertex colours). */
 export const PARK_COVER={grass:[.24,.34,.11],gorse:[.56,.43,.035]} as const;
+/** W11 C6 (absolute scorer, 50760dd3: Arthur's Seat in wv-calton-hill-d2, x 690-1280, y 300-390, still "a smooth khaki wash"; R-wv3-d2:
+ *  the gorse a saturated yellow-gold in broad patches): the park's air veiled the gold 45% towards the blue-grey fog, to khaki. The gorse
+ *  (the vertices PARK_COVER.gorse paints) takes this air, veiled to a lower cap, so its gold holds against the hazed green between. ASSUMED. */
+export const GORSE_AIR={depth:PARK_AIR.depth,cap:.28,shade:PARK_AIR.shade} as const;
 const COLOURS={grass:PARK_COVER.grass,gorse:PARK_COVER.gorse,crag:CRAG_FACE.face,town:[.3,.28,.26],roof:[.22,.23,.25],skirt:[.13,.135,.14],land:[.12,.13,.12],far:[.22,.32,.13],farGold:[.36,.33,.12],farWood:[.1,.16,.08]} as const;
 /** Smooth value noise in [0, 1) on a `cell` m lattice (the hash at each lattice corner, eased between): broad patches, not per-vertex speckle. */
 const noise=(x:number,z:number,cell:number,k:number):number=>{const fx=x/cell,fz=z/cell,ix=Math.floor(fx),iz=Math.floor(fz),tx=fx-ix,tz=fz-iz,sx=tx*tx*(3-2*tx),sz=tz*tz*(3-2*tz);
@@ -100,6 +115,8 @@ const pip=(x:number,z:number,p:readonly Pt[]):boolean=>{let yes=false;for(let i=
 const inside=(e:Extent,x:number,z:number,m=0)=>x>=e.x0-m&&x<=e.x1+m&&z>=e.z0-m&&z<=e.z1+m;
 
 /** The far hills' height (y, the scene's datum) at a point: the highest of the bumps, GROUND_Y where none rises, its ridge broken by FAR_RELIEF. */
+/** Whether the park's cover at (x, z), height y, is gorse (R-wv3-d2: the lower slopes and the Crags' foot, and broad patches above). */
+export function isGorse(x:number,z:number,y:number):boolean{return y<110&&noise(x,z,120,6)<.5||noise(x,z,160,4)<PARK_RELIEF.gold;}
 export function farHillHeight(x:number,z:number,datumAod:number):number{
  let y=GROUND_Y;for(const h of FAR_HILLS){const [cx,cz]=local(h.at[0],h.at[1]),d2=((x-cx)**2+(z-cz)**2)/(h.r*h.r);if(d2>9)continue;y=Math.max(y,(h.aod-datumAod)*Math.exp(-d2*.9));}
  if(y<=GROUND_Y)return y;
@@ -131,12 +148,12 @@ export function buildWaverleyBackdrop(ground:Pick<Terrain,'heightAt'|'extent'|'d
   // W4 C6: the crag's foot and the steep ground between the bands darken toward it (PARK_RELIEF), so the crags read as bands, not one card
   const rock=Math.min(1,Math.max(0,(slope-PARK_RELIEF.band[0])/(PARK_RELIEF.band[1]-PARK_RELIEF.band[0])))*PARK_RELIEF.bandDark;
   // R-wv3-d2: the gorse (green-gold in May) clothes the lower slopes and the Crags' foot, the grass the upper hill, in broad patches
-  const g=y<110&&noise(x,z,120,6)<.5?COLOURS.gorse:noise(x,z,160,4)<PARK_RELIEF.gold?COLOURS.gorse:COLOURS.grass,k=.82+noise(x,z,90,3)*.3-Math.min(.15,Math.max(0,slope-18)*.012),C=COLOURS.crag;
+  const g=isGorse(x,z,y)?COLOURS.gorse:COLOURS.grass,k=.82+noise(x,z,90,3)*.3-Math.min(.15,Math.max(0,slope-18)*.012),C=COLOURS.crag;
   return [0,1,2].map(i=>g[i]*k*(1-rock)+C[i]*rock);};
  const slopeAt=(x:number,z:number)=>{const dx=(field(x+16,z)-field(x-16,z))/32,dz=(field(x,z+16)-field(x,z-16))/32;return Math.atan(Math.hypot(dx,dz))*180/Math.PI;};
  for(let i=0;i<I.length;i+=3){const v=[I[i],I[i+1],I[i+2]];const cx=v.reduce((s,k)=>s+P[k*3],0)/3,cz=v.reduce((s,k)=>s+P[k*3+2],0)/3;
   if(cx>main.x0&&cx<main.x1&&cz>main.z0&&cz<main.z1)continue;
-  for(const k of v){const x=P[k*3],z=P[k*3+2],y=P[k*3+1],a=slopeAt(x,z);put(x,y,z,cover(x,z,y,a),normal(field,x,z,16),a>38?CRAG_AIR:PARK_AIR);}}
+  for(const k of v){const x=P[k*3],z=P[k*3+2],y=P[k*3+1],a=slopeAt(x,z);put(x,y,z,cover(x,z,y,a),normal(field,x,z,16),a>38?CRAG_AIR:pip(x,z,HOLYROOD_PARK)&&isGorse(x,z,y)?GORSE_AIR:PARK_AIR);}}
  // 2. a skirt round the union of the main extent and the patch: a wall at each outline edge between the ground's edge and the world's flat
  //    plane (y = -0.2), faced both ways. Where the edge lies below the plane (the north edge falls to -22 m) it closes the slot through
  //    which wv-overview saw the sky; where it stands above, it is the ground's cut face. (Round 1's sloping apron lay under the plane and
@@ -159,14 +176,14 @@ export function buildWaverleyBackdrop(ground:Pick<Terrain,'heightAt'|'extent'|'d
  //    to the full (pale) fog colour and ending 4.5 km out, showed as bright sky under a far ridge in wv-calton-hill-panorama (x 825-930).
  const datum=ground.datumAod,fh=(x:number,z:number)=>farHillHeight(x,z,datum);
  const ringGeometry=flatRing(main,FAR_REACH,GROUND_Y,[pe]),rects=ringGeometry.getAttribute('position');
- const mixAir=(t:number)=>({depth:LAND_AIR.depth+(FAR_AIR.depth-LAND_AIR.depth)*t,cap:LAND_AIR.cap+(FAR_AIR.cap-LAND_AIR.cap)*t,shade:LAND_AIR.shade+(FAR_AIR.shade-LAND_AIR.shade)*t});
+ const mixAir=(t:number,L:{depth:number;cap:number;shade:number})=>({depth:L.depth+(FAR_AIR.depth-L.depth)*t,cap:L.cap+(FAR_AIR.cap-L.cap)*t,shade:L.shade+(FAR_AIR.shade-L.shade)*t});
  // a hill's far side settles to the plain from FAR_FADE m out, so nothing of it meets the camera's 9 km far plane
  const landAt=(x:number,z:number)=>{const r=Math.hypot(x,z),fade=1-Math.min(1,Math.max(0,(r-FAR_FADE[0])/(FAR_FADE[1]-FAR_FADE[0]))),y=GROUND_Y+Math.max(0,fh(x,z)-GROUND_Y)*fade*fade*(3-2*fade),t=Math.min(1,(y-GROUND_Y)/40),k=.9+hash(x,z,5)*.2+Math.min(.15,y/2000),L=COLOURS.land;
   // the hill's flank: green or summer gold in broad patches, darker rock where it is steep (FAR_RELIEF)
   const n=y>GROUND_Y+.01?normal(fh,x,z,60):[0,1,0],gold=noise(x,z,700,7)<FAR_RELIEF.gold?1:0;
   const wood=FAR_WOODS.some(w=>{const h=FAR_HILLS.find(q=>q.name===w.name)!,[cx,cz]=local(h.at[0],h.at[1]);return Math.hypot(x-cx,z-cz)<h.r*w.reach;});
   const F=wood?COLOURS.farWood:gold?COLOURS.farGold:COLOURS.far;
-  return {y,c:[0,1,2].map(i=>(L[i]+(F[i]-L[i])*t)*k),n,air:mixAir(t*t*(3-2*t))};};
+  return {y,c:[0,1,2].map(i=>(L[i]+(F[i]-L[i])*t)*k),n,air:mixAir(t*t*(3-2*t),landAir(r))};};
  for(let r=0;r<rects.count;r+=6){const x0=rects.getX(r),z0=rects.getZ(r),x1=rects.getX(r+2),z1=rects.getZ(r+2),nx=Math.max(1,Math.ceil((x1-x0)/FAR_STEP)),nz=Math.max(1,Math.ceil((z1-z0)/FAR_STEP));
   for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){const c:Pt[]=[[x0+(x1-x0)*i/nx,z0+(z1-z0)*j/nz],[x0+(x1-x0)*(i+1)/nx,z0+(z1-z0)*j/nz],[x0+(x1-x0)*(i+1)/nx,z0+(z1-z0)*(j+1)/nz],[x0+(x1-x0)*i/nx,z0+(z1-z0)*(j+1)/nz]];
    const v=c.map(([x,z])=>landAt(x,z));for(const t of [[0,2,1],[0,3,2]])for(const k of t)put(c[k][0],v[k].y,c[k][1],v[k].c,v[k].n,v[k].air,1);}}

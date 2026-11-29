@@ -185,6 +185,23 @@ export function castleAir<M extends THREE.Material>(m:M,kind:'ground'|'fabric'='
 export const CITY_BANDS={slate:.5,tones:[
  {name:'soot',rgb:[.5,.48,.47],share:.22},{name:'grey-brown',rgb:[.86,.81,.75],share:.22},{name:'as-built',rgb:[1.08,1.08,1.08],share:.18},{name:'cleaned',rgb:[1.36,1.27,1.06],share:.38},
 ]} as const;
+/** W11 C4/C5 (absolute scorer, 50760dd3: wv-calton-hill-d2's right-hand blocks, x 650-790, y 395-428, near-black (22, 23, 24) where
+ *  R-wv3-d2 shows pale modern stone; the panorama's dark central mass, x 520-780, y 410-520): a block whose own sandstone and band tone
+ *  are both dark (soot on soot, 0.25 of the city stone) read black, not sooty. A wall's stone-and-band product is lifted to at least
+ *  `floor` in linear luminance, the soot band on plain stone (0.48), so the darkest blocks stay sooty and a third still read dark. ASSUMED. */
+export const STONE_FLOOR={floor:.45} as const;
+const lumOf=(c:readonly number[])=>.2126*c[0]+.7152*c[1]+.0722*c[2];
+/** The band tone `band` lifted so that the block's `stone` times it is at least STONE_FLOOR.floor in luminance (unchanged when it is). */
+export function flooredBand(stone:readonly number[],band:readonly [number,number,number]):readonly [number,number,number]{
+ const l=lumOf([stone[0]*band[0],stone[1]*band[1],stone[2]*band[2]]);if(l>=STONE_FLOOR.floor)return band;const k=STONE_FLOOR.floor/l;return [band[0]*k,band[1]*k,band[2]*k];
+}
+/** W11 C4: the modern offices and the New Waverley (Caltongate) blocks are faced in pale new sandstone and render (R-wv3-d2: the
+ *  buildings beyond the station's east end, right of the roof, pale buff stone and grey glazing; general knowledge: New Waverley built
+ *  2014-23, east of the station between Calton Road and the Canongate). Every OSM building=office except the two station offices (their
+ *  own glazing, EAST/WEST_STATION_OFFICE), and the New Waverley blocks OSM mapped there under building=yes (`ids`), take `rgb` for their
+ *  sandstone and band, one tone over the whole block. ASSUMED tone (a cream sandstone, as built). */
+export const MODERN_STONE={rgb:[1.3,1.24,1.08] as const,ids:['way/1562554297','way/1562554298','way/1562554299','way/1562554300','way/1562554301','way/1562554302','way/1562554303']} as const;
+export const modernBlock=(b:{id:string;tags:Record<string,string|undefined>}):boolean=>(b.tags.building==='office'&&b.id!==EAST_STATION_OFFICE&&b.id!==WEST_STATION_OFFICE)||(MODERN_STONE.ids as readonly string[]).includes(b.id);
 /** Whether a block takes a CITY_BANDS tone: windowed fabric only (not plain: elevated, small or a PLAIN_KINDS kind), not an OSM
  *  building:part, not in the Castle's box. */
 export function cityToned(b:{id:string;outer:readonly Pt[];minHeight:number;tags:Record<string,string|undefined>}):boolean{
@@ -204,8 +221,8 @@ export function frontageRunOf(ring:readonly Pt[]):number[]{
 }
 /** Recolour the wall vertices of one block from vertex `from` on: each vertex by the run of the outline edge it stands on (the nearest edge
  *  facing its way), its block tone `band` swapped for that run's. */
-function frontageRuns(batch:Batch,from:number,id:string,ring:readonly Pt[],band:readonly [number,number,number]):void{
- const runs=frontageRunOf(ring),tones=runs.map(r=>cityBandTone(`${id}#${r}`)),done=new Set<number>(),P=batch.positions;
+function frontageRuns(batch:Batch,from:number,id:string,ring:readonly Pt[],band:readonly [number,number,number],stone:readonly number[]):void{
+ const runs=frontageRunOf(ring),tones=runs.map(r=>flooredBand(stone,cityBandTone(`${id}#${r}`))),done=new Set<number>(),P=batch.positions;
  // by triangle: a wall quad's centroid lies inside one edge's span (its corners sit on two edges at once); its vertices are its own,
  // each recoloured once (a quad's second triangle has one vertex of its own)
  for(let t=0;t<batch.indices.length;t+=3){const v=[batch.indices[t],batch.indices[t+1],batch.indices[t+2]];if(v.some(k=>k<from)||v.every(k=>done.has(k)))continue;
@@ -311,8 +328,10 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
   let area=0;{const r=b.outer;for(let i=0;i<r.length;i++){const p=r[i],q=r[(i+1)%r.length];area+=p[0]*q[1]-q[0]*p[1];}area=Math.abs(area)/2;}
   const plain=b.minHeight>0||area<PLAIN_AREA||PLAIN_KINDS.has(b.tags.building??b.tags['building:part']??'');
   // W5 C5: the block's own tone (CITY_BANDS), whole (cityToned)
-  const band=cityBandTone(b.id,!style&&cityToned(b)),bs=band.map(v=>1+(v-1)*CITY_BANDS.slate);
-  const color:Rgb=stone?[blockColor[0]*stone[0]*tone[0]*lift*band[0],blockColor[1]*stone[1]*tone[1]*lift*band[1],blockColor[2]*stone[2]*tone[2]*lift*band[2]]:blockColor;
+  const band0=cityBandTone(b.id,!style&&cityToned(b)),bs=band0.map(v=>1+(v-1)*CITY_BANDS.slate);
+  // W11: the wall's stone and band lifted to STONE_FLOOR, or a modern block's pale stone (MODERN_STONE)
+  const modern=!!stone&&modernBlock(b),band=stone?flooredBand(stone,band0):band0,sb:readonly number[]=stone?(modern?MODERN_STONE.rgb:[stone[0]*band[0],stone[1]*band[1],stone[2]*band[2]]):[1,1,1];
+  const color:Rgb=stone?[blockColor[0]*sb[0]*tone[0]*lift,blockColor[1]*sb[1]*tone[1]*lift,blockColor[2]*sb[2]*tone[2]*lift]:blockColor;
   const slates:Rgb=castle?[roofColor[0]*CASTLE_TONE.roof[0],roofColor[1]*CASTLE_TONE.roof[1],roofColor[2]*CASTLE_TONE.roof[2]]:[roofColor[0]*bs[0],roofColor[1]*bs[1],roofColor[2]*bs[2]];
   // One foundation plane, ASSUMED 0.15m rendering sink. Elevated OSM parts keep their real
   // min_height void; terrain never pulls individual wall corners into shards.
@@ -322,7 +341,7 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
   if(party)party.cull(wallBatch,partyFrom,b.id);
   // W8 C5: the block's own window rhythm (FACADE_RHYTHM), its bay width and storey height, the grid shifted along the wall
   if(!style&&!plain){const r=facadeRhythm(b.id,oldTown);for(let i=wallFrom/3*2;i<buildings.uvs.length;i+=2){buildings.uvs[i]=buildings.uvs[i]*r.u+r.shift;buildings.uvs[i+1]*=r.v;}}
-  if(!style&&!plain&&cityToned(b)&&area>=FRONTAGE_RUNS.area)frontageRuns(buildings,wallFrom/3,b.id,b.outer,band); // the mapped outline: a crease never starts a run
+  if(!style&&!plain&&!modern&&cityToned(b)&&area>=FRONTAGE_RUNS.area)frontageRuns(buildings,wallFrom/3,b.id,b.outer,band,stone!); // the mapped outline: a crease never starts a run
   if(!style&&!plain){
    const phase=cityBlockHash(b.id)*0.61803398875, seed=phase-Math.floor(phase);
    const windowProfile=b.id===EAST_STATION_OFFICE?2:Number(b.id===WEST_STATION_OFFICE);

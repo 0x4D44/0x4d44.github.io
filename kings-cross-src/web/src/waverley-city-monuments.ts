@@ -34,7 +34,9 @@ export const NATIONAL_COLUMNS=['way/465938541','way/465938545','way/465938548','
  *  than `slender` (height over base diameter: Greek Doric stands about 5.5; OSM's 1.5-2.1 m2 footprints draw 6.5-7). ASSUMED. */
 /** Wave 7 (city baseline, C4 2nd gap: the National Monument still "a thin pergola" from wv-calton-hill-d2): `slender` 5.5 to 4.6, the
  *  stouter end of Greek Doric (the Parthenon's stand about 5.5, the earlier temples' 4 to 5), so the column front reads at 600 m. ASSUMED. */
-export const NATIONAL_FORM={architrave:'way/465938578',frieze:1.4,cornice:.5,proud:.35,slender:4.6,steps:3,stepH:.5,stepW:.7} as const;
+/** W11 C4 (absolute scorer, 50760dd3: still "a thin pergola" in wv-calton-hill-d2, x 70-137, y 264-275, where only the columns' tops
+ *  clear the hill): `slender` 4.6 to 4.2, still inside Greek Doric's 4-5.5, so each shaft reads a pixel wider against the sky. ASSUMED. */
+export const NATIONAL_FORM={architrave:'way/465938578',frieze:1.4,cornice:.5,proud:.35,slender:4.2,steps:3,stepH:.5,stepW:.7} as const;
 /** The Political Martyrs' Monument (OSM way/239888879, man_made=obelisk, height 27, a 2 m pyramidal top), Old Calton Burial Ground. */
 export const OBELISK={id:'way/239888879',height:27,cap:2} as const;
 /** ASSUMED obelisk proportions off R-wv3-d2: a pedestal on the full OSM footprint to 4.5 m, a cornice 0.4 m proud, the shaft from 0.72 to
