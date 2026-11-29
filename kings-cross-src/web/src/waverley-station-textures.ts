@@ -44,6 +44,12 @@ export type StationTextureName=keyof typeof WAVERLEY_STATION_TEXTURES;
  *  toward R-wv1-b/b3's bright glass. Pass 4 (the w7 p1 blind score, S2 d: "milky and flat; b3 is bright with strong glass/bar
  *  contrast"): the panes keep `sky` x the tint's blue (a sky cast through the glass, against the neutral white bars), and each bar has a
  *  thin shaded edge, `edge` of the tint, on its far side (b3's bars are drawn by their shadow lines). ASSUMED values, set against those photos in wv-platform-5-west and wv-roof-underside. */
+/** Wave 13 roof B (station baseline 30f13284, both scorers, S2: "the deck is a sparse thin white grid on large panes; b3 shows dense
+ *  parallel glazing bars and purlins, layered and slightly weathered"): the glazing map gains a thinner bar (`barWidth` m, `bar` x the
+ *  tint) half way between each two of wave 7's, so a bar every 0.3 m across the slope and a transom every 0.6 m up it, each with its
+ *  shadow line; each pane `paneSpread` either side of its tone, and a grey grime (`grime`, sRGB) drifting `drift` m up from the foot of
+ *  every transom at `grimeAlpha`. ASSUMED, read off R-wv1-b3. Map only: no shader text and no triangles. */
+export const WAVERLEY_W13_DECK={barWidth:.025,bar:1.06,paneSpread:.05,drift:.12,grime:'96,98,96',grimeAlpha:.22} as const;
 export const WAVERLEY_W7_GLAZING={pane:.95,bar:1.108,lattice:1.08,barWidth:.05,transomWidth:.04,latticeWidth:.07,gain:2.8,sky:1.08,edge:.62} as const;
 /** Wave 7, S3 (station baseline 8965d8d0): the flags near uniform in tone with faint joints (item 1, R-wv1-b2: "not a patchwork"), a
  *  muted ochre warning strip (item 2: b2's is ~198,189,171 against the model's saturated 205,184,93), and the face's coursing holding at
@@ -248,6 +254,14 @@ const PAINT:Record<StationTextureName,(g:Ctx,w:number,h:number)=>void>={
   g.fillStyle=tint(W7.edge);
   for(let k=0;k<4;k++)g.fillRect(0,Math.round(k*h/4)+bar,w,2);
   for(let k=0;k<2;k++)g.fillRect(Math.round(k*w/2)+tr,0,2,h);
+  // Wave 13 roof B (WAVERLEY_W13_DECK): a thinner bar between each two, a transom between each two, each with its shadow line, and a
+  // little grime: each pane a shade of its own and a grey drift along the foot of every transom (u up the slope: the downhill side).
+  const D=WAVERLEY_W13_DECK,random=rng(1313),thin=Math.max(2,Math.round(D.barWidth*mv)),thinTr=Math.max(2,Math.round(D.barWidth*mu));
+  for(let k=0;k<4;k++){const y=Math.round((k+.5)*h/4);g.fillStyle=tint(D.bar);g.fillRect(0,y,w,thin);g.fillStyle=tint(W7.edge);g.fillRect(0,y+thin,w,1);}
+  for(let k=0;k<2;k++){const x=Math.round((k+.5)*w/2);g.fillStyle=tint(D.bar);g.fillRect(x,0,thinTr,h);g.fillStyle=tint(W7.edge);g.fillRect(x+thinTr,0,1,h);}
+  for(let i=0;i<4;i++)for(let j=0;j<8;j++){const t=(random()*2-1)*D.paneSpread;g.fillStyle=t<0?`rgba(70,74,78,${-t})`:`rgba(255,255,255,${t})`;g.fillRect(i*w/4,j*h/8,w/4,h/8);}
+  for(let i=0;i<4;i++){const x=Math.round(i*w/4),grime=g.createLinearGradient(x,0,x+D.drift*mu,0);grime.addColorStop(0,`rgba(${D.grime},${D.grimeAlpha})`);grime.addColorStop(1,`rgba(${D.grime},0)`);
+   g.fillStyle=grime;g.fillRect(x,0,D.drift*mu,h);}
  },
 };
 const cache=new Map<StationTextureName,THREE.CanvasTexture|null>();

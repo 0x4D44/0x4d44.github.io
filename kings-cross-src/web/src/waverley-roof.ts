@@ -55,7 +55,9 @@ export const WAVERLEY_ROOF_STRIP_LIFT=.03;
  *  white steel mesh): `perSlope` - 1 purlins up each slope, evenly between gutter and ridge, w x h (m), their tops `gap` under the glazing
  *  (enough that the uphill corner of a level purlin stays under the slope); purlins and rails stop `edge` short of any edge. Thin, as
  *  R-wv1-b3's light secondary members are: at 0.1 x 0.2 m they read as heavy pale bars from wv-waverley-bridge-east (round 2). ASSUMED sizes and count, read off R-wv1-b3; no published figure. */
-export const WAVERLEY_ROOF_PURLINS={perSlope:4,width:.06,depth:.12,gap:.05,edge:.6,
+// Wave 13 roof B (station baseline 30f13284, both scorers, S2: "above the girders the deck is a sparse thin white grid on large panes; b3
+// shows dense parallel glazing bars and purlins, layered"): five purlins a slope, a metre apart (were three, 1.5 m). ASSUMED, R-wv1-b3.
+export const WAVERLEY_ROOF_PURLINS={perSlope:6,width:.06,depth:.12,gap:.05,edge:.6,
  /** Wave 9: how far short of the ruled gable edge a purlin ending there stops (inside the gable screen, its corner kept off the outline). */
  gableEnd:.05} as const;
 /** On top of the roof (R-wv1-a: rails and gantries in the furrows): a handrail each side of every gutter walkway, `inset` in from the band's
@@ -714,8 +716,14 @@ export function addArcadeInnerFill(material:THREE.MeshLambertMaterial):void{
  *  in the head, the round top of each opening, and the springing course and cornice bands are lifted (`course`): each bay reads as a short
  *  dark round head under pale bands, not a tall stripe. The map's own texels and mips throughout (no extra sample, so no new aliasing);
  *  the near bays and the face toward the station are untouched. No geometry. ASSUMED tones and depth (R-wv1-a2, form only). */
-export const WAVERLEY_W13_ARCADE_FAR={far:[.12,.22] as const,height:8.4,sill:4.1,deep:5.7,stone:[.485,.423,.291] as const,recess:.9,
- course:1.12,courses:[[6.3,6.44],[7.6,8.05]] as const} as const;
+// Wave 13 roof B (w13 roof p1 score, S1 still open: "at native size the heads still do not read as round arches ... short dark slots; a2
+// has dark semicircular voids at least 3-4 px across under the springing band"; MEASURED on main 1f115247, x 425-470, y 440-467: the voids
+// 75-90 L, 1-2 px, beside 145-215 stone): the dark from `deep` 5.0 m (was 5.7) to the head's crown at `top` (7.35 m: springing 6.3 m +
+// the 1.05 m radius), so each void is about as tall as it is wide, a round-headed opening, and darkened to `head` x the map where the
+// texel is the recess (`voidLuma` .. `stoneLuma`, linear luminance: the painted recess #7f735c is ~.18, the stone #b9ad93 ~.42), and
+// the springing course and cornice lifted on the stone only, so the pale band no longer crosses the void. ASSUMED tones (a2, form only).
+export const WAVERLEY_W13_ARCADE_FAR={far:[.12,.22] as const,height:8.4,sill:4.1,deep:5,top:7.35,stone:[.485,.423,.291] as const,recess:.9,
+ head:.5,voidLuma:.22,stoneLuma:.34,course:1.12,courses:[[6.3,6.44],[7.6,8.05]] as const} as const;
 export function addArcadeFarHeads(material:THREE.MeshLambertMaterial):void{
  const before=material.onBeforeCompile,key=material.customProgramCacheKey(),A=WAVERLEY_W13_ARCADE_FAR,F=WAVERLEY_GABLE_FACE,f=(x:number)=>x.toFixed(4);
  material.onBeforeCompile=(shader,renderer)=>{before.call(material,shader,renderer);
@@ -726,8 +734,11 @@ export function addArcadeFarHeads(material:THREE.MeshLambertMaterial):void{
   vec3 arcadeFarN = ( vec4( normal, 0.0 ) * viewMatrix ).xyz;
   float arcadeFar = step( 0.0, arcadeFarN.x*${f(F.out[0])}+arcadeFarN.z*${f(F.out[1])} )*smoothstep( ${f(A.far[0])}, ${f(A.far[1])}, fwidth( vMapUv.x ) );
   float farY = vMapUv.y*${f(A.height)};
-  vec3 farLifted = farY > ${f(A.sill)} && farY < ${f(A.deep)} ? max( diffuseColor.rgb, vec3( ${A.stone.map(v=>f(v*A.recess)).join(', ')} ) ) : diffuseColor.rgb;
-  farLifted *= ${A.courses.map(([a,b])=>`( farY > ${f(a)} && farY < ${f(b)} ? ${f(A.course)} : 1.0 )`).join('*')};
+  // w13 roof B: how much of the texel is the recess (1) rather than the stone (0)
+  float farVoid = 1.0-smoothstep( ${f(A.voidLuma)}, ${f(A.stoneLuma)}, dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ) );
+  vec3 farLifted = farY > ${f(A.sill)} && farY < ${f(A.deep)} ? max( diffuseColor.rgb, vec3( ${A.stone.map(v=>f(v*A.recess)).join(', ')} ) )
+    : diffuseColor.rgb*( farY >= ${f(A.deep)} && farY < ${f(A.top)} ? mix( 1.0, ${f(A.head)}, farVoid ) : 1.0 );
+  farLifted *= mix( ${A.courses.map(([a,b])=>`( farY > ${f(a)} && farY < ${f(b)} ? ${f(A.course)} : 1.0 )`).join('*')}, 1.0, farVoid );
   diffuseColor.rgb = mix( diffuseColor.rgb, farLifted, arcadeFar );
 }
 #endif

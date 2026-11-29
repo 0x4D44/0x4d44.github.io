@@ -405,7 +405,10 @@ export function latticeGirder(batch:Batch,a:Pt,b:Pt,top:number,depth:number,colo
  // Wave 12 (WAVERLEY_W12_RIVETS): the chords' u counts panels (n along the chord), so their rivet groups sit on the panel points.
  bar(batch,p(0,yt),p(1,yt),S.chordWidth,S.chordDepth,color,[],'rivet',n);bar(batch,p(0,yb),p(1,yb),S.chordWidth,S.chordDepth,color,[],'rivet',n);
  // The flats are thin plates: their two broad faces only (their 0.08 m edges are left out, which halves the lattice's triangles).
- for(let i=0;i<n;i++){const s0=i/n,s1=(i+1)/n;bar(batch,p(s0,yo),p(s1,yi),S.latticeWidth,S.latticeDepth,color,['up','down'],'flat');bar(batch,p(s0,yi),p(s1,yo),S.latticeWidth*.8,S.latticeDepth,color,['up','down'],'flat');}
+ // Wave 13 roof B (WAVERLEY_W11_WEB_RIVETS): a flat's u counts whole metres end to end (its length rounded, at least 1), so its rivet groups
+ // fall on its two ends, the gussets.
+ const flatU=Math.max(1,Math.round(Math.hypot(len/n,yi-yo)));
+ for(let i=0;i<n;i++){const s0=i/n,s1=(i+1)/n;bar(batch,p(s0,yo),p(s1,yi),S.latticeWidth,S.latticeDepth,color,['up','down'],'flat',flatU);bar(batch,p(s0,yi),p(s1,yo),S.latticeWidth*.8,S.latticeDepth,color,['up','down'],'flat',flatU);}
  // (The second set is narrower, so where the two cross no faces share a plane.)
  const rotY=Math.atan2(-(b[1]-a[1]),b[0]-a[0]);
  for(let i=1;i<n;i++){const c=p(i/n,(yi+yo)/2);batch.box(c,[S.latticeDepth,yi-yo,S.latticeWidth*.9],{rotY,color,skip:['+y','-y','+x','-x']});}
@@ -976,7 +979,16 @@ export const WAVERLEY_W12_PALE_GABLES:readonly (readonly [Pt,Pt])[]=[[[-61.9,47.
  *  Whether the real ends are so clad is ASSUMED from a2 and a3 (form only: a3 shows the south roof's gables facing across the slot).
  *  No new triangles: the same screens in the pale batch. */
 export const WAVERLEY_W13_PALE_GABLES:readonly (readonly [Pt,Pt])[]=[[[8.9,-33.6],[-77.3,-9.5]],[[-48.2,31.5],[-64.972,36.236]]];
-export const WAVERLEY_W12_RIVETS={pitch:.06,dot:.015,lit:.35,group:.22} as const;
+// Wave 13 roof B (station baseline 30f13284, s2 scorer, S2 item 2, still open after the w13 roof pass: "in wv-roof-underside, x 700-1000,
+// y 20-200, the rivets are spread thinly; R-wv1-b3 shows dark rivet heads clustered on the gussets"; MEASURED on main 1f115247: dotted rows
+// run the whole length of every lattice flat and over 44% of each chord panel): the groups held to the gusset, `group` 0.22 -> 0.12 of a
+// panel each side of its point, the heads closer (`pitch` 0.06 -> 0.04 m, 25 to a panel, so every gusset group falls the same) and darker (`lit` 0.35 -> 0.22), with a third row down the
+// chords' undersides and a second down their webs (WAVERLEY_W13_GUSSET_ROWS), and the flats' rows only at their two ends (their u counts
+// whole metres from end to end, latticeGirder). ASSUMED, R-wv1-b3. Shader and UV only, no triangles.
+export const WAVERLEY_W12_RIVETS={pitch:.04,dot:.015,lit:.22,group:.12} as const;
+/** Wave 13 roof B: the extra rows inside each gusset group: across the chord's underside (fraction of its width) and down its web (fraction
+ *  of its depth, above the flange line's row). ASSUMED. */
+export const WAVERLEY_W13_GUSSET_ROWS={flange:.5,web:.34} as const;
 export const WAVERLEY_W10_RIVETS={dot:WAVERLEY_W12_RIVETS.dot,lit:WAVERLEY_W12_RIVETS.lit,fade:[.03,.07] as const} as const;
 /** Wave 11, S2 item 2 (station baseline 50760dd3: "rivets show only as small dots on the chords, none on the webs"; R-wv1-b3 shows dotted
  *  rows down the lattice flats too): each lattice girder's flats (the diagonals, latticeGirder) carry UV class `cls` on their broad faces,
@@ -986,7 +998,8 @@ export const WAVERLEY_W10_RIVETS={dot:WAVERLEY_W12_RIVETS.dot,lit:WAVERLEY_W12_R
  *  larger, brighter heads. Fix (p2 score, defect 1: those read as pale beads, and at night as a string of pearls brighter than the
  *  steel; R-wv1-b3's are small dense dots darker than the member, shadowed heads): small, close heads at `lit` < 1, darker than the
  *  member by day and night alike (a multiple of the paint, so they follow its light). Shader only, no triangles. ASSUMED, R-wv1-b3. */
-export const WAVERLEY_W11_WEB_RIVETS={cls:10,width:.08,pitch:.15,dot:.017,lit:.55} as const;
+// Wave 13 roof B (WAVERLEY_W12_RIVETS above): the flats' heads only at their ends (`group` round whole u), closer and darker, as the chords'.
+export const WAVERLEY_W11_WEB_RIVETS={cls:10,width:.08,pitch:.04,dot:.017,lit:.3,group:true} as const;
 export const WAVERLEY_W8_BRACE={drop:.62} as const;
 /** Wave 10, S2 item 2: the second, lower brace layer (structureBatches): `split` panels across each slope's braced run, one diagonal each, alternating into diamonds, `drop` m
  *  under the glazing (square to the slope; under the first layer's 0.62 m with a gap that reads as depth, and over the ties at 7.6 m
@@ -1020,19 +1033,19 @@ if (vIronUv.y > 1.5) {
     float ironTop = smoothstep(${f(1-U.flangeTop)}-ironW,${f(1-U.flangeTop)}+ironW,ironF);
     float ironShadow = smoothstep(${f(1-U.flangeTop-U.shadowBand)}-ironW,${f(1-U.flangeTop-U.shadowBand)}+ironW,ironF)*(1.0-ironTop);
     ironK = mix(mix(${f(U.webTone)},${f(U.flangeLit)},ironBot),${f(U.topTone)},ironTop)*(1.0-${f(1-U.shadowTone)}*ironShadow);
-    float webAcross = abs(ironF-${f(U.flangeBottom/2)})*${f(U.rivetWidth)};
+    float webAcross = min(abs(ironF-${f(U.flangeBottom/2)}),abs(ironF-${f(WAVERLEY_W13_GUSSET_ROWS.web)}))*${f(U.rivetWidth)}; // w13 roof B: a second row in the gusset
     ${rivet('webAcross','webRivetK')}
     ironK *= webRivetK; // wave 10: the web's rivet row
   } else if (ironCls < ${f(U.flange+.5)}) {
     ironK = 1.0-${f(1-U.arrisTone)}*(1.0-smoothstep(${f(U.arris)}-ironW,${f(U.arris)}+ironW,min(ironF,1.0-ironF)));
   } else if (ironCls > ${f(U.rivet-.5)} && ironCls < ${f(U.rivet+.5)}) {
-    float rivetAcross = min(abs(ironF-${f(U.rivetRows[0])}),abs(ironF-${f(U.rivetRows[1])}))*${f(U.rivetWidth)};
+    float rivetAcross = min(min(abs(ironF-${f(U.rivetRows[0])}),abs(ironF-${f(U.rivetRows[1])})),abs(ironF-${f(WAVERLEY_W13_GUSSET_ROWS.flange)}))*${f(U.rivetWidth)}; // w13 roof B: a third row
     ${rivet('rivetAcross','rivetK')}
     ironK = rivetK*(1.0-${f(1-U.arrisTone)}*(1.0-smoothstep(${f(U.arris)}-ironW,${f(U.arris)}+ironW,min(ironF,1.0-ironF))));
   } else if (ironCls > ${f(WAVERLEY_W11_WEB_RIVETS.cls-.5)}) {
     // wave 11 (WAVERLEY_W11_WEB_RIVETS): a lattice flat's face, one rivet row down its middle
     float flatAcross = abs(ironF-0.5)*${f(WAVERLEY_W11_WEB_RIVETS.width)};
-    ${rivet('flatAcross','flatRivetK',WAVERLEY_W11_WEB_RIVETS.pitch,WAVERLEY_W11_WEB_RIVETS.dot,WAVERLEY_W11_WEB_RIVETS.lit,false)}
+    ${rivet('flatAcross','flatRivetK',WAVERLEY_W11_WEB_RIVETS.pitch,WAVERLEY_W11_WEB_RIVETS.dot,WAVERLEY_W11_WEB_RIVETS.lit,WAVERLEY_W11_WEB_RIVETS.group)}
     ironK = flatRivetK;
   } else if (ironCls > ${f(U.angle-.5)}) {
     float legLit = 1.0-smoothstep(${f(U.legEdge)}-ironW,${f(U.legEdge)}+ironW,ironF);

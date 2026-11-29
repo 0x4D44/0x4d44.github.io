@@ -220,6 +220,15 @@ export const WAVERLEY_ROOF_POOL_WHITE = [1, .8, .52] as const;
  *  only feeds the night program; the day shader is untouched. ASSUMED lengths and cut (the concourse light reaches the glazing to the
  *  roof's ends; no source places it). Pass 2 (p1 capture: at a cut of 0.6 the held upper slope read 49-56 sRGB, under the 60-80 asked): 0.75. */
 export const WAVERLEY_ROOF_BAY_HOLD = { cut: .75, tail: 20, feather: 6 } as const;
+/** Wave 13 roof B (w13 roof p1 score, S1 night, still open: in wv-roof-from-north-bridge the lower band at x 930-1280, y 545-600 falls
+ *  from ~95 to ~49; "hold it near 85-90 to the right edge"). MEASURED on main 1f115247's capture and by projecting the frozen camera:
+ *  there North Bridge's own west parapet (x ~121.5, height ~15.5) crosses the band, and under it the slope shows only its lower half,
+ *  from about x 104 down to the gutter at x 108, where the map falls across the bay from 213 over the pendant row (x 102, under the ridge)
+ *  to 142, 55 and 44 (rendered 70 to 43 sRGB); the upper half by the ridge reads ~95. So each slope glowed only near its ridge. Across
+ *  the bay (world x, square to the ridges), every cell under the roof takes at least `level` of the brightest cell within `reach` m
+ *  (half the 12 m pitch, so ridge to gutter on both sides), from the map before this step, so nothing cascades from bay to bay and a bay
+ *  with no lamp row stays dark. Night program's map only. ASSUMED level (rendered about 85-90 sRGB where the ridge reads ~100). */
+export const WAVERLEY_ROOF_BAY_ACROSS = { reach: 6, level: .85 } as const;
 const inRing = (x: number, z: number, r: readonly (readonly [number, number])[]) => {
   let yes = false;
   for (let i = 0, j = r.length-1; i < r.length; j = i++) if ((r[i]![1] > z) !== (r[j]![1] > z) && x < (r[j]![0]-r[i]![0])*(z-r[i]![1])/(r[j]![1]-r[i]![1])+r[i]![0]) yes = !yes;
@@ -273,6 +282,16 @@ function roofLightMap(heads: readonly number[], footprint?: RoofFootprint) {
         const k = d <= hold.tail ? 1 : 1-(d-hold.tail)/hold.feather, i = z*width+x;
         if (underRoof(x,z)) cells[i] = Math.max(cells[i]!,Math.round(held*k));
       }
+    }
+  }
+  // Wave 13 roof B (WAVERLEY_ROOF_BAY_ACROSS): each slope lit from its ridge's row down to the gutter, under the roof only.
+  if (footprint) {
+    const across = WAVERLEY_ROOF_BAY_ACROSS, before = cells.slice();
+    for (let z = 0; z < depth; z++) for (let x = 0; x < width; x++) {
+      let near = 0;
+      for (let d = -across.reach; d <= across.reach; d++) if (x+d >= 0 && x+d < width) near = Math.max(near,before[z*width+x+d]!);
+      const lifted = Math.round(across.level*near), i = z*width+x;
+      if (lifted > cells[i]! && underRoof(x,z)) cells[i] = lifted;
     }
   }
   const map = new THREE.DataTexture(cells,width,depth,THREE.RedFormat);
