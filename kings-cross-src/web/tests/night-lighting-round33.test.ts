@@ -94,9 +94,10 @@ test('Waverley night programs restore the original day materials and KX and Pert
     '3b5095bbe90dd8c8b35f7010fb3ecabc553bd1fede29d7f4b409ac2583354ede',
     // re-pinned W3 city round 2: the city walls, ashlar, slates and monuments' daylight programs gain CASTLE_AIR (waverley-city.ts castleAir, the Castle box's fog depth x0.35)
     // re-pinned W4 city: castleAir's 'fabric' kind adds the distance haze grade (waverley-city-ground.ts CITY_HAZE) to the walls', ashlar's, slates' and monuments' daylight programs
-    '68d84eb34a597909297b6046f04d0d7bf66dc2ffcab6bca5feb8e1bff46df514',
+    // re-pinned W5 city: the walls' and slates' daylight programs gain the per-house stone tone (waverley-city.ts cityBands, CITY_BANDS)
+    '2127f6f674b4e9caec7f97fe0bc8c334f370a37b2f5bbaaf5385a7ddcb87c97a',
     '4cbefc9ea46088496e2d5f19b07226ae4af256c04a0a408dd8bb53fe3425e8a3',
-    '4cbefc9ea46088496e2d5f19b07226ae4af256c04a0a408dd8bb53fe3425e8a3',
+    'b0bb408ebe616336c8b22b164e97cce4a758cdbd6e438f453fc872c02fa9accc',
     '4cbefc9ea46088496e2d5f19b07226ae4af256c04a0a408dd8bb53fe3425e8a3',
   ]);
   glow.setLevel(1);
