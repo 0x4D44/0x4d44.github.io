@@ -65,11 +65,12 @@ export const BALMORAL_LEVELS={
 // (MEASURED by projecting the built frame), and the published 58 m top with a lantern and finial over the bell (HES; waverley-frontage
 // tests) leaves the bell no room above that line
 /** Wave 9 (F2 dial, the frontage baseline 06b3b692: the Mound-facing dial, x 128-140 y 85-97 of wv-waverley-bridge-mound, read (59,53,50),
- *  as dark as the shaded stone round it, while the sunlit one read (216,214,205); R-wv2-b shows both pale). Cause: that dial faces west,
- *  away from the frozen noon sun, and the plain Lambert disc there takes only the sky fill, which at that face is so low that the haze
- *  floor sets both the white dial and the stone to the same tone (MEASURED: equal medians). Real dials are opal glass and read pale in
- *  shade. Fix: the dial material's emissive is this fraction of its own colour, a floor that leaves the sunlit dial near white (ASSUMED
- *  value: with the day exposure 1.25 it lifts the shaded dial to a pale cream). */
+ *  the shaded stone's tone, while the sunlit one read (216,214,205); R-wv2-b shows both pale). Cause (MEASURED): that dial lost the depth
+ *  test to the wall it stands 0.06 m proud of. The frozen camera's near plane is 0.1 m, so 430 m out a 24-bit depth step is about 0.11 m
+ *  and the wall, drawn first at an equal or nearer quantised depth, won; the hands, pulled forward by their polygon offset, still drew.
+ *  Fix: the dial material takes a polygon offset (BALMORAL_DIAL_OFFSET units, under the hands' -4, so they stay over it). And as an opal
+ *  dial reads pale in shade, its emissive is this fraction of its own colour, a floor that leaves the sunlit dial near white (ASSUMED). */
+export const BALMORAL_DIAL_OFFSET=-2;
 export const BALMORAL_DIAL_SKY=.38;
 // stone: warmer and pinker than the first cut (R-wv2-a2: about (153,135,118) in daylight); sooted masses darker, dressings lighter (ASSUMED)
 // wave 4 (F6): a buff-honey sandstone, less pink and less saturated than the first cut, with lighter dressings and the soot in the
@@ -138,7 +139,7 @@ export function balmoralWeathering():string{
  wF = wF*wF*(3.0-2.0*wF);
  float wPatch = mix(mix(fract(sin(dot(wI,vec2(12.99,78.23)))*43758.55),fract(sin(dot(wI+vec2(1.0,0.0),vec2(12.99,78.23)))*43758.55),wF.x),
   mix(fract(sin(dot(wI+vec2(0.0,1.0),vec2(12.99,78.23)))*43758.55),fract(sin(dot(wI+vec2(1.0,1.0),vec2(12.99,78.23)))*43758.55),wF.x),wF.y);
- wPatch = 0.25+1.5*wPatch;
+ wPatch = 0.2+1.6*wPatch;
  float wSoot = 0.0;
  const float wBands[6] = float[6](4.3,8.2,12.0,15.6,19.2,23.6);
  for (int i = 0; i < 6; i++) {
@@ -146,12 +147,12 @@ export function balmoralWeathering():string{
   if (d < 0.0 || d > 4.5) continue;
   float fi = float(i);
   float deep = 0.4+1.4*fract(sin(wBay*7.13+fi*31.7)*27183.1);
-  wSoot = max(wSoot,(0.04+0.16*fract(sin(wBay*12.99+fi*78.23)*43758.55))*(i == 5 ? 1.8 : 1.0)*exp(-d/deep));
+  wSoot = max(wSoot,(0.07+0.21*fract(sin(wBay*12.99+fi*78.23)*43758.55))*(i == 5 ? 2.0 : 1.0)*exp(-d/deep));
   for (int k = 0; k < 2; k++) {
    float s = wBay*3.71+fi*11.3+float(k)*5.17;
    float on = step(0.35,fract(sin(s*1.3)*24634.6));
    float x = fract(sin(s*2.1)*35172.9), w = (0.06+0.18*fract(sin(s*2.9)*19387.3))/${f(L.bay)}, len = 0.8+3.2*fract(sin(s*3.7)*28471.1);
-   float a = (0.10+0.22*fract(sin(s*4.3)*41723.5))*on;
+   float a = (0.12+0.26*fract(sin(s*4.3)*41723.5))*on;
    wSoot = max(wSoot,a*(1.0-smoothstep(0.4*w,w,abs(wU-x)))*clamp(1.0-d/len,0.0,1.0));
   }
  }
@@ -161,10 +162,10 @@ export function balmoralWeathering():string{
   float d = wSills[i]-0.22-wH;
   if (d < 0.0 || d > 3.2) continue;
   float h = fract(sin(wBay*5.31+float(i)*17.9)*31337.7);
-  float wSill = step(0.5,h)*(0.12+0.3*fract(h*7.0))*(1.0-smoothstep(0.12,0.19,abs(wU-0.5)))*clamp(1.0-d/(0.8+2.4*fract(h*13.0)),0.0,1.0);
+  float wSill = step(0.45,h)*(0.18+0.32*fract(h*7.0))*(1.0-smoothstep(0.12,0.19,abs(wU-0.5)))*clamp(1.0-d/(0.8+2.4*fract(h*13.0)),0.0,1.0);
   wSoot = max(wSoot,wSill);
  }
- wSoot = min(wSoot*wPatch,0.6);
+ wSoot = min(wSoot*wPatch,0.7);
  float wPale = smoothstep(0.45,0.7,dot(sampledDiffuseColor.rgb,vec3(0.2126,0.7152,0.0722)));
  diffuseColor.rgb *= (1.0-wSoot*(1.0-0.75*wPale))*(0.95+0.1*fract(sin(wBay*91.7)*15731.7));
 }
@@ -392,6 +393,8 @@ function oriel(b:BalmoralBatches,P:number,m:Pt,along:V3,n:V3,d:number,v:(y:numbe
  ext(plan(.1),oy1+.96,oy1+1.08,cornice);
 }
 
+/** Whether plan point p lies inside ring r (even-odd). */
+const inside=(r:readonly Pt[],p:Pt)=>{let c=false;for(let i=0,j=r.length-1;i<r.length;j=i++){const a=r[i]!,b=r[j]!;if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])c=!c;}return c;};
 /** The hotel body on its OSM outline: walls in the facade texture to the main cornice, cornice, mansard attic, Dutch gables, dormers, stacks, corner domes. */
 export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre:Pt}){
  const L=BALMORAL_LEVELS,P=input.P,ring=ccw(input.bodyRing),stone=C(BALMORAL_COLOURS.stone),cornice=C(BALMORAL_COLOURS.cornice),slate=C(BALMORAL_COLOURS.slate),pane=C(BALMORAL_COLOURS.pane),lead=C(BALMORAL_COLOURS.lead);
@@ -470,7 +473,10 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
     b.paint.poly([[c1[0]-along[0]*.72+n[0]*.56,yu+.6,c1[2]-along[2]*.72+n[2]*.56],[c1[0]+along[0]*.72+n[0]*.56,yu+.6,c1[2]+along[2]*.72+n[2]*.56],[c1[0]+n[0]*.56,yu+1.15,c1[2]+n[2]*.56]],undefined,{normal:n,color:cornice});
    }
    const s0:Pt=[m[0]-n[0]*3.4-along[0]*(k%3===2?1.2:-1.2),m[1]-n[2]*3.4-along[2]*(k%3===2?1.2:-1.2)];
-   if((k%3===2||(k%3===0&&k>0))&&roofCap(...s0)>=P+L.chimney+1.05){
+   // wave 9 (the frontage baseline's Mound view: a stack at the south-east corner stood out past the slate, hung in the air): a stack
+   // stands only where its whole plan is on the attic's flat top (inside the mansard's inner ring)
+   const onTop=[-1.8,1.8].every(o=>[-.9,.9].every(t=>inside(inner,[s0[0]+along[0]*o+n[0]*t,s0[1]+along[2]*o+n[2]*t])));
+   if((k%3===2||(k%3===0&&k>0))&&onTop&&roofCap(...s0)>=P+L.chimney+1.05){
     // a chimney stack on the attic behind the bay, inboard of the mansard, with its cope and pots (R-wv2-b: a stack beside every gable)
     const pair=k%3===2;
     features.push({kind:'stack',x:m[0],z:m[1],n:[n[0],n[2]],sx:s0[0],sz:s0[1],pair});

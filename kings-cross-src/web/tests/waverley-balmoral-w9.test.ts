@@ -8,7 +8,12 @@ import * as THREE from 'three';
 import * as balmoral from '../src/waverley-frontage-balmoral.ts';
 import {BALMORAL_COLOURS,BALMORAL_LEVELS,towerFrame} from '../src/waverley-frontage-balmoral.ts';
 import {rgb} from '../src/materials.ts';
+import {ccw,insetRing,simplifyRing} from '../src/waverley-frontage-mesh.ts';
 import {buildWaverleyScene} from '../src/waverley-scene.ts';
+import {lightWaverleyNight} from '../src/station-weather.ts';
+import {createWaverleyGlow} from '../src/waverley-night.ts';
+import {acesFilmic,toSrgb,type V3} from './aces.ts';
+import {Glsl} from './glsl.ts';
 
 type Pt=[number,number];
 const data=JSON.parse(readFileSync(new URL('../src/data/waverley-frontage.json',import.meta.url),'utf8'));
@@ -64,12 +69,24 @@ test('wave 9 F1: massive paired stacks, three cans on each shaft',()=>{
  }
 });
 
+test('wave 9 F1: every stack stands on the attic\'s flat top, none hung out past the slate',()=>{
+ const body=ccw(JSON.parse(readFileSync(new URL('../src/data/waverley-frontage-extra.json',import.meta.url),'utf8')).balmoralBody.ring.map((p:number[])=>[p[0],p[1]] as Pt));
+ const inner=insetRing(ccw(simplifyRing(body,1.2)),L.mansardInset);
+ const inside=(p:Pt)=>{let c=false;for(let i=0,j=inner.length-1;i<inner.length;j=i++){const a=inner[i]!,b=inner[j]!;if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])c=!c;}return c;};
+ // the cans (their colour is the stacks' own): every one over the flat, so no stack stands out past the slate
+ const cans=paint.filter(q=>is(q,0x7a6a5c)),out=cans.filter(q=>!inside([q.x,q.z]));
+ assert.ok(cans.length>100&&out.length===0,`${out.length} of ${cans.length} can vertices past the slate`);
+});
+
 test('wave 9 F1: string courses under the upper sills, and heavier first-floor pediments',()=>{
  const dress=BALMORAL_COLOURS.cornice;
  for(const y of [12.78,16.48,20.08])assert.ok(paint.filter(q=>is(q,dress)&&Math.abs(q.y-(P+y))<1e-3).length>=40,`a string course at P+${y}`);
- // the first-floor pediments 2.9 m wide (were 2.4)
- const base=paint.filter(q=>is(q,dress)&&Math.abs(q.y-(P+12))<1e-3&&q.n[1]===0);
- assert.ok(base.length>=40,'pediment feet');
+ // the first-floor pediments 2.9 m wide (were 2.4), 0.55 m deep, their apex at P+12.75, under the course: a slab's apex is on both faces
+ // and its two sloped sides, and the pediment's foot spans 2.9 m at P+12
+ const apex=paint.filter(q=>is(q,dress)&&Math.abs(q.y-(P+12.75))<1e-3);
+ assert.ok(apex.length>=40,`${apex.length} pediment apex vertices at P+12.75`);
+ const foot=paint.filter(q=>is(q,dress)&&Math.abs(q.y-(P+12))<1e-3);
+ assert.ok(apex.slice(0,20).every(a=>foot.some(f=>Math.abs(Math.hypot(f.x-a.x,f.z-a.z)-1.45)<.02)),'a 1.45 m half-span under each apex');
 });
 
 test('wave 9 F2: larger bartizans under taller ogee caps',()=>{
@@ -82,12 +99,14 @@ test('wave 9 F2: larger bartizans under taller ogee caps',()=>{
  assert.ok(Math.max(...cap.map(q=>q.y))-(P+T.turret)>=3.0,'a cap and point 3 m tall');
 });
 
-test('wave 9 F2: the clock dials keep a pale floor in shade (the Mound-facing dial read as dark as the shaded stone)',()=>{
+test('wave 9 F2: the clock dials win the depth test over their wall and keep a pale floor in shade (the Mound-facing dial read as dark as the shaded stone)',()=>{
  const m=(built.group.getObjectByName('waverley-balmoral-clock-dials') as THREE.Mesh).material as THREE.MeshLambertMaterial;
  const e=m.emissive,c=m.color;
  assert.ok(e.r>=.25*c.r&&e.g>=.25*c.g&&e.b>=.25*c.b,`dial emissive ${e.toArray().map(v=>v.toFixed(2))}`);
  assert.ok(e.r<=.5*c.r,'not a lamp by day');
  assert.equal((balmoral as Record<string,unknown>).BALMORAL_DIAL_SKY,.38);
+ // the cause: 430 m out the dial lost the depth test to the wall 0.06 m behind it; a polygon offset under the hands' -4 wins it
+ assert.ok(m.polygonOffset&&m.polygonOffsetUnits<=-2&&m.polygonOffsetUnits>-4&&m.polygonOffsetFactor<=-2&&m.polygonOffsetFactor>-4,'a polygon offset over the wall, under the hands');
 });
 
 test('wave 9 F6: the soot varies by storey and bay together: broad patches, per-window sill streaks',()=>{
@@ -95,4 +114,26 @@ test('wave 9 F6: the soot varies by storey and bay together: broad patches, per-
  assert.match(w,/wPatch/,'a patch field over bays and storeys');
  assert.match(w,/floor\(vMapUv\.x\)/,'keyed on the bay');
  assert.match(w,/wSill/,'sill streaks per window');
+});
+
+// last: it puts the scene's materials into their night programs
+test('wave 9 night: the top of the tower shaft grades up to the corbel table under the floodlit stage, not a hard drop',()=>{
+ const undo=lightWaverleyNight(built.group,.60),glow=createWaverleyGlow(built.group);glow.setLevel(1);
+ try{
+  const m=(built.group.getObjectByName('waverley-balmoral-tower') as THREE.Mesh).material as THREE.Material;
+  const src={vertexShader:THREE.ShaderLib.lambert.vertexShader,fragmentShader:THREE.ShaderLib.lambert.fragmentShader,uniforms:{}};m.onBeforeCompile(src as never,undefined as never);
+  const block=(tag:string)=>{const a=src.fragmentShader.indexOf(`// ${tag}-begin`);return a<0?'':src.fragmentShader.slice(src.fragmentShader.indexOf('\n',a),src.fragmentShader.indexOf(`// ${tag}-end`,a)).replace(/^\s*#.*$/gm,'');};
+  const glsl=new Glsl(''),luma=([r,g,b]:readonly number[])=>.2126*r!+.7152*g!+.0722*b!,display=(rgb:number[])=>toSrgb(acesFilmic(rgb as unknown as V3,2.3)).map(c=>255*c);
+  // as night-lighting-round26's probe: the wash, the grade and the diffuse cut on a face toward Princes Street
+  const stone=(h:number)=>{const albedo=[.42,.34,.24],built0=albedo.map((c,i)=>c*[1,.82,.5][i]!*.02*(.5+.5*Math.exp(-(h-25.5)/30)));
+   const vars={vStationLampWorld:[55,P+h,-126],vStationLampNormal:[0,0,-1],vBalmoralTowerU:.42,diffuseColor:[...albedo,1],uStationLampLevel:1,uWinNight:1,totalEmissiveRadiance:[0,0,0],
+    direct:albedo.map(c=>c*.10),indirect:albedo.map(c=>c*.12),towerBuiltFlood:built0};
+   glsl.run(block('balmoral-tower-wash')+block('balmoral-tower-grade')+block('balmoral-tower-diffuse').replaceAll('reflectedLight.directDiffuse','direct').replaceAll('reflectedLight.indirectDiffuse','indirect'),{vars});
+   return luma(display(vars.totalEmissiveRadiance.map((c,i)=>c+vars.direct[i]!+vars.indirect[i]!+built0[i]!)));};
+  const low=stone(36),mid=stone(38.5),top=stone(40.4),stage=stone(43);
+  console.log('Balmoral shaft night luma',{low,mid,top,stage});
+  assert.ok(top>=1.3*low&&mid>low&&top>mid,'brightening up the last metres of shaft');
+  assert.ok(stage>top,'the stage still the brighter');
+  assert.ok(stone(34)<=1.02*stone(33.9),'nothing added low on the shaft');
+ }finally{glow.dispose();undo();}
 });
