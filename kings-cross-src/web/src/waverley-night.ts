@@ -17,8 +17,11 @@ import { bookingHallFrame, bookingHallLamps, bookingHallPendants, WAVERLEY_HALL 
 /** The share of the roof underside's daylight glow left at full night (waverley-underside-night). ASSUMED: dark glass, a trace of sky. */
 export const WAVERLEY_UNDERSIDE_NIGHT_GLOW = .1;
 /** Wave 10 roof fix: the gable screens' glass light at full night (linear), the main glazing's underside tone there (32,35,44 sRGB in
- *  wv-roof-underside, MEASURED off the w10 roof p3 capture) less the little the screens' bars and lamps add. ASSUMED share. */
-export const WAVERLEY_GABLE_GLASS_NIGHT = [.012, .014, .021] as const;
+ *  wv-roof-underside, MEASURED off the w10 roof p3 capture; 28,31,33 beside the gable in the fix p1 capture) less the little the
+ *  screens' bars and lamps add. ASSUMED share. */
+// Fix p2 (fix p1 capture: the gable glass still 51,55,67 against the glazing's 28,31,33 beside it, x 870-890 / 822-832, y 165-190):
+// the paint's glow was the floor (faded above), and the glazing beside it is near neutral at night, so a greyer, darker tone.
+export const WAVERLEY_GABLE_GLASS_NIGHT = [.011, .0125, .0145] as const;
 /** The roof underside's opacity at full night: near opaque, so lit buildings beyond do not show through as shapes. ASSUMED. */
 export const WAVERLEY_UNDERSIDE_NIGHT_OPACITY = .97;
 /** The wall UV is in metres and the stone facade map repeats every 3 by 3.6 m. */
@@ -546,7 +549,9 @@ diffuseColor.a = mix(diffuseColor.a,${WAVERLEY_UNDERSIDE_NIGHT_OPACITY},uStation
   // they take that glazing's own night tone (WAVERLEY_GABLE_GLASS_NIGHT), so both read as one glass. Night variant only.
   patch('waverley-gable-cladding',[.02,.025,.035],'1.0',false,`
 #define WAVERLEY_GABLE_SKY_DAY (1.0-uStationLampLevel)
-#define WAVERLEY_GABLE_GLASS_NIGHT (uStationLampLevel*vec3(${WAVERLEY_GABLE_GLASS_NIGHT.map(glsl).join(',')}))`);
+#define WAVERLEY_GABLE_GLASS_NIGHT (uStationLampLevel*vec3(${WAVERLEY_GABLE_GLASS_NIGHT.map(glsl).join(',')}))
+// fix p2: the paint's daylight glow (emissive 0x2a2c2e) fades on the glass as the main glazing's does (WAVERLEY_UNDERSIDE_NIGHT_GLOW)
+totalEmissiveRadiance *= mix(1.0,${WAVERLEY_UNDERSIDE_NIGHT_GLOW},uStationLampLevel*gableGlass);`);
   // Wave 7 (structure): the roof ironwork's daylight glow (waverley-station-structure.ts WAVERLEY_W7_IRON_GLOW) falls back at night.
   patch('waverley-roof-ironwork',[0,0,0],'1.0',false,`
 // waverley-iron-night-begin

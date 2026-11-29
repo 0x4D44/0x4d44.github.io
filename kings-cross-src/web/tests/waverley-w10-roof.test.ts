@@ -109,5 +109,6 @@ test('W10 fix (p2 score, defect 2): after dark the gable screens\' glass drops i
   assert.ok(def>0&&def<sky,'the sky light fades with the lamps (defined before the gable block reads it)');
   assert.match(fs,/#define WAVERLEY_GABLE_GLASS_NIGHT \(uStationLampLevel\*vec3\(/);
   const N=night.WAVERLEY_GABLE_GLASS_NIGHT;assert.ok(N[2]>N[1]&&N[1]>N[0]&&N[2]<.03,'a dark blue-grey, the main glazing\'s night tone');
+  assert.match(fs,/totalEmissiveRadiance \*= mix\(1\.0,[\d.]+,uStationLampLevel\*gableGlass\);/,'the paint\'s glow fades on the glass after dark');
  }finally{glow.dispose();}
 });
