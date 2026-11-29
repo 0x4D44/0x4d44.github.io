@@ -24,26 +24,26 @@ const F=WAVERLEY_FURNITURE,B=WAVERLEY_FOOTBRIDGE,flat={rangeUnder:()=>({min:WAVE
 const luma=(c:number[])=>.2126*c[0]+.7152*c[1]+.0722*c[2];
 
 test('S4 wave 6: each pendant is a white opal globe (R-wv1-b2), widest at its equator, drawn in to a grey gallery at the top',()=>{
+ // Re-pinned wave 7 (station baseline 8965d8d0, S4 item 1: "faceted 7-gon blobs ... b2's are smooth ... a metal cap"): the globe is a
+ // sphere `ball` round its centre, traced per pixel in a box (waverley-fitout-w7.test.ts), so its outline is round at every size. The
+ // lathe's ring checks become the sphere's: round its centre `equator` over the foot, its foot at globeBottom (within the 2 cm the old
+ // point sat under the sphere), its top under the rod's foot; white by vertex colour; the grey gallery is now the dark metal cap (w7 test).
  const G=waverleyFurnitureBatches({...fp,trays:[],columnScreens:[],kiosks:[],gates:[],railings:[],hungScreens:[],signs:[],cages:[],ole:[]}).globes;
- const deck=WAVERLEY_LEVELS.platform,g0=deck+F.globeBottom,[hx,hz]=fp.clusters[0].heads[0];
- let maxR=0,yAtMax=0,top=0;const equator:number[][]=[],neck:number[][]=[],foot:number[]=[];
- for(let i=0;i<G.positions.length;i+=3){const r=Math.hypot(G.positions[i]-hx,G.positions[i+2]-hz),y=G.positions[i+1];if(r>.3)continue;
-  if(r>maxR+1e-9){maxR=r;yAtMax=y;}top=Math.max(top,y);const c=[G.colors[i],G.colors[i+1],G.colors[i+2]];
-  if(Math.abs(r-WAVERLEY_GLOBE.ball)<1e-6)equator.push(c);if(Math.abs(y-top)<1e-9&&r<WAVERLEY_GLOBE.ball/2)neck.push(c);if(r<1e-6)foot.push(Math.abs(y-g0));}
- // round: widest at the equator, well under the top and over the foot; the top drawn in round the rod; the foot at globeBottom
- assert.ok(Math.abs(maxR-WAVERLEY_GLOBE.ball)<1e-6&&maxR<=F.shadeRadius,`widest ${maxR.toFixed(3)} m`);
- assert.ok(yAtMax-g0>.12&&top-yAtMax>.12,`equator ${(yAtMax-g0).toFixed(2)} m over the foot, ${(top-yAtMax).toFixed(2)} under the top`);
- assert.ok(WAVERLEY_GLOBE.neck<WAVERLEY_GLOBE.ball/2&&WAVERLEY_GLOBE.foot>=.6*WAVERLEY_GLOBE.ball,'drawn in at the top, a rounded foot (not a cone)');
- assert.ok(foot.length>0&&Math.min(...foot)<1e-6,'closed at the foot, at the globe bottom');
- // white, not brown: the equator near-neutral and pale, the gallery a neutral grey darker than the globe
- for(const c of equator)assert.ok(luma(c)>.6&&c[0]-c[2]<.2,`equator colour ${c.map(v=>v.toFixed(2))}`);
- assert.ok(neck.length&&neck.every(c=>luma(c)<.4&&Math.abs(c[0]-c[2])<.05),'a grey gallery at the neck');
- assert.equal(G.triangles,fp.clusters.reduce((s,c)=>s+c.heads.length,0)*40,'eight sides, four rings: 40 triangles a pendant');
+ const deck=WAVERLEY_LEVELS.platform,g0=deck+F.globeBottom,cy=g0+WAVERLEY_GLOBE.equator,[hx,hz]=fp.clusters[0].heads[0];
+ assert.ok(WAVERLEY_GLOBE.ball<=F.shadeRadius&&cy-WAVERLEY_GLOBE.ball-g0<.025&&cy-WAVERLEY_GLOBE.ball>=g0,'the sphere\'s foot at the globe bottom');
+ const rodFoot=g0+2*F.globeRadius-.04+F.shadeHeight;assert.ok(Math.abs(cy+WAVERLEY_GLOBE.ball-rodFoot)<1e-9,'its top at the rod\'s foot');
+ let n=0;for(let i=0;i<G.positions.length;i+=3){if(Math.hypot(G.positions[i]-hx,G.positions[i+2]-hz)>.3)continue;n++;
+  assert.ok(Math.abs(G.uvs[i/3*2]-hx)<1e-9&&Math.abs(G.uvs[i/3*2+1]-hz)<1e-9,'the box carries its globe\'s centre');
+  const c=[G.colors[i],G.colors[i+1],G.colors[i+2]];assert.ok(luma(c)>.6&&c[0]-c[2]<.2,`globe colour ${c.map(v=>v.toFixed(2))}`);}
+ assert.equal(n,24,'one box at the head');
+ assert.equal(G.triangles,fp.clusters.reduce((s,c)=>s+c.heads.length,0)*12,'a box a globe: 12 triangles a pendant');
 });
 
 test('S4 wave 6: the cable trays are a ladder tray of cables, mapped along their length, in their own draw, darker than the white steel',()=>{
  const {trays,overhead}=waverleyFurnitureBatches({...fp,clusters:[],columnScreens:[],kiosks:[],gates:[],railings:[],hungScreens:[],signs:[],cages:[],ole:[]});
- assert.equal(trays.triangles,2*fp.trays.length,'one quad a tray');
+ // Re-pinned wave 7 (station baseline 8965d8d0, S4 item 2: several runs, with drops, R-wv1-b3): a quad a tray, a riser at each end and
+ // the second run's quad after all the first runs (waverley-fitout-w7.test.ts), so the first runs keep their places and their v below.
+ assert.equal(trays.triangles,8*fp.trays.length,'one quad a tray, two risers and the second run');
  // the underside left the ironwork's draw (its lips and hangers stay there): no up-facing quad at the tray's underside in `overhead`
  for(let i=0;i<overhead.normals.length;i+=3)assert.ok(!(overhead.normals[i+1]>.99&&Math.abs(overhead.positions[i+1]-F.trayBottom)<1e-6),'tray underside in the ironwork');
  // the quad's v runs one tile every trayTile m along the tray

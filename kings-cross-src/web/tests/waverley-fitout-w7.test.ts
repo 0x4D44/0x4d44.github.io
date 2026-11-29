@@ -1,0 +1,91 @@
+// Wave 7 fit-out and footbridges (S4, S6; station baseline 8965d8d0 section 2): globes traced as true spheres under a dark metal cap, a
+// row of five pendants a span, the trays' second run and risers in a darker galvanised grey, and the footbridges' squarer 2 m X panels
+// with larger, rounder deck lamps.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import type {Pt} from '../../core/geo.ts';
+import {unpackWaverleyScene} from '../../core/waverley-data.ts';
+import {WAVERLEY_FOOTBRIDGE_FOOTPRINTS,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_STATION_ROOF_ID,waverleyStationRoof} from '../src/waverley-station.ts';
+import {waverleyFitClear,waverleyRailPieces,waverleyStationPlan,WAVERLEY_STRUCTURE} from '../src/waverley-station-structure.ts';
+import {clusterPoolAt,globeMaterial,waverleyFurnitureBatches,waverleyFurniturePlan,WAVERLEY_FURNITURE,WAVERLEY_FURNITURE_PAINT,WAVERLEY_GLOBE} from '../src/waverley-furniture.ts';
+import {waverleyFootbridges,WAVERLEY_FOOTBRIDGE} from '../src/waverley-footbridges.ts';
+import {WAVERLEY_LEVELS} from '../src/waverley-mesh.ts';
+
+const json=(name:string)=>JSON.parse(readFileSync(new URL(`../src/data/${name}`,import.meta.url),'utf8'));
+const data=unpackWaverleyScene(json('waverley-scene.json'));
+const stationRoof=waverleyStationRoof(data.roofs.find(r=>r.id===WAVERLEY_STATION_ROOF_ID)),plan=waverleyStationPlan(data,stationRoof,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_FOOTBRIDGE_FOOTPRINTS),tracks=waverleyRailPieces(data);
+const fp=waverleyFitClear(waverleyFurniturePlan(waverleyStationPlan(data,stationRoof,WAVERLEY_ROOF_CUTOUTS),tracks),plan,WAVERLEY_FOOTBRIDGE_FOOTPRINTS);
+const F=WAVERLEY_FURNITURE,G=WAVERLEY_GLOBE,B=WAVERLEY_FOOTBRIDGE;
+const none={trays:[],columnScreens:[],kiosks:[],gates:[],railings:[],hungScreens:[],signs:[],cages:[],ole:[]};
+
+test('S4 wave 7: each globe is a sphere traced in a box, its outline round at any size, its normal and depth the sphere\'s',()=>{
+ const b=waverleyFurnitureBatches({...fp,...none}),gl=b.globes,heads=fp.clusters.flatMap(c=>c.heads);
+ assert.equal(gl.triangles,heads.length*12,'a box a globe');
+ // each box encloses its sphere (so every eye ray that meets the sphere enters a front face) and carries the centre's x, z in its uv
+ const cy=WAVERLEY_LEVELS.platform+F.globeBottom+G.equator,h=G.ball*G.proxy;assert.ok(G.proxy>1&&G.proxy<1.1);
+ for(let v=0;v<gl.positions.length/3;v++){const [x,y,z]=gl.positions.slice(v*3,v*3+3),[u,w]=gl.uvs.slice(v*2,v*2+2);
+  assert.ok(Math.abs(Math.abs(x-u)-h)<1e-9&&Math.abs(Math.abs(y-cy)-h)<1e-9&&Math.abs(Math.abs(z-w)-h)<1e-9,'a corner of the box round its centre');}
+ // the shader: centre to view space per vertex, the ray against the sphere per pixel, a miss discarded, the hit's normal and depth
+ const m=globeMaterial(),sh={uniforms:{} as Record<string,unknown>,fragmentShader:'#include <common>\n#include <normal_fragment_maps>\n#include <emissivemap_fragment>',vertexShader:'#include <common>\n#include <project_vertex>'};
+ try{
+  m.onBeforeCompile(sh as never,undefined as never);
+  assert.ok(sh.vertexShader.includes(`vGlobeC = ( modelViewMatrix * vec4( uv.x, ${cy.toFixed(4)}, uv.y, 1.0 ) ).xyz;`));
+  assert.ok(sh.fragmentShader.includes(`+ ${(G.ball*G.ball).toFixed(5)};`)&&sh.fragmentShader.includes('if ( globeH < 0.0 ) discard;'));
+  assert.match(sh.fragmentShader,/normal = normalize\( globeHit - vGlobeC \);/);assert.match(sh.fragmentShader,/gl_FragDepth = /);
+  // the fragment shader declares the projection it uses (the first capture's compile error: 'projectionMatrix' undeclared)
+  assert.ok(sh.fragmentShader.indexOf('uniform mat4 projectionMatrix;')<sh.fragmentShader.indexOf('projectionMatrix * vec4( globeHit'));
+  assert.ok(sh.fragmentShader.indexOf('float globeShoulder')<sh.fragmentShader.indexOf('mix( 1.0, '+G.nightTop.toFixed(2)+', globeShoulder )'),'graded by the hit\'s height');
+ }finally{m.dispose();}
+});
+
+test('S4 wave 7: a dark metal cap over each globe, narrower than the globe, round the rod (R-wv1-b2)',()=>{
+ const o=waverleyFurnitureBatches({...fp,...none}).overhead,top=WAVERLEY_LEVELS.platform+F.globeBottom+G.equator+G.ball,dark=(c:number[])=>.2126*c[0]+.7152*c[1]+.0722*c[2]<.1;
+ const [hx,hz]=fp.clusters[0].heads[0];let rim=0,crown=0;
+ for(let v=0;v<o.positions.length/3;v++){const [x,y,z]=o.positions.slice(v*3,v*3+3),r=Math.hypot(x-hx,z-hz);if(r>.3)continue;
+  if(Math.abs(y-(top-G.capDrop))<1e-9&&Math.abs(r-G.capRim)<1e-9){rim++;assert.ok(dark(o.colors.slice(v*3,v*3+3)),'dark metal');}
+  if(Math.abs(y-(top+G.capRise))<1e-9&&Math.abs(r-G.capTop)<1e-9)crown++;}
+ assert.ok(rim>=G.capSides&&crown>=G.capSides,`${rim} rim and ${crown} crown corners`);
+ // the skirt sits on the glass: just proud of the sphere at its rim's height, and narrower than the globe
+ const r=Math.sqrt(G.ball**2-(G.ball-G.capDrop)**2);assert.ok(G.capRim>=r&&G.capRim<r+.01&&G.capRim<G.ball);
+});
+
+test('S4 wave 7: a row of five pendants along each span\'s tray (R-wv1-b2), the old cluster only by a footbridge',()=>{
+ const S=WAVERLEY_STRUCTURE;let rows=0;
+ for(const c of fp.clusters){
+  if(c.heads.length===F.bridgeCount)continue;rows++;assert.equal(c.heads.length,F.clusterCount);
+  const d:Pt=[Math.sin(c.rotY),Math.cos(c.rotY)],s=c.heads.map(h=>(h[0]-c.x)*d[0]+(h[1]-c.z)*d[1]).sort((p,q)=>p-q);
+  s.forEach((v,k)=>assert.ok(Math.abs(v-(k-2)*F.rowGap)<1e-9,`pendant ${k} at ${v.toFixed(2)} m along`));
+  // inside the tray: the span less the capitals and the tray's end gap
+  const span=plan.spans.find(([a,b])=>Math.hypot((a[0]+b[0])/2-c.x,(a[1]+b[1])/2-c.z)<.01);
+  if(span)assert.ok(2*F.rowGap+S.capitalRadius+F.trayEnd<Math.hypot(span[1][0]-span[0][0],span[1][1]-span[0][1])/2);
+ }
+ assert.ok(rows>=.85*fp.clusters.length,`${rows} rows of ${fp.clusters.length}`);
+ // its pools: one under each globe, dimmer between two, dark beside the row
+ const c=fp.clusters.find(q=>q.heads.length===F.clusterCount)!,[h0,h1]=[c.heads[0],c.heads[1]],mid:Pt=[(h0[0]+h1[0])/2,(h0[1]+h1[1])/2];
+ assert.ok(clusterPoolAt(fp.clusters,mid[0],mid[1])<.8*clusterPoolAt(fp.clusters,h1[0],h1[1]),'a pool a globe, not one strip');
+});
+
+test('S4 wave 7: a second, narrower tray run beside each tray and risers to the girder, in a darker galvanised grey (R-wv1-b3)',()=>{
+ const {trays,overhead}=waverleyFurnitureBatches({...fp,clusters:[],columnScreens:[],kiosks:[],gates:[],railings:[],hungScreens:[],signs:[],cages:[],ole:[]});
+ const n=fp.trays.length,P=trays.positions,N=trays.normals,underGirder=WAVERLEY_STRUCTURE.platformGirderTop-WAVERLEY_STRUCTURE.platformGirderDepth;
+ let second=0,risers=0;
+ for(let v=n*4;v<P.length/3;v+=4){const ys=[0,1,2,3].map(j=>P[(v+j)*3+1]);
+  if(ys.every(y=>Math.abs(y-F.trayBottom-F.run2Rise)<1e-9)){second++;assert.equal(N[v*3+1],1,'its underside lit as the first run\'s');}
+  else if(Math.min(...ys)===F.trayBottom&&Math.abs(Math.max(...ys)-underGirder)<1e-9){risers++;assert.ok(Math.abs(N[v*3+1])<1e-9,'a riser faces along the tray');}}
+ assert.equal(second,n);assert.equal(risers,2*n);
+ assert.ok(F.trayBottom+F.run2Rise+F.trayLip<underGirder&&F.run2Offset-F.run2Width/2>F.trayWidth/2,'beside the first, under the girder');
+ let lip=0;for(let i=0;i<overhead.positions.length;i+=3)if(Math.abs(overhead.positions[i+1]-(F.trayBottom+F.run2Rise+F.trayLip))<1e-9)lip++;assert.equal(lip,2*n,'its outer lip');
+ assert.ok((WAVERLEY_FURNITURE_PAINT.tray>>16)<=0x90,'darker than the wave-6 0xaa');
+});
+
+test('S6 wave 7: squarer 2 m X panels (R-wv1-d), the deck lamps a pendant\'s size, rounder, one every three panels',()=>{
+ assert.ok(B.panel/B.girder<=1.3&&B.panel/B.girder>=1.1,`panel ${B.panel} m to a ${B.girder} m girder`);
+ assert.ok(Math.abs(B.deckLampEvery-3*B.panel)<1e-9&&B.globe>=G.ball&&B.lampSides>=8);
+ // each globe clear of the chord's inner face and of the balustrade
+ assert.ok(B.lampInset-B.globe>=B.chord/2-1e-9&&B.lampInset+B.globe<=B.inset+1e-9);
+ const fb=waverleyFootbridges({data,ground:{rangeUnder:()=>({min:WAVERLEY_LEVELS.ground,max:WAVERLEY_LEVELS.ground,mean:WAVERLEY_LEVELS.ground})}} as never).plan;
+ assert.ok(fb.deckLamps.length>=30,`${fb.deckLamps.length} deck lamps`);
+ // the whole globe under the top chord (wv-footbridge-p11 saw only its lower half at a 0.08 m drop), its foot 0.3 m over the deck
+ assert.ok(B.lampDrop>=.3);for(const [,y]of fb.deckLamps)assert.ok(y-B.globe>=B.soffit+B.deck+.3-1e-9&&y+B.globe<=B.soffit+B.girder-B.chord-.3+1e-9);
+});

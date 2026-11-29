@@ -8,7 +8,7 @@ import type {Pt} from '../../core/geo.ts';
 import {unpackWaverleyScene} from '../../core/waverley-data.ts';
 import {buildWaverleyStation,WAVERLEY_FOOTBRIDGE_FOOTPRINTS,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_STATION_ROOF_ID,waverleyStationRoof} from '../src/waverley-station.ts';
 import {waverleyFitClear,waverleyRailPieces,waverleyStationPlan,WAVERLEY_STRUCTURE} from '../src/waverley-station-structure.ts';
-import {cageMaterial,cageTexture,globeMaterial,waverleyFurnitureBatches,waverleyFurniturePlan,WAVERLEY_FURNITURE,WAVERLEY_GLOBE_DAY} from '../src/waverley-furniture.ts';
+import {cageMaterial,cageTexture,globeMaterial,waverleyFurnitureBatches,waverleyFurniturePlan,WAVERLEY_FURNITURE,WAVERLEY_GLOBE,WAVERLEY_GLOBE_DAY} from '../src/waverley-furniture.ts';
 import {waverleyBalustradeTexture,waverleyFootbridges,WAVERLEY_BALUSTRADE_PATTERN,WAVERLEY_ENCLOSED_SPAN,WAVERLEY_FOOTBRIDGE,WAVERLEY_FOOTBRIDGE_DECKS} from '../src/waverley-footbridges.ts';
 import {WAVERLEY_LEVELS} from '../src/waverley-mesh.ts';
 
@@ -25,7 +25,8 @@ const F=WAVERLEY_FURNITURE,ENVELOPE={half:1.7,top:4.8};
 
 test('S4 wave 4: a cluster by a footbridge hangs across its platform, no pendant reaching toward the deck; wv-footbridge-p11\'s among them',()=>{
  let turned=0;
- for(const c of fp.clusters){assert.equal(c.heads.length,F.clusterCount);const g=deckGap([c.x,c.z]);
+ // Re-pinned wave 7 (S4 item 3, rows of five): a row by a footbridge stays the old cluster of bridgeCount.
+ for(const c of fp.clusters){assert.ok(c.heads.length===F.clusterCount||c.heads.length===F.bridgeCount);const g=deckGap([c.x,c.z]);
   for(const h of c.heads)assert.ok(deckGap(h)>=Math.min(F.bridgeLampClear,g-.5),`pendant at ${h[0].toFixed(1)},${h[1].toFixed(1)}: ${deckGap(h).toFixed(2)} m from a deck, its centre ${g.toFixed(2)}`);
   const d:Pt=[Math.sin(c.rotY),Math.cos(c.rotY)];if(c.heads.every(h=>Math.abs((h[0]-c.x)*d[0]+(h[1]-c.z)*d[1])<1e-6))turned++;}
  assert.ok(turned>=2,`${turned} clusters turned across`);
@@ -38,16 +39,13 @@ test('S4 wave 4: each pendant is a round eight-sided opal lantern, smooth-shaded
  const b=waverleyFurnitureBatches({...fp,trays:[],columnScreens:[],kiosks:[],gates:[],railings:[],hungScreens:[],signs:[],cages:[]}),G=b.globes;
  const heads=fp.clusters.reduce((s,c)=>s+c.heads.length,0);
  // re-pinned wave 6 (station baseline f3cf4cb2, S4 item 1: white globes, not bowls): two bands of quads and a fan, 40 triangles (24 before)
- assert.equal(G.triangles,heads*(8*2*2+8),'eight sides: two bands of quads and a fan to the point below');
- // smooth: the rim's normals point out round the axis (eight directions, not five facets)
- const [hx,hz]=fp.clusters[0].heads[0],dirs=new Set<string>();
- for(let i=0;i<G.positions.length;i+=3)if(Math.hypot(G.positions[i]-hx,G.positions[i+2]-hz)<.3&&Math.abs(G.normals[i+1])<.5)dirs.add(Math.round(Math.atan2(G.normals[i+2],G.normals[i])/(Math.PI/4)).toString());
- assert.ok(dirs.size>=8,`${dirs.size} normal directions round the rim`);
- // graded (fit-out p1 score: flat white at night): the top's vertex colour at most half the foot's, so its glow is too. Re-pinned wave 6:
- // the top is the globe's neck (its highest ring, the grey gallery), where it was the bowl's rim at the shade radius.
- {let rim=Infinity,foot=0,top=-Infinity;for(let i=0;i<G.positions.length;i+=3)if(Math.hypot(G.positions[i]-hx,G.positions[i+2]-hz)<=.3)top=Math.max(top,G.positions[i+1]);
-  for(let i=0;i<G.positions.length;i+=3){if(Math.hypot(G.positions[i]-hx,G.positions[i+2]-hz)>.3)continue;const r=Math.hypot(G.positions[i]-hx,G.positions[i+2]-hz),c=G.colors[i+1];if(Math.abs(G.positions[i+1]-top)<1e-9)rim=Math.min(rim,c);if(r<1e-6)foot=Math.max(foot,c);}
-  assert.ok(rim<=foot/2,`rim ${rim.toFixed(3)} against foot ${foot.toFixed(3)}`);}
+ // Re-pinned wave 7 (station baseline 8965d8d0, S4 item 1: "faceted 7-gon blobs ... need 16 or more segments"): the globe is a sphere
+ // traced per pixel in a 12-triangle box, so the eight-direction and vertex-grade checks below became the shader's: smooth (the sphere's
+ // own normal, every direction) and graded (the night glow's share at the top, WAVERLEY_GLOBE.nightTop, at most half the foot's).
+ assert.equal(G.triangles,heads*12,'a box a globe, the sphere traced in it');
+ {const m=globeMaterial(),sh={uniforms:{} as Record<string,unknown>,fragmentShader:'#include <common>\n#include <normal_fragment_maps>\n#include <emissivemap_fragment>',vertexShader:'#include <common>\n#include <project_vertex>'};
+  try{m.onBeforeCompile(sh as never,undefined as never);assert.match(sh.fragmentShader,/normal = normalize\( globeHit - vGlobeC \);/,'smooth: the sphere\'s normal');}finally{m.dispose();}
+  assert.ok(WAVERLEY_GLOBE.nightTop<=.5,'graded: the top glows at most half the foot');}
  // a shallow bowl 0.4 m across, and opal by day: its own light when the night ramp is off (the first capture's undersides read brown)
  assert.ok(F.shadeRadius>=.2);
  const m=globeMaterial(),shader={uniforms:{} as Record<string,unknown>,fragmentShader:'#include <common>\n#include <emissivemap_fragment>',vertexShader:''};

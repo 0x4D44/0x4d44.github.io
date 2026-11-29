@@ -41,7 +41,9 @@ test('S4 wave 5: a cage is framed in dark angle at every distance, its mesh open
 
 test('S4 wave 5: cable trays read under the girders: 0.45 m galvanised grey, side lips, hanger rods to the girder',()=>{
  const b=waverleyFurnitureBatches({...fp,clusters:[],columnScreens:[],kiosks:[],gates:[],railings:[],hungScreens:[],signs:[],cages:[],ole:[]}),P=b.overhead.positions,N=b.overhead.normals;
- assert.ok(F.trayWidth>=.45&&F.trayLip>=.1);assert.ok((WAVERLEY_FURNITURE_PAINT.tray>>16)<0xc0&&(WAVERLEY_FURNITURE_PAINT.tray>>16)>0x98,'light galvanised (pass 3: registers from the platform eye), not the white steel nor a dark band');
+ // Re-pinned wave 7 (deliberately, floor 0x98 -> 0x88; station baseline 8965d8d0, S4 item 2: the tray still reads as "one straight light
+ // run" against R-wv1-b3's darker galvanised trays): the tray's grey 0xaab1b5 -> 0x8f979c, still above a dark band and under the white steel.
+ assert.ok(F.trayWidth>=.45&&F.trayLip>=.1);assert.ok((WAVERLEY_FURNITURE_PAINT.tray>>16)<0xc0&&(WAVERLEY_FURNITURE_PAINT.tray>>16)>0x88,'light galvanised (pass 3: registers from the platform eye), not the white steel nor a dark band');
  let lips=0,rods=0;const underGirder=S.platformGirderTop-S.platformGirderDepth;
  for(let i=0;i<P.length;i+=3){if(Math.abs(N[i+1])<.01&&Math.abs(P[i+1]-F.trayBottom-F.trayLip)<1e-6)lips++;if(Math.abs(P[i+1]-underGirder)<1e-6)rods++;}
  assert.ok(lips>=fp.trays.length*4,`${lips} lip-top vertices for ${fp.trays.length} trays`);
