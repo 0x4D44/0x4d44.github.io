@@ -569,6 +569,10 @@ test('wave 4 (F4 from the Mound, R-wv2-b; HES LB30270): 7-column support lines o
  assert.ok(copes>300);
  const band=Array.from({length:p.count},(_,i)=>i).filter(i=>key(i)===girder&&near(p.getX(i),p.getZ(i)));
  assert.ok(band.length>500,`${band.length} girder-band vertices`);
+ // lead fix (scorer w4-bridges p1): the cross-heads stay inside the girders' depth, nothing in girder or soffit paint hangs below a column cap
+ for(const c of wb.columns as {x:number;z:number;top:number}[])for(const i of band)if(Math.hypot(p.getX(i)-c.x,p.getZ(i)-c.z)<1.2)
+  assert.ok(p.getY(i)>=c.top-.05,`girder paint ${(c.top-p.getY(i)).toFixed(2)} m below the column cap at ${c.x.toFixed(1)},${c.z.toFixed(1)}`);
+ assert.ok(rgb(WAVERLEY_BRIDGE.colour.girder).every((v,k)=>v>=rgb(WAVERLEY_BRIDGE.colour.soffit)[k]*4),'a light girder over a dark soffit (R-wv2-b)');
  const s=[0,.25,.5,.75,1].map(k=>f.at(f.length*k,0));
  for(const q of s){const ys=band.filter(i=>Math.hypot(p.getX(i)-q[0],p.getZ(i)-q[1])<2.5).map(i=>p.getY(i));
   assert.ok(ys.length>0&&Math.max(...ys)-Math.min(...ys)>WAVERLEY_BRIDGE.girder-.1,`girder band ${ys.length?(Math.max(...ys)-Math.min(...ys)).toFixed(2):'missing'} m deep at ${q[0].toFixed(1)},${q[1].toFixed(1)}`);}
