@@ -19,7 +19,7 @@ test('wave 5 steps: the near mall wall over the head is warm timber, not grey ti
  const st=steps(),wall='waverley-steps-wall';
  assert.equal(where(wall,[STEPS_COLOURS.entranceClad,...STEPS_COLOURS.entranceTones]).length,0,'no grey tile left on the entrance storey');
  const timber=where(wall,STEPS_COLOURS.headTimber);assert.ok(timber.length>=4*6,`${timber.length} timber vertices on the entrance storey`);
- for(const h of STEPS_COLOURS.headTimber){const c=hsl(h);assert.ok(c.h>=20/360&&c.h<=40/360&&c.s>=.12&&c.l<=.5,`${h.toString(16)} a dull warm timber (h ${(c.h*360).toFixed(0)} s ${c.s.toFixed(2)} l ${c.l.toFixed(2)})`);}
+ for(const h of STEPS_COLOURS.headTimber){const c=hsl(h);assert.ok(c.h>=20/360&&c.h<=40/360&&c.s>=.12&&c.l<=.62,`${h.toString(16)} a dull warm timber (h ${(c.h*360).toFixed(0)} s ${c.s.toFixed(2)} l ${c.l.toFixed(2)})`);}
  // the storey stops one storey over the landing (the terrace side stays glass)
  const top=Math.max(...timber.map(v=>v.y));assert.ok(top>st.treads[0].y+2.4&&top<=st.treads[0].y+4.5,`timber to ${(top-st.treads[0].y).toFixed(2)} m`);
  assert.ok(st.entrance.sidelight>=.3,`sidelight ${st.entrance.sidelight} m`);
@@ -51,7 +51,11 @@ test('wave 5 steps: each escalator runs level for two steps at its head before i
  // red and green indicators at the outer newels' feet, stainless posts and rails on the stairs' side
  assert.equal(st.escalator.indicators,2*flights.length);
  const s='waverley-frontage-structure';
- assert.ok(where(s,[STEPS_COLOURS.lampGo]).length>=24&&where(s,[STEPS_COLOURS.lampStop]).length>=24,'a green and a red indicator');
+ // the indicators sit in the wall's night-lit mesh, glowing whole at night (pool centre, the fascia's depth)
+ const w='waverley-steps-wall',wm=mesh(w).geometry,wc=wm.getAttribute('color'),pool=wm.getAttribute('stepsPool');let glow=0;
+ assert.ok(where(w,[STEPS_COLOURS.lampGo]).length>=24&&where(w,[STEPS_COLOURS.lampStop]).length>=24,'a green and a red indicator');
+ for(let i=0;i<wc.count;i++)if((same(wc,i,STEPS_COLOURS.lampGo)||same(wc,i,STEPS_COLOURS.lampStop))&&pool.getX(i)===2&&Math.abs(pool.getY(i)-3.2)<1e-5)glow++;
+ assert.ok(glow>=48,`${glow} indicator vertices lit at night`);
  assert.ok(st.escalator.stairPosts>=2*3*flights.length,`${st.escalator.stairPosts} stair posts`);
 });
 

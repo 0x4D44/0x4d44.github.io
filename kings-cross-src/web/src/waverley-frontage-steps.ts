@@ -35,8 +35,8 @@ export const STEPS_COLOURS={stone:0x8c8a86,nosing:0xd9b21a,escalator:0x3b3d40,st
  /** wave 4 (R-wv1-d2): the escalator steps, grooved aluminium with a yellow front edge, and the stainless comb plates (ASSUMED tones) */
  escStep:0x80858a,escEdge:0xc9a227,
  /** wave 5 (R-wv1-d2): the comb plates ribbed steel, toned down from cream (they rendered 220,213,190; the photo's plate zone reads
-  *  about 155,156,144), with darker seams between plates and faint ribs (MEASURED off the photo in memory; tones ASSUMED) */
- comb:0x928f76,combSeam:0x6d6b60,combRib:0x9b9881,
+  *  about 155,156,144; pass 1 of wave 5 at 0x928f76 rendered 181,175,148, so the lit plate runs about 1.24 times its hex), with darker seams between plates and faint ribs (MEASURED off the photo in memory; tones ASSUMED) */
+ comb:0x7d8073,combSeam:0x5f6158,combRib:0x86897b,
  /** wave 5 (R-wv1-d2): the escalator heads, a stainless plinth at each outer newel's foot with a green (way in) or red (no entry)
   *  indicator; which unit runs down is ASSUMED */
  lampGo:0x2fd06a,lampStop:0xe0342c,
@@ -48,8 +48,9 @@ export const STEPS_COLOURS={stone:0x8c8a86,nosing:0xd9b21a,escalator:0x3b3d40,st
  /** wave 5 (R-wv1-d2): the slabs darker (they rendered 120,117,113; the photo's slabs read about 87,91,92; MEASURED in memory) */
  paving:0x4a4c4d,pavingJoint:0x404243,fascia:0xe4e2da,trim:0xa8466f,
  /** wave 5 (R-wv1-d2): the entrance storey's steps face in warm timber panels, darker and duller than the run's (the photo's near wall
-  *  reads about 101,84,69 against the grey tile it replaces; ASSUMED tones), a glazed sidelight beside the door */
- headTimber:[0x8a735e,0x7e6855,0x957c64,0x846d59] as const,headJoint:0x4a3a2e,
+  *  reads about 101,84,69 against the grey tile it replaces; this face sits in shade, where pass 1's 0x8a735e rendered 82,61,46, too
+  *  dark and red; ASSUMED tones), a glazed sidelight beside the door */
+ headTimber:[0xa8937c,0x9c8873,0xb09b83,0xa18c76] as const,headJoint:0x4a3a2e,
  /** wave 5 (R-wv1-d2): the east wall's coping, and a blank sign band over each shopfront (no lettering, no brand; ASSUMED tones) */
  liningCoping:0xd9cdb0,signBand:0x2d4560,signPanel:0xd8d2c2,
  /** wave 5: the tree's foot stands on a stone base (ASSUMED) */treeBase:0x9a9893} as const;
@@ -262,7 +263,7 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
  for(const fl of flights)for(const [s,y] of [[fl.s0,fl.y0],[fl.s1-S.going,fl.y1+S.rise]] as [number,number][])for(const [t0,t1] of S.stairs)box(s,s+.05,t0,t1,y-.01,y+.006,C(STEPS_COLOURS.nosing));
  // balustrades either side of the escalators: glass panel and a black handrail, following the flight's pitch
  // R-wv1-d2: a pair of escalators in the middle, so a balustrade on either side and one down the middle between them
- let lamps2=0,stairPosts=0;
+ let lamps2=0,stairPosts=0;const indicatorVerts:[number,number][]=[];
  for(const fl of flights)for(const t of [S.stairs[0][1]+.01,(S.escalator[0]+S.escalator[1])/2,S.stairs[1][0]-.01]){
   // wave 5: the balustrade follows the escalator (escLine): level over its flat steps, then down; the pitch line is straight, so four
   // pieces follow the strip's slight curve in plan (50 cost 14,000 triangles)
@@ -272,9 +273,9 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
   for(let k=0;k+1<knotsB.length;k++){const p=f.at(knotsB[k],t),q=f.at(knotsB[k+1],t),y0=escLine(fl,knotsB[k])+1.0,y1=escLine(fl,knotsB[k+1])+1.0;
    const d=unit([q[0]-p[0],y1-y0,q[1]-p[1]]),side=unit([-(q[1]-p[1]),0,q[0]-p[0]]),hl=Math.hypot(q[0]-p[0],y1-y0,q[1]-p[1])/2;
    obox(paint,[(p[0]+q[0])/2,(y0+y1)/2+.04,(p[1]+q[1])/2],d,up,side,[hl,.05,.045],C(STEPS_COLOURS.handrail));
-   // the escalator's stainless decking along the balustrade's foot: wave 5, a 0.24 m stainless band (R-wv1-d2: the units' balustrades
-   // read as steel-clad below the glass; was a 6 cm strip; ASSUMED depth)
-   obox(paint,[(p[0]+q[0])/2,(y0+y1)/2-.88,(p[1]+q[1])/2],d,up,side,[hl,.12,.06],C(STEPS_COLOURS.steel));}
+   // the escalator's stainless decking along the balustrade's foot: wave 5, a 0.14 m band in the newel's mid stainless (R-wv1-d2: the
+   // units' balustrades read steel-clad below the glass; was a 6 cm strip; pass 1's 0.24 m pale band read as white beams; ASSUMED)
+   obox(paint,[(p[0]+q[0])/2,(y0+y1)/2-.91,(p[1]+q[1])/2],d,up,side,[hl,.07,.05],C(STEPS_COLOURS.newel));}
   // the handrail runs on flat over the head of the flight and round the top of its newel, so it reads as one continuous rail
   {const h0=f.at(fl.s0,t),hb=f.at(Math.max(0,fl.s0-.45),t),dd=unit([h0[0]-hb[0],0,h0[1]-hb[1]]),sd=unit([-dd[2],0,dd[0]]);
    obox(paint,[(h0[0]+hb[0])/2,fl.y0+1.04,(h0[1]+hb[1])/2],dd,up,sd,[Math.hypot(h0[0]-hb[0],h0[1]-hb[1])/2+.04,.05,.045],C(STEPS_COLOURS.handrail));
@@ -291,8 +292,10 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
    // wave 5 (R-wv1-d2): at each outer newel's foot a stainless plinth carrying the unit's indicator, green on the down unit's way in and
    // red on the up unit's head (ASSUMED: the west unit runs down), facing up the steps
    const outer=t<.4?-1:t>.6?1:0;
-   if(outer){const c:V3=[hb[0]-dd[0]*.02,fl.y0+.2,hb[1]-dd[2]*.02];obox(paint,c,dd,up,sd,[.07,.2,.06],C(STEPS_COLOURS.steel));
-    obox(paint,[c[0]-dd[0]*.075,fl.y0+.27,c[2]-dd[2]*.075],dd,up,sd,[.008,.045,.045],C(outer<0?STEPS_COLOURS.lampGo:STEPS_COLOURS.lampStop));lamps2++;}
+   // (pass 1: a 0.4 m plinth in the pale steel read as a white post in front of the eye; now 0.24 m in the newel's mid stainless)
+   if(outer){const c:V3=[hb[0]-dd[0]*.02,fl.y0+.12,hb[1]-dd[2]*.02];obox(paint,c,dd,up,sd,[.05,.12,.045],C(STEPS_COLOURS.newel));
+    // the indicator goes in the wall's mesh, so the night lights it (its pool set whole below)
+    const i0=wallBatch.count;obox(wallBatch,[c[0]-dd[0]*.054,fl.y0+.16,c[2]-dd[2]*.054],dd,up,sd,[.006,.03,.03],C(outer<0?STEPS_COLOURS.lampGo:STEPS_COLOURS.lampStop));indicatorVerts.push([i0,wallBatch.count]);lamps2++;}
    // and on the stair's side of an outer balustrade, stainless posts every 1.2 m carrying a stainless handrail 0.9 m over the stair's
    // pitch line (R-wv1-d2: the glass balustrades beside the stairs have steel posts and rails; ASSUMED spacing)
    if(outer){const tt=t+outer*.012,pl=(s:number)=>fl.y0+(fl.y1-fl.y0)*(s-fl.s0)/(fl.s1-fl.s0),steel=C(STEPS_COLOURS.steel);
@@ -442,7 +445,7 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
    // (pass 3 lead: depth 3.2, so the panel glows at about 0.4 of the shader's peak and never clips; it reached 254 at depth 0)
    // lead, pass 3: the depth runs x4 with a 1.6 offset (at x2.4 the measured wall stayed 150-200 at night), so a pool falls to about a
    // third within 1.2 m and the wall's floor stays dim
-   if(v>=fascia.v0&&v<fascia.v1){pool[2*v]=2;pool[2*v+1]=3.2;}
+   if(v>=fascia.v0&&v<fascia.v1||indicatorVerts.some(([a,b])=>v>=a&&v<b)){pool[2*v]=2;pool[2*v+1]=3.2;}
    else if(s<glassTo&&d>.01&&y<=fascia.F1+.01){pool[2*v]=3*s;pool[2*v+1]=Math.max(0,fascia.F0-y)*4+1.9;}}}
  wall.glassTo=headEnd;// the head's screen ends at a panel edge
  return {frame:f,treads,flights,canopy:knots.map((s,i)=>({s,y:ch[i]})),trees,wall:{...wall,inward:STEPS_WALL.share},plinths,lamps,pool,
