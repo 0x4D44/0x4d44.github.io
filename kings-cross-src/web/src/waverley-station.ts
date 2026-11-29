@@ -113,6 +113,7 @@ export function buildWaverleyStation(data:Pick<WaverleyData,'platforms'|'roofs'|
  // and darker faces (R-wv1-b: the platform wall under the coper is dark, weathered stone). Faces skip the seam between two polygons of one island.
  const platformTops=new Batch();
  for(const p of data.platforms)fillSurface(platformTops,p.path,[],()=>WAVERLEY_LEVELS.platform);
+ platformTops.append(structure.ramps);// Wave 5, S3: the end ramps in the same flags (waverley-station-structure.ts waverleyPlatformRamps).
  const faceStone=own(material('stone').clone() as THREE.MeshLambertMaterial),courseMap=stationTexture('coursing');
  // S3 (R-wv1-b): coursed stone under the coper, its shadow line along the top. The faces' v is height; the map wants depth under the coper.
  if(courseMap){courseMap.repeat.y=-1/WAVERLEY_STATION_TEXTURES.coursing.tile[1];courseMap.offset.y=WAVERLEY_LEVELS.platform/WAVERLEY_STATION_TEXTURES.coursing.tile[1];faceStone.map=courseMap;faceStone.color.setHex(0xffffff);}else faceStone.color.multiply(new THREE.Color(0x7a6e60));

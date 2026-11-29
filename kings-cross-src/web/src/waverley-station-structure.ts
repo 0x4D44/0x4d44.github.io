@@ -99,8 +99,8 @@ export const WAVERLEY_STRUCTURE={
  /** The office's windows: one every 2.4 m along each long wall after a 1.4 m door bay, a 1.3 m square pale frame round 1.1 m square glass,
   *  centred 1.65 m up; a door 1.0 m wide and 2.2 m high centred 0.7 m from the west end. ASSUMED, read off R-wv1-b's BTP office. */
  windowEvery:2.4,doorBay:1.4,windowFrame:1.3,windowGlass:1.1,windowCentre:1.65,doorSize:[1,2.2] as const,doorAt:.7,
- /** The coper's nosing: 0.04 m proud of the platform face, 0.1 m deep, under the coper band (R-wv1-b: a pale lip with a shadow line). ASSUMED. */
- coperLip:.04,coperNose:.1,
+ /** The coper's nosing: 0.04 m proud of the platform face, 0.15 m deep (wave 5: was 0.1, too thin to read at platform eye), under the coper band (R-wv1-b: a pale lip with a shadow line). ASSUMED. */
+ coperLip:.04,coperNose:.15,
  /** Platform-number signs: a 0.55 m square, 3.0-3.55 m up a column, on every third column (ASSUMED, R-wv1-b; generic, no lettering). */
  signSize:.55,signBottom:3.0,signEvery:3,
  /** Departure screens: 1.4 x 0.45 x 0.12 m, bottom 3.2 m up, hung on rods from the platform girder, on every third span (ASSUMED, R-wv1-b; blank). */
@@ -120,21 +120,23 @@ export const WAVERLEY_STRUCTURE={
  plateLeg:.8,plateLow:.1,voluteRadius:.06,voluteAt:.4,voluteDrop:.08,bossHalf:.09,bossOut:.012,faceSet:.14,
  /** Wave 5, S2 (`detail`; ASSUMED, read off R-wv1-b3, whose bays are a close two-way mesh, members about a metre apart each way): a lighter
   *  infill rafter (infillWidth x infillDepth, its top infillGap under the glass, so it rests on the purlins) halfway between each two
-  *  neighbouring rafter pairs; purlins at every purlinStep of the bay's span, gutter to ridge, in place of wave 4's four lines; and a dark
-  *  gutter trough (troughWidth wide, troughDepth deep, its top troughTop) over every gutter girder, so the furrows read from below as
-  *  dark lines (the wave-4 scorer; R-wv1-b, b3: the gutters' dark undersides between the white girders). */
- infillWidth:.08,infillDepth:.25,infillGap:.08,purlinStep:.075,troughWidth:.8,troughDepth:.3,troughTop:7.94,
+  *  neighbouring rafter pairs; purlins at every purlinStep of the bay's span, gutter to ridge, in place of wave 4's four lines; and a
+  *  gutter trough (troughWidth wide, just proud of the girder's top chord, troughDepth deep, its top troughTop) over every gutter girder,
+  *  in a mid grey, so each furrow reads from below as a continuous gutter line (the wave-5 scorer: R-wv1-b, b3 show the gutter lines
+  *  pale from below; a wider near-black trough read as planks). */
+ infillWidth:.08,infillDepth:.25,infillGap:.08,purlinStep:.075,troughWidth:.34,troughDepth:.3,troughTop:7.94,
  /** Wave 5, S3 (`detail`): a ramp off each platform end where the running lines carry on past it (R-wv2-b from the Mound; R-wv1-b: the
   *  platform runs down to track level at its end), falling 1 in rampGrade from the deck to the ground (ASSUMED at the Railway Group
   *  Standard's steepest platform-end ramp; no Waverley drawing). A ramp is built only where a running line passes within rampRails of
   *  its foot (a bay's buffer end gets none), and its sides draw in until they stay rampTrack from every track (about a platform face's own offset), or as far as the platform's own
   *  corner where that is nearer,
-  *  down to rampMin wide. ASSUMED. */
- rampGrade:8,rampRails:4.5,rampTrack:1.45,rampMin:.8,
+  *  down to rampMin wide. ASSUMED. The braces of the S2 grid (waverleyStructureBatches) are braceWidth flats. ASSUMED, R-wv1-b3. */
+ braceWidth:.1,rampGrade:8,rampRails:4.5,rampTrack:1.45,rampMin:.8,
 } as const;
-/** Wave 5, S2/S3 colours (ASSUMED shades): the gutter trough's dark paint; the ramp's cool grey paving (wv1-b2's flags, R about B; darker than the flags' texture, as the slope faces the sun from the Mound); the
- *  coper's weathered nosing, darker than its top so the coper reads as a stone band with a worn edge (the wave-4 scorer, R-wv1-b). */
-export const WAVERLEY_W5_COLOURS={trough:0x34383b,ramp:0x7c7e80,nosing:0x8c8a84} as const;
+/** Wave 5, S2/S3 colours (ASSUMED shades): the gutter trough's mid grey (R-wv1-b, b3: pale from below, a shade under the white steel);
+ *  the coper's weathered nosing, well darker than its top so it reads at platform eye as a dark band under the pale coper (the scorers,
+ *  R-wv1-b). */
+export const WAVERLEY_W5_COLOURS={trough:0x9ea2a6,nosing:0x5e5c57} as const;
 /** Wave 4, S2: the capitals' gilt, brighter than WAVERLEY_PAINT.gilt (R-wv1-b, b3: the heads read bright gold in daylight, not bronze). ASSUMED shade. */
 export const WAVERLEY_CAPITAL_GILT=0xf2c34a;
 /** Paint, read off R-wv1-b: white ironwork (R-wv1-b3: the steel reads near white under the glazing), white columns, gilt capitals, dark green pedestals; the furniture's colours likewise. ASSUMED shades. */
@@ -425,6 +427,8 @@ export interface WaverleyStructureBatches {
  tactile:Batch;
  /** Platforms part, drawn with the edge strip: the coper's nosing on every track edge (front and underside). */
  lip:Batch;
+ /** Platforms part, drawn with the platform tops (the flags' map, UVs world metres as fillSurface): the end ramps' sloping paving. */
+ ramps:Batch;
 }
 /** The bands laid along a track edge, metres in from the coper's face: a pale coper, then the yellow blister strip, 0.4 m deep with its
  * front 0.6 m back from the edge (DfT, Guidance on the use of tactile paving surfaces: a 400 mm platform-edge warning strip; the 0.6 m
@@ -490,13 +494,21 @@ export function waverleyPlatformRamps(frames:readonly Frame[],tracks:readonly Tr
   if(frames.some(g=>[a2,b2,foot(mid)].some(p=>inRing(p,g.pts))))continue;
   out.push([e.a,e.b,b2,a2]);
  }
+ // Two halves of one island meet at a shared top corner: both take one foot there, L out along their mean direction (closing the seam).
+ for(let i=0;i<out.length;i++)for(let j=0;j<out.length;j++){
+  const r=out[i],q=out[j];if(i===j||Math.hypot(r[1][0]-q[0][0],r[1][1]-q[0][1])>.05)continue;
+  const c=r[1],d1:Pt=[r[2][0]-c[0],r[2][1]-c[1]],d2:Pt=[q[3][0]-q[0][0],q[3][1]-q[0][1]],m:Pt=[d1[0]+d2[0],d1[1]+d2[1]],l=Math.hypot(...m)||1;
+  r[2]=q[3]=[c[0]+m[0]/l*L,c[1]+m[1]/l*L];
+ }
  return out;
 }
+/** Is a ramp's corner k (0 = a, 1 = b) shared with another ramp's top corner (the seam between two halves of an island)? */
+const seamCorner=(ramps:readonly [Pt,Pt,Pt,Pt][],r:[Pt,Pt,Pt,Pt],k:0|1):boolean=>ramps.some(q=>q!==r&&Math.hypot(q[1-k][0]-r[k][0],q[1-k][1]-r[k][1])<=.05);
 /** `detail` (wave 4, Waverley only): the denser secondary steel, gilt capitals with volutes, ornamented pedestals and the set-back platform
  *  wall (WAVERLEY_STRUCTURE plateLeg..faceSet). Perth builds on this function without it. */
 export function waverleyStructureBatches(plan:WaverleyStationPlan,{detail=false}:{detail?:boolean}={}):WaverleyStructureBatches{
  const S=WAVERLEY_STRUCTURE,C=Object.fromEntries(Object.entries(WAVERLEY_PAINT).map(([k,v])=>[k,rgb(v)])) as Record<keyof typeof WAVERLEY_PAINT,Rgb>;
- const ironwork=new Batch({colored:true,uv:false}),secondary=new Batch({colored:true,uv:false}),fittings=new Batch({colored:true,uv:false}),edges=new Batch({colored:true,uv:false}),faces=new Batch(),tactile=new Batch(),lip=new Batch({colored:true,uv:false});
+ const ironwork=new Batch({colored:true,uv:false}),secondary=new Batch({colored:true,uv:false}),fittings=new Batch({colored:true,uv:false}),edges=new Batch({colored:true,uv:false}),faces=new Batch(),tactile=new Batch(),lip=new Batch({colored:true,uv:false}),ramps=new Batch();
  const deck=WAVERLEY_LEVELS.platform,underGirder=S.platformGirderTop-S.platformGirderDepth;
  for(const [x,z0,z1]of plan.gutters)latticeGirder(ironwork,[x,z0],[x,z1],S.gutterGirderTop,S.gutterGirderDepth,C.iron);
  for(const [a,b]of [...plan.spans,...plan.bridged])latticeGirder(ironwork,a,b,S.platformGirderTop,S.platformGirderDepth,C.iron);
@@ -535,11 +547,19 @@ export function waverleyStructureBatches(plan:WaverleyStationPlan,{detail=false}
    if(pairs.has(`${Math.round(x0*1000)}:${Math.round((z+S.purlinSpacing)*1000)}`)){
     const zi=z+S.purlinSpacing/2,di=(S.infillGap+S.infillDepth/2)/cos,ai=(x:number):V3=>[x,roofHeight(x)-di,zi];
     bar(secondary,ai(x0),ai(xm),S.infillWidth,S.infillDepth,C.iron,['up']);bar(secondary,ai(xm),ai(x1),S.infillWidth,S.infillDepth,C.iron,['up']);
+    // Wave 5: a diagonal brace in each slope's plane from this pair to the next, low purlin to high, leaning the other way on alternate
+    // pairs (a Warren zig-zag down the bay, R-wv1-b3's braced grid). A flat bar on the rafters' underside, seen from below only.
+    const span=WAVERLEY_ROOF_PROFILE.pitch-S.chordWidth,flip=Math.round(z/S.purlinSpacing)%2!==0,db=(S.rafterGap+S.rafterDepth)/cos+.01,h=S.braceWidth/2;
+    for(const [f0,f1]of [[S.plateLow,.5-S.purlinStep],[1-S.plateLow,.5+S.purlinStep]]){
+     const xa=x0+span*f0,xb=x0+span*f1,[za,zb]=flip?[z+S.purlinSpacing,z]:[z,z+S.purlinSpacing],l=Math.hypot(xb-xa,zb-za),nx=-(zb-za)/l*h,nz=(xb-xa)/l*h;
+     const at=(x:number,zz:number):V3=>[x,roofHeight(x)-db,zz];
+     secondary.poly([at(xa+nx,za+nz),at(xb+nx,zb+nz),at(xb-nx,zb-nz),at(xa-nx,za-nz)],undefined,{facing:[0,-1,0],color:C.iron});
+    }
    }
   }
  }
- // Wave 5: the dark gutter trough over each gutter girder's top chord (its top hidden under the roof's gutter band).
- // At a bridge the trough stops troughWidth further short than the girder, so its wider corners stay clear of the slanting deck.
+ // Wave 5: the grey gutter trough capping each gutter girder's top chord (its top hidden under the roof's gutter band).
+ // At a bridge the trough stops troughWidth further short than the girder, so its corners stay clear of the slanting deck.
  const byBridge=(x:number,z:number):number=>plan.cutouts.some(c=>inRing([x,z],c)||edgeDistance([x,z],c)<2)?S.troughWidth:0;
  if(detail)for(const [x,g0,g1]of plan.gutters){const z0=g0+byBridge(x,g0),z1=g1-byBridge(x,g1);
   if(z1-z0>1)secondary.box([x,S.troughTop-S.troughDepth/2,(z0+z1)/2],[S.troughWidth,S.troughDepth,z1-z0],{color:rgb(WAVERLEY_W5_COLOURS.trough),skip:['+y']});}
@@ -679,14 +699,26 @@ export function waverleyStructureBatches(plan:WaverleyStationPlan,{detail=false}
    faces.poly(quad,uv);faces.poly([...quad].reverse(),[...uv].reverse());
   });
  }
- // Wave 5, S3: the end ramps (waverleyPlatformRamps): the sloping top in the paving's grey, a stone side down each flank.
- if(detail)for(const r of plan.ramps??[]){
-  const g=WAVERLEY_LEVELS.ground,[a,b,b2,a2]=r,rc=rgb(WAVERLEY_W5_COLOURS.ramp);
-  edges.poly([[a[0],deck,a[1]],[b[0],deck,b[1]],[b2[0],g,b2[1]],[a2[0],g,a2[1]]],undefined,{facing:[0,1,0],color:rc});
-  for(const [p,q]of [[a,a2],[b,b2]] as [Pt,Pt][]){const d=Math.hypot(q[0]-p[0],q[1]-p[1]),tri:V3[]=[[p[0],g,p[1]],[q[0],g,q[1]],[p[0],deck,p[1]]],uv:[number,number][]=[[0,g],[d,g],[0,deck]];
-   faces.poly(tri,uv);faces.poly([...tri].reverse(),[...uv].reverse());}
- }
- return {ironwork,secondary,fittings,edges,faces,tactile,lip};
+ // Wave 5, S3: the end ramps (waverleyPlatformRamps): the sloping top in the platform's own flags (`ramps`, drawn with the tops), and down
+ // each outer flank the coper and the warning strip carried down the slope (WAVERLEY_EDGE_BANDS, measured in from the flank along the
+ // end edge) and a stone side; none along the seam between two halves of an island.
+ if(detail){const all=plan.ramps??[];for(const r of all){
+  const g=WAVERLEY_LEVELS.ground,[a,b,b2,a2]=r,lift=S.stripLift,ends=[a,b,b2,a2].map((p,k):V3=>[p[0],k<2?deck:g,p[1]]);
+  ramps.poly(ends,[a,b,b2,a2].map(p=>[p[0],p[1]] as [number,number]),{facing:[0,1,0]});
+  const len=Math.hypot(b[0]-a[0],b[1]-a[1]),u:Pt=[(b[0]-a[0])/len,(b[1]-a[1])/len],[coper,warning]=WAVERLEY_EDGE_BANDS;
+  for(const [k,p,q,sgn]of [[0,a,a2,1],[1,b,b2,-1]] as [0|1,Pt,Pt,number][]){
+   if(seamCorner(all,r,k))continue;
+   const at=(o:Pt,y:number,s:number):V3=>[o[0]+u[0]*s*sgn,y+lift,o[1]+u[1]*s*sgn];
+   if(len>=warning.to*2+.2){
+    edges.poly(sgn>0?[at(p,deck,coper.to),at(p,deck,coper.from),at(q,g,coper.from),at(q,g,coper.to)]:[at(p,deck,coper.from),at(p,deck,coper.to),at(q,g,coper.to),at(q,g,coper.from)],undefined,{facing:[0,1,0],color:rgb(coper.color)});
+    const L=Math.hypot(q[0]-p[0],q[1]-p[1]),wd=warning.to-warning.from,pts=sgn>0?[at(p,deck,warning.to),at(p,deck,warning.from),at(q,g,warning.from),at(q,g,warning.to)]:[at(p,deck,warning.from),at(p,deck,warning.to),at(q,g,warning.to),at(q,g,warning.from)];
+    tactile.poly(pts,sgn>0?[[0,wd],[0,0],[L,0],[L,wd]]:[[0,0],[0,wd],[L,wd],[L,0]],{facing:[0,1,0]});
+   }
+   const d=Math.hypot(q[0]-p[0],q[1]-p[1]),tri:V3[]=[[p[0],g,p[1]],[q[0],g,q[1]],[p[0],deck,p[1]]],uv:[number,number][]=[[0,g],[d,g],[0,deck]];
+   faces.poly(tri,uv);faces.poly([...tri].reverse(),[...uv].reverse());
+  }
+ }}
+ return {ironwork,secondary,fittings,edges,faces,tactile,lip,ramps};
 }
 /** The paint material for a coloured batch: the colours are the vertices'; the small emissive term stands in for the light that comes down through the glazing, so an underside is not black (as materials.ts ribPaint). */
 export function paintMaterial(base:THREE.Material):THREE.MeshLambertMaterial{
