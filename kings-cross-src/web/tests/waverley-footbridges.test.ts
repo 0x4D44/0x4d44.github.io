@@ -47,9 +47,10 @@ test('S6 footbridges: the OSM count and spans (main ~170 m, the 32 x 9.8 m enclo
 });
 
 // Wave 3 re-pin: four batches -> five, the cast-iron balustrade's cut-out material (alphaTest) is its own draw.
-test('S6 footbridges and ramps are drawn in five batches, counted, under the Waverley caps',()=>{
+test('S6 footbridges and ramps are drawn in six batches, counted, under the Waverley caps',()=>{
+ // Re-pinned wave 5: five -> six, the deck soffit in its own night-lit material (fit-out p1 score: a near-black soffit at night).
  const names=group.children.map(c=>c.name).sort();
- assert.deepEqual(names,['waverley-footbridge-balustrade','waverley-footbridge-ironwork','waverley-ramp-decks','waverley-ramp-lanterns','waverley-ramp-walls']);
+ assert.deepEqual(names,['waverley-footbridge-balustrade','waverley-footbridge-ironwork','waverley-footbridge-soffit','waverley-ramp-decks','waverley-ramp-lanterns','waverley-ramp-walls']);
  let tris=0;group.traverse(o=>{if(o instanceof THREE.Mesh)tris+=o.geometry.index!.count/3;});
  assert.ok(tris>5000&&tris<60000,`${tris} triangles`);
  assert.ok(plan.columns.length>=20,`${plan.columns.length} columns`);

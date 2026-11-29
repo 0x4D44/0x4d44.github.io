@@ -78,10 +78,12 @@ export const WAVERLEY_FURNITURE={
  /** Wave 5 overhead line supports (fit-out p1 score: "OLE registration arms and insulators on the girders", R-wv1-b2's dark ribbed
   *  insulators on the cross girders): where the contact wire crosses a gutter girder and its messenger runs, a drop tube from the girder's
   *  underside `oleOffset` to the side of the track, an insulator at its head (`insulator` long), a stay to the messenger and a registration
-  *  arm to the contact wire. Tube 0.08 m, arms 0.05 m, insulator 0.16 m across. ASSUMED (generic UK headspan drop; no Network Rail data). */
- oleOffset:.6,oleEnd:1.5,oleTube:.08,oleArm:.05,insulator:.45,insulatorWidth:.16,
+  *  arm to the contact wire. Tube 0.08 m, arms 0.05 m, insulator 0.16 m across. A run's free end goes back to its last support within
+  *  `oleTrim` (just over one 12 m gutter bay); one with none that near is anchored where it ends (no support within `oleEnd`). ASSUMED
+  *  (generic UK headspan drop; no Network Rail data). */
+ oleOffset:.6,oleEnd:1.5,oleTrim:13,oleTube:.08,oleArm:.05,insulator:.45,insulatorWidth:.16,
 } as const;
-export const WAVERLEY_FURNITURE_PAINT={tray:0x8f979c,trayLip:0x5f676c,ole:0x2b2f32,insulator:0x5b3b2a,cage:0x9aa1a5,head:0x1b1d1f,aspect:0xd8261c,wire:0x34383b,shade:0xc3c8cb,rod:0x5d6266,globe:0xf6f1df,screen:0x16181a,kiosk:0xd8ccb2,fascia:0x1f3f73,frame:0x2d5aa0,glass:0x3e505b,door:0x22344f,gate:0x9aa1a6,gateTop:0x2b2e31} as const;
+export const WAVERLEY_FURNITURE_PAINT={tray:0x80888d,trayLip:0x5f676c,ole:0x2b2f32,insulator:0x5b3b2a,cage:0x9aa1a5,head:0x1b1d1f,aspect:0xd8261c,wire:0x34383b,shade:0xc3c8cb,rod:0x5d6266,globe:0xf6f1df,screen:0x16181a,kiosk:0xd8ccb2,fascia:0x1f3f73,frame:0x2d5aa0,glass:0x3e505b,door:0x22344f,gate:0x9aa1a6,gateTop:0x2b2e31} as const;
 
 export interface WaverleyCluster {x:number;z:number;rotY:number;ref:string;heads:Pt[]}
 export interface WaverleyFurniturePlan {
@@ -169,17 +171,40 @@ export function waverleyFurniturePlan(plan:WaverleyStationPlan,tracks:readonly T
    if((a[0]-gx)*(b[0]-gx)>0)continue;
    const t=(gx-a[0])/(b[0]-a[0]),m:Pt=[gx,a[2]+(b[2]-a[2])*t];if(m[1]<Math.min(z0,z1)||m[1]>Math.max(z0,z1)||!messengerAt(m))continue;
    if(out.ole.some(o=>Math.hypot(o.at[0]-m[0],o.at[1]-m[1])<.5))continue;
-   out.ole.push({at:m,tube:oleSide(m,a,b),top:S.gutterGirderTop-S.gutterGirderDepth,messenger:true});
+   // where two tracks close in, a cage can stand on both sides (one crossing, x 180): no tube through a cage
+   const tube=oleSide(m,a,b);if(out.cages.some(c=>Math.hypot(c.x-tube[0],c.z-tube[1])<=F.cageAcross/2+F.oleTube))continue;
+   out.ole.push({at:m,tube,top:S.gutterGirderTop-S.gutterGirderDepth,messenger:true});
   }
  }
- // ... and every run's free end (the wire stops under the roof, wireEave in) more than oleEnd from a support is anchored there: the tube
- // up to the rafters' underside over it (waverley-roof.ts roofHeight, less the rafters' gap and depth), so no wire ends in the air.
- const ends=new Map<string,{p:Pt;a:V3;b:V3;n:number}>();
- for(const [a,b]of out.wires){if(a[1]!==F.contactWire||b[1]!==F.contactWire)continue;for(const q of [a,b]){const k=`${q[0].toFixed(2)},${q[2].toFixed(2)}`,e=ends.get(k)??{p:[q[0],q[2]] as Pt,a,b,n:0};e.n++;ends.set(k,e);}}
- for(const e of ends.values()){
-  if(e.n!==1||out.ole.some(o=>Math.hypot(o.at[0]-e.p[0],o.at[1]-e.p[1])<F.oleEnd))continue;
-  out.ole.push({at:e.p,tube:oleSide(e.p,e.a,e.b),top:roofHeight(e.p[0])-S.rafterGap-S.rafterDepth,messenger:messengerAt(e.p)});
+ // ... and every run's free end is taken back to its last support within oleTrim (the contact wire, the messenger over it and their
+ // droppers), so the wire ends at a drop tube (wv-platform-11-east's first capture: an anchor tube 5 m down from the ridge read as a
+ // hockey stick); a run with no support that near is anchored where it ends, its tube up to the rafters' underside over it
+ // (waverley-roof.ts roofHeight, less the rafters' gap and depth).
+ const key=(q:V3)=>`${q[0].toFixed(2)},${q[2].toFixed(2)}`,contact=out.wires.filter(([a,b])=>a[1]===F.contactWire&&b[1]===F.contactWire),ends=new Map<string,[V3,V3][]>();
+ for(const w of contact)for(const q of w){const k=key(q);ends.set(k,[...(ends.get(k)??[]),w]);}
+ const gone=new Set<[V3,V3]>(),cut=new Map<[V3,V3],{from:V3;to:V3}>(),onSeg=(p:Pt,w:[V3,V3])=>segDist(p,[w[0][0],w[0][2]],[w[1][0],w[1][2]])<.05;
+ for(const [k,ws]of ends){
+  if(ws.length!==1)continue;
+  let w=ws[0],end:V3=key(w[0])===k?w[0]:w[1],run=0;const path:[V3,V3][]=[];let support:Pt|undefined;
+  for(;;){
+   const hit=out.ole.filter(o=>onSeg(o.at,w)).sort((p,q)=>Math.hypot(p.at[0]-end[0],p.at[1]-end[2])-Math.hypot(q.at[0]-end[0],q.at[1]-end[2]))[0];
+   if(hit){support=hit.at;break;}
+   run+=Math.hypot(w[1][0]-w[0][0],w[1][2]-w[0][2]);path.push(w);if(run>F.oleTrim)break;
+   const other=key(w[0])===key(end)?w[1]:w[0],next=(ends.get(key(other))??[]).filter(v=>v!==w);if(next.length!==1)break;
+   w=next[0];end=other;
+  }
+  if(!support){if(!out.ole.some(o=>Math.hypot(o.at[0]-ws[0][0][0],o.at[1]-ws[0][0][2])<F.oleEnd)){const e=key(ws[0][0])===k?ws[0][0]:ws[0][1];out.ole.push({at:[e[0],e[2]],tube:oleSide([e[0],e[2]],ws[0][0],ws[0][1]),top:roofHeight(e[0])-S.rafterGap-S.rafterDepth,messenger:messengerAt([e[0],e[2]])});}continue;}
+  for(const v of path)gone.add(v);
+  cut.set(w,{from:end,to:[support[0],F.contactWire,support[1]]});
  }
+ // apply: drop the walked pieces and the messenger over them, shorten the piece with the support, then drop droppers left off a messenger
+ const sameXZ=(a:V3,b:V3)=>Math.abs(a[0]-b[0])<1e-6&&Math.abs(a[2]-b[2])<1e-6;
+ const messengerOf=(w:[V3,V3])=>out.wires.find(([a,b])=>a[1]===F.messenger&&b[1]===F.messenger&&(sameXZ(a,w[0])&&sameXZ(b,w[1])||sameXZ(a,w[1])&&sameXZ(b,w[0])));
+ for(const w of gone){const m=messengerOf(w);if(m)gone.add(m);}
+ for(const [w,{from,to}]of cut){const m=messengerOf(w);for(const [v,y] of [[w,F.contactWire],[m,F.messenger]] as [[V3,V3]|undefined,number][]){if(!v)continue;const i=sameXZ(v[0],from)?0:1;v[i]=[to[0],y,to[2]];}}
+ out.wires=out.wires.filter(w=>!gone.has(w));
+ const messengers=out.wires.filter(([a,b])=>a[1]===F.messenger&&b[1]===F.messenger);
+ out.wires=out.wires.filter(([a,b])=>a[1]===b[1]||messengers.some(m=>onSeg([a[0],a[2]],m)));
  // Column screens on every third column, skipping those with a sign; the column must stand far enough from the track for the screen's width.
  const signed=(c:Pt):boolean=>plan.signs.some(s=>Math.hypot(s.x-c[0],s.z-c[1])<.01);
  plan.columns.forEach((c,i)=>{
@@ -250,6 +275,8 @@ export interface WaverleyFurnitureBatches {
  boards:Batch;
  /** Wave 4, roof part, its own draw (cageMaterial): the signal cages' mesh, the heads and their aspects. */
  cages:Batch;
+ /** Wave 5, roof part (the ironwork's draw, as `overhead`): the overhead line's drop tubes, insulators, stays and registration arms. */
+ ole:Batch;
 }
 /** Platform `ref`'s number for its sign ("9w" is 9), or undefined where the atlas has none. */
 const platformNumber=(ref:string):number|undefined=>{const n=parseInt(ref,10);return n>=1&&n<=BOARD_ATLAS.numbers?n:undefined;};
@@ -260,7 +287,7 @@ function atlasFace(b:Batch,c:V3,m:Pt,w:number,h:number,[u0,v0,u1,v1]:[number,num
 }
 export function waverleyFurnitureBatches(fp:WaverleyFurniturePlan):WaverleyFurnitureBatches{
  const F=WAVERLEY_FURNITURE,S=WAVERLEY_STRUCTURE,C=Object.fromEntries(Object.entries(WAVERLEY_FURNITURE_PAINT).map(([k,v])=>[k,rgb(v)])) as Record<keyof typeof WAVERLEY_FURNITURE_PAINT,Rgb>;
- const green=rgb(WAVERLEY_PAINT.railing),overhead=new Batch({colored:true,uv:false}),fittings=new Batch({colored:true,uv:false}),globes=new Batch({colored:true,uv:false}),boards=new Batch(),cages=new Batch({colored:true});
+ const green=rgb(WAVERLEY_PAINT.railing),overhead=new Batch({colored:true,uv:false}),fittings=new Batch({colored:true,uv:false}),globes=new Batch({colored:true,uv:false}),boards=new Batch(),cages=new Batch({colored:true}),ole=new Batch({colored:true,uv:false});
  const deck=WAVERLEY_LEVELS.platform,underGirder=S.platformGirderTop-S.platformGirderDepth;
  for(const [a,b]of fp.trays){
   // The tray as seen from the platform: its underside, one quad (round 3, the station's triangle cap: lips and hangers dropped). Wave 3:
@@ -280,10 +307,10 @@ export function waverleyFurnitureBatches(fp:WaverleyFurniturePlan):WaverleyFurni
   // Wave 5: a drop tube from the gutter girder's underside, its insulator at the head, a stay to the messenger and a registration arm to
   // the contact wire (R-wv1-b2), dark steel and brown porcelain.
   const top=o.top,foot=F.contactWire+.25,[tx,tz]=o.tube,[mx,mz]=o.at;
-  rod(overhead,[tx,top-F.insulator,tz],[tx,foot,tz],F.oleTube,C.ole);
-  rod(overhead,[tx,top,tz],[tx,top-F.insulator,tz],F.insulatorWidth,C.insulator);
-  if(o.messenger)rod(overhead,[tx,F.messenger+.25,tz],[mx,F.messenger,mz],F.oleArm,C.ole);
-  rod(overhead,[tx,foot,tz],[mx,F.contactWire+.02,mz],F.oleArm,C.ole);
+  rod(ole,[tx,top-F.insulator,tz],[tx,foot,tz],F.oleTube,C.ole);
+  rod(ole,[tx,top,tz],[tx,top-F.insulator,tz],F.insulatorWidth,C.insulator);
+  if(o.messenger)rod(ole,[tx,F.messenger+.25,tz],[mx,F.messenger,mz],F.oleArm,C.ole);
+  rod(ole,[tx,foot,tz],[mx,F.contactWire+.02,mz],F.oleArm,C.ole);
  }
  for(const cl of fp.clusters){
   const g0=deck+F.globeBottom,s1=g0+2*F.globeRadius-.04+F.shadeHeight,d=alongOf(cl.rotY),n:Pt=[d[1]*F.rodWidth/2,-d[0]*F.rodWidth/2];
@@ -361,7 +388,7 @@ export function waverleyFurnitureBatches(fp:WaverleyFurniturePlan):WaverleyFurni
   for(const sg of [-1,1])for(const a of [-1,1]){const r=.06,cu=a*.12,cv=sg*(F.headDepth/2+.005),cy=hy+.02;
    cages.poly([P(cu-r,cv,cy-r),P(cu+r,cv,cy-r),P(cu+r,cv,cy+r),P(cu-r,cv,cy+r)],uv(4),{facing:[d[0]*sg,0,d[1]*sg],color:C.aspect});}
  }
- return {overhead,globes,fittings,boards,cages};
+ return {overhead,globes,fittings,boards,cages,ole};
 }
 /** Wave 5: a square member `w` across from p to q, its four long faces only (its ends are under a pixel at every camera). */
 function rod(b:Batch,p:V3,q:V3,w:number,color:Rgb):void{

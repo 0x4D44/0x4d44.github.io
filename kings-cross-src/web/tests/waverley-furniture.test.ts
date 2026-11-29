@@ -86,7 +86,7 @@ test('S4 fit-out: pendant clusters on trays, column screens, kiosks, gatelines a
 test('S4: the station draws the clusters in place of the single cones, at no extra draw, the night heads unchanged',()=>{
  const flat={rangeUnder:()=>({min:WAVERLEY_LEVELS.ground,max:WAVERLEY_LEVELS.ground,mean:WAVERLEY_LEVELS.ground})},s=buildWaverleyStation(data,flat);
  try{
-  assert.equal(s.roof.userData.platformLampHeads.length,plan.lamps.length*3);assert.equal(s.stats.drawCalls,28); // re-pinned wave 4: 26 -> 28, the signal cages' cut-out material and the overhead line's LineSegments (waverley-furniture.ts). main's 22 station draws (S5 hall, S6 footbridges, roof rails) + the globes + the wave-3 footbridge balustrade's own material + (wave 3) the boards' faces + the S5 shopfront pools (wave 3); the clusters themselves add none
+  assert.equal(s.roof.userData.platformLampHeads.length,plan.lamps.length*3);assert.equal(s.stats.drawCalls,29); // re-pinned wave 5: 28 -> 29, the footbridge soffit's own night-lit material (waverley-footbridges.ts soffitMaterial; fit-out p1 score: a near-black soffit at night). Re-pinned wave 4: 26 -> 28, the signal cages' cut-out material and the overhead line's LineSegments (waverley-furniture.ts). main's 22 station draws (S5 hall, S6 footbridges, roof rails) + the globes + the wave-3 footbridge balustrade's own material + (wave 3) the boards' faces + the S5 shopfront pools (wave 3); the clusters themselves add none
   // No vertex at the old cones' rim (4.1 m over the deck): the clusters' globes start at 4.0 and their shades at 4.16.
   const iron=(s.roof.getObjectByName('waverley-roof-ironwork') as THREE.Mesh).geometry.getAttribute('position');let rim=0;
   for(let i=0;i<iron.count;i++)if(Math.abs(iron.getY(i)-(WAVERLEY_LEVELS.platform+WAVERLEY_STRUCTURE.lampRim))<1e-4)rim++;
@@ -141,7 +141,9 @@ test('S4 budget (round 3): the fit-out adds at most 6,500 triangles to the stati
  const added=b.overhead.triangles+b.globes.triangles+b.fittings.triangles+benches-cones;
  // Re-pinned wave 4: 6,500 -> 11,500, inside the wave's +15,000 fit-out allocation (Arthur's 23:12 cap raise): the pendants became
  // eight-sided round bowls (26 triangles each, 13 before) and the benches doubled (every second qualifying span).
- assert.ok(added<=11500,`${added} triangles added`);assert.ok(S.benchLength>0);
+ // Re-pinned wave 5: 11,500 -> 14,000, the cable trays' side lips and hanger rods (fit-out p1 score: trays unseen; 13,054 MEASURED), inside
+ // the wave-5 fit-out allocation of +15,000; the overhead line's supports are counted in their own test (waverley-fitout-w5.test.ts).
+ assert.ok(added<=14000,`${added} triangles added`);assert.ok(S.benchLength>0);
 });
 
 test('S4 wave 3: each pendant hangs on its own drop rod as an opal bowl lantern, no hanger across the cluster, no point or pyramid',()=>{

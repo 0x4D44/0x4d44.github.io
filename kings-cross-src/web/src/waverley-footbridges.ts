@@ -78,6 +78,9 @@ export const WAVERLEY_RAMP={
  plinth:1.4,
  /** Balusters every 0.3 m, 0.15 x 0.18 m (ASSUMED). */
  baluster:.3,
+ /** Wave 5: the covered ends' carriageway kerbed on both sides inside the station, 0.15 m upstand, 0.3 m wide, in the ramps' coping stone
+  *  (HES: carriageway ramps "with covered ends in the station"; kerb ASSUMED, the usual UK road kerb). */
+ kerb:.15,kerbWidth:.3,
 } as const;
 /** Ramp ashlar, weathered grey-buff Craigleith-type sandstone with soot (R-wv1-a3, R-wv2-b): the face, the plinth, string course, coping and
  *  piers. Vertex colours over the stone texture, whose own average is divided out. ASSUMED shades. */
@@ -278,6 +281,8 @@ export interface WaverleyFootbridgePlan {
  deckLamps:V3[];
  /** The deck footprints (plan quads) for clearance checks. */
  footprints:Pt[][];
+ /** Wave 5: the covered ramp ends' kerb runs (plan, from, to). */
+ kerbs:[Pt,Pt][];
 }
 export interface WaverleyFootbridgeInput {
  data:Pick<WaverleyData,'platforms'|'rails'|'buildings'>;
@@ -293,7 +298,7 @@ export function waverleyFootbridges(input:WaverleyFootbridgeInput):{plan:Waverle
  const floorAt=(p:Pt):number=>platforms.some(r=>inRing(p,r))?WAVERLEY_LEVELS.platform:ground.rangeUnder([[p[0]-.3,p[1]-.3],[p[0]+.3,p[1]-.3],[p[0]+.3,p[1]+.3],[p[0]-.3,p[1]+.3]],.3).min;
  const blocked=[WAVERLEY_BRIDGE_RING,NORTH_BRIDGE_RING,...data.buildings.filter(b=>b.id==='way/225997712').map(b=>cleanRing(b.outer))];
  const paint=new Batch({colored:true,uv:false}),soffit=new Batch({colored:true,uv:false}),stone=new Batch({colored:true}),asphalt=new Batch(),lanterns=new Batch({uv:false}),balustrade=new Batch();
- const plan:WaverleyFootbridgePlan={columns:[],shafts:[],ramps:[],lamps:[],deckLamps:[],footprints:[]};
+ const plan:WaverleyFootbridgePlan={columns:[],shafts:[],ramps:[],lamps:[],deckLamps:[],footprints:[],kerbs:[]};
  const roof=input.roofOuter,holes=input.roofHoles??[];
  const underRoof=(p:Pt)=>!!roof&&inRing(p,roof)&&!holes.some(h=>inRing(p,h));
  const top=F.soffit+F.girder,deckTop=F.soffit+F.deck,iron=C(P.iron);
@@ -467,18 +472,23 @@ export function waverleyFootbridges(input:WaverleyFootbridgeInput):{plan:Waverle
   }
   // the covered end inside the station: the carriageway on the floor (the station's roof covers it)
   const [cl,cr]=offsets(ramp.covered,R.carriageway/2);
-  for(let i=1;i<ramp.covered.length;i++){const q=(p:Pt):V3=>[p[0],floor,p[1]];asphalt.poly([q(cl[i-1]),q(cr[i-1]),q(cr[i]),q(cl[i])],[cl[i-1],cr[i-1],cr[i],cl[i]].map(p=>[p[0],p[1]] as [number,number]),{facing:[0,1,0]});}
+  for(let i=1;i<ramp.covered.length;i++){const q=(p:Pt):V3=>[p[0],floor,p[1]];asphalt.poly([q(cl[i-1]),q(cr[i-1]),q(cr[i]),q(cl[i])],[cl[i-1],cr[i-1],cr[i],cl[i]].map(p=>[p[0],p[1]] as [number,number]),{facing:[0,1,0]});
+   // wave 5: a kerb along each edge, outside the carriageway
+   const [kl,kr]=offsets(ramp.covered,R.carriageway/2+R.kerbWidth/2);
+   for(const k of [kl,kr]){plan.kerbs.push([k[i-1],k[i]]);stoneBox(stone,k[i-1],k[i],floor-.05,floor+R.kerb,R.kerbWidth/2,ASHLAR.coping);}}
  }
  return {plan,paint,soffit,stone,asphalt,lanterns,balustrade};
 }
 /** The lanterns' glow at full night, linear. Wave 5 (fit-out p1 score: the deck lamps read cold white against wv1-d's warm globes): the
- *  wave-4 (3.0, 2.16, 1.26) clipped every channel through the filmic map to white; this keeps the red channel under ~1.4 and the blue
- *  under a fifth of it, so the tone map leaves an amber globe. ASSUMED against R-wv1-d. */
-export const WAVERLEY_LANTERN_GLOW=[1.4,.82,.3] as const;
+ *  wave-4 (3.0, 2.16, 1.26) clipped every channel through the filmic map to white (MEASURED sRGB 253, 251, 248 in wv-footbridge-p11
+ *  night; (1.4, 0.82, 0.3) still gave 249, 242, 223 at the night exposure, about x3): a strong red, a quarter of it in green and a
+ *  twenty-fifth in blue leave a warm yellow globe after the tone map. ASSUMED against R-wv1-d. */
+export const WAVERLEY_LANTERN_GLOW=[1.5,.38,.06] as const;
 /** Wave 5 night light on the bridges (fit-out p1 score: "the footbridge soffit is still near-black at night"; R-wv1-d: the balustrade glows
  *  warm in the deck lamps' light behind the dark lattice): emissive added at full night, linear, to the soffit (`soffit`, the lamps under it
- *  and the platforms' light thrown up) and to the balustrade (`balustrade`). ASSUMED against R-wv1-d. */
-export const WAVERLEY_BRIDGE_NIGHT={soffit:[.11,.085,.06],balustrade:[.34,.21,.09]} as const;
+ *  and the platforms' light thrown up) and to the balustrade (`balustrade`). ASSUMED against R-wv1-d; the night exposure is about x3, so
+ *  the first try (soffit 0.11) lit the soffit a pale beige (MEASURED sRGB 156, 140, 119 where main is 19, 18, 15): now a dark warm grey. */
+export const WAVERLEY_BRIDGE_NIGHT={soffit:[.014,.011,.008],balustrade:[.10,.05,.014]} as const;
 /** The deck soffit's paint: the ironwork's own (paintMaterial over whiteSteel, vertex colour P.iron), and a warm lift after dark (WAVERLEY_BRIDGE_NIGHT). */
 export function soffitMaterial():THREE.MeshLambertMaterial{
  const m=paintMaterial(material('whiteSteel')),before=m.onBeforeCompile,key=m.customProgramCacheKey();
