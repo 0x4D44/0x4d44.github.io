@@ -124,9 +124,11 @@ test('Balmoral cornice, gables up to the pediment tops, dormers and turret drums
     // Waverley wave 6 re-pin (F1 night, the frontage baseline: the gables and cornice were the brightest stone, a lit roof edge over a
     // dark wall): away from the corner turrets the attic keeps the graded roof beam, not the turrets' envelope, and the cornice lamp is a
     // quarter of its old strength, so these fall by about half; the turret drums are unchanged.
-    cornice: [159,96,46], pavilion: [[127,74,29],[106,63,26],[97,58,24],[96,57,24],[72,43,18],[37,30,27]],
-    centre: [106,63,26], centreEdge: [106,63,26], dormer: [105,63,26], dormerPediment: [145,106,74],
-    dormerPitch: [83,46,17], pane: [85,46,14], eastDrum: [222,172,94], westDrum: [202,146,71],
+    // Waverley wave 7 re-pin (F6, F1: the walling a less grey, yellower honey, BALMORAL_COLOURS.stone 0xab9171 -> 0xb2966c, against
+    // R-wv2-b's sunlit stone): the stone samples move by 0-3 levels, up in red and green, down in blue; the dressings are unchanged.
+    cornice: [159,96,46], pavilion: [[128,75,28],[107,64,25],[98,59,23],[97,58,23],[73,44,17],[40,32,27]],
+    centre: [107,64,25], centreEdge: [107,64,25], dormer: [106,64,25], dormerPediment: [145,106,74],
+    dormerPitch: [83,46,17], pane: [85,46,14], eastDrum: [222,173,94], westDrum: [203,146,71],
   });
 });
 
