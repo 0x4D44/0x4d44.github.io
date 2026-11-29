@@ -102,7 +102,7 @@ test('W7 pass 4 S2/S3: braces cross both ways in every panel; member sides shade
  assert.ok(tris>braced*4*1.1,`${tris} brace triangles for ${braced} braced pairs: an X in each slope`);
  // Shaded sides: a detail structure carries the iron colour at M.side; the plain (Perth) one never does.
  const iron=new THREE.Color(0xe8eae8),shade=(c:Float32Array|number[])=>{let n=0;for(let i=0;i<c.length;i+=3)if(Math.abs(c[i]-iron.r*M.side)<1e-4)n++;return n;};
- assert.ok(shade(b.secondary.colors)>1000&&shade(plain.secondary.colors)===0,'shaded webs under Waverley\'s detail only');
+ assert.ok(shade(b.ironwork.colors)>1000&&shade(plain.ironwork.colors)===0,'shaded webs under Waverley\'s detail only');
  // The coper light grey, not the near-white band; the arris (the nosing's top) keeps the paler stone; the guidance strip dark, inboard.
  const cop=new THREE.Color(M.coper),hsl={h:0,s:0,l:0};cop.getHSL(hsl,THREE.SRGBColorSpace);assert.ok(hsl.l<.76&&hsl.l>.6&&hsl.s<.06,'a light grey concrete');
  assert.ok(new THREE.Color(WAVERLEY_EDGE_BANDS[0].color).r>cop.r,'the arris paler than the coper');

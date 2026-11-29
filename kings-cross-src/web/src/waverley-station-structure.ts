@@ -387,7 +387,7 @@ function bar(batch:Batch,a:V3,b:V3,w:number,h:number,color:Rgb,skip:readonly ('u
  const at=(e:V3,sx:number,sy:number):V3=>[e[0]+side[0]*sx*w/2+up[0]*sy*h/2,e[1]+side[1]*sx*w/2+up[1]*sy*h/2,e[2]+side[2]*sx*w/2+up[2]*sy*h/2];
  const neg=(v:V3):V3=>[-v[0],-v[1],-v[2]];
  for(const [s0,t0,s1,t1,n]of [[1,-1,1,1,side],[-1,-1,-1,1,neg(side)],[-1,1,1,1,up],[-1,-1,1,-1,neg(up)]] as [number,number,number,number,V3][])
-  if(!(t0===1&&t1===1&&skip.includes('up'))&&!(t0===-1&&t1===-1&&skip.includes('down')))batch.poly([at(a,s0,t0),at(b,s0,t0),at(b,s1,t1),at(a,s1,t1)],undefined,{facing:n,color:s0===s1&&barSide!==1?[color[0]*barSide,color[1]*barSide,color[2]*barSide]:color});
+  if(!(t0===1&&t1===1&&skip.includes('up'))&&!(t0===-1&&t1===-1&&skip.includes('down')))batch.poly([at(a,s0,t0),at(b,s0,t0),at(b,s1,t1),at(a,s1,t1)],undefined,{facing:n,color:s0===s1&&batch===shaded?[color[0]*WAVERLEY_W7_MEMBERS.side,color[1]*WAVERLEY_W7_MEMBERS.side,color[2]*WAVERLEY_W7_MEMBERS.side]:color});
 }
 /** A Warren lattice girder from a to b (plan), its top at `top`: two chords and diagonals at 45 degrees. */
 export function latticeGirder(batch:Batch,a:Pt,b:Pt,top:number,depth:number,color:Rgb):void{
@@ -570,12 +570,12 @@ export function waverleyPlatformRamps(frames:readonly Frame[],tracks:readonly Tr
 /** `detail` (wave 4, Waverley only): the denser secondary steel, gilt capitals with volutes, ornamented pedestals and the set-back platform
  *  wall (WAVERLEY_STRUCTURE plateLeg..faceSet). Perth builds on this function without it. */
 export function waverleyStructureBatches(plan:WaverleyStationPlan,{detail=false}:{detail?:boolean}={}):WaverleyStructureBatches{
-  barSide=detail?WAVERLEY_W7_MEMBERS.side:1;
- try{return structureBatches(plan,detail);}finally{barSide=1;}
+  try{return structureBatches(plan,detail);}finally{shaded=null;}
 }
 function structureBatches(plan:WaverleyStationPlan,detail:boolean):WaverleyStructureBatches{
  const S=WAVERLEY_STRUCTURE,C=Object.fromEntries(Object.entries(WAVERLEY_PAINT).map(([k,v])=>[k,rgb(v)])) as Record<keyof typeof WAVERLEY_PAINT,Rgb>;
- const capitalAt:V3[]=[],cladding=new Batch(),ironwork=new Batch({colored:true,uv:false}),secondary=new Batch({colored:true,uv:false}),fittings=new Batch({colored:true,uv:false}),edges=new Batch({colored:true,uv:false}),faces=new Batch(),tactile=new Batch(),lip=new Batch({colored:true,uv:false}),ramps=new Batch();
+ const capitalAt:V3[]=[],cladding=new Batch(),ironwork=new Batch({colored:true,uv:false});if(detail)shaded=ironwork;
+ const secondary=new Batch({colored:true,uv:false}),fittings=new Batch({colored:true,uv:false}),edges=new Batch({colored:true,uv:false}),faces=new Batch(),tactile=new Batch(),lip=new Batch({colored:true,uv:false}),ramps=new Batch();
  const deck=WAVERLEY_LEVELS.platform,underGirder=S.platformGirderTop-S.platformGirderDepth;
  for(const [x,z0,z1]of plan.gutters)latticeGirder(ironwork,[x,z0],[x,z1],S.gutterGirderTop,S.gutterGirderDepth,C.iron);
  for(const [a,b]of [...plan.spans,...plan.bridged])latticeGirder(ironwork,a,b,S.platformGirderTop,S.platformGirderDepth,C.iron);
@@ -804,17 +804,17 @@ function structureBatches(plan:WaverleyStationPlan,detail:boolean):WaverleyStruc
  return {ironwork,secondary,fittings,edges,faces,tactile,lip,ramps,capitalAt,cladding};
 }
 /** Wave 7, S2 item 1 (station baseline 8965d8d0: "the glazing bars render dark"): the roof ironwork's glow (sRGB), up from paintMaterial's
- *  0x2a2c2e, so the members' shaded sides read pale steel against the glass as in R-wv1-b3, a shade warm (a cool glow read slate blue,
+ *  0x2a2c2e, so the members' shaded sides read pale steel against the glass as in R-wv1-b3, neutral grey (pass 4; pass 2 was warm 0x5a5650, which the blind scorer read as cream; a cool glow read slate blue,
  *  round 1). ASSUMED, set against wv-platform-5-west and wv-roof-underside. */
 export const WAVERLEY_W7_IRON_GLOW=0x555553;
 /** Wave 7 pass 4 (the w7 p1 blind score, S2 b: "every member a plain cream square stick, no flange or plate depth"): with `detail` the
- *  side faces of every bar are `side` of its colour, so from below a member reads as a pale flange over a shaded web (an I or channel
+ *  side faces of every bar in the ironwork (girders, rafters; the secondary steel stays white) are `side` of its colour, so from below a member reads as a pale flange over a shaded web (an I or channel
  *  section), a touch greyer than the cream. S2 a ("no layer of light secondary criss-cross members as b3's"): the braces under the
  *  rafters cross both ways in every panel (were one Warren diagonal), `brace` m wide. S3 a/b (R-wv1-b2): the coper a light grey concrete
  *  (`coper`; the nosing's pale top keeps the arris line at its front), and b2's dark guidance strip `guide` m in from the edge, `guideColor`.
  *  ASSUMED, read off R-wv1-b2 and R-wv1-b3. */
 export const WAVERLEY_W7_MEMBERS={side:.8,brace:.14,coper:0xbebdb7,guide:[1.3,1.45] as const,guideColor:0x6d6e6b} as const;
-let barSide=1;// WAVERLEY_W7_MEMBERS.side while a `detail` structure is built, else 1
+let shaded:Batch|null=null;// the `detail` ironwork batch while it is built: its bars' sides take WAVERLEY_W7_MEMBERS.side (the secondary steel stays all white iron)
 /** ... and at night that glow (light down through the glazing) falls back to paintMaterial's 0x2a2c2e: about the linear ratio of the two (.23-.34 by channel)
  *  (waverley-night.ts; pass 2's capture showed the ironwork glowing white over the lamplit floor). MEASURED from the two colours. */
 export const WAVERLEY_W7_IRON_NIGHT=.26;

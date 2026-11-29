@@ -150,7 +150,9 @@ test('W1 station: every part is counted, and dispose frees the owned materials',
  assert.equal(s.stats.triangles,tris);assert.equal(s.stats.drawCalls,draws);
  // The station's share of the Waverley scene cap (+400,000 over the 834,228 baseline since 2026-11-28 23:12, waverley-scene.test.ts),
  // allocated by wave (W3: 290,000; W4: 340,000).
- assert.ok(s.stats.triangles<340000,`${s.stats.triangles} triangles`);
+ // Re-pinned in wave 7 (deliberately, +5,000, the structure worker's allocation inside the unchanged +400,000 scene cap): the crossed
+ // braces and b2's guidance strip (waverley-station-structure.ts WAVERLEY_W7_MEMBERS) take the station from ~338,300 to ~340,300.
+ assert.ok(s.stats.triangles<345000,`${s.stats.triangles} triangles`);
  // Re-pinned in wave 6 (deliberately, +2): the instanced capitals and the textured roof cladding are a draw each (was 6+24; the scene's
  // 150-draw cap in waverley-scene.test.ts is unchanged). Re-pinned again in wave 6 (deliberately, +1 each): the fit-out's cable trays (landed
  // at the old ceiling's limit) and the booking hall eye's own brighter glass (scorer W6 hall p1: the eye no brighter than the dome).
