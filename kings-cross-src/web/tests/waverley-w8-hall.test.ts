@@ -84,8 +84,15 @@ test('W8 S3: b2\'s guidance strip laid along every track edge, set back about 2.
  assert.equal(under,0,'no guidance strip under a bench');
  // Straight (w8 hall p2 score: it dog-legged at each pedestal): on a wide platform every corner of it lies at `band` from the edge
  // (but where it tapers out within 3 m of a platform's end).
+ // Re-pinned wave 11 (deliberately; station baseline 50760dd3, S3 item 2: the strip ran into the pedestal bases where R-wv1-b2's passes
+ // them on the track side): a run of edges with a pedestal on the band's line sets its whole strip nearer the edge, never nearer than
+ // `min`, so a corner lies between `min` and the band's back (same 0.05 m tolerance); each quad's long sides stay parallel to the edge
+ // (waverley-w11-platforms.test.ts checks it passes the pedestals).
  for(let v=0;v<g.count;v++){if((g.uvs[2*v]??0)===0)continue;const p=[g.positions[v*3]!,g.positions[v*3+2]!],ds=trackEdges.map(e=>segDist(p,e.a,e.b)).sort((x,y)=>x-y);
-  if(ds[1]!>=6&&!ends.some(e=>segDist(p,e.a,e.b)<3))assert.ok(ds[0]!>=G.band[0]-.05&&ds[0]!<=G.band[1]+.05,`a guidance corner ${ds[0]!.toFixed(2)} m from the edge on a wide platform, off its line`);}
+  if(ds[1]!>=6&&!ends.some(e=>segDist(p,e.a,e.b)<3))assert.ok(ds[0]!>=G.min-.05&&ds[0]!<=G.band[1]+.05,`a guidance corner ${ds[0]!.toFixed(2)} m from the edge on a wide platform, off its line`);}
+ // and its width is the band's there: straight, not tapering toward a pedestal
+ for(let v=0;v+3<g.count;v+=4){if((g.uvs[2*v]??0)===0)continue;const q=[0,1,2,3].map(i=>[g.positions[(v+i)*3]!,g.positions[(v+i)*3+2]!]),ds=q.map(p=>trackEdges.map(e=>segDist(p,e.a,e.b)).sort((x,y)=>x-y));
+  if(ds.every(d=>d[1]!>=6)&&!q.some(p=>ends.some(e=>segDist(p,e.a,e.b)<3)))assert.ok(Math.abs(Math.max(...ds.map(d=>d[0]!))-Math.min(...ds.map(d=>d[0]!))-(G.band[1]-G.band[0]))<.05,`a wide-platform quad ${ds.map(d=>d[0]!.toFixed(2))} not the band's width`);}
  // No white fringe (w8 hall p5 capture): the texel the filter blends in beside the band's first texel is that texel's colour.
  const tex=guideTexture(),d=tex.image.data as Uint8Array,W=tex.image.width,u0=Math.min(...Array.from({length:g.count},(_,v)=>g.uvs[2*v]!).filter(u=>u>0)),k=Math.floor(u0*W+1e-6);
  assert.deepEqual([...d.slice((k-1)*4,k*4)],[...d.slice(k*4,(k+1)*4)],'the texel beside the band\'s edge matches it');tex.dispose();

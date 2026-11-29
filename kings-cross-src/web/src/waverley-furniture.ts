@@ -105,7 +105,7 @@ export const WAVERLEY_FURNITURE={
   *  (generic UK headspan drop; no Network Rail data). */
  oleOffset:.6,oleEnd:1.5,oleTrim:13,oleTube:.08,oleArm:.05,insulator:.45,insulatorWidth:.16,
 } as const;
-export const WAVERLEY_FURNITURE_PAINT={tray:0x8f979c,riser:0x8f979c,trayLip:0x7c8489,ole:0x2b2f32,insulator:0x5b3b2a,cage:0x9aa1a5,head:0x1b1d1f,aspect:0xd8261c,wire:0x34383b,shade:0xc3c8cb,rod:0x5d6266,globe:0xf6f1df,screen:0x16181a,kiosk:0xd8ccb2,fascia:0x1f3f73,frame:0x2d5aa0,glass:0x3e505b,door:0x22344f,gate:0x9aa1a6,gateTop:0x2b2e31} as const;
+export const WAVERLEY_FURNITURE_PAINT={tray:0xbec4c8,riser:0xbec4c8,trayLip:0xa3aaae,ole:0x2b2f32,insulator:0x5b3b2a,cage:0x9aa1a5,head:0x1b1d1f,aspect:0xd8261c,wire:0x34383b,shade:0xc3c8cb,rod:0x5d6266,globe:0xf6f1df,screen:0x16181a,kiosk:0xd8ccb2,fascia:0x1f3f73,frame:0x2d5aa0,glass:0x3e505b,door:0x22344f,gate:0x9aa1a6,gateTop:0x2b2e31} as const;
 
 /** Wave 6: the pendant as R-wv1-b2's white opal globe (not the brown-graded bowl of waves 3-5): 0.34 m across at its equator (`ball`, the
  *  radius), the equator `equator` m over the globe's foot (WAVERLEY_FURNITURE.globeBottom), drawn in to a `neck` round the rod at the old
@@ -709,13 +709,17 @@ totalEmissiveRadiance += (1.0 - uGlobeNight) * bowlGrade * vec3(${WAVERLEY_GLOBE
  *  distance the mips average it to a mid-dark grey band, darker than the white girders it hangs under. Shades ASSUMED. Cached. Wave 7
  *  (station baseline 8965d8d0, S4 item 2: still "one straight light run" against R-wv1-b3's darker galvanised trays): the rails 235 -> 200
  *  and rungs 215 -> 182, and the tray's grey (WAVERLEY_FURNITURE_PAINT.tray) 0xaab1b5 -> 0x8f979c. ASSUMED, R-wv1-b3. */
-export const WAVERLEY_TRAY_MAP={rail:200,rung:182,gap:62,cables:[104,128,92,142,112,86,134,98,122]} as const;
+/** Wave 11 (station baseline 50760dd3, S4 item 2: the trays near-black ladders in wv-platform-11-east, x 555-630, y 50-300, rendered 20-65,
+ *  MEASURED on main's capture; R-wv1-b3 shows pale galvanised wire-mesh baskets, a shade under the white steel): a mesh tray, pale rails and
+ *  rungs with a wire grid (`wire`, every `mesh` px each way) over cables seen pale through it, the tint (WAVERLEY_FURNITURE_PAINT.tray)
+ *  0x8f979c -> 0xbec4c8; the mean about 228, so the tray renders a light grey band under the white girders. ASSUMED, R-wv1-b3. */
+export const WAVERLEY_TRAY_MAP={rail:240,rung:236,gap:200,wire:244,mesh:6,cables:[226,214,232,206,222,236,210,228,218]} as const;
 let trayMap:THREE.DataTexture|undefined;
 export function trayTexture():THREE.DataTexture{
  if(trayMap)return trayMap;
  const w=32,h=64,d=new Uint8Array(w*h*4),T=WAVERLEY_TRAY_MAP;
  for(let j=0;j<h;j++)for(let i=0;i<w;i++){
-  const q=4*(j*w+i),c=i-3,v=i<3||i>=w-3?T.rail:j%32<3?T.rung:c%3===2?T.gap:T.cables[Math.floor(c/3)%T.cables.length];
+  const q=4*(j*w+i),c=i-3,v=i<3||i>=w-3?T.rail:j%32<3?T.rung:j%T.mesh===0||c%T.mesh===0?T.wire:c%3===2?T.gap:T.cables[Math.floor(c/3)%T.cables.length];
   d[q]=d[q+1]=d[q+2]=v;d[q+3]=255;
  }
  const t=new THREE.DataTexture(d,w,h,THREE.RGBAFormat);t.wrapS=THREE.ClampToEdgeWrapping;t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;
@@ -747,7 +751,11 @@ export function boardMaterial():THREE.MeshBasicMaterial{
  *  wv2-b's roofs are about 145-180), the valance 0x24493a -> 0x1e6a4c (it drew a blue-grey 35,46,46 where wv2-b's are green, about
  *  25,65,58) and 0.75 -> 0.9 m deep, the ridge capping darker. ASSUMED. Length unchanged: the canopies already run 40-60 m and 8 m in
  *  under the deck; a longer `under` slid them east (their west ends in by up to 9 m) and a longer `length` narrowed them to 2.5 m. */
-export const WAVERLEY_W8_CANOPY={under:8,length:60,minLength:12,clear:.9,minWidth:2.4,eaves:3.6,rise:1.1,valance:.9,fascia:.12,post:.2,postEvery:6,postClear:1,
+/** Wave 11 (station baseline 50760dd3, S4 item 1: "short freestanding sheds" in the Mound view, x 260-1150, y 490-580, where R-wv2-b's run
+ *  back under Waverley Bridge until its deck hides their far ends): `under` 8 -> 16 m, so each east end climbs the view to the deck's
+ *  shadow, and `length` 60 -> 75 m, so the west ends stay where they were; a canopy whose west end is not west of `bridgeWest` (x) is
+ *  wholly under the bridge and is not drawn. ASSUMED, R-wv2-b. */
+export const WAVERLEY_W8_CANOPY={under:16,length:75,bridgeWest:-100,minLength:12,clear:.9,minWidth:2.4,eaves:3.6,rise:1.1,valance:.9,fascia:.12,post:.2,postEvery:6,postClear:1,
  roof:0x6a6e6f,roofUnder:0x5f6260,ridge:0x4f5354,fasciaColor:0xc9c6ba,valanceOut:0x1e6a4c,valanceIn:0x1b3329,postColor:0x24493a,westOf:-85} as const;
 export interface WaverleyCanopy {a:Pt;b:Pt;halfWidth:number}
 /** Where the west-end canopies go (pure): from each platform end west of `westOf` (x) with a ramp (plan.ramps), along the platform's middle
@@ -776,10 +784,20 @@ export function waverleyWestCanopies(plan:Pick<WaverleyStationPlan,'frames'|'ram
    const start=Math.max(0,end-Math.round(len/.5));if(end-start<C.minLength/.5)break;
    const A=samples[start].c,B=samples[end].c,L=Math.hypot(B[0]-A[0],B[1]-A[1]);
    let w=Infinity;for(let k=start;k<=end;k++){const s=samples[k],dev=Math.abs(((s.c[0]-A[0])*(B[1]-A[1])-(s.c[1]-A[1])*(B[0]-A[0]))/L);w=Math.min(w,s.w-2*dev);}
-   const half=w/2-C.clear;if(2*half>=C.minWidth){out.push({a:A,b:B,halfWidth:half});break;}
+   const half=w/2-C.clear;if(2*half>=C.minWidth){if(Math.min(A[0],B[0])<C.bridgeWest)out.push({a:A,b:B,halfWidth:half});break;}
   }
  }
  return out;
+}
+/** Wave 11 (station baseline 50760dd3, S4 item 5: at night the west canopies and platform ends in the Mound view unlit, no pools): a lamp
+ *  under each canopy's ridge every `every` m, `inset` m in from each end, as pendant heads for the platform's night pools
+ *  (lightClusterPools, its own globe pools: no new light, no new draw, nothing by day). ASSUMED, R-wv2-b. */
+export const WAVERLEY_W11_CANOPY_LAMPS={every:3,inset:1.5} as const;
+export function westCanopyLamps(canopies:readonly WaverleyCanopy[]):WaverleyCluster[]{
+ const K=WAVERLEY_W11_CANOPY_LAMPS;
+ return canopies.map(({a,b})=>{const L=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.round((L-2*K.inset)/K.every)),heads:Pt[]=[];
+  for(let k=0;k<=n;k++){const s=K.inset+k*(L-2*K.inset)/n;heads.push([a[0]+(b[0]-a[0])*s/L,a[1]+(b[1]-a[1])*s/L]);}
+  return {x:(a[0]+b[0])/2,z:(a[1]+b[1])/2,rotY:Math.atan2(-(b[1]-a[1]),b[0]-a[0]),ref:'west-canopy',heads};});
 }
 /** The canopies (waverleyWestCanopies) into a coloured batch, on the deck at `deck`. */
 /** `soffit`: the undersides and the valances' inner faces, drawn apart so the night can light them (waverley-night.ts); `b` if none. */

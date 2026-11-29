@@ -76,8 +76,11 @@ export const WAVERLEY_FOOTBRIDGE={
   *  Wave 7 pass 2 (fit-out p1 score, S6 item 3: "hang lamps on the footbridge as in wv1-d"): each globe on a bracket `lampOut` outside the
   *  girder line, in front of the lattice as R-wv1-d's hang, so a platform eye sees the whole globe and not half of one behind the chord;
   *  one every three 1.7 m panels. ASSUMED, R-wv1-d. Pass 3 (fit-out p2 score: the globes read as faceted hexagons, day and night):
-  *  ten sides round (six before). */
- deckLampEvery:5.1,globe:.17,lampOut:.3,lampSides:10,
+  *  ten sides round (six before).
+  *  Wave 11 (station baseline 50760dd3, S4 item 4: still "faceted hex boxes" in wv-footbridge-p11 at (410,175) and (850,180), where R-wv1-d
+  *  shows round lamps): a sphere through `globeRings` latitudes, `lampSides` 10 -> 12 round, its normals the sphere's own (smooth, not one
+  *  a facet), and a little day light of its own (WAVERLEY_LANTERN_DAY) so its underside, seen from the platform, is pale glass, not brown. ASSUMED. */
+ deckLampEvery:5.1,globe:.17,lampOut:.3,lampSides:12,globeRings:[-90,-50,-15,20,55,90] as readonly number[],
  /** Wave 6 (station baseline f3cf4cb2, S6 item 3: no lamps visible on the deck from wv-footbridge-p11): each globe's top `lampDrop` under the
   *  top chord (0.1 m under the girder's top before, where the chord hid it from the platform), so it shows in the lattice's panels against
   *  the dark balustrade, as R-wv1-d's globes do. ASSUMED.
@@ -381,14 +384,14 @@ export function waverleyFootbridges(input:WaverleyFootbridgeInput):{plan:Waverle
    const {p,d:dir}=at(run,s),nl:Pt=[dir[1]*sgn,-dir[0]*sgn],y=top-F.chord-F.lampDrop-F.globe,face:Pt=[p[0]+nl[0]*(half+F.chord/2),p[1]+nl[1]*(half+F.chord/2)],g:Pt=[p[0]+nl[0]*(half+F.lampOut),p[1]+nl[1]*(half+F.lampOut)];
    beam(paint,[face[0],y-F.globe-.02,face[1]],[g[0],y-F.globe-.02,g[1]],[dir[0],0,dir[1]],.05,.05,iron);
    revolve(paint,g[0],g[1],[[.03,y-F.globe-.04],[.07,y-F.globe+.02]],6,C(P.lamp));
-   revolve(lanterns,g[0],g[1],[[.04,y-F.globe+.02],[F.globe*.94,y-F.globe*.35],[F.globe*.8,y+F.globe*.6],[0,y+F.globe]],F.lampSides);
+   roundGlobe(lanterns,g[0],y,g[1],F.globe);
    plan.deckLamps.push([g[0],y,g[1]]);}}
   // globes hung under the main bridge's soffit every 9 m where no train passes under them (R-wv1-d), ASSUMED drop 0.6 m
   if(d.id==='way/233937572'){const L=lengthOf(run);for(let s=F.columnEvery/2;s<L;s+=F.columnEvery){const {p}=at(run,s);if(trackDist(p)<F.envelopeHalf+.5)continue;
    // Wave 7 pass 2 (fit-out p1 score, S4 item 4: by day the 0.32 m lantern cube read as a floating box, wv-footbridge-p11 x 470-505,
    // y 345-370): a round globe, the deck lamps' own, under a dark cap on its rod. ASSUMED.
    const y=F.soffit-.6,r=F.globe;revolve(paint,p[0],p[1],[[.02,F.soffit-.42],[.02,F.soffit]],4,iron);revolve(paint,p[0],p[1],[[.04,y+r+.05],[r*.75,y+r*.55]],6,C(P.lamp));
-   revolve(lanterns,p[0],p[1],[[.04,y-r+.02],[r*.94,y-r*.35],[r*.8,y+r*.6],[0,y+r]],F.lampSides);plan.lamps.push([p[0],y,p[1]]);}}
+   roundGlobe(lanterns,p[0],y,p[1],r);plan.lamps.push([p[0],y,p[1]]);}}
  }
  // The stair down to the concourse: deck height at its head, the floor at its foot.
  {
@@ -602,9 +605,17 @@ export function ashlarMaterial():THREE.MeshLambertMaterial{
  m.customProgramCacheKey=()=>key+'+waverley-ramp-ashlar';
  return m;
 }
+/** Wave 11: a round glass globe of radius `r` centred at (x, y, z): revolved through WAVERLEY_FOOTBRIDGE.globeRings, its normals radial. */
+export function roundGlobe(b:Batch,x:number,y:number,z:number,r:number):void{
+ const F=WAVERLEY_FOOTBRIDGE,k=b.normals.length;
+ revolve(b,x,z,F.globeRings.map(a=>{const t=a*Math.PI/180;return [Math.abs(a)===90?0:r*Math.cos(t),y+r*Math.sin(t)] as [number,number];}),F.lampSides);
+ for(let i=k;i<b.normals.length;i+=3){const dx=b.positions[i]-x,dy=b.positions[i+1]-y,dz=b.positions[i+2]-z,l=Math.hypot(dx,dy,dz)||1;b.normals[i]=dx/l;b.normals[i+1]=dy/l;b.normals[i+2]=dz/l;}
+}
+/** Wave 11: the lanterns' own light by day (pale glass lit through), linear; replaced by the night glow after dark. ASSUMED. */
+export const WAVERLEY_LANTERN_DAY=0x4a4740;
 /** The lanterns' glass: pale by day, a modest warm glow after dark (windowNight, the lamps' own ramp, as the platform blades use). */
 export function lanternMaterial():THREE.MeshLambertMaterial{
- const m=new THREE.MeshLambertMaterial({color:0xf3ecdc});
+ const m=new THREE.MeshLambertMaterial({color:0xf3ecdc,emissive:WAVERLEY_LANTERN_DAY});
  m.onBeforeCompile=shader=>{
   shader.uniforms.uWinNight=windowNight;
   shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nuniform float uWinNight;').replace('#include <emissivemap_fragment>',

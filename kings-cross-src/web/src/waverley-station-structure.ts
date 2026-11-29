@@ -511,6 +511,16 @@ function edgeStrip(b:Batch,tactile:Batch,chain:StripChain,detail=false,guideRoom
  const mitre=(k:number)=>Math.hypot(chain.inner[k][0]-chain.outer[k][0],chain.inner[k][1]-chain.outer[k][1])/w;
  const far=(k:number,u:number):V3=>{const o=chain.outer[k],i=chain.inner[k],f=u/w/Math.max(1,mitre(k)/WAVERLEY_W8_GUIDE.tipMitre);return [o[0]+(i[0]-o[0])*f,y,o[1]+(i[1]-o[1])*f];};
  const [coper,warning]=WAVERLEY_EDGE_BANDS,color=rgb(detail?WAVERLEY_W7_MEMBERS.coper:coper.color),M=WAVERLEY_W7_MEMBERS,guide=rgb(M.guideColor);
+ // Wave 11 (station baseline 50760dd3, S3 item 2: the strip runs into the pedestal bases, wv-platform-11-east x 560-640, y 500-800;
+ // R-wv1-b2's runs past its columns on the track side): where a pedestal stands on the band's line along this run of edges, the run's
+ // whole strip moves toward the edge, one straight set-back for the run, until it passes `pass` m clear of the plinths, never nearer than
+ // `min`; a pedestal it still cannot pass breaks it as before.
+ let guideShift=0;
+ if(detail&&guideRoom){const G=WAVERLEY_W8_GUIDE,width=G.band[1]-G.band[0],R=WAVERLEY_STRUCTURE.pedestalRadius+WAVERLEY_STRUCTURE.plinthOut+G.pass;let cap=Infinity;
+  for(let k=0;k+1<chain.outer.length;k++){const o0=chain.outer[k],o1=chain.outer[k+1],L1=Math.hypot(o1[0]-o0[0],o1[1]-o0[1]);if(L1<1e-6)continue;
+   for(const [ox,oz]of obstacles??[]){const t=((ox-o0[0])*(o1[0]-o0[0])+(oz-o0[1])*(o1[1]-o0[1]))/(L1*L1);if(t<0||t>1)continue;
+    const d=Math.abs((ox-o0[0])*(o1[1]-o0[1])-(oz-o0[1])*(o1[0]-o0[0]))/L1;if(d-R<G.band[1]&&d+R>G.band[0]&&d-R-width>=G.min)cap=Math.min(cap,d-R);}}
+  if(cap<G.band[1])guideShift=G.band[1]-cap;}
  let along=0;
  for(let k=0;k+1<chain.outer.length;k++){
   b.poly([at(k,coper.from),at(k+1,coper.from),at(k+1,coper.to),at(k,coper.to)],undefined,{normal:[0,1,0],facing:[0,1,0],color});
@@ -526,11 +536,12 @@ function edgeStrip(b:Batch,tactile:Batch,chain:StripChain,detail=false,guideRoom
    const base=(t:number,u:number):V3=>{const p=end(k,u),q=end(k+1,u);return [p[0]+(q[0]-p[0])*t,y,p[2]+(q[2]-p[2])*t];};
    // The band across the platform at t: at `band` where there is room, else nearer the edge or centred on the platform's middle line (the furthest point
    // still nearer this edge than any other), narrowing to nothing as the middle line nears the edge at a tip (w8 hall p5).
-   const bandAt=(t:number):[number,number]=>{let c=0;for(let u=.05;u<=G.band[1]+.5;u+=.05){const p=base(t,u),r=guideRoom([p[0],p[2]]);if(r<0||r<segDist([p[0],p[2]],o0,o1)-.05)break;c=u;}
+   const bandAt0=(t:number):[number,number]=>{let c=0;for(let u=.05;u<=G.band[1]+.5;u+=.05){const p=base(t,u),r=guideRoom([p[0],p[2]]);if(r<0||r<segDist([p[0],p[2]],o0,o1)-.05)break;c=u;}
     // It keeps `benchRoom` m either side of the middle line clear for the benches there (w8 hall p2 score: a seat over its rib), so on a
     // platform under about 5.7 m it sits nearer the edge, down to `min`; narrower than that it runs on the middle line.
     if(c>=G.band[1]+G.benchRoom)return [G.band[0],G.band[1]];if(c>=G.min+half){const hi=Math.max(G.min+width,c-G.benchRoom);return [hi-width,hi];}
     const h=c*half/(G.min+half),hi=c+h;return [hi-2*h,hi];};
+   const bandAt=(t:number):[number,number]=>{const B=bandAt0(t),s=Math.min(guideShift,Math.max(0,B[0]-G.min));return [B[0]-s,B[1]-s];};
    const len=Math.hypot(o1[0]-o0[0],o1[1]-o0[1]);
    if(len>1e-6){
     const B0=bandAt(0),B1=bandAt(1),full=(B:[number,number])=>B[0]===G.band[0]&&B[1]===G.band[1];
@@ -1007,7 +1018,8 @@ export const WAVERLEY_W8_OPEN_WEST=-50;
  *  it narrows to nothing; where it narrows it is laid in `sample` m pieces. ASSUMED tones and sizes. */
 /** The draw holding the guidance strip and the west canopies' soffits (waverley-station.ts, lit at night in waverley-night.ts). */
 export const WAVERLEY_W8_GUIDE_MESH='waverley-guidance-strip-and-canopy-soffits';
-export const WAVERLEY_W8_GUIDE={band:[2.12,2.42] as const,stripes:5,bandColor:0x6f706c,min:1.15,gap:.06,benchRoom:.42,benchStep:.8,tipMitre:2,sample:4} as const;
+/** Wave 11: `pass`, m, how far clear of a pedestal's plinth the strip runs where it moves toward the edge to pass one. ASSUMED, R-wv1-b2. */
+export const WAVERLEY_W8_GUIDE={band:[2.12,2.42] as const,stripes:5,bandColor:0x6f706c,min:1.15,gap:.06,pass:.12,benchRoom:.42,benchStep:.8,tipMitre:2,sample:4} as const;
 export const WAVERLEY_W7_MEMBERS={side:.8,brace:.14,coper:0xbebdb7,guide:[1.3,1.45] as const,guideColor:0x6d6e6b} as const;
 let shaded:Batch|null=null;// the `detail` ironwork batch while it is built: its bars' sides take WAVERLEY_W7_MEMBERS.side (the secondary steel stays all white iron)
 /** ... and at night that glow (light down through the glazing) falls back to paintMaterial's 0x2a2c2e: about the linear ratio of the two (.23-.34 by channel)
@@ -1028,4 +1040,42 @@ export function guideTexture():THREE.DataTexture{
  data.set([255,255,255,255],0);
  for(let i=-1;i<n;i++){const c=i>=0&&i%2?g:r;data.set([(c>>16)&255,(c>>8)&255,c&255,255],(i+2)*4);}
  const t=new THREE.DataTexture(data,n+2,1);t.colorSpace=THREE.SRGBColorSpace;t.magFilter=THREE.NearestFilter;t.minFilter=THREE.LinearFilter;t.generateMipmaps=false;t.needsUpdate=true;return t;
+}
+/** Wave 11 (station baseline 50760dd3, S3 item 1: "all platform views show clean uniform flags; b and b2 show wear and staining"): the
+ *  paving's colour darkened in world space by broad soft stains (value noise `broad` m across, the darkest `stain` under the flags' own),
+ *  a finer mottle (`mottle` m, +- `mottleDepth`) and the odd small dark spot (gum, oil: one cell in `spotEvery` of `spotCell` m cells,
+ *  `spot` deep), the fine parts faded out where a pixel covers more than `fade` m, so at distance only the broad stains show. By day and
+ *  night alike (a surface's own colour). ASSUMED, R-wv1-b, R-wv1-b2. */
+export const WAVERLEY_W11_FLAG_WEAR={broad:4.5,stain:.17,mottle:1.1,mottleDepth:.05,spotCell:.6,spotEvery:22,spot:.32,fade:[.03,.09] as const} as const;
+export function addFlagWear(material:THREE.MeshLambertMaterial):void{
+ const before=material.onBeforeCompile,key=material.customProgramCacheKey(),W=WAVERLEY_W11_FLAG_WEAR,f=(x:number)=>x.toFixed(4);
+ material.onBeforeCompile=(shader,renderer)=>{
+  before.call(material,shader,renderer);
+  shader.fragmentShader=shader.fragmentShader.replace('#include <common>',`#include <common>
+// waverley-flag-wear-functions-begin
+float flagWearHash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float flagWearNoise(vec2 p){vec2 i=floor(p),q=fract(p);q=q*q*(3.0-2.0*q);
+ return mix(mix(flagWearHash(i),flagWearHash(i+vec2(1.0,0.0)),q.x),mix(flagWearHash(i+vec2(0.0,1.0)),flagWearHash(i+vec2(1.0,1.0)),q.x),q.y);}
+// waverley-flag-wear-functions-end`)
+   .replace('#include <map_fragment>',`#include <map_fragment>
+// waverley-flag-wear-begin
+{
+ vec3 wearWorld = cameraPosition - vViewPosition * mat3(viewMatrix);
+ vec2 wp = wearWorld.xz;
+ float wearPx = length(fwidth(wp));
+ float fine = 1.0 - smoothstep(${f(W.fade[0])}, ${f(W.fade[1])}, wearPx);
+ float broad = 0.65 * flagWearNoise(wp / ${f(W.broad)}) + 0.35 * flagWearNoise(wp / ${f(W.broad * .37)} + 7.3);
+ float stain = smoothstep(0.42, 0.85, broad);
+ float mottle = (flagWearNoise(wp / ${f(W.mottle)} + 31.7) - 0.5) * 2.0;
+ vec2 cell = floor(wp / ${f(W.spotCell)});
+ float spotOn = step(1.0 - ${f(1 / W.spotEvery)}, flagWearHash(cell + 53.1));
+ vec2 spotAt = (cell + 0.25 + 0.5 * vec2(flagWearHash(cell + 3.7), flagWearHash(cell + 9.1))) * ${f(W.spotCell)};
+ float spotR = ${f(W.spotCell)} * (0.12 + 0.13 * flagWearHash(cell + 1.3));
+ float spot = spotOn * (1.0 - smoothstep(spotR * 0.6, spotR, length(wp - spotAt)));
+ float wear = ${f(W.stain)} * stain + fine * (${f(W.mottleDepth)} * mottle + ${f(W.spot)} * spot);
+ diffuseColor.rgb *= clamp(1.0 - wear, 0.0, 1.0) * mix(vec3(1.0), vec3(1.0, 0.985, 0.95), stain);
+}
+// waverley-flag-wear-end`);
+ };
+ material.customProgramCacheKey=()=>key+'+waverley-flag-wear';
 }

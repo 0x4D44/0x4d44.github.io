@@ -64,7 +64,9 @@ test('W8 S1: the glazing\'s silver sheen favours the sun-facing slopes S1 sees o
 
 test('W8 S4: the second tray run\'s risers are the tray\'s grey, not the pale steel they vanished against; the arcade is moulded',()=>{
  const l=(c:number)=>.2126*(c>>16)+.7152*((c>>8)&255)+.0722*(c&255);
- assert.ok(l(WAVERLEY_FURNITURE_PAINT.riser)<l(0xbcc2c6)-30,'darker than the wave-7 riser');
+ // Re-pinned wave 11 (deliberately; station baseline 50760dd3, S4 item 2: pale galvanised trays, R-wv1-b3): the risers stay the tray's
+ // own grey, which is no longer 30 under the wave-7 riser's 0xbcc2c6, since the tray itself is now that pale.
+ assert.equal(WAVERLEY_FURNITURE_PAINT.riser,WAVERLEY_FURNITURE_PAINT.tray,'the tray\'s grey');
  // pass 3: each second run's risers carry the run's ladder map up to the girder's underside, both faces (2 corners there a face)
  const roof=waverleyStationRoof(data.roofs.find(r=>r.id===WAVERLEY_STATION_ROOF_ID)),fp=waverleyFitClear(waverleyFurniturePlan(waverleyStationPlan(data,roof,WAVERLEY_ROOF_CUTOUTS),waverleyRailPieces(data)),plan,WAVERLEY_FOOTBRIDGE_FOOTPRINTS);
  const {trays}=waverleyFurnitureBatches({...fp,clusters:[],columnScreens:[],kiosks:[],gates:[],railings:[],hungScreens:[],signs:[],cages:[],ole:[]});

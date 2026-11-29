@@ -86,7 +86,9 @@ test('S4 wave 7: a second, narrower tray run beside each tray, turning up in lig
  assert.ok(lum>=.2126*(tc>>16)+.7152*((tc>>8)&255)+.0722*(tc&255),'the tray\'s tone or lighter');
  assert.ok(F.trayBottom+F.run2Rise+F.trayLip<underGirder&&F.run2Offset-F.run2Width/2>=F.trayWidth/2-1e-9,'beside the first, under the girder');
  let lip=0;for(let i=0;i<O.length;i+=3)if(Math.abs(O[i+1]-(F.trayBottom+F.run2Rise+F.trayLip))<1e-9&&ON[i+1]!==1)lip++;assert.equal(lip,2*second,'its outer lip');
- assert.ok((WAVERLEY_FURNITURE_PAINT.tray>>16)<=0x90,'darker than the wave-6 0xaa');
+ // Re-pinned wave 11 (deliberately; station baseline 50760dd3, S4 item 2: the darker grey rendered near-black ladders where R-wv1-b3's
+ // trays are pale galvanised mesh): paler than the wave-6 0xaa, still under the white steel (waverley-fitout-w5.test.ts: under 0xc0).
+ assert.ok((WAVERLEY_FURNITURE_PAINT.tray>>16)>=0xaa,'paler than the wave-6 0xaa');
 });
 
 test('S6 wave 7: near-square X panels (R-wv1-d), the deck lamps a pendant\'s size, outside the lattice, one every three panels',()=>{

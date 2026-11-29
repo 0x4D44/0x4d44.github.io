@@ -59,7 +59,10 @@ test('S4 wave 6: the cable trays are a ladder tray of cables, mapped along their
  // rails at both edges, a rung across every 32 rows, cables between: the mean is mid-dark (it reads against the white girders)
  for(let j=0;j<h;j++){assert.equal(d[4*(j*w)],T.rail);assert.equal(d[4*(j*w+w-1)],T.rail);}
  for(let i=3;i<w-3;i++){assert.equal(d[4*i],T.rung);assert.equal(d[4*(32*w+i)],T.rung);}
- let sum=0;for(let i=0;i<d.length;i+=4)sum+=d[i];const mean=sum/(w*h);assert.ok(mean>80&&mean<140,`mean ${mean.toFixed(0)}`);
+ // Re-pinned wave 11 (deliberately, same 60-wide band, 80-140 -> 190-250; station baseline 50760dd3, S4 item 2: the dark-cabled map
+ // rendered the trays as near-black ladders where R-wv1-b3's are pale galvanised mesh): the mean is pale; the tint still keeps it under
+ // the white girders (waverley-fitout-w5.test.ts).
+ let sum=0;for(let i=0;i<d.length;i+=4)sum+=d[i];const mean=sum/(w*h);assert.ok(mean>190&&mean<250,`mean ${mean.toFixed(0)}`);
  const st=buildWaverleyStation(data,flat);
  try{const m=st.roof.getObjectByName('waverley-cable-trays') as THREE.Mesh;assert.ok(m&&(m.material as THREE.MeshLambertMaterial).map===t);}finally{st.dispose();}
 });
