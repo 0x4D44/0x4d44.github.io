@@ -5,7 +5,7 @@ import type {Pt} from '../../core/geo.ts';
 import {unpackWaverleyScene} from '../../core/waverley-data.ts';
 import dataFile from '../src/data/waverley-scene.json' with {type:'json'};
 import {buildWaverleyStation,WAVERLEY_FOOTBRIDGE_FOOTPRINTS,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_ROOF_EXTENSION,WAVERLEY_STATION_OMIT_IDS,WAVERLEY_STATION_ROOF_ID,waverleyRoofOutline,waverleyStationRoof} from '../src/waverley-station.ts';
-import {waverleyFitClear,waverleyRailPieces,waverleyStationPlan,waverleyStructureBatches,WAVERLEY_CAPITAL_GILT,WAVERLEY_EDGE_BANDS,WAVERLEY_STRUCTURE,WAVERLEY_W5_COLOURS} from '../src/waverley-station-structure.ts';
+import {waverleyCapital,waverleyFitClear,waverleyRailPieces,waverleyStationPlan,waverleyStructureBatches,WAVERLEY_W6_CAPITAL,WAVERLEY_W6_FENCE,WAVERLEY_CAPITAL_GILT,WAVERLEY_EDGE_BANDS,WAVERLEY_STRUCTURE,WAVERLEY_W5_COLOURS} from '../src/waverley-station-structure.ts';
 import {WAVERLEY_STATION_TEXTURES} from '../src/waverley-station-textures.ts';
 import {centralBlockBatches,WAVERLEY_BLOCK,WAVERLEY_BLOCK_HEIGHT,WAVERLEY_CENTRAL_BLOCK_ID,WAVERLEY_CONCOURSE_UNIT_IDS} from '../src/waverley-station-block.ts';
 import {bookingHallWell} from '../src/waverley-booking-hall.ts';
@@ -145,7 +145,8 @@ test('W1 central block: windows sit on the walls between plinth and cornice, nev
 test('W1 station: every part is counted, and dispose frees the owned materials',()=>{
  const s=buildWaverleyStation(data,flat);let tris=0,draws=0;
  // wave 4: the overhead line is a LineSegments draw (no triangles), counted as waverley-scene.test.ts counts lines
- for(const g of [s.platforms,s.roof])g.traverse(o=>{if(o instanceof THREE.Mesh){tris+=o.geometry.index!.count/3;draws++;}else if(o instanceof THREE.LineSegments)draws++;});
+ // wave 6: the capitals are instanced, counted once per instance as waverley-scene.test.ts counts them
+ for(const g of [s.platforms,s.roof])g.traverse(o=>{if(o instanceof THREE.Mesh){tris+=o.geometry.index!.count/3*(o instanceof THREE.InstancedMesh?o.count:1);draws++;}else if(o instanceof THREE.LineSegments)draws++;});
  assert.equal(s.stats.triangles,tris);assert.equal(s.stats.drawCalls,draws);
  // The station's share of the Waverley scene cap (+400,000 over the 834,228 baseline since 2026-11-28 23:12, waverley-scene.test.ts),
  // allocated by wave (W3: 290,000; W4: 340,000).
@@ -418,24 +419,61 @@ test('W4 S2: every rafter pair trussed with gusset plates, a lower purlin line a
  let low2=0;for(let i=0;i<iron.count;i++)if(Math.abs(iron.getX(i)-(low-S.purlinWidth/2))<1e-3)low2++;assert.ok(low2>=12,`the station draws the lower purlin in that bay (${low2} corners: three faces of four)`);
 });
 
-test('W4 S2: gilt Corinthian heads with volutes under a gilt square abacus, gilt lozenges on the green pedestals (R-wv1-b)',()=>{
- const S=WAVERLEY_STRUCTURE,c=plan.columns[0],one={...plan,signs:[],screens:[],benches:[],railings:[],offices:[],columns:[c]};
- const {fittings}=waverleyStructureBatches(one,{detail:true}),plainTris=waverleyStructureBatches(one).fittings.triangles;
+test('W4 S2: gilt lozenges on the green pedestals (R-wv1-b); W6: the gilt Corinthian head is the instanced capital, not in the fittings',()=>{
+ // Re-pinned in wave 6 (deliberately): the wave-4 head (bell cone, blades, hexagon volutes, a box abacus) left the fittings for the
+ // instanced waverleyCapital (the station baseline, two waves running: "faceted bronze cones, not gilt Corinthian"). Its checks (gilt,
+ // volutes, a square abacus, inside the clearance reach) move to the wave-6 capital test below; the pedestal's stay here, same tolerances.
+ // (no ramps: their wave-6 palisades are fittings too, and this counts one column's ornament)
+ const S=WAVERLEY_STRUCTURE,c=plan.columns[0],one={...plan,signs:[],screens:[],benches:[],railings:[],offices:[],ramps:[],columns:[c]};
+ const {fittings,capitalAt}=waverleyStructureBatches(one,{detail:true}),plainTris=waverleyStructureBatches(one).fittings.triangles;
  const gilt=new THREE.Color(WAVERLEY_CAPITAL_GILT),rs:number[]=[];let giltV=0;
  for(let i=0;i<fittings.positions.length;i+=3){rs.push(Math.hypot(fittings.positions[i]-c.x,fittings.positions[i+2]-c.z));
   if(Math.abs(fittings.colors[i]-gilt.r)<1e-6&&Math.abs(fittings.colors[i+1]-gilt.g)<1e-6&&Math.abs(fittings.colors[i+2]-gilt.b)<1e-6)giltV++;}
  const near=(r:number)=>rs.some(v=>Math.abs(v-r)<1e-6);
- assert.ok(giltV>100,`${giltV} bright gilt vertices`);
- assert.ok(near(Math.hypot(S.voluteAt,S.voluteRadius)),'a volute disc at each corner');
+ assert.ok(giltV>=32,`${giltV} bright gilt vertices on the pedestal`);
  assert.ok(near(S.pedestalRadius*Math.cos(Math.PI/8)+S.bossOut),'lozenges proud of the die faces');
- assert.ok(near(S.capitalRadius*2.1/2*Math.SQRT2),'the abacus is square');
- assert.ok(S.voluteAt+S.voluteRadius<=S.capitalRadius+S.leafOut+S.curl,'within the column\'s footbridge clearance reach');
- // Tucked under the abacus (the wave-4 scorer: a bright disc past its corner read as a plate): every volute corner inside the abacus's
- // square, in plan, and below it.
- const half=S.capitalRadius*2.1/2;
- assert.ok((S.voluteAt+S.voluteRadius)/Math.SQRT2<=half*.8,'well inside the abacus\'s corner');
- assert.ok(S.voluteDrop>=S.voluteRadius,'under the abacus, not through it');
+ assert.equal(capitalAt.length,1,'one capital instance on the column');
  assert.ok(fittings.triangles-plainTris<=70,`${fittings.triangles-plainTris} triangles of ornament a column`);
+});
+
+test('W6 S2: the instanced Corinthian capital: gilt in three shades, two rows of leaves, corner volutes under a hollowed square abacus, inside the clearance reach',()=>{
+ const S=WAVERLEY_STRUCTURE,K=WAVERLEY_W6_CAPITAL,cap=waverleyCapital(),pos=cap.positions,col=cap.colors;
+ const shades=new Set<string>();for(let i=0;i<col.length;i+=3)shades.add(col.slice(i,i+3).map(v=>v.toFixed(4)).join());
+ for(const hex of Object.values(K.gilt)){const c=new THREE.Color(hex);assert.ok(shades.has([c.r,c.g,c.b].map(v=>v.toFixed(4)).join()),`gilt shade ${hex.toString(16)}`);}
+ let reach=0,top=-Infinity,bottom=Infinity,abacusCorner=0;
+ for(let i=0;i<pos.length;i+=3){const r=Math.hypot(pos[i],pos[i+2]);reach=Math.max(reach,r);top=Math.max(top,pos[i+1]);bottom=Math.min(bottom,pos[i+1]);
+  if(Math.abs(pos[i+1]-(S.capitalHeight+S.abacus))<1e-9)abacusCorner=Math.max(abacusCorner,r);}
+ // The wave-4 head's farthest point was its box abacus's corner (capitalRadius x 2.1 square), past its leaves' reach.
+ assert.ok(reach<=Math.max(S.capitalRadius+S.leafOut+S.curl,S.capitalRadius*2.1/2*Math.SQRT2)+1e-9,`reach ${reach.toFixed(3)} m within the wave-4 head's`);
+ assert.ok(Math.abs(top-(S.capitalHeight+S.abacus))<1e-9,'the abacus carries the platform girder');
+ assert.ok(Math.abs(bottom+S.astragalHeight)<1e-9,'the astragal under the necking');
+ assert.ok(Math.abs(abacusCorner-K.abacus.half*Math.SQRT2)<1e-9,'a square abacus, corner on the diagonal');
+ // Volutes: the ribbons reach out along each diagonal under the abacus.
+ const diag=[0,1,2,3].map(k=>{const a=(k+.5)*Math.PI/2;let best=0;for(let i=0;i<pos.length;i+=3){const r=Math.hypot(pos[i],pos[i+2]),d=Math.atan2(pos[i+2],pos[i]);
+  if(Math.abs(Math.atan2(Math.sin(d-a),Math.cos(d-a)))<.2&&pos[i+1]<S.capitalHeight-1e-6)best=Math.max(best,r);}return best;});
+ for(const r of diag)assert.ok(r>=K.volute.reach-.02,`a volute out to ${r.toFixed(2)} m under each corner`);
+ // Leaves: sixteen tips standing proud of the bell.
+ let tips=0;for(let i=0;i<pos.length;i+=3)for(const L of [K.lowLeaf,K.highLeaf])if(Math.abs(pos[i+1]-L.tip)<1e-9&&Math.abs(Math.hypot(pos[i],pos[i+2])-L.out)<1e-9)tips++;
+ assert.ok(tips>=16,`${tips} leaf-tip corners`);
+ assert.ok(cap.triangles<=170,`${cap.triangles} triangles a capital (the wave-6 budget)`);
+ // The station draws it instanced on every standing column, one draw.
+ const st=buildWaverleyStation(data,flat),m=st.platforms.getObjectByName('waverley-capitals');
+ assert.ok(m instanceof THREE.InstancedMesh,'an instanced mesh');assert.equal(m.count,plan.columns.filter(c=>!c.ghost).length);st.dispose();
+});
+
+test('W6 S3: ramp heads carry a green palisade with a gate (R-wv2-b); the paving is long narrow flags, the face weathered stone; the cladding is textured',()=>{
+ const F=WAVERLEY_W6_FENCE,ramps=plan.ramps??[];assert.ok(ramps.length>=4);
+ const plain=waverleyStructureBatches({...plan,signs:[],screens:[],benches:[],railings:[],offices:[],columns:[]},{detail:true}).fittings,none=waverleyStructureBatches({...plan,ramps:[],signs:[],screens:[],benches:[],railings:[],offices:[],columns:[]},{detail:true}).fittings;
+ assert.ok(plain.triangles>none.triangles+ramps.length*40,'a palisade at the ramp heads');
+ const green=new THREE.Color(0x2c5a3f);let tall=0;
+ for(let i=0;i<plain.positions.length;i+=3)if(Math.abs(plain.positions[i+1]-(WAVERLEY_LEVELS.platform+F.height))<1e-6&&Math.abs(plain.colors[i]-green.r)<1e-6)tall++;
+ assert.ok(tall>=ramps.length*20,`${tall} pale tops at the fence's height`);
+ const T=WAVERLEY_STATION_TEXTURES;
+ assert.ok(T.flags.tile[0]/4>=1.2-1e-9&&T.flags.tile[1]/12<=.4+1e-9,'flags 1.2 m along by 0.4 m across');
+ assert.ok(T.coursing.tile[1]>=WAVERLEY_LEVELS.platform-WAVERLEY_LEVELS.ground,'the face fits one tile');
+ const {cladding,ironwork}=waverleyStructureBatches(plan,{detail:true});
+ assert.ok(cladding.triangles>100&&cladding.textured,'the gables and flanks in their own textured batch');
+ assert.ok(ironwork.triangles<waverleyStructureBatches(plan).ironwork.triangles,'and out of the ironwork');
 });
 
 test('W4 S3: the platform wall stands back under a deep coper, closed at its ends (R-wv1-b)',()=>{

@@ -119,8 +119,8 @@ const PAINT:Record<StationTextureName,(g:Ctx,w:number,h:number)=>void>={
   const tint=(k:number):string=>`rgb(${Math.round(178*k)},${Math.round(208*k)},${Math.round(230*k)})`;
   g.fillStyle=tint(1);g.fillRect(0,0,w,h);
   const bar=Math.max(3,Math.round(h*.085)),tr=Math.max(3,Math.round(w*.018));
-  g.fillStyle=tint(.7);g.fillRect(0,0,w,bar);g.fillRect(0,0,tr,h);g.fillRect(w/2,0,tr,h);
-  g.fillStyle=tint(.52);g.fillRect(0,bar,w,1);g.fillRect(tr,0,1,h);g.fillRect(w/2+tr,0,1,h);
+  g.fillStyle=tint(.56);g.fillRect(0,0,w,bar);g.fillRect(0,0,tr,h);g.fillRect(w/2,0,tr,h);
+  g.fillStyle=tint(.4);g.fillRect(0,bar,w,1);g.fillRect(tr,0,1,h);g.fillRect(w/2+tr,0,1,h);
  },
 };
 const cache=new Map<StationTextureName,THREE.CanvasTexture|null>();
