@@ -471,9 +471,11 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
   const canted=n[0]<-.8;
   if(canted){const d=1.2,wf=w-d,y0=P+8.5,y3=top,u0=s/L.bay,uw=wf/L.bay,pt=(x:number,o:number,y:number):V3=>[m[0]+along[0]*x+n[0]*o,y,m[1]+along[2]*x+n[2]*o];
    b.facade.poly([pt(-wf,d,y0),pt(wf,d,y0),pt(wf,d,y3),pt(-wf,d,y3)],[[u0-uw,v(y0)],[u0+uw,v(y0)],[u0+uw,v(y3)],[u0-uw,v(y3)]],{normal:n});
-   // the splays in the plain stone either side of the tile seam (u -0.2 to 0.2, clear of the window frames from 0.25)
+   // the splays in the plain stone either side of the tile seam, a bay of u per 4.2 m like every wall (1.7 m: u -0.202 to 0.202, clear
+   // of the window frames from 0.25)
+   const us=Math.hypot(d,d)/2/L.bay;
    for(const sd of [-1,1]){const q=sd<0?[pt(-w,0,y0),pt(-wf,d,y0),pt(-wf,d,y3),pt(-w,0,y3)]:[pt(wf,d,y0),pt(w,0,y0),pt(w,0,y3),pt(wf,d,y3)];
-    b.facade.poly(q,[[-.2,v(y0)],[.2,v(y0)],[.2,v(y3)],[-.2,v(y3)]],{normal:unit([n[0]+along[0]*sd,0,n[2]+along[2]*sd])});}
+    b.facade.poly(q,[[-us,v(y0)],[us,v(y0)],[us,v(y3)],[-us,v(y3)]],{normal:unit([n[0]+along[0]*sd,0,n[2]+along[2]*sd])});}
    b.paint.poly([pt(-w,0,y0),pt(w,0,y0),pt(wf,d,y0),pt(-wf,d,y0)],undefined,{facing:[0,-1,0],color:cornice});
    const wg=wf+.6,bg=fit(([[wg,L.cornice-.5],[wg,L.cornice+3.2],[wg-.7,L.cornice+3.5],[wg-.7,L.cornice+5.6],[2.2,L.cornice+6.0],[1.4,L.gable+.6],[.7,L.gable+1.3],[0,L.gable+1.6]] as [number,number][]),roofCap(m[0],m[1])-.4).map(([x,y])=>[x,P+y] as [number,number]);
    const apex=bg[bg.length-1]![1];
