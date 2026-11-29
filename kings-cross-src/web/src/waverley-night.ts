@@ -249,9 +249,9 @@ const ROOF_AIR_RECEIVERS = [
  *  both ramps now run the whole face, and the light is warmer, after the Castle's sodium-amber floodlighting). The rock and the ground
  *  under it take `rock` of the walls' gain (round 2: the taller crag faces lit as pale flats). */
 /** The steps wall's pools (the GLSL in the steps-wall patch, stepsPoolGain mirrors it): a gaussian across, `spread[0] + spread[1]` per unit
- *  of depth wide, falling as exp(-depth/fall) over a floor (0.11: at 0.06 the lower near wall measured 33-45 at night, the scorer asked 50-60). Wave 5: the spread was 0.45 + 0.35 per unit and the floor 0.10, so the
+ *  of depth wide, falling as exp(-depth/fall) over a floor (0.10: at 0.06 the lower near wall measured 33-45 at night, the scorer asked 50-60). Wave 5: the spread was 0.45 + 0.35 per unit, so the
  *  fascia downlights' pools (every 1.33 m) merged into one vertical gradient; now they stay apart with darker gaps (ASSUMED). */
-export const STEPS_POOL = {spread:[.3,.12], floor:.11, peak:1.6, fall:3.2} as const;
+export const STEPS_POOL = {spread:[.3,.12], floor:.10, peak:1.6, fall:3.2} as const;
 export const stepsPoolGain = (along:number, depth:number) => {const drop=Math.max(0,depth-.3),w=STEPS_POOL.spread[0]+STEPS_POOL.spread[1]*drop,a=(((along-2)/4+.5)%1+1)%1*4-2;
  return STEPS_POOL.floor+STEPS_POOL.peak*Math.exp(-a*a/(w*w))*Math.exp(-drop/STEPS_POOL.fall);};
 export const CASTLE_NIGHT = {colour:[1.0,0.72,0.42], gain:3.3, top:.5, fallFrom:50, fallTo:100, rockFrom:6, rockTo:60, northFrom:215, northTo:290, rock:.6} as const;
