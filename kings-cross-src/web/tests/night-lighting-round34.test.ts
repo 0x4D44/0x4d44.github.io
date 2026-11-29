@@ -158,7 +158,9 @@ test('the changed night program reaches only Balmoral glazing and facade stone a
     return sha(vertexShader + fragmentShader + JSON.stringify(material.defines ?? {}));
   };
   glow.setLevel(0);
-  const day = '3b5095bbe90dd8c8b35f7010fb3ecabc553bd1fede29d7f4b409ac2583354ede';
+  // re-pinned (Waverley wave 8 fix, F6 LAND score: the Balmoral facade's soot is drawn per bay in its day shader, balmoralWeathering,
+  // so its day program changes deliberately; every other program's fingerprint is unchanged)
+  const day = '656a545382b93d9bcc322983e1c48b4c62791b5207060e7ae89737035d49fbd2';
   const dayKey = material.customProgramCacheKey();
   assert.equal(fingerprint(), day);
   glow.setLevel(1);
@@ -167,7 +169,9 @@ test('the changed night program reaches only Balmoral glazing and facade stone a
   const stoneCode = block(source, 'balmoral-stone-grade');
   // Re-pinned (Arthur 2026-11-28 23:12/23:15 ruling: graded floodlight replaces the uniform orange banding): the night variant's bands drop the cornice beam and the uplight its frieze beam.
   // and re-pinned (wave 6, F1 night: the body uplight's floor and reach, and a third of the cornice spill, for the street-up grade)
-  assert.equal(sha(source.replace(roomCode, '').replace(stoneCode, '')), '33e8ce247e29ee35724d943e948ad04090a4086af95c5c4e74a6f33d84428b12');
+  // and re-pinned (Waverley wave 8 fix, F6 LAND score: the facade's per-bay soot, balmoralWeathering, is in the day program and so in this
+  // night variant too, outside the room and stone code)
+  assert.equal(sha(source.replace(roomCode, '').replace(stoneCode, '')), '8118e5883dd28af156cb56380d5761da3065aaf86aba1b0f0d94cd6c764fe4f7');
   const sample = rooms(source);
   assert.deepEqual(sample(54, 21.3, .78), [0,0,0]);
   assert.deepEqual(sample(54, 23.0), [0,0,0]);

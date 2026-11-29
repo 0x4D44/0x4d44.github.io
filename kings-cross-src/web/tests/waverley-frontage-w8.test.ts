@@ -101,7 +101,7 @@ test('wave 8 fix F6: the facade soot is drawn per bay in the day program (hashed
  const m=(built.group.getObjectByName('waverley-balmoral-facade') as THREE.Mesh).material as THREE.Material;
  const s={vertexShader:THREE.ShaderLib.lambert.vertexShader,fragmentShader:THREE.ShaderLib.lambert.fragmentShader,uniforms:{}};m.onBeforeCompile(s as never,undefined as never);
  const w=block(s.fragmentShader,'balmoral-weathering');
- assert.ok(s.fragmentShader.indexOf('balmoral-weathering-begin')>s.fragmentShader.indexOf('sampledDiffuseColor'),'after the map is sampled');
+ assert.ok(s.fragmentShader.indexOf('balmoral-weathering-begin')>s.fragmentShader.indexOf('#include <map_fragment>'),'after the map is sampled');
  assert.match(w,/floor\(vMapUv\.x\)/,'keyed on the bay');
  assert.match(m.customProgramCacheKey(),/waverley-balmoral-weathering/);
 });

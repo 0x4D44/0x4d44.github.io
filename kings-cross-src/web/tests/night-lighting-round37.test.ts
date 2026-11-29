@@ -193,7 +193,9 @@ test('Balmoral changes activate only at night and restore the exact day and Pert
   const day = materials.map(fingerprint);
   const keys = materials.map(material => material.customProgramCacheKey());
   assert.deepEqual(day, [
-    '3b5095bbe90dd8c8b35f7010fb3ecabc553bd1fede29d7f4b409ac2583354ede',
+    // re-pinned (Waverley wave 8 fix, F6 LAND score: the Balmoral facade's soot is drawn per bay in its day shader, balmoralWeathering,
+    // so its day program changes deliberately; every other program's fingerprint is unchanged)
+    '656a545382b93d9bcc322983e1c48b4c62791b5207060e7ae89737035d49fbd2',
     '748de0954a864f506a093b4d6390145b173ee56b84f6a0f9d882c2f3b6b1d83f', // re-pinned wave 5 (F4, scorer w5-bridges p1): the frontage paint's day program adds the warm-key-only bridgeSun term (waverley-frontage.ts)
   ]);
   glow.setLevel(.003);
