@@ -132,9 +132,9 @@ export const WAVERLEY_STRUCTURE={
   *  down to rampMin wide. ASSUMED. */
  rampGrade:8,rampRails:4.5,rampTrack:1.45,rampMin:.8,
 } as const;
-/** Wave 5, S2/S3 colours (ASSUMED shades): the gutter trough's dark paint; the ramp's cool grey paving (wv1-b2's flags, R about B); the
+/** Wave 5, S2/S3 colours (ASSUMED shades): the gutter trough's dark paint; the ramp's cool grey paving (wv1-b2's flags, R about B; darker than the flags' texture, as the slope faces the sun from the Mound); the
  *  coper's weathered nosing, darker than its top so the coper reads as a stone band with a worn edge (the wave-4 scorer, R-wv1-b). */
-export const WAVERLEY_W5_COLOURS={trough:0x34383b,ramp:0x9a9c9e,nosing:0x8c8a84} as const;
+export const WAVERLEY_W5_COLOURS={trough:0x34383b,ramp:0x7c7e80,nosing:0x8c8a84} as const;
 /** Wave 4, S2: the capitals' gilt, brighter than WAVERLEY_PAINT.gilt (R-wv1-b, b3: the heads read bright gold in daylight, not bronze). ASSUMED shade. */
 export const WAVERLEY_CAPITAL_GILT=0xf2c34a;
 /** Paint, read off R-wv1-b: white ironwork (R-wv1-b3: the steel reads near white under the glazing), white columns, gilt capitals, dark green pedestals; the furniture's colours likewise. ASSUMED shades. */
