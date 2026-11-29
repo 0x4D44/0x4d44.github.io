@@ -103,10 +103,14 @@ export const OLD_TOWN_ROOF={rise:[3,10],spacing:[6.5,10],above:[2.2,3.4],tone:[.
 export const CASTLE_TONE={walls:[.8,.78,.76],roof:[.72,.72,.74]} as const;
 export const inCastle=([x,z]:Pt):boolean=>{const [x0,x1,z0,z1]=CASTLE_CRAG.box;return x>=x0&&x<=x1&&z>=z0&&z<=z1;};
 /** Whether a point lies inside a drawn Castle building (a mapped block whose centre is in the Castle's box, of 40 m2 or more: a hut or
- *  kiosk does not lower a curtain): the curtains drop to a parapet in front of them (CASTLE_FRONT). */
+ *  kiosk does not lower a curtain): the curtains drop to a parapet in front of them (CASTLE_FRONT). Wave 4 pass 3 (scorer: the left
+ *  curtain hid the round tower's lowest window row, the tower 30 m behind it): a tall part (TALL_PART.height m or more) counts out to
+ *  TALL_PART.reach m round its centre, so a curtain up to that far in front of it drops too. ASSUMED. */
+export const TALL_PART={height:15,reach:20} as const;
 export function castleBuildingAt():(p:Pt)=>boolean{
  const rings=scene().buildings.filter(b=>inCastle(centre([...b.outer]))&&!WAVERLEY_CITY_OMIT_IDS.includes(b.id)&&Math.abs(b.outer.reduce((s,p,i)=>{const q=b.outer[(i+1)%b.outer.length];return s+p[0]*q[1]-q[0]*p[1];},0))/2>=40).map(b=>b.outer);
- return ([x,z])=>rings.some(r=>{let y=false;for(let i=0,j=r.length-1;i<r.length;j=i++){const a=r[i],q=r[j];if((a[1]>z)!==(q[1]>z)&&x<(q[0]-a[0])*(z-a[1])/(q[1]-a[1])+a[0])y=!y;}return y;});
+ const tall=scene().buildings.filter(b=>inCastle(centre([...b.outer]))&&!WAVERLEY_CITY_OMIT_IDS.includes(b.id)&&b.tags?.['building:part']&&b.height>=TALL_PART.height).map(b=>centre([...b.outer]));
+ return ([x,z])=>tall.some(c=>Math.hypot(x-c[0],z-c[1])<=TALL_PART.reach)||rings.some(r=>{let y=false;for(let i=0,j=r.length-1;i<r.length;j=i++){const a=r[i],q=r[j];if((a[1]>z)!==(q[1]>z)&&x<(q[0]-a[0])*(z-a[1])/(q[1]-a[1])+a[0])y=!y;}return y;});
 }
 /** W3 C1, round 2 (lead's ruling: reduce the haze per material, not WAVERLEY_HAZE): the Scottish haze's linear fog veiled the Castle about
  *  half at 1.2 km from Calton Hill, a pale smudge where R-wv3-c3 shows a dark crowning mass. On the city's own materials, a fragment in the

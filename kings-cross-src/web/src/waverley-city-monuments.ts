@@ -69,7 +69,10 @@ export const CASTLE_FRONT={reach:15,rise:3,ramp:.3} as const;
  *  to `top` at the wall top (the floodlight from the foot, falling off up the wall); a long run's string course `below` m under its top,
  *  `h` tall and `proud` m out, in the shadow tone `tone`. ASSUMED, after R-wv3-a. */
 export const CASTLE_COURSE={top:.72,below:1.4,h:.3,proud:.18,tone:.55} as const;
-export const CASTLE_FACE={crenelMax:20,buttressPitch:7,buttressWidth:1.3,buttressProud:.7,buttressDrop:1.2,coping:.35,copingProud:.12} as const;
+export const CASTLE_FACE={crenelMax:20,buttressPitch:7,buttressWidth:1.3,buttressProud:.55,buttressDrop:1.2,coping:.35,copingProud:.12,
+ /** wave 4 pass 3 (scorer: the pale piers read as fence posts on the north curtain): 0.55 m proud (was 0.7) and toned `buttressTone`, a
+  *  little under the wall's own graded tone. ASSUMED. */
+ buttressTone:.7} as const;
 /** ASSUMED crag under the cliff-edge curtains (R-wv3-a: near-vertical dolerite under the walls, a broken crest). The 16 m DTM smooths the
  *  crag into a 45-60 degree ramp, so where a drawn wall's outer ground falls more than `edgeDrop` m in the 10 m beyond its face, a rock
  *  mass stands out from the wall foot over the ramp: a rough ledge falling `ledgeFall` (share of its width) to a face `height` m (+ up to
@@ -289,7 +292,7 @@ function wallRun(b:Batch,pts:Pt[],normals:Pt[],tops:{hi:number;lo:number}[],curt
     for(;s<=l;s+=F.buttressPitch){const f=s/l,n=side(i),o:Pt=[n[0]*so,n[1]*so],c:Pt=[a[0]+u[0]*s+o[0]*half,a[1]+u[1]*s+o[1]*half],hw=F.buttressWidth/2;
      const top=tops[i-1].hi+(tops[i].hi-tops[i-1].hi)*f-F.buttressDrop,foot=Math.min(tops[i-1].lo,tops[i].lo,ground.heightAt(c[0]+o[0]*F.buttressProud,c[1]+o[1]*F.buttressProud)-CASTLE_WALL.sink);
      if(top-foot<2)continue;
-     stoneShell(b,[[c[0]-u[0]*hw-o[0]*.05,c[1]-u[1]*hw-o[1]*.05],[c[0]+u[0]*hw-o[0]*.05,c[1]+u[1]*hw-o[1]*.05],[c[0]+u[0]*hw+o[0]*F.buttressProud,c[1]+u[1]*hw+o[1]*F.buttressProud],[c[0]-u[0]*hw+o[0]*F.buttressProud,c[1]-u[1]*hw+o[1]*F.buttressProud]],foot,top);}
+     stoneShell(b,[[c[0]-u[0]*hw-o[0]*.05,c[1]-u[1]*hw-o[1]*.05],[c[0]+u[0]*hw-o[0]*.05,c[1]+u[1]*hw-o[1]*.05],[c[0]+u[0]*hw+o[0]*F.buttressProud,c[1]+u[1]*hw+o[1]*F.buttressProud],[c[0]-u[0]*hw+o[0]*F.buttressProud,c[1]-u[1]*hw+o[1]*F.buttressProud]],foot,top,[F.buttressTone,F.buttressTone,F.buttressTone]);}
     s-=l;}}
   if(crag)castleCrag(crag,pts,pts.map((_,i)=>[side(i)[0]*so,side(i)[1]*so] as Pt),ground);
 }
