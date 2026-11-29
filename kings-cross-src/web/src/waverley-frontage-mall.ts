@@ -13,14 +13,16 @@ import {rgb} from './materials.ts';
 import {fillSurface} from './waverley-mesh.ts';
 import {ccw,obox,ringArea,unit,wallBox} from './waverley-frontage-mesh.ts';
 
-export const MALL_COLOURS={/** wave 10: grey, was buff 0xb5ab98 (and the face tones below with it; R-wv2-b2, R-wv1-a3). Pass 2: cooler and darker (0xa4a39d rendered 189,183,171 in sun from Waverley Bridge, still warm; MEASURED in the w10s1 capture) */cladding:0x82868a,band:0x39434a,coping:0xb4b4b0,post:0x8a9296,paving:0xb9b4aa,glass:0xa9c0bb,glassShade:0x8ea7a3,frame:0x55605f,lawn:0x67913f,kerb:0x8c877d,canopy:0xb8d0cc,
+export const MALL_COLOURS={/** wave 10: grey, was buff 0xb5ab98 (and the face tones below with it; R-wv2-b2, R-wv1-a3). Pass 2: cooler and darker (0xa4a39d rendered 189,183,171 in sun from Waverley Bridge, still warm; MEASURED in the w10s1 capture) */cladding:0x686c70,band:0x39434a,coping:0xb4b4b0,post:0x8a9296,paving:0xb9b4aa,glass:0xa9c0bb,glassShade:0x8ea7a3,frame:0x55605f,lawn:0x67913f,kerb:0x8c877d,canopy:0xb8d0cc,
  /** wave 4 (R-wv1-a3): the terrace's pavilions. SOURCED: R-wv1-a3 (Scott Monument, 2015) shows a row of small painted beach huts in
   *  blue, yellow, red, green and white down the lawn's west side and a white marquee beside them, a summer installation on the terrace
   *  that year; drawn as the photo shows them (ASSUMED tones and sizes; no sign or brand) */
  huts:[0x4f7fb0,0xd9b445,0xb5483e,0x5f9a58,0x3f8f9a,0xe0dcd0] as const,hutRoof:0x5b5f63,marquee:0xeeece6,
  /** wave 7 (R-wv1-a3; the scorer: "an unbroken buff plane"): the outer walls in bays, the cladding a shade apart bay to bay, a paler
   *  pier between bays, a grey-buff string course at each storey, the coping's shadow under it and dark glazed openings (ASSUMED tones) */
- claddingAlt:0x7b7f83,pier:0x979b9d,course:0x6c7073,copingShadow:0x5c5f62,opening:0x3a4448,/** wave 7 pass 3: a lit room's window, warm and dark (ASSUMED); wave 10: a cool grey, as by day it read as a brown window */litRoom:0x4c5153,openingHead:0xbdbdb8,
+ claddingAlt:0x5e6266,/** wave 12 (F5 item 3, frontage baseline 90b121cd, both scorers: the mall face read flat pale grey, sRGB about 115 at x 0-600, y 355-410
+  *  of wv-waverley-bridge-east, where R-wv2-b2 shows a darker grey with material variation): the cladding darker (was 0x82868a and
+  *  0x7b7f83) and each bay's storey panel one of four greys, picked by a fixed hash (ASSUMED tones) */claddingVar:[0x72716d,0x575b5f] as const,pier:0x979b9d,course:0x6c7073,copingShadow:0x5c5f62,opening:0x3a4448,/** wave 7 pass 3: a lit room's window, warm and dark (ASSUMED); wave 10: a cool grey, as by day it read as a brown window */litRoom:0x4c5153,openingHead:0xbdbdb8,
  /** wave 10 (frontage baseline 9ae434f3, F5 item 3 and F6 item 3: from Waverley Bridge the wall read as a buff office block with dark and
   *  brown windows; R-wv2-b2 shows grey arched glazing on the mall's Waverley Bridge face, R-wv1-a3 a grey face over the station): each
   *  window's arched head pane, a shade paler as it catches the sky, under a pale arch band in openingHead (ASSUMED tones) */
@@ -60,7 +62,10 @@ export function princesMall(b:Batch,input:MallInput){
   // (wave 7 pass 3: the face's decals stand 0.08-0.14 m off it: at the Mound view's 310 m the depth buffer resolves about 5 cm, and
   // the 2 cm windows z-fought the cladding in pale streaks)
   const quad=(t0:number,t1:number,y0:number,y1:number,k:number,col:number)=>b.poly([at(t0,y0,k),at(t1,y0,k),at(t1,y1,k),at(t0,y1,k)],undefined,{normal:n,color:C(col)});
-  for(let q=0;q<nb;q++)quad(q/nb,(q+1)/nb,foot,roof+k0,0,q%2?MALL_COLOURS.claddingAlt:MALL_COLOURS.cladding);
+  // wave 12: storey by storey, the bay's panel one of four greys (MALL_COLOURS.claddingVar)
+  {const tones=[MALL_COLOURS.cladding,MALL_COLOURS.claddingAlt,...MALL_COLOURS.claddingVar];
+   for(let q=0;q<nb;q++)for(let y1=roof+k0,j=0;y1>foot+1e-6;y1-=F.storey,j++){const y0=Math.max(foot,y1-F.storey),h=Math.sin(q*12.9898+j*78.233+len*.731+i*3.1)*43758.5453,pick=Math.floor((h-Math.floor(h))*tones.length);
+    quad(q/nb,(q+1)/nb,y0,y1,0,tones[pick]!);}}
   face.bays+=nb;
   const gAt=(t:number)=>gnd(a[0]+(c[0]-a[0])*t,a[1]+(c[1]-a[1])*t);
   // the coping's shadow on the wall under it
@@ -148,21 +153,12 @@ export function princesMall(b:Batch,input:MallInput){
   if(rx){along(c00,c10,r0,r1);along(c01,c11,r0,r1);}else{along(c00,c01,r0,r1);along(c10,c11,r0,r1);}
   pyramid={x0:ax0,x1:ax1,z0:az0,z1:az1,top};
  }
- // wave 4 (R-wv1-a3): pavilions on the lawn: a row of huts (1.8 m square, 2.6 m to the eave under a low pitched cap) down the lawn's
- // west column of cells, three to a cell, and a white marquee (5 m square, 3.2 m ridge) on the cell nearest the lawn's middle (ASSUMED)
+ // wave 4 (R-wv1-a3): pavilions on the lawn (wave 12: the huts gone, below): a white marquee (5 m square, 3.2 m ridge) on the cell nearest the lawn's middle (ASSUMED)
  const pavilions:{x:number;z:number;h:number}[]=[];
- if(lawnCells.length){const xw=Math.min(...lawnCells.map(c=>c.x)),col=lawnCells.filter(c=>Math.abs(c.x-xw)<1e-6).sort((p,q)=>p.z-q.z);let n=0;
-  for(const c of col)for(const dz of [-1.95,0,1.95]){const x=c.x-1.4,z=c.z+dz;
-   // wave 7 (the scorer: from the Mound they read as stray blocks): each hut 1.4 m wide with a 0.55 m gap to the next, a white
-   // pitched roof (ridge north-south, so the Mound sees its slope over the coloured wall) with coloured gables, a white door on the
-   // west face (ASSUMED)
-   const hc=C(MALL_COLOURS.huts[n++%MALL_COLOURS.huts.length]),wt=C(MALL_COLOURS.hutTrim),e=roof+2.72,rt=roof+3.3;
-   obox(b,[x,roof+1.42,z],[1,0,0],[0,1,0],[0,0,1],[.9,1.3,.7],hc);
-   b.poly([[x-1.02,e-.1,z-.8],[x-1.02,e-.1,z+.8],[x,rt,z+.8],[x,rt,z-.8]],undefined,{facing:[-.6,1,0],color:wt});
-   b.poly([[x+1.02,e-.1,z+.8],[x+1.02,e-.1,z-.8],[x,rt,z-.8],[x,rt,z+.8]],undefined,{facing:[.6,1,0],color:wt});
-   for(const sz of [-1,1])b.poly([[x-.9,e,z+.7*sz],[x+.9,e,z+.7*sz],[x,rt-.05,z+.7*sz]],undefined,{facing:[0,0,sz],color:hc});
-   b.poly([[x-.96,roof+.15,z-.38],[x-.96,roof+.15,z+.38],[x-.96,roof+2.25,z+.38],[x-.96,roof+2.25,z-.38]],undefined,{facing:[-1,0,0],color:wt});
-   pavilions.push({x,z,h:3.2});}
+ if(lawnCells.length){const xw=Math.min(...lawnCells.map(c=>c.x));
+  // wave 12 (F4, frontage baseline 90b121cd, both scorers: from the Mound, x 182-277, y 357-382, the row of coloured huts read as buses
+  // parked on the roof): the huts were R-wv1-a3's 2015 summer installation, not a fixture (R-wv2-b, 2011, and R-wv2-b2, 2015 winter, show
+  // none), so they are no longer drawn; the marquee stays, off the lawn's west column.
   const mx=lawnCells.reduce((a,c)=>a+c.x,0)/lawnCells.length,mz=lawnCells.reduce((a,c)=>a+c.z,0)/lawnCells.length;
   const m=lawnCells.filter(c=>Math.abs(c.x-xw)>1e-6).sort((p,q)=>Math.hypot(p.x-mx,p.z-mz)-Math.hypot(q.x-mx,q.z-mz))[0];
   if(m){const w=C(MALL_COLOURS.marquee),e=roof+2.2,t=roof+3.2;

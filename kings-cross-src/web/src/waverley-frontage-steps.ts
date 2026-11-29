@@ -72,7 +72,7 @@ export const STEPS_COLOURS={stone:0x8c8a86,nosing:0xd9b21a,escalator:0x3b3d40,st
   *  to 105,109,116), still a step under the mullions'
   *  near-white (`mullion`) so the fan's glass keeps a frame to read against from the east end. ASSUMED tone. */headSteel:0xb4babe,
  /** wave 7 (R-wv2-b3): the fan's blades, pale aqua glass in two tones, their thick edges green, and the portal's grey stone (ASSUMED) */
- /** wave 10: teal, R-wv2-b3's glass from below reads about 105,152,154 (MEASURED in memory); the pale 0xc9efe7/0xa8ddd2 read as a white lattice from the east end */fanGlass:[0x74aeae,0x629c9e] as const,fanEdge:0x4f9486,/** wave 10 (F5 item 1: from the east end the piers read as the legs of a steel frame): pale stone with the fascia (was 0x8f8c86; ASSUMED) */portalStone:0xbdb9b0,portalTones:[0x96938c] as const,portalBand:0x2e3236,lightBox:0xeeebe2,/** wave 7 pass 2 (R-wv1-d2): the far end's green-tinted glazed screen (ASSUMED tones) */endScreen:[0x86ab9c,0x9fc2b4] as const,
+ /** wave 10: teal, R-wv2-b3's glass from below reads about 105,152,154 (MEASURED in memory); the pale 0xc9efe7/0xa8ddd2 read as a white lattice from the east end */fanGlass:[0x74aeae,0x629c9e] as const,fanEdge:0x4f9486,/** wave 10 (F5 item 1: from the east end the piers read as the legs of a steel frame): pale stone with the fascia (was 0x8f8c86; ASSUMED) */portalStone:0x6f7376,/** wave 12: dark stainless-cased (was pale stone 0xbdb9b0; FAN) */portalTones:[0x96938c] as const,portalBand:0x2e3236,lightBox:0xeeebe2,/** wave 7 pass 2 (R-wv1-d2): the far end's green-tinted glazed screen (ASSUMED tones) */endScreen:[0x86ab9c,0x9fc2b4] as const,
  /** wave 6 (R-wv1-d2, F6): the hotel's face down the steps under the canopy, pale buff rusticated ashlar with deep channelled joints,
   *  tall windows in pale surrounds (ASSUMED tones; the photo's stone reads about 200,190,165 in sun) */
  /** wave 10 (frontage baseline 9ae434f3, F6 item 2: the wall read pale cream, rendered median 181,172,150 at x 0-520, y 0-500 of
@@ -691,10 +691,14 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
  *  more steeply to its front edge; the fascia stands on the portal's two stone-cased piers. (FAN.reach m: how far the front edge may
  *  stand out over Princes Street; 0, as the OSM cover ends at the head and the canopy stays inside it.)
  *  ASSUMED: every figure (read off R-wv2-b3's proportions). */
-export const FAN={ribs:12,gather:.4,wave:.5,lift:2.1,fixing:.9,fascia:.3,waves:1.5,reach:0,slot:.08,
+/** Wave 12 (F5 item 2, frontage baseline 90b121cd, both scorers: from wv-balmoral-east-end, x 955-1060, y 615-700, the canopy read as
+ *  a portal arch, not R-wv2-b3's fan of teal blades from a wavy fascia): the fascia 0.45 m deep and waving 0.65 m (were 0.3 and 0.5), the
+ *  spine tube 0.09 m (`spine[0]`, was 0.16) and the piers dark stainless-cased (STEPS_COLOURS.portalStone), so the blades and the wavy
+ *  band carry the read, not a frame (ASSUMED). */
+export const FAN={ribs:12,gather:.4,wave:.65,lift:2.1,fixing:.9,fascia:.45,waves:1.5,reach:0,slot:.08,
  /** wave 10 (F5 item 1, R-wv2-b3: the blades hang from a curved steel spine): a stainless tube on the centreline over the glass, its
   *  radius `spine[0]`, arching `spine[1]` m over the blades at mid-length in `spine[2]` pieces, a bracket down to the glass at each joint (ASSUMED) */
- spine:[.16,2.2,6] as const} as const;
+ spine:[.09,2.2,6] as const} as const;
 function fanCanopy(paint:Batch,glass:Batch,f:ReturnType<typeof bridgeFrame>,s0:number,s1:number,y0:number,y1:number,arch:(t:number)=>number,floor:number):{ribs:number;fixings:number;s1:number;front:number[];spine:number}{
  const R=FAN.ribs,up:V3=[0,1,0],row=(s:number,t:number,y:number):V3=>{const p=f.at(s,t);return [p[0],y,p[1]];};
  const north=unit((()=>{const a=f.at(s0,.5),b=f.at(s0+1,.5);return [a[0]-b[0],0,a[1]-b[1]] as V3;})());

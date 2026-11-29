@@ -57,7 +57,7 @@ export const NORTH_PIER={springCourse:0xa29f95,springDepth:.42,stone:[0x76716b,0
   *  perpends `block` m apart, staggered half a block a course, `joint` m wide, laid on each outward face (ASSUMED, photo-scaled) */
  joint:.07,block:1.25,jointColour:0x34332f,
  /** pass 3b: the extra sun (bridgeSun) on the piers' outward faces, tuned from captures (ASSUMED) */
- lean:.1} as const;// wave 7 defect fix: no extra sun (0.12 read pale with the lighter pass-3 stone; br8: 0.3 MEASURED sRGB 69,65,60); wave 11: 0.1
+ lean:.42} as const;// wave 12 (F3, frontage baseline 90b121cd, both scorers: the piers near-black, MEASURED sRGB 45,43,44 at x 415-490, y 335-385 of wv-north-bridge-west, where R-wv1-a shows weathered grey-brown stone about 80-90): 0.42 (ASSUMED, tuned from captures). Wave 7 defect fix: no extra sun (0.12 read pale with the lighter pass-3 stone; br8: 0.3 MEASURED sRGB 69,65,60); wave 11: 0.1
 /** Wave 7 pass 3 (F3, R-wv1-a: ornamental ironwork in the fascia over the spandrel arcade): a dark band from `low` to `high` m under the
  *  deck on the fascia's face, with two cream lozenges a bay, each `lozenge` of the bay wide (ASSUMED, photo-scaled; tones ASSUMED). */
 /** Wave 8 (F3, frontage baseline 8b85c035: the frieze read as a bright uniform cream-on-teal diamond strip; R-wv1-a has dark panels with
@@ -133,7 +133,7 @@ export const WAVERLEY_BRIDGE_COLUMN={base:.42,shaft:.275,edgeZone:1.15,minEdge:1
  */
 // Wave 6 (F4, frontage baseline f3cf4cb2: the girder band read thin): the plate girder 1.75 m deep (was 1.6; ASSUMED, R-wv2-b), so 1.1 m of
 // tan web shows under the stone cornice; the pale band stays at least 1.4 times it (the wave-5 photo ratio, tested).
-export const WAVERLEY_BRIDGE={parapet:.95,coping:.07,girder:1.75,flange:.12,soffit:1.05,
+export const WAVERLEY_BRIDGE={/** wave 12: 1.15 m (was 0.95; R-wv2-b2: chest high to the people beside it, ASSUMED) */parapet:1.15,coping:.07,girder:1.75,flange:.12,soffit:1.05,
  /** wave 5 (F4, R-wv2-b: the pale parapet band about twice as deep as the tan girder band under it, a dark shadow line between): a stone
   * cornice in front of the girder's top, from `cornice` m under the deck to 5 cm over it, 0.2 m proud of the deck edge (ASSUMED, photo-scaled) */
  cornice:.65,
@@ -166,15 +166,36 @@ export const WAVERLEY_BRIDGE_DECK_POOL={reach:6,gain:.3,colour:[1,.5,.15] as rea
  *  its lip shades the web (fix 3: the stiffeners' 0.07 m side strips aliased into dashes and are gone) (ASSUMED: R-wv2-b shows dark lines at the girder's top
  *  and bottom and its panels' edges; sizes photo-scaled, tone the soffit's). */
 export const WAVERLEY_GIRDER_SHADOW={top:.16,flange:.14,colour:0x4a3c31} as const;
+/** Wave 12 (F4, frontage baseline 90b121cd s2: under the girder, Mound x 200-1280, y 465-480, read as see-through lattice where R-wv2-b
+ *  shows a solid plate-girder face in shade over the black under the deck): a plate `drop` m deep under each edge girder's bottom flange,
+ *  its face `out` m past the deck edge (the web's), in a shaded `colour` with no extra sun (ASSUMED depth and tone, photo-scaled). It clears
+ *  the trains: at the south end the deck is 8.7 m over the rails, so its foot stands 5.9 m over them. */
+export const WAVERLEY_GIRDER_PLATE={drop:1.05,out:.06,colour:0x4a423a} as const;
 /** Wave 10 (F4: the bridge's north end stopped in the air, x 0-200 in the Mound view): a dressed-stone end pier casing the girder ends,
  *  `along` m of the deck from its north end on each side, `proud` m past the parapet's face, from `below` m under the girders up to the
  *  coping's height (`over` 0: nothing stands above the coping, the wave-3 rule), with a pale cap; the end face closed in stone. No pier to the ground: the mapped tracks pass 1.8-2.4 m from the end
  *  (MEASURED from waverley-scene's track segments), inside the 3.2 m column rule, so the end pier stops above the train envelope. ASSUMED
  *  proportions; the abutment R-wv2-b shows in the gardens' shade is not mapped. */
+/** Wave 12 (F4, frontage baseline 90b121cd, both scorers: the deck still ends in the air at Mound x 188-210, y 428-465, where R-wv2-b
+ *  shows it landing in the gardens' bank and R-wv2-b2 a stone-walled approach). OSM maps no structure north of the bridge's outline, and
+ *  the drawn ground there is at rail level for 12 m before the gardens' bank rises (MEASURED: 0 m at 0-8 m north of the end, 2.6 m at
+ *  20 m, 10 m at 40 m), so a north abutment: the road carried on `gap` m over the nearest track on a stone lintel from the end pier's
+ *  foot (its face 3.3 m or more from every track centre north of it, the column rule's 3.2 m: MEASURED), then a coursed stone abutment
+ *  `length` m long, the bridge's full width plus the end pier's reach, down to the ground, under a road surface and solid parapets
+ *  graded level with the deck's end; and on the west a wing wall `wing` m thick running on `wingTo` m north of the end, its coped top
+ *  falling from the deck to `wingFoot` m over the rising ground, into the gardens' trees. ASSUMED: all sizes; the stones are the end
+ *  pier's (WAVERLEY_BRIDGE_END). */
+export const WAVERLEY_BRIDGE_ABUTMENT={gap:1.5,length:5,wing:.6,wingTo:18,wingFoot:1.2,road:0x56585b} as const;
 /** Wave 11 (F4, frontage baseline 50760dd3: the end pier at x 188-205 of the Mound view a plain tan box): coursed stone, `course` m courses
  *  alternating `stone` and `stone2` (was one tan 0x857862), each bed marked by a dark `joint` m line on the outward face; the cap `cap`
  *  `capDepth` m deep and `capProud` m past the pier's face with a `capShadow` m shadow line under its lip (ASSUMED, photo-scaled). */
-export const WAVERLEY_BRIDGE_END={along:1.3,proud:.32,below:.35,over:0,stone:0x8b8173,stone2:0x766d61,cap:0xcfc6b0,course:.45,joint:.05,jointColour:0x3e372f,capDepth:.26,capProud:.1,capShadow:.08} as const;
+export const WAVERLEY_BRIDGE_END={along:1.3,proud:.32,/** wave 12: down past the girder plate (WAVERLEY_GIRDER_PLATE, was 0.35) */below:1.1,over:0,stone:0x8b8173,stone2:0x766d61,cap:0xcfc6b0,course:.45,joint:.05,jointColour:0x3e372f,capDepth:.26,capProud:.1,capShadow:.08} as const;
+/** Wave 12 (F4, frontage baseline 90b121cd, both scorers: the parapet read as a thin strip with faint sunk panels at Mound x 190-1280,
+ *  y 428-447; R-wv2-b and R-wv2-b2 show a chest-high parapet of bold raised square panels between pilasters, each in a shadowed recess):
+ *  `perBay` near-square panels (about 0.7 by 0.5 m) in each 2.2 m bay (so a pilaster stands over every stiffener and one between), each `panel` stone standing
+ *  `panelHalf` m either side of the parapet's line, 0.1 m proud of its `recess`, a dark unlit band `margin` m wide all round it; pilasters
+ *  `pilaster` m wide; the recess from the `plinth` to `rail` m under the bed moulding (ASSUMED, photo-scaled; tones ASSUMED). */
+export const WAVERLEY_PARAPET={perBay:2,pilaster:.2,margin:.1,plinth:.2,rail:.08,recessHalf:.1,panelHalf:.2,recess:0x6d655a,panel:0xe6dfcc} as const;
 const SUN=new WeakMap<Batch,Map<number,number>>();
 /** Mark the outward faces (vertices from `from` on, whose normal points along `out`) to take `k` of extra sun (WAVERLEY_BRIDGE.lean). */
 function leanOut(b:Batch,from:number,out:V3,k:number=WAVERLEY_BRIDGE.lean.girder):void{
@@ -245,23 +266,29 @@ const dir=(a:Pt,b:Pt):V3=>unit([b[0]-a[0],0,b[1]-a[1]]);
  * boxes, heavy post blocks). Pitch 2.2 m, pilasters 0.36 m, 7 cm relief: ASSUMED, photo-scaled.
  */
 function parapets(b:Batch,f:Frame,deck:Deck):void{
- const pitch=2.2,H=WAVERLEY_BRIDGE.parapet,K=WAVERLEY_BRIDGE.coping,stone=C(BRIDGE_COLOURS.balustrade),sunk=C(BRIDGE_COLOURS.panel),cope=C(BRIDGE_COLOURS.coping);
+ const pitch=2.2,H=WAVERLEY_BRIDGE.parapet,K=WAVERLEY_BRIDGE.coping,P=WAVERLEY_PARAPET,stone=C(BRIDGE_COLOURS.balustrade),sunk=C(BRIDGE_COLOURS.panel),cope=C(BRIDGE_COLOURS.coping);
  for(const side of [0,1]){
   const sign=side===0?-1:1;
   // a band centred 0.25 m in from the deck edge, `half` either side of that line, from `low` to `high` over the deck at each corner
   const run=(s0:number,s1:number,half:number,low:number,high:number,color:Rgb)=>
    bridgePrism(b,bridgeBand(f,Math.max(0,s0),Math.min(f.length,s1),side,-sign*.25-half,-sign*.25+half),p=>deck(p)+low,p=>deck(p)+high,color);
   const count=Math.max(1,Math.round(f.length/pitch)),step=f.length/count,from=b.count;
+  const top=H-K-.08,r0=P.plinth,r1=top-P.rail;// the recess between the plinth and the top rail
   for(let i=0;i<count;i++){
    const s=i*step,s1=s+step;
-   run(s,s1,.22,-.05,.22,sunk);// plinth
-   run(s,s1,.12,.22,H-K-.08,C(WAVERLEY_BRIDGE.colour.sunk));// the sunk panel
-   run(s,s1,.17,.22,.34,stone);run(s,s1,.17,H-K-.2,H-K-.08,stone);// its frame, top and bottom
-   run(s,s1,.2,H-K-.08,H-K,sunk);// bed moulding
+   run(s,s1,.22,-.05,r0,sunk);// plinth
+   run(s,s1,.17,r1,top,stone);// the top rail under the bed moulding
+   run(s,s1,.2,top,H-K,sunk);// bed moulding
    run(s,s1,.24,H-K,H,cope);// the coping, a thin slab overhanging both faces (wave 4)
+   // wave 12: two raised square panels a bay, each standing proud of a shadowed recess that frames it
+   for(let k=0;k<P.perBay;k++){const a=s+step*k/P.perBay,c=a+step/P.perBay,m=(a+c)/2,w=((c-a)-P.pilaster-2*P.margin)/2;
+    run(a,c,P.recessHalf,r0,r1,C(P.recess));
+    run(m-w,m+w,P.panelHalf,r0+P.margin,r1-P.margin,C(P.panel));}
   }
-  for(let i=0;i<=count;i++)run(i*step-.18,i*step+.18,.21,.22,H-K,stone);// pilasters, up under the coping (wave 4: no notch at the bed moulding)
+  for(let i=0;i<=count*P.perBay;i++){const s=i*step/P.perBay;run(s-P.pilaster/2,s+P.pilaster/2,.21,r0,top,stone);}// pilasters, up under the coping (wave 4: no notch at the bed moulding)
   leanOut(b,from,outwardOf(f,side),WAVERLEY_BRIDGE.lean.stone);
+  // the recesses stay in shade: no extra sun on their faces (the leanOut above marks them; unmark by colour)
+  {const m=SUN.get(b),rc=C(P.recess);if(m)for(let v=from;v<b.count;v++)if(Math.abs(b.colors[3*v]!-rc[0])<1e-6&&Math.abs(b.colors[3*v+1]!-rc[1])<1e-6&&Math.abs(b.colors[3*v+2]!-rc[2])<1e-6)m.delete(v);}
  }
 }
 /** The deck's edge plate girders, 0.06 m proud of each long side: web to WAVERLEY_BRIDGE.girder under the deck, a bottom flange, stiffeners. */
@@ -284,6 +311,10 @@ function fascia(b:Batch,f:Frame,deck:Deck,stiffener:number):void{
    obox(b,[o(a,.14)[0],y-(W.girder+W.cornice+.07)/2,o(a,.14)[1]],dir(a,c),[0,1,0],out,[W.stiffener.half,(W.girder-W.cornice-.07)/2-.02,W.stiffener.proud],C(W.colour.stiffener));
   }
   leanOut(b,from,outwardOf(f,side),W.lean[part]);
+  // wave 12 (WAVERLEY_GIRDER_PLATE): the plate in shade under the girder, after the lean so it takes none
+  if(part==='girder'){const G=WAVERLEY_GIRDER_PLATE;
+   for(let s=0;s+.2<f.length;s+=stiffener){const s1=Math.min(f.length,s+stiffener),a=f.at(s,side),c=f.at(s1,side),y=deck(f.at((s+s1)/2,side)),out:V3=side?dir(f.at(s,0),f.at(s,1)):dir(f.at(s,1),f.at(s,0));
+    const o=(p:Pt,k:number):Pt=>[p[0]+out[0]*k,p[1]+out[2]*k];wallBox(b,o(a,G.out),o(c,G.out),y-W.girder-G.drop,y-W.girder,.05,C(G.colour),.005);}}
  }
 }
 /**
@@ -651,7 +682,38 @@ export function waverleyBridge(b:Batch,input:WaverleyBridgeInput){
  parapets(b,f,deck);
  const ramp=input.ground?marketStreetRamp(b,f,deck,input.ground):null;
  const end=northEnd(b,f,deck);
- return {frame:f,columns,ramp,end};
+ const abutment=input.ground?northAbutment(b,f,deck,input.ground,end):null;
+ return {frame:f,columns,ramp,end,abutment};
+}
+
+/** The north abutment and wing wall (WAVERLEY_BRIDGE_ABUTMENT). Returns its parts' extents (s from the bridge's north end, negative
+ *  northward) for the tests. */
+function northAbutment(b:Batch,f:Frame,deck:Deck,ground:(x:number,z:number)=>number,end:{low:number;high:number}){
+ const A=WAVERLEY_BRIDGE_ABUTMENT,E=WAVERLEY_BRIDGE_END,W=WAVERLEY_BRIDGE,y0=deck(f.at(0,.5)),reach=.24+E.proud,w=f.width(0);
+ const s1=-A.gap,s2=-A.gap-A.length,band=(sa:number,sb:number)=>bridgeBand(f,sa,sb,.5,-w/2-reach,w/2+reach);
+ const lowOver=(r:Pt[])=>{let m=Infinity;for(const p of r)for(const q of r)m=Math.min(m,ground((p[0]+q[0])/2,(p[1]+q[1])/2));return m;};
+ const foot=lowOver(band(s2,s1))-.3,from=b.count;
+ const coursed=(ring:Pt[],lo:number,hi:number)=>{for(let y=lo,i=0;y<hi;y+=E.course,i++)bridgePrism(b,ring,()=>y,()=>Math.min(y+E.course,hi),C(i%2?E.stone2:E.stone));};
+ coursed(band(s1,0),end.low,y0-.02);// the lintel over the track
+ coursed(band(s2,s1),foot,y0-.02);// the abutment
+ // the road over them, level with the deck's end, and solid parapets with the bridge's coping on both edges
+ {const q=band(s2,0).map(p=>[p[0],y0-.02,p[1]] as V3);b.poly([q[0],q[3],q[2],q[1]],undefined,{facing:[0,1,0],color:C(A.road)});}
+ for(const side of [0,1]){const sign=side?1:-1,o=(k:number)=>sign*(reach-k);
+  bridgePrism(b,bridgeBand(f,s2,0,side,o(.3),o(0)),()=>y0-.02,()=>y0+W.parapet-W.coping,C(BRIDGE_COLOURS.balustrade));
+  bridgePrism(b,bridgeBand(f,s2,0,side,o(.34),o(-.04)),()=>y0+W.parapet-W.coping,()=>y0+W.parapet,C(BRIDGE_COLOURS.coping));}
+ leanOut(b,from,outwardOf(f,0),W.lean.stone);
+ // the bed joints on the west face, 6 mm proud
+ const out=outwardOf(f,0),face=(s:number,y:number):V3=>{const [x,z]=f.at(s,-(reach+.006)/f.width(0));return [x,y,z];};
+ for(let y=foot+E.course;y<y0-.1;y+=E.course){const sb=y>end.low?0:s1;b.poly([face(s2,y-E.joint/2),face(sb,y-E.joint/2),face(sb,y+E.joint/2),face(s2,y+E.joint/2)],undefined,{facing:out,color:C(E.jointColour)});}
+ // the wing wall on the west, its coped top falling to the ground north of the abutment
+ const wingFrom=b.count,n=Math.ceil((A.wingTo+s2)/2),sEnd=-A.wingTo,top0=y0+W.parapet;
+ const gAt=(s:number)=>{const p=f.at(s,-(reach-A.wing/2)/f.width(0));return ground(p[0],p[1]);},topAt=(s:number)=>top0+(gAt(sEnd)+A.wingFoot-top0)*(s-s2)/(sEnd-s2);
+ const a0=f.at(0,0),a1=f.at(-1,0),sOf=(p:Pt)=>-((p[0]-a0[0])*(a1[0]-a0[0])+(p[1]-a0[1])*(a1[1]-a0[1]));// s along the west line (1 m apart)
+ for(let k=0;k<n;k++){const sa=s2-(s2-sEnd)*k/n,sb=s2-(s2-sEnd)*(k+1)/n,r=bridgeBand(f,sb,sa,0,-reach,-reach+A.wing),lo=Math.min(gAt(sa),gAt(sb))-.3;
+  bridgePrism(b,r,()=>lo,p=>topAt(sOf(p))-.12,C(k%2?E.stone2:E.stone));
+  bridgePrism(b,bridgeBand(f,sb,sa,0,-reach-.05,-reach+A.wing+.05),p=>topAt(sOf(p))-.12,p=>topAt(sOf(p)),C(BRIDGE_COLOURS.coping));}
+ leanOut(b,wingFrom,outwardOf(f,0),W.lean.stone);
+ return {lintel:[s1,0] as const,abutment:[s2,s1] as const,wing:[sEnd,s2] as const,foot,top:y0,wingFoot:gAt(sEnd)+A.wingFoot};
 }
 
 /**
