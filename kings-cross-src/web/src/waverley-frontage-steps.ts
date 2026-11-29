@@ -51,14 +51,14 @@ export const STEPS_COLOURS={stone:0x8c8a86,nosing:0xd9b21a,escalator:0x3b3d40,st
  paving:0x4a4c4d,pavingJoint:0x404243,fascia:0xe4e2da,trim:0xa8466f,/** wave 5 pass 2: the sign column's backlit panel (ASSUMED) */signGreen:0xcfe6b4,
  /** wave 5 (R-wv1-d2): the entrance storey's steps face in warm timber panels, darker and duller than the run's (the photo's near wall
   *  reads about 101,84,69 against the grey tile it replaces; this face sits in shade, where pass 1's 0x8a735e rendered 82,61,46, too
-  *  dark and red; ASSUMED tones), a glazed sidelight beside the door. Wave 6 (R-wv2-b3, the scorer): the head's portal is buff stone
-  *  and stainless steel, not timber: the storey's face in buff stone panels (ASSUMED tones, read off R-wv2-b3's fascia) */
- headTimber:[0xa89f8d,0x9f9684,0xafa694,0xa49b88] as const,headJoint:0x5e584e,
+  *  dark and red; ASSUMED tones), a glazed sidelight beside the door. (Wave 6 keeps it: R-wv2-b3's stone and stainless portal is the
+  *  fan canopy's fascia and piers at the head's front, fanCanopy) */
+ headTimber:[0xa8937c,0x9c8873,0xb09b83,0xa18c76] as const,headJoint:0x4a3a2e,
  /** wave 6 (R-wv2-b3): the head canopy's fanned glass ribs and point fixings (stainless) and its wavy stone fascia (ASSUMED tones) */
  fin:0xb4babd,fixing:0xd6dadc,fanFascia:0xc9bfa8,
  /** wave 6 (R-wv1-d2, F6): the hotel's face down the steps under the canopy, pale buff rusticated ashlar with deep channelled joints,
   *  tall windows in pale surrounds (ASSUMED tones; the photo's stone reads about 200,190,165 in sun) */
- skin:0xcdbf9d,skinJoint:0x9c8f74,skinSurround:0xdcd2b8,skinGlass:[0x2c3335,0x4d5a5e] as const,skinBar:0xcfc9b8,
+ skin:0xd9cba8,skinJoint:0xb3a585,skinSurround:0xdcd2b8,skinGlass:[0x2c3335,0x4d5a5e] as const,skinBar:0xcfc9b8,
  /** wave 5 (R-wv1-d2): the east wall's coping, and a blank sign band over each shopfront (no lettering, no brand; ASSUMED tones) */
  liningCoping:0xd9cdb0,signBand:0x2d4560,signPanel:0xd8d2c2,
  /** wave 5: the tree's foot stands on a stone base (ASSUMED) */treeBase:0x9a9893} as const;
@@ -497,7 +497,8 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
   const beside=(s:number)=>{const p=f.at(s,1+.6/f.width(s));return hotel.some(r=>inPoly(p,r));};
   const floorAt=(s:number)=>{const tr=treads.find(t=>s>=t.s0-1e-9&&s<=t.s1+1e-9)??treads.at(-1)!;const fl=flights.find(x=>s>=x.s0&&s<=x.s1);
    return fl?fl.y0+(fl.y1-fl.y0)*(s-fl.s0)/(fl.s1-fl.s0):tr.y;};
-  const W2=wb,quad=(sa:number,sb:number,ya0:number,yb0:number,ya1:number,yb1:number,k:number,col:number)=>{const n=east((sa+sb)/2);
+  // (its normal tipped up toward the sky light: the face stands in the cutting's shade, where upright it rendered 90,87,77 by day)
+  const W2=wb,quad=(sa:number,sb:number,ya0:number,yb0:number,ya1:number,yb1:number,k:number,col:number)=>{const e=east((sa+sb)/2),n=unit([e[0],.55,e[2]]);
    W2.poly([q(sa,k,ya0),q(sb,k,yb0),q(sb,k,yb1),q(sa,k,ya1)],undefined,{normal:n,color:C(col)});};
   const step=1;
   for(let sa=0;sa<f.length-1e-6;sa+=step){const sb=Math.min(f.length,sa+step);if(!beside((sa+sb)/2))continue;
@@ -512,13 +513,13 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
    quad(s-.025,s+.025,y0,y0,y1,y1,K+.012,STEPS_COLOURS.skinBar);quad(sa,sb,y0+1.6,y0+1.6,y0+1.65,y0+1.65,K+.012,STEPS_COLOURS.skinBar);skin.windows++;}}
  // wave 6 (the scorer: the walkway floor uniform navy at night): a downlight pool on the walking line under the canopy every 4 m, a
  // decal disc of the floor's own colour in the wall's mesh whose pool coordinates run from the peak at its centre to none at its rim
- // (night only: by day it is the floor). ASSUMED: radius 1.6 m, at the strip's centre between the escalators on landings, on the
- // stairs' centre lines over flights (8 facets)
+ // (night only: by day it is the floor). ASSUMED: one on each stair's centre line and one between them at the middle of every landing
+ // (the head's at its front half, clear of the escalators' heads), radius 0.85 m, 8 facets; none on the flights, where a flat disc
+ // would float over the treads
  const floorPools:{v0:number;v1:number;x:number;y:number;z:number}[]=[];
- if(wb!==paint)for(let s=2;s<f.length-1;s+=4){const tr=treads.find(t=>s>=t.s0&&s<=t.s1);if(!tr)continue;
-  const ts=tr.flight?[(S.stairs[0][0]+S.stairs[0][1])/2,(S.stairs[1][0]+S.stairs[1][1])/2]:[.5];
-  if(!tr.flight&&s>tr.s1-ESC_HEAD-.2&&treads[treads.indexOf(tr)+1]?.flight)continue;// not over the escalators' open well
-  for(const t of ts){const c=f.at(s,t),y=tr.y+.006,v0=wb.count,r=tr.flight?.5:1.6;
+ if(wb!==paint)for(const [i,tr] of treads.entries()){if(tr.flight||tr.s1-tr.s0<S.landing-1e-6)continue;const s=i===0?1.2:(tr.s0+tr.s1)/2;
+  for(const t of [(S.stairs[0][0]+S.stairs[0][1])/2,.5,(S.stairs[1][0]+S.stairs[1][1])/2]){if(i===0&&t===.5)continue;
+   const c=f.at(s,t),y=tr.y+.006,v0=wb.count,r=.85;
    const rim=(k:number):V3=>{const a=2*Math.PI*k/8,p=f.at(Math.max(0,Math.min(f.length,s+r*Math.cos(a))),t+r*Math.sin(a)/f.width(s));return [p[0],y,p[1]];};
    for(let k=0;k<8;k++)wb.poly([[c[0],y,c[1]],rim(k+1),rim(k)],undefined,{facing:[0,1,0],color:C(STEPS_COLOURS.paving)});
    floorPools.push({v0,v1:wb.count,x:c[0],y,z:c[1]});}}

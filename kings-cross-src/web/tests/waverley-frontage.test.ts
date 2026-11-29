@@ -357,7 +357,9 @@ test('Princes Mall: a hipped glass roof on the terrace, inside the outline and o
  const mall=frontageOf().mall,ring=ringOf(extra.princesMall.ring),holes=extra.princesMall.holes.map(ringOf),y=mall.pyramid;
  assert.ok(y,'the glazed roof is drawn');
  assert.ok((y.x1-y.x0)*(y.z1-y.z0)>=400,`glazed roof ${((y.x1-y.x0)*(y.z1-y.z0)).toFixed(0)} m2`);
- assert.ok(Math.abs(y.top-(mall.roof+MALL_ROOF.kerb+MALL_ROOF.rise))<1e-9&&MALL_ROOF.rise>=2.5,'it rises over the terrace');
+ // wave 6 re-pin (deliberate): the glazed roof's top is the LiDAR DSM's over the glazed areas, 1.1-1.3 m over the terrace (MEASURED,
+ // waverley-frontage-mall.ts); the old floor of a 2.5 m rise pinned an ASSUMED 3.8 m pyramid the terrace does not have
+ assert.ok(Math.abs(y.top-(mall.roof+MALL_ROOF.kerb+MALL_ROOF.rise))<1e-9&&MALL_ROOF.kerb+MALL_ROOF.rise>=1.1&&MALL_ROOF.kerb+MALL_ROOF.rise<=1.4,'it rises over the terrace as the LiDAR has it');
  for(let i=0;i<=10;i++)for(let j=0;j<=10;j++){const x=y.x0+(y.x1-y.x0)*i/10,z=y.z0+(y.z1-y.z0)*j/10;
   assert.ok(inRing(x,z,ring),`glazed roof at ${x.toFixed(1)},${z.toFixed(1)} outside the mall`);for(const h of holes)assert.ok(!inRing(x,z,h),'off the inner rings');}
 });
