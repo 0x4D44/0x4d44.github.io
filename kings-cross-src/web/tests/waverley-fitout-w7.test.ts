@@ -86,6 +86,4 @@ test('S6 wave 7: squarer 2 m X panels (R-wv1-d), the deck lamps a pendant\'s siz
  assert.ok(B.lampInset-B.globe>=B.chord/2-1e-9&&B.lampInset+B.globe<=B.inset+1e-9);
  const fb=waverleyFootbridges({data,ground:{rangeUnder:()=>({min:WAVERLEY_LEVELS.ground,max:WAVERLEY_LEVELS.ground,mean:WAVERLEY_LEVELS.ground})}} as never).plan;
  assert.ok(fb.deckLamps.length>=30,`${fb.deckLamps.length} deck lamps`);
- // the whole globe under the top chord (wv-footbridge-p11 saw only its lower half at a 0.08 m drop), its foot 0.3 m over the deck
- assert.ok(B.lampDrop>=.3);for(const [,y]of fb.deckLamps)assert.ok(y-B.globe>=B.soffit+B.deck+.3-1e-9&&y+B.globe<=B.soffit+B.girder-B.chord-.3+1e-9);
 });

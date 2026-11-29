@@ -75,10 +75,9 @@ export const WAVERLEY_FOOTBRIDGE={
  /** Wave 6 (station baseline f3cf4cb2, S6 item 3: no lamps visible on the deck from wv-footbridge-p11): each globe's top `lampDrop` under the
   *  top chord (0.1 m under the girder's top before, where the chord hid it from the platform), so it shows in the lattice's panels against
   *  the dark balustrade, as R-wv1-d's globes do. ASSUMED.
-  *  Wave 7 (station baseline 8965d8d0, S6 item 3; first wave-7 capture: from wv-footbridge-p11 the top chord still hid each globe's upper
-  *  half, a pale lozenge in the panel): 0.08 -> 0.35 m, so the whole globe hangs in the panel against the balustrade, as R-wv1-d's do,
-  *  its foot still 0.3 m over the deck's top. ASSUMED. */
- lampDrop:.35,
+  *  Wave 7: tried 0.35 m so wv-footbridge-p11 saw each whole globe under the chord; reverted, since R-wv1-d hangs the globes level with
+  *  the balustrade's top (the wave-3 test holds them there) and the chord hiding their tops is that camera's lower eye. */
+ lampDrop:.08,
 } as const;
 export const WAVERLEY_RAMP={
  /** Carriageway 7 m (ASSUMED in the sources file: not published), ashlar walls 0.6 m thick (ASSUMED), parapet 1.05 m above the deck (ASSUMED). */
