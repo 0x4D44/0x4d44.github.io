@@ -1,0 +1,90 @@
+// Wave 7, S5 (station baseline 8965d8d0, "What blocks 9"): the dome's ring whole in the frozen view, not cut by the near beam; a framed
+// lantern eye; putti in relief on a plinth line with fruit at the garland's sag; lamps at the laylights' corners; panelled walls.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import {unpackWaverleyScene} from '../../core/waverley-data.ts';
+import dataFile from '../src/data/waverley-scene.json' with {type:'json'};
+import {rgb} from '../src/materials.ts';
+import {buildWaverleyStation} from '../src/waverley-station.ts';
+import {WAVERLEY_BLOCK_HEIGHT} from '../src/waverley-station-block.ts';
+import {bookingHallBatches,bookingHallFrame,bookingHallLamps,WAVERLEY_HALL,WAVERLEY_HALL_GLASS,WAVERLEY_HALL_PAINT} from '../src/waverley-booking-hall.ts';
+import {WAVERLEY_LEVELS} from '../src/waverley-mesh.ts';
+
+const data=unpackWaverleyScene(dataFile as never),base=WAVERLEY_LEVELS.ground,flat={rangeUnder:()=>({min:base,max:base,mean:base})};
+const same=(a:ArrayLike<number>,b:ArrayLike<number>)=>[0,1,2].every(i=>Math.abs(a[i]!-b[i]!)<1e-6);
+/** tools/evidence.mjs 'wv-booking-hall' (frozen; 1280 x 800 captures). */
+const EYE=new THREE.Vector3(84.99,1.42,-34.79),LOOK=new THREE.Vector3(87.01,6.8,-27.57);
+const camera=new THREE.PerspectiveCamera(60,1280/800,.1,500);camera.position.copy(EYE);camera.lookAt(LOOK);camera.updateMatrixWorld(true);
+/** Screen pixel (x, y) of a world point at the hall camera. */
+const px=(p:THREE.Vector3):[number,number]=>{const v=p.clone().project(camera);return [(v.x+1)/2*1280,(1-v.y)/2*800];};
+
+// First: the station build below caches the atlas as null (no document in Node), so the atlas is drawn before it.
+test('S5 wave 7: the eye is a framed lantern: a dark frame band round its disc, mullions and rails round its drum',async()=>{
+ const calls:{f:string;a:unknown[];fill?:unknown}[]=[],style:Record<string,unknown>={};
+ const ctx=new Proxy({},{get:(_,f:string)=>f==='createLinearGradient'||f==='createRadialGradient'?()=>({addColorStop(){}}):(...a:unknown[])=>{calls.push({f,a,fill:style.fillStyle});},set:(_,k:string,v)=>{style[k]=v;return true;}});
+ const g=globalThis as {document?:unknown};const had=g.document;
+ g.document={createElement:()=>({width:0,height:0,getContext:()=>ctx})};
+ try{const {bookingHallGlassTexture}=await import('../src/waverley-booking-hall.ts');assert.ok(bookingHallGlassTexture(),'the atlas is drawn');}
+ finally{g.document=had;}
+ const GL=WAVERLEY_HALL_GLASS,rects=calls.filter(c=>c.f==='fillRect'&&c.fill===GL.eyeBar).map(c=>c.a as number[]);
+ // The drum strip (canvas y 922-1004): a mullion at both edges of the pane and a rail at top and foot.
+ assert.ok(rects.some(([x,,w])=>x===1536&&w!>=48)&&rects.some(([x,,w])=>(x!+w!)===2048&&w!>=48),'a mullion at each edge of the pane');
+ assert.ok(rects.filter(([x,,w])=>x===1536&&w===512).length>=2,'rails at the strip\'s top and foot');
+ const band=calls.filter(c=>c.f==='arc'&&(c.a[0] as number)===1792&&(c.a[1] as number)===512).map(c=>c.a[2] as number);
+ assert.ok(band.includes(256)&&band.some(r=>r<=220&&r>=200),'a frame band about 40 px deep round the disc');
+});
+
+test('S5 wave 7: from the hall camera the dome\'s opening is whole in the frame, nothing in front of it, in a margin of dark ceiling',()=>{
+ const s=buildWaverleyStation(data,flat);s.platforms.updateMatrixWorld(true);s.roof.updateMatrixWorld(true);
+ const meshes:THREE.Object3D[]=[];for(const g of [s.platforms,s.roof])g.traverse(o=>{if(o instanceof THREE.Mesh)meshes.push(o);});
+ const H=WAVERLEY_HALL,F=bookingHallFrame(),[cs,ct]=[F.lu/2,F.lv/2];
+ const at=(r:number,th:number,y:number):THREE.Vector3=>{const [x,z]=F.at(cs+r*Math.cos(th),ct+r*Math.sin(th));return new THREE.Vector3(x,base+y,z);};
+ const first=(p:THREE.Vector3)=>new THREE.Raycaster(EYE,p.clone().sub(EYE).normalize()).intersectObjects(meshes,false)[0];
+ let top=Infinity;
+ for(let k=0;k<32;k++){
+  // The opening's edge: the drum's lower cornice, where the ceiling meets the drum.
+  const th=k/32*Math.PI*2,p=at(H.drumRadius-.12,th,H.height-.01),[x,y]=px(p),hit=first(p),d=EYE.distanceTo(p);
+  assert.ok(x>0&&x<1280&&y>10&&y<790,`ring point ${k} at ${x.toFixed(0)},${y.toFixed(0)} in the frame`);
+  assert.ok(hit&&hit.distance>d-.08,`ring point ${k} hidden by ${hit?.object.name} at ${hit?.distance.toFixed(2)} of ${d.toFixed(2)} m`);
+  top=Math.min(top,y);
+ }
+ // Above the ring's top, up to the frame's edge, the central bay's own ceiling round the drum (at or over the ceiling's plane), not the
+ // near beam's soffit 0.9 m under it: rays through screen pixels from 2 px under the frame's top down to the ring.
+ assert.ok(top>=40,`a band of ceiling over the ring (ring top at y ${top.toFixed(0)})`);
+ for(let sy=2;sy<top-8;sy+=6)for(const sx of [400,640,880]){
+  const dir=new THREE.Vector3(sx/1280*2-1,1-sy/800*2,.5).unproject(camera).sub(EYE).normalize(),hit=new THREE.Raycaster(EYE,dir).intersectObjects(meshes,false)[0];
+  assert.ok(hit&&hit.object.name==='waverley-booking-hall'&&hit.point.y>=base+H.height-.3,`pixel ${sx},${sy} meets ${hit?.object.name} at y ${hit?(hit.point.y-base).toFixed(2):'-'}`);
+ }
+ s.dispose();
+});
+
+test('S5 wave 7: a lamp at each corner of every laylight, about ten of them in the hall camera\'s frame',()=>{
+ const H=WAVERLEY_HALL,lamps=bookingHallLamps(),{interior}=bookingHallBatches(base,WAVERLEY_BLOCK_HEIGHT),globe=rgb(WAVERLEY_HALL_PAINT.pendant);
+ assert.equal(lamps.length,32);
+ const y=base+H.height-H.pendantDrop-.05-H.globeRadius;let seen=0;
+ for(const [x,z]of lamps){const [sx,sy]=px(new THREE.Vector3(x,y,z)),v=new THREE.Vector3(x,y,z).project(camera);if(v.z<1&&sx>0&&sx<1280&&sy>0&&sy<800)seen++;
+  // A globe hangs there.
+  let n=0;for(let i=0;i<interior.count;i++)if(same(interior.colors.slice(i*3,i*3+3),globe)&&Math.hypot(interior.positions[i*3]!-x,interior.positions[i*3+2]!-z)<=H.globeRadius+1e-6)n++;
+  assert.ok(n>=12,`a globe at ${x.toFixed(1)},${z.toFixed(1)} (${n} vertices)`);}
+ assert.ok(seen>=8&&seen<=16,`${seen} lamps in the frame`);
+});
+
+test('S5 wave 7: the walls are panelled between the pilasters, windows and openings',()=>{
+ const {interior}=bookingHallBatches(0,WAVERLEY_BLOCK_HEIGHT),field=rgb(WAVERLEY_HALL_PAINT.wallPanel);let n=0;
+ for(let i=0;i<interior.indices.length;i+=3)if(same(interior.colors.slice(interior.indices[i]!*3,interior.indices[i]!*3+3),field))n++;
+ // Four walls of three bays: in each, a panel between the windows (the outer ones' frames reach the pilasters) and one either side of
+ // the opening; two triangles a panel.
+ assert.ok(n>=4*3*3*2,`${n} panel-field triangles`);
+});
+
+test('S5 wave 7: the putti are modelled, a darker gilt below and left of every part and a pale one lighting body and head, on a plinth, with fruit at the sag',()=>{
+ const H=WAVERLEY_HALL,{interior}=bookingHallBatches(0,WAVERLEY_BLOCK_HEIGHT),[shade,light,gilt]=[WAVERLEY_HALL_PAINT.giltShade,WAVERLEY_HALL_PAINT.giltLight,WAVERLEY_HALL_PAINT.gilt].map(rgb);
+ const count=(c:number[])=>{let n=0;for(let i=0;i<interior.indices.length;i+=3){const v=interior.indices[i]!;if(interior.positions[v*3+1]!>H.height&&same(interior.colors.slice(v*3,v*3+3),c))n++;}return n;};
+ // Per panel, two putti: four limbs, a body, a head (six triangles) and a plinth shaded (16 triangles), five fruit shaded (10).
+ assert.ok(count(shade!)>=H.drumPanels*(2*16+10),`${count(shade!)} shade triangles`);
+ assert.ok(count(light!)>=H.drumPanels*2*2*2,`${count(light!)} lit triangles`);
+ assert.ok(count(gilt!)>count(shade!),'the gilt over its shade');
+ assert.ok(H.relief[0]>0&&H.relief[1]>0,'the shade falls left and down');
+});
+
