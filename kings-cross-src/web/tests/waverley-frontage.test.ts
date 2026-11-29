@@ -5,7 +5,7 @@ import {readFileSync} from 'node:fs';
 import {gzipSync} from 'node:zlib';
 import {buildWaverleyFrontage,WAVERLEY_FRONTAGE_HEIGHTS,WAVERLEY_FRONTAGE_SOURCES,WAVERLEY_FRONTAGE_OMIT_IDS} from '../src/waverley-frontage.ts';
 import {BALMORAL_LEVELS,towerFrame} from '../src/waverley-frontage-balmoral.ts';
-import {BRIDGE_COLOURS,NORTH_ARCADE,NORTH_BRIDGE,NORTH_IRONWORK,NORTH_PARAPET,NORTH_PIER,WAVERLEY_BRIDGE,WAVERLEY_BRIDGE_COLUMN,WAVERLEY_BRIDGE_SHADE,bridgeFrame} from '../src/waverley-frontage-bridges.ts';
+import {BRIDGE_COLOURS,NORTH_ARCADE,NORTH_BRIDGE,NORTH_IRONWORK,NORTH_PARAPET,NORTH_PIER,WAVERLEY_BRIDGE,WAVERLEY_BRIDGE_COLUMN,WAVERLEY_BRIDGE_GARDEN,WAVERLEY_BRIDGE_SHADE,WAVERLEY_PARAPET_SKIN,bridgeFrame} from '../src/waverley-frontage-bridges.ts';
 import {rgb} from '../src/materials.ts';
 import {MALL_ROOF} from '../src/waverley-frontage-mall.ts';
 import {STEPS_COLOURS,WAVERLEY_STEPS} from '../src/waverley-frontage-steps.ts';
@@ -695,7 +695,11 @@ test('wave 5 (F4 from the Mound, R-wv2-b): a pale stone band over a shallower ta
  // every outward-facing (west or east) girder and parapet-stone face takes W.lean extra sun (girder or stone): lit as the photo's sunlit elevation,
  // not the noon shade; its normal stays upright (the sky and the moon light it as a plain face: scorer w5 p1)
  let leaned=0,flat=0;
- for(let i=0;i<p.count;i++){const k=key(i);if((k!==girder&&k!==panel)||!near(p.getX(i),p.getZ(i)))continue;
+ // wave 13: the parapet's outward faces are now the skin (WAVERLEY_PARAPET_SKIN), its stone, panel and lit margins leaning as the stone
+ // did (its shade margins stay unlit by design, as the wave-12 recesses did); the hidden prism faces behind it are no longer drawn. Its
+ // stone is the balustrade's tone, which the abutment's parapets (wave 12) also carry, so only its panels and lit margins are counted
+ const skin=new Set([WAVERLEY_PARAPET_SKIN.panel,WAVERLEY_PARAPET_SKIN.lit].map(want));
+ for(let i=0;i<p.count;i++){const k=key(i);if((k!==girder&&k!==panel&&!skin.has(k))||!near(p.getX(i),p.getZ(i)))continue;
   const m=f.at(f.length/2,.5),west=(p.getX(i)-m[0])*across[0]+(p.getZ(i)-m[1])*across[1]<0;
   const h=(n.getX(i)*across[0]+n.getZ(i)*across[1])*(west?-1:1);if(edgeDist(p.getX(i),p.getZ(i),ring)>.6||h<.5)continue;
   const lean=k===girder?W.lean.girder:W.lean.stone;assert.ok(Math.abs(n.getY(i))<1e-6,'an upright normal');if(Math.abs(sun.getX(i)-lean)<1e-6)leaned++;else flat++;}
@@ -882,7 +886,8 @@ test('wave 7 pass 3 (F3, R-wv1-a; F4): North Bridge\'s fascia carries a dark iro
 test('wave 7 (F4, R-wv2-b): the gardens\' trees at the bridge\'s north-west corner stand on the gardens\' ground, clear of the bridge, the mall and every roof',()=>{
  const trees=frontageOf().waverleyBridge.garden as {x:number;z:number;y:number;height:number;crown:number}[];
  const mesh=realScene().parts.buildings.getObjectByName('waverley-bridge-garden-crowns') as THREE.InstancedMesh;
- assert.ok(mesh?.isInstancedMesh&&mesh.count===trees.length&&trees.length>=5,'one instanced draw of lobed crowns');
+ // wave 13: the abutment's shrubs (WAVERLEY_BRIDGE_GARDEN.shrubs) share the draw, after the trees
+ assert.ok(mesh?.isInstancedMesh&&mesh.count===trees.length+WAVERLEY_BRIDGE_GARDEN.shrubs.length&&trees.length>=5,'one instanced draw of lobed crowns');
  assert.match((mesh.material as THREE.Material).customProgramCacheKey(),/waverley-leaf-breakup/,'in the city\'s leaf program');
  const rings:[string,Pt[]][]=[...scene.roofs,...scene.buildings].map(r=>[r.id,ringOf(r.outer)] as [string,Pt[]]);
  rings.push(['waverley-bridge',ringOf(data.bridges[1].ring)],['princes-mall',ringOf(extra.princesMall.ring)]);

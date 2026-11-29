@@ -46,17 +46,22 @@ test('wave 11 F3: each pier\'s impost carries a dark shadow line under its lip, 
  assert.ok(luma(rgb(I.shadowColour))<.3*luma(rgb(I.colour)),'dark against the pale course');
 });
 
-test('wave 11 F4: Waverley Bridge\'s north end pier is coursed in two stones with bed joints, under a projecting cap with a shadow line',()=>{
- const E=WAVERLEY_BRIDGE_END,wb=frontage.waverleyBridge,f=wb.frame,end=wb.end as {low:number;high:number},c0=f.at(0,.5);
- const near=(i:number)=>Math.hypot(P.getX(i)-c0[0],P.getZ(i)-c0[1])<f.width(0)/2+3;
+// Rewritten in wave 13 (frontage baseline 30f13284, both scorers: the 0.45 m courses in two tones with dark bed joints read as 6 px
+// stripes at Mound x 188-204, y 426-472, the defect named): the end pier is coursed as the abutment it stands on, in its two near tones,
+// with no bed joints; the cap and its shadow line are kept, same checks as before.
+test('wave 11 F4 (wave 13): Waverley Bridge\'s north end pier is coursed as the abutment, two near tones and no bed joints, under a projecting cap with a shadow line',()=>{
+ const E=WAVERLEY_BRIDGE_END,wb=frontage.waverleyBridge,f=wb.frame,end=wb.end as {low:number;high:number},c0=f.at(0,.5),b0=f.at(1.3,.5);
+ // the end pier only: on the bridge side of its north end (the abutment north of it shares the tones)
+ const near=(i:number)=>Math.hypot(P.getX(i)-c0[0],P.getZ(i)-c0[1])<f.width(0)/2+3&&(P.getX(i)-c0[0])*(b0[0]-c0[0])+(P.getZ(i)-c0[1])*(b0[1]-c0[1])>-1e-3;
  const a=all(E.stone).filter(near),b=all(E.stone2).filter(near),j=all(E.jointColour).filter(near);
  assert.ok(a.length>=48&&b.length>=48,`${a.length} and ${b.length} vertices of the two stones`);
- const beds=new Set(j.map(i=>P.getY(i).toFixed(2)));
- assert.ok(beds.size>=2*Math.floor((end.high-end.low-E.capDepth)/E.course)-2,`${beds.size} joint levels`);
+ assert.ok(rgb(E.stone).every((v,k)=>Math.abs(v-rgb(E.stone2)[k]!)<.03),'two near tones, not stripes');
+ const capLow=Math.min(...all(E.cap).filter(near).map(i=>P.getY(i)));
+ assert.equal(j.filter(i=>P.getY(i)<capLow-E.capShadow-.01).length,0,'no bed joints under the cap\'s shadow line');
+ assert.ok(j.length>=4,'the cap\'s shadow line');
  const cap=all(E.cap).filter(near),capYs=cap.map(i=>P.getY(i));
  assert.ok(Math.max(...capYs)-Math.min(...capYs)>=E.capDepth-.02,'a cap at least capDepth deep');
  assert.ok(Math.max(...capYs)<=end.high+1e-6,'nothing over the coping (wave-3 rule)');
- assert.ok(rgb(E.stone2).every((v,k)=>v<rgb(E.stone)[k]!),'the second stone a step darker');
 });
 
 test('wave 11 F4: the Waverley Bridge girder face is a grey-cream, less saturated than wave 10\'s tan',()=>{

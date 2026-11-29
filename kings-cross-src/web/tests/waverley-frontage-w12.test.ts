@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import test,{after} from 'node:test';
 import * as THREE from 'three';
-import {NORTH_PIER,WAVERLEY_BRIDGE,WAVERLEY_BRIDGE_ABUTMENT,WAVERLEY_BRIDGE_END,WAVERLEY_BRIDGE_GARDEN,WAVERLEY_GIRDER_PLATE,WAVERLEY_PARAPET} from '../src/waverley-frontage-bridges.ts';
+import {NORTH_PIER,WAVERLEY_BRIDGE,WAVERLEY_BRIDGE_ABUTMENT,WAVERLEY_BRIDGE_END,WAVERLEY_BRIDGE_GARDEN,WAVERLEY_GIRDER_PLATE,WAVERLEY_PARAPET,WAVERLEY_PARAPET_SKIN} from '../src/waverley-frontage-bridges.ts';
 import {MALL_COLOURS} from '../src/waverley-frontage-mall.ts';
 import {STEPS_COLOURS} from '../src/waverley-frontage-steps.ts';
 import {rgb} from '../src/materials.ts';
@@ -60,12 +60,16 @@ test('wave 12 F4: the parapet is taller, two raised panels a bay standing proud 
  const W=WAVERLEY_PARAPET,wb=frontage.waverleyBridge,count=Math.round(wb.frame.length/2.2);
  assert.ok(WAVERLEY_BRIDGE.parapet>=1.1,'chest high');
  assert.ok(W.panelHalf-W.recessHalf>=.08,'panels 8 cm or more proud of the recess');
+ // wave 13: the prisms keep this relief on the deck side only (three sides and a top, 16 vertices: their outward faces are behind the
+ // skin, WAVERLEY_PARAPET_SKIN, and their bottoms on what they stand on), so 16 a prism where wave 12 counted 24; the skin's panels share
+ // W.panel's tone, so they are counted apart
+ const skinPanel=WAVERLEY_PARAPET_SKIN.panel===W.panel?count*2*4:0;
  const panel=all(W.panel),recess=all(W.recess);
- assert.ok(panel.length>=2*W.perBay*count*24-48,`${panel.length} panel vertices`);
- assert.ok(recess.length>=2*W.perBay*count*24-48&&recess.every(i=>SUN.getX(i)===0),'every recess in shade (no extra sun)');
+ assert.ok(panel.length-skinPanel>=2*W.perBay*count*16-48,`${panel.length} panel vertices`);
+ assert.ok(recess.length>=2*W.perBay*count*16-48&&recess.every(i=>SUN.getX(i)===0),'every recess in shade (no extra sun)');
  assert.ok(luma(W.recess)<.75*luma(W.panel)&&luma(W.recess)>.3*luma(W.panel),'a shade, not a black line');
  // pass 2: relief in the frame's tones, the recess's top and north margins lit with the stone's extra sun
- const lit=all(W.lit);assert.ok(lit.length>=2*2*W.perBay*count*24-96&&lit.some(i=>SUN.getX(i)===Math.fround(WAVERLEY_BRIDGE.lean.stone)),`${lit.length} lit margin vertices`);
+ const lit=all(W.lit);assert.ok(lit.length>=2*2*W.perBay*count*16-96&&lit.some(i=>SUN.getX(i)===Math.fround(WAVERLEY_BRIDGE.lean.stone)),`${lit.length} lit margin vertices`);
  assert.ok(luma(W.lit)>luma(W.panel),'the lit margin brighter than the panel');
 });
 

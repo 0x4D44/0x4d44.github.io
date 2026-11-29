@@ -197,7 +197,7 @@ export const WAVERLEY_BRIDGE_ABUTMENT={gap:1.5,length:3,course:.35,batter:.7,pli
  stone:[0x655d53,0x61594f] as readonly number[],plinthColour:0x514a42,road:0x56585b,
  /** wave 13: the face toward the bridge's end, over the track under the lintel, in the deck's shade (the scene casts no shadows; from
   *  the Mound it read sunlit through the veil's feathered end, MEASURED about sRGB 108,97,82 at x 190-222): this tone, no extra sun (ASSUMED) */
- underDeck:0x3e3832} as const;
+ underDeck:0x4d463d} as const;
 /** Wave 11 (F4, frontage baseline 50760dd3: the end pier at x 188-205 of the Mound view a plain tan box): coursed stone, `course` m courses
  *  alternating `stone` and `stone2` (was one tan 0x857862), each bed marked by a dark `joint` m line on the outward face; the cap `cap`
  *  `capDepth` m deep and `capProud` m past the pier's face with a `capShadow` m shadow line under its lip (ASSUMED, photo-scaled). */
@@ -215,7 +215,8 @@ export const WAVERLEY_BRIDGE_END={along:1.3,proud:.32,/** wave 12: down past the
 export const WAVERLEY_PARAPET={perBay:2,pilaster:.2,margin:.1,plinth:.2,rail:.08,recessHalf:.1,panelHalf:.2,recess:0xc0b296,lit:0xf6f0e0,panel:0xe6dfcc} as const;
 /** Wave 13 (F4, frontage baseline 30f13284, both scorers: from the Mound the panels read as small square outlines in the upper half of
  *  the pale band, x 200-1280 y 428-447; R-wv2-b shows one full-height raised panel a bay between pilasters, each with a shaded recess):
- *  the outward elevation drawn as one skin of flat faces `out` m past the deck edge (in front of the stone cornice, 0.2 m out), from the
+ *  the outward elevation drawn as one skin of flat faces `out` m past the deck edge (in front of the stone cornice, 0.2 m out, by enough
+ *  that the two never fight for depth at the Mound's 245 m: p1's 0.21 dotted), from the
  *  cornice's foot to the coping's underside, so the panels fill the whole pale band: in each 2.2 m bay a pilaster `pilaster` m wide, a
  *  top rail from `rail` m over the deck, a bottom band `base` m deep, and in the recess between them the raised `panel` with `lit`
  *  margins on its top and north sides (with the stone's extra sun) and `shade` margins on its bottom and south sides (no extra sun),
@@ -223,7 +224,7 @@ export const WAVERLEY_PARAPET={perBay:2,pilaster:.2,margin:.1,plinth:.2,rail:.08
  *  Mound's 245 m (the wave-10 lesson). The deck-side (inner) faces keep the wave-12 relief for the views on the bridge; the parapet
  *  prisms' outward and bottom faces, hidden behind the skin or on what they stand on, are no longer drawn. ASSUMED sizes and tones,
  *  photo-scaled off R-wv2-b. */
-export const WAVERLEY_PARAPET_SKIN={out:.21,pilaster:.3,rail:.86,base:.14,litMargin:.1,shadeMargin:.16,stone:0xefeadb,panel:0xe6dfcc,lit:0xf6f0e0,shade:0xa99b80} as const;
+export const WAVERLEY_PARAPET_SKIN={out:.27,pilaster:.3,rail:.86,base:.14,litMargin:.1,shadeMargin:.16,stone:0xefeadb,panel:0xe6dfcc,lit:0xf6f0e0,shade:0xa99b80} as const;
 const SUN=new WeakMap<Batch,Map<number,number>>();
 /** Mark the outward faces (vertices from `from` on, whose normal points along `out`) to take `k` of extra sun (WAVERLEY_BRIDGE.lean). */
 function leanOut(b:Batch,from:number,out:V3,k:number=WAVERLEY_BRIDGE.lean.girder):void{
@@ -796,7 +797,9 @@ function northAbutment(b:Batch,f:Frame,deck:Deck,ground:(x:number,z:number)=>num
  * ASSUMED: every size and tone (R-wv1-a, photo-scaled; the Scotsman's dark weathered sandstone and dark glass in shade).
  */
 export const NORTH_BRIDGE_SOUTH_FACADES={from:104,window:[1.2,2.1] as readonly number[],bay:2.6,storey:3.5,sill:1.6,glass:.2,string:.22,course:.12,clear:1.2,back:.12,
- glassColour:0x2a2f35,stringColour:0xb3a487,stoneColour:0x857761} as const;
+ glassColour:0x48505a,stringColour:0xb3a487,stoneColour:0x857761,
+ /** p1 (the panes read as black holes): each pane in a pale dressed surround `frame` m wide all round, `course` m proud */
+ frame:.14} as const;
 export function northBridgeSouthFacades(b:Batch,nbRing:readonly Pt[],ground:{heightAt(x:number,z:number):number}){
  const F=NORTH_BRIDGE_SOUTH_FACADES,S=WAVERLEY_SOUTH_WALL,L=S.line,y0=WAVERLEY_LEVELS.ground,hull=convexHull(nbRing);
  const inside=(q:Pt)=>{let yes=false;for(let i=0,j=hull.length-1;i<hull.length;j=i++)if((hull[i]![1]>q[1])!==(hull[j]![1]>q[1])&&q[0]<(hull[j]![0]-hull[i]![0])*(q[1]-hull[i]![1])/(hull[j]![1]-hull[i]![1])+hull[i]![0])yes=!yes;return yes;};
@@ -807,6 +810,7 @@ export function northBridgeSouthFacades(b:Batch,nbRing:readonly Pt[],ground:{hei
   for(let y=y0+F.sill;y+F.window[1]!<=top-F.clear;y+=F.storey){
    quad(p0,p1,n,d-F.course,y-F.string-.05,y-.05,F.stringColour);
    for(let k=F.bay/2;k+F.window[0]!/2<=len;k+=F.bay){const m:Pt=[p0[0]+u[0]*k,p0[1]+u[1]*k],h=F.window[0]!/2;
+    quad([m[0]-u[0]*(h+F.frame),m[1]-u[1]*(h+F.frame)],[m[0]+u[0]*(h+F.frame),m[1]+u[1]*(h+F.frame)],n,d-F.course,y-F.frame,y+F.window[1]!+F.frame,F.stringColour);
     quad([m[0]-u[0]*h,m[1]-u[1]*h],[m[0]+u[0]*h,m[1]+u[1]*h],n,d-F.glass,y,y+F.window[1]!,F.glassColour);windows++;}}};
  for(let i=0;i+1<L.length;i++){
   const a=L[i]!,c=L[i+1]!,len=Math.hypot(c[0]-a[0],c[1]-a[1]),u:Pt=[(c[0]-a[0])/len,(c[1]-a[1])/len],n:Pt=[-u[1],u[0]],k=Math.max(1,Math.round(len/S.piece)),pl=len/k;
@@ -821,7 +825,7 @@ export function northBridgeSouthFacades(b:Batch,nbRing:readonly Pt[],ground:{hei
    // the cut's back, S.floor south of the face, where the bridge cuts the wall and its terrace slab (so nothing covers the cut)
    const q0=back(p0,S.floor),q1=back(p1,S.floor),qm=back(m,S.floor);
    if(!walled&&[q0,q1,qm].every(q=>!inside(q))){const top=Math.min(...[q0,qm,q1].map(q=>Math.max(...[.6,1.5,3,5].map(d=>{const r=back(q,d);return ground.heightAt(r[0],r[1]);}))));// the drawn ground's rise is a sloped 8 m cell: its top
-    if(top-y0>=4){quad(q0,q1,n,S.floor-F.back,y0-.1,top,F.stoneColour);dress(q0,q1,n,S.floor-F.back,top,u,pl);faces.push({a:q0,c:q1,top});}}
+    if(top-y0>=4){quad(q0,q1,n,-F.back,y0-.1,top,F.stoneColour);dress(q0,q1,n,-F.back,top,u,pl);faces.push({a:q0,c:q1,top});}}
   }
  }
  return {faces,windows,vertices:[from,b.count] as const};
