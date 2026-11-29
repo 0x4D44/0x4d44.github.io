@@ -719,7 +719,11 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
   // wave 10 pass 2 (the LAND score: pale faceted slivers in the valley, wv-balmoral-east-end x 845-880 y 380-415, where the steps' lit
   // top faces showed against the body gable beside the bay): on a side where a body gable stands out past the bay's (its centre over a
   // metre off the bay's axis, within both half-widths and a metre), the bay keeps main's plain shoulder; elsewhere the steps stand to the sky
-  const plain=(side:number)=>features.some(f=>f.kind==='gable'&&Math.hypot(f.x-m[0],f.z-m[1])<w+2.8+1&&side*((f.x-m[0])*along[0]+(f.z-m[1])*along[2])>1);
+  // Pass 3 (the same valley, between the Princes Street bays at x 28.7 and 38.4, 10 m apart: the steps of a bay gable facing another bay
+  // gable along the front are seen against the roof between them, not the sky): also plain on a side with another bay gable within 12 m
+  const off=(x:number,z:number)=>(x-m[0])*along[0]+(z-m[1])*along[2];
+  const plain=(side:number)=>features.some(f=>f.kind==='gable'&&Math.hypot(f.x-m[0],f.z-m[1])<w+2.8+1&&side*off(f.x,f.z)>1)
+   ||bayAt.some(q=>Math.hypot(q.x-m[0],q.z-m[1])>1&&Math.hypot(q.x-m[0],q.z-m[1])<12&&side*off(q.x,q.z)>1);
   const old=fit(([[w,L.cornice-.5],[w,L.cornice+3.2],[w-.7,L.cornice+3.5],[w-.7,L.cornice+5.6],[2.2,L.cornice+6.0],[1.4,L.gable+.6],[.7,L.gable+1.3],[0,L.gable+1.6]] as [number,number][]),roofCap(m[0],m[1])-.4);
   const stepped=fit(dgb.half,roofCap(m[0],m[1])-.4),toP=(h:[number,number][])=>h.map(([x,y])=>[x,P+y] as [number,number]);
   const sides=[-1,1].filter(sd=>!plain(sd)),right=toP(plain(1)?old:stepped),left=toP(plain(-1)?old:stepped),bg=right;
