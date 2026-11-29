@@ -263,7 +263,7 @@ export function bookingHallBatches(base:number,roof:number):BookingHallBatches{
 /** The atlas's glass shades, as CSS colours (ASSUMED from R-wv1-c, against a white daylight emissive in waverley-station.ts). */
 export const WAVERLEY_HALL_GLASS={
  domeRim:'#b9cad3',domeEye:'#fbfdfd',lace:'#3a3430',laylight:['#e4bd6c','#a47634'],scroll:'#2c2116',window:['#a9b4b9','#8794a0'],sash:'#4a3929',
- eye:['#ffffff','#eef4f6'],drum:'#b4c0c6',
+ eye:['#ffffff','#eef4f6'],drum:'#eef3f5',
 } as const;
 let atlas:THREE.CanvasTexture|null|undefined;
 export function bookingHallGlassTexture():THREE.CanvasTexture|null{
@@ -333,10 +333,10 @@ export function bookingHallGlassTexture():THREE.CanvasTexture|null{
  // 4. The eye.
  const eye=g.createLinearGradient(0,1024,0,0);eye.addColorStop(0,GL.eye[1]);eye.addColorStop(1,GL.eye[0]);g.fillStyle=eye;g.fillRect(1536,0,512,1024);
  // The eye's drum wall (v 0.02-0.1, canvas y 922-1004; a segment 0.128 m wide by 0.6 m high on 512 x 82 px): lozenge leading one
- // segment wide, about 0.13 m tall, at the lower dome lace's tone (w5 hall p2 score: the drum read as a blank white cylinder). The
- // strip is about 70 times coarser down than across, so the bars are near-flat lines 6 px thick, about 4 cm, on glass a shade under
- // the dome's (hallp3: 3 px bars on white mipmapped to a faint grey, and the drum still out-shone the ringed top).
- {g.save();g.beginPath();g.rect(1536,912,512,102);g.clip();g.fillStyle=GL.drum;g.fillRect(1536,912,512,102);g.strokeStyle=GL.lace;g.lineWidth=6;const p=17.5;g.beginPath();
+ // segment wide and about 0.3 m tall, bars 10 px (about 7 cm) at the lower dome lace's tone, on glass as bright as the inner dome (w5
+ // hall p2 score: the drum read as a blank white cylinder; hallp3b: 6 px bars at 0.13 m drew about 1 px and aliased into a dotted
+ // halftone, and the #b4c0c6 glass sat darker than the dome where R-wv1-c has the lantern brightest).
+ {g.save();g.beginPath();g.rect(1536,912,512,102);g.clip();g.fillStyle=GL.drum;g.fillRect(1536,912,512,102);g.strokeStyle=GL.lace;g.lineWidth=10;const p=41;g.beginPath();
   for(let y=912-p;y<1014+p;y+=p){g.moveTo(1536,y);g.lineTo(2048,y+p);g.moveTo(2048,y);g.lineTo(1536,y+p);}g.stroke();
   g.lineWidth=4;g.beginPath();g.moveTo(1536,925);g.lineTo(2048,925);g.moveTo(1536,1000);g.lineTo(2048,1000);g.stroke();g.restore();}
  // Its top, a disc of radius 256 px at (1792, 512) (R-wv1-c's oculus, a ringed lantern with its own lace): a ring of 24 radial panes at

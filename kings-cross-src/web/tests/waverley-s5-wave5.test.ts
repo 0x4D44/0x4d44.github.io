@@ -79,7 +79,9 @@ test('S5 wave 5 pass 3: the atlas leads the eye\'s drum in lozenges and puts a l
  // The drum strip (u 0.75-1, v 0.02-0.1: canvas x 1536-2048, y 922-1004): diagonal bars running across a whole segment.
  const lines=calls.filter((c,i)=>c.f==='lineTo'&&calls[i-1]?.f==='moveTo').map((c,i,all)=>[calls[calls.indexOf(c)-1]!.a,c.a] as number[][]);
  const drum=lines.filter(([[x0,y0],[x1,y1]])=>Math.min(x0!,x1!)===1536&&Math.max(x0!,x1!)===2048&&y0!==y1&&Math.max(y0!,y1!)>922&&Math.min(y0!,y1!)<1004);
- assert.ok(drum.length>=8,`${drum.length} lozenge bars on the drum`);
+ // Re-pinned in pass 3 (was >= 8): the lozenge pitch went from 17.5 px to 41 px so the bars draw at 2-3 px instead of aliasing (hallp3b
+ // score), so the strip holds about two rows of bars, not four; at least two crossing pairs still lead it.
+ assert.ok(drum.length>=4,`${drum.length} lozenge bars on the drum`);
  // The laylight's corner leaves: 36 bays x 4 corners x 2 arcs, each arc a circle's short span (under half a turn).
  const m=512/6,h=m/2,e0=.438,e1=.79,sag=.13,c=(e1-e0)*Math.SQRT2,R=(c*c/4+sag*sag)/(2*sag)*h;
  const leaves=calls.filter(k=>k.f==='arc'&&Math.abs((k.a[2] as number)-R)<1e-6&&Math.abs((k.a[4] as number)-(k.a[3] as number))<Math.PI);
