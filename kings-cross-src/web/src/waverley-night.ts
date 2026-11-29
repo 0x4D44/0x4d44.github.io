@@ -178,6 +178,8 @@ export const WAVERLEY_ROOF_GLOW_FLOOR = { reach: 16, level: .32 } as const;
  *  with a faint glow (the scorer's ceiling: no slope above ~0.4 luminance; pass 3b: a warm tint read olive, ~102,100,51, so the light stays cool white). ASSUMED, set against that view. */
 /** Wave 10: how far (m) the five North Bridge panes' strip's full-strength glow feathers to WAVERLEY_ROOF_NIGHT_GAIN (was 4, linear). ASSUMED. */
 export const WAVERLEY_ROOF_PANE_FEATHER = 10;
+/** Wave 10: the north edge (z, m) of the five North Bridge panes' full-strength core: the last pane's far bar (pane [39, 14] ends at 9.0). MEASURED from NORTH_BRIDGE_PANES and the 0.6 m tile. */
+export const WAVERLEY_ROOF_PANE_CORE_Z = 9;
 export const WAVERLEY_ROOF_NIGHT_GAIN = .1; // pass 3b: at 0.4 the near slopes still measured ~193,188,112; the five North Bridge panes' strip keeps full strength (shader)
 /** Wave 7 fix (p3 score, defect 1: the dimmed pools read olive): the colour the roof's glow takes over the pools after dark, its luminance
  *  kept, a warm white (red over green over blue; about 255,230,190 on screen at full strength: green well under red, so it reads lamp-warm, not khaki), warm enough that the near midtone glass
@@ -487,10 +489,12 @@ if (abs(vStationLampNormal.x) > 0.10 && uStationLampSnow < 1.0) {
   paneLight += clearGlint*vec3(0.40*glintHeadroom,0.36*glintHeadroom,-coolCut); // wave 7: 0.62/0.55 -> 0.40/0.36, a cooler, softer glint
   // Wave 7 pass 3: the glow is dimmed to WAVERLEY_ROOF_NIGHT_GAIN everywhere but round the five North Bridge panes' strip (x 88.8-96,
   // z 4.2-14.4), which keeps its warm glints at full strength, feathered back to the dimmed glow over 4 m so it has no edge.
-  vec2 roofPaneOff = max(vec2(88.8,4.2)-vStationLampWorld.xz,vStationLampWorld.xz-vec2(96.0,14.4));
+  // Wave 10: measured from the five panes' own cells (z 4.2-9.0, NORTH_BRIDGE_PANES; was the strip to z 14.4, whose bare north
+  // half glowed at full strength as the blotch's hard face), so past the panes the glow is already falling.
+  vec2 roofPaneOff = max(vec2(88.8,4.2)-vStationLampWorld.xz,vStationLampWorld.xz-vec2(96.0,${WAVERLEY_ROOF_PANE_CORE_Z.toFixed(1)}));
   float roofPaneDist = length(max(roofPaneOff,vec2(0.0)));
   // Wave 10 (same defect: the strip's full-strength glow ended in a hard-edged blotch, x 860-1060, y 480-520): the gain falls
-  // geometrically, not linearly, over WAVERLEY_ROOF_PANE_FEATHER m, so each metre out dims it by the same ratio and no edge shows.
+  // geometrically, not linearly, over WAVERLEY_ROOF_PANE_FEATHER m, so each metre out dims it by the same ratio.
   float roofNightGain = pow(${WAVERLEY_ROOF_NIGHT_GAIN.toFixed(3)},smoothstep(0.0,${WAVERLEY_ROOF_PANE_FEATHER.toFixed(1)},roofPaneDist));
   if (clearWeather > 0.0 && vStationLampWorld.x > 88.8 && vStationLampWorld.x < 96.0
       && vStationLampWorld.z > 4.2 && vStationLampWorld.z < 14.4) {

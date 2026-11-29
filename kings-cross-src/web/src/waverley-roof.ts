@@ -361,7 +361,9 @@ export const WAVERLEY_ROOF_SILVER={power:6,gain:.07,near:.55,far:1.4} as const;
  *  blue-grey (R-wv1-a2's slopes ~141 sRGB, MEASURED off the photo in memory), and the cassettes' bars (the pale texels) times `bar`, so
  *  they read silver against it. Faded with WAVERLEY_SHEEN_DAY, so the night program's output at full night is unchanged. No sun streak:
  *  at the capture's noon the mirror lobe cannot reach this eye (WAVERLEY_ROOF_SILVER above, N.H ~0.77). ASSUMED tint and bar lift. */
-export const WAVERLEY_ROOF_W10_GLASS={glass:[.16,.3] as const,tint:[.55,.6,.7] as const,bar:1.12} as const;
+// Pass 2 (p1 capture: at .55/.6/.7 and 1.12 the slopes read 127-139 sRGB but the bars a hard white grid, solar-panel like, in
+// wv-calton-hill-d2 and wv-waverley-bridge-east): the panes a touch lighter, the bars barely lifted.
+export const WAVERLEY_ROOF_W10_GLASS={glass:[.16,.3] as const,tint:[.6,.64,.73] as const,bar:1.04} as const;
 /** Wave 6, S1 item 3 (station baseline f3cf4cb2, listed since d3cade4a: R-wv1-a's bright stripes along the cassettes, where the model is
  *  flat grey; the glare lobe above never reaches the S1 view). The cassettes' transoms, the bars across each slope along the ridges (every
  *  `spacing` m up it: the texture's bar at u 0 and its secondary at u 0.5), are rounded aluminium caps `width` m wide. A round bar along
@@ -400,7 +402,9 @@ varying vec3 vGableWorld;
 float waverleyGableLattice;
 // the share of [a, b] covered by pulses of width w every 1 (box-filtered over the pixel)
 float waverleyGablePulse( float u, float w ) {
-  float fw = max( fwidth( u ), 1e-4 ), a = u-0.5*fw, b = u+0.5*fw;
+  float fw = max( fwidth( u ), 1e-4 );
+  float a = u-0.5*fw;
+  float b = u+0.5*fw;
   return clamp( ( ( floor( b )*w+min( fract( b ), w ) )-( floor( a )*w+min( fract( a ), w ) ) )/fw, 0.0, 1.0 );
 }
 float waverleyGableBars( float s, float y ) {

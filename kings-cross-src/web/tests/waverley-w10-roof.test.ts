@@ -1,0 +1,97 @@
+// Wave 10, station roof (station baseline 9ae434f3, S1 and S2 "what blocks 9"): the gable screens glazed from below, a second brace
+// layer, bright rivet heads, darker blue-grey cassettes with silver bars by day, and soft roof glows at night.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import * as THREE from 'three';
+import {unpackWaverleyScene} from '../../core/waverley-data.ts';
+import {WAVERLEY_FOOTBRIDGE_FOOTPRINTS,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_STATION_ROOF_ID,waverleyStationRoof} from '../src/waverley-station.ts';
+import {addIronProfile,waverleyStationPlan,waverleyStructureBatches,WAVERLEY_W8_IRON_UV,WAVERLEY_W10_BRACE,WAVERLEY_W10_RIVETS} from '../src/waverley-station-structure.ts';
+import {addGableFaces,addRoofSheen,roofHeight,WAVERLEY_GABLE_GLAZING,WAVERLEY_ROOF_PROFILE,WAVERLEY_ROOF_W10_GLASS} from '../src/waverley-roof.ts';
+import {WAVERLEY_GABLE_FACE} from '../src/waverley-station-textures.ts';
+import * as night from '../src/waverley-night.ts';
+import {DERIVATIVES,Glsl,Mat,Sampler} from './glsl.ts';
+
+const json=(name:string)=>JSON.parse(readFileSync(new URL(`../src/data/${name}`,import.meta.url),'utf8')),data=unpackWaverleyScene(json('waverley-scene.json'));
+const plan=waverleyStationPlan(data,waverleyStationRoof(data.roofs.find(r=>r.id===WAVERLEY_STATION_ROOF_ID)),WAVERLEY_ROOF_CUTOUTS,WAVERLEY_FOOTBRIDGE_FOOTPRINTS);
+const U=WAVERLEY_W8_IRON_UV,luma=(c:readonly number[])=>.2126*c[0]!+.7152*c[1]!+.0722*c[2]!;
+
+test('W10 S2: the gable infills\' face toward the station is a glazed screen (dark glass lit by the sky, pale bars, a lattice); the outward face stays plain',()=>{
+ const m=new THREE.MeshLambertMaterial();addGableFaces(m);
+ const t={vertexShader:THREE.ShaderLib.lambert.vertexShader,fragmentShader:THREE.ShaderLib.lambert.fragmentShader,uniforms:{}} as unknown as THREE.WebGLProgramParametersWithUniforms;
+ m.onBeforeCompile(t,{} as THREE.WebGLRenderer);
+ assert.match(t.vertexShader,/vGableWorld = \( modelMatrix\*vec4\( transformed, 1\.0 \) \)\.xyz;/);
+ const sky=t.fragmentShader.split('// waverley-gable-sky-begin')[1]!.split('// waverley-gable-sky-end')[0]!;
+ assert.match(sky,/hemisphereLights\[0\]\.skyColor/);assert.match(sky,/indirectDiffuse \+= gableSky\*[\d.]+\*gableGlass/,'the sky lights the glass only');
+ const end='return max( max( mullion, transom ), waverleyGableLattice );\n}',fs=t.fragmentShader;
+ const G=new Glsl(fs.slice(fs.indexOf('float waverleyGableLattice;'),fs.indexOf(end)+end.length));
+ const block=t.fragmentShader.split('// waverley-gable-face-begin')[1]!.split('// waverley-gable-glazing-end')[0]!,code=G.snippet(block);
+ const V=new Mat(4,[1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]),[ox,oz]=WAVERLEY_GABLE_FACE.out,dir=[oz,-ox];
+ const run=(inward:boolean,s:number,y:number)=>{const n=inward?[-ox,0,-oz]:[ox,0,oz];
+  const vars:Record<string,unknown>={normal:n,viewMatrix:V,diffuseColor:[.8,.8,.8,1],vGableWorld:[dir[0]!*s,y,dir[1]!*s]};code({vars:vars as never});
+  return (vars.diffuseColor as number[])[0]!;};
+ const Gl=WAVERLEY_GABLE_GLAZING,pane=run(true,.3,8.6),mullion=run(true,1.2,8.6),out=run(false,.3,8.6);
+ assert.ok(Math.abs(pane-.8*Gl.glass)<1e-6,`a pane takes the glass's low diffuse: ${pane}`);
+ assert.ok(mullion>.8*Gl.glass*3,`a mullion is pale steel: ${mullion}`);
+ assert.ok(Math.abs(out-new THREE.Color(WAVERLEY_GABLE_FACE.plain).r)<1e-3,'the outward face stays plain');
+ assert.match(block,/gableGlass = gableIn\*/,'no glass (no sky light) on the outward face');
+ // far off, the pulses average: the screen is mostly glass, not speckle
+ DERIVATIVES.width=5;try{const far=run(true,.3,8.6);assert.ok(far>pane*1.2&&far<mullion*.8,`far mean ${far}`);}finally{DERIVATIVES.width=.002;}
+});
+
+test('W10 S2: a second, lower layer of light braces crosses every braced panel as diamonds, under the first',()=>{
+ const b=waverleyStructureBatches(plan,{detail:true}),cos=Math.cos(Math.atan2(WAVERLEY_ROOF_PROFILE.rise,WAVERLEY_ROOF_PROFILE.pitch/2));
+ const p=b.secondary.positions,uv=b.secondary.uvs;let low=0,high=0;
+ for(let i=0;i<p.length/3;i++){if(Math.floor(uv[i*2+1]!)!==U.angle)continue;const drop=(roofHeight(p[i*3]!)-p[i*3+1]!)*cos;
+  if(Math.abs(drop-WAVERLEY_W10_BRACE.drop)<.01)low++;else if(Math.abs(drop-.62)<.01)high++;}
+ assert.ok(high>1000&&low>=high,`${low} lower-layer and ${high} upper-layer brace corners`);
+ assert.ok(WAVERLEY_W10_BRACE.drop>.62+.3,'a gap between the layers that reads as depth');
+});
+
+test('W10 S2: rivet heads read bright (a dark core in a bright ring), on webs as well as undersides, and still fade far off',()=>{
+ const m=new THREE.MeshLambertMaterial({vertexColors:true});addIronProfile(m);
+ const t={vertexShader:THREE.ShaderLib.lambert.vertexShader,fragmentShader:THREE.ShaderLib.lambert.fragmentShader,uniforms:{}} as unknown as THREE.WebGLProgramParametersWithUniforms;
+ m.onBeforeCompile(t,{} as THREE.WebGLRenderer);
+ const code=new Glsl('').snippet(t.fragmentShader.split('// waverley-iron-profile-begin')[1]!.split('// waverley-iron-profile-end')[0]!);
+ const run=(u:number,v:number,width=.002)=>{DERIVATIVES.width=width;const vars:Record<string,unknown>={vIronUv:[u,v],diffuseColor:[1,1,1,1]};
+  try{code({vars:vars as never});return (vars.diffuseColor as number[])[0]!;}finally{DERIVATIVES.width=.002;}};
+ const R=WAVERLEY_W10_RIVETS,ring=U.rivetPitch/2+(U.rivetRadius+R.ring)/2,at=(cls:number,f:number)=>cls+U.span*f;
+ assert.ok(run(ring,at(U.rivet,U.rivetRows[0]))>1.4,'the ring round a head is bright');
+ // over a rivet's cell (a pitch along, the ring's width either side of the row) a head averages brighter than the bare flange, so at
+ // a pixel or two it reads as a bright dot
+ let sum=0,n=0;for(let i=0;i<30;i++)for(let j=0;j<=18;j++){const across=(j/18*2-1)*R.ring/U.rivetWidth;sum+=run(i*U.rivetPitch/30,at(U.rivet,U.rivetRows[0]+across));n++;}
+ assert.ok(sum/n>1.1,`a rivet's cell averages ${sum/n}`);
+ assert.ok(run(ring,at(U.web,U.flangeBottom/2))>run(0,at(U.web,U.flangeBottom/2))*1.4,'a rivet row on the web\'s flange line');
+ assert.ok(Math.abs(run(ring,at(U.rivet,U.rivetRows[0]),.2)-run(0,at(U.rivet,U.rivetRows[0]),.2))<.03,'far off they fade');
+});
+
+test('W10 S1: by day the cassette panes a darker blue-grey and the bars silver, faded out at night with the sheen',()=>{
+ const W=WAVERLEY_ROOF_W10_GLASS;
+ assert.ok(luma(W.tint)<.65&&W.tint[2]>W.tint[0]+.1,'darker and bluer');assert.ok(W.bar>1,'silver bars');
+ const m=new THREE.MeshLambertMaterial();addRoofSheen(m);
+ const t={vertexShader:THREE.ShaderLib.lambert.vertexShader,fragmentShader:THREE.ShaderLib.lambert.fragmentShader,uniforms:{}} as unknown as THREE.WebGLProgramParametersWithUniforms;
+ m.onBeforeCompile(t,{} as THREE.WebGLRenderer);
+ const sheen=t.fragmentShader.split('// waverley-roof-sheen-begin')[1]!.split('// waverley-roof-sheen-end')[0]!;
+ assert.match(sheen,/paneK = mix\(vec3\(1\.0\),[^;]*,WAVERLEY_SHEEN_DAY\);/,'gone at full night');
+ assert.match(sheen,/directDiffuse \*= paneK;[\s\S]*indirectDiffuse \*= paneK;/);
+});
+
+test('W10 night: the North Bridge panes\' strip glow is the five panes\' cells only and fades geometrically over 10 m, with no edge 4 m out',()=>{
+ const scene=new THREE.Scene(),group=new THREE.Group();group.name='waverley-roof';group.userData.platformLampHeads=[92,7,10];scene.add(group);
+ const top=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshLambertMaterial());top.name='waverley-mapped-roofs';group.add(top);
+ const glow=night.createWaverleyGlow(scene);glow.setLevel(1);
+ try{
+  const t={vertexShader:THREE.ShaderLib.lambert.vertexShader,fragmentShader:THREE.ShaderLib.lambert.fragmentShader,uniforms:{}} as unknown as THREE.WebGLProgramParametersWithUniforms;
+  top.material.onBeforeCompile(t,{} as THREE.WebGLRenderer);
+  const src=t.fragmentShader.split('// waverley-roof-transmission-begin')[1]!.split('// waverley-roof-transmission-end')[0]!.replace(/^\s*#.*$/gm,'');
+  const code=new Glsl('').snippet(src),rect=((t.uniforms as Record<string,THREE.IUniform>).uWaverleyRoofRect!.value as THREE.Vector4).toArray();
+  const at=(z:number)=>{const vars:Record<string,unknown>={vStationLampWorld:[93,9,z],vStationLampNormal:[.37,.93,0],cameraPosition:[130,25,z],
+   diffuseColor:[.062,.062,.062,1],sampledDiffuseColor:[.1,.1,.1,1],uStationLampLevel:1,uStationLampSnow:0,uStationLampFog:0,uWaverleyRoofWet:0,uWaverleyRoofRect:rect,
+   uWaverleyRoofLight:new Sampler(null),totalEmissiveRadiance:[0,0,0]};
+   code({vars:vars as never,fns:{texture2D:()=>[.3,0,0,1]}});return luma(vars.totalEmissiveRadiance as number[]);};
+  const Z=night.WAVERLEY_ROOF_PANE_CORE_Z,inside=at(8),four=at(Z+4),two=at(Z+2),far=at(Z+12);
+  assert.ok(Z<=9.6,'the full-strength core stops at the five panes, not the strip to z 14.4');
+  assert.ok(four>1.5*far,`still glowing 4 m out: ${four} against ${far} far off`);
+  assert.ok(inside/two<two/four*1.6&&two<inside&&four<two,`a graded fall: ${inside}, ${two}, ${four}`);
+ }finally{glow.dispose();}
+});
