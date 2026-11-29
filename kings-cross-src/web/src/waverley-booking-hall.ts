@@ -163,7 +163,7 @@ export function bookingHallFriezeParts():BookingHallFriezePart[]{
  const SW=14,sw=Array.from({length:SW+1},(_,i)=>bookingHallSwag(i/SW));
  for(let i=0;i<SW;i++){const [fa,oa,ha]=sw[i]!,[fb,ob,hb]=sw[i+1]!,ba=ha*(1+.3*(i%2)),bb=hb*(1+.3*((i+1)%2));put('swag')([[fa,oa-ba],[fb,ob-bb],[fb,ob+hb*.8],[fa,oa+ha*.8]]);}
  // The fruit in three clusters (c2): a pair near each hand and three round the sag, each fruit proud of the swag (six-sided).
- for(const [t,dr,r]of [[.17,.2,.026],[.27,-.5,.024],[.73,-.5,.024],[.83,.2,.026],[.4,-.7,.028],[.5,-.35,.036],[.6,-.7,.028]] as const){const [f,o,h]=bookingHallSwag(t);put('fruit')(ell(f,o+h*dr,r,r*1.07,6));}
+ for(const [t,dr,r]of [[.17,.2,.032],[.27,-.5,.03],[.73,-.5,.03],[.83,.2,.032],[.4,-.7,.034],[.5,-.35,.042],[.6,-.7,.034]] as const){const [f,o,h]=bookingHallSwag(t);put('fruit')(ell(f,o+h*dr,r,r*1.07,6));}
  // A large bunch of grapes hanging under the sag, to just above the base line.
  {const [,o,h]=bookingHallSwag(.5),y=o-h*1.1;put('fruit')([[.462,y],[.538,y],[.528,y-.05],[.5,y-.085],[.472,y-.05]]);}
  return parts;
@@ -570,8 +570,10 @@ export function bookingHallGlassTexture():THREE.CanvasTexture|null{
  *  globe test (red over 0.75) is never reached. Null in Node. ASSUMED shading, from R-wv1-c2. */
 export const BOOKING_HALL_FRIEZE_WHITE_UV:[number,number]=[.5,.25];
 /** Wave 9 (station baseline 06b3b692, S5 item 1: still flat at native size): the modelling's shade `rim` 0.86 -> about 0.45 linear and
- *  `mid` a step down, so each figure turns from a lit face to a shaded edge (c2), and the cast shadow 0.26 -> 0.4. ASSUMED. */
-export const WAVERLEY_W8_FRIEZE={size:1024,rim:'#b8ac9a',lit:'#ffffff',mid:'#f8f5ef',cast:.4,castBlur:7,cornice:.8,leaf:'#a59d90',fruitRim:'#968e80'} as const;
+ *  `mid` a step down, so each figure turns from a lit face to a shaded edge (c2), and the cast shadow 0.26 -> 0.4. Wave 10 (hall p1
+ *  capture: the garland read as a plain crescent): the leaves between the fruit darker (#a59d90 -> #7d7466), so the fruit clusters stand
+ *  out. ASSUMED. */
+export const WAVERLEY_W8_FRIEZE={size:1024,rim:'#b8ac9a',lit:'#ffffff',mid:'#f8f5ef',cast:.4,castBlur:7,cornice:.8,leaf:'#7d7466',fruitRim:'#968e80'} as const;
 let friezeMap:THREE.CanvasTexture|null|undefined;
 export function bookingHallFriezeTexture():THREE.CanvasTexture|null{
  if(friezeMap!==undefined)return friezeMap;friezeMap=null;
