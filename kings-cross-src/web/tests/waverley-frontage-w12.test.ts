@@ -52,7 +52,8 @@ test('wave 12 F4: a solid shaded plate under each edge girder, unlit, its foot c
  assert.ok(v.length>=2*24*(count-1),`${v.length} plate vertices`);
  assert.ok(v.every(i=>SUN.getX(i)===0),'no extra sun');
  const drop=v.map(i=>wb.deck([P.getX(i),P.getZ(i)])-P.getY(i));
- assert.ok(Math.min(...drop)>=WAVERLEY_BRIDGE.girder-.01&&Math.max(...drop)<=WAVERLEY_BRIDGE.girder+G.drop+.01,'from the girder\'s foot down drop m');
+ // (the plate is drawn level per 2.2 m bay while the deck grades about 0.012 m a metre, so 0.03 m of slack)
+ assert.ok(Math.min(...drop)>=WAVERLEY_BRIDGE.girder-.03&&Math.max(...drop)<=WAVERLEY_BRIDGE.girder+G.drop+.03,'from the girder\'s foot down drop m');
  assert.ok(Math.min(...v.map(i=>P.getY(i)))>5.5,'5.5 m or more over the rails');
 });
 

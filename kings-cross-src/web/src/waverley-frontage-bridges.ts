@@ -46,7 +46,7 @@ const C=(h:number):Rgb=>rgb(h);
  *  where R-wv1-a shows weathered grey-brown stone): the courses a little lighter and warmer (still grey by the wave-6 rule and no channel
  *  over 0x80, wave 7's sooty bound; were 0x6f6d68, 0x5c5a55, 0x787570, 0x53514c) and `lean` 0.1 of the bridgeSun extra sun on the outward
  *  faces (0.3 read pale, sRGB 69,65,60, in wave 7; tones and gain ASSUMED, tuned from captures, aimed at about sRGB 45-55 on the face). */
-export const NORTH_PIER={springCourse:0xa29f95,springDepth:.42,stone:[0x847e77,0x706a65,0x8c8680,0x655f5b],dressing:0x8e8b83,core:[0x54524e,0x4d4b47,0x5a5753,0x474542],
+export const NORTH_PIER={springCourse:0xa29f95,springDepth:.42,stone:[0x807a74,0x6c6662,0x807b76,0x625c59],dressing:0x8e8b83,core:[0x54524e,0x4d4b47,0x5a5753,0x474542],
  /** the crown over the parapet: the shaft to `shaft` from the parapet's top, a projecting cornice `cornice` deep, a low blocking course
   *  `blocking` (ASSUMED, R-wv1-a). Wave 7 (F3, frontage baseline 8965d8d0, two waves running: the pier tops rose as square posts over the
   *  parapet, x 410-490 and 1030-1080 in wv-north-bridge-west; R-wv1-a shows them stopping at about parapet height under a modest cap):
@@ -57,7 +57,7 @@ export const NORTH_PIER={springCourse:0xa29f95,springDepth:.42,stone:[0x847e77,0
   *  perpends `block` m apart, staggered half a block a course, `joint` m wide, laid on each outward face (ASSUMED, photo-scaled) */
  joint:.07,block:1.25,jointColour:0x34332f,
  /** pass 3b: the extra sun (bridgeSun) on the piers' outward faces, tuned from captures (ASSUMED) */
- lean:.7} as const;// wave 12 (F3, frontage baseline 90b121cd, both scorers: the piers near-black, MEASURED sRGB 45,43,44 at x 415-490, y 335-385 of wv-north-bridge-west, where R-wv1-a shows weathered grey-brown stone about 80-90): 0.7, and the courses about 12 % lighter (were 0x76716b, 0x645f5b, 0x7e7873, 0x5a5552; p1's 0.42 alone MEASURED 66,62,59; ASSUMED, tuned from captures). Wave 7 defect fix: no extra sun (0.12 read pale with the lighter pass-3 stone; br8: 0.3 MEASURED sRGB 69,65,60); wave 11: 0.1
+ lean:.75} as const;// wave 12 (F3, frontage baseline 90b121cd, both scorers: the piers near-black, MEASURED sRGB 45,43,44 at x 415-490, y 335-385 of wv-north-bridge-west, where R-wv1-a shows weathered grey-brown stone about 80-90): 0.75, and the courses a little lighter up to wave 7's sooty bound of 0x80 a channel (were 0x76716b, 0x645f5b, 0x7e7873, 0x5a5552; p1's 0.42 alone MEASURED 66,62,59; ASSUMED, tuned from captures). Wave 7 defect fix: no extra sun (0.12 read pale with the lighter pass-3 stone; br8: 0.3 MEASURED sRGB 69,65,60); wave 11: 0.1
 /** Wave 7 pass 3 (F3, R-wv1-a: ornamental ironwork in the fascia over the spandrel arcade): a dark band from `low` to `high` m under the
  *  deck on the fascia's face, with two cream lozenges a bay, each `lozenge` of the bay wide (ASSUMED, photo-scaled; tones ASSUMED). */
 /** Wave 8 (F3, frontage baseline 8b85c035: the frieze read as a bright uniform cream-on-teal diamond strip; R-wv1-a has dark panels with
