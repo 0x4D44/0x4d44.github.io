@@ -35,8 +35,17 @@ export const WAVERLEY_FURNITURE={
  trayWidth:.45,trayLip:.1,trayBottom:5.55,trayHanger:6,trayEnd:.5,trayRod:.04,
  /** Wave 6: the cable-tray map's tile along the tray, two rungs to a tile (a ladder tray's usual 0.3 m rung pitch). ASSUMED, R-wv1-b3. */
  trayTile:.6,
- /** A cluster: three pendants 0.9 m apart along the tray, each a 0.44 m shade over a 0.2 m globe, the globe's bottom 4.0 m above the deck. ASSUMED, R-wv1-b2. */
- clusterCount:3,clusterGap:.9,shadeRadius:.2,shadeHeight:.2,globeRadius:.1,globeBottom:4.0,
+ /** Wave 7 (station baseline 8965d8d0, S4 item 2: "one straight light run. b3 shows darker galvanised trays that snake, with drops and
+  *  several runs"): a second, narrower run `run2Width` wide beside each tray, its centre `run2Offset` across from the first's and its
+  *  underside `run2Rise` higher (R-wv1-b3's trays at two levels), and at each end of the first a riser `trayWidth` wide up to the girder's
+  *  underside, where R-wv1-b3's trays turn up over the cross girders. ASSUMED, R-wv1-b3. */
+ run2Width:.3,run2Offset:.55,run2Rise:.3,
+ /** A cluster: three pendants 0.9 m apart along the tray, each a 0.44 m shade over a 0.2 m globe, the globe's bottom 4.0 m above the deck. ASSUMED, R-wv1-b2.
+  *  Wave 7 (station baseline 8965d8d0, S4 item 3: "b2 has a long row of hanging lamps per bay; the model has clusters of three spaced far
+  *  apart"): a row of five a span, `rowGap` apart along the tray (the 12.4 m span's middle and 2.4 / 4.8 m either side, inside the tray's
+  *  ends at 5.3 m), as R-wv1-b2's evenly hung run. One by a footbridge closes up to `clusterGap` (0.9 -> 0.6 m), turning across as
+  *  before where that fits, and to `clusterTight` (five in the old three's 1.8 m reach) where neither clears the deck. ASSUMED, R-wv1-b2. */
+ clusterCount:5,clusterGap:.6,clusterTight:.45,rowGap:2.4,shadeRadius:.2,shadeHeight:.2,globeRadius:.1,globeBottom:4.0,
  /** Wave 3: each pendant one opal bowl lantern, `globeRadius` across its foot widening to `shadeRadius` at its flat top, 0.36 m tall (the
   *  old globe and shade together), on its own 0.03 m drop rod to the tray. ASSUMED, R-wv1-b. Wave 4: a round bowl 0.4 m across (shadeRadius
   *  0.14 -> 0.2) and 0.22 m deep, its rim where the lantern's top was. ASSUMED, R-wv1-b/b2. */
@@ -85,14 +94,23 @@ export const WAVERLEY_FURNITURE={
   *  (generic UK headspan drop; no Network Rail data). */
  oleOffset:.6,oleEnd:1.5,oleTrim:13,oleTube:.08,oleArm:.05,insulator:.45,insulatorWidth:.16,
 } as const;
-export const WAVERLEY_FURNITURE_PAINT={tray:0xaab1b5,trayLip:0x7c8489,ole:0x2b2f32,insulator:0x5b3b2a,cage:0x9aa1a5,head:0x1b1d1f,aspect:0xd8261c,wire:0x34383b,shade:0xc3c8cb,rod:0x5d6266,globe:0xf6f1df,screen:0x16181a,kiosk:0xd8ccb2,fascia:0x1f3f73,frame:0x2d5aa0,glass:0x3e505b,door:0x22344f,gate:0x9aa1a6,gateTop:0x2b2e31} as const;
+export const WAVERLEY_FURNITURE_PAINT={tray:0x8f979c,trayLip:0x7c8489,ole:0x2b2f32,insulator:0x5b3b2a,cage:0x9aa1a5,head:0x1b1d1f,aspect:0xd8261c,wire:0x34383b,shade:0xc3c8cb,rod:0x5d6266,globe:0xf6f1df,screen:0x16181a,kiosk:0xd8ccb2,fascia:0x1f3f73,frame:0x2d5aa0,glass:0x3e505b,door:0x22344f,gate:0x9aa1a6,gateTop:0x2b2e31} as const;
 
 /** Wave 6: the pendant as R-wv1-b2's white opal globe (not the brown-graded bowl of waves 3-5): 0.34 m across at its equator (`ball`, the
  *  radius), the equator `equator` m over the globe's foot (WAVERLEY_FURNITURE.globeBottom), drawn in to a `neck` round the rod at the old
  *  lantern's top and rounded through a `foot` ring 5 cm up to a point. The neck is the fitting's grey gallery, the shoulder a pale warm
  *  grey, the rest the opal white (WAVERLEY_FURNITURE_PAINT.globe): white by day, and after dark the glow (globeMaterial, by the vertex
  *  colour over the opal's) is full below the equator and falls off up the shoulder. Sizes and shades ASSUMED from R-wv1-b2. */
-export const WAVERLEY_GLOBE={ball:.17,equator:.19,neck:.06,foot:.12,gallery:0x8a8d8f,shoulder:0xd8d3c6} as const;
+export const WAVERLEY_GLOBE={ball:.17,equator:.19,neck:.06,foot:.12,gallery:0x8a8d8f,shoulder:0xd8d3c6,
+ /** Wave 7 (station baseline 8965d8d0, S4 item 1: "the globes are faceted 7-gon blobs ... b2's are smooth. They need 16 or more segments
+  *  and a metal cap"; at night "flat cream polygons with no gradient"): the globe is a true sphere, `ball` round its centre `equator` over
+  *  the foot, traced per pixel (globeMaterial) inside a box `proxy` x its diameter, so its outline is round at every size and its normal is
+  *  the sphere's (the night glow falls off to the limb). 12 triangles a globe where the 8-sided lathe was 40. Over it a dark metal cap
+  *  (R-wv1-b2's dark fitting over each white globe): `capSides` sides from `capTop` round the rod, `capRise` m over the globe's top, out to
+  *  `capRim` at `capDrop` m under the top, a skirt just proud of the glass. Shades and sizes ASSUMED, R-wv1-b2. */
+ proxy:1.03,capSides:6,capTop:.045,capRise:.05,capRim:.118,capDrop:.045,cap:0x34383b,
+ /** The night glow's share at the globe's top (the cap's shadow), against 1 below the shoulder. ASSUMED. */
+ nightTop:.5} as const;
 export interface WaverleyCluster {x:number;z:number;rotY:number;ref:string;heads:Pt[]}
 export interface WaverleyFurniturePlan {
  /** One cluster a span (the span's lamp), its pendants along the platform. */
@@ -139,10 +157,17 @@ export function waverleyFurniturePlan(plan:WaverleyStationPlan,tracks:readonly T
   if(len>2*e+1)out.trays.push([[a[0]+u[0]*e,a[1]+u[1]*e],[b[0]-u[0]*e,b[1]-u[1]*e]]);
  }
  for(const l of plan.lamps){
-  const d=alongOf(l.rotY),row=(u:Pt):Pt[]=>Array.from({length:F.clusterCount},(_,k)=>{const s=(k-(F.clusterCount-1)/2)*F.clusterGap;return [l.x+u[0]*s,l.z+u[1]*s] as Pt;});
-  // Wave 4: a cluster by a footbridge turns across the platform (where it fits), so no pendant reaches toward the deck.
-  let heads=row(d);
-  if(Math.min(...heads.map(bridgeGap))<F.bridgeLampClear){const across=row([d[1],-d[0]]);if(across.every(q=>onPlatform(q)&&trackDist(q)>=F.envelope+F.shadeRadius))heads=across;}
+  const d=alongOf(l.rotY),row=(u:Pt,gap:number):Pt[]=>Array.from({length:F.clusterCount},(_,k)=>{const s=(k-(F.clusterCount-1)/2)*gap;return [l.x+u[0]*s,l.z+u[1]*s] as Pt;});
+  // Wave 4: a cluster by a footbridge turns across the platform (where it fits), so no pendant reaches toward the deck. Wave 7: the row
+  // along the tray, closed up to the old cluster where any of it comes within bridgeLampClear of a deck.
+  const near=(h:Pt[])=>Math.min(...h.map(bridgeGap))<F.bridgeLampClear;
+  // Closed up, first at clusterGap and then tighter still (the old three's 1.8 m reach), along and then across, the first that clears.
+  const fits=(h:Pt[])=>h.every(q=>onPlatform(q)&&trackDist(q)>=F.envelope+F.shadeRadius);
+  let heads=row(d,F.rowGap);
+  for(const gap of [F.clusterGap,F.clusterTight]){
+   if(!near(heads))break;heads=row(d,gap);
+   if(near(heads)){const across=row([d[1],-d[0]],gap);if(fits(across))heads=across;}
+  }
   out.clusters.push({x:l.x,z:l.z,rotY:l.rotY,ref:l.ref,heads});
  }
  // Wave 4 overhead line: each track piece under the roof in steps of at most dropperEvery; the messenger and droppers stop short of a footbridge.
@@ -297,7 +322,7 @@ function atlasFace(b:Batch,c:V3,m:Pt,w:number,h:number,[u0,v0,u1,v1]:[number,num
 }
 export function waverleyFurnitureBatches(fp:WaverleyFurniturePlan):WaverleyFurnitureBatches{
  const F=WAVERLEY_FURNITURE,S=WAVERLEY_STRUCTURE,C=Object.fromEntries(Object.entries(WAVERLEY_FURNITURE_PAINT).map(([k,v])=>[k,rgb(v)])) as Record<keyof typeof WAVERLEY_FURNITURE_PAINT,Rgb>;
- const green=rgb(WAVERLEY_PAINT.railing),overhead=new Batch({colored:true,uv:false}),fittings=new Batch({colored:true,uv:false}),globes=new Batch({colored:true,uv:false}),boards=new Batch(),cages=new Batch({colored:true}),ole=new Batch({colored:true,uv:false}),trays=new Batch({colored:true});
+ const green=rgb(WAVERLEY_PAINT.railing),overhead=new Batch({colored:true,uv:false}),fittings=new Batch({colored:true,uv:false}),globes=new Batch({colored:true}),boards=new Batch(),cages=new Batch({colored:true}),ole=new Batch({colored:true,uv:false}),trays=new Batch({colored:true});
  const deck=WAVERLEY_LEVELS.platform,underGirder=S.platformGirderTop-S.platformGirderDepth;
  for(const [a,b]of fp.trays){
   // The tray as seen from the platform: its underside, one quad (round 3, the station's triangle cap: lips and hangers dropped). Wave 3:
@@ -312,9 +337,21 @@ export function waverleyFurnitureBatches(fp:WaverleyFurniturePlan):WaverleyFurni
   // Wave 5: the side lips, their outer faces (a platform sees the near lip's), and hanger rods every trayHanger m up to the girder's underside.
   const u:Pt=[(b[0]-a[0])/len,(b[1]-a[1])/len];
   for(const sg of [1,-1])overhead.poly([[a[0]+n[0]*sg,y,a[1]+n[1]*sg],[b[0]+n[0]*sg,y,b[1]+n[1]*sg],[b[0]+n[0]*sg,y+F.trayLip,b[1]+n[1]*sg],[a[0]+n[0]*sg,y+F.trayLip,a[1]+n[1]*sg]],undefined,{facing:[n[0]*sg,0,n[1]*sg],color:C.trayLip});
+  // Wave 7: the risers at the tray's ends, facing in along it (its map's v up the riser).
+  for(const [e,sg]of [[a,1],[b,-1]] as [Pt,number][]){const h=(underGirder-y)/F.trayTile;
+   trays.poly([[e[0]-n[0],y,e[1]-n[1]],[e[0]+n[0],y,e[1]+n[1]],[e[0]+n[0],underGirder,e[1]+n[1]],[e[0]-n[0],underGirder,e[1]-n[1]]],[[0,0],[1,0],[1,h],[0,h]],{facing:[u[0]*sg,0,u[1]*sg],color:C.tray});}
   const hangers=Math.max(1,Math.round(len/F.trayHanger));
   for(let j=0;j<hangers;j++){const s=(j+.5)/hangers*len,c:Pt=[a[0]+u[0]*s,a[1]+u[1]*s];
    rod(overhead,[c[0],y+F.trayLip,c[1]],[c[0],underGirder,c[1]],F.trayRod,C.ole);}
+ }
+ // Wave 7: the second run beside each tray (after every first run, so the first runs keep their places in the batch): its underside in
+ // the tray map, its outer lip in the ironwork's lip grey (the inner one faces the first tray's lip, 0.2 m off, and is left out).
+ for(const [a,b]of fp.trays){
+  const len=Math.hypot(b[0]-a[0],b[1]-a[1]),u:Pt=[(b[0]-a[0])/len,(b[1]-a[1])/len],o:Pt=[-u[1]*F.run2Offset,u[0]*F.run2Offset],n:Pt=[-u[1]*F.run2Width/2,u[0]*F.run2Width/2],y=F.trayBottom+F.run2Rise,k=trays.normals.length,v=len/F.trayTile;
+  const A:Pt=[a[0]+o[0],a[1]+o[1]],B:Pt=[b[0]+o[0],b[1]+o[1]];
+  trays.poly([[A[0]+n[0],y,A[1]+n[1]],[B[0]+n[0],y,B[1]+n[1]],[B[0]-n[0],y,B[1]-n[1]],[A[0]-n[0],y,A[1]-n[1]]],[[0,0],[0,v],[1,v],[1,0]],{facing:[0,-1,0],color:C.tray});
+  for(let i=k;i<trays.normals.length;i+=3){trays.normals[i]=0;trays.normals[i+1]=1;trays.normals[i+2]=0;}
+  overhead.poly([[A[0]+n[0],y,A[1]+n[1]],[B[0]+n[0],y,B[1]+n[1]],[B[0]+n[0],y+F.trayLip,B[1]+n[1]],[A[0]+n[0],y+F.trayLip,A[1]+n[1]]],undefined,{facing:[n[0],0,n[1]],color:C.trayLip});
  }
  for(const o of fp.ole){
   // Wave 5: a drop tube from the gutter girder's underside, its insulator at the head, a stay to the messenger and a registration arm to
@@ -336,9 +373,17 @@ export function waverleyFurnitureBatches(fp:WaverleyFurniturePlan):WaverleyFurni
   // Wave 6 (station baseline f3cf4cb2, S4 item 1, carried two waves: "brown-gradient bowls where b and b2 show white globe lamps"): each
   // pendant an opal globe as R-wv1-b2's, `ball` round its equator, its top drawn in into a grey gallery round the rod and its foot
   // rounded to a point: four rings, eight sides, smooth-shaded from the globe's centre. 40 triangles a pendant.
+  // Wave 7 (station baseline 8965d8d0, S4 item 1, faceted 7-gon blobs): the globe a sphere traced in its box (globeMaterial, the centre's
+  // x and z in the uv), under a dark metal cap round the rod.
   for(const [x,z]of cl.heads){
    const G=WAVERLEY_GLOBE,cy=g0+G.equator;
-   bowl(globes,x,z,[[G.neck,s1],[G.ball,cy],[G.foot,g0+.05],[0,g0]],8,[rgb(G.gallery),rgb(G.shoulder),C.globe,C.globe],[x,cy,z]);
+   globeProxy(globes,x,cy,z,G.ball*G.proxy,C.globe);
+   const top=cy+G.ball,capC=rgb(G.cap);
+   for(let i=0;i<G.capSides;i++){
+    const a0=i/G.capSides*Math.PI*2,a1=(i+1)/G.capSides*Math.PI*2,at=(r:number,y:number,a:number):V3=>[x+r*Math.cos(a),y,z+r*Math.sin(a)];
+    const slope=(G.capRim-G.capTop)/(G.capRise+G.capDrop),nrm=(a:number):V3=>{const l=Math.hypot(1,slope);return [Math.cos(a)/l,slope/l,Math.sin(a)/l];};
+    overhead.poly([at(G.capRim,top-G.capDrop,a0),at(G.capRim,top-G.capDrop,a1),at(G.capTop,top+G.capRise,a1),at(G.capTop,top+G.capRise,a0)],undefined,{normals:[nrm(a0),nrm(a1),nrm(a1),nrm(a0)],color:capC});
+   }
    const rod:V3[]=[[x-n[0],s1-.02,z-n[1]],[x+n[0],s1-.02,z+n[1]],[x+n[0],F.trayBottom,z+n[1]],[x-n[0],F.trayBottom,z-n[1]]];
    for(const sg of [-1,1])overhead.poly(rod,undefined,{facing:[d[0]*sg,0,d[1]*sg],color:C.rod});
   }
@@ -416,17 +461,14 @@ function rod(b:Batch,p:V3,q:V3,w:number,color:Rgb):void{
  for(const [s0,k0,s1,k1,nx,ny,nz]of [[1,-1,1,1,...u],[1,1,-1,1,...v],[-1,1,-1,-1,-u[0],-u[1],-u[2]],[-1,-1,1,-1,-v[0],-v[1],-v[2]]] as number[][])
   b.poly([at(p,s0,k0),at(q,s0,k0),at(q,s1,k1),at(p,s1,k1)],undefined,{facing:[nx,ny,nz],color});
 }
-/** A smooth surface of revolution about (x, z) through `ring` ([radius, y] from the top down; a last radius of 0 closes it to a point),
- *  `sides` facets round, its normals from `centre` (default: the axis point level with the rim, so it shades as a round bowl). */
-function bowl(b:Batch,x:number,z:number,ring:readonly [number,number][],sides:number,colors:readonly Rgb[],centre?:V3):void{
- const cy=centre?centre[1]:ring[0][1],at=(r:number,y:number,a:number):V3=>[x+r*Math.cos(a),y,z+r*Math.sin(a)];
- const nrm=(p:V3):V3=>{const l=Math.hypot(p[0]-x,p[1]-cy,p[2]-z)||1;return [(p[0]-x)/l,(p[1]-cy)/l,(p[2]-z)/l];};
- for(let j=1;j<ring.length;j++)for(let i=0;i<sides;i++){
-  const a0=i/sides*Math.PI*2,a1=(i+1)/sides*Math.PI*2,[r0,y0]=ring[j-1],[r1,y1]=ring[j];
-  const pts:V3[]=r1>0?[at(r0,y0,a0),at(r0,y0,a1),at(r1,y1,a1),at(r1,y1,a0)]:[at(r0,y0,a0),at(r0,y0,a1),[x,y1,z]];
-  const ns=pts.map(nrm);if(r1===0)ns[2]=[0,-1,0];
-  b.poly(pts,undefined,{normals:ns,colors:r1>0?[colors[j-1],colors[j-1],colors[j],colors[j]]:[colors[j-1],colors[j-1],colors[j]]});
- }
+/** Wave 7: a globe's proxy, the box `h` either side of (x, y, z) that globeMaterial traces the sphere in: six outward faces, every corner's
+ *  uv the centre's (x, z) and its colour `color`. */
+function globeProxy(b:Batch,x:number,y:number,z:number,h:number,color:Rgb):void{
+ const c:[number,number][]=[[x,z],[x,z],[x,z],[x,z]],P=(i:number,j:number,k:number):V3=>[x+i*h,y+j*h,z+k*h];
+ for(const [n,q]of [[[1,0,0],[P(1,-1,-1),P(1,1,-1),P(1,1,1),P(1,-1,1)]],[[-1,0,0],[P(-1,-1,-1),P(-1,1,-1),P(-1,1,1),P(-1,-1,1)]],
+  [[0,1,0],[P(-1,1,-1),P(1,1,-1),P(1,1,1),P(-1,1,1)]],[[0,-1,0],[P(-1,-1,-1),P(1,-1,-1),P(1,-1,1),P(-1,-1,1)]],
+  [[0,0,1],[P(-1,-1,1),P(1,-1,1),P(1,1,1),P(-1,1,1)]],[[0,0,-1],[P(-1,-1,-1),P(1,-1,-1),P(1,1,-1),P(-1,1,-1)]]] as [V3,V3[]][])
+  b.poly(q,c,{facing:n,color});
 }
 /** Wave 4: the overhead line as one LineSegments draw (a wire is under a pixel wide at every camera's range, so a line, not a mesh):
  *  dark steel. Returns undefined when there are no wires. */
@@ -552,8 +594,26 @@ export function globeMaterial():THREE.MeshLambertMaterial{
  const m=new THREE.MeshLambertMaterial({vertexColors:true});const [r,g,b]=WAVERLEY_GLOBE_GLOW,opal=rgb(WAVERLEY_FURNITURE_PAINT.globe);
  m.onBeforeCompile=shader=>{
   shader.uniforms.uGlobeNight=windowNight;
-  shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nuniform float uGlobeNight;')
-   .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>\nvec3 bowlGrade = vColor.rgb / vec3(${opal.map(v=>v.toFixed(4)).join(', ')});
+  // wave 7: the sphere traced in its box (WAVERLEY_GLOBE.proxy): the centre (uv = its x, z; y the globes' one height) to view space per
+  // vertex, then per pixel the eye ray against the sphere: a miss is discarded, a hit takes the sphere's normal and depth. The shoulder's
+  // grey and the night glow's fall-off up it from the normal's height.
+  const G=WAVERLEY_GLOBE,cy=(WAVERLEY_LEVELS.platform+WAVERLEY_FURNITURE.globeBottom+G.equator).toFixed(4),shoulder=rgb(G.shoulder).map((v,i)=>(v/opal[i]).toFixed(4)).join(', ');
+  shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vGlobeC;')
+   .replace('#include <project_vertex>',`#include <project_vertex>\nvGlobeC = ( modelViewMatrix * vec4( uv.x, ${cy}, uv.y, 1.0 ) ).xyz;`);
+  shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nuniform float uGlobeNight;\nvarying vec3 vGlobeC;')
+   .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+// waverley-globe-trace-begin
+vec3 globeRd = normalize( - vViewPosition );
+float globeB = dot( globeRd, vGlobeC ), globeH = globeB * globeB - dot( vGlobeC, vGlobeC ) + ${(G.ball*G.ball).toFixed(5)};
+if ( globeH < 0.0 ) discard;
+vec3 globeHit = globeRd * ( globeB - sqrt( globeH ) );
+normal = normalize( globeHit - vGlobeC );
+vec4 globeClip = projectionMatrix * vec4( globeHit, 1.0 );
+gl_FragDepth = 0.5 * globeClip.z / globeClip.w + 0.5;
+float globeShoulder = smoothstep( 0.25, 0.9, dot( normal, normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz ) ) );
+diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( ${shoulder} ), globeShoulder );
+// waverley-globe-trace-end`)
+   .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>\nvec3 bowlGrade = vColor.rgb / vec3(${opal.map(v=>v.toFixed(4)).join(', ')}) * mix( 1.0, ${G.nightTop.toFixed(2)}, globeShoulder );
 // wave 6: a lit globe is brightest where its glass faces the eye and falls off to its limb (WAVERLEY_BOWL_GRADE.limb), so it reads round
 float globeFacing = clamp( dot( normalize( normal ), normalize( vViewPosition ) ), 0.0, 1.0 );
 // pass 3 (w6 fit-out p1 score: flat cream polygons, a clipped rim): a steeper fall-off (the facing squared) and the glow capped at WAVERLEY_BOWL_GRADE.cap
@@ -568,8 +628,10 @@ totalEmissiveRadiance += (1.0 - uGlobeNight) * bowlGrade * vec3(${WAVERLEY_GLOBE
 /** Wave 6: the cable tray seen from below (R-wv1-b3: a ladder tray packed with dark cables under the white roof steel), 32 px across the tray
  *  by 64 along one trayTile: pale galvanised side rails (3 px, about 4 cm) and rungs (3 px every 32, the 0.3 m pitch) over runs of dark
  *  cable 3 px wide, each its own shade, a darker line between. Grey only; the vertex colour (WAVERLEY_FURNITURE_PAINT.tray) tints it. At
- *  distance the mips average it to a mid-dark grey band, darker than the white girders it hangs under. Shades ASSUMED. Cached. */
-export const WAVERLEY_TRAY_MAP={rail:235,rung:215,gap:62,cables:[104,128,92,142,112,86,134,98,122]} as const;
+ *  distance the mips average it to a mid-dark grey band, darker than the white girders it hangs under. Shades ASSUMED. Cached. Wave 7
+ *  (station baseline 8965d8d0, S4 item 2: still "one straight light run" against R-wv1-b3's darker galvanised trays): the rails 235 -> 200
+ *  and rungs 215 -> 182, and the tray's grey (WAVERLEY_FURNITURE_PAINT.tray) 0xaab1b5 -> 0x8f979c. ASSUMED, R-wv1-b3. */
+export const WAVERLEY_TRAY_MAP={rail:200,rung:182,gap:62,cables:[104,128,92,142,112,86,134,98,122]} as const;
 let trayMap:THREE.DataTexture|undefined;
 export function trayTexture():THREE.DataTexture{
  if(trayMap)return trayMap;

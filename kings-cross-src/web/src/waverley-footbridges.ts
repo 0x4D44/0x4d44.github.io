@@ -37,8 +37,11 @@ export const WAVERLEY_FOOTBRIDGE={
  /** Deck soffit above rail (MEASURED from R-wv1-d against a DMU's ASSUMED 3.8 m rail-to-roof) and deck thickness (ASSUMED). */
  soffit:4.8,deck:.3,
  /** Lattice side girders: 1.6 m deep (MEASURED ~1.7 m from R-wv1-d, held to 1.6 so the top, 6.4 m, clears the roof's 6.45 m gutter girders);
-  *  X-braced panels 2.6 m long with a vertical at each panel point (MEASURED, R-wv1-d / R-wv1-b); chords 0.22 m, lattice flats 0.09 m (ASSUMED). */
- girder:1.6,panel:2.6,chord:.22,member:.09,
+  *  X-braced panels 2.6 m long with a vertical at each panel point (MEASURED, R-wv1-d / R-wv1-b); chords 0.22 m, lattice flats 0.09 m (ASSUMED).
+  *  Wave 7 (station baseline 8965d8d0, S6 item 3: "the deeper X-panel proportion [of wv1-d] only partly there"): panels 2.0 m, re-MEASURED
+  *  from R-wv1-d, where a panel is about 1.2 times as long as the girder is deep (~120 x 100 px between verticals and chords); the depth
+  *  stays held at 1.6 m under the gutter girders, so the panel shortens instead. */
+ girder:1.6,panel:2,chord:.22,member:.09,
  /** Wave 6: cross girders under the deck at each panel point, 0.25 m wide, their soffits at `soffit`; the deck plate between them `recess`
   *  higher (ASSUMED: a riveted plate-and-cross-girder deck, as R-wv1-d's framed underside). */
  crossGirder:.25,recess:.18,
@@ -63,8 +66,12 @@ export const WAVERLEY_FOOTBRIDGE={
  balustrade:1.05,bay:1.3,inset:.45,
  /** Globe lamps on the deck along the main bridge's parapets, every 6.5 m (two and a half X panels, MEASURED from R-wv1-d's three lit globes):
   *  a 0.16 m globe on a bracket off the girder's inner face, `lampInset` in from the girder line, its top held under the roof's gutter
-  *  girders. Wave 4: on both sides at every station (staggered before, which left the side a platform sees one lamp in 13 m). */
- deckLampEvery:6.5,globe:.16,lampInset:.27,
+  *  girders. Wave 4: on both sides at every station (staggered before, which left the side a platform sees one lamp in 13 m).
+  *  Wave 7 (station baseline 8965d8d0, S6 item 3: wv1-d's deck lamps "only partly there"): the globe 0.32 -> 0.34 m across (the platform
+  *  pendants' size, WAVERLEY_GLOBE.ball; R-wv1-d's globes read about a fifth of the girder's depth) and eight-sided (six read as a hexagon),
+  *  `lampInset` 0.28 so it hangs clear of the chord and the balustrade; one every three 2 m panels (6 m), each at the same place in its
+  *  panel. ASSUMED, R-wv1-d. */
+ deckLampEvery:6,globe:.17,lampInset:.28,lampSides:8,
  /** Wave 6 (station baseline f3cf4cb2, S6 item 3: no lamps visible on the deck from wv-footbridge-p11): each globe's top `lampDrop` under the
   *  top chord (0.1 m under the girder's top before, where the chord hid it from the platform), so it shows in the lattice's panels against
   *  the dark balustrade, as R-wv1-d's globes do. ASSUMED. */
@@ -366,7 +373,7 @@ export function waverleyFootbridges(input:WaverleyFootbridgeInput):{plan:Waverle
    const {p,d:dir}=at(run,s),nl:Pt=[dir[1]*sgn,-dir[0]*sgn],y=top-F.chord-F.lampDrop-F.globe,face:Pt=[p[0]+nl[0]*(half-F.chord/2),p[1]+nl[1]*(half-F.chord/2)],g:Pt=[p[0]+nl[0]*(half-F.lampInset),p[1]+nl[1]*(half-F.lampInset)];
    beam(paint,[face[0],y-F.globe-.02,face[1]],[g[0],y-F.globe-.02,g[1]],[dir[0],0,dir[1]],.05,.05,iron);
    revolve(paint,g[0],g[1],[[.03,y-F.globe-.04],[.07,y-F.globe+.02]],6,C(P.lamp));
-   revolve(lanterns,g[0],g[1],[[.04,y-F.globe+.02],[F.globe,y],[0,y+F.globe]],6);
+   revolve(lanterns,g[0],g[1],[[.04,y-F.globe+.02],[F.globe,y],[0,y+F.globe]],F.lampSides);
    plan.deckLamps.push([g[0],y,g[1]]);}}
   // globes hung under the main bridge's soffit every 9 m where no train passes under them (R-wv1-d), ASSUMED drop 0.6 m
   if(d.id==='way/233937572'){const L=lengthOf(run);for(let s=F.columnEvery/2;s<L;s+=F.columnEvery){const {p}=at(run,s);if(trackDist(p)<F.envelopeHalf+.5)continue;
