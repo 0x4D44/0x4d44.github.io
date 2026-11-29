@@ -148,7 +148,9 @@ export function buildWaverleyStation(data:Pick<WaverleyData,'platforms'|'roofs'|
   // The booking hall inside it (waverley-booking-hall.ts): mahogany and iron in vertex colour; the dome and laylights lit by the well's
   // daylight (emissive, so the glass reads bright from the dark hall as in R-wv1-c); the lantern over the well in the roof's cassette glass.
   const hall=bookingHallBatches(base,WAVERLEY_BLOCK_HEIGHT),hallMap=bookingHallGlassTexture();
-  const hallGlass=own(new THREE.MeshLambertMaterial({color:hallMap?0xffffff:0xd9e2e2,map:hallMap,emissive:0x9aa6aa,emissiveMap:hallMap}));
+  // Wave 5: a white emissive, so the atlas's own shades set the glass (waverley-booking-hall.ts WAVERLEY_HALL_GLASS); at 0x9aa6aa the dome
+  // could get no brighter than an even grey-blue (w4 hall score).
+  const hallGlass=own(new THREE.MeshLambertMaterial({color:hallMap?0xffffff:0xd9e2e2,map:hallMap,emissive:hallMap?0xffffff:0x9aa6aa,emissiveMap:hallMap}));
   const lanternGlass=own(cassettes.clone());delete lanternGlass.userData.snowRidges;
   add(platforms,hall.interior,own(new THREE.MeshLambertMaterial({vertexColors:true})),'waverley-booking-hall');
   add(platforms,hall.glass,hallGlass,'waverley-booking-hall-glass');add(platforms,hall.lantern,lanternGlass,'waverley-booking-hall-lantern');

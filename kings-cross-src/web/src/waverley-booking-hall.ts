@@ -23,10 +23,13 @@ export const WAVERLEY_HALL={
  beamWidth:.7,beamDepth:.9,cofferBand:1.2,cofferEvery:.75,ribWidth:.14,ribDepth:.22,laylightRecess:.35,
  /** Giant Order pilasters 0.9 m wide, 0.3 m proud, floor to entablature; the entablature 1.1 m deep (ASSUMED). */
  pilasterWidth:.9,pilasterDepth:.3,entablature:1.1,dado:1.1,
- /** The drum: 8 m across (MEASURED), 1.45 m high with 16 panels (MEASURED, rough); the dome over it rises 1.9 m to a 1.7 m cupola ring
-  *  (ASSUMED, R-wv1-c: a shallow saucer). The eye is raised into a glazed lantern 1.1 m high (R-wv1-c: a drum of upright glass over the
-  *  eye; wave 4, it was a flat 0.55 m ring), standing up into the roof lantern's glass. ASSUMED height. */
- drumRadius:4,drumHeight:1.45,drumPanels:16,domeRise:1.9,cupolaRadius:.85,cupolaHeight:1.1,segments:32,
+ /** Four flutes 0.09 m wide on each pilaster's face (ASSUMED: Giant Order pilasters, HES LB30270; the photographs are too dark to count). */
+ flutes:4,fluteWidth:.09,
+ /** The drum: 8 m across (MEASURED), 1.45 m high with 16 panels (MEASURED, rough); the dome over it rises 1.9 m to a 1.3 m eye
+  *  (ASSUMED, R-wv1-c: a shallow saucer). The eye is a short glazed lantern 0.6 m high (R-wv1-c: a small, bright, ringed eye about a
+  *  fifth of the dome's width, MEASURED rough; wave 4's 1.7 m x 1.1 m lantern read as a large flat-white drum, w4 hall score). ASSUMED
+  *  height. */
+ drumRadius:4,drumHeight:1.45,drumPanels:16,domeRise:1.9,cupolaRadius:.65,cupolaHeight:.6,segments:32,
  /** The dome's cast-iron meridians 0.05 m wide, the ring round the eye 0.08 m, the eye-lantern's mullions 0.04 m: fine and pale against
   *  the glass, as R-wv1-c (wave 4: 0.12 m black ribs read heavy). ASSUMED sizes. */
  domeRib:.05,eyeRing:.08,eyeMullion:.04,
@@ -40,9 +43,10 @@ export const WAVERLEY_HALL={
  cofferRing:.6,cofferStep:.25,cofferRibs:32,
  /** Wrought-iron infill under each laylight (R-wv1-c, c2): bars on a 6 x 6 grid, 0.05 m wide, 0.04 m under the glass (ASSUMED). */
  laylightBars:6,barWidth:.05,
- /** The roof lantern over the well: a 0.7 m curb (the cupola's top stands just inside it), glass hipped up 1.6 m to a 2.8 m flat top (ASSUMED; R-wv1-a shows glazing in the
-  *  block's flat roof). */
- curb:.7,lanternRise:1.6,lanternTop:1.4,
+ /** The roof lantern over the well: a 0.35 m curb, glass hipped up 0.85 m to a 1.4 m flat top, so its top stands about level with
+  *  the block's slate ridges (ASSUMED; R-wv1-a / a3 show low glazing in the block's roof; wave 4's 0.7 m curb and 1.6 m rise stood
+  *  proud of the ridges from North Bridge, w4 hall score). */
+ curb:.35,lanternRise:.85,lanternTop:1.4,
 } as const;
 /** Dark umber mahogany as in R-wv1-c (very dark, brown not red), its detail just legible; the ceiling's faces look down and get only the
  *  sky's ground bounce, so they are painted a little lighter than the wood they show. Gilt and pale blue-green on the drum (R-wv1-c2).
@@ -50,7 +54,7 @@ export const WAVERLEY_HALL={
 export const WAVERLEY_HALL_PAINT={
  floor:0x7a7369,wall:0x4a3424,dado:0x33241a,pilaster:0x5b402b,capital:0x8a6a45,entablature:0x3d2b1e,frieze:0x5c4430,beam:0x45301f,
  ceiling:0x5e4431,coffer:0x705238,frame:0x8a7050,opening:0x16110d,iron:0x2f2a26,drumFrieze:0xa9cdc6,gilt:0xc9a54f,panel:0x7a5a3e,
- pendant:0xf0e2bd,bowl:0x6b4f2e,curb:0x7b7e80,bar:0x5c6166,well:0xb9b2a3,rib:0x8f897d,
+ pendant:0xf0e2bd,bowl:0x6b4f2e,flute:0x3f2c1d,curb:0x7b7e80,bar:0x5c6166,well:0xb9b2a3,rib:0x8f897d,
 } as const;
 /** The hall's frame: origin at its south-west corner, `u` along the long axis (s), `n` square to it (t), and the room's extents. */
 export function bookingHallFrame(){
@@ -113,13 +117,16 @@ export function bookingHallBatches(base:number,roof:number):BookingHallBatches{
    wbox(a,H.pilasterDepth/2,top/2,H.pilasterWidth,top,H.pilasterDepth,C.pilaster);
    wbox(a,.2,.25,H.pilasterWidth+.2,.5,.4,C.dado);
    wbox(a,.21,top-.2,H.pilasterWidth+.2,.4,.42,C.capital);
+   // Giant Order (HES LB30270): the shaft fluted, four darker flutes on its face, and a gilt necking under the capital (ASSUMED detail).
+   for(let f=0;f<H.flutes;f++){const c=a+(f-(H.flutes-1)/2)*H.pilasterWidth/(H.flutes+1);rect(c-H.fluteWidth/2,c+H.fluteWidth/2,.62,top-.55,H.pilasterDepth+.005,C.flute);}
+   rect(a-H.pilasterWidth/2,a+H.pilasterWidth/2,top-.5,top-.42,H.pilasterDepth+.005,C.gilt);
   }
   for(let k=0;k<3;k++){
    const m=(G[k]+G[k+1])/2,bw=G[k+1]-G[k],count=bw>8.5?3:2,[ww,wh,wy]=H.window;
    for(let i=0;i<count;i++){
     const c=m+(i-(count-1)/2)*bw/count;
     rect(c-ww/2-.12,c+ww/2+.12,wy-.12,wy+wh+.12,.02,C.frame);
-    face(glass,[W(c-ww/2,.04,wy),W(c+ww/2,.04,wy),W(c+ww/2,.04,wy+wh),W(c-ww/2,.04,wy+wh)],inn,undefined,[[2/3,0],[1,0],[1,1],[2/3,1]]);
+    face(glass,[W(c-ww/2,.04,wy),W(c+ww/2,.04,wy),W(c+ww/2,.04,wy+wh),W(c-ww/2,.04,wy+wh)],inn,undefined,[[.5,0],[.75,0],[.75,1],[.5,1]]);
    }
    // The ground floor's openings to the shops and the ticket area (HES: "altered"): one to a bay, a fascia over each.
    const ow=k===1?4:3;rect(m-ow/2,m+ow/2,0,H.opening,.1,C.opening);rect(m-ow/2-.2,m+ow/2+.2,H.opening,H.opening+.4,.12,C.frieze);
@@ -135,10 +142,10 @@ export function bookingHallBatches(base:number,roof:number):BookingHallBatches{
   if(i===1&&j===1)continue;
   const s0=gs[i],s1=gs[i+1],t0=gt[j],t1=gt[j+1],m=H.cofferBand+H.beamWidth/2,a0=s0+m,a1=s1-m,b0=t0+m,b1=t1-m,R=H.laylightRecess;
   for(const q of [[s0,t0,s1,b0],[s0,b1,s1,t1],[s0,b0,a0,b1],[a1,b0,s1,b1]])face(interior,[P(q[0],q[1],Y),P(q[2],q[1],Y),P(q[2],q[3],Y),P(q[0],q[3],Y)],down,C.ceiling);
-  // The recess walls, facing into the laylight, and the laylight itself (uv: the right half of the glass atlas).
+  // The recess walls, facing into the laylight, and the laylight itself (uv: the atlas's second cell).
   for(const [p,q,f]of [[[a0,b0],[a1,b0],[0,1]],[[a1,b0],[a1,b1],[-1,0]],[[a1,b1],[a0,b1],[0,-1]],[[a0,b1],[a0,b0],[1,0]]] as [Pt,Pt,Pt][])
    face(interior,[P(p[0],p[1],Y),P(q[0],q[1],Y),P(q[0],q[1],Y+R),P(p[0],p[1],Y+R)],D(f[0],f[1]),C.coffer);
-  face(glass,[P(a0,b0,Y+R),P(a1,b0,Y+R),P(a1,b1,Y+R),P(a0,b1,Y+R)],down,undefined,[[1/3,0],[2/3,0],[2/3,1],[1/3,1]]);
+  face(glass,[P(a0,b0,Y+R),P(a1,b0,Y+R),P(a1,b1,Y+R),P(a0,b1,Y+R)],down,undefined,[[.25,0],[.5,0],[.5,1],[.25,1]]);
   // Coffers: a moulded rim round the laylight and ribs across the band.
   const rib=H.ribWidth,dep=H.ribDepth,yr=Y-dep/2;
   box((a0+a1)/2,b0-rib/2,yr,a1-a0+2*rib,dep,rib,C.coffer,['+y']);box((a0+a1)/2,b1+rib/2,yr,a1-a0+2*rib,dep,rib,C.coffer,['+y']);
@@ -194,11 +201,12 @@ export function bookingHallBatches(base:number,roof:number):BookingHallBatches{
  for(let k=0;k<H.cofferRibs;k++){const th=(k+.5)/H.cofferRibs*Math.PI*2,c=Rd+H.cofferRing/2;interior.box(Q(c,th,Y+H.cofferStep-.08),[.12,.16,H.cofferRing],{rotY:rotAt(th),color:C.frame,skip:['+y']});}
  for(let k=0,n=Math.round(Math.PI*2*Rd/.16);k<n;k++){const th=k/n*Math.PI*2;interior.box(Q(Rd-.1,th,Y+1.1),[.07,.1,.2],{rotY:rotAt(th),color:C.beam,skip:['+y','-x','+x']});}
  for(let k=0,n=Math.round(Math.PI*2*Rd/.22);k<n;k++){const th=k/n*Math.PI*2,rr=Rd-.125,w=.05/rr;face(interior,[Q(rr,th,Y+.1),Q(rr,th+w,Y+.15),Q(rr,th,Y+.2),Q(rr,th-w,Y+.15)],toAxis(th),C.gilt);}
- // The dome: glass rings from the drum's cornice to the cupola, facing down into the hall; each cell one tracery motif (left half of the atlas).
+ // The dome: glass rings from the drum's cornice to the eye, facing down into the hall. The atlas's first cell is a strip from the rim
+ // (v 0) to the eye (v 1), a quarter of it to each ring, so the glass brightens and its tracery thins towards the eye (R-wv1-c).
  const rings=[Rd-.2,3.1,2.3,1.5,H.cupolaRadius],yDome=(r:number)=>bookingHallDomeY(r);
  for(let i=0;i+1<rings.length;i++)for(let k=0;k<N;k++){
   const a=ang(k),b=ang(k+1),r0=rings[i],r1=rings[i+1],mid=(a+b)/2;
-  face(glass,[Q(r0,a,yDome(r0)),Q(r0,b,yDome(r0)),Q(r1,b,yDome(r1)),Q(r1,a,yDome(r1))],toAxis(mid,-1.2),undefined,[[0,0],[1/3,0],[1/3,1],[0,1]]);
+  face(glass,[Q(r0,a,yDome(r0)),Q(r0,b,yDome(r0)),Q(r1,b,yDome(r1)),Q(r1,a,yDome(r1))],toAxis(mid,-1.2),undefined,[[0,i/4],[.25,i/4],[.25,(i+1)/4],[0,(i+1)/4]]);
  }
  // Cast-iron ribs under the glass: 16 fine pale meridians and a ring round the eye.
  for(let k=0;k<P16;k++){
@@ -215,8 +223,8 @@ export function bookingHallBatches(base:number,roof:number):BookingHallBatches{
  for(let k=0;k<N;k++){
   const a=ang(k),b=ang(k+1);
   face(interior,[Q(H.cupolaRadius+H.eyeRing,a,yc-.04),Q(H.cupolaRadius+H.eyeRing,b,yc-.04),Q(H.cupolaRadius,b,yc-.04),Q(H.cupolaRadius,a,yc-.04)],down,C.rib);
-  face(glass,[Q(H.cupolaRadius,a,yc),Q(H.cupolaRadius,b,yc),Q(H.cupolaRadius,b,yc+H.cupolaHeight),Q(H.cupolaRadius,a,yc+H.cupolaHeight)],toAxis((a+b)/2),undefined,[[0,0],[1/3,0],[1/3,1],[0,1]]);
-  face(glass,[P(cs,ct,yc+H.cupolaHeight),Q(H.cupolaRadius,a,yc+H.cupolaHeight),Q(H.cupolaRadius,b,yc+H.cupolaHeight)],down,undefined,[[1/6,.5],[0,0],[1/3,0]]);
+  face(glass,[Q(H.cupolaRadius,a,yc),Q(H.cupolaRadius,b,yc),Q(H.cupolaRadius,b,yc+H.cupolaHeight),Q(H.cupolaRadius,a,yc+H.cupolaHeight)],toAxis((a+b)/2),undefined,[[.75,0],[1,0],[1,1],[.75,1]]);
+  face(glass,[P(cs,ct,yc+H.cupolaHeight),Q(H.cupolaRadius,a,yc+H.cupolaHeight),Q(H.cupolaRadius,b,yc+H.cupolaHeight)],down,undefined,[[.875,.5],[.75,0],[1,0]]);
  }
  // The lantern over the well, on the block's flat roof: a lead curb, then glass hipped up to a flat glass top, with glazing bars.
  const s0=gs[1],s1=gs[2],t0=gt[1],t1=gt[2],c0=roof,c1=roof+H.curb,inset=.3,top=c1+H.lanternRise,ht=H.lanternTop/2;
@@ -243,43 +251,73 @@ export function bookingHallBatches(base:number,roof:number):BookingHallBatches{
  return {interior,glass,lantern};
 }
 
-// The glass atlas (procedural canvas, 1536 x 512, no image assets), three 512 px cells across: one cell of the dome's geometric tracery
-// (R-wv1-c: pale glass in a dark cast-iron lattice of diagonals and roundels); a laylight (R-wv1-c's outer bays: warm-lit glass under fine
-// lattice ironwork, six bays a side); a hall window (pale daylit panes in a sash). Null in Node, where the material keeps its colour.
+// The glass atlas (procedural canvas, 2048 x 1024, no image assets), four 512 px cells across:
+// 1. the dome, a strip from its rim (bottom, v 0) to the eye (top, v 1), 256 px to a ring. R-wv1-c: dense dark cast-iron lace of
+//    diagonals and roundels in the lower half, clearer radiating panes above, and the glass brightening towards the sunlit eye. Each
+//    ring's segment is about as deep as it is wide but has half the texels down as across, so its motifs are drawn squashed 2:1;
+// 2. a laylight: amber glass under dense scrolled ironwork (R-wv1-c's outer bays), six bays a side;
+// 3. a hall window: daylit panes in a sash, held darker than the domes, as in R-wv1-c;
+// 4. the eye: the brightest glass in the hall (R-wv1-c), its mullions are geometry.
+// Every ironwork motif is mirror-symmetric about both its axes: the earlier back-to-back C-scrolls, turned four ways round a boss, read
+// at the hall camera as a hooked-cross symbol (station baseline at d3cade4a), so nothing here may have a rotational hand.
+// Null in Node, where the material keeps its colour.
+/** The atlas's glass shades, as CSS colours (ASSUMED from R-wv1-c, against a white daylight emissive in waverley-station.ts). */
+export const WAVERLEY_HALL_GLASS={
+ domeRim:'#b9cad3',domeEye:'#fbfdfd',lace:'#3a3430',laylight:['#f2d184','#b9893f'],scroll:'#2c2116',window:['#a9b4b9','#8794a0'],sash:'#4a3929',
+ eye:['#ffffff','#eef4f6'],
+} as const;
 let atlas:THREE.CanvasTexture|null|undefined;
 export function bookingHallGlassTexture():THREE.CanvasTexture|null{
  if(atlas!==undefined)return atlas;atlas=null;
  if(typeof document==='undefined')return atlas;
- const c=document.createElement('canvas');c.width=1536;c.height=512;const g=c.getContext('2d');if(!g)return atlas;
- g.save();g.scale(2,2);
- const glow=g.createRadialGradient(128,128,10,128,128,180);glow.addColorStop(0,'#f4f8f8');glow.addColorStop(1,'#cfdadc');g.fillStyle=glow;g.fillRect(0,0,256,256);
- g.strokeStyle='#3b3430';g.lineWidth=7;g.strokeRect(3,3,250,250);g.lineWidth=4;
- g.beginPath();g.moveTo(128,0);g.lineTo(256,128);g.lineTo(128,256);g.lineTo(0,128);g.closePath();g.stroke();
- g.beginPath();g.moveTo(0,0);g.lineTo(256,256);g.moveTo(256,0);g.lineTo(0,256);g.stroke();
- g.beginPath();g.arc(128,128,46,0,Math.PI*2);g.stroke();
- for(const [x,y]of [[0,0],[256,0],[256,256],[0,256]]){g.beginPath();g.arc(x,y,40,0,Math.PI*2);g.stroke();}
- for(const [x,y]of [[128,40],[216,128],[128,216],[40,128]]){g.beginPath();g.arc(x,y,16,0,Math.PI*2);g.stroke();}
+ const c=document.createElement('canvas');c.width=2048;c.height=1024;const g=c.getContext('2d');if(!g)return atlas;
+ const GL=WAVERLEY_HALL_GLASS;
+ // 1. The dome strip.
+ const sky=g.createLinearGradient(0,1024,0,0);sky.addColorStop(0,GL.domeRim);sky.addColorStop(.55,'#dce7ec');sky.addColorStop(1,GL.domeEye);
+ g.fillStyle=sky;g.fillRect(0,0,512,1024);
+ g.strokeStyle=GL.lace;g.lineCap='round';
+ // A lace motif in a 256-unit square: frame, lozenge, diagonals, a centre roundel and quarter-roundels at the corners.
+ const lace=(x:number,y:number,w:number,h:number,lw:number):void=>{
+  g.save();g.translate(x,y);g.scale(w/256,h/256);g.lineWidth=lw;
+  g.strokeRect(0,0,256,256);
+  g.beginPath();g.moveTo(128,0);g.lineTo(256,128);g.lineTo(128,256);g.lineTo(0,128);g.closePath();
+  g.moveTo(0,0);g.lineTo(256,256);g.moveTo(256,0);g.lineTo(0,256);g.stroke();
+  g.beginPath();g.arc(128,128,50,0,Math.PI*2);g.stroke();
+  for(const [cx,cy]of [[0,0],[256,0],[256,256],[0,256]]){g.beginPath();g.arc(cx,cy,44,0,Math.PI*2);g.stroke();}
+  g.restore();
+ };
+ g.save();g.beginPath();g.rect(0,0,512,1024);g.clip();
+ // Rings 1 and 2 (rim, canvas bottom): two by two motifs a segment, about 0.35 m each.
+ for(let ring=0;ring<2;ring++){const y0=1024-(ring+1)*256;for(let i=0;i<2;i++)for(let j=0;j<2;j++)lace(i*256,y0+j*128,256,128,ring?7:9);}
+ // Ring 3: one motif across, in thinner iron. Ring 4 (by the eye): clear panes, one bar across.
+ lace(0,256,512,256,6);
+ g.lineWidth=5;g.beginPath();g.moveTo(0,128);g.lineTo(512,128);g.stroke();
  g.restore();
- // The laylight: warm glass, darker towards the edges, under fine ironwork: a diagonal lattice across each bay with a quatrefoil round a
- // small boss at its centre (R-wv1-c). Every motif is mirror-symmetric: the earlier back-to-back C-scrolls, turned four ways round the
- // boss, read at the hall camera as a hooked-cross symbol (station baseline at d3cade4a), so nothing here may have a rotational hand.
- const lx=512,warm=g.createRadialGradient(lx+256,256,40,lx+256,256,380);warm.addColorStop(0,'#f6e7b8');warm.addColorStop(1,'#d9c590');g.fillStyle=warm;g.fillRect(lx,0,512,512);
- // Wave 4 (R-wv1-c's fine diagonal lattice with floral infill): the lattice at half the bay's pitch in thin bars, and the quatrefoils
- // smaller, their petals tinted, so the ironwork reads as a fine mesh rather than a row of bold motifs.
- const m=512/6;g.strokeStyle='#33261a';g.lineCap='round';
- g.save();g.beginPath();g.rect(lx,0,512,512);g.clip();
- g.lineWidth=1.6;g.beginPath();for(let k=-12;k<=12;k++){const o=k*m/2;g.moveTo(lx+o,0);g.lineTo(lx+o+512,512);g.moveTo(lx+512-o,0);g.lineTo(lx-o,512);}g.stroke();
+ // 2. The laylight.
+ const lx=512,m=512/6,h=m/2;
+ g.save();g.translate(lx,0);g.scale(1,2);g.beginPath();g.rect(0,0,512,512);g.clip();
+ const warm=g.createRadialGradient(256,256,30,256,256,370);warm.addColorStop(0,GL.laylight[0]);warm.addColorStop(1,GL.laylight[1]);g.fillStyle=warm;g.fillRect(0,0,512,512);
+ g.strokeStyle=GL.scroll;g.lineCap='round';g.lineWidth=1.8;
+ g.beginPath();for(let k=-6;k<=6;k++){const o=k*m;g.moveTo(o,0);g.lineTo(o+512,512);g.moveTo(512-o,0);g.lineTo(-o,512);}g.stroke();
+ // In each bay a lyre of four C-scrolls, one to a quadrant, each the mirror image of its neighbours (not turned round the centre).
  for(let i=0;i<6;i++)for(let j=0;j<6;j++){
-  const x=lx+i*m+m/2,y=j*m+m/2,q=m*.12;
-  g.fillStyle='rgba(176,128,58,0.45)';g.lineWidth=2.2;
-  for(const [u,v] of [[1,0],[-1,0],[0,1],[0,-1]]){g.beginPath();g.arc(x+u*q,y+v*q,q,0,Math.PI*2);g.fill();g.stroke();}
-  g.fillStyle='#33261a';g.beginPath();g.arc(x,y,4,0,Math.PI*2);g.fill();
+  const x=i*m+h,y=j*m+h;
+  for(const [sx,sy]of [[1,1],[-1,1],[1,-1],[-1,-1]]){
+   g.save();g.translate(x,y);g.scale(sx,sy);g.lineWidth=2.6;
+   g.beginPath();g.moveTo(0,.86*h);g.bezierCurveTo(.55*h,.9*h,.88*h,.55*h,.62*h,.3*h);g.arc(.46*h,.38*h,.17*h,-.45,Math.PI*1.1,false);g.stroke();
+   g.restore();
+  }
+  g.fillStyle=GL.scroll;g.beginPath();g.arc(x,y,3.5,0,Math.PI*2);g.fill();
  }
+ g.lineWidth=4;g.strokeStyle='#3b3024';for(let k=0;k<=6;k++){g.beginPath();g.moveTo(k*m,0);g.lineTo(k*m,512);g.stroke();g.beginPath();g.moveTo(0,k*m);g.lineTo(512,k*m);g.stroke();}
  g.restore();
- g.lineWidth=4;g.strokeStyle='#3b3024';for(let k=0;k<=6;k++){g.beginPath();g.moveTo(lx+k*m,0);g.lineTo(lx+k*m,512);g.stroke();g.beginPath();g.moveTo(lx,k*m);g.lineTo(lx+512,k*m);g.stroke();}
- // The window: pale daylit panes, a sash of six over six in a painted frame.
- const wx=1024,sky=g.createLinearGradient(0,0,0,512);sky.addColorStop(0,'#e8eef0');sky.addColorStop(1,'#bfcbd0');g.fillStyle=sky;g.fillRect(wx,0,512,512);
- g.strokeStyle='#5a4532';g.lineWidth=22;g.strokeRect(wx+11,11,490,490);g.lineWidth=12;g.beginPath();g.moveTo(wx,256);g.lineTo(wx+512,256);g.stroke();
- g.lineWidth=6;for(const f of [1/3,2/3]){g.beginPath();g.moveTo(wx+512*f,0);g.lineTo(wx+512*f,512);g.stroke();}for(const f of [1/4,3/4]){g.beginPath();g.moveTo(wx,512*f);g.lineTo(wx+512,512*f);g.stroke();}
+ // 3. The window: daylit panes, a sash of six over six in a painted frame.
+ g.save();g.translate(1024,0);g.scale(1,2);
+ const day=g.createLinearGradient(0,0,0,512);day.addColorStop(0,GL.window[0]);day.addColorStop(1,GL.window[1]);g.fillStyle=day;g.fillRect(0,0,512,512);
+ g.strokeStyle=GL.sash;g.lineWidth=22;g.strokeRect(11,11,490,490);g.lineWidth=12;g.beginPath();g.moveTo(0,256);g.lineTo(512,256);g.stroke();
+ g.lineWidth=6;for(const f of [1/3,2/3]){g.beginPath();g.moveTo(512*f,0);g.lineTo(512*f,512);g.stroke();}for(const f of [1/4,3/4]){g.beginPath();g.moveTo(0,512*f);g.lineTo(512,512*f);g.stroke();}
+ g.restore();
+ // 4. The eye.
+ const eye=g.createLinearGradient(0,1024,0,0);eye.addColorStop(0,GL.eye[1]);eye.addColorStop(1,GL.eye[0]);g.fillStyle=eye;g.fillRect(1536,0,512,1024);
  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;atlas=t;return t;
 }
