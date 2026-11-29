@@ -71,7 +71,7 @@ test('W13 S1: the west slot\'s ridge ends facing North Bridge carry the pale gab
  const plan=waverleyStationPlan(data,waverleyStationRoof(data.roofs.find(r=>r.id===WAVERLEY_STATION_ROOF_ID)),WAVERLEY_ROOF_CUTOUTS,WAVERLEY_FOOTBRIDGE_FOOTPRINTS);
  const {gableCladding,cladding}=waverleyStructureBatches(plan,{detail:true});
  // the slot's south side and the notch's last edge (OSM relation/240040 corners), named here, not read off the constant
- for(const [a,b]of [[[8.9,-33.6],[-77.3,-9.5]],[[-48.2,31.5],[-65,36.2]]] as const){const m=[(a[0]+b[0])/2,(a[1]+b[1])/2],P=gableCladding.positions,Q=cladding.positions;
+ for(const [a,b]of [[[8.9,-33.6],[-77.3,-9.5]],[[-48.2,31.5],[-64.972,36.236]]] as const){const m=[(a[0]+b[0])/2,(a[1]+b[1])/2],P=gableCladding.positions,Q=cladding.positions;
   const near=(X:ArrayLike<number>)=>{let n=0;for(let i=0;i<X.length;i+=3)if(Math.hypot(X[i]!-m[0]!,X[i+2]!-m[1]!)<4)n++;return n;};
   assert.ok(near(P)>=6,`${near(P)} pale gable corners by the edge's middle (${m})`);assert.equal(near(Q),0,'none left in the grey cladding there');}
 });

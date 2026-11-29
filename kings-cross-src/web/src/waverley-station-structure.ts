@@ -975,7 +975,7 @@ export const WAVERLEY_W12_PALE_GABLES:readonly (readonly [Pt,Pt])[]=[[[-61.9,47.
  *  march) showing over it, now in the gable edge's plain pale sheet (as WAVERLEY_W12_PALE_GABLES) where they were grey ribbed cladding.
  *  Whether the real ends are so clad is ASSUMED from a2 and a3 (form only: a3 shows the south roof's gables facing across the slot).
  *  No new triangles: the same screens in the pale batch. */
-export const WAVERLEY_W13_PALE_GABLES:readonly (readonly [Pt,Pt])[]=[[[8.9,-33.6],[-77.3,-9.5]],[[-48.2,31.5],[-65,36.2]]];
+export const WAVERLEY_W13_PALE_GABLES:readonly (readonly [Pt,Pt])[]=[[[8.9,-33.6],[-77.3,-9.5]],[[-48.2,31.5],[-64.972,36.236]]];
 export const WAVERLEY_W12_RIVETS={pitch:.06,dot:.015,lit:.35,group:.22} as const;
 export const WAVERLEY_W10_RIVETS={dot:WAVERLEY_W12_RIVETS.dot,lit:WAVERLEY_W12_RIVETS.lit,fade:[.03,.07] as const} as const;
 /** Wave 11, S2 item 2 (station baseline 50760dd3: "rivets show only as small dots on the chords, none on the webs"; R-wv1-b3 shows dotted
