@@ -425,24 +425,25 @@ if (dot(vColor.rgb,vec3(1.0/3.0)) < ${G.below.toFixed(3)}) {
  material.customProgramCacheKey=()=>key+'-waverley-roof-grate';
 }
 /** Wave 7 pass 2, S1 item 1 (lead ruling 2026-11-29 05:52): the masonry wall under the roof's sawtooth gable edge, the outline from
- *  (82.9, 35.4) by (21, 52.3) to (-55, 73.4), carried on along the same straight edge to (91.9, 32.9), where North Bridge's deck cuts the
- *  roof (pass 3: those nearest 9 m are the gables nearest the camera in wv-roof-from-north-bridge, and stopped at 82.9 they still stood
- *  on the bare beam). SOURCED: R-wv1-a2 (photo, form only) shows a buff masonry wall with an arcade along its upper
+ *  (82.9, 35.4) by (21, 52.3) to (-55, 73.4), carried on east along the same straight outline edge (toward (307.8, -25.9)) until it meets
+ *  North Bridge's deck cut-out, about x 122 (pass 3: those gables are the nearest the camera in wv-roof-from-north-bridge, and stopped at
+ *  82.9 or 91.9 they still stood on the bare beam). SOURCED: R-wv1-a2 (photo, form only) shows a buff masonry wall with an arcade along its upper
  *  part and a railing on its coping, the gables standing on it. ASSUMED: everything measured. The wall's centre runs `out` m outside the
  *  outline, `thick` m thick, from the ground (y 0) to `top`, its coping a ledge from the outline out to the wall's face so no gap shows
  *  between it and the gables. Where any part of a 1 m piece of it at ground level would come within `envelope` m of a track centreline (the
  *  station tests' train envelope half-width) the piece is carried over the trains instead, its foot at `hungFoot` (under the edge girder's
  *  bottom, 6.55 m, so it hides it). The railing on the coping: `rail` m high, a top and a mid rail `bar` m deep, posts every `post` m. */
-export const WAVERLEY_GABLE_WALL={ends:[[91.9,32.9],[-55,73.4]] as Pt[],out:1,thick:.6,top:8.05,envelope:1.7,hungFoot:6.4,rail:1.1,bar:.06,post:1.5,railTone:grey(.2)} as const;
+export const WAVERLEY_GABLE_WALL={ends:[[307.8,-25.9],[-55,73.4]] as Pt[],out:1,thick:.6,top:8.05,envelope:1.7,hungFoot:6.4,rail:1.1,bar:.06,post:1.5,railTone:grey(.2)} as const;
 /** The gable-edge wall (WAVERLEY_GABLE_WALL): `wall` textured in plan metres (u along the wall, v the height: waverley-station-textures.ts
  *  `arcade`), `rail` the railing, vertex-coloured. `tracks` are the track centrelines the wall keeps clear of. */
-export function gableWallBatches(outer:readonly Pt[],tracks:readonly (readonly [Pt,Pt])[]):{wall:Batch;rail:Batch}{
+export function gableWallBatches(outer:readonly Pt[],tracks:readonly (readonly [Pt,Pt])[],cutouts:readonly (readonly Pt[])[]=[]):{wall:Batch;rail:Batch}{
  const W=WAVERLEY_GABLE_WALL,wall=new Batch(),rail=new Batch({colored:true}),ring=clean(outer);
  if(ring.length<3)return {wall,rail};
  const nearest=(q:Pt)=>ring.reduce((b,p,i)=>Math.hypot(p[0]-q[0],p[1]-q[1])<Math.hypot(ring[b][0]-q[0],ring[b][1]-q[1])?i:b,0);
- let i0=nearest(W.ends[0]),i1=nearest(W.ends[1]);
+ // From the west end toward the bridge, so the last edge is cut where it meets the bridge's cut-out.
+ const i0=nearest(W.ends[1]),i1=nearest(W.ends[0]);
  const near=(i:number,q:Pt)=>Math.hypot(ring[i][0]-q[0],ring[i][1]-q[1])<1;
- if(!near(i0,W.ends[0])||!near(i1,W.ends[1]))return {wall,rail};
+ if(!near(i0,W.ends[1])||!near(i1,W.ends[0]))return {wall,rail};
  // Walk the ring the short way from one end to the other.
  const n=ring.length,fwd=(i1-i0+n)%n,back=(i0-i1+n)%n,path:Pt[]=[];
  if(fwd<=back)for(let k=0;k<=fwd;k++)path.push(ring[(i0+k)%n]);else for(let k=0;k<=back;k++)path.push(ring[(i0-k+n)%n]);
@@ -450,16 +451,23 @@ export function gableWallBatches(outer:readonly Pt[],tracks:readonly (readonly [
  const clearAt=(p:Pt)=>tracks.every(s=>segDist(p,s)>=W.envelope);
  let u=0;
  for(let k=0;k+1<path.length;k++){
-  const a=path[k],b=path[k+1],len=Math.hypot(b[0]-a[0],b[1]-a[1]);if(len<1e-6)continue;
-  const d:Pt=[(b[0]-a[0])/len,(b[1]-a[1])/len];let nrm:Pt=[d[1],-d[0]];
-  const mid:Pt=[(a[0]+b[0])/2,(a[1]+b[1])/2];if(inside([mid[0]+nrm[0]*.05,mid[1]+nrm[1]*.05],ring))nrm=[-nrm[0],-nrm[1]];
+  const a=path[k],b=path[k+1],full=Math.hypot(b[0]-a[0],b[1]-a[1]);if(full<1e-6)continue;
+  const d:Pt=[(b[0]-a[0])/full,(b[1]-a[1])/full];let nrm:Pt=[d[1],-d[0]];
+  const mid:Pt=[a[0]+d[0]*.5,a[1]+d[1]*.5];if(inside([mid[0]+nrm[0]*.05,mid[1]+nrm[1]*.05],ring))nrm=[-nrm[0],-nrm[1]];
   const at=(s:number,o:number):Pt=>[a[0]+d[0]*s+nrm[0]*o,a[1]+d[1]*s+nrm[1]*o];
-  const inner=W.out-W.thick/2,outerO=W.out+W.thick/2,pieces=Math.max(1,Math.ceil(len)),foots:number[]=[];
-  for(let j=0;j<pieces;j++){const s0=len*j/pieces,s1=len*(j+1)/pieces;foots.push([s0,s1].every(s=>[inner,outerO].every(o=>clearAt(at(s,o))))?0:W.hungFoot);}
+  const inner=W.out-W.thick/2,outerO=W.out+W.thick/2,cut=(s:number)=>cutouts.some(c=>[0,inner,outerO].some(o=>inside(at(s,o),clean(c))));
+  // The wall keeps half a metre clear of the bridges' cut-outs (Waverley Bridge over its west end, North Bridge's deck to the east), so
+  // no corner crosses a cut-out's slanting edge: it runs over the first clear stretch of the edge, [s0, len].
+  let sa=0;while(sa<=full&&cut(sa))sa+=.25;
+  if(sa>0)sa+=.5;
+  let len=full;for(let t=sa;t<=full;t+=.25)if(cut(t)){len=Math.max(sa,t-.5);break;}
+  if(len-sa<1){u+=full;continue;}
+  const pieces=Math.max(1,Math.ceil(len-sa)),S=(j:number)=>sa+(len-sa)*j/pieces,foots:number[]=[];
+  for(let j=0;j<pieces;j++){const s0=S(j),s1=S(j+1);foots.push([s0,s1].every(s=>[inner,outerO].every(o=>clearAt(at(s,o))))?0:W.hungFoot);}
   // Runs of pieces with one foot: one quad each face.
   for(let j=0;j<pieces;){
    let e=j;while(e+1<pieces&&foots[e+1]===foots[j])e++;
-   const s0=len*j/pieces,s1=len*(e+1)/pieces,f=foots[j],ua=u+s0,ub=u+s1;
+   const s0=S(j),s1=S(e+1),f=foots[j],ua=u+s0,ub=u+s1;
    for(const [o,sign]of [[outerO,1],[inner,-1]] as const){
     const p0=at(s0,o),p1=at(s1,o),q:V3[]=[[p0[0],f,p0[1]],[p1[0],f,p1[1]],[p1[0],W.top,p1[1]],[p0[0],W.top,p0[1]]],uv:[number,number][]=[[ua,f],[ub,f],[ub,W.top],[ua,W.top]];
     wall.poly(q,uv,{facing:[nrm[0]*sign,0,nrm[1]*sign]});
@@ -469,13 +477,13 @@ export function gableWallBatches(outer:readonly Pt[],tracks:readonly (readonly [
    j=e+1;
   }
   // The coping ledge from the outline out to the wall's face, the gables standing on its inner edge.
-  {const c=[at(0,0),at(len,0),at(len,outerO),at(0,outerO)];wall.poly(c.map(p=>[p[0],W.top,p[1]] as V3),c.map((p,i)=>[u+(i===1||i===2?len:0),W.top-.05] as [number,number]),{facing:[0,1,0]});}
+  {const c=[at(sa,0),at(len,0),at(len,outerO),at(sa,outerO)];wall.poly(c.map(p=>[p[0],W.top,p[1]] as V3),c.map((p,i)=>[u+(i===1||i===2?len:sa),W.top-.05] as [number,number]),{facing:[0,1,0]});}
   // The railing on the coping, over the wall's centre: top and mid rails, posts every `post` m.
-  const r0=at(0,W.out),r1=at(len,W.out),face:V3=[nrm[0],0,nrm[1]];
+  const r0=at(sa,W.out),r1=at(len,W.out),face:V3=[nrm[0],0,nrm[1]];
   for(const y of [W.top+W.rail,W.top+W.rail/2])rail.poly([[r0[0],y-W.bar,r0[1]],[r1[0],y-W.bar,r1[1]],[r1[0],y,r1[1]],[r0[0],y,r0[1]]],undefined,{facing:face,color:W.railTone});
-  const np=Math.max(1,Math.round(len/W.post));
-  for(let j=0;j<=np;j++){const p=at(len*j/np,W.out),h=W.bar/2;rail.poly([[p[0]-d[0]*h,W.top,p[1]-d[1]*h],[p[0]+d[0]*h,W.top,p[1]+d[1]*h],[p[0]+d[0]*h,W.top+W.rail,p[1]+d[1]*h],[p[0]-d[0]*h,W.top+W.rail,p[1]-d[1]*h]],undefined,{facing:face,color:W.railTone});}
-  u+=len;
+  const np=Math.max(1,Math.round((len-sa)/W.post));
+  for(let j=0;j<=np;j++){const p=at(sa+(len-sa)*j/np,W.out),h=W.bar/2;rail.poly([[p[0]-d[0]*h,W.top,p[1]-d[1]*h],[p[0]+d[0]*h,W.top,p[1]+d[1]*h],[p[0]+d[0]*h,W.top+W.rail,p[1]+d[1]*h],[p[0]-d[0]*h,W.top+W.rail,p[1]-d[1]*h]],undefined,{facing:face,color:W.railTone});}
+  u+=full;
  }
  return {wall,rail};
 }

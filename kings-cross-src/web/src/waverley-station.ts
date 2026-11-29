@@ -179,7 +179,7 @@ export function buildWaverleyStation(data:Pick<WaverleyData,'platforms'|'roofs'|
    for(const [from,to]of [[shaped.glass,roof],[shaped.ribs,roofRunners],[shaped.solid,roofStrips],[shaped.rails,roofRails]])to.append(from);
    roofRails.append(roofFurnitureBatch(stationRoof!.outer,r.holes,WAVERLEY_ROOF_CUTOUTS)); // wave 5: gantries and plant boxes on top (waverley-roof.ts)
    // Wave 7 (lead ruling 2026-11-29 05:52): the masonry wall under the gable edge, its arcade map, its railing with the roof's rails.
-   {const g=gableWallBatches(stationRoof!.outer,waverleyRailPieces(data)),arcade=stationTexture('arcade');roofRails.append(g.rail);
+   {const g=gableWallBatches(stationRoof!.outer,waverleyRailPieces(data),WAVERLEY_ROOF_CUTOUTS),arcade=stationTexture('arcade');roofRails.append(g.rail);
     if(g.wall.triangles)add(platforms,g.wall,own(new THREE.MeshLambertMaterial({color:arcade?0xffffff:0xb9ad93,map:arcade})),'waverley-gable-wall');}
   }else if(r.id!==WAVERLEY_STEPS_ROOF_ID){const base=ground.rangeUnder(r.outer,16).mean;fillSurface(roof,r.outer,r.holes,()=>base+r.height);}
  }

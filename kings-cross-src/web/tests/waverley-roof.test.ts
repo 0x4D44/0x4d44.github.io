@@ -286,12 +286,14 @@ test('Waverley roof wave 7 pass 2 (S1): the gable-edge masonry wall (R-wv1-a2) c
  const roof=await import('../src/waverley-roof.ts'),W=roof.WAVERLEY_GABLE_WALL,st=await import('../src/waverley-station.ts'),{waverleyRailPieces}=await import('../src/waverley-station-structure.ts');
  const {unpackWaverleyScene}=await import('../../core/waverley-data.ts'),{default:raw}=await import('../src/data/waverley-scene.json',{with:{type:'json'}});
  const data=unpackWaverleyScene(raw as never),r=data.roofs.find(q=>q.id===st.WAVERLEY_STATION_ROOF_ID)!,outer=st.waverleyStationRoof(r)!.outer,tracks=waverleyRailPieces(data);
- const {wall,rail}=roof.gableWallBatches(outer,tracks);
+ const {wall,rail}=roof.gableWallBatches(outer,tracks,st.WAVERLEY_ROOF_CUTOUTS);
  assert.ok(wall.triangles>0&&wall.triangles+rail.triangles<1500,`${wall.triangles} wall and ${rail.triangles} rail triangles`);
  const seg=(p:Pt,[a,b]:readonly [Pt,Pt])=>{const dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dz)/(dx*dx+dz*dz)));return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dz);};
  const vs:number[][]=[];for(let i=0;i<wall.positions.length;i+=3)vs.push(wall.positions.slice(i,i+3));
- // Along the whole gable edge: x from -55 to 91.9 (the bridge), top at the coping; feet at the ground or carried over the trains.
- const xs=vs.map(v=>v[0]!);assert.ok(Math.min(...xs)<-54&&Math.max(...xs)>91,`wall from x ${Math.min(...xs)} to ${Math.max(...xs)}`);
+ // Along the whole gable edge: x from -55 to North Bridge's cut-out (about 122), top at the coping; feet at the ground or carried over the trains.
+ // Clear of North Bridge's cut-out, and reaching it (within a metre) from the west.
+ for(const [x,,z]of vs)assert.ok(!st.WAVERLEY_ROOF_CUTOUTS.some(c=>{let y=false;for(let i=0,j=c.length-1;i<c.length;j=i++)if((c[i][1]>z!)!==(c[j][1]>z!)&&x!<(c[j][0]-c[i][0])*(z!-c[i][1])/(c[j][1]-c[i][1])+c[i][0])y=!y;return y;}),`wall corner ${x},${z} under a bridge`);
+ const xs=vs.map(v=>v[0]!);assert.ok(Math.min(...xs)<-54&&Math.max(...xs)>115&&Math.max(...xs)<130,`wall from x ${Math.min(...xs)} to ${Math.max(...xs)}`);
  assert.ok(vs.every(([,y])=>y===0||Math.abs(y!-W.hungFoot)<1e-9||Math.abs(y!-W.top)<1e-9),'feet at 0 or the hung foot, tops at the coping');
  // Every ground-level corner keeps the train envelope from every track centreline; some of it stands on the ground.
  const ground=vs.filter(([,y])=>y===0);assert.ok(ground.length>=4,`${ground.length} ground corners`);
