@@ -46,6 +46,22 @@ test('Waverley Bridge\'s outward parapet stone takes faint warm patches round it
  assert.deepEqual(wash(.19),[0,0,0],'not the girder');assert.deepEqual(wash(0),[0,0,0]);assert.deepEqual(wash(.3,0),[0,0,0],'not by day');
 });
 
+test('wave 11 (F4 night): each pool is a tight warm core, and the parapet\'s deck-side faces take it too, only in the parapet\'s height band',()=>{
+ const mesh=scene.group.getObjectByName('waverley-frontage-structure') as THREE.Mesh;
+ glow.setLevel(1);const s={uniforms:{},vertexShader:THREE.ShaderLib.lambert!.vertexShader,fragmentShader:THREE.ShaderLib.lambert!.fragmentShader};
+ (mesh.material as THREE.Material).onBeforeCompile(s as never,undefined as never);glow.setLevel(0);
+ const code=s.fragmentShader.split('// waverley-bridge-parapet-begin')[1]!.split('// waverley-bridge-parapet-end')[0]!;
+ const wb=scene.group.getObjectByName('waverley-frontage')!.userData.frontage.waverleyBridge as {frame:{length:number;at:(s:number,t:number)=>Pt};deck:(p:Pt)=>number};
+ const s0=WAVERLEY_BRIDGE_LAMPS.at(wb.frame.length)[2]!,t=WAVERLEY_BRIDGE_LAMPS.sides[1]!,lamp=wb.frame.at(s0,t),y=wb.deck(lamp);
+ const wash=(sun:number,h:number,at:Pt=lamp)=>{const vars={vBridgeSun:sun,uStationLampLevel:1,vStationLampWorld:[at[0],y+h,at[1]],diffuseColor:[.7,.68,.6,1],totalEmissiveRadiance:[0,0,0]};new Glsl('').run(code,{vars});return vars.totalEmissiveRadiance as number[];};
+ const inner=wash(0,.5);
+ assert.ok(inner[0]!>.05&&inner[1]!<.7*inner[0]!&&inner[2]!<.4*inner[0]!,`a warm pool on the deck-side face ${inner.map(v=>v.toFixed(3))}`);
+ assert.deepEqual(wash(0,-.5),[0,0,0],'nothing under the deck');assert.deepEqual(wash(0,1.4),[0,0,0],'nothing over the coping');
+ assert.deepEqual(wash(.19,.5),[0,0,0],'not the girder\'s leaned faces');
+ // a tight core: 4 m along the bridge from the lamp under a third of the core (wave 10's 5 m reach left about 0.53 there)
+ const off=wb.frame.at(s0+4,t);assert.ok(wash(0,.5,off)[0]!<inner[0]!/3,`4 m off ${wash(0,.5,off)[0]!.toFixed(4)} against ${inner[0]!.toFixed(4)}`);
+});
+
 test('lamp standards stand on both kerbs of Waverley Bridge, their heads over its deck',async()=>{
  const {loadNightLightScene}=await import('../../tools/night-light-scenes.ts'),{lightSourcesFor}=await import('../../core/light-sources.ts');
  const {scene:night,dispose}=await loadNightLightScene('wv');

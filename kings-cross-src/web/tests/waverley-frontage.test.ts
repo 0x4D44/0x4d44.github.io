@@ -866,8 +866,12 @@ test('wave 7 pass 3 (F3, R-wv1-a; F4): North Bridge\'s fascia carries a dark iro
  // defect fix (pass-3 LAND score): the piers stay sooty dark, as R-wv1-a (~37) and the wave-6 tones: no course above 0x80 in any channel
  assert.ok(NORTH_PIER.stone.every(h=>rgb(h).every(v=>v<=rgb(0x808080)[0])),'sooty dark courses');
  // defect fix: and no extra sun on them (bridgeSun 0 on every pier stone vertex)
+ // re-pinned wave 11 (deliberate; F3, frontage baseline 50760dd3: the piers' west faces read near-black, sRGB about 28, where R-wv1-a
+ // shows weathered grey-brown stone): a pier stone vertex takes either none or NORTH_PIER.lean of extra sun, held at 0.12 or under (0.3
+ // read pale in wave 7)
+ assert.ok(NORTH_PIER.lean<=.12,'no more than a little extra sun on the piers');
  {const sun=g.getAttribute('bridgeSun'),stones=new Set(NORTH_PIER.stone.map(want));let n=0;
-  for(const pier of nb.piers as {vertices:readonly [number,number]}[])for(let i=pier.vertices[0];i<pier.vertices[1];i++)if(stones.has(key(i))){n++;assert.equal(sun.getX(i),0,'a pier stone vertex with extra sun');}
+  for(const pier of nb.piers as {vertices:readonly [number,number]}[])for(let i=pier.vertices[0];i<pier.vertices[1];i++)if(stones.has(key(i))){n++;const v=sun.getX(i);assert.ok(v===0||v===Math.fround(NORTH_PIER.lean),'a pier stone vertex with extra sun');}
   assert.ok(n>500,`${n} pier stone vertices`);}
 });
 

@@ -11,7 +11,7 @@ import {shell} from './waverley-mesh.ts';
 import {balmoralTime} from './clocks.ts';
 import type {ClockDial} from './clocks.ts';
 import {BALMORAL_DIAL_OFFSET,BALMORAL_DIAL_SKY,BALMORAL_COLOURS,BALMORAL_LEVELS,balmoralBody,balmoralWeathering,balmoralFacadeTexture,balmoralTower,balmoralTowerTexture,towerFrame} from './waverley-frontage-balmoral.ts';
-import {WAVERLEY_BRIDGE_SHADE,WAVERLEY_REAR_COLUMN_NIGHT,bridgeSunAttribute,rearColumnAttribute,northBridge,waverleyBridge,waverleyBridgeDeckRule,waverleyBridgeGarden,waverleyBridgeShade} from './waverley-frontage-bridges.ts';
+import {BRIDGE_DECK_TONE,WAVERLEY_BRIDGE_SHADE,WAVERLEY_REAR_COLUMN_NIGHT,bridgeSunAttribute,rearColumnAttribute,northBridge,waverleyBridge,waverleyBridgeDeckRule,waverleyBridgeGarden,waverleyBridgeShade} from './waverley-frontage-bridges.ts';
 import {princesMall} from './waverley-frontage-mall.ts';
 import {waverleySteps,waverleyStepsPlan} from './waverley-frontage-steps.ts';
 import type {StepsPlan} from './waverley-frontage-steps.ts';
@@ -69,7 +69,7 @@ export function buildWaverleyFrontage(ground:Pick<Terrain,'heightAt'|'rangeUnder
   dials.push({centre:[centre[0]+n[0]*(dist+.06),P+BALMORAL_LEVELS.tower.dial,centre[1]+n[2]*(dist+.06)],normal:n,up:[0,1,0],radius:data.balmoral.clockDiameter/2,show:balmoralTime}); // the hands are clocks.ts's, three minutes fast
  }
  group.userData.clockDials=dials;
- const deckMat=own((material('asphalt') as THREE.MeshLambertMaterial).clone());
+ const deckMat=own((material('asphalt') as THREE.MeshLambertMaterial).clone());deckMat.color.multiplyScalar(BRIDGE_DECK_TONE);// wave 11 (F3): dark asphalt
  const paintMat=own(new THREE.MeshLambertMaterial({vertexColors:true}));
  // wave 5 (F4): Waverley Bridge's outward faces take extra sun as if leaned up by `bridgeSun` (waverley-frontage-bridges.ts lean), from the
  // key light only while it is the warm sun; the moon (the key after dark, cool 0x7f95c8: atmosphere.ts) and the sky light them as plain faces
