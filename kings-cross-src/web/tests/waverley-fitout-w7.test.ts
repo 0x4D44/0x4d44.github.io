@@ -68,24 +68,22 @@ test('S4 wave 7: a row of pendants spaced along each span\'s tray (R-wv1-b2), th
  assert.ok(clusterPoolAt(fp.clusters,mid[0],mid[1])<.8*clusterPoolAt(fp.clusters,h1[0],h1[1]),'a pool a globe, not one strip');
 });
 
-test('S4 wave 7: a second, narrower tray run beside each tray and risers to the girder, in a darker galvanised grey (R-wv1-b3)',()=>{
+test('S4 wave 7: a second, narrower tray run beside each tray, turning up in light risers to the girder, in a darker galvanised grey (R-wv1-b3)',()=>{
+ // pass 4 (fit-out p3 score): straight (the jog read as a floating cranked drop), clear of the column heads, its ends meeting steel in
+ // slim light risers (the dark-mapped risers read as black open boxes)
  const {trays,overhead}=waverleyFurnitureBatches({...fp,clusters:[],columnScreens:[],kiosks:[],gates:[],railings:[],hungScreens:[],signs:[],cages:[],ole:[]});
- const n=fp.trays.length,P=trays.positions,N=trays.normals,underGirder=WAVERLEY_STRUCTURE.platformGirderTop-WAVERLEY_STRUCTURE.platformGirderDepth;
- let second=0,risers=0;
- for(let v=n*4;v<P.length/3;v+=4){const ys=[0,1,2,3].map(j=>P[(v+j)*3+1]);
-  if(ys.every(y=>Math.abs(y-F.trayBottom-F.run2Rise)<1e-9)){second++;assert.equal(N[v*3+1],1,'its underside lit as the first run\'s');
-   // pass 3: the second run stops at the risers, clear of the capitals
-   for(let j=0;j<4;j++){const x=P[(v+j)*3],z=P[(v+j)*3+2];assert.ok(Math.min(...plan.columns.map(c=>Math.hypot(c.x-x,c.z-z)))>=S2.capitalRadius+.8,`second run at ${x.toFixed(1)},${z.toFixed(1)} by a capital`);}}
-  else if(Math.min(...ys)===F.trayBottom&&Math.abs(Math.max(...ys)-underGirder)<1e-9){risers++;
-   // pass 3 (fit-out p2 score: near-black slabs over the capitals): lit as the underside, and well clear of every column's head
-   assert.equal(N[v*3+1],1,'a riser lit as the tray');
-   for(let j=0;j<4;j++){const x=P[(v+j)*3],z=P[(v+j)*3+2];assert.ok(Math.min(...plan.columns.map(c=>Math.hypot(c.x-x,c.z-z)))>=S2.capitalRadius+.8,`riser corner ${x.toFixed(1)},${z.toFixed(1)} by a capital`);}}}
- // pass 2 (fit-out p1 score, S4 item 3: a jog per run, R-wv1-b3): three pieces a run long enough to jog, one otherwise
- const long=fp.trays.filter(([a,b])=>Math.hypot(b[0]-a[0],b[1]-a[1])-0>=F.run2JogMin).length;assert.ok(long>=.8*n,`${long} of ${n} runs jog`);
- assert.equal(second,n+2*long);assert.equal(risers,4*n,'two risers a tray, each both faces');
- assert.ok(F.trayBottom+F.run2Rise+F.trayLip<underGirder&&F.run2Offset-F.run2Width/2>F.trayWidth/2,'beside the first, under the girder');
- let lip=0;for(let i=0;i<overhead.positions.length;i+=3)if(Math.abs(overhead.positions[i+1]-(F.trayBottom+F.run2Rise+F.trayLip))<1e-9)lip++;assert.equal(lip,2*second,'its outer lip');
- assert.ok(F.run2Jog>=.3&&F.run2Offset+F.run2Jog+F.run2Width/2<S2.capitalRadius+F.trayEnd+1,'a jog that reads, still by its tray');
+ const n=fp.trays.length,P=trays.positions,N=trays.normals,O=overhead.positions,ON=overhead.normals,underGirder=WAVERLEY_STRUCTURE.platformGirderTop-WAVERLEY_STRUCTURE.platformGirderDepth;
+ const clear=(x:number,z:number)=>Math.min(...plan.columns.map(c=>Math.hypot(c.x-x,c.z-z)))>=S2.capitalRadius+1.2;
+ let second=0;
+ for(let v=n*4;v<P.length/3;v+=4){second++;for(let j=0;j<4;j++){assert.ok(Math.abs(P[(v+j)*3+1]-F.trayBottom-F.run2Rise)<1e-9);assert.ok(clear(P[(v+j)*3],P[(v+j)*3+2]),'second run clear of a capital');}assert.equal(N[v*3+1],1);}
+ assert.equal(second,n,'one straight piece a tray');
+ // risers in the ironwork's draw, light galvanised by vertex colour, lit from above, both faces, from the run's lip to the girder's underside
+ let top=0;const rc=WAVERLEY_FURNITURE_PAINT.riser,lum=.2126*(rc>>16)+.7152*((rc>>8)&255)+.0722*(rc&255),tc=WAVERLEY_FURNITURE_PAINT.tray;
+ for(let i=0;i<O.length;i+=3)if(Math.abs(O[i+1]-underGirder)<1e-9&&ON[i+1]===1){top++;assert.ok(clear(O[i],O[i+2]),'riser clear of a capital');}
+ assert.equal(top,n*2*2*2,'two risers a tray, both faces, two corners at the girder');
+ assert.ok(lum>=.2126*(tc>>16)+.7152*((tc>>8)&255)+.0722*(tc&255),'the tray\'s tone or lighter');
+ assert.ok(F.trayBottom+F.run2Rise+F.trayLip<underGirder&&F.run2Offset-F.run2Width/2>=F.trayWidth/2-1e-9,'beside the first, under the girder');
+ let lip=0;for(let i=0;i<O.length;i+=3)if(Math.abs(O[i+1]-(F.trayBottom+F.run2Rise+F.trayLip))<1e-9&&ON[i+1]!==1)lip++;assert.equal(lip,2*second,'its outer lip');
  assert.ok((WAVERLEY_FURNITURE_PAINT.tray>>16)<=0x90,'darker than the wave-6 0xaa');
 });
 

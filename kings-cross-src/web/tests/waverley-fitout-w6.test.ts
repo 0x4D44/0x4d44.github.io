@@ -44,9 +44,9 @@ test('S4 wave 6: the cable trays are a ladder tray of cables, mapped along their
  // Re-pinned wave 7 (station baseline 8965d8d0, S4 item 2: several runs, with drops, R-wv1-b3): a quad a tray, a riser at each end and
  // the second run's quad after all the first runs (waverley-fitout-w7.test.ts), so the first runs keep their places and their v below.
  // Re-pinned again wave 7 pass 2 (S4 item 3, a jog per run): the second run is three pieces on a run of run2JogMin m or more.
- const long=fp.trays.filter(([a,b])=>Math.hypot(b[0]-a[0],b[1]-a[1])>=F.run2JogMin).length;
  // Pass 3: each riser drawn on both faces (+4 a tray).
- assert.equal(trays.triangles,12*fp.trays.length+4*long,'one quad a tray, two risers and the second run');
+ // Pass 4 (fit-out p3 score): the second run one straight piece, its risers moved to the ironwork's draw.
+ assert.equal(trays.triangles,4*fp.trays.length,'one quad a tray and the second run');
  // the underside left the ironwork's draw (its lips and hangers stay there): no up-facing quad at the tray's underside in `overhead`
  for(let i=0;i<overhead.normals.length;i+=3)assert.ok(!(overhead.normals[i+1]>.99&&Math.abs(overhead.positions[i+1]-F.trayBottom)<1e-6),'tray underside in the ironwork');
  // the quad's v runs one tile every trayTile m along the tray

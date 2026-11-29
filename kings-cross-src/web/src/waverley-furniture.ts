@@ -39,14 +39,11 @@ export const WAVERLEY_FURNITURE={
   *  several runs"): a second, narrower run `run2Width` wide beside each tray, its centre `run2Offset` across from the first's and its
   *  underside `run2Rise` higher (R-wv1-b3's trays at two levels), and at each end of the first a riser `trayWidth` wide up to the girder's
   *  underside, where R-wv1-b3's trays turn up over the cross girders. ASSUMED, R-wv1-b3. */
- run2Width:.3,run2Offset:.55,run2Rise:.3,
- /** Wave 7 pass 2 (fit-out p1 score, S4 item 3: "at least one jog or drop per run as in b3"): the second run jogs `run2Jog` further out
-  *  over `run2JogLength` m at `run2JogAt` of its length (a run under `run2JogMin` m stays straight). ASSUMED, R-wv1-b3. */
- run2Jog:.35,run2JogLength:.8,run2JogAt:.4,run2JogMin:3,
- /** Wave 7 pass 3 (fit-out p2 score: the end risers, single-sided and facing along the tray, drew as near-black slabs over the gilt
-  *  capitals, wv-platform-5-west 860-880 x 215-250): each riser `riserIn` m in from its tray's end (a quarter of a shorter tray), well clear
-  *  of the column head, both faces drawn and lit as the tray's underside (the tray's grey). ASSUMED. */
- riserIn:1.5,
+ run2Width:.3,run2Offset:.4,run2Rise:.3,
+ /** Wave 7 pass 3-4 (fit-out p2, p3 scores: dark end risers over the capitals, a floating jog, the run over an abacus): the second run
+  *  stops `riserIn` short of each end of its tray and turns up there in a slim light-galvanised riser (WAVERLEY_FURNITURE_PAINT.riser)
+  *  to the girder over the first tray: R-wv1-b3's drops. ASSUMED. */
+ riserIn:2,
  /** A cluster: three pendants 0.9 m apart along the tray, each a 0.44 m shade over a 0.2 m globe, the globe's bottom 4.0 m above the deck. ASSUMED, R-wv1-b2.
   *  Wave 7 (station baseline 8965d8d0, S4 item 3: "b2 has a long row of hanging lamps per bay; the model has clusters of three spaced far
   *  apart"): a row of five a span, `rowGap` apart along the tray (the 12.4 m span's middle and 2.4 / 4.8 m either side, inside the tray's
@@ -104,7 +101,7 @@ export const WAVERLEY_FURNITURE={
   *  (generic UK headspan drop; no Network Rail data). */
  oleOffset:.6,oleEnd:1.5,oleTrim:13,oleTube:.08,oleArm:.05,insulator:.45,insulatorWidth:.16,
 } as const;
-export const WAVERLEY_FURNITURE_PAINT={tray:0x8f979c,trayLip:0x7c8489,ole:0x2b2f32,insulator:0x5b3b2a,cage:0x9aa1a5,head:0x1b1d1f,aspect:0xd8261c,wire:0x34383b,shade:0xc3c8cb,rod:0x5d6266,globe:0xf6f1df,screen:0x16181a,kiosk:0xd8ccb2,fascia:0x1f3f73,frame:0x2d5aa0,glass:0x3e505b,door:0x22344f,gate:0x9aa1a6,gateTop:0x2b2e31} as const;
+export const WAVERLEY_FURNITURE_PAINT={tray:0x8f979c,riser:0xbcc2c6,trayLip:0x7c8489,ole:0x2b2f32,insulator:0x5b3b2a,cage:0x9aa1a5,head:0x1b1d1f,aspect:0xd8261c,wire:0x34383b,shade:0xc3c8cb,rod:0x5d6266,globe:0xf6f1df,screen:0x16181a,kiosk:0xd8ccb2,fascia:0x1f3f73,frame:0x2d5aa0,glass:0x3e505b,door:0x22344f,gate:0x9aa1a6,gateTop:0x2b2e31} as const;
 
 /** Wave 6: the pendant as R-wv1-b2's white opal globe (not the brown-graded bowl of waves 3-5): 0.34 m across at its equator (`ball`, the
  *  radius), the equator `equator` m over the globe's foot (WAVERLEY_FURNITURE.globeBottom), drawn in to a `neck` round the rod at the old
@@ -351,30 +348,22 @@ export function waverleyFurnitureBatches(fp:WaverleyFurniturePlan):WaverleyFurni
   for(let j=0;j<hangers;j++){const s=(j+.5)/hangers*len,c:Pt=[a[0]+u[0]*s,a[1]+u[1]*s];
    rod(overhead,[c[0],y+F.trayLip,c[1]],[c[0],underGirder,c[1]],F.trayRod,C.ole);}
  }
- // Wave 7: the risers and the second run beside each tray (after every first run, so the first runs keep their places in the batch): its underside in
- // the tray map, its outer lip in the ironwork's lip grey (the inner one faces the first tray's lip, 0.2 m off, and is left out).
+ // Wave 7: the second run beside each tray (after every first run, so the first runs keep their places in the batch): its underside in
+ // the tray map, its outer lip in the ironwork's lip grey. Pass 4 (fit-out p3 score): straight (its jog, seen from below with nothing
+ // under it, read as a floating cranked drop, wv-roof-underside 595-620 x 300-390), stopping riserIn short of each end (it covered the
+ // near abacus, wv-platform-5-west 872-902 x 200-211), and turning up at both ends in a slim light riser to the platform girder's
+ // underside over the first tray (the dark map on the old risers read as black open boxes against the roof), so both ends meet steel.
  for(const [a,b]of fp.trays){
-  const len=Math.hypot(b[0]-a[0],b[1]-a[1]),u:Pt=[(b[0]-a[0])/len,(b[1]-a[1])/len],o:Pt=[-u[1]*F.run2Offset,u[0]*F.run2Offset],y=F.trayBottom+F.run2Rise;
-  const A:Pt=[a[0]+o[0],a[1]+o[1]],m:Pt=[-u[1]*F.trayWidth/2,u[0]*F.trayWidth/2],y0=F.trayBottom;
-  // the first run's risers near its ends (pass 3: riserIn in from them, both faces, lit as the underside; the map's v up the riser)
-  const ri=Math.min(F.riserIn,len/4);
-  for(const [e0,sg]of [[a,1],[b,-1]] as [Pt,number][]){const h=(underGirder-y0)/F.trayTile,e:Pt=[e0[0]+u[0]*ri*sg,e0[1]+u[1]*ri*sg];
-   for(const f of [1,-1]){const k3=trays.normals.length;
-    trays.poly([[e[0]-m[0],y0,e[1]-m[1]],[e[0]+m[0],y0,e[1]+m[1]],[e[0]+m[0],underGirder,e[1]+m[1]],[e[0]-m[0],underGirder,e[1]-m[1]]],[[0,0],[1,0],[1,h],[0,h]],{facing:[u[0]*f,0,u[1]*f],color:C.tray});
-    for(let i=k3;i<trays.normals.length;i+=3){trays.normals[i]=0;trays.normals[i+1]=1;trays.normals[i+2]=0;}}}
-  // the run's centre line: straight, or jogging out part way (pass 2), each piece an underside quad and its outer lip
-  // pass 3 (fit-out p2 score, wv-platform-5-west 860-880 x 215-250: the run crossed the near capital's abacus): it starts and stops at
-  // the risers, riserIn in from the tray's ends, clear of the column heads
-  const out:Pt=[-u[1],u[0]],L2=len-2*ri,at=(s:number,j:number):Pt=>[A[0]+u[0]*(ri+s)+out[0]*j,A[1]+u[1]*(ri+s)+out[1]*j],line:Pt[]=len<F.run2JogMin?[at(0,0),at(L2,0)]:
-   [at(0,0),at(L2*F.run2JogAt,0),at(L2*F.run2JogAt+F.run2JogLength,F.run2Jog),at(L2,F.run2Jog)];
-  let s0=0;
-  for(let i=1;i<line.length;i++){
-   const P=line[i-1],Q=line[i],l=Math.hypot(Q[0]-P[0],Q[1]-P[1]),w:Pt=[-(Q[1]-P[1])/l*F.run2Width/2,(Q[0]-P[0])/l*F.run2Width/2],k2=trays.normals.length;
-   trays.poly([[P[0]+w[0],y,P[1]+w[1]],[Q[0]+w[0],y,Q[1]+w[1]],[Q[0]-w[0],y,Q[1]-w[1]],[P[0]-w[0],y,P[1]-w[1]]],[[0,s0/F.trayTile],[0,(s0+l)/F.trayTile],[1,(s0+l)/F.trayTile],[1,s0/F.trayTile]],{facing:[0,-1,0],color:C.tray});
-   for(let i=k2;i<trays.normals.length;i+=3){trays.normals[i]=0;trays.normals[i+1]=1;trays.normals[i+2]=0;}
-   overhead.poly([[P[0]+w[0],y,P[1]+w[1]],[Q[0]+w[0],y,Q[1]+w[1]],[Q[0]+w[0],y+F.trayLip,Q[1]+w[1]],[P[0]+w[0],y+F.trayLip,P[1]+w[1]]],undefined,{facing:[w[0],0,w[1]],color:C.trayLip});
-   s0+=l;
-  }
+  const len=Math.hypot(b[0]-a[0],b[1]-a[1]),u:Pt=[(b[0]-a[0])/len,(b[1]-a[1])/len],out:Pt=[-u[1],u[0]],y=F.trayBottom+F.run2Rise,ri=Math.min(F.riserIn,len/4),L2=len-2*ri;
+  const at=(s:number,j:number):Pt=>[a[0]+u[0]*(ri+s)+out[0]*j,a[1]+u[1]*(ri+s)+out[1]*j],P=at(0,F.run2Offset),Q=at(L2,F.run2Offset),w:Pt=[out[0]*F.run2Width/2,out[1]*F.run2Width/2],k2=trays.normals.length;
+  trays.poly([[P[0]+w[0],y,P[1]+w[1]],[Q[0]+w[0],y,Q[1]+w[1]],[Q[0]-w[0],y,Q[1]-w[1]],[P[0]-w[0],y,P[1]-w[1]]],[[0,0],[0,L2/F.trayTile],[1,L2/F.trayTile],[1,0]],{facing:[0,-1,0],color:C.tray});
+  for(let i=k2;i<trays.normals.length;i+=3){trays.normals[i]=0;trays.normals[i+1]=1;trays.normals[i+2]=0;}
+  overhead.poly([[P[0]+w[0],y,P[1]+w[1]],[Q[0]+w[0],y,Q[1]+w[1]],[Q[0]+w[0],y+F.trayLip,Q[1]+w[1]],[P[0]+w[0],y+F.trayLip,P[1]+w[1]]],undefined,{facing:[w[0],0,w[1]],color:C.trayLip});
+  // the risers: from the run's end up and in to the girder's underside over the first tray, run2Width wide, both faces, lit from above
+  for(const s of [0,L2]){const lo=at(s,F.run2Offset),hi=at(s,0),dx=u[0]*F.run2Width/2,dz=u[1]*F.run2Width/2;
+   for(const f of [1,-1]){const k3=overhead.normals.length;
+    overhead.poly([[lo[0]-dx,y+F.trayLip,lo[1]-dz],[lo[0]+dx,y+F.trayLip,lo[1]+dz],[hi[0]+dx,underGirder,hi[1]+dz],[hi[0]-dx,underGirder,hi[1]-dz]],undefined,{facing:[out[0]*f,0,out[1]*f],color:C.riser});
+    for(let i=k3;i<overhead.normals.length;i+=3){overhead.normals[i]=0;overhead.normals[i+1]=1;overhead.normals[i+2]=0;}}}
  }
  for(const o of fp.ole){
   // Wave 5: a drop tube from the gutter girder's underside, its insulator at the head, a stay to the messenger and a registration arm to
