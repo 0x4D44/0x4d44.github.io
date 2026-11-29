@@ -135,7 +135,9 @@ export function waverleyLampSpots(file: LampRoadsFile, ground: (x: number, z: nu
 }
 
 /** Wave 6: where Waverley Bridge's night lamps stand along its frame (s from the north end) and across it (t, kerbs). ASSUMED. */
-export const WAVERLEY_BRIDGE_LAMPS={pitch:24,first:6,sides:[.07,.93],at(length:number):number[]{const out:number[]=[];for(let s=this.first;s<length-4;s+=this.pitch)out.push(s);return out;}} as const;
+export const WAVERLEY_BRIDGE_LAMPS={pitch:24,first:6,sides:[.07,.93],
+ /** pool radius (m): small, kept on the deck (pass 3: the 8 m urban pool draped off the deck's edge at the north end as an orange wedge) */
+ pool:3,at(length:number):number[]{const out:number[]=[];for(let s=this.first;s<length-4;s+=this.pitch)out.push(s);return out;}} as const;
 /** Wave 6: the Waverley Bridge deck lamps. No wet-road reflection: seen edge-on from the Mound, pass 2's streak fell off the deck, down
  *  through the shade under it (the deck's wet sheen is the pools' business). */
 const WAVERLEY_BRIDGE_SPOTS=new WeakSet<LampSpot>();
@@ -226,7 +228,7 @@ export async function loadWaverleyLamps(drawn: (x: number, z: number) => number,
   // Applying its 140m road-axis run at the near junction sent a diagonal
   // reflection to the frozen view's left edge, away from its visible head.
   // The junction keeps the ordinary eye/source mirror optics instead.
-  const rows=rowSpots.length?createStreetLights(rowSpots,{...urbanLampOptions(surface),roughReflections:true,lightFog:true,softFog:true,waverleyStreetFog:true,reflectionAt:s=>!WAVERLEY_BRIDGE_SPOTS.has(s),reflectionRoad:s=>s.x<-60&&s.z>100&&(s.x>-210||Math.sin(s.yaw)>0),reflectionReach:160,reflectionTail:s=>s.x<0&&s.z>100?64:0,lowPressureSodium:true,fogHaloSpread:20,postAt:s=>!spots.includes(s),coreSize:3.2,haloSize:5.5,poolCeiling:.32}):undefined;
+  const rows=rowSpots.length?createStreetLights(rowSpots,{...urbanLampOptions(surface),roughReflections:true,lightFog:true,softFog:true,waverleyStreetFog:true,reflectionAt:s=>!WAVERLEY_BRIDGE_SPOTS.has(s),poolRadiusAt:s=>WAVERLEY_BRIDGE_SPOTS.has(s)?WAVERLEY_BRIDGE_LAMPS.pool:8,reflectionRoad:s=>s.x<-60&&s.z>100&&(s.x>-210||Math.sin(s.yaw)>0),reflectionReach:160,reflectionTail:s=>s.x<0&&s.z>100?64:0,lowPressureSodium:true,fogHaloSpread:20,postAt:s=>!spots.includes(s),coreSize:3.2,haloSize:5.5,poolCeiling:.32}):undefined;
   if(rows){rows.group.name='waverley-approach-lamps';rows.group.visible=false;layer.group.add(rows.group);}
   const streetSet = new Set(spots);
   const sources = spots.map((spot, i) => {

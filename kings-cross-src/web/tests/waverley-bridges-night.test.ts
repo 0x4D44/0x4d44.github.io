@@ -40,7 +40,11 @@ test('lamp standards stand on both kerbs of Waverley Bridge, their heads over it
   const sources=lightSourcesFor(night).filter(l=>l.id.startsWith('wv/approach/'));
   for(const p of want){const l=sources.find(l=>Math.hypot(l.pos[0]-p[0],l.pos[2]-p[1])<2.5);// the head hangs about 1.7 m out over the road from its foot
    assert.ok(l,`a lamp at ${p.map(v=>v.toFixed(1))}`);
-   const over=l!.pos[1]-wb.deck(p);assert.ok(over>6&&over<10,`its head ${over.toFixed(2)} m over the deck`);}
+   const over=l!.pos[1]-wb.deck(p);assert.ok(over>6&&over<10,`its head ${over.toFixed(2)} m over the deck`);
+   // its pool stays on the deck (pass 3: an 8 m pool draped off the north end's edge): the radius within the head's distance in from the elevation
+   const sides=[0,1].map(t=>Array.from({length:41},(_,k)=>wb.frame.at(wb.frame.length*k/40,t)));
+   const inset=Math.min(...sides.flatMap(e=>e.slice(1).map((q,i)=>{const a=e[i],dx=q[0]-a[0],dz=q[1]-a[1],u=Math.max(0,Math.min(1,((l!.pos[0]-a[0])*dx+(l!.pos[2]-a[1])*dz)/(dx*dx+dz*dz)));return Math.hypot(l!.pos[0]-a[0]-u*dx,l!.pos[2]-a[1]-u*dz);})));
+   assert.ok(WAVERLEY_BRIDGE_LAMPS.pool<=inset,`a ${WAVERLEY_BRIDGE_LAMPS.pool} m pool from a head ${inset.toFixed(2)} m in from the edge`);}
   // no wet-road streak from these heads (pass 2: seen edge-on from the Mound it fell off the deck, through the shade under it)
   let heads=0;
   night.traverse(o=>{if(o.name!=='street-lamp-reflections')return;const h=(o as THREE.Mesh).geometry.getAttribute('reflectionHead');
