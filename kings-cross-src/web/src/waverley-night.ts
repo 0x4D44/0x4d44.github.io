@@ -9,11 +9,13 @@ import { NORTH_BRIDGE, WAVERLEY_BRIDGE_LAMPS, WAVERLEY_BRIDGE_SHADE, WAVERLEY_RE
 /** Wave 6: the warm patch each Waverley Bridge deck lamp lays on the parapet's outward face at night (ASSUMED). */
 // wave 10 (F4 night, frontage baseline 9ae434f3: from the Mound the deck edge read a flat grey-lavender wash, no lamp pools, y 425-470):
 // gain 0.06 -> 0.12 and reach 4 -> 5 m, still amber and still nothing between the lamps (ASSUMED, tuned from captures)
+// `innerReach`: the deck-side faces stand under the lamp heads, so their pool spreads wider (6 m); `moon`: inside a pool the moon and sky
+// light on the stone falls by up to this share, so the core reads lamp-amber rather than amber over lavender (pink).
 // wave 11 (F4 night, frontage baseline 50760dd3: from the Mound the patches merged into a pale pinkish band, x 600-1000, y 430-455, not
 // discrete pools; wv-waverley-bridge-east's foreground parapet had none): reach 5 -> 3.2 m, gain 0.12 -> 0.16 and a more amber tone, so each
 // pool is a tighter warm core; and the parapet's deck-side faces, `inner` m over the deck at the lamp (from just over the deck to the
 // coping), take the same pool (ASSUMED, tuned from captures). Night program only.
-export const WAVERLEY_BRIDGE_PARAPET = { reach: 3.2, gain: 0.16, colour: [1.0, 0.5, 0.15], inner: [-0.05, 1.0] } as const;// p1 fix pass 2: br6 patches peaked at 127,109,108 (base 51,62,85), too bright and pink
+export const WAVERLEY_BRIDGE_PARAPET = { reach: 3.2, gain: 0.16, colour: [1.0, 0.5, 0.15], inner: [-0.05, 1.0], innerReach: 6, moon: 0.5 } as const;// p1 fix pass 2: br6 patches peaked at 127,109,108 (base 51,62,85), too bright and pink
 import { WAVERLEY_STATION_TEXTURES } from './waverley-station-textures.ts';
 import { WAVERLEY_W7_IRON_NIGHT ,WAVERLEY_W8_GUIDE_MESH} from './waverley-station-structure.ts';
 import { bookingHallFrame, bookingHallLamps, bookingHallPendants, WAVERLEY_HALL } from './waverley-booking-hall.ts';
@@ -962,17 +964,24 @@ if (vNorthBridgeDeck > 0.0 && uStationLampLevel > 0.0) {
 // lit warm in patches round its deck lamps (WAVERLEY_BRIDGE_LAMPS), nothing between them (p1 score: an even 0.09 wash read mauve-pink
 // at about 3x BASE). Gain, 5 m reach and tone ASSUMED. Night program only: the day bytes stay main's.
 // Wave 11: the deck-side faces of the parapet (no extra sun) take the pool too, inside the parapet's height band at each lamp.
-// Each pool ends where it falls under 1 % of its core (about 2.1 reaches), so no face beyond takes any trace.
+// Each pool ends where it falls under 1 % of its core (about 2.1 reaches; the deck-side one 3 %, 1.9 reaches), so no face beyond takes any trace.
+float wbPoolLit = 0.0;
 if (uStationLampLevel > 0.0) {
   float wbOut = step(0.25,vBridgeSun);
-  float wbPool = 0.0;${wbLamps.map(([x,z],i)=>`\n  vec2 wbLamp${i} = vStationLampWorld.xz-vec2(${x.toFixed(2)},${z.toFixed(2)}); wbPool += max(0.0,exp(-dot(wbLamp${i},wbLamp${i})/${(WAVERLEY_BRIDGE_PARAPET.reach**2).toFixed(1)})-0.01)*max(wbOut,(1.0-step(0.001,vBridgeSun))*${wbInner(i)});`).join('')}
+  float wbPool = 0.0;${wbLamps.map(([x,z],i)=>`\n  vec2 wbLamp${i} = vStationLampWorld.xz-vec2(${x.toFixed(2)},${z.toFixed(2)}); wbPool += max(0.0,exp(-dot(wbLamp${i},wbLamp${i})/${(WAVERLEY_BRIDGE_PARAPET.reach**2).toFixed(1)})-0.01)*wbOut+max(0.0,exp(-dot(wbLamp${i},wbLamp${i})/${(WAVERLEY_BRIDGE_PARAPET.innerReach**2).toFixed(1)})-0.03)*(1.0-step(0.001,vBridgeSun))*${wbInner(i)};`).join('')}
   totalEmissiveRadiance += uStationLampLevel*vec3(${WAVERLEY_BRIDGE_PARAPET.colour.join(',')})*diffuseColor.rgb*${WAVERLEY_BRIDGE_PARAPET.gain.toFixed(3)}*min(wbPool,1.0);
+  wbPoolLit = uStationLampLevel*min(wbPool,1.0);
 }
 // waverley-bridge-parapet-end` : ''}`,false,{
       declaration:'attribute float northBridgeDeck;',
       get varying() {return 'varying float vNorthBridgeDeck;'+(hasNight() ? '\nvarying vec2 vBalmoralTrimUv;' : '');},
       get assignment() {return 'vNorthBridgeDeck = northBridgeDeck;'+(hasNight() ? '\nvBalmoralTrimUv = uv;' : '');},
-    },{diffuse:(towerPaint ? towerDiffuse : '')+(corners ? `
+    },{diffuse:(towerPaint ? towerDiffuse : '')+(wbLamps.length ? `
+// waverley-bridge-parapet-moon-begin
+// wave 11: inside a Waverley Bridge lamp pool the moon and sky light on the stone falls (WAVERLEY_BRIDGE_PARAPET.moon)
+reflectedLight.directDiffuse *= 1.0-${WAVERLEY_BRIDGE_PARAPET.moon.toFixed(2)}*wbPoolLit;
+reflectedLight.indirectDiffuse *= 1.0-${WAVERLEY_BRIDGE_PARAPET.moon.toFixed(2)}*wbPoolLit;
+// waverley-bridge-parapet-moon-end` : '')+(corners ? `
 // balmoral-west-dome-diffuse-begin
 // the night fill on the west dome's lead taken to its own luminance: grey, not navy (wave 5)
 reflectedLight.directDiffuse = mix(reflectedLight.directDiffuse,vec3(dot(reflectedLight.directDiffuse,vec3(0.2126,0.7152,0.0722))),westDome);

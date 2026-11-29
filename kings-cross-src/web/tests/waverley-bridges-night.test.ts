@@ -58,8 +58,14 @@ test('wave 11 (F4 night): each pool is a tight warm core, and the parapet\'s dec
  assert.ok(inner[0]!>.05&&inner[1]!<.7*inner[0]!&&inner[2]!<.4*inner[0]!,`a warm pool on the deck-side face ${inner.map(v=>v.toFixed(3))}`);
  assert.deepEqual(wash(0,-.5),[0,0,0],'nothing under the deck');assert.deepEqual(wash(0,1.4),[0,0,0],'nothing over the coping');
  assert.deepEqual(wash(.19,.5),[0,0,0],'not the girder\'s leaned faces');
- // a tight core: 4 m along the bridge from the lamp under a third of the core (wave 10's 5 m reach left about 0.53 there)
- const off=wb.frame.at(s0+4,t);assert.ok(wash(0,.5,off)[0]!<inner[0]!/3,`4 m off ${wash(0,.5,off)[0]!.toFixed(4)} against ${inner[0]!.toFixed(4)}`);
+ // the outward face's pool a tight core: 4 m along the bridge from the lamp under a third of the core (wave 10's 5 m reach left about
+ // 0.53 there); the deck-side face's, under the lamp heads, wider (two fifths or more at 4 m) but nothing half way to the next lamp
+ const out=wash(.3,.5),off=wb.frame.at(s0+4,t);
+ assert.ok(wash(.3,.5,off)[0]!<out[0]!/3,`4 m off ${wash(.3,.5,off)[0]!.toFixed(4)} against ${out[0]!.toFixed(4)}`);
+ assert.ok(wash(0,.5,off)[0]!>.4*inner[0]!,'the deck-side pool reaches 4 m');
+ assert.deepEqual(wash(0,.5,wb.frame.at(s0+WAVERLEY_BRIDGE_LAMPS.pitch/2,t)),[0,0,0],'nothing between lamps');
+ // inside a pool the moon and sky light on the stone falls, after dark only
+ assert.match(s.fragmentShader,/waverley-bridge-parapet-moon-begin[\s\S]*reflectedLight\.indirectDiffuse \*= 1\.0-0\.50\*wbPoolLit/);
 });
 
 test('lamp standards stand on both kerbs of Waverley Bridge, their heads over its deck',async()=>{
