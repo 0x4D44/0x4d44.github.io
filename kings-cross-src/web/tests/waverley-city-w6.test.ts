@@ -32,8 +32,12 @@ test('W6 C3: a massed crown within CLOSE_CROWN.reach of a viewing place is drawn
  // W11 re-pin (deliberate, still exact): Calton Hill's hanging wood inside CALTON_CLUMPS.box also wears the lobed crown (the d2 face's
  // near crowns read as lozenges), so it is counted here too
  const calton=(t:{x:number;z:number;hanging?:true})=>!!t.hanging&&(G as unknown as {caltonClump(x:number,z:number):number|undefined}).caltonClump(t.x,t.z)!==undefined;
- assert.equal(lobed.length,trees.filter(t=>!t.garden&&(t.kind==='tree'||close.includes(t)||calton(t))).length);
- assert.equal(instances('waverley-garden-crowns').length,trees.filter(t=>t.garden).length);
+ // W12 re-pin (deliberate, still exact): a conifer of either draw moved to its own tiered cone, waverley-conifer-crowns (the landing
+ // scorer read its clumps as a stack of balls), so each count here is its draw's plus its conifers
+ const cones=instances('waverley-conifer-crowns'),at=(t:{x:number;z:number})=>cones.some(c=>Math.abs(c.x-t.x)<1e-3&&Math.abs(c.z-t.z)<1e-3);
+ const gardenCones=trees.filter(t=>t.garden&&at(t)).length;
+ assert.equal(lobed.length+cones.length-gardenCones,trees.filter(t=>!t.garden&&(t.kind==='tree'||close.includes(t)||calton(t))).length);
+ assert.equal(instances('waverley-garden-crowns').length+gardenCones,trees.filter(t=>t.garden).length);
  // none of the coarse crowns stands that close (a crown's centre is over its tree)
  assert.ok(!coarse.some(c=>outlookDist(c.x,c.z)<reach-.5),'a coarse crown at a viewing place');
 });

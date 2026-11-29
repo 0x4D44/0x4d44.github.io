@@ -39,12 +39,15 @@ test('a mapped crown is three lobes inside the unit sphere: a lumpy outline, not
  // a clump; crownGeometry above is still the lobed crown (the bridge gardens' draw)
  assert.equal(crowns.geometry.getAttribute('position').count,Trees.LEAF_SPRITES.tree*4);
  // non-uniform: most crowns are wider one way than the other, and some lean
+ // W12 re-pin (deliberate, same bounds): the conifers left this draw for their own tiered cone (waverley-conifer-crowns), so the
+ // mapped crowns are counted over both draws (the gardens' conifers come with them); a mirrored conifer's scale is read by size
+ const cones=scene.parts.buildings.getObjectByName('waverley-conifer-crowns') as THREE.InstancedMesh,all=[crowns,cones],n=crowns.count+cones.count;
  const m=new THREE.Matrix4(),s=new THREE.Vector3(),q=new THREE.Quaternion(),v=new THREE.Vector3();let oval=0,lean=0;
- for(let i=0;i<crowns.count;i++){crowns.getMatrixAt(i,m);m.decompose(v,q,s);if(Math.abs(s.x-s.z)>.03*Math.max(s.x,s.z))oval++;if(Math.abs(new THREE.Euler().setFromQuaternion(q,'YXZ').x)>.03)lean++;}
- assert.ok(oval>crowns.count*.6&&lean>crowns.count*.3,`${oval} oval, ${lean} leaning of ${crowns.count}`);
+ for(const c of all)for(let i=0;i<c.count;i++){c.getMatrixAt(i,m);m.decompose(v,q,s);s.set(Math.abs(s.x),s.y,s.z);if(Math.abs(s.x-s.z)>.03*Math.max(s.x,s.z))oval++;if(Math.abs(new THREE.Euler().setFromQuaternion(q,'YXZ').x)>.03)lean++;}
+ assert.ok(oval>n*.6&&lean>n*.3,`${oval} oval, ${lean} leaning of ${n}`);
  // round 1 score: some tall narrow crowns (birch, poplar) among the round ones
- let tall=0;for(let i=0;i<crowns.count;i++){crowns.getMatrixAt(i,m);m.decompose(v,q,s);if(s.y/Math.max(s.x,s.z)>2)tall++;}
- assert.ok(tall>crowns.count*.08&&tall<crowns.count*.35,`${tall} tall narrow crowns of ${crowns.count}`);
+ let tall=0;for(const c of all)for(let i=0;i<c.count;i++){c.getMatrixAt(i,m);m.decompose(v,q,s);if(s.y/Math.max(Math.abs(s.x),s.z)>2)tall++;}
+ assert.ok(tall>n*.08&&tall<n*.35,`${tall} tall narrow crowns of ${n}`);
 });
 
 test('the leaves are a mixed palette: fresh, mid, dark, olive, blue-green and the odd copper beech, in their shares',()=>{
