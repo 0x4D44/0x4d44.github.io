@@ -248,6 +248,12 @@ const ROOF_AIR_RECEIVERS = [
  *  (wave 3: the wash ended at a hard line, y 465-480 in wv-castle-from-princes-st, where an 18 m height ramp met the 8 m precinct edge;
  *  both ramps now run the whole face, and the light is warmer, after the Castle's sodium-amber floodlighting). The rock and the ground
  *  under it take `rock` of the walls' gain (round 2: the taller crag faces lit as pale flats). */
+/** The steps wall's pools (the GLSL in the steps-wall patch, stepsPoolGain mirrors it): a gaussian across, `spread[0] + spread[1]` per unit
+ *  of depth wide, falling as exp(-depth/fall) over a floor. Wave 5: the spread was 0.45 + 0.35 per unit and the floor 0.10, so the
+ *  fascia downlights' pools (every 1.33 m) merged into one vertical gradient; now they stay apart with darker gaps (ASSUMED). */
+export const STEPS_POOL = {spread:[.3,.12], floor:.06, peak:1.6, fall:3.2} as const;
+export const stepsPoolGain = (along:number, depth:number) => {const drop=Math.max(0,depth-.3),w=STEPS_POOL.spread[0]+STEPS_POOL.spread[1]*drop,a=(((along-2)/4+.5)%1+1)%1*4-2;
+ return STEPS_POOL.floor+STEPS_POOL.peak*Math.exp(-a*a/(w*w))*Math.exp(-drop/STEPS_POOL.fall);};
 export const CASTLE_NIGHT = {colour:[1.0,0.72,0.42], gain:3.3, top:.5, fallFrom:50, fallTo:100, rockFrom:6, rockTo:60, northFrom:215, northTo:290, rock:.6} as const;
 /** Calton Hill's floodlit monuments (round 7): the Nelson Monument (its OSM base, x 479.9..496.4, z -282.0..-265.7, MEASURED off
  *  waverley-scene.json) and the National Monument's columns (x 531.8..542.4, z -331.7..-301.3), each lit from its foot (ground about
@@ -473,9 +479,9 @@ diffuseColor.a = mix(diffuseColor.a,${WAVERLEY_UNDERSIDE_NIGHT_OPACITY},uStation
 // steps-wall-pools-begin
 float poolAlong = (fract((vStepsPool.x-2.0)/4.0+0.5)-0.5)*4.0;
 float poolDrop = max(0.0,vStepsPool.y-0.3);
-float poolSpread = 0.45+0.35*poolDrop;
+float poolSpread = ${glsl(STEPS_POOL.spread[0])}+${glsl(STEPS_POOL.spread[1])}*poolDrop;
 totalEmissiveRadiance += uStationLampLevel*diffuseColor.rgb*vec3(1.0,0.74,0.46)
-  *(0.10+1.6*exp(-poolAlong*poolAlong/(poolSpread*poolSpread))*exp(-poolDrop/3.2));
+  *(${glsl(STEPS_POOL.floor)}+${glsl(STEPS_POOL.peak)}*exp(-poolAlong*poolAlong/(poolSpread*poolSpread))*exp(-poolDrop/${glsl(STEPS_POOL.fall)}));
 // steps-wall-pools-end`,true,{declaration:'attribute vec2 stepsPool;',varying:'varying vec2 vStepsPool;',assignment:'vStepsPool = stepsPool;'});
   // The concourse shopfronts (waverley-station-block.ts): only their glass, the one trim colour bluer than green, is lit from within.
   const shops = scene.getObjectByName('waverley-concourse-units');

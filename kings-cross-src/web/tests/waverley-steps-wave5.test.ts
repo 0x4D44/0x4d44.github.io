@@ -69,3 +69,21 @@ test('wave 5 steps: the trees stand on stone bases; the east wall has a coping a
  assert.ok(lin.coping>=20,`${lin.coping?.toFixed(1)} m of coping`);assert.equal(lin.signs,lin.shopfronts);
  assert.ok(where('waverley-frontage-structure',[STEPS_COLOURS.signPanel]).length>=4*lin.shopfronts);
 });
+
+test('wave 5 steps, scorer pass 1: discrete downlight pools on the near wall at night, a pedestal under every newel, a red and a green indicator in view',async()=>{
+ const {stepsPoolGain,STEPS_POOL}=await import('../src/waverley-night.ts');
+ // the entrance storey's downlights: pool x = 3 s, depth (F0 - y) * 4 + 1.9 (waverley-frontage-steps.ts); a pool at x 2, the gap at x 4
+ const depth=(below:number)=>below*4+1.9,peak0=stepsPoolGain(2,depth(0));
+ assert.ok(stepsPoolGain(2,depth(1.2))<=peak0/3,'a pool fades to a third within 1.2 m under the fascia');
+ for(const below of [0,.4,.8,1.2])assert.ok(stepsPoolGain(4,depth(below))<=.35*stepsPoolGain(2,depth(below)),`a dark gap between pools ${below} m down`);
+ // down the run (pools every 4 m, depth in metres under the eave) the gaps hold too, 3 m down
+ assert.ok(stepsPoolGain(4,3)<=.5*stepsPoolGain(2,3),'run pools stay apart');
+ assert.ok(STEPS_POOL.floor>0);
+ const st=steps(),flights=st.flights as {s0:number;y0:number}[],f=st.frame;
+ assert.equal(st.escalator.indicators,2*flights.length);
+ // a newel-steel pedestal stands on the floor under each of the three newels at every head (the newels sit 0.45 m back from the flight)
+ const ped=where('waverley-frontage-structure',[STEPS_COLOURS.newel]);
+ for(const fl of flights){const feet=new Set<number>();
+  for(const t of [.32,.5,.68]){const p=f.at(fl.s0-.45,t);if(ped.some(v=>Math.abs(v.y-fl.y0)<1e-3&&Math.hypot(v.x-p[0],v.z-p[1])<.35))feet.add(t);}
+  assert.equal(feet.size,3,`pedestals at s ${fl.s0.toFixed(1)}: ${[...feet]}`);}
+});

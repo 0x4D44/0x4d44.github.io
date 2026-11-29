@@ -289,13 +289,16 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
     paint.poly([[a[0]-sd[0]*.03,a[1],a[2]-sd[2]*.03],[b[0]-sd[0]*.03,b[1],b[2]-sd[2]*.03],[b[0]+sd[0]*.03,b[1],b[2]+sd[2]*.03],[a[0]+sd[0]*.03,a[1],a[2]+sd[2]*.03]],undefined,{facing:out,color:C(STEPS_COLOURS.newel)});}
    const rail=(k:number)=>arc(k,R+.02);for(let k=0;k<3;k++){const e=(a:V3,b:V3):V3=>[a[0]+(a[0]-b[0])*.25,a[1]+(a[1]-b[1])*.25,a[2]+(a[2]-b[2])*.25];
     const p=rail(k),q=rail(Math.min(k+1,2.65));tube(paint,k?e(p,q):p,e(q,p),.035,8,C(STEPS_COLOURS.handrail));}
-   // wave 5 (R-wv1-d2): at each outer newel's foot a stainless plinth carrying the unit's indicator, green on the down unit's way in and
-   // red on the up unit's head (ASSUMED: the west unit runs down), facing up the steps
-   const outer=t<.4?-1:t>.6?1:0;
-   // (pass 1: a 0.4 m plinth in the pale steel read as a white post in front of the eye; now 0.24 m in the newel's mid stainless)
-   if(outer){const c:V3=[hb[0]-dd[0]*.02,fl.y0+.12,hb[1]-dd[2]*.02];obox(paint,c,dd,up,sd,[.05,.12,.045],C(STEPS_COLOURS.newel));
-    // the indicator goes in the wall's mesh, so the night lights it (its pool set whole below)
-    const i0=wallBatch.count;obox(wallBatch,[c[0]-dd[0]*.054,fl.y0+.16,c[2]-dd[2]*.054],dd,up,sd,[.006,.03,.03],C(outer<0?STEPS_COLOURS.lampGo:STEPS_COLOURS.lampStop));indicatorVerts.push([i0,wallBatch.count]);lamps2++;}
+   // wave 5 (R-wv1-d2): under each newel a stainless pedestal from the floor to the newel's foot, flush with the newel's end and running
+   // on to the glass, so the balustrade's end reaches the floor; on its end face the unit's indicator, green on the west unit (the
+   // outer newel, way in) and red on the east unit (the middle newel, which faces the head-landing eye; the east unit's outer newel is
+   // out of its view) (ASSUMED: the west unit runs down). Pass 1 of the wave stood a lone plinth in front of the newel, only green seen
+   const outer=t<.4?-1:t>.6?1:0,lampCol=outer<0?STEPS_COLOURS.lampGo:outer===0?STEPS_COLOURS.lampStop:null;
+   {const e:V3=[hb[0]-dd[0]*R,0,hb[1]-dd[2]*R],L=Math.hypot(h0[0]-e[0],h0[1]-e[2]),ph=cy-R+.02-fl.y0;
+    obox(paint,[(e[0]+h0[0])/2,fl.y0+ph/2,(e[2]+h0[1])/2],dd,up,sd,[L/2,ph/2,.045],C(STEPS_COLOURS.newel));
+    if(lampCol!==null){const i0=wallBatch.count;
+     // the indicator goes in the wall's mesh, so the night lights it (its pool set whole below)
+     obox(wallBatch,[e[0]-dd[0]*.006,fl.y0+.3,e[2]-dd[2]*.006],dd,up,sd,[.006,.035,.035],C(lampCol));indicatorVerts.push([i0,wallBatch.count]);lamps2++;}}
    // and on the stair's side of an outer balustrade, stainless posts every 1.2 m carrying a stainless handrail 0.9 m over the stair's
    // pitch line (R-wv1-d2: the glass balustrades beside the stairs have steel posts and rails; ASSUMED spacing)
    if(outer){const tt=t+outer*.012,pl=(s:number)=>fl.y0+(fl.y1-fl.y0)*(s-fl.s0)/(fl.s1-fl.s0),steel=C(STEPS_COLOURS.steel);
