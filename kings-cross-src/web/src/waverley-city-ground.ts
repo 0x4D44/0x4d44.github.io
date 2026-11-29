@@ -605,8 +605,10 @@ export function buildWaverleyCityGround(ground:Terrain,footprints:Footprints,LAN
 export interface GroundCover {t:readonly [Pt,Pt,Pt];clear:(x:number,z:number,y:number)=>boolean}
 /** MEASURED margins (m): the drape over the drawn terrain, where it hides it (its least gap over the hidden facets is 0.058 m, and the
  *  terrain's own polygon offset pushes it back further); and the area tolerance of a full cover (the covers' clipped areas must sum to
- *  the facet's to this share, over by no more than `over`, so a gap or an overlap between covers keeps the facet). */
-export const DRAPE_HIDES={terrain:.05,under:1e-6,over:1e-4} as const;
+ *  the facet's to this share, over by no more than `over`, so a gap or an overlap between covers keeps the facet); and `open`, the band
+ *  (m, plan) along the drape's open edges where it hides nothing (drapeCovers): a ray 0.35 m under the drape's edge at the frozen views'
+ *  lowest grazing slope (about 1 in 30, wv-waverley-bridge-mound) runs some 10 m on before it meets the terrain. */
+export const DRAPE_HIDES={terrain:.05,under:1e-6,over:1e-4,open:32} as const;
 const cross2=(a:Pt,b:Pt,c:Pt)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
 const ccw3=(q:[Pt,Pt,Pt]):[Pt,Pt,Pt]=>cross2(q[0],q[1],q[2])<0?[q[0],q[2],q[1]]:q;
 function clipTo(poly:Pt[],t:readonly [Pt,Pt,Pt]):Pt[]{
@@ -635,10 +637,20 @@ export function dropCovered(g:THREE.BufferGeometry,covers:readonly GroundCover[]
  if(n)g.setIndex(keep);
  return n;
 }
-/** The drape's facets as covers of the terrain under it: a point is hidden where the drape stands DRAPE_HIDES.terrain m over it. */
-export function drapeCovers(drape:THREE.BufferGeometry):GroundCover[]{
+/** The drape's facets as covers of the terrain under it: a point is hidden where the drape stands DRAPE_HIDES.terrain m over it. A facet
+ *  within `open` m (plan) of the drape's open edge (an edge of one facet only: the railway bed's, the steps' cut, the extent's) covers
+ *  nothing: a low eye looks in under that edge, through the drape's lift, and on along the terrain under it (own capture, wv-waverley-
+ *  bridge-mound: sky through the slit once the terrain under it was gone). */
+export function drapeCovers(drape:THREE.BufferGeometry,open=0):GroundCover[]{
  const P=drape.getAttribute('position').array,I=drape.index!.array,out:GroundCover[]=[];
+ const C=Math.max(1,open),near=new Map<string,Pt[]>();
+ if(open>0){const edges=new Map<string,number>();
+  for(let i=0;i<I.length;i+=3)for(let k=0;k<3;k++){const a=I[i+k],b=I[i+(k+1)%3],key=a<b?`${a},${b}`:`${b},${a}`;edges.set(key,(edges.get(key)??0)+1);}
+  for(const [key,n]of edges){if(n!==1)continue;const [a,b]=key.split(',').map(Number),ax=P[a*3],az=P[a*3+2],bx=P[b*3],bz=P[b*3+2],m=Math.max(1,Math.ceil(Math.hypot(bx-ax,bz-az)));
+   for(let j=0;j<=m;j++){const q:Pt=[ax+(bx-ax)*j/m,az+(bz-az)*j/m],k=`${Math.floor(q[0]/C)},${Math.floor(q[1]/C)}`;let l=near.get(k);if(!l)near.set(k,l=[]);l.push(q);}}}
+ const nearOpen=(p:Pt)=>{const cx=Math.floor(p[0]/C),cz=Math.floor(p[1]/C);for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++)for(const q of near.get(`${cx+dx},${cz+dz}`)??[])if(Math.hypot(q[0]-p[0],q[1]-p[1])<open)return true;return false;};
  for(let i=0;i<I.length;i+=3){const v=[I[i],I[i+1],I[i+2]],t=v.map(k=>[P[k*3],P[k*3+2]] as Pt) as [Pt,Pt,Pt],D=cross2(t[0],t[1],t[2]);if(Math.abs(D)<1e-12)continue;
+  if(open>0&&[...t,[(t[0][0]+t[1][0]+t[2][0])/3,(t[0][1]+t[1][1]+t[2][1])/3] as Pt].some(nearOpen))continue;
   out.push({t,clear:(x,z,y)=>{const u=cross2([x,z],t[1],t[2])/D,w=cross2(t[0],[x,z],t[2])/D;return u*P[v[0]*3+1]+w*P[v[1]*3+1]+(1-u-w)*P[v[2]*3+1]-y>=DRAPE_HIDES.terrain;}});}
  return out;
 }

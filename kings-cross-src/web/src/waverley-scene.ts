@@ -24,7 +24,7 @@ import {buildWaverleyStation,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_STATION_ROOF_ID,WAVE
 import {buildWaverleyFrontage,waverleyFrontageStepsPlan,WAVERLEY_FRONTAGE_OMIT_IDS} from './waverley-frontage.ts';
 import {stepsCutting} from './waverley-frontage-steps.ts';
 import {buildWaverleyCity,buildWaverleyCityLandmarks,WAVERLEY_CITY_OMIT_IDS,castleAir,blockCovers} from './waverley-city.ts';
-import {dropCovered,drapeCovers} from './waverley-city-ground.ts';
+import {dropCovered,drapeCovers,DRAPE_HIDES} from './waverley-city-ground.ts';
 import {addWaverleyLights} from './station-weather.ts';
 import {buildWaverleyBackdrop} from './waverley-backdrop.ts';
 import type {Extent} from '../../core/terrain.ts';
@@ -159,7 +159,7 @@ export function buildWaverleyScene(options:WaverleyOptions={}):WaverleyScene {
  const backdrop=landmarks?buildWaverleyBackdrop(ground):undefined;if(backdrop)terrain.add(backdrop.group);
  // W13 budget (dropCovered): the terrain the drape hides, then the drape the drawn city blocks shut in, are left out (no pixel changes)
  const drape=cityLandmarks?.group.getObjectByName('waverley-ground-cover') as THREE.Mesh|undefined;
- if(cityLandmarks&&drape){stats.triangles-=dropCovered(tg,drapeCovers(drape.geometry));cityLandmarks.stats.triangles-=dropCovered(drape.geometry,blockCovers(data,ground,city.buildingIds));}
+ if(cityLandmarks&&drape){stats.triangles-=dropCovered(tg,drapeCovers(drape.geometry,DRAPE_HIDES.open));cityLandmarks.stats.triangles-=dropCovered(drape.geometry,blockCovers(data,ground,city.buildingIds));}
  const elements=[station,city,frontage,cityLandmarks,backdrop].filter(e=>e!==undefined);
  for(const e of [city,frontage,cityLandmarks])if(e)parts.buildings.add(e.group);
  for(const e of elements){stats.triangles+=e.stats.triangles;stats.drawCalls+=e.stats.drawCalls;}
