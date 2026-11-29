@@ -238,7 +238,10 @@ export async function loadWaverleyLamps(drawn: (x: number, z: number) => number,
       { tags, spectrum: promoted ? 'lps' : undefined, throwM: princes ? 3.2 : undefined, spreadM: princes ? 3.2 : undefined });
   });
   rowSpots.forEach((spot, i) => {
-    if (!streetSet.has(spot)) sources.push(roadLight('wv', `wv/approach/${i}`, spot, headOf(spot), { spectrum: 'lps', tags: ['road', 'approach'] }));
+    // p1 score fix: the Waverley Bridge lamps lit the bridge's whole west parapet an even mauve-pink through the light field (10,000 lm,
+    // 20 m facade reach); a dimmer, tighter fitting (ASSUMED: 3,000 lm, 6 m throw and spread) leaves warm patches by each standard
+    if (WAVERLEY_BRIDGE_SPOTS.has(spot)) sources.push(roadLight('wv', `wv/approach/${i}`, spot, headOf(spot), { spectrum: 'lps', tags: ['road', 'approach', 'waverley-bridge'], ...WAVERLEY_BRIDGE_LAMPS.light }));
+    else if (!streetSet.has(spot)) sources.push(roadLight('wv', `wv/approach/${i}`, spot, headOf(spot), { spectrum: 'lps', tags: ['road', 'approach'] }));
   });
   const unregister = surfaceRoot && registerLights(surfaceRoot, sources);
   return {...layer,

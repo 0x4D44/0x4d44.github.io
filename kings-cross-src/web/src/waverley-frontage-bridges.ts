@@ -228,7 +228,9 @@ function bridgeColumn(b:Batch,x:number,z:number,bottom:number,top:number,ax:V3,a
  */
 /** Wave 6: where Waverley Bridge's night lamps stand along its frame (s from the north end) and across it (t, kerbs) (ASSUMED); drawn by
  *  waverley-lamps.ts, and the parapet's night wash pools round them (waverley-night.ts). */
-export const WAVERLEY_BRIDGE_LAMPS={pitch:24,first:6,sides:[.07,.93],at(length:number):number[]{const out:number[]=[];for(let s=this.first;s<length-4;s+=this.pitch)out.push(s);return out;}} as const;
+export const WAVERLEY_BRIDGE_LAMPS={pitch:24,first:6,sides:[.07,.93],
+ /** their light-field fitting (waverley-lamps.ts): dim and tight, so the parapet takes patches, not an even wash (ASSUMED) */
+ light:{lumens:3000,throwM:6,spreadM:6},at(length:number):number[]{const out:number[]=[];for(let s=this.first;s<length-4;s+=this.pitch)out.push(s);return out;}} as const;
 export const WAVERLEY_BRIDGE_SHADE={inset:.15,opacity:.82,step:3,below:.3,
  /** p1 score fix: the veil fades in over `feather` m from each end of the bridge (a hard end split a lit hut in the Mound view, ASSUMED) */
  feather:4,
