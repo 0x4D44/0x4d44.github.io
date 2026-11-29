@@ -124,7 +124,7 @@ export const WAVERLEY_STRUCTURE={
   *  gutter trough (troughWidth wide, just proud of the girder's top chord, troughDepth deep, its top troughTop) over every gutter girder,
   *  in a mid grey, so each furrow reads from below as a continuous gutter line (the wave-5 scorer: R-wv1-b, b3 show the gutter lines
   *  pale from below; a wider near-black trough read as planks). */
- infillWidth:.08,infillDepth:.25,infillGap:.08,purlinStep:.075,troughWidth:.34,troughDepth:.3,troughTop:7.94,
+ infillWidth:.08,infillDepth:.25,infillGap:.08,purlinStep:.075,troughWidth:.34,troughDepth:.2,troughTop:7.94,
  /** Wave 5, S3 (`detail`): a ramp off each platform end where the running lines carry on past it (R-wv2-b from the Mound; R-wv1-b: the
   *  platform runs down to track level at its end), falling 1 in rampGrade from the deck to the ground (ASSUMED at the Railway Group
   *  Standard's steepest platform-end ramp; no Waverley drawing). A ramp is built only where a running line passes within rampRails of
@@ -495,15 +495,16 @@ export function waverleyPlatformRamps(frames:readonly Frame[],tracks:readonly Tr
   out.push([e.a,e.b,b2,a2]);
  }
  // Two halves of one island meet at a shared top corner: both take one foot there, L out along their mean direction (closing the seam).
- for(let i=0;i<out.length;i++)for(let j=0;j<out.length;j++){
-  const r=out[i],q=out[j];if(i===j||Math.hypot(r[1][0]-q[0][0],r[1][1]-q[0][1])>.05)continue;
-  const c=r[1],d1:Pt=[r[2][0]-c[0],r[2][1]-c[1]],d2:Pt=[q[3][0]-q[0][0],q[3][1]-q[0][1]],m:Pt=[d1[0]+d2[0],d1[1]+d2[1]],l=Math.hypot(...m)||1;
-  r[2]=q[3]=[c[0]+m[0]/l*L,c[1]+m[1]/l*L];
+ // (Neighbouring polygons may wind either way, so any top corner of one may meet either of the other's; corner k's foot is 3 - k.)
+ for(let i=0;i<out.length;i++)for(let j=i+1;j<out.length;j++)for(const k of [0,1] as const)for(const n of [0,1] as const){
+  const r=out[i],q=out[j];if(Math.hypot(r[k][0]-q[n][0],r[k][1]-q[n][1])>.05)continue;
+  const c=r[k],fr=r[3-k],fq=q[3-n],m:Pt=[fr[0]-c[0]+fq[0]-q[n][0],fr[1]-c[1]+fq[1]-q[n][1]],l=Math.hypot(...m)||1,f:Pt=[c[0]+m[0]/l*L,c[1]+m[1]/l*L];
+  r[3-k]=f;q[3-n]=f;
  }
  return out;
 }
 /** Is a ramp's corner k (0 = a, 1 = b) shared with another ramp's top corner (the seam between two halves of an island)? */
-const seamCorner=(ramps:readonly [Pt,Pt,Pt,Pt][],r:[Pt,Pt,Pt,Pt],k:0|1):boolean=>ramps.some(q=>q!==r&&Math.hypot(q[1-k][0]-r[k][0],q[1-k][1]-r[k][1])<=.05);
+const seamCorner=(ramps:readonly [Pt,Pt,Pt,Pt][],r:[Pt,Pt,Pt,Pt],k:0|1):boolean=>ramps.some(q=>q!==r&&[q[0],q[1]].some(c=>Math.hypot(c[0]-r[k][0],c[1]-r[k][1])<=.05));
 /** `detail` (wave 4, Waverley only): the denser secondary steel, gilt capitals with volutes, ornamented pedestals and the set-back platform
  *  wall (WAVERLEY_STRUCTURE plateLeg..faceSet). Perth builds on this function without it. */
 export function waverleyStructureBatches(plan:WaverleyStationPlan,{detail=false}:{detail?:boolean}={}):WaverleyStructureBatches{
@@ -558,11 +559,12 @@ export function waverleyStructureBatches(plan:WaverleyStationPlan,{detail=false}
    }
   }
  }
- // Wave 5: the grey gutter trough capping each gutter girder's top chord (its top hidden under the roof's gutter band).
+ // Wave 5: the grey gutter trough capping each gutter girder's top chord (its top hidden under the roof's gutter band): its soffit and
+ // ends only, as its long sides, in shadow, read as a dark plank beside the white chord (the wave-5 scorer, pass 1).
  // At a bridge the trough stops troughWidth further short than the girder, so its corners stay clear of the slanting deck.
  const byBridge=(x:number,z:number):number=>plan.cutouts.some(c=>inRing([x,z],c)||edgeDistance([x,z],c)<2)?S.troughWidth:0;
  if(detail)for(const [x,g0,g1]of plan.gutters){const z0=g0+byBridge(x,g0),z1=g1-byBridge(x,g1);
-  if(z1-z0>1)secondary.box([x,S.troughTop-S.troughDepth/2,(z0+z1)/2],[S.troughWidth,S.troughDepth,z1-z0],{color:rgb(WAVERLEY_W5_COLOURS.trough),skip:['+y']});}
+  if(z1-z0>1)secondary.box([x,S.troughTop-S.troughDepth/2,(z0+z1)/2],[S.troughWidth,S.troughDepth,z1-z0],{color:rgb(WAVERLEY_W5_COLOURS.trough),skip:['+y','+x','-x']});}
  // A purlin along each slope at its middle, under the rafters, one bar over each unbroken run of rafters (every purlinSpacing in z).
  {
   const cos=Math.cos(Math.atan2(WAVERLEY_ROOF_PROFILE.rise,WAVERLEY_ROOF_PROFILE.pitch/2)),drop=(S.rafterGap+S.rafterDepth+S.purlinDepth/2)/cos;

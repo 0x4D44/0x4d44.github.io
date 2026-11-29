@@ -470,7 +470,7 @@ test('W5 S2: an infill rafter between every two neighbouring pairs, purlins abou
  const grey=new THREE.Color(WAVERLEY_W5_COLOURS.trough),[gx]=plan.gutters[0];let trough=0;
  for(let i=0;i<pos.length;i+=3)if(Math.abs(col[i]-grey.r)<1e-6&&Math.abs(col[i+1]-grey.g)<1e-6&&Math.abs(col[i+2]-grey.b)<1e-6){
   trough++;assert.ok(pos[i+1]<P.gutter&&pos[i+1]>=S.gutterGirderTop-S.troughDepth-.02,'the trough sits on the girder, under the gutter');}
- assert.ok(trough>=plan.gutters.length*.9*16,`${trough} trough corners for ${plan.gutters.length} gutter girders`);
+ assert.ok(trough>=plan.gutters.length*.9*12,`${trough} trough corners for ${plan.gutters.length} gutter girders`);
  const luma=grey.clone().convertLinearToSRGB(),l=luma.r*.299+luma.g*.587+luma.b*.114;assert.ok(l>.5&&l<.75,`the trough reads mid grey from below (sRGB luma ${l.toFixed(2)})`);
  assert.ok(S.troughWidth<=S.chordWidth+.06,'no wider than the chord');
  assert.ok(pos.some((v,i)=>i%3===0&&Math.abs(v-(gx+S.troughWidth/2))<1e-6),'as wide as troughWidth');
@@ -507,12 +507,12 @@ test('W5 S3: ramps run down off the platform ends where the lines go on in the p
  for(let i=0,j=0;i<built.ramps.positions.length;i+=3,j+=2){assert.ok(Math.abs(built.ramps.uvs[j]-built.ramps.positions[i])<1e-9&&Math.abs(built.ramps.uvs[j+1]-built.ramps.positions[i+2])<1e-9,'world-metre UVs');}
  const deck=WAVERLEY_LEVELS.platform;
  for(let i=0;i<faces.positions.length;i+=3)assert.ok(faces.positions[i+1]<=deck+1e-9,'no face above the deck');
- // Coper and warning strip down every outer flank: each a quad of the edge strip and the tactile, lifted off the slope.
- assert.ok(edges.triangles-plain.edges.triangles>=ramps.length*2,`${edges.triangles-plain.edges.triangles} coper triangles on ${ramps.length} ramps`);
- assert.ok(tactile.triangles-plain.tactile.triangles>=ramps.length*2,'the warning strip runs down the ramps');
- let low=0;for(let i=0;i<tactile.positions.length;i+=3)if(Math.abs(tactile.positions[i+1]-(WAVERLEY_LEVELS.ground+S.stripLift))<1e-9)low++;assert.ok(low>=ramps.length*2,'down to the ground');
+ // Coper and warning strip down every outer flank (none at a seam): each a quad of the edge strip and the tactile, lifted off the slope.
+ assert.ok(edges.triangles-plain.edges.triangles>=ramps.length,`${edges.triangles-plain.edges.triangles} coper triangles on ${ramps.length} ramps`);
+ assert.ok(tactile.triangles-plain.tactile.triangles>=ramps.length,'the warning strip runs down the ramps');
+ let low=0;for(let i=0;i<tactile.positions.length;i+=3)if(Math.abs(tactile.positions[i+1]-(WAVERLEY_LEVELS.ground+S.stripLift))<1e-9)low++;assert.ok(low>=ramps.length,'down to the ground');
  // Seams: where two halves of one island meet, their ramps share the foot corner too.
- let seams=0;for(const r of ramps)for(const q of ramps)if(r!==q&&Math.hypot(r[1][0]-q[0][0],r[1][1]-q[0][1])<.05){seams++;assert.ok(Math.hypot(r[2][0]-q[3][0],r[2][1]-q[3][1])<1e-9,'one foot at the seam');}
+ let seams=0;for(const r of ramps)for(const q of ramps)if(r!==q)for(const k of [0,1])for(const n of [0,1])if(Math.hypot(r[k][0]-q[n][0],r[k][1]-q[n][1])<.05){seams++;assert.ok(Math.hypot(r[3-k][0]-q[3-n][0],r[3-k][1]-q[3-n][1])<1e-9,'one foot at the seam');}
  assert.ok(seams>=2,`${seams} closed seams`);
  // The nosing: face and soffit darker than the coper's top, top kept pale.
  const {lip}=waverleyStructureBatches(plan,{detail:true}),nose=new THREE.Color(WAVERLEY_W5_COLOURS.nosing),cop=new THREE.Color(WAVERLEY_EDGE_BANDS[0].color);
