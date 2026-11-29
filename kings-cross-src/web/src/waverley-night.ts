@@ -566,8 +566,9 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb,fogColor,castleVeil);
     const wbFrame=scene.getObjectByName('waverley-frontage')?.userData.frontage?.waverleyBridge?.frame as {length:number;at:(s:number,t:number)=>[number,number]}|undefined;
     const wbLamps=wbFrame?WAVERLEY_BRIDGE_LAMPS.at(wbFrame.length).flatMap(s=>WAVERLEY_BRIDGE_LAMPS.sides.map(t=>wbFrame.at(s,t))):[];
     // wave 7 (frontage baseline night: a hard-edged bright patch on the gable and cornice beside the North Bridge corner turret): the
-    // turret's own envelope reaches 2.2-2.8 m from its axis (the shaft 1.9 m, the cap 2.15 m), not 3-4 m into the gable behind it
-    const roofZone=corners?`smoothstep(2.2,2.8,length(${p}.xz-vec2(${corners.ne.join(',')})))*smoothstep(4.0,5.0,length(${p}.xz-vec2(${corners.west.join(',')})))`:'0.0';
+    // turret's own envelope reaches 2.2-2.8 m from its axis (the shaft 1.9 m, the cap 2.15 m), not 3-4 m into the gable behind it. Night
+    // program only (roofZone(true)): the day bytes stay main's
+    const roofZone=(lit:boolean)=>corners?`smoothstep(${lit?'2.2,2.8':'3.0,4.0'},length(${p}.xz-vec2(${corners.ne.join(',')})))*smoothstep(4.0,5.0,length(${p}.xz-vec2(${corners.west.join(',')})))`:'0.0';
     const towerFog = (zone: string) => `
 // balmoral-tower-fog-begin
 float towerFogHeight = ${height};
@@ -754,7 +755,7 @@ trimBeam += 0.30*smoothstep(34.5,35.5,trimHeight)*exp(-max(0.0,trimHeight-35.5)/
 ${lit ? `// Wave 6 (F1 night: the gables were the brightest thing on the hotel, a lit roof edge over a dark wall): the uplight reaching the attic
 // is the tail of the facade's, a sixth of its old strength and falling off over 5 m, so the gables sit under the lit wall.
 float roofBeam = 0.025+0.15*smoothstep(24.7,25.5,trimHeight)*exp(-max(0.0,trimHeight-25.5)/5.0);` : `float roofBeam = 0.025+0.90*smoothstep(24.7,25.5,trimHeight)*exp(-max(0.0,trimHeight-25.5)/10.0);`}
-trimBeam = mix(trimBeam,roofBeam,(${roofZone})*(1.0-smoothstep(39.5,40.0,trimHeight)));
+trimBeam = mix(trimBeam,roofBeam,(${roofZone(lit)})*(1.0-smoothstep(39.5,40.0,trimHeight)));
 float trimFacing = 0.50+0.50*abs(dot(normalize(vStationLampNormal),normalize(vec3(0.8,0.6,0.2))));
 vec3 trimRadiance = vec3(0.95,0.39,0.085)*max(diffuseColor.rgb,vec3(0.5))*trimZone*trimBeam*trimFacing;
 // Camera probes hit the vertical cornice, the turret shaft and sloped bell,
@@ -766,7 +767,7 @@ vec3 baseCapRadiance = vec3(0.95,0.39,0.085)*max(diffuseColor.rgb,vec3(0.5))*tri
 float capFaces = (1.0-smoothstep(0.65,0.95,normalize(vStationLampNormal).y))*smoothstep(19.0,20.0,trimHeight)*(1.0-smoothstep(39.5,40.0,trimHeight));
 ${lit ? `// Wave 6 (F1 night): the envelope is the corner turrets'. On the attic's gables, stacks and cornice away from them it lit every
 // vertical face to 0.75 at the cornice, the brightest stone on the hotel over a darker wall; there they keep the graded roof beam.
-capFaces *= 1.0-(${roofZone})*smoothstep(22.5,23.5,trimHeight);
+capFaces *= 1.0-(${roofZone(true)})*smoothstep(22.5,23.5,trimHeight);
 ` : ''}trimRadiance = mix(trimRadiance,max(trimRadiance,max(baseCapRadiance,vec3(0.105,0.0431,0.0094)*trimZone)),capFaces);
 ${lit ? `float corniceFace = smoothstep(23.2,24.1,trimHeight)*(1.0-smoothstep(26.0,27.0,trimHeight));
 trimRadiance *= mix(vec3(1.0),vec3(1.10,1.02,0.90),corniceFace);// wave 6: was (1.43,1.16,0.82), the bright cornice band

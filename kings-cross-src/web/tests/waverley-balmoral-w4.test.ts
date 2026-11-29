@@ -124,7 +124,8 @@ test('wave 4 night: the facade is lit in street pools falling off upward, and th
 
 test('wave 4 pass 2 F1: each oriel is textured with the facade windows, on stepped corbels under a balustraded cap',()=>{
  const facade=positions(mesh('waverley-balmoral-facade'));
- const bays=frontage.hotel.bayGables as {x:number;z:number}[];
+ // Re-pinned (wave 7, F1: the west face's canted bays carry no oriel, the bay itself being the projection): the other bays
+ const bays=(frontage.hotel.bayGables as {x:number;z:number;canted:boolean}[]).filter(b=>!b.canted);
  for(const b of bays){
   // the oriel's faces: facade-textured vertices at its base and head, 1.4 m off the wall
   const near=facade.filter(v=>Math.hypot(v.x-b.x,v.z-b.z)<2.8);
