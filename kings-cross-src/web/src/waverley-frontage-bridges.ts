@@ -83,7 +83,11 @@ export const NORTH_PARAPET={frame:0x6f9ad0,panel:0xd6d6cf,border:0x3b2c2c,lean:.
 export const NORTH_IMPOST={drop:.87,depth:.38,proud:.1,colour:0xb3ada0,lean:.3} as const;
 /** Wave 10 (F3: the spandrel arcade's openings shallow, their backs lit): a near-black plate on the outer girder's inner face, `inset` m
  *  behind the arcade's outer face, from the rib's top to the deck soffit, facing outward only (ASSUMED tone, R-wv1-a's dark arcade voids). */
-export const NORTH_ARCADE_BACK={inset:.38,colour:0x17191a} as const;
+// fix 1 (p2 LAND score: the recesses read pure black, 0,0,0, at noon where R-wv1-a shows dark grey-blue): a dark grey-blue that takes
+// `lean` of extra sun as the fill beside it, aimed at about 40-60 sRGB luma from the frozen view (was 0x17191a, unlit; ASSUMED, tuned)
+// fix 2 (night: BASE's warm glow through the east span read as black holes): the plate is inside the North Bridge wash (archEnd), so with
+// a real albedo the night program's street and arch wash light it warm again; no new night code
+export const NORTH_ARCADE_BACK={inset:.38,colour:0x3e4a58,lean:.38} as const;
 const NORTH_PAINT={web:C(BRIDGE_COLOURS.cream),flange:C(0x713c37),steel:C(0x46596a),soffit:C(0x747a80),underside:C(0x83878a),arcade:C(BRIDGE_COLOURS.cream),spandrel:C(NORTH_ARCADE.void),fascia:C(NORTH_ARCADE.fascia),
  moulding:C(0xb6bfc0),coping:C(0xeee8d6),rail:C(NORTH_PARAPET.frame),panel:C(NORTH_PARAPET.panel),border:C(NORTH_PARAPET.border),
  stone:NORTH_PIER.stone.map(C),dressing:C(NORTH_PIER.dressing),
@@ -138,10 +142,10 @@ export const WAVERLEY_BRIDGE={parapet:.95,coping:.07,girder:1.75,flange:.12,soff
   /** wave 5 (R-wv2-b: the panels read as a grid, each sunk face in its frame's shadow): the sunk face a step darker than its frame (ASSUMED) */
   sunk:0xcdc2aa}} as const;
 /** Wave 10 (F4, frontage baseline 9ae434f3: the girder face still read flat from the Mound): shadow lines a reader sees at native size
- *  (about 13 px a metre there): `top` m of shadow under the stone cornice (was 0.07, one pixel), `flange` m over the bottom flange where its
- *  lip shades the web, and a `side` m shadow strip on each stiffener's north flank (ASSUMED: R-wv2-b shows dark lines at the girder's top
+ *  (about 13 px a metre there): `top` m of shadow under the stone cornice (was 0.07, one pixel) and `flange` m over the bottom flange where
+ *  its lip shades the web (fix 3: the stiffeners' 0.07 m side strips aliased into dashes and are gone) (ASSUMED: R-wv2-b shows dark lines at the girder's top
  *  and bottom and its panels' edges; sizes photo-scaled, tone the soffit's). */
-export const WAVERLEY_GIRDER_SHADOW={top:.16,flange:.14,side:.07,colour:0x4a3c31} as const;
+export const WAVERLEY_GIRDER_SHADOW={top:.16,flange:.14,colour:0x4a3c31} as const;
 /** Wave 10 (F4: the bridge's north end stopped in the air, x 0-200 in the Mound view): a dressed-stone end pier casing the girder ends,
  *  `along` m of the deck from its north end on each side, `proud` m past the parapet's face, from `below` m under the girders up to the
  *  coping's height (`over` 0: nothing stands above the coping, the wave-3 rule), with a pale cap; the end face closed in stone. No pier to the ground: the mapped tracks pass 1.8-2.4 m from the end
@@ -241,16 +245,15 @@ function fascia(b:Batch,f:Frame,deck:Deck,stiffener:number):void{
    const o=(p:Pt,k:number):Pt=>[p[0]+out[0]*k,p[1]+out[2]*k];
    if(part==='stone'){wallBox(b,o(a,.1),o(c,.1),y-W.cornice,y+.05,.1,stone,.005);continue;}// wave 5: the stone cornice over the girder's top
    // wave 5 (R-wv2-b: a dark line where the cornice overhangs the girder): a 7 cm shadow strip on the web under it (ASSUMED)
-   wallBox(b,o(a,.12),o(c,.12),y-W.cornice-WAVERLEY_GIRDER_SHADOW.top,y-W.cornice,.01,C(W.colour.soffit),.005);// wave 10: deeper
-   // wave 10: the bottom flange's shadow line on the web (WAVERLEY_GIRDER_SHADOW)
-   wallBox(b,o(a,.12),o(c,.12),y-W.girder+W.flange,y-W.girder+W.flange+WAVERLEY_GIRDER_SHADOW.flange,.01,C(WAVERLEY_GIRDER_SHADOW.colour),.005);
+   // wave 10 fix 3 (p2 LAND score: 2 cm offsets fought the web at the Mound's 245 m and read dotted): the shadow bands 0.1 m deep in
+   // front of the web's face (0.11 m out), under the cornice and over the bottom flange, solid boxes flush with the flange's face
+   {const G=WAVERLEY_GIRDER_SHADOW,dark=C(G.colour);
+    wallBox(b,o(a,.16),o(c,.16),y-W.cornice-G.top,y-W.cornice,.05,dark);
+    wallBox(b,o(a,.16),o(c,.16),y-W.girder+W.flange,y-W.girder+W.flange+G.flange,.05,dark);}
    wallBox(b,o(a,.06),o(c,.06),y-W.girder,y-.02,.05,web,.005);
    wallBox(b,o(a,.1),o(c,.1),y-W.girder,y-W.girder+W.flange,.1,flange,.005);
    // pass 3 (p1 score: the stiffeners ran up through the stone cornice band): from the flange to the cornice's underside only
    obox(b,[o(a,.14)[0],y-(W.girder+W.cornice+.07)/2,o(a,.14)[1]],dir(a,c),[0,1,0],out,[W.stiffener.half,(W.girder-W.cornice-.07)/2-.02,W.stiffener.proud],C(W.colour.stiffener));
-   // wave 10: its shadow on the web, on the north flank (the noon sun is south)
-   {const d=dir(a,c),h=W.stiffener.half,G=WAVERLEY_GIRDER_SHADOW,n0:Pt=[a[0]-d[0]*h,a[1]-d[2]*h],n1:Pt=[a[0]-d[0]*(h+G.side),a[1]-d[2]*(h+G.side)];
-    if(s>0)wallBox(b,o(n1,.12),o(n0,.12),y-W.girder+W.flange,y-W.cornice-G.top,.01,C(G.colour),.002);}
   }
   leanOut(b,from,outwardOf(f,side),W.lean[part]);
  }
@@ -361,7 +364,10 @@ export function waverleyBridgeShade(b:Batch,ring:readonly Pt[],deck:Deck,ground:
 // tree behind the deck's north end, so the deck runs into greenery as R-wv2-b shows (place found by search against this test's rules)
 export const WAVERLEY_BRIDGE_GARDEN={trees:[[-96,-32,18],[-93.5,-26.5,16],[-99,-23.5,15],[-91.5,-38.5,17],[-89.5,-30.5,15],[-87.5,-24,14]] as readonly (readonly [number,number,number])[],
  /** crown radius and depth as shares of the height (CROWN_SPREAD / crownDepth's tree values, a little narrower to clear the roofs) */
- spread:.36,depth:.42} as const;
+ spread:.36,depth:.42,
+ /** fix 4 (p2 LAND score: the sixth tree's hashed leaf read olive-khaki, 88,98,46, against the others' dark greens, 21,47,16): a tree's
+  *  leaf colour taken from the listed tree's seeds instead of its own (-1: its own) */
+ leafFrom:[-1,-1,-1,-1,-1,0] as readonly number[]} as const;
 const hash01=(x:number,z:number,k:number)=>{const v=Math.sin(x*12.9898+z*78.233+k*37.719)*43758.5453;return v-Math.floor(v);};
 /** The gardens' trees (WAVERLEY_BRIDGE_GARDEN): lobed crowns in the city's leaf program (one instanced draw), trunks in `paint`. */
 export function waverleyBridgeGarden(paint:Batch,ground:(x:number,z:number)=>number){
@@ -371,7 +377,7 @@ export function waverleyBridgeGarden(paint:Batch,ground:(x:number,z:number)=>num
  trees.forEach((t,i)=>{const f=crownShape(hash01(t.x,t.z,1),hash01(t.x,t.z,2),hash01(t.x,t.z,3)*.84,hash01(t.x,t.z,4));// never the tall narrow form
   const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(f.lean.x,hash01(t.x,t.z,5)*6.283,f.lean.z));
   m.compose(new THREE.Vector3(t.x,t.y+t.height-t.depth,t.z),q,new THREE.Vector3(t.crown*f.sx,t.depth,t.crown*f.sz));mesh.setMatrixAt(i,m);
-  mesh.setColorAt(i,leafColour(hash01(t.x,t.z,6),hash01(t.x,t.z,7),col,false));
+  const L=G.leafFrom[i]??-1,lt=L>=0?trees[L]!:t;mesh.setColorAt(i,leafColour(hash01(lt.x,lt.z,6),hash01(lt.x,lt.z,7),col,false));
   const r=trunkRadius(t.height);revolve(paint,t.x,t.z,[[r,t.y-.4],[r*.8,t.y+t.height-t.depth]],4,bark,Math.PI/4);});
  mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;mesh.name='waverley-bridge-garden-crowns';mesh.computeBoundingSphere();
  return {mesh,trees,triangles:trees.length*geo.getAttribute('position').count/3};
@@ -511,7 +517,7 @@ function northGirder(b:Batch,f:Frame,deck:Deck,sa:number,sb:number,t:number,oute
    // outward face only (pass 2, br1: drawn both sides it read as a black band across the sky through the arcade from wv-platform-signal,
    // under the bridge): from inside, the arcade stays open to the inner girders and the sky
    const ow=t<.5?outwardOf(f,0):outwardOf(f,1),m=n[0]*ow[0]+n[2]*ow[2]>0?n:[-n[0],0,-n[2]] as V3;
-   b.poly(m===n?q:[...q].reverse(),undefined,{normal:m,color:dark});}}
+   const from=b.count;b.poly(m===n?q:[...q].reverse(),undefined,{normal:m,color:dark});leanOut(b,from,ow,K.lean);}}
  return line;
 }
 

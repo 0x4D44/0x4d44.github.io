@@ -45,20 +45,26 @@ test('wave 10 F3: each pier carries a pale impost course at the spandrel arcade\
  }
 });
 
-test('wave 10 F3: the outer girders\' spandrel arcade has a near-black back behind its openings',()=>{
- assert.ok(luma(rgb(NORTH_ARCADE_BACK.colour))<.012,'near black');
+test('wave 10 F3: the outer girders\' spandrel arcade has a dark grey-blue back behind its openings',()=>{
+ // fix 1 (p2 LAND score: pure black at noon): dark grey-blue, lit by the fill's extra sun (was: near black, luma < 0.012)
+ const back=rgb(NORTH_ARCADE_BACK.colour);assert.ok(luma(back)>.03&&luma(back)<.1&&back[2]!>back[0]!,'dark grey-blue, not black');
  const v=all(NORTH_ARCADE_BACK.colour).filter(i=>i<frontage.northBridge.archEnd);
  assert.ok(v.length>=3*2*20*2,`${v.length} back-plate vertices (3 spans, 2 sides)`);
  // facing outward only, so the platforms under the bridge see through the arcade (pass 2: a black band from wv-platform-signal)
  const f=frontage.northBridge.frame,m=f.at(f.length/2,.5),a=f.at(f.length/2,0),c=f.at(f.length/2,1),ax=[c[0]-a[0],c[1]-a[1]];
+ assert.ok(v.every(i=>Math.abs(SUN.getX(i)-NORTH_ARCADE_BACK.lean)<1e-6),'it takes the fill\'s extra sun');
  for(const i of v){const west=(P.getX(i)-m[0])*ax[0]!+(P.getZ(i)-m[1])*ax[1]!<0,o=(N.getX(i)*ax[0]!+N.getZ(i)*ax[1]!)*(west?-1:1);assert.ok(o>0,'an outward face');}
 });
 
-test('wave 10 F4: Waverley Bridge\'s girder face carries shadow lines under the cornice, over the flange and beside each stiffener',()=>{
+test('wave 10 F4: Waverley Bridge\'s girder face carries solid shadow bands under the cornice and over the flange',()=>{
  const G=WAVERLEY_GIRDER_SHADOW;assert.ok(G.top>=.14&&G.flange>=.12,'two pixels or more from the Mound');
  assert.ok(luma(rgb(G.colour))<.5*luma(rgb(WAVERLEY_BRIDGE.colour.stiffener)),'darker than the stiffeners');
  const f=frontage.waverleyBridge.frame,deck=frontage.waverleyBridge.deck as (p:Pt)=>number,count=Math.round(f.length/2.2);
- const v=all(G.colour);assert.ok(v.length>=24*2*(2*count-2),`${v.length} shadow-strip vertices`);
+ const v=all(G.colour);assert.ok(v.length>=24*2*2*(count-1),`${v.length} shadow-band vertices`);
+ // fix 3 (p2 LAND score: dotted lines): each band at least 0.08 m in front of the web's face, so depth cannot fight it at the Mound's range
+ const side=(x:number,z:number)=>Math.min(...[f.west,f.east].map((l:Pt[])=>Math.min(...l.slice(1).map((q,k)=>segDist(x,z,l[k]!,q)))));
+ const out=v.map(i=>side(P.getX(i),P.getZ(i)));
+ assert.ok(out.every(d=>d>.1-1e-3)&&out.filter(d=>d>.2).length>=v.length/2-1,'front faces 0.1 m before the web face (0.11 m out)');
  // the flange line sits on the web just over the flange
  const over=v.map(i=>P.getY(i)-deck([P.getX(i),P.getZ(i)])+WAVERLEY_BRIDGE.girder);
  assert.ok(over.some(h=>Math.abs(h-WAVERLEY_BRIDGE.flange)<.05)&&over.every(h=>h>WAVERLEY_BRIDGE.flange-.05),'over the flange');
@@ -73,7 +79,11 @@ test('wave 10 F4: Waverley Bridge\'s north end is cased in a stone end pier, kep
  for(const i of v){const x=P.getX(i),z=P.getZ(i);if(tracks.some(s=>segDist(x,z,[s[0],s[1]],[s[2],s[3]])<1.6))assert.ok(P.getY(i)>3.9,`end pier at ${P.getY(i).toFixed(2)} over a track`);}
 });
 
-test('wave 10 F4: a sixth garden tree stands behind the bridge\'s north end',()=>{
+test('wave 10 F4: a sixth garden tree stands behind the bridge\'s north end, in the garden\'s dark green',()=>{
  assert.equal(WAVERLEY_BRIDGE_GARDEN.trees.length,6);
  assert.equal(frontage.waverleyBridge.garden.length,6);
+ // fix 4: the sixth crown takes a garden tree's leaf, not an olive-khaki one
+ const crowns=built.group.getObjectByName('waverley-bridge-garden-crowns') as THREE.InstancedMesh,c=new THREE.Color(),d=new THREE.Color();
+ crowns.getColorAt(5,c);crowns.getColorAt(0,d);assert.ok(c.equals(d),'the same leaf as the first garden tree');
+ assert.ok(c.g>1.5*c.b&&c.r<c.g*.75,`green, not khaki: ${c.toArray().map(v=>v.toFixed(3))}`);
 });
