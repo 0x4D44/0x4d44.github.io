@@ -59,6 +59,9 @@ export const WAVERLEY_FURNITURE={
   *  nominal; under the footbridges' 4.8 m soffit), the messenger 0.9 m above it, droppers every 4.5 m; within `wireBridgeClear` of a
   *  footbridge only the contact wire passes. ASSUMED (no Network Rail data). */
  contactWire:4.7,messenger:5.6,dropperEvery:4.5,wireBridgeClear:1,
+ /** The wires stop this far inside the roof's outline and its slots, at a girder's shadow, so none runs out against the sky (fit-out p1
+  *  score: wv-roof-underside 1060-1280, 60-330, a messenger past the eave with no mast). ASSUMED. */
+ wireEave:4,
  /** Wave 4 signal cages (R-wv1-b2): a wire-mesh cage 1.0 m across, 0.9 m along the track, 1.2 m tall, hung from the underside of every
   *  `cageEvery`-th gutter girder (6.45 m) where it crosses a track under the roof, `cageOffset` to the side of the track centre (clear of the
   *  wires); the signal head under it, 0.5 x 0.35 x 0.22 m, its bottom above the train envelope (4.8 m), two red aspects on each face.
@@ -101,6 +104,7 @@ export function waverleyFurniturePlan(plan:WaverleyStationPlan,tracks:readonly T
  const trackDist=(p:Pt):number=>tracks.reduce((m,[a,b])=>Math.min(m,segDist(p,a,b)),Infinity);
  const onPlatform=(p:Pt):boolean=>plan.frames.some(f=>inRing(p,f.pts));
  const underRoof=(p:Pt):boolean=>inRing(p,plan.outline)&&!plan.holes.some(h=>inRing(p,h))&&!plan.cutouts.some(c=>inRing(p,c));
+ const edgeGap=(p:Pt):number=>Math.min(...[plan.outline,...plan.cutouts].map(r=>Math.min(...r.map((q,i)=>segDist(p,q,r[(i+1)%r.length])))));
  // Plan distance from a footbridge deck's edge (negative on it): the decks' OSM lines less their half-widths, and the enclosed span's ring.
  const bridgeGap=(p:Pt):number=>Math.min(...WAVERLEY_FOOTBRIDGE_DECKS.map(d=>Math.min(...d.path.slice(1).map((q,i)=>segDist(p,d.path[i],q)))-d.width/2),
   inRing(p,WAVERLEY_ENCLOSED_SPAN.ring)?-1:Math.min(...WAVERLEY_ENCLOSED_SPAN.ring.map((q,i,r)=>segDist(p,q,r[(i+1)%r.length]))));
@@ -120,7 +124,7 @@ export function waverleyFurniturePlan(plan:WaverleyStationPlan,tracks:readonly T
  for(const [a,b]of tracks){
   const len=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.ceil(len/F.dropperEvery),at=(k:number):Pt=>[a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n];
   for(let k=0;k<n;k++){
-   const p=at(k),q=at(k+1),m:Pt=[(p[0]+q[0])/2,(p[1]+q[1])/2];if(!underRoof(m))continue;
+   const p=at(k),q=at(k+1),m:Pt=[(p[0]+q[0])/2,(p[1]+q[1])/2];if(![p,q,m].every(c=>underRoof(c)&&edgeGap(c)>=F.wireEave))continue;
    out.wires.push([[p[0],F.contactWire,p[1]],[q[0],F.contactWire,q[1]]]);
    if(bridgeGap(m)<F.wireBridgeClear+F.dropperEvery/2)continue;
    out.wires.push([[p[0],F.messenger,p[1]],[q[0],F.messenger,q[1]]],[[m[0],F.contactWire,m[1]],[m[0],F.messenger,m[1]]]);
@@ -238,7 +242,7 @@ export function waverleyFurnitureBatches(fp:WaverleyFurniturePlan):WaverleyFurni
   // sides, its flat rim on top, a shallow round bowl 0.4 m across and 0.22 m deep through a ring 0.12 m down, smooth-shaded (the first
   // wave-4 capture's 0.28 x 0.36 m pointed bowl read as an acorn). 26 triangles a pendant.
   for(const [x,z]of cl.heads){
-   bowl(globes,x,z,[[F.shadeRadius,s1],[F.shadeRadius*.85,s1-.12],[0,s1-.22]],8,C.globe);
+   bowl(globes,x,z,[[F.shadeRadius,s1],[F.shadeRadius*.85,s1-.12],[0,s1-.22]],8,[rgb(WAVERLEY_BOWL_GRADE.rim),rgb(WAVERLEY_BOWL_GRADE.mid),C.globe]);
    const rod:V3[]=[[x-n[0],s1-.02,z-n[1]],[x+n[0],s1-.02,z+n[1]],[x+n[0],F.trayBottom,z+n[1]],[x-n[0],F.trayBottom,z-n[1]]];
    for(const sg of [-1,1])overhead.poly(rod,undefined,{facing:[d[0]*sg,0,d[1]*sg],color:C.rod});
   }
@@ -309,14 +313,14 @@ export function waverleyFurnitureBatches(fp:WaverleyFurniturePlan):WaverleyFurni
 }
 /** A smooth surface of revolution about (x, z) through `ring` ([radius, y] from the top down; a last radius of 0 closes it to a point),
  *  `sides` facets round, its normals from the axis point level with the rim (so it shades as a round bowl). */
-function bowl(b:Batch,x:number,z:number,ring:readonly [number,number][],sides:number,color:Rgb):void{
+function bowl(b:Batch,x:number,z:number,ring:readonly [number,number][],sides:number,colors:readonly Rgb[]):void{
  const cy=ring[0][1],at=(r:number,y:number,a:number):V3=>[x+r*Math.cos(a),y,z+r*Math.sin(a)];
  const nrm=(p:V3):V3=>{const l=Math.hypot(p[0]-x,p[1]-cy,p[2]-z)||1;return [(p[0]-x)/l,(p[1]-cy)/l,(p[2]-z)/l];};
  for(let j=1;j<ring.length;j++)for(let i=0;i<sides;i++){
   const a0=i/sides*Math.PI*2,a1=(i+1)/sides*Math.PI*2,[r0,y0]=ring[j-1],[r1,y1]=ring[j];
   const pts:V3[]=r1>0?[at(r0,y0,a0),at(r0,y0,a1),at(r1,y1,a1),at(r1,y1,a0)]:[at(r0,y0,a0),at(r0,y0,a1),[x,y1,z]];
   const ns=pts.map(nrm);if(r1===0)ns[2]=[0,-1,0];
-  b.poly(pts,undefined,{normals:ns,color});
+  b.poly(pts,undefined,{normals:ns,colors:r1>0?[colors[j-1],colors[j-1],colors[j],colors[j]]:[colors[j-1],colors[j-1],colors[j]]});
  }
 }
 /** Wave 4: the overhead line as one LineSegments draw (a wire is under a pixel wide at every camera's range, so a line, not a mesh):
@@ -412,14 +416,19 @@ if (uClusterPoolNight > 0.003) {
 export const WAVERLEY_GLOBE_GLOW=[1.5,1.38,1.15] as const;
 /** Wave 4: the bowls' own light by day (opal glass with the skylight through it), linear. ASSUMED. */
 export const WAVERLEY_GLOBE_DAY=[.42,.41,.37] as const;
+/** Wave 4 (fit-out p1 score: flat white silhouettes at night, the clipped core grown): each bowl graded by vertex colour, a dark warm rim,
+ *  a warm mid ring, the opal white only at its foot; the glow (night and day) scales with that colour over the opal's, so the rim reads
+ *  dark against the bright foot. ASSUMED shades. */
+export const WAVERLEY_BOWL_GRADE={rim:0x6e5232,mid:0xc9a46e} as const;
 export function globeMaterial():THREE.MeshLambertMaterial{
- const m=new THREE.MeshLambertMaterial({vertexColors:true});const [r,g,b]=WAVERLEY_GLOBE_GLOW;
+ const m=new THREE.MeshLambertMaterial({vertexColors:true});const [r,g,b]=WAVERLEY_GLOBE_GLOW,opal=rgb(WAVERLEY_FURNITURE_PAINT.globe);
  m.onBeforeCompile=shader=>{
   shader.uniforms.uGlobeNight=windowNight;
   shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nuniform float uGlobeNight;')
-   .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>\ntotalEmissiveRadiance += uGlobeNight * vec3(${r.toFixed(3)}, ${g.toFixed(3)}, ${b.toFixed(3)});
+   .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>\nvec3 bowlGrade = vColor / vec3(${opal.map(v=>v.toFixed(4)).join(', ')});
+totalEmissiveRadiance += uGlobeNight * bowlGrade * vec3(${r.toFixed(3)}, ${g.toFixed(3)}, ${b.toFixed(3)});
 // wave 4: opal glass by day, lit through by the skylight (the first capture's bowls, their undersides away from the sky, read brown)
-totalEmissiveRadiance += (1.0 - uGlobeNight) * vec3(${WAVERLEY_GLOBE_DAY.map(v=>v.toFixed(3)).join(', ')});`);
+totalEmissiveRadiance += (1.0 - uGlobeNight) * bowlGrade * vec3(${WAVERLEY_GLOBE_DAY.map(v=>v.toFixed(3)).join(', ')});`);
  };
  m.customProgramCacheKey=()=>'waverley-pendant-globes';
  return m;

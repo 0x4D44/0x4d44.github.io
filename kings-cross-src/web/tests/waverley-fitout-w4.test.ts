@@ -42,10 +42,13 @@ test('S4 wave 4: each pendant is a round eight-sided opal bowl, smooth-shaded, n
  const [hx,hz]=fp.clusters[0].heads[0],dirs=new Set<string>();
  for(let i=0;i<G.positions.length;i+=3)if(Math.hypot(G.positions[i]-hx,G.positions[i+2]-hz)<.3&&Math.abs(G.normals[i+1])<.5)dirs.add(Math.round(Math.atan2(G.normals[i+2],G.normals[i])/(Math.PI/4)).toString());
  assert.ok(dirs.size>=8,`${dirs.size} normal directions round the rim`);
+ // graded (fit-out p1 score: flat white at night): the rim's vertex colour at most half the foot's, so its glow is too
+ {let rim=Infinity,foot=0;for(let i=0;i<G.positions.length;i+=3){if(Math.hypot(G.positions[i]-hx,G.positions[i+2]-hz)>.3)continue;const r=Math.hypot(G.positions[i]-hx,G.positions[i+2]-hz),c=G.colors[i+1];if(r>F.shadeRadius-1e-6)rim=Math.min(rim,c);if(r<1e-6)foot=Math.max(foot,c);}
+  assert.ok(rim<=foot/2,`rim ${rim.toFixed(3)} against foot ${foot.toFixed(3)}`);}
  // a shallow bowl 0.4 m across, and opal by day: its own light when the night ramp is off (the first capture's undersides read brown)
  assert.ok(F.shadeRadius>=.2);
  const m=globeMaterial(),shader={uniforms:{} as Record<string,unknown>,fragmentShader:'#include <common>\n#include <emissivemap_fragment>',vertexShader:''};
- try{m.onBeforeCompile(shader as never,undefined as never);assert.match(shader.fragmentShader,/\(1\.0 - uGlobeNight\) \* vec3/);assert.ok(Math.min(...WAVERLEY_GLOBE_DAY)>.3);}finally{m.dispose();}
+ try{m.onBeforeCompile(shader as never,undefined as never);assert.match(shader.fragmentShader,/\(1\.0 - uGlobeNight\) \* bowlGrade \* vec3/);assert.ok(Math.min(...WAVERLEY_GLOBE_DAY)>.3);}finally{m.dispose();}
 });
 test('S4 wave 4: the signal aspects light themselves red',()=>{
  const m=cageMaterial(),shader={uniforms:{},fragmentShader:'#include <emissivemap_fragment>',vertexShader:''};
@@ -59,7 +62,9 @@ test('S4 wave 4: the overhead line over the tracks under the roof, clear of the 
  assert.ok(len(contact)>2000,`${len(contact).toFixed(0)} m of contact wire`);assert.ok(len(messenger)>1500&&droppers.length>300,`${len(messenger).toFixed(0)} m of messenger, ${droppers.length} droppers`);
  assert.equal(contact.length+messenger.length+droppers.length,fp.wires.length);
  assert.ok(F.contactWire<WAVERLEY_FOOTBRIDGE.soffit&&F.contactWire>=ENVELOPE.top-.2&&F.messenger<WAVERLEY_STRUCTURE.gutterGirderTop-WAVERLEY_STRUCTURE.gutterGirderDepth);
+ const outline=plan.outline,edge=(p:Pt)=>Math.min(...[outline,...plan.cutouts].map(r=>Math.min(...r.map((q,i)=>segDist(p,q,r[(i+1)%r.length])))));
  for(const [a,b]of fp.wires){const m:Pt=[(a[0]+b[0])/2,(a[2]+b[2])/2];assert.ok(trackDist(m)<.05,`wire off its track at ${m}`);
+  for(const c of [[a[0],a[2]],[b[0],b[2]]] as Pt[])assert.ok(inRing(c,outline)&&edge(c)>=F.wireEave-1e-6,`wire end at ${c} within ${F.wireEave} m of the roof's edge`);
   if(Math.max(a[1],b[1])>F.contactWire+1e-6)assert.ok(deckGap(m)>F.wireBridgeClear,`messenger or dropper in a footbridge at ${m}`);}
 });
 
