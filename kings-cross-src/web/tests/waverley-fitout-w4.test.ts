@@ -23,11 +23,15 @@ const deckGap=(p:Pt):number=>Math.min(...WAVERLEY_FOOTBRIDGE_DECKS.map(d=>Math.m
  inRing(p,WAVERLEY_ENCLOSED_SPAN.ring)?-1:Math.min(...WAVERLEY_ENCLOSED_SPAN.ring.map((q,i,r)=>segDist(p,q,r[(i+1)%r.length]))));
 const F=WAVERLEY_FURNITURE,ENVELOPE={half:1.7,top:4.8};
 
-test('S4 wave 4: no pendant hangs within 4 m of a footbridge deck; wv-footbridge-p11\'s cluster slides clear and keeps its three heads',()=>{
- for(const c of fp.clusters){assert.equal(c.heads.length,F.clusterCount);for(const h of c.heads)assert.ok(deckGap(h)>=F.bridgeLampClear-1e-6,`pendant at ${h[0].toFixed(1)},${h[1].toFixed(1)}: ${deckGap(h).toFixed(2)} m from a deck`);}
+test('S4 wave 4: a cluster by a footbridge hangs across its platform, no pendant reaching toward the deck; wv-footbridge-p11\'s among them',()=>{
+ let turned=0;
+ for(const c of fp.clusters){assert.equal(c.heads.length,F.clusterCount);const g=deckGap([c.x,c.z]);
+  for(const h of c.heads)assert.ok(deckGap(h)>=Math.min(F.bridgeLampClear,g-.5),`pendant at ${h[0].toFixed(1)},${h[1].toFixed(1)}: ${deckGap(h).toFixed(2)} m from a deck, its centre ${g.toFixed(2)}`);
+  const d:Pt=[Math.sin(c.rotY),Math.cos(c.rotY)];if(c.heads.every(h=>Math.abs((h[0]-c.x)*d[0]+(h[1]-c.z)*d[1])<1e-6))turned++;}
+ assert.ok(turned>=2,`${turned} clusters turned across`);
  // The cluster in front of the main bridge in wv-footbridge-p11 (eye 73.5, 21.2 looking east; the score's 560-600, 135-185 overlap).
  const c=fp.clusters.find(q=>Math.hypot(q.x-77.8,q.z-19.6)<.5)!;assert.ok(c,'the p11 cluster');
- assert.ok(Math.max(...c.heads.map(h=>h[0]))<78,'its east pendant no longer hangs 2.7 m from the deck');
+ assert.ok(Math.max(...c.heads.map(h=>h[0]))<78.3,'its east pendant no longer hangs 2.7 m from the deck (x 78.7)');
 });
 
 test('S4 wave 4: each pendant is a round eight-sided opal bowl, smooth-shaded, not a five-sided prism',()=>{
@@ -88,7 +92,8 @@ test('S6 wave 4: the balustrade is a dense run of close vertical bars (R-wv1-d),
 test('S6 wave 4: deck lamps on both sides of the bridges, between the lattice and the balustrade',()=>{
  const ground={rangeUnder:()=>({min:WAVERLEY_LEVELS.ground,max:WAVERLEY_LEVELS.ground,mean:WAVERLEY_LEVELS.ground})};
  const {plan:fb}=waverleyFootbridges({data,ground});const main=WAVERLEY_FOOTBRIDGE_DECKS[0],half=main.width/2,F2=WAVERLEY_FOOTBRIDGE;
- const onMain=fb.deckLamps.map(([x,,z])=>Math.min(...main.path.slice(1).map((q,i)=>segDist([x,z],main.path[i],q)))).filter(d=>d<half);
+ // lamps away from the line's bends (within 3 m of a joint the other leg's offset is not this one's)
+ const onMain=fb.deckLamps.filter(([x,,z])=>main.path.every(q=>Math.hypot(q[0]-x,q[1]-z)>3)).map(([x,,z])=>Math.min(...main.path.slice(1).map((q,i)=>segDist([x,z],main.path[i],q)))).filter(d=>d<half);
  assert.ok(onMain.length>=40,`${onMain.length} lamps on the main bridge`);
  for(const d of onMain){assert.ok(d>half-F2.inset+F2.globe-1e-6,`lamp ${d.toFixed(2)} m off the line is behind the balustrade`);assert.ok(d<half-F2.chord/2-F2.globe+1e-6,'lamp clear of the lattice');}
 });

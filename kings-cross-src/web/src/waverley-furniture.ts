@@ -50,9 +50,10 @@ export const WAVERLEY_FURNITURE={
  gateInset:8,gateReach:55,gateLength:1.4,gateWidth:.28,gateHeight:1.05,gatePitch:.95,
  /** Envelope half-width of a train from the track centre line (the W1 test figure, furniture.ts FIGURES.trackProbe). ASSUMED. */
  envelope:1.7,
- /** Wave 4: no pendant within this far (plan) of a footbridge deck's edge; a cluster nearer slides along its platform, its heads kept
-  *  (wv-footbridge-p11's nearest cluster, 2.7 m off the main bridge, hung across the bridge's top chord in the view; at 4 m its far globe
-  *  stands clear above the chord from that eye). ASSUMED. */
+ /** Wave 4: a cluster with a pendant within this far (plan) of a footbridge deck's edge hangs its three pendants across the platform
+  *  instead of along it, round the same centre (wv-footbridge-p11's nearest cluster put its east pendant 2.7 m off the main bridge, drawn
+  *  across the bridge's top chord from that eye; turned, all three hang at the centre's 3.6 m). The centre, its night emitter and its floor
+  *  pool stay where they were. ASSUMED. */
  bridgeLampClear:4,
  /** Wave 4 overhead line (R-wv1-b2), over every track centre line under the roof: the contact wire 4.7 m above rail (the usual UK
   *  nominal; under the footbridges' 4.8 m soffit), the messenger 0.9 m above it, droppers every 4.5 m; within `wireBridgeClear` of a
@@ -64,7 +65,7 @@ export const WAVERLEY_FURNITURE={
   *  ASSUMED from R-wv1-b2; placement is a rule, not a signalling plan. */
  cageAcross:1,cageAlong:.9,cageHeight:1.2,cageEvery:3,cageOffset:1,cageBridgeClear:2.5,headWidth:.5,headHeight:.35,headDepth:.22,
 } as const;
-export const WAVERLEY_FURNITURE_PAINT={tray:WAVERLEY_PAINT.iron,cage:0x8a9095,head:0x1b1d1f,aspect:0xd8261c,wire:0x34383b,shade:0xc3c8cb,rod:0x5d6266,globe:0xf6f1df,screen:0x16181a,kiosk:0xd8ccb2,fascia:0x1f3f73,frame:0x2d5aa0,glass:0x3e505b,door:0x22344f,gate:0x9aa1a6,gateTop:0x2b2e31} as const;
+export const WAVERLEY_FURNITURE_PAINT={tray:WAVERLEY_PAINT.iron,cage:0xb9bfc3,head:0x1b1d1f,aspect:0xd8261c,wire:0x34383b,shade:0xc3c8cb,rod:0x5d6266,globe:0xf6f1df,screen:0x16181a,kiosk:0xd8ccb2,fascia:0x1f3f73,frame:0x2d5aa0,glass:0x3e505b,door:0x22344f,gate:0x9aa1a6,gateTop:0x2b2e31} as const;
 
 export interface WaverleyCluster {x:number;z:number;rotY:number;ref:string;heads:Pt[]}
 export interface WaverleyFurniturePlan {
@@ -109,11 +110,10 @@ export function waverleyFurniturePlan(plan:WaverleyStationPlan,tracks:readonly T
   if(len>2*e+1)out.trays.push([[a[0]+u[0]*e,a[1]+u[1]*e],[b[0]-u[0]*e,b[1]-u[1]*e]]);
  }
  for(const l of plan.lamps){
-  const d=alongOf(l.rotY),row=(o:number):Pt[]=>Array.from({length:F.clusterCount},(_,k)=>{const s=(k-(F.clusterCount-1)/2)*F.clusterGap+o;return [l.x+d[0]*s,l.z+d[1]*s] as Pt;});
-  // Wave 4: a cluster by a footbridge slides along the platform (the nearest slide up to 3 m that clears it), so no pendant hangs against the deck.
-  let heads=row(0);
-  if(Math.min(...heads.map(bridgeGap))<F.bridgeLampClear)for(let o=.1;o<=3+1e-9;o+=.1){
-   const pick=[row(o),row(-o)].find(h=>h.every(q=>bridgeGap(q)>=F.bridgeLampClear&&onPlatform(q)&&trackDist(q)>=F.envelope+F.shadeRadius));if(pick){heads=pick;break;}}
+  const d=alongOf(l.rotY),row=(u:Pt):Pt[]=>Array.from({length:F.clusterCount},(_,k)=>{const s=(k-(F.clusterCount-1)/2)*F.clusterGap;return [l.x+u[0]*s,l.z+u[1]*s] as Pt;});
+  // Wave 4: a cluster by a footbridge turns across the platform (where it fits), so no pendant reaches toward the deck.
+  let heads=row(d);
+  if(Math.min(...heads.map(bridgeGap))<F.bridgeLampClear){const across=row([d[1],-d[0]]);if(across.every(q=>onPlatform(q)&&trackDist(q)>=F.envelope+F.shadeRadius))heads=across;}
   out.clusters.push({x:l.x,z:l.z,rotY:l.rotY,ref:l.ref,heads});
  }
  // Wave 4 overhead line: each track piece under the roof in steps of at most dropperEvery; the messenger and droppers stop short of a footbridge.
@@ -326,13 +326,13 @@ export function catenaryLines(wires:readonly [V3,V3][]):THREE.LineSegments|undef
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(wires.flatMap(([a,b])=>[...a,...b]),3));
  const m=new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:WAVERLEY_FURNITURE_PAINT.wire}));m.name='waverley-overhead-line';return m;
 }
-/** Wave 4: the cages' wire mesh, a cut-out (alpha 0 between the wires) 128 px a face: 0.05 m-ish squares of 2 px wire inside a solid 6 px
- *  frame; mips keep the MAX alpha (as the footbridge balustrade's), so a far cage greys over rather than vanishing. Cached. */
+/** Wave 4: the cages' wire mesh, a cut-out (alpha 0 between the wires) 128 px a face: squares of 2 px wire every 12 px (about 0.1 m;
+ *  7 px closed the near cages in wv-platform-11-east to dark blocks once mipped) inside a solid 6 px frame; mips keep the MAX alpha (as the footbridge balustrade's), so a far cage greys over rather than vanishing. Cached. */
 let cageMap:THREE.DataTexture|undefined;
 export function cageTexture():THREE.DataTexture{
  if(cageMap)return cageMap;
  const n=128,data=new Uint8Array(n*n*4);
- for(let j=0;j<n;j++)for(let i=0;i<n;i++){const q=4*(j*n+i),frame=i<6||j<6||i>=n-6||j>=n-6;data[q]=data[q+1]=data[q+2]=255;data[q+3]=frame||i%7<2||j%7<2?255:0;}
+ for(let j=0;j<n;j++)for(let i=0;i<n;i++){const q=4*(j*n+i),frame=i<6||j<6||i>=n-6||j>=n-6;data[q]=data[q+1]=data[q+2]=255;data[q+3]=frame||i%12<2||j%12<2?255:0;}
  const t=new THREE.DataTexture(data,n,n,THREE.RGBAFormat),mips:{data:Uint8Array;width:number;height:number}[]=[{data,width:n,height:n}];
  for(let w=n/2;w>=1;w/=2){const up=mips.at(-1)!.data,uw=w*2,d=new Uint8Array(w*w*4);
   for(let j=0;j<w;j++)for(let i=0;i<w;i++){const q=4*(j*w+i);d[q]=d[q+1]=d[q+2]=255;d[q+3]=Math.max(up[4*(2*j*uw+2*i)+3],up[4*(2*j*uw+2*i+1)+3],up[4*((2*j+1)*uw+2*i)+3],up[4*((2*j+1)*uw+2*i+1)+3]);}
@@ -343,7 +343,7 @@ export function cageTexture():THREE.DataTexture{
 /** The cages' material: grey galvanised mesh in vertex colour (the heads black, the aspects red), cut out, both sides. The red aspects are
  *  lit lamps, day and night (R-wv1-b2: they read bright red under the roof): the shader adds their own red as emission. */
 export function cageMaterial():THREE.MeshLambertMaterial{
- const m=new THREE.MeshLambertMaterial({vertexColors:true,map:cageTexture(),alphaTest:.5,side:THREE.DoubleSide,emissive:0x141618});
+ const m=new THREE.MeshLambertMaterial({vertexColors:true,map:cageTexture(),alphaTest:.5,side:THREE.DoubleSide,emissive:0x2a2d30});
  m.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>',
   '#include <emissivemap_fragment>\nif (vColor.r > 0.5 && vColor.g < 0.3) totalEmissiveRadiance += vec3(1.6, 0.12, 0.08);');};
  m.customProgramCacheKey=()=>'waverley-signal-cages';

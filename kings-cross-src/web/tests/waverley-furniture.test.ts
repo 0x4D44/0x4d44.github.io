@@ -139,7 +139,9 @@ test('S4 budget (round 3): the fit-out adds at most 6,500 triangles to the stati
  const S=WAVERLEY_STRUCTURE,none={...plan,lamps:[],benches:[],signs:[],screens:[],columns:[],railings:[],offices:[],spans:[],gutters:[],purlins:[],outline:[],holes:[],cutouts:[],edgeGirders:[]};
  const cones=waverleyStructureBatches({...none,lamps:plan.lamps}).ironwork.triangles,benches=waverleyStructureBatches({...none,benches:fp.benches}).fittings.triangles;
  const added=b.overhead.triangles+b.globes.triangles+b.fittings.triangles+benches-cones;
- assert.ok(added<=6500,`${added} triangles added`);assert.ok(S.benchLength>0);
+ // Re-pinned wave 4: 6,500 -> 11,500, inside the wave's +15,000 fit-out allocation (Arthur's 23:12 cap raise): the pendants became
+ // eight-sided round bowls (26 triangles each, 13 before) and the benches doubled (every second qualifying span).
+ assert.ok(added<=11500,`${added} triangles added`);assert.ok(S.benchLength>0);
 });
 
 test('S4 wave 3: each pendant hangs on its own drop rod as an opal bowl lantern, no hanger across the cluster, no point or pyramid',()=>{
