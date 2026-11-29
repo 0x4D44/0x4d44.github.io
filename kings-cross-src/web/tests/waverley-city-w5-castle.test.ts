@@ -5,7 +5,7 @@ import test,{after} from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {buildWaverleyScene} from '../src/waverley-scene.ts';
-import {castleWalls,castleCrag,offsetRing,BATTLEMENT,CASTLE_WALL,CASTLE_COURSE,CASTLE_FACE,CASTLE_CRAG,CALTON_CRAG,NATIONAL_COLUMNS,NATIONAL_FORM,NELSON} from '../src/waverley-city-monuments.ts';
+import {castleWalls,castleCrag,offsetRing,BATTLEMENT,CASTLE_WALL,CASTLE_COURSE,CASTLE_FACE,CASTLE_CRAG,CALTON_CRAG,NATIONAL_COLUMNS,NATIONAL_FORM,NELSON,NELSON_FORM} from '../src/waverley-city-monuments.ts';
 import {buildWaverleyCityLandmarks} from '../src/waverley-city.ts';
 import {Batch} from '../src/materials.ts';
 import type {Pt} from '../../core/geo.ts';
@@ -89,7 +89,8 @@ test('the National Monument: Doric shafts no slimmer than 5.5 diameters, a friez
   // the offset ring stands outside the architrave by the cornice's projection: its west front at x 531.6 - 0.35
   assert.ok(Math.min(...cornice.map(p=>p[0]))<Math.min(...a.outer.map(p=>p[0]))-NATIONAL_FORM.proud+1e-6);
   // Nelson's mast: 0.3 m radius at its foot, under the time ball
-  const t=data.buildings.find(x=>x.id===NELSON.tower)!,c=t.outer.reduce((s,v)=>[s[0]+v[0]/t.outer.length,s[1]+v[1]/t.outer.length],[0,0]),y6=t.height-BATTLEMENT.height;
+  const t=data.buildings.find(x=>x.id===NELSON.tower)!,c=t.outer.reduce((s,v)=>[s[0]+v[0]/t.outer.length,s[1]+v[1]/t.outer.length],[0,0]),y6=t.height-NELSON_FORM.battlement.height;
+  // re-pinned W6 (same tolerance): the sixth stage's merlons are Nelson's own, taller ones (NELSON_FORM.battlement), so its top, the mast's foot, is lower
   let mast=0;for(let i=0;i<q.count;i++)if(Math.abs(q.getY(i)-y6)<1e-6){const d=Math.hypot(q.getX(i)-c[0],q.getZ(i)-c[1]);if(d<.5)mast=Math.max(mast,d);}
   assert.ok(mast>=.29,`Nelson’s mast ${mast.toFixed(2)} m at its foot`);
  }finally{built.dispose();}
