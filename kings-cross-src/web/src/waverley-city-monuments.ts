@@ -60,9 +60,10 @@ export const CASTLE_WALL={curtain:7,other:1.5,thickness:2,sink:.4,maxSlopeDeg:35
  *  `buttressDrop` m under the wall top; the coping `coping` m deep, `copingProud` m out from both faces. */
 /** Wave 4 pass 2 (scorer: the 7 m curtains hid the barracks' windows and the Palace's roof, where R-wv3-a shows two to three storeys and
  *  roofs standing over the wall line): where a Castle building lies within `reach` m of a curtain on either side, the curtain stands only
- *  `rise` m (a parapet) over the higher ground, so the building reads above it; its outer face still runs down to the lower ground.
+ *  `rise` m over the higher ground (the base case, 4 m, showed two window rows; R-wv3-a shows two to three storeys), so the building reads above it; its outer face still runs down to the lower ground. It
+ *  ramps back up to the full rise at `ramp` (rise over run, 27 degrees), under the 35 degree walk cut.
  *  ASSUMED, after R-wv3-a. */
-export const CASTLE_FRONT={reach:15,rise:1.5} as const;
+export const CASTLE_FRONT={reach:15,rise:3,ramp:.5} as const;
 /** Wave 4 pass 2 (scorer: the pale walls read as timber fencing, vertical stripes, and at night as flat cream panels): each face smooth-
  *  shaded along the run, its ashlar courses level (v the height itself, u running on along the run); its colour graded from 1 at the foot
  *  to `top` at the wall top (the floodlight from the foot, falling off up the wall); a long run's string course `below` m under its top,
@@ -224,7 +225,11 @@ export function castleWalls(b:Batch,walls:readonly {curtain:boolean;line:Pt[]}[]
   pts.push(w.line.at(-1)!);
   const side=(i:number):Pt=>{const a=pts[Math.max(0,i-1)],q=pts[Math.min(pts.length-1,i+1)],l=Math.hypot(q[0]-a[0],q[1]-a[1])||1;return [-(q[1]-a[1])/l,(q[0]-a[0])/l];};
   const near=(p:Pt,n:Pt)=>!!fronted&&[1,-1].some(s=>{for(let k=1;k<=CASTLE_FRONT.reach;k+=2)if(fronted([p[0]+n[0]*k*s,p[1]+n[1]*k*s]))return true;return false;});
-  const normals=pts.map((_,i)=>side(i)),tops=pts.map((p,i)=>castleWallSection(ground,p,normals[i],w.curtain?(near(p,normals[i])?CASTLE_FRONT.rise:CASTLE_WALL.curtain):CASTLE_WALL.other));
+  const normals=pts.map((_,i)=>side(i)),along=[0];for(let i=1;i<pts.length;i++)along.push(along[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));
+  // the parapet's rise ramps back up to the curtain's at `ramp` (rise over run), so the walk never steps (nor is cut) where it changes
+  const want=pts.map((p,i)=>w.curtain?(near(p,normals[i])?CASTLE_FRONT.rise:CASTLE_WALL.curtain):CASTLE_WALL.other);
+  const rises=want.map((_,i)=>Math.min(...want.map((r,j)=>r+Math.abs(along[i]-along[j])*CASTLE_FRONT.ramp)));
+  const tops=pts.map((p,i)=>castleWallSection(ground,p,normals[i],rises[i]));
   // walls stand on the crag top, not down its face: cut each line where its walk would climb or drop steeper than maxSlopeDeg.
   // (The slope across a wall stays: a battery on the cliff edge is steep across, and is drawn.)
   let from=0;
@@ -268,8 +273,8 @@ function wallRun(b:Batch,pts:Pt[],normals:Pt[],tops:{hi:number;lo:number}[],curt
    // the string course under the coping (CASTLE_COURSE), both faces, in its shadow tone
    const K=CASTLE_COURSE,t=K.tone,ws=half+K.proud,M=(p:Pt,n:Pt,s:number):Pt=>[p[0]+n[0]*ws*s,p[1]+n[1]*ws*s];
    for(const sd of [1,-1]){const p=M(a,na,sd),r=M(q,nq,sd),y0a=ya-K.below,y0q=yq-K.below;
-    b.poly([[p[0],y0a-K.h,p[1]],[r[0],y0q-K.h,r[1]],[r[0],y0q,r[1]],[p[0],y0a,p[1]]],undefined,{facing:[na[0]*sd,0,na[1]*sd],color:[t,t,t]});
-    const pi=L(a,na,sd),ri=L(q,nq,sd);b.poly([[pi[0],y0a,pi[1]],[ri[0],y0q,ri[1]],[r[0],y0q,r[1]],[p[0],y0a,p[1]]],undefined,{facing:[0,1,0],color:[t,t,t]});}
+    b.poly([[p[0],y0a-K.h,p[1]],[r[0],y0q-K.h,r[1]],[r[0],y0q,r[1]],[p[0],y0a,p[1]]],undefined,{facing:[na[0]*sd,0,na[1]*sd],color:[t,t,t]});}
+   // (no top to it: 0.06 m deep, and at a sharp bend its quad folded into a face steeper than the walk cut)
   }
   if(!ground)return;
   // the outer face is the one over the lower ground

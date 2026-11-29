@@ -68,8 +68,13 @@ test('a curtain drops to a parapet where a Castle building stands behind it, so 
  const cliff={heightAt:(_x:number,z:number)=>z>0?-1.2*z:0,rangeUnder:()=>({min:0,max:0,mean:0})};
  const top=(f?:(p:[number,number])=>boolean)=>{const b=new Batch({colored:true});castleWalls(b,[{curtain:true,line:[[0,0],[60,0]]}],cliff,undefined,f);let t=-Infinity;for(let i=1;i<b.positions.length;i+=3)t=Math.max(t,b.positions[i]);return t;};
  assert.ok(Math.abs(top()-CASTLE_WALL.curtain-.06)<1e-6,'a free curtain at its full rise (its coping 0.06 m over)');
- assert.ok(Math.abs(top(([x,z])=>z<-5&&z>-20&&x>10&&x<50)-CASTLE_FRONT.rise-.06)<1e-6,'one fronting a building at the parapet rise');
- assert.ok(CASTLE_FRONT.rise<=2,'low enough to show the storeys behind');
+ assert.ok(Math.abs(top(([,z])=>z<-5)-CASTLE_FRONT.rise-.06)<1e-6,'one fronting a building at the parapet rise');
+ // fronting its middle only: it ramps from parapet to full rise, never steeper than the walk cut, and is not cut there
+ {const b=new Batch();castleWalls(b,[{curtain:true,line:[[0,0],[90,0]]}],cliff,undefined,([x,z])=>z<-5&&x>30&&x<60);
+  const P=b.positions,at=(x0:number)=>{let t=-Infinity;for(let i=0;i<P.length;i+=3)if(Math.abs(P[i]-x0)<1.6)t=Math.max(t,P[i+1]);return t;};
+  assert.ok(at(45)<CASTLE_FRONT.rise+.5&&at(5)>CASTLE_WALL.curtain-.5,`parapet ${at(45).toFixed(2)} m mid-run, full ${at(5).toFixed(2)} m at the end`);
+  for(let x=1;x<89;x+=3)assert.ok(at(x)>0,`wall drawn at x ${x}`);}
+ assert.ok(CASTLE_FRONT.rise<=3,'low enough to show the storeys behind');
  // on the real Castle: the barracks behind the north curtain and the Palace block are found
  const at=castleBuildingAt();let inside=0;for(let x=-760;x<=-520;x+=4)for(let z=270;z<=448;z+=4)if(at([x,z]))inside++;
  assert.ok(inside*16>3000,`Castle buildings cover ${inside*16} m2 of the precinct`);
@@ -80,8 +85,8 @@ test('a long curtain is masonry, not fencing: smooth along its run, level course
  const b=new Batch({colored:true});castleWalls(b,[{curtain:true,line:[[0,0],[30,0],[60,3]]}],cliff);
  const P=b.positions,N=b.normals,U=b.uvs,C=b.colors;
  // the faces' u runs on along the wall (no seam every 3 m), and v is the height, so the courses lie level
- let maxU=0,levelV=0,faces=0;for(let i=0;i<P.length/3;i++){if(Math.abs(N[i*3+1])>.01)continue;maxU=Math.max(maxU,U[i*2]);if(Math.abs(U[i*2+1]-P[i*3+1])<1e-6)levelV++;faces++;}
- assert.ok(maxU>55,`u runs the length of the wall (${maxU.toFixed(1)})`);assert.ok(levelV>faces*.5,`courses level on ${levelV} of ${faces} face points`);
+ let maxU=0,levelV=0,faces=0;for(let i=0;i<P.length/3;i++){if(Math.abs(N[i*3+1])>.01)continue;maxU=Math.max(maxU,U[i*2]);if(Math.abs(C[i*3]-CASTLE_COURSE.top)>1e-6)continue;if(Math.abs(U[i*2+1]-P[i*3+1])<1e-6)levelV++;faces++;}
+ assert.ok(maxU>55,`u runs the length of the wall (${maxU.toFixed(1)})`);assert.ok(faces>0&&levelV===faces,`courses level: v is the height at ${levelV} of ${faces} wall-top corners`);
  // the vertical faces are smooth-shaded: some face normal is neither the first leg's nor the second's (blended at the bend)
  const legs=[[0,1],[-3/Math.hypot(30,3),30/Math.hypot(30,3)]];let blended=0;for(let i=0;i<P.length/3;i++){const nx=N[i*3],nz=N[i*3+2];if(Math.abs(N[i*3+1])>.01)continue;if(!legs.some(([x,z])=>Math.abs(Math.abs(nx*x+nz*z)-1)<1e-3))blended++;}
  assert.ok(blended>0,'a blended normal at the bend');
