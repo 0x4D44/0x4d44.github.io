@@ -809,7 +809,7 @@ if (vNorthBridgeDeck > 0.0 && uStationLampLevel > 0.0) {
 // lit warm in patches round its deck lamps (WAVERLEY_BRIDGE_LAMPS), nothing between them (p1 score: an even 0.09 wash read mauve-pink
 // at about 3x BASE). Gain, 5 m reach and tone ASSUMED. Night program only: the day bytes stay main's.
 if (vBridgeSun > 0.25 && uStationLampLevel > 0.0) {
-  float wbPool = 0.0;${wbLamps.map(([x,z])=>`\n  {vec2 d = vStationLampWorld.xz-vec2(${x.toFixed(2)},${z.toFixed(2)}); wbPool += exp(-dot(d,d)/${(WAVERLEY_BRIDGE_PARAPET.reach**2).toFixed(1)});}`).join('')}
+  float wbPool = 0.0;${wbLamps.map(([x,z],i)=>`\n  vec2 wbLamp${i} = vStationLampWorld.xz-vec2(${x.toFixed(2)},${z.toFixed(2)}); wbPool += exp(-dot(wbLamp${i},wbLamp${i})/${(WAVERLEY_BRIDGE_PARAPET.reach**2).toFixed(1)});`).join('')}
   totalEmissiveRadiance += uStationLampLevel*vec3(${WAVERLEY_BRIDGE_PARAPET.colour.join(',')})*diffuseColor.rgb*${WAVERLEY_BRIDGE_PARAPET.gain.toFixed(3)}*min(wbPool,1.0);
 }
 // waverley-bridge-parapet-end` : ''}`,false,{
