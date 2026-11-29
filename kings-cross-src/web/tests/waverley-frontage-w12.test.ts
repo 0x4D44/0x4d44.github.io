@@ -65,7 +65,7 @@ test('wave 12 F4: no beach huts on the mall\'s roof (they read as buses from the
 
 test('wave 12 F3: the piers\' outward faces take enough extra sun to read weathered stone, their courses still grey',()=>{
  assert.ok(NORTH_PIER.lean>=.5,`lean ${NORTH_PIER.lean}`);
- for(const h of NORTH_PIER.stone){const [r,gg,b]=[h>>16,h>>8&255,h&255];assert.ok(r-b<=.1*Math.max(r,gg,b)&&Math.max(r,gg,b)>=0x65,`${h.toString(16)}`);}
+ for(const h of NORTH_PIER.stone){const [r,gg,b]=[h>>16,h>>8&255,h&255];assert.ok(r-b<=.1*Math.max(r,gg,b)&&Math.max(r,gg,b)>=0x60&&Math.max(r,gg,b)<=0x80,`${h.toString(16)}`);}
 });
 
 test('wave 12 F5: the mall face is darker grey in four tones, panel by panel',()=>{

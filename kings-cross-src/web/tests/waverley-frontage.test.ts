@@ -871,7 +871,9 @@ test('wave 7 pass 3 (F3, R-wv1-a; F4): North Bridge\'s fascia carries a dark iro
  // re-pinned wave 11 (deliberate; F3, frontage baseline 50760dd3: the piers' west faces read near-black, sRGB about 28, where R-wv1-a
  // shows weathered grey-brown stone): a pier stone vertex takes either none or NORTH_PIER.lean of extra sun, held at 0.12 or under (0.3
  // read pale in wave 7)
- assert.ok(NORTH_PIER.lean<=.12,'no more than a little extra sun on the piers');
+ // re-pinned wave 12 (deliberate; F3, both frontage scorers on 90b121cd: still near-black, sRGB 45 at x 415-490, y 335-385, against
+ // R-wv1-a's weathered 80-90; the courses keep the 0x80 sooty bound above): the lean may rise to 0.8 (was <= 0.12)
+ assert.ok(NORTH_PIER.lean<=.8,'no more than a little extra sun on the piers');
  {const sun=g.getAttribute('bridgeSun'),stones=new Set(NORTH_PIER.stone.map(want));let n=0;
   for(const pier of nb.piers as {vertices:readonly [number,number]}[])for(let i=pier.vertices[0];i<pier.vertices[1];i++)if(stones.has(key(i))){n++;const v=sun.getX(i);assert.ok(v===0||v===Math.fround(NORTH_PIER.lean),'a pier stone vertex with extra sun');}
   assert.ok(n>500,`${n} pier stone vertices`);}
