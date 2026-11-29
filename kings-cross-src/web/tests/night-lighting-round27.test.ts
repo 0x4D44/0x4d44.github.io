@@ -276,7 +276,7 @@ test('round 27 night programs keep the main day-clear fingerprints, material ide
     assert.deepEqual(day, [
       '8e7a166963da0967ed8b632d98b69e7db07fd0c00b8c16620349449f6134b117',
       '06ce5ce553d4b25463a0a01d6eb614a80f4c7e3b11fe6c5a4ad9b843a682fd14', // re-pinned wave 5 (F4, scorer w5-bridges p1): the frontage paint's day program adds the warm-key-only bridgeSun term (waverley-frontage.ts), so the Waverley Bridge elevation reads sunlit by day and plain under the moon
-      '59890af7b014113641ab60fcc4c8bee22f64cbbac48be5b68920966628de4685', // re-pinned wave 6 (S1): the roof's day program gained the transoms' anisotropic glint (waverley-roof.ts WAVERLEY_ROOF_TRANSOM_GLINT); before it, re-pinned wave 5 (S1): the roof's day program gained a narrow near-white glare core inside the lobe (waverley-roof.ts WAVERLEY_ROOF_GLARE core, coreGain)
+      'c90c7728c79c10e3e1d1c327173f928bd4bf0e9e339bca09480e5f498b422945', // re-pinned wave 6 (S1): the roof's day program gained the transoms' anisotropic glint (waverley-roof.ts WAVERLEY_ROOF_TRANSOM_GLINT; pass 3 capped it and faded it up close); before it, re-pinned wave 5 (S1): the roof's day program gained a narrow near-white glare core inside the lobe (waverley-roof.ts WAVERLEY_ROOF_GLARE core, coreGain)
       '014feac3ab0cd4d4c1358b53a467cd01a51633784732779bb12cfdc9edb7b13c',
       '88bfc7b244a2892a7870c19f817280831533a634374bb5e26674a3d6738bf9ef',
       '2f34f2a6011d30e26949695b680ada384190ca1092ed72a5e4830fb4c941f74a',
