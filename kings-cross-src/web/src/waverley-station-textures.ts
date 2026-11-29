@@ -16,7 +16,8 @@
 //             courses of 0.9-1.5 m blocks, sooted towards the ballast, with the coper's shadow line along the top (R-wv1-b: the coursed
 //             face and the dark band under the overhanging coper). u along the face, v down from the coper (metres); sizes ASSUMED from
 //             R-wv1-b against the 0.915 m platform.
-//  glazing    wave 6: the roof's glazing bars seen from below (R-wv1-b, b3), white panes (the milky material's own tone) between grey bars.
+//  cladding   wave 6: the roof's gable and flank cladding seen from inside, vertical ribbed aluminium (R-wv1-a), seams every 0.3 m.
+//  glazing    wave 6: the roof's glazing bars seen from below (R-wv1-b, b3), panes in the KX tint the milky material divides out, between grey bars.
 import * as THREE from 'three';
 import {rng} from './materials.ts';
 
@@ -27,6 +28,7 @@ export const WAVERLEY_STATION_TEXTURES={
  flags:{tile:[4.8,4.8],px:[512,512]},
  coursing:{tile:[3.6,1.2],px:[384,128]},
  glazing:{tile:[2.4,.6],px:[256,64]},
+ cladding:{tile:[2.4,2.4],px:[128,128]},
  ashlar:{tile:[7.2,.9],px:[768,96]},
 } as const satisfies Record<string,StationTextureSpec>;
 export type StationTextureName=keyof typeof WAVERLEY_STATION_TEXTURES;
@@ -56,13 +58,14 @@ const PAINT:Record<StationTextureName,(g:Ctx,w:number,h:number)=>void>={
  },
  flags(g,w,h){
   // Wave 6 (S3, the station baseline: "large square tiles, lighter and bluer than b2's long flags"): long narrow flags, 1.2 x 0.4 m, four
-  // along by twelve across the tile, each course shifted a third of a flag; a warm pale grey (R-wv1-b2: R a little over B), ASSUMED 128
-  // +-7 with R+5 and B-7 (the scene's sky light adds blue); joints 2 px (about 2 cm) and only about 16 levels darker, so the long lines
+  // along by twelve across the tile, each course shifted a third of a flag; a pale grey, ASSUMED 132 +-7 with R-6 and B+6, which renders
+  // near neutral, a shade warm (pass 1's R+5 B-7 rendered tan, R-B +30 in wv-platform-5-west, against R-wv1-b2's paving at about
+  // 153,155,159 and R-wv1-b's at 141,142,132); joints 2 px (about 2 cm) and only about 16 levels darker, so the long lines
   // read along the platform and the pattern never turns to a grid at distance. A faint grain, no stains.
   const random=rng(4170),nu=4,nv=12,su=w/nu,sv=h/nv;
-  for(let j=0;j<nv;j++)for(let i=-1;i<nu;i++){const x=i*su+((j%3)*su/3),t=128+Math.round((random()*2-1)*7);g.fillStyle=`rgb(${t+5},${t},${t-7})`;g.fillRect(x,j*sv,su,sv);}
+  for(let j=0;j<nv;j++)for(let i=-1;i<nu;i++){const x=i*su+((j%3)*su/3),t=132+Math.round((random()*2-1)*7);g.fillStyle=`rgb(${t-6},${t},${t+6})`;g.fillRect(x,j*sv,su,sv);}
   for(let k=0;k<1400;k++){const t=random()<.5?0:255;g.fillStyle=`rgba(${t},${t},${t},0.05)`;g.fillRect(random()*w,random()*h,1,1);}
-  g.strokeStyle='rgb(117,113,108)';g.lineWidth=2;
+  g.strokeStyle='rgb(110,116,122)';g.lineWidth=2;
   for(let j=0;j<=nv;j++){g.beginPath();g.moveTo(0,j*sv);g.lineTo(w,j*sv);g.stroke();}
   for(let j=0;j<nv;j++)for(let i=0;i<=nu;i++){const x=i*su+((j%3)*su/3);g.beginPath();g.moveTo(x,j*sv);g.lineTo(x,(j+1)*sv);g.stroke();}
  },
@@ -86,7 +89,7 @@ const PAINT:Record<StationTextureName,(g:Ctx,w:number,h:number)=>void>={
   const random=rng(5150),mh=h/1.2,course=.36*mh,shadow=.1*mh,px=w/3.6;
   g.fillStyle='#3a342d';g.fillRect(0,0,w,h);
   for(let c=0;c<3;c++){const top=h-shadow-(c+1)*course;let x=-random()*px;
-   while(x<w){const len=(.9+random()*.6)*px,t=random(),r=104+Math.floor(t*26),gg=96+Math.floor(t*22),b=84+Math.floor(t*18);
+   while(x<w){const len=(.9+random()*.6)*px,t=random(),r=100+Math.floor(t*26),gg=95+Math.floor(t*22),b=87+Math.floor(t*18);
     g.fillStyle=`rgb(${r},${gg},${b})`;g.fillRect(x+1.5,top+1.5,len-3,course-3);
     g.fillStyle='rgba(255,246,228,0.10)';g.fillRect(x+1.5,top+1.5,len-3,3);
     g.fillStyle='rgba(30,26,22,0.16)';g.fillRect(x+1.5,top+course-5,len-3,3.5);
@@ -98,15 +101,26 @@ const PAINT:Record<StationTextureName,(g:Ctx,w:number,h:number)=>void>={
   const grad=g.createLinearGradient(0,h,0,h-shadow*2.2);grad.addColorStop(0,'rgba(12,10,9,1)');grad.addColorStop(.5,'rgba(12,10,9,0.85)');grad.addColorStop(1,'rgba(20,17,15,0)');
   g.fillStyle=grad;g.fillRect(0,h-shadow*2.2,w,shadow*2.2);
  },
+ cladding(g,w,h){
+  // Wave 6: the roof's gable and flank cladding (R-wv1-a: vertical aluminium cladding closes each ridge), u along the edge, v up (metres):
+  // standing seams every 0.3 m, each a lit edge and a shadow, on a pale aluminium a little darker towards its foot. ASSUMED sizes and tones.
+  const grad=g.createLinearGradient(0,h,0,0);grad.addColorStop(0,'#8e9398');grad.addColorStop(1,'#b9bec2');g.fillStyle=grad;g.fillRect(0,0,w,h);
+  const n=8,sw=w/n;
+  for(let i=0;i<n;i++){const x=i*sw;g.fillStyle='rgba(255,255,255,0.35)';g.fillRect(x,0,2,h);g.fillStyle='rgba(40,44,48,0.45)';g.fillRect(x+2,0,2,h);g.fillStyle='rgba(40,44,48,0.12)';g.fillRect(x+sw*.55,0,sw*.45,h);}
+ },
  glazing(g,w,h){
   // Wave 6 (S2, two scorers running: "the mesh is much sparser than b3's"): the cassette glazing seen from below (R-wv1-b, b3: a close
-  // grid of glazing bars under the glass). The panes white (the material keeps its milky tone), the bars a light steel grey with a darker
+  // grid of glazing bars under the glass). The panes the KX pane's tint (below), the bars a light steel grey with a darker
   // shadowed edge: the long bar up the slope every 0.6 m (across this tile's v), a transom every 1.2 m up the slope (u), the cassette
   // module of `cassettes` (u up the slope, v across it, metres). Bar widths ASSUMED, about 5 and 4 cm.
-  g.fillStyle='#ffffff';g.fillRect(0,0,w,h);
+  // Every shade carries the KX pane's blue tint (materials.ts paintShedGlass, 178,208,230), which the milky material divides out
+  // (waverley-roof.ts WAVERLEY_GLAZING_MILK), so the pane comes out neutral as before and the bars a neutral grey (pass 1 painted the
+  // panes white, and the glass went pink).
+  const tint=(k:number):string=>`rgb(${Math.round(178*k)},${Math.round(208*k)},${Math.round(230*k)})`;
+  g.fillStyle=tint(1);g.fillRect(0,0,w,h);
   const bar=Math.max(3,Math.round(h*.085)),tr=Math.max(3,Math.round(w*.018));
-  g.fillStyle='#b4b8ba';g.fillRect(0,0,w,bar);g.fillRect(0,0,tr,h);g.fillRect(w/2,0,tr,h);
-  g.fillStyle='#868b8e';g.fillRect(0,bar,w,1);g.fillRect(tr,0,1,h);g.fillRect(w/2+tr,0,1,h);
+  g.fillStyle=tint(.7);g.fillRect(0,0,w,bar);g.fillRect(0,0,tr,h);g.fillRect(w/2,0,tr,h);
+  g.fillStyle=tint(.52);g.fillRect(0,bar,w,1);g.fillRect(tr,0,1,h);g.fillRect(w/2+tr,0,1,h);
  },
 };
 const cache=new Map<StationTextureName,THREE.CanvasTexture|null>();

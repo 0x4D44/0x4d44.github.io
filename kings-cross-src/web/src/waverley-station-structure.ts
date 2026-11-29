@@ -132,9 +132,6 @@ export const WAVERLEY_STRUCTURE={
   *  down to rampMin wide. ASSUMED. The braces of the S2 grid (waverleyStructureBatches) are braceWidth flats. ASSUMED, R-wv1-b3. */
  braceWidth:.1,rampGrade:8,rampRails:4.5,rampTrack:1.45,rampMin:.8,
 } as const;
-/** Wave 6, S2: the lattice girder along each bridge flank under the roof (waverleyStructureBatches): 0.6 m in from the cladding, top at
- *  the cladding's foot, as deep as a gutter girder. ASSUMED. */
-export const WAVERLEY_W6_FLANK={inset:.6,depth:1.5} as const;
 /** Wave 6, S3: the palisade across each ramp head (R-wv2-b: green fences with gates at the platform ends, seen from the Mound). 1.6 m high,
  *  set back 0.5 m on the deck from the end edge and 0.35 m in from each flank (clear of the coper), posts every 2.4 m, two rails, pales
  *  0.065 m wide every 0.2 m, a 1.5 m gate in the middle, its pales 0.1 m shorter. ASSUMED sizes, read off R-wv2-b (no drawing). */
@@ -484,6 +481,9 @@ export interface WaverleyStructureBatches {
  ramps:Batch;
  /** Wave 6 (`detail`): each column's necking, where one instance of waverleyCapital stands (the capital is then not in `fittings`). */
  capitalAt:V3[];
+ /** Wave 6 (`detail`; empty otherwise, when they are in `ironwork`): the clad gables round the roof's outline and along the bridges'
+  *  flanks, UVs in metres (along, up), for the ribbed cladding map. */
+ cladding:Batch;
 }
 /** The bands laid along a track edge, metres in from the coper's face: a pale coper, then the yellow blister strip, 0.4 m deep with its
  * front 0.6 m back from the edge (DfT, Guidance on the use of tactile paving surfaces: a 400 mm platform-edge warning strip; the 0.6 m
@@ -516,7 +516,9 @@ function roofScreen(b:Batch,a:Pt,c:Pt,bottom:number,piece:number,color:Rgb,skip:
   ts.sort((u,v)=>u-v);ts.push(t1);
   for(let i=0;i+1<ts.length;i++){
    const q0=p(ts[i]),q1=p(ts[i+1]),quad:V3[]=[[q0[0],bottom,q0[1]],[q1[0],bottom,q1[1]],[q1[0],roofHeight(q1[0]),q1[1]],[q0[0],roofHeight(q0[0]),q0[1]]];
-   b.poly(quad,undefined,{color});b.poly([...quad].reverse(),undefined,{color});
+   // A textured batch (wave 6, the cladding) gets UVs in metres: u along the edge from a, v the height.
+   const uv:[number,number][]|undefined=b.textured?quad.map((v,k):[number,number]=>[(k===0||k===3?ts[i]:ts[i+1])*len,v[1]]):undefined;
+   b.poly(quad,uv,{color});b.poly([...quad].reverse(),uv&&[...uv].reverse(),{color});
   }
  }
 }
@@ -568,7 +570,7 @@ export function waverleyPlatformRamps(frames:readonly Frame[],tracks:readonly Tr
  *  wall (WAVERLEY_STRUCTURE plateLeg..faceSet). Perth builds on this function without it. */
 export function waverleyStructureBatches(plan:WaverleyStationPlan,{detail=false}:{detail?:boolean}={}):WaverleyStructureBatches{
  const S=WAVERLEY_STRUCTURE,C=Object.fromEntries(Object.entries(WAVERLEY_PAINT).map(([k,v])=>[k,rgb(v)])) as Record<keyof typeof WAVERLEY_PAINT,Rgb>;
- const capitalAt:V3[]=[],ironwork=new Batch({colored:true,uv:false}),secondary=new Batch({colored:true,uv:false}),fittings=new Batch({colored:true,uv:false}),edges=new Batch({colored:true,uv:false}),faces=new Batch(),tactile=new Batch(),lip=new Batch({colored:true,uv:false}),ramps=new Batch();
+ const capitalAt:V3[]=[],cladding=new Batch(),ironwork=new Batch({colored:true,uv:false}),secondary=new Batch({colored:true,uv:false}),fittings=new Batch({colored:true,uv:false}),edges=new Batch({colored:true,uv:false}),faces=new Batch(),tactile=new Batch(),lip=new Batch({colored:true,uv:false}),ramps=new Batch();
  const deck=WAVERLEY_LEVELS.platform,underGirder=S.platformGirderTop-S.platformGirderDepth;
  for(const [x,z0,z1]of plan.gutters)latticeGirder(ironwork,[x,z0],[x,z1],S.gutterGirderTop,S.gutterGirderDepth,C.iron);
  for(const [a,b]of [...plan.spans,...plan.bridged])latticeGirder(ironwork,a,b,S.platformGirderTop,S.platformGirderDepth,C.iron);
@@ -583,24 +585,12 @@ export function waverleyStructureBatches(plan:WaverleyStationPlan,{detail=false}
  // bridges' flanks, none of them under a bridge deck.
  for(const h of plan.holes)for(let i=0;i<h.length;i++)roofScreen(ironwork,h[i],h[(i+1)%h.length],S.valanceBottom,S.valancePiece,C.valance,underDeck);
  const o=plan.outline;
- for(let i=0;i<o.length;i++)roofScreen(ironwork,o[i],o[(i+1)%o.length],S.fasciaBottom,S.valancePiece,C.fascia,underDeck);
+ // Wave 6 (station baseline defect 3: from under North Bridge the cladding read as a bare grey slab): with `detail` the gables and
+ // flanks go in `cladding`, textured as ribbed aluminium (waverley-station-textures.ts `cladding`, R-wv1-a: vertical cladding).
+ const clad=detail?cladding:ironwork;
+ for(let i=0;i<o.length;i++)roofScreen(clad,o[i],o[(i+1)%o.length],S.fasciaBottom,S.valancePiece,C.fascia,underDeck);
  const outsideRoof=(q:Pt):boolean=>!inRing(q,o)||plan.holes.some(h=>inRing(q,h));
- for(const c of plan.cutouts)for(let i=0;i<c.length;i++)roofScreen(ironwork,c[i],c[(i+1)%c.length],S.fasciaBottom,S.valancePiece,C.fascia,q=>outsideRoof(q)||edgeDistance(q,o)<.05);
- // Wave 6 (station baseline defect 3: from the platforms under North Bridge the cladding along a bridge's flank read as a bare grey slab):
- // a lattice girder along each bridge flank under the roof, flankInset in from the cladding, carrying the gutter girders' ends as the
- // south edge girder does (R-wv1-b3: lattice girders at every edge of the roof). Only where the whole girder is under the roof and clear of
- // its outline. ASSUMED, as the gutter girders.
- if(detail){
-  const inset=WAVERLEY_W6_FLANK.inset,under=(q:Pt):boolean=>!outsideRoof(q)&&!plan.cutouts.some(c=>inRing(q,c))&&edgeDistance(q,o)>inset+.5;
-  for(const c of plan.cutouts)for(let i=0;i<c.length;i++){
-   const a=c[i],b=c[(i+1)%c.length],len=Math.hypot(b[0]-a[0],b[1]-a[1]);if(len<2)continue;
-   const u:Pt=[(b[0]-a[0])/len,(b[1]-a[1])/len],side=[1,-1].find(sg=>under([(a[0]+b[0])/2-u[1]*inset*sg,(a[1]+b[1])/2+u[0]*inset*sg]))??1;
-   const at=(t:number):Pt=>[a[0]+u[0]*t-u[1]*inset*side,a[1]+u[1]*t+u[0]*inset*side];
-   let start=-1;const n=Math.floor(len);
-   for(let k=0;k<=n;k++){const ok=k<n&&under(at(k))&&under(at(k+.5))&&under(at(k+1));
-    if(ok&&start<0)start=k;else if(!ok&&start>=0){if(k-start>=3)latticeGirder(ironwork,at(start+.2),at(k-.2),S.fasciaBottom,WAVERLEY_W6_FLANK.depth,C.iron);start=-1;}}
-  }
- }
+ for(const c of plan.cutouts)for(let i=0;i<c.length;i++)roofScreen(clad,c[i],c[(i+1)%c.length],S.fasciaBottom,S.valancePiece,C.fascia,q=>outsideRoof(q)||edgeDistance(q,o)<.05);
  // Rafters: a bar up each slope, its top rafterGap under the glazing (measured square to the slope; the drop is the same vertically,
  // divided by the slope's cosine). The top face is left out: it is hidden under the cassettes.
  const pairs=new Set(plan.purlins.map(([x0,,z])=>`${Math.round(x0*1000)}:${Math.round(z*1000)}`));
@@ -805,7 +795,7 @@ export function waverleyStructureBatches(plan:WaverleyStationPlan,{detail=false}
   // The gate's diagonal brace, bottom rail to top rail across the leaf.
   {const p=at(g0+.06),q=at(g1-.06),[r0,r1]=F.rails;bar(fittings,[p[0],y0+r0,p[1]],[q[0],y0+r1,q[1]],.05,.05,col);}
  }
- return {ironwork,secondary,fittings,edges,faces,tactile,lip,ramps,capitalAt};
+ return {ironwork,secondary,fittings,edges,faces,tactile,lip,ramps,capitalAt,cladding};
 }
 /** The paint material for a coloured batch: the colours are the vertices'; the small emissive term stands in for the light that comes down through the glazing, so an underside is not black (as materials.ts ribPaint). */
 export function paintMaterial(base:THREE.Material):THREE.MeshLambertMaterial{

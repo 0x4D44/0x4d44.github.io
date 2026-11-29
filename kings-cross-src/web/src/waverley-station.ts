@@ -191,6 +191,8 @@ export function buildWaverleyStation(data:Pick<WaverleyData,'platforms'|'roofs'|
  const strips=own(material('whiteSteel').clone() as THREE.MeshLambertMaterial);strips.color.setHex(0xdfe3e6);strips.vertexColors=true;strips.side=THREE.DoubleSide;
  add(roofGroup,roofStrips,strips,'waverley-roof-strips');add(roofGroup,roofRails,strips,'waverley-roof-rails');
  add(roofGroup,structure.ironwork,own(paintMaterial(material('whiteSteel'))),'waverley-roof-ironwork');
+ // Wave 6: the gable and flank cladding, ribbed aluminium (waverley-station-textures.ts `cladding`), with the paint's glow from the glazing.
+ {const ribs=stationTexture('cladding');add(roofGroup,structure.cladding,own(new THREE.MeshLambertMaterial({color:ribs?0xffffff:0xa9afb4,map:ribs,emissive:0x2a2c2e})),'waverley-roof-cladding');}
  add(roofGroup,fitted.globes,own(globeMaterial()),'waverley-pendant-globes');
  // Wave 4 S4 (waverley-furniture.ts): the signal cages, one draw, and the overhead line, one LineSegments draw.
  add(roofGroup,fitted.cages,own(cageMaterial()),'waverley-signal-cages');
