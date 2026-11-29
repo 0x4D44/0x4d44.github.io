@@ -217,6 +217,8 @@ export interface StreetLightOptions {
   /** A promoted lens is drawn only by its approach batch in clear air. */
   sourceCoreAt?: (spot: LampSpot) => boolean;
   haloSize?: number;
+  /** A halo's colour in place of its kind's, where given (Waverley's pendants: their warm opal globes, not the LED-4000 legacy blue-white). */
+  haloColorAt?: (spot: LampSpot) => number | undefined;
   /** Relative head diameter, e.g. the forecourt's blazing LED strips. */
   haloScaleAt?: (spot:LampSpot)=>number;
   /** A small white-hot core in pixels, including at panorama distances. */
@@ -279,7 +281,7 @@ export function createStreetLights(spots: readonly LampSpot[], options: StreetLi
   const haloScales: number[] = [];
   const tint = new THREE.Color();
   for (const spot of spots) {
-    tint.setHex(lightOf(spot).halo);
+    tint.setHex(options.haloColorAt?.(spot) ?? lightOf(spot).halo);
     for (const point of spot.mast ? stripPoints(spot) : [headAt(spot)]) {
       heads.push(...point);
       haloScales.push(options.haloScaleAt?.(spot) ?? 1);

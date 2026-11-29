@@ -86,7 +86,7 @@ test('S4 fit-out: pendant clusters on trays, column screens, kiosks, gatelines a
 test('S4: the station draws the clusters in place of the single cones, at no extra draw, the night heads unchanged',()=>{
  const flat={rangeUnder:()=>({min:WAVERLEY_LEVELS.ground,max:WAVERLEY_LEVELS.ground,mean:WAVERLEY_LEVELS.ground})},s=buildWaverleyStation(data,flat);
  try{
-  assert.equal(s.roof.userData.platformLampHeads.length,plan.lamps.length*3);assert.equal(s.stats.drawCalls,31); // re-pinned wave 6: 29 -> 31, the structure worker's instanced capitals and textured roof cladding (waverley-station.ts). Re-pinned wave 5: 28 -> 29, the footbridge soffit's own night-lit material (waverley-footbridges.ts soffitMaterial; fit-out p1 score: a near-black soffit at night). Re-pinned wave 4: 26 -> 28, the signal cages' cut-out material and the overhead line's LineSegments (waverley-furniture.ts). main's 22 station draws (S5 hall, S6 footbridges, roof rails) + the globes + the wave-3 footbridge balustrade's own material + (wave 3) the boards' faces + the S5 shopfront pools (wave 3); the clusters themselves add none
+  assert.equal(s.roof.userData.platformLampHeads.length,plan.lamps.length*3);assert.equal(s.stats.drawCalls,32); // re-pinned wave 6 fit-out: 31 -> 32, the cable trays' undersides in their own mapped draw (waverley-furniture.ts trayMaterial; station baseline f3cf4cb2: no trays seen, and the pale strip read as a white roof member). Re-pinned wave 6: 29 -> 31, the structure worker's instanced capitals and textured roof cladding (waverley-station.ts). Re-pinned wave 5: 28 -> 29, the footbridge soffit's own night-lit material (waverley-footbridges.ts soffitMaterial; fit-out p1 score: a near-black soffit at night). Re-pinned wave 4: 26 -> 28, the signal cages' cut-out material and the overhead line's LineSegments (waverley-furniture.ts). main's 22 station draws (S5 hall, S6 footbridges, roof rails) + the globes + the wave-3 footbridge balustrade's own material + (wave 3) the boards' faces + the S5 shopfront pools (wave 3); the clusters themselves add none
   // No vertex at the old cones' rim (4.1 m over the deck): the clusters' globes start at 4.0 and their shades at 4.16.
   const iron=(s.roof.getObjectByName('waverley-roof-ironwork') as THREE.Mesh).geometry.getAttribute('position');let rim=0;
   for(let i=0;i<iron.count;i++)if(Math.abs(iron.getY(i)-(WAVERLEY_LEVELS.platform+WAVERLEY_STRUCTURE.lampRim))<1e-4)rim++;
@@ -138,23 +138,27 @@ test('S4 budget (round 3): the fit-out adds at most 6,500 triangles to the stati
  const E={clusters:[],trays:[],columnScreens:[],benches:[],kiosks:[],gates:[],railings:[]},b=waverleyFurnitureBatches({...E,...fp,benches:[]});
  const S=WAVERLEY_STRUCTURE,none={...plan,lamps:[],benches:[],signs:[],screens:[],columns:[],railings:[],offices:[],spans:[],gutters:[],purlins:[],outline:[],holes:[],cutouts:[],edgeGirders:[]};
  const cones=waverleyStructureBatches({...none,lamps:plan.lamps}).ironwork.triangles,benches=waverleyStructureBatches({...none,benches:fp.benches}).fittings.triangles;
- const added=b.overhead.triangles+b.globes.triangles+b.fittings.triangles+benches-cones;
+ const added=b.overhead.triangles+b.globes.triangles+b.fittings.triangles+b.trays.triangles+benches-cones;
  // Re-pinned wave 4: 6,500 -> 11,500, inside the wave's +15,000 fit-out allocation (Arthur's 23:12 cap raise): the pendants became
  // eight-sided round bowls (26 triangles each, 13 before) and the benches doubled (every second qualifying span).
  // Re-pinned wave 5: 11,500 -> 14,000, the cable trays' side lips and hanger rods (fit-out p1 score: trays unseen; 13,054 MEASURED), inside
  // the wave-5 fit-out allocation of +15,000; the overhead line's supports are counted in their own test (waverley-fitout-w5.test.ts).
- assert.ok(added<=14000,`${added} triangles added`);assert.ok(S.benchLength>0);
+ // Re-pinned wave 6: 14,000 -> 20,000, the pendants as white opal globes (40 triangles each, 24 before: 360 pendants, +5,760; station
+ // baseline f3cf4cb2, S4 item 1 carried two waves), inside the wave-6 fit-out allocation of +8,000; the trays now count from their own batch.
+ assert.ok(added<=20000,`${added} triangles added`);assert.ok(S.benchLength>0);
 });
 
-test('S4 wave 3: each pendant hangs on its own drop rod as an opal bowl lantern, no hanger across the cluster, no point or pyramid',()=>{
+test('S4 wave 3: each pendant hangs on its own drop rod as an opal lantern, no hanger across the cluster, no pyramid',()=>{
  const F=WAVERLEY_FURNITURE,b=waverleyFurnitureBatches({...fp,trays:[],columnScreens:[],kiosks:[],gates:[],railings:[],hungScreens:[],signs:[]}),P=b.overhead.positions,G=b.globes.positions;
  const deck=WAVERLEY_LEVELS.platform,top=deck+F.globeBottom+2*F.globeRadius-.04+F.shadeHeight;
  for(const c of fp.clusters.slice(0,30))for(const [hx,hz]of c.heads){
   let atTray=0;for(let i=0;i<P.length;i+=3)if(Math.abs(P[i+1]-F.trayBottom)<1e-6&&Math.hypot(P[i]-hx,P[i+2]-hz)<.05)atTray++;
   assert.ok(atTray>=2,`pendant at ${hx.toFixed(1)},${hz.toFixed(1)}: ${atTray} rod corners at the tray`);
-  // The lantern: its widest ring is its flat top, so from below it is a bowl, never a point or a pale shade wider than the lamp.
-  let topR=0,maxR=0;for(let i=0;i<G.length;i+=3){const r=Math.hypot(G[i]-hx,G[i+2]-hz);if(r>.3)continue;maxR=Math.max(maxR,r);if(Math.abs(G[i+1]-top)<1e-6)topR=Math.max(topR,r);}
-  assert.ok(topR>=F.globeRadius&&topR>=maxR-1e-9,`lantern top radius ${topR.toFixed(3)} m of ${maxR.toFixed(3)}`);
+  // The lantern: never a pale shade wider than the lamp. Re-pinned wave 6 (station baseline f3cf4cb2, S4 item 1: R-wv1-b2's lamps are
+  // white globes): the widest ring was the flat top of a bowl; it is now a globe's equator, under the top and inside the pendant's
+  // clearance, its top drawn in to the rod and its foot rounded (waverley-fitout-w6.test.ts), so from below it is a round globe.
+  let topR=0,maxR=0,yMax=0;for(let i=0;i<G.length;i+=3){const r=Math.hypot(G[i]-hx,G[i+2]-hz);if(r>.3)continue;if(r>maxR){maxR=r;yMax=G[i+1];}if(Math.abs(G[i+1]-top)<1e-6)topR=Math.max(topR,r);}
+  assert.ok(maxR<=F.shadeRadius&&maxR>=F.globeRadius&&topR<maxR&&yMax<top-.1,`lantern top radius ${topR.toFixed(3)} m of ${maxR.toFixed(3)}, widest ${(top-yMax).toFixed(2)} m under the top`);
  }
  // The overhead part is only the rods (and, when asked, the trays): nothing there wider than a rod.
  for(let i=0;i<P.length;i+=3){const r=Math.min(...fp.clusters.flatMap(c=>c.heads.map(h=>Math.hypot(P[i]-h[0],P[i+2]-h[1]))));assert.ok(r<.05,`overhead vertex ${r.toFixed(2)} m from any rod`);}

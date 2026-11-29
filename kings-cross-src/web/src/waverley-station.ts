@@ -12,7 +12,7 @@ import {addRoofSheen,convexHull,ridgeRoofBatches,roofFurnitureBatch,WAVERLEY_GLA
 import frontage from './data/waverley-frontage.json' with {type:'json'};
 import {WAVERLEY_LEVELS,fillSurface,meshAdder} from './waverley-mesh.ts';
 import {deckFootprints,paintMaterial,waverleyCapital,waverleyFitClear,waverleyOpenPlatformLamps,waverleyRailPieces,waverleyStationPlan,waverleyStructureBatches,WAVERLEY_STRUCTURE} from './waverley-station-structure.ts';
-import {boardMaterial,cageMaterial,catenaryLines,globeMaterial,lightClusterPools,waverleyFurnitureBatches,waverleyFurniturePlan} from './waverley-furniture.ts';
+import {boardMaterial,cageMaterial,catenaryLines,globeMaterial,lightClusterPools,trayMaterial,waverleyFurnitureBatches,waverleyFurniturePlan} from './waverley-furniture.ts';
 import {lightOpenPlatformPaving} from './station-lamps.ts';
 import {centralBlockBatches,concourseUnitBatches,shopfrontPools,WAVERLEY_BLOCK_HEIGHT,WAVERLEY_CENTRAL_BLOCK_ID,WAVERLEY_CONCOURSE_UNIT_IDS} from './waverley-station-block.ts';
 import {bookingHallBatches,bookingHallGlassTexture,bookingHallWell} from './waverley-booking-hall.ts';
@@ -194,6 +194,7 @@ export function buildWaverleyStation(data:Pick<WaverleyData,'platforms'|'roofs'|
  // Wave 6: the gable and flank cladding, ribbed aluminium (waverley-station-textures.ts `cladding`), with the paint's glow from the glazing.
  {const ribs=stationTexture('cladding');add(roofGroup,structure.cladding,own(new THREE.MeshLambertMaterial({color:ribs?0xffffff:0xa9afb4,map:ribs,emissive:0x2a2c2e})),'waverley-roof-cladding');}
  add(roofGroup,fitted.globes,own(globeMaterial()),'waverley-pendant-globes');
+ add(roofGroup,fitted.trays,own(trayMaterial()),'waverley-cable-trays'); // wave 6 S4: the trays' undersides as ladder trays of cable (waverley-furniture.ts)
  // Wave 4 S4 (waverley-furniture.ts): the signal cages, one draw, and the overhead line, one LineSegments draw.
  add(roofGroup,fitted.cages,own(cageMaterial()),'waverley-signal-cages');
  {const w=catenaryLines(fit.wires);if(w){geometries.add(w.geometry);own(w.material as THREE.Material);roofGroup.add(w);stats.drawCalls++;}}

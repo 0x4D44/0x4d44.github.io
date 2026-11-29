@@ -34,16 +34,19 @@ test('S4 wave 4: a cluster by a footbridge hangs across its platform, no pendant
  assert.ok(Math.max(...c.heads.map(h=>h[0]))<78.3,'its east pendant no longer hangs 2.7 m from the deck (x 78.7)');
 });
 
-test('S4 wave 4: each pendant is a round eight-sided opal bowl, smooth-shaded, not a five-sided prism',()=>{
+test('S4 wave 4: each pendant is a round eight-sided opal lantern, smooth-shaded, not a five-sided prism',()=>{
  const b=waverleyFurnitureBatches({...fp,trays:[],columnScreens:[],kiosks:[],gates:[],railings:[],hungScreens:[],signs:[],cages:[]}),G=b.globes;
  const heads=fp.clusters.reduce((s,c)=>s+c.heads.length,0);
- assert.equal(G.triangles,heads*(8*2+8),'eight sides: one band of quads and a fan to the point below');
+ // re-pinned wave 6 (station baseline f3cf4cb2, S4 item 1: white globes, not bowls): two bands of quads and a fan, 40 triangles (24 before)
+ assert.equal(G.triangles,heads*(8*2*2+8),'eight sides: two bands of quads and a fan to the point below');
  // smooth: the rim's normals point out round the axis (eight directions, not five facets)
  const [hx,hz]=fp.clusters[0].heads[0],dirs=new Set<string>();
  for(let i=0;i<G.positions.length;i+=3)if(Math.hypot(G.positions[i]-hx,G.positions[i+2]-hz)<.3&&Math.abs(G.normals[i+1])<.5)dirs.add(Math.round(Math.atan2(G.normals[i+2],G.normals[i])/(Math.PI/4)).toString());
  assert.ok(dirs.size>=8,`${dirs.size} normal directions round the rim`);
- // graded (fit-out p1 score: flat white at night): the rim's vertex colour at most half the foot's, so its glow is too
- {let rim=Infinity,foot=0;for(let i=0;i<G.positions.length;i+=3){if(Math.hypot(G.positions[i]-hx,G.positions[i+2]-hz)>.3)continue;const r=Math.hypot(G.positions[i]-hx,G.positions[i+2]-hz),c=G.colors[i+1];if(r>F.shadeRadius-1e-6)rim=Math.min(rim,c);if(r<1e-6)foot=Math.max(foot,c);}
+ // graded (fit-out p1 score: flat white at night): the top's vertex colour at most half the foot's, so its glow is too. Re-pinned wave 6:
+ // the top is the globe's neck (its highest ring, the grey gallery), where it was the bowl's rim at the shade radius.
+ {let rim=Infinity,foot=0,top=-Infinity;for(let i=0;i<G.positions.length;i+=3)if(Math.hypot(G.positions[i]-hx,G.positions[i+2]-hz)<=.3)top=Math.max(top,G.positions[i+1]);
+  for(let i=0;i<G.positions.length;i+=3){if(Math.hypot(G.positions[i]-hx,G.positions[i+2]-hz)>.3)continue;const r=Math.hypot(G.positions[i]-hx,G.positions[i+2]-hz),c=G.colors[i+1];if(Math.abs(G.positions[i+1]-top)<1e-9)rim=Math.min(rim,c);if(r<1e-6)foot=Math.max(foot,c);}
   assert.ok(rim<=foot/2,`rim ${rim.toFixed(3)} against foot ${foot.toFixed(3)}`);}
  // a shallow bowl 0.4 m across, and opal by day: its own light when the night ramp is off (the first capture's undersides read brown)
  assert.ok(F.shadeRadius>=.2);

@@ -39,6 +39,9 @@ export const WAVERLEY_FOOTBRIDGE={
  /** Lattice side girders: 1.6 m deep (MEASURED ~1.7 m from R-wv1-d, held to 1.6 so the top, 6.4 m, clears the roof's 6.45 m gutter girders);
   *  X-braced panels 2.6 m long with a vertical at each panel point (MEASURED, R-wv1-d / R-wv1-b); chords 0.22 m, lattice flats 0.09 m (ASSUMED). */
  girder:1.6,panel:2.6,chord:.22,member:.09,
+ /** Wave 6: cross girders under the deck at each panel point, 0.25 m wide, their soffits at `soffit`; the deck plate between them `recess`
+  *  higher (ASSUMED: a riveted plate-and-cross-girder deck, as R-wv1-d's framed underside). */
+ crossGirder:.25,recess:.18,
  /** Deck widths: the main bridge 4 m, spurs 2.4 m, the east bridge 3 m (ASSUMED; OSM maps lines, and its lift nodes stand ~3.5 m off the main line). */
  main:4,spur:2.4,east:3,
  /** Columns: a pair under the girders every 9 m where both feet clear every track by `trackClear` (ASSUMED spacing). Roman Doric (HES): base
@@ -62,6 +65,10 @@ export const WAVERLEY_FOOTBRIDGE={
   *  a 0.16 m globe on a bracket off the girder's inner face, `lampInset` in from the girder line, its top held under the roof's gutter
   *  girders. Wave 4: on both sides at every station (staggered before, which left the side a platform sees one lamp in 13 m). */
  deckLampEvery:6.5,globe:.16,lampInset:.27,
+ /** Wave 6 (station baseline f3cf4cb2, S6 item 3: no lamps visible on the deck from wv-footbridge-p11): each globe's top `lampDrop` under the
+  *  top chord (0.1 m under the girder's top before, where the chord hid it from the platform), so it shows in the lattice's panels against
+  *  the dark balustrade, as R-wv1-d's globes do. ASSUMED. */
+ lampDrop:.08,
 } as const;
 export const WAVERLEY_RAMP={
  /** Carriageway 7 m (ASSUMED in the sources file: not published), ashlar walls 0.6 m thick (ASSUMED), parapet 1.05 m above the deck (ASSUMED). */
@@ -324,7 +331,19 @@ export function waverleyFootbridges(input:WaverleyFootbridgeInput):{plan:Waverle
    plan.footprints.push([l0,l1,r1,r0]);
    const v=(p:Pt,yy:number):V3=>[p[0],yy,p[1]];
    paint.poly([v(l0,ya+F.deck),v(r0,ya+F.deck),v(r1,yb+F.deck),v(l1,yb+F.deck)],undefined,{facing:[0,1,0],color:C(P.deck)});
-   soffit.poly([v(l0,ya),v(l1,yb),v(r1,yb),v(r0,ya)],undefined,{facing:[0,-1,0],color:iron});
+   // Wave 6 (station baseline f3cf4cb2, S6 item 3: "the deck and soffit are a flat dark slab" in wv-footbridge-p11, where R-wv1-d's
+   // bridge is a framed deck): a level run's underside is framed by cross girders at the lattice's panel points, their soffits at F.soffit
+   // (so the train envelope is untouched) and the deck plate between them `recess` m higher, in the darker infill; the girders' faces
+   // down into the bays in the ironwork's paint. A sloping run (the stair) keeps its flat soffit.
+   if(Math.abs(yb-ya)<.01){const n=Math.max(1,Math.round(Math.hypot(l1[0]-l0[0],l1[1]-l0[1])/F.panel)),L2=Math.hypot(l1[0]-l0[0],l1[1]-l0[1])||1,w=F.crossGirder/2/L2;
+    const q=(t:number,side:0|1,y:number):V3=>{const [a,b]=side?[r0,r1]:[l0,l1];return [a[0]+(b[0]-a[0])*t,y,a[1]+(b[1]-a[1])*t];},dir:V3=unit([l1[0]-l0[0],0,l1[1]-l0[1]]);
+    const yr=ya+F.recess;
+    for(let i=0;i<=n;i++){const t=i/n,t0=Math.max(0,t-w),t1=Math.min(1,t+w);
+     soffit.poly([q(t0,0,ya),q(t1,0,ya),q(t1,1,ya),q(t0,1,ya)],undefined,{facing:[0,-1,0],color:iron});
+     if(i<n){const u0=t1,u1=Math.min(1,(i+1)/n-w);soffit.poly([q(u0,0,yr),q(u1,0,yr),q(u1,1,yr),q(u0,1,yr)],undefined,{facing:[0,-1,0],color:C(P.infill)});}
+     if(i>0)paint.poly([q(t0,0,ya),q(t0,1,ya),q(t0,1,yr),q(t0,0,yr)],undefined,{facing:[-dir[0],0,-dir[2]],color:iron});
+     if(i<n)paint.poly([q(t1,0,ya),q(t1,1,ya),q(t1,1,yr),q(t1,0,yr)],undefined,{facing:dir,color:iron});}}
+   else soffit.poly([v(l0,ya),v(l1,yb),v(r1,yb),v(r0,ya)],undefined,{facing:[0,-1,0],color:iron});
    // the girders, one along each edge, their bottom chord at the soffit; a sloping run (the stair) gets solid stringers instead
    if(Math.abs(yb-ya)<.01){lattice(paint,l0,l1,ya,F.girder,iron);lattice(paint,r0,r1,ya,F.girder,iron);
     // the balustrade behind the lattice, a cut-out quad a side, inset from the girder line toward the deck's centre
@@ -344,7 +363,7 @@ export function waverleyFootbridges(input:WaverleyFootbridgeInput):{plan:Waverle
   if(!path)continue;const run=until(path,WAVERLEY_ENCLOSED_SPAN.ring);deckRun(run,d.width,d.columns);
   // the globe lamps on the deck (R-wv1-d), along the main and east bridges, staggered: a bracket off the girder's inner face and a globe
   if(d.width!==F.spur){const L=lengthOf(run),half=d.width/2;for(let s=F.deckLampEvery/2;s<L-1;s+=F.deckLampEvery)for(const sgn of [1,-1]){
-   const {p,d:dir}=at(run,s),nl:Pt=[dir[1]*sgn,-dir[0]*sgn],y=top-.1-F.globe,face:Pt=[p[0]+nl[0]*(half-F.chord/2),p[1]+nl[1]*(half-F.chord/2)],g:Pt=[p[0]+nl[0]*(half-F.lampInset),p[1]+nl[1]*(half-F.lampInset)];
+   const {p,d:dir}=at(run,s),nl:Pt=[dir[1]*sgn,-dir[0]*sgn],y=top-F.chord-F.lampDrop-F.globe,face:Pt=[p[0]+nl[0]*(half-F.chord/2),p[1]+nl[1]*(half-F.chord/2)],g:Pt=[p[0]+nl[0]*(half-F.lampInset),p[1]+nl[1]*(half-F.lampInset)];
    beam(paint,[face[0],y-F.globe-.02,face[1]],[g[0],y-F.globe-.02,g[1]],[dir[0],0,dir[1]],.05,.05,iron);
    revolve(paint,g[0],g[1],[[.03,y-F.globe-.04],[.07,y-F.globe+.02]],6,C(P.lamp));
    revolve(lanterns,g[0],g[1],[[.04,y-F.globe+.02],[F.globe,y],[0,y+F.globe]],6);

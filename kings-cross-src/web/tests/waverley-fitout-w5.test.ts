@@ -89,7 +89,9 @@ test('S6 wave 5: the deck soffit is its own draw, every face looking down, at th
  const {soffit,plan:fb}=waverleyFootbridges({data,ground});
  assert.ok(soffit.triangles>=2*WAVERLEY_FOOTBRIDGE_DECKS.length,`${soffit.triangles} soffit triangles`);
  for(let i=0;i<soffit.normals.length;i+=3)assert.ok(soffit.normals[i+1]<-.99,'faces down');
- for(let i=1;i<soffit.positions.length;i+=3)assert.ok(Math.abs(soffit.positions[i]-WAVERLEY_FOOTBRIDGE.soffit)<1e-6);
+ // re-pinned wave 6 (station baseline f3cf4cb2, S6 item 3: a flat dark slab): the cross girders' soffits at the soffit, the deck plate
+ // between them recessed WAVERLEY_FOOTBRIDGE.recess above it; nothing below the soffit (waverley-fitout-w6.test.ts counts them)
+ for(let i=1;i<soffit.positions.length;i+=3){const y=soffit.positions[i];assert.ok(Math.abs(y-WAVERLEY_FOOTBRIDGE.soffit)<1e-6||Math.abs(y-WAVERLEY_FOOTBRIDGE.soffit-WAVERLEY_FOOTBRIDGE.recess)<1e-6,`soffit at ${y.toFixed(3)}`);}
  // the covered ramp ends inside the station are kerbed (HES: carriageway ramps with covered ends in the station)
  assert.ok(fb.kerbs.length>=4,`${fb.kerbs.length} kerb runs`);assert.ok(WAVERLEY_RAMP.kerb>=.12&&WAVERLEY_RAMP.kerb<=.2);
 });

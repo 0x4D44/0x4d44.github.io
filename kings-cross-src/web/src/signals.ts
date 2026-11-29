@@ -185,6 +185,19 @@ const LENS_RADIUS = .19;
 
 /** A facing aspect uses its existing lens mesh for the disc of optical glare.
  * The directional falloff and ordinary depth test keep housings and trains opaque. */
+/** What an unlit painted signal post or box keeps of its day colour at full night (MeshBasic: it takes no scene light of its own). ASSUMED:
+ *  about the night's grey on the platforms' unlit ironwork. */
+export const SIGNAL_PAINT_NIGHT = .12;
+function darkenAtNight(material: THREE.MeshBasicMaterial, level: THREE.IUniform<number>): void {
+  const prior = material.onBeforeCompile, key = material.customProgramCacheKey();
+  material.onBeforeCompile = (shader, renderer) => {
+    prior.call(material, shader, renderer);
+    shader.uniforms.uSignalPaintNight = level;
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uSignalPaintNight;')
+      .replace('#include <opaque_fragment>', `outgoingLight *= mix( 1.0, ${SIGNAL_PAINT_NIGHT.toFixed(2)}, uSignalPaintNight );\n#include <opaque_fragment>`);
+  };
+  material.customProgramCacheKey = () => `${key}+signal-paint-night`;
+}
 function signalLensAtNight(day: THREE.MeshBasicMaterial, level: THREE.IUniform<number>, origin: THREE.Vector3): THREE.MeshBasicMaterial {
   const material = day.clone();
   material.transparent = true;
@@ -408,6 +421,10 @@ export function createSignals(overlay: SignalOverlay, parent: THREE.Object3D,
     const part = (name: string, geometry: THREE.BufferGeometry, color: number, owners: DrawnSignal[], lit = false) => {
       if (!owners.length) return undefined;
       const material = new THREE.MeshBasicMaterial({ color }); resources.add(geometry); resources.add(material);
+      // Waverley wave 6 (station baseline f3cf4cb2: the posts glowed near-white at night in wv-waverley-bridge-mound): an unlit painted post
+      // or box is not a light, so after dark its day colour falls to SIGNAL_PAINT_NIGHT of itself as the night comes on; the headlamps,
+      // added after this, still light it. Only the instanced heads (Edinburgh) take this; London's per-head meshes are unchanged.
+      if (lit) darkenAtNight(material, nightLevel);
       // the posts and boxes take a passing train's headlamps (train-headlamp-light.ts); the lamps are their own light
       if (lit) addHeadlampBasic(material);
       const instanced = new THREE.InstancedMesh(geometry, material, owners.length); instanced.name = name;

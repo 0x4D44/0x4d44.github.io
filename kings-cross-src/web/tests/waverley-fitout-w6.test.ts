@@ -1,0 +1,114 @@
+// Wave 6 fit-out and footbridges (S4, S6; station baseline f3cf4cb2 sections 2 and 4): white opal globe pendants, cable trays drawn as
+// ladder trays of cable, cage faces that read as mesh at distance, a framed deck underside with its lamps under the top chord, warm pendant
+// halos, and signal posts that go dark after dark.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import * as THREE from 'three';
+import type {Pt} from '../../core/geo.ts';
+import {unpackWaverleyScene} from '../../core/waverley-data.ts';
+import {buildWaverleyStation,WAVERLEY_FOOTBRIDGE_FOOTPRINTS,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_STATION_ROOF_ID,waverleyStationRoof} from '../src/waverley-station.ts';
+import {waverleyFitClear,waverleyRailPieces,waverleyStationPlan,WAVERLEY_STRUCTURE} from '../src/waverley-station-structure.ts';
+import {cageTexture,trayTexture,waverleyFurnitureBatches,waverleyFurniturePlan,WAVERLEY_CAGE_FAR,WAVERLEY_FURNITURE,WAVERLEY_GLOBE,WAVERLEY_TRAY_MAP} from '../src/waverley-furniture.ts';
+import {waverleyFootbridges,WAVERLEY_FOOTBRIDGE,WAVERLEY_FOOTBRIDGE_DECKS} from '../src/waverley-footbridges.ts';
+import {createPlatformLamps,WV_PENDANT_HALO} from '../src/station-lamps.ts';
+import {createSignals,SIGNAL_PAINT_NIGHT} from '../src/signals.ts';
+import type {OverlaySignal} from '../src/signals.ts';
+import {WAVERLEY_LEVELS} from '../src/waverley-mesh.ts';
+
+const json=(name:string)=>JSON.parse(readFileSync(new URL(`../src/data/${name}`,import.meta.url),'utf8'));
+const data=unpackWaverleyScene(json('waverley-scene.json'));
+const stationRoof=waverleyStationRoof(data.roofs.find(r=>r.id===WAVERLEY_STATION_ROOF_ID)),plan=waverleyStationPlan(data,stationRoof,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_FOOTBRIDGE_FOOTPRINTS),tracks=waverleyRailPieces(data);
+const fp=waverleyFitClear(waverleyFurniturePlan(waverleyStationPlan(data,stationRoof,WAVERLEY_ROOF_CUTOUTS),tracks),plan,WAVERLEY_FOOTBRIDGE_FOOTPRINTS);
+const F=WAVERLEY_FURNITURE,B=WAVERLEY_FOOTBRIDGE,flat={rangeUnder:()=>({min:WAVERLEY_LEVELS.ground,max:WAVERLEY_LEVELS.ground,mean:WAVERLEY_LEVELS.ground})};
+const luma=(c:number[])=>.2126*c[0]+.7152*c[1]+.0722*c[2];
+
+test('S4 wave 6: each pendant is a white opal globe (R-wv1-b2), widest at its equator, drawn in to a grey gallery at the top',()=>{
+ const G=waverleyFurnitureBatches({...fp,trays:[],columnScreens:[],kiosks:[],gates:[],railings:[],hungScreens:[],signs:[],cages:[],ole:[]}).globes;
+ const deck=WAVERLEY_LEVELS.platform,g0=deck+F.globeBottom,[hx,hz]=fp.clusters[0].heads[0];
+ let maxR=0,yAtMax=0,top=0;const equator:number[][]=[],neck:number[][]=[],foot:number[]=[];
+ for(let i=0;i<G.positions.length;i+=3){const r=Math.hypot(G.positions[i]-hx,G.positions[i+2]-hz),y=G.positions[i+1];if(r>.3)continue;
+  if(r>maxR+1e-9){maxR=r;yAtMax=y;}top=Math.max(top,y);const c=[G.colors[i],G.colors[i+1],G.colors[i+2]];
+  if(Math.abs(r-WAVERLEY_GLOBE.ball)<1e-6)equator.push(c);if(Math.abs(y-top)<1e-9&&r<WAVERLEY_GLOBE.ball/2)neck.push(c);if(r<1e-6)foot.push(Math.abs(y-g0));}
+ // round: widest at the equator, well under the top and over the foot; the top drawn in round the rod; the foot at globeBottom
+ assert.ok(Math.abs(maxR-WAVERLEY_GLOBE.ball)<1e-6&&maxR<=F.shadeRadius,`widest ${maxR.toFixed(3)} m`);
+ assert.ok(yAtMax-g0>.12&&top-yAtMax>.12,`equator ${(yAtMax-g0).toFixed(2)} m over the foot, ${(top-yAtMax).toFixed(2)} under the top`);
+ assert.ok(WAVERLEY_GLOBE.neck<WAVERLEY_GLOBE.ball/2&&WAVERLEY_GLOBE.foot>=.6*WAVERLEY_GLOBE.ball,'drawn in at the top, a rounded foot (not a cone)');
+ assert.ok(foot.length>0&&Math.min(...foot)<1e-6,'closed at the foot, at the globe bottom');
+ // white, not brown: the equator near-neutral and pale, the gallery a neutral grey darker than the globe
+ for(const c of equator)assert.ok(luma(c)>.6&&c[0]-c[2]<.2,`equator colour ${c.map(v=>v.toFixed(2))}`);
+ assert.ok(neck.length&&neck.every(c=>luma(c)<.4&&Math.abs(c[0]-c[2])<.05),'a grey gallery at the neck');
+ assert.equal(G.triangles,fp.clusters.reduce((s,c)=>s+c.heads.length,0)*40,'eight sides, four rings: 40 triangles a pendant');
+});
+
+test('S4 wave 6: the cable trays are a ladder tray of cables, mapped along their length, in their own draw, darker than the white steel',()=>{
+ const {trays,overhead}=waverleyFurnitureBatches({...fp,clusters:[],columnScreens:[],kiosks:[],gates:[],railings:[],hungScreens:[],signs:[],cages:[],ole:[]});
+ assert.equal(trays.triangles,2*fp.trays.length,'one quad a tray');
+ // the underside left the ironwork's draw (its lips and hangers stay there): no up-facing quad at the tray's underside in `overhead`
+ for(let i=0;i<overhead.normals.length;i+=3)assert.ok(!(overhead.normals[i+1]>.99&&Math.abs(overhead.positions[i+1]-F.trayBottom)<1e-6),'tray underside in the ironwork');
+ // the quad's v runs one tile every trayTile m along the tray
+ fp.trays.forEach(([a,b],k)=>{const len=Math.hypot(b[0]-a[0],b[1]-a[1]),vs=[0,1,2,3].map(j=>trays.uvs[(k*4+j)*2+1]);assert.ok(Math.abs(Math.max(...vs)-len/F.trayTile)<1e-6,`tray ${k}: v to ${Math.max(...vs).toFixed(2)}`);});
+ const t=trayTexture(),d=t.image.data as Uint8Array,w=t.image.width,h=t.image.height,T=WAVERLEY_TRAY_MAP;
+ assert.ok(t.wrapT===THREE.RepeatWrapping&&t.generateMipmaps&&w<=64&&h<=64);
+ // rails at both edges, a rung across every 32 rows, cables between: the mean is mid-dark (it reads against the white girders)
+ for(let j=0;j<h;j++){assert.equal(d[4*(j*w)],T.rail);assert.equal(d[4*(j*w+w-1)],T.rail);}
+ for(let i=3;i<w-3;i++){assert.equal(d[4*i],T.rung);assert.equal(d[4*(32*w+i)],T.rung);}
+ let sum=0;for(let i=0;i<d.length;i+=4)sum+=d[i];const mean=sum/(w*h);assert.ok(mean>80&&mean<140,`mean ${mean.toFixed(0)}`);
+ const st=buildWaverleyStation(data,flat);
+ try{const m=st.roof.getObjectByName('waverley-cable-trays') as THREE.Mesh;assert.ok(m&&(m.material as THREE.MeshLambertMaterial).map===t);}finally{st.dispose();}
+});
+
+test('S4 wave 6: a cage face reads as mesh at every distance: a grey veil between the drawn wires, the far tint heavier',()=>{
+ const mips=cageTexture().mipmaps as unknown as {data:Uint8Array;width:number}[];
+ for(const {data:d,width:w}of mips){if(w<4)continue;
+  let veil=0,n=0;for(let j=w*3/8;j<w*5/8;j++)for(let i=w*3/8;i<w*5/8;i++){const a=d[4*(j*w+i)+3];n++;if(a>0)veil++;}
+  assert.equal(veil,n,`no fully open texel inside the frame at ${w} px`);
+ }
+ assert.ok(WAVERLEY_CAGE_FAR.veil>=.15&&WAVERLEY_CAGE_FAR.veil<.5&&WAVERLEY_CAGE_FAR.tint>.4);
+});
+
+test('S6 wave 6: the deck underside is framed by cross girders at the panel points, the plate recessed between, the envelope kept',()=>{
+ const {soffit,paint}=waverleyFootbridges({data,ground:flat});
+ let girders=0,bays=0;
+ for(let i=1;i<soffit.positions.length;i+=3){const y=soffit.positions[i];if(Math.abs(y-B.soffit)<1e-6)girders++;else if(Math.abs(y-B.soffit-B.recess)<1e-6)bays++;}
+ const length=WAVERLEY_FOOTBRIDGE_DECKS.filter(d=>d.width!==B.spur).reduce((s,d)=>s+d.path.slice(1).reduce((t,q,i)=>t+Math.hypot(q[0]-d.path[i][0],q[1]-d.path[i][1]),0),0);
+ assert.ok(girders/4>=length/B.panel*.8,`${girders/4} cross girders for ${length.toFixed(0)} m of deck`);assert.ok(bays/4>=length/B.panel*.7,`${bays/4} bays`);
+ assert.ok(B.recess>=.12&&B.recess<B.deck,'the recess stays inside the deck');
+ // nothing of the bridges below the soffit over a track: the cross girders' faces run from the soffit up
+ let faces=0;for(let i=0;i<paint.normals.length;i+=3)if(Math.abs(paint.normals[i+1])<1e-6&&Math.abs(paint.positions[i+1]-B.soffit-B.recess)<1e-6)faces++;
+ assert.ok(faces>=girders/2,`${faces} girder-face corners at the recess`);
+});
+
+test('S6 wave 6: the deck lamps hang under the top chord, where the platform sees them against the balustrade',()=>{
+ const {plan:fb}=waverleyFootbridges({data,ground:flat});
+ const chordBottom=B.soffit+B.girder-B.chord;
+ assert.ok(fb.deckLamps.length>=30);
+ for(const [,y]of fb.deckLamps){assert.ok(y+B.globe<=chordBottom-B.lampDrop+1e-6,`globe top ${(y+B.globe).toFixed(2)} m under the chord's ${chordBottom.toFixed(2)}`);assert.ok(y-B.globe>B.soffit+B.deck+.3,'above the deck');}
+});
+
+test('S4 wave 6: the pendants\' halos are their globes\' warm white; the open platform lamps keep their kind\'s',()=>{
+ const layer=createPlatformLamps([0,4,0,12,4,0],[],0,'wv',true,[{x:30,y:0,z:0,height:6,yaw:0,kind:2,slope:[0,0],reach:8,width:4} as never]);
+ try{
+  const halos=layer.group.getObjectByName('street-lamp-halos') as THREE.Points,c=halos.geometry.getAttribute('color');
+  const warm=new THREE.Color(WV_PENDANT_HALO);
+  for(const i of [0,1]){assert.ok(Math.abs(c.getX(i)-warm.r)<1e-6&&Math.abs(c.getZ(i)-warm.b)<1e-6,`pendant ${i}`);assert.ok(c.getX(i)>c.getZ(i),'warm: red over blue');}
+  assert.ok(c.getZ(2)>=c.getX(2),'the open platform lamp keeps its cool halo');
+ }finally{layer.dispose();}
+});
+
+test('S3 wave 6: the instanced signal posts and boxes go dark after dark (unlit paint, no glow), the lamps stay lit',()=>{
+ const scene=new THREE.Scene(),signal=(id:number,point:[number,number]):OverlaySignal=>({id,point,ref:'YA 1004',kinds:['main'],
+  edge:{wayId:9,from:1,to:2,t:.8,point},travel:[.6,.8],facing:[-.6,-.8],side:'left',sideSource:'assumed-left',berth:'1004',review:'osm-ref-match'});
+ const layer=createSignals({attribution:'synthetic',signals:[signal(1,[11,21]),signal(2,[30,40])]},scene,{instanced:true});
+ try{
+  for(const name of ['signal-posts','signal-boxes']){
+   const m=(scene.getObjectByName(name) as THREE.InstancedMesh).material as THREE.MeshBasicMaterial,sh={uniforms:{} as Record<string,{value:number}>,fragmentShader:'#include <common>\n#include <opaque_fragment>',vertexShader:'#include <common>\n#include <project_vertex>'};
+   m.onBeforeCompile(sh as never,undefined as never);
+   assert.match(sh.fragmentShader,/outgoingLight \*= mix\( 1\.0, 0\.12, uSignalPaintNight \)/,name);
+   assert.ok(sh.fragmentShader.indexOf('uSignalPaintNight );')<sh.fragmentShader.indexOf('if ( uHeadlampCount > 0 )'),'darkened before the headlamps add their light');
+   layer.setNightLevel(1);assert.equal(sh.uniforms.uSignalPaintNight.value,1);layer.setNightLevel(0);assert.equal(sh.uniforms.uSignalPaintNight.value,0);
+  }
+  assert.ok(SIGNAL_PAINT_NIGHT<=.15);
+  const lamp=(scene.getObjectByName('signal-lamps') as THREE.InstancedMesh).material as THREE.Material;assert.ok(!lamp.customProgramCacheKey().includes('signal-paint-night'),'the lamps are their own light');
+ }finally{layer.dispose();}
+});
