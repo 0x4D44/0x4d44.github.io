@@ -413,14 +413,18 @@ export function bookingHallBatches(base:number,roof:number):BookingHallBatches{
  // across (was 0.13), a twelve-sided gilt flower with a sunk dark heart and a gilt boss, between oak fillets that frame the band. ASSUMED.
  // Wave 11 (station baseline 50760dd3, S5 item 2: "the dentils are a fine comb. c2 shows deep dentil blocks with modillion brackets over
  // each pilaster"): each dentil 0.13 m wide (gap 0.07 m), 0.22 m deep with its sides drawn, on a dark fascia so the gaps read as deep
- // shadow; over each pilaster a modillion: an oak block 0.3 m wide and 0.28 m tall under the cornice, a sunk dark panel in its face, on a narrower console
+ // shadow; over each pilaster a modillion: an oak block 0.3 m wide and 0.28 m tall under the cornice, a raised carved panel in the capitals' warm wood on its face, on a narrower
+ // console stepping down to a scroll foot (hall p2 cmp score: the p2 sunk dark panel read as a socket, not a bracket)
  // standing proud of the pilaster's head. ASSUMED sizes, from c2.
  for(let k=0,n=Math.round(Math.PI*2*Rd/.2);k<n;k++){const th=k/n*Math.PI*2;interior.box(Q(Rd-.115,th,f1-.05),[.13,.1,.22],{rotY:rotAt(th),color:C.frame,skip:['+y']});}
  for(let k=0,NR=H.ringSegments;k<NR;k++){const a=k/NR*Math.PI*2,b=(k+1)/NR*Math.PI*2;face(interior,[Q(Rd-.006,a,f1-.1),Q(Rd-.006,b,f1-.1),Q(Rd-.006,b,f1),Q(Rd-.006,a,f1)],toAxis((a+b)/2),C.flute);}
  for(let k=0;k<P16;k++){const a=k/P16*Math.PI*2,M=H.modillion,y0=f1-M.block[1],yb=fy(.9);
   interior.box(Q(Rd-.02-M.block[2]/2,a,(y0+f1)/2),[M.block[0],f1-y0,M.block[2]],{rotY:rotAt(a),color:C.frame,skip:['+y']});
-  interior.box(Q(Rd-.02-M.console[1]/2,a,(yb+y0)/2),[M.console[0],y0-yb,M.console[1]],{rotY:rotAt(a),color:C.pilaster,skip:['+y']});
-  const r=Rd-.025-M.block[2],w=(M.block[0]/2-.04)/r;face(interior,[Q(r,a-w,y0+.03),Q(r,a+w,y0+.03),Q(r,a+w,f1-.03),Q(r,a-w,f1-.03)],toAxis(a),C.flute);}
+  interior.box(Q(Rd-.02-M.console[1]/2,a,(yb+y0)/2),[M.console[0],y0-yb,M.console[1]],{rotY:rotAt(a),color:C.frame,skip:['+y']});
+  {const yf=fy(.84);interior.box(Q(Rd-.02-M.console[1]/2+.03,a,(yf+yb)/2),[M.console[0]*.6,yb-yf,M.console[1]-.06],{rotY:rotAt(a),color:C.capital,skip:['+y']});}
+  const r=Rd-.03-M.block[2],w=(M.block[0]/2-.035)/r,wc=(M.console[0]/2-.03)/(Rd-.03-M.console[1]);
+  face(interior,[Q(r,a-w,y0+.035),Q(r,a+w,y0+.035),Q(r,a+w,f1-.035),Q(r,a-w,f1-.035)],toAxis(a),C.capital);
+  face(interior,[Q(Rd-.03-M.console[1],a-wc,yb+.02),Q(Rd-.03-M.console[1],a+wc,yb+.02),Q(Rd-.03-M.console[1],a+wc,y0-.02),Q(Rd-.03-M.console[1],a-wc,y0-.02)],toAxis(a),C.capital);}
  for(let k=0,NR=H.ringSegments;k<NR;k++){const a=k/NR*Math.PI*2,b=(k+1)/NR*Math.PI*2,fil=(r:number,y0:number,y1:number):void=>face(interior,[Q(r,a,y0),Q(r,b,y0),Q(r,b,y1),Q(r,a,y1)],toAxis((a+b)/2),C.frame);
   fil(Rd-.035,f1-.135,f1-.1);fil(Rd-.126,Y+.005,Y+.03);fil(Rd-.126,Y+.222,Y+.247);}
  for(let k=0,n=Math.round(Math.PI*2*Rd/.27);k<n;k++){const th=k/n*Math.PI*2,rr=Rd-.127,disc=(r:number,m:number,d:number,color:Rgb):void=>{const w=r/rr;face(interior,Array.from({length:m},(_,j)=>{const a=j/m*Math.PI*2;return Q(rr-d,th+w*Math.sin(a),Y+.126+r*Math.cos(a));}),toAxis(th),color);};
