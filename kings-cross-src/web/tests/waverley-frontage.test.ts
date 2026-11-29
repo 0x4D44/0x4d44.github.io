@@ -681,3 +681,13 @@ test('wave 5 (F4 from the Mound, R-wv2-b): a pale stone band over a shallower ta
  for(const cl of wb.columns as {x:number;z:number;bottom:number;top:number}[]){const mid=(cl.bottom+cl.top)/2;
   for(let i=0;i<p.count;i++){if(Math.abs(p.getY(i)-mid)>1)continue;const r=Math.hypot(p.getX(i)-cl.x,p.getZ(i)-cl.z);if(r<.5)assert.ok(r<.25,`a shaft facet ${r.toFixed(2)} m out`);}}
 });
+
+test('wave 5 (F3, R-wv1-a): the third arch opens on a near-black shade, the south abutment\'s face toward the span, its full height',()=>{
+ const g=northStructure().geometry,col=g.getAttribute('color'),p=g.getAttribute('position'),nb=frontageOf().northBridge,f=nb.frame;
+ const shade=rgb(0x2a2522).map(v=>v.toFixed(3)).join(','),key=(i:number)=>[col.getX(i),col.getY(i),col.getZ(i)].map(v=>v.toFixed(3)).join(',');
+ const s=NORTH_BRIDGE.spans[2][1],abut=(nb.piers as {bottom:number;top:number}[]).at(-1)!,a=f.at(s,0),c=f.at(s,1);
+ const ys:number[]=[];
+ for(let i=0;i<nb.archEnd;i++)if(key(i)===shade){assert.ok(segDist(p.getX(i),p.getZ(i),a,c)<.6,'the shade lies on the abutment\'s span face');ys.push(p.getY(i));}
+ assert.ok(ys.length>=4,`${ys.length} shade vertices`);
+ assert.ok(Math.min(...ys)<=abut.bottom+.01&&Math.max(...ys)>=abut.top-.01,'from the abutment\'s foot to the deck');
+});
