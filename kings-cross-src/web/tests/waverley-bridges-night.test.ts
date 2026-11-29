@@ -21,8 +21,10 @@ test('the shade under Waverley Bridge thins after dark, and is whole by day',()=
 
 test('Waverley Bridge\'s outward parapet stone takes a faint warm wash at night, its girder and every other face none',()=>{
  const mesh=scene.group.getObjectByName('waverley-frontage-structure') as THREE.Mesh;
- const s={uniforms:{},vertexShader:THREE.ShaderLib.lambert!.vertexShader,fragmentShader:THREE.ShaderLib.lambert!.fragmentShader};
- (mesh.material as THREE.Material).onBeforeCompile(s as never,undefined as never);
+ const compile=(level:number)=>{glow.setLevel(level);const s={uniforms:{},vertexShader:THREE.ShaderLib.lambert!.vertexShader,fragmentShader:THREE.ShaderLib.lambert!.fragmentShader};
+  (mesh.material as THREE.Material).onBeforeCompile(s as never,undefined as never);glow.setLevel(0);return s;};
+ assert.doesNotMatch(compile(0).fragmentShader,/waverley-bridge-parapet/,'the day program keeps its bytes');
+ const s=compile(1);
  const code=s.fragmentShader.split('// waverley-bridge-parapet-begin')[1]!.split('// waverley-bridge-parapet-end')[0]!;
  const wash=(sun:number,level=1)=>{const vars={vBridgeSun:sun,uStationLampLevel:level,diffuseColor:[.7,.68,.6,1],totalEmissiveRadiance:[0,0,0]};new Glsl('').run(code,{vars});return vars.totalEmissiveRadiance as number[];};
  const stone=wash(.3);
@@ -41,11 +43,13 @@ test('lamp standards stand on both kerbs of Waverley Bridge, their heads over it
   for(const p of want){const l=sources.find(l=>Math.hypot(l.pos[0]-p[0],l.pos[2]-p[1])<2.5);// the head hangs about 1.7 m out over the road from its foot
    assert.ok(l,`a lamp at ${p.map(v=>v.toFixed(1))}`);
    const over=l!.pos[1]-wb.deck(p);assert.ok(over>6&&over<10,`its head ${over.toFixed(2)} m over the deck`);
-   // its pool stays on the deck (pass 3: an 8 m pool draped off the north end's edge): the radius within the head's distance in from the elevation
-   const sides=[0,1].map(t=>Array.from({length:41},(_,k)=>wb.frame.at(wb.frame.length*k/40,t)));
-   const inset=Math.min(...sides.flatMap(e=>e.slice(1).map((q,i)=>{const a=e[i],dx=q[0]-a[0],dz=q[1]-a[1],u=Math.max(0,Math.min(1,((l!.pos[0]-a[0])*dx+(l!.pos[2]-a[1])*dz)/(dx*dx+dz*dz)));return Math.hypot(l!.pos[0]-a[0]-u*dx,l!.pos[2]-a[1]-u*dz);})));
-   assert.ok(WAVERLEY_BRIDGE_LAMPS.pool<=inset,`a ${WAVERLEY_BRIDGE_LAMPS.pool} m pool from a head ${inset.toFixed(2)} m in from the edge`);}
-  // no wet-road streak from these heads (pass 2: seen edge-on from the Mound it fell off the deck, through the shade under it)
+   }
+  // no ground pool under these heads (passes 2-4: the pool decal, on the wet surface's heights, draped under the deck's edge)
+  let pools=0;const m=new THREE.Matrix4();
+  night.traverse(o=>{if(!o.name.startsWith('street-lamp-pools')||!(o instanceof THREE.InstancedMesh))return;
+   for(let i=0;i<o.count;i++){o.getMatrixAt(i,m);pools++;const e=m.elements;for(const p of want)assert.ok(Math.hypot(e[12]!-p[0],e[14]!-p[1])>2.5,`a pool by the bridge lamp at ${p.map(v=>v.toFixed(1))}`);}});
+  assert.ok(pools>0,'the scene has lamp pools to check');
+  // and so no wet-road streak from them
   let heads=0;
   night.traverse(o=>{if(o.name!=='street-lamp-reflections')return;const h=(o as THREE.Mesh).geometry.getAttribute('reflectionHead');
    for(let i=0;i<h.count;i++){heads++;for(const p of want)assert.ok(Math.hypot(h.getX(i)-p[0],h.getZ(i)-p[1])>2.5,`a reflection from the bridge lamp at ${p.map(v=>v.toFixed(1))}`);}});

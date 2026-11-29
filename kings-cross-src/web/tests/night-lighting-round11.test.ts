@@ -72,6 +72,7 @@ test('Market Street rain streaks survive real opaque occlusion in the frozen Nor
   }
   console.log("R11 WV visibility",JSON.stringify({visibleRuns,total,receipts}));
   assert.ok(visibleRuns>=3,`only ${visibleRuns} road streaks survive building occlusion (${total} samples)`);assert.ok(total>=100,`only ${total} samples: must read at frame scale`);
-  assert.equal(lamps.counts().triangles,41992);assert.equal(lamps.counts().draws,10);
+  // Re-pinned 2026-11-29 (wave 6, F4 night): 41992 -> 42280, the eight lamp standards on Waverley Bridge's kerbs (36 triangles each, no pools).
+  assert.equal(lamps.counts().triangles,42280);assert.equal(lamps.counts().draws,10);
  }finally{lamps.dispose();built.dispose();}
 });

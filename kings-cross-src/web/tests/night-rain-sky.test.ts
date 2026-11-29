@@ -148,7 +148,8 @@ test('the Market Street junction leaves no reflection sliver at the frozen North
     } finally {
       probe.dispose();
     }
-    assert.equal(lamps.counts().triangles, 41992);
+    // Re-pinned 2026-11-29 (wave 6, F4 night): 41992 -> 42280, the eight lamp standards on Waverley Bridge's kerbs (36 triangles each, no pools).
+    assert.equal(lamps.counts().triangles, 42280);
     assert.equal(lamps.counts().draws, 10);
   } finally {
     lamps.dispose();

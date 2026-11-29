@@ -798,12 +798,12 @@ if (vNorthBridgeDeck > 0.0 && uStationLampLevel > 0.0) {
     *(0.35+0.65*max(bridgeSide,-bridgeNormal.y));
   totalEmissiveRadiance += uStationLampLevel*vec3(1.0,0.69,0.38)*diffuseColor.rgb*(streetWash+archWash)*bridgeBay;
 }
-// north-bridge-wash-end
+// north-bridge-wash-end${lit ? `
 // waverley-bridge-parapet-begin
 // Wave 6 (F4 night): Waverley Bridge's outward parapet and cornice stone (bridgeSun's stone lean, waverley-frontage-bridges.ts) faintly
-// lit warm by its deck lamps' spill, so the deck edge reads against the dark under it (gain ASSUMED).
+// lit warm by its deck lamps' spill, so the deck edge reads against the dark under it (gain ASSUMED). Night program only: the day bytes stay main's.
 if (vBridgeSun > 0.25 && uStationLampLevel > 0.0) totalEmissiveRadiance += uStationLampLevel*vec3(1.0,0.69,0.38)*diffuseColor.rgb*0.09;
-// waverley-bridge-parapet-end`,false,{
+// waverley-bridge-parapet-end` : ''}`,false,{
       declaration:'attribute float northBridgeDeck;',
       get varying() {return 'varying float vNorthBridgeDeck;'+(hasNight() ? '\nvarying vec2 vBalmoralTrimUv;' : '');},
       get assignment() {return 'vNorthBridgeDeck = northBridgeDeck;'+(hasNight() ? '\nvBalmoralTrimUv = uv;' : '');},

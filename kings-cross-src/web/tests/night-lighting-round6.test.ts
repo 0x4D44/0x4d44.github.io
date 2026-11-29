@@ -80,7 +80,8 @@ test('Waverley uses broad tapered broken rain streaks on its existing receivers,
   const values = Array.from({length:161}, (_,i)=>sample(0,-.8+i/100));
   assert.ok(Math.min(...values) < Math.max(...values)*.15, 'unequal bright segments need dark gaps');
   assert.ok(s.fragmentShader.includes('exp( -1.2 * vReflectionUv.x'), 'wide soft lobe must accompany the narrower source');
-  assert.equal(lamps.counts().triangles, 41992, 'baseline street layer allocation, including both approach and city batches');
+  // Re-pinned 2026-11-29 (wave 6, F4 night): 41992 -> 42280, the eight lamp standards on Waverley Bridge's kerbs (36 triangles each, no pools).
+  assert.equal(lamps.counts().triangles, 42280, 'baseline street layer allocation, including both approach and city batches');
   assert.equal(lamps.counts().draws, 10);
   const pools=named<THREE.InstancedMesh>(lamps.group,'street-lamp-pools'),a=new THREE.Matrix4(),b=new THREE.Matrix4(),poolColour=new THREE.Color(),wetColour=new THREE.Color();
   for(let i=0;i<reflection.count;i++){

@@ -27,5 +27,6 @@ test('Market Street wet light has separate long vertical runs at frame scale wit
   if(rows.length&&Math.max(...rows)-Math.min(...rows)>=40)long++;
  }finally{p.dispose();}}
  assert.ok(long>=2,`only ${long} resolved long runs; overlapping short reflections read as one 54x28 box`);
- assert.equal(lamps.counts().triangles,41992);assert.equal(lamps.counts().draws,10);
+ // Re-pinned 2026-11-29 (wave 6, F4 night): 41992 -> 42280, the eight lamp standards on Waverley Bridge's kerbs (36 triangles each, no pools).
+ assert.equal(lamps.counts().triangles,42280);assert.equal(lamps.counts().draws,10);
 });
