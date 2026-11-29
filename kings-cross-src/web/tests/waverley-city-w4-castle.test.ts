@@ -5,7 +5,7 @@ import test,{after} from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {buildWaverleyScene} from '../src/waverley-scene.ts';
-import {castleWalls,caltonCrag,governorsHouse,NELSON,NELSON_FORM,GOVERNORS_HOUSE,BATTLEMENT,CASTLE_WALL,CASTLE_FRONT,CASTLE_COURSE} from '../src/waverley-city-monuments.ts';
+import {castleWalls,caltonCrag,governorsHouse,NELSON,NELSON_FORM,GOVERNORS_HOUSE,BATTLEMENT,CASTLE_WALL,CASTLE_FRONT,CASTLE_COURSE,CASTLE_FACE} from '../src/waverley-city-monuments.ts';
 import {buildWaverleyCityLandmarks,CASTLE_TONE,castleBuildingAt} from '../src/waverley-city.ts';
 import {LANDUSE} from '../src/waverley-city-ground.ts';
 import {Batch} from '../src/materials.ts';
@@ -102,4 +102,17 @@ test('with the parapets in front of the Castle buildings, no drawn wall face cli
  for(let t=0;t<b.indices.length;t+=3){const [i,j,k]=[0,1,2].map(n=>b.indices[t+n]*3),u=[P[j]-P[i],P[j+1]-P[i+1],P[j+2]-P[i+2]],v=[P[k]-P[i],P[k+1]-P[i+1],P[k+2]-P[i+2]];
   const n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],l=Math.hypot(...n);if(!l)continue;const ny=Math.abs(n[1])/l;if(ny>.05&&ny<cos)steep++;}
  assert.equal(steep,0,`${steep} drawn faces climb a crag face`);
+});
+
+// pass 3 (scorer: the left curtain hid the round tower's lowest window row; the north curtain's piers read as posts)
+test('a curtain drops in front of a tall Castle tower 30 m behind it; the piers are shallow and darker than the wall',()=>{
+ // the round tower (way/1362947350, 17 m part, centre about -581.6,380.8) and the curtain point in front of it at -572,352 (30 m off)
+ const at=castleBuildingAt();assert.ok(at([-575,365]),'18 m in front of the tower counts as the tower');
+ const b=new Batch();castleWalls(b,LANDUSE.castleWalls,scene.terrain,undefined,at);const P=b.positions,t=scene.terrain;
+ let top=-Infinity;for(let i=0;i<P.length;i+=3)if(Math.hypot(P[i]+572,P[i+2]-352)<3)top=Math.max(top,P[i+1]-t.heightAt(P[i],P[i+2]));
+ assert.ok(Number.isFinite(top)&&top<CASTLE_FRONT.rise+2.5,`the curtain before the tower stands ${top.toFixed(2)} m over its ground`);
+ assert.ok(CASTLE_FACE.buttressProud<.7&&CASTLE_FACE.buttressProud>.5,'shallower, still over the round-7 test\'s 0.5 m');
+ const w=new Batch({colored:true});castleWalls(w,[{curtain:true,line:[[0,0],[60,0]]}],{heightAt:(_x:number,z:number)=>z>0?-1.2*z:0,rangeUnder:()=>({min:0,max:0,mean:0})});
+ let piers=0;for(let i=0;i<w.positions.length;i+=3)if(w.positions[i+2]>1.5){piers++;assert.ok(Math.abs(w.colors[i]-CASTLE_FACE.buttressTone)<1e-6,'a pier in its tone');}
+ assert.ok(piers>0&&CASTLE_FACE.buttressTone<CASTLE_COURSE.top,'piers drawn, darker than the wall top');
 });
