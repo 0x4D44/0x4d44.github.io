@@ -68,10 +68,10 @@ export const WAVERLEY_FOOTBRIDGE={
   *  a 0.16 m globe on a bracket off the girder's inner face, `lampInset` in from the girder line, its top held under the roof's gutter
   *  girders. Wave 4: on both sides at every station (staggered before, which left the side a platform sees one lamp in 13 m).
   *  Wave 7 (station baseline 8965d8d0, S6 item 3: wv1-d's deck lamps "only partly there"): the globe 0.32 -> 0.34 m across (the platform
-  *  pendants' size, WAVERLEY_GLOBE.ball; R-wv1-d's globes read about a fifth of the girder's depth) and eight-sided (six read as a hexagon),
+  *  pendants' size, WAVERLEY_GLOBE.ball; R-wv1-d's globes read about a fifth of the girder's depth) and rounded through two rings (one ring at the equator read as a diamond once the whole globe showed, wave-7 capture fo7d),
   *  `lampInset` 0.28 so it hangs clear of the chord and the balustrade; one every three 2 m panels (6 m), each at the same place in its
   *  panel. ASSUMED, R-wv1-d. */
- deckLampEvery:6,globe:.17,lampInset:.28,lampSides:8,
+ deckLampEvery:6,globe:.17,lampInset:.28,lampSides:6,
  /** Wave 6 (station baseline f3cf4cb2, S6 item 3: no lamps visible on the deck from wv-footbridge-p11): each globe's top `lampDrop` under the
   *  top chord (0.1 m under the girder's top before, where the chord hid it from the platform), so it shows in the lattice's panels against
   *  the dark balustrade, as R-wv1-d's globes do. ASSUMED.
@@ -376,7 +376,7 @@ export function waverleyFootbridges(input:WaverleyFootbridgeInput):{plan:Waverle
    const {p,d:dir}=at(run,s),nl:Pt=[dir[1]*sgn,-dir[0]*sgn],y=top-F.chord-F.lampDrop-F.globe,face:Pt=[p[0]+nl[0]*(half-F.chord/2),p[1]+nl[1]*(half-F.chord/2)],g:Pt=[p[0]+nl[0]*(half-F.lampInset),p[1]+nl[1]*(half-F.lampInset)];
    beam(paint,[face[0],y-F.globe-.02,face[1]],[g[0],y-F.globe-.02,g[1]],[dir[0],0,dir[1]],.05,.05,iron);
    revolve(paint,g[0],g[1],[[.03,y-F.globe-.04],[.07,y-F.globe+.02]],6,C(P.lamp));
-   revolve(lanterns,g[0],g[1],[[.04,y-F.globe+.02],[F.globe,y],[0,y+F.globe]],F.lampSides);
+   revolve(lanterns,g[0],g[1],[[.04,y-F.globe+.02],[F.globe*.94,y-F.globe*.35],[F.globe*.8,y+F.globe*.6],[0,y+F.globe]],F.lampSides);
    plan.deckLamps.push([g[0],y,g[1]]);}}
   // globes hung under the main bridge's soffit every 9 m where no train passes under them (R-wv1-d), ASSUMED drop 0.6 m
   if(d.id==='way/233937572'){const L=lengthOf(run);for(let s=F.columnEvery/2;s<L;s+=F.columnEvery){const {p}=at(run,s);if(trackDist(p)<F.envelopeHalf+.5)continue;

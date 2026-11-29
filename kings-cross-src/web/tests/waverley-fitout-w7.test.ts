@@ -81,7 +81,7 @@ test('S4 wave 7: a second, narrower tray run beside each tray and risers to the 
 
 test('S6 wave 7: squarer 2 m X panels (R-wv1-d), the deck lamps a pendant\'s size, rounder, one every three panels',()=>{
  assert.ok(B.panel/B.girder<=1.3&&B.panel/B.girder>=1.1,`panel ${B.panel} m to a ${B.girder} m girder`);
- assert.ok(Math.abs(B.deckLampEvery-3*B.panel)<1e-9&&B.globe>=G.ball&&B.lampSides>=8);
+ assert.ok(Math.abs(B.deckLampEvery-3*B.panel)<1e-9&&B.globe>=G.ball&&B.lampSides>=6);
  // each globe clear of the chord's inner face and of the balustrade
  assert.ok(B.lampInset-B.globe>=B.chord/2-1e-9&&B.lampInset+B.globe<=B.inset+1e-9);
  const fb=waverleyFootbridges({data,ground:{rangeUnder:()=>({min:WAVERLEY_LEVELS.ground,max:WAVERLEY_LEVELS.ground,mean:WAVERLEY_LEVELS.ground})}} as never).plan;
