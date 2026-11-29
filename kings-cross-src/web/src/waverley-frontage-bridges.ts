@@ -26,7 +26,10 @@ export const NORTH_BRIDGE={spanLength:53,ribsPerSpan:6,rise:5.8,
  spans:[[0,53],[58,109.25],[112.75,165.55]] as [number,number][],piers:[[53,58],[109.25,112.75]] as [number,number][],
  parapet:1.1} as const;
 export const BRIDGE_COLOURS={rib:0x7d8b92,spandrel:0x3f4b57,blue:0x4c78ad,cream:0xe4dcc4,trim:0x6b2f2a,coping:0xcfc6b0,pier:0x786d60,
- balustrade:0xefeadb,panel:0xe3dccb,girder:0x8d9188,column:0x434c47} as const;
+ balustrade:0xefeadb,panel:0xe3dccb,girder:0x8d9188,column:0x434c47,
+ /** wave 7 (F4): each support line's front column, the only one seen through a single veil (WAVERLEY_BRIDGE_SHADE.inner), a pale grey-green
+  *  so it reads as a slim support in the near-black under the deck (wave-7 capture: the dark paint MEASURED sRGB 3-5 there, unseen; ASSUMED) */
+ frontColumn:0xb9c0b6} as const;
 // wave 5 (F4, R-wv2-b): the Waverley Bridge columns a darker green-grey, recessive in the shade under the deck as the photo shows them (tone ASSUMED)
 const C=(h:number):Rgb=>rgb(h);
 /** Wave 6 (F3, R-wv1-a): the piers' masonry, weathered grey (wave 3-5: brown sandstone); a course's tone is picked by a hash, not in strict
@@ -222,8 +225,8 @@ function underDeck(b:Batch,f:Frame,deck:Deck,lines:readonly {s:number;cols:numbe
  * One of Waverley Bridge's cast-iron columns (HES LB30270: octagonal, tapering, Gothic base, bracketed top), from the platform to the
  * girders' underside, with four brackets along and across the deck.
  */
-function bridgeColumn(b:Batch,x:number,z:number,bottom:number,top:number,ax:V3,az:V3):void{
- const K=WAVERLEY_BRIDGE_COLUMN,col=C(BRIDGE_COLOURS.column),ph=Math.atan2(ax[2],ax[0])+Math.PI/8,r=(a:number)=>a/Math.cos(Math.PI/8);
+function bridgeColumn(b:Batch,x:number,z:number,bottom:number,top:number,ax:V3,az:V3,paint:number=BRIDGE_COLOURS.column):void{
+ const K=WAVERLEY_BRIDGE_COLUMN,col=C(paint),ph=Math.atan2(ax[2],ax[0])+Math.PI/8,r=(a:number)=>a/Math.cos(Math.PI/8);
  // the base: a square plinth, a chamfered octagonal step, then the moulded foot of the shaft
  obox(b,[x,bottom+.15,z],ax,[0,1,0],az,[K.base,.15,K.base],col);
  revolve(b,x,z,[[r(.38),bottom+.3],[r(.38),bottom+.55],[r(.3),bottom+.75],[r(.3),bottom+.9],[r(.23),bottom+.95],[r(.18),top-.45],[r(.27),top-.4],[r(.3),top-.25],[r(.36),top-.25],[r(.36),top],[0,top]],8,col,ph);
@@ -289,9 +292,9 @@ export function waverleyBridgeShade(b:Batch,ring:readonly Pt[],deck:Deck,ground:
  * sycamore and lime, R-wv2-b; the city's mapped trees take 8-14 m, these the larger park specimens the photo shows level with the mall's
  * roof); each crown keeps clear of the bridge, the mall and the station roofs (tested).
  */
-export const WAVERLEY_BRIDGE_GARDEN={trees:[[-96,-32,16.5],[-93.5,-26.5,15],[-99,-23.5,14],[-91.5,-38.5,15.5],[-89.5,-30.5,15]] as readonly (readonly [number,number,number])[],
+export const WAVERLEY_BRIDGE_GARDEN={trees:[[-96,-32,18],[-93.5,-26.5,16],[-99,-23.5,15],[-91.5,-38.5,17],[-89.5,-30.5,15]] as readonly (readonly [number,number,number])[],
  /** crown radius and depth as shares of the height (CROWN_SPREAD / crownDepth's tree values, a little narrower to clear the roofs) */
- spread:.3,depth:.42} as const;
+ spread:.36,depth:.42} as const;
 const hash01=(x:number,z:number,k:number)=>{const v=Math.sin(x*12.9898+z*78.233+k*37.719)*43758.5453;return v-Math.floor(v);};
 /** The gardens' trees (WAVERLEY_BRIDGE_GARDEN): lobed crowns in the city's leaf program (one instanced draw), trunks in `paint`. */
 export function waverleyBridgeGarden(paint:Batch,ground:(x:number,z:number)=>number){
@@ -498,8 +501,10 @@ export function waverleyBridge(b:Batch,input:WaverleyBridgeInput){
  const f=bridgeFrame(input.ring),deck=input.deck,columns:{x:number;z:number;bottom:number;top:number}[]=[];
  for(const line of input.columns){
   const ax=dir(f.at(line.s,0),f.at(line.s,1)),az:V3=[-ax[2],0,ax[0]];
+  // wave 7: the line's front (westmost) column, the one seen through a single veil, in the paler front paint
+  const w0=f.at(line.s,0),inBy=([x,z]:number[])=>(x!-w0[0])*ax[0]+(z!-w0[1])*ax[2],front=Math.min(...line.cols.map(inBy));
   for(const [x,z] of line.cols){const top=deck([x,z])-WAVERLEY_BRIDGE.girder,bottom=WAVERLEY_LEVELS.platform;
-   bridgeColumn(b,x,z,bottom,top,ax,az);columns.push({x,z,bottom,top});}
+   bridgeColumn(b,x,z,bottom,top,ax,az,inBy([x,z])===front?BRIDGE_COLOURS.frontColumn:BRIDGE_COLOURS.column);columns.push({x,z,bottom,top});}
  }
  fascia(b,f,deck,f.length/Math.max(1,Math.round(f.length/2.2)));// wave 7: the parapet's pitch (was 1.8 m)
  underDeck(b,f,deck,input.columns);

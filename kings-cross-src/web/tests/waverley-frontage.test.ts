@@ -834,6 +834,12 @@ test('wave 7 (F4, R-wv2-b): a second veil just behind each support line\'s front
  for(const c of cols)assert.ok(Math.abs(from(c.x,c.z)-S.inner)>=R,`a column ${from(c.x,c.z).toFixed(2)} m in straddles the inner veil`);
  for(const line of extra.waverleyBridgeColumns){const d=line.cols.map(c=>from(c[0]!,c[1]!)).sort((a,b)=>a-b);
   assert.ok(d[0]!<S.inner&&d[1]!>S.inner,`support line at s ${line.s.toFixed(1)}: front ${d[0]!.toFixed(2)}, next ${d[1]!.toFixed(2)} m in`);}
+ // the front column in the paler front paint (read through one veil), the rest in the dark column paint
+ {const g=northStructure().geometry,col=g.getAttribute('color'),p=g.getAttribute('position'),key=(i:number)=>[col.getX(i),col.getY(i),col.getZ(i)].map(v=>v.toFixed(3)).join(','),want=(h:number)=>rgb(h).map(v=>v.toFixed(3)).join(',');
+  assert.ok(rgb(BRIDGE_COLOURS.frontColumn).every((v,k)=>v>2*rgb(BRIDGE_COLOURS.column)[k]),'a paler front paint');
+  for(const line of extra.waverleyBridgeColumns){const cs=[...line.cols].sort((a,b)=>from(a[0]!,a[1]!)-from(b[0]!,b[1]!));
+   for(const [k,c] of cs.entries()){const tones=new Set<string>();for(let i=0;i<p.count;i++)if(Math.hypot(p.getX(i)-c[0]!,p.getZ(i)-c[1]!)<.3&&p.getY(i)<4)tones.add(key(i));
+    assert.ok(tones.has(want(k===0?BRIDGE_COLOURS.frontColumn:BRIDGE_COLOURS.column)),`line s ${line.s.toFixed(1)} column ${k}: ${[...tones]}`);}}}
  // the outer veil's night glow: full at its foot, none at the girders; the inner takes none
  const mesh=realScene().parts.buildings.getObjectByName('waverley-bridge-shade') as THREE.Mesh,pos=mesh.geometry.getAttribute('position'),cl=mesh.geometry.getAttribute('color');
  assert.ok(cl&&cl.itemSize===3&&(mesh.material as THREE.MeshBasicMaterial).vertexColors,'a per-vertex glow grade');
