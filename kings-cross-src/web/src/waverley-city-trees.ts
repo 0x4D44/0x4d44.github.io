@@ -54,13 +54,13 @@ export const trunkRadius=(height:number)=>.12+height*.026;
  *  away from the eye, rim 0 to 1) a fragment is cut away by a noise (pass 2 below), so the outline is ragged
  *  and the sky shows between clumps at the edge; the clumps also tilt the shading normal by up to `bump`, so the light breaks over
  *  them rather than over the lobes' facets. ASSUMED sizes and tones. */
-export const LEAF_BREAKUP={clump:.6,shade:[.66,1.18],under:.62,rag:.5,rim:.7,cutScale:1.8,soft:.06,upper:[-.15,.35],bump:.55,fogCap:.55,fogRelax:[1200,2000]} as const;
+export const LEAF_BREAKUP={clump:.6,shade:[.66,1.18],under:.62,rag:.5,rim:.7,cutScale:1.8,soft:.06,upper:[-.15,.35],bump:.55,fogCap:.3,fogRelax:[1200,2000]} as const;
 /** W4 pass 2 (scorer: the cut left thin dark slivers under the crowns and floating fragments, stair-stepped; far crowns at the Crags'
  *  foot hazed to pale puffs): the cut is made only on the crown's upper part (none below `upper[0]` of its unit height, full from
  *  `upper[1]`), only at the outline (rim over `rim`), from a coarser noise (`cutScale` times the clump, so it bites out whole clumps,
  *  not filaments), at most `rag` of it, and its edge is a `soft`-wide alpha ramp written to coverage (alphaToCoverage under the
  *  page's MSAA), not a hard per-pixel discard; and a crown is veiled at most `fogCap` by the clear air's linear fog (no CITY_HAZE grade),
- *  the cap giving way as weather brings the fog's far plane under `fogRelax` m (mist, rain hide them as before). ASSUMED. */
+ *  (round p2b: 0.55 did not bite on the crowns at the Crags' foot, 1.1 km out and 46% veiled, still pale beside the park's clearer grass: 0.3), the cap giving way as weather brings the fog's far plane under `fogRelax` m (mist, rain hide them as before). ASSUMED. */
 export const LEAF_BREAKUP_KEY='waverley-leaf-breakup';
 /** The share t of the way from fogNear to fogFar at which smoothstep reaches c (bisection). */
 export function fogCapT(c:number):number{let a=0,b=1;for(let i=0;i<40;i++){const t=(a+b)/2;if(t*t*(3-2*t)<c)a=t;else b=t;}return (a+b)/2;}
