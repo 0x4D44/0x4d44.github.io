@@ -39,6 +39,22 @@ export function massedCrownGeometry(lobes=3):THREE.BufferGeometry{
  for(let i=0;i<p.count;i++){d.set(p.getX(i),p.getY(i),p.getZ(i)).normalize();n.setXYZ(i,d.x,d.y,d.z);d.multiplyScalar(r[i]/far);p.setXYZ(i,d.x,d.y,d.z);}
  return g;
 }
+/** W7 C3 pass 2 (blind scorer: the castle view's near crowns read as faceted blobs and hexagonal prisms): a garden crown is one
+ *  detail-1 icosahedron (80 faces, 42 corners, not three 12-corner lobes) with each corner pushed out to where its direction leaves the
+ *  union of the first `lobes` CROWN_LOBES (massedCrownGeometry's rule), smooth normals: a rounded, lopsided outline with no hexagon in it.
+ *  ASSUMED. */
+export function gardenCrownGeometry(lobes=3):THREE.BufferGeometry{
+ const g=new THREE.IcosahedronGeometry(1,1),p=g.getAttribute('position'),n=g.getAttribute('normal'),d=new THREE.Vector3(),c=new THREE.Vector3();
+ const reach=(dir:THREE.Vector3)=>Math.max(...CROWN_LOBES.slice(0,lobes).map(L=>{c.set(Math.cos(L.a)*L.out,L.y,Math.sin(L.a)*L.out);const b=dir.dot(c),q=b*b-(c.lengthSq()-L.r*L.r);return q<0?0:b+Math.sqrt(q);}));
+ let far=0;const r:number[]=[];for(let i=0;i<p.count;i++){d.set(p.getX(i),p.getY(i),p.getZ(i)).normalize();r.push(reach(d));far=Math.max(far,r[i]);}
+ for(let i=0;i<p.count;i++){d.set(p.getX(i),p.getY(i),p.getZ(i)).normalize();n.setXYZ(i,d.x,d.y,d.z);d.multiplyScalar(r[i]/far);p.setXYZ(i,d.x,d.y,d.z);}
+ return g;
+}
+/** W7 C3 pass 2 (blind scorer: the tall narrow trees read as hexagonal prisms; R-wv3-a's birch and poplar taper): an instance whose
+ *  crown is drawn over `aspect` times as tall as it is wide (crownShape's TALL_NARROW: about 2.5-3.5; a round crown about 1) narrows
+ *  toward its top in the crowns' own program, to `top` of its width at the crown's top, from its widest at `from` of the way up
+ *  (unit-sphere height). ASSUMED. */
+export const TAPER={aspect:1.8,top:.3,from:-.35} as const;
 /** Leaf colours (sRGB) and how often each is drawn: fresh lime-green in sun, mid green, the dark of holly, yew and conifers, olive,
  *  a cooler blue-green, and the odd copper beech. ASSUMED. W3 C3: the copper beech was a saturated rust-red that pulled the eye (the
  *  panorama's foreground crown): now one tree in fifty, a deep dull purple-brown. W4 C3 (the panorama's foreground copper crown, x 935-1095,
@@ -104,7 +120,13 @@ export function leafBreakup<M extends THREE.Material>(m:M):M{
  #endif
   vLeafW = ( modelMatrix * leafW ).xyz; vLeafUp = clamp( position.y, -1.0, 1.0 );
   // W5 C3: each vertex in or out from the crown's centre by its place in the world (CROWN_WOBBLE)
-  transformed *= 1.0 + ${f(CROWN_WOBBLE.amp)} * ( 2.0 * leafNoiseV( vLeafW / ${f(CROWN_WOBBLE.cell)} ) - 1.0 ); }`);
+  transformed *= 1.0 + ${f(CROWN_WOBBLE.amp)} * ( 2.0 * leafNoiseV( vLeafW / ${f(CROWN_WOBBLE.cell)} ) - 1.0 );
+ #ifdef USE_INSTANCING
+  // W7: a tall narrow crown tapers to its top (TAPER)
+  { float leafAspect = length( instanceMatrix[ 1 ].xyz ) / max( 1e-4, length( instanceMatrix[ 0 ].xyz ) );
+   transformed.xz *= mix( 1.0, mix( 1.0, ${f(TAPER.top)}, smoothstep( ${f(TAPER.from)}, 1.0, position.y ) ), step( ${f(TAPER.aspect)}, leafAspect ) ); }
+ #endif
+ }`);
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
 varying vec3 vLeafW;
 varying float vLeafUp;

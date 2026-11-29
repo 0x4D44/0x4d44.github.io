@@ -12,7 +12,7 @@
 // ASSUMED (no OSM height on these nodes): 8 to 14 m, crowns about 0.6 of the height across, as the mature limes, elms and
 // sycamores of R-wv3-a. No tree stands in a building or on the railway; a crown is narrowed to clear the nearest wall.
 import * as THREE from 'three';
-import {crownGeometry,massedCrownGeometry,leafColour,crownShape,trunkRadius,leafBreakup} from './waverley-city-trees.ts';
+import {crownGeometry,massedCrownGeometry,gardenCrownGeometry,leafColour,crownShape,trunkRadius,leafBreakup} from './waverley-city-trees.ts';
 import type {Pt} from '../../core/geo.ts';
 import {buildTerrainMesh} from '../../core/terrain.ts';
 import type {Terrain} from '../../core/terrain.ts';
@@ -198,11 +198,14 @@ export const GARDEN_BANK={at:[-520,150] as Pt,step:8.5,minSlope:16,pathClear:4.5
  *  drew the castle view's near crowns 8-14 m): a broadleaved mapped tree untagged for height in West Princes Street Gardens' lawn ring is
  *  this tall. ASSUMED. */
 export const GARDEN_TREE:[number,number]=[12,20];
+/** W7 C3 pass 2: the trees seen nearest from Princes Street, drawn with gardenCrownGeometry's rounded crowns in a draw of their own: West
+ *  Princes Street Gardens' mapped broadleaves and the castle bank's trees `bankFrom` m and taller (the big crowns over the smaller ones). ASSUMED. */
+export const GARDEN_CROWN={bankFrom:15} as const;
 export const SHRUB_BAND={step:3.6,off:3.2,rise:.2,level:.05,gaps:.15,size:[2.4,3.4] as [number,number],spread:.75} as const;
 export const crownDepth=(kind:'tree'|'wood'|'scrub')=>kind==='tree'?.42:.4;
 /** Ground slope in degrees from central differences over 2 m. */
 export const slopeOf=(ground:Pick<Terrain,'heightAt'>,x:number,z:number)=>{const dx=(ground.heightAt(x+2,z)-ground.heightAt(x-2,z))/4,dz=(ground.heightAt(x,z+2)-ground.heightAt(x,z-2))/4;return Math.atan(Math.hypot(dx,dz))*180/Math.PI;};
-export interface Tree {x:number;z:number;y:number;height:number;crown:number;kind:'tree'|'wood'|'scrub';/** a hanging-wood tree (round 6: with its trunk, so the crown stands on the slope, not floats over it) */hanging?:true}
+export interface Tree {x:number;z:number;y:number;height:number;crown:number;kind:'tree'|'wood'|'scrub';/** W7: drawn with the rounded garden crowns (GARDEN_CROWN) */garden?:true;/** a hanging-wood tree (round 6: with its trunk, so the crown stands on the slope, not floats over it) */hanging?:true}
 /** A scene's own woodland (Perth's Kinnoull Hill; Waverley passes none): a height factor per massed tree (`size`), a veto on a placed
  *  massed tree (`keep`: clumps and gaps, open sightlines), its leaf colour (`tone`), and scrub placed at given points (`gorse`). */
 export interface Woodland {size?(x:number,z:number,kind:'wood'|'scrub'):number;keep?(t:Tree):boolean;tone?(t:Tree,col:THREE.Color):void;gorse?:readonly Pt[]}
@@ -226,7 +229,7 @@ export function placeTrees(ground:Pick<Terrain,'heightAt'>,footprints:Footprints
  };
  // W7 C3: a mapped tree in West Princes Street Gardens (GARDEN_BANK's lawn ring) is a mature park lime or sycamore (GARDEN_TREE)
  const garden=LANDUSE===WAVERLEY_LANDUSE?LANDUSE.areas.grass.filter(rs=>pip(...GARDEN_BANK.at,rs[0])):[];
- LANDUSE.trees.forEach(([x,z],i)=>{const tag=LANDUSE.treeTags.get(i),inGarden=!tag?.needle&&garden.some(rs=>pip(x,z,rs[0]));take(x,z,'tree',inGarden?GARDEN_TREE:TREE_SIZE.tree,tag?.needle?TREE_SIZE.needleSpread:CROWN_SPREAD.tree,tag?.height);});
+ LANDUSE.trees.forEach(([x,z],i)=>{const tag=LANDUSE.treeTags.get(i),inGarden=!tag?.needle&&garden.some(rs=>pip(x,z,rs[0]));const n=out.length;take(x,z,'tree',inGarden?GARDEN_TREE:TREE_SIZE.tree,tag?.needle?TREE_SIZE.needleSpread:CROWN_SPREAD.tree,tag?.height);if(inGarden&&out.length>n)out[n].garden=true;});
  // woods and scrub: a jittered lattice with gaps (a quarter of the cells left open), so a bank reads as clumps, not a grid of dots
  const fill=(rings:Ring[][],step:number,gaps:number,put:(x:number,z:number)=>void)=>{for(const rs of rings){const [o,...holes]=rs;let ax=Infinity,bx=-Infinity,az=Infinity,bz=-Infinity;for(const [x,z]of o){ax=Math.min(ax,x);bx=Math.max(bx,x);az=Math.min(az,z);bz=Math.max(bz,z);}
   for(let gx=Math.ceil(ax/step)*step;gx<bx;gx+=step)for(let gz=Math.ceil(az/step)*step;gz<bz;gz+=step){if(hash(gx,gz,9)<gaps)continue;const x=gx+(hash(gx,gz,2)-.5)*step*.9,z=gz+(hash(gx,gz,3)-.5)*step*.9;if(pip(x,z,o)&&!holes.some(h=>pip(x,z,h)))put(x,z);}}};
@@ -235,7 +238,7 @@ export function placeTrees(ground:Pick<Terrain,'heightAt'>,footprints:Footprints
  if(LANDUSE===WAVERLEY_LANDUSE){const bank=LANDUSE.areas.grass.filter(rs=>pip(...GARDEN_BANK.at,rs[0])),near=GARDEN_BANK.pathClear;
   const segs:[Pt,Pt][]=[];for(const rs of bank){let ax=Infinity,bx=-Infinity,az=Infinity,bz=-Infinity;for(const [x,z]of rs[0]){ax=Math.min(ax,x);bx=Math.max(bx,x);az=Math.min(az,z);bz=Math.max(bz,z);}
    for(const p of LANDUSE.paths)for(let i=0;i+1<p.line.length;i++){const a=p.line[i],b=p.line[i+1];if(Math.max(a[0],b[0])>=ax-near&&Math.min(a[0],b[0])<=bx+near&&Math.max(a[1],b[1])>=az-near&&Math.min(a[1],b[1])<=bz+near)segs.push([a,b]);}}
-  fill(bank,GARDEN_BANK.step,0,(x,z)=>{if(slopeOf(ground,x,z)>=GARDEN_BANK.minSlope&&ground.heightAt(x,z+2)>ground.heightAt(x,z-2)&&!segs.some(([a,b])=>segDist(x,z,a,b)<near))take(x,z,'wood',GARDEN_BANK.size,GARDEN_BANK.spread);});
+  fill(bank,GARDEN_BANK.step,0,(x,z)=>{if(slopeOf(ground,x,z)>=GARDEN_BANK.minSlope&&ground.heightAt(x,z+2)>ground.heightAt(x,z-2)&&!segs.some(([a,b])=>segDist(x,z,a,b)<near)){const n=out.length;take(x,z,'wood',GARDEN_BANK.size,GARDEN_BANK.spread);if(out.length>n&&out[n].height>=GARDEN_CROWN.bankFrom)out[n].garden=true;}});
   // W6 C3: the shrub band on the uphill side of the bank's paths (SHRUB_BAND)
   const B=SHRUB_BAND;for(const [a,b]of segs){const len=Math.hypot(b[0]-a[0],b[1]-a[1]);if(len<1||Math.abs(ground.heightAt(...b)-ground.heightAt(...a))>B.level*len)continue;const ux=(b[0]-a[0])/len,uz=(b[1]-a[1])/len;
    for(let d=B.step/2;d<len;d+=B.step){const px=a[0]+ux*d,pz=a[1]+uz*d,py=ground.heightAt(px,pz);
@@ -446,7 +449,8 @@ export function buildWaverleyCityGround(ground:Terrain,footprints:Footprints,LAN
   const leaf=new THREE.MeshLambertMaterial({color:0xffffff}),bark=new THREE.MeshLambertMaterial({color:0x4a3f33});materials.push(leaf,bark);leaf.name='waverley-tree-crowns';bark.name='waverley-tree-trunks';
   if(wv)leafBreakup(leaf); // W4 C3: ragged, clumped crowns in their own program, their haze capped (Perth's keep theirs; no CITY_HAZE grade: pass 2, far crowns read as pale puffs)
   const own=!options.mappedWithMassed,close=(t:Tree)=>wv&&t.kind!=='tree'&&outlookDistance(t.x,t.z,LANDUSE)<CLOSE_CROWN.reach;
-  const mapped=trees.filter(t=>t.kind==='tree'&&own||close(t)),lobed=new Set(mapped),massed=trees.filter(t=>!lobed.has(t));
+  const gardens=wv?trees.filter(t=>t.garden):[],round=new Set(gardens);
+  const mapped=trees.filter(t=>!round.has(t)&&(t.kind==='tree'&&own||close(t))),lobed=new Set(mapped),massed=trees.filter(t=>!lobed.has(t)&&!round.has(t));
   // the copper beech only on a mown lawn (leafColour)
   const lawns=wv?mownLawns(LANDUSE).map(rs=>{let ax=Infinity,az=Infinity,bx=-Infinity,bz=-Infinity;for(const [x,z]of rs[0]){ax=Math.min(ax,x);az=Math.min(az,z);bx=Math.max(bx,x);bz=Math.max(bz,z);}return {rs,ax,az,bx,bz};}):[];
   const onLawn=(t:Tree)=>lawns.some(l=>t.x>=l.ax&&t.x<=l.bx&&t.z>=l.az&&t.z<=l.bz&&pip(t.x,t.z,l.rs[0])&&!l.rs.slice(1).some(h=>pip(t.x,t.z,h)));
@@ -467,6 +471,7 @@ export function buildWaverleyCityGround(ground:Terrain,footprints:Footprints,LAN
   };
   if(mapped.length)crownsOf(mapped,fineG,'waverley-tree-crowns');
   if(massed.length)crownsOf(massed,coarseG,'waverley-wood-crowns');
+  if(gardens.length){const gg=gardenCrownGeometry();geometries.push(gg);crownsOf(gardens,gg,'waverley-garden-crowns');}
   if(trunked.length){const trunks=new THREE.InstancedMesh(trunkG,bark,trunked.length);
    trunked.forEach((t,i)=>{const r=hash(t.x,t.z,7),ch=t.height*crownDepth(t.kind),th=t.height-ch*1.2+.4;q.setFromAxisAngle(up,r*6.283);
     const tr=wv?trunkRadius(t.height):.15+t.height*.012;m.compose(new THREE.Vector3(t.x,t.y-.4+th/2,t.z),q,new THREE.Vector3(tr,th,tr));trunks.setMatrixAt(i,m);});

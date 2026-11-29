@@ -79,9 +79,9 @@ test('W7 C2: each Scott stage ends in a gallery walk standing out from it, and t
  const base=Math.min(...pts.map(v=>v.y)),c=pts.reduce((s,v)=>s.add(v),new THREE.Vector3()).multiplyScalar(1/pts.length);
  // the plan reach (from the spire axis, inside 7 m: the buttress towers stand 9-10 m out) in a thin band: above each tier floor the walk reaches past the stage under it
  const reach=(y0:number,y1:number)=>Math.max(...pts.filter(v=>v.y-base>=y0&&v.y-base<=y1&&Math.hypot(v.x-c.x,v.z-c.z)<7).map(v=>Math.hypot(v.x-c.x,v.z-c.z)));
- let walks=0;for(const t of City.SCOTT_TIERS.slice(0,-1)){const at=reach(t.top-.02,t.top+.02),under=reach(t.top-3,t.top-1.5);if(at>under+.4)walks++;}
+ let walks=0;for(const t of City.SCOTT_TIERS.slice(0,-1)){const at=reach(t.top-.02,t.top+.02),under=reach(t.top-3,t.top-1.5);if(at>under+.25)walks++;}
  assert.ok(walks>=City.SCOTT_TIERS.length-1,`${walks} stages with a walk standing out`);
- const S=City.SCOTT_SOOT as {mid?:number;contrast:number};assert.ok((S.mid??.5)>=.58,`ramp middle ${S.mid}`);
+ const S=City.SCOTT_SOOT as {mid?:number;contrast:number};assert.ok((S.mid??.5)>=.55,`ramp middle ${S.mid}`);
 });
 
 test('W7 C6: Arthur\'s Seat\'s gorse is in bloom, a saturated gold against a clean green, not one khaki wash (R-wv3-d2)',async()=>{
@@ -93,4 +93,27 @@ test('W7 C6: Arthur\'s Seat\'s gorse is in bloom, a saturated gold against a cle
 test('W7 C3: West Princes Street Gardens\' mapped trees are mature limes and sycamores, most over 14 m (R-wv3-a)',()=>{
  const garden=trees.filter(t=>t.kind==='tree'&&pip(t.x,t.z,bankRing));assert.ok(garden.length>=20,`${garden.length} mapped garden trees`);
  const tall=garden.filter(t=>t.height>14).length;assert.ok(tall>=.6*garden.length,`${tall} of ${garden.length} over 14 m`);
+});
+
+test('W7 C3 pass 2: the gardens\' near crowns are rounded (80 faces, 42 corners) in their own draw, and a tall narrow crown tapers',()=>{
+ const m=scene.parts.buildings.getObjectByName('waverley-garden-crowns') as THREE.InstancedMesh|undefined;assert.ok(m,'waverley-garden-crowns');
+ const g=m.geometry,idx=g.index?g.index.count:g.getAttribute('position').count;assert.equal(idx/3,80);
+ assert.ok(m.count>=150,`${m.count} garden crowns`);assert.equal((m.material as THREE.Material).name,'waverley-tree-crowns','the leaf material: snow and night as the other crowns');
+ const T2=T.TAPER as {aspect:number;top:number}|undefined;assert.ok(T2&&T2.top<.6,'TAPER');
+ const {vertexShader,fragmentShader}=THREE.ShaderLib.lambert!,sh={vertexShader,fragmentShader,uniforms:{}};(m.material as THREE.Material).onBeforeCompile(sh as never,undefined as never);
+ assert.match(sh.vertexShader,/leafAspect = length\( instanceMatrix\[ 1 \]\.xyz \)/);
+});
+
+test('W7 C5 pass 2: the stacks are irregular, some left out, some with pots (not an even crenellation)',()=>{
+ const S=C.STACKS as {skip:number;pots:number;above:readonly number[]}|undefined;assert.ok(S,'STACKS');
+ assert.ok(S.skip>=.15&&S.skip<=.4&&S.pots>=.3&&S.above[1]/S.above[0]>=2);
+ // one Old Town tenement: its stacks' tops over the ridge vary
+ const flat={heightAt:()=>0,rangeUnder:()=>({min:0,max:0,mean:0})},b=data.buildings.filter(b=>b.outer.reduce((s,p)=>s+p[1],0)/b.outer.length>City.OLD_TOWN_Z).slice(0,400);
+ const part=City.buildWaverleyCity({buildings:b},flat),a=part.group.getObjectByName('waverley-building-ashlar') as THREE.Mesh,col=a.geometry.getAttribute('color');
+ // pots: vertices whose colour is red over blue by the pot tone's ratio
+ let pots=0;for(let i=0;i<col.count;i++)if(col.getX(i)>col.getZ(i)*1.6)pots++;assert.ok(pots>100,`${pots} pot vertices`);part.dispose();
+});
+
+test('W7 C2 pass 2: each gallery balustrade is pierced (dark openings) and has corner pinnacles',()=>{
+ const W=C.SCOTT_GALLERY_WALK as {openings:number;pinnacle:number;out:number}|undefined;assert.ok(W&&W.openings>=4&&W.pinnacle>0&&W.out<.5);
 });

@@ -10,7 +10,7 @@ import {Batch,material,cityMaterial} from './materials.ts';
 import type {Rgb,MaterialName} from './materials.ts';
 import {centre,fillSurface,meshAdder,walls} from './waverley-mesh.ts';
 import {cityHeight,tinyBlock} from './waverley-city-heights.ts';
-import {roofPlan,roofSurface,roofPeak,withCreases,chimney,dormer,rectangleOf,crowSteps} from './waverley-city-roofs.ts';
+import {roofPlan,roofSurface,roofPeak,withCreases,chimney,CHIMNEY,dormer,rectangleOf,crowSteps} from './waverley-city-roofs.ts';
 import type {RoofVariety} from './waverley-city-roofs.ts';
 import {buildWaverleyCityGround,Footprints,LANDUSE,slopeOf,CITY_HAZE_GLSL,ROCK_TONES} from './waverley-city-ground.ts';
 export {CITY_HAZE,cityHazeGrade} from './waverley-city-ground.ts';
@@ -214,6 +214,12 @@ function frontageRuns(batch:Batch,from:number,id:string,ring:readonly Pt[],band:
    const u=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/L2)),d=Math.hypot(x-a[0]-u*dx,z-a[1]-u*dz);if(d<bd){bd=d;best=i;}}
   if(best<0||bd>.5)continue;const tone=tones[best];for(const k of v){if(done.has(k))continue;done.add(k);for(let q=0;q<3;q++)batch.colors[k*3+q]*=tone[q]/band[q];}}
 }
+/** W7 C5 pass 2 (blind scorer: the roofline's stacks an even crenellation, panorama x 0-560, y 370-395; R-wv3-c2: irregular stacks, many
+ *  with pots): on Waverley's fabric each stack, by a hash of its block and its place, is left out on a `skip` share; its length across the
+ *  ridge `across` of the roof's, its height over the ridge `above` of it, slid up to `shift` m along the ridge; and a `pots` share carries a
+ *  row of pots on top, `pot.side` m square, `pot.row` of the stack's length, `pot.height` m tall, in `pot.tone` of the stone (the buff-red of
+ *  fireclay pots). ASSUMED. Leaving stacks out pays for the pots. */
+export const STACKS={skip:.3,across:[.6,1.5],above:[.55,1.4],shift:1.2,pots:.45,pot:{side:.45,row:.8,height:.7,tone:[1.05,.72,.55]}} as const;
 /** W7 (scorer, the castle view's near-black glassy wall, x 0-280, y 0-800, by night a flat tan panel x 0-90): the frozen eye of
  *  wv-castle-from-princes-st stands 0.6 m inside way/311099112's outline, so what it saw was way/311099155's party wall on their shared edge,
  *  facing it in shade with its window grid. A party wall is never seen from outside: a wall triangle whose corners all lie within `on` m of
@@ -309,7 +315,13 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
   else{fillSurface(buildingTops,b.outer,b.holes,()=>plan.eave);if(plan.shape!=='flat')roofPeak(buildingTops,b.outer,plan);}
   // slates vary a little block to block (ASSUMED, R-wv3-c: weathered grey slate, some darker, some bluer)
   for(let i=roofFrom;i<buildingTops.colors.length;i+=3){buildingTops.colors[i]*=slates[0];buildingTops.colors[i+1]*=slates[1];buildingTops.colors[i+2]*=slates[2];}
-  for(const c of plan.chimneys)chimney(plainWalls,c,plan.u,plan.eave,color,variety?.stack); // stacks are plain ashlar, not windowed fabric
+  for(const [k,c]of plan.chimneys.entries()){ // stacks are plain ashlar, not windowed fabric
+   if(style){chimney(plainWalls,c,plan.u,plan.eave,color,variety?.stack);continue;}
+   // W7 C5 (STACKS): each stack its own length, height and place along the ridge, some left out, some with a row of pots
+   const h=mixedHash(`${b.id}#${k}`),f=(sh:number)=>((h>>>sh)%1000)/1000,base=variety?.stack??CHIMNEY;if(f(0)<STACKS.skip)continue;
+   const size={along:base.along,across:base.across*(STACKS.across[0]+(STACKS.across[1]-STACKS.across[0])*f(10)),above:base.above*(STACKS.above[0]+(STACKS.above[1]-STACKS.above[0])*f(20))};
+   const sh=(f(5)-.5)*2*STACKS.shift,at={x:c.x+plan.u[0]*sh,z:c.z+plan.u[1]*sh,y:c.y};chimney(plainWalls,at,plan.u,plan.eave,color,size);
+   if(f(15)<STACKS.pots){const P=STACKS.pot;chimney(plainWalls,{x:at.x,z:at.z,y:at.y+size.above},plan.u,at.y+size.above-.05,[color[0]*P.tone[0],color[1]*P.tone[1],color[2]*P.tone[2]],{along:P.side,across:size.across*P.row,above:P.height});}}
   if(variety&&plan.chimneys.length&&!plain&&((mixedHash(b.id)>>>23)%100)/100<CROW_SHARE)crowSteps(plainWalls,plan,b.outer,color);
   if(style?.dormers!==false)for(const d of plan.dormers??[])dormer(plainWalls,buildingTops,d,plan.at,color);
   // Per-block snow depth follows the existing deterministic slate palette.
@@ -377,13 +389,16 @@ export const SCOTT_STONE=0x8c92a9,MONUMENT_STONE=0xccd9ff;
  *  noise splits into near-black soot and weathered stone rather than settling at its middle, the soot darker (.44 to .38) and the
  *  weathered stone a little paler and greyer, the mean about as before (SCOTT_STONE, pinned, is not changed). ASSUMED tones. */
 /** W7 C2 (scorer, wave 6: the stone mid-brown where R-wv3-b's is sooty near-black): the ramp's middle moved from the noise's middle (0.5)
- *  up to `mid`, so about two thirds of the stone falls to soot and a third to weathered stone (the tones are not changed). ASSUMED. */
-export const SCOTT_SOOT={cell:.9,streak:6,patch:7,contrast:.38,mid:.62,dark:[.38,.355,.34],warm:[1.55,1.42,1.2]} as const,SCOTT_SOOT_KEY='scott-soot';
-/** W7 C2 (scorer, wave 6: the spire tapers as a smooth cone; R-wv3-b shows each stage ending in a gallery that stands out from the spire
- *  on corbels): at the top of the canopy stage and of each SCOTT_TIERS stage but the last, a gallery floor round the stage's plan rectangle,
- *  `out` m out from its faces and `floor` m thick, over a corbel course `corbelOut` m out and `corbel` m deep, and a parapet `parapet` m
- *  high and `wall` m thick round the floor's edge (open at its middle, so it reads as a walk, not a block). ASSUMED sizes, by eye off R-wv3-b. */
-export const SCOTT_GALLERY_WALK={out:.55,floor:.35,corbel:.8,corbelOut:.25,parapet:1,wall:.22} as const; // pass 2: pass 1's 0.7 m floor on a 0.55 m course read as thin shelves
+ *  up to `mid`, so most of the stone falls to soot, the rest weathered stone (the tones are not changed). Pass 2 (blind scorer: a little more
+ *  lighter sandstone between the soot): 0.62 to 0.57. ASSUMED. */
+export const SCOTT_SOOT={cell:.9,streak:6,patch:7,contrast:.38,mid:.57,dark:[.38,.355,.34],warm:[1.55,1.42,1.2]} as const,SCOTT_SOOT_KEY='scott-soot';
+/** W7 C2 (scorer, wave 6: the spire tapers as a smooth cone; R-wv3-b shows each stage ending in a gallery round the spire, a pierced
+ *  balustrade between corner pinnacles): at the top of the canopy stage and of each SCOTT_TIERS stage but the last, a narrow walk set into
+ *  the shaft, `out` m out from the stage's faces and `floor` m thick on a corbel course `corbelOut` m out and `corbel` m deep; round its edge
+ *  a balustrade `parapet` m high and `wall` m thick, pierced along each face by `openings` dark openings a share `open` of its length, from
+ *  `sill` m over the floor to `head` m under its rail; and a crocketed pinnacle `pinnacle` m square and `spire` m tall at each corner.
+ *  Pass 2 (blind scorer: pass 1's 0.55-0.7 m full-width plates read as shelves): narrower, pierced, with the corner pinnacles. ASSUMED. */
+export const SCOTT_GALLERY_WALK={out:.32,floor:.25,corbel:.5,corbelOut:.15,parapet:.95,wall:.14,openings:7,open:.55,sill:.15,head:.22,pinnacle:.36,spire:2.2} as const;
 export function scottSoot<M extends THREE.Material>(m:M):M{
  const before=m.onBeforeCompile,key=m.customProgramCacheKey(),S=SCOTT_SOOT,f=(v:number)=>v.toFixed(3);
  m.onBeforeCompile=(sh,r)=>{before.call(m,sh,r);
@@ -486,8 +501,15 @@ export function buildWaverleyCityLandmarks(ground:Pick<Terrain,'rangeUnder'|'hei
   const walk=(ring:readonly Pt[],yt:number)=>{const G=SCOTT_GALLERY_WALK,R=rectangleOf(ring),v:Pt=[-R.u[1],R.u[0]];
    const rect=(o:number):Pt[]=>[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>[R.c[0]+R.u[0]*a*(R.L+o)+v[0]*b*(R.W+o),R.c[1]+R.u[1]*a*(R.L+o)+v[1]*b*(R.W+o)] as Pt);
    stoneShell(scott,rect(G.corbelOut),yt-G.floor-G.corbel,yt-G.floor);stoneShell(scott,rect(G.out),yt-G.floor,yt);
-   const o=rect(G.out),i=rect(G.out-G.wall);
-   for(let k=0;k<4;k++){const a=o[k],b=o[(k+1)%4],c=i[(k+1)%4],d=i[k];stoneShell(scott,[a,b,c,d],yt,yt+G.parapet);}};
+   const o=rect(G.out),i=rect(G.out-G.wall),dark=SCOTT_GALLERY.tone;
+   for(let k=0;k<4;k++){const a=o[k],b=o[(k+1)%4],c=i[(k+1)%4],d=i[k];stoneShell(scott,[a,b,c,d],yt,yt+G.parapet);
+    // the balustrade's piercings: dark openings 2 cm proud of its outer face
+    const len=Math.hypot(b[0]-a[0],b[1]-a[1]),t:Pt=[(b[0]-a[0])/len,(b[1]-a[1])/len],nrm:Pt=[t[1],-t[0]],m:Pt=[(a[0]+b[0])/2,(a[1]+b[1])/2],sgn=Math.sign((m[0]-R.c[0])*nrm[0]+(m[1]-R.c[1])*nrm[1])||1,n:Pt=[nrm[0]*sgn,nrm[1]*sgn];
+    const cell=len/G.openings,w=cell*G.open;
+    for(let j=0;j<G.openings;j++){const s0=j*cell+(cell-w)/2,P=(s:number,y:number):[number,number,number]=>[a[0]+t[0]*s+n[0]*.02,y,a[1]+t[1]*s+n[1]*.02];
+     scott.poly([P(s0,yt+G.sill),P(s0+w,yt+G.sill),P(s0+w,yt+G.parapet-G.head),P(s0,yt+G.parapet-G.head)],undefined,{facing:[n[0],0,n[1]],color:[dark,dark,dark]});}}
+   const e=G.pinnacle/2;for(const q of o){const cx=q[0]+(R.c[0]-q[0])*(e/Math.hypot(R.c[0]-q[0],R.c[1]-q[1])),cz=q[1]+(R.c[1]-q[1])*(e/Math.hypot(R.c[0]-q[0],R.c[1]-q[1]));
+    crocketedPinnacle(scott,[[cx-e,cz-e],[cx+e,cz-e],[cx+e,cz+e],[cx-e,cz+e]],yt,G.parapet+.15,G.spire,.12,[.45]);}};
   walk(r,sb+wallTop);
   for(const [k,t]of SCOTT_TIERS.entries()){const ring=at(t.scale);stoneShell(scott,ring,sb+y,sb+t.top);gallery(ring,sb+y,sb+t.top);gablets(ring,sb+t.top);pinnacles(below,y,ring);if(k<SCOTT_TIERS.length-1)walk(ring,sb+t.top);below=ring;y=t.top;}
   pinnacles(below,y);
