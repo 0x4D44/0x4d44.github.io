@@ -205,8 +205,10 @@ export function bookingHallBatches(base:number,roof:number):BookingHallBatches{
   for(let i=0;i<G;i++){const [f0,y0,h0]=arc(i),[f1,y1,h1]=arc(i+1);face(interior,[Q(r,lerp(f0),y0-h0),Q(r,lerp(f1),y1-h1),Q(r,lerp(f1),y1+h1),Q(r,lerp(f0),y0+h0)],toAxis(lerp((f0+f1)/2)),C.gilt);}
   for(const f of [.28,.72])face(interior,[Q(r,lerp(f-.008),fy(.72)),Q(r,lerp(f+.008),fy(.72)),Q(r,lerp(f+.008),fy(1.0)),Q(r,lerp(f-.008),fy(1.0))],toAxis(lerp(f)),C.gilt);
   // Putti: a body and a head.
-  for(const f of [.19,.81]){face(interior,[Q(r,lerp(f-.065),fy(.36)),Q(r,lerp(f+.065),fy(.36)),Q(r,lerp(f+.05),fy(.82)),Q(r,lerp(f-.05),fy(.82))],toAxis(lerp(f)),C.gilt);
-   face(interior,[Q(r,lerp(f-.04),fy(.84)),Q(r,lerp(f+.04),fy(.84)),Q(r,lerp(f+.04),fy(.99)),Q(r,lerp(f-.04),fy(.99))],toAxis(lerp(f)),C.gilt);}
+  // A figure, not a letter: legs narrower than the shoulders and the head sitting on them with no gap (hall2 capture: a block with a
+  // separate square head over it read as the letter i at 4x).
+  for(const f of [.19,.81]){face(interior,[Q(r,lerp(f-.045),fy(.36)),Q(r,lerp(f+.045),fy(.36)),Q(r,lerp(f+.065),fy(.8)),Q(r,lerp(f-.065),fy(.8))],toAxis(lerp(f)),C.gilt);
+   face(interior,[Q(r,lerp(f-.025),fy(.8)),Q(r,lerp(f+.025),fy(.8)),Q(r,lerp(f+.035),fy(.97)),Q(r,lerp(f-.035),fy(.97))],toAxis(lerp(f)),C.gilt);}
  }
  for(let k=0;k<H.cofferRibs;k++){const th=(k+.5)/H.cofferRibs*Math.PI*2,c=Rd+H.cofferRing/2;interior.box(Q(c,th,Y+H.cofferStep-.08),[.12,.16,H.cofferRing],{rotY:rotAt(th),color:C.frame,skip:['+y']});}
  for(let k=0,n=Math.round(Math.PI*2*Rd/.16);k<n;k++){const th=k/n*Math.PI*2;interior.box(Q(Rd-.1,th,f1-.05),[.07,.1,.2],{rotY:rotAt(th),color:C.beam,skip:['+y','-x','+x']});}

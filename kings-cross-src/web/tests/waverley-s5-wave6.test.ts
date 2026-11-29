@@ -58,12 +58,12 @@ test('S5 wave 6: the drum\'s frieze is tall (R-wv1-c2), and the eye stands where
  for(let v=0;v<interior.count;v++)if(same(interior.colors.slice(v*3,v*3+3),frieze)){const y=interior.positions[v*3+1]!;lo=Math.min(lo,y);hi=Math.max(hi,y);}
  assert.ok(hi-lo>=1.2,`frieze ${(hi-lo).toFixed(2)} m tall (wave 5: 0.85 m)`);
  assert.ok(hi-lo>=.7*H.drumHeight,'the frieze is most of the drum');
- // The putti: two to a panel, each a gilt body at least 0.18 m across (hall1 capture: 5 cm figures read as slivers).
+ // The putti: two to a panel, each a gilt body at least 0.18 m across the shoulders (hall1 capture: 5 cm figures read as slivers).
  const gilt=rgb(WAVERLEY_HALL_PAINT.gilt);let putti=0;
  for(let v=0;v+3<interior.count;v+=4){if(!same(interior.colors.slice(v*3,v*3+3),gilt))continue;
   const p=[0,1,2,3].map(k=>interior.positions.slice((v+k)*3,(v+k)*3+3)),y=p.map(q=>q[1]!);
   if(Math.min(...y)<lo-1e-6||Math.max(...y)-Math.min(...y)<.5)continue;
-  if(Math.hypot(p[1]![0]!-p[0]![0]!,p[1]![2]!-p[0]![2]!)>=.18)putti++;}
+  if(Math.hypot(p[2]![0]!-p[3]![0]!,p[2]![2]!-p[3]![2]!)>=.18)putti++;}
  assert.ok(putti>=2*H.drumPanels,`${putti} putti`);
  // Wave 5's eye: 1.45 m drum + 1.9 m rise over the 7.8 m ceiling.
  assert.ok(Math.abs(bookingHallDomeY(0)-(7.8+1.45+1.9))<.01,`the eye at ${bookingHallDomeY(0).toFixed(2)} m`);
