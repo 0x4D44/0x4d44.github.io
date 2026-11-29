@@ -10,7 +10,7 @@ import {unpackWaverleyScene} from '../../core/waverley-data.ts';
 import {waverleyGround} from '../src/waverley-scene.ts';
 import {southWallBatches} from '../src/waverley-south-wall.ts';
 import {WAVERLEY_ROOF_CUTOUTS} from '../src/waverley-station.ts';
-import {waverleyRailPieces,WAVERLEY_STRUCTURE} from '../src/waverley-station-structure.ts';
+import {waverleyRailPieces,WAVERLEY_STRUCTURE,WAVERLEY_W7_IRON_GLOW} from '../src/waverley-station-structure.ts';
 import {WAVERLEY_STATION_TEXTURES,WAVERLEY_W7_ARCADE,WAVERLEY_W7_GLAZING,WAVERLEY_W7_PAVING} from '../src/waverley-station-textures.ts';
 import type {StationTextureName} from '../src/waverley-station-textures.ts';
 
@@ -42,6 +42,8 @@ test('W7 S2: from below the glazing bars and a criss-cross of light members are 
  const lines=calls.filter(c=>c.f==='lineTo').map(c=>c.a as number[]),moves=calls.filter(c=>c.f==='moveTo').map(c=>c.a as number[]);
  assert.ok(moves.some((m,i)=>m[0]===0&&m[1]===0&&lines[i]?.[0]===w&&lines[i]?.[1]===h),'a diagonal one way');
  assert.ok(moves.some((m,i)=>m[0]===w&&m[1]===0&&lines[i]?.[0]===0&&lines[i]?.[1]===h),'and the other');
+ // The ironwork's shaded sides: a stronger, warm glow than the paint's 0x2a2c2e (they read as dark bars across the glass).
+ const glow=new THREE.Color(WAVERLEY_W7_IRON_GLOW);assert.ok(glow.r>new THREE.Color(0x2a2c2e).r*2&&glow.r>=glow.b,'a warm, stronger glow on the roof ironwork');
  const [tu,tv]=WAVERLEY_STATION_TEXTURES.glazing.tile;assert.ok(Math.abs(tu-2.4)<1e-9&&Math.abs(tv/4-.6)<1e-9,'bars every 0.6 m on the 2.4 m cassette module');
 });
 

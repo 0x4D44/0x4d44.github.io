@@ -39,7 +39,7 @@ export type StationTextureName=keyof typeof WAVERLEY_STATION_TEXTURES;
  *  KX pane tint (the `glazing` paint below): the panes a little under it, the bars and the criss-cross brighter than the panes, so from
  *  below the mesh reads white on pale glass. `gain` is the glazing's emissive intensity (waverley-station.ts), lifting the milky panes
  *  toward R-wv1-b/b3's bright glass. ASSUMED values, set against those photos in wv-platform-5-west and wv-roof-underside. */
-export const WAVERLEY_W7_GLAZING={pane:.86,bar:1.1,lattice:1.06,barWidth:.05,transomWidth:.04,latticeWidth:.07,gain:1.35} as const;
+export const WAVERLEY_W7_GLAZING={pane:.95,bar:1.108,lattice:1.08,barWidth:.05,transomWidth:.04,latticeWidth:.07,gain:2.2} as const;
 /** Wave 7, S3 (station baseline 8965d8d0): the flags near uniform in tone with faint joints (item 1, R-wv1-b2: "not a patchwork"), a
  *  muted ochre warning strip (item 2: b2's is ~198,189,171 against the model's saturated 205,184,93), and the face's coursing holding at
  *  distance under a crisp coper shadow (item 3): pale mortar beds ~3 cm. `flagSpread` is +- levels per flag; `joint` how many levels
@@ -49,8 +49,8 @@ export const WAVERLEY_W7_GLAZING={pane:.86,bar:1.1,lattice:1.06,barWidth:.05,tra
  *  under the 20:10 ruling's sandstone wall): two blind arches a 7.2 m bay, `span` m wide, from a plinth at `sill` to the springing at
  *  `spring` m above the wall's foot level (world y; the ground is -0.2), round heads, an arch ring `ring` m wide, and the strip between
  *  them carried to `top`; the stone (sRGB, before light) a shade paler than wave 6's 176,168,152. ASSUMED, read off R-wv1-b2. */
-export const WAVERLEY_W7_ARCADE={span:2.2,sill:.6,spring:5.2,ring:.28,top:7.2,stone:[196,187,168] as const,ringTone:'#d3c9b2',recessShade:[70,58,44,.32] as const} as const;
-export const WAVERLEY_W7_PAVING={flagSpread:2,joint:10,blister:['#bfa76f','#d2bf8c','#917f55'] as const,bed:.03,coperShadow:.21} as const;
+export const WAVERLEY_W7_ARCADE={span:2.2,sill:.6,spring:5.2,ring:.28,top:7.2,stone:[214,202,178] as const,ringTone:'#d3c9b2',recessShade:[70,58,44,.32] as const} as const;
+export const WAVERLEY_W7_PAVING={flagSpread:2,joint:10,blister:['#bba872','#cdc09a','#8f8058'] as const,bed:.03,coperShadow:.21} as const;
 type Ctx=CanvasRenderingContext2D;
 const PAINT:Record<StationTextureName,(g:Ctx,w:number,h:number)=>void>={
  cassettes(g,w,h){

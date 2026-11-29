@@ -797,6 +797,10 @@ export function waverleyStructureBatches(plan:WaverleyStationPlan,{detail=false}
  }
  return {ironwork,secondary,fittings,edges,faces,tactile,lip,ramps,capitalAt,cladding};
 }
+/** Wave 7, S2 item 1 (station baseline 8965d8d0: "the glazing bars render dark"): the roof ironwork's glow (sRGB), up from paintMaterial's
+ *  0x2a2c2e, so the members' shaded sides read pale steel against the glass as in R-wv1-b3, a shade warm (a cool glow read slate blue,
+ *  round 1). ASSUMED, set against wv-platform-5-west and wv-roof-underside. */
+export const WAVERLEY_W7_IRON_GLOW=0x5a5650;
 /** The paint material for a coloured batch: the colours are the vertices'; the small emissive term stands in for the light that comes down through the glazing, so an underside is not black (as materials.ts ribPaint). */
 export function paintMaterial(base:THREE.Material):THREE.MeshLambertMaterial{
  const m=base.clone() as THREE.MeshLambertMaterial;m.color.setHex(0xffffff);m.vertexColors=true;m.map=null;m.emissive=new THREE.Color(0x2a2c2e);return m;
