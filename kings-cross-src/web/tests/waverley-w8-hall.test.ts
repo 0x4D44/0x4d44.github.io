@@ -8,8 +8,8 @@ import {unpackWaverleyScene} from '../../core/waverley-data.ts';
 import dataFile from '../src/data/waverley-scene.json' with {type:'json'};
 import {Batch,rgb} from '../src/materials.ts';
 import {WAVERLEY_FOOTBRIDGE_FOOTPRINTS,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_STATION_ROOF_ID,waverleyStationRoof} from '../src/waverley-station.ts';
-import {waverleyStationPlan,waverleyStructureBatches,WAVERLEY_STRUCTURE,WAVERLEY_W7_MEMBERS,WAVERLEY_W8_GUIDE,WAVERLEY_W8_OPEN_TACTILE,guideTexture} from '../src/waverley-station-structure.ts';
-import {waverleyWestCanopies,westCanopyBatch,WAVERLEY_W8_CANOPY} from '../src/waverley-furniture.ts';
+import {waverleyBenchesClearOfGuide,waverleyFitClear,waverleyRailPieces,waverleyStationPlan,waverleyStructureBatches,WAVERLEY_STRUCTURE,WAVERLEY_W7_MEMBERS,WAVERLEY_W8_GUIDE,WAVERLEY_W8_OPEN_TACTILE,guideTexture} from '../src/waverley-station-structure.ts';
+import {waverleyFurniturePlan,waverleyWestCanopies,westCanopyBatch,WAVERLEY_W8_CANOPY} from '../src/waverley-furniture.ts';
 import {WAVERLEY_BLOCK_HEIGHT} from '../src/waverley-station-block.ts';
 import {BOOKING_HALL_FRIEZE_WHITE_UV,bookingHallBatches,bookingHallFriezeParts,bookingHallFrame,WAVERLEY_HALL,WAVERLEY_HALL_PAINT} from '../src/waverley-booking-hall.ts';
 import {WAVERLEY_LEVELS} from '../src/waverley-mesh.ts';
@@ -50,25 +50,42 @@ test('W8 S3: the warning strip under open sky is tinted yellow-buff; under the r
  const c=new THREE.Color(WAVERLEY_W8_OPEN_TACTILE),hsl={h:0,s:0,l:0};c.getHSL(hsl,THREE.SRGBColorSpace);assert.ok(hsl.h>=40/360&&hsl.h<=55/360&&c.b<c.g&&c.g<c.r+1e-9,'a yellow tint');
 });
 
-test('W8 S3: b2\'s guidance strip laid along every track edge, set back about 2.1-2.4 m or nearer where the platform narrows, round every pedestal (R-wv1-b2)',()=>{
+test('W8 S3: b2\'s guidance strip laid along every track edge, set back about 2.1-2.4 m or nearer where the platform narrows, straight, breaking at each pedestal (R-wv1-b2)',()=>{
  const G=WAVERLEY_W8_GUIDE,s=waverleyStructureBatches(plan,{detail:true}),g=s.guide;
  assert.ok(G.band[0]>=2&&G.band[1]<=2.5&&G.min>=1.1,'set back, never onto the warning strip');
- // Continuous (w8 hall p1 score: dropped where platforms narrowed): its length is at least the track edges' less the pedestal bends.
+ // Continuous (w8 hall p1 score: dropped where platforms narrowed): its length is at least the track edges' less the pedestal breaks.
  const trackEdges=plan.frames.flatMap(f=>f.edges.filter(e=>e.kind==='track'&&e.length>1e-6)),edgeLen=trackEdges.reduce((t,e)=>t+e.length,0);
  // Each quad's along-length: the longest side between two corners of one u (one edge of the band).
  let len=0;for(let v=0;v+3<g.count;v+=4){let m=0;for(let i=0;i<4;i++)for(let j=i+1;j<4;j++)if(Math.abs(g.uvs[2*(v+i)]!-g.uvs[2*(v+j)]!)<1e-9)m=Math.max(m,Math.hypot(g.positions[(v+i)*3]!-g.positions[(v+j)*3]!,g.positions[(v+i)*3+2]!-g.positions[(v+j)*3+2]!));len+=m;}
  assert.ok(len>=.85*edgeLen,`guidance ${len.toFixed(0)} m against ${edgeLen.toFixed(0)} m of track edge`);
  const segDist=(p:number[],a:readonly number[],b:readonly number[])=>{const dx=b[0]!-a[0]!,dz=b[1]!-a[1]!,l=dx*dx+dz*dz,t=l?Math.max(0,Math.min(1,((p[0]!-a[0]!)*dx+(p[1]!-a[1]!)*dz)/l)):0;return Math.hypot(p[0]!-a[0]!-t*dx,p[1]!-a[1]!-t*dz);};
- // Off the warning strips, except where it tapers to nothing at a platform's tip (a corner where the band has no width, or within 3 m of an end edge).
- const ends=plan.frames.flatMap(f=>f.edges.filter(e=>e.kind==='end'));
+ // Off the warning strips, except where it runs on a narrow platform's middle line (both edges about as near) or tapers to nothing at a
+ // platform's tip (a corner where the band has no width, within 3 m of an end or open edge, or of a corner sharper than 30 degrees).
+ const ends=plan.frames.flatMap(f=>f.edges.filter(e=>e.kind==='end'||e.kind==='open'));
+ const tips=plan.frames.flatMap(f=>f.pts.filter((q,i)=>{const a=f.pts[(i+f.pts.length-1)%f.pts.length]!,b=f.pts[(i+1)%f.pts.length]!,u=[a[0]-q[0],a[1]-q[1]],w=[b[0]-q[0],b[1]-q[1]];
+  return Math.acos(Math.max(-1,Math.min(1,(u[0]*w[0]+u[1]*w[1])/(Math.hypot(u[0],u[1])*Math.hypot(w[0],w[1])||1))))<Math.PI/6;}));
  for(let v=0;v<g.count;v++){if((g.uvs[2*v]??0)===0)continue;const p=[g.positions[v*3]!,g.positions[v*3+2]!];if([0,1,2,3].map(i=>v-v%4+i).some(q=>g.uvs[2*q]!!==g.uvs[2*v]!&&Math.hypot(p[0]!-g.positions[q*3]!,p[1]!-g.positions[q*3+2]!)<1e-3))continue;const ds=trackEdges.map(e=>segDist(p,e.a,e.b)).sort((x,y)=>x-y);
-  assert.ok(ds[0]!>=G.min-.35||ends.some(e=>segDist(p,e.a,e.b)<3),`a guidance vertex ${ds[0]!.toFixed(2)} m from the nearest edge, away from a tip`);}
+  assert.ok(ds[0]!>=G.min-.35||ds[1]!-ds[0]!<=.4||ends.some(e=>segDist(p,e.a,e.b)<3)||tips.some(q=>Math.hypot(p[0]!-q[0],p[1]!-q[1])<3),`a guidance vertex ${ds[0]!.toFixed(2)} m from the nearest edge, off the middle line and away from a tip`);}
  // Never under a column's pedestal (w8 hall p1 capture): points sampled over every guidance triangle keep clear of each pedestal.
  const cols=plan.columns.filter(c=>!c.ghost);let near=0;
  for(let i=0;i<g.indices.length;i+=3){const v=g.indices.slice(i,i+3);if(v.every(k=>(g.uvs[2*k]??0)===0))continue;const P=v.map(k=>[g.positions[k*3]!,g.positions[k*3+2]!]);
   for(let a=0;a<=20;a++)for(let b=0;a+b<=20;b++){const x=(P[0]![0]!*(20-a-b)+P[1]![0]!*a+P[2]![0]!*b)/20,z=(P[0]![1]!*(20-a-b)+P[1]![1]!*a+P[2]![1]!*b)/20;
    for(const col of cols)if(Math.hypot(col.x-x,col.z-z)<WAVERLEY_STRUCTURE.pedestalRadius+.05)near++;}}
  assert.equal(near,0,'no guidance stripe under a pedestal');
+ // Clear of every bench (w8 hall p2 score: a seat's end over its rib in wv-footbridge-p11): no strip triangle under a bench's footprint,
+ // the seat and its back (local u along the bench, v across; waverley-station-structure.ts draws it so), as the station builds them.
+ const fit=waverleyFitClear(waverleyFurniturePlan(waverleyStationPlan(data,waverleyStationRoof(data.roofs.find(r=>r.id===WAVERLEY_STATION_ROOF_ID)),WAVERLEY_ROOF_CUTOUTS),waverleyRailPieces(data)),plan,WAVERLEY_FOOTBRIDGE_FOOTPRINTS);
+ const benches=waverleyBenchesClearOfGuide({...plan,benches:[...plan.benches,...fit.benches]}),gb=waverleyStructureBatches({...plan,benches:[...plan.benches,...fit.benches]},{detail:true}).guide,S=WAVERLEY_STRUCTURE;
+ const inTri=(p:number[],a:number[],b:number[],c:number[])=>{const d=(u:number[],v:number[],w:number[])=>(v[0]!-u[0]!)*(w[1]!-u[1]!)-(v[1]!-u[1]!)*(w[0]!-u[0]!),x=d(a,b,p),y=d(b,c,p),z=d(c,a,p);return (x>=0&&y>=0&&z>=0)||(x<=0&&y<=0&&z<=0);};
+ const tris:number[][][]=[];for(let i=0;i<gb.indices.length;i+=3){const v=gb.indices.slice(i,i+3);if(v.every(k=>(gb.uvs[2*k]??0)===0))continue;tris.push(v.map(k=>[gb.positions[k*3]!,gb.positions[k*3+2]!]));}
+ let under=0;for(const bn of benches){const ax=Math.cos(bn.rotY),az=-Math.sin(bn.rotY),ux=-az,uz=ax;
+  for(let i=0;i<=8;i++)for(let j=0;j<=4;j++){const u=(i/8-.5)*S.benchLength,v=-S.benchDepth/2-.08+j/4*(S.benchDepth+.08),p=[bn.x+ux*u+ax*v,bn.z+uz*u+az*v];
+   if(tris.some(t=>Math.abs(t[0]![0]!-p[0]!)<300&&inTri(p,t[0]!,t[1]!,t[2]!)))under++;}}
+ assert.equal(under,0,'no guidance strip under a bench');
+ // Straight (w8 hall p2 score: it dog-legged at each pedestal): on a wide platform every corner of it lies at `band` from the edge
+ // (but where it tapers out within 3 m of a platform's end).
+ for(let v=0;v<g.count;v++){if((g.uvs[2*v]??0)===0)continue;const p=[g.positions[v*3]!,g.positions[v*3+2]!],ds=trackEdges.map(e=>segDist(p,e.a,e.b)).sort((x,y)=>x-y);
+  if(ds[1]!>=6&&!ends.some(e=>segDist(p,e.a,e.b)<3))assert.ok(ds[0]!>=G.band[0]-.05&&ds[0]!<=G.band[1]+.05,`a guidance corner ${ds[0]!.toFixed(2)} m from the edge on a wide platform, off its line`);}
  // No white fringe (w8 hall p5 capture): the texel the filter blends in beside the band's first texel is that texel's colour.
  const tex=guideTexture(),d=tex.image.data as Uint8Array,W=tex.image.width,u0=Math.min(...Array.from({length:g.count},(_,v)=>g.uvs[2*v]!).filter(u=>u>0)),k=Math.floor(u0*W+1e-6);
  assert.deepEqual([...d.slice((k-1)*4,k*4)],[...d.slice(k*4,(k+1)*4)],'the texel beside the band\'s edge matches it');tex.dispose();

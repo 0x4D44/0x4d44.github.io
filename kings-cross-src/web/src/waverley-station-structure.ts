@@ -517,13 +517,20 @@ function edgeStrip(b:Batch,tactile:Batch,chain:StripChain,detail=false,guideRoom
   if(detail&&guideRoom){
    // Wave 8 (S3 item 1): b2's guidance strip, set back on the platform as a mid-grey band with dark ribs along it, laid along every edge
    // (w8 hall p1 score: dropping it where a platform narrowed broke the line in three views). At each corner it sits at `band`, or nearer
-   // the edge where the platform's middle comes first (bandAt), never nearer than `min`; round each column it bends aside (detours).
+   // the edge where the platform's middle comes first (bandAt), never nearer than `min`; where a column stands on it, it breaks cleanly (gaps).
    const G=WAVERLEY_W8_GUIDE,width=G.band[1]-G.band[0],half=width/2,o0=chain.outer[k],o1=chain.outer[k+1];
-   const base=(t:number,u:number):V3=>{const p=far(k,u),q=far(k+1,u);return [p[0]+(q[0]-p[0])*t,y,p[2]+(q[2]-p[2])*t];};
-   // The band across the platform at t: at `band` where there is room, else centred on the platform's middle line (the furthest point
+   // At a corner whose mitre runs out past `tipMitre` (a sharp tip, or a chain ending against a near-collinear open edge, w8 hall p6) the
+   // band starts square off this edge instead of along the mitre, which there points nearly along the edge.
+   const L0=Math.hypot(o1[0]-o0[0],o1[1]-o0[1])||1,kw=mitre(k)<=mitre(k+1)?k:k+1,s0=Math.sign((chain.inner[kw][0]-chain.outer[kw][0])*-(o1[1]-o0[1])+(chain.inner[kw][1]-chain.outer[kw][1])*(o1[0]-o0[0]))||1,nq:Pt=[-(o1[1]-o0[1])/L0*s0,(o1[0]-o0[0])/L0*s0];
+   const end=(kk:number,u:number):V3=>{if(mitre(kk)<=G.tipMitre)return far(kk,u);const o=chain.outer[kk];return [o[0]+nq[0]*u,y,o[1]+nq[1]*u];};
+   const base=(t:number,u:number):V3=>{const p=end(k,u),q=end(k+1,u);return [p[0]+(q[0]-p[0])*t,y,p[2]+(q[2]-p[2])*t];};
+   // The band across the platform at t: at `band` where there is room, else nearer the edge or centred on the platform's middle line (the furthest point
    // still nearer this edge than any other), narrowing to nothing as the middle line nears the edge at a tip (w8 hall p5).
    const bandAt=(t:number):[number,number]=>{let c=0;for(let u=.05;u<=G.band[1]+.5;u+=.05){const p=base(t,u),r=guideRoom([p[0],p[2]]);if(r<0||r<segDist([p[0],p[2]],o0,o1)-.05)break;c=u;}
-    if(c>=G.band[1])return [G.band[0],G.band[1]];const h=Math.min(half,c*half/(G.min+half)),hi=Math.min(G.band[1],c+h);return [hi-2*h,hi];};
+    // It keeps `benchRoom` m either side of the middle line clear for the benches there (w8 hall p2 score: a seat over its rib), so on a
+    // platform under about 5.7 m it sits nearer the edge, down to `min`; narrower than that it runs on the middle line.
+    if(c>=G.band[1]+G.benchRoom)return [G.band[0],G.band[1]];if(c>=G.min+half){const hi=Math.max(G.min+width,c-G.benchRoom);return [hi-width,hi];}
+    const h=c*half/(G.min+half),hi=c+h;return [hi-2*h,hi];};
    const len=Math.hypot(o1[0]-o0[0],o1[1]-o0[1]);
    if(len>1e-6){
     const B0=bandAt(0),B1=bandAt(1),full=(B:[number,number])=>B[0]===G.band[0]&&B[1]===G.band[1];
@@ -531,20 +538,21 @@ function edgeStrip(b:Batch,tactile:Batch,chain:StripChain,detail=false,guideRoom
     const ts=new Set<number>([0,1]);if(!full(B0)||!full(B1))for(let j=1;j*G.sample<len;j++)ts.add(j*G.sample/len);
     const bands=new Map<number,[number,number]>(),band=(t:number)=>{let v=bands.get(t);if(!v){v=t===0?B0:t===1?B1:bandAt(t);bands.set(t,v);}return v;};
     // The edge's inward normal; a shift of one in u moves the band `per` m along it at t (less than 1 near a mitred corner).
-    const i0=far(k,0),i1=far(k,1),sg=Math.sign((i1[0]-i0[0])*-(o1[1]-o0[1])+(i1[2]-i0[2])*(o1[0]-o0[0]))||1,n:Pt=[-(o1[1]-o0[1])/len*sg,(o1[0]-o0[0])/len*sg];
+    const i0=end(k,0),i1=end(k,1),sg=Math.sign((i1[0]-i0[0])*-(o1[1]-o0[1])+(i1[2]-i0[2])*(o1[0]-o0[0]))||1,n:Pt=[-(o1[1]-o0[1])/len*sg,(o1[0]-o0[0])/len*sg];
     const per=(t:number)=>{const p=base(t,0),q=base(t,1);return Math.max(.2,(q[0]-p[0])*n[0]+(q[2]-p[2])*n[1]);};
-    // Each pedestal near the line: a trapezoid of lateral shift over t, full `clear` m round it, ramped over `ramp` m either side.
-    const det:{t:number;h:number;r:number;d:number}[]=[];
-    for(const [ox,oz]of obstacles??[]){const t=((ox-o0[0])*(o1[0]-o0[0])+(oz-o0[1])*(o1[1]-o0[1]))/(len*len);if(t<-.5||t>1.5)continue;
-     const bt=Math.max(0,Math.min(1,t)),B=bandAt(bt),C=base(bt,(B[0]+B[1])/2),sd=(ox-C[0])*n[0]+(oz-C[2])*n[1],need=G.clear+half;if(Math.abs(sd)>=need)continue;
-     let d=(sd>0?sd-need:sd+need)/per(bt);if(sd>0&&B[0]+d<G.min)d=(sd+need)/per(bt);
-     det.push({t,h:Math.sqrt(need*need-sd*sd)/len,r:G.ramp/len,d});}
-    const shift=(t:number):number=>{let v=0;for(const q of det){const e=Math.abs(t-q.t),f=e<=q.h?1:e>=q.h+q.r?0:1-(e-q.h)/q.r;if(Math.abs(q.d*f)>Math.abs(v))v=q.d*f;}return v;};
-    for(const q of det)for(const t of [q.t-q.h-q.r,q.t-q.h,q.t,q.t+q.h,q.t+q.h+q.r])if(t>0&&t<1)ts.add(t);
-    const T=[...ts].sort((p,q)=>p-q),P=(t:number,f:number):V3=>{const [lo,hi]=band(t);return base(t,lo+(hi-lo)*f+shift(t));};
+    // Each pedestal on the line: the strip runs straight and breaks cleanly round it, the gap no longer than the pedestal's footprint
+    // (w8 hall p2 score: a detour read as a jog; b2's strip is dead straight).
+    const gaps:[number,number][]=[],mid=(t:number)=>{const [lo,hi]=band(t);return base(t,(lo+hi)/2);},Ca=mid(0),Cb=mid(1),sx=Cb[0]-Ca[0],sz=Cb[2]-Ca[2],sl=Math.hypot(sx,sz)||1;
+    // Measured along the strip's own centre line (its ends are mitred, so its t is not the edge's).
+    for(const [ox,oz]of obstacles??[]){const t=((ox-Ca[0])*sx+(oz-Ca[2])*sz)/(sl*sl);if(t<-.5||t>1.5)continue;
+     const bt=Math.max(0,Math.min(1,t)),C=mid(bt),[lo,hi]=band(bt),pa=base(bt,lo),pb=base(bt,hi),e=Math.max(0,Math.abs((ox-C[0])*sz-(oz-C[2])*sx)/sl-Math.hypot(pb[0]-pa[0],pb[2]-pa[2])/2),R=WAVERLEY_STRUCTURE.pedestalRadius+G.gap;
+     // The break's ends are square to the edge, not to the strip, so it widens by how far the band's sides run askew of its middle
+     // (and by the column's slip along it from the middle's foot at t: the band's t is not linear in length where it narrows).
+     if(e>=R)continue;const skew=Math.max(...[pa,pb].map(q=>Math.abs((q[0]-C[0])*sx+(q[2]-C[2])*sz)/sl))+Math.abs((ox-C[0])*sx+(oz-C[2])*sz)/sl,h=(Math.sqrt(R*R-e*e)+skew)/sl;gaps.push([t-h,t+h]);for(const g of [t-h,t+h])if(g>0&&g<1)ts.add(g);}
+    const T=[...ts].sort((p,q)=>p-q),P=(t:number,f:number):V3=>{const [lo,hi]=band(t);return base(t,lo+(hi-lo)*f);};
     // One quad a piece, its ribs in the map (guideTexture: u across the band), in its own batch (`strip`).
     const u0=2/(G.stripes+2);
-    if(strip)for(let j=0;j+1<T.length;j++){const ta=T[j]!,tb=T[j+1]!;strip.poly([P(ta,0),P(tb,0),P(tb,1),P(ta,1)],[[u0,0],[u0,1],[1,1],[1,0]],{normal:[0,1,0],facing:[0,1,0]});}
+    if(strip)for(let j=0;j+1<T.length;j++){const ta=T[j]!,tb=T[j+1]!,tm=(ta+tb)/2;if(gaps.some(([g0,g1])=>tm>g0&&tm<g1))continue;strip.poly([P(ta,0),P(tb,0),P(tb,1),P(ta,1)],[[u0,0],[u0,1],[1,1],[1,0]],{normal:[0,1,0],facing:[0,1,0]});}
    }
     }else if(detail)b.poly([at(k,M.guide[0]),at(k+1,M.guide[0]),at(k+1,M.guide[1]),at(k,M.guide[1])],undefined,{normal:[0,1,0],facing:[0,1,0],color:guide});
   const s0=along,s1=along+Math.hypot(chain.outer[k+1][0]-chain.outer[k][0],chain.outer[k+1][1]-chain.outer[k][1]);along=s1;
@@ -618,6 +626,17 @@ export function waverleyPlatformRamps(frames:readonly Frame[],tracks:readonly Tr
 }
 /** `detail` (wave 4, Waverley only): the denser secondary steel, gilt capitals with volutes, ornamented pedestals and the set-back platform
  *  wall (WAVERLEY_STRUCTURE plateLeg..faceSet). Perth builds on this function without it. */
+/** Wave 8 (w8 hall p2 score: a seat's end over the guidance strip's rib): with the strip laid, a bench whose footprint (seat and back)
+ *  reaches it steps across, by the least that clears it (`benchStep` m at most); on a platform too narrow for that the strip keeps
+ *  `benchRoom` either side of the middle line instead (edgeStrip's bandAt). The benches as drawn with `detail`. */
+export function waverleyBenchesClearOfGuide(plan:WaverleyStationPlan):WaverleyStationPlan['benches']{
+ const S=WAVERLEY_STRUCTURE,G=WAVERLEY_W8_GUIDE,tracks=plan.frames.flatMap(f=>f.edges.filter(e=>e.kind==='track'&&e.length>1e-6)),td=(p:Pt)=>tracks.map(e=>segDist(p,e.a,e.b)).sort((a,b)=>a-b);
+ // Where the strip runs at a corner r from its edge, the platform's middle (r+r2)/2 away: bandAt's outer line there, rounded.
+ const outer=(c:number)=>c>=G.band[1]+G.benchRoom?G.band[1]:Math.max(G.min+G.band[1]-G.band[0],c-G.benchRoom);
+ return plan.benches.map(b=>{const ax=Math.cos(b.rotY),az=-Math.sin(b.rotY),ux=-az,uz=ax;
+  const clear=(d:number)=>[-1,1].every(i=>[-S.benchDepth/2-.1,S.benchDepth/2].every(v=>{const [r=0,r2=0]=td([b.x+ux*i*S.benchLength/2+ax*(v+d),b.z+uz*i*S.benchLength/2+az*(v+d)]);return r>=outer((r+r2)/2)+.05;}));
+  if(clear(0))return b;for(let d=.05;d<=G.benchStep+1e-9;d+=.05)for(const sg of [1,-1])if(clear(sg*d))return {...b,x:b.x+ax*sg*d,z:b.z+az*sg*d};return b;});
+}
 export function waverleyStructureBatches(plan:WaverleyStationPlan,{detail=false}:{detail?:boolean}={}):WaverleyStructureBatches{
   try{return structureBatches(plan,detail);}finally{shaded=null;}
 }
@@ -773,7 +792,7 @@ function structureBatches(plan:WaverleyStationPlan,detail:boolean):WaverleyStruc
    fittings.box([x,deck+S.windowCentre,z],[S.windowGlass,S.windowGlass,D+.1],{rotY:along,color:C.office,skip:['+y','-y','+x','-x']});}
   {const [dw,dh]=S.doorSize,[x,z]=at(-o.length/2+S.doorAt);fittings.box([x,deck+dh/2,z],[dw,dh,D+.06],{rotY:along,color:C.door,skip:['+y','-y','+x','-x']});}
  }
- for(const s of plan.benches){
+ for(const s of detail?waverleyBenchesClearOfGuide(plan):plan.benches){
   // The bench runs along the platform (local x along the axis): a seat of slats with gaps, a back of slats leaning 10 degrees, and a cast
   // end frame at each end (front and back legs, a seat rail and the back post).
   const ax=Math.cos(s.rotY),az=-Math.sin(s.rotY),ux=-az,uz=ax,along=s.rotY+Math.PI/2,at=(u:number,v:number):[number,number]=>[s.x+ux*u+ax*v,s.z+uz*u+az*v];
@@ -945,13 +964,13 @@ export const WAVERLEY_W8_OPEN_WEST=-50;
 /** Wave 8 (station baseline 8b85c035, S3 item 1: "a plain dark band about 1 m behind the tactile strip. b2's is textured and sits further
  *  back"): the guidance strip `band` m in from the coper's face (R-wv1-b2: about 2.1-2.45 m, MEASURED rough off the photo against the
  *  0.4 m warning strip), `stripes` equal stripes along it, dark ribs (WAVERLEY_W7_MEMBERS.guideColor) first and last with a mid grey a
- *  shade under the flags between (`bandColor`). Laid along every edge (w8 hall p1 score): where the platform's middle is nearer than
- *  `band`, the band moves in towards the edge, never nearer than `min` (clear of the 1.0 m warning strip); round each column's pedestal
- *  it bends aside to keep `clear` m from the column's centre, ramped over `ramp` m; at a tip sharper than a mitre of `tipMitre` strip widths
+ *  shade under the flags between (`bandColor`; 0x7d7e7b read pale khaki beside the flags, w8 hall p2 score, so a step darker). Laid along every edge (w8 hall p1 score): where the platform's middle is nearer than
+ *  `band`, the band moves in towards the edge, never nearer than `min` (clear of the 1.0 m warning strip); where a column's pedestal sits on its
+ *  line it breaks, `gap` m clear of the pedestal's rim and no longer; at a tip sharper than a mitre of `tipMitre` strip widths
  *  it narrows to nothing; where it narrows it is laid in `sample` m pieces. ASSUMED tones and sizes. */
 /** The draw holding the guidance strip and the west canopies' soffits (waverley-station.ts, lit at night in waverley-night.ts). */
 export const WAVERLEY_W8_GUIDE_MESH='waverley-guidance-strip-and-canopy-soffits';
-export const WAVERLEY_W8_GUIDE={band:[2.12,2.42] as const,stripes:5,bandColor:0x7d7e7b,min:1.15,clear:.45,ramp:1,tipMitre:2,sample:4} as const;
+export const WAVERLEY_W8_GUIDE={band:[2.12,2.42] as const,stripes:5,bandColor:0x6f706c,min:1.15,gap:.06,benchRoom:.42,benchStep:.8,tipMitre:2,sample:4} as const;
 export const WAVERLEY_W7_MEMBERS={side:.8,brace:.14,coper:0xbebdb7,guide:[1.3,1.45] as const,guideColor:0x6d6e6b} as const;
 let shaded:Batch|null=null;// the `detail` ironwork batch while it is built: its bars' sides take WAVERLEY_W7_MEMBERS.side (the secondary steel stays all white iron)
 /** ... and at night that glow (light down through the glazing) falls back to paintMaterial's 0x2a2c2e: about the linear ratio of the two (.23-.34 by channel)
