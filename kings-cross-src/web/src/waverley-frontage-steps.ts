@@ -72,7 +72,7 @@ export const STEPS_COLOURS={stone:0x8c8a86,nosing:0xd9b21a,escalator:0x3b3d40,st
   *  to 105,109,116), still a step under the mullions'
   *  near-white (`mullion`) so the fan's glass keeps a frame to read against from the east end. ASSUMED tone. */headSteel:0xb4babe,
  /** wave 7 (R-wv2-b3): the fan's blades, pale aqua glass in two tones, their thick edges green, and the portal's grey stone (ASSUMED) */
- /** wave 10: teal, R-wv2-b3's glass from below reads about 105,152,154 (MEASURED in memory); the pale 0xc9efe7/0xa8ddd2 read as a white lattice from the east end */fanGlass:[0x74aeae,0x629c9e] as const,fanEdge:0x4f9486,portalStone:0x8f8c86,portalTones:[0x96938c] as const,portalBand:0x2e3236,lightBox:0xeeebe2,/** wave 7 pass 2 (R-wv1-d2): the far end's green-tinted glazed screen (ASSUMED tones) */endScreen:[0x86ab9c,0x9fc2b4] as const,
+ /** wave 10: teal, R-wv2-b3's glass from below reads about 105,152,154 (MEASURED in memory); the pale 0xc9efe7/0xa8ddd2 read as a white lattice from the east end */fanGlass:[0x74aeae,0x629c9e] as const,fanEdge:0x4f9486,/** wave 10 (F5 item 1: from the east end the piers read as the legs of a steel frame): pale stone with the fascia (was 0x8f8c86; ASSUMED) */portalStone:0xbdb9b0,portalTones:[0x96938c] as const,portalBand:0x2e3236,lightBox:0xeeebe2,/** wave 7 pass 2 (R-wv1-d2): the far end's green-tinted glazed screen (ASSUMED tones) */endScreen:[0x86ab9c,0x9fc2b4] as const,
  /** wave 6 (R-wv1-d2, F6): the hotel's face down the steps under the canopy, pale buff rusticated ashlar with deep channelled joints,
   *  tall windows in pale surrounds (ASSUMED tones; the photo's stone reads about 200,190,165 in sun) */
  /** wave 10 (frontage baseline 9ae434f3, F6 item 2: the wall read pale cream, rendered median 181,172,150 at x 0-520, y 0-500 of
@@ -105,10 +105,14 @@ export const LOBBY_BANDS=[.3,.85,2.3] as const;
  *  by up to `spread` toward either end, the depth `top` at its top falling to `top + fall` at its foot, the pink frame at `trim`. With
  *  STEPS_POOL (waverley-night.ts) the gain runs about 0.75 at the top middle to 0.36 at the bottom corners (it was 0.75 everywhere).
  *  ASSUMED: set from the shader's curve, not measured. */
-export const FASCIA_GRADE={cols:8,spread:.6,top:3.2,fall:.9,trim:4.6} as const;
+export const FASCIA_GRADE={cols:8,spread:.6,top:3.2,fall:.9,trim:4.6,/** pass 2 (w10s1 night: the pink band under the panel still flat in the
+ *  scorer's box, which sees only its near end): the band's depth grows by `trimFall` from its top to its foot (ASSUMED) */trimFall:2} as const;
 /** the pool coordinates (along, depth) of a fascia vertex at u (0-1 along the panel) and height y between its foot F0 and top F1 */
 export const fasciaGrade_=(u:number,y:number,F0:number,F1:number,box:boolean):[number,number]=>[2+FASCIA_GRADE.spread*(2*u-1),
- box?FASCIA_GRADE.top+FASCIA_GRADE.fall*Math.max(0,Math.min(1,(F1-y)/(F1-F0))):FASCIA_GRADE.trim];
+ box?FASCIA_GRADE.top+FASCIA_GRADE.fall*Math.max(0,Math.min(1,(F1-y)/(F1-F0))):FASCIA_GRADE.trim+FASCIA_GRADE.trimFall*Math.max(0,Math.min(1,(F0+.1-y)/.4))];
+/** wave 10 pass 2 (w10s1 night: the lobby glowed 233,219,191, near white and flat): its night pool depth, a dimmer glow than the
+ *  fascia's 3.2 (gain about 0.47 against 0.75; ASSUMED) */
+export const LOBBY_DEPTH=5;
 /** wave 5: the trees' stone bases (ASSUMED) */
 export const TREE_BASE={r:.42,h:.45} as const;
 /** The escalator's line down a flight: level for ESC_FLAT m from its head (ESC_HEAD m before the flight), then down at ESC_PITCH to
@@ -207,7 +211,7 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
   obox(paint,[c[0],(y0+y1)/2,c[1]],ax,up,az,[(s1-s0)/2,(y1-y0)/2,(t1-t0)*w/2],col);
  };
  const flights:{s0:number;s1:number;y0:number;y1:number}[]=[];
- /** wall-batch vertex ranges the night lights whole (the indicators, the shopfront glass) */const glowVerts:[number,number][]=[],lampVerts:[number,number][]=[];
+ /** wall-batch vertex ranges the night lights whole (the indicators, the shopfront glass) */const glowVerts:[number,number][]=[],lampVerts:[number,number][]=[],lobbyVerts:[number,number][]=[];
  for(const [i,tr] of treads.entries()){
   const foot=low(tr.s0,tr.s1)-.3,stone=C(STEPS_COLOURS.stone);
   if(tr.flight){
@@ -537,7 +541,7 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
    const lobby=(a:number,b:number,ya:number,yb:number)=>{const g0=wb.count,L=STEPS_COLOURS.lobby,h=[ya,y+LOBBY_BANDS[0],y+LOBBY_BANDS[1],y+LOBBY_BANDS[2],yb];
     for(let k=0;k<4;k++)if(h[k+1]>h[k])face(a,b,.02,Math.max(h[k],ya),Math.min(h[k+1],yb),L[k]);
     const m=(a+b)/2,w=(b-a)*.25;face(m-w,m+w,.022,y+LOBBY_BANDS[1],y+LOBBY_BANDS[1]+1.1,STEPS_COLOURS.lobbyInner);face(a,b,.022,y+LOBBY_BANDS[2]-.1,y+LOBBY_BANDS[2],STEPS_COLOURS.lobbyLight);
-    glowVerts.push([g0,wb.count]);};
+    glowVerts.push([g0,wb.count]);lobbyVerts.push([g0,wb.count]);};
    for(const [a,b] of [[sa+.08,sm-.03],[sm+.03,sb-.08]]){lobby(a,b,y,y+DH);face(a,b,.025,y,y+.28,STEPS_COLOURS.steel);
     obox(wb,q((a+b)/2,o((a+b)/2,.07),y+1.05),along,up,inward,[(b-a)/2-.12,.025,.025],steel);}
    for(const s of [sa+.04,sb-.04])obox(wb,q(s,o(s,.06),y+DH/2+.04),along,up,inward,[.06,DH/2+.04,.06],steel);
@@ -658,7 +662,7 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
    if(input.glow?.some(([a,b])=>v>=a&&v<b)){pool[2*v]=2;pool[2*v+1]=0;continue;}
    if(fasciaGrade&&v>=fasciaGrade.box[0]&&v<fasciaGrade.end){const G=fasciaGrade,u=Math.max(0,Math.min(1,((x-G.origin[0])*G.along[0]+(z-G.origin[1])*G.along[2])/G.length));
     [pool[2*v],pool[2*v+1]]=fasciaGrade_(u,y,G.F0,G.F1,v<G.box[1]);continue;}
-   if(v>=fascia.v0&&v<fascia.v1||glowVerts.some(([a,b])=>v>=a&&v<b)){pool[2*v]=2;pool[2*v+1]=lampVerts.some(([a,b])=>v>=a&&v<b)?INDICATOR_DEPTH:3.2;}
+   if(v>=fascia.v0&&v<fascia.v1||glowVerts.some(([a,b])=>v>=a&&v<b)){pool[2*v]=2;pool[2*v+1]=lampVerts.some(([a,b])=>v>=a&&v<b)?INDICATOR_DEPTH:lobbyVerts.some(([a,b])=>v>=a&&v<b)?LOBBY_DEPTH:3.2;}
    else if(s<glassTo&&d>.01&&y<=fascia.F1+.01){pool[2*v]=3*s;pool[2*v+1]=Math.max(0,fascia.F0-y)*4+1.9;}}
   // the floor pools: the peak (along 2, depth 0.3) at each disc's centre vertex, none (along 2.9) at its rim
   for(const fp of floorPools)for(let v=fp.v0;v<fp.v1;v++){const centre=Math.abs(wb.positions[3*v]-fp.x)<1e-6&&Math.abs(wb.positions[3*v+2]-fp.z)<1e-6;pool[2*v]=centre?2:2.9;pool[2*v+1]=.3;}}

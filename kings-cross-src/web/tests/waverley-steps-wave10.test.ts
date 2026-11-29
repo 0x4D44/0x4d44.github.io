@@ -57,6 +57,10 @@ test('wave 10 (night, the fascia flat and bright): the light-box graded, brighte
  assert.ok(gains.length>=16,`${gains.length} light-box vertices`);
  assert.ok(Math.max(...gains)>=2*Math.min(...gains),`gain ${Math.min(...gains).toFixed(2)}-${Math.max(...gains).toFixed(2)}`);
  assert.ok(Math.max(...gains)<=.8,'never brighter than before (0.75)');
+ // pass 2: the pink frame and band graded too, dimmer at the band's foot; the lobby a dimmer glow than the panel
+ const trim:number[]=[];for(let i=0;i<C.count;i++)if(same(C,i,STEPS_COLOURS.trim))trim.push(stepsPoolGain(sp.getX(i),sp.getY(i)));
+ assert.ok(Math.max(...trim)>=1.5*Math.min(...trim)&&Math.max(...trim)<Math.max(...gains),`pink ${Math.min(...trim).toFixed(2)}-${Math.max(...trim).toFixed(2)}`);
+ for(let i=0;i<C.count;i++)if(same(C,i,STEPS_COLOURS.lobby[2]))assert.ok(stepsPoolGain(sp.getX(i),sp.getY(i))<.6,'the lobby dimmer than the panel');
 });
 
 test('wave 10 (F5 item 1, R-wv2-b3): the head fan\'s blades teal glass, its fascia pale stone, the blades hung from a curved spine',()=>{
