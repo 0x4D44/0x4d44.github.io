@@ -38,8 +38,13 @@ test('lamp standards stand on both kerbs of Waverley Bridge, their heads over it
   const want=WAVERLEY_BRIDGE_LAMPS.at(wb.frame.length).flatMap(s=>WAVERLEY_BRIDGE_LAMPS.sides.map(t=>wb.frame.at(s,t)));
   assert.ok(want.length>=8,`${want.length} lamp places along the bridge`);
   const sources=lightSourcesFor(night).filter(l=>l.id.startsWith('wv/approach/'));
-  for(const p of want){const l=sources.find(l=>Math.hypot(l.pos[0]-p[0],l.pos[2]-p[1])<1.5);
+  for(const p of want){const l=sources.find(l=>Math.hypot(l.pos[0]-p[0],l.pos[2]-p[1])<2.5);// the head hangs about 1.7 m out over the road from its foot
    assert.ok(l,`a lamp at ${p.map(v=>v.toFixed(1))}`);
    const over=l!.pos[1]-wb.deck(p);assert.ok(over>6&&over<10,`its head ${over.toFixed(2)} m over the deck`);}
+  // no wet-road streak from these heads (pass 2: seen edge-on from the Mound it fell off the deck, through the shade under it)
+  let heads=0;
+  night.traverse(o=>{if(o.name!=='street-lamp-reflections')return;const h=(o as THREE.Mesh).geometry.getAttribute('reflectionHead');
+   for(let i=0;i<h.count;i++){heads++;for(const p of want)assert.ok(Math.hypot(h.getX(i)-p[0],h.getZ(i)-p[1])>2.5,`a reflection from the bridge lamp at ${p.map(v=>v.toFixed(1))}`);}});
+  assert.ok(heads>0,'the scene has street-lamp reflections to check');
  }finally{dispose();}
 });

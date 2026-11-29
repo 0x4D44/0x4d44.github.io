@@ -33,11 +33,11 @@ export const NORTH_PIER={stone:[0x6f6d68,0x5c5a55,0x787570,0x53514c],dressing:0x
  /** the crown over the parapet: the shaft to `shaft`, a projecting cornice `cornice` deep, a low blocking course `blocking` (ASSUMED, R-wv1-a) */
  shaft:.42,cornice:.24,blocking:.18} as const;
 /** Wave 6 (F3, R-wv1-a): the arcade's voids (the plate one girder in) darker, and a grey-green plate filling each bay over its arch head. */
-export const NORTH_ARCADE={void:0x2b312f,fill:0x7f8c88,
+export const NORTH_ARCADE={void:0x2b312f,fill:0x7a898a,
  /** the fill and the deck fascia over it take this extra sun (the bridgeSun lean, as Waverley Bridge's elevations): from
   *  wv-north-bridge-west the west face sees only sky (pass 1 MEASURED the fill about RGB 39,50,58 and the fascia 7,12,14, against the
   *  photo's 90,100,108 and 49,56,64). Tuned from captures. */
- lean:.45,fascia:0x56615d} as const;
+ lean:.38,fascia:0x525c5e} as const;// pass 3: pass 2 read 109,120,113 and 59,69,63, a little bright and green
 // Wave 3 (R-wv1-a): the parapet coping near-white cream and its posts navy; under the arches the soffits and the four inner girders are
 // shadowed steel, the cream face and maroon edge on the outer ribs only (tones ASSUMED from the photo). Round 2: mid steel, not near-black,
 // so the platforms' view up (noon ~25-40: these faces see only sky light, measured in cap-br6 to cap-br9) and the night wash (diffuse-scaled,

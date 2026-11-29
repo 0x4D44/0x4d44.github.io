@@ -731,7 +731,7 @@ test('wave 6 (F3, R-wv1-a): weathered grey piers with a projecting dressed cap, 
  const g=northStructure().geometry,col=g.getAttribute('color'),p=g.getAttribute('position'),n=g.getAttribute('normal'),nb=frontageOf().northBridge,f=nb.frame;
  const key=(i:number)=>[col.getX(i),col.getY(i),col.getZ(i)].map(v=>v.toFixed(3)).join(','),want=(h:number)=>rgb(h).map(v=>v.toFixed(3)).join(',');
  // grey, not brown: no channel of a pier stone more than 6 % of the brightest above the bluest
- for(const h of [...NORTH_PIER.stone,...NORTH_PIER.core,NORTH_PIER.dressing]){const [r,gg,b]=rgb(h);assert.ok(r-b<=.1*Math.max(r,gg,b)+1e-9,`pier stone ${h.toString(16)} is grey`);}
+ for(const h of [...NORTH_PIER.stone,...NORTH_PIER.core,NORTH_PIER.dressing]){const [r,gg,b]=[h>>16,h>>8&255,h&255];assert.ok(r-b<=.1*Math.max(r,gg,b),`pier stone ${h.toString(16)} is grey`);}
  const stones=new Set(NORTH_PIER.stone.map(want));
  for(const [k,pier] of (nb.piers as {vertices:readonly [number,number];caps:{deck:number;crown:number}[]}[]).entries()){
   const tones=new Set<string>();for(let i=pier.vertices[0];i<pier.vertices[1];i++)if(stones.has(key(i)))tones.add(key(i));

@@ -39,7 +39,8 @@ test('committed KX, Waverley and Perth draws each have one record per physical e
         kx: { platform: 68, shed: 133, concourse: 35, street: 1069, 'euston-north': 5, mast: 4,
           'kx-front-glazing-reflections': 10, 'kx-front-amber-reflections': 7, 'kx-midland-window-reflections': 261 },
         // Wave 3 structure: pendant 125 -> 120, the clusters that hung inside a footbridge's deck or truss are dropped by the footbridge keep-out (waverleyFitClear).
-        wv: { pendant: 120, 'open-platform': 8, street: 1093, approach: 13 },
+        // Re-pinned 2026-11-29 (wave 6, F4 night): approach 13 -> 21, lamp standards on both kerbs of Waverley Bridge (4 x 2, WAVERLEY_BRIDGE_LAMPS).
+        wv: { pendant: 120, 'open-platform': 8, street: 1093, approach: 21 },
         pt: { town: 2737, station: 100, forecourt: 12 },
       }[station]);
       assert.equal(new Set(sources.map(s => s.id)).size, sources.length, station);
