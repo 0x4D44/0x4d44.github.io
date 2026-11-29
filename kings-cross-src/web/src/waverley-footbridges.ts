@@ -519,7 +519,12 @@ export function balustradeMaterial():THREE.MeshLambertMaterial{
  *  is blurred over the pixel (fwidth), and once a pixel covers more than `fade` m (half a course) the joints fade out, so they do not
  *  shimmer; at the Mound eye (about 0.09 m a pixel at the ramps) they still draw. Course 0.6 m and block 1.2 m are the stone texture's own (materials.ts stone tile);
  *  joint, shade and tone ASSUMED against R-wv2-b. */
-export const WAVERLEY_RAMP_ASHLAR={course:.6,block:1.2,joint:.08,shade:.5,tone:.07,fade:[.16,.3]} as const;
+export const WAVERLEY_RAMP_ASHLAR={course:.6,block:1.2,joint:.08,shade:.5,tone:.07,fade:[.16,.3],
+ /** Wave 5 ramps pass 2 (w5 ramps p1 score: the wall tiled like wallpaper; at night the joint grid read more than an unlit wall shows):
+  *  each block its own length (perpends jittered by up to `jitter` m) and tone (up to `blockTone` either way), by a hash of its course
+  *  and number; the joints eased to `easeFar` of their darkness once a pixel covers `ease` m, and by `night` of it after dark
+  *  (windowNight). ASSUMED against R-wv2-b; the course height stays 0.6 m (no source). */
+ jitter:.2,blockTone:.08,ease:[.03,.12],easeFar:.5,night:.65} as const;
 /** The ramp walls' stone: the shared stone texture (its own warm average 0xa99a7c divided out, so the colour is ASHLAR's vertex colour)
  *  with the coursing of WAVERLEY_RAMP_ASHLAR. */
 export function ashlarMaterial():THREE.MeshLambertMaterial{
@@ -527,7 +532,8 @@ export function ashlarMaterial():THREE.MeshLambertMaterial{
  const before=m.onBeforeCompile,key=m.customProgramCacheKey(),f=(v:number)=>v.toFixed(3);
  m.onBeforeCompile=(shader,renderer)=>{
   before.call(m,shader,renderer);
-  shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+  shader.uniforms.uAshlarNight=windowNight;
+  shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nuniform float uAshlarNight;\nfloat ashlarHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 ); }').replace('#include <map_fragment>',`#include <map_fragment>
 // waverley-ramp-ashlar-begin
 #ifdef USE_MAP
 {
@@ -536,13 +542,21 @@ export function ashlarMaterial():THREE.MeshLambertMaterial{
   if ( abs( ashlarN.y ) < 0.5 ) {
     float rows = ashlarWorld.y / ${f(A.course)};
     float row = floor( rows );
-    float along = vMapUv.x * 2.0 / ${f(A.block)} + 0.5 * mod( row, 2.0 );
-    vec2 cell = vec2( fract( along ) * ${f(A.block)}, fract( rows ) * ${f(A.course)} );
-    vec2 edge = min( cell, vec2( ${f(A.block)}, ${f(A.course)} ) - cell );
-    vec2 fw = max( vec2( fwidth( along ) * ${f(A.block)}, fwidth( rows ) * ${f(A.course)} ), vec2( 1e-4 ) );
+    // metres along the face, staggered half a block a course; each perpend k sits at k * block + jitter (per course and block)
+    float a = vMapUv.x * 2.0 + 0.5 * ${f(A.block)} * mod( row, 2.0 );
+    float k = floor( a / ${f(A.block)} );
+    float bk = k * ${f(A.block)} + ${f(A.jitter)} * ( 2.0 * ashlarHash( vec2( row, k ) ) - 1.0 );
+    float k0 = a < bk ? k - 1.0 : k;
+    float b0 = k0 * ${f(A.block)} + ${f(A.jitter)} * ( 2.0 * ashlarHash( vec2( row, k0 ) ) - 1.0 );
+    float b1 = ( k0 + 1.0 ) * ${f(A.block)} + ${f(A.jitter)} * ( 2.0 * ashlarHash( vec2( row, k0 + 1.0 ) ) - 1.0 );
+    vec2 edge = vec2( min( a - b0, b1 - a ), min( fract( rows ), 1.0 - fract( rows ) ) * ${f(A.course)} );
+    vec2 fw = max( vec2( fwidth( a ), fwidth( rows ) * ${f(A.course)} ), vec2( 1e-4 ) );
     vec2 line = ( 1.0 - smoothstep( vec2( ${f(A.joint/2)} ) - fw, vec2( ${f(A.joint/2)} ) + fw, edge ) ) * ( 1.0 - smoothstep( vec2( ${f(A.fade[0])} ), vec2( ${f(A.fade[1])} ), fw ) );
-    float joint = max( line.x, line.y );
-    diffuseColor.rgb *= ( 1.0 + ${f(A.tone)} * ( mod( row, 2.0 ) * 2.0 - 1.0 ) ) * mix( 1.0, ${f(A.shade)}, joint );
+    // ease the joints with distance (a pixel over ease[0] m keeps easeFar of their darkness) and after dark (night of it)
+    float strength = mix( 1.0, ${f(A.easeFar)}, smoothstep( ${f(A.ease[0])}, ${f(A.ease[1])}, max( fw.x, fw.y ) ) ) * ( 1.0 - ${f(A.night)} * uAshlarNight );
+    float joint = max( line.x, line.y ) * strength;
+    float blockTone = 1.0 + ${f(A.blockTone)} * ( 2.0 * ashlarHash( vec2( row + 17.0, k0 ) ) - 1.0 );
+    diffuseColor.rgb *= ( 1.0 + ${f(A.tone)} * ( mod( row, 2.0 ) * 2.0 - 1.0 ) ) * blockTone * mix( 1.0, ${f(A.shade)}, joint );
   }
 }
 #endif
