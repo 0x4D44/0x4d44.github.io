@@ -38,13 +38,13 @@ test('S5 wave 4: the block\'s slate roofs are pitched to their ridges, not flat 
 
 test('S5 wave 4: the concourse units are rendered under a dark girder band, and their shop glass is divided by mullions',()=>{
  const units=data.buildings.filter(b=>WAVERLEY_CONCOURSE_UNIT_IDS.includes(b.id)),U=WAVERLEY_CONCOURSE_UNIT;
- const {trim}=concourseUnitBatches(units,()=>0),render=rgb(U.paint.render),girder=rgb(U.paint.girder),glass=rgb(U.paint.glass),frame=rgb(U.paint.frame);
+ const {trim}=concourseUnitBatches(units,()=>0),render=rgb(U.paint.render),girder=rgb(U.paint.girder),glass=rgb(U.paint.glass),frame=rgb(U.paint.mullion);
  let rendered=0,girderTop=-1,girders=0;
  for(let v=0;v<trim.count;v++){const c=trim.colors.slice(v*3,v*3+3);if(same(c,render))rendered++;if(same(c,girder)){girders++;girderTop=Math.max(girderTop,trim.positions[v*3+1]!);}}
  assert.ok(rendered>=4*20,`${rendered/4} rendered wall faces`);
  assert.ok(girders>0&&girderTop<=U.girderClear+1e-9,`a girder band, its top ${girderTop.toFixed(2)} m under the soffits`);
  // The night patch lights the trim's one bluer-than-green colour, the glass: the steel must not be taken for it.
- for(const c of [U.paint.girder,U.paint.stiffener,U.paint.render]){const [r,g,b]=rgb(c);assert.ok(g!>=b!,`0x${c.toString(16)} is not bluer than green`);void r;}
+ for(const c of [U.paint.girder,U.paint.stiffener,U.paint.render,U.paint.mullion]){const [r,g,b]=rgb(c);assert.ok(g!>=b!,`0x${c.toString(16)} is not bluer than green`);void r;}
  // tools/evidence.mjs 'wv-platform-11-east' (frozen): across 0-60 px at y 480 the shop glass (the station baseline's "flat black opening")
  // is crossed by at least one mullion.
  const s=buildWaverleyStation(data,flat);s.platforms.updateMatrixWorld(true);s.roof.updateMatrixWorld(true);

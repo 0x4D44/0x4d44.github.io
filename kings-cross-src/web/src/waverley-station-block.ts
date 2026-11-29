@@ -186,16 +186,18 @@ function pitchedRoof(top:Batch,r:readonly Pt[],wells:readonly (readonly Pt[])[],
  *  offices and R-wv1-b3's stonework): a smooth rendered wall (R-wv1-b: buff render, no coursing) on a dark plinth, a sandstone pilaster
  *  every bay of about 3.2 m, a shopfront in each bay (a stall riser, plate glass with a transom and mullions about every metre, every third
  *  bay a glazed door), a painted fascia board over them and a moulded cornice; a second level gets a sash window a bay. Over a
- *  single-storey unit, a dark steel plate girder 0.85 m deep with stiffeners every 1.5 m (R-wv1-b: the dark girder band over the
+ *  single-storey unit, a dark steel plate girder 0.6 m deep with paler stiffeners every 1.5 m (R-wv1-b: the dark girder band over the
  *  concourse offices), where it stays under the soffits. Its greys lean green of blue: the night patch lights only the glass, the one
  *  trim colour bluer than green. */
 export const WAVERLEY_CONCOURSE_UNIT_IDS:readonly string[]=['way/70084894','way/70084903','way/636953336','way/636953342','way/458824572'];
 export const WAVERLEY_CONCOURSE_UNIT={height:3.5,bay:3.2,plinth:.3,riser:.45,glassTop:2.45,transom:2.0,fascia:[2.6,3.05] as const,cornice:.3,
  pilaster:.4,pilasterDepth:.12,doorEvery:3,doorWidth:1.2,mullionEvery:1,mullion:.08,
  /** The girder band: depth, thickness, stiffener spacing and width; drawn only where its top stays this far under the 6.45 m soffits. */
- girder:[.85,.25,1.5,.12] as const,girderClear:6.3,
+ girder:[.6,.25,1.5,.12] as const,girderClear:6.3,
  /** Only the glass is bluer than it is green (waverley-night.ts lights the shopfronts by that test), so the top is a warm grey. */
- paint:{glass:0x34444e,frame:0x24493a,door:0x1f3b30,fascia:0x1f3a33,sign:0xd9c48a,top:0x6f716d,render:0xcdbf9e,girder:0x313432,stiffener:0x3f4240}} as const;
+ paint:{glass:0x34444e,frame:0x24493a,door:0x1f3b30,fascia:0x1f3a33,sign:0xd9c48a,top:0x6f716d,render:0xcdbf9e,girder:0x313432,stiffener:0x5c605b,
+  /** Mullions a lighter green than the frame, so they divide the glass even on a face in shadow (wave 4 capture). */
+  mullion:0x4f7a66}} as const;
 export interface ConcourseUnitBatches {stone:Batch;trim:Batch;
  /** Where each shopfront's light pools on the floor after dark (x, floor y, z): 1.2 m out from the middle of its glass (ASSUMED). */
  pools:V3[]}
@@ -229,7 +231,7 @@ export function concourseUnitBatches(areas:readonly Pick<WaverleyArea,'outer'|'t
     const door=k%U.doorEvery===1&&s1-s0>U.doorWidth+.6;
     // Plate glass between g0 and g1, with mullions about every U.mullionEvery m (wave 4: an undivided pane read as a black opening).
     const pane=(g0:number,g1:number):void=>{rect(trim,g0,g1,U.riser,U.glassTop,.05,P.glass);
-     for(let j=1,c=Math.round((g1-g0)/U.mullionEvery);j<c;j++){const x=g0+j*(g1-g0)/c;rect(trim,x-U.mullion/2,x+U.mullion/2,U.riser,U.glassTop,.065,P.frame);}};
+     for(let j=1,c=Math.round((g1-g0)/U.mullionEvery);j<c;j++){const x=g0+j*(g1-g0)/c;rect(trim,x-U.mullion/2,x+U.mullion/2,U.riser,U.glassTop,.065,P.mullion);}};
     if(door){const d0=m-U.doorWidth/2,d1=m+U.doorWidth/2;rect(trim,d0,d1,0,U.glassTop,.06,P.door);rect(trim,d0+.15,d1-.15,1.0,U.transom-.05,.08,P.glass);
      if(d0-s0>.5){pane(s0+.08,d0-.08);}if(s1-d1>.5){pane(d1+.08,s1-.08);}}
     else pane(s0+.08,s1-.08);

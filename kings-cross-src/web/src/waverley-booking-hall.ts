@@ -207,9 +207,9 @@ export function bookingHallBatches(base:number,roof:number):BookingHallBatches{
    const r0=rings[i],r1=rings[i+1],w0=hw/r0,w1=hw/r1,y0=yDome(r0)-.05,y1=yDome(r1)-.05;
    face(interior,[Q(r0,th-w0,y0),Q(r0,th+w0,y0),Q(r1,th+w1,y1),Q(r1,th-w1,y1)],down,C.rib);
   }
-  // The eye-lantern's mullions, just inside its glass.
-  const ym=yDome(H.cupolaRadius),wm=H.eyeMullion/2/H.cupolaRadius;
-  face(interior,[Q(H.cupolaRadius-.03,th-wm,ym),Q(H.cupolaRadius-.03,th+wm,ym),Q(H.cupolaRadius-.03,th+wm,ym+H.cupolaHeight),Q(H.cupolaRadius-.03,th-wm,ym+H.cupolaHeight)],toAxis(th),C.rib);
+  // The eye-lantern's mullions, just inside its glass, midway between the meridians.
+  const ym=yDome(H.cupolaRadius),wm=H.eyeMullion/2/H.cupolaRadius,tm=th+Math.PI/P16;
+  face(interior,[Q(H.cupolaRadius-.03,tm-wm,ym),Q(H.cupolaRadius-.03,tm+wm,ym),Q(H.cupolaRadius-.03,tm+wm,ym+H.cupolaHeight),Q(H.cupolaRadius-.03,tm-wm,ym+H.cupolaHeight)],toAxis(tm),C.rib);
  }
  const yc=yDome(H.cupolaRadius);
  for(let k=0;k<N;k++){
