@@ -355,6 +355,13 @@ export const WAVERLEY_ROOF_GLARE={power:400,gain:.9,core:900,coreGain:3} as cons
  *  on S1's glazed slopes. */
 // Pass 2: gain .12 lifted S1's glazing 130 -> 175 sRGB (washed out, the panes lost their bars); .07.
 export const WAVERLEY_ROOF_SILVER={power:6,gain:.07,near:.55,far:1.4} as const;
+/** Wave 10, S1 item 1 (station baseline 9ae434f3: "the glazed cassettes at x 570-1280, y 480-600 are flat, even light grey (~170 sRGB);
+ *  R-wv1-a2 shows a darker blue-grey glazed slope, R-wv1-a silver cassettes"): by day the panes (the map's dark texels, luma under
+ *  `glass[0]`, fading out by `glass[1]`) take all their light, sheen included, times `tint` (linear), so the glass reads a darker
+ *  blue-grey (R-wv1-a2's slopes ~141 sRGB, MEASURED off the photo in memory), and the cassettes' bars (the pale texels) times `bar`, so
+ *  they read silver against it. Faded with WAVERLEY_SHEEN_DAY, so the night program's output at full night is unchanged. No sun streak:
+ *  at the capture's noon the mirror lobe cannot reach this eye (WAVERLEY_ROOF_SILVER above, N.H ~0.77). ASSUMED tint and bar lift. */
+export const WAVERLEY_ROOF_W10_GLASS={glass:[.16,.3] as const,tint:[.55,.6,.7] as const,bar:1.12} as const;
 /** Wave 6, S1 item 3 (station baseline f3cf4cb2, listed since d3cade4a: R-wv1-a's bright stripes along the cassettes, where the model is
  *  flat grey; the glare lobe above never reaches the S1 view). The cassettes' transoms, the bars across each slope along the ridges (every
  *  `spacing` m up it: the texture's bar at u 0 and its secondary at u 0.5), are rounded aluminium caps `width` m wide. A round bar along
@@ -374,19 +381,61 @@ export const WAVERLEY_ROOF_TRANSOM_GLINT={width:.05,spacing:1.2,power:6,gain:.6,
  *  white (S1) and from below the slope keeps its seams and tone (S2). The infills' two faces are separate triangles, so each is one or
  *  the other whole. */
 export function addGableFaces(material:THREE.MeshLambertMaterial):void{
- const F=WAVERLEY_GABLE_FACE,c=new THREE.Color(F.plain),before=material.onBeforeCompile;
+ const F=WAVERLEY_GABLE_FACE,G=WAVERLEY_GABLE_GLAZING,c=new THREE.Color(F.plain),before=material.onBeforeCompile;
  material.onBeforeCompile=(shader,renderer)=>{before.call(material,shader,renderer);
   shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
 // waverley-gable-face-begin
 vec3 gableWorldN = ( vec4( normal, 0.0 ) * viewMatrix ).xyz;
 float gableOut = step( 0.0, gableWorldN.x * ${F.out[0].toFixed(4)} + gableWorldN.z * ${F.out[1].toFixed(4)} );
 diffuseColor.rgb = mix( diffuseColor.rgb, vec3( ${c.r.toFixed(4)}, ${c.g.toFixed(4)}, ${c.b.toFixed(4)} ), gableOut );
-// waverley-gable-face-end`);};
+// waverley-gable-face-end
+// waverley-gable-glazing-begin
+float gableIn = 1.0-gableOut;
+float gableAlong = dot( vGableWorld.xz, vec2( ${F.out[1].toFixed(4)}, ${(-F.out[0]).toFixed(4)} ) );
+float gableGlass = gableIn*(1.0-waverleyGableBars( gableAlong, vGableWorld.y ));
+diffuseColor.rgb *= mix( 1.0, mix( ${G.bar.toFixed(3)}*mix( 1.0, ${(G.latticeTone/G.bar).toFixed(3)}, waverleyGableLattice ), ${G.glass.toFixed(3)}, gableGlass ), gableIn );
+// waverley-gable-glazing-end`)
+   .replace('#include <common>',`#include <common>
+varying vec3 vGableWorld;
+float waverleyGableLattice;
+// the share of [a, b] covered by pulses of width w every 1 (box-filtered over the pixel)
+float waverleyGablePulse( float u, float w ) {
+  float fw = max( fwidth( u ), 1e-4 ), a = u-0.5*fw, b = u+0.5*fw;
+  return clamp( ( ( floor( b )*w+min( fract( b ), w ) )-( floor( a )*w+min( fract( a ), w ) ) )/fw, 0.0, 1.0 );
+}
+float waverleyGableBars( float s, float y ) {
+  float mullion = waverleyGablePulse( s/${G.mullion.toFixed(3)}, ${(G.barWidth/G.mullion).toFixed(4)} );
+  float transom = waverleyGablePulse( y/${G.transom.toFixed(3)}, ${(G.barWidth/G.transom).toFixed(4)} );
+  waverleyGableLattice = max( waverleyGablePulse( (s+y)/${G.lattice.toFixed(3)}, ${(G.latticeWidth/G.lattice).toFixed(4)} ), waverleyGablePulse( (s-y)/${G.lattice.toFixed(3)}, ${(G.latticeWidth/G.lattice).toFixed(4)} ) );
+  return max( max( mullion, transom ), waverleyGableLattice );
+}`)
+   .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
+// waverley-gable-sky-begin
+#if NUM_HEMI_LIGHTS > 0
+{
+  vec3 gableSky = hemisphereLights[0].skyColor;
+  gableSky = mix( gableSky, vec3( dot( gableSky, vec3( 0.2126, 0.7152, 0.0722 ) ) ), ${G.grey.toFixed(3)} );
+  reflectedLight.indirectDiffuse += gableSky*${G.sky.toFixed(3)}*gableGlass;
+}
+#endif
+// waverley-gable-sky-end`);
+  shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vGableWorld;')
+   .replace('#include <project_vertex>','#include <project_vertex>\nvGableWorld = ( modelMatrix*vec4( transformed, 1.0 ) ).xyz;');};
  material.customProgramCacheKey=()=>'waverley-gable-faces';
 }
+/** Wave 10, S2 item 1 (station baseline 9ae434f3: "in wv-roof-underside, x 820-960, y 120-330, the slope above the arcade wall is an
+ *  opaque ribbed metal sheet; R-wv1-b2 shows lattice and glazing running to the wall head"): the gable infills' face toward the station
+ *  (the side addGableFaces leaves on the map) is drawn as a glazed screen: the sky's light through milky panes (the hemisphere's sky
+ *  colour, greyed by `grey`, x `sky`, added after the lights, so it dims with the sky at night; the glass's own diffuse `glass` x the
+ *  map), between pale steel glazing bars (`bar` x the map: a mullion every `mullion` m along the edge and a transom every `transom` m up
+ *  it, `barWidth` wide) and a lattice of light members crossing each `lattice` m square both ways, `latticeWidth` wide, `latticeTone` x
+ *  the map, as R-wv1-b2's steel carried to the wall head. Every line is a box-filtered pulse over the pixel, so at distance the screen
+ *  averages to a tone, not speckle. The outward face (from above, S1) stays plain white. ASSUMED sizes and tones (the 0.6 / 2.4 m module
+ *  of the cassettes, waverley-station-textures.ts), read off R-wv1-b2 and R-wv1-b3; no published section. */
+export const WAVERLEY_GABLE_GLAZING={sky:.5,grey:.45,glass:.12,bar:.78,mullion:.6,transom:1.2,barWidth:.06,lattice:2.4,latticeWidth:.09,latticeTone:.62} as const;
 /** Add the sky sheen to the top cassettes' Lambert program, after the lights (and the roof shade) are summed. */
 export function addRoofSheen(material:THREE.MeshLambertMaterial):void{
- const before=material.onBeforeCompile,key=material.customProgramCacheKey(),S=WAVERLEY_ROOF_SHEEN,G=WAVERLEY_ROOF_GLARE,T=WAVERLEY_ROOF_TRANSOM_GLINT,V=WAVERLEY_ROOF_SILVER;
+ const before=material.onBeforeCompile,key=material.customProgramCacheKey(),S=WAVERLEY_ROOF_SHEEN,G=WAVERLEY_ROOF_GLARE,T=WAVERLEY_ROOF_TRANSOM_GLINT,V=WAVERLEY_ROOF_SILVER,W=WAVERLEY_ROOF_W10_GLASS;
  material.onBeforeCompile=(shader,renderer)=>{
   before.call(material,shader,renderer);
   shader.fragmentShader=shader.fragmentShader.replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
@@ -416,6 +465,15 @@ export function addRoofSheen(material:THREE.MeshLambertMaterial):void{
   float silverGlance = 1.0-clamp(dot(normalize(normal),normalize(vViewPosition)),0.0,1.0);
   float silver = pow(silverNL,${V.power.toFixed(1)})*${V.gain.toFixed(3)}*(${V.near.toFixed(3)}+${V.far.toFixed(3)}*silverGlance*silverGlance);
   reflectedLight.indirectDiffuse += directionalLights[0].color*silver*(WAVERLEY_SHEEN_DAY);
+}
+#endif
+#ifdef USE_MAP
+{
+  // wave 10: darker blue-grey panes between silver bars by day (WAVERLEY_ROOF_W10_GLASS).
+  float paneGlass = 1.0-smoothstep(${W.glass[0].toFixed(3)},${W.glass[1].toFixed(3)},dot(sampledDiffuseColor.rgb,vec3(0.2126,0.7152,0.0722)));
+  vec3 paneK = mix(vec3(1.0),mix(vec3(${W.bar.toFixed(3)}),vec3(${W.tint.map(v=>v.toFixed(3)).join(',')}),paneGlass),WAVERLEY_SHEEN_DAY);
+  reflectedLight.directDiffuse *= paneK;
+  reflectedLight.indirectDiffuse *= paneK;
 }
 #endif
 // waverley-roof-sheen-end

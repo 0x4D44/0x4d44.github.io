@@ -700,6 +700,18 @@ function structureBatches(plan:WaverleyStationPlan,detail:boolean):WaverleyStruc
      const at=(x:number,zz:number):V3=>[x,roofHeight(x)-db,zz];
      secondary.poly([at(xa+nx,za+nz),at(xb+nx,zb+nz),at(xb-nx,zb-nz),at(xa-nx,za-nz)],[[0,A.angle],[l,A.angle],[l,A.angle+A.span],[0,A.angle+A.span]],{facing:[0,-1,0],color:C.iron});
     }
+    // Wave 10 (station baseline 9ae434f3, S2 item 2: "one X per bay; R-wv1-b3 shows a dense two-level criss-cross under the glazing
+    // bars"): a second, lower layer (WAVERLEY_W10_BRACE): each slope's braced run split into `split` panels across it, `drop` under the
+    // glazing and `width` wide, so from the platforms a finer criss-cross shows under the first, with depth between.
+    {const B=WAVERLEY_W10_BRACE,dl=B.drop/cos,hw=B.width/2,at=(x:number,zz:number):V3=>[x,roofHeight(x)-dl,zz];
+     for(const [g0,g1]of [[S.plateLow,.5-S.purlinStep],[1-S.plateLow,.5+S.purlinStep]])for(let i=0;i<B.split;i++){
+      const xa=x0+span*(g0+(g1-g0)*i/B.split),xb=x0+span*(g0+(g1-g0)*(i+1)/B.split);
+      // one diagonal a panel, leaning the other way in the next panel across the slope and in the next bay along it, so the panels
+      // join as diamonds (a lattice) at half the triangles of a full cross in each (the Waverley cap, wave 10 allocation)
+      const lean=(i+Math.round(z/S.purlinSpacing))%2===0;
+      for(const [za,zb]of [lean?[z,z+S.purlinSpacing]:[z+S.purlinSpacing,z]]){const l=Math.hypot(xb-xa,zb-za),nx=-(zb-za)/l*hw,nz=(xb-xa)/l*hw;
+       secondary.poly([at(xa+nx,za+nz),at(xb+nx,zb+nz),at(xb-nx,zb-nz),at(xa-nx,za-nz)],[[0,A.angle],[l,A.angle],[l,A.angle+A.span],[0,A.angle+A.span]],{facing:[0,-1,0],color:C.iron});}
+     }}
    }
   }
  }
@@ -919,11 +931,27 @@ export const WAVERLEY_W8_IRON_UV={web:2,flange:4,rivet:6,angle:8,span:.98,flange
  rivetRows:[.25,.75] as const,rivetPitch:.15,rivetRadius:.022,rivetWidth:.3,rivetTone:.55,rivetFade:[.02,.05] as const,legEdge:.24,legFace:.74} as const;
 /** Wave 8, S2 item 2: the braces' depth under the glazing, measured square to the slope (m): under the purlins' 0.49 m undersides with a
  *  hand's gap. ASSUMED, R-wv1-b3 (the criss-cross hangs below the glazing bars as its own layer). */
+/** Wave 10, S2 item 3 (station baseline 9ae434f3: "rivet rows are faint dots on the flanges, visible only in a 2x crop; R-wv1-b3 shows
+ *  bright dotted rows on chords and webs"): each rivet head keeps wave 8's dark core (its shadowed underside, WAVERLEY_W8_IRON_UV
+ *  rivetRadius) inside a bright ring out to `ring` m, `lit` x the paint (the head's sky-lit dome), so at a pixel or two a head averages
+ *  bright; they fade out only where a pixel spans more than `fade` m (wave 8's 0.02-0.05 hid them at native size). The webs carry a row
+ *  too, along the middle of the bottom flange's edge band (R-wv1-b3: rivets down the webs' flange lines). ASSUMED sizes and tones. */
+export const WAVERLEY_W10_RIVETS={ring:.045,lit:1.6,fade:[.04,.1] as const} as const;
 export const WAVERLEY_W8_BRACE={drop:.62} as const;
+/** Wave 10, S2 item 2: the second, lower brace layer (structureBatches): `split` panels across each slope's braced run, one diagonal each, alternating into diamonds, `drop` m
+ *  under the glazing (square to the slope; under the first layer's 0.62 m with a gap that reads as depth), flats `width` m wide. ASSUMED,
+ *  read off R-wv1-b3 (two levels of light criss-cross members under the glazing bars); no published section. */
+export const WAVERLEY_W10_BRACE={split:2,drop:1.05,width:.1} as const;
 /** The ironwork's section shading (WAVERLEY_W8_IRON_UV) added to its Lambert program; faces with v under 1 (lamps, trays, the plain
  *  batch) are untouched. */
 export function addIronProfile(material:THREE.MeshLambertMaterial):void{
  const before=material.onBeforeCompile,key=material.customProgramCacheKey(),U=WAVERLEY_W8_IRON_UV,f=(x:number)=>x.toFixed(4);
+ // wave 10 (WAVERLEY_W10_RIVETS): `out` = a rivet head's tone `across` m off its row: wave 8's dark core in a bright ring, faded where a pixel is coarse
+ const R=WAVERLEY_W10_RIVETS,rivet=(across:string,out:string)=>`float ${out}Px = fwidth(vIronUv.x);
+    float ${out}R = length(vec2(abs(fract(vIronUv.x/${f(U.rivetPitch)})-0.5)*${f(U.rivetPitch)},${across}));
+    float ${out}Dot = 1.0-smoothstep(${f(U.rivetRadius)}-${out}Px,${f(U.rivetRadius)}+${out}Px,${out}R);
+    float ${out}Ring = (1.0-smoothstep(${f(R.ring)}-${out}Px,${f(R.ring)}+${out}Px,${out}R))*(1.0-${out}Dot);
+    float ${out} = 1.0+(${f(U.rivetTone-1)}*${out}Dot+${f(R.lit-1)}*${out}Ring)*(1.0-smoothstep(${f(R.fade[0])},${f(R.fade[1])},${out}Px));`;
  material.onBeforeCompile=(shader,renderer)=>{
   before.call(material,shader,renderer);
   shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vIronUv;')
@@ -941,16 +969,15 @@ if (vIronUv.y > 1.5) {
     float ironTop = smoothstep(${f(1-U.flangeTop)}-ironW,${f(1-U.flangeTop)}+ironW,ironF);
     float ironShadow = smoothstep(${f(1-U.flangeTop-U.shadowBand)}-ironW,${f(1-U.flangeTop-U.shadowBand)}+ironW,ironF)*(1.0-ironTop);
     ironK = mix(mix(${f(U.webTone)},${f(U.flangeLit)},ironBot),${f(U.topTone)},ironTop)*(1.0-${f(1-U.shadowTone)}*ironShadow);
+    float webAcross = abs(ironF-${f(U.flangeBottom/2)})*${f(U.rivetWidth)};
+    ${rivet('webAcross','webRivetK')}
+    ironK *= webRivetK; // wave 10: the web's rivet row
   } else if (ironCls < ${f(U.flange+.5)}) {
     ironK = 1.0-${f(1-U.arrisTone)}*(1.0-smoothstep(${f(U.arris)}-ironW,${f(U.arris)}+ironW,min(ironF,1.0-ironF)));
   } else if (ironCls > ${f(U.rivet-.5)} && ironCls < ${f(U.rivet+.5)}) {
-    float rivetAlong = vIronUv.x/${f(U.rivetPitch)};
-    float rivetPx = fwidth(vIronUv.x);
-    float rivetD = (abs(fract(rivetAlong)-0.5)*${f(U.rivetPitch)});
     float rivetAcross = min(abs(ironF-${f(U.rivetRows[0])}),abs(ironF-${f(U.rivetRows[1])}))*${f(U.rivetWidth)};
-    float rivetR = length(vec2(rivetD,rivetAcross));
-    float rivetDot = 1.0-smoothstep(${f(U.rivetRadius)}-rivetPx,${f(U.rivetRadius)}+rivetPx,rivetR);
-    ironK = (1.0-${f(1-U.rivetTone)}*rivetDot*(1.0-smoothstep(${f(U.rivetFade[0])},${f(U.rivetFade[1])},rivetPx)))*(1.0-${f(1-U.arrisTone)}*(1.0-smoothstep(${f(U.arris)}-ironW,${f(U.arris)}+ironW,min(ironF,1.0-ironF))));
+    ${rivet('rivetAcross','rivetK')}
+    ironK = rivetK*(1.0-${f(1-U.arrisTone)}*(1.0-smoothstep(${f(U.arris)}-ironW,${f(U.arris)}+ironW,min(ironF,1.0-ironF))));
   } else if (ironCls > ${f(U.angle-.5)}) {
     float legLit = 1.0-smoothstep(${f(U.legEdge)}-ironW,${f(U.legEdge)}+ironW,ironF);
     ironK = mix(${f(U.legFace)},1.0,legLit);
