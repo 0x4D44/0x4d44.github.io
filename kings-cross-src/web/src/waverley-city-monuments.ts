@@ -167,7 +167,7 @@ export const CASTLE_CRAG={box:[-760,-520,270,448],edgeDrop:4,height:24,jitter:8,
  rimStep:2.5,
  /** pass 3 (scorer: "a dark box-like crag block with a straight vertical edge and flat face", x 552-602, y 383-470): each run's closing
   *  end is pressed into the ground `endTaper` m on (was 3), so the end slopes away instead of standing as a flat vertical face. ASSUMED. */
- endTaper:9} as const;
+ endTaper:9,minWallRun:20} as const;
 // (wave 7: `face` .8 to .95: the north faces stand in shade at the frozen view, where the stepped blocks' light and shade read only a
 // step paler; R-wv3-a's rock is dark grey, not near-black. ASSUMED.)
 /** Wave 6 (city baseline, C1 1st gap two waves running: the crag "large smooth slabs with visible facet edges", where R-wv3-a shows
@@ -227,7 +227,7 @@ export function cragJointTexture():THREE.DataTexture{
 export let cragMapScale=1;
 type CragForm={box:readonly number[];edgeDrop:number;height:number;jitter:number;ledgeFall:number;lean:number;sink:number;reach:number;floor:number;
  rough:number;tones:readonly string[];scrubTone:string;face:number;joint:number;scrub:number;minRun:number;fall:number;bump:number;scrubRows:number;scrubUp:number;band:number;lift:number;footRows:number;footTone:string;jitterWave:number;jointTilt:number;crisp:boolean;stripWidths:readonly number[];blend:number;endShade:number;
- steps:number;stepLean:number;stepLedge:number;stepJut:number;minLedge:number;block:number;recess:number;clumps:number;faceClumps:number;clumpR:readonly number[];clumpTones:readonly string[];facet:number;rimStep:number;endTaper:number};
+ steps:number;stepLean:number;stepLedge:number;stepJut:number;minLedge:number;block:number;recess:number;clumps:number;faceClumps:number;clumpR:readonly number[];clumpTones:readonly string[];facet:number;rimStep:number;endTaper:number;minWallRun?:number};
 /** ASSUMED Salisbury-style crag under the Governor's House (wave 3, R-wv3-d, -d2: the Calton Craigs' dark red-brown andesite under the
  *  Old Calton Jail, a broken top and dense scrub on its ledges, where the 16 m DTM draws a smooth 50 degree brown ramp). The CASTLE_CRAG
  *  section along the crest line: each `step` m from x `from` to `to`, the crest the last point south of `north` (z) before the ground
@@ -478,7 +478,9 @@ function wallRun(b:Batch,pts:Pt[],normals:Pt[],tops:{hi:number;lo:number}[],curt
      // graded with the wall behind it (wave 5): buttressTone of the face's own tone at each height, so the steeper grade leaves no pale post
      if(b.colors.length)for(let v=from;v<b.positions.length;v+=3){const g=pierGrade(b.positions[v+1],lo,hi);b.colors.splice(v,3,g,g,g);}}
     s-=l;}}
-  if(crag)castleCrag(crag,pts,pts.map((_,i)=>[side(i)[0]*so,side(i)[1]*so] as Pt),ground,CASTLE_CRAG,scrub);
+  // pass 3 (scorer: a dark box-like block with a flat face at x 552-602, y 383-470: the crag under a 17 m terrace wall, way index 4):
+  // no crag under a drawn run shorter than CASTLE_CRAG.minWallRun m; the rock-faced ground shows there instead
+  if(crag&&runLen>=(CASTLE_CRAG.minWallRun??0))castleCrag(crag,pts,pts.map((_,i)=>[side(i)[0]*so,side(i)[1]*so] as Pt),ground,CASTLE_CRAG,scrub);
 }
 /** The curtain face's tone factor at a section point (pass 3): 1 +- CASTLE_FACE.mottle, by a hash of the point's place (k: foot 0, top 1). */
 const wallMottle=(p:Pt,k:number)=>1+CASTLE_FACE.mottle*(2*cragHash(Math.round(p[0]/6),Math.round(p[1]/6),70+k)-1);
