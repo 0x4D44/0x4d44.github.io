@@ -70,5 +70,5 @@ test('wave 6: the escalator handrail is dark grey, not black; downlight pools on
  assert.ok(pools.length>=8,`${pools.length} floor pools`);
  const a=mesh('waverley-steps-wall').geometry.getAttribute('stepsPool');
  for(const fp of pools){let centre=0;for(let v=fp.v0;v<fp.v1;v++){const g=stepsPoolGain(a.getX(v),a.getY(v));if(a.getX(v)===2)centre++;else assert.ok(g<.2,'dark at the rim');}
-  assert.ok(centre>=8&&stepsPoolGain(2,.3)>1.5,'bright at the centre');}
+  assert.ok(centre>=16&&stepsPoolGain(2,.3)>1.5,'bright at the centre');}
 });

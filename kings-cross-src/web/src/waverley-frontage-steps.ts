@@ -514,14 +514,14 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
  // wave 6 (the scorer: the walkway floor uniform navy at night): a downlight pool on the walking line under the canopy every 4 m, a
  // decal disc of the floor's own colour in the wall's mesh whose pool coordinates run from the peak at its centre to none at its rim
  // (night only: by day it is the floor). ASSUMED: one on each stair's centre line and one between them at the middle of every landing
- // (the head's at its front half, clear of the escalators' heads), radius 0.85 m, 8 facets; none on the flights, where a flat disc
+ // (the head's at its front half, clear of the escalators' heads), radius 0.85 m, 16 facets (at 8 the rim's faint fringe read as an octagon); none on the flights, where a flat disc
  // would float over the treads
  const floorPools:{v0:number;v1:number;x:number;y:number;z:number}[]=[];
  if(wb!==paint)for(const [i,tr] of treads.entries()){if(tr.flight||tr.s1-tr.s0<S.landing-1e-6)continue;const s=i===0?1.2:(tr.s0+tr.s1)/2;
   for(const t of [(S.stairs[0][0]+S.stairs[0][1])/2,.5,(S.stairs[1][0]+S.stairs[1][1])/2]){if(i===0&&t===.5)continue;
    const c=f.at(s,t),y=tr.y+.006,v0=wb.count,r=.85;
-   const rim=(k:number):V3=>{const a=2*Math.PI*k/8,p=f.at(Math.max(0,Math.min(f.length,s+r*Math.cos(a))),t+r*Math.sin(a)/f.width(s));return [p[0],y,p[1]];};
-   for(let k=0;k<8;k++)wb.poly([[c[0],y,c[1]],rim(k+1),rim(k)],undefined,{facing:[0,1,0],color:C(STEPS_COLOURS.paving)});
+   const rim=(k:number):V3=>{const a=2*Math.PI*k/16,p=f.at(Math.max(0,Math.min(f.length,s+r*Math.cos(a))),t+r*Math.sin(a)/f.width(s));return [p[0],y,p[1]];};
+   for(let k=0;k<16;k++)wb.poly([[c[0],y,c[1]],rim(k+1),rim(k)],undefined,{facing:[0,1,0],color:C(STEPS_COLOURS.paving)});
    floorPools.push({v0,v1:wb.count,x:c[0],y,z:c[1]});}}
  // per wall vertex: (s along the strip, depth under the eave), the night's pool coordinates
  const pool=new Float32Array(wb.count*2);
