@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {buildWaverleyScene} from '../src/waverley-scene.ts';
 import {buildWaverleyCityLandmarks} from '../src/waverley-city.ts';
-import {castleWalls} from '../src/waverley-city-monuments.ts';
+import {castleWalls,CASTLE_WALL} from '../src/waverley-city-monuments.ts';
 import {Batch} from '../src/materials.ts';
 import {createWaverleyGlow} from '../src/waverley-night.ts';
 import {lightWaverleyNight} from '../src/station-weather.ts';
@@ -24,8 +24,9 @@ test('a long curtain is plain and buttressed on its outer face; only a short run
  const cliff={heightAt:(_x:number,z:number)=>z>0?-1.2*z:0,rangeUnder:()=>({min:0,max:0,mean:0})};
  const tops=(len:number)=>{const b=new Batch();castleWalls(b,[{curtain:true,line:[[0,0],[len,0]]}],cliff);return b;};
  const long=tops(60),short=tops(15);
- // the wall top stands 4 m over the inner ground: merlons rise 0.8 m over it
- const merlon=(b:Batch)=>{let n=0;for(let i=1;i<b.positions.length;i+=3)if(b.positions[i]>4.5)n++;return n;};
+ // the wall top stands CASTLE_WALL.curtain over the inner ground: merlons rise 0.8 m over it. Re-pinned wave 4: the literal 4.5 assumed
+ // the 4 m curtain; the curtain is now 7 m (R-wv3-a's tall curtains), so the cut is the wall top + 0.5 m, the same margin as before
+ const merlon=(b:Batch)=>{let n=0;for(let i=1;i<b.positions.length;i+=3)if(b.positions[i]>CASTLE_WALL.curtain+.5)n++;return n;};
  assert.equal(merlon(long),0,'no merlons along a 60 m curtain');
  assert.ok(merlon(short)>=40,`a 15 m run keeps its battlements (${merlon(short)} merlon corners)`);
  // buttresses: masonry standing more than 0.5 m proud of the outer face (z = 1), every few metres along the run
