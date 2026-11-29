@@ -714,13 +714,16 @@ totalEmissiveRadiance += (1.0 - uGlobeNight) * bowlGrade * vec3(${WAVERLEY_GLOBE
  *  rungs with a wire grid (`wire`, every `mesh` px each way) over cables seen pale through it, the tint (WAVERLEY_FURNITURE_PAINT.tray)
  *  0x8f979c -> 0xbec4c8; the mean about 197 (first capture: a 228 mean rendered 185-195, as white as the steel), so the tray renders a
  *  light grey mesh band a shade under the white girders. ASSUMED, R-wv1-b3. */
-export const WAVERLEY_TRAY_MAP={rail:222,rung:216,gap:150,wire:226,mesh:6,cables:[188,170,198,162,182,204,168,194,178]} as const;
+/** Pass 3 (w11 platforms p2 score: in wv-footbridge-p11 the tray, x 540-640, y 0-200, a near-uniform off-white strip with no mesh): the
+ *  side rails a dark outer edge (`rail`) and a pale top (`railTop`), the wire grid every `mesh` px pale over darker cables, so mesh and
+ *  edges read at that distance; the mean about the same (193). ASSUMED, R-wv1-b3. */
+export const WAVERLEY_TRAY_MAP={rail:120,railTop:240,rung:236,gap:130,wire:238,mesh:5,cables:[170,150,182,142,164,188,154,176,160]} as const;
 let trayMap:THREE.DataTexture|undefined;
 export function trayTexture():THREE.DataTexture{
  if(trayMap)return trayMap;
  const w=32,h=64,d=new Uint8Array(w*h*4),T=WAVERLEY_TRAY_MAP;
  for(let j=0;j<h;j++)for(let i=0;i<w;i++){
-  const q=4*(j*w+i),c=i-3,v=i<3||i>=w-3?T.rail:j%32<3?T.rung:j%T.mesh===0||c%T.mesh===0?T.wire:c%3===2?T.gap:T.cables[Math.floor(c/3)%T.cables.length];
+  const q=4*(j*w+i),c=i-3,v=i===0||i===w-1?T.rail:i<3||i>=w-3?T.railTop:j%32<3?T.rung:j%T.mesh===0||c%T.mesh===0?T.wire:c%3===2?T.gap:T.cables[Math.floor(c/3)%T.cables.length];
   d[q]=d[q+1]=d[q+2]=v;d[q+3]=255;
  }
  const t=new THREE.DataTexture(d,w,h,THREE.RGBAFormat);t.wrapS=THREE.ClampToEdgeWrapping;t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;

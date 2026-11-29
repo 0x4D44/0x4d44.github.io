@@ -8,7 +8,7 @@ import dataFile from '../src/data/waverley-scene.json' with {type:'json'};
 import {WAVERLEY_FOOTBRIDGE_FOOTPRINTS,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_STATION_ROOF_ID,waverleyStationRoof} from '../src/waverley-station.ts';
 import * as THREE from 'three';
 import {addFlagWear,waverleyStationPlan,waverleyStructureBatches,WAVERLEY_STRUCTURE,WAVERLEY_W8_GUIDE,WAVERLEY_W11_FLAG_WEAR} from '../src/waverley-station-structure.ts';
-import {westCanopyLamps,waverleyWestCanopies,WAVERLEY_W8_CANOPY,WAVERLEY_W11_CANOPY_LAMPS} from '../src/waverley-furniture.ts';
+import {trayTexture,westCanopyLamps,waverleyWestCanopies,WAVERLEY_TRAY_MAP,WAVERLEY_W8_CANOPY,WAVERLEY_W11_CANOPY_LAMPS} from '../src/waverley-furniture.ts';
 import {roundGlobe,WAVERLEY_FOOTBRIDGE} from '../src/waverley-footbridges.ts';
 import {Batch} from '../src/materials.ts';
 
@@ -36,13 +36,15 @@ test('W11 S3: the guidance strip runs past each pedestal on the track side, not 
  assert.ok(passed>=.9*onLine,`the strip runs past ${passed} of ${onLine} pedestals on the track side`);
 });
 
-test('W11 S3: the flags carry broad stains, a fine mottle and odd dark spots in world space, the fine parts faded at distance (R-wv1-b, b2)',()=>{
+test('W11 S3: the flags carry broad stains and a fine mottle in world space, no stamped spots, the fine parts faded at distance (R-wv1-b, b2)',()=>{
  const m=new THREE.MeshLambertMaterial();addFlagWear(m);
  const shader={fragmentShader:THREE.ShaderLib.lambert.fragmentShader,vertexShader:THREE.ShaderLib.lambert.vertexShader,uniforms:{}} as unknown as THREE.WebGLProgramParametersWithUniforms;
  m.onBeforeCompile(shader,{} as THREE.WebGLRenderer);
  const code=shader.fragmentShader.split('// waverley-flag-wear-begin')[1]!.split('// waverley-flag-wear-end')[0]!;
  assert.match(code,/diffuseColor\.rgb \*= /,'it darkens the flags\' colour');assert.match(code,/fwidth\(wp\)/,'faded by pixel size');
  assert.ok(m.customProgramCacheKey().includes('waverley-flag-wear'));
+ // pass 3 (w11 platforms p2 score: identical dark discs read as stamped, not worn): no spots, only the stains and the mottle
+ assert.doesNotMatch(code,/spot/i,'no stamped spots');
  const W=WAVERLEY_W11_FLAG_WEAR;assert.ok(W.stain>=.1&&W.stain<=.25&&W.mottleDepth<=.08,'subtle: a stain at most a quarter darker');
 });
 
@@ -66,4 +68,12 @@ test('W11 S4: the footbridge deck lamps are smooth round globes (R-wv1-d)',()=>{
  assert.ok(WAVERLEY_FOOTBRIDGE.lampSides>=12&&WAVERLEY_FOOTBRIDGE.globeRings.length>=6);
  for(let i=0;i<b.positions.length;i+=3){const d=[b.positions[i]!-1,b.positions[i+1]!-2,b.positions[i+2]!-3],l=Math.hypot(...d);
   assert.ok(Math.abs(l-r)<1e-6,'on the sphere');assert.ok(Math.abs(b.normals[i]!*d[0]!+b.normals[i+1]!*d[1]!+b.normals[i+2]!*d[2]!-l)<1e-6,'its normal radial (smooth)');}
+});
+
+test('W11 S4 pass 3: the tray map reads as mesh with edged rails: a dark outer rail line, pale rail tops, a pale wire grid over darker cables',()=>{
+ const t=trayTexture(),d=t.image.data as Uint8Array,w=t.image.width,T=WAVERLEY_TRAY_MAP,px=(i:number,j:number)=>d[4*(j*w+i)]!;
+ assert.ok(px(1,10)-px(0,10)>=80&&px(w-2,10)-px(w-1,10)>=80,'a dark line along each rail\'s outer edge');
+ // across a mesh row the wires stand at least 50 over the cables between them
+ const row=7,vals=Array.from({length:w-6},(_,k)=>px(k+3,row)),wires=vals.filter(v=>v===T.wire).length,low=Math.min(...vals);
+ assert.ok(wires>=4&&T.wire-low>=50,`${wires} wires, cables down to ${low}`);
 });

@@ -1045,10 +1045,10 @@ export function guideTexture():THREE.DataTexture{
 }
 /** Wave 11 (station baseline 50760dd3, S3 item 1: "all platform views show clean uniform flags; b and b2 show wear and staining"): the
  *  paving's colour darkened in world space by broad soft stains (value noise `broad` m across, the darkest `stain` under the flags' own),
- *  a finer mottle (`mottle` m, +- `mottleDepth`) and the odd small dark spot (gum, oil: one cell in `spotEvery` of `spotCell` m cells,
- *  `spot` deep), the fine parts faded out where a pixel covers more than `fade` m, so at distance only the broad stains show. By day and
+ *  a finer mottle (`mottle` m, +- `mottleDepth`; pass 3, w11 platforms p2 score: the small dark spots read as identical stamped discs,
+ *  so they are gone), the mottle faded out where a pixel covers more than `fade` m, so at distance only the broad stains show. By day and
  *  night alike (a surface's own colour). ASSUMED, R-wv1-b, R-wv1-b2. */
-export const WAVERLEY_W11_FLAG_WEAR={broad:4.5,stain:.24,mottle:1.1,mottleDepth:.05,spotCell:.6,spotEvery:28,spot:.28,fade:[.03,.09] as const} as const;
+export const WAVERLEY_W11_FLAG_WEAR={broad:4.5,stain:.24,mottle:1.1,mottleDepth:.05,fade:[.03,.09] as const} as const;
 export function addFlagWear(material:THREE.MeshLambertMaterial):void{
  const before=material.onBeforeCompile,key=material.customProgramCacheKey(),W=WAVERLEY_W11_FLAG_WEAR,f=(x:number)=>x.toFixed(4);
  material.onBeforeCompile=(shader,renderer)=>{
@@ -1069,12 +1069,7 @@ float flagWearNoise(vec2 p){vec2 i=floor(p),q=fract(p);q=q*q*(3.0-2.0*q);
  float broad = 0.65 * flagWearNoise(wp / ${f(W.broad)}) + 0.35 * flagWearNoise(wp / ${f(W.broad * .37)} + 7.3);
  float stain = smoothstep(0.36, 0.8, broad);
  float mottle = (flagWearNoise(wp / ${f(W.mottle)} + 31.7) - 0.5) * 2.0;
- vec2 cell = floor(wp / ${f(W.spotCell)});
- float spotOn = step(1.0 - ${f(1 / W.spotEvery)}, flagWearHash(cell + 53.1));
- vec2 spotAt = (cell + 0.25 + 0.5 * vec2(flagWearHash(cell + 3.7), flagWearHash(cell + 9.1))) * ${f(W.spotCell)};
- float spotR = ${f(W.spotCell)} * (0.12 + 0.13 * flagWearHash(cell + 1.3));
- float spot = spotOn * (1.0 - smoothstep(spotR * 0.6, spotR, length(wp - spotAt)));
- float wear = ${f(W.stain)} * stain + fine * (${f(W.mottleDepth)} * mottle + ${f(W.spot)} * spot);
+ float wear = ${f(W.stain)} * stain + fine * ${f(W.mottleDepth)} * mottle;
  diffuseColor.rgb *= clamp(1.0 - wear, 0.0, 1.0) * mix(vec3(1.0), vec3(1.0, 0.985, 0.95), stain);
 }
 // waverley-flag-wear-end`);
