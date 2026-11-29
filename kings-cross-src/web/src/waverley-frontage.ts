@@ -10,7 +10,7 @@ import {Batch,material} from './materials.ts';
 import {shell} from './waverley-mesh.ts';
 import {balmoralTime} from './clocks.ts';
 import type {ClockDial} from './clocks.ts';
-import {BALMORAL_COLOURS,BALMORAL_LEVELS,balmoralBody,balmoralFacadeTexture,balmoralTower,balmoralTowerTexture,towerFrame} from './waverley-frontage-balmoral.ts';
+import {BALMORAL_COLOURS,BALMORAL_LEVELS,balmoralBody,balmoralWeathering,balmoralFacadeTexture,balmoralTower,balmoralTowerTexture,towerFrame} from './waverley-frontage-balmoral.ts';
 import {WAVERLEY_BRIDGE_SHADE,WAVERLEY_REAR_COLUMN_NIGHT,bridgeSunAttribute,rearColumnAttribute,northBridge,waverleyBridge,waverleyBridgeDeckRule,waverleyBridgeGarden,waverleyBridgeShade} from './waverley-frontage-bridges.ts';
 import {princesMall} from './waverley-frontage-mall.ts';
 import {waverleySteps,waverleyStepsPlan} from './waverley-frontage-steps.ts';
@@ -95,6 +95,9 @@ export function buildWaverleyFrontage(ground:Pick<Terrain,'heightAt'|'rangeUnder
  const tex=(t:THREE.CanvasTexture|null)=>{if(t)ownedTextures.push(t);return t;};
  const facadeMap=tex(balmoralFacadeTexture()),towerMap=tex(balmoralTowerTexture(2*half[0]));
  const facadeMat=own(new THREE.MeshLambertMaterial({map:facadeMap,color:facadeMap?0xffffff:BALMORAL_COLOURS.stone}));
+ // wave 8 fix (F6): the soot varied per bay, in the day program too (waverley-frontage-balmoral.ts balmoralWeathering)
+ facadeMat.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>'+balmoralWeathering());};
+ facadeMat.customProgramCacheKey=()=>'waverley-balmoral-weathering';
  const towerMat=own(new THREE.MeshLambertMaterial({map:towerMap,color:towerMap?0xffffff:BALMORAL_COLOURS.stone}));
  const dialMat=own((material('concrete') as THREE.MeshLambertMaterial).clone());dialMat.color.setHex(0xeee8d1);
  add(decks,deckMat,'waverley-bridge-decks');

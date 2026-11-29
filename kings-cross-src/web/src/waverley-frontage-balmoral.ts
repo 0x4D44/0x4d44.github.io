@@ -101,6 +101,41 @@ const STONE=`#${BALMORAL_COLOURS.stone.toString(16).padStart(6,'0')}`,LIGHT='#dc
 /** The frozen wv-waverley-bridge-mound eye (MEASURED fit to R-wv2-b, tools/tests/frozen-waverley-cameras.json) and the roofline rule
  *  under the tower from it (balmoralBody): ASSUMED, read off R-wv2-b. The radius is the tower's half-diagonal (8.5 m) plus a metre. */
 export const MOUND_EYE=[-296.39,8.62,122.87] as const,MOUND_TOWER_RADIUS=9.5,MOUND_SHAFT_CLEAR=.6;
+/**
+ * Wave 8 fix (F6, the wave-8 LAND score: the weathering in the one-bay facade tile read as evenly spaced vertical stripes, corduroy): soot
+ * drawn in the facade's day shader, varied per bay by a hash of the bay index (floor of the facade u, which runs on round the building),
+ * so no 4.2 m repeat: under each projecting course, sill line and the cornice a film and up to two streaks at hashed places, widths,
+ * lengths and weights, fading downward; the pale dressings (bright texels) take little of it; and a +/-5% tone per bay (ASSUMED weights,
+ * R-wv2-a2, R-wv2-b). Heights are the texture's: v = (h + below) / (below + cornice).
+ */
+export function balmoralWeathering():string{
+ const L=BALMORAL_LEVELS,f=(v:number)=>v.toFixed(3);
+ return `
+#ifdef USE_MAP
+// balmoral-weathering-begin
+{
+ float wBay = floor(vMapUv.x), wU = fract(vMapUv.x), wH = vMapUv.y*${f(L.below+L.cornice)}-${f(L.below)};
+ float wSoot = 0.0;
+ const float wBands[6] = float[6](4.3,8.2,12.0,15.6,19.2,23.6);
+ for (int i = 0; i < 6; i++) {
+  float d = wBands[i]-wH;
+  if (d < 0.0 || d > 4.5) continue;
+  float fi = float(i);
+  wSoot = max(wSoot,(0.05+0.13*fract(sin(wBay*12.99+fi*78.23)*43758.55))*exp(-d/0.8));
+  for (int k = 0; k < 2; k++) {
+   float s = wBay*3.71+fi*11.3+float(k)*5.17;
+   float on = step(0.35,fract(sin(s*1.3)*24634.6));
+   float x = fract(sin(s*2.1)*35172.9), w = (0.06+0.18*fract(sin(s*2.9)*19387.3))/${f(L.bay)}, len = 0.8+3.2*fract(sin(s*3.7)*28471.1);
+   float a = (0.10+0.22*fract(sin(s*4.3)*41723.5))*on;
+   wSoot = max(wSoot,a*(1.0-smoothstep(0.4*w,w,abs(wU-x)))*clamp(1.0-d/len,0.0,1.0));
+  }
+ }
+ float wPale = smoothstep(0.45,0.7,dot(sampledDiffuseColor.rgb,vec3(0.2126,0.7152,0.0722)));
+ diffuseColor.rgb *= (1.0-wSoot*(1.0-0.75*wPale))*(0.95+0.1*fract(sin(wBay*91.7)*15731.7));
+}
+// balmoral-weathering-end
+#endif`;
+}
 /** One window bay of the hotel facade, `bay` m wide, from P-below to P+cornice: storeys and window sizes ASSUMED from R-wv2-a2 and R-wv2-b. */
 export function balmoralFacadeTexture():THREE.CanvasTexture|null{
  const L=BALMORAL_LEVELS,W=192,H=2048,span=L.below+L.cornice,ky=H/span,kx=W/L.bay,Y=(m:number)=>H-(m+L.below)*ky;
@@ -141,14 +176,10 @@ export function balmoralFacadeTexture():THREE.CanvasTexture|null{
   for(const y0 of [8.2,12.0,15.6,19.2]){const w=g.createLinearGradient(0,Y(y0),0,Y(y0-1.8));w.addColorStop(0,SOOT+'.26)');w.addColorStop(1,SOOT+'0)');g.fillStyle=w;g.fillRect(0,Y(y0),W,Y(y0-1.8)-Y(y0));}
   // soot under the main cornice, fading over two metres
   const soot=g.createLinearGradient(0,Y(23.6),0,Y(21.4));soot.addColorStop(0,'rgba(40,34,28,.4)');soot.addColorStop(1,'rgba(40,34,28,0)');g.fillStyle=soot;g.fillRect(0,Y(23.6),W,Y(21.4)-Y(23.6));
-  // wave 8 (F6, R-wv2-a2, R-wv2-b: the stone soot-streaked, not a clean tone): rain-washed streaks run down from under each projecting band
-  // and the cornice, narrow and of uneven length and weight, at fixed pseudo-random places in the pier between the windows and beside
-  // them (never a full-height stripe at the bay edge: wave 7 found those read as dark piers); and a grey film over the upper storeys,
-  // heaviest under the cornice, so the dressings stand pale against a darker, sooted walling (ASSUMED weights and lengths)
-  {let k=11;const r=()=>{k=(k*48271)%2147483647;return k/2147483647;};
-   for(const y0 of [23.6,19.2,15.6,12.0,8.2])for(let i=0;i<5;i++){const x=[.15,.55,3.3,3.75,4.0][i]!+(r()-.5)*.25,w=.08+.16*r(),len=1.2+2.6*r(),a=.16+.2*r();
-    const st=g.createLinearGradient(0,Y(y0),0,Y(y0-len));st.addColorStop(0,SOOT+a.toFixed(2)+')');st.addColorStop(1,SOOT+'0)');g.fillStyle=st;g.fillRect(x*kx,Y(y0),w*kx,Y(y0-len)-Y(y0));}
-   const film=g.createLinearGradient(0,Y(23.6),0,Y(9));film.addColorStop(0,'rgba(62,54,44,.22)');film.addColorStop(1,'rgba(62,54,44,0)');g.fillStyle=film;g.fillRect(0,Y(23.6),W,Y(9)-Y(23.6));}
+  // wave 8 (F6, R-wv2-a2, R-wv2-b): a grey film over the upper storeys, heaviest under the cornice, so the dressings stand pale against a
+  // darker walling (ASSUMED weight). Fix (wave-8 LAND score: streaks drawn here repeated every 4.2 m bay and read as corduroy): the soot
+  // streaks are no longer in this one-bay tile; balmoralWeathering varies them per bay in the facade's shader
+  {const film=g.createLinearGradient(0,Y(23.6),0,Y(9));film.addColorStop(0,'rgba(62,54,44,.22)');film.addColorStop(1,'rgba(62,54,44,0)');g.fillStyle=film;g.fillRect(0,Y(23.6),W,Y(9)-Y(23.6));}
   // below the street, on the station side: plain storeys of 3.6 m
   for(let m=-L.below+1;m<-1;m+=3.6)win(L.bay/2,m,1.3,2.0);
   win(L.bay/2,.6,2.4,3.7,true);// ground floor: tall round-headed openings (R-wv2-a2)
@@ -170,7 +201,10 @@ export function balmoralTowerTexture(faceWidth:number):THREE.CanvasTexture|null{
  const T=BALMORAL_LEVELS.tower,W=256,H=1024,ky=H/T.stage,kx=W/faceWidth,Y=(m:number)=>H-m*ky;
  return ashlarCanvas(W,H,g=>{
   g.fillStyle=STONE;g.fillRect(0,0,W,H);
-  for(let m=0;m<T.stage;m+=.5){g.fillStyle='rgba(70,52,34,.14)';g.fillRect(0,Y(m),W,1);
+  // wave 8 fix (LAND score: the shaft read a warmer tan than the body): the body's grey film over it and the body's faint grey joints
+  // (were warm brown), so the shaft is the same weathered stone (ASSUMED weights, the body's)
+  g.fillStyle='rgba(62,54,44,.14)';g.fillRect(0,0,W,H);
+  for(let m=0;m<T.stage;m+=.5){g.fillStyle='rgba(58,48,38,.1)';g.fillRect(0,Y(m),W,1);
    const q=(Math.round(m*2)%2)?.9:.55;g.fillStyle=LIGHT;g.fillRect(0,Y(m+.5)+1,q*kx,.5*ky-2);g.fillRect(W-q*kx,Y(m+.5)+1,q*kx,.5*ky-2);}// quoins
   const pair=(y0:number,h:number)=>{for(const cx of [faceWidth/2-1.15,faceWidth/2+1.15]){const w=1.3,x=cx*kx-w*kx/2,top=Y(y0+h),bottom=Y(y0);
    g.fillStyle=FRAME;g.fillRect(x-.2*kx,top-.2*ky,w*kx+.4*kx,bottom-top+.4*ky);g.fillStyle=GLASS;g.beginPath();g.moveTo(x,bottom);g.lineTo(x,top+w*kx/2);g.arc(x+w*kx/2,top+w*kx/2,w*kx/2,Math.PI,0);g.lineTo(x+w*kx,bottom);g.fill();}};
