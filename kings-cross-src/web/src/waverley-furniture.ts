@@ -742,13 +742,13 @@ export function waverleyWestCanopies(plan:Pick<WaverleyStationPlan,'frames'|'ram
  *  every `every` m along both eaves `inset` m in, and on along the canopy's line past its west end to the platform's end, every
  *  `endEvery` m. They pool on the paving as the pendant clusters do (lightClusterPools, WAVERLEY_CLUSTER_POOL): heads only, no light, no
  *  draw. Every head stands on a platform. ASSUMED spacing. */
-export const WAVERLEY_W9_CANOPY_LAMPS={every:4,inset:.35,endEvery:6,endReach:40} as const;
+export const WAVERLEY_W9_CANOPY_LAMPS={every:4,inset:.35,endEvery:6,endReach:90} as const;
 export function westCanopyLampHeads(canopies:readonly WaverleyCanopy[],plan:Pick<WaverleyStationPlan,'frames'>):Pt[]{
  const L9=WAVERLEY_W9_CANOPY_LAMPS,out:Pt[]=[],on=(p:Pt):boolean=>plan.frames.some(f=>inRing(p,f.pts));
  for(const {a,b,halfWidth:h}of canopies){
   const L=Math.hypot(b[0]-a[0],b[1]-a[1]),u:Pt=[(b[0]-a[0])/L,(b[1]-a[1])/L],n:Pt=[-u[1],u[0]],at=(s:number,t:number):Pt=>[a[0]+u[0]*s+n[0]*t,a[1]+u[1]*s+n[1]*t];
   for(let s=L9.every/2;s<L;s+=L9.every)for(const t of [-(h-L9.inset),h-L9.inset])out.push(at(s,t));
-  for(let s=-L9.endEvery;s>=-L9.endReach;s-=L9.endEvery){const p=at(s,0);if(!on(p))break;out.push(p);}
+  for(let s=-L9.endEvery;s>=-L9.endReach;s-=L9.endEvery)out.push(at(s,0));// filtered to the platforms below, as the island curves away
  }
  return out.filter(on);
 }

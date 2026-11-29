@@ -79,7 +79,7 @@ export const WAVERLEY_HALL={
  *  night globe test's red (0.75 linear) all the same. ASSUMED shades. Window panes are glass (the atlas's third cell), pale with daylight. */
 export const WAVERLEY_HALL_PAINT={
  floor:0x7a7369,wall:0x523a28,wallPanel:0x5f4430,dado:0x33241a,pilaster:0x5b402b,capital:0x8a6a45,entablature:0x3d2b1e,frieze:0x5c4430,beam:0x45301f,
- ceiling:0x5e4431,coffer:0x705238,frame:0x8a7050,opening:0x16110d,iron:0x2f2a26,drumFrieze:0xa9cdc6,gilt:0xcdb36a,giltShade:0x76602c,giltLight:0xdcc88a,panel:0x7a5a3e,
+ ceiling:0x5e4431,coffer:0x705238,frame:0x8a7050,opening:0x16110d,iron:0x2f2a26,drumFrieze:0xa9cdc6,gilt:0xdcc27a,giltShade:0x7a6430,giltLight:0xdec98a,panel:0x7a5a3e,
  pendant:0xf0e2bd,flute:0x3f2c1d,curb:0x7b7e80,bar:0x5c6166,well:0xb9b2a3,rib:0x8f897d,
 } as const;
 /** The hall's frame: origin at its south-west corner, `u` along the long axis (s), `n` square to it (t), and the room's extents. */
@@ -140,7 +140,7 @@ export function bookingHallFriezeParts():BookingHallFriezePart[]{
   put('headLight')([[c+.01,.84],[c+.034,.875],[c+.01,.91],[c-.014,.875]]);
   // The ribbon: from the inner hand up in folds to a bow, and its tail fluttering down towards the panel's middle.
   const k=-s,rib:[number,number][]=([[0,.67],[.024,.75],[.018,.83],[.042,.91],[.08,.98],[.12,1.02],[.15,.985],[.142,.915],[.168,.86]] as const).map(([d,o]):[number,number]=>[c-s*.09+k*d,o]);
-  band('ribbon',rib,i=>i%2?.009:.014);
+  band('ribbon',rib,i=>i%2?.007:.011);
   const [bx,by]=rib[5]!;put('ribbon')([[bx,by],[bx-.04,by+.03],[bx-.036,by-.018]]);put('ribbon')([[bx,by],[bx+.04,by+.03],[bx+.036,by-.018]]);
  }
  // The garland: fourteen segments, its lower edge swelling over each fruit (bookingHallSwag).
@@ -522,7 +522,7 @@ export function bookingHallGlassTexture():THREE.CanvasTexture|null{
 export const BOOKING_HALL_FRIEZE_WHITE_UV:[number,number]=[.5,.25];
 /** Wave 9 (station baseline 06b3b692, S5 item 1: still flat at native size): the modelling's shade `rim` 0.86 -> about 0.45 linear and
  *  `mid` a step down, so each figure turns from a lit face to a shaded edge (c2), and the cast shadow 0.26 -> 0.4. ASSUMED. */
-export const WAVERLEY_W8_FRIEZE={size:1024,rim:'#b3a796',lit:'#ffffff',mid:'#ece7df',cast:.4,castBlur:7,cornice:.8,leaf:'#a59d90',fruitRim:'#968e80'} as const;
+export const WAVERLEY_W8_FRIEZE={size:1024,rim:'#b8ac9a',lit:'#ffffff',mid:'#f8f5ef',cast:.4,castBlur:7,cornice:.8,leaf:'#a59d90',fruitRim:'#968e80'} as const;
 let friezeMap:THREE.CanvasTexture|null|undefined;
 export function bookingHallFriezeTexture():THREE.CanvasTexture|null{
  if(friezeMap!==undefined)return friezeMap;friezeMap=null;
