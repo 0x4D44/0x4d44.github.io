@@ -45,8 +45,9 @@ test('the crags’ jointed-rock map: mean 1, vertical joints across every row, l
  // joints: along a row, dips under 0.8 of the row's median, counted as runs; every 24 m row crosses at least five
  const dips=(vals:number[])=>{const med=[...vals].sort((a,b)=>a-b)[vals.length>>1];let runs=0,inside=false;for(const v of vals){const d=v<.8*med;if(d&&!inside)runs++;inside=d;}return runs;};
  for(let j=0;j<n;j+=37){const row=Array.from({length:n},(_,i)=>luma(at(i,j)));assert.ok(dips(row)>=5,`row ${j}: ${dips(row)} joints`);}
- // ledges: up a column, at least three lit lips over shadows per tile
- for(let i=5;i<n;i+=41){const col=Array.from({length:n},(_,j)=>luma(at(i,j)));let steps=0;for(let j=1;j<n;j++)if(col[j]>col[j-1]*1.5)steps++;assert.ok(steps>=3,`column ${i}: ${steps} ledges`);}
+ // ledges: up a column, at least three lit lips over shadows per tile (a step of 1.3: the soft lips, 1.08 over a .7 shadow; at 1.5 the
+ // count leaned on the tufts' edges, which are now near the rock's tone)
+ for(let i=5;i<n;i+=41){const col=Array.from({length:n},(_,j)=>luma(at(i,j)));let steps=0;for(let j=1;j<n;j++)if(col[j]>col[j-1]*1.3)steps++;assert.ok(steps>=3,`column ${i}: ${steps} ledges`);}
  // scrub tufts: green texels, a few per cent of the tile, not a wash
  let green=0;for(let k=0;k<n*n;k++){const [r,g,b]=at(k%n,Math.floor(k/n));if(g>r*1.15&&g>b*1.15)green++;}
  assert.ok(green>.01*n*n&&green<.12*n*n,`tufts on ${(green/n/n*100).toFixed(1)}% of the tile`);

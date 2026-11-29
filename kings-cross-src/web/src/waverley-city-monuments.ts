@@ -140,10 +140,11 @@ export const CASTLE_CRAG={box:[-760,-520,270,448],edgeDrop:4,height:24,jitter:8,
  *  `ledge` m, each tilted up to `tilt` m across the column, a lit lip `lip` m tall at `lipLight` over a shadow `shadow` m deep at
  *  `shadowDark`, the block shading down `grade` to its foot; a mottle of +-`mottle` over `mottleCell` m cells; scrub tufts (`tuftRGB`,
  *  `tuftR` m across, flattened `tuftFlat`) on `tuft` of the lips (first capture: lips at 1.18 and shadows at .6 read as masonry courses
- *  under the floodlight, so the joints lead and the ledges are softer and sparser). The map is normalised to a mean of 1, so the rock keeps its judged
+ *  under the floodlight, so the joints lead and the ledges are softer and sparser; the second, the tufts read as green dashes at
+ *  native size at night, so they are round, fewer and nearer the rock's tone). The map is normalised to a mean of 1, so the rock keeps its judged
  *  tone. Linear multipliers. ASSUMED, after R-wv3-a. */
 export const CRAG_JOINTS={size:24,px:256,col:[1.4,4.6],joint:.5,jointDark:[.5,.8],wander:.5,block:.16,ledge:[3,8],tilt:1.1,lip:.3,lipLight:1.08,
- shadow:.7,shadowDark:.7,grade:.12,mottle:.12,mottleCell:3,tuft:.35,tuftR:[1,2.2],tuftFlat:1.3,tuftRGB:[.46,.6,.33]} as const;
+ shadow:.7,shadowDark:.7,grade:.12,mottle:.12,mottleCell:3,tuft:.25,tuftR:[1,2.2],tuftFlat:1,tuftRGB:[.55,.66,.48]} as const;
 let cragMap:THREE.DataTexture|undefined;
 /** The texels of CRAG_JOINTS's tile (RGB, row 0 at v 0), mean 1 over the tile; exported for its test. */
 export function cragJointTexels():Float32Array{
