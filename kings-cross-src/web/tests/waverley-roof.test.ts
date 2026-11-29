@@ -209,8 +209,8 @@ test('Waverley roof wave 6 (S1): thin bright ridges over a dark flashing, a thir
  // From the ridge line: the bright capping to 0.12 m, then a flashing at most a fifth of the walkway's mean tone x 2 (dark, ~60-80 sRGB by day).
  const cap=f.filter(q=>near(q.x)<.12),flash=f.filter(q=>near(q.x)>.12&&near(q.x)<.6);
  assert.ok(cap.length>0&&cap.every(q=>q.c===T.ridge[0]),'a thin bright capping on every ridge');
- assert.ok(flash.length>0&&flash.every(q=>q.c<=.08),`a dark flashing beside it: ${[...new Set(flash.map(q=>q.c))]}`);
- assert.ok(T.ridge[0]>10*Math.max(...flash.map(q=>q.c)),'the capping reads as a line against its flashing');
+ assert.ok(flash.length>0&&flash.every(q=>q.c<=.1)&&new Set(flash.map(q=>q.c)).size>=2,`a dark flashing beside it: ${[...new Set(flash.map(q=>q.c))]}`);
+ assert.ok(T.ridge[0]>7*Math.max(...flash.map(q=>q.c)),'the capping reads as a line against its flashing');
  // Both furrows' east-facing slopes [42, 48] and [54, 60] are sheeted whole, between the gutter and ridge flashings.
  for(const [a,b]of [[42,48],[54,60]]){const cov=f.filter(q=>q.x>a&&q.x<b).reduce((s,q)=>s+q.area,0);assert.ok(Math.abs(cov-6*24)<1e-6,`slope [${a}, ${b}] sheeted: ${cov} m2`);}
  assert.ok(L.solidSlopes.includes(60)&&L.solidSlopes.includes(84)&&L.solidSlopes.includes(48));
@@ -238,13 +238,15 @@ test('Waverley roof wave 6 (S1): the transoms glint along their length, filtered
   const vars:Record<string,unknown>={viewMatrix:new Mat(4,I),sunDir:sun,sunColor:[1,1,1],normal:n,vViewPosition:eye,vMapUv:[x/2.4,0],indirectDiffuse:[0,0,0],WAVERLEY_SHEEN_DAY:day};
   try{code({vars:vars as never});return (vars.indirectDiffuse as number[])[0]!;}finally{DERIVATIVES.width=.002;}};
  const south=[.991,.116,.076],north=[.707,.083,.702],u=1.2/T.spacing;
- // Near (a pixel a sixtieth of a bar spacing): on a transom it lights, on the pane between it does not.
- const on=run(12+.5*T.width,south),off=run(12+.6,south);
- assert.ok(on>.25,`a bright line on the transom: ${on}`);assert.equal(off,0,'no glint on the glass between');
+ // At S1's nearest rows (a pixel ~a twentieth of a bar spacing): on a transom it lights, on the pane between it does not.
+ const mid=.05,on=run(12+.5*T.width,south,1,mid),off=run(12+.6,south,1,mid);
+ assert.ok(on>.1,`a bright line on the transom: ${on}`);assert.equal(off,0,'no glint on the glass between');
+ // Pass 3: never more than `cap` x the sun, and much softer where the slope is close (a pixel a hundred-and-twentieth of a spacing).
+ assert.ok(on<=T.cap+1e-9&&run(12+.5*T.width,south,1,.005)<.5*on,`near ${run(12+.5*T.width,south,1,.005)} against ${on}`);
  // The secondary transom at half the 2.4 m tile glints too (a line every spacing m).
- assert.ok(run(13.2+.5*T.width,south)>.25&&Math.abs(u-1)<1e-9);
+ assert.ok(run(13.2+.5*T.width,south,1,mid)>.1&&Math.abs(u-1)<1e-9);
  // Along the ridges the half vector turns toward the bar's axis on the north side: the lines fade there.
- assert.ok(run(12+.5*T.width,north)<.25*on,`fades to the north: ${run(12+.5*T.width,north)} against ${on}`);
+ assert.ok(run(12+.5*T.width,north,1,mid)<.25*on,`fades to the north: ${run(12+.5*T.width,north,1,mid)} against ${on}`);
  // Far (a pixel spans several spacings): the bars' share of the pixel, a faint even sheen, not full-strength speckle.
  const far=[12.1,12.7,13.3,14].map(x=>run(x,south,1,5));
  assert.ok(far.every(v=>Math.abs(v-far[0]!)<1e-6&&v<.1*on&&v>0),`far: ${far}`);

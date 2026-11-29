@@ -74,7 +74,11 @@ export const WAVERLEY_ROOF_LOOK:RidgeRoofLook={ridgeStrips:WAVERLEY_ROOF_RIDGE_S
  *  wider dark walkway. Sheeted slopes: a third one at 60, so wv-roof-from-north-bridge shows two whole solid slopes between glazed rows, and
  *  their seams kept close to the sheet's tone, so the sheet reads smooth against the pane grid (R-wv1-a: a pale plain slope with fine ribs;
  *  the wave 4 seams at 0.72/0.1 read as one more grid). ASSUMED widths, tones and slopes; no published figure. */
-export const WAVERLEY_STATION_ROOF_LOOK:RidgeRoofLook={ridgeStrips:[[0,.12,WAVERLEY_ROOF_TONES.ridge],[.12,.6,grey(.07)]],solidSlopes:[84,60,48],seams:{...WAVERLEY_ROOF_SEAMS,light:.48,dark:.24}};
+/** Wave 6 pass 3 (w6 roof score, defect 1: from wv-waverley-bridge-east the near ridge's dark strip read as a flat untextured slab): the
+ *  dark strip as a grating of eight 0.06 m slats along the ridge, alternately 0.05 and 0.095 (mean 0.0725, the pass 2 tone), as
+ *  R-wv1-a's dark strips show fine longitudinal lines. ASSUMED slat width and tones. */
+const WAVERLEY_RIDGE_GRATING:[number,number,Rgb][]=Array.from({length:8},(_,i):[number,number,Rgb]=>[.12+i*.06,.18+i*.06,grey(i%2?.095:.05)]);
+export const WAVERLEY_STATION_ROOF_LOOK:RidgeRoofLook={ridgeStrips:[[0,.12,WAVERLEY_ROOF_TONES.ridge],...WAVERLEY_RIDGE_GRATING],solidSlopes:[84,60,48],seams:{...WAVERLEY_ROOF_SEAMS,light:.48,dark:.24}};
 export const WAVERLEY_ROOF_RAILS={inset:.1,height:1.1,post:9,bar:.05,rib:1.2,ribWidth:.06,ribOut:.03,ribBottom:7.9} as const;
 /** Wave 5, S1 (w4 roof score, "what blocks 9" item 5): the roof's access gantries (R-wv1-a: a railed walkway climbing over the ridges in
  *  the middle of the roof). Each runs east-west across the ridges at plan z `lines[i][0]`, from x `lines[i][1]` to `lines[i][2]`, wherever
@@ -314,7 +318,10 @@ export const WAVERLEY_ROOF_GLARE={power:400,gain:.9,core:900,coreGain:3} as cons
  *  ASSUMED cap width, power and gain (no published section); the 1.2 m spacing is the texture's (waverley-station-textures.ts). */
 /** The cassette texture's tile along u (m): vMapUv.x is plan x over it. */
 const WAVERLEY_TRANSOM_TILE=WAVERLEY_STATION_TEXTURES.cassettes.tile[0];
-export const WAVERLEY_ROOF_TRANSOM_GLINT={width:.05,spacing:1.2,power:6,gain:.6} as const;
+// Pass 3 (w6 roof score, defect 2: from wv-north-bridge-west the near slopes' lines read as stencilled pure white): the glint is capped
+// at `cap` x the sun (S1's lines, ~0.15, are under it), and faded to `nearFloor` of itself where a pixel spans less than `nearFade` of a
+// bar spacing (closer than S1's nearest row, ~0.05), so the near lines are a soft sheen. ASSUMED values, set against those two views.
+export const WAVERLEY_ROOF_TRANSOM_GLINT={width:.05,spacing:1.2,power:6,gain:.6,cap:.18,nearFade:[.008,.04],nearFloor:.3} as const;
 /** Add the sky sheen to the top cassettes' Lambert program, after the lights (and the roof shade) are summed. */
 export function addRoofSheen(material:THREE.MeshLambertMaterial):void{
  const before=material.onBeforeCompile,key=material.customProgramCacheKey(),S=WAVERLEY_ROOF_SHEEN,G=WAVERLEY_ROOF_GLARE,T=WAVERLEY_ROOF_TRANSOM_GLINT;
@@ -360,7 +367,9 @@ export function addRoofSheen(material:THREE.MeshLambertMaterial):void{
   float transomA = transomU-0.5*transomW;
   float transomZ = transomU+0.5*transomW;
   float transomCover = ((floor(transomZ)*transomB+min(fract(transomZ),transomB))-(floor(transomA)*transomB+min(fract(transomA),transomB)))/transomW;
-  reflectedLight.indirectDiffuse += directionalLights[0].color*transomSpec*transomCover*${T.gain.toFixed(3)}*(WAVERLEY_SHEEN_DAY);
+  float transomNear = mix(${T.nearFloor.toFixed(3)},1.0,smoothstep(${T.nearFade[0].toFixed(4)},${T.nearFade[1].toFixed(4)},transomW));
+  float transomGlint = min(transomSpec*transomCover*${T.gain.toFixed(3)},${T.cap.toFixed(3)})*transomNear;
+  reflectedLight.indirectDiffuse += directionalLights[0].color*transomGlint*(WAVERLEY_SHEEN_DAY);
 }
 #endif
 // waverley-roof-transom-end`);
