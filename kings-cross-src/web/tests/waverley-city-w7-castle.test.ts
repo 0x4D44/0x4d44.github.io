@@ -65,3 +65,11 @@ test('after dark the crag scrub takes the Castle wash, so it is not a black blot
   assert.ok(sh.fragmentShader.includes('// castle-wash-begin'),'the scrub carries the castle wash');
  }finally{glow.dispose();undo();local.dispose();}
 });
+
+test('pass 2: the ground cover’s steep faces in the Castle box wear the crag map on a vertical projection, not the smeared top-down paint',()=>{
+ const m=mesh('waverley-ground-cover');assert.ok(m,'the ground cover');
+ const sh={vertexShader:THREE.ShaderLib.lambert.vertexShader,fragmentShader:THREE.ShaderLib.lambert.fragmentShader,uniforms:{} as Record<string,THREE.IUniform>};
+ m.material.onBeforeCompile(sh as never,undefined as never);
+ assert.ok(sh.fragmentShader.includes('// castle-rock-face-begin')&&sh.fragmentShader.includes('vCastleRockW.zy'),'the rock-face projection');
+ assert.equal((sh.uniforms.castleRockMap?.value as THREE.Texture|undefined)?.name,'waverley-crag-joints');
+});
