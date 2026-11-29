@@ -57,7 +57,7 @@ export function gardenCrownGeometry(lobes=3):THREE.BufferGeometry{
 /** Fix (blind scorer, pass 3: the castle view's poplar read as one pointed, saturated kite, a giant leaf): the taper only to `top` 0.6, the
  *  crown above `head` of its unit height squashed by `blunt` (the tip to 0.78, its ring nearly level with it: a round head, no point), and a tall crown's leaf colour
  *  `desat` of the way to its own grey, as saturated as the round crowns beside it. ASSUMED. */
-export const TAPER={aspect:1.8,top:.6,from:-.35,head:.7,blunt:.75,desat:.35} as const;
+export const TAPER={aspect:1.8,top:.6,from:-.35,head:.55,blunt:.9,desat:.35} as const;
 /** Leaf colours (sRGB) and how often each is drawn: fresh lime-green in sun, mid green, the dark of holly, yew and conifers, olive,
  *  a cooler blue-green, and the odd copper beech. ASSUMED. W3 C3: the copper beech was a saturated rust-red that pulled the eye (the
  *  panorama's foreground crown): now one tree in fifty, a deep dull purple-brown. W4 C3 (the panorama's foreground copper crown, x 935-1095,
