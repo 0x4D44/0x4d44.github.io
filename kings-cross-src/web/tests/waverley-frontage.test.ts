@@ -5,7 +5,7 @@ import {readFileSync} from 'node:fs';
 import {gzipSync} from 'node:zlib';
 import {buildWaverleyFrontage,WAVERLEY_FRONTAGE_HEIGHTS,WAVERLEY_FRONTAGE_SOURCES,WAVERLEY_FRONTAGE_OMIT_IDS} from '../src/waverley-frontage.ts';
 import {BALMORAL_LEVELS,towerFrame} from '../src/waverley-frontage-balmoral.ts';
-import {BRIDGE_COLOURS,NORTH_ARCADE,NORTH_BRIDGE,NORTH_PIER,WAVERLEY_BRIDGE,WAVERLEY_BRIDGE_COLUMN,WAVERLEY_BRIDGE_SHADE,bridgeFrame} from '../src/waverley-frontage-bridges.ts';
+import {BRIDGE_COLOURS,NORTH_ARCADE,NORTH_BRIDGE,NORTH_IRONWORK,NORTH_PIER,WAVERLEY_BRIDGE,WAVERLEY_BRIDGE_COLUMN,WAVERLEY_BRIDGE_SHADE,bridgeFrame} from '../src/waverley-frontage-bridges.ts';
 import {rgb} from '../src/materials.ts';
 import {MALL_ROOF} from '../src/waverley-frontage-mall.ts';
 import {STEPS_COLOURS} from '../src/waverley-frontage-steps.ts';
@@ -554,8 +554,8 @@ test('wave 3 (F3, F6, R-wv1-a): shadowed inner girders and soffits, rusticated p
   assert.ok(levels.size>=(top-pier.bottom)/.64,`pier ${k}: ${levels.size} distinct levels over ${(top-pier.bottom).toFixed(1)} m, not coursed`);
   for(const c of pier.caps){
    // wave 7 re-pin (F3, frontage baseline 8965d8d0, two waves running: the pier tops rose as square posts over the parapet; R-wv1-a shows
-   // them stopping at about parapet height under a modest cap): the crown 0.05-0.45 m over the parapet (was 0.8-1.2), the same 0.4 m band
-   const proud=c.crown-c.deck-NORTH_BRIDGE.parapet;assert.ok(proud>.05&&proud<.45,`pier ${k} capped ${proud.toFixed(2)} m over its parapet`);
+   // them stopping at about parapet height under a modest cap): the crown 0.02-0.42 m over the parapet (was 0.8-1.2), the same 0.4 m band
+   const proud=c.crown-c.deck-NORTH_BRIDGE.parapet;assert.ok(proud>.02&&proud<.42,`pier ${k} capped ${proud.toFixed(2)} m over its parapet`);
    if(c.spring-.5>pier.bottom)assert.ok(ys.some(y=>Math.abs(y-c.spring)<1e-4),`pier ${k}: a capital at the springing, ${c.spring.toFixed(2)} m`);
   }
  }
@@ -796,7 +796,7 @@ test('wave 7 (F3, R-wv1-a): the piers stop at about parapet height under a modes
  assert.ok(rgb(NORTH_PIER.jointColour).every((v,k)=>v<Math.min(...NORTH_PIER.stone.map(h=>rgb(h)[k]))),'the joints darker than every course');
  const a=f.at(f.length/2,0),c=f.at(f.length/2,1),across=[c[0]-a[0],c[1]-a[1]].map(v=>v/Math.hypot(c[0]-a[0],c[1]-a[1]));
  for(const [k,pier] of (nb.piers as {bottom:number;vertices:readonly [number,number];caps:{deck:number;crown:number}[]}[]).entries()){
-  for(const cp of pier.caps)assert.ok(cp.crown-cp.deck-NORTH_BRIDGE.parapet<.45,`pier ${k}: crown ${(cp.crown-cp.deck-NORTH_BRIDGE.parapet).toFixed(2)} m over the parapet`);
+  for(const cp of pier.caps)assert.ok(cp.crown-cp.deck-NORTH_BRIDGE.parapet<.2,`pier ${k}: crown ${(cp.crown-cp.deck-NORTH_BRIDGE.parapet).toFixed(2)} m over the parapet`);
   // on each outward face: a bed joint under every course but the first, and perpends (vertical joint faces taller than wide)
   let beds=0,perps=0,inward=0;const levels=new Set<string>();
   for(let i=pier.vertices[0];i<pier.vertices[1];i+=4){if(key(i)!==joint)continue;
@@ -824,29 +824,35 @@ test('wave 7 (F4, R-wv2-b): a stiffener rhythm on Waverley Bridge\'s girder face
   assert.ok(best<.4,`a stiffener ${best.toFixed(2)} m off its pilaster line`);}
 });
 
-test('wave 7 (F4, R-wv2-b): a second veil just behind each support line\'s front column, so only that column reads and the rest sit near black',()=>{
- const wb=frontageOf().waverleyBridge,f=wb.frame,S=WAVERLEY_BRIDGE_SHADE,shade=wb.shade as {inner:{a:Pt;c:Pt;top:[number,number];bottom:[number,number]}[];panels:unknown[]};
- assert.ok(shade.inner.length>=20&&S.inner>S.inset,`${shade.inner.length} inner panels`);
+test('wave 7 (F4, R-wv2-b): one veil in deep shade, not black; each support line reads as its one slim dark front column, the ones behind it receding',()=>{
+ const wb=frontageOf().waverleyBridge,f=wb.frame,S=WAVERLEY_BRIDGE_SHADE;
+ // pass 3 (lead, on the p1 score): no second veil; the under-deck in deep shade, so the platforms beyond read through it
+ assert.ok(S.opacity<=.75&&!('inner' in (wb.shade as object)),'one veil, lighter than wave 6');
  const west=[...f.west] as Pt[],from=(x:number,z:number)=>Math.min(...west.slice(1).map((q,i)=>segDist(x,z,west[i]!,q)));
- for(const q of shade.inner)for(const pt of [q.a,q.c])assert.ok(Math.abs(from(pt[0],pt[1])-S.inner)<.08,`inner panel ${from(pt[0],pt[1]).toFixed(2)} m in`);
- // no column straddles it; on every support line the front column stands wholly in front of it and the next wholly behind
- const cols=wb.columns as {x:number;z:number}[],R=WAVERLEY_BRIDGE_COLUMN.reach;
- for(const c of cols)assert.ok(Math.abs(from(c.x,c.z)-S.inner)>=R,`a column ${from(c.x,c.z).toFixed(2)} m in straddles the inner veil`);
- for(const line of extra.waverleyBridgeColumns){const d=line.cols.map(c=>from(c[0]!,c[1]!)).sort((a,b)=>a-b);
-  assert.ok(d[0]!<S.inner&&d[1]!>S.inner,`support line at s ${line.s.toFixed(1)}: front ${d[0]!.toFixed(2)}, next ${d[1]!.toFixed(2)} m in`);}
- // the front column in the paler front paint (read through one veil), the rest in the dark column paint
- {const g=northStructure().geometry,col=g.getAttribute('color'),p=g.getAttribute('position'),key=(i:number)=>[col.getX(i),col.getY(i),col.getZ(i)].map(v=>v.toFixed(3)).join(','),want=(h:number)=>rgb(h).map(v=>v.toFixed(3)).join(',');
-  assert.ok(rgb(BRIDGE_COLOURS.frontColumn).every((v,k)=>v>2*rgb(BRIDGE_COLOURS.column)[k]),'a paler front paint');
-  for(const line of extra.waverleyBridgeColumns){const cs=[...line.cols].sort((a,b)=>from(a[0]!,a[1]!)-from(b[0]!,b[1]!));
-   for(const [k,c] of cs.entries()){const tones=new Set<string>();for(let i=0;i<p.count;i++)if(Math.hypot(p.getX(i)-c[0]!,p.getZ(i)-c[1]!)<.3&&p.getY(i)<4)tones.add(key(i));
-    assert.ok(tones.has(want(k===0?BRIDGE_COLOURS.frontColumn:BRIDGE_COLOURS.column)),`line s ${line.s.toFixed(1)} column ${k}: ${[...tones]}`);}}}
- // the outer veil's night glow: full at its foot, none at the girders; the inner takes none
- const mesh=realScene().parts.buildings.getObjectByName('waverley-bridge-shade') as THREE.Mesh,pos=mesh.geometry.getAttribute('position'),cl=mesh.geometry.getAttribute('color');
+ const g=northStructure().geometry,col=g.getAttribute('color'),p=g.getAttribute('position'),key=(i:number)=>[col.getX(i),col.getY(i),col.getZ(i)].map(v=>v.toFixed(3)).join(','),want=(h:number)=>rgb(h).map(v=>v.toFixed(3)).join(',');
+ assert.ok(rgb(BRIDGE_COLOURS.deepColumn).every((v,k)=>v>2*rgb(BRIDGE_COLOURS.column)[k]),'the receding columns paler than the front one');
+ for(const line of extra.waverleyBridgeColumns){const cs=[...line.cols].sort((a,b)=>from(a[0]!,a[1]!)-from(b[0]!,b[1]!));
+  for(const [k,c] of cs.entries()){const tones=new Set<string>();for(let i=0;i<p.count;i++)if(Math.hypot(p.getX(i)-c[0]!,p.getZ(i)-c[1]!)<.3&&p.getY(i)<4)tones.add(key(i));
+   assert.ok(tones.has(want(k===0?BRIDGE_COLOURS.column:BRIDGE_COLOURS.deepColumn)),`line s ${line.s.toFixed(1)} column ${k}: ${[...tones]}`);}}
+ // the night glow's grade on the veil: full at its foot, none at the girders
+ const mesh=realScene().parts.buildings.getObjectByName('waverley-bridge-shade') as THREE.Mesh,cl=mesh.geometry.getAttribute('color');
  assert.ok(cl&&cl.itemSize===3&&(mesh.material as THREE.MeshBasicMaterial).vertexColors,'a per-vertex glow grade');
- let foot=0,top=0;for(let i=0;i<pos.count;i++){const d=from(pos.getX(i),pos.getZ(i)),gv=cl.getX(i);
-  if(Math.abs(d-S.inner)<.1)assert.equal(gv,0,'the inner veil takes no glow');
-  else if(gv>.999)foot++;else if(gv<1e-6)top++;}
- assert.ok(foot>20&&top>20,`${foot} foot and ${top} top vertices on the outer veil`);
+ let foot=0,top=0;for(let i=0;i<cl.count;i++){const gv=cl.getX(i);if(gv>.999)foot++;else if(gv<1e-6)top++;}
+ assert.ok(foot>20&&top>20,`${foot} foot and ${top} top vertices`);
+});
+
+test('wave 7 pass 3 (F3, R-wv1-a; F4): North Bridge\'s fascia carries a dark ironwork band with cream lozenges; Waverley Bridge\'s stiffeners stop under the cornice; the piers a lighter weathered grey',()=>{
+ const g=northStructure().geometry,col=g.getAttribute('color'),p=g.getAttribute('position'),fr=frontageOf(),nb=fr.northBridge,wb=fr.waverleyBridge;
+ const key=(i:number)=>[col.getX(i),col.getY(i),col.getZ(i)].map(v=>v.toFixed(3)).join(','),want=(h:number)=>rgb(h).map(v=>v.toFixed(3)).join(',');
+ let band=0,loz=0;for(let i=0;i<nb.archEnd;i++){const k=key(i);if(k===want(NORTH_IRONWORK.band))band++;else if(k===want(NORTH_IRONWORK.lozengeColour))loz++;}
+ const bays=Math.round(2*nb.frame.length/2.65);
+ assert.ok(band>=4*bays*.9&&loz>=8*bays*.9,`${band} band and ${loz} lozenge vertices for about ${bays} bays`);
+ assert.ok(NORTH_IRONWORK.high<=-.3&&NORTH_IRONWORK.low>=-NORTH_BRIDGE.deckDepth,'within the fascia, under its mouldings');
+ // stiffeners: none above the cornice's underside
+ const st=want(WAVERLEY_BRIDGE.colour.stiffener),deck=wb.deck as (q:Pt)=>number;
+ for(let i=0;i<p.count;i++)if(key(i)===st)assert.ok(p.getY(i)<=deck([p.getX(i),p.getZ(i)])-WAVERLEY_BRIDGE.cornice+.02,'a stiffener runs up into the cornice');
+ // the piers lighter than wave 6's (whose darkest course was 0x53514c), still grey
+ assert.ok(NORTH_PIER.stone.every(h=>rgb(h).every(v=>v>rgb(0x53514c)[0]*1.2)),'lighter weathered grey courses');
 });
 
 test('wave 7 (F4, R-wv2-b): the gardens\' trees at the bridge\'s north-west corner stand on the gardens\' ground, clear of the bridge, the mall and every roof',()=>{

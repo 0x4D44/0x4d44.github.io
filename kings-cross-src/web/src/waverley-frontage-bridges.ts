@@ -27,22 +27,29 @@ export const NORTH_BRIDGE={spanLength:53,ribsPerSpan:6,rise:5.8,
  parapet:1.1} as const;
 export const BRIDGE_COLOURS={rib:0x7d8b92,spandrel:0x3f4b57,blue:0x4c78ad,cream:0xe4dcc4,trim:0x6b2f2a,coping:0xcfc6b0,pier:0x786d60,
  balustrade:0xefeadb,panel:0xe3dccb,girder:0x8d9188,column:0x434c47,
- /** wave 7 (F4): each support line's front column, the only one seen through a single veil (WAVERLEY_BRIDGE_SHADE.inner), a pale grey-green
-  *  so it reads as a slim support in the near-black under the deck (wave-7 capture: the dark paint MEASURED sRGB 3-5 there, unseen; ASSUMED) */
- frontColumn:0xb9c0b6} as const;
+ /** wave 7 (F4, frontage baseline 8965d8d0: from the Mound each support line's seven columns overlapped into one thick black post): the
+  *  columns behind a line's front (westmost) one in a mid grey near the shaded platforms beyond, so they recede into them and the line reads
+  *  as one slim dark column (ASSUMED tone, tuned from captures) */
+ deepColumn:0x8b8e86} as const;
 // wave 5 (F4, R-wv2-b): the Waverley Bridge columns a darker green-grey, recessive in the shade under the deck as the photo shows them (tone ASSUMED)
 const C=(h:number):Rgb=>rgb(h);
 /** Wave 6 (F3, R-wv1-a): the piers' masonry, weathered grey (wave 3-5: brown sandstone); a course's tone is picked by a hash, not in strict
  *  alternation, so the shafts read weathered and not striped; the springing course and the cornice a paler dressed grey (tones ASSUMED). */
-export const NORTH_PIER={stone:[0x6f6d68,0x5c5a55,0x787570,0x53514c],dressing:0x8e8b83,core:[0x54524e,0x4d4b47,0x5a5753,0x474542],
+// Wave 7 pass 3 (F3, p1 score: the piers still very dark against R-wv1-a's weathered grey, about sRGB 45-50 in shade): the courses and
+// dressings about 30 % lighter (were 0x6f6d68, 0x5c5a55, 0x787570, 0x53514c; dressing 0x8e8b83; ASSUMED, tuned from captures)
+export const NORTH_PIER={stone:[0x918e88,0x78766f,0x9c9992,0x6d6a64],dressing:0xb3afa6,core:[0x54524e,0x4d4b47,0x5a5753,0x474542],
  /** the crown over the parapet: the shaft to `shaft` from the parapet's top, a projecting cornice `cornice` deep, a low blocking course
   *  `blocking` (ASSUMED, R-wv1-a). Wave 7 (F3, frontage baseline 8965d8d0, two waves running: the pier tops rose as square posts over the
   *  parapet, x 410-490 and 1030-1080 in wv-north-bridge-west; R-wv1-a shows them stopping at about parapet height under a modest cap):
-  *  the shaft stops 0.17 m under the parapet's top, so the crown stands 0.25 m over it (was 0.84; ASSUMED, photo-scaled). */
- shaft:-.17,cornice:.24,blocking:.18,
+  *  the shaft stops 0.36 m under the parapet's top, so the crown stands 0.06 m over it, level with the parapet (was 0.84; pass 1's 0.25
+  *  still read as a post from the frozen view; ASSUMED, photo-scaled). */
+ shaft:-.36,cornice:.24,blocking:.18,
  /** wave 7 (F3, R-wv1-a: rusticated masonry, read as plain dark blocks from the frozen view): a dark sunk joint under every course and
   *  perpends `block` m apart, staggered half a block a course, `joint` m wide, laid on each outward face (ASSUMED, photo-scaled) */
  joint:.07,block:1.25,jointColour:0x34332f} as const;
+/** Wave 7 pass 3 (F3, R-wv1-a: ornamental ironwork in the fascia over the spandrel arcade): a dark band from `low` to `high` m under the
+ *  deck on the fascia's face, with two cream lozenges a bay, each `lozenge` of the bay wide (ASSUMED, photo-scaled; tones ASSUMED). */
+export const NORTH_IRONWORK={low:-.86,high:-.36,lozenge:.36,band:0x34414b,lozengeColour:0xd9d1ba} as const;
 /** Wave 6 (F3, R-wv1-a): the arcade's voids (the plate one girder in) darker, and a grey-green plate filling each bay over its arch head. */
 export const NORTH_ARCADE={void:0x2b312f,fill:0x7a898a,
  /** the fill and the deck fascia over it take this extra sun (the bridgeSun lean, as Waverley Bridge's elevations): from
@@ -196,7 +203,8 @@ function fascia(b:Batch,f:Frame,deck:Deck,stiffener:number):void{
    wallBox(b,o(a,.12),o(c,.12),y-W.cornice-.07,y-W.cornice,.01,C(W.colour.soffit),.005);
    wallBox(b,o(a,.06),o(c,.06),y-W.girder,y-.02,.05,web,.005);
    wallBox(b,o(a,.1),o(c,.1),y-W.girder,y-W.girder+W.flange,.1,flange,.005);
-   obox(b,[o(a,.14)[0],y-W.girder/2,o(a,.14)[1]],dir(a,c),[0,1,0],out,[W.stiffener.half,W.girder/2-.02,W.stiffener.proud],C(W.colour.stiffener));
+   // pass 3 (p1 score: the stiffeners ran up through the stone cornice band): from the flange to the cornice's underside only
+   obox(b,[o(a,.14)[0],y-(W.girder+W.cornice+.07)/2,o(a,.14)[1]],dir(a,c),[0,1,0],out,[W.stiffener.half,(W.girder-W.cornice-.07)/2-.02,W.stiffener.proud],C(W.colour.stiffener));
   }
   leanOut(b,from,outwardOf(f,side),W.lean[part]);
  }
@@ -244,44 +252,36 @@ function bridgeColumn(b:Batch,x:number,z:number,bottom:number,top:number,ax:V3,a
 /** Wave 6: where Waverley Bridge's night lamps stand along its frame (s from the north end) and across it (t, kerbs) (ASSUMED); drawn by
  *  waverley-lamps.ts, and the parapet's night wash pools round them (waverley-night.ts). */
 export const WAVERLEY_BRIDGE_LAMPS={pitch:24,first:6,sides:[.07,.93],at(length:number):number[]{const out:number[]=[];for(let s=this.first;s<length-4;s+=this.pitch)out.push(s);return out;}} as const;
-export const WAVERLEY_BRIDGE_SHADE={inset:.15,opacity:.82,step:3,below:.3,
+/** Wave 7 pass 3 (lead, on the p1 score: a second, deeper veil turned the under-deck black by day, darker than at 22:00, and hid the
+ *  platforms and kiosk R-wv2-b shows through it; removed): one veil, a little lighter (0.82 before), so the platforms beyond read in deep shade. */
+export const WAVERLEY_BRIDGE_SHADE={inset:.15,opacity:.75,step:3,below:.3,
  /** p1 score fix: the veil fades in over `feather` m from each end of the bridge (a hard end split a lit hut in the Mound view, ASSUMED) */
  feather:4,
  /** after dark the veil thins by this fraction (waverley-night.ts), so the lamplit platforms under the deck read through it (ASSUMED) */
  night:.6,
- /** Wave 7 (F4, frontage baseline 8965d8d0: from the Mound the support lines read as thick black posts, each line's seven columns
-  *  overlapping, and the sunlit ramp walls beyond as dark masonry blocks; R-wv2-b shows slim recessive supports in a near-black void): a
-  *  second veil `inner` m in from the west edge, just behind each line's front column (MEASURED 0.8-2.6 m in, plus the base's 0.59 m
-  *  reach), so the front column reads through one veil and everything deeper through two, near black (0.18 x 0.18 of its lit value). */
- inner:3.4,
  /** Wave 7 (F4 night: the under-deck read near black, with no light from below): after dark the outer veil takes a warm tint, graded
   *  from full at its foot to none at the girders, as lamplight from the platforms under the deck (linear RGB at full night, set by
   *  waverley-night.ts; ASSUMED tone, tuned from captures) */
- glow:[.16,.095,.04] as readonly [number,number,number]} as const;
+ glow:[.12,.07,.03] as readonly [number,number,number]} as const;
 type ShadePanel={a:Pt;c:Pt;top:[number,number];bottom:[number,number]};
 export function waverleyBridgeShade(b:Batch,ring:readonly Pt[],deck:Deck,ground:(x:number,z:number)=>number){
  const f=bridgeFrame(ring),S=WAVERLEY_BRIDGE_SHADE,out=outwardOf(f,0),alpha:number[]=[],glow:number[]=[],n=Math.ceil(f.length/S.step);
- // the inner veil square off the outer one (along the west edge's normal), so both end at the same places along the bridge
- const outerAt=(s:number):Pt=>f.at(s,S.inset/f.width(s)),inward=(s:number):Pt=>{const p=f.at(Math.max(0,s-.5),0),q=f.at(Math.min(f.length,s+.5),0),l=Math.hypot(q[0]-p[0],q[1]-p[1]),n:Pt=[-(q[1]-p[1])/l,(q[0]-p[0])/l],e=f.at(s,1),w=f.at(s,0);return (e[0]-w[0])*n[0]+(e[1]-w[1])*n[1]>0?n:[-n[0],-n[1]];};
- const cellsAt=(inset:number)=>{const at=(s:number):Pt=>{const o=outerAt(s),n=inward(s);return [o[0]+n[0]*(inset-S.inset),o[1]+n[1]*(inset-S.inset)];};
-  return Array.from({length:n},(_,i)=>{const s0=i*f.length/n,s1=(i+1)*f.length/n,a=at(s0),c=at(s1);
-   const top:[number,number]=[deck(a)-WAVERLEY_BRIDGE.girder,deck(c)-WAVERLEY_BRIDGE.girder];
-   const bottom:[number,number]=[Math.min(top[0],ground(...a)-S.below),Math.min(top[1],ground(...c)-S.below)];
-   return {s0,s1,a,c,top,bottom,drawn:!(top[0]-bottom[0]<.3&&top[1]-bottom[1]<.3)};});};
- const outer=cellsAt(S.inset),deep=cellsAt(S.inner),both=outer.map((q,i)=>q.drawn&&deep[i]!.drawn);
- // the fade runs in from wherever the drawn veils end (the ground may cut them short of the bridge's ends); the two veils share their ends
- const first=outer.find((_,i)=>both[i])?.s0??0,last=outer.findLast((_,i)=>both[i])?.s1??f.length;
- const fade=(s:number)=>Math.max(0,Math.min(1,Math.min(s-first,last-s)/S.feather));
- const layer=(cells:typeof outer,lit:boolean)=>{const panels:ShadePanel[]=[];
-  cells.forEach(({s0,s1,a,c,top,bottom},i)=>{if(!both[i])return;
-   const from=b.count;
-   b.poly([[a[0],bottom[0],a[1]],[c[0],bottom[1],c[1]],[c[0],top[1],c[1]],[a[0],top[0],a[1]]],undefined,{facing:out});
-   for(let v=from;v<b.count;v++){const dx=b.positions[3*v]!-a[0],dz=b.positions[3*v+2]!-a[1],atA=Math.hypot(dx,dz)<1e-6,k=atA?0:1;
-    alpha[v]=atA?fade(s0):fade(s1);glow[v]=lit?Math.max(0,Math.min(1,(top[k]-b.positions[3*v+1]!)/Math.max(1e-6,top[k]-bottom[k]))):0;}
-   panels.push({a,c,top,bottom});});
-  return panels;};
- const panels=layer(outer,true),inner=layer(deep,false);
- return {panels,inner,outward:out,alpha:Float32Array.from(alpha),glow:Float32Array.from(glow)};
+ const cells=Array.from({length:n},(_,i)=>{const s0=i*f.length/n,s1=(i+1)*f.length/n,at=(s:number):Pt=>f.at(s,S.inset/f.width(s)),a=at(s0),c=at(s1);
+  const top:[number,number]=[deck(a)-WAVERLEY_BRIDGE.girder,deck(c)-WAVERLEY_BRIDGE.girder];
+  const bottom:[number,number]=[Math.min(top[0],ground(...a)-S.below),Math.min(top[1],ground(...c)-S.below)];
+  return {s0,s1,a,c,top,bottom,drawn:!(top[0]-bottom[0]<.3&&top[1]-bottom[1]<.3)};});
+ // the fade runs in from wherever the drawn veil ends (the ground may cut it short of the bridge's ends)
+ const drawn=cells.filter(q=>q.drawn),first=drawn[0]?.s0??0,last=drawn.at(-1)?.s1??f.length;
+ const fade=(s:number)=>Math.max(0,Math.min(1,Math.min(s-first,last-s)/S.feather)),panels:ShadePanel[]=[];
+ for(const {s0,s1,a,c,top,bottom,drawn:on} of cells){if(!on)continue;
+  const from=b.count;
+  b.poly([[a[0],bottom[0],a[1]],[c[0],bottom[1],c[1]],[c[0],top[1],c[1]],[a[0],top[0],a[1]]],undefined,{facing:out});
+  // wave 7: the night glow's grade, 1 at the foot to 0 at the girders (WAVERLEY_BRIDGE_SHADE.glow)
+  for(let v=from;v<b.count;v++){const dx=b.positions[3*v]!-a[0],dz=b.positions[3*v+2]!-a[1],atA=Math.hypot(dx,dz)<1e-6,k=atA?0:1;
+   alpha[v]=atA?fade(s0):fade(s1);glow[v]=Math.max(0,Math.min(1,(top[k]-b.positions[3*v+1]!)/Math.max(1e-6,top[k]-bottom[k])));}
+  panels.push({a,c,top,bottom});
+ }
+ return {panels,outward:out,alpha:Float32Array.from(alpha),glow:Float32Array.from(glow)};
 }
 
 /**
@@ -453,7 +453,15 @@ function northDeckEdges(b:Batch,f:Frame,deck:Deck,parapet:boolean):void{
     rail(a,c,.25,.09,N.parapet-.08,N.parapet,P.coping);// BASE size: a deeper cope hid the view beyond (round 1)
     rail(a,a+.17,.25,.145,.19,N.parapet-.08,P.rail);// posts stop under the coping (no shared top face)
    }else{
-    {const from=b.count;rail(a,c,-.04,.06,-N.deckDepth,-.12,P.fascia);leanOut(b,from,outwardOf(f,side),NORTH_ARCADE.lean);}// wave 6: lit as the fill; wave 4: the deck fascia over the arcade grey-green as the spandrel (R-wv1-a), not navy
+    {const from=b.count;rail(a,c,-.04,.06,-N.deckDepth,-.12,P.fascia);
+     // wave 7 pass 3 (F3, p1 score: no ornamental ironwork over the arcade, R-wv1-a): a dark cast-iron band on the fascia's face with two
+     // cream lozenges a bay, front faces only (NORTH_IRONWORK)
+     const I=NORTH_IRONWORK,fo=outwardOf(f,side),at=(s:number,o:number,y:number):V3=>{const [x,z]=f.at(s,side+sign*o/f.width(s));return [x,deck([x,z])+y,z];};
+     b.poly([at(a,.105,I.low),at(c,.105,I.low),at(c,.105,I.high),at(a,.105,I.high)],undefined,{facing:fo,color:C(I.band)});
+     const ym=(I.low+I.high)/2,hy=(I.high-I.low)/2-.04;
+     for(const k of [.25,.75]){const m=a+(c-a)*k,hs=(c-a)*I.lozenge/2;
+      b.poly([at(m,.112,ym-hy),at(m+hs,.112,ym),at(m,.112,ym+hy),at(m-hs,.112,ym)],undefined,{facing:fo,color:C(I.lozengeColour)});}
+     leanOut(b,from,fo,NORTH_ARCADE.lean);}// wave 6: lit as the fill; wave 4: the deck fascia over the arcade grey-green as the spandrel (R-wv1-a), not navy
     rail(a,c,-.09,.065,-.27,-.17,P.moulding);
     rail(a,c,-.12,.07,-.16,-.06,P.moulding);
     rail(a,a+.14,-.12,.05,-.96,-.29,P.steel);
@@ -501,10 +509,10 @@ export function waverleyBridge(b:Batch,input:WaverleyBridgeInput){
  const f=bridgeFrame(input.ring),deck=input.deck,columns:{x:number;z:number;bottom:number;top:number}[]=[];
  for(const line of input.columns){
   const ax=dir(f.at(line.s,0),f.at(line.s,1)),az:V3=[-ax[2],0,ax[0]];
-  // wave 7: the line's front (westmost) column, the one seen through a single veil, in the paler front paint
+  // wave 7: the line's front (westmost) column dark, the ones behind it in the recessive deep paint
   const w0=f.at(line.s,0),inBy=([x,z]:number[])=>(x!-w0[0])*ax[0]+(z!-w0[1])*ax[2],front=Math.min(...line.cols.map(inBy));
   for(const [x,z] of line.cols){const top=deck([x,z])-WAVERLEY_BRIDGE.girder,bottom=WAVERLEY_LEVELS.platform;
-   bridgeColumn(b,x,z,bottom,top,ax,az,inBy([x,z])===front?BRIDGE_COLOURS.frontColumn:BRIDGE_COLOURS.column);columns.push({x,z,bottom,top});}
+   bridgeColumn(b,x,z,bottom,top,ax,az,inBy([x,z])===front?BRIDGE_COLOURS.column:BRIDGE_COLOURS.deepColumn);columns.push({x,z,bottom,top});}
  }
  fascia(b,f,deck,f.length/Math.max(1,Math.round(f.length/2.2)));// wave 7: the parapet's pitch (was 1.8 m)
  underDeck(b,f,deck,input.columns);
