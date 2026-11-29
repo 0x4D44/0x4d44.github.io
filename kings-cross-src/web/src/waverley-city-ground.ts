@@ -213,7 +213,7 @@ export const SHRUB_BAND={step:3.6,off:3.2,rise:.2,level:.05,gaps:.15,size:[2.4,3
 export const crownDepth=(kind:'tree'|'wood'|'scrub')=>kind==='tree'?.42:.4;
 /** Ground slope in degrees from central differences over 2 m. */
 export const slopeOf=(ground:Pick<Terrain,'heightAt'>,x:number,z:number)=>{const dx=(ground.heightAt(x+2,z)-ground.heightAt(x-2,z))/4,dz=(ground.heightAt(x,z+2)-ground.heightAt(x,z-2))/4;return Math.atan(Math.hypot(dx,dz))*180/Math.PI;};
-export interface Tree {x:number;z:number;y:number;height:number;crown:number;kind:'tree'|'wood'|'scrub';/** W12: OSM leaf_type=needleleaved */needle?:true;/** W7: drawn with the rounded garden crowns (GARDEN_CROWN) */garden?:true;/** a hanging-wood tree (round 6: with its trunk, so the crown stands on the slope, not floats over it) */hanging?:true}
+export interface Tree {x:number;z:number;y:number;height:number;crown:number;kind:'tree'|'wood'|'scrub';/** W13: foliage to the ground (CALTON_CREST.depth), no trunk */full?:true;/** W13: a crag clump in its own linear colour (CragClump), drawn as a leaf-clump crown */tone?:readonly [number,number,number];/** W12: OSM leaf_type=needleleaved */needle?:true;/** W7: drawn with the rounded garden crowns (GARDEN_CROWN) */garden?:true;/** a hanging-wood tree (round 6: with its trunk, so the crown stands on the slope, not floats over it) */hanging?:true}
 /** A scene's own woodland (Perth's Kinnoull Hill; Waverley passes none): a height factor per massed tree (`size`), a veto on a placed
  *  massed tree (`keep`: clumps and gaps, open sightlines), its leaf colour (`tone`), and scrub placed at given points (`gorse`). */
 export interface Woodland {size?(x:number,z:number,kind:'wood'|'scrub'):number;keep?(t:Tree):boolean;tone?(t:Tree,col:THREE.Color):void;gorse?:readonly Pt[]}
@@ -245,7 +245,17 @@ export function caltonClump(x:number,z:number):number|undefined{
  *  frozen d2 camera): the columns' tops stand 5.2-5.5 degrees over the eye and the DTM crest 4.5-5.0, so the bare crest left the top
  *  0.5-0.9 degrees (about 4-7 m) of the colonnade in view; the photo's crest trees, 10 m and over at 410 m (about 6.4 degrees),
  *  hide it, as in the photo (the camera sidecar). Behind the panorama eye (x 365), which looks south-west. ASSUMED positions and sizes. */
-export const CALTON_CREST={box:[405,525,-305,-248] as const,step:8,gaps:.1,peak:8,monument:8} as const;
+/** W13 C4 (both city scorers, 30f13284: bare stalk trunks under the crest crowns at d2's left edge, x 0-60, y 240-275, and a bright bare
+ *  lawn band, x 0-240, y 290-345, where R-wv3-d2 shows the hill's shoulder clothed to the ground): the crest wood reaches `box[0]` 385 m
+ *  (405 before; MEASURED, Node raycast from the frozen d2 eye: d2's left edge at y 294-318 meets the ground at x 397-433), and its trees are
+ *  `full`: foliage down to the ground, a crown `depth` of the height deep (crownDepth's 0.4 left 60% of a 10-16 m tree a bare stem), no
+ *  trunk drawn (none would show). ASSUMED depth. */
+export const CALTON_CREST={box:[385,525,-305,-248] as const,step:8,gaps:.1,peak:8,monument:8,depth:.5} as const;
+/** W13 C4: the lawn band's near part (MEASURED, Node raycast from the d2 eye: x 0-240, y 326-345 meets the park on Calton's west shoulder
+ *  over the crag, x 257-301, z -165 to -141, 170-200 m out) is planted with small `full` trees and big shrubs, `size` m tall, on a `step` m
+ *  jittered lattice with `gaps` of the cells open (R-wv3-d2: bushes and small trees from the building's roofline up to the obelisk's foot,
+ *  no lawn). Inside `box` ([x0, x1, z0, z1]), on ground no steeper than `maxSlope` degrees (the crag face below stays rock). ASSUMED. */
+export const CALTON_SHOULDER={box:[252,306,-170,-136] as const,step:6,gaps:.2,size:[3.5,6.5] as [number,number],maxSlope:40} as const;
 /** The trees that stand: mapped nodes and wood/scrub fill, each clear of every footprint and off the railway bed. */
 export function placeTrees(ground:Pick<Terrain,'heightAt'>,footprints:Footprints,LANDUSE:Landuse=WAVERLEY_LANDUSE,step:{wood:number;scrub:number}=FILL_STEP,woodland:Woodland={}):Tree[]{
  const out:Tree[]=[],{x0,z0,x1,z1}=LANDUSE.extent;
@@ -276,7 +286,11 @@ export function placeTrees(ground:Pick<Terrain,'heightAt'>,footprints:Footprints
   // clear of the monuments' outlines by `monument` m and of the summit's mapped point by `peak` m: R-wv3-d2 shows
   // trees between the summit and the colonnade
   const monuments={...LANDUSE,outlooks:LANDUSE.outlooks.filter(r=>r.length>1)},points={...LANDUSE,outlooks:LANDUSE.outlooks.filter(r=>r.length===1)};
-  fill([[[[bx0,bz0],[bx1,bz0],[bx1,bz1],[bx0,bz1]]]],C.step,C.gaps,(x,z)=>{if(outlookDistance(x,z,monuments)>C.monument&&outlookDistance(x,z,points)>C.peak)take(x,z,'wood');});}
+  const full=(n:number)=>{for(let i=n;i<out.length;i++)out[i].full=true;};
+  {const n=out.length;fill([[[[bx0,bz0],[bx1,bz0],[bx1,bz1],[bx0,bz1]]]],C.step,C.gaps,(x,z)=>{if(outlookDistance(x,z,monuments)>C.monument&&outlookDistance(x,z,points)>C.peak)take(x,z,'wood');});full(n);}
+  // W13 C4: the shoulder over the crag (CALTON_SHOULDER)
+  const S=CALTON_SHOULDER,[sx0,sx1,sz0,sz1]=S.box,n=out.length;
+  fill([[[[sx0,sz0],[sx1,sz0],[sx1,sz1],[sx0,sz1]]]],S.step,S.gaps,(x,z)=>{if(slopeOf(ground,x,z)<=S.maxSlope)take(x,z,'wood',S.size);});full(n);}
  if(LANDUSE===WAVERLEY_LANDUSE){const bank=LANDUSE.areas.grass.filter(rs=>pip(...GARDEN_BANK.at,rs[0])),near=GARDEN_BANK.pathClear;
   const segs:[Pt,Pt][]=[];for(const rs of bank){let ax=Infinity,bx=-Infinity,az=Infinity,bz=-Infinity;for(const [x,z]of rs[0]){ax=Math.min(ax,x);bx=Math.max(bx,x);az=Math.min(az,z);bz=Math.max(bz,z);}
    for(const p of LANDUSE.paths)for(let i=0;i+1<p.line.length;i++){const a=p.line[i],b=p.line[i+1];if(Math.max(a[0],b[0])>=ax-near&&Math.min(a[0],b[0])<=bx+near&&Math.max(a[1],b[1])>=az-near&&Math.min(a[1],b[1])<=bz+near)segs.push([a,b]);}}
@@ -306,6 +320,11 @@ export function placeTrees(ground:Pick<Terrain,'heightAt'>,footprints:Footprints
  return out;
 }
 
+/** W13 C4: the Calton crag's clumps (waverley-city-monuments.ts CragClump) as scrub trees in their own tone, the leaf-clump crown
+ *  filling the dome they replace: its middle half the clump's height over its foot, its half-depth half that height, its radius the clump's. */
+export function cragCrowns(clumps:readonly {x:number;y:number;z:number;r:number;height:number;tone:readonly [number,number,number]}[]):Tree[]{
+ return clumps.map(c=>({x:c.x,z:c.z,y:c.y-c.height*.25,height:c.height*1.25,crown:c.r,kind:'scrub',tone:c.tone}));
+}
 /** The lawns painted with mown stripes: the lawns and kept parks (grass, garden, pitch) whose box is over 400 m2. */
 export function mownLawns(LANDUSE:Landuse=WAVERLEY_LANDUSE):Ring[][]{
  return (['garden','grass','pitch'] as const).flatMap(k=>LANDUSE.areas[k]).filter(([o])=>{let ax=Infinity,az=Infinity,bx=-Infinity,bz=-Infinity;for(const [x,z]of o){ax=Math.min(ax,x);az=Math.min(az,z);bx=Math.max(bx,x);bz=Math.max(bz,z);}return (bx-ax)*(bz-az)>=400;});
@@ -507,7 +526,7 @@ function paintGround(ground:Pick<Terrain,'normalAt'|'heightAt'>,slopeAt:(x:numbe
 export interface WaverleyCityGround {group:THREE.Group;stats:{triangles:number;drawCalls:number};trees:Tree[];dispose():void}
 /** The draped land-use cover and the trees; `footprints` are every mapped building and roof outline (trees stand clear of them). */
 /** `options` (another station's ground, Perth's): its wood and scrub fill spacing, and whether a massed wood tree (not a mapped or hanging one) has a trunk, and the drape's tolerance and lift (DRAPE_TOLERANCE). */
-export function buildWaverleyCityGround(ground:Terrain,footprints:Footprints,LANDUSE:Landuse=WAVERLEY_LANDUSE,options:{fillStep?:{wood:number;scrub:number};woodTrunks?:boolean;drape?:number;/** ground another element draws itself (Perth's frontage): no drape triangle with its centroid or any corner there */uncovered?:(x:number,z:number)=>boolean;woodland?:Woodland;rockTones?:readonly string[];/** paint for the mapped water on the drape, where it shows above a water sheet (Perth's shore) */waterPaint?:string;/** gardens painted over the land use (Perth's residential land) */gardens?:GardenPaint;/** texels across the extent's x span (CANVAS_WIDTH by default) */canvasWidth?:number;/** open land the drape is cut out over (OpenGround) */open?:OpenGround;/** outlines another element draws its own ground in, below the drape's lift (Waverley's steps): no drape triangle overlapping one, even with every corner outside it */cut?:readonly (readonly Pt[])[];/** draw the mapped trees (natural=tree nodes) with the massed trees (coarse crowns, treated as wood trees: bare foliage on the ground when `woodTrunks` is false) instead of in their own crown and trunk draws, two draws fewer (Perth's west, where there are 6) */mappedWithMassed?:boolean}={}):WaverleyCityGround{
+export function buildWaverleyCityGround(ground:Terrain,footprints:Footprints,LANDUSE:Landuse=WAVERLEY_LANDUSE,options:{fillStep?:{wood:number;scrub:number};woodTrunks?:boolean;drape?:number;/** ground another element draws itself (Perth's frontage): no drape triangle with its centroid or any corner there */uncovered?:(x:number,z:number)=>boolean;woodland?:Woodland;rockTones?:readonly string[];/** paint for the mapped water on the drape, where it shows above a water sheet (Perth's shore) */waterPaint?:string;/** gardens painted over the land use (Perth's residential land) */gardens?:GardenPaint;/** texels across the extent's x span (CANVAS_WIDTH by default) */canvasWidth?:number;/** open land the drape is cut out over (OpenGround) */open?:OpenGround;/** outlines another element draws its own ground in, below the drape's lift (Waverley's steps): no drape triangle overlapping one, even with every corner outside it */cut?:readonly (readonly Pt[])[];/** W13: crowns placed elsewhere (the Calton crag's clumps, cragCrowns), drawn with the trees but not among the returned `trees` */crowns?:readonly Tree[];/** draw the mapped trees (natural=tree nodes) with the massed trees (coarse crowns, treated as wood trees: bare foliage on the ground when `woodTrunks` is false) instead of in their own crown and trunk draws, two draws fewer (Perth's west, where there are 6) */mappedWithMassed?:boolean}={}):WaverleyCityGround{
  const group=new THREE.Group();group.name='waverley-city-ground';
  const stats={triangles:0,drawCalls:0},geometries:THREE.BufferGeometry[]=[],materials:THREE.Material[]=[];
  const {x0,z0,x1,z1}=LANDUSE.extent;
@@ -520,7 +539,7 @@ export function buildWaverleyCityGround(ground:Terrain,footprints:Footprints,LAN
  foldUp(pos,keep,ground);seatDrape(pos,keep,ground);
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('uv',new THREE.BufferAttribute(uv,2));g.setIndex(keep);g.computeVertexNormals();geometries.push(g);
  const slopeAt=(x:number,z:number)=>{const n=ground.normalAt(x,z,4);return Math.acos(Math.min(1,n[1]))*180/Math.PI;};
- const trees=placeTrees(ground,footprints,LANDUSE,options.fillStep,options.woodland);
+ const trees=placeTrees(ground,footprints,LANDUSE,options.fillStep,options.woodland),drawn=options.crowns?.length?[...trees,...options.crowns]:trees;
  const map=paintGround(ground,slopeAt,LANDUSE,options.rockTones,options.waterPaint,options.gardens,options.canvasWidth,options.open,trees);
  const cover=new THREE.MeshLambertMaterial({map,color:map?0xffffff:GROUND_COLOURS.paving});
  if(LANDUSE===WAVERLEY_LANDUSE)groundCrisp(cover); // W8 C3: crisp path edges and mown stripes near the eye
@@ -539,7 +558,7 @@ export function buildWaverleyCityGround(ground:Terrain,footprints:Footprints,LAN
  cover.polygonOffset=true;cover.polygonOffsetFactor=-1;cover.polygonOffsetUnits=-1;cover.name='waverley-ground-cover';materials.push(cover);
  const mesh=new THREE.Mesh(g,cover);mesh.name='waverley-ground-cover';group.add(mesh);stats.triangles+=keep.length/3;stats.drawCalls++;
  // Trees: crowns (one icosahedron each) and trunks, two instanced draws.
- if(trees.length){
+ if(drawn.length){const trees=drawn; // W13: with the crags' clumps (`crowns`)
   // A mapped tree is seen close from the gardens: a rounder crown (a 6 x 4 sphere, 36 faces: round 6 freed 6 a tree for the hanging wood's
   // trunks); woods and scrub are seen as masses (icosahedron, 20).
   const ico=(detail:number)=>{const g=new THREE.IcosahedronGeometry(1,detail),p=g.getAttribute('position'),n=g.getAttribute('normal');for(let i=0;i<p.count;i++){const v=new THREE.Vector3(p.getX(i),p.getY(i),p.getZ(i)).normalize();n.setXYZ(i,v.x,v.y,v.z);}return g;}; // smooth normals: a rounded crown, not facets
@@ -550,19 +569,19 @@ export function buildWaverleyCityGround(ground:Terrain,footprints:Footprints,LAN
   const leaf=new THREE.MeshLambertMaterial({color:0xffffff}),bark=new THREE.MeshLambertMaterial({color:wv?0xffffff:0x4a3f33});materials.push(leaf,bark);leaf.name='waverley-tree-crowns';bark.name='waverley-tree-trunks';
   if(wv)barkNight(bark); // pass 2: the pale trunks darken with the crowns after dark
   if(wv)leafSprites(leaf); // W8 C3: clumps turned to the eye, their outline cut to leaves; W4 C3: ragged, clumped crowns in their own program, their haze capped (Perth's keep theirs; no CITY_HAZE grade: pass 2, far crowns read as pale puffs)
-  const own=!options.mappedWithMassed,close=(t:Tree)=>wv&&t.kind!=='tree'&&(outlookDistance(t.x,t.z,LANDUSE)<CLOSE_CROWN.reach||!!t.hanging&&caltonClump(t.x,t.z)!==undefined);
+  const own=!options.mappedWithMassed,close=(t:Tree)=>wv&&t.kind!=='tree'&&(outlookDistance(t.x,t.z,LANDUSE)<CLOSE_CROWN.reach||!!t.hanging&&caltonClump(t.x,t.z)!==undefined||!!t.full||!!t.tone);
   const gardens=wv?trees.filter(t=>t.garden):[],round=new Set(gardens);
   const mapped=trees.filter(t=>!round.has(t)&&(t.kind==='tree'&&own||close(t))),lobed=new Set(mapped),massed=trees.filter(t=>!lobed.has(t)&&!round.has(t));
   // the copper beech only on a mown lawn (leafColour)
   const lawns=wv?mownLawns(LANDUSE).map(rs=>{let ax=Infinity,az=Infinity,bx=-Infinity,bz=-Infinity;for(const [x,z]of rs[0]){ax=Math.min(ax,x);az=Math.min(az,z);bx=Math.max(bx,x);bz=Math.max(bz,z);}return {rs,ax,az,bx,bz};}):[];
   const onLawn=(t:Tree)=>lawns.some(l=>t.x>=l.ax&&t.x<=l.bx&&t.z>=l.az&&t.z<=l.bz&&pip(t.x,t.z,l.rs[0])&&!l.rs.slice(1).some(h=>pip(t.x,t.z,h)));
-  const trunked=trees.filter(t=>t.kind!=='scrub'&&(options.woodTrunks!==false||t.kind==='tree'&&own||t.hanging));
+  const trunked=trees.filter(t=>t.kind!=='scrub'&&!t.full&&(options.woodTrunks!==false||t.kind==='tree'&&own||t.hanging));
   const m=new THREE.Matrix4(),q=new THREE.Quaternion(),col=new THREE.Color(),up=new THREE.Vector3(0,1,0);
   // W12 C3: the gardens' and the mapped trees take a species form (SPECIES); the massed woods and the hanging wood keep theirs
   const formOf=(t:Tree)=>crownShape(hash(t.x,t.z,41),hash(t.x,t.z,42),hash(t.x,t.z,43),hash(t.x,t.z,44),t.kind==='tree'||t.garden?hash(t.x,t.z,48):undefined,!!t.needle);
   const crownsOf=(list:Tree[],geo:THREE.BufferGeometry,name:string,mat:THREE.Material=leaf)=>{
    const crowns=new THREE.InstancedMesh(geo,mat,list.length);
-   list.forEach((t,i)=>{const r=hash(t.x,t.z,7),ch=t.height*crownDepth(t.kind);q.setFromAxisAngle(up,r*6.283);
+   list.forEach((t,i)=>{const r=hash(t.x,t.z,7),ch=t.height*(t.full?CALTON_CREST.depth:crownDepth(t.kind));q.setFromAxisAngle(up,r*6.283);
     // a massed wood tree with no trunk (options.woodTrunks false) is foliage down to the ground, not a crown floating over it
     const bare=options.woodTrunks===false&&(t.kind==='wood'||t.kind==='tree'&&!own)&&!t.hanging;
     let form:string|undefined;
@@ -573,6 +592,7 @@ export function buildWaverleyCityGround(ground:Terrain,footprints:Footprints,LAN
     else m.compose(new THREE.Vector3(t.x,bare?t.y+ch:t.y+t.height-ch,t.z),q,new THREE.Vector3(t.crown,ch,t.crown));crowns.setMatrixAt(i,m);
     // ASSUMED leaf greens (R-wv3-a: fresh lime-greens in sun, darker conifers and holly between)
     if(wv&&form==='conifer'){const [a,b,c]=SPECIES.conifer.leaf,k=.88+hash(t.x,t.z,46)*.24;col.setRGB(a*k,b*k,c*k,THREE.SRGBColorSpace);}
+    else if(t.tone)col.setRGB(t.tone[0],t.tone[1],t.tone[2]);
     else if(wv)leafColour(hash(t.x,t.z,45),hash(t.x,t.z,46),col,t.kind==='tree'&&onLawn(t));else col.setRGB(.24+r*.1,.36+r*.12,.14+r*.05,THREE.SRGBColorSpace);if(t.kind!=='tree')col.multiplyScalar(.85);if(t.kind!=='tree'&&options.woodland?.tone)options.woodland.tone(t,col);crowns.setColorAt(i,col);});
    crowns.instanceMatrix.needsUpdate=true;if(crowns.instanceColor)crowns.instanceColor.needsUpdate=true;crowns.name=name;crowns.computeBoundingSphere();
    group.add(crowns);stats.triangles+=list.length*(geo.index?geo.index.count:geo.getAttribute('position').count)/3;stats.drawCalls++;

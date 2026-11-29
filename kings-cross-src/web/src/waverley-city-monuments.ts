@@ -504,7 +504,7 @@ const cragHash=(x:number,z:number,k:number)=>{const v=Math.sin(x*12.9898+z*78.23
 /** The crag under one drawn wall run (CASTLE_CRAG): at each of its points whose outer ground falls away as a cliff edge, a jittered
  *  seven-point section from the wall foot out over the ledge and down the face into the ground; neighbouring sections joined into one
  *  smooth-shaded surface, each run's ends closing down onto the ground. */
-export function castleCrag(b:Batch,pts:readonly Pt[],out:readonly Pt[],ground:Pick<Terrain,'heightAt'>,C:CragForm=CASTLE_CRAG,scrub?:Batch):void{
+export function castleCrag(b:Batch,pts:readonly Pt[],out:readonly Pt[],ground:Pick<Terrain,'heightAt'>,C:CragForm=CASTLE_CRAG,scrub?:ClumpSink):void{
  const half=CASTLE_WALL.thickness/2;
  const section=(p:Pt,o:Pt):V3[]|undefined=>{const at=(t:number):Pt=>[p[0]+o[0]*t,p[1]+o[1]*t],h=(t:number)=>ground.heightAt(...at(t));
   const crest=h(half+.5);if(crest-h(half+10.5)<C.edgeDrop)return undefined;
@@ -546,7 +546,7 @@ export function castleCrag(b:Batch,pts:readonly Pt[],out:readonly Pt[],ground:Pi
  *  "faceted and smeared", where R-wv3-a shows jointed rock under scrub): each cell takes one colour, so the 3 m vertical strips and the
  *  scrub patches stay crisp instead of blending corner to corner, one tone down each strip; the face cells' normals lean `jointTilt`
  *  either way along the run by a hash of their strip, so neighbouring strips catch the light differently (the vertical joints). */
-function grid(b:Batch,G:V3[][],o:Pt,C:CragForm,scrub?:Batch):void{
+function grid(b:Batch,G:V3[][],o:Pt,C:CragForm,scrub?:ClumpSink):void{
  const lin=(c:number)=>Math.pow(c/255,2.2),rgb=(hex:string,k=1):[number,number,number]=>{const h=parseInt(hex.slice(1),16);return [lin((h>>16)&255)*k,lin((h>>8)&255)*k,lin(h&255)*k];};
  const I=G.length,K=G[0].length,sub=(a:V3,c:V3):V3=>[a[0]-c[0],a[1]-c[1],a[2]-c[2]];
  const normal=(i:number,k:number):V3=>{const u=sub(G[Math.min(I-1,i+1)][k],G[Math.max(0,i-1)][k]),v=sub(G[i][Math.min(K-1,k+1)],G[i][Math.max(0,k-1)]);
@@ -596,15 +596,22 @@ function grid(b:Batch,G:V3[][],o:Pt,C:CragForm,scrub?:Batch):void{
  *  and a flat underside), its foot in the rock, set a third of its radius out along the crag's outward direction, in one of
  *  `clumpTones`, lit at its crown and shaded at its foot, each vertex its own tone. 24 triangles. (Pass 2's 12-triangle bipyramid read
  *  as a field of green lozenges on the Calton crag.) */
+/** W13 C4 (both city scorers, 30f13284: the Calton crag scrub in wv-calton-hill-d2, x 190-420, y 320-470, "glossy green domes in rows
+ *  on smooth tilted panels"; R-wv3-d2: rough mixed scrub and small trees, matte, red-brown rock between): a clump given an array instead
+ *  of a Batch is not drawn as a dome but handed back, its foot (`y`, the dome's underside), its radius `r` m, `height` m tall and
+ *  its linear `tone`, for the trees' leaf-clump crowns (waverley-city-ground.ts, the `crowns` option): 18 faces a clump, not 24. */
+export interface CragClump {x:number;y:number;z:number;r:number;height:number;tone:readonly [number,number,number]}
+export type ClumpSink=Batch|CragClump[];
 /** The crag's clump field (CALTON_CRAG.clumpField): two octaves of value noise on `cell` m and a third of it, in [0, 1). */
 export function clumpField(x:number,z:number,cell:number):number{
  const vn=(c:number,k:number)=>{const fx=x/c,fz=z/c,ix=Math.floor(fx),iz=Math.floor(fz),tx=fx-ix,tz=fz-iz,sx=tx*tx*(3-2*tx),sz=tz*tz*(3-2*tz),h=(a:number,d:number)=>cragHash(a,d,k);
   return (h(ix,iz)*(1-sx)+h(ix+1,iz)*sx)*(1-sz)+(h(ix,iz+1)*(1-sx)+h(ix+1,iz+1)*sx)*sz;};
  return .7*vn(cell,71)+.3*vn(cell/3,72);
 }
-function scrubClump(b:Batch,c:V3,o:V3,C:CragForm,hsh:(s:number)=>number,scale=1):void{
+function scrubClump(b:ClumpSink,c:V3,o:V3,C:CragForm,hsh:(s:number)=>number,scale=1):void{
  const lin=(v:number)=>Math.pow(v/255,2.2),hex=parseInt(C.clumpTones[Math.floor(hsh(61)*C.clumpTones.length)].slice(1),16),base:[number,number,number]=[lin((hex>>16)&255),lin((hex>>8)&255),lin(hex&255)];
  const r=(C.clumpR[0]+(C.clumpR[1]-C.clumpR[0])*hsh(62))/2*scale,hgt=r*(.9+.4*hsh(63)),x=c[0]+o[0]*r/3,z=c[2]+o[2]*r/3,y=c[1]-r*.3,a0=hsh(64)*Math.PI;
+ if(Array.isArray(b)){b.push({x,y,z,r,height:hgt,tone:base});return;} // W13: a leaf-clump crown, drawn with the trees (CragClump)
  const ring=(n:number,rad:number,lift:number,turn:number):V3[]=>Array.from({length:6},(_,k)=>{const a=a0+turn+k*Math.PI/3,rr=r*rad*(.8+.4*hsh(70+n*10+k));return [x+Math.cos(a)*rr,y+hgt*(lift+.1*hsh(80+n*10+k)),z+Math.sin(a)*rr] as V3;});
  const lo=ring(0,1,.3,0),hi=ring(1,.62,.68,Math.PI/6),top:V3=[x+(hsh(65)-.5)*r*.3,y+hgt,z+(hsh(66)-.5)*r*.3],bot:V3=[x,y,z];
  const t=(v:number,k:number):[number,number,number]=>{const f=v*(.85+.3*hsh(90+k));return [base[0]*f,base[1]*f,base[2]*f];};
@@ -617,7 +624,7 @@ function scrubClump(b:Batch,c:V3,o:V3,C:CragForm,hsh:(s:number)=>number,scale=1)
 }
 
 /** The crag under the Governor's House (CALTON_CRAG): its crest line found on the ground, the castle crag's sections south off it. */
-export function caltonCrag(b:Batch,ground:Pick<Terrain,'heightAt'>,scrub?:Batch):void{
+export function caltonCrag(b:Batch,ground:Pick<Terrain,'heightAt'>,scrub?:ClumpSink):void{
  const C=CALTON_CRAG,pts:Pt[]=[];
  for(let x=C.from;x<=C.to;x+=C.step){let z=C.north;while(z<C.box[3]&&ground.heightAt(x,z)-ground.heightAt(x,z+10)<C.edgeDrop)z+=.5;if(z<C.box[3])pts.push([x,z-1]);}
  // the crest line smoothed over `smooth` points either side: the half-metre scan stepped it into a zig-zag seen from above (wv-overview)

@@ -12,11 +12,12 @@ import {centre,fillSurface,meshAdder,walls} from './waverley-mesh.ts';
 import {cityHeight,tinyBlock} from './waverley-city-heights.ts';
 import {roofPlan,roofSurface,roofPeak,withCreases,chimney,CHIMNEY,dormer,rectangleOf,crowSteps} from './waverley-city-roofs.ts';
 import type {RoofVariety} from './waverley-city-roofs.ts';
-import {buildWaverleyCityGround,Footprints,LANDUSE,slopeOf,CITY_HAZE_GLSL,ROCK_TONES,inWestGardens} from './waverley-city-ground.ts';
+import {buildWaverleyCityGround,Footprints,LANDUSE,slopeOf,CITY_HAZE_GLSL,ROCK_TONES,inWestGardens,cragCrowns} from './waverley-city-ground.ts';
 import type {GroundCover} from './waverley-city-ground.ts';
 export {CITY_HAZE,cityHazeGrade} from './waverley-city-ground.ts';
 import {Streets,shopBand,shopTexture} from './waverley-city-shops.ts';
 import {CRAG_JOINTS,caltonCrag,nelsonMonument,nationalColumns,castleWalls,obelisk,stGilesCrown,governorsHouse,stoneShell,stonePyramid,crocketedPinnacle,scottArches,scottFaces,scottStatue,MONUMENT_OMIT_IDS,GOVERNORS_HOUSE,CASTLE_CRAG,NATIONAL_FORM,cragJointTexture,cragMapScale} from './waverley-city-monuments.ts';
+import type {CragClump} from './waverley-city-monuments.ts';
 import {unpackWaverleyScene} from '../../core/waverley-data.ts';
 import {PARK_AIR} from './waverley-backdrop.ts';
 import {WAVERLEY_STEPS_ROOF_ID} from './waverley-station.ts';
@@ -230,6 +231,12 @@ export function flooredBand(stone:readonly number[],band:readonly [number,number
  *  sandstone and band, one tone over the whole block. ASSUMED tone (a cream sandstone, as built). */
 export const MODERN_STONE={rgb:[1.62,1.54,1.34] as const, // pass 2: 1.3 still read dark brown-grey in d2's shaded faces
  ids:['way/1562554297','way/1562554298','way/1562554299','way/1562554300','way/1562554301','way/1562554302','way/1562554303']} as const;
+/** W13 C4 (both city scorers, 30f13284: wv-calton-hill-d2's front-left block, x 0-185, y 375-510, mean 58,56,49, "plain and dim", where
+ *  R-wv3-d2 shows lit sandstone with a round corner turret and a varied roofline): OSM way/119743867 (building=yes, 12 m, on Calton Road
+ *  below the Calton crag; MEASURED, Node raycast from the d2 eye: its south-west face fills that box) takes the cleaned sandstone `band`
+ *  for its walls, and a round `sides`-sided turret of radius `r` m at its south-east corner (`at`, on the outline's corner at 240,-123),
+ *  rising `over` m over the eave under a conical slate cap `cap` m high. ASSUMED tone and turret, after R-wv3-d2. */
+export const CALTON_ROAD_BLOCK={id:'way/119743867',band:[1.36,1.27,1.06] as const,at:[240.6,-123.6] as Pt,r:2.4,sides:8,over:3.2,cap:4.2} as const;
 export const modernBlock=(b:{id:string;tags:Record<string,string|undefined>}):boolean=>(b.tags.building==='office'&&b.id!==EAST_STATION_OFFICE&&b.id!==WEST_STATION_OFFICE)||(MODERN_STONE.ids as readonly string[]).includes(b.id);
 /** Whether a block takes a CITY_BANDS tone: windowed fabric only (not plain: elevated, small or a PLAIN_KINDS kind), not an OSM
  *  building:part, not in the Castle's box. */
@@ -408,7 +415,7 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
   let area=0;{const r=b.outer;for(let i=0;i<r.length;i++){const p=r[i],q=r[(i+1)%r.length];area+=p[0]*q[1]-q[0]*p[1];}area=Math.abs(area)/2;}
   const plain=b.minHeight>0||area<PLAIN_AREA||PLAIN_KINDS.has(b.tags.building??b.tags['building:part']??'');
   // W5 C5: the block's own tone (CITY_BANDS), whole (cityToned)
-  const band0=cityBandTone(b.id,!style&&cityToned(b)),bs=band0.map(v=>1+(v-1)*CITY_BANDS.slate);
+  const band0=!style&&b.id===CALTON_ROAD_BLOCK.id?CALTON_ROAD_BLOCK.band:cityBandTone(b.id,!style&&cityToned(b)),bs=band0.map(v=>1+(v-1)*CITY_BANDS.slate);
   // W11: the wall's stone and band lifted to STONE_FLOOR, or a modern block's pale stone (MODERN_STONE)
   const modern=!!stone&&modernBlock(b),band=stone?flooredBand(stone,band0):band0,sb:readonly number[]=stone?(modern?MODERN_STONE.rgb:[stone[0]*band[0],stone[1]*band[1],stone[2]*band[2]]):[1,1,1];
   const color:Rgb=stone?[blockColor[0]*sb[0]*tone[0]*lift,blockColor[1]*sb[1]*tone[1]*lift,blockColor[2]*sb[2]*tone[2]*lift]:blockColor;
@@ -419,6 +426,9 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
   const wallFrom=buildings.positions.length,wallBatch=plain?plainWalls:buildings,partyFrom=wallBatch.indices.length;
   walls(wallBatch,!style&&!plain&&!modern?lotRing(outer,b.id):outer,holes,()=>b.minHeight?base+b.minHeight:base-.15,planes?plan.at:()=>plan.eave,color);
   if(party)party.cull(wallBatch,partyFrom,b.id);
+  // W13 C4: the Calton Road block's corner turret (CALTON_ROAD_BLOCK), windowed with the walls
+  const turret=!style&&b.id===CALTON_ROAD_BLOCK.id?(()=>{const T=CALTON_ROAD_BLOCK;return Array.from({length:T.sides},(_,k)=>[T.at[0]+T.r*Math.cos(k*2*Math.PI/T.sides),T.at[1]+T.r*Math.sin(k*2*Math.PI/T.sides)] as Pt);})():undefined;
+  if(turret)walls(wallBatch,turret,[],()=>base-.15,()=>plan.eave+CALTON_ROAD_BLOCK.over,color);
   // W8 C5: the block's own window rhythm (FACADE_RHYTHM), its bay width and storey height, the grid shifted along the wall
   // W12 C5: each wall face its own rhythm (FACADE_LOTS), four vertices (eight UV numbers) a face; a modern block keeps one
   if(!style&&!plain)for(let i0=wallFrom/3*2,i=i0;i<buildings.uvs.length;i+=2){const face=Math.floor((i-i0)/8),r=facadeRhythm(modern||!face?b.id:`${b.id}#${face}`,oldTown);buildings.uvs[i]=buildings.uvs[i]*r.u+r.shift;buildings.uvs[i+1]*=r.v;}
@@ -432,6 +442,7 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
   if(ruin){const k0=plainWalls.colors.length;fillSurface(plainWalls,b.outer,b.holes,()=>plan.eave);for(let i=k0;i<plainWalls.colors.length;i+=3)plainWalls.colors.splice(i,3,...color);} // W12: a ruin's top is its stone, not slates
   else if(planes)roofSurface(buildingTops,b.outer,b.holes,plan);
   else{fillSurface(buildingTops,b.outer,b.holes,()=>plan.eave);if(plan.shape!=='flat')roofPeak(buildingTops,b.outer,plan);}
+  if(turret){const e=plan.eave+CALTON_ROAD_BLOCK.over;roofPeak(buildingTops,turret,{...plan,shape:'pyramid',eave:e,top:e+CALTON_ROAD_BLOCK.cap});}
   // slates vary a little block to block (ASSUMED, R-wv3-c: weathered grey slate, some darker, some bluer)
   const flatTone=!style&&!castle&&plan.shape==='flat'?FLAT_ROOF.tone:1; // W12 C5: flat roofs paler than slate (FLAT_ROOF)
   for(let i=roofFrom;i<buildingTops.colors.length;i+=3){buildingTops.colors[i]*=slates[0]*flatTone;buildingTops.colors[i+1]*=slates[1]*flatTone;buildingTops.colors[i+2]*=slates[2]*flatTone;}
@@ -705,7 +716,8 @@ gablets(ring,sb+t.top);pinnacles(below,y,ring);if(k<SCOTT_TIERS.length-1)walk(ri
  // the Castle's crag (CASTLE_CRAG): bare dolerite, smooth-shaded, its tones in the vertex colours
  // wave 6: over a jointed-rock map (CRAG_JOINTS), stored as a share of its brightest texel and scaled back by the colour
  const rockMap=cragJointTexture(),rock=castleAir(new THREE.MeshLambertMaterial({vertexColors:true,map:rockMap}));rock.color.setScalar(cragMapScale);add(group,crag,rock,'waverley-castle-crag');
- {const calton=new Batch({colored:true});caltonCrag(calton,ground,cragScrub);add(group,calton,rock,'waverley-calton-crag');}
+ // W13 C4: the Calton crag's clumps leave the domes for the trees' leaf-clump crowns (CragClump, cragCrowns)
+ const caltonClumps:CragClump[]=[];{const calton=new Batch({colored:true});caltonCrag(calton,ground,caltonClumps);add(group,calton,rock,'waverley-calton-crag');}
  const bush=castleAir(new THREE.MeshLambertMaterial({vertexColors:true}));if(cragScrub.count)add(group,cragScrub,bush,'waverley-crag-scrub');
  // The ground's land use and the trees, over the drawn terrain (a full terrain only: the real scene, not a test stub). Trees keep
  // clear of every mapped building and roof outline, whichever element draws it.
@@ -714,7 +726,7 @@ gablets(ring,sb+t.top);pinnacles(below,y,ring);if(k<SCOTT_TIERS.length-1)walk(ri
   // the Waverley Steps draw their own ground (W2's treads and plinths, waverley-frontage-steps.ts), cut below the drape's lift: the drape
   // leaves their cover, as Perth's leaves its frontage
   const steps=scene().roofs.find(r=>r.id===WAVERLEY_STEPS_ROOF_ID)?.outer;
-  cover=buildWaverleyCityGround(ground as Terrain,new Footprints([...scene().buildings,...scene().roofs].map(b=>ringOf(b.outer))),LANDUSE,steps?{cut:[steps]}:{});
+  cover=buildWaverleyCityGround(ground as Terrain,new Footprints([...scene().buildings,...scene().roofs].map(b=>ringOf(b.outer))),LANDUSE,{...steps?{cut:[steps]}:{},crowns:cragCrowns(caltonClumps)});
   group.add(cover.group);stats.triangles+=cover.stats.triangles;stats.drawCalls+=cover.stats.drawCalls;
   // the Castle Rock's grass and paving under the same clearer air (CASTLE_AIR)
   const covered=cover.group.getObjectByName('waverley-ground-cover') as THREE.Mesh|undefined;if(covered)castleRockFace(castleAir(covered.material as THREE.Material));
