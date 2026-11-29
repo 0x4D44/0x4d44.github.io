@@ -88,7 +88,9 @@ test('KX shed and Waverley platform sources read as warm lens bars and keep thei
     for (const layer of layers) layer.setLevel(1);
     const [kx,wv] = layers.map(layer => colour(layerPoints(layer),0));
     assert.ok(kx![0]! > kx![1]! && kx![1]! > kx![2]! && kx![2]! < .75);
-    assert.ok(wv![0]! > wv![2]! && wv![2]! > kx![2]! && luma(wv!) > .9);
+    // Re-pin (Waverley wave 6 pass 3): the wv platform pendants' lens core is off by design. The opal globe is now
+    // the source and a white core at its centre read as a hard hot spot on the globe, so wv pins the dark core instead.
+    assert.deepEqual(wv,[0,0,0]);
     for (const layer of layers) {
       const shape = layerPoints(layer).geometry.getAttribute('lampCoreShape');
       assert.ok(shape && shape.getX(0) > shape.getY(0));
