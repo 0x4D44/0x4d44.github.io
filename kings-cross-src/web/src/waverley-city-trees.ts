@@ -80,12 +80,28 @@ export function leafColour(r:number,s:number,col:THREE.Color,copper=true):THREE.
  *  (round 1 score: R-wv3-a has birch and poplar shapes among the round crowns) is a tall narrow crown instead: TALL_NARROW.width of the
  *  radius, TALL_NARROW.depth of the depth. ASSUMED. */
 export const CROWN_LEAN=.12,TALL_NARROW={share:.15,width:[.5,.62],depth:[1.45,1.75]} as const;
-export function crownShape(a:number,b:number,c:number,d:number):{sx:number;sz:number;sy:number;lean:THREE.Euler}{
- const lean=new THREE.Euler((d-.5)*2*CROWN_LEAN,0,(a-.5)*2*CROWN_LEAN);
+/** W12 C3 (both scorers, 90b121cd: one tree form everywhere, where R-wv3-a and -b show birch, broad crowns and conifers): a tree given a
+ *  species seed `e` (the gardens' and the mapped trees: crownShape's fifth argument) is, on `conifer.share` of seeds, a conifer (yew, pine,
+ *  the gardens' cedars and cypresses): `width` of the radius, `depth` of the depth, drawn as a cone (CONE) in a dark blue-green (`leaf`,
+ *  sRGB); on the next `broad.share`, a broad spreading crown (beech, sycamore, horse chestnut): the full width, `depth` of the depth, a
+ *  low flat dome. The rest keep the round and the tall narrow (birch, poplar) forms. An OSM needleleaved tree is always a conifer
+ *  (SOURCED leaf_type). Shares and sizes ASSUMED from R-wv3-a and -b. */
+export const SPECIES={conifer:{share:.1,width:[.4,.48],depth:[1.5,1.75],leaf:[.12,.21,.13]},broad:{share:.25,width:[.96,1],depth:[.62,.74]}} as const;
+export type CrownForm='round'|'tall'|'conifer'|'broad';
+export function crownShape(a:number,b:number,c:number,d:number,e?:number,needle=false):{sx:number;sz:number;sy:number;lean:THREE.Euler;form:CrownForm}{
+ const lean=new THREE.Euler((d-.5)*2*CROWN_LEAN,0,(a-.5)*2*CROWN_LEAN),S=SPECIES;
+ if(needle||e!==undefined&&e<S.conifer.share){const w=S.conifer.width,h=S.conifer.depth;
+  return {sx:w[0]+a*(w[1]-w[0]),sz:w[0]+b*(w[1]-w[0]),sy:h[0]+c*(h[1]-h[0]),lean:new THREE.Euler(lean.x/4,0,lean.z/4),form:'conifer'};}
  if(c>=1-TALL_NARROW.share){const t=(c-(1-TALL_NARROW.share))/TALL_NARROW.share,w=TALL_NARROW.width,h=TALL_NARROW.depth;
-  return {sx:w[0]+a*(w[1]-w[0]),sz:w[0]+b*(w[1]-w[0]),sy:h[0]+t*(h[1]-h[0]),lean:new THREE.Euler(lean.x/3,0,lean.z/3)};}
- return {sx:.82+a*.18,sz:.82+b*.18,sy:.85+c/(1-TALL_NARROW.share)*.45,lean};
+  return {sx:w[0]+a*(w[1]-w[0]),sz:w[0]+b*(w[1]-w[0]),sy:h[0]+t*(h[1]-h[0]),lean:new THREE.Euler(lean.x/3,0,lean.z/3),form:'tall'};}
+ if(e!==undefined&&e<S.conifer.share+S.broad.share){const w=S.broad.width,h=S.broad.depth;
+  return {sx:w[0]+a*(w[1]-w[0]),sz:w[0]+b*(w[1]-w[0]),sy:h[0]+c*(h[1]-h[0]),lean,form:'broad'};}
+ return {sx:.82+a*.18,sz:.82+b*.18,sy:.85+c/(1-TALL_NARROW.share)*.45,lean,form:'round'};
 }
+/** W12 C3: a conifer's crown is flagged by a mirrored instance (its x scale negative: a crown's clumps are symmetric enough that the
+ *  mirror shows nothing else), and the crowns' program narrows it to a cone: from its widest at `from` (unit-sphere height) to `top` of
+ *  its width at the tip, each clump shrinking with it to no less than `size` of its own. ASSUMED. */
+export const CONE={from:-.8,top:.06,size:.4} as const;
 /** Trunk radius (m) for a tree's height: a mature park tree is some 0.5-0.8 m across at 10-14 m (ASSUMED), so the trunk shows under the crown. */
 export const trunkRadius=(height:number)=>.12+height*.026;
 /** W4 C3 (every crown read as a smooth faceted ball, R-wv3-a and -b show leaf masses with ragged edges and sky between the clumps):
@@ -111,7 +127,7 @@ export function fogCapT(c:number):number{let a=0,b=1;for(let i=0;i<40;i++){const
 export function leafBreakup<M extends THREE.Material>(m:M):M{
  const before=m.onBeforeCompile,key=m.customProgramCacheKey(),B=LEAF_BREAKUP,f=(v:number)=>v.toFixed(3);
  m.onBeforeCompile=(sh,r)=>{before.call(m,sh,r);
-  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vLeafW;\nvarying float vLeafUp;\nvarying float vLeafTall;\nfloat leafHashV( vec3 p ) { p = fract( p * 0.3183099 + 0.1 ); p *= 17.0; return fract( p.x * p.y * p.z * ( p.x + p.y + p.z ) ); }\nfloat leafNoiseV( vec3 x ) { vec3 i = floor( x ), f = fract( x ); f = f * f * ( 3.0 - 2.0 * f );\n return mix( mix( mix( leafHashV( i ), leafHashV( i + vec3( 1, 0, 0 ) ), f.x ), mix( leafHashV( i + vec3( 0, 1, 0 ) ), leafHashV( i + vec3( 1, 1, 0 ) ), f.x ), f.y ),\n  mix( mix( leafHashV( i + vec3( 0, 0, 1 ) ), leafHashV( i + vec3( 1, 0, 1 ) ), f.x ), mix( leafHashV( i + vec3( 0, 1, 1 ) ), leafHashV( i + vec3( 1, 1, 1 ) ), f.x ), f.y ), f.z ); }\n#if defined( USE_FOG ) && !defined( FOG_EXP2 )\nuniform float fogNear;\nuniform float fogFar;\n#endif')
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vLeafW;\nvarying float vLeafUp;\nvarying float vLeafTall;\nfloat leafConeW = 1.0, leafCone = 0.0;\nfloat leafHashV( vec3 p ) { p = fract( p * 0.3183099 + 0.1 ); p *= 17.0; return fract( p.x * p.y * p.z * ( p.x + p.y + p.z ) ); }\nfloat leafNoiseV( vec3 x ) { vec3 i = floor( x ), f = fract( x ); f = f * f * ( 3.0 - 2.0 * f );\n return mix( mix( mix( leafHashV( i ), leafHashV( i + vec3( 1, 0, 0 ) ), f.x ), mix( leafHashV( i + vec3( 0, 1, 0 ) ), leafHashV( i + vec3( 1, 1, 0 ) ), f.x ), f.y ),\n  mix( mix( leafHashV( i + vec3( 0, 0, 1 ) ), leafHashV( i + vec3( 1, 0, 1 ) ), f.x ), mix( leafHashV( i + vec3( 0, 1, 1 ) ), leafHashV( i + vec3( 1, 1, 1 ) ), f.x ), f.y ), f.z ); }\n#if defined( USE_FOG ) && !defined( FOG_EXP2 )\nuniform float fogNear;\nuniform float fogFar;\n#endif')
    // the fog cap: the depth at which smoothstep( fogNear, fogFar, d ) reaches fogCap, relaxed in weather (LEAF_BREAKUP.fogRelax)
    .replace('#include <fog_vertex>',`#include <fog_vertex>
 #if defined( USE_FOG ) && !defined( FOG_EXP2 )
@@ -128,7 +144,11 @@ export function leafBreakup<M extends THREE.Material>(m:M):M{
  #ifdef USE_INSTANCING
   // W7: a tall narrow crown tapers to its top (TAPER)
   { float leafAspect = length( instanceMatrix[ 1 ].xyz ) / max( 1e-4, length( instanceMatrix[ 0 ].xyz ) );
-   vLeafTall = step( ${f(TAPER.aspect)}, leafAspect );
+   // W12: a mirrored instance is a conifer, narrowed to a cone (CONE), not the tall taper
+   leafCone = step( determinant( mat3( instanceMatrix ) ), 0.0 );
+   leafConeW = mix( 1.0, mix( 1.0, ${f(CONE.top)}, smoothstep( ${f(CONE.from)}, 1.0, position.y ) ), leafCone );
+   transformed.xz *= leafConeW;
+   vLeafTall = step( ${f(TAPER.aspect)}, leafAspect ) * ( 1.0 - leafCone );
    transformed.xz *= mix( 1.0, mix( 1.0, ${f(TAPER.top)}, smoothstep( ${f(TAPER.from)}, 1.0, position.y ) ), vLeafTall );
    transformed.y -= vLeafTall * ${f(TAPER.blunt)} * max( 0.0, position.y - ${f(TAPER.head)} ); }
  #else
@@ -208,7 +228,8 @@ export function leafSprites<M extends THREE.Material>(m:M):M{
   vec3 leafC = ( leafMI * vec4( transformed, 1.0 ) ).xyz;
   float leafS = 0.5 * ( length( leafMI[ 0 ].xyz ) + length( leafMI[ 2 ].xyz ) ), leafSy = clamp( length( leafMI[ 1 ].xyz ), 0.8 * leafS, 1.6 * leafS );
   vec3 leafRight = vec3( viewMatrix[ 0 ][ 0 ], viewMatrix[ 1 ][ 0 ], viewMatrix[ 2 ][ 0 ] ), leafUpV = vec3( viewMatrix[ 0 ][ 1 ], viewMatrix[ 1 ][ 1 ], viewMatrix[ 2 ][ 1 ] );
-  vec3 leafP = leafC + leafRight * leafCorner.x * leafCorner.z * leafS + leafUpV * leafCorner.y * leafCorner.z * leafSy;
+  float leafK = max( leafConeW, ${f(CONE.size)} );
+  vec3 leafP = leafC + leafRight * leafCorner.x * leafCorner.z * leafS * leafK + leafUpV * leafCorner.y * leafCorner.z * leafSy * leafK;
   transformed = ( inverse( leafMI ) * vec4( leafP, 1.0 ) ).xyz;
   vLeafW = leafP; vLeafUV = leafCorner.xy; vLeafSeed = fract( dot( leafC, vec3( 0.1373, 0.2711, 0.4193 ) ) );
   vLeafInner = clamp( length( position ) / ${f(LEAF_SPRITES.reach)}, 0.0, 1.0 ); }`);

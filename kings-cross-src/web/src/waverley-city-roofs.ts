@@ -45,7 +45,7 @@ export interface RoofPlan {
  frame?:{c:Pt;u:Pt;v:Pt;L:number;W:number;w:number;hipped:boolean};
 }
 /** A block's own roof (Waverley's fabric, waverley-city.ts `roofVariety`): its ASSUMED pitch and platform rise, and its stacks' spacing and size. Omitted, ROOF_ASSUMED and CHIMNEY. */
-export interface RoofVariety {pitchDeg:number;maxRise:number;chimneySpacing:number;stack:{along:number;across:number;above:number}}
+export interface RoofVariety {pitchDeg:number;maxRise:number;chimneySpacing:number;stack:{along:number;across:number;above:number};/** W12: the plan area and height past which an unshaped roof is flat (ROOF_ASSUMED's when omitted) */maxArea?:number;maxHeight?:number}
 /** The minimum-area rectangle of a ring: centre, unit long axis u, half-length L along it, half-width W across it. */
 export function rectangleOf(r:readonly Pt[]):{c:Pt;u:Pt;L:number;W:number}{
  const pts=[...r].sort((a,b)=>a[0]-b[0]||a[1]-b[1]),cross=(o:Pt,a:Pt,b:Pt)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);
@@ -73,7 +73,7 @@ export function roofPlan(b:RoofInput,base:number,variety?:RoofVariety):RoofPlan{
  const assumed=!tagged;
  if(!shape){
   const kind=t.building??t['building:part']??'yes';
-  if(b.kind==='part'||(ROOF_ASSUMED.flatKinds as readonly string[]).includes(kind)||area(outer)>ROOF_ASSUMED.maxArea||b.height>ROOF_ASSUMED.maxHeight||b.height<5)return flat(true);
+  if(b.kind==='part'||(ROOF_ASSUMED.flatKinds as readonly string[]).includes(kind)||area(outer)>(variety?.maxArea??ROOF_ASSUMED.maxArea)||b.height>(variety?.maxHeight??ROOF_ASSUMED.maxHeight)||b.height<5)return flat(true);
   shape='gabled';
  }
  const {c,u,L,W}=rectangleOf(outer),v:Pt=[-u[1],u[0]];

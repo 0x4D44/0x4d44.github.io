@@ -59,6 +59,15 @@ export const CRAG_AIR={depth:.6,cap:.13,shade:.6} as const,PARK_RELIEF={band:[24
  *  (a lift by a multiplier warmed the brown to pink); and vertical joints, the columnar dolerite, on a `joint` m lattice stretched
  *  `jointStretch` times up the face, between `jointTone` of the face. ASSUMED. */
 export const CRAG_FACE={face:[.158,.124,.074],ledge:[16,2.4],ledgeAt:[.64,.76],ledgeGreen:[.22,.27,.12],ledgeShare:.55,joint:5,jointStretch:5,jointTone:[.5,1.15]} as const; // W6 C6: the joints' dark end .7 to .5, R-wv3-d2's dark bands
+/** W12 C6 (both scorers, 90b121cd: Arthur's Seat a smooth green-gold wash, wv-calton-hill-d2 x 690-1280, y 300-390, and the Pentlands a
+ *  smooth pale wash, wv-calton-hill-panorama x 0-450, y 340-390; R-wv3-d2: gorse in broad gold patches dotted with dark bushes, dark crag
+ *  bands across the steeper flanks): the backdrop's program breaks the park's cover (the vertices carrying PARK_AIR's or GORSE_AIR's cap)
+ *  and the far hills' (FAR_AIR's to LAND_AIR's) up per fragment, at no geometry cost. In the park: dark bushes (`bush` tone, sRGB-ish
+ *  linear) where a two-octave noise on a `bushCell` m lattice passes `bushAt` (`gorseAt` on the gorse, which is thick with them), the
+ *  gold `gorseLift` brighter between; on ground steeper than `steep` (|n.y|, the cosine of the slope, from the screen derivatives) dark
+ *  rock bands, a noise stretched `band` m across and m tall, passing `bandAt`, in CRAG_FACE's tone. On the far hills: patches of field
+ *  and moor `farPatch` m across, `farTone` darker to lighter, and dark woods where a `farWood` m noise passes `farWoodAt`. ASSUMED. */
+export const BACKDROP_BREAKUP={bush:[.06,.1,.04],bushCell:14,bushAt:.66,gorseAt:.6,gorseLift:1.12,steep:[.94,.8],band:[55,3.5],bandAt:[.6,.7],farPatch:240,farTone:[.78,1.14],farWood:110,farWoodAt:.72} as const;
 export const PARK_AIR={depth:.6,cap:.45,shade:.85} as const,FAR_AIR={depth:.3,cap:.55,shade:.85} as const,FOG_RELAX=[1200,2000] as const;
 /** The land beyond (m): to FAR_REACH round the origin (a square: its corners lie past the camera's 9 km far plane), on a FAR_STEP grid. It
  *  replaces the world's flat ring, which is WORLD_HALF m out (world.ts, a 9 km square), so the scene carves that square away. */
@@ -198,7 +207,7 @@ export function buildWaverleyBackdrop(ground:Pick<Terrain,'heightAt'|'extent'|'d
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 air;\nvarying vec2 vAir;\nvarying vec3 vCragW;')
    .replace('#include <begin_vertex>','#include <begin_vertex>\n// the far hills sink as the camera climbs out of the haze (FAR_SINK)\ntransformed.y = mix( transformed.y, -1.0, air.w * smoothstep( '+FAR_SINK[0].toFixed(1)+', '+FAR_SINK[1].toFixed(1)+', cameraPosition.y ) );')
    .replace('#include <fog_vertex>','#include <fog_vertex>\n#ifdef USE_FOG\n vFogDepth *= air.x;\n#endif\nvAir = air.yz;\nvCragW = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
-  const C=CRAG_FACE,f=(v:number)=>v.toFixed(3);
+  const C=CRAG_FACE,B=BACKDROP_BREAKUP,f=(v:number)=>v.toFixed(3);
   sh.uniforms.horizonSky=horizonSky;
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
 uniform vec3 horizonSky;
@@ -213,7 +222,21 @@ float cragNoise( vec3 x ) { vec3 i = floor( x ), f = fract( x ); f = f * f * ( 3
  { float cragOn = 1.0 - smoothstep( ${f(CRAG_AIR.cap+.005)}, ${f(CRAG_AIR.cap+.03)}, vAir.x );
   float cragLedge = smoothstep( ${f(C.ledgeAt[0])}, ${f(C.ledgeAt[1])}, cragNoise( vec3( vCragW.x / ${f(C.ledge[0])}, vCragW.y / ${f(C.ledge[1])}, vCragW.z / ${f(C.ledge[0])} ) ) );
   float cragJoint = mix( ${f(C.jointTone[0])}, ${f(C.jointTone[1])}, cragNoise( vec3( vCragW.x / ${f(C.joint)}, vCragW.y / ${f(C.joint*C.jointStretch)}, vCragW.z / ${f(C.joint)} ) ) );
-  diffuseColor.rgb = mix( diffuseColor.rgb, mix( diffuseColor.rgb * cragJoint, vec3( ${C.ledgeGreen.map(f).join(', ')} ), ${f(C.ledgeShare)} * cragLedge ), cragOn ); }`)
+  diffuseColor.rgb = mix( diffuseColor.rgb, mix( diffuseColor.rgb * cragJoint, vec3( ${C.ledgeGreen.map(f).join(', ')} ), ${f(C.ledgeShare)} * cragLedge ), cragOn );
+  // W12 C6: the park's bushes, gorse and crag bands, the far hills' patches and woods (BACKDROP_BREAKUP)
+  float parkOn = step( ${f(CRAG_AIR.cap+.03)}, vAir.x ) * ( 1.0 - smoothstep( ${f(PARK_AIR.cap+.01)}, ${f(PARK_AIR.cap+.04)}, vAir.x ) );
+  float gorseOn = parkOn * ( 1.0 - smoothstep( ${f(GORSE_AIR.cap+.02)}, ${f(GORSE_AIR.cap+.06)}, vAir.x ) );
+  float farOn = smoothstep( ${f(FAR_AIR.cap-.02)}, ${f(FAR_AIR.cap+.01)}, vAir.x ) * ( 1.0 - smoothstep( ${f(LAND_AIR.cap-.04)}, ${f(LAND_AIR.cap-.005)}, vAir.x ) );
+  vec3 bkN = normalize( cross( dFdx( vCragW ), dFdy( vCragW ) ) );
+  float bkSteep = smoothstep( ${f(B.steep[0])}, ${f(B.steep[1])}, abs( bkN.y ) );
+  float bkBush = 0.65 * cragNoise( vCragW / ${f(B.bushCell)} ) + 0.35 * cragNoise( vCragW / ${f(B.bushCell*.4)} + 3.1 );
+  float bkBand = smoothstep( ${f(B.bandAt[0])}, ${f(B.bandAt[1])}, cragNoise( vec3( vCragW.x / ${f(B.band[0])}, vCragW.y / ${f(B.band[1])}, vCragW.z / ${f(B.band[0])} ) ) ) * bkSteep;
+  diffuseColor.rgb *= mix( 1.0, mix( 1.0, ${f(B.gorseLift)}, smoothstep( 0.5, 0.3, bkBush ) ), gorseOn );
+  diffuseColor.rgb = mix( diffuseColor.rgb, vec3( ${B.bush.map(f).join(', ')} ), parkOn * smoothstep( mix( ${f(B.bushAt)}, ${f(B.gorseAt)}, gorseOn ), mix( ${f(B.bushAt)}, ${f(B.gorseAt)}, gorseOn ) + 0.06, bkBush ) * 0.85 );
+  diffuseColor.rgb = mix( diffuseColor.rgb, vec3( ${C.face.map(v=>f(v*.8)).join(', ')} ), parkOn * bkBand * 0.9 );
+  float bkFar = cragNoise( vec3( vCragW.x, 0.0, vCragW.z ) / ${f(B.farPatch)} ), bkWood = cragNoise( vec3( vCragW.x, 0.0, vCragW.z ) / ${f(B.farWood)} + 5.3 );
+  diffuseColor.rgb *= mix( 1.0, mix( ${f(B.farTone[0])}, ${f(B.farTone[1])}, bkFar ), farOn );
+  diffuseColor.rgb = mix( diffuseColor.rgb, vec3( ${COLOURS.farWood.map(f).join(', ')} ), farOn * smoothstep( ${f(B.farWoodAt)}, ${f(B.farWoodAt+.06)}, bkWood ) ); }`)
    .replace('#include <fog_fragment>',`#ifdef USE_FOG
  #ifdef FOG_EXP2
   float airFog = 1.0 - exp( - fogDensity * fogDensity * vFogDepth * vFogDepth );

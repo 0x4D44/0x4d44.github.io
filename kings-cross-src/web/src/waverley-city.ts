@@ -12,7 +12,7 @@ import {centre,fillSurface,meshAdder,walls} from './waverley-mesh.ts';
 import {cityHeight,tinyBlock} from './waverley-city-heights.ts';
 import {roofPlan,roofSurface,roofPeak,withCreases,chimney,CHIMNEY,dormer,rectangleOf,crowSteps} from './waverley-city-roofs.ts';
 import type {RoofVariety} from './waverley-city-roofs.ts';
-import {buildWaverleyCityGround,Footprints,LANDUSE,slopeOf,CITY_HAZE_GLSL,ROCK_TONES} from './waverley-city-ground.ts';
+import {buildWaverleyCityGround,Footprints,LANDUSE,slopeOf,CITY_HAZE_GLSL,ROCK_TONES,inWestGardens} from './waverley-city-ground.ts';
 export {CITY_HAZE,cityHazeGrade} from './waverley-city-ground.ts';
 import {Streets,shopBand,shopTexture} from './waverley-city-shops.ts';
 import {CRAG_JOINTS,caltonCrag,nelsonMonument,nationalColumns,castleWalls,obelisk,stGilesCrown,governorsHouse,stoneShell,stonePyramid,crocketedPinnacle,scottArches,scottFaces,scottStatue,MONUMENT_OMIT_IDS,GOVERNORS_HOUSE,CASTLE_CRAG,NATIONAL_FORM,cragJointTexture,cragMapScale} from './waverley-city-monuments.ts';
@@ -88,13 +88,17 @@ export function waverleySandstone(id:string):Rgb{
 export function roofVariety(id:string):RoofVariety{
  const h=mixedHash(id),f=(k:number,n:number)=>((h>>>k)%n)/(n-1);
  return {pitchDeg:34+18*f(3,10),maxRise:OLD_TOWN_ROOF.rise[0]+(OLD_TOWN_ROOF.rise[1]-OLD_TOWN_ROOF.rise[0])*f(7,7),chimneySpacing:OLD_TOWN_ROOF.spacing[0]+(OLD_TOWN_ROOF.spacing[1]-OLD_TOWN_ROOF.spacing[0])*f(11,5),
-  stack:{along:.9,across:2.6+1.2*f(15,4),above:OLD_TOWN_ROOF.above[0]+(OLD_TOWN_ROOF.above[1]-OLD_TOWN_ROOF.above[0])*f(19,5)}};
+  stack:{along:.9,across:2.6+1.2*f(15,4),above:OLD_TOWN_ROOF.above[0]+(OLD_TOWN_ROOF.above[1]-OLD_TOWN_ROOF.above[0])*f(19,5)},maxArea:OLD_TOWN_ROOF.maxArea,maxHeight:OLD_TOWN_ROOF.maxHeight};
 }
 /** W3 C5 (the Old Town read as one flat-faced wall from Calton Hill, R-wv3-c3): taller roofs, so more of them close to a sharp ridge
  *  under a gable (and take dormers), a stack at about every tenement's party wall, standing higher. ASSUMED: platform rise 3-10 m
  *  (wave 2: 3.5-6.5), stacks every 6.5-10 m (9-13), 2.2-3.4 m over the ridge (1.6-2.4). Round 2 (the scorer: still a level roofline at
  *  900 m): the rise's wider range staggers the eaves under the LiDAR ridges, and each Old Town block's stone takes a brightness of `tone` (by a hash of its id), so neighbours read apart through the haze. */
-export const OLD_TOWN_ROOF={rise:[3,10],spacing:[6.5,10],above:[2.2,3.4],tone:[.72,1.18]} as const;
+/** W12 C5 (both scorers, 90b121cd: flat grey boxes in the panorama's Old Town, x 380-650, y 380-420): the Old Town's tall and deep
+ *  blocks are tenements and public buildings under pitched slate (R-wv3-c2, -c3), measured 30-45 m tall from the low side of the ridge
+ *  (LiDAR), where ROOF_ASSUMED flattened every block over 30 m or 3,000 m2 as modern. An unshaped, unflat-kind Old Town block stays
+ *  pitched to `maxHeight` m and `maxArea` m2 (its rise still capped, so a deep plan keeps its platform). ASSUMED. */
+export const OLD_TOWN_ROOF={rise:[3,10],spacing:[6.5,10],above:[2.2,3.4],tone:[.72,1.18],maxHeight:48,maxArea:4500} as const;
 /** W3 C1: the Castle's buildings are dark grey-brown stone, a dark crowning mass on the ridge from Calton Hill (R-wv3-c3) and Princes
  *  Street (R-wv3-a), where the city's sandstone tones read as a pale smudge in the haze. Blocks whose centre lies in the Castle's box
  *  (CASTLE_CRAG.box, the night wash's) take CASTLE_TONE over their walls, stacks and slates. ASSUMED.
@@ -280,6 +284,38 @@ export class PartyWalls {
 /** ASSUMED: the Old Town (the blocks whose centre lies south of OLD_TOWN_Z, the ridge from the Castle to the Canongate) has crow-stepped
  *  gables on a CROW_SHARE of its pitched tenement roofs, and roofVariety's pitches and stacks (R-wv3-c2, -c3); the New Town's Georgian terraces have none. */
 export const OLD_TOWN_Z=120,CROW_SHARE=.5;
+/** W12 C5 (both scorers, 90b121cd: the Old Town roofscape, panorama x 0-650, y 370-470, wants dense stacks with pots, R-wv3-c2): an Old
+ *  Town block's stacks are left out on `skip` of them (STACKS.skip elsewhere) and carry pots on `pots` (STACKS.pots). ASSUMED. */
+export const OLD_TOWN_STACKS={skip:.12,pots:.75} as const;
+/** W12 C5 (both scorers: the panorama's central mass, x 650-770, y 415-470, mean 52, mostly flat roofs in slate-dark; R-wv3-c2 and -c3
+ *  show the flat roofs of the offices and deep blocks pale grey, felt, asphalt and lead, lighter than the slates): a flat roof on
+ *  Waverley's fabric (not the Castle's) takes `tone` times its slates. ASSUMED. */
+export const FLAT_ROOF={tone:1.7} as const;
+/** W12 C5 (both scorers: uniform window grids, panorama x 1030-1280, y 380-480, every bay the same; R-wv3-c3: a frontage is a row of
+ *  buildings, each its own bays and storeys): a windowed block's wall edge of `min` m or more is cut into lots `width` m wide (the last
+ *  takes the rest), and every wall face, lot or edge, takes its own FACADE_RHYTHM (bay, storey and shift) by a hash of the block and the
+ *  face. ASSUMED widths (a tenement or terrace house's frontage). */
+export const FACADE_LOTS={min:20,width:[8,15]} as const;
+/** A ring with each edge of FACADE_LOTS.min m or more cut into lots (collinear points added; the outline is unchanged). */
+export function lotRing(ring:readonly Pt[],id:string):Pt[]{
+ const out:Pt[]=[],L=FACADE_LOTS;
+ ring.forEach((a,i)=>{out.push(a);const b=ring[(i+1)%ring.length],len=Math.hypot(b[0]-a[0],b[1]-a[1]);if(len<L.min)return;
+  let at=0;for(let k=0;;k++){const h=mixedHash(`${id}#lot${i}.${k}`),w=L.width[0]+(L.width[1]-L.width[0])*(h%1000)/1000;if(len-(at+w)<L.width[0])break;at+=w;out.push([a[0]+(b[0]-a[0])*at/len,a[1]+(b[1]-a[1])*at/len]);}});
+ return out;
+}
+/** W12 C3 (both scorers, 90b121cd: grey upright stubs in wv-castle-from-princes-st, x 570-585 and 967-990, y 592-640): they were an Old
+ *  Town tenement stack on the Ross Bandstand's low blocks in West Princes Street Gardens (way/62066720, -284695003, -284695004, south of
+ *  OLD_TOWN_Z, so drawn with Old Town stacks), and a 12 m slate-roofed post for the ruined Wellhouse Tower (way/1025631685, 10 m2, no OSM
+ *  height). A block in the gardens (inWestGardens) no taller than `height` m is a park pavilion: no Old Town roof, no stacks, no crow
+ *  steps. A mapped ruin with no OSM height stands `height` m (ASSUMED: the tower's remaining stump) with no slate roof: its top is stone,
+ *  its rubble `tone` of the ashlar. ASSUMED. */
+export const GARDEN_PAVILION={height:8} as const,RUIN={height:6,tone:[.86,.78,.66]} as const;
+export const gardenPavilion=(b:{outer:readonly Pt[]},height:number):boolean=>height<=GARDEN_PAVILION.height&&inWestGardens(...centre([...b.outer]));
+export const roofless=(b:{tags:Record<string,string|undefined>}):boolean=>b.tags.building==='ruins';
+/** Waverley's height rule: cityHeight, but an unmeasured ruin (roofless, basis ASSUMED) at RUIN.height. */
+export function waverleyHeight(b:Parameters<typeof cityHeight>[0]):ReturnType<typeof cityHeight>{
+ const h=cityHeight(b);return roofless(b as {tags:Record<string,string|undefined>})&&h.basis==='ASSUMED'?{height:RUIN.height,basis:'ASSUMED'}:h;
+}
 /** W8 C5 (absolute scorer: every facade has one window rhythm, the 3.0 x 3.6 m bay of the city stone's map; R-wv3-c2 and -c3: narrow
  *  tall-windowed tenements of low storeys on the Old Town ridge, broad Georgian bays and tall principal floors in the New Town): each
  *  windowed block scales its walls' map by its own bay `bay` m (the map's 3.0 m bay over it) and storey `storey` m, by a hash of its id,
@@ -315,16 +351,17 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
  const ashlar=material('stone').clone() as THREE.MeshLambertMaterial;ashlar.color.setHex(style?.ashlar??WAVERLEY_CITY_ASHLAR);ashlar.vertexColors=true;if(!style)castleAir(ashlar,'fabric');
  const omitted=new Set(options.omitBuildingIds??[]),buildingIds:string[]=[],heightBasis={OSM:0,LiDAR:0,ASSUMED:0};
  // W7 (PARTY_WALL): each drawn block's outline and eave, so a wall on a neighbour's outline that rises no higher than its eave is left out
- const party=style?undefined:new PartyWalls(city.buildings.filter(b=>!omitted.has(b.id)).map(b=>{const base=ground.rangeUnder(b.outer,4).min,old=centre([...b.outer])[1]>OLD_TOWN_Z;
-  return {id:b.id,ring:b.outer,eave:b.minHeight>0?-Infinity:roofPlan({...b,height:cityHeight(b).height},base,old?roofVariety(b.id):undefined).eave};}));
+ const party=style?undefined:new PartyWalls(city.buildings.filter(b=>!omitted.has(b.id)).map(b=>{const base=ground.rangeUnder(b.outer,4).min,h=waverleyHeight(b),old=centre([...b.outer])[1]>OLD_TOWN_Z&&!gardenPavilion(b,h.height);
+  return {id:b.id,ring:b.outer,eave:b.minHeight>0?-Infinity:roofPlan({...b,height:h.height},base,old?roofVariety(b.id):undefined).eave};}));
  for(const b of city.buildings){
   if(omitted.has(b.id))continue;
   buildingIds.push(b.id);
-  const h=(style?.height??cityHeight)(b);heightBasis[h.basis]++;
-  const oldTown=!style&&centre([...b.outer])[1]>OLD_TOWN_Z,variety=oldTown?roofVariety(b.id):undefined;
-  const base=ground.rangeUnder(b.outer,4).min,plan=roofPlan({...b,height:h.height},base,variety);
+  const h=(style?.height??waverleyHeight)(b);heightBasis[h.basis]++;
+  const pavilion=!style&&gardenPavilion(b,h.height),ruin=!style&&roofless(b);
+  const oldTown=!style&&centre([...b.outer])[1]>OLD_TOWN_Z&&!pavilion,variety=oldTown?roofVariety(b.id):undefined;
+  const base=ground.rangeUnder(b.outer,4).min,plan=roofPlan({...b,height:h.height,tags:ruin?{...b.tags,'roof:shape':'flat'}:b.tags},base,variety);
   const {color:blockColor,roofColor}=cityBlockColours(b.id),stone=style?undefined:waverleySandstone(b.id);
-  const castle=!style&&inCastle(centre([...b.outer])),tone=castle?CASTLE_TONE.walls:[1,1,1];
+  const castle=!style&&inCastle(centre([...b.outer])),tone=castle?CASTLE_TONE.walls:ruin?RUIN.tone:[1,1,1];
   const lift=oldTown?OLD_TOWN_ROOF.tone[0]+(OLD_TOWN_ROOF.tone[1]-OLD_TOWN_ROOF.tone[0])*((mixedHash(b.id)>>>4)%11)/10:1;
   let area=0;{const r=b.outer;for(let i=0;i<r.length;i++){const p=r[i],q=r[(i+1)%r.length];area+=p[0]*q[1]-q[0]*p[1];}area=Math.abs(area)/2;}
   const plain=b.minHeight>0||area<PLAIN_AREA||PLAIN_KINDS.has(b.tags.building??b.tags['building:part']??'');
@@ -338,10 +375,11 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
   // min_height void; terrain never pulls individual wall corners into shards.
   const planes=plan.shape==='planes',outer=planes?withCreases(b.outer,plan.creases):b.outer,holes=planes?b.holes.map(h=>withCreases(h,plan.creases)):b.holes;
   const wallFrom=buildings.positions.length,wallBatch=plain?plainWalls:buildings,partyFrom=wallBatch.indices.length;
-  walls(wallBatch,outer,holes,()=>b.minHeight?base+b.minHeight:base-.15,planes?plan.at:()=>plan.eave,color);
+  walls(wallBatch,!style&&!plain&&!modern?lotRing(outer,b.id):outer,holes,()=>b.minHeight?base+b.minHeight:base-.15,planes?plan.at:()=>plan.eave,color);
   if(party)party.cull(wallBatch,partyFrom,b.id);
   // W8 C5: the block's own window rhythm (FACADE_RHYTHM), its bay width and storey height, the grid shifted along the wall
-  if(!style&&!plain){const r=facadeRhythm(b.id,oldTown);for(let i=wallFrom/3*2;i<buildings.uvs.length;i+=2){buildings.uvs[i]=buildings.uvs[i]*r.u+r.shift;buildings.uvs[i+1]*=r.v;}}
+  // W12 C5: each wall face its own rhythm (FACADE_LOTS), four vertices (eight UV numbers) a face; a modern block keeps one
+  if(!style&&!plain)for(let i0=wallFrom/3*2,i=i0;i<buildings.uvs.length;i+=2){const face=Math.floor((i-i0)/8),r=facadeRhythm(modern||!face?b.id:`${b.id}#${face}`,oldTown);buildings.uvs[i]=buildings.uvs[i]*r.u+r.shift;buildings.uvs[i+1]*=r.v;}
   if(!style&&!plain&&!modern&&cityToned(b)&&area>=FRONTAGE_RUNS.area)frontageRuns(buildings,wallFrom/3,b.id,b.outer,band,stone!); // the mapped outline: a crease never starts a run
   if(!style&&!plain){
    const phase=cityBlockHash(b.id)*0.61803398875, seed=phase-Math.floor(phase);
@@ -349,17 +387,19 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
    for(let i=wallFrom;i<buildings.positions.length;i+=3)wallWindowData.push(seed,windowProfile);
   }
   const roofFrom=buildingTops.colors.length;
-  if(planes)roofSurface(buildingTops,b.outer,b.holes,plan);
+  if(ruin){const k0=plainWalls.colors.length;fillSurface(plainWalls,b.outer,b.holes,()=>plan.eave);for(let i=k0;i<plainWalls.colors.length;i+=3)plainWalls.colors.splice(i,3,...color);} // W12: a ruin's top is its stone, not slates
+  else if(planes)roofSurface(buildingTops,b.outer,b.holes,plan);
   else{fillSurface(buildingTops,b.outer,b.holes,()=>plan.eave);if(plan.shape!=='flat')roofPeak(buildingTops,b.outer,plan);}
   // slates vary a little block to block (ASSUMED, R-wv3-c: weathered grey slate, some darker, some bluer)
-  for(let i=roofFrom;i<buildingTops.colors.length;i+=3){buildingTops.colors[i]*=slates[0];buildingTops.colors[i+1]*=slates[1];buildingTops.colors[i+2]*=slates[2];}
-  for(const [k,c]of plan.chimneys.entries()){ // stacks are plain ashlar, not windowed fabric
+  const flatTone=!style&&!castle&&plan.shape==='flat'?FLAT_ROOF.tone:1; // W12 C5: flat roofs paler than slate (FLAT_ROOF)
+  for(let i=roofFrom;i<buildingTops.colors.length;i+=3){buildingTops.colors[i]*=slates[0]*flatTone;buildingTops.colors[i+1]*=slates[1]*flatTone;buildingTops.colors[i+2]*=slates[2]*flatTone;}
+  if(!pavilion&&!ruin)for(const [k,c]of plan.chimneys.entries()){ // stacks are plain ashlar, not windowed fabric
    if(style){chimney(plainWalls,c,plan.u,plan.eave,color,variety?.stack);continue;}
    // W7 C5 (STACKS): each stack its own length, height and place along the ridge, some left out, some with a row of pots
-   const h=mixedHash(`${b.id}#${k}`),f=(sh:number)=>((h>>>sh)%1000)/1000,base=variety?.stack??CHIMNEY;if(f(0)<STACKS.skip)continue;
+   const h=mixedHash(`${b.id}#${k}`),f=(sh:number)=>((h>>>sh)%1000)/1000,base=variety?.stack??CHIMNEY;if(f(0)<(variety?OLD_TOWN_STACKS.skip:STACKS.skip))continue;
    const size={along:base.along,across:base.across*(STACKS.across[0]+(STACKS.across[1]-STACKS.across[0])*f(10)),above:base.above*(STACKS.above[0]+(STACKS.above[1]-STACKS.above[0])*f(20))};
    const sh=(f(5)-.5)*2*STACKS.shift,at={x:c.x+plan.u[0]*sh,z:c.z+plan.u[1]*sh,y:c.y};chimney(plainWalls,at,plan.u,plan.eave,color,size);
-   if(f(15)<STACKS.pots){const P=STACKS.pot;chimney(plainWalls,{x:at.x,z:at.z,y:at.y+size.above},plan.u,at.y+size.above-.05,[color[0]*P.tone[0],color[1]*P.tone[1],color[2]*P.tone[2]],{along:P.side,across:size.across*P.row,above:P.height});}}
+   if(f(15)<(variety?OLD_TOWN_STACKS.pots:STACKS.pots)){const P=STACKS.pot;chimney(plainWalls,{x:at.x,z:at.z,y:at.y+size.above},plan.u,at.y+size.above-.05,[color[0]*P.tone[0],color[1]*P.tone[1],color[2]*P.tone[2]],{along:P.side,across:size.across*P.row,above:P.height});}}
   if(variety&&plan.chimneys.length&&!plain&&((mixedHash(b.id)>>>23)%100)/100<CROW_SHARE)crowSteps(plainWalls,plan,b.outer,color);
   if(style?.dormers!==false)for(const d of plan.dormers??[])dormer(plainWalls,buildingTops,d,plan.at,color);
   // Per-block snow depth follows the existing deterministic slate palette.
