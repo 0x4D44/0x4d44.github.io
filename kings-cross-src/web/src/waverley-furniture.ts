@@ -43,9 +43,10 @@ export const WAVERLEY_FURNITURE={
  /** A cluster: three pendants 0.9 m apart along the tray, each a 0.44 m shade over a 0.2 m globe, the globe's bottom 4.0 m above the deck. ASSUMED, R-wv1-b2.
   *  Wave 7 (station baseline 8965d8d0, S4 item 3: "b2 has a long row of hanging lamps per bay; the model has clusters of three spaced far
   *  apart"): a row of five a span, `rowGap` apart along the tray (the 12.4 m span's middle and 2.4 / 4.8 m either side, inside the tray's
-  *  ends at 5.3 m), as R-wv1-b2's evenly hung run. One by a footbridge closes up to `clusterGap` (0.9 -> 0.6 m), turning across as
-  *  before where that fits, and to `clusterTight` (five in the old three's 1.8 m reach) where neither clears the deck. ASSUMED, R-wv1-b2. */
- clusterCount:5,clusterGap:.6,clusterTight:.45,rowGap:2.4,shadeRadius:.2,shadeHeight:.2,globeRadius:.1,globeBottom:4.0,
+  *  ends at 5.3 m), as R-wv1-b2's evenly hung run. One whose row would come within bridgeLampClear of a footbridge stays the old cluster,
+  *  `bridgeCount` pendants `clusterGap` apart, turned across where that fits (the first capture closed five up to 0.45 m there, and they
+  *  read as a string of beads across wv-footbridge-p11). ASSUMED, R-wv1-b2. */
+ clusterCount:5,bridgeCount:3,clusterGap:.9,rowGap:2.4,shadeRadius:.2,shadeHeight:.2,globeRadius:.1,globeBottom:4.0,
  /** Wave 3: each pendant one opal bowl lantern, `globeRadius` across its foot widening to `shadeRadius` at its flat top, 0.36 m tall (the
   *  old globe and shade together), on its own 0.03 m drop rod to the tray. ASSUMED, R-wv1-b. Wave 4: a round bowl 0.4 m across (shadeRadius
   *  0.14 -> 0.2) and 0.22 m deep, its rim where the lantern's top was. ASSUMED, R-wv1-b/b2. */
@@ -157,16 +158,14 @@ export function waverleyFurniturePlan(plan:WaverleyStationPlan,tracks:readonly T
   if(len>2*e+1)out.trays.push([[a[0]+u[0]*e,a[1]+u[1]*e],[b[0]-u[0]*e,b[1]-u[1]*e]]);
  }
  for(const l of plan.lamps){
-  const d=alongOf(l.rotY),row=(u:Pt,gap:number):Pt[]=>Array.from({length:F.clusterCount},(_,k)=>{const s=(k-(F.clusterCount-1)/2)*gap;return [l.x+u[0]*s,l.z+u[1]*s] as Pt;});
+  const d=alongOf(l.rotY),row=(u:Pt,gap:number,n:number=F.clusterCount):Pt[]=>Array.from({length:n},(_,k)=>{const s=(k-(n-1)/2)*gap;return [l.x+u[0]*s,l.z+u[1]*s] as Pt;});
   // Wave 4: a cluster by a footbridge turns across the platform (where it fits), so no pendant reaches toward the deck. Wave 7: the row
   // along the tray, closed up to the old cluster where any of it comes within bridgeLampClear of a deck.
   const near=(h:Pt[])=>Math.min(...h.map(bridgeGap))<F.bridgeLampClear;
-  // Closed up, first at clusterGap and then tighter still (the old three's 1.8 m reach), along and then across, the first that clears.
-  const fits=(h:Pt[])=>h.every(q=>onPlatform(q)&&trackDist(q)>=F.envelope+F.shadeRadius);
   let heads=row(d,F.rowGap);
-  for(const gap of [F.clusterGap,F.clusterTight]){
-   if(!near(heads))break;heads=row(d,gap);
-   if(near(heads)){const across=row([d[1],-d[0]],gap);if(fits(across))heads=across;}
+  if(near(heads)){
+   heads=row(d,F.clusterGap,F.bridgeCount);
+   if(near(heads)){const across=row([d[1],-d[0]],F.clusterGap,F.bridgeCount);if(across.every(q=>onPlatform(q)&&trackDist(q)>=F.envelope+F.shadeRadius))heads=across;}
   }
   out.clusters.push({x:l.x,z:l.z,rotY:l.rotY,ref:l.ref,heads});
  }
@@ -529,8 +528,11 @@ export function clusterLampHeads(fp:WaverleyFurniturePlan):number[]{
  * pools in its own shader from a small baked map: no light, no draw, nothing on the glass, which stays as dark as it was. ASSUMED amounts,
  * judged against SHED_POOL's fit (gain 0.85 gave about sRGB 160 under a KX lamp): `gain` 0.55 for a modest pool, `sigma` 1.6 m round
  * each globe (a cluster spreads 1.8 m along the platform), `max` caps overlap, `tint` the pendants' warm white, `cell` the map's cell (m).
+ * Wave 7: `sigma` 1.6 -> 0.85 m, as the pendants became rows of five 2.4 m apart (first capture: at 1.6 m the rows' pools merged into one
+ * capped strip and wv-platform-11-east's floor read as a flat wash, mean luma 40 -> 57); at 0.85 m each globe keeps its own pool, the
+ * floor between two at about two thirds of the peak and dark a few metres either side of the row. ASSUMED.
  */
-export const WAVERLEY_CLUSTER_POOL={sigma:1.6,gain:.55,max:1,tint:0xfff0dc,cell:.5} as const;
+export const WAVERLEY_CLUSTER_POOL={sigma:.85,gain:.55,max:1,tint:0xfff0dc,cell:.5} as const;
 /** The pools' strength (0..max) at world (x, z) from the clusters' globes. */
 export function clusterPoolAt(clusters:readonly Pick<WaverleyCluster,'heads'>[],x:number,z:number):number{
  const P=WAVERLEY_CLUSTER_POOL,k=1/(2*P.sigma*P.sigma),reach2=(4*P.sigma)**2;let e=0;
