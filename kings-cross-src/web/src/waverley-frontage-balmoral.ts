@@ -572,6 +572,9 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
   const a=roof[i],c=roof[(i+1)%roof.length],len=Math.hypot(c[0]-a[0],c[1]-a[1]);if(len<.5)continue;
   const n:V3=[(c[1]-a[1])/len,0,-(c[0]-a[0])/len],along:V3=[(c[0]-a[0])/len,0,(c[1]-a[1])/len];
   wallBox(b.paint,[a[0]+n[0]*.45,a[1]+n[2]*.45],[c[0]+n[0]*.45,c[1]+n[2]*.45],top-.5,y1,.8,cornice,.8);// main cornice, 1.25 m proud
+  // wave 13 (F6, the frontage baseline 30f13284 s2: from the street below, east-end x 773-940 y 425-450, the cornice's lit underside read as
+  // a flat lighter band, (108,102,94) over the wall's (85,74,61)): its soffit in the frieze's shade, 2 cm under it (ASSUMED tone)
+  b.paint.poly([[a[0]+n[0]*.3,top-.52,a[1]+n[2]*.3],[c[0]+n[0]*.3,top-.52,c[1]+n[2]*.3],[c[0]+n[0]*1.23,top-.52,c[1]+n[2]*1.23],[a[0]+n[0]*1.23,top-.52,a[1]+n[2]*1.23]],undefined,{facing:[0,-1,0],color:frieze});
   // wave 12 (F6, both baseline scorers: a rectangular darker band under the cornice, wv-balmoral-east-end x 773-940 y 425-450, MEASURED
   // (89,75,59) against the walling's (111,94,72) beside it): the untextured frieze was the walling's colour without the facade's light
   // texture, so it read as a dark strip; it is the dressing stone, one entablature with the cornice (ASSUMED, R-wv2-a2)
@@ -813,7 +816,7 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
   // canted bays standing well out with a shadowed side face): the street bays are canted from the balcony to the cornice, 1.4 m proud (was
   // a flat 0.6 m face carrying a 0.8 m oriel; 1.4 m is the outline test's reach) on splays running 0.8 m along the wall, so a splay turns
   // about 60 degrees off the front. The front carries whole facade tiles (one window per 4.2 m, the tile narrowed to fit) under relief
-  // heads; each splay a window column, its normal tipped 0.35 down: a splay sees about half the sky the front does, between its bay's head
+  // heads; each splay a window column, its normal tipped 0.8 down (pass 2; 0.35 read no darker than the front): a splay sees about half the sky the front does, between its bay's head
   // and the wall (ASSUMED, the sky-lit north fronts take no sun at the frozen noon). Bands round the canted plan as on the Mound bays
   const d=1.4,cs=.8,wf=w-cs,y0=P+8.5,y3=top,ob=o0?-1.2:0;// ob: where the cheeks start (behind a stepped wall on the simplified line)
   const pt=(x:number,o:number,y:number):V3=>[m[0]+along[0]*x+n[0]*o,y,m[1]+along[2]*x+n[2]*o];
@@ -821,7 +824,7 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
   b.facade.poly([pt(-wf,d,y0),pt(wf,d,y0),pt(wf,d,y3),pt(-wf,d,y3)],[[k0,v(y0)],[k0+nw,v(y0)],[k0+nw,v(y3)],[k0,v(y3)]],{normal:n});
   const us0=.5+shift(m,.5),us=Math.hypot(cs,d)/2/L.bay;
   for(const sd of [-1,1]){const q=sd<0?[pt(-w,0,y0),pt(-wf,d,y0),pt(-wf,d,y3),pt(-w,0,y3)]:[pt(wf,d,y0),pt(w,0,y0),pt(w,0,y3),pt(wf,d,y3)];
-   b.facade.poly(q,[[us0-us,v(y0)],[us0+us,v(y0)],[us0+us,v(y3)],[us0-us,v(y3)]],{normal:unit([n[0]*cs+along[0]*sd*d,-.35*Math.hypot(cs,d),n[2]*cs+along[2]*sd*d])});}
+   b.facade.poly(q,[[us0-us,v(y0)],[us0+us,v(y0)],[us0+us,v(y3)],[us0-us,v(y3)]],{normal:unit([n[0]*cs+along[0]*sd*d,-.8*Math.hypot(cs,d),n[2]*cs+along[2]*sd*d])});}
   // a stepped bay's cheeks, plain walling 1.2 m back to the wall behind it
   if(ob)for(const sd of [-1,1])b.paint.poly([pt(sd*w,ob,y0),pt(sd*w,0,y0),pt(sd*w,0,y3),pt(sd*w,ob,y3)],undefined,{normal:[along[0]*sd,0,along[2]*sd],color:stone});
   b.paint.poly([pt(-w,ob,y0),pt(w,ob,y0),pt(w,0,y0),pt(wf,d,y0),pt(-wf,d,y0),pt(-w,0,y0)],undefined,{facing:[0,-1,0],color:cornice});
