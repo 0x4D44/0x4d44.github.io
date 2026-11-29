@@ -77,8 +77,9 @@ test('W6 C5: a big toned block takes a tone per run of its outline (way/76265392
  assert.ok(ratios.size>=2,`${ratios.size} tones on the block`);
 });
 
-test('W6 C6: the middle distance hazes more (CITY_HAZE), and the Salisbury Crags\' umber holds through the haze (CRAG_AIR)',()=>{
- assert.ok(City.cityHazeGrade(700,0)>1.4,`grade at 700 m ${City.cityHazeGrade(700,0).toFixed(2)}`);
+test('W6 C6: the city at 1 km sits in one even haze (no CITY_HAZE grade before 2 km, the Castle and Balmoral take none), and the Salisbury Crags\' umber holds through the haze (CRAG_AIR)',()=>{
+ // pass 2 (scorer, W6 p1: pass 1's grade from 250 m ghosted Nelson and the Hub at 1 km beside an ungraded Castle)
+ for(const d of [500,1000,1500,1999])assert.equal(City.cityHazeGrade(d,0),1,`no grade at ${d} m`);assert.ok(City.cityHazeGrade(3500,0)>1.5,'the far land beyond still hazes');
  assert.ok(Backdrop.CRAG_AIR.cap<=.15,`crag cap ${Backdrop.CRAG_AIR.cap}`);assert.ok(Backdrop.CRAG_FACE.jointTone[0]<=.55,'dark joint bands');
 });
 

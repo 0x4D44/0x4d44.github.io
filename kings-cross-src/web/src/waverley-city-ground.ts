@@ -254,9 +254,11 @@ export const roadColour=(width:number)=>width>=8.5?GROUND_COLOURS.road:width>=5&
  *  monuments; castleAir in waverley-city.ts) grade their fog depth up with distance, by nothing
  *  under `from` m (the station's own views), rising to 1 + `boost` at `to` m and beyond, and not at all from a camera above the haze
  *  layer (`fade`, as station-weather.ts WAVERLEY_HAZE.fade, which is not changed). ASSUMED amounts. */
-/** W6 C6 (scorer, two waves: the middle distance barely hazed against R-wv3-c): the grade starts nearer and rises further (from 300 to
- *  250 m, boost 0.4 to 0.75), so the Old Town ridge at 600-1,000 m from Calton Hill steps back behind the New Town. ASSUMED. */
-export const CITY_HAZE={from:250,to:1000,boost:.75,fade:[100,300]} as const;
+/** W6 C6, pass 2 (scorer, W6 p1: pass 1's grade from 250 m, boost 0.75, washed out the Hub spire, the Old Town ridge and Nelson at about
+ *  1 km while the Castle and the Balmoral, which take no grade, kept full contrast; R-wv3-d3 shows Nelson crisp at 1.4 km): the grade only
+ *  starts at 2 km, past the city, so every city material at 1 km sits in the same base haze (WAVERLEY_HAZE), and the extra haze is left to
+ *  what lies beyond. ASSUMED. */
+export const CITY_HAZE={from:2000,to:3500,boost:.75,fade:[100,300]} as const;
 const smooth=(a:number,b:number,x:number)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};
 /** The fog depth's factor at depth d (m) from a camera at height camY (m): the shader's own sum, for the tests. */
 export const cityHazeGrade=(d:number,camY:number)=>1+CITY_HAZE.boost*smooth(CITY_HAZE.from,CITY_HAZE.to,d)*(1-smooth(CITY_HAZE.fade[0],CITY_HAZE.fade[1],camY));
