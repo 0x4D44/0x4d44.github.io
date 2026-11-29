@@ -337,20 +337,21 @@ export function waverleyFurnitureBatches(fp:WaverleyFurniturePlan):WaverleyFurni
   // Wave 5: the side lips, their outer faces (a platform sees the near lip's), and hanger rods every trayHanger m up to the girder's underside.
   const u:Pt=[(b[0]-a[0])/len,(b[1]-a[1])/len];
   for(const sg of [1,-1])overhead.poly([[a[0]+n[0]*sg,y,a[1]+n[1]*sg],[b[0]+n[0]*sg,y,b[1]+n[1]*sg],[b[0]+n[0]*sg,y+F.trayLip,b[1]+n[1]*sg],[a[0]+n[0]*sg,y+F.trayLip,a[1]+n[1]*sg]],undefined,{facing:[n[0]*sg,0,n[1]*sg],color:C.trayLip});
-  // Wave 7: the risers at the tray's ends, facing in along it (its map's v up the riser).
-  for(const [e,sg]of [[a,1],[b,-1]] as [Pt,number][]){const h=(underGirder-y)/F.trayTile;
-   trays.poly([[e[0]-n[0],y,e[1]-n[1]],[e[0]+n[0],y,e[1]+n[1]],[e[0]+n[0],underGirder,e[1]+n[1]],[e[0]-n[0],underGirder,e[1]-n[1]]],[[0,0],[1,0],[1,h],[0,h]],{facing:[u[0]*sg,0,u[1]*sg],color:C.tray});}
   const hangers=Math.max(1,Math.round(len/F.trayHanger));
   for(let j=0;j<hangers;j++){const s=(j+.5)/hangers*len,c:Pt=[a[0]+u[0]*s,a[1]+u[1]*s];
    rod(overhead,[c[0],y+F.trayLip,c[1]],[c[0],underGirder,c[1]],F.trayRod,C.ole);}
  }
- // Wave 7: the second run beside each tray (after every first run, so the first runs keep their places in the batch): its underside in
+ // Wave 7: the risers and the second run beside each tray (after every first run, so the first runs keep their places in the batch): its underside in
  // the tray map, its outer lip in the ironwork's lip grey (the inner one faces the first tray's lip, 0.2 m off, and is left out).
  for(const [a,b]of fp.trays){
-  const len=Math.hypot(b[0]-a[0],b[1]-a[1]),u:Pt=[(b[0]-a[0])/len,(b[1]-a[1])/len],o:Pt=[-u[1]*F.run2Offset,u[0]*F.run2Offset],n:Pt=[-u[1]*F.run2Width/2,u[0]*F.run2Width/2],y=F.trayBottom+F.run2Rise,k=trays.normals.length,v=len/F.trayTile;
-  const A:Pt=[a[0]+o[0],a[1]+o[1]],B:Pt=[b[0]+o[0],b[1]+o[1]];
+  const len=Math.hypot(b[0]-a[0],b[1]-a[1]),u:Pt=[(b[0]-a[0])/len,(b[1]-a[1])/len],o:Pt=[-u[1]*F.run2Offset,u[0]*F.run2Offset],n:Pt=[-u[1]*F.run2Width/2,u[0]*F.run2Width/2],y=F.trayBottom+F.run2Rise,v=len/F.trayTile;
+  const A:Pt=[a[0]+o[0],a[1]+o[1]],B:Pt=[b[0]+o[0],b[1]+o[1]],m:Pt=[-u[1]*F.trayWidth/2,u[0]*F.trayWidth/2],y0=F.trayBottom;
+  // the first run's risers at its ends, facing in along it (the map's v up the riser)
+  for(const [e,sg]of [[a,1],[b,-1]] as [Pt,number][]){const h=(underGirder-y0)/F.trayTile;
+   trays.poly([[e[0]-m[0],y0,e[1]-m[1]],[e[0]+m[0],y0,e[1]+m[1]],[e[0]+m[0],underGirder,e[1]+m[1]],[e[0]-m[0],underGirder,e[1]-m[1]]],[[0,0],[1,0],[1,h],[0,h]],{facing:[u[0]*sg,0,u[1]*sg],color:C.tray});}
+  const k2=trays.normals.length;
   trays.poly([[A[0]+n[0],y,A[1]+n[1]],[B[0]+n[0],y,B[1]+n[1]],[B[0]-n[0],y,B[1]-n[1]],[A[0]-n[0],y,A[1]-n[1]]],[[0,0],[0,v],[1,v],[1,0]],{facing:[0,-1,0],color:C.tray});
-  for(let i=k;i<trays.normals.length;i+=3){trays.normals[i]=0;trays.normals[i+1]=1;trays.normals[i+2]=0;}
+  for(let i=k2;i<trays.normals.length;i+=3){trays.normals[i]=0;trays.normals[i+1]=1;trays.normals[i+2]=0;}
   overhead.poly([[A[0]+n[0],y,A[1]+n[1]],[B[0]+n[0],y,B[1]+n[1]],[B[0]+n[0],y+F.trayLip,B[1]+n[1]],[A[0]+n[0],y+F.trayLip,A[1]+n[1]]],undefined,{facing:[n[0],0,n[1]],color:C.trayLip});
  }
  for(const o of fp.ole){
@@ -600,7 +601,7 @@ export function globeMaterial():THREE.MeshLambertMaterial{
   const G=WAVERLEY_GLOBE,cy=(WAVERLEY_LEVELS.platform+WAVERLEY_FURNITURE.globeBottom+G.equator).toFixed(4),shoulder=rgb(G.shoulder).map((v,i)=>(v/opal[i]).toFixed(4)).join(', ');
   shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vGlobeC;')
    .replace('#include <project_vertex>',`#include <project_vertex>\nvGlobeC = ( modelViewMatrix * vec4( uv.x, ${cy}, uv.y, 1.0 ) ).xyz;`);
-  shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nuniform float uGlobeNight;\nvarying vec3 vGlobeC;')
+  shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nuniform float uGlobeNight;\nuniform mat4 projectionMatrix;\nvarying vec3 vGlobeC;')
    .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
 // waverley-globe-trace-begin
 vec3 globeRd = normalize( - vViewPosition );
