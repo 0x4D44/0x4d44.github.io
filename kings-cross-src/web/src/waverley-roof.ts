@@ -366,8 +366,10 @@ export const WAVERLEY_ROOF_SILVER={power:6,gain:.07,near:.55,far:1.4} as const;
 // Wave 11 (station baseline 50760dd3, S1 item 1: "lighter than a2 ... bright white bars that read as a tile grid; a darker base (about
 // 15%), lower bar contrast"): on main x 570-1280, y 480-600 measured mean 162 sRGB, p10-p90 118-227, against R-wv1-a2's slopes 139, p10-p90
 // 120-152 (x 750-1500, y 680-800 of the photo, MEASURED in memory): the panes 10% darker, and the bars no longer lifted but dimmed under
-// the glass's light, so the slopes read as near-uniform glazing with faint bars. ASSUMED values, set against those numbers.
-export const WAVERLEY_ROOF_W10_GLASS={glass:[.16,.3] as const,tint:[.54,.576,.657] as const,bar:.6} as const;
+// the glass's light, so the slopes read as near-uniform glazing with faint bars. ASSUMED values, set against those numbers. Pass 2 (p1
+// capture: a tenth darker, the far slopes x 760-1000 / y 495-535 read 133, p10-p90 121-154, but the near panes' median fell to 117,
+// under a2's 120-152): the panes 5% darker than wave 10's.
+export const WAVERLEY_ROOF_W10_GLASS={glass:[.16,.3] as const,tint:[.57,.608,.694] as const,bar:.6} as const;
 /** Wave 6, S1 item 3 (station baseline f3cf4cb2, listed since d3cade4a: R-wv1-a's bright stripes along the cassettes, where the model is
  *  flat grey; the glare lobe above never reaches the S1 view). The cassettes' transoms, the bars across each slope along the ridges (every
  *  `spacing` m up it: the texture's bar at u 0 and its secondary at u 0.5), are rounded aluminium caps `width` m wide. A round bar along
@@ -596,8 +598,9 @@ export function gableEdgePath(outer:readonly Pt[]):Pt[]{
  *  ledge along the wall at `sill` [bottom, top], `sillOut` m proud; the cornice at `cornice` [bottom, top], `corniceOut` m proud. Front, top
  *  and bottom faces only where they show. Colours are linear, divided by the strips' paint (0xdfe3e6) so the stone reads as the map's
  *  `#c6baa0` pilaster and `#d4c9ae` courses. ASSUMED sizes (R-wv1-a2, form only), the heights the map's. */
-export const WAVERLEY_W11_ARCADE_RELIEF={bay:3,pilaster:.36,pier:.1,spring:[6.3,6.46] as const,springOut:.16,springWidth:.9,sill:[3.96,4.1] as const,sillOut:.08,
- cornice:[7.6,7.86] as const,corniceOut:.14,stone:[.77,.64,.44] as Rgb,course:[.84,.7,.5] as Rgb} as const;
+// Pass 2 (p1 capture: at 0.1 / 0.16 / 0.14 m proud the mouldings barely read at native size from North Bridge): deeper.
+export const WAVERLEY_W11_ARCADE_RELIEF={bay:3,pilaster:.36,pier:.18,spring:[6.3,6.48] as const,springOut:.26,springWidth:.9,sill:[3.96,4.1] as const,sillOut:.12,
+ cornice:[7.6,7.86] as const,corniceOut:.24,stone:[.77,.64,.44] as Rgb,course:[.84,.7,.5] as Rgb} as const;
 /** The gable-edge wall (WAVERLEY_GABLE_WALL): `wall` textured in plan metres (u along the wall, v the height: waverley-station-textures.ts
  *  `arcade`), `rail` the railing, vertex-coloured; `relief` the arcade's mouldings on the outer face (WAVERLEY_W11_ARCADE_RELIEF),
  *  vertex-coloured. `tracks` are the track centrelines the wall keeps clear of. */

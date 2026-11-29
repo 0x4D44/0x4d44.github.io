@@ -954,10 +954,11 @@ export const WAVERLEY_W8_IRON_UV={web:2,flange:4,rivet:6,angle:8,span:.98,flange
 export const WAVERLEY_W10_RIVETS={dot:.015,lit:2,fade:[.03,.07] as const} as const;
 /** Wave 11, S2 item 2 (station baseline 50760dd3: "rivets show only as small dots on the chords, none on the webs"; R-wv1-b3 shows dotted
  *  rows down the lattice flats too): each lattice girder's flats (the diagonals, latticeGirder) carry UV class `cls` on their broad faces,
- *  and the ironwork's shader puts one row of rivet heads down the middle of each at the chords' pitch (WAVERLEY_W8_IRON_UV rivetPitch;
- *  WAVERLEY_W10_RIVETS: the same bright dot and fade), across a `width` m face (the flats' 0.08 m depth, WAVERLEY_STRUCTURE latticeDepth).
- *  Shader only, no triangles. ASSUMED, read off R-wv1-b3. */
-export const WAVERLEY_W11_WEB_RIVETS={cls:10,width:.08} as const;
+ *  and the ironwork's shader puts one row of rivet heads down the middle of each, `pitch` m apart, each head `dot` m in radius at `lit` x the
+ *  paint (WAVERLEY_W10_RIVETS' fade), across a `width` m face (the flats' 0.08 m depth, WAVERLEY_STRUCTURE latticeDepth). Pass 2 (p1
+ *  capture: at the chords' 0.15 m pitch, 0.015 m dot and 2x, the flats' dots were a 3x-only stipple on their shaded side faces): sparser,
+ *  larger, brighter heads. Shader only, no triangles. ASSUMED, read off R-wv1-b3. */
+export const WAVERLEY_W11_WEB_RIVETS={cls:10,width:.08,pitch:.3,dot:.024,lit:2.6} as const;
 export const WAVERLEY_W8_BRACE={drop:.62} as const;
 /** Wave 10, S2 item 2: the second, lower brace layer (structureBatches): `split` panels across each slope's braced run, one diagonal each, alternating into diamonds, `drop` m
  *  under the glazing (square to the slope; under the first layer's 0.62 m with a gap that reads as depth, and over the ties at 7.6 m
@@ -969,10 +970,10 @@ export const WAVERLEY_W10_BRACE={split:2,drop:.8,width:.1} as const;
 export function addIronProfile(material:THREE.MeshLambertMaterial):void{
  const before=material.onBeforeCompile,key=material.customProgramCacheKey(),U=WAVERLEY_W8_IRON_UV,f=(x:number)=>x.toFixed(4);
  // wave 10 (WAVERLEY_W10_RIVETS): `out` = a rivet head's tone `across` m off its row: a small bright dot, faded where a pixel is coarse
- const R=WAVERLEY_W10_RIVETS,rivet=(across:string,out:string)=>`float ${out}Px = fwidth(vIronUv.x);
-    float ${out}R = length(vec2(abs(fract(vIronUv.x/${f(U.rivetPitch)})-0.5)*${f(U.rivetPitch)},${across}));
-    float ${out}Dot = 1.0-smoothstep(${f(R.dot)}-${out}Px,${f(R.dot)}+${out}Px,${out}R);
-    float ${out} = 1.0+${f(R.lit-1)}*${out}Dot*(1.0-smoothstep(${f(R.fade[0])},${f(R.fade[1])},${out}Px));`;
+ const R=WAVERLEY_W10_RIVETS,rivet=(across:string,out:string,pitch:number=U.rivetPitch,dot:number=R.dot,lit:number=R.lit)=>`float ${out}Px = fwidth(vIronUv.x);
+    float ${out}R = length(vec2(abs(fract(vIronUv.x/${f(pitch)})-0.5)*${f(pitch)},${across}));
+    float ${out}Dot = 1.0-smoothstep(${f(dot)}-${out}Px,${f(dot)}+${out}Px,${out}R);
+    float ${out} = 1.0+${f(lit-1)}*${out}Dot*(1.0-smoothstep(${f(R.fade[0])},${f(R.fade[1])},${out}Px));`;
  material.onBeforeCompile=(shader,renderer)=>{
   before.call(material,shader,renderer);
   shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vIronUv;')
@@ -1002,7 +1003,7 @@ if (vIronUv.y > 1.5) {
   } else if (ironCls > ${f(WAVERLEY_W11_WEB_RIVETS.cls-.5)}) {
     // wave 11 (WAVERLEY_W11_WEB_RIVETS): a lattice flat's face, one rivet row down its middle
     float flatAcross = abs(ironF-0.5)*${f(WAVERLEY_W11_WEB_RIVETS.width)};
-    ${rivet('flatAcross','flatRivetK')}
+    ${rivet('flatAcross','flatRivetK',WAVERLEY_W11_WEB_RIVETS.pitch,WAVERLEY_W11_WEB_RIVETS.dot,WAVERLEY_W11_WEB_RIVETS.lit)}
     ironK = flatRivetK;
   } else if (ironCls > ${f(U.angle-.5)}) {
     float legLit = 1.0-smoothstep(${f(U.legEdge)}-ironW,${f(U.legEdge)}+ironW,ironF);

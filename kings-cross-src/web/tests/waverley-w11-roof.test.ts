@@ -17,9 +17,12 @@ const compile=(m:THREE.Material)=>{const t={vertexShader:THREE.ShaderLib.lambert
  m.onBeforeCompile(t,{} as THREE.WebGLRenderer);return t;};
 
 test('W11 S2: after dark the whole gable screen (glass and bars) takes the glazing\'s night tone; by day nothing changes',()=>{
- // Main 50760dd3's capture, wv-roof-underside night (MEASURED, linear): the screen x 870-890 / y 165-190 against the glazing x 822-832.
- const screen=[.0188,.0235,.0327],glazing=[.0126,.0143,.0152],T=night.WAVERLEY_GABLE_NIGHT_TONE;
- for(let i=0;i<3;i++)assert.ok(Math.abs(srgb(screen[i]!*T[i]!)-srgb(glazing[i]!))<=3,`channel ${i}: ${srgb(screen[i]!*T[i]!).toFixed(1)} against ${srgb(glazing[i]!).toFixed(1)}`);
+ // wv-roof-underside night (MEASURED, linear): the screen x 870-890 / y 165-190 at main 50760dd3 and at p1's factor (.67,.61,.47),
+ // against the glazing beside it, x 822-832. The factor is p1's times the remaining ratio, so it lands within 3 sRGB levels of the glazing.
+ const main=[.0188,.0235,.0327],p1=[.0097,.0103,.0097],p1T=[.67,.61,.47],glazing=[.0126,.0143,.0152],T=night.WAVERLEY_GABLE_NIGHT_TONE;
+ for(let i=0;i<3;i++){const want=p1T[i]!*glazing[i]!/p1[i]!,predicted=p1[i]!*T[i]!/p1T[i]!;assert.ok(main[i]!*p1T[i]!>p1[i]!*.9,'p1 darkened main\'s screen');
+  assert.ok(Math.abs(srgb(predicted)-srgb(glazing[i]!))<=3&&Math.abs(T[i]!-want)<.01,`channel ${i}: ${T[i]} against ${want.toFixed(3)}`);}
+ assert.ok(T.every(t=>t<1)&&T[2]<T[0],'darker and less blue than the screen was');
  const day=new THREE.MeshLambertMaterial();addGableFaces(day);assert.doesNotMatch(compile(day).fragmentShader,/gableNightTone/,'the day program has none of it');
  const scene=new THREE.Scene(),m=new THREE.MeshLambertMaterial();addGableFaces(m);const mesh=new THREE.Mesh(new THREE.BufferGeometry(),m);mesh.name='waverley-gable-cladding';scene.add(mesh);
  const glow=night.createWaverleyGlow(scene);glow.setLevel(1);
@@ -44,9 +47,9 @@ test('W11 S2: the lattice girders\' flats carry a rivet row down their middle (s
  assert.match(branch,/flatAcross = abs\(ironF-0\.5\)\*/);assert.match(branch,/ironK = flatRivetK;/);
 });
 
-test('W11 S1: by day the panes a tenth darker than wave 10\'s and the bars under them, so the slopes read near-uniform',()=>{
+test('W11 S1: by day the panes darker than wave 10\'s and the bars under them, so the slopes read near-uniform',()=>{
  const W=WAVERLEY_ROOF_W10_GLASS;
- assert.ok(luma(W.tint)<=.91*luma([.6,.64,.73]),'darker panes');assert.ok(W.bar<luma(W.tint)*1.2,'bars no brighter than the glass\'s light');
+ assert.ok(luma(W.tint)<=.96*luma([.6,.64,.73]),'darker panes');assert.ok(W.bar<luma(W.tint)*1.2,'bars no brighter than the glass\'s light');
 });
 
 test('W11 S1 night: the glazing from above takes the light averaged along the bay, so two pendant rows 11 m apart read as one band',()=>{
