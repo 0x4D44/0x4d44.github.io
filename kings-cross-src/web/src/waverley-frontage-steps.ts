@@ -57,7 +57,7 @@ export const STEPS_COLOURS={stone:0x8c8a86,nosing:0xd9b21a,escalator:0x3b3d40,st
  door:0x262d2f,/** wave 10 (frontage baseline 9ae434f3, defect: the doorway a flat black void at x 1060-1280 of wv-waverley-steps; R-wv2-b3 shows
   *  the mall's lit lobby through its glass doors, a dark mat, a pale tiled floor and pale lit walls): seen through the glass, bottom up,
   *  the mat, the floor, the lit back wall and the ceiling, the bands where the frozen head eye (1.6 m up, about 3 m off the door) sees a
-  *  lobby 3 m deep and 3 m high meet the door's plane (ASSUMED depth, height and tones) */lobby:[0x3e3c3a,0xbdb6a8,0xd9cfb8,0x6a6660] as const,
+  *  lobby 3 m deep and 3 m high meet the door's plane (ASSUMED depth, height and tones) */lobby:[0x3e3c3a,0xbdb6a8,0xd2cfc6,0x6a6660] as const,/** pass 2 (w10s1 capture: the bands read as a beige wall): an inner doorway in the back wall, a light strip at the ceiling line (ASSUMED) */lobbyInner:0x837f77,lobbyLight:0xf2eee4,
  entranceClad:0xb3b5b1,entranceTones:[0xa6a7a2,0xbdb9b0] as const,
  /** wave 5 (R-wv1-d2): the slabs darker (they rendered 120,117,113; the photo's slabs read about 87,91,92; MEASURED in memory) */
  paving:0x4a4c4d,pavingJoint:0x343637,fascia:0xe4e2da,trim:0xa8466f,/** wave 5 pass 2: the sign column's backlit panel (ASSUMED) */signGreen:0xcfe6b4,
@@ -67,12 +67,12 @@ export const STEPS_COLOURS={stone:0x8c8a86,nosing:0xd9b21a,escalator:0x3b3d40,st
   *  fan canopy's fascia and piers at the head's front, fanCanopy) */
  headTimber:[0xa8937c,0x9c8873,0xb09b83,0xa18c76] as const,headJoint:0x4a3a2e,
  /** wave 6 (R-wv2-b3): the head canopy's fanned glass ribs and point fixings (stainless) and its wavy stone fascia (ASSUMED tones) */
- fin:0xb4babd,fixing:0xd6dadc,/** wave 7 pass 2: grey stone, not buff */fanFascia:0xa9a69f,/** wave 9 (frontage baseline 06b3b692, F5 item 2: the steps roof steel near-black, median 92,99,103 at x 230-800, y 0-130 of
+ fin:0xb4babd,fixing:0xd6dadc,/** wave 7 pass 2: grey stone, not buff. Wave 10 (F5 item 1: from the east end the fan read as a wavy steel frame): pale smooth stone, as R-wv2-b3's fascia (was 0xa9a69f, which read as steel; ASSUMED) */fanFascia:0xc9c5bc,/** wave 9 (frontage baseline 06b3b692, F5 item 2: the steps roof steel near-black, median 92,99,103 at x 230-800, y 0-130 of
   *  wv-waverley-steps, MEASURED; R-wv1-d2 shows it pale grey): the bays behind the fan a pale grey (pass 1's 0xa2a8ac lifted it only
   *  to 105,109,116), still a step under the mullions'
   *  near-white (`mullion`) so the fan's glass keeps a frame to read against from the east end. ASSUMED tone. */headSteel:0xb4babe,
  /** wave 7 (R-wv2-b3): the fan's blades, pale aqua glass in two tones, their thick edges green, and the portal's grey stone (ASSUMED) */
- fanGlass:[0xc9efe7,0xa8ddd2] as const,fanEdge:0x4f9486,portalStone:0x8f8c86,portalTones:[0x96938c] as const,portalBand:0x2e3236,lightBox:0xeeebe2,/** wave 7 pass 2 (R-wv1-d2): the far end's green-tinted glazed screen (ASSUMED tones) */endScreen:[0x86ab9c,0x9fc2b4] as const,
+ /** wave 10: teal, R-wv2-b3's glass from below reads about 105,152,154 (MEASURED in memory); the pale 0xc9efe7/0xa8ddd2 read as a white lattice from the east end */fanGlass:[0x74aeae,0x629c9e] as const,fanEdge:0x4f9486,portalStone:0x8f8c86,portalTones:[0x96938c] as const,portalBand:0x2e3236,lightBox:0xeeebe2,/** wave 7 pass 2 (R-wv1-d2): the far end's green-tinted glazed screen (ASSUMED tones) */endScreen:[0x86ab9c,0x9fc2b4] as const,
  /** wave 6 (R-wv1-d2, F6): the hotel's face down the steps under the canopy, pale buff rusticated ashlar with deep channelled joints,
   *  tall windows in pale surrounds (ASSUMED tones; the photo's stone reads about 200,190,165 in sun) */
  /** wave 10 (frontage baseline 9ae434f3, F6 item 2: the wall read pale cream, rendered median 181,172,150 at x 0-520, y 0-500 of
@@ -535,7 +535,9 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
     for(const sj of [pa+.6,pb-.6])face(sj-.015,sj+.015,.01,y,F0,STEPS_COLOURS.headJoint);}
    // wave 10: the lobby behind the glass, lit whole at night with the fascia (LOBBY_BANDS: heights over the floor where the bands meet)
    const lobby=(a:number,b:number,ya:number,yb:number)=>{const g0=wb.count,L=STEPS_COLOURS.lobby,h=[ya,y+LOBBY_BANDS[0],y+LOBBY_BANDS[1],y+LOBBY_BANDS[2],yb];
-    for(let k=0;k<4;k++)if(h[k+1]>h[k])face(a,b,.02,Math.max(h[k],ya),Math.min(h[k+1],yb),L[k]);glowVerts.push([g0,wb.count]);};
+    for(let k=0;k<4;k++)if(h[k+1]>h[k])face(a,b,.02,Math.max(h[k],ya),Math.min(h[k+1],yb),L[k]);
+    const m=(a+b)/2,w=(b-a)*.25;face(m-w,m+w,.022,y+LOBBY_BANDS[1],y+LOBBY_BANDS[1]+1.1,STEPS_COLOURS.lobbyInner);face(a,b,.022,y+LOBBY_BANDS[2]-.1,y+LOBBY_BANDS[2],STEPS_COLOURS.lobbyLight);
+    glowVerts.push([g0,wb.count]);};
    for(const [a,b] of [[sa+.08,sm-.03],[sm+.03,sb-.08]]){lobby(a,b,y,y+DH);face(a,b,.025,y,y+.28,STEPS_COLOURS.steel);
     obox(wb,q((a+b)/2,o((a+b)/2,.07),y+1.05),along,up,inward,[(b-a)/2-.12,.025,.025],steel);}
    for(const s of [sa+.04,sb-.04])obox(wb,q(s,o(s,.06),y+DH/2+.04),along,up,inward,[.06,DH/2+.04,.06],steel);
@@ -672,8 +674,11 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
  *  more steeply to its front edge; the fascia stands on the portal's two stone-cased piers. (FAN.reach m: how far the front edge may
  *  stand out over Princes Street; 0, as the OSM cover ends at the head and the canopy stays inside it.)
  *  ASSUMED: every figure (read off R-wv2-b3's proportions). */
-export const FAN={ribs:12,gather:.4,wave:.5,lift:2.1,fixing:.9,fascia:.3,waves:1.5,reach:0,slot:.08} as const;
-function fanCanopy(paint:Batch,glass:Batch,f:ReturnType<typeof bridgeFrame>,s0:number,s1:number,y0:number,y1:number,arch:(t:number)=>number,floor:number){
+export const FAN={ribs:12,gather:.4,wave:.5,lift:2.1,fixing:.9,fascia:.3,waves:1.5,reach:0,slot:.08,
+ /** wave 10 (F5 item 1, R-wv2-b3: the blades hang from a curved steel spine): a stainless tube on the centreline over the glass, its
+  *  radius `spine[0]`, arching `spine[1]` m over the blades at mid-length in `spine[2]` pieces, a bracket down to the glass at each joint (ASSUMED) */
+ spine:[.16,1.1,6] as const} as const;
+function fanCanopy(paint:Batch,glass:Batch,f:ReturnType<typeof bridgeFrame>,s0:number,s1:number,y0:number,y1:number,arch:(t:number)=>number,floor:number):{ribs:number;fixings:number;s1:number;front:number[];spine:number}{
  const R=FAN.ribs,up:V3=[0,1,0],row=(s:number,t:number,y:number):V3=>{const p=f.at(s,t);return [p[0],y,p[1]];};
  const north=unit((()=>{const a=f.at(s0,.5),b=f.at(s0+1,.5);return [a[0]-b[0],0,a[1]-b[1]] as V3;})());
  const tF=(j:number)=>.02+.96*j/R,tB=(j:number)=>.5+(tF(j)-.5)*FAN.gather;
@@ -698,6 +703,9 @@ function fanCanopy(paint:Batch,glass:Batch,f:ReturnType<typeof bridgeFrame>,s0:n
   // (wave 7 pass 2: the fin 0.1 m wide, the fixings 0.2 m spiders, so both read at native size from the street)
   obox(paint,[(a[0]+b[0])/2-nu[0]*.07,(a[1]+b[1])/2-nu[1]*.07,(a[2]+b[2])/2-nu[2]*.07],d,nu,side,[L/2,.06,.05],steel);
   for(let x=.35;x<L-.2;x+=FAN.fixing){const c:V3=[a[0]+d[0]*x-nu[0]*.02,a[1]+d[1]*x-nu[1]*.02,a[2]+d[2]*x-nu[2]*.02];obox(paint,c,d,nu,side,[.1,.03,.1],fix);fixings++;}}
+ // wave 10: the curved spine over the middle blade line, from the bay's back to the front edge, on brackets down to the glass
+ const [sr,sH,sn]=FAN.spine,mid=R/2,sp=(u:number):V3=>{const p=at(mid,u);return [p[0],p[1]+.15+sH*Math.sin(Math.PI*u),p[2]];};let spine=0;
+ for(let k=0;k<sn;k++){tube(paint,sp(k/sn),sp((k+1)/sn),sr,8,steel);spine++;if(k>0){const p=sp(k/sn),g=at(mid,k/sn);tube(paint,p,[g[0],g[1]+.02,g[2]],sr*.4,6,steel);}}
  // the fascia: stone following the blades' wave where they pass over s0, its face toward the street, its underside closed
  const fc=C(STEPS_COLOURS.fanFascia),M=24,fp=(k:number,dy:number):V3=>{const p=at(k,uS);return [p[0],p[1]-.1-dy,p[2]];},sh=(p:V3):V3=>[p[0]-north[0]*.15,p[1],p[2]-north[2]*.15];
  for(let m=0;m<M;m++){const ka=R*m/M,kb=R*(m+1)/M;
@@ -708,5 +716,5 @@ function fanCanopy(paint:Batch,glass:Batch,f:ReturnType<typeof bridgeFrame>,s0:n
  for(const k of [0,R]){const p=fp(k,FAN.fascia),c:V3=[p[0]-north[0]*.3,0,p[2]-north[2]*.3],top=p[1];
   obox(paint,[c[0],(floor+top)/2,c[2]],along,up,back,[.28,(top-floor)/2,.22],C(STEPS_COLOURS.portalStone));
   obox(paint,[c[0]+north[0]*.23,(floor+top)/2,c[2]+north[2]*.23],along,up,back,[.16,(top-floor)/2-.05,.02],steel);}
- return {ribs:R+1,fixings,s1,front:Array.from({length:R+1},(_,j)=>yF(tF(j)))};
+ return {ribs:R+1,fixings,s1,front:Array.from({length:R+1},(_,j)=>yF(tF(j))),spine};
 }

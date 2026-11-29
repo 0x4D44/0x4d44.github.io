@@ -58,3 +58,14 @@ test('wave 10 (night, the fascia flat and bright): the light-box graded, brighte
  assert.ok(Math.max(...gains)>=2*Math.min(...gains),`gain ${Math.min(...gains).toFixed(2)}-${Math.max(...gains).toFixed(2)}`);
  assert.ok(Math.max(...gains)<=.8,'never brighter than before (0.75)');
 });
+
+test('wave 10 (F5 item 1, R-wv2-b3): the head fan\'s blades teal glass, its fascia pale stone, the blades hung from a curved spine',()=>{
+ for(const h of STEPS_COLOURS.fanGlass){const r=(h>>16)&255,g=(h>>8)&255,b=h&255;assert.ok(g-r>=40&&Math.abs(g-b)<=12&&g<=190,`${h.toString(16)} reads teal`);}
+ const ff=STEPS_COLOURS.fanFascia;assert.ok((ff>>16&255)>=190,'a pale stone fascia, not steel grey');
+ const fan=frontage().steps.fan as {spine:number;front:number[]},st=frontage().steps;
+ assert.equal(fan.spine,6,'six pieces of spine');
+ // the spine rises over the blades: a fin-steel vertex at least 1 m over the fan's mean front height, inside the cover
+ const g=mesh('waverley-frontage-structure').geometry,C=g.getAttribute('color'),P=g.getAttribute('position'),top=Math.max(...fan.front);let over=0;
+ const head=st.frame.at(0,.5);for(let i=0;i<C.count;i++)if(same(C,i,STEPS_COLOURS.fin)&&P.getY(i)>top+.6&&Math.hypot(P.getX(i)-head[0],P.getZ(i)-head[1])<8)over++;
+ assert.ok(over>=16,`${over} spine vertices over the fan`);
+});

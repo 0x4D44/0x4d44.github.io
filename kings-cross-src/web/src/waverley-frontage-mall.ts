@@ -13,14 +13,14 @@ import {rgb} from './materials.ts';
 import {fillSurface} from './waverley-mesh.ts';
 import {ccw,obox,ringArea,unit,wallBox} from './waverley-frontage-mesh.ts';
 
-export const MALL_COLOURS={/** wave 10: grey, was buff 0xb5ab98 (and the face tones below with it; R-wv2-b2, R-wv1-a3) */cladding:0xa4a39d,band:0x39434a,coping:0xc6c4bc,post:0x8a9296,paving:0xb9b4aa,glass:0xa9c0bb,glassShade:0x8ea7a3,frame:0x55605f,lawn:0x67913f,kerb:0x8c877d,canopy:0xb8d0cc,
+export const MALL_COLOURS={/** wave 10: grey, was buff 0xb5ab98 (and the face tones below with it; R-wv2-b2, R-wv1-a3). Pass 2: cooler and darker (0xa4a39d rendered 189,183,171 in sun from Waverley Bridge, still warm; MEASURED in the w10s1 capture) */cladding:0x82868a,band:0x39434a,coping:0xb4b4b0,post:0x8a9296,paving:0xb9b4aa,glass:0xa9c0bb,glassShade:0x8ea7a3,frame:0x55605f,lawn:0x67913f,kerb:0x8c877d,canopy:0xb8d0cc,
  /** wave 4 (R-wv1-a3): the terrace's pavilions. SOURCED: R-wv1-a3 (Scott Monument, 2015) shows a row of small painted beach huts in
   *  blue, yellow, red, green and white down the lawn's west side and a white marquee beside them, a summer installation on the terrace
   *  that year; drawn as the photo shows them (ASSUMED tones and sizes; no sign or brand) */
  huts:[0x4f7fb0,0xd9b445,0xb5483e,0x5f9a58,0x3f8f9a,0xe0dcd0] as const,hutRoof:0x5b5f63,marquee:0xeeece6,
  /** wave 7 (R-wv1-a3; the scorer: "an unbroken buff plane"): the outer walls in bays, the cladding a shade apart bay to bay, a paler
   *  pier between bays, a grey-buff string course at each storey, the coping's shadow under it and dark glazed openings (ASSUMED tones) */
- claddingAlt:0x9a9992,pier:0xb8b6ae,course:0x8a8983,copingShadow:0x6f6d68,opening:0x3a4448,/** wave 7 pass 3: a lit room's window, warm and dark (ASSUMED); wave 10: a grey-brown, as by day it read as a brown window */litRoom:0x57524b,openingHead:0xc4c1b8,
+ claddingAlt:0x7b7f83,pier:0x979b9d,course:0x6c7073,copingShadow:0x5c5f62,opening:0x3a4448,/** wave 7 pass 3: a lit room's window, warm and dark (ASSUMED); wave 10: a cool grey, as by day it read as a brown window */litRoom:0x4c5153,openingHead:0xbdbdb8,
  /** wave 10 (frontage baseline 9ae434f3, F5 item 3 and F6 item 3: from Waverley Bridge the wall read as a buff office block with dark and
   *  brown windows; R-wv2-b2 shows grey arched glazing on the mall's Waverley Bridge face, R-wv1-a3 a grey face over the station): each
   *  window's arched head pane, a shade paler as it catches the sky, under a pale arch band in openingHead (ASSUMED tones) */
@@ -30,9 +30,9 @@ export const MALL_COLOURS={/** wave 10: grey, was buff 0xb5ab98 (and the face to
 /** Wave 7 (R-wv1-a3): the outer walls' order. ASSUMED: 7.5 m bays, 0.7 m piers standing 0.2 m proud, 4 m storeys down from the
  *  coping, a 0.3 m string course at each, the coping now 0.3 m proud with a 0.4 m shadow under it, and in each bay of each storey with
  *  its sill 0.6 m clear of the ground a dark window 3.6 x 1.9 m under a pale head; at the foot every third bay a 4 x 3.2 m opening. */
-export const MALL_FACE={bay:7.5,pier:.7,proud:.2,storey:4,course:.3,coping:.3,shadow:.4,window:[3.6,1.5] as const,door:[4,3.2] as const,doorEvery:3,
- /** wave 10 (R-wv2-b2: grey arched glazing): each window (now 1.5 m to its springing, was 1.9) carries a segmental arch head `arch` m
-  *  high in `archSegs` facets under a pale band `archBand` m deep; its crown 0.35 m under the course over it (ASSUMED) */arch:.6,archSegs:6,archBand:.2} as const;
+export const MALL_FACE={bay:7.5,pier:.7,proud:.2,storey:4,course:.3,coping:.3,shadow:.4,window:[4.6,1.8] as const,door:[4,3.2] as const,doorEvery:3,
+ /** wave 10 (R-wv2-b2: grey arched glazing): each window (pass 2: 4.6 m wide and 1.8 m to its springing, was 3.6 x 1.9; R-wv2-b2's glazing fills its bays) carries a segmental arch head `arch` m
+  *  high in `archSegs` facets under a pale band `archBand` m deep; its crown 0.3 m under the course over it (ASSUMED) */arch:.8,archSegs:6,archBand:.2} as const;
 /** The glazed roof: a low hipped glass roof over the largest clear rectangle of the glazed area (R-wv1-a3). Wave 6: MEASURED, its top
  *  1.3 m over the terrace (the LiDAR DSM over the glazed areas, above; it stood 3.8 m, a pyramid the terrace does not have); ASSUMED:
  *  the 0.4 m kerb and 0.9 m rise that make it, and the 1.5 m bars. */
@@ -77,7 +77,7 @@ export function princesMall(b:Batch,input:MallInput){
    for(let q=0;q<nb;q++){const tm=(q+.5)/nb,hw=F.window[0]/2/len,t0=tm-hw,t1=tm+hw,gl=Math.max(gAt(t0),gAt(tm),gAt(t1));
     // a dark window in each storey of the bay whose sill clears the ground, under a pale head
     // (the top storey's under the coping's shadow, each lower one under its string course)
-    for(let y=roof+k0-F.shadow+F.course/2;y>foot;y-=F.storey){const s0=y-F.course/2-.35-F.window[1]-F.arch;if(s0<gl+.6)break;
+    for(let y=roof+k0-F.shadow+F.course/2;y>foot;y-=F.storey){const s0=y-F.course/2-.3-F.window[1]-F.arch;if(s0<gl+.6)break;
      // wave 7 pass 3 (the scorer: at night every opening sat unlit in the blue wash): about one window in three is a lit room, drawn in
      // `lit` (the steps' wall mesh, whose night patch makes its listed ranges glow whole) in a warm dark tone that reads as an interior
      // by day (ASSUMED share and tone; the pick is a fixed hash of the window's place, so it never flickers between builds)
