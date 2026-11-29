@@ -264,13 +264,15 @@ export function bookingHallBatches(base:number,roof:number):BookingHallBatches{
    flat([[f,.59],[f+.024,.63],[f+.024,.7],[f,.745],[f-.024,.7],[f-.024,.63]],r-.012,C.giltLight);
    flat([[f,.85],[f+.022,.88],[f,.915],[f-.022,.88]],r-.012,C.giltLight);
    relief([[f-.1,.33],[f+.1,.33],[f+.1,.36],[f-.1,.36]]);                         // the plinth line under its feet
-   // The ribbon from the outer hand: up, over and down outward, mirrored between the two putti.
-   const hand:[number,number]=[f+out*.104,.9],rib=([[0,0],[.012,.05],[.04,.085],[.068,.07],[.074,.03],[.062,-.02]] as const).map(([df,o]):[number,number]=>[hand[0]+out*df,hand[1]+o]);
+   // The ribbon from the inner hand, over the swag's end: up, over and down towards the panel's middle, mirrored between the two putti
+   // (hall3 capture: drawn from the outer hand it stood behind the pilaster).
+   const hand:[number,number]=[f-out*.104,.9],rib=([[0,0],[.012,.05],[.04,.085],[.068,.07],[.074,.03],[.062,-.02]] as const).map(([df,o]):[number,number]=>[hand[0]-out*df,hand[1]+o]);
    for(let i=0;i+1<rib.length;i++){const p=rib[i]!,q=rib[i+1]!,l=Math.hypot(q[0]-p[0],q[1]-p[1]),nf=-(q[1]-p[1])/l*.008,no=(q[0]-p[0])/l*.008;
     relief([[p[0]-nf,p[1]-no],[q[0]-nf,q[1]-no],[q[0]+nf,q[1]+no],[p[0]+nf,p[1]+no]]);}
   }
-  // The swag: ten segments from hand to hand, its middle line sagging 0.3 and its depth growing from 0.05 at the hands to 0.13 at the sag.
-  const SW=10,swag=(t:number):[number,number,number]=>{const sag=Math.sin(Math.PI*t);return [.3+.4*t,.9-.3*sag,.025+.04*sag];};
+  // The swag: ten segments from hand to hand, its middle line sagging 0.3 and its depth growing from 0.05 at the hands to 0.1 at the sag
+  // (hall3 capture: 0.13 drew a wedge, not a festoon).
+  const SW=10,swag=(t:number):[number,number,number]=>{const sag=Math.sin(Math.PI*t);return [.3+.4*t,.9-.3*sag,.025+.025*sag];};
   for(let i=0;i<SW;i++){const [fa,oa,ha]=swag(i/SW),[fb,ob,hb]=swag((i+1)/SW);relief([[fa,oa-ha],[fb,ob-hb],[fb,ob+hb],[fa,oa+ha]]);}
   // The fruit: five rounder lozenges bunched under the sag, the lowest a pendant grape cluster (c2).
   for(const [df,o,w]of [[-.03,.56,.026],[.03,.56,.026],[-.016,.52,.024],[.016,.52,.024],[0,.475,.02]] as const)relief([[.5+df,o-w*1.6],[.5+df+w,o],[.5+df,o+w*1.6],[.5+df-w,o]]);
