@@ -126,9 +126,13 @@ test('Balmoral cornice, gables up to the pediment tops, dormers and turret drums
     // quarter of its old strength, so these fall by about half; the turret drums are unchanged.
     // Waverley wave 7 re-pin (F6, F1: the walling a less grey, yellower honey, BALMORAL_COLOURS.stone 0xab9171 -> 0xb2966c, against
     // R-wv2-b's sunlit stone): the stone samples move by 0-3 levels, up in red and green, down in blue; the dressings are unchanged.
-    cornice: [159,96,46], pavilion: [[128,75,28],[107,64,25],[98,59,23],[97,58,23],[73,44,17],[40,32,27]],
-    centre: [107,64,25], centreEdge: [107,64,25], dormer: [106,64,25], dormerPediment: [145,106,74],
-    dormerPitch: [83,46,17], pane: [85,46,14], eastDrum: [222,173,94], westDrum: [203,146,71],
+    // Waverley wave 8 re-pin (F6, frontage baseline 8b85c035: the saturated mustard stone, R-wv2-b's weathered grey-buff, stone 0xb2966c ->
+    // 0xa48d74, dressings 0xd8c8a8 -> 0xd6ccb8): the stone samples move by 1-5 levels, down in red and green, up in blue. And (night, the
+    // hot patch on the North Bridge corner turret) inside the corner turrets' envelope the lamps at half strength: the two drums fall
+    // from luma ~178 and ~153 to ~132 and ~107, near the floodlit wall's level.
+    cornice: [157,98,50], pavilion: [[126,74,30],[105,63,27],[96,57,24],[94,56,24],[71,42,19],[35,28,26]],
+    centre: [105,63,27], centreEdge: [105,63,27], dormer: [104,62,26], dormerPediment: [145,106,74],
+    dormerPitch: [83,46,17], pane: [85,46,14], eastDrum: [183,124,57], westDrum: [155,99,43],
   });
 });
 

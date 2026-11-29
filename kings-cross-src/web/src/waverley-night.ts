@@ -802,12 +802,12 @@ float capFaces = (1.0-smoothstep(0.65,0.95,normalize(vStationLampNormal).y))*smo
 ${lit ? `// Wave 6 (F1 night): the envelope is the corner turrets'. On the attic's gables, stacks and cornice away from them it lit every
 // vertical face to 0.75 at the cornice, the brightest stone on the hotel over a darker wall; there they keep the graded roof beam.
 capFaces *= 1.0-(${roofZone(true)})*smoothstep(22.5,23.5,trimHeight);
-// Wave 8 (frontage baseline 8b85c035 night: a hard-edged hot patch on the North Bridge corner turret and the cornice beside it, x 380-540,
-// y 300-400 of wv-balmoral-east-end, a flat yellow over the graded orange wall): the turrets' envelope at half strength, near the wall's
-// own floodlit level (ASSUMED, tuned from captures). Night program only
-baseCapRadiance *= 0.5;
 ` : ''}trimRadiance = mix(trimRadiance,max(trimRadiance,max(baseCapRadiance,vec3(0.105,0.0431,0.0094)*trimZone)),capFaces);
-${lit ? `float corniceFace = smoothstep(23.2,24.1,trimHeight)*(1.0-smoothstep(26.0,27.0,trimHeight));
+${lit ? `// Wave 8 (frontage baseline 8b85c035 night: a hard-edged hot patch on the North Bridge corner turret and the cornice beside it, x 380-540,
+// y 300-400 of wv-balmoral-east-end, a flat yellow over the graded orange wall): inside the corner turrets' envelope (roofZone 0) the
+// lamps at half strength, near the wall's own floodlit level (ASSUMED, tuned from captures). Night program only
+trimRadiance *= 1.0-0.5*(1.0-(${roofZone(true)}))*smoothstep(19.0,20.0,trimHeight);
+` : ''}${lit ? `float corniceFace = smoothstep(23.2,24.1,trimHeight)*(1.0-smoothstep(26.0,27.0,trimHeight));
 trimRadiance *= mix(vec3(1.0),vec3(1.10,1.02,0.90),corniceFace);// wave 6: was (1.43,1.16,0.82), the bright cornice band
 ${BALMORAL_ROOFLINE}${corners ? `
 // balmoral-west-dome-begin

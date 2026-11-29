@@ -59,7 +59,7 @@ export const NORTH_PIER={springCourse:0xa29f95,springDepth:.42,stone:[0x6f6d68,0
 /** Wave 8 (F3, frontage baseline 8b85c035: the frieze read as a bright uniform cream-on-teal diamond strip; R-wv1-a has dark panels with
  *  lower-contrast ornament): the band a darker panel, framed by a stile `stile` m wide at each bay's ends in `stileColour`, and the
  *  lozenges a muted grey-green a step over the panel, not cream (tones ASSUMED, read off R-wv1-a). */
-export const NORTH_IRONWORK={low:-.86,high:-.36,lozenge:.3,band:0x2a343b,lozengeColour:0x5b6766,stile:.1,stileColour:0x4a5658} as const;
+export const NORTH_IRONWORK={low:-.86,high:-.36,lozenge:.3,band:0x2a343b,lozengeColour:0x4b5758,stile:.1,stileColour:0x4a5658} as const;
 /** Wave 6 (F3, R-wv1-a): the arcade's voids (the plate one girder in) darker, and a grey-green plate filling each bay over its arch head. */
 export const NORTH_ARCADE={void:0x2b312f,fill:0x7a898a,
  /** the fill and the deck fascia over it take this extra sun (the bridgeSun lean, as Waverley Bridge's elevations): from
@@ -260,7 +260,7 @@ function bridgeColumn(b:Batch,x:number,z:number,bottom:number,top:number,ax:V3,a
  const K=WAVERLEY_BRIDGE_COLUMN,S=WAVERLEY_BRIDGE_COLUMN_SHAPE,col=C(paint),ph=Math.atan2(ax[2],ax[0])+Math.PI/8,r=(a:number)=>scale*a/Math.cos(Math.PI/8);
  // the base: a square plinth, a chamfered octagonal step, then the moulded foot of the shaft
  obox(b,[x,bottom+.15,z],ax,[0,1,0],az,[scale*(K.base-.1),.15,scale*(K.base-.1)],col);
- revolve(b,x,z,[[r(.28),bottom+.3],[r(.28),bottom+.5],[r(.21),bottom+.68],[r(.21),bottom+.8],[r(S.foot),bottom+.85],[r(S.neck),top-.4],[r(.19),top-.35],[r(.21),top-.2],[r(.25),top-.2],[r(.25),top],[0,top]],8,col,ph);
+ revolve(b,x,z,[[r(.28),bottom+.3],[r(.28),bottom+.5],[r(.21),bottom+.68],[r(.21),bottom+.85],[r(S.foot),bottom+.95],[r(S.neck),top-.45],[r(.19),top-.38],[r(.21),top-.2],[r(.25),top-.2],[r(.25),top],[0,top]],8,col,ph);
  for(const [u,k] of [[ax,1],[ax,-1],[az,1],[az,-1]] as [V3,number][]){const d:V3=[u[0]*k,0,u[2]*k],up:V3=[0,1,0],side=unit(crossV(up,d));
   for(let i=0;i<2;i++){const reach=scale*(.24+.12*i),h=scale*(.14+.14*i);obox(b,[x+d[0]*(scale*.18+reach/2),top-h/2,z+d[2]*(scale*.18+reach/2)],d,up,side,[reach/2,h/2,.04],col);}}
 }

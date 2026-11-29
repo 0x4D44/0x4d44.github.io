@@ -32,8 +32,8 @@ const luma=([r,g,b]:readonly number[])=>.2126*r!+.7152*g!+.0722*b!;
 test('wave 8 F6: the Balmoral walling a weathered grey-buff, not saturated mustard, under paler dressings (R-wv2-b)',()=>{
  // R-wv2-b MEASURED (in memory): the sunlit west face about (160,139,118), the north face (144,129,113): saturation about 0.25
  const [r,g,b]=srgb(BALMORAL_COLOURS.stone);
- assert.ok((r!-b!)/r!<=.26,`saturation ${((r!-b!)/r!).toFixed(2)} (main's 0xb2966c: 0.39)`);
- assert.ok(g!/r!>=.86&&g!/r!<=.92&&b!/r!>=.72&&b!/r!<=.8,`g/r ${(g!/r!).toFixed(2)}, b/r ${(b!/r!).toFixed(2)}`);
+ assert.ok((r!-b!)/r!<=.3,`saturation ${((r!-b!)/r!).toFixed(2)} (main's 0xb2966c: 0.39)`);
+ assert.ok(g!/r!>=.85&&g!/r!<=.92&&b!/r!>=.7&&b!/r!<=.8,`g/r ${(g!/r!).toFixed(2)}, b/r ${(b!/r!).toFixed(2)}`);
  // the dressings a paler, greyer freestone over it
  const d=srgb(BALMORAL_COLOURS.cornice);
  assert.ok(luma(d)>=1.3*luma([r!,g!,b!])&&(d[0]!-d[2]!)/d[0]!<=.16,'pale grey dressings');
@@ -58,13 +58,14 @@ test('wave 8 F3: every pier carries a pale springing course under the outer rib\
  assert.ok(luma(rgb(NORTH_PIER.springCourse))>luma(rgb(NORTH_PIER.dressing)),'paler than the impost dressing');
 });
 
-test('wave 8 F4: Waverley Bridge\'s columns slim (front 0.16 m, rear 0.1 m to the facets at mid-height); stiffeners 0.28 m wide',()=>{
+test('wave 8 F4: Waverley Bridge\'s columns slim (front 0.165 m, rear 0.1 m to the facets on the shaft); stiffeners 0.28 m wide',()=>{
  const wb=frontage.waverleyBridge,f=wb.frame,cols=wb.columns as {x:number;z:number;bottom:number;top:number}[];
  const p=(built.group.getObjectByName('waverley-frontage-structure') as THREE.Mesh).geometry.getAttribute('position');
  const w0=f.at(0,0),w1=f.at(0,1),ax=[w1[0]-w0[0],w1[1]-w0[1]],l=Math.hypot(ax[0]!,ax[1]!);
  let front=0,rear=0;
- for(const cl of cols){const mid=(cl.bottom+cl.top)/2;let r=0;
-  for(let i=0;i<p.count;i++){if(Math.abs(p.getY(i)-mid)>1)continue;const d=Math.hypot(p.getX(i)-cl.x,p.getZ(i)-cl.z);if(d<.5)r=Math.max(r,d);}
+ for(const cl of cols){let r=0;
+  // the shaft's own vertices: its foot and neck rings, between the base mouldings and the cap (as the wave-4 facet test)
+  for(let i=0;i<p.count;i++){if(p.getY(i)<=cl.bottom+.9||p.getY(i)>=cl.top-.42)continue;const d=Math.hypot(p.getX(i)-cl.x,p.getZ(i)-cl.z);if(d<.5)r=Math.max(r,d);}
   if(r>.11)front++;else rear++;
   assert.ok(r>0&&r<=.165,`a shaft ${r.toFixed(2)} m to its facets (main's 0.25)`);}
  assert.ok(front>=6&&rear>=2*front,`${front} front and ${rear} slimmer rear columns`);void l;

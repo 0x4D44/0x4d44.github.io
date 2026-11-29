@@ -67,9 +67,9 @@ export const BALMORAL_LEVELS={
 // mustard from Princes Street, so less saturated (ASSUMED)
 // wave 8 (F6, the frontage baseline 8b85c035: one saturated mustard-buff, no weathering; R-wv2-b MEASURED in memory: the sunlit west face
 // about (160,139,118), the north face (144,129,113), saturation ~0.25 against our rendered (111,89,59), ~0.47): a weathered grey-buff
-// walling, g/r 0.89 and b/r 0.77 (the noon key warms it back to the photo's ratios), a little darker than the dressings' pale grey
-// freestone (ASSUMED values tuned to those ratios; the dressings 0xd8c8a8 -> 0xd6ccb8, the surround with them)
-export const BALMORAL_COLOURS={stone:0xa08e7b,cornice:0xd6ccb8,slate:0x4a4e53,lead:0x8e9193,pane:0x262b32,surround:0xcfc4ae} as const;
+// walling, g/r 0.86 and b/r 0.71 (pass 1's 0xa08e7b, b/r 0.77, read mauve-grey in the Mound's sky-lit shade), a little darker than the
+// dressings' pale grey freestone (ASSUMED values tuned from captures; the dressings 0xd8c8a8 -> 0xd6ccb8, the surround with them)
+export const BALMORAL_COLOURS={stone:0xa48d74,cornice:0xd6ccb8,slate:0x4a4e53,lead:0x8e9193,pane:0x262b32,surround:0xcfc4ae} as const;
 
 /** The tower's own frame: corners of OSM way/313744197 (a rectangle to 0.1 m), `along` Princes Street, `back` into the hotel. */
 export function towerFrame(ring:readonly Pt[]){
@@ -97,7 +97,7 @@ function ashlarCanvas(w:number,h:number,paint:(g:CanvasRenderingContext2D)=>void
 // wave 6 (F6: the stone read as one flat tone; R-wv2-a2, R-wv2-b): the dressings (frames, heads, sills, bands) a paler, greyer freestone
 // against the warmer walling, so they separate at the frozen views' distance (ASSUMED values; the walling and its mean unchanged)
 // wave 8 (F6): the walling from BALMORAL_COLOURS, the dressings a cooler pale freestone, the soot a cold grey-brown (ASSUMED)
-const STONE=`#${BALMORAL_COLOURS.stone.toString(16).padStart(6,'0')}`,LIGHT='#dcd4c4',SHADE='#4e463e',GLASS='#262b32',FRAME='#e4ddcf',SOOT='rgba(44,40,36,';
+const STONE=`#${BALMORAL_COLOURS.stone.toString(16).padStart(6,'0')}`,LIGHT='#dcd4c4',SHADE='#4e463e',GLASS='#262b32',FRAME='#e4ddcf',SOOT='rgba(50,42,34,';
 /** The frozen wv-waverley-bridge-mound eye (MEASURED fit to R-wv2-b, tools/tests/frozen-waverley-cameras.json) and the roofline rule
  *  under the tower from it (balmoralBody): ASSUMED, read off R-wv2-b. The radius is the tower's half-diagonal (8.5 m) plus a metre. */
 export const MOUND_EYE=[-296.39,8.62,122.87] as const,MOUND_TOWER_RADIUS=9.5,MOUND_SHAFT_CLEAR=.6;
@@ -148,7 +148,7 @@ export function balmoralFacadeTexture():THREE.CanvasTexture|null{
   {let k=11;const r=()=>{k=(k*48271)%2147483647;return k/2147483647;};
    for(const y0 of [23.6,19.2,15.6,12.0,8.2])for(let i=0;i<5;i++){const x=[.15,.55,3.3,3.75,4.0][i]!+(r()-.5)*.25,w=.08+.16*r(),len=1.2+2.6*r(),a=.16+.2*r();
     const st=g.createLinearGradient(0,Y(y0),0,Y(y0-len));st.addColorStop(0,SOOT+a.toFixed(2)+')');st.addColorStop(1,SOOT+'0)');g.fillStyle=st;g.fillRect(x*kx,Y(y0),w*kx,Y(y0-len)-Y(y0));}
-   const film=g.createLinearGradient(0,Y(23.6),0,Y(9));film.addColorStop(0,'rgba(60,56,52,.22)');film.addColorStop(1,'rgba(60,56,52,0)');g.fillStyle=film;g.fillRect(0,Y(23.6),W,Y(9)-Y(23.6));}
+   const film=g.createLinearGradient(0,Y(23.6),0,Y(9));film.addColorStop(0,'rgba(62,54,44,.22)');film.addColorStop(1,'rgba(62,54,44,0)');g.fillStyle=film;g.fillRect(0,Y(23.6),W,Y(9)-Y(23.6));}
   // below the street, on the station side: plain storeys of 3.6 m
   for(let m=-L.below+1;m<-1;m+=3.6)win(L.bay/2,m,1.3,2.0);
   win(L.bay/2,.6,2.4,3.7,true);// ground floor: tall round-headed openings (R-wv2-a2)
