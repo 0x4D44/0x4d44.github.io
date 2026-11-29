@@ -111,23 +111,29 @@ export const CASTLE_CRAG={box:[-760,-520,270,448],edgeDrop:4,height:24,jitter:8,
  /** wave 4: 0 jitters each section's face height by a hash of its place; over 0, by a smooth wave of that length (m) along the run. */
  jitterWave:0,
  /** wave 5 (scorer: "rock breakup with vertical jointing and scrub"): each 3 m strip's face normals lean up to `jointTilt` along the run
-  *  (grid). Scrub on any up-facing ledge row of the profile (`scrubRows`), on `scrub` of them. ASSUMED, after R-wv3-a. */
- jointTilt:.45} as const;
+  *  (grid). Scrub on any up-facing ledge row of the profile (`scrubRows`), on `scrub` of them. `crisp`: one colour per cell (else per
+  *  corner, blended). ASSUMED, after R-wv3-a. */
+ jointTilt:.3,crisp:true} as const;
 type CragForm={box:readonly number[];edgeDrop:number;height:number;jitter:number;ledgeFall:number;lean:number;sink:number;reach:number;floor:number;
- rough:number;tones:readonly string[];scrubTone:string;face:number;joint:number;scrub:number;minRun:number;fall:number;bump:number;scrubRows:number;scrubUp:number;band:number;lift:number;footRows:number;footTone:string;jitterWave:number;jointTilt:number};
+ rough:number;tones:readonly string[];scrubTone:string;face:number;joint:number;scrub:number;minRun:number;fall:number;bump:number;scrubRows:number;scrubUp:number;band:number;lift:number;footRows:number;footTone:string;jitterWave:number;jointTilt:number;crisp:boolean};
 /** ASSUMED Salisbury-style crag under the Governor's House (wave 3, R-wv3-d, -d2: the Calton Craigs' dark red-brown andesite under the
  *  Old Calton Jail, a broken top and dense scrub on its ledges, where the 16 m DTM draws a smooth 50 degree brown ramp). The CASTLE_CRAG
  *  section along the crest line: each `step` m from x `from` to `to`, the crest the last point south of `north` (z) before the ground
  *  falls `edgeDrop` m in the next 10 m; the face out to the south. Only inside `box` (x0 x1 z0 z1); red-brown tones, more scrub. */
 export const CALTON_CRAG={...CASTLE_CRAG,box:[262,356,-160,-100],from:264,to:354,step:3,north:-160,height:12,jitter:7,reach:24,floor:2,ledgeFall:.4,
- tones:['#4a3d34','#52443a','#3f352e','#574a3e','#463b33'] as const,smooth:3,lift:-.25,rough:.4,footRows:3,fall:0,band:1,face:.9,
+ tones:['#4a3d34','#52443a','#3f352e','#574a3e','#463b33'] as const,smooth:3,lift:-.25,rough:.4,fall:0,band:1,face:.9,
  /** wave 4 (scorer: a faint brown zig-zag stripe along the crag in wv-overview): the face height swings over a 48 m wave, not from one 3 m
   *  section to the next, so the face's foot (where the ground has fallen that far) no longer zig-zags across the slope. ASSUMED. */
  jitterWave:48,
  /** wave 5 (scorer: the brown stripe survived wave 4, wv-overview x 898-1032, y 320-354: it is the crag's up-facing ledge seen from
   *  above): every up-facing ledge cell on any of the first `scrubRows` rows, `scrub` of them, takes the ground's own scrub colour
   *  (GROUND_COLOURS.scrub, the footTone), so from above the ledge melts into the slope and only the steep red-brown face shows. ASSUMED. */
- scrubRows:5,scrub:.92,scrubTone:'#45502c'} as const;
+ scrubRows:5,scrub:.9,scrubTone:'#45502c',
+ /** wave 5: blended corner colours (crisp cells cut the face into dark saw-teeth from above, wv-overview) and a lighter joint lean. */
+ crisp:false,jointTilt:.15,
+ /** wave 5: scrub only where a corner faces up past `scrubUp`, and the ground's colour on the last `footRows` rows (was 3): at .55 and
+  *  3 the scrub and the foot took most of the steep face too (37% of it red-brown); at .65 and 2, 67%, with 97% of the ledges green. */
+ scrubUp:.65,footRows:2} as const;
 
 type Ground=Pick<Terrain,'heightAt'|'rangeUnder'>;
 interface Area {id:string;outer:Pt[];height:number;minHeight:number}
@@ -379,7 +385,7 @@ function grid(b:Batch,G:V3[][],o:Pt,C:CragForm):void{
   const w=G[i][k],q=(s:number)=>(cragHash(Math.round(w[0]*2),Math.round(w[2]*2),s)-.5)*2*C.bump;n=[n[0]/l+q(31),n[1]/l+q(32)*.5,n[2]/l+q(33)];l=Math.hypot(...n)||1;return [n[0]/l,n[1]/l,n[2]/l];};
  const N=G.map((s,i)=>s.map((_,k)=>normal(i,k)));
  // cell (i,k) spans sections i-1..i and profile rows k-1..k; its strip is keyed on its wall-foot point, so a strip keeps one tone down the face
- const colour=(i:number,k:number,up:number):[number,number,number]=>{const v=G[i][0],strip=(s:number)=>cragHash(Math.round(v[0]/3),Math.round(v[2]/3),s),r=k-1;
+ const colour=(i:number,k:number,up:number):[number,number,number]=>{const v=G[Math.max(1,i)][0],strip=(s:number)=>cragHash(Math.round(v[0]/3),Math.round(v[2]/3),s),r=k-1;
   if(r>=K-C.footRows)return rgb(C.footTone);
   if(r<=C.scrubRows&&up>C.scrubUp&&cragHash(Math.round(G[i][k][0]/4),Math.round(G[i][k][2]/4),21+r)<C.scrub)return rgb(C.scrubTone);
   const t=C.tones[Math.floor(strip(1)*C.tones.length)],joint=1+C.joint*(2*strip(22)-1),band=r>=2&&r%2===0?C.band:1;
@@ -388,7 +394,9 @@ function grid(b:Batch,G:V3[][],o:Pt,C:CragForm):void{
   // the face cells (below the rim) lean along the run by their strip's hash: the vertical joints
   const lean=k-1>=2?(cragHash(Math.round(G[i][0][0]/3),Math.round(G[i][0][2]/3),23)*2-1)*C.jointTilt:0,along=sub(G[i][k],G[i-1][k]),al=Math.hypot(...along)||1;
   const nrm=([a,d]:[number,number]):V3=>{const n=N[a][d],m:V3=[n[0]+along[0]/al*lean,n[1]+along[1]/al*lean,n[2]+along[2]/al*lean],l=Math.hypot(...m)||1;return [m[0]/l,m[1]/l,m[2]/l];};
-  for(const t of [[0,1,2],[0,2,3]]){const c=t.map(j=>q[j]);b.poly(c.map(([a,d])=>G[a][d]),undefined,{normals:c.map(nrm),colors:[col,col,col]});}}
+  // smooth (crisp false): each corner its own colour at its own facing, so the scrub edges blend (the Calton crag seen from above)
+  const at=([a,d]:[number,number]):[number,number,number]=>C.crisp?col:colour(a,d+1,N[a][d][1]);
+  for(const t of [[0,1,2],[0,2,3]]){const c=t.map(j=>q[j]);b.poly(c.map(([a,d])=>G[a][d]),undefined,{normals:c.map(nrm),colors:c.map(at)});}}
 }
 
 /** The crag under the Governor's House (CALTON_CRAG): its crest line found on the ground, the castle crag's sections south off it. */
