@@ -129,21 +129,6 @@ export const LOBBY_STRIP_DEPTH=.3;
 /** wave 13 (the same defect: the door frames' heads lit about 0.8 by the fascia downlights' scallops): the entrance storey's scallops
  *  start at depth 3.0 under the fascia (was 1.9), peak gain about 0.62 (ASSUMED). Night only. */
 export const ENTRANCE_POOL=3;
-/** wave 13 (the same defect; pass 1 measured the scene's night light still lifting the entrance face, the sign column's pale body about
- *  158,138,111 at a pool gain of 0.1): at night the lamps' and sky's light on the steps wall inside the entrance's box (from the head
- *  ENTRANCE_NIGHT.length m along the west edge, `depth` m in from it, up to `top` m over the landing) is scaled by `light`, so the panel
- *  reads lit by its own sources. Night only: the day program carries none of it (waverley-night.ts). ASSUMED. */
-export const ENTRANCE_NIGHT={length:4.6,depth:.6,top:3.95,light:.35} as const;
-export interface EntranceBox {x:number;z:number;along:[number,number];inward:[number,number];y0:number}
-/** the night-only GLSL that scales the wall's received light inside the entrance box (after lights_fragment_end) */
-export const entranceNightGlsl=(b:EntranceBox):string=>{const n=(v:number)=>v.toFixed(4),E=ENTRANCE_NIGHT;return `
-// steps-entrance-night-begin
-{vec2 eRel = vStationLampWorld.xz - vec2(${n(b.x)},${n(b.z)});
-float eA = dot(eRel, vec2(${n(b.along[0])},${n(b.along[1])})), eI = dot(eRel, vec2(${n(b.inward[0])},${n(b.inward[1])})), eY = vStationLampWorld.y - ${n(b.y0)};
-float eIn = step(0.0,eA)*step(eA,${n(E.length)})*step(-0.1,eI)*step(eI,${n(E.depth)})*step(-0.1,eY)*step(eY,${n(E.top)});
-float eK = mix(1.0, ${n(E.light)}, eIn*uStationLampLevel);
-reflectedLight.directDiffuse *= eK; reflectedLight.indirectDiffuse *= eK;}
-// steps-entrance-night-end`;};
 export const lobbyNightDepth=(h:number,inner:boolean)=>7.9+4*Math.max(0,Math.min(1,(LOBBY_BANDS[2]-h)/(LOBBY_BANDS[2]-LOBBY_BANDS[0])))+(inner?1.5:0);
 /** wave 5: the trees' stone bases (ASSUMED) */
 export const TREE_BASE={r:.42,h:.45} as const;
@@ -329,7 +314,9 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
   for(let k=0;k<=4;k++){const sk=tr.s0+(tr.s1-tr.s0)*k/4,o=(STEPS_CUTTING.margin+1.7)/f.width(sk),p=f.at(sk,(t0+t1)/2),q=f.at(sk,t0<.5?0:1),r=f.at(sk,t0<.5?-o:1+o);gy=Math.max(gy,g.heightAt(p[0],p[1]),g.heightAt(q[0],q[1]),input.plan?g.heightAt(r[0],r[1]):-Infinity);}
   // (wave 13: beside the longer head landing the east cheek, now in sight of the head eye, is the hotel skin's buff base, not a dark
   // grey stone slab under it; ASSUMED)
-  box(tr.s0,tr.s1,t0,t1,low(tr.s0,tr.s1)-.3,Math.max(tr.y+1.1,gy+.15),C(tr===treads[0]&&t0>.5?STEPS_COLOURS.skin:STEPS_COLOURS.stone));}
+  // (pass 2: only past the old 3 m head, where the head eye sees it; nearer Princes Street it stays stone, as seen from the east end)
+  const yt=Math.max(tr.y+1.1,gy+.15);if(tr===treads[0]&&t0>.5){const sc=STEPS_CUTTING.cut;box(tr.s0,sc,t0,t1,low(tr.s0,tr.s1)-.3,yt,C(STEPS_COLOURS.stone));box(sc,tr.s1,t0,t1,low(tr.s0,tr.s1)-.3,yt,C(STEPS_COLOURS.skin));}
+  else box(tr.s0,tr.s1,t0,t1,low(tr.s0,tr.s1)-.3,yt,C(STEPS_COLOURS.stone));}
  // wave 4 (R-wv1-d2): the east wall down the cutting, below Princes Street, faced in pale buff ashlar (0.6 m courses), shopfronts at
  // the foot of every landing with room for one and windows above them (ASSUMED: the courses, a 3.2 m shopfront storey, 1.1 x 1.8 m
  // windows every 3 m). It stands just inside the cheek wall's face, from 0.2 m under the pitch line to 0.3 m under the street.
@@ -737,9 +724,7 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
   for(let v=headFloor[0];v<headFloor[1];v++){pool[2*v]=0;pool[2*v+1]=.3;}// (along 0: two metres off every peak, the floor gain)
   for(const fp of floorPools)for(let v=fp.v0;v<fp.v1;v++){const centre=Math.abs(wb.positions[3*v]-fp.x)<1e-6&&Math.abs(wb.positions[3*v+2]-fp.z)<1e-6;pool[2*v]=centre?2:2.9;pool[2*v+1]=.3;}}
  wall.glassTo=headEnd;// the head's screen ends at a panel edge
- const a0=f.at(0,0),a1=f.at(1,0),b1=f.at(0,1),al=unit([a1[0]-a0[0],0,a1[1]-a0[1]]),inw=unit([b1[0]-a0[0],0,b1[1]-a0[1]]);
- const entranceBox:EntranceBox={x:a0[0],z:a0[1],along:[al[0],al[2]],inward:[inw[0],inw[2]],y0:treads[0].y};
- return {entranceBox,frame:f,treads,flights,canopy:knots.map((s,i)=>({s,y:ch[i]})),trees,wall:{...wall,inward:STEPS_WALL.share},plinths,lamps,pool,
+ return {frame:f,treads,flights,canopy:knots.map((s,i)=>({s,y:ch[i]})),trees,wall:{...wall,inward:STEPS_WALL.share},plinths,lamps,pool,
   grid:{along:f.width(f.length/2)*.96/STEPS_ROOF.strips,across:PANE,beams},fan,skin,floorPools,escalator:{steps:escSteps,combs,newel:NEWEL_R,flat:escFlat,heads,indicatorAt,indicators:lamps2,stairPosts},entrance,lining};
 }
 /** Wave 6 (R-wv2-b3): the canopy over the head, a fan of glass. FAN.ribs stainless ribs fan out from the bay's back (gathered into
@@ -757,9 +742,9 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
 /** Wave 13 (F5 item 3, both scorers on 30f13284: from wv-balmoral-east-end, x 955-1060, y 613-705, the wavy fascia and blades sat on a
  *  portal frame with a pink-and-white band showing through it; R-wv2-b3 shows the blades fanning up from a wavy fascia hung over the
  *  entrance, no portal): the front edge hangs `front` m over the head landing (it stood `lift` m over the eave, 6.6 m up), waving `wave`
- *  m, so the blades rise from it to the bay's back; the fascia under it, its foot level `soffit` m over the landing just over the doors'
- *  heads (its top waves with the blades), spanning wall to wall with no piers, so from Princes Street it covers the light-box's height; the spine arched 0.8 m (was 2.2), so it reads as a spine, not a truss (ASSUMED). */
-export const FAN={ribs:12,gather:.4,wave:.3,front:3.6,soffit:2.55,fixing:.9,fascia:.75,waves:1.5,reach:0,slot:.08,
+ *  m, so the blades rise from it to the bay's back; the fascia under it, its foot level `soffit` m over the landing, about the doors'
+ *  heads (pass 2: 2.45, was 2.55, where a 1 px line of the pink band showed under it from the east end) (its top waves with the blades), spanning wall to wall with no piers, so from Princes Street it covers the light-box's height; the spine arched 0.8 m (was 2.2), so it reads as a spine, not a truss (ASSUMED). */
+export const FAN={ribs:12,gather:.4,wave:.3,front:3.6,soffit:2.45,fixing:.9,fascia:.75,waves:1.5,reach:0,slot:.08,
  /** wave 10 (F5 item 1, R-wv2-b3: the blades hang from a curved steel spine): a stainless tube on the centreline over the glass, its
   *  radius `spine[0]`, arching `spine[1]` m over the blades at mid-length in `spine[2]` pieces, a bracket down to the glass at each joint (ASSUMED) */
  spine:[.09,.8,6] as const} as const;

@@ -69,16 +69,6 @@ test('wave 13 F5 night: pools on the head landing in the head eye\'s view, the l
  assert.ok(body.length>=24&&body.some(g=>g<.3),'the sign column\'s body takes the downlights\' scallops');
 });
 
-test('wave 13 F5 night pass 2: the entrance\'s received light cut in the night program only; the day program without it',async()=>{
- const {createWaverleyGlow}=await import('../src/waverley-night.ts'),wall=mesh('waverley-steps-wall'),glow=createWaverleyGlow(scene().group);
- const compile=()=>{const src={uniforms:{},vertexShader:THREE.ShaderLib.lambert!.vertexShader,fragmentShader:THREE.ShaderLib.lambert!.fragmentShader};(wall.material as THREE.Material).onBeforeCompile(src as never,undefined as never);return src.fragmentShader;};
- try{glow.setLevel(0);const day=compile();glow.setLevel(1);const night=compile();
-  assert.ok(!day.includes('steps-entrance-night-begin'),'no entrance cut by day');
-  assert.ok(night.includes('steps-entrance-night-begin')&&night.includes('steps-wall-pools-begin'),'the cut and the pools by night');
-}
- finally{glow.setLevel(0);glow.dispose();}
-});
-
 test('wave 13 F5 night pass 2: the head landing\'s lit floor lies on each band\'s top, the plinths\' too, and the pools on it',()=>{
  const st=steps(),f=st.frame,W=mesh('waverley-steps-wall').geometry,P=W.getAttribute('position'),C=W.getAttribute('color'),head=st.treads[0];
  for(const pl of (st.plinths as {s0:number;s1:number;t0:number;t1:number;y:number}[]).filter(p=>p.s0===head.s0&&p.s1===head.s1)){const c=f.at(3.3,(pl.t0+pl.t1)/2);
