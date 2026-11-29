@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {readFileSync} from 'node:fs';
 import {rgb} from '../src/materials.ts';
-import {ESC_FLAT,ESC_HEAD,ESC_PITCH,STEPS_COLOURS,TREE_BASE,escLine} from '../src/waverley-frontage-steps.ts';
+import {ESC_FLAT,ESC_HEAD,ESC_PITCH,INDICATOR_DEPTH,INDICATOR_R,STEPS_COLOURS,TREE_BASE,escLine} from '../src/waverley-frontage-steps.ts';
 import {buildWaverleyScene} from '../src/waverley-scene.ts';
 
 let real:ReturnType<typeof buildWaverleyScene>|undefined;
@@ -62,7 +62,7 @@ test('wave 5 steps: each escalator runs level for two steps at its head before i
  // the indicators sit in the wall's night-lit mesh, glowing whole at night (pool centre, the fascia's depth)
  const w='waverley-steps-wall',wm=mesh(w).geometry,wc=wm.getAttribute('color'),pool=wm.getAttribute('stepsPool');let glow=0;
  assert.ok(where(w,[STEPS_COLOURS.lampGo]).length>=24&&where(w,[STEPS_COLOURS.lampStop]).length>=24,'a green and a red indicator');
- for(let i=0;i<wc.count;i++)if((same(wc,i,STEPS_COLOURS.lampGo)||same(wc,i,STEPS_COLOURS.lampStop))&&pool.getX(i)===2&&Math.abs(pool.getY(i)-3.2)<1e-5)glow++;
+ for(let i=0;i<wc.count;i++)if((same(wc,i,STEPS_COLOURS.lampGo)||same(wc,i,STEPS_COLOURS.lampStop))&&pool.getX(i)===2&&Math.abs(pool.getY(i)-INDICATOR_DEPTH)<1e-5)glow++;// pass 2d re-pin (deliberate): the lamps glow whole at their own, dimmer depth
  assert.ok(glow>=48,`${glow} indicator vertices lit at night`);
  assert.ok(st.escalator.stairPosts>=2*3*flights.length,`${st.escalator.stairPosts} stair posts`);
 });
@@ -117,5 +117,13 @@ test('wave 5 steps pass 2c: the first flight\'s red and green indicators project
  const st=steps(),fl=(st.flights as {s0:number;y0:number}[])[0],at=(st.escalator.indicatorAt as {x:number;y:number;z:number;red:boolean}[]).filter(l=>Math.abs(l.y-fl.y0)<1.5&&Math.hypot(l.x-c.position.x,l.z-c.position.z)<6);
  assert.ok(at.some(l=>l.red)&&at.some(l=>!l.red),'a red and a green lamp at the first head');
  for(const l of at){const v=new THREE.Vector3(l.x,l.y,l.z).project(c);
-  assert.ok(v.z<1&&Math.abs(v.x)<=.95&&Math.abs(v.y)<=.95,`${l.red?'red':'green'} lamp at NDC ${v.x.toFixed(2)}, ${v.y.toFixed(2)}`);}
+  assert.ok(v.z<1&&Math.abs(v.x)<=.95&&Math.abs(v.y)<=.95,`${l.red?'red':'green'} lamp at NDC ${v.x.toFixed(2)}, ${v.y.toFixed(2)}`);
+  // pass 2d (scorer): a small light, at most 15 px across in the 1280 x 800 frame (the raised bar read 65 x 40 px)
+  let px=0;for(const [dx,dz] of [[1,0],[0,1]]){const a=new THREE.Vector3(l.x-dx*INDICATOR_R,l.y,l.z-dz*INDICATOR_R).project(c),b=new THREE.Vector3(l.x+dx*INDICATOR_R,l.y,l.z+dz*INDICATOR_R).project(c);px=Math.max(px,Math.hypot((a.x-b.x)*640,(a.y-b.y)*400));}
+  assert.ok(px>=6&&px<=15,`${l.red?'red':'green'} lamp ${px.toFixed(1)} px across`);}
+ // pass 2d (scorer): the units' steps run edge to edge, across the middle and up to the skirts, so no dark body shows between them
+ const sp=mesh('waverley-frontage-structure').geometry,P=sp.getAttribute('position'),Cc=sp.getAttribute('color'),f=st.frame,sE=fl.s0-ESC_HEAD;
+ for(const t of [.33,.5,.67]){const p=f.at(sE,t);let hit=false;
+  for(let i=0;i<P.count&&!hit;i++)if(same(Cc,i,STEPS_COLOURS.escStep)&&Math.hypot(P.getX(i)-p[0],P.getZ(i)-p[1])<.02&&Math.abs(P.getY(i)-fl.y0)<.03)hit=true;
+  assert.ok(hit,`the first step reaches t ${t}`);}
 });
