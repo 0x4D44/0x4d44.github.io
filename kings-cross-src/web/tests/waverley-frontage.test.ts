@@ -622,7 +622,9 @@ test('wave 4 steps (R-wv1-d2, R-wv1-a3): a glazed canopy on transverse beams wit
  const wall=stepsWall(),wp=wall.geometry.getAttribute('position'),wc=wall.geometry.getAttribute('color'),inward=st.wall.inward as number;
  let headTop=-Infinity;
  for(let i=0;i<wp.count;i++){const x=wp.getX(i),z=wp.getZ(i),p=f.at(2,0),q=f.at(2,1),t=((x-p[0])*(q[0]-p[0])+(z-p[1])*(q[1]-p[1]))/((q[0]-p[0])**2+(q[1]-p[1])**2);
-  if(Math.hypot(x-p[0]-t*(q[0]-p[0]),z-p[1]-t*(q[1]-p[1]))<.8&&t>inward*.5&&[rgb(STEPS_COLOURS.entranceClad)].some(c=>Math.abs(c[0]-wc.getX(i))<1e-3&&Math.abs(c[1]-wc.getY(i))<1e-3))headTop=Math.max(headTop,wp.getY(i));}
+  // wave 5 re-pin (deliberate, same bounds): the entrance storey's steps face is now warm timber panels (STEPS_COLOURS.headTimber;
+  // R-wv1-d2 shows timber where the grey tile stood), so the storey is found by those colours; its height limits are unchanged
+  if(Math.hypot(x-p[0]-t*(q[0]-p[0]),z-p[1]-t*(q[1]-p[1]))<.8&&t>inward*.5&&STEPS_COLOURS.headTimber.map(h=>rgb(h)).some(c=>Math.abs(c[0]-wc.getX(i))<1e-3&&Math.abs(c[1]-wc.getY(i))<1e-3))headTop=Math.max(headTop,wp.getY(i));}
  // one storey round the entrance, and no higher: above it stands in plain sight of Princes Street (R-wv2-b3)
  assert.ok(headTop>treads[0].y+2.4&&headTop<=fr.mall.roof+3+1e-6,`the entrance frontage reaches ${(headTop-treads[0].y).toFixed(2)} m over the landing`);
  const ent=st.entrance as {s0:number;s1:number;y:number};
