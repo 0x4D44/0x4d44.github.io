@@ -243,11 +243,13 @@ test('Waverley roof wave 6 (S1): the transoms glint along their length, filtered
  const south=[.991,.116,.076],north=[.707,.083,.702],u=1.2/T.spacing;
  // At S1's nearest rows (a pixel ~a twentieth of a bar spacing): on a transom it lights, on the pane between it does not.
  const mid=.05,on=run(12+.5*T.width,south,1,mid),off=run(12+.6,south,1,mid);
- assert.ok(on>.1,`a bright line on the transom: ${on}`);assert.equal(off,0,'no glint on the glass between');
+ // Re-pinned wave 12 roof (deliberately; S1 item 1, the white grid halved: the cap 0.18 -> 0.09): the line is over 0.55 of the cap, the
+ // ratio the old floor 0.1 was of the old cap 0.18.
+ assert.ok(on>.55*T.cap,`a bright line on the transom: ${on}`);assert.equal(off,0,'no glint on the glass between');
  // Pass 3: never more than `cap` x the sun, and much softer where the slope is close (a pixel a hundred-and-twentieth of a spacing).
  assert.ok(on<=T.cap+1e-9&&run(12+.5*T.width,south,1,.005)<.5*on,`near ${run(12+.5*T.width,south,1,.005)} against ${on}`);
  // The secondary transom at half the 2.4 m tile glints too (a line every spacing m).
- assert.ok(run(13.2+.5*T.width,south,1,mid)>.1&&Math.abs(u-1)<1e-9);
+ assert.ok(run(13.2+.5*T.width,south,1,mid)>.55*T.cap&&Math.abs(u-1)<1e-9); // re-pinned wave 12 roof, as above (was > 0.1)
  // Along the ridges the half vector turns toward the bar's axis on the north side: the lines fade there.
  assert.ok(run(12+.5*T.width,north,1,mid)<.25*on,`fades to the north: ${run(12+.5*T.width,north,1,mid)} against ${on}`);
  // Far (a pixel spans several spacings): the bars' share of the pixel, a faint even sheen, not full-strength speckle.

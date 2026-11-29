@@ -401,8 +401,9 @@ const WAVERLEY_TRANSOM_TILE=WAVERLEY_STATION_TEXTURES.cassettes.tile[0];
 // at `cap` x the sun (S1's lines, ~0.15, are under it), and faded to `nearFloor` of itself where a pixel spans less than `nearFade` of a
 // bar spacing (closer than S1's nearest row, ~0.05), so the near lines are a soft sheen. ASSUMED values, set against those two views.
 // Wave 12 (station baseline 90b121cd, S1 item 1: "a white tile grid on the slopes ... make the cross bars finer"): the cap 0.025 m wide (was
-// 0.05), so at S1's native pixel (~0.1-0.3 m of slope) each line carries half the light it did. ASSUMED.
-export const WAVERLEY_ROOF_TRANSOM_GLINT={width:.025,spacing:1.2,power:6,gain:.6,cap:.18,nearFade:[.008,.04],nearFloor:.3} as const;
+// 0.05), so at S1's native pixel (~0.1-0.3 m of slope) each line carries half the light it did. ASSUMED. Pass 5: the far lines sat at
+// the cap, so the width alone left them as bright (MEASURED, x 880-900 y 470-600: lines 32 L over the pane, main 41); the cap halved too.
+export const WAVERLEY_ROOF_TRANSOM_GLINT={width:.025,spacing:1.2,power:6,gain:.6,cap:.09,nearFade:[.008,.04],nearFloor:.3} as const;
 /** Wave 9 fix (w9 fixes p1 score, item 1): the gable infills' material: its map (the ribbed stone-grey) on the face toward the station,
  *  and on the outward face (the world normal along WAVERLEY_GABLE_FACE.out) a plain near-white, so from above the gables read opaque
  *  white (S1) and from below the slope keeps its seams and tone (S2). The infills' two faces are separate triangles, so each is one or
