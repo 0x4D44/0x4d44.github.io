@@ -19,6 +19,14 @@ test('the shade under Waverley Bridge thins after dark, and is whole by day',()=
  glow.setLevel(0);
 });
 
+test('wave 7 (F4 night): the shade under Waverley Bridge takes a warm tint from the platforms\' lamps after dark, black by day',()=>{
+ const m=(scene.group.getObjectByName('waverley-bridge-shade') as THREE.Mesh).material as THREE.MeshBasicMaterial;
+ glow.setLevel(0);assert.equal(m.color.getHex(),0,'black by day');
+ glow.setLevel(1);const {r,g,b}=m.color;assert.ok(r>g&&g>b&&b>0&&r<.3,`a dim warm tint ${[r,g,b].map(v=>v.toFixed(3))}`);
+ glow.setLevel(.5);assert.ok(Math.abs(m.color.r-r/2)<1e-6,'graded with the night');
+ glow.setLevel(0);assert.equal(m.color.getHex(),0);
+});
+
 test('Waverley Bridge\'s outward parapet stone takes faint warm patches round its deck lamps at night, nothing between them, its girder and every other face none',()=>{
  const mesh=scene.group.getObjectByName('waverley-frontage-structure') as THREE.Mesh;
  const compile=(level:number)=>{glow.setLevel(level);const s={uniforms:{},vertexShader:THREE.ShaderLib.lambert!.vertexShader,fragmentShader:THREE.ShaderLib.lambert!.fragmentShader};

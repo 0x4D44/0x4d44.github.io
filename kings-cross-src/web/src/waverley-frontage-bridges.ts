@@ -10,11 +10,13 @@
 // fit the mapped railway. Pilasters, ~0.32 m stone courses, ~2.65 m arcade bays and ~3 m railing panels are photo-scaled.
 // Deck depth 1 m and parapet height 1.1 m are ASSUMED. Colours follow R-wv1-a: cream webs and arcading, oxblood flange edges, blue spandrel plates behind the outer arcades, sandstone masonry (tones ASSUMED).
 // Waverley Bridge's 0.55 m columns are ASSUMED from R-wv2-b (columns on the platforms under the deck).
+import * as THREE from 'three';
 import type {Pt} from '../../core/geo.ts';
 import type {Batch,Rgb,V3} from './materials.ts';
 import {rgb} from './materials.ts';
 import {WAVERLEY_LEVELS} from './waverley-mesh.ts';
 import {ccw,crossV,obox,revolve,unit,wallBox} from './waverley-frontage-mesh.ts';
+import {crownGeometry,crownShape,leafBreakup,leafColour,trunkRadius} from './waverley-city-trees.ts';
 
 export const NORTH_BRIDGE={spanLength:53,ribsPerSpan:6,rise:5.8,
  /** Nominal height of the night lighting wash. The actual spring line follows the deck grade. */
@@ -30,8 +32,14 @@ const C=(h:number):Rgb=>rgb(h);
 /** Wave 6 (F3, R-wv1-a): the piers' masonry, weathered grey (wave 3-5: brown sandstone); a course's tone is picked by a hash, not in strict
  *  alternation, so the shafts read weathered and not striped; the springing course and the cornice a paler dressed grey (tones ASSUMED). */
 export const NORTH_PIER={stone:[0x6f6d68,0x5c5a55,0x787570,0x53514c],dressing:0x8e8b83,core:[0x54524e,0x4d4b47,0x5a5753,0x474542],
- /** the crown over the parapet: the shaft to `shaft`, a projecting cornice `cornice` deep, a low blocking course `blocking` (ASSUMED, R-wv1-a) */
- shaft:.42,cornice:.24,blocking:.18} as const;
+ /** the crown over the parapet: the shaft to `shaft` from the parapet's top, a projecting cornice `cornice` deep, a low blocking course
+  *  `blocking` (ASSUMED, R-wv1-a). Wave 7 (F3, frontage baseline 8965d8d0, two waves running: the pier tops rose as square posts over the
+  *  parapet, x 410-490 and 1030-1080 in wv-north-bridge-west; R-wv1-a shows them stopping at about parapet height under a modest cap):
+  *  the shaft stops 0.17 m under the parapet's top, so the crown stands 0.25 m over it (was 0.84; ASSUMED, photo-scaled). */
+ shaft:-.17,cornice:.24,blocking:.18,
+ /** wave 7 (F3, R-wv1-a: rusticated masonry, read as plain dark blocks from the frozen view): a dark sunk joint under every course and
+  *  perpends `block` m apart, staggered half a block a course, `joint` m wide, laid on each outward face (ASSUMED, photo-scaled) */
+ joint:.07,block:1.25,jointColour:0x34332f} as const;
 /** Wave 6 (F3, R-wv1-a): the arcade's voids (the plate one girder in) darker, and a grey-green plate filling each bay over its arch head. */
 export const NORTH_ARCADE={void:0x2b312f,fill:0x7a898a,
  /** the fill and the deck fascia over it take this extra sun (the bridgeSun lean, as Waverley Bridge's elevations): from
@@ -90,7 +98,11 @@ export const WAVERLEY_BRIDGE={parapet:.95,coping:.07,girder:1.75,flange:.12,soff
   * (R-wv2-b MEASURED: parapet about RGB 165,161,150, girder 145,122,104) and not a shade value (wave 4 cap: about 107,109,114 and 105,99,97);
   * the night keeps the plain vertical face (scorer w5 p1: a leaned normal caught the moon). Gains tuned from captures. */
  lean:{girder:.19,stone:.3},
- colour:{girder:0xd8bb9e,flange:0xc4aa8c,soffit:0x2f2a27,
+ /** wave 7 (F4, frontage baseline 8965d8d0: the plate-girder face read flat): a web stiffener under every parapet pilaster (the parapet's
+  *  ~2.2 m pitch, so the two rhythms agree), `half` m either side of its line and `proud` m deep, a step darker than the web so the rhythm
+  *  reads from the Mound (ASSUMED: R-wv2-b shows the girder band divided into panels; spacing and tone not published) */
+ stiffener:{half:.09,proud:.07},
+ colour:{girder:0xd8bb9e,flange:0xc4aa8c,soffit:0x2f2a27,stiffener:0xa98f74,
   /** wave 5 (R-wv2-b: the panels read as a grid, each sunk face in its frame's shadow): the sunk face a step darker than its frame (ASSUMED) */
   sunk:0xcdc2aa}} as const;
 const SUN=new WeakMap<Batch,Map<number,number>>();
@@ -181,7 +193,7 @@ function fascia(b:Batch,f:Frame,deck:Deck,stiffener:number):void{
    wallBox(b,o(a,.12),o(c,.12),y-W.cornice-.07,y-W.cornice,.01,C(W.colour.soffit),.005);
    wallBox(b,o(a,.06),o(c,.06),y-W.girder,y-.02,.05,web,.005);
    wallBox(b,o(a,.1),o(c,.1),y-W.girder,y-W.girder+W.flange,.1,flange,.005);
-   obox(b,[o(a,.14)[0],y-W.girder/2,o(a,.14)[1]],dir(a,c),[0,1,0],out,[.07,W.girder/2-.02,.05],flange);
+   obox(b,[o(a,.14)[0],y-W.girder/2,o(a,.14)[1]],dir(a,c),[0,1,0],out,[W.stiffener.half,W.girder/2-.02,W.stiffener.proud],C(W.colour.stiffener));
   }
   leanOut(b,from,outwardOf(f,side),W.lean[part]);
  }
@@ -233,24 +245,66 @@ export const WAVERLEY_BRIDGE_SHADE={inset:.15,opacity:.82,step:3,below:.3,
  /** p1 score fix: the veil fades in over `feather` m from each end of the bridge (a hard end split a lit hut in the Mound view, ASSUMED) */
  feather:4,
  /** after dark the veil thins by this fraction (waverley-night.ts), so the lamplit platforms under the deck read through it (ASSUMED) */
- night:.6} as const;
+ night:.6,
+ /** Wave 7 (F4, frontage baseline 8965d8d0: from the Mound the support lines read as thick black posts, each line's seven columns
+  *  overlapping, and the sunlit ramp walls beyond as dark masonry blocks; R-wv2-b shows slim recessive supports in a near-black void): a
+  *  second veil `inner` m in from the west edge, just behind each line's front column (MEASURED 0.8-2.6 m in, plus the base's 0.59 m
+  *  reach), so the front column reads through one veil and everything deeper through two, near black (0.18 x 0.18 of its lit value). */
+ inner:3.4,
+ /** Wave 7 (F4 night: the under-deck read near black, with no light from below): after dark the outer veil takes a warm tint, graded
+  *  from full at its foot to none at the girders, as lamplight from the platforms under the deck (linear RGB at full night, set by
+  *  waverley-night.ts; ASSUMED tone, tuned from captures) */
+ glow:[.16,.095,.04] as readonly [number,number,number]} as const;
+type ShadePanel={a:Pt;c:Pt;top:[number,number];bottom:[number,number]};
 export function waverleyBridgeShade(b:Batch,ring:readonly Pt[],deck:Deck,ground:(x:number,z:number)=>number){
- const f=bridgeFrame(ring),S=WAVERLEY_BRIDGE_SHADE,out=outwardOf(f,0),panels:{a:Pt;c:Pt;top:[number,number];bottom:[number,number]}[]=[],alpha:number[]=[];
- const at=(s:number):Pt=>f.at(s,S.inset/f.width(s)),n=Math.ceil(f.length/S.step);
- const cells=Array.from({length:n},(_,i)=>{const s0=i*f.length/n,s1=(i+1)*f.length/n,a=at(s0),c=at(s1);
-  const top:[number,number]=[deck(a)-WAVERLEY_BRIDGE.girder,deck(c)-WAVERLEY_BRIDGE.girder];
-  const bottom:[number,number]=[Math.min(top[0],ground(...a)-S.below),Math.min(top[1],ground(...c)-S.below)];
-  return {s0,s1,a,c,top,bottom,drawn:!(top[0]-bottom[0]<.3&&top[1]-bottom[1]<.3)};});
- // the fade runs in from wherever the drawn veil ends (the ground may cut it short of the bridge's ends)
- const drawn=cells.filter(q=>q.drawn),first=drawn[0]?.s0??0,last=drawn.at(-1)?.s1??f.length;
+ const f=bridgeFrame(ring),S=WAVERLEY_BRIDGE_SHADE,out=outwardOf(f,0),alpha:number[]=[],glow:number[]=[],n=Math.ceil(f.length/S.step);
+ // the inner veil square off the outer one (along the west edge's normal), so both end at the same places along the bridge
+ const outerAt=(s:number):Pt=>f.at(s,S.inset/f.width(s)),inward=(s:number):Pt=>{const p=f.at(Math.max(0,s-.5),0),q=f.at(Math.min(f.length,s+.5),0),l=Math.hypot(q[0]-p[0],q[1]-p[1]),n:Pt=[-(q[1]-p[1])/l,(q[0]-p[0])/l],e=f.at(s,1),w=f.at(s,0);return (e[0]-w[0])*n[0]+(e[1]-w[1])*n[1]>0?n:[-n[0],-n[1]];};
+ const cellsAt=(inset:number)=>{const at=(s:number):Pt=>{const o=outerAt(s),n=inward(s);return [o[0]+n[0]*(inset-S.inset),o[1]+n[1]*(inset-S.inset)];};
+  return Array.from({length:n},(_,i)=>{const s0=i*f.length/n,s1=(i+1)*f.length/n,a=at(s0),c=at(s1);
+   const top:[number,number]=[deck(a)-WAVERLEY_BRIDGE.girder,deck(c)-WAVERLEY_BRIDGE.girder];
+   const bottom:[number,number]=[Math.min(top[0],ground(...a)-S.below),Math.min(top[1],ground(...c)-S.below)];
+   return {s0,s1,a,c,top,bottom,drawn:!(top[0]-bottom[0]<.3&&top[1]-bottom[1]<.3)};});};
+ const outer=cellsAt(S.inset),deep=cellsAt(S.inner),both=outer.map((q,i)=>q.drawn&&deep[i]!.drawn);
+ // the fade runs in from wherever the drawn veils end (the ground may cut them short of the bridge's ends); the two veils share their ends
+ const first=outer.find((_,i)=>both[i])?.s0??0,last=outer.findLast((_,i)=>both[i])?.s1??f.length;
  const fade=(s:number)=>Math.max(0,Math.min(1,Math.min(s-first,last-s)/S.feather));
- for(const {s0,s1,a,c,top,bottom,drawn:on} of cells){if(!on)continue;
-  const from=b.count;
-  b.poly([[a[0],bottom[0],a[1]],[c[0],bottom[1],c[1]],[c[0],top[1],c[1]],[a[0],top[0],a[1]]],undefined,{facing:out});
-  for(let v=from;v<b.count;v++){const dx=b.positions[3*v]!-a[0],dz=b.positions[3*v+2]!-a[1];alpha[v]=Math.hypot(dx,dz)<1e-6?fade(s0):fade(s1);}
-  panels.push({a,c,top,bottom});
- }
- return {panels,outward:out,alpha:Float32Array.from(alpha)};
+ const layer=(cells:typeof outer,lit:boolean)=>{const panels:ShadePanel[]=[];
+  cells.forEach(({s0,s1,a,c,top,bottom},i)=>{if(!both[i])return;
+   const from=b.count;
+   b.poly([[a[0],bottom[0],a[1]],[c[0],bottom[1],c[1]],[c[0],top[1],c[1]],[a[0],top[0],a[1]]],undefined,{facing:out});
+   for(let v=from;v<b.count;v++){const dx=b.positions[3*v]!-a[0],dz=b.positions[3*v+2]!-a[1],atA=Math.hypot(dx,dz)<1e-6,k=atA?0:1;
+    alpha[v]=atA?fade(s0):fade(s1);glow[v]=lit?Math.max(0,Math.min(1,(top[k]-b.positions[3*v+1]!)/Math.max(1e-6,top[k]-bottom[k]))):0;}
+   panels.push({a,c,top,bottom});});
+  return panels;};
+ const panels=layer(outer,true),inner=layer(deep,false);
+ return {panels,inner,outward:out,alpha:Float32Array.from(alpha),glow:Float32Array.from(glow)};
+}
+
+/**
+ * Wave 7 (F4, frontage baseline 8965d8d0: from the Mound the west end, x 0-410, y 360-550, was a tall blank buff plane, Princes Mall's west
+ * end and south flank standing over the station's north-west corner; R-wv2-b shows the trees of East Princes Street Gardens there, the
+ * bridge running into them). The gardens' trees at the bridge's north-west corner, on the mapped grass west of the mall and north of the
+ * bridge (the drawn ground cover, MEASURED 0.5-3 m over the rails): x, z and height (m). Places, heights and spread ASSUMED (mature
+ * sycamore and lime, R-wv2-b; the city's mapped trees take 8-14 m, these the larger park specimens the photo shows level with the mall's
+ * roof); each crown keeps clear of the bridge, the mall and the station roofs (tested).
+ */
+export const WAVERLEY_BRIDGE_GARDEN={trees:[[-96,-32,16.5],[-93.5,-26.5,15],[-99,-23.5,14],[-91.5,-38.5,15.5],[-89.5,-30.5,15]] as readonly (readonly [number,number,number])[],
+ /** crown radius and depth as shares of the height (CROWN_SPREAD / crownDepth's tree values, a little narrower to clear the roofs) */
+ spread:.3,depth:.42} as const;
+const hash01=(x:number,z:number,k:number)=>{const v=Math.sin(x*12.9898+z*78.233+k*37.719)*43758.5453;return v-Math.floor(v);};
+/** The gardens' trees (WAVERLEY_BRIDGE_GARDEN): lobed crowns in the city's leaf program (one instanced draw), trunks in `paint`. */
+export function waverleyBridgeGarden(paint:Batch,ground:(x:number,z:number)=>number){
+ const G=WAVERLEY_BRIDGE_GARDEN,trees=G.trees.map(([x,z,height])=>({x,z,y:ground(x,z),height,crown:height*G.spread,depth:height*G.depth}));
+ const geo=crownGeometry(3),mat=leafBreakup(new THREE.MeshLambertMaterial({color:0xffffff})),mesh=new THREE.InstancedMesh(geo,mat,trees.length);
+ const m=new THREE.Matrix4(),col=new THREE.Color(),bark=C(0x4a3f33);
+ trees.forEach((t,i)=>{const f=crownShape(hash01(t.x,t.z,1),hash01(t.x,t.z,2),hash01(t.x,t.z,3)*.84,hash01(t.x,t.z,4));// never the tall narrow form
+  const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(f.lean.x,hash01(t.x,t.z,5)*6.283,f.lean.z));
+  m.compose(new THREE.Vector3(t.x,t.y+t.height-t.depth,t.z),q,new THREE.Vector3(t.crown*f.sx,t.depth,t.crown*f.sz));mesh.setMatrixAt(i,m);
+  mesh.setColorAt(i,leafColour(hash01(t.x,t.z,6),hash01(t.x,t.z,7),col,false));
+  const r=trunkRadius(t.height);revolve(paint,t.x,t.z,[[r,t.y-.4],[r*.8,t.y+t.height-t.depth]],4,bark,Math.PI/4);});
+ mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;mesh.name='waverley-bridge-garden-crowns';mesh.computeBoundingSphere();
+ return {mesh,trees,triangles:trees.length*geo.getAttribute('position').count/3};
 }
 
 /** A ruled band of the bridge, with across offsets in metres from the centre or either edge. */
@@ -296,6 +350,12 @@ function northPier(b:Batch,f:Frame,deck:Deck,s0:number,s1:number,bottom:number){
    const h=Math.floor(Math.abs(Math.sin((i+1)*12.9898+side*78.233+s0*.37)*43758.5453)*4)%4;
    bridgePrism(b,course,()=>y,()=>Math.min(y+.64,cap),P.stone[i%2?(h%2?3:1):h]);
   }
+  // wave 7 (F3): the rustication's joints on the outward face, 6 mm proud of the course they mark (NORTH_PIER.joint)
+  {const K=NORTH_PIER,out=outwardOf(f,side),jc=C(K.jointColour),face=(s:number,o:number,y:number):V3=>{const [x,z]=f.at(s,side+sign*o/f.width(s));return [x,y,z];};
+   const quad=(sa:number,sb:number,o:number,y0:number,y1:number)=>b.poly([face(sa,o,y0),face(sb,o,y0),face(sb,o,y1),face(sa,o,y1)],undefined,{facing:out,color:jc});
+   for(let y=bottom,i=0;y<cap;y+=.64,i++){const e=i%2?0:.05,top=Math.min(y+.64,cap);
+    if(i>0)quad(s0+.11,s1-.11,.706,y-K.joint/2,y+K.joint/2);
+    for(let s=s0+.16+K.block*(1+.5*(i%2));s<s1-.16-.3;s+=K.block)quad(s-K.joint/2,s+K.joint/2,.656+e,y,top);}}
   const moulding=bridgeBand(f,s0+.06,s1-.06,side,-sign*.71,sign*.8);
   const spring=base-NORTH_BRIDGE.deckDepth-NORTH_BRIDGE.rib.depth-NORTH_BRIDGE.rise;
   // wave 4 (F3): the capital at the springing a pale dressed impost 0.35 m deep, to the pier's 0.8 m reach and 0.16 m past its pilaster ends, over a 0.3 m necking, so it reads from wv-north-bridge-west
@@ -441,7 +501,7 @@ export function waverleyBridge(b:Batch,input:WaverleyBridgeInput){
   for(const [x,z] of line.cols){const top=deck([x,z])-WAVERLEY_BRIDGE.girder,bottom=WAVERLEY_LEVELS.platform;
    bridgeColumn(b,x,z,bottom,top,ax,az);columns.push({x,z,bottom,top});}
  }
- fascia(b,f,deck,1.8);
+ fascia(b,f,deck,f.length/Math.max(1,Math.round(f.length/2.2)));// wave 7: the parapet's pitch (was 1.8 m)
  underDeck(b,f,deck,input.columns);
  parapets(b,f,deck);
  const ramp=input.ground?marketStreetRamp(b,f,deck,input.ground):null;

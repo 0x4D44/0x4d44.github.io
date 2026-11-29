@@ -11,7 +11,7 @@ import {shell} from './waverley-mesh.ts';
 import {balmoralTime} from './clocks.ts';
 import type {ClockDial} from './clocks.ts';
 import {BALMORAL_COLOURS,BALMORAL_LEVELS,balmoralBody,balmoralFacadeTexture,balmoralTower,balmoralTowerTexture,towerFrame} from './waverley-frontage-balmoral.ts';
-import {WAVERLEY_BRIDGE_SHADE,bridgeSunAttribute,northBridge,waverleyBridge,waverleyBridgeDeckRule,waverleyBridgeShade} from './waverley-frontage-bridges.ts';
+import {WAVERLEY_BRIDGE_SHADE,bridgeSunAttribute,northBridge,waverleyBridge,waverleyBridgeDeckRule,waverleyBridgeGarden,waverleyBridgeShade} from './waverley-frontage-bridges.ts';
 import {princesMall} from './waverley-frontage-mall.ts';
 import {waverleySteps,waverleyStepsPlan} from './waverley-frontage-steps.ts';
 import type {StepsPlan} from './waverley-frontage-steps.ts';
@@ -51,6 +51,8 @@ export function buildWaverleyFrontage(ground:Pick<Terrain,'heightAt'|'rangeUnder
  const north=northBridge(paint,{ring:nb,deck:northDeck,ground:r=>ground.rangeUnder(r,2).min,seatTop:ground.rangeUnder(seat,4).min+extra.northBridgePierSeat.height});
  const waverley=waverleyBridge(paint,{ring:wb,deck:wbDeck,columns:extra.waverleyBridgeColumns,ground:(x,z)=>ground.heightAt(x,z)});
  const bridgeShade=waverleyBridgeShade(shade,wb,wbDeck,(x,z)=>ground.heightAt(x,z));
+ // wave 7 (F4): the gardens' trees at the bridge's north-west corner (waverley-frontage-bridges.ts WAVERLEY_BRIDGE_GARDEN), trunks in the paint
+ const garden=waverleyBridgeGarden(paint,(x,z)=>ground.heightAt(x,z));
  const mallRing=ringOf(extra.princesMall.ring),mallNorth=[...mallRing].sort((a,b)=>a[1]-b[1])[0];
  const stepsWall=new Batch({colored:true});
  const mall=princesMall(paint,{ring:mallRing,holes:extra.princesMall.holes.map(ringOf),roof:contextTerrain.heightAt(...mallNorth),foot:uncut.rangeUnder(mallRing,4).min-.15,ground:(x,z)=>ground.heightAt(x,z),covered:ringOf(extra.waverleySteps.ring),lit:stepsWall});
@@ -106,16 +108,19 @@ export function buildWaverleyFrontage(ground:Pick<Terrain,'heightAt'|'rangeUnder
  add(dial,dialMat,'waverley-balmoral-clock-dials');
  // wave 6 (F4): the shade under Waverley Bridge, seen from the west (waverley-frontage-bridges.ts waverleyBridgeShade): a dark veil that
  // never writes depth, so what stands under the deck shows through it, darkened
- const shadeMat=own(new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:WAVERLEY_BRIDGE_SHADE.opacity,depthWrite:false}));
+ // wave 7: its colour black by day; after dark waverley-night.ts tints it warm, graded by the per-vertex `color` (1 at the foot, 0 at the girders)
+ const shadeMat=own(new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:WAVERLEY_BRIDGE_SHADE.opacity,depthWrite:false,vertexColors:true}));
  // its ends feathered by a per-vertex alpha (WAVERLEY_BRIDGE_SHADE.feather)
  shadeMat.onBeforeCompile=shader=>{
   shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nattribute float shadeAlpha;\nvarying float vShadeAlpha;').replace('#include <begin_vertex>','#include <begin_vertex>\nvShadeAlpha=shadeAlpha;');
   shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying float vShadeAlpha;').replace('#include <alphamap_fragment>','#include <alphamap_fragment>\ndiffuseColor.a*=vShadeAlpha;');
  };
  shadeMat.customProgramCacheKey=()=>'waverley-bridge-shade';
- add(shade,shadeMat,'waverley-bridge-shade')?.setAttribute('shadeAlpha',new THREE.BufferAttribute(bridgeShade.alpha,1));
+ {const g=add(shade,shadeMat,'waverley-bridge-shade');g?.setAttribute('shadeAlpha',new THREE.BufferAttribute(bridgeShade.alpha,1));
+  g?.setAttribute('color',new THREE.BufferAttribute(Float32Array.from({length:3*bridgeShade.glow.length},(_,i)=>bridgeShade.glow[Math.floor(i/3)]!),3));}
+ group.add(garden.mesh);ownedGeometries.push(garden.mesh.geometry);ownedMaterials.push(garden.mesh.material as THREE.Material);stats.drawCalls++;stats.triangles+=garden.triangles;
  // the mall's wall down the steps, on its own material: the night lights it in pools from the canopy lamps (waverley-night.ts)
  add(stepsWall,own(new THREE.MeshLambertMaterial({vertexColors:true})),'waverley-steps-wall')?.setAttribute('stepsPool',new THREE.BufferAttribute(steps.pool,2));
- group.userData.frontage={northBridge:north,waverleyBridge:{...waverley,shade:bridgeShade,deck:wbDeck},mall,steps,hotel,P};
+ group.userData.frontage={northBridge:north,waverleyBridge:{...waverley,shade:bridgeShade,deck:wbDeck,garden:garden.trees},mall,steps,hotel,P};
  let disposed=false;return {group,stats,omitBuildingIds:[...WAVERLEY_FRONTAGE_OMIT_IDS],dispose(){if(disposed)return;disposed=true;group.removeFromParent();for(const g of ownedGeometries)g.dispose();for(const m of ownedMaterials)m.dispose();for(const t of ownedTextures)t.dispose();group.clear();}};
 }

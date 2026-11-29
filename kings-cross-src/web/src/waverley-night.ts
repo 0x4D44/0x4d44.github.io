@@ -878,6 +878,8 @@ vWaverleyRoofAirWorld = (modelMatrix*roofAirPosition).xyz;`);
       level.value = Math.max(0,Math.min(1,next));
       // Wave 6 (F4): the shade under Waverley Bridge thins after dark, so the platform lamps under the deck still show (WAVERLEY_BRIDGE_SHADE.night)
       if (bridgeShade) bridgeShade.opacity = WAVERLEY_BRIDGE_SHADE.opacity*(1-WAVERLEY_BRIDGE_SHADE.night*level.value);
+      // Wave 7 (F4 night): and takes a warm tint from the lamplit platforms under the deck, graded by its per-vertex colour (WAVERLEY_BRIDGE_SHADE.glow)
+      if (bridgeShade) bridgeShade.color.setRGB(...WAVERLEY_BRIDGE_SHADE.glow.map(v=>v*level.value) as [number,number,number]);
       // These Waverley-owned materials keep their day programs and sort IDs.
       // Select the alternate program only when this layer is lit.
       if (hasNight() !== wasNight) for (const material of nightPrograms) material.needsUpdate = true;
