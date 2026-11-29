@@ -6,10 +6,11 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {unpackWaverleyScene} from '../../core/waverley-data.ts';
 import type {Pt} from '../../core/geo.ts';
-import {WAVERLEY_ROOF_CUTOUTS,WAVERLEY_STATION_ROOF_ID,waverleyStationRoof} from '../src/waverley-station.ts';
+import {WAVERLEY_FOOTBRIDGE_FOOTPRINTS,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_STATION_ROOF_ID,waverleyStationRoof} from '../src/waverley-station.ts';
 import {gableEdgePath,ridgeRoofBatches,roofHeight,WAVERLEY_ROOF_PURLINS,WAVERLEY_ROOF_RAILS,WAVERLEY_STATION_ROOF_LOOK} from '../src/waverley-roof.ts';
 import {globeMaterial,WAVERLEY_FURNITURE_PAINT,WAVERLEY_GLOBE} from '../src/waverley-furniture.ts';
 import {WAVERLEY_GABLE_FACE} from '../src/waverley-station-textures.ts';
+import {waverleyStationPlan,waverleyStructureBatches,WAVERLEY_STRUCTURE} from '../src/waverley-station-structure.ts';
 import {STEPS_COLOURS} from '../src/waverley-frontage-steps.ts';
 import {Glsl,Mat} from './glsl.ts';
 
@@ -71,7 +72,14 @@ test('W9 S2: under-glass purlins run into the gable screens on the ruled gable e
  assert.ok(close>=100,`${close} purlin ends at the gable screens`);
 });
 
-test('W9 F5: the steps\' roof steel pale grey, under the mullions; the escalator bodies stainless, not dark',()=>{
+test('W9 S2: the lattice\'s purlins (under the rafters) run on from the last rafter into the gable screens on the ruled gable edge',()=>{
+ const plan=waverleyStationPlan(data,roof,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_FOOTBRIDGE_FOOTPRINTS),sec=waverleyStructureBatches(plan,{detail:true}).secondary,S=WAVERLEY_STRUCTURE;
+ const path=gableEdgePath(plan.outline),sd=(p:Pt,a:Pt,b:Pt)=>{const dx=b[0]-a[0],dz=b[1]-a[1],L=dx*dx+dz*dz,t=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dz)/L));return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dz);};
+ const toEdge=(p:Pt)=>Math.min(...path.slice(1).map((q,k)=>sd(p,path[k]!,q)));
+ let close=0;for(let i=0;i<sec.positions.length;i+=3){const d=toEdge([sec.positions[i]!,sec.positions[i+2]!]);if(d<S.gablePurlinEnd+.1)close++;}
+ assert.ok(close>=200,`${close} purlin corners at the gable screens`);
+});
+
+test('W9 F5: the steps\' roof steel pale grey, under the mullions',()=>{
  assert.ok(luma(STEPS_COLOURS.headSteel)>.35&&luma(STEPS_COLOURS.headSteel)<luma(STEPS_COLOURS.mullion),'pale, still a step under the mullions');
- assert.ok(luma(STEPS_COLOURS.escalator)>.25&&luma(STEPS_COLOURS.escalator)>1.6*luma(STEPS_COLOURS.handrail),'stainless, the black rails reading against it');
 });

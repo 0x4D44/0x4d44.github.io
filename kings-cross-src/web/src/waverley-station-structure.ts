@@ -38,7 +38,7 @@ export const WAVERLEY_STRUCTURE={
  gutterEdge:.15,
  /** Rafters: the secondary grid between the gutter girders (R-wv1-b, R-wv1-b3), one up each slope from gutter to ridge every 3 m, 0.12 m
   *  wide and 0.3 m deep, their tops 0.03 m under the glazing, so the folds read from the platforms. ASSUMED sizes, R-wv1-b3. */
- purlinSpacing:3,rafterWidth:.12,rafterDepth:.3,rafterGap:.03,
+ purlinSpacing:3,/** wave 9: a purlin run carried to the ruled gable edge stops this far short of it (m; its 0.12 m width on the skewed edge kept inside the screen) */gablePurlinEnd:.1,rafterWidth:.12,rafterDepth:.3,rafterGap:.03,
  /** The clad gable ends round the roof's edge (R-wv1-a: vertical aluminium cladding closes each ridge where the roof meets its outline):
   *  from 7.9 m up to the glazing. ASSUMED. */
  fasciaBottom:7.9,
@@ -709,11 +709,19 @@ function structureBatches(plan:WaverleyStationPlan,detail:boolean):WaverleyStruc
   // Wave 5: plateLow, then every purlinStep up each slope short of the ridge (the king post's head), mirrored on the far slope.
   const up:number[]=[];for(let f=S.plateLow;f<.5-S.purlinStep/2;f+=S.purlinStep)up.push(f);
   const purlinLines=[...up,...up.map(f=>1-f)];
+  // the gable edge's z at plan x (each crossing), for gableReach
+  const gableZ=(x:number):number[]=>gable.slice(1).flatMap((q,k)=>{const p=gable[k]!;if(x<Math.min(p[0],q[0])||x>Math.max(p[0],q[0])||p[0]===q[0])return [];return [p[1]+(q[1]-p[1])*(x-p[0])/(q[0]-p[0])];});
+  const gableReach=(x:number,za:number,zb:number):[number,number]=>{let a=za,b=zb;
+   for(const zg of gableZ(x)){if(zg>zb&&zg-zb<S.purlinSpacing+.5)b=zg-S.gablePurlinEnd;if(zg<za&&za-zg<S.purlinSpacing+.5)a=zg+S.gablePurlinEnd;}return [a,b];};
   const byBay=new Map<number,number[]>();for(const [x0,,z]of plan.purlins){const k=Math.round(x0*1000);byBay.set(k,[...(byBay.get(k)??[]),z]);}
   for(const [k,zs]of byBay){
    const x0=k/1000,span=WAVERLEY_ROOF_PROFILE.pitch-S.chordWidth;zs.sort((a,b)=>a-b);
    const runs:[number,number][]=[];for(const z of zs){const r=runs.at(-1);if(r&&z-r[1]<S.purlinSpacing*1.01)r[1]=z;else runs.push([z,z]);}
-   for(const [za,zb]of runs){if(zb-za<1)continue;for(const f of detail?purlinLines:[1/4,3/4]){const x=x0+span*f,y=roofHeight(x)-drop;bar(secondary,[x,y,za],[x,y,zb],S.purlinWidth,S.purlinDepth,C.iron,['up']);}
+   // Wave 9 (station baseline 06b3b692, S2 item 3: in wv-roof-underside the purlins "end in mid-air" in front of the clad gables over the
+   // arcade wall, x 700-820, y 215-300): a run whose last rafter is the bay's last before the ruled gable edge carries its purlins on to
+   // `gablePurlinEnd` m short of that edge, into the gable's screen (R-wv1-b2: the steel carried to the wall head).
+   for(const [za,zb]of runs){if(zb-za<1)continue;for(const f of detail?purlinLines:[1/4,3/4]){const x=x0+span*f,y=roofHeight(x)-drop;
+     const [a,b]=detail?gableReach(x,za,zb):[za,zb];bar(secondary,[x,y,a],[x,y,b],S.purlinWidth,S.purlinDepth,C.iron,['up']);}
     // Wave 4: the longitudinal tie under the king posts, at the ties' level (R-wv1-b3: a second, lower layer of steel along the bay).
     if(detail){const xm=x0+WAVERLEY_ROOF_PROFILE.pitch/2,yt=S.gutterGirderTop-S.tieDrop-S.tieDepth/2;bar(secondary,[xm,yt,za],[xm,yt,zb],S.tieWidth,S.tieDepth,C.iron,['up']);}}
   }

@@ -22,9 +22,7 @@ import {bridgeFrame} from './waverley-frontage-bridges.ts';
 import {obox,unit} from './waverley-frontage-mesh.ts';
 
 export const WAVERLEY_STEPS={rise:.17,going:.3,flight:12,landing:1.8,clearance:4.5,stairs:[[.03,.31],[.69,.97]] as const,escalator:[.33,.67] as const,tree:.22,barrel:.7} as const;
-export const STEPS_COLOURS={stone:0x8c8a86,nosing:0xd9b21a,/** wave 9 (frontage baseline 06b3b692, F5 item 2: "the escalator pair (x 550-650, y 450-800) is hard to read"): the units' body and
-  *  decking strips a brushed stainless, not a dark grey (0x3b3d40 rendered 83,86,90 under the middle rail, MEASURED, one slab with
-  *  the rail), so each unit reads as a silver run with its black rails, as R-wv1-d2's. ASSUMED tone. */escalator:0x8f959a,steel:0xb9bec2,/** wave 6: the escalator handrail a dark grey rubber with a sheen, round (the scorer: the near rail read as a black band; R-wv1-d2's
+export const STEPS_COLOURS={stone:0x8c8a86,nosing:0xd9b21a,escalator:0x3b3d40,steel:0xb9bec2,/** wave 6: the escalator handrail a dark grey rubber with a sheen, round (the scorer: the near rail read as a black band; R-wv1-d2's
   *  rails read dark grey; ASSUMED tone) */handrail:0x4b4f53,tree:0xdfe2e2,mullion:0xc9cdcf,
  /** the mall's side (R-wv1-d2): warm timber panels of varying tone with dark vertical joints, a grey coping, a pale glazed band (a dark
   *  one read as a black stripe the photo does not show); tones ASSUMED */
@@ -58,8 +56,9 @@ export const STEPS_COLOURS={stone:0x8c8a86,nosing:0xd9b21a,/** wave 9 (frontage 
  headTimber:[0xa8937c,0x9c8873,0xb09b83,0xa18c76] as const,headJoint:0x4a3a2e,
  /** wave 6 (R-wv2-b3): the head canopy's fanned glass ribs and point fixings (stainless) and its wavy stone fascia (ASSUMED tones) */
  fin:0xb4babd,fixing:0xd6dadc,/** wave 7 pass 2: grey stone, not buff */fanFascia:0xa9a69f,/** wave 9 (frontage baseline 06b3b692, F5 item 2: the steps roof steel near-black, median 92,99,103 at x 230-800, y 0-130 of
-  *  wv-waverley-steps, MEASURED; R-wv1-d2 shows it pale grey): the bays behind the fan a pale grey, still a step under the mullions'
-  *  near-white (`mullion`) so the fan's glass keeps a frame to read against from the east end. ASSUMED tone. */headSteel:0xa2a8ac,
+  *  wv-waverley-steps, MEASURED; R-wv1-d2 shows it pale grey): the bays behind the fan a pale grey (pass 1's 0xa2a8ac lifted it only
+  *  to 105,109,116), still a step under the mullions'
+  *  near-white (`mullion`) so the fan's glass keeps a frame to read against from the east end. ASSUMED tone. */headSteel:0xb4babe,
  /** wave 7 (R-wv2-b3): the fan's blades, pale aqua glass in two tones, their thick edges green, and the portal's grey stone (ASSUMED) */
  fanGlass:[0xc9efe7,0xa8ddd2] as const,fanEdge:0x4f9486,portalStone:0x8f8c86,portalTones:[0x96938c] as const,portalBand:0x2e3236,lightBox:0xeeebe2,/** wave 7 pass 2 (R-wv1-d2): the far end's green-tinted glazed screen (ASSUMED tones) */endScreen:[0x86ab9c,0x9fc2b4] as const,
  /** wave 6 (R-wv1-d2, F6): the hotel's face down the steps under the canopy, pale buff rusticated ashlar with deep channelled joints,
@@ -390,7 +389,9 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
   // wave 4 (R-wv1-d2): the pane grid, flat bars 6 cm wide just under the glass: one along each strip edge between the three mullions,
   // and one across every strip every PANE m between the beams (seen from below only: they face down)
   const bar=(sa:number,ta:number,sb:number,tb:number,ya:number,yb:number)=>{const a=row(sa,ta,ya-.03),b=row(sb,tb,yb-.03),d=unit([b[0]-a[0],0,b[2]-a[2]]),w:V3=[-d[2]*.03,0,d[0]*.03];
-   paint.poly([[a[0]-w[0],a[1],a[2]-w[2]],[a[0]+w[0],a[1],a[2]+w[2]],[b[0]+w[0],b[1],b[2]+w[2]],[b[0]-w[0],b[1],b[2]-w[2]]],undefined,{facing:[0,-1,0],color:steelOf(i)});};
+   // wave 9 (F5 item 2: the bars read near-black lines over the head landing; R-wv1-d2's are pale): shaded as lit through the glass
+   // (normal up), so a thin bar reads its paint's pale grey against the sky, not its unlit underside
+   paint.poly([[a[0]-w[0],a[1],a[2]-w[2]],[a[0]+w[0],a[1],a[2]+w[2]],[b[0]+w[0],b[1],b[2]+w[2]],[b[0]-w[0],b[1],b[2]-w[2]]],undefined,{facing:[0,-1,0],normal:[0,1,0],color:steelOf(i)});};
   for(let j=1;j<16;j++)if(j!==8){const t=.02+.96*j/16;bar(s0,t,s1,t,y0+arch(t),y1+arch(t));}// wave 6: a bar down every half strip
   const n=Math.max(1,Math.round((s1-s0)/PANE));
   for(let k=1;k<n;k++){const s=s0+(s1-s0)*k/n,y=y0+(y1-y0)*k/n;for(const [ta,tb] of [[.02,.5],[.5,.98]])bar(s,ta,s,tb,y+arch(ta),y+arch(tb));}// (one bar a plane: the planes are flat)

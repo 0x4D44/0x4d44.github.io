@@ -685,7 +685,9 @@ float globeFacing = clamp( dot( normalize( normal ), normalize( vViewPosition ) 
 // pass 3 (w6 fit-out p1 score: flat cream polygons, a clipped rim): a steeper fall-off (the facing squared) and the glow capped at WAVERLEY_BOWL_GRADE.cap
 totalEmissiveRadiance += min( uGlobeNight * ${WAVERLEY_BOWL_GRADE.night.toFixed(2)} * mix( ${WAVERLEY_BOWL_GRADE.limb.toFixed(2)}, 1.0, globeFacing * globeFacing ) * bowlGrade * vec3(${r.toFixed(3)}, ${g.toFixed(3)}, ${b.toFixed(3)}), vec3(${WAVERLEY_BOWL_GRADE.cap.toFixed(2)}) );
 // wave 4: opal glass by day, lit through by the skylight (the first capture's bowls, their undersides away from the sky, read brown)
-totalEmissiveRadiance += (1.0 - uGlobeNight) * globeGrade * globeDayShare * globeTint * vec3(${WAVERLEY_GLOBE_DAY.map(v=>v.toFixed(3)).join(', ')});`);
+// wave 9: by day the bowl full, the shade's inside and outside by their shares, in their own tint
+bowlGrade = globeGrade * globeDayShare * globeTint;
+totalEmissiveRadiance += (1.0 - uGlobeNight) * bowlGrade * vec3(${WAVERLEY_GLOBE_DAY.map(v=>v.toFixed(3)).join(', ')});`);
  };
  m.customProgramCacheKey=()=>'waverley-pendant-globes';
  return m;
