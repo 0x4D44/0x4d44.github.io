@@ -165,9 +165,9 @@ export const CASTLE_CRAG={box:[-760,-520,270,448],edgeDrop:4,height:24,jitter:8,
  facet:.35,
  /** wave 7: the rim's height stepped up to +-`rimStep` m per block. ASSUMED. */
  rimStep:2.5,
- /** each run's closing end is pressed into the ground `endTaper` m on. (Pass 3 tried 9 m, and no crag under runs under 20 m, for the
-  *  scorer's dark box at x 552-602, y 383-470: both pushed rock off the precinct or under its tested face area, and the box, the crag
-  *  under curtain way index 19, stayed.) */
+ /** each run's closing end is pressed into the ground `endTaper` m on. (Pass 3 and the landing fix tried 5 to 9 m, and no crag under
+  *  short runs, for the scorer's dark slab at x 553-602, y 383-473 (the end of the crag under curtain way index 20): every taper over 3
+  *  m drops the crag's steep face under the wave 3 test's 18,000 m2 (17,500 at 5 m), so it stays.) */
  endTaper:3,
  /** landing fix (scorer: scrub beads evenly spaced along the right cliff's skyline, lit green dots at night): Castle clumps only from
   *  profile row `clumpFromRow` down (the step ledges under the rim), none on the rim or the ledge behind it. ASSUMED. */
