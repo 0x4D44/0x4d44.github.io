@@ -225,6 +225,8 @@ export interface StreetLightOptions {
   /** With haloTowardEye: the halo's centre left open out to this fraction of its radius (soft-edged), where the fitting itself is the
    *  light (Waverley's globes: 0.17 m in a 3.2 m halo), so the halo drawn in front does not blow the fitting out white. */
   haloHole?: number;
+  /** With haloTowardEye: the halo drawn this far (m) above its head (Waverley: at its globe's centre, 0.11 m over the pool head). */
+  haloLift?: number;
   /** Relative head diameter, e.g. the forecourt's blazing LED strips. */
   haloScaleAt?: (spot:LampSpot)=>number;
   /** A small white-hot core in pixels, including at panorama distances. */
@@ -304,16 +306,16 @@ export function createStreetLights(spots: readonly LampSpot[], options: StreetLi
   halos.raycast = (): void => {};
   if (options.fog) fadeLightInFog(haloMaterial,false,false,!!(options.kxOptics || options.lightFog),!!options.softFog);
   if (options.haloTowardEye) {
-    const before=haloMaterial.onBeforeCompile,key=haloMaterial.customProgramCacheKey(),k=options.haloTowardEye.toFixed(3),h=options.haloHole?.toFixed(3);
+    const before=haloMaterial.onBeforeCompile,key=haloMaterial.customProgramCacheKey(),k=options.haloTowardEye.toFixed(3),h=options.haloHole?.toFixed(3),lift=options.haloLift?.toFixed(3);
     haloMaterial.onBeforeCompile=(shader,renderer)=>{
       before.call(haloMaterial,shader,renderer);
-      shader.vertexShader=shader.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
+      shader.vertexShader=shader.vertexShader.replace('#include <project_vertex>',`${lift?`transformed.y += ${lift};\n`:''}#include <project_vertex>
 mvPosition.xyz -= normalize( mvPosition.xyz ) * ${k};
 gl_Position = projectionMatrix * mvPosition;`);
       if(h)shader.fragmentShader=shader.fragmentShader.replace('#include <map_particle_fragment>',`#include <map_particle_fragment>
 diffuseColor.a *= smoothstep( ${(Number(h)*.55).toFixed(3)}, ${(Number(h)*1.3).toFixed(3)}, length( gl_PointCoord - 0.5 ) * 2.0 );`);
     };
-    haloMaterial.customProgramCacheKey=()=>`${key}+halo-toward-eye-${k}-${h}`;
+    haloMaterial.customProgramCacheKey=()=>`${key}+halo-toward-eye-${k}-${h}-${lift}`;
   }
   if (options.haloScaleAt) {
     haloGeometry.setAttribute('lampHaloScale',new THREE.Float32BufferAttribute(haloScales,1));

@@ -145,7 +145,11 @@ export const WV_PENDANT_HALO = 0xffe0b8;
 export const WV_PENDANT_HALO_EYE = .45;
 /** ... and its centre left open over the globe (its 0.17 m radius in the 3.2 m halo, about 0.11 of the halo's radius): drawn in front at
  *  full strength the halo blew the globe out white (pass-3b capture: 1,080 px at luma >= 250 in wv-platform-5-west 980-1080, 120-230). ASSUMED. */
-export const WV_PENDANT_HALO_HOLE = .11;
+export const WV_PENDANT_HALO_HOLE = .4;
+/** ... centred on the globe: the head (the pool's, deck + 4.08 m) is 0.11 m under the globe's centre (waverley-furniture.ts: globeBottom 4.0
+ *  + WAVERLEY_GLOBE.equator 0.19), and the off-centre hole of pass 3c left the globe's top blown out. Pass 3d: the hole 0.11 -> 0.4 of the
+ *  drawn halo (MEASURED in the pass-3c capture: 0.11 opened only about 0.08 m), so the halo is nil out past the globe's limb. */
+export const WV_PENDANT_HALO_LIFT = .11;
 
 /** The KX decals' ceiling: SHED_POOL.tint's red is full, so at 0.2 its peak would land a Float32 step over the 0.2 bound. */
 const KX_POOL_CEILING = .199;
@@ -170,7 +174,7 @@ export function createPlatformLamps(heads: readonly number[], rings: readonly (r
   const layer = createStreetLights([...spots,...open], {posts:false,headAt:s=>[s.x,s.y+s.height,s.z],fog:true,
     sourceCores: station === 'kx' ? 'kx-platform' : 'wv-platform',
     analyticPool:true,poolCeiling:station==='kx'?KX_POOL_CEILING:.20,poolTint:station==='kx'?SHED_POOL.tint:undefined,poolAt:(_s,i)=>i<spots.length,poolGainAt:poolGain.length?(_s,i)=>poolGain[i]??1:undefined,poolFloor:floor,poolLiftAt:()=>.004,poolRadiusAt:(_s,i)=>radii[i]!,
-    poolWeather:true,weatherEffects:true,enhancedFog:true,softFog:fogAir,boundedFog:fogAir?station:undefined,lightFog:station==='kx',suppressSnow:true,fogHaloSpread:station==='wv'?9:undefined,haloColorAt:station==='wv'?s=>spots.includes(s)?WV_PENDANT_HALO:undefined:undefined,sourceCoreAt:station==='wv'?s=>!spots.includes(s):undefined,haloTowardEye:station==='wv'?WV_PENDANT_HALO_EYE:undefined,haloHole:station==='wv'?WV_PENDANT_HALO_HOLE:undefined,haloSize:3.2,coreSize:1.5,reflectionReach:8,poolFocus:station==='kx'?1.4:undefined});
+    poolWeather:true,weatherEffects:true,enhancedFog:true,softFog:fogAir,boundedFog:fogAir?station:undefined,lightFog:station==='kx',suppressSnow:true,fogHaloSpread:station==='wv'?9:undefined,haloColorAt:station==='wv'?s=>spots.includes(s)?WV_PENDANT_HALO:undefined:undefined,sourceCoreAt:station==='wv'?s=>!spots.includes(s):undefined,haloTowardEye:station==='wv'?WV_PENDANT_HALO_EYE:undefined,haloHole:station==='wv'?WV_PENDANT_HALO_HOLE:undefined,haloLift:station==='wv'?WV_PENDANT_HALO_LIFT:undefined,haloSize:3.2,coreSize:1.5,reflectionReach:8,poolFocus:station==='kx'?1.4:undefined});
   layer.group.name='station-platform-lamps';
   const sources = station === 'wv' ? [
     ...spots.map((s, i) => downlight('wv', 'pendant', i, [s.x, s.y + s.height, s.z], s.y, 'led-4000', 4000, 60, radii[i]!, 'under-roof')),
