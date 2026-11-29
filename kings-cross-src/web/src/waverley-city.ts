@@ -136,6 +136,33 @@ export function castleAir<M extends THREE.Material>(m:M,kind:'ground'|'fabric'='
  m.customProgramCacheKey=()=>`${key}+castle-air-${kind}`;
  return m;
 }
+/** W5 C5 (scorer, wave 4: the panorama's big New Town masses, x 880-1280, still read as one honey tan against R-wv3-c3, where a terrace
+ *  is a run of houses, cleaned buff beside sooted grey-brown): the walls and slates are toned by property in their own program, at no
+ *  geometry cost. The ground is cut into `cell` m squares (turned `turn` radians off the map's axes); each square draws one tone by a
+ *  hash, in the given shares, over the block's own (waverleySandstone). A facade crossing a square's edge changes tone in a vertical
+ *  line, as one house's ashlar does at the next's. `slate` of each tone's departure from 1 carries to the roofs. The Castle's box
+ *  (CASTLE_CRAG.box) keeps its own stone (CASTLE_TONE). ASSUMED shares and tones. */
+export const CITY_BANDS={cell:13,turn:.42,slate:.5,tones:[
+ {name:'soot',rgb:[.46,.45,.44],share:.27},{name:'grey-brown',rgb:[.72,.68,.62],share:.23},{name:'as-built',rgb:[1,1,1],share:.2},{name:'cleaned',rgb:[1.22,1.14,.96],share:.3},
+]} as const,CITY_BANDS_KEY='waverley-city-bands';
+/** The GLSL hash the bands use, mirrored here so a test can count the tones (fract(sin(dot) * 43758.5453), as the shader's). */
+export function cityBandCell(x:number,z:number):number{const B=CITY_BANDS,c=Math.cos(B.turn),s=Math.sin(B.turn),u=Math.floor((x*c+z*s)/B.cell),v=Math.floor((z*c-x*s)/B.cell);const h=Math.sin(u*12.9898+v*78.233)*43758.5453;return h-Math.floor(h);}
+export function cityBandTone(x:number,z:number):readonly [number,number,number]{const r=cityBandCell(x,z);let acc=0;for(const t of CITY_BANDS.tones){acc+=t.share;if(r<acc)return t.rgb;}return CITY_BANDS.tones.at(-1)!.rgb;}
+export function cityBands<M extends THREE.Material>(m:M,part:'walls'|'slate'):M{
+ const before=m.onBeforeCompile,key=m.customProgramCacheKey(),B=CITY_BANDS,f=(v:number)=>v.toFixed(4),k=part==='slate'?B.slate:1;
+ let acc=0;const pick=B.tones.map(t=>{acc+=t.share;const c=t.rgb.map(v=>f(1+(v-1)*k)).join(', ');return `if ( cityBandR < ${f(acc)} ) return vec3( ${c} );`;}).join('\n ');
+ m.onBeforeCompile=(sh,r)=>{before.call(m,sh,r);
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vCityBandW;').replace('#include <begin_vertex>','#include <begin_vertex>\nvCityBandW = ( modelMatrix * vec4( transformed, 1.0 ) ).xz;');
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
+varying vec2 vCityBandW;
+vec3 cityBandTone( vec2 w ) { if ( w.x >= ${f(CASTLE_CRAG.box[0])} && w.x <= ${f(CASTLE_CRAG.box[1])} && w.y >= ${f(CASTLE_CRAG.box[2])} && w.y <= ${f(CASTLE_CRAG.box[3])} ) return vec3( 1.0 );
+ vec2 q = floor( vec2( w.x * ${f(Math.cos(B.turn))} + w.y * ${f(Math.sin(B.turn))}, w.y * ${f(Math.cos(B.turn))} - w.x * ${f(Math.sin(B.turn))} ) / ${f(B.cell)} );
+ float cityBandR = fract( sin( q.x * 12.9898 + q.y * 78.233 ) * 43758.5453 );
+ ${pick}
+ return vec3( 1.0 ); }`).replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb *= cityBandTone( vCityBandW );');};
+ m.customProgramCacheKey=()=>`${key}+${CITY_BANDS_KEY}-${part}`;
+ return m;
+}
 /** ASSUMED: the Old Town (the blocks whose centre lies south of OLD_TOWN_Z, the ridge from the Castle to the Canongate) has crow-stepped
  *  gables on a CROW_SHARE of its pitched tenement roofs, and roofVariety's pitches and stacks (R-wv3-c2, -c3); the New Town's Georgian terraces have none. */
 export const OLD_TOWN_Z=120,CROW_SHARE=.5;
@@ -153,8 +180,8 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
  // a tall window and surround to each 3.0 x 3.6 m bay, materials.ts CITY_TEXTURES.stone), toned to Edinburgh's grey-buff sandstone
  // (R-wv3-c, -c3); the shades and the per-block variation are ASSUMED, not a facade survey.
  const style=options.style;
- const sandstone=cityMaterial('stone').clone() as THREE.MeshLambertMaterial;sandstone.color.setHex(style?.stone??WAVERLEY_CITY_STONE);sandstone.vertexColors=true;if(!style)castleAir(sandstone,'fabric');
- const slate=material('slate').clone() as THREE.MeshLambertMaterial;slate.color.multiply(new THREE.Color(0xada99f));slate.vertexColors=true;if(!style)castleAir(slate,'fabric');
+ const sandstone=cityMaterial('stone').clone() as THREE.MeshLambertMaterial;sandstone.color.setHex(style?.stone??WAVERLEY_CITY_STONE);sandstone.vertexColors=true;if(!style){castleAir(sandstone,'fabric');cityBands(sandstone,'walls');}
+ const slate=material('slate').clone() as THREE.MeshLambertMaterial;slate.color.multiply(new THREE.Color(0xada99f));slate.vertexColors=true;if(!style){castleAir(slate,'fabric');cityBands(slate,'slate');}
  slate.userData.snowRoof=true;
  const snowRoof:number[]=[];
  const wallWindowData:number[]=[];
@@ -223,7 +250,10 @@ export const SCOTT_SPIRE='way/445166834';
  *  square and rising `crocketRise` m, at each of the `crockets` shares of the way up each of the pyramid's four arrises, standing
  *  `crocketOut` m out from it; the finial a `finial` m square knob from just under the apex to `finialRise` m over it. ASSUMED sizes. */
 export const SCOTT_TIERS=[{top:29,scale:.86},{top:38,scale:.7},{top:46,scale:.55},{top:52,scale:.42}] as const;
-export const SCOTT_PINNACLE={side:.8,height:3.5,lesserSide:.45,lesserHeight:2.3,lesserSet:1.1,crockets:[.35,.65],crocket:.18,crocketRise:.3,crocketOut:.08,finial:.22,finialRise:.5} as const;
+/** W5 C2 (scorer, wave 4: by day the outline is far less spiky than R-wv3-b, whose pinnacles stand well clear of each ledge, the tier
+ *  corners' clusters reaching past the next stage's sill): the head pinnacles 3.5 to 5.75 m, the lesser 2.3 to 3.75 m (both exact in a float32, so the height tests stay exact), and the ledge
+ *  and shaft spires (SCOTT_PINNACLES) about half as tall again (the buttress towers' corner spires stay 2.6 m, under the towers' own slender spires). ASSUMED, by eye off R-wv3-b. */
+export const SCOTT_PINNACLE={side:.8,height:5.75,lesserSide:.45,lesserHeight:3.75,lesserSet:1.1,crockets:[.35,.65],crocket:.18,crocketRise:.3,crocketOut:.08,finial:.22,finialRise:.5} as const;
 /** ASSUMED gallery on each tier face (R-wv3-b: an open arcade at each stage, near-black inside): over 0.55 of the face's width, from
  *  1 m over the tier's floor to 1.2 m under its top, `lancets` pointed openings between stone mullions `mullion` m wide, each head
  *  rising `point` of its width to its apex, 3 cm proud of the face, at 0.16 of the stone's tone. */
@@ -231,7 +261,7 @@ export const SCOTT_PINNACLE={side:.8,height:3.5,lesserSide:.45,lesserHeight:2.3,
  *  `shaftSpire` m tall on `shaftSide` of its square; each buttress tower's spire is `towerSpire` of its plan, off a `towerShaft` m
  *  stage, with a `towerCorner` m pinnacle `towerCornerSpire` m tall at each corner; each tier ledge carries pinnacles at the shares
  *  `along` of each side's half-length, `alongSide` m square, `alongSpire` m tall. */
-export const SCOTT_PINNACLES={shaftSide:.75,shaftSpire:2.8,towerSpire:.42,towerShaft:1.2,towerCorner:.45,towerCornerSpire:2.6,along:[-.45,0,.45],alongSide:.4,alongSpire:1.9} as const;
+export const SCOTT_PINNACLES={shaftSide:.75,shaftSpire:4.3,towerSpire:.42,towerShaft:1.2,towerCorner:.45,towerCornerSpire:2.6,along:[-.45,0,.45],alongSide:.4,alongSpire:3.2} as const;
 /** W4 C2 (the spire's outline read smooth-sided, R-wv3-b: a gablet over every gallery, crockets up the spire's arrises): over the
  *  middle of each tier face, standing on the tier's top in the face's plane, a steep gablet `width` of the face's half-width each side,
  *  rising `pitch` times that (kept between `minRise` and `maxRise` m), `depth` m thick, with a finial knob; and `spireCrockets` knobs
@@ -245,9 +275,13 @@ export const SCOTT_GALLERY={width:.55,sill:1,head:1.2,proud:.03,tone:.16,lancets
 export const SCOTT_STONE=0x8c92a9,MONUMENT_STONE=0xccd9ff;
 /** W4 C2 (the stone read one flat smooth brown; R-wv3-b: the sooted Binny sandstone is near-black in streaks down the shafts and under
  *  the ledges, browner where weathered clean): the monument's own program shades its stone by two value noises in world space, streaks
- *  stretched `streak` times down the height on a `cell` m lattice, and broad `patch` m patches, between `range` of the stone's tone.
+ *  stretched `streak` times down the height on a `cell` m lattice, and broad `patch` m patches (W5: their mix
+ *  toned as below).
  *  ASSUMED; the mean stays about the stone's tone. */
-export const SCOTT_SOOT={cell:.9,streak:6,patch:7,range:[.5,1.32]} as const,SCOTT_SOOT_KEY='scott-soot';
+/** W5 C2 (scorer, wave 4: the soot is invisible by day, the stone one flat brown; R-wv3-b: near-black streaks against warmer, browner
+ *  weathered stone): the shade is pushed through `contrast` (a smoothstep over that share of the noise's middle), from `dark`, a near-black
+ *  that keeps a trace of brown, to `warm`, the weathered stone's warmer brown, as colour multipliers over the stone. ASSUMED tones. */
+export const SCOTT_SOOT={cell:.9,streak:6,patch:7,contrast:.6,dark:[.44,.41,.39],warm:[1.45,1.3,1.08]} as const,SCOTT_SOOT_KEY='scott-soot';
 export function scottSoot<M extends THREE.Material>(m:M):M{
  const before=m.onBeforeCompile,key=m.customProgramCacheKey(),S=SCOTT_SOOT,f=(v:number)=>v.toFixed(3);
  m.onBeforeCompile=(sh,r)=>{before.call(m,sh,r);
@@ -259,8 +293,9 @@ float scottNoise( vec3 x ) { vec3 i = floor( x ), f = fract( x ); f = f * f * ( 
  return mix( mix( mix( scottHash( i ), scottHash( i + vec3( 1, 0, 0 ) ), f.x ), mix( scottHash( i + vec3( 0, 1, 0 ) ), scottHash( i + vec3( 1, 1, 0 ) ), f.x ), f.y ),
   mix( mix( scottHash( i + vec3( 0, 0, 1 ) ), scottHash( i + vec3( 1, 0, 1 ) ), f.x ), mix( scottHash( i + vec3( 0, 1, 1 ) ), scottHash( i + vec3( 1, 1, 1 ) ), f.x ), f.y ), f.z ); }
 // (no "patch": a reserved word in GLSL ES 3.00, the program fails to compile and the monument vanishes)
-float scottSoot( vec3 p ) { float streak = scottNoise( vec3( p.x / ${f(S.cell)}, p.y / ${f(S.cell*S.streak)}, p.z / ${f(S.cell)} ) ), broad = scottNoise( p / ${f(S.patch)} + 3.1 );
- return mix( ${f(S.range[0])}, ${f(S.range[1])}, clamp( 0.55 * streak + 0.45 * broad, 0.0, 1.0 ) ); }`)
+vec3 scottSoot( vec3 p ) { float streak = scottNoise( vec3( p.x / ${f(S.cell)}, p.y / ${f(S.cell*S.streak)}, p.z / ${f(S.cell)} ) ), broad = scottNoise( p / ${f(S.patch)} + 3.1 );
+ float t = smoothstep( ${f(.5-S.contrast/2)}, ${f(.5+S.contrast/2)}, clamp( 0.55 * streak + 0.45 * broad, 0.0, 1.0 ) );
+ return mix( vec3( ${S.dark.map(f).join(', ')} ), vec3( ${S.warm.map(f).join(', ')} ), t ); }`)
    .replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb *= scottSoot( vScottW );');};
  m.customProgramCacheKey=()=>`${key}+${SCOTT_SOOT_KEY}`;
  return m;

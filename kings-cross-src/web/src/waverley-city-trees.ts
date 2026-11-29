@@ -3,18 +3,28 @@
 // fresh and dark greens side by side, the odd copper beech; mature trunks); deterministic per tree from a seed in [0, 1).
 import * as THREE from 'three';
 
-/** A crown of `lobes` smooth icosahedral blobs (20 faces each) round the axis, inside the unit sphere: its outline is lumpy, not one
- *  ball. Each lobe's normals lean out from the crown's centre as well as from its own (CROWN_NORMAL_BLEND), so the lobes shade as one mass. */
+/** A crown of `lobes` smooth blobs round the axis, inside the unit sphere: its outline is lumpy, not one ball. Each lobe's normals
+ *  lean out from the crown's centre as well as from its own (CROWN_NORMAL_BLEND), so the lobes shade as one mass. */
 export const CROWN_NORMAL_BLEND=.45;
 /** W3 C3 (the crowns read as uniform balls): the lobes differ, a big one low on one side, a middle one high, a small one out at the
  *  edge, at uneven angles round the axis, so each crown is lopsided and its outline broken (R-wv3-a: sycamore, lime and beech crowns).
- *  Each lobe: its angle round the axis (radians), its centre's reach out and height, and its radius; every lobe stays inside the unit sphere. ASSUMED. */
+ *  Each lobe: its angle round the axis (radians), its centre's reach out and height, and its radius; every lobe stays inside the unit
+ *  sphere; an icosahedron (20 faces) unless it says `faces: 4`, a tetrahedron. ASSUMED. */
 export const CROWN_LOBES=[{a:0,out:.28,y:-.1,r:.7},{a:2.3,out:.38,y:.16,r:.58},{a:4.1,out:.45,y:.02,r:.5},{a:5.2,out:.36,y:.08,r:.56}] as const;
-export function crownGeometry(lobes:number):THREE.BufferGeometry{
- const parts:{c:THREE.Vector3;r:number}[]=lobes<=1?[{c:new THREE.Vector3(),r:1}]:Array.from({length:lobes},(_,i)=>{const L=CROWN_LOBES[i%CROWN_LOBES.length];
-  return {c:new THREE.Vector3(Math.cos(L.a)*L.out,L.y,Math.sin(L.a)*L.out),r:L.r};});
+/** W5 C3 (scorer, wave 4: the panorama's near crowns, x 170-1280, y 460-800, are hard regular hexagons; they are the massed wood and
+ *  hanging-wood crowns, one icosahedron each): a massed crown is a broad lobe and a small knot of foliage, a tetrahedron, high on one side
+ *  (24 triangles, 20 before). ASSUMED. */
+export const WOOD_LOBES=[{a:0,out:.12,y:-.06,r:.86},{a:2.9,out:.5,y:.38,r:.46,faces:4}] as const;
+/** W5 C3: no two crowns alike, no regular hexagon. The crowns' own program moves each vertex in or out from its crown's centre by up to
+ *  `amp` of its reach, by a value noise of the vertex's place in the world on a `cell` m lattice (a shared vertex moves once, so a crown
+ *  stays closed). ASSUMED. */
+export const CROWN_WOBBLE={amp:.22,cell:2.2} as const;
+type Lobe={a:number;out:number;y:number;r:number;faces?:4};
+export function crownGeometry(lobes:number,layout:readonly Lobe[]=CROWN_LOBES):THREE.BufferGeometry{
+ const parts:{c:THREE.Vector3;r:number;faces?:4}[]=lobes<=1?[{c:new THREE.Vector3(),r:1}]:Array.from({length:lobes},(_,i)=>{const L=layout[i%layout.length];
+  return {c:new THREE.Vector3(Math.cos(L.a)*L.out,L.y,Math.sin(L.a)*L.out),r:L.r,faces:L.faces};});
  const pos:number[]=[],nor:number[]=[],v=new THREE.Vector3(),n=new THREE.Vector3(),o=new THREE.Vector3();
- for(const {c,r}of parts){const g=new THREE.IcosahedronGeometry(1,0),p=g.getAttribute('position');
+ for(const {c,r,faces}of parts){const g=faces===4?new THREE.TetrahedronGeometry(1,0):new THREE.IcosahedronGeometry(1,0),p=g.getAttribute('position');
   for(let i=0;i<p.count;i++){v.set(p.getX(i),p.getY(i),p.getZ(i)).normalize();n.copy(v);v.multiplyScalar(r).add(c);
    o.copy(v).normalize();n.multiplyScalar(1-CROWN_NORMAL_BLEND).addScaledVector(o,CROWN_NORMAL_BLEND).normalize();pos.push(v.x,v.y,v.z);nor.push(n.x,n.y,n.z);}
   g.dispose();}
@@ -64,7 +74,7 @@ export function fogCapT(c:number):number{let a=0,b=1;for(let i=0;i<40;i++){const
 export function leafBreakup<M extends THREE.Material>(m:M):M{
  const before=m.onBeforeCompile,key=m.customProgramCacheKey(),B=LEAF_BREAKUP,f=(v:number)=>v.toFixed(3);
  m.onBeforeCompile=(sh,r)=>{before.call(m,sh,r);
-  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vLeafW;\nvarying float vLeafUp;\n#if defined( USE_FOG ) && !defined( FOG_EXP2 )\nuniform float fogNear;\nuniform float fogFar;\n#endif')
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vLeafW;\nvarying float vLeafUp;\nfloat leafHashV( vec3 p ) { p = fract( p * 0.3183099 + 0.1 ); p *= 17.0; return fract( p.x * p.y * p.z * ( p.x + p.y + p.z ) ); }\nfloat leafNoiseV( vec3 x ) { vec3 i = floor( x ), f = fract( x ); f = f * f * ( 3.0 - 2.0 * f );\n return mix( mix( mix( leafHashV( i ), leafHashV( i + vec3( 1, 0, 0 ) ), f.x ), mix( leafHashV( i + vec3( 0, 1, 0 ) ), leafHashV( i + vec3( 1, 1, 0 ) ), f.x ), f.y ),\n  mix( mix( leafHashV( i + vec3( 0, 0, 1 ) ), leafHashV( i + vec3( 1, 0, 1 ) ), f.x ), mix( leafHashV( i + vec3( 0, 1, 1 ) ), leafHashV( i + vec3( 1, 1, 1 ) ), f.x ), f.y ), f.z ); }\n#if defined( USE_FOG ) && !defined( FOG_EXP2 )\nuniform float fogNear;\nuniform float fogFar;\n#endif')
    // the fog cap: the depth at which smoothstep( fogNear, fogFar, d ) reaches fogCap, relaxed in weather (LEAF_BREAKUP.fogRelax)
    .replace('#include <fog_vertex>',`#include <fog_vertex>
 #if defined( USE_FOG ) && !defined( FOG_EXP2 )
@@ -75,7 +85,9 @@ export function leafBreakup<M extends THREE.Material>(m:M):M{
  #ifdef USE_INSTANCING
   leafW = instanceMatrix * leafW;
  #endif
-  vLeafW = ( modelMatrix * leafW ).xyz; vLeafUp = clamp( position.y, -1.0, 1.0 ); }`);
+  vLeafW = ( modelMatrix * leafW ).xyz; vLeafUp = clamp( position.y, -1.0, 1.0 );
+  // W5 C3: each vertex in or out from the crown's centre by its place in the world (CROWN_WOBBLE)
+  transformed *= 1.0 + ${f(CROWN_WOBBLE.amp)} * ( 2.0 * leafNoiseV( vLeafW / ${f(CROWN_WOBBLE.cell)} ) - 1.0 ); }`);
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
 varying vec3 vLeafW;
 varying float vLeafUp;

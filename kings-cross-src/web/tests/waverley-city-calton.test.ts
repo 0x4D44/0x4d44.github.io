@@ -73,18 +73,20 @@ test('the Scott galleries are arcades: three pointed lancets with mullions betwe
  }finally{built.dispose();}
 });
 
-test('each Scott tier corner is a cluster of pinnacles: a 3.5 m head and two 2.3 m lesser ones, on each of the four corners',()=>{
+// W5 C2 re-pin (deliberate, same exact-height checks): the head pinnacles rose from 3.5 to 5.75 m and the lesser from 2.3 to 3.75 m (SCOTT_PINNACLE,
+// scorer wave 4: the outline far less spiky than R-wv3-b)
+test('each Scott tier corner is a cluster of pinnacles: a 5.75 m head and two 3.75 m lesser ones, on each of the four corners',()=>{
  const built=buildWaverleyCityLandmarks(flat);
  try{
   const pos=(built.group.getObjectByName('waverley-scott-monument') as THREE.Mesh).geometry.getAttribute('position');
   const apexes=(y:number)=>{const s=new Set<string>();for(let i=0;i<pos.count;i++)if(Math.abs(pos.getY(i)-y)<1e-6)s.add(`${pos.getX(i).toFixed(3)},${pos.getZ(i).toFixed(3)}`);return s.size;};
   // the head pinnacles on the spire part's wall top (21.11 m) and every tier top; the lesser ones on each ledge below a tier above
-  for(const y of [21.11,29,38,46,52])assert.equal(apexes(y+3.5),4,`head pinnacles over ${y} m`);
+  for(const y of [21.11,29,38,46,52])assert.equal(apexes(y+5.75),4,`head pinnacles over ${y} m`);
   const spire=cityData.scott.parts.find(p=>p.id==='way/445166834')!.ring as Pt[],c=spire.reduce((a,p)=>[a[0]+p[0]/spire.length,a[1]+p[1]/spire.length],[0,0]),scaled=(k:number)=>spire.map(p=>[c[0]+(p[0]-c[0])*k,c[1]+(p[1]-c[1])*k] as Pt);
   // tier plan scales .86, .7, .55, .42 on the OSM spire part (SCOTT_TIERS)
-  [[21.11,1,.86],[29,.86,.7],[38,.7,.55],[46,.55,.42]].forEach(([y,lower,upper])=>{assert.equal(apexes(y+2.3),8,`lesser pinnacles over ${y} m`);
-   for(let i=0;i<pos.count;i++)if(Math.abs(pos.getY(i)-y-2.3)<1e-6)assert.ok(pip(pos.getX(i),pos.getZ(i),scaled(lower))&&!pip(pos.getX(i),pos.getZ(i),scaled(upper)),`a lesser pinnacle over ${y} m stands on its ledge`);});
-  assert.equal(apexes(52+2.3),0,'no ledge round the last tier, under the spire');
+  [[21.11,1,.86],[29,.86,.7],[38,.7,.55],[46,.55,.42]].forEach(([y,lower,upper])=>{assert.equal(apexes(y+3.75),8,`lesser pinnacles over ${y} m`);
+   for(let i=0;i<pos.count;i++)if(Math.abs(pos.getY(i)-y-3.75)<1e-6)assert.ok(pip(pos.getX(i),pos.getZ(i),scaled(lower))&&!pip(pos.getX(i),pos.getZ(i),scaled(upper)),`a lesser pinnacle over ${y} m stands on its ledge`);});
+  assert.equal(apexes(52+3.75),0,'no ledge round the last tier, under the spire');
  }finally{built.dispose();}
 });
 

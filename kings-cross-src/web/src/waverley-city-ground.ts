@@ -12,7 +12,7 @@
 // ASSUMED (no OSM height on these nodes): 8 to 14 m, crowns about 0.6 of the height across, as the mature limes, elms and
 // sycamores of R-wv3-a. No tree stands in a building or on the railway; a crown is narrowed to clear the nearest wall.
 import * as THREE from 'three';
-import {crownGeometry,leafColour,crownShape,trunkRadius,leafBreakup} from './waverley-city-trees.ts';
+import {crownGeometry,WOOD_LOBES,leafColour,crownShape,trunkRadius,leafBreakup} from './waverley-city-trees.ts';
 import type {Pt} from '../../core/geo.ts';
 import {buildTerrainMesh} from '../../core/terrain.ts';
 import type {Terrain} from '../../core/terrain.ts';
@@ -376,11 +376,11 @@ export function buildWaverleyCityGround(ground:Terrain,footprints:Footprints,LAN
  const trees=placeTrees(ground,footprints,LANDUSE,options.fillStep,options.woodland);
  if(trees.length){
   // A mapped tree is seen close from the gardens: a rounder crown (a 6 x 4 sphere, 36 faces: round 6 freed 6 a tree for the hanging wood's
-  // trunks); woods and scrub are seen as masses (icosahedron, 20).
+  // trunks); woods and scrub are seen as masses (icosahedron, 20; Waverley's W5: a lobe and a knot, 24).
   const ico=(detail:number)=>{const g=new THREE.IcosahedronGeometry(1,detail),p=g.getAttribute('position'),n=g.getAttribute('normal');for(let i=0;i<p.count;i++){const v=new THREE.Vector3(p.getX(i),p.getY(i),p.getZ(i)).normalize();n.setXYZ(i,v.x,v.y,v.z);}return g;}; // smooth normals: a rounded crown, not facets
   // Waverley's (round W2, C3): a mapped tree's crown is three lobes, a lumpy outline (waverley-city-trees.ts), its trunk four-sided and thicker
   const wv=LANDUSE===WAVERLEY_LANDUSE;
-  const fineG=wv?crownGeometry(3):new THREE.SphereGeometry(1,6,4),coarseG=ico(0),trunkG=new THREE.CylinderGeometry(1,1,1,wv?4:3,1,true);geometries.push(fineG,coarseG,trunkG);
+  const fineG=wv?crownGeometry(3):new THREE.SphereGeometry(1,6,4),coarseG=wv?crownGeometry(WOOD_LOBES.length,WOOD_LOBES):ico(0),trunkG=new THREE.CylinderGeometry(1,1,1,wv?4:3,1,true);geometries.push(fineG,coarseG,trunkG);
   const leaf=new THREE.MeshLambertMaterial({color:0xffffff}),bark=new THREE.MeshLambertMaterial({color:0x4a3f33});materials.push(leaf,bark);leaf.name='waverley-tree-crowns';bark.name='waverley-tree-trunks';
   if(wv)leafBreakup(leaf); // W4 C3: ragged, clumped crowns in their own program, their haze capped (Perth's keep theirs; no CITY_HAZE grade: pass 2, far crowns read as pale puffs)
   const own=!options.mappedWithMassed,mapped=trees.filter(t=>t.kind==='tree'&&own),massed=trees.filter(t=>t.kind!=='tree'||!own),trunked=trees.filter(t=>t.kind!=='scrub'&&(options.woodTrunks!==false||t.kind==='tree'&&own||t.hanging));

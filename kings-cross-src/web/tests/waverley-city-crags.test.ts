@@ -11,6 +11,8 @@ import sceneFile from '../src/data/waverley-scene.json' with {type:'json'};
 
 const data=unpackWaverleyScene(sceneFile);
 
+// W5 C2 re-pin (deliberate, same tolerances): the head pinnacle rose from 3.5 to 5.75 m (SCOTT_PINNACLE.height; scorer wave 4: the outline
+// far less spiky than R-wv3-b), so its tip, finial and the 5.15 m pyramid (from 0.6 m) the crockets climb move with it
 test('each Scott head pinnacle is crocketed and finialled: 8 crockets up its four arrises, standing out from them, and a knob 0.5 m over its tip',()=>{
  const flat={heightAt:()=>0,rangeUnder:()=>({min:0,max:0,mean:0})};
  const built=buildWaverleyCityLandmarks(flat);
@@ -18,12 +20,12 @@ test('each Scott head pinnacle is crocketed and finialled: 8 crockets up its fou
   const pos=(built.group.getObjectByName('waverley-scott-monument') as THREE.Mesh).geometry.getAttribute('position');
   const at=(y:number)=>{const s=new Map<string,[number,number]>();for(let i=0;i<pos.count;i++)if(Math.abs(pos.getY(i)-y)<1e-4)s.set(`${pos.getX(i).toFixed(3)},${pos.getZ(i).toFixed(3)}`,[pos.getX(i),pos.getZ(i)]);return [...s.values()];};
   for(const y of [21.11,29,38,46,52]){
-   const heads=at(y+3.5),finials=at(y+4);assert.equal(heads.length,4,`head pinnacles over ${y} m`);
+   const heads=at(y+5.75),finials=at(y+6.25);assert.equal(heads.length,4,`head pinnacles over ${y} m`);
    // the finial's tip is over its pinnacle's
    assert.equal(finials.length,4,`finials over ${y} m`);for(const f of finials)assert.ok(heads.some(h=>Math.hypot(h[0]-f[0],h[1]-f[1])<1e-3),`a finial over ${y} m stands on a pinnacle's tip`);
-   // crockets at 0.35 and 0.65 of the way up the 2.9 m pyramid (from 0.6 m), rising 0.3 m from 5 cm under the arris point: each tip
+   // crockets at 0.35 and 0.65 of the way up the 5.15 m pyramid (from 0.6 m), rising 0.3 m from 5 cm under the arris point: each tip
    // lies off the pyramid's face at its height, out on the corner's diagonal (the pyramid is 0.8 m square: half-width 0.4 at its foot)
-   for(const f of [.35,.65]){const tips=at(y+.6+2.9*f-.05+.3);assert.equal(tips.length,16,`crockets ${f} up the pinnacles over ${y} m: ${tips.length} tips`);
+   for(const f of [.35,.65]){const tips=at(y+.6+5.15*f-.05+.3);assert.equal(tips.length,16,`crockets ${f} up the pinnacles over ${y} m: ${tips.length} tips`);
     for(const t of tips){const h=heads.reduce((a,b)=>Math.hypot(b[0]-t[0],b[1]-t[1])<Math.hypot(a[0]-t[0],a[1]-t[1])?b:a),dx=Math.abs(t[0]-h[0]),dz=Math.abs(t[1]-h[1]);
      assert.ok(Math.min(dx,dz)>.4*(1-f)-.01&&Math.hypot(dx,dz)<.4*(1-f)*Math.SQRT2+.2,`a crocket over ${y} m sits out on an arris (${dx.toFixed(2)}, ${dz.toFixed(2)})`);}}
   }
