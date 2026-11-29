@@ -221,6 +221,8 @@ const lerp=([a,b]:readonly [number,number],r:number)=>a+(b-a)*r;
 /** Pass 2 (own capture: at gap 0.4 the face hardly changed, and the box reached the panorama's own foreground trees at z -300): more rock
  *  (`gap` 0.47), bigger hearts, a second tree half a step off where the field passes `dense` so a clump's crowns merge into one mass, and
  *  the box's south edge at z -245, clear of the panorama eye's foreground. */
+/** Pass 3 (own capture: the d2 face's near crowns, 20-50 px across, still read as the massed wood's lozenge clouds of 6 clumps): the
+ *  hanging wood in the box takes the mapped trees' 9-clump crown (LEAF_SPRITES.tree, +6 faces a tree), a broken, lopsided outline. */
 export const CALTON_CLUMPS={box:[270,720,-245,-90] as const,cells:[30,11] as const,mix:.65,gap:.47,gorse:.35,size:[[5,8],[10,15]] as const,dense:.56} as const;
 const valueNoise=(x:number,z:number,cell:number,k:number):number=>{const fx=x/cell,fz=z/cell,ix=Math.floor(fx),iz=Math.floor(fz),tx=fx-ix,tz=fz-iz,sx=tx*tx*(3-2*tx),sz=tz*tz*(3-2*tz);
  const h=(a:number,b:number)=>hash(a*cell,b*cell,k);return (h(ix,iz)*(1-sx)+h(ix+1,iz)*sx)*(1-sz)+(h(ix,iz+1)*(1-sx)+h(ix+1,iz+1)*sx)*sz;};
@@ -517,7 +519,7 @@ export function buildWaverleyCityGround(ground:Terrain,footprints:Footprints,LAN
   const leaf=new THREE.MeshLambertMaterial({color:0xffffff}),bark=new THREE.MeshLambertMaterial({color:wv?0xffffff:0x4a3f33});materials.push(leaf,bark);leaf.name='waverley-tree-crowns';bark.name='waverley-tree-trunks';
   if(wv)barkNight(bark); // pass 2: the pale trunks darken with the crowns after dark
   if(wv)leafSprites(leaf); // W8 C3: clumps turned to the eye, their outline cut to leaves; W4 C3: ragged, clumped crowns in their own program, their haze capped (Perth's keep theirs; no CITY_HAZE grade: pass 2, far crowns read as pale puffs)
-  const own=!options.mappedWithMassed,close=(t:Tree)=>wv&&t.kind!=='tree'&&outlookDistance(t.x,t.z,LANDUSE)<CLOSE_CROWN.reach;
+  const own=!options.mappedWithMassed,close=(t:Tree)=>wv&&t.kind!=='tree'&&(outlookDistance(t.x,t.z,LANDUSE)<CLOSE_CROWN.reach||!!t.hanging&&caltonClump(t.x,t.z)!==undefined);
   const gardens=wv?trees.filter(t=>t.garden):[],round=new Set(gardens);
   const mapped=trees.filter(t=>!round.has(t)&&(t.kind==='tree'&&own||close(t))),lobed=new Set(mapped),massed=trees.filter(t=>!lobed.has(t)&&!round.has(t));
   // the copper beech only on a mown lawn (leafColour)

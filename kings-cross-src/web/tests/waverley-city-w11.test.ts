@@ -77,6 +77,10 @@ test('W11 C4: Calton Hill\'s hanging wood grows in clumps of mixed size with roc
  const dense=inBox.filter(t=>caltonClump(t.x,t.z)!>=CALTON_CLUMPS.dense);let paired=0;for(const t of dense)if(dense.some(u=>u!==t&&Math.hypot(u.x-t.x,u.z-t.z)<4.5))paired++;
  assert.ok(paired>=20,`${paired} trees in merged pairs at clump hearts`);
  assert.ok(z0>=-250,'the box stops short of the panorama eye (z -301)');
+ // pass 3: they wear the mapped trees' 9-clump crown (the lobed draw), not the massed wood's lozenge
+ const crowns=scene.group.getObjectByName('waverley-tree-crowns') as THREE.InstancedMesh,m=new THREE.Matrix4(),v=new THREE.Vector3(),at=new Set<string>();
+ for(let i=0;i<crowns.count;i++){crowns.getMatrixAt(i,m);v.setFromMatrixPosition(m);at.add(`${v.x.toFixed(1)},${v.z.toFixed(1)}`);}
+ const missing=inBox.filter(t=>!at.has(`${t.x.toFixed(1)},${t.z.toFixed(1)}`)).length;assert.equal(missing,0,`${missing} of the face's hanging trees not in the lobed draw`);
 });
 
 test('W11 C4: the National Monument\'s columns are stout Greek Doric (4.2), so the front reads against the sky',()=>{
