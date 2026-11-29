@@ -151,7 +151,7 @@ export function layTreads(length:number,top:(s0:number,s1:number)=>number):Tread
  * goings, the landings between them of equal length (at least 1.8 m), and the cut 1.5 m wider than the cover each side, under the
  * hotel's and the mall's walls, so no drawn ground facet slopes into the strip.
  */
-export const STEPS_CUTTING={head:3,depth:.3,margin:1.5} as const;
+export const STEPS_CUTTING={head:3,depth:.3,margin:1.5,/** wave 10 pass 2: the cut's depth under an escalator's line (ASSUMED) */well:1} as const;
 export interface StepsPlan {/** the ground the plan was made over, before the cut */uncut:Pick<Terrain,'heightAt'|'rangeUnder'>;treads:Tread[];frame:ReturnType<typeof bridgeFrame>;/** the cut ground's height here, or null outside the cut */floor(x:number,z:number):number|null}
 /** The treads planned from the head and foot of the cover (`ground` uncut), or null where full flights do not fit. */
 export function waverleyStepsPlan(ring:readonly Pt[],ground:Pick<Terrain,'heightAt'|'rangeUnder'>):StepsPlan|null{
@@ -177,16 +177,16 @@ export function waverleyStepsPlan(ring:readonly Pt[],ground:Pick<Terrain,'height
   let best=Infinity,at=cuts[0];for(const c of cuts){const d=Math.abs((c.b[0]-c.a[0])*(z-c.a[1])-(c.b[1]-c.a[1])*(x-c.a[0]))/Math.hypot(c.b[0]-c.a[0],c.b[1]-c.a[1]);if(d<best){best=d;at=c;}}
   const w=Math.hypot(at.b[0]-at.a[0],at.b[1]-at.a[1]),t=((x-at.a[0])*(at.b[0]-at.a[0])+(z-at.a[1])*(at.b[1]-at.a[1]))/(w*w);
   // (wave 10 pass 2: in a unit's well the cut starts where the escalator does, ESC_HEAD m up the head landing)
-  // (and 1 m either side of it: the drawn ground is a 1 m mesh, so a node at the stairs' cut leaned up into the well; the stairs and
-  // slabs there are solid down to their foot)
-  const inWell=WAVERLEY_STEPS.escalator.some(u=>{const W=escWell(u);return t>=W.a-1/w&&t<=W.b+1/w;});
+  // (and 0.5 m either side, 1 m under the escalator's line: the drawn ground is a 1 m mesh, so a node at the stairs' cut leaned up
+  // into the well; the stairs and slabs there are solid down to their foot. A 1 m margin took the ground under the side plinths)
+  const inWell=WAVERLEY_STEPS.escalator.some(u=>{const W=escWell(u);return t>=W.a-.5/w&&t<=W.b+.5/w;});
   if(best>.2||at.s<(inWell?C2.head-ESC_HEAD:C2.head))return null;
   if(t<-C2.margin/w||t>1+C2.margin/w)return null;
   const tr=treads.find(q=>at.s>=q.s0-1e-9&&at.s<=q.s1+1e-9)!;
   // wave 10 pass 2 (scorer: a buff plane through the steps in wv-waverley-steps): the escalators start ESC_HEAD m up the landing and
   // fall at ESC_PITCH, below the stair's treads, so in each unit's well the cut also keeps under the escalator's line
   if(inWell){const fl=escFlights.find(q=>at.s>=q.s0-ESC_HEAD-1e-9&&at.s<=q.s1+1e-9);
-   if(fl)return Math.min(tr.y,escLine(fl,at.s))-C2.depth;}
+   if(fl)return Math.min(tr.y-C2.depth,escLine(fl,at.s)-STEPS_CUTTING.well);}
   return tr.y-C2.depth;};
  return {uncut:ground,treads,frame:f,floor};
 }
