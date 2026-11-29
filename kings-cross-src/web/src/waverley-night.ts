@@ -734,10 +734,13 @@ ${BALMORAL_ROOFLINE}${corners ? `
 // balmoral-west-dome-begin
 // Wave 5: the west corner dome rose clear of the raised mansard. Unlit, its lead read as a saturated navy blob under the blue night fill
 // against the floodlit gables; it is a neutral dark lead grey, with a little warm floodlight spill on its lower side fading upward.
-float westDome = (1.0-smoothstep(3.7,4.1,length(vStationLampWorld.xz-vec2(${corners.west.join(',')}))))
-  *step(${(BALMORAL_LEVELS.westDome-0.05).toFixed(2)},trimHeight)*(1.0-step(0.003,length(vColor.rgb-vec3(${rgb(BALMORAL_COLOURS.lead).join(',')}))));
-trimRadiance = mix(trimRadiance,vec3(0.010,0.0098,0.0094)+vec3(0.15,0.085,0.035)*exp(-max(0.0,trimHeight-${BALMORAL_LEVELS.westDome.toFixed(2)})/0.9),westDome);
-// balmoral-west-dome-end` : ''}` : ''}totalEmissiveRadiance += uStationLampLevel*trimRadiance;
+float westDome = 0.0;
+if (length(vStationLampWorld.xz-vec2(${corners.west.join(',')})) < 4.1 && trimHeight > ${(BALMORAL_LEVELS.westDome-0.05).toFixed(2)})
+  westDome = (1.0-smoothstep(3.7,4.1,length(vStationLampWorld.xz-vec2(${corners.west.join(',')}))))
+    *(1.0-step(0.003,length(vColor.rgb-vec3(${rgb(BALMORAL_COLOURS.lead).join(',')}))));
+trimRadiance = mix(trimRadiance,vec3(0.010,0.0098,0.0094)+vec3(0.05,0.028,0.011)*exp(-max(0.0,trimHeight-${BALMORAL_LEVELS.westDome.toFixed(2)})/0.9),westDome);
+// balmoral-west-dome-end
+` : ''}` : ''}totalEmissiveRadiance += uStationLampLevel*trimRadiance;
 // balmoral-trim-end
 ${towerBox.isEmpty() ? '' : `
 if ((${bounds(towerBox,2)}) > 0.0 && trimHeight >= 39.4) {
