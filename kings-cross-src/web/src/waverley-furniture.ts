@@ -355,7 +355,7 @@ export function waverleyFurnitureBatches(fp:WaverleyFurniturePlan):WaverleyFurni
  // the tray map, its outer lip in the ironwork's lip grey (the inner one faces the first tray's lip, 0.2 m off, and is left out).
  for(const [a,b]of fp.trays){
   const len=Math.hypot(b[0]-a[0],b[1]-a[1]),u:Pt=[(b[0]-a[0])/len,(b[1]-a[1])/len],o:Pt=[-u[1]*F.run2Offset,u[0]*F.run2Offset],y=F.trayBottom+F.run2Rise;
-  const A:Pt=[a[0]+o[0],a[1]+o[1]],B:Pt=[b[0]+o[0],b[1]+o[1]],m:Pt=[-u[1]*F.trayWidth/2,u[0]*F.trayWidth/2],y0=F.trayBottom;
+  const A:Pt=[a[0]+o[0],a[1]+o[1]],m:Pt=[-u[1]*F.trayWidth/2,u[0]*F.trayWidth/2],y0=F.trayBottom;
   // the first run's risers near its ends (pass 3: riserIn in from them, both faces, lit as the underside; the map's v up the riser)
   const ri=Math.min(F.riserIn,len/4);
   for(const [e0,sg]of [[a,1],[b,-1]] as [Pt,number][]){const h=(underGirder-y0)/F.trayTile,e:Pt=[e0[0]+u[0]*ri*sg,e0[1]+u[1]*ri*sg];
@@ -363,8 +363,10 @@ export function waverleyFurnitureBatches(fp:WaverleyFurniturePlan):WaverleyFurni
     trays.poly([[e[0]-m[0],y0,e[1]-m[1]],[e[0]+m[0],y0,e[1]+m[1]],[e[0]+m[0],underGirder,e[1]+m[1]],[e[0]-m[0],underGirder,e[1]-m[1]]],[[0,0],[1,0],[1,h],[0,h]],{facing:[u[0]*f,0,u[1]*f],color:C.tray});
     for(let i=k3;i<trays.normals.length;i+=3){trays.normals[i]=0;trays.normals[i+1]=1;trays.normals[i+2]=0;}}}
   // the run's centre line: straight, or jogging out part way (pass 2), each piece an underside quad and its outer lip
-  const out:Pt=[-u[1],u[0]],at=(s:number,j:number):Pt=>[A[0]+u[0]*s+out[0]*j,A[1]+u[1]*s+out[1]*j],line:Pt[]=len<F.run2JogMin?[A,B]:
-   [A,at(len*F.run2JogAt,0),at(len*F.run2JogAt+F.run2JogLength,F.run2Jog),at(len,F.run2Jog)];
+  // pass 3 (fit-out p2 score, wv-platform-5-west 860-880 x 215-250: the run crossed the near capital's abacus): it starts and stops at
+  // the risers, riserIn in from the tray's ends, clear of the column heads
+  const out:Pt=[-u[1],u[0]],L2=len-2*ri,at=(s:number,j:number):Pt=>[A[0]+u[0]*(ri+s)+out[0]*j,A[1]+u[1]*(ri+s)+out[1]*j],line:Pt[]=len<F.run2JogMin?[at(0,0),at(L2,0)]:
+   [at(0,0),at(L2*F.run2JogAt,0),at(L2*F.run2JogAt+F.run2JogLength,F.run2Jog),at(L2,F.run2Jog)];
   let s0=0;
   for(let i=1;i<line.length;i++){
    const P=line[i-1],Q=line[i],l=Math.hypot(Q[0]-P[0],Q[1]-P[1]),w:Pt=[-(Q[1]-P[1])/l*F.run2Width/2,(Q[0]-P[0])/l*F.run2Width/2],k2=trays.normals.length;

@@ -73,7 +73,9 @@ test('S4 wave 7: a second, narrower tray run beside each tray and risers to the 
  const n=fp.trays.length,P=trays.positions,N=trays.normals,underGirder=WAVERLEY_STRUCTURE.platformGirderTop-WAVERLEY_STRUCTURE.platformGirderDepth;
  let second=0,risers=0;
  for(let v=n*4;v<P.length/3;v+=4){const ys=[0,1,2,3].map(j=>P[(v+j)*3+1]);
-  if(ys.every(y=>Math.abs(y-F.trayBottom-F.run2Rise)<1e-9)){second++;assert.equal(N[v*3+1],1,'its underside lit as the first run\'s');}
+  if(ys.every(y=>Math.abs(y-F.trayBottom-F.run2Rise)<1e-9)){second++;assert.equal(N[v*3+1],1,'its underside lit as the first run\'s');
+   // pass 3: the second run stops at the risers, clear of the capitals
+   for(let j=0;j<4;j++){const x=P[(v+j)*3],z=P[(v+j)*3+2];assert.ok(Math.min(...plan.columns.map(c=>Math.hypot(c.x-x,c.z-z)))>=S2.capitalRadius+.8,`second run at ${x.toFixed(1)},${z.toFixed(1)} by a capital`);}}
   else if(Math.min(...ys)===F.trayBottom&&Math.abs(Math.max(...ys)-underGirder)<1e-9){risers++;
    // pass 3 (fit-out p2 score: near-black slabs over the capitals): lit as the underside, and well clear of every column's head
    assert.equal(N[v*3+1],1,'a riser lit as the tray');
