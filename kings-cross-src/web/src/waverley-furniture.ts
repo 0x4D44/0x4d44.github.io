@@ -572,7 +572,7 @@ export function clusterPoolAt(clusters:readonly Pick<WaverleyCluster,'heads'>[],
 }
 /** Bake the pools into a map over the clusters' extent and add them to `material` (the platform paving) after dark. Returns the map to dispose. */
 export function lightClusterPools(material:THREE.MeshLambertMaterial,clusters:readonly Pick<WaverleyCluster,'heads'>[]):THREE.DataTexture|undefined{
- if(!clusters.length)return;
+ if(!clusters.some(c=>c.heads.length))return;// wave 9: the west canopies add a cluster that may hold no heads
  const P=WAVERLEY_CLUSTER_POOL,pad=4*P.sigma+P.cell,xs=clusters.flatMap(c=>c.heads.map(h=>h[0])),zs=clusters.flatMap(c=>c.heads.map(h=>h[1]));
  const x0=Math.min(...xs)-pad,z0=Math.min(...zs)-pad,nx=Math.ceil((Math.max(...xs)+pad-x0)/P.cell),nz=Math.ceil((Math.max(...zs)+pad-z0)/P.cell);
  const bytes=new Uint8Array(nx*nz*4),k=1/(2*P.sigma*P.sigma),r=Math.ceil(4*P.sigma/P.cell),acc=new Float32Array(nx*nz);
