@@ -48,7 +48,7 @@ export const NORTH_PIER={stone:[0x918e88,0x78766f,0x9c9992,0x6d6a64],dressing:0x
   *  perpends `block` m apart, staggered half a block a course, `joint` m wide, laid on each outward face (ASSUMED, photo-scaled) */
  joint:.07,block:1.25,jointColour:0x34332f,
  /** pass 3b: the extra sun (bridgeSun) on the piers' outward faces, tuned from captures (ASSUMED) */
- lean:.3} as const;
+ lean:.12} as const;// br8: 0.3 MEASURED sRGB 69,65,60 (target 45-50)
 /** Wave 7 pass 3 (F3, R-wv1-a: ornamental ironwork in the fascia over the spandrel arcade): a dark band from `low` to `high` m under the
  *  deck on the fascia's face, with two cream lozenges a bay, each `lozenge` of the bay wide (ASSUMED, photo-scaled; tones ASSUMED). */
 export const NORTH_IRONWORK={low:-.86,high:-.36,lozenge:.3,band:0x34414b,lozengeColour:0xb7b09b} as const;
