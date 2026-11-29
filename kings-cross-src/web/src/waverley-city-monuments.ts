@@ -119,7 +119,7 @@ export const CASTLE_CRAG={box:[-760,-520,270,448],edgeDrop:4,height:24,jitter:8,
   *  the tone, `joint` either way in 2 m vertical strips (the jointing), the ledge rows `scrub` of the time the scrub green; a run of
   *  fewer than `minRun` sections is left out, and each run's ends close down onto the ground. ASSUMED, after R-wv3-a. Wave 5: scrub on
  *  0.35 of the up-facing ledge cells (was 0.12, on the top row only; see jointTilt). */
- rough:.7,tones:['#454842','#4c4f48','#52554d','#585a52','#4a4c44','#50534a'] as const,scrubTone:'#363d2c',face:.8,joint:.25,scrub:.2,minRun:3,
+ rough:.7,tones:['#454842','#4c4f48','#52554d','#585a52','#4a4c44','#50534a'] as const,scrubTone:'#363d2c',face:.95,joint:.25,scrub:.2,minRun:3,
  /** wave 3 round 2 (scorer: the taller faces read as smooth dark-green slabs beside the textured slope, green caps on their tops, and as
   *  flat pale stage flats at night): the ground's own crag tones (ROCK_TONES, waverley-city-ground.ts), so the faces match the painted
   *  rock round them; `fall` darker per profile row down the face; vertex normals turned up to `bump` by a hash of their place, so the
@@ -158,6 +158,8 @@ export const CASTLE_CRAG={box:[-760,-520,270,448],edgeDrop:4,height:24,jitter:8,
  facet:.6,
  /** wave 7: the rim's height stepped up to +-`rimStep` m per block. ASSUMED. */
  rimStep:2.5} as const;
+// (wave 7: `face` .8 to .95: the north faces stand in shade at the frozen view, where the stepped blocks' light and shade read only a
+// step paler; R-wv3-a's rock is dark grey, not near-black. ASSUMED.)
 /** Wave 6 (city baseline, C1 1st gap two waves running: the crag "large smooth slabs with visible facet edges", where R-wv3-a shows
  *  jointed dark rock with ledges and scrub tufts): both crags wear a jointed-rock map over their vertex tones, in metres (u along the
  *  run, v the height), one `size` m square tile of `px` texels. Columns `col` m wide (by hash) split by vertical joints `joint` m wide,
