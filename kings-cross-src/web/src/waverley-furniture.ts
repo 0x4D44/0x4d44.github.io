@@ -40,13 +40,18 @@ export const WAVERLEY_FURNITURE={
   *  underside `run2Rise` higher (R-wv1-b3's trays at two levels), and at each end of the first a riser `trayWidth` wide up to the girder's
   *  underside, where R-wv1-b3's trays turn up over the cross girders. ASSUMED, R-wv1-b3. */
  run2Width:.3,run2Offset:.55,run2Rise:.3,
+ /** Wave 7 pass 2 (fit-out p1 score, S4 item 3: "at least one jog or drop per run as in b3"): the second run jogs `run2Jog` further out
+  *  over `run2JogLength` m at `run2JogAt` of its length (a run under `run2JogMin` m stays straight). ASSUMED, R-wv1-b3. */
+ run2Jog:.35,run2JogLength:.8,run2JogAt:.4,run2JogMin:3,
  /** A cluster: three pendants 0.9 m apart along the tray, each a 0.44 m shade over a 0.2 m globe, the globe's bottom 4.0 m above the deck. ASSUMED, R-wv1-b2.
   *  Wave 7 (station baseline 8965d8d0, S4 item 3: "b2 has a long row of hanging lamps per bay; the model has clusters of three spaced far
   *  apart"): a row of five a span, `rowGap` apart along the tray (the 12.4 m span's middle and 2.4 / 4.8 m either side, inside the tray's
   *  ends at 5.3 m), as R-wv1-b2's evenly hung run. One whose row would come within bridgeLampClear of a footbridge stays the old cluster,
   *  `bridgeCount` pendants `clusterGap` apart, turned across where that fits (the first capture closed five up to 0.45 m there, and they
-  *  read as a string of beads across wv-footbridge-p11). ASSUMED, R-wv1-b2. */
- clusterCount:5,bridgeCount:3,clusterGap:.9,rowGap:2.4,shadeRadius:.2,shadeHeight:.2,globeRadius:.1,globeBottom:4.0,
+  *  read as a string of beads across wv-footbridge-p11). ASSUMED, R-wv1-b2. 
+  *  Wave 7 pass 2 (fit-out p1 score, S4 item 2: "dense rows of identical white balls along every girder ... reads as invented next to
+  *  b2's single pendant row"): three a span, 3.1 m apart (a quarter of the 12.4 m span), so the row is spaced as b2's, not a string. */
+ clusterCount:3,bridgeCount:3,clusterGap:.9,rowGap:3.1,shadeRadius:.2,shadeHeight:.2,globeRadius:.1,globeBottom:4.0,
  /** Wave 3: each pendant one opal bowl lantern, `globeRadius` across its foot widening to `shadeRadius` at its flat top, 0.36 m tall (the
   *  old globe and shade together), on its own 0.03 m drop rod to the tray. ASSUMED, R-wv1-b. Wave 4: a round bowl 0.4 m across (shadeRadius
   *  0.14 -> 0.2) and 0.22 m deep, its rim where the lantern's top was. ASSUMED, R-wv1-b/b2. */
@@ -108,8 +113,10 @@ export const WAVERLEY_GLOBE={ball:.17,equator:.19,neck:.06,foot:.12,gallery:0x8a
   *  the foot, traced per pixel (globeMaterial) inside a box `proxy` x its diameter, so its outline is round at every size and its normal is
   *  the sphere's (the night glow falls off to the limb). 12 triangles a globe where the 8-sided lathe was 40. Over it a dark metal cap
   *  (R-wv1-b2's dark fitting over each white globe): `capSides` sides from `capTop` round the rod, `capRise` m over the globe's top, out to
-  *  `capRim` at `capDrop` m under the top, a skirt just proud of the glass. Shades and sizes ASSUMED, R-wv1-b2. */
- proxy:1.03,capSides:6,capTop:.045,capRise:.05,capRim:.118,capDrop:.045,cap:0x34383b,
+  *  `capRim` at `capDrop` m under the top, a skirt just proud of the glass. Shades and sizes ASSUMED, R-wv1-b2. 
+  *  Wave 7 pass 2 (fit-out p1 score: "each globe with a small dark cap or drop rod"; the 0.045 m skirt barely showed): the skirt down to
+  *  `capDrop` 0.07 m, its rim just proud of the glass there, and taller over the top (`capRise` 0.08). */
+ proxy:1.03,capSides:6,capTop:.045,capRise:.08,capRim:.138,capDrop:.07,cap:0x34383b,
  /** The night glow's share at the globe's top (the cap's shadow), against 1 below the shoulder. ASSUMED. */
  nightTop:.5} as const;
 export interface WaverleyCluster {x:number;z:number;rotY:number;ref:string;heads:Pt[]}
@@ -343,15 +350,22 @@ export function waverleyFurnitureBatches(fp:WaverleyFurniturePlan):WaverleyFurni
  // Wave 7: the risers and the second run beside each tray (after every first run, so the first runs keep their places in the batch): its underside in
  // the tray map, its outer lip in the ironwork's lip grey (the inner one faces the first tray's lip, 0.2 m off, and is left out).
  for(const [a,b]of fp.trays){
-  const len=Math.hypot(b[0]-a[0],b[1]-a[1]),u:Pt=[(b[0]-a[0])/len,(b[1]-a[1])/len],o:Pt=[-u[1]*F.run2Offset,u[0]*F.run2Offset],n:Pt=[-u[1]*F.run2Width/2,u[0]*F.run2Width/2],y=F.trayBottom+F.run2Rise,v=len/F.trayTile;
+  const len=Math.hypot(b[0]-a[0],b[1]-a[1]),u:Pt=[(b[0]-a[0])/len,(b[1]-a[1])/len],o:Pt=[-u[1]*F.run2Offset,u[0]*F.run2Offset],y=F.trayBottom+F.run2Rise;
   const A:Pt=[a[0]+o[0],a[1]+o[1]],B:Pt=[b[0]+o[0],b[1]+o[1]],m:Pt=[-u[1]*F.trayWidth/2,u[0]*F.trayWidth/2],y0=F.trayBottom;
   // the first run's risers at its ends, facing in along it (the map's v up the riser)
   for(const [e,sg]of [[a,1],[b,-1]] as [Pt,number][]){const h=(underGirder-y0)/F.trayTile;
    trays.poly([[e[0]-m[0],y0,e[1]-m[1]],[e[0]+m[0],y0,e[1]+m[1]],[e[0]+m[0],underGirder,e[1]+m[1]],[e[0]-m[0],underGirder,e[1]-m[1]]],[[0,0],[1,0],[1,h],[0,h]],{facing:[u[0]*sg,0,u[1]*sg],color:C.tray});}
-  const k2=trays.normals.length;
-  trays.poly([[A[0]+n[0],y,A[1]+n[1]],[B[0]+n[0],y,B[1]+n[1]],[B[0]-n[0],y,B[1]-n[1]],[A[0]-n[0],y,A[1]-n[1]]],[[0,0],[0,v],[1,v],[1,0]],{facing:[0,-1,0],color:C.tray});
-  for(let i=k2;i<trays.normals.length;i+=3){trays.normals[i]=0;trays.normals[i+1]=1;trays.normals[i+2]=0;}
-  overhead.poly([[A[0]+n[0],y,A[1]+n[1]],[B[0]+n[0],y,B[1]+n[1]],[B[0]+n[0],y+F.trayLip,B[1]+n[1]],[A[0]+n[0],y+F.trayLip,A[1]+n[1]]],undefined,{facing:[n[0],0,n[1]],color:C.trayLip});
+  // the run's centre line: straight, or jogging out part way (pass 2), each piece an underside quad and its outer lip
+  const out:Pt=[-u[1],u[0]],at=(s:number,j:number):Pt=>[A[0]+u[0]*s+out[0]*j,A[1]+u[1]*s+out[1]*j],line:Pt[]=len<F.run2JogMin?[A,B]:
+   [A,at(len*F.run2JogAt,0),at(len*F.run2JogAt+F.run2JogLength,F.run2Jog),at(len,F.run2Jog)];
+  let s0=0;
+  for(let i=1;i<line.length;i++){
+   const P=line[i-1],Q=line[i],l=Math.hypot(Q[0]-P[0],Q[1]-P[1]),w:Pt=[-(Q[1]-P[1])/l*F.run2Width/2,(Q[0]-P[0])/l*F.run2Width/2],k2=trays.normals.length;
+   trays.poly([[P[0]+w[0],y,P[1]+w[1]],[Q[0]+w[0],y,Q[1]+w[1]],[Q[0]-w[0],y,Q[1]-w[1]],[P[0]-w[0],y,P[1]-w[1]]],[[0,s0/F.trayTile],[0,(s0+l)/F.trayTile],[1,(s0+l)/F.trayTile],[1,s0/F.trayTile]],{facing:[0,-1,0],color:C.tray});
+   for(let i=k2;i<trays.normals.length;i+=3){trays.normals[i]=0;trays.normals[i+1]=1;trays.normals[i+2]=0;}
+   overhead.poly([[P[0]+w[0],y,P[1]+w[1]],[Q[0]+w[0],y,Q[1]+w[1]],[Q[0]+w[0],y+F.trayLip,Q[1]+w[1]],[P[0]+w[0],y+F.trayLip,P[1]+w[1]]],undefined,{facing:[w[0],0,w[1]],color:C.trayLip});
+   s0+=l;
+  }
  }
  for(const o of fp.ole){
   // Wave 5: a drop tube from the gutter girder's underside, its insulator at the head, a stay to the messenger and a registration arm to

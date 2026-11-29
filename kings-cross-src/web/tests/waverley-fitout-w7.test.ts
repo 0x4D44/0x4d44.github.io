@@ -7,7 +7,7 @@ import {readFileSync} from 'node:fs';
 import type {Pt} from '../../core/geo.ts';
 import {unpackWaverleyScene} from '../../core/waverley-data.ts';
 import {WAVERLEY_FOOTBRIDGE_FOOTPRINTS,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_STATION_ROOF_ID,waverleyStationRoof} from '../src/waverley-station.ts';
-import {waverleyFitClear,waverleyRailPieces,waverleyStationPlan,WAVERLEY_STRUCTURE} from '../src/waverley-station-structure.ts';
+import {waverleyFitClear,waverleyRailPieces,waverleyStationPlan,WAVERLEY_PAINT,WAVERLEY_STRUCTURE} from '../src/waverley-station-structure.ts';
 import {clusterPoolAt,globeMaterial,waverleyFurnitureBatches,waverleyFurniturePlan,WAVERLEY_FURNITURE,WAVERLEY_FURNITURE_PAINT,WAVERLEY_GLOBE} from '../src/waverley-furniture.ts';
 import {waverleyFootbridges,WAVERLEY_FOOTBRIDGE} from '../src/waverley-footbridges.ts';
 import {WAVERLEY_LEVELS} from '../src/waverley-mesh.ts';
@@ -16,7 +16,7 @@ const json=(name:string)=>JSON.parse(readFileSync(new URL(`../src/data/${name}`,
 const data=unpackWaverleyScene(json('waverley-scene.json'));
 const stationRoof=waverleyStationRoof(data.roofs.find(r=>r.id===WAVERLEY_STATION_ROOF_ID)),plan=waverleyStationPlan(data,stationRoof,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_FOOTBRIDGE_FOOTPRINTS),tracks=waverleyRailPieces(data);
 const fp=waverleyFitClear(waverleyFurniturePlan(waverleyStationPlan(data,stationRoof,WAVERLEY_ROOF_CUTOUTS),tracks),plan,WAVERLEY_FOOTBRIDGE_FOOTPRINTS);
-const F=WAVERLEY_FURNITURE,G=WAVERLEY_GLOBE,B=WAVERLEY_FOOTBRIDGE;
+const F=WAVERLEY_FURNITURE,G=WAVERLEY_GLOBE,B=WAVERLEY_FOOTBRIDGE,S2=WAVERLEY_STRUCTURE;
 const none={trays:[],columnScreens:[],kiosks:[],gates:[],railings:[],hungScreens:[],signs:[],cages:[],ole:[]};
 
 test('S4 wave 7: each globe is a sphere traced in a box, its outline round at any size, its normal and depth the sphere\'s',()=>{
@@ -50,16 +50,18 @@ test('S4 wave 7: a dark metal cap over each globe, narrower than the globe, roun
  const r=Math.sqrt(G.ball**2-(G.ball-G.capDrop)**2);assert.ok(G.capRim>=r&&G.capRim<r+.01&&G.capRim<G.ball);
 });
 
-test('S4 wave 7: a row of five pendants along each span\'s tray (R-wv1-b2), the old cluster only by a footbridge',()=>{
+test('S4 wave 7: a row of pendants spaced along each span\'s tray (R-wv1-b2), the old cluster only by a footbridge',()=>{
  const S=WAVERLEY_STRUCTURE;let rows=0;
  for(const c of fp.clusters){
-  if(c.heads.length===F.bridgeCount)continue;rows++;assert.equal(c.heads.length,F.clusterCount);
-  const d:Pt=[Math.sin(c.rotY),Math.cos(c.rotY)],s=c.heads.map(h=>(h[0]-c.x)*d[0]+(h[1]-c.z)*d[1]).sort((p,q)=>p-q);
-  s.forEach((v,k)=>assert.ok(Math.abs(v-(k-2)*F.rowGap)<1e-9,`pendant ${k} at ${v.toFixed(2)} m along`));
+  assert.equal(c.heads.length,F.clusterCount);const d:Pt=[Math.sin(c.rotY),Math.cos(c.rotY)],s=c.heads.map(h=>(h[0]-c.x)*d[0]+(h[1]-c.z)*d[1]).sort((p,q)=>p-q);
+  if(Math.abs(s[1]-s[0]-F.rowGap)>1e-9)continue;rows++;
+  s.forEach((v,k)=>assert.ok(Math.abs(v-(k-(F.clusterCount-1)/2)*F.rowGap)<1e-9,`pendant ${k} at ${v.toFixed(2)} m along`));
   // inside the tray: the span less the capitals and the tray's end gap
   const span=plan.spans.find(([a,b])=>Math.hypot((a[0]+b[0])/2-c.x,(a[1]+b[1])/2-c.z)<.01);
-  if(span)assert.ok(2*F.rowGap+S.capitalRadius+F.trayEnd<Math.hypot(span[1][0]-span[0][0],span[1][1]-span[0][1])/2);
+  if(span)assert.ok((F.clusterCount-1)/2*F.rowGap+S.capitalRadius+F.trayEnd<Math.hypot(span[1][0]-span[0][0],span[1][1]-span[0][1])/2);
  }
+ // pass 2 (fit-out p1 score: "dense strings of identical white balls"): no more than three a span, at least 3 m apart
+ assert.ok(F.clusterCount<=3&&F.rowGap>=3);
  assert.ok(rows>=.85*fp.clusters.length,`${rows} rows of ${fp.clusters.length}`);
  // its pools: one under each globe, dimmer between two, dark beside the row
  const c=fp.clusters.find(q=>q.heads.length===F.clusterCount)!,[h0,h1]=[c.heads[0],c.heads[1]],mid:Pt=[(h0[0]+h1[0])/2,(h0[1]+h1[1])/2];
@@ -73,17 +75,27 @@ test('S4 wave 7: a second, narrower tray run beside each tray and risers to the 
  for(let v=n*4;v<P.length/3;v+=4){const ys=[0,1,2,3].map(j=>P[(v+j)*3+1]);
   if(ys.every(y=>Math.abs(y-F.trayBottom-F.run2Rise)<1e-9)){second++;assert.equal(N[v*3+1],1,'its underside lit as the first run\'s');}
   else if(Math.min(...ys)===F.trayBottom&&Math.abs(Math.max(...ys)-underGirder)<1e-9){risers++;assert.ok(Math.abs(N[v*3+1])<1e-9,'a riser faces along the tray');}}
- assert.equal(second,n);assert.equal(risers,2*n);
+ // pass 2 (fit-out p1 score, S4 item 3: a jog per run, R-wv1-b3): three pieces a run long enough to jog, one otherwise
+ const long=fp.trays.filter(([a,b])=>Math.hypot(b[0]-a[0],b[1]-a[1])-0>=F.run2JogMin).length;assert.ok(long>=.8*n,`${long} of ${n} runs jog`);
+ assert.equal(second,n+2*long);assert.equal(risers,2*n);
  assert.ok(F.trayBottom+F.run2Rise+F.trayLip<underGirder&&F.run2Offset-F.run2Width/2>F.trayWidth/2,'beside the first, under the girder');
- let lip=0;for(let i=0;i<overhead.positions.length;i+=3)if(Math.abs(overhead.positions[i+1]-(F.trayBottom+F.run2Rise+F.trayLip))<1e-9)lip++;assert.equal(lip,2*n,'its outer lip');
+ let lip=0;for(let i=0;i<overhead.positions.length;i+=3)if(Math.abs(overhead.positions[i+1]-(F.trayBottom+F.run2Rise+F.trayLip))<1e-9)lip++;assert.equal(lip,2*second,'its outer lip');
+ assert.ok(F.run2Jog>=.3&&F.run2Offset+F.run2Jog+F.run2Width/2<S2.capitalRadius+F.trayEnd+1,'a jog that reads, still by its tray');
  assert.ok((WAVERLEY_FURNITURE_PAINT.tray>>16)<=0x90,'darker than the wave-6 0xaa');
 });
 
-test('S6 wave 7: squarer 2 m X panels (R-wv1-d), the deck lamps a pendant\'s size, rounder, one every three panels',()=>{
- assert.ok(B.panel/B.girder<=1.3&&B.panel/B.girder>=1.1,`panel ${B.panel} m to a ${B.girder} m girder`);
+test('S6 wave 7: near-square X panels (R-wv1-d), the deck lamps a pendant\'s size, outside the lattice, one every three panels',()=>{
+ // pass 2 (fit-out p1 score, S6 item 3: "deepen the X-panel proportion"): 1.7 m panels to the 1.6 m girder
+ assert.ok(B.panel/B.girder<=1.1&&B.panel/B.girder>=.95,`panel ${B.panel} m to a ${B.girder} m girder`);
  assert.ok(Math.abs(B.deckLampEvery-3*B.panel)<1e-9&&B.globe>=G.ball&&B.lampSides>=6);
  // each globe clear of the chord's inner face and of the balustrade
- assert.ok(B.lampInset-B.globe>=B.chord/2-1e-9&&B.lampInset+B.globe<=B.inset+1e-9);
+ // pass 2: each globe hangs outside the girder line, clear of the chord, so a platform eye sees all of it
+ assert.ok(B.lampOut-B.globe>=B.chord/2-1e-9);
  const fb=waverleyFootbridges({data,ground:{rangeUnder:()=>({min:WAVERLEY_LEVELS.ground,max:WAVERLEY_LEVELS.ground,mean:WAVERLEY_LEVELS.ground})}} as never).plan;
  assert.ok(fb.deckLamps.length>=30,`${fb.deckLamps.length} deck lamps`);
+});
+
+test('S4 wave 7 pass 2: the benches are dark metal (R-wv1-b2), not pale slats',()=>{
+ const c=WAVERLEY_PAINT.bench,l=.2126*(c>>16)+.7152*((c>>8)&255)+.0722*(c&255);assert.ok(l<110,`bench luma ${l.toFixed(0)}`);
+ assert.ok(WAVERLEY_PAINT.screen<0x303030,'the frames\' near-black');
 });

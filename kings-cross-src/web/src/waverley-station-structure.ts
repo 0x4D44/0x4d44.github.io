@@ -142,7 +142,7 @@ export const WAVERLEY_W5_COLOURS={nosing:0x5e5c57} as const;
 /** Wave 4, S2: the capitals' gilt, brighter than WAVERLEY_PAINT.gilt (R-wv1-b, b3: the heads read bright gold in daylight, not bronze). ASSUMED shade. */
 export const WAVERLEY_CAPITAL_GILT=0xf2c34a;
 /** Paint, read off R-wv1-b: white ironwork (R-wv1-b3: the steel reads near white under the glazing), white columns, gilt capitals, dark green pedestals; the furniture's colours likewise. ASSUMED shades. */
-export const WAVERLEY_PAINT={iron:0xe8eae8,column:0xeeece4,gilt:0xc9a032,pedestal:0x24493a,lamp:0xf1f0ea,bench:0x8f969b,sign:0x1f4a96,signFace:0xf4f4f0,screen:0x1b1d20,valance:0xe6dcc0,fascia:0xa9afb4,railing:0x2c5a3f,render:0xd8ccb2,office:0x34465a,officeRoof:0x6d7175,door:0x24493a} as const;
+export const WAVERLEY_PAINT={iron:0xe8eae8,column:0xeeece4,gilt:0xc9a032,pedestal:0x24493a,lamp:0xf1f0ea,bench:0x5b6266,sign:0x1f4a96,signFace:0xf4f4f0,screen:0x1b1d20,valance:0xe6dcc0,fascia:0xa9afb4,railing:0x2c5a3f,render:0xd8ccb2,office:0x34465a,officeRoof:0x6d7175,door:0x24493a} as const;
 
 /** `ghost`: a column the footbridge displaced (WAVERLEY_STRUCTURE.bridgeClear). It is not drawn, but it keeps its place in the run, so the
  *  signs, screens and benches counted along the run (every second or third) stay where they were. */
@@ -722,14 +722,16 @@ function structureBatches(plan:WaverleyStationPlan,detail:boolean):WaverleyStruc
   // The bench runs along the platform (local x along the axis): a seat of slats with gaps, a back of slats leaning 10 degrees, and a cast
   // end frame at each end (front and back legs, a seat rail and the back post).
   const ax=Math.cos(s.rotY),az=-Math.sin(s.rotY),ux=-az,uz=ax,along=s.rotY+Math.PI/2,at=(u:number,v:number):[number,number]=>[s.x+ux*u+ax*v,s.z+uz*u+az*v];
-  const L=S.benchLength,D=S.benchDepth,sl=S.benchSlat;
+  // Wave 7 fit-out pass 2 (fit-out p1 score, S4 item 1: "benches are pale white slats ... b2's benches are dark metal"): slats a dark
+  // silver-grey (WAVERLEY_PAINT.bench 0x8f969b -> 0x5b6266) on near-black cast frames (white steel before). ASSUMED, R-wv1-b2.
+  const L=S.benchLength,D=S.benchDepth,sl=S.benchSlat,frame=C.screen;
   for(let i=0;i<4;i++){const v=-D/2+sl/2+i*(D-sl)/3,[x,z]=at(0,v);fittings.box([x,deck+S.benchSeat,z],[L,.035,sl],{rotY:along,color:C.bench});}
   for(let i=0;i<3;i++){const h=S.benchSeat+.12+i*.13,[x,z]=at(0,-D/2-.02-i*.023);fittings.box([x,deck+h,z],[L,sl,.03],{rotY:along,rotZ:0,color:C.bench});}
   for(const k of [-1,1]){
    const u=k*(L/2-.12);
-   for(const v of [-D/2+.05,D/2-.05]){const [x,z]=at(u,v);fittings.box([x,deck+(S.benchSeat-.02)/2,z],[.05,S.benchSeat-.02,.05],{rotY:along,color:C.iron});}
-   const [x,z]=at(u,0);fittings.box([x,deck+S.benchSeat-.04,z],[.05,.05,D],{rotY:along,color:C.iron});
-   const [bx,bz]=at(u,-D/2-.03);fittings.box([bx,deck+(S.benchSeat+S.benchBack)/2,bz],[.05,S.benchBack-S.benchSeat+.05,.05],{rotY:along,color:C.iron});
+   for(const v of [-D/2+.05,D/2-.05]){const [x,z]=at(u,v);fittings.box([x,deck+(S.benchSeat-.02)/2,z],[.05,S.benchSeat-.02,.05],{rotY:along,color:frame});}
+   const [x,z]=at(u,0);fittings.box([x,deck+S.benchSeat-.04,z],[.05,.05,D],{rotY:along,color:frame});
+   const [bx,bz]=at(u,-D/2-.03);fittings.box([bx,deck+(S.benchSeat+S.benchBack)/2,bz],[.05,S.benchBack-S.benchSeat+.05,.05],{rotY:along,color:frame});
   }
  }
  for(const f of plan.frames){
