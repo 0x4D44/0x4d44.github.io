@@ -40,6 +40,8 @@ test('wave 13 F4: the parapet\'s elevation is one raised panel a bay from the co
  assert.ok(luma(S.lit)>luma(S.panel),'the lit margins brighter than the panel');
  // the skin stands clear of the cornice's face (0.2 m out) by more than the depth the Mound's range can resolve
  assert.ok(S.out-.2>=.05,'0.05 m or more in front of the cornice');
+ // pass 2: over the deck the skin steps back behind the coping's outer edge (0.25 - 0.24 = 0.01 m in), so no lip shows past it from the deck
+ assert.ok(S.upper<=-(.25-.24)+.011&&S.split<=.1,'the parapet part under the coping');
 });
 
 test('wave 13 F4: the abutment is weathered darker, its face toward the end in shade, shrubs at its west foot clear of the tracks',()=>{

@@ -228,7 +228,10 @@ export const WAVERLEY_PARAPET={perBay:2,pilaster:.2,margin:.1,plinth:.2,rail:.08
  *  Mound's 245 m (the wave-10 lesson). The deck-side (inner) faces keep the wave-12 relief for the views on the bridge; the parapet
  *  prisms' outward and bottom faces, hidden behind the skin or on what they stand on, are no longer drawn. ASSUMED sizes and tones,
  *  photo-scaled off R-wv2-b. */
-export const WAVERLEY_PARAPET_SKIN={out:.27,pilaster:.3,rail:.86,base:.14,litMargin:.1,shadeMargin:.16,stone:0xefeadb,panel:0xe6dfcc,lit:0xf6f0e0,shade:0xa99b80} as const;
+/** Pass 2 (the p1 LAND score: from wv-waverley-bridge-east a 2-3 px lip showed past the near coping's far arris, the skin's top 0.28 m
+ *  beyond it): over `split` m above the deck the skin steps back to `upper` m out, just behind the coping's outer edge (0.01 m in), so the
+ *  coping covers it from above; the step's ledge faces up, unseen from the Mound (whose eye is under the deck). */
+export const WAVERLEY_PARAPET_SKIN={split:.05,upper:0,out:.27,pilaster:.3,rail:.86,base:.14,litMargin:.1,shadeMargin:.16,stone:0xefeadb,panel:0xe6dfcc,lit:0xf6f0e0,shade:0xa99b80} as const;
 const SUN=new WeakMap<Batch,Map<number,number>>();
 /** Mark the outward faces (vertices from `from` on, whose normal points along `out`) to take `k` of extra sun (WAVERLEY_BRIDGE.lean). */
 function leanOut(b:Batch,from:number,out:V3,k:number=WAVERLEY_BRIDGE.lean.girder):void{
@@ -332,7 +335,9 @@ function parapets(b:Batch,f:Frame,deck:Deck):void{
 function parapetSkin(b:Batch,f:Frame,deck:Deck,side:number,count:number,step:number):void{
  const S=WAVERLEY_PARAPET_SKIN,W=WAVERLEY_BRIDGE,sign=side?1:-1,out=outwardOf(f,side),lo=-W.cornice,hi=W.parapet-W.coping;
  const at=(s:number,o:number,y:number):V3=>{const [x,z]=f.at(s,side+sign*o/f.width(s));return [x,deck([x,z])+y,z];};
- const quad=(s0:number,s1:number,y0:number,y1:number,c:number)=>{if(s1-s0>1e-3)b.poly([at(s0,S.out,y0),at(s1,S.out,y0),at(s1,S.out,y1),at(s0,S.out,y1)],undefined,{facing:out,color:C(c)});};
+ const face=(s0:number,s1:number,y0:number,y1:number,c:number,o:number)=>{if(s1-s0>1e-3&&y1-y0>1e-4)b.poly([at(s0,o,y0),at(s1,o,y0),at(s1,o,y1),at(s0,o,y1)],undefined,{facing:out,color:C(c)});};
+ // pass 2: below `split` on the cornice's plane, above it stepped back under the coping
+ const quad=(s0:number,s1:number,y0:number,y1:number,c:number)=>{face(s0,s1,y0,Math.min(y1,S.split),c,S.out);face(s0,s1,Math.max(y0,S.split),y1,c,S.upper);};
  // north is s's low end; the end pier (WAVERLEY_BRIDGE_END) cases the first along m
  const shades:[number,number,number,number][]=[],from=b.count,first=WAVERLEY_BRIDGE_END.along;
  for(let i=0;i<=count;i++){const s=i*step;quad(Math.max(first,s-S.pilaster/2),Math.min(f.length,s+S.pilaster/2),lo,hi,S.stone);}
@@ -343,10 +348,8 @@ function parapetSkin(b:Batch,f:Frame,deck:Deck,side:number,count:number,step:num
   quad(a+L,c-D,r-L,r,S.lit);// the top margin, lit
   quad(a+L,c-D,b0+D,r-L,S.panel);// the raised panel
   shades.push([c-D,c,b0,r],[a+L,c-D,b0,b0+D]);// the south and bottom margins, in shade
-  // the skin's top: pass 2 (the p1 LAND score: from wv-waverley-bridge-east a 2-3 px paler lip showed past the coping's far arris,
-  // the skin's stone-toned top 0.07 m under it) carried up as the coping itself, its tone and height, out to the skin's face
-  {const t=W.parapet,p=[at(a-S.pilaster/2,S.out,t),at(c+S.pilaster/2,S.out,t),at(c+S.pilaster/2,-.01,t),at(a-S.pilaster/2,-.01,t)];b.poly(p,undefined,{facing:[0,1,0],color:C(BRIDGE_COLOURS.coping)});
-   quad(a-S.pilaster/2,c+S.pilaster/2,hi,t,BRIDGE_COLOURS.coping);}
+  // the step's ledge, so no gap shows from above
+  {const y=S.split,p=[at(a-S.pilaster/2,S.out,y),at(c+S.pilaster/2,S.out,y),at(c+S.pilaster/2,S.upper,y),at(a-S.pilaster/2,S.upper,y)];b.poly(p,undefined,{facing:[0,1,0],color:C(S.stone)});}
  }
  leanOut(b,from,out,W.lean.stone);
  for(const [s0,s1,y0,y1] of shades)quad(s0,s1,y0,y1,S.shade);
