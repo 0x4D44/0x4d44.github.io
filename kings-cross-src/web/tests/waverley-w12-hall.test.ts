@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {rgb} from '../src/materials.ts';
 import {WAVERLEY_BLOCK_HEIGHT} from '../src/waverley-station-block.ts';
-import {bookingHallBatches,bookingHallFrame,WAVERLEY_HALL,WAVERLEY_HALL_GLASS,WAVERLEY_HALL_PAINT} from '../src/waverley-booking-hall.ts';
+import {BOOKING_HALL_RIB_LIGHT_UV,BOOKING_HALL_RIB_UV,bookingHallBatches,bookingHallDomeY,bookingHallFrame,WAVERLEY_HALL,WAVERLEY_HALL_GLASS,WAVERLEY_HALL_PAINT} from '../src/waverley-booking-hall.ts';
 import {bookingHallRoomNight,WAVERLEY_HALL_NIGHT} from '../src/waverley-night.ts';
 
 const same=(a:ArrayLike<number>,b:ArrayLike<number>)=>[0,1,2].every(i=>Math.abs(a[i]!-b[i]!)<1e-6);
@@ -19,6 +19,22 @@ test('W12 S5: the laylights are amber-yellow, blue lowered and saturation lifted
  WAVERLEY_HALL_GLASS.laylight.forEach((css,i)=>{const [r,g,b]=hex(css),[r0,,b0]=was[i]!;
   assert.ok(r>g&&g>b,`${css} warm`);assert.ok(b<=b0-10,`${css} blue ${b}, wave 11's ${b0}`);assert.ok(b/r<=b0/r0-.05,`${css} more saturated (blue ${(b/r).toFixed(2)} of red)`);});
  assert.ok(lum(WAVERLEY_HALL_GLASS.laylight[0])>=230,'the middle as bright');
+ // Pass 3 (w12 hall p1 cmp score): olive-amber, green close behind red, and blue no lower than p2's 0.5 of red.
+ for(const css of WAVERLEY_HALL_GLASS.laylight){const [r,g,b]=hex(css);assert.ok(g>=.92*r,`${css} olive (green ${(g/r).toFixed(2)} of red)`);assert.ok(b>=.53*r,`${css} blue ${(b/r).toFixed(2)} of red`);}
+});
+
+test('W12 S5 pass 3: each rib runs down to the drum ring and carries a lit spine a third its width, no wider',()=>{
+ const H=WAVERLEY_HALL,{glass}=bookingHallBatches(0,WAVERLEY_BLOCK_HEIGHT),[cx,cz]=bookingHallFrame().centre,rim=H.drumRadius-.2;
+ const pick=(uv:readonly number[])=>{const out:number[][]=[];for(let v=0;v<glass.count;v++)if(glass.uvs[v*2]===uv[0]&&glass.uvs[v*2+1]===uv[1])out.push(Array.from(glass.positions.slice(v*3,v*3+3)));return out;};
+ const ribs=pick(BOOKING_HALL_RIB_UV).filter(p=>Math.hypot(p[0]!-cx,p[2]!-cz)>H.cupolaRadius+H.eyeRing+.01||p[1]!<bookingHallDomeY(H.cupolaRadius+H.eyeRing)-.06);
+ const atRim=ribs.filter(p=>Math.abs(Math.hypot(p[0]!-cx,p[2]!-cz)-rim)<1e-6);
+ assert.equal(atRim.length,16*2,'every rib reaches the rim');
+ for(const p of atRim)assert.ok(p[1]!<=H.height+H.drumHeight+.001,`rib foot at ${p[1]!.toFixed(3)} on the glass's edge`);
+ // From the foot to the next ring (3.1 m) the rib stays under the glass, so none of it is hidden behind the dome.
+ const foot=H.height+H.drumHeight+.0005,next=bookingHallDomeY(3.1)-.05;
+ for(let f=.05;f<1;f+=.05){const r=rim+(3.1-rim)*f;assert.ok(foot+(next-foot)*f<bookingHallDomeY(r),`rib under the glass at r ${r.toFixed(2)}`);}
+ const spine=pick(BOOKING_HALL_RIB_LIGHT_UV);assert.equal(spine.length,16*4*4,'a spine on each run of each rib');
+ assert.ok(lum(WAVERLEY_HALL_GLASS.ribLight)>lum(WAVERLEY_HALL_GLASS.rib)+20&&lum(WAVERLEY_HALL_GLASS.ribLight)<lum(WAVERLEY_HALL_GLASS.lace),'lit, but still iron');
 });
 
 test('W12 S5: the dome\'s 16 ribs are dark against the lace and 0.08 m wide (R-wv1-c)',()=>{
@@ -27,15 +43,20 @@ test('W12 S5: the dome\'s 16 ribs are dark against the lace and 0.08 m wide (R-w
  assert.ok(WAVERLEY_HALL.domeRib>=.075&&WAVERLEY_HALL.domeRib<=.1,`ribs ${WAVERLEY_HALL.domeRib} m wide`);
 });
 
-test('W12 S5: the cornice rosettes are small and carved in the wood, not gilt discs (R-wv1-c2)',()=>{
+test('W12 S5: the cornice rosettes are separate carved oak flowers, petals lit above and shaded below, spaced apart (R-wv1-c2)',()=>{
  const H=WAVERLEY_HALL,[cx,cz]=bookingHallFrame().centre,band=(p:number[])=>p[1]!>H.height&&p[1]!<H.height+H.drumCornice&&Math.abs(Math.hypot(p[0]!-cx,p[2]!-cz)-(H.drumRadius-.127))<.01;
  assert.equal(verts(WAVERLEY_HALL_PAINT.gilt).filter(band).length,0,'no gilt in the rosette band');
- const n=Math.round(Math.PI*2*H.drumRadius/.27),wood=verts(WAVERLEY_HALL_PAINT.capital).filter(band),ys=wood.map(p=>p[1]!);
- assert.equal(wood.length,n*12,'a twelve-sided oak flower for each rosette');
- assert.ok(Math.max(...ys)-Math.min(...ys)<=.125&&Math.max(...ys)-Math.min(...ys)>=.1,`rosettes ${(Math.max(...ys)-Math.min(...ys)).toFixed(3)} m tall`);
- // Its shadow: a dark copy, the same size, dropped under it, behind the flower.
- const shadow=verts(WAVERLEY_HALL_PAINT.flute).filter(p=>band(p)&&Math.abs(Math.hypot(p[0]!-cx,p[2]!-cz)-(H.drumRadius-.124))<1e-6);
- assert.equal(shadow.length,n*12,'a shadow under each');assert.ok(Math.min(...shadow.map(p=>p[1]!))<Math.min(...ys)-.01,'dropped');
+ const n=H.drumPanels*H.rosettesPerPanel,at=(p:number[])=>Math.hypot(p[0]!-cx,p[2]!-cz);
+ const lit=verts(WAVERLEY_HALL_PAINT.frame).filter(p=>band(p)&&Math.abs(at(p)-(H.drumRadius-.127))<1e-6),shade=verts(WAVERLEY_HALL_PAINT.pilaster).filter(p=>band(p)&&Math.abs(at(p)-(H.drumRadius-.127))<1e-6);
+ assert.equal(lit.length+shade.length,n*12*3,'six petals of two halves on each');assert.ok(lit.length>=n*5*3&&shade.length>=n*5*3,`${lit.length} lit, ${shade.length} shaded`);
+ // Lit halves sit higher than shaded ones on average: lit from above.
+ const my=(ps:number[][])=>ps.reduce((a,p)=>a+p[1]!,0)/ps.length;assert.ok(my(lit)>my(shade),'lit above, shaded below');
+ const ys=[...lit,...shade].map(p=>p[1]!);assert.ok(Math.max(...ys)-Math.min(...ys)<=.105,'0.1 m across');
+ // Spacing: centre to centre at least 2.5 rosette diameters (pass 2: 0.27 m apart, 2.25).
+ assert.ok(Math.PI*2*(H.drumRadius-.127)/n>=2.5*2*H.rosette,`${(Math.PI*2*(H.drumRadius-.127)/n).toFixed(2)} m apart`);
+ // Their shadow: a dark copy of the petals, dropped under them, behind.
+ const sh=verts(WAVERLEY_HALL_PAINT.flute).filter(p=>band(p)&&Math.abs(at(p)-(H.drumRadius-.124))<1e-6);
+ assert.equal(sh.length,n*6*4,'a shadow under each petal');
 });
 
 test('W12 S5 night: the ceiling ornament loses 30% of its night light, in the night program only; its band holds only the ornament',()=>{
