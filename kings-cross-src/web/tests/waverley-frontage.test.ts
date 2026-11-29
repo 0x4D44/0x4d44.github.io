@@ -660,12 +660,12 @@ test('wave 5 (F4 from the Mound, R-wv2-b): a pale stone band over a shallower ta
  const ring=ringOf(data.bridges[1].ring),near=(x:number,z:number)=>inRing(x,z,ring)||edgeDist(x,z,ring)<.6;
  const panel=want(BRIDGE_COLOURS.panel),girder=want(W.colour.girder);
  const a=f.at(f.length/2,0),c=f.at(f.length/2,1),across=[c[0]-a[0],c[1]-a[1]].map(v=>v/Math.hypot(c[0]-a[0],c[1]-a[1]));
- // every outward-facing (west or east) girder and parapet-stone face leans up by W.lean: lit as the photo's sunlit elevation, not the noon shade
+ // every outward-facing (west or east) girder and parapet-stone face leans up by W.lean (girder or stone): lit as the photo's sunlit elevation, not the noon shade
  let leaned=0,flat=0;
  for(let i=0;i<p.count;i++){const k=key(i);if((k!==girder&&k!==panel)||!near(p.getX(i),p.getZ(i)))continue;
   const m=f.at(f.length/2,.5),west=(p.getX(i)-m[0])*across[0]+(p.getZ(i)-m[1])*across[1]<0;
   const h=(n.getX(i)*across[0]+n.getZ(i)*across[1])*(west?-1:1);if(edgeDist(p.getX(i),p.getZ(i),ring)>.6||h<.5)continue;
-  if(Math.abs(n.getY(i)-W.lean/Math.hypot(1,W.lean))<.05)leaned++;else flat++;}
+  const lean=k===girder?W.lean.girder:W.lean.stone;if(Math.abs(n.getY(i)-lean/Math.hypot(1,lean))<.02)leaned++;else flat++;}
  assert.ok(leaned>1000&&flat===0,`${leaned} leaned outward faces, ${flat} left upright`);
  // the stone cornice: panel stone down to W.cornice under the deck at the elevation, so the pale band (cornice to coping) is at least 1.4
  // times the tan girder band showing under it (R-wv2-b MEASURED: about 44 px of parapet over 20 px of girder)

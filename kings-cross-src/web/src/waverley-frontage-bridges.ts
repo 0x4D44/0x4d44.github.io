@@ -68,12 +68,14 @@ export const WAVERLEY_BRIDGE={parapet:.95,coping:.07,girder:1.6,flange:.12,soffi
  cornice:.65,
  /** wave 5 (F4): how far the outward faces' normals lean up (n + k*up), so the west elevation under the noon pin reads the photo's sunlit
   * values (R-wv2-b MEASURED: parapet about RGB 165,161,150, girder 145,122,104) and not a shade value (wave 4 cap: about 107,109,114 and 105,99,97) */
- lean:.7,
- colour:{girder:0xd8bb9e,flange:0xc4aa8c,soffit:0x2f2a27}} as const;
-/** Lean the outward faces' normals (vertices from `from` on, whose normal points along `out`) up by WAVERLEY_BRIDGE.lean. */
-function leanOut(b:Batch,from:number,out:V3):void{
+ lean:{girder:.3,stone:.42},
+ colour:{girder:0xd8bb9e,flange:0xc4aa8c,soffit:0x2f2a27,
+  /** wave 5 (R-wv2-b: the panels read as a grid, each sunk face in its frame's shadow): the sunk face a step darker than its frame (ASSUMED) */
+  sunk:0xcdc2aa}} as const;
+/** Lean the outward faces' normals (vertices from `from` on, whose normal points along `out`) up by `k` (WAVERLEY_BRIDGE.lean). */
+function leanOut(b:Batch,from:number,out:V3,k:number=WAVERLEY_BRIDGE.lean.girder):void{
  for(let i=from;i<b.count;i++){const x=b.normals[3*i]!,y=b.normals[3*i+1]!,z=b.normals[3*i+2]!;if(x*out[0]+z*out[2]<.5)continue;
-  const Y=y+WAVERLEY_BRIDGE.lean,l=Math.hypot(x,Y,z);b.normals[3*i]=x/l;b.normals[3*i+1]=Y/l;b.normals[3*i+2]=z/l;}
+  const Y=y+k,l=Math.hypot(x,Y,z);b.normals[3*i]=x/l;b.normals[3*i+1]=Y/l;b.normals[3*i+2]=z/l;}
 }
 /** A bridge's outward horizontal direction on side 0 (west) or 1 (east), at mid-length. */
 const outward=(f:{length:number;at(s:number,t:number):Pt},side:number):V3=>{const a=f.at(f.length/2,0),c=f.at(f.length/2,1);return side?unit([c[0]-a[0],0,c[1]-a[1]]):unit([a[0]-c[0],0,a[1]-c[1]]);};
@@ -132,27 +134,29 @@ function parapets(b:Batch,f:Frame,deck:Deck):void{
   for(let i=0;i<count;i++){
    const s=i*step,s1=s+step;
    run(s,s1,.22,-.05,.22,sunk);// plinth
-   run(s,s1,.12,.22,H-K-.08,sunk);// the sunk panel
+   run(s,s1,.12,.22,H-K-.08,C(WAVERLEY_BRIDGE.colour.sunk));// the sunk panel
    run(s,s1,.17,.22,.34,stone);run(s,s1,.17,H-K-.2,H-K-.08,stone);// its frame, top and bottom
    run(s,s1,.2,H-K-.08,H-K,sunk);// bed moulding
    run(s,s1,.24,H-K,H,cope);// the coping, a thin slab overhanging both faces (wave 4)
   }
   for(let i=0;i<=count;i++)run(i*step-.18,i*step+.18,.21,.22,H-K,stone);// pilasters, up under the coping (wave 4: no notch at the bed moulding)
-  leanOut(b,from,outward(f,side));
+  leanOut(b,from,outward(f,side),WAVERLEY_BRIDGE.lean.stone);
  }
 }
 /** The deck's edge plate girders, 0.06 m proud of each long side: web to WAVERLEY_BRIDGE.girder under the deck, a bottom flange, stiffeners. */
 function fascia(b:Batch,f:Frame,deck:Deck,stiffener:number):void{
- const out0=(side:number)=>outward(f,side);
  const W=WAVERLEY_BRIDGE,web=C(W.colour.girder),flange=C(W.colour.flange),stone=C(BRIDGE_COLOURS.panel);
- for(const side of [0,1]){const from=b.count;for(let s=0;s+.2<f.length;s+=stiffener){
-  const s1=Math.min(f.length,s+stiffener),t=side,a=f.at(s,t),c=f.at(s1,t),m=f.at((s+s1)/2,t),y=deck(m),out:V3=side?dir(f.at(s,0),f.at(s,1)):dir(f.at(s,1),f.at(s,0));
-  const o=(p:Pt,k:number):Pt=>[p[0]+out[0]*k,p[1]+out[2]*k];
-  wallBox(b,o(a,.06),o(c,.06),y-W.girder,y-.02,.05,web,.005);
-  wallBox(b,o(a,.1),o(c,.1),y-W.girder,y-W.girder+W.flange,.1,flange,.005);
-  obox(b,[o(a,.14)[0],y-W.girder/2,o(a,.14)[1]],dir(a,c),[0,1,0],out,[.07,W.girder/2-.02,.05],flange);
-  wallBox(b,o(a,.1),o(c,.1),y-W.cornice,y+.05,.1,stone,.005);// wave 5: the stone cornice over the girder's top
- }leanOut(b,from,out0(side));}
+ for(const side of [0,1])for(const part of ['girder','stone'] as const){const from=b.count;
+  for(let s=0;s+.2<f.length;s+=stiffener){
+   const s1=Math.min(f.length,s+stiffener),t=side,a=f.at(s,t),c=f.at(s1,t),m=f.at((s+s1)/2,t),y=deck(m),out:V3=side?dir(f.at(s,0),f.at(s,1)):dir(f.at(s,1),f.at(s,0));
+   const o=(p:Pt,k:number):Pt=>[p[0]+out[0]*k,p[1]+out[2]*k];
+   if(part==='stone'){wallBox(b,o(a,.1),o(c,.1),y-W.cornice,y+.05,.1,stone,.005);continue;}// wave 5: the stone cornice over the girder's top
+   wallBox(b,o(a,.06),o(c,.06),y-W.girder,y-.02,.05,web,.005);
+   wallBox(b,o(a,.1),o(c,.1),y-W.girder,y-W.girder+W.flange,.1,flange,.005);
+   obox(b,[o(a,.14)[0],y-W.girder/2,o(a,.14)[1]],dir(a,c),[0,1,0],out,[.07,W.girder/2-.02,.05],flange);
+  }
+  leanOut(b,from,outward(f,side),W.lean[part]);
+ }
 }
 /**
  * Under the deck (wave 4): the brick-arch soffit in shadow, a girder on each column line along the bridge, and a cross-head on each support
