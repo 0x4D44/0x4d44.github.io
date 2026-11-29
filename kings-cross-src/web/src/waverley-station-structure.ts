@@ -939,9 +939,10 @@ export const WAVERLEY_W8_IRON_UV={web:2,flange:4,rivet:6,angle:8,span:.98,flange
 export const WAVERLEY_W10_RIVETS={ring:.045,lit:1.6,fade:[.04,.1] as const} as const;
 export const WAVERLEY_W8_BRACE={drop:.62} as const;
 /** Wave 10, S2 item 2: the second, lower brace layer (structureBatches): `split` panels across each slope's braced run, one diagonal each, alternating into diamonds, `drop` m
- *  under the glazing (square to the slope; under the first layer's 0.62 m with a gap that reads as depth), flats `width` m wide. ASSUMED,
+ *  under the glazing (square to the slope; under the first layer's 0.62 m with a gap that reads as depth, and over the ties at 7.6 m
+ *  where the slope is lowest), flats `width` m wide. ASSUMED,
  *  read off R-wv1-b3 (two levels of light criss-cross members under the glazing bars); no published section. */
-export const WAVERLEY_W10_BRACE={split:2,drop:1.05,width:.1} as const;
+export const WAVERLEY_W10_BRACE={split:2,drop:.8,width:.1} as const;
 /** The ironwork's section shading (WAVERLEY_W8_IRON_UV) added to its Lambert program; faces with v under 1 (lamps, trays, the plain
  *  batch) are untouched. */
 export function addIronProfile(material:THREE.MeshLambertMaterial):void{

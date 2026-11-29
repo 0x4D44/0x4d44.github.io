@@ -160,7 +160,9 @@ test('W1 station: every part is counted, and dispose frees the owned materials',
  // Re-pinned in wave 10 (deliberately, same form): main 9ae434f3's station + the hall worker's +6,000 allocation (c2's taller putti and
  // fruit clusters, brass globe galleries, bolder dentils and rosettes, the ornament round the dome; brief wv-r10 brief-hall.md), inside the
  // unchanged +400,000 scene cap.
- assert.ok(s.stats.triangles<363700,`${s.stats.triangles} triangles`);
+ // Re-pinned in wave 10 again (deliberately, same form; both re-pins kept): + the roof worker's +8,000 allocation (a second, lower brace
+ // layer under every slope, R-wv1-b3's two-level criss-cross; brief wv-r10 brief-roof.md), inside the unchanged +400,000 scene cap.
+ assert.ok(s.stats.triangles<371700,`${s.stats.triangles} triangles`);
  // Re-pinned in wave 6 (deliberately, +2): the instanced capitals and the textured roof cladding are a draw each (was 6+24; the scene's
  // 150-draw cap in waverley-scene.test.ts is unchanged). Re-pinned again in wave 6 (deliberately, +1 each): the fit-out's cable trays (landed
  // at the old ceiling's limit) and the booking hall eye's own brighter glass (scorer W6 hall p1: the eye no brighter than the dome).

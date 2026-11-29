@@ -45,7 +45,7 @@ test('W10 S2: a second, lower layer of light braces crosses every braced panel a
  for(let i=0;i<p.length/3;i++){if(Math.floor(uv[i*2+1]!)!==U.angle)continue;const drop=(roofHeight(p[i*3]!)-p[i*3+1]!)*cos;
   if(Math.abs(drop-WAVERLEY_W10_BRACE.drop)<.01)low++;else if(Math.abs(drop-.62)<.01)high++;}
  assert.ok(high>1000&&low>=high,`${low} lower-layer and ${high} upper-layer brace corners`);
- assert.ok(WAVERLEY_W10_BRACE.drop>.62+.3,'a gap between the layers that reads as depth');
+ assert.ok(WAVERLEY_W10_BRACE.drop>=.62+.15,'a gap between the layers that reads as depth');
 });
 
 test('W10 S2: rivet heads read bright (a dark core in a bright ring), on webs as well as undersides, and still fade far off',()=>{
