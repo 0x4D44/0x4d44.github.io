@@ -390,8 +390,8 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
   // and one across every strip every PANE m between the beams (seen from below only: they face down)
   const bar=(sa:number,ta:number,sb:number,tb:number,ya:number,yb:number)=>{const a=row(sa,ta,ya-.03),b=row(sb,tb,yb-.03),d=unit([b[0]-a[0],0,b[2]-a[2]]),w:V3=[-d[2]*.03,0,d[0]*.03];
    // wave 9 (F5 item 2: the bars read near-black lines over the head landing; R-wv1-d2's are pale): shaded as lit through the glass
-   // (normal up), so a thin bar reads its paint's pale grey against the sky, not its unlit underside
-   paint.poly([[a[0]-w[0],a[1],a[2]-w[2]],[a[0]+w[0],a[1],a[2]+w[2]],[b[0]+w[0],b[1],b[2]+w[2]],[b[0]-w[0],b[1],b[2]-w[2]]],undefined,{facing:[0,-1,0],normal:[0,1,0],color:steelOf(i)});};
+   // (normals up; the face still turned down, to the eye below), so a thin bar reads its paint's pale grey, not its unlit underside
+   paint.poly([[a[0]-w[0],a[1],a[2]-w[2]],[a[0]+w[0],a[1],a[2]+w[2]],[b[0]+w[0],b[1],b[2]+w[2]],[b[0]-w[0],b[1],b[2]-w[2]]],undefined,{facing:[0,-1,0],normals:[[0,1,0],[0,1,0],[0,1,0],[0,1,0]],color:steelOf(i)});};
   for(let j=1;j<16;j++)if(j!==8){const t=.02+.96*j/16;bar(s0,t,s1,t,y0+arch(t),y1+arch(t));}// wave 6: a bar down every half strip
   const n=Math.max(1,Math.round((s1-s0)/PANE));
   for(let k=1;k<n;k++){const s=s0+(s1-s0)*k/n,y=y0+(y1-y0)*k/n;for(const [ta,tb] of [[.02,.5],[.5,.98]])bar(s,ta,s,tb,y+arch(ta),y+arch(tb));}// (one bar a plane: the planes are flat)
