@@ -97,10 +97,10 @@ test('Waverley night programs restore the original day materials and KX and Pert
     // re-pinned W6 city pass 2: CITY_HAZE's grade moved past 2 km (from 2000 m, boost 0.75; pass 1's 250 m ghosted the 1 km landmarks, scorer W6 p1), which these programs inline
     // re-pinned W6 city (castle): the walls' program carries waverleyWindowLight's near-window dimming (waverley-night.ts WAVERLEY_NEAR_WINDOW)
     // re-pinned W6 rebase: both changes above land together, so these hashes are the combined programs
-    'bde66e6f97a853c1d729fdef0b8334f940a9b5b684f04c792a7bd1855b1d1bc7',
-    '4cbefc9ea46088496e2d5f19b07226ae4af256c04a0a408dd8bb53fe3425e8a3',
-    '4cbefc9ea46088496e2d5f19b07226ae4af256c04a0a408dd8bb53fe3425e8a3',
-    '4cbefc9ea46088496e2d5f19b07226ae4af256c04a0a408dd8bb53fe3425e8a3',
+    'bb507a38ea847d5e0f04f4eebf28df8ce13471f35733a07c459de77ae24d21f8',
+    '87df558b65554ec28c5d96906b513ae6b3a17b39ef225bc5ca3987f7b3e04036',
+    '87df558b65554ec28c5d96906b513ae6b3a17b39ef225bc5ca3987f7b3e04036',
+    '87df558b65554ec28c5d96906b513ae6b3a17b39ef225bc5ca3987f7b3e04036',
   ]);
   glow.setLevel(1);
   assert.match(shader(materials[0]!).fragmentShader, /balmoral-amber-rooms-begin/);
