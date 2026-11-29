@@ -42,3 +42,28 @@ test('S5 wave 5: the Giant Order pilasters are fluted, with a gilt necking (HES 
  // Four walls of four pilasters each, four flutes to a pilaster.
  assert.ok(n>=4*4*WAVERLEY_HALL.flutes,`${n} flutes`);
 });
+
+test('S5 wave 5 pass 2: the eye\'s top maps the atlas\'s painted oculus by angle, its sides a plain strip, and no upright mullions',async()=>{
+ const {rgb}=await import('../src/materials.ts'),{WAVERLEY_HALL_PAINT}=await import('../src/waverley-booking-hall.ts');
+ const {glass,interior}=bookingHallBatches(0,WAVERLEY_BLOCK_HEIGHT),H=WAVERLEY_HALL,[cx,cz]=bookingHallFrame().centre;
+ let rims=0;
+ for(let v=0;v<glass.count;v++){const u=glass.uvs[v*2]!,t=glass.uvs[v*2+1]!,r=Math.hypot(glass.positions[v*3]!-cx,glass.positions[v*3+2]!-cz);
+  // The eye's glass only: the windows' cell ends at u 0.75 too.
+  if(u<.75-1e-9||r>H.cupolaRadius+1e-6)continue;
+  if(glass.normals[v*3+1]!<-.99){if(r>H.cupolaRadius-1e-6){rims++;assert.ok(Math.abs(Math.hypot((u-.875)/.125,(t-.5)/.25)-1)<1e-6,`rim uv ${u.toFixed(3)},${t.toFixed(3)} on the oculus circle`);}}
+  else assert.ok(t<=.1+1e-9,'the eye\'s upright glass maps the plain strip under the oculus');
+ }
+ assert.ok(rims>=2*32,`${rims} rim vertices`);
+ // Pass 1's upright mullions: rib-coloured faces standing inside the eye.
+ const rib=rgb(WAVERLEY_HALL_PAINT.rib);let upright=0;
+ for(let v=0;v<interior.count;v++){const r=Math.hypot(interior.positions[v*3]!-cx,interior.positions[v*3+2]!-cz);
+  if(r<H.cupolaRadius&&Math.abs(interior.normals[v*3+1]!)<.5&&interior.colors.slice(v*3,v*3+3).every((c,i)=>Math.abs(c-rib[i]!)<1e-6))upright++;}
+ assert.equal(upright,0,'no upright mullions inside the eye');
+});
+
+test('S5 wave 5 pass 2: the ground floor\'s rustication channels are tall and dark enough to read from the platforms',async()=>{
+ const {WAVERLEY_BLOCK_PAINT}=await import('../src/waverley-station-block.ts');
+ const L=(n:number)=>.2126*(n>>16)+.7152*(n>>8&255)+.0722*(n&255);
+ assert.ok(WAVERLEY_BLOCK.rustHeight>=.14,`channels ${WAVERLEY_BLOCK.rustHeight} m`);
+ assert.ok(L(WAVERLEY_BLOCK_PAINT.wall)-L(WAVERLEY_BLOCK_PAINT.channel)>=70,'channels well under the wall\'s tone');
+});

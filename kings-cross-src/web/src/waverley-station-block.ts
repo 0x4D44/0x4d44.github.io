@@ -32,11 +32,11 @@ export const WAVERLEY_BLOCK={
   *  the wall face; a 0.15 m plinth, square balusters 0.12 m every 0.3 m, a 0.12 m coping 0.35 m wide, a pier every 4 balusters' bay.
   *  ASSUMED sizes, scaled from R-wv1-a3. */
  parapetHeight:.85,parapetSetback:.15,parapetBase:.15,baluster:.12,balusterEvery:.3,coping:.12,copingWidth:.35,
- /** Dressings that give the elevation its shadow lines (R-wv1-b3, ASSUMED sizes): rusticated ground floor, a channel every 0.5 m, 0.09 m
-  *  high (wave 4: at 0.05 m it was not legible from any platform view); a sill under every window (0.3 m wider, 0.12 m high, 0.15 m proud); a hood cornice over the ground and first floor windows (0.5 m
+ /** Dressings that give the elevation its shadow lines (R-wv1-b3, ASSUMED sizes): rusticated ground floor, a channel every 0.5 m, 0.14 m
+  *  high (wave 4: at 0.05 m, and wave 5 at 0.09 m, it was not legible from any frozen view); a sill under every window (0.3 m wider, 0.12 m high, 0.15 m proud); a hood cornice over the ground and first floor windows (0.5 m
   *  wider, 0.18 m high, 0.22 m proud); a frieze 0.4 m deep under the cornice, 0.06 m proud, with modillions (0.16 x 0.24 m, 0.26 m proud)
   *  three a bay. */
- rustEvery:.5,rustHeight:.09,sill:[.3,.12,.15] as const,hood:[.5,.18,.22] as const,frieze:.4,friezeDepth:.06,modillion:[.16,.24,.26] as const,modillionsPerBay:3,
+ rustEvery:.5,rustHeight:.14,sill:[.3,.12,.15] as const,hood:[.5,.18,.22] as const,frieze:.4,friezeDepth:.06,modillion:[.16,.24,.26] as const,modillionsPerBay:3,
  /** Entrances (R-wv1-b3: deep dark doorways under an entablature): the opening 1.8 x 3.2 m, dark, 0.1 m proud of the plinth; an
   *  entablature 0.6 m wider, 0.4 m high, 0.35 m proud over it (ASSUMED). */
  doorWidth:1.8,doorTop:3.2,doorHood:[.6,.4,.35] as const,
@@ -55,7 +55,7 @@ export const WAVERLEY_BLOCK={
  *  block's material divides out the stone texture's own average (waverley-station.ts), so the texture adds only its coursing. ASSUMED shades. */
 /** The block's wall height over its base: the three storeys (ASSUMED heights, HES count). */
 export const WAVERLEY_BLOCK_HEIGHT=WAVERLEY_BLOCK.storeys.reduce((a,b)=>a+b,0);
-export const WAVERLEY_BLOCK_PAINT={wall:0xc9bb98,plinth:0x8f846f,dressing:0xd8ccad,channel:0x8a7c62,doorway:0x241e19,
+export const WAVERLEY_BLOCK_PAINT={wall:0xc9bb98,plinth:0x8f846f,dressing:0xd8ccad,channel:0x6e6250,doorway:0x241e19,
  /** The roof (vertex colour, its material white): a3's even dark slate, paler lead on the deck and the rolls. ASSUMED shades. */
  slate:0x4e5257,lead:0x6b6f70,roll:0x9a9d9b} as const;
 export interface WaverleyBlockBatches {stone:Batch;windows:Batch;top:Batch}
