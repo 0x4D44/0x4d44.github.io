@@ -84,7 +84,10 @@ const WAVERLEY_RIDGE_GRATING:[number,number,Rgb][]=Array.from({length:8},(_,i):[
  *  close ribbing at native size from wv-roof-from-north-bridge (0.3 m apart is ~3 px on the nearest solid slope; the cassettes' bars are 0.6 m). They take no sheen (only the cassettes do), so
  *  they stay matte beside the glazing's sheen and glints. ASSUMED tones and pitch, read off R-wv1-a. */
 // Pass 3 (w7 roof p2 score: still not clearly paler than the cassettes): the sheet 0.5 -> 0.62, the seams 0.74/0.5 (within 0.15 of it).
-export const WAVERLEY_STATION_SOLID={tone:grey(.62),seams:{pitch:.3,width:.08,light:.74,dark:.5}} as const;
+// Wave 8 (station baseline 8b85c035, S1 item 2: "the solid slopes are blank near-white (209 sRGB); wv1-a's are matte mid-grey with tight
+// standing seams"): the sheet 0.62 -> 0.28 (aimed at ~140 sRGB there, under the glazing's new silver, WAVERLEY_ROOF_SILVER), and the seams
+// 0.38 / 0.17 about it, so each rib shows a lit and a shaded edge at native size and the slope averages to the sheet's tone at distance.
+export const WAVERLEY_STATION_SOLID={tone:grey(.28),seams:{pitch:.3,width:.08,light:.38,dark:.17}} as const;
 export const WAVERLEY_STATION_ROOF_LOOK:RidgeRoofLook={ridgeStrips:[[0,.12,WAVERLEY_ROOF_TONES.ridge],...WAVERLEY_RIDGE_GRATING],solidSlopes:[84,60,48],seams:{...WAVERLEY_ROOF_SEAMS,...WAVERLEY_STATION_SOLID.seams},solidTone:WAVERLEY_STATION_SOLID.tone};
 export const WAVERLEY_ROOF_RAILS={inset:.1,height:1.1,post:9,bar:.05,rib:1.2,ribWidth:.06,ribOut:.03,ribBottom:7.9} as const;
 /** Wave 5, S1 (w4 roof score, "what blocks 9" item 5): the roof's access gantries (R-wv1-a: a railed walkway climbing over the ridges in
@@ -323,6 +326,15 @@ export const WAVERLEY_ROOF_SHEEN={color:0xa8a8a8,base:.06,gain:.25,grey:.8,fresn
 // ASSUMED values, set against wv-north-bridge-west, where N.H peaks near 0.998 (above): there the core adds ~0.6 x the sun to the halo's ~0.4
 // and is gone by 0.994, the inner part of the halo.
 export const WAVERLEY_ROOF_GLARE={power:400,gain:.9,core:900,coreGain:3} as const;
+/** Wave 8, S1 item 1 (station baseline 8b85c035: "the glazed slopes are flat mid-grey (~130 sRGB, x 570-1280, y 480-600); wv1-a shows
+ *  bright cassettes"): the laminated glass's silvering in the sun. From the frozen wv-roof-from-north-bridge camera at the capture's
+ *  midsummer noon the mirror lobe (WAVERLEY_ROOF_GLARE) cannot reach the eye: N.H is ~0.77 on every visible slope, so a broader specular
+ *  lobe would lift the slopes flat and lift the near roof of wv-north-bridge-west (N.H ~0.99) far more. Instead the sun-facing slopes
+ *  take a sheen pow(N.L, `power`) x `gain` x the sun, so the east-facing slopes S1 sees (N.L ~0.88) gain ~0.47 x gain and the
+ *  west-facing slopes of wv-north-bridge-west (N.L ~0.64) ~0.07 x gain; times (`near` + `far` x (1 - N.V)^2), so it grows toward the
+ *  far rows, seen at a glance (a gradient up the view, as R-wv1-a's sheen grows toward its sun). ASSUMED values, aimed at ~155-170 sRGB
+ *  on S1's glazed slopes. */
+export const WAVERLEY_ROOF_SILVER={power:6,gain:.12,near:.55,far:1.4} as const;
 /** Wave 6, S1 item 3 (station baseline f3cf4cb2, listed since d3cade4a: R-wv1-a's bright stripes along the cassettes, where the model is
  *  flat grey; the glare lobe above never reaches the S1 view). The cassettes' transoms, the bars across each slope along the ridges (every
  *  `spacing` m up it: the texture's bar at u 0 and its secondary at u 0.5), are rounded aluminium caps `width` m wide. A round bar along
@@ -339,7 +351,7 @@ const WAVERLEY_TRANSOM_TILE=WAVERLEY_STATION_TEXTURES.cassettes.tile[0];
 export const WAVERLEY_ROOF_TRANSOM_GLINT={width:.05,spacing:1.2,power:6,gain:.6,cap:.18,nearFade:[.008,.04],nearFloor:.3} as const;
 /** Add the sky sheen to the top cassettes' Lambert program, after the lights (and the roof shade) are summed. */
 export function addRoofSheen(material:THREE.MeshLambertMaterial):void{
- const before=material.onBeforeCompile,key=material.customProgramCacheKey(),S=WAVERLEY_ROOF_SHEEN,G=WAVERLEY_ROOF_GLARE,T=WAVERLEY_ROOF_TRANSOM_GLINT;
+ const before=material.onBeforeCompile,key=material.customProgramCacheKey(),S=WAVERLEY_ROOF_SHEEN,G=WAVERLEY_ROOF_GLARE,T=WAVERLEY_ROOF_TRANSOM_GLINT,V=WAVERLEY_ROOF_SILVER;
  material.onBeforeCompile=(shader,renderer)=>{
   before.call(material,shader,renderer);
   shader.fragmentShader=shader.fragmentShader.replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
@@ -364,6 +376,11 @@ export function addRoofSheen(material:THREE.MeshLambertMaterial):void{
   float glareCos = max(dot(normalize(normal),glareHalf),0.0);
   float glare = pow(glareCos,${G.power.toFixed(1)})*${G.gain.toFixed(3)}+pow(glareCos,${G.core.toFixed(1)})*${G.coreGain.toFixed(3)};
   reflectedLight.indirectDiffuse += directionalLights[0].color*glare*(WAVERLEY_SHEEN_DAY);
+  // wave 8: the sun's silvering on the sun-facing slopes (WAVERLEY_ROOF_SILVER).
+  float silverNL = max(dot(normalize(normal),directionalLights[0].direction),0.0);
+  float silverGlance = 1.0-clamp(dot(normalize(normal),normalize(vViewPosition)),0.0,1.0);
+  float silver = pow(silverNL,${V.power.toFixed(1)})*${V.gain.toFixed(3)}*(${V.near.toFixed(3)}+${V.far.toFixed(3)}*silverGlance*silverGlance);
+  reflectedLight.indirectDiffuse += directionalLights[0].color*silver*(WAVERLEY_SHEEN_DAY);
 }
 #endif
 // waverley-roof-sheen-end
@@ -400,15 +417,19 @@ export function addRoofSheen(material:THREE.MeshLambertMaterial):void{
  *  far rows average to a slightly paler strip, not speckle. No geometry. ASSUMED spacing, width and tone (R-wv1-a; no published section). */
 // Pass 2 (w7 roof p1 score, item 3: at 1.2 m the bars read as segmented flat panels, not grating): a bar every 0.4 m, narrower and brighter,
 // ~3-4 px apart on the nearer rows, so the strip reads as a close grating; the far rows average to a strip ~1.6x its tone.
-export const WAVERLEY_ROOF_GRATE={below:.115,spacing:.4,width:.07,gain:4.5} as const;
+// Wave 8 (station baseline 8b85c035, S1 item 3: "the valley strips are coarse dashed blocks; wv1-a shows a fine grating with longitudinal
+// seams"): the cross-bars half as far apart and half as wide (the same share of the strip, so the same mean tone), about a pixel on the
+// nearer rows, and longitudinal seams along the strip (world x every `seam` m, `seamWidth` wide, `seamGain` x its tone), so the strip
+// reads as a fine grating run along the ridge, not as dashes across it. ASSUMED, read off R-wv1-a.
+export const WAVERLEY_ROOF_GRATE={below:.115,spacing:.2,width:.035,gain:4.5,seam:.3,seamWidth:.03,seamGain:2.5} as const;
 /** Add the grating's cross-bars (WAVERLEY_ROOF_GRATE) to the roof strips' vertex-coloured Lambert program. */
 export function addStripGrating(material:THREE.MeshLambertMaterial):void{
  const before=material.onBeforeCompile,key=material.customProgramCacheKey(),G=WAVERLEY_ROOF_GRATE;
  material.onBeforeCompile=(shader,renderer)=>{
   before.call(material,shader,renderer);
-  shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying float vRoofGrateZ;')
-   .replace('#include <project_vertex>','#include <project_vertex>\nvRoofGrateZ = (modelMatrix*vec4(transformed,1.0)).z;');
-  shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying float vRoofGrateZ;')
+  shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying float vRoofGrateZ;\nvarying float vRoofGrateX;')
+   .replace('#include <project_vertex>','#include <project_vertex>\nvRoofGrateZ = (modelMatrix*vec4(transformed,1.0)).z;\nvRoofGrateX = (modelMatrix*vec4(transformed,1.0)).x;');
+  shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying float vRoofGrateZ;\nvarying float vRoofGrateX;')
    .replace('#include <color_fragment>',`#include <color_fragment>
 // waverley-roof-grate-begin
 #ifdef USE_COLOR
@@ -420,6 +441,14 @@ if (dot(vColor.rgb,vec3(1.0/3.0)) < ${G.below.toFixed(3)}) {
   float grateZ = grateU+0.5*grateW;
   float grateCover = clamp(((floor(grateZ)*grateB+min(fract(grateZ),grateB))-(floor(grateA)*grateB+min(fract(grateA),grateB)))/grateW,0.0,1.0);
   diffuseColor.rgb *= 1.0+${(G.gain-1).toFixed(3)}*grateCover;
+  // wave 8: the longitudinal seams (world x), filtered the same way
+  float seamU = vRoofGrateX/${G.seam.toFixed(3)};
+  float seamW = max(fwidth(seamU),1e-4);
+  float seamB = ${(G.seamWidth/G.seam).toFixed(4)};
+  float seamA = seamU-0.5*seamW;
+  float seamZ = seamU+0.5*seamW;
+  float seamCover = clamp(((floor(seamZ)*seamB+min(fract(seamZ),seamB))-(floor(seamA)*seamB+min(fract(seamA),seamB)))/seamW,0.0,1.0);
+  diffuseColor.rgb *= 1.0+${(G.seamGain-1).toFixed(3)}*seamCover;
 }
 #endif
 // waverley-roof-grate-end`);

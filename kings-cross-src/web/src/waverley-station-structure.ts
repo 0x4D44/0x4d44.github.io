@@ -382,23 +382,28 @@ const sub3=(a:V3,b:V3):V3=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]];
 const cross3=(a:V3,b:V3):V3=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 const norm3=(a:V3):V3=>{const l=Math.hypot(...a)||1;return [a[0]/l,a[1]/l,a[2]/l];};
 /** A bar from a to b, w wide and h deep, its ends left open (they always butt into a chord or a column). */
-function bar(batch:Batch,a:V3,b:V3,w:number,h:number,color:Rgb,skip:readonly ('up'|'down')[]=[]):void{
+function bar(batch:Batch,a:V3,b:V3,w:number,h:number,color:Rgb,skip:readonly ('up'|'down')[]=[],kind:'I'|'rivet'|'flat'='I'):void{
  const d=norm3(sub3(b,a));let side=cross3([0,1,0],d);if(Math.hypot(...side)<1e-6)side=[1,0,0];side=norm3(side);const up=cross3(d,side);
  const at=(e:V3,sx:number,sy:number):V3=>[e[0]+side[0]*sx*w/2+up[0]*sy*h/2,e[1]+side[1]*sx*w/2+up[1]*sy*h/2,e[2]+side[2]*sx*w/2+up[2]*sy*h/2];
  const neg=(v:V3):V3=>[-v[0],-v[1],-v[2]];
- for(const [s0,t0,s1,t1,n]of [[1,-1,1,1,side],[-1,-1,-1,1,neg(side)],[-1,1,1,1,up],[-1,-1,1,-1,neg(up)]] as [number,number,number,number,V3][])
-  if(!(t0===1&&t1===1&&skip.includes('up'))&&!(t0===-1&&t1===-1&&skip.includes('down')))batch.poly([at(a,s0,t0),at(b,s0,t0),at(b,s1,t1),at(a,s1,t1)],undefined,{facing:n,color:s0===s1&&batch===shaded?[color[0]*WAVERLEY_W7_MEMBERS.side,color[1]*WAVERLEY_W7_MEMBERS.side,color[2]*WAVERLEY_W7_MEMBERS.side]:color});
+ // Wave 8 (WAVERLEY_W8_IRON_UV): with `detail`, each face says what part of the section it is, for the ironwork's profile shading.
+ const L=Math.hypot(...sub3(b,a)),U=WAVERLEY_W8_IRON_UV,uvOn=shaded!==null&&batch.textured&&kind!=='flat';
+ for(const [s0,t0,s1,t1,n]of [[1,-1,1,1,side],[-1,-1,-1,1,neg(side)],[-1,1,1,1,up],[-1,-1,1,-1,neg(up)]] as [number,number,number,number,V3][]){
+  if(t0===1&&t1===1&&skip.includes('up')||t0===-1&&t1===-1&&skip.includes('down'))continue;
+  const web=s0===s1,cls=web?U.web:kind==='rivet'&&t0===-1?U.rivet:U.flange,v=(p:number):number=>cls+U.span*(p+1)/2,[p0,p1]=web?[t0,t1]:[s0,s1];
+  batch.poly([at(a,s0,t0),at(b,s0,t0),at(b,s1,t1),at(a,s1,t1)],uvOn?[[0,v(p0)],[L,v(p0)],[L,v(p1)],[0,v(p1)]]:undefined,{facing:n,color:web&&batch===shaded?[color[0]*WAVERLEY_W7_MEMBERS.side,color[1]*WAVERLEY_W7_MEMBERS.side,color[2]*WAVERLEY_W7_MEMBERS.side]:color});
+ }
 }
 /** A Warren lattice girder from a to b (plan), its top at `top`: two chords and diagonals at 45 degrees. */
 export function latticeGirder(batch:Batch,a:Pt,b:Pt,top:number,depth:number,color:Rgb):void{
  const S=WAVERLEY_STRUCTURE,len=Math.hypot(b[0]-a[0],b[1]-a[1]);if(len<.5)return;
  const yt=top-S.chordDepth/2,yb=top-depth+S.chordDepth/2,p=(s:number,y:number):V3=>[a[0]+(b[0]-a[0])*s,y,a[1]+(b[1]-a[1])*s];
- bar(batch,p(0,yt),p(1,yt),S.chordWidth,S.chordDepth,color);bar(batch,p(0,yb),p(1,yb),S.chordWidth,S.chordDepth,color);
+ bar(batch,p(0,yt),p(1,yt),S.chordWidth,S.chordDepth,color,[],'rivet');bar(batch,p(0,yb),p(1,yb),S.chordWidth,S.chordDepth,color,[],'rivet');
  // Square panels, each crossed by both diagonals, a vertical at every panel point (the doubled lattice of R-wv1-b3). The verticals sit
  // between the chords; the diagonals run chord face to chord face.
  const n=Math.max(1,Math.round(len/(depth-S.chordDepth))),yi=yt-S.chordDepth/2,yo=yb+S.chordDepth/2;
  // The flats are thin plates: their two broad faces only (their 0.08 m edges are left out, which halves the lattice's triangles).
- for(let i=0;i<n;i++){const s0=i/n,s1=(i+1)/n;bar(batch,p(s0,yo),p(s1,yi),S.latticeWidth,S.latticeDepth,color,['up','down']);bar(batch,p(s0,yi),p(s1,yo),S.latticeWidth*.8,S.latticeDepth,color,['up','down']);}
+ for(let i=0;i<n;i++){const s0=i/n,s1=(i+1)/n;bar(batch,p(s0,yo),p(s1,yi),S.latticeWidth,S.latticeDepth,color,['up','down'],'flat');bar(batch,p(s0,yi),p(s1,yo),S.latticeWidth*.8,S.latticeDepth,color,['up','down'],'flat');}
  // (The second set is narrower, so where the two cross no faces share a plane.)
  const rotY=Math.atan2(-(b[1]-a[1]),b[0]-a[0]);
  for(let i=1;i<n;i++){const c=p(i/n,(yi+yo)/2);batch.box(c,[S.latticeDepth,yi-yo,S.latticeWidth*.9],{rotY,color,skip:['+y','-y','+x','-x']});}
@@ -577,8 +582,8 @@ export function waverleyStructureBatches(plan:WaverleyStationPlan,{detail=false}
 }
 function structureBatches(plan:WaverleyStationPlan,detail:boolean):WaverleyStructureBatches{
  const S=WAVERLEY_STRUCTURE,C=Object.fromEntries(Object.entries(WAVERLEY_PAINT).map(([k,v])=>[k,rgb(v)])) as Record<keyof typeof WAVERLEY_PAINT,Rgb>;
- const capitalAt:V3[]=[],cladding=new Batch(),gableCladding=new Batch(),ironwork=new Batch({colored:true,uv:false});if(detail)shaded=ironwork;
- const secondary=new Batch({colored:true,uv:false}),fittings=new Batch({colored:true,uv:false}),edges=new Batch({colored:true,uv:false}),faces=new Batch(),tactile=new Batch(),lip=new Batch({colored:true,uv:false}),ramps=new Batch();
+ const capitalAt:V3[]=[],cladding=new Batch(),gableCladding=new Batch(),ironwork=new Batch({colored:true,uv:detail});if(detail)shaded=ironwork;
+ const secondary=new Batch({colored:true,uv:detail}),fittings=new Batch({colored:true,uv:false}),edges=new Batch({colored:true,uv:false}),faces=new Batch(),tactile=new Batch(),lip=new Batch({colored:true,uv:false}),ramps=new Batch();
  const deck=WAVERLEY_LEVELS.platform,underGirder=S.platformGirderTop-S.platformGirderDepth;
  for(const [x,z0,z1]of plan.gutters)latticeGirder(ironwork,[x,z0],[x,z1],S.gutterGirderTop,S.gutterGirderDepth,C.iron);
  for(const [a,b]of [...plan.spans,...plan.bridged])latticeGirder(ironwork,a,b,S.platformGirderTop,S.platformGirderDepth,C.iron);
@@ -607,7 +612,7 @@ function structureBatches(plan:WaverleyStationPlan,detail:boolean):WaverleyStruc
  const pairs=new Set(plan.purlins.map(([x0,,z])=>`${Math.round(x0*1000)}:${Math.round(z*1000)}`));
  for(const [x0,x1,z]of plan.purlins){
   const xm=(x0+x1)/2,cos=Math.cos(Math.atan2(WAVERLEY_ROOF_PROFILE.rise,WAVERLEY_ROOF_PROFILE.pitch/2)),drop=(S.rafterGap+S.rafterDepth/2)/cos,at=(x:number):V3=>[x,roofHeight(x)-drop,z];
-  bar(ironwork,at(x0),at(xm),S.rafterWidth,S.rafterDepth,C.iron,['up']);bar(ironwork,at(xm),at(x1),S.rafterWidth,S.rafterDepth,C.iron,['up']);
+  bar(ironwork,at(x0),at(xm),S.rafterWidth,S.rafterDepth,C.iron,['up'],'rivet');bar(ironwork,at(xm),at(x1),S.rafterWidth,S.rafterDepth,C.iron,['up'],'rivet');
   // S2 secondary steel (R-wv1-b3): the tie across the bay (its top hidden) and the king post up to the ridge rafters, solid bars.
   const yt=S.gutterGirderTop-S.tieDrop-S.tieDepth/2,yk=roofHeight(xm)-(S.rafterGap+S.rafterDepth)/cos;
   if(detail||Math.round(z/S.purlinSpacing)%S.trussEvery===0){bar(secondary,[x0,yt,z],[x1,yt,z],S.tieWidth,S.tieDepth,C.iron,['up']);bar(secondary,[xm,yt+S.tieDepth/2,z],[xm,yk,z],S.postWidth,S.postWidth,C.iron);}
@@ -626,11 +631,14 @@ function structureBatches(plan:WaverleyStationPlan,detail:boolean):WaverleyStruc
     // Wave 5: a diagonal brace in each slope's plane from this pair to the next, low purlin to high, leaning the other way on alternate
     // pairs (a Warren zig-zag down the bay, R-wv1-b3's braced grid). A flat bar on the rafters' underside, seen from below only.
     // Wave 7 pass 4: both diagonals in every panel, wider (WAVERLEY_W7_MEMBERS.brace), a criss-cross layer as R-wv1-b3's upper half.
-    const span=WAVERLEY_ROOF_PROFILE.pitch-S.chordWidth,db=(S.rafterGap+S.rafterDepth)/cos+.01,h=WAVERLEY_W7_MEMBERS.brace/2;
+    // Wave 8 (station baseline 8b85c035, S2 item 2: "the diagonals read as lines on the glass"): the braces hang WAVERLEY_W8_BRACE.drop
+    // under the glazing, below the purlins (their undersides 0.49 m down), so from the platforms they are a separate layer under the
+    // mesh with depth between, and each carries the angle-section shading (WAVERLEY_W8_IRON_UV.angle: a lit leg edge, a shadowed face).
+    const span=WAVERLEY_ROOF_PROFILE.pitch-S.chordWidth,db=WAVERLEY_W8_BRACE.drop/cos,h=WAVERLEY_W7_MEMBERS.brace/2,A=WAVERLEY_W8_IRON_UV;
     for(const flip of [false,true])for(const [f0,f1]of [[S.plateLow,.5-S.purlinStep],[1-S.plateLow,.5+S.purlinStep]]){
      const xa=x0+span*f0,xb=x0+span*f1,[za,zb]=flip?[z+S.purlinSpacing,z]:[z,z+S.purlinSpacing],l=Math.hypot(xb-xa,zb-za),nx=-(zb-za)/l*h,nz=(xb-xa)/l*h;
      const at=(x:number,zz:number):V3=>[x,roofHeight(x)-db,zz];
-     secondary.poly([at(xa+nx,za+nz),at(xb+nx,zb+nz),at(xb-nx,zb-nz),at(xa-nx,za-nz)],undefined,{facing:[0,-1,0],color:C.iron});
+     secondary.poly([at(xa+nx,za+nz),at(xb+nx,zb+nz),at(xb-nx,zb-nz),at(xa-nx,za-nz)],[[0,A.angle],[l,A.angle],[l,A.angle+A.span],[0,A.angle+A.span]],{facing:[0,-1,0],color:C.iron});
     }
    }
   }
@@ -821,6 +829,60 @@ export const WAVERLEY_W7_IRON_GLOW=0x555553;
  *  rafters cross both ways in every panel (were one Warren diagonal), `brace` m wide. S3 a/b (R-wv1-b2): the coper a light grey concrete
  *  (`coper`; the nosing's pale top keeps the arris line at its front), and b2's dark guidance strip `guide` m in from the edge, `guideColor`.
  *  ASSUMED, read off R-wv1-b2 and R-wv1-b3. */
+/** Wave 8, S2 item 1 (station baseline 8b85c035: "every member is a smooth square stick; b3 shows I- and channel sections with a lit flange
+ *  and a shadowed web, plus rivet lines on the bottom chords"): with `detail` each face of a roof member carries in its UV which part of
+ *  the section it is (v's whole part: `web` a side face, `flange` an underside or top, `rivet` a riveted underside, `angle` a brace;
+ *  its fraction, scaled by `span`, runs across the face; u is metres along the member), and the ironwork's shader (addIronProfile) shades
+ *  by it: no geometry. A side face is an I-section's web: a lit bottom-flange edge (`flangeBottom` of the face's depth), the web at
+ *  `webTone`, a shadow band `shadowBand` deep under the top flange at `shadowTone` x the web, and the top flange's edge (`flangeTop`) at
+ *  `topTone`. A riveted underside (chords and rafters) has two rows of rivet heads `rivetRows` across it, `rivetPitch` m apart along it,
+ *  `rivetRadius` m (on an assumed `rivetWidth` m flange), `rivetTone` x the paint, faded out where a pixel spans more than `rivetFade` m so
+ *  far members do not speckle. A brace (an angle) has its lit leg along one edge (`legEdge` of its width) and its face at `legFace`.
+ *  ASSUMED proportions and tones, read off R-wv1-b3 (no published section). */
+export const WAVERLEY_W8_IRON_UV={web:2,flange:4,rivet:6,angle:8,span:.98,flangeBottom:.16,flangeTop:.12,shadowBand:.16,webTone:.66,shadowTone:.72,topTone:.9,
+ rivetRows:[.25,.75] as const,rivetPitch:.15,rivetRadius:.022,rivetWidth:.3,rivetTone:.55,rivetFade:[.02,.05] as const,legEdge:.24,legFace:.74} as const;
+/** Wave 8, S2 item 2: the braces' depth under the glazing, measured square to the slope (m): under the purlins' 0.49 m undersides with a
+ *  hand's gap. ASSUMED, R-wv1-b3 (the criss-cross hangs below the glazing bars as its own layer). */
+export const WAVERLEY_W8_BRACE={drop:.62} as const;
+/** The ironwork's section shading (WAVERLEY_W8_IRON_UV) added to its Lambert program; faces with v under 1 (lamps, trays, the plain
+ *  batch) are untouched. */
+export function addIronProfile(material:THREE.MeshLambertMaterial):void{
+ const before=material.onBeforeCompile,key=material.customProgramCacheKey(),U=WAVERLEY_W8_IRON_UV,f=(x:number)=>x.toFixed(4);
+ material.onBeforeCompile=(shader,renderer)=>{
+  before.call(material,shader,renderer);
+  shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vIronUv;')
+   .replace('#include <begin_vertex>','#include <begin_vertex>\nvIronUv = uv;');
+  shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 vIronUv;')
+   .replace('#include <color_fragment>',`#include <color_fragment>
+// waverley-iron-profile-begin
+if (vIronUv.y > 1.5) {
+  float ironCls = floor(vIronUv.y);
+  float ironF = fract(vIronUv.y)/${f(U.span)};
+  float ironW = max(fwidth(ironF),1e-4);
+  float ironK = 1.0;
+  if (ironCls < ${f(U.web+.5)}) {
+    float ironBot = 1.0-smoothstep(${f(U.flangeBottom)}-ironW,${f(U.flangeBottom)}+ironW,ironF);
+    float ironTop = smoothstep(${f(1-U.flangeTop)}-ironW,${f(1-U.flangeTop)}+ironW,ironF);
+    float ironShadow = smoothstep(${f(1-U.flangeTop-U.shadowBand)}-ironW,${f(1-U.flangeTop-U.shadowBand)}+ironW,ironF)*(1.0-ironTop);
+    ironK = mix(mix(${f(U.webTone)},1.0,ironBot),${f(U.topTone)},ironTop)*(1.0-${f(1-U.shadowTone)}*ironShadow);
+  } else if (ironCls > ${f(U.rivet-.5)} && ironCls < ${f(U.rivet+.5)}) {
+    float rivetAlong = vIronUv.x/${f(U.rivetPitch)};
+    float rivetPx = fwidth(vIronUv.x);
+    float rivetD = (abs(fract(rivetAlong)-0.5)*${f(U.rivetPitch)});
+    float rivetAcross = min(abs(ironF-${f(U.rivetRows[0])}),abs(ironF-${f(U.rivetRows[1])}))*${f(U.rivetWidth)};
+    float rivetR = length(vec2(rivetD,rivetAcross));
+    float rivetDot = 1.0-smoothstep(${f(U.rivetRadius)}-rivetPx,${f(U.rivetRadius)}+rivetPx,rivetR);
+    ironK = 1.0-${f(1-U.rivetTone)}*rivetDot*(1.0-smoothstep(${f(U.rivetFade[0])},${f(U.rivetFade[1])},rivetPx));
+  } else if (ironCls > ${f(U.angle-.5)}) {
+    float legLit = 1.0-smoothstep(${f(U.legEdge)}-ironW,${f(U.legEdge)}+ironW,ironF);
+    ironK = mix(${f(U.legFace)},1.0,legLit);
+  }
+  diffuseColor.rgb *= ironK;
+}
+// waverley-iron-profile-end`);
+ };
+ material.customProgramCacheKey=()=>key+'-waverley-iron-profile';
+}
 export const WAVERLEY_W7_MEMBERS={side:.8,brace:.14,coper:0xbebdb7,guide:[1.3,1.45] as const,guideColor:0x6d6e6b} as const;
 let shaded:Batch|null=null;// the `detail` ironwork batch while it is built: its bars' sides take WAVERLEY_W7_MEMBERS.side (the secondary steel stays all white iron)
 /** ... and at night that glow (light down through the glazing) falls back to paintMaterial's 0x2a2c2e: about the linear ratio of the two (.23-.34 by channel)

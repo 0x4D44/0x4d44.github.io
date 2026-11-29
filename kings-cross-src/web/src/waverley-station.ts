@@ -11,7 +11,7 @@ import {stationTexture,WAVERLEY_STATION_TEXTURES,WAVERLEY_W7_GLAZING} from './wa
 import {addRoofSheen,addStripGrating,convexHull,gableWallBatches,ridgeRoofBatches,roofFurnitureBatch,WAVERLEY_GLAZING_MILK,WAVERLEY_ROOF_PROFILE,WAVERLEY_ROOF_SHEEN,WAVERLEY_STATION_ROOF_LOOK} from './waverley-roof.ts';
 import frontage from './data/waverley-frontage.json' with {type:'json'};
 import {WAVERLEY_LEVELS,fillSurface,meshAdder} from './waverley-mesh.ts';
-import {deckFootprints,paintMaterial,WAVERLEY_W7_IRON_GLOW,waverleyCapital,waverleyFitClear,waverleyOpenPlatformLamps,waverleyRailPieces,waverleyStationPlan,waverleyStructureBatches,WAVERLEY_STRUCTURE} from './waverley-station-structure.ts';
+import {addIronProfile,deckFootprints,paintMaterial,WAVERLEY_W7_IRON_GLOW,waverleyCapital,waverleyFitClear,waverleyOpenPlatformLamps,waverleyRailPieces,waverleyStationPlan,waverleyStructureBatches,WAVERLEY_STRUCTURE} from './waverley-station-structure.ts';
 import {boardMaterial,cageMaterial,catenaryLines,globeMaterial,lightClusterPools,trayMaterial,waverleyFurnitureBatches,waverleyFurniturePlan} from './waverley-furniture.ts';
 import {lightOpenPlatformPaving} from './station-lamps.ts';
 import {centralBlockBatches,concourseUnitBatches,shopfrontPools,WAVERLEY_BLOCK_HEIGHT,WAVERLEY_CENTRAL_BLOCK_ID,WAVERLEY_CONCOURSE_UNIT_IDS} from './waverley-station-block.ts';
@@ -197,7 +197,7 @@ export function buildWaverleyStation(data:Pick<WaverleyData,'platforms'|'roofs'|
  add(roofGroup,roofStrips,strips,'waverley-roof-strips');add(roofGroup,roofRails,strips,'waverley-roof-rails');
  // Wave 7 (S2 item 1): the girders' and rafters' side faces, out of the sun, rendered near-black bars across the glass; a warmer, stronger
  // glow (WAVERLEY_W7_IRON_GLOW) keeps them pale steel from the platforms.
- {const iron=own(paintMaterial(material('whiteSteel')));iron.emissive.setHex(WAVERLEY_W7_IRON_GLOW);add(roofGroup,structure.ironwork,iron,'waverley-roof-ironwork');}
+ {const iron=own(paintMaterial(material('whiteSteel')));iron.emissive.setHex(WAVERLEY_W7_IRON_GLOW);addIronProfile(iron);add(roofGroup,structure.ironwork,iron,'waverley-roof-ironwork');} // wave 8: section shading (waverley-station-structure.ts)
  // Wave 6: the gable and flank cladding, ribbed aluminium (waverley-station-textures.ts `cladding`), with the paint's glow from the glazing.
  {const ribs=stationTexture('cladding');add(roofGroup,structure.cladding,own(new THREE.MeshLambertMaterial({color:ribs?0xffffff:0xa9afb4,map:ribs,emissive:0x2a2c2e})),'waverley-roof-cladding');}
  // Wave 7 fix (p3 score, defect 2): the pale gable infills along the ruled gable edge on their own map; the other screens stay grey ribbed.

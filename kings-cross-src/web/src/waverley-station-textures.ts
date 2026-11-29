@@ -55,6 +55,11 @@ export const WAVERLEY_W7_GLAZING={pane:.95,bar:1.108,lattice:1.08,barWidth:.05,t
  *  `spring` m above the wall's foot level (world y; the ground is -0.2), round heads, an arch ring `ring` m wide, and the strip between
  *  them carried to `top`; the stone (sRGB, before light) a shade paler than wave 6's 176,168,152. ASSUMED, read off R-wv1-b2. */
 export const WAVERLEY_W7_ARCADE={span:2.2,sill:.6,spring:5.2,ring:.28,top:7.2,stone:[214,202,178] as const,ringTone:'#d3c9b2',recessShade:[70,58,44,.32] as const} as const;
+/** Wave 8, S1 item 4 (the gable-edge arcade, R-wv1-a2: a long run of small moulded bays): a pilaster `pilaster` m wide between bays, a
+ *  sill course at `sill` m, the springing course and the sill course `course` m deep, the archivolt's outer ring `ring` m out from the
+ *  opening and `ringWidth` m wide (the inner ring 0.45 / 0.6 of that), a keystone `key` [w, h] m, and dentils every `dentil` m in the
+ *  cornice. ASSUMED sizes, read off R-wv1-a2 (form only). */
+export const WAVERLEY_W8_ARCADE={pilaster:.36,sill:4.1,course:.14,ring:.16,ringWidth:.14,key:[.22,.32] as const,dentil:.25} as const;
 export const WAVERLEY_W7_PAVING={flagSpread:2,joint:10,blister:['#ada27f','#c0b693','#837a5d'] as const,bed:.03,coperShadow:.21} as const;
 type Ctx=CanvasRenderingContext2D;
 const PAINT:Record<StationTextureName,(g:Ctx,w:number,h:number)=>void>={
@@ -145,12 +150,27 @@ const PAINT:Record<StationTextureName,(g:Ctx,w:number,h:number)=>void>={
   band(3.75,3.95,'#cbbfa6');
   // The blind arch: a recess 2.1 m wide (bay centre at 1.5 m), jambs to 6.3 m, a round head, its top and left in shadow (sun from the south-east).
   const cx=X(1.5),rx=X(1.05),ry=Y(6.3)-Y(7.35);
+  // Wave 8 (station baseline 8b85c035, S1 item 4: "the wall arches are uniform buff with no springing course or mouldings; a2 shows a long
+  // run of small moulded bays"; WAVERLEY_W8_ARCADE): a pilaster between bays with a capital at the springing, a sill course under the
+  // arches, the springing (impost) course carried across the bay, a moulded archivolt of two rings with a keystone, and a dentil cornice.
+  const A8=WAVERLEY_W8_ARCADE,lit='rgba(255,247,228,0.55)',dark='rgba(52,44,32,0.55)';
+  // the pilaster, half at each tile edge, so one stands between every two arches; its shaded flank toward the sun's far side
+  for(const x0 of [0,w]){const half=X(A8.pilaster/2);g.fillStyle='#c6baa0';g.fillRect(x0-half,Y(7.6),2*half,Y(A8.sill)-Y(7.6));g.fillStyle=dark;g.fillRect(x0+half-2,Y(7.6),2,Y(A8.sill)-Y(7.6));g.fillStyle=lit;g.fillRect(x0-half,Y(7.6),2,Y(A8.sill)-Y(7.6));}
   g.beginPath();g.moveTo(cx-rx,Y(4.1));g.lineTo(cx-rx,Y(6.3));g.ellipse(cx,Y(6.3),rx,ry,0,Math.PI,0);g.lineTo(cx+rx,Y(4.1));g.closePath();
-  g.fillStyle='#8e826a';g.fill();
-  g.save();g.clip();g.fillStyle='rgba(50,42,30,0.35)';g.fillRect(cx-rx,Y(7.4),2*rx,ry*.9);g.fillRect(cx-rx,Y(7.4),X(.18),Y(4.1)-Y(7.4));g.restore();
-  g.strokeStyle='#d6cbb2';g.lineWidth=3;g.beginPath();g.ellipse(cx,Y(6.3),rx+2,ry+2,0,Math.PI,0);g.stroke();
-  g.fillStyle='#d2c7ae';g.fillRect(cx-rx-3,Y(4.1),2*rx+6,3);
-  band(7.6,7.85,'#cdc1a7');band(7.85,8.05,'#ddd3bc');
+  g.fillStyle='#7f735c';g.fill();
+  g.save();g.clip();g.fillStyle='rgba(50,42,30,0.40)';g.fillRect(cx-rx,Y(7.4),2*rx,ry*.9);g.fillRect(cx-rx,Y(7.4),X(.22),Y(4.1)-Y(7.4));g.restore();
+  // the archivolt: an outer and an inner ring, each a lit band over a shadow line, and the keystone
+  for(const [grow,width,tone]of [[A8.ring,X(A8.ringWidth),'#d9cfb7'],[A8.ring*.45,X(A8.ringWidth*.6),'#cfc4aa']] as const){
+   g.strokeStyle=tone;g.lineWidth=width;g.beginPath();g.ellipse(cx,Y(6.3),rx+X(grow),ry+X(grow),0,Math.PI,0);g.stroke();
+   g.strokeStyle=dark;g.lineWidth=1.5;g.beginPath();g.ellipse(cx,Y(6.3),rx+X(grow)-width/2,ry+X(grow)-width/2,0,Math.PI,0);g.stroke();}
+  {const kw=X(A8.key[0]),kh=X(A8.key[1]),ky=Y(6.3)-ry-X(A8.ring);g.fillStyle='#ddd3bb';g.fillRect(cx-kw/2,ky-kh/2,kw,kh);g.fillStyle=dark;g.fillRect(cx+kw/2-2,ky-kh/2,2,kh);g.fillRect(cx-kw/2,ky+kh/2-2,kw,2);}
+  // the springing course across the bay at the arch's springing (broken by the opening), and the sill course under the arches
+  for(const [v,d]of [[6.3,A8.course],[A8.sill,A8.course]] as const){g.fillStyle='#d4c9ae';for(const [x0,x1]of v===6.3?[[0,cx-rx],[cx+rx,w]]:[[0,w]])g.fillRect(x0,Y(v),x1-x0,X(d));
+   g.fillStyle=lit;g.fillRect(0,Y(v),w,2);g.fillStyle=dark;g.fillRect(0,Y(v)+X(d),w,3);}
+  // the cornice: a band, a row of dentils with shadowed gaps, and the coping
+  band(7.6,7.85,'#cdc1a7');
+  {const n=Math.round(3/A8.dentil),dw=w/n,top=Y(7.82),hgt=Y(7.66)-Y(7.82);for(let i=0;i<n;i++){g.fillStyle='#ddd2b9';g.fillRect(i*dw+1,top,dw*.55,hgt);g.fillStyle=dark;g.fillRect(i*dw+1+dw*.55,top,dw*.45-1,hgt);}}
+  band(7.85,8.05,'#ddd3bc');g.fillStyle=dark;g.fillRect(0,Y(7.85),w,3);
  },
  coursing(g,w,h){
   // Wave 6 (S3, the station baseline: "uniform dark brick" where R-wv1-b shows a weathered stone face): v = 0 (the canvas's bottom row,
