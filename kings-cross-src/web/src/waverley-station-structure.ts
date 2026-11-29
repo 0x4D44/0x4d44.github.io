@@ -120,11 +120,10 @@ export const WAVERLEY_STRUCTURE={
  plateLeg:.8,plateLow:.1,voluteRadius:.06,voluteAt:.4,voluteDrop:.08,bossHalf:.09,bossOut:.012,faceSet:.14,
  /** Wave 5, S2 (`detail`; ASSUMED, read off R-wv1-b3, whose bays are a close two-way mesh, members about a metre apart each way): a lighter
   *  infill rafter (infillWidth x infillDepth, its top infillGap under the glass, so it rests on the purlins) halfway between each two
-  *  neighbouring rafter pairs; purlins at every purlinStep of the bay's span, gutter to ridge, in place of wave 4's four lines; and a
-  *  gutter trough (troughWidth wide, just proud of the girder's top chord, troughDepth deep, its top troughTop) over every gutter girder,
-  *  in a mid grey, so each furrow reads from below as a continuous gutter line (the wave-5 scorer: R-wv1-b, b3 show the gutter lines
-  *  pale from below; a wider near-black trough read as planks). */
- infillWidth:.08,infillDepth:.25,infillGap:.08,purlinStep:.075,troughWidth:.34,troughDepth:.2,troughTop:7.94,
+  *  neighbouring rafter pairs; purlins at every purlinStep of the bay's span, gutter to ridge, in place of wave 4's four lines. (No
+  *  gutter trough: R-wv1-b, b3 show the gutter lines pale from below, and any trough soffit, facing down out of the sun, rendered
+  *  near-black in wv-roof-underside, the wave-5 scorer's pass 1; the girders' white chords carry the gutter lines.) */
+ infillWidth:.08,infillDepth:.25,infillGap:.08,purlinStep:.075,
  /** Wave 5, S3 (`detail`): a ramp off each platform end where the running lines carry on past it (R-wv2-b from the Mound; R-wv1-b: the
   *  platform runs down to track level at its end), falling 1 in rampGrade from the deck to the ground (ASSUMED at the Railway Group
   *  Standard's steepest platform-end ramp; no Waverley drawing). A ramp is built only where a running line passes within rampRails of
@@ -133,10 +132,9 @@ export const WAVERLEY_STRUCTURE={
   *  down to rampMin wide. ASSUMED. The braces of the S2 grid (waverleyStructureBatches) are braceWidth flats. ASSUMED, R-wv1-b3. */
  braceWidth:.1,rampGrade:8,rampRails:4.5,rampTrack:1.45,rampMin:.8,
 } as const;
-/** Wave 5, S2/S3 colours (ASSUMED shades): the gutter trough's mid grey (R-wv1-b, b3: pale from below, a shade under the white steel);
- *  the coper's weathered nosing, well darker than its top so it reads at platform eye as a dark band under the pale coper (the scorers,
+/** Wave 5, S3 colour (ASSUMED shade): the coper's weathered nosing, well darker than its top so it reads at platform eye as a dark band under the pale coper (the scorers,
  *  R-wv1-b). */
-export const WAVERLEY_W5_COLOURS={trough:0x9ea2a6,nosing:0x5e5c57} as const;
+export const WAVERLEY_W5_COLOURS={nosing:0x5e5c57} as const;
 /** Wave 4, S2: the capitals' gilt, brighter than WAVERLEY_PAINT.gilt (R-wv1-b, b3: the heads read bright gold in daylight, not bronze). ASSUMED shade. */
 export const WAVERLEY_CAPITAL_GILT=0xf2c34a;
 /** Paint, read off R-wv1-b: white ironwork (R-wv1-b3: the steel reads near white under the glazing), white columns, gilt capitals, dark green pedestals; the furniture's colours likewise. ASSUMED shades. */
@@ -559,12 +557,6 @@ export function waverleyStructureBatches(plan:WaverleyStationPlan,{detail=false}
    }
   }
  }
- // Wave 5: the grey gutter trough capping each gutter girder's top chord (its top hidden under the roof's gutter band): its soffit and
- // ends only, as its long sides, in shadow, read as a dark plank beside the white chord (the wave-5 scorer, pass 1).
- // At a bridge the trough stops troughWidth further short than the girder, so its corners stay clear of the slanting deck.
- const byBridge=(x:number,z:number):number=>plan.cutouts.some(c=>inRing([x,z],c)||edgeDistance([x,z],c)<2)?S.troughWidth:0;
- if(detail)for(const [x,g0,g1]of plan.gutters){const z0=g0+byBridge(x,g0),z1=g1-byBridge(x,g1);
-  if(z1-z0>1)secondary.box([x,S.troughTop-S.troughDepth/2,(z0+z1)/2],[S.troughWidth,S.troughDepth,z1-z0],{color:rgb(WAVERLEY_W5_COLOURS.trough),skip:['+y','+x','-x']});}
  // A purlin along each slope at its middle, under the rafters, one bar over each unbroken run of rafters (every purlinSpacing in z).
  {
   const cos=Math.cos(Math.atan2(WAVERLEY_ROOF_PROFILE.rise,WAVERLEY_ROOF_PROFILE.pitch/2)),drop=(S.rafterGap+S.rafterDepth+S.purlinDepth/2)/cos;

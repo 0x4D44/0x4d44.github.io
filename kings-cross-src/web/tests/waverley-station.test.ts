@@ -451,7 +451,7 @@ test('W4 S3: the platform wall stands back under a deep coper, closed at its end
  let low=0;for(let i=0;i<fp.count;i++)if(Math.abs(fp.getY(i)-(WAVERLEY_LEVELS.platform-S.coperNose))<1e-6)low++;assert.ok(low>edges.length*4,'the station draws the set-back wall');
 });
 
-test('W5 S2: an infill rafter between every two neighbouring pairs, purlins about a metre apart up each slope, braces in each slope, a grey trough capping every gutter girder (R-wv1-b3)',()=>{
+test('W5 S2: an infill rafter between every two neighbouring pairs, purlins about a metre apart up each slope, braces in each slope, no dark gutter trough (R-wv1-b3)',()=>{
  const S=WAVERLEY_STRUCTURE,P=WAVERLEY_ROOF_PROFILE,{secondary}=waverleyStructureBatches(plan,{detail:true}),pos=secondary.positions,col=secondary.colors;
  const key=(x:number,z:number)=>`${Math.round(x*1000)}:${Math.round(z*1000)}`,pairs=new Set(plan.purlins.map(([x0,,z])=>key(x0,z)));
  const infill=plan.purlins.filter(([x0,,z])=>pairs.has(key(x0,z+S.purlinSpacing)));assert.ok(infill.length>plan.purlins.length*.7,`${infill.length} infill rafters`);
@@ -465,15 +465,8 @@ test('W5 S2: an infill rafter between every two neighbouring pairs, purlins abou
  const centres=[...Array(20).keys()].map(k=>S.plateLow+k*S.purlinStep).filter(f=>f<.5-S.purlinStep/2);
  assert.ok(centres.length>=5&&S.purlinStep*span<=.9,`${centres.length} purlins a slope, ${(S.purlinStep*span).toFixed(2)} m apart`);
  for(const f of centres)for(const g of [f,1-f])assert.ok([-1,0,1].some(d=>lines.has(Math.round((span*g-S.purlinWidth/2)*100)+d)),`a purlin at ${g.toFixed(3)} of the bay`);
- // The trough: mid grey (the wave-5 scorer: a near-black trough read as planks; R-wv1-b, b3 show pale gutter lines from below), no wider
- // than the girder's top chord and a hand, its underside below the chord's top, its top under the gutter.
- const grey=new THREE.Color(WAVERLEY_W5_COLOURS.trough),[gx]=plan.gutters[0];let trough=0;
- for(let i=0;i<pos.length;i+=3)if(Math.abs(col[i]-grey.r)<1e-6&&Math.abs(col[i+1]-grey.g)<1e-6&&Math.abs(col[i+2]-grey.b)<1e-6){
-  trough++;assert.ok(pos[i+1]<P.gutter&&pos[i+1]>=S.gutterGirderTop-S.troughDepth-.02,'the trough sits on the girder, under the gutter');}
- assert.ok(trough>=plan.gutters.length*.9*12,`${trough} trough corners for ${plan.gutters.length} gutter girders`);
- const luma=grey.clone().convertLinearToSRGB(),l=luma.r*.299+luma.g*.587+luma.b*.114;assert.ok(l>.5&&l<.75,`the trough reads mid grey from below (sRGB luma ${l.toFixed(2)})`);
- assert.ok(S.troughWidth<=S.chordWidth+.06,'no wider than the chord');
- assert.ok(pos.some((v,i)=>i%3===0&&Math.abs(v-(gx+S.troughWidth/2))<1e-6),'as wide as troughWidth');
+ // No trough (the wave-5 scorer: downward soffits read near-black under the glass): nothing in the secondary steel darker than the iron.
+ const iron=new THREE.Color(0xe8eae8);for(let i=0;i<col.length;i+=3)assert.ok(Math.abs(col[i]-iron.r)<1e-6&&Math.abs(col[i+2]-iron.b)<1e-6,'all white iron');
  // Braces: two diagonal flats (one quad each, facing down) a pair with a neighbour, so about four triangles each.
  const plainInfill=waverleyStructureBatches({...plan,purlins:[]},{detail:true}).secondary.triangles;
  assert.ok(secondary.triangles-plainInfill>=infill.length*(12+4)+plan.purlins.length*20,'infill rafters and braces on top of the trusses');
