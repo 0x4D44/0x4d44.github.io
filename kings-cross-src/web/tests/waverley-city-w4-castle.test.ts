@@ -77,7 +77,9 @@ test('a curtain drops to a parapet where a Castle building stands behind it, so 
  // fronting its middle only: it ramps from parapet to full rise, never steeper than the walk cut, and is not cut there
  {const b=new Batch();castleWalls(b,[{curtain:true,line:[[0,0],[90,0]]}],cliff,undefined,([x,z])=>z<-5&&x>30&&x<60);
   const P=b.positions,at=(x0:number)=>{let t=-Infinity;for(let i=0;i<P.length;i+=3)if(Math.abs(P[i]-x0)<1.6)t=Math.max(t,P[i+1]);return t;};
-  assert.ok(at(45)<CASTLE_FRONT.rise+.5&&at(5)>CASTLE_WALL.curtain-.5,`parapet ${at(45).toFixed(2)} m mid-run, full ${at(5).toFixed(2)} m at the end`);
+  // re-pinned wave 7 pass 3 (same tolerance): with the 18 m curtain the ramp up from the parapet (CASTLE_FRONT.ramp) has not reached the
+  // full rise 25 m from the fronted stretch, so the end is held to what the ramp reaches there, capped at the curtain
+  assert.ok(at(45)<CASTLE_FRONT.rise+.5&&at(5)>Math.min(CASTLE_WALL.curtain,CASTLE_FRONT.rise+CASTLE_FRONT.ramp*25)-.5,`parapet ${at(45).toFixed(2)} m mid-run, full ${at(5).toFixed(2)} m at the end`);
   for(let x=1;x<89;x+=3)assert.ok(at(x)>0,`wall drawn at x ${x}`);}
  // re-pinned wave 7: the city baseline asked for taller curtains before the ranges (C1 1st gap, R-wv3-a); 5.5 m still leaves the
  // barracks' two upper storeys and roof over it at the frozen view (checked in the wave 7 capture)

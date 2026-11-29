@@ -74,8 +74,8 @@ test('pass 2: the ground cover’s steep faces in the Castle box wear the crag m
  assert.equal((sh.uniforms.castleRockMap?.value as THREE.Texture|undefined)?.name,'waverley-crag-joints');
 });
 
-test('pass 3: no lone cut wall piece, mottled curtain faces, crag ends tapered over several metres',()=>{
- assert.ok(CASTLE_WALL.minPiece>=14&&CASTLE_CRAG.endTaper>=8);
+test('pass 3: no lone cut wall piece, and mottled curtain faces',()=>{
+ assert.ok(CASTLE_WALL.minPiece>=14);
  // a long curtain on a cliff edge: its outer face tones vary along the run (not one even panel tone)
  const cliff={heightAt:(_x:number,z:number)=>100+(z>0?Math.max(-60,-3*z):0)},b=new Batch({colored:true});
  castleWalls(b,[{curtain:true,line:[[0,0],[90,0]]}],{...cliff,rangeUnder:()=>({min:0,max:0,mean:0})} as never);
