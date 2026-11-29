@@ -15,12 +15,14 @@ test.after(()=>scene.dispose());
 /** The program text a material compiles to: its onBeforeCompile over three's own shader for its type. */
 const compiled=(m:THREE.Material,lib:keyof typeof THREE.ShaderLib)=>{const sh={vertexShader:THREE.ShaderLib[lib].vertexShader,fragmentShader:THREE.ShaderLib[lib].fragmentShader,uniforms:{}} as unknown as THREE.WebGLProgramParametersWithUniforms;m.onBeforeCompile(sh,{} as THREE.WebGLRenderer);return sh;};
 
-test('W4 C3: the Waverley crowns are broken up per fragment, clumped tones, a darker underside and a ragged outline; Perth\'s are not touched',()=>{
+test('W4 C3: the Waverley crowns are broken up per fragment, clumped tones and a darker underside (no outline cut); Perth\'s are not touched',()=>{
  for(const name of ['waverley-tree-crowns','waverley-wood-crowns']){
   const m=(scene.parts.buildings.getObjectByName(name) as THREE.InstancedMesh).material as THREE.MeshLambertMaterial;
   assert.ok(m.customProgramCacheKey().includes(LEAF_BREAKUP_KEY),name);
   const sh=compiled(m,'lambert');
-  assert.match(sh.fragmentShader,/leafNoise\( vLeafW/);assert.match(sh.fragmentShader,/discard;/);assert.match(sh.vertexShader,/instanceMatrix \* leafW/);
+  assert.match(sh.fragmentShader,/leafNoise\( vLeafW/);
+  // pass 3: the outline cut is removed (lead: it left a floating chevron and a coverage dot grid in the panorama), so no fragment is discarded
+  assert.doesNotMatch(sh.fragmentShader,/discard;/);assert.match(sh.vertexShader,/instanceMatrix \* leafW/);
  }
  // the copper beech no longer a red that pulls the eye (panorama x 935-1095): red at most 1.25 of green
  const copper=LEAF_PALETTE.find(e=>e.rgb[0]>e.rgb[1])!;assert.ok(copper.rgb[0]/copper.rgb[1]<=1.25,`copper ${copper.rgb}`);
@@ -83,11 +85,13 @@ test('W4 C6: the Salisbury Crags\' west face, outside the rough park outline, is
  assert.ok(face>=6,`${face} crag vertices on the west face`);
 });
 
-test('W4 pass 2: the crowns\' cut is soft and on their upper part only (no slivers under them), and a far crown is veiled at most LEAF_BREAKUP.fogCap in clear air, not graded',()=>{
+test('W4 pass 2-3: the crowns have no outline cut or coverage write (pass 3), and a far crown is veiled at most LEAF_BREAKUP.fogCap in clear air, not graded',()=>{
  for(const name of ['waverley-tree-crowns','waverley-wood-crowns']){
   const m=(scene.parts.buildings.getObjectByName(name) as THREE.InstancedMesh).material as THREE.MeshLambertMaterial,sh=compiled(m,'lambert');
-  assert.ok(m.alphaToCoverage,`${name}: the cut's edge written to coverage`);
-  assert.match(sh.fragmentShader,/smoothstep\( -0\.150, 0\.350, vLeafUp \)/,'no cut below the crown\'s middle');assert.match(sh.fragmentShader,/diffuseColor\.a \*= smoothstep/);
+  // pass 3: the outline cut is gone (lead: its soft edge still left a floating chevron and a coverage dot grid), so the crowns write
+  // no coverage and no alpha; the underside shade and the haze cap below are unchanged
+  assert.ok(!m.alphaToCoverage,`${name}: no coverage write`);assert.doesNotMatch(sh.fragmentShader,/diffuseColor\.a \*=/);
+  assert.match(sh.fragmentShader,/smoothstep\( -0\.9, 0\.6, vLeafUp \)/,'the darker underside');
   const v=sh.vertexShader.slice(sh.vertexShader.indexOf('#include <fog_vertex>'));assert.match(v,/vFogDepth = min\( vFogDepth/);assert.doesNotMatch(v,/cityHazeGrade/);
  }
  const t=fogCapT(LEAF_BREAKUP.fogCap);assert.ok(Math.abs(t*t*(3-2*t)-LEAF_BREAKUP.fogCap)<1e-6);
