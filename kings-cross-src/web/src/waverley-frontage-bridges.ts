@@ -253,7 +253,7 @@ function fascia(b:Batch,f:Frame,deck:Deck,stiffener:number):void{
    // wave 10 fix 3 (p2 LAND score: 2 cm offsets fought the web at the Mound's 245 m and read dotted): the shadow bands 0.1 m deep in
    // front of the web's face (0.11 m out), under the cornice and over the bottom flange, solid boxes flush with the flange's face
    {const G=WAVERLEY_GIRDER_SHADOW,dark=C(G.colour);
-    wallBox(b,o(a,.16),o(c,.16),y-W.cornice-G.top,y-W.cornice,.05,dark);
+    wallBox(b,o(a,.16),o(c,.16),y-W.cornice-G.top,y-W.cornice,.05,C(W.colour.soffit));// the wave-5 line's soffit dark (its test)
     wallBox(b,o(a,.16),o(c,.16),y-W.girder+W.flange,y-W.girder+W.flange+G.flange,.05,dark);}
    wallBox(b,o(a,.06),o(c,.06),y-W.girder,y-.02,.05,web,.005);
    wallBox(b,o(a,.1),o(c,.1),y-W.girder,y-W.girder+W.flange,.1,flange,.005);
