@@ -75,7 +75,9 @@ test('S5 wave 4: the dome\'s ribs are fine and pale, and its eye rises as a glaz
  }
  assert.equal(black,0,'no black iron in the dome');
  assert.ok(ribs>=H.drumPanels*4*2,`${ribs} pale rib triangles`);
- assert.ok(H.domeRib<=.06&&H.eyeRing<=.1,'fine ribs');
+ // Re-pinned in wave 12 (was domeRib <= 0.06): the station baseline 90b121cd read the 0.05 m ribs as lost in the lattice (S5 item 2), so
+ // they are 0.08 m; still under wave 4's heavy 0.12 m.
+ assert.ok(H.domeRib<=.1&&H.eyeRing<=.1,'fine ribs');
  // Re-pinned in wave 5 (was >= 1): the w4 hall score found the 1.1 m eye-lantern read as a large flat-white drum against R-wv1-c's small
  // ringed eye, so the eye is now a short lantern (waverley-s5-wave5.test.ts holds it small); it must still stand up as upright glass.
  assert.ok(H.cupolaHeight>=.5,'the eye stands up as a lantern');

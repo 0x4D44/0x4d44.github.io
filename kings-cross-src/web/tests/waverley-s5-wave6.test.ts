@@ -25,8 +25,12 @@ test('S5 wave 6: the dome\'s ironwork is pale and fine, darkest at the rim, and 
  const GL=WAVERLEY_HALL_GLASS;
  // Pass 2 (w6 hall p1 score): the outer lace a mid-grey that reads against the glass (pass 1's pale lace was too faint), not black.
  assert.ok(lum(GL.lace)>=75&&lum(GL.lace)<=120,`outer lace ${GL.lace} (lum ${lum(GL.lace).toFixed(0)}) is a mid-grey`);
- assert.ok(lum(GL.rib)>lum(GL.lace)+50&&lum(GL.laceEye)>lum(GL.rib)&&lum(GL.eyeIron)>lum(GL.laceEye),'ribs, inner bars and the eye\'s irons pale');
- assert.ok(lum(GL.eyeRim)>lum(GL.lace)+20&&lum(GL.eyeRim)<lum(GL.rib)-20,'a mid-tone ring round the eye');
+ // Re-pinned in wave 12 (was: the ribs pale, lum over the lace's + 50, and the eye's ring 20 under the ribs): the station baseline
+ // 90b121cd read the pale ribs as "thin white lines lost in the lattice" where R-wv1-c shows about 16 clear dark ribs (S5 item 2), so
+ // the ribs are now darker than the lace by 30 or more (waverley-w12-hall.test.ts); the inner bars and the eye's irons stay pale, and the
+ // eye's mid-tone ring sits 20 under the inner bars instead of the ribs.
+ assert.ok(lum(GL.rib)<lum(GL.lace)-30&&lum(GL.eyeIron)>lum(GL.laceEye),'dark ribs; the inner bars and the eye\'s irons pale');
+ assert.ok(lum(GL.eyeRim)>lum(GL.lace)+20&&lum(GL.eyeRim)<lum(GL.laceEye)-20,'a mid-tone ring round the eye');
  assert.ok(lum(GL.drum)>=lum(GL.domeEye)&&lum(GL.eye[1])>=lum(GL.domeEye),'the eye\'s glass at least as bright as the dome round it');
  // In the dome strip and the eye's cell (canvas x < 512 or >= 1536), no dark stroke and nothing wider than 10 px.
  const calls=await atlasCalls(),dome=calls.filter(c=>c.f==='stroke'&&typeof c.style.strokeStyle==='string');

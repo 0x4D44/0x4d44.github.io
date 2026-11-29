@@ -40,8 +40,13 @@ export const WAVERLEY_HALL={
  drumRadius:4,drumHeight:1.75,drumPanels:16,domeRise:1.6,drumCornice:.25,cupolaRadius:.65,cupolaHeight:.6,segments:32,
  /** The dome's cast-iron meridians 0.05 m wide and the ring round the eye 0.08 m: fine and pale against the glass, as R-wv1-c (wave 4:
   *  0.12 m black ribs read heavy). The eye's own glazing (a ring of radial panes round a fine lace) is painted in the atlas; wave 5
-  *  pass 1's upright mullions read as thick bars over a plain white disc (w5 hall p1 score). ASSUMED sizes. */
- domeRib:.05,eyeRing:.1,
+  *  pass 1's upright mullions read as thick bars over a plain white disc (w5 hall p1 score). ASSUMED sizes.
+ *  Wave 12 (station baseline 90b121cd, S5 item 2: "the radial ribs are thin pale lines lost in the lattice; wv1-c shows about 16 clear,
+ *  dark radial ribs from the lantern to the drum"): the ribs 0.08 m wide (about 5 px at the hall camera; c's ribs are about 1% of the
+ *  dome's width, MEASURED in memory) and painted dark (WAVERLEY_HALL_GLASS.rib). ASSUMED width. */
+ domeRib:.08,eyeRing:.1,
+ /** Wave 12: the radius of each carved rosette on the drum's lower cornice (0.12 m across; c2's are small against the dentils). ASSUMED. */
+ rosette:.06,
  /** The frieze's relief shading (wave 7): the darker gilt copy under each figure part, dropped this far left and down, in the panel's
   *  units (`f` across, `o` up wave 5's frieze): about 2.5 cm and 4 cm, a pixel or two at the hall camera (ASSUMED). */
  relief:[.016,.028] as const,
@@ -427,8 +432,11 @@ export function bookingHallBatches(base:number,roof:number):BookingHallBatches{
   face(interior,[Q(Rd-.03-M.console[1],a-wc,yb+.02),Q(Rd-.03-M.console[1],a+wc,yb+.02),Q(Rd-.03-M.console[1],a+wc,y0-.02),Q(Rd-.03-M.console[1],a-wc,y0-.02)],toAxis(a),C.capital);}
  for(let k=0,NR=H.ringSegments;k<NR;k++){const a=k/NR*Math.PI*2,b=(k+1)/NR*Math.PI*2,fil=(r:number,y0:number,y1:number):void=>face(interior,[Q(r,a,y0),Q(r,b,y0),Q(r,b,y1),Q(r,a,y1)],toAxis((a+b)/2),C.frame);
   fil(Rd-.035,f1-.135,f1-.1);fil(Rd-.126,Y+.005,Y+.03);fil(Rd-.126,Y+.222,Y+.247);}
- for(let k=0,n=Math.round(Math.PI*2*Rd/.27);k<n;k++){const th=k/n*Math.PI*2,rr=Rd-.127,disc=(r:number,m:number,d:number,color:Rgb):void=>{const w=r/rr;face(interior,Array.from({length:m},(_,j)=>{const a=j/m*Math.PI*2;return Q(rr-d,th+w*Math.sin(a),Y+.126+r*Math.cos(a));}),toAxis(th),color);};
-  disc(.09,12,0,C.gilt);disc(.042,6,.003,C.giltShade);disc(.02,6,.006,C.gilt);}
+ // Wave 12 (station baseline 90b121cd, S5 item 3: "the rosettes on the frieze base rail are large, bright gold discs. c2 shows small
+ // rosettes in relief on the wood"): each rosette 0.12 m across (was 0.18) and carved in the wood, not gilt: a flower in the capitals'
+ // warm oak over its own shadow (a dark copy dropped 1.2 cm, as the frieze's relief), a dark sunk heart and a pale oak boss. ASSUMED.
+ for(let k=0,n=Math.round(Math.PI*2*Rd/.27);k<n;k++){const th=k/n*Math.PI*2,rr=Rd-.127,disc=(r:number,m:number,d:number,color:Rgb,dy=0):void=>{const w=r/rr;face(interior,Array.from({length:m},(_,j)=>{const a=j/m*Math.PI*2;return Q(rr-d,th+w*Math.sin(a),Y+.126+dy+r*Math.cos(a));}),toAxis(th),color);};
+  disc(H.rosette,12,-.003,C.flute,-.012);disc(H.rosette,12,0,C.capital);disc(.028,6,.003,C.flute);disc(.012,6,.006,C.frame);}
  // The dome: glass rings from the drum's cornice to the eye, facing down into the hall. The atlas's first cell is a strip from the rim
  // (v 0) to the eye (v 1), a quarter of it to each ring, so the glass brightens and its tracery thins towards the eye (R-wv1-c).
  const rings=[Rd-.2,3.1,2.3,1.5,H.cupolaRadius],yDome=(r:number)=>bookingHallDomeY(r);
@@ -436,7 +444,7 @@ export function bookingHallBatches(base:number,roof:number):BookingHallBatches{
   const a=ang(k),b=ang(k+1),r0=rings[i],r1=rings[i+1],mid=(a+b)/2;
   face(glass,[Q(r0,a,yDome(r0)),Q(r0,b,yDome(r0)),Q(r1,b,yDome(r1)),Q(r1,a,yDome(r1))],toAxis(mid,-1.2),undefined,[[0,i/4],[.25,i/4],[.25,(i+1)/4],[0,(i+1)/4]]);
  }
- // Cast-iron ribs under the glass: 16 fine pale meridians and a ring round the eye. Wave 6 (station baseline f3cf4cb2: they drew
+ // Cast-iron ribs under the glass: 16 meridians and a ring round the eye. Wave 12: the meridians dark and 0.08 m wide (WAVERLEY_HALL.domeRib). Wave 6 (station baseline f3cf4cb2: they drew
  // near-black, 19/15/10, as the room's downward faces get almost no light, where R-wv1-c's ribs are pale against the glass): they are
  // glass-batch faces mapped to the atlas's painted rib swatch, so the well's daylight lights them as it does the glass they carry.
  const rib=(pts:V3[]):void=>face(glass,pts,down,undefined,pts.map(()=>BOOKING_HALL_RIB_UV));
@@ -494,14 +502,14 @@ export function bookingHallBatches(base:number,roof:number):BookingHallBatches{
 // Null in Node, where the material keeps its colour.
 /** The atlas's glass shades, as CSS colours (ASSUMED from R-wv1-c, against a white daylight emissive in waverley-station.ts). */
 export const WAVERLEY_HALL_GLASS={
- domeRim:'#b9cad3',domeEye:'#f1f6f7',laylight:['#f8eab0','#d0bc82'],scroll:'#1f1912',window:['#a9b4b9','#8794a0'],sash:'#4a3929',
+ domeRim:'#b9cad3',domeEye:'#f1f6f7',laylight:['#ffe79a','#d2b678'],scroll:'#1f1912',window:['#a9b4b9','#8794a0'],sash:'#4a3929',
  eye:['#ffffff','#f7fafb'],drum:'#ffffff',
  /** Wave 6 (station baseline f3cf4cb2: the lace read as heavy black filigree over white, and the eye's dark rings made it darker than
   *  the dome, where R-wv1-c has light glass with fine pale tracery and the lantern brightest): the ironwork painted a pale warm grey,
   *  darkest at the rim (`lace`, the shadowed outer ring), lighter towards the eye (`laceEye`), the ribs and the eye's irons lighter
   *  still. Pass 2 (w6 hall p1 score: too faint to read): the outer lace mid-grey (`lace`), the clear bars in the inner rings pale
   *  (`laceEye`), and a mid-tone ring (`eyeRim`) round the eye to part it from the dome. ASSUMED shades. */
- lace:'#5a5c5c',laceEye:'#b6b6b0',rib:'#b3b1a8',eyeIron:'#d4d6d2',eyeRim:'#7a7872',eyeBar:'#3c3e3c',eyeLattice:'#7c7e7a',
+ lace:'#5a5c5c',laceEye:'#b6b6b0',rib:'#34322e',eyeIron:'#d4d6d2',eyeRim:'#7a7872',eyeBar:'#3c3e3c',eyeLattice:'#7c7e7a',
 } as const;
 let atlas:THREE.CanvasTexture|null|undefined;
 export function bookingHallGlassTexture():THREE.CanvasTexture|null{
@@ -540,6 +548,10 @@ export function bookingHallGlassTexture():THREE.CanvasTexture|null{
  // (laylight; was cream-green '#eceed4' / '#c4cba8', wave 9's '#f2d184' / '#b9893f' read as saturated), set from R-wv1-c's glass, MEASURED
  // in memory at about 249,244,203 in its brightest panes and 185,175,135 in its mid-tones; its middle as bright as before (luma 233, was
  // 236), so the hall is no dimmer.
+// Wave 12 (station baseline 90b121cd, S5 item 1: the laylights' bright pixels at x 20-240, y 250-480 average 205,197,164, cream, where
+// wv1-c shows saturated amber-yellow; "lower the blue by about 20 and lift the saturation"): the daylight's diffuse term adds near-white
+// on top of the emissive glass, so the painted shade must sit warmer than the shade wanted on screen: blue 176 -> 154 at the middle and
+// 130 -> 120 at the edge (blue 0.60 and 0.57 of red, from 0.71 and 0.63), red raised so the middle is as bright (luma 233 -> 231). ASSUMED.
  const warm=g.createRadialGradient(256,256,30,256,256,370);warm.addColorStop(0,GL.laylight[0]);warm.addColorStop(1,GL.laylight[1]);g.fillStyle=warm;g.fillRect(0,0,512,512);
  // Wave 9 (station baseline 06b3b692, S5 item 2: "the laylights are saturated amber ... wv1-c shows pale cream-green glass behind dark
  // scrolled ironwork"): the glass pale cream-green (laylight), the irons darker (scroll) and about twice as heavy, so the scrollwork

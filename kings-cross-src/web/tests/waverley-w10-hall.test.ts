@@ -35,10 +35,12 @@ test('W10 S5: a brass gallery cup on every globe\'s crown under its rod, no wide
  assert.ok(rgb(WAVERLEY_HALL_PAINT.brass)[0]!<.75,'not lit as a globe at night');
 });
 
-test('W10 S5: the rosettes are 0.18 m across with dark hearts; the dentils 0.1 m wide',()=>{
- const H=WAVERLEY_HALL,[cx,cz]=bookingHallFrame().centre,gilt=verts(WAVERLEY_HALL_PAINT.gilt).filter(p=>p[1]!<H.height+H.drumCornice&&p[1]!>H.height);
- const ys=gilt.map(p=>p[1]!);assert.ok(Math.max(...ys)-Math.min(...ys)>=.17,`rosettes ${(Math.max(...ys)-Math.min(...ys)).toFixed(2)} m tall`);
- const shade=verts(WAVERLEY_HALL_PAINT.giltShade).filter(p=>p[1]!<H.height+H.drumCornice&&p[1]!>H.height);assert.ok(shade.length>=60*6,'a dark heart in each');
+// Re-pinned in wave 12 (was: gilt rosettes at least 0.17 m tall with giltShade hearts): the station baseline 90b121cd read them as
+// "large, bright gold discs" where R-wv1-c2 shows small rosettes in relief on the wood (S5 item 3), so they are 0.12 m oak flowers with
+// dark (flute) hearts; their size and wood are asked in waverley-w12-hall.test.ts. The same count of dark hearts is asked here.
+test('W10 S5: the rosettes have dark hearts; the dentils 0.1 m wide',()=>{
+ const H=WAVERLEY_HALL,[cx,cz]=bookingHallFrame().centre;
+ const shade=verts(WAVERLEY_HALL_PAINT.flute).filter(p=>p[1]!<H.height+H.drumCornice&&p[1]!>H.height&&Math.abs(Math.hypot(p[0]!-cx,p[2]!-cz)-(H.drumRadius-.13))<.01);assert.ok(shade.length>=60*6,'a dark heart in each');
  const f1=H.height+H.drumHeight-H.drumCornice,dent=verts(WAVERLEY_HALL_PAINT.frame).filter(p=>Math.abs(p[1]!-(f1-.05))<=.051&&Math.abs(Math.hypot(p[0]!-cx,p[2]!-cz)-(H.drumRadius-.11))<.12);
  // Width from the dentil nearest the +s axis: its vertices' tangential spread.
  const F=bookingHallFrame(),tan=dent.map(p=>{const dx=p[0]!-cx,dz=p[2]!-cz,s=dx*F.u[0]+dz*F.u[1],t=dx*F.n[0]+dz*F.n[1];return s>3.5?t:NaN;}).filter(t=>Math.abs(t)<.08);

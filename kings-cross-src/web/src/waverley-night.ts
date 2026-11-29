@@ -360,7 +360,11 @@ export const WAVERLEY_HALL_NIGHT = {colour:[.95,.66,.36], dome:[.03,.022], domeR
   laylightFloor:.07,lampLay:.2,lampLayReach:2.0,
   /** Pass 2 (w9 hall p1 cmp score: the pools read as saturated copper streaks on the beams, mean 41,24,13 -> 70,43,24): gain 2.2 -> 1.2,
    *  a warm white light (`halo.colour`) on the paint half greyed (`halo.grey`), so the beam lightens more than it reddens. ASSUMED. */
-  halo:{gain:1.2,sigma:.5,colour:[1,.9,.76],grey:.5}} as const;
+  halo:{gain:1.2,sigma:.5,colour:[1,.9,.76],grey:.5},
+  /** Wave 12 (station baseline 90b121cd, S5 item 4: "at night the paterae and lozenge ring are louder than wv1-c's subdued surround;
+   *  darken them by about 30%"): the ceiling ornament (the faces 0.3-1.6 cm under the ceiling, facing down, WAVERLEY_HALL.spandrel)
+   *  loses `ornament` of its night light. Night program only. ASSUMED amount. */
+  ornament:.3} as const;
 // Parenthesised: a negative number after a minus would read as GLSL's `--` (the e99bccb0 floors are below zero).
 const glsl = (n:number):string => `(${n.toFixed(3)})`;
 const vec2 = (p:readonly number[]):string => `vec2(${glsl(p[0]!)},${glsl(p[1]!)})`;
@@ -405,6 +409,9 @@ float hallUpright = (1.0-step(0.3,abs(vStationLampNormal.y)))*(1.0-smoothstep(${
 totalEmissiveRadiance += uStationLampLevel*hallUpright*min(1.0,${walls})*${glsl(N.wall.gain)}*vec3(${N.colour.map(glsl).join(',')})*diffuseColor.rgb;
 ${w9?`// Wave 9: each globe's pool on the beams and ceiling round it (WAVERLEY_HALL_NIGHT.halo); not on the globes themselves.
 totalEmissiveRadiance += uStationLampLevel*(1.0-hallGlobe)*min(1.0,${halos})*${glsl(N.halo.gain)}*vec3(${N.halo.colour.map(glsl).join(',')})*mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(0.2126,0.7152,0.0722))),${glsl(N.halo.grey)});
+// Wave 12: the ceiling ornament round the dome subdued (WAVERLEY_HALL_NIGHT.ornament).
+float hallOrn = step(0.5,-vStationLampNormal.y)*step(${glsl(floor+H.height-.016)},vStationLampWorld.y)*(1.0-step(${glsl(floor+H.height-.003)},vStationLampWorld.y));
+totalEmissiveRadiance *= 1.0-${glsl(N.ornament)}*uStationLampLevel*hallOrn;
 `:''}// booking-hall-lamps-end`;
 }
 /** The shopfronts' glass (waverley-concourse-units, the one trim colour bluer than green), lit from within, graded up the glass from a

@@ -90,7 +90,10 @@ test('S5 wave 7: the putti are modelled, a darker gilt below and left of every p
  // five-part ribbon curl shaded (26 triangles); the garland one solid ten-segment swag (20) and five fruit (10), all shaded.
  assert.ok(count(shade!)>=H.drumPanels*(2*26+20+10),`${count(shade!)} shade triangles`);
  assert.ok(count(light!)>=H.drumPanels*2*2*2,`${count(light!)} lit triangles`);
- assert.ok(count(gilt!)>count(shade!),'the gilt over its shade');
+ // Re-pinned in wave 12 (was gilt > shade): the drum's cornice rosettes, gilt over a gilt-shade heart (ten more gilt triangles than
+ // shade each), are carved oak now (station baseline 90b121cd, S5 item 3), so the relief's one gilt triangle over each shade one leaves
+ // the counts level; every shade triangle still has its gilt.
+ assert.ok(count(gilt!)>=count(shade!),'the gilt over its shade');
  assert.ok(H.relief[0]>0&&H.relief[1]>0,'the shade falls left and down');
 });
 
