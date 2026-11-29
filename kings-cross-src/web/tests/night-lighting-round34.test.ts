@@ -173,7 +173,9 @@ test('the changed night program reaches only Balmoral glazing and facade stone a
   // and re-pinned (wave 6, F1 night: the body uplight's floor and reach, and a third of the cornice spill, for the street-up grade)
   // and re-pinned (Waverley wave 8 fix, F6 LAND score: the facade's per-bay soot, balmoralWeathering, is in the day program and so in this
   // night variant too, outside the room and stone code)
-  assert.equal(sha(source.replace(roomCode, '').replace(stoneCode, '')), '8118e5883dd28af156cb56380d5761da3065aaf86aba1b0f0d94cd6c764fe4f7');
+  // and re-pinned (Waverley wave 9, F6 frontage baseline 06b3b692: balmoralWeathering keys the soot on bay and storey together and draws
+  // the sill washes per window, in this night variant too, outside the room and stone code; before it, 8118e588)
+  assert.equal(sha(source.replace(roomCode, '').replace(stoneCode, '')), 'f8c23b5949d94aebee52b866f22564ad4650aaa47b8d85d5b57076742eb4ca7d');
   const sample = rooms(source);
   assert.deepEqual(sample(54, 21.3, .78), [0,0,0]);
   assert.deepEqual(sample(54, 23.0), [0,0,0]);

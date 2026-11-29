@@ -319,9 +319,9 @@ export function balmoralTower(b:BalmoralBatches,input:BalmoralInput,dialRadius:n
   // wave 6 (F2): an ogee that reads as one: a convex bulb swelling past the turret's face, a concave waist to a slim neck and a ball under
   // the point (it was a short cone at the frozen views' distance; ASSUMED profile, same height)
   // wave 7: the bulb swells 0.3 m past the turret's face and the waist runs longer (ASSUMED)
-  // wave 9: the bulb swells to 1.15 m as before (0.15 m past the larger shaft), so the near cap keeps its clearance of the sight line to the
-  // crown from Princes Street (w5)
-  revolve(b.paint,p[0],p[2],[[0,y],[r+.08,y],[r+.08,y+.1],[r+.15,y+.3],[r+.13,y+.75],[r-.1,y+1.2],[.5,P+T.turretCap-.5],[.22,P+T.turretCap-.1],[.15,P+T.turretCap],[.13,P+T.turretCap+.1],[.17,P+T.turretCap+.2],[.1,P+T.turretCap+.3],[0,P+T.turretCap+.6]],8,lead,Math.PI/8);
+  // wave 9: the bulb swells 0.2 m past the larger shaft, to 1.1 m (w7); the cap's foot at the shaft top keeps the near turret's clearance of
+  // the sight line to the crown from Princes Street (w5)
+  revolve(b.paint,p[0],p[2],[[0,y],[r+.08,y],[r+.08,y+.1],[r+.2,y+.3],[r+.18,y+.75],[r-.1,y+1.2],[.5,P+T.turretCap-.5],[.22,P+T.turretCap-.1],[.15,P+T.turretCap],[.13,P+T.turretCap+.1],[.17,P+T.turretCap+.2],[.1,P+T.turretCap+.3],[0,P+T.turretCap+.6]],8,lead,Math.PI/8);
  }
  // the roof behind the gables and the octagonal lantern on it; wave 5: lead, not the batch's bare white (it read as a pale slab under the drum
  // from the Mound)
@@ -478,8 +478,8 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
    // stands only where its centre line, 3.4 m in, is on the attic's flat top along its cans' span (inside the mansard's inner ring, 2.9 m
    // in: its front rises out of the slate, as before)
    const span=k%3===2?1.6:1.25,fits=(q:Pt)=>[-span,0,span].every(o=>inside(inner,[q[0]+along[0]*o,q[1]+along[2]*o]));
-   // near a corner a stack slides up to 1.5 m along the edge onto the flat (the street fronts keep their stacks by the gables)
-   const slide=[0,.5,-.5,1,-1,1.5,-1.5].find(o=>fits([s0[0]+along[0]*o,s0[1]+along[2]*o]));
+   // near a corner a stack slides up to 3 m along the edge onto the flat (the street fronts keep their stacks by the gables)
+   const slide=[0,.5,-.5,1,-1,1.5,-1.5,2,-2,2.5,-2.5,3,-3].find(o=>fits([s0[0]+along[0]*o,s0[1]+along[2]*o]));
    const onTop=slide!==undefined;if(onTop){s0[0]+=along[0]*slide;s0[1]+=along[2]*slide;}
    // wave 9 (F1): off the street fronts only the pairs, one every third bay with the dormers between (a stack in two bays of three read
    // as a comb of battlements from Waverley Bridge); the street fronts keep a stack by each gable (R-wv2-a2)

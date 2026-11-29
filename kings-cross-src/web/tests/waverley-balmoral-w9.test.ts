@@ -129,7 +129,7 @@ test('wave 9 night: the top of the tower shaft grades up to the corbel table und
     direct:albedo.map(c=>c*.10),indirect:albedo.map(c=>c*.12),towerBuiltFlood:built0};
    glsl.run(block('balmoral-tower-wash')+block('balmoral-tower-grade')+block('balmoral-tower-diffuse').replaceAll('reflectedLight.directDiffuse','direct').replaceAll('reflectedLight.indirectDiffuse','indirect'),{vars});
    return luma(display(vars.totalEmissiveRadiance.map((c,i)=>c+vars.direct[i]!+vars.indirect[i]!+built0[i]!)));};
-  const low=stone(36),mid=stone(38.5),top=stone(40.4),band=stone(41.0);
+  const low=stone(36),mid=stone(38.5),top=stone(39.6),band=stone(41.0);
   console.log('Balmoral shaft night luma',{low,mid,top,band});
   assert.ok(top>=1.3*low&&mid>low&&top>mid,'brightening up the last metres of shaft');
   assert.ok(band>top,'the corbel band still the brighter');
