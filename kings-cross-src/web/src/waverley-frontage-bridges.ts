@@ -256,7 +256,8 @@ function bridgeColumn(b:Batch,x:number,z:number,bottom:number,top:number,ax:V3,a
 export const WAVERLEY_BRIDGE_LAMPS={pitch:24,first:6,sides:[.07,.93],at(length:number):number[]{const out:number[]=[];for(let s=this.first;s<length-4;s+=this.pitch)out.push(s);return out;}} as const;
 /** Wave 7 pass 3 (lead, on the p1 score: a second, deeper veil turned the under-deck black by day, darker than at 22:00, and hid the
  *  platforms and kiosk R-wv2-b shows through it; removed): one veil, a little lighter (0.82 before), so the platforms beyond read in deep shade. */
-export const WAVERLEY_BRIDGE_SHADE={inset:.15,opacity:.75,step:3,below:.3,
+// pass 3e: 0.75 still left noon (sRGB 23-36) darker than 22:00 (35-43, the platform lamps under the deck): 0.62
+export const WAVERLEY_BRIDGE_SHADE={inset:.15,opacity:.62,step:3,below:.3,
  /** p1 score fix: the veil fades in over `feather` m from each end of the bridge (a hard end split a lit hut in the Mound view, ASSUMED) */
  feather:4,
  /** after dark the veil thins by this fraction (waverley-night.ts), so the lamplit platforms under the deck read through it (ASSUMED) */

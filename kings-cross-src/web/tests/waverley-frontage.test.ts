@@ -761,7 +761,8 @@ test('wave 6 (F3, R-wv1-a): weathered grey piers with a projecting dressed cap, 
 test('wave 6 (F4, R-wv2-b): a dark shade under Waverley Bridge on its west elevation, from the girders to under the ground, facing west only',()=>{
  const fr=frontageOf(),wb=fr.waverleyBridge,shade=wb.shade as {panels:{a:Pt;c:Pt;top:[number,number];bottom:[number,number]}[];outward:[number,number,number]};
  const mesh=realScene().parts.buildings.getObjectByName('waverley-bridge-shade') as THREE.Mesh,mat=mesh.material as THREE.MeshBasicMaterial;
- assert.ok(mat.transparent&&!mat.depthWrite&&mat.side===THREE.FrontSide&&mat.opacity>=.75&&mat.color.getHex()===0,'a dark translucent one-sided veil that writes no depth');
+ // wave 7 re-pin (lead, on the p1 score: deep shade, not black; the platforms and kiosk read through it): opacity at least 0.6 (was 0.75)
+ assert.ok(mat.transparent&&!mat.depthWrite&&mat.side===THREE.FrontSide&&mat.opacity>=.6&&mat.color.getHex()===0,'a dark translucent one-sided veil that writes no depth');
  assert.ok(shade.panels.length>=20,`${shade.panels.length} panels along the bridge`);
  const f=wb.frame,ring=ringOf(data.bridges[1].ring);
  for(const q of shade.panels){for(const pt of [q.a,q.c])assert.ok(inRing(pt[0],pt[1],ring)||edgeDist(pt[0],pt[1],ring)<.05,'on the deck\'s plan');
@@ -827,7 +828,7 @@ test('wave 7 (F4, R-wv2-b): a stiffener rhythm on Waverley Bridge\'s girder face
 test('wave 7 (F4, R-wv2-b): one veil in deep shade, not black; each support line reads as its one slim dark front column, the ones behind it receding',()=>{
  const wb=frontageOf().waverleyBridge,f=wb.frame,S=WAVERLEY_BRIDGE_SHADE;
  // pass 3 (lead, on the p1 score): no second veil; the under-deck in deep shade, so the platforms beyond read through it
- assert.ok(S.opacity<=.75&&!('inner' in (wb.shade as object)),'one veil, lighter than wave 6');
+ assert.ok(S.opacity<=.7&&!('inner' in (wb.shade as object)),'one veil, lighter than wave 6');
  const west=[...f.west] as Pt[],from=(x:number,z:number)=>Math.min(...west.slice(1).map((q,i)=>segDist(x,z,west[i]!,q)));
  const g=northStructure().geometry,col=g.getAttribute('color'),p=g.getAttribute('position'),key=(i:number)=>[col.getX(i),col.getY(i),col.getZ(i)].map(v=>v.toFixed(3)).join(','),want=(h:number)=>rgb(h).map(v=>v.toFixed(3)).join(',');
  assert.ok(rgb(BRIDGE_COLOURS.deepColumn).every((v,k)=>v>2*rgb(BRIDGE_COLOURS.column)[k]),'the receding columns paler than the front one');
