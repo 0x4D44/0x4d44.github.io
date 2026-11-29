@@ -358,7 +358,7 @@ export const GROUND_CRISP={near:120,far:260,reach:3,bare:.15,lawn:.4,stripe:.06,
  *  takes its tufts, a value noise over the ground on `cells` m lattices (weighted `mix`) shading it `amp` darker to lighter, and darker
  *  tussocks where a coarse noise passes `tussock`; all of it fades out as a pixel spans more than `fade` m of ground (no shimmer far off),
  *  and only on grass (the fragment's own grassiness). ASSUMED. */
-export const GRASS_TUFT={cells:[.6,1.8,4.5],mix:[.35,.4,.25],amp:.26,tussock:[.64,.74],tussockDark:.7,fade:[.25,.9],grass:[.3,.6]} as const; // pass 4: on grass from `grass` grassiness (k0): Calton Hill's olive rough grass sits about 0.7, which the stripes' 0.9 left bare // pass 3: fade .06-.3 left only one soft dark blob (the near lawn is seen grazing, a pixel spans ~.3 m)
+export const GRASS_TUFT={cells:[.12,.35,1.2],mix:[.4,.35,.25],amp:.26,tussock:[.64,.74],tussockDark:.78,fade:[.04,.2],grass:[.3,.6]} as const; // pass 4: on grass from `grass` grassiness (k0): Calton Hill's olive rough grass sits about 0.7, which the stripes' 0.9 left bare // pass 3-5: metre cells read as soft shading, not grass: tuft cells 0.12-1.2 m, fading by 0.2 m a pixel
 export function groundCrisp<M extends THREE.MeshLambertMaterial>(m:M):M{
  const before=m.onBeforeCompile,key=m.customProgramCacheKey(),C=GROUND_CRISP,T=GRASS_TUFT,f=(v:number)=>v.toFixed(3);
  m.onBeforeCompile=(sh,r)=>{before.call(m,sh,r);

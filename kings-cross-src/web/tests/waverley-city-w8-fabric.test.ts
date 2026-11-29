@@ -39,7 +39,8 @@ test('W8 C3: every Waverley crown is a cloud of leaf clumps turned to the eye, t
 test('W8 C3: the trunks take a bark palette with pale birch among the grey-brown',()=>{
  const t=scene.parts.buildings.getObjectByName('waverley-tree-trunks') as THREE.InstancedMesh;assert.ok(t.instanceColor,'trunk colours');
  const c=new THREE.Color(),tones=new Map<string,number>();for(let i=0;i<t.count;i++){t.getColorAt(i,c);const k=c.getHexString();tones.set(k,(tones.get(k)??0)+1);}
- assert.equal(tones.size,(T.BARK_PALETTE as readonly unknown[]).length);
+ // re-pinned W12 C3: a birch's trunk takes BIRCH.tone (waverley-city-ground.ts), a weathered grey, so there is one tone more than the palette
+ assert.equal(tones.size,(T.BARK_PALETTE as readonly unknown[]).length+1);
  const pale=[...tones.entries()].filter(([k])=>new THREE.Color('#'+k).getHSL({h:0,s:0,l:0}).l>.4).reduce((s,[,n])=>s+n,0);
  assert.ok(pale>t.count*.05&&pale<t.count*.25,`${pale} pale trunks of ${t.count}`);
  // pass 2: after dark the trunks fall to a dark grey with the crowns (the night level, 0 by day)

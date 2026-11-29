@@ -106,8 +106,11 @@ test('Waverley night programs restore the original day materials and KX and Pert
     // re-pinned W6 city pass 2: CITY_HAZE's grade moved past 2 km (from 2000 m, boost 0.75; pass 1's 250 m ghosted the 1 km landmarks, scorer W6 p1), which these programs inline
     // re-pinned W6 city (castle): the walls' program carries waverleyWindowLight's near-window dimming (waverley-night.ts WAVERLEY_NEAR_WINDOW)
     // re-pinned W6 rebase: both changes above land together, so these hashes are the combined programs
-    'bb507a38ea847d5e0f04f4eebf28df8ce13471f35733a07c459de77ae24d21f8',
-    '87df558b65554ec28c5d96906b513ae6b3a17b39ef225bc5ca3987f7b3e04036',
+    // re-pinned W12 city (C5): the walls' and ashlar's day programs gain FABRIC_BOUNCE (waverley-city.ts fabricBounce, the sun's bounce on
+    // their shaded side outside the Castle's and the Governor's House boxes), a deliberate daylight change; the slates and monuments are
+    // unchanged; same assertion; before it, walls bb507a38, ashlar 87df558b
+    'bb14a738d1d28c727adabb1982d25f9397ebadb3261f137e744a0d07f219f5e4',
+    'c34d314359e38f16abd94d0744345d012765e6f8c14970708a26001635120a06',
     '87df558b65554ec28c5d96906b513ae6b3a17b39ef225bc5ca3987f7b3e04036',
     '87df558b65554ec28c5d96906b513ae6b3a17b39ef225bc5ca3987f7b3e04036',
   ]);
