@@ -5,7 +5,8 @@ import test,{after} from 'node:test';
 import * as THREE from 'three';
 import {buildWaverleyScene} from '../src/waverley-scene.ts';
 import {createWaverleyGlow} from '../src/waverley-night.ts';
-import {WAVERLEY_BRIDGE_SHADE} from '../src/waverley-frontage-bridges.ts';
+import {BRIDGE_COLOURS,WAVERLEY_BRIDGE_SHADE,WAVERLEY_REAR_COLUMN_NIGHT} from '../src/waverley-frontage-bridges.ts';
+import {rgb} from '../src/materials.ts';
 import {WAVERLEY_BRIDGE_LAMPS} from '../src/waverley-lamps.ts';
 import {Glsl} from './glsl.ts';
 type Pt=[number,number];
@@ -68,4 +69,18 @@ test('lamp standards stand on both kerbs of Waverley Bridge, their heads over it
    for(let i=0;i<h.count;i++){heads++;for(const p of want)assert.ok(Math.hypot(h.getX(i)-p[0],h.getZ(i)-p[1])>2.5,`a reflection from the bridge lamp at ${p.map(v=>v.toFixed(1))}`);}});
   assert.ok(heads>0,'the scene has street-lamp reflections to check');
  }finally{dispose();}
+});
+
+test('wave 7 (F4 night): the rear columns under Waverley Bridge darken after dark, and only they, by exactly nothing by day',()=>{
+ const mesh=scene.group.getObjectByName('waverley-frontage-structure') as THREE.Mesh,g=mesh.geometry,flag=g.getAttribute('rearColumn'),col=g.getAttribute('color');
+ const deep=rgb(BRIDGE_COLOURS.deepColumn);let rear=0;
+ for(let i=0;i<flag.count;i++){const isDeep=[col.getX(i),col.getY(i),col.getZ(i)].every((v,k)=>Math.abs(v-deep[k]!)<1e-3);assert.equal(flag.getX(i)===1,isDeep,'flagged exactly on the rear-column paint');if(isDeep)rear++;}
+ assert.ok(rear>1000,`${rear} rear-column vertices`);
+ glow.setLevel(0);assert.equal(WAVERLEY_REAR_COLUMN_NIGHT.level.value,0);
+ glow.setLevel(1);assert.equal(WAVERLEY_REAR_COLUMN_NIGHT.level.value,1);glow.setLevel(0);
+ const s={uniforms:{} as Record<string,unknown>,vertexShader:THREE.ShaderLib.lambert!.vertexShader,fragmentShader:THREE.ShaderLib.lambert!.fragmentShader};
+ (mesh.material as THREE.Material).onBeforeCompile(s as never,undefined as never);
+ assert.equal(s.uniforms.uRearColumnNight,WAVERLEY_REAR_COLUMN_NIGHT.level,'the shared night level');
+ assert.match(s.fragmentShader,/diffuseColor\.rgb\*=mix\(1\.0,0\.120,vRearColumn\*uRearColumnNight\)/);
+ assert.ok(WAVERLEY_REAR_COLUMN_NIGHT.dark<.3);
 });

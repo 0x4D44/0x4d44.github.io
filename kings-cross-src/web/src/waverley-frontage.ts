@@ -11,7 +11,7 @@ import {shell} from './waverley-mesh.ts';
 import {balmoralTime} from './clocks.ts';
 import type {ClockDial} from './clocks.ts';
 import {BALMORAL_COLOURS,BALMORAL_LEVELS,balmoralBody,balmoralFacadeTexture,balmoralTower,balmoralTowerTexture,towerFrame} from './waverley-frontage-balmoral.ts';
-import {WAVERLEY_BRIDGE_SHADE,bridgeSunAttribute,northBridge,waverleyBridge,waverleyBridgeDeckRule,waverleyBridgeGarden,waverleyBridgeShade} from './waverley-frontage-bridges.ts';
+import {WAVERLEY_BRIDGE_SHADE,WAVERLEY_REAR_COLUMN_NIGHT,bridgeSunAttribute,rearColumnAttribute,northBridge,waverleyBridge,waverleyBridgeDeckRule,waverleyBridgeGarden,waverleyBridgeShade} from './waverley-frontage-bridges.ts';
 import {princesMall} from './waverley-frontage-mall.ts';
 import {waverleySteps,waverleyStepsPlan} from './waverley-frontage-steps.ts';
 import type {StepsPlan} from './waverley-frontage-steps.ts';
@@ -74,9 +74,12 @@ export function buildWaverleyFrontage(ground:Pick<Terrain,'heightAt'|'rangeUnder
  // wave 5 (F4): Waverley Bridge's outward faces take extra sun as if leaned up by `bridgeSun` (waverley-frontage-bridges.ts lean), from the
  // key light only while it is the warm sun; the moon (the key after dark, cool 0x7f95c8: atmosphere.ts) and the sky light them as plain faces
  paintMat.onBeforeCompile=shader=>{
-  shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nattribute float bridgeSun;\nvarying float vBridgeSun;')
-   .replace('#include <begin_vertex>','#include <begin_vertex>\nvBridgeSun=bridgeSun;');
-  shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying float vBridgeSun;')
+  // wave 7: the rear columns darken after dark (WAVERLEY_REAR_COLUMN_NIGHT); the factor is exactly 1 by day
+  shader.uniforms.uRearColumnNight=WAVERLEY_REAR_COLUMN_NIGHT.level;
+  shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nattribute float bridgeSun;\nvarying float vBridgeSun;\nattribute float rearColumn;\nvarying float vRearColumn;')
+   .replace('#include <begin_vertex>','#include <begin_vertex>\nvBridgeSun=bridgeSun;vRearColumn=rearColumn;');
+  shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying float vBridgeSun;\nvarying float vRearColumn;\nuniform float uRearColumnNight;')
+   .replace('#include <color_fragment>',`#include <color_fragment>\n diffuseColor.rgb*=mix(1.0,${WAVERLEY_REAR_COLUMN_NIGHT.dark.toFixed(3)},vRearColumn*uRearColumnNight);`)
    .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
 #if NUM_DIR_LIGHTS > 0
  if(vBridgeSun>0.0){vec3 keyColour=directionalLights[0].color;float warm=clamp(4.0*(keyColour.r-keyColour.b)/max(keyColour.r,1e-3),0.0,1.0);
@@ -98,6 +101,7 @@ export function buildWaverleyFrontage(ground:Pick<Terrain,'heightAt'|'rangeUnder
  for(let i=0;i<north.archEnd;i++)northBridgeDeck[i]=northDeck([paint.positions[3*i]!,paint.positions[3*i+2]!]);
  structure?.setAttribute('northBridgeDeck',new THREE.BufferAttribute(northBridgeDeck,1));
  structure?.setAttribute('bridgeSun',new THREE.BufferAttribute(bridgeSunAttribute(paint),1));
+ structure?.setAttribute('rearColumn',new THREE.BufferAttribute(rearColumnAttribute(paint),1));
  add(facade,facadeMat,'waverley-balmoral-facade');add(tower,towerMat,'waverley-balmoral-tower');
  // the steps' canopy and balustrade glass: clear, a little green, never writing depth so what is behind shows (ASSUMED tone)
  const glassMat=own(new THREE.MeshLambertMaterial({color:0xcfe0dc,transparent:true,opacity:.32,depthWrite:false,side:THREE.DoubleSide}));
@@ -105,6 +109,7 @@ export function buildWaverleyFrontage(ground:Pick<Terrain,'heightAt'|'rangeUnder
  add(spire,paintMat,'waverley-balmoral-spire-and-hands')
   ?.setAttribute('northBridgeDeck',new THREE.BufferAttribute(new Float32Array(spire.count),1));
  (group.getObjectByName('waverley-balmoral-spire-and-hands') as THREE.Mesh|undefined)?.geometry.setAttribute('bridgeSun',new THREE.BufferAttribute(new Float32Array(spire.count),1));
+ (group.getObjectByName('waverley-balmoral-spire-and-hands') as THREE.Mesh|undefined)?.geometry.setAttribute('rearColumn',new THREE.BufferAttribute(new Float32Array(spire.count),1));
  add(dial,dialMat,'waverley-balmoral-clock-dials');
  // wave 6 (F4): the shade under Waverley Bridge, seen from the west (waverley-frontage-bridges.ts waverleyBridgeShade): a dark veil that
  // never writes depth, so what stands under the deck shows through it, darkened

@@ -5,7 +5,7 @@ import { surfaceUniforms } from './atmosphere.ts';
 import { rgb, type WallGrid } from './materials.ts';
 import type { NightLayer } from './night.ts';
 import { BALMORAL_COLOURS, BALMORAL_LEVELS } from './waverley-frontage-balmoral.ts';
-import { NORTH_BRIDGE, WAVERLEY_BRIDGE_LAMPS, WAVERLEY_BRIDGE_SHADE } from './waverley-frontage-bridges.ts';
+import { NORTH_BRIDGE, WAVERLEY_BRIDGE_LAMPS, WAVERLEY_BRIDGE_SHADE, WAVERLEY_REAR_COLUMN_NIGHT } from './waverley-frontage-bridges.ts';
 /** Wave 6: the warm patch each Waverley Bridge deck lamp lays on the parapet's outward face at night (ASSUMED). */
 export const WAVERLEY_BRIDGE_PARAPET = { reach: 4, gain: 0.06, colour: [1.0, 0.55, 0.22] } as const;// p1 fix pass 2: br6 patches peaked at 127,109,108 (base 51,62,85), too bright and pink
 import { WAVERLEY_STATION_TEXTURES } from './waverley-station-textures.ts';
@@ -879,6 +879,7 @@ vWaverleyRoofAirWorld = (modelMatrix*roofAirPosition).xyz;`);
       // Wave 6 (F4): the shade under Waverley Bridge thins after dark, so the platform lamps under the deck still show (WAVERLEY_BRIDGE_SHADE.night)
       if (bridgeShade) bridgeShade.opacity = WAVERLEY_BRIDGE_SHADE.opacity*(1-WAVERLEY_BRIDGE_SHADE.night*level.value);
       // Wave 7 (F4 night): and takes a warm tint from the lamplit platforms under the deck, graded by its per-vertex colour (WAVERLEY_BRIDGE_SHADE.glow)
+      WAVERLEY_REAR_COLUMN_NIGHT.level.value = level.value; // wave 7: the rear columns darken after dark
       if (bridgeShade) bridgeShade.color.setRGB(...WAVERLEY_BRIDGE_SHADE.glow.map(v=>v*level.value) as [number,number,number]);
       // These Waverley-owned materials keep their day programs and sort IDs.
       // Select the alternate program only when this layer is lit.
