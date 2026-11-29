@@ -432,7 +432,10 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
   const d=.6,y0=P+8.5,y3=top,u0=s/L.bay,uw=w/L.bay,ob=o0?-1.2:0;// ob: where the cheeks start (behind a stepped wall on the simplified line)
   const pt=(x:number,o:number,y:number):V3=>[m[0]+along[0]*x+n[0]*o,y,m[1]+along[2]*x+n[2]*o];
   b.facade.poly([pt(-w,d,y0),pt(w,d,y0),pt(w,d,y3),pt(-w,d,y3)],[[u0-uw,v(y0)],[u0+uw,v(y0)],[u0+uw,v(y3)],[u0-uw,v(y3)]],{normal:n});
-  for(const sd of [-1,1])b.facade.poly(sd<0?[pt(-w,ob,y0),pt(-w,d,y0),pt(-w,d,y3),pt(-w,ob,y3)]:[pt(w,d,y0),pt(w,ob,y0),pt(w,ob,y3),pt(w,d,y3)],[[0,v(y0)],[.15,v(y0)],[.15,v(y3)],[0,v(y3)]],{normal:[along[0]*sd,0,along[2]*sd]});
+  // the cheeks: a strip of the tile's edge with no window in it. A stepped bay's 1.8 m cheek keeps the facade's scale (u = metres over a
+  // bay, centred on the tile seam, u -0.21 to 0.21, clear of the window frames from 0.28); the raw bays' 0.6 m cheeks keep 0 to 0.15
+  const [ua,ub]=ob?[-(d-ob)/2/L.bay,(d-ob)/2/L.bay]:[0,.15];
+  for(const sd of [-1,1])b.facade.poly(sd<0?[pt(-w,ob,y0),pt(-w,d,y0),pt(-w,d,y3),pt(-w,ob,y3)]:[pt(w,d,y0),pt(w,ob,y0),pt(w,ob,y3),pt(w,d,y3)],[[ua,v(y0)],[ub,v(y0)],[ub,v(y3)],[ua,v(y3)]],{normal:[along[0]*sd,0,along[2]*sd]});
   b.paint.poly([pt(-w,ob,y0),pt(w,ob,y0),pt(w,d,y0),pt(-w,d,y0)],undefined,{facing:[0,-1,0],color:cornice});
   // the bay breaks the cornice and rises into its own gable (R-wv2-a2): a shaped gable on the bay's face, apex over the body's gables
   const bg=[[w,top-.5],[w,top+3.2],[w-.7,top+3.5],[w-.7,top+5.6],[2.2,top+6.0],[1.4,P+L.gable+.6],[.7,P+L.gable+1.3],[0,P+L.gable+1.6]] as [number,number][];
