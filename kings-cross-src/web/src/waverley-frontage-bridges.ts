@@ -30,7 +30,7 @@ export const BRIDGE_COLOURS={rib:0x7d8b92,spandrel:0x3f4b57,blue:0x4c78ad,cream:
  /** wave 7 (F4, frontage baseline 8965d8d0: from the Mound each support line's seven columns overlapped into one thick black post): the
   *  columns behind a line's front (westmost) one in a mid grey near the shaded platforms beyond, so they recede into them and the line reads
   *  as one slim dark column (ASSUMED tone, tuned from captures) */
- deepColumn:0x8b8e86} as const;
+ deepColumn:0xd2d4cd} as const;// pass 3b: 0x8b8e86 still read dark on the sky-lit faces (br8)
 // wave 5 (F4, R-wv2-b): the Waverley Bridge columns a darker green-grey, recessive in the shade under the deck as the photo shows them (tone ASSUMED)
 const C=(h:number):Rgb=>rgb(h);
 /** Wave 6 (F3, R-wv1-a): the piers' masonry, weathered grey (wave 3-5: brown sandstone); a course's tone is picked by a hash, not in strict
@@ -46,10 +46,12 @@ export const NORTH_PIER={stone:[0x918e88,0x78766f,0x9c9992,0x6d6a64],dressing:0x
  shaft:-.36,cornice:.24,blocking:.18,
  /** wave 7 (F3, R-wv1-a: rusticated masonry, read as plain dark blocks from the frozen view): a dark sunk joint under every course and
   *  perpends `block` m apart, staggered half a block a course, `joint` m wide, laid on each outward face (ASSUMED, photo-scaled) */
- joint:.07,block:1.25,jointColour:0x34332f} as const;
+ joint:.07,block:1.25,jointColour:0x34332f,
+ /** pass 3b: the extra sun (bridgeSun) on the piers' outward faces, tuned from captures (ASSUMED) */
+ lean:.3} as const;
 /** Wave 7 pass 3 (F3, R-wv1-a: ornamental ironwork in the fascia over the spandrel arcade): a dark band from `low` to `high` m under the
  *  deck on the fascia's face, with two cream lozenges a bay, each `lozenge` of the bay wide (ASSUMED, photo-scaled; tones ASSUMED). */
-export const NORTH_IRONWORK={low:-.86,high:-.36,lozenge:.36,band:0x34414b,lozengeColour:0xd9d1ba} as const;
+export const NORTH_IRONWORK={low:-.86,high:-.36,lozenge:.3,band:0x34414b,lozengeColour:0xb7b09b} as const;
 /** Wave 6 (F3, R-wv1-a): the arcade's voids (the plate one girder in) darker, and a grey-green plate filling each bay over its arch head. */
 export const NORTH_ARCADE={void:0x2b312f,fill:0x7a898a,
  /** the fill and the deck fascia over it take this extra sun (the bridgeSun lean, as Waverley Bridge's elevations): from
@@ -346,7 +348,7 @@ function northPier(b:Batch,f:Frame,deck:Deck,s0:number,s1:number,bottom:number){
   const end=bridgeBand(f,s0+.16,s1-.16,side,-sign*.63,sign*.65);
   // Wave 3 (R-wv1-a, R-wv2-c): a rusticated shaft from the ground, 0.64 m courses every other one 5 cm proud (ASSUMED from the photos),
   // a capital at the arch springing, the cornice at the deck and a cap about 1 m proud of the parapet, not a storey.
-  const base=deck(f.at(sm,side)),cap=base+NORTH_BRIDGE.parapet+NORTH_PIER.shaft;
+  const base=deck(f.at(sm,side)),cap=base+NORTH_BRIDGE.parapet+NORTH_PIER.shaft,litFrom=b.count;
   for(let y=bottom,i=0;y<cap;y+=.64,i++){
    const e=i%2?0:.05,course=bridgeBand(f,s0+.16-e,s1-.16+e,side,-sign*(.63+e),sign*(.65+e));
    // wave 6: the tone hashed per course and side (weathered), the recessed courses always from the darker pair
@@ -359,6 +361,9 @@ function northPier(b:Batch,f:Frame,deck:Deck,s0:number,s1:number,bottom:number){
    for(let y=bottom,i=0;y<cap;y+=.64,i++){const e=i%2?0:.05,top=Math.min(y+.64,cap);
     if(i>0)quad(s0+.11,s1-.11,.706,y-K.joint/2,y+K.joint/2);
     for(let s=s0+.16+K.block*(1+.5*(i%2));s<s1-.16-.3;s+=K.block)quad(s-K.joint/2,s+K.joint/2,.656+e,y,top);}}
+  // pass 3b (p1 score: the piers MEASURED sRGB 28-33 from wv-north-bridge-west against R-wv1-a's 45-50): the outward face takes the
+  // arcade's extra sun (bridgeSun), as the fill and fascia beside it do
+  leanOut(b,litFrom,outwardOf(f,side),NORTH_PIER.lean);
   const moulding=bridgeBand(f,s0+.06,s1-.06,side,-sign*.71,sign*.8);
   const spring=base-NORTH_BRIDGE.deckDepth-NORTH_BRIDGE.rib.depth-NORTH_BRIDGE.rise;
   // wave 4 (F3): the capital at the springing a pale dressed impost 0.35 m deep, to the pier's 0.8 m reach and 0.16 m past its pilaster ends, over a 0.3 m necking, so it reads from wv-north-bridge-west
