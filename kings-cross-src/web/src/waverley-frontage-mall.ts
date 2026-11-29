@@ -61,7 +61,9 @@ export function princesMall(b:Batch,input:MallInput){
    // a string course at each storey line, clipped to where it clears the ground
    for(let y=roof+k0-F.storey;y>foot+.5;y-=F.storey){let t0=-1,t1=-1;for(let k=0;k<=20;k++){const t=k/20;if(gAt(t)<y-.3){if(t0<0)t0=t;t1=t;}}
     if(t1-t0>.05){quad(t0,t1,y-F.course/2,y+F.course/2,.03,MALL_COLOURS.course);face.courses++;}}
-   for(let q=0;q<=nb;q++){const t=q/nb,g0=gAt(t);if(roof+k0-g0<1.5)continue;
+   // (no pier where the edge meets the steps' cover: it would stand into the steps' foot)
+   const nearCover=(t:number)=>!!cv&&cv.some((p,j)=>{const r=cv[(j+1)%cv.length],x=a[0]+(c[0]-a[0])*t,z=a[1]+(c[1]-a[1])*t,dx=r[0]-p[0],dz=r[1]-p[1],u=Math.max(0,Math.min(1,((x-p[0])*dx+(z-p[1])*dz)/(dx*dx+dz*dz||1)));return Math.hypot(x-p[0]-u*dx,z-p[1]-u*dz)<F.pier;});
+   for(let q=0;q<=nb;q++){const t=q/nb,g0=gAt(t);if(roof+k0-g0<1.5||nearCover(t))continue;
     // the piers between bays, from the ground to the coping's shadow
     const p=at(t,0,F.proud/2),y0=g0-.3,y1=roof+k0-F.shadow;obox(b,[p[0],(y0+y1)/2,p[2]],al,[0,1,0],n,[F.pier/2,(y1-y0)/2,F.proud/2],C(MALL_COLOURS.pier));face.piers++;}
    for(let q=0;q<nb;q++){const tm=(q+.5)/nb,hw=F.window[0]/2/len,t0=tm-hw,t1=tm+hw,gl=Math.max(gAt(t0),gAt(tm),gAt(t1));

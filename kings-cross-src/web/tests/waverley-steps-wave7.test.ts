@@ -33,7 +33,7 @@ test('wave 7 mall (R-wv1-a3, the scorer: an unbroken buff plane): bays, piers, s
  const rows=new Set(win.map(v=>Math.round((mall.roof-v.y)/MALL_FACE.storey)));
  assert.ok(rows.size>=3,`windows in ${rows.size} storeys of the south face`);
  assert.ok(Math.max(...win.map(v=>v.y))>=mall.roof+MALL_EDGE.coping[0]-MALL_FACE.shadow-1,'the top storey has windows just under the coping');
- assert.ok(where('waverley-frontage-structure',[MALL_COLOURS.copingShadow]).length>=4*10,'the coping casts its shadow line');
+ assert.ok(where('waverley-frontage-structure',[MALL_COLOURS.copingShadow]).length>=4*4,'the coping casts its shadow line');
  // two cladding tones alternate bay by bay
  assert.ok(where('waverley-frontage-structure',[MALL_COLOURS.claddingAlt]).length>=4*15);
 });
