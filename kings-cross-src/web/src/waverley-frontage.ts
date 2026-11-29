@@ -11,7 +11,7 @@ import {shell} from './waverley-mesh.ts';
 import {balmoralTime} from './clocks.ts';
 import type {ClockDial} from './clocks.ts';
 import {BALMORAL_COLOURS,BALMORAL_LEVELS,balmoralBody,balmoralFacadeTexture,balmoralTower,balmoralTowerTexture,towerFrame} from './waverley-frontage-balmoral.ts';
-import {northBridge,waverleyBridge,waverleyBridgeDeckRule} from './waverley-frontage-bridges.ts';
+import {bridgeSunAttribute,northBridge,waverleyBridge,waverleyBridgeDeckRule} from './waverley-frontage-bridges.ts';
 import {princesMall} from './waverley-frontage-mall.ts';
 import {waverleySteps,waverleyStepsPlan} from './waverley-frontage-steps.ts';
 import type {StepsPlan} from './waverley-frontage-steps.ts';
@@ -67,6 +67,20 @@ export function buildWaverleyFrontage(ground:Pick<Terrain,'heightAt'|'rangeUnder
  group.userData.clockDials=dials;
  const deckMat=own((material('asphalt') as THREE.MeshLambertMaterial).clone());
  const paintMat=own(new THREE.MeshLambertMaterial({vertexColors:true}));
+ // wave 5 (F4): Waverley Bridge's outward faces take extra sun as if leaned up by `bridgeSun` (waverley-frontage-bridges.ts lean), from the
+ // key light only while it is the warm sun; the moon (the key after dark, cool 0x7f95c8: atmosphere.ts) and the sky light them as plain faces
+ paintMat.onBeforeCompile=shader=>{
+  shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nattribute float bridgeSun;\nvarying float vBridgeSun;')
+   .replace('#include <begin_vertex>','#include <begin_vertex>\nvBridgeSun=bridgeSun;');
+  shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying float vBridgeSun;')
+   .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
+#if NUM_DIR_LIGHTS > 0
+ if(vBridgeSun>0.0){vec3 keyColour=directionalLights[0].color;float warm=clamp(4.0*(keyColour.r-keyColour.b)/max(keyColour.r,1e-3),0.0,1.0);
+  vec3 upView=normalize((viewMatrix*vec4(0.0,1.0,0.0,0.0)).xyz);
+  reflectedLight.directDiffuse+=vBridgeSun*warm*max(dot(upView,directionalLights[0].direction),0.0)*keyColour*BRDF_Lambert(diffuseColor.rgb);}
+#endif`);
+ };
+ paintMat.customProgramCacheKey=()=>'waverley-frontage-bridge-sun';
  const tex=(t:THREE.CanvasTexture|null)=>{if(t)ownedTextures.push(t);return t;};
  const facadeMap=tex(balmoralFacadeTexture()),towerMap=tex(balmoralTowerTexture(2*half[0]));
  const facadeMat=own(new THREE.MeshLambertMaterial({map:facadeMap,color:facadeMap?0xffffff:BALMORAL_COLOURS.stone}));
@@ -79,12 +93,14 @@ export function buildWaverleyFrontage(ground:Pick<Terrain,'heightAt'|'rangeUnder
  const northBridgeDeck=new Float32Array(paint.count);
  for(let i=0;i<north.archEnd;i++)northBridgeDeck[i]=northDeck([paint.positions[3*i]!,paint.positions[3*i+2]!]);
  structure?.setAttribute('northBridgeDeck',new THREE.BufferAttribute(northBridgeDeck,1));
+ structure?.setAttribute('bridgeSun',new THREE.BufferAttribute(bridgeSunAttribute(paint),1));
  add(facade,facadeMat,'waverley-balmoral-facade');add(tower,towerMat,'waverley-balmoral-tower');
  // the steps' canopy and balustrade glass: clear, a little green, never writing depth so what is behind shows (ASSUMED tone)
  const glassMat=own(new THREE.MeshLambertMaterial({color:0xcfe0dc,transparent:true,opacity:.32,depthWrite:false,side:THREE.DoubleSide}));
  add(glass,glassMat,'waverley-steps-canopy');
  add(spire,paintMat,'waverley-balmoral-spire-and-hands')
   ?.setAttribute('northBridgeDeck',new THREE.BufferAttribute(new Float32Array(spire.count),1));
+ (group.getObjectByName('waverley-balmoral-spire-and-hands') as THREE.Mesh|undefined)?.geometry.setAttribute('bridgeSun',new THREE.BufferAttribute(new Float32Array(spire.count),1));
  add(dial,dialMat,'waverley-balmoral-clock-dials');
  // the mall's wall down the steps, on its own material: the night lights it in pools from the canopy lamps (waverley-night.ts)
  add(stepsWall,own(new THREE.MeshLambertMaterial({vertexColors:true})),'waverley-steps-wall')?.setAttribute('stepsPool',new THREE.BufferAttribute(steps.pool,2));

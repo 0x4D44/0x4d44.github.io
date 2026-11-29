@@ -655,18 +655,19 @@ test('wave 4 steps (R-wv1-d2, R-wv1-a3): a glazed canopy on transverse beams wit
 });
 
 test('wave 5 (F4 from the Mound, R-wv2-b): a pale stone band over a shallower tan girder band, both elevations leaning to the light; slim dark columns',()=>{
- const g=northStructure().geometry,col=g.getAttribute('color'),p=g.getAttribute('position'),n=g.getAttribute('normal'),wb=frontageOf().waverleyBridge,f=wb.frame,W=WAVERLEY_BRIDGE;
+ const g=northStructure().geometry,col=g.getAttribute('color'),p=g.getAttribute('position'),n=g.getAttribute('normal'),sun=g.getAttribute('bridgeSun'),wb=frontageOf().waverleyBridge,f=wb.frame,W=WAVERLEY_BRIDGE;
  const key=(i:number)=>[col.getX(i),col.getY(i),col.getZ(i)].map(v=>v.toFixed(3)).join(','),want=(h:number)=>rgb(h).map(v=>v.toFixed(3)).join(',');
  const ring=ringOf(data.bridges[1].ring),near=(x:number,z:number)=>inRing(x,z,ring)||edgeDist(x,z,ring)<.6;
  const panel=want(BRIDGE_COLOURS.panel),girder=want(W.colour.girder);
  const a=f.at(f.length/2,0),c=f.at(f.length/2,1),across=[c[0]-a[0],c[1]-a[1]].map(v=>v/Math.hypot(c[0]-a[0],c[1]-a[1]));
- // every outward-facing (west or east) girder and parapet-stone face leans up by W.lean (girder or stone): lit as the photo's sunlit elevation, not the noon shade
+ // every outward-facing (west or east) girder and parapet-stone face takes W.lean extra sun (girder or stone): lit as the photo's sunlit elevation,
+ // not the noon shade; its normal stays upright (the sky and the moon light it as a plain face: scorer w5 p1)
  let leaned=0,flat=0;
  for(let i=0;i<p.count;i++){const k=key(i);if((k!==girder&&k!==panel)||!near(p.getX(i),p.getZ(i)))continue;
   const m=f.at(f.length/2,.5),west=(p.getX(i)-m[0])*across[0]+(p.getZ(i)-m[1])*across[1]<0;
   const h=(n.getX(i)*across[0]+n.getZ(i)*across[1])*(west?-1:1);if(edgeDist(p.getX(i),p.getZ(i),ring)>.6||h<.5)continue;
-  const lean=k===girder?W.lean.girder:W.lean.stone;if(Math.abs(n.getY(i)-lean/Math.hypot(1,lean))<.02)leaned++;else flat++;}
- assert.ok(leaned>1000&&flat===0,`${leaned} leaned outward faces, ${flat} left upright`);
+  const lean=k===girder?W.lean.girder:W.lean.stone;assert.ok(Math.abs(n.getY(i))<1e-6,'an upright normal');if(Math.abs(sun.getX(i)-lean)<1e-6)leaned++;else flat++;}
+ assert.ok(leaned>1000&&flat===0,`${leaned} outward vertices with extra sun, ${flat} without`);
  // the stone cornice: panel stone down to W.cornice under the deck at the elevation, so the pale band (cornice to coping) is at least 1.4
  // times the tan girder band showing under it (R-wv2-b MEASURED: about 44 px of parapet over 20 px of girder)
  assert.ok((W.parapet+W.cornice)/(W.girder-W.cornice)>=1.4,'pale band over girder band');
@@ -682,12 +683,30 @@ test('wave 5 (F4 from the Mound, R-wv2-b): a pale stone band over a shallower ta
   for(let i=0;i<p.count;i++){if(Math.abs(p.getY(i)-mid)>1)continue;const r=Math.hypot(p.getX(i)-cl.x,p.getZ(i)-cl.z);if(r<.5)assert.ok(r<.25,`a shaft facet ${r.toFixed(2)} m out`);}}
 });
 
-test('wave 5 (F3, R-wv1-a): the third arch opens on a near-black shade, the south abutment\'s face toward the span, its full height',()=>{
+test('wave 5 (F3, R-wv1-a): the third arch opens on a dark (not black) shade, the south abutment\'s face toward the span, its full height',()=>{
  const g=northStructure().geometry,col=g.getAttribute('color'),p=g.getAttribute('position'),nb=frontageOf().northBridge,f=nb.frame;
- const shade=rgb(0x2a2522).map(v=>v.toFixed(3)).join(','),key=(i:number)=>[col.getX(i),col.getY(i),col.getZ(i)].map(v=>v.toFixed(3)).join(',');
+ const shade=rgb(0x38322d).map(v=>v.toFixed(3)).join(','),key=(i:number)=>[col.getX(i),col.getY(i),col.getZ(i)].map(v=>v.toFixed(3)).join(',');
  const s=NORTH_BRIDGE.spans[2][1],abut=(nb.piers as {bottom:number;top:number}[]).at(-1)!,a=f.at(s,0),c=f.at(s,1);
  const ys:number[]=[];
  for(let i=0;i<nb.archEnd;i++)if(key(i)===shade){assert.ok(segDist(p.getX(i),p.getZ(i),a,c)<.6,'the shade lies on the abutment\'s span face');ys.push(p.getY(i));}
  assert.ok(ys.length>=4,`${ys.length} shade vertices`);
  assert.ok(Math.min(...ys)<=abut.bottom+.01&&Math.max(...ys)>=abut.top-.01,'from the abutment\'s foot to the deck');
+});
+
+test('wave 5 p1 fixes: the extra sun is the warm key\'s only, a dark line under the cornice, the arch shade dark but not black',()=>{
+ const m=northStructure().material as THREE.MeshLambertMaterial,shader={vertexShader:THREE.ShaderLib.lambert.vertexShader,fragmentShader:THREE.ShaderLib.lambert.fragmentShader,uniforms:{}} as unknown as THREE.WebGLProgramParametersWithUniforms;
+ m.onBeforeCompile(shader,undefined as never);
+ assert.match(shader.vertexShader,/attribute float bridgeSun/);
+ assert.match(shader.fragmentShader,/keyColour\.r-keyColour\.b/,'gated to a warm key: the cool moon adds nothing');
+ assert.doesNotMatch(shader.fragmentShader,/hemisphereLight[^\n]*vBridgeSun|vBridgeSun[^\n]*hemisphere/,'never the sky light');
+ // the shadow line: soffit-dark vertices on each elevation at the cornice's foot
+ const g=northStructure().geometry,col=g.getAttribute('color'),p=g.getAttribute('position'),wb=frontageOf().waverleyBridge,f=wb.frame,W=WAVERLEY_BRIDGE;
+ const dark=rgb(W.colour.soffit).map(v=>v.toFixed(3)).join(','),key=(i:number)=>[col.getX(i),col.getY(i),col.getZ(i)].map(v=>v.toFixed(3)).join(',');
+ const ring=ringOf(data.bridges[1].ring),girder=rgb(W.colour.girder).map(v=>v.toFixed(3)).join(',');
+ for(const q of [f.at(f.length*.3,0),f.at(f.length*.6,1)]){
+  const near=(i:number)=>Math.hypot(p.getX(i)-q[0],p.getZ(i)-q[1])<1.5&&edgeDist(p.getX(i),p.getZ(i),ring)<.3&&!inRing(p.getX(i),p.getZ(i),ring);
+  const top=Math.max(...Array.from({length:p.count},(_,i)=>i).filter(i=>key(i)===girder&&near(i)).map(i=>p.getY(i)));
+  assert.ok(Array.from({length:p.count},(_,i)=>i).some(i=>key(i)===dark&&near(i)&&Math.abs(p.getY(i)-(top-W.cornice+.02))<.03),`a shadow line under the cornice at ${q.map((v:number)=>v.toFixed(1))}`);
+ }
+ assert.ok(rgb(0x38322d).every(v=>v>.02),'the arch shade is not black');
 });

@@ -37,7 +37,7 @@ const NORTH_PAINT={web:C(BRIDGE_COLOURS.cream),flange:C(0x713c37),steel:C(0x4659
  /** wave 4: the piers' core, seen through the arches (the faces toward the spans, under the deck): sooted, a step darker than the shafts, not lit tan (held mid-dark so the platform views still read stone) */
  core:[C(0x675d53),C(0x5f564d),C(0x6c6157),C(0x585048)],
  /** wave 5: the south abutment's face toward the third span, seen through that arch from wv-north-bridge-west */
- shade:C(0x2a2522)};
+ shade:C(0x38322d)};
 const inRing=([x,z]:Pt,p:readonly Pt[])=>{let yes=false;for(let i=0,j=p.length-1;i<p.length;j=i++)if((p[i][1]>z)!==(p[j][1]>z)&&x<(p[j][0]-p[i][0])*(z-p[i][1])/(p[j][1]-p[i][1])+p[i][0])yes=!yes;return yes;};
 const segDist=([x,z]:Pt,a:Pt,b:Pt)=>{const dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1)));return Math.hypot(x-a[0]-t*dx,z-a[1]-t*dz);};
 /**
@@ -68,16 +68,23 @@ export const WAVERLEY_BRIDGE={parapet:.95,coping:.07,girder:1.6,flange:.12,soffi
  /** wave 5 (F4, R-wv2-b: the pale parapet band about twice as deep as the tan girder band under it, a dark shadow line between): a stone
   * cornice in front of the girder's top, from `cornice` m under the deck to 5 cm over it, 0.2 m proud of the deck edge (ASSUMED, photo-scaled) */
  cornice:.65,
- /** wave 5 (F4): how far the outward faces' normals lean up (n + k*up), so the west elevation under the noon pin reads the photo's sunlit
-  * values (R-wv2-b MEASURED: parapet about RGB 165,161,150, girder 145,122,104) and not a shade value (wave 4 cap: about 107,109,114 and 105,99,97) */
- lean:{girder:.3,stone:.42},
+ /** wave 5 (F4): the extra sun the outward faces take, as if their normals leaned up by k (the `bridgeSun` vertex attribute, added for the
+  * sun key only, never the moon or the sky: waverley-frontage.ts), so the west elevation under the noon pin reads the photo's sunlit values
+  * (R-wv2-b MEASURED: parapet about RGB 165,161,150, girder 145,122,104) and not a shade value (wave 4 cap: about 107,109,114 and 105,99,97);
+  * the night keeps the plain vertical face (scorer w5 p1: a leaned normal caught the moon). Gains tuned from captures. */
+ lean:{girder:.4,stone:.55},
  colour:{girder:0xd8bb9e,flange:0xc4aa8c,soffit:0x2f2a27,
   /** wave 5 (R-wv2-b: the panels read as a grid, each sunk face in its frame's shadow): the sunk face a step darker than its frame (ASSUMED) */
   sunk:0xcdc2aa}} as const;
-/** Lean the outward faces' normals (vertices from `from` on, whose normal points along `out`) up by `k` (WAVERLEY_BRIDGE.lean). */
+const SUN=new WeakMap<Batch,Map<number,number>>();
+/** Mark the outward faces (vertices from `from` on, whose normal points along `out`) to take `k` of extra sun (WAVERLEY_BRIDGE.lean). */
 function leanOut(b:Batch,from:number,out:V3,k:number=WAVERLEY_BRIDGE.lean.girder):void{
- for(let i=from;i<b.count;i++){const x=b.normals[3*i]!,y=b.normals[3*i+1]!,z=b.normals[3*i+2]!;if(x*out[0]+z*out[2]<.5)continue;
-  const Y=y+k,l=Math.hypot(x,Y,z);b.normals[3*i]=x/l;b.normals[3*i+1]=Y/l;b.normals[3*i+2]=z/l;}
+ let m=SUN.get(b);if(!m)SUN.set(b,m=new Map());
+ for(let i=from;i<b.count;i++)if(b.normals[3*i]!*out[0]+b.normals[3*i+2]!*out[2]>=.5)m.set(i,k);
+}
+/** The batch's per-vertex `bridgeSun` values (0 where unmarked), for waverley-frontage.ts's material. */
+export function bridgeSunAttribute(b:Batch):Float32Array{
+ const a=new Float32Array(b.count);for(const [i,k] of SUN.get(b)??[])a[i]=k;return a;
 }
 /** A bridge's outward horizontal direction on side 0 (west) or 1 (east), at mid-length. */
 const outward=(f:{length:number;at(s:number,t:number):Pt},side:number):V3=>{const a=f.at(f.length/2,0),c=f.at(f.length/2,1);return side?unit([c[0]-a[0],0,c[1]-a[1]]):unit([a[0]-c[0],0,a[1]-c[1]]);};
@@ -153,6 +160,8 @@ function fascia(b:Batch,f:Frame,deck:Deck,stiffener:number):void{
    const s1=Math.min(f.length,s+stiffener),t=side,a=f.at(s,t),c=f.at(s1,t),m=f.at((s+s1)/2,t),y=deck(m),out:V3=side?dir(f.at(s,0),f.at(s,1)):dir(f.at(s,1),f.at(s,0));
    const o=(p:Pt,k:number):Pt=>[p[0]+out[0]*k,p[1]+out[2]*k];
    if(part==='stone'){wallBox(b,o(a,.1),o(c,.1),y-W.cornice,y+.05,.1,stone,.005);continue;}// wave 5: the stone cornice over the girder's top
+   // wave 5 (R-wv2-b: a dark line where the cornice overhangs the girder): a 7 cm shadow strip on the web under it (ASSUMED)
+   wallBox(b,o(a,.12),o(c,.12),y-W.cornice-.07,y-W.cornice,.01,C(W.colour.soffit),.005);
    wallBox(b,o(a,.06),o(c,.06),y-W.girder,y-.02,.05,web,.005);
    wallBox(b,o(a,.1),o(c,.1),y-W.girder,y-W.girder+W.flange,.1,flange,.005);
    obox(b,[o(a,.14)[0],y-W.girder/2,o(a,.14)[1]],dir(a,c),[0,1,0],out,[.07,W.girder/2-.02,.05],flange);
@@ -347,7 +356,7 @@ export function northBridge(b:Batch,input:NorthBridgeInput){
  // dressed as the river piers (coursed stone, pilasters, impost and cornice: R-wv1-a), so the third span springs from masonry
  const abutment=northPier(b,f,deck,s,f.length,input.ground(end)-.15);pierParts.push(abutment);
  // wave 5 (F3, R-wv1-a: the third arch's opening reads as a dark void, about RGB 23-29, from wv-north-bridge-west): the abutment's face
- // toward the span, deep under the 23 m deck, sooted near-black, a plate 3 cm proud of its coursed core (tone ASSUMED)
+ // toward the span, deep under the 23 m deck, sooted dark but not black (scorer w5 p1: about 25-35 from wv-platform-11-east too), a plate 3 cm proud of its coursed core (tone ASSUMED)
  {const k=.32,q=[f.at(s-.03,-k/f.width(s)),f.at(s-.03,1+k/f.width(s))],y0=abutment.bottom,y1=abutment.top;
   b.poly([[q[0][0],y0,q[0][1]],[q[1][0],y0,q[1][1]],[q[1][0],y1,q[1][1]],[q[0][0],y1,q[0][1]]],undefined,{facing:dir(f.at(s,.5),f.at(s-1,.5)),color:NORTH_PAINT.shade});}
 
