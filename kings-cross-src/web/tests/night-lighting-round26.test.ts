@@ -241,7 +241,7 @@ test('the new night programs preserve main day-clear fingerprints, material iden
     assert.deepEqual(day, [
       '8e7a166963da0967ed8b632d98b69e7db07fd0c00b8c16620349449f6134b117',
       '6f2356dfe7e4e364cfb388ac9ebaff2a9101795470247153b11c2d72c587f030',
-      '6289ebd1d93e89c767e6681015ae24c757ebfc726a0e14503ff3fcfa13610594', // re-pinned wave 4 (S1): the roof's day program gained the sun glare lobe and a dimmer sheen (waverley-roof.ts WAVERLEY_ROOF_GLARE, pass 2)
+      '3ca7e352ede9d7b0967df4ac87cb80a890b6de8dbccd7a0ca56be272a94511c2', // re-pinned wave 5 (S1): the roof's day program gained a narrow near-white glare core inside the lobe (waverley-roof.ts WAVERLEY_ROOF_GLARE core, coreGain)
       '014feac3ab0cd4d4c1358b53a467cd01a51633784732779bb12cfdc9edb7b13c',
       '88bfc7b244a2892a7870c19f817280831533a634374bb5e26674a3d6738bf9ef',
       '2f34f2a6011d30e26949695b680ada384190ca1092ed72a5e4830fb4c941f74a',
