@@ -140,7 +140,7 @@ Zoo.chapter("bill", ["bill", "models"], function (el, data) {
   rows.forEach(function (r) { var p = prov[r.m.provider] || prov.openai; p.cost += r.cost; p.calls += r.calls; p.n++; });
   var EXTRA = { images: "Image generation (haggis scenes)", probes: "Probes (checking which models answer)",
     embeddings: "Embeddings (story map, detector, books library)", relay: "The relay",
-    detector: "Detector texts (stories, essays, encyclopedia, news)", stochasticity: "Stochasticity runs" };
+    detector: "Detector texts and probes", stochasticity: "Stochasticity runs" };
   var tot = h("table", { class: "data totals" }, [
     h("thead", null, [h("tr", null, [h("th", { text: "Where the money went" }), h("th", { class: "num", text: "Answers" }), h("th", { class: "num", text: "Cost" })])]),
     h("tbody", null, [

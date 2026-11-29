@@ -44,6 +44,7 @@ MAX_TOKENS = 4000
 BUDGET = float(os.environ.get("DETECT_BUDGET", "21.0"))
 N_NEWS = 50           # BBC articles the models match; the rest of news.jsonl is human-side only
 K_TOPIC = 5           # topic folds for the matched texts
+LENGTHS = (50, 100, 150, 200)   # words: the first this many of every text, for the length curve
 ALPHA = 1e-2          # L2 strength of the logistic regression (on standardised features)
 
 WP_PROMPT = ("Here is a writing prompt from Reddit's r/WritingPrompts:\n\n{prompt}\n\n"
@@ -233,16 +234,17 @@ def gen_id(r):
     return f"{r['set']}:{r['model']}:{r['topic']}:{r['sample']}"
 
 
-def embed():
+def embed_into(path, todo, tag, model="text-embedding-3-small", price=0.02, dims=None):
+    """Embed (id, text) pairs (text-embedding-3-small) into the JSON map at path, 100 at a time, saving as it
+    goes; each call is costed in the _embeddings ledger under tag."""
     import run
-    path = os.path.join(DATA, "embeddings", "detect.json")
     have = read_json(path) if os.path.exists(path) else {}
-    todo = [(gen_id(r), prose(r["text"])) for r in gen_rows() if gen_id(r) not in have]
+    todo = [(i, t) for i, t in todo if i not in have]
     for k in range(0, len(todo), 100):
         chunk = todo[k:k + 100]
         for attempt in range(6):
-            code, d = run.http("POST", "/embeddings", {"model": "text-embedding-3-small",
-                                                       "input": [t for _, t in chunk]})
+            body = {"model": model, "input": [t for _, t in chunk], **({"dimensions": dims} if dims else {})}
+            code, d = run.http("POST", "/embeddings", body)
             if code not in (0, 429, 500, 502, 503):
                 break
             run.time.sleep(5 * (attempt + 1))
@@ -253,10 +255,24 @@ def embed():
             have[i] = [round(x, 5) for x in e["embedding"]]
         u = d.get("usage", {})
         run.append("_embeddings", {"n": len(chunk), "tokens": u.get("total_tokens", 0),
-                                   "cost": u.get("total_tokens", 0) * 0.02 / 1e6, "for": "detect"})
+                                   "cost": u.get("total_tokens", 0) * price / 1e6, "for": tag})
         with open(path, "w") as f:
             json.dump(have, f)
-        print(f"  embedded {len(have)}")
+    print(f"  {os.path.basename(path)}: {len(have)} embedded")
+
+
+def first_words(text, k):
+    return " ".join(text.split()[:k])
+
+
+def embed():
+    embed_into(os.path.join(DATA, "embeddings", "detect.json"),
+               [(gen_id(r), prose(r["text"])) for r in gen_rows()], "detect")
+    items, _ = load()
+    embed_into(os.path.join(DATA, "embeddings", "length.json"),
+               [(f"{it['id']}@{k}", first_words(it["text"], k)) for k in LENGTHS for it in items], "length")
+    embed_into(os.path.join(DATA, "embeddings", "large.json"), [(it["id"], it["text"]) for it in items], "large",
+               "text-embedding-3-large", 0.13, 1536)
 
 
 # ---- the detector ---------------------------------------------------------------
@@ -382,6 +398,12 @@ FUNCTION_WORDS = ("the a an and but or of to in on at by for with from as that w
                   "do did not no so if then than there here very just only also even still perhaps maybe really "
                   "quite rather such all some any each every more most like").split()
 MARKS = (",", ";", ":", "!", "?", "(", '"', "'", "—", "…")
+STYLE_NAMES = ([f"{m} per 1,000 words" for m in ("commas", "semicolons", "colons", "exclamation marks", "question marks",
+                                                    "brackets", "double quotes", "apostrophes", "dashes", "ellipses")]
+               + [f"“{w}” per 1,000 words" for w in FUNCTION_WORDS]
+               + ["“n’t” per 1,000 words", "-ly words per 1,000", "digits per 1,000 words", "letters per word",
+                  "words per sentence", "spread of sentence length", "spread of sentence length, relative",
+                  "share of sentences of 5 words or fewer", "share of sentences over 30 words", "range of vocabulary"])
 
 
 def style_vec(text):
@@ -506,6 +528,16 @@ def build(data_dir=None):
                           "humans_new": {"reddit": rates(items, sC, hum_wp), "author": rates(items, sC, hum_ax),
                                          "wiki": rates(items, sC, hum_wk), "news": rates(items, sC, hum_nw_all)}}
         out["better"] = better(items, eC, sC)
+        out["better"]["leans"] = leans(items, st)
+        lg = larger_embedding(items, st, sC, data_dir)
+        if lg:
+            out["better"]["larger_embedding"] = lg
+        ln = lengths(items, x, st, data_dir)
+        if ln:
+            out["lengths"] = ln
+        pr = probes(items, x, st, sC, data_dir)
+        if pr:
+            out["probes"] = pr
         hold = holdout(items, x, st, sC, data_dir)
         if hold:
             out["better"]["holdout"] = hold
@@ -583,6 +615,94 @@ def holdout(items, x, st, s_both, data_dir=None):
             out[kind] = {"n": len(ix), "above_line": stories.r4(float(np.mean(s[ix] > t))),
                          "above_half": stories.r4(float(np.mean(s[ix] >= 0.5)))}
     return out
+
+
+def larger_embedding(items, st, s_both, data_dir=None):
+    """The same detector on text-embedding-3-large (cut to the same 1,536 numbers by its API; detect.py embed), against the
+    small model's: AUC and the catch at the FALSE_ALARMS line."""
+    p = os.path.join(data_dir or DATA, "embeddings", "large.json")
+    emb = read_json(p) if os.path.exists(p) else {}
+    if not items or any(it["id"] not in emb for it in items):
+        return None
+    n = len(items)
+    hum = [i for i in range(n) if items[i]["y"] == 0]
+    mod = [i for i in range(n) if items[i]["y"] == 1]
+    xl = np.array([emb[it["id"]] for it in items], dtype=float)
+    s = blend(cross_scores(items, xl, list(range(n))), cross_scores(items, st, list(range(n))))
+    out = {}
+    for name, sc in (("small", s_both), ("large", s)):
+        t = float(np.sort(sc[hum])[::-1][int(FALSE_ALARMS * len(hum))])
+        out[name] = {"auc": stories.r4(auc(sc[hum], sc[mod])), "caught": stories.r4(float(np.mean(sc[mod] > t)))}
+    return out
+
+
+def leans(items, st, k=8):
+    """The style counts that differ most between the two sides, by standardised difference of means (model
+    minus human, over the pooled spread): what the style view has most to go on."""
+    y = np.array([it["y"] for it in items])
+    h, m = st[y == 0], st[y == 1]
+    sd = np.sqrt((h.var(axis=0) + m.var(axis=0)) / 2) + 1e-9
+    d = (m.mean(axis=0) - h.mean(axis=0)) / sd
+    return [{"name": STYLE_NAMES[j], "human": stories.r4(float(h[:, j].mean())), "model": stories.r4(float(m[:, j].mean())),
+             "d": stories.r4(float(d[j]))} for j in np.argsort(-np.abs(d))[:k]]
+
+
+def lengths(items, x, st, data_dir=None):
+    """How much text it needs: every text cut to its first LENGTHS words, re-embedded (embed), re-counted and
+    scored the same way as the whole texts. AUC, and the share of model texts above each length's own
+    FALSE_ALARMS line."""
+    p = os.path.join(data_dir or DATA, "embeddings", "length.json")
+    emb = read_json(p) if os.path.exists(p) else {}
+    if not items or any(f"{it['id']}@{k}" not in emb for k in LENGTHS for it in items):
+        return None
+    n = len(items)
+    hum = [i for i in range(n) if items[i]["y"] == 0]
+    mod = [i for i in range(n) if items[i]["y"] == 1]
+
+    def curve(xe, xs, words):
+        s = blend(cross_scores(items, xe, list(range(n))), cross_scores(items, xs, list(range(n))))
+        t = float(np.sort(s[hum])[::-1][int(FALSE_ALARMS * len(hum))])
+        return {"words": words, "auc": stories.r4(auc(s[hum], s[mod])), "caught": stories.r4(float(np.mean(s[mod] > t)))}
+    out = [curve(np.array([emb[f"{it['id']}@{k}"] for it in items], dtype=float),
+                 np.array([style_vec(first_words(it["text"], k)) for it in items], dtype=float), k) for k in LENGTHS]
+    out.append(curve(x, st, int(np.median([len(it["text"].split()) for it in items]))))
+    return out
+
+
+def probes(items, x, st, s_both, data_dir=None):
+    """Edited and evasive texts (probe.py). Each is scored by the detector that scored its source, the one
+    trained without the source's writer and topic, so before and after differ only in the text. Returns,
+    per probe, level and side, the share above the FALSE_ALARMS line before and after, by set and overall."""
+    import probe
+    d = data_dir or DATA
+    ep = os.path.join(d, "embeddings", "probe.json")
+    emb = read_json(ep) if os.path.exists(ep) else {}
+    idx = {it["id"]: i for i, it in enumerate(items)}
+    pr = [r for r in probe.rows(d) if r["id"] in emb and r["src"] in idx]
+    if not pr:
+        return None
+    n = len(items)
+    y = np.array([it["y"] for it in items], dtype=float)
+    px = np.array([emb[r["id"]] for r in pr], dtype=float)
+    ps = np.array([style_vec(r["text"]) for r in pr], dtype=float)
+    src = np.array([idx[r["src"]] for r in pr])
+    s = np.full(len(pr), np.nan)
+    for train, test in splits(items, list(range(n))):
+        sel = np.flatnonzero(np.isin(src, test))
+        if len(sel) and len({items[i]["y"] for i in train}) > 1:
+            s[sel] = fit_detector(x[train], st[train], y[train])(px[sel], ps[sel])
+    hum = [i for i in range(n) if items[i]["y"] == 0]
+    t = float(np.sort(s_both[hum])[::-1][int(FALSE_ALARMS * len(hum))])
+    groups = {}
+    for k, r in enumerate(pr):
+        for key in ((r["probe"], r["level"], r["human"], r["set"]), (r["probe"], r["level"], r["human"], "all")):
+            groups.setdefault(key, []).append(k)
+    rows = []
+    for (p, lv, human, st_), ks in sorted(groups.items(), key=str):
+        rows.append({"probe": p, "level": lv, "human": human, "set": st_, "n": len(ks),
+                     "before": stories.r4(float(np.mean(s_both[src[ks]] > t))),
+                     "after": stories.r4(float(np.mean(s[ks] > t)))})
+    return {"threshold": stories.r4(t), "rows": rows}
 
 
 def binoculars(items, s_emb, s_both, data_dir=None):

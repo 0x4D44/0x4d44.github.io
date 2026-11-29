@@ -302,12 +302,37 @@ class GroupedSplit(unittest.TestCase):
             self.assertNotIn("news", hb["better"]["holdout"])
             self.assertNotIn("gazetteer", json.dumps(hb).lower())
             self.assertEqual(hb["base"], out["base"])       # the fresh texts train nothing
+            self.assertNotIn("probes", hb)
+            pe = {}
+            with open(os.path.join(d, "human", "probe.jsonl"), "w") as f:
+                for i in range(6):
+                    r = {"id": "polish:light:p:wp-%03d" % i, "probe": "polish", "level": "light", "by": "p", "src": "wp-%03d" % i,
+                         "set": "wp", "human": True, "ok": True, "text": "Tidied %d." % i}
+                    f.write(json.dumps(r) + "\n")
+                    pe[r["id"]] = (rng.normal(size=8) + 1.5).tolist()      # the edit makes it read as a model's
+            with open(os.path.join(d, "embeddings", "probe.json"), "w") as f:
+                json.dump(pe, f)
+            pb = D.build(data_dir=d)
+            self.assertNotIn("tidied", json.dumps(pb).lower())
+            row = [r for r in pb["probes"]["rows"] if r["set"] == "all"][0]
+            self.assertEqual((row["probe"], row["level"], row["human"], row["n"]), ("polish", "light", True, 6))
+            self.assertEqual(row["before"], 0.0)
+            self.assertGreater(row["after"], row["before"])
+            self.assertNotIn("lengths", pb)
+            with open(os.path.join(d, "embeddings", "length.json"), "w") as f:
+                json.dump({"%s@%d" % (i, k): v for i, v in emb.items() for k in D.LENGTHS}, f)
+            ln = D.build(data_dir=d)["lengths"]
+            self.assertEqual([r["words"] for r in ln[:-1]], list(D.LENGTHS))
+            self.assertTrue(all(0.5 <= r["auc"] <= 1 for r in ln))
             bino = {i: [2.0 + (0 if i in emb_ai else 1) + rng.normal() * 0.1, 3.0] for i in emb}
             with open(os.path.join(d, "embeddings", "binoculars.json"), "w") as f:
                 json.dump(bino, f)
             b = D.build(data_dir=d)["binoculars"]
             self.assertEqual(set(b["fixed"]), {"two", "raw", "three"})
             self.assertGreater(min(g["auc_raw"] for g in b["genres"]), 0.9)    # low score reads as model
+
+    def test_every_style_count_has_a_name(self):
+        self.assertEqual(len(D.STYLE_NAMES), len(D.style_vec("One. Two.")))
 
     def test_style_vec_ignores_typesetting_but_sees_habits(self):
         a = D.style_vec("“Well,” she said -- it's late. *Very* late.")
