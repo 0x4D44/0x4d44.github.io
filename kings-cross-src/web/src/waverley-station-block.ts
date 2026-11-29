@@ -204,14 +204,22 @@ export const WAVERLEY_CONCOURSE_UNIT={height:3.5,bay:3.2,plinth:.3,riser:.45,gla
   *  after R-wv1-b3's stone screen. */
  moulding:[[0,.3],[.04,.3],[.04,.2],[.14,.16],[.34,.16],[.34,.06],[.3,0],[0,0]] as const,
  /** A capital on every pilaster's head: 0.12 m wider, 0.18 m high, 0.06 m prouder than its shaft; a sunk panel on the shaft's face,
-  *  (pass 2: 0.2 m wider and 0.12 m prouder, as at 0.12 / 0.06 it did not read from wv-platform-11-east), inset 0.07 m each side, from 0.25 m over the plinth to 0.15 m under the capital. ASSUMED (R-wv1-b3: panelled piers under caps). */
- capital:[.2,.18,.12] as const,panel:[.07,.25,.15] as const,
+  *  (p3: the panel inset 0.05 m, so 0.3 m wide) (pass 2: 0.2 m wider and 0.12 m prouder, as at 0.12 / 0.06 it did not read from wv-platform-11-east), inset 0.07 m each side, from 0.25 m over the plinth to 0.15 m under the capital. ASSUMED (R-wv1-b3: panelled piers under caps). */
+ capital:[.2,.18,.12] as const,panel:[.05,.25,.15] as const,
+ /** Wave 13 p3 (w13 hall p1 cmp score, "blocks 9.5" 1: the capitals hardly show at native size): a dark necking 0.08 m high on the shaft
+  *  under each capital, its shadow line 2-3 px tall from wv-platform-11-east. ASSUMED. */
+ necking:.08,
  /** A balustrade on the cornice in front of the girder band, where there is one (R-wv1-b3: the screen's buff balustrade between its piers):
   *  0.45 m high, its face 0.29 m out (clear of the girder's 0.25 m), a pier over every pilaster and the balusters between painted on its
   *  map (concourseBalustradeTexture), one bay to the tile. ASSUMED sizes. */
  balustrade:[.45,.29] as const,
  /** The panel's sunk shade and the balustrade's paint as seen (sRGB): stone lit and shaded, the gaps the girder's dark. ASSUMED. */
- carved:{panel:0xa39577,lit:0xd8ccad,shade:0x9e9177,gap:0x262826}} as const;
+ carved:{lit:0xc8b28a,shade:0x8e7c5c,gap:0x262826,
+  /** (p3: the balustrade's lit and shaded stone warmed with the rest, were 0xd8ccad and 0x9e9177.)
+   *  Wave 13 p3 (score "blocks 9.5" 1 and 2: the panels' recess too faint; HEAD's stone pale cream and evenly lit where R-wv1-b3 is warm
+   *  weathered buff with deep shadow under the cornice): the units' dressed stone warmer and darker than the block's dressing (0xd8ccad),
+   *  the panel's recess and the necking darker again, the corona's soffit darker than the rustication's channel. ASSUMED. */
+  stone:0xc8b28a,recess:0x8a7a5c,soffit:0x4a3f32}} as const;
 export interface ConcourseUnitBatches {stone:Batch;trim:Batch;
  /** Wave 13: the balustrade over the single-storey units' cornices (uv: u in bays, v up its height), for concourseBalustradeTexture. */
  balustrade:Batch;
@@ -229,17 +237,26 @@ export function concourseUnitBatches(areas:readonly Pick<WaverleyArea,'outer'|'t
    const a=r[i],b=r[(i+1)%r.length],len=Math.hypot(b[0]-a[0],b[1]-a[1]);if(len<.3)continue;
    const d:Pt=[(b[0]-a[0])/len,(b[1]-a[1])/len],out:Pt=signed>0?[d[1],-d[0]]:[-d[1],d[0]],facing:V3=[out[0],0,out[1]],rotY=Math.atan2(-d[1],d[0]);
    const at=(s:number,off:number,y:number):V3=>[a[0]+d[0]*s+out[0]*off,y0+y,a[1]+d[1]*s+out[1]*off];
+   // Wave 13 p3 (w13 hall p1 cmp score, defects 1-2): a corner's mitre. Something `off` proud runs past this wall's start or end by
+   // off x tan(half the turn) where the footprint turns outward there (a convex corner) and stops at the wall's end where it turns in,
+   // so the cornice and balustrade meet their neighbours' on the mitre and never overrun a wall's end (p1 ran every strip out by its
+   // full projection, which at the units' rounded ends of 4-37 degree turns stood clear of the wall).
+   const turn=(p:Pt,q:Pt,t:Pt):number=>{const u0=q[0]-p[0],v0=q[1]-p[1],u1=t[0]-q[0],v1=t[1]-q[1],th=Math.atan2(u0*v1-v0*u1,u0*u1+v0*v1);return th*Math.sign(signed)>0?Math.tan(Math.abs(th)/2):0;};
+   const tS=turn(r[(i-1+r.length)%r.length],a,b),tE=turn(a,b,r[(i+2)%r.length]);
    const rect=(bt:Batch,s0:number,s1:number,ya:number,yb:number,off:number,color:Rgb):void=>bt.poly([at(s0,off,ya),at(s1,off,ya),at(s1,off,yb),at(s0,off,yb)],[[s0,ya],[s1,ya],[s1,yb],[s0,yb]],{facing,color});
    const band=(bt:Batch,ya:number,yb:number,depth:number,color:Rgb):void=>bt.box(at(len/2,depth/2-.02,(ya+yb)/2),[len+.02,yb-ya,depth+.04],{rotY,color,skip:['-y']});
    rect(len>=2?trim:stone,0,len,-.1,h,0,len>=2?P.render:wall);band(stone,-.1,U.plinth,.05,plinth);
+   const dressed=rgb(U.carved.stone),soffit=rgb(U.carved.soffit),recess=rgb(U.carved.recess);
    // Wave 13: the moulded cornice, strip by strip along the profile, each run past the wall's ends by its own projection so the strips
    // of two walls meet at a corner (the downward strips and the bed moulding in the rustication's dark channel, the shadow line under the corona: pass 1's plinth
    // shade did not read from wv-platform-11-east).
-   for(let j=0;j+1<U.moulding.length;j++){const [o1,d1]=U.moulding[j],[o2,d2]=U.moulding[j+1],y1=h-d1,y2=h-d2,e=Math.max(o1,o2),dy=y2-y1,dof=o2-o1;
-    stone.poly([at(-e,o1,y1),at(len+e,o1,y1),at(len+e,o2,y2),at(-e,o2,y2)],[[-e,y1],[len+e,y1],[len+e,y2],[-e,y2]],{facing:[out[0]*dy,-dof,out[1]*dy],color:dof>0&&dy<=.05?channel:dressing});}
+   for(let j=0;j+1<U.moulding.length;j++){const [o1,d1]=U.moulding[j],[o2,d2]=U.moulding[j+1],y1=h-d1,y2=h-d2,dy=y2-y1,dof=o2-o1;
+    stone.poly([at(-o1*tS,o1,y1),at(len+o1*tE,o1,y1),at(len+o2*tE,o2,y2),at(-o2*tS,o2,y2)],[[-o1*tS,y1],[len+o1*tE,y1],[len+o2*tE,y2],[-o2*tS,y2]],{facing:[out[0]*dy,-dof,out[1]*dy],color:dof>0&&dy<=.05?(dy===0&&o2>.3?soffit:channel):dressed});}
    const girder=h+U.girder[0]<=U.girderClear;
-   if(girder&&len>=2){const [bh,bo]=U.balustrade,n=Math.max(1,Math.round(len/U.bay)),w=len/n;
-    balustrade.poly([at(-bo,bo,h),at(len+bo,bo,h),at(len+bo,bo,h+bh),at(-bo,bo,h+bh)],[[-bo/w,0],[(len+bo)/w,0],[(len+bo)/w,1],[-bo/w,1]],{facing});}
+   // p3: on every wall the girder band runs along, short ones included (p1 left the units' rounded ends' 1.6-1.9 m walls without, so the
+   // girder's dark showed past the balustrade's end: defect 1).
+   if(girder){const [bh,bo]=U.balustrade,n=Math.max(1,Math.round(len/U.bay)),w=len/n,s0=-bo*tS,s1=len+bo*tE;
+    balustrade.poly([at(s0,bo,h),at(s1,bo,h),at(s1,bo,h+bh),at(s0,bo,h+bh)],[[s0/w,0],[s1/w,0],[s1/w,1],[s0/w,1]],{facing});}
    if(girder){const [gd,gt,ge,gw]=U.girder;band(trim,h,h+gd,gt,P.girder);
     for(let k=1,m=Math.floor(len/ge);k<m+1&&len>=2;k++){const s=k*len/(m+1);rect(trim,s-gw/2,s+gw/2,h+.04,h+gd-.04,gt+.01,P.stiffener);}}
    if(len<2)continue;
@@ -247,10 +264,11 @@ export function concourseUnitBatches(areas:readonly Pick<WaverleyArea,'outer'|'t
    const n=Math.max(1,Math.round(len/U.bay)),w=len/n;
    // Pilasters (wave 13: their back, top and bottom faces, never seen, left out to pay for the capitals), each with a capital and a sunk
    // panel on its face.
-   const back=signed>0?'+z':'-z',panel=rgb(U.carved.panel),[cw,ch,cd]=U.capital,[pi,pb,pt]=U.panel,yc=h-U.cornice;
-   for(let k=0;k<=n;k++){const s=Math.min(len-U.pilaster/2,Math.max(U.pilaster/2,k*w));stone.box(at(s,U.pilasterDepth/2-.02,(U.plinth+yc)/2),[U.pilaster,yc-U.plinth,U.pilasterDepth+.04],{rotY,color:dressing,skip:[back,'+y','-y']});
-    stone.box(at(s,(U.pilasterDepth+cd)/2-.02,yc-ch/2),[U.pilaster+cw,ch,U.pilasterDepth+cd+.04],{rotY,color:dressing,skip:[back,'+y']});
-    rect(stone,s-U.pilaster/2+pi,s+U.pilaster/2-pi,U.plinth+pb,yc-ch-pt,U.pilasterDepth+.005,panel);}
+   const back=signed>0?'+z':'-z',[cw,ch,cd]=U.capital,[pi,pb,pt]=U.panel,yc=h-U.cornice;
+   for(let k=0;k<=n;k++){const s=Math.min(len-U.pilaster/2,Math.max(U.pilaster/2,k*w));stone.box(at(s,U.pilasterDepth/2-.02,(U.plinth+yc)/2),[U.pilaster,yc-U.plinth,U.pilasterDepth+.04],{rotY,color:dressed,skip:[back,'+y','-y']});
+    stone.box(at(s,(U.pilasterDepth+cd)/2-.02,yc-ch/2),[U.pilaster+cw,ch,U.pilasterDepth+cd+.04],{rotY,color:dressed,skip:[back,'+y']});
+    rect(stone,s-U.pilaster/2,s+U.pilaster/2,yc-ch-U.necking,yc-ch,U.pilasterDepth+.004,recess);
+    rect(stone,s-U.pilaster/2+pi,s+U.pilaster/2-pi,U.plinth+pb,yc-ch-pt,U.pilasterDepth+.005,recess);}
    for(let k=0;k<n;k++){
     const s0=k*w+U.pilaster/2+.08,s1=(k+1)*w-U.pilaster/2-.08,m=(s0+s1)/2;if(s1-s0<.8)continue;
     // A sign panel on the fascia, then the shopfront: frame, glass, a transom bar; or a glazed door in its own frame.

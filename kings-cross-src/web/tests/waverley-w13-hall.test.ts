@@ -21,7 +21,7 @@ test('W13 S5: the ceiling ornament and its lit edge at 0.89 of wave 11 in each s
 });
 
 test('W13 S5: every concourse unit wall carries a moulded cornice with a dark corona soffit, every pilaster a capital and a sunk panel',()=>{
- const soffit=rgb(WAVERLEY_BLOCK_PAINT.channel),panel=rgb(U.carved.panel),[cw,chh]=U.capital;
+ const soffit=rgb(U.carved.soffit),panel=rgb(U.carved.recess),[cw,chh]=U.capital;
  for(const id of WAVERLEY_CONCOURSE_UNIT_IDS){
   const area=data.buildings.find(b=>b.id===id)!,levels=Number(area.tags['building:levels']),h=levels>0?3*levels:U.height,{stone}=concourseUnitBatches([area],()=>0);
   let soffits=0,panels=0,capitals=0;
@@ -31,7 +31,8 @@ test('W13 S5: every concourse unit wall carries a moulded cornice with a dark co
    // A capital's underside: a downward face at the capital's foot.
    if(ny<-.99&&Math.abs(y-(h-U.cornice-chh))<1e-6)capitals++;}
   assert.ok(soffits>=4*4,`${id}: ${soffits/4} corona soffits`);
-  assert.ok(panels>=4*4&&capitals===panels,`${id}: ${panels/4} sunk panels and ${capitals/4} capitals`);
+  // p3: the recess paint is on each pilaster's sunk panel and its necking under the capital.
+  assert.ok(panels>=2*4*4&&2*capitals===panels,`${id}: ${panels/8} sunk panels and neckings, ${capitals/4} capitals`);
   void cw;
  }
 });
@@ -43,6 +44,24 @@ test('W13 S5: a balustrade over the girder band of every single-storey unit wall
  assert.deepEqual([...ys].sort((a,b)=>a-b),[U.height,U.height+bh].map(y=>+y.toFixed(4)),'only on the 3.5 m units, its top under the girder\'s');
  assert.ok(U.height+bh<U.height+U.girder[0]&&bo>U.girder[1],'in front of the girder, which shows over it');
  // u runs in bays from the wall's start, so a pier on the map (its half at each end of the tile, 0.1 of it) falls on every pilaster
- // and covers the corner run-out (bo, about 0.09 of a full bay; up to 0.145 of the shortest, a 2 m wall).
- for(let q=0;q<balustrade.count;q+=4){const us=[0,1,2,3].map(k=>balustrade.uvs[(q+k)*2]!),u0=Math.min(...us);assert.ok(u0<0&&u0>-.15,`quad ${q/4} starts at u ${u0.toFixed(3)}`);}
+ // and covers the corner run-out (p3: bo x tan(half the turn), up to 0.25 of the shortest wall, 1.35 m at a 98 degree turn).
+ for(let q=0;q<balustrade.count;q+=4){const us=[0,1,2,3].map(k=>balustrade.uvs[(q+k)*2]!),u0=Math.min(...us);assert.ok(u0<=0&&u0>-.3,`quad ${q/4} starts at u ${u0.toFixed(3)}`);}
+});
+
+test('W13 S5 p3: the cornice and balustrade meet their neighbours on each corner\'s mitre, and every girder wall has its balustrade (p1 cmp defects 1-2)',()=>{
+ for(const id of WAVERLEY_CONCOURSE_UNIT_IDS){
+  const area=data.buildings.find(b=>b.id===id)!,levels=Number(area.tags['building:levels']),h=levels>0?3*levels:U.height,{stone,balustrade}=concourseUnitBatches([area],()=>0);
+  // The corona's face (0.34 m out, from h-0.16 to h-0.06): at a convex corner each of its corners is shared with the next wall's; at a
+  // concave one (way/636953342 has one) both walls' stop at the corner, four corners unshared.
+  const r=area.outer.slice(0,area.outer.length-(area.outer[0]![0]===area.outer.at(-1)![0]&&area.outer[0]![1]===area.outer.at(-1)![1]?1:0));
+  let signed=0;for(let i=0;i<r.length;i++){const p=r[i]!,q=r[(i+1)%r.length]!;signed+=p[0]!*q[1]!-q[0]!*p[1]!;}
+  const concave=r.filter((q,i)=>{const p=r[(i-1+r.length)%r.length]!,t=r[(i+1)%r.length]!;return ((q[0]!-p[0]!)*(t[1]!-q[1]!)-(q[1]!-p[1]!)*(t[0]!-q[0]!))*signed<0;}).length;
+  const corona:number[][]=[];
+  for(let v=0;v<stone.count;v++){const y=stone.positions[v*3+1]!;if(Math.abs(stone.normals[v*3+1]!)<1e-6&&(Math.abs(y-(h-.16))<1e-6||Math.abs(y-(h-.06))<1e-6))corona.push([stone.positions[v*3]!,y,stone.positions[v*3+2]!,Math.floor(v/4)]);}
+  const alone=corona.filter(p=>!corona.some(q=>q[3]!==p[3]&&Math.hypot(q[0]!-p[0]!,q[1]!-p[1]!,q[2]!-p[2]!)<1e-4));
+  assert.ok(corona.length>0&&alone.length===4*concave,`${id}: ${alone.length} of ${corona.length} corona corners meet no neighbour`);
+  // The balustrade: one quad on every wall under the girder band.
+  const walls=area.outer.length-(area.outer[0]![0]===area.outer.at(-1)![0]&&area.outer[0]![1]===area.outer.at(-1)![1]?1:0);
+  if(h+U.girder[0]<=U.girderClear)assert.equal(balustrade.count/4,walls,`${id}: a balustrade on each of its ${walls} walls`);else assert.equal(balustrade.count,0);
+ }
 });
