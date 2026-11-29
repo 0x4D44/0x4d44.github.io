@@ -26,8 +26,12 @@ test('Nelson is a sooted telescope: its stone at NELSON_FORM.tone, its fifth sta
   const first=Math.min(...rings(drum.minHeight)),fifth=Math.min(...rings(drum.minHeight+4*stage));
   assert.ok(fifth/first<=.8,`fifth stage ${fifth.toFixed(2)} m over the first ${first.toFixed(2)} m: a telescope, not a cylinder`);
   assert.ok(Math.max(...rings(drum.minHeight+stage))-first>=.3-1e-6,'the first string course stands 0.3 m proud');
-  let pale=0,n=0;for(let i=0;i<P.count;i++)if(Math.hypot(P.getX(i)-c[0],P.getZ(i)-c[1])<3.5&&P.getY(i)>drum.minHeight+.5){n++;if(Math.abs(C.getX(i)-NELSON_FORM.tone)>1e-6)pale++;}
-  assert.ok(n>100&&pale===0,`${pale} of ${n} Nelson points not at the sooted tone`);
+  // re-pinned in wave 6 (same tolerance): the sixth stage and up are the darker crown (NELSON_FORM.crown, R-wv3-d2's dark crown); the
+  // band from the fifth stage's top to its merlons' tops, where both meet, is left out
+  const crownY=drum.height+NELSON_FORM.battlement.height+.01;
+  let pale=0,n=0,crown=0;for(let i=0;i<P.count;i++)if(Math.hypot(P.getX(i)-c[0],P.getZ(i)-c[1])<3.5&&P.getY(i)>drum.minHeight+.5){const y=P.getY(i);
+   if(y>drum.height-1e-6&&y<=crownY)continue;n++;const want=y>crownY?NELSON_FORM.crown:NELSON_FORM.tone;if(y>crownY)crown++;if(Math.abs(C.getX(i)-want)>1e-6)pale++;}
+  assert.ok(n>100&&pale===0&&crown>20,`${pale} of ${n} Nelson points not at the sooted tone (${crown} in the crown)`);
   assert.ok(NELSON_FORM.tone<=.55,'darker than the pale Calton stone');
  }finally{built.dispose();}
 });

@@ -15,7 +15,7 @@ import type {RoofVariety} from './waverley-city-roofs.ts';
 import {buildWaverleyCityGround,Footprints,LANDUSE,slopeOf,CITY_HAZE_GLSL} from './waverley-city-ground.ts';
 export {CITY_HAZE,cityHazeGrade} from './waverley-city-ground.ts';
 import {Streets,shopBand,shopTexture} from './waverley-city-shops.ts';
-import {caltonCrag,nelsonMonument,nationalColumns,castleWalls,obelisk,stGilesCrown,governorsHouse,stoneShell,stonePyramid,crocketedPinnacle,scottArches,scottStatue,MONUMENT_OMIT_IDS,GOVERNORS_HOUSE,CASTLE_CRAG,NATIONAL_FORM} from './waverley-city-monuments.ts';
+import {caltonCrag,nelsonMonument,nationalColumns,castleWalls,obelisk,stGilesCrown,governorsHouse,stoneShell,stonePyramid,crocketedPinnacle,scottArches,scottStatue,MONUMENT_OMIT_IDS,GOVERNORS_HOUSE,CASTLE_CRAG,NATIONAL_FORM,cragJointTexture,cragMapScale} from './waverley-city-monuments.ts';
 import {unpackWaverleyScene} from '../../core/waverley-data.ts';
 import {PARK_AIR} from './waverley-backdrop.ts';
 import {WAVERLEY_STEPS_ROOF_ID} from './waverley-station.ts';
@@ -100,7 +100,9 @@ export const OLD_TOWN_ROOF={rise:[3,10],spacing:[6.5,10],above:[2.2,3.4],tone:[.
  *  (CASTLE_CRAG.box, the night wash's) take CASTLE_TONE over their walls, stacks and slates. ASSUMED.
  *  Wave 4 (scorer: the ranges "short and near-black" from Princes Street, where R-wv3-a shows plain grey sandstone in the sun): the walls
  *  lifted from [.58,.56,.54] to a paler grey, still under the city's honey stone. ASSUMED. */
-export const CASTLE_TONE={walls:[.8,.78,.76],roof:[.72,.72,.74]} as const;
+/** Wave 6 (city baseline, C1 2nd gap: the ranges "short and their roofs near-black", where R-wv3-a shows grey sandstone ranges and
+ *  grey slate in the sun): the walls [.8,.78,.76] to a paler grey, the slates [.72,.72,.74] to a mid grey. ASSUMED. */
+export const CASTLE_TONE={walls:[.96,.94,.91],roof:[.92,.92,.95]} as const;
 export const inCastle=([x,z]:Pt):boolean=>{const [x0,x1,z0,z1]=CASTLE_CRAG.box;return x>=x0&&x<=x1&&z>=z0&&z<=z1;};
 /** Whether a point lies inside a drawn Castle building (a mapped block whose centre is in the Castle's box, of 40 m2 or more: a hut or
  *  kiosk does not lower a curtain): the curtains drop to a parapet in front of them (CASTLE_FRONT). Wave 4 pass 3 (scorer: the left
@@ -419,7 +421,8 @@ export function buildWaverleyCityLandmarks(ground:Pick<Terrain,'rangeUnder'|'hei
  const pale=material('stone').clone() as THREE.MeshLambertMaterial;pale.color.setHex(MONUMENT_STONE);pale.vertexColors=true;castleAir(pale,'fabric');
  add(group,monuments,pale,'waverley-city-monuments');
  // the Castle's crag (CASTLE_CRAG): bare dolerite, smooth-shaded, its tones in the vertex colours
- const rock=castleAir(new THREE.MeshLambertMaterial({vertexColors:true}));add(group,crag,rock,'waverley-castle-crag');
+ // wave 6: over a jointed-rock map (CRAG_JOINTS), stored as a share of its brightest texel and scaled back by the colour
+ const rockMap=cragJointTexture(),rock=castleAir(new THREE.MeshLambertMaterial({vertexColors:true,map:rockMap}));rock.color.setScalar(cragMapScale);add(group,crag,rock,'waverley-castle-crag');
  {const calton=new Batch({colored:true});caltonCrag(calton,ground);add(group,calton,rock,'waverley-calton-crag');}
  // The ground's land use and the trees, over the drawn terrain (a full terrain only: the real scene, not a test stub). Trees keep
  // clear of every mapped building and roof outline, whichever element draws it.

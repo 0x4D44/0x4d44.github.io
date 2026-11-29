@@ -15,7 +15,12 @@ export const NELSON={tower:'way/465938528',drum:'way/465938538',base:'way/151865
 /** Wave 4 (scorer: "a smooth pale cylinder", where R-wv3-d2 shows a darker, battlemented, stepped telescope tower): the stone sooted to
  *  `tone` like the obelisk beside it; each of the five stages `step` narrower than the one below; string courses `course` m proud and
  *  `courseH` m tall, so the steps read at 400 m. ASSUMED, after R-wv3-d2. */
-export const NELSON_FORM={tone:.5,step:.06,course:.35,courseH:.5} as const;
+export const NELSON_FORM={tone:.5,step:.06,course:.35,courseH:.5,
+ /** wave 6 (city baseline, C4 1st gap: Nelson "a plain tube" at 400 m in wv-calton-hill-d2, where R-wv3-d2 shows a stepped, battlemented
+  *  telescope tower with a dark crown): the fifth stage and the sixth each end in a corbelled parapet, a band `parapetH` m tall standing
+  *  `proud` (fifth) and `proud6` (sixth) m out over a corbel course `corbelH` m tall, carrying merlons `battlement` (BATTLEMENT's 0.7 m
+  *  merlons are under a pixel there); the sixth stage, its parapet and the mast in the darker `crown` tone. ASSUMED, after R-wv3-d2. */
+ proud:1.1,proud6:.7,parapetH:1.1,corbelH:.6,battlement:{merlon:1.3,gap:1,height:1.3,depth:.6},crown:.3} as const;
 /** The National Monument's 12 columns (OSM building:parts, 3 to 13 m on the stylobate): 8 across the west front, 2 returns each side. */
 export const NATIONAL_COLUMNS=['way/465938541','way/465938545','way/465938548','way/465938551','way/465938555','way/465938558','way/465938562','way/465938565','way/465938568','way/465938572','way/465938575','way/465938582'] as const;
 /** Wave 5 (scorer: the National Monument "a thin pergola" at distance, where LB27820 is a Greek Doric colonnade): its OSM architrave
@@ -34,8 +39,12 @@ export const ST_GILES={id:'way/1576188742',height:49,crown:10} as const;
 /** ASSUMED crown, after R-wv3-c and -c3 (the open "crown" of eight flying ribs, corner and side pinnacles, a central lantern and spirelet):
  *  ribs 0.45 m square springing 0.5 m above the tower top and meeting the lantern 6.5 m up at 1.2 m from the centre; the lantern 1.4 m
  *  square to 7.5 m; the spirelet to the OSM top; corner pinnacles 0.9 m square, 5.5 m tall; side pinnacles 0.6 m, 3 m. */
-export const ST_GILES_CROWN={rib:.45,spring:.5,meet:6.5,meetR:1.2,lantern:1.4,lanternTop:7.5,pinnacle:.9,pinnacleH:5.5,side:.6,sideH:3} as const;
-export const ST_GILES_TONE=.7;
+/** Wave 6 (city baseline, C1 4th gap: from Calton Hill, 690 m off, the crown "a small dome-lantern", its 0.45 m ribs under a pixel,
+ *  where R-wv3-c2 shows the crown's open ribs and pinnacles as a dark outline): ribs .45 to .85 m (with their crockets, the ribs stand
+ *  about that deep), the lantern 1.4 to 2 m, corner pinnacles .9 to 1.3 m and 5.5 to 6.5 m tall, side pinnacles .6 to .8 m; the stone
+ *  .7 to .58, the sooted grey it shows against the sky. ASSUMED. */
+export const ST_GILES_CROWN={rib:.85,spring:.5,meet:6.5,meetR:1.2,lantern:2,lanternTop:7.5,pinnacle:1.3,pinnacleH:6.5,side:.8,sideH:3} as const;
+export const ST_GILES_TONE=.58;
 /** The Governor's House of the Old Calton Jail (OSM way/239888878; its height is the LiDAR roof, waverley-city-heights.ts): R-wv3-d2
  *  shows it battlemented, with a round tower over its north-west corner. The tower stands on the round bay the OSM outline maps there
  *  (a run of outline points on one circle, `roundBays`), ASSUMED `towerRise` m over the parapet, and both tops carry BATTLEMENT
@@ -124,6 +133,59 @@ export const CASTLE_CRAG={box:[-760,-520,270,448],edgeDrop:4,height:24,jitter:8,
   *  a run's end cells at `endShade`. The tones (above) moved from tan/red-brown to grey-green basalt, `joint` .42 to .25, and the scrub
   *  a dark moss near the rock's tone on .2 of the ledges. ASSUMED, after R-wv3-a. */
  stripWidths:[1,1,1,2,2,3],blend:.5,endShade:.6} as const;
+/** Wave 6 (city baseline, C1 1st gap two waves running: the crag "large smooth slabs with visible facet edges", where R-wv3-a shows
+ *  jointed dark rock with ledges and scrub tufts): both crags wear a jointed-rock map over their vertex tones, in metres (u along the
+ *  run, v the height), one `size` m square tile of `px` texels. Columns `col` m wide (by hash) split by vertical joints `joint` m wide,
+ *  each `jointDark` dark by hash and kinking up to `wander` m off straight; each column its own brightness (+-`block`) and its own ledges every
+ *  `ledge` m, each tilted up to `tilt` m across the column, a lit lip `lip` m tall at `lipLight` over a shadow `shadow` m deep at
+ *  `shadowDark`, the block shading down `grade` to its foot; a mottle of +-`mottle` over `mottleCell` m cells; scrub tufts (`tuftRGB`,
+ *  `tuftR` m across, flattened `tuftFlat`) on `tuft` of the lips. The map is normalised to a mean of 1, so the rock keeps its judged
+ *  tone. Linear multipliers. ASSUMED, after R-wv3-a. */
+export const CRAG_JOINTS={size:24,px:256,col:[1.4,4.6],joint:.45,jointDark:[.55,.85],wander:.5,block:.14,ledge:[2.2,6.5],tilt:.6,lip:.3,lipLight:1.18,
+ shadow:.7,shadowDark:.6,grade:.12,mottle:.12,mottleCell:3,tuft:.5,tuftR:[1,2.2],tuftFlat:1.8,tuftRGB:[.46,.6,.33]} as const;
+let cragMap:THREE.DataTexture|undefined;
+/** The texels of CRAG_JOINTS's tile (RGB, row 0 at v 0), mean 1 over the tile; exported for its test. */
+export function cragJointTexels():Float32Array{
+ const J=CRAG_JOINTS,n=J.px,m=J.size/n,out=new Float32Array(n*n*3),h=(a:number,b:number)=>cragHash(a,b,41),S=J.size;
+ const md=(d:number)=>(d%S+S)%S,wrap=(d:number)=>{const a=md(d);return Math.min(a,S-a);};
+ // a smooth value noise wrapping on the tile (its lattice a whole number of cells across)
+ const cells=Math.round(S/J.mottleCell),noise=(x:number,y:number,k:number)=>{const fx=x/S*cells,fy=y/S*cells,ix=Math.floor(fx),iy=Math.floor(fy),tx=fx-ix,ty=fy-iy;
+  const v=(i:number,j:number)=>cragHash((i%cells+cells)%cells,(j%cells+cells)%cells,k),s=(t:number)=>t*t*(3-2*t);
+  return (v(ix,iy)*(1-s(tx))+v(ix+1,iy)*s(tx))*(1-s(ty))+(v(ix,iy+1)*(1-s(tx))+v(ix+1,iy+1)*s(tx))*s(ty);};
+ // columns across the tile, their widths scaled to fill it exactly (so the tile wraps)
+ const w:number[]=[];for(let x=0,k=0;x<S;k++){const v=J.col[0]+(J.col[1]-J.col[0])*h(k,1);w.push(v);x+=v;}
+ const sw=w.reduce((a,b)=>a+b,0),edges=[0];for(const v of w)edges.push(edges.at(-1)!+v*S/sw);
+ const dark=edges.map((_,e)=>J.jointDark[0]+(J.jointDark[1]-J.jointDark[0])*h(e,4));dark[dark.length-1]=dark[0];
+ // each joint kinks as it climbs: straight runs between nodes every S/6 m, each node up to `wander` m off (by hash), wrapping
+ const shift=(e:number,y:number)=>{const k=e===edges.length-1?0:e,f=md(y)/S*6,i=Math.floor(f),t=f-i,o=(q:number)=>(2*h(k,60+(q%6))-1)*J.wander;return o(i)*(1-t)+o(i+1)*t;};
+ const cols=w.map((_,c)=>{const L:number[]=[];for(let y=0,k=0;y<S;k++){const v=J.ledge[0]+(J.ledge[1]-J.ledge[0])*h(c,10+k);L.push(v);y+=v;}
+  const sl=L.reduce((a,b)=>a+b,0),phase=h(c,3)*S,lines:{y:number;tilt:number}[]=[];let y=0;for(const [k,v] of L.entries()){lines.push({y:md(y+phase),tilt:(2*h(c,30+k)-1)*J.tilt});y+=v*S/sl;}
+  return {b:1+J.block*(2*h(c,2)-1),lines};});
+ const tufts:{x:number;y:number;r:number}[]=[];cols.forEach((c,ci)=>c.lines.forEach((L,li)=>{if(h(ci*7+li,5)<J.tuft){const x=edges[ci]+(edges[ci+1]-edges[ci])*(.15+.7*h(ci,li+50));
+  tufts.push({x,y:L.y+J.lip*.6,r:(J.tuftR[0]+(J.tuftR[1]-J.tuftR[0])*h(li,ci+70))/2});}}));
+ for(let j=0;j<n;j++)for(let i=0;i<n;i++){const x=(i+.5)*m,y=(j+.5)*m,X=(e:number)=>edges[e]+shift(e,y);
+  let ci=0;while(ci<cols.length-1&&X(ci+1)<x)ci++;const c=cols[ci],x0=X(ci),x1=X(ci+1),f=(x-x0)/((x1-x0)||1)-.5;
+  let g=c.b*(1+J.mottle*(2*noise(x,y,8)-1));
+  if(x-x0<J.joint/2)g*=dark[ci];else if(x1-x<J.joint/2)g*=dark[ci+1];
+  // the nearest ledge below (the block's foot) and above (its top), each tilted across the column
+  const t=Math.min(...c.lines.map(L=>md(y-L.y-L.tilt*f))),up=Math.min(...c.lines.map(L=>md(L.y+L.tilt*f-y))),hgt=Math.max(.1,t+up);
+  if(t<J.lip)g*=J.lipLight;else if(up<J.shadow)g*=J.shadowDark+(1-J.shadowDark)*up/J.shadow*.5;else g*=1-J.grade*(1-t/hgt);
+  let rgb=[g,g,g];for(const q of tufts){const d=Math.hypot(wrap(x-q.x),wrap(y-q.y)*J.tuftFlat);if(d<q.r*(.75+.5*noise(x*3,y*3,9))){rgb=J.tuftRGB.map(v=>v*c.b*(.85+.3*noise(x*4,y*4,10)));break;}}
+  out.set(rgb,3*(j*n+i));}
+ let mean=0;for(let k=0;k<out.length;k++)mean+=out[k];mean/=out.length;for(let k=0;k<out.length;k++)out[k]/=mean;
+ return out;
+}
+/** The jointed-rock map (CRAG_JOINTS) as a mipmapped, repeating linear texture, its repeat set to the tile; null nowhere (data, not canvas). */
+export function cragJointTexture():THREE.DataTexture{
+ if(cragMap)return cragMap;const n=CRAG_JOINTS.px,f=cragJointTexels(),d=new Uint8Array(n*n*4),top=f.reduce((a,v)=>Math.max(a,v),0);
+ // stored as a share of the brightest texel; the material's colour scales it back (cragMapScale)
+ for(let k=0;k<n*n;k++){for(let c=0;c<3;c++)d[4*k+c]=Math.round(f[3*k+c]/top*255);d[4*k+3]=255;}
+ const t=new THREE.DataTexture(d,n,n,THREE.RGBAFormat);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(1/CRAG_JOINTS.size,1/CRAG_JOINTS.size);
+ t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=8;t.name='waverley-crag-joints';t.needsUpdate=true;
+ cragMapScale=top;return cragMap=t;
+}
+/** The factor the crag material's colour carries so the stored map (a share of its brightest texel) multiplies back to mean 1. */
+export let cragMapScale=1;
 type CragForm={box:readonly number[];edgeDrop:number;height:number;jitter:number;ledgeFall:number;lean:number;sink:number;reach:number;floor:number;
  rough:number;tones:readonly string[];scrubTone:string;face:number;joint:number;scrub:number;minRun:number;fall:number;bump:number;scrubRows:number;scrubUp:number;band:number;lift:number;footRows:number;footTone:string;jitterWave:number;jointTilt:number;crisp:boolean;stripWidths:readonly number[];blend:number;endShade:number};
 /** ASSUMED Salisbury-style crag under the Governor's House (wave 3, R-wv3-d, -d2: the Calton Craigs' dark red-brown andesite under the
@@ -173,8 +235,8 @@ function frustum(b:Batch,c:Pt,r0:number,r1:number,y0:number,y1:number,n:number):
   const w=(a1-a0)*Math.max(r0,r1),u0=a0*Math.max(r0,r1);b.poly([p(a0,r0,y0),p(a1,r0,y0),p(a1,r1,y1),p(a0,r1,y1)],[[u0,y0],[u0+w,y0],[u0+w,y1],[u0,y1]],{normals:[n0,n1,n1,n0]});}
 }
 /** Merlons along a closed ring (or an open line), standing on `top(p)`. */
-function merlons(b:Batch,ring:readonly Pt[],top:(p:Pt)=>number,closed:boolean,outwardOf?:(p:Pt)=>Pt,color?:[number,number,number]):void{
- const {merlon,gap,height,depth}=BATTLEMENT,period=merlon+gap,n=closed?ring.length:ring.length-1;
+function merlons(b:Batch,ring:readonly Pt[],top:(p:Pt)=>number,closed:boolean,outwardOf?:(p:Pt)=>Pt,color?:[number,number,number],B:{merlon:number;gap:number;height:number;depth:number}=BATTLEMENT):void{
+ const {merlon,gap,height,depth}=B,period=merlon+gap,n=closed?ring.length:ring.length-1;
  for(let i=0;i<n;i++){const a=ring[i],q=ring[(i+1)%ring.length],len=Math.hypot(q[0]-a[0],q[1]-a[1]);if(len<merlon)continue;
   const ux=(q[0]-a[0])/len,uz=(q[1]-a[1])/len,count=Math.floor((len+gap)/period),start=(len-(count*period-gap))/2;
   for(let k=0;k<count;k++){const s0=start+k*period,s1=s0+merlon,m:Pt=[a[0]+ux*(s0+s1)/2,a[1]+uz*(s0+s1)/2];
@@ -221,17 +283,22 @@ export function nelsonMonument(b:Batch,parts:ReadonlyMap<string,Area>,ground:Gro
  const s0=drum.minHeight,s1=drum.height,stage=(s1-s0)/5;
  for(let i=0;i<5;i++){const r=r0*(1-F.step*i),ya=y0+s0+i*stage,yb=ya+stage;frustum(b,c,r,r,ya,yb,N);
   frustum(b,c,r+F.course,r+F.course,yb-F.courseH,yb,N);cap(b,circle(c,r+F.course,N),()=>yb);}
- const top5=y0+s1,rTop=r0*(1-F.step*4)+F.course;merlons(b,circle(c,rTop-.1,24),()=>top5,true,m=>{const dx=m[0]-c[0],dz=m[1]-c[1],l=Math.hypot(dx,dz);return [dx/l,dz/l];});
- // the sixth stage, OSM's narrower tower part, to 32 m with its battlements (their top at the OSM height)
- const y6=y0+tower.height-BATTLEMENT.height;frustum(b,c,r6,r6,top5,y6,N);cap(b,circle(c,r6,N),()=>y6);
- merlons(b,circle(c,r6-.2,12),()=>y6,true,m=>{const dx=m[0]-c[0],dz=m[1]-c[1],l=Math.hypot(dx,dz);return [dx/l,dz/l];});
+ // wave 6: each telescope stage's top a corbelled, battlemented parapet (NELSON_FORM.proud, .battlement)
+ const out=(m:Pt):Pt=>{const dx=m[0]-c[0],dz=m[1]-c[1],l=Math.hypot(dx,dz)||1;return [dx/l,dz/l];};
+ const parapet=(r:number,proud:number,top:number)=>{const R=r+proud,B=F.battlement;
+  frustum(b,c,r,R,top-F.parapetH-F.corbelH,top-F.parapetH,N);frustum(b,c,R,R,top-F.parapetH,top,N);cap(b,circle(c,R,N),()=>top);
+  merlons(b,circle(c,R-B.depth/2,Math.max(8,Math.round(2*Math.PI*R/(B.merlon+B.gap)))),()=>top,true,out,undefined,B);};
+ const top5=y0+s1;parapet(r0*(1-F.step*4),F.proud,top5);
+ // the sixth stage, OSM's narrower tower part, to 32 m with its parapet (its merlons' tops at the OSM height): the dark crown
+ const crownFrom=b.positions.length/3,y6=y0+tower.height-F.battlement.height;frustum(b,c,r6,r6,top5,y6,N);cap(b,circle(c,r6,N),()=>y6);
+ parapet(r6,F.proud6,y6);
  // HES's compass mast and time ball: mast ASSUMED 6 m, 0.3 m radius at its foot (wave 5: 0.15 m was a hair at 400 m, the scorer
  // still asking for the mast); ball ASSUMED 1.5 m across, at its raised (13:00) position
  frustum(b,c,.3,.15,y6,y6+6,6);const ball=new THREE.SphereGeometry(.75,8,4),p=ball.getAttribute('position');
  const ix=ball.index!;for(let i=0;i<ix.count;i+=3){const v=[0,1,2].map(k=>{const j=ix.getX(i+k);return [p.getX(j)+c[0],p.getY(j)+y6+5,p.getZ(j)+c[1]] as V3;});b.tri(v[0],v[1],v[2],undefined,[(v[0][0]+v[1][0]+v[2][0])/3-c[0],(v[0][1]+v[1][1]+v[2][1])/3-(y6+5),(v[0][2]+v[1][2]+v[2][2])/3-c[1]]);}
  ball.dispose();
  // the batch is toned for the pale Calton stone: Nelson is sooted (NELSON_FORM.tone)
- for(let i=start*3;i<b.colors.length;i++)b.colors[i]=F.tone;
+ for(let i=start*3;i<b.colors.length;i++)b.colors[i]=i<crownFrom*3?F.tone:F.crown;
 }
 
 /** The National Monument's 12 Doric columns: round shafts on the OSM column parts (3 to 13 m), tapering ASSUMED to 0.8 of the base
@@ -397,6 +464,8 @@ function grid(b:Batch,G:V3[][],o:Pt,C:CragForm):void{
   let n:V3=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];if(n[0]*o[0]+n[1]*.3+n[2]*o[1]<0)n=[-n[0],-n[1],-n[2]];let l=Math.hypot(...n)||1;
   const w=G[i][k],q=(s:number)=>(cragHash(Math.round(w[0]*2),Math.round(w[2]*2),s)-.5)*2*C.bump;n=[n[0]/l+q(31),n[1]/l+q(32)*.5,n[2]/l+q(33)];l=Math.hypot(...n)||1;return [n[0]/l,n[1]/l,n[2]/l];};
  const N=G.map((s,i)=>s.map((_,k)=>normal(i,k)));
+ // wave 6: the jointed-rock map's u, metres run along the sections' tops (CRAG_JOINTS); its v is the height
+ const U=[0];for(let i=1;i<I;i++)U.push(U[i-1]+Math.hypot(G[i][0][0]-G[i-1][0][0],G[i][0][2]-G[i-1][0][2]));
  // cell (i,k) spans sections i-1..i and profile rows k-1..k. Wave 5 pass 2 (scorer: the 3 m strips read as regular tan and red-brown
  // stripes): the cells are grouped into strips of `stripWidths` sections (by a hash of the strip's first section), each strip one tone
  // down the face; `blend` of the strip edges blend into the strip before; the run's two end cells (the closures pressed into the ground,
@@ -416,7 +485,7 @@ function grid(b:Batch,G:V3[][],o:Pt,C:CragForm):void{
   const nrm=([a,d]:[number,number]):V3=>{const n=N[a][d],m:V3=[n[0]+along[0]/al*lean,n[1]+along[1]/al*lean,n[2]+along[2]/al*lean],l=Math.hypot(...m)||1;return [m[0]/l,m[1]/l,m[2]/l];};
   // smooth (crisp false): each corner its own colour at its own facing, so the scrub edges blend (the Calton crag seen from above)
   const at=([a,d]:[number,number]):[number,number,number]=>C.crisp?(a<i?prev:col):colour(strip[Math.max(1,a)],a,d+1,N[a][d][1]);
-  for(const t of [[0,1,2],[0,2,3]]){const c=t.map(j=>q[j]);b.poly(c.map(([a,d])=>G[a][d]),undefined,{normals:c.map(nrm),colors:c.map(at)});}}
+  for(const t of [[0,1,2],[0,2,3]]){const c=t.map(j=>q[j]);b.poly(c.map(([a,d])=>G[a][d]),c.map(([a,d])=>[U[a],G[a][d][1]] as [number,number]),{normals:c.map(nrm),colors:c.map(at)});}}
 }
 
 /** The crag under the Governor's House (CALTON_CRAG): its crest line found on the ground, the castle crag's sections south off it. */

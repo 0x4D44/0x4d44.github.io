@@ -15,6 +15,8 @@ export const WAVERLEY_UNDERSIDE_NIGHT_GLOW = .1;
 export const WAVERLEY_UNDERSIDE_NIGHT_OPACITY = .97;
 /** The wall UV is in metres and the stone facade map repeats every 3 by 3.6 m. */
 export const WAVERLEY_WALL_TILE = [3, 3.6] as const;
+/** Wave 6: a city window this near the eye (m) dims from 1 at `to` to `floor` at `from` (waverleyWindowLight). ASSUMED. */
+export const WAVERLEY_NEAR_WINDOW = {from:3, to:9, floor:.1} as const;
 export const WAVERLEY_WALL_WINDOWS = {
   cell: WAVERLEY_WALL_TILE,
   profile: {
@@ -49,7 +51,11 @@ vec3 waverleyWindowLight( vec2 uv, vec2 span, vec2 building, float distanceM, fl
   // Carry the average area and occupancy when an entire bay is subpixel.
   float meanShare = mix(mix(homeShare, 0.60, office), 0.45, slitBlock);
   vec3 average = winMean( night, meanShare, 0.0, cool ) * ( 4.0 * halfSize.x * halfSize.y );
-  return gain * mix( pane, average, farPixel );
+  // Wave 6 (two city baselines running: the night castle view's near wall, way/311099112 1.9 m from the eye, showed one lit pane as a
+  // flat cream panel filling a sixth of the frame): a window nearer than WAVERLEY_NEAR_WINDOW.to m dims to its floor at its from distance, as the
+  // model draws no room behind the glass to read at arm's length. ASSUMED distances.
+  float nearRoom = mix( ${WAVERLEY_NEAR_WINDOW.floor.toFixed(2)}, 1.0, smoothstep( ${WAVERLEY_NEAR_WINDOW.from.toFixed(1)}, ${WAVERLEY_NEAR_WINDOW.to.toFixed(1)}, distanceM ) );
+  return gain * nearRoom * mix( pane, average, farPixel );
 }
 `,
   },
