@@ -81,14 +81,20 @@ test('the hotel stands on its unchanged OSM outline, walls to the main cornice, 
   // the walls' corners are OSM vertices; the only others are the projecting bays', at most 0.6 m off the outline and above the balcony.
   // Re-pinned (wave 4 pass 2, the lead's 2026-11-29 F1 ruling): each bay's oriel now carries the facade texture, 0.8 m proud of the bay
   // face (1.4 m off the outline) and from its corbelled base at P+12.6; so a bay is 24 such vertices, not 12
+  // Re-pinned (wave 6, F1: bays on the North Bridge front, whose OSM wall steps 0.4-0.6 m every 4-5 m, stand on the roofline's simplified
+  // edge, 0.6 m proud of the most forward stretch they cover, cheeks 1.2 m back into the wall): a vertex within such a stepped bay's
+  // 3 m half-width (and its cheeks' and oriel's reach) may lie up to that wall step (1.2 m) further off the outline
+  const stepped=(built.group.userData.frontage.hotel.bayGables as {x:number;z:number;stepped:boolean}[]).filter(b=>b.stepped);
   let bays=0;
   for(const v of facade){const vertex=body.some(p=>Math.abs(p[0]-v.x)<1e-3&&Math.abs(p[1]-v.z)<1e-3);
-   if(!vertex){bays++;assert.ok(edgeDist(v.x,v.z,body)<=.6+.8+.05&&v.y>=P+8.5-1e-3,`facade corner ${v.x.toFixed(2)},${v.z.toFixed(2)} off the outline is not a projecting bay's`);}
+   const slack=stepped.some(b=>Math.hypot(v.x-b.x,v.z-b.z)<3+2.2)?1.2:0;
+   if(!vertex){bays++;assert.ok(edgeDist(v.x,v.z,body)<=.6+.8+.05+slack&&v.y>=P+8.5-1e-3,`facade corner ${v.x.toFixed(2)},${v.z.toFixed(2)} off the outline is not a projecting bay's`);}
    assert.ok(v.y<=P+BALMORAL_LEVELS.cornice+1e-3);}
   // Re-pinned (wave 5, F1: a bay per ~9 m of street edge, so four, and canted oriels flat on the wall where one fits, 12 vertices each):
-  // every off-outline vertex is still a bay's or an oriel's, and there are between two and five bays
+  // every off-outline vertex is still a bay's or an oriel's, and there are between two and five bays. Re-pinned (wave 6, F1: up to three
+  // more on the North Bridge front, above): between two and eight
   const hotel=built.group.userData.frontage.hotel,nb=hotel.bayGables.length;
-  assert.ok(nb>=2&&nb<=5&&bays===24*nb+12*hotel.oriels.length,`${nb} projecting bays and ${hotel.oriels.length} wall oriels for ${bays} vertices`);
+  assert.ok(nb>=2&&nb<=8&&bays===24*nb+12*hotel.oriels.length,`${nb} projecting bays and ${hotel.oriels.length} wall oriels for ${bays} vertices`);
   assert.ok(facade.some(v=>Math.abs(v.y-P-BALMORAL_LEVELS.cornice)<1e-3));
   for(const v of positions(built.group.getObjectByName('waverley-balmoral-tower') as THREE.Mesh))assert.ok(v.y>=P+BALMORAL_LEVELS.cornice-1e-3,'the textured tower starts at the cornice, above the coplanar body wall');
   // HES: 5 storeys, mezzanine and attic. The cornice holds six levels; the attic is above it

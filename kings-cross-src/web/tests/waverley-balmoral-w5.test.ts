@@ -73,7 +73,9 @@ test('wave 5 F2: from the frozen wv-balmoral-east-end eye the near corner turret
 
 test('wave 5 F1: a tall steep slate mansard between the gables, still dark-roofed at night (normal.y under 0.6)',()=>{
  const L=BALMORAL_LEVELS;
- assert.ok(L.mansard-(L.cornice+.6)>=7,'at least 7 m of slate over the cornice');
+ // re-pinned (wave 6, F2: the attic came down 1.6 m so the tower clears the roofscape from the Mound, as in R-wv2-b; see
+ // BALMORAL_LEVELS.mansard): at least 5.5 m of slate over the cornice (wave 5: 7), still a tall steep plane, not a strip
+ assert.ok(L.mansard-(L.cornice+.6)>=5.5,'at least 5.5 m of slate over the cornice');
  const ny=L.mansardInset/Math.hypot(L.mansardInset,L.mansard-L.cornice-.6);assert.ok(ny<.6,`slope normal.y ${ny.toFixed(2)}`);
  const slate=rgb(BALMORAL_COLOURS.slate);
  assert.ok(paint.some(q=>Math.abs(q.y-(P+L.mansard))<1e-3&&q.c.every((v,i)=>Math.abs(v-slate[i]!)<1e-3)),'slate reaches the mansard top');
