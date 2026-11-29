@@ -324,12 +324,12 @@ export function bookingHallGlassTexture():THREE.CanvasTexture|null{
  // 4. The eye.
  const eye=g.createLinearGradient(0,1024,0,0);eye.addColorStop(0,GL.eye[1]);eye.addColorStop(1,GL.eye[0]);g.fillStyle=eye;g.fillRect(1536,0,512,1024);
  // Its top, a disc of radius 256 px at (1792, 512) (R-wv1-c's oculus, a ringed lantern with its own lace): a ring of 24 radial panes at
- // the rim, then a fine lace of eight roundels round a boss. Eight- and 24-fold with straight or round bars: mirror-symmetric throughout.
+ // the rim, then a fine lace of eight roundels round a boss (pass 2 capture: irons under 10 px read faint, so 8-14 px, about 1-2 cm). Eight- and 24-fold with straight or round bars: mirror-symmetric throughout.
  {const ex=1792,ey=512;g.strokeStyle=GL.lace;g.lineCap='round';
-  g.lineWidth=7;for(const r of [250,196])g.beginPath(),g.arc(ex,ey,r,0,Math.PI*2),g.stroke();
-  g.lineWidth=5;g.beginPath();for(let k=0;k<24;k++){const a=k/24*Math.PI*2;g.moveTo(ex+196*Math.cos(a),ey+196*Math.sin(a));g.lineTo(ex+250*Math.cos(a),ey+250*Math.sin(a));}g.stroke();
-  g.lineWidth=3.5;for(let k=0;k<8;k++){const a=k/8*Math.PI*2;g.beginPath();g.arc(ex+110*Math.cos(a),ey+110*Math.sin(a),44,0,Math.PI*2);g.stroke();}
+  g.lineWidth=14;for(const r of [246,192])g.beginPath(),g.arc(ex,ey,r,0,Math.PI*2),g.stroke();
+  g.lineWidth=10;g.beginPath();for(let k=0;k<24;k++){const a=k/24*Math.PI*2;g.moveTo(ex+196*Math.cos(a),ey+196*Math.sin(a));g.lineTo(ex+250*Math.cos(a),ey+250*Math.sin(a));}g.stroke();
+  g.lineWidth=8;for(let k=0;k<8;k++){const a=k/8*Math.PI*2;g.beginPath();g.arc(ex+110*Math.cos(a),ey+110*Math.sin(a),44,0,Math.PI*2);g.stroke();}
   g.beginPath();g.arc(ex,ey,154,0,Math.PI*2);g.stroke();g.beginPath();g.arc(ex,ey,66,0,Math.PI*2);g.stroke();
-  g.fillStyle=GL.lace;g.beginPath();g.arc(ex,ey,14,0,Math.PI*2);g.fill();}
+  g.fillStyle=GL.lace;g.beginPath();g.arc(ex,ey,22,0,Math.PI*2);g.fill();}
  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;atlas=t;return t;
 }
