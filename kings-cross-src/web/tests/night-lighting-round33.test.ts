@@ -91,9 +91,11 @@ test('Waverley night programs restore the original day materials and KX and Pert
   glow.setLevel(0);
   const day = materials.map(fingerprint);
   assert.deepEqual(day, [
+    // re-pinned (Waverley wave 9, F6 frontage baseline 06b3b692: balmoralWeathering keys the soot on bay and storey together under a
+    // broad patch field and draws the sill washes per window, so the facade's day program changes deliberately; same assertion; before it, 388a43d4/656a5453)
     // re-pinned (Waverley wave 8 fix, F6 LAND score: the Balmoral facade's soot is drawn per bay in its day shader, balmoralWeathering,
     // so its day program changes deliberately; every other program's fingerprint is unchanged)
-    '656a545382b93d9bcc322983e1c48b4c62791b5207060e7ae89737035d49fbd2',
+    '45cfd7bed79f066bc9dc82b00318dab67fbf7c1c1c8d433f77b95a3c01f9493c',
     // re-pinned W3 city round 2: the city walls, ashlar, slates and monuments' daylight programs gain CASTLE_AIR (waverley-city.ts castleAir, the Castle box's fog depth x0.35)
     // re-pinned W4 city: castleAir's 'fabric' kind adds the distance haze grade (waverley-city-ground.ts CITY_HAZE) to the walls', ashlar's, slates' and monuments' daylight programs
     // re-pinned W6 city pass 2: CITY_HAZE's grade moved past 2 km (from 2000 m, boost 0.75; pass 1's 250 m ghosted the 1 km landmarks, scorer W6 p1), which these programs inline
