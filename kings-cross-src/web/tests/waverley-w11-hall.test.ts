@@ -44,10 +44,10 @@ test('W11 S5: deep dentils on a dark fascia, a modillion over each of the drum\'
 });
 
 // Re-pinned in wave 12 (station baseline 90b121cd, S5 item 1: the laylights read cream where R-wv1-c shows saturated amber-yellow, "lower the blue by about 20 and lift the saturation"):
-// blue at 0.55 of red or more (was 0.6); the same warmth, upper bound and brightness asked.
+// blue at 0.5 of red or more (was 0.6); the same warmth, upper bound and brightness asked.
 test('W11 S5: the laylights are pale warm amber glass (R-wv1-c, about 249,244,203 / 185,175,135), not near-white',()=>{
  for(const css of WAVERLEY_HALL_GLASS.laylight){const n=parseInt(css.slice(1),16),r=n>>16,g=(n>>8)&255,b=n&255;
-  assert.ok(r>g&&g>b,`${css} warm`);assert.ok(b<=.8*r&&b>=.55*r,`${css} amber but not saturated (blue ${(b/r).toFixed(2)} of red)`);}
+  assert.ok(r>g&&g>b,`${css} warm`);assert.ok(b<=.8*r&&b>=.5*r,`${css} amber but not saturated (blue ${(b/r).toFixed(2)} of red)`);}
  const [c]=WAVERLEY_HALL_GLASS.laylight,n=parseInt(c.slice(1),16);assert.ok(.2126*(n>>16)+.7152*((n>>8)&255)+.0722*(n&255)>=230,'its middle as bright as the cream it replaces');
 });
 

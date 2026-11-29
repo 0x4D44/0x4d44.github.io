@@ -502,14 +502,14 @@ export function bookingHallBatches(base:number,roof:number):BookingHallBatches{
 // Null in Node, where the material keeps its colour.
 /** The atlas's glass shades, as CSS colours (ASSUMED from R-wv1-c, against a white daylight emissive in waverley-station.ts). */
 export const WAVERLEY_HALL_GLASS={
- domeRim:'#b9cad3',domeEye:'#f1f6f7',laylight:['#ffe79a','#d2b678'],scroll:'#1f1912',window:['#a9b4b9','#8794a0'],sash:'#4a3929',
+ domeRim:'#b9cad3',domeEye:'#f1f6f7',laylight:['#ffea80','#d6b86b'],scroll:'#1f1912',window:['#a9b4b9','#8794a0'],sash:'#4a3929',
  eye:['#ffffff','#f7fafb'],drum:'#ffffff',
  /** Wave 6 (station baseline f3cf4cb2: the lace read as heavy black filigree over white, and the eye's dark rings made it darker than
   *  the dome, where R-wv1-c has light glass with fine pale tracery and the lantern brightest): the ironwork painted a pale warm grey,
   *  darkest at the rim (`lace`, the shadowed outer ring), lighter towards the eye (`laceEye`), the ribs and the eye's irons lighter
   *  still. Pass 2 (w6 hall p1 score: too faint to read): the outer lace mid-grey (`lace`), the clear bars in the inner rings pale
   *  (`laceEye`), and a mid-tone ring (`eyeRim`) round the eye to part it from the dome. ASSUMED shades. */
- lace:'#5a5c5c',laceEye:'#b6b6b0',rib:'#34322e',eyeIron:'#d4d6d2',eyeRim:'#7a7872',eyeBar:'#3c3e3c',eyeLattice:'#7c7e7a',
+ lace:'#5a5c5c',laceEye:'#b6b6b0',rib:'#3c3a35',eyeIron:'#d4d6d2',eyeRim:'#7a7872',eyeBar:'#3c3e3c',eyeLattice:'#7c7e7a',
 } as const;
 let atlas:THREE.CanvasTexture|null|undefined;
 export function bookingHallGlassTexture():THREE.CanvasTexture|null{
@@ -550,8 +550,9 @@ export function bookingHallGlassTexture():THREE.CanvasTexture|null{
  // 236), so the hall is no dimmer.
 // Wave 12 (station baseline 90b121cd, S5 item 1: the laylights' bright pixels at x 20-240, y 250-480 average 205,197,164, cream, where
 // wv1-c shows saturated amber-yellow; "lower the blue by about 20 and lift the saturation"): the daylight's diffuse term adds near-white
-// on top of the emissive glass, so the painted shade must sit warmer than the shade wanted on screen: blue 176 -> 154 at the middle and
-// 130 -> 120 at the edge (blue 0.60 and 0.57 of red, from 0.71 and 0.63), red raised so the middle is as bright (luma 233 -> 231). ASSUMED.
+// on top of the emissive glass, so the painted shade must sit warmer than the shade wanted on screen (pass 1's blue at 0.6 of red
+// moved the screen's bright pixels only 176 -> 165): blue 176 -> 128 at the middle and 130 -> 107 at the edge (blue 0.50 of red, from 0.71
+// and 0.63), red and green raised so the middle is as bright (luma 233 -> 231). ASSUMED, set from the w12hall1 capture.
  const warm=g.createRadialGradient(256,256,30,256,256,370);warm.addColorStop(0,GL.laylight[0]);warm.addColorStop(1,GL.laylight[1]);g.fillStyle=warm;g.fillRect(0,0,512,512);
  // Wave 9 (station baseline 06b3b692, S5 item 2: "the laylights are saturated amber ... wv1-c shows pale cream-green glass behind dark
  // scrolled ironwork"): the glass pale cream-green (laylight), the irons darker (scroll) and about twice as heavy, so the scrollwork

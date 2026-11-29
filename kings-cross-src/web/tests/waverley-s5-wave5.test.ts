@@ -39,10 +39,10 @@ test('S5 wave 5: the dome glass maps rim to eye up the atlas strip, and the stri
 // form and the same paleness bound; the hue warm (red leads green, green leads blue), with blue held at 0.6 of red or more so it is not
 // wave 5's saturated amber again (#b9893f, 0.34).
 // Re-pinned in wave 12 (station baseline 90b121cd, S5 item 1: the laylights read cream where R-wv1-c shows saturated amber-yellow, "lower the blue by about 20 and lift the saturation"):
-// blue held at 0.55 of red or more (was 0.6), still clear of wave 5's 0.34; the same form otherwise.
+// blue held at 0.5 of red or more (was 0.6), still clear of wave 5's 0.34; the same form otherwise.
 test('S5 wave 11: the laylights are pale warm amber, neither cream-green nor saturated',()=>{
  for(const css of WAVERLEY_HALL_GLASS.laylight){const n=parseInt(css.slice(1),16),r=n>>16,g=(n>>8)&255,b=n&255;
-  assert.ok(r>g&&b<g&&b>=.55*r,`${css} is pale amber (red ${r}, green ${g}, blue ${b})`);assert.ok(lum(css)>=150,`${css} is pale`);}
+  assert.ok(r>g&&b<g&&b>=.5*r,`${css} is pale amber (red ${r}, green ${g}, blue ${b})`);assert.ok(lum(css)>=150,`${css} is pale`);}
 });
 
 test('S5 wave 5: the Giant Order pilasters are fluted, with a gilt necking (HES LB30270)',async()=>{
