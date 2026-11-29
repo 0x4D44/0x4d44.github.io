@@ -237,15 +237,17 @@ export function ridgeRoofBatches(outer:readonly Pt[],holes:readonly (readonly Pt
  *  also reflects the sky: the hemisphere's sky colour, greyed by `grey`, times base + gain x (1 - N.V)^2, so slopes seen at a glance (far from
  *  North Bridge) read brighter than slopes seen square on (the overview). The night layer (waverley-night.ts) fades it with the lamps.
  *  ASSUMED values, aimed at a glazing luminance of ~150-180 sRGB in wv-roof-from-north-bridge at noon (wave 3 brief). */
-export const WAVERLEY_ROOF_SHEEN={color:0xc4c4c4,base:.06,gain:.45,grey:.8} as const;
+// Wave 4 pass 2: color 0xc4c4c4 -> 0xa8a8a8 and gain .45 -> .25, so the glass outside the sun's lobe reads mid-dark (scorer: R-wv1-a's
+// glass median ~103-118; wv-north-bridge-west's near roof measured ~145 outside the lobe with the darker panes alone).
+export const WAVERLEY_ROOF_SHEEN={color:0xa8a8a8,base:.06,gain:.25,grey:.8} as const;
 /** Wave 4, S1 item 3: the sun's glare on the glass (R-wv1-a: one hot spot where the sun reflects toward the viewer, blooming to near-white,
  *  soft-edged, the rest of the glass mid-dark). A narrow Blinn lobe on the sun (the first directional light): pow(N.H, `power`) x `gain` x
  *  the sun's colour, added after the lights, so it is not dimmed by the pane colour and goes near-white only inside the lobe. The slopes
  *  are flat, so the lobe is a smooth spot across the roof, not a band per cassette (pass 1 alternated tone by cassette column; the
  *  scorer read it as piano keys). Top cassettes only (the underside's material is separate), faded at night with the sheen. ASSUMED
- *  values: at the capture's midsummer noon N.H reaches ~0.998 on the near roof of wv-north-bridge-west and stays under ~0.83 in
+ *  values (power 160 lit a third of wv-north-bridge-west's near roof; 400 keeps one spot): at the capture's midsummer noon N.H reaches ~0.998 on the near roof of wv-north-bridge-west and stays under ~0.83 in
  *  wv-roof-from-north-bridge, so the spot falls in the first and not the second. */
-export const WAVERLEY_ROOF_GLARE={power:160,gain:.75} as const;
+export const WAVERLEY_ROOF_GLARE={power:400,gain:.9} as const;
 /** Add the sky sheen to the top cassettes' Lambert program, after the lights (and the roof shade) are summed. */
 export function addRoofSheen(material:THREE.MeshLambertMaterial):void{
  const before=material.onBeforeCompile,key=material.customProgramCacheKey(),S=WAVERLEY_ROOF_SHEEN,G=WAVERLEY_ROOF_GLARE;
