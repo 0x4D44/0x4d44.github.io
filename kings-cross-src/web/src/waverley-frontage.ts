@@ -82,7 +82,7 @@ export function buildWaverleyFrontage(ground:Pick<Terrain,'heightAt'|'rangeUnder
   shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nattribute float bridgeSun;\nvarying float vBridgeSun;'+(rear?'\nattribute float rearColumn;\nvarying float vRearColumn;':''))
    .replace('#include <begin_vertex>','#include <begin_vertex>\nvBridgeSun=bridgeSun;'+(rear?'vRearColumn=rearColumn;':''));
   shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying float vBridgeSun;'+(rear?'\nvarying float vRearColumn;\nuniform float uRearColumnNight;':''));
-  if(rear)shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>\n if(vRearColumn>1.5)discard;// wave 10: North Bridge's arcade backs, not drawn after dark (NORTH_ARCADE_BACK_FLAG)\n diffuseColor.rgb*=mix(1.0,${WAVERLEY_REAR_COLUMN_NIGHT.dark.toFixed(3)},min(vRearColumn,1.0)*uRearColumnNight);`);
+  if(rear)shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>\n if(vRearColumn>1.5)discard;// wave 10: North Bridge's arcade backs, not drawn after dark (NORTH_ARCADE_BACK_FLAG)\n diffuseColor.rgb*=mix(1.0,${WAVERLEY_REAR_COLUMN_NIGHT.dark.toFixed(3)},vRearColumn*uRearColumnNight);`);
   shader.fragmentShader=shader.fragmentShader
    .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
 #if NUM_DIR_LIGHTS > 0

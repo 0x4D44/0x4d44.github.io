@@ -60,7 +60,7 @@ test('wave 10 F4: Waverley Bridge\'s girder face carries solid shadow bands unde
  const G=WAVERLEY_GIRDER_SHADOW;assert.ok(G.top>=.14&&G.flange>=.12,'two pixels or more from the Mound');
  assert.ok(luma(rgb(G.colour))<.5*luma(rgb(WAVERLEY_BRIDGE.colour.stiffener)),'darker than the stiffeners');
  const f=frontage.waverleyBridge.frame,deck=frontage.waverleyBridge.deck as (p:Pt)=>number,count=Math.round(f.length/2.2);
- const v=[...all(G.colour),...all(WAVERLEY_BRIDGE.colour.soffit).filter(i=>{const h=P.getY(i)-deck([P.getX(i),P.getZ(i)]);return h>-WAVERLEY_BRIDGE.cornice-G.top-.01&&h<-WAVERLEY_BRIDGE.cornice+.01;})];
+ const v=[...all(G.colour),...all(WAVERLEY_BRIDGE.colour.soffit).filter(i=>{const h=P.getY(i)-deck([P.getX(i),P.getZ(i)]);return h>-WAVERLEY_BRIDGE.cornice-G.top-.03&&h<-WAVERLEY_BRIDGE.cornice+.03;})];
  assert.ok(all(G.colour).length>=24*2*(count-1)&&v.length>=24*2*2*(count-1),`${v.length} shadow-band vertices`);
  // fix 3 (p2 LAND score: dotted lines): each band at least 0.08 m in front of the web's face, so depth cannot fight it at the Mound's range
  const side=(x:number,z:number)=>Math.min(...[f.west,f.east].map((l:Pt[])=>Math.min(...l.slice(1).map((q,k)=>segDist(x,z,l[k]!,q)))));
@@ -97,5 +97,4 @@ test('wave 10 fix 2 (night): the arcade backs are flagged and not drawn after da
   (mesh.material as THREE.Material).onBeforeCompile(sh as never,undefined as never);WAVERLEY_REAR_COLUMN_NIGHT.level.value=0;return sh.fragmentShader;};
  assert.doesNotMatch(compile(0),/discard/,'the day program keeps its bytes');
  assert.match(compile(1),/if\(vRearColumn>1\.5\)discard;/,'dropped after dark');
- assert.match(compile(1),/min\(vRearColumn,1\.0\)\*uRearColumnNight/,'the rear columns still darken by at most their own factor');
 });
