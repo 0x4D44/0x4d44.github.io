@@ -77,8 +77,8 @@ test('W7 C2: each Scott stage ends in a gallery walk standing out from it, and t
  const scott=scene.parts.buildings.getObjectByName('waverley-scott-monument') as THREE.Mesh,p=scott.geometry.getAttribute('position');
  const pts:THREE.Vector3[]=[];for(let i=0;i<p.count;i++)pts.push(new THREE.Vector3(p.getX(i),p.getY(i),p.getZ(i)));
  const base=Math.min(...pts.map(v=>v.y)),c=pts.reduce((s,v)=>s.add(v),new THREE.Vector3()).multiplyScalar(1/pts.length);
- // the plan reach (from the spire's axis) in a thin band: above each tier floor the walk reaches past the stage under it
- const reach=(y0:number,y1:number)=>Math.max(...pts.filter(v=>v.y-base>=y0&&v.y-base<=y1&&Math.hypot(v.x-c.x,v.z-c.z)<9).map(v=>Math.hypot(v.x-c.x,v.z-c.z)));
+ // the plan reach (from the spire axis, inside 7 m: the buttress towers stand 9-10 m out) in a thin band: above each tier floor the walk reaches past the stage under it
+ const reach=(y0:number,y1:number)=>Math.max(...pts.filter(v=>v.y-base>=y0&&v.y-base<=y1&&Math.hypot(v.x-c.x,v.z-c.z)<7).map(v=>Math.hypot(v.x-c.x,v.z-c.z)));
  let walks=0;for(const t of City.SCOTT_TIERS.slice(0,-1)){const at=reach(t.top-.02,t.top+.02),under=reach(t.top-3,t.top-1.5);if(at>under+.4)walks++;}
  assert.ok(walks>=City.SCOTT_TIERS.length-1,`${walks} stages with a walk standing out`);
  const S=City.SCOTT_SOOT as {mid?:number;contrast:number};assert.ok((S.mid??.5)>=.58,`ramp middle ${S.mid}`);
