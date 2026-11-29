@@ -17,10 +17,12 @@ const compile=(m:THREE.Material)=>{const t={vertexShader:THREE.ShaderLib.lambert
  m.onBeforeCompile(t,{} as THREE.WebGLRenderer);return t;};
 
 test('W11 S2: after dark the whole gable screen (glass and bars) takes the glazing\'s night tone; by day nothing changes',()=>{
- // wv-roof-underside night (MEASURED, linear): the screen x 870-890 / y 165-190 at main 50760dd3 and at p1's factor (.67,.61,.47),
- // against the glazing beside it, x 822-832. The factor is p1's times the remaining ratio, so it lands within 3 sRGB levels of the glazing.
- const main=[.0188,.0235,.0327],p1=[.0097,.0103,.0097],p1T=[.67,.61,.47],glazing=[.0126,.0143,.0152],T=night.WAVERLEY_GABLE_NIGHT_TONE;
- for(let i=0;i<3;i++){const want=p1T[i]!*glazing[i]!/p1[i]!,predicted=p1[i]!*T[i]!/p1T[i]!;assert.ok(main[i]!*p1T[i]!>p1[i]!*.9,'p1 darkened main\'s screen');
+ // wv-roof-underside night (MEASURED, linear): the screen x 870-890 / y 165-190 at main 50760dd3 (factor 1), at p1's factor and at p2's,
+ // against the glazing beside it, x 822-832, 29,32,33 sRGB. Main's screen is 37,42,49. Interpolating p1 and p2 to the glazing gives the factor.
+ const main=[.0188,.0235,.0327],p1=[.0097,.0103,.0097],p1T=[.67,.61,.47],p2=[.0144,.0176,.0194],p2T=[.87,.85,.74],glazing=[.0126,.0143,.0152],T=night.WAVERLEY_GABLE_NIGHT_TONE;
+ for(let i=0;i<3;i++){
+  assert.ok(srgb(main[i]!)-srgb(glazing[i]!)>3,'main is more than 3 levels off');
+  const want=p1T[i]!+(p2T[i]!-p1T[i]!)*(glazing[i]!-p1[i]!)/(p2[i]!-p1[i]!),predicted=p1[i]!+(p2[i]!-p1[i]!)*(T[i]!-p1T[i]!)/(p2T[i]!-p1T[i]!);
   assert.ok(Math.abs(srgb(predicted)-srgb(glazing[i]!))<=3&&Math.abs(T[i]!-want)<.01,`channel ${i}: ${T[i]} against ${want.toFixed(3)}`);}
  assert.ok(T.every(t=>t<1)&&T[2]<T[0],'darker and less blue than the screen was');
  const day=new THREE.MeshLambertMaterial();addGableFaces(day);assert.doesNotMatch(compile(day).fragmentShader,/gableNightTone/,'the day program has none of it');

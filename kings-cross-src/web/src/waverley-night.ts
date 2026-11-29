@@ -29,8 +29,9 @@ export const WAVERLEY_GABLE_GLASS_NIGHT = [.011, .0125, .0145] as const;
  *  bars) takes this factor on its diffuse and its glow, the ratio of the two linear tones, so the screen's mean meets the glazing's. Night
  *  only (scaled by the lamp level, so the day program's output is unchanged). MEASURED ratio. */
 // Pass 2 (p1 capture: at .67,.61,.47 the screen measured 25,26,25 against the glazing's 29,32,33; the tone curve is not linear this low):
-// the p1 factor times the remaining linear ratio (.0126/.0097, .0143/.0103, .0152/.0097), MEASURED.
-export const WAVERLEY_GABLE_NIGHT_TONE = [.87, .85, .74] as const;
+// the p1 factor times the remaining linear ratio. Pass 3 (p2 capture: at .87,.85,.74 it read 32,36,38): the factor interpolated per
+// channel, in linear light, between p1 (.0097,.0103,.0097) and p2 (.0144,.0176,.0194) to the glazing's .0126,.0143,.0152. MEASURED.
+export const WAVERLEY_GABLE_NIGHT_TONE = [.79, .74, .62] as const;
 /** The roof underside's opacity at full night: near opaque, so lit buildings beyond do not show through as shapes. ASSUMED. */
 export const WAVERLEY_UNDERSIDE_NIGHT_OPACITY = .97;
 /** The wall UV is in metres and the stone facade map repeats every 3 by 3.6 m. */
