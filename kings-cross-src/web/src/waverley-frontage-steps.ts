@@ -326,7 +326,9 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
     // up (with the heads 1 m up the landing a lamp at the pedestal's foot fell below the frozen eye's frame, and the middle newel's end
     // lies outside it to the left; ASSUMED). The lamp goes in the wall's mesh, so the night lights it whole (its pool set below)
     // (pass 2d: a flush round light 3 cm across, about 12 px from the head; the 12 x 7 cm raised bar read as a 65 x 40 px slab)
-    if(lampCol!==null){const h1=f.at(sE-INDICATOR_BACK,t),i0=wallBatch.count,ly=fl.y0+ph+.002;
+    // (the near newel's green sits toward the west edge of the pedestal: in line, the rail above hid it from the head-landing eye)
+    if(lampCol!==null){const hc=f.at(sE-INDICATOR_BACK,t),hw=f.at(sE-INDICATOR_BACK,t-.01),wd=unit([hw[0]-hc[0],0,hw[1]-hc[1]]),off=outer<0?.026:0;
+     const h1:Pt=[hc[0]+wd[0]*off,hc[1]+wd[2]*off],i0=wallBatch.count,ly=fl.y0+ph+.002;
      wallBatch.poly(Array.from({length:8},(_,k)=>{const a=-k*Math.PI/4;return [h1[0]+(dd[0]*Math.cos(a)+sd[0]*Math.sin(a))*INDICATOR_R,ly,h1[1]+(dd[2]*Math.cos(a)+sd[2]*Math.sin(a))*INDICATOR_R] as V3;}),undefined,{facing:[0,1,0],color:C(lampCol)});
      indicatorVerts.push([i0,wallBatch.count]);lampVerts.push([i0,wallBatch.count]);indicatorAt.push({x:h1[0],y:ly,z:h1[1],red:lampCol===STEPS_COLOURS.lampStop});lamps2++;}}
    // and on the stair's side of an outer balustrade, stainless posts every 1.2 m carrying a stainless handrail 0.9 m over the stair's

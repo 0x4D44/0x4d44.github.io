@@ -120,7 +120,10 @@ test('wave 5 steps pass 2c: the first flight\'s red and green indicators project
   assert.ok(v.z<1&&Math.abs(v.x)<=.95&&Math.abs(v.y)<=.95,`${l.red?'red':'green'} lamp at NDC ${v.x.toFixed(2)}, ${v.y.toFixed(2)}`);
   // pass 2d (scorer): a small light, at most 15 px across in the 1280 x 800 frame (the raised bar read 65 x 40 px)
   let px=0;for(const [dx,dz] of [[1,0],[0,1]]){const a=new THREE.Vector3(l.x-dx*INDICATOR_R,l.y,l.z-dz*INDICATOR_R).project(c),b=new THREE.Vector3(l.x+dx*INDICATOR_R,l.y,l.z+dz*INDICATOR_R).project(c);px=Math.max(px,Math.hypot((a.x-b.x)*640,(a.y-b.y)*400));}
-  assert.ok(px>=6&&px<=15,`${l.red?'red':'green'} lamp ${px.toFixed(1)} px across`);}
+  assert.ok(px>=6&&px<=15,`${l.red?'red':'green'} lamp ${px.toFixed(1)} px across`);
+  // and nothing of the steps' structure (the rail, the newel) stands between the eye and the lamp's centre
+  const to=new THREE.Vector3(l.x,l.y+.001,l.z),dir=to.clone().sub(c.position),d=dir.length(),ray=new THREE.Raycaster(c.position.clone(),dir.normalize(),.1,d-.02);
+  const hit=ray.intersectObject(mesh('waverley-frontage-structure'))[0];assert.ok(!hit,`${l.red?'red':'green'} lamp hidden ${hit?.distance.toFixed(2)} m from the eye`);}
  // pass 2d (scorer): the units' steps run edge to edge, across the middle and up to the skirts, so no dark body shows between them
  const sp=mesh('waverley-frontage-structure').geometry,P=sp.getAttribute('position'),Cc=sp.getAttribute('color'),f=st.frame,sE=fl.s0-ESC_HEAD;
  for(const t of [.33,.5,.67]){const p=f.at(sE,t);let hit=false;
