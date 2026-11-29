@@ -57,7 +57,7 @@ export const STEPS_COLOURS={stone:0x8c8a86,nosing:0xd9b21a,escalator:0x3b3d40,st
  /** wave 6 (R-wv2-b3): the head canopy's fanned glass ribs and point fixings (stainless) and its wavy stone fascia (ASSUMED tones) */
  fin:0xb4babd,fixing:0xd6dadc,fanFascia:0xc9bfa8,
  /** wave 7 (R-wv2-b3): the fan's blades, pale aqua glass in two tones, their thick edges green, and the portal's grey stone (ASSUMED) */
- fanGlass:[0xb3dbd2,0x96c8bd] as const,fanEdge:0x4f9486,portalStone:0x8f8c86,portalTones:[0x96938c,0x8a8780] as const,portalBand:0x2e3236,
+ fanGlass:[0xb3dbd2,0x96c8bd] as const,fanEdge:0x4f9486,portalStone:0x8f8c86,portalTones:[0x96938c] as const,portalBand:0x2e3236,
  /** wave 6 (R-wv1-d2, F6): the hotel's face down the steps under the canopy, pale buff rusticated ashlar with deep channelled joints,
   *  tall windows in pale surrounds (ASSUMED tones; the photo's stone reads about 200,190,165 in sun) */
  skin:0xd9cba8,skinJoint:0x9a8a6b,/** wave 7: the lit top edge of each block (ASSUMED) */skinArris:0xe6dcc0,skinSurround:0xdcd2b8,skinGlass:[0x2c3335,0x4d5a5e] as const,skinBar:0xcfc9b8,
@@ -269,8 +269,8 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
     for(const [ya,yb,col] of [[base,(base+gt)/2,STEPS_COLOURS.shopLit[0]],[(base+gt)/2,gt,STEPS_COLOURS.shopLit[1]]] as [number,number,number][])
      wallBatch.poly([q(sa+.08,.016,ya),q(sb-.08,.016,ya),q(sb-.08,.016,yb),q(sa+.08,.016,yb)],undefined,{normal:n,color:C(col)});
     glowVerts.push([g0,wallBatch.count]);lining.lit++;
-    quad(sa+.06,sb-.06,gt+.08,top-.36,.02,STEPS_COLOURS.signBand);
-    for(const s of [sa,(sa+sb)/2,sb])quad(s-.05,s+.05,base,gt,.02,STEPS_COLOURS.shopFrame);lining.shopfronts++;lining.low++;}
+    quad(sa+.06,sb-.06,gt+.08,top-.36,.02,STEPS_COLOURS.signBand);quad(sa+.35,sb-.35,gt+.14,top-.42,.024,STEPS_COLOURS.signPanel);
+    for(const s of [sa,(sa+sb)/2,sb])quad(s-.05,s+.05,base,gt,.02,STEPS_COLOURS.shopFrame);lining.shopfronts++;lining.signs++;lining.low++;}
    if(r.landing&&L>=1.8&&top-base>=3.6){const sa=r.s0+.25,sb=r.s1-.25;
     quad(sa,sb,base,base+.35,.012,STEPS_COLOURS.shopFrame);
     // wave 5 pass 2 (R-wv1-d2): the glass shows a warm lit interior, orange low and paler under the sign band (was dark, read as open
@@ -440,10 +440,7 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
     const i0=head?Math.min(top0,roofCap+STEPS_WALL.entranceStorey):top0,i1=head?Math.min(top1,roofCap+STEPS_WALL.entranceStorey):top1;
     // wave 5 (R-wv1-d2): the storey's steps face is warm timber panels, not grey tile in 0.95 m courses (pass 2's courses read as tiles
     // where the photo shows timber); one faint reveal at the panels' mid-height. Only this face: the terrace side stays glass
-    // wave 7 (R-wv2-b3, the scorer: a stone and steel portal under the fan): round the doorway, up to the fascia's far end, the storey is
-    // grey stone in two tones; the timber starts beyond it
-    const portal=head&&s1<=treads[0].s1+1.4+1e-6;
-    wb.poly([q(s0,tW,y0),q(s0,tW,i0),q(s1,tW,i1),q(s1,tW,y0)],undefined,{normal:inward,color:portal?C(STEPS_COLOURS.portalTones[n%2]):head?C(STEPS_COLOURS.headTimber[[0,2,1,3,2,0,3,1][n%8]]):col});
+    wb.poly([q(s0,tW,y0),q(s0,tW,i0),q(s1,tW,i1),q(s1,tW,y0)],undefined,{normal:inward,color:head?C(STEPS_COLOURS.headTimber[[0,2,1,3,2,0,3,1][n%8]]):col});
     if(head){const yy=(i0+i1)/2-1.45;wb.poly([q(s0,tW+.008/f.width(s0),yy-.012),q(s0,tW+.008/f.width(s0),yy+.012),q(s1,tW+.008/f.width(s1),yy+.012),q(s1,tW+.008/f.width(s1),yy-.012)],undefined,{normal:inward,color:C(STEPS_COLOURS.headJoint)});}
     if(i0<top0-.01||i1<top1-.01){const mid0=(i0+top0)/2,mid1=(i1+top1)/2;
      wb.poly([q(s0,tW,i0),q(s1,tW,i1),q(s1,tW,mid1),q(s0,tW,mid0)],undefined,{normal:inward,color:C(STEPS_COLOURS.screen[0])});
@@ -477,6 +474,12 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
    const tW=STEPS_WALL.share,o=(s:number,k:number)=>tW+k/f.width(s),inward=unit([f.at(sa,1)[0]-f.at(sa,0)[0],0,f.at(sa,1)[1]-f.at(sa,0)[1]]),along=unit([f.at(sb,0)[0]-f.at(sa,0)[0],0,f.at(sb,0)[1]-f.at(sa,0)[1]]);
    const face=(a:number,b:number,k:number,ya:number,yb:number,col:number,n:V3=inward)=>wb.poly([q(a,o(a,k),ya),q(a,o(a,k),yb),q(b,o(b,k),yb),q(b,o(b,k),ya)],undefined,{normal:n,color:C(col)});
    const DH=2.6,sm=(sa+sb)/2,steel=C(STEPS_COLOURS.steel);
+   // wave 7 (R-wv2-b3, the scorer: a stone and steel portal under the fan): from the fascia's near end to its far end and up to it, the
+   // doorway, sidelight and sign column stand in a grey stone surround (just proud of the timber, which carries on beyond), coursed in
+   // 0.95 m slabs with dark joints (ASSUMED)
+   {const pa=Math.max(w0,.2),pb=Math.min(treads[0].s1+1.4,w1),F0=y+2.85;face(pa,pb,.008,y,F0,STEPS_COLOURS.portalTones[0]);
+    for(let yy=y+.95;yy<F0-.2;yy+=.95)face(pa,pb,.01,yy-.015,yy+.015,STEPS_COLOURS.headJoint);
+    for(const sj of [pa+.6,pb-.6])face(sj-.015,sj+.015,.01,y,F0,STEPS_COLOURS.headJoint);}
    for(const [a,b] of [[sa+.08,sm-.03],[sm+.03,sb-.08]]){face(a,b,.02,y,y+DH,STEPS_COLOURS.door);face(a,b,.025,y,y+.28,STEPS_COLOURS.steel);
     obox(wb,q((a+b)/2,o((a+b)/2,.07),y+1.05),along,up,inward,[(b-a)/2-.12,.025,.025],steel);}
    for(const s of [sa+.04,sb-.04])obox(wb,q(s,o(s,.06),y+DH/2+.04),along,up,inward,[.06,DH/2+.04,.06],steel);
@@ -555,6 +558,10 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
     const out:V3=[-sDir[0],0,-sDir[2]],nOut=unit([out[0]-cand[0]*(out[0]*cand[0]+out[2]*cand[2]),0,out[2]-cand[2]*(out[0]*cand[0]+out[2]*cand[2])]);
     const b=treads[0].y-.05,t=eave(sc)-.05,w=.9,o=-.25,mid=(o+w)/2,c:V3=[p[0]+cand[0]*mid+nOut[0]*.075,(b+t)/2,p[1]+cand[2]*mid+nOut[2]*.075];
     obox(W2,c,cand,[0,1,0],nOut,[(w-o)/2,(t-b)/2,.075],C(STEPS_COLOURS.skin));skin.returns++;
+    // and the corner itself, from the street face back to the pilaster, filled out to the skin's face (the hotel's own face showed a
+    // sliver of the arch there; MEASURED in the pass-1 capture)
+    {const wd=unit([f.at(sc,0)[0]-f.at(sc,1)[0],0,f.at(sc,0)[1]-f.at(sc,1)[1]]),d=(ce[0]-p[0])*sDir[0]+(ce[1]-p[1])*sDir[2],dep=(1-T)*f.width(sc)+K+.06;
+     obox(W2,[p[0]+sDir[0]*(d-.1)/2+wd[0]*dep/2,(b+t)/2,p[1]+sDir[2]*(d-.1)/2+wd[2]*dep/2],sDir,[0,1,0],wd,[(d+.2)/2,(t-b)/2,dep/2],C(STEPS_COLOURS.skin));}
     for(let y=b,q=0;y+.3<t;y+=.6,q++){const L=q%2?.3:.45,cq:V3=[p[0]+cand[0]*(o+L)+nOut[0]*.16,0,p[1]+cand[2]*(o+L)+nOut[2]*.16],top=Math.min(y+.57,t);
      obox(W2,[cq[0],(y+.03+top)/2,cq[2]],cand,[0,1,0],nOut,[L,(top-y-.03)/2,.01],C(STEPS_COLOURS.skinSurround));skin.quoins++;}
     break;}}
@@ -596,10 +603,11 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
  *  FAN.gather of the width there) to the front edge, which waves FAN.wave m up and down across the strip and stands FAN.lift m over the
  *  bay's eave; a stainless point fixing on each rib every FAN.fixing m, and a wavy stone fascia FAN.fascia m deep under the blades.
  *  Wave 7 (the scorer: from wv-balmoral-east-end it still read as a barrel pavilion): the blades are drawn as glass panes in their own
- *  pale aqua tones, a narrow slot between each (R-wv2-b3: separate point-fixed blades, their thick edges green), and the fan rises to a
- *  free front edge FAN.reach m out over Princes Street, beyond the fascia, which now stands on the portal's two stone-cased piers.
+ *  pale aqua tones, a narrow slot between each (R-wv2-b3: separate point-fixed blades, their thick edges green), and the fan rises
+ *  more steeply to its front edge; the fascia stands on the portal's two stone-cased piers. (FAN.reach m: how far the front edge may
+ *  stand out over Princes Street; 0, as the OSM cover ends at the head and the canopy stays inside it.)
  *  ASSUMED: every figure (read off R-wv2-b3's proportions). */
-export const FAN={ribs:12,gather:.4,wave:.45,lift:1.1,fixing:1.1,fascia:.45,waves:1.5,reach:2.5,slot:.08} as const;
+export const FAN={ribs:12,gather:.4,wave:.45,lift:1.1,fixing:1.1,fascia:.45,waves:1.5,reach:0,slot:.08} as const;
 function fanCanopy(paint:Batch,glass:Batch,f:ReturnType<typeof bridgeFrame>,s0:number,s1:number,y0:number,y1:number,arch:(t:number)=>number,floor:number){
  const R=FAN.ribs,up:V3=[0,1,0],row=(s:number,t:number,y:number):V3=>{const p=f.at(s,t);return [p[0],y,p[1]];};
  const north=unit((()=>{const a=f.at(s0,.5),b=f.at(s0+1,.5);return [a[0]-b[0],0,a[1]-b[1]] as V3;})());
@@ -631,7 +639,7 @@ function fanCanopy(paint:Batch,glass:Batch,f:ReturnType<typeof bridgeFrame>,s0:n
   paint.poly([sh(fp(ka,FAN.fascia)),sh(fp(kb,FAN.fascia)),fp(kb,FAN.fascia),fp(ka,FAN.fascia)],undefined,{facing:[0,-1,0],color:fc});}
  // the portal's piers under the fascia's ends: stone-cased, a stainless face toward the street (R-wv2-b3)
  const along=unit([f.at(s0,1)[0]-f.at(s0,0)[0],0,f.at(s0,1)[1]-f.at(s0,0)[1]]),back:V3=[-north[0],0,-north[2]];
- for(const k of [0,R]){const p=fp(k,FAN.fascia),c:V3=[p[0]-north[0]*.2,0,p[2]-north[2]*.2],top=p[1];
+ for(const k of [0,R]){const p=fp(k,FAN.fascia),c:V3=[p[0]-north[0]*.3,0,p[2]-north[2]*.3],top=p[1];
   obox(paint,[c[0],(floor+top)/2,c[2]],along,up,back,[.28,(top-floor)/2,.22],C(STEPS_COLOURS.portalStone));
   obox(paint,[c[0]+north[0]*.23,(floor+top)/2,c[2]+north[2]*.23],along,up,back,[.16,(top-floor)/2-.05,.02],steel);}
  return {ribs:R+1,fixings,s1,front:Array.from({length:R+1},(_,j)=>yF(tF(j)))};

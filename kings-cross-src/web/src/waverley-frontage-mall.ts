@@ -20,7 +20,7 @@ export const MALL_COLOURS={cladding:0xb5ab98,band:0x39434a,coping:0xcfc8b8,post:
  huts:[0x4f7fb0,0xd9b445,0xb5483e,0x5f9a58,0x3f8f9a,0xe0dcd0] as const,hutRoof:0x5b5f63,marquee:0xeeece6,
  /** wave 7 (R-wv1-a3; the scorer: "an unbroken buff plane"): the outer walls in bays, the cladding a shade apart bay to bay, a paler
   *  pier between bays, a grey-buff string course at each storey, the coping's shadow under it and dark glazed openings (ASSUMED tones) */
- claddingAlt:0xaba18d,pier:0xc6bea9,course:0x968d7b,copingShadow:0x6f695e,opening:0x30383c,openingHead:0xd2cbbb,
+ claddingAlt:0xa69c88,pier:0xcac2ad,course:0x968d7b,copingShadow:0x6f695e,opening:0x30383c,openingHead:0xd2cbbb,
  /** wave 7: each hut a white door and white bargeboards over a white-painted gable roof, so it reads as a hut, not a block (R-wv1-a3) */
  hutTrim:0xf0ede4} as const;
 /** Wave 7 (R-wv1-a3): the outer walls' order. ASSUMED: 7.5 m bays, 0.7 m piers standing 0.2 m proud, 4 m storeys down from the
@@ -46,7 +46,9 @@ export function princesMall(b:Batch,input:MallInput){
  for(const r of [outer])for(let i=0;i<r.length;i++){
   const a=r[i],c=r[(i+1)%r.length],len=Math.hypot(c[0]-a[0],c[1]-a[1]);if(len<1e-6)continue;
   const n:V3=[(c[1]-a[1])/len,0,-(c[0]-a[0])/len];
-  const [k0,k1]=MALL_EDGE.coping,o=MALL_FACE.coping,out=(p:Pt,y:number):V3=>[p[0]+n[0]*o,y,p[1]+n[2]*o];
+  const mid:Pt=[(a[0]+c[0])/2,(a[1]+c[1])/2],cv=input.covered,shared=!!cv&&cv.some((p,j)=>{const q=cv[(j+1)%cv.length],dx=q[0]-p[0],dz=q[1]-p[1],t=Math.max(0,Math.min(1,((mid[0]-p[0])*dx+(mid[1]-p[1])*dz)/(dx*dx+dz*dz||1)));return Math.hypot(mid[0]-p[0]-t*dx,mid[1]-p[1]-t*dz)<.5;});
+  // (on the edge the steps share, the coping keeps its old 0.12 m: the steps' wall stands 0.19 m off it)
+  const [k0,k1]=MALL_EDGE.coping,o=shared?.12:MALL_FACE.coping,out=(p:Pt,y:number):V3=>[p[0]+n[0]*o,y,p[1]+n[2]*o];
   // wave 7: the cladding bay by bay, alternate bays a shade apart
   const F=MALL_FACE,nb=Math.max(1,Math.round(len/F.bay)),at=(t:number,y:number,k=0):V3=>[a[0]+(c[0]-a[0])*t+n[0]*k,y,a[1]+(c[1]-a[1])*t+n[2]*k];
   const quad=(t0:number,t1:number,y0:number,y1:number,k:number,col:number)=>b.poly([at(t0,y0,k),at(t1,y0,k),at(t1,y1,k),at(t0,y1,k)],undefined,{normal:n,color:C(col)});
@@ -55,7 +57,6 @@ export function princesMall(b:Batch,input:MallInput){
   const gAt=(t:number)=>gnd(a[0]+(c[0]-a[0])*t,a[1]+(c[1]-a[1])*t);
   // the coping's shadow on the wall under it
   if(roof+k0-F.shadow>Math.max(gAt(0),gAt(1))){quad(0,1,roof+k0-F.shadow,roof+k0,.01,MALL_COLOURS.copingShadow);}
-  const mid:Pt=[(a[0]+c[0])/2,(a[1]+c[1])/2],cv=input.covered,shared=!!cv&&cv.some((p,j)=>{const q=cv[(j+1)%cv.length],dx=q[0]-p[0],dz=q[1]-p[1],t=Math.max(0,Math.min(1,((mid[0]-p[0])*dx+(mid[1]-p[1])*dz)/(dx*dx+dz*dz||1)));return Math.hypot(mid[0]-p[0]-t*dx,mid[1]-p[1]-t*dz)<.5;});
   if(!shared&&len>=4&&roof-Math.min(gAt(0),gAt(.5),gAt(1))>1.5){const al=unit([c[0]-a[0],0,c[1]-a[1]]);
    // a string course at each storey line, clipped to where it clears the ground
    for(let y=roof+k0-F.storey;y>foot+.5;y-=F.storey){let t0=-1,t1=-1;for(let k=0;k<=20;k++){const t=k/20;if(gAt(t)<y-.3){if(t0<0)t0=t;t1=t;}}
@@ -65,7 +66,8 @@ export function princesMall(b:Batch,input:MallInput){
     const p=at(t,0,F.proud/2),y0=g0-.3,y1=roof+k0-F.shadow;obox(b,[p[0],(y0+y1)/2,p[2]],al,[0,1,0],n,[F.pier/2,(y1-y0)/2,F.proud/2],C(MALL_COLOURS.pier));face.piers++;}
    for(let q=0;q<nb;q++){const tm=(q+.5)/nb,hw=F.window[0]/2/len,t0=tm-hw,t1=tm+hw,gl=Math.max(gAt(t0),gAt(tm),gAt(t1));
     // a dark window in each storey of the bay whose sill clears the ground, under a pale head
-    for(let y=roof+k0-F.storey;y>foot;y-=F.storey){const s0=y-F.course/2-.5-F.window[1];if(s0<gl+.6)break;
+    // (the top storey's under the coping's shadow, each lower one under its string course)
+    for(let y=roof+k0-F.shadow+F.course/2;y>foot;y-=F.storey){const s0=y-F.course/2-.5-F.window[1];if(s0<gl+.6)break;
      quad(t0,t1,s0,s0+F.window[1],.02,MALL_COLOURS.opening);quad(t0-.15/len,t1+.15/len,s0+F.window[1],s0+F.window[1]+.22,.04,MALL_COLOURS.openingHead);face.windows++;}
     // at the foot, every third bay, a wide opening where the ground is level enough to stand in it
     const dw=F.door[0]/2/len;if(q%F.doorEvery===1&&Math.abs(gAt(tm-dw)-gAt(tm+dw))<.4){const g0=Math.max(gAt(tm-dw),gAt(tm+dw));

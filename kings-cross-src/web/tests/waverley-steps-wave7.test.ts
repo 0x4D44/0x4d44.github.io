@@ -1,0 +1,83 @@
+// Wave 7, the Waverley Steps and Princes Mall (F5) against R-wv1-a3, R-wv2-b3 and R-wv1-d2: the mall's walls in bays with openings,
+// huts that read as huts, the head fan as glass blades over a stone and steel portal, more tree members, rustication and the arch's return.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import type {Pt} from '../../core/geo.ts';
+import {rgb} from '../src/materials.ts';
+import {MALL_COLOURS,MALL_EDGE,MALL_FACE} from '../src/waverley-frontage-mall.ts';
+import {FAN,STEPS_COLOURS} from '../src/waverley-frontage-steps.ts';
+import {buildWaverleyScene} from '../src/waverley-scene.ts';
+import extra from '../src/data/waverley-frontage-extra.json' with {type:'json'};
+
+let real:ReturnType<typeof buildWaverleyScene>|undefined;
+const scene=()=>real??=buildWaverleyScene({lighting:false});
+const frontage=()=>scene().parts.buildings.getObjectByName('waverley-frontage')!.userData.frontage;
+const mesh=(name:string)=>scene().parts.buildings.getObjectByName(name) as THREE.Mesh;
+test.after(()=>real?.dispose());
+const same=(c:THREE.BufferAttribute|THREE.InterleavedBufferAttribute,i:number,h:number)=>{const [r,g,b]=rgb(h);return Math.abs(c.getX(i)-r)<1e-3&&Math.abs(c.getY(i)-g)<1e-3&&Math.abs(c.getZ(i)-b)<1e-3;};
+const where=(name:string,hs:readonly number[])=>{const g=mesh(name).geometry,c=g.getAttribute('color'),p=g.getAttribute('position'),out:THREE.Vector3[]=[];
+ for(let i=0;i<c.count;i++)if(hs.some(h=>same(c,i,h)))out.push(new THREE.Vector3(p.getX(i),p.getY(i),p.getZ(i)));return out;};
+const inRing=(x:number,z:number,p:readonly Pt[])=>{let yes=false;for(let i=0,j=p.length-1;i<p.length;j=i++)if((p[i][1]>z)!==(p[j][1]>z)&&x<(p[j][0]-p[i][0])*(z-p[i][1])/(p[j][1]-p[i][1])+p[i][0])yes=!yes;return yes;};
+const segDist=(p:Pt,a:Pt,b:Pt)=>{const dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dz)/(dx*dx+dz*dz)));return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dz);};
+const steps=extra.waverleySteps.ring.map(p=>[p[0],p[1]] as Pt);
+const inside=(v:THREE.Vector3,m:number)=>inRing(v.x,v.z,steps)&&steps.every((p,j)=>segDist([v.x,v.z],p,steps[(j+1)%steps.length])>m);
+
+test('wave 7 mall (R-wv1-a3, the scorer: an unbroken buff plane): bays, piers, string courses, a shadowed coping and openings on every storey',()=>{
+ const mall=frontage().mall,face=mall.face as {bays:number;piers:number;windows:number;doors:number;courses:number};
+ assert.ok(face.bays>=40&&face.piers>=20&&face.courses>=6,`${face.bays} bays, ${face.piers} piers, ${face.courses} courses`);
+ assert.ok(face.windows>=40&&face.doors>=3,`${face.windows} windows, ${face.doors} openings at the foot`);
+ // the long south face over the station (OSM ring's closing edge, ground about 0) has windows in each of its storeys, the top one
+ // under the coping's shadow
+ const win=where('waverley-frontage-structure',[MALL_COLOURS.opening]).filter(v=>v.z>-69&&v.z<-37&&v.x>-84&&v.x<31&&v.y>.5);
+ const rows=new Set(win.map(v=>Math.round((mall.roof-v.y)/MALL_FACE.storey)));
+ assert.ok(rows.size>=3,`windows in ${rows.size} storeys of the south face`);
+ assert.ok(Math.max(...win.map(v=>v.y))>=mall.roof+MALL_EDGE.coping[0]-MALL_FACE.shadow-1,'the top storey has windows just under the coping');
+ assert.ok(where('waverley-frontage-structure',[MALL_COLOURS.copingShadow]).length>=4*10,'the coping casts its shadow line');
+ // two cladding tones alternate bay by bay
+ assert.ok(where('waverley-frontage-structure',[MALL_COLOURS.claddingAlt]).length>=4*15);
+});
+
+test('wave 7 mall: nothing of the mall\'s face (piers, openings, coping) stands into the steps\' cover beyond the 0.12 m the old coping did',()=>{
+ const own=[MALL_COLOURS.pier,MALL_COLOURS.opening,MALL_COLOURS.openingHead,MALL_COLOURS.course,MALL_COLOURS.copingShadow,MALL_COLOURS.coping];
+ const bad=where('waverley-frontage-structure',own).filter(v=>inside(v,.13));
+ assert.equal(bad.length,0,`${bad.length} mall vertices inside the steps' cover, e.g. ${bad[0]?.toArray().map(x=>x.toFixed(2))}`);
+});
+
+test('wave 7 huts (the scorer: stray blocks from the Mound): a gap between huts, white roofs and doors',()=>{
+ const huts=(frontage().mall.pavilions as {x:number;z:number}[]).filter(p=>Math.abs(p.x-(frontage().mall.pavilions[0].x))<1e-6).sort((a,b)=>a.z-b.z);
+ assert.ok(huts.length>=3);
+ const trim=where('waverley-frontage-structure',[MALL_COLOURS.hutTrim]);
+ assert.ok(trim.length>=huts.length*3*4,`${trim.length} white trim vertices on ${huts.length} huts`);
+ // each hut is 1.4 m deep along the row on a 1.95 m spacing, so 0.55 m of lawn shows between neighbours
+ for(let i=1;i<huts.length;i++)if(Math.abs(huts[i].z-huts[i-1].z)<2.5)assert.ok(huts[i].z-huts[i-1].z-1.4>=.5,'a gap between huts');
+});
+
+test('wave 7 head canopy (R-wv2-b3, the scorer: still a barrel pavilion): pale aqua glass blades with green front edges, a stone portal and a dark sign band',()=>{
+ const fan=frontage().steps.fan as {ribs:number};
+ const blades=where('waverley-frontage-structure',STEPS_COLOURS.fanGlass),edges=where('waverley-frontage-structure',[STEPS_COLOURS.fanEdge]);
+ assert.ok(blades.length>=FAN.ribs*2*4,`${blades.length} blade vertices for ${fan.ribs} ribs`);
+ assert.ok(edges.length>=FAN.ribs*4,`${edges.length} edge vertices`);
+ // both tones, so the blades read one by one
+ for(const h of STEPS_COLOURS.fanGlass)assert.ok(where('waverley-frontage-structure',[h]).length>=FAN.ribs/2*4);
+ // the blades stay inside the mapped cover
+ for(const v of blades)assert.ok(inRing(v.x,v.z,steps)||steps.some((p,j)=>segDist([v.x,v.z],p,steps[(j+1)%steps.length])<.05),'a blade outside the cover');
+ // the portal: grey stone round the doorway on the wall, stone-cased piers under the fascia, no pink left
+ assert.ok(where('waverley-steps-wall',STEPS_COLOURS.portalTones).length>=4,'stone round the doorway');
+ assert.ok(where('waverley-frontage-structure',[STEPS_COLOURS.portalStone]).length>=2*24,'two stone piers');
+ assert.ok(where('waverley-steps-wall',[STEPS_COLOURS.portalBand]).length>=4,'a dark sign band');
+ assert.equal(where('waverley-steps-wall',[STEPS_COLOURS.trim]).length,0,'no pink trim on the fascia');
+});
+
+test('wave 7 steps (R-wv1-d2): four twigs on every tree, rusticated skin with staggered joints, a low shopfront on the first landing, a return at the arch',()=>{
+ const st=frontage().steps;
+ for(const t of st.trees as {twigs:number}[])assert.equal(t.twigs,4,'a twig off each diagonal limb');
+ assert.ok(where('waverley-steps-wall',[STEPS_COLOURS.skinArris]).length>=4*40,'a lit arris on the courses');
+ // upright joints: skin-joint quads taller than wide
+ const g=mesh('waverley-steps-wall').geometry,c=g.getAttribute('color'),p=g.getAttribute('position');let upright=0;
+ for(let i=0;i+3<c.count;i+=4)if(same(c,i,STEPS_COLOURS.skinJoint)&&same(c,i+2,STEPS_COLOURS.skinJoint)){const h=Math.abs(p.getY(i+2)-p.getY(i)),w=Math.hypot(p.getX(i+2)-p.getX(i),p.getZ(i+2)-p.getZ(i));if(h>.4&&w<.1)upright++;}
+ assert.ok(upright>=100,`${upright} vertical joints`);
+ assert.ok(st.lining.low>=1&&st.lining.signs===st.lining.shopfronts,'a low shopfront on the first landing, under a sign band');
+ assert.equal(st.skin.returns,1,'the skin turns onto the hotel\'s street face');
+ assert.equal(st.skin.windows>=2,true);
+});
