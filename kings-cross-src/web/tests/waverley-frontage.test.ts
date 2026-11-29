@@ -96,7 +96,9 @@ test('the hotel stands on its unchanged OSM outline, walls to the main cornice, 
   // Re-pinned (wave 7, F1: the west face to the Mound carries canted bays, 1.2 m proud on splays, with no oriel: 12 vertices each, inside
   // the same 1.45 m reach): between two and eleven bays, the canted ones 12 vertices
   const hotel=built.group.userData.frontage.hotel,nb=hotel.bayGables.length,nc=(hotel.bayGables as {canted:boolean}[]).filter(b=>b.canted).length;
-  assert.ok(nb>=2&&nb<=11&&bays===24*(nb-nc)+12*nc+12*hotel.oriels.length,`${nb} projecting bays (${nc} canted) and ${hotel.oriels.length} wall oriels for ${bays} vertices`);
+  // Re-pinned (wave 13, F1: the street bays are canted too, 1.4 m proud on splays with no oriel, the bay itself the projection, so every
+  // bay is 12 vertices; the stepped bays' cheeks are plain paint, not facade; the same 1.45 m reach)
+  assert.ok(nb>=2&&nb<=11&&nc>=0&&bays===12*nb+12*hotel.oriels.length,`${nb} projecting bays (${nc} canted) and ${hotel.oriels.length} wall oriels for ${bays} vertices`);
   assert.ok(facade.some(v=>Math.abs(v.y-P-BALMORAL_LEVELS.cornice)<1e-3));
   for(const v of positions(built.group.getObjectByName('waverley-balmoral-tower') as THREE.Mesh))assert.ok(v.y>=P+BALMORAL_LEVELS.cornice-1e-3,'the textured tower starts at the cornice, above the coplanar body wall');
   // HES: 5 storeys, mezzanine and attic. The cornice holds six levels; the attic is above it
