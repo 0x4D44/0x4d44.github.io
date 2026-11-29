@@ -67,7 +67,7 @@ test('Balmoral lower and middle masonry take an orange-gold wash with bright fir
   } finally { glow.dispose(); undo(); dispose(); }
 });
 
-test('upper Waverley glazing is cool-white above mapped pendant rows and dim over dark areas, framing and snow', () => {
+test('upper Waverley glazing is warm-white above mapped pendant rows and dim over dark areas, framing and snow', () => {
   const {group, dispose} = buildWaverleyScene({lighting:false});
   const glow = createWaverleyGlow(group);
   try {
@@ -101,7 +101,11 @@ test('upper Waverley glazing is cool-white above mapped pendant rows and dim ove
     // Re-pinned wave 7 roof pass 3 (w7 roof p2 score: the near slopes read as a near-white floodlit sheet at 22:00): the light through the
     // panes is scaled by WAVERLEY_ROOF_NIGHT_GAIN, so the floor scales with it; the 4x contrast over dark areas is unchanged.
     assert.ok(luma(lit) > .23*WAVERLEY_ROOF_NIGHT_GAIN && luma(lit) > 4*luma(dark), 'covered pendant rows brighten the top slopes');
-    assert.ok(lit[2] > lit[0] && lit[0] > .83*lit[2], 'the glazing reads cool white');
+    // Re-pinned wave 7 roof fix (p3 score, defect 1: at WAVERLEY_ROOF_NIGHT_GAIN the cool pools read olive, ~93,97,67; the scorer asks for
+    // warm white, red at or above green): over the pools the glow takes WAVERLEY_ROOF_POOL_WHITE. Same probe; red now leads, and the
+    // blue floor is 0.45 of red, linear (was red over 0.83 of blue), because round 27's midtone check still needs red 22 display levels
+    // over blue: warm white, not cool, not amber.
+    assert.ok(lit[0] >= lit[1] && lit[1] > lit[2] && lit[2] > .45*lit[0], 'the glazing reads warm white');
     assert.ok(luma(frame) < .2*luma(lit) && luma(flat) < .2*luma(lit),'opaque cassette bars and flat roofs retain their darker response');
     assert.deepEqual(snow,[0,0,0]);
     const bytes = map!.image.data as Uint8Array;

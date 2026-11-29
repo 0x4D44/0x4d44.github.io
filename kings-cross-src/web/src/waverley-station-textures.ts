@@ -18,6 +18,7 @@
 //             face and the dark band under the overhanging coper). u along the face, v down from the coper (metres); sizes ASSUMED from
 //             R-wv1-b against the 0.915 m platform.
 //  cladding   wave 6: the roof's gable and flank cladding seen from inside, vertical ribbed aluminium (R-wv1-a), seams every 0.3 m.
+//  gableCladding  wave 7: the pale stone-grey gable infills along the ruled gable edge (the outline only; the rest keep `cladding`)
 //  glazing    wave 6: the roof's glazing bars seen from below (R-wv1-b, b3), panes in the KX tint the milky material divides out; wave 7:
 //             white bars and a light criss-cross over pale panes (WAVERLEY_W7_GLAZING), on a 2.4 m square tile.
 import * as THREE from 'three';
@@ -31,6 +32,7 @@ export const WAVERLEY_STATION_TEXTURES={
  coursing:{tile:[3.6,1.2],px:[384,128]},
  glazing:{tile:[2.4,2.4],px:[256,256]},
  cladding:{tile:[2.4,2.4],px:[128,128]},
+ gableCladding:{tile:[2.4,2.4],px:[128,128]},
  ashlar:{tile:[7.2,28.8],px:[256,1024]},
  arcade:{tile:[3,8.4],px:[192,512]},
 } as const satisfies Record<string,StationTextureSpec>;
@@ -178,10 +180,16 @@ const PAINT:Record<StationTextureName,(g:Ctx,w:number,h:number)=>void>={
  cladding(g,w,h){
   // Wave 6: the roof's gable and flank cladding (R-wv1-a: vertical aluminium cladding closes each ridge), u along the edge, v up (metres):
   // standing seams every 0.3 m, each a lit edge and a shadow, on a pale aluminium a little darker towards its foot. ASSUMED sizes and tones.
+  // Wave 7 fix (p3 score, defect 2): back to this grey ribbed metal for every screen off the gable edge (the east end, the bridges' flanks).
+  const grad=g.createLinearGradient(0,h,0,0);grad.addColorStop(0,'#8e9398');grad.addColorStop(1,'#b9bec2');g.fillStyle=grad;g.fillRect(0,0,w,h);
+  const n=8,sw=w/n;
+  for(let i=0;i<n;i++){const x=i*sw;g.fillStyle='rgba(255,255,255,0.35)';g.fillRect(x,0,2,h);g.fillStyle='rgba(40,44,48,0.45)';g.fillRect(x+2,0,2,h);g.fillStyle='rgba(40,44,48,0.12)';g.fillRect(x+sw*.55,0,sw*.45,h);}
+ },
+ gableCladding(g,w,h){
   // Wave 7, S1 item 1 (station baseline 8965d8d0: the gable teeth over the south edge read paper-white, where R-wv1-a2 shows them a pale
-  // stone-grey over the buff wall): a warm grey a step darker (was #8e9398 to #b9bec2), the seams' lit edge softer. ASSUMED tones.
-  // Pass 3 (w7 roof p2 score: the gables read translucent tan with stripes; a2's are opaque, pale stone or white-grey): a pale stone-grey
-  // (was #7f7a70 to #a39d90), the seams' lit edge and shadow faint, so the face reads solid with a fine rib. ASSUMED tones.
+  // stone-grey over the buff wall). Pass 3 (w7 roof p2 score: the gables read translucent tan with stripes; a2's are opaque, pale stone or
+  // white-grey): a pale stone-grey, the seams' lit edge and shadow faint, so the face reads solid with a fine rib. Only the outline's edges
+  // along the ruled gable edge take it (fix, defect 2). ASSUMED tones.
   const grad=g.createLinearGradient(0,h,0,0);grad.addColorStop(0,'#c4bfb4');grad.addColorStop(1,'#d8d4ca');g.fillStyle=grad;g.fillRect(0,0,w,h);
   const n=8,sw=w/n;
   for(let i=0;i<n;i++){const x=i*sw;g.fillStyle='rgba(255,252,245,0.12)';g.fillRect(x,0,2,h);g.fillStyle='rgba(60,62,64,0.2)';g.fillRect(x+2,0,2,h);g.fillStyle='rgba(60,62,64,0.05)';g.fillRect(x+sw*.55,0,sw*.45,h);}

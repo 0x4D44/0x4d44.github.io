@@ -175,6 +175,10 @@ export const WAVERLEY_ROOF_GLOW_FLOOR = { reach: 16, level: .32 } as const;
  *  ~226,226,194): the light through the panes seen from above at this share of its old strength, so the slopes stay dark blue-grey
  *  with a faint glow (the scorer's ceiling: no slope above ~0.4 luminance; pass 3b: a warm tint read olive, ~102,100,51, so the light stays cool white). ASSUMED, set against that view. */
 export const WAVERLEY_ROOF_NIGHT_GAIN = .1; // pass 3b: at 0.4 the near slopes still measured ~193,188,112; the five North Bridge panes' strip keeps full strength (shader)
+/** Wave 7 fix (p3 score, defect 1: the dimmed pools read olive): the colour the roof's glow takes over the pools after dark, its luminance
+ *  kept, a warm white (red over green over blue; about 255,230,190 on screen at full strength: green well under red, so it reads lamp-warm, not khaki), warm enough that the near midtone glass
+ *  keeps round 27's clear-glint warmth (red 22 levels over blue). ASSUMED. */
+export const WAVERLEY_ROOF_POOL_WHITE = [1, .8, .52] as const;
 /** Diffuse transmission seen from above the existing enclosed pendant rows. */
 function roofLightMap(heads: readonly number[]) {
   const reach = WAVERLEY_ROOF_POOL_REACH, floor = WAVERLEY_ROOF_GLOW_FLOOR;
@@ -477,6 +481,13 @@ if (abs(vStationLampNormal.x) > 0.10 && uStationLampSnow < 1.0) {
     }
   }
   totalEmissiveRadiance += uStationLampLevel*paneLight*roofNightGain*cassetteTransmission*(1.0-uStationLampSnow);
+  // Wave 7 fix (p3 score, defect 1: the dimmed pools read olive, 93,97,67). At the gain the glint's blue cut and the undimmed station
+  // glow's green lead (.06,.09,.13 on the pane) are no longer hidden by the tone curve. Over the pools, off the five panes' strip, the glow
+  // keeps its luminance but takes WAVERLEY_ROOF_POOL_WHITE, so red leads green; the dark glass between pools stays blue-grey.
+  vec3 roofPoolWhite = vec3(${WAVERLEY_ROOF_POOL_WHITE.map(glsl).join(',')});
+  float roofPoolWarm = uStationLampLevel*smoothstep(0.0,4.0,roofPaneDist)*smoothstep(0.15,0.5,interiorLight);
+  totalEmissiveRadiance = mix(totalEmissiveRadiance,
+    roofPoolWhite*dot(totalEmissiveRadiance,vec3(0.2126,0.7152,0.0722))/dot(roofPoolWhite,vec3(0.2126,0.7152,0.0722)),roofPoolWarm);
 }
 // waverley-roof-transmission-end`,
     fog: `

@@ -320,3 +320,36 @@ test('Waverley roof wave 7 pass 2 (S1): the gable-edge masonry wall (R-wv1-a2) c
  // Re-pinned pass 3 (deliberately; the dark panels read as dark gables): the panel is pale aluminium, as the gable faces.
  assert.ok(G.sheet[0]>=.5,'a pale panel');
 });
+test('Waverley roof wave 7 fix (p3 score, defect 2): only the gable edge takes the pale infill; the east end and the bridges keep the grey ribbed screens',async()=>{
+ const roof=await import('../src/waverley-roof.ts'),st=await import('../src/waverley-station.ts');
+ const {unpackWaverleyScene}=await import('../../core/waverley-data.ts'),{default:raw}=await import('../src/data/waverley-scene.json',{with:{type:'json'}});
+ const data=unpackWaverleyScene(raw as never),r=data.roofs.find(q=>q.id===st.WAVERLEY_STATION_ROOF_ID)!,outer=st.waverleyStationRoof(r)!.outer;
+ const path=roof.gableEdgePath(outer),[east,west]=roof.WAVERLEY_GABLE_WALL.ends;
+ assert.ok(path.length>=2&&Math.hypot(path[0]![0]-west[0],path[0]![1]-west[1])<1&&Math.hypot(path.at(-1)![0]-east[0],path.at(-1)![1]-east[1])<1);
+ const flat={rangeUnder:()=>({min:0,max:0,mean:0})},built=st.buildWaverleyStation(data,flat as never);
+ try{
+  const xz=(name:string)=>{const m=built.roof.getObjectByName(name) as THREE.Mesh|undefined;assert.ok(m,name);const p=m.geometry.getAttribute('position'),o:Pt[]=[];for(let i=0;i<p.count;i++)o.push([p.getX(i),p.getZ(i)]);return o;};
+  const pale=xz('waverley-gable-cladding'),grey=xz('waverley-roof-cladding');
+  // The pale infills lie on the gable edge, between its ends; the east end's screen, the outline edge from about (288, -100) up to the
+  // gable edge's east end (307.8, -25.9) that wv-north-bridge-side looks at, is grey.
+  const onPath=(q:Pt)=>path.slice(1).some((b,k)=>{const a=path[k]!,dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((q[0]-a[0])*dx+(q[1]-a[1])*dz)/(dx*dx+dz*dz)));return Math.hypot(q[0]-a[0]-t*dx,q[1]-a[1]-t*dz)<.06;});
+  assert.ok(pale.length>0&&pale.every(onPath),'pale only on the gable edge');
+  assert.ok(grey.some(([x,z])=>x>290&&z<-40&&z>-95),'the east end screen stays grey');
+  assert.ok(!pale.some(([x,z])=>x>280&&z<east[1]-.1),'no pale on the east end');
+ }finally{built.dispose();}
+});
+test('Waverley roof wave 7 fix (p3 score, defect 3): the coping ledge is closed from below, so no sky shows between the gables\' foot and the wall head',async()=>{
+ const roof=await import('../src/waverley-roof.ts'),W=roof.WAVERLEY_GABLE_WALL,st=await import('../src/waverley-station.ts'),{waverleyRailPieces}=await import('../src/waverley-station-structure.ts');
+ const {unpackWaverleyScene}=await import('../../core/waverley-data.ts'),{default:raw}=await import('../src/data/waverley-scene.json',{with:{type:'json'}});
+ const data=unpackWaverleyScene(raw as never),r=data.roofs.find(q=>q.id===st.WAVERLEY_STATION_ROOF_ID)!,outer=st.waverleyStationRoof(r)!.outer;
+ const {wall}=roof.gableWallBatches(outer,waverleyRailPieces(data),st.WAVERLEY_ROOF_CUTOUTS);
+ // Downward-facing area at the coping's height: at least the edge's length times the outline-to-inner-face width.
+ let area=0;
+ for(let i=0;i<wall.indices.length;i+=3){
+  const v=[0,1,2].map(k=>wall.positions.slice(3*wall.indices[i+k]!,3*wall.indices[i+k]!+3));
+  if(!v.every(p=>Math.abs(p[1]!-W.top)<1e-9))continue;
+  const ax=v[1]![0]!-v[0]![0]!,az=v[1]![2]!-v[0]![2]!,bx=v[2]![0]!-v[0]![0]!,bz=v[2]![2]!-v[0]![2]!,ny=az*bx-ax*bz;
+  if(ny<0)area+=-ny/2;
+ }
+ assert.ok(area>100*(W.out-W.thick/2),`${area.toFixed(1)} m2 of ledge underside`);
+});

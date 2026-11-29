@@ -157,6 +157,46 @@ test('North Bridge glazing has dark cassette bars and distinct glints at the act
   assert.equal(snow.diffuse, .57*.30);
 });
 
+test('wave 7 fix: the dimmed roof pools seen from above read warm white, red over green, and the glass between them stays blue-grey', () => {
+  // p3 score, defect 1: at WAVERLEY_ROOF_NIGHT_GAIN the pools read olive (93,97,67): the glint's blue cut and the station glow's green lead showed.
+  const { fragmentShader, uniforms } = shader(named(built.group, roofName).material);
+  const code = block(fragmentShader, 'station-light') + block(fragmentShader, 'waverley-roof-transmission');
+  const map = uniforms.uWaverleyRoofLight!.value as THREE.DataTexture;
+  const rect = uniforms.uWaverleyRoofRect!.value as THREE.Vector4;
+  const { width, height } = map.image;
+  const data = map.image.data as Uint8Array;
+  const light = (x: number, z: number) => {
+    const i = THREE.MathUtils.clamp(Math.floor((x-rect.x)*rect.z*width), 0, width-1), j = THREE.MathUtils.clamp(Math.floor((z-rect.y)*rect.w*height), 0, height-1);
+    return Number(data[j*width+i])/255;
+  };
+  function sample(x: number, z: number): RGB {
+    const vars = {
+      vStationLampWorld: [x, 9, z], vStationLampNormal: [.37, 1, 0], cameraPosition: [x+34, 16.73, z],
+      diffuseColor: [.2*.3, .2*.3, .2*.3, 1], uStationLampLevel: 1, uStationLampSnow: 0, uStationLampFog: 0, uWaverleyRoofWet: 0,
+      sampledDiffuseColor: [.2, .2, .2, 1], uWaverleyRoofRect: rect.toArray(), uWaverleyRoofLight: new Sampler(null), totalEmissiveRadiance: [0, 0, 0],
+    };
+    glsl.run(code, { vars, fns: { texture2D: (_s, uv) => [light((uv as number[])[0]!/rect.z+rect.x, (uv as number[])[1]!/rect.w+rect.y), 0, 0, 1] } });
+    return vars.totalEmissiveRadiance as RGB;
+  }
+  const heads = built.group.getObjectByName('waverley-roof')!.userData.platformLampHeads as number[];
+  const away = (x: number, z: number) => Math.hypot(Math.max(88.8-x, x-96, 0), Math.max(4.2-z, z-14.4, 0)) > 6;
+  let pools = 0, between = 0;
+  for (let k = 0; k+2 < heads.length; k += 3) {
+    const [x, , z] = heads.slice(k, k+3) as RGB;
+    if (!away(x, z)) continue;
+    if (light(x, z) > .5) {
+      const [r, g, b] = sample(x, z);
+      assert.ok(r >= g && g > b && r > 1.1*b, `pool at ${x.toFixed(1)},${z.toFixed(1)}: ${[r, g, b].map(v => v.toFixed(4))}`);
+      pools++;
+    }
+    for (const dz of [-14, 14]) if (away(x, z+dz) && light(x, z+dz) < .1) {
+      const [r, , b] = sample(x, z+dz);
+      if (r+b > 0) { assert.ok(b > r, `between pools at ${x.toFixed(1)},${(z+dz).toFixed(1)}`); between++; }
+    }
+  }
+  assert.ok(pools >= 3 && between >= 3, `${pools} pools, ${between} dark samples`);
+});
+
 test('Waverley roof and Balmoral retain nearby contrast in fog and the distant Castle reaches the fog colour', () => {
   function retained(name: string, tag: string, depth: number, y: number, fog = 1, x = 55, z = -126) {
     const env = { vars: {

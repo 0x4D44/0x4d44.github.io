@@ -25,7 +25,7 @@ import {bandAt,crossSection,distanceToEdges,FIGURES,platformFrame,stripChains,wo
 import type {Frame,StripChain,TrackSegment} from './furniture.ts';
 import {WAVERLEY_LEVELS,cleanRing} from './waverley-mesh.ts';
 import type {WaverleyFurniturePlan} from './waverley-furniture.ts';
-import {footprintRuns,roofHeight,WAVERLEY_ROOF_PROFILE} from './waverley-roof.ts';
+import {footprintRuns,gableEdgePath,roofHeight,WAVERLEY_ROOF_PROFILE} from './waverley-roof.ts';
 
 export const WAVERLEY_STRUCTURE={
  /** Gutter girders under each furrow: top 0.05 m under the ASSUMED 8 m gutter, 1.5 m deep (ASSUMED from R-wv1-b3, where the main girders are deep
@@ -484,6 +484,9 @@ export interface WaverleyStructureBatches {
  /** Wave 6 (`detail`; empty otherwise, when they are in `ironwork`): the clad gables round the roof's outline and along the bridges'
   *  flanks, UVs in metres (along, up), for the ribbed cladding map. */
  cladding:Batch;
+ /** Wave 7 fix (p3 score, defect 2): the outline's edges along the ruled gable edge (waverley-roof.ts gableEdgePath), for the pale gable
+  *  infills' map; `cladding` keeps the grey ribbed screens (the east end, the bridges' flanks). Empty without `detail`. */
+ gableCladding:Batch;
 }
 /** The bands laid along a track edge, metres in from the coper's face: a pale coper, then the yellow blister strip, 0.4 m deep with its
  * front 0.6 m back from the edge (DfT, Guidance on the use of tactile paving surfaces: a 400 mm platform-edge warning strip; the 0.6 m
@@ -574,7 +577,7 @@ export function waverleyStructureBatches(plan:WaverleyStationPlan,{detail=false}
 }
 function structureBatches(plan:WaverleyStationPlan,detail:boolean):WaverleyStructureBatches{
  const S=WAVERLEY_STRUCTURE,C=Object.fromEntries(Object.entries(WAVERLEY_PAINT).map(([k,v])=>[k,rgb(v)])) as Record<keyof typeof WAVERLEY_PAINT,Rgb>;
- const capitalAt:V3[]=[],cladding=new Batch(),ironwork=new Batch({colored:true,uv:false});if(detail)shaded=ironwork;
+ const capitalAt:V3[]=[],cladding=new Batch(),gableCladding=new Batch(),ironwork=new Batch({colored:true,uv:false});if(detail)shaded=ironwork;
  const secondary=new Batch({colored:true,uv:false}),fittings=new Batch({colored:true,uv:false}),edges=new Batch({colored:true,uv:false}),faces=new Batch(),tactile=new Batch(),lip=new Batch({colored:true,uv:false}),ramps=new Batch();
  const deck=WAVERLEY_LEVELS.platform,underGirder=S.platformGirderTop-S.platformGirderDepth;
  for(const [x,z0,z1]of plan.gutters)latticeGirder(ironwork,[x,z0],[x,z1],S.gutterGirderTop,S.gutterGirderDepth,C.iron);
@@ -593,7 +596,10 @@ function structureBatches(plan:WaverleyStationPlan,detail:boolean):WaverleyStruc
  // Wave 6 (station baseline defect 3: from under North Bridge the cladding read as a bare grey slab): with `detail` the gables and
  // flanks go in `cladding`, textured as ribbed aluminium (waverley-station-textures.ts `cladding`, R-wv1-a: vertical cladding).
  const clad=detail?cladding:ironwork;
- for(let i=0;i<o.length;i++)roofScreen(clad,o[i],o[(i+1)%o.length],S.fasciaBottom,S.valancePiece,C.fascia,underDeck);
+ // Wave 7 fix (p3 score, defect 2: the pale stone tint had spread to the east end's screen): only the edges along the gable edge are pale.
+ const gable=gableEdgePath(o),onGable=(p:Pt)=>gable.slice(1).some((q,k)=>edgeDistance(p,[gable[k],q])<.05);
+ for(let i=0;i<o.length;i++){const a=o[i],c=o[(i+1)%o.length],m:Pt=[(a[0]+c[0])/2,(a[1]+c[1])/2];
+  roofScreen(detail&&[a,m,c].every(onGable)?gableCladding:clad,a,c,S.fasciaBottom,S.valancePiece,C.fascia,underDeck);}
  const outsideRoof=(q:Pt):boolean=>!inRing(q,o)||plan.holes.some(h=>inRing(q,h));
  for(const c of plan.cutouts)for(let i=0;i<c.length;i++)roofScreen(clad,c[i],c[(i+1)%c.length],S.fasciaBottom,S.valancePiece,C.fascia,q=>outsideRoof(q)||edgeDistance(q,o)<.05);
  // Rafters: a bar up each slope, its top rafterGap under the glazing (measured square to the slope; the drop is the same vertically,
@@ -803,7 +809,7 @@ function structureBatches(plan:WaverleyStationPlan,detail:boolean):WaverleyStruc
   // The gate's diagonal brace, bottom rail to top rail across the leaf.
   {const p=at(g0+.06),q=at(g1-.06),[r0,r1]=F.rails;bar(fittings,[p[0],y0+r0,p[1]],[q[0],y0+r1,q[1]],.05,.05,col);}
  }
- return {ironwork,secondary,fittings,edges,faces,tactile,lip,ramps,capitalAt,cladding};
+ return {ironwork,secondary,fittings,edges,faces,tactile,lip,ramps,capitalAt,cladding,gableCladding};
 }
 /** Wave 7, S2 item 1 (station baseline 8965d8d0: "the glazing bars render dark"): the roof ironwork's glow (sRGB), up from paintMaterial's
  *  0x2a2c2e, so the members' shaded sides read pale steel against the glass as in R-wv1-b3, neutral grey (pass 4; pass 2 was warm 0x5a5650, which the blind scorer read as cream; a cool glow read slate blue,

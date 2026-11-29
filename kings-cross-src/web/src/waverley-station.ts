@@ -200,6 +200,8 @@ export function buildWaverleyStation(data:Pick<WaverleyData,'platforms'|'roofs'|
  {const iron=own(paintMaterial(material('whiteSteel')));iron.emissive.setHex(WAVERLEY_W7_IRON_GLOW);add(roofGroup,structure.ironwork,iron,'waverley-roof-ironwork');}
  // Wave 6: the gable and flank cladding, ribbed aluminium (waverley-station-textures.ts `cladding`), with the paint's glow from the glazing.
  {const ribs=stationTexture('cladding');add(roofGroup,structure.cladding,own(new THREE.MeshLambertMaterial({color:ribs?0xffffff:0xa9afb4,map:ribs,emissive:0x2a2c2e})),'waverley-roof-cladding');}
+ // Wave 7 fix (p3 score, defect 2): the pale gable infills along the ruled gable edge on their own map; the other screens stay grey ribbed.
+ {const pale=stationTexture('gableCladding');if(structure.gableCladding.triangles)add(roofGroup,structure.gableCladding,own(new THREE.MeshLambertMaterial({color:pale?0xffffff:0xcfcac0,map:pale,emissive:0x2a2c2e})),'waverley-gable-cladding');}
  add(roofGroup,fitted.globes,own(globeMaterial()),'waverley-pendant-globes');
  add(roofGroup,fitted.trays,own(trayMaterial()),'waverley-cable-trays'); // wave 6 S4: the trays' undersides as ladder trays of cable (waverley-furniture.ts)
  // Wave 4 S4 (waverley-furniture.ts): the signal cages, one draw, and the overhead line, one LineSegments draw.

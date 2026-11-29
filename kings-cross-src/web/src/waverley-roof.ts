@@ -436,19 +436,25 @@ if (dot(vColor.rgb,vec3(1.0/3.0)) < ${G.below.toFixed(3)}) {
  *  station tests' train envelope half-width) the piece is carried over the trains instead, its foot at `hungFoot` (under the edge girder's
  *  bottom, 6.55 m, so it hides it). The railing on the coping: `rail` m high, a top and a mid rail `bar` m deep, posts every `post` m. */
 export const WAVERLEY_GABLE_WALL={ends:[[307.8,-25.9],[-55,73.4]] as Pt[],out:1,thick:.6,top:8.05,envelope:1.7,hungFoot:6.4,rail:1.1,bar:.06,post:1.5,railTone:grey(.2)} as const;
-/** The gable-edge wall (WAVERLEY_GABLE_WALL): `wall` textured in plan metres (u along the wall, v the height: waverley-station-textures.ts
- *  `arcade`), `rail` the railing, vertex-coloured. `tracks` are the track centrelines the wall keeps clear of. */
-export function gableWallBatches(outer:readonly Pt[],tracks:readonly (readonly [Pt,Pt])[],cutouts:readonly (readonly Pt[])[]=[]):{wall:Batch;rail:Batch}{
- const W=WAVERLEY_GABLE_WALL,wall=new Batch(),rail=new Batch({colored:true}),ring=clean(outer);
- if(ring.length<3)return {wall,rail};
+/** The roof outline's vertices along the ruled gable edge (WAVERLEY_GABLE_WALL ends), walked the short way from the west end (-55, 73.4)
+ *  to the east (307.8, -25.9); empty when the outline has no vertex within 1 m of either end. */
+export function gableEdgePath(outer:readonly Pt[]):Pt[]{
+ const W=WAVERLEY_GABLE_WALL,ring=clean(outer);
+ if(ring.length<3)return [];
  const nearest=(q:Pt)=>ring.reduce((b,p,i)=>Math.hypot(p[0]-q[0],p[1]-q[1])<Math.hypot(ring[b][0]-q[0],ring[b][1]-q[1])?i:b,0);
  // From the west end toward the bridge, so the last edge is cut where it meets the bridge's cut-out.
  const i0=nearest(W.ends[1]),i1=nearest(W.ends[0]);
  const near=(i:number,q:Pt)=>Math.hypot(ring[i][0]-q[0],ring[i][1]-q[1])<1;
- if(!near(i0,W.ends[1])||!near(i1,W.ends[0]))return {wall,rail};
- // Walk the ring the short way from one end to the other.
+ if(!near(i0,W.ends[1])||!near(i1,W.ends[0]))return [];
  const n=ring.length,fwd=(i1-i0+n)%n,back=(i0-i1+n)%n,path:Pt[]=[];
  if(fwd<=back)for(let k=0;k<=fwd;k++)path.push(ring[(i0+k)%n]);else for(let k=0;k<=back;k++)path.push(ring[(i0-k+n)%n]);
+ return path;
+}
+/** The gable-edge wall (WAVERLEY_GABLE_WALL): `wall` textured in plan metres (u along the wall, v the height: waverley-station-textures.ts
+ *  `arcade`), `rail` the railing, vertex-coloured. `tracks` are the track centrelines the wall keeps clear of. */
+export function gableWallBatches(outer:readonly Pt[],tracks:readonly (readonly [Pt,Pt])[],cutouts:readonly (readonly Pt[])[]=[]):{wall:Batch;rail:Batch}{
+ const W=WAVERLEY_GABLE_WALL,wall=new Batch(),rail=new Batch({colored:true}),ring=clean(outer),path=gableEdgePath(outer);
+ if(!path.length)return {wall,rail};
  const segDist=(p:Pt,[a,b]:readonly [Pt,Pt])=>{const dx=b[0]-a[0],dz=b[1]-a[1],L=dx*dx+dz*dz,t=L?Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dz)/L)):0;return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dz);};
  const clearAt=(p:Pt)=>tracks.every(s=>segDist(p,s)>=W.envelope);
  let u=0;
@@ -479,7 +485,10 @@ export function gableWallBatches(outer:readonly Pt[],tracks:readonly (readonly [
    j=e+1;
   }
   // The coping ledge from the outline out to the wall's face, the gables standing on its inner edge.
-  {const c=[at(sa,0),at(len,0),at(len,outerO),at(sa,outerO)];wall.poly(c.map(p=>[p[0],W.top,p[1]] as V3),c.map((p,i)=>[u+(i===1||i===2?len:sa),W.top-.05] as [number,number]),{facing:[0,1,0]});}
+  {const c=[at(sa,0),at(len,0),at(len,outerO),at(sa,outerO)];wall.poly(c.map(p=>[p[0],W.top,p[1]] as V3),c.map((p,i)=>[u+(i===1||i===2?len:sa),W.top-.05] as [number,number]),{facing:[0,1,0]});
+   // Fix (p3 score, defect 3: from below, sky showed in a slit between the gables' foot and the wall's head): its underside, the outline
+   // to the wall's inner face.
+   const d0=[at(sa,0),at(len,0),at(len,inner),at(sa,inner)];wall.poly(d0.map(p=>[p[0],W.top,p[1]] as V3),d0.map((p,i)=>[u+(i===1||i===2?len:sa),W.top-.05] as [number,number]),{facing:[0,-1,0]});}
   // The railing on the coping, over the wall's centre: top and mid rails, posts every `post` m.
   const r0=at(sa,W.out),r1=at(len,W.out),face:V3=[nrm[0],0,nrm[1]];
   for(const y of [W.top+W.rail,W.top+W.rail/2])rail.poly([[r0[0],y-W.bar,r0[1]],[r1[0],y-W.bar,r1[1]],[r1[0],y,r1[1]],[r0[0],y,r0[1]]],undefined,{facing:face,color:W.railTone});

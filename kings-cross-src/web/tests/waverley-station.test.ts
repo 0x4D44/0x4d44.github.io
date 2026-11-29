@@ -158,7 +158,8 @@ test('W1 station: every part is counted, and dispose frees the owned materials',
  // 150-draw cap in waverley-scene.test.ts is unchanged). Re-pinned again in wave 6 (deliberately, +1 each): the fit-out's cable trays (landed
  // at the old ceiling's limit) and the booking hall eye's own brighter glass (scorer W6 hall p1: the eye no brighter than the dome).
  // Re-pinned wave 7 roof (same form): 6+27 -> 6+28, the gable-edge masonry wall's own arcade-mapped draw (waverley-roof.ts gableWallBatches).
- assert.ok(s.stats.drawCalls<=6+28,`${s.stats.drawCalls} draws`);
+ // Re-pinned wave 7 roof fix (same form): 6+28 -> 6+29, the pale gable cladding's own map (p3 score, defect 2: the grey ribbed screens elsewhere).
+ assert.ok(s.stats.drawCalls<=6+29,`${s.stats.drawCalls} draws`);
  const m=(s.roof.getObjectByName('waverley-roof-ironwork') as THREE.Mesh).material as THREE.Material;let freed=0;m.addEventListener('dispose',()=>freed++);
  s.dispose();assert.equal(freed,1);
 });
