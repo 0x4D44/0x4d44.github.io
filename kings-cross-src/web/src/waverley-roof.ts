@@ -82,7 +82,7 @@ const WAVERLEY_RIDGE_GRATING:[number,number,Rgb][]=Array.from({length:8},(_,i):[
  *  seamed; in this view I cannot tell them from the glazing"): the sheeted slopes a paler sheet (`solidTone`, was WAVERLEY_ROOF_TONES.solid
  *  0.34) with seams half as far apart and wider (0.08 m strips, about a pixel there), still within 0.15 of the sheet, so they read as
  *  close ribbing at native size from wv-roof-from-north-bridge (0.3 m apart is ~3 px on the nearest solid slope; the cassettes' bars are 0.6 m). They take no sheen (only the cassettes do), so
- *  they stay matte beside the glazing's sun sheen (WAVERLEY_ROOF_GLARE.broad). ASSUMED tones and pitch, read off R-wv1-a. */
+ *  they stay matte beside the glazing's sheen and glints. ASSUMED tones and pitch, read off R-wv1-a. */
 export const WAVERLEY_STATION_SOLID={tone:grey(.5),seams:{pitch:.3,width:.08,light:.64,dark:.36}} as const;
 export const WAVERLEY_STATION_ROOF_LOOK:RidgeRoofLook={ridgeStrips:[[0,.12,WAVERLEY_ROOF_TONES.ridge],...WAVERLEY_RIDGE_GRATING],solidSlopes:[84,60,48],seams:{...WAVERLEY_ROOF_SEAMS,...WAVERLEY_STATION_SOLID.seams},solidTone:WAVERLEY_STATION_SOLID.tone};
 export const WAVERLEY_ROOF_RAILS={inset:.1,height:1.1,post:9,bar:.05,rib:1.2,ribWidth:.06,ribOut:.03,ribBottom:7.9} as const;
@@ -313,14 +313,7 @@ export const WAVERLEY_ROOF_SHEEN={color:0xa8a8a8,base:.06,gain:.25,grey:.8} as c
 // clipping at its core): a second, much narrower lobe, pow(N.H, `core`) x `coreGain`, puts a small near-white core inside the soft halo.
 // ASSUMED values, set against wv-north-bridge-west, where N.H peaks near 0.998 (above): there the core adds ~0.6 x the sun to the halo's ~0.4
 // and is gone by 0.994, the inner part of the halo.
-// Wave 7, S1 item 2 (station baseline 8965d8d0: "wv1-a shows a broad sun highlight and bright cassettes over whole slopes; the model has
-// flat mid-grey panes across x 470-1280, y 390-620"): a third, broad lobe, pow(N.H, `broad`) x `broadGain`. In wv-roof-from-north-bridge
-// at the capture's noon the slopes facing North Bridge have N.H from ~0.83 (left, near the gables) to ~0.6 (right), and those facing
-// away 0.2-0.36 (computed from the camera, the sun at 54.7 deg elevation 30 deg east of south and the profile), so the lobe lights every
-// glazed slope facing the bridge, brightest on the left and fading to the right, and leaves the slopes facing away (and the matte sheeted
-// slopes, which take no sheen) as they were. ASSUMED power and gain, set against that view: pass 1 (power 6, gain 0.4) washed every glazed
-// slope to ~185-200 sRGB from ~130 and lost the pane grid; at power 8 and 0.16 the left rows gain ~+50 and the right ~+5 (a gradient).
-export const WAVERLEY_ROOF_GLARE={power:400,gain:.9,core:900,coreGain:3,broad:8,broadGain:.16} as const;
+export const WAVERLEY_ROOF_GLARE={power:400,gain:.9,core:900,coreGain:3} as const;
 /** Wave 6, S1 item 3 (station baseline f3cf4cb2, listed since d3cade4a: R-wv1-a's bright stripes along the cassettes, where the model is
  *  flat grey; the glare lobe above never reaches the S1 view). The cassettes' transoms, the bars across each slope along the ridges (every
  *  `spacing` m up it: the texture's bar at u 0 and its secondary at u 0.5), are rounded aluminium caps `width` m wide. A round bar along
@@ -358,7 +351,7 @@ export function addRoofSheen(material:THREE.MeshLambertMaterial):void{
   // The sun's glare: one smooth specular lobe (WAVERLEY_ROOF_GLARE).
   vec3 glareHalf = normalize(directionalLights[0].direction+normalize(vViewPosition));
   float glareCos = max(dot(normalize(normal),glareHalf),0.0);
-  float glare = pow(glareCos,${G.power.toFixed(1)})*${G.gain.toFixed(3)}+pow(glareCos,${G.core.toFixed(1)})*${G.coreGain.toFixed(3)}+pow(glareCos,${G.broad.toFixed(1)})*${G.broadGain.toFixed(3)};
+  float glare = pow(glareCos,${G.power.toFixed(1)})*${G.gain.toFixed(3)}+pow(glareCos,${G.core.toFixed(1)})*${G.coreGain.toFixed(3)};
   reflectedLight.indirectDiffuse += directionalLights[0].color*glare*(WAVERLEY_SHEEN_DAY);
 }
 #endif

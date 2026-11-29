@@ -256,7 +256,7 @@ test('Waverley roof wave 6 (S1): the transoms glint along their length, filtered
  // Night: off with the sky sheen.
  assert.equal(run(12+.5*T.width,south,0),0);
 });
-test('Waverley roof wave 7 (S1): paler close-seamed matte sheeted slopes, a broad sun sheen on the glazing, cross-barred dark gratings',async()=>{
+test('Waverley roof wave 7 (S1): paler close-seamed matte sheeted slopes and cross-barred dark gratings',async()=>{
  const roof=await import('../src/waverley-roof.ts'),{Glsl,DERIVATIVES}=await import('./glsl.ts'),L=roof.WAVERLEY_STATION_ROOF_LOOK,T=roof.WAVERLEY_ROOF_TONES;
  // Item 3: the station's sheeted slope [42, 48] is a paler sheet than the default look's, with seams every 0.3 m (half the cassettes' 0.6 m).
  const box:Pt[]=[[36,0],[60,0],[60,24],[36,24]],st=ridgeRoofBatches(box,[],undefined,undefined,[],L);
@@ -265,15 +265,6 @@ test('Waverley roof wave 7 (S1): paler close-seamed matte sheeted slopes, a broa
  const lit=new Set<number>();for(let i=0;i<st.rails.positions.length;i+=3){const x=st.rails.positions[i]!,z=st.rails.positions[i+2]!;if(x>42&&x<48&&z>1&&z<23&&st.rails.colors[i]===L.seams.light)lit.add(Math.round(z*1000)/1000);}
  const starts=[...lit].filter(z=>!lit.has(Math.round((z-L.seams.width)*1000)/1000)).sort((a,b)=>a-b);
  assert.ok(starts.length>=60&&starts.slice(1).every((z,i)=>Math.abs(z-starts[i]!-.3)<1e-3),`${starts.length} seams 0.3 m apart`);
- // Item 2: a broad lobe in the sheen block; on S1's slopes facing North Bridge (N.H ~0.83 on the left to ~0.6 on the right) it adds a sheen
- // that fades across the view, and next to nothing on the slopes facing away (N.H under 0.36).
- const m=new THREE.MeshLambertMaterial();roof.addRoofSheen(m);
- const s={vertexShader:THREE.ShaderLib.lambert.vertexShader,fragmentShader:THREE.ShaderLib.lambert.fragmentShader,uniforms:{}} as unknown as THREE.WebGLProgramParametersWithUniforms;
- m.onBeforeCompile(s,{} as THREE.WebGLRenderer);
- const G=roof.WAVERLEY_ROOF_GLARE,glare=s.fragmentShader.match(/float glare = ([^;]*);/)![1]!;
- assert.match(glare,new RegExp(`pow\\(glareCos,${G.broad.toFixed(1)}\\)\\*${G.broadGain.toFixed(3)}`),'the broad lobe is in the glare sum');
- const lobe=(c:number)=>Math.pow(c,G.power)*G.gain+Math.pow(c,G.core)*G.coreGain+Math.pow(c,G.broad)*G.broadGain;
- assert.ok(lobe(.83)>.02&&lobe(.83)<.06&&lobe(.6)>.001&&lobe(.6)<.15*lobe(.83)&&lobe(.36)<.0005,`sheen ${lobe(.83)}, ${lobe(.6)}, ${lobe(.36)}`);
  // Item 4: the strips' program lifts a dark grating strip by a filtered cross-bar every 1.2 m along z, and leaves pale strips alone.
  const sm=new THREE.MeshLambertMaterial({vertexColors:true});roof.addStripGrating(sm);
  const t={vertexShader:THREE.ShaderLib.lambert.vertexShader,fragmentShader:THREE.ShaderLib.lambert.fragmentShader,uniforms:{}} as unknown as THREE.WebGLProgramParametersWithUniforms;
