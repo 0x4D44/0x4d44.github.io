@@ -45,6 +45,8 @@ export const WAVERLEY_FURNITURE={
   *  to the girder over the first tray: R-wv1-b3's drops. A tray shorter than `run2Min` has no second run (on a 2 m tray it would end
  *  beside the capitals). ASSUMED. */
  riserIn:2,run2Min:4,
+ /** Wave 8 pass 3: the risers' ladder skins stand this far off each face (m), clear of the painted plate. ASSUMED. */
+ riserSkin:.01,
  /** A cluster: three pendants 0.9 m apart along the tray, each a 0.44 m shade over a 0.2 m globe, the globe's bottom 4.0 m above the deck. ASSUMED, R-wv1-b2.
   *  Wave 7 (station baseline 8965d8d0, S4 item 3: "b2 has a long row of hanging lamps per bay; the model has clusters of three spaced far
   *  apart"): a row of five a span, `rowGap` apart along the tray (the 12.4 m span's middle and 2.4 / 4.8 m either side, inside the tray's
@@ -357,6 +359,7 @@ export function waverleyFurnitureBatches(fp:WaverleyFurniturePlan):WaverleyFurni
  // Wave 8 (station baseline 8b85c035, S4 item 1: the run's near end still floated in wv-roof-underside, x 590-605, y 305-390: its pale
  // 0xbcc2c6 riser vanished against the white steel behind it): the risers in the tray's galvanised grey (WAVERLEY_FURNITURE_PAINT.riser),
  // so the run visibly turns up into the girder: the tray's own grey (the wave-7 test keeps them no darker than it). ASSUMED, R-wv1-b3.
+ const skins:(()=>void)[]=[];
  for(const [a,b]of fp.trays){
   const len=Math.hypot(b[0]-a[0],b[1]-a[1]);if(len<F.run2Min)continue;
   const u:Pt=[(b[0]-a[0])/len,(b[1]-a[1])/len],out:Pt=[-u[1],u[0]],y=F.trayBottom+F.run2Rise,ri=Math.min(F.riserIn,len/4),L2=len-2*ri;
@@ -368,8 +371,17 @@ export function waverleyFurnitureBatches(fp:WaverleyFurniturePlan):WaverleyFurni
   for(const s of [0,L2]){const lo=at(s,F.run2Offset),hi=at(s,0),dx=u[0]*F.run2Width/2,dz=u[1]*F.run2Width/2;
    for(const f of [1,-1]){const k3=overhead.normals.length;
     overhead.poly([[lo[0]-dx,y+F.trayLip,lo[1]-dz],[lo[0]+dx,y+F.trayLip,lo[1]+dz],[hi[0]+dx,underGirder,hi[1]+dz],[hi[0]-dx,underGirder,hi[1]-dz]],undefined,{facing:[out[0]*f,0,out[1]*f],color:C.riser});
-    for(let i=k3;i<overhead.normals.length;i+=3){overhead.normals[i]=0;overhead.normals[i+1]=1;overhead.normals[i+2]=0;}}}
+    for(let i=k3;i<overhead.normals.length;i+=3){overhead.normals[i]=0;overhead.normals[i+1]=1;overhead.normals[i+2]=0;}}
+   // Wave 8 pass 3 (the grey riser still did not read at native size in wv-roof-underside): the run's ladder map carried up the riser on
+   // both faces, `riserSkin` m off it, so the dark tray itself visibly climbs into the girder. +4 triangles a riser.
+   {const e:Pt=[u[0]*F.run2Width/2,u[1]*F.run2Width/2],rise=underGirder-y-F.trayLip,run=F.run2Offset,len=Math.hypot(rise,run),
+     nn:V3=[out[0]*rise/len,run/len,out[1]*rise/len],v=len/F.trayTile;
+    for(const f of [1,-1])skins.push(()=>{const o=F.riserSkin*f,q=(p:Pt,yy:number):V3=>[p[0]+nn[0]*o,yy+nn[1]*o,p[1]+nn[2]*o],k4=trays.normals.length;
+     trays.poly([q([lo[0]-e[0],lo[1]-e[1]],y+F.trayLip),q([lo[0]+e[0],lo[1]+e[1]],y+F.trayLip),q([hi[0]+e[0],hi[1]+e[1]],underGirder),q([hi[0]-e[0],hi[1]-e[1]],underGirder)],[[0,0],[1,0],[1,v],[0,v]],{facing:[nn[0]*f,nn[1]*f,nn[2]*f],color:C.tray});
+     for(let i=k4;i<trays.normals.length;i+=3){trays.normals[i]=0;trays.normals[i+1]=1;trays.normals[i+2]=0;}});}
+  }
  }
+ for(const skin of skins)skin(); // after every second run, so the runs keep their places in the batch
  for(const o of fp.ole){
   // Wave 5: a drop tube from the gutter girder's underside, its insulator at the head, a stay to the messenger and a registration arm to
   // the contact wire (R-wv1-b2), dark steel and brown porcelain.

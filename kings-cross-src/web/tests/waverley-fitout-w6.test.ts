@@ -47,7 +47,9 @@ test('S4 wave 6: the cable trays are a ladder tray of cables, mapped along their
  // Pass 3: each riser drawn on both faces (+4 a tray).
  // Pass 4 (fit-out p3 score): the second run one straight piece, its risers moved to the ironwork's draw.
  // Pass 4b: no second run on a tray shorter than run2Min m.
- assert.equal(trays.triangles,2*fp.trays.length+2*fp.trays.filter(([a,b])=>Math.hypot(b[0]-a[0],b[1]-a[1])>=WAVERLEY_FURNITURE.run2Min).length,'one quad a tray and the second run');
+ // Re-pinned wave 8 pass 3 (station baseline 8b85c035, S4 item 1, the floating run end): each second run's two risers also carry the
+ // ladder map on both faces, after all the runs (+8 triangles a second run).
+ assert.equal(trays.triangles,2*fp.trays.length+(2+8)*fp.trays.filter(([a,b])=>Math.hypot(b[0]-a[0],b[1]-a[1])>=WAVERLEY_FURNITURE.run2Min).length,'one quad a tray and the second run, and its risers\' skins');
  // the underside left the ironwork's draw (its lips and hangers stay there): no up-facing quad at the tray's underside in `overhead`
  for(let i=0;i<overhead.normals.length;i+=3)assert.ok(!(overhead.normals[i+1]>.99&&Math.abs(overhead.positions[i+1]-F.trayBottom)<1e-6),'tray underside in the ironwork');
  // the quad's v runs one tile every trayTile m along the tray

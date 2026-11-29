@@ -76,7 +76,8 @@ test('S4 wave 7: a second, narrower tray run beside each tray, turning up in lig
  const n=fp.trays.filter(([a,b])=>Math.hypot(b[0]-a[0],b[1]-a[1])>=F.run2Min).length,P=trays.positions,N=trays.normals,O=overhead.positions,ON=overhead.normals,underGirder=WAVERLEY_STRUCTURE.platformGirderTop-WAVERLEY_STRUCTURE.platformGirderDepth;
  const clear=(x:number,z:number)=>Math.min(...plan.columns.map(c=>Math.hypot(c.x-x,c.z-z)))>=S2.capitalRadius+1.2;
  let second=0;
- for(let v=fp.trays.length*4;v<P.length/3;v+=4){second++;for(let j=0;j<4;j++){assert.ok(Math.abs(P[(v+j)*3+1]-F.trayBottom-F.run2Rise)<1e-9);assert.ok(clear(P[(v+j)*3],P[(v+j)*3+2]),'second run clear of a capital');}assert.equal(N[v*3+1],1);}
+ // Re-pinned wave 8 pass 3: the risers' ladder skins (4 quads a second run) follow the second runs in the batch; stop before them.
+ for(let v=fp.trays.length*4;v<fp.trays.length*4+n*4;v+=4){second++;for(let j=0;j<4;j++){assert.ok(Math.abs(P[(v+j)*3+1]-F.trayBottom-F.run2Rise)<1e-9);assert.ok(clear(P[(v+j)*3],P[(v+j)*3+2]),'second run clear of a capital');}assert.equal(N[v*3+1],1);}
  assert.equal(second,n,'one straight piece a tray');
  // risers in the ironwork's draw, light galvanised by vertex colour, lit from above, both faces, from the run's lip to the girder's underside
  let top=0;const rc=WAVERLEY_FURNITURE_PAINT.riser,lum=.2126*(rc>>16)+.7152*((rc>>8)&255)+.0722*(rc&255),tc=WAVERLEY_FURNITURE_PAINT.tray;

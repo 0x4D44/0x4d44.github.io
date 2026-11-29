@@ -277,9 +277,9 @@ test('Waverley roof wave 7 (S1): paler close-seamed matte sheeted slopes and cro
  assert.match(t.vertexShader,/vRoofGrateZ = \(modelMatrix\*vec4\(transformed,1\.0\)\)\.z;/);
  const block=t.fragmentShader.split('// waverley-roof-grate-begin')[1]!.split('// waverley-roof-grate-end')[0]!.replace(/^\s*#.*$/gm,'');
  const code=new Glsl('').snippet(block),R=roof.WAVERLEY_ROOF_GRATE;
- const run=(tone:number,z:number,width=.02)=>{DERIVATIVES.width=width;const vars:Record<string,unknown>={vColor:[tone,tone,tone],vRoofGrateZ:z,diffuseColor:[1,1,1,1]};
+ const run=(tone:number,z:number,width=.02)=>{DERIVATIVES.width=width;const vars:Record<string,unknown>={vColor:[tone,tone,tone],vRoofGrateZ:z,vRoofGrateX:.15,diffuseColor:[1,1,1,1]};// wave 8: x .15 is between the longitudinal seams
   try{code({vars:vars as never});return (vars.diffuseColor as number[])[0]!;}finally{DERIVATIVES.width=.002;}};
- assert.ok(run(.07,2.4+.5*R.width)>=R.gain-.01,'on a bar the grating is lifted');assert.equal(run(.07,2.4+.6),1,'between the bars it is not');
+ assert.ok(run(.07,2.4+.5*R.width)>=R.gain-.01,'on a bar the grating is lifted');assert.equal(run(.07,2.4+.6*R.spacing),1,'between the bars it is not');// re-pinned wave 8: 0.6 m was between 0.4 m bars; at 0.2 m it is on one, so the point is 0.6 of a spacing
  assert.equal(run(.4,2.4+.5*R.width),1,'pale strips (flashing, capping) carry no bars');
  const far=[0,.3,.7].map(z=>run(.07,z,6));assert.ok(far.every(v=>Math.abs(v-far[0]!)<1e-6&&v>1.3&&v<1.8),`far rows average: ${far}`);
  // The station draws its strips with it.
