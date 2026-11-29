@@ -294,7 +294,7 @@ export const WAVERLEY_HALL_GLASS={
   *  darkest at the rim (`lace`, the shadowed outer ring), lighter towards the eye (`laceEye`), the ribs and the eye's irons lighter
   *  still. Pass 2 (w6 hall p1 score: too faint to read): the outer lace mid-grey (`lace`), the clear bars in the inner rings pale
   *  (`laceEye`), and a mid-tone ring (`eyeRim`) round the eye to part it from the dome. ASSUMED shades. */
- lace:'#5a5c5c',laceEye:'#b6b6b0',rib:'#b3b1a8',eyeIron:'#d4d6d2',eyeRim:'#8c8a83',eyeBar:'#8e908c',eyeLattice:'#b0b2ae',
+ lace:'#5a5c5c',laceEye:'#b6b6b0',rib:'#b3b1a8',eyeIron:'#d4d6d2',eyeRim:'#8c8a83',eyeBar:'#6e706c',eyeLattice:'#9c9e9a',
 } as const;
 let atlas:THREE.CanvasTexture|null|undefined;
 export function bookingHallGlassTexture():THREE.CanvasTexture|null{
