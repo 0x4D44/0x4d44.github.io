@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {buildWaverleyScene} from '../src/waverley-scene.ts';
 import {buildWaverleyCityLandmarks} from '../src/waverley-city.ts';
-import {castleCrag,CASTLE_CRAG,CALTON_CRAG,CASTLE_WALL,NELSON,NELSON_FORM,NATIONAL_FORM} from '../src/waverley-city-monuments.ts';
+import {castleCrag,castleWalls,CASTLE_CRAG,CALTON_CRAG,CASTLE_WALL,NELSON,NELSON_FORM,NATIONAL_FORM} from '../src/waverley-city-monuments.ts';
 import {lightWaverleyNight} from '../src/station-weather.ts';
 import {createWaverleyGlow} from '../src/waverley-night.ts';
 import {Batch} from '../src/materials.ts';
@@ -72,4 +72,13 @@ test('pass 2: the ground cover’s steep faces in the Castle box wear the crag m
  m.material.onBeforeCompile(sh as never,undefined as never);
  assert.ok(sh.fragmentShader.includes('// castle-rock-face-begin')&&sh.fragmentShader.includes('vCastleRockW.zy'),'the rock-face projection');
  assert.equal((sh.uniforms.castleRockMap?.value as THREE.Texture|undefined)?.name,'waverley-crag-joints');
+});
+
+test('pass 3: no lone cut wall piece, mottled curtain faces, crag ends tapered over several metres',()=>{
+ assert.ok(CASTLE_WALL.minPiece>=14&&CASTLE_CRAG.endTaper>=8);
+ // a long curtain on a cliff edge: its outer face tones vary along the run (not one even panel tone)
+ const cliff={heightAt:(_x:number,z:number)=>100+(z>0?Math.max(-60,-3*z):0)},b=new Batch({colored:true});
+ castleWalls(b,[{curtain:true,line:[[0,0],[90,0]]}],{...cliff,rangeUnder:()=>({min:0,max:0,mean:0})} as never);
+ const foot=new Set<string>();for(let i=0;i<b.positions.length;i+=3)if(b.positions[i+2]>.9&&b.positions[i+2]<1.1&&b.positions[i+1]<100)foot.add(b.colors[i].toFixed(3));
+ assert.ok(foot.size>=4,`${foot.size} foot tones along the outer face`);
 });
