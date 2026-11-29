@@ -63,12 +63,16 @@ test('the Castle crag is jointed, not striped: strips of irregular width, some e
  assert.ok(CASTLE_CRAG.endShade<1&&CASTLE_CRAG.tones.every(t=>{const h=parseInt(t.slice(1),16),r=(h>>16)&255,gr=(h>>8)&255;return r<=gr+2;}),'grey-green basalt: no tone redder than it is green');
 });
 
+// W13 re-pin (deliberate, same 0.8 and 0.5 shares): the ledge's scrub is mottled in CALTON_CRAG.scrubMottle's greens, the ground's scrub
+// among them (both city scorers, 30f13284: "smooth tilted panels" in wv-calton-hill-d2), so an up-facing cell matches any of those tones
 test('the Calton crag’s up-facing ledges are the ground’s scrub, so no brown ribbon shows from above (wv-overview); its face stays red-brown',()=>{
  const m=mesh('waverley-calton-crag'),g=m.geometry.toNonIndexed(),C=g.getAttribute('color'),P=g.getAttribute('position');
- const lin=(c:number)=>Math.pow(c/255,2.2),h=parseInt(CALTON_CRAG.scrubTone.slice(1),16),want=[lin((h>>16)&255),lin((h>>8)&255),lin(h&255)];
+ const lin=(c:number)=>Math.pow(c/255,2.2),wants=(CALTON_CRAG.scrubMottle??[CALTON_CRAG.scrubTone]).map(t=>{const h=parseInt(t.slice(1),16);return [lin((h>>16)&255),lin((h>>8)&255),lin(h&255)];});
+ assert.ok(wants.some(w=>{const h=parseInt(CALTON_CRAG.scrubTone.slice(1),16);return Math.abs(w[0]-lin((h>>16)&255))<1e-9;}),'the ground’s scrub among the mottle');
+ assert.ok(wants.every(w=>w[1]>w[0]&&w[1]>w[2]),'every mottle tone green');
  const a=new THREE.Vector3(),b=new THREE.Vector3(),c=new THREE.Vector3();let up=0,green=0,face=0,red=0;
  for(let i=0;i<P.count;i+=3){a.fromBufferAttribute(P,i);b.fromBufferAttribute(P,i+1);c.fromBufferAttribute(P,i+2);const n=b.clone().sub(a).cross(c.clone().sub(a)),area=n.length()/2;if(!area)continue;
-  const ny=n.y/(2*area);if(ny>.7){up+=area;if(Math.abs(C.getX(i)-want[0])+Math.abs(C.getY(i)-want[1])+Math.abs(C.getZ(i)-want[2])<1e-6)green+=area;}
+  const ny=n.y/(2*area);if(ny>.7){up+=area;if(wants.some(want=>Math.abs(C.getX(i)-want[0])+Math.abs(C.getY(i)-want[1])+Math.abs(C.getZ(i)-want[2])<1e-6))green+=area;}
   else if(ny<.4){face+=area;if(C.getX(i)>C.getY(i)*1.15)red+=area;}}
  g.dispose();
  assert.ok(green>.8*up,`the ground’s scrub on ${(green/up*100).toFixed(0)}% of the up-facing area`);

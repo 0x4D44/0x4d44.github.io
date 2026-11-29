@@ -33,13 +33,15 @@ test('the crag face falls in stepped blocks: up-facing ledges part way down it, 
  const r=[...reach.values()];assert.ok(Math.max(...r)-Math.min(...r)>1,`face reach varies ${(Math.max(...r)-Math.min(...r)).toFixed(2)} m along the run`);
 });
 
+// W13 re-pin (deliberate): the Calton crag's clumps are drawn as the trees' leaf-clump crowns (both city scorers, 30f13284: "glossy green
+// domes"), so this mesh holds the Castle Rock's alone; the Calton clumps (same count floor, 40) are pinned in waverley-city-w11.test.ts
 test('scrub clumps stand on both crags: one mesh, on the Castle Rock and the Calton Craigs only, in green',()=>{
  const m=mesh('waverley-crag-scrub');assert.ok(m,'the crag scrub mesh');
  const P=m.geometry.getAttribute('position'),C=m.geometry.getAttribute('color');let castle=0,calton=0;
  const inBox=(x:number,z:number,b:readonly number[],e:number)=>x>=b[0]-e&&x<=b[1]+e&&z>=b[2]-e&&z<=b[3]+e;
  for(let i=0;i<P.count;i++){const x=P.getX(i),z=P.getZ(i);if(inBox(x,z,CASTLE_CRAG.box,40))castle++;else if(inBox(x,z,CALTON_CRAG.box,40))calton++;else assert.fail(`a clump vertex off both crags (${x.toFixed(0)}, ${z.toFixed(0)})`);
   assert.ok(C.getY(i)>C.getX(i)&&C.getY(i)>C.getZ(i),'green');}
- assert.ok(castle>24*20&&calton>24*40,`${castle/24} clumps on the Castle Rock, ${calton/24} on the Calton crag`);
+ assert.ok(castle>24*20&&calton===0,`${castle/24} clumps on the Castle Rock, ${calton/24} on the Calton crag (drawn as crowns)`);
 });
 
 test('the curtains stand 11 m over their inner ground, and Nelson is stout: every stage 1.4 times the OSM radius, as wide as the obelisk',()=>{

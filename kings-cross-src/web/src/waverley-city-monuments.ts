@@ -233,7 +233,7 @@ export function cragJointTexture():THREE.DataTexture{
 /** The factor the crag material's colour carries so the stored map (a share of its brightest texel) multiplies back to mean 1. */
 export let cragMapScale=1;
 type CragForm={box:readonly number[];edgeDrop:number;height:number;jitter:number;ledgeFall:number;lean:number;sink:number;reach:number;floor:number;
- rough:number;tones:readonly string[];scrubTone:string;face:number;joint:number;scrub:number;minRun:number;fall:number;bump:number;scrubRows:number;scrubUp:number;band:number;lift:number;footRows:number;footTone:string;jitterWave:number;jointTilt:number;crisp:boolean;stripWidths:readonly number[];blend:number;endShade:number;
+ rough:number;tones:readonly string[];scrubTone:string;scrubMottle?:readonly string[];face:number;joint:number;scrub:number;minRun:number;fall:number;bump:number;scrubRows:number;scrubUp:number;band:number;lift:number;footRows:number;footTone:string;jitterWave:number;jointTilt:number;crisp:boolean;stripWidths:readonly number[];blend:number;endShade:number;
  steps:number;stepLean:number;stepLedge:number;stepJut:number;minLedge:number;block:number;recess:number;clumps:number;faceClumps:number;clumpR:readonly number[];clumpTones:readonly string[];facet:number;rimStep:number;endTaper:number;clumpFromRow:number;clumpField?:{cell:number;gap:number;grow:readonly number[];satellite:number}};
 /** ASSUMED Salisbury-style crag under the Governor's House (wave 3, R-wv3-d, -d2: the Calton Craigs' dark red-brown andesite under the
  *  Old Calton Jail, a broken top and dense scrub on its ledges, where the 16 m DTM draws a smooth 50 degree brown ramp). The CASTLE_CRAG
@@ -263,6 +263,10 @@ export const CALTON_CRAG={...CASTLE_CRAG,box:[262,356,-160,-100],
   *  above): every up-facing ledge cell on any of the first `scrubRows` rows, `scrub` of them, takes the ground's own scrub colour
   *  (GROUND_COLOURS.scrub, the footTone), so from above the ledge melts into the slope and only the steep red-brown face shows. ASSUMED. */
  scrubRows:5,scrub:.9,scrubTone:'#45502c',
+ /** W13 C4 (both city scorers, 30f13284: "smooth tilted panels" under the scrub, wv-calton-hill-d2 x 190-420, y 320-470): each 4 m cell
+  *  of the up-facing ledge takes one of these, the ground's scrub green among darker moss and paler grass, so a ledge is mottled, not one
+  *  smooth olive slab; all green, so the wave-5 ledge still melts into the slope from above. ASSUMED tones. */
+ scrubMottle:['#45502c','#3a4426','#56602f','#4a4c2a','#3e4a2b','#5c6232','#333c22'] as const,
  /** wave 5: blended corner colours (crisp cells cut the face into dark saw-teeth from above, wv-overview) and a lighter joint lean. */
  crisp:false,jointTilt:.15,endShade:1,
  /** wave 5: scrub only where a corner faces up past `scrubUp`, and the ground's colour on the last `footRows` rows (was 3): at .55 and
@@ -566,7 +570,7 @@ function grid(b:Batch,G:V3[][],o:Pt,C:CragForm,scrub?:ClumpSink):void{
  const sh=(id:number,s:number)=>cragHash(Math.round(anchor[id][0]),Math.round(anchor[id][2]),s);
  const colour=(id:number,i:number,k:number,up:number):[number,number,number]=>{const r=k-1;
   if(r>=K-C.footRows)return rgb(C.footTone);
-  if(r<=C.scrubRows&&up>C.scrubUp&&cragHash(Math.round(G[i][k][0]/4),Math.round(G[i][k][2]/4),21+r)<C.scrub)return rgb(C.scrubTone);
+  if(r<=C.scrubRows&&up>C.scrubUp&&cragHash(Math.round(G[i][k][0]/4),Math.round(G[i][k][2]/4),21+r)<C.scrub)return rgb(C.scrubMottle?C.scrubMottle[Math.floor(cragHash(Math.round(G[i][k][0]/4),Math.round(G[i][k][2]/4),29)*C.scrubMottle.length)]:C.scrubTone);
   const t=C.tones[Math.floor(sh(id,1)*C.tones.length)],joint=1+C.joint*(2*sh(id,22)-1),band=r>=2&&r%2===0?C.band:1,end=i<=1||i>=I-1?C.endShade:1;
   return rgb(t,end*(r<=1?1:C.face*joint*band*(1-C.fall*Math.max(0,r-2)*4/Math.max(1,K-3))));};
  for(let i=1;i<I;i++)for(let k=1;k<K;k++){const q:[number,number][]=[[i-1,k-1],[i,k-1],[i,k],[i-1,k]],up=q.reduce((s,[a,d])=>s+N[a][d][1],0)/4,col=colour(strip[i],i,k,up);

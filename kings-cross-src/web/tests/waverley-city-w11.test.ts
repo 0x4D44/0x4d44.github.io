@@ -6,7 +6,9 @@ import * as THREE from 'three';
 import {buildWaverleyScene} from '../src/waverley-scene.ts';
 import {buildWaverleyCity,cityBlockColours,waverleySandstone,cityBandTone,cityToned,flooredBand,modernBlock,STONE_FLOOR,MODERN_STONE,WAVERLEY_CITY_OMIT_IDS} from '../src/waverley-city.ts';
 import {placeTrees,Footprints,caltonClump,CALTON_CLUMPS} from '../src/waverley-city-ground.ts';
-import {NATIONAL_FORM,CALTON_CRAG,clumpField} from '../src/waverley-city-monuments.ts';
+import {NATIONAL_FORM,CALTON_CRAG,clumpField,caltonCrag} from '../src/waverley-city-monuments.ts';
+import type {CragClump} from '../src/waverley-city-monuments.ts';
+import {Batch} from '../src/materials.ts';
 import {LAND_AIR,HORIZON_AIR,GORSE_AIR,PARK_AIR,FAR_REACH,HOLYROOD_PARK,landAir,isGorse} from '../src/waverley-backdrop.ts';
 import {unpackWaverleyScene} from '../../core/waverley-data.ts';
 import sceneFile from '../src/data/waverley-scene.json' with {type:'json'};
@@ -87,13 +89,18 @@ test('W11 C4: the National Monument\'s columns are stout Greek Doric (4.2), so t
  assert.ok(NATIONAL_FORM.slender<=4.2&&NATIONAL_FORM.slender>=4);
 });
 
+// W13 re-pin (deliberate, same tolerances): the Calton clumps left the dome mesh (24 faces, 72 vertices each) for the trees' leaf-clump
+// crowns (both city scorers, 30f13284: "glossy green domes"), so each clump's place and radius come from the crag's own clump list
+// (caltonCrag with an array), and each must stand in the drawn crowns at its place
 test('W11 C4: the Calton crag\'s scrub clumps gather into masses of mixed size, bare rock between (not rows of equal lozenges)',()=>{
  const F=CALTON_CRAG.clumpField!;assert.ok(F,'the Calton crag has a clump field');
- const m=scene.group.getObjectByName('waverley-crag-scrub') as THREE.Mesh,p=m.geometry.getAttribute('position'),[x0,x1,z0,z1]=CALTON_CRAG.box;
- // each clump is 24 triangles, 72 vertices in order: its footprint radius from its vertices
+ const clumps:CragClump[]=[];caltonCrag(new Batch({colored:true}),scene.terrain,clumps);const [x0,x1,z0,z1]=CALTON_CRAG.box;
+ const crowns=scene.group.getObjectByName('waverley-tree-crowns') as THREE.InstancedMesh,m=new THREE.Matrix4(),at:THREE.Vector3[]=[];
+ for(let i=0;i<crowns.count;i++){crowns.getMatrixAt(i,m);at.push(new THREE.Vector3().setFromMatrixPosition(m));}
  const radii:number[]=[];let inGap=0;
- for(let i=0;i+72<=p.count;i+=72){let cx=0,cz=0;for(let k=0;k<72;k++){cx+=p.getX(i+k);cz+=p.getZ(i+k);}cx/=72;cz/=72;if(cx<x0-10||cx>x1+10||cz<z0-30||cz>z1+30)continue;
-  let r=0;for(let k=0;k<72;k++)r=Math.max(r,Math.hypot(p.getX(i+k)-cx,p.getZ(i+k)-cz));radii.push(r);if(clumpField(cx,cz,F.cell)<F.gap-.08)inGap++;}
+ for(const c of clumps){const cx=c.x,cz=c.z;if(cx<x0-10||cx>x1+10||cz<z0-30||cz>z1+30)continue;
+  assert.ok(at.some(p=>Math.hypot(p.x-cx,p.z-cz)<1e-3),`a crown drawn at the clump at ${cx.toFixed(1)}, ${cz.toFixed(1)}`);
+  radii.push(c.r);if(clumpField(cx,cz,F.cell)<F.gap-.08)inGap++;}
  assert.ok(radii.length>40,`${radii.length} clumps on the Calton crag`);
  // pass 2 (landing scorer: big clumps read faceted): none over 1.1 of the largest base clump's radius (clumpR[1] / 2), satellites included
  assert.ok(F.grow[1]<=1.1&&radii.at(-1)!<=CALTON_CRAG.clumpR[1]/2*1.1*1.3+1e-6,`largest clump ${radii.at(-1)!.toFixed(1)} m`);
