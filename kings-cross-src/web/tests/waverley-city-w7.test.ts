@@ -101,9 +101,12 @@ test('W7 C3 pass 2: the gardens\' near crowns are rounded (80 faces, 42 corners)
  const m=scene.parts.buildings.getObjectByName('waverley-garden-crowns') as THREE.InstancedMesh|undefined;assert.ok(m,'waverley-garden-crowns');
  const g=m.geometry,idx=g.index?g.index.count:g.getAttribute('position').count;assert.equal(idx/3,80);
  assert.ok(m.count>=150,`${m.count} garden crowns`);assert.equal((m.material as THREE.Material).name,'waverley-tree-crowns','the leaf material: snow and night as the other crowns');
- const T2=T.TAPER as {aspect:number;top:number}|undefined;assert.ok(T2&&T2.top<.6,'TAPER');
+ const T2=T.TAPER as {aspect:number;top:number}|undefined;assert.ok(T2&&T2.top<1,'TAPER');
  const {vertexShader,fragmentShader}=THREE.ShaderLib.lambert!,sh={vertexShader,fragmentShader,uniforms:{}};(m.material as THREE.Material).onBeforeCompile(sh as never,undefined as never);
  assert.match(sh.vertexShader,/leafAspect = length\( instanceMatrix\[ 1 \]\.xyz \)/);
+ // fix: no crown ends in a point (taper no narrower than 0.5, the top blunted), and a tall crown is no more saturated than the rest
+ const T3=T.TAPER as {top:number;blunt?:number;desat?:number};assert.ok(T3.top>=.5&&(T3.blunt??0)>=.15&&(T3.desat??0)>=.25,'a soft taper, a round head, desaturated');
+ assert.match(sh.vertexShader,/transformed\.y -= vLeafTall/);assert.match(sh.fragmentShader,/vLeafTall \);/);
 });
 
 test('W7 C5 pass 2: the stacks are irregular, some left out, some with pots (not an even crenellation)',()=>{

@@ -54,7 +54,10 @@ export function gardenCrownGeometry(lobes=3):THREE.BufferGeometry{
  *  crown is drawn over `aspect` times as tall as it is wide (crownShape's TALL_NARROW: about 2.5-3.5; a round crown about 1) narrows
  *  toward its top in the crowns' own program, to `top` of its width at the crown's top, from its widest at `from` of the way up
  *  (unit-sphere height). ASSUMED. */
-export const TAPER={aspect:1.8,top:.3,from:-.35} as const;
+/** Fix (blind scorer, pass 3: the castle view's poplar read as one pointed, saturated kite, a giant leaf): the taper only to `top` 0.6, the
+ *  crown's top `blunt` of its unit height pulled down over its upper fifth (a rounded head, no point), and a tall crown's leaf colour
+ *  `desat` of the way to its own grey, as saturated as the round crowns beside it. ASSUMED. */
+export const TAPER={aspect:1.8,top:.6,from:-.35,blunt:.22,desat:.35} as const;
 /** Leaf colours (sRGB) and how often each is drawn: fresh lime-green in sun, mid green, the dark of holly, yew and conifers, olive,
  *  a cooler blue-green, and the odd copper beech. ASSUMED. W3 C3: the copper beech was a saturated rust-red that pulled the eye (the
  *  panorama's foreground crown): now one tree in fifty, a deep dull purple-brown. W4 C3 (the panorama's foreground copper crown, x 935-1095,
@@ -107,7 +110,7 @@ export function fogCapT(c:number):number{let a=0,b=1;for(let i=0;i<40;i++){const
 export function leafBreakup<M extends THREE.Material>(m:M):M{
  const before=m.onBeforeCompile,key=m.customProgramCacheKey(),B=LEAF_BREAKUP,f=(v:number)=>v.toFixed(3);
  m.onBeforeCompile=(sh,r)=>{before.call(m,sh,r);
-  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vLeafW;\nvarying float vLeafUp;\nfloat leafHashV( vec3 p ) { p = fract( p * 0.3183099 + 0.1 ); p *= 17.0; return fract( p.x * p.y * p.z * ( p.x + p.y + p.z ) ); }\nfloat leafNoiseV( vec3 x ) { vec3 i = floor( x ), f = fract( x ); f = f * f * ( 3.0 - 2.0 * f );\n return mix( mix( mix( leafHashV( i ), leafHashV( i + vec3( 1, 0, 0 ) ), f.x ), mix( leafHashV( i + vec3( 0, 1, 0 ) ), leafHashV( i + vec3( 1, 1, 0 ) ), f.x ), f.y ),\n  mix( mix( leafHashV( i + vec3( 0, 0, 1 ) ), leafHashV( i + vec3( 1, 0, 1 ) ), f.x ), mix( leafHashV( i + vec3( 0, 1, 1 ) ), leafHashV( i + vec3( 1, 1, 1 ) ), f.x ), f.y ), f.z ); }\n#if defined( USE_FOG ) && !defined( FOG_EXP2 )\nuniform float fogNear;\nuniform float fogFar;\n#endif')
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vLeafW;\nvarying float vLeafUp;\nvarying float vLeafTall;\nfloat leafHashV( vec3 p ) { p = fract( p * 0.3183099 + 0.1 ); p *= 17.0; return fract( p.x * p.y * p.z * ( p.x + p.y + p.z ) ); }\nfloat leafNoiseV( vec3 x ) { vec3 i = floor( x ), f = fract( x ); f = f * f * ( 3.0 - 2.0 * f );\n return mix( mix( mix( leafHashV( i ), leafHashV( i + vec3( 1, 0, 0 ) ), f.x ), mix( leafHashV( i + vec3( 0, 1, 0 ) ), leafHashV( i + vec3( 1, 1, 0 ) ), f.x ), f.y ),\n  mix( mix( leafHashV( i + vec3( 0, 0, 1 ) ), leafHashV( i + vec3( 1, 0, 1 ) ), f.x ), mix( leafHashV( i + vec3( 0, 1, 1 ) ), leafHashV( i + vec3( 1, 1, 1 ) ), f.x ), f.y ), f.z ); }\n#if defined( USE_FOG ) && !defined( FOG_EXP2 )\nuniform float fogNear;\nuniform float fogFar;\n#endif')
    // the fog cap: the depth at which smoothstep( fogNear, fogFar, d ) reaches fogCap, relaxed in weather (LEAF_BREAKUP.fogRelax)
    .replace('#include <fog_vertex>',`#include <fog_vertex>
 #if defined( USE_FOG ) && !defined( FOG_EXP2 )
@@ -124,12 +127,17 @@ export function leafBreakup<M extends THREE.Material>(m:M):M{
  #ifdef USE_INSTANCING
   // W7: a tall narrow crown tapers to its top (TAPER)
   { float leafAspect = length( instanceMatrix[ 1 ].xyz ) / max( 1e-4, length( instanceMatrix[ 0 ].xyz ) );
-   transformed.xz *= mix( 1.0, mix( 1.0, ${f(TAPER.top)}, smoothstep( ${f(TAPER.from)}, 1.0, position.y ) ), step( ${f(TAPER.aspect)}, leafAspect ) ); }
+   vLeafTall = step( ${f(TAPER.aspect)}, leafAspect );
+   transformed.xz *= mix( 1.0, mix( 1.0, ${f(TAPER.top)}, smoothstep( ${f(TAPER.from)}, 1.0, position.y ) ), vLeafTall );
+   transformed.y -= vLeafTall * ${f(TAPER.blunt)} * smoothstep( 0.6, 1.0, position.y ); }
+ #else
+  vLeafTall = 0.0;
  #endif
  }`);
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
 varying vec3 vLeafW;
 varying float vLeafUp;
+varying float vLeafTall;
 float leafHash( vec3 p ) { p = fract( p * 0.3183099 + 0.1 ); p *= 17.0; return fract( p.x * p.y * p.z * ( p.x + p.y + p.z ) ); }
 float leafNoise( vec3 x ) { vec3 i = floor( x ), f = fract( x ); f = f * f * ( 3.0 - 2.0 * f );
  return mix( mix( mix( leafHash( i ), leafHash( i + vec3( 1, 0, 0 ) ), f.x ), mix( leafHash( i + vec3( 0, 1, 0 ) ), leafHash( i + vec3( 1, 1, 0 ) ), f.x ), f.y ),
@@ -137,7 +145,9 @@ float leafNoise( vec3 x ) { vec3 i = floor( x ), f = fract( x ); f = f * f * ( 3
    .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
  { float leafN = 0.6 * leafNoise( vLeafW / ${f(B.clump)} ) + 0.4 * leafNoise( vLeafW / ${f(B.clump*.42)} + 7.3 );
   normal = normalize( normal + ${f(B.bump)} * ( vec3( leafNoise( vLeafW / ${f(B.clump*.7)} + 1.7 ), leafNoise( vLeafW / ${f(B.clump*.7)} + 4.1 ), leafNoise( vLeafW / ${f(B.clump*.7)} + 9.3 ) ) - 0.5 ) );
-  diffuseColor.rgb *= mix( ${f(B.shade[0])}, ${f(B.shade[1])}, leafN ) * mix( ${f(B.under)}, 1.0, smoothstep( -0.9, 0.6, vLeafUp ) ); }`)
+  diffuseColor.rgb *= mix( ${f(B.shade[0])}, ${f(B.shade[1])}, leafN ) * mix( ${f(B.under)}, 1.0, smoothstep( -0.9, 0.6, vLeafUp ) );
+  // a tall crown's leaves toward their own grey (TAPER.desat)
+  diffuseColor.rgb = mix( diffuseColor.rgb, vec3( dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ) ), ${f(TAPER.desat)} * vLeafTall ); }`)
    // W7 C3: the light through the leaves on the side turned from the sun (LEAF_GLOW)
    .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
 #if NUM_DIR_LIGHTS > 0
