@@ -22,14 +22,15 @@ test('Nelson is a sooted telescope: its stone at NELSON_FORM.tone, its fifth sta
  try{
   const m=built.group.getObjectByName('waverley-city-monuments') as THREE.Mesh,P=m.geometry.getAttribute('position'),C=m.geometry.getAttribute('color');
   const drum=data.buildings.find(b=>b.id===NELSON.drum)!,c=drum.outer.reduce((a,v)=>[a[0]+v[0]/drum.outer.length,a[1]+v[1]/drum.outer.length],[0,0]);
-  const stage=(drum.height-drum.minHeight)/5,rings=(y:number)=>{const r:number[]=[];for(let i=0;i<P.count;i++){const d=Math.hypot(P.getX(i)-c[0],P.getZ(i)-c[1]);if(d<4&&Math.abs(P.getY(i)-y)<1e-6)r.push(d);}return r;};
+  const stage=(drum.height-drum.minHeight)/5,rings=(y:number)=>{const r:number[]=[];for(let i=0;i<P.count;i++){const d=Math.hypot(P.getX(i)-c[0],P.getZ(i)-c[1]);if(d<4*NELSON_FORM.stout&&Math.abs(P.getY(i)-y)<1e-6)r.push(d);}return r;};
   const first=Math.min(...rings(drum.minHeight)),fifth=Math.min(...rings(drum.minHeight+4*stage));
   assert.ok(fifth/first<=.8,`fifth stage ${fifth.toFixed(2)} m over the first ${first.toFixed(2)} m: a telescope, not a cylinder`);
   assert.ok(Math.max(...rings(drum.minHeight+stage))-first>=.3-1e-6,'the first string course stands 0.3 m proud');
   // re-pinned in wave 6 (same tolerance): the sixth stage and up are the darker crown (NELSON_FORM.crown, R-wv3-d2's dark crown); the
   // band from the fifth stage's top to its merlons' tops, where both meet, is left out
   const crownY=drum.height+NELSON_FORM.battlement.height+.01;
-  let pale=0,n=0,crown=0;for(let i=0;i<P.count;i++)if(Math.hypot(P.getX(i)-c[0],P.getZ(i)-c[1])<3.5&&P.getY(i)>drum.minHeight+.5){const y=P.getY(i);
+  // re-pinned wave 7 (same tolerances): the radius windows scale with NELSON_FORM.stout (R-wv3-d2's stout tower)
+  let pale=0,n=0,crown=0;for(let i=0;i<P.count;i++)if(Math.hypot(P.getX(i)-c[0],P.getZ(i)-c[1])<3.5*NELSON_FORM.stout&&P.getY(i)>drum.minHeight+.5){const y=P.getY(i);
    if(y>drum.height-1e-6&&y<=crownY)continue;n++;const want=y>crownY?NELSON_FORM.crown:NELSON_FORM.tone;if(y>crownY)crown++;if(Math.abs(C.getX(i)-want)>1e-6)pale++;}
   assert.ok(n>100&&pale===0&&crown>20,`${pale} of ${n} Nelson points not at the sooted tone (${crown} in the crown)`);
   assert.ok(NELSON_FORM.tone<=.55,'darker than the pale Calton stone');
@@ -78,7 +79,9 @@ test('a curtain drops to a parapet where a Castle building stands behind it, so 
   const P=b.positions,at=(x0:number)=>{let t=-Infinity;for(let i=0;i<P.length;i+=3)if(Math.abs(P[i]-x0)<1.6)t=Math.max(t,P[i+1]);return t;};
   assert.ok(at(45)<CASTLE_FRONT.rise+.5&&at(5)>CASTLE_WALL.curtain-.5,`parapet ${at(45).toFixed(2)} m mid-run, full ${at(5).toFixed(2)} m at the end`);
   for(let x=1;x<89;x+=3)assert.ok(at(x)>0,`wall drawn at x ${x}`);}
- assert.ok(CASTLE_FRONT.rise<=3,'low enough to show the storeys behind');
+ // re-pinned wave 7: the city baseline asked for taller curtains before the ranges (C1 1st gap, R-wv3-a); 5.5 m still leaves the
+ // barracks' two upper storeys and roof over it at the frozen view (checked in the wave 7 capture)
+ assert.ok(CASTLE_FRONT.rise<=5.5,'low enough to show the storeys behind');
  // on the real Castle: the barracks behind the north curtain and the Palace block are found
  const at=castleBuildingAt();let inside=0;for(let x=-760;x<=-520;x+=4)for(let z=270;z<=448;z+=4)if(at([x,z]))inside++;
  assert.ok(inside*16>3000,`Castle buildings cover ${inside*16} m2 of the precinct`);

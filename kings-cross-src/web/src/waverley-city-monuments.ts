@@ -155,7 +155,9 @@ export const CASTLE_CRAG={box:[-760,-520,270,448],edgeDrop:4,height:24,jitter:8,
  clumpTones:['#4b5a2e','#56662f','#3f4e27','#5e6a36'] as const,
  /** wave 7: the face cells' normals `facet` of the way from the smooth vertex normal to the cell's own, so each block's face and ledge
   *  take their own light (smooth shading rounded the steps away at 300 m). ASSUMED. */
- facet:.6} as const;
+ facet:.6,
+ /** wave 7: the rim's height stepped up to +-`rimStep` m per block. ASSUMED. */
+ rimStep:2.5} as const;
 /** Wave 6 (city baseline, C1 1st gap two waves running: the crag "large smooth slabs with visible facet edges", where R-wv3-a shows
  *  jointed dark rock with ledges and scrub tufts): both crags wear a jointed-rock map over their vertex tones, in metres (u along the
  *  run, v the height), one `size` m square tile of `px` texels. Columns `col` m wide (by hash) split by vertical joints `joint` m wide,
@@ -213,7 +215,7 @@ export function cragJointTexture():THREE.DataTexture{
 export let cragMapScale=1;
 type CragForm={box:readonly number[];edgeDrop:number;height:number;jitter:number;ledgeFall:number;lean:number;sink:number;reach:number;floor:number;
  rough:number;tones:readonly string[];scrubTone:string;face:number;joint:number;scrub:number;minRun:number;fall:number;bump:number;scrubRows:number;scrubUp:number;band:number;lift:number;footRows:number;footTone:string;jitterWave:number;jointTilt:number;crisp:boolean;stripWidths:readonly number[];blend:number;endShade:number;
- steps:number;stepLean:number;stepLedge:number;stepJut:number;minLedge:number;block:number;recess:number;clumps:number;faceClumps:number;clumpR:readonly number[];clumpTones:readonly string[];facet:number};
+ steps:number;stepLean:number;stepLedge:number;stepJut:number;minLedge:number;block:number;recess:number;clumps:number;faceClumps:number;clumpR:readonly number[];clumpTones:readonly string[];facet:number;rimStep:number};
 /** ASSUMED Salisbury-style crag under the Governor's House (wave 3, R-wv3-d, -d2: the Calton Craigs' dark red-brown andesite under the
  *  Old Calton Jail, a broken top and dense scrub on its ledges, where the 16 m DTM draws a smooth 50 degree brown ramp). The CASTLE_CRAG
  *  section along the crest line: each `step` m from x `from` to `to`, the crest the last point south of `north` (z) before the ground
@@ -222,7 +224,8 @@ export const CALTON_CRAG={...CASTLE_CRAG,box:[262,356,-160,-100],
  /** wave 7 (city baseline, C4 1st gap: "olive terraces with hard boundaries", where R-wv3-d2 shows red-brown rock mostly under dense
   *  scrub and trees): two stepped blocks (CASTLE_CRAG.steps) and scrub clumps on `clumps` of the up-facing cells and `faceClumps` of
   *  the steep ones, so the bushes break every ledge's edge and much of the face. ASSUMED, after R-wv3-d2. */
- steps:3,stepJut:.8,block:6,recess:1.2,clumps:.9,faceClumps:.5,clumpR:[4,7],facet:.3,from:264,to:354,step:3,north:-160,height:12,jitter:7,reach:24,floor:2,ledgeFall:.4,
+ steps:3,stepJut:.8,block:6,recess:1.2,clumps:.75,faceClumps:.35,clumpR:[4.5,7.5],facet:.3,rimStep:1,
+ clumpTones:['#2e4220','#3a5226','#2a3a1e','#47602c','#334a22'] as const,from:264,to:354,step:3,north:-160,height:12,jitter:7,reach:24,floor:2,ledgeFall:.4,
  tones:['#4a3d34','#52443a','#3f352e','#574a3e','#463b33'] as const,smooth:3,lift:-.25,rough:.4,fall:0,band:1,face:.9,
  /** wave 4 (scorer: a faint brown zig-zag stripe along the crag in wv-overview): the face height swings over a 48 m wave, not from one 3 m
   *  section to the next, so the face's foot (where the ground has fallen that far) no longer zig-zags across the slope. ASSUMED. */
@@ -475,6 +478,8 @@ export function castleCrag(b:Batch,pts:readonly Pt[],out:readonly Pt[],ground:Pi
    // wave 7: stepped blocks, their cuts, juts and set-back shared over a `block` m world cell (so neighbours in a cell agree)
    const kb=(k:number)=>cragHash(Math.round(p[0]/C.block),Math.round(p[1]/C.block),k),back=C.recess*kb(40),line=(y:number)=>edge+(tb-edge)*(lip-y)/((lip-foot)||1)-back;
    prof[2][0]=Math.max(half+.6,prof[2][0]-back);prof[1][0]=Math.max(half,prof[1][0]-back/2);
+   // the rim stepped up or down by block (`rimStep`), so its line breaks at every gully instead of running on as one slab's edge
+   {const d=(kb(45)-.5)*2*C.rimStep;prof[2][1]=Math.max(prof[2][1]+d,lip-C.rimStep);prof[1][1]+=Math.min(0,d)/2;}
    const cuts=[0];for(let s=1;s<C.steps;s++)cuts.push((s+(kb(41+s)-.5)*.6)/C.steps);cuts.push(1);
    let t=prof[2][0];
    for(let s=0;s<C.steps;s++){const y0=s===0?prof[2][1]:lip+(foot-lip)*cuts[s],y1=lip+(foot-lip)*cuts[s+1],last=s===C.steps-1;
@@ -539,18 +544,22 @@ function grid(b:Batch,G:V3[][],o:Pt,C:CragForm,scrub?:Batch):void{
   if(scrub&&i>1&&i<I-1&&k-1<K-1-C.footRows){const m=q.map(([a,d])=>G[a][d]),c:V3=[(m[0][0]+m[1][0]+m[2][0]+m[3][0])/4,(m[0][1]+m[1][1]+m[2][1]+m[3][1])/4,(m[0][2]+m[1][2]+m[2][2]+m[3][2])/4];
    const hsh=(s:number)=>cragHash(Math.round(c[0]*4),Math.round(c[2]*4),s);if(hsh(60)<(up>C.scrubUp?C.clumps:C.faceClumps))scrubClump(scrub,c,[o[0],0,o[1]],C,hsh);}}
 }
-/** One scrub clump (CASTLE_CRAG wave 7): a lumpy, flattened hexagonal bipyramid `clumpR` across, its foot in the rock, set a third of its
- *  radius out along the crag's outward direction, in one of `clumpTones`, each vertex its own lit/shaded tone. 12 triangles. */
+/** One scrub clump (CASTLE_CRAG wave 7): a lumpy dome `clumpR` across (two jittered hexagonal rings, the upper turned 30 degrees, a top
+ *  and a flat underside), its foot in the rock, set a third of its radius out along the crag's outward direction, in one of
+ *  `clumpTones`, lit at its crown and shaded at its foot, each vertex its own tone. 24 triangles. (Pass 2's 12-triangle bipyramid read
+ *  as a field of green lozenges on the Calton crag.) */
 function scrubClump(b:Batch,c:V3,o:V3,C:CragForm,hsh:(s:number)=>number):void{
  const lin=(v:number)=>Math.pow(v/255,2.2),hex=parseInt(C.clumpTones[Math.floor(hsh(61)*C.clumpTones.length)].slice(1),16),base:[number,number,number]=[lin((hex>>16)&255),lin((hex>>8)&255),lin(hex&255)];
- const r=(C.clumpR[0]+(C.clumpR[1]-C.clumpR[0])*hsh(62))/2,hgt=r*(1.1+.4*hsh(63)),x=c[0]+o[0]*r/3,z=c[2]+o[2]*r/3,y=c[1]-r*.35,a0=hsh(64)*Math.PI;
- const ring:V3[]=Array.from({length:6},(_,k)=>{const a=a0+k*Math.PI/3,rr=r*(.75+.4*hsh(70+k));return [x+Math.cos(a)*rr,y+hgt*(.38+.12*hsh(80+k)),z+Math.sin(a)*rr] as V3;});
- const top:V3=[x+(hsh(65)-.5)*r*.3,y+hgt,z+(hsh(66)-.5)*r*.3],bot:V3=[x,y-r*.2,z],tone=(k:number):[number,number,number]=>{const t=.85+.3*hsh(90+k);return [base[0]*t,base[1]*t,base[2]*t];};
+ const r=(C.clumpR[0]+(C.clumpR[1]-C.clumpR[0])*hsh(62))/2,hgt=r*(.9+.4*hsh(63)),x=c[0]+o[0]*r/3,z=c[2]+o[2]*r/3,y=c[1]-r*.3,a0=hsh(64)*Math.PI;
+ const ring=(n:number,rad:number,lift:number,turn:number):V3[]=>Array.from({length:6},(_,k)=>{const a=a0+turn+k*Math.PI/3,rr=r*rad*(.8+.4*hsh(70+n*10+k));return [x+Math.cos(a)*rr,y+hgt*(lift+.1*hsh(80+n*10+k)),z+Math.sin(a)*rr] as V3;});
+ const lo=ring(0,1,.3,0),hi=ring(1,.62,.68,Math.PI/6),top:V3=[x+(hsh(65)-.5)*r*.3,y+hgt,z+(hsh(66)-.5)*r*.3],bot:V3=[x,y,z];
+ const t=(v:number,k:number):[number,number,number]=>{const f=v*(.85+.3*hsh(90+k));return [base[0]*f,base[1]*f,base[2]*f];};
  // smooth-shaded from the clump's heart, so it reads as a rounded bush, not a cut gem
- const nm=(v:V3):V3=>{const d:V3=[v[0]-x,v[1]-(y+hgt*.4),v[2]-z],l=Math.hypot(...d)||1;return [d[0]/l,d[1]/l,d[2]/l];};
- for(let k=0;k<6;k++){const p=ring[k],q=ring[(k+1)%6],mid:V3=[(p[0]+q[0])/2-x,0,(p[2]+q[2])/2-z];
-  b.poly([p,q,top],undefined,{facing:[mid[0],hgt*.6,mid[2]],normals:[nm(p),nm(q),nm(top)],colors:[tone(k),tone(k+1),[base[0]*1.15,base[1]*1.15,base[2]*1.15]]});
-  b.poly([q,p,bot],undefined,{facing:[mid[0],-hgt*.3,mid[2]],normals:[nm(q),nm(p),nm(bot)],colors:[tone(k+1),tone(k),[base[0]*.6,base[1]*.6,base[2]*.6]]});}
+ const nm=(v:V3):V3=>{const d:V3=[v[0]-x,v[1]-(y+hgt*.35),v[2]-z],l=Math.hypot(...d)||1;return [d[0]/l,d[1]/l,d[2]/l];};
+ const tri=(p:V3,q:V3,w:V3,cp:[number,number,number],cq:[number,number,number],cw:[number,number,number])=>{const m:V3=[(p[0]+q[0]+w[0])/3-x,(p[1]+q[1]+w[1])/3-(y+hgt*.35),(p[2]+q[2]+w[2])/3-z];b.poly([p,q,w],undefined,{facing:m,normals:[nm(p),nm(q),nm(w)],colors:[cp,cq,cw]});};
+ for(let k=0;k<6;k++){const n=(k+1)%6;
+  tri(lo[k],lo[n],hi[k],t(.8,k),t(.8,n),t(1,6+k));tri(hi[k],lo[n],hi[n],t(1,6+k),t(.8,n),t(1,6+n));
+  tri(hi[k],hi[n],top,t(1,6+k),t(1,6+n),t(1.15,12));tri(lo[n],lo[k],bot,t(.8,n),t(.8,k),t(.5,13));}
 }
 
 /** The crag under the Governor's House (CALTON_CRAG): its crest line found on the ground, the castle crag's sections south off it. */

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {buildWaverleyScene} from '../src/waverley-scene.ts';
 import {LANDUSE,Footprints,placeTrees,slopeOf,crownDepth,SCRUB_MAX_SLOPE_DEG,FILL_STEP} from '../src/waverley-city-ground.ts';
-import {castleWalls,castleWallSection,walkSlopeDeg,BATTLEMENT,NATIONAL_COLUMNS,MONUMENT_OMIT_IDS,NELSON,CASTLE_WALL} from '../src/waverley-city-monuments.ts';
+import {castleWalls,castleWallSection,walkSlopeDeg,BATTLEMENT,NATIONAL_COLUMNS,MONUMENT_OMIT_IDS,NELSON,NELSON_FORM,CASTLE_WALL} from '../src/waverley-city-monuments.ts';
 import {buildWaverleyCityLandmarks,WAVERLEY_CITY_STONE,WAVERLEY_CITY_ASHLAR,SCOTT_STONE,MONUMENT_STONE} from '../src/waverley-city.ts';
 import {Batch,TEXTURES,CITY_TEXTURES} from '../src/materials.ts';
 import {unpackWaverleyScene} from '../../core/waverley-data.ts';
@@ -49,7 +49,9 @@ test('the Scott spire steps in at its tiers to the OSM 61.11 m; Nelson is a 32 m
   const nelson=data.buildings.find(b=>b.id===NELSON.tower)!,c=nelson.outer.reduce((a,v)=>[a[0]+v[0]/nelson.outer.length,a[1]+v[1]/nelson.outer.length],[0,0]);
   assert.ok(Math.abs(top(c[0],c[1],3,32.5)-32)<1e-6,'Nelson: its battlements end at the OSM 32 m');
   assert.ok(top(c[0],c[1],1)>36,'the mast and time ball above');
-  let merlonTops=0;for(let i=0;i<q.count;i++){const d=Math.hypot(q.getX(i)-c[0],q.getZ(i)-c[1]);if(d>1.2&&d<2.2&&Math.abs(q.getY(i)-32)<1e-6)merlonTops++;}
+  // re-pinned wave 7 (same count): Nelson stands NELSON_FORM.stout times the OSM radius (R-wv3-d2's stout tower), so the ring's window
+  // scales with it
+  const k=NELSON_FORM.stout;let merlonTops=0;for(let i=0;i<q.count;i++){const d=Math.hypot(q.getX(i)-c[0],q.getZ(i)-c[1]);if(d>1.2*k&&d<2.2*k&&Math.abs(q.getY(i)-32)<1e-6)merlonTops++;}
   assert.ok(merlonTops>=12*4,'a ring of merlons on the sixth stage');
   let shafts=0;for(const id of NATIONAL_COLUMNS){const b=data.buildings.find(x=>x.id===id)!,k=b.outer.reduce((a,v)=>[a[0]+v[0]/b.outer.length,a[1]+v[1]/b.outer.length],[0,0]);
    let round=0;for(let i=0;i<q.count;i++){const y=q.getY(i),d=Math.hypot(q.getX(i)-k[0],q.getZ(i)-k[1]);if(d<1.2&&y>3&&y<13)round++;}if(round>=32)shafts++;}
