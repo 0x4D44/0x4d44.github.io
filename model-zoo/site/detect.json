@@ -1,5 +1,5 @@
 {
- "generated": "2026-11-28T20:09:54Z",
+ "generated": "2026-11-29T06:06:04Z",
  "models_matched": [
   "claude-fable-5-2",
   "claude-haiku-4-5-20251001",
@@ -1434,6 +1434,18 @@
      "nf": 0.8925,
      "news": 0.8375
     }
+   }
+  },
+  "holdout": {
+   "wiki": {
+    "n": 100,
+    "above_line": 0.06,
+    "above_half": 0.11
+   },
+   "news": {
+    "n": 150,
+    "above_line": 0.06,
+    "above_half": 0.0733
    }
   }
  },

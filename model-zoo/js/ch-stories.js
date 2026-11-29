@@ -388,7 +388,11 @@ Zoo.chapter("stories", ["stories", "detect", "books"], function (el, data) {
       "Wikipedia stays the hardest human writing to clear: " + Math.round(C.humans_called_ai.wiki * nWiki) + " of its " + nWiki + " passages still sit above the line" + (C.humans_called_ai.reddit === 0 ? ", where no Reddit story does" : "") +
       (nNews && C.humans_called_ai.news != null ? "; of the " + nNews + " BBC passages, " + Math.round(C.humans_called_ai.news * nNews) + " do. " : ". ") +
       (C.caught_by_set.news != null ? "Model news passages caught at that line: " + p100(E.caught_by_set.news) + " by the embedding alone, " + p100(C.caught_by_set.news) + " with both. " : "") +
-      "The line was read off these same held-out scores, so on fresh human writing expect a little more than " + p100(B.false_alarms) + "." }));
+      "The line was read off these same held-out scores, so on fresh human writing expect a little more than " + p100(B.false_alarms) + "." +
+      (B.holdout && B.holdout.wiki && B.holdout.news ? " We checked. We fetched " + B.holdout.wiki.n + " more Wikipedia passages and " + B.holdout.news.n + " more BBC passages from the same months, " +
+        "none of which trained the detector or helped set the line, and trained it on everything else: " + p100(B.holdout.wiki.above_line) + " of the fresh Wikipedia passages and " +
+        p100(B.holdout.news.above_line) + " of the fresh BBC ones score above it. The " + p100(B.false_alarms) + " is an average over human writing that is mostly fiction, which the detector clears easily; " +
+        "on plain factual prose the real rate is about three times that." : "") }));
     var BN = D.binoculars;
     if (BN) {
       var raws = BN.genres.map(function (g) { return g.auc_raw; });

@@ -289,6 +289,19 @@ class GroupedSplit(unittest.TestCase):
             self.assertEqual({(g["genre"], g["family"]) for g in out["better"]["genres"]},
                              {(g, f) for g in ("stories", "essays", "nonfiction", "news") for f in ("gpt", "claude")})
             self.assertNotIn("binoculars", out)              # no third view until every text has its score
+            self.assertNotIn("holdout", out["better"])       # nor a fresh-human check without fresh humans
+            hw = [{"group": "hwiki-0", "id": "hwiki-%02d" % i, "title": "Fresh %d" % i, "text": "Gazetteer %d." % i} for i in range(4)]
+            with open(os.path.join(d, "human", "holdout-wiki.jsonl"), "w") as f:
+                f.write("\n".join(json.dumps(r) for r in hw) + "\n")
+            for r in hw:
+                put(r["id"], False)
+            with open(os.path.join(d, "embeddings", "stories.json"), "w") as f:
+                json.dump(emb, f)
+            hb = D.build(data_dir=d)
+            self.assertEqual(hb["better"]["holdout"]["wiki"]["n"], 4)
+            self.assertNotIn("news", hb["better"]["holdout"])
+            self.assertNotIn("gazetteer", json.dumps(hb).lower())
+            self.assertEqual(hb["base"], out["base"])       # the fresh texts train nothing
             bino = {i: [2.0 + (0 if i in emb_ai else 1) + rng.normal() * 0.1, 3.0] for i in emb}
             with open(os.path.join(d, "embeddings", "binoculars.json"), "w") as f:
                 json.dump(bino, f)

@@ -506,6 +506,9 @@ def build(data_dir=None):
                           "humans_new": {"reddit": rates(items, sC, hum_wp), "author": rates(items, sC, hum_ax),
                                          "wiki": rates(items, sC, hum_wk), "news": rates(items, sC, hum_nw_all)}}
         out["better"] = better(items, eC, sC)
+        hold = holdout(items, x, st, sC, data_dir)
+        if hold:
+            out["better"]["holdout"] = hold
         bino = binoculars(items, eC, sC, data_dir)
         if bino:
             out["binoculars"] = bino
@@ -555,6 +558,31 @@ def better_views(items, views):
         fixed[name] = {"threshold": stories.r4(t), "caught": stories.r4(float(np.mean(s[mod] > t))),
                        "humans_called_ai": kinds, "caught_by_set": sets}
     return {"genres": genres, "fixed": fixed}
+
+
+def holdout(items, x, st, s_both, data_dir=None):
+    """The false-alarm line on human writing it never met. The line is read off the held-out scores, as in
+    better(); the detector is then trained on every text and scores fresh Wikipedia and BBC passages
+    (corpus.py holdout), none of which helped train it or set the line. Returns the share above the line."""
+    d = data_dir or DATA
+    ep = os.path.join(d, "embeddings", "stories.json")
+    emb = read_json(ep) if os.path.exists(ep) else {}
+    rows = [(kind, r) for name, kind in (("holdout-wiki.jsonl", "wiki"), ("holdout-news.jsonl", "news"))
+            if os.path.exists(os.path.join(d, "human", name)) for r in jl(os.path.join(d, "human", name)) if r["id"] in emb]
+    if not rows:
+        return None
+    y = np.array([it["y"] for it in items], dtype=float)
+    s = fit_detector(x, st, y)(np.array([emb[r["id"]] for _, r in rows], dtype=float),
+                               np.array([style_vec(r["text"]) for _, r in rows], dtype=float))
+    hum = [i for i, it in enumerate(items) if it["y"] == 0]
+    t = float(np.sort(s_both[hum])[::-1][int(FALSE_ALARMS * len(hum))])
+    out = {}
+    for kind in ("wiki", "news"):
+        ix = [i for i, (k, _) in enumerate(rows) if k == kind]
+        if ix:
+            out[kind] = {"n": len(ix), "above_line": stories.r4(float(np.mean(s[ix] > t))),
+                         "above_half": stories.r4(float(np.mean(s[ix] >= 0.5)))}
+    return out
 
 
 def binoculars(items, s_emb, s_both, data_dir=None):

@@ -149,10 +149,10 @@ def wiki_passage(text, lo=250, hi=400):
     return " ".join(words)
 
 
-def prep_wiki(n=50):
+def prep_wiki(n=50, seed=0x4D44, out="wikipedia.jsonl", prefix="wiki", skip=()):
     import time, urllib.request
-    rnd = random.Random(0x4D44)
-    got, seen = [], set()
+    rnd = random.Random(seed)
+    got, seen = [], set(skip)
     for off in rnd.sample(range(0, WIKI_TOTAL - 20), 400):
         for wait in (2, 5, 15, 30, 60, 0):
             try:
@@ -174,11 +174,11 @@ def prep_wiki(n=50):
                 break                       # one article per random offset: neighbours share a topic
         if len(got) >= n:
             break
-    with open(os.path.join(HUMAN, "wikipedia.jsonl"), "w") as f:
+    with open(os.path.join(HUMAN, out), "w") as f:
         for i, (title, t) in enumerate(got):
-            f.write(json.dumps({"source": "wikipedia", "group": f"wiki-{i // 10}", "id": f"wiki-{i:02d}",
+            f.write(json.dumps({"source": "wikipedia", "group": f"{prefix}-{i // 10}", "id": f"{prefix}-{i:02d}",
                                 "title": title, "text": t}) + "\n")
-    print(f"wikipedia: {len(got)} passages")
+    print(f"{out}: {len(got)} passages")
 
 
 NEWS_ROWS = ("https://datasets-server.huggingface.co/rows?dataset=RealTimeData/bbc_news_alltime"
@@ -223,19 +223,19 @@ def news_passage(text, lo=250, hi=400):
     return None
 
 
-def prep_news(n=150):
+def prep_news(n=150, seed=0x4D44 + 7, out="news.jsonl", prefix="news", skip=()):
     """Human non-fiction written since the models above were trained: BBC News articles, January 2024 to
     June 2025, an even spread over the months. The first 50 (every month represented) are the ones the
     models are asked to match; the rest only add to the human side."""
     import time, urllib.request
-    rnd = random.Random(0x4D44 + 7)
+    rnd = random.Random(seed)
     sizes = {}
     meta = json.load(urllib.request.urlopen(
         "https://datasets-server.huggingface.co/size?dataset=RealTimeData/bbc_news_alltime", timeout=60))
     for c in meta["size"]["configs"]:
         sizes[c["config"]] = c["num_rows"]
     per = -(-n // len(NEWS_MONTHS))
-    by_month, seen = {}, set()
+    by_month, seen = {}, set(skip)
     for month in NEWS_MONTHS:
         got = []
         for off in rnd.sample(range(0, sizes[month] - 5), 60):
@@ -265,11 +265,21 @@ def prep_news(n=150):
         by_month[month] = got
         print(f"  {month}: {len(got)}", flush=True)
     order = [by_month[m][k] for k in range(per) for m in NEWS_MONTHS if k < len(by_month[m])][:n]
-    with open(os.path.join(HUMAN, "news.jsonl"), "w") as f:
+    with open(os.path.join(HUMAN, out), "w") as f:
         for i, (month, title, t) in enumerate(order):
-            f.write(json.dumps({"source": "bbc-news", "month": month, "group": f"news-{i // 10}", "id": f"news-{i:03d}",
+            f.write(json.dumps({"source": "bbc-news", "month": month, "group": f"{prefix}-{i // 10}", "id": f"{prefix}-{i:03d}",
                                 "title": title, "text": t}) + "\n")
-    print(f"news: {len(order)} passages")
+    print(f"{out}: {len(order)} passages")
+
+
+def prep_holdout():
+    """Human texts the detector never sees in training or in setting its line: fresh Wikipedia articles and
+    BBC News articles from the same months, none already used. They test the 2% false-alarm line."""
+    def titles(name):
+        p = os.path.join(HUMAN, name)
+        return {json.loads(l)["title"] for l in open(p)} if os.path.exists(p) else set()
+    prep_wiki(100, 0x4D44 + 11, "holdout-wiki.jsonl", "hwiki", titles("wikipedia.jsonl"))
+    prep_news(150, 0x4D44 + 13, "holdout-news.jsonl", "hnews", titles("news.jsonl"))
 
 
 def embed():
@@ -307,4 +317,4 @@ def embed():
 
 if __name__ == "__main__":
     {"prep": lambda: prep(sys.argv[2]), "author": lambda: prep_author(sys.argv[2]), "wiki": prep_wiki,
-     "news": prep_news, "embed": embed}[sys.argv[1]]()
+     "news": prep_news, "holdout": prep_holdout, "embed": embed}[sys.argv[1]]()
