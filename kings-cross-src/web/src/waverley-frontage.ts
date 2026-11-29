@@ -10,7 +10,7 @@ import {Batch,material} from './materials.ts';
 import {shell} from './waverley-mesh.ts';
 import {balmoralTime} from './clocks.ts';
 import type {ClockDial} from './clocks.ts';
-import {BALMORAL_COLOURS,BALMORAL_LEVELS,balmoralBody,balmoralWeathering,balmoralFacadeTexture,balmoralTower,balmoralTowerTexture,towerFrame} from './waverley-frontage-balmoral.ts';
+import {BALMORAL_DIAL_SKY,BALMORAL_COLOURS,BALMORAL_LEVELS,balmoralBody,balmoralWeathering,balmoralFacadeTexture,balmoralTower,balmoralTowerTexture,towerFrame} from './waverley-frontage-balmoral.ts';
 import {WAVERLEY_BRIDGE_SHADE,WAVERLEY_REAR_COLUMN_NIGHT,bridgeSunAttribute,rearColumnAttribute,northBridge,waverleyBridge,waverleyBridgeDeckRule,waverleyBridgeGarden,waverleyBridgeShade} from './waverley-frontage-bridges.ts';
 import {princesMall} from './waverley-frontage-mall.ts';
 import {waverleySteps,waverleyStepsPlan} from './waverley-frontage-steps.ts';
@@ -100,6 +100,8 @@ export function buildWaverleyFrontage(ground:Pick<Terrain,'heightAt'|'rangeUnder
  facadeMat.customProgramCacheKey=()=>'waverley-balmoral-weathering';
  const towerMat=own(new THREE.MeshLambertMaterial({map:towerMap,color:towerMap?0xffffff:BALMORAL_COLOURS.stone}));
  const dialMat=own((material('concrete') as THREE.MeshLambertMaterial).clone());dialMat.color.setHex(0xeee8d1);
+ // wave 9 (F2 dial): a pale floor in shade, the dial's own colour times BALMORAL_DIAL_SKY (waverley-frontage-balmoral.ts)
+ dialMat.emissive.copy(dialMat.color).multiplyScalar(BALMORAL_DIAL_SKY);
  add(decks,deckMat,'waverley-bridge-decks');
  const structure=add(paint,paintMat,'waverley-frontage-structure');
  // A deck height marks receivers in the North Bridge substructure batch.

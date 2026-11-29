@@ -27,11 +27,13 @@ export const BALMORAL_LEVELS={
  mansardInset:2.9,
  westDome:30.7,// the west corner dome's springing (wave 5: its drum 2 m taller over the raised mansard; ASSUMED), its lead to P+35
  gable:33.4,// the Dutch gables' apex, R-wv2-b; wave 6: 2.6 m lower with the attic (see mansard)
- chimney:33.7,// stacks, R-wv2-a2; wave 4: 2 m lower (R-wv2-b puts their copes ~22 m under the finial), so the tower clears the roofscape;
+ chimney:34.9,// stacks, R-wv2-a2; wave 9 (F1, the frontage baseline 06b3b692: R-wv2-b and R-wv2-a2 show massive stacks dominating the
+ // skyline over the slate): 1.2 m taller again where the Mound's sight line to the tower allows (roofCap still caps those in front of it;
+ // ASSUMED, read off R-wv2-b). Earlier: wave 4: 2 m lower (R-wv2-b puts their copes ~22 m under the finial), so the tower clears the roofscape;
  // wave 6: the lowest cope, 2.9 m lower again (see mansard); the stacks stand at three heights up to 0.9 m over it, with taller cans
  bay:4.2,// window bay, R-wv2-a2 (about 17 bays along Princes Street)
  below:18,// the facade texture's reach below P: the station side falls ~16 m to the platforms (OSM ground, DTM)
- tower:{shaft:39.6,corbel:41,stage:47.6,dial:45,turret:48.6,turretCap:50.95,gable:48.2,lantern:[47.6,52.6],cornice:52.6,dome:56.35,top:58,flag:61.5},// top: HES 58 m
+ tower:{shaft:39.6,corbel:41,stage:47.6,dial:45,turret:48.3,turretCap:50.95,gable:48.2,lantern:[47.6,52.6],cornice:52.6,dome:56.35,top:58,flag:61.5},// top: HES 58 m
  // wave 7 (F2, the frontage baseline: from wv-balmoral-east-end the sight line over the near clock gable meets the axis at about P+53,
  // so the bell's wide lower half sat under it and only the lantern and neck showed; R-wv2-a has a dominant bell, the scorer asks for a
  // taller drum): the drum 5 m (was 4.4), so the bell stands from P+52.6, 3.75 m tall (was 3.6) on a 2.75 m shoulder (was 2.6), its
@@ -57,6 +59,18 @@ export const BALMORAL_LEVELS={
  // and a flagpole over that (R-wv2-a: about 3.5 m, ASSUMED; HES's 58 m is taken to the finial). Wave 3: the old crown stood on a 2.4 m
  // drum behind 3 m gables, so from Princes Street the near gable hid all but its tip (wv-balmoral-east-end)
 } as const;
+// wave 9 (F2, the frontage baseline 06b3b692: the corner turrets read small, their caps short): the turret shaft stops 0.3 m lower (turret
+// 48.3, was 48.6) so its ogee cap and point stand 3.25 m (were 2.95) to the same tip, still a metre under the bell's cornice (ASSUMED,
+// R-wv2-a). The crown itself cannot rise: from the frozen wv-balmoral-east-end eye the near stage edge (P+47.6) hides the axis to P+54.6
+// (MEASURED by projecting the built frame), and the published 58 m top with a lantern and finial over the bell (HES; waverley-frontage
+// tests) leaves the bell no room above that line
+/** Wave 9 (F2 dial, the frontage baseline 06b3b692: the Mound-facing dial, x 128-140 y 85-97 of wv-waverley-bridge-mound, read (59,53,50),
+ *  as dark as the shaded stone round it, while the sunlit one read (216,214,205); R-wv2-b shows both pale). Cause: that dial faces west,
+ *  away from the frozen noon sun, and the plain Lambert disc there takes only the sky fill, which at that face is so low that the haze
+ *  floor sets both the white dial and the stone to the same tone (MEASURED: equal medians). Real dials are opal glass and read pale in
+ *  shade. Fix: the dial material's emissive is this fraction of its own colour, a floor that leaves the sunlit dial near white (ASSUMED
+ *  value: with the day exposure 1.25 it lifts the shaded dial to a pale cream). */
+export const BALMORAL_DIAL_SKY=.38;
 // stone: warmer and pinker than the first cut (R-wv2-a2: about (153,135,118) in daylight); sooted masses darker, dressings lighter (ASSUMED)
 // wave 4 (F6): a buff-honey sandstone, less pink and less saturated than the first cut, with lighter dressings and the soot in the
 // texture (R-wv2-b at noon; R-wv2-a2 is a dusk view; ASSUMED values);
@@ -110,18 +124,29 @@ export const MOUND_EYE=[-296.39,8.62,122.87] as const,MOUND_TOWER_RADIUS=9.5,MOU
  */
 export function balmoralWeathering():string{
  const L=BALMORAL_LEVELS,f=(v:number)=>v.toFixed(3);
+ // wave 9 (F6, the frontage baseline 06b3b692, wv-balmoral-east-end x 300-940 y 380-700: the soot still read as evenly spaced stripes,
+ // repeating per storey): every weight is now keyed on the bay and the storey together, and scaled by a broad patch field, a smooth
+ // value noise over about 2.6 bays by 5.5 m, so whole stretches of the facade run cleaner or dirtier (0.25-1.75 of the mean); the film
+ // under each course reaches a hashed depth; a grey wash runs from the sills of a hashed half of the windows, its length hashed; the
+ // cornice's soot is the heaviest (ASSUMED weights, R-wv2-a2, R-wv2-b)
  return `
 #ifdef USE_MAP
 // balmoral-weathering-begin
 {
  float wBay = floor(vMapUv.x), wU = fract(vMapUv.x), wH = vMapUv.y*${f(L.below+L.cornice)}-${f(L.below)};
+ vec2 wP = vec2(vMapUv.x/2.6,wH/5.5), wI = floor(wP), wF = fract(wP);
+ wF = wF*wF*(3.0-2.0*wF);
+ float wPatch = mix(mix(fract(sin(dot(wI,vec2(12.99,78.23)))*43758.55),fract(sin(dot(wI+vec2(1.0,0.0),vec2(12.99,78.23)))*43758.55),wF.x),
+  mix(fract(sin(dot(wI+vec2(0.0,1.0),vec2(12.99,78.23)))*43758.55),fract(sin(dot(wI+vec2(1.0,1.0),vec2(12.99,78.23)))*43758.55),wF.x),wF.y);
+ wPatch = 0.25+1.5*wPatch;
  float wSoot = 0.0;
  const float wBands[6] = float[6](4.3,8.2,12.0,15.6,19.2,23.6);
  for (int i = 0; i < 6; i++) {
   float d = wBands[i]-wH;
   if (d < 0.0 || d > 4.5) continue;
   float fi = float(i);
-  wSoot = max(wSoot,(0.05+0.13*fract(sin(wBay*12.99+fi*78.23)*43758.55))*exp(-d/0.8));
+  float deep = 0.4+1.4*fract(sin(wBay*7.13+fi*31.7)*27183.1);
+  wSoot = max(wSoot,(0.04+0.16*fract(sin(wBay*12.99+fi*78.23)*43758.55))*(i == 5 ? 1.8 : 1.0)*exp(-d/deep));
   for (int k = 0; k < 2; k++) {
    float s = wBay*3.71+fi*11.3+float(k)*5.17;
    float on = step(0.35,fract(sin(s*1.3)*24634.6));
@@ -130,12 +155,24 @@ export function balmoralWeathering():string{
    wSoot = max(wSoot,a*(1.0-smoothstep(0.4*w,w,abs(wU-x)))*clamp(1.0-d/len,0.0,1.0));
   }
  }
+ // the sill washes: under the windows at 5.3, 9.2, 13.0, 16.7 and 20.3 m, about half of them, each its own length and weight
+ const float wSills[5] = float[5](5.3,9.2,13.0,16.7,20.3);
+ for (int i = 0; i < 5; i++) {
+  float d = wSills[i]-0.22-wH;
+  if (d < 0.0 || d > 3.2) continue;
+  float h = fract(sin(wBay*5.31+float(i)*17.9)*31337.7);
+  float wSill = step(0.5,h)*(0.12+0.3*fract(h*7.0))*(1.0-smoothstep(0.12,0.19,abs(wU-0.5)))*clamp(1.0-d/(0.8+2.4*fract(h*13.0)),0.0,1.0);
+  wSoot = max(wSoot,wSill);
+ }
+ wSoot = min(wSoot*wPatch,0.6);
  float wPale = smoothstep(0.45,0.7,dot(sampledDiffuseColor.rgb,vec3(0.2126,0.7152,0.0722)));
  diffuseColor.rgb *= (1.0-wSoot*(1.0-0.75*wPale))*(0.95+0.1*fract(sin(wBay*91.7)*15731.7));
 }
 // balmoral-weathering-end
 #endif`;
 }
+/** Wave 9: the sill courses' feet over P (m), under the second-, third- and fourth-floor windows (at 13.0, 16.7, 20.3). ASSUMED. */
+export const BALMORAL_SILL_COURSES=[12.78,16.48,20.08] as const;
 /** One window bay of the hotel facade, `bay` m wide, from P-below to P+cornice: storeys and window sizes ASSUMED from R-wv2-a2 and R-wv2-b. */
 export function balmoralFacadeTexture():THREE.CanvasTexture|null{
  const L=BALMORAL_LEVELS,W=192,H=2048,span=L.below+L.cornice,ky=H/span,kx=W/L.bay,Y=(m:number)=>H-(m+L.below)*ky;
@@ -148,16 +185,18 @@ export function balmoralFacadeTexture():THREE.CanvasTexture|null{
   const win=(cx:number,y0:number,w:number,h:number,arch=false,pediment:'triangle'|'segment'|'hood'|null=null)=>{
    const x=cx*kx-w*kx/2,top=Y(y0+h),bottom=Y(y0);
    // wave 7 (F6: the dressings vanished into the walling at the frozen views' distance): the architrave 0.28 m (was 0.18)
-   g.fillStyle=FRAME;g.fillRect(x-.28*kx,top-.28*ky,w*kx+.56*kx,bottom-top+.56*ky);
+   // wave 9 (F1: still thin flat frames from the east end; R-wv2-a2): a 0.34 m lugged architrave, its ears stepping out at the head, and
+   // a shadow line along its outer right and lower edges as a 0.12 m projection under the frozen sun would throw (ASSUMED)
+   g.fillStyle='rgba(30,24,20,.5)';g.fillRect(x+w*kx+.34*kx,top-.2*ky,.08*kx,bottom-top+.62*ky);g.fillRect(x-.26*kx,bottom+.34*ky,w*kx+.68*kx,.07*ky);
+   g.fillStyle=FRAME;g.fillRect(x-.34*kx,top-.34*ky,w*kx+.68*kx,bottom-top+.68*ky);g.fillRect(x-.5*kx,top-.34*ky,w*kx+kx,.42*ky);
    g.fillStyle=GLASS;g.beginPath();
    if(arch){g.moveTo(x,bottom);g.lineTo(x,top+w*kx/2);g.arc(x+w*kx/2,top+w*kx/2,w*kx/2,Math.PI,0);g.lineTo(x+w*kx,bottom);}else g.rect(x,top,w*kx,bottom-top);
    g.fill();g.fillStyle='rgba(216,199,166,.8)';g.fillRect(x+w*kx/2-1.5,top,3,bottom-top);g.fillRect(x,(top+bottom)/2-1.5,w*kx,3);
    // wave 6 (F1: the windows read as holes punched in a flat sheet): the reveal's shadow, the head's soffit and one jamb in shade
    // inside the dressed frame, as a 0.15 m-deep reveal under a high sun from the south-east would throw it (ASSUMED)
    g.fillStyle='rgba(28,22,18,.55)';g.fillRect(x,top,w*kx,.16*ky);g.fillRect(x+w*kx-.12*kx,top,.12*kx,bottom-top);
-   // and weathering (F6, R-wv2-a2, R-wv2-b): a grey wash streak down from each sill, fading over a storey
-   const streak=g.createLinearGradient(0,bottom+.22*ky,0,bottom+2.6*ky);streak.addColorStop(0,'rgba(62,54,46,.28)');streak.addColorStop(1,'rgba(62,54,46,0)');
-   g.fillStyle=streak;g.fillRect(x+.1*kx,bottom+.22*ky,w*kx-.2*kx,2.4*ky);
+   // wave 9 (F6, the frontage baseline 06b3b692: the soot read as evenly spaced stripes, repeating per storey): the grey wash from each
+   // sill is no longer drawn in this one-bay tile, where every window carried the same one; balmoralWeathering draws it per window
    // window heads (R-wv2-a2): a triangular pediment, a segmental one or a flat hood, each with its shadow under it
    if(pediment==='triangle'||pediment==='segment'){g.fillStyle=SHADE;g.fillRect(x-.4*kx,top-.24*ky,w*kx+.8*kx,.1*ky);g.fillStyle=LIGHT;g.beginPath();g.moveTo(x-.4*kx,top-.26*ky);
     if(pediment==='triangle')g.lineTo(x+w*kx/2,top-1.0*ky);else g.quadraticCurveTo(x+w*kx/2,top-1.25*ky,x+w*kx+.4*kx,top-.26*ky);g.lineTo(x+w*kx+.4*kx,top-.26*ky);g.fill();}
@@ -173,9 +212,10 @@ export function balmoralFacadeTexture():THREE.CanvasTexture|null{
   // weathering (R-wv2-a2, R-wv2-b): wave 7 drops wave 6's sooted drifts down the bay edges (repeated every 4.2 m they read as dark piers
   // between the windows, a brick-like grid from the Mound). The soot gathers instead under each projecting band, fading down a storey,
   // and the stone between is the honey walling (ASSUMED weights)
-  for(const y0 of [8.2,12.0,15.6,19.2]){const w=g.createLinearGradient(0,Y(y0),0,Y(y0-1.8));w.addColorStop(0,SOOT+'.26)');w.addColorStop(1,SOOT+'0)');g.fillStyle=w;g.fillRect(0,Y(y0),W,Y(y0-1.8)-Y(y0));}
+  // wave 9 (F6): a third of the weight (was 0.26); the varied soot is balmoralWeathering's
+  for(const y0 of [8.2,12.0,15.6,19.2]){const w=g.createLinearGradient(0,Y(y0),0,Y(y0-1.8));w.addColorStop(0,SOOT+'.09)');w.addColorStop(1,SOOT+'0)');g.fillStyle=w;g.fillRect(0,Y(y0),W,Y(y0-1.8)-Y(y0));}
   // soot under the main cornice, fading over two metres
-  const soot=g.createLinearGradient(0,Y(23.6),0,Y(21.4));soot.addColorStop(0,'rgba(40,34,28,.4)');soot.addColorStop(1,'rgba(40,34,28,0)');g.fillStyle=soot;g.fillRect(0,Y(23.6),W,Y(21.4)-Y(23.6));
+  const soot=g.createLinearGradient(0,Y(23.6),0,Y(21.4));soot.addColorStop(0,'rgba(40,34,28,.22)');soot.addColorStop(1,'rgba(40,34,28,0)');g.fillStyle=soot;g.fillRect(0,Y(23.6),W,Y(21.4)-Y(23.6));
   // wave 8 (F6, R-wv2-a2, R-wv2-b): a grey film over the upper storeys, heaviest under the cornice, so the dressings stand pale against a
   // darker walling (ASSUMED weight). Fix (wave-8 LAND score: streaks drawn here repeated every 4.2 m bay and read as corduroy): the soot
   // streaks are no longer in this one-bay tile; balmoralWeathering varies them per bay in the facade's shader
@@ -192,7 +232,11 @@ export function balmoralFacadeTexture():THREE.CanvasTexture|null{
    g.beginPath();g.arc(cx,sp,r*.45,Math.PI,0);g.stroke();}
   win(L.bay/2,5.3,1.5,1.9);// mezzanine (HES)
   g.fillStyle=LIGHT;g.fillRect(0,Y(8.6),W,.4*ky);g.fillStyle=SHADE;g.fillRect(0,Y(8.2),W,.12*ky);// first-floor balcony band
-  win(L.bay/2,9.2,1.5,2.6,false,'triangle');win(L.bay/2,13.0,1.45,2.4,false,'segment');win(L.bay/2,16.7,1.4,2.2,false,'hood');win(L.bay/2,20.3,1.35,2.0);
+  win(L.bay/2,9.2,1.5,2.6,false,'triangle');win(L.bay/2,13.0,1.45,2.4,false,'segment');win(L.bay/2,16.7,1.4,2.2,false,'hood');win(L.bay/2,20.3,1.35,2.0,true);
+  // wave 9 (F1, R-wv2-a2): the fourth-floor windows round-headed under a keystone, and the sill courses (BALMORAL_SILL_COURSES) in the
+  // pale dressing with a shadow line under each (ASSUMED)
+  g.fillStyle=LIGHT;g.fillRect(L.bay/2*kx-.17*kx,Y(22.65),.34*kx,.6*ky);
+  for(const y of BALMORAL_SILL_COURSES){g.fillStyle=LIGHT;g.fillRect(0,Y(y+.22),W,.22*ky);g.fillStyle='rgba(30,24,20,.55)';g.fillRect(0,Y(y),W,.14*ky);}
   g.fillStyle=SHADE;g.fillRect(0,Y(23.6),W,.25*ky);g.fillStyle=LIGHT;g.fillRect(0,Y(24.1),W,.5*ky);// frieze under the main cornice
  });
 }
@@ -258,7 +302,7 @@ export function balmoralTower(b:BalmoralBatches,input:BalmoralInput,dialRadius:n
   // wave 8 (F2, frontage baseline 8b85c035: the corner turrets read as small grey domes; R-wv2-a: polygonal turrets under tall ogee caps):
   // the cap 2.35 m tall (was 1.7) to P+turretCap, a longer waist and neck, its point still a metre under the bell's cornice; the shaft
   // stays 0.85 m so the near one keeps clear of the sight line to the crown (ASSUMED, R-wv2-a, R-wv2-b)
-  const p=at(s*(half[0]-.3),t*(half[1]-.3),0),r=.85;// wave 5: 0.3 m in; wave 7: 0.85 m (see BALMORAL_LEVELS)
+  const p=at(s*(half[0]-.3),t*(half[1]-.3),0),r=1.0;// wave 5: 0.3 m in; wave 7: 0.85 m (see BALMORAL_LEVELS); wave 9 (F2): 1.0 m, larger polygonal drums (ASSUMED, R-wv2-a)
   prism(b.paint,p[0],p[2],r,P+T.shaft,P+T.turret,8,stone,Math.PI/8,false);
   // wave 6 (F2, HES "polygonal turrets"; R-wv2-a, R-wv2-b): bartizans, not posts. Each is carried on a corbelled cone of three stepped
   // rings under the shaft's corbel table, out over the corner (ASSUMED sizes: 1.5 m deep, to 0.25 m wider than the turret)
@@ -296,7 +340,8 @@ export function balmoralTower(b:BalmoralBatches,input:BalmoralInput,dialRadius:n
  // ribbed lead of R-wv2-b, closed at the neck; an open lantern of eight posts with no core; its cap and finial: the published top, P+58
  // (HES). Pass 3: a 2.6 m shoulder under a 3.6 m bell and a 1.05 m lantern (pass 2: 2.4 m, 4.85 m, 1.6 m)
  const c=P+T.cornice,d=P+T.dome,h=d-c,lh=1.0;// wave 7: a 2.75 m shoulder under a 3.75 m bell, a 1 m lantern
- revolve(b.spire,centre[0],centre[1],[[2.62,c],[2.75,c+.1*h],[2.69,c+.22*h],[2.36,c+.36*h],[1.83,c+.5*h],[1.2,c+.62*h],[.88,c+.74*h],[.74,c+.87*h],[.7,d],[0,d]],8,lead,Math.PI/8);
+ // wave 9 (F2): the shoulder 2.84 m (was 2.75), the widest the w4 pin allows, so the visible upper bell reads broader from the street
+ revolve(b.spire,centre[0],centre[1],[[2.7,c],[2.84,c+.1*h],[2.77,c+.22*h],[2.4,c+.36*h],[1.83,c+.5*h],[1.2,c+.62*h],[.88,c+.74*h],[.74,c+.87*h],[.7,d],[0,d]],8,lead,Math.PI/8);
  for(let i=0;i<8;i++){const a=(i+.5)*Math.PI/4,x=centre[0]+.72*Math.cos(a),z=centre[1]+.72*Math.sin(a);prism(b.spire,x,z,.1,d,d+lh,4,stone,0,false);}// the lantern's posts
  revolve(b.spire,centre[0],centre[1],[[0,d+lh],[.9,d+lh],[.85,d+lh+.1],[.5,d+lh+.25],[.2,d+lh+.4],[.11,d+lh+.5],[.17,d+lh+.56],[.05,P+T.top-.08],[0,P+T.top]],8,lead);
  // the flagpole (R-wv2-a, R-wv2-b), in the painted batch: HES's 58 m is the tower's, not the pole's. Pass 3: mounted on the finial, a
@@ -370,7 +415,7 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
  }
  cap(b.paint,ring,()=>top);
  // the roofline on the outline with the OSM's sub-metre notches smoothed out (never the walls)
- const roof=ccw(simplifyRing(ring,1.2)),inner=insetRing(roof,L.mansardInset),y1=top+.6,y2=P+L.mansard;let gk=0;const features:{kind:'gable'|'dormer'|'stack';x:number;z:number}[]=[];
+ const roof=ccw(simplifyRing(ring,1.2)),inner=insetRing(roof,L.mansardInset),y1=top+.6,y2=P+L.mansard;let gk=0;const features:{kind:'gable'|'dormer'|'stack';x:number;z:number;n:[number,number];sx?:number;sz?:number;pair?:boolean}[]=[];
  for(let i=0;i<roof.length;i++){
   const a=roof[i],c=roof[(i+1)%roof.length],len=Math.hypot(c[0]-a[0],c[1]-a[1]);if(len<.5)continue;
   const n:V3=[(c[1]-a[1])/len,0,-(c[0]-a[0])/len],along:V3=[(c[0]-a[0])/len,0,(c[1]-a[1])/len];
@@ -384,9 +429,13 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
   for(let kk=0;kk<bays;kk++){
    const k=gk++,s=(kk+.5)*len/bays,m:Pt=[a[0]+along[0]*s,a[1]+along[2]*s];
    if(Math.hypot(m[0]-tower.centre[0],m[1]-tower.centre[1])<9)continue;
-   if(k%3===1&&len>=7){
+   // wave 9 (F1, the frontage baseline 06b3b692: from the Mound the attic, x 30-530 y 135-215, read as one repeated row of Dutch gables;
+   // R-wv2-b and R-wv2-a2 show the faces off the streets as a dark slate mansard with big stone dormers between massive stacks): the
+   // Dutch gables stand on the street fronts only (outward normal north or east, R-wv2-a2); the west and south faces take dormers there
+   const street=n[2]<-.8||n[0]>.8;
+   if(k%3===1&&len>=7&&street){
     // a Dutch gable standing on the wall line (R-wv2-a2, R-wv2-b), with an attic window
-    features.push({kind:'gable',x:m[0],z:m[1]});
+    features.push({kind:'gable',x:m[0],z:m[1],n:[n[0],n[2]]});
     // varied (R-wv2-a2): the Dutch outline alternates with a taller shaped gable under a segmental pediment
     // pass 3 (F1): every third gable a step taller, the next lower, so the roofline is not one repeated tooth (ASSUMED, R-wv2-a2)
     // wave 6: lifts of +1.0 / -0.7 m (were +1.4 / -0.9) on the lowered attic, and a third outline (F1, R-wv2-a2: the gables vary in type,
@@ -402,7 +451,7 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
     atticWindow(b,[m[0],0,m[1]],along,n,.08,P+L.cornice+2.7,.7,1.1);atticWindow(b,[m[0],0,m[1]],along,n,.08,P+L.cornice+5.2,.4,.4);
    }else{
     // a dormer on the mansard: stone cheeks, window, pitched cap
-    features.push({kind:'dormer',x:m[0],z:m[1]});
+    features.push({kind:'dormer',x:m[0],z:m[1],n:[n[0],n[2]]});
     const c0:V3=[m[0]-n[0]*1.3,0,m[1]-n[2]*1.3];
     // wave 7 (F1, R-wv2-a2: a band of large dormers, not a row of small ones): 2.4 m wide and 3 m tall (were 2 and 2.6), the window
     // with them, the roof and pediment over it raised to suit (ASSUMED sizes; the top at P+30.1, under the upper dormer's foot)
@@ -423,14 +472,20 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
    const s0:Pt=[m[0]-n[0]*3.4-along[0]*(k%3===2?1.2:-1.2),m[1]-n[2]*3.4-along[2]*(k%3===2?1.2:-1.2)];
    if((k%3===2||(k%3===0&&k>0))&&roofCap(...s0)>=P+L.chimney+1.05){
     // a chimney stack on the attic behind the bay, inboard of the mansard, with its cope and pots (R-wv2-b: a stack beside every gable)
-    features.push({kind:'stack',x:m[0],z:m[1]});
+    const pair=k%3===2;
+    features.push({kind:'stack',x:m[0],z:m[1],n:[n[0],n[2]],sx:s0[0],sz:s0[1],pair});
     // wave 6 (F1, R-wv2-a2: tall stacks with rows of cans, not one height): three cope heights, a corbelled cope over a necking band, and
     // four taller cans (ASSUMED sizes). Wave 7 (F1, R-wv2-a2: massive stacks): 3 m by 1.5 m in plan (were 2.4 by 1.1), the cans spread
     const ch=Math.min(P+L.chimney+[0,.5,.9][k%3]!,roofCap(...s0)-1.05);
-    obox(b.paint,[s0[0],(y2-1+ch)/2,s0[1]],along,[0,1,0],n,[1.5,(ch-y2+1)/2,.75],stone);
-    obox(b.paint,[s0[0],ch-.45,s0[1]],along,[0,1,0],n,[1.58,.08,.83],cornice);
-    obox(b.paint,[s0[0],ch+.12,s0[1]],along,[0,1,0],n,[1.66,.15,.9],cornice);
-    for(const d of [-1.05,-.35,.35,1.05])prism(b.paint,s0[0]+along[0]*d,s0[1]+along[2]*d,.17,ch+.27,ch+1.05,6,C(0x7a6a5c),0,true);
+    // wave 9 (F1, R-wv2-b, R-wv2-a2: massive paired stacks): every third stack is a pair of shafts 1.4 m wide, 0.7 m apart on a shared
+    // base, each with its own cope and three cans (ASSUMED sizes); the others stay single
+    const shafts:[number,number,number[]][]=pair?[[-1.05,.7,[-.5,0,.5]],[1.05,.7,[-.5,0,.5]]]:[[0,1.5,[-1.05,-.35,.35,1.05]]];
+    if(pair)obox(b.paint,[s0[0],(y2-1+ch-1.6)/2,s0[1]],along,[0,1,0],n,[1.75,(ch-1.6-y2+1)/2,.75],stone);
+    for(const [o,hw,cans] of shafts){const sx=s0[0]+along[0]*o,sz=s0[1]+along[2]*o;
+     obox(b.paint,[sx,(y2-1+ch)/2,sz],along,[0,1,0],n,[hw,(ch-y2+1)/2,.75],stone);
+     obox(b.paint,[sx,ch-.45,sz],along,[0,1,0],n,[hw+.08,.08,.83],cornice);
+     obox(b.paint,[sx,ch+.12,sz],along,[0,1,0],n,[hw+.16,.15,.9],cornice);
+     for(const d of cans)prism(b.paint,sx+along[0]*d,sz+along[2]*d,.17,ch+.27,ch+1.05,6,C(0x7a6a5c),0,true);}
    }
   }
  }
@@ -441,12 +496,16 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
   wallBox(b.paint,[a[0]+n[0]*.35,a[1]+n[2]*.35],[c[0]+n[0]*.35,c[1]+n[2]*.35],P+8.2,P+8.5,.35,cornice,.35);
   wallBox(b.paint,[a[0]+n[0]*.6,a[1]+n[2]*.6],[c[0]+n[0]*.6,c[1]+n[2]*.6],P+9.3,P+9.45,.1,cornice,.1);
   for(let s=.3;s<len-.2;s+=.45){const q:Pt=[a[0]+along[0]*s+n[0]*.6,a[1]+along[2]*s+n[2]*.6];obox(b.paint,[q[0],P+8.9,q[1]],along,[0,1,0],n,[.07,.4,.07],stone);}
+  // wave 9 (F1, the frontage baseline 06b3b692: on the east-end front, x 300-940 y 380-700, the storeys read flat; R-wv2-a2 has string
+  // courses with shadow lines): a sill course 0.22 m tall, 0.3 m proud, under the second-, third- and fourth-floor windows, on the same
+  // simplified line as the balcony; the facade texture draws its shadow line under it (ASSUMED sizes)
+  for(const y of BALMORAL_SILL_COURSES)wallBox(b.paint,[a[0]+n[0]*.15,a[1]+n[2]*.15],[c[0]+n[0]*.15,c[1]+n[2]*.15],P+y,P+y+.22,.15,cornice,.15);
  }
  // projecting bays, two storeys of the street fronts 0.6 m proud from the balcony to the cornice (R-wv2-a2: bays along the whole Princes Street
  // and North Bridge fronts; ASSUMED 8.4 m, two window bays, wide, narrowing to 6 m on a short edge). Wave 4: every street edge (normal north or
  // east) of the outline long enough for one carries a bay per ~14 m (ASSUMED; wave 5: per ~9 m, two on the long Princes Street front west of the tower), clear of the tower by 12 m, sliding (and narrowing to 3 m half-width) off the corner turrets; the
  // North Bridge front and the Princes Street front east of the tower had none
- const bays:[Pt,Pt,number,number,number][]=[],bayGables:{x:number;z:number;apex:number;stepped:boolean;canted:boolean}[]=[];
+ const bays:[Pt,Pt,number,number,number][]=[],bayGables:{x:number;z:number;apex:number;stepped:boolean;canted:boolean;outline:[number,number][]}[]=[];
  const cornerTurrets:Pt[]=[[22.3,-122.4],[75.3,-138.5]];
  for(let i=0;i<ring.length;i++){const a=ring[i],c=ring[(i+1)%ring.length],len=Math.hypot(c[0]-a[0],c[1]-a[1]);if(len<7)continue;
   const nz=-(c[0]-a[0])/len,nx=(c[1]-a[1])/len;if(!(nz<-.8||nx>.8||nx<-.8))continue;
@@ -499,15 +558,20 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
    const q=(o:number,y:number):V3=>[m[0]+n[0]*o,y,m[1]+n[2]*o];
    // wave 7 (F1, the frontage baseline: on the east-end front the surrounds read as thin flat frames; R-wv2-a2 has deep sculpted heads):
    // each head stands on an entablature shelf 0.45 m proud, the pediments 0.45 m deep (were 0.3), the hoods 0.3 (ASSUMED depths)
-   slab(b.paint,[[-1.2,P+12.0],[1.2,P+12.0],[0,P+12.8]],q(.45,0),along,n,.45,cornice);obox(b.paint,q(.23,P+11.93),along,[0,1,0],n,[1.25,.08,.23],cornice);
+   // wave 9 (F1, the frontage baseline 06b3b692: the heads still read thin from the east end; R-wv2-a2): the pediments 2.9 m wide (were
+   // 2.4) and 0.55 m deep, on a deeper shelf (ASSUMED)
+   slab(b.paint,[[-1.45,P+12.0],[1.45,P+12.0],[0,P+12.75]],q(.55,0),along,n,.55,cornice);obox(b.paint,q(.28,P+11.93),along,[0,1,0],n,[1.5,.08,.28],cornice);
    // wave 6 (F1, R-wv2-a2: aedicule surrounds on the main storeys): a pilaster strip 0.12 m proud each side of the first- and second-
    // floor windows, from the sill to the head's pediment, so each window is framed in relief, not only painted (ASSUMED sizes)
    // wave 7: 0.3 m proud (were 0.24), to stand out under the deeper heads
    for(const sd of [-1,1]){obox(b.paint,[m[0]+along[0]*sd*1.02+n[0]*.15,P+10.55,m[1]+along[2]*sd*1.02+n[2]*.15],along,[0,1,0],n,[.12,1.45,.15],cornice);
     obox(b.paint,[m[0]+along[0]*sd*1.0+n[0]*.15,P+14.3,m[1]+along[2]*sd*1.0+n[2]*.15],along,[0,1,0],n,[.12,1.35,.15],cornice);}
-   slab(b.paint,[[-1.15,P+15.62],[1.15,P+15.62],[.8,P+16.08],[0,P+16.3],[-.8,P+16.08]],q(.45,0),along,n,.45,cornice);obox(b.paint,q(.23,P+15.55),along,[0,1,0],n,[1.2,.08,.23],cornice);
-   obox(b.paint,q(.15,P+19.24),along,[0,1,0],n,[1.05,.13,.15],cornice);
-   for(const y of [9.09,12.89,16.59,20.19])obox(b.paint,q(.08,P+y),along,[0,1,0],n,[.88,.07,.08],cornice);
+   slab(b.paint,[[-1.35,P+15.62],[1.35,P+15.62],[.95,P+16.1],[0,P+16.35],[-.95,P+16.1]],q(.55,0),along,n,.55,cornice);obox(b.paint,q(.28,P+15.55),along,[0,1,0],n,[1.4,.08,.28],cornice);
+   // the third-floor hood heavier, and a keystone over each fourth-floor arch (wave 9, R-wv2-a2; ASSUMED sizes); the upper sills are now
+   // the sill courses (BALMORAL_SILL_COURSES), so only the first floor keeps its own
+   obox(b.paint,q(.22,P+19.24),along,[0,1,0],n,[1.15,.16,.22],cornice);
+   obox(b.paint,q(.12,P+22.35),along,[0,1,0],n,[.17,.3,.12],cornice);
+   obox(b.paint,q(.08,P+9.09),along,[0,1,0],n,[.88,.07,.08],cornice);
   }
   runW+=len;
  }
@@ -519,19 +583,29 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
   // frozen noon light the splay toward the sun and the one away from it read as two tones either side of the front (a 0.6 m cheek drew a
   // one-pixel line from the Mound); no oriel on them (ASSUMED form; R-wv2-a2 has canted bays on the street fronts)
   const canted=n[0]<-.8;
-  if(canted){const d=1.2,wf=w-d,y0=P+8.5,y3=top,u0=s/L.bay,uw=wf/L.bay,pt=(x:number,o:number,y:number):V3=>[m[0]+along[0]*x+n[0]*o,y,m[1]+along[2]*x+n[2]*o];
+  // wave 9 (F1, the frontage baseline 06b3b692: from the Mound the bays, x 20-530 y 215-350, read as flat pilaster strips): 1.5 m proud
+  // (was 1.2) and glazed on their splays as well as the front, each splay a window column of the facade tile (u 0.30-0.70 round the
+  // window centre at 0.5, where wave 7 mapped the plain seam), so they read as canted bays; an entablature caps the front under the
+  // dormer. Over each, a big pedimented stone dormer of two attic storeys in place of the Dutch gable (R-wv2-b; ASSUMED sizes)
+  if(canted){const d=1.5,wf=w-d,y0=P+8.5,y3=top,u0=s/L.bay,uw=wf/L.bay,pt=(x:number,o:number,y:number):V3=>[m[0]+along[0]*x+n[0]*o,y,m[1]+along[2]*x+n[2]*o];
    b.facade.poly([pt(-wf,d,y0),pt(wf,d,y0),pt(wf,d,y3),pt(-wf,d,y3)],[[u0-uw,v(y0)],[u0+uw,v(y0)],[u0+uw,v(y3)],[u0-uw,v(y3)]],{normal:n});
-   // the splays in the plain stone either side of the tile seam, a bay of u per 4.2 m like every wall (1.7 m: u -0.202 to 0.202, clear
-   // of the window frames from 0.25)
    const us=Math.hypot(d,d)/2/L.bay;
    for(const sd of [-1,1]){const q=sd<0?[pt(-w,0,y0),pt(-wf,d,y0),pt(-wf,d,y3),pt(-w,0,y3)]:[pt(wf,d,y0),pt(w,0,y0),pt(w,0,y3),pt(wf,d,y3)];
-    b.facade.poly(q,[[-us,v(y0)],[us,v(y0)],[us,v(y3)],[-us,v(y3)]],{normal:unit([n[0]+along[0]*sd,0,n[2]+along[2]*sd])});}
+    b.facade.poly(q,[[.5-us,v(y0)],[.5+us,v(y0)],[.5+us,v(y3)],[.5-us,v(y3)]],{normal:unit([n[0]+along[0]*sd,0,n[2]+along[2]*sd])});}
    b.paint.poly([pt(-w,0,y0),pt(w,0,y0),pt(wf,d,y0),pt(-wf,d,y0)],undefined,{facing:[0,-1,0],color:cornice});
-   const wg=wf+.6,bg=fit(([[wg,L.cornice-.5],[wg,L.cornice+3.2],[wg-.7,L.cornice+3.5],[wg-.7,L.cornice+5.6],[2.2,L.cornice+6.0],[1.4,L.gable+.6],[.7,L.gable+1.3],[0,L.gable+1.6]] as [number,number][]),roofCap(m[0],m[1])-.4).map(([x,y])=>[x,P+y] as [number,number]);
+   // the corbelled foot: two stepped courses under the bay's floor, so it reads as carried, not painted (ASSUMED)
+   for(const [k2,dy] of [[.0,.3],[.45,.6]] as [number,number][])b.paint.poly([pt(-w+k2,0,y0-dy),pt(w-k2,0,y0-dy),pt(wf-k2*.5,d-k2,y0-dy),pt(-wf+k2*.5,d-k2,y0-dy)],undefined,{facing:[0,-1,0],color:k2?stone:cornice});
+   const wg=wf+.6,bg=fit(([[wg,L.cornice-.5],[wg,L.cornice+6.0],[wg+.3,L.cornice+6.0],[wg+.3,L.cornice+6.5],[0,L.cornice+8.4]] as [number,number][]),roofCap(m[0],m[1])-.4).map(([x,y])=>[x,P+y] as [number,number]);
    const apex=bg[bg.length-1]![1];
    slab(b.paint,[...bg,...bg.slice(0,-1).reverse().map(([x,y])=>[-x,y] as [number,number])],pt(0,d,0),along,n,d+1.2,stone);
-   atticWindow(b,pt(0,0,0),along,n,d+.06,top+2.6,.8,1.1);atticWindow(b,pt(0,0,0),along,n,d+.06,top+5.3,.45,.5);
-   obox(b.paint,pt(0,d+.15,apex+.15),along,[0,1,0],n,[.3,.2,.3],cornice);bayGables.push({x:m[0],z:m[1],apex,stepped:false,canted:true});
+   // the entablature and the pediment's raking cornice in the pale dressing, proud of the dormer face
+   obox(b.paint,pt(0,d+.12,bg[1]![1]+.25),along,[0,1,0],n,[wg+.35,.25,.14],cornice);
+   for(const sd of [-1,1]){const a0=pt(sd*(wg+.35),d+.14,bg[3]![1]),a1=pt(0,d+.14,apex+.12),dx=-sd*(wg+.35),dy=apex+.12-bg[3]![1],len2=Math.hypot(dx,dy);
+    // the rake in the dormer's plane (x along, y up) and its in-plane perpendicular, pointing up
+    const ax:V3=[along[0]*dx/len2,dy/len2,along[2]*dx/len2],ay:V3=[-along[0]*dy/len2*Math.sign(dx),Math.abs(dx)/len2,-along[2]*dy/len2*Math.sign(dx)];
+    obox(b.paint,[(a0[0]+a1[0])/2,(a0[1]+a1[1])/2,(a0[2]+a1[2])/2],ax,ay,n,[len2/2,.12,.14],cornice);}
+   atticWindow(b,pt(0,0,0),along,n,d+.06,top+2.6,.8,1.1);atticWindow(b,pt(-1.3,0,0),along,n,d+.06,top+4.9,.45,.6);atticWindow(b,pt(1.3,0,0),along,n,d+.06,top+4.9,.45,.6);
+   obox(b.paint,pt(0,d+.15,apex+.15),along,[0,1,0],n,[.3,.2,.3],cornice);bayGables.push({x:m[0],z:m[1],apex,stepped:false,canted:true,outline:bg});
    continue;}
   const d=.6,y0=P+8.5,y3=top,u0=s/L.bay,uw=w/L.bay,ob=o0?-1.2:0;// ob: where the cheeks start (behind a stepped wall on the simplified line)
   const pt=(x:number,o:number,y:number):V3=>[m[0]+along[0]*x+n[0]*o,y,m[1]+along[2]*x+n[2]*o];
@@ -547,7 +621,7 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
   const apex=bg[bg.length-1]![1];
   slab(b.paint,[...bg,...bg.slice(0,-1).reverse().map(([x,y])=>[-x,y] as [number,number])],pt(0,d,0),along,n,d+1.2,stone);
   atticWindow(b,pt(0,0,0),along,n,d+.06,top+2.6,.8,1.1);atticWindow(b,pt(0,0,0),along,n,d+.06,top+5.3,.45,.5);
-  obox(b.paint,pt(0,d+.15,apex+.15),along,[0,1,0],n,[.3,.2,.3],cornice);bayGables.push({x:m[0],z:m[1],apex,stepped:o0!==0,canted:false});
+  obox(b.paint,pt(0,d+.15,apex+.15),along,[0,1,0],n,[.3,.2,.3],cornice);bayGables.push({x:m[0],z:m[1],apex,stepped:o0!==0,canted:false,outline:bg});
   oriel(b,P,m,along,n,d,v);
  }
  // the corner domes: the large one on the west (Waverley Steps) corner in R-wv2-b, a small turret on the North Bridge corner in R-wv2-a2
