@@ -100,7 +100,9 @@ export const OLD_TOWN_ROOF={rise:[3,10],spacing:[6.5,10],above:[2.2,3.4],tone:[.
  *  (CASTLE_CRAG.box, the night wash's) take CASTLE_TONE over their walls, stacks and slates. ASSUMED.
  *  Wave 4 (scorer: the ranges "short and near-black" from Princes Street, where R-wv3-a shows plain grey sandstone in the sun): the walls
  *  lifted from [.58,.56,.54] to a paler grey, still under the city's honey stone. ASSUMED. */
-export const CASTLE_TONE={walls:[.8,.78,.76],roof:[.72,.72,.74]} as const;
+/** Wave 7 (city baseline, C1 1st gap: the ranges dark, their roofs near-black, where R-wv3-a shows grey sandstone and grey slate):
+ *  walls .8 to about 1.05, roofs .72 to 1, both still grey (the north faces stand in shade at the frozen view). ASSUMED. */
+export const CASTLE_TONE={walls:[1.08,1.05,1.02],roof:[1,1,1.02]} as const;
 export const inCastle=([x,z]:Pt):boolean=>{const [x0,x1,z0,z1]=CASTLE_CRAG.box;return x>=x0&&x<=x1&&z>=z0&&z<=z1;};
 /** Whether a point lies inside a drawn Castle building (a mapped block whose centre is in the Castle's box, of 40 m2 or more: a hut or
  *  kiosk does not lower a curtain): the curtains drop to a parapet in front of them (CASTLE_FRONT). Wave 4 pass 3 (scorer: the left
@@ -411,7 +413,9 @@ export function buildWaverleyCityLandmarks(ground:Pick<Terrain,'rangeUnder'|'hei
  add(group,scott,stone,'waverley-scott-monument');
  const parts=new Map(scene().buildings.filter(b=>MONUMENT_OMIT_IDS.includes(b.id)||b.id===NATIONAL_FORM.architrave).map(b=>[b.id,b]));
  const monuments=new Batch({colored:true});nelsonMonument(monuments,parts,ground);nationalColumns(monuments,parts,ground);obelisk(monuments,parts,ground);stGilesCrown(monuments,parts,ground);
- const crag=new Batch({colored:true}),wallsFrom=monuments.positions.length;castleWalls(monuments,LANDUSE.castleWalls,ground,crag,castleBuildingAt());
+ // wave 7: the scrub clumps on both crags (CASTLE_CRAG.clumps), one mesh
+ const cragScrub=new Batch({colored:true});
+ const crag=new Batch({colored:true}),wallsFrom=monuments.positions.length;castleWalls(monuments,LANDUSE.castleWalls,ground,crag,castleBuildingAt(),cragScrub);
  for(let i=wallsFrom;i<monuments.positions.length;i+=3)if(inCastle([monuments.positions[i],monuments.positions[i+2]]))for(let k=0;k<3;k++)monuments.colors[i+k]*=CASTLE_TONE.walls[k];
  // the white marble statue under the Scott canopy, in the pale stone
  {const pl=data.scott.parts.find(p=>p.id==='way/445166835');if(pl)scottStatue(monuments,centre(ringOf(pl.ring)),sb+pl.height);}
@@ -421,7 +425,8 @@ export function buildWaverleyCityLandmarks(ground:Pick<Terrain,'rangeUnder'|'hei
  // the Castle's crag (CASTLE_CRAG): bare dolerite, smooth-shaded, its tones in the vertex colours
  // wave 6: over a jointed-rock map (CRAG_JOINTS), stored as a share of its brightest texel and scaled back by the colour
  const rockMap=cragJointTexture(),rock=castleAir(new THREE.MeshLambertMaterial({vertexColors:true,map:rockMap}));rock.color.setScalar(cragMapScale);add(group,crag,rock,'waverley-castle-crag');
- {const calton=new Batch({colored:true});caltonCrag(calton,ground);add(group,calton,rock,'waverley-calton-crag');}
+ {const calton=new Batch({colored:true});caltonCrag(calton,ground,cragScrub);add(group,calton,rock,'waverley-calton-crag');}
+ const bush=castleAir(new THREE.MeshLambertMaterial({vertexColors:true}));if(cragScrub.count)add(group,cragScrub,bush,'waverley-crag-scrub');
  // The ground's land use and the trees, over the drawn terrain (a full terrain only: the real scene, not a test stub). Trees keep
  // clear of every mapped building and roof outline, whichever element draws it.
  let cover:ReturnType<typeof buildWaverleyCityGround>|undefined;
@@ -435,5 +440,5 @@ export function buildWaverleyCityLandmarks(ground:Pick<Terrain,'rangeUnder'|'hei
   const covered=cover.group.getObjectByName('waverley-ground-cover') as THREE.Mesh|undefined;if(covered)castleAir(covered.material as THREE.Material);
  }
  let disposed=false;
- return {group,stats,omitBuildingIds:[...WAVERLEY_CITY_OMIT_IDS],dispose(){if(disposed)return;disposed=true;cover?.dispose();group.removeFromParent();for(const g of geometries)g.dispose();stone.dispose();pale.dispose();rock.dispose();group.clear();}};
+ return {group,stats,omitBuildingIds:[...WAVERLEY_CITY_OMIT_IDS],dispose(){if(disposed)return;disposed=true;cover?.dispose();group.removeFromParent();for(const g of geometries)g.dispose();stone.dispose();pale.dispose();rock.dispose();bush.dispose();group.clear();}};
 }

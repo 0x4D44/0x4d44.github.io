@@ -15,19 +15,26 @@ export const NELSON={tower:'way/465938528',drum:'way/465938538',base:'way/151865
 /** Wave 4 (scorer: "a smooth pale cylinder", where R-wv3-d2 shows a darker, battlemented, stepped telescope tower): the stone sooted to
  *  `tone` like the obelisk beside it; each of the five stages `step` narrower than the one below; string courses `course` m proud and
  *  `courseH` m tall, so the steps read at 400 m. ASSUMED, after R-wv3-d2. */
-export const NELSON_FORM={tone:.5,step:.06,course:.35,courseH:.5,
+export const NELSON_FORM={tone:.4,step:.06,course:.35,courseH:.5,
  /** wave 6 (city baseline, C4 1st gap: Nelson "a plain tube" at 400 m in wv-calton-hill-d2, where R-wv3-d2 shows a stepped, battlemented
   *  telescope tower with a dark crown): the fifth stage and the sixth each end in a corbelled parapet, a band `parapetH` m tall standing
   *  `proud` (fifth) and `proud6` (sixth) m out over a corbel course `corbelH` m tall, carrying merlons `battlement` (BATTLEMENT's 0.7 m
   *  merlons are under a pixel there); the sixth stage, its parapet and the mast in the darker `crown` tone. ASSUMED, after R-wv3-d2. */
- proud:1.1,proud6:.7,parapetH:1.1,corbelH:.6,battlement:{merlon:1.3,gap:1,height:1.3,depth:.6},crown:.3} as const;
+ proud:1.1,proud6:.7,parapetH:1.1,corbelH:.6,battlement:{merlon:1.3,gap:1,height:1.3,depth:.6},crown:.25,
+ /** wave 7 (city baseline, C4 3rd gap: Nelson "too slim", "reads like a lighthouse", where R-wv3-d2 shows a stout tower about as wide
+  *  as the obelisk in front of it): every stage's radius `stout` times the OSM part's (OSM's drum, 23 m2, draws a 5.4 m tower; the photo's
+  *  is about as wide as the obelisk's 3.2 m shaft some 200 m nearer, so about 7.5 m); the stone `tone` .5 to .4, the sooted dark grey
+  *  R-wv3-d2 shows, with the crown .3 to .25 to stay darker. ASSUMED, after R-wv3-d2 (no source gives the diameter). */
+ stout:1.4} as const;
 /** The National Monument's 12 columns (OSM building:parts, 3 to 13 m on the stylobate): 8 across the west front, 2 returns each side. */
 export const NATIONAL_COLUMNS=['way/465938541','way/465938545','way/465938548','way/465938551','way/465938555','way/465938558','way/465938562','way/465938565','way/465938568','way/465938572','way/465938575','way/465938582'] as const;
 /** Wave 5 (scorer: the National Monument "a thin pergola" at distance, where LB27820 is a Greek Doric colonnade): its OSM architrave
  *  (`architrave`, 13 to 14.5 m) carries an ASSUMED Doric frieze `frieze` m tall and a cornice `cornice` m tall, `proud` m out from it (a
  *  Doric entablature is about a quarter of the column's height: 1.5 + 1.4 + 0.5 = 3.4 m over 10 m columns); and the shafts are no slimmer
  *  than `slender` (height over base diameter: Greek Doric stands about 5.5; OSM's 1.5-2.1 m2 footprints draw 6.5-7). ASSUMED. */
-export const NATIONAL_FORM={architrave:'way/465938578',frieze:1.4,cornice:.5,proud:.35,slender:5.5} as const;
+/** Wave 7 (city baseline, C4 2nd gap: the National Monument still "a thin pergola" from wv-calton-hill-d2): `slender` 5.5 to 4.6, the
+ *  stouter end of Greek Doric (the Parthenon's stand about 5.5, the earlier temples' 4 to 5), so the column front reads at 600 m. ASSUMED. */
+export const NATIONAL_FORM={architrave:'way/465938578',frieze:1.4,cornice:.5,proud:.35,slender:4.6} as const;
 /** The Political Martyrs' Monument (OSM way/239888879, man_made=obelisk, height 27, a 2 m pyramidal top), Old Calton Burial Ground. */
 export const OBELISK={id:'way/239888879',height:27,cap:2} as const;
 /** ASSUMED obelisk proportions off R-wv3-d2: a pedestal on the full OSM footprint to 4.5 m, a cornice 0.4 m proud, the shaft from 0.72 to
@@ -66,8 +73,11 @@ export const BATTLEMENT={merlon:.7,gap:.6,height:.8,depth:.45} as const;
  *  obliqueCrossDeg): round 4, the run down Castle Rock's west flank in wv-castle-from-princes-st (walk 24-27 degrees, the rock 61-66
  *  across it) read as a tilted slab on the cliff, where R-wv3-a shows bare rock. A battery along the cliff edge (level walk) stays.
  *  A piece the cuts leave shorter than minPiece (m) is dropped: it stood on the face as a post. Wave 4 (scorer: the curtain walls "short
- *  and near-black, with flat tops" where R-wv3-a shows tall, plain curtains standing high over the crag): the curtain rise 4 m to 7 m. */
-export const CASTLE_WALL={curtain:7,other:1.5,thickness:2,sink:.4,maxSlopeDeg:35,obliqueClimbDeg:15,obliqueCrossDeg:55,minPiece:6} as const;
+ *  and near-black, with flat tops" where R-wv3-a shows tall, plain curtains standing high over the crag): the curtain rise 4 m to 7 m.
+ *  Wave 7 (city baseline, C1 1st gap: the ranges "short, dark and set back", R-wv3-a's curtains rising straight off the crag): 7 m to
+ *  11 m. The 16 m DTM rounds the summit's edge down, so the inner ground at a curtain is metres under the real terrace it retains; the
+ *  north curtains stand about 10 to 15 m on their outer faces in R-wv3-a (scaled off the two-storey barracks over them). ASSUMED. */
+export const CASTLE_WALL={curtain:11,other:1.5,thickness:2,sink:.4,maxSlopeDeg:35,obliqueClimbDeg:15,obliqueCrossDeg:55,minPiece:6} as const;
 /** ASSUMED, after R-wv3-a (round 7): the curtain walls are mostly plain, high masonry with a flat coping, buttressed on their outer
  *  face; only short runs (the towers' and batteries' tops, a drawn run no longer than `crenelMax` m) are crenellated. Buttresses every
  *  `buttressPitch` m along a curtain run's outer (lower) face, `buttressWidth` wide, `buttressProud` out from it, from its foot to
@@ -132,7 +142,15 @@ export const CASTLE_CRAG={box:[-760,-520,270,448],edgeDrop:4,height:24,jitter:8,
   *  irregular): strips of 1 to 3 sections (3-9 m, `stripWidths` drawn by hash), `blend` of their edges blended, the joint lean .3 to .18,
   *  a run's end cells at `endShade`. The tones (above) moved from tan/red-brown to grey-green basalt, `joint` .42 to .25, and the scrub
   *  a dark moss near the rock's tone on .2 of the ledges. ASSUMED, after R-wv3-a. */
- stripWidths:[1,1,1,2,2,3],blend:.5,endShade:.6} as const;
+ stripWidths:[1,1,1,2,2,3],blend:.5,endShade:.6,
+ /** wave 7 (city baseline, C1 2nd gap, two waves running: "large convex slabs whose facet outlines show", where R-wv3-a shows jointed
+  *  rock with ledges, gullies and scrub): the face below the rim falls in `steps` blocks, each a near-vertical face leaning `stepLean`
+  *  (run over rise) to `stepLedge` m over the next block's top, which stands out to the face line plus up to +-`stepJut` m (never less
+  *  than `minLedge` m out from the block above, so no overhang); the cut heights and juts are shared over `block` m world cells, and
+  *  each cell's whole face set back up to `recess` m, so the blocks meet in gullies. Scrub clumps (cragScrub) on `clumps` of the
+  *  up-facing cells, `clumpR` m across, in `clumpTones` (sRGB); on `faceClumps` of the steep cells too. ASSUMED, after R-wv3-a. */
+ steps:4,stepLean:.06,stepLedge:.7,stepJut:1.4,minLedge:.5,block:7,recess:2.2,clumps:.3,faceClumps:.04,clumpR:[1.6,3.4],
+ clumpTones:['#2f3a22','#36421f','#2a3320','#3b4527'] as const} as const;
 /** Wave 6 (city baseline, C1 1st gap two waves running: the crag "large smooth slabs with visible facet edges", where R-wv3-a shows
  *  jointed dark rock with ledges and scrub tufts): both crags wear a jointed-rock map over their vertex tones, in metres (u along the
  *  run, v the height), one `size` m square tile of `px` texels. Columns `col` m wide (by hash) split by vertical joints `joint` m wide,
@@ -189,12 +207,17 @@ export function cragJointTexture():THREE.DataTexture{
 /** The factor the crag material's colour carries so the stored map (a share of its brightest texel) multiplies back to mean 1. */
 export let cragMapScale=1;
 type CragForm={box:readonly number[];edgeDrop:number;height:number;jitter:number;ledgeFall:number;lean:number;sink:number;reach:number;floor:number;
- rough:number;tones:readonly string[];scrubTone:string;face:number;joint:number;scrub:number;minRun:number;fall:number;bump:number;scrubRows:number;scrubUp:number;band:number;lift:number;footRows:number;footTone:string;jitterWave:number;jointTilt:number;crisp:boolean;stripWidths:readonly number[];blend:number;endShade:number};
+ rough:number;tones:readonly string[];scrubTone:string;face:number;joint:number;scrub:number;minRun:number;fall:number;bump:number;scrubRows:number;scrubUp:number;band:number;lift:number;footRows:number;footTone:string;jitterWave:number;jointTilt:number;crisp:boolean;stripWidths:readonly number[];blend:number;endShade:number;
+ steps:number;stepLean:number;stepLedge:number;stepJut:number;minLedge:number;block:number;recess:number;clumps:number;faceClumps:number;clumpR:readonly number[];clumpTones:readonly string[]};
 /** ASSUMED Salisbury-style crag under the Governor's House (wave 3, R-wv3-d, -d2: the Calton Craigs' dark red-brown andesite under the
  *  Old Calton Jail, a broken top and dense scrub on its ledges, where the 16 m DTM draws a smooth 50 degree brown ramp). The CASTLE_CRAG
  *  section along the crest line: each `step` m from x `from` to `to`, the crest the last point south of `north` (z) before the ground
  *  falls `edgeDrop` m in the next 10 m; the face out to the south. Only inside `box` (x0 x1 z0 z1); red-brown tones, more scrub. */
-export const CALTON_CRAG={...CASTLE_CRAG,box:[262,356,-160,-100],from:264,to:354,step:3,north:-160,height:12,jitter:7,reach:24,floor:2,ledgeFall:.4,
+export const CALTON_CRAG={...CASTLE_CRAG,box:[262,356,-160,-100],
+ /** wave 7 (city baseline, C4 1st gap: "olive terraces with hard boundaries", where R-wv3-d2 shows red-brown rock mostly under dense
+  *  scrub and trees): two stepped blocks (CASTLE_CRAG.steps) and scrub clumps on `clumps` of the up-facing cells and `faceClumps` of
+  *  the steep ones, so the bushes break every ledge's edge and much of the face. ASSUMED, after R-wv3-d2. */
+ steps:2,stepJut:.8,block:6,recess:1.2,clumps:.85,faceClumps:.45,clumpR:[2.2,4.2],from:264,to:354,step:3,north:-160,height:12,jitter:7,reach:24,floor:2,ledgeFall:.4,
  tones:['#4a3d34','#52443a','#3f352e','#574a3e','#463b33'] as const,smooth:3,lift:-.25,rough:.4,fall:0,band:1,face:.9,
  /** wave 4 (scorer: a faint brown zig-zag stripe along the crag in wv-overview): the face height swings over a 48 m wave, not from one 3 m
   *  section to the next, so the face's foot (where the ground has fallen that far) no longer zig-zags across the slope. ASSUMED. */
@@ -278,7 +301,7 @@ export function governorsHouse(b:Batch,house:{outer:Pt[]}|undefined,height:numbe
  *  the narrower sixth stage, battlemented, to the OSM 32 m; the mast and time ball above (HES). */
 export function nelsonMonument(b:Batch,parts:ReadonlyMap<string,Area>,ground:Ground):void{
  const base=parts.get(NELSON.base),drum=parts.get(NELSON.drum),tower=parts.get(NELSON.tower);if(!base||!drum||!tower)return;
- const y0=ground.rangeUnder(base.outer,1).min,c=centroid(drum.outer),r0=Math.sqrt(areaOf(drum.outer)/Math.PI),r6=Math.sqrt(areaOf(tower.outer)/Math.PI),N=16,F=NELSON_FORM,start=b.positions.length/3;
+ const y0=ground.rangeUnder(base.outer,1).min,c=centroid(drum.outer),r0=Math.sqrt(areaOf(drum.outer)/Math.PI)*NELSON_FORM.stout,r6=Math.sqrt(areaOf(tower.outer)/Math.PI)*NELSON_FORM.stout,N=16,F=NELSON_FORM,start=b.positions.length/3;
  stoneShell(b,base.outer,y0-.15,y0+base.height);
  const sc=centroid(base.outer);merlons(b,base.outer,()=>y0+base.height,true,m=>{const dx=m[0]-sc[0],dz=m[1]-sc[1],l=Math.hypot(dx,dz)||1;return [dx/l,dz/l];});
  // five stages from the OSM drum's min_height to its height, each NELSON_FORM.step narrower than the one below (the "telescope" of R-wv3-d)
@@ -333,7 +356,7 @@ export function castleWallSection(ground:Pick<Terrain,'heightAt'>,p:Pt,n:Pt,rise
 export const walkSlopeDeg=(a:Pt,ha:number,q:Pt,hq:number)=>Math.atan2(Math.abs(hq-ha),Math.hypot(q[0]-a[0],q[1]-a[1]))*180/Math.PI;
 /** The Castle's walls along their OSM lines: from the lower ground beside them (less CASTLE_WALL.sink) to the higher ground plus the
  *  ASSUMED height, CASTLE_WALL.thickness thick, battlemented on top. */
-export function castleWalls(b:Batch,walls:readonly {curtain:boolean;line:Pt[]}[],ground:Ground,crag?:Batch,fronted?:(p:Pt)=>boolean):void{
+export function castleWalls(b:Batch,walls:readonly {curtain:boolean;line:Pt[]}[],ground:Ground,crag?:Batch,fronted?:(p:Pt)=>boolean,scrub?:Batch):void{
  for(const w of walls){
   // resample every 3 m so the top follows the ground
   const pts:Pt[]=[];for(let i=1;i<w.line.length;i++){const a=w.line[i-1],q=w.line[i],n=Math.max(1,Math.ceil(Math.hypot(q[0]-a[0],q[1]-a[1])/3));for(let k=0;k<n;k++)pts.push([a[0]+(q[0]-a[0])*k/n,a[1]+(q[1]-a[1])*k/n]);}
@@ -363,10 +386,10 @@ export function castleWalls(b:Batch,walls:readonly {curtain:boolean;line:Pt[]}[]
   for(let i=1;i<=pts.length;i++){if(i<pts.length&&!steep(i))continue;
    // a piece the cuts leave shorter than minPiece is a stub standing on the face like a post, not a wall: dropped too
    const cut=from>0||i<pts.length,len=pts.slice(from+1,i).reduce((s,p,k)=>s+Math.hypot(p[0]-pts[from+k][0],p[1]-pts[from+k][1]),0);
-   if(i-from>1&&!(cut&&len<CASTLE_WALL.minPiece))wallRun(b,pts.slice(from,i),normals.slice(from,i),drawn.slice(from,i),w.curtain,ground,crag);from=i;}
+   if(i-from>1&&!(cut&&len<CASTLE_WALL.minPiece))wallRun(b,pts.slice(from,i),normals.slice(from,i),drawn.slice(from,i),w.curtain,ground,crag,scrub);from=i;}
  }
 }
-function wallRun(b:Batch,pts:Pt[],normals:Pt[],tops:{hi:number;lo:number}[],curtain=false,ground?:Pick<Terrain,'heightAt'>,crag?:Batch):void{
+function wallRun(b:Batch,pts:Pt[],normals:Pt[],tops:{hi:number;lo:number}[],curtain=false,ground?:Pick<Terrain,'heightAt'>,crag?:Batch,scrub?:Batch):void{
  const half=CASTLE_WALL.thickness/2,side=(i:number)=>normals[i];
   // the distance run along the wall to each point: the faces' u runs on, so no texture seam every 3 m
   const run=[0];for(let i=1;i<pts.length;i++)run.push(run[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));
@@ -422,7 +445,7 @@ function wallRun(b:Batch,pts:Pt[],normals:Pt[],tops:{hi:number;lo:number}[],curt
      // graded with the wall behind it (wave 5): buttressTone of the face's own tone at each height, so the steeper grade leaves no pale post
      if(b.colors.length)for(let v=from;v<b.positions.length;v+=3){const g=pierGrade(b.positions[v+1],lo,hi);b.colors.splice(v,3,g,g,g);}}
     s-=l;}}
-  if(crag)castleCrag(crag,pts,pts.map((_,i)=>[side(i)[0]*so,side(i)[1]*so] as Pt),ground);
+  if(crag)castleCrag(crag,pts,pts.map((_,i)=>[side(i)[0]*so,side(i)[1]*so] as Pt),ground,CASTLE_CRAG,scrub);
 }
 /** A pier's tone at height y on a wall face from lo (its foot, tone 1) to hi (its top, CASTLE_COURSE.top): CASTLE_FACE.buttressTone of
  *  the face's graded tone there. */
@@ -431,7 +454,7 @@ const cragHash=(x:number,z:number,k:number)=>{const v=Math.sin(x*12.9898+z*78.23
 /** The crag under one drawn wall run (CASTLE_CRAG): at each of its points whose outer ground falls away as a cliff edge, a jittered
  *  seven-point section from the wall foot out over the ledge and down the face into the ground; neighbouring sections joined into one
  *  smooth-shaded surface, each run's ends closing down onto the ground. */
-export function castleCrag(b:Batch,pts:readonly Pt[],out:readonly Pt[],ground:Pick<Terrain,'heightAt'>,C:CragForm=CASTLE_CRAG):void{
+export function castleCrag(b:Batch,pts:readonly Pt[],out:readonly Pt[],ground:Pick<Terrain,'heightAt'>,C:CragForm=CASTLE_CRAG,scrub?:Batch):void{
  const half=CASTLE_WALL.thickness/2;
  const section=(p:Pt,o:Pt):V3[]|undefined=>{const at=(t:number):Pt=>[p[0]+o[0]*t,p[1]+o[1]*t],h=(t:number)=>ground.heightAt(...at(t));
   const crest=h(half+.5);if(crest-h(half+10.5)<C.edgeDrop)return undefined;
@@ -442,8 +465,19 @@ export function castleCrag(b:Batch,pts:readonly Pt[],out:readonly Pt[],ground:Pi
   const top=Math.max(h(half),crest)+C.lift,edge=tf+(cragHash(p[0],p[1],3)-.5)*1.2,lip=Math.max(h(edge)+2,top-(tf-half)*C.ledgeFall*(.6+.8*cragHash(p[0],p[1],2)));
   const tb=edge+(lip-h(edge))*C.lean,foot=h(tb)-C.sink,j=(k:number)=>(cragHash(p[0],p[1],10+k)-.5)*2*C.rough;
   const prof:[number,number][]=[[half-.4,top],[(half+edge)/2+j(1)*.5,(top+lip)/2+j(2)*.6],[edge-.3+j(3)*.4,lip+j(4)*.3]];
-  for(const f of [.22,.42,.62,.82])prof.push([edge+(tb-edge)*f+j(5+f*10),lip+(foot-lip)*f+j(6+f*10)]);
-  prof.push([tb,foot]);
+  if(C.steps>0){
+   // wave 7: stepped blocks, their cuts, juts and set-back shared over a `block` m world cell (so neighbours in a cell agree)
+   const kb=(k:number)=>cragHash(Math.round(p[0]/C.block),Math.round(p[1]/C.block),k),back=C.recess*kb(40),line=(y:number)=>edge+(tb-edge)*(lip-y)/((lip-foot)||1)-back;
+   prof[2][0]=Math.max(half+.6,prof[2][0]-back);prof[1][0]=Math.max(half,prof[1][0]-back/2);
+   const cuts=[0];for(let s=1;s<C.steps;s++)cuts.push((s+(kb(41+s)-.5)*.6)/C.steps);cuts.push(1);
+   let t=prof[2][0];
+   for(let s=0;s<C.steps;s++){const y0=s===0?prof[2][1]:lip+(foot-lip)*cuts[s],y1=lip+(foot-lip)*cuts[s+1],last=s===C.steps-1;
+    if(s>0){t=Math.max(t+C.minLedge,line(y0)+(kb(50+s)-.5)*2*C.stepJut);prof.push([t,y0]);}
+    if(last){t=Math.max(t+C.stepLean*(y0-y1),tb);prof.push([t,h(t)-C.sink]);}
+    else{const yb=y1+C.stepLedge;t+=C.stepLean*(y0-yb);prof.push([t,yb]);}}
+  }else{
+   for(const f of [.22,.42,.62,.82])prof.push([edge+(tb-edge)*f+j(5+f*10),lip+(foot-lip)*f+j(6+f*10)]);
+   prof.push([tb,foot]);}
   return prof.map(([t,y])=>{const q=at(t);return [q[0],y,q[1]] as V3;});};
  // runs of consecutive sections; each closed at both ends by the next point's section pressed down into the ground
  const secs=pts.map((p,i)=>section(p,out[i]));
@@ -451,7 +485,7 @@ export function castleCrag(b:Batch,pts:readonly Pt[],out:readonly Pt[],ground:Pi
  const shift=(s:V3[],d:Pt):V3[]=>s.map(v=>[v[0]+d[0],v[1],v[2]+d[1]] as V3);
  for(let i=0;i<pts.length;){if(!secs[i]){i++;continue;}let e=i;while(e+1<pts.length&&secs[e+1])e++;
   if(e-i+1>=C.minRun){const run=secs.slice(i,e+1) as V3[][],dir=(a:number,c:number):Pt=>{const l=Math.hypot(pts[c][0]-pts[a][0],pts[c][1]-pts[a][1])||1;return [(pts[c][0]-pts[a][0])/l*3,(pts[c][1]-pts[a][1])/l*3];};
-   grid(b,[sink(shift(run[0],dir(i+1,i))),...run,sink(shift(run.at(-1)!,dir(e-1,e)))],out[Math.floor((i+e)/2)],C);}
+   grid(b,[sink(shift(run[0],dir(i+1,i))),...run,sink(shift(run.at(-1)!,dir(e-1,e)))],out[Math.floor((i+e)/2)],C,scrub);}
   i=e+1;}
 }
 /** One smooth-shaded surface over a grid of sections (rows the profile points), its vertex normals from the grid's neighbours turned
@@ -459,7 +493,7 @@ export function castleCrag(b:Batch,pts:readonly Pt[],out:readonly Pt[],ground:Pi
  *  "faceted and smeared", where R-wv3-a shows jointed rock under scrub): each cell takes one colour, so the 3 m vertical strips and the
  *  scrub patches stay crisp instead of blending corner to corner, one tone down each strip; the face cells' normals lean `jointTilt`
  *  either way along the run by a hash of their strip, so neighbouring strips catch the light differently (the vertical joints). */
-function grid(b:Batch,G:V3[][],o:Pt,C:CragForm):void{
+function grid(b:Batch,G:V3[][],o:Pt,C:CragForm,scrub?:Batch):void{
  const lin=(c:number)=>Math.pow(c/255,2.2),rgb=(hex:string,k=1):[number,number,number]=>{const h=parseInt(hex.slice(1),16);return [lin((h>>16)&255)*k,lin((h>>8)&255)*k,lin(h&255)*k];};
  const I=G.length,K=G[0].length,sub=(a:V3,c:V3):V3=>[a[0]-c[0],a[1]-c[1],a[2]-c[2]];
  const normal=(i:number,k:number):V3=>{const u=sub(G[Math.min(I-1,i+1)][k],G[Math.max(0,i-1)][k]),v=sub(G[i][Math.min(K-1,k+1)],G[i][Math.max(0,k-1)]);
@@ -481,7 +515,7 @@ function grid(b:Batch,G:V3[][],o:Pt,C:CragForm):void{
   if(r>=K-C.footRows)return rgb(C.footTone);
   if(r<=C.scrubRows&&up>C.scrubUp&&cragHash(Math.round(G[i][k][0]/4),Math.round(G[i][k][2]/4),21+r)<C.scrub)return rgb(C.scrubTone);
   const t=C.tones[Math.floor(sh(id,1)*C.tones.length)],joint=1+C.joint*(2*sh(id,22)-1),band=r>=2&&r%2===0?C.band:1,end=i<=1||i>=I-1?C.endShade:1;
-  return rgb(t,end*(r<=1?1:C.face*joint*band*(1-C.fall*Math.max(0,r-2))));};
+  return rgb(t,end*(r<=1?1:C.face*joint*band*(1-C.fall*Math.max(0,r-2)*4/Math.max(1,K-3))));};
  for(let i=1;i<I;i++)for(let k=1;k<K;k++){const q:[number,number][]=[[i-1,k-1],[i,k-1],[i,k],[i-1,k]],up=q.reduce((s,[a,d])=>s+N[a][d][1],0)/4,col=colour(strip[i],i,k,up);
   const blend=i>1&&strip[i]!==strip[i-1]&&sh(strip[i],26)<C.blend,prev=blend?colour(strip[i-1],i-1,k,up):col;
   // the face cells (below the rim) lean along the run by their strip's hash: the vertical joints
@@ -489,16 +523,32 @@ function grid(b:Batch,G:V3[][],o:Pt,C:CragForm):void{
   const nrm=([a,d]:[number,number]):V3=>{const n=N[a][d],m:V3=[n[0]+along[0]/al*lean,n[1]+along[1]/al*lean,n[2]+along[2]/al*lean],l=Math.hypot(...m)||1;return [m[0]/l,m[1]/l,m[2]/l];};
   // smooth (crisp false): each corner its own colour at its own facing, so the scrub edges blend (the Calton crag seen from above)
   const at=([a,d]:[number,number]):[number,number,number]=>C.crisp?(a<i?prev:col):colour(strip[Math.max(1,a)],a,d+1,N[a][d][1]);
-  for(const t of [[0,1,2],[0,2,3]]){const c=t.map(j=>q[j]);b.poly(c.map(([a,d])=>G[a][d]),c.map(([a,d])=>[U[a],V[a][d]] as [number,number]),{normals:c.map(nrm),colors:c.map(at)});}}
+  for(const t of [[0,1,2],[0,2,3]]){const c=t.map(j=>q[j]);b.poly(c.map(([a,d])=>G[a][d]),c.map(([a,d])=>[U[a],V[a][d]] as [number,number]),{normals:c.map(nrm),colors:c.map(at)});}
+  // wave 7: a scrub clump on some up-facing cells (and a few steep ones), off the run's two closing ends and the foot rows
+  if(scrub&&i>1&&i<I-1&&k-1<K-1-C.footRows){const m=q.map(([a,d])=>G[a][d]),c:V3=[(m[0][0]+m[1][0]+m[2][0]+m[3][0])/4,(m[0][1]+m[1][1]+m[2][1]+m[3][1])/4,(m[0][2]+m[1][2]+m[2][2]+m[3][2])/4];
+   const hsh=(s:number)=>cragHash(Math.round(c[0]*4),Math.round(c[2]*4),s);if(hsh(60)<(up>C.scrubUp?C.clumps:C.faceClumps))scrubClump(scrub,c,[o[0],0,o[1]],C,hsh);}}
+}
+/** One scrub clump (CASTLE_CRAG wave 7): a lumpy, flattened hexagonal bipyramid `clumpR` across, its foot in the rock, set a third of its
+ *  radius out along the crag's outward direction, in one of `clumpTones`, each vertex its own lit/shaded tone. 12 triangles. */
+function scrubClump(b:Batch,c:V3,o:V3,C:CragForm,hsh:(s:number)=>number):void{
+ const lin=(v:number)=>Math.pow(v/255,2.2),hex=parseInt(C.clumpTones[Math.floor(hsh(61)*C.clumpTones.length)].slice(1),16),base:[number,number,number]=[lin((hex>>16)&255),lin((hex>>8)&255),lin(hex&255)];
+ const r=(C.clumpR[0]+(C.clumpR[1]-C.clumpR[0])*hsh(62))/2,hgt=r*(1.1+.4*hsh(63)),x=c[0]+o[0]*r/3,z=c[2]+o[2]*r/3,y=c[1]-r*.35,a0=hsh(64)*Math.PI;
+ const ring:V3[]=Array.from({length:6},(_,k)=>{const a=a0+k*Math.PI/3,rr=r*(.75+.4*hsh(70+k));return [x+Math.cos(a)*rr,y+hgt*(.38+.12*hsh(80+k)),z+Math.sin(a)*rr] as V3;});
+ const top:V3=[x+(hsh(65)-.5)*r*.3,y+hgt,z+(hsh(66)-.5)*r*.3],bot:V3=[x,y-r*.2,z],tone=(k:number):[number,number,number]=>{const t=.85+.3*hsh(90+k);return [base[0]*t,base[1]*t,base[2]*t];};
+ // smooth-shaded from the clump's heart, so it reads as a rounded bush, not a cut gem
+ const nm=(v:V3):V3=>{const d:V3=[v[0]-x,v[1]-(y+hgt*.4),v[2]-z],l=Math.hypot(...d)||1;return [d[0]/l,d[1]/l,d[2]/l];};
+ for(let k=0;k<6;k++){const p=ring[k],q=ring[(k+1)%6],mid:V3=[(p[0]+q[0])/2-x,0,(p[2]+q[2])/2-z];
+  b.poly([p,q,top],undefined,{facing:[mid[0],hgt*.6,mid[2]],normals:[nm(p),nm(q),nm(top)],colors:[tone(k),tone(k+1),[base[0]*1.15,base[1]*1.15,base[2]*1.15]]});
+  b.poly([q,p,bot],undefined,{facing:[mid[0],-hgt*.3,mid[2]],normals:[nm(q),nm(p),nm(bot)],colors:[tone(k+1),tone(k),[base[0]*.6,base[1]*.6,base[2]*.6]]});}
 }
 
 /** The crag under the Governor's House (CALTON_CRAG): its crest line found on the ground, the castle crag's sections south off it. */
-export function caltonCrag(b:Batch,ground:Pick<Terrain,'heightAt'>):void{
+export function caltonCrag(b:Batch,ground:Pick<Terrain,'heightAt'>,scrub?:Batch):void{
  const C=CALTON_CRAG,pts:Pt[]=[];
  for(let x=C.from;x<=C.to;x+=C.step){let z=C.north;while(z<C.box[3]&&ground.heightAt(x,z)-ground.heightAt(x,z+10)<C.edgeDrop)z+=.5;if(z<C.box[3])pts.push([x,z-1]);}
  // the crest line smoothed over `smooth` points either side: the half-metre scan stepped it into a zig-zag seen from above (wv-overview)
  const crest=pts.map(p=>[...p] as Pt);for(const [k,p]of crest.entries()){const w=crest.slice(Math.max(0,k-C.smooth),k+C.smooth+1);pts[k]=[p[0],w.reduce((a,q)=>a+q[1],0)/w.length];}
- castleCrag(b,pts,pts.map(()=>[0,1] as Pt),ground,C);
+ castleCrag(b,pts,pts.map(()=>[0,1] as Pt),ground,C,scrub);
 }
 /** The Political Martyrs' obelisk on its OSM footprint, to the OSM 27 m (OBELISK_FORM, ASSUMED proportions). */
 export function obelisk(b:Batch,parts:ReadonlyMap<string,Area>,ground:Ground):void{
