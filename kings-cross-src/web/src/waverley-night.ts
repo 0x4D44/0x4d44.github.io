@@ -173,8 +173,8 @@ export const WAVERLEY_ROOF_PANE_WARMTH = .38; // wave 7: .4 -> .38, so the five 
 export const WAVERLEY_ROOF_GLOW_FLOOR = { reach: 16, level: .32 } as const;
 /** Wave 7 pass 3 (w7 roof p2 score, regression: at 22:00 the near slopes of wv-roof-from-north-bridge read as a near-white floodlit sheet,
  *  ~226,226,194): the light through the panes seen from above at this share of its old strength, so the slopes stay dark blue-grey
- *  with a faint glow (pass 3b: a warm tint read olive, ~102,100,51, so the pane light keeps its cool white) (the scorer's ceiling: no slope above ~0.4 luminance). ASSUMED, set against that view. */
-export const WAVERLEY_ROOF_NIGHT_GAIN = .1; // pass 3b: at 0.4 the near slopes still measured ~193,188,112 (0.4 of the glow is still ~0.5 linear after the tone curve)
+ *  with a faint glow (the scorer's ceiling: no slope above ~0.4 luminance; pass 3b: a warm tint read olive, ~102,100,51, so the light stays cool white). ASSUMED, set against that view. */
+export const WAVERLEY_ROOF_NIGHT_GAIN = .1; // pass 3b: at 0.4 the near slopes still measured ~193,188,112; the five North Bridge panes' strip keeps full strength (shader)
 /** Diffuse transmission seen from above the existing enclosed pendant rows. */
 function roofLightMap(heads: readonly number[]) {
   const reach = WAVERLEY_ROOF_POOL_REACH, floor = WAVERLEY_ROOF_GLOW_FLOOR;
@@ -455,6 +455,11 @@ if (abs(vStationLampNormal.x) > 0.10 && uStationLampSnow < 1.0) {
   float glintHeadroom = 1.0-0.67*smoothstep(0.58,0.96,interiorLight);
   float coolCut = mix(0.08,0.23,smoothstep(0.67,0.94,interiorLight));
   paneLight += clearGlint*vec3(0.40*glintHeadroom,0.36*glintHeadroom,-coolCut); // wave 7: 0.62/0.55 -> 0.40/0.36, a cooler, softer glint
+  // Wave 7 pass 3: the glow is dimmed to WAVERLEY_ROOF_NIGHT_GAIN everywhere but round the five North Bridge panes' strip (x 88.8-96,
+  // z 4.2-14.4), which keeps its warm glints at full strength, feathered back to the dimmed glow over 4 m so it has no edge.
+  vec2 roofPaneOff = max(vec2(88.8,4.2)-vStationLampWorld.xz,vStationLampWorld.xz-vec2(96.0,14.4));
+  float roofPaneDist = length(max(roofPaneOff,vec2(0.0)));
+  float roofNightGain = mix(1.0,${WAVERLEY_ROOF_NIGHT_GAIN.toFixed(3)},smoothstep(0.0,4.0,roofPaneDist));
   if (clearWeather > 0.0 && vStationLampWorld.x > 88.8 && vStationLampWorld.x < 96.0
       && vStationLampWorld.z > 4.2 && vStationLampWorld.z < 14.4) {
     vec2 roofPane = vStationLampWorld.xz/vec2(${WAVERLEY_STATION_TEXTURES.cassettes.tile.join(',')});
@@ -471,8 +476,7 @@ if (abs(vStationLampNormal.x) > 0.10 && uStationLampSnow < 1.0) {
       paneLight = mix(paneLight,vec3(0.53,0.43,0.135),clearWeather*paneSpot*spotView*${WAVERLEY_ROOF_PANE_WARMTH.toFixed(2)});
     }
   }
-  // Wave 7 pass 3: the whole glow seen from above, the five panes' amber with it, at WAVERLEY_ROOF_NIGHT_GAIN.
-  totalEmissiveRadiance += uStationLampLevel*paneLight*${WAVERLEY_ROOF_NIGHT_GAIN.toFixed(3)}*cassetteTransmission*(1.0-uStationLampSnow);
+  totalEmissiveRadiance += uStationLampLevel*paneLight*roofNightGain*cassetteTransmission*(1.0-uStationLampSnow);
 }
 // waverley-roof-transmission-end`,
     fog: `
