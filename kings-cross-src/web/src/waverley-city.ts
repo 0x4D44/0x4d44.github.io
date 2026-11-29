@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import type {Pt} from '../../core/geo.ts';
 import type {Terrain} from '../../core/terrain.ts';
 import type {WaverleyScene as WaverleyData} from '../../core/waverley-data.ts';
-import {Batch,material,cityMaterial} from './materials.ts';
+import {Batch,material,cityMaterial,windowNight} from './materials.ts';
 import type {Rgb,MaterialName} from './materials.ts';
 import {centre,fillSurface,meshAdder,walls} from './waverley-mesh.ts';
 import {cityHeight,tinyBlock} from './waverley-city-heights.ts';
@@ -394,9 +394,11 @@ export const SCOTT_GABLET={width:.3,pitch:2,minRise:1,maxRise:3,depth:.35,finial
  *  face (not 0.55: wider, so the sky reads through), with their reveals, a floor and ceiling, and a stair core `core` of the stage's
  *  plan in the middle. ASSUMED, by eye off R-wv3-b. */
 /** Pass 2 (scorer: a lit mid-brown lozenge inside the left lancets, the far wall's inner face seen through the near opening): the
- *  stage's inside, its walls' inner faces, floor, ceiling and core, at `inside` of the stone's tone, the shade within the stage. ASSUMED. */
-export const SCOTT_OPEN={wall:.45,width:.72,core:.42,inside:.3} as const;
-export const SCOTT_GALLERY={width:.55,sill:1,head:1.2,proud:.03,tone:.16,lancets:3,mullion:.35,point:.7} as const;
+ *  stage's inside, its walls' inner faces, floor, ceiling and core, at `inside` of the stone's tone, the shade within the stage (pass 3:
+ *  0.3 to 0.12, as SCOTT_SOOT.lift lightens the stone 2.8 times by day). ASSUMED. */
+export const SCOTT_OPEN={wall:.45,width:.72,core:.42,inside:.12} as const;
+/** W8 pass 3: the recesses' `tone` 0.16 to 0.07, as SCOTT_SOOT.lift lightens the stone 2.8 times by day (they keep about their old shade). */
+export const SCOTT_GALLERY={width:.55,sill:1,head:1.2,proud:.03,tone:.07,lancets:3,mullion:.35,point:.7} as const;
 /** The Scott Monument's stone over the ashlar texture (average 0xa99a7c): to about 0x5d5953, the sooted Binny sandstone's dark
  *  grey-brown (R-wv3-b: near-black in shade, only dark brown where lit), darker than the city. Round 4 took it a quarter darker than
  *  round 3's 0x6e6962 (scorer's round 3 note), to 0x534f4a, which rendered near-black in sun too (scorer's round 5 note); round 6 is about
@@ -416,11 +418,13 @@ export const SCOTT_STONE=0x8c92a9,MONUMENT_STONE=0xccd9ff;
 /** W7 C2 (scorer, wave 6: the stone mid-brown where R-wv3-b's is sooty near-black): the ramp's middle moved from the noise's middle (0.5)
  *  up to `mid`, so most of the stone falls to soot, the rest weathered stone (the tones are not changed). Pass 2 (blind scorer: a little more
  *  lighter sandstone between the soot): 0.62 to 0.57. ASSUMED. */
-/** W8 C2 (absolute scorer: the stone one even dark brown; R-wv3-b: near-black soot in shade, the sunlit faces and arrises catching
- *  the light): the soot darker and greyer (`dark` .38/.355/.34 to .2/.19/.19), more of the stone sooted (the ramp's middle `mid`
- *  0.57 to 0.64; pass 1's .3 soot at 0.57 left the body's mean as it was), and the sun's direct light on the stone `sun` times as
- *  strong, so a lit face stands out from the sooted ones in shade (it scales with the sun: nothing changes at night). ASSUMED. */
-export const SCOTT_SOOT={cell:.9,streak:6,patch:7,contrast:.38,dark:[.2,.19,.19],warm:[1.55,1.42,1.2],sun:1.45,mid:.64} as const,SCOTT_SOOT_KEY='scott-soot';
+/** W8 C2 (absolute scorer: the stone one even dark brown; R-wv3-b: lit grey-brown stone, near-black soot in its streaks and
+ *  recesses, about 0.56 of the Balmoral's facade in the frame, ours 0.11): by day (the lift falls to 1 with the night level,
+ *  materials.ts windowNight, so the floodlit monument is as before) the stone `lift` times as light under the soot streaks (W7's
+ *  tones, `dark` and `warm`, unchanged), and the sun's direct light `sun` times as strong, so a lit face stands out from the shaded ones
+ *  (it scales with the sun). Pass 2's darker base tone (.2/.19/.19 over more of the stone) took the body to 0.03 of the facade: undone.
+ *  ASSUMED, measured against R-wv3-b. */
+export const SCOTT_SOOT={cell:.9,streak:6,patch:7,contrast:.38,mid:.57,dark:[.38,.355,.34],warm:[1.55,1.42,1.2],sun:1.45,lift:2.8} as const,SCOTT_SOOT_KEY='scott-soot';
 /** W7 C2 (scorer, wave 6: the spire tapers as a smooth cone; R-wv3-b shows each stage ending in a gallery round the spire, a pierced
  *  balustrade between corner pinnacles): at the top of the canopy stage and of each SCOTT_TIERS stage but the last, a narrow walk set into
  *  the shaft, `out` m out from the stage's faces and `floor` m thick on a corbel course `corbelOut` m out and `corbel` m deep; round its edge
@@ -432,7 +436,9 @@ export function scottSoot<M extends THREE.Material>(m:M):M{
  const before=m.onBeforeCompile,key=m.customProgramCacheKey(),S=SCOTT_SOOT,f=(v:number)=>v.toFixed(3);
  m.onBeforeCompile=(sh,r)=>{before.call(m,sh,r);
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vScottW;').replace('#include <begin_vertex>','#include <begin_vertex>\nvScottW = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
+  sh.uniforms.uScottNight=windowNight;
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
+uniform float uScottNight;
 varying vec3 vScottW;
 float scottHash( vec3 p ) { p = fract( p * 0.3183099 + 0.1 ); p *= 17.0; return fract( p.x * p.y * p.z * ( p.x + p.y + p.z ) ); }
 float scottNoise( vec3 x ) { vec3 i = floor( x ), f = fract( x ); f = f * f * ( 3.0 - 2.0 * f );
@@ -441,7 +447,7 @@ float scottNoise( vec3 x ) { vec3 i = floor( x ), f = fract( x ); f = f * f * ( 
 // (no "patch": a reserved word in GLSL ES 3.00, the program fails to compile and the monument vanishes)
 vec3 scottSoot( vec3 p ) { float streak = scottNoise( vec3( p.x / ${f(S.cell)}, p.y / ${f(S.cell*S.streak)}, p.z / ${f(S.cell)} ) ), broad = scottNoise( p / ${f(S.patch)} + 3.1 );
  float t = smoothstep( ${f(S.mid-S.contrast/2)}, ${f(S.mid+S.contrast/2)}, clamp( 0.55 * streak + 0.45 * broad, 0.0, 1.0 ) );
- return mix( vec3( ${S.dark.map(f).join(', ')} ), vec3( ${S.warm.map(f).join(', ')} ), t ); }`)
+ return mix( ${f(S.lift)}, 1.0, clamp( uScottNight, 0.0, 1.0 ) ) * mix( vec3( ${S.dark.map(f).join(', ')} ), vec3( ${S.warm.map(f).join(', ')} ), t ); }`)
    .replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb *= scottSoot( vScottW );')
    .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>\nreflectedLight.directDiffuse *= ${f(S.sun)};`);};
  m.customProgramCacheKey=()=>`${key}+${SCOTT_SOOT_KEY}`;

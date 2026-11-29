@@ -187,7 +187,7 @@ export function spriteCrownGeometry(n:number,lobes=3):THREE.BufferGeometry{
  *  them. The break-up fades out as the clump shrinks on screen, from full at `detailPx[1]` px across its radius to none at `detailPx[0]`
  *  (then a clump is a clean disc): no speckle or dot grid in a far crown (the W4 outline cut's failure). Inner clumps (nearer the crown's
  *  centre) are shaded `inner` darker, the depth of the canopy. ASSUMED. */
-export const LEAF_CLUMP={edge:.12,scale:3.2,ragged:.72,detailPx:[4,16],inner:.78,tilt:.5,leaf:{scale:11,shade:[.76,1.08],detailPx:[30,90]}} as const;
+export const LEAF_CLUMP={edge:.12,scale:3.2,ragged:.6,detailPx:[4,16],inner:.78,tilt:.5,leaf:{scale:11,shade:[.76,1.08],detailPx:[30,90]}} as const;
 /** LEAF_CLUMP.leaf: in a crown near enough that a clump spans `detailPx` px or more of radius, the leaves themselves: a noise `scale`
  *  times the clump's own shades them `shade` dark to light (no holes cut: pass 1's pin-holes read as speckle). ASSUMED. */
 export const LEAF_SPRITES_KEY='waverley-leaf-sprites';
@@ -218,7 +218,7 @@ export function leafSprites<M extends THREE.Material>(m:M):M{
  { float leafR = length( vLeafUV ), leafPx = max( fwidth( leafR ), 1e-5 );
   float leafDetail = 1.0 - smoothstep( 1.0 / ${f(C.detailPx[1])}, 1.0 / ${f(C.detailPx[0])}, leafPx );
   vec3 leafQ = vec3( vLeafUV * ${f(C.scale)}, vLeafSeed * 37.0 );
-  float leafCut = 0.65 * leafNoise( leafQ ) + 0.35 * leafNoise( leafQ * 2.7 + 5.1 );
+  float leafCut = 0.75 * leafNoise( leafQ ) + 0.25 * leafNoise( leafQ * 2.7 + 5.1 );
   float leafFine = 1.0 - smoothstep( 1.0 / ${f(C.leaf.detailPx[1])}, 1.0 / ${f(C.leaf.detailPx[0])}, leafPx );
   float leafLeaf = leafNoise( leafQ * ${f(C.leaf.scale/C.scale)} + 3.7 );
   if ( 1.0 - leafR + leafDetail * ${f(C.ragged)} * ( leafCut - 0.5 ) < ${f(C.edge)} ) discard;

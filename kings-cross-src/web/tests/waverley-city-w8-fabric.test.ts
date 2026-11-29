@@ -74,7 +74,11 @@ test('W8 C2: each Scott tier stage is open: a level line through a lancet crosse
    if(!inStage.length)open++;y=t.top;}
   assert.equal(open,City.SCOTT_TIERS.length,`${open} of ${City.SCOTT_TIERS.length} stages open`);
  }finally{built.dispose();}
- const S=C.SCOTT_SOOT as {sun?:number;dark:readonly number[]};assert.ok((S.sun??1)>1.2,'the sunlit stone stands out');
+ const S=C.SCOTT_SOOT as {sun?:number;lift?:number;dark:readonly number[]};assert.ok((S.sun??1)>1.2,'the sunlit stone stands out');
+ // pass 3 (scorer: pass 2's darker base tone took the body to 0.03 of the Balmoral's facade, R-wv3-b 0.56): lit stone under the
+ // soot, the soot in the streaks; never darker than W7's (.38/.355/.34)
+ assert.ok((S.lift??1)>=2,'the stone lifted');assert.ok(S.dark[0]>=.38-1e-9,'the soot no darker than W7\'s');
+ assert.match(program((scene.parts.buildings.getObjectByName('waverley-scott-monument') as THREE.Mesh).material as THREE.Material).fragmentShader,/return mix\( [0-9.]+, 1\.0, clamp\( uScottNight, 0\.0, 1\.0 \) \) \* mix\( vec3/);
  const m=(scene.parts.buildings.getObjectByName('waverley-scott-monument') as THREE.Mesh).material as THREE.Material;
  assert.match(program(m).fragmentShader,/reflectedLight\.directDiffuse \*= /);
 });
