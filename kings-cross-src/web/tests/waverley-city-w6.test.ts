@@ -27,7 +27,10 @@ test('W6 C3: a massed crown within CLOSE_CROWN.reach of a viewing place is drawn
  const reach=(G.CLOSE_CROWN as {reach:number}|undefined)?.reach;assert.ok(reach&&reach>=20,'CLOSE_CROWN.reach');
  const close=trees.filter(t=>t.kind!=='tree'&&outlookDist(t.x,t.z)<reach);assert.ok(close.length>=100,`${close.length} close massed crowns`);
  const lobed=instances('waverley-tree-crowns'),coarse=instances('waverley-wood-crowns');
- assert.equal(lobed.length,trees.filter(t=>t.kind==='tree').length+close.length);
+ // W7 re-pin (deliberate, still exact): the garden trees (Tree.garden: West Princes Street Gardens' mapped trees and the bank's tallest)
+ // moved to their own rounded draw, waverley-garden-crowns; every other mapped and close crown is still lobed here
+ assert.equal(lobed.length,trees.filter(t=>!t.garden&&(t.kind==='tree'||close.includes(t))).length);
+ assert.equal(instances('waverley-garden-crowns').length,trees.filter(t=>t.garden).length);
  // none of the coarse crowns stands that close (a crown's centre is over its tree)
  assert.ok(!coarse.some(c=>outlookDist(c.x,c.z)<reach-.5),'a coarse crown at a viewing place');
 });
