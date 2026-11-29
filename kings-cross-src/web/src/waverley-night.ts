@@ -565,7 +565,9 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb,fogColor,castleVeil);
     // wave 6: the Waverley Bridge deck lamps' feet, for the parapet patches (waverley-bridge-parapet below)
     const wbFrame=scene.getObjectByName('waverley-frontage')?.userData.frontage?.waverleyBridge?.frame as {length:number;at:(s:number,t:number)=>[number,number]}|undefined;
     const wbLamps=wbFrame?WAVERLEY_BRIDGE_LAMPS.at(wbFrame.length).flatMap(s=>WAVERLEY_BRIDGE_LAMPS.sides.map(t=>wbFrame.at(s,t))):[];
-    const roofZone=corners?`smoothstep(3.0,4.0,length(${p}.xz-vec2(${corners.ne.join(',')})))*smoothstep(4.0,5.0,length(${p}.xz-vec2(${corners.west.join(',')})))`:'0.0';
+    // wave 7 (frontage baseline night: a hard-edged bright patch on the gable and cornice beside the North Bridge corner turret): the
+    // turret's own envelope reaches 2.2-2.8 m from its axis (the shaft 1.9 m, the cap 2.15 m), not 3-4 m into the gable behind it
+    const roofZone=corners?`smoothstep(2.2,2.8,length(${p}.xz-vec2(${corners.ne.join(',')})))*smoothstep(4.0,5.0,length(${p}.xz-vec2(${corners.west.join(',')})))`:'0.0';
     const towerFog = (zone: string) => `
 // balmoral-tower-fog-begin
 float towerFogHeight = ${height};
