@@ -141,9 +141,11 @@ export function castleAir<M extends THREE.Material>(m:M,kind:'ground'|'fabric'='
  *  small or elevated part, nor an OSM building:part, so a building's parts and the Calton monuments stay one tone) takes one tone over
  *  its waverleySandstone, picked by a hash of its id in the given shares, on its walls, stacks and gables, and `slate` of the tone's
  *  departure from 1 on its roof. A tone changes only where the mapped building does, at a party wall's roofline step or a corner
- *  (pass 1 drew it per 13 m world square, which cut seams down the middle of a frontage). The Castle's blocks keep CASTLE_TONE. ASSUMED shares and tones. */
+ *  (pass 1 drew it per 13 m world square, which cut seams down the middle of a frontage). The Castle's blocks keep CASTLE_TONE. The
+ *  tones average about 1 over the blocks (pass 2's averaged 0.82 and lifted the Castle's ranges to near the city's tone, against W3 C1's
+ *  dark crowning mass). ASSUMED shares and tones. */
 export const CITY_BANDS={slate:.5,tones:[
- {name:'soot',rgb:[.46,.45,.44],share:.27},{name:'grey-brown',rgb:[.72,.68,.62],share:.23},{name:'as-built',rgb:[1,1,1],share:.2},{name:'cleaned',rgb:[1.22,1.14,.96],share:.3},
+ {name:'soot',rgb:[.5,.48,.47],share:.22},{name:'grey-brown',rgb:[.86,.81,.75],share:.22},{name:'as-built',rgb:[1.08,1.08,1.08],share:.18},{name:'cleaned',rgb:[1.36,1.27,1.06],share:.38},
 ]} as const;
 /** Whether a block takes a CITY_BANDS tone: windowed fabric only (not plain: elevated, small or a PLAIN_KINDS kind), not an OSM
  *  building:part, not in the Castle's box. */
