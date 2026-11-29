@@ -95,8 +95,22 @@ test('W11 C4: the Calton crag\'s scrub clumps gather into masses of mixed size, 
  for(let i=0;i+72<=p.count;i+=72){let cx=0,cz=0;for(let k=0;k<72;k++){cx+=p.getX(i+k);cz+=p.getZ(i+k);}cx/=72;cz/=72;if(cx<x0-10||cx>x1+10||cz<z0-30||cz>z1+30)continue;
   let r=0;for(let k=0;k<72;k++)r=Math.max(r,Math.hypot(p.getX(i+k)-cx,p.getZ(i+k)-cz));radii.push(r);if(clumpField(cx,cz,F.cell)<F.gap-.08)inGap++;}
  assert.ok(radii.length>40,`${radii.length} clumps on the Calton crag`);
+ // pass 2 (landing scorer: big clumps read faceted): none over 1.1 of the largest base clump's radius (clumpR[1] / 2), satellites included
+ assert.ok(F.grow[1]<=1.1&&radii.at(-1)!<=CALTON_CRAG.clumpR[1]/2*1.1*1.3+1e-6,`largest clump ${radii.at(-1)!.toFixed(1)} m`);
  radii.sort((a,b)=>a-b);const q=(f:number)=>radii[Math.floor(f*(radii.length-1))];
  assert.ok(q(.9)/q(.1)>=2.5,`sizes ${q(.1).toFixed(1)}-${q(.9).toFixed(1)} m: mixed`);
  assert.ok(inGap<=radii.length*.05,`${inGap} clumps well inside a gap`);
  let gaps=0,n=0;for(let x=x0;x<=x1;x+=3)for(let z=z0;z<=z1;z+=3){n++;if(clumpField(x,z,F.cell)<F.gap)gaps++;}assert.ok(gaps/n>.15&&gaps/n<.6,`${(100*gaps/n).toFixed(0)}% bare rock`);
+});
+
+test('W11 C6 pass 2: by day the plain\'s horizon share veils to the sky\'s own horizon colour (scene background), not the bluer fog',()=>{
+ const mesh=scene.parts.terrain.getObjectByName('waverley-backdrop-ground') as THREE.Mesh;
+ const sh={vertexShader:THREE.ShaderLib.lambert.vertexShader,fragmentShader:THREE.ShaderLib.lambert.fragmentShader,uniforms:{}} as unknown as THREE.WebGLProgramParametersWithUniforms;
+ (mesh.material as THREE.Material).onBeforeCompile(sh,undefined as unknown as THREE.WebGLRenderer);
+ assert.match(sh.fragmentShader,/uniform vec3 horizonSky;/);assert.match(sh.fragmentShader,/\* airSkyTint, airAmount \)/);
+ // the night factor zeroes the tint: at night the plain keeps its dark target
+ assert.match(sh.fragmentShader,/airHorizon = clamp\( \( vAir\.y - 0\.900 \) \/ 0\.100, 0\.0, 1\.0 \) \* \( airNight - 0\.300 \) \/ 0\.700/);
+ const u=(sh.uniforms as Record<string,{value:THREE.Color}>).horizonSky;assert.ok(u);
+ const s=new THREE.Scene();s.background=new THREE.Color(.7,.8,.9);mesh.onBeforeRender(undefined as unknown as THREE.WebGLRenderer,s,new THREE.Camera(),mesh.geometry,mesh.material as THREE.Material,null);
+ assert.deepEqual(u.value.toArray(),[.7,.8,.9],'the uniform follows the scene background');
 });

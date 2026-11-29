@@ -247,7 +247,10 @@ export const CALTON_CRAG={...CASTLE_CRAG,box:[262,356,-160,-100],
   *  irregular dense clumps of every size, the rock showing between): a clump field, a value noise on a `cell` m lattice. Under `gap` a cell
   *  carries no clump and the rock shows; above it a cell always does, the clump's size scaled from `grow[0]` to `grow[1]` with the field,
   *  and over `satellite` a second, smaller clump leans against it, so the bushes gather into masses with bare rock between. ASSUMED. */
- clumpField:{cell:14,gap:.42,grow:[.55,1.5],satellite:.6},
+ /** Pass 2 (landing scorer: the big clumps read faceted, x 274-324 y 317-343 and 317-390 y 407-433, and scrub now covered the lower
+  *  centre's crag face, bare red-brown rock in R-wv3-d2): the clumps grow to 1.1 at most (1.5), and the field places none on the face's
+  *  steep cells (normal y at most CALTON_CRAG.scrubUp): clumps on the ledges only, the face bare. */
+ clumpField:{cell:14,gap:.42,grow:[.55,1.1],satellite:.6},
  /** pass 2 (lead, d2: "uniform dark-green blobs"; R-wv3-d2's scrub varies from dark holly to yellow-green and gorse-olive, the
   *  red-brown rock showing between): fewer clumps, of a wider size range, in a wider range of greens. ASSUMED. */
  clumpTones:['#2e4220','#4f6a2a','#2a3a1e','#67792f','#3d5424','#5a5e2c','#22301a'] as const,from:264,to:354,step:3,north:-160,height:12,jitter:7,reach:24,floor:2,ledgeFall:.4,
@@ -584,7 +587,7 @@ function grid(b:Batch,G:V3[][],o:Pt,C:CragForm,scrub?:Batch):void{
    const fu=hsh(67),fv=hsh(68),lerp=(a:V3,b:V3,t:number):V3=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t],at=lerp(lerp(m[0],m[1],fu),lerp(m[3],m[2],fu),fv);
    const F=C.clumpField;
    if(!F){if(hsh(60)<(up>C.scrubUp?C.clumps:C.faceClumps))scrubClump(scrub,at,[o[0],0,o[1]],C,hsh);}
-   else{const f=clumpField(at[0],at[2],F.cell);if(f>=F.gap){const g=Math.min(1,(f-F.gap)/(1-F.gap-.2)),k=F.grow[0]+(F.grow[1]-F.grow[0])*g;
+   else{const f=clumpField(at[0],at[2],F.cell);if(f>=F.gap&&up>C.scrubUp){const g=Math.min(1,(f-F.gap)/(1-F.gap-.2)),k=F.grow[0]+(F.grow[1]-F.grow[0])*g;
     scrubClump(scrub,at,[o[0],0,o[1]],C,hsh,k);
     if(f>=F.satellite){const a=hsh(69)*Math.PI*2,r=(C.clumpR[0]+(C.clumpR[1]-C.clumpR[0])*hsh(62))/2*k*.7;scrubClump(scrub,[at[0]+Math.cos(a)*r,at[1]-r*.15,at[2]+Math.sin(a)*r],[o[0],0,o[1]],C,s=>hsh(s+40),k*.6);}}}}}
 }

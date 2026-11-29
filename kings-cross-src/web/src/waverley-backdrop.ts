@@ -192,12 +192,16 @@ export function buildWaverleyBackdrop(ground:Pick<Terrain,'heightAt'|'extent'|'d
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
  g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));g.setAttribute('air',new THREE.Float32BufferAttribute(air,4));
  const material=new THREE.MeshLambertMaterial({color:0xffffff,vertexColors:true});material.name='waverley-backdrop';
+ // the sky's horizon colour (scene.background, the dome's horizon as atmosphere.ts paints it; the fog colour where there is none)
+ const horizonSky={value:new THREE.Color()};
  material.onBeforeCompile=sh=>{
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 air;\nvarying vec2 vAir;\nvarying vec3 vCragW;')
    .replace('#include <begin_vertex>','#include <begin_vertex>\n// the far hills sink as the camera climbs out of the haze (FAR_SINK)\ntransformed.y = mix( transformed.y, -1.0, air.w * smoothstep( '+FAR_SINK[0].toFixed(1)+', '+FAR_SINK[1].toFixed(1)+', cameraPosition.y ) );')
    .replace('#include <fog_vertex>','#include <fog_vertex>\n#ifdef USE_FOG\n vFogDepth *= air.x;\n#endif\nvAir = air.yz;\nvCragW = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
   const C=CRAG_FACE,f=(v:number)=>v.toFixed(3);
+  sh.uniforms.horizonSky=horizonSky;
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
+uniform vec3 horizonSky;
 varying vec2 vAir;
 varying vec3 vCragW;
 float cragHash( vec3 p ) { p = fract( p * 0.3183099 + 0.1 ); p *= 17.0; return fract( p.x * p.y * p.z * ( p.x + p.y + p.z ) ); }
@@ -222,10 +226,15 @@ float cragNoise( vec3 x ) { vec3 i = floor( x ), f = fract( x ); f = f * f * ( 3
  float airShaded = airCap < 1.0 ? 1.0 : 0.0;
  // at night (airNight under 1) a capped part veils fully to its dark target: a silhouette, never lit above the sky
  float airAmount = mix( min( airFog, airCap ), 1.0, airShaded * ( 1.0 - airNight ) / ${(1-NIGHT_AIR.dark).toFixed(3)} );
- gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor * mix( 1.0, vAir.y * airNight, airShaded ), airAmount );
+ // W11 C6 pass 2: by day the plain's horizon share (its shade over LAND_AIR's, HORIZON_AIR) veils toward the sky's own horizon colour
+ // (the scene background, which the atmosphere paints as the dome's horizon), not the bluer fog colour: no hue line at the edge
+ float airHorizon = clamp( ( vAir.y - ${LAND_AIR.shade.toFixed(3)} ) / ${(HORIZON_AIR.shade-LAND_AIR.shade).toFixed(3)}, 0.0, 1.0 ) * ( airNight - ${NIGHT_AIR.dark.toFixed(3)} ) / ${(1-NIGHT_AIR.dark).toFixed(3)};
+ vec3 airSkyTint = mix( vec3( 1.0 ), horizonSky / max( fogColor, vec3( 1e-4 ) ), airHorizon );
+ gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor * mix( 1.0, vAir.y * airNight, airShaded ) * airSkyTint, airAmount );
 #endif`);};
  material.customProgramCacheKey=()=>'waverley-backdrop-air';
  const mesh=new THREE.Mesh(g,material);mesh.name='waverley-backdrop-ground';mesh.frustumCulled=false;
+ mesh.onBeforeRender=(_r,scene)=>{const b=scene.background,f=scene.fog;if(b instanceof THREE.Color)horizonSky.value.copy(b);else if(f)horizonSky.value.copy(f.color);};
  const group=new THREE.Group();group.name='waverley-backdrop';group.add(mesh);
  const groundAt=(x:number,z:number)=>{if(inMain(x,z))return ground.heightAt(x,z);if(inside(pe,x,z))return park.heightAt(x,z);
   const far=farHillHeight(x,z,datum);return far>GROUND_Y?far:GROUND_Y;};
