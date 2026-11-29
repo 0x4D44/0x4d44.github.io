@@ -22,7 +22,9 @@ import {bridgeFrame} from './waverley-frontage-bridges.ts';
 import {obox,unit} from './waverley-frontage-mesh.ts';
 
 export const WAVERLEY_STEPS={rise:.17,going:.3,flight:12,landing:1.8,clearance:4.5,stairs:[[.03,.31],[.69,.97]] as const,escalator:[.33,.67] as const,tree:.22,barrel:.7} as const;
-export const STEPS_COLOURS={stone:0x8c8a86,nosing:0xd9b21a,escalator:0x3b3d40,steel:0xb9bec2,/** wave 6: the escalator handrail a dark grey rubber with a sheen, round (the scorer: the near rail read as a black band; R-wv1-d2's
+export const STEPS_COLOURS={stone:0x8c8a86,nosing:0xd9b21a,/** wave 9 (frontage baseline 06b3b692, F5 item 2: "the escalator pair (x 550-650, y 450-800) is hard to read"): the units' body and
+  *  decking strips a brushed stainless, not a dark grey (0x3b3d40 rendered 83,86,90 under the middle rail, MEASURED, one slab with
+  *  the rail), so each unit reads as a silver run with its black rails, as R-wv1-d2's. ASSUMED tone. */escalator:0x8f959a,steel:0xb9bec2,/** wave 6: the escalator handrail a dark grey rubber with a sheen, round (the scorer: the near rail read as a black band; R-wv1-d2's
   *  rails read dark grey; ASSUMED tone) */handrail:0x4b4f53,tree:0xdfe2e2,mullion:0xc9cdcf,
  /** the mall's side (R-wv1-d2): warm timber panels of varying tone with dark vertical joints, a grey coping, a pale glazed band (a dark
   *  one read as a black stripe the photo does not show); tones ASSUMED */
@@ -55,7 +57,9 @@ export const STEPS_COLOURS={stone:0x8c8a86,nosing:0xd9b21a,escalator:0x3b3d40,st
   *  fan canopy's fascia and piers at the head's front, fanCanopy) */
  headTimber:[0xa8937c,0x9c8873,0xb09b83,0xa18c76] as const,headJoint:0x4a3a2e,
  /** wave 6 (R-wv2-b3): the head canopy's fanned glass ribs and point fixings (stainless) and its wavy stone fascia (ASSUMED tones) */
- fin:0xb4babd,fixing:0xd6dadc,/** wave 7 pass 2: grey stone, not buff */fanFascia:0xa9a69f,headSteel:0x5d6469,
+ fin:0xb4babd,fixing:0xd6dadc,/** wave 7 pass 2: grey stone, not buff */fanFascia:0xa9a69f,/** wave 9 (frontage baseline 06b3b692, F5 item 2: the steps roof steel near-black, median 92,99,103 at x 230-800, y 0-130 of
+  *  wv-waverley-steps, MEASURED; R-wv1-d2 shows it pale grey): the bays behind the fan a pale grey, still a step under the mullions'
+  *  near-white (`mullion`) so the fan's glass keeps a frame to read against from the east end. ASSUMED tone. */headSteel:0xa2a8ac,
  /** wave 7 (R-wv2-b3): the fan's blades, pale aqua glass in two tones, their thick edges green, and the portal's grey stone (ASSUMED) */
  fanGlass:[0xc9efe7,0xa8ddd2] as const,fanEdge:0x4f9486,portalStone:0x8f8c86,portalTones:[0x96938c] as const,portalBand:0x2e3236,lightBox:0xeeebe2,/** wave 7 pass 2 (R-wv1-d2): the far end's green-tinted glazed screen (ASSUMED tones) */endScreen:[0x86ab9c,0x9fc2b4] as const,
  /** wave 6 (R-wv1-d2, F6): the hotel's face down the steps under the canopy, pale buff rusticated ashlar with deep channelled joints,

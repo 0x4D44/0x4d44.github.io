@@ -123,7 +123,15 @@ export const WAVERLEY_GLOBE={ball:.17,equator:.19,neck:.06,foot:.12,gallery:0x8a
   *  `capDrop` 0.07 m, its rim just proud of the glass there, and taller over the top (`capRise` 0.08). */
  proxy:1.03,capSides:6,capTop:.045,capRise:.08,capRim:.138,capDrop:.07,cap:0x34383b,
  /** The night glow's share at the globe's top (the cap's shadow), against 1 below the shoulder. ASSUMED. */
- nightTop:.5} as const;
+ nightTop:.5,
+ /** Wave 9 (station baseline 06b3b692, S4 item 1: "bare opal spheres; b, b2 and b3 show capped, bell-shaped pendants on drop rods"): the
+  *  traced sphere is now the fitting's pale metal dome shade, kept only above `shadeCut` m (from the centre; just under the equator) and
+  *  seen inside and out, with the lamp a smaller opal bowl `bowl` m round a centre `bowlDrop` m under the shade's, hanging out of its open
+  *  mouth. The bowl lies wholly inside the shade's sphere (bowlDrop + bowl < ball), so every ray that meets it meets the shade's sphere and
+  *  the same 12-triangle box serves. The shade is `shade` grey outside, `reflector` white inside; only the bowl glows full, the reflector
+  *  by `innerGlow` of it (lit by the lamp it hangs over), the shade's outside by day only (`shadeDay` of the bowl's day light, R-wv1-b's
+  *  pale shades under the white roof). Light positions and pools unchanged. Sizes and shades ASSUMED from R-wv1-b, b2, b3. */
+ shadeCut:-.02,bowl:.09,bowlDrop:.07,shade:0xb4b9bc,reflector:0xeeebe2,innerGlow:.45,shadeDay:.55} as const;
 export interface WaverleyCluster {x:number;z:number;rotY:number;ref:string;heads:Pt[]}
 export interface WaverleyFurniturePlan {
  /** One cluster a span (the span's lamp), its pendants along the platform. */
@@ -631,29 +639,53 @@ export function globeMaterial():THREE.MeshLambertMaterial{
   // wave 7: the sphere traced in its box (WAVERLEY_GLOBE.proxy): the centre (uv = its x, z; y the globes' one height) to view space per
   // vertex, then per pixel the eye ray against the sphere: a miss is discarded, a hit takes the sphere's normal and depth. The shoulder's
   // grey and the night glow's fall-off up it from the normal's height.
-  const G=WAVERLEY_GLOBE,cy=(WAVERLEY_LEVELS.platform+WAVERLEY_FURNITURE.globeBottom+G.equator).toFixed(4),shoulder=rgb(G.shoulder).map((v,i)=>(v/opal[i]).toFixed(4)).join(', ');
+  const G=WAVERLEY_GLOBE,cy=(WAVERLEY_LEVELS.platform+WAVERLEY_FURNITURE.globeBottom+G.equator).toFixed(4),shoulder=rgb(G.shoulder).map((v,i)=>(v/opal[i]).toFixed(4)).join(', '),
+   tint=(c:number)=>rgb(c).map((v,i)=>(v/opal[i]).toFixed(4)).join(', ');
   shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vGlobeC;')
    .replace('#include <project_vertex>',`#include <project_vertex>\nvGlobeC = ( modelViewMatrix * vec4( uv.x, ${cy}, uv.y, 1.0 ) ).xyz;`);
   shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nuniform float uGlobeNight;\nuniform mat4 projectionMatrix;\nvarying vec3 vGlobeC;')
    .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
 // waverley-globe-trace-begin
 vec3 globeRd = normalize( - vViewPosition );
-float globeB = dot( globeRd, vGlobeC ), globeH = globeB * globeB - dot( vGlobeC, vGlobeC ) + ${(G.ball*G.ball).toFixed(5)};
+float globeB = dot( globeRd, vGlobeC );
+float globeH = globeB * globeB - dot( vGlobeC, vGlobeC ) + ${(G.ball*G.ball).toFixed(5)};
 if ( globeH < 0.0 ) discard;
 vec3 globeHit = globeRd * ( globeB - sqrt( globeH ) );
 normal = normalize( globeHit - vGlobeC );
+// wave 9: the sphere is the dome shade above shadeCut; under it the eye ray looks into the open mouth: the opal bowl if it meets it,
+// else the shade's inside (its far hit) if that is above the cut, else nothing
+vec3 globeUp = normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz );
+vec3 globeTint = vec3( ${tint(G.shade)} );
+float globeGlow = 0.0;
+float globeDayShare = ${G.shadeDay.toFixed(2)};
+if ( dot( globeHit - vGlobeC, globeUp ) < ${G.shadeCut.toFixed(3)} ) {
+ vec3 bowlC = vGlobeC - globeUp * ${G.bowlDrop.toFixed(3)};
+ float bowlB = dot( globeRd, bowlC );
+ float bowlH = bowlB * bowlB - dot( bowlC, bowlC ) + ${(G.bowl*G.bowl).toFixed(5)};
+ if ( bowlH >= 0.0 ) {
+  globeHit = globeRd * ( bowlB - sqrt( bowlH ) ); normal = normalize( globeHit - bowlC );
+  globeTint = vec3( 1.0 ); globeGlow = 1.0; globeDayShare = 1.0;
+ } else {
+  globeHit = globeRd * ( globeB + sqrt( globeH ) );
+  if ( dot( globeHit - vGlobeC, globeUp ) < ${G.shadeCut.toFixed(3)} ) discard;
+  normal = normalize( vGlobeC - globeHit );
+  globeTint = vec3( ${tint(G.reflector)} ); globeGlow = ${G.innerGlow.toFixed(2)}; globeDayShare = ${G.innerGlow.toFixed(2)};
+ }
+}
 vec4 globeClip = projectionMatrix * vec4( globeHit, 1.0 );
 gl_FragDepth = 0.5 * globeClip.z / globeClip.w + 0.5;
-float globeShoulder = smoothstep( 0.25, 0.9, dot( normal, normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz ) ) );
-diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( ${shoulder} ), globeShoulder );
+float globeShoulder = smoothstep( 0.25, 0.9, dot( normal, globeUp ) );
+diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( ${shoulder} ), globeShoulder ) * globeTint;
 // waverley-globe-trace-end`)
-   .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>\nvec3 bowlGrade = vColor.rgb / vec3(${opal.map(v=>v.toFixed(4)).join(', ')}) * mix( 1.0, ${G.nightTop.toFixed(2)}, globeShoulder );
+   .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>\nvec3 globeGrade = vColor.rgb / vec3(${opal.map(v=>v.toFixed(4)).join(', ')}) * mix( 1.0, ${G.nightTop.toFixed(2)}, globeShoulder );
+// wave 9: only the lamp's bowl glows full, the shade's inside by innerGlow, its outside not at all
+vec3 bowlGrade = globeGrade * globeGlow;
 // wave 6: a lit globe is brightest where its glass faces the eye and falls off to its limb (WAVERLEY_BOWL_GRADE.limb), so it reads round
 float globeFacing = clamp( dot( normalize( normal ), normalize( vViewPosition ) ), 0.0, 1.0 );
 // pass 3 (w6 fit-out p1 score: flat cream polygons, a clipped rim): a steeper fall-off (the facing squared) and the glow capped at WAVERLEY_BOWL_GRADE.cap
 totalEmissiveRadiance += min( uGlobeNight * ${WAVERLEY_BOWL_GRADE.night.toFixed(2)} * mix( ${WAVERLEY_BOWL_GRADE.limb.toFixed(2)}, 1.0, globeFacing * globeFacing ) * bowlGrade * vec3(${r.toFixed(3)}, ${g.toFixed(3)}, ${b.toFixed(3)}), vec3(${WAVERLEY_BOWL_GRADE.cap.toFixed(2)}) );
 // wave 4: opal glass by day, lit through by the skylight (the first capture's bowls, their undersides away from the sky, read brown)
-totalEmissiveRadiance += (1.0 - uGlobeNight) * bowlGrade * vec3(${WAVERLEY_GLOBE_DAY.map(v=>v.toFixed(3)).join(', ')});`);
+totalEmissiveRadiance += (1.0 - uGlobeNight) * globeGrade * globeDayShare * globeTint * vec3(${WAVERLEY_GLOBE_DAY.map(v=>v.toFixed(3)).join(', ')});`);
  };
  m.customProgramCacheKey=()=>'waverley-pendant-globes';
  return m;

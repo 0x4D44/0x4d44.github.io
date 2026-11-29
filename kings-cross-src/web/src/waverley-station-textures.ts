@@ -55,6 +55,9 @@ export const WAVERLEY_W7_GLAZING={pane:.95,bar:1.108,lattice:1.08,barWidth:.05,t
  *  `spring` m above the wall's foot level (world y; the ground is -0.2), round heads, an arch ring `ring` m wide, and the strip between
  *  them carried to `top`; the stone (sRGB, before light) a shade paler than wave 6's 176,168,152. ASSUMED, read off R-wv1-b2. */
 export const WAVERLEY_W7_ARCADE={span:2.2,sill:.6,spring:5.2,ring:.28,top:7.2,stone:[214,202,178] as const,ringTone:'#d3c9b2',recessShade:[70,58,44,.32] as const} as const;
+/** Wave 9, S1: the gable infills' plain face (texture `gableCladding`): `foot` and `head` of its upward gradient, `seam` the one faint seam
+ *  line's alpha every 0.3 m. ASSUMED, R-wv1-a2 (opaque white gables over the buff wall). */
+export const WAVERLEY_GABLE_FACE={foot:'#d9d8d2',head:'#e9e8e3',seam:.06} as const;
 /** Wave 8, S1 item 4 (the gable-edge arcade, R-wv1-a2: a long run of small moulded bays): a pilaster `pilaster` m wide between bays, a
  *  sill course at `sill` m, the springing course and the sill course `course` m deep, the archivolt's outer ring `ring` m out from the
  *  opening and `ringWidth` m wide (the inner ring 0.45 / 0.6 of that), a keystone `key` [w, h] m, and dentils every `dentil` m in the
@@ -211,9 +214,12 @@ const PAINT:Record<StationTextureName,(g:Ctx,w:number,h:number)=>void>={
   // stone-grey over the buff wall). Pass 3 (w7 roof p2 score: the gables read translucent tan with stripes; a2's are opaque, pale stone or
   // white-grey): a pale stone-grey, the seams' lit edge and shadow faint, so the face reads solid with a fine rib. Only the outline's edges
   // along the ruled gable edge take it (fix, defect 2). ASSUMED tones.
-  const grad=g.createLinearGradient(0,h,0,0);grad.addColorStop(0,'#c4bfb4');grad.addColorStop(1,'#d8d4ca');g.fillStyle=grad;g.fillRect(0,0,w,h);
+  // Wave 9 (station baseline 06b3b692, S1 item 2: "the gable triangles ... show the roof lines behind them"; a2's are opaque white): the
+  // stripes were the lines read through, so the face is plain (WAVERLEY_GABLE_FACE: a near-white, a faint seam only) and paler and cooler
+  // than the warm grey (median sRGB 201,196,184 MEASURED at x 560-590, y 500-535 of the 06b3b692 capture). ASSUMED tones, R-wv1-a2.
+  const F=WAVERLEY_GABLE_FACE,grad=g.createLinearGradient(0,h,0,0);grad.addColorStop(0,F.foot);grad.addColorStop(1,F.head);g.fillStyle=grad;g.fillRect(0,0,w,h);
   const n=8,sw=w/n;
-  for(let i=0;i<n;i++){const x=i*sw;g.fillStyle='rgba(255,252,245,0.12)';g.fillRect(x,0,2,h);g.fillStyle='rgba(60,62,64,0.2)';g.fillRect(x+2,0,2,h);g.fillStyle='rgba(60,62,64,0.05)';g.fillRect(x+sw*.55,0,sw*.45,h);}
+  for(let i=0;i<n;i++){const x=i*sw;g.fillStyle=`rgba(60,62,64,${F.seam})`;g.fillRect(x+2,0,2,h);}
  },
  glazing(g,w,h){
   // Wave 6 (S2, two scorers running: "the mesh is much sparser than b3's"): the cassette glazing seen from below (R-wv1-b, b3: a close

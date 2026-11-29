@@ -1,0 +1,77 @@
+// Wave 9 named flaws (station and frontage baselines 06b3b692): the platform pendants as capped dome shades over an opal bowl (S4), the
+// gable infills plain and without dark ribs (S1), the purlins carried to the gable screens (S2), and the steps' pale roof steel and
+// stainless escalator bodies (F5).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {unpackWaverleyScene} from '../../core/waverley-data.ts';
+import type {Pt} from '../../core/geo.ts';
+import {WAVERLEY_ROOF_CUTOUTS,WAVERLEY_STATION_ROOF_ID,waverleyStationRoof} from '../src/waverley-station.ts';
+import {gableEdgePath,ridgeRoofBatches,roofHeight,WAVERLEY_ROOF_PURLINS,WAVERLEY_ROOF_RAILS,WAVERLEY_STATION_ROOF_LOOK} from '../src/waverley-roof.ts';
+import {globeMaterial,WAVERLEY_FURNITURE_PAINT,WAVERLEY_GLOBE} from '../src/waverley-furniture.ts';
+import {WAVERLEY_GABLE_FACE} from '../src/waverley-station-textures.ts';
+import {STEPS_COLOURS} from '../src/waverley-frontage-steps.ts';
+import {Glsl,Mat} from './glsl.ts';
+
+const json=(name:string)=>JSON.parse(readFileSync(new URL(`../src/data/${name}`,import.meta.url),'utf8')),data=unpackWaverleyScene(json('waverley-scene.json'));
+const raw=data.roofs.find(r=>r.id===WAVERLEY_STATION_ROOF_ID)!,roof=waverleyStationRoof(raw)!;
+const luma=(h:number)=>{const r=(h>>16&255)/255,g=(h>>8&255)/255,b=(h&255)/255;return .2126*r+.7152*g+.0722*b;};
+
+test('W9 S4: each pendant is a dome shade over an opal bowl: the bowl hangs inside the shade\'s sphere, out of its open mouth',()=>{
+ const G=WAVERLEY_GLOBE;
+ assert.ok(G.bowlDrop+G.bowl<G.ball,'the bowl lies inside the shade\'s sphere, so the one box and the shade\'s discard serve it');
+ assert.ok(G.bowlDrop+G.bowl>-G.shadeCut+.1,'the bowl hangs at least 0.1 m out of the mouth');
+ assert.ok(G.shadeCut<=0&&G.shadeCut>-.05,'the shade a little over a hemisphere');
+ assert.ok(luma(G.shade)<luma(WAVERLEY_FURNITURE_PAINT.globe)-.1&&luma(G.shade)>.4,'a pale metal shade, darker than the opal');
+ assert.ok(luma(G.cap)<.25,'the dark cap on its crown');
+});
+
+test('W9 S4: the traced pendant: a ray at the side meets the dark-glowing shade, one from below the lit bowl, one past it the reflector',()=>{
+ const m=globeMaterial(),sh={uniforms:{} as Record<string,unknown>,fragmentShader:'#include <common>\n#include <normal_fragment_maps>\n#include <emissivemap_fragment>',vertexShader:'#include <common>\n#include <project_vertex>'};
+ try{
+  m.onBeforeCompile(sh as never,undefined as never);
+  const block=sh.fragmentShader.split('// waverley-globe-trace-begin')[1]!.split('// waverley-globe-trace-end')[0]!.replace(/discard;/g,'{ globeMissed = 1.0; }');
+  const code=new Glsl('').snippet('float globeMissed = 0.0;\n'+block+'\nglobeOut = vec4( globeGlow, globeMissed, globeTint.r, 0.0 );');
+  const I=new Mat(4,[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]);
+  // the eye at the origin of view space (y up), the pendant centred at c; the fragment at p on the ray
+  const run=(c:number[],p:number[])=>{const vars:Record<string,unknown>={vViewPosition:p.map(v=>-v),vGlobeC:c,normal:[0,0,1],viewMatrix:I,projectionMatrix:I,gl_FragDepth:0,diffuseColor:[1,1,1,1],globeOut:[0,0,0,0]};
+   code({vars:vars as never});return vars.globeOut as number[];};
+  const G=WAVERLEY_GLOBE,opal=WAVERLEY_FURNITURE_PAINT.globe;
+  const side=run([0,0,-5],[0,.1,-5]);assert.equal(side[1],0,'a hit');assert.equal(side[0],0,'the shade\'s outside does not glow');
+  assert.ok(side[2]>.3&&side[2]<.85,`tinted to the shade's grey (${side[2]} of the opal)`);void opal;
+  const below=run([0,3,-3],[0,3-G.bowlDrop,-3]);assert.equal(below[1],0);assert.equal(below[0],1,'the bowl glows full');
+  const past=run([0,3,-.5],[.14,3,-.5]);assert.equal(past[1],0,'the inside of the shade, seen through its mouth');
+  assert.ok(Math.abs(past[0]-G.innerGlow)<1e-9,'the reflector glows by innerGlow');
+ }finally{m.dispose();}
+});
+
+test('W9 S1: no dark ribs on the gable infills along the ruled gable edge; ribs stay on the other gable ends',()=>{
+ const {rails}=ridgeRoofBatches(roof.outer,raw.holes,undefined,undefined,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_STATION_ROOF_LOOK),R=WAVERLEY_ROOF_RAILS;
+ const path=gableEdgePath(roof.outer);assert.ok(path.length>=5,'the gable edge found');
+ const sd=(p:Pt,a:Pt,b:Pt)=>{const dx=b[0]-a[0],dz=b[1]-a[1],L=dx*dx+dz*dz,t=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dz)/L));return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dz);};
+ const toEdge=(p:Pt)=>Math.min(...path.slice(1).map((q,k)=>sd(p,path[k]!,q)));
+ let onGable=0,elsewhere=0;
+ for(let i=0;i<rails.positions.length;i+=3){const y=rails.positions[i+1]!;if(Math.abs(y-R.ribBottom)>1e-6)continue;
+  const p:Pt=[rails.positions[i]!,rails.positions[i+2]!];if(toEdge(p)<R.ribOut+.01)onGable++;else elsewhere++;}
+ assert.equal(onGable,0,'no rib foot on the gable edge');assert.ok(elsewhere>100,`${elsewhere} rib corners elsewhere`);
+ // the infills' face: pale and plain (near-white, the seam faint)
+ for(const h of [WAVERLEY_GABLE_FACE.foot,WAVERLEY_GABLE_FACE.head])assert.ok(luma(parseInt(h.slice(1),16))>.65,`${h} near-white`);
+ assert.ok(WAVERLEY_GABLE_FACE.seam<=.08);
+});
+
+test('W9 S2: under-glass purlins run into the gable screens on the ruled gable edge, not a metre short of them',()=>{
+ const {ribs}=ridgeRoofBatches(roof.outer,raw.holes,undefined,undefined,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_STATION_ROOF_LOOK),U=WAVERLEY_ROOF_PURLINS;
+ const path=gableEdgePath(roof.outer),sd=(p:Pt,a:Pt,b:Pt)=>{const dx=b[0]-a[0],dz=b[1]-a[1],L=dx*dx+dz*dz,t=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dz)/L));return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dz);};
+ const toEdge=(p:Pt)=>Math.min(...path.slice(1).map((q,k)=>sd(p,path[k]!,q)));
+ // the purlins' bottom corners (under the glazing by gap + depth) within 0.3 m of the gable edge
+ let close=0;
+ for(let i=0;i<ribs.positions.length;i+=3){const x=ribs.positions[i]!,y=ribs.positions[i+1]!,z=ribs.positions[i+2]!;
+  if(Math.abs(roofHeight(x)-U.gap-U.depth-y)>.04)continue; // a corner's x is off the box's centre, the slope ~0.8
+  const d=toEdge([x,z]);assert.ok(d>=U.gableEnd*.2,'kept off the outline itself');if(d<.3)close++;}
+ assert.ok(close>=100,`${close} purlin ends at the gable screens`);
+});
+
+test('W9 F5: the steps\' roof steel pale grey, under the mullions; the escalator bodies stainless, not dark',()=>{
+ assert.ok(luma(STEPS_COLOURS.headSteel)>.35&&luma(STEPS_COLOURS.headSteel)<luma(STEPS_COLOURS.mullion),'pale, still a step under the mullions');
+ assert.ok(luma(STEPS_COLOURS.escalator)>.25&&luma(STEPS_COLOURS.escalator)>1.6*luma(STEPS_COLOURS.handrail),'stainless, the black rails reading against it');
+});

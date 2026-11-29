@@ -55,7 +55,9 @@ export const WAVERLEY_ROOF_STRIP_LIFT=.03;
  *  white steel mesh): `perSlope` - 1 purlins up each slope, evenly between gutter and ridge, w x h (m), their tops `gap` under the glazing
  *  (enough that the uphill corner of a level purlin stays under the slope); purlins and rails stop `edge` short of any edge. Thin, as
  *  R-wv1-b3's light secondary members are: at 0.1 x 0.2 m they read as heavy pale bars from wv-waverley-bridge-east (round 2). ASSUMED sizes and count, read off R-wv1-b3; no published figure. */
-export const WAVERLEY_ROOF_PURLINS={perSlope:4,width:.06,depth:.12,gap:.05,edge:.6} as const;
+export const WAVERLEY_ROOF_PURLINS={perSlope:4,width:.06,depth:.12,gap:.05,edge:.6,
+ /** Wave 9: how far short of the ruled gable edge a purlin ending there stops (inside the gable screen, its corner kept off the outline). */
+ gableEnd:.05} as const;
 /** On top of the roof (R-wv1-a: rails and gantries in the furrows): a handrail each side of every gutter walkway, `inset` in from the band's
  *  edge, `height` over the gutter, posts at most `post` m apart; and the ribbed cladding of the gable ends (R-wv1-a): vertical ribs every
  *  `rib` m along the gable edges, `ribWidth` wide and standing `ribOut` proud of the outline, from `ribBottom` (the fascia's foot) up to the
@@ -111,6 +113,8 @@ export const WAVERLEY_ROOF_PLANT={size:[1.5,1.9,2.8],boxes:[[36,10],[60,-46],[20
 export function roofHeight(x:number,profile:RidgeRoofProfile=WAVERLEY_ROOF_PROFILE):number{
  const half=profile.pitch/2,t=((x-profile.phase)%profile.pitch+profile.pitch)%profile.pitch;return profile.gutter+profile.rise*(1-Math.abs(t-half)/half);
 }
+/** Plan distance from p to the segment a-b. */
+function segDistance(p:Pt,a:Pt,b:Pt):number{const dx=b[0]-a[0],dz=b[1]-a[1],L=dx*dx+dz*dz,t=L?Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dz)/L)):0;return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dz);}
 const clean=(ring:readonly Pt[]):Pt[]=>ring.length>1&&ring[0][0]===ring.at(-1)![0]&&ring[0][1]===ring.at(-1)![1]?ring.slice(0,-1):[...ring];
 function clip(ring:Pt[],x:number,greater:boolean):Pt[]{
  const result:Pt[]=[];
@@ -233,9 +237,19 @@ export function ridgeRoofBatches(outer:readonly Pt[],holes:readonly (readonly Pt
    runs=next;}
   return runs.map(([z0,z1]):[number,number]=>[z0+U.edge-.3,z1-U.edge+.3]).filter(([z0,z1])=>z1>z0);
  };
+ // Wave 9 (station baseline 06b3b692, S2 item 3: in wv-roof-underside, x 700-820, y 215-300, the purlins "end in mid-air" about a metre
+ // short of the clad gables over the arcade wall): a purlin end that falls on the ruled gable edge (gableEdgePath; its screens close the
+ // roof there, so nothing shows past the glazing) runs on to `U.gableEnd` m short of the outline, into the gable's screen (R-wv1-b2: the
+ // steel carried to the wall head). Other edges keep the `edge` clearance.
+ const gablePath=gableEdgePath(outer),onGableEdge=(p:Pt):boolean=>gablePath.slice(1).some((q,k)=>segDistance(p,gablePath[k],q)<.05);
  for(let k=Math.ceil((lo-profile.phase)/step);profile.phase+k*step<hi;k++){
   const x=profile.phase+k*step,fold=k%U.perSlope===0,[w,h,gap]=fold?[WAVERLEY_FOLD_RAFTER[0],WAVERLEY_FOLD_RAFTER[1],0]:[U.width,U.depth,U.gap];
-  for(const [z0,z1]of fold?footprintRuns(outer,blocked,x):insetRuns(x))if(z1-z0>.8)ribs.box([x,height(x)-gap-h/2,(z0+z1)/2],[w,h,z1-z0-.6],{skip:['+y','+z','-z']}); // top under the glass and ends never seen
+  const full=fold?[]:footprintRuns(outer,blocked,x);
+  for(const [z0,z1]of fold?footprintRuns(outer,blocked,x):insetRuns(x))if(z1-z0>.8){
+   let za=z0+.3,zb=z1-.3;
+   for(const [f0,f1]of full)if(f0<=z0+1e-9&&f1>=z1-1e-9){if(onGableEdge([x,f0]))za=f0+U.gableEnd;if(onGableEdge([x,f1]))zb=f1-U.gableEnd;}
+   ribs.box([x,height(x)-gap-h/2,(za+zb)/2],[w,h,zb-za],{skip:['+y','+z','-z']}); // top under the glass and ends never seen
+  }
  }
  // The furrow walkways' handrails: a rail and its posts each side of every gutter, 0.3 m clear of the footprint's, a hole's or a bridge's edge.
  for(let k=Math.ceil((lo-profile.phase)/profile.pitch);profile.phase+k*profile.pitch<hi;k++)for(const side of [-1,1]){
@@ -261,9 +275,13 @@ export function ridgeRoofBatches(outer:readonly Pt[],holes:readonly (readonly Pt
   }
  }
  // The gable ends' ribbed cladding: vertical ribs just outside each outline edge, none where a bridge passes over the edge.
- const ring=rings[0];
+ // Wave 9 (station baseline 06b3b692, S1 item 2: the gable infills on the arcade wall read see-through, "the roof lines behind them"):
+ // the dark ribs were those lines, so the edges along the ruled gable edge (gableEdgePath) carry none; a2's gables there are plain white.
+ const ring=rings[0],gable=gableEdgePath(outer),same=(p:Pt,q:Pt)=>p[0]===q[0]&&p[1]===q[1],
+  gableEdge=(a:Pt,b:Pt)=>gable.slice(1).some((q,k)=>(same(q,a)&&same(gable[k],b))||(same(q,b)&&same(gable[k],a)));
  for(let i=0;i<ring.length;i++){
   const a=ring[i],b=ring[(i+1)%ring.length],len=Math.hypot(b[0]-a[0],b[1]-a[1]);if(len<R.rib)continue;
+  if(gableEdge(a,b))continue;
   const d:Pt=[(b[0]-a[0])/len,(b[1]-a[1])/len],mid:Pt=[(a[0]+b[0])/2,(a[1]+b[1])/2];let nrm:Pt=[d[1],-d[0]];
   // Gable ends only: an edge that crosses the ridges (within 45 degrees of east-west). One running with them is a level eaves.
   if(Math.abs(d[0])<Math.SQRT1_2)continue;
