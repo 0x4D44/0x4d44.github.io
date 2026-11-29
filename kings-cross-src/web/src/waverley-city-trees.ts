@@ -101,7 +101,7 @@ export function crownShape(a:number,b:number,c:number,d:number,e?:number,needle=
 /** W12 C3: a conifer's crown is flagged by a mirrored instance (its x scale negative: a crown's clumps are symmetric enough that the
  *  mirror shows nothing else), and the crowns' program narrows it to a cone: from its widest at `from` (unit-sphere height) to `top` of
  *  its width at the tip, each clump shrinking with it to no less than `size` of its own. ASSUMED. */
-export const CONE={from:-.85,top:.03,size:.15} as const;
+export const CONE={from:-.85,top:.1,size:.4} as const; // pass 7 (own capture: at size .15 the tip clump floated free above a conifer in wv-scott-monument)
 /** Trunk radius (m) for a tree's height: a mature park tree is some 0.5-0.8 m across at 10-14 m (ASSUMED), so the trunk shows under the crown. */
 export const trunkRadius=(height:number)=>.12+height*.026;
 /** W4 C3 (every crown read as a smooth faceted ball, R-wv3-a and -b show leaf masses with ragged edges and sky between the clumps):
