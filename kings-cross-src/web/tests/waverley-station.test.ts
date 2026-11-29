@@ -152,8 +152,9 @@ test('W1 station: every part is counted, and dispose frees the owned materials',
  // allocated by wave (W3: 290,000; W4: 340,000).
  assert.ok(s.stats.triangles<340000,`${s.stats.triangles} triangles`);
  // Re-pinned in wave 6 (deliberately, +2): the instanced capitals and the textured roof cladding are a draw each (was 6+24; the scene's
- // 150-draw cap in waverley-scene.test.ts is unchanged).
- assert.ok(s.stats.drawCalls<=6+26,`${s.stats.drawCalls} draws`);
+ // 150-draw cap in waverley-scene.test.ts is unchanged). Re-pinned again in wave 6 (deliberately, +1 each): the fit-out's cable trays (landed
+ // at the old ceiling's limit) and the booking hall eye's own brighter glass (scorer W6 hall p1: the eye no brighter than the dome).
+ assert.ok(s.stats.drawCalls<=6+27,`${s.stats.drawCalls} draws`);
  const m=(s.roof.getObjectByName('waverley-roof-ironwork') as THREE.Mesh).material as THREE.Material;let freed=0;m.addEventListener('dispose',()=>freed++);
  s.dispose();assert.equal(freed,1);
 });
