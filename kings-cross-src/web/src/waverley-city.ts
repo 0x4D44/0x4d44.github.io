@@ -15,7 +15,7 @@ import type {RoofVariety} from './waverley-city-roofs.ts';
 import {buildWaverleyCityGround,Footprints,LANDUSE,slopeOf,CITY_HAZE_GLSL,ROCK_TONES} from './waverley-city-ground.ts';
 export {CITY_HAZE,cityHazeGrade} from './waverley-city-ground.ts';
 import {Streets,shopBand,shopTexture} from './waverley-city-shops.ts';
-import {CRAG_JOINTS,caltonCrag,nelsonMonument,nationalColumns,castleWalls,obelisk,stGilesCrown,governorsHouse,stoneShell,stonePyramid,crocketedPinnacle,scottArches,scottStatue,MONUMENT_OMIT_IDS,GOVERNORS_HOUSE,CASTLE_CRAG,NATIONAL_FORM,cragJointTexture,cragMapScale} from './waverley-city-monuments.ts';
+import {CRAG_JOINTS,caltonCrag,nelsonMonument,nationalColumns,castleWalls,obelisk,stGilesCrown,governorsHouse,stoneShell,stonePyramid,crocketedPinnacle,scottArches,scottFaces,scottStatue,MONUMENT_OMIT_IDS,GOVERNORS_HOUSE,CASTLE_CRAG,NATIONAL_FORM,cragJointTexture,cragMapScale} from './waverley-city-monuments.ts';
 import {unpackWaverleyScene} from '../../core/waverley-data.ts';
 import {PARK_AIR} from './waverley-backdrop.ts';
 import {WAVERLEY_STEPS_ROOF_ID} from './waverley-station.ts';
@@ -491,6 +491,9 @@ export function buildWaverleyCityLandmarks(ground:Pick<Terrain,'rangeUnder'|'hei
  const near=(r:Pt[])=>{const c=centre(r);return towers.reduce((m,t)=>{const a=centre(t),b=centre(m);return Math.hypot(a[0]-c[0],a[1]-c[1])<Math.hypot(b[0]-c[0],b[1]-c[1])?t:m;});};
  const arches=scottArches(scott,[...piers.map((a,i)=>({a,b:piers[(i+1)%piers.length]})),...piers.map(a=>({a,b:near(a)}))],
   data.scott.parts.filter(p=>p.minHeight>0&&p.height===20&&p.id!==SCOTT_SPIRE).map(p=>({...p,ring:ringOf(p.ring)})),{ring:ringOf(spirePart.ring),minHeight:spirePart.minHeight},sb);
+ // W12 C2: attached shafts, crockets and niches on the piers, buttress towers and buttress bases (scottFaces)
+ scottFaces(scott,data.scott.parts.filter(p=>p.id!==SCOTT_SPIRE&&!p.minHeight&&areaOfRing(ringOf(p.ring))>4&&(p.roofShape==='flat'||(p.roofShape==='pyramidal'&&p.roofHeight>0)))
+  .map(p=>({ring:ringOf(p.ring),minHeight:p.minHeight,top:p.height-(p.roofShape==='pyramidal'?p.roofHeight:0),lining:piers.some(r=>r.length===p.ring.length&&centre(r)[0]===centre(ringOf(p.ring))[0])?spirePart.minHeight:undefined})),sb,centre(ringOf(spirePart.ring)));
  const P=SCOTT_PINNACLES;
  for(const p of data.scott.parts){const r=ringOf(p.ring),pitched=['pyramidal','cone'].includes(p.roofShape)&&p.roofHeight>0,wallTop=p.height-(pitched?p.roofHeight:0);
   if(arches.has(p.id))continue;

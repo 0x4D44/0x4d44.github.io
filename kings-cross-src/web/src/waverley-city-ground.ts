@@ -231,6 +231,15 @@ export function caltonClump(x:number,z:number):number|undefined{
  const C=CALTON_CLUMPS,[x0,x1,z0,z1]=C.box;if(x<x0||x>x1||z<z0||z>z1)return undefined;
  return C.mix*valueNoise(x,z,C.cells[0],61)+(1-C.mix)*valueNoise(x,z,C.cells[1],62);
 }
+/** W12 C4 (both city scorers, 90b121cd: Calton Hill's crest in wv-calton-hill-d2, x 0-230, y 280-340, "bright bare lawn" where R-wv3-d2
+ *  shows tree cover round the monuments; and the National Monument's colonnade showing over it, x 70-135, y 265-285, where the photo
+ *  shows none): the summit's south-west shoulder, `box` ([x0, x1, z0, z1], between the obelisk's sight line and the Nelson Monument),
+ *  is planted on a `step` m jittered lattice with `gaps` of the cells open, woodland trees `size` m tall, clear of the Nelson and National
+ *  Monuments by `monument` m (their top galleries and podium look out over 9-14 m crowns) and of the summit's mapped point by `peak` m. MEASURED (Node raycast from the
+ *  frozen d2 camera): the columns' tops stand 5.2-5.5 degrees over the eye and the DTM crest 4.5-5.0, so the bare crest left the top
+ *  0.5-0.9 degrees (about 4-7 m) of the colonnade in view; the photo's crest trees, a 9 m crown at 410 m standing about 6.4 degrees,
+ *  hide it, as in the photo (the camera sidecar). Behind the panorama eye (x 365), which looks south-west. ASSUMED positions and sizes. */
+export const CALTON_CREST={box:[405,525,-305,-248] as const,step:8,gaps:.1,size:[9,14] as const,peak:8,monument:8} as const;
 /** The trees that stand: mapped nodes and wood/scrub fill, each clear of every footprint and off the railway bed. */
 export function placeTrees(ground:Pick<Terrain,'heightAt'>,footprints:Footprints,LANDUSE:Landuse=WAVERLEY_LANDUSE,step:{wood:number;scrub:number}=FILL_STEP,woodland:Woodland={}):Tree[]{
  const out:Tree[]=[],{x0,z0,x1,z1}=LANDUSE.extent;
@@ -256,6 +265,12 @@ export function placeTrees(ground:Pick<Terrain,'heightAt'>,footprints:Footprints
   for(let gx=Math.ceil(ax/step)*step;gx<bx;gx+=step)for(let gz=Math.ceil(az/step)*step;gz<bz;gz+=step){if(hash(gx,gz,9)<gaps)continue;const x=gx+(hash(gx,gz,2)-.5)*step*.9,z=gz+(hash(gx,gz,3)-.5)*step*.9;if(pip(x,z,o)&&!holes.some(h=>pip(x,z,h)))put(x,z);}}};
  const steep=(x:number,z:number)=>slopeOf(ground,x,z)>=SCRUB_TREE_MIN_SLOPE_DEG;
  fill(LANDUSE.areas.wood,step.wood,.25,(x,z)=>take(x,z,'wood'));
+ // W12 C4: the trees round the Calton summit's monuments (CALTON_CREST)
+ if(LANDUSE===WAVERLEY_LANDUSE){const C=CALTON_CREST,[bx0,bx1,bz0,bz1]=C.box;
+  // clear of the monuments' outlines by `monument` m and of the summit's mapped point by `peak` m: R-wv3-d2 shows
+  // trees between the summit and the colonnade
+  const monuments={...LANDUSE,outlooks:LANDUSE.outlooks.filter(r=>r.length>1)},points={...LANDUSE,outlooks:LANDUSE.outlooks.filter(r=>r.length===1)};
+  fill([[[[bx0,bz0],[bx1,bz0],[bx1,bz1],[bx0,bz1]]]],C.step,C.gaps,(x,z)=>{if(outlookDistance(x,z,monuments)>C.monument&&outlookDistance(x,z,points)>C.peak)take(x,z,'wood',C.size);});}
  if(LANDUSE===WAVERLEY_LANDUSE){const bank=LANDUSE.areas.grass.filter(rs=>pip(...GARDEN_BANK.at,rs[0])),near=GARDEN_BANK.pathClear;
   const segs:[Pt,Pt][]=[];for(const rs of bank){let ax=Infinity,bx=-Infinity,az=Infinity,bz=-Infinity;for(const [x,z]of rs[0]){ax=Math.min(ax,x);bx=Math.max(bx,x);az=Math.min(az,z);bz=Math.max(bz,z);}
    for(const p of LANDUSE.paths)for(let i=0;i+1<p.line.length;i++){const a=p.line[i],b=p.line[i+1];if(Math.max(a[0],b[0])>=ax-near&&Math.min(a[0],b[0])<=bx+near&&Math.max(a[1],b[1])>=az-near&&Math.min(a[1],b[1])<=bz+near)segs.push([a,b]);}}

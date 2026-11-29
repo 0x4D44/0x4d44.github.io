@@ -9,6 +9,7 @@ import type {Terrain} from '../../core/terrain.ts';
 import {Batch} from './materials.ts';
 import type {V3} from './materials.ts';
 import {cap,centre} from './waverley-mesh.ts';
+import {rectangleOf} from './waverley-city-roofs.ts';
 
 /** OSM parts the Nelson Monument replaces: the 6th-stage tower (15-32 m), the 5-stage drum (3-26 m), the star-shaped base (0-3 m). */
 export const NELSON={tower:'way/465938528',drum:'way/465938538',base:'way/1518651668',height:32} as const;
@@ -697,18 +698,93 @@ export function scottArches(b:Batch,supports:{a:readonly Pt[];b:readonly Pt[]}[]
   const crown=over.length?Math.min(...over.map(p=>p.minHeight)):crossing.minHeight,spring=Math.min(crown-span*Math.sqrt(3)/2,...mine.map(p=>p.minHeight)),rise=crown-spring;
   for(const p of mine)used.add(p.id);
   // two-centred: each curve's centre on the springing line, R from the half-span and the rise
-  const R=(span*span/4+rise*rise)/span,tMax=Math.acos(Math.min(1,(R-span/2)/R)),N=7,curve:[number,number][]=[];
-  for(let i=0;i<=N;i++){const t=i/N*tMax;curve.push([s0+R-R*Math.cos(t),spring+R*Math.sin(t)]);}
-  for(let i=N-1;i>=0;i--){const t=i/N*tMax;curve.push([s1-R+R*Math.cos(t),spring+R*Math.sin(t)]);}
-  const P=(s:number,d:number,y:number):V3=>[ca[0]+u[0]*s+v[0]*d,base+y,ca[1]+u[1]*s+v[1]*d];
-  for(let i=1;i<curve.length;i++){const [sa,ya]=curve[i-1],[sb,yb]=curve[i],left=i<=N,cs=left?s0+R:s1-R;
-   for(const [d,f] of [[d0,-1],[d1,1]] as const)b.poly([P(sa,d,ya),P(sb,d,yb),P(sb,d,top),P(sa,d,top)],[[sa,ya],[sb,yb],[sb,top],[sa,top]],{facing:[v[0]*f,0,v[1]*f]});
-   const m=(sa+sb)/2,my=(ya+yb)/2,fc=[cs-m,spring-my],fl=Math.hypot(fc[0],fc[1])||1;
-   b.poly([P(sa,d0,ya),P(sb,d0,yb),P(sb,d1,yb),P(sa,d1,ya)],[[0,sa],[0,sb],[d1-d0,sb],[d1-d0,sa]],{facing:[u[0]*fc[0]/fl,fc[1]/fl,u[1]*fc[0]/fl]});}
-  b.poly([P(s0,d0,top),P(s1,d0,top),P(s1,d1,top),P(s0,d1,top)],undefined,{facing:[0,1,0]});}
+  const N=7,arc=(a0:number,a1:number,cr:number)=>{const sp=a1-a0,rs=cr-spring,R=(sp*sp/4+rs*rs)/sp,tMax=Math.acos(Math.min(1,(R-sp/2)/R)),out:[number,number,number][]=[];
+   for(let i=0;i<=N;i++){const t=i/N*tMax;out.push([a0+R-R*Math.cos(t),spring+R*Math.sin(t),a0+R]);}
+   for(let i=N-1;i>=0;i--){const t=i/N*tMax;out.push([a1-R+R*Math.cos(t),spring+R*Math.sin(t),a1-R]);}return out;};
+  const curve=arc(s0,s1,crown),A=SCOTT_ARCH,io=A.inset,rc=Math.min(A.recess,(d1-d0)/3),inner=span-2*io>.5&&rise>io?arc(s0+io,s1-io,crown-io):undefined;
+  const P=(s:number,d:number,y:number):V3=>[ca[0]+u[0]*s+v[0]*d,base+y,ca[1]+u[1]*s+v[1]*d],rv:[number,number,number]=[A.reveal,A.reveal,A.reveal];
+  // a soffit strip along a curve from d=da to d=db, facing its curve's centre, in the reveal tone
+  const soffit=(cv:[number,number,number][],da:number,db:number)=>{for(let i=1;i<cv.length;i++){const [sa,ya,cs]=cv[i],[sp,yp]=cv[i-1];
+   const m=(sa+sp)/2,my=(ya+yp)/2,fc=[cs-m,spring-my],fl=Math.hypot(fc[0],fc[1])||1;
+   b.poly([P(sp,da,yp),P(sa,da,ya),P(sa,db,ya),P(sp,db,yp)],[[0,sp],[0,sa],[db-da,sa],[db-da,sp]],{facing:[u[0]*fc[0]/fl,fc[1]/fl,u[1]*fc[0]/fl],color:rv});}};
+  // a ground arch's face into the crossing (the nearer the crossing's middle) takes `inner` of the tone: the canopy's lit inside
+  const dc=D(centroid(crossing.ring)),inTone:[number,number,number]=[A.inner,A.inner,A.inner],inward=(f:number)=>Math.abs(dc)>1&&Math.sign(dc)===f;
+  for(let i=1;i<curve.length;i++){const [sa,ya]=curve[i-1],[sb,yb]=curve[i];
+   for(const [d,f] of [[d0,-1],[d1,1]] as const)b.poly([P(sa,d,ya),P(sb,d,yb),P(sb,d,top),P(sa,d,top)],[[sa,ya],[sb,yb],[sb,top],[sa,top]],{facing:[v[0]*f,0,v[1]*f],color:inward(f)?inTone:undefined});}
+  if(!inner)soffit(curve,d0,d1);
+  else{
+   // W12: the outer order's soffit `recess` deep at each face, then the inner order: its faces between the two curves and down its
+   // jambs to the ground, and its own soffit and jambs through the rest of the thickness
+   soffit(curve,d0,d0+rc);soffit(curve,d1-rc,d1);soffit(inner,d0+rc,d1-rc);
+   for(const [d,f] of [[d0+rc,-1],[d1-rc,1]] as const){
+    for(let i=1;i<curve.length;i++)b.poly([P(curve[i-1][0],d,curve[i-1][1]),P(curve[i][0],d,curve[i][1]),P(inner[i][0],d,inner[i][1]),P(inner[i-1][0],d,inner[i-1][1])],undefined,{facing:[v[0]*f,0,v[1]*f]});
+    for(const [a,c] of [[s0,s0+io],[s1-io,s1]])b.poly([P(a,d,0),P(c,d,0),P(c,d,spring),P(a,d,spring)],undefined,{facing:[v[0]*f,0,v[1]*f]});}
+   for(const [s,f] of [[s0+io,1],[s1-io,-1]] as const)b.poly([P(s,d0+rc,0),P(s,d1-rc,0),P(s,d1-rc,spring),P(s,d0+rc,spring)],undefined,{facing:[u[0]*f,0,u[1]*f],color:rv});
+   for(const [s,f] of [[s0,1],[s1,-1]] as const)for(const [da,db] of [[d0,d0+rc],[d1-rc,d1]])b.poly([P(s,da,0),P(s,db,0),P(s,db,spring),P(s,da,spring)],undefined,{facing:[u[0]*f,0,u[1]*f],color:rv});}
+  b.poly([P(s0,d0,top),P(s1,d0,top),P(s1,d1,top),P(s0,d1,top)],undefined,{facing:[0,1,0]});
+  // the hood mould and the crocketed gablet, on the face(s) seen from outside: the outer face of a ground arch (farther from the
+  // crossing), both faces of a flying arch (whose line runs out from the crossing)
+  for(const [d,f] of [[d0,-1],[d1,1]] as const){if(inward(f))continue;
+   const out=d+f*A.hoodOut,hd=A.hood;
+   for(let i=1;i<curve.length;i++){const q=(k:number):V3=>{const [s,y,cs]=curve[k],r=Math.hypot(s-cs,y-spring)||1;return P(s+(s-cs)/r*hd/2,out,y+(y-spring)/r*hd/2);};beam(b,q(i-1),q(i),hd);}
+   if(span<=A.gableSpan)continue;
+   const apex=top-A.gableTop,mid=(s0+s1)/2,ys=spring+rise*.5,feet=[s0-hd*2,s1+hd*2];if(apex-crown<1)continue;
+   for(const fs of feet){const a=P(fs,out,ys),z=P(mid,out,apex);beam(b,a,z,A.rake);
+    for(let k=1;k<=A.crockets;k++){const t=k/(A.crockets+1),x=a[0]+(z[0]-a[0])*t,y=a[1]+(z[1]-a[1])*t,zz=a[2]+(z[2]-a[2])*t,h=A.knob/2;
+     stonePyramid(b,[[x-h,zz-h],[x+h,zz-h],[x+h,zz+h],[x-h,zz+h]],y+A.rake/2-.05,y+A.rake/2+A.knob*1.6);}}
+   const z=P(mid,out,apex),h=A.knob*.7;stoneShell(b,[[z[0]-h,z[2]-h],[z[0]+h,z[2]-h],[z[0]+h,z[2]+h],[z[0]-h,z[2]+h]],apex-.1,apex+.25);stonePyramid(b,[[z[0]-h,z[2]-h],[z[0]+h,z[2]-h],[z[0]+h,z[2]+h],[z[0]-h,z[2]+h]],apex+.25,apex+1.1);}}
  return used;
 }
 
+/** W12 C2 (both city scorers, 90b121cd: the buttress and tower faces "flat, evenly shaded planes with no vertical mouldings or crockets",
+ *  where R-wv3-b shows clustered shafts, crockets and niche shadows, a light-and-shade rhythm): each pier, buttress tower and buttress base
+ *  face carries attached shafts and niches. On each side of the part's plan rectangle, `shafts` (or fewer, one per `pitch` m of face,
+ *  at least 2) square shafts `shaft` m across stand `proud` m out over the middle `span` of the face, from `foot` m over the part's
+ *  exposed foot to `head` m under its top, each capped by a crocketed pinnacle `cap` m tall (a knob each side of it, `knob` m); between
+ *  shafts at least `nicheMin` m apart, a dark niche (`tone`, the gallery recesses' soot) with a pointed head over the band `niche` (shares
+ *  of the exposed height), on faces over `nicheTall` m tall. The exposed foot is the top of the tallest larger part the part stands
+ *  in (the clustered bases), so nothing is drawn inside another part; and only on the faces turned away from the monument's middle. ASSUMED sizes, by eye off R-wv3-b. */
+export const SCOTT_FACES={shafts:4,pitch:.75,shaft:.22,proud:.2,span:.82,foot:.3,head:.35,cap:1.1,knob:.12,nicheMin:.6,niche:[.42,.78],nicheTall:5,tone:.07} as const;
+/** W12 C2 (both scorers: the ground-stage arches read "a solid dark mass" where R-wv3-b shows open pointed arches with depth): each arch
+ *  is moulded in two orders, the inner set `inset` m in from the outer and `recess` m back from each face, with its own jambs to the
+ *  ground; a hood mould `hood` m square `hoodOut` m out runs round the outer order's head on both faces; and over each arch of more than
+ *  `gableSpan` m, a crocketed gablet stands in the spandrel, its rakes `rake` m square rising from the hood's springing to `gableTop` m
+ *  under the arch's top, `crockets` knobs `knob` m up each rake and a finial. The reveals and soffits take `reveal` of the stone's tone
+ *  (the vault's warm bounce, lighter than the face's soot), and a ground arch's face into the crossing `inner`, so the opening reads
+ *  as a lit hollow. ASSUMED, by eye off R-wv3-b. */
+export const SCOTT_ARCH={inset:.32,recess:.3,hood:.22,hoodOut:.14,gableSpan:3,rake:.24,gableTop:.4,crockets:4,knob:.2,reveal:1.6,inner:2.2} as const;
+/** The attached shafts, crockets and niches (SCOTT_FACES) on the Scott Monument's piers, buttress towers and bases: each part's plan
+ *  rectangle, from the top of the tallest larger part it stands in (or its own foot) to `top`. */
+export function scottFaces(b:Batch,parts:readonly {ring:readonly Pt[];minHeight:number;top:number;lining?:number}[],base:number,mid:Pt):void{
+ const F=SCOTT_FACES,inRing=(x:number,z:number,p:readonly Pt[])=>{let yes=false;for(let i=0,j=p.length-1;i<p.length;j=i++)if((p[i][1]>z)!==(p[j][1]>z)&&x<(p[j][0]-p[i][0])*(z-p[i][1])/(p[j][1]-p[i][1])+p[i][0])yes=!yes;return yes;};
+ const dark:[number,number,number]=[F.tone,F.tone,F.tone];
+ for(const p of parts){const c=centroid(p.ring),a=areaOf(p.ring);
+  const foot=Math.max(p.minHeight,...parts.filter(q=>q!==p&&areaOf(q.ring)>a&&q.minHeight<=p.minHeight&&inRing(c[0],c[1],q.ring)).map(q=>q.top));
+  const y0=base+foot+F.foot,y1=base+p.top-F.head;if(y1-y0<2.5)continue;
+  const R=rectangleOf(p.ring),v:Pt=[-R.u[1],R.u[0]];
+  for(const [ax,half,n,off]of [[R.u,R.L,v,R.W],[R.u,R.L,[-v[0],-v[1]],R.W],[v,R.W,R.u,R.L],[v,R.W,[-R.u[0],-R.u[1]],R.L]] as [Pt,number,Pt,number][]){
+   const at=(s:number,o:number):Pt=>[R.c[0]+ax[0]*s+n[0]*o,R.c[1]+ax[1]*s+n[1]*o],e=F.shaft/2;
+   // only the faces turned away from the monument's middle: the inner faces stand in the canopy's openings (a screen of shafts there
+   // closed the arches up) or against the next part
+   if(n[0]*(c[0]-mid[0])+n[1]*(c[1]-mid[1])<=0){
+    // a pier's faces into the canopy are lined in SCOTT_ARCH.inner's tone to the vault's springing (`lining`): the lit inside seen
+    // through the arches, where the soot read as a solid dark mass
+    if(p.lining){const t=SCOTT_ARCH.inner,q=(s:number,y:number):V3=>{const r=at(s,off+.01);return [r[0],y,r[1]];};
+     b.poly([q(-half,y0-F.foot),q(half,y0-F.foot),q(half,base+p.lining),q(-half,base+p.lining)],undefined,{facing:[n[0],0,n[1]],color:[t,t,t]});}
+    continue;}
+   const k=Math.max(2,Math.min(F.shafts,Math.round(2*half/F.pitch))),w=2*half*F.span,ss=Array.from({length:k},(_,i)=>-w/2+i*w/(k-1));
+   for(const s of ss){const q=[at(s-e,off-.02),at(s+e,off-.02),at(s+e,off+F.proud),at(s-e,off+F.proud)];
+    stoneShell(b,q,y0,y1);const m=at(s,off+F.proud/2);stonePyramid(b,q,y1,y1+F.cap);
+    // a crocket each side of the cap, half way up
+    for(const sd of [-1,1]){const kq=at(s+sd*(e+F.knob/2),off+F.proud/2),h=F.knob/2,y=y1+F.cap*.45;void m;
+     stonePyramid(b,[[kq[0]-h,kq[1]-h],[kq[0]+h,kq[1]-h],[kq[0]+h,kq[1]+h],[kq[0]-h,kq[1]+h]],y-.05,y+F.knob*1.6);}}
+   if(y1-y0<F.nicheTall)continue;
+   const ya=y0+(y1-y0)*F.niche[0],yb=y0+(y1-y0)*F.niche[1];
+   for(let i=0;i+1<k;i++){const gap=ss[i+1]-ss[i]-F.shaft;if(gap<F.nicheMin)continue;
+    const a0=ss[i]+e+.06,a1=ss[i+1]-e-.06,mid=(a0+a1)/2,spring=yb-(a1-a0)*.8,P=(s:number,y:number):V3=>{const q=at(s,off+.02);return [q[0],y,q[1]];};
+    if(spring<=ya)continue;
+    b.poly([P(a0,ya),P(a1,ya),P(a1,spring),P(mid,yb),P(a0,spring)],undefined,{facing:[n[0],0,n[1]],color:dark});}}}
+}
 /** Sir John Steell's white Carrara marble statue of Scott (seated, his dog Maida beside him) under the canopy, on OSM's 3 m inner
  *  plinth (way/445166835). ASSUMED blocks: a pedestal 2.4 m square to 2.6 m over the plinth, the seated figure's lap 2 x 2.2 m to
  *  1.5 m over it, the torso 1.4 x 1 m to 1.6 m more, the head 0.6 m; the dog a 0.6 x 1.3 m block 1 m tall. Pale: it is what shows the
