@@ -229,7 +229,7 @@ test('round 29 runs in night variants and keeps published day shader and Perth c
     assert.deepEqual(day(),[
       '66b2eadefe7abaa37e7dc9cd62ae938c7d8a331abc23a000820efada78413e93',
       '748de0954a864f506a093b4d6390145b173ee56b84f6a0f9d882c2f3b6b1d83f', // re-pinned wave 5 (F4, scorer w5-bridges p1): the frontage paint's day program adds the warm-key-only bridgeSun term (waverley-frontage.ts)
-      '205d6d371a24320a464909be12971dc0c5a2923ea4f2176912157b4b96f82640', // re-pinned wave 6 (S1): the roof's day program gained the transoms' anisotropic glint (waverley-roof.ts WAVERLEY_ROOF_TRANSOM_GLINT; pass 3 capped it and faded it up close); before it, re-pinned wave 5 (S1): the roof's day program gained a narrow near-white glare core inside the lobe (waverley-roof.ts WAVERLEY_ROOF_GLARE core, coreGain)
+      'c533ab7a9e7ff3b3e6a810084a0a02f58dec39f224dacb4f8cf41dee69e08bc6', // re-pinned wave 7 (S1): the roof's day program gained the sky Fresnel term (waverley-roof.ts WAVERLEY_ROOF_SHEEN.fresnel); before that, 205d6d37. Re-pinned wave 6 (S1): the roof's day program gained the transoms' anisotropic glint (waverley-roof.ts WAVERLEY_ROOF_TRANSOM_GLINT; pass 3 capped it and faded it up close); before it, re-pinned wave 5 (S1): the roof's day program gained a narrow near-white glare core inside the lobe (waverley-roof.ts WAVERLEY_ROOF_GLARE core, coreGain)
       '44bdef302b3378e39d95d5ac5f4a1d4a20b82795f2d0337c7c05e770255a3ea9',
       '996f504cb2d9e36754209f01a07f43891ba8a23888d566e0bd00cc5ce368aa65',
       'd11b29ab8dd58ec0e307156043b198a425cc281a4c30100c3dc5649f9a9ddf99',

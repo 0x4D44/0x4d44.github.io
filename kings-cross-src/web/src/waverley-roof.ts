@@ -93,9 +93,10 @@ export const WAVERLEY_ROOF_RAILS={inset:.1,height:1.1,post:9,bar:.05,rib:1.2,rib
  *  every fold. ASSUMED sizes and tones from that photo; where they run is ASSUMED (no source places them): the first crosses the middle of
  *  wv-roof-from-north-bridge, as the gantry in R-wv1-a crosses the middle of the photo. */
 // Wave 7 (w7 roof p1 score, defect 4: at x 1080-1255, y 470-525 of wv-roof-from-north-bridge the first gantry's open handrail and knee
-// rail over the cassettes read as a fine line grid, the roof see-through): each side is one solid sheet-metal panel from the stringer up
-// to the handrail, so the gantry reads as a solid walkway. ASSUMED (R-wv1-a's gantry is railed; the open rails do not read at this size).
-export const WAVERLEY_ROOF_GANTRIES={width:.8,lift:.35,stringer:.22,rail:1,bar:.05,lines:[[6,-70,112],[-50,-24,80],[-60,142,298]],deck:grey(.16),side:grey(.42),handrail:grey(.62)} as const;
+// rail over the cassettes read as a fine line grid, the roof see-through): each side is one solid dark sheet-metal panel (`sheet`) from the
+// stringer up to knee height in place of the knee rail, the handrail alone above it, so the gantry reads as a solid dark walkway. Pass 3:
+// a pale panel to the handrail read as broad grey planks across the slopes. ASSUMED (R-wv1-a's gantry is railed and dark against the glass).
+export const WAVERLEY_ROOF_GANTRIES={width:.8,lift:.35,stringer:.22,rail:1,bar:.05,lines:[[6,-70,112],[-50,-24,80],[-60,142,298]],deck:grey(.16),side:grey(.42),sheet:grey(.18),handrail:grey(.62)} as const;
 /** Wave 5, S1: plant boxes standing in the furrows (R-wv1-a: pale sheet-metal housings on the roof beside the walkways), each centred on
  *  a furrow at plan [x, z], `size` [x, y, z] (m), sitting on the gutter; any not wholly over the roof is left out. ASSUMED places, size and
  *  tone (no source; read off that photo). */
@@ -288,7 +289,7 @@ export function roofFurnitureBatch(outer:readonly Pt[],holes:readonly (readonly 
    rails.poly([[xa,ya,zs[0]],[xb,yb,zs[0]],[xb,yb,zs[1]],[xa,ya,zs[1]]],undefined,{facing:[0,1,0],color:Gy.deck});
    for(const [i,zz]of zs.entries()){
     const out:V3=[0,0,i?1:-1],band=(lo:number,hi:number,color:Rgb):void=>rails.poly([[xa,ya+lo,zz],[xb,yb+lo,zz],[xb,yb+hi,zz],[xa,ya+hi,zz]],undefined,{facing:out,color});
-    band(-Gy.stringer,Gy.rail-Gy.bar,Gy.side);band(Gy.rail-Gy.bar,Gy.rail,Gy.handrail); // wave 7: solid sides (below)
+    band(-Gy.stringer,Gy.rail/2,Gy.sheet);band(Gy.rail-Gy.bar,Gy.rail,Gy.handrail); // wave 7: a solid kick panel to knee height (below)
     // Posts at the fold that starts this piece (and at the end of a run), from the glazing to the handrail.
     for(const [x,y]of last?[[xa,ya],[xb,yb]]:[[xa,ya]])rails.poly([[x-Gy.bar/2,height(x)+WAVERLEY_ROOF_STRIP_LIFT,zz],[x+Gy.bar/2,height(x)+WAVERLEY_ROOF_STRIP_LIFT,zz],[x+Gy.bar/2,y+Gy.rail,zz],[x-Gy.bar/2,y+Gy.rail,zz]],undefined,{facing:out,color:Gy.handrail});
    }
@@ -305,8 +306,9 @@ export function roofFurnitureBatch(outer:readonly Pt[],holes:readonly (readonly 
 // Wave 4 pass 2: color 0xc4c4c4 -> 0xa8a8a8 and gain .45 -> .25, so the glass outside the sun's lobe reads mid-dark (scorer: R-wv1-a's
 // glass median ~103-118; wv-north-bridge-west's near roof measured ~145 outside the lobe with the darker panes alone).
 // Wave 7 pass 2 (w7 roof p1 score, item 2: no broad sheen; the sun lobe only lifted every slope flat): a Schlick-style sky reflection,
-// `fresnel` x (1 - N.V)^5 x the greyed sky, so slopes seen nearer grazing (the farther rows from North Bridge) catch more sky. ASSUMED gain.
-export const WAVERLEY_ROOF_SHEEN={color:0xa8a8a8,base:.06,gain:.25,grey:.8,fresnel:2} as const;
+// `fresnel` x (1 - N.V)^5 x the greyed sky, so slopes seen nearer grazing (the farther rows from North Bridge) catch more sky. ASSUMED gain:
+// at 2 the near rows rose ~+10 sRGB, the middle ~+22 and the far ~+50 (a gradient up the view, not a flat lift); 1.5 keeps the middle darker.
+export const WAVERLEY_ROOF_SHEEN={color:0xa8a8a8,base:.06,gain:.25,grey:.8,fresnel:1.5} as const;
 /** Wave 4, S1 item 3: the sun's glare on the glass (R-wv1-a: one hot spot where the sun reflects toward the viewer, blooming to near-white,
  *  soft-edged, the rest of the glass mid-dark). A narrow Blinn lobe on the sun (the first directional light): pow(N.H, `power`) x `gain` x
  *  the sun's colour, added after the lights, so it is not dimmed by the pane colour and goes near-white only inside the lobe. The slopes
@@ -423,13 +425,15 @@ if (dot(vColor.rgb,vec3(1.0/3.0)) < ${G.below.toFixed(3)}) {
  material.customProgramCacheKey=()=>key+'-waverley-roof-grate';
 }
 /** Wave 7 pass 2, S1 item 1 (lead ruling 2026-11-29 05:52): the masonry wall under the roof's sawtooth gable edge, the outline from
- *  (82.9, 35.4) by (21, 52.3) to (-55, 73.4). SOURCED: R-wv1-a2 (photo, form only) shows a buff masonry wall with an arcade along its upper
+ *  (82.9, 35.4) by (21, 52.3) to (-55, 73.4), carried on along the same straight edge to (91.9, 32.9), where North Bridge's deck cuts the
+ *  roof (pass 3: those nearest 9 m are the gables nearest the camera in wv-roof-from-north-bridge, and stopped at 82.9 they still stood
+ *  on the bare beam). SOURCED: R-wv1-a2 (photo, form only) shows a buff masonry wall with an arcade along its upper
  *  part and a railing on its coping, the gables standing on it. ASSUMED: everything measured. The wall's centre runs `out` m outside the
  *  outline, `thick` m thick, from the ground (y 0) to `top`, its coping a ledge from the outline out to the wall's face so no gap shows
  *  between it and the gables. Where any part of a 1 m piece of it at ground level would come within `envelope` m of a track centreline (the
  *  station tests' train envelope half-width) the piece is carried over the trains instead, its foot at `hungFoot` (under the edge girder's
  *  bottom, 6.55 m, so it hides it). The railing on the coping: `rail` m high, a top and a mid rail `bar` m deep, posts every `post` m. */
-export const WAVERLEY_GABLE_WALL={ends:[[82.9,35.4],[-55,73.4]] as Pt[],out:1,thick:.6,top:8.05,envelope:1.7,hungFoot:6.4,rail:1.1,bar:.06,post:1.5,railTone:grey(.2)} as const;
+export const WAVERLEY_GABLE_WALL={ends:[[91.9,32.9],[-55,73.4]] as Pt[],out:1,thick:.6,top:8.05,envelope:1.7,hungFoot:6.4,rail:1.1,bar:.06,post:1.5,railTone:grey(.2)} as const;
 /** The gable-edge wall (WAVERLEY_GABLE_WALL): `wall` textured in plan metres (u along the wall, v the height: waverley-station-textures.ts
  *  `arcade`), `rail` the railing, vertex-coloured. `tracks` are the track centrelines the wall keeps clear of. */
 export function gableWallBatches(outer:readonly Pt[],tracks:readonly (readonly [Pt,Pt])[]):{wall:Batch;rail:Batch}{

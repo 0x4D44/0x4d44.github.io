@@ -290,8 +290,8 @@ test('Waverley roof wave 7 pass 2 (S1): the gable-edge masonry wall (R-wv1-a2) c
  assert.ok(wall.triangles>0&&wall.triangles+rail.triangles<1500,`${wall.triangles} wall and ${rail.triangles} rail triangles`);
  const seg=(p:Pt,[a,b]:readonly [Pt,Pt])=>{const dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dz)/(dx*dx+dz*dz)));return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dz);};
  const vs:number[][]=[];for(let i=0;i<wall.positions.length;i+=3)vs.push(wall.positions.slice(i,i+3));
- // Along the whole gable edge: x from -55 to 82.9, top at the coping; feet at the ground or carried over the trains.
- const xs=vs.map(v=>v[0]!);assert.ok(Math.min(...xs)<-54&&Math.max(...xs)>82,`wall from x ${Math.min(...xs)} to ${Math.max(...xs)}`);
+ // Along the whole gable edge: x from -55 to 91.9 (the bridge), top at the coping; feet at the ground or carried over the trains.
+ const xs=vs.map(v=>v[0]!);assert.ok(Math.min(...xs)<-54&&Math.max(...xs)>91,`wall from x ${Math.min(...xs)} to ${Math.max(...xs)}`);
  assert.ok(vs.every(([,y])=>y===0||Math.abs(y!-W.hungFoot)<1e-9||Math.abs(y!-W.top)<1e-9),'feet at 0 or the hung foot, tops at the coping');
  // Every ground-level corner keeps the train envelope from every track centreline; some of it stands on the ground.
  const ground=vs.filter(([,y])=>y===0);assert.ok(ground.length>=4,`${ground.length} ground corners`);
@@ -313,6 +313,7 @@ test('Waverley roof wave 7 pass 2 (S1): the gable-edge masonry wall (R-wv1-a2) c
  assert.match(s.fragmentShader,new RegExp(`\\+${roof.WAVERLEY_ROOF_SHEEN.fresnel.toFixed(3)}\\*sheenFresnel\\)\\*\\(WAVERLEY_SHEEN_DAY\\)`));
  // Gantry sides: one solid panel each side from the stringer to the handrail, no open knee rail.
  const G=roof.WAVERLEY_ROOF_GANTRIES,big:Pt[]=[[-80,-80],[320,-80],[320,80],[-80,80]],b=roof.roofFurnitureBatch(big,[]);
- const side:number[]=[];for(let i=0;i<b.positions.length;i+=3)if(b.colors[i]===G.side[0])side.push(b.positions[i+1]!-roofHeight(b.positions[i]!)-G.lift);
- assert.ok(side.some(d=>Math.abs(d-(G.rail-G.bar))<1e-6)&&side.some(d=>Math.abs(d+G.stringer)<1e-6),'side panels from the stringer to the handrail');
+ const side:number[]=[];for(let i=0;i<b.positions.length;i+=3)if(b.colors[i]===G.sheet[0])side.push(b.positions[i+1]!-roofHeight(b.positions[i]!)-G.lift);
+ assert.ok(side.some(d=>Math.abs(d-G.rail/2)<1e-6)&&side.some(d=>Math.abs(d+G.stringer)<1e-6)&&side.every(d=>d<=G.rail/2+1e-6),'dark side panels from the stringer to knee height');
+ assert.ok(G.sheet[0]<G.side[0],'darker than the old stringer');
 });
