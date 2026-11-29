@@ -6,6 +6,10 @@ import * as THREE from 'three';
 import {DERIVATIVES,Glsl,Mat} from './glsl.ts';
 import {addArcadeFarHeads,WAVERLEY_ROOF_TRANSOM_GLINT,WAVERLEY_W12_CASSETTE_BARS,WAVERLEY_W13_ARCADE_FAR} from '../src/waverley-roof.ts';
 import {WAVERLEY_GABLE_FACE} from '../src/waverley-station-textures.ts';
+import {readFileSync} from 'node:fs';
+import {unpackWaverleyScene} from '../../core/waverley-data.ts';
+import {WAVERLEY_FOOTBRIDGE_FOOTPRINTS,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_STATION_ROOF_ID,waverleyStationRoof} from '../src/waverley-station.ts';
+import {waverleyStationPlan,waverleyStructureBatches} from '../src/waverley-station-structure.ts';
 import * as night from '../src/waverley-night.ts';
 
 const compile=(m:THREE.Material)=>{const t={vertexShader:THREE.ShaderLib.lambert.vertexShader,fragmentShader:THREE.ShaderLib.lambert.fragmentShader,uniforms:{}} as unknown as THREE.WebGLProgramParametersWithUniforms;
@@ -60,4 +64,14 @@ test('W13 S1 night: past the last pendant row each bay keeps its light along the
   // between the rows the map is as it was (W11 test: the gap well under the pools)
   assert.equal(roof.raw(60,25.5),bare.raw(60,25.5));
  }finally{roof.dispose();bare.dispose();}
+});
+
+test('W13 S1: the west slot\'s ridge ends facing North Bridge carry the pale gables, with no new triangles',()=>{
+ const data=unpackWaverleyScene(JSON.parse(readFileSync(new URL('../src/data/waverley-scene.json',import.meta.url),'utf8')));
+ const plan=waverleyStationPlan(data,waverleyStationRoof(data.roofs.find(r=>r.id===WAVERLEY_STATION_ROOF_ID)),WAVERLEY_ROOF_CUTOUTS,WAVERLEY_FOOTBRIDGE_FOOTPRINTS);
+ const {gableCladding,cladding}=waverleyStructureBatches(plan,{detail:true});
+ // the slot's south side and the notch's last edge (OSM relation/240040 corners), named here, not read off the constant
+ for(const [a,b]of [[[8.9,-33.6],[-77.3,-9.5]],[[-48.2,31.5],[-65,36.2]]] as const){const m=[(a[0]+b[0])/2,(a[1]+b[1])/2],P=gableCladding.positions,Q=cladding.positions;
+  const near=(X:ArrayLike<number>)=>{let n=0;for(let i=0;i<X.length;i+=3)if(Math.hypot(X[i]!-m[0]!,X[i+2]!-m[1]!)<4)n++;return n;};
+  assert.ok(near(P)>=6,`${near(P)} pale gable corners by the edge's middle (${m})`);assert.equal(near(Q),0,'none left in the grey cladding there');}
 });

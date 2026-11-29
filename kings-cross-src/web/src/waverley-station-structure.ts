@@ -677,8 +677,8 @@ function structureBatches(plan:WaverleyStationPlan,detail:boolean):WaverleyStruc
  const clad=detail?cladding:ironwork;
  // Wave 7 fix (p3 score, defect 2: the pale stone tint had spread to the east end's screen): only the edges along the gable edge are pale.
  const gable=gableEdgePath(o),onGable=(p:Pt)=>gable.slice(1).some((q,k)=>edgeDistance(p,[gable[k],q])<.05);
- // Wave 12 (WAVERLEY_W12_PALE_GABLES): the west extension's two cross edges join the pale gables.
- const paleEdge=(a:Pt,c:Pt)=>WAVERLEY_W12_PALE_GABLES.some(([p,q])=>[[p,q],[q,p]].some(([u,v])=>Math.hypot(a[0]-u[0],a[1]-u[1])<.5&&Math.hypot(c[0]-v[0],c[1]-v[1])<.5));
+ // Wave 12 (WAVERLEY_W12_PALE_GABLES): the west extension's two cross edges join the pale gables; wave 13 (WAVERLEY_W13_PALE_GABLES) the slot's.
+ const paleEdge=(a:Pt,c:Pt)=>[...WAVERLEY_W12_PALE_GABLES,...WAVERLEY_W13_PALE_GABLES].some(([p,q])=>[[p,q],[q,p]].some(([u,v])=>Math.hypot(a[0]-u[0],a[1]-u[1])<.5&&Math.hypot(c[0]-v[0],c[1]-v[1])<.5));
  for(let i=0;i<o.length;i++){const a=o[i],c=o[(i+1)%o.length],m:Pt=[(a[0]+c[0])/2,(a[1]+c[1])/2];
   roofScreen(detail&&([a,m,c].every(onGable)||paleEdge(a,c))?gableCladding:clad,a,c,S.fasciaBottom,S.valancePiece,C.fascia,underDeck);}
  const outsideRoof=(q:Pt):boolean=>!inRing(q,o)||plan.holes.some(h=>inRing(q,h));
@@ -967,6 +967,15 @@ export const WAVERLEY_W8_IRON_UV={web:2,flange:4,rivet:6,angle:8,span:.98,flange
  *  their face toward the south and North Bridge a plain pale sheet, the other face the glazed screen. Whether the real ends there are
  *  so clad is ASSUMED from a2 (form only). */
 export const WAVERLEY_W12_PALE_GABLES:readonly (readonly [Pt,Pt])[]=[[[-61.9,47.7],[23.8,23.7]],[[20.5,12.1],[-48.2,31.5]]];
+/** Wave 13, S1 item 1 (station baseline 30f13284, both scorers: "a2 shows a nearer second row of pale triangular gable ends facing the
+ *  viewer, mid-right; the capture has flat ridge tops"): the outline edges of the west slot (OSM relation/240040, SOURCED as geometry)
+ *  whose ridge ends face North Bridge: the slot's south side from (8.9, -33.6) west to (-77.3, -9.5), seven ridges, and the notch's last
+ *  edge from (-48.2, 31.5) to (-65, 36.2). Projected through the frozen wv-roof-from-north-bridge camera the slot's gables stand at x
+ *  705-905, y 387-411, their lower half hidden behind the roof north of the slot and their upper half (about 5 px, MEASURED by ray
+ *  march) showing over it, now in the gable edge's plain pale sheet (as WAVERLEY_W12_PALE_GABLES) where they were grey ribbed cladding.
+ *  Whether the real ends are so clad is ASSUMED from a2 and a3 (form only: a3 shows the south roof's gables facing across the slot).
+ *  No new triangles: the same screens in the pale batch. */
+export const WAVERLEY_W13_PALE_GABLES:readonly (readonly [Pt,Pt])[]=[[[8.9,-33.6],[-77.3,-9.5]],[[-48.2,31.5],[-65,36.2]]];
 export const WAVERLEY_W12_RIVETS={pitch:.06,dot:.015,lit:.35,group:.22} as const;
 export const WAVERLEY_W10_RIVETS={dot:WAVERLEY_W12_RIVETS.dot,lit:WAVERLEY_W12_RIVETS.lit,fade:[.03,.07] as const} as const;
 /** Wave 11, S2 item 2 (station baseline 50760dd3: "rivets show only as small dots on the chords, none on the webs"; R-wv1-b3 shows dotted
