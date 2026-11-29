@@ -36,9 +36,12 @@ export const LEAF_PALETTE=[
  {rgb:[.33,.45,.17],share:.24},{rgb:[.25,.37,.15],share:.28},{rgb:[.16,.26,.12],share:.2},
  {rgb:[.3,.35,.15],share:.14},{rgb:[.2,.32,.2],share:.12},{rgb:[.22,.2,.145],share:.02},
 ] as const;
-/** The leaf colour for a tree's seed r in [0, 1) and a second seed s for its brightness (0.88-1.12). */
-export function leafColour(r:number,s:number,col:THREE.Color):THREE.Color{
+/** The leaf colour for a tree's seed r in [0, 1) and a second seed s for its brightness (0.88-1.12). W6 C3 (the panorama's dark-brown
+ *  crown, x 935-1095, y 455-600, listed two waves running): the copper beech is a planted park specimen, so only a tree on a mown lawn
+ *  (`copper` true: Princes Street Gardens, R-wv3-b) takes it; elsewhere that seed draws the mid green. ASSUMED. */
+export function leafColour(r:number,s:number,col:THREE.Color,copper=true):THREE.Color{
  let k=0,acc=LEAF_PALETTE[0].share;while(k<LEAF_PALETTE.length-1&&r>=acc)acc+=LEAF_PALETTE[++k].share;
+ if(!copper&&LEAF_PALETTE[k].rgb[0]>LEAF_PALETTE[k].rgb[1])k=1;
  const [a,b,c]=LEAF_PALETTE[k].rgb,m=.88+s*.24;return col.setRGB(a*m,b*m,c*m,THREE.SRGBColorSpace);
 }
 /** The crown's shape per tree, from seeds in [0, 1): its two horizontal radii 0.82-1 of the placed crown (never wider: the placed crown

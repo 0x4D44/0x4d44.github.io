@@ -154,6 +154,25 @@ export function cityToned(b:{id:string;outer:readonly Pt[];minHeight:number;tags
 }
 /** A block's CITY_BANDS tone: [1, 1, 1] where the tones do not apply (`toned` false). */
 export function cityBandTone(id:string,toned=true):readonly [number,number,number]{if(!toned)return [1,1,1];const r=((mixedHash(id)>>>7)%1000)/1000;let acc=0;for(const t of CITY_BANDS.tones){acc+=t.share;if(r<acc)return t.rgb;}return CITY_BANDS.tones.at(-1)!.rgb;}
+/** W6 C5 (scorer, two waves: the panorama's right-hand New Town mass, x 1030-1280, y 330-450, one buff tone; it is one mapped block,
+ *  way/762653926, 3,987 m2 of shops along Leith Street): a toned block of `area` m2 or more is a row of buildings under one outline, so
+ *  each run of its outline (a new run at every edge of `run` m or longer; shorter edges, a curved corner's, stay with the run before)
+ *  takes its own CITY_BANDS tone, by a hash of the block's id and the run. The tone changes only at a corner or a kink of the mapped
+ *  outline, never mid-frontage (W5 pass 1's seams). ASSUMED. */
+export const FRONTAGE_RUNS={area:2500,run:10} as const;
+/** The run index of each edge of `ring` (FRONTAGE_RUNS). */
+export function frontageRunOf(ring:readonly Pt[]):number[]{
+ let run=0;return ring.map((p,i)=>{const q=ring[(i+1)%ring.length];if(i>0&&Math.hypot(q[0]-p[0],q[1]-p[1])>=FRONTAGE_RUNS.run)run++;return run;});
+}
+/** Recolour the wall vertices of one block from vertex `from` on: each vertex by the run of the outline edge it stands on (the nearest edge
+ *  facing its way), its block tone `band` swapped for that run's. */
+function frontageRuns(batch:Batch,from:number,id:string,ring:readonly Pt[],band:readonly [number,number,number]):void{
+ const runs=frontageRunOf(ring),tones=runs.map(r=>cityBandTone(`${id}#${r}`));
+ for(let v=from;v<batch.positions.length/3;v++){const x=batch.positions[v*3],z=batch.positions[v*3+2],nx=batch.normals[v*3],nz=batch.normals[v*3+2];
+  let best=-1,bd=Infinity;for(let i=0;i<ring.length;i++){const a=ring[i],c=ring[(i+1)%ring.length],dx=c[0]-a[0],dz=c[1]-a[1],L=Math.hypot(dx,dz)||1;
+   if(Math.abs((dz*nx-dx*nz)/L)<.7)continue;const t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(L*L))),d=Math.hypot(x-a[0]-t*dx,z-a[1]-t*dz);if(d<bd){bd=d;best=i;}}
+  if(best<0||bd>.5)continue;const t=tones[best];for(let k=0;k<3;k++)batch.colors[v*3+k]*=t[k]/band[k];}
+}
 /** ASSUMED: the Old Town (the blocks whose centre lies south of OLD_TOWN_Z, the ridge from the Castle to the Canongate) has crow-stepped
  *  gables on a CROW_SHARE of its pitched tenement roofs, and roofVariety's pitches and stacks (R-wv3-c2, -c3); the New Town's Georgian terraces have none. */
 export const OLD_TOWN_Z=120,CROW_SHARE=.5;
@@ -200,6 +219,7 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
   const planes=plan.shape==='planes',outer=planes?withCreases(b.outer,plan.creases):b.outer,holes=planes?b.holes.map(h=>withCreases(h,plan.creases)):b.holes;
   const wallFrom=buildings.positions.length;
   walls(plain?plainWalls:buildings,outer,holes,()=>b.minHeight?base+b.minHeight:base-.15,planes?plan.at:()=>plan.eave,color);
+  if(!style&&!plain&&cityToned(b)&&area>=FRONTAGE_RUNS.area)frontageRuns(buildings,wallFrom/3,b.id,b.outer,band); // the mapped outline: a crease never starts a run
   if(!style&&!plain){
    const phase=cityBlockHash(b.id)*0.61803398875, seed=phase-Math.floor(phase);
    const windowProfile=b.id===EAST_STATION_OFFICE?2:Number(b.id===WEST_STATION_OFFICE);
@@ -274,7 +294,10 @@ export const SCOTT_STONE=0x8c92a9,MONUMENT_STONE=0xccd9ff;
 /** W5 C2 (scorer, wave 4: the soot is invisible by day, the stone one flat brown; R-wv3-b: near-black streaks against warmer, browner
  *  weathered stone): the shade is pushed through `contrast` (a smoothstep over that share of the noise's middle), from `dark`, a near-black
  *  that keeps a trace of brown, to `warm`, the weathered stone's warmer brown, as colour multipliers over the stone. ASSUMED tones. */
-export const SCOTT_SOOT={cell:.9,streak:6,patch:7,contrast:.6,dark:[.44,.41,.39],warm:[1.45,1.3,1.08]} as const,SCOTT_SOOT_KEY='scott-soot';
+/** W6 C2 (scorer, wave 5: the stone still one smooth brown from the frozen view): the shade's ramp narrowed (contrast .6 to .38) so the
+ *  noise splits into near-black soot and weathered stone rather than settling at its middle, the soot darker (.44 to .38) and the
+ *  weathered stone a little paler and greyer, the mean about as before (SCOTT_STONE, pinned, is not changed). ASSUMED tones. */
+export const SCOTT_SOOT={cell:.9,streak:6,patch:7,contrast:.38,dark:[.38,.355,.34],warm:[1.55,1.42,1.2]} as const,SCOTT_SOOT_KEY='scott-soot';
 export function scottSoot<M extends THREE.Material>(m:M):M{
  const before=m.onBeforeCompile,key=m.customProgramCacheKey(),S=SCOTT_SOOT,f=(v:number)=>v.toFixed(3);
  m.onBeforeCompile=(sh,r)=>{before.call(m,sh,r);

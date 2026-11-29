@@ -167,6 +167,16 @@ export const TREE_SIZE={tree:[8,14],wood:[10,16],scrub:[1.2,2.8],scrubTree:[5,8]
  *  open). Round 5 held every mapped path to this, and so stripped the wooded belt at the foot of Castle Rock (R-wv3-a) and the summit trees
  *  by the obelisk (R-wv3-d2); a path is not a viewing place. */
 export const OUTLOOK={reach:20,over:1.5} as const;
+/** The distance (m) from (x, z) to the nearest mapped viewing place (a point, or an outline's edges). */
+export function outlookDistance(x:number,z:number,L:Landuse=WAVERLEY_LANDUSE):number{
+ let best=Infinity;for(const r of L.outlooks)best=Math.min(best,r.length===1?Math.hypot(x-r[0][0],z-r[0][1]):Math.min(...r.map((a,i)=>segDist(x,z,a,r[(i+1)%r.length]))));
+ return best;
+}
+/** W6 C3 (scorer, two waves running: the panorama's foreground crowns, x 170-1280, y 450-800, are single faceted crowns): a massed tree
+ *  (wood, hanging wood, gorse) within `reach` m of a mapped viewing place is seen from a few metres by everyone who stands there, so it
+ *  takes the mapped trees' lobed crown (CROWN_LOBES, 60 faces) in their draw, not the one icosahedron of a mass seen from afar. ASSUMED
+ *  reach: about 160 massed crowns, +6,400 faces. */
+export const CLOSE_CROWN={reach:26} as const;
 /** ASSUMED (R-wv3-a): West Princes Street Gardens' bank under Castle Rock is one continuous canopy that hides the foot of the rock. Its lawn
  *  ring (the OSM grass holding GARDEN_BANK.at) is filled on a GARDEN_BANK.step lattice with no gaps wherever the ground is at least
  *  GARDEN_BANK.minSlope degrees and rises to the south (the castle bank, not the flat lawns nor Princes Street's bank across the railway), with
@@ -174,6 +184,10 @@ export const OUTLOOK={reach:20,over:1.5} as const;
 /** Round 1 score: the canopy hid the lawn and paths at the bank's foot (R-wv3-a keeps a strip of lawn and the paths in front of the
  *  trees): the fill keeps GARDEN_BANK.pathClear m off every mapped path, so the paths along and up the bank stay open with their verges. */
 export const GARDEN_BANK={at:[-520,150] as Pt,step:7,minSlope:16,pathClear:4.5} as const;
+/** W6 C3 (R-wv3-a: a band of rhododendron and laurel, 1.5-2.5 m high, lines the paths at the foot of the castle bank, under the trees):
+ *  along every near-level path (grade under `level`) through the bank's lawn ring, on its uphill side (ground at least `rise` m above the path's), a bush each `step` m,
+ *  `off` m from the path's line, `gaps` of them left out, `size` m high, a crown `spread` of its height across. ASSUMED. */
+export const SHRUB_BAND={step:4.5,off:3.2,rise:.2,level:.05,gaps:.32,size:[1.6,2.4] as [number,number],spread:.9} as const;
 export const crownDepth=(kind:'tree'|'wood'|'scrub')=>kind==='tree'?.42:.4;
 /** Ground slope in degrees from central differences over 2 m. */
 export const slopeOf=(ground:Pick<Terrain,'heightAt'>,x:number,z:number)=>{const dx=(ground.heightAt(x+2,z)-ground.heightAt(x-2,z))/4,dz=(ground.heightAt(x,z+2)-ground.heightAt(x,z-2))/4;return Math.atan(Math.hypot(dx,dz))*180/Math.PI;};
@@ -208,7 +222,13 @@ export function placeTrees(ground:Pick<Terrain,'heightAt'>,footprints:Footprints
  if(LANDUSE===WAVERLEY_LANDUSE){const bank=LANDUSE.areas.grass.filter(rs=>pip(...GARDEN_BANK.at,rs[0])),near=GARDEN_BANK.pathClear;
   const segs:[Pt,Pt][]=[];for(const rs of bank){let ax=Infinity,bx=-Infinity,az=Infinity,bz=-Infinity;for(const [x,z]of rs[0]){ax=Math.min(ax,x);bx=Math.max(bx,x);az=Math.min(az,z);bz=Math.max(bz,z);}
    for(const p of LANDUSE.paths)for(let i=0;i+1<p.line.length;i++){const a=p.line[i],b=p.line[i+1];if(Math.max(a[0],b[0])>=ax-near&&Math.min(a[0],b[0])<=bx+near&&Math.max(a[1],b[1])>=az-near&&Math.min(a[1],b[1])<=bz+near)segs.push([a,b]);}}
-  fill(bank,GARDEN_BANK.step,0,(x,z)=>{if(slopeOf(ground,x,z)>=GARDEN_BANK.minSlope&&ground.heightAt(x,z+2)>ground.heightAt(x,z-2)&&!segs.some(([a,b])=>segDist(x,z,a,b)<near))take(x,z,'wood');});}
+  fill(bank,GARDEN_BANK.step,0,(x,z)=>{if(slopeOf(ground,x,z)>=GARDEN_BANK.minSlope&&ground.heightAt(x,z+2)>ground.heightAt(x,z-2)&&!segs.some(([a,b])=>segDist(x,z,a,b)<near))take(x,z,'wood');});
+  // W6 C3: the shrub band on the uphill side of the bank's paths (SHRUB_BAND)
+  const B=SHRUB_BAND;for(const [a,b]of segs){const len=Math.hypot(b[0]-a[0],b[1]-a[1]);if(len<1||Math.abs(ground.heightAt(...b)-ground.heightAt(...a))>B.level*len)continue;const ux=(b[0]-a[0])/len,uz=(b[1]-a[1])/len;
+   for(let d=B.step/2;d<len;d+=B.step){const px=a[0]+ux*d,pz=a[1]+uz*d,py=ground.heightAt(px,pz);
+    for(const side of [1,-1]){const x=px-uz*side*B.off,z=pz+ux*side*B.off;
+     if(ground.heightAt(x,z)<py+B.rise||hash(x,z,51)<B.gaps||!bank.some(rs=>pip(x,z,rs[0]))||segs.some(([p,q])=>segDist(x,z,p,q)<B.off-.05))continue;
+     take(x,z,'scrub',B.size,B.spread);}}}}
  // scrub: gorse on the gentler ground, the hanging wood on the steep faces
  fill(LANDUSE.areas.scrub,step.scrub,.25,(x,z)=>{if(!steep(x,z))take(x,z,'scrub');});
  for(const [x,z]of woodland.gorse??[])take(x,z,'scrub');
@@ -233,7 +253,9 @@ export const roadColour=(width:number)=>width>=8.5?GROUND_COLOURS.road:width>=5&
  *  monuments; castleAir in waverley-city.ts) grade their fog depth up with distance, by nothing
  *  under `from` m (the station's own views), rising to 1 + `boost` at `to` m and beyond, and not at all from a camera above the haze
  *  layer (`fade`, as station-weather.ts WAVERLEY_HAZE.fade, which is not changed). ASSUMED amounts. */
-export const CITY_HAZE={from:300,to:1000,boost:.4,fade:[100,300]} as const;
+/** W6 C6 (scorer, two waves: the middle distance barely hazed against R-wv3-c): the grade starts nearer and rises further (from 300 to
+ *  250 m, boost 0.4 to 0.75), so the Old Town ridge at 600-1,000 m from Calton Hill steps back behind the New Town. ASSUMED. */
+export const CITY_HAZE={from:250,to:1000,boost:.75,fade:[100,300]} as const;
 const smooth=(a:number,b:number,x:number)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};
 /** The fog depth's factor at depth d (m) from a camera at height camY (m): the shader's own sum, for the tests. */
 export const cityHazeGrade=(d:number,camY:number)=>1+CITY_HAZE.boost*smooth(CITY_HAZE.from,CITY_HAZE.to,d)*(1-smooth(CITY_HAZE.fade[0],CITY_HAZE.fade[1],camY));
@@ -242,6 +264,11 @@ export const CITY_HAZE_GLSL=`float cityHazeGrade( float d ) { return 1.0 + ${CIT
  *  (STREET_EDGE.min m and wider: Princes Street's 7 m, the primaries) has a granite kerb `kerb` m wide each side and a flagged footway
  *  `footway` m wide beyond it, cooler and paler than the city's tan paving. The footways are painted before the land use, so a garden,
  *  lawn or wood beside the street keeps its own paint; the kerbs go just under the tarmac. ASSUMED widths and tones (Perth's ground keeps GROUND_COLOURS). */
+/** W6 C3 (scorer, two waves running: the gardens' lawns one flat lime, where R-wv3-b shows them striped and graded, R-wv3-a the trees'
+ *  shadows across them): on Waverley's mown lawns, broad patches `patch` m across graded darker or lighter by up to `grade`; stripes
+ *  `stripe` m wide, alternately lighter (`light`) and darker (`dark`); and under each tree a shadow of its crown (`shadow` dark), cast
+ *  north by `cast` of the crown's height: the noon sun about 55 degrees high in the pinned views (1 / tan 55 = 0.7). ASSUMED tones. */
+export const LAWN={patch:18,grade:.16,stripe:4,light:.1,dark:.09,shadow:.38,cast:.7} as const;
 export const STREET_EDGE={min:6.5,kerb:.45,footway:5} as const,STREET_PAINT={kerb:'#7b7972',footway:'#5f5f5c'} as const;
 export const streetEdges=(width:number):{kerb:number;footway:number}|undefined=>width>=STREET_EDGE.min?{kerb:width+2*STREET_EDGE.kerb,footway:width+2*STREET_EDGE.footway}:undefined;
 /** Paint the ground cover; `slopeAt` gives the ground's slope in degrees. Browser only (null in Node). */
@@ -255,7 +282,7 @@ export interface GardenRect {x:number;z:number;w:number;d:number;tone:string;rot
  *  z0 + j step) is open. The drape is cut out there (alpha 0, alphaTest), smoothly between nodes: its unmapped ground and its
  *  `park` paint (Perth's farmland is drawn as park) are cleared over open nodes; every other class, the streets and paths stay. */
 export interface OpenGround {x0:number;z0:number;step:number;nx:number;nz:number;open:Uint8Array}
-function paintGround(ground:Pick<Terrain,'normalAt'|'heightAt'>,slopeAt:(x:number,z:number)=>number,LANDUSE:Landuse,TONES:readonly string[]=ROCK_TONES,WATER_PAINT:string=GROUND_COLOURS.water,gardens?:GardenPaint,canvasWidth:number=CANVAS_WIDTH,open?:OpenGround):THREE.CanvasTexture|null{
+function paintGround(ground:Pick<Terrain,'normalAt'|'heightAt'>,slopeAt:(x:number,z:number)=>number,LANDUSE:Landuse,TONES:readonly string[]=ROCK_TONES,WATER_PAINT:string=GROUND_COLOURS.water,gardens?:GardenPaint,canvasWidth:number=CANVAS_WIDTH,open?:OpenGround,trees:readonly Tree[]=[]):THREE.CanvasTexture|null{
  if(typeof document==='undefined')return null;
  const {x0,z0,x1,z1}=LANDUSE.extent,W=canvasWidth,H=Math.round(W*(z1-z0)/(x1-x0)),s=W/(x1-x0);
  const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');if(!g)return null;
@@ -286,9 +313,18 @@ function paintGround(ground:Pick<Terrain,'normalAt'|'heightAt'>,slopeAt:(x:numbe
  }
  // mown lawns: 3 m stripes a little lighter, alternate bands, turned per lawn (ASSUMED; R-wv3-a shows the gardens' lawns striped). Only
  // the lawns and kept parks (grass, garden, pitch): an open park's rough grass is not mown (R-wv3-d3: Calton Hill; the builder's note).
+ // Waverley (W6 C3, LAWN): the tone graded in broad patches, bolder stripes light and dark, and the trees' shadows on the grass.
+ const L=wvStreets?LAWN:undefined;
  for(const rs of mownLawns(LANDUSE)){const o=rs[0];let ax=Infinity,az=Infinity,bx=-Infinity,bz=-Infinity;for(const [x,z]of o){ax=Math.min(ax,x);az=Math.min(az,z);bx=Math.max(bx,x);bz=Math.max(bz,z);}
-  g.save();path(rs);g.clip('evenodd');g.fillStyle='rgba(235,255,190,0.07)';const along=bx-ax>bz-az;
-  for(let t=(along?az:ax);t<(along?bz:bx);t+=6){if(along)g.fillRect((ax-x0)*s,(t-z0)*s,(bx-ax)*s,3*s);else g.fillRect((t-x0)*s,(az-z0)*s,3*s,(bz-az)*s);}g.restore();}
+  g.save();path(rs);g.clip('evenodd');const along=bx-ax>bz-az;
+  if(L)for(let gx=ax;gx<bx;gx+=L.patch)for(let gz=az;gz<bz;gz+=L.patch){const k=hash(gx,gz,61),cx=(gx+hash(gx,gz,62)*L.patch-x0)*s,cz=(gz+hash(gx,gz,63)*L.patch-z0)*s,r=L.patch*(.6+.6*hash(gx,gz,64))*s;
+   const gr=g.createRadialGradient(cx,cz,0,cx,cz,r);gr.addColorStop(0,k<.5?`rgba(20,40,5,${L.grade})`:`rgba(230,240,170,${L.grade*.8})`);gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(cx-r,cz-r,2*r,2*r);}
+  const w=L?L.stripe:3;
+  for(let t=(along?az:ax),i=0;t<(along?bz:bx);t+=w,i++){if(!L&&i%2)continue;g.fillStyle=i%2?`rgba(15,35,5,${L!.dark})`:L?`rgba(235,255,190,${L.light})`:'rgba(235,255,190,0.07)';
+   if(along)g.fillRect((ax-x0)*s,(t-z0)*s,(bx-ax)*s,w*s);else g.fillRect((t-x0)*s,(az-z0)*s,w*s,(bz-az)*s);}
+  if(L){g.fillStyle=`rgba(10,22,4,${L.shadow})`;for(const t of trees){if(t.kind==='scrub'||t.x<ax-t.crown||t.x>bx+t.crown||t.z<az-t.height||t.z>bz+t.crown)continue;
+   const lift=t.height-crownDepth(t.kind)*t.height;g.beginPath();g.ellipse((t.x-x0)*s,(t.z-lift*L.cast-z0)*s,t.crown*s,t.crown*1.25*s,0,0,Math.PI*2);g.fill();}}
+  g.restore();}
  if(gardens){g.save();g.beginPath();for(const rs of gardens.rings)for(const r of rs){r.forEach((p,i)=>i?g.lineTo(...px(p)):g.moveTo(...px(p)));g.closePath();}g.clip('evenodd');
   for(const p of gardens.plots){g.fillStyle=p.tone;rect(p);}
   g.strokeStyle=gardens.hedgeTone;g.lineWidth=gardens.hedge*s;for(const p of gardens.plots)rect(p,true);
@@ -356,7 +392,8 @@ export function buildWaverleyCityGround(ground:Terrain,footprints:Footprints,LAN
  foldUp(pos,keep,ground);seatDrape(pos,keep,ground);
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('uv',new THREE.BufferAttribute(uv,2));g.setIndex(keep);g.computeVertexNormals();geometries.push(g);
  const slopeAt=(x:number,z:number)=>{const n=ground.normalAt(x,z,4);return Math.acos(Math.min(1,n[1]))*180/Math.PI;};
- const map=paintGround(ground,slopeAt,LANDUSE,options.rockTones,options.waterPaint,options.gardens,options.canvasWidth,options.open);
+ const trees=placeTrees(ground,footprints,LANDUSE,options.fillStep,options.woodland);
+ const map=paintGround(ground,slopeAt,LANDUSE,options.rockTones,options.waterPaint,options.gardens,options.canvasWidth,options.open,trees);
  const cover=new THREE.MeshLambertMaterial({map,color:map?0xffffff:GROUND_COLOURS.paving});
  // Urban carriageways down to 5.5 m are traffic-cleared. Worn park paths keep
  // a readable compacted line; the narrow lanes keep their default retention.
@@ -373,7 +410,6 @@ export function buildWaverleyCityGround(ground:Terrain,footprints:Footprints,LAN
  cover.polygonOffset=true;cover.polygonOffsetFactor=-1;cover.polygonOffsetUnits=-1;cover.name='waverley-ground-cover';materials.push(cover);
  const mesh=new THREE.Mesh(g,cover);mesh.name='waverley-ground-cover';group.add(mesh);stats.triangles+=keep.length/3;stats.drawCalls++;
  // Trees: crowns (one icosahedron each) and trunks, two instanced draws.
- const trees=placeTrees(ground,footprints,LANDUSE,options.fillStep,options.woodland);
  if(trees.length){
   // A mapped tree is seen close from the gardens: a rounder crown (a 6 x 4 sphere, 36 faces: round 6 freed 6 a tree for the hanging wood's
   // trunks); woods and scrub are seen as masses (icosahedron, 20).
@@ -383,7 +419,12 @@ export function buildWaverleyCityGround(ground:Terrain,footprints:Footprints,LAN
   const fineG=wv?crownGeometry(3):new THREE.SphereGeometry(1,6,4),coarseG=ico(0),trunkG=new THREE.CylinderGeometry(1,1,1,wv?4:3,1,true);geometries.push(fineG,coarseG,trunkG);
   const leaf=new THREE.MeshLambertMaterial({color:0xffffff}),bark=new THREE.MeshLambertMaterial({color:0x4a3f33});materials.push(leaf,bark);leaf.name='waverley-tree-crowns';bark.name='waverley-tree-trunks';
   if(wv)leafBreakup(leaf); // W4 C3: ragged, clumped crowns in their own program, their haze capped (Perth's keep theirs; no CITY_HAZE grade: pass 2, far crowns read as pale puffs)
-  const own=!options.mappedWithMassed,mapped=trees.filter(t=>t.kind==='tree'&&own),massed=trees.filter(t=>t.kind!=='tree'||!own),trunked=trees.filter(t=>t.kind!=='scrub'&&(options.woodTrunks!==false||t.kind==='tree'&&own||t.hanging));
+  const own=!options.mappedWithMassed,close=(t:Tree)=>wv&&t.kind!=='tree'&&outlookDistance(t.x,t.z,LANDUSE)<CLOSE_CROWN.reach;
+  const mapped=trees.filter(t=>t.kind==='tree'&&own||close(t)),lobed=new Set(mapped),massed=trees.filter(t=>!lobed.has(t));
+  // the copper beech only on a mown lawn (leafColour)
+  const lawns=wv?mownLawns(LANDUSE).map(rs=>{let ax=Infinity,az=Infinity,bx=-Infinity,bz=-Infinity;for(const [x,z]of rs[0]){ax=Math.min(ax,x);az=Math.min(az,z);bx=Math.max(bx,x);bz=Math.max(bz,z);}return {rs,ax,az,bx,bz};}):[];
+  const onLawn=(t:Tree)=>lawns.some(l=>t.x>=l.ax&&t.x<=l.bx&&t.z>=l.az&&t.z<=l.bz&&pip(t.x,t.z,l.rs[0])&&!l.rs.slice(1).some(h=>pip(t.x,t.z,h)));
+  const trunked=trees.filter(t=>t.kind!=='scrub'&&(options.woodTrunks!==false||t.kind==='tree'&&own||t.hanging));
   const m=new THREE.Matrix4(),q=new THREE.Quaternion(),col=new THREE.Color(),up=new THREE.Vector3(0,1,0);
   const crownsOf=(list:Tree[],geo:THREE.BufferGeometry,name:string)=>{
    const crowns=new THREE.InstancedMesh(geo,leaf,list.length);
@@ -394,7 +435,7 @@ export function buildWaverleyCityGround(ground:Terrain,footprints:Footprints,LAN
      m.compose(new THREE.Vector3(t.x,t.y+t.height-ch+ch*Math.max(0,f.sy-1)*.7,t.z),q,new THREE.Vector3(t.crown*f.sx,ch*f.sy,t.crown*f.sz));} // a deeper crown grows upward, clear of the ground
     else m.compose(new THREE.Vector3(t.x,bare?t.y+ch:t.y+t.height-ch,t.z),q,new THREE.Vector3(t.crown,ch,t.crown));crowns.setMatrixAt(i,m);
     // ASSUMED leaf greens (R-wv3-a: fresh lime-greens in sun, darker conifers and holly between)
-    if(wv)leafColour(hash(t.x,t.z,45),hash(t.x,t.z,46),col);else col.setRGB(.24+r*.1,.36+r*.12,.14+r*.05,THREE.SRGBColorSpace);if(t.kind!=='tree')col.multiplyScalar(.85);if(t.kind!=='tree'&&options.woodland?.tone)options.woodland.tone(t,col);crowns.setColorAt(i,col);});
+    if(wv)leafColour(hash(t.x,t.z,45),hash(t.x,t.z,46),col,t.kind==='tree'&&onLawn(t));else col.setRGB(.24+r*.1,.36+r*.12,.14+r*.05,THREE.SRGBColorSpace);if(t.kind!=='tree')col.multiplyScalar(.85);if(t.kind!=='tree'&&options.woodland?.tone)options.woodland.tone(t,col);crowns.setColorAt(i,col);});
    crowns.instanceMatrix.needsUpdate=true;if(crowns.instanceColor)crowns.instanceColor.needsUpdate=true;crowns.name=name;crowns.computeBoundingSphere();
    group.add(crowns);stats.triangles+=list.length*(geo.index?geo.index.count:geo.getAttribute('position').count)/3;stats.drawCalls++;
   };

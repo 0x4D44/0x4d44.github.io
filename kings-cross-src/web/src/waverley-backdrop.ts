@@ -47,7 +47,9 @@ export const FAR_HILLS=[
 /** W4 C6 (Salisbury Crags read as a pale blue-grey card in wv-north-bridge-west, R-wv3-d2: dark rock bands over summer green-gold): the
  *  bare crag veils less (CRAG_AIR, a lower cap toward a darker shade) than the park's grass; the ground steeper than PARK_RELIEF.band[0]
  *  degrees darkens toward the crag's tone, up to `bandDark` of it at band[1]; and `gold` of the upper hill's grass is summer gold too. ASSUMED. */
-export const CRAG_AIR={depth:.6,cap:.22,shade:.6} as const,PARK_RELIEF={band:[24,38],bandDark:.55,gold:.35,town:28} as const;
+/** W6 C6 (scorer, two waves: the Salisbury Crags band still pale blue-grey in wv-north-bridge-west, x 340-520, y 160-215; R-wv3-d2's
+ *  umber with dark bands): the bare crag veils to a cap of 0.13 (0.22), so CRAG_FACE's umber holds through the haze. ASSUMED. */
+export const CRAG_AIR={depth:.6,cap:.13,shade:.6} as const,PARK_RELIEF={band:[24,38],bandDark:.55,gold:.35,town:28} as const;
 /** W5 C6 (scorer, wave 4: the Salisbury Crags band reads charcoal blue-grey, R-wv3-d2 shows red-brown dolerite with ledges): the cliff
  *  faces (steeper than 38 degrees) and the steep ground the band darkens (PARK_RELIEF) both go toward `face`, an umber whose blue sits
  *  well under its green and whose red only a little over it, so the haze's blue greys it rather than turning it mauve (wave 4 pass 2's
@@ -56,7 +58,7 @@ export const CRAG_AIR={depth:.6,cap:.22,shade:.6} as const,PARK_RELIEF={band:[24
  *  `ledge[1]` m up the face passes `ledgeAt` (short, broken shelves, not contour lines), drawn toward the `ledgeGreen` of the hill's grass
  *  (a lift by a multiplier warmed the brown to pink); and vertical joints, the columnar dolerite, on a `joint` m lattice stretched
  *  `jointStretch` times up the face, between `jointTone` of the face. ASSUMED. */
-export const CRAG_FACE={face:[.158,.124,.074],ledge:[16,2.4],ledgeAt:[.64,.76],ledgeGreen:[.22,.27,.12],ledgeShare:.55,joint:5,jointStretch:5,jointTone:[.7,1.15]} as const;
+export const CRAG_FACE={face:[.158,.124,.074],ledge:[16,2.4],ledgeAt:[.64,.76],ledgeGreen:[.22,.27,.12],ledgeShare:.55,joint:5,jointStretch:5,jointTone:[.5,1.15]} as const; // W6 C6: the joints' dark end .7 to .5, R-wv3-d2's dark bands
 export const PARK_AIR={depth:.6,cap:.45,shade:.85} as const,FAR_AIR={depth:.3,cap:.55,shade:.85} as const,FOG_RELAX=[1200,2000] as const;
 /** The land beyond (m): to FAR_REACH round the origin (a square: its corners lie past the camera's 9 km far plane), on a FAR_STEP grid. It
  *  replaces the world's flat ring, which is WORLD_HALF m out (world.ts, a 9 km square), so the scene carves that square away. */
