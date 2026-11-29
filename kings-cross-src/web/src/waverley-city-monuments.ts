@@ -233,7 +233,7 @@ export function cragJointTexture():THREE.DataTexture{
 export let cragMapScale=1;
 type CragForm={box:readonly number[];edgeDrop:number;height:number;jitter:number;ledgeFall:number;lean:number;sink:number;reach:number;floor:number;
  rough:number;tones:readonly string[];scrubTone:string;face:number;joint:number;scrub:number;minRun:number;fall:number;bump:number;scrubRows:number;scrubUp:number;band:number;lift:number;footRows:number;footTone:string;jitterWave:number;jointTilt:number;crisp:boolean;stripWidths:readonly number[];blend:number;endShade:number;
- steps:number;stepLean:number;stepLedge:number;stepJut:number;minLedge:number;block:number;recess:number;clumps:number;faceClumps:number;clumpR:readonly number[];clumpTones:readonly string[];facet:number;rimStep:number;endTaper:number;clumpFromRow:number};
+ steps:number;stepLean:number;stepLedge:number;stepJut:number;minLedge:number;block:number;recess:number;clumps:number;faceClumps:number;clumpR:readonly number[];clumpTones:readonly string[];facet:number;rimStep:number;endTaper:number;clumpFromRow:number;clumpField?:{cell:number;gap:number;grow:readonly number[];satellite:number}};
 /** ASSUMED Salisbury-style crag under the Governor's House (wave 3, R-wv3-d, -d2: the Calton Craigs' dark red-brown andesite under the
  *  Old Calton Jail, a broken top and dense scrub on its ledges, where the 16 m DTM draws a smooth 50 degree brown ramp). The CASTLE_CRAG
  *  section along the crest line: each `step` m from x `from` to `to`, the crest the last point south of `north` (z) before the ground
@@ -243,6 +243,11 @@ export const CALTON_CRAG={...CASTLE_CRAG,box:[262,356,-160,-100],
   *  scrub and trees): two stepped blocks (CASTLE_CRAG.steps) and scrub clumps on `clumps` of the up-facing cells and `faceClumps` of
   *  the steep ones, so the bushes break every ledge's edge and much of the face. ASSUMED, after R-wv3-d2. */
  steps:3,stepJut:.8,block:6,recess:1.2,clumpFromRow:0,clumps:.55,faceClumps:.2,clumpR:[2.5,8],facet:.3,rimStep:1,
+ /** W11 C4 (absolute scorer, 50760dd3: the clumps still "rows of same-size lozenges on a smooth slope", x 190-600, y 320-440; R-wv3-d2:
+  *  irregular dense clumps of every size, the rock showing between): a clump field, a value noise on a `cell` m lattice. Under `gap` a cell
+  *  carries no clump and the rock shows; above it a cell always does, the clump's size scaled from `grow[0]` to `grow[1]` with the field,
+  *  and over `satellite` a second, smaller clump leans against it, so the bushes gather into masses with bare rock between. ASSUMED. */
+ clumpField:{cell:14,gap:.42,grow:[.55,1.5],satellite:.6},
  /** pass 2 (lead, d2: "uniform dark-green blobs"; R-wv3-d2's scrub varies from dark holly to yellow-green and gorse-olive, the
   *  red-brown rock showing between): fewer clumps, of a wider size range, in a wider range of greens. ASSUMED. */
  clumpTones:['#2e4220','#4f6a2a','#2a3a1e','#67792f','#3d5424','#5a5e2c','#22301a'] as const,from:264,to:354,step:3,north:-160,height:12,jitter:7,reach:24,floor:2,ledgeFall:.4,
@@ -577,15 +582,25 @@ function grid(b:Batch,G:V3[][],o:Pt,C:CragForm,scrub?:Batch):void{
    const hsh=(s:number)=>cragHash(Math.round(c[0]*4),Math.round(c[2]*4),s);
    // pass 3 (scorer: "an evenly spaced grid of blob[s]"): each clump at a random point in its cell (bilinear), not the cell's centre
    const fu=hsh(67),fv=hsh(68),lerp=(a:V3,b:V3,t:number):V3=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t],at=lerp(lerp(m[0],m[1],fu),lerp(m[3],m[2],fu),fv);
-   if(hsh(60)<(up>C.scrubUp?C.clumps:C.faceClumps))scrubClump(scrub,at,[o[0],0,o[1]],C,hsh);}}
+   const F=C.clumpField;
+   if(!F){if(hsh(60)<(up>C.scrubUp?C.clumps:C.faceClumps))scrubClump(scrub,at,[o[0],0,o[1]],C,hsh);}
+   else{const f=clumpField(at[0],at[2],F.cell);if(f>=F.gap){const g=Math.min(1,(f-F.gap)/(1-F.gap-.2)),k=F.grow[0]+(F.grow[1]-F.grow[0])*g;
+    scrubClump(scrub,at,[o[0],0,o[1]],C,hsh,k);
+    if(f>=F.satellite){const a=hsh(69)*Math.PI*2,r=(C.clumpR[0]+(C.clumpR[1]-C.clumpR[0])*hsh(62))/2*k*.7;scrubClump(scrub,[at[0]+Math.cos(a)*r,at[1]-r*.15,at[2]+Math.sin(a)*r],[o[0],0,o[1]],C,s=>hsh(s+40),k*.6);}}}}}
 }
 /** One scrub clump (CASTLE_CRAG wave 7): a lumpy dome `clumpR` across (two jittered hexagonal rings, the upper turned 30 degrees, a top
  *  and a flat underside), its foot in the rock, set a third of its radius out along the crag's outward direction, in one of
  *  `clumpTones`, lit at its crown and shaded at its foot, each vertex its own tone. 24 triangles. (Pass 2's 12-triangle bipyramid read
  *  as a field of green lozenges on the Calton crag.) */
-function scrubClump(b:Batch,c:V3,o:V3,C:CragForm,hsh:(s:number)=>number):void{
+/** The crag's clump field (CALTON_CRAG.clumpField): two octaves of value noise on `cell` m and a third of it, in [0, 1). */
+export function clumpField(x:number,z:number,cell:number):number{
+ const vn=(c:number,k:number)=>{const fx=x/c,fz=z/c,ix=Math.floor(fx),iz=Math.floor(fz),tx=fx-ix,tz=fz-iz,sx=tx*tx*(3-2*tx),sz=tz*tz*(3-2*tz),h=(a:number,d:number)=>cragHash(a,d,k);
+  return (h(ix,iz)*(1-sx)+h(ix+1,iz)*sx)*(1-sz)+(h(ix,iz+1)*(1-sx)+h(ix+1,iz+1)*sx)*sz;};
+ return .7*vn(cell,71)+.3*vn(cell/3,72);
+}
+function scrubClump(b:Batch,c:V3,o:V3,C:CragForm,hsh:(s:number)=>number,scale=1):void{
  const lin=(v:number)=>Math.pow(v/255,2.2),hex=parseInt(C.clumpTones[Math.floor(hsh(61)*C.clumpTones.length)].slice(1),16),base:[number,number,number]=[lin((hex>>16)&255),lin((hex>>8)&255),lin(hex&255)];
- const r=(C.clumpR[0]+(C.clumpR[1]-C.clumpR[0])*hsh(62))/2,hgt=r*(.9+.4*hsh(63)),x=c[0]+o[0]*r/3,z=c[2]+o[2]*r/3,y=c[1]-r*.3,a0=hsh(64)*Math.PI;
+ const r=(C.clumpR[0]+(C.clumpR[1]-C.clumpR[0])*hsh(62))/2*scale,hgt=r*(.9+.4*hsh(63)),x=c[0]+o[0]*r/3,z=c[2]+o[2]*r/3,y=c[1]-r*.3,a0=hsh(64)*Math.PI;
  const ring=(n:number,rad:number,lift:number,turn:number):V3[]=>Array.from({length:6},(_,k)=>{const a=a0+turn+k*Math.PI/3,rr=r*rad*(.8+.4*hsh(70+n*10+k));return [x+Math.cos(a)*rr,y+hgt*(lift+.1*hsh(80+n*10+k)),z+Math.sin(a)*rr] as V3;});
  const lo=ring(0,1,.3,0),hi=ring(1,.62,.68,Math.PI/6),top:V3=[x+(hsh(65)-.5)*r*.3,y+hgt,z+(hsh(66)-.5)*r*.3],bot:V3=[x,y,z];
  const t=(v:number,k:number):[number,number,number]=>{const f=v*(.85+.3*hsh(90+k));return [base[0]*f,base[1]*f,base[2]*f];};

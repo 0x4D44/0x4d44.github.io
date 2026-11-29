@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import {buildWaverleyScene} from '../src/waverley-scene.ts';
 import {buildWaverleyCity,cityBlockColours,waverleySandstone,cityBandTone,cityToned,flooredBand,modernBlock,STONE_FLOOR,MODERN_STONE,WAVERLEY_CITY_OMIT_IDS} from '../src/waverley-city.ts';
 import {placeTrees,Footprints,caltonClump,CALTON_CLUMPS} from '../src/waverley-city-ground.ts';
-import {NATIONAL_FORM} from '../src/waverley-city-monuments.ts';
+import {NATIONAL_FORM,CALTON_CRAG,clumpField} from '../src/waverley-city-monuments.ts';
 import {LAND_AIR,HORIZON_AIR,GORSE_AIR,PARK_AIR,FAR_REACH,HOLYROOD_PARK,landAir,isGorse} from '../src/waverley-backdrop.ts';
 import {unpackWaverleyScene} from '../../core/waverley-data.ts';
 import sceneFile from '../src/data/waverley-scene.json' with {type:'json'};
@@ -85,4 +85,18 @@ test('W11 C4: Calton Hill\'s hanging wood grows in clumps of mixed size with roc
 
 test('W11 C4: the National Monument\'s columns are stout Greek Doric (4.2), so the front reads against the sky',()=>{
  assert.ok(NATIONAL_FORM.slender<=4.2&&NATIONAL_FORM.slender>=4);
+});
+
+test('W11 C4: the Calton crag\'s scrub clumps gather into masses of mixed size, bare rock between (not rows of equal lozenges)',()=>{
+ const F=CALTON_CRAG.clumpField!;assert.ok(F,'the Calton crag has a clump field');
+ const m=scene.group.getObjectByName('waverley-crag-scrub') as THREE.Mesh,p=m.geometry.getAttribute('position'),[x0,x1,z0,z1]=CALTON_CRAG.box;
+ // each clump is 24 triangles, 72 vertices in order: its footprint radius from its vertices
+ const radii:number[]=[];let inGap=0;
+ for(let i=0;i+72<=p.count;i+=72){let cx=0,cz=0;for(let k=0;k<72;k++){cx+=p.getX(i+k);cz+=p.getZ(i+k);}cx/=72;cz/=72;if(cx<x0-10||cx>x1+10||cz<z0-30||cz>z1+30)continue;
+  let r=0;for(let k=0;k<72;k++)r=Math.max(r,Math.hypot(p.getX(i+k)-cx,p.getZ(i+k)-cz));radii.push(r);if(clumpField(cx,cz,F.cell)<F.gap-.08)inGap++;}
+ assert.ok(radii.length>40,`${radii.length} clumps on the Calton crag`);
+ radii.sort((a,b)=>a-b);const q=(f:number)=>radii[Math.floor(f*(radii.length-1))];
+ assert.ok(q(.9)/q(.1)>=2.5,`sizes ${q(.1).toFixed(1)}-${q(.9).toFixed(1)} m: mixed`);
+ assert.ok(inGap<=radii.length*.05,`${inGap} clumps well inside a gap`);
+ let gaps=0,n=0;for(let x=x0;x<=x1;x+=3)for(let z=z0;z<=z1;z+=3){n++;if(clumpField(x,z,F.cell)<F.gap)gaps++;}assert.ok(gaps/n>.15&&gaps/n<.6,`${(100*gaps/n).toFixed(0)}% bare rock`);
 });
