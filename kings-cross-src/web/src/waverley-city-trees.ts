@@ -86,12 +86,13 @@ export const CROWN_LEAN=.12,TALL_NARROW={share:.15,width:[.5,.62],depth:[1.45,1.
  *  sRGB); on the next `broad.share`, a broad spreading crown (beech, sycamore, horse chestnut): the full width, `depth` of the depth, a
  *  low flat dome. The rest keep the round and the tall narrow (birch, poplar) forms. An OSM needleleaved tree is always a conifer
  *  (SOURCED leaf_type). Shares and sizes ASSUMED from R-wv3-a and -b. */
-export const SPECIES={conifer:{share:.14,width:[.46,.56],depth:[1.75,2.1],leaf:[.15,.26,.16]},broad:{share:.25,width:[.96,1],depth:[.62,.74]}} as const;
+// p2 scorer: the cones' faces read near-black, so the conifer green is lifted (from .15,.26,.16), still the darkest leaf. ASSUMED
+export const SPECIES={conifer:{share:.14,width:[.46,.56],depth:[1.75,2.1],leaf:[.19,.32,.19]},broad:{share:.25,width:[.96,1],depth:[.62,.74]}} as const;
 export type CrownForm='round'|'tall'|'conifer'|'broad';
 export function crownShape(a:number,b:number,c:number,d:number,e?:number,needle=false):{sx:number;sz:number;sy:number;lean:THREE.Euler;form:CrownForm}{
  const lean=new THREE.Euler((d-.5)*2*CROWN_LEAN,0,(a-.5)*2*CROWN_LEAN),S=SPECIES;
  if(needle||e!==undefined&&e<S.conifer.share){const w=S.conifer.width,h=S.conifer.depth;
-  return {sx:w[0]+a*(w[1]-w[0]),sz:w[0]+b*(w[1]-w[0]),sy:h[0]+c*(h[1]-h[0]),lean:new THREE.Euler(lean.x/4,0,lean.z/4),form:'conifer'};}
+  return {sx:w[0]+a*(w[1]-w[0]),sz:w[0]+b*(w[1]-w[0]),sy:h[0]+c*(h[1]-h[0]),lean:new THREE.Euler(0,0,0),form:'conifer'};} // p2 scorer: a leaning cone read as a shard; a conifer stands upright
  if(c>=1-TALL_NARROW.share){const t=(c-(1-TALL_NARROW.share))/TALL_NARROW.share,w=TALL_NARROW.width,h=TALL_NARROW.depth;
   return {sx:w[0]+a*(w[1]-w[0]),sz:w[0]+b*(w[1]-w[0]),sy:h[0]+t*(h[1]-h[0]),lean:new THREE.Euler(lean.x/3,0,lean.z/3),form:'tall'};}
  if(e!==undefined&&e<S.conifer.share+S.broad.share){const w=S.broad.width,h=S.broad.depth;

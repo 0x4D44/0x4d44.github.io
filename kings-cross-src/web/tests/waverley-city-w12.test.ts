@@ -39,6 +39,7 @@ test('W12 C3: the gardens\' trees take species forms, conifers mirrored and draw
  assert.equal(crownShape(.5,.5,.5,.5).form,'round','no species seed: as before');
  assert.deepEqual(crownShape(.3,.6,.4,.7),{...crownShape(.3,.6,.4,.7,.99),form:'round'},'a round crown is unchanged by its species seed');
  const c=crownShape(.5,.5,.5,.5,SPECIES.conifer.share/2);assert.equal(c.form,'conifer');assert.ok(c.sy/c.sx>3,'tall and narrow');
+ {const u=crownShape(0,.5,.5,1,SPECIES.conifer.share/2);assert.equal(Math.abs(u.lean.x)+Math.abs(u.lean.z),0,'a conifer stands upright (a leaning cone read as a shard)');}
  assert.equal(crownShape(.5,.5,.5,.5,undefined,true).form,'conifer','an OSM needleleaved tree');
  const b=crownShape(.5,.5,.5,.5,SPECIES.conifer.share+SPECIES.broad.share/2);assert.equal(b.form,'broad');assert.ok(b.sy/b.sx<.8,'low and wide');
  assert.equal(crownShape(.5,.5,.95,.5,.9).form,'tall');
