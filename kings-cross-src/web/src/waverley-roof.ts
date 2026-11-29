@@ -368,8 +368,10 @@ export const WAVERLEY_ROOF_SILVER={power:6,gain:.07,near:.55,far:1.4} as const;
 // 120-152 (x 750-1500, y 680-800 of the photo, MEASURED in memory): the panes 10% darker, and the bars no longer lifted but dimmed under
 // the glass's light, so the slopes read as near-uniform glazing with faint bars. ASSUMED values, set against those numbers. Pass 2 (p1
 // capture: a tenth darker, the far slopes x 760-1000 / y 495-535 read 133, p10-p90 121-154, but the near panes' median fell to 117,
-// under a2's 120-152): the panes 5% darker than wave 10's.
-export const WAVERLEY_ROOF_W10_GLASS={glass:[.16,.3] as const,tint:[.57,.608,.694] as const,bar:.6} as const;
+// under a2's 120-152): the panes 5% darker than wave 10's. Fix (p2 score, defect 3: in wv-waverley-bridge-east, x 80-640 / y 410-620,
+// the sky sheen lit the near glazing milky and at 0.6 the bars matched it and vanished): the bars at 0.42, a fine line darker than the
+// pane under any light, as R-wv1-a2's faint dark glazing bars.
+export const WAVERLEY_ROOF_W10_GLASS={glass:[.16,.3] as const,tint:[.57,.608,.694] as const,bar:.42} as const;
 /** Wave 6, S1 item 3 (station baseline f3cf4cb2, listed since d3cade4a: R-wv1-a's bright stripes along the cassettes, where the model is
  *  flat grey; the glare lobe above never reaches the S1 view). The cassettes' transoms, the bars across each slope along the ridges (every
  *  `spacing` m up it: the texture's bar at u 0 and its secondary at u 0.5), are rounded aluminium caps `width` m wide. A round bar along
@@ -599,8 +601,13 @@ export function gableEdgePath(outer:readonly Pt[]):Pt[]{
  *  and bottom faces only where they show. Colours are linear, divided by the strips' paint (0xdfe3e6) so the stone reads as the map's
  *  `#c6baa0` pilaster and `#d4c9ae` courses. ASSUMED sizes (R-wv1-a2, form only), the heights the map's. */
 // Pass 2 (p1 capture: at 0.1 / 0.16 / 0.14 m proud the mouldings barely read at native size from North Bridge): deeper.
+// Fix (p2 score, defect 2: west of the near bays the pilasters read as a dense comb of verticals and the far arches lost their shape,
+// wv-roof-from-north-bridge x 380-600, y 390-560): the pilasters and springing blocks stand only where the wall's plan x exceeds
+// `near[0]`, at full depth from `near[1]` (the frozen camera projects wall x 90 to about (537, 554): the near box, y over 560, is the
+// wall east of x 91, and the comb west of it, MEASURED; most of the near run is carried over the tracks, so it has piers above the hung
+// foot and no springing blocks); the sill course and cornice, level lines, run the whole wall. ASSUMED fade.
 export const WAVERLEY_W11_ARCADE_RELIEF={bay:3,pilaster:.36,pier:.18,spring:[6.3,6.48] as const,springOut:.26,springWidth:.9,sill:[3.96,4.1] as const,sillOut:.12,
- cornice:[7.6,7.86] as const,corniceOut:.24,stone:[.77,.64,.44] as Rgb,course:[.84,.7,.5] as Rgb} as const;
+ cornice:[7.6,7.86] as const,corniceOut:.24,stone:[.77,.64,.44] as Rgb,course:[.84,.7,.5] as Rgb,near:[86,96] as const} as const;
 /** The gable-edge wall (WAVERLEY_GABLE_WALL): `wall` textured in plan metres (u along the wall, v the height: waverley-station-textures.ts
  *  `arcade`), `rail` the railing, vertex-coloured; `relief` the arcade's mouldings on the outer face (WAVERLEY_W11_ARCADE_RELIEF),
  *  vertex-coloured. `tracks` are the track centrelines the wall keeps clear of. */
@@ -644,8 +651,10 @@ export function gableWallBatches(outer:readonly Pt[],tracks:readonly (readonly [
     // pilasters and springing blocks on every bay edge (u a multiple of the bay) inside the run, clipped to it
     for(let k=Math.ceil((ua-R.springWidth/2)/R.bay);k*R.bay<=ub+R.springWidth/2;k++){
      const c=k*R.bay-u,clip=(a:number,b:number):[number,number]=>[Math.max(s0,a),Math.min(s1,b)];
-     {const [b0,b1]=clip(c-R.pilaster/2,c+R.pilaster/2);block(b0,b1,Math.max(f,R.sill[1]),R.cornice[0],R.pier,R.stone);}
-     {const [b0,b1]=clip(c-R.springWidth/2,c+R.springWidth/2);block(b0,b1,R.spring[0],R.spring[1],R.springOut,R.course);}
+     // fix: the bays' piers only toward the North Bridge end, their depth fading over R.near (WAVERLEY_W11_ARCADE_RELIEF)
+     const near=Math.min(1,Math.max(0,(at(c,face)[0]-R.near[0])/(R.near[1]-R.near[0])));if(near<.1)continue;
+     {const [b0,b1]=clip(c-R.pilaster/2,c+R.pilaster/2);block(b0,b1,Math.max(f,R.sill[1]),R.cornice[0],R.pier*near,R.stone);}
+     {const [b0,b1]=clip(c-R.springWidth/2,c+R.springWidth/2);block(b0,b1,R.spring[0],R.spring[1],R.springOut*near,R.course);}
     }}
    // The underside of a carried piece, so it is not open from below.
    if(f>0){const c=[at(s0,inner),at(s1,inner),at(s1,outerO),at(s0,outerO)];wall.poly(c.map(p=>[p[0],f,p[1]] as V3),c.map(p=>[p[0],p[1]] as [number,number]),{facing:[0,-1,0]});}

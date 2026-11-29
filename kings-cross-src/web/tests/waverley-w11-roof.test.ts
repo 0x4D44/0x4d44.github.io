@@ -47,6 +47,9 @@ test('W11 S2: the lattice girders\' flats carry a rivet row down their middle (s
  const m=new THREE.MeshLambertMaterial();addIronProfile(m);const fs=compile(m).fragmentShader;
  const branch=fs.split(`ironCls > ${(WAVERLEY_W11_WEB_RIVETS.cls-.5).toFixed(4)}`)[1]!.split('} else if')[0]!;
  assert.match(branch,/flatAcross = abs\(ironF-0\.5\)\*/);assert.match(branch,/ironK = flatRivetK;/);
+ // Fix (p2 score, defect 1: pale beads, pearls at night): the heads darker than the member, as a multiple of its paint (day and night alike).
+ assert.ok(WAVERLEY_W11_WEB_RIVETS.lit<1&&WAVERLEY_W11_WEB_RIVETS.dot<.02,'small shadowed heads');
+ assert.match(branch,new RegExp(`flatRivetK = 1\\.0\\+${(WAVERLEY_W11_WEB_RIVETS.lit-1).toFixed(4)}\\*`),'a darkening');
 });
 
 test('W11 S1: by day the panes darker than wave 10\'s and the bars under them, so the slopes read near-uniform',()=>{
@@ -80,9 +83,13 @@ test('W11 S1 night: the glazing from above takes the light averaged along the ba
 test('W11 S1: the arcade\'s pilasters, springing blocks, sill course and cornice stand proud of the wall\'s outer face, inside the roof rails\' draw',()=>{
  const r=data.roofs.find(q=>q.id===WAVERLEY_STATION_ROOF_ID)!,outer=waverleyStationRoof(r)!.outer,R=WAVERLEY_W11_ARCADE_RELIEF,W=WAVERLEY_GABLE_WALL;
  const {wall,relief}=gableWallBatches(outer,waverleyRailPieces(data),WAVERLEY_ROOF_CUTOUTS);
- assert.ok(relief.triangles>500&&relief.triangles<3000,`${relief.triangles} relief triangles`);
+ assert.ok(relief.triangles>100&&relief.triangles<3000,`${relief.triangles} relief triangles`);
+ // Fix (p2 score, defect 2): the piers (stone-coloured) only on the near bays, toward North Bridge; the level courses run the whole wall.
+ const stoneX:number[]=[],courseX:number[]=[];for(let i=0;i<relief.colors.length;i+=3)(relief.colors[i]===R.stone[0]?stoneX:courseX).push(relief.positions[i]!);
+ assert.ok(stoneX.length>0&&Math.min(...stoneX)>=R.near[0]-.5,`piers from x ${Math.min(...stoneX)}`);
+ assert.ok(Math.min(...courseX)<-40,'courses to the west end');
  const ys=new Set<number>();for(let i=1;i<relief.positions.length;i+=3)ys.add(+relief.positions[i]!.toFixed(3));
- for(const y of [R.spring[0],R.spring[1],R.sill[1],R.cornice[0],R.cornice[1]])assert.ok(ys.has(+y.toFixed(3)),`a moulding edge at ${y} m`);
+ for(const y of [R.sill[1],R.cornice[0],R.cornice[1]])assert.ok(ys.has(+y.toFixed(3)),`a moulding edge at ${y} m`);
  assert.ok([...ys].every(y=>y<=W.top),'all under the coping');
  // Every relief corner lies on or proud of the wall's outer face: no farther from the wall's centreline than out + thick/2 + the deepest projection.
  const xs=relief.positions.filter((_,i)=>i%3===0),wx=wall.positions.filter((_,i)=>i%3===0);

@@ -957,8 +957,10 @@ export const WAVERLEY_W10_RIVETS={dot:.015,lit:2,fade:[.03,.07] as const} as con
  *  and the ironwork's shader puts one row of rivet heads down the middle of each, `pitch` m apart, each head `dot` m in radius at `lit` x the
  *  paint (WAVERLEY_W10_RIVETS' fade), across a `width` m face (the flats' 0.08 m depth, WAVERLEY_STRUCTURE latticeDepth). Pass 2 (p1
  *  capture: at the chords' 0.15 m pitch, 0.015 m dot and 2x, the flats' dots were a 3x-only stipple on their shaded side faces): sparser,
- *  larger, brighter heads. Shader only, no triangles. ASSUMED, read off R-wv1-b3. */
-export const WAVERLEY_W11_WEB_RIVETS={cls:10,width:.08,pitch:.3,dot:.024,lit:2.6} as const;
+ *  larger, brighter heads. Fix (p2 score, defect 1: those read as pale beads, and at night as a string of pearls brighter than the
+ *  steel; R-wv1-b3's are small dense dots darker than the member, shadowed heads): small, close heads at `lit` < 1, darker than the
+ *  member by day and night alike (a multiple of the paint, so they follow its light). Shader only, no triangles. ASSUMED, R-wv1-b3. */
+export const WAVERLEY_W11_WEB_RIVETS={cls:10,width:.08,pitch:.15,dot:.017,lit:.55} as const;
 export const WAVERLEY_W8_BRACE={drop:.62} as const;
 /** Wave 10, S2 item 2: the second, lower brace layer (structureBatches): `split` panels across each slope's braced run, one diagonal each, alternating into diamonds, `drop` m
  *  under the glazing (square to the slope; under the first layer's 0.62 m with a gap that reads as depth, and over the ties at 7.6 m
