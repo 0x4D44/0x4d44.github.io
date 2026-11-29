@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {rgb} from '../src/materials.ts';
-import {ESC_FLAT,STEPS_COLOURS,TREE_BASE,escLine} from '../src/waverley-frontage-steps.ts';
+import {ESC_FLAT,ESC_HEAD,ESC_PITCH,STEPS_COLOURS,TREE_BASE,escLine} from '../src/waverley-frontage-steps.ts';
 import {buildWaverleyScene} from '../src/waverley-scene.ts';
 
 let real:ReturnType<typeof buildWaverleyScene>|undefined;
@@ -38,16 +38,23 @@ test('wave 5 steps: darker slabs and ribbed, seamed steel comb plates toned to t
 
 test('wave 5 steps: each escalator runs level for two steps at its head before it drops, inside 35 degrees, its balustrade with it (R-wv1-d2)',()=>{
  const st=steps(),flights=st.flights as {s0:number;s1:number;y0:number;y1:number}[];
- assert.equal(st.escalator.flat,4*flights.length,'two level steps on each unit of each flight');
- for(const fl of flights){assert.equal(escLine(fl,fl.s0+ESC_FLAT),fl.y0);assert.ok(Math.abs(escLine(fl,fl.s1)-fl.y1)<1e-9);
-  const pitch=Math.atan((fl.y0-fl.y1)/(fl.s1-fl.s0-ESC_FLAT))*180/Math.PI;assert.ok(pitch<=35,`escalator at ${pitch.toFixed(1)} degrees`);
-  // the escalator's line never falls below the stair's, so its body closes over the treads
-  for(let s=fl.s0;s<=fl.s1;s+=.1)assert.ok(escLine(fl,s)>=fl.y0+(fl.y1-fl.y0)*(s-fl.s0)/(fl.s1-fl.s0)-1e-9);}
+ // pass 2 re-pin (deliberate): the unit now starts ESC_HEAD m up the landing with one level step (was two at the stair's first riser)
+ // and falls at ESC_PITCH, so it runs below the stair's line near the head; the old "never below the stair's line" check is replaced
+ // by the one it was a stand-in for, that the treads are seen, below. The 35 degree limit and the level run stay.
+ assert.equal(st.escalator.flat,2*flights.length,'a level step on each unit of each flight');
+ for(const fl of flights){const sE=fl.s0-ESC_HEAD;assert.equal(escLine(fl,sE+ESC_FLAT),fl.y0);assert.ok(Math.abs(escLine(fl,fl.s1)-fl.y1)<1e-9);
+  const pitch=Math.atan((escLine(fl,sE+ESC_FLAT+.5)-escLine(fl,sE+ESC_FLAT+1.5)))*180/Math.PI;assert.ok(pitch<=35,`escalator at ${pitch.toFixed(1)} degrees`);
+  assert.ok(ESC_PITCH<=35);}
+ // R-wv1-d2, scorer w5 p1: from the frozen head-landing eye (1.6 m over the landing at s 0.3) the first unit's incline is in sight: the
+ // edge of its level run lies more than 5 degrees steeper below the eye than the incline falls, so every tread past it shows
+ {const fl=flights[0],eye={s:.3,y:fl.y0+1.6},sI=fl.s0-ESC_HEAD+ESC_FLAT,edge=Math.atan((eye.y-fl.y0)/(sI-eye.s))*180/Math.PI;
+  assert.ok(edge>=ESC_PITCH+5,`level-run edge ${edge.toFixed(1)} degrees down against a ${ESC_PITCH} degree incline`);
+  for(let s=sI+.3;s<fl.s1;s+=.3)assert.ok(Math.atan((eye.y-escLine(fl,s))/(s-eye.s))*180/Math.PI<edge,'the treads fall away beyond the edge, in sight');}
  // the balustrade glass is level over the flat run: a glass vertex 1 m over the head landing at s0 + ESC_FLAT on every flight
  const glass=mesh('waverley-steps-canopy').geometry.getAttribute('position'),f=st.frame;
- for(const fl of flights){const p=f.at(fl.s0+ESC_FLAT,.5);let hit=false;
+ for(const fl of flights){const p=f.at(fl.s0-ESC_HEAD+ESC_FLAT,.5);let hit=false;
   for(let i=0;i<glass.count&&!hit;i++)if(Math.hypot(glass.getX(i)-p[0],glass.getZ(i)-p[1])<.05&&Math.abs(glass.getY(i)-fl.y0-1)<.01)hit=true;
-  assert.ok(hit,`level balustrade at s ${(fl.s0+ESC_FLAT).toFixed(1)}`);}
+  assert.ok(hit,`level balustrade at s ${(fl.s0-ESC_HEAD+ESC_FLAT).toFixed(1)}`);}
  // red and green indicators at the outer newels' feet, stainless posts and rails on the stairs' side
  assert.equal(st.escalator.indicators,2*flights.length);
  const s='waverley-frontage-structure';
@@ -84,6 +91,21 @@ test('wave 5 steps, scorer pass 1: discrete downlight pools on the near wall at 
  // a newel-steel pedestal stands on the floor under each of the three newels at every head (the newels sit 0.45 m back from the flight)
  const ped=where('waverley-frontage-structure',[STEPS_COLOURS.newel]);
  for(const fl of flights){const feet=new Set<number>();
-  for(const t of [.32,.5,.68]){const p=f.at(fl.s0-.45,t);if(ped.some(v=>Math.abs(v.y-fl.y0)<1e-3&&Math.hypot(v.x-p[0],v.z-p[1])<.35))feet.add(t);}
+  for(const t of [.32,.5,.68]){const p=f.at(fl.s0-ESC_HEAD-.45,t);/* pass 2: the newels moved with the unit's head */if(ped.some(v=>Math.abs(v.y-fl.y0)<1e-3&&Math.hypot(v.x-p[0],v.z-p[1])<.35))feet.add(t);}
   assert.equal(feet.size,3,`pedestals at s ${fl.s0.toFixed(1)}: ${[...feet]}`);}
+});
+
+test('wave 5 steps pass 2: the escalator well opens in the landing, lit warm shopfronts on the east wall, a backlit pale-green sign column (R-wv1-d2)',()=>{
+ const st=steps(),flights=st.flights as {s0:number;s1:number;y0:number}[],f=st.frame,str=mesh('waverley-frontage-structure').geometry.getAttribute('position');
+ // nothing stands at the landing's level over the units between their head and the flight (the old slab covered the well)
+ for(const fl of flights)for(const t of [.4,.6]){const p=f.at(fl.s0-ESC_HEAD/2+ESC_FLAT/2,t);
+  for(let i=0;i<str.count;i++)if(Math.hypot(str.getX(i)-p[0],str.getZ(i)-p[1])<.12)assert.ok(str.getY(i)<fl.y0-.01||str.getY(i)>fl.y0+.5,`something at ${(str.getY(i)-fl.y0).toFixed(2)} m over the well at s ${(fl.s0-ESC_HEAD/2).toFixed(1)}`);}
+ // each shopfront's glass is warm and lit whole at night (pool centre, the fascia's depth)
+ const lin=st.lining as {shopfronts:number;lit:number};assert.equal(lin.lit,lin.shopfronts);
+ for(const h of STEPS_COLOURS.shopLit){const c=hsl(h);assert.ok(c.h>=20/360&&c.h<=40/360&&c.s>=.4&&c.l>=.45,`${h.toString(16)} a warm lit orange`);}
+ const w=mesh('waverley-steps-wall').geometry,wc=w.getAttribute('color'),pool=w.getAttribute('stepsPool');let lit=0,green=0;
+ for(let i=0;i<wc.count;i++){const whole=pool.getX(i)===2&&Math.abs(pool.getY(i)-3.2)<1e-5;
+  if(STEPS_COLOURS.shopLit.some(h=>same(wc,i,h))&&whole)lit++;if(same(wc,i,STEPS_COLOURS.signGreen)&&whole)green++;}
+ assert.ok(lit>=8*lin.shopfronts,`${lit} shop-glass vertices lit`);assert.ok(green>=4,'the sign column carries a lit pale-green panel');
+ const g=hsl(STEPS_COLOURS.signGreen);assert.ok(g.h>=80/360&&g.h<=130/360&&g.l>=.75,'pale green');
 });
