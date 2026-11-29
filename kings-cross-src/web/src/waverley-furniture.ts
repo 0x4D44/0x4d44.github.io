@@ -420,9 +420,9 @@ export const WAVERLEY_GLOBE_DAY=[.42,.41,.37] as const;
  *  a warm mid ring, the opal white only at its foot; the glow (night and day) scales with that colour over the opal's, so the rim reads
  *  dark against the bright foot. ASSUMED shades. */
 export const WAVERLEY_BOWL_GRADE={rim:0x6e5232,mid:0xc9a46e,
- /** the night glow's share at the foot: 0.55 brought wv-platform-5-west's clipped core (970-1100, 105-200, luma >= 250) from 598 px under
+ /** the night glow's share at the foot: 0.4 brings wv-platform-5-west's clipped core (970-1100, 105-200, luma >= 250) from 598 px (0.55: 444) under
   *  main's 436. MEASURED in the fit-out 6/7 captures. */
- night:.55} as const;
+ night:.4} as const;
 export function globeMaterial():THREE.MeshLambertMaterial{
  const m=new THREE.MeshLambertMaterial({vertexColors:true});const [r,g,b]=WAVERLEY_GLOBE_GLOW,opal=rgb(WAVERLEY_FURNITURE_PAINT.globe);
  m.onBeforeCompile=shader=>{
