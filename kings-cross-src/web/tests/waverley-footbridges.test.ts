@@ -11,7 +11,7 @@ import frontage from '../src/data/waverley-frontage.json' with {type:'json'};
 import {buildWaverleyStation,waverleyStationRoof,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_STATION_ROOF_ID} from '../src/waverley-station.ts';
 import {waverleyGround} from '../src/waverley-scene.ts';
 import {waverleyRailPieces,waverleyStationPlan,WAVERLEY_STRUCTURE} from '../src/waverley-station-structure.ts';
-import {lanternMaterial,waverleyBalustradeTexture,waverleyBridgeDeck,WAVERLEY_FOOTBRIDGE_PAINT,WAVERLEY_FOOTBRIDGE_SHAFTS,WAVERLEY_ENCLOSED_SPAN,WAVERLEY_FOOTBRIDGE,WAVERLEY_FOOTBRIDGE_DECKS,WAVERLEY_RAMP,WAVERLEY_RAMPS} from '../src/waverley-footbridges.ts';
+import {lanternMaterial,WAVERLEY_LANTERN_DAY,waverleyBalustradeTexture,waverleyBridgeDeck,WAVERLEY_FOOTBRIDGE_PAINT,WAVERLEY_FOOTBRIDGE_SHAFTS,WAVERLEY_ENCLOSED_SPAN,WAVERLEY_FOOTBRIDGE,WAVERLEY_FOOTBRIDGE_DECKS,WAVERLEY_RAMP,WAVERLEY_RAMPS} from '../src/waverley-footbridges.ts';
 import type {WaverleyFootbridgePlan} from '../src/waverley-footbridges.ts';
 import {windowNight} from '../src/materials.ts';
 
@@ -103,7 +103,11 @@ test('S6 the ramp lanterns glow only after dark (windowNight), as the platform b
  const m=lanternMaterial(),shader={uniforms:{} as Record<string,unknown>,fragmentShader:'#include <common>\n#include <emissivemap_fragment>',vertexShader:''};
  m.onBeforeCompile(shader as never,undefined as never);
  assert.equal(shader.uniforms.uWinNight,windowNight);assert.match(shader.fragmentShader,/totalEmissiveRadiance = max\( totalEmissiveRadiance, .* \* uWinNight \)/);
- assert.equal(m.emissive.getHex(),0,'no glow by day');m.dispose();
+ // Re-pinned wave 11 (deliberately; station baseline 50760dd3, S4 item 4: the deck lamps' undersides read brown, faceted boxes, where
+ // R-wv1-d's are pale round glass): by day only the glass's faint light through it (WAVERLEY_LANTERN_DAY), each channel under 0.1 linear
+ // (the night glow's red is 1.5), so the lamps still do not glow by day; after dark the night glow takes over (the max above).
+ const day=m.emissive.clone().convertSRGBToLinear();assert.equal(m.emissive.getHex(),WAVERLEY_LANTERN_DAY);
+ [day.r,day.g,day.b].forEach(v=>assert.ok(v<.1,'no glow by day: a faint glass light at most'));m.dispose();
 });
 
 test('S6 dispose frees the footbridge materials',()=>{
