@@ -709,7 +709,10 @@ function northAbutment(b:Batch,f:Frame,deck:Deck,ground:(x:number,z:number)=>num
  const courses=(lo:number,hi:number,ring:(y:number)=>Pt[])=>{for(let y=lo,i=0;y<hi-1e-6;y+=A.course,i++){const y1=Math.min(y+A.course,hi);bridgePrism(b,ring((y+y1)/2),()=>y,()=>y1,C(A.stone[i%2]!));}};
  courses(end.low,y0-.02,()=>band(s1,0));// the lintel over the track, plain coursed
  bridgePrism(b,at(foot,A.plinth[1]),()=>foot,()=>foot+A.plinth[0],C(A.plinthColour));// the plinth, proud of the battered foot
- courses(foot+A.plinth[0],string-A.string[1],y=>at(y));// the battered courses
+ // the battered courses as tapered bands, each sharing its edges with the next (pass 3: level-capped prisms stepped 2 cm a course and
+ // their ledges sparkled as pale dots on the face from wv-scott-monument)
+ for(let y=foot+A.plinth[0],i=0,top=string-A.string[1];y<top-1e-6;y+=A.course,i++){const y1=Math.min(y+A.course,top),lo=ccw(at(y)),hi=ccw(at(y1)),col=C(A.stone[i%2]!);
+  for(let j=0;j<lo.length;j++){const q=(j+1)%lo.length;b.poly([[lo[q]![0],y,lo[q]![1]],[lo[j]![0],y,lo[j]![1]],[hi[j]![0],y1,hi[j]![1]],[hi[q]![0],y1,hi[q]![1]]],undefined,{color:col});}}
  bridgePrism(b,at(string,A.string[2]),()=>string-A.string[1],()=>string,C(BRIDGE_COLOURS.coping));// the string course
  courses(string,y0-.02,()=>at(string));// the last courses under the road
  // the road over them, level with the deck's end, and solid parapets with the bridge's coping on both edges
