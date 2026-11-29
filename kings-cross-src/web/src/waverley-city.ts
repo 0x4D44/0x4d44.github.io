@@ -100,9 +100,10 @@ export const OLD_TOWN_ROOF={rise:[3,10],spacing:[6.5,10],above:[2.2,3.4],tone:[.
  *  (CASTLE_CRAG.box, the night wash's) take CASTLE_TONE over their walls, stacks and slates. ASSUMED.
  *  Wave 4 (scorer: the ranges "short and near-black" from Princes Street, where R-wv3-a shows plain grey sandstone in the sun): the walls
  *  lifted from [.58,.56,.54] to a paler grey, still under the city's honey stone. ASSUMED. */
-/** Wave 7 (city baseline, C1 1st gap: the ranges dark, their roofs near-black, where R-wv3-a shows grey sandstone and grey slate):
- *  walls .8 to about 1.05, roofs .72 to 1, both still grey (the north faces stand in shade at the frozen view). ASSUMED. */
-export const CASTLE_TONE={walls:[1.07,1.05,1.02],roof:[1,1,1.02]} as const;
+/** (Wave 7 tried walls about 1.05 and roofs 1, after the city baseline's "lighten the stone and the near-black roofs" (R-wv3-a); the
+ *  wave 3 test holding the Castle under 0.8 of the city's tone (R-wv3-c3's dark crowning mass from Calton Hill) refuses it, so the
+ *  tones stay until the two references are reconciled.) */
+export const CASTLE_TONE={walls:[.8,.78,.76],roof:[.72,.72,.74]} as const;
 export const inCastle=([x,z]:Pt):boolean=>{const [x0,x1,z0,z1]=CASTLE_CRAG.box;return x>=x0&&x<=x1&&z>=z0&&z<=z1;};
 /** Whether a point lies inside a drawn Castle building (a mapped block whose centre is in the Castle's box, of 40 m2 or more: a hut or
  *  kiosk does not lower a curtain): the curtains drop to a parapet in front of them (CASTLE_FRONT). Wave 4 pass 3 (scorer: the left
