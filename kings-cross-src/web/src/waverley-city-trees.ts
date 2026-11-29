@@ -9,22 +9,19 @@ export const CROWN_NORMAL_BLEND=.45;
 /** W3 C3 (the crowns read as uniform balls): the lobes differ, a big one low on one side, a middle one high, a small one out at the
  *  edge, at uneven angles round the axis, so each crown is lopsided and its outline broken (R-wv3-a: sycamore, lime and beech crowns).
  *  Each lobe: its angle round the axis (radians), its centre's reach out and height, and its radius; every lobe stays inside the unit
- *  sphere; an icosahedron (20 faces) unless it says `faces: 4`, a tetrahedron. ASSUMED. */
+ *  sphere. ASSUMED. */
 export const CROWN_LOBES=[{a:0,out:.28,y:-.1,r:.7},{a:2.3,out:.38,y:.16,r:.58},{a:4.1,out:.45,y:.02,r:.5},{a:5.2,out:.36,y:.08,r:.56}] as const;
 /** W5 C3 (scorer, wave 4: the panorama's near crowns, x 170-1280, y 460-800, are hard regular hexagons; they are the massed wood and
- *  hanging-wood crowns, one icosahedron each): a massed crown is a broad lobe and a small knot of foliage, a tetrahedron, high on one side
- *  (24 triangles, 20 before). ASSUMED. */
-export const WOOD_LOBES=[{a:0,out:.12,y:-.06,r:.86},{a:2.9,out:.5,y:.38,r:.46,faces:4}] as const;
-/** W5 C3: no two crowns alike, no regular hexagon. The crowns' own program moves each vertex in or out from its crown's centre by up to
+ *  hanging-wood crowns, one icosahedron each. Pass 1 added a tetrahedral knot to each: it read as a fold and a spike, so it is gone):
+ *  no two crowns alike, no regular hexagon. The crowns' own program moves each vertex in or out from its crown's centre by up to
  *  `amp` of its reach, by a value noise of the vertex's place in the world on a `cell` m lattice (a shared vertex moves once, so a crown
  *  stays closed). ASSUMED. */
-export const CROWN_WOBBLE={amp:.22,cell:2.2} as const;
-type Lobe={a:number;out:number;y:number;r:number;faces?:4};
-export function crownGeometry(lobes:number,layout:readonly Lobe[]=CROWN_LOBES):THREE.BufferGeometry{
- const parts:{c:THREE.Vector3;r:number;faces?:4}[]=lobes<=1?[{c:new THREE.Vector3(),r:1}]:Array.from({length:lobes},(_,i)=>{const L=layout[i%layout.length];
-  return {c:new THREE.Vector3(Math.cos(L.a)*L.out,L.y,Math.sin(L.a)*L.out),r:L.r,faces:L.faces};});
+export const CROWN_WOBBLE={amp:.15,cell:3} as const;
+export function crownGeometry(lobes:number):THREE.BufferGeometry{
+ const parts:{c:THREE.Vector3;r:number}[]=lobes<=1?[{c:new THREE.Vector3(),r:1}]:Array.from({length:lobes},(_,i)=>{const L=CROWN_LOBES[i%CROWN_LOBES.length];
+  return {c:new THREE.Vector3(Math.cos(L.a)*L.out,L.y,Math.sin(L.a)*L.out),r:L.r};});
  const pos:number[]=[],nor:number[]=[],v=new THREE.Vector3(),n=new THREE.Vector3(),o=new THREE.Vector3();
- for(const {c,r,faces}of parts){const g=faces===4?new THREE.TetrahedronGeometry(1,0):new THREE.IcosahedronGeometry(1,0),p=g.getAttribute('position');
+ for(const {c,r}of parts){const g=new THREE.IcosahedronGeometry(1,0),p=g.getAttribute('position');
   for(let i=0;i<p.count;i++){v.set(p.getX(i),p.getY(i),p.getZ(i)).normalize();n.copy(v);v.multiplyScalar(r).add(c);
    o.copy(v).normalize();n.multiplyScalar(1-CROWN_NORMAL_BLEND).addScaledVector(o,CROWN_NORMAL_BLEND).normalize();pos.push(v.x,v.y,v.z);nor.push(n.x,n.y,n.z);}
   g.dispose();}

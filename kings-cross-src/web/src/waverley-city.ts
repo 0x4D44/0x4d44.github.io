@@ -137,32 +137,21 @@ export function castleAir<M extends THREE.Material>(m:M,kind:'ground'|'fabric'='
  return m;
 }
 /** W5 C5 (scorer, wave 4: the panorama's big New Town masses, x 880-1280, still read as one honey tan against R-wv3-c3, where a terrace
- *  is a run of houses, cleaned buff beside sooted grey-brown): the walls and slates are toned by property in their own program, at no
- *  geometry cost. The ground is cut into `cell` m squares (turned `turn` radians off the map's axes); each square draws one tone by a
- *  hash, in the given shares, over the block's own (waverleySandstone). A facade crossing a square's edge changes tone in a vertical
- *  line, as one house's ashlar does at the next's. `slate` of each tone's departure from 1 carries to the roofs. The Castle's box
- *  (CASTLE_CRAG.box) keeps its own stone (CASTLE_TONE). ASSUMED shares and tones. */
-export const CITY_BANDS={cell:13,turn:.42,slate:.5,tones:[
+ *  is a run of buildings, cleaned buff beside sooted grey-brown): each windowed fabric block (not a plain block: no monument, tower,
+ *  small or elevated part, nor an OSM building:part, so a building's parts and the Calton monuments stay one tone) takes one tone over
+ *  its waverleySandstone, picked by a hash of its id in the given shares, on its walls, stacks and gables, and `slate` of the tone's
+ *  departure from 1 on its roof. A tone changes only where the mapped building does, at a party wall's roofline step or a corner
+ *  (pass 1 drew it per 13 m world square, which cut seams down the middle of a frontage). The Castle's blocks keep CASTLE_TONE. ASSUMED shares and tones. */
+export const CITY_BANDS={slate:.5,tones:[
  {name:'soot',rgb:[.46,.45,.44],share:.27},{name:'grey-brown',rgb:[.72,.68,.62],share:.23},{name:'as-built',rgb:[1,1,1],share:.2},{name:'cleaned',rgb:[1.22,1.14,.96],share:.3},
-]} as const,CITY_BANDS_KEY='waverley-city-bands';
-/** The GLSL hash the bands use, mirrored here so a test can count the tones (fract(sin(dot) * 43758.5453), as the shader's). */
-export function cityBandCell(x:number,z:number):number{const B=CITY_BANDS,c=Math.cos(B.turn),s=Math.sin(B.turn),u=Math.floor((x*c+z*s)/B.cell),v=Math.floor((z*c-x*s)/B.cell);const h=Math.sin(u*12.9898+v*78.233)*43758.5453;return h-Math.floor(h);}
-export function cityBandTone(x:number,z:number):readonly [number,number,number]{const r=cityBandCell(x,z);let acc=0;for(const t of CITY_BANDS.tones){acc+=t.share;if(r<acc)return t.rgb;}return CITY_BANDS.tones.at(-1)!.rgb;}
-export function cityBands<M extends THREE.Material>(m:M,part:'walls'|'slate'):M{
- const before=m.onBeforeCompile,key=m.customProgramCacheKey(),B=CITY_BANDS,f=(v:number)=>v.toFixed(4),k=part==='slate'?B.slate:1;
- let acc=0;const pick=B.tones.map(t=>{acc+=t.share;const c=t.rgb.map(v=>f(1+(v-1)*k)).join(', ');return `if ( cityBandR < ${f(acc)} ) return vec3( ${c} );`;}).join('\n ');
- m.onBeforeCompile=(sh,r)=>{before.call(m,sh,r);
-  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vCityBandW;').replace('#include <begin_vertex>','#include <begin_vertex>\nvCityBandW = ( modelMatrix * vec4( transformed, 1.0 ) ).xz;');
-  sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
-varying vec2 vCityBandW;
-vec3 cityBandTone( vec2 w ) { if ( w.x >= ${f(CASTLE_CRAG.box[0])} && w.x <= ${f(CASTLE_CRAG.box[1])} && w.y >= ${f(CASTLE_CRAG.box[2])} && w.y <= ${f(CASTLE_CRAG.box[3])} ) return vec3( 1.0 );
- vec2 q = floor( vec2( w.x * ${f(Math.cos(B.turn))} + w.y * ${f(Math.sin(B.turn))}, w.y * ${f(Math.cos(B.turn))} - w.x * ${f(Math.sin(B.turn))} ) / ${f(B.cell)} );
- float cityBandR = fract( sin( q.x * 12.9898 + q.y * 78.233 ) * 43758.5453 );
- ${pick}
- return vec3( 1.0 ); }`).replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb *= cityBandTone( vCityBandW );');};
- m.customProgramCacheKey=()=>`${key}+${CITY_BANDS_KEY}-${part}`;
- return m;
+]} as const;
+/** Whether a block takes a CITY_BANDS tone: windowed fabric only (not plain: elevated, small or a PLAIN_KINDS kind), not an OSM
+ *  building:part, not in the Castle's box. */
+export function cityToned(b:{id:string;outer:readonly Pt[];minHeight:number;tags:Record<string,string|undefined>}):boolean{
+ return !b.tags['building:part']&&!(b.minHeight>0||areaOfRing(b.outer)<PLAIN_AREA||PLAIN_KINDS.has(b.tags.building??b.tags['building:part']??''))&&!inCastle(centre([...b.outer]));
 }
+/** A block's CITY_BANDS tone: [1, 1, 1] where the tones do not apply (`toned` false). */
+export function cityBandTone(id:string,toned=true):readonly [number,number,number]{if(!toned)return [1,1,1];const r=((mixedHash(id)>>>7)%1000)/1000;let acc=0;for(const t of CITY_BANDS.tones){acc+=t.share;if(r<acc)return t.rgb;}return CITY_BANDS.tones.at(-1)!.rgb;}
 /** ASSUMED: the Old Town (the blocks whose centre lies south of OLD_TOWN_Z, the ridge from the Castle to the Canongate) has crow-stepped
  *  gables on a CROW_SHARE of its pitched tenement roofs, and roofVariety's pitches and stacks (R-wv3-c2, -c3); the New Town's Georgian terraces have none. */
 export const OLD_TOWN_Z=120,CROW_SHARE=.5;
@@ -180,8 +169,8 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
  // a tall window and surround to each 3.0 x 3.6 m bay, materials.ts CITY_TEXTURES.stone), toned to Edinburgh's grey-buff sandstone
  // (R-wv3-c, -c3); the shades and the per-block variation are ASSUMED, not a facade survey.
  const style=options.style;
- const sandstone=cityMaterial('stone').clone() as THREE.MeshLambertMaterial;sandstone.color.setHex(style?.stone??WAVERLEY_CITY_STONE);sandstone.vertexColors=true;if(!style){castleAir(sandstone,'fabric');cityBands(sandstone,'walls');}
- const slate=material('slate').clone() as THREE.MeshLambertMaterial;slate.color.multiply(new THREE.Color(0xada99f));slate.vertexColors=true;if(!style){castleAir(slate,'fabric');cityBands(slate,'slate');}
+ const sandstone=cityMaterial('stone').clone() as THREE.MeshLambertMaterial;sandstone.color.setHex(style?.stone??WAVERLEY_CITY_STONE);sandstone.vertexColors=true;if(!style)castleAir(sandstone,'fabric');
+ const slate=material('slate').clone() as THREE.MeshLambertMaterial;slate.color.multiply(new THREE.Color(0xada99f));slate.vertexColors=true;if(!style)castleAir(slate,'fabric');
  slate.userData.snowRoof=true;
  const snowRoof:number[]=[];
  const wallWindowData:number[]=[];
@@ -198,13 +187,15 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
   const {color:blockColor,roofColor}=cityBlockColours(b.id),stone=style?undefined:waverleySandstone(b.id);
   const castle=!style&&inCastle(centre([...b.outer])),tone=castle?CASTLE_TONE.walls:[1,1,1];
   const lift=oldTown?OLD_TOWN_ROOF.tone[0]+(OLD_TOWN_ROOF.tone[1]-OLD_TOWN_ROOF.tone[0])*((mixedHash(b.id)>>>4)%11)/10:1;
-  const color:Rgb=stone?[blockColor[0]*stone[0]*tone[0]*lift,blockColor[1]*stone[1]*tone[1]*lift,blockColor[2]*stone[2]*tone[2]*lift]:blockColor;
-  const slates:Rgb=castle?[roofColor[0]*CASTLE_TONE.roof[0],roofColor[1]*CASTLE_TONE.roof[1],roofColor[2]*CASTLE_TONE.roof[2]]:roofColor;
+  let area=0;{const r=b.outer;for(let i=0;i<r.length;i++){const p=r[i],q=r[(i+1)%r.length];area+=p[0]*q[1]-q[0]*p[1];}area=Math.abs(area)/2;}
+  const plain=b.minHeight>0||area<PLAIN_AREA||PLAIN_KINDS.has(b.tags.building??b.tags['building:part']??'');
+  // W5 C5: the block's own tone (CITY_BANDS), whole (cityToned)
+  const band=cityBandTone(b.id,!style&&cityToned(b)),bs=band.map(v=>1+(v-1)*CITY_BANDS.slate);
+  const color:Rgb=stone?[blockColor[0]*stone[0]*tone[0]*lift*band[0],blockColor[1]*stone[1]*tone[1]*lift*band[1],blockColor[2]*stone[2]*tone[2]*lift*band[2]]:blockColor;
+  const slates:Rgb=castle?[roofColor[0]*CASTLE_TONE.roof[0],roofColor[1]*CASTLE_TONE.roof[1],roofColor[2]*CASTLE_TONE.roof[2]]:[roofColor[0]*bs[0],roofColor[1]*bs[1],roofColor[2]*bs[2]];
   // One foundation plane, ASSUMED 0.15m rendering sink. Elevated OSM parts keep their real
   // min_height void; terrain never pulls individual wall corners into shards.
   const planes=plan.shape==='planes',outer=planes?withCreases(b.outer,plan.creases):b.outer,holes=planes?b.holes.map(h=>withCreases(h,plan.creases)):b.holes;
-  let area=0;{const r=b.outer;for(let i=0;i<r.length;i++){const p=r[i],q=r[(i+1)%r.length];area+=p[0]*q[1]-q[0]*p[1];}area=Math.abs(area)/2;}
-  const plain=b.minHeight>0||area<PLAIN_AREA||PLAIN_KINDS.has(b.tags.building??b.tags['building:part']??'');
   const wallFrom=buildings.positions.length;
   walls(plain?plainWalls:buildings,outer,holes,()=>b.minHeight?base+b.minHeight:base-.15,planes?plan.at:()=>plan.eave,color);
   if(!style&&!plain){
