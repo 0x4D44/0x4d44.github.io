@@ -12,7 +12,7 @@
 // ASSUMED (no OSM height on these nodes): 8 to 14 m, crowns about 0.6 of the height across, as the mature limes, elms and
 // sycamores of R-wv3-a. No tree stands in a building or on the railway; a crown is narrowed to clear the nearest wall.
 import * as THREE from 'three';
-import {leafColour,crownShape,trunkRadius,spriteCrownGeometry,leafSprites,LEAF_SPRITES,barkColour,barkNight,SPECIES,BARK_PALETTE} from './waverley-city-trees.ts';
+import {leafColour,crownShape,trunkRadius,spriteCrownGeometry,leafSprites,LEAF_SPRITES,barkColour,barkNight,SPECIES,BARK_PALETTE,coniferGeometry,leafBreakup} from './waverley-city-trees.ts';
 import type {Pt} from '../../core/geo.ts';
 import {buildTerrainMesh} from '../../core/terrain.ts';
 import type {Terrain} from '../../core/terrain.ts';
@@ -560,8 +560,8 @@ export function buildWaverleyCityGround(ground:Terrain,footprints:Footprints,LAN
   const m=new THREE.Matrix4(),q=new THREE.Quaternion(),col=new THREE.Color(),up=new THREE.Vector3(0,1,0);
   // W12 C3: the gardens' and the mapped trees take a species form (SPECIES); the massed woods and the hanging wood keep theirs
   const formOf=(t:Tree)=>crownShape(hash(t.x,t.z,41),hash(t.x,t.z,42),hash(t.x,t.z,43),hash(t.x,t.z,44),t.kind==='tree'||t.garden?hash(t.x,t.z,48):undefined,!!t.needle);
-  const crownsOf=(list:Tree[],geo:THREE.BufferGeometry,name:string)=>{
-   const crowns=new THREE.InstancedMesh(geo,leaf,list.length);
+  const crownsOf=(list:Tree[],geo:THREE.BufferGeometry,name:string,mat:THREE.Material=leaf)=>{
+   const crowns=new THREE.InstancedMesh(geo,mat,list.length);
    list.forEach((t,i)=>{const r=hash(t.x,t.z,7),ch=t.height*crownDepth(t.kind);q.setFromAxisAngle(up,r*6.283);
     // a massed wood tree with no trunk (options.woodTrunks false) is foliage down to the ground, not a crown floating over it
     const bare=options.woodTrunks===false&&(t.kind==='wood'||t.kind==='tree'&&!own)&&!t.hanging;
@@ -575,9 +575,15 @@ export function buildWaverleyCityGround(ground:Terrain,footprints:Footprints,LAN
    crowns.instanceMatrix.needsUpdate=true;if(crowns.instanceColor)crowns.instanceColor.needsUpdate=true;crowns.name=name;crowns.computeBoundingSphere();
    group.add(crowns);stats.triangles+=list.length*(geo.index?geo.index.count:geo.getAttribute('position').count)/3;stats.drawCalls++;
   };
-  if(mapped.length)crownsOf(mapped,fineG,'waverley-tree-crowns');
+  // W12 fix (landing scorer: a conifer drawn as leaf clumps read as a stack of dark green balls, wv-scott-monument x 885-930): the
+  // conifers leave the clump crowns for a draw of their own, a tiered column (coniferGeometry) the crowns' program tapers to a cone
+  const conifer=(t:Tree)=>wv&&formOf(t).form==='conifer',conifers=wv?trees.filter(t=>(round.has(t)||lobed.has(t))&&conifer(t)):[];
+  if(conifers.length){const cg=coniferGeometry(),cm=leafBreakup(new THREE.MeshLambertMaterial({color:0xffffff,side:THREE.DoubleSide}));cm.name='waverley-conifer-crowns';materials.push(cm);geometries.push(cg);
+   crownsOf(conifers,cg,'waverley-conifer-crowns',cm);}
+  const coned=new Set(conifers),clumped=mapped.filter(t=>!coned.has(t)),sprited=gardens.filter(t=>!coned.has(t));
+  if(clumped.length)crownsOf(clumped,fineG,'waverley-tree-crowns');
   if(massed.length)crownsOf(massed,coarseG,'waverley-wood-crowns');
-  if(gardens.length){const gg=spriteCrownGeometry(LEAF_SPRITES.garden);geometries.push(gg);crownsOf(gardens,gg,'waverley-garden-crowns');}
+  if(sprited.length){const gg=spriteCrownGeometry(LEAF_SPRITES.garden);geometries.push(gg);crownsOf(sprited,gg,'waverley-garden-crowns');}
   if(trunked.length){const trunks=new THREE.InstancedMesh(trunkG,bark,trunked.length);
    trunked.forEach((t,i)=>{const r=hash(t.x,t.z,7),ch=t.height*crownDepth(t.kind),th=t.height-ch*1.2+.4;q.setFromAxisAngle(up,r*6.283);
     const tr=wv?trunkRadius(t.height):.15+t.height*.012;m.compose(new THREE.Vector3(t.x,t.y-.4+th/2,t.z),q,new THREE.Vector3(tr,th,tr));trunks.setMatrixAt(i,m);

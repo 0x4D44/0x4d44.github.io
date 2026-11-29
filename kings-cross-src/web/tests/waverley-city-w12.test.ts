@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import {buildWaverleyScene} from '../src/waverley-scene.ts';
 import {buildWaverleyCity,cityBlockColours,cityBandTone,cityToned,CITY_BANDS,FABRIC_BOUNCE,gardenPavilion,roofless,waverleyHeight,roofVariety,lotRing,FACADE_LOTS,GARDEN_PAVILION,RUIN,OLD_TOWN_ROOF,OLD_TOWN_STACKS,FLAT_ROOF,STACKS} from '../src/waverley-city.ts';
 import {inWestGardens,BIRCH_BARK,BIRCH,GRASS_TUFT} from '../src/waverley-city-ground.ts';
-import {crownShape,SPECIES,CONE,BARK_PALETTE} from '../src/waverley-city-trees.ts';
+import {crownShape,SPECIES,CONE,CONIFER,BARK_PALETTE} from '../src/waverley-city-trees.ts';
 import {roofPlan} from '../src/waverley-city-roofs.ts';
 import {cityHeight} from '../src/waverley-city-heights.ts';
 import {BACKDROP_BREAKUP} from '../src/waverley-backdrop.ts';
@@ -42,12 +42,18 @@ test('W12 C3: the gardens\' trees take species forms, conifers mirrored and draw
  assert.equal(crownShape(.5,.5,.5,.5,undefined,true).form,'conifer','an OSM needleleaved tree');
  const b=crownShape(.5,.5,.5,.5,SPECIES.conifer.share+SPECIES.broad.share/2);assert.equal(b.form,'broad');assert.ok(b.sy/b.sx<.8,'low and wide');
  assert.equal(crownShape(.5,.5,.95,.5,.9).form,'tall');
- const forms={conifer:0,broad:0,mirrored:0};
- for(const name of ['waverley-garden-crowns','waverley-tree-crowns']){const m=scene.parts.terrain.getObjectByName(name) as THREE.InstancedMesh|undefined??scene.group.getObjectByName(name) as THREE.InstancedMesh;assert.ok(m,name);
-  const M=new THREE.Matrix4();for(let i=0;i<m.count;i++){m.getMatrixAt(i,M);if(M.determinant()<0)forms.mirrored++;}
+ // landing fix: a conifer is a tiered cone of its own draw (coniferGeometry), not leaf clumps (they read as a stack of dark green balls)
+ const mirrored:Record<string,number>={};
+ for(const name of ['waverley-garden-crowns','waverley-tree-crowns','waverley-conifer-crowns']){const m=scene.parts.terrain.getObjectByName(name) as THREE.InstancedMesh|undefined??scene.group.getObjectByName(name) as THREE.InstancedMesh;assert.ok(m,name);
+  const M=new THREE.Matrix4();mirrored[name]=0;for(let i=0;i<m.count;i++){m.getMatrixAt(i,M);if(M.determinant()<0)mirrored[name]++;}
   const sh=program(m.material as THREE.Material);assert.match(sh.vertexShader,/determinant\( mat3\( instanceMatrix \) \)/,'the cone is keyed on a mirrored instance');
   assert.ok(sh.vertexShader.includes(CONE.top.toFixed(3)));}
- assert.ok(forms.mirrored>150,`${forms.mirrored} conifers`);
+ const cones=(scene.parts.terrain.getObjectByName('waverley-conifer-crowns')??scene.group.getObjectByName('waverley-conifer-crowns')) as THREE.InstancedMesh;
+ assert.equal(mirrored['waverley-conifer-crowns'],cones.count,'every cone mirrored');assert.ok(cones.count>150,`${cones.count} conifers`);
+ assert.equal(mirrored['waverley-garden-crowns']+mirrored['waverley-tree-crowns'],0,'no conifer left among the leaf clumps');
+ assert.equal(cones.geometry.index!.count/3,2*CONIFER.sides*CONIFER.tiers,'a tiered column, sides only');
+ const yp=cones.geometry.getAttribute('position');let lo=Infinity,hi=-Infinity;for(let i=0;i<yp.count;i++){lo=Math.min(lo,yp.getY(i));hi=Math.max(hi,yp.getY(i));}
+ assert.deepEqual([lo,hi],[-1,1],'over the crowns\' unit height');
  // birch bark: a tall crown's trunk is white on BIRCH_BARK of them
  const trunks=scene.group.getObjectByName('waverley-tree-trunks') as THREE.InstancedMesh,col=new THREE.Color(),birch=new THREE.Color().setRGB(...BIRCH.tone,THREE.SRGBColorSpace);
  let w=0;for(let i=0;i<trunks.count;i++){trunks.getColorAt(i,col);if(Math.abs(col.r-birch.r)<1e-4&&Math.abs(col.b-birch.b)<1e-4)w++;}

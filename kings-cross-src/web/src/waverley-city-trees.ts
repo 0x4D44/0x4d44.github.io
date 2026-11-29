@@ -101,7 +101,21 @@ export function crownShape(a:number,b:number,c:number,d:number,e?:number,needle=
 /** W12 C3: a conifer's crown is flagged by a mirrored instance (its x scale negative: a crown's clumps are symmetric enough that the
  *  mirror shows nothing else), and the crowns' program narrows it to a cone: from its widest at `from` (unit-sphere height) to `top` of
  *  its width at the tip, each clump shrinking with it to no less than `size` of its own. ASSUMED. */
-export const CONE={from:-.85,top:.1,size:.4} as const; // pass 7 (own capture: at size .15 the tip clump floated free above a conifer in wv-scott-monument)
+export const CONE={from:-.85,top:.1,size:.4} as const;
+/** W12 fix (landing scorer: the clump-cloud conifer read as a stack of dark green balls): a conifer's crown is a column of `tiers` skirts,
+ *  `sides`-sided, each flaring from `waist` of the radius at its top to the full radius at its foot (the drooping whorls of a yew, spruce
+ *  or cedar), over the unit height -1 to 1; the crowns' program (leafBreakup, CONE) tapers it to a point, so the outline is a tiered cone.
+ *  Sides only (drawn double-sided): 2 x sides x tiers faces. ASSUMED. */
+export const CONIFER={tiers:3,sides:6,waist:.45} as const;
+export function coniferGeometry():THREE.BufferGeometry{
+ const C=CONIFER,pos:number[]=[],nor:number[]=[],idx:number[]=[];
+ for(let k=0;k<C.tiers;k++){const y0=-1+2*k/C.tiers,y1=-1+2*(k+1)/C.tiers,b=pos.length/3,slope=(1-C.waist)/(y1-y0);
+  for(let i=0;i<=C.sides;i++){const a=i/C.sides*Math.PI*2+k*.5,cx=Math.cos(a),cz=Math.sin(a),l=Math.hypot(1,slope);
+   pos.push(cx,y0,cz,cx*C.waist,y1,cz*C.waist);nor.push(cx/l,slope/l,cz/l,cx/l,slope/l,cz/l);}
+  for(let i=0;i<C.sides;i++){const p=b+i*2;idx.push(p,p+1,p+2,p+1,p+3,p+2);}}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));g.setIndex(idx);
+ return g;
+} // pass 7 (own capture: at size .15 the tip clump floated free above a conifer in wv-scott-monument)
 /** Trunk radius (m) for a tree's height: a mature park tree is some 0.5-0.8 m across at 10-14 m (ASSUMED), so the trunk shows under the crown. */
 export const trunkRadius=(height:number)=>.12+height*.026;
 /** W4 C3 (every crown read as a smooth faceted ball, R-wv3-a and -b show leaf masses with ragged edges and sky between the clumps):
