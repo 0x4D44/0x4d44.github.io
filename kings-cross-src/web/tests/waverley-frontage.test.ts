@@ -5,7 +5,7 @@ import {readFileSync} from 'node:fs';
 import {gzipSync} from 'node:zlib';
 import {buildWaverleyFrontage,WAVERLEY_FRONTAGE_HEIGHTS,WAVERLEY_FRONTAGE_SOURCES,WAVERLEY_FRONTAGE_OMIT_IDS} from '../src/waverley-frontage.ts';
 import {BALMORAL_LEVELS,towerFrame} from '../src/waverley-frontage-balmoral.ts';
-import {BRIDGE_COLOURS,NORTH_BRIDGE,WAVERLEY_BRIDGE,WAVERLEY_BRIDGE_COLUMN,bridgeFrame} from '../src/waverley-frontage-bridges.ts';
+import {BRIDGE_COLOURS,NORTH_ARCADE,NORTH_BRIDGE,NORTH_PIER,WAVERLEY_BRIDGE,WAVERLEY_BRIDGE_COLUMN,WAVERLEY_BRIDGE_SHADE,bridgeFrame} from '../src/waverley-frontage-bridges.ts';
 import {rgb} from '../src/materials.ts';
 import {MALL_ROOF} from '../src/waverley-frontage-mall.ts';
 import {STEPS_COLOURS} from '../src/waverley-frontage-steps.ts';
@@ -39,7 +39,7 @@ test('published tower, dial and bridge figures retain primary citations',()=>{
 });
 test('frontage keeps mapped bridge layers, finite bounded geometry and owned disposal',()=>{
  assert.deepEqual(data.bridges.map(b=>[b.id,b.layer]),[['way/380552925',2],['way/377738788',1]]);
- const built=buildWaverleyFrontage(ground);assert.equal(built.stats.drawCalls,8); // wave 3: +1, the steps' mall wall on its own night-lit material
+ const built=buildWaverleyFrontage(ground);assert.equal(built.stats.drawCalls,8); // wave 3: +1, the steps' mall wall on its own night-lit material (wave 6: this flat test ground sits the deck on the ground, so no shade under Waverley Bridge is drawn; the real scene's count is pinned below)
  assert.ok(built.stats.triangles<240000);
  assert.deepEqual(built.omitBuildingIds,WAVERLEY_FRONTAGE_OMIT_IDS);
  let count=0,disposed=0;
@@ -187,7 +187,9 @@ test('North Bridge livery and abutment (R-wv1-a): cream girder webs edged maroon
  const arch=new Map<string,number>();for(let i=0;i<col.count;i++)if(marked.getX(i)>0)arch.set(key(i),(arch.get(key(i))??0)+1);
  // re-pinned wave 4 (F3/F6 baseline d3cade4a: the navy spandrel fill read solid; R-wv1-a's is darker and greyer, behind an open arcade):
  // the spandrel plate is now grey-green 0x3e4744, one girder in (the wave-4 test below holds where it stands); same >500 floor
- for(const [name,h] of [['cream web and arcade',BRIDGE_COLOURS.cream],['maroon flange',0x713c37],['grey-green spandrel',0x3e4744]] as [string,number][])
+ // re-pinned wave 6 (F3/F6 baseline f3cf4cb2: the voids still read navy, R-wv1-a's are darker): the plate one girder in is the darker void
+ // NORTH_ARCADE.void, and the lit grey-green is the new fill over each arcade head (wave 6 test below); same >500 floor
+ for(const [name,h] of [['cream web and arcade',BRIDGE_COLOURS.cream],['maroon flange',0x713c37],['dark spandrel void',NORTH_ARCADE.void]] as [string,number][])
   assert.ok((arch.get(want(h))??0)>500,`${name}: ${arch.get(want(h))??0} vertices`);
  assert.equal(arch.get(want(0xb0bec3))??0,0,'no pale blue-grey webs left');
  const piers=frontageOf().northBridge.piers as {ring:Pt[];vertices:readonly [number,number]}[],south=piers[2],tones=new Set<string>();
@@ -306,7 +308,7 @@ test('bridge decks use unwarped public context terrain instead of the flattened 
     assert.ok(found,`${bridge.id} endpoint deck follows the unwarped source height`);
    }
   }
-  assert.equal(built.stats.drawCalls,8);// wave 3: +1, the steps' mall wall
+  assert.equal(built.stats.drawCalls,9);// wave 3: +1, the steps' mall wall; wave 6 re-pin: +1, the shade under Waverley Bridge
  } finally {built.dispose();}
 });
 
@@ -605,9 +607,10 @@ test('wave 4 (F3, R-wv1-a): the North Bridge arcade is open, its spandrel plate 
  const key=(i:number)=>[col.getX(i),col.getY(i),col.getZ(i)].map(v=>v.toFixed(3)).join(','),want=(h:number)=>rgb(h).map(v=>v.toFixed(3)).join(',');
  const f=nb.frame,sides=[f.west,f.east] as Pt[][],fromSide=(x:number,z:number)=>Math.min(...sides.map(l=>Math.min(...l.slice(1).map((q,i)=>segDist(x,z,l[i],q)))));
  let plates=0;
- for(let i=0;i<nb.archEnd;i++)if(key(i)===want(0x3e4744)){plates++;const d=fromSide(p.getX(i),p.getZ(i));assert.ok(d>2,`a spandrel plate vertex ${d.toFixed(2)} m from the elevation: in the outer girder's plane`);}
+ for(let i=0;i<nb.archEnd;i++)if(key(i)===want(NORTH_ARCADE.void)){plates++;// wave 6 re-pin: the plate's colour (was 0x3e4744), same place and floor
+ const d=fromSide(p.getX(i),p.getZ(i));assert.ok(d>2,`a spandrel plate vertex ${d.toFixed(2)} m from the elevation: in the outer girder's plane`);}
  assert.ok(plates>500,`${plates} spandrel plate vertices`);
- const dark=new Set([0x675d53,0x5f564d,0x6c6157,0x585048].map(want));
+ const dark=new Set(NORTH_PIER.core.map(want));// wave 6 re-pin: the core's greys (were the brown 0x675d53..0x585048), same count floor
  for(const [k,pier] of (nb.piers as {vertices:readonly [number,number]}[]).entries()){let n=0;for(let i=pier.vertices[0];i<pier.vertices[1];i++)if(dark.has(key(i)))n++;
   assert.ok(n>=24,`pier ${k}: ${n} dark core vertices`);}
 });
@@ -722,4 +725,53 @@ test('wave 5 p1 fixes: the extra sun is the warm key\'s only, a dark line under 
   assert.ok(Array.from({length:p.count},(_,i)=>i).some(i=>key(i)===dark&&near(i)&&Math.abs(p.getY(i)-(top-W.cornice+.02))<.03),`a shadow line under the cornice at ${q.map((v:number)=>v.toFixed(1))}`);
  }
  assert.ok(rgb(0x3e3732).every(v=>v>.02),'the arch shade is not black');
+});
+
+test('wave 6 (F3, R-wv1-a): weathered grey piers with a projecting dressed cap, and a grey-green plate over every arcade head',()=>{
+ const g=northStructure().geometry,col=g.getAttribute('color'),p=g.getAttribute('position'),n=g.getAttribute('normal'),nb=frontageOf().northBridge,f=nb.frame;
+ const key=(i:number)=>[col.getX(i),col.getY(i),col.getZ(i)].map(v=>v.toFixed(3)).join(','),want=(h:number)=>rgb(h).map(v=>v.toFixed(3)).join(',');
+ // grey, not brown: no channel of a pier stone more than 6 % of the brightest above the bluest
+ for(const h of [...NORTH_PIER.stone,...NORTH_PIER.core,NORTH_PIER.dressing]){const [r,gg,b]=rgb(h);assert.ok(r-b<=.1*Math.max(r,gg,b)+1e-9,`pier stone ${h.toString(16)} is grey`);}
+ const stones=new Set(NORTH_PIER.stone.map(want));
+ for(const [k,pier] of (nb.piers as {vertices:readonly [number,number];caps:{deck:number;crown:number}[]}[]).entries()){
+  const tones=new Set<string>();for(let i=pier.vertices[0];i<pier.vertices[1];i++)if(stones.has(key(i)))tones.add(key(i));
+  assert.ok(tones.size>=3,`pier ${k}: ${tones.size} stone tones, weathered rather than two-tone`);
+  // the cap: a dressed cornice under the crown, proud of the shaft, and no more than a metre of crown over the parapet
+  for(const c of pier.caps){const ys:number[]=[];for(let i=pier.vertices[0];i<pier.vertices[1];i++)if(key(i)===want(NORTH_PIER.dressing))ys.push(p.getY(i));
+   assert.ok(ys.some(y=>Math.abs(y-(c.crown-NORTH_PIER.blocking))<1e-4),`pier ${k}: a dressed cornice under the blocking course`);
+   assert.ok(c.crown-c.deck-NORTH_BRIDGE.parapet<=.9,`pier ${k}: crown ${(c.crown-c.deck-NORTH_BRIDGE.parapet).toFixed(2)} m over the parapet`);}
+ }
+ // the fill: on each elevation, facing out, within 0.2 m of the outer girder's plane, under the deck
+ const fill=want(NORTH_ARCADE.fill),m=f.at(f.length/2,.5),a=f.at(f.length/2,0),c=f.at(f.length/2,1),across=[c[0]-a[0],c[1]-a[1]].map(v=>v/Math.hypot(c[0]-a[0],c[1]-a[1]));
+ let west=0,east=0;
+ for(let i=0;i<nb.archEnd;i++){if(key(i)!==fill)continue;const side=(p.getX(i)-m[0])*across[0]+(p.getZ(i)-m[1])*across[1]<0?-1:1;
+  assert.ok((n.getX(i)*across[0]+n.getZ(i)*across[1])*side>.9,'the fill faces out of its elevation');
+  if(side<0)west++;else east++;}
+ assert.ok(west>200&&east>200,`${west} west and ${east} east fill vertices`);
+ assert.ok(rgb(NORTH_ARCADE.fill).every((v,k)=>v>=rgb(NORTH_ARCADE.void)[k]*2),'a lit plate over darker voids');
+ const [r,gg,b]=rgb(NORTH_ARCADE.fill);assert.ok(gg>=r&&gg>=b-.03,'grey-green, not navy');
+});
+
+test('wave 6 (F4, R-wv2-b): a dark shade under Waverley Bridge on its west elevation, from the girders to under the ground, facing west only',()=>{
+ const fr=frontageOf(),wb=fr.waverleyBridge,shade=wb.shade as {panels:{a:Pt;c:Pt;top:[number,number];bottom:[number,number]}[];outward:[number,number,number]};
+ const mesh=realScene().parts.buildings.getObjectByName('waverley-bridge-shade') as THREE.Mesh,mat=mesh.material as THREE.MeshBasicMaterial;
+ assert.ok(mat.transparent&&!mat.depthWrite&&mat.side===THREE.FrontSide&&mat.opacity>=.75&&mat.color.getHex()===0,'a dark translucent one-sided veil that writes no depth');
+ assert.ok(shade.panels.length>=20,`${shade.panels.length} panels along the bridge`);
+ const f=wb.frame,ring=ringOf(data.bridges[1].ring);
+ for(const q of shade.panels){for(const pt of [q.a,q.c])assert.ok(inRing(pt[0],pt[1],ring)||edgeDist(pt[0],pt[1],ring)<.05,'on the deck\'s plan');
+  assert.ok(Math.abs(edgeDist(q.a[0],q.a[1],[...f.west])-WAVERLEY_BRIDGE_SHADE.inset)<.05,'just in from the west edge');
+  for(const k of [0,1])assert.ok(q.top[k]>q.bottom[k],'a panel with height');}
+ // its top at the girders' underside (the fascia's bottom flange): the girder band and the parapet stay unveiled
+ const sg=northStructure().geometry,sp=sg.getAttribute('position'),sc=sg.getAttribute('color'),flange=rgb(WAVERLEY_BRIDGE.colour.flange);
+ for(const q of shade.panels.filter((_,k)=>k%5===2)){let low=Infinity;
+  for(let i=0;i<sp.count;i++)if(Math.hypot(sp.getX(i)-q.a[0],sp.getZ(i)-q.a[1])<1.2&&[sc.getX(i),sc.getY(i),sc.getZ(i)].every((v,k)=>Math.abs(v-flange[k])<1e-3))low=Math.min(low,sp.getY(i));
+  assert.ok(Number.isFinite(low)&&Math.abs(q.top[0]-low)<.1,`veil top ${q.top[0].toFixed(2)} at the girder underside ${low.toFixed(2)}`);}
+ const pos=mesh.geometry.getAttribute('position'),nor=mesh.geometry.getAttribute('normal');
+ for(let i=0;i<pos.count;i++)assert.ok(nor.getX(i)*shade.outward[0]+nor.getZ(i)*shade.outward[2]>.99,'faces west');
+ // every column stands east of the veil, so the Mound sees it in the shade
+ const west=[...f.west] as Pt[];
+ for(const c of wb.columns as {x:number;z:number}[]){const d=Math.min(...west.slice(1).map((q,i)=>segDist(c.x,c.z,west[i],q)));
+  assert.ok(d>=WAVERLEY_BRIDGE_SHADE.inset+WAVERLEY_BRIDGE_COLUMN.reach,`a column ${d.toFixed(2)} m in from the west edge, behind the veil`);}
+ // a veil, and never a black wall: it must not hide all of what stands behind it
+ assert.ok(WAVERLEY_BRIDGE_SHADE.opacity<.95);
 });

@@ -11,7 +11,7 @@ import {shell} from './waverley-mesh.ts';
 import {balmoralTime} from './clocks.ts';
 import type {ClockDial} from './clocks.ts';
 import {BALMORAL_COLOURS,BALMORAL_LEVELS,balmoralBody,balmoralFacadeTexture,balmoralTower,balmoralTowerTexture,towerFrame} from './waverley-frontage-balmoral.ts';
-import {bridgeSunAttribute,northBridge,waverleyBridge,waverleyBridgeDeckRule} from './waverley-frontage-bridges.ts';
+import {WAVERLEY_BRIDGE_SHADE,bridgeSunAttribute,northBridge,waverleyBridge,waverleyBridgeDeckRule,waverleyBridgeShade} from './waverley-frontage-bridges.ts';
 import {princesMall} from './waverley-frontage-mall.ts';
 import {waverleySteps,waverleyStepsPlan} from './waverley-frontage-steps.ts';
 import type {StepsPlan} from './waverley-frontage-steps.ts';
@@ -38,7 +38,7 @@ export function buildWaverleyFrontage(ground:Pick<Terrain,'heightAt'|'rangeUnder
  const ownedGeometries:THREE.BufferGeometry[]=[],ownedMaterials:THREE.Material[]=[],ownedTextures:THREE.Texture[]=[];
  const add=(b:Batch,m:THREE.Material,name:string)=>{if(!b.triangles)return;const g=b.build(),mesh=new THREE.Mesh(g,m);mesh.name=name;group.add(mesh);ownedGeometries.push(g);stats.drawCalls++;stats.triangles+=b.triangles;return g;};
  const own=<T extends THREE.Material>(m:T):T=>{ownedMaterials.push(m);return m;};
- const decks=new Batch(),paint=new Batch({colored:true}),spire=new Batch({colored:true}),facade=new Batch(),tower=new Batch(),dial=new Batch(),glass=new Batch({uv:false});
+ const shade=new Batch({uv:false}),decks=new Batch(),paint=new Batch({colored:true}),spire=new Batch({colored:true}),facade=new Batch(),tower=new Batch(),dial=new Batch(),glass=new Batch({uv:false});
  // decks: the mapped outlines, ends at the unwarped DTM, linear between (unchanged rule)
  const deckOf=(ring:Pt[])=>{const byZ=[...ring].sort((a,b)=>a[1]-b[1]),a=byZ[0],b=byZ.at(-1)!,y0=contextTerrain.heightAt(...a),y1=contextTerrain.heightAt(...b);
   return (p:Pt)=>y0+(y1-y0)*Math.max(0,Math.min(1,(p[1]-a[1])/(b[1]-a[1])));};
@@ -50,6 +50,7 @@ export function buildWaverleyFrontage(ground:Pick<Terrain,'heightAt'|'rangeUnder
  const northDeck=deckOf(nb);
  const north=northBridge(paint,{ring:nb,deck:northDeck,ground:r=>ground.rangeUnder(r,2).min,seatTop:ground.rangeUnder(seat,4).min+extra.northBridgePierSeat.height});
  const waverley=waverleyBridge(paint,{ring:wb,deck:wbDeck,columns:extra.waverleyBridgeColumns,ground:(x,z)=>ground.heightAt(x,z)});
+ const bridgeShade=waverleyBridgeShade(shade,wb,wbDeck,(x,z)=>ground.heightAt(x,z));
  const mallRing=ringOf(extra.princesMall.ring),mallNorth=[...mallRing].sort((a,b)=>a[1]-b[1])[0];
  const mall=princesMall(paint,{ring:mallRing,holes:extra.princesMall.holes.map(ringOf),roof:contextTerrain.heightAt(...mallNorth),foot:uncut.rangeUnder(mallRing,4).min-.15});
  const stepsWall=new Batch({colored:true}),steps=waverleySteps(paint,glass,{ring:ringOf(extra.waverleySteps.ring),ground,mall:mallRing,mallRoof:mall.roof,plan:stepsPlan,hotel:[ringOf(extra.balmoralBody.ring),ringOf(data.balmoral.ring)]},stepsWall);
@@ -102,8 +103,11 @@ export function buildWaverleyFrontage(ground:Pick<Terrain,'heightAt'|'rangeUnder
   ?.setAttribute('northBridgeDeck',new THREE.BufferAttribute(new Float32Array(spire.count),1));
  (group.getObjectByName('waverley-balmoral-spire-and-hands') as THREE.Mesh|undefined)?.geometry.setAttribute('bridgeSun',new THREE.BufferAttribute(new Float32Array(spire.count),1));
  add(dial,dialMat,'waverley-balmoral-clock-dials');
+ // wave 6 (F4): the shade under Waverley Bridge, seen from the west (waverley-frontage-bridges.ts waverleyBridgeShade): a dark veil that
+ // never writes depth, so what stands under the deck shows through it, darkened
+ add(shade,own(new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:WAVERLEY_BRIDGE_SHADE.opacity,depthWrite:false})),'waverley-bridge-shade');
  // the mall's wall down the steps, on its own material: the night lights it in pools from the canopy lamps (waverley-night.ts)
  add(stepsWall,own(new THREE.MeshLambertMaterial({vertexColors:true})),'waverley-steps-wall')?.setAttribute('stepsPool',new THREE.BufferAttribute(steps.pool,2));
- group.userData.frontage={northBridge:north,waverleyBridge:waverley,mall,steps,hotel,P};
+ group.userData.frontage={northBridge:north,waverleyBridge:{...waverley,shade:bridgeShade},mall,steps,hotel,P};
  let disposed=false;return {group,stats,omitBuildingIds:[...WAVERLEY_FRONTAGE_OMIT_IDS],dispose(){if(disposed)return;disposed=true;group.removeFromParent();for(const g of ownedGeometries)g.dispose();for(const m of ownedMaterials)m.dispose();for(const t of ownedTextures)t.dispose();group.clear();}};
 }

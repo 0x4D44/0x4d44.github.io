@@ -134,6 +134,8 @@ export function waverleyLampSpots(file: LampRoadsFile, ground: (x: number, z: nu
   });
 }
 
+/** Wave 6: where Waverley Bridge's night lamps stand along its frame (s from the north end) and across it (t, kerbs). ASSUMED. */
+export const WAVERLEY_BRIDGE_LAMPS={pitch:24,first:6,sides:[.07,.93],at(length:number):number[]{const out:number[]=[];for(let s=this.first;s<length-4;s+=this.pitch)out.push(s);return out;}} as const;
 /** Night-only fittings on the drawn North Bridge kerbs and the station's
  * Market Street approach. OSM plan; pitch/height are assumed from R-nw-f. */
 async function approachSpots(root:THREE.Object3D,surface:LampWetSurface,existing:readonly LampSpot[]):Promise<LampSpot[]> {
@@ -155,6 +157,12 @@ async function approachSpots(root:THREE.Object3D,surface:LampWetSurface,existing
   if(!frame)return out;
   for(let s=18;s<frame.length-12;s+=30)for(const side of [.07,.93]){
     const p=frame.at(s,side),q=frame.at(s,.5);add(...p,Math.atan2(-(q[1]-p[1]),q[0]-p[0]));
+  }
+  // Wave 6 (F4 night: Waverley Bridge read wholly unlit from the Mound): lamp standards on both kerbs of its deck, every 24 m from 6 m in
+  // (pitch, kerb offset and the 8 m head ASSUMED, as North Bridge's; R-wv2-b2 shows standards along the parapets).
+  const waverley=root.getObjectByName('waverley-frontage')?.userData.frontage?.waverleyBridge?.frame as {length:number;at:(s:number,t:number)=>Pt}|undefined;
+  if(waverley)for(const s of WAVERLEY_BRIDGE_LAMPS.at(waverley.length))for(const side of WAVERLEY_BRIDGE_LAMPS.sides){
+    const p=waverley.at(s,side),q=waverley.at(s,.5);add(...p,Math.atan2(-(q[1]-p[1]),q[0]-p[0]));
   }
   const roads=await import('./data/waverley-roads.json',{with:{type:'json'}});
   for(const road of roads.default.roads){
