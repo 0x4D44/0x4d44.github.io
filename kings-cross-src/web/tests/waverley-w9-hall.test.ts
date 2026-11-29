@@ -4,6 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
+import {createHash} from 'node:crypto';
 import {unpackWaverleyScene} from '../../core/waverley-data.ts';
 import dataFile from '../src/data/waverley-scene.json' with {type:'json'};
 import {rgb} from '../src/materials.ts';
@@ -108,4 +109,17 @@ test('W9 S4: grey canopy roofs over deep green valances (R-wv2-b), and lamps poo
   // Each pools on the paving (the pendant clusters' map, lightClusterPools).
   assert.ok(clusterPoolAt([{heads}],a[0]+u[0]!*L9.every/2+n[0]!*(halfWidth-L9.inset),a[1]+u[1]!*L9.every/2+n[1]!*(halfWidth-L9.inset))>.5,'a pool by the eaves');
  }
+});
+
+test('W9 night-only: the hall\'s day programs are main 06b3b692\'s, byte for byte; the wave 9 light is in the night programs only',()=>{
+ // The day text (glow level 0) of each hall material, vertex and fragment, hashed (sha256, first 16 hex). MEASURED on main 06b3b692
+ // with this same dump (common.md: night-only changes must not alter day shader bytes).
+ const main:Record<string,string>={'waverley-booking-hall':'8c3af09e935ccced','waverley-booking-hall-glass':'d594e37573b58e38','waverley-booking-hall-eye':'d594e37573b58e38'};
+ const program=(name:string,level:number):string=>{
+  const m=(nightScene.getObjectByName(name) as THREE.Mesh).material as THREE.Material,glow=createWaverleyGlow(nightScene);glow.setLevel(level);
+  const sh={vertexShader:THREE.ShaderLib.lambert.vertexShader,fragmentShader:THREE.ShaderLib.lambert.fragmentShader,uniforms:{}} as unknown as THREE.WebGLProgramParametersWithUniforms;
+  m.onBeforeCompile(sh,{} as THREE.WebGLRenderer);glow.setLevel(0);glow.dispose();return sh.vertexShader+'\n//frag\n'+sh.fragmentShader;};
+ for(const [name,hash]of Object.entries(main)){
+  assert.equal(createHash('sha256').update(program(name,0)).digest('hex').slice(0,16),hash,`${name}'s day program is main's`);
+  assert.match(program(name,1),name==='waverley-booking-hall'?/Wave 9: each globe's pool/:/hallLampLay/,`${name}'s night program carries wave 9`);}
 });
