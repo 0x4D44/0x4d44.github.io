@@ -146,8 +146,8 @@ export function balmoralWeathering():string{
   float d = wBands[i]-wH;
   if (d < 0.0 || d > 4.5) continue;
   float fi = float(i);
-  float deep = 0.4+1.4*fract(sin(wBay*7.13+fi*31.7)*27183.1);
-  wSoot = max(wSoot,(0.07+0.21*fract(sin(wBay*12.99+fi*78.23)*43758.55))*(i == 5 ? 2.0 : 1.0)*exp(-d/deep));
+  float deep = 0.4+1.6*fract(sin(wBay*7.13+fi*31.7)*27183.1);
+  wSoot = max(wSoot,(0.08+0.24*fract(sin(wBay*12.99+fi*78.23)*43758.55))*(i == 5 ? 2.6 : 1.0)*exp(-d/deep));
   for (int k = 0; k < 2; k++) {
    float s = wBay*3.71+fi*11.3+float(k)*5.17;
    float on = step(0.35,fract(sin(s*1.3)*24634.6));
@@ -474,15 +474,18 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
    }
    const s0:Pt=[m[0]-n[0]*3.4-along[0]*(k%3===2?1.2:-1.2),m[1]-n[2]*3.4-along[2]*(k%3===2?1.2:-1.2)];
    // wave 9 (the frontage baseline's Mound view: a stack at the south-east corner stood out past the slate, hung in the air): a stack
-   // stands only where its whole plan is on the attic's flat top (inside the mansard's inner ring)
-   const onTop=[-1.8,1.8].every(o=>[-.9,.9].every(t=>inside(inner,[s0[0]+along[0]*o+n[0]*t,s0[1]+along[2]*o+n[2]*t])));
-   if((k%3===2||(k%3===0&&k>0))&&onTop&&roofCap(...s0)>=P+L.chimney+1.05){
+   // stands only where its plan, from its centre line 3.4 m in to its back, is on the attic's flat top (inside the mansard's inner ring,
+   // 2.9 m in: its front 0.9 m rises out of the slate, as before)
+   const onTop=[-1.9,0,1.9].every(o=>[-.9,0].every(t=>inside(inner,[s0[0]+along[0]*o+n[0]*t,s0[1]+along[2]*o+n[2]*t])));
+   // wave 9 (F1): off the street fronts only the pairs, one every third bay with the dormers between (a stack in two bays of three read
+   // as a comb of battlements from Waverley Bridge); the street fronts keep a stack by each gable (R-wv2-a2)
+   if((k%3===2||(k%3===0&&k>0&&street))&&onTop&&roofCap(...s0)>=P+L.chimney+1.05){
     // a chimney stack on the attic behind the bay, inboard of the mansard, with its cope and pots (R-wv2-b: a stack beside every gable)
     const pair=k%3===2;
     features.push({kind:'stack',x:m[0],z:m[1],n:[n[0],n[2]],sx:s0[0],sz:s0[1],pair});
     // wave 6 (F1, R-wv2-a2: tall stacks with rows of cans, not one height): three cope heights, a corbelled cope over a necking band, and
     // four taller cans (ASSUMED sizes). Wave 7 (F1, R-wv2-a2: massive stacks): 3 m by 1.5 m in plan (were 2.4 by 1.1), the cans spread
-    const ch=Math.min(P+L.chimney+[0,.5,.9][k%3]!,roofCap(...s0)-1.05);
+    const ch=Math.min(P+L.chimney+(k%3===2?[.9,.2,1.3][Math.floor(k/3)%3]!:[0,.5,.9][k%3]!),roofCap(...s0)-1.05);
     // wave 9 (F1, R-wv2-b, R-wv2-a2: massive paired stacks): every third stack is a pair of shafts 1.4 m wide, 0.7 m apart on a shared
     // base, each with its own cope and three cans (ASSUMED sizes); the others stay single
     const shafts:[number,number,number[]][]=pair?[[-1.05,.7,[-.5,0,.5]],[1.05,.7,[-.5,0,.5]]]:[[0,1.5,[-1.05,-.35,.35,1.05]]];

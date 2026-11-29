@@ -702,10 +702,10 @@ totalEmissiveRadiance = mix(totalEmissiveRadiance,0.72*shaftLuma*vec3(1.21,0.97,
 // balmoral-shaft-tone-end
 ${stageFlood('towerHeight')}
 // Wave 9 (frontage baseline 06b3b692 night, wv-balmoral-east-end x 600-720 y 250-390: the shaft dropped abruptly to dark brown under the
-// bright clock stage): the gallery lamps' spill grades the top of the shaft up to the corbel table, the stage flood's colour at about half
-// its strength there, falling to nothing 5 m down (ASSUMED fall-off). Night program only, as the rest of this block.
+// bright clock stage): the gallery lamps' spill grades the top of the shaft up to the corbel table, the stage flood's colour at three
+// quarters of its strength there, falling to nothing 5 m down (ASSUMED fall-off). Night program only, as the rest of this block.
 // balmoral-shaft-spill-begin
-totalEmissiveRadiance += uStationLampLevel*towerFloodFacing*towerFloodStone*0.5*exp(-max(0.0,40.6-towerHeight)/1.6)
+totalEmissiveRadiance += uStationLampLevel*towerFloodFacing*towerFloodStone*0.75*exp(-max(0.0,40.6-towerHeight)/2.0)
   *(1.0-smoothstep(40.6,41.0,towerHeight))*smoothstep(34.5,35.5,towerHeight)*vec3(0.20,0.12,0.05);
 // balmoral-shaft-spill-end
 // balmoral-tower-grade-end`, diffuse:towerDiffuse, fog:towerFog('1.0')});
