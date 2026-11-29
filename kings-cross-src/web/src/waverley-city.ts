@@ -15,7 +15,7 @@ import type {RoofVariety} from './waverley-city-roofs.ts';
 import {buildWaverleyCityGround,Footprints,LANDUSE,slopeOf,CITY_HAZE_GLSL} from './waverley-city-ground.ts';
 export {CITY_HAZE,cityHazeGrade} from './waverley-city-ground.ts';
 import {Streets,shopBand,shopTexture} from './waverley-city-shops.ts';
-import {caltonCrag,nelsonMonument,nationalColumns,castleWalls,obelisk,stGilesCrown,governorsHouse,stoneShell,stonePyramid,crocketedPinnacle,scottArches,scottStatue,MONUMENT_OMIT_IDS,GOVERNORS_HOUSE,CASTLE_CRAG,NATIONAL_FORM,cragJointTexture,cragMapScale} from './waverley-city-monuments.ts';
+import {CRAG_JOINTS,caltonCrag,nelsonMonument,nationalColumns,castleWalls,obelisk,stGilesCrown,governorsHouse,stoneShell,stonePyramid,crocketedPinnacle,scottArches,scottStatue,MONUMENT_OMIT_IDS,GOVERNORS_HOUSE,CASTLE_CRAG,NATIONAL_FORM,cragJointTexture,cragMapScale} from './waverley-city-monuments.ts';
 import {unpackWaverleyScene} from '../../core/waverley-data.ts';
 import {PARK_AIR} from './waverley-backdrop.ts';
 import {WAVERLEY_STEPS_ROOF_ID} from './waverley-station.ts';
@@ -100,10 +100,12 @@ export const OLD_TOWN_ROOF={rise:[3,10],spacing:[6.5,10],above:[2.2,3.4],tone:[.
  *  (CASTLE_CRAG.box, the night wash's) take CASTLE_TONE over their walls, stacks and slates. ASSUMED.
  *  Wave 4 (scorer: the ranges "short and near-black" from Princes Street, where R-wv3-a shows plain grey sandstone in the sun): the walls
  *  lifted from [.58,.56,.54] to a paler grey, still under the city's honey stone. ASSUMED. */
-/** (Wave 7 tried walls about 1.05 and roofs 1, after the city baseline's "lighten the stone and the near-black roofs" (R-wv3-a); the
- *  wave 3 test holding the Castle under 0.8 of the city's tone (R-wv3-c3's dark crowning mass from Calton Hill) refuses it, so the
- *  tones stay until the two references are reconciled.) */
-export const CASTLE_TONE={walls:[.8,.78,.76],roof:[.72,.72,.74]} as const;
+/** Wave 7 pass 2, under the lead's 06:38 ruling (the Castle's tone follows R-wv3-a from wv-castle-from-princes-st; haze, not a darker
+ *  material, subdues it in the panorama): MEASURED in R-wv3-a, the curtains read sRGB about (158,161,147) lit and (123,132,134) in
+ *  shade, the barracks (166,173,172), their slates a pale grey (191,207,212); the wave 7 pass 1 render read (50,46,44), (27,26,25)
+ *  and (18,21,26) there, the north faces standing in shade at the frozen view. Walls .8 to 1.5 and roofs .72 to 1.9 (linear), grey
+ *  sandstone and grey slate; still darker than the photo, short of washing the floodlit walls out at night. ASSUMED within that. */
+export const CASTLE_TONE={walls:[1.52,1.5,1.47],roof:[1.9,1.9,1.94]} as const;
 export const inCastle=([x,z]:Pt):boolean=>{const [x0,x1,z0,z1]=CASTLE_CRAG.box;return x>=x0&&x<=x1&&z>=z0&&z<=z1;};
 /** Whether a point lies inside a drawn Castle building (a mapped block whose centre is in the Castle's box, of 40 m2 or more: a hut or
  *  kiosk does not lower a curtain): the curtains drop to a parapet in front of them (CASTLE_FRONT). Wave 4 pass 3 (scorer: the left
@@ -126,6 +128,34 @@ export const CASTLE_AIR={depth:.35,edge:12} as const;
  *  south of HOLYROOD_AIR's corner (eased over its `edge` m) veils as the park beyond the extent does (waverley-backdrop.ts PARK_AIR.depth),
  *  so the crag reads as one dark mass across the extent's edge. ASSUMED corner (the foot of the Crags and Calton Road's south side). */
 export const HOLYROOD_AIR={x0:860,z0:380,edge:60,depth:PARK_AIR.depth} as const;
+/** Wave 7 pass 2 (blind scorer: "stretched, smeared terrain texture on the central crag", castle view x 780-1000, y 400-600): the
+ *  ground cover's painted map is projected from above, so on Castle Rock's steep faces each texel smears down the fall line. Inside the
+ *  Castle's box (CASTLE_CRAG.box), where the ground's world normal leans past `from` (normal y) toward `to`, the cover's colour gives
+ *  way to the crags' own jointed-rock map (CRAG_JOINTS), projected on whichever vertical plane the face turns to most (x-y or z-y), in
+ *  the crag's mean tone (CASTLE_CRAG.tones, at its face share), so the rock between the drawn slabs is one material with them. ASSUMED. */
+export const CASTLE_ROCK_FACE={from:.75,to:.5} as const;
+export function castleRockFace<M extends THREE.Material>(m:M):M{
+ const before=m.onBeforeCompile,key=m.customProgramCacheKey(),[x0,x1,z0,z1]=CASTLE_CRAG.box.map(v=>v.toFixed(1)),F=CASTLE_ROCK_FACE;
+ const lin=(c:number)=>Math.pow(c/255,2.2),tone=CASTLE_CRAG.tones.map(h=>{const v=parseInt(h.slice(1),16);return [lin((v>>16)&255),lin((v>>8)&255),lin(v&255)];}).reduce((a,c)=>a.map((x,i)=>x+c[i]/CASTLE_CRAG.tones.length),[0,0,0]).map(v=>v*CASTLE_CRAG.face);
+ const rock=cragJointTexture(),size=(1/CRAG_JOINTS.size).toFixed(5);
+ m.onBeforeCompile=(sh,r)=>{before.call(m,sh,r);sh.uniforms.castleRockMap={value:rock};
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vCastleRockW;\nvarying vec3 vCastleRockN;')
+   .replace('#include <project_vertex>','#include <project_vertex>\nvCastleRockW = (modelMatrix * vec4(transformed,1.0)).xyz;\nvCastleRockN = normalize(mat3(modelMatrix)*objectNormal);');
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D castleRockMap;\nvarying vec3 vCastleRockW;\nvarying vec3 vCastleRockN;')
+   .replace('#include <map_fragment>',`#include <map_fragment>
+// castle-rock-face-begin
+{ vec3 n = normalize(vCastleRockN);
+ float zone = step(${x0},vCastleRockW.x)*step(vCastleRockW.x,${x1})*step(${z0},vCastleRockW.z)*step(vCastleRockW.z,${z1});
+ float steep = zone*(1.0-smoothstep(${F.to.toFixed(2)},${F.from.toFixed(2)},abs(n.y)));
+ if (steep > 0.0) {
+  vec2 ruv = abs(n.x) > abs(n.z) ? vCastleRockW.zy : vCastleRockW.xy;
+  vec3 rockTex = texture2D(castleRockMap, ruv*${size}).rgb*${(cragMapScale).toFixed(4)};
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(${tone.map(v=>v.toFixed(4)).join(',')})*rockTex, steep);
+ } }
+// castle-rock-face-end`);};
+ m.customProgramCacheKey=()=>`${key}+castle-rock-face`;
+ return m;
+}
 export function castleAir<M extends THREE.Material>(m:M,kind:'ground'|'fabric'='ground'):M{
  const before=m.onBeforeCompile,key=m.customProgramCacheKey(),[x0,x1,z0,z1]=CASTLE_CRAG.box.map(v=>v.toFixed(1)),e=CASTLE_AIR.edge.toFixed(1),H=HOLYROOD_AIR;
  const outside=kind==='fabric'?'cityHazeGrade( vFogDepth )':`mix( 1.0, ${H.depth.toFixed(3)}, smoothstep( ${(H.x0-H.edge).toFixed(1)}, ${H.x0.toFixed(1)}, castleAirW.x ) * smoothstep( ${(H.z0-H.edge).toFixed(1)}, ${H.z0.toFixed(1)}, castleAirW.z ) )`;
@@ -438,7 +468,7 @@ export function buildWaverleyCityLandmarks(ground:Pick<Terrain,'rangeUnder'|'hei
   cover=buildWaverleyCityGround(ground as Terrain,new Footprints([...scene().buildings,...scene().roofs].map(b=>ringOf(b.outer))),LANDUSE,steps?{cut:[steps]}:{});
   group.add(cover.group);stats.triangles+=cover.stats.triangles;stats.drawCalls+=cover.stats.drawCalls;
   // the Castle Rock's grass and paving under the same clearer air (CASTLE_AIR)
-  const covered=cover.group.getObjectByName('waverley-ground-cover') as THREE.Mesh|undefined;if(covered)castleAir(covered.material as THREE.Material);
+  const covered=cover.group.getObjectByName('waverley-ground-cover') as THREE.Mesh|undefined;if(covered)castleRockFace(castleAir(covered.material as THREE.Material));
  }
  let disposed=false;
  return {group,stats,omitBuildingIds:[...WAVERLEY_CITY_OMIT_IDS],dispose(){if(disposed)return;disposed=true;cover?.dispose();group.removeFromParent();for(const g of geometries)g.dispose();stone.dispose();pale.dispose();rock.dispose();bush.dispose();group.clear();}};

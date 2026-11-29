@@ -529,6 +529,7 @@ totalEmissiveRadiance += uStationLampLevel*vec3(1.0,0.68,0.34)*diffuseColor.rgb*
   // crag and the ground under it take the same wash, so the rock is one lit surface.
   // (wave 7: the crag's scrub clumps, waverley-crag-scrub, take the rock's wash, so they are not black blots on the lit rock; at .45 of
   // the rock's gain, ASSUMED: at the full gain the green clumps read as lime specks along the lit rim)
+  // (wave 7 pass 2: the drawn crag at .65 of the rock's gain, the blind scorer seeing its slabs lit almost as brightly as the walls)
   for (const name of ['waverley-city-monuments', 'waverley-building-walls', 'waverley-building-ashlar', 'waverley-building-tops', 'waverley-castle-crag', 'waverley-crag-scrub', 'waverley-ground', 'waverley-ground-cover']) {
     patch(name,[0,0,0],'1.0',false,lit=>`
 // castle-wash-begin
@@ -549,7 +550,7 @@ ${lit ? `float castleRockZ = smoothstep(${CASTLE_NIGHT.northFrom.toFixed(1)},${C
 #endif
   ${lit ? `float castleLit = castleX*castleRockZ*smoothstep(${CASTLE_NIGHT.rockFrom.toFixed(1)},${CASTLE_NIGHT.rockTo.toFixed(1)},vStationLampWorld.y);
   float castleFall = mix(1.0,${CASTLE_NIGHT.top.toFixed(2)},smoothstep(${CASTLE_NIGHT.fallFrom.toFixed(1)},${CASTLE_NIGHT.fallTo.toFixed(1)},vStationLampWorld.y));
-  totalEmissiveRadiance += uStationLampLevel*vec3(${CASTLE_NIGHT.colour.map(c=>c.toFixed(2)).join(",")})*diffuseColor.rgb*(${(CASTLE_NIGHT.gain*(['waverley-castle-crag','waverley-crag-scrub','waverley-ground','waverley-ground-cover'].includes(name)?CASTLE_NIGHT.rock:1)*(name==='waverley-crag-scrub'?.45:1)).toFixed(2)}*castleLit*castleFall*castleFace*castleAir);`
+  totalEmissiveRadiance += uStationLampLevel*vec3(${CASTLE_NIGHT.colour.map(c=>c.toFixed(2)).join(",")})*diffuseColor.rgb*(${(CASTLE_NIGHT.gain*(['waverley-castle-crag','waverley-crag-scrub','waverley-ground','waverley-ground-cover'].includes(name)?CASTLE_NIGHT.rock:1)*(name==='waverley-crag-scrub'?.45:name==='waverley-castle-crag'?.65:1)).toFixed(2)}*castleLit*castleFall*castleFace*castleAir);`
   : 'totalEmissiveRadiance += uStationLampLevel*vec3(1.0,0.68,0.37)*diffuseColor.rgb*(0.98*castleZone*castleFace*castleAir);'}
 }
 // castle-wash-end${lit && name === 'waverley-city-monuments' ? CALTON_FLOOD : ''}`,false,undefined,{fog:`

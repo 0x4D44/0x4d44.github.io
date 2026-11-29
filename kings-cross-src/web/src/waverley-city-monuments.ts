@@ -34,7 +34,7 @@ export const NATIONAL_COLUMNS=['way/465938541','way/465938545','way/465938548','
  *  than `slender` (height over base diameter: Greek Doric stands about 5.5; OSM's 1.5-2.1 m2 footprints draw 6.5-7). ASSUMED. */
 /** Wave 7 (city baseline, C4 2nd gap: the National Monument still "a thin pergola" from wv-calton-hill-d2): `slender` 5.5 to 4.6, the
  *  stouter end of Greek Doric (the Parthenon's stand about 5.5, the earlier temples' 4 to 5), so the column front reads at 600 m. ASSUMED. */
-export const NATIONAL_FORM={architrave:'way/465938578',frieze:1.4,cornice:.5,proud:.35,slender:4.6} as const;
+export const NATIONAL_FORM={architrave:'way/465938578',frieze:1.4,cornice:.5,proud:.35,slender:4.6,steps:3,stepH:.5,stepW:.7} as const;
 /** The Political Martyrs' Monument (OSM way/239888879, man_made=obelisk, height 27, a 2 m pyramidal top), Old Calton Burial Ground. */
 export const OBELISK={id:'way/239888879',height:27,cap:2} as const;
 /** ASSUMED obelisk proportions off R-wv3-d2: a pedestal on the full OSM footprint to 4.5 m, a cornice 0.4 m proud, the shaft from 0.72 to
@@ -76,8 +76,9 @@ export const BATTLEMENT={merlon:.7,gap:.6,height:.8,depth:.45} as const;
  *  and near-black, with flat tops" where R-wv3-a shows tall, plain curtains standing high over the crag): the curtain rise 4 m to 7 m.
  *  Wave 7 (city baseline, C1 1st gap: the ranges "short, dark and set back", R-wv3-a's curtains rising straight off the crag): 7 m to
  *  11 m. The 16 m DTM rounds the summit's edge down, so the inner ground at a curtain is metres under the real terrace it retains; the
- *  north curtains stand about 10 to 15 m on their outer faces in R-wv3-a (scaled off the two-storey barracks over them). ASSUMED. */
-export const CASTLE_WALL={curtain:11,other:1.5,thickness:2,sink:.4,maxSlopeDeg:35,obliqueClimbDeg:15,obliqueCrossDeg:55,minPiece:6} as const;
+ *  north curtains stand about 10 to 15 m on their outer faces in R-wv3-a (scaled off the two-storey barracks over them). ASSUMED.
+ *  Pass 2 (blind scorer: "about twice their present height", the walls to dominate the silhouette over the crag): 11 m to 14 m. */
+export const CASTLE_WALL={curtain:14,other:1.5,thickness:2,sink:.4,maxSlopeDeg:35,obliqueClimbDeg:15,obliqueCrossDeg:55,minPiece:6} as const;
 /** ASSUMED, after R-wv3-a (round 7): the curtain walls are mostly plain, high masonry with a flat coping, buttressed on their outer
  *  face; only short runs (the towers' and batteries' tops, a drawn run no longer than `crenelMax` m) are crenellated. Buttresses every
  *  `buttressPitch` m along a curtain run's outer (lower) face, `buttressWidth` wide, `buttressProud` out from it, from its foot to
@@ -154,8 +155,9 @@ export const CASTLE_CRAG={box:[-760,-520,270,448],edgeDrop:4,height:24,jitter:8,
  steps:4,stepLean:.06,stepLedge:.9,stepJut:3,minLedge:.8,block:8,recess:4.5,clumps:.22,faceClumps:.03,clumpR:[3,5.5],
  clumpTones:['#4b5a2e','#56662f','#3f4e27','#5e6a36'] as const,
  /** wave 7: the face cells' normals `facet` of the way from the smooth vertex normal to the cell's own, so each block's face and ledge
-  *  take their own light (smooth shading rounded the steps away at 300 m). ASSUMED. */
- facet:.6,
+  *  take their own light (smooth shading rounded the steps away at 300 m); pass 2 .6 to .35 (the scorer saw facet seams at x 470-700,
+  *  y 390-470). ASSUMED. */
+ facet:.35,
  /** wave 7: the rim's height stepped up to +-`rimStep` m per block. ASSUMED. */
  rimStep:2.5} as const;
 // (wave 7: `face` .8 to .95: the north faces stand in shade at the frozen view, where the stepped blocks' light and shade read only a
@@ -226,8 +228,10 @@ export const CALTON_CRAG={...CASTLE_CRAG,box:[262,356,-160,-100],
  /** wave 7 (city baseline, C4 1st gap: "olive terraces with hard boundaries", where R-wv3-d2 shows red-brown rock mostly under dense
   *  scrub and trees): two stepped blocks (CASTLE_CRAG.steps) and scrub clumps on `clumps` of the up-facing cells and `faceClumps` of
   *  the steep ones, so the bushes break every ledge's edge and much of the face. ASSUMED, after R-wv3-d2. */
- steps:3,stepJut:.8,block:6,recess:1.2,clumps:.75,faceClumps:.35,clumpR:[4.5,7.5],facet:.3,rimStep:1,
- clumpTones:['#2e4220','#3a5226','#2a3a1e','#47602c','#334a22'] as const,from:264,to:354,step:3,north:-160,height:12,jitter:7,reach:24,floor:2,ledgeFall:.4,
+ steps:3,stepJut:.8,block:6,recess:1.2,clumps:.55,faceClumps:.2,clumpR:[2.5,8],facet:.3,rimStep:1,
+ /** pass 2 (lead, d2: "uniform dark-green blobs"; R-wv3-d2's scrub varies from dark holly to yellow-green and gorse-olive, the
+  *  red-brown rock showing between): fewer clumps, of a wider size range, in a wider range of greens. ASSUMED. */
+ clumpTones:['#2e4220','#4f6a2a','#2a3a1e','#67792f','#3d5424','#5a5e2c','#22301a'] as const,from:264,to:354,step:3,north:-160,height:12,jitter:7,reach:24,floor:2,ledgeFall:.4,
  tones:['#4a3d34','#52443a','#3f352e','#574a3e','#463b33'] as const,smooth:3,lift:-.25,rough:.4,fall:0,band:1,face:.9,
  /** wave 4 (scorer: a faint brown zig-zag stripe along the crag in wv-overview): the face height swings over a 48 m wave, not from one 3 m
   *  section to the next, so the face's foot (where the ground has fallen that far) no longer zig-zags across the slope. ASSUMED. */
@@ -346,6 +350,13 @@ export function nationalColumns(b:Batch,parts:ReadonlyMap<string,Area>,ground:Gr
   // ASSUMED capital: echinus 0.35 m flaring to 1.15 r, abacus 0.3 m square of side 2.4 r
   frustum(b,c,r,r*.8,bottom,top-.65,12);frustum(b,c,r*.8,r*1.15,top-.65,top-.3,12);
   const h=1.2*r;stoneShell(b,[[c[0]-h,c[1]-h],[c[0]+h,c[1]-h],[c[0]+h,c[1]+h],[c[0]-h,c[1]+h]],top-.3,top);}
+ // wave 7 pass 2 (lead, d2: "a legible column front with depth and its stepped base"): a crepidoma of `steps` steps under the columns,
+ // each `stepH` m tall and `stepW` m wide, round the columns' bounding box (oriented on the architrave's long axis); its top at the
+ // columns' foot. ASSUMED (LB27820: the colonnade stands on a stepped stylobate).
+ {const cs=NATIONAL_COLUMNS.map(id=>parts.get(id)).filter((p):p is Area=>!!p);if(cs.length){
+  const pts=cs.map(p=>centroid(p.outer)),foot=Math.min(...cs.map(p=>ground.rangeUnder(p.outer,4).min+p.minHeight)),r=Math.max(...cs.map(p=>Math.sqrt(areaOf(p.outer)/Math.PI)),(10/F.slender)/2);
+  const xs=pts.map(p=>p[0]),zs=pts.map(p=>p[1]),bx=[Math.min(...xs)-r,Math.max(...xs)+r,Math.min(...zs)-r,Math.max(...zs)+r];
+  for(let k=0;k<F.steps;k++){const o=(k+1)*F.stepW,top=foot-k*F.stepH;stoneShell(b,[[bx[0]-o,bx[2]-o],[bx[1]+o,bx[2]-o],[bx[1]+o,bx[3]+o],[bx[0]-o,bx[3]+o]],top-F.stepH-(k===F.steps-1?2:0),top);}}}
  // the frieze and cornice over the OSM architrave (which the fabric draws), on its own outline
  const a=parts.get(F.architrave);if(!a)return;
  const y0=ground.rangeUnder(a.outer,4).min+a.height,y1=y0+F.frieze;stoneShell(b,a.outer,y0-.02,y1);stoneShell(b,offsetRing(a.outer,F.proud),y1,y1+F.cornice);

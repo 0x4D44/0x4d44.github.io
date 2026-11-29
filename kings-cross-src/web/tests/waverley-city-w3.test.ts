@@ -25,13 +25,16 @@ test('C5: the stone runs from warm honey to sooty grey, and the Old Town roofs a
  assert.ok(City.CROW_SHARE>=.5);
 });
 
-test('C1: the Castle\'s buildings are darker than the city round them, walls and slates',()=>{
+test('C1: the Castle\'s buildings are paler than the city round them, walls and slates (R-wv3-a, re-pinned wave 7)',()=>{
  const inCastle=(City as Record<string,unknown>).inCastle as ((p:[number,number])=>boolean)|undefined;assert.ok(inCastle,'inCastle is exported');
  for(const name of ['waverley-building-walls','waverley-building-tops']){
   const m=scene.parts.buildings.getObjectByName(name) as THREE.Mesh|undefined??scene.group.getObjectByName(name) as THREE.Mesh;
   const p=m.geometry.getAttribute('position'),c=m.geometry.getAttribute('color');let a=0,na=0,b=0,nb=0;
   for(let i=0;i<p.count;i++){const l=lum([c.getX(i),c.getY(i),c.getZ(i)]);if(inCastle([p.getX(i),p.getZ(i)])){a+=l;na++;}else{b+=l;nb++;}}
-  assert.ok(na>50,`${na} Castle vertices in ${name}`);assert.ok(a/na<.8*(b/nb),`${name}: the Castle ${(a/na).toFixed(3)} against the city ${(b/nb).toFixed(3)}`);
+  assert.ok(na>50,`${na} Castle vertices in ${name}`);// re-pinned wave 7 pass 2 under the lead's 06:38 ruling: the Castle's tone follows R-wv3-a from the castle view, where its curtains
+  // measure sRGB about (158,161,147) lit and its slates (191,207,212), far paler than the shaded render; distance haze, not a darker
+  // material, subdues it in the panorama (R-wv3-c3). So the Castle now stands paler than the city, within the band below (was < 0.8).
+  assert.ok(a/na>1.2*(b/nb)&&a/na<2.4*(b/nb),`${name}: the Castle ${(a/na).toFixed(3)} against the city ${(b/nb).toFixed(3)}`);
  }
 });
 
