@@ -7,7 +7,7 @@ import type { NightLayer } from './night.ts';
 import { BALMORAL_COLOURS, BALMORAL_LEVELS } from './waverley-frontage-balmoral.ts';
 import { NORTH_BRIDGE, WAVERLEY_BRIDGE_LAMPS, WAVERLEY_BRIDGE_SHADE } from './waverley-frontage-bridges.ts';
 /** Wave 6: the warm patch each Waverley Bridge deck lamp lays on the parapet's outward face at night (ASSUMED). */
-export const WAVERLEY_BRIDGE_PARAPET = { reach: 5, gain: 0.10, colour: [1.0, 0.60, 0.28] } as const;
+export const WAVERLEY_BRIDGE_PARAPET = { reach: 4, gain: 0.06, colour: [1.0, 0.55, 0.22] } as const;// p1 fix pass 2: br6 patches peaked at 127,109,108 (base 51,62,85), too bright and pink
 import { WAVERLEY_STATION_TEXTURES } from './waverley-station-textures.ts';
 import { bookingHallFrame, bookingHallPendants, WAVERLEY_HALL } from './waverley-booking-hall.ts';
 
