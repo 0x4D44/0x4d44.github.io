@@ -34,9 +34,11 @@ test('wave 8 F6: the Balmoral walling a weathered grey-buff, not saturated musta
  const [r,g,b]=srgb(BALMORAL_COLOURS.stone);
  assert.ok((r!-b!)/r!<=.3,`saturation ${((r!-b!)/r!).toFixed(2)} (main's 0xb2966c: 0.39)`);
  assert.ok(g!/r!>=.85&&g!/r!<=.92&&b!/r!>=.7&&b!/r!<=.8,`g/r ${(g!/r!).toFixed(2)}, b/r ${(b!/r!).toFixed(2)}`);
- // the dressings a paler, greyer freestone over it
- const d=srgb(BALMORAL_COLOURS.cornice);
- assert.ok(luma(d)>=1.3*luma([r!,g!,b!])&&(d[0]!-d[2]!)/d[0]!<=.16,'pale grey dressings');
+ // Re-pinned (wave 10, F1/F6, the frontage baseline 9ae434f3: the pale grey freestone dressings, 1.3x or more, read as painted trim on
+ // brick; R-wv2-a2, R-wv2-b: the same sandstone, at most slightly lighter): the dressings 1.05-1.25x the walling's sRGB luma, their
+ // saturation within 0.05 of the walling's
+ const d=srgb(BALMORAL_COLOURS.cornice),sat=(c:number[])=>(c[0]!-c[2]!)/c[0]!;
+ assert.ok(luma(d)>=1.05*luma([r!,g!,b!])&&luma(d)<=1.25*luma([r!,g!,b!])&&Math.abs(sat(d)-sat([r!,g!,b!]))<=.05,'dressings in the walling sandstone, slightly lighter');
 });
 
 test('wave 8 F3: North Bridge\'s frieze is dark panels framed by stiles, its lozenges a low-contrast step over the panel (R-wv1-a)',()=>{

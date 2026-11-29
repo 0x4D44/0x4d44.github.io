@@ -130,9 +130,12 @@ test('Balmoral cornice, gables up to the pediment tops, dormers and turret drums
     // 0xa48d74, dressings 0xd8c8a8 -> 0xd6ccb8): the stone samples move by 1-5 levels, down in red and green, up in blue. And (night, the
     // hot patch on the North Bridge corner turret) inside the corner turrets' envelope the lamps at half strength: the two drums fall
     // from luma ~178 and ~153 to ~132 and ~107, near the floodlit wall's level.
-    cornice: [157,98,50], pavilion: [[126,74,30],[105,63,27],[96,57,24],[94,56,24],[71,42,19],[35,28,26]],
-    centre: [105,63,27], centreEdge: [105,63,27], dormer: [104,62,26], dormerPediment: [145,106,74],
-    dormerPitch: [83,46,17], pane: [85,46,14], eastDrum: [183,124,57], westDrum: [155,99,43],
+    // Waverley wave 10 re-pin (F1, F6, frontage baseline 9ae434f3: the off-white dressings read as painted trim; stone 0xa48d74 ->
+    // 0xae9a7c, a lighter honey, dressings 0xd6ccb8 -> 0xc0ad8f, the same sandstone slightly lighter): the stone samples rise by 1-5
+    // levels; the cornice, now the darker dressing, falls from [157,98,50] to [138,83,37]; the drums rise by up to 2.
+    cornice: [138,83,37], pavilion: [[127,76,32],[107,65,28],[98,60,26],[96,59,26],[73,45,21],[40,33,31]],
+    centre: [107,65,28], centreEdge: [107,65,28], dormer: [106,65,28], dormerPediment: [145,106,74],
+    dormerPitch: [83,46,17], pane: [85,46,14], eastDrum: [183,126,59], westDrum: [156,101,45],
   });
 });
 
@@ -197,7 +200,9 @@ test('Balmoral changes activate only at night and restore the exact day and Pert
     // broad patch field and draws the sill washes per window, so the facade's day program changes deliberately; same assertion; before it, 388a43d4/656a5453)
     // re-pinned (Waverley wave 8 fix, F6 LAND score: the Balmoral facade's soot is drawn per bay in its day shader, balmoralWeathering,
     // so its day program changes deliberately; every other program's fingerprint is unchanged)
-    '45cfd7bed79f066bc9dc82b00318dab67fbf7c1c1c8d433f77b95a3c01f9493c',
+    // re-pinned (Waverley wave 10, F1/F6: balmoralWeathering adds a honey-to-weathered-red tone field and the cornice-shadow soot, and the
+    // dressings' pale threshold follows the new sandstone dressings, so the facade's day program changes deliberately; same assertion; before it, 45cfd7be)
+    'aa66ce19d6bf4a773013badf4efdf5921d3c75782c5e74f921c8757197cee521',
     '748de0954a864f506a093b4d6390145b173ee56b84f6a0f9d882c2f3b6b1d83f', // re-pinned wave 5 (F4, scorer w5-bridges p1): the frontage paint's day program adds the warm-key-only bridgeSun term (waverley-frontage.ts)
   ]);
   glow.setLevel(.003);

@@ -709,6 +709,10 @@ ${stageFlood('towerHeight')}
 // balmoral-shaft-spill-begin
 totalEmissiveRadiance += uStationLampLevel*towerFloodFacing*towerFloodStone*0.4*exp(-max(0.0,40.6-towerHeight)/2.0)
   *(1.0-smoothstep(40.6,41.0,towerHeight))*smoothstep(37.0,38.0,towerHeight)*vec3(0.20,0.16,0.115);
+// Wave 10 (frontage baseline 9ae434f3 night, the same box: the shaft still dark brown under the bright stage): a broad, weaker spill over
+// the whole shaft above the body's cornice, rising toward the corbel table on a 6 m fall-off, under the wave-9 term (ASSUMED weights)
+totalEmissiveRadiance += uStationLampLevel*towerFloodFacing*towerFloodStone*0.22*exp(-max(0.0,40.6-towerHeight)/6.0)
+  *(1.0-smoothstep(40.6,41.0,towerHeight))*smoothstep(27.0,29.5,towerHeight)*vec3(0.20,0.16,0.115);
 // balmoral-shaft-spill-end
 // balmoral-tower-grade-end`, diffuse:towerDiffuse, fog:towerFog('1.0')});
     patch('waverley-balmoral-facade',[0,0,0],'1.0',false,lit=>`

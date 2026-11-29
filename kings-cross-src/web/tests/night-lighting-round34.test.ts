@@ -162,7 +162,9 @@ test('the changed night program reaches only Balmoral glazing and facade stone a
   // broad patch field and draws the sill washes per window, so the facade's day program changes deliberately; same assertion; before it, 388a43d4/656a5453)
   // re-pinned (Waverley wave 8 fix, F6 LAND score: the Balmoral facade's soot is drawn per bay in its day shader, balmoralWeathering,
   // so its day program changes deliberately; every other program's fingerprint is unchanged)
-  const day = '45cfd7bed79f066bc9dc82b00318dab67fbf7c1c1c8d433f77b95a3c01f9493c';
+  // re-pinned (Waverley wave 10, F1/F6: balmoralWeathering adds a honey-to-weathered-red tone field and the cornice-shadow soot, and the
+  // dressings' pale threshold follows the new sandstone dressings, so the facade's day program changes deliberately; same assertion; before it, 45cfd7be)
+  const day = 'aa66ce19d6bf4a773013badf4efdf5921d3c75782c5e74f921c8757197cee521';
   const dayKey = material.customProgramCacheKey();
   assert.equal(fingerprint(), day);
   glow.setLevel(1);

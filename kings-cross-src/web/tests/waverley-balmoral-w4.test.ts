@@ -67,7 +67,10 @@ test('wave 4 F6: the stone is a buff-honey, yellower and no lighter than the old
  const yellow=(c:readonly number[])=>(c[1]!-c[2]!)/(c[0]!-c[2]!);
  assert.ok(luma(stone)<luma(old),'no lighter than the old salmon');
  assert.ok(stone[0]!>stone[1]!&&stone[1]!>stone[2]!&&yellow(stone)>yellow(old)+.05,'yellower, less pink');
- assert.ok(luma(dress)>1.6*luma(stone),'lighter dressings');
+ // Re-pinned (wave 10, F1/F6, the frontage baseline 9ae434f3: the off-white dressings made the hotel read as painted brick; R-wv2-a2 and
+ // R-wv2-b show them carved from the same sandstone, at most slightly lighter): lighter than the walling (was 1.6x in linear luma), now
+ // also no more than 1.4x, so they stay the same stone
+ assert.ok(luma(dress)>luma(stone)&&luma(dress)<=1.4*luma(stone),'lighter dressings, the same sandstone');
  const lead=rgb(BALMORAL_COLOURS.lead);assert.ok(lead[2]!-lead[0]!<.03,'lead is grey, not blue');
 });
 
