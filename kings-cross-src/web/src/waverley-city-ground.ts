@@ -160,9 +160,7 @@ export const FILL_STEP={wood:9,scrub:9} as const,CROWN_SPREAD={tree:.42,wood:.42
  *  and gorse, R-wv3-d2, -d3). There the scrub is a hanging wood, not scattered trees: R-wv3-d2 shows Calton Hill's south face one
  *  continuous canopy from Regent Road down to Calton Road, so its steep cells are filled on a closer HANGING_WOOD_STEP lattice with no
  *  gaps (ASSUMED spacing, under the crown width, so the crowns meet). An OSM height tag wins over all of these. */
-/** W7 C3 (castle view: the hanging wood at Castle Rock's foot, x 560-950, small dark crowns where R-wv3-a's trees climb half the rock): the
- *  trees in scrub 6-11 m (5-8). ASSUMED. */
-export const TREE_SIZE={tree:[8,14],wood:[10,16],scrub:[1.2,2.8],scrubTree:[6,11],needleSpread:.2} as const,SCRUB_TREE_MIN_SLOPE_DEG=28,HANGING_WOOD_STEP=6;
+export const TREE_SIZE={tree:[8,14],wood:[10,16],scrub:[1.2,2.8],scrubTree:[5,8],needleSpread:.2} as const,SCRUB_TREE_MIN_SLOPE_DEG=28,HANGING_WOOD_STEP=6;
 /** ASSUMED: a viewing place keeps its outlook. Within `reach` m of a mapped viewing place (LANDUSE.outlooks: OSM viewpoints, peaks and the
  *  attraction monuments), a hanging-wood tree whose top would stand more than `over` m above the place's ground is left as gorse instead
  *  (round 4: the scrub on the Dugald Stewart Monument's knoll grew 6-8 m trees whose crowns closed the view west, where R-wv3-c2 shows it
