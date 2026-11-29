@@ -842,7 +842,7 @@ test('wave 7 (F4, R-wv2-b): one veil in deep shade, not black; each support line
  assert.ok(foot>20&&top>20,`${foot} foot and ${top} top vertices`);
 });
 
-test('wave 7 pass 3 (F3, R-wv1-a; F4): North Bridge\'s fascia carries a dark ironwork band with cream lozenges; Waverley Bridge\'s stiffeners stop under the cornice; the piers a lighter weathered grey',()=>{
+test('wave 7 pass 3 (F3, R-wv1-a; F4): North Bridge\'s fascia carries a dark ironwork band with cream lozenges; Waverley Bridge\'s stiffeners stop under the cornice; the piers sooty dark',()=>{
  const g=northStructure().geometry,col=g.getAttribute('color'),p=g.getAttribute('position'),fr=frontageOf(),nb=fr.northBridge,wb=fr.waverleyBridge;
  const key=(i:number)=>[col.getX(i),col.getY(i),col.getZ(i)].map(v=>v.toFixed(3)).join(','),want=(h:number)=>rgb(h).map(v=>v.toFixed(3)).join(',');
  let band=0,loz=0;for(let i=0;i<nb.archEnd;i++){const k=key(i);if(k===want(NORTH_IRONWORK.band))band++;else if(k===want(NORTH_IRONWORK.lozengeColour))loz++;}
@@ -853,11 +853,12 @@ test('wave 7 pass 3 (F3, R-wv1-a; F4): North Bridge\'s fascia carries a dark iro
  const st=want(WAVERLEY_BRIDGE.colour.stiffener),deck=wb.deck as (q:Pt)=>number;
  for(let i=0;i<p.count;i++)if(key(i)===st)assert.ok(p.getY(i)<=deck([p.getX(i),p.getZ(i)])-WAVERLEY_BRIDGE.cornice+.02,'a stiffener runs up into the cornice');
  // the piers lighter than wave 6's (whose darkest course was 0x53514c), still grey
- assert.ok(NORTH_PIER.stone.every(h=>rgb(h).every(v=>v>rgb(0x53514c)[0]*1.2)),'lighter weathered grey courses');
- // and their outward faces take the arcade's extra sun (bridgeSun), as the fill beside them does
- {const sun=g.getAttribute('bridgeSun'),stones=new Set(NORTH_PIER.stone.map(want));let lit=0;
-  for(const pier of nb.piers as {vertices:readonly [number,number]}[])for(let i=pier.vertices[0];i<pier.vertices[1];i++)if(stones.has(key(i))&&Math.abs(sun.getX(i)-NORTH_PIER.lean)<1e-6)lit++;
-  assert.ok(lit>500,`${lit} pier stone vertices with extra sun`);}
+ // defect fix (pass-3 LAND score): the piers stay sooty dark, as R-wv1-a (~37) and the wave-6 tones: no course above 0x80 in any channel
+ assert.ok(NORTH_PIER.stone.every(h=>rgb(h).every(v=>v<=rgb(0x808080)[0])),'sooty dark courses');
+ // defect fix: and no extra sun on them (bridgeSun 0 on every pier stone vertex)
+ {const sun=g.getAttribute('bridgeSun'),stones=new Set(NORTH_PIER.stone.map(want));let n=0;
+  for(const pier of nb.piers as {vertices:readonly [number,number]}[])for(let i=pier.vertices[0];i<pier.vertices[1];i++)if(stones.has(key(i))){n++;assert.equal(sun.getX(i),0,'a pier stone vertex with extra sun');}
+  assert.ok(n>500,`${n} pier stone vertices`);}
 });
 
 test('wave 7 (F4, R-wv2-b): the gardens\' trees at the bridge\'s north-west corner stand on the gardens\' ground, clear of the bridge, the mall and every roof',()=>{

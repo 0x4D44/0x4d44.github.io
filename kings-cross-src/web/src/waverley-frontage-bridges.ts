@@ -37,7 +37,9 @@ const C=(h:number):Rgb=>rgb(h);
  *  alternation, so the shafts read weathered and not striped; the springing course and the cornice a paler dressed grey (tones ASSUMED). */
 // Wave 7 pass 3 (F3, p1 score: the piers still very dark against R-wv1-a's weathered grey, about sRGB 45-50 in shade): the courses and
 // dressings about 30 % lighter (were 0x6f6d68, 0x5c5a55, 0x787570, 0x53514c; dressing 0x8e8b83; ASSUMED, tuned from captures)
-export const NORTH_PIER={stone:[0x918e88,0x78766f,0x9c9992,0x6d6a64],dressing:0xb3afa6,core:[0x54524e,0x4d4b47,0x5a5753,0x474542],
+// Defect fix (pass-3 LAND score: the piers went pale, MEASURED 67,66,66 at x 420-460, y 340-370, against R-wv1-a's sooty ~37): back to
+// the wave-6 tones, the rustication kept
+export const NORTH_PIER={stone:[0x6f6d68,0x5c5a55,0x787570,0x53514c],dressing:0x8e8b83,core:[0x54524e,0x4d4b47,0x5a5753,0x474542],
  /** the crown over the parapet: the shaft to `shaft` from the parapet's top, a projecting cornice `cornice` deep, a low blocking course
   *  `blocking` (ASSUMED, R-wv1-a). Wave 7 (F3, frontage baseline 8965d8d0, two waves running: the pier tops rose as square posts over the
   *  parapet, x 410-490 and 1030-1080 in wv-north-bridge-west; R-wv1-a shows them stopping at about parapet height under a modest cap):
@@ -48,7 +50,7 @@ export const NORTH_PIER={stone:[0x918e88,0x78766f,0x9c9992,0x6d6a64],dressing:0x
   *  perpends `block` m apart, staggered half a block a course, `joint` m wide, laid on each outward face (ASSUMED, photo-scaled) */
  joint:.07,block:1.25,jointColour:0x34332f,
  /** pass 3b: the extra sun (bridgeSun) on the piers' outward faces, tuned from captures (ASSUMED) */
- lean:.12} as const;// br8: 0.3 MEASURED sRGB 69,65,60 (target 45-50)
+ lean:0} as const;// defect fix: no extra sun (0.12 read pale; br8: 0.3 MEASURED sRGB 69,65,60)
 /** Wave 7 pass 3 (F3, R-wv1-a: ornamental ironwork in the fascia over the spandrel arcade): a dark band from `low` to `high` m under the
  *  deck on the fascia's face, with two cream lozenges a bay, each `lozenge` of the bay wide (ASSUMED, photo-scaled; tones ASSUMED). */
 export const NORTH_IRONWORK={low:-.86,high:-.36,lozenge:.3,band:0x34414b,lozengeColour:0xb7b09b} as const;
