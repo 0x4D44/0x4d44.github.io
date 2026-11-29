@@ -37,7 +37,7 @@ const NORTH_PAINT={web:C(BRIDGE_COLOURS.cream),flange:C(0x713c37),steel:C(0x4659
  /** wave 4: the piers' core, seen through the arches (the faces toward the spans, under the deck): sooted, a step darker than the shafts, not lit tan (held mid-dark so the platform views still read stone) */
  core:[C(0x675d53),C(0x5f564d),C(0x6c6157),C(0x585048)],
  /** wave 5: the south abutment's face toward the third span, seen through that arch from wv-north-bridge-west */
- shade:C(0x38322d)};
+ shade:C(0x3e3732)};
 const inRing=([x,z]:Pt,p:readonly Pt[])=>{let yes=false;for(let i=0,j=p.length-1;i<p.length;j=i++)if((p[i][1]>z)!==(p[j][1]>z)&&x<(p[j][0]-p[i][0])*(z-p[i][1])/(p[j][1]-p[i][1])+p[i][0])yes=!yes;return yes;};
 const segDist=([x,z]:Pt,a:Pt,b:Pt)=>{const dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1)));return Math.hypot(x-a[0]-t*dx,z-a[1]-t*dz);};
 /**
@@ -72,7 +72,7 @@ export const WAVERLEY_BRIDGE={parapet:.95,coping:.07,girder:1.6,flange:.12,soffi
   * sun key only, never the moon or the sky: waverley-frontage.ts), so the west elevation under the noon pin reads the photo's sunlit values
   * (R-wv2-b MEASURED: parapet about RGB 165,161,150, girder 145,122,104) and not a shade value (wave 4 cap: about 107,109,114 and 105,99,97);
   * the night keeps the plain vertical face (scorer w5 p1: a leaned normal caught the moon). Gains tuned from captures. */
- lean:{girder:.4,stone:.55},
+ lean:{girder:.19,stone:.3},
  colour:{girder:0xd8bb9e,flange:0xc4aa8c,soffit:0x2f2a27,
   /** wave 5 (R-wv2-b: the panels read as a grid, each sunk face in its frame's shadow): the sunk face a step darker than its frame (ASSUMED) */
   sunk:0xcdc2aa}} as const;

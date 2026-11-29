@@ -685,7 +685,7 @@ test('wave 5 (F4 from the Mound, R-wv2-b): a pale stone band over a shallower ta
 
 test('wave 5 (F3, R-wv1-a): the third arch opens on a dark (not black) shade, the south abutment\'s face toward the span, its full height',()=>{
  const g=northStructure().geometry,col=g.getAttribute('color'),p=g.getAttribute('position'),nb=frontageOf().northBridge,f=nb.frame;
- const shade=rgb(0x38322d).map(v=>v.toFixed(3)).join(','),key=(i:number)=>[col.getX(i),col.getY(i),col.getZ(i)].map(v=>v.toFixed(3)).join(',');
+ const shade=rgb(0x3e3732).map(v=>v.toFixed(3)).join(','),key=(i:number)=>[col.getX(i),col.getY(i),col.getZ(i)].map(v=>v.toFixed(3)).join(',');
  const s=NORTH_BRIDGE.spans[2][1],abut=(nb.piers as {bottom:number;top:number}[]).at(-1)!,a=f.at(s,0),c=f.at(s,1);
  const ys:number[]=[];
  for(let i=0;i<nb.archEnd;i++)if(key(i)===shade){assert.ok(segDist(p.getX(i),p.getZ(i),a,c)<.6,'the shade lies on the abutment\'s span face');ys.push(p.getY(i));}
@@ -708,5 +708,5 @@ test('wave 5 p1 fixes: the extra sun is the warm key\'s only, a dark line under 
   const top=Math.max(...Array.from({length:p.count},(_,i)=>i).filter(i=>key(i)===girder&&near(i)).map(i=>p.getY(i)));
   assert.ok(Array.from({length:p.count},(_,i)=>i).some(i=>key(i)===dark&&near(i)&&Math.abs(p.getY(i)-(top-W.cornice+.02))<.03),`a shadow line under the cornice at ${q.map((v:number)=>v.toFixed(1))}`);
  }
- assert.ok(rgb(0x38322d).every(v=>v>.02),'the arch shade is not black');
+ assert.ok(rgb(0x3e3732).every(v=>v>.02),'the arch shade is not black');
 });
