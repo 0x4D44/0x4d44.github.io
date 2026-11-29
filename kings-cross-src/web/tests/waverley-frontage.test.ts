@@ -5,7 +5,7 @@ import {readFileSync} from 'node:fs';
 import {gzipSync} from 'node:zlib';
 import {buildWaverleyFrontage,WAVERLEY_FRONTAGE_HEIGHTS,WAVERLEY_FRONTAGE_SOURCES,WAVERLEY_FRONTAGE_OMIT_IDS} from '../src/waverley-frontage.ts';
 import {BALMORAL_LEVELS,towerFrame} from '../src/waverley-frontage-balmoral.ts';
-import {BRIDGE_COLOURS,NORTH_ARCADE,NORTH_BRIDGE,NORTH_IRONWORK,NORTH_PIER,WAVERLEY_BRIDGE,WAVERLEY_BRIDGE_COLUMN,WAVERLEY_BRIDGE_SHADE,bridgeFrame} from '../src/waverley-frontage-bridges.ts';
+import {BRIDGE_COLOURS,NORTH_ARCADE,NORTH_BRIDGE,NORTH_IRONWORK,NORTH_PARAPET,NORTH_PIER,WAVERLEY_BRIDGE,WAVERLEY_BRIDGE_COLUMN,WAVERLEY_BRIDGE_SHADE,bridgeFrame} from '../src/waverley-frontage-bridges.ts';
 import {rgb} from '../src/materials.ts';
 import {MALL_ROOF} from '../src/waverley-frontage-mall.ts';
 import {STEPS_COLOURS} from '../src/waverley-frontage-steps.ts';
@@ -546,7 +546,9 @@ test('wave 3 (F3, F6, R-wv1-a): shadowed inner girders and soffits, rusticated p
  const count=(h:number,from:number,to:number,arch:boolean)=>{let n=0;for(let i=from;i<to;i++)if((marked.getX(i)>0)===arch&&key(i)===want(h))n++;return n;};
  const nb=frontageOf().northBridge;
  assert.ok(count(0x747a80,0,p.count,true)+count(0x83878a,0,p.count,true)>10000,'shadowed steel under the arches');
- assert.ok(count(0xeee8d6,nb.archEnd,p.count,false)>500&&count(0x2a3b5a,nb.archEnd,p.count,false)>500,'a cream coping and navy posts');
+ // wave 10 re-pin (deliberate, same threshold; frontage baseline 9ae434f3 F3: the parapet read grey with navy posts where R-wv2-a2 shows
+ // mid-blue framing round pale panels): the posts and frame now NORTH_PARAPET.frame, not navy 0x2a3b5a
+ assert.ok(count(0xeee8d6,nb.archEnd,p.count,false)>500&&count(NORTH_PARAPET.frame,nb.archEnd,p.count,false)>500,'a cream coping and blue posts');
  assert.equal(count(0xb6bfc0,nb.archEnd,p.count,false),0,'no cool grey coping');
  for(const [k,pier] of (nb.piers as {bottom:number;caps:{deck:number;crown:number;spring:number}[];vertices:readonly [number,number]}[]).entries()){
   const ys:number[]=[];for(let i=pier.vertices[0];i<pier.vertices[1];i++)ys.push(p.getY(i));

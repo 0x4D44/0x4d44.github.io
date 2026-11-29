@@ -72,8 +72,20 @@ export const NORTH_ARCADE={void:0x2b312f,fill:0x7a898a,
 // waverley-night.ts) still read them; wv1-a's soffit is dark, not black.
 // Wave 6 (F3, R-wv1-a: the piers read as dark weathered grey rusticated masonry, MEASURED about RGB 37,38,38 against the light; the
 // spandrels as grey-green plates, about 90,100,108, over darker voids): the masonry greys and the arcade fill (tones ASSUMED from the photo).
+/** Wave 10 (F3, frontage baseline 9ae434f3: the parapet read grey with navy posts; R-wv2-a2 shows mid-blue framing round pale recessed
+ *  panels, each outlined by a dark line, under a cream coping): the frame and posts `frame`, the panel `panel` in a dark `border`
+ *  0.03 m wider all round, and the outward faces lit by `lean` of extra sun as the arcade fill (tones ASSUMED, read off R-wv2-a2). */
+export const NORTH_PARAPET={frame:0x6f9ad0,panel:0xd6d6cf,border:0x3b2c2c,lean:.3} as const;
+/** Wave 10 (F3, frontage baseline 9ae434f3: no projecting course where the arches spring, the piers' springing hidden under the station
+ *  roof from wv-north-bridge-west): an impost course carried across each pier at the spandrel arcade's springing line (`drop` m under the
+ *  deck soffit, the arcade's springDrop), `depth` m deep, `proud` m past the shaft's rustication (to the pier's 0.8 m footprint), a pale dressed tone lit by `lean`
+ *  (ASSUMED, R-wv1-a: a pale band across each pier at the arcade's level). The wave-8 course at the ribs' springing stays. */
+export const NORTH_IMPOST={drop:.87,depth:.38,proud:.1,colour:0xb3ada0,lean:.3} as const;
+/** Wave 10 (F3: the spandrel arcade's openings shallow, their backs lit): a near-black plate on the outer girder's inner face, `inset` m
+ *  behind the arcade's outer face, from the rib's top to the deck soffit, both sides dark (ASSUMED tone, R-wv1-a's dark arcade voids). */
+export const NORTH_ARCADE_BACK={inset:.38,colour:0x17191a} as const;
 const NORTH_PAINT={web:C(BRIDGE_COLOURS.cream),flange:C(0x713c37),steel:C(0x46596a),soffit:C(0x747a80),underside:C(0x83878a),arcade:C(BRIDGE_COLOURS.cream),spandrel:C(NORTH_ARCADE.void),fascia:C(NORTH_ARCADE.fascia),
- moulding:C(0xb6bfc0),coping:C(0xeee8d6),rail:C(0x2a3b5a),panel:C(BRIDGE_COLOURS.cream),
+ moulding:C(0xb6bfc0),coping:C(0xeee8d6),rail:C(NORTH_PARAPET.frame),panel:C(NORTH_PARAPET.panel),border:C(NORTH_PARAPET.border),
  stone:NORTH_PIER.stone.map(C),dressing:C(NORTH_PIER.dressing),
  /** wave 4: the piers' core, seen through the arches (the faces toward the spans, under the deck): sooted, a step darker than the shafts, not lit tan (held mid-dark so the platform views still read stone) */
  core:NORTH_PIER.core.map(C),
@@ -125,6 +137,17 @@ export const WAVERLEY_BRIDGE={parapet:.95,coping:.07,girder:1.75,flange:.12,soff
  colour:{girder:0xd8bb9e,flange:0xc4aa8c,soffit:0x2f2a27,stiffener:0x927a62,
   /** wave 5 (R-wv2-b: the panels read as a grid, each sunk face in its frame's shadow): the sunk face a step darker than its frame (ASSUMED) */
   sunk:0xcdc2aa}} as const;
+/** Wave 10 (F4, frontage baseline 9ae434f3: the girder face still read flat from the Mound): shadow lines a reader sees at native size
+ *  (about 13 px a metre there): `top` m of shadow under the stone cornice (was 0.07, one pixel), `flange` m over the bottom flange where its
+ *  lip shades the web, and a `side` m shadow strip on each stiffener's north flank (ASSUMED: R-wv2-b shows dark lines at the girder's top
+ *  and bottom and its panels' edges; sizes photo-scaled, tone the soffit's). */
+export const WAVERLEY_GIRDER_SHADOW={top:.16,flange:.14,side:.07,colour:0x4a3c31} as const;
+/** Wave 10 (F4: the bridge's north end stopped in the air, x 0-200 in the Mound view): a dressed-stone end pier casing the girder ends,
+ *  `along` m of the deck from its north end on each side, `proud` m past the parapet's face, from `below` m under the girders up to the
+ *  coping's height (`over` 0: nothing stands above the coping, the wave-3 rule), with a pale cap; the end face closed in stone. No pier to the ground: the mapped tracks pass 1.8-2.4 m from the end
+ *  (MEASURED from waverley-scene's track segments), inside the 3.2 m column rule, so the end pier stops above the train envelope. ASSUMED
+ *  proportions; the abutment R-wv2-b shows in the gardens' shade is not mapped. */
+export const WAVERLEY_BRIDGE_END={along:1.3,proud:.32,below:.35,over:0,stone:0x857862,cap:0xcfc6b0} as const;
 const SUN=new WeakMap<Batch,Map<number,number>>();
 /** Mark the outward faces (vertices from `from` on, whose normal points along `out`) to take `k` of extra sun (WAVERLEY_BRIDGE.lean). */
 function leanOut(b:Batch,from:number,out:V3,k:number=WAVERLEY_BRIDGE.lean.girder):void{
@@ -218,11 +241,16 @@ function fascia(b:Batch,f:Frame,deck:Deck,stiffener:number):void{
    const o=(p:Pt,k:number):Pt=>[p[0]+out[0]*k,p[1]+out[2]*k];
    if(part==='stone'){wallBox(b,o(a,.1),o(c,.1),y-W.cornice,y+.05,.1,stone,.005);continue;}// wave 5: the stone cornice over the girder's top
    // wave 5 (R-wv2-b: a dark line where the cornice overhangs the girder): a 7 cm shadow strip on the web under it (ASSUMED)
-   wallBox(b,o(a,.12),o(c,.12),y-W.cornice-.07,y-W.cornice,.01,C(W.colour.soffit),.005);
+   wallBox(b,o(a,.12),o(c,.12),y-W.cornice-WAVERLEY_GIRDER_SHADOW.top,y-W.cornice,.01,C(W.colour.soffit),.005);// wave 10: deeper
+   // wave 10: the bottom flange's shadow line on the web (WAVERLEY_GIRDER_SHADOW)
+   wallBox(b,o(a,.12),o(c,.12),y-W.girder+W.flange,y-W.girder+W.flange+WAVERLEY_GIRDER_SHADOW.flange,.01,C(WAVERLEY_GIRDER_SHADOW.colour),.005);
    wallBox(b,o(a,.06),o(c,.06),y-W.girder,y-.02,.05,web,.005);
    wallBox(b,o(a,.1),o(c,.1),y-W.girder,y-W.girder+W.flange,.1,flange,.005);
    // pass 3 (p1 score: the stiffeners ran up through the stone cornice band): from the flange to the cornice's underside only
    obox(b,[o(a,.14)[0],y-(W.girder+W.cornice+.07)/2,o(a,.14)[1]],dir(a,c),[0,1,0],out,[W.stiffener.half,(W.girder-W.cornice-.07)/2-.02,W.stiffener.proud],C(W.colour.stiffener));
+   // wave 10: its shadow on the web, on the north flank (the noon sun is south)
+   {const d=dir(a,c),h=W.stiffener.half,G=WAVERLEY_GIRDER_SHADOW,n0:Pt=[a[0]-d[0]*h,a[1]-d[2]*h],n1:Pt=[a[0]-d[0]*(h+G.side),a[1]-d[2]*(h+G.side)];
+    if(s>0)wallBox(b,o(n1,.12),o(n0,.12),y-W.girder+W.flange,y-W.cornice-G.top,.01,C(G.colour),.002);}
   }
   leanOut(b,from,outwardOf(f,side),W.lean[part]);
  }
@@ -231,6 +259,19 @@ function fascia(b:Batch,f:Frame,deck:Deck,stiffener:number):void{
  * Under the deck (wave 4): the brick-arch soffit in shadow, a girder on each column line along the bridge, and a cross-head on each support
  * line, so the Mound view reads seven spans on their columns. Returns the support lines' along-bridge stations.
  */
+/** The north end pier (WAVERLEY_BRIDGE_END). Returns its outward faces' extent for the tests. */
+function northEnd(b:Batch,f:Frame,deck:Deck):{low:number;high:number}{
+ const E=WAVERLEY_BRIDGE_END,W=WAVERLEY_BRIDGE,stone=C(E.stone),cap=C(E.cap),y=deck(f.at(0,.5)),low=y-W.girder-E.below,high=y+W.parapet+E.over;
+ for(const side of [0,1]){const sign=side===0?-1:1,from=b.count;
+  // across offsets: sign*k is k m outward of the deck edge (the parapet's face 0.01 m out, the stiffeners' 0.24)
+  const top=(p:Pt)=>deck(p)+W.parapet+E.over;// graded with the deck, as the coping
+  bridgePrism(b,bridgeBand(f,0,E.along,side,-sign*1,sign*(.24+E.proud)),()=>low,p=>top(p)-.16,stone);
+  bridgePrism(b,bridgeBand(f,0,E.along+.06,side,-sign*1.06,sign*(.3+E.proud)),p=>top(p)-.16,top,cap);
+  leanOut(b,from,outwardOf(f,side),W.lean.stone);}
+ // the end face across the deck, stone from under the girders to the deck
+ bridgePrism(b,bridgeBand(f,0,.3,.5,-f.width(0)/2,f.width(0)/2),()=>low,p=>deck(p)-.02,stone);
+ return {low,high};
+}
 function underDeck(b:Batch,f:Frame,deck:Deck,lines:readonly {s:number;cols:number[][]}[]):void{
  const W=WAVERLEY_BRIDGE,dark=C(W.colour.soffit),head=C(W.colour.girder),low=(p:Pt)=>deck(p)-W.girder,slab=(p:Pt)=>deck(p)-W.soffit;
  for(let s=0;s<f.length;s+=7){const s1=Math.min(f.length,s+7),q=[f.at(s,.01),f.at(s,.99),f.at(s1,.99),f.at(s1,.01)].map(p=>[p[0],slab(p),p[1]] as V3);
@@ -316,7 +357,9 @@ export function waverleyBridgeShade(b:Batch,ring:readonly Pt[],deck:Deck,ground:
  * sycamore and lime, R-wv2-b; the city's mapped trees take 8-14 m, these the larger park specimens the photo shows level with the mall's
  * roof); each crown keeps clear of the bridge, the mall and the station roofs (tested).
  */
-export const WAVERLEY_BRIDGE_GARDEN={trees:[[-96,-32,18],[-93.5,-26.5,16],[-99,-23.5,15],[-91.5,-38.5,17],[-89.5,-30.5,15]] as readonly (readonly [number,number,number])[],
+// Wave 10 (F4, frontage baseline 9ae434f3: the bridge end x 0-200 in the Mound view stood against Princes Mall's cream flank): a sixth
+// tree behind the deck's north end, so the deck runs into greenery as R-wv2-b shows (place found by search against this test's rules)
+export const WAVERLEY_BRIDGE_GARDEN={trees:[[-96,-32,18],[-93.5,-26.5,16],[-99,-23.5,15],[-91.5,-38.5,17],[-89.5,-30.5,15],[-87.5,-24,14]] as readonly (readonly [number,number,number])[],
  /** crown radius and depth as shares of the height (CROWN_SPREAD / crownDepth's tree values, a little narrower to clear the roofs) */
  spread:.36,depth:.42} as const;
 const hash01=(x:number,z:number,k:number)=>{const v=Math.sin(x*12.9898+z*78.233+k*37.719)*43758.5453;return v-Math.floor(v);};
@@ -392,6 +435,8 @@ function northPier(b:Batch,f:Frame,deck:Deck,s0:number,s1:number,bottom:number){
   if(spring-.65>bottom){bridgePrism(b,bridgeBand(f,s0,s1,side,-sign*.9,sign*.8),()=>spring-.35,()=>spring,P.dressing);bridgePrism(b,bridgeBand(f,s0+.04,s1-.04,side,-sign*.76,sign*.72),()=>spring-.65,()=>spring-.35,P.stone[2]);}
   {const ys=base-NORTH_BRIDGE.deckDepth-NORTH_BRIDGE.rise;if(ys-NORTH_PIER.springDepth>bottom)bridgePrism(b,bridgeBand(f,s0,s1,side,-sign*.86,sign*.8),()=>ys-NORTH_PIER.springDepth,()=>ys,C(NORTH_PIER.springCourse));}// wave 8: the springing course
   bridgePrism(b,moulding,()=>base-.48,()=>base-.23,P.dressing);
+  {const I=NORTH_IMPOST,y1=base-NORTH_BRIDGE.deckDepth-I.drop+I.depth/2,from=b.count;// wave 10: the impost course at the arcade's springing
+   if(y1-I.depth>bottom){bridgePrism(b,bridgeBand(f,s0,s1,side,-sign*.86,sign*(.7+I.proud)),()=>y1-I.depth,()=>y1,C(I.colour));leanOut(b,from,outwardOf(f,side),I.lean);}}
   // wave 6 (F3, R-wv1-a: a modest cap, not a square post): a projecting dressed cornice and a low blocking course over it
   const K=NORTH_PIER;
   bridgePrism(b,bridgeBand(f,s0,s1,side,-sign*.92,sign*.8),()=>cap,()=>cap+K.cornice,P.dressing);// to the footprint's reach
@@ -459,6 +504,11 @@ function northGirder(b:Batch,f:Frame,deck:Deck,sa:number,sb:number,t:number,oute
    b.poly([face(a0),face(a1),face(a1,soffit(sa1)),face(a0,soffit(sa0))],undefined,{facing:outward,color:P.fill});}
   leanOut(b,fillFrom,outward,NORTH_ARCADE.lean);
  }
+ // wave 10 (NORTH_ARCADE_BACK): the arcade's dark back, the rib's top to the soffit, behind the openings
+ if(outer){const K=NORTH_ARCADE_BACK,o=(t<.5?1:-1)*(K.inset-halfDepth),dark=C(K.colour);
+  for(let i=0;i<segments;i++){const a=line[i],c=line[i+1],ya=a.y+H,yc=c.y+H,ta=soffit(a.s),tc=soffit(c.s);if(ta-ya<.05&&tc-yc<.05)continue;
+   const pa=f.at(a.s,t+o/f.width(a.s)),pc=f.at(c.s,t+o/f.width(c.s)),q:V3[]=[[pa[0],ya,pa[1]],[pc[0],yc,pc[1]],[pc[0],Math.max(yc,tc),pc[1]],[pa[0],Math.max(ya,ta),pa[1]]],n=unit([pc[1]-pa[1],0,-(pc[0]-pa[0])]);
+   b.poly(q,undefined,{normal:n,color:dark});b.poly([...q].reverse(),undefined,{normal:[-n[0],0,-n[2]],color:dark});}}
  return line;
 }
 
@@ -474,12 +524,14 @@ function northDeckEdges(b:Batch,f:Frame,deck:Deck,parapet:boolean):void{
   };
   for(let i=0;i<count;i++){
    const a=start+i*step,c=a+step;
-   if(parapet){
+   if(parapet){const from=b.count;
     rail(a,c,.25,.20,0,.19,P.coping);
     rail(a+.12,c-.12,.25,.115,.19,.81,P.rail);
+    rail(a+.22,c-.22,.25,.122,.27,.73,P.border);// wave 10: the panel's dark outline
     rail(a+.25,c-.25,.25,.13,.30,.70,P.panel);
     rail(a,c,.25,.09,N.parapet-.08,N.parapet,P.coping);// BASE size: a deeper cope hid the view beyond (round 1)
     rail(a,a+.17,.25,.145,.19,N.parapet-.08,P.rail);// posts stop under the coping (no shared top face)
+    leanOut(b,from,outwardOf(f,side),NORTH_PARAPET.lean);// wave 10
    }else{
     {const from=b.count;rail(a,c,-.04,.06,-N.deckDepth,-.12,P.fascia);
      // wave 7 pass 3 (F3, p1 score: no ornamental ironwork over the arcade, R-wv1-a): a dark cast-iron band on the fascia's face with two
@@ -497,7 +549,7 @@ function northDeckEdges(b:Batch,f:Frame,deck:Deck,parapet:boolean):void{
     rail(a,a+.14,-.12,.05,-.96,-.29,P.steel);
    }
   }
-  if(parapet)rail(end-.17,end,.25,.145,.19,N.parapet-.08,P.rail);
+  if(parapet){const from=b.count;rail(end-.17,end,.25,.145,.19,N.parapet-.08,P.rail);leanOut(b,from,outwardOf(f,side),NORTH_PARAPET.lean);}
  }
 }
 
@@ -549,7 +601,8 @@ export function waverleyBridge(b:Batch,input:WaverleyBridgeInput){
  underDeck(b,f,deck,input.columns);
  parapets(b,f,deck);
  const ramp=input.ground?marketStreetRamp(b,f,deck,input.ground):null;
- return {frame:f,columns,ramp};
+ const end=northEnd(b,f,deck);
+ return {frame:f,columns,ramp,end};
 }
 
 /**
