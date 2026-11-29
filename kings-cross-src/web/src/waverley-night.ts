@@ -149,12 +149,19 @@ const northBridgePaneMatch = NORTH_BRIDGE_PANES.map(([u,v]) =>
  *  one cream wash (median 184 sRGB in wv-roof-from-north-bridge); at this reach the light falls to nothing half way between lamps, so the
  *  roof reads as pools over the pendant rows on dark glass. ASSUMED, set against that view. */
 export const WAVERLEY_ROOF_POOL_REACH = 6;
+/** Wave 5 (w4 roof score: the night roof read as rows of dashes, not lit glazing): under the pools, a broad glow from every lamp within
+ *  `reach` m (in plan), falling smoothly to nothing there, at most `level` of a pool's core, so the glazing over the lit interior glows
+ *  between the pools and they read as brighter patches on lit glass. The interior light is the larger of the two. ASSUMED, set against
+ *  wv-roof-from-north-bridge and wv-overview at night; the wave 3 wash (a cream sheet, median 184) was every pane at a pool's strength. */
+/** Wave 5: how far the five North Bridge panes' warm glint (NORTH_BRIDGE_PANES) moves the pane's light toward amber at its core. ASSUMED. */
+export const WAVERLEY_ROOF_PANE_WARMTH = .4;
+export const WAVERLEY_ROOF_GLOW_FLOOR = { reach: 16, level: .32 } as const;
 /** Diffuse transmission seen from above the existing enclosed pendant rows. */
 function roofLightMap(heads: readonly number[]) {
-  const reach = WAVERLEY_ROOF_POOL_REACH;
+  const reach = WAVERLEY_ROOF_POOL_REACH, floor = WAVERLEY_ROOF_GLOW_FLOOR;
   const lamps: THREE.Vector2[] = [];
   for (let i = 0; i < heads.length; i += 3) lamps.push(new THREE.Vector2(heads[i],heads[i+2]));
-  const bounds = new THREE.Box2().setFromPoints(lamps).expandByScalar(reach+1);
+  const bounds = new THREE.Box2().setFromPoints(lamps).expandByScalar(Math.max(reach,floor.reach)+1);
   const x0 = Math.floor(bounds.min.x), z0 = Math.floor(bounds.min.y);
   const width = Math.ceil(bounds.max.x)-x0, depth = Math.ceil(bounds.max.y)-z0;
   const cells = new Uint8Array(width*depth);
@@ -166,6 +173,13 @@ function roofLightMap(heads: readonly number[]) {
         const gain = falloff*falloff*(.55+.45*falloff*falloff);
         const i = (z-z0)*width+x-x0;
         cells[i] = Math.max(cells[i]!,Math.round(255*gain));
+      }
+    }
+    for (let z = Math.floor(lamp.y-floor.reach); z < Math.ceil(lamp.y+floor.reach); z++) {
+      for (let x = Math.floor(lamp.x-floor.reach); x < Math.ceil(lamp.x+floor.reach); x++) {
+        const d = Math.hypot(x+.5-lamp.x,z+.5-lamp.y)/floor.reach, broad = Math.max(0,1-d*d);
+        const i = (z-z0)*width+x-x0;
+        cells[i] = Math.max(cells[i]!,Math.round(255*floor.level*broad*broad));
       }
     }
   }
@@ -424,7 +438,8 @@ if (abs(vStationLampNormal.x) > 0.10 && uStationLampSnow < 1.0) {
       vec2 paneBell = sin(3.14159*clamp(paneUv,0.0,1.0));
       float paneSpot = paneBell.x*paneBell.y*paneBell.y;
       float spotView = smoothstep(0.035,0.095,roofSight)*(1.0-smoothstep(60.0,125.0,length(roofEye)));
-      paneLight = mix(paneLight,vec3(0.53,0.43,0.135),clearWeather*paneSpot*spotView);
+      // Wave 5 (w4 roof score, item 4: at full strength the five panes still read as hard amber dashes): a warm hint over the lit glass.
+      paneLight = mix(paneLight,vec3(0.53,0.43,0.135),clearWeather*paneSpot*spotView*${WAVERLEY_ROOF_PANE_WARMTH.toFixed(2)});
     }
   }
   totalEmissiveRadiance += uStationLampLevel*paneLight*cassetteTransmission*(1.0-uStationLampSnow);

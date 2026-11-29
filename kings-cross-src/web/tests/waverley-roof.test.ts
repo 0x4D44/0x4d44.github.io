@@ -142,3 +142,58 @@ test('Waverley roof wave 4 (S1): grated recessed walkways, flashing at the foot 
   assert.ok(quarter-outside<.85*(centre-outside),`no flat core: ${quarter} a quarter in against ${centre}`);
  }finally{glow.dispose();}
 });
+test('Waverley roof wave 5 (S1): railed gantries climb over the ridges and plant boxes stand in the furrows, all clear of every edge and hole',async()=>{
+ const roof=await import('../src/waverley-roof.ts'),G=roof.WAVERLEY_ROOF_GANTRIES,Pl=roof.WAVERLEY_ROOF_PLANT,P=WAVERLEY_ROOF_PROFILE,edge=WAVERLEY_ROOF_PURLINS.edge;
+ // A fixture holding every gantry line and box, with a hole across the first gantry's line.
+ const big:Pt[]=[[-80,-80],[320,-80],[320,80],[-80,80]],gap:Pt[]=[[20,0],[32,0],[32,12],[20,12]],b=roof.roofFurnitureBatch(big,[gap]);
+ const vs:number[][]=[];for(let i=0;i<b.positions.length;i+=3)vs.push([b.positions[i]!,b.positions[i+1]!,b.positions[i+2]!,b.colors[i]!]);
+ assert.ok(b.triangles>0&&b.triangles<4000,`${b.triangles} furniture triangles`);
+ // Decks: lift over the glazing, following its profile, so each climbs over the ridges it crosses.
+ const deck=vs.filter(v=>Math.abs(v[3]!-G.deck[0])<1e-9);
+ assert.ok(deck.length>0&&deck.every(([x,y])=>Math.abs(y!-roofHeight(x!)-G.lift)<1e-6),'every deck corner stands lift over the roof');
+ for(const [z,x0,x1]of G.lines){
+  const on=deck.filter(v=>Math.abs(Math.abs(v[2]!-z)-G.width/2)<1e-6),ridges=new Set(on.filter(([x])=>Math.abs(roofHeight(x!)-P.gutter-P.rise)<1e-6).map(([x])=>x));
+  assert.ok(ridges.size>=Math.floor((x1-x0)/P.pitch)-3,`gantry at z ${z} crosses ${ridges.size} ridges`);
+  assert.ok(on.every(([x])=>x!>=x0-1e-6&&x!<=x1+1e-6));
+ }
+ // Handrails: the highest corners are the rails, rail over the deck.
+ const tops=vs.filter(v=>Math.abs(v[3]!-G.handrail[0])<1e-9&&v[1]!>roofHeight(v[0]!)+G.lift+G.rail/2+1e-6);
+ // (a post is bar wide, so its top corners sit within bar/2 x the 0.4 slope of the deck's line)
+ assert.ok(tops.length>0&&tops.every(([x,y])=>Math.abs(y!-roofHeight(x!)-G.lift-G.rail)<.011||Math.abs(y!-roofHeight(x!)-G.lift-G.rail+G.bar)<1e-6),'rails at rail and rail - bar over the deck');
+ // Nothing in the hole or within the edge margin of it or the outline.
+ assert.equal(vs.filter(([x,,z])=>x!>20-edge+1e-6&&x!<32+edge-1e-6&&z!>-edge+1e-6&&z!<12+edge-1e-6).length,0,'clear of the hole');
+ assert.ok(vs.every(([x,,z])=>x!>=-80+edge&&x!<=320-edge&&Math.abs(z!)<=80-edge));
+ // Plant boxes: one per place, centred on a furrow, standing on the gutter.
+ const boxTops=new Set(vs.filter(v=>Math.abs(v[3]!-Pl.tone[0])<1e-9&&Math.abs(v[1]!-P.gutter-Pl.size[1])<1e-6).map(([x,,z])=>`${Math.round(x!)},${Math.round(z!)}`));
+ assert.equal(boxTops.size,4*Pl.boxes.length,'four top corners a box');
+ assert.ok(Pl.boxes.every(([x])=>Math.abs(roofHeight(x)-P.gutter)<1e-9),'every box sits at a furrow');
+ // On the real roof the first gantry crosses the west roof (wv-roof-from-north-bridge) over at least eight ridges.
+ const {readFileSync}=await import('node:fs'),{unpackWaverleyScene}=await import('../../core/waverley-data.ts'),st=await import('../src/waverley-station.ts');
+ const data=unpackWaverleyScene(JSON.parse(readFileSync(new URL('../src/data/waverley-scene.json',import.meta.url),'utf8'))),r=data.roofs.find(r=>r.id===st.WAVERLEY_STATION_ROOF_ID)!;
+ const real=roof.roofFurnitureBatch(st.waverleyStationRoof(r)!.outer,r.holes,st.WAVERLEY_ROOF_CUTOUTS),ridgeXs=new Set<number>();
+ for(let i=0;i<real.positions.length;i+=3){const x=real.positions[i]!,z=real.positions[i+2]!;if(Math.abs(z-G.lines[0][0])<G.width&&Math.abs(roofHeight(x)-P.gutter-P.rise)<1e-6&&x<90)ridgeXs.add(x);}
+ assert.ok(ridgeXs.size>=8,`${ridgeXs.size} ridges crossed by the first gantry on the real roof`);
+});
+test('Waverley roof wave 5 (S1 night): the glazing glows between the pools, and the North Bridge panes are a warm hint, not amber dashes',async()=>{
+ const night=await import('../src/waverley-night.ts'),{Glsl,Sampler}=await import('./glsl.ts'),P=WAVERLEY_ROOF_PROFILE;
+ // Two lamps 12 m apart on a row, as the pendants are.
+ const scene=new THREE.Scene(),group=new THREE.Group();group.name='waverley-roof';group.userData.platformLampHeads=[80,7,10,92,7,10];scene.add(group);
+ const top=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshLambertMaterial());top.name='waverley-mapped-roofs';group.add(top);
+ const glow=night.createWaverleyGlow(scene);glow.setLevel(1);
+ try{
+  const t={vertexShader:THREE.ShaderLib.lambert.vertexShader,fragmentShader:THREE.ShaderLib.lambert.fragmentShader,uniforms:{}} as unknown as THREE.WebGLProgramParametersWithUniforms;
+  top.material.onBeforeCompile(t,{} as THREE.WebGLRenderer);
+  const u=t.uniforms as Record<string,THREE.IUniform>,map=u.uWaverleyRoofLight!.value as THREE.DataTexture,rect=(u.uWaverleyRoofRect!.value as THREE.Vector4);
+  const {data,width}=map.image as {data:Uint8Array;width:number},at=(x:number,z:number)=>data[Math.floor((z-rect.y))*width+Math.floor(x-rect.x)]!/255;
+  // A pool's core is full; half way between the lamps, and 9 m off the row, the glass still glows (was nothing past 6 m); 17 m off, none.
+  assert.ok(at(80,10)>.95&&at(86,10)>=.2&&at(86,10)<=night.WAVERLEY_ROOF_GLOW_FLOOR.level,`core ${at(80,10)}, between ${at(86,10)}`);
+  assert.ok(at(80,19)>.1&&at(80,19)<.3,`off the row ${at(80,19)}`);assert.equal(at(80,26.5),0);
+  // The pane glint's warm step (red - blue) at its core over the glass beside it: a third of wave 4's 0.18 or so.
+  const src=t.fragmentShader.split('// waverley-roof-transmission-begin')[1]!.split('// waverley-roof-transmission-end')[0]!.replace(/^\s*#.*$/gm,'');
+  const code=new Glsl('').snippet(src),warm=(v:number)=>{const vars:Record<string,unknown>={vStationLampWorld:[90,P.gutter+1.2,4.2+.6*v],vStationLampNormal:[.37,.93,0],cameraPosition:[115,25,30],
+   diffuseColor:[.062,.062,.062,1],sampledDiffuseColor:[.2,.2,.2,1],uStationLampLevel:1,uStationLampSnow:0,uStationLampFog:0,uWaverleyRoofWet:0,uWaverleyRoofRect:rect.toArray(),
+   uWaverleyRoofLight:new Sampler(null),totalEmissiveRadiance:[0,0,0]};
+   code({vars:vars as never,fns:{texture2D:()=>[.5,0,0,1]}});const e=vars.totalEmissiveRadiance as number[];return e[0]!-e[2]!;};
+  const step=warm(.5)-warm(-.03);assert.ok(step>.05&&step<.1,`warm step ${step}`);
+ }finally{glow.dispose();}
+});

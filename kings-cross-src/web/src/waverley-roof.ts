@@ -61,6 +61,17 @@ export const WAVERLEY_ROOF_PURLINS={perSlope:4,width:.06,depth:.12,gap:.05,edge:
  *  glazing. Rails, posts and ribs are single two-sided plates. ASSUMED sizes from those photos; the post and rib spacing are set by the
  *  station's 240,000-triangle budget (round 4), not by a photograph. */
 export const WAVERLEY_ROOF_RAILS={inset:.1,height:1.1,post:9,bar:.05,rib:1.2,ribWidth:.06,ribOut:.03,ribBottom:7.9} as const;
+/** Wave 5, S1 (w4 roof score, "what blocks 9" item 5): the roof's access gantries (R-wv1-a: a railed walkway climbing over the ridges in
+ *  the middle of the roof). Each runs east-west across the ridges at plan z `lines[i][0]`, from x `lines[i][1]` to `lines[i][2]`, wherever
+ *  the roof is under it with `U.edge` to spare: a grated deck `width` wide standing `lift` over the glazing and following its profile, with
+ *  side stringers `stringer` deep, a handrail and a knee rail each side (`rail` and half of it over the deck, `bar` deep), and posts at
+ *  every fold. ASSUMED sizes and tones from that photo; where they run is ASSUMED (no source places them): the first crosses the middle of
+ *  wv-roof-from-north-bridge, as the gantry in R-wv1-a crosses the middle of the photo. */
+export const WAVERLEY_ROOF_GANTRIES={width:.8,lift:.35,stringer:.22,rail:1,bar:.05,lines:[[6,-70,112],[-50,-24,80],[-60,142,298]],deck:grey(.16),side:grey(.42),handrail:grey(.62)} as const;
+/** Wave 5, S1: plant boxes standing in the furrows (R-wv1-a: pale sheet-metal housings on the roof beside the walkways), each centred on
+ *  a furrow at plan [x, z], `size` [x, y, z] (m), sitting on the gutter; any not wholly over the roof is left out. ASSUMED places, size and
+ *  tone (no source; read off that photo). */
+export const WAVERLEY_ROOF_PLANT={size:[1.5,1.9,2.8],boxes:[[36,10],[60,-46],[204,-56],[252,-30],[-36,2],[12,-52]],tone:grey(.6)} as const;
 /** The roof's height (y) at east coordinate x: gutter at each furrow, ridge midway, straight slopes. */
 export function roofHeight(x:number,profile:RidgeRoofProfile=WAVERLEY_ROOF_PROFILE):number{
  const half=profile.pitch/2,t=((x-profile.phase)%profile.pitch+profile.pitch)%profile.pitch;return profile.gutter+profile.rise*(1-Math.abs(t-half)/half);
@@ -233,6 +244,32 @@ export function ridgeRoofBatches(outer:readonly Pt[],holes:readonly (readonly Pt
  }
  return {glass,ribs,solid,rails};
 }
+/** Wave 5, S1: the furniture on top of the roof (WAVERLEY_ROOF_GANTRIES, WAVERLEY_ROOF_PLANT) in the rails' vertex-coloured aluminium, kept
+ *  `WAVERLEY_ROOF_PURLINS.edge` clear of every edge of the footprint, its holes and the bridges over it, as the purlins are. */
+export function roofFurnitureBatch(outer:readonly Pt[],holes:readonly (readonly Pt[])[],cutouts:readonly (readonly Pt[])[]=[],profile:RidgeRoofProfile=WAVERLEY_ROOF_PROFILE):Batch{
+ const rails=new Batch({colored:true}),blocked=[...holes,...cutouts],U=WAVERLEY_ROOF_PURLINS,half=profile.pitch/2,height=(x:number):number=>roofHeight(x,profile);
+ // `over(x, z0, z1)`: the roof is under [z0, z1] at x, and at x -/+ edge, with that margin all round.
+ const over=(x:number,z0:number,z1:number):boolean=>[x-U.edge,x,x+U.edge].every(u=>footprintRuns(outer,blocked,u).some(([a,b])=>a<=z0-U.edge&&b>=z1+U.edge));
+ const Gy=WAVERLEY_ROOF_GANTRIES;
+ for(const [z,x0,x1]of Gy.lines){
+  const zs=[z-Gy.width/2,z+Gy.width/2] as const;
+  for(let k=Math.floor((x0-profile.phase)/half);profile.phase+k*half<x1;k++){
+   const xa=Math.max(x0,profile.phase+k*half),xb=Math.min(x1,profile.phase+(k+1)*half);
+   if(xb-xa<.5||!over(xa,zs[0],zs[1])||!over(xb,zs[0],zs[1]))continue;
+   const ya=height(xa)+Gy.lift,yb=height(xb)+Gy.lift,last=xb===x1||!over(Math.min(x1,xb+half),zs[0],zs[1]);
+   rails.poly([[xa,ya,zs[0]],[xb,yb,zs[0]],[xb,yb,zs[1]],[xa,ya,zs[1]]],undefined,{facing:[0,1,0],color:Gy.deck});
+   for(const [i,zz]of zs.entries()){
+    const out:V3=[0,0,i?1:-1],band=(lo:number,hi:number,color:Rgb):void=>rails.poly([[xa,ya+lo,zz],[xb,yb+lo,zz],[xb,yb+hi,zz],[xa,ya+hi,zz]],undefined,{facing:out,color});
+    band(-Gy.stringer,0,Gy.side);band(Gy.rail-Gy.bar,Gy.rail,Gy.handrail);band(Gy.rail/2-Gy.bar,Gy.rail/2,Gy.handrail);
+    // Posts at the fold that starts this piece (and at the end of a run), from the glazing to the handrail.
+    for(const [x,y]of last?[[xa,ya],[xb,yb]]:[[xa,ya]])rails.poly([[x-Gy.bar/2,height(x)+WAVERLEY_ROOF_STRIP_LIFT,zz],[x+Gy.bar/2,height(x)+WAVERLEY_ROOF_STRIP_LIFT,zz],[x+Gy.bar/2,y+Gy.rail,zz],[x-Gy.bar/2,y+Gy.rail,zz]],undefined,{facing:out,color:Gy.handrail});
+   }
+  }
+ }
+ const Pl=WAVERLEY_ROOF_PLANT,[sx,sy,sz]=Pl.size;
+ for(const [x,z]of Pl.boxes)if(over(x-sx/2,z-sz/2,z+sz/2)&&over(x+sx/2,z-sz/2,z+sz/2))rails.box([x,profile.gutter+sy/2,z],[sx,sy,sz],{skip:['-y'],color:Pl.tone});
+ return rails;
+}
 /** S1 from above (R-wv1-a, R-wv1-a3): the cassettes read silver, not matte charcoal. `color` (sRGB) lifts the panes' diffuse response; the glass
  *  also reflects the sky: the hemisphere's sky colour, greyed by `grey`, times base + gain x (1 - N.V)^2, so slopes seen at a glance (far from
  *  North Bridge) read brighter than slopes seen square on (the overview). The night layer (waverley-night.ts) fades it with the lamps.
@@ -247,7 +284,11 @@ export const WAVERLEY_ROOF_SHEEN={color:0xa8a8a8,base:.06,gain:.25,grey:.8} as c
  *  scorer read it as piano keys). Top cassettes only (the underside's material is separate), faded at night with the sheen. ASSUMED
  *  values (power 160 lit a third of wv-north-bridge-west's near roof; 400 keeps one spot): at the capture's midsummer noon N.H reaches ~0.998 on the near roof of wv-north-bridge-west and stays under ~0.83 in
  *  wv-roof-from-north-bridge, so the spot falls in the first and not the second. */
-export const WAVERLEY_ROOF_GLARE={power:400,gain:.9} as const;
+// Wave 5 (w4 roof score item 3: the lobe read as a column-shaped smear that never reaches white, where R-wv1-a's hot spot blooms to
+// clipping at its core): a second, much narrower lobe, pow(N.H, `core`) x `coreGain`, puts a small near-white core inside the soft halo.
+// ASSUMED values, set against wv-north-bridge-west, where N.H peaks near 0.998 (above): there the core adds ~0.6 x the sun to the halo's ~0.4
+// and is gone by 0.994, the inner part of the halo.
+export const WAVERLEY_ROOF_GLARE={power:400,gain:.9,core:900,coreGain:3} as const;
 /** Add the sky sheen to the top cassettes' Lambert program, after the lights (and the roof shade) are summed. */
 export function addRoofSheen(material:THREE.MeshLambertMaterial):void{
  const before=material.onBeforeCompile,key=material.customProgramCacheKey(),S=WAVERLEY_ROOF_SHEEN,G=WAVERLEY_ROOF_GLARE;
@@ -270,8 +311,9 @@ export function addRoofSheen(material:THREE.MeshLambertMaterial):void{
 {
   // The sun's glare: one smooth specular lobe (WAVERLEY_ROOF_GLARE).
   vec3 glareHalf = normalize(directionalLights[0].direction+normalize(vViewPosition));
-  float glare = pow(max(dot(normalize(normal),glareHalf),0.0),${G.power.toFixed(1)});
-  reflectedLight.indirectDiffuse += directionalLights[0].color*(glare*${G.gain.toFixed(3)})*(WAVERLEY_SHEEN_DAY);
+  float glareCos = max(dot(normalize(normal),glareHalf),0.0);
+  float glare = pow(glareCos,${G.power.toFixed(1)})*${G.gain.toFixed(3)}+pow(glareCos,${G.core.toFixed(1)})*${G.coreGain.toFixed(3)};
+  reflectedLight.indirectDiffuse += directionalLights[0].color*glare*(WAVERLEY_SHEEN_DAY);
 }
 #endif
 // waverley-roof-sheen-end`);
