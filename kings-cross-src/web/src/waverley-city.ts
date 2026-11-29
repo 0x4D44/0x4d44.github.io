@@ -168,12 +168,13 @@ export function frontageRunOf(ring:readonly Pt[]):number[]{
  *  facing its way), its block tone `band` swapped for that run's. */
 function frontageRuns(batch:Batch,from:number,id:string,ring:readonly Pt[],band:readonly [number,number,number]):void{
  const runs=frontageRunOf(ring),tones=runs.map(r=>cityBandTone(`${id}#${r}`)),done=new Set<number>(),P=batch.positions;
- // by triangle: a wall quad's centroid lies inside one edge's span (its corners sit on two edges at once); its vertices are its own
- for(let t=0;t<batch.indices.length;t+=3){const v=[batch.indices[t],batch.indices[t+1],batch.indices[t+2]];if(v.some(k=>k<from||done.has(k)))continue;
+ // by triangle: a wall quad's centroid lies inside one edge's span (its corners sit on two edges at once); its vertices are its own,
+ // each recoloured once (a quad's second triangle has one vertex of its own)
+ for(let t=0;t<batch.indices.length;t+=3){const v=[batch.indices[t],batch.indices[t+1],batch.indices[t+2]];if(v.some(k=>k<from)||v.every(k=>done.has(k)))continue;
   const x=(P[v[0]*3]+P[v[1]*3]+P[v[2]*3])/3,z=(P[v[0]*3+2]+P[v[1]*3+2]+P[v[2]*3+2])/3;
   let best=-1,bd=Infinity;for(let i=0;i<ring.length;i++){const a=ring[i],c=ring[(i+1)%ring.length],dx=c[0]-a[0],dz=c[1]-a[1],L2=dx*dx+dz*dz||1;
    const u=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/L2)),d=Math.hypot(x-a[0]-u*dx,z-a[1]-u*dz);if(d<bd){bd=d;best=i;}}
-  if(best<0||bd>.5)continue;const tone=tones[best];for(const k of v){done.add(k);for(let q=0;q<3;q++)batch.colors[k*3+q]*=tone[q]/band[q];}}
+  if(best<0||bd>.5)continue;const tone=tones[best];for(const k of v){if(done.has(k))continue;done.add(k);for(let q=0;q<3;q++)batch.colors[k*3+q]*=tone[q]/band[q];}}
 }
 /** ASSUMED: the Old Town (the blocks whose centre lies south of OLD_TOWN_Z, the ridge from the Castle to the Canongate) has crow-stepped
  *  gables on a CROW_SHARE of its pitched tenement roofs, and roofVariety's pitches and stacks (R-wv3-c2, -c3); the New Town's Georgian terraces have none. */

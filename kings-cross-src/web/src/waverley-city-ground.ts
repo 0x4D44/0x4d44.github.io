@@ -184,10 +184,11 @@ export const CLOSE_CROWN={reach:26} as const;
 /** Round 1 score: the canopy hid the lawn and paths at the bank's foot (R-wv3-a keeps a strip of lawn and the paths in front of the
  *  trees): the fill keeps GARDEN_BANK.pathClear m off every mapped path, so the paths along and up the bank stay open with their verges. */
 export const GARDEN_BANK={at:[-520,150] as Pt,step:7,minSlope:16,pathClear:4.5} as const;
-/** W6 C3 (R-wv3-a: a band of rhododendron and laurel, 1.5-2.5 m high, lines the paths at the foot of the castle bank, under the trees):
+/** W6 C3 (R-wv3-a: a band of rhododendron and laurel, 2-2.8 m high, lines the paths at the foot of the castle bank, under the trees):
  *  along every near-level path (grade under `level`) through the bank's lawn ring, on its uphill side (ground at least `rise` m above the path's), a bush each `step` m,
- *  `off` m from the path's line, `gaps` of them left out, `size` m high, a crown `spread` of its height across. ASSUMED. */
-export const SHRUB_BAND={step:4.5,off:3.2,rise:.2,level:.05,gaps:.32,size:[1.6,2.4] as [number,number],spread:.9} as const;
+ *  `off` m from the path's line, `gaps` of them left out, `size` m high (within the scrub's species size), a crown `spread` of
+ *  its height (CROWN_SPREAD.scrub). ASSUMED. */
+export const SHRUB_BAND={step:4.5,off:3.2,rise:.2,level:.05,gaps:.32,size:[2,2.8] as [number,number],spread:.5} as const;
 export const crownDepth=(kind:'tree'|'wood'|'scrub')=>kind==='tree'?.42:.4;
 /** Ground slope in degrees from central differences over 2 m. */
 export const slopeOf=(ground:Pick<Terrain,'heightAt'>,x:number,z:number)=>{const dx=(ground.heightAt(x+2,z)-ground.heightAt(x-2,z))/4,dz=(ground.heightAt(x,z+2)-ground.heightAt(x,z-2))/4;return Math.atan(Math.hypot(dx,dz))*180/Math.PI;};

@@ -209,7 +209,7 @@ test('the live Waverley night variants return to the exact main daylight program
       '3ca7e352ede9d7b0967df4ac87cb80a890b6de8dbccd7a0ca56be272a94511c2', // re-pinned wave 5 (S1): the roof's day program gained a narrow near-white glare core inside the lobe (waverley-roof.ts WAVERLEY_ROOF_GLARE core, coreGain)
       '06ce5ce553d4b25463a0a01d6eb614a80f4c7e3b11fe6c5a4ad9b843a682fd14', // re-pinned wave 5 (F4, scorer w5-bridges p1): the frontage paint's day program adds the warm-key-only bridgeSun term (waverley-frontage.ts), so the Waverley Bridge elevation reads sunlit by day and plain under the moon
       '8e7a166963da0967ed8b632d98b69e7db07fd0c00b8c16620349449f6134b117',
-      '251eeef64fb8002efec69f5c69bab7602c2069713a2172efd64d1e4052976293', // re-pinned W4 city: castleAir's 'fabric' kind adds the distance haze grade (waverley-city-ground.ts CITY_HAZE) to this daylight program; before it, re-pinned W3 city round 2: waverley-city-monuments' daylight program gains CASTLE_AIR (waverley-city.ts castleAir, the Castle box's fog depth x0.35)
+      '46ee3d1801c5e135ac0a645392371546515eed6b16a76fcb39dcf272b27c95d2', // re-pinned W6 city: CITY_HAZE retuned (from 250 m, boost 0.75: the middle distance hazed more, scorer C6), which the program inlines; same assertion; before it, re-pinned W4 city: castleAir's 'fabric' kind adds the distance haze grade (waverley-city-ground.ts CITY_HAZE) to this daylight program; before it, re-pinned W3 city round 2: waverley-city-monuments' daylight program gains CASTLE_AIR (waverley-city.ts castleAir, the Castle box's fog depth x0.35)
     ]);
     at('2026-11-20T22:30:00Z', 1000);
     assert.ok(meshes.every((mesh, i) => mesh.material === materials[i] && mesh.geometry === geometries[i]));
