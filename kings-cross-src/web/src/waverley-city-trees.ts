@@ -28,6 +28,17 @@ export function crownGeometry(lobes:number):THREE.BufferGeometry{
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));
  return g;
 }
+/** W6 C3 (the castle view's bank canopy still regular hexagons): a massed crown keeps its 20 faces (one icosahedron) but each of its 12
+ *  corners is pushed out to where its direction leaves the union of the first `lobes` CROWN_LOBES, scaled so the farthest is at 1: a
+ *  lopsided, notched outline of one big and two smaller lobes at no geometry cost. Normals point along each corner's direction (a rounded
+ *  shade, as before). ASSUMED. */
+export function massedCrownGeometry(lobes=3):THREE.BufferGeometry{
+ const g=new THREE.IcosahedronGeometry(1,0),p=g.getAttribute('position'),n=g.getAttribute('normal'),d=new THREE.Vector3(),c=new THREE.Vector3();
+ const reach=(dir:THREE.Vector3)=>Math.max(...CROWN_LOBES.slice(0,lobes).map(L=>{c.set(Math.cos(L.a)*L.out,L.y,Math.sin(L.a)*L.out);const b=dir.dot(c),q=b*b-(c.lengthSq()-L.r*L.r);return q<0?0:b+Math.sqrt(q);}));
+ let far=0;const r:number[]=[];for(let i=0;i<p.count;i++){d.set(p.getX(i),p.getY(i),p.getZ(i)).normalize();r.push(reach(d));far=Math.max(far,r[i]);}
+ for(let i=0;i<p.count;i++){d.set(p.getX(i),p.getY(i),p.getZ(i)).normalize();n.setXYZ(i,d.x,d.y,d.z);d.multiplyScalar(r[i]/far);p.setXYZ(i,d.x,d.y,d.z);}
+ return g;
+}
 /** Leaf colours (sRGB) and how often each is drawn: fresh lime-green in sun, mid green, the dark of holly, yew and conifers, olive,
  *  a cooler blue-green, and the odd copper beech. ASSUMED. W3 C3: the copper beech was a saturated rust-red that pulled the eye (the
  *  panorama's foreground crown): now one tree in fifty, a deep dull purple-brown. W4 C3 (the panorama's foreground copper crown, x 935-1095,

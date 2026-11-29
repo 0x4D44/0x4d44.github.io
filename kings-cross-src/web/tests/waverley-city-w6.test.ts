@@ -81,3 +81,11 @@ test('W6 C6: the middle distance hazes more (CITY_HAZE), and the Salisbury Crags
  assert.ok(City.cityHazeGrade(700,0)>1.4,`grade at 700 m ${City.cityHazeGrade(700,0).toFixed(2)}`);
  assert.ok(Backdrop.CRAG_AIR.cap<=.15,`crag cap ${Backdrop.CRAG_AIR.cap}`);assert.ok(Backdrop.CRAG_FACE.jointTone[0]<=.55,'dark joint bands');
 });
+
+test('W6 C3: a massed crown is still 20 faces but lopsided and notched (the castle bank\'s hexagons), its corners inside the unit sphere',()=>{
+ const make=(Trees as Record<string,unknown>).massedCrownGeometry as (()=>THREE.BufferGeometry)|undefined;assert.ok(make,'massedCrownGeometry');
+ const g=make(),p=g.getAttribute('position'),rs:number[]=[];for(let i=0;i<p.count;i++)rs.push(Math.hypot(p.getX(i),p.getY(i),p.getZ(i)));
+ assert.equal((g.index?g.index.count:p.count)/3,20);assert.ok(Math.max(...rs)<=1+1e-6&&Math.min(...rs)<.75,`radii ${Math.min(...rs).toFixed(2)}-${Math.max(...rs).toFixed(2)}`);g.dispose();
+ const drawn=scene.parts.buildings.getObjectByName('waverley-wood-crowns') as THREE.InstancedMesh,q=drawn.geometry.getAttribute('position');
+ let lo=Infinity;for(let i=0;i<q.count;i++)lo=Math.min(lo,Math.hypot(q.getX(i),q.getY(i),q.getZ(i)));assert.ok(lo<.75,'the scene draws the lopsided crown');
+});
