@@ -7,7 +7,7 @@ import {LANDUSE,DRAPE_LIFT,Footprints,placeTrees,triangleOverlaps} from '../src/
 import {WAVERLEY_STEPS_ROOF_ID} from '../src/waverley-station.ts';
 import {roofPlan,roofSurface,withCreases,rectangleOf,ROOF_ASSUMED,CHIMNEY} from '../src/waverley-city-roofs.ts';
 import {cityHeight,LIDAR_HEIGHTS} from '../src/waverley-city-heights.ts';
-import {buildWaverleyCity} from '../src/waverley-city.ts';
+import {buildWaverleyCity,blockCovers} from '../src/waverley-city.ts';
 import {Batch} from '../src/materials.ts';
 import {unpackWaverleyScene} from '../../core/waverley-data.ts';
 import sceneFile from '../src/data/waverley-scene.json' with {type:'json'};
@@ -74,9 +74,14 @@ test('the drape sits just over the drawn terrain everywhere it is drawn, never u
  const cover=scene.parts.buildings.getObjectByName('waverley-ground-cover') as THREE.Mesh;assert.ok(cover);
  const m=cover.material as THREE.MeshLambertMaterial;assert.ok(m.polygonOffset&&m.polygonOffsetFactor<0&&m.polygonOffsetUnits<0,'pulled forward against the terrain, pushed back');
  cover.updateMatrixWorld(true);const ray=new THREE.Raycaster();let hits=0,below=0,worst=0;
+ // W13 budget (deliberate re-pin): the drape a drawn block shuts in is left out (waverley-city.ts blockCovers), so a probe inside one
+ // finds no drape; anywhere else a miss is still only the railway bed, as before
+ const shut=blockCovers(data,scene.terrain,scene.buildingIds),side=(a:Pt,b:Pt,c:Pt)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
+ const inBlock=(x:number,z:number)=>shut.some(({t:[a,b,c]})=>{const p:Pt=[x,z],s1=side(a,b,p),s2=side(b,c,p),s3=side(c,a,p);return (s1>=0&&s2>=0&&s3>=0)||(s1<=0&&s2<=0&&s3<=0);});
  for(let i=0;i<600;i++){
   const x=-900+((i*7919)%1980),z=-610+((i*104729)%1210),g=scene.terrain.heightAt(x,z);
   ray.set(new THREE.Vector3(x,500,z),new THREE.Vector3(0,-1,0));const h=ray.intersectObject(cover)[0];
+  if(!h&&inBlock(x,z))continue;
   if(!h){assert.ok(Math.abs(g+.2)<3,`only the flattened railway bed is left bare (x ${x}, z ${z}, ground ${g})`);continue;}
   hits++;const lift=h.point.y-g;worst=Math.max(worst,lift);if(lift<.02)below++;
  }
