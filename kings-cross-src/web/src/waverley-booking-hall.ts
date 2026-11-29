@@ -254,7 +254,7 @@ export function bookingHallBatches(base:number,roof:number):BookingHallBatches{
 // 1. the dome, a strip from its rim (bottom, v 0) to the eye (top, v 1), 256 px to a ring. R-wv1-c: dense dark cast-iron lace of
 //    diagonals and roundels in the lower half, clearer radiating panes above, and the glass brightening towards the sunlit eye. Each
 //    ring's segment is about as deep as it is wide but has half the texels down as across, so its motifs are drawn squashed 2:1;
-// 2. a laylight: amber glass under dense scrolled ironwork (R-wv1-c's outer bays), six bays a side;
+// 2. a laylight: amber glass under dense geometric ironwork (R-wv1-c's outer bays), six bays a side;
 // 3. a hall window: daylit panes in a sash, held darker than the domes, as in R-wv1-c;
 // 4. the eye: the brightest glass in the hall (R-wv1-c), its mullions are geometry.
 // Every ironwork motif is mirror-symmetric about both its axes: the earlier back-to-back C-scrolls, turned four ways round a boss, read
@@ -298,14 +298,17 @@ export function bookingHallGlassTexture():THREE.CanvasTexture|null{
  const warm=g.createRadialGradient(256,256,30,256,256,370);warm.addColorStop(0,GL.laylight[0]);warm.addColorStop(1,GL.laylight[1]);g.fillStyle=warm;g.fillRect(0,0,512,512);
  g.strokeStyle=GL.scroll;g.lineCap='round';g.lineWidth=1.8;
  g.beginPath();for(let k=-6;k<=6;k++){const o=k*m;g.moveTo(o,0);g.lineTo(o+512,512);g.moveTo(512-o,0);g.lineTo(-o,512);}g.stroke();
- // In each bay a lyre of four C-scrolls, one to a quadrant, each the mirror image of its neighbours (not turned round the centre).
+ // In each bay a roundel with a quatrefoil round the boss, in a beaded border; drawn a quadrant at a time, each the mirror image of
+ // its neighbours (not turned round the centre).
  for(let i=0;i<6;i++)for(let j=0;j<6;j++){
   const x=i*m+h,y=j*m+h;
   for(const [sx,sy]of [[1,1],[-1,1],[1,-1],[-1,-1]]){
    g.save();g.translate(x,y);g.scale(sx,sy);g.lineWidth=2.8;
-   g.beginPath();g.moveTo(0,.86*h);g.bezierCurveTo(.55*h,.9*h,.88*h,.55*h,.62*h,.3*h);g.arc(.46*h,.38*h,.17*h,-.45,Math.PI*1.1,false);g.stroke();
-   // A second tier filling the cell to its edges (w5 hall p1 score: plain amber between the lyres): a straight border bar with a small
-   // ring at each corner and edge midpoint, a beaded frame round the lyre. Plain geometry only: pass 2's edge hooks and corner arcs
+   // The centre: a quarter of a roundel round the boss and one lobe of a quatrefoil in it (hallp2c: the C-scroll lyre's curls still read
+   // as script at 4x, so the centre is circles too).
+   g.beginPath();g.arc(0,0,.62*h,0,Math.PI/2);g.stroke();for(const [lx2,ly2]of [[.3,0],[0,.3]]){g.beginPath();g.arc(lx2*h,ly2*h,.22*h,0,Math.PI*2);g.stroke();}
+   // A second tier filling the cell to its edges (w5 hall p1 score: plain amber round the centre): a straight border bar with a small
+   // ring at each corner and edge midpoint, a beaded frame round the roundel. Plain geometry only: pass 2's edge hooks and corner arcs
    // read as handwriting at the hall camera (coordinator, hallp2b), so nothing here curls.
    g.beginPath();g.moveTo(0,.86*h);g.lineTo(.86*h,.86*h);g.lineTo(.86*h,0);g.stroke();
    for(const [rx,ry]of [[.86,.86],[0,.86],[.86,0]]){g.beginPath();g.arc(rx*h,ry*h,.1*h,0,Math.PI*2);g.stroke();}
