@@ -214,7 +214,8 @@ def bill():
                   "out_tokens": p["out"], "reasoning_tokens": p["reasoning"]} for m, p in per.items()}
     extra = {}
     for k, pat in (("images", "_images.jsonl"), ("probes", "_probe.jsonl"), ("embeddings", "_embeddings.jsonl"),
-                   ("relay", "relay-*.jsonl"), ("detector", ("detect-*.jsonl", "probe.jsonl", "human/probe.jsonl")),
+                   ("relay", "relay-*.jsonl"), ("detector", ("detect-*.jsonl", "probe.jsonl", "human/probe.jsonl", "bias-abstracts.jsonl",
+                                 "human/bias-titles.jsonl")),
                    ("stochasticity", "stoch-*.jsonl")):
         fs = sorted(f for p in ([pat] if isinstance(pat, str) else pat) for f in glob.glob(os.path.join(DATA, p)))
         if fs:

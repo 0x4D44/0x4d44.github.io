@@ -10,6 +10,9 @@
   probe.py mix     mixed texts, no model call: the opening of a human text on a topic run into the close of a
                    model text on the same topic, with 25%, 50% or 75% of the words the model's, for every matched
                    model text with a human text on its topic (to ../data/human/probe.jsonl)
+  probe.py academic  model-written abstracts to match the human CS224N abstracts of corpus.py bias: a cheap
+                   model gives each human abstract a short title (to ../data/human/bias-titles.jsonl, out of
+                   git), then four models each write an abstract for every title (to ../data/bias-abstracts.jsonl)
   probe.py embed   embed them (text-embedding-3-small) into ../data/embeddings/probe.json
 
 detect.py scores every probe text with the very detector that scored its source text (the one that never saw
@@ -149,9 +152,57 @@ def mix():
                                         "text": " ".join(hw[:n - k] + mw[len(mw) - k:])}, ensure_ascii=False) + "\n")
 
 
+TITLE_PROMPT = "Give this student project abstract a short title of 5 to 10 words. Reply with only the title.\n\n{text}"
+ABSTRACT_PROMPT = ("Write the abstract of a Stanford CS224N (natural language processing) student project titled \"{title}\". "
+                   "About 150 words. Reply with only the abstract.")
+ACADEMIC = ["gpt-4.1", "gpt-5", "claude-haiku-4-5-20251001", "claude-sonnet-4-6"]
+
+
+def academic():
+    import run
+    from concurrent.futures import ThreadPoolExecutor
+    live = run.live_models()
+    d = detect.DATA
+    human = [r for r in detect.jl(os.path.join(d, "human", "bias.jsonl")) if r["kind"] == "abstract"]
+    tp = os.path.join(d, "human", "bias-titles.jsonl")
+    titles = {r["id"]: r["title"] for r in detect.jl(tp)} if os.path.exists(tp) else {}
+    lock = threading.Lock()
+
+    def title(r):
+        out = run.call_retry("gpt-4o-mini", live["gpt-4o-mini"], TITLE_PROMPT.format(text=r["text"]), 60)
+        if out.get("text"):
+            t = out["text"].strip().strip('"').strip()
+            with lock, open(tp, "a") as f:
+                f.write(json.dumps({"id": r["id"], "title": t, "cost": run.cost("gpt-4o-mini", out.get("usage", {}))}) + "\n")
+            titles[r["id"]] = t
+    with ThreadPoolExecutor(8) as ex:
+        list(ex.map(title, [r for r in human if r["id"] not in titles]))
+    ap = os.path.join(d, "bias-abstracts.jsonl")
+    have = {(r["model"], r["topic"]) for r in detect.jl(ap) if r.get("ok")} if os.path.exists(ap) else set()
+    todo = [(m, i) for i in sorted(titles) for m in ACADEMIC if (m, i) not in have]
+    spent = sum(r.get("cost", 0) for p in (*paths(), ap, tp) if os.path.exists(p) for r in detect.jl(p))
+    print(f"{len(todo)} abstracts to write; probes so far USD {spent:.2f} of {BUDGET:.2f}", flush=True)
+    if spent > BUDGET - 3:
+        print("over budget")
+        return
+
+    def one(job):
+        m, i = job
+        r = run.call_retry(m, live[m], ABSTRACT_PROMPT.format(title=titles[i]), MAX_TOKENS)
+        if r.get("text"):
+            r["text"] = detect.prose(r["text"])
+        rec = {"set": "abstract", "model": m, "topic": i, "sample": 0, "cost": run.cost(m, r.get("usage", {})) if r["ok"] else 0.0, **r}
+        with lock, open(ap, "a") as f:
+            f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+        return r["ok"]
+    with ThreadPoolExecutor(12) as ex:
+        ok = sum(ex.map(one, todo))
+    print(f"wrote {ok} of {len(todo)}")
+
+
 def embed():
     detect.embed_into(os.path.join(detect.DATA, "embeddings", "probe.json"), [(r["id"], r["text"]) for r in rows()], "probe")
 
 
 if __name__ == "__main__":
-    {"gen": gen, "mix": mix, "embed": embed}[sys.argv[1]]()
+    {"gen": gen, "mix": mix, "academic": academic, "embed": embed}[sys.argv[1]]()

@@ -271,25 +271,35 @@ def embed():
     items, _ = load()
     embed_into(os.path.join(DATA, "embeddings", "length.json"),
                [(f"{it['id']}@{k}", first_words(it["text"], k)) for k in LENGTHS for it in items], "length")
+    bp = os.path.join(DATA, "human", "bias.jsonl")
+    if os.path.exists(bp):
+        embed_into(os.path.join(DATA, "embeddings", "length.json"),
+                   [(f"{r['id']}@{BIAS_WORDS}", first_words(r["text"], BIAS_WORDS)) for r in jl(bp)], "bias")
+    ap = os.path.join(DATA, "bias-abstracts.jsonl")
+    if os.path.exists(ap):
+        embed_into(os.path.join(DATA, "embeddings", "length.json"),
+                   [(f"abs:{r['model']}:{r['topic']}@{BIAS_WORDS}", first_words(r["text"], BIAS_WORDS)) for r in jl(ap) if r.get("ok")], "academic")
     embed_into(os.path.join(DATA, "embeddings", "large.json"), [(it["id"], it["text"]) for it in items], "large",
                "text-embedding-3-large", 0.13, 1536)
 
 
 # ---- the detector ---------------------------------------------------------------
 
-def fit_logreg(x, y, alpha=ALPHA, iters=25):
-    """L2 logistic regression by Newton's method; the two classes weigh the same in total.
+def fit_logreg(x, y, alpha=ALPHA, iters=25, weight=None):
+    """L2 logistic regression by Newton's method; the two classes weigh the same in total, and weight (one
+    multiplier per row) shifts weight between rows within a class.
     Features are standardised on the training rows. Returns a scorer: rows -> P(model)."""
     # numpy 2 on macOS Accelerate flags spurious divide/overflow in matmul even for finite inputs
     # (np.ones @ zeros reproduces it); the weights are checked finite instead.
     with np.errstate(divide="ignore", over="ignore", invalid="ignore"):
-        return _fit_logreg(x, y, alpha, iters)
+        return _fit_logreg(x, y, alpha, iters, weight)
 
 
-def _fit_logreg(x, y, alpha, iters):
+def _fit_logreg(x, y, alpha, iters, weight=None):
     mu, sd = x.mean(axis=0), x.std(axis=0) + 1e-9
     z = np.hstack([(x - mu) / sd, np.ones((len(x), 1))])
-    wt = np.where(y == 1, 0.5 / max((y == 1).sum(), 1), 0.5 / max((y == 0).sum(), 1))
+    v = np.ones(len(y)) if weight is None else np.asarray(weight, dtype=float)
+    wt = v * np.where(y == 1, 0.5 / max(v[y == 1].sum(), 1e-9), 0.5 / max(v[y == 0].sum(), 1e-9))
     reg = np.full(z.shape[1], alpha)
     reg[-1] = 0.0
     w = np.zeros(z.shape[1])
@@ -328,9 +338,9 @@ def style_matrix(items):
     return np.array([style_vec(it["text"]) for it in items], dtype=float)
 
 
-def fit_detector(x, s, y):
+def fit_detector(x, s, y, weight=None):
     """A logistic regression on each view, blended. Returns a scorer: (embeddings, style rows) -> P(model)."""
-    fe, fs = fit_logreg(x, y), fit_logreg(s, y)
+    fe, fs = fit_logreg(x, y, weight=weight), fit_logreg(s, y, weight=weight)
     return lambda xr, sr: blend(fe(xr), fs(sr))
 
 
@@ -358,14 +368,14 @@ def leaks(items, train, test):
     return ({items[i]["group"] for i in train} & tg) | ({items[i]["topic"] for i in train} & tt)
 
 
-def cross_scores(items, x, pool):
+def cross_scores(items, x, pool, weight=None):
     """Every item scored by a detector that never saw its group or its topic."""
     s = np.full(len(items), np.nan)
     y = np.array([it["y"] for it in items], dtype=float)
     for train, test in splits(items, pool):
         if not test or len({items[i]["y"] for i in train}) < 2:
             continue
-        s[test] = fit_logreg(x[train], y[train])(x[test])
+        s[test] = fit_logreg(x[train], y[train], weight=None if weight is None else weight[train])(x[test])
     return s
 
 
@@ -534,13 +544,20 @@ def build(data_dir=None):
             out["better"]["larger_embedding"] = lg
         ln = lengths(items, x, st, data_dir)
         if ln:
-            out["lengths"] = ln
+            out["lengths"] = ln[0]
+            bi = bias(items, ln[1].get(BIAS_WORDS), data_dir)
+            if bi:
+                out["bias"] = bi
         pr = probes(items, x, st, sC, data_dir)
         if pr:
             out["probes"] = pr
-        hold = holdout(items, x, st, sC, data_dir)
-        if hold:
-            out["better"]["holdout"] = hold
+        for key, fn in (("holdout", holdout), ("hard_negatives", hard_negatives)):
+            r = fn(items, x, st, sC, data_dir)
+            if r:
+                out["better"][key] = r
+        ag = aging(items, x, st, sC, data_dir)
+        if ag:
+            out["aging"] = ag
         bino = binoculars(items, eC, sC, data_dir)
         if bino:
             out["binoculars"] = bino
@@ -592,10 +609,8 @@ def better_views(items, views):
     return {"genres": genres, "fixed": fixed}
 
 
-def holdout(items, x, st, s_both, data_dir=None):
-    """The false-alarm line on human writing it never met. The line is read off the held-out scores, as in
-    better(); the detector is then trained on every text and scores fresh Wikipedia and BBC passages
-    (corpus.py holdout), none of which helped train it or set the line. Returns the share above the line."""
+def fresh(data_dir=None):
+    """The fresh human texts (corpus.py holdout): [(kind, row)], their embeddings and their style rows."""
     d = data_dir or DATA
     ep = os.path.join(d, "embeddings", "stories.json")
     emb = read_json(ep) if os.path.exists(ep) else {}
@@ -603,17 +618,85 @@ def holdout(items, x, st, s_both, data_dir=None):
             if os.path.exists(os.path.join(d, "human", name)) for r in jl(os.path.join(d, "human", name)) if r["id"] in emb]
     if not rows:
         return None
-    y = np.array([it["y"] for it in items], dtype=float)
-    s = fit_detector(x, st, y)(np.array([emb[r["id"]] for _, r in rows], dtype=float),
-                               np.array([style_vec(r["text"]) for _, r in rows], dtype=float))
+    return (rows, np.array([emb[r["id"]] for _, r in rows], dtype=float),
+            np.array([style_vec(r["text"]) for _, r in rows], dtype=float))
+
+
+def line(items, s):
+    """The score that just FALSE_ALARMS of the human texts sit above."""
     hum = [i for i, it in enumerate(items) if it["y"] == 0]
-    t = float(np.sort(s_both[hum])[::-1][int(FALSE_ALARMS * len(hum))])
+    return float(np.sort(s[hum])[::-1][int(FALSE_ALARMS * len(hum))])
+
+
+def holdout(items, x, st, s_both, data_dir=None):
+    """The false-alarm line on human writing it never met. The line is read off the held-out scores, as in
+    better(); the detector is then trained on every text and scores fresh Wikipedia and BBC passages
+    (corpus.py holdout), none of which helped train it or set the line. Returns the share above the line."""
+    fr = fresh(data_dir)
+    if not fr:
+        return None
+    rows, fx, fs = fr
+    y = np.array([it["y"] for it in items], dtype=float)
+    s = fit_detector(x, st, y)(fx, fs)
+    t = line(items, s_both)
     out = {}
     for kind in ("wiki", "news"):
         ix = [i for i, (k, _) in enumerate(rows) if k == kind]
         if ix:
             out[kind] = {"n": len(ix), "above_line": stories.r4(float(np.mean(s[ix] > t))),
                          "above_half": stories.r4(float(np.mean(s[ix] >= 0.5)))}
+    return out
+
+
+HARD_SHARE, HARD_WEIGHT = 0.2, 10.0
+
+
+def hard_negatives(items, x, st, s_both, data_dir=None):
+    """Hard-negative weighting, in miniature: the HARD_SHARE of human texts the held-out detector scored most
+    model-like count HARD_WEIGHT times over in training. Their own held-out scores picked them, so the honest
+    test of what it buys is the fresh human texts, which picked nothing: false alarms there, and the catch."""
+    fr = fresh(data_dir)
+    if not fr:
+        return None
+    _, fx, fs = fr
+    n = len(items)
+    y = np.array([it["y"] for it in items], dtype=float)
+    hum = y == 0
+    w = np.where(hum & (s_both > np.quantile(s_both[hum], 1 - HARD_SHARE)), HARD_WEIGHT, 1.0)
+    out = {"share": HARD_SHARE, "weight": HARD_WEIGHT}
+    for name, wt in (("plain", None), ("hard", w)):
+        s = s_both if wt is None else blend(cross_scores(items, x, list(range(n)), wt), cross_scores(items, st, list(range(n)), wt))
+        t = line(items, s)
+        out[name] = {"caught": stories.r4(float(np.mean(s[~hum] > t))),
+                     "fresh": stories.r4(float(np.mean(fit_detector(x, st, y, wt)(fx, fs) > t)))}
+    return out
+
+
+AGE_CUT = "2026-01-01"
+
+
+def aging(items, x, st, s_both, data_dir=None):
+    """Will it catch the next models? Trained on the models released before AGE_CUT (by the API's creation
+    date) and every human text, how much of the later models' writing does it catch; and the other way round.
+    Against the detector trained on all of them, each at its own FALSE_ALARMS line."""
+    p = os.path.join(data_dir or DATA, "_models.json")
+    meta = read_json(p) if os.path.exists(p) else {}
+    made = [(meta.get((it.get("model") or "").split("@")[0]) or {}).get("created") for it in items]
+    n = len(items)
+    new = np.array([it["y"] == 1 and bool(c) and c >= AGE_CUT for it, c in zip(items, made)])
+    old = np.array([it["y"] == 1 and bool(c) and c < AGE_CUT for it, c in zip(items, made)])
+    if not new.any() or not old.any():
+        return None
+    hum = [i for i in range(n) if items[i]["y"] == 0]
+    out = {"cut": AGE_CUT, "n_old": int(old.sum()), "n_new": int(new.sum()),
+           "models_old": len({items[i]["model"] for i in np.flatnonzero(old)}),
+           "models_new": len({items[i]["model"] for i in np.flatnonzero(new)})}
+    news_new = new & np.array([it["set"] == "news" for it in items])
+    for name, pool in (("all", None), ("old", hum + list(np.flatnonzero(old))), ("new", hum + list(np.flatnonzero(new)))):
+        s = s_both if pool is None else blend(cross_scores(items, x, pool), cross_scores(items, st, pool))
+        t = line(items, s)
+        out[name] = {"caught_old": stories.r4(float(np.mean(s[old] > t))), "caught_new": stories.r4(float(np.mean(s[new] > t))),
+                     "news_new": stories.r4(float(np.mean(s[news_new] > t))) if news_new.any() else None}
     return out
 
 
@@ -662,10 +745,86 @@ def lengths(items, x, st, data_dir=None):
     def curve(xe, xs, words):
         s = blend(cross_scores(items, xe, list(range(n))), cross_scores(items, xs, list(range(n))))
         t = float(np.sort(s[hum])[::-1][int(FALSE_ALARMS * len(hum))])
-        return {"words": words, "auc": stories.r4(auc(s[hum], s[mod])), "caught": stories.r4(float(np.mean(s[mod] > t)))}
-    out = [curve(np.array([emb[f"{it['id']}@{k}"] for it in items], dtype=float),
-                 np.array([style_vec(first_words(it["text"], k)) for it in items], dtype=float), k) for k in LENGTHS]
-    out.append(curve(x, st, int(np.median([len(it["text"].split()) for it in items]))))
+        return {"words": words, "auc": stories.r4(auc(s[hum], s[mod])), "caught": stories.r4(float(np.mean(s[mod] > t)))}, s
+    out, scores = [], {}
+    for k in LENGTHS:
+        r, scores[k] = curve(np.array([emb[f"{it['id']}@{k}"] for it in items], dtype=float),
+                             np.array([style_vec(first_words(it["text"], k)) for it in items], dtype=float), k)
+        out.append(r)
+    out.append(curve(x, st, int(np.median([len(it["text"].split()) for it in items])))[0])
+    return out, scores
+
+
+BIAS_WORDS = 100
+
+
+def bias(items, s_cut, data_dir=None):
+    """Whose writing it wrongly accuses, on the human texts of Liang et al. 2023 (corpus.py bias): TOEFL essays
+    by non-native writers, US college essays, CS224N abstracts, and the TOEFL essays polished by GPT-4. The
+    TOEFL essays are short, so every text, here and in training, is cut to its first BIAS_WORDS words: the
+    detector is the one trained on those cuts, at its own FALSE_ALARMS line (s_cut, its held-out scores)."""
+    d = data_dir or DATA
+    p = os.path.join(d, "human", "bias.jsonl")
+    ep = os.path.join(d, "embeddings", "length.json")
+    emb = read_json(ep) if os.path.exists(ep) else {}
+    rows = [r for r in jl(p) if f"{r['id']}@{BIAS_WORDS}" in emb] if os.path.exists(p) else []
+    if not rows or s_cut is None:
+        return None
+    y = np.array([it["y"] for it in items], dtype=float)
+    f = fit_detector(np.array([emb[f"{it['id']}@{BIAS_WORDS}"] for it in items], dtype=float),
+                     np.array([style_vec(first_words(it["text"], BIAS_WORDS)) for it in items], dtype=float), y)
+    s = f(np.array([emb[f"{r['id']}@{BIAS_WORDS}"] for r in rows], dtype=float),
+          np.array([style_vec(first_words(r["text"], BIAS_WORDS)) for r in rows], dtype=float))
+    t = line(items, s_cut)
+    out = {"words": BIAS_WORDS}
+    for kind in ("toefl", "college", "abstract", "toefl_polished"):
+        ix = [i for i, r in enumerate(rows) if r["kind"] == kind]
+        if ix:
+            out[kind] = {"n": len(ix), "above_line": stories.r4(float(np.mean(s[ix] > t))),
+                         "above_half": stories.r4(float(np.mean(s[ix] >= 0.5)))}
+    # Show it half of these human texts (not the GPT-4 polished ones), and model abstracts written to the shown
+    # abstracts' titles (probe.py academic); test on the other half and on the model abstracts for its titles.
+    ap = os.path.join(d, "bias-abstracts.jsonl")
+    model_abs = [r for r in jl(ap) if r.get("ok") and f"abs:{r['model']}:{r['topic']}@{BIAS_WORDS}" in emb] if os.path.exists(ap) else []
+    rnd = random.Random(SEED + 5)
+    shown, kept = [], []
+    for kind in ("toefl", "college", "abstract"):
+        rs = [r for r in rows if r["kind"] == kind]
+        rnd.shuffle(rs)
+        shown += rs[:len(rs) // 2]
+        kept += rs[len(rs) // 2:]
+    shown_ids = {r["id"] for r in shown}
+    # Ten writers to a group, as with the Reddit stories: one group per kind would hold out every text of
+    # that kind at once, and its texts would be scored by a detector that had never seen the kind.
+    ext = items + [{"id": r["id"], "group": "h:bias-%s-%d" % (r["kind"], k // 10), "kind": "bias", "y": 0, "topic": r["id"],
+                    "set": "bias", "text": r["text"]} for k, r in enumerate(shown)]
+    ext += [{"id": f"abs:{r['model']}:{r['topic']}", "model": r["model"], "group": model_group(r["model"]), "kind": "abstract",
+             "y": 1, "topic": r["topic"], "set": "bias", "text": r["text"]} for r in model_abs if r["topic"] in shown_ids]
+    test_abs = [r for r in model_abs if r["topic"] not in shown_ids]
+
+    def cut(its, key=lambda it: it["id"]):
+        return (np.array([emb[f"{key(it)}@{BIAS_WORDS}"] for it in its], dtype=float),
+                np.array([style_vec(first_words(it["text"], BIAS_WORDS)) for it in its], dtype=float))
+    xe, xs = cut(ext)
+    ye = np.array([it["y"] for it in ext], dtype=float)
+    se = blend(cross_scores(ext, xe, list(range(len(ext)))), cross_scores(ext, xs, list(range(len(ext)))))
+    te = line(ext, se)
+    f2 = fit_detector(xe, xs, ye)
+    sk = f2(*cut(kept))
+    sp = s[[rows.index(r) for r in kept]]
+    orig = np.arange(len(ext)) < len(items)
+    out["shown_half"] = {"caught_before": stories.r4(float(np.mean(s_cut[y == 1] > t))),
+                         "caught_after": stories.r4(float(np.mean(se[orig & (ye == 1)] > te))),
+                         "with_model_abstracts": bool(model_abs)}
+    if test_abs:
+        sa = f2(*cut(test_abs, key=lambda r: f"abs:{r['model']}:{r['topic']}"))
+        out["shown_half"]["model_abstracts"] = {"n": len(test_abs), "before": stories.r4(float(np.mean(f(*cut(test_abs, key=lambda r: f"abs:{r['model']}:{r['topic']}")) > t))),
+                                                "after": stories.r4(float(np.mean(sa > te)))}
+    for kind in ("toefl", "college", "abstract"):
+        ix = [i for i, r in enumerate(kept) if r["kind"] == kind]
+        if ix:
+            out["shown_half"][kind] = {"n": len(ix), "before": stories.r4(float(np.mean(sp[ix] > t))),
+                                       "after": stories.r4(float(np.mean(sk[ix] > te)))}
     return out
 
 

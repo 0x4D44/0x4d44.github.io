@@ -355,3 +355,13 @@
 {"n": 100, "tokens": 35620, "cost": 0.0007124, "for": "probe"}
 {"n": 100, "tokens": 35075, "cost": 0.0007015, "for": "probe"}
 {"n": 100, "tokens": 35552, "cost": 0.0007110399999999999, "for": "probe"}
+{"n": 100, "tokens": 10826, "cost": 0.00021652000000000002, "for": "bias"}
+{"n": 100, "tokens": 13161, "cost": 0.00026322000000000004, "for": "bias"}
+{"n": 100, "tokens": 12716, "cost": 0.00025432, "for": "bias"}
+{"n": 97, "tokens": 10767, "cost": 0.00021534, "for": "bias"}
+{"n": 100, "tokens": 14083, "cost": 0.00028166000000000004, "for": "academic"}
+{"n": 100, "tokens": 13933, "cost": 0.00027866, "for": "academic"}
+{"n": 100, "tokens": 14240, "cost": 0.00028480000000000004, "for": "academic"}
+{"n": 100, "tokens": 14169, "cost": 0.00028338, "for": "academic"}
+{"n": 100, "tokens": 14265, "cost": 0.0002853, "for": "academic"}
+{"n": 80, "tokens": 11455, "cost": 0.00022909999999999999, "for": "academic"}

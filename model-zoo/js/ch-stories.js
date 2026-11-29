@@ -241,6 +241,8 @@ Zoo.chapter("stories", ["stories", "detect", "books"], function (el, data) {
     function frac(r, f) { return r && r[f] != null ? Math.round(r[f] * (f === "fpr" ? r.n_human : r.n_model)) : null; }
     function rate(r, f) { return r && r[f] != null ? (r[f] * 100).toFixed(r[f] > 0 && r[f] < 0.1 ? 1 : 0) + "%" : "–"; }
     el.appendChild(h("h3", { class: "part", text: "Could a simple detector tell?" }));
+    var sh = SHORT(D);
+    if (sh.length > 2) el.appendChild(h("div", { class: "how one" }, [para("In short", sh)]));
     el.appendChild(h("p", { class: "note", text: "On the map the two kinds of writing sit apart, so we tried the plainest detector there is: " +
       "two logistic regressions, each one straight cut. One goes through the same 1,536 numbers that place each story on the map; the other through " +
       ((D.better || {}).n_style || "about a hundred") + " counts of how a text is written: punctuation, common words such as “the” and “perhaps”, and sentence length and its spread. " +
@@ -363,6 +365,37 @@ Zoo.chapter("stories", ["stories", "detect", "books"], function (el, data) {
     if (L) el.appendChild(h("p", { class: "note", text: "Every text above is about " + Math.round(L[L.length - 1].words / 50) * 50 + " words. Cut each to its first few words and score it the same way, " +
       "with the line again set to pass " + FA + " of humans, and it catches " + L.map(function (r, i) { return p100(r.caught) + (i === L.length - 1 ? " of whole texts" : " at " + r.words + " words"); }).join(", ") +
       ". AUC falls more gently, from " + L[L.length - 1].auc.toFixed(3) + " to " + L[0].auc.toFixed(3) + ": short texts still mostly rank right, but the tails overlap where a strict line has to sit." }));
+    var A = D.aging;
+    if (A && A.old && A.new) el.appendChild(h("p", { class: "note", text: "Will a detector built today catch next year’s models? Train it only on the " + A.models_old +
+      " models released before 2026 (by their makers’ own dates), with all the human texts, and at its line it catches " + p100(A.old.caught_new) + " of the " + A.n_new +
+      " texts by the " + A.models_new + " later models, against " + p100(A.all.caught_new) + " for the detector that has seen some of those models’ siblings" +
+      (A.old.news_new != null ? "; on news, " + p100(A.old.news_new) + " against " + p100(A.all.news_new) : "") + ". The other way round, trained only on the later models, it still catches " +
+      p100(A.new.caught_old) + " of the earlier ones. A detector has to keep learning the new models, and the newer ones are harder to see coming." }));
+    var BI = D.bias;
+    if (BI && BI.toefl && BI.college && BI.abstract) {
+      el.appendChild(h("p", { class: "note", text: "Whose writing does it wrongly accuse? Detectors that measure how predictable a text is have been shown to accuse non-native English writers most " +
+        "(Liang and others, 2023): a small vocabulary reads as predictable. We put the human texts from that study through ours. Its TOEFL essays are short, so every text, theirs and ours, is cut to its first " +
+        BI.words + " words, and the detector is the one trained on those cuts, at its own " + FA + " line." }));
+      var BR = [["TOEFL essays by non-native writers", BI.toefl], ["US college admission essays", BI.college], ["Stanford CS224N project abstracts", BI.abstract],
+        ["The TOEFL essays, word choice improved by GPT-4", BI.toefl_polished]].filter(function (r) { return r[1]; });
+      el.appendChild(h("div", { class: "table-wrap" }, [h("table", { class: "data detect" }, [
+        h("thead", null, [h("tr", null, [h("th", { text: "Human texts" }), h("th", { class: "num", text: "Texts" }), h("th", { class: "num wrap", text: "Called AI at the " + FA + " line" }), h("th", { class: "num wrap", text: "Called AI at 50%" })])]),
+        h("tbody", null, BR.map(function (r) { return h("tr", null, [h("td", { text: r[0] }), h("td", { class: "num", text: String(r[1].n) }), h("td", { class: "num", text: p100(r[1].above_line) }), h("td", { class: "num", text: p100(r[1].above_half) })]); }))])]));
+      el.appendChild(h("p", { class: "note", text: "Ours fails the other way. It clears " + (BI.toefl.above_line === 0 ? "every" : p100(1 - BI.toefl.above_line) + " of the") + " TOEFL essay" + (BI.toefl.above_line === 0 ? "" : "s") +
+        " but accuses " + p100(BI.college.above_line) + " of the college essays and " + p100(BI.abstract.above_line) + " of the abstracts. " +
+        "It learned that long words, few contractions and a wide vocabulary mean a model, and polished formal prose has all three; none of its human training texts were academic. " +
+        "A detector’s false alarms fall on whatever human writing it was not shown." }));
+      var SH = BI.shown_half;
+      if (SH && SH.abstract && SH.college) {
+        var cost = SH.caught_before - SH.caught_after;
+        el.appendChild(h("p", { class: "note", text: "So show it some. Train it with half of these human texts" + (SH.model_abstracts ? ", and with abstracts that four models wrote to the titles of the shown half," : "") +
+          " and test on the rest. It accuses " + p100(SH.abstract.after) + " of the abstracts it has not seen (it was " + p100(SH.abstract.before) + ") and " + p100(SH.college.after) +
+          " of the college essays (" + p100(SH.college.before) + ")" + (SH.model_abstracts ? ", and catches " + p100(SH.model_abstracts.after) + " of the model abstracts on the other titles (" + p100(SH.model_abstracts.before) + " before)" : "") + ". " +
+          (Math.abs(cost) < 0.03 ? "Its catch of all the other model texts barely moves (" + p100(SH.caught_before) + " to " + p100(SH.caught_after) + " at " + BI.words + " words). " :
+            "Its catch of the other model texts moves from " + p100(SH.caught_before) + " to " + p100(SH.caught_after) + " at " + BI.words + " words. ") +
+          "Nothing about the method changed. The fix for false alarms on a kind of writing is examples of that kind, from people and from models." }));
+      }
+    }
     var P = D.probes;
     if (!P) return;
     function row(p, lv, human) { return P.rows.filter(function (r) { return r.probe === p && r.level === lv && r.human === human && r.set === "all"; })[0]; }
@@ -417,6 +450,11 @@ Zoo.chapter("stories", ["stories", "detect", "books"], function (el, data) {
       (hoAvg != null ? " And the line was read off these same scores, so we tried it on " + HO.wiki.n + " fresh Wikipedia passages and " + HO.news.n + " fresh BBC passages that neither trained the detector nor set its line: " +
         p100(HO.wiki.above_line) + " and " + p100(HO.news.above_line) + " of them land above it. On plain factual prose, a “" + p100(B.false_alarms) + "” line wrongly accuses about one text in " + Math.round(1 / hoAvg) + "." :
         " The line was read off these same held-out scores, so on fresh human writing expect a little more than " + p100(B.false_alarms) + ".") }));
+    var HN = B.hard_negatives;
+    if (HN && HN.plain && HN.hard) el.appendChild(h("p", { class: "note", text: "Dedicated detectors attack exactly this with hard negatives: they find the human texts they get wrong and train harder on them. " +
+      "In miniature: count the " + p100(HN.share) + " of human texts our detector scored most model-like " + HN.weight + " times over in training, and false alarms on the fresh passages go from " +
+      p100(HN.plain.fresh) + " to " + p100(HN.hard.fresh) + ", while the share of model texts caught goes from " + p100(HN.plain.caught) + " to " + p100(HN.hard.caught) + ". " +
+      "The numbers elsewhere on this page are for the plain detector." }));
     var LN = B.leans;
     if (LN && LN.length) {
       var f2 = function (x) { return x >= 10 ? x.toFixed(0) : x >= 1 ? x.toFixed(1) : x.toFixed(2); };
@@ -437,10 +475,28 @@ Zoo.chapter("stories", ["stories", "detect", "books"], function (el, data) {
     }
   }
 
+  // The detector section in five lines, from the data; each line only when its numbers exist.
+  function SHORT(D) {
+    var p100 = function (x) { return Math.round(x * 100) + "%"; }, B = D.better || {}, C = B.fixed && B.fixed.both, out = [];
+    if (C) out.push(["It works on what it was trained for.", "Set to wrongly accuse " + p100(B.false_alarms) + " of its human texts, it catches " + p100(C.caught) + " of the model texts."]);
+    var HO = B.holdout, BI = D.bias;
+    if (HO && HO.wiki && HO.news && BI && BI.abstract) out.push(["It accuses the writing it was not shown.", "About one fresh encyclopedia or news passage in " +
+      Math.round((HO.wiki.n + HO.news.n) / (HO.wiki.above_line * HO.wiki.n + HO.news.above_line * HO.news.n)) + ", and " + p100(BI.abstract.above_line) + " of student project abstracts."]);
+    var L = D.lengths, P = D.probes;
+    var m50 = P && P.rows.filter(function (r) { return r.probe === "mix" && r.level === "50%" && r.set === "all"; })[0];
+    if (L && m50) out.push(["Short and mixed texts slip through.", "At " + L[1].words + " words it catches " + p100(L[1].caught) + "; a text half by a model, half by a person, crosses its line " + p100(m50.after) + " of the time."]);
+    var hh = P && P.rows.filter(function (r) { return r.probe === "polish" && r.level === "heavy" && r.human && r.set === "all"; })[0];
+    if (hh) out.push(["A model’s rewrite makes human writing look like a model’s.", p100(hh.after) + " of human texts rewritten by a small model cross the line."]);
+    var SH = BI && BI.shown_half;
+    if (SH && SH.abstract) out.push(["The fix is examples.", "Shown half the abstracts, it accuses " + p100(SH.abstract.after) + " of the rest. Matched examples narrowed every gap we found."]);
+    return out;
+  }
+
   // What the probes say about using it on people: one sentence, from the data, or nothing.
   function usable(D) {
     var p100 = function (x) { return Math.round(x * 100) + "%"; }, B = D.better || {}, HO = B.holdout, P = D.probes, bits = [];
     if (HO && HO.wiki && HO.news) bits.push("wrongly accuses about one fresh factual passage in " + Math.round((HO.wiki.n + HO.news.n) / (HO.wiki.above_line * HO.wiki.n + HO.news.above_line * HO.news.n)));
+    if (D.bias && D.bias.abstract) bits.push("accuses " + p100(D.bias.abstract.above_line) + " of student project abstracts");
     var hh = P && P.rows.filter(function (r) { return r.probe === "polish" && r.level === "heavy" && r.human && r.set === "all"; })[0];
     if (hh) bits.push("calls " + p100(hh.after) + " of human texts AI once a model has rewritten them");
     var m50 = P && P.rows.filter(function (r) { return r.probe === "mix" && r.level === "50%" && r.set === "all"; })[0];
@@ -494,7 +550,7 @@ Zoo.chapter("stories", ["stories", "detect", "books"], function (el, data) {
         "A different group of human writers could move these numbers." + (D.better && D.better.larger_embedding ? " A bigger embedding model does not help: OpenAI’s larger one, cut to the same 1,536 numbers, catches " +
    p100(D.better.larger_embedding.large.caught) + " at the line against " + p100(D.better.larger_embedding.small.caught) + ". Our guess is that it records meaning better, and meaning is what the two sides share." : "")],
       ["How real detectors differ.", "Dedicated detectors, Pangram for example, train much larger classifiers on human and AI texts matched for topic, with hard-negative mining: " +
-        "they seek out the human texts their model gets wrong and train on those. The second half of this test is a small version of the first idea, and it shows why it matters. " +
+        "they seek out the human texts their model gets wrong and train on those. The matched sets are a small version of the first idea and the hard-negative trial of the second, and both show why they matter. " +
         "We make no claim about any product’s accuracy."]];
   }
 

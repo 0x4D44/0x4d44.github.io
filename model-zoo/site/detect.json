@@ -1,5 +1,5 @@
 {
- "generated": "2026-11-29T07:16:21Z",
+ "generated": "2026-11-29T08:34:38Z",
  "models_matched": [
   "claude-fable-5-2",
   "claude-haiku-4-5-20251001",
@@ -1507,6 +1507,18 @@
     "above_line": 0.06,
     "above_half": 0.0733
    }
+  },
+  "hard_negatives": {
+   "share": 0.2,
+   "weight": 10.0,
+   "plain": {
+    "caught": 0.9382,
+    "fresh": 0.06
+   },
+   "hard": {
+    "caught": 0.9256,
+    "fresh": 0.032
+   }
   }
  },
  "lengths": [
@@ -1536,6 +1548,54 @@
    "caught": 0.9382
   }
  ],
+ "bias": {
+  "words": 100,
+  "toefl": {
+   "n": 91,
+   "above_line": 0.0,
+   "above_half": 0.0
+  },
+  "college": {
+   "n": 70,
+   "above_line": 0.2143,
+   "above_half": 0.5429
+  },
+  "abstract": {
+   "n": 145,
+   "above_line": 0.4897,
+   "above_half": 0.8828
+  },
+  "toefl_polished": {
+   "n": 91,
+   "above_line": 0.1538,
+   "above_half": 0.5275
+  },
+  "shown_half": {
+   "caught_before": 0.6845,
+   "caught_after": 0.6672,
+   "with_model_abstracts": true,
+   "model_abstracts": {
+    "n": 292,
+    "before": 0.9623,
+    "after": 0.976
+   },
+   "toefl": {
+    "n": 46,
+    "before": 0.0,
+    "after": 0.0
+   },
+   "college": {
+    "n": 35,
+    "before": 0.2286,
+    "after": 0.1143
+   },
+   "abstract": {
+    "n": 73,
+    "before": 0.4795,
+    "after": 0.0
+   }
+  }
+ },
  "probes": {
   "threshold": 0.572,
   "rows": [
@@ -1819,6 +1879,28 @@
     "after": 0.075
    }
   ]
+ },
+ "aging": {
+  "cut": "2026-01-01",
+  "n_old": 858,
+  "n_new": 1050,
+  "models_old": 14,
+  "models_new": 33,
+  "all": {
+   "caught_old": 0.972,
+   "caught_new": 0.9105,
+   "news_new": 0.735
+  },
+  "old": {
+   "caught_old": 0.9837,
+   "caught_new": 0.7905,
+   "news_new": 0.57
+  },
+  "new": {
+   "caught_old": 0.9371,
+   "caught_new": 0.9048,
+   "news_new": 0.71
+  }
  },
  "binoculars": {
   "observer": "Qwen2.5-1.5B",

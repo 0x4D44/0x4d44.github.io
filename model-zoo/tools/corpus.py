@@ -272,6 +272,28 @@ def prep_news(n=150, seed=0x4D44 + 7, out="news.jsonl", prefix="news", skip=()):
     print(f"{out}: {len(order)} passages")
 
 
+BIAS_URL = "https://huggingface.co/datasets/WxWx/ChatGPT-Detector-Bias/resolve/main/all_data.json"
+BIAS_SETS = {"TOEFL_real_91": "toefl", "CollegeEssay_real_70": "college", "CS224N_real_145": "abstract",
+             "TOEFL_gpt4polished_91": "toefl_polished"}
+
+
+def prep_bias():
+    """The human texts of Liang et al. 2023, "GPT detectors are biased against non-native English writers"
+    (MIT licence): TOEFL essays by non-native writers, US college admission essays, Stanford CS224N project
+    abstracts, and the TOEFL essays with their word choice improved by GPT-4. Into ../data/human/bias.jsonl."""
+    import urllib.request
+    rows = json.load(urllib.request.urlopen(BIAS_URL, timeout=120))
+    n = {}
+    with open(os.path.join(HUMAN, "bias.jsonl"), "w") as f:
+        for r in rows:
+            kind = BIAS_SETS.get(r["domain"])
+            if kind:
+                n[kind] = n.get(kind, 0) + 1
+                f.write(json.dumps({"source": "liang2023", "kind": kind, "group": f"bias-{kind}",
+                                    "id": f"bias-{kind}-{n[kind] - 1:03d}", "text": r["text"].strip()}) + "\n")
+    print("bias:", n)
+
+
 def prep_holdout():
     """Human texts the detector never sees in training or in setting its line: fresh Wikipedia articles and
     BBC News articles from the same months, none already used. They test the 2% false-alarm line."""
@@ -317,4 +339,4 @@ def embed():
 
 if __name__ == "__main__":
     {"prep": lambda: prep(sys.argv[2]), "author": lambda: prep_author(sys.argv[2]), "wiki": prep_wiki,
-     "news": prep_news, "holdout": prep_holdout, "embed": embed}[sys.argv[1]]()
+     "news": prep_news, "holdout": prep_holdout, "bias": prep_bias, "embed": embed}[sys.argv[1]]()

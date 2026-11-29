@@ -302,6 +302,15 @@ class GroupedSplit(unittest.TestCase):
             self.assertNotIn("news", hb["better"]["holdout"])
             self.assertNotIn("gazetteer", json.dumps(hb).lower())
             self.assertEqual(hb["base"], out["base"])       # the fresh texts train nothing
+            hn = hb["better"]["hard_negatives"]
+            self.assertEqual(hn["plain"]["caught"], hb["better"]["fixed"]["both"]["caught"])   # weight 1 is the detector
+            self.assertTrue(0 <= hn["hard"]["fresh"] <= 1)
+            self.assertNotIn("aging", hb)                    # no release dates, no aging test
+            with open(os.path.join(d, "_models.json"), "w") as f:
+                json.dump({"gpt-a": {"created": "2025-05-01"}, "claude-b": {"created": "2025-06-01"},
+                           "claude-c": {"created": "2026-03-01"}}, f)
+            ag = D.build(data_dir=d)["aging"]
+            self.assertEqual((ag["n_new"], ag["models_new"], ag["models_old"]), (4, 1, 2))   # claude-c's four stories
             self.assertNotIn("probes", hb)
             pe = {}
             with open(os.path.join(d, "human", "probe.jsonl"), "w") as f:
@@ -324,6 +333,18 @@ class GroupedSplit(unittest.TestCase):
             ln = D.build(data_dir=d)["lengths"]
             self.assertEqual([r["words"] for r in ln[:-1]], list(D.LENGTHS))
             self.assertTrue(all(0.5 <= r["auc"] <= 1 for r in ln))
+            self.assertNotIn("bias", D.build(data_dir=d))
+            le = {"%s@%d" % (i, k): v for i, v in emb.items() for k in D.LENGTHS}
+            with open(os.path.join(d, "human", "bias.jsonl"), "w") as f:
+                for i in range(3):
+                    f.write(json.dumps({"kind": "toefl", "id": "bias-toefl-%d" % i, "text": "Exam essay %d." % i}) + "\n")
+                    le["bias-toefl-%d@%d" % (i, D.BIAS_WORDS)] = (rng.normal(size=8) - 1.5).tolist()
+            with open(os.path.join(d, "embeddings", "length.json"), "w") as f:
+                json.dump(le, f)
+            bo = D.build(data_dir=d)
+            self.assertEqual(bo["bias"]["toefl"]["n"], 3)
+            self.assertEqual(bo["bias"]["shown_half"]["toefl"]["n"], 2)       # one shown in training, two kept to test
+            self.assertNotIn("exam essay", json.dumps(bo).lower())
             bino = {i: [2.0 + (0 if i in emb_ai else 1) + rng.normal() * 0.1, 3.0] for i in emb}
             with open(os.path.join(d, "embeddings", "binoculars.json"), "w") as f:
                 json.dump(bino, f)
