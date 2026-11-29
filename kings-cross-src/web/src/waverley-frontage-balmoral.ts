@@ -404,8 +404,8 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
     &&cornerTurrets.every(t=>Math.hypot(m[0]-t[0],m[1]-t[1])>=4.5)&&oriels.every(o=>Math.hypot(m[0]-o.x,m[1]-o.z)>=8)
     &&bays.every(([ba,bc,bt,bw])=>Math.hypot(m[0]-(ba[0]+(bc[0]-ba[0])*bt),m[1]-(ba[1]+(bc[1]-ba[1])*bt))>=bw+2.4)){
     oriel(b,P,m,along,n,0,v);oriels.push({x:m[0],z:m[1]});continue;}
-   // wave 6: none under a projecting bay (its face hides them, or on the simplified North Bridge line they could poke through it)
-   if(bays.some(([ba,bc,bt,bw])=>Math.hypot(m[0]-(ba[0]+(bc[0]-ba[0])*bt),m[1]-(ba[1]+(bc[1]-ba[1])*bt))<bw+.6))continue;
+   // wave 6: none under or beside a projecting bay (its face hides them; a 1.15 m pediment beside it pokes out of its cheek)
+   if(bays.some(([ba,bc,bt,bw])=>Math.hypot(m[0]-(ba[0]+(bc[0]-ba[0])*bt),m[1]-(ba[1]+(bc[1]-ba[1])*bt))<bw+1.2))continue;
    const q=(o:number,y:number):V3=>[m[0]+n[0]*o,y,m[1]+n[2]*o];
    slab(b.paint,[[-1.15,P+12.0],[1.15,P+12.0],[0,P+12.8]],q(.3,0),along,n,.3,cornice);
    // wave 6 (F1, R-wv2-a2: aedicule surrounds on the main storeys): a pilaster strip 0.12 m proud each side of the first- and second-
