@@ -512,6 +512,43 @@ export function balustradeMaterial():THREE.MeshLambertMaterial{
  m.customProgramCacheKey=()=>'waverley-footbridge-balustrade-night';
  return m;
 }
+/** Wave 5 ramps (w5 bridges p1 / fitout p1 scores: from the Mound eye the ramps read as plain tan walls; R-wv2-b, HES "ashlar retaining
+ *  walls"): the walls' ashlar drawn coursed in the material, no geometry: on every vertical face a dark bed joint every `course` m of height
+ *  and perpends every `block` m along the face, staggered half a block a course, `joint` m wide, darkening to `shade`; each course a touch
+ *  lighter or darker than the next (`tone`, alternately), as weathered rusticated ashlar reads at distance. A joint thinner than a pixel
+ *  is blurred over the pixel (fwidth), and once a pixel covers more than `fade` m (half a course) the joints fade out, so they do not
+ *  shimmer; at the Mound eye (about 0.09 m a pixel at the ramps) they still draw. Course 0.6 m and block 1.2 m are the stone texture's own (materials.ts stone tile);
+ *  joint, shade and tone ASSUMED against R-wv2-b. */
+export const WAVERLEY_RAMP_ASHLAR={course:.6,block:1.2,joint:.08,shade:.5,tone:.07,fade:[.16,.3]} as const;
+/** The ramp walls' stone: the shared stone texture (its own warm average 0xa99a7c divided out, so the colour is ASHLAR's vertex colour)
+ *  with the coursing of WAVERLEY_RAMP_ASHLAR. */
+export function ashlarMaterial():THREE.MeshLambertMaterial{
+ const m=material('stone').clone() as THREE.MeshLambertMaterial,avg=new THREE.Color(0xa99a7c),A=WAVERLEY_RAMP_ASHLAR;m.vertexColors=true;m.color.setRGB(1/avg.r,1/avg.g,1/avg.b);
+ const before=m.onBeforeCompile,key=m.customProgramCacheKey(),f=(v:number)=>v.toFixed(3);
+ m.onBeforeCompile=(shader,renderer)=>{
+  before.call(m,shader,renderer);
+  shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+// waverley-ramp-ashlar-begin
+{
+  vec3 ashlarWorld = cameraPosition - vViewPosition * mat3( viewMatrix );
+  vec3 ashlarN = normalize( cross( dFdx( ashlarWorld ), dFdy( ashlarWorld ) ) );
+  if ( abs( ashlarN.y ) < 0.5 ) {
+    float rows = ashlarWorld.y / ${f(A.course)};
+    float row = floor( rows );
+    float along = vMapUv.x * 2.0 / ${f(A.block)} + 0.5 * mod( row, 2.0 );
+    vec2 cell = vec2( fract( along ) * ${f(A.block)}, fract( rows ) * ${f(A.course)} );
+    vec2 edge = min( cell, vec2( ${f(A.block)}, ${f(A.course)} ) - cell );
+    vec2 fw = max( vec2( fwidth( along ) * ${f(A.block)}, fwidth( rows ) * ${f(A.course)} ), vec2( 1e-4 ) );
+    vec2 line = ( 1.0 - smoothstep( vec2( ${f(A.joint/2)} ) - fw, vec2( ${f(A.joint/2)} ) + fw, edge ) ) * ( 1.0 - smoothstep( vec2( ${f(A.fade[0])} ), vec2( ${f(A.fade[1])} ), fw ) );
+    float joint = max( line.x, line.y );
+    diffuseColor.rgb *= ( 1.0 + ${f(A.tone)} * ( mod( row, 2.0 ) * 2.0 - 1.0 ) ) * mix( 1.0, ${f(A.shade)}, joint );
+  }
+}
+// waverley-ramp-ashlar-end`);
+ };
+ m.customProgramCacheKey=()=>key+'+waverley-ramp-ashlar';
+ return m;
+}
 /** The lanterns' glass: pale by day, a modest warm glow after dark (windowNight, the lamps' own ramp, as the platform blades use). */
 export function lanternMaterial():THREE.MeshLambertMaterial{
  const m=new THREE.MeshLambertMaterial({color:0xf3ecdc});
@@ -532,8 +569,7 @@ export function addWaverleyFootbridges(parent:THREE.Group,add:(g:THREE.Group,b:B
  add(g,paint,own(paintMaterial(material('whiteSteel'))),'waverley-footbridge-ironwork');
  add(g,soffit,own(soffitMaterial()),'waverley-footbridge-soffit');
  // the stone texture gives the coursing; its own warm average (materials.ts stone, 0xa99a7c) is divided out, so the colour is ASHLAR's
- const ashlar=own(material('stone').clone() as THREE.MeshLambertMaterial),avg=new THREE.Color(0xa99a7c);ashlar.vertexColors=true;ashlar.color.setRGB(1/avg.r,1/avg.g,1/avg.b);
- add(g,stone,ashlar,'waverley-ramp-walls');
+ add(g,stone,own(ashlarMaterial()),'waverley-ramp-walls');
  add(g,asphalt,material('asphalt'),'waverley-ramp-decks');
  add(g,lanterns,own(lanternMaterial()),'waverley-ramp-lanterns');
  // the cast-iron balustrade: the cut-out pattern on dark iron, seen from both sides, with the paint's emissive floor so it keeps its shape in the shade
