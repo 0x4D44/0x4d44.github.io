@@ -69,5 +69,10 @@ test('W8 S4: the second tray run\'s risers are the tray\'s grey, not the pale st
  const S=WAVERLEY_STRUCTURE,top=S.platformGirderTop-S.platformGirderDepth,n=fp.trays.filter(([a,b])=>Math.hypot(b[0]-a[0],b[1]-a[1])>=WAVERLEY_FURNITURE.run2Min).length;
  let up=0;for(let i=1;i<trays.positions.length;i+=3)if(Math.abs(trays.positions[i]!-top)<.02)up++;
  assert.equal(up,n*2*2*2,`${up} ladder-skin corners at the girder for ${n} second runs`);
+ // fix (w8 ironwork score: the slanting riser read as an angled bar in wv-platform-11-east): upright, every top corner straight over a
+ // corner at the run's lip
+ const P=trays.positions,lip=WAVERLEY_FURNITURE.trayBottom+WAVERLEY_FURNITURE.run2Rise+WAVERLEY_FURNITURE.trayLip,feet:number[][]=[];
+ for(let i=0;i<P.length;i+=3)if(Math.abs(P[i+1]!-lip)<1e-6)feet.push([P[i]!,P[i+2]!]);
+ for(let i=0;i<P.length;i+=3)if(Math.abs(P[i+1]!-top)<.02)assert.ok(feet.some(([x,z])=>Math.hypot(x-P[i]!,z-P[i+2]!)<1e-6),'a riser corner over its foot');
  assert.ok(WAVERLEY_W8_ARCADE.pilaster>0&&WAVERLEY_W8_ARCADE.dentil<.5&&WAVERLEY_W8_ARCADE.key[1]>WAVERLEY_W8_ARCADE.course);
 });

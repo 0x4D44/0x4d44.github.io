@@ -367,18 +367,19 @@ export function waverleyFurnitureBatches(fp:WaverleyFurniturePlan):WaverleyFurni
   trays.poly([[P[0]+w[0],y,P[1]+w[1]],[Q[0]+w[0],y,Q[1]+w[1]],[Q[0]-w[0],y,Q[1]-w[1]],[P[0]-w[0],y,P[1]-w[1]]],[[0,0],[0,L2/F.trayTile],[1,L2/F.trayTile],[1,0]],{facing:[0,-1,0],color:C.tray});
   for(let i=k2;i<trays.normals.length;i+=3){trays.normals[i]=0;trays.normals[i+1]=1;trays.normals[i+2]=0;}
   overhead.poly([[P[0]+w[0],y,P[1]+w[1]],[Q[0]+w[0],y,Q[1]+w[1]],[Q[0]+w[0],y+F.trayLip,Q[1]+w[1]],[P[0]+w[0],y+F.trayLip,P[1]+w[1]]],undefined,{facing:[w[0],0,w[1]],color:C.trayLip});
-  // the risers: from the run's end up and in to the girder's underside over the first tray, run2Width wide, both faces, lit from above
-  for(const s of [0,L2]){const lo=at(s,F.run2Offset),hi=at(s,0),dx=u[0]*F.run2Width/2,dz=u[1]*F.run2Width/2;
+  // the risers: at each end of the run, both faces, lit from above. Wave 8 fix (w8 ironwork score: the slanting riser read as an oddly
+  // angled dark bar in wv-platform-11-east, x 589-613, y 125-170): upright, a vertical panel across the run's end from its lip to the
+  // girder's underside, spanning from the run's outer edge in to the girder's bottom chord (WAVERLEY_STRUCTURE.chordWidth / 2), so the
+  // run turns straight up into the girder.
+  for(const s of [0,L2]){const pin=at(s,S.chordWidth/2),pout=at(s,F.run2Offset+F.run2Width/2),y0=y+F.trayLip,v=(underGirder-y0)/F.trayTile;
    for(const f of [1,-1]){const k3=overhead.normals.length;
-    overhead.poly([[lo[0]-dx,y+F.trayLip,lo[1]-dz],[lo[0]+dx,y+F.trayLip,lo[1]+dz],[hi[0]+dx,underGirder,hi[1]+dz],[hi[0]-dx,underGirder,hi[1]-dz]],undefined,{facing:[out[0]*f,0,out[1]*f],color:C.riser});
+    overhead.poly([[pin[0],y0,pin[1]],[pout[0],y0,pout[1]],[pout[0],underGirder,pout[1]],[pin[0],underGirder,pin[1]]],undefined,{facing:[u[0]*f,0,u[1]*f],color:C.riser});
     for(let i=k3;i<overhead.normals.length;i+=3){overhead.normals[i]=0;overhead.normals[i+1]=1;overhead.normals[i+2]=0;}}
-   // Wave 8 pass 3 (the grey riser still did not read at native size in wv-roof-underside): the run's ladder map carried up the riser on
-   // both faces, `riserSkin` m off it, so the dark tray itself visibly climbs into the girder. +4 triangles a riser.
-   {const e:Pt=[u[0]*F.run2Width/2,u[1]*F.run2Width/2],rise=underGirder-y-F.trayLip,run=F.run2Offset,len=Math.hypot(rise,run),
-     nn:V3=[out[0]*rise/len,run/len,out[1]*rise/len],v=len/F.trayTile;
-    for(const f of [1,-1])skins.push(()=>{const o=F.riserSkin*f,q=(p:Pt,yy:number):V3=>[p[0]+nn[0]*o,yy+nn[1]*o,p[1]+nn[2]*o],k4=trays.normals.length;
-     trays.poly([q([lo[0]-e[0],lo[1]-e[1]],y+F.trayLip),q([lo[0]+e[0],lo[1]+e[1]],y+F.trayLip),q([hi[0]+e[0],hi[1]+e[1]],underGirder),q([hi[0]-e[0],hi[1]-e[1]],underGirder)],[[0,0],[1,0],[1,v],[0,v]],{facing:[nn[0]*f,nn[1]*f,nn[2]*f],color:C.tray});
-     for(let i=k4;i<trays.normals.length;i+=3){trays.normals[i]=0;trays.normals[i+1]=1;trays.normals[i+2]=0;}});}
+   // Wave 8 pass 3: the run's ladder map carried up the riser on both faces, `riserSkin` m off it, so the dark tray itself climbs into
+   // the girder. +4 triangles a riser.
+   for(const f of [1,-1])skins.push(()=>{const o=F.riserSkin*f,q=(p:Pt,yy:number):V3=>[p[0]+u[0]*o,yy,p[1]+u[1]*o],k4=trays.normals.length;
+    trays.poly([q(pin,y0),q(pout,y0),q(pout,underGirder),q(pin,underGirder)],[[0,0],[1,0],[1,v],[0,v]],{facing:[u[0]*f,0,u[1]*f],color:C.tray});
+    for(let i=k4;i<trays.normals.length;i+=3){trays.normals[i]=0;trays.normals[i+1]=1;trays.normals[i+2]=0;}});
   }
  }
  for(const skin of skins)skin(); // after every second run, so the runs keep their places in the batch
