@@ -129,8 +129,9 @@ export function crowSteps(batch:Batch,plan:RoofPlan,ring:readonly Pt[],color:Rgb
  for(const e of [1,-1]){if(!inside(at(e*(L-.6),W-.4))||!inside(at(e*(L-.6),-(W-.4))))continue;
   for(const sd of [1,-1])for(let i=0;i<n;i++){const dOut=W-i*span,dIn=dOut-span,p=at(e*(L-CROW_STEP.depth/2),sd*(dOut+dIn)/2),hi=at(e*(L-CROW_STEP.depth/2),sd*dIn);
    // W13 budget: a step's face toward the ridge is shut in, by the next step up over the roof (it stands higher and its foot is the roof
-   // line there) and by the roof below; the top step's by its twin over the other slope where the two meet on a sharp ridge (w 0)
-   const shut=i<n-1||w<1e-6;
+   // line there) and by the roof below; the top step's by its twin over the other slope where the two meet on a sharp ridge (w 0). Only a
+   // step standing wholly on the plan (an irregular gable end can leave its face's foot hanging outside the walls)
+   const shut=(i<n-1||w<1e-6)&&[L-CROW_STEP.depth+.02,L-.02].every(ee=>[dOut-.02,dIn+.02].every(dd=>inside(at(e*ee,sd*dd))));
    chimney(batch,{x:p[0],z:p[1],y:plan.at(hi[0],hi[1])+CROW_STEP.rise},u,plan.at(...at(e*(L-CROW_STEP.depth/2),sd*dOut))-.05,color,{along:CROW_STEP.depth,across:span,above:0},shut?[-v[0]*sd,-v[1]*sd]:undefined);drawn++;}}
  return drawn;
 }
