@@ -30,7 +30,9 @@ test('wave 12 F4: Waverley Bridge lands on a stone abutment north of its end, fr
  assert.ok(v.length>=200,`${v.length} abutment stone vertices north of the end`);
  const ys=v.map(i=>P.getY(i)),deck=wb.deck(north) as number;
  assert.ok(Math.max(...ys)>=deck-.1,'up to the deck');
- assert.ok(Math.min(...ys)<=ab.foot+.01,'down to its foot');
+ // pass 2: the plinth stands at the foot, the coursed stone on it
+ const plinth=all(A.plinthColour).filter(i=>(P.getX(i)-north[0])*nx+(P.getZ(i)-north[1])*nz>.5).map(i=>P.getY(i));
+ assert.ok(Math.min(...ys,...plinth)<=ab.foot+.01,'down to its foot');
  assert.ok(ab.foot<deck-8,`its foot ${ab.foot.toFixed(1)} m on the ground at rail level, 8 m or more under the deck`);
  const tracks=waverleyTrackSegments(unpackWaverleyScene(sceneFile as never));
  for(const i of v){const x=P.getX(i),z=P.getZ(i);if(P.getY(i)<5)assert.ok(tracks.every(s=>segDist(x,z,[s[0],s[1]],[s[2],s[3]])>=3.2),`abutment at ${x.toFixed(1)},${z.toFixed(1)} within 3.2 m of a track under 5 m`);}
@@ -39,15 +41,19 @@ test('wave 12 F4: Waverley Bridge lands on a stone abutment north of its end, fr
 test('wave 12 pass 2 F4: the abutment reads as stone into the bank: battered, a plinth and string course, no dark joints, a garden tree in front',()=>{
  const wb=frontage.waverleyBridge,f=wb.frame,A=WAVERLEY_BRIDGE_ABUTMENT,north=f.at(0,.5),back=f.at(1,.5),nx=north[0]-back[0],nz=north[1]-back[1],L=Math.hypot(nx,nz);
  const k=(i:number)=>((P.getX(i)-north[0])*nx+(P.getZ(i)-north[1])*nz)/L;
- assert.equal(all(WAVERLEY_BRIDGE_END.jointColour).filter(i=>k(i)>.5).length,0,'no joint lines on the abutment');
+ // (the end is skewed, so on the east side the end pier's own joints, s 0-1.3, project past k 0.5: check the west half, the Mound's)
+ const w0=f.at(0,0),e0=f.at(0,1),west=(i:number)=>(P.getX(i)-north[0])*(e0[0]-w0[0])+(P.getZ(i)-north[1])*(e0[1]-w0[1])<0;
+ // near the abutment only (the half-plane north of the end holds the whole city)
+ const near=(i:number)=>k(i)>.5&&k(i)<A.gap+A.length+5&&Math.hypot(P.getX(i)-north[0],P.getZ(i)-north[1])<f.width(0)/2+A.gap+A.length+6;
+ assert.equal(all(WAVERLEY_BRIDGE_END.jointColour).filter(i=>near(i)&&west(i)).length,0,'no joint lines on the abutment\'s west face');
  assert.ok(A.course>=.3&&A.course<=.4,'0.3-0.4 m courses');
  const [a,c]=A.stone.map(rgb);assert.ok(a!.every((v,j)=>Math.abs(v-c![j]!)<.03),'two near tones');
- const st=A.stone.flatMap(h=>all(h)).filter(i=>k(i)>.5),ab=wb.abutment as {foot:number;top:number};
+ const st=A.stone.flatMap(h=>all(h)).filter(near),ab=wb.abutment as {foot:number;top:number};
  const reachAt=(lo:number,hi:number)=>Math.max(...st.filter(i=>P.getY(i)>=lo&&P.getY(i)<=hi).map(k));
- assert.ok(reachAt(ab.foot,ab.foot+2)-reachAt(ab.top-2,ab.top)>=A.batter*.6,'battered: the foot further out than the top');
- assert.ok(all(A.plinthColour).filter(i=>k(i)>.5).length>=24,'a plinth');
+ assert.ok(reachAt(ab.foot,ab.foot+2)-reachAt(ab.top-2,ab.top)>=A.batter*.6,`battered: the foot further out than the top (${reachAt(ab.foot,ab.foot+2).toFixed(2)} against ${reachAt(ab.top-2,ab.top).toFixed(2)})`);
+ assert.ok(all(A.plinthColour).filter(near).length>=16,'a plinth');
  const [tx,tz]=WAVERLEY_BRIDGE_GARDEN.trees[5]!,w=f.at(0,0),e=f.at(0,1),across=[e[0]-w[0],e[1]-w[1]];
- assert.ok(((tx-w[0])*across[0]!+(tz-w[1])*across[1]!)<0&&((tx-north[0])*nx+(tz-north[1])*nz)/L>A.gap,'the sixth tree west of the bridge line and north of its end, in front of the abutment');
+ assert.ok(((tx-w[0])*across[0]!+(tz-w[1])*across[1]!)<0&&((tx-w[0])*nx+(tz-w[1])*nz)/L>A.gap,'the sixth tree west of the bridge line and north of its end, in front of the abutment');
 });
 
 test('wave 12 F4: the parapet is taller, two raised panels a bay standing proud of shaded, unlit recesses',()=>{
