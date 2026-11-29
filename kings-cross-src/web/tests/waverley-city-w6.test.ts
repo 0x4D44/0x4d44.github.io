@@ -29,7 +29,10 @@ test('W6 C3: a massed crown within CLOSE_CROWN.reach of a viewing place is drawn
  const lobed=instances('waverley-tree-crowns'),coarse=instances('waverley-wood-crowns');
  // W7 re-pin (deliberate, still exact): the garden trees (Tree.garden: West Princes Street Gardens' mapped trees and the bank's tallest)
  // moved to their own rounded draw, waverley-garden-crowns; every other mapped and close crown is still lobed here
- assert.equal(lobed.length,trees.filter(t=>!t.garden&&(t.kind==='tree'||close.includes(t))).length);
+ // W11 re-pin (deliberate, still exact): Calton Hill's hanging wood inside CALTON_CLUMPS.box also wears the lobed crown (the d2 face's
+ // near crowns read as lozenges), so it is counted here too
+ const calton=(t:{x:number;z:number;hanging?:true})=>!!t.hanging&&(G as unknown as {caltonClump(x:number,z:number):number|undefined}).caltonClump(t.x,t.z)!==undefined;
+ assert.equal(lobed.length,trees.filter(t=>!t.garden&&(t.kind==='tree'||close.includes(t)||calton(t))).length);
  assert.equal(instances('waverley-garden-crowns').length,trees.filter(t=>t.garden).length);
  // none of the coarse crowns stands that close (a crown's centre is over its tree)
  assert.ok(!coarse.some(c=>outlookDist(c.x,c.z)<reach-.5),'a coarse crown at a viewing place');
