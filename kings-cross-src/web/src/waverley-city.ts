@@ -132,8 +132,10 @@ export const HOLYROOD_AIR={x0:860,z0:380,edge:60,depth:PARK_AIR.depth} as const;
  *  ground cover's painted map is projected from above, so on Castle Rock's steep faces each texel smears down the fall line. Inside the
  *  Castle's box (CASTLE_CRAG.box), where the ground's world normal leans past `from` (normal y) toward `to`, the cover's colour gives
  *  way to the crags' own jointed-rock map (CRAG_JOINTS), projected on whichever vertical plane the face turns to most (x-y or z-y), in
- *  the crag's mean tone (CASTLE_CRAG.tones, at its face share), so the rock between the drawn slabs is one material with them. ASSUMED. */
-export const CASTLE_ROCK_FACE={from:.75,to:.5} as const;
+ *  the crag's mean tone (CASTLE_CRAG.tones, at its face share), so the rock between the drawn slabs is one material with them. ASSUMED.
+ *  First capture: the box's hard edge cut a dark arch across the north face (z 270) and the 24 m tile read as a grid: the zone eases
+ *  out over `edge` m beyond the box and the map's contrast is `contrast` of its own. */
+export const CASTLE_ROCK_FACE={from:.75,to:.5,edge:30,contrast:.6} as const;
 export function castleRockFace<M extends THREE.Material>(m:M):M{
  const before=m.onBeforeCompile,key=m.customProgramCacheKey(),[x0,x1,z0,z1]=CASTLE_CRAG.box.map(v=>v.toFixed(1)),F=CASTLE_ROCK_FACE;
  const lin=(c:number)=>Math.pow(c/255,2.2),tone=CASTLE_CRAG.tones.map(h=>{const v=parseInt(h.slice(1),16);return [lin((v>>16)&255),lin((v>>8)&255),lin(v&255)];}).reduce((a,c)=>a.map((x,i)=>x+c[i]/CASTLE_CRAG.tones.length),[0,0,0]).map(v=>v*CASTLE_CRAG.face);
@@ -145,11 +147,11 @@ export function castleRockFace<M extends THREE.Material>(m:M):M{
    .replace('#include <map_fragment>',`#include <map_fragment>
 // castle-rock-face-begin
 { vec3 n = normalize(vCastleRockN);
- float zone = step(${x0},vCastleRockW.x)*step(vCastleRockW.x,${x1})*step(${z0},vCastleRockW.z)*step(vCastleRockW.z,${z1});
+ float zone = smoothstep(${x0}-${F.edge.toFixed(1)},${x0},vCastleRockW.x)*(1.0-smoothstep(${x1},${x1}+${F.edge.toFixed(1)},vCastleRockW.x))*smoothstep(${z0}-${F.edge.toFixed(1)},${z0},vCastleRockW.z)*(1.0-smoothstep(${z1},${z1}+${F.edge.toFixed(1)},vCastleRockW.z));
  float steep = zone*(1.0-smoothstep(${F.to.toFixed(2)},${F.from.toFixed(2)},abs(n.y)));
  if (steep > 0.0) {
   vec2 ruv = abs(n.x) > abs(n.z) ? vCastleRockW.zy : vCastleRockW.xy;
-  vec3 rockTex = texture2D(castleRockMap, ruv*${size}).rgb*${(cragMapScale).toFixed(4)};
+  vec3 rockTex = mix(vec3(1.0), texture2D(castleRockMap, ruv*${size}).rgb*${(cragMapScale).toFixed(4)}, ${F.contrast.toFixed(2)});
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(${tone.map(v=>v.toFixed(4)).join(',')})*rockTex, steep);
  } }
 // castle-rock-face-end`);};
