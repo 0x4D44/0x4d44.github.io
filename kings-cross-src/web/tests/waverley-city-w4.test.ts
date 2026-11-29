@@ -22,7 +22,11 @@ test('W4 C3: the Waverley crowns are broken up per fragment, clumped tones and a
   const sh=compiled(m,'lambert');
   assert.match(sh.fragmentShader,/leafNoise\( vLeafW/);
   // pass 3: the outline cut is removed (lead: it left a floating chevron and a coverage dot grid in the panorama), so no fragment is discarded
-  assert.doesNotMatch(sh.fragmentShader,/discard;/);assert.match(sh.vertexShader,/instanceMatrix \* leafW/);
+  // W8 C3 re-pin (deliberate; the wave 8 brief asks for the outline broken by shader alpha): the one cut is the leaf clump's rim
+  // (leafSprites), and it fades to a clean disc as the clump shrinks on screen (leafDetail), so no far crown speckles: the pass 3
+  // failure (a coverage dot grid, slivers) cannot come back
+  assert.equal(sh.fragmentShader.match(/discard;/g)?.length??0,1);assert.match(sh.fragmentShader,/leafDetail \* [0-9.]+ \* \( leafCut - 0\.5 \) < [0-9.]+ \) discard;/);
+  assert.match(sh.vertexShader,/instanceMatrix \* leafW/);
  }
  // the copper beech no longer a red that pulls the eye (panorama x 935-1095): red at most 1.25 of green
  const copper=LEAF_PALETTE.find(e=>e.rgb[0]>e.rgb[1])!;assert.ok(copper.rgb[0]/copper.rgb[1]<=1.25,`copper ${copper.rgb}`);

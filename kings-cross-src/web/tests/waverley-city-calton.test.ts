@@ -69,7 +69,9 @@ test('the Scott galleries are arcades: three pointed lancets with mullions betwe
   SCOTT_TIERS.forEach((t,ti)=>{const lo=ti?SCOTT_TIERS[ti-1].top:0,dark:THREE.Vector3[]=[];
    for(let i=0;i<col.count;i++)if(Math.abs(col.getX(i)-SCOTT_GALLERY.tone)<1e-6&&pos.getY(i)>lo&&pos.getY(i)<=t.top)dark.push(new THREE.Vector3(pos.getX(i),pos.getY(i),pos.getZ(i)));
    assert.ok(dark.length,`tier ${ti} has its gallery`);const top=Math.max(...dark.map(v=>v.y)),apex=new Set(dark.filter(v=>Math.abs(v.y-top)<1e-6).map(v=>`${v.x.toFixed(3)},${v.z.toFixed(3)}`));
-   assert.equal(apex.size,12,`tier ${ti}: ${apex.size} lancet apexes`);});
+   // W8 C2 re-pin (deliberate, still exact): the stages are open (SCOTT_OPEN), so each lancet's dark head reveal runs through the
+   // wall and its apex shows on both the outer and the inner plane: 3 lancets x 4 faces x 2 planes
+   assert.equal(apex.size,24,`tier ${ti}: ${apex.size} lancet apexes`);});
  }finally{built.dispose();}
 });
 

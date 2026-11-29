@@ -1,0 +1,101 @@
+// Wave 8 city fabric (C2, C3, C5): the crowns as clouds of leaf clumps turned to the eye, light trunks, crisp lawn and path edges near
+// the eye, the Scott Monument's stages open to the sky with sunlit soot, each block's own window rhythm and the near stacks' pots.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import {buildWaverleyScene} from '../src/waverley-scene.ts';
+import * as City from '../src/waverley-city.ts';
+import * as Trees from '../src/waverley-city-trees.ts';
+import * as Ground from '../src/waverley-city-ground.ts';
+import {rectangleOf} from '../src/waverley-city-roofs.ts';
+import {unpackWaverleyScene} from '../../core/waverley-data.ts';
+import sceneFile from '../src/data/waverley-scene.json' with {type:'json'};
+import cityFile from '../src/data/waverley-city.json' with {type:'json'};
+
+const scene=buildWaverleyScene({lighting:false}),data=unpackWaverleyScene(sceneFile);
+test.after(()=>scene.dispose());
+const T=Trees as Record<string,unknown>,C=City as Record<string,unknown>,G=Ground as Record<string,unknown>;
+const program=(m:THREE.Material)=>{const {vertexShader,fragmentShader}=THREE.ShaderLib.lambert!,sh={vertexShader,fragmentShader,uniforms:{}};m.onBeforeCompile(sh as never,undefined as never);return sh;};
+const flat={heightAt:()=>0,rangeUnder:()=>({min:0,max:0,mean:0})};
+
+test('W8 C3: every Waverley crown is a cloud of leaf clumps turned to the eye, two faces a clump, its outline cut only where it is big on screen',()=>{
+ const S=T.LEAF_SPRITES as {tree:number;wood:number;garden:number}|undefined;assert.ok(S,'LEAF_SPRITES');
+ for(const [name,n]of [['waverley-tree-crowns',S.tree],['waverley-wood-crowns',S.wood],['waverley-garden-crowns',S.garden]] as const){
+  const m=scene.parts.buildings.getObjectByName(name) as THREE.InstancedMesh,g=m.geometry;
+  assert.ok(g.getAttribute('leafCorner'),`${name}: leafCorner`);assert.equal(g.index!.count/3,2*n,`${name}: two faces a clump`);
+  // every corner of a clump's quad holds the clump's centre: the quad is spread in the program, facing the eye
+  const p=g.getAttribute('position');for(let i=0;i<p.count;i+=4)for(let k=1;k<4;k++)assert.equal(p.getX(i+k),p.getX(i),`${name}: one centre a clump`);
+  assert.ok(g.boundingSphere&&g.boundingSphere.radius>=1.2,'bounded past the clumps\' centres');
+  const sh=program(m.material as THREE.Material);
+  assert.match(sh.vertexShader,/inverse\( leafMI \)/);assert.match(sh.vertexShader,/viewMatrix\[ 0 \]\[ 0 \]/);
+  // the cut fades with the clump's size on screen (fwidth), so a far crown is a clean disc: no speckle
+  assert.match(sh.fragmentShader,/leafDetail = 1\.0 - smoothstep/);assert.match(sh.fragmentShader,/leafDetail \* [0-9.]+ \* \( leafCut - 0\.5 \) < [0-9.]+ \) discard;/);
+  assert.ok(!(m.material as THREE.Material).alphaToCoverage,'no coverage write');
+ }
+ // fewer faces than the lobed crowns (60 / 20 / 80 a crown before)
+ assert.ok(S.tree*2<60&&S.wood*2<20&&S.garden*2<80);
+});
+
+test('W8 C3: the trunks take a bark palette with pale birch among the grey-brown',()=>{
+ const t=scene.parts.buildings.getObjectByName('waverley-tree-trunks') as THREE.InstancedMesh;assert.ok(t.instanceColor,'trunk colours');
+ const c=new THREE.Color(),tones=new Map<string,number>();for(let i=0;i<t.count;i++){t.getColorAt(i,c);const k=c.getHexString();tones.set(k,(tones.get(k)??0)+1);}
+ assert.equal(tones.size,(T.BARK_PALETTE as readonly unknown[]).length);
+ const pale=[...tones.entries()].filter(([k])=>new THREE.Color('#'+k).getHSL({h:0,s:0,l:0}).l>.4).reduce((s,[,n])=>s+n,0);
+ assert.ok(pale>t.count*.05&&pale<t.count*.25,`${pale} pale trunks of ${t.count}`);
+});
+
+test('W8 C3: Waverley\'s ground cover crisps its grass-path edges and lawn stripes near the eye; Perth\'s cover is not touched',()=>{
+ const cover=scene.parts.buildings.getObjectByName('waverley-ground-cover') as THREE.Mesh,m=cover.material as THREE.MeshLambertMaterial;
+ assert.ok(m.customProgramCacheKey().includes('waverley-ground-crisp'));
+ const sh=program(m),K=G.GROUND_CRISP as {near:number;far:number;bare:number;lawn:number};
+ assert.match(sh.fragmentShader,new RegExp(`smoothstep\\( ${K.near.toFixed(3)}, ${K.far.toFixed(3)}, length\\( vCrispW - cameraPosition \\) \\)`));
+ assert.match(sh.fragmentShader,/crisp = mix\( lo, hi, smoothstep/);assert.ok(K.bare<K.lawn);
+});
+
+test('W8 C2: each Scott tier stage is open: a level line through a lancet crosses the whole stage without meeting its stone',()=>{
+ const built=City.buildWaverleyCityLandmarks(flat);
+ try{
+  const scott=built.group.getObjectByName('waverley-scott-monument') as THREE.Mesh;scott.updateMatrixWorld(true);
+  const spire=cityFile.scott.parts.find(p=>p.id===City.SCOTT_SPIRE)!,ring=spire.ring.map(q=>[q[0],q[1]] as [number,number]);
+  const cx=ring.reduce((s,q)=>s+q[0],0)/ring.length,cz=ring.reduce((s,q)=>s+q[1],0)/ring.length;
+  const O=C.SCOTT_OPEN as {width:number;core:number}|undefined;assert.ok(O,'SCOTT_OPEN');
+  const rc=new THREE.Raycaster();let open=0,y=spire.height-spire.roofHeight;
+  for(const t of City.SCOTT_TIERS){const r=rectangleOf(ring.map(q=>[cx+(q[0]-cx)*t.scale,cz+(q[1]-cz)*t.scale] as [number,number])),v=[-r.u[1],r.u[0]];
+   const G2=City.SCOTT_GALLERY,lw=(2*r.L*O.width-(G2.lancets-1)*G2.mullion)/G2.lancets,s=-r.L*O.width+lw/2,mid=(y+t.top)/2;
+   // from 20 m out on one long face, through the first lancet's middle, level, to 20 m out the other side
+   const from=new THREE.Vector3(r.c[0]+r.u[0]*s+v[0]*(r.W+20),mid,r.c[1]+r.u[1]*s+v[1]*(r.W+20));rc.set(from,new THREE.Vector3(-v[0],0,-v[1]));rc.far=2*r.W+40;
+   // only stone within the stage's own plan counts (the ledge's pinnacles stand outside its walls)
+   const inStage=rc.intersectObject(scott,false).filter(h=>Math.abs((h.point.x-r.c[0])*v[0]+(h.point.z-r.c[1])*v[1])<=r.W+.05);
+   if(!inStage.length)open++;y=t.top;}
+  assert.equal(open,City.SCOTT_TIERS.length,`${open} of ${City.SCOTT_TIERS.length} stages open`);
+ }finally{built.dispose();}
+ const S=C.SCOTT_SOOT as {sun?:number;dark:readonly number[]};assert.ok((S.sun??1)>1.2,'the sunlit stone stands out');
+ const m=(scene.parts.buildings.getObjectByName('waverley-scott-monument') as THREE.Mesh).material as THREE.Material;
+ assert.match(program(m).fragmentShader,/reflectedLight\.directDiffuse \*= /);
+});
+
+test('W8 C5: each windowed block keeps its own bay and storey (FACADE_RHYTHM), the Old Town\'s narrower and lower',()=>{
+ const F=C.FACADE_RHYTHM as {map:readonly number[];old:{bay:readonly number[];storey:readonly number[]};new:{bay:readonly number[];storey:readonly number[]}}|undefined;assert.ok(F,'FACADE_RHYTHM');
+ assert.ok(F.old.bay[1]<=F.new.bay[1]&&F.old.storey[1]<=F.new.storey[0]+.01,'the Old Town narrower and lower');
+ const rhythm=C.facadeRhythm as (id:string,old:boolean)=>{u:number;v:number;shift:number};
+ const us=new Set(data.buildings.slice(0,200).map(b=>rhythm(b.id,false).u.toFixed(2)));assert.ok(us.size>=20,`${us.size} bay widths`);
+ // in the built walls: a block's u runs at its own rate along a wall (metres x map bay / own bay)
+ const b=data.buildings.find(b=>!b.minHeight&&b.outer.length===4&&b.height>10&&!b.tags['building:part']&&(b.tags.building??'')==='yes')!;
+ const part=City.buildWaverleyCity({buildings:[b]},flat);
+ try{const w=part.group.getObjectByName('waverley-building-walls') as THREE.Mesh,p=w.geometry.getAttribute('position'),uv=w.geometry.getAttribute('uv');
+  const r=rhythm(b.id,b.outer.reduce((s,q)=>s+q[1],0)/b.outer.length>City.OLD_TOWN_Z);
+  const len=Math.hypot(p.getX(1)-p.getX(0),p.getZ(1)-p.getZ(0));assert.ok(Math.abs((uv.getX(1)-uv.getX(0))-len*r.u)<1e-3,'u along the wall at the block\'s rate');
+ }finally{part.dispose();}
+});
+
+test('W8 C5: a stack near the Calton Hill panorama carries separate pots; a far one W7\'s single strip',()=>{
+ const S=C.STACKS as {pots:number;farPots:number;near:{at:readonly number[];reach:number};pot:{each:{side:number;min:number;max:number}}}|undefined;
+ assert.ok(S&&S.near&&S.pot.each.min>=2&&S.pots>=S.farPots,'STACKS.near and each');
+ const near=data.buildings.filter(b=>{const c=b.outer.reduce((a,q)=>[a[0]+q[0]/b.outer.length,a[1]+q[1]/b.outer.length],[0,0]);return Math.hypot(c[0]-S.near.at[0],c[1]-S.near.at[1])<S.near.reach;});
+ const part=City.buildWaverleyCity({buildings:near},flat);
+ try{const a=part.group.getObjectByName('waverley-building-ashlar') as THREE.Mesh,p=a.geometry.getAttribute('position'),col=a.geometry.getAttribute('color');
+  // the pots: boxes of the pot tone (red over blue), each.side across
+  let small=0;for(let i=0;i+3<col.count;i+=4)if(col.getX(i)>col.getZ(i)*1.6){const w=Math.hypot(p.getX(i+1)-p.getX(i),p.getZ(i+1)-p.getZ(i));if(Math.abs(w-S.pot.each.side)<1e-3)small++;}
+  assert.ok(small>=40,`${small} separate pot faces`);
+ }finally{part.dispose();}
+});

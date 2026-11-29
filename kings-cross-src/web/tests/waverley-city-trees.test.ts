@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import {buildWaverleyScene} from '../src/waverley-scene.ts';
 import {LANDUSE,Footprints,placeTrees,GARDEN_BANK,slopeOf} from '../src/waverley-city-ground.ts';
 import {crownGeometry,LEAF_PALETTE,trunkRadius} from '../src/waverley-city-trees.ts';
+import * as Trees from '../src/waverley-city-trees.ts';
 import {unpackWaverleyScene} from '../../core/waverley-data.ts';
 import sceneFile from '../src/data/waverley-scene.json' with {type:'json'};
 
@@ -34,7 +35,9 @@ test('a mapped crown is three lobes inside the unit sphere: a lumpy outline, not
  let out=0;for(let i=0;i<p.count;i++){const r=Math.hypot(p.getX(i),p.getZ(i));assert.ok(r<=1+1e-6&&Math.abs(p.getY(i))<=1+1e-6);if(r<.75)out++;}
  assert.ok(out>10,'the outline dips between the lobes');g.dispose();
  const crowns=scene.parts.buildings.getObjectByName('waverley-tree-crowns') as THREE.InstancedMesh;
- assert.equal(crowns.geometry.getAttribute('position').count,180);
+ // W8 C3 re-pin (deliberate, still exact): the scene draws its crowns as clouds of leaf clumps (spriteCrownGeometry), four corners
+ // a clump; crownGeometry above is still the lobed crown (the bridge gardens' draw)
+ assert.equal(crowns.geometry.getAttribute('position').count,Trees.LEAF_SPRITES.tree*4);
  // non-uniform: most crowns are wider one way than the other, and some lean
  const m=new THREE.Matrix4(),s=new THREE.Vector3(),q=new THREE.Quaternion(),v=new THREE.Vector3();let oval=0,lean=0;
  for(let i=0;i<crowns.count;i++){crowns.getMatrixAt(i,m);m.decompose(v,q,s);if(Math.abs(s.x-s.z)>.03*Math.max(s.x,s.z))oval++;if(Math.abs(new THREE.Euler().setFromQuaternion(q,'YXZ').x)>.03)lean++;}

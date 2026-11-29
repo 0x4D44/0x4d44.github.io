@@ -99,7 +99,8 @@ test('W7 C3: West Princes Street Gardens\' mapped trees are drawn rounded (Tree.
 
 test('W7 C3 pass 2: the gardens\' near crowns are rounded (80 faces, 42 corners) in their own draw, and a tall narrow crown tapers',()=>{
  const m=scene.parts.buildings.getObjectByName('waverley-garden-crowns') as THREE.InstancedMesh|undefined;assert.ok(m,'waverley-garden-crowns');
- const g=m.geometry,idx=g.index?g.index.count:g.getAttribute('position').count;assert.equal(idx/3,80);
+ // W8 C3 re-pin (deliberate, still exact): the garden crowns are LEAF_SPRITES.garden leaf clumps, two faces each (80 faces before)
+ const g=m.geometry,idx=g.index?g.index.count:g.getAttribute('position').count;assert.equal(idx/3,2*(T.LEAF_SPRITES as {garden:number}).garden);
  assert.ok(m.count>=150,`${m.count} garden crowns`);assert.equal((m.material as THREE.Material).name,'waverley-tree-crowns','the leaf material: snow and night as the other crowns');
  const T2=T.TAPER as {aspect:number;top:number}|undefined;assert.ok(T2&&T2.top<1,'TAPER');
  const {vertexShader,fragmentShader}=THREE.ShaderLib.lambert!,sh={vertexShader,fragmentShader,uniforms:{}};(m.material as THREE.Material).onBeforeCompile(sh as never,undefined as never);

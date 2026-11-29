@@ -9,7 +9,7 @@ import {centre} from '../src/waverley-mesh.ts';
 import {CASTLE_CRAG} from '../src/waverley-city-monuments.ts';
 import {unpackWaverleyScene} from '../../core/waverley-data.ts';
 import sceneFile from '../src/data/waverley-scene.json' with {type:'json'};
-import {CROWN_WOBBLE} from '../src/waverley-city-trees.ts';
+import {CROWN_WOBBLE,LEAF_SPRITES as CROWN_SPRITES} from '../src/waverley-city-trees.ts';
 import {CRAG_AIR,CRAG_FACE} from '../src/waverley-backdrop.ts';
 
 const scene=buildWaverleyScene({lighting:false}),data=unpackWaverleyScene(sceneFile);
@@ -54,7 +54,8 @@ test('W5 C5: each fabric block takes one tone whole (CITY_BANDS), about a quarte
 });
 
 test('W5 C3: no knot or fold: a massed crown is one icosahedron again, and every crown wobbles gently by its place in the world',()=>{
- const woods=find('waverley-wood-crowns');assert.equal(woods.geometry.getAttribute('position').count/3,20);
+ // W8 C3 re-pin (deliberate, still exact): a massed crown is LEAF_SPRITES.wood leaf clumps, two faces each, not one icosahedron
+ const woods=find('waverley-wood-crowns');assert.equal(woods.geometry.index!.count/3,2*CROWN_SPRITES.wood);
  for(const name of ['waverley-tree-crowns','waverley-wood-crowns']){const sh=program(find(name).material as THREE.Material);
   assert.ok(sh.vertexShader.includes(`transformed *= 1.0 + ${CROWN_WOBBLE.amp.toFixed(3)}`),`${name} wobbles`);
   // the wobble comes after the crown's world place is read, and before the projection
