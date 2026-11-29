@@ -109,3 +109,19 @@ test('wave 7 (F4 night): the rear columns under Waverley Bridge darken after dar
  assert.match(s.fragmentShader,/diffuseColor\.rgb\*=mix\(1\.0,0\.120,vRearColumn\*uRearColumnNight\)/);
  assert.ok(WAVERLEY_REAR_COLUMN_NIGHT.dark<.3);
 });
+
+test('wave 11 fix (night): Waverley Bridge\'s lamps pool on its deck after dark, at its undarkened albedo; by day the deck program has no such code',()=>{
+ const deck=scene.group.getObjectByName('waverley-bridge-decks') as THREE.Mesh,m=deck.material as THREE.Material;
+ const compile=(level:number)=>{glow.setLevel(level);const s={uniforms:{},vertexShader:THREE.ShaderLib.lambert!.vertexShader,fragmentShader:THREE.ShaderLib.lambert!.fragmentShader};
+  m.onBeforeCompile(s as never,undefined as never);const key=m.customProgramCacheKey();glow.setLevel(0);return {s,key};};
+ const day=compile(0);assert.doesNotMatch(day.s.fragmentShader,/wb-deck-pool/,'the day program keeps its bytes');
+ const night=compile(1);assert.notEqual(night.key,day.key,'a night program of its own');
+ const v0=m.version;glow.setLevel(1);glow.setLevel(0);assert.ok(m.version>v0,'recompiled at the night switch');
+ const code=night.s.fragmentShader.split('// wb-deck-pool-begin')[1]!.split('// wb-deck-pool-end')[0]!;
+ const wb=scene.group.getObjectByName('waverley-frontage')!.userData.frontage.waverleyBridge as {frame:{length:number;at:(s:number,t:number)=>Pt}};
+ const s0=WAVERLEY_BRIDGE_LAMPS.at(wb.frame.length)[3]!,t=WAVERLEY_BRIDGE_LAMPS.sides[1]!;
+ const pool=(at:Pt)=>{const vars={vWbDeckWorld:[at[0],9,at[1]],uWbDeckNight:1,diffuseColor:[.06,.06,.06,1],totalEmissiveRadiance:[0,0,0]};new Glsl('').run(code,{vars});return vars.totalEmissiveRadiance as number[];};
+ const core=pool(wb.frame.at(s0+2,t));
+ assert.ok(core[0]!>.02&&core[1]!<.7*core[0]!&&core[2]!<.4*core[0]!,`a warm pool on the dark deck ${core.map(v=>v.toFixed(3))}`);
+ assert.deepEqual(pool(wb.frame.at(s0+WAVERLEY_BRIDGE_LAMPS.pitch/2,t)),[0,0,0],'nothing half way between lamps');
+});

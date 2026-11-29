@@ -11,7 +11,7 @@ import {shell} from './waverley-mesh.ts';
 import {balmoralTime} from './clocks.ts';
 import type {ClockDial} from './clocks.ts';
 import {BALMORAL_DIAL_OFFSET,BALMORAL_DIAL_SKY,BALMORAL_COLOURS,BALMORAL_LEVELS,balmoralBody,balmoralWeathering,balmoralFacadeTexture,balmoralTower,balmoralTowerTexture,towerFrame} from './waverley-frontage-balmoral.ts';
-import {BRIDGE_DECK_TONE,WAVERLEY_BRIDGE_SHADE,WAVERLEY_REAR_COLUMN_NIGHT,bridgeSunAttribute,rearColumnAttribute,northBridge,waverleyBridge,waverleyBridgeDeckRule,waverleyBridgeGarden,waverleyBridgeShade} from './waverley-frontage-bridges.ts';
+import {BRIDGE_DECK_TONE,WAVERLEY_BRIDGE_DECK_POOL,WAVERLEY_BRIDGE_LAMPS,WAVERLEY_BRIDGE_SHADE,WAVERLEY_REAR_COLUMN_NIGHT,bridgeSunAttribute,rearColumnAttribute,northBridge,waverleyBridge,waverleyBridgeDeckRule,waverleyBridgeGarden,waverleyBridgeShade} from './waverley-frontage-bridges.ts';
 import {princesMall} from './waverley-frontage-mall.ts';
 import {waverleySteps,waverleyStepsPlan} from './waverley-frontage-steps.ts';
 import type {StepsPlan} from './waverley-frontage-steps.ts';
@@ -70,6 +70,18 @@ export function buildWaverleyFrontage(ground:Pick<Terrain,'heightAt'|'rangeUnder
  }
  group.userData.clockDials=dials;
  const deckMat=own((material('asphalt') as THREE.MeshLambertMaterial).clone());deckMat.color.multiplyScalar(BRIDGE_DECK_TONE);// wave 11 (F3): dark asphalt
+ // wave 11 fix: after dark the Waverley Bridge lamps pool on the deck (WAVERLEY_BRIDGE_DECK_POOL); by day none of this code is in the program
+ {const D=WAVERLEY_BRIDGE_DECK_POOL,f=waverley.frame,lamps=WAVERLEY_BRIDGE_LAMPS.at(f.length).flatMap(s=>WAVERLEY_BRIDGE_LAMPS.sides.map(t=>f.at(s,t)));
+  const night=()=>WAVERLEY_REAR_COLUMN_NIGHT.level.value>.003;
+  deckMat.userData.wbDeckNight=true;
+  deckMat.onBeforeCompile=shader=>{if(!night())return;shader.uniforms.uWbDeckNight=WAVERLEY_REAR_COLUMN_NIGHT.level;
+   shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWbDeckWorld;').replace('#include <project_vertex>','#include <project_vertex>\nvWbDeckWorld=(modelMatrix*vec4(transformed,1.0)).xyz;');
+   shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWbDeckWorld;\nuniform float uWbDeckNight;').replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+// wb-deck-pool-begin
+float wbDeckPool = 0.0;${lamps.map(([x,z])=>`\nwbDeckPool += max(0.0,exp(-dot(vWbDeckWorld.xz-vec2(${x.toFixed(2)},${z.toFixed(2)}),vWbDeckWorld.xz-vec2(${x.toFixed(2)},${z.toFixed(2)}))/${(D.reach**2).toFixed(1)})-0.03);`).join('')}
+totalEmissiveRadiance += uWbDeckNight*vec3(${D.colour.join(',')})*diffuseColor.rgb*${(D.gain/BRIDGE_DECK_TONE).toFixed(4)}*min(wbDeckPool,1.0);
+// wb-deck-pool-end`);};
+  deckMat.customProgramCacheKey=()=>'waverley-bridge-decks'+(night()?'+wb-deck-pool':'');}
  const paintMat=own(new THREE.MeshLambertMaterial({vertexColors:true}));
  // wave 5 (F4): Waverley Bridge's outward faces take extra sun as if leaned up by `bridgeSun` (waverley-frontage-bridges.ts lean), from the
  // key light only while it is the warm sun; the moon (the key after dark, cool 0x7f95c8: atmosphere.ts) and the sky light them as plain faces

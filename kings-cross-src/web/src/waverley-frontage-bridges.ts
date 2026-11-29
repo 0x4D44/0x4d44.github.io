@@ -156,6 +156,11 @@ export const WAVERLEY_BRIDGE={parapet:.95,coping:.07,girder:1.75,flange:.12,soff
  *  wv-north-bridge-west, where R-wv2-a2 shows dark asphalt): the bridge decks' asphalt map multiplied by this linear tone (ASSUMED, aimed at
  *  about sRGB 90-100 in the noon sun from that view; the texture's own average is 0x767571). Both decks share the material. */
 export const BRIDGE_DECK_TONE=.33;
+/** Wave 11 fix (p2 LAND score, night: in wv-waverley-bridge-east the deck strip at the parapet's foot, x 0-130 y 560-800, fell from BASE's
+ *  17,26,48 to 3,6,15 beside the new warm parapet pool): after dark Waverley Bridge's deck lamps pool on the deck too, `reach` m (the
+ *  parapet's deck-side reach), `gain` of the lamp colour over the deck's undarkened (BASE) albedo, cut at 3 % of the core. Drawn by
+ *  waverley-frontage.ts's deck program, night only (WAVERLEY_REAR_COLUMN_NIGHT.level > 0.003); gain ASSUMED, tuned from captures. */
+export const WAVERLEY_BRIDGE_DECK_POOL={reach:6,gain:.3,colour:[1,.5,.15] as readonly number[]} as const;
 /** Wave 10 (F4, frontage baseline 9ae434f3: the girder face still read flat from the Mound): shadow lines a reader sees at native size
  *  (about 13 px a metre there): `top` m of shadow under the stone cornice (was 0.07, one pixel) and `flange` m over the bottom flange where
  *  its lip shades the web (fix 3: the stiffeners' 0.07 m side strips aliased into dashes and are gone) (ASSUMED: R-wv2-b shows dark lines at the girder's top

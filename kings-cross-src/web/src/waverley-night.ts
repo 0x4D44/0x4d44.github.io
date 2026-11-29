@@ -989,6 +989,12 @@ reflectedLight.indirectDiffuse = mix(reflectedLight.indirectDiffuse,vec3(dot(ref
 // balmoral-west-dome-diffuse-end` : '') || undefined, fog:towerBox.isEmpty() ? undefined : towerFog(`(${bounds(towerBox,2)})*smoothstep(39.4,41.0,trimHeight)`)});
   }
   const bridgeShade = (scene.getObjectByName('waverley-bridge-shade') as THREE.Mesh | undefined)?.material as THREE.MeshBasicMaterial | undefined;
+  // wave 11 fix: the bridge decks' night program (Waverley Bridge's deck pools, waverley-frontage.ts) recompiles at the night switch
+  {const deck = (scene.getObjectByName('waverley-bridge-decks') as THREE.Mesh | undefined)?.material as THREE.Material | undefined;
+   // the weather layer freezes the deck's cache key when it wraps the material, so the night variant is keyed here (created after it)
+   if (deck?.userData.wbDeckNight) {nightPrograms.push(deck);const key = deck.customProgramCacheKey;
+    deck.customProgramCacheKey = () => key.call(deck) + (hasNight() ? '+wb-deck-pool' : '');
+    undo.push(() => { deck.customProgramCacheKey = key; deck.needsUpdate = true; });}}
   const roofAir = { value: 0 };
   const airPrograms = new Set<THREE.Material>();
   if (roofLight && sky) {
