@@ -1,6 +1,6 @@
 {
  "schema": "mdbench-site/1",
- "generated": "2026-11-29T05:34:10Z",
+ "generated": "2026-11-29T22:16:03Z",
  "families": [
   {
    "id": "claude",
@@ -519,6 +519,21 @@
    "family": "gemini",
    "vendor": "Google",
    "model": "gemini-4-neon-high",
+   "effort": "high",
+   "harness": "Antigravity CLI",
+   "billing": "subscription",
+   "cost_basis": "none",
+   "cost_note": "no cost: the Antigravity CLI reports tokens only",
+   "released": null,
+   "baseline": false
+  },
+  {
+   "id": "gemini-4-carbon-high",
+   "name": "Gemini 4 Carbon",
+   "label": "Gemini 4 Carbon · high",
+   "family": "gemini",
+   "vendor": "Google",
+   "model": "gemini-4-carbon-high",
    "effort": "high",
    "harness": "Antigravity CLI",
    "billing": "subscription",
