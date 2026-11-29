@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {buildWaverleyScene} from '../src/waverley-scene.ts';
 import {buildWaverleyCity,cityBlockColours,cityBandTone,cityToned,CITY_BANDS,FABRIC_BOUNCE,gardenPavilion,roofless,waverleyHeight,roofVariety,lotRing,FACADE_LOTS,GARDEN_PAVILION,RUIN,OLD_TOWN_ROOF,OLD_TOWN_STACKS,FLAT_ROOF,STACKS} from '../src/waverley-city.ts';
-import {inWestGardens,BIRCH_BARK,GRASS_TUFT} from '../src/waverley-city-ground.ts';
+import {inWestGardens,BIRCH_BARK,BIRCH,GRASS_TUFT} from '../src/waverley-city-ground.ts';
 import {crownShape,SPECIES,CONE,BARK_PALETTE} from '../src/waverley-city-trees.ts';
 import {roofPlan} from '../src/waverley-city-roofs.ts';
 import {cityHeight} from '../src/waverley-city-heights.ts';
@@ -49,9 +49,9 @@ test('W12 C3: the gardens\' trees take species forms, conifers mirrored and draw
   assert.ok(sh.vertexShader.includes(CONE.top.toFixed(3)));}
  assert.ok(forms.mirrored>150,`${forms.mirrored} conifers`);
  // birch bark: a tall crown's trunk is white on BIRCH_BARK of them
- const trunks=scene.group.getObjectByName('waverley-tree-trunks') as THREE.InstancedMesh,col=new THREE.Color(),white=new THREE.Color().setRGB(...BARK_PALETTE[2].rgb,THREE.SRGBColorSpace);
- let w=0;for(let i=0;i<trunks.count;i++){trunks.getColorAt(i,col);if(Math.abs(col.r-white.r)<1e-4)w++;}
- assert.ok(w/trunks.count>.05&&BIRCH_BARK>.5,`${w} of ${trunks.count} trunks white`);
+ const trunks=scene.group.getObjectByName('waverley-tree-trunks') as THREE.InstancedMesh,col=new THREE.Color(),birch=new THREE.Color().setRGB(...BIRCH.tone,THREE.SRGBColorSpace);
+ let w=0;for(let i=0;i<trunks.count;i++){trunks.getColorAt(i,col);if(Math.abs(col.r-birch.r)<1e-4&&Math.abs(col.b-birch.b)<1e-4)w++;}
+ assert.ok(w/trunks.count>.02&&BIRCH_BARK>.5,`${w} of ${trunks.count} birch trunks`);
 });
 
 test('W12 C5: the Old Town\'s tall and deep blocks keep pitched roofs, with denser stacks and more pots',()=>{

@@ -208,7 +208,7 @@ export function inWestGardens(x:number,z:number,L:Landuse=WAVERLEY_LANDUSE):bool
  return L.areas.grass.some(rs=>pip(...GARDEN_BANK.at,rs[0])&&pip(x,z,rs[0])&&!rs.slice(1).some(h=>pip(x,z,h)));
 }
 /** W12 C3: the share of tall narrow crowns that are birches, with white bark (R-wv3-a: the birch at its centre). ASSUMED. */
-export const BIRCH_BARK=.6,BIRCH={height:16,radius:.55} as const; // a birch is a smaller, slimmer tree (a 21 m bank tree's trunk drew a pale column, own capture)
+export const BIRCH_BARK=.6,BIRCH={height:16,radius:.55,tone:[.58,.56,.5]} as const; // pass 3: the bark a weathered light grey, not BARK_PALETTE's white (own capture: the nearest birch, 37 m out, a white post) // a birch is a smaller, slimmer tree (a 21 m bank tree's trunk drew a pale column, own capture)
 export const SHRUB_BAND={step:3.6,off:3.2,rise:.2,level:.05,gaps:.15,size:[2.4,3.4] as [number,number],spread:.75} as const;
 export const crownDepth=(kind:'tree'|'wood'|'scrub')=>kind==='tree'?.42:.4;
 /** Ground slope in degrees from central differences over 2 m. */
@@ -358,7 +358,7 @@ export const GROUND_CRISP={near:120,far:260,reach:3,bare:.15,lawn:.4,stripe:.06,
  *  takes its tufts, a value noise over the ground on `cells` m lattices (weighted `mix`) shading it `amp` darker to lighter, and darker
  *  tussocks where a coarse noise passes `tussock`; all of it fades out as a pixel spans more than `fade` m of ground (no shimmer far off),
  *  and only on grass (the fragment's own grassiness). ASSUMED. */
-export const GRASS_TUFT={cells:[.45,1.6,5],mix:[.3,.4,.3],amp:.16,tussock:[.66,.78],tussockDark:.72,fade:[.06,.3]} as const;
+export const GRASS_TUFT={cells:[.6,1.8,4.5],mix:[.35,.4,.25],amp:.26,tussock:[.64,.74],tussockDark:.7,fade:[.25,.9]} as const; // pass 3: fade .06-.3 left only one soft dark blob (the near lawn is seen grazing, a pixel spans ~.3 m)
 export function groundCrisp<M extends THREE.MeshLambertMaterial>(m:M):M{
  const before=m.onBeforeCompile,key=m.customProgramCacheKey(),C=GROUND_CRISP,T=GRASS_TUFT,f=(v:number)=>v.toFixed(3);
  m.onBeforeCompile=(sh,r)=>{before.call(m,sh,r);
@@ -584,7 +584,7 @@ export function buildWaverleyCityGround(ground:Terrain,footprints:Footprints,LAN
     // W12 C3: a tall narrow crown is a birch on BIRCH_BARK of them, its white bark with it; a conifer's bark is the darkest; the white bark
     // only on a tree a birch's size (own capture: a 21 m tree's white trunk drew a pale column)
     const birch=wv&&t.height<=BIRCH.height&&formOf(t).form==='tall'&&hash(t.x,t.z,49)<BIRCH_BARK;if(birch){m.compose(new THREE.Vector3(t.x,t.y-.4+th/2,t.z),q,new THREE.Vector3(tr*BIRCH.radius,th,tr*BIRCH.radius));trunks.setMatrixAt(i,m);}
-    if(wv){const f=formOf(t).form;if(birch){const [a,b,c]=BARK_PALETTE[2].rgb;col.setRGB(a,b,c,THREE.SRGBColorSpace);}else if(f==='conifer'){const [a,b,c]=BARK_PALETTE[0].rgb;col.setRGB(a,b,c,THREE.SRGBColorSpace);}else barkColour(hash(t.x,t.z,47)*(t.height<=BIRCH.height?1:1-BARK_PALETTE[2].share),col);trunks.setColorAt(i,col);}});
+    if(wv){const f=formOf(t).form;if(birch){const [a,b,c]=BIRCH.tone;col.setRGB(a,b,c,THREE.SRGBColorSpace);}else if(f==='conifer'){const [a,b,c]=BARK_PALETTE[0].rgb;col.setRGB(a,b,c,THREE.SRGBColorSpace);}else barkColour(hash(t.x,t.z,47)*(t.height<=BIRCH.height?1:1-BARK_PALETTE[2].share),col);trunks.setColorAt(i,col);}});
    if(trunks.instanceColor)trunks.instanceColor.needsUpdate=true;
    trunks.instanceMatrix.needsUpdate=true;trunks.name='waverley-tree-trunks';trunks.computeBoundingSphere();group.add(trunks);stats.triangles+=trunked.length*(trunkG.index?trunkG.index.count:trunkG.getAttribute('position').count)/3;stats.drawCalls++;}
  }
