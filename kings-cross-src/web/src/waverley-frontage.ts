@@ -73,13 +73,17 @@ export function buildWaverleyFrontage(ground:Pick<Terrain,'heightAt'|'rangeUnder
  const paintMat=own(new THREE.MeshLambertMaterial({vertexColors:true}));
  // wave 5 (F4): Waverley Bridge's outward faces take extra sun as if leaned up by `bridgeSun` (waverley-frontage-bridges.ts lean), from the
  // key light only while it is the warm sun; the moon (the key after dark, cool 0x7f95c8: atmosphere.ts) and the sky light them as plain faces
+ // wave 7: after dark (the night module's threshold, level > 0.003) the rear columns darken (WAVERLEY_REAR_COLUMN_NIGHT); by day none of
+ // that code is in the program, so the day program keeps main's bytes and key (night-lighting fingerprint pins)
+ const rearNight=()=>WAVERLEY_REAR_COLUMN_NIGHT.level.value>.003;
  paintMat.onBeforeCompile=shader=>{
-  // wave 7: the rear columns darken after dark (WAVERLEY_REAR_COLUMN_NIGHT); the factor is exactly 1 by day
-  shader.uniforms.uRearColumnNight=WAVERLEY_REAR_COLUMN_NIGHT.level;
-  shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nattribute float bridgeSun;\nvarying float vBridgeSun;\nattribute float rearColumn;\nvarying float vRearColumn;')
-   .replace('#include <begin_vertex>','#include <begin_vertex>\nvBridgeSun=bridgeSun;vRearColumn=rearColumn;');
-  shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying float vBridgeSun;\nvarying float vRearColumn;\nuniform float uRearColumnNight;')
-   .replace('#include <color_fragment>',`#include <color_fragment>\n diffuseColor.rgb*=mix(1.0,${WAVERLEY_REAR_COLUMN_NIGHT.dark.toFixed(3)},vRearColumn*uRearColumnNight);`)
+  const rear=rearNight();
+  if(rear)shader.uniforms.uRearColumnNight=WAVERLEY_REAR_COLUMN_NIGHT.level;
+  shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nattribute float bridgeSun;\nvarying float vBridgeSun;'+(rear?'\nattribute float rearColumn;\nvarying float vRearColumn;':''))
+   .replace('#include <begin_vertex>','#include <begin_vertex>\nvBridgeSun=bridgeSun;'+(rear?'vRearColumn=rearColumn;':''));
+  shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying float vBridgeSun;'+(rear?'\nvarying float vRearColumn;\nuniform float uRearColumnNight;':''));
+  if(rear)shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>\n diffuseColor.rgb*=mix(1.0,${WAVERLEY_REAR_COLUMN_NIGHT.dark.toFixed(3)},vRearColumn*uRearColumnNight);`);
+  shader.fragmentShader=shader.fragmentShader
    .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
 #if NUM_DIR_LIGHTS > 0
  if(vBridgeSun>0.0){vec3 keyColour=directionalLights[0].color;float warm=clamp(4.0*(keyColour.r-keyColour.b)/max(keyColour.r,1e-3),0.0,1.0);
@@ -87,7 +91,7 @@ export function buildWaverleyFrontage(ground:Pick<Terrain,'heightAt'|'rangeUnder
   reflectedLight.directDiffuse+=vBridgeSun*warm*max(dot(upView,directionalLights[0].direction),0.0)*keyColour*BRDF_Lambert(diffuseColor.rgb);}
 #endif`);
  };
- paintMat.customProgramCacheKey=()=>'waverley-frontage-bridge-sun';
+ paintMat.customProgramCacheKey=()=>'waverley-frontage-bridge-sun'+(rearNight()?'+rear-column-night':'');
  const tex=(t:THREE.CanvasTexture|null)=>{if(t)ownedTextures.push(t);return t;};
  const facadeMap=tex(balmoralFacadeTexture()),towerMap=tex(balmoralTowerTexture(2*half[0]));
  const facadeMat=own(new THREE.MeshLambertMaterial({map:facadeMap,color:facadeMap?0xffffff:BALMORAL_COLOURS.stone}));

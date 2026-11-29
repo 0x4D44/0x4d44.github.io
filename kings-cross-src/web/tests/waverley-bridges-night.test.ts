@@ -71,15 +71,18 @@ test('lamp standards stand on both kerbs of Waverley Bridge, their heads over it
  }finally{dispose();}
 });
 
-test('wave 7 (F4 night): the rear columns under Waverley Bridge darken after dark, and only they, by exactly nothing by day',()=>{
+test('wave 7 (F4 night): the rear columns under Waverley Bridge darken after dark, and only they, not at all by day',()=>{
  const mesh=scene.group.getObjectByName('waverley-frontage-structure') as THREE.Mesh,g=mesh.geometry,flag=g.getAttribute('rearColumn'),col=g.getAttribute('color');
  const deep=rgb(BRIDGE_COLOURS.deepColumn);let rear=0;
  for(let i=0;i<flag.count;i++){const isDeep=[col.getX(i),col.getY(i),col.getZ(i)].every((v,k)=>Math.abs(v-deep[k]!)<1e-3);assert.equal(flag.getX(i)===1,isDeep,'flagged exactly on the rear-column paint');if(isDeep)rear++;}
  assert.ok(rear>1000,`${rear} rear-column vertices`);
  glow.setLevel(0);assert.equal(WAVERLEY_REAR_COLUMN_NIGHT.level.value,0);
  glow.setLevel(1);assert.equal(WAVERLEY_REAR_COLUMN_NIGHT.level.value,1);glow.setLevel(0);
- const s={uniforms:{} as Record<string,unknown>,vertexShader:THREE.ShaderLib.lambert!.vertexShader,fragmentShader:THREE.ShaderLib.lambert!.fragmentShader};
- (mesh.material as THREE.Material).onBeforeCompile(s as never,undefined as never);
+ const compile=(lv:number)=>{glow.setLevel(lv);const s={uniforms:{} as Record<string,unknown>,vertexShader:THREE.ShaderLib.lambert!.vertexShader,fragmentShader:THREE.ShaderLib.lambert!.fragmentShader};
+  (mesh.material as THREE.Material).onBeforeCompile(s as never,undefined as never);glow.setLevel(0);return s;};
+ // by day none of it is in the program (the night-lighting day fingerprints pin those bytes)
+ const day=compile(0);assert.doesNotMatch(day.fragmentShader+day.vertexShader,/rearColumn|RearColumn/,'the day program keeps its bytes');assert.equal(day.uniforms.uRearColumnNight,undefined);
+ const s=compile(1);
  assert.equal(s.uniforms.uRearColumnNight,WAVERLEY_REAR_COLUMN_NIGHT.level,'the shared night level');
  assert.match(s.fragmentShader,/diffuseColor\.rgb\*=mix\(1\.0,0\.120,vRearColumn\*uRearColumnNight\)/);
  assert.ok(WAVERLEY_REAR_COLUMN_NIGHT.dark<.3);
