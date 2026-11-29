@@ -129,7 +129,7 @@ test('Waverley full daylight and Perth preserve their material identity, shaders
     const daySignatures = materials.map(signature), dayKeys = materials.map(m=>m.customProgramCacheKey());
     assert.deepEqual(daySignatures,[
       '14966994cca1fd3b74fbceb0aa0c9c7d766a51bbcc3af8ca08073dfef62dcc5f',
-      '3ca7e352ede9d7b0967df4ac87cb80a890b6de8dbccd7a0ca56be272a94511c2', // re-pinned wave 5 (S1): the roof's day program gained a narrow near-white glare core inside the lobe (waverley-roof.ts WAVERLEY_ROOF_GLARE core, coreGain)
+      '59890af7b014113641ab60fcc4c8bee22f64cbbac48be5b68920966628de4685', // re-pinned wave 6 (S1): the roof's day program gained the transoms' anisotropic glint (waverley-roof.ts WAVERLEY_ROOF_TRANSOM_GLINT); before it, re-pinned wave 5 (S1): the roof's day program gained a narrow near-white glare core inside the lobe (waverley-roof.ts WAVERLEY_ROOF_GLARE core, coreGain)
     ],'Waverley daylight programs match round 20');
     assert.equal(perthSignature,'fbe9ccb1d866a1e05005d384046a3e1eb767bfd05575c603b90393c1ccf37cc3');
     const counts = topology();

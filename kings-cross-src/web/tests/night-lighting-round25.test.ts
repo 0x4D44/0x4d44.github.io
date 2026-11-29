@@ -193,7 +193,7 @@ test('Waverley roof fog switches on and off through weather while Waverley and L
       '88bfc7b244a2892a7870c19f817280831533a634374bb5e26674a3d6738bf9ef',
       '14966994cca1fd3b74fbceb0aa0c9c7d766a51bbcc3af8ca08073dfef62dcc5f',
       '06ce5ce553d4b25463a0a01d6eb614a80f4c7e3b11fe6c5a4ad9b843a682fd14', // re-pinned wave 5 (F4, scorer w5-bridges p1): the frontage paint's day program adds the warm-key-only bridgeSun term (waverley-frontage.ts), so the Waverley Bridge elevation reads sunlit by day and plain under the moon
-      '3ca7e352ede9d7b0967df4ac87cb80a890b6de8dbccd7a0ca56be272a94511c2', // re-pinned wave 5 (S1): the roof's day program gained a narrow near-white glare core inside the lobe (waverley-roof.ts WAVERLEY_ROOF_GLARE core, coreGain)
+      '59890af7b014113641ab60fcc4c8bee22f64cbbac48be5b68920966628de4685', // re-pinned wave 6 (S1): the roof's day program gained the transoms' anisotropic glint (waverley-roof.ts WAVERLEY_ROOF_TRANSOM_GLINT); before it, re-pinned wave 5 (S1): the roof's day program gained a narrow near-white glare core inside the lobe (waverley-roof.ts WAVERLEY_ROOF_GLARE core, coreGain)
       'b7ac2312b877652cc315e1f5809d5c969a015241afdc8d6a0b253b7d598a792e', // re-pinned W6 city pass 2: CITY_HAZE's grade moved past 2 km (from 2000 m; pass 1's 250 m ghosted the 1 km landmarks, scorer W6 p1), which the program inlines; same assertion; before it, re-pinned W4 city: castleAir's 'fabric' kind adds the distance haze grade (waverley-city-ground.ts CITY_HAZE) to this daylight program; before it, re-pinned W3 city round 2: waverley-city-monuments' daylight program gains CASTLE_AIR (waverley-city.ts castleAir, the Castle box's fog depth x0.35)
     ]);
     assert.deepEqual(londonDay, [

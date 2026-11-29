@@ -70,11 +70,11 @@ export const WAVERLEY_ROOF_LOOK:RidgeRoofLook={ridgeStrips:WAVERLEY_ROOF_RIDGE_S
  *  furrow (computed from WAVERLEY_ROOF_PROFILE for rows 25-60 m off), so the dark walkway never shows there and the junction between rows is
  *  the ridge. The wave 4-5 ridge (0.35 m half-width at 0.75 under 0.25 m at 0.4) read as a wide pale band, which the scorer took for the
  *  furrow. R-wv1-a2 (the same standpoint) and R-wv1-a show a thin bright capping with a dark strip beside it between darker slopes: here
- *  a 0.12 m bright capping and a dark flashing to 0.6 m (aimed at 60-80 sRGB by day, as the walkway). Seen from above, the furrow keeps its
+ *  a 0.12 m bright capping and a dark flashing to 0.6 m (aimed at 60-80 sRGB by day, as the walkway; pass 2: 0.05 rendered 52, so 0.07). Seen from above, the furrow keeps its
  *  wider dark walkway. Sheeted slopes: a third one at 60, so wv-roof-from-north-bridge shows two whole solid slopes between glazed rows, and
  *  their seams kept close to the sheet's tone, so the sheet reads smooth against the pane grid (R-wv1-a: a pale plain slope with fine ribs;
  *  the wave 4 seams at 0.72/0.1 read as one more grid). ASSUMED widths, tones and slopes; no published figure. */
-export const WAVERLEY_STATION_ROOF_LOOK:RidgeRoofLook={ridgeStrips:[[0,.12,WAVERLEY_ROOF_TONES.ridge],[.12,.6,grey(.05)]],solidSlopes:[84,60,48],seams:{...WAVERLEY_ROOF_SEAMS,light:.48,dark:.24}};
+export const WAVERLEY_STATION_ROOF_LOOK:RidgeRoofLook={ridgeStrips:[[0,.12,WAVERLEY_ROOF_TONES.ridge],[.12,.6,grey(.07)]],solidSlopes:[84,60,48],seams:{...WAVERLEY_ROOF_SEAMS,light:.48,dark:.24}};
 export const WAVERLEY_ROOF_RAILS={inset:.1,height:1.1,post:9,bar:.05,rib:1.2,ribWidth:.06,ribOut:.03,ribBottom:7.9} as const;
 /** Wave 5, S1 (w4 roof score, "what blocks 9" item 5): the roof's access gantries (R-wv1-a: a railed walkway climbing over the ridges in
  *  the middle of the roof). Each runs east-west across the ridges at plan z `lines[i][0]`, from x `lines[i][1]` to `lines[i][2]`, wherever
@@ -314,7 +314,7 @@ export const WAVERLEY_ROOF_GLARE={power:400,gain:.9,core:900,coreGain:3} as cons
  *  ASSUMED cap width, power and gain (no published section); the 1.2 m spacing is the texture's (waverley-station-textures.ts). */
 /** The cassette texture's tile along u (m): vMapUv.x is plan x over it. */
 const WAVERLEY_TRANSOM_TILE=WAVERLEY_STATION_TEXTURES.cassettes.tile[0];
-export const WAVERLEY_ROOF_TRANSOM_GLINT={width:.05,spacing:1.2,power:6,gain:.8} as const;
+export const WAVERLEY_ROOF_TRANSOM_GLINT={width:.05,spacing:1.2,power:6,gain:.6} as const;
 /** Add the sky sheen to the top cassettes' Lambert program, after the lights (and the roof shade) are summed. */
 export function addRoofSheen(material:THREE.MeshLambertMaterial):void{
  const before=material.onBeforeCompile,key=material.customProgramCacheKey(),S=WAVERLEY_ROOF_SHEEN,G=WAVERLEY_ROOF_GLARE,T=WAVERLEY_ROOF_TRANSOM_GLINT;
