@@ -48,7 +48,10 @@ test('wave 10 F3: each pier carries a pale impost course at the spandrel arcade\
 test('wave 10 F3: the outer girders\' spandrel arcade has a near-black back behind its openings',()=>{
  assert.ok(luma(rgb(NORTH_ARCADE_BACK.colour))<.012,'near black');
  const v=all(NORTH_ARCADE_BACK.colour).filter(i=>i<frontage.northBridge.archEnd);
- assert.ok(v.length>=3*2*20*4,`${v.length} back-plate vertices (3 spans, 2 sides)`);
+ assert.ok(v.length>=3*2*20*2,`${v.length} back-plate vertices (3 spans, 2 sides)`);
+ // facing outward only, so the platforms under the bridge see through the arcade (pass 2: a black band from wv-platform-signal)
+ const f=frontage.northBridge.frame,m=f.at(f.length/2,.5),a=f.at(f.length/2,0),c=f.at(f.length/2,1),ax=[c[0]-a[0],c[1]-a[1]];
+ for(const i of v){const west=(P.getX(i)-m[0])*ax[0]!+(P.getZ(i)-m[1])*ax[1]!<0,o=(N.getX(i)*ax[0]!+N.getZ(i)*ax[1]!)*(west?-1:1);assert.ok(o>0,'an outward face');}
 });
 
 test('wave 10 F4: Waverley Bridge\'s girder face carries shadow lines under the cornice, over the flange and beside each stiffener',()=>{

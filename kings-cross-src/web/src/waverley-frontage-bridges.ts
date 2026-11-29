@@ -82,7 +82,7 @@ export const NORTH_PARAPET={frame:0x6f9ad0,panel:0xd6d6cf,border:0x3b2c2c,lean:.
  *  (ASSUMED, R-wv1-a: a pale band across each pier at the arcade's level). The wave-8 course at the ribs' springing stays. */
 export const NORTH_IMPOST={drop:.87,depth:.38,proud:.1,colour:0xb3ada0,lean:.3} as const;
 /** Wave 10 (F3: the spandrel arcade's openings shallow, their backs lit): a near-black plate on the outer girder's inner face, `inset` m
- *  behind the arcade's outer face, from the rib's top to the deck soffit, both sides dark (ASSUMED tone, R-wv1-a's dark arcade voids). */
+ *  behind the arcade's outer face, from the rib's top to the deck soffit, facing outward only (ASSUMED tone, R-wv1-a's dark arcade voids). */
 export const NORTH_ARCADE_BACK={inset:.38,colour:0x17191a} as const;
 const NORTH_PAINT={web:C(BRIDGE_COLOURS.cream),flange:C(0x713c37),steel:C(0x46596a),soffit:C(0x747a80),underside:C(0x83878a),arcade:C(BRIDGE_COLOURS.cream),spandrel:C(NORTH_ARCADE.void),fascia:C(NORTH_ARCADE.fascia),
  moulding:C(0xb6bfc0),coping:C(0xeee8d6),rail:C(NORTH_PARAPET.frame),panel:C(NORTH_PARAPET.panel),border:C(NORTH_PARAPET.border),
@@ -508,7 +508,10 @@ function northGirder(b:Batch,f:Frame,deck:Deck,sa:number,sb:number,t:number,oute
  if(outer){const K=NORTH_ARCADE_BACK,o=(t<.5?1:-1)*(K.inset-halfDepth),dark=C(K.colour);
   for(let i=0;i<segments;i++){const a=line[i],c=line[i+1],ya=a.y+H,yc=c.y+H,ta=soffit(a.s),tc=soffit(c.s);if(ta-ya<.05&&tc-yc<.05)continue;
    const pa=f.at(a.s,t+o/f.width(a.s)),pc=f.at(c.s,t+o/f.width(c.s)),q:V3[]=[[pa[0],ya,pa[1]],[pc[0],yc,pc[1]],[pc[0],Math.max(yc,tc),pc[1]],[pa[0],Math.max(ya,ta),pa[1]]],n=unit([pc[1]-pa[1],0,-(pc[0]-pa[0])]);
-   b.poly(q,undefined,{normal:n,color:dark});b.poly([...q].reverse(),undefined,{normal:[-n[0],0,-n[2]],color:dark});}}
+   // outward face only (pass 2, br1: drawn both sides it read as a black band across the sky through the arcade from wv-platform-signal,
+   // under the bridge): from inside, the arcade stays open to the inner girders and the sky
+   const ow=t<.5?outwardOf(f,0):outwardOf(f,1),m=n[0]*ow[0]+n[2]*ow[2]>0?n:[-n[0],0,-n[2]] as V3;
+   b.poly(m===n?q:[...q].reverse(),undefined,{normal:m,color:dark});}}
  return line;
 }
 
