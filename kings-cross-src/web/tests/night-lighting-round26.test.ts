@@ -83,17 +83,18 @@ test('the Balmoral shaft and clock stage fall into shadow while lit bands and th
   assert.equal(block(dialShader, 'balmoral-tower-grade'), '');
 });
 
-test('the Balmoral crown reads violet after tone mapping, with blue clearly above red', () => {
+// Re-pinned (Arthur 2026-11-28 23:12/23:15 ruling: graded floodlight replaces the violet wash); the unlit sample moves under the stage top, lowered 1.6 m to 47.6 m.
+test('the Balmoral crown reads warm after tone mapping, with red clearly above blue', () => {
   const source = shader(mesh(built.group, structure).material).fragmentShader;
   const cap = (height: number) => {
-    const vars = { vStationLampWorld: [55, base+height, -126], totalEmissiveRadiance: [.012, .012, .014], uStationLampLevel: 1 };
+    const vars = { vStationLampWorld: [55, base+height, -126], diffuseColor: [.1, .1, .1, 1], totalEmissiveRadiance: [.012, .012, .014], uStationLampLevel: 1 };
     glsl.run(block(source, 'balmoral-crown'), { vars });
     return display(vars.totalEmissiveRadiance);
   };
   const rgb = cap(54);
   console.log('Balmoral crown display RGB', rgb);
-  assert.ok(rgb[2]! > rgb[0]! + 32 && rgb[0]! > rgb[1]! + 25 && rgb[0]! > 90);
-  assert.deepEqual(cap(48), display([.012, .012, .014]));
+  assert.ok(rgb[0]! > rgb[2]! + 32 && rgb[1]! > rgb[2]! + 25 && rgb[0]! > 90);
+  assert.deepEqual(cap(47), display([.012, .012, .014]));
 });
 
 test('North Bridge clear-night glazing picks up a warm glint above the pendants with dark bars, distant panes and snow', () => {

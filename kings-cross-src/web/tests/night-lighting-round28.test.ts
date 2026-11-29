@@ -16,6 +16,8 @@ import { remoteWeatherSnapshot } from './weather-isolation-snapshot.ts';
 
 const luma = ([r, g, b]: readonly number[]) => .2126*r! + .7152*g! + .0722*b!;
 const hue = ([r, g, b]: readonly number[]) => 240 + 60*(r!-g!)/(b!-Math.min(r!,g!));
+// Wave 4: the hue of a red-dominant (warm) colour, for the re-pinned Balmoral floodlight.
+const warmHue = ([r, g, b]: readonly number[]) => 60*(g!-b!)/(r!-b!);
 const display = (rgb: number[]) => toSrgb(acesFilmic(rgb as unknown as V3, 2.3)).map(c => +(255*c).toFixed(1));
 const digest = (s: string) => createHash('sha256').update(s).digest('hex');
 const glsl = new Glsl('');
@@ -98,7 +100,9 @@ test('the four visible London curtain walls use distinct whole-floor schedules',
   assert.deepEqual(states, [[0,1,0,1,1,1], [0,1,1,1,0,1], [1,0,1,1,0], [1,1,0,0,1]]);
 });
 
-test('Balmoral crown and stage share a blue-violet hue through the lower-right clock stage', () => {
+// Re-pinned (Arthur 2026-11-28 23:12/23:15 ruling: graded floodlight replaces the violet wash): one warm hue, crown and stage; the stage samples sit above the gallery's shadow and under the stage top,
+// lowered 1.6 m to 47.6 m, and the brightness window follows the warm red channel.
+test('Balmoral crown and stage share a warm floodlit hue through the lower-right clock stage', () => {
   const stone = shader(mesh(tower).material).fragmentShader;
   const paint = shader(mesh(structure).material).fragmentShader;
   const grade = block(stone,'balmoral-tower-wash') + block(stone,'balmoral-tower-grade')
@@ -114,15 +118,15 @@ test('Balmoral crown and stage share a blue-violet hue through the lower-right c
     glsl.run(grade,{vars});
     return display(vars.totalEmissiveRadiance.map((c,i) => c+vars.towerBuiltFlood[i]!+vars.direct[i]!+vars.indirect[i]!));
   };
-  const vars = {vStationLampWorld:[58.55,base+50.53,-133.86],uStationLampLevel:1,totalEmissiveRadiance:[.025,.020,.016]};
+  const vars = {vStationLampWorld:[58.55,base+50.53,-133.86],diffuseColor:[.1,.1,.1,1],uStationLampLevel:1,totalEmissiveRadiance:[.025,.020,.016]};
   glsl.run(block(paint,'balmoral-crown'),{vars});
   const crown = display(vars.totalEmissiveRadiance);
-  const stages = [41.16,41.53,43.27,45,48.8].map(stageAt);
+  const stages = [42.2,43.27,45,46.1].map(stageAt);
   console.log('Balmoral display RGB', {crown, stages, shaft:stageAt(36)});
-  assert.ok(crown[2]! >= 217 && crown[2]! <= 245);
+  assert.ok(crown[0]! >= 170 && crown[0]! <= 200);
   for (const colour of stages) {
-    assert.ok(colour[2]! >= 210 && colour[2]! <= 245);
-    assert.ok(hue(colour) >= 260 && hue(colour) <= 277 && Math.abs(hue(colour)-hue(crown)) <= 8);
+    assert.ok(colour[0]! >= 130 && colour[0]! <= 200);
+    assert.ok(warmHue(colour) >= 30 && warmHue(colour) <= 42 && Math.abs(warmHue(colour)-warmHue(crown)) <= 8);
   }
   assert.ok(stageAt(36)[0]! > stageAt(36)[2]!+35);
 });

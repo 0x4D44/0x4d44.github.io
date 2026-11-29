@@ -151,6 +151,7 @@ test('KX and Balmoral keep their day shader bytes and Perth keeps its weather re
     assert.equal(tower.material,materials[0]);
     assert.equal(trim.material,materials[1]);
     assert.deepEqual(officeMap(timber,[.32,.16])(1,.53,18,undefined,.003),[0,0,0]);
-    assert.ok(nightWv.includes('towerVioletWash') && !shader(tower.material).fragmentShader.includes('towerVioletWash'));
+    // Re-pinned (Arthur 2026-11-28 23:12/23:15 ruling: graded floodlight replaces the violet wash): the night-only stage term is now towerStageFlood.
+    assert.ok(nightWv.includes('towerStageFlood') && !shader(tower.material).fragmentShader.includes('towerStageFlood'));
   } finally { glow.setLevel(1); }
 });

@@ -547,24 +547,32 @@ float towerBeam = (0.80*towerShaft*(1.0+0.37*towerQuoin) + 0.34*towerStage)*(1.0
 totalEmissiveRadiance += uStationLampLevel*vec3(1.0,0.68,0.34)*diffuseColor.rgb*(towerFacing*towerBeam);
 // balmoral-tower-wash-end`;
     // Keep the string courses and the underside of the corbel table warm.
-    // The stage and its projecting stonework take the same violet as the crown.
+    // Wave 4 (Arthur 2026-11-28 23:12/23:15 ruling): the stage and its projecting stonework take a graded warm floodlight from lamps on the
+    // corbel gallery, a pool at its foot falling off upward, in place of the old flat violet wash.
+    // Night-only heights tied to the clock stage's top (wave 4 lowered it 1.6 m to show the crown): offsets from BALMORAL_LEVELS.tower.stage.
+    const stageAt = (offset: number) => (BALMORAL_LEVELS.tower.stage+offset).toFixed(2);
     const towerGrade = (h: string, zone = '1.0', paintedTrim = false) => `
 float towerCourse = max(1.0-smoothstep(0.23,1.05,abs(${h}-26.25)),
   smoothstep(32.04,32.19,${h})*(1.0-smoothstep(32.58,32.74,${h})));
 float corbelLight = smoothstep(39.94,40.11,${h})*(1.0-smoothstep(41.03,41.23,${h}));
-float stageCornice = 1.0-smoothstep(0.25,0.95,abs(${h}-48.98));
+float stageCornice = 1.0-smoothstep(0.25,0.95,abs(${h}-${stageAt(-.22)}));
 float towerBand = max(max(towerCourse,corbelLight),stageCornice);
-float towerVioletWash = ${paintedTrim ? `smoothstep(${BALMORAL_LEVELS.tower.corbel.toFixed(1)},41.20,${h})` : `smoothstep(40.95,41.15,${h})`};
+float towerStageFlood = ${paintedTrim ? `smoothstep(${BALMORAL_LEVELS.tower.corbel.toFixed(1)},41.20,${h})` : `smoothstep(40.95,41.15,${h})`};
 vec3 towerStoneGrade = mix(vec3(1.0),vec3(0.31,0.22,0.21),(1.0-towerBand)*(${zone})*uStationLampLevel);
-towerStoneGrade = mix(towerStoneGrade,vec3(0.075),towerVioletWash*(${zone})*uStationLampLevel);`;
-    const violet = 'vec3(0.082,0.018,0.455)';
-    const stageViolet = (h: string, zone = '1.0') => `
-float towerVioletFacing = 0.88+0.12*abs(dot(normalize(vStationLampNormal),normalize(vec3(0.55,0.25,-0.8))));
-float towerVioletStone = clamp(2.65*dot(diffuseColor.rgb,vec3(0.2126,0.7152,0.0722)),0.45,1.23);
-// A shallow grazing wash picks out the cornice in the same violet light.
-float towerVioletCourse = smoothstep(48.35,48.65,${h})*(1.0-smoothstep(49.30,49.57,${h}));
-totalEmissiveRadiance += uStationLampLevel*(${zone})*towerVioletWash*towerVioletFacing*towerVioletStone
-  *(1.0-smoothstep(50.45,51.25,${h}))*(1.0+0.32*towerVioletCourse)*${violet};`;
+towerStoneGrade = mix(towerStoneGrade,vec3(0.075),towerStageFlood*(${zone})*uStationLampLevel);`;
+    // The warm floodlight (ASSUMED sodium-white, as the shaft's wash): full at the gallery lamps, about a third at the stage cornice.
+    const stageFlood = (h: string, zone = '1.0') => `
+float towerFloodFacing = 0.80+0.20*abs(dot(normalize(vStationLampNormal),normalize(vec3(0.55,0.25,-0.8))));
+float towerFloodStone = clamp(2.65*dot(diffuseColor.rgb,vec3(0.2126,0.7152,0.0722)),0.45,1.23);
+// The gallery's balustrade shades the first 0.9 m of wall over the corbel table; the pool starts above it, a crisp edge.
+float towerFloodFall = smoothstep(41.85,42.05,${h})*(0.12+0.88*exp(-max(0.0,${h}-42.0)/4.0));
+// The lamps graze the stage cornice, lifting it over the field below.
+float towerFloodCourse = smoothstep(${stageAt(-.85)},${stageAt(-.55)},${h})*(1.0-smoothstep(${stageAt(.1)},${stageAt(.37)},${h}));
+totalEmissiveRadiance += uStationLampLevel*(${zone})*towerStageFlood*towerFloodFacing*towerFloodStone*towerFloodFall
+  *(1.0-smoothstep(${stageAt(1.25)},${stageAt(2.05)},${h}))*(1.0+0.9*towerFloodCourse)*vec3(0.20,0.12,0.05);`;
+    // The crown: lamps on the stage cornice wash the drum and bell from below, falling off toward the lantern.
+    // The drum's dark core and the lantern's stay darker than the lit stone and lead (diffuse luma).
+    const crownFlood = `vec3(0.40,0.245,0.11)*(0.30+0.70*exp(-max(0.0,crownHeight-${stageAt(.2)})/3.5))*(0.55+0.45*smoothstep(0.03,0.2,dot(diffuseColor.rgb,vec3(0.2126,0.7152,0.0722))))`;
     const towerDiffuse = `
 // balmoral-tower-diffuse-begin
 reflectedLight.directDiffuse *= towerStoneGrade;
@@ -584,9 +592,15 @@ towerBuiltFlood = diffuseColor.rgb*vec3(1.0,0.82,0.5)*uWinNight
 // balmoral-tower-grade-begin
 ${towerGrade('towerHeight')}
 totalEmissiveRadiance -= (totalEmissiveRadiance+towerBuiltFlood)*(1.0-towerStoneGrade);
-${stageViolet('towerHeight')}
+// Below the stage the shaft and quoins take the body's night stone, a dim buff-brown, not saturated orange (lead, 2026-11-29).
+// balmoral-shaft-tone-begin
+float shaftTone = (1.0-smoothstep(40.6,41.0,towerHeight))*uStationLampLevel;
+float shaftLuma = dot(totalEmissiveRadiance,vec3(0.2126,0.7152,0.0722));
+totalEmissiveRadiance = mix(totalEmissiveRadiance,0.72*shaftLuma*vec3(1.21,0.97,0.70),0.75*shaftTone);
+// balmoral-shaft-tone-end
+${stageFlood('towerHeight')}
 // balmoral-tower-grade-end`, diffuse:towerDiffuse, fog:towerFog('1.0')});
-    patch('waverley-balmoral-facade',[0,0,0],'1.0',false,`
+    patch('waverley-balmoral-facade',[0,0,0],'1.0',false,lit=>`
 // balmoral-facade-wash-begin
 float facadeWashHeight = max(0.0,${height});
 float facadeBay = floor((vStationLampWorld.x+vStationLampWorld.z)/4.2);
@@ -598,8 +612,10 @@ totalEmissiveRadiance += uStationLampLevel*diffuseColor.rgb*vec3(1.0,0.62,0.32)*
 // balmoral-bands-begin
 float hotelHeight = ${height};
 float balconyBeam = 0.36*smoothstep(8.3,8.7,hotelHeight)*exp(-max(0.0,hotelHeight-8.7)/1.3);
-float corniceBeam = 0.45*smoothstep(23.2,23.6,hotelHeight)*exp(-max(0.0,hotelHeight-24.7)/2.5);
-totalEmissiveRadiance += uStationLampLevel*diffuseColor.rgb*vec3(1.0,0.57,0.20)*(balconyBeam+corniceBeam);
+${lit ? `// Wave 4 (Arthur 2026-11-28 23:12/23:15 ruling): no cornice band; the stone grade below grades the street pools upward.
+totalEmissiveRadiance += uStationLampLevel*diffuseColor.rgb*vec3(1.0,0.57,0.20)*balconyBeam;`
+  : `float corniceBeam = 0.45*smoothstep(23.2,23.6,hotelHeight)*exp(-max(0.0,hotelHeight-24.7)/2.5);
+totalEmissiveRadiance += uStationLampLevel*diffuseColor.rgb*vec3(1.0,0.57,0.20)*(balconyBeam+corniceBeam);`}
 // balmoral-bands-end`,false,undefined,{declarations:BALMORAL_ROOM_HASH,code:`
 // balmoral-body-uplight-begin
 // Keep the street-level wash, with darker stone between the window sills.
@@ -609,10 +625,12 @@ float bodyZone = smoothstep(-2.0,0.75,hotelHeight)*(1.0-smoothstep(22.5,25.5,hot
 // The facade texture seats the mezzanine and upper windows on these courses.
 vec4 sills = (hotelHeight-vec4(5.2,12.95,16.65,20.25))/0.60;
 float stringCourses = dot(exp(-sills*sills),vec4(0.11,0.19,0.18,0.13));
-float frieze = (hotelHeight-24.25)/0.90;
-float friezeBeam = 0.22*exp(-frieze*frieze);
+// Wave 4 pass 2: the lit cornice spills down the top storey, a smooth falloff (no hard dark band under it).
+float corniceSpill = 0.22*exp(-max(0.0,25.3-hotelHeight)/1.8);
+float friezeBeam = 0.0;
 totalEmissiveRadiance += uStationLampLevel*diffuseColor.rgb*vec3(1.18,0.34,0.065)
   *((bodySpread+bodyBalcony+stringCourses)*bodyZone*facadeBayGain+friezeBeam);
+totalEmissiveRadiance += uStationLampLevel*diffuseColor.rgb*vec3(1.0,0.57,0.20)*corniceSpill;
 // balmoral-body-uplight-end
 vec3 balmoralStoneEmission = totalEmissiveRadiance;`,
       afterEmission:`${BALMORAL_AMBER_ROOMS}
@@ -634,8 +652,11 @@ float balconyBand = smoothstep(8.22,8.38,hotelHeight)*(1.0-smoothstep(12.02,12.1
 float masonry = smoothstep(0.055,0.14,dot(diffuseColor.rgb,vec3(0.2126,0.7152,0.0722)));
 float balconyRise = smoothstep(7.2,8.3,hotelHeight);
 float firstFloorBand = balconyRise*(1.0-smoothstep(9.2,10.7,hotelHeight));
-float topStoreyBand = smoothstep(22.1,23.9,hotelHeight);
-float bandFill = max(mix(firstFloorBand,balconyBand,masonry),topStoreyBand);
+// Graded, not banded (wave 4 ruling): the fill follows the street pools up the wall and fades by the top storeys.
+float gradePool = 0.58+0.42*cos(6.2832*fract((vStationLampWorld.x+vStationLampWorld.z)/4.2));
+float gradeRise = smoothstep(-1.0,0.8,hotelHeight)*exp(-max(0.0,hotelHeight-0.8)/8.5);
+float gradeSpill = 0.55*exp(-max(0.0,25.3-hotelHeight)/1.8);
+float bandFill = max(max(mix(firstFloorBand,balconyBand,masonry)*exp(-max(0.0,hotelHeight-8.6)/2.2),min(1.0,1.1*gradeRise*gradePool)),gradeSpill);
 float balconyStorey = mix(balconyRise*(1.0-smoothstep(10.7,12.2,hotelHeight)),balconyBand,masonry);
 float stoneShadowMix = smoothstep(0.0,1.5,hotelHeight)*(1.0-balconyStorey);
 vec3 stoneShadow = mix(vec3(0.36,0.27,0.26),vec3(0.085,0.119,0.17),stoneShadowMix);
@@ -644,7 +665,7 @@ vec3 balmoralStoneGrade = mix(vec3(1.0),mix(stoneShadow,vec3(1.0),bandFill),uSta
 // contributions intact. The full albedo range remains in the dark masonry.
 vec3 stoneWash = balmoralStoneEmission+balmoralBuiltFlood;
 totalEmissiveRadiance -= stoneWash*(1.0-balmoralStoneGrade);
-vec3 balconyWash = diffuseColor.rgb*vec3(0.64,0.23,0.028)*balconyBand;
+vec3 balconyWash = diffuseColor.rgb*vec3(0.64,0.23,0.028)*balconyBand*exp(-max(0.0,hotelHeight-8.6)/1.4);
 totalEmissiveRadiance += (balconyWash-stoneWash*balmoralStoneGrade*balconyBand)*uStationLampLevel*masonry;
 // balmoral-stone-grade-end`,
       diffuse: `
@@ -661,7 +682,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb,fogColor,0.186*facadeFog);
     // Cornices and lead domes share a material with bridge ribs and the hands.
     // Select by hotel bounds/height. The minimum lit response stops the dark
     // lead vertex tint becoming a smudge through the turret's floodlight.
-    const towerPaint = towerBox.isEmpty() ? '' : `(${bounds(towerBox,2)})*smoothstep(39.4,40.1,trimHeight)*(1.0-smoothstep(50.45,51.25,trimHeight))`;
+    const towerPaint = towerBox.isEmpty() ? '' : `(${bounds(towerBox,2)})*smoothstep(39.4,40.1,trimHeight)*(1.0-smoothstep(${stageAt(1.25)},${stageAt(2.05)},trimHeight))`;
     patch('waverley-frontage-structure',[0,0,0],'1.0',false,lit=>`${lit && towerPaint ? '\nvec3 towerPaintStart = totalEmissiveRadiance;' : ''}
 // balmoral-trim-begin
 float trimHeight = ${height};
@@ -702,10 +723,11 @@ ${towerWash('float towerQuoin = 0.0;')}
 }`}${lit && towerPaint ? `
 ${towerGrade('trimHeight',towerPaint,true)}
 totalEmissiveRadiance = mix(towerPaintStart,totalEmissiveRadiance,towerStoneGrade);
-${stageViolet('trimHeight',bounds(towerBox,2))}` : ''}
+${stageFlood('trimHeight',bounds(towerBox,2))}` : ''}
 // balmoral-crown-begin
-float crown = (${within})*smoothstep(${(base+49.2).toFixed(3)},${(base+(lit ? 50.45 : 51.0)).toFixed(3)},vStationLampWorld.y);
-${lit ? `totalEmissiveRadiance = mix(totalEmissiveRadiance,${violet},uStationLampLevel*crown);`
+float crown = (${within})*smoothstep(${(base+(lit ? BALMORAL_LEVELS.tower.stage : 49.2)).toFixed(3)},${(base+(lit ? BALMORAL_LEVELS.tower.stage+1.25 : 51.0)).toFixed(3)},vStationLampWorld.y);
+${lit ? `float crownHeight = vStationLampWorld.y-${base.toFixed(3)};
+totalEmissiveRadiance = mix(totalEmissiveRadiance,${crownFlood},uStationLampLevel*crown);`
   : 'totalEmissiveRadiance += uStationLampLevel*vec3(0.62,0.07,0.38)*crown;'}
 // balmoral-crown-end
 // north-bridge-wash-begin

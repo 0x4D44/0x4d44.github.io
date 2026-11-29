@@ -78,16 +78,18 @@ test('Balmoral facade has warm uplight bands with dark storeys between them, gat
  const r=glowing();try {const s=shader(named<THREE.Mesh>(r.built.group,'waverley-balmoral-facade').material as THREE.Material,'lambert');
   const b=block(s.fragmentShader,'balmoral-bands'),base=r.built.group.getObjectByName('waverley-frontage')!.userData.frontage.P;
   const sample=(h:number,level=1)=>{const e={vars:{uStationLampLevel:level,vStationLampWorld:[50,base+h,-120],diffuseColor:[1,1,1,1],totalEmissiveRadiance:[0,0,0]}};new Glsl('').run(b,e);return e.vars.totalEmissiveRadiance as number[];};
-  assert.ok(sample(8.8)[0]!>sample(7)[0]!*2);assert.ok(sample(24.9)[0]!>sample(21)[0]!*2);assert.ok(sample(8.8)[0]!>sample(8.8)[2]!*2);assert.deepEqual(sample(8.8,0),[0,0,0]);
+  // Re-pinned (Arthur 2026-11-28 23:12/23:15 ruling: graded floodlight replaces the uniform orange banding): the balcony beam stays; the cornice band is gone from the night variant.
+  assert.ok(sample(8.8)[0]!>sample(7)[0]!*2);assert.ok(sample(24.9)[0]!<1e-4);assert.ok(sample(8.8)[0]!>sample(8.8)[2]!*2);assert.deepEqual(sample(8.8,0),[0,0,0]);
  }finally{r.dispose();}
 });
 
-test('Balmoral clock crown glows violet while the adjacent bridge remains unlit',()=>{
+// Re-pinned (Arthur 2026-11-28 23:12/23:15 ruling: graded floodlight replaces the violet wash): the calibrated linear crown value, same tolerance.
+test('Balmoral clock crown takes a warm floodlight while the adjacent bridge remains unlit',()=>{
  const r=glowing();try {const s=shader(named<THREE.Mesh>(r.built.group,'waverley-frontage-structure').material as THREE.Material,'lambert'),base=r.built.group.getObjectByName('waverley-frontage')!.userData.frontage.P;
-  const b=block(s.fragmentShader,'balmoral-crown');const run=(p:number[],level=1)=>{const e={vars:{vStationLampWorld:p,uStationLampLevel:level,totalEmissiveRadiance:[0,0,0]}};new Glsl('').run(b,e);return e.vars.totalEmissiveRadiance as number[];};
+  const b=block(s.fragmentShader,'balmoral-crown');const run=(p:number[],level=1)=>{const e={vars:{vStationLampWorld:p,diffuseColor:[.1,.1,.1,1],uStationLampLevel:level,totalEmissiveRadiance:[0,0,0]}};new Glsl('').run(b,e);return e.vars.totalEmissiveRadiance as number[];};
   const cap=run([55,base+54,-126]);
-  // The calibrated crown and clock-stage wash share this linear blue-violet.
-  assert.ok(Math.abs(cap[0]!-.082)<.005&&Math.abs(cap[2]!-.455)<.005&&cap[1]!<cap[0]!*.3);
+  // The calibrated crown floodlight, warm, at 54 m on lead-dark stone.
+  assert.ok(Math.abs(cap[0]!-.120)<.005&&Math.abs(cap[2]!-.033)<.005&&cap[2]!<cap[0]!*.3);
   assert.deepEqual(run([130,15,30]),[0,0,0]);assert.deepEqual(run([55,base+54,-126],0),[0,0,0]);
  }finally{r.dispose();}
 });

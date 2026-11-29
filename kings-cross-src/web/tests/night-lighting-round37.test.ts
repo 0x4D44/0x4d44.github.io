@@ -117,36 +117,43 @@ test('Balmoral cornice, gables up to the pediment tops, dormers and turret drums
   glow.setLevel(1);
   const sample = atticTrim(trim(shader(materials[1]!).fragmentShader));
   assert.deepEqual(sample, {
-    // Waverley wave 3 re-pin: the warmer, pinker Balmoral stone and cornice albedo (BALMORAL_COLOURS) lift these by 1-4 levels
-    cornice: [248,196,116], pavilion: [[240,190,106],[221,171,95],[217,165,89],[216,164,88],[198,141,70],[173,116,55]],
-    centre: [221,171,95], centreEdge: [221,171,95], dormer: [221,171,95], dormerPediment: [238,204,145],
-    dormerPitch: [216,162,84], pane: [222,171,90], eastDrum: [222,173,97], westDrum: [203,147,74],
+    // Waverley wave 3 re-pin: the warmer, pinker Balmoral stone and cornice albedo (BALMORAL_COLOURS) lift these by 1-4 levels.
+    // Waverley wave 4 re-pin (F6, R-wv2-b at noon, the lead's 2026-11-29 pass-2 ruling): the buff-honey stone and lighter dressings
+    // move these by 0-8 levels, mostly in blue.
+    cornice: [249,203,122], pavilion: [[240,190,103],[221,171,92],[217,164,86],[216,163,85],[197,140,67],[173,114,51]],
+    centre: [221,171,92], centreEdge: [221,171,92], dormer: [221,170,92], dormerPediment: [238,204,145],
+    dormerPitch: [216,162,84], pane: [222,170,90], eastDrum: [222,172,94], westDrum: [202,146,71],
   });
 });
 
-test('Balmoral top facade has main’s night gradient across the pavilion and central bay', () => {
+// Re-pinned (Arthur 2026-11-28 23:12/23:15 ruling: graded floodlight replaces the uniform orange banding): no top-storey band; the top storeys fall off upward from the street pools, the pool's bay phase setting the level.
+test('Balmoral top facade has the graded night falloff and cornice spill across the pavilion and central bay', () => {
   glow.setLevel(1);
   const sample = atticWall(stone(shader(materials[0]!).fragmentShader));
   assert.deepEqual(sample.map(row => row.map(round)), [
-    [[33,27,23],[191,144,104],[228,187,138],[230,190,140],[212,173,128]],
-    [[33,27,23],[191,145,104],[228,187,138],[230,190,140],[212,173,128]],
-    [[33,27,23],[190,144,104],[228,187,138],[230,190,140],[212,173,128]],
+    // and (the lead's 2026-11-29 pass-2 ruling: the lit cornice spills smoothly down the top storey): it brightens smoothly toward the cornice
+    [[62,46,35],[85,63,46],[96,71,51],[114,85,60],[158,122,86]],
+    [[62,46,35],[86,63,46],[96,71,51],[114,85,60],[159,122,86]],
+    [[62,46,35],[85,62,46],[95,70,51],[113,85,60],[158,122,86]],
   ]);
 });
 
-test('Balmoral balcony lighting is sharp at both storey edges', () => {
+// Re-pinned (Arthur 2026-11-28 23:12/23:15 ruling: graded floodlight replaces the uniform orange banding): the slab's lower edge stays sharp; above it the storey falls off upward instead of ending in a second
+// sharp edge, so the readings fall monotonically and the mid wall is a little brighter.
+test('Balmoral balcony lighting is sharp at the slab and falls off up the storey', () => {
   glow.setLevel(1);
   const sample = stone(shader(materials[0]!).fragmentShader);
   const heights = [8.10, 8.48, 10.5, 11.96, 12.25, 14.2, 17.8, 21.3];
   const readings = heights.map(height => sample(height));
   const glass = [9.5, 10.5, 11.5].map(height => round(sample(height, 58, -132, [.025,.032,.042])));
-  assert.deepEqual(glass, [[46,36,31], [14,7,6], [4,3,3]]);
+  assert.deepEqual(glass, [[37,28,23], [16,9,8], [7,5,5]]);
   console.log('balcony and wall by height', heights.map((h, i) => [h, round(readings[i]!), Math.round(luma(readings[i]!))]));
   const [below, bottom, core, top, above, ...midWall] = readings.map(luma);
-  assert.ok(bottom! - below! > 100 && top! - above! > 100);
-  assert.ok(Math.abs(bottom! - core!) < 24 && Math.abs(top! - core!) < 24);
-  assert.ok(midWall.every(value => value < 36));
-  assert.deepEqual(readings.slice(-3).map(round), [[37,28,23], [33,27,23], [32,26,22]]);
+  assert.ok(bottom! - below! > 100);
+  // the last mid-wall sample, 21.3 m, takes the cornice spill (the lead's 2026-11-29 pass-2 ruling: the lit cornice spills smoothly down the top storey)
+  assert.ok(bottom! > core! && core! > top! && top! > above! && above! > midWall[0]! && midWall[0]! > midWall[1]!);
+  assert.ok(midWall.every(value => value < 46));
+  assert.deepEqual(readings.slice(-3).map(round), [[57,41,31], [46,35,28], [52,39,30]]);
   assert.ok(readings[2]![0]! - readings[2]![1]! > 48);
 });
 
@@ -158,7 +165,8 @@ test('Balmoral bands and glazing stay below luma 245 with bright stone and pane 
     roof(77,-132,28.1,'pane'), wall(24.3,84.127,-106.712,[.65,.57,.45]), wall(10.5,58,-132,[.65,.57,.45])];
   console.log('bright surfaces luma', samples.map(sample => Math.round(luma(sample))));
   assert.ok(samples.every(sample => luma(sample) <= 245));
-  assert.ok(luma(samples[4]!) > 200, 'bright balcony stone keeps the stronger storey wash with headroom');
+  // Re-pinned (Arthur 2026-11-28 23:12/23:15 ruling: graded floodlight replaces the uniform orange banding): the first-floor stone at 10.5 m is two metres into the falloff over the balcony slab.
+  assert.ok(luma(samples[4]!) > 150, 'bright balcony stone keeps a strong wash with headroom');
 });
 
 test('Balmoral changes activate only at night and restore the exact day and Perth receipts', () => {

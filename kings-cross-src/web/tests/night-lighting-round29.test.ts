@@ -16,6 +16,8 @@ import { remoteWeatherSnapshot } from './weather-isolation-snapshot.ts';
 
 const luma = ([r, g, b]: readonly number[]) => .2126*r! + .7152*g! + .0722*b!;
 const hue = ([r, g, b]: readonly number[]) => 240 + 60*(r!-g!)/(b!-Math.min(r!,g!));
+// Wave 4: the hue of a red-dominant (warm) colour, for the re-pinned Balmoral floodlight.
+const warmHue = ([r, g, b]: readonly number[]) => 60*(g!-b!)/(r!-b!);
 const display = (rgb: number[]) => toSrgb(acesFilmic(rgb as unknown as V3, 2.3)).map(c => +(255*c).toFixed(1));
 const digest = (s: string) => createHash('sha256').update(s).digest('hex');
 const glsl = new Glsl('');
@@ -119,7 +121,9 @@ test('upper curtain walls recover lit coverage on distinct whole-floor schedules
   assert.ok(mean(brightestFloorMeans) >= .85);
 });
 
-test('Balmoral stage has a lifted blue-violet cornice and stops above the corbel', () => {
+// Re-pinned (Arthur 2026-11-28 23:12/23:15 ruling: graded floodlight replaces the violet wash): the same lifted cornice and hue matches, warm; the field and course samples follow the stage top,
+// lowered 1.6 m to 47.6 m (47.7 -> 46.1, 48.82 -> 47.22), and the lower-stage sample sits above the gallery's shadow.
+test('Balmoral stage has a lifted warm cornice and stops above the corbel', () => {
   const stone = shader(mesh(tower).material).fragmentShader;
   const paint = shader(mesh(structure).material).fragmentShader;
   const grade = block(stone,'balmoral-tower-wash') + block(stone,'balmoral-tower-grade')
@@ -145,18 +149,18 @@ test('Balmoral stage has a lifted blue-violet cornice and stops above the corbel
     glsl.run(source,{vars});
     return display(vars.totalEmissiveRadiance);
   };
-  const vars = {vStationLampWorld:[58.55,base+50.53,-133.86],uStationLampLevel:1,totalEmissiveRadiance:[.025,.020,.016]};
+  const vars = {vStationLampWorld:[58.55,base+50.53,-133.86],diffuseColor:[.1,.1,.1,1],uStationLampLevel:1,totalEmissiveRadiance:[.025,.020,.016]};
   glsl.run(block(paint,'balmoral-crown'),{vars});
   const crown = display(vars.totalEmissiveRadiance);
-  const field = stageAt(47.7), course = stageAt(48.82), corbel = paintAt(40.99), paintCourse = paintAt(48.82);
-  console.log('Balmoral display RGB', {crown,field,course,corbel,paintCourse,lowerStage:stageAt(41.25)});
+  const field = stageAt(46.1), course = stageAt(47.22), corbel = paintAt(40.99), paintCourse = paintAt(47.22);
+  console.log('Balmoral display RGB', {crown,field,course,corbel,paintCourse,lowerStage:stageAt(42.2)});
   assert.ok(luma(course)-luma(field) >= 10);
-  assert.ok(Math.abs(hue(field)-hue(course)) <= 4 && Math.abs(hue(course)-hue(crown)) <= 8);
+  assert.ok(Math.abs(warmHue(field)-warmHue(course)) <= 4 && Math.abs(warmHue(course)-warmHue(crown)) <= 8);
   assert.ok(corbel[0]! >= corbel[2]!+35, 'corbel top remains warm');
-  assert.ok(Math.abs(hue(paintCourse)-hue(crown)) <= 8);
-  assert.ok(hue(stageAt(41.25)) >= 260 && hue(stageAt(41.25)) <= 277);
+  assert.ok(Math.abs(warmHue(paintCourse)-warmHue(crown)) <= 8);
+  assert.ok(warmHue(stageAt(42.2)) >= 30 && warmHue(stageAt(42.2)) <= 42);
   const dial = shader(mesh('waverley-balmoral-clock-dials').material).fragmentShader;
-  assert.ok(!dial.includes('towerVioletWash'));
+  assert.ok(!dial.includes('towerStageFlood'));
 
 });
 

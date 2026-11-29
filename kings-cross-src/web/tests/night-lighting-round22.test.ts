@@ -77,7 +77,9 @@ test('Balmoral floodlight picks out the built courses without losing the lower w
   const litWallContrast = luma(window) - luma(between);
   console.log('Balmoral facade emission', {ground, lower, between, upper, sill, underCornice, litWallContrast});
   assert.ok(luma(sill) - luma(between) > .023 && luma(sill) > 1.8*luma(between), 'the third-storey sill stands out from the wall');
-  assert.ok(luma(underCornice) > .12 && luma(underCornice) > 4*luma(upper), 'the frieze is bright against the upper storey');
+  // Re-pinned (Arthur 2026-11-28 23:12/23:15 ruling: graded floodlight replaces the uniform orange banding): the floodlight falls off upward, so the frieze is darker than the storey under it, not a lit band.
+  // and (the lead's 2026-11-29 pass-2 ruling: the lit cornice spills smoothly down the top storey instead of a hard dark band).
+  assert.ok(luma(underCornice) > luma(upper) && luma(underCornice) < 2*luma(upper), 'a soft cornice spill, not a lit band at the frieze');
   assert.ok(luma(ground) > .040 && luma(lower) > .062 && luma(between) > .022 && luma(upper) > .014, 'all storeys keep visible fill');
   assert.ok(between[0]/between[1] > 2.8 && litWallContrast > .385 && luma(glass) < .09*luma(between),
     'orange-gold stone sets off occupied rooms and allows empty windows to stay dark');
@@ -87,10 +89,11 @@ test('Balmoral floodlight picks out the built courses without losing the lower w
     && source.indexOf('totalEmissiveRadiance += ( WIN_GAIN') < source.indexOf('vec3 roomEmission'));
 });
 
-test('Balmoral crown takes a violet wash above the clock stage and leaves the bridge alone', () => {
+// Re-pinned (Arthur 2026-11-28 23:12/23:15 ruling: graded floodlight replaces the violet wash): the crown is warm, red over blue; the zero sample moves under the stage top, lowered 1.6 m to 47.6 m.
+test('Balmoral crown takes a warm graded floodlight above the clock stage and leaves the bridge alone', () => {
   const source = shader(named(built.group, structureName).material).fragmentShader;
   function sample(x: number, y: number, z: number): RGB {
-    const env = { vars: { vStationLampWorld: [x, y, z], uStationLampLevel: 1, totalEmissiveRadiance: [0, 0, 0] } };
+    const env = { vars: { vStationLampWorld: [x, y, z], diffuseColor: [.1, .1, .1, 1], uStationLampLevel: 1, totalEmissiveRadiance: [0, 0, 0] } };
     glsl.run(block(source, 'balmoral-crown'), env);
     return env.vars.totalEmissiveRadiance as RGB;
   }
@@ -103,8 +106,8 @@ test('Balmoral crown takes a violet wash above the clock stage and leaves the br
   glsl.run(block(source, 'balmoral-trim'), env);
   const cornice = env.vars.totalEmissiveRadiance as RGB;
   console.log('Balmoral projected cornice face emission', cornice);
-  assert.ok(cap[2] > cap[0] && cap[1] < .035 && luma(cap) > .060361);
-  assert.deepEqual(sample(55, base + 48, -126), [0, 0, 0]);
+  assert.ok(cap[0] > cap[2] && cap[2] < .035 && luma(cap) > .060361);
+  assert.deepEqual(sample(55, base + 47, -126), [0, 0, 0]);
   assert.deepEqual(sample(130, 15, 30), [0, 0, 0]);
   assert.ok(cornice[0] > .38 && cornice[0] > 3*cornice[1]);
 });

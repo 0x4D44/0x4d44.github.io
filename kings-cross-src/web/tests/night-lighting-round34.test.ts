@@ -100,7 +100,8 @@ test('Balmoral room cores mix cream, tungsten and cool white with room variation
   assert.ok(peak <= 245, `peak room luma ${peak.toFixed(1)}`);
 });
 
-test('Balmoral stone is dark between one warm storey band and the cornice', () => {
+// Re-pinned (Arthur 2026-11-28 23:12/23:15 ruling: graded floodlight replaces the uniform orange banding): lit at the street and the balcony slab, then falling off upward with no band at the cornice.
+test('Balmoral stone falls off upward from the street pools and the balcony, with no cornice band', () => {
   glow.setLevel(1);
   const source = facadeShader().fragmentShader;
   const base = scene.group.getObjectByName('waverley-frontage')!.userData.frontage.P as number;
@@ -128,9 +129,10 @@ test('Balmoral stone is dark between one warm storey band and the cornice', () =
   const paints = heights.map(stone);
   const brightness = paints.map(luma);
   console.log('Balmoral stone display luma by height', brightness);
-  assert.ok([0,1,4,5,6].every(i => brightness[i]! < 36));
-  assert.ok(brightness[2]! > 145 && brightness[3]! > 92 && brightness[7]! > 150);
-  assert.ok([2,3,7].every(i => paints[i]![0]!-paints[i]![1]! > 18));
+  // and (the lead's 2026-11-29 pass-2 ruling: the lit cornice spills smoothly down the top storey instead of a hard dark band): down from the balcony to the mid wall, then a smooth rise to the cornice, under the first floor's level.
+  assert.ok(brightness[0]! > 60 && brightness[4]! > brightness[5]! && brightness[5]! < brightness[6]! && brightness[6]! < brightness[7]!);
+  assert.ok(brightness[2]! > 145 && brightness[3]! > 92 && brightness[7]! > 60 && brightness[7]! < brightness[3]!);
+  assert.ok([0,2,3].every(i => paints[i]![0]!-paints[i]![1]! > 18));
 });
 
 test('Balmoral moves one lit room into the top storey of the 20-pane patch', () => {
@@ -161,7 +163,8 @@ test('the changed night program reaches only Balmoral glazing and facade stone a
   const source = facadeShader().fragmentShader;
   const roomCode = block(source, 'balmoral-amber-rooms');
   const stoneCode = block(source, 'balmoral-stone-grade');
-  assert.equal(sha(source.replace(roomCode, '').replace(stoneCode, '')), 'aa553a124a3a0013fbf94f278c5bbd8e0f08a026e70887cad7f74986b2324ffc');
+  // Re-pinned (Arthur 2026-11-28 23:12/23:15 ruling: graded floodlight replaces the uniform orange banding): the night variant's bands drop the cornice beam and the uplight its frieze beam.
+  assert.equal(sha(source.replace(roomCode, '').replace(stoneCode, '')), 'ec62066fe88bd567487feec5ff3cc1efc5cebc456c1c3fa35b9768cb10929618');
   const sample = rooms(source);
   assert.deepEqual(sample(54, 21.3, .78), [0,0,0]);
   assert.deepEqual(sample(54, 23.0), [0,0,0]);

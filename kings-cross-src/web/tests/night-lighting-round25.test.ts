@@ -82,23 +82,26 @@ test('Balmoral stone falls into warm shadow between the balcony and top cornice 
   const texture = grade(15.6, [.33, .24, .16]), upper = grade(21.2, albedo), top = grade(24.3, albedo);
   const room = grade(15.6, [.022, .025, .031], [.36, .31, .24]);
   console.log('Balmoral estimated display luma', [ground, first, body, texture, upper, top, room].map(luma), 'body RGB', body);
+  // Re-pinned (Arthur 2026-11-28 23:12/23:15 ruling: graded floodlight replaces the uniform orange banding): no top-storey band; the top storey is darker than the one under it.
+  // Restored to the original (the lead's 2026-11-29 pass-2 ruling: the lit cornice spills smoothly down the top storey instead of a hard dark band): the top storey again sits over the one under it.
   assert.ok(luma(body) < .63*luma(first) && luma(upper) < .60*luma(top));
   assert.ok(luma(body) > luma(texture)+5 && body[0]! > body[1]! && body[1]! > body[2]!);
   assert.ok(luma(room) > luma(body)+90);
 });
 
-test('the Balmoral crown adds its own violet above the clock stage', () => {
+// Re-pinned (Arthur 2026-11-28 23:12/23:15 ruling: graded floodlight replaces the violet wash).
+test('the Balmoral crown adds its own warm floodlight above the clock stage', () => {
   const source = shader(mesh(built.group, structure).material).fragmentShader;
   const base = built.group.getObjectByName('waverley-frontage')!.userData.frontage.P as number;
   function cap(height: number) {
-    const vars = { vStationLampWorld: [55, base+height, -126], totalEmissiveRadiance: [0, 0, 0], uStationLampLevel: 1 };
+    const vars = { vStationLampWorld: [55, base+height, -126], diffuseColor: [.1, .1, .1, 1], totalEmissiveRadiance: [0, 0, 0], uStationLampLevel: 1 };
     glsl.run(block(source, 'balmoral-crown'), { vars });
     return vars.totalEmissiveRadiance;
   }
   const rgb = cap(54);
   console.log('Balmoral crown linear RGB', rgb);
-  assert.ok(rgb[2]! > 1.55*rgb[0]! && luma(rgb) > .060361);
-  assert.deepEqual(cap(48), [0, 0, 0]);
+  assert.ok(rgb[0]! > 1.55*rgb[2]! && luma(rgb) > .060361);
+  assert.deepEqual(cap(47), [0, 0, 0]);
 });
 
 test('Castle masonry reads above Calton’s skyline while dense fog still extinguishes the wash', () => {

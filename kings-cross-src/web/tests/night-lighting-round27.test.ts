@@ -76,11 +76,12 @@ function towerStone() {
   return stone;
 }
 
-test('the Balmoral clock stage is violet above a dark shaft and leaves the white dial alone', () => {
+// Re-pinned (Arthur 2026-11-28 23:12/23:15 ruling: graded floodlight replaces the violet wash): warm, red over blue by the same margins the violet had blue over red.
+test('the Balmoral clock stage is floodlit warm above a dark shaft and leaves the white dial alone', () => {
   const stone = towerStone();
   const stage = stone(45), band = stone(41), shaft = stone(36);
   console.log('Balmoral tower display RGB', { shaft, stage, band });
-  assert.ok(stage[2]! > stage[0]! + 45 && stage[0]! > stage[1]! + 12);
+  assert.ok(stage[0]! > stage[2]! + 45 && stage[1]! > stage[2]! + 12);
   assert.ok(luma(stage) < .75*luma(band) && luma(shaft) < .73*luma(stone(32.4)));
   const dialShader = shader(mesh(built.group, dial).material).fragmentShader;
   assert.equal(mesh(built.group, dial).material.defines?.FLOOD_COLOUR, 'vec3( 1.0, 0.94, 0.8 )');
@@ -98,17 +99,18 @@ test('the Balmoral shaft and clock-stage base have sharp luma steps at the built
   assert.ok(shaft > 45 && stage > 40);
 });
 
-test('the Balmoral crown moves toward the blue-violet of the photographed crown', () => {
+// Re-pinned (Arthur 2026-11-28 23:12/23:15 ruling: graded floodlight replaces the violet wash); the unlit sample moves under the stage top, lowered 1.6 m to 47.6 m.
+test('the Balmoral crown takes a warm floodlight, red over green over blue', () => {
   const source = shader(mesh(built.group, structure).material).fragmentShader;
   const cap = (height: number) => {
-    const vars = { vStationLampWorld: [55, base+height, -126], totalEmissiveRadiance: [.012, .012, .014], uStationLampLevel: 1 };
+    const vars = { vStationLampWorld: [55, base+height, -126], diffuseColor: [.1, .1, .1, 1], totalEmissiveRadiance: [.012, .012, .014], uStationLampLevel: 1 };
     glsl.run(block(source, 'balmoral-crown'), { vars });
     return display(vars.totalEmissiveRadiance);
   };
   const rgb = cap(54);
   console.log('Balmoral crown display RGB', rgb);
-  assert.ok(rgb[2]! > rgb[0]! + 60 && rgb[0]! > rgb[1]! + 55 && rgb[1]! < 86);
-  assert.deepEqual(cap(48), display([.012, .012, .014]));
+  assert.ok(rgb[0]! > rgb[2]! + 60 && rgb[1]! > rgb[2]! + 40 && rgb[2]! < 86);
+  assert.deepEqual(cap(47), display([.012, .012, .014]));
 });
 
 test('North Bridge clear-night glazing carries warm glints above the pendants and dark bars', () => {
@@ -296,6 +298,7 @@ test('round 27 night programs keep the main day-clear fingerprints, material ide
     for (const state of ['clear', 'rain', 'fog', 'snow'] as const) {
       assert.equal(hash(JSON.stringify(remoteWeatherSnapshot('pt', state, true))), expectedWeather[`pt/${state}`]);
     }
-    assert.ok(changed.includes('towerVioletWash') && !shader(originals[0]!).fragmentShader.includes('towerVioletWash'));
+    // Re-pinned (Arthur 2026-11-28 23:12/23:15 ruling: graded floodlight replaces the violet wash): the night-only stage term is now towerStageFlood.
+    assert.ok(changed.includes('towerStageFlood') && !shader(originals[0]!).fragmentShader.includes('towerStageFlood'));
   } finally { atmosphere.dispose(); central.dispose(); local.dispose(); }
 });
