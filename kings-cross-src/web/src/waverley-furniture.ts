@@ -419,14 +419,17 @@ export const WAVERLEY_GLOBE_DAY=[.42,.41,.37] as const;
 /** Wave 4 (fit-out p1 score: flat white silhouettes at night, the clipped core grown): each bowl graded by vertex colour, a dark warm rim,
  *  a warm mid ring, the opal white only at its foot; the glow (night and day) scales with that colour over the opal's, so the rim reads
  *  dark against the bright foot. ASSUMED shades. */
-export const WAVERLEY_BOWL_GRADE={rim:0x6e5232,mid:0xc9a46e} as const;
+export const WAVERLEY_BOWL_GRADE={rim:0x6e5232,mid:0xc9a46e,
+ /** the night glow's share at the foot: 0.55 brought wv-platform-5-west's clipped core (970-1100, 105-200, luma >= 250) from 598 px under
+  *  main's 436. MEASURED in the fit-out 6/7 captures. */
+ night:.55} as const;
 export function globeMaterial():THREE.MeshLambertMaterial{
  const m=new THREE.MeshLambertMaterial({vertexColors:true});const [r,g,b]=WAVERLEY_GLOBE_GLOW,opal=rgb(WAVERLEY_FURNITURE_PAINT.globe);
  m.onBeforeCompile=shader=>{
   shader.uniforms.uGlobeNight=windowNight;
   shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nuniform float uGlobeNight;')
    .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>\nvec3 bowlGrade = vColor.rgb / vec3(${opal.map(v=>v.toFixed(4)).join(', ')});
-totalEmissiveRadiance += uGlobeNight * bowlGrade * vec3(${r.toFixed(3)}, ${g.toFixed(3)}, ${b.toFixed(3)});
+totalEmissiveRadiance += uGlobeNight * ${WAVERLEY_BOWL_GRADE.night.toFixed(2)} * bowlGrade * vec3(${r.toFixed(3)}, ${g.toFixed(3)}, ${b.toFixed(3)});
 // wave 4: opal glass by day, lit through by the skylight (the first capture's bowls, their undersides away from the sky, read brown)
 totalEmissiveRadiance += (1.0 - uGlobeNight) * bowlGrade * vec3(${WAVERLEY_GLOBE_DAY.map(v=>v.toFixed(3)).join(', ')});`);
  };
