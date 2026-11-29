@@ -59,8 +59,10 @@ export const WAVERLEY_HALL={
   *  compartment, at the corners and the quarter points (ASSUMED spacing); six sides round. 0.3 m, so the globes under the near beam stay
   *  out of the hall camera's frame (at 0.45 m they grazed its top edge, pass 2 test). */
  pendantDrop:2.4,globeRadius:.2,lampDrop:.3,
- /** Wave 10: each globe's brass gallery, from 0.12 m round the bell's rim out to 0.26 m, with a 0.05 m lip (ASSUMED, R-wv1-c / c2). */
- gallery:[.12,.26,.05] as const,
+ /** Wave 10: each globe's brass gallery, a cup tapering from 0.08 m under the rod to 0.175 m at its mouth, with a 0.02 m lip; hall p3
+  *  (w10 hall p2 score: p2's 0.26 m dish read as a Saturn ring, a hoop wider than the globe partway down it): no wider than the globe,
+  *  seated on its crown (ASSUMED, R-wv1-c / c2). */
+ gallery:[.08,.175,.02] as const,
  /** The coffered ring round the dome's rim (R-wv1-c): the ceiling between the bay's square and the drum stepped up 0.25 m in a ring
   *  0.6 m wide (ASSUMED). Wave 7 pass 2 (w7 hall p1 score: its 32 radial ribs read as gear teeth round the well): a flat moulded surround
   *  instead, two flat moulding rings 0.08 m wide on the coffer, and the ring and drum drawn in `ringSegments` so their rims read round
@@ -217,9 +219,10 @@ export function bookingHallBatches(base:number,roof:number):BookingHallBatches{
    for(let j=0;j+1<ring.length;j++){const [r0,y0]=ring[j]!,[r1,y1]=ring[j+1]!,m=(a0+a1)/2,slope=(r1-r0)/Math.max(1e-6,y0-y1);
     face(interior,[cp(r0,y0,a0),cp(r0,y0,a1),cp(r1,y1,a1),cp(r1,y1,a0)],D(Math.cos(m),Math.sin(m),slope),C.iron);}}
   // Wave 10 (station baseline 9ae434f3, S5 item 3: "the globes need a cap or gallery on the drop rod"; from the floor the bell hides behind
-  // the globe's crown): a brass gallery, a shallow dish from the bell's rim flaring out past the globe to a short lip, so its underside and
-  // lip ring the globe's top from below. ASSUMED sizes (WAVERLEY_HALL.gallery).
-  {const [rt,rb,lip]=H.gallery,yt=yc+g*.75,yb=yc+g*.3,G=10;
+  // the globe's crown): a brass gallery, a short tapered cup from just over the crown under the rod down to its mouth at 0.55 of the
+  // globe's radius above its centre, just outside the glass there (0.167 m) and inside the globe's 0.2 m, so it sits on the globe's top
+  // and shows as a cap, not a ring round it. ASSUMED sizes (WAVERLEY_HALL.gallery).
+  {const [rt,rb,lip]=H.gallery,yt=yc+g+.02,yb=yc+g*.55,G=10;
    for(let k=0;k<G;k++){const a0=k/G*Math.PI*2,a1=(k+1)/G*Math.PI*2,m=(a0+a1)/2,cp=(r:number,y:number,a:number):V3=>P(cs+r*Math.cos(a),ct+r*Math.sin(a),y),sl=(rb-rt)/(yt-yb);
     face(interior,[cp(rt,yt,a0),cp(rt,yt,a1),cp(rb,yb,a1),cp(rb,yb,a0)],D(Math.cos(m),Math.sin(m),sl),C.brass);
     face(interior,[cp(rt,yt-.005,a0),cp(rt,yt-.005,a1),cp(rb,yb-.005,a1),cp(rb,yb-.005,a0)],D(-Math.cos(m)*sl,-Math.sin(m)*sl,-1),C.brass);

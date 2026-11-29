@@ -21,12 +21,17 @@ test('W10 S5: each putto stands most of the frieze tall, curls round its head, w
  assert.ok(parts.filter(p=>p.kind==='fruit').length>=8,'three clusters of fruit and the grapes');
 });
 
-test('W10 S5: a brass gallery round every globe\'s crown, wider than the globe, so it shows from the floor',()=>{
+// Hall p3 (w10 hall p2 score: the p2 dish, wider than the globe, read as a Saturn ring): a cup seated on the crown, no wider than the globe.
+test('W10 S5: a brass gallery cup on every globe\'s crown under its rod, no wider than the globe',()=>{
  const H=WAVERLEY_HALL,brass=verts(WAVERLEY_HALL_PAINT.brass),yc=H.height-H.beamDepth-.04-H.lampDrop-H.globeRadius;
  for(const [x,z]of bookingHallLamps()){
   const mine=brass.filter(p=>Math.hypot(p[0]!-x,p[2]!-z)<.4),r=Math.max(...mine.map(p=>Math.hypot(p[0]!-x,p[2]!-z)));
-  assert.ok(mine.length>=40,`gallery at ${x.toFixed(1)},${z.toFixed(1)}`);assert.ok(r>H.globeRadius+.04,`gallery out to ${r.toFixed(2)} m`);
-  assert.ok(mine.every(p=>p[1]!>yc&&p[1]!<yc+H.globeRadius),'over the globe\'s equator, under its crown');}
+  assert.ok(mine.length>=40,`gallery at ${x.toFixed(1)},${z.toFixed(1)}`);assert.ok(r<=H.globeRadius,`gallery out to ${r.toFixed(2)} m, inside the globe's ${H.globeRadius}`);
+  assert.ok(mine.every(p=>p[1]!>yc+H.globeRadius*.4),'on the globe\'s top half');assert.ok(Math.max(...mine.map(p=>p[1]!))>yc+H.globeRadius,'up over its crown, to the rod');
+  // Its mouth sits outside the glass at that height, so it shows, and it narrows upwards (a cup, not a dish).
+  const low=Math.min(...mine.map(p=>p[1]!)),rl=Math.max(...mine.filter(p=>p[1]!<low+.03).map(p=>Math.hypot(p[0]!-x,p[2]!-z))),dy=low+H.gallery[2]-yc;
+  assert.ok(rl>=Math.sqrt(H.globeRadius**2-dy*dy),`mouth ${rl.toFixed(3)} m outside the glass`);
+  const top=Math.max(...mine.map(p=>p[1]!)),rt=Math.max(...mine.filter(p=>p[1]!>top-.01).map(p=>Math.hypot(p[0]!-x,p[2]!-z)));assert.ok(rt<rl-.05,'tapered');}
  assert.ok(rgb(WAVERLEY_HALL_PAINT.brass)[0]!<.75,'not lit as a globe at night');
 });
 
