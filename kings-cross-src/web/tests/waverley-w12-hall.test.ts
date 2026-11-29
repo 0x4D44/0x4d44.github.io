@@ -47,20 +47,15 @@ test('W12 S5: the dome\'s 16 ribs are dark against the lace and 0.08 m wide (R-w
  assert.ok(WAVERLEY_HALL.domeRib>=.075&&WAVERLEY_HALL.domeRib<=.1,`ribs ${WAVERLEY_HALL.domeRib} m wide`);
 });
 
-test('W12 S5: the cornice rosettes are separate carved oak flowers, petals lit above and shaded below, spaced apart (R-wv1-c2)',()=>{
+test('W12 S5: the cornice rosettes are small and carved in the wood, not gilt discs (R-wv1-c2)',()=>{
  const H=WAVERLEY_HALL,[cx,cz]=bookingHallFrame().centre,band=(p:number[])=>p[1]!>H.height&&p[1]!<H.height+H.drumCornice&&Math.abs(Math.hypot(p[0]!-cx,p[2]!-cz)-(H.drumRadius-.127))<.01;
  assert.equal(verts(WAVERLEY_HALL_PAINT.gilt).filter(band).length,0,'no gilt in the rosette band');
- const n=H.drumPanels*H.rosettesPerPanel,at=(p:number[])=>Math.hypot(p[0]!-cx,p[2]!-cz);
- const lit=verts(WAVERLEY_HALL_PAINT.frame).filter(p=>band(p)&&Math.abs(at(p)-(H.drumRadius-.127))<1e-6),shade=verts(WAVERLEY_HALL_PAINT.pilaster).filter(p=>band(p)&&Math.abs(at(p)-(H.drumRadius-.127))<1e-6);
- assert.equal(lit.length+shade.length,n*12*3,'six petals of two halves on each');assert.ok(lit.length>=n*5*3&&shade.length>=n*5*3,`${lit.length} lit, ${shade.length} shaded`);
- // Lit halves sit higher than shaded ones on average: lit from above.
- const my=(ps:number[][])=>ps.reduce((a,p)=>a+p[1]!,0)/ps.length;assert.ok(my(lit)>my(shade),'lit above, shaded below');
- const ys=[...lit,...shade].map(p=>p[1]!);assert.ok(Math.max(...ys)-Math.min(...ys)<=.105,'0.1 m across');
- // Spacing: centre to centre at least 2.5 rosette diameters (pass 2: 0.27 m apart, 2.25).
- assert.ok(Math.PI*2*(H.drumRadius-.127)/n>=2.5*2*H.rosette,`${(Math.PI*2*(H.drumRadius-.127)/n).toFixed(2)} m apart`);
- // Their shadow: a dark copy of the petals, dropped under them, behind.
- const sh=verts(WAVERLEY_HALL_PAINT.flute).filter(p=>band(p)&&Math.abs(at(p)-(H.drumRadius-.124))<1e-6);
- assert.equal(sh.length,n*6*4,'a shadow under each petal');
+ const n=Math.round(Math.PI*2*H.drumRadius/.27),wood=verts(WAVERLEY_HALL_PAINT.capital).filter(band),ys=wood.map(p=>p[1]!);
+ assert.equal(wood.length,n*12,'a twelve-sided oak flower for each rosette');
+ assert.ok(Math.max(...ys)-Math.min(...ys)<=.125&&Math.max(...ys)-Math.min(...ys)>=.1,`rosettes ${(Math.max(...ys)-Math.min(...ys)).toFixed(3)} m tall`);
+ // Its shadow: a dark copy, the same size, dropped under it, behind the flower.
+ const shadow=verts(WAVERLEY_HALL_PAINT.flute).filter(p=>band(p)&&Math.abs(Math.hypot(p[0]!-cx,p[2]!-cz)-(H.drumRadius-.124))<1e-6);
+ assert.equal(shadow.length,n*12,'a shadow under each');assert.ok(Math.min(...shadow.map(p=>p[1]!))<Math.min(...ys)-.01,'dropped');
 });
 
 test('W12 S5 night: the ceiling ornament loses 30% of its night light, in the night program only; its band holds only the ornament',()=>{

@@ -45,10 +45,9 @@ export const WAVERLEY_HALL={
  *  dark radial ribs from the lantern to the drum"): the ribs 0.08 m wide (about 5 px at the hall camera; c's ribs are about 1% of the
  *  dome's width, MEASURED in memory) and painted dark (WAVERLEY_HALL_GLASS.rib). ASSUMED width. */
  domeRib:.08,eyeRing:.1,
- /** Wave 12: the radius of each carved rosette on the drum's lower cornice (0.12 m across; c2's are small against the dentils). Pass 3
-  *  (w12 hall p1 cmp score: "ringed discs about one diameter apart"): six separate petals 0.1 m across, five to a drum panel (0.31 m
-  *  apart, was 0.27). ASSUMED. */
- rosette:.05,rosettesPerPanel:5,
+ /** Wave 12: the radius of each carved rosette on the drum's lower cornice (0.12 m across; c2's are small against the dentils). ASSUMED.
+  *  (Pass 3's six-petal 0.1 m flowers vanished into the dark rail at native size, w12 hall p3 cmp score, so p2's rosette is restored.) */
+ rosette:.06,
  /** The frieze's relief shading (wave 7): the darker gilt copy under each figure part, dropped this far left and down, in the panel's
   *  units (`f` across, `o` up wave 5's frieze): about 2.5 cm and 4 cm, a pixel or two at the hall camera (ASSUMED). */
  relief:[.016,.028] as const,
@@ -439,21 +438,8 @@ export function bookingHallBatches(base:number,roof:number):BookingHallBatches{
  // Wave 12 (station baseline 90b121cd, S5 item 3: "the rosettes on the frieze base rail are large, bright gold discs. c2 shows small
  // rosettes in relief on the wood"): each rosette 0.12 m across (was 0.18) and carved in the wood, not gilt: a flower in the capitals'
  // warm oak over its own shadow (a dark copy dropped 1.2 cm, as the frieze's relief), a dark sunk heart and a pale oak boss. ASSUMED.
- // Pass 3 (w12 hall p1 cmp score: the rosettes still read as ringed discs about one diameter apart; c2 shows separate carved flowers with
- // petal shading and more space): six petals, each a lozenge split along its axis, the half facing up in the frame's pale oak (lit) and
- // the half facing down in the pilasters' dark oak (shaded), over a dark copy of the petals dropped 1 cm (their shadow), round a dark
- // sunk heart and a pale boss; the rail shows between the petals. Mirror-symmetric about the upright.
- for(let k=0,n=H.drumPanels*H.rosettesPerPanel;k<n;k++){const th=(k+.5)/n*Math.PI*2,rr=Rd-.127,R=H.rosette;
-  const pt=(x:number,y:number,d:number,dy=0):V3=>Q(rr-d,th+x/rr,Y+.126+dy+y);
-  const disc=(r:number,m:number,d:number,color:Rgb):void=>face(interior,Array.from({length:m},(_,j)=>{const a=j/m*Math.PI*2;return pt(r*Math.sin(a),r*Math.cos(a),d);}),toAxis(th),color);
-  for(let j=0;j<6;j++){const a=j/6*Math.PI*2,u:Pt=[Math.sin(a),Math.cos(a)],v:Pt=[u[1],-u[0]],at=(l:number,w:number):Pt=>[u[0]*l+v[0]*w,u[1]*l+v[1]*w];
-   const [i0,s0,s1,tip]=[at(.25*R,0),at(.6*R,.26*R),at(.6*R,-.26*R),at(R,0)];
-   face(interior,[i0,s0,tip,s1].map(([x,y])=>pt(x,y,-.003,-.01)),toAxis(th),C.flute);
-   // Each half lit as its side faces up (its side point above the axis); of the upright petals, the top one lit and the bottom shaded.
-   const axisY=at(.6*R,0)[1],lit=(sd:Pt):boolean=>Math.abs(sd[1]-axisY)<1e-9?u[1]>0:sd[1]>axisY;
-   const half=(sd:Pt):void=>face(interior,[i0,sd,tip].map(([x,y])=>pt(x,y,0)),toAxis(th),lit(sd)?C.frame:C.pilaster);
-   half(s0);half(s1);}
-  disc(.02,6,.003,C.flute);disc(.009,6,.006,C.frame);}
+ for(let k=0,n=Math.round(Math.PI*2*Rd/.27);k<n;k++){const th=k/n*Math.PI*2,rr=Rd-.127,disc=(r:number,m:number,d:number,color:Rgb,dy=0):void=>{const w=r/rr;face(interior,Array.from({length:m},(_,j)=>{const a=j/m*Math.PI*2;return Q(rr-d,th+w*Math.sin(a),Y+.126+dy+r*Math.cos(a));}),toAxis(th),color);};
+  disc(H.rosette,12,-.003,C.flute,-.012);disc(H.rosette,12,0,C.capital);disc(.028,6,.003,C.flute);disc(.012,6,.006,C.frame);}
  // The dome: glass rings from the drum's cornice to the eye, facing down into the hall. The atlas's first cell is a strip from the rim
  // (v 0) to the eye (v 1), a quarter of it to each ring, so the glass brightens and its tracery thins towards the eye (R-wv1-c).
  const rings=[Rd-.2,3.1,2.3,1.5,H.cupolaRadius],yDome=(r:number)=>bookingHallDomeY(r);
