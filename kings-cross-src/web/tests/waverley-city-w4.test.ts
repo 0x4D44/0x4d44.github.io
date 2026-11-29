@@ -50,7 +50,7 @@ test('W4 C6: a carriageway (Princes Street\'s 7 m) has pale granite kerbs and co
 test('W4 C6: Salisbury Crags are dark bands veiled less than the park\'s grass, and the steep ground darkens toward them',()=>{
  assert.ok(CRAG_AIR.cap<PARK_AIR.cap&&CRAG_AIR.shade<PARK_AIR.shade);
  const mesh=scene.parts.terrain.getObjectByName('waverley-backdrop-ground') as THREE.Mesh,air=mesh.geometry.getAttribute('air'),col=mesh.geometry.getAttribute('color');
- let crag=0,band=0;for(let i=0;i<air.count;i++){if(Math.abs(air.getY(i)-CRAG_AIR.cap)<1e-6){crag++;assert.ok(.2126*col.getX(i)+.7152*col.getY(i)+.0722*col.getZ(i)<.13,'a crag vertex is dark');assert.ok(col.getX(i)>col.getY(i)&&col.getY(i)>col.getZ(i),'red-brown dolerite (pass 2)');}
+ let crag=0,band=0;for(let i=0;i<air.count;i++){if(Math.abs(air.getY(i)-CRAG_AIR.cap)<1e-6){crag++;assert.ok(.2126*col.getX(i)+.7152*col.getY(i)+.0722*col.getZ(i)<.13,'a crag vertex is dark');}
   // a band vertex: in the park's air, darker than any plain grass or gorse tone (0.9 of the darkest, 0.38 green at 0.67)
   else if(Math.abs(air.getY(i)-PARK_AIR.cap)<1e-6&&col.getY(i)<.38*.67*.9&&col.getY(i)>.12)band++;}
  assert.ok(crag>30,`${crag} crag vertices`);assert.ok(band>30,`${band} darkened band vertices`);

@@ -70,7 +70,7 @@ export function airTarget(fog:readonly [number,number,number],shade:number):[num
 }
 export const FAR_SINK=[100,300] as const;
 const GROUND_Y=-.2;
-const COLOURS={grass:[.32,.39,.16],gorse:[.42,.38,.14],crag:[.15,.105,.08],town:[.3,.28,.26],roof:[.22,.23,.25],skirt:[.13,.135,.14],land:[.12,.13,.12],far:[.22,.32,.13],farGold:[.36,.33,.12],farWood:[.1,.16,.08]} as const;
+const COLOURS={grass:[.32,.39,.16],gorse:[.42,.38,.14],crag:[.12,.11,.095],town:[.3,.28,.26],roof:[.22,.23,.25],skirt:[.13,.135,.14],land:[.12,.13,.12],far:[.22,.32,.13],farGold:[.36,.33,.12],farWood:[.1,.16,.08]} as const;
 /** Smooth value noise in [0, 1) on a `cell` m lattice (the hash at each lattice corner, eased between): broad patches, not per-vertex speckle. */
 const noise=(x:number,z:number,cell:number,k:number):number=>{const fx=x/cell,fz=z/cell,ix=Math.floor(fx),iz=Math.floor(fz),tx=fx-ix,tz=fz-iz,sx=tx*tx*(3-2*tx),sz=tz*tz*(3-2*tz);
  const h=(a:number,b:number)=>hash(a*cell,b*cell,k);return (h(ix,iz)*(1-sx)+h(ix+1,iz)*sx)*(1-sz)+(h(ix,iz+1)*(1-sx)+h(ix+1,iz+1)*sx)*sz;};
@@ -112,7 +112,7 @@ export function buildWaverleyBackdrop(ground:Pick<Terrain,'heightAt'|'extent'|'d
   // W4 C6: the Salisbury Crags' west face (x 880-1072, z 624-848) lies outside the rough park outline and was painted roofscape, a pale
   // blue-grey card in wv-north-bridge-west: no town stands on ground steeper than PARK_RELIEF.town degrees, which is the park's
   if(!pip(x,z,HOLYROOD_PARK)&&slope<=PARK_RELIEF.town){const c=r<.55?COLOURS.roof:COLOURS.town,k=.85+hash(x,z,2)*.3;return [c[0]*k,c[1]*k,c[2]*k];}
-  if(slope>38)return COLOURS.crag; // Salisbury Crags, the summit crags and Samson's Ribs (R-wv3-d2: dark rock faces; round 3: a neutral dark grey; W4: darker, veiled less (CRAG_AIR); pass 2: toward the dolerite's red-brown, R-wv3-d2, the brown read mauve through the haze)
+  if(slope>38)return COLOURS.crag; // Salisbury Crags, the summit crags and Samson's Ribs (R-wv3-d2: dark rock faces; round 3: a neutral dark grey; W4: darker, veiled less (CRAG_AIR); pass 2 tried red-brown (0.15, 0.105, 0.08): the steep bands that blend toward it went mauve through the haze, so it stays neutral, the brown read mauve through the haze)
   // W4 C6: the crag's foot and the steep ground between the bands darken toward it (PARK_RELIEF), so the crags read as bands, not one card
   const rock=Math.min(1,Math.max(0,(slope-PARK_RELIEF.band[0])/(PARK_RELIEF.band[1]-PARK_RELIEF.band[0])))*PARK_RELIEF.bandDark;
   // R-wv3-d2: the gorse (green-gold in May) clothes the lower slopes and the Crags' foot, the grass the upper hill, in broad patches

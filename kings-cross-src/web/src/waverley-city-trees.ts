@@ -51,13 +51,14 @@ export const trunkRadius=(height:number)=>.12+height*.026;
  *  the Waverley crowns' own program breaks each crown up per fragment, at no geometry cost. A value noise in world space on a
  *  `clump` m lattice (a leaf clump's size) shades the leaves `shade` darker to lighter; the crown's underside (its own unit-sphere
  *  height, -1 to 1) darkens to `under` of the top, the self-shade under a canopy; and toward the silhouette (where the face turns
- *  away from the eye, rim 0 to 1) a fragment whose noise is under rim * `rag` - `ragFrom` is cut away, so the outline is ragged
+ *  away from the eye, rim 0 to 1) a fragment is cut away by a noise (pass 2 below), so the outline is ragged
  *  and the sky shows between clumps at the edge; the clumps also tilt the shading normal by up to `bump`, so the light breaks over
  *  them rather than over the lobes' facets. ASSUMED sizes and tones. */
-export const LEAF_BREAKUP={clump:.6,shade:[.66,1.18],under:.62,rag:1.05,ragFrom:.45,soft:.06,upper:[-.15,.35],bump:.55,fogCap:.55,fogRelax:[1200,2000]} as const;
+export const LEAF_BREAKUP={clump:.6,shade:[.66,1.18],under:.62,rag:.5,rim:.7,cutScale:1.8,soft:.06,upper:[-.15,.35],bump:.55,fogCap:.55,fogRelax:[1200,2000]} as const;
 /** W4 pass 2 (scorer: the cut left thin dark slivers under the crowns and floating fragments, stair-stepped; far crowns at the Crags'
  *  foot hazed to pale puffs): the cut is made only on the crown's upper part (none below `upper[0]` of its unit height, full from
- *  `upper[1]`), less deep (rag 1.05, from .45), and its edge is a `soft`-wide alpha ramp written to coverage (alphaToCoverage under the
+ *  `upper[1]`), only at the outline (rim over `rim`), from a coarser noise (`cutScale` times the clump, so it bites out whole clumps,
+ *  not filaments), at most `rag` of it, and its edge is a `soft`-wide alpha ramp written to coverage (alphaToCoverage under the
  *  page's MSAA), not a hard per-pixel discard; and a crown is veiled at most `fogCap` by the clear air's linear fog (no CITY_HAZE grade),
  *  the cap giving way as weather brings the fog's far plane under `fogRelax` m (mist, rain hide them as before). ASSUMED. */
 export const LEAF_BREAKUP_KEY='waverley-leaf-breakup';
@@ -88,9 +89,10 @@ float leafNoise( vec3 x ) { vec3 i = floor( x ), f = fract( x ); f = f * f * ( 3
    .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
  { float leafN = 0.6 * leafNoise( vLeafW / ${f(B.clump)} ) + 0.4 * leafNoise( vLeafW / ${f(B.clump*.42)} + 7.3 );
   float leafRim = 1.0 - abs( dot( normal, normalize( vViewPosition ) ) );
-  float leafCut = ( leafRim * ${f(B.rag)} - ${f(B.ragFrom)} ) * smoothstep( ${f(B.upper[0])}, ${f(B.upper[1])}, vLeafUp );
-  if ( leafN < leafCut - ${f(B.soft)} ) discard;
-  diffuseColor.a *= smoothstep( leafCut - ${f(B.soft)}, leafCut + ${f(B.soft)}, leafN );
+  float leafC = leafNoise( vLeafW / ${f(B.clump*B.cutScale)} + 2.9 );
+  float leafCut = ${f(B.rag)} * smoothstep( ${f(B.rim)}, 1.0, leafRim ) * smoothstep( ${f(B.upper[0])}, ${f(B.upper[1])}, vLeafUp );
+  if ( leafC < leafCut - ${f(B.soft)} ) discard;
+  diffuseColor.a *= smoothstep( leafCut - ${f(B.soft)}, leafCut + ${f(B.soft)}, leafC );
   normal = normalize( normal + ${f(B.bump)} * ( vec3( leafNoise( vLeafW / ${f(B.clump*.7)} + 1.7 ), leafNoise( vLeafW / ${f(B.clump*.7)} + 4.1 ), leafNoise( vLeafW / ${f(B.clump*.7)} + 9.3 ) ) - 0.5 ) );
   diffuseColor.rgb *= mix( ${f(B.shade[0])}, ${f(B.shade[1])}, leafN ) * mix( ${f(B.under)}, 1.0, smoothstep( -0.9, 0.6, vLeafUp ) ); }`);};
  (m as THREE.Material).alphaToCoverage=true;
