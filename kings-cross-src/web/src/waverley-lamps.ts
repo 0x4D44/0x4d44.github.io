@@ -160,9 +160,12 @@ async function approachSpots(root:THREE.Object3D,surface:LampWetSurface,existing
   }
   // Wave 6 (F4 night: Waverley Bridge read wholly unlit from the Mound): lamp standards on both kerbs of its deck, every 24 m from 6 m in
   // (pitch, kerb offset and the 8 m head ASSUMED, as North Bridge's; R-wv2-b2 shows standards along the parapets).
-  const waverley=root.getObjectByName('waverley-frontage')?.userData.frontage?.waverleyBridge?.frame as {length:number;at:(s:number,t:number)=>Pt}|undefined;
-  if(waverley)for(const s of WAVERLEY_BRIDGE_LAMPS.at(waverley.length))for(const side of WAVERLEY_BRIDGE_LAMPS.sides){
-    const p=waverley.at(s,side),q=waverley.at(s,.5);add(...p,Math.atan2(-(q[1]-p[1]),q[0]-p[0]));
+  // Stood straight on the frontage's own deck rule (the wet surface's height there is not the deck's everywhere: pass 1 put the north-end
+  // lamp's head under the deck), never merged into a nearby street lamp.
+  const wb=root.getObjectByName('waverley-frontage')?.userData.frontage?.waverleyBridge as {frame:{length:number;at:(s:number,t:number)=>Pt};deck:(p:Pt)=>number}|undefined;
+  if(wb)for(const s of WAVERLEY_BRIDGE_LAMPS.at(wb.frame.length))for(const side of WAVERLEY_BRIDGE_LAMPS.sides){
+    const p=wb.frame.at(s,side),q=wb.frame.at(s,.5);
+    out.push({x:p[0],z:p[1],y:wb.deck(p)+.025,yaw:Math.atan2(-(q[1]-p[1]),q[0]-p[0]),height:8,kind:LAMP_KIND.sodium,slope:[0,0]});
   }
   const roads=await import('./data/waverley-roads.json',{with:{type:'json'}});
   for(const road of roads.default.roads){

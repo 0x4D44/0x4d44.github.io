@@ -748,6 +748,8 @@ test('wave 6 (F3, R-wv1-a): weathered grey piers with a projecting dressed cap, 
   assert.ok((n.getX(i)*across[0]+n.getZ(i)*across[1])*side>.9,'the fill faces out of its elevation');
   if(side<0)west++;else east++;}
  assert.ok(west>200&&east>200,`${west} west and ${east} east fill vertices`);
+ // lit as the photo reads it, not in the west face's sky-only shade: every fill vertex takes NORTH_ARCADE.lean of extra sun (bridgeSun)
+ {const sun=g.getAttribute('bridgeSun');for(let i=0;i<nb.archEnd;i++)if(key(i)===fill)assert.ok(Math.abs(sun.getX(i)-NORTH_ARCADE.lean)<1e-6,'the fill takes the extra sun');}
  assert.ok(rgb(NORTH_ARCADE.fill).every((v,k)=>v>=rgb(NORTH_ARCADE.void)[k]*2),'a lit plate over darker voids');
  const [r,gg,b]=rgb(NORTH_ARCADE.fill);assert.ok(gg>=r&&gg>=b-.03,'grey-green, not navy');
 });

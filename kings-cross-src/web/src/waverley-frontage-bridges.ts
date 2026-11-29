@@ -29,18 +29,22 @@ export const BRIDGE_COLOURS={rib:0x7d8b92,spandrel:0x3f4b57,blue:0x4c78ad,cream:
 const C=(h:number):Rgb=>rgb(h);
 /** Wave 6 (F3, R-wv1-a): the piers' masonry, weathered grey (wave 3-5: brown sandstone); a course's tone is picked by a hash, not in strict
  *  alternation, so the shafts read weathered and not striped; the springing course and the cornice a paler dressed grey (tones ASSUMED). */
-export const NORTH_PIER={stone:[0x6b6964,0x625f5a,0x716e68,0x5a5853],dressing:0x8e8b83,core:[0x54524e,0x4d4b47,0x5a5753,0x474542],
+export const NORTH_PIER={stone:[0x6f6d68,0x5c5a55,0x787570,0x53514c],dressing:0x8e8b83,core:[0x54524e,0x4d4b47,0x5a5753,0x474542],
  /** the crown over the parapet: the shaft to `shaft`, a projecting cornice `cornice` deep, a low blocking course `blocking` (ASSUMED, R-wv1-a) */
  shaft:.42,cornice:.24,blocking:.18} as const;
 /** Wave 6 (F3, R-wv1-a): the arcade's voids (the plate one girder in) darker, and a grey-green plate filling each bay over its arch head. */
-export const NORTH_ARCADE={void:0x2b312f,fill:0x7f8c88} as const;
+export const NORTH_ARCADE={void:0x2b312f,fill:0x7f8c88,
+ /** the fill and the deck fascia over it take this extra sun (the bridgeSun lean, as Waverley Bridge's elevations): from
+  *  wv-north-bridge-west the west face sees only sky (pass 1 MEASURED the fill about RGB 39,50,58 and the fascia 7,12,14, against the
+  *  photo's 90,100,108 and 49,56,64). Tuned from captures. */
+ lean:.45,fascia:0x56615d} as const;
 // Wave 3 (R-wv1-a): the parapet coping near-white cream and its posts navy; under the arches the soffits and the four inner girders are
 // shadowed steel, the cream face and maroon edge on the outer ribs only (tones ASSUMED from the photo). Round 2: mid steel, not near-black,
 // so the platforms' view up (noon ~25-40: these faces see only sky light, measured in cap-br6 to cap-br9) and the night wash (diffuse-scaled,
 // waverley-night.ts) still read them; wv1-a's soffit is dark, not black.
 // Wave 6 (F3, R-wv1-a: the piers read as dark weathered grey rusticated masonry, MEASURED about RGB 37,38,38 against the light; the
 // spandrels as grey-green plates, about 90,100,108, over darker voids): the masonry greys and the arcade fill (tones ASSUMED from the photo).
-const NORTH_PAINT={web:C(BRIDGE_COLOURS.cream),flange:C(0x713c37),steel:C(0x46596a),soffit:C(0x747a80),underside:C(0x83878a),arcade:C(BRIDGE_COLOURS.cream),spandrel:C(NORTH_ARCADE.void),fascia:C(0x414a46),
+const NORTH_PAINT={web:C(BRIDGE_COLOURS.cream),flange:C(0x713c37),steel:C(0x46596a),soffit:C(0x747a80),underside:C(0x83878a),arcade:C(BRIDGE_COLOURS.cream),spandrel:C(NORTH_ARCADE.void),fascia:C(NORTH_ARCADE.fascia),
  moulding:C(0xb6bfc0),coping:C(0xeee8d6),rail:C(0x2a3b5a),panel:C(BRIDGE_COLOURS.cream),
  stone:NORTH_PIER.stone.map(C),dressing:C(NORTH_PIER.dressing),
  /** wave 4: the piers' core, seen through the arches (the faces toward the spans, under the deck): sooted, a step darker than the shafts, not lit tan (held mid-dark so the platform views still read stone) */
@@ -222,7 +226,9 @@ function bridgeColumn(b:Batch,x:number,z:number,bottom:number,top:number,ax:V3,a
  * MEASURED about RGB 2-10 under the girder). What stands under the deck (columns, platforms, walls, trains) reads through it, darkened;
  * it is invisible from the east, inside the station. Returns the panels' corners for the tests.
  */
-export const WAVERLEY_BRIDGE_SHADE={inset:.15,opacity:.82,step:3,below:.3} as const;
+export const WAVERLEY_BRIDGE_SHADE={inset:.15,opacity:.82,step:3,below:.3,
+ /** after dark the veil thins by this fraction (waverley-night.ts), so the lamplit platforms under the deck read through it (ASSUMED) */
+ night:.6} as const;
 export function waverleyBridgeShade(b:Batch,ring:readonly Pt[],deck:Deck,ground:(x:number,z:number)=>number){
  const f=bridgeFrame(ring),S=WAVERLEY_BRIDGE_SHADE,out=outwardOf(f,0),panels:{a:Pt;c:Pt;top:[number,number];bottom:[number,number]}[]=[];
  const at=(s:number):Pt=>f.at(s,S.inset/f.width(s)),n=Math.ceil(f.length/S.step);
@@ -346,8 +352,10 @@ function northGirder(b:Batch,f:Frame,deck:Deck,sa:number,sb:number,t:number,oute
   // wave 6 (F3, R-wv1-a): the plate over the head, arch to soffit, in the girder's outer face 4 cm behind the arcade's, facing out
   const face=(angle:number,y?:number):V3=>{const s=start+pitch*(1-Math.cos(angle))/2,[x,z]=f.at(s,t+(t<.5?-1:1)*(halfDepth-.04)/f.width(s));return [x,y??soffit(s)-springDrop+headRise*Math.sin(angle),z];};
   const outward:V3=t<.5?outwardOf(f,0):outwardOf(f,1);
+  const fillFrom=b.count;
   for(let k=0;k<8;k++){const a0=k*Math.PI/8,a1=(k+1)*Math.PI/8,sa0=start+pitch*(1-Math.cos(a0))/2,sa1=start+pitch*(1-Math.cos(a1))/2;
    b.poly([face(a0),face(a1),face(a1,soffit(sa1)),face(a0,soffit(sa0))],undefined,{facing:outward,color:P.fill});}
+  leanOut(b,fillFrom,outward,NORTH_ARCADE.lean);
  }
  return line;
 }
@@ -371,7 +379,7 @@ function northDeckEdges(b:Batch,f:Frame,deck:Deck,parapet:boolean):void{
     rail(a,c,.25,.09,N.parapet-.08,N.parapet,P.coping);// BASE size: a deeper cope hid the view beyond (round 1)
     rail(a,a+.17,.25,.145,.19,N.parapet-.08,P.rail);// posts stop under the coping (no shared top face)
    }else{
-    rail(a,c,-.04,.06,-N.deckDepth,-.12,P.fascia);// wave 4: the deck fascia over the arcade grey-green as the spandrel (R-wv1-a), not navy
+    {const from=b.count;rail(a,c,-.04,.06,-N.deckDepth,-.12,P.fascia);leanOut(b,from,outwardOf(f,side),NORTH_ARCADE.lean);}// wave 6: lit as the fill; wave 4: the deck fascia over the arcade grey-green as the spandrel (R-wv1-a), not navy
     rail(a,c,-.09,.065,-.27,-.17,P.moulding);
     rail(a,c,-.12,.07,-.16,-.06,P.moulding);
     rail(a,a+.14,-.12,.05,-.96,-.29,P.steel);

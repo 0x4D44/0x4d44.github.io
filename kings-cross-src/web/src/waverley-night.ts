@@ -5,7 +5,7 @@ import { surfaceUniforms } from './atmosphere.ts';
 import { rgb, type WallGrid } from './materials.ts';
 import type { NightLayer } from './night.ts';
 import { BALMORAL_COLOURS, BALMORAL_LEVELS } from './waverley-frontage-balmoral.ts';
-import { NORTH_BRIDGE } from './waverley-frontage-bridges.ts';
+import { NORTH_BRIDGE, WAVERLEY_BRIDGE_SHADE } from './waverley-frontage-bridges.ts';
 import { WAVERLEY_STATION_TEXTURES } from './waverley-station-textures.ts';
 import { bookingHallFrame, bookingHallPendants, WAVERLEY_HALL } from './waverley-booking-hall.ts';
 
@@ -802,7 +802,7 @@ if (vNorthBridgeDeck > 0.0 && uStationLampLevel > 0.0) {
 // waverley-bridge-parapet-begin
 // Wave 6 (F4 night): Waverley Bridge's outward parapet and cornice stone (bridgeSun's stone lean, waverley-frontage-bridges.ts) faintly
 // lit warm by its deck lamps' spill, so the deck edge reads against the dark under it (gain ASSUMED).
-if (vBridgeSun > 0.25 && uStationLampLevel > 0.0) totalEmissiveRadiance += uStationLampLevel*vec3(1.0,0.69,0.38)*diffuseColor.rgb*0.16;
+if (vBridgeSun > 0.25 && uStationLampLevel > 0.0) totalEmissiveRadiance += uStationLampLevel*vec3(1.0,0.69,0.38)*diffuseColor.rgb*0.09;
 // waverley-bridge-parapet-end`,false,{
       declaration:'attribute float northBridgeDeck;',
       get varying() {return 'varying float vNorthBridgeDeck;'+(hasNight() ? '\nvarying vec2 vBalmoralTrimUv;' : '');},
@@ -814,6 +814,7 @@ reflectedLight.directDiffuse = mix(reflectedLight.directDiffuse,vec3(dot(reflect
 reflectedLight.indirectDiffuse = mix(reflectedLight.indirectDiffuse,vec3(dot(reflectedLight.indirectDiffuse,vec3(0.2126,0.7152,0.0722))),westDome);
 // balmoral-west-dome-diffuse-end` : '') || undefined, fog:towerBox.isEmpty() ? undefined : towerFog(`(${bounds(towerBox,2)})*smoothstep(39.4,41.0,trimHeight)`)});
   }
+  const bridgeShade = (scene.getObjectByName('waverley-bridge-shade') as THREE.Mesh | undefined)?.material as THREE.MeshBasicMaterial | undefined;
   const roofAir = { value: 0 };
   const airPrograms = new Set<THREE.Material>();
   if (roofLight && sky) {
@@ -850,6 +851,8 @@ vWaverleyRoofAirWorld = (modelMatrix*roofAirPosition).xyz;`);
     setLevel(next) {
       const wasNight = hasNight();
       level.value = Math.max(0,Math.min(1,next));
+      // Wave 6 (F4): the shade under Waverley Bridge thins after dark, so the platform lamps under the deck still show (WAVERLEY_BRIDGE_SHADE.night)
+      if (bridgeShade) bridgeShade.opacity = WAVERLEY_BRIDGE_SHADE.opacity*(1-WAVERLEY_BRIDGE_SHADE.night*level.value);
       // These Waverley-owned materials keep their day programs and sort IDs.
       // Select the alternate program only when this layer is lit.
       if (hasNight() !== wasNight) for (const material of nightPrograms) material.needsUpdate = true;
