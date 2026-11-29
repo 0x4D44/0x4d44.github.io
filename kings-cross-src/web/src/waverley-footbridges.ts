@@ -54,12 +54,14 @@ export const WAVERLEY_FOOTBRIDGE={
  mullion:1.3,eaves:.25,riser:.17,handrail:1,
  /** A train's half-width and the top of its envelope above rail (as waverley-station.test.ts). ASSUMED. */
  envelopeHalf:1.7,envelopeTop:4.8,
- /** Wave 3 (R-wv1-d): the parapet behind the X lattice is an ornate cast-iron balustrade, 1.05 m high from the deck, in 1.3 m bays, set
-  *  0.12 m inboard of the girder line (MEASURED from R-wv1-d against the ~1.6 m girder; bay ASSUMED); a cut-out texture, two triangles a run. */
- balustrade:1.05,bay:1.3,inset:.12,
- /** Globe lamps on the deck along the main bridge's parapets, every 6.5 m (two and a half X panels, MEASURED from R-wv1-d's three lit globes),
-  *  staggered side to side: a 0.16 m globe on a 0.3 m bracket off the girder's inner face, its top held under the roof's gutter girders. */
- deckLampEvery:6.5,globe:.16,
+ /** Wave 3 (R-wv1-d): the parapet behind the X lattice is an ornate cast-iron balustrade, 1.05 m high from the deck, in 1.3 m bays
+  *  (MEASURED from R-wv1-d against the ~1.6 m girder; bay ASSUMED); a cut-out texture, two triangles a run. Wave 4: set 0.45 m inboard of
+  *  the girder line (0.12 before), so the deck lamps stand between it and the lattice, in front of the railing as R-wv1-d shows them. ASSUMED. */
+ balustrade:1.05,bay:1.3,inset:.45,
+ /** Globe lamps on the deck along the main bridge's parapets, every 6.5 m (two and a half X panels, MEASURED from R-wv1-d's three lit globes):
+  *  a 0.16 m globe on a bracket off the girder's inner face, `lampInset` in from the girder line, its top held under the roof's gutter
+  *  girders. Wave 4: on both sides at every station (staggered before, which left the side a platform sees one lamp in 13 m). */
+ deckLampEvery:6.5,globe:.16,lampInset:.27,
 } as const;
 export const WAVERLEY_RAMP={
  /** Carriageway 7 m (ASSUMED in the sources file: not published), ashlar walls 0.6 m thick (ASSUMED), parapet 1.05 m above the deck (ASSUMED). */
@@ -201,19 +203,21 @@ function shaftCase(b:Batch,at:Pt,y0:number,y1:number,deck:number|undefined,away:
   for(const y of [Math.min(dado+2,frieze-.3),...(deck!==undefined&&deck>dado+.5&&deck<frieze-.3?[deck+.06]:[])])bar(0,y,2*h-.1,.1,green);
  }
 }
-/** The balustrade's cast-iron pattern, one 1.3 x 1.05 m bay a tile (u along the run, v up), R-wv1-d's ornate railing: top and bottom rails,
- *  a post at each bay end, a ring with a rosette inside and a saltire from the corners to the ring (ASSUMED motif: the photo shows a dense
- *  pierced panel, too dim to read its pattern). A cut-out: alpha 0 between the bars. Its mips keep each texel's MAX alpha (as the Perth
- *  rings do), so the bars do not fade out under alphaTest as the bridge recedes. Cached. */
-export const WAVERLEY_BALUSTRADE_PATTERN={rail:.08,post:.05,ring:.32,ringBar:.045,rosette:.1,rosetteBar:.035,saltire:.035,px:128} as const;
+/** The balustrade's cast-iron pattern, one 1.3 x 1.05 m bay a tile (u along the run, v up), R-wv1-d's railing. Wave 4 (d3cade4a score:
+ *  "sparse rings inside an X lattice" where R-wv1-d shows a dense run of close bars): a handrail and a bottom rail, a post at each bay end,
+ *  `bars` close vertical bars a bay (about 0.11 m apart) through a second rail low down, and a frieze rail under the handrail with a
+ *  small ring between each pair of bars. ASSUMED sizes against R-wv1-d. A cut-out: alpha 0 between the bars. Its mips keep each texel's
+ *  MAX alpha (as the Perth rings do), so the bars do not fade out under alphaTest as the bridge recedes. Cached. */
+export const WAVERLEY_BALUSTRADE_PATTERN={rail:.08,base:.06,post:.05,bars:12,bar:.028,lowRail:.035,lowAt:.18,frieze:.03,friezeAt:.2,ring:.035,ringBar:.016,px:128} as const;
 let balustradeMap:THREE.DataTexture|undefined;
 export function waverleyBalustradeTexture():THREE.DataTexture{
  if(balustradeMap)return balustradeMap;
  const B=WAVERLEY_BALUSTRADE_PATTERN,n=B.px,data=new Uint8Array(n*n*4),W=F.bay,H=F.balustrade;
  for(let j=0;j<n;j++)for(let i=0;i<n;i++){
-  const x=((i+.5)/n-.5)*W,y=((j+.5)/n-.5)*H,r=Math.hypot(x,y),q=4*(j*n+i);
-  const iron=Math.abs(y)>H/2-B.rail||Math.abs(x)>W/2-B.post||Math.abs(r-B.ring)<B.ringBar/2||Math.abs(r-B.rosette)<B.rosetteBar/2||r<.03
-   ||r>B.ring&&Math.min(Math.abs(x*H-y*W),Math.abs(x*H+y*W))/Math.hypot(W,H)<B.saltire/2;
+  const x=(i+.5)/n*W,y=(j+.5)/n*H,q=4*(j*n+i),pitch=W/B.bars,bx=((x%pitch)+pitch)%pitch,ry=H-B.rail-B.friezeAt+B.frieze/2;
+  // the ring sits midway between two bars, between the frieze rail and the handrail
+  const ringY=(ry+H-B.rail)/2,rr=Math.hypot(bx-pitch/2,y-ringY);
+  const iron=y>H-B.rail||y<B.base||x<B.post/2||x>W-B.post/2||Math.abs(bx-pitch/2)>pitch/2-B.bar/2||Math.abs(y-B.lowAt)<B.lowRail/2||Math.abs(y-ry)<B.frieze/2||Math.abs(rr-B.ring)<B.ringBar/2;
   data[q]=data[q+1]=data[q+2]=255;data[q+3]=iron?255:0;
  }
  const t=new THREE.DataTexture(data,n,n,THREE.RGBAFormat),mips:{data:Uint8Array;width:number;height:number}[]=[{data,width:n,height:n}];
@@ -334,8 +338,8 @@ export function waverleyFootbridges(input:WaverleyFootbridgeInput):{plan:Waverle
   const spur=d.width===F.spur,path=spur?trim(d.path,F.main/2-.05,WAVERLEY_FOOTBRIDGE_SHAFTS.some(s=>s.at===d.path.at(-1)||(s.at[0]===d.path.at(-1)![0]&&s.at[1]===d.path.at(-1)![1]))?F.shaftHalf-.05:0):[...d.path];
   if(!path)continue;const run=until(path,WAVERLEY_ENCLOSED_SPAN.ring);deckRun(run,d.width,d.columns);
   // the globe lamps on the deck (R-wv1-d), along the main and east bridges, staggered: a bracket off the girder's inner face and a globe
-  if(d.width!==F.spur){const L=lengthOf(run),half=d.width/2;let k=0;for(let s=F.deckLampEvery/2;s<L-1;s+=F.deckLampEvery,k++){
-   const {p,d:dir}=at(run,s),sgn=k%2?1:-1,nl:Pt=[dir[1]*sgn,-dir[0]*sgn],y=top-.1-F.globe,face:Pt=[p[0]+nl[0]*(half-F.inset),p[1]+nl[1]*(half-F.inset)],g:Pt=[p[0]+nl[0]*(half-F.inset-.32),p[1]+nl[1]*(half-F.inset-.32)];
+  if(d.width!==F.spur){const L=lengthOf(run),half=d.width/2;for(let s=F.deckLampEvery/2;s<L-1;s+=F.deckLampEvery)for(const sgn of [1,-1]){
+   const {p,d:dir}=at(run,s),nl:Pt=[dir[1]*sgn,-dir[0]*sgn],y=top-.1-F.globe,face:Pt=[p[0]+nl[0]*(half-F.chord/2),p[1]+nl[1]*(half-F.chord/2)],g:Pt=[p[0]+nl[0]*(half-F.lampInset),p[1]+nl[1]*(half-F.lampInset)];
    beam(paint,[face[0],y-F.globe-.02,face[1]],[g[0],y-F.globe-.02,g[1]],[dir[0],0,dir[1]],.05,.05,iron);
    revolve(paint,g[0],g[1],[[.03,y-F.globe-.04],[.07,y-F.globe+.02]],6,C(P.lamp));
    revolve(lanterns,g[0],g[1],[[.04,y-F.globe+.02],[F.globe,y],[0,y+F.globe]],6);

@@ -144,7 +144,8 @@ test('W1 central block: windows sit on the walls between plinth and cornice, nev
 
 test('W1 station: every part is counted, and dispose frees the owned materials',()=>{
  const s=buildWaverleyStation(data,flat);let tris=0,draws=0;
- for(const g of [s.platforms,s.roof])g.traverse(o=>{if(o instanceof THREE.Mesh){tris+=o.geometry.index!.count/3;draws++;}});
+ // wave 4: the overhead line is a LineSegments draw (no triangles), counted as waverley-scene.test.ts counts lines
+ for(const g of [s.platforms,s.roof])g.traverse(o=>{if(o instanceof THREE.Mesh){tris+=o.geometry.index!.count/3;draws++;}else if(o instanceof THREE.LineSegments)draws++;});
  assert.equal(s.stats.triangles,tris);assert.equal(s.stats.drawCalls,draws);
  // The station's share of the Waverley scene cap (+400,000 over the 834,228 baseline since 2026-11-28 23:12, waverley-scene.test.ts),
  // allocated by wave (W3: 290,000; W4: 340,000).

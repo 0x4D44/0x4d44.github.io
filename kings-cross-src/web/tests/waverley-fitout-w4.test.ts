@@ -1,0 +1,86 @@
+// Wave 4 fit-out and footbridges (S4, S6): pendants clear of the footbridges as round bowls, the overhead line and signal cages under the
+// roof, the footbridge balustrade as close vertical bars, and deck lamps on both sides in front of it.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import * as THREE from 'three';
+import type {Pt} from '../../core/geo.ts';
+import {unpackWaverleyScene} from '../../core/waverley-data.ts';
+import {buildWaverleyStation,WAVERLEY_FOOTBRIDGE_FOOTPRINTS,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_STATION_ROOF_ID,waverleyStationRoof} from '../src/waverley-station.ts';
+import {waverleyFitClear,waverleyRailPieces,waverleyStationPlan,WAVERLEY_STRUCTURE} from '../src/waverley-station-structure.ts';
+import {cageTexture,waverleyFurnitureBatches,waverleyFurniturePlan,WAVERLEY_FURNITURE} from '../src/waverley-furniture.ts';
+import {waverleyBalustradeTexture,waverleyFootbridges,WAVERLEY_BALUSTRADE_PATTERN,WAVERLEY_ENCLOSED_SPAN,WAVERLEY_FOOTBRIDGE,WAVERLEY_FOOTBRIDGE_DECKS} from '../src/waverley-footbridges.ts';
+import {WAVERLEY_LEVELS} from '../src/waverley-mesh.ts';
+
+const json=(name:string)=>JSON.parse(readFileSync(new URL(`../src/data/${name}`,import.meta.url),'utf8'));
+const data=unpackWaverleyScene(json('waverley-scene.json'));
+const stationRoof=waverleyStationRoof(data.roofs.find(r=>r.id===WAVERLEY_STATION_ROOF_ID)),plan=waverleyStationPlan(data,stationRoof,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_FOOTBRIDGE_FOOTPRINTS),tracks=waverleyRailPieces(data);
+const fp=waverleyFitClear(waverleyFurniturePlan(waverleyStationPlan(data,stationRoof,WAVERLEY_ROOF_CUTOUTS),tracks),plan,WAVERLEY_FOOTBRIDGE_FOOTPRINTS);
+const segDist=(p:Pt,a:Pt,b:Pt):number=>{const dx=b[0]-a[0],dz=b[1]-a[1],l=dx*dx+dz*dz,t=l?Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dz)/l)):0;return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dz);};
+const trackDist=(p:Pt):number=>Math.min(...tracks.map(([a,b])=>segDist(p,a,b)));
+const inRing=(p:Pt,r:readonly Pt[]):boolean=>{let yes=false;for(let i=0,j=r.length-1;i<r.length;j=i++)if((r[i][1]>p[1])!==(r[j][1]>p[1])&&p[0]<(r[j][0]-r[i][0])*(p[1]-r[i][1])/(r[j][1]-r[i][1])+r[i][0])yes=!yes;return yes;};
+const deckGap=(p:Pt):number=>Math.min(...WAVERLEY_FOOTBRIDGE_DECKS.map(d=>Math.min(...d.path.slice(1).map((q,i)=>segDist(p,d.path[i],q)))-d.width/2),
+ inRing(p,WAVERLEY_ENCLOSED_SPAN.ring)?-1:Math.min(...WAVERLEY_ENCLOSED_SPAN.ring.map((q,i,r)=>segDist(p,q,r[(i+1)%r.length]))));
+const F=WAVERLEY_FURNITURE,ENVELOPE={half:1.7,top:4.8};
+
+test('S4 wave 4: no pendant hangs within 4 m of a footbridge deck; wv-footbridge-p11\'s cluster slides clear and keeps its three heads',()=>{
+ for(const c of fp.clusters){assert.equal(c.heads.length,F.clusterCount);for(const h of c.heads)assert.ok(deckGap(h)>=F.bridgeLampClear-1e-6,`pendant at ${h[0].toFixed(1)},${h[1].toFixed(1)}: ${deckGap(h).toFixed(2)} m from a deck`);}
+ // The cluster in front of the main bridge in wv-footbridge-p11 (eye 73.5, 21.2 looking east; the score's 560-600, 135-185 overlap).
+ const c=fp.clusters.find(q=>Math.hypot(q.x-77.8,q.z-19.6)<.5)!;assert.ok(c,'the p11 cluster');
+ assert.ok(Math.max(...c.heads.map(h=>h[0]))<78,'its east pendant no longer hangs 2.7 m from the deck');
+});
+
+test('S4 wave 4: each pendant is a round eight-sided opal bowl, smooth-shaded, not a five-sided prism',()=>{
+ const b=waverleyFurnitureBatches({...fp,trays:[],columnScreens:[],kiosks:[],gates:[],railings:[],hungScreens:[],signs:[],cages:[]}),G=b.globes;
+ const heads=fp.clusters.reduce((s,c)=>s+c.heads.length,0);
+ assert.equal(G.triangles,heads*(8*2+8),'eight sides: one band of quads and a fan to the point below');
+ // smooth: the rim's normals point out round the axis (eight directions, not five facets)
+ const [hx,hz]=fp.clusters[0].heads[0],dirs=new Set<string>();
+ for(let i=0;i<G.positions.length;i+=3)if(Math.hypot(G.positions[i]-hx,G.positions[i+2]-hz)<.3&&Math.abs(G.normals[i+1])<.5)dirs.add(Math.round(Math.atan2(G.normals[i+2],G.normals[i])/(Math.PI/4)).toString());
+ assert.ok(dirs.size>=8,`${dirs.size} normal directions round the rim`);
+});
+
+test('S4 wave 4: the overhead line over the tracks under the roof, clear of the trains, and only the contact wire under a footbridge',()=>{
+ const contact=fp.wires.filter(([a,b])=>a[1]===F.contactWire&&b[1]===F.contactWire),messenger=fp.wires.filter(([a,b])=>a[1]===F.messenger&&b[1]===F.messenger);
+ const droppers=fp.wires.filter(([a,b])=>a[1]!==b[1]);
+ const len=(w:[number,number,number][][])=>w.reduce((s,[a,b])=>s+Math.hypot(b[0]-a[0],b[2]-a[2]),0);
+ assert.ok(len(contact)>2000,`${len(contact).toFixed(0)} m of contact wire`);assert.ok(len(messenger)>1500&&droppers.length>300,`${len(messenger).toFixed(0)} m of messenger, ${droppers.length} droppers`);
+ assert.equal(contact.length+messenger.length+droppers.length,fp.wires.length);
+ assert.ok(F.contactWire<WAVERLEY_FOOTBRIDGE.soffit&&F.contactWire>=ENVELOPE.top-.2&&F.messenger<WAVERLEY_STRUCTURE.gutterGirderTop-WAVERLEY_STRUCTURE.gutterGirderDepth);
+ for(const [a,b]of fp.wires){const m:Pt=[(a[0]+b[0])/2,(a[2]+b[2])/2];assert.ok(trackDist(m)<.05,`wire off its track at ${m}`);
+  if(Math.max(a[1],b[1])>F.contactWire+1e-6)assert.ok(deckGap(m)>F.wireBridgeClear,`messenger or dropper in a footbridge at ${m}`);}
+});
+
+test('S4 wave 4: signal cages hung from the gutter girders over the tracks, their heads above the train envelope, none in a footbridge',()=>{
+ assert.ok(fp.cages.length>=20&&fp.cages.length<=120,`${fp.cages.length} cages`);
+ for(const c of fp.cages){const p:Pt=[c.x,c.z];
+  assert.ok(trackDist(p)>=F.cageOffset-1e-6&&trackDist(p)<F.cageOffset+1.5,`cage ${trackDist(p).toFixed(2)} m from a track`);
+  assert.ok(deckGap(p)>=F.cageBridgeClear,`cage at ${p} by a footbridge`);
+  assert.ok(plan.gutters.some(([x,z0,z1])=>Math.abs(x-c.x)<F.cageOffset+.01&&c.z>=Math.min(z0,z1)-1.5&&c.z<=Math.max(z0,z1)+1.5),`cage at ${p} under a gutter girder`);}
+ const b=waverleyFurnitureBatches({...fp,clusters:[],trays:[],columnScreens:[],kiosks:[],gates:[],railings:[],hungScreens:[],signs:[]});
+ const top=WAVERLEY_STRUCTURE.gutterGirderTop-WAVERLEY_STRUCTURE.gutterGirderDepth,ys=b.cages.positions.filter((_,i)=>i%3===1);
+ assert.ok(Math.max(...ys)<=top+1e-6&&Math.min(...ys)>=ENVELOPE.top+.05,`cages ${Math.min(...ys).toFixed(2)}-${Math.max(...ys).toFixed(2)} m`);
+ assert.ok(b.cages.triangles<=fp.cages.length*30);
+ const t=cageTexture(),a=t.image.data as Uint8Array;let open=0;for(let i=3;i<a.length;i+=4)if(a[i]<128)open++;
+ assert.ok(open/(a.length/4)>.4,'a mesh, mostly open');assert.equal((t.mipmaps as unknown as {data:Uint8Array}[]).at(-1)!.data[3],255,'the last mip is wire');
+ const flat={rangeUnder:()=>({min:WAVERLEY_LEVELS.ground,max:WAVERLEY_LEVELS.ground,mean:WAVERLEY_LEVELS.ground})},s=buildWaverleyStation(data,flat);
+ try{
+  assert.ok(s.roof.getObjectByName('waverley-signal-cages') instanceof THREE.Mesh);
+  const w=s.roof.getObjectByName('waverley-overhead-line');assert.ok(w instanceof THREE.LineSegments);assert.equal(w.geometry.getAttribute('position').count,2*fp.wires.length);
+ }finally{s.dispose();}
+});
+
+test('S6 wave 4: the balustrade is a dense run of close vertical bars (R-wv1-d), not rings in a saltire',()=>{
+ const B=WAVERLEY_BALUSTRADE_PATTERN,t=waverleyBalustradeTexture(),n=t.image.width,a=t.image.data as Uint8Array;
+ // Across a row at mid-height: count the bars (iron runs).
+ const row=Math.round(n*.5);let bars=0,prev=false;for(let i=0;i<n;i++){const iron=a[4*(row*n+i)+3]>127;if(iron&&!prev)bars++;prev=iron;}
+ assert.ok(bars>=B.bars-1,`${bars} bars a bay at mid-height`);assert.ok(WAVERLEY_FOOTBRIDGE.bay/B.bars<=.12,'bars at most 0.12 m apart');
+});
+
+test('S6 wave 4: deck lamps on both sides of the bridges, between the lattice and the balustrade',()=>{
+ const ground={rangeUnder:()=>({min:WAVERLEY_LEVELS.ground,max:WAVERLEY_LEVELS.ground,mean:WAVERLEY_LEVELS.ground})};
+ const {plan:fb}=waverleyFootbridges({data,ground});const main=WAVERLEY_FOOTBRIDGE_DECKS[0],half=main.width/2,F2=WAVERLEY_FOOTBRIDGE;
+ const onMain=fb.deckLamps.map(([x,,z])=>Math.min(...main.path.slice(1).map((q,i)=>segDist([x,z],main.path[i],q)))).filter(d=>d<half);
+ assert.ok(onMain.length>=40,`${onMain.length} lamps on the main bridge`);
+ for(const d of onMain){assert.ok(d>half-F2.inset+F2.globe-1e-6,`lamp ${d.toFixed(2)} m off the line is behind the balustrade`);assert.ok(d<half-F2.chord/2-F2.globe+1e-6,'lamp clear of the lattice');}
+});

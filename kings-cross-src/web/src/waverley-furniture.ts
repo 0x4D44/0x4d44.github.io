@@ -9,6 +9,9 @@
 //                               photo's police office is: a rendered block, blue-framed glazing, a navy fascia band, a door, a roof edge.
 //  gatelines                    R-wv1-b: green railings across and along the platforms; Waverley's platform gatelines: a row of ticket gates
 //                               across the platform near the concourse end, green railing either side (generic cabinets, no brand).
+//  catenary + signal cages      R-wv1-b2 (wave 4): the overhead line over every track under the roof (contact wire, messenger above it,
+//                               droppers between), and signals hung from the roof steel in wire-mesh cages over the tracks. Generic
+//                               forms only: no Network Rail data (no signal ids, berths or wiring plans); placement is a rule, below.
 // No dimension is published (refs/waverley/DIMENSIONS.md): every number in WAVERLEY_FURNITURE is ASSUMED from those photographs against the
 // 0.915 m platform, and says so. Everything stays off the KX safety line (furniture.ts bandAt) and out of the train envelope.
 import * as THREE from 'three';
@@ -20,6 +23,7 @@ import type {TrackSegment} from './furniture.ts';
 import {WAVERLEY_LEVELS} from './waverley-mesh.ts';
 import {BOARD_ATLAS,boardAtlasUV,boardTexture} from './waverley-station-textures.ts';
 import {WAVERLEY_PAINT,WAVERLEY_STRUCTURE} from './waverley-station-structure.ts';
+import {WAVERLEY_ENCLOSED_SPAN,WAVERLEY_FOOTBRIDGE_DECKS} from './waverley-footbridges.ts';
 import type {WaverleyPlacement,WaverleyStationPlan} from './waverley-station-structure.ts';
 
 export const WAVERLEY_FURNITURE={
@@ -35,8 +39,9 @@ export const WAVERLEY_FURNITURE={
   *  (offset from the signs'). ASSUMED, R-wv1-b. */
  screenWidth:1.1,screenHeight:.42,screenDepth:.1,screenBottom:2.9,screenEvery:3,
  /** More benches: the structure benches every second span's middle; one in `benchEvery` of the others gets one at its middle (R-wv1-b2's
-  *  density, held to the station's triangle cap: a bench is 180 triangles). ASSUMED. */
- benchEvery:4,
+  *  density, held to the station's triangle cap: a bench is 180 triangles). ASSUMED. Wave 4: every second (every fourth before; the
+  *  d3cade4a score's S4 item 3, denser near-field seating), inside the wave's +15,000 fit-out allocation. */
+ benchEvery:2,
  /** Kiosk: 2.6 m along the platform, 1.6 m across, 2.7 m high, one a platform in a span clear of the office by `kioskGap`. ASSUMED, R-wv1-b. */
  kioskLength:2.6,kioskDepth:1.6,kioskHeight:2.7,kioskGap:20,
  /** Gateline: this far in from the platform's concourse end (m), at an end within `gateReach` of the central block; cabinets 1.4 m long,
@@ -44,8 +49,21 @@ export const WAVERLEY_FURNITURE={
  gateInset:8,gateReach:55,gateLength:1.4,gateWidth:.28,gateHeight:1.05,gatePitch:.95,
  /** Envelope half-width of a train from the track centre line (the W1 test figure, furniture.ts FIGURES.trackProbe). ASSUMED. */
  envelope:1.7,
+ /** Wave 4: no pendant within this far (plan) of a footbridge deck's edge; a cluster nearer slides along its platform, its heads kept
+  *  (wv-footbridge-p11's nearest cluster, 2.7 m off the main bridge, hung across the bridge's top chord in the view; at 4 m its far globe
+  *  stands clear above the chord from that eye). ASSUMED. */
+ bridgeLampClear:4,
+ /** Wave 4 overhead line (R-wv1-b2), over every track centre line under the roof: the contact wire 4.7 m above rail (the usual UK
+  *  nominal; under the footbridges' 4.8 m soffit), the messenger 0.9 m above it, droppers every 4.5 m; within `wireBridgeClear` of a
+  *  footbridge only the contact wire passes. ASSUMED (no Network Rail data). */
+ contactWire:4.7,messenger:5.6,dropperEvery:4.5,wireBridgeClear:1,
+ /** Wave 4 signal cages (R-wv1-b2): a wire-mesh cage 1.0 m across, 0.9 m along the track, 1.2 m tall, hung from the underside of every
+  *  `cageEvery`-th gutter girder (6.45 m) where it crosses a track under the roof, `cageOffset` to the side of the track centre (clear of the
+  *  wires); the signal head under it, 0.5 x 0.35 x 0.22 m, its bottom above the train envelope (4.8 m), two red aspects on each face.
+  *  ASSUMED from R-wv1-b2; placement is a rule, not a signalling plan. */
+ cageAcross:1,cageAlong:.9,cageHeight:1.2,cageEvery:3,cageOffset:1,cageBridgeClear:2.5,headWidth:.5,headHeight:.35,headDepth:.22,
 } as const;
-export const WAVERLEY_FURNITURE_PAINT={tray:WAVERLEY_PAINT.iron,shade:0xc3c8cb,rod:0x5d6266,globe:0xf6f1df,screen:0x16181a,kiosk:0xd8ccb2,fascia:0x1f3f73,frame:0x2d5aa0,glass:0x3e505b,door:0x22344f,gate:0x9aa1a6,gateTop:0x2b2e31} as const;
+export const WAVERLEY_FURNITURE_PAINT={tray:WAVERLEY_PAINT.iron,cage:0x8a9095,head:0x1b1d1f,aspect:0xd8261c,wire:0x34383b,shade:0xc3c8cb,rod:0x5d6266,globe:0xf6f1df,screen:0x16181a,kiosk:0xd8ccb2,fascia:0x1f3f73,frame:0x2d5aa0,glass:0x3e505b,door:0x22344f,gate:0x9aa1a6,gateTop:0x2b2e31} as const;
 
 export interface WaverleyCluster {x:number;z:number;rotY:number;ref:string;heads:Pt[]}
 export interface WaverleyFurniturePlan {
@@ -65,6 +83,10 @@ export interface WaverleyFurniturePlan {
  /** The structure's hung screens and number signs (waverley-station-structure.ts), which get faces from the board atlas. */
  hungScreens:WaverleyPlacement[];
  signs:WaverleyPlacement[];
+ /** Wave 4: the overhead line's wires as segments (x, y, z pairs). */
+ wires:[V3,V3][];
+ /** Wave 4: the signal cages' centres (top under the gutter girder) and the track's heading (local z along the track). */
+ cages:WaverleyPlacement[];
 }
 const segDist=(p:Pt,a:Pt,b:Pt):number=>{const dx=b[0]-a[0],dz=b[1]-a[1],l=dx*dx+dz*dz,t=l?Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dz)/l)):0;return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dz);};
 const inRing=(p:Pt,r:readonly Pt[]):boolean=>{let yes=false;for(let i=0,j=r.length-1;i<r.length;j=i++)if((r[i][1]>p[1])!==(r[j][1]>p[1])&&p[0]<(r[j][0]-r[i][0])*(p[1]-r[i][1])/(r[j][1]-r[i][1])+r[i][0])yes=!yes;return yes;};
@@ -73,19 +95,48 @@ const alongOf=(rotY:number):Pt=>[Math.sin(rotY),Math.cos(rotY)];
 
 /** Where the fit-out goes (pure). `tracks` are the drawn rails (waverleyRailPieces). */
 export function waverleyFurniturePlan(plan:WaverleyStationPlan,tracks:readonly TrackSegment[]):WaverleyFurniturePlan{
- const F=WAVERLEY_FURNITURE,S=WAVERLEY_STRUCTURE,out:WaverleyFurniturePlan={clusters:[],trays:[],columnScreens:[],benches:[],kiosks:[],gates:[],railings:[],hungScreens:plan.screens,signs:plan.signs};
+ const F=WAVERLEY_FURNITURE,S=WAVERLEY_STRUCTURE,out:WaverleyFurniturePlan={clusters:[],trays:[],columnScreens:[],benches:[],kiosks:[],gates:[],railings:[],hungScreens:plan.screens,signs:plan.signs,wires:[],cages:[]};
  const trackDist=(p:Pt):number=>tracks.reduce((m,[a,b])=>Math.min(m,segDist(p,a,b)),Infinity);
  const onPlatform=(p:Pt):boolean=>plan.frames.some(f=>inRing(p,f.pts));
  const underRoof=(p:Pt):boolean=>inRing(p,plan.outline)&&!plan.holes.some(h=>inRing(p,h))&&!plan.cutouts.some(c=>inRing(p,c));
+ // Plan distance from a footbridge deck's edge (negative on it): the decks' OSM lines less their half-widths, and the enclosed span's ring.
+ const bridgeGap=(p:Pt):number=>Math.min(...WAVERLEY_FOOTBRIDGE_DECKS.map(d=>Math.min(...d.path.slice(1).map((q,i)=>segDist(p,d.path[i],q)))-d.width/2),
+  inRing(p,WAVERLEY_ENCLOSED_SPAN.ring)?-1:Math.min(...WAVERLEY_ENCLOSED_SPAN.ring.map((q,i,r)=>segDist(p,q,r[(i+1)%r.length]))));
  // Trays and clusters: one a span; the cluster at the span's lamp (its middle).
  for(const [a,b]of plan.spans){
   const len=Math.hypot(b[0]-a[0],b[1]-a[1]),u:Pt=[(b[0]-a[0])/len,(b[1]-a[1])/len],e=S.capitalRadius+F.trayEnd;
   if(len>2*e+1)out.trays.push([[a[0]+u[0]*e,a[1]+u[1]*e],[b[0]-u[0]*e,b[1]-u[1]*e]]);
  }
  for(const l of plan.lamps){
-  const d=alongOf(l.rotY),heads:Pt[]=[];
-  for(let k=0;k<F.clusterCount;k++){const s=(k-(F.clusterCount-1)/2)*F.clusterGap;heads.push([l.x+d[0]*s,l.z+d[1]*s]);}
+  const d=alongOf(l.rotY),row=(o:number):Pt[]=>Array.from({length:F.clusterCount},(_,k)=>{const s=(k-(F.clusterCount-1)/2)*F.clusterGap+o;return [l.x+d[0]*s,l.z+d[1]*s] as Pt;});
+  // Wave 4: a cluster by a footbridge slides along the platform (the nearest slide up to 3 m that clears it), so no pendant hangs against the deck.
+  let heads=row(0);
+  if(Math.min(...heads.map(bridgeGap))<F.bridgeLampClear)for(let o=.1;o<=3+1e-9;o+=.1){
+   const pick=[row(o),row(-o)].find(h=>h.every(q=>bridgeGap(q)>=F.bridgeLampClear&&onPlatform(q)&&trackDist(q)>=F.envelope+F.shadeRadius));if(pick){heads=pick;break;}}
   out.clusters.push({x:l.x,z:l.z,rotY:l.rotY,ref:l.ref,heads});
+ }
+ // Wave 4 overhead line: each track piece under the roof in steps of at most dropperEvery; the messenger and droppers stop short of a footbridge.
+ for(const [a,b]of tracks){
+  const len=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.ceil(len/F.dropperEvery),at=(k:number):Pt=>[a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n];
+  for(let k=0;k<n;k++){
+   const p=at(k),q=at(k+1),m:Pt=[(p[0]+q[0])/2,(p[1]+q[1])/2];if(!underRoof(m))continue;
+   out.wires.push([[p[0],F.contactWire,p[1]],[q[0],F.contactWire,q[1]]]);
+   if(bridgeGap(m)<F.wireBridgeClear+F.dropperEvery/2)continue;
+   out.wires.push([[p[0],F.messenger,p[1]],[q[0],F.messenger,q[1]]],[[m[0],F.contactWire,m[1]],[m[0],F.messenger,m[1]]]);
+  }
+ }
+ // Wave 4 signal cages: where every cageEvery-th gutter girder crosses a track under the roof, on the side of the track further from the next.
+ const gutters=[...new Set(plan.gutters.map(g=>g[0]))].sort((p,q)=>p-q).filter((_,i)=>i%F.cageEvery===1);
+ for(const [gx,z0,z1]of plan.gutters){
+  if(!gutters.includes(gx))continue;
+  for(const [a,b]of tracks){
+   if((a[0]-gx)*(b[0]-gx)>0||a[0]===b[0])continue;
+   const t=(gx-a[0])/(b[0]-a[0]),z=a[1]+(b[1]-a[1])*t;if(z<Math.min(z0,z1)||z>Math.max(z0,z1))continue;
+   const len=Math.hypot(b[0]-a[0],b[1]-a[1]),u:Pt=[(b[0]-a[0])/len,(b[1]-a[1])/len],nrm:Pt=[-u[1],u[0]];
+   const side=[1,-1].map(sg=>[gx+nrm[0]*F.cageOffset*sg,z+nrm[1]*F.cageOffset*sg] as Pt).sort((p,q)=>trackDist(q)-trackDist(p))[0];
+   if(!underRoof(side)||bridgeGap(side)<F.cageBridgeClear||trackDist(side)<F.cageOffset-1e-6||out.cages.some(c=>Math.hypot(c.x-side[0],c.z-side[1])<1.5))continue;
+   out.cages.push({x:side[0],z:side[1],rotY:Math.atan2(u[0],u[1]),ref:''});
+  }
  }
  // Column screens on every third column, skipping those with a sign; the column must stand far enough from the track for the screen's width.
  const signed=(c:Pt):boolean=>plan.signs.some(s=>Math.hypot(s.x-c[0],s.z-c[1])<.01);
@@ -146,13 +197,6 @@ export function waverleyFurniturePlan(plan:WaverleyStationPlan,tracks:readonly T
  return out;
 }
 
-/** A vertical frustum of `sides` faces, r0 at y0 to r1 at y1, capped as asked. */
-function frustum(b:Batch,x:number,z:number,r0:number,r1:number,y0:number,y1:number,sides:number,color:Rgb,capBottom=false,capTop=true):void{
- const ring=(r:number,y:number):V3[]=>Array.from({length:sides},(_,i)=>[x+r*Math.cos(i/sides*Math.PI*2),y,z+r*Math.sin(i/sides*Math.PI*2)]);
- const lo=ring(r0,y0),hi=ring(r1,y1);
- for(let i=0;i<sides;i++){const j=(i+1)%sides,m=(i+.5)/sides*Math.PI*2;b.poly([lo[i],lo[j],hi[j],hi[i]],undefined,{facing:[Math.cos(m),0,Math.sin(m)],color});}
- if(capTop)b.poly(hi,undefined,{facing:[0,1,0],color});if(capBottom)b.poly([...lo].reverse(),undefined,{facing:[0,-1,0],color});
-}
 export interface WaverleyFurnitureBatches {
  /** Roof part: trays, hangers and the pendants' pale metal shades. */
  overhead:Batch;
@@ -162,6 +206,8 @@ export interface WaverleyFurnitureBatches {
  fittings:Batch;
  /** Platforms part, its own draw (boardMaterial): the faces of every screen and number sign, from the board atlas. */
  boards:Batch;
+ /** Wave 4, roof part, its own draw (cageMaterial): the signal cages' mesh, the heads and their aspects. */
+ cages:Batch;
 }
 /** Platform `ref`'s number for its sign ("9w" is 9), or undefined where the atlas has none. */
 const platformNumber=(ref:string):number|undefined=>{const n=parseInt(ref,10);return n>=1&&n<=BOARD_ATLAS.numbers?n:undefined;};
@@ -172,7 +218,7 @@ function atlasFace(b:Batch,c:V3,m:Pt,w:number,h:number,[u0,v0,u1,v1]:[number,num
 }
 export function waverleyFurnitureBatches(fp:WaverleyFurniturePlan):WaverleyFurnitureBatches{
  const F=WAVERLEY_FURNITURE,S=WAVERLEY_STRUCTURE,C=Object.fromEntries(Object.entries(WAVERLEY_FURNITURE_PAINT).map(([k,v])=>[k,rgb(v)])) as Record<keyof typeof WAVERLEY_FURNITURE_PAINT,Rgb>;
- const green=rgb(WAVERLEY_PAINT.railing),overhead=new Batch({colored:true,uv:false}),fittings=new Batch({colored:true,uv:false}),globes=new Batch({colored:true,uv:false}),boards=new Batch();
+ const green=rgb(WAVERLEY_PAINT.railing),overhead=new Batch({colored:true,uv:false}),fittings=new Batch({colored:true,uv:false}),globes=new Batch({colored:true,uv:false}),boards=new Batch(),cages=new Batch({colored:true});
  const deck=WAVERLEY_LEVELS.platform,underGirder=S.platformGirderTop-S.platformGirderDepth;
  for(const [a,b]of fp.trays){
   // The tray as seen from the platform: its underside, one quad (round 3, the station's triangle cap: lips and hangers dropped). Wave 3:
@@ -187,9 +233,10 @@ export function waverleyFurnitureBatches(fp:WaverleyFurniturePlan):WaverleyFurni
   // Each pendant a drop-rod lantern (R-wv1-b: a rod down from the girder to the lamp): one five-sided opal bowl, capped below, widening to
   // a flat top (wave 3: the cones on one wide hanger quad, and then a pale three-sided shade, read as arrows or a house from below), glowing
   // after dark (globeMaterial); its own rod to the tray as two thin quads facing up and down the platform, where the cameras look from.
-  // 17 triangles a pendant.
+  // Wave 4 (d3cade4a score: the five-sided bowls still read as stacked prisms): each a round opal bowl as R-wv1-b/b2's lamps, eight
+  // sides, its flat rim on top, curving through a ring at a third of its depth to a point below, smooth-shaded. 26 triangles a pendant.
   for(const [x,z]of cl.heads){
-   frustum(globes,x,z,F.globeRadius,F.shadeRadius,g0,s1,5,C.globe,true,false);
+   bowl(globes,x,z,[[F.shadeRadius,s1],[F.shadeRadius*.78,g0+(s1-g0)*.35],[0,g0]],8,C.globe);
    const rod:V3[]=[[x-n[0],s1-.02,z-n[1]],[x+n[0],s1-.02,z+n[1]],[x+n[0],F.trayBottom,z+n[1]],[x-n[0],F.trayBottom,z-n[1]]];
    for(const sg of [-1,1])overhead.poly(rod,undefined,{facing:[d[0]*sg,0,d[1]*sg],color:C.rod});
   }
@@ -243,7 +290,62 @@ export function waverleyFurnitureBatches(fp:WaverleyFurniturePlan):WaverleyFurni
   for(const s of [0,len]){const c=at(s);fittings.box([c[0],(y0+y1)/2,c[1]],[.06,S.railHeight,.06],{rotY,color:green,skip:['-y','+y']});}
   const panel:V3[]=[[a[0],y0+.14,a[1]],[b[0],y0+.14,b[1]],[b[0],y1-.05,b[1]],[a[0],y1-.05,a[1]]];fittings.poly(panel,undefined,{color:green});fittings.poly([...panel].reverse(),undefined,{color:green});
  }
- return {overhead,globes,fittings,boards};
+ for(const c of fp.cages){
+  // Wave 4: a mesh cage (the cut-out texture on all four sides and the floor), its head hung under it, two red aspects a face.
+  const d=alongOf(c.rotY),n:Pt=[d[1],-d[0]],top=WAVERLEY_STRUCTURE.gutterGirderTop-WAVERLEY_STRUCTURE.gutterGirderDepth,bot=top-F.cageHeight,solid:[number,number]=[.01,.01];
+  const P=(u:number,v:number,y:number):V3=>[c.x+n[0]*u+d[0]*v,y,c.z+n[1]*u+d[1]*v],hu=F.cageAcross/2,hv=F.cageAlong/2;
+  const corners:[number,number][]=[[-hu,-hv],[hu,-hv],[hu,hv],[-hu,hv]];
+  for(let i=0;i<4;i++){const [u0,v0]=corners[i],[u1,v1]=corners[(i+1)%4];cages.poly([P(u0,v0,bot),P(u1,v1,bot),P(u1,v1,top),P(u0,v0,top)],[[0,0],[1,0],[1,1],[0,1]],{color:C.cage});}
+  cages.poly(corners.map(([u,v])=>P(u,v,bot)),[[0,0],[1,0],[1,1],[0,1]],{facing:[0,-1,0],color:C.cage});
+  const hy=bot-F.headHeight/2,uv=(k:number)=>Array.from({length:k},()=>solid) as [number,number][];
+  const k0=cages.count;cages.box([c.x,hy,c.z],[F.headWidth,F.headHeight,F.headDepth],{rotY:c.rotY,color:C.head,skip:['+y']});
+  for(let k=k0;k<cages.count;k++){cages.uvs[2*k]=solid[0];cages.uvs[2*k+1]=solid[1];}
+  for(const sg of [-1,1])for(const a of [-1,1]){const r=.06,cu=a*.12,cv=sg*(F.headDepth/2+.005),cy=hy+.02;
+   cages.poly([P(cu-r,cv,cy-r),P(cu+r,cv,cy-r),P(cu+r,cv,cy+r),P(cu-r,cv,cy+r)],uv(4),{facing:[d[0]*sg,0,d[1]*sg],color:C.aspect});}
+ }
+ return {overhead,globes,fittings,boards,cages};
+}
+/** A smooth surface of revolution about (x, z) through `ring` ([radius, y] from the top down; a last radius of 0 closes it to a point),
+ *  `sides` facets round, its normals from the axis point level with the rim (so it shades as a round bowl). */
+function bowl(b:Batch,x:number,z:number,ring:readonly [number,number][],sides:number,color:Rgb):void{
+ const cy=ring[0][1],at=(r:number,y:number,a:number):V3=>[x+r*Math.cos(a),y,z+r*Math.sin(a)];
+ const nrm=(p:V3):V3=>{const l=Math.hypot(p[0]-x,p[1]-cy,p[2]-z)||1;return [(p[0]-x)/l,(p[1]-cy)/l,(p[2]-z)/l];};
+ for(let j=1;j<ring.length;j++)for(let i=0;i<sides;i++){
+  const a0=i/sides*Math.PI*2,a1=(i+1)/sides*Math.PI*2,[r0,y0]=ring[j-1],[r1,y1]=ring[j];
+  const pts:V3[]=r1>0?[at(r0,y0,a0),at(r0,y0,a1),at(r1,y1,a1),at(r1,y1,a0)]:[at(r0,y0,a0),at(r0,y0,a1),[x,y1,z]];
+  const ns=pts.map(nrm);if(r1===0)ns[2]=[0,-1,0];
+  b.poly(pts,undefined,{normals:ns,color});
+ }
+}
+/** Wave 4: the overhead line as one LineSegments draw (a wire is under a pixel wide at every camera's range, so a line, not a mesh):
+ *  dark steel. Returns undefined when there are no wires. */
+export function catenaryLines(wires:readonly [V3,V3][]):THREE.LineSegments|undefined{
+ if(!wires.length)return;
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(wires.flatMap(([a,b])=>[...a,...b]),3));
+ const m=new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:WAVERLEY_FURNITURE_PAINT.wire}));m.name='waverley-overhead-line';return m;
+}
+/** Wave 4: the cages' wire mesh, a cut-out (alpha 0 between the wires) 128 px a face: 0.05 m-ish squares of 2 px wire inside a solid 6 px
+ *  frame; mips keep the MAX alpha (as the footbridge balustrade's), so a far cage greys over rather than vanishing. Cached. */
+let cageMap:THREE.DataTexture|undefined;
+export function cageTexture():THREE.DataTexture{
+ if(cageMap)return cageMap;
+ const n=128,data=new Uint8Array(n*n*4);
+ for(let j=0;j<n;j++)for(let i=0;i<n;i++){const q=4*(j*n+i),frame=i<6||j<6||i>=n-6||j>=n-6;data[q]=data[q+1]=data[q+2]=255;data[q+3]=frame||i%7<2||j%7<2?255:0;}
+ const t=new THREE.DataTexture(data,n,n,THREE.RGBAFormat),mips:{data:Uint8Array;width:number;height:number}[]=[{data,width:n,height:n}];
+ for(let w=n/2;w>=1;w/=2){const up=mips.at(-1)!.data,uw=w*2,d=new Uint8Array(w*w*4);
+  for(let j=0;j<w;j++)for(let i=0;i<w;i++){const q=4*(j*w+i);d[q]=d[q+1]=d[q+2]=255;d[q+3]=Math.max(up[4*(2*j*uw+2*i)+3],up[4*(2*j*uw+2*i+1)+3],up[4*((2*j+1)*uw+2*i)+3],up[4*((2*j+1)*uw+2*i+1)+3]);}
+  mips.push({data:d,width:w,height:w});}
+ t.mipmaps=mips as unknown as THREE.DataTexture['mipmaps'];t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=false;t.needsUpdate=true;t.name='waverley-signal-cage';
+ return cageMap=t;
+}
+/** The cages' material: grey galvanised mesh in vertex colour (the heads black, the aspects red), cut out, both sides. The red aspects are
+ *  lit lamps, day and night (R-wv1-b2: they read bright red under the roof): the shader adds their own red as emission. */
+export function cageMaterial():THREE.MeshLambertMaterial{
+ const m=new THREE.MeshLambertMaterial({vertexColors:true,map:cageTexture(),alphaTest:.5,side:THREE.DoubleSide,emissive:0x141618});
+ m.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>',
+  '#include <emissivemap_fragment>\nif (vColor.r > 0.5 && vColor.g < 0.3) totalEmissiveRadiance += vec3(1.6, 0.12, 0.08);');};
+ m.customProgramCacheKey=()=>'waverley-signal-cages';
+ return m;
 }
 /** The pendant clusters' centres as night lamp heads (x, y, z flat): one a cluster, at the globes' height. */
 export function clusterLampHeads(fp:WaverleyFurniturePlan):number[]{
