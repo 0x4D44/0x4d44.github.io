@@ -7,8 +7,9 @@ import * as THREE from 'three';
 import {Glsl,Mat,Sampler} from './glsl.ts';
 import {unpackWaverleyScene} from '../../core/waverley-data.ts';
 import {WAVERLEY_ROOF_CUTOUTS,WAVERLEY_STATION_ROOF_ID,waverleyStationRoof} from '../src/waverley-station.ts';
-import {addIronProfile,waverleyRailPieces,WAVERLEY_W8_IRON_UV,WAVERLEY_W12_RIVETS} from '../src/waverley-station-structure.ts';
-import {addArcadeInnerFill,addRoofSheen,addRunnersUnderGlass,roofHeight,gableWallBatches,WAVERLEY_ROOF_GANTRIES,WAVERLEY_W11_ARCADE_RELIEF,WAVERLEY_W12_ARCADE_INNER,WAVERLEY_W12_CASSETTE_BARS} from '../src/waverley-roof.ts';
+import {addIronProfile,waverleyRailPieces,waverleyStationPlan,waverleyStructureBatches,WAVERLEY_W8_IRON_UV,WAVERLEY_W12_PALE_GABLES,WAVERLEY_W12_RIVETS} from '../src/waverley-station-structure.ts';
+import {WAVERLEY_FOOTBRIDGE_FOOTPRINTS} from '../src/waverley-station.ts';
+import {addArcadeInnerFill,addRoofSheen,gableWallBatches,WAVERLEY_ROOF_GANTRIES,WAVERLEY_W11_ARCADE_RELIEF,WAVERLEY_W12_ARCADE_INNER,WAVERLEY_W12_CASSETTE_BARS} from '../src/waverley-roof.ts';
 import {WAVERLEY_GABLE_FACE} from '../src/waverley-station-textures.ts';
 import * as night from '../src/waverley-night.ts';
 
@@ -21,7 +22,7 @@ test('W12 S1: by day the painted bars take the pane\'s albedo before the sheen, 
  const B=WAVERLEY_W12_CASSETTE_BARS,m=new THREE.MeshLambertMaterial();addRoofSheen(m);const fs=compile(m).fragmentShader;
  const sheen=fs.split('// waverley-roof-sheen-begin')[1]!.split('// waverley-roof-sheen-end')[0]!;
  assert.ok(sheen.indexOf('barAlbedo')<sheen.indexOf('sheenSky'),'the bars are glass-toned before the sky sheen is added');
- assert.match(sheen,/barFlat = smoothstep\([^;]*\)\*\(WAVERLEY_SHEEN_DAY\);/,'by day only');
+ assert.match(sheen,/barAlbedo = mix\(1\.0,min\(1\.0,[\d.]+\/max\(barTexel,0\.01\)\),WAVERLEY_SHEEN_DAY\);/,'any texel brighter than the glass, by day only');
  assert.match(sheen,/paneGlass = 1\.0;/);assert.match(sheen,/,paneGlass\),WAVERLEY_SHEEN_DAY\);/);
  assert.match(fs.split("// waverley-roof-sheen-end")[1]!.split("// waverley-roof-bar-lines-end")[0]!,/roofBarLines \+= [\s\S]*barK = mix\(vec3\(1\.0\),vec3\(roofBarLines\),WAVERLEY_SHEEN_DAY\);/,"the fine bars, after the sheen, by day only");
  assert.match(fs,/float waverleyRoofBar\( float u, float w \)/);
@@ -95,15 +96,12 @@ test('W12 S2: inside the station the gable wall\'s arches are filled with its as
  assert.ok(A.reveal>=.2&&A.reveal<=.3,'a shallow 0.2-0.3 m reveal');
 });
 
-test('W12 S1: the runners under the glazing are not drawn while the eye is above the roof surface (the purlins showed through it from North Bridge)',()=>{
- const m=new THREE.MeshLambertMaterial();addRunnersUnderGlass(m);const t=compile(m);
- const block=t.fragmentShader.split('// waverley-runners-under-glass-begin')[1]!.split('// waverley-runners-under-glass-end')[0]!;
- const code=new Glsl('').snippet(block.replace('discard;','gone = 1.0;'));
- const gone=(_p:number[],eye:number[])=>{const vars:Record<string,unknown>={cameraPosition:eye,gone:0};code({vars:vars as never});return vars.gone===1;};
- // A purlin 0.05 m under a rising slope (x 3) and a falling one (x 9), seen from North Bridge (wv-roof-from-north-bridge) and from a platform.
- for(const x of [3,9]){const p=[x,roofHeight(x)-.11,20];
-  assert.ok(gone(p,[125.47,16.73,35]),`from North Bridge, x ${x}`);assert.ok(gone(p,[x-30,10.47,20]),`from Waverley Bridge, x ${x}`);assert.ok(!gone(p,[x-60,8.62,20]),`from the Mound end of Waverley Bridge, x ${x}`);
-  assert.ok(!gone(p,[x-30,2.515,20])&&!gone(p,[x+20,2.515,26]),`from the platforms, x ${x}`);}
- // Under the eaves from outside, and from between the ridges at gutter height: still drawn.
- assert.ok(!gone([3,roofHeight(3)-.11,20],[-10,4,20])&&!gone([3,roofHeight(3)-.11,20],[6,9,40]));
+test('W12 S1: the west extension\'s two cross edges carry the pale gables, as the gable edge does',()=>{
+ const plan=waverleyStationPlan(data,waverleyStationRoof(data.roofs.find(r=>r.id===WAVERLEY_STATION_ROOF_ID)),WAVERLEY_ROOF_CUTOUTS,WAVERLEY_FOOTBRIDGE_FOOTPRINTS);
+ const {gableCladding}=waverleyStructureBatches(plan,{detail:true}),P=gableCladding.positions;
+ // the west extension's notch edges (OSM relation/240040 corners and the extension's corner), named here, not read off the constant
+ assert.equal(WAVERLEY_W12_PALE_GABLES.length,2);
+ for(const [a,b]of [[[-61.9,47.7],[23.8,23.7]],[[20.5,12.1],[-48.2,31.5]]] as const){const m=[(a[0]+b[0])/2,(a[1]+b[1])/2];let near=0;
+  for(let i=0;i<P.length;i+=3)if(Math.hypot(P[i]!-m[0]!,P[i+2]!-m[1]!)<8)near++;
+  assert.ok(near>=6,`${near} pale gable corners by the edge's middle (${m})`);}
 });

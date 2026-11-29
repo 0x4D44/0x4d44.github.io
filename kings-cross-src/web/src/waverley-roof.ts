@@ -378,8 +378,9 @@ export const WAVERLEY_ROOF_SILVER={power:6,gain:.07,near:.55,far:1.4} as const;
 export const WAVERLEY_ROOF_W10_GLASS={glass:[.16,.3] as const,tint:[.57,.608,.694] as const,bar:.42} as const;
 /** Wave 12, S1 item 1 (station baseline 90b121cd, both scorers: "the slopes carry bright white lines along and across them, so they read as
  *  tiles; a2 shows near-uniform dark slopes, wv1-a dense, fine silver cassette bars. Bring the bars to about half their current contrast
- *  against the pane, and make the cross bars denser and finer"): by day the map's pale bar texels (luma over `WAVERLEY_ROOF_W10_GLASS.glass`)
- *  take the pane's own albedo (`pane`, linear luma of the map's glass, MEASURED off waverley-station-textures.ts `cassettes`: #53585c-#62676b),
+ *  against the pane, and make the cross bars denser and finer"): by day every texel of the map brighter than the glass (the painted bars,
+ *  and at a distance the mip levels that blend them into the panes, which a luma threshold missed: pass 3's capture still showed three
+ *  lines a slope, dark at night) takes the pane's own albedo (`pane`, linear luma of the map's glass, MEASURED off waverley-station-textures.ts `cassettes`: #53585c-#62676b),
  *  so the 0.05 m painted bars, four times the glass's albedo, no longer draw a white line every 1.2 m; in their place every `transom` m up
  *  the slope (plan x) a bar `width` m wide, `lift` over the pane, and every `mullion` m across it (plan z) one at `mullionLift`, each a
  *  pulse box-filtered over the pixel, so near they read as fine silver bars and far they average into the slope. Faded with
@@ -468,22 +469,6 @@ reflectedLight.indirectDiffuse += WAVERLEY_GABLE_GLASS_NIGHT*gableGlass;
  *  averages to a tone, not speckle. The outward face (from above, S1) stays plain white. ASSUMED sizes and tones (the 0.6 / 2.4 m module
  *  of the cassettes, waverley-station-textures.ts), read off R-wv1-b2 and R-wv1-b3; no published section. */
 export const WAVERLEY_GABLE_GLAZING={sky:.5,grey:.45,glass:.12,bar:.78,mullion:.6,transom:1.2,barWidth:.06,lattice:2.4,latticeWidth:.09,latticeTone:.62} as const;
-/** Wave 12, S1 item 1 (station baseline 90b121cd: "three to four bright white horizontal bar lines on each slope", wv-roof-from-north-bridge
- *  x 570-1280, y 480-600): they stayed when the cassettes' painted bars and glint were quietened, and turned dark at night; they were the
- *  three purlins of each slope, 0.05 m under the glazing, drawn over it where the cassettes' polygon offset (waverley-station.ts, which
- *  keeps the strips and rails on top) pushes the glass back by more than that at a glance (MEASURED: hung 0.3 m under, they still showed,
- *  wavering). So the runners (fold rafters and purlins, all under the glazing) are not drawn when the eye is above the ridges
- *  (WAVERLEY_ROOF_PROFILE): every sight line from there to a runner crosses the near-opaque cassettes or the clad gables first (the
- *  lowest such frozen camera, wv-waverley-bridge-east, is at 10.47 m; wv-waverley-bridge-mound, at 8.62 m, keeps them). From below (the platforms, under the eaves) they draw as before. Geometry unchanged. */
-export function addRunnersUnderGlass(material:THREE.MeshLambertMaterial,profile:RidgeRoofProfile=WAVERLEY_ROOF_PROFILE):void{
- const before=material.onBeforeCompile,key=material.customProgramCacheKey(),f=(x:number)=>x.toFixed(4);
- material.onBeforeCompile=(shader,renderer)=>{before.call(material,shader,renderer);
-  shader.fragmentShader=shader.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
-// waverley-runners-under-glass-begin
-if ( cameraPosition.y > ${f(profile.gutter+profile.rise)} ) discard;
-// waverley-runners-under-glass-end`);};
- material.customProgramCacheKey=()=>key+'-waverley-runners-under-glass';
-}
 /** Add the sky sheen to the top cassettes' Lambert program, after the lights (and the roof shade) are summed. */
 export function addRoofSheen(material:THREE.MeshLambertMaterial):void{
  const before=material.onBeforeCompile,key=material.customProgramCacheKey(),S=WAVERLEY_ROOF_SHEEN,G=WAVERLEY_ROOF_GLARE,T=WAVERLEY_ROOF_TRANSOM_GLINT,V=WAVERLEY_ROOF_SILVER,W=WAVERLEY_ROOF_W10_GLASS,B=WAVERLEY_W12_CASSETTE_BARS;
@@ -507,8 +492,7 @@ float waverleyRoofBar( float u, float w ) {
 {
   // wave 12: the painted bars take the pane's albedo by day (WAVERLEY_W12_CASSETTE_BARS), before the sky's sheen is added
   float barTexel = dot(sampledDiffuseColor.rgb,vec3(0.2126,0.7152,0.0722));
-  float barFlat = smoothstep(${W.glass[0].toFixed(3)},${W.glass[1].toFixed(3)},barTexel)*(WAVERLEY_SHEEN_DAY);
-  float barAlbedo = mix(1.0,${B.pane.toFixed(3)}/max(barTexel,0.01),barFlat);
+  float barAlbedo = mix(1.0,min(1.0,${B.pane.toFixed(3)}/max(barTexel,0.01)),WAVERLEY_SHEEN_DAY);
   reflectedLight.directDiffuse *= barAlbedo;
   reflectedLight.indirectDiffuse *= barAlbedo;
 }

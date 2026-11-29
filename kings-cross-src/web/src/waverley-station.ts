@@ -8,7 +8,7 @@ import type {Terrain} from '../../core/terrain.ts';
 import {Batch,material} from './materials.ts';
 import type {WaverleyArea} from '../../core/waverley-data.ts';
 import {stationTexture,WAVERLEY_STATION_TEXTURES,WAVERLEY_W7_GLAZING} from './waverley-station-textures.ts';
-import {addArcadeInnerFill,addGableFaces,addRoofSheen,addRunnersUnderGlass,addStripGrating,convexHull,gableWallBatches,ridgeRoofBatches,roofFurnitureBatch,WAVERLEY_GLAZING_MILK,WAVERLEY_ROOF_PROFILE,WAVERLEY_ROOF_SHEEN,WAVERLEY_STATION_ROOF_LOOK} from './waverley-roof.ts';
+import {addArcadeInnerFill,addGableFaces,addRoofSheen,addStripGrating,convexHull,gableWallBatches,ridgeRoofBatches,roofFurnitureBatch,WAVERLEY_GLAZING_MILK,WAVERLEY_ROOF_PROFILE,WAVERLEY_ROOF_SHEEN,WAVERLEY_STATION_ROOF_LOOK} from './waverley-roof.ts';
 import frontage from './data/waverley-frontage.json' with {type:'json'};
 import {WAVERLEY_LEVELS,fillSurface,meshAdder} from './waverley-mesh.ts';
 import {addFlagWear,addIronProfile,deckFootprints,guideTexture,paintMaterial,WAVERLEY_W8_GUIDE_MESH,WAVERLEY_W7_IRON_GLOW,waverleyCapital,waverleyFitClear,waverleyOpenPlatformLamps,waverleyRailPieces,waverleyStationPlan,waverleyStructureBatches,WAVERLEY_STRUCTURE} from './waverley-station-structure.ts';
@@ -196,7 +196,7 @@ structure.ironwork.append(fitted.overhead);structure.ironwork.append(fitted.ole)
  // The fold rafters and purlins are white-painted steel (R-wv1-b, R-wv1-b3). Seen from below they face away from the sun and the blue sky,
  // so the paint's own glow is the ironwork's (paintMaterial) and the white is a shade warm, or they read slate blue (round 1 score).
  const steel=own(material('whiteSteel').clone() as THREE.MeshLambertMaterial);steel.color.setHex(0xf6f3ea);steel.emissive.setHex(0x2a2c2e);
- addRunnersUnderGlass(steel);add(roofGroup,roofRunners,steel,'waverley-roof-runners'); // wave 12: hidden from above the glazing (waverley-roof.ts)
+ add(roofGroup,roofRunners,steel,'waverley-roof-runners');
  // The opaque gutter walkways and ridge cappings over the glazing (waverley-roof.ts WAVERLEY_ROOF_BANDS): aluminium grey, both sides.
  // Pale aluminium toned per strip by vertex colour (waverley-roof.ts WAVERLEY_ROOF_TONES): bright ridges, dark gutter walkways, mid-grey rails.
  const strips=own(material('whiteSteel').clone() as THREE.MeshLambertMaterial);strips.color.setHex(0xdfe3e6);strips.vertexColors=true;strips.side=THREE.DoubleSide;addStripGrating(strips); // wave 7: grating cross-bars (waverley-roof.ts)

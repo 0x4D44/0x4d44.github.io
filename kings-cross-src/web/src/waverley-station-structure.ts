@@ -677,8 +677,10 @@ function structureBatches(plan:WaverleyStationPlan,detail:boolean):WaverleyStruc
  const clad=detail?cladding:ironwork;
  // Wave 7 fix (p3 score, defect 2: the pale stone tint had spread to the east end's screen): only the edges along the gable edge are pale.
  const gable=gableEdgePath(o),onGable=(p:Pt)=>gable.slice(1).some((q,k)=>edgeDistance(p,[gable[k],q])<.05);
+ // Wave 12 (WAVERLEY_W12_PALE_GABLES): the west extension's two cross edges join the pale gables.
+ const paleEdge=(a:Pt,c:Pt)=>WAVERLEY_W12_PALE_GABLES.some(([p,q])=>[[p,q],[q,p]].some(([u,v])=>Math.hypot(a[0]-u[0],a[1]-u[1])<.5&&Math.hypot(c[0]-v[0],c[1]-v[1])<.5));
  for(let i=0;i<o.length;i++){const a=o[i],c=o[(i+1)%o.length],m:Pt=[(a[0]+c[0])/2,(a[1]+c[1])/2];
-  roofScreen(detail&&[a,m,c].every(onGable)?gableCladding:clad,a,c,S.fasciaBottom,S.valancePiece,C.fascia,underDeck);}
+  roofScreen(detail&&([a,m,c].every(onGable)||paleEdge(a,c))?gableCladding:clad,a,c,S.fasciaBottom,S.valancePiece,C.fascia,underDeck);}
  const outsideRoof=(q:Pt):boolean=>!inRing(q,o)||plan.holes.some(h=>inRing(q,h));
  for(const c of plan.cutouts)for(let i=0;i<c.length;i++)roofScreen(clad,c[i],c[(i+1)%c.length],S.fasciaBottom,S.valancePiece,C.fascia,q=>outsideRoof(q)||edgeDistance(q,o)<.05);
  // Rafters: a bar up each slope, its top rafterGap under the glazing (measured square to the slope; the drop is the same vertically,
@@ -957,6 +959,14 @@ export const WAVERLEY_W8_IRON_UV={web:2,flange:4,rivet:6,angle:8,span:.98,flange
 // dome, darker than the member by day and night alike, as the lattice flats' since wave 11), `dot` m in radius, `pitch` m apart, and only
 // within `group` m of a panel point (the gusset where the lattice meets the chord; a chord's u counts panels, latticeGirder, so the group
 // sits on every panel point whatever the girder's panel length; elsewhere u is metres and the groups fall every metre). ASSUMED, R-wv1-b3.
+/** Wave 12, S1 item 4 (station baseline 90b121cd, both scorers: "a2 shows a second line of pale triangular gable ends to the right of the
+ *  arcade, at mid-height; the capture shows grey" members there): the gables over the two outline edges that cross the ridges at the
+ *  west extension's notch, from its corner (-61.9, 47.7) east to (23.8, 23.7) and from (20.5, 12.1) back west to (-48.2, 31.5) (OSM
+ *  relation/240040 and the ASSUMED extension, waverley-station.ts WAVERLEY_ROOF_EXTENSION; projected through the frozen
+ *  wv-roof-from-north-bridge camera to x 487-685, y 394-422, MEASURED), drawn as the gable edge's are (waverley-roof.ts addGableFaces):
+ *  their face toward the south and North Bridge a plain pale sheet, the other face the glazed screen. Whether the real ends there are
+ *  so clad is ASSUMED from a2 (form only). */
+export const WAVERLEY_W12_PALE_GABLES:readonly (readonly [Pt,Pt])[]=[[[-61.9,47.7],[23.8,23.7]],[[20.5,12.1],[-48.2,31.5]]];
 export const WAVERLEY_W12_RIVETS={pitch:.06,dot:.015,lit:.35,group:.22} as const;
 export const WAVERLEY_W10_RIVETS={dot:WAVERLEY_W12_RIVETS.dot,lit:WAVERLEY_W12_RIVETS.lit,fade:[.03,.07] as const} as const;
 /** Wave 11, S2 item 2 (station baseline 50760dd3: "rivets show only as small dots on the chords, none on the webs"; R-wv1-b3 shows dotted

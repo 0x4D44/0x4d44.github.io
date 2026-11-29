@@ -338,7 +338,12 @@ test('Waverley roof wave 7 fix (p3 score, defect 2): only the gable edge takes t
   // The pale infills lie on the gable edge, between its ends; the east end's screen, the outline edge from about (288, -100) up to the
   // gable edge's east end (307.8, -25.9) that wv-north-bridge-side looks at, is grey.
   const onPath=(q:Pt)=>path.slice(1).some((b,k)=>{const a=path[k]!,dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((q[0]-a[0])*dx+(q[1]-a[1])*dz)/(dx*dx+dz*dz)));return Math.hypot(q[0]-a[0]-t*dx,q[1]-a[1]-t*dz)<.06;});
-  assert.ok(pale.length>0&&pale.every(onPath),'pale only on the gable edge');
+  // Re-pinned wave 12 roof (deliberately; station baseline 90b121cd, S1 item 4: a2's second row of pale gables): the west extension's two
+  // cross edges (waverley-station-structure.ts WAVERLEY_W12_PALE_GABLES) are pale too; every other edge as before, same 0.06 m tolerance.
+  const {WAVERLEY_W12_PALE_GABLES}=await import('../src/waverley-station-structure.ts');
+  const onPale=(q:Pt)=>WAVERLEY_W12_PALE_GABLES.some(([a,b])=>{const dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((q[0]-a[0])*dx+(q[1]-a[1])*dz)/(dx*dx+dz*dz)));return Math.hypot(q[0]-a[0]-t*dx,q[1]-a[1]-t*dz)<.06;});
+  assert.ok(pale.length>0&&pale.every(q=>onPath(q)||onPale(q)),'pale only on the gable edge and the west extension\'s two cross edges');
+  assert.ok(pale.some(q=>onPath(q)),'the gable edge pale');
   assert.ok(grey.some(([x,z])=>x>290&&z<-40&&z>-95),'the east end screen stays grey');
   assert.ok(!pale.some(([x,z])=>x>280&&z<east[1]-.1),'no pale on the east end');
  }finally{built.dispose();}
