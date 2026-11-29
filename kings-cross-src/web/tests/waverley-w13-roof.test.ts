@@ -34,7 +34,7 @@ test('W13 S1: the far arcade bays keep their dark only in the round heads, under
  assert.ok(Math.abs(run(.1,4.8)-A.stone[0]*A.recess)<1e-9,`recess ${run(.1,4.8)}`);
  // Re-pinned wave 13 roof B (deliberately; w13 roof p1 score, S1: at native size the heads were 1-2 px slots, not round voids;
  // WAVERLEY_W13_ARCADE_FAR `head`): a void texel in the head is darkened to `head` of the map now (was kept as the map), same exactness.
- assert.ok(Math.abs(run(.1,A.deep+.3)-.1*A.head)<1e-9,'the head keeps its dark, darker');
+ assert.ok(Math.abs(run(.1,A.deep+.3,{width:.25})-.1*A.head)<1e-9,'the head keeps its dark, darker (a bay over 4 px: WAVERLEY_W13_ARCADE_FAR headFade)');
  assert.equal(run(.6,4.8),.6,'the pier keeps its stone');
  assert.ok(Math.abs(run(.5,7.8)-.5*A.course)<1e-9&&Math.abs(run(.5,6.35)-.5*A.course)<1e-9,'courses lifted');
  assert.ok(A.course>1&&A.recess*A.stone[0]>.3&&A.deep<6.3,'paler courses, a mid recess, the head from below the springing');

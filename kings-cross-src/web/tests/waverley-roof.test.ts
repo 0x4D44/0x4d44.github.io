@@ -29,7 +29,9 @@ test('Waverley roof S1/S2: purlins between the fold rafters under the glass, fur
  for(let i=0;i<ribs.positions.length;i+=3){const [x,y]=ribs.positions.slice(i,i+2);if(!fold(x))assert.ok(y<=roofHeight(x)-U.gap/2,`purlin corner ${y.toFixed(3)} at the glass at x ${x}`);xs.add(Math.round(x*100)/100);}
  const step=P.pitch/2/U.perSlope,between=[...xs].filter(x=>{const t=((x-P.phase)%(P.pitch/2)+P.pitch/2)%(P.pitch/2);return t>.5&&t<P.pitch/2-.5;});
  assert.ok(between.length>=2*(U.perSlope-1),`purlins between the folds: ${between.length} faces' x`);
- assert.ok(Math.abs(step-1.5)<1e-9,'a purlin every 1.5 m up each 6 m slope');
+ // Re-pinned wave 13 roof B (deliberately; station baseline 30f13284, both scorers, S2: the deck is sparser than R-wv1-b3's layered
+ // purlins; WAVERLEY_ROOF_PURLINS perSlope 4 -> 6): was a purlin every 1.5 m; now every metre, same exactness.
+ assert.ok(Math.abs(step-1)<1e-9,'a purlin every metre up each 6 m slope');
  // Rails: everything over the glazing; rail tops at the handrail height; all of it inside the outline, none over the hole.
  let top=0,over=0;
  for(let i=0;i<rails.positions.length;i+=3){const [x,y,z]=rails.positions.slice(i,i+3);if(x>0&&x<36&&z>0&&z<24)top=Math.max(top,y);if(y>roofHeight(x)+.5&&x>13+.01&&x<23-.01&&z>6+.01&&z<18-.01)over++;}

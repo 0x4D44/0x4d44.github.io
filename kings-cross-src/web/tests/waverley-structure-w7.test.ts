@@ -12,7 +12,7 @@ import {southWallBatches} from '../src/waverley-south-wall.ts';
 import {WAVERLEY_FOOTBRIDGE_FOOTPRINTS,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_STATION_ROOF_ID,waverleyStationRoof} from '../src/waverley-station.ts';
 import {waverleyRailPieces,waverleyStationPlan,waverleyStructureBatches,WAVERLEY_EDGE_BANDS,WAVERLEY_STRUCTURE,WAVERLEY_W7_IRON_GLOW,WAVERLEY_W7_MEMBERS,WAVERLEY_W8_BRACE} from '../src/waverley-station-structure.ts';
 import {roofHeight,WAVERLEY_ROOF_PROFILE} from '../src/waverley-roof.ts';
-import {WAVERLEY_STATION_TEXTURES,WAVERLEY_W7_ARCADE,WAVERLEY_W7_GLAZING,WAVERLEY_W7_PAVING} from '../src/waverley-station-textures.ts';
+import {WAVERLEY_STATION_TEXTURES,WAVERLEY_W7_ARCADE,WAVERLEY_W7_GLAZING,WAVERLEY_W7_PAVING,WAVERLEY_W13_DECK} from '../src/waverley-station-textures.ts';
 import type {StationTextureName} from '../src/waverley-station-textures.ts';
 
 type Call={f:string;a:unknown[];style:Record<string,unknown>};
@@ -34,10 +34,17 @@ const lum=(c:readonly number[])=>.2126*c[0]+.7152*c[1]+.0722*c[2];
 test('W7 S2: from below the glazing bars and a criss-cross of light members are brighter than the panes (R-wv1-b3), never darker',async()=>{
  const G=WAVERLEY_W7_GLAZING;
  assert.ok(G.bar>G.pane&&G.lattice>G.pane,'bars and lattice brighter than the panes');assert.ok(G.gain>1,'the milky panes lifted');
- const calls=await paintCalls('glazing'),rects=calls.filter(c=>c.f==='fillRect'),fills=rects.map(c=>lum(rgbOf(c.style.fillStyle as string)));
+ // Re-pinned wave 13 roof B (deliberately; station baseline 30f13284, both scorers, S2: b3's deck is denser and slightly weathered;
+ // WAVERLEY_W13_DECK): the map now also carries a thinner bar and transom between each two, each with its own 1 px edge line (6 more),
+ // and faint translucent grime (rgba fills and gradients), checked apart: each no stronger than the deck's spread and grime alphas.
+ // The opaque fills keep wave 7's rule, same thresholds: only edge lines of at most 2 px are darker than the pane.
+ const calls=await paintCalls('glazing'),all=calls.filter(c=>c.f==='fillRect'),opaque=(c:typeof all[number])=>typeof c.style.fillStyle==='string'&&/^rgb\(/.test(c.style.fillStyle);
+ const rects=all.filter(opaque),fills=rects.map(c=>lum(rgbOf(c.style.fillStyle as string)));
+ const veils=all.filter(c=>!opaque(c));
+ assert.ok(veils.every(c=>typeof c.style.fillStyle!=='string'||Number(/,([\d.e-]+)\)$/.exec(c.style.fillStyle)![1])<=WAVERLEY_W13_DECK.paneSpread+1e-9),'pane veils faint');
  // Pass 4: only a 2 px shaded edge along each bar is darker than the pane (wave 6 drew the whole bar dark); the bars themselves are light.
  const pane=fills[0],dark=rects.filter((c,i)=>fills[i]<pane-1e-9);
- assert.ok(dark.length===6&&dark.every(c=>Math.min(c.a[2] as number,c.a[3] as number)<=2),`${dark.length} darker fills, each a 2 px edge line`);
+ assert.ok(dark.length===12&&dark.every(c=>Math.min(c.a[2] as number,c.a[3] as number)<=2),`${dark.length} darker fills, each a 2 px edge line`);
  assert.ok(G.sky>1&&G.edge<G.pane,'a sky cast in the panes and a shaded edge on each bar');
  assert.ok(fills.filter(l=>l>pane+15).length>=6,'four long bars and two transoms a tile, light');
  // The criss-cross: both diagonals across the tile, light, continuous from tile to tile (copies drawn either side).

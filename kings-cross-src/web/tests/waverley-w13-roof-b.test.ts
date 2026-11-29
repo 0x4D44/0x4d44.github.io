@@ -41,7 +41,7 @@ test('W13 roof B S1: far arcade voids darkened from 5 m to the crown, the course
  const A=WAVERLEY_W13_ARCADE_FAR,F=WAVERLEY_GABLE_FACE,m=new THREE.MeshLambertMaterial();addArcadeFarHeads(m);
  const block=compile(m).fragmentShader.split('// waverley-arcade-far-begin')[1]!.split('// waverley-arcade-far-end')[0]!.replace(/^\s*#.*$/gm,'');
  const code=new Glsl('').snippet(block),V=new Mat(4,[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]);
- const run=(texel:number,y:number,width=.4)=>{DERIVATIVES.width=width;
+ const run=(texel:number,y:number,width=.25)=>{DERIVATIVES.width=width;
   const vars:Record<string,unknown>={normal:[F.out[0],0,F.out[1]],viewMatrix:V,vMapUv:[2.5,y/A.height],diffuseColor:[texel,texel,texel,1]};
   try{code({vars:vars as never});}finally{DERIVATIVES.width=.002;}
   return (vars.diffuseColor as number[])[0]!;};
@@ -52,8 +52,10 @@ test('W13 roof B S1: far arcade voids darkened from 5 m to the crown, the course
  // the springing course: lifted on the stone, not across the void
  assert.ok(Math.abs(run(.5,6.35)-.5*A.course)<1e-9,'course on the stone');
  assert.ok(Math.abs(run(.1,6.35)-.1*A.head)<1e-9,`no pale band across the void: ${run(.1,6.35)}`);
- // near bays keep the map
+ // near bays keep the map; where a bay spans 2 px or less (fwidth past headFade) the head keeps the map's own dark, so the far bays do
+ // not merge into one dark band
  assert.equal(run(.1,6,.02),.1);
+ assert.equal(run(.1,6,A.headFade[1]+.05),.1);
 });
 
 test('W13 roof B S2: rivets only on the gussets, closer and darker, three rows under the chords and two down the webs; the flats\' at their ends',()=>{

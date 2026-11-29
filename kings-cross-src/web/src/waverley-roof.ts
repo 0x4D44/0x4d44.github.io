@@ -722,8 +722,10 @@ export function addArcadeInnerFill(material:THREE.MeshLambertMaterial):void{
 // the 1.05 m radius), so each void is about as tall as it is wide, a round-headed opening, and darkened to `head` x the map where the
 // texel is the recess (`voidLuma` .. `stoneLuma`, linear luminance: the painted recess #7f735c is ~.18, the stone #b9ad93 ~.42), and
 // the springing course and cornice lifted on the stone only, so the pale band no longer crosses the void. ASSUMED tones (a2, form only).
+// Pass 2 (rb1 capture: where a bay spans 2 px or less, up the wall toward x 380, the darkened voids merged into one dark band): the
+// darkening fades out as a pixel spans `headFade` of a bay, so it holds only where a bay spans about 3 px or more.
 export const WAVERLEY_W13_ARCADE_FAR={far:[.12,.22] as const,height:8.4,sill:4.1,deep:5,top:7.35,stone:[.485,.423,.291] as const,recess:.9,
- head:.5,voidLuma:.22,stoneLuma:.34,course:1.12,courses:[[6.3,6.44],[7.6,8.05]] as const} as const;
+ head:.5,headFade:[.3,.45] as const,voidLuma:.22,stoneLuma:.34,course:1.12,courses:[[6.3,6.44],[7.6,8.05]] as const} as const;
 export function addArcadeFarHeads(material:THREE.MeshLambertMaterial):void{
  const before=material.onBeforeCompile,key=material.customProgramCacheKey(),A=WAVERLEY_W13_ARCADE_FAR,F=WAVERLEY_GABLE_FACE,f=(x:number)=>x.toFixed(4);
  material.onBeforeCompile=(shader,renderer)=>{before.call(material,shader,renderer);
@@ -737,7 +739,7 @@ export function addArcadeFarHeads(material:THREE.MeshLambertMaterial):void{
   // w13 roof B: how much of the texel is the recess (1) rather than the stone (0)
   float farVoid = 1.0-smoothstep( ${f(A.voidLuma)}, ${f(A.stoneLuma)}, dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ) );
   vec3 farLifted = farY > ${f(A.sill)} && farY < ${f(A.deep)} ? max( diffuseColor.rgb, vec3( ${A.stone.map(v=>f(v*A.recess)).join(', ')} ) )
-    : diffuseColor.rgb*( farY >= ${f(A.deep)} && farY < ${f(A.top)} ? mix( 1.0, ${f(A.head)}, farVoid ) : 1.0 );
+    : diffuseColor.rgb*( farY >= ${f(A.deep)} && farY < ${f(A.top)} ? mix( 1.0, ${f(A.head)}, farVoid*( 1.0-smoothstep( ${f(A.headFade[0])}, ${f(A.headFade[1])}, fwidth( vMapUv.x ) ) ) ) : 1.0 );
   farLifted *= mix( ${A.courses.map(([a,b])=>`( farY > ${f(a)} && farY < ${f(b)} ? ${f(A.course)} : 1.0 )`).join('*')}, 1.0, farVoid );
   diffuseColor.rgb = mix( diffuseColor.rgb, farLifted, arcadeFar );
 }
