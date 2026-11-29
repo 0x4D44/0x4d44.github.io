@@ -226,7 +226,8 @@ export function bookingHallBatches(base:number,roof:number):BookingHallBatches{
   // The coffered ring: the ceiling steps up round the drum, its riser facing in, its ribs below.
   const rc=Rd+H.cofferRing,yc=Y+H.cofferStep;
   face(interior,[Q(sq(a),a,Y),Q(sq(b),b,Y),Q(rc,b,Y),Q(rc,a,Y)],down,C.ceiling);
-  face(interior,[Q(rc,a,Y),Q(rc,b,Y),Q(rc,b,yc),Q(rc,a,yc)],toAxis((a+b)/2),C.frame);
+  // The riser at half the ring's segments (a 2 cm chord error on a 0.25 m face; pass 3b: the station's 340,000 share, by 28).
+  if(k%2===0){const b2=(k+2)/NR*Math.PI*2;face(interior,[Q(rc,a,Y),Q(rc,b2,Y),Q(rc,b2,yc),Q(rc,a,yc)],toAxis((a+b2)/2),C.frame);}
   face(interior,[Q(rc,a,yc),Q(rc,b,yc),Q(Rd,b,yc),Q(Rd,a,yc)],down,C.coffer);
   // The flat moulded surround: two pale moulding rings on the coffer, just under it.
   for(const r0 of [Rd+.08,rc-.16])face(interior,[Q(r0+.08,a,yc-.01),Q(r0+.08,b,yc-.01),Q(r0,b,yc-.01),Q(r0,a,yc-.01)],down,C.frame);
