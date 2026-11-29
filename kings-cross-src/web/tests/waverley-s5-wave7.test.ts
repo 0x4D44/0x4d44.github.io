@@ -10,6 +10,8 @@ import {buildWaverleyStation} from '../src/waverley-station.ts';
 import {WAVERLEY_BLOCK_HEIGHT} from '../src/waverley-station-block.ts';
 import {bookingHallBatches,bookingHallFrame,bookingHallLamps,WAVERLEY_HALL,WAVERLEY_HALL_GLASS,WAVERLEY_HALL_PAINT} from '../src/waverley-booking-hall.ts';
 import {WAVERLEY_LEVELS} from '../src/waverley-mesh.ts';
+import {bookingHallRoomNight} from '../src/waverley-night.ts';
+import {Glsl} from './glsl.ts';
 
 const data=unpackWaverleyScene(dataFile as never),base=WAVERLEY_LEVELS.ground,flat={rangeUnder:()=>({min:base,max:base,mean:base})};
 const same=(a:ArrayLike<number>,b:ArrayLike<number>)=>[0,1,2].every(i=>Math.abs(a[i]!-b[i]!)<1e-6);
@@ -97,4 +99,35 @@ test('S5 wave 7: at night only the globes glow: no other paint in the room reach
  // hall1 capture: a pale gilt of 0xe6 lit the putti's bodies up like lamps after dark.
  for(const [k,v]of Object.entries(WAVERLEY_HALL_PAINT))if(k!=='pendant')assert.ok(rgb(v)[0]!<.75,`${k} red ${rgb(v)[0]!.toFixed(3)}`);
  assert.ok(rgb(WAVERLEY_HALL_PAINT.pendant)[0]!>=.75,'the globes do');
+});
+
+test('S5 wave 7 pass 3: the globes shade round (smooth normals, radial from each centre) under an iron cap, and glow brightest facing down at night',()=>{
+ const H=WAVERLEY_HALL,{interior}=bookingHallBatches(0,WAVERLEY_BLOCK_HEIGHT),globe=rgb(WAVERLEY_HALL_PAINT.pendant),iron=rgb(WAVERLEY_HALL_PAINT.iron);
+ const yc=H.height-H.beamDepth-.04-H.lampDrop-H.globeRadius;let n=0,caps=0;
+ for(const [x,z]of bookingHallLamps())for(let i=0;i<interior.count;i++){
+  const p=[interior.positions[i*3]!-x,interior.positions[i*3+1]!-yc,interior.positions[i*3+2]!-z],d=Math.hypot(...p);
+  if(Math.hypot(p[0]!,p[2]!)>H.globeRadius+.02||Math.abs(p[1]!)>H.globeRadius+.1)continue;
+  const c=interior.colors.slice(i*3,i*3+3);
+  if(same(c,globe)){n++;const q=interior.normals.slice(i*3,i*3+3);assert.ok(d<1e-9||[0,1,2].every(k=>Math.abs(q[k]!-p[k]!/d)<1e-6),'a globe normal points from its centre');}
+  else if(same(c,iron)&&p[1]!>H.globeRadius*.7)caps++;
+ }
+ assert.ok(n>=16*10*8,`${n} globe vertices`);assert.ok(caps>=16*10*3,`${caps} cap vertices`);
+ const code=bookingHallRoomNight(0).split('// booking-hall-lamps-begin')[1]!.split('// booking-hall-lamps-end')[0]!;
+ const glow=(normal:number[]):number=>{const vars={vStationLampWorld:[0,4,0],vStationLampNormal:normal,diffuseColor:[...globe,1],uStationLampLevel:1,totalEmissiveRadiance:[0,0,0]};
+  new Glsl('').run(code,{vars});const e=vars.totalEmissiveRadiance as number[];return .2126*e[0]!+.7152*e[1]!+.0722*e[2]!;};
+ assert.ok(glow([0,-1,0])>2.5*glow([1,0,0]),`down ${glow([0,-1,0]).toFixed(3)}, side ${glow([1,0,0]).toFixed(3)}`);
+});
+
+test('S5 wave 7 pass 3: past the dome compartment\'s far beam, the far row of laylights shows as deep as on main (BASE, 0.9 m beams, 9 m bay)',()=>{
+ // w7 hall p2 cmp score: the wider bay's far beam hid that row to a thin strip (mean luminance 59.5 -> 38.3 at y 555-600).
+ const s=buildWaverleyStation(data,flat);s.platforms.updateMatrixWorld(true);s.roof.updateMatrixWorld(true);
+ const meshes:THREE.Object3D[]=[];for(const g of [s.platforms,s.roof])g.traverse(o=>{if(o instanceof THREE.Mesh)meshes.push(o);});
+ // Sweep screen rows 520-680 down four columns inside the three far laylights (clear of the middle lamp at x 640), counting those that
+ // meet the laylight or its iron just under the glass. Main 8965d8d0 (0.9 m beams, a 9 m bay) counts 132 (MEASURED, .scratch probe);
+ // pass 2 (0.9 m beams, an 11 m bay) 68.
+ let rows=0;
+ for(const sx of [300,580,700,980])for(let sy=520;sy<680;sy++){const dir=new THREE.Vector3(sx/640-1,1-sy/400,.5).unproject(camera).sub(EYE).normalize(),hit=new THREE.Raycaster(EYE,dir).intersectObjects(meshes,false)[0];
+  if(hit&&hit.point.y>=base+WAVERLEY_HALL.height+WAVERLEY_HALL.laylightRecess-.05)rows++;}
+ assert.ok(rows>=132,`${rows} screen rows of the far laylights (main 132)`);
+ s.dispose();
 });

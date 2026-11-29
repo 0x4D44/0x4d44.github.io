@@ -22,9 +22,10 @@ export const WAVERLEY_HALL={
   *  whole oval ring in a dark ceiling margin): 9 -> 11 m, so the beam on the camera's side stands out of the frozen view and the dome's
   *  opening sits whole in a band of dark ceiling. ASSUMED; the coffered band narrowed to match, so the laylights keep their size. */
  centralBay:11,
- /** Main ceiling beams 0.7 m wide, 0.9 m deep; the coffered band round each laylight 0.9 m wide (1.2 m before wave 7's wider central
+ /** Main ceiling beams 0.7 m wide, 0.55 m deep (0.9 m before wave 7 pass 3: with the wider central bay its far beam hid the far row of
+  *  laylights to a thin strip, w7 hall p2 cmp score; at 0.55 m they show as deep as on main); the coffered band round each laylight 0.9 m wide (1.2 m before wave 7's wider central
   *  bay), its ribs every 0.75 m (ASSUMED, R-wv1-c). */
- beamWidth:.7,beamDepth:.9,cofferBand:.9,cofferEvery:.75,ribWidth:.14,ribDepth:.22,laylightRecess:.35,
+ beamWidth:.7,beamDepth:.55,cofferBand:.9,cofferEvery:.75,ribWidth:.14,ribDepth:.22,laylightRecess:.35,
  /** Giant Order pilasters 0.9 m wide, 0.3 m proud, floor to entablature; the entablature 1.1 m deep (ASSUMED). */
  pilasterWidth:.9,pilasterDepth:.3,entablature:1.1,dado:1.1,
  /** Four flutes 0.09 m wide on each pilaster's face (ASSUMED: Giant Order pilasters, HES LB30270; the photographs are too dark to count). */
@@ -121,13 +122,18 @@ export function bookingHallBatches(base:number,roof:number):BookingHallBatches{
  const face=(b:Batch,pts:V3[],facing:V3,color?:Rgb,uv?:[number,number][]):void=>b.poly(pts,uv,{facing,...(color?{color}:{})});
  const box=(s:number,t:number,y:number,ds:number,dy:number,dt:number,color:Rgb,skip?:string[]):void=>interior.box(P(s,t,y),[ds,dy,dt],{rotY:F.rotY,color,...(skip?{skip}:{})});
  const up:V3=[0,1,0],down:V3=[0,-1,0],Y=H.height;
- // A lamp hung at yp: an opal globe under it, six sides round.
+ // A lamp hung at yp: an opal globe under it, ten sides round in three bands, its normals smooth (radial from its centre) so it shades
+ // round, and a small iron cap where the rod meets it. Pass 3 (w7 hall p2 cmp score: six-sided flat-shaded globes read as faceted
+ // polyhedra by day and flat octagons at night).
  const pendant=(cs:number,ct:number,yp:number):void=>{
-  const M=6,Q=(r:number,k:number,y:number):V3=>P(cs+r*Math.cos(k/M*Math.PI*2),ct+r*Math.sin(k/M*Math.PI*2),y);
+  const M=10,g=H.globeRadius,yc=yp-.05-g,at=(r:number,k:number,y:number):V3=>P(cs+r*Math.cos(k/M*Math.PI*2),ct+r*Math.sin(k/M*Math.PI*2),y);
+  const pt=(k:number,f:number):V3=>at(g*Math.sin(f*Math.PI),k,yc+g*Math.cos(f*Math.PI));
+  const nr=(k:number,f:number):V3=>{const d=D(Math.cos(k/M*Math.PI*2)*Math.sin(f*Math.PI),Math.sin(k/M*Math.PI*2)*Math.sin(f*Math.PI),Math.cos(f*Math.PI));return d;};
+  const ball=(pts:[number,number][]):void=>interior.poly(pts.map(([k,f])=>pt(k,f)),undefined,{normals:pts.map(([k,f])=>nr(k,f)),color:C.pendant});
   for(let k=0;k<M;k++){
-   const o=D(Math.cos((k+.5)/M*Math.PI*2),Math.sin((k+.5)/M*Math.PI*2));
-   const g=H.globeRadius,yc=yp-.05-g,ring=(f:number):[number,number]=>[g*Math.sin(f*Math.PI),yc+g*Math.cos(f*Math.PI)];
-   for(let j=0;j<4;j++){const [r0,y0]=ring(j/4),[r1,y1]=ring((j+1)/4);face(interior,j===0?[Q(r0,k,y0),Q(r1,k+1,y1),Q(r1,k,y1)]:j===3?[Q(r0,k,y0),Q(r0,k+1,y0),Q(r1,k,y1)]:[Q(r0,k,y0),Q(r0,k+1,y0),Q(r1,k+1,y1),Q(r1,k,y1)],[o[0],Math.cos((j+.5)/4*Math.PI),o[2]],C.pendant);}
+   ball([[k,0],[k+1,1/3],[k,1/3]]);ball([[k,1/3],[k+1,1/3],[k+1,2/3],[k,2/3]]);ball([[k,2/3],[k+1,2/3],[k,1]]);
+   // The cap: a shallow iron cone from the rod down over the globe's crown.
+   face(interior,[at(0,k,yc+g+.05),at(.11,k+1,yc+g*.8),at(.11,k,yc+g*.8)],D(Math.cos((k+.5)/M*Math.PI*2),Math.sin((k+.5)/M*Math.PI*2),-1),C.iron);
   }
  };
  // The floor (a pale stone, R-wv1-c is too dark to say more).
