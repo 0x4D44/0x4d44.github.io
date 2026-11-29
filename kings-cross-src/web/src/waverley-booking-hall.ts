@@ -73,7 +73,7 @@ export const WAVERLEY_HALL={
   *  its radius). ASSUMED, R-wv1-c. */
  /** Wave 11: the modillion over each drum pilaster, [width, height, depth] in metres: the block under the cornice, the console under it
   *  (down to the pilaster's head). ASSUMED, c2. */
- modillion:{block:[.3,.2,.2] as const,console:[.2,.14] as const},
+ modillion:{block:[.3,.28,.2] as const,console:[.2,.14] as const},
  /** Wave 11: the ceiling ornament's relief, a pale copy offset towards the dome and a dark copy away from it, `relief` metres. ASSUMED. */
  spandrelRelief:.02,
  spandrel:{fillet:[4.66,4.71] as const,chain:4.81,lozenges:96,lozenge:[.17,.13] as const,square:[4.9,4.95] as const,patera:[4.15,.55] as const},
@@ -96,9 +96,9 @@ export const WAVERLEY_HALL_PAINT={
  pendant:0xf0e2bd,flute:0x3f2c1d,curb:0x7b7e80,bar:0x5c6166,well:0xb9b2a3,rib:0x8f897d,
  /** Wave 10: the globes' brass galleries, and the ornament painted on the dark ceiling round the dome (R-wv1-c). ASSUMED shades. */
  brass:0xc9a55a,
- /** Wave 11 (S5 item 4: loud at night): the ornament 30% nearer the ceiling in linear light (was 0xa8854f), over a pale lit edge in its
-  *  old shade and a shadow at 0.4 of the ceiling's. ASSUMED. */
- stencil:0x977648,stencilLight:0xa8854f,stencilShade:0x3c2a1d,
+ /** Wave 11 (S5 item 4: loud at night): the ornament 38% nearer the ceiling in linear light (was 0xa8854f), over a lit edge 18% nearer
+  *  (pass 1: the edge in the old shade kept the night's peaks) and a shadow at 0.4 of the ceiling's. ASSUMED. */
+ stencil:0x927245,stencilLight:0x9e7c4b,stencilShade:0x3c2a1d,
 } as const;
 /** The hall's frame: origin at its south-west corner, `u` along the long axis (s), `n` square to it (t), and the room's extents. */
 export function bookingHallFrame(){
@@ -130,8 +130,8 @@ export interface BookingHallFriezePart {pts:[number,number][];layer:'relief'|'li
 /** Wave 9: the garland's middle line and depth at t (0 at the left hand, 1 at the right), in the panel's units: a deep U of fruit slung
  *  between the putti's inner hands, its sag about two putti's waists below them (R-wv1-c2). Wave 10: the hands higher (0.7) for the taller
  *  putti, the sag 0.2 and the garland fuller. ASSUMED shape. */
-// Wave 11 (S5 item 1: "the garland should hang lower in a deeper swag", c2): the hands at the hips (0.67), the sag 0.22.
-export function bookingHallSwag(t:number):[number,number,number]{const sag=Math.sin(Math.PI*t);return [.3+.4*t,.67-.22*sag,.026+.034*sag];}
+// Wave 11 (S5 item 1: "the garland should hang lower in a deeper swag", c2): the hands at the hips (0.698), the sag 0.22.
+export function bookingHallSwag(t:number):[number,number,number]{const sag=Math.sin(Math.PI*t);return [.3+.4*t,.698-.22*sag,.026+.034*sag];}
 export function bookingHallFriezeParts():BookingHallFriezePart[]{
  const parts:BookingHallFriezePart[]=[],put=(kind:BookingHallFriezePart['kind'])=>(pts:[number,number][]):void=>{parts.push({pts,layer:kind.endsWith('Light')?'light':'relief',kind});};
  // A band along a polyline, one quad a segment (every part a convex polygon: the room's faces are fans), w(i) its half-width at point i.
@@ -150,14 +150,15 @@ export function bookingHallFriezeParts():BookingHallFriezePart[]{
  // curls; the arms thicker; the ribbons finer (wave 9's read as antlers); the garland fuller, three clusters of fruit and a large bunch of
  // grapes under the sag. ASSUMED shapes, from R-wv1-c2.
  // Wave 11 (station baseline 50760dd3, S5 item 1: "the putti need to be about 1.3 times taller against the frieze, in a contrapposto
- // stance with a ribbon and hip drape", c2): each putto stands from the plinth (0.32) to its curls (about 1.05), four heads tall; its
+ // stance with a ribbon and hip drape", c2): each putto stands from the plinth (0.35) to its curls (about 1.07), four heads tall; its
  // weight on the inner leg, the outer leg bent at the knee with its heel lifted, the hips tilted up over the weight leg and the torso
  // leaning back over them; the outer arm raised to the head holding a ribbon that streams over it, the inner hand at the hip holding the
  // garland; a drape across the hips falling in a fold over the free hip; chubby thighs and a round belly. Drawn in the putto's own frame
  // (x out towards the pilaster, o up) and mirrored for the right-hand putto, so the pair is symmetric about the panel's middle. ASSUMED.
  const tilt=(cx:number,co:number,rx:number,ro:number,th:number,n:number):[number,number][]=>Array.from({length:n},(_,k)=>{const a=Math.PI/2-k/n*Math.PI*2,x=rx*Math.cos(a),y=ro*Math.sin(a);return [cx+x*Math.cos(th)-y*Math.sin(th),co+x*Math.sin(th)+y*Math.cos(th)];});
  for(const c of [.2,.8]){
-  const s=c<.5?-1:1,L=(pts:readonly (readonly [number,number])[]):[number,number][]=>pts.map(([x,o])=>[c+s*x,o]);// s: the outer side
+  // Drawn 0.028 up (dz) so every part's shade copy, H.relief down, stays on the panel (o 0.3 or more).
+  const s=c<.5?-1:1,dz=.028,L=(pts:readonly (readonly [number,number])[]):[number,number][]=>pts.map(([x,o])=>[c+s*x,o+dz]);// s: the outer side
   const lband=(kind:BookingHallFriezePart['kind'],line:readonly (readonly [number,number])[],w:readonly number[]):void=>band(kind,L(line),i=>w[i]!);
   // The weight leg (inner): straight, from the hip to a flat foot; the thigh swells, the knee narrows, the calf swells.
   lband('leg',[[-.028,.335],[-.032,.4],[-.036,.465],[-.04,.53],[-.038,.6]],[.016,.027,.021,.04,.042]);
@@ -174,15 +175,15 @@ export function bookingHallFriezeParts():BookingHallFriezePart[]{
   lband('arm',[[-.06,.79],[-.094,.725],[-.1,.67]],[.025,.021,.018]);                        // the inner arm, down to the garland at the hip
   lband('drape',[[-.082,.625],[-.02,.607],[.04,.588],[.082,.57]],[.024,.026,.026,.022]);      // the drape across the hips, high over the weight leg
   put('drape')(L([[.05,.585],[.098,.57],[.092,.505],[.062,.528]]));                          // its fold falling over the free hip
-  put('plinth')([[c-.11,.3],[c+.11,.3],[c+.11,.322],[c-.11,.322]]);                          // the base line under its feet
+  put('plinth')(L([[-.11,.3],[.11,.3],[.11,.322],[-.11,.322]]));                          // the base line under its feet
   // The lit middle of the belly, tapered at both ends, and a lozenge on the head.
   put('bodyLight')(L([[.012,.6],[.044,.645],[.044,.77],[.012,.818],[-.024,.77],[-.024,.645]]));
   put('headLight')(L([[hx+.026,.89],[hx+.052,.93],[hx+.026,.975],[hx,.93]]));
   // The ribbon from the raised hand, streaming up over the head towards the panel's middle.
-  lband('ribbon',[[.072,.99],[.062,1.04],[.025,1.075],[-.025,1.09],[-.07,1.068],[-.11,1.085],[-.15,1.06]],[.008,.006,.008,.006,.008,.006,.005]);
+  lband('ribbon',[[.072,.99],[.062,1.04],[.025,1.075],[-.025,1.09],[-.07,1.068],[-.11,1.085],[-.15,1.06]],[.011,.009,.011,.009,.011,.009,.007]);
   // From the garland's end at the inner hand, a ribbon rising in fine folds to a bow over the head's height, its tail fluttering down
   // towards the panel's middle.
-  const k=-s,rib:[number,number][]=([[0,.67],[.02,.75],[.012,.83],[.035,.91],[.06,.98],[.09,1.03],[.12,1.0],[.115,.94],[.14,.89]] as const).map(([d,o]):[number,number]=>[c-s*.1+k*d,o]);
+  const k=-s,rib:[number,number][]=([[0,.67],[.02,.75],[.012,.83],[.035,.91],[.06,.98],[.09,1.03],[.12,1.0],[.115,.94],[.14,.89]] as const).map(([d,o]):[number,number]=>[c-s*.1+k*d,o+dz]);
   band('ribbon',rib,i=>i%2?.005:.008);
   const [bx,by]=rib[5]!;put('ribbon')([[bx,by],[bx-.035,by+.025],[bx-.032,by-.016]]);put('ribbon')([[bx,by],[bx+.035,by+.025],[bx+.032,by-.016]]);
  }
@@ -348,7 +349,7 @@ export function bookingHallBatches(base:number,roof:number):BookingHallBatches{
  // symmetric about both axes and the diagonals (nothing with a rotational hand). ASSUMED sizes (WAVERLEY_HALL.spandrel), R-wv1-c.
   // Wave 11 (station baseline 50760dd3, S5 item 4: "the ceiling paterae and lozenge ring are flat decals, and slightly loud at night"):
  // each piece in relief, laid over a pale copy shifted spandrelRelief towards the dome (its lit edge) and a dark copy shifted away from
- // it (its shadow), and its own paint (stencil) 30% nearer the ceiling's, so the ornament reads as raised plaster and quieter by night.
+ // it (its shadow), and its own paint (stencil) 38% nearer the ceiling's, so the ornament reads as raised plaster and quieter by night.
  // The shift is radial from the dome's axis, so every piece keeps its mirror symmetry.
  {const O=H.spandrel,ys=Y-.012,at=(r:number,th:number):V3=>Q(r,th,ys),pl=(x:number,z:number):V3=>P(cs+x,ct+z,ys),c0=P(cs,ct,ys);
   const orn=(pts:V3[]):void=>{const m=pts.reduce((q,p)=>[q[0]+p[0]/pts.length,q[2]+p[2]/pts.length,0] as V3,[0,0,0] as V3),dx=m[0]-c0[0],dz=m[1]-c0[2],l=Math.hypot(dx,dz)||1,d=H.spandrelRelief;
@@ -411,12 +412,12 @@ export function bookingHallBatches(base:number,roof:number):BookingHallBatches{
  // c2): the dentils 0.1 m wide and 0.22 m deep with a 0.1 m gap (were 0.07 m at 0.16 m), over an oak bed moulding; each rosette 0.18 m
  // across (was 0.13), a twelve-sided gilt flower with a sunk dark heart and a gilt boss, between oak fillets that frame the band. ASSUMED.
  // Wave 11 (station baseline 50760dd3, S5 item 2: "the dentils are a fine comb. c2 shows deep dentil blocks with modillion brackets over
- // each pilaster"): each dentil 0.13 m wide (gap 0.07 m) and 0.26 m deep with its sides drawn, on a dark fascia so the gaps read as deep
- // shadow; over each pilaster a modillion: an oak block 0.3 m wide under the cornice, a sunk dark panel in its face, on a narrower console
+ // each pilaster"): each dentil 0.13 m wide (gap 0.07 m), 0.22 m deep with its sides drawn, on a dark fascia so the gaps read as deep
+ // shadow; over each pilaster a modillion: an oak block 0.3 m wide and 0.28 m tall under the cornice, a sunk dark panel in its face, on a narrower console
  // standing proud of the pilaster's head. ASSUMED sizes, from c2.
- for(let k=0,n=Math.round(Math.PI*2*Rd/.2);k<n;k++){const th=k/n*Math.PI*2;interior.box(Q(Rd-.11,th,f1-.05),[.13,.1,.26],{rotY:rotAt(th),color:C.frame,skip:['+y']});}
+ for(let k=0,n=Math.round(Math.PI*2*Rd/.2);k<n;k++){const th=k/n*Math.PI*2;interior.box(Q(Rd-.115,th,f1-.05),[.13,.1,.22],{rotY:rotAt(th),color:C.frame,skip:['+y']});}
  for(let k=0,NR=H.ringSegments;k<NR;k++){const a=k/NR*Math.PI*2,b=(k+1)/NR*Math.PI*2;face(interior,[Q(Rd-.006,a,f1-.1),Q(Rd-.006,b,f1-.1),Q(Rd-.006,b,f1),Q(Rd-.006,a,f1)],toAxis((a+b)/2),C.flute);}
- for(let k=0;k<P16;k++){const a=k/P16*Math.PI*2,M=H.modillion,y0=f1-M.block[1],yb=fy(.94);
+ for(let k=0;k<P16;k++){const a=k/P16*Math.PI*2,M=H.modillion,y0=f1-M.block[1],yb=fy(.9);
   interior.box(Q(Rd-.02-M.block[2]/2,a,(y0+f1)/2),[M.block[0],f1-y0,M.block[2]],{rotY:rotAt(a),color:C.frame,skip:['+y']});
   interior.box(Q(Rd-.02-M.console[1]/2,a,(yb+y0)/2),[M.console[0],y0-yb,M.console[1]],{rotY:rotAt(a),color:C.pilaster,skip:['+y']});
   const r=Rd-.025-M.block[2],w=(M.block[0]/2-.04)/r;face(interior,[Q(r,a-w,y0+.03),Q(r,a+w,y0+.03),Q(r,a+w,f1-.03),Q(r,a-w,f1-.03)],toAxis(a),C.flute);}
@@ -666,13 +667,13 @@ export function bookingHallFriezeTexture():THREE.CanvasTexture|null{
  // The putti in shade lines (c2): folds in the hip drape, curls on the crown, and (wave 11, S5 item 1: "a defined belly and thighs") the
  // crease under the chest, the navel, and the line where each thigh meets the belly. In each putto's frame (x out, o up), as the parts.
  g.strokeStyle=Z.rim;g.lineCap='round';
- for(const c of [.2,.8]){const s=c<.5?-1:1,x=(lx:number)=>X(c+s*lx),line=(w:number,pts:readonly (readonly [number,number])[]):void=>{g.lineWidth=w;g.beginPath();pts.forEach(([lx,o],i)=>i?g.lineTo(x(lx),Yc(o)):g.moveTo(x(lx),Yc(o)));g.stroke();};
+ for(const c of [.2,.8]){const s=c<.5?-1:1,x=(lx:number)=>X(c+s*lx),y=(o:number)=>Yc(o+.028),line=(w:number,pts:readonly (readonly [number,number])[]):void=>{g.lineWidth=w;g.beginPath();pts.forEach(([lx,o],i)=>i?g.lineTo(x(lx),y(o)):g.moveTo(x(lx),y(o)));g.stroke();};
   for(const d of [-.045,0,.045])line(4,[[d-.004,.632-.45*(d+.045)*.4],[d+.012,.585-.45*(d+.045)*.4]]);
   line(4,[[.064,.565],[.08,.52]]);
   line(4,[[-.05,.79],[.0,.776],[.05,.79]]);
   line(3,[[.006,.695],[.006,.705]]);
   line(3,[[-.07,.655],[-.03,.615]]);line(3,[[.074,.64],[.035,.6]]);
-  g.lineWidth=4;for(const d of [-.042,-.012,.018]){g.beginPath();g.arc(x(d),Yc(.975),6,Math.PI*.1,Math.PI*.9);g.stroke();}}
+  g.lineWidth=4;for(const d of [-.042,-.012,.018]){g.beginPath();g.arc(x(d),y(.975),6,Math.PI*.1,Math.PI*.9);g.stroke();}}
  g.restore();
  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;friezeMap=t;return t;
 }

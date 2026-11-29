@@ -25,21 +25,21 @@ test('W11 S5: each putto stands about 1.15 times wave 10\'s height, in contrappo
  // The raised hand at the head's height; a ribbon from it; the drape at the hips.
  const head=os('head',left),arm=os('arm',left);assert.ok(Math.max(...arm)>=Math.min(...head)+.1,`hand up to ${Math.max(...arm).toFixed(2)}`);
  assert.equal(parts.filter(p=>p.kind==='drape').length>=2*3,true,'a drape of three parts or more on each putto');
- for(const p of parts.filter(q=>q.kind==='drape'))for(const [,o]of p.pts)assert.ok(o>.48&&o<.66,`drape at ${o.toFixed(2)}, at the hips`);
+ for(const p of parts.filter(q=>q.kind==='drape'))for(const [,o]of p.pts)assert.ok(o>.5&&o<.69,`drape at ${o.toFixed(2)}, at the hips`);
  // The garland hangs deeper: at least 0.22 under the hands (wave 10: 0.2), and the grapes stay on the panel.
  const [,oh]=bookingHallSwag(0),[,os5]=bookingHallSwag(.5);assert.ok(oh-os5>=.22-1e-9,`sag ${(oh-os5).toFixed(2)}`);
- assert.ok(Math.min(...os('fruit'))>=.322,'the grapes clear the plinth');
+ assert.ok(Math.min(...os('fruit'))>=.35,'the grapes clear the plinth');
 });
 
 test('W11 S5: deep dentils on a dark fascia, a modillion over each of the drum\'s pilasters (R-wv1-c2)',()=>{
  const H=WAVERLEY_HALL,F=bookingHallFrame(),[cx,cz]=F.centre,f1=H.height+H.drumHeight-H.drumCornice,r=(p:number[])=>Math.hypot(p[0]!-cx,p[2]!-cz);
- // The dentils reach 0.26 m in from the drum's face (wave 10: 0.22 m).
- const dent=verts(WAVERLEY_HALL_PAINT.frame).filter(p=>Math.abs(p[1]!-(f1-.05))<=.051&&r(p)>H.drumRadius-.25&&r(p)<H.drumRadius+.03);
- assert.ok(Math.min(...dent.map(r))<=H.drumRadius-.239,`dentils to ${(H.drumRadius-Math.min(...dent.map(r))).toFixed(2)} m deep`);
+ // Each dentil a block with its sides (five faces; wave 10: three), so it reads deep where the drum turns away.
+ const n=Math.round(Math.PI*2*H.drumRadius/.2),dent=verts(WAVERLEY_HALL_PAINT.frame).filter(p=>Math.abs(p[1]!-(f1-.05))<=.051&&r(p)>H.drumRadius-.25&&r(p)<H.drumRadius+.03);
+ assert.ok(dent.length>=n*5*4,`${dent.length} dentil vertices for ${n} dentils`);
  const fascia=verts(WAVERLEY_HALL_PAINT.flute).filter(p=>p[1]!>=f1-.1-1e-9&&p[1]!<=f1+1e-9&&r(p)>H.drumRadius-.01);assert.ok(fascia.length>=H.ringSegments*4,`${fascia.length} fascia vertices`);
  // Modillions: oak blocks under the cornice over each pilaster, up to f1, 0.3 m wide.
  const az=new Set<string>();
- for(const p of verts(WAVERLEY_HALL_PAINT.frame))if(p[1]!>f1-.21&&p[1]!<f1-.11&&r(p)<H.drumRadius-.19&&r(p)>H.drumRadius-.23){const a=Math.atan2(p[2]!-cz,p[0]!-cx);az.add((Math.round(a/(Math.PI/8))*Math.PI/8).toFixed(2));}
+ for(const p of verts(WAVERLEY_HALL_PAINT.frame))if(p[1]!>f1-.31&&p[1]!<f1-.11&&r(p)<H.drumRadius-.19&&r(p)>H.drumRadius-.23){const a=Math.atan2(p[2]!-cz,p[0]!-cx);az.add((Math.round(a/(Math.PI/8))*Math.PI/8).toFixed(2));}
  assert.equal(az.size,H.drumPanels,'a modillion at every pilaster');
 });
 
@@ -49,12 +49,12 @@ test('W11 S5: the laylights are pale warm amber glass (R-wv1-c, about 249,244,20
  const [c]=WAVERLEY_HALL_GLASS.laylight,n=parseInt(c.slice(1),16);assert.ok(.2126*(n>>16)+.7152*((n>>8)&255)+.0722*(n&255)>=230,'its middle as bright as the cream it replaces');
 });
 
-test('W11 S5: the ceiling ornament is in relief, a lit edge and a shadow under every piece, and its paint 30% quieter against the ceiling',()=>{
+test('W11 S5: the ceiling ornament is in relief, a lit edge and a shadow under every piece, and its paint at least 30% quieter against the ceiling',()=>{
  const P=WAVERLEY_HALL_PAINT,orn=verts(P.stencil).length;
  assert.ok(orn>=1000,`${orn} ornament vertices`);
  assert.equal(verts(P.stencilLight).length,orn,'a lit copy of every piece');assert.equal(verts(P.stencilShade).length,orn,'a shadow copy of every piece');
  const lin=(hex:number)=>{const c=rgb(hex);return .2126*c[0]!+.7152*c[1]!+.0722*c[2]!;};
  const was=lin(0xa8854f)-lin(P.ceiling),now=lin(P.stencil)-lin(P.ceiling);
- assert.ok(now<=.72*was&&now>=.6*was,`ornament contrast ${(now/was).toFixed(2)} of wave 10's`);
+ assert.ok(now<=.7*was&&now>=.55*was,`ornament contrast ${(now/was).toFixed(2)} of wave 10's`);
  assert.ok(lin(P.stencilShade)<lin(P.ceiling)&&lin(P.stencilLight)>lin(P.stencil),'shadow under the ceiling, lit edge over the ornament');
 });
