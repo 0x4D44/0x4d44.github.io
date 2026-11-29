@@ -75,7 +75,7 @@ export function princesMall(b:Batch,input:MallInput){
      // wave 7 pass 3 (the scorer: at night every opening sat unlit in the blue wash): about one window in three is a lit room, drawn in
      // `lit` (the steps' wall mesh, whose night patch makes its listed ranges glow whole) in a warm dark tone that reads as an interior
      // by day (ASSUMED share and tone; the pick is a fixed hash of the window's place, so it never flickers between builds)
-     const room=((Math.floor(tm*997+y*31+len*7)*2654435761)>>>0)%3===0;
+     const hh=Math.sin(q*12.9898+y*78.233+len*3.17)*43758.5453,room=hh-Math.floor(hh)<.34;// (pass 6's integer hash lit runs of neighbours)
      if(room&&input.lit){const L=input.lit,v0=L.count;L.poly([at(t0,s0,.08),at(t1,s0,.08),at(t1,s0+F.window[1],.08),at(t0,s0+F.window[1],.08)],undefined,{normal:n,color:C(MALL_COLOURS.litRoom)});litRanges.push([v0,L.count]);face.lit++;}
      else quad(t0,t1,s0,s0+F.window[1],.08,MALL_COLOURS.opening);quad(t0-.15/len,t1+.15/len,s0+F.window[1],s0+F.window[1]+.22,.14,MALL_COLOURS.openingHead);face.windows++;}
     // at the foot, every third bay, a wide opening where the ground is level enough to stand in it
