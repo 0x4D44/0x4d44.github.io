@@ -482,7 +482,9 @@ test('W5 S3: ramps run down off the platform ends where the lines go on in the p
  const L=(WAVERLEY_LEVELS.platform-WAVERLEY_LEVELS.ground)*S.rampGrade;
  for(const [a,b,b2,a2]of ramps){
   const ends=plan.frames.flatMap(f=>f.edges).filter(e=>e.kind==='end');
-  assert.ok(ends.some(e=>Math.hypot(e.a[0]-a[0],e.a[1]-a[1])<1e-9&&Math.hypot(e.b[0]-b[0],e.b[1]-b[1])<1e-9),'starts on a platform end edge');
+  // Its top corners are end-edge corners: one edge's, or (an island drawn as two polygons) the outer corners of the two halves' edges.
+  const corner=(p:Pt)=>ends.some(e=>[e.a,e.b].some(c=>Math.hypot(c[0]-p[0],c[1]-p[1])<1e-9));
+  assert.ok(corner(a)&&corner(b),'starts on a platform end');
   for(const [p,q]of [[a,a2],[b,b2]])assert.ok(Math.hypot(q[0]-p[0],q[1]-p[1])>=L-1e-6,'no steeper than 1 in rampGrade');
   assert.ok(Math.hypot(b2[0]-a2[0],b2[1]-a2[1])>=S.rampMin-1e-9,'its foot at least rampMin wide');
   const floor=Math.min(trackDist(a),trackDist(b),S.rampTrack)-.03;
@@ -501,12 +503,14 @@ test('W5 S3: ramps run down off the platform ends where the lines go on in the p
  const deck=WAVERLEY_LEVELS.platform;
  for(let i=0;i<faces.positions.length;i+=3)assert.ok(faces.positions[i+1]<=deck+1e-9,'no face above the deck');
  // Coper and warning strip down every outer flank (none at a seam): each a quad of the edge strip and the tactile, lifted off the slope.
- assert.ok(edges.triangles-plain.edges.triangles>=ramps.length,`${edges.triangles-plain.edges.triangles} coper triangles on ${ramps.length} ramps`);
+ assert.ok(edges.triangles-plain.edges.triangles>=ramps.length*4,`${edges.triangles-plain.edges.triangles} coper triangles on ${ramps.length} ramps`);
  assert.ok(tactile.triangles-plain.tactile.triangles>=ramps.length,'the warning strip runs down the ramps');
  let low=0;for(let i=0;i<tactile.positions.length;i+=3)if(Math.abs(tactile.positions[i+1]-(WAVERLEY_LEVELS.ground+S.stripLift))<1e-9)low++;assert.ok(low>=ramps.length,'down to the ground');
- // Seams: where two halves of one island meet, their ramps share the foot corner too.
- let seams=0;for(const r of ramps)for(const q of ramps)if(r!==q)for(const k of [0,1])for(const n of [0,1])if(Math.hypot(r[k][0]-q[n][0],r[k][1]-q[n][1])<.05){seams++;assert.ok(Math.hypot(r[3-k][0]-q[3-n][0],r[3-k][1]-q[3-n][1])<1e-9,'one foot at the seam');}
- assert.ok(seams>=2,`${seams} closed seams`);
+ // One piece per island end (the scorer: two half ramps left a seam, or a half with no ramp showed its end wall): no two ramps share a
+ // top corner, and at least two ramps span both halves of an island (their top edge longer than either half's end edge).
+ for(const r of ramps)for(const q of ramps)if(r!==q)for(const k of [0,1])for(const n of [0,1])assert.ok(Math.hypot(r[k][0]-q[n][0],r[k][1]-q[n][1])>.05,'no seam between two ramps');
+ const endEdges=plan.frames.flatMap(f=>f.edges).filter(e=>e.kind==='end');
+ assert.ok(ramps.filter(([a,b])=>endEdges.every(e=>!(Math.hypot(e.a[0]-a[0],e.a[1]-a[1])<1e-9&&Math.hypot(e.b[0]-b[0],e.b[1]-b[1])<1e-9)&&!(Math.hypot(e.a[0]-b[0],e.a[1]-b[1])<1e-9&&Math.hypot(e.b[0]-a[0],e.b[1]-a[1])<1e-9))).length>=2,'whole-island ramps');
  // The nosing: face and soffit darker than the coper's top, top kept pale.
  const {lip}=waverleyStructureBatches(plan,{detail:true}),nose=new THREE.Color(WAVERLEY_W5_COLOURS.nosing),cop=new THREE.Color(WAVERLEY_EDGE_BANDS[0].color);
  let dark=0,pale=0;for(let i=0;i<lip.colors.length;i+=3){if(Math.abs(lip.colors[i]-nose.r)<1e-6&&Math.abs(lip.colors[i+2]-nose.b)<1e-6)dark++;if(Math.abs(lip.colors[i]-cop.r)<1e-6&&Math.abs(lip.colors[i+2]-cop.b)<1e-6)pale++;}

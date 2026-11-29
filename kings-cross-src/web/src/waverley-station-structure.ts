@@ -466,12 +466,25 @@ function roofScreen(b:Batch,a:Pt,c:Pt,bottom:number,piece:number,color:Rgb,skip:
 /** Wave 5, S3: a ramp off each platform end edge where the running lines go on past it (WAVERLEY_STRUCTURE rampGrade..rampMin): the end
  *  edge [a, b] and the ramp's foot [b2, a2], rampGrade times the deck's height over the ground out from the edge, each foot corner drawn in
  *  along the edge until its flank keeps rampTrack from every track (or the platform corner's own distance, if less). None where the
- *  foot would be under rampMin wide, or would stand on another platform. */
+ *  foot would be under rampMin wide, or would stand on another platform. An island's two polygons' end edges make one end. */
 export function waverleyPlatformRamps(frames:readonly Frame[],tracks:readonly TrackSegment[]):[Pt,Pt,Pt,Pt][]{
  const S=WAVERLEY_STRUCTURE,out:[Pt,Pt,Pt,Pt][]=[],L=(WAVERLEY_LEVELS.platform-WAVERLEY_LEVELS.ground)*S.rampGrade;
  const td=(p:Pt):number=>{let d=Infinity;for(const [a,b]of tracks)d=Math.min(d,segDist(p,a,b));return d;};
- for(const f of frames)for(const e of f.edges){
-  if(e.kind!=='end'||e.length<S.rampMin)continue;
+ // An island drawn as two polygons has one end edge in each, meeting at the seam: they make one end, outer corner to outer corner, so
+ // its ramp is one piece with no seam (the wave-5 scorer: two half-width ramps left a seam, and a narrow half with no ramp of its own
+ // showed its end wall beside its neighbour's).
+ const raw=frames.flatMap(f=>f.edges.filter(e=>e.kind==='end'&&e.length>1e-6)),used=new Set<number>(),ends:{a:Pt;b:Pt;length:number;inward:Pt}[]=[];
+ const near=(p:Pt,q:Pt)=>Math.hypot(p[0]-q[0],p[1]-q[1])<=.05;
+ raw.forEach((e,i)=>{
+  if(used.has(i))return;
+  const j=raw.findIndex((g,k)=>k!==i&&!used.has(k)&&[g.a,g.b].some(c=>near(c,e.a)||near(c,e.b))&&e.inward[0]*g.inward[0]+e.inward[1]*g.inward[1]>.7);
+  if(j<0){ends.push(e);return;}
+  used.add(i);used.add(j);const g=raw[j],c=near(g.a,e.a)||near(g.b,e.a)?e.a:e.b,p=c===e.a?e.b:e.a,q=near(g.a,c)?g.b:g.a;
+  const length=Math.hypot(q[0]-p[0],q[1]-p[1]),n:Pt=[-(q[1]-p[1])/length,(q[0]-p[0])/length],sg=n[0]*(e.inward[0]+g.inward[0])+n[1]*(e.inward[1]+g.inward[1])>0?1:-1;
+  ends.push({a:p,b:q,length,inward:[n[0]*sg,n[1]*sg]});
+ });
+ for(const e of ends){
+  if(e.length<S.rampMin)continue;
   const o:Pt=[-e.inward[0],-e.inward[1]],foot=(p:Pt):Pt=>[p[0]+o[0]*L,p[1]+o[1]*L],mid:Pt=[(e.a[0]+e.b[0])/2,(e.a[1]+e.b[1])/2];
   if(td(foot(mid))>S.rampRails)continue;
   // Draw the foot corner at `p` in along the edge (towards the other corner) until the flank p -> foot is clear, sampled every 0.25 m.
@@ -492,17 +505,8 @@ export function waverleyPlatformRamps(frames:readonly Frame[],tracks:readonly Tr
   if(frames.some(g=>[a2,b2,foot(mid)].some(p=>inRing(p,g.pts))))continue;
   out.push([e.a,e.b,b2,a2]);
  }
- // Two halves of one island meet at a shared top corner: both take one foot there, L out along their mean direction (closing the seam).
- // (Neighbouring polygons may wind either way, so any top corner of one may meet either of the other's; corner k's foot is 3 - k.)
- for(let i=0;i<out.length;i++)for(let j=i+1;j<out.length;j++)for(const k of [0,1] as const)for(const n of [0,1] as const){
-  const r=out[i],q=out[j];if(Math.hypot(r[k][0]-q[n][0],r[k][1]-q[n][1])>.05)continue;
-  const c=r[k],fr=r[3-k],fq=q[3-n],m:Pt=[fr[0]-c[0]+fq[0]-q[n][0],fr[1]-c[1]+fq[1]-q[n][1]],l=Math.hypot(...m)||1,f:Pt=[c[0]+m[0]/l*L,c[1]+m[1]/l*L];
-  r[3-k]=f;q[3-n]=f;
- }
  return out;
 }
-/** Is a ramp's corner k (0 = a, 1 = b) shared with another ramp's top corner (the seam between two halves of an island)? */
-const seamCorner=(ramps:readonly [Pt,Pt,Pt,Pt][],r:[Pt,Pt,Pt,Pt],k:0|1):boolean=>ramps.some(q=>q!==r&&[q[0],q[1]].some(c=>Math.hypot(c[0]-r[k][0],c[1]-r[k][1])<=.05));
 /** `detail` (wave 4, Waverley only): the denser secondary steel, gilt capitals with volutes, ornamented pedestals and the set-back platform
  *  wall (WAVERLEY_STRUCTURE plateLeg..faceSet). Perth builds on this function without it. */
 export function waverleyStructureBatches(plan:WaverleyStationPlan,{detail=false}:{detail?:boolean}={}):WaverleyStructureBatches{
@@ -694,24 +698,23 @@ export function waverleyStructureBatches(plan:WaverleyStationPlan,{detail=false}
   });
  }
  // Wave 5, S3: the end ramps (waverleyPlatformRamps): the sloping top in the platform's own flags (`ramps`, drawn with the tops), and down
- // each outer flank the coper and the warning strip carried down the slope (WAVERLEY_EDGE_BANDS, measured in from the flank along the
- // end edge) and a stone side; none along the seam between two halves of an island.
- if(detail){const all=plan.ramps??[];for(const r of all){
+ // each flank the coper and (where the ramp is wide enough for both flanks' strips) the warning strip carried down the slope
+ // (WAVERLEY_EDGE_BANDS, measured in from the flank along the end edge), and a stone side.
+ if(detail)for(const r of plan.ramps??[]){
   const g=WAVERLEY_LEVELS.ground,[a,b,b2,a2]=r,lift=S.stripLift,ends=[a,b,b2,a2].map((p,k):V3=>[p[0],k<2?deck:g,p[1]]);
   ramps.poly(ends,[a,b,b2,a2].map(p=>[p[0],p[1]] as [number,number]),{facing:[0,1,0]});
   const len=Math.hypot(b[0]-a[0],b[1]-a[1]),u:Pt=[(b[0]-a[0])/len,(b[1]-a[1])/len],[coper,warning]=WAVERLEY_EDGE_BANDS;
-  for(const [k,p,q,sgn]of [[0,a,a2,1],[1,b,b2,-1]] as [0|1,Pt,Pt,number][]){
-   if(seamCorner(all,r,k))continue;
+  for(const [p,q,sgn]of [[a,a2,1],[b,b2,-1]] as [Pt,Pt,number][]){
    const at=(o:Pt,y:number,s:number):V3=>[o[0]+u[0]*s*sgn,y+lift,o[1]+u[1]*s*sgn];
+   if(len>=coper.to*2+.2)edges.poly(sgn>0?[at(p,deck,coper.to),at(p,deck,coper.from),at(q,g,coper.from),at(q,g,coper.to)]:[at(p,deck,coper.from),at(p,deck,coper.to),at(q,g,coper.to),at(q,g,coper.from)],undefined,{facing:[0,1,0],color:rgb(coper.color)});
    if(len>=warning.to*2+.2){
-    edges.poly(sgn>0?[at(p,deck,coper.to),at(p,deck,coper.from),at(q,g,coper.from),at(q,g,coper.to)]:[at(p,deck,coper.from),at(p,deck,coper.to),at(q,g,coper.to),at(q,g,coper.from)],undefined,{facing:[0,1,0],color:rgb(coper.color)});
     const L=Math.hypot(q[0]-p[0],q[1]-p[1]),wd=warning.to-warning.from,pts=sgn>0?[at(p,deck,warning.to),at(p,deck,warning.from),at(q,g,warning.from),at(q,g,warning.to)]:[at(p,deck,warning.from),at(p,deck,warning.to),at(q,g,warning.to),at(q,g,warning.from)];
     tactile.poly(pts,sgn>0?[[0,wd],[0,0],[L,0],[L,wd]]:[[0,0],[0,wd],[L,wd],[L,0]],{facing:[0,1,0]});
    }
    const d=Math.hypot(q[0]-p[0],q[1]-p[1]),tri:V3[]=[[p[0],g,p[1]],[q[0],g,q[1]],[p[0],deck,p[1]]],uv:[number,number][]=[[0,g],[d,g],[0,deck]];
    faces.poly(tri,uv);faces.poly([...tri].reverse(),[...uv].reverse());
   }
- }}
+ }
  return {ironwork,secondary,fittings,edges,faces,tactile,lip,ramps};
 }
 /** The paint material for a coloured batch: the colours are the vertices'; the small emissive term stands in for the light that comes down through the glazing, so an underside is not black (as materials.ts ribPaint). */
