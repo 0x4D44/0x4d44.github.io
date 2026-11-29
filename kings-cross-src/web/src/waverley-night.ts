@@ -453,6 +453,7 @@ diffuseColor.a = mix(diffuseColor.a,${WAVERLEY_UNDERSIDE_NIGHT_OPACITY},uStation
   patch('waverley-booking-hall',[.12,.08,.045],'1.0',false,hallRoom?bookingHallRoomNight(new THREE.Box3().setFromObject(hallRoom).min.y):'');
   patch('waverley-booking-hall-lantern',[.75,.48,.24],'1.0',true);
   // The mall's wall down the Waverley Steps: warm pools under the canopy lamps, one every 4 m (STEPS lamps), fading down the wall.
+  // Wave 4: the wall takes the platform ambient cut (the scene's night lights washed it at 150-190 top to bottom), so the pools read.
   patch('waverley-steps-wall',[0,0,0],'1.0',false,`
 // steps-wall-pools-begin
 float poolAlong = (fract((vStepsPool.x-2.0)/4.0+0.5)-0.5)*4.0;
@@ -460,7 +461,7 @@ float poolDrop = max(0.0,vStepsPool.y-0.3);
 float poolSpread = 0.45+0.35*poolDrop;
 totalEmissiveRadiance += uStationLampLevel*diffuseColor.rgb*vec3(1.0,0.74,0.46)
   *(0.10+1.6*exp(-poolAlong*poolAlong/(poolSpread*poolSpread))*exp(-poolDrop/3.2));
-// steps-wall-pools-end`,false,{declaration:'attribute vec2 stepsPool;',varying:'varying vec2 vStepsPool;',assignment:'vStepsPool = stepsPool;'});
+// steps-wall-pools-end`,true,{declaration:'attribute vec2 stepsPool;',varying:'varying vec2 vStepsPool;',assignment:'vStepsPool = stepsPool;'});
   // The concourse shopfronts (waverley-station-block.ts): only their glass, the one trim colour bluer than green, is lit from within.
   const shops = scene.getObjectByName('waverley-concourse-units');
   patch('waverley-concourse-units',[0,0,0],'1.0',false,shops?shopfrontNight(new THREE.Box3().setFromObject(shops).min.y):'');

@@ -451,7 +451,11 @@ test('wave 3 steps (R-wv1-d2, R-wv2-b3): stairs either side of a middle escalato
  const wv=positions(wall);assert.ok(wv.length>100);
  const wc=wall.geometry.getAttribute('color'),scr=rgb(STEPS_COLOURS.screen[1]),scr0=rgb(STEPS_COLOURS.screen[0]);let screenTop=0;const g0=st.wall.glassTo as number;assert.ok(g0>=3&&g0<=12,`head glass to s ${g0}`);
  const sOf=(x:number,z:number)=>{let best=Infinity,at=0;for(let q=0;q<=f.length;q+=.05){const p=f.at(q,0),d=Math.hypot(p[0]-x,p[1]-z);if(d<best){best=d;at=q;}}return at;};
- for(let i=0;i<wv.length;i++){const v=wv[i];if(sOf(v.x,v.z)<g0-.1&&!(Math.abs(wc.getX(i)-scr[0])<1e-3||Math.abs(wc.getX(i)-scr0[0])<1e-3))assert.ok(v.y<=fr.mall.roof+1e-6,`timber at s ${sOf(v.x,v.z).toFixed(1)} ${(v.y-fr.mall.roof).toFixed(2)} m over the terrace`);}
+ // wave 4 re-pin (deliberate, same tolerance): the check now covers timber-coloured vertices only, on either face. The steps' face over
+ // the head now carries the mall entrance's grey frontage, doorway and fascia (R-wv1-d2), none of it timber; the box this guards against
+ // (R-wv2-b3) was timber standing over Princes Street.
+ const timber=STEPS_COLOURS.cladding.map(h=>rgb(h)),isTimber=(i:number)=>timber.some(c=>Math.abs(c[0]-wc.getX(i))<1e-3&&Math.abs(c[1]-wc.getY(i))<1e-3&&Math.abs(c[2]-wc.getZ(i))<1e-3);
+ for(let i=0;i<wv.length;i++){const v=wv[i];if(sOf(v.x,v.z)<g0-.1&&isTimber(i))assert.ok(v.y<=fr.mall.roof+1e-6,`timber at s ${sOf(v.x,v.z).toFixed(1)} ${(v.y-fr.mall.roof).toFixed(2)} m over the terrace`);}
  for(const p of st.wall.panels as {s0:number;top0:number}[])if(p.s0>=g0+4)assert.ok(wv.some(v=>Math.abs(sOf(v.x,v.z)-p.s0)<.1&&Math.abs(v.y-p.top0)<.02),`the timber reaches the eave at s ${p.s0.toFixed(1)}`);
  // above the terrace over the head a tinted glazed screen closes the west side up to the eave (round 2: clear glass did not read)
  for(let i=0;i<wc.count;i++)if(Math.abs(wc.getX(i)-scr[0])<1e-3&&Math.abs(wc.getY(i)-scr[1])<1e-3&&Math.abs(wc.getZ(i)-scr[2])<1e-3)screenTop=Math.max(screenTop,positionsY(wall,i));
@@ -471,7 +475,9 @@ test('wave 3 steps (R-wv1-d2, R-wv2-b3): stairs either side of a middle escalato
  const {createWaverleyGlow}=await import('../src/waverley-night.ts'),glow=createWaverleyGlow(realScene().group);
  try{glow.setLevel(1);const src={uniforms:{},vertexShader:THREE.ShaderLib.lambert!.vertexShader,fragmentShader:THREE.ShaderLib.lambert!.fragmentShader};
   (wall.material as THREE.Material).onBeforeCompile(src as never,undefined as never);
-  assert.ok(src.fragmentShader.includes('steps-wall-pools-begin')&&src.vertexShader.includes('vStepsPool = stepsPool'),'the pools reach the wall');}
+  assert.ok(src.fragmentShader.includes('steps-wall-pools-begin')&&src.vertexShader.includes('vStepsPool = stepsPool'),'the pools reach the wall');
+  // wave 4 lead: the night lights' wash is cut on the wall (it read 150-190 top to bottom), so the pools carry it
+  assert.ok(src.fragmentShader.includes('station-platform-ambient-begin'),'the wall takes the night ambient cut');}
  finally{glow.setLevel(0);glow.dispose();}
 });
 
@@ -588,4 +594,57 @@ test('wave 4 (F3, R-wv1-a): the North Bridge arcade is open, its spandrel plate 
  const dark=new Set([0x675d53,0x5f564d,0x6c6157,0x585048].map(want));
  for(const [k,pier] of (nb.piers as {vertices:readonly [number,number]}[]).entries()){let n=0;for(let i=pier.vertices[0];i<pier.vertices[1];i++)if(dark.has(key(i)))n++;
   assert.ok(n>=24,`pier ${k}: ${n} dark core vertices`);}
+});
+
+test('wave 4 steps (R-wv1-d2, R-wv1-a3): a glazed canopy on transverse beams with a dense pane grid, wide trees, stepped escalators with comb plates, slim newels, the mall entrance frontage at the head, a buff ashlar east wall with shopfronts, pavilions on the mall terrace',()=>{
+ const fr=frontageOf(),st=fr.steps,f=st.frame,treads=st.treads as {s0:number;s1:number;y:number;flight:boolean}[],flights=st.flights as {s0:number;s1:number}[];
+ // R-wv1-d2: a continuous glazed roof, its panes at most 1.2 m long and 0.9 m across, a transverse beam at every knot
+ const grid=st.grid as {along:number;across:number;beams:number};
+ assert.ok(grid&&grid.across<=1.2&&f.length/grid.across>=40,`pane bars every ${grid?.across} m along`);
+ assert.ok(grid.along<=.9,`pane bars every ${grid.along?.toFixed(2)} m across`);assert.ok(grid.beams>=(st.canopy as unknown[]).length-1,'a transverse beam at every knot');
+ // the trees splay their arms at least 2 m across the strip to carry the roof
+ for(const t of st.trees as {reach:number}[])assert.ok(t.reach>=2,`tree arms reach ${t.reach?.toFixed(2)} m across`);
+ // escalators: a stepped tread on every flight step of both units, and a comb plate at the head and foot of each unit on every flight
+ const esc=st.escalator as {steps:number;combs:number;newel:number};
+ const steps=treads.filter(t=>t.flight).length;
+ assert.ok(esc&&esc.steps===2*steps,`${esc?.steps} escalator steps for ${steps} flight steps`);
+ assert.equal(esc.combs,4*flights.length);
+ assert.ok(esc.newel<=.4,`newel radius ${esc.newel} m: slim, not a hoop (the scorer saw large white hoops)`);
+ // the head: on the steps' side the mall's entrance frontage, one storey of grey cladding round a doorway under a fascia
+ const wall=stepsWall(),wp=wall.geometry.getAttribute('position'),wc=wall.geometry.getAttribute('color'),inward=st.wall.inward as number;
+ let headTop=-Infinity;
+ for(let i=0;i<wp.count;i++){const x=wp.getX(i),z=wp.getZ(i),p=f.at(2,0),q=f.at(2,1),t=((x-p[0])*(q[0]-p[0])+(z-p[1])*(q[1]-p[1]))/((q[0]-p[0])**2+(q[1]-p[1])**2);
+  if(Math.hypot(x-p[0]-t*(q[0]-p[0]),z-p[1]-t*(q[1]-p[1]))<.8&&t>inward*.5&&[rgb(STEPS_COLOURS.entranceClad)].some(c=>Math.abs(c[0]-wc.getX(i))<1e-3&&Math.abs(c[1]-wc.getY(i))<1e-3))headTop=Math.max(headTop,wp.getY(i));}
+ // one storey round the entrance, and no higher: above it stands in plain sight of Princes Street (R-wv2-b3)
+ assert.ok(headTop>treads[0].y+2.4&&headTop<=fr.mall.roof+3+1e-6,`the entrance frontage reaches ${(headTop-treads[0].y).toFixed(2)} m over the landing`);
+ const ent=st.entrance as {s0:number;s1:number;y:number};
+ assert.ok(ent&&ent.s0>=0&&ent.s1<=treads[0].s1+.5&&ent.s1-ent.s0>=2&&Math.abs(ent.y-treads[0].y)<1e-6,'the mall entrance opens off the head landing');
+ // pass 2 (scorer): a door pair 2.5-3 m high, not a full-height slab; the newels slim; comb plates grooved; at night the entrance storey
+ // pooled from fascia downlights (pool x = 3 s, so pools every 1.33 m) rather than a 4 m wash
+ const e2=ent as unknown as {doorHeight:number};assert.ok(e2.doorHeight>=2.5&&e2.doorHeight<=3,`door ${e2.doorHeight} m`);
+ assert.ok(esc.newel<=.3,'slim newels');
+ {const sp=wall.geometry.getAttribute('stepsPool');let remapped=0;for(let i=0;i<sp.count;i++){const x=wp.getX(i),z=wp.getZ(i),p=f.at(sp.getX(i)/3,0);if(Math.abs(Math.hypot(p[0]-x,p[1]-z)-.19)<.1&&sp.getX(i)/3<st.wall.glassTo&&sp.getX(i)>3.5)remapped++;}
+  assert.ok(remapped>50,`${remapped} entrance-storey vertices pooled from the fascia`);}
+ // pass 3 (scorer): the pools fade within about 1.2 m of the fascia (depth at least 3 there, so the shader's exp(-depth/3.2) is under a
+ // third), not full-height stripes; the fascia panel glows whole at night (pool centre, no depth)
+ {const sp=wall.geometry.getAttribute('stepsPool'),F0=treads[0].y+2.85;let whole=0,checked=0,landingPlinths=0;
+  for(let i=0;i<sp.count;i++){if(sp.getX(i)===2&&Math.abs(sp.getY(i)-3.2)<1e-5)whole++;// lead, pass 3: the panel's glow capped (it clipped at depth 0)
+   const p=f.at(sp.getX(i)/3,0);if(sp.getX(i)>3.5&&sp.getX(i)/3<st.wall.glassTo&&Math.abs(Math.hypot(p[0]-wp.getX(i),p[1]-wp.getZ(i))-.19)<.1&&wp.getY(i)<F0-.1){checked++;const at12=(sp.getY(i)-.3)/(F0-wp.getY(i))*1.2;assert.ok(at12>=2.8,`pool depth ${at12.toFixed(2)} at 1.2 m under the fascia`);}}
+  // lead, pass 3: a plinth on a landing is the landing's dark slab, not a pale stone threshold before the mall door
+  {const sp2=northStructure().geometry,P2=sp2.getAttribute('position'),C2=sp2.getAttribute('color'),pv=rgb(STEPS_COLOURS.paving);
+   for(const pl of st.plinths as {s0:number;s1:number;t0:number;t1:number;y:number}[]){if(!treads.some(t=>!t.flight&&Math.abs(t.s0-pl.s0)<1e-9&&Math.abs(t.s1-pl.s1)<1e-9))continue;
+    const c=f.at((pl.s0+pl.s1)/2,(pl.t0+pl.t1)/2);let pav=false;
+    for(let i=0;i<P2.count&&!pav;i++)if(Math.abs(P2.getY(i)-pl.y)<1e-4&&Math.hypot(P2.getX(i)-c[0],P2.getZ(i)-c[1])<4&&Math.abs(C2.getX(i)-pv[0])<1e-3&&Math.abs(C2.getY(i)-pv[1])<1e-3)pav=true;
+    assert.ok(pav,`landing plinth at s ${pl.s0.toFixed(1)} in the landing's paving`);landingPlinths++;}
+   assert.ok(landingPlinths>0,'a plinth on a landing');}
+  assert.ok(whole>=8,`${whole} fascia vertices lit whole`);assert.ok(checked>=2,`${checked} storey vertices under the fascia`);}
+ // R-wv1-d2: the east wall down the cutting is pale buff ashlar, shopfronts at its foot, never above Princes Street
+ const ash=new THREE.Color(STEPS_COLOURS.ashlar),hsl={h:0,s:0,l:0};ash.getHSL(hsl,THREE.SRGBColorSpace);
+ assert.ok(hsl.h>=30/360&&hsl.h<=50/360&&hsl.l>=.6&&hsl.s<=.45,`ashlar ${STEPS_COLOURS.ashlar.toString(16)} reads pale buff`);
+ const lin=st.lining as {top:number;shopfronts:number;area:number};
+ assert.ok(lin&&lin.top<=treads[0].y,'the lining stays below Princes Street');assert.ok(lin.shopfronts>=3,`${lin?.shopfronts} shopfronts`);assert.ok(lin.area>=200,`${lin?.area.toFixed(0)} m2 of ashlar`);
+ // R-wv1-a3: pavilions stand on the terrace's lawn, inside the outline and off its inner rings
+ const mall=fr.mall,ring=ringOf(extra.princesMall.ring),holes=extra.princesMall.holes.map(ringOf);
+ assert.ok((mall.pavilions as unknown[])?.length>=6,'pavilions on the terrace');
+ for(const p of mall.pavilions as {x:number;z:number;h:number}[]){assert.ok(inRing(p.x,p.z,ring)&&!holes.some(h=>inRing(p.x,p.z,h)));assert.ok(p.h>=2&&p.h<=4.5);}
 });
