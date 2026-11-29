@@ -24,13 +24,17 @@ export const BALMORAL_LEVELS={
  chimney:36.6,// stacks, R-wv2-a2; wave 4: 2 m lower (R-wv2-b puts their copes ~22 m under the finial), so the tower clears the roofscape
  bay:4.2,// window bay, R-wv2-a2 (about 17 bays along Princes Street)
  below:18,// the facade texture's reach below P: the station side falls ~16 m to the platforms (OSM ground, DTM)
- tower:{shaft:39.6,corbel:41,stage:47.6,dial:45,turret:49.2,turretCap:51.8,gable:48.2,lantern:[47.6,50.45],cornice:50.45,dome:55.3,top:58,flag:61.5},// top: HES 58 m
+ tower:{shaft:39.6,corbel:41,stage:47.6,dial:45,turret:48.6,turretCap:49.8,gable:48.2,lantern:[47.6,52],cornice:52,dome:55.6,top:58,flag:61.5},// top: HES 58 m
  // wave 5 (F2; R-wv2-a at ~12.5 px/m on its 3.2 m dial, R-wv2-b at ~9.9 px/m; ASSUMED proportions read off both): the crown is a tall,
  // narrow ogee, not a dome. Its bell is about 45% of the ~12 m tower's width (5.5-6 m across, so a 2.9 m shoulder radius; wave 4's 3.4 m
  // read as a squat dark dome), on a 3.8 m arcaded drum of pale piers over a balustraded podium, the bell 4.2 m tall to an open lantern of
  // posts with no core (sky through it), its cap and finial at the published 58 m. The corner turrets drop 0.4 m and slim to 0.78 m, stand
  // 0.3 m in from the corners (wave 4: 0.5 m, which put the near one across the sight line to the crown from Princes Street) and carry
- // tall ogee spires. Pass 2 (coordinator, 2026-11-29): the drum 2.85 m, the bell 4.85 m on a 2.4 m shoulder, the lantern 1.6 m
+ // tall ogee spires. Pass 2 (coordinator, 2026-11-29): the drum 2.85 m, the bell 4.85 m on a 2.4 m shoulder, the lantern 1.6 m.
+ // Pass 3 (coordinator, 2026-11-29, on the pass-2 score; R-wv2-b): the crown dominates. The bell widens to a 2.6 m shoulder (about 0.42 of
+ // the ~12 m stage) and stands on a 4.4 m arcaded drum, so from the frozen wv-balmoral-east-end eye its shoulder clears the near stage
+ // edge; the height comes from the lantern (1.05 m) and the bell (3.6 m). The corner spires become short ogee pinnacle caps whose tips
+ // stand over a metre under the bell's cornice. The flagpole is stepped down into the finial
  // wave 4 (R-wv2-a, R-wv2-b, ASSUMED proportions): the crown is about 9 m from the stage to the finial and roughly 60% of the tower's width (a
  // ~6.8 m bell on a ~12 m tower), so the drum and bell widen to 3.4 m radius, the bell is a stretched 5.5 m ogee (R-wv2-b), the clock stage's top comes down 1.6 m (it
  // was 49.2: R-wv2-a puts the dial centre ~6.5 m under the crown's base) and the clock gables stop 0.6 m over it (they were 1.1 m): from
@@ -173,8 +177,8 @@ export function balmoralTower(b:BalmoralBatches,input:BalmoralInput,dialRadius:n
   for(let i=0;i<8;i+=2){const a=i*Math.PI/4,nn:V3=[Math.cos(a),0,Math.sin(a)],rr=r*Math.cos(Math.PI/8)+.02;
    b.paint.poly([[p[0]+nn[0]*rr-nn[2]*.17,P+T.turret-2.0,p[2]+nn[2]*rr+nn[0]*.17],[p[0]+nn[0]*rr+nn[2]*.17,P+T.turret-2.0,p[2]+nn[2]*rr-nn[0]*.17],[p[0]+nn[0]*rr+nn[2]*.17,P+T.turret-.55,p[2]+nn[2]*rr-nn[0]*.17],[p[0]+nn[0]*rr-nn[2]*.17,P+T.turret-.55,p[2]+nn[2]*rr+nn[0]*.17]],undefined,{normal:nn,color:C(BALMORAL_COLOURS.pane)});}
   // the ogee crown spire (R-wv2-a, R-wv2-b; ASSUMED): a convex foot, a long concave waist and a needle, eight-sided like the shaft
-  const y=P+T.turret;
-  revolve(b.paint,p[0],p[2],[[0,y],[r+.06,y],[r+.06,y+.15],[r-.02,y+.55],[r-.2,y+1.05],[.42,y+1.55],[.24,y+2.05],[.15,P+T.turretCap],[.08,P+T.turretCap+.6],[.04,P+T.turretCap+1.2],[0,P+T.turretCap+1.6]],8,lead,Math.PI/8);
+  const y=P+T.turret;// pass 3: a short ogee cap to P+turretCap and a 0.6 m point
+  revolve(b.paint,p[0],p[2],[[0,y],[r+.06,y],[r+.06,y+.12],[r-.05,y+.4],[.45,y+.8],[.2,P+T.turretCap],[.1,P+T.turretCap+.3],[0,P+T.turretCap+.6]],8,lead,Math.PI/8);
  }
  // the roof behind the gables and the octagonal lantern on it; wave 5: lead, not the batch's bare white (it read as a pale slab under the drum
  // from the Mound)
@@ -184,25 +188,27 @@ export function balmoralTower(b:BalmoralBatches,input:BalmoralInput,dialRadius:n
  // wave 5: the drum (R-wv2-a, R-wv2-b): a podium with a balustrade round it, then eight pale piers on the octagon's corners with the dark
  // core seen through the arches between them, an entablature and the bell's cornice. ASSUMED sizes; pass 2 (the coordinator's 2026-11-29
  // ruling on the scorer's F2 items): 2.85 m tall and 0.4 m narrower, to give the bell and lantern the height
- prism(b.paint,centre[0],centre[1],2.5,P+l0,P+l0+.5,8,stone,Math.PI/8,false);
- revolve(b.paint,centre[0],centre[1],[[2.5,P+l0+.5],[2.65,P+l0+.5],[2.65,P+l0+.62],[2.1,P+l0+.62]],8,pale,Math.PI/8);
- for(let i=0;i<20;i++){const a=(i+.5)*Math.PI/10;prism(b.paint,centre[0]+2.55*Math.cos(a),centre[1]+2.55*Math.sin(a),.07,P+l0+.62,P+l0+1.2,4,stone,Math.PI/4,false);}
- revolve(b.paint,centre[0],centre[1],[[2.48,P+l0+1.2],[2.62,P+l0+1.2],[2.62,P+l0+1.3],[2.48,P+l0+1.3]],16,pale);
- prism(b.paint,centre[0],centre[1],1.8,P+l0+.62,P+l1-.5,8,C(BALMORAL_COLOURS.pane),Math.PI/8,false);
- for(let i=0;i<8;i++){const a=(i+.5)*Math.PI/4;prism(b.paint,centre[0]+1.95*Math.cos(a),centre[1]+1.95*Math.sin(a),.26,P+l0+.62,P+l1-.5,6,pale,0,false);}
- prism(b.paint,centre[0],centre[1],2.15,P+l1-.5,P+l1-.22,8,stone,Math.PI/8,false);
- revolve(b.paint,centre[0],centre[1],[[2.15,P+l1-.22],[2.5,P+l1-.22],[2.5,P+l1],[2.3,P+l1]],8,pale,Math.PI/8);
+ prism(b.paint,centre[0],centre[1],2.7,P+l0,P+l0+.5,8,stone,Math.PI/8,false);
+ revolve(b.paint,centre[0],centre[1],[[2.7,P+l0+.5],[2.85,P+l0+.5],[2.85,P+l0+.62],[2.3,P+l0+.62]],8,pale,Math.PI/8);
+ for(let i=0;i<20;i++){const a=(i+.5)*Math.PI/10;prism(b.paint,centre[0]+2.75*Math.cos(a),centre[1]+2.75*Math.sin(a),.07,P+l0+.62,P+l0+1.2,4,stone,Math.PI/4,false);}
+ revolve(b.paint,centre[0],centre[1],[[2.68,P+l0+1.2],[2.82,P+l0+1.2],[2.82,P+l0+1.3],[2.68,P+l0+1.3]],16,pale);
+ prism(b.paint,centre[0],centre[1],1.95,P+l0+.62,P+l1-.5,8,C(BALMORAL_COLOURS.pane),Math.PI/8,false);
+ for(let i=0;i<8;i++){const a=(i+.5)*Math.PI/4;prism(b.paint,centre[0]+2.12*Math.cos(a),centre[1]+2.12*Math.sin(a),.28,P+l0+.62,P+l1-.5,6,pale,0,false);}
+ prism(b.paint,centre[0],centre[1],2.35,P+l1-.5,P+l1-.22,8,stone,Math.PI/8,false);
+ revolve(b.paint,centre[0],centre[1],[[2.35,P+l1-.22],[2.75,P+l1-.22],[2.75,P+l1],[2.5,P+l1]],8,pale,Math.PI/8);
  // the ogee bell (a convex shoulder swelling out of the cornice, a long concave waist, a neck), eight-sided so its facets read as the
- // ribbed lead of R-wv2-b, closed at the neck; an open lantern of eight posts with no core, 1.6 m tall (pass 2: was 1.2); its cap and
- // finial: the published top, P+58 (HES). Pass 2: a 2.4 m shoulder under a 4.85 m bell, a little taller than it is wide (was 2.9 m under 4.2 m)
- const c=P+T.cornice,d=P+T.dome,h=d-c,lh=1.6;
- revolve(b.spire,centre[0],centre[1],[[2.3,c],[2.4,c+.08*h],[2.36,c+.2*h],[2.1,c+.34*h],[1.65,c+.48*h],[1.15,c+.6*h],[.85,c+.72*h],[.72,c+.86*h],[.68,d],[0,d]],8,lead,Math.PI/8);
+ // ribbed lead of R-wv2-b, closed at the neck; an open lantern of eight posts with no core; its cap and finial: the published top, P+58
+ // (HES). Pass 3: a 2.6 m shoulder under a 3.6 m bell and a 1.05 m lantern (pass 2: 2.4 m, 4.85 m, 1.6 m)
+ const c=P+T.cornice,d=P+T.dome,h=d-c,lh=1.05;
+ revolve(b.spire,centre[0],centre[1],[[2.5,c],[2.6,c+.1*h],[2.55,c+.22*h],[2.25,c+.36*h],[1.75,c+.5*h],[1.15,c+.62*h],[.85,c+.74*h],[.72,c+.87*h],[.68,d],[0,d]],8,lead,Math.PI/8);
  for(let i=0;i<8;i++){const a=(i+.5)*Math.PI/4,x=centre[0]+.72*Math.cos(a),z=centre[1]+.72*Math.sin(a);prism(b.spire,x,z,.1,d,d+lh,4,stone,0,false);}// the lantern's posts
- revolve(b.spire,centre[0],centre[1],[[0,d+lh],[.95,d+lh],[.9,d+lh+.12],[.55,d+lh+.3],[.22,d+lh+.46],[.12,d+lh+.58],[.2,d+lh+.64],[.05,P+T.top-.08],[0,P+T.top]],8,lead);
- // the flagpole over the finial (R-wv2-a), in the painted batch: HES's 58 m is the tower's, not the pole's
- prism(b.paint,centre[0],centre[1],.08,P+T.top,P+T.flag,5,C(0xe8e6e0),0,false);
- // and its flag (R-wv2-a, R-wv2-b fly one), 1.8 x 1.1 m, ASSUMED, both faces, streaming along Princes Street
- const fl=(s0:number,y:number):V3=>[centre[0]+along[0]*s0,y,centre[1]+along[2]*s0],flag:V3[]=[fl(.08,P+T.flag-.15),fl(1.88,P+T.flag-.3),fl(1.88,P+T.flag-1.4),fl(.08,P+T.flag-1.25)];
+ revolve(b.spire,centre[0],centre[1],[[0,d+lh],[.9,d+lh],[.85,d+lh+.1],[.5,d+lh+.25],[.2,d+lh+.4],[.11,d+lh+.5],[.17,d+lh+.56],[.05,P+T.top-.08],[0,P+T.top]],8,lead);
+ // the flagpole (R-wv2-a, R-wv2-b), in the painted batch: HES's 58 m is the tower's, not the pole's. Pass 3: mounted on the finial, a
+ // dark pole stepped 0.9 m down into it from a ball at its tip (it was a thin white pole standing on the point and read as floating)
+ prism(b.paint,centre[0],centre[1],.11,P+T.top-.9,P+T.flag,6,C(0x4f5355),0,false);
+ revolve(b.paint,centre[0],centre[1],[[0,P+T.top-.4],[.14,P+T.top-.35],[.2,P+T.top-.2],[.14,P+T.top-.05],[0,P+T.top]],6,C(BALMORAL_COLOURS.lead));
+ // and its flag (R-wv2-a, R-wv2-b fly one), 1.8 x 1.1 m, ASSUMED, both faces, streaming along Princes Street, off the pole's face
+ const fl=(s0:number,y:number):V3=>[centre[0]+along[0]*s0,y,centre[1]+along[2]*s0],flag:V3[]=[fl(.1,P+T.flag-.15),fl(1.9,P+T.flag-.3),fl(1.9,P+T.flag-1.4),fl(.1,P+T.flag-1.25)];
  b.paint.poly(flag,undefined,{normal:[-back[0],0,-back[2]],color:C(0x1f3f8a)});b.paint.poly([...flag].reverse(),undefined,{normal:back,color:C(0x1f3f8a)});
  return {centre,along,back,half};
 }
@@ -275,8 +281,11 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
     // a Dutch gable standing on the wall line (R-wv2-a2, R-wv2-b), with an attic window
     features.push({kind:'gable',x:m[0],z:m[1]});
     // varied (R-wv2-a2): the Dutch outline alternates with a taller shaped gable under a segmental pediment
-    const g=(k%2?[[2.8,L.cornice],[2.8,L.cornice+3.6],[2.2,L.cornice+4.0],[1.9,L.cornice+5.6],[1.2,L.cornice+6.1],[1.2,L.gable-1.6],[.6,L.gable-.9],[0,L.gable]]
+    // pass 3 (F1): every third gable a step taller, the next lower, so the roofline is not one repeated tooth (ASSUMED, R-wv2-a2)
+    const lift=[0,1.4,-.9][Math.floor(k/3)%3]!;
+    const g0=(k%2?[[2.8,L.cornice],[2.8,L.cornice+3.6],[2.2,L.cornice+4.0],[1.9,L.cornice+5.6],[1.2,L.cornice+6.1],[1.2,L.gable-1.6],[.6,L.gable-.9],[0,L.gable]]
      :[[2.8,L.cornice],[2.8,L.cornice+4.4],[2.0,L.cornice+4.6],[2.0,L.cornice+6.4],[1.5,L.cornice+6.6],[1.2,L.gable+.4],[.6,L.gable+.85],[0,L.gable+1]]) as [number,number][];
+    const g=g0.map(([x,y])=>[x,y>L.cornice+4.5?y+lift:y] as [number,number]);
     slab(b.paint,[...g.map(([x,y])=>[x,P+y] as [number,number]),...g.slice(0,-1).reverse().map(([x,y])=>[-x,P+y] as [number,number])],[m[0]+n[0]*.05,0,m[1]+n[2]*.05],along,n,3.2,stone);
     atticWindow(b,[m[0],0,m[1]],along,n,.08,P+L.cornice+2.7,.7,1.1);atticWindow(b,[m[0],0,m[1]],along,n,.08,P+L.cornice+5.2,.4,.4);
    }else{
@@ -288,6 +297,13 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
     for(const side of [-1,1])b.paint.poly([[c0[0]+along[0]*side*1.15+n[0]*1.05,y1+2.6,c0[2]+along[2]*side*1.15+n[2]*1.05],[c0[0]+n[0]*1.05,y1+3.5,c0[2]+n[2]*1.05],[c0[0]-n[0]*1.0,y1+3.5,c0[2]-n[2]*1.0],[c0[0]+along[0]*side*1.15-n[0]*1.0,y1+2.6,c0[2]+along[2]*side*1.15-n[2]*1.0]],undefined,{facing:[along[0]*side,1,along[2]*side],color:slate});
     // a stone pediment over the dormer face (R-wv2-a2: pedimented dormers), a little wider than the cheeks and proud of them
     b.paint.poly([[c0[0]-along[0]*1.25+n[0]*1.08,y1+2.5,c0[2]-along[2]*1.25+n[2]*1.08],[c0[0]+along[0]*1.25+n[0]*1.08,y1+2.5,c0[2]+along[2]*1.25+n[2]*1.08],[c0[0]+n[0]*1.08,y1+3.6,c0[2]+n[2]*1.08]],undefined,{normal:n,color:cornice});
+    // pass 3 (F1, R-wv2-a2, R-wv2-b): a second, smaller dormer high on the steep slate over the first, beside it, so the slate band is
+    // broken in two rows (ASSUMED sizes; its foot on the slate 1.65 m in, its back buried in it)
+    const c1:V3=[m[0]-n[0]*2.15+along[0]*(k%2?.9:-.9),0,m[1]-n[2]*2.15+along[2]*(k%2?.9:-.9)],yu=y1+4.7;
+    obox(b.paint,[c1[0],yu,c1[2]],along,[0,1,0],n,[.5,.6,.5],stone);
+    obox(b.paint,[c1[0]+n[0]*.51,yu-.05,c1[2]+n[2]*.51],along,[0,1,0],n,[.28,.4,.01],pane);
+    for(const side of [-1,1])b.paint.poly([[c1[0]+along[0]*side*.6+n[0]*.55,yu+.6,c1[2]+along[2]*side*.6+n[2]*.55],[c1[0]+n[0]*.55,yu+1.15,c1[2]+n[2]*.55],[c1[0]-n[0]*.5,yu+1.15,c1[2]-n[2]*.5],[c1[0]+along[0]*side*.6-n[0]*.5,yu+.6,c1[2]+along[2]*side*.6-n[2]*.5]],undefined,{facing:[along[0]*side,1,along[2]*side],color:slate});
+    b.paint.poly([[c1[0]-along[0]*.62+n[0]*.56,yu+.6,c1[2]-along[2]*.62+n[2]*.56],[c1[0]+along[0]*.62+n[0]*.56,yu+.6,c1[2]+along[2]*.62+n[2]*.56],[c1[0]+n[0]*.56,yu+1.15,c1[2]+n[2]*.56]],undefined,{normal:n,color:cornice});
    }
    if(k%3===2||(k%3===0&&k>0)){
     // a chimney stack on the attic behind the bay, inboard of the mansard, with its cope and pots (R-wv2-b: a stack beside every gable)

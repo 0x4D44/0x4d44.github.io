@@ -344,9 +344,12 @@ test('the Market Street approach runs on from the bridge, grades down to the gro
 test('the Balmoral crown: the ogee bell stands clear above the clock gables and the corner spires, all under the published top',()=>{
  const T=BALMORAL_LEVELS.tower;
  assert.ok(T.dome-T.gable>=2.5,'the bell rises at least 2.5 m over the gables\' apex, so it reads above them from the street');
- assert.ok(T.dome-T.cornice>=4,'a tall ogee bell, at least 4 m');
- assert.ok(T.turretCap+1.6<T.dome,'the corner spires stop under the bell\'s shoulder');
- assert.ok(T.turretCap+1.6-T.turret>=4,'tall ogee crown spires, bell and point');
+ // re-pinned (wave 5 pass 3, the coordinator's ruling on the pass-2 score, R-wv2-b: the crown dominates; the corner spires become short
+ // pinnacle caps, their points at turretCap+0.6, and the bell gives 0.2 m to its shoulder's clearance of the stage edge): a 3.6 m bell,
+ // the pinnacle points at least a metre under the bell's cornice, and still a cap over each turret, not a flat top
+ assert.ok(T.dome-T.cornice>=3.6,'a tall ogee bell, at least 3.6 m');
+ assert.ok(T.turretCap+.6<=T.cornice-1,'the corner pinnacles stop over a metre under the bell');
+ assert.ok(T.turretCap+.6-T.turret>=1.5,'an ogee cap and point on each turret');
  assert.ok(T.top>=T.dome+1.5,'a lantern and finial over the bell');
 });
 

@@ -28,22 +28,24 @@ const luma=(c:readonly number[])=>.2126*c[0]!+.7152*c[1]!+.0722*c[2]!;
 
 test('wave 5 F2: a tall ogee bell, taller than it is wide at the shoulder, pinched to a neck, then an open lantern with no core',()=>{
  const h=T.dome-T.cornice,shoulder=rAt(T.cornice,T.cornice+.3*h);
- // pass 2 (coordinator ruling, 2026-11-29): at least as tall as it is wide (was 1.35 times the shoulder radius)
- assert.ok(h>=2*shoulder,`bell ${h.toFixed(1)} m tall on a ${shoulder.toFixed(2)} m shoulder`);
+ // re-pinned pass 3 (coordinator ruling on the pass-2 score: a wider bell, the height going to clear the stage edge): 1.35 shoulder radii,
+ // pass 1's figure (pass 2: 2)
+ assert.ok(h>=1.35*shoulder,`bell ${h.toFixed(1)} m tall on a ${shoulder.toFixed(2)} m shoulder`);
  // the ogee: by 60% of the way up the bell it has drawn in to under half the shoulder (a dome would still be ~80%)
  assert.ok(rAt(T.cornice+.6*h,T.cornice+.62*h)<.5*shoulder,'a concave upper bell');
  // open: between the bell's neck and the lantern cap nothing stands inside the ring of posts
- const inner=spire.filter(q=>q.y>P+T.dome+.05&&q.y<P+T.dome+1.55&&Math.hypot(q.x-centre[0],q.z-centre[1])<.55);
+ const inner=spire.filter(q=>q.y>P+T.dome+.05&&q.y<P+T.dome+1.0&&Math.hypot(q.x-centre[0],q.z-centre[1])<.55);
  assert.equal(inner.length,0,'nothing inside the lantern: the sky shows through it');
- // pass 2: a lantern at least 1.5 m tall: its posts run that far over the neck before the cap
- assert.ok(spire.some(q=>q.y>=P+T.dome+1.5&&q.y<P+T.dome+1.62&&Math.hypot(q.x-centre[0],q.z-centre[1])<.9&&Math.hypot(q.x-centre[0],q.z-centre[1])>.6),'a 1.5 m lantern');
+ // pass 2: a lantern at least 1.5 m tall; re-pinned pass 3 (coordinator: take the height from the lantern so the bell clears the stage
+ // edge): at least 1 m, its posts running that far over the neck before the cap
+ assert.ok(spire.some(q=>q.y>=P+T.dome+1.0&&q.y<P+T.dome+1.12&&Math.hypot(q.x-centre[0],q.z-centre[1])<.9&&Math.hypot(q.x-centre[0],q.z-centre[1])>.6),'a 1 m lantern');
 });
 
 // pass 2 re-pin (coordinator ruling: lower the drum to give the bell room): at least 2.8 m, the wave-3 floor, piers now on a 1.95 m ring
 test('wave 5 F2: an arcaded drum at least 2.8 m tall with pale piers over a balustraded podium',()=>{
  const pale=rgb(BALMORAL_COLOURS.cornice),[l0,l1]=T.lantern;
  assert.ok(l1-l0>=2.8,'drum height');
- const piers=paint.filter(q=>{const r=Math.hypot(q.x-centre[0],q.z-centre[1]);return r>1.6&&r<2.3&&q.y>P+l0+.6&&q.y<P+l1-.45&&q.c.every((v,i)=>Math.abs(v-pale[i]!)<1e-3);});
+ const piers=paint.filter(q=>{const r=Math.hypot(q.x-centre[0],q.z-centre[1]);return r>1.75&&r<2.45&&q.y>P+l0+.6&&q.y<P+l1-.45&&q.c.every((v,i)=>Math.abs(v-pale[i]!)<1e-3);});
  const angles=new Set(piers.map(q=>Math.round(Math.atan2(q.z-centre[1],q.x-centre[0])/(Math.PI/4)*2)));
  assert.ok(angles.size>=8,`pale piers round the drum (${angles.size} directions)`);
 });
@@ -107,4 +109,40 @@ test('wave 5 pass 2 night: the west corner dome is a neutral dark lead grey with
   const hi=tr(high);assert.ok(Math.max(...hi)-Math.min(...hi)<.2*Math.max(...hi),`neutral high ${hi}`);
   const f=ind(high);assert.ok(Math.abs(f[2]!-f[0]!)<1e-6,`the night fill on it is grey, not blue ${f}`);
  }finally{glow.setLevel(0);glow.dispose();}
+});
+
+test('wave 5 pass 3 F2: from the frozen wv-balmoral-east-end eye the bell\'s shoulder clears the near stage edge',()=>{
+ const eye=[70,17.86,-185];// tools/tests/frozen-waverley-cameras.json
+ // the shoulder's nearest point to the eye, at its widest ring
+ const rings=spire.filter(q=>q.y>P+T.cornice&&q.y<P+T.cornice+1.2);
+ const top=Math.max(...rings.map(q=>Math.hypot(q.x-centre[0],q.z-centre[1])));
+ const sh=rings.filter(q=>Math.hypot(q.x-centre[0],q.z-centre[1])>top-1e-3);
+ const shoulderY=sh[0]!.y;
+ const toEye=[eye[0]!-centre[0],eye[2]!-centre[1]],l=Math.hypot(toEye[0]!,toEye[1]!);
+ const q=[centre[0]+toEye[0]!/l*top,shoulderY,centre[1]+toEye[1]!/l*top];
+ // where the sight line from the eye to it leaves the tower's square plan (the stage cornice stands 0.4 m proud of the faces)
+ let lo=0,hi=1;const inside=(t:number)=>{const x=eye[0]!+(q[0]!-eye[0]!)*t,z=eye[2]!+(q[2]!-eye[2]!)*t,dx=x-centre[0],dz=z-centre[1];
+  return Math.abs(dx*along[0]+dz*along[2])<=half[0]+.4&&Math.abs(dx*back[0]+dz*back[2])<=half[1]+.4;};
+ for(let i=0;i<50;i++){const m=(lo+hi)/2;if(inside(m))hi=m;else lo=m;}
+ const y=eye[1]!+(q[1]!-eye[1]!)*hi;
+ assert.ok(y>P+T.stage+.05+.2,`the line to the shoulder (P+${(shoulderY-P).toFixed(2)}) passes the stage edge at P+${(y-P).toFixed(2)}`);
+});
+
+test('wave 5 pass 3 F2: the corner pinnacles stop over a metre under the bell, and the flagpole is stepped into the finial',()=>{
+ const tips=paint.filter(q=>Math.hypot(q.x-centre[0],q.z-centre[1])>5&&Math.hypot(q.x-centre[0],q.z-centre[1])<9&&q.y>P+T.stage);
+ const tip=Math.max(...tips.map(q=>q.y));
+ assert.ok(tip<=P+T.cornice-1+1e-6,`pinnacle tips at P+${(tip-P).toFixed(2)}`);
+ const pole=paint.filter(q=>Math.hypot(q.x-centre[0],q.z-centre[1])<.15&&q.y>P+T.top-1&&q.y<P+T.top-.5);
+ assert.ok(pole.length>0,'the pole runs down into the finial');
+});
+
+test('wave 5 pass 3 F1: the gables stand at three or more heights, and the slate carries a second row of dormers',()=>{
+ const L=BALMORAL_LEVELS,stone=rgb(BALMORAL_COLOURS.stone),is=(q:V,c:number[])=>q.c.every((v,i)=>Math.abs(v-c[i]!)<1e-3);
+ const gables=(frontage.hotel.features as {kind:string;x:number;z:number}[]).filter(f=>f.kind==='gable');
+ const apex=gables.map(g=>Math.round(10*Math.max(...paint.filter(q=>Math.hypot(q.x-g.x,q.z-g.z)<.4&&is(q,stone)).map(q=>q.y-P))));
+ assert.ok(new Set(apex).size>=3,`gable apexes ${[...new Set(apex)].map(a=>a/10)}`);
+ const dormers=(frontage.hotel.features as {kind:string}[]).filter(f=>f.kind==='dormer').length;
+ const y1=L.cornice+.6,upper=paint.filter(q=>Math.abs(q.y-P-(y1+4.7+.6))<1e-3&&is(q,stone)).length;
+ // each upper dormer box has its top face's four corners at yu + 0.6 (and its four side faces two each): 12 vertices a dormer
+ assert.ok(upper>=12*dormers,`${upper/12} upper dormers for ${dormers} dormers`);
 });
