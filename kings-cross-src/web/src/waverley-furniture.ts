@@ -544,7 +544,9 @@ export const WAVERLEY_GLOBE_DAY=[.42,.41,.37] as const;
 export const WAVERLEY_BOWL_GRADE={night:.3,
  /** wave 6 (first capture: the night globes flat white discs, wv-platform-5-west's clipped core 310 px against main's 186): the glow at the
   *  globe's limb against its face-on centre. ASSUMED. */
- limb:.35} as const;
+ limb:.25,
+ /** pass 3: no channel of the night glow over this (linear), so no part of a globe clips white. ASSUMED. */
+ cap:.45} as const;
 export function globeMaterial():THREE.MeshLambertMaterial{
  const m=new THREE.MeshLambertMaterial({vertexColors:true});const [r,g,b]=WAVERLEY_GLOBE_GLOW,opal=rgb(WAVERLEY_FURNITURE_PAINT.globe);
  m.onBeforeCompile=shader=>{
@@ -553,7 +555,8 @@ export function globeMaterial():THREE.MeshLambertMaterial{
    .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>\nvec3 bowlGrade = vColor.rgb / vec3(${opal.map(v=>v.toFixed(4)).join(', ')});
 // wave 6: a lit globe is brightest where its glass faces the eye and falls off to its limb (WAVERLEY_BOWL_GRADE.limb), so it reads round
 float globeFacing = clamp( dot( normalize( normal ), normalize( vViewPosition ) ), 0.0, 1.0 );
-totalEmissiveRadiance += uGlobeNight * ${WAVERLEY_BOWL_GRADE.night.toFixed(2)} * mix( ${WAVERLEY_BOWL_GRADE.limb.toFixed(2)}, 1.0, globeFacing ) * bowlGrade * vec3(${r.toFixed(3)}, ${g.toFixed(3)}, ${b.toFixed(3)});
+// pass 3 (w6 fit-out p1 score: flat cream polygons, a clipped rim): a steeper fall-off (the facing squared) and the glow capped at WAVERLEY_BOWL_GRADE.cap
+totalEmissiveRadiance += min( uGlobeNight * ${WAVERLEY_BOWL_GRADE.night.toFixed(2)} * mix( ${WAVERLEY_BOWL_GRADE.limb.toFixed(2)}, 1.0, globeFacing * globeFacing ) * bowlGrade * vec3(${r.toFixed(3)}, ${g.toFixed(3)}, ${b.toFixed(3)}), vec3(${WAVERLEY_BOWL_GRADE.cap.toFixed(2)}) );
 // wave 4: opal glass by day, lit through by the skylight (the first capture's bowls, their undersides away from the sky, read brown)
 totalEmissiveRadiance += (1.0 - uGlobeNight) * bowlGrade * vec3(${WAVERLEY_GLOBE_DAY.map(v=>v.toFixed(3)).join(', ')});`);
  };
