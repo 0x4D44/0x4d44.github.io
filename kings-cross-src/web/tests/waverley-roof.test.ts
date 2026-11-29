@@ -273,7 +273,7 @@ test('Waverley roof wave 7 (S1): paler close-seamed matte sheeted slopes, a broa
  const G=roof.WAVERLEY_ROOF_GLARE,glare=s.fragmentShader.match(/float glare = ([^;]*);/)![1]!;
  assert.match(glare,new RegExp(`pow\\(glareCos,${G.broad.toFixed(1)}\\)\\*${G.broadGain.toFixed(3)}`),'the broad lobe is in the glare sum');
  const lobe=(c:number)=>Math.pow(c,G.power)*G.gain+Math.pow(c,G.core)*G.coreGain+Math.pow(c,G.broad)*G.broadGain;
- assert.ok(lobe(.83)>.1&&lobe(.83)<.2&&lobe(.6)>.015&&lobe(.6)<.5*lobe(.83)&&lobe(.36)<.005,`sheen ${lobe(.83)}, ${lobe(.6)}, ${lobe(.36)}`);
+ assert.ok(lobe(.83)>.02&&lobe(.83)<.06&&lobe(.6)>.001&&lobe(.6)<.15*lobe(.83)&&lobe(.36)<.0005,`sheen ${lobe(.83)}, ${lobe(.6)}, ${lobe(.36)}`);
  // Item 4: the strips' program lifts a dark grating strip by a filtered cross-bar every 1.2 m along z, and leaves pale strips alone.
  const sm=new THREE.MeshLambertMaterial({vertexColors:true});roof.addStripGrating(sm);
  const t={vertexShader:THREE.ShaderLib.lambert.vertexShader,fragmentShader:THREE.ShaderLib.lambert.fragmentShader,uniforms:{}} as unknown as THREE.WebGLProgramParametersWithUniforms;

@@ -318,8 +318,9 @@ export const WAVERLEY_ROOF_SHEEN={color:0xa8a8a8,base:.06,gain:.25,grey:.8} as c
 // at the capture's noon the slopes facing North Bridge have N.H from ~0.83 (left, near the gables) to ~0.6 (right), and those facing
 // away 0.2-0.36 (computed from the camera, the sun at 54.7 deg elevation 30 deg east of south and the profile), so the lobe lights every
 // glazed slope facing the bridge, brightest on the left and fading to the right, and leaves the slopes facing away (and the matte sheeted
-// slopes, which take no sheen) as they were. ASSUMED power and gain, set against that view.
-export const WAVERLEY_ROOF_GLARE={power:400,gain:.9,core:900,coreGain:3,broad:6,broadGain:.4} as const;
+// slopes, which take no sheen) as they were. ASSUMED power and gain, set against that view: pass 1 (power 6, gain 0.4) washed every glazed
+// slope to ~185-200 sRGB from ~130 and lost the pane grid; at power 8 and 0.16 the left rows gain ~+50 and the right ~+5 (a gradient).
+export const WAVERLEY_ROOF_GLARE={power:400,gain:.9,core:900,coreGain:3,broad:8,broadGain:.16} as const;
 /** Wave 6, S1 item 3 (station baseline f3cf4cb2, listed since d3cade4a: R-wv1-a's bright stripes along the cassettes, where the model is
  *  flat grey; the glare lobe above never reaches the S1 view). The cassettes' transoms, the bars across each slope along the ridges (every
  *  `spacing` m up it: the texture's bar at u 0 and its secondary at u 0.5), are rounded aluminium caps `width` m wide. A round bar along
