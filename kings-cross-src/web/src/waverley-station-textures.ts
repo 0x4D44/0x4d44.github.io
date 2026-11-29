@@ -38,8 +38,10 @@ export type StationTextureName=keyof typeof WAVERLEY_STATION_TEXTURES;
  *  riveted mesh"; item 2: "no secondary lattice ... b3's upper half has a deep criss-cross of light members"). Tones as fractions of the
  *  KX pane tint (the `glazing` paint below): the panes a little under it, the bars and the criss-cross brighter than the panes, so from
  *  below the mesh reads white on pale glass. `gain` is the glazing's emissive intensity (waverley-station.ts), lifting the milky panes
- *  toward R-wv1-b/b3's bright glass. ASSUMED values, set against those photos in wv-platform-5-west and wv-roof-underside. */
-export const WAVERLEY_W7_GLAZING={pane:.95,bar:1.108,lattice:1.08,barWidth:.05,transomWidth:.04,latticeWidth:.07,gain:2.2} as const;
+ *  toward R-wv1-b/b3's bright glass. Pass 4 (the w7 p1 blind score, S2 d: "milky and flat; b3 is bright with strong glass/bar
+ *  contrast"): the panes keep `sky` x the tint's blue (a sky cast through the glass, against the neutral white bars), and each bar has a
+ *  thin shaded edge, `edge` of the tint, on its far side (b3's bars are drawn by their shadow lines). ASSUMED values, set against those photos in wv-platform-5-west and wv-roof-underside. */
+export const WAVERLEY_W7_GLAZING={pane:.95,bar:1.108,lattice:1.08,barWidth:.05,transomWidth:.04,latticeWidth:.07,gain:2.8,sky:1.08,edge:.62} as const;
 /** Wave 7, S3 (station baseline 8965d8d0): the flags near uniform in tone with faint joints (item 1, R-wv1-b2: "not a patchwork"), a
  *  muted ochre warning strip (item 2: b2's is ~198,189,171 against the model's saturated 205,184,93), and the face's coursing holding at
  *  distance under a crisp coper shadow (item 3): pale mortar beds ~3 cm. `flagSpread` is +- levels per flag; `joint` how many levels
@@ -50,7 +52,7 @@ export const WAVERLEY_W7_GLAZING={pane:.95,bar:1.108,lattice:1.08,barWidth:.05,t
  *  `spring` m above the wall's foot level (world y; the ground is -0.2), round heads, an arch ring `ring` m wide, and the strip between
  *  them carried to `top`; the stone (sRGB, before light) a shade paler than wave 6's 176,168,152. ASSUMED, read off R-wv1-b2. */
 export const WAVERLEY_W7_ARCADE={span:2.2,sill:.6,spring:5.2,ring:.28,top:7.2,stone:[214,202,178] as const,ringTone:'#d3c9b2',recessShade:[70,58,44,.32] as const} as const;
-export const WAVERLEY_W7_PAVING={flagSpread:2,joint:10,blister:['#bba872','#cdc09a','#8f8058'] as const,bed:.03,coperShadow:.21} as const;
+export const WAVERLEY_W7_PAVING={flagSpread:2,joint:10,blister:['#ada27f','#c0b693','#837a5d'] as const,bed:.03,coperShadow:.21} as const;
 type Ctx=CanvasRenderingContext2D;
 const PAINT:Record<StationTextureName,(g:Ctx,w:number,h:number)=>void>={
  cassettes(g,w,h){
@@ -168,13 +170,16 @@ const PAINT:Record<StationTextureName,(g:Ctx,w:number,h:number)=>void>={
   // members, a diagonal each way across every 2.4 m square of the tile (R-wv1-b3's upper half), continuous from tile to tile.
   const W7=WAVERLEY_W7_GLAZING,tint=(k:number):string=>`rgb(${Math.min(255,Math.round(178*k))},${Math.min(255,Math.round(208*k))},${Math.min(255,Math.round(230*k))})`;
   const mu=w/WAVERLEY_STATION_TEXTURES.glazing.tile[0],mv=h/WAVERLEY_STATION_TEXTURES.glazing.tile[1];
-  g.fillStyle=tint(W7.pane);g.fillRect(0,0,w,h);
+  g.fillStyle=`rgb(${Math.round(178*W7.pane/W7.sky)},${Math.round(208*W7.pane)},${Math.min(255,Math.round(230*W7.pane*W7.sky))})`;g.fillRect(0,0,w,h);
   g.strokeStyle=tint(W7.lattice);g.lineWidth=W7.latticeWidth*mu;g.lineCap='butt';
   for(const [dx,dy]of [[0,0],[-w,0],[w,0],[0,-h],[0,h]]){g.beginPath();g.moveTo(dx,dy);g.lineTo(dx+w,dy+h);g.moveTo(dx+w,dy);g.lineTo(dx,dy+h);g.stroke();}
   const bar=Math.max(3,Math.round(W7.barWidth*mv)),tr=Math.max(3,Math.round(W7.transomWidth*mu));
   g.fillStyle=tint(W7.bar);
   for(let k=0;k<4;k++)g.fillRect(0,Math.round(k*h/4),w,bar);
   for(let k=0;k<2;k++)g.fillRect(Math.round(k*w/2),0,tr,h);
+  g.fillStyle=tint(W7.edge);
+  for(let k=0;k<4;k++)g.fillRect(0,Math.round(k*h/4)+bar,w,2);
+  for(let k=0;k<2;k++)g.fillRect(Math.round(k*w/2)+tr,0,2,h);
  },
 };
 const cache=new Map<StationTextureName,THREE.CanvasTexture|null>();

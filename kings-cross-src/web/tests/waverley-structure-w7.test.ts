@@ -9,8 +9,9 @@ import type {TerrainFile} from '../../core/terrain.ts';
 import {unpackWaverleyScene} from '../../core/waverley-data.ts';
 import {waverleyGround} from '../src/waverley-scene.ts';
 import {southWallBatches} from '../src/waverley-south-wall.ts';
-import {WAVERLEY_ROOF_CUTOUTS} from '../src/waverley-station.ts';
-import {waverleyRailPieces,WAVERLEY_STRUCTURE,WAVERLEY_W7_IRON_GLOW} from '../src/waverley-station-structure.ts';
+import {WAVERLEY_FOOTBRIDGE_FOOTPRINTS,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_STATION_ROOF_ID,waverleyStationRoof} from '../src/waverley-station.ts';
+import {waverleyRailPieces,waverleyStationPlan,waverleyStructureBatches,WAVERLEY_EDGE_BANDS,WAVERLEY_STRUCTURE,WAVERLEY_W7_IRON_GLOW,WAVERLEY_W7_MEMBERS} from '../src/waverley-station-structure.ts';
+import {roofHeight,WAVERLEY_ROOF_PROFILE} from '../src/waverley-roof.ts';
 import {WAVERLEY_STATION_TEXTURES,WAVERLEY_W7_ARCADE,WAVERLEY_W7_GLAZING,WAVERLEY_W7_PAVING} from '../src/waverley-station-textures.ts';
 import type {StationTextureName} from '../src/waverley-station-textures.ts';
 
@@ -33,8 +34,11 @@ const lum=(c:readonly number[])=>.2126*c[0]+.7152*c[1]+.0722*c[2];
 test('W7 S2: from below the glazing bars and a criss-cross of light members are brighter than the panes (R-wv1-b3), never darker',async()=>{
  const G=WAVERLEY_W7_GLAZING;
  assert.ok(G.bar>G.pane&&G.lattice>G.pane,'bars and lattice brighter than the panes');assert.ok(G.gain>1,'the milky panes lifted');
- const calls=await paintCalls('glazing'),fills=calls.filter(c=>c.f==='fillRect').map(c=>lum(rgbOf(c.style.fillStyle as string)));
- const pane=fills[0];assert.ok(fills.every(l=>l>=pane-1e-9),'no fill darker than the pane (wave 6 drew dark bars)');
+ const calls=await paintCalls('glazing'),rects=calls.filter(c=>c.f==='fillRect'),fills=rects.map(c=>lum(rgbOf(c.style.fillStyle as string)));
+ // Pass 4: only a 2 px shaded edge along each bar is darker than the pane (wave 6 drew the whole bar dark); the bars themselves are light.
+ const pane=fills[0],dark=rects.filter((c,i)=>fills[i]<pane-1e-9);
+ assert.ok(dark.length===6&&dark.every(c=>Math.min(c.a[2] as number,c.a[3] as number)<=2),`${dark.length} darker fills, each a 2 px edge line`);
+ assert.ok(G.sky>1&&G.edge<G.pane,'a sky cast in the panes and a shaded edge on each bar');
  assert.ok(fills.filter(l=>l>pane+15).length>=6,'four long bars and two transoms a tile, light');
  // The criss-cross: both diagonals across the tile, light, continuous from tile to tile (copies drawn either side).
  const [w,h]=WAVERLEY_STATION_TEXTURES.glazing.px,strokes=calls.filter(c=>c.f==='stroke');
@@ -84,4 +88,25 @@ test('W7 S2 night: the roof ironwork\'s daylight glow falls back to the paint\'s
   (mesh.material as THREE.Material).onBeforeCompile(t,{} as THREE.WebGLRenderer);
   assert.match(t.fragmentShader,new RegExp(`totalEmissiveRadiance \\*= mix\\(1\\.0,${WAVERLEY_W7_IRON_NIGHT.toFixed(2)},uStationLampLevel\\);`));}
  finally{glow.dispose();}
+});
+
+test('W7 pass 4 S2/S3: braces cross both ways in every panel; member sides shaded under a pale flange; a grey coper and b2\'s dark guidance strip (R-wv1-b2, b3)',()=>{
+ const json=(name:string)=>JSON.parse(readFileSync(new URL(`../src/data/${name}`,import.meta.url),'utf8')),data=unpackWaverleyScene(json('waverley-scene.json'));
+ const plan=waverleyStationPlan(data,waverleyStationRoof(data.roofs.find(r=>r.id===WAVERLEY_STATION_ROOF_ID)),WAVERLEY_ROOF_CUTOUTS,WAVERLEY_FOOTBRIDGE_FOOTPRINTS);
+ const M=WAVERLEY_W7_MEMBERS,b=waverleyStructureBatches(plan,{detail:true}),plain=waverleyStructureBatches(plan);
+ // The braces lie in the slope's plane db under the glazing. One diagonal a slope (wave 5) is at most 4 triangles a braced pair; the X
+ // gives more than that (not every pair is braced in both slopes, so the bound is the single-diagonal maximum, not 8 a pair).
+ const S=WAVERLEY_STRUCTURE,P=WAVERLEY_ROOF_PROFILE,cos=Math.cos(Math.atan2(P.rise,P.pitch/2)),db=(S.rafterGap+S.rafterDepth)/cos+.01,pos=b.secondary.positions;
+ let tris=0;for(let i=0;i<pos.length;i+=9)if([0,3,6].every(k=>Math.abs(pos[i+k+1]-(roofHeight(pos[i+k])-db))<1e-6))tris++;
+ const braced=plan.purlins.filter(([x0,,z])=>plan.purlins.some(([x1,,z1])=>Math.abs(x1-x0)<1e-3&&Math.abs(z1-z-S.purlinSpacing)<1e-3)).length;
+ assert.ok(tris>braced*4*1.1,`${tris} brace triangles for ${braced} braced pairs: an X in each slope`);
+ // Shaded sides: a detail structure carries the iron colour at M.side; the plain (Perth) one never does.
+ const iron=new THREE.Color(0xe8eae8),shade=(c:Float32Array|number[])=>{let n=0;for(let i=0;i<c.length;i+=3)if(Math.abs(c[i]-iron.r*M.side)<1e-4)n++;return n;};
+ assert.ok(shade(b.secondary.colors)>1000&&shade(plain.secondary.colors)===0,'shaded webs under Waverley\'s detail only');
+ // The coper light grey, not the near-white band; the arris (the nosing's top) keeps the paler stone; the guidance strip dark, inboard.
+ const cop=new THREE.Color(M.coper),hsl={h:0,s:0,l:0};cop.getHSL(hsl,THREE.SRGBColorSpace);assert.ok(hsl.l<.76&&hsl.l>.6&&hsl.s<.06,'a light grey concrete');
+ assert.ok(new THREE.Color(WAVERLEY_EDGE_BANDS[0].color).r>cop.r,'the arris paler than the coper');
+ assert.ok(M.guide[0]>=WAVERLEY_EDGE_BANDS[1].to+.2&&M.guide[1]<=1.6,'inboard of the warning strip, within the edge strip');
+ const g=new THREE.Color(M.guideColor);let guide=0;for(let i=0;i<b.edges.colors.length;i+=3)if(Math.abs(b.edges.colors[i]-g.r)<1e-6)guide++;
+ assert.ok(guide>=12,`${guide} guidance-strip vertices`);
 });
