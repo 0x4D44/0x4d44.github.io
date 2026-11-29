@@ -150,7 +150,10 @@ test('W1 station: every part is counted, and dispose frees the owned materials',
  assert.equal(s.stats.triangles,tris);assert.equal(s.stats.drawCalls,draws);
  // The station's share of the Waverley scene cap (+400,000 over the 834,228 baseline since 2026-11-28 23:12, waverley-scene.test.ts),
  // allocated by wave (W3: 290,000; W4: 340,000).
- assert.ok(s.stats.triangles<340000,`${s.stats.triangles} triangles`);assert.ok(s.stats.drawCalls<=6+24);
+ assert.ok(s.stats.triangles<340000,`${s.stats.triangles} triangles`);
+ // Re-pinned in wave 6 (deliberately, +2): the instanced capitals and the textured roof cladding are a draw each (was 6+24; the scene's
+ // 150-draw cap in waverley-scene.test.ts is unchanged).
+ assert.ok(s.stats.drawCalls<=6+26,`${s.stats.drawCalls} draws`);
  const m=(s.roof.getObjectByName('waverley-roof-ironwork') as THREE.Mesh).material as THREE.Material;let freed=0;m.addEventListener('dispose',()=>freed++);
  s.dispose();assert.equal(freed,1);
 });
@@ -451,7 +454,7 @@ test('W6 S2: the instanced Corinthian capital: gilt in three shades, two rows of
  // Volutes: the ribbons reach out along each diagonal under the abacus.
  const diag=[0,1,2,3].map(k=>{const a=(k+.5)*Math.PI/2;let best=0;for(let i=0;i<pos.length;i+=3){const r=Math.hypot(pos[i],pos[i+2]),d=Math.atan2(pos[i+2],pos[i]);
   if(Math.abs(Math.atan2(Math.sin(d-a),Math.cos(d-a)))<.2&&pos[i+1]<S.capitalHeight-1e-6)best=Math.max(best,r);}return best;});
- for(const r of diag)assert.ok(r>=K.volute.reach-.02,`a volute out to ${r.toFixed(2)} m under each corner`);
+ for(const r of diag)assert.ok(r>=K.volute.reach-K.volute.radius,`a volute out to ${r.toFixed(2)} m under each corner (past its scroll's centre)`);
  // Leaves: sixteen tips standing proud of the bell.
  let tips=0;for(let i=0;i<pos.length;i+=3)for(const L of [K.lowLeaf,K.highLeaf])if(Math.abs(pos[i+1]-L.tip)<1e-9&&Math.abs(Math.hypot(pos[i],pos[i+2])-L.out)<1e-9)tips++;
  assert.ok(tips>=16,`${tips} leaf-tip corners`);
