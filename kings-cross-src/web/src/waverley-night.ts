@@ -16,6 +16,9 @@ import { bookingHallFrame, bookingHallLamps, bookingHallPendants, WAVERLEY_HALL 
 
 /** The share of the roof underside's daylight glow left at full night (waverley-underside-night). ASSUMED: dark glass, a trace of sky. */
 export const WAVERLEY_UNDERSIDE_NIGHT_GLOW = .1;
+/** Wave 10 roof fix: the gable screens' glass light at full night (linear), the main glazing's underside tone there (32,35,44 sRGB in
+ *  wv-roof-underside, MEASURED off the w10 roof p3 capture) less the little the screens' bars and lamps add. ASSUMED share. */
+export const WAVERLEY_GABLE_GLASS_NIGHT = [.012, .014, .021] as const;
 /** The roof underside's opacity at full night: near opaque, so lit buildings beyond do not show through as shapes. ASSUMED. */
 export const WAVERLEY_UNDERSIDE_NIGHT_OPACITY = .97;
 /** The wall UV is in metres and the stone facade map repeats every 3 by 3.6 m. */
@@ -538,6 +541,12 @@ totalEmissiveRadiance *= mix(1.0,${WAVERLEY_UNDERSIDE_NIGHT_GLOW},uStationLampLe
 // At night the milky glass hides what is behind it (wave 3: the Balmoral crown's violet wash showed through as a blob in wv-platform-5-west).
 diffuseColor.a = mix(diffuseColor.a,${WAVERLEY_UNDERSIDE_NIGHT_OPACITY},uStationLampLevel);
 // waverley-underside-night-end`);
+  // Wave 10 roof fix (w10 roof p2 score, defect 2: at night the gable screens' glass read a flat cool lavender, 35,38,51, beside the main
+  // glazing's 32,35,44 in wv-roof-underside): after dark their sky light fades with the lamps, as the main glazing's milky glow does, and
+  // they take that glazing's own night tone (WAVERLEY_GABLE_GLASS_NIGHT), so both read as one glass. Night variant only.
+  patch('waverley-gable-cladding',[.02,.025,.035],'1.0',false,`
+#define WAVERLEY_GABLE_SKY_DAY (1.0-uStationLampLevel)
+#define WAVERLEY_GABLE_GLASS_NIGHT (uStationLampLevel*vec3(${WAVERLEY_GABLE_GLASS_NIGHT.map(glsl).join(',')}))`);
   // Wave 7 (structure): the roof ironwork's daylight glow (waverley-station-structure.ts WAVERLEY_W7_IRON_GLOW) falls back at night.
   patch('waverley-roof-ironwork',[0,0,0],'1.0',false,`
 // waverley-iron-night-begin

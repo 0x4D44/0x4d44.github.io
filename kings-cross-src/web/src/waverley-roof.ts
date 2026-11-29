@@ -419,8 +419,15 @@ float waverleyGableBars( float s, float y ) {
 {
   vec3 gableSky = hemisphereLights[0].skyColor;
   gableSky = mix( gableSky, vec3( dot( gableSky, vec3( 0.2126, 0.7152, 0.0722 ) ) ), ${G.grey.toFixed(3)} );
-  reflectedLight.indirectDiffuse += gableSky*${G.sky.toFixed(3)}*gableGlass;
+#ifndef WAVERLEY_GABLE_SKY_DAY
+#define WAVERLEY_GABLE_SKY_DAY 1.0
+#endif
+  reflectedLight.indirectDiffuse += gableSky*${G.sky.toFixed(3)}*gableGlass*(WAVERLEY_GABLE_SKY_DAY);
 }
+#endif
+#ifdef WAVERLEY_GABLE_GLASS_NIGHT
+// the night layer's own glass light (waverley-night.ts WAVERLEY_GABLE_GLASS_NIGHT), matched to the main glazing's underside after dark
+reflectedLight.indirectDiffuse += WAVERLEY_GABLE_GLASS_NIGHT*gableGlass;
 #endif
 // waverley-gable-sky-end`);
   shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vGableWorld;')

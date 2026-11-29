@@ -44,7 +44,9 @@ test('W8 S2: the ironwork program shades a web darker than its flange edges, dot
  assert.ok(edge>web+.4&&shadow<web,`flange edge ${edge}, web ${web}, shadow ${shadow}`);
  // a rivet head: on a row, at a pitch's middle; between rivets nothing (bar the arris, away from it here)
  const on=run(U.rivetPitch/2,at(U.rivet,U.rivetRows[0])),off=run(0,at(U.rivet,U.rivetRows[0]));
- assert.ok(on<.7&&off===1,`rivet ${on}, between ${off}`);
+ // Re-pinned wave 10 roof fix (deliberately; w10 roof p2 score, defect 1: the dark-cored heads read as perforations): a head is a small
+ // bright dot now, not a dark one (WAVERLEY_W10_RIVETS); between rivets still nothing.
+ assert.ok(on>1.3&&off===1,`rivet ${on}, between ${off}`);
  assert.ok(run(U.rivetPitch/2,at(U.rivet,U.rivetRows[0]),.2)>.97,'far away the rivets fade out (only the arrises\' faint mean remains)');
  assert.ok(run(1,at(U.angle,.1))>run(1,at(U.angle,.6))+.2,'a brace has a lit leg edge');
 });

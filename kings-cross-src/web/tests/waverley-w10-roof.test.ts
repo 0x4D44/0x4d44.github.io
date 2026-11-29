@@ -48,20 +48,21 @@ test('W10 S2: a second, lower layer of light braces crosses every braced panel a
  assert.ok(WAVERLEY_W10_BRACE.drop>=.62+.15,'a gap between the layers that reads as depth');
 });
 
-test('W10 S2: rivet heads read bright (a dark core in a bright ring), on webs as well as undersides, and still fade far off',()=>{
+test('W10 S2: rivet heads are small bright dots with no dark centre, on webs as well as undersides, and still fade far off',()=>{
  const m=new THREE.MeshLambertMaterial({vertexColors:true});addIronProfile(m);
  const t={vertexShader:THREE.ShaderLib.lambert.vertexShader,fragmentShader:THREE.ShaderLib.lambert.fragmentShader,uniforms:{}} as unknown as THREE.WebGLProgramParametersWithUniforms;
  m.onBeforeCompile(t,{} as THREE.WebGLRenderer);
  const code=new Glsl('').snippet(t.fragmentShader.split('// waverley-iron-profile-begin')[1]!.split('// waverley-iron-profile-end')[0]!);
  const run=(u:number,v:number,width=.002)=>{DERIVATIVES.width=width;const vars:Record<string,unknown>={vIronUv:[u,v],diffuseColor:[1,1,1,1]};
   try{code({vars:vars as never});return (vars.diffuseColor as number[])[0]!;}finally{DERIVATIVES.width=.002;}};
- const R=WAVERLEY_W10_RIVETS,ring=U.rivetPitch/2+(U.rivetRadius+R.ring)/2,at=(cls:number,f:number)=>cls+U.span*f;
- assert.ok(run(ring,at(U.rivet,U.rivetRows[0]))>1.4,'the ring round a head is bright');
- // over a rivet's cell (a pitch along, the ring's width either side of the row) a head averages brighter than the bare flange, so at
- // a pixel or two it reads as a bright dot
- let sum=0,n=0;for(let i=0;i<30;i++)for(let j=0;j<=18;j++){const across=(j/18*2-1)*R.ring/U.rivetWidth;sum+=run(i*U.rivetPitch/30,at(U.rivet,U.rivetRows[0]+across));n++;}
- assert.ok(sum/n>1.1,`a rivet's cell averages ${sum/n}`);
- assert.ok(run(ring,at(U.web,U.flangeBottom/2))>run(0,at(U.web,U.flangeBottom/2))*1.4,'a rivet row on the web\'s flange line');
+ const R=WAVERLEY_W10_RIVETS,head=U.rivetPitch/2,at=(cls:number,f:number)=>cls+U.span*f,row=at(U.rivet,U.rivetRows[0]);
+ // fix (w10 p2 score, defect 1): a small bright dot, no dark centre, no wider than a third of wave 10 p1's 0.045 m ring
+ assert.ok(run(head,row)>1.5,'a head is bright at its centre');
+ assert.ok(R.dot<=.015+1e-9&&run(head+R.dot+.006,row)===1,'and small: bare flange just past it');
+ let low=Infinity;for(let i=0;i<60;i++)for(let j=-3;j<=3;j++)low=Math.min(low,run(i*U.rivetPitch/60,at(U.rivet,U.rivetRows[0]+j*.01))); // clear of the arrises
+ assert.ok(low>=1-1e-9,`no dark core: darkest ${low}`);
+ assert.ok(run(head,at(U.web,U.flangeBottom/2))>run(0,at(U.web,U.flangeBottom/2))*1.4,'a rivet row on the web\'s flange line');
+ const ring=head;
  assert.ok(Math.abs(run(ring,at(U.rivet,U.rivetRows[0]),.2)-run(0,at(U.rivet,U.rivetRows[0]),.2))<.03,'far off they fade');
 });
 
@@ -93,5 +94,20 @@ test('W10 night: the North Bridge panes\' strip glow is the five panes\' cells o
   assert.ok(Z<=9.6,'the full-strength core stops at the five panes, not the strip to z 14.4');
   assert.ok(four>1.5*far,`still glowing 4 m out: ${four} against ${far} far off`);
   assert.ok(inside/two<two/four*1.6&&two<inside&&four<two,`a graded fall: ${inside}, ${two}, ${four}`);
+ }finally{glow.dispose();}
+});
+
+test('W10 fix (p2 score, defect 2): after dark the gable screens\' glass drops its sky light and takes the main glazing\'s night tone; by day it is untouched',()=>{
+ const compile=(m:THREE.MeshLambertMaterial)=>{const t={vertexShader:THREE.ShaderLib.lambert.vertexShader,fragmentShader:THREE.ShaderLib.lambert.fragmentShader,uniforms:{}} as unknown as THREE.WebGLProgramParametersWithUniforms;
+  m.onBeforeCompile(t,{} as THREE.WebGLRenderer);return t.fragmentShader;};
+ const day=new THREE.MeshLambertMaterial();addGableFaces(day);const dayFs=compile(day);
+ assert.ok(!/WAVERLEY_GABLE_GLASS_NIGHT \(/.test(dayFs)&&/#define WAVERLEY_GABLE_SKY_DAY 1\.0/.test(dayFs),'by day the sky light alone');
+ const scene=new THREE.Scene(),m=new THREE.MeshLambertMaterial();addGableFaces(m);const mesh=new THREE.Mesh(new THREE.BufferGeometry(),m);mesh.name='waverley-gable-cladding';scene.add(mesh);
+ const glow=night.createWaverleyGlow(scene);glow.setLevel(1);
+ try{
+  const fs=compile(m),def=fs.indexOf('#define WAVERLEY_GABLE_SKY_DAY (1.0-uStationLampLevel)'),sky=fs.indexOf('// waverley-gable-sky-begin');
+  assert.ok(def>0&&def<sky,'the sky light fades with the lamps (defined before the gable block reads it)');
+  assert.match(fs,/#define WAVERLEY_GABLE_GLASS_NIGHT \(uStationLampLevel\*vec3\(/);
+  const N=night.WAVERLEY_GABLE_GLASS_NIGHT;assert.ok(N[2]>N[1]&&N[1]>N[0]&&N[2]<.03,'a dark blue-grey, the main glazing\'s night tone');
  }finally{glow.dispose();}
 });

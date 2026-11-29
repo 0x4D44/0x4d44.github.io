@@ -932,11 +932,13 @@ export const WAVERLEY_W8_IRON_UV={web:2,flange:4,rivet:6,angle:8,span:.98,flange
 /** Wave 8, S2 item 2: the braces' depth under the glazing, measured square to the slope (m): under the purlins' 0.49 m undersides with a
  *  hand's gap. ASSUMED, R-wv1-b3 (the criss-cross hangs below the glazing bars as its own layer). */
 /** Wave 10, S2 item 3 (station baseline 9ae434f3: "rivet rows are faint dots on the flanges, visible only in a 2x crop; R-wv1-b3 shows
- *  bright dotted rows on chords and webs"): each rivet head keeps wave 8's dark core (its shadowed underside, WAVERLEY_W8_IRON_UV
- *  rivetRadius) inside a bright ring out to `ring` m, `lit` x the paint (the head's sky-lit dome), so at a pixel or two a head averages
- *  bright; they fade out only where a pixel spans more than `fade` m (wave 8's 0.02-0.05 hid them at native size). The webs carry a row
- *  too, along the middle of the bottom flange's edge band (R-wv1-b3: rivets down the webs' flange lines). ASSUMED sizes and tones. */
-export const WAVERLEY_W10_RIVETS={ring:.045,lit:1.6,fade:[.04,.1] as const} as const;
+ *  bright dotted rows on chords and webs"): each rivet head a bright dot (the head's sky-lit dome), `lit` x the paint; they fade out
+ *  only where a pixel spans more than `fade` m (wave 8's 0.02-0.05 hid them at native size). The webs carry a row too, along the middle
+ *  of the bottom flange's edge band (R-wv1-b3: rivets down the webs' flange lines). ASSUMED sizes and tones. */
+// Fix (w10 roof p2 score, defect 1: "the rivets read as oversized pale rings with dark centres, about a third of the chord's depth, so the
+// chords look like perforated plate", wv-roof-underside day): each head a small bright dot `dot` m in radius (a third of the ring's 0.045),
+// `lit` x the paint, with no dark core; wave 8's dark rivetRadius core is gone. Webs keep their row (shader only, no triangles).
+export const WAVERLEY_W10_RIVETS={dot:.015,lit:2,fade:[.03,.07] as const} as const;
 export const WAVERLEY_W8_BRACE={drop:.62} as const;
 /** Wave 10, S2 item 2: the second, lower brace layer (structureBatches): `split` panels across each slope's braced run, one diagonal each, alternating into diamonds, `drop` m
  *  under the glazing (square to the slope; under the first layer's 0.62 m with a gap that reads as depth, and over the ties at 7.6 m
@@ -947,12 +949,11 @@ export const WAVERLEY_W10_BRACE={split:2,drop:.8,width:.1} as const;
  *  batch) are untouched. */
 export function addIronProfile(material:THREE.MeshLambertMaterial):void{
  const before=material.onBeforeCompile,key=material.customProgramCacheKey(),U=WAVERLEY_W8_IRON_UV,f=(x:number)=>x.toFixed(4);
- // wave 10 (WAVERLEY_W10_RIVETS): `out` = a rivet head's tone `across` m off its row: wave 8's dark core in a bright ring, faded where a pixel is coarse
+ // wave 10 (WAVERLEY_W10_RIVETS): `out` = a rivet head's tone `across` m off its row: a small bright dot, faded where a pixel is coarse
  const R=WAVERLEY_W10_RIVETS,rivet=(across:string,out:string)=>`float ${out}Px = fwidth(vIronUv.x);
     float ${out}R = length(vec2(abs(fract(vIronUv.x/${f(U.rivetPitch)})-0.5)*${f(U.rivetPitch)},${across}));
-    float ${out}Dot = 1.0-smoothstep(${f(U.rivetRadius)}-${out}Px,${f(U.rivetRadius)}+${out}Px,${out}R);
-    float ${out}Ring = (1.0-smoothstep(${f(R.ring)}-${out}Px,${f(R.ring)}+${out}Px,${out}R))*(1.0-${out}Dot);
-    float ${out} = 1.0+(${f(U.rivetTone-1)}*${out}Dot+${f(R.lit-1)}*${out}Ring)*(1.0-smoothstep(${f(R.fade[0])},${f(R.fade[1])},${out}Px));`;
+    float ${out}Dot = 1.0-smoothstep(${f(R.dot)}-${out}Px,${f(R.dot)}+${out}Px,${out}R);
+    float ${out} = 1.0+${f(R.lit-1)}*${out}Dot*(1.0-smoothstep(${f(R.fade[0])},${f(R.fade[1])},${out}Px));`;
  material.onBeforeCompile=(shader,renderer)=>{
   before.call(material,shader,renderer);
   shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vIronUv;')
