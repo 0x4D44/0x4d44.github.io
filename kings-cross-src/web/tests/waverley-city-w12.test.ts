@@ -52,6 +52,10 @@ test('W12 C3: the gardens\' trees take species forms, conifers mirrored and draw
  assert.equal(mirrored['waverley-conifer-crowns'],cones.count,'every cone mirrored');assert.ok(cones.count>150,`${cones.count} conifers`);
  assert.equal(mirrored['waverley-garden-crowns']+mirrored['waverley-tree-crowns'],0,'no conifer left among the leaf clumps');
  assert.equal(cones.geometry.index!.count/3,2*CONIFER.sides*CONIFER.tiers,'a tiered column, sides only');
+ // p2 scorer: no cone slimmer than CONIFER.aspect (a mast, an obelisk sliver, a leaning shard)
+ {const M=new THREE.Matrix4(),p=new THREE.Vector3(),q=new THREE.Quaternion(),k=new THREE.Vector3();let slim=0;
+  for(let i=0;i<cones.count;i++){cones.getMatrixAt(i,M);M.decompose(p,q,k);if(k.y/Math.min(Math.abs(k.x),k.z)>CONIFER.aspect+1e-6)slim++;}
+  assert.equal(slim,0,`${slim} cones slimmer than ${CONIFER.aspect}:1`);assert.ok(CONIFER.aspect<=3);}
  const yp=cones.geometry.getAttribute('position');let lo=Infinity,hi=-Infinity;for(let i=0;i<yp.count;i++){lo=Math.min(lo,yp.getY(i));hi=Math.max(hi,yp.getY(i));}
  assert.deepEqual([lo,hi],[-1,1],'over the crowns\' unit height');
  // birch bark: a tall crown's trunk is white on BIRCH_BARK of them

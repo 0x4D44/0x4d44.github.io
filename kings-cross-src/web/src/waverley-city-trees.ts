@@ -106,7 +106,8 @@ export const CONE={from:-.85,top:.1,size:.4} as const;
  *  `sides`-sided, each flaring from `waist` of the radius at its top to the full radius at its foot (the drooping whorls of a yew, spruce
  *  or cedar), over the unit height -1 to 1; the crowns' program (leafBreakup, CONE) tapers it to a point, so the outline is a tiered cone.
  *  Sides only (drawn double-sided): 2 x sides x tiers faces. ASSUMED. */
-export const CONIFER={tiers:3,sides:6,waist:.45} as const;
+// p2 scorer: a slimmer cone read as a mast, an obelisk sliver or a leaning shard, so a conifer is at most `aspect` times as tall as its foot is wide
+export const CONIFER={tiers:3,sides:6,waist:.45,aspect:3} as const;
 export function coniferGeometry():THREE.BufferGeometry{
  const C=CONIFER,pos:number[]=[],nor:number[]=[],idx:number[]=[];
  for(let k=0;k<C.tiers;k++){const y0=-1+2*k/C.tiers,y1=-1+2*(k+1)/C.tiers,b=pos.length/3,slope=(1-C.waist)/(y1-y0);
