@@ -31,11 +31,13 @@ type Ctx=CanvasRenderingContext2D;
 const PAINT:Record<StationTextureName,(g:Ctx,w:number,h:number)=>void>={
  cassettes(g,w,h){
   // u runs up the slope (x), v across it (z): mid-grey panes with a soft sheen (R-wv1-a: grey on grey, the shaded slope darker), paler bars.
-  const grad=g.createLinearGradient(0,0,w,0);grad.addColorStop(0,'#6f7478');grad.addColorStop(.5,'#83888c');grad.addColorStop(1,'#73787c');
+  // Wave 4 pass 2: the panes darker (were #6f7478/#83888c/#73787c) so the glass reads mid-dark between bright bars, as in R-wv1-a
+  // (scorer: glass median ~103-118 there; wv-north-bridge-west's near roof was 149 at main). ASSUMED tones, set against that view.
+  const grad=g.createLinearGradient(0,0,w,0);grad.addColorStop(0,'#53585c');grad.addColorStop(.5,'#62676b');grad.addColorStop(1,'#565b5f');
   g.fillStyle=grad;g.fillRect(0,0,w,h);
   // The bars are kept close to the panes in tone: brighter bars alias to salt-and-pepper speckle at overview distance (round 1 score).
   g.fillStyle='#a9adb0';g.fillRect(0,0,w,Math.max(2,h*.09));g.fillRect(0,0,Math.max(3,w*.02),h);
-  g.fillStyle='#62676b';g.fillRect(0,h*.09,w,1);
+  g.fillStyle='#464b4f';g.fillRect(0,h*.09,w,1);
   // Wave 4 (S1 item 2, R-wv1-a: narrow lights between dense bars): a lighter secondary bar halves each cassette both ways, so the lights
   // read 1.2 m up the slope by 0.3 m across it. ASSUMED from that photo; the 2.4 x 0.6 m module (and every tile index) is unchanged.
   g.fillStyle='#9a9ea1';g.fillRect(0,h*.5,w,Math.max(2,h*.05));g.fillRect(w*.5,0,Math.max(2,w*.012),h);

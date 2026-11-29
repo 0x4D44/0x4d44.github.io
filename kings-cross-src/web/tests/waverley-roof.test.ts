@@ -105,11 +105,23 @@ test('Waverley roof wave 4 (S1): grated recessed walkways, flashing at the foot 
  // The handrails stand at the walkway's edges, not the flashing's.
  const railXs=new Set<number>();for(let i=0;i<rails.positions.length;i+=3){const x=rails.positions[i]!,z=rails.positions[i+2]!;if(z>0&&z<24&&x>36&&x<60)railXs.add(Math.round(x*100)/100);}
  assert.ok([48-(G.walkway-roof.WAVERLEY_ROOF_RAILS.inset),48+(G.walkway-roof.WAVERLEY_ROOF_RAILS.inset)].every(x=>railXs.has(Math.round(x*100)/100)),`rails at ${[...railXs].slice(0,8)}`);
- // Glare: the sun's (first directional light's) Blinn lobe, broken per cassette column, scaled by WAVERLEY_SHEEN_DAY so night switches it off.
+ // Pass 2: the solid slope carries standing seams every 0.6 m, each a lit strip beside a shaded one, standing on the sheet.
+ const M=roof.WAVERLEY_ROOF_SEAMS,litZ=new Set<number>(),shadedZ=new Set<number>(),r3=(z:number)=>Math.round(z*1000)/1000;
+ for(let i=0;i<rails.positions.length;i+=3){const x=rails.positions[i]!,y=rails.positions[i+1]!,z=rails.positions[i+2]!;
+  if(x>42&&x<48&&Math.abs(y-roofHeight(x)-roof.WAVERLEY_ROOF_STRIP_LIFT-M.lift)<1e-6)(rails.colors[i]===M.light?litZ:shadedZ).add(r3(z));}
+ // Each seam: a lit strip [z, z + w] and a shaded one [z + w, z + 2w]; seams 0.6 m apart.
+ const starts=[...litZ].filter(z=>litZ.has(r3(z+M.width))&&shadedZ.has(r3(z+M.width))&&shadedZ.has(r3(z+2*M.width))).sort((a,b)=>a-b);
+ assert.ok(starts.length>=30,`${starts.length} seams on a 24 m slope`);
+ assert.ok(starts.slice(1).every((z,i)=>Math.abs(z-starts[i]!-M.pitch)<1e-3),'seams at the cassette pitch');
+ assert.ok(M.light>3*M.dark&&Math.abs(M.pitch-.6)<1e-9);
+ // Glare (pass 2): one smooth Blinn lobe on the sun (first directional light), no per-cassette tone, scaled by WAVERLEY_SHEEN_DAY so night switches it off.
  const m=new THREE.MeshLambertMaterial();roof.addRoofSheen(m);
  const s={vertexShader:THREE.ShaderLib.lambert.vertexShader,fragmentShader:THREE.ShaderLib.lambert.fragmentShader,uniforms:{}} as unknown as THREE.WebGLProgramParametersWithUniforms;
  m.onBeforeCompile(s,{} as THREE.WebGLRenderer);
- assert.match(s.fragmentShader,/waverley-roof-sheen-begin[\s\S]*directionalLights\[0\]\.direction[\s\S]*floor\(vMapUv\)[\s\S]*directionalLights\[0\]\.color[^\n]*WAVERLEY_SHEEN_DAY[\s\S]*waverley-roof-sheen-end/);
+ assert.match(s.fragmentShader,/waverley-roof-sheen-begin[\s\S]*directionalLights\[0\]\.direction[\s\S]*directionalLights\[0\]\.color[^\n]*WAVERLEY_SHEEN_DAY[\s\S]*waverley-roof-sheen-end/);
+ const sheenBlock=s.fragmentShader.split('waverley-roof-sheen-begin')[1]!.split('waverley-roof-sheen-end')[0]!;
+ assert.ok(!/vMapUv|fract\(sin/.test(sheenBlock),'no per-cassette tone in the glare');
+ assert.ok(roof.WAVERLEY_ROOF_GLARE.power>=100,'a narrow lobe: one spot, not a wash');
  // Night: the five North Bridge pane glows are soft bells inside their cassettes, not flat cores with a hard rim.
  const scene=new THREE.Scene(),group=new THREE.Group();group.name='waverley-roof';group.userData.platformLampHeads=[92,7,10];scene.add(group);
  const top=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshLambertMaterial());top.name='waverley-mapped-roofs';group.add(top);

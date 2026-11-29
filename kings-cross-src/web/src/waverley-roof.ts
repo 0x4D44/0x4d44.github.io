@@ -12,7 +12,6 @@ export const WAVERLEY_FOLD_RAFTER=[.1,.16] as const;
 import * as THREE from 'three';
 import type {Pt} from '../../core/geo.ts';
 import {Batch} from './materials.ts';
-import {WAVERLEY_STATION_TEXTURES} from './waverley-station-textures.ts';
 import type {Rgb,V3} from './materials.ts';
 export interface RidgeRoofProfile {gutter:number;rise:number;pitch:number;phase:number}
 export const WAVERLEY_ROOF_PROFILE={gutter:8,rise:2.4,pitch:12,phase:0} as const;
@@ -44,6 +43,11 @@ export const WAVERLEY_ROOF_RIDGE_STRIPS:readonly (readonly [number,number,Rgb])[
  *  given by the east (x) of the slope's low end at its furrow, both facing east toward North Bridge. Which slopes are solid is ASSUMED:
  *  no source places them; these two are chosen so one reads in wv-roof-from-north-bridge. */
 export const WAVERLEY_ROOF_SOLID_SLOPES=[84,48] as const;
+/** Wave 4 pass 2: the sheeted slopes' standing seams (R-wv1-a: fine ribs down the solid slope, each with a lit and a shaded edge). A seam
+ *  every `pitch` m across the slope (the cassettes' 0.6 m), running down it from the ridge flashing to the gutter flashing, as two flat
+ *  strips `width` m wide side by side, `light` then `dark` (linear tones), `lift` m over the sheet. In the rails batch (same two-sided
+ *  aluminium, vertex-coloured). ASSUMED sizes and tones from that photo; no published figure. */
+export const WAVERLEY_ROOF_SEAMS={pitch:.6,width:.05,light:.72,dark:.1,lift:.015} as const;
 /** How far the solid strips stand above the glazing they cover (m): the glazing writes no depth, so this only keeps the strip on top. */
 export const WAVERLEY_ROOF_STRIP_LIFT=.03;
 /** The secondary steel under the glazing between the fold rafters (R-wv1-b, R-wv1-b3: layered purlins, so from below every bay reads as a
@@ -198,6 +202,18 @@ export function ridgeRoofBatches(outer:readonly Pt[],holes:readonly (readonly Pt
    for(let i=0;i<=n;i++){const z=za+(zb-za)*i/n;rails.poly([[x,foot,z-R.bar/2],[x,foot,z+R.bar/2],[x,top-R.bar,z+R.bar/2],[x,top-R.bar,z-R.bar/2]],undefined,{color:WAVERLEY_ROOF_TONES.rail});}
   }
  }
+ // The sheeted slopes' standing seams (WAVERLEY_ROOF_SEAMS), kept clear of every edge as the purlins are.
+ const M=WAVERLEY_ROOF_SEAMS;
+ for(const furrow of WAVERLEY_ROOF_SOLID_SLOPES){
+  const xa=furrow-half+bands.ridge,xb=furrow-bands.gutter;if(xb<=lo||xa>=hi)continue;
+  const ra=insetRuns(xa),rb=insetRuns(xb),runs:[number,number][]=[];
+  for(const [a0,a1]of ra)for(const [b0,b1]of rb){const z0=Math.max(a0,b0)+.3,z1=Math.min(a1,b1)-.3;if(z1-z0>M.pitch)runs.push([z0,z1]);}
+  const y=(x:number)=>height(x)+WAVERLEY_ROOF_STRIP_LIFT+M.lift;
+  for(const [z0,z1]of runs)for(let z=z0;z+2*M.width<=z1;z+=M.pitch)for(const [dz,tone]of [[0,M.light],[M.width,M.dark]] as const){
+   const c:Rgb=[tone,tone*1.02,tone*1.05],za=z+dz,zb=za+M.width;
+   rails.poly([[xa,y(xa),za],[xb,y(xb),za],[xb,y(xb),zb],[xa,y(xa),zb]],undefined,{facing:[0,1,0],color:c});
+  }
+ }
  // The gable ends' ribbed cladding: vertical ribs just outside each outline edge, none where a bridge passes over the edge.
  const ring=rings[0];
  for(let i=0;i<ring.length;i++){
@@ -222,12 +238,14 @@ export function ridgeRoofBatches(outer:readonly Pt[],holes:readonly (readonly Pt
  *  North Bridge) read brighter than slopes seen square on (the overview). The night layer (waverley-night.ts) fades it with the lamps.
  *  ASSUMED values, aimed at a glazing luminance of ~150-180 sRGB in wv-roof-from-north-bridge at noon (wave 3 brief). */
 export const WAVERLEY_ROOF_SHEEN={color:0xc4c4c4,base:.06,gain:.45,grey:.8} as const;
-/** Wave 4, S1 item 3: the sun's glare on the panes (R-wv1-a: bright stripes along the cassettes toward the sun). A broad Blinn lobe on the
- *  sun (the first directional light), its width `power`, strength `gain` x the sun's colour, broken pane by pane: each cassette's light
- *  is scaled by `floor` + `spread` x a hash of its column across the slope (z) and of the slope it is on, so the glare falls in stripes
- *  down each slope rather than as one smooth patch. Top cassettes only (the underside's material is separate), faded at night with the sheen.
- *  ASSUMED values, set against wv-roof-from-north-bridge at the capture's midsummer noon (first try, gain .32, washed the glass to ~235). */
-export const WAVERLEY_ROOF_GLARE={power:8,gain:.11,floor:.4,spread:1.2} as const;
+/** Wave 4, S1 item 3: the sun's glare on the glass (R-wv1-a: one hot spot where the sun reflects toward the viewer, blooming to near-white,
+ *  soft-edged, the rest of the glass mid-dark). A narrow Blinn lobe on the sun (the first directional light): pow(N.H, `power`) x `gain` x
+ *  the sun's colour, added after the lights, so it is not dimmed by the pane colour and goes near-white only inside the lobe. The slopes
+ *  are flat, so the lobe is a smooth spot across the roof, not a band per cassette (pass 1 alternated tone by cassette column; the
+ *  scorer read it as piano keys). Top cassettes only (the underside's material is separate), faded at night with the sheen. ASSUMED
+ *  values: at the capture's midsummer noon N.H reaches ~0.998 on the near roof of wv-north-bridge-west and stays under ~0.83 in
+ *  wv-roof-from-north-bridge, so the spot falls in the first and not the second. */
+export const WAVERLEY_ROOF_GLARE={power:160,gain:.75} as const;
 /** Add the sky sheen to the top cassettes' Lambert program, after the lights (and the roof shade) are summed. */
 export function addRoofSheen(material:THREE.MeshLambertMaterial):void{
  const before=material.onBeforeCompile,key=material.customProgramCacheKey(),S=WAVERLEY_ROOF_SHEEN,G=WAVERLEY_ROOF_GLARE;
@@ -248,13 +266,9 @@ export function addRoofSheen(material:THREE.MeshLambertMaterial):void{
 #endif
 #if NUM_DIR_LIGHTS > 0
 {
-  // The sun's glare, pane by pane (WAVERLEY_ROOF_GLARE).
+  // The sun's glare: one smooth specular lobe (WAVERLEY_ROOF_GLARE).
   vec3 glareHalf = normalize(directionalLights[0].direction+normalize(vViewPosition));
   float glare = pow(max(dot(normalize(normal),glareHalf),0.0),${G.power.toFixed(1)});
-#ifdef USE_MAP
-  vec2 glareCell = floor(vMapUv);
-  glare *= ${G.floor.toFixed(2)}+${G.spread.toFixed(2)}*fract(sin(glareCell.y*12.9898+floor(glareCell.x/${(WAVERLEY_ROOF_PROFILE.pitch/2/WAVERLEY_STATION_TEXTURES.cassettes.tile[0]).toFixed(2)})*7.233)*43758.5453);
-#endif
   reflectedLight.indirectDiffuse += directionalLights[0].color*(glare*${G.gain.toFixed(3)})*(WAVERLEY_SHEEN_DAY);
 }
 #endif
