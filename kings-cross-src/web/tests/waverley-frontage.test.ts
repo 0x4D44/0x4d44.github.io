@@ -8,7 +8,7 @@ import {BALMORAL_LEVELS,towerFrame} from '../src/waverley-frontage-balmoral.ts';
 import {BRIDGE_COLOURS,NORTH_ARCADE,NORTH_BRIDGE,NORTH_IRONWORK,NORTH_PARAPET,NORTH_PIER,WAVERLEY_BRIDGE,WAVERLEY_BRIDGE_COLUMN,WAVERLEY_BRIDGE_SHADE,bridgeFrame} from '../src/waverley-frontage-bridges.ts';
 import {rgb} from '../src/materials.ts';
 import {MALL_ROOF} from '../src/waverley-frontage-mall.ts';
-import {STEPS_COLOURS} from '../src/waverley-frontage-steps.ts';
+import {STEPS_COLOURS,WAVERLEY_STEPS} from '../src/waverley-frontage-steps.ts';
 import {ccw,simplifyRing} from '../src/waverley-frontage-mesh.ts';
 import {buildWaverleyScene,waverleyRailwayFootprint,waverleyRailwayIntrusions,waverleyTrackSegments} from '../src/waverley-scene.ts';
 import {WAVERLEY_LEVELS} from '../src/waverley-mesh.ts';
@@ -433,8 +433,11 @@ test('the Waverley Steps read as the photos do: a warm timber mall wall from the
  for(const fl of st.flights as {s0:number;s1:number}[]){const m=fl.s0,lines=new Set<number>();
   for(const v of glass){const a=f.at(m,0),b=f.at(m,1),t=((v.x-a[0])*(b[0]-a[0])+(v.z-a[1])*(b[1]-a[1]))/((b[0]-a[0])**2+(b[1]-a[1])**2);
    // wave 3 (R-wv1-d2): the escalator pair runs down the middle, so its balustrades sit in the middle third, not the east half
-   const p=f.at(m,t);if(Math.hypot(p[0]-v.x,p[1]-v.z)<.05&&t>.3&&t<.7)lines.add(Math.round(t*100));}
-  assert.ok(lines.size>=3,`flight at s ${fl.s0.toFixed(1)}: ${lines.size} balustrades beside and between the escalators`);}
+   // Re-pinned wave 10 (deliberate; frontage baseline 9ae434f3 F5 item 2: R-wv1-d2 shows the two units either side of a middle stair,
+   // and the middle pair hid under its middle balustrade): a balustrade either side of each unit, so four between the side stairs (t
+   // 0.2-0.8, was three in 0.3-0.7); same 5 cm match
+   const p=f.at(m,t);if(Math.hypot(p[0]-v.x,p[1]-v.z)<.05&&t>.2&&t<.8)lines.add(Math.round(t*100));}
+  assert.ok(lines.size>=4,`flight at s ${fl.s0.toFixed(1)}: ${lines.size} balustrades beside the escalators`);}
 });
 
 test('the Waverley Steps: the mall wall closes the west side up to the canopy, no ground shows above a tread, and the trees are round tubes',()=>{
@@ -487,7 +490,10 @@ test('wave 3 steps (R-wv1-d2, R-wv2-b3): stairs either side of a middle escalato
   const v=pos[i],t=((v.x-a[0])*(b[0]-a[0])+(v.z-a[1])*(b[1]-a[1]))/((b[0]-a[0])**2+(b[1]-a[1])**2),p=f.at(tr.s1-.025,t);
   if(Math.hypot(p[0]-v.x,p[1]-v.z)<.04&&Math.abs(v.y-tr.y)<.02)ts.push(t);}
  assert.ok(ts.some(t=>t<.36)&&ts.some(t=>t>.64),`nosings across t ${ts.map(t=>t.toFixed(2)).join(' ')}: a stair each side`);
- assert.ok(!ts.some(t=>t>.4&&t<.6),'no stair nosing on the escalators');
+ // Re-pinned wave 10 (deliberate, F5 item 2): the units stand either side of a middle stair (WAVERLEY_STEPS.escalator), so no nosing
+ // inside either unit, and the middle stair carries its own (was: none in t 0.4-0.6, where the middle pair ran)
+ assert.ok(!ts.some(t=>WAVERLEY_STEPS.escalator.some(([a,b])=>t>a+.01&&t<b-.01)),'no stair nosing on the escalators');
+ assert.ok(ts.some(t=>t>.4&&t<.6),'a nosing on the middle stair');
  // no tree on the head landing: the one there stood full height in the head-landing eye's face
  for(const t of st.trees as {y0:number}[])assert.ok(Math.abs(t.y0-treads[0].y)>1e-6,'a tree on the head landing');
  // night: the wall carries the pool coordinates and the glow lights it from the canopy lamps

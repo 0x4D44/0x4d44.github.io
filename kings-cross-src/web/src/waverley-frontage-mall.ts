@@ -32,7 +32,7 @@ export const MALL_COLOURS={/** wave 10: grey, was buff 0xb5ab98 (and the face to
  *  its sill 0.6 m clear of the ground a dark window 3.6 x 1.9 m under a pale head; at the foot every third bay a 4 x 3.2 m opening. */
 export const MALL_FACE={bay:7.5,pier:.7,proud:.2,storey:4,course:.3,coping:.3,shadow:.4,window:[3.6,1.5] as const,door:[4,3.2] as const,doorEvery:3,
  /** wave 10 (R-wv2-b2: grey arched glazing): each window (now 1.5 m to its springing, was 1.9) carries a segmental arch head `arch` m
-  *  high in `archSegs` facets under a pale band `archBand` m deep; its crown 0.35 m under the course over it (ASSUMED) */arch:.6,archSegs:8,archBand:.2} as const;
+  *  high in `archSegs` facets under a pale band `archBand` m deep; its crown 0.35 m under the course over it (ASSUMED) */arch:.6,archSegs:6,archBand:.2} as const;
 /** The glazed roof: a low hipped glass roof over the largest clear rectangle of the glazed area (R-wv1-a3). Wave 6: MEASURED, its top
  *  1.3 m over the terrace (the LiDAR DSM over the glazed areas, above; it stood 3.8 m, a pyramid the terrace does not have); ASSUMED:
  *  the 0.4 m kerb and 0.9 m rise that make it, and the 1.5 m bars. */

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {readFileSync} from 'node:fs';
 import {rgb} from '../src/materials.ts';
-import {ESC_FLAT,ESC_HEAD,ESC_PITCH,INDICATOR_DEPTH,INDICATOR_R,STEPS_COLOURS,TREE_BASE,escLine} from '../src/waverley-frontage-steps.ts';
+import {WAVERLEY_STEPS,ESC_BALUSTRADES,ESC_FLAT,ESC_HEAD,ESC_PITCH,INDICATOR_DEPTH,INDICATOR_R,STEPS_COLOURS,TREE_BASE,escLine} from '../src/waverley-frontage-steps.ts';
 import {buildWaverleyScene} from '../src/waverley-scene.ts';
 
 let real:ReturnType<typeof buildWaverleyScene>|undefined;
@@ -53,7 +53,9 @@ test('wave 5 steps: each escalator runs level for two steps at its head before i
   for(let s=sI+.3;s<fl.s1;s+=.3)assert.ok(Math.atan((eye.y-escLine(fl,s))/(s-eye.s))*180/Math.PI<edge,'the treads fall away beyond the edge, in sight');}
  // the balustrade glass is level over the flat run: a glass vertex 1 m over the head landing at s0 + ESC_FLAT on every flight
  const glass=mesh('waverley-steps-canopy').geometry.getAttribute('position'),f=st.frame;
- for(const fl of flights){const p=f.at(fl.s0-ESC_HEAD+ESC_FLAT,.5);let hit=false;
+ // re-pinned wave 10 (deliberate, F5 item 2: the units now either side of a middle stair): checked on the west unit's middle-stair
+ // balustrade (ESC_BALUSTRADES[1]), as the middle pair's centre balustrade (t 0.5) is gone; same tolerances
+ for(const fl of flights){const p=f.at(fl.s0-ESC_HEAD+ESC_FLAT,ESC_BALUSTRADES[1]);let hit=false;
   for(let i=0;i<glass.count&&!hit;i++)if(Math.hypot(glass.getX(i)-p[0],glass.getZ(i)-p[1])<.05&&Math.abs(glass.getY(i)-fl.y0-1)<.01)hit=true;
   assert.ok(hit,`level balustrade at s ${(fl.s0-ESC_HEAD+ESC_FLAT).toFixed(1)}`);}
  // red and green indicators at the outer newels' feet, stainless posts and rails on the stairs' side
@@ -92,8 +94,10 @@ test('wave 5 steps, scorer pass 1: discrete downlight pools on the near wall at 
  // a newel-steel pedestal stands on the floor under each of the three newels at every head (the newels sit 0.45 m back from the flight)
  const ped=where('waverley-frontage-structure',[STEPS_COLOURS.newel]);
  for(const fl of flights){const feet=new Set<number>();
-  for(const t of [.32,.5,.68]){const p=f.at(fl.s0-ESC_HEAD-.45,t);/* pass 2: the newels moved with the unit's head */if(ped.some(v=>Math.abs(v.y-fl.y0)<1e-3&&Math.hypot(v.x-p[0],v.z-p[1])<.35))feet.add(t);}
-  assert.equal(feet.size,3,`pedestals at s ${fl.s0.toFixed(1)}: ${[...feet]}`);}
+  // re-pinned wave 10 (deliberate, F5 item 2): four newels, one either side of each unit (ESC_BALUSTRADES; were three at t 0.32, 0.5,
+  // 0.68 round the middle pair); same 0.35 m match
+  for(const t of ESC_BALUSTRADES){const p=f.at(fl.s0-ESC_HEAD-.45,t);/* pass 2: the newels moved with the unit's head */if(ped.some(v=>Math.abs(v.y-fl.y0)<1e-3&&Math.hypot(v.x-p[0],v.z-p[1])<.35))feet.add(t);}
+  assert.equal(feet.size,4,`pedestals at s ${fl.s0.toFixed(1)}: ${[...feet]}`);}
 });
 
 test('wave 5 steps pass 2: the escalator well opens in the landing, lit warm shopfronts on the east wall, a backlit pale-green sign column (R-wv1-d2)',()=>{
@@ -126,7 +130,9 @@ test('wave 5 steps pass 2c: the first flight\'s red and green indicators project
   const hit=ray.intersectObject(mesh('waverley-frontage-structure'))[0];assert.ok(!hit,`${l.red?'red':'green'} lamp hidden ${hit?.distance.toFixed(2)} m from the eye`);}
  // pass 2d (scorer): the units' steps run edge to edge, across the middle and up to the skirts, so no dark body shows between them
  const sp=mesh('waverley-frontage-structure').geometry,P=sp.getAttribute('position'),Cc=sp.getAttribute('color'),f=st.frame,sE=fl.s0-ESC_HEAD;
- for(const t of [.33,.5,.67]){const p=f.at(sE,t);let hit=false;
+ // re-pinned wave 10 (deliberate, F5 item 2: two units either side of a middle stair, was a pair edge to edge at t 0.33-0.67): each
+ // unit's first step reaches both its skirts; same 2 cm match
+ for(const t of WAVERLEY_STEPS.escalator.flat()){const p=f.at(sE,t);let hit=false;
   for(let i=0;i<P.count&&!hit;i++)if(same(Cc,i,STEPS_COLOURS.escStep)&&Math.hypot(P.getX(i)-p[0],P.getZ(i)-p[1])<.02&&Math.abs(P.getY(i)-fl.y0)<.03)hit=true;
   assert.ok(hit,`the first step reaches t ${t}`);}
 });
