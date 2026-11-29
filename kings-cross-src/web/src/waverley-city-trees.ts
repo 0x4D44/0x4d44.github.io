@@ -86,7 +86,7 @@ export const CROWN_LEAN=.12,TALL_NARROW={share:.15,width:[.5,.62],depth:[1.45,1.
  *  sRGB); on the next `broad.share`, a broad spreading crown (beech, sycamore, horse chestnut): the full width, `depth` of the depth, a
  *  low flat dome. The rest keep the round and the tall narrow (birch, poplar) forms. An OSM needleleaved tree is always a conifer
  *  (SOURCED leaf_type). Shares and sizes ASSUMED from R-wv3-a and -b. */
-export const SPECIES={conifer:{share:.1,width:[.4,.48],depth:[1.5,1.75],leaf:[.12,.21,.13]},broad:{share:.25,width:[.96,1],depth:[.62,.74]}} as const;
+export const SPECIES={conifer:{share:.14,width:[.46,.56],depth:[1.75,2.1],leaf:[.08,.15,.12]},broad:{share:.25,width:[.96,1],depth:[.62,.74]}} as const;
 export type CrownForm='round'|'tall'|'conifer'|'broad';
 export function crownShape(a:number,b:number,c:number,d:number,e?:number,needle=false):{sx:number;sz:number;sy:number;lean:THREE.Euler;form:CrownForm}{
  const lean=new THREE.Euler((d-.5)*2*CROWN_LEAN,0,(a-.5)*2*CROWN_LEAN),S=SPECIES;
@@ -101,7 +101,7 @@ export function crownShape(a:number,b:number,c:number,d:number,e?:number,needle=
 /** W12 C3: a conifer's crown is flagged by a mirrored instance (its x scale negative: a crown's clumps are symmetric enough that the
  *  mirror shows nothing else), and the crowns' program narrows it to a cone: from its widest at `from` (unit-sphere height) to `top` of
  *  its width at the tip, each clump shrinking with it to no less than `size` of its own. ASSUMED. */
-export const CONE={from:-.8,top:.06,size:.4} as const;
+export const CONE={from:-.85,top:.03,size:.15} as const;
 /** Trunk radius (m) for a tree's height: a mature park tree is some 0.5-0.8 m across at 10-14 m (ASSUMED), so the trunk shows under the crown. */
 export const trunkRadius=(height:number)=>.12+height*.026;
 /** W4 C3 (every crown read as a smooth faceted ball, R-wv3-a and -b show leaf masses with ragged edges and sky between the clumps):

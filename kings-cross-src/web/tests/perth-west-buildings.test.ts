@@ -14,7 +14,7 @@ import {
   addPerthWestBlock, buildPerthWestBuildings, loadPerthWestScene, perthWestDetail, perthWestHeight, rectOf, rectRing, westBatches,
 } from '../src/perth-west-buildings.ts';
 import type { WestDetail } from '../src/perth-west-buildings.ts';
-import { cityBlockColours, buildWaverleyCity, waverleySandstone, cityBandTone, cityToned, CITY_BANDS } from '../src/waverley-city.ts';
+import { cityBlockColours, buildWaverleyCity, waverleySandstone, cityBandTone, cityToned, CITY_BANDS, FLAT_ROOF } from '../src/waverley-city.ts';
 import { roofPlan } from '../src/waverley-city-roofs.ts';
 import { Batch } from '../src/materials.ts';
 
@@ -225,7 +225,9 @@ test('cityBlockColours is the tint buildWaverleyCity has always given a block (t
     // deliberately at the same 1e-6 tolerance, the shared helper still holds the hash. Perth's styled fabric takes neither.
     const band = cityBandTone(b.id, cityToned(b)), bs = band.map(v => 1 + (v - 1) * CITY_BANDS.slate);
     for (let i = 0; i < walls.count; i++) for (const k of [0, 1, 2]) assert.ok(Math.abs(walls.getComponent(i, k) - color[k]! * stone[k]! * band[k]!) < 1e-6);
-    for (let i = 0; i < tops.count; i++) for (const k of [0, 1, 2]) assert.ok(Math.abs(tops.getComponent(i, k) - roofColor[k]! * bs[k]!) < 1e-6);
+    // W12 C5: this block's roof is flat, and Waverley's flat roofs take FLAT_ROOF.tone over their slates (paler felt and lead); re-pinned
+    // deliberately at the same 1e-6 tolerance
+    for (let i = 0; i < tops.count; i++) for (const k of [0, 1, 2]) assert.ok(Math.abs(tops.getComponent(i, k) - roofColor[k]! * bs[k]! * FLAT_ROOF.tone) < 1e-6);
     assert.ok(walls.count > 0 && tops.count > 0);
   } finally { city.dispose(); }
   assert.notDeepEqual(cityBlockColours('way/1').color, cityBlockColours('way/2').color, 'a block of its own');

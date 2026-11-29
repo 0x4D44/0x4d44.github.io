@@ -67,7 +67,7 @@ export const CRAG_FACE={face:[.158,.124,.074],ledge:[16,2.4],ledgeAt:[.64,.76],l
  *  gold `gorseLift` brighter between; on ground steeper than `steep` (|n.y|, the cosine of the slope, from the screen derivatives) dark
  *  rock bands, a noise stretched `band` m across and m tall, passing `bandAt`, in CRAG_FACE's tone. On the far hills: patches of field
  *  and moor `farPatch` m across, `farTone` darker to lighter, and dark woods where a `farWood` m noise passes `farWoodAt`. ASSUMED. */
-export const BACKDROP_BREAKUP={bush:[.06,.1,.04],bushCell:14,bushAt:.66,gorseAt:.6,gorseLift:1.12,steep:[.94,.8],band:[55,3.5],bandAt:[.6,.7],farPatch:240,farTone:[.78,1.14],farWood:110,farWoodAt:.72} as const;
+export const BACKDROP_BREAKUP={bush:[.06,.1,.04],bushCell:22,bushAt:.66,gorseAt:.6,gorseLift:1.12,steep:[.94,.8],band:[55,3.5],bandAt:[.6,.7],farPatch:240,farTone:[.78,1.14],farWood:110,farWoodAt:.72} as const;
 export const PARK_AIR={depth:.6,cap:.45,shade:.85} as const,FAR_AIR={depth:.3,cap:.55,shade:.85} as const,FOG_RELAX=[1200,2000] as const;
 /** The land beyond (m): to FAR_REACH round the origin (a square: its corners lie past the camera's 9 km far plane), on a FAR_STEP grid. It
  *  replaces the world's flat ring, which is WORLD_HALF m out (world.ts, a 9 km square), so the scene carves that square away. */

@@ -208,7 +208,7 @@ export function inWestGardens(x:number,z:number,L:Landuse=WAVERLEY_LANDUSE):bool
  return L.areas.grass.some(rs=>pip(...GARDEN_BANK.at,rs[0])&&pip(x,z,rs[0])&&!rs.slice(1).some(h=>pip(x,z,h)));
 }
 /** W12 C3: the share of tall narrow crowns that are birches, with white bark (R-wv3-a: the birch at its centre). ASSUMED. */
-export const BIRCH_BARK=.6;
+export const BIRCH_BARK=.6,BIRCH={height:16,radius:.55} as const; // a birch is a smaller, slimmer tree (a 21 m bank tree's trunk drew a pale column, own capture)
 export const SHRUB_BAND={step:3.6,off:3.2,rise:.2,level:.05,gaps:.15,size:[2.4,3.4] as [number,number],spread:.75} as const;
 export const crownDepth=(kind:'tree'|'wood'|'scrub')=>kind==='tree'?.42:.4;
 /** Ground slope in degrees from central differences over 2 m. */
@@ -572,7 +572,8 @@ export function buildWaverleyCityGround(ground:Terrain,footprints:Footprints,LAN
    trunked.forEach((t,i)=>{const r=hash(t.x,t.z,7),ch=t.height*crownDepth(t.kind),th=t.height-ch*1.2+.4;q.setFromAxisAngle(up,r*6.283);
     const tr=wv?trunkRadius(t.height):.15+t.height*.012;m.compose(new THREE.Vector3(t.x,t.y-.4+th/2,t.z),q,new THREE.Vector3(tr,th,tr));trunks.setMatrixAt(i,m);
     // W12 C3: a tall narrow crown is a birch on BIRCH_BARK of them, its white bark with it; a conifer's bark is the darkest
-    if(wv){const f=formOf(t).form;if(f==='tall'&&hash(t.x,t.z,49)<BIRCH_BARK){const [a,b,c]=BARK_PALETTE[2].rgb;col.setRGB(a,b,c,THREE.SRGBColorSpace);}else if(f==='conifer'){const [a,b,c]=BARK_PALETTE[0].rgb;col.setRGB(a,b,c,THREE.SRGBColorSpace);}else barkColour(hash(t.x,t.z,47),col);trunks.setColorAt(i,col);}});
+    const birch=wv&&t.height<=BIRCH.height&&formOf(t).form==='tall'&&hash(t.x,t.z,49)<BIRCH_BARK;if(birch){m.compose(new THREE.Vector3(t.x,t.y-.4+th/2,t.z),q,new THREE.Vector3(tr*BIRCH.radius,th,tr*BIRCH.radius));trunks.setMatrixAt(i,m);}
+    if(wv){const f=formOf(t).form;if(birch){const [a,b,c]=BARK_PALETTE[2].rgb;col.setRGB(a,b,c,THREE.SRGBColorSpace);}else if(f==='conifer'){const [a,b,c]=BARK_PALETTE[0].rgb;col.setRGB(a,b,c,THREE.SRGBColorSpace);}else barkColour(hash(t.x,t.z,47),col);trunks.setColorAt(i,col);}});
    if(trunks.instanceColor)trunks.instanceColor.needsUpdate=true;
    trunks.instanceMatrix.needsUpdate=true;trunks.name='waverley-tree-trunks';trunks.computeBoundingSphere();group.add(trunks);stats.triangles+=trunked.length*(trunkG.index?trunkG.index.count:trunkG.getAttribute('position').count)/3;stats.drawCalls++;}
  }

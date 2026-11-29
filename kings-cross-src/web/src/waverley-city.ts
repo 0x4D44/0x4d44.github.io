@@ -165,6 +165,25 @@ export function castleRockFace<M extends THREE.Material>(m:M):M{
  m.customProgramCacheKey=()=>`${key}+castle-rock-face`;
  return m;
 }
+/** W12 C5 (both scorers, 90b121cd: the panorama's central mass, x 650-770, y 415-470, mean 52 where R-wv3-c3 shows sandstone about
+ *  120-150): from Calton Hill at noon every frontage faces the camera from the shade, lit by the ambient alone, where a real street's
+ *  shaded wall takes the sunlit paving's and the facing walls' bounce. Waverley's city walls and ashlar (outside the Castle's box, whose
+ *  tone a held branch owns) add `share` of the first directional light's diffuse on the side turned from it, fading in as the wall turns
+ *  from the light. It scales with the sun, so it is gone at night. ASSUMED share. */
+export const FABRIC_BOUNCE={share:.3} as const;
+export function fabricBounce<M extends THREE.Material>(m:M):M{
+ const before=m.onBeforeCompile,key=m.customProgramCacheKey(),[x0,x1,z0,z1]=CASTLE_CRAG.box.map(v=>v.toFixed(1));
+ m.onBeforeCompile=(sh,r)=>{before.call(m,sh,r);
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vBounceW;').replace('#include <worldpos_vertex>','#include <worldpos_vertex>\n vBounceW = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vBounceW;').replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
+#if NUM_DIR_LIGHTS > 0
+ { float bounceOut = 1.0 - step( ${x0}, vBounceW.x ) * step( vBounceW.x, ${x1} ) * step( ${z0}, vBounceW.z ) * step( vBounceW.z, ${z1} );
+  float bounceAway = 1.0 - clamp( dot( normal, directionalLights[ 0 ].direction ) * 2.0, 0.0, 1.0 );
+  reflectedLight.indirectDiffuse += bounceOut * bounceAway * ${FABRIC_BOUNCE.share.toFixed(3)} * directionalLights[ 0 ].color * BRDF_Lambert( diffuseColor.rgb ); }
+#endif`);};
+ m.customProgramCacheKey=()=>`${key}+waverley-fabric-bounce`;
+ return m;
+}
 export function castleAir<M extends THREE.Material>(m:M,kind:'ground'|'fabric'='ground'):M{
  const before=m.onBeforeCompile,key=m.customProgramCacheKey(),[x0,x1,z0,z1]=CASTLE_CRAG.box.map(v=>v.toFixed(1)),e=CASTLE_AIR.edge.toFixed(1),H=HOLYROOD_AIR;
  const outside=kind==='fabric'?'cityHazeGrade( vFogDepth )':`mix( 1.0, ${H.depth.toFixed(3)}, smoothstep( ${(H.x0-H.edge).toFixed(1)}, ${H.x0.toFixed(1)}, castleAirW.x ) * smoothstep( ${(H.z0-H.edge).toFixed(1)}, ${H.z0.toFixed(1)}, castleAirW.z ) )`;
@@ -309,7 +328,7 @@ export function lotRing(ring:readonly Pt[],id:string):Pt[]{
  *  height). A block in the gardens (inWestGardens) no taller than `height` m is a park pavilion: no Old Town roof, no stacks, no crow
  *  steps. A mapped ruin with no OSM height stands `height` m (ASSUMED: the tower's remaining stump) with no slate roof: its top is stone,
  *  its rubble `tone` of the ashlar. ASSUMED. */
-export const GARDEN_PAVILION={height:8} as const,RUIN={height:6,tone:[.86,.78,.66]} as const;
+export const GARDEN_PAVILION={height:8} as const,RUIN={height:6,tone:[.62,.54,.44]} as const;
 export const gardenPavilion=(b:{outer:readonly Pt[]},height:number):boolean=>height<=GARDEN_PAVILION.height&&inWestGardens(...centre([...b.outer]));
 export const roofless=(b:{tags:Record<string,string|undefined>}):boolean=>b.tags.building==='ruins';
 /** Waverley's height rule: cityHeight, but an unmeasured ruin (roofless, basis ASSUMED) at RUIN.height. */
@@ -341,14 +360,14 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
  // a tall window and surround to each 3.0 x 3.6 m bay, materials.ts CITY_TEXTURES.stone), toned to Edinburgh's grey-buff sandstone
  // (R-wv3-c, -c3); the shades and the per-block variation are ASSUMED, not a facade survey.
  const style=options.style;
- const sandstone=cityMaterial('stone').clone() as THREE.MeshLambertMaterial;sandstone.color.setHex(style?.stone??WAVERLEY_CITY_STONE);sandstone.vertexColors=true;if(!style)castleAir(sandstone,'fabric');
+ const sandstone=cityMaterial('stone').clone() as THREE.MeshLambertMaterial;sandstone.color.setHex(style?.stone??WAVERLEY_CITY_STONE);sandstone.vertexColors=true;if(!style)fabricBounce(castleAir(sandstone,'fabric'));
  const slate=material('slate').clone() as THREE.MeshLambertMaterial;slate.color.multiply(new THREE.Color(0xada99f));slate.vertexColors=true;if(!style)castleAir(slate,'fabric');
  slate.userData.snowRoof=true;
  const snowRoof:number[]=[];
  const wallWindowData:number[]=[];
  const buildings=new Batch({colored:true}),plainWalls=new Batch({colored:true}),buildingTops=new Batch({colored:true}),shops=new Batch(),streets=options.style?.streets??new Streets();
  const foot=ground.heightAt?(p:Pt)=>ground.heightAt!(p[0],p[1]):undefined;
- const ashlar=material('stone').clone() as THREE.MeshLambertMaterial;ashlar.color.setHex(style?.ashlar??WAVERLEY_CITY_ASHLAR);ashlar.vertexColors=true;if(!style)castleAir(ashlar,'fabric');
+ const ashlar=material('stone').clone() as THREE.MeshLambertMaterial;ashlar.color.setHex(style?.ashlar??WAVERLEY_CITY_ASHLAR);ashlar.vertexColors=true;if(!style)fabricBounce(castleAir(ashlar,'fabric'));
  const omitted=new Set(options.omitBuildingIds??[]),buildingIds:string[]=[],heightBasis={OSM:0,LiDAR:0,ASSUMED:0};
  // W7 (PARTY_WALL): each drawn block's outline and eave, so a wall on a neighbour's outline that rises no higher than its eave is left out
  const party=style?undefined:new PartyWalls(city.buildings.filter(b=>!omitted.has(b.id)).map(b=>{const base=ground.rangeUnder(b.outer,4).min,h=waverleyHeight(b),old=centre([...b.outer])[1]>OLD_TOWN_Z&&!gardenPavilion(b,h.height);
