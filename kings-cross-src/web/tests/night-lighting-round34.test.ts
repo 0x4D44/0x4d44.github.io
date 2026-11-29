@@ -164,7 +164,7 @@ test('the changed night program reaches only Balmoral glazing and facade stone a
   // so its day program changes deliberately; every other program's fingerprint is unchanged)
   // re-pinned (Waverley wave 10, F1/F6: balmoralWeathering adds a honey-to-weathered-red tone field and the cornice-shadow soot, and the
   // dressings' pale threshold follows the new sandstone dressings, so the facade's day program changes deliberately; same assertion; before it, 45cfd7be)
-  const day = 'aa66ce19d6bf4a773013badf4efdf5921d3c75782c5e74f921c8757197cee521';
+  const day = '15366cb8bd0cfd4b7bf23dcef190f5622ca929636ae305aca1580cc279999f8f';
   const dayKey = material.customProgramCacheKey();
   assert.equal(fingerprint(), day);
   glow.setLevel(1);
@@ -177,7 +177,9 @@ test('the changed night program reaches only Balmoral glazing and facade stone a
   // night variant too, outside the room and stone code)
   // and re-pinned (Waverley wave 9, F6 frontage baseline 06b3b692: balmoralWeathering keys the soot on bay and storey together and draws
   // the sill washes per window, in this night variant too, outside the room and stone code; before it, 8118e588)
-  assert.equal(sha(source.replace(roomCode, '').replace(stoneCode, '')), 'f8c23b5949d94aebee52b866f22564ad4650aaa47b8d85d5b57076742eb4ca7d');
+  // and re-pinned (Waverley wave 10, F6 frontage baseline 9ae434f3: balmoralWeathering adds the honey-to-weathered-red tone field and the
+  // cornice-shadow soot, in this night variant too, outside the room and stone code; before it, f8c23b59)
+  assert.equal(sha(source.replace(roomCode, '').replace(stoneCode, '')), '190466a5becf8e7aa74bf674a99ad76459a0f4155736bae9e2b290064d6e23d8');
   const sample = rooms(source);
   assert.deepEqual(sample(54, 21.3, .78), [0,0,0]);
   assert.deepEqual(sample(54, 23.0), [0,0,0]);

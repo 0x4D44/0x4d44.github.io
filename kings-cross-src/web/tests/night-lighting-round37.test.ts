@@ -202,7 +202,7 @@ test('Balmoral changes activate only at night and restore the exact day and Pert
     // so its day program changes deliberately; every other program's fingerprint is unchanged)
     // re-pinned (Waverley wave 10, F1/F6: balmoralWeathering adds a honey-to-weathered-red tone field and the cornice-shadow soot, and the
     // dressings' pale threshold follows the new sandstone dressings, so the facade's day program changes deliberately; same assertion; before it, 45cfd7be)
-    'aa66ce19d6bf4a773013badf4efdf5921d3c75782c5e74f921c8757197cee521',
+    '15366cb8bd0cfd4b7bf23dcef190f5622ca929636ae305aca1580cc279999f8f',
     '748de0954a864f506a093b4d6390145b173ee56b84f6a0f9d882c2f3b6b1d83f', // re-pinned wave 5 (F4, scorer w5-bridges p1): the frontage paint's day program adds the warm-key-only bridgeSun term (waverley-frontage.ts)
   ]);
   glow.setLevel(.003);

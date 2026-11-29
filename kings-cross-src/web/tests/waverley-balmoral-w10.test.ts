@@ -36,7 +36,7 @@ test('wave 10 F1: the street-front Dutch gables carry finials on their steps and
 
 test('wave 10 F6: the facade day shader moves stretches between a clean honey and a weathered red, and soots under the cornice',()=>{
  const w=balmoralWeathering();
- assert.match(w,/wTone = mix\(vec3\(1\.07,1\.06,0\.99\),vec3\(0\.88,0\.78,0\.74\)/,'honey to weathered red');
+ assert.match(w,/wTone = mix\(vec3\(1\.07,1\.06,0\.99\),vec3\(0\.84,0\.73,0\.69\)/,'honey to weathered red');
  assert.match(w,/float wTop = /,'the cornice-shadow band');
  const stone=BALMORAL_COLOURS.stone,s=[stone>>16&255,stone>>8&255,stone&255];
  assert.ok(s[1]!/s[0]!>=.88,`a honey walling, g/r ${(s[1]!/s[0]!).toFixed(3)} (main 0.86)`);
