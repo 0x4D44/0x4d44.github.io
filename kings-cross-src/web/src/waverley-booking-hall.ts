@@ -24,8 +24,9 @@ export const WAVERLEY_HALL={
  centralBay:11,
  /** Main ceiling beams 0.7 m wide, 0.55 m deep (0.9 m before wave 7 pass 3: with the wider central bay its far beam hid the far row of
   *  laylights to a thin strip, w7 hall p2 cmp score; at 0.55 m they show as deep as on main); the coffered band round each laylight 0.9 m wide (1.2 m before wave 7's wider central
-  *  bay), its ribs every 0.75 m (ASSUMED, R-wv1-c). */
- beamWidth:.7,beamDepth:.55,cofferBand:.9,cofferEvery:.75,ribWidth:.14,ribDepth:.22,laylightRecess:.35,
+  *  bay), its ribs every 0.75 m (ASSUMED, R-wv1-c). Wave 8: the laylights' recess 0.35 -> 0.1 m, so the far row shows deeper under the
+  *  near beam (station baseline 8b85c035, S5 item 3; ASSUMED). */
+ beamWidth:.7,beamDepth:.55,cofferBand:.9,cofferEvery:.75,ribWidth:.14,ribDepth:.22,laylightRecess:.1,
  /** Giant Order pilasters 0.9 m wide, 0.3 m proud, floor to entablature; the entablature 1.1 m deep (ASSUMED). */
  pilasterWidth:.9,pilasterDepth:.3,entablature:1.1,dado:1.1,
  /** Four flutes 0.09 m wide on each pilaster's face (ASSUMED: Giant Order pilasters, HES LB30270; the photographs are too dark to count). */
@@ -49,6 +50,8 @@ export const WAVERLEY_HALL={
  /** Wall panels (wave 7, R-wv1-c): a 0.1 m moulding round each, beside the windows at their height and beside the openings from 1.3 to
   *  3.5 m (ASSUMED). */
  panelMould:.1,panelLow:[1.3,3.5] as const,
+ /** Wave 8: the sunk groove inside each panel's moulding, 0.035 m wide (ASSUMED). */
+ panelGroove:.035,
  /** `pendantDrop` is where the night's light pools are modelled, 2.4 m under the ceiling at each outer bay's middle (waverley-night.ts:
   *  the laylights' downlight); the opal globes are 0.4 m across (ASSUMED, R-wv1-c / c2). Wave 7 pass 2 (w7 hall p1 score: pass 1's 32
   *  bowl-and-globe pendants at the laylight corners hung in a low double row in front of the windows, where R-wv1-c has about ten small
@@ -63,6 +66,8 @@ export const WAVERLEY_HALL={
  cofferRing:.6,cofferStep:.25,ringSegments:64,
  /** Wrought-iron infill under each laylight (R-wv1-c, c2): bars on a 6 x 6 grid, 0.05 m wide, 0.04 m under the glass (ASSUMED). */
  laylightBars:6,barWidth:.05,
+ /** Wave 8: the far row's coffer band 0.4 m on the far wall's side (not 0.9). ASSUMED. */
+ farBand:.4,
  /** The roof lantern over the well: a 0.35 m curb, glass hipped up 0.85 m to a 1.4 m flat top, so its top stands about level with
   *  the block's slate ridges (ASSUMED; R-wv1-a / a3 show low glazing in the block's roof; wave 4's 0.7 m curb and 1.6 m rise stood
   *  proud of the ridges from North Bridge, w4 hall score). */
@@ -99,6 +104,42 @@ export function bookingHallLamps():Pt[]{
  for(const f of [0,.25,.5,.75])out.push(F.at(s0+(s1-s0)*f,t0),F.at(s1,t0+(t1-t0)*f),F.at(s1-(s1-s0)*f,t1),F.at(s0,t1-(t1-t0)*f));
  return out;
 }
+/** Wave 8: one drum panel's figures, in the panel's units (`f` across, 0-1 between the pilasters' centres; `o` up wave 5's frieze), as
+ *  wave 7 drew them: `relief` parts are gilt over a darker copy (WAVERLEY_HALL.relief), `light` the paler gilt over a body or head. The
+ *  geometry (bookingHallBatches) and the frieze map (bookingHallFriezeTexture) both read them, so the map's modelling sits on the shapes. */
+export interface BookingHallFriezePart {pts:[number,number][];layer:'relief'|'light';kind:'leg'|'arm'|'body'|'head'|'plinth'|'ribbon'|'swag'|'fruit'|'bodyLight'|'headLight'}
+export function bookingHallFriezeParts():BookingHallFriezePart[]{
+ const parts:BookingHallFriezePart[]=[],put=(kind:BookingHallFriezePart['kind'])=>(pts:[number,number][]):void=>{parts.push({pts,layer:kind.endsWith('Light')?'light':'relief',kind});};
+ // Pass 2 (w7 hall p1 score: the putti low-poly blobs, the garland a V of dots): the head stands clear of the body over a neck gap,
+ // the arms clear of its sides and the legs of each other; the outer hand trails a ribbon that curls up and over; and the garland is
+ // one solid swag, fullest at its sag, slung between the two inner hands with the fruit bunched under it (c2).
+ for(const f of [.2,.8]){
+  const out=f<.5?-1:1;
+  for(const sd of [-1,1]){
+   put('leg')([[f+sd*.014,.54],[f+sd*.04,.54],[f+sd*.066,.37],[f+sd*.044,.37]]);   // a leg, splayed
+   put('arm')([[f+sd*.064,.73],[f+sd*.108,.885],[f+sd*.096,.905],[f+sd*.058,.765]]);  // an arm, raised outward, clear of the body
+  }
+  put('body')([[f-.044,.55],[f+.044,.55],[f+.05,.76],[f-.05,.76]]);                   // the body
+  put('head')([[f-.02,.8],[f+.02,.8],[f+.045,.835],[f+.045,.925],[f+.02,.96],[f-.02,.96],[f-.045,.925],[f-.045,.835]]);   // the head
+  // The lit middle of the body, tapered at both ends, and a lozenge on the head (hall1 capture: square plates read as panels). The
+  // pale gilt stays under the night shader's globe test (waverley-night.ts: red over 0.75 glows; hall1's 0xe6 lit the putti up).
+  put('bodyLight')([[f,.59],[f+.024,.63],[f+.024,.7],[f,.745],[f-.024,.7],[f-.024,.63]]);
+  put('headLight')([[f,.85],[f+.022,.88],[f,.915],[f-.022,.88]]);
+  put('plinth')([[f-.1,.33],[f+.1,.33],[f+.1,.36],[f-.1,.36]]);                         // the plinth line under its feet
+  // The ribbon from the inner hand, over the swag's end: up, over and down towards the panel's middle, mirrored between the two putti
+  // (hall3 capture: drawn from the outer hand it stood behind the pilaster).
+  const hand:[number,number]=[f-out*.104,.9],rib=([[0,0],[.012,.05],[.04,.085],[.068,.07],[.074,.03],[.062,-.02]] as const).map(([df,o]):[number,number]=>[hand[0]-out*df,hand[1]+o]);
+  for(let i=0;i+1<rib.length;i++){const p=rib[i]!,q=rib[i+1]!,l=Math.hypot(q[0]-p[0],q[1]-p[1]),nf=-(q[1]-p[1])/l*.008,no=(q[0]-p[0])/l*.008;
+   put('ribbon')([[p[0]-nf,p[1]-no],[q[0]-nf,q[1]-no],[q[0]+nf,q[1]+no],[p[0]+nf,p[1]+no]]);}
+ }
+ // The swag: ten segments from hand to hand, its middle line sagging 0.3 and its depth growing from 0.05 at the hands to 0.1 at the sag
+ // (hall3 capture: 0.13 drew a wedge, not a festoon).
+ const SW=10,swag=(t:number):[number,number,number]=>{const sag=Math.sin(Math.PI*t);return [.3+.4*t,.9-.3*sag,.025+.025*sag];};
+ for(let i=0;i<SW;i++){const [fa,oa,ha]=swag(i/SW),[fb,ob,hb]=swag((i+1)/SW);put('swag')([[fa,oa-ha],[fb,ob-hb],[fb,ob+hb],[fa,oa+ha]]);}
+ // The fruit: five rounder lozenges bunched under the sag, the lowest a pendant grape cluster (c2).
+ for(const [df,o,w]of [[-.03,.56,.026],[.03,.56,.026],[-.016,.52,.024],[.016,.52,.024],[0,.475,.02]] as const)put('fruit')([[.5+df,o-w*1.6],[.5+df+w,o],[.5+df,o+w*1.6],[.5+df-w,o]]);
+ return parts;
+}
 /** The dome's glass height over the hall floor at plan radius r from its axis (a spherical cap on the drum). */
 export function bookingHallDomeY(r:number):number{
  const H=WAVERLEY_HALL,rd=H.drumRadius-.2,R=(rd*rd+H.domeRise*H.domeRise)/(2*H.domeRise);
@@ -116,10 +157,14 @@ export interface BookingHallBatches {interior:Batch;glass:Batch;lantern:Batch;/*
 /** The hall on the block's `base` (y), with the lantern on the block's flat roof `roof` metres over the base. */
 export function bookingHallBatches(base:number,roof:number):BookingHallBatches{
  const H=WAVERLEY_HALL,C=Object.fromEntries(Object.entries(WAVERLEY_HALL_PAINT).map(([k,v])=>[k,rgb(v)])) as Record<keyof typeof WAVERLEY_HALL_PAINT,Rgb>;
- const F=bookingHallFrame(),interior=new Batch({colored:true,uv:false}),glass=new Batch(),lantern=new Batch(),eye=new Batch(),{gs,gt,lu,lv}=F;
+ const F=bookingHallFrame(),interior=new Batch({colored:true}),glass=new Batch(),lantern=new Batch(),eye=new Batch(),{gs,gt,lu,lv}=F;
  const P=(s:number,t:number,y:number):V3=>{const p=F.at(s,t);return [p[0],base+y,p[1]];};
  const D=(ds:number,dt:number,dy=0):V3=>[F.u[0]*ds+F.n[0]*dt,dy,F.u[1]*ds+F.n[1]*dt];
  const face=(b:Batch,pts:V3[],facing:V3,color?:Rgb,uv?:[number,number][]):void=>b.poly(pts,uv,{facing,...(color?{color}:{})});
+ // Wave 8: the room is drawn with the frieze map (bookingHallFriezeTexture); only the frieze's faces keep their UVs (`mapped`), every
+ // other vertex samples the map's plain white half (BOOKING_HALL_FRIEZE_WHITE_UV), so its colour is its paint as before.
+ const mapped=new Set<number>(),onMap=(add:()=>void):void=>{const v0=interior.count;add();for(let v=v0;v<interior.count;v++)mapped.add(v);};
+ const friezeUV=(f:number,o:number):[number,number]=>[f,.5+.5*(o-.3)/.85];
  const box=(s:number,t:number,y:number,ds:number,dy:number,dt:number,color:Rgb,skip?:string[]):void=>interior.box(P(s,t,y),[ds,dy,dt],{rotY:F.rotY,color,...(skip?{skip}:{})});
  const up:V3=[0,1,0],down:V3=[0,-1,0],Y=H.height;
  // A lamp hung at yp: an opal globe under it, eight sides round in four bands (hall5 capture: ten in three drew a hexagonal outline), its normals smooth (radial from its centre) so it shades
@@ -174,7 +219,8 @@ export function bookingHallBatches(base:number,roof:number):BookingHallBatches{
    // Wave 7 (station baseline 8965d8d0: the walls dark and plain, where R-wv1-c shows them panelled): a raised panel in every space
    // between the pilasters, the window frames and the openings, a light moulding round a mid-tone field (ASSUMED sizes and shades).
    const e0=Math.max(G[k],H.pilasterWidth/2)+H.pilasterWidth/2+.12,e1=Math.min(G[k+1],w.len-H.pilasterWidth/2)-H.pilasterWidth/2-.12;
-   const panel=(x0:number,x1:number,y0:number,y1:number):void=>{if(x1-x0<.4)return;rect(x0,x1,y0,y1,.03,C.panel);rect(x0+H.panelMould,x1-H.panelMould,y0+H.panelMould,y1-H.panelMould,.045,C.wallPanel);};
+   // Wave 8 (S5 item 4: "flat wall panels ... no moulded frames"): a dark sunk groove inside the moulding, then the field (panelGroove).
+   const panel=(x0:number,x1:number,y0:number,y1:number):void=>{if(x1-x0<.4)return;const m=H.panelMould,q=m+H.panelGroove;rect(x0,x1,y0,y1,.03,C.panel);rect(x0+m,x1-m,y0+m,y1-m,.04,C.flute);rect(x0+q,x1-q,y0+q,y1-q,.045,C.wallPanel);};
    const fr=Array.from({length:count},(_,i)=>m+(i-(count-1)/2)*bw/count),wf=ww/2+.12+.12,[pl0,pl1]=H.panelLow;
    for(let i=0;i<=count;i++)panel(i===0?e0:fr[i-1]!+wf,i===count?e1:fr[i]!-wf,wy,wy+wh);
    panel(e0,m-ow/2-.32,pl0,pl1);panel(m+ow/2+.32,e1,pl0,pl1);
@@ -188,7 +234,10 @@ export function bookingHallBatches(base:number,roof:number):BookingHallBatches{
  for(const [j,g]of gt.entries()){const t=j===0?H.beamWidth/2:j===3?lv-H.beamWidth/2:g;box(lu/2,t,Y-H.beamDepth/2+.01,lu,H.beamDepth-.02,H.beamWidth,C.beam,['+y']);}
  for(let i=0;i<3;i++)for(let j=0;j<3;j++){
   if(i===1&&j===1)continue;
-  const s0=gs[i],s1=gs[i+1],t0=gt[j],t1=gt[j+1],m=H.cofferBand+H.beamWidth/2,a0=s0+m,a1=s1-m,b0=t0+m,b1=t1-m,R=H.laylightRecess;
+  // Wave 8 (station baseline 8b85c035, S5 item 3: "the lower laylight row (x 200-1080, y 555-600) is half hidden by the beam"): the far
+  // row (j 2, beyond the dome from the hall camera, seen at 20-24 degrees under the beam) has a narrower coffer band on the far wall's
+  // side (farBand), and every laylight's recess is shallower (laylightRecess), so more of the far glass shows under the near beam's soffit.
+  const far=j===2,s0=gs[i],s1=gs[i+1],t0=gt[j],t1=gt[j+1],m=H.cofferBand+H.beamWidth/2,a0=s0+m,a1=s1-m,b0=t0+m,b1=t1-(far?H.farBand+H.beamWidth/2:m),R=H.laylightRecess;
   for(const q of [[s0,t0,s1,b0],[s0,b1,s1,t1],[s0,b0,a0,b1],[a1,b0,s1,b1]])face(interior,[P(q[0],q[1],Y),P(q[2],q[1],Y),P(q[2],q[3],Y),P(q[0],q[3],Y)],down,C.ceiling);
   // The recess walls, facing into the laylight, and the laylight itself (uv: the atlas's second cell).
   for(const [p,q,f]of [[[a0,b0],[a1,b0],[0,1]],[[a1,b0],[a1,b1],[-1,0]],[[a1,b1],[a0,b1],[0,-1]],[[a0,b1],[a0,b0],[1,0]]] as [Pt,Pt,Pt][])
@@ -199,7 +248,7 @@ export function bookingHallBatches(base:number,roof:number):BookingHallBatches{
   box((a0+a1)/2,b0-rib/2,yr,a1-a0+2*rib,dep,rib,C.coffer,['+y']);box((a0+a1)/2,b1+rib/2,yr,a1-a0+2*rib,dep,rib,C.coffer,['+y']);
   box(a0-rib/2,(b0+b1)/2,yr,rib,dep,b1-b0,C.coffer,['+y']);box(a1+rib/2,(b0+b1)/2,yr,rib,dep,b1-b0,C.coffer,['+y']);
   const sm=(s0+a0)/2+H.beamWidth/4,sM=(a1+s1)/2-H.beamWidth/4,tm=(t0+b0)/2+H.beamWidth/4,tM=(b1+t1)/2-H.beamWidth/4;
-  for(let k=1,n=Math.round((a1-a0)/H.cofferEvery);k<n;k++){const s=a0+k*(a1-a0)/n;box(s,tm,yr,rib,dep,m-H.beamWidth/2,C.coffer,['+y']);box(s,tM,yr,rib,dep,m-H.beamWidth/2,C.coffer,['+y']);}
+  for(let k=1,n=Math.round((a1-a0)/H.cofferEvery);k<n;k++){const s=a0+k*(a1-a0)/n;box(s,tm,yr,rib,dep,m-H.beamWidth/2,C.coffer,['+y']);box(s,tM,yr,rib,dep,t1-b1-H.beamWidth/2,C.coffer,['+y']);}
   for(let k=1,n=Math.round((b1-b0)/H.cofferEvery);k<n;k++){const t=b0+k*(b1-b0)/n;box(sm,t,yr,m-H.beamWidth/2,dep,rib,C.coffer,['+y']);box(sM,t,yr,m-H.beamWidth/2,dep,rib,C.coffer,['+y']);}
   // Wrought-iron infill: bars on a grid just under the laylight's glass.
   for(let k=0;k<=H.laylightBars;k++){
@@ -235,7 +284,7 @@ export function bookingHallBatches(base:number,roof:number):BookingHallBatches{
   const band=(r:number,y0:number,y1:number,color:Rgb):void=>face(interior,[Q(r,a,y0),Q(r,b,y0),Q(r,b,y1),Q(r,a,y1)],toAxis((a+b)/2),color);
   const ring=(r0:number,r1:number,y:number,color:Rgb,f:V3):void=>face(interior,[Q(r0,a,y),Q(r0,b,y),Q(r1,b,y),Q(r1,a,y)],f,color);
   band(Rd-.12,Y,f0,C.entablature);ring(Rd-.12,Rd,Y,C.entablature,down);
-  band(Rd,f0,f1,C.drumFrieze);
+  {const q=k%(NR/H.drumPanels),n=NR/H.drumPanels;onMap(()=>face(interior,[Q(Rd,a,f0),Q(Rd,b,f0),Q(Rd,b,f1),Q(Rd,a,f1)],toAxis((a+b)/2),C.drumFrieze,[friezeUV(q/n,.3),friezeUV((q+1)/n,.3),friezeUV((q+1)/n,1.15),friezeUV(q/n,1.15)]));}
   band(Rd-.2,f1,Y+H.drumHeight,C.beam);ring(Rd-.2,Rd,f1,C.beam,down);
  }
  // 16 panels (R-wv1-c2): panelled wooden pilasters between pale blue-green panels, each with a gilt garland swag hung from ribbons
@@ -244,7 +293,9 @@ export function bookingHallBatches(base:number,roof:number):BookingHallBatches{
  for(let k=0;k<P16;k++){
   const a=k/P16*Math.PI*2,b=(k+1)/P16*Math.PI*2,r=Rd-.03,lerp=(f:number)=>a+(b-a)*f;
   interior.box(Q(Rd-.07,a,(fy(.3)+fy(1.03))/2),[.32,fy(1.03)-fy(.3),.14],{rotY:rotAt(a),color:C.pilaster});
-  for(const [y0,y1]of [[fy(.38),fy(.66)],[fy(.72),fy(.98)]])face(interior,[Q(Rd-.15,a-.024,y0),Q(Rd-.15,a+.024,y0),Q(Rd-.15,a+.024,y1),Q(Rd-.15,a-.024,y1)],toAxis(a),C.panel);
+  for(const [y0,y1]of [[fy(.38),fy(.66)],[fy(.72),fy(.98)]]){face(interior,[Q(Rd-.15,a-.024,y0),Q(Rd-.15,a+.024,y0),Q(Rd-.15,a+.024,y1),Q(Rd-.15,a-.024,y1)],toAxis(a),C.panel);
+   // Wave 8 (S5 item 4, c2: the drum's pilasters panelled): a sunk field inside each panel's moulding, 3 cm in.
+   face(interior,[Q(Rd-.158,a-.016,y0+.03),Q(Rd-.158,a+.016,y0+.03),Q(Rd-.158,a+.016,y1-.03),Q(Rd-.158,a-.016,y1-.03)],toAxis(a),C.wallPanel);}
   // Wave 6 pass 2 (w6 hall p1 score: flat bottle-shaped putti read as vases, the crescent swag as a plain band): each putto a child's
   // silhouette, its head about a quarter of its height, legs apart and both arms raised to the garland; the garland a string of beads
   // (lozenges, fullest at the middle) slung between the inner hands, a ribbon tail falling either side of each end (R-wv1-c2). Every
@@ -254,37 +305,11 @@ export function bookingHallBatches(base:number,roof:number):BookingHallBatches{
   // lower and left edge, and a paler gilt lights the middle of each body and head; the limbs are slimmer, each putto stands on a plinth
   // line, and a cluster of fruit hangs at the garland's sag (c2). The shade's offset is one light direction for the whole frieze, as a
   // relief lit from above left; every outline is still mirror-symmetric about its putto or the panel's middle.
-  const flat=(pts:[number,number][],rr:number,color:Rgb):void=>{const m=pts.reduce((s,[f])=>s+f,0)/pts.length;face(interior,pts.map(([f,o])=>Q(rr,lerp(f),fy(o))),toAxis(lerp(m)),color);};
+  const flat=(pts:[number,number][],rr:number,color:Rgb):void=>{const m=pts.reduce((s,[f])=>s+f,0)/pts.length;onMap(()=>face(interior,pts.map(([f,o])=>Q(rr,lerp(f),fy(o))),toAxis(lerp(m)),color,pts.map(([f,o])=>friezeUV(f,o))));};
   const gilt=(pts:[number,number][]):void=>flat(pts,r-.006,C.gilt);
   const relief=(pts:[number,number][]):void=>{flat(pts.map(([f,o])=>[f-H.relief[0],o-H.relief[1]]),r,C.giltShade);gilt(pts);};
-  // Pass 2 (w7 hall p1 score: the putti low-poly blobs, the garland a V of dots): the head stands clear of the body over a neck gap,
-  // the arms clear of its sides and the legs of each other; the outer hand trails a ribbon that curls up and over; and the garland is
-  // one solid swag, fullest at its sag, slung between the two inner hands with the fruit bunched under it (c2).
-  for(const f of [.2,.8]){
-   const out=f<.5?-1:1;
-   for(const sd of [-1,1]){
-    relief([[f+sd*.014,.54],[f+sd*.04,.54],[f+sd*.066,.37],[f+sd*.044,.37]]);   // a leg, splayed
-    relief([[f+sd*.064,.73],[f+sd*.108,.885],[f+sd*.096,.905],[f+sd*.058,.765]]);  // an arm, raised outward, clear of the body
-   }
-   relief([[f-.044,.55],[f+.044,.55],[f+.05,.76],[f-.05,.76]]);                   // the body
-   relief([[f-.02,.8],[f+.02,.8],[f+.045,.835],[f+.045,.925],[f+.02,.96],[f-.02,.96],[f-.045,.925],[f-.045,.835]]);   // the head
-   // The lit middle of the body, tapered at both ends, and a lozenge on the head (hall1 capture: square plates read as panels). The
-   // pale gilt stays under the night shader's globe test (waverley-night.ts: red over 0.75 glows; hall1's 0xe6 lit the putti up).
-   flat([[f,.59],[f+.024,.63],[f+.024,.7],[f,.745],[f-.024,.7],[f-.024,.63]],r-.012,C.giltLight);
-   flat([[f,.85],[f+.022,.88],[f,.915],[f-.022,.88]],r-.012,C.giltLight);
-   relief([[f-.1,.33],[f+.1,.33],[f+.1,.36],[f-.1,.36]]);                         // the plinth line under its feet
-   // The ribbon from the inner hand, over the swag's end: up, over and down towards the panel's middle, mirrored between the two putti
-   // (hall3 capture: drawn from the outer hand it stood behind the pilaster).
-   const hand:[number,number]=[f-out*.104,.9],rib=([[0,0],[.012,.05],[.04,.085],[.068,.07],[.074,.03],[.062,-.02]] as const).map(([df,o]):[number,number]=>[hand[0]-out*df,hand[1]+o]);
-   for(let i=0;i+1<rib.length;i++){const p=rib[i]!,q=rib[i+1]!,l=Math.hypot(q[0]-p[0],q[1]-p[1]),nf=-(q[1]-p[1])/l*.008,no=(q[0]-p[0])/l*.008;
-    relief([[p[0]-nf,p[1]-no],[q[0]-nf,q[1]-no],[q[0]+nf,q[1]+no],[p[0]+nf,p[1]+no]]);}
-  }
-  // The swag: ten segments from hand to hand, its middle line sagging 0.3 and its depth growing from 0.05 at the hands to 0.1 at the sag
-  // (hall3 capture: 0.13 drew a wedge, not a festoon).
-  const SW=10,swag=(t:number):[number,number,number]=>{const sag=Math.sin(Math.PI*t);return [.3+.4*t,.9-.3*sag,.025+.025*sag];};
-  for(let i=0;i<SW;i++){const [fa,oa,ha]=swag(i/SW),[fb,ob,hb]=swag((i+1)/SW);relief([[fa,oa-ha],[fb,ob-hb],[fb,ob+hb],[fa,oa+ha]]);}
-  // The fruit: five rounder lozenges bunched under the sag, the lowest a pendant grape cluster (c2).
-  for(const [df,o,w]of [[-.03,.56,.026],[.03,.56,.026],[-.016,.52,.024],[.016,.52,.024],[0,.475,.02]] as const)relief([[.5+df,o-w*1.6],[.5+df+w,o],[.5+df,o+w*1.6],[.5+df-w,o]]);
+  // Wave 8: the parts (bookingHallFriezeParts) carry UVs on the frieze map (bookingHallFriezeTexture), which models each in light and shade.
+  for(const part of bookingHallFriezeParts()){if(part.layer==='light')flat(part.pts,r-.012,C.giltLight);else relief(part.pts);}
  }
  for(let k=0,n=Math.round(Math.PI*2*Rd/.16);k<n;k++){const th=k/n*Math.PI*2;interior.box(Q(Rd-.1,th,f1-.05),[.07,.1,.2],{rotY:rotAt(th),color:C.beam,skip:['+y','-x','+x']});}
  for(let k=0,n=Math.round(Math.PI*2*Rd/.22);k<n;k++){const th=k/n*Math.PI*2,rr=Rd-.125,w=.05/rr;face(interior,[Q(rr,th,Y+.1),Q(rr,th+w,Y+.15),Q(rr,th,Y+.2),Q(rr,th-w,Y+.15)],toAxis(th),C.gilt);}
@@ -337,6 +362,7 @@ export function bookingHallBatches(base:number,roof:number):BookingHallBatches{
  }
  const tc=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([x,y])=>P(cs+x*ht,ct+y*ht,top));
  face(lantern,tc,up,undefined,[[0,0],[H.lanternTop,0],[H.lanternTop,H.lanternTop],[0,H.lanternTop]]);
+ for(let v=0;v<interior.count;v++)if(!mapped.has(v)){interior.uvs[2*v]=BOOKING_HALL_FRIEZE_WHITE_UV[0];interior.uvs[2*v+1]=BOOKING_HALL_FRIEZE_WHITE_UV[1];}
  return {interior,glass,lantern,eye};
 }
 
@@ -461,4 +487,62 @@ export function bookingHallGlassTexture():THREE.CanvasTexture|null{
  g.fillStyle=GL.rib;g.fillRect(1544,16,136,184);
  g.fillStyle=GL.eyeRim;g.fillRect(1904,16,136,184);
  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;atlas=t;return t;
+}
+
+/** Wave 8 (station baseline 8b85c035, S5 item 1: "the putti are flat gilt silhouettes. c2 shows modelled figures, ribbon tails and a fruit
+ *  garland"): the room's map, 1024 x 1024. Its lower half is plain white, where every face but the frieze's samples it (at this UV), so
+ *  the room keeps its paint. Its upper half is one drum panel (u = f across it, v from 0.5 at wave 5's o 0.3 to 1 at o 1.15), a shading
+ *  map over the panel's paint: each figure part (bookingHallFriezeParts) modelled lit from above on the side away from its darker copy
+ *  (WAVERLEY_HALL.relief), its rim in shade; the garland a string of leaves and round fruit; soft cast shadows on the ground; the ground
+ *  shaded under the upper cornice. Every value is a multiplier at most 1 (white), so nothing gets paler than its paint and the night's
+ *  globe test (red over 0.75) is never reached. Null in Node. ASSUMED shading, from R-wv1-c2. */
+export const BOOKING_HALL_FRIEZE_WHITE_UV:[number,number]=[.5,.25];
+export const WAVERLEY_W8_FRIEZE={size:1024,rim:'#dbd6ce',lit:'#ffffff',mid:'#fbfaf8',cast:.26,castBlur:7,cornice:.8,leaf:'#b8b2a8',fruitRim:'#aaa49a'} as const;
+let friezeMap:THREE.CanvasTexture|null|undefined;
+export function bookingHallFriezeTexture():THREE.CanvasTexture|null{
+ if(friezeMap!==undefined)return friezeMap;friezeMap=null;
+ if(typeof document==='undefined')return friezeMap;
+ const Z=WAVERLEY_W8_FRIEZE,S=Z.size,c=document.createElement('canvas');c.width=S;c.height=S;const g=c.getContext('2d');if(!g)return friezeMap;
+ g.fillStyle='#ffffff';g.fillRect(0,0,S,S);
+ // Panel space to canvas: f across, o up (v = 0.5 + 0.5 (o - 0.3) / 0.85, the canvas's top is v 1).
+ const X=(f:number)=>f*S,Yc=(o:number)=>S*.5*(1-(o-.3)/.85),[rf,ro]=WAVERLEY_HALL.relief;
+ const path=(pts:readonly [number,number][],df=0,dO=0)=>{g.beginPath();pts.forEach(([f,o],i)=>i?g.lineTo(X(f+df),Yc(o+dO)):g.moveTo(X(f+df),Yc(o+dO)));g.closePath();};
+ g.save();g.beginPath();g.rect(0,0,S,S/2);g.clip();
+ // The ground: in shade under the upper cornice, a little at the foot over the lower one.
+ const gr=g.createLinearGradient(0,0,0,S/2);gr.addColorStop(0,`rgba(0,0,0,${1-Z.cornice})`);gr.addColorStop(.16,'rgba(0,0,0,0)');gr.addColorStop(.9,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(0,0,0,.1)');
+ g.fillStyle=gr;g.fillRect(0,0,S,S/2);
+ const parts=bookingHallFriezeParts(),relief=parts.filter(p=>p.layer==='relief');
+ // Cast shadows on the ground, soft, down and towards -f (the darker copies' side), twice the copy's drop.
+ g.save();if('filter' in g)g.filter=`blur(${Z.castBlur}px)`;g.fillStyle=`rgba(0,0,0,${Z.cast})`;
+ for(const p of relief){path(p.pts,-2*rf,-2*ro);g.fill();}
+ g.restore();
+ // Each part modelled: lit on the +f, +o side, its rim in shade. Rounded parts (body, head, fruit) by a radial fall; long ones (limbs,
+ // ribbon, swag, plinth) across their width.
+ for(const p of relief){
+  const xs=p.pts.map(([f])=>X(f)),ys=p.pts.map(([,o])=>Yc(o)),cx=(Math.min(...xs)+Math.max(...xs))/2,cy=(Math.min(...ys)+Math.max(...ys))/2;
+  const w=Math.max(...xs)-Math.min(...xs),h=Math.max(...ys)-Math.min(...ys),R=Math.max(w,h)/2;
+  let fill:CanvasGradient;
+  if(p.kind==='body'||p.kind==='head'||p.kind==='fruit'){fill=g.createRadialGradient(cx+.25*w,cy-.25*h,R*.1,cx,cy,R*1.05);fill.addColorStop(0,Z.lit);fill.addColorStop(.6,Z.mid);fill.addColorStop(1,Z.rim);}
+  else{// across the part: from its shaded side (-f, -o) to its lit side
+   const [a,b]=[p.pts[0]!,p.pts[1]!],len=Math.hypot(X(b[0])-X(a[0]),Yc(b[1])-Yc(a[1]))||1,nx=-(Yc(b[1])-Yc(a[1]))/len,ny=(X(b[0])-X(a[0]))/len,sg=nx-ny>=0?1:-1,half=Math.min(w,h,R)/2+2;
+   fill=g.createLinearGradient(cx-sg*nx*half,cy-sg*ny*half,cx+sg*nx*half,cy+sg*ny*half);fill.addColorStop(0,Z.rim);fill.addColorStop(.55,Z.mid);fill.addColorStop(1,Z.lit);}
+  g.fillStyle=fill;path(p.pts);g.fill();
+  // The shaded copy under it samples the map at its own place: shade it the rim's tone.
+  g.fillStyle=Z.rim;g.save();g.globalCompositeOperation='multiply';path(p.pts,-rf,-ro);g.fill();g.restore();
+ }
+ // The garland: leaves and round fruit along the swag, a dark gap round each (c2), and a grape cluster on the lowest fruit.
+ const swag=(t:number):[number,number,number]=>{const sag=Math.sin(Math.PI*t);return [.3+.4*t,.9-.3*sag,.025+.025*sag];};
+ g.save();g.beginPath();for(const p of parts.filter(q=>q.kind==='swag'||q.kind==='fruit')){p.pts.forEach(([f,o],i)=>i?g.lineTo(X(f),Yc(o)):g.moveTo(X(f),Yc(o)));g.closePath();}g.clip();
+ for(let i=0;i<=40;i++){const t=i/40,[f,o,h]=swag(t);for(const side of [-.55,0,.55]){const x=X(f),y=Yc(o+side*h),r=Math.max(3,h*S*.42);
+  g.fillStyle=Z.leaf;g.beginPath();g.ellipse(x-1.5,y+1.5,r,r*.7,(i%2?.6:-.6),0,Math.PI*2);g.fill();
+  const fr=g.createRadialGradient(x+r*.3,y-r*.3,r*.1,x,y,r);fr.addColorStop(0,Z.lit);fr.addColorStop(1,'#d2cdc5');g.fillStyle=fr;g.beginPath();g.ellipse(x,y,r*.8,r*.6,(i%2?.6:-.6),0,Math.PI*2);g.fill();}}
+ g.restore();
+ for(const p of parts.filter(q=>q.kind==='fruit')){const xs=p.pts.map(([f])=>X(f)),ys=p.pts.map(([,o])=>Yc(o)),cx=(Math.min(...xs)+Math.max(...xs))/2,cy=(Math.min(...ys)+Math.max(...ys))/2,r=(Math.max(...xs)-Math.min(...xs))/5;
+  for(const [dx,dy]of [[-1,-1],[1,-1],[0,0],[-1,1],[1,1],[0,2]]){g.fillStyle=Z.fruitRim;g.beginPath();g.arc(cx+dx*r*1.1,cy+dy*r,r*.95,0,Math.PI*2);g.fill();g.fillStyle='#f4f1ec';g.beginPath();g.arc(cx+dx*r*1.1+r*.2,cy+dy*r-r*.2,r*.55,0,Math.PI*2);g.fill();}}
+ // The putti: a sash across the hips and curls on the crown, in shade lines (c2).
+ g.strokeStyle=Z.rim;g.lineCap='round';
+ for(const f of [.2,.8]){g.lineWidth=5;g.beginPath();g.moveTo(X(f-.046),Yc(.575));g.quadraticCurveTo(X(f),Yc(.555),X(f+.046),Yc(.585));g.stroke();
+  g.lineWidth=3;for(const d of [-.025,0,.025]){g.beginPath();g.arc(X(f+d),Yc(.945),5,Math.PI*.1,Math.PI*.9);g.stroke();}}
+ g.restore();
+ const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;friezeMap=t;return t;
 }

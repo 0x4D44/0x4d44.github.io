@@ -153,13 +153,17 @@ test('W1 station: every part is counted, and dispose frees the owned materials',
  // Re-pinned in wave 7 (deliberately), one allocation per landed worker inside the unchanged +400,000 scene cap: main 8965d8d0's station
  // was 337,061; the structure worker's +5,000 (crossed braces, b2's guidance strip, WAVERLEY_W7_MEMBERS), the hall worker's share of its
  // +3,000 and the fit-out's +5,000 (rows of traced globes with caps, the trays' second runs and risers, 1.7 m footbridge panels): 350,000.
- assert.ok(s.stats.triangles<350000,`${s.stats.triangles} triangles`);
+ // Re-pinned in wave 8 (deliberately, same form): main 8b85c035's station + the hall/platforms worker's +2,400 allocation (west-end
+ // canopies, b2's ribbed guidance strip, moulded hall panels; brief wv-r8 brief-hall.md), inside the unchanged +400,000 scene cap.
+ assert.ok(s.stats.triangles<352400,`${s.stats.triangles} triangles`);
  // Re-pinned in wave 6 (deliberately, +2): the instanced capitals and the textured roof cladding are a draw each (was 6+24; the scene's
  // 150-draw cap in waverley-scene.test.ts is unchanged). Re-pinned again in wave 6 (deliberately, +1 each): the fit-out's cable trays (landed
  // at the old ceiling's limit) and the booking hall eye's own brighter glass (scorer W6 hall p1: the eye no brighter than the dome).
  // Re-pinned wave 7 roof (same form): 6+27 -> 6+28, the gable-edge masonry wall's own arcade-mapped draw (waverley-roof.ts gableWallBatches).
  // Re-pinned wave 7 roof fix (same form): 6+28 -> 6+29, the pale gable cladding's own map (p3 score, defect 2: the grey ribbed screens elsewhere).
- assert.ok(s.stats.drawCalls<=6+29,`${s.stats.drawCalls} draws`);
+ // Re-pinned wave 8 hall p5 (same form): 6+29 -> 6+30, the guidance strip's striped map and the west canopies' soffits, lit at night,
+ // in one draw (the brief's +1 draw; the p1 strip as geometry in the edge batch cost +3,228 triangles).
+ assert.ok(s.stats.drawCalls<=6+30,`${s.stats.drawCalls} draws`);
  const m=(s.roof.getObjectByName('waverley-roof-ironwork') as THREE.Mesh).material as THREE.Material;let freed=0;m.addEventListener('dispose',()=>freed++);
  s.dispose();assert.equal(freed,1);
 });

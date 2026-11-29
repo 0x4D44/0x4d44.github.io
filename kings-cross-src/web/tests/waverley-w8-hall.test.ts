@@ -1,0 +1,113 @@
+// Wave 8, the booking hall and platforms (station baseline 8b85c035, "What blocks 9", S3 S4 S5): hipped canopies over the open platforms
+// west of Waverley Bridge; a yellow-buff warning strip under open sky and b2's ribbed guidance strip set back; the frieze's figures on a
+// shading map; the far laylight row nearly flush; sunk grooves in the hall's panels.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import {unpackWaverleyScene} from '../../core/waverley-data.ts';
+import dataFile from '../src/data/waverley-scene.json' with {type:'json'};
+import {Batch,rgb} from '../src/materials.ts';
+import {WAVERLEY_FOOTBRIDGE_FOOTPRINTS,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_STATION_ROOF_ID,waverleyStationRoof} from '../src/waverley-station.ts';
+import {waverleyStationPlan,waverleyStructureBatches,WAVERLEY_STRUCTURE,WAVERLEY_W7_MEMBERS,WAVERLEY_W8_GUIDE,WAVERLEY_W8_OPEN_TACTILE,guideTexture} from '../src/waverley-station-structure.ts';
+import {waverleyWestCanopies,westCanopyBatch,WAVERLEY_W8_CANOPY} from '../src/waverley-furniture.ts';
+import {WAVERLEY_BLOCK_HEIGHT} from '../src/waverley-station-block.ts';
+import {BOOKING_HALL_FRIEZE_WHITE_UV,bookingHallBatches,bookingHallFriezeParts,bookingHallFrame,WAVERLEY_HALL,WAVERLEY_HALL_PAINT} from '../src/waverley-booking-hall.ts';
+import {WAVERLEY_LEVELS} from '../src/waverley-mesh.ts';
+
+const data=unpackWaverleyScene(dataFile as never);
+const plan=waverleyStationPlan(data,waverleyStationRoof(data.roofs.find(r=>r.id===WAVERLEY_STATION_ROOF_ID)),WAVERLEY_ROOF_CUTOUTS,WAVERLEY_FOOTBRIDGE_FOOTPRINTS);
+const inRing=(p:readonly number[],r:readonly (readonly number[])[]):boolean=>{let y=false;for(let i=0,j=r.length-1;i<r.length;j=i++)if((r[i]![1]!>p[1]!)!==(r[j]![1]!>p[1]!)&&p[0]!<(r[j]![0]!-r[i]![0]!)*(p[1]!-r[i]![1]!)/(r[j]![1]!-r[i]![1]!)+r[i]![0]!)y=!y;return y;};
+const same=(a:ArrayLike<number>,b:ArrayLike<number>)=>[0,1,2].every(i=>Math.abs(a[i]!-b[i]!)<1e-6);
+
+test('W8 S4: hipped, valanced canopies over the islands west of Waverley Bridge (R-wv2-b, R-wv1-a3)',()=>{
+ const C=WAVERLEY_W8_CANOPY,list=waverleyWestCanopies(plan),bridge=WAVERLEY_ROOF_CUTOUTS.find(r=>r.some(p=>p[0]<-90))!;
+ assert.ok(list.length>=4,`${list.length} canopies (R-wv2-b: four or more)`);
+ for(const c of list){
+  const L=Math.hypot(c.b[0]-c.a[0],c.b[1]-c.a[1]),u=[(c.b[0]-c.a[0])/L,(c.b[1]-c.a[1])/L],n=[-u[1]!,u[0]!];
+  assert.ok(L>=C.minLength&&L<=C.length+.6,`${L.toFixed(1)} m long`);assert.ok(2*c.halfWidth>=C.minWidth,'wide enough to be a canopy');
+  assert.ok(Math.min(c.a[0],c.b[0])<-100,'west of Waverley Bridge');assert.ok(inRing(c.b,bridge),'its east end in under the bridge (R-wv2-b)');
+  // Every eaves corner and the middle line stand over a platform, none over the bridge's deck.
+  for(const s of [0,.25,.5,.75,1])for(const t of [-1,0,1]){const p=[c.a[0]+u[0]!*L*s+n[0]!*t*c.halfWidth,c.a[1]+u[1]!*L*s+n[1]!*t*c.halfWidth];
+   assert.ok(plan.frames.some(f=>inRing(p,f.pts)),`(${p.map(v=>v.toFixed(1))}) over a platform`);}
+ }
+ // Drawn: a pale hipped roof over a green valance, posts on the middle line, all in the fittings' colours.
+ const b=new Batch({colored:true,uv:false});westCanopyBatch(b,list);
+ const has=(hex:number)=>{const c=rgb(hex);for(let i=0;i<b.colors.length;i+=3)if(same(b.colors.slice(i,i+3),c))return true;return false;};
+ assert.ok(has(C.roof)&&has(C.valanceOut)&&has(C.postColor),'roof, valance and posts');
+ const ys=b.positions.filter((_,i)=>i%3===1);assert.ok(Math.abs(Math.max(...ys)-(WAVERLEY_LEVELS.platform+C.eaves+C.rise+.01))<.02,'the ridge over the eaves');
+ assert.ok(b.triangles<=160*list.length,`${b.triangles} triangles`);
+});
+
+test('W8 S3: the warning strip under open sky is tinted yellow-buff; under the roof it keeps the plain map (R-wv2-b, R-wv1-b2)',()=>{
+ const s=waverleyStructureBatches(plan,{detail:true}),tint=rgb(WAVERLEY_W8_OPEN_TACTILE),white=[1,1,1];let open=0,covered=0;
+ for(let v=0;v<s.tactile.count;v++){const c=s.tactile.colors.slice(v*3,v*3+3);
+  if(same(c,tint))open++;else if(same(c,white)){covered++;}
+  else assert.fail('only the two tints');}
+ assert.ok(open>=40&&covered>=100,`${open} open-sky and ${covered} covered tactile vertices`);
+ // The tinted ones lie off the roof (a strip segment straddling its edge may carry one or two corners under it).
+ let inside=0;for(let v=0;v<s.tactile.count;v++)if(same(s.tactile.colors.slice(v*3,v*3+3),tint)&&inRing([s.tactile.positions[v*3]!,s.tactile.positions[v*3+2]!],plan.outline))inside++;
+ assert.ok(inside<=.2*open,`${inside} of ${open} tinted vertices under the roof`);
+ const c=new THREE.Color(WAVERLEY_W8_OPEN_TACTILE),hsl={h:0,s:0,l:0};c.getHSL(hsl,THREE.SRGBColorSpace);assert.ok(hsl.h>=40/360&&hsl.h<=55/360&&c.b<c.g&&c.g<c.r+1e-9,'a yellow tint');
+});
+
+test('W8 S3: b2\'s guidance strip laid along every track edge, set back about 2.1-2.4 m or nearer where the platform narrows, round every pedestal (R-wv1-b2)',()=>{
+ const G=WAVERLEY_W8_GUIDE,s=waverleyStructureBatches(plan,{detail:true}),g=s.guide;
+ assert.ok(G.band[0]>=2&&G.band[1]<=2.5&&G.min>=1.1,'set back, never onto the warning strip');
+ // Continuous (w8 hall p1 score: dropped where platforms narrowed): its length is at least the track edges' less the pedestal bends.
+ const trackEdges=plan.frames.flatMap(f=>f.edges.filter(e=>e.kind==='track'&&e.length>1e-6)),edgeLen=trackEdges.reduce((t,e)=>t+e.length,0);
+ // Each quad's along-length: the longest side between two corners of one u (one edge of the band).
+ let len=0;for(let v=0;v+3<g.count;v+=4){let m=0;for(let i=0;i<4;i++)for(let j=i+1;j<4;j++)if(Math.abs(g.uvs[2*(v+i)]!-g.uvs[2*(v+j)]!)<1e-9)m=Math.max(m,Math.hypot(g.positions[(v+i)*3]!-g.positions[(v+j)*3]!,g.positions[(v+i)*3+2]!-g.positions[(v+j)*3+2]!));len+=m;}
+ assert.ok(len>=.85*edgeLen,`guidance ${len.toFixed(0)} m against ${edgeLen.toFixed(0)} m of track edge`);
+ const segDist=(p:number[],a:readonly number[],b:readonly number[])=>{const dx=b[0]!-a[0]!,dz=b[1]!-a[1]!,l=dx*dx+dz*dz,t=l?Math.max(0,Math.min(1,((p[0]!-a[0]!)*dx+(p[1]!-a[1]!)*dz)/l)):0;return Math.hypot(p[0]!-a[0]!-t*dx,p[1]!-a[1]!-t*dz);};
+ // Off the warning strips, except where it tapers to nothing at a platform's tip (a corner where the band has no width, or within 3 m of an end edge).
+ const ends=plan.frames.flatMap(f=>f.edges.filter(e=>e.kind==='end'));
+ for(let v=0;v<g.count;v++){if((g.uvs[2*v]??0)===0)continue;const p=[g.positions[v*3]!,g.positions[v*3+2]!];if([0,1,2,3].map(i=>v-v%4+i).some(q=>g.uvs[2*q]!!==g.uvs[2*v]!&&Math.hypot(p[0]!-g.positions[q*3]!,p[1]!-g.positions[q*3+2]!)<1e-3))continue;const ds=trackEdges.map(e=>segDist(p,e.a,e.b)).sort((x,y)=>x-y);
+  assert.ok(ds[0]!>=G.min-.35||ends.some(e=>segDist(p,e.a,e.b)<3),`a guidance vertex ${ds[0]!.toFixed(2)} m from the nearest edge, away from a tip`);}
+ // Never under a column's pedestal (w8 hall p1 capture): points sampled over every guidance triangle keep clear of each pedestal.
+ const cols=plan.columns.filter(c=>!c.ghost);let near=0;
+ for(let i=0;i<g.indices.length;i+=3){const v=g.indices.slice(i,i+3);if(v.every(k=>(g.uvs[2*k]??0)===0))continue;const P=v.map(k=>[g.positions[k*3]!,g.positions[k*3+2]!]);
+  for(let a=0;a<=20;a++)for(let b=0;a+b<=20;b++){const x=(P[0]![0]!*(20-a-b)+P[1]![0]!*a+P[2]![0]!*b)/20,z=(P[0]![1]!*(20-a-b)+P[1]![1]!*a+P[2]![1]!*b)/20;
+   for(const col of cols)if(Math.hypot(col.x-x,col.z-z)<WAVERLEY_STRUCTURE.pedestalRadius+.05)near++;}}
+ assert.equal(near,0,'no guidance stripe under a pedestal');
+ // No white fringe (w8 hall p5 capture): the texel the filter blends in beside the band's first texel is that texel's colour.
+ const tex=guideTexture(),d=tex.image.data as Uint8Array,W=tex.image.width,u0=Math.min(...Array.from({length:g.count},(_,v)=>g.uvs[2*v]!).filter(u=>u>0)),k=Math.floor(u0*W+1e-6);
+ assert.deepEqual([...d.slice((k-1)*4,k*4)],[...d.slice(k*4,(k+1)*4)],'the texel beside the band\'s edge matches it');tex.dispose();
+});
+
+test('W8 S5: the frieze\'s faces map the panel half of the room\'s map, every other face its white half',()=>{
+ const H=WAVERLEY_HALL,{interior}=bookingHallBatches(0,WAVERLEY_BLOCK_HEIGHT),[gilt,ground]=[WAVERLEY_HALL_PAINT.gilt,WAVERLEY_HALL_PAINT.drumFrieze].map(rgb);
+ assert.ok(interior.textured,'the room carries UVs');
+ let onPanel=0;
+ for(let v=0;v<interior.count;v++){const u=interior.uvs[2*v]!,w=interior.uvs[2*v+1]!,c=interior.colors.slice(v*3,v*3+3);
+  if(u===BOOKING_HALL_FRIEZE_WHITE_UV[0]&&w===BOOKING_HALL_FRIEZE_WHITE_UV[1])continue;
+  onPanel++;assert.ok(u>=0&&u<=1&&w>=.5&&w<=1,`frieze uv (${u.toFixed(3)}, ${w.toFixed(3)}) on the panel half`);
+  assert.ok(interior.positions[v*3+1]!>H.height,'only the drum carries the panel map');}
+ // The ground (one quad a ring segment) and every figure part with its darker copy.
+ const parts=bookingHallFriezeParts(),relief=parts.filter(p=>p.layer==='relief');
+ assert.ok(onPanel>=H.drumPanels*(relief.length*2+(parts.length-relief.length))*3,`${onPanel} mapped vertices`);
+ let g=0,f=0;for(let v=0;v<interior.count;v++){if(interior.uvs[2*v+1]!<.5)continue;const c=interior.colors.slice(v*3,v*3+3);if(same(c,gilt))g++;if(same(c,ground))f++;}
+ assert.ok(g>0&&f>=H.ringSegments*4,'the gilt and the ground both on the map');
+ assert.ok(new Set(parts.map(p=>p.kind)).size>=8,'putti (legs, arms, body, head), plinth, ribbon, swag and fruit');
+});
+
+test('W8 S5: the far laylight row reaches nearer the far wall, and every laylight is shallow, so the far row shows under the near beam (R-wv1-c)',()=>{
+ const H=WAVERLEY_HALL,F=bookingHallFrame(),{glass}=bookingHallBatches(0,WAVERLEY_BLOCK_HEIGHT);
+ assert.ok(H.farBand<H.cofferBand&&H.laylightRecess<=.15,'a narrower far band; a shallow recess (0.35 m before wave 8)');
+ // The laylights' glass (atlas cell 2, at the recess): those beyond the dome (t > gt[2]) reach to lv - beam/2 - farBand.
+ let reach=0,far=0;
+ for(let v=0;v<glass.count;v++){const u=glass.uvs[2*v]!,y=glass.positions[v*3+1]!;if(u<.25||u>.5||Math.abs(y-(H.height+H.laylightRecess))>1e-6)continue;
+  const x=glass.positions[v*3]!-F.origin[0],z=glass.positions[v*3+2]!-F.origin[1],t=x*F.n[0]+z*F.n[1];if(t>F.gt[2]!){far++;reach=Math.max(reach,t);}}
+ assert.ok(far>=12,`${far} far-row glass vertices`);
+ assert.ok(Math.abs(reach-(F.lv-H.beamWidth/2-H.farBand))<1e-6,`far glass reaches ${reach.toFixed(2)} m`);
+});
+
+test('W8 S5: a dark sunk groove inside every wall panel\'s moulding and a sunk field in the drum pilasters\' panels (R-wv1-c, c2)',()=>{
+ const H=WAVERLEY_HALL,{interior}=bookingHallBatches(0,WAVERLEY_BLOCK_HEIGHT),[groove,field]=[WAVERLEY_HALL_PAINT.flute,WAVERLEY_HALL_PAINT.wallPanel].map(rgb);
+ let low=0,drum=0;
+ for(let i=0;i<interior.indices.length;i+=3){const v=interior.indices[i]!,y=interior.positions[v*3+1]!,c=interior.colors.slice(v*3,v*3+3);
+  if(y<H.height-H.entablature&&same(c,groove))low++;if(y>H.height&&same(c,field))drum++;}
+ // Wall panels: at least 4 walls x 3 bays x 3 panels, two triangles each, besides the pilasters' flutes (4 a pilaster, 16 pilasters).
+ assert.ok(low>=4*3*3*2+16*4*2,`${low} groove and flute triangles`);
+ assert.ok(drum>=H.drumPanels*2*2,`${drum} sunk drum-pilaster panel triangles`);
+ assert.ok(H.panelGroove>0&&H.panelGroove<H.panelMould,'a groove narrower than the moulding');
+});

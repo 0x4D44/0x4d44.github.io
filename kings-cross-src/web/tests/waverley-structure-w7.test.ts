@@ -109,6 +109,9 @@ test('W7 pass 4 S2/S3: braces cross both ways in every panel; member sides shade
  const cop=new THREE.Color(M.coper),hsl={h:0,s:0,l:0};cop.getHSL(hsl,THREE.SRGBColorSpace);assert.ok(hsl.l<.76&&hsl.l>.6&&hsl.s<.06,'a light grey concrete');
  assert.ok(new THREE.Color(WAVERLEY_EDGE_BANDS[0].color).r>cop.r,'the arris paler than the coper');
  assert.ok(M.guide[0]>=WAVERLEY_EDGE_BANDS[1].to+.2&&M.guide[1]<=1.6,'inboard of the warning strip, within the edge strip');
- const g=new THREE.Color(M.guideColor);let guide=0;for(let i=0;i<b.edges.colors.length;i+=3)if(Math.abs(b.edges.colors[i]-g.r)<1e-6)guide++;
+ // Re-pinned in wave 8 (deliberately, same bound): the guidance strip moved to its own textured batch (b.guide, its ribs in
+ // WAVERLEY_W7_MEMBERS.guideColor on the map, waverley-station-structure.ts guideTexture), set back further (WAVERLEY_W8_GUIDE); was
+ // counted by that colour in b.edges.
+ const guide=b.guide.count;
  assert.ok(guide>=12,`${guide} guidance-strip vertices`);
 });

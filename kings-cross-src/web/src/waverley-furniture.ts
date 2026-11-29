@@ -25,6 +25,7 @@ import {roofHeight} from './waverley-roof.ts';
 import {BOARD_ATLAS,boardAtlasUV,boardTexture} from './waverley-station-textures.ts';
 import {WAVERLEY_PAINT,WAVERLEY_STRUCTURE} from './waverley-station-structure.ts';
 import {WAVERLEY_ENCLOSED_SPAN,WAVERLEY_FOOTBRIDGE_DECKS} from './waverley-footbridges.ts';
+import frontageExtra from './data/waverley-frontage-extra.json' with {type:'json'};
 import type {WaverleyPlacement,WaverleyStationPlan} from './waverley-station-structure.ts';
 
 export const WAVERLEY_FURNITURE={
@@ -686,4 +687,74 @@ export function trayMaterial():THREE.MeshLambertMaterial{
  *  and night alike. Without a document (Node) the faces are plain dark. */
 export function boardMaterial():THREE.MeshBasicMaterial{
  const map=boardTexture();return new THREE.MeshBasicMaterial({map,color:map?0xe6e6e6:0x16181a});
+}
+
+/** Wave 8, S4 item 2 (station baseline 8b85c035: "wv2-b and wv1-a3 show four or more long hipped canopies with green valances over the
+ *  open platforms west of Waverley Bridge"; `wv-waverley-bridge-mound` showed bare platform ends): a hipped canopy over each island that
+ *  runs on west of Waverley Bridge, its east end `under` m in under the bridge's deck (R-wv2-b: the canopies run back under it; w8
+ *  hall p2 score), `length` m long (less, in 5 m steps, where the
+ *  platform is shorter or too narrow, none under `minLength`), on the island's middle line, its eaves `clear` m in from the narrower platform edge along it, none
+ *  under `minWidth` wide. Eaves `eaves` m over the deck, the hips rising `rise` m to the ridge; a green boarded valance `valance` m deep
+ *  round the eaves under a pale `fascia` band (R-wv2-b: a light line along each valance's top); posts `post` m square on the middle line every `postEvery` m, none within `postClear` m of a
+ *  Waverley Bridge column (data/waverley-frontage-extra.json, read only). The roof pale grey (R-wv2-b: light grey hipped roofs over
+ *  dark green valances). No dimension is published: all ASSUMED from R-wv2-b and R-wv1-a3 against the 0.915 m platform. */
+export const WAVERLEY_W8_CANOPY={under:8,length:60,minLength:12,clear:.9,minWidth:2.4,eaves:3.6,rise:1.1,valance:.75,fascia:.12,post:.2,postEvery:6,postClear:1,
+ roof:0x8f9393,roofUnder:0x5f6260,ridge:0x6f7373,fasciaColor:0xc9c6ba,valanceOut:0x24493a,valanceIn:0x1b3329,postColor:0x24493a,westOf:-85} as const;
+export interface WaverleyCanopy {a:Pt;b:Pt;halfWidth:number}
+/** Where the west-end canopies go (pure): from each platform end west of `westOf` (x) with a ramp (plan.ramps), along the platform's middle
+ *  line to Waverley Bridge (the roof cutout reaching furthest west), re-centred every 0.5 m between the platform's edges. */
+export function waverleyWestCanopies(plan:Pick<WaverleyStationPlan,'frames'|'ramps'|'cutouts'>):WaverleyCanopy[]{
+ const C=WAVERLEY_W8_CANOPY,bridge=plan.cutouts.find(r=>r.some(p=>p[0]<-90)),out:WaverleyCanopy[]=[];if(!bridge)return out;
+ const on=(p:Pt):boolean=>plan.frames.some(f=>inRing(p,f.pts));
+ for(const [a,b,b2,a2]of plan.ramps??[]){
+  const mid:Pt=[(a[0]+b[0])/2,(a[1]+b[1])/2];if(mid[0]>C.westOf)continue;
+  // Inward: from the ramp's foot to its head, then along the platform.
+  const foot:Pt=[(a2[0]+b2[0])/2,(a2[1]+b2[1])/2];let d:Pt=[mid[0]-foot[0],mid[1]-foot[1]];{const l=Math.hypot(...d);d=[d[0]/l,d[1]/l];}
+  const samples:{c:Pt;w:number}[]=[];let c:Pt=[mid[0]+d[0]*.5,mid[1]+d[1]*.5];
+  let entry=-1;
+  for(let k=0;k<600&&on(c)&&(entry<0||samples.length-entry<C.under/.5);k++){
+   if(entry<0&&inRing(c,bridge))entry=samples.length;
+   const n:Pt=[-d[1],d[0]],reach=(sg:number):number=>{let s=0;while(s<15&&on([c[0]+n[0]*sg*(s+.05),c[1]+n[1]*sg*(s+.05)]))s+=.05;return s;};
+   const hi=reach(1),lo=reach(-1);c=[c[0]+n[0]*(hi-lo)/2,c[1]+n[1]*(hi-lo)/2];samples.push({c,w:hi+lo});
+   if(samples.length>4){const p=samples[samples.length-5].c,l=Math.hypot(c[0]-p[0],c[1]-p[1]);if(l>1e-6)d=[(c[0]-p[0])/l,(c[1]-p[1])/l];}
+   c=[c[0]+d[0]*.5,c[1]+d[1]*.5];
+  }
+  if(entry<0)continue;// the walk left the platform before the bridge
+  // The longest canopy, `length` down to minLength in 5 m steps, that is still minWidth wide: the narrowest the platform gets along the
+  // chord, less how far the middle line strays from it.
+  const end=samples.length-1;
+  for(let len=C.length;len>=C.minLength;len-=5){
+   const start=Math.max(0,end-Math.round(len/.5));if(end-start<C.minLength/.5)break;
+   const A=samples[start].c,B=samples[end].c,L=Math.hypot(B[0]-A[0],B[1]-A[1]);
+   let w=Infinity;for(let k=start;k<=end;k++){const s=samples[k],dev=Math.abs(((s.c[0]-A[0])*(B[1]-A[1])-(s.c[1]-A[1])*(B[0]-A[0]))/L);w=Math.min(w,s.w-2*dev);}
+   const half=w/2-C.clear;if(2*half>=C.minWidth){out.push({a:A,b:B,halfWidth:half});break;}
+  }
+ }
+ return out;
+}
+/** The canopies (waverleyWestCanopies) into a coloured batch, on the deck at `deck`. */
+/** `soffit`: the undersides and the valances' inner faces, drawn apart so the night can light them (waverley-night.ts); `b` if none. */
+export function westCanopyBatch(b:Batch,canopies:readonly WaverleyCanopy[],deck:number=WAVERLEY_LEVELS.platform,soffit:Batch=b):void{
+ const C=WAVERLEY_W8_CANOPY,col=(h:number)=>rgb(h),bridgeCols:Pt[]=frontageExtra.waverleyBridgeColumns.flatMap(l=>l.cols.map(([x,z]):Pt=>[x,z]));
+ for(const {a,b:e,halfWidth:h}of canopies){
+  const L=Math.hypot(e[0]-a[0],e[1]-a[1]),u:Pt=[(e[0]-a[0])/L,(e[1]-a[1])/L],n:Pt=[-u[1],u[0]],y=deck+C.eaves,top=y+C.rise;
+  const P=(s:number,t:number,yy:number):V3=>[a[0]+u[0]*s+n[0]*t,yy,a[1]+u[1]*s+n[1]*t];
+  const r0=Math.min(h,L/2),r1=L-r0;// the ridge, the hips at 45 degrees in plan
+  const c00=P(0,-h,y),c10=P(L,-h,y),c11=P(L,h,y),c01=P(0,h,y),R0=P(r0,0,top),R1=P(r1,0,top);
+  const roofFaces:V3[][]=[[c00,c10,R1,R0],[c11,c01,R0,R1],[c10,c11,R1],[c01,c00,R0]];
+  for(const f of roofFaces){b.poly(f,undefined,{facing:[0,1,0],color:col(C.roof)});soffit.poly([...f].reverse(),undefined,{facing:[0,-1,0],color:col(C.roofUnder)});}
+  // A darker ridge capping, 0.12 m each side of the ridge line, so the hip reads from the Mound.
+  {const k=.12/Math.hypot(h,C.rise),lift=.01;b.poly([P(r0,-h*k,top-C.rise*k+lift),P(r1,-h*k,top-C.rise*k+lift),P(r1,0,top+lift),P(r0,0,top+lift)],undefined,{facing:[0,1,0],color:col(C.ridge)});b.poly([P(r0,0,top+lift),P(r1,0,top+lift),P(r1,h*k,top-C.rise*k+lift),P(r0,h*k,top-C.rise*k+lift)],undefined,{facing:[0,1,0],color:col(C.ridge)});}
+  // The valance round the eaves, both faces.
+  const ring=[c00,c10,c11,c01];
+  for(let i=0;i<4;i++){const p=ring[i],q=ring[(i+1)%4],f:V3[]=[[p[0],y-C.valance,p[2]],[q[0],y-C.valance,q[2]],[q[0],y,q[2]],[p[0],y,p[2]]];
+   const mx=(p[0]+q[0])/2-(a[0]+e[0])/2,mz=(p[2]+q[2])/2-(a[1]+e[1])/2;
+   b.poly(f,undefined,{facing:[mx,0,mz],color:col(C.valanceOut)});soffit.poly([...f].reverse(),undefined,{facing:[-mx,0,-mz],color:col(C.valanceIn)});}
+  // The pale fascia along the valance's top, outside only.
+  for(let i=0;i<4;i++){const p=ring[i],q=ring[(i+1)%4],mx=(p[0]+q[0])/2-(a[0]+e[0])/2,mz=(p[2]+q[2])/2-(a[1]+e[1])/2,o=.01/Math.hypot(mx,mz),lift=(v:V3,yy:number):V3=>[v[0]+mx*o,yy,v[2]+mz*o];
+   b.poly([lift(p,y-C.fascia),lift(q,y-C.fascia),lift(q,y),lift(p,y)],undefined,{facing:[mx,0,mz],color:col(C.fasciaColor)});}
+  // Posts on the middle line.
+  const rotY=Math.atan2(-u[1],u[0]),np=Math.max(1,Math.round((L-C.postEvery)/C.postEvery));
+  for(let k=0;k<=np;k++){const s=C.postEvery/2+k*(L-C.postEvery)/np,p=P(s,0,deck+(C.eaves)/2);if(bridgeCols.some(q=>Math.hypot(q[0]-p[0],q[1]-p[2])<C.postClear))continue;b.box(p,[C.post,C.eaves,C.post],{rotY,color:col(C.postColor),skip:['+y','-y']});}
+ }
 }

@@ -11,11 +11,11 @@ import {stationTexture,WAVERLEY_STATION_TEXTURES,WAVERLEY_W7_GLAZING} from './wa
 import {addRoofSheen,addStripGrating,convexHull,gableWallBatches,ridgeRoofBatches,roofFurnitureBatch,WAVERLEY_GLAZING_MILK,WAVERLEY_ROOF_PROFILE,WAVERLEY_ROOF_SHEEN,WAVERLEY_STATION_ROOF_LOOK} from './waverley-roof.ts';
 import frontage from './data/waverley-frontage.json' with {type:'json'};
 import {WAVERLEY_LEVELS,fillSurface,meshAdder} from './waverley-mesh.ts';
-import {addIronProfile,deckFootprints,paintMaterial,WAVERLEY_W7_IRON_GLOW,waverleyCapital,waverleyFitClear,waverleyOpenPlatformLamps,waverleyRailPieces,waverleyStationPlan,waverleyStructureBatches,WAVERLEY_STRUCTURE} from './waverley-station-structure.ts';
-import {boardMaterial,cageMaterial,catenaryLines,globeMaterial,lightClusterPools,trayMaterial,waverleyFurnitureBatches,waverleyFurniturePlan} from './waverley-furniture.ts';
+import {addIronProfile,deckFootprints,guideTexture,paintMaterial,WAVERLEY_W8_GUIDE_MESH,WAVERLEY_W7_IRON_GLOW,waverleyCapital,waverleyFitClear,waverleyOpenPlatformLamps,waverleyRailPieces,waverleyStationPlan,waverleyStructureBatches,WAVERLEY_STRUCTURE} from './waverley-station-structure.ts';
+import {boardMaterial,cageMaterial,catenaryLines,globeMaterial,lightClusterPools,trayMaterial,waverleyFurnitureBatches,waverleyFurniturePlan,waverleyWestCanopies,westCanopyBatch} from './waverley-furniture.ts';
 import {lightOpenPlatformPaving} from './station-lamps.ts';
 import {centralBlockBatches,concourseUnitBatches,shopfrontPools,WAVERLEY_BLOCK_HEIGHT,WAVERLEY_CENTRAL_BLOCK_ID,WAVERLEY_CONCOURSE_UNIT_IDS} from './waverley-station-block.ts';
-import {BOOKING_HALL_EYE_GAIN,bookingHallBatches,bookingHallGlassTexture,bookingHallWell} from './waverley-booking-hall.ts';
+import {BOOKING_HALL_EYE_GAIN,bookingHallBatches,bookingHallFriezeTexture,bookingHallGlassTexture,bookingHallWell} from './waverley-booking-hall.ts';
 import {addWaverleyFootbridges,waverleyBridgeDeck,WAVERLEY_ENCLOSED_SPAN,WAVERLEY_FOOTBRIDGE,WAVERLEY_FOOTBRIDGE_DECKS,WAVERLEY_FOOTBRIDGE_SHAFTS,WAVERLEY_FOOTBRIDGE_STAIR} from './waverley-footbridges.ts';
 import {southWallBatches} from './waverley-south-wall.ts';
 
@@ -107,7 +107,8 @@ export function buildWaverleyStation(data:Pick<WaverleyData,'platforms'|'roofs'|
  // The block (three storeys, waverley-station-block.ts) stands above the glazing round the roof's hole, so the hole takes no valance.
  // The fit-out is laid out on the plan without the footbridges, then cleared of them, so its counted choices stay put (waverleyFitClear).
  const fit=waverleyFitClear(waverleyFurniturePlan(waverleyStationPlan(data,stationRoof,WAVERLEY_ROOF_CUTOUTS),waverleyRailPieces(data)),plan,WAVERLEY_FOOTBRIDGE_FOOTPRINTS),fitted=waverleyFurnitureBatches(fit),structure=waverleyStructureBatches({...plan,...(block?{holes:[]}:{}),lamps:[],benches:[...plan.benches,...fit.benches]},{detail:true});
- structure.fittings.append(fitted.fittings);structure.ironwork.append(fitted.overhead);structure.ironwork.append(fitted.ole);structure.ironwork.append(structure.secondary);
+ structure.fittings.append(fitted.fittings);westCanopyBatch(structure.fittings,waverleyWestCanopies(plan),undefined,structure.guide);// wave 8 S4: the west-end canopies (waverley-furniture.ts)
+structure.ironwork.append(fitted.overhead);structure.ironwork.append(fitted.ole);structure.ironwork.append(structure.secondary);
  roofGroup.userData.platformLampHeads=plan.lamps.flatMap(p=>[p.x,WAVERLEY_LEVELS.platform+WAVERLEY_STRUCTURE.lampRim-.02,p.z]);
  const openPlatformLamps=waverleyOpenPlatformLamps(plan);
  roofGroup.userData.openPlatformLamps=openPlatformLamps;
@@ -124,10 +125,14 @@ export function buildWaverleyStation(data:Pick<WaverleyData,'platforms'|'roofs'|
  // The concourse units (waverley-station-block.ts).
  const units=concourseUnitBatches(data.buildings.filter(b=>WAVERLEY_CONCOURSE_UNIT_IDS.includes(b.id)),u=>ground.rangeUnder(u.outer,4).min);
  const openPoolMap=lightOpenPlatformPaving(paving,openPlatformLamps),clusterPoolMap=lightClusterPools(paving,fit.clusters);
- const blister=own(material('platformEdgeStrip').clone() as THREE.MeshLambertMaterial),blisterMap=stationTexture('blister');blister.map=blisterMap;blister.color.setHex(blisterMap?0xffffff:0xcfae3a);
+ const blister=own(material('platformEdgeStrip').clone() as THREE.MeshLambertMaterial),blisterMap=stationTexture('blister');blister.map=blisterMap;blister.color.setHex(blisterMap?0xffffff:0xcfae3a);blister.vertexColors=true;// wave 8: tinted under open sky (WAVERLEY_W8_OPEN_TACTILE)
  add(platforms,platformTops,paving,'waverley-platform-surfaces');add(platforms,structure.faces,faceStone,'waverley-platform-faces');
  structure.edges.append(structure.lip);add(platforms,structure.edges,own(paintMaterial(material('platformEdgeStrip'))),'waverley-platform-edges');
  add(platforms,structure.tactile,blister,'waverley-platform-tactile');
+ // Wave 8, S3: b2's ribbed guidance strip, its own map (waverley-station-structure.ts guideTexture), the edges' paint glow.
+ // Wave 8: b2's ribbed guidance strip on its own map (waverley-station-structure.ts guideTexture), with the west canopies' undersides
+ // (UV 0, the map's white texel, their paint in vertex colour), apart from the fittings so the night lights them (waverley-night.ts).
+ const guideMap=guideTexture();add(platforms,structure.guide,own(new THREE.MeshLambertMaterial({map:guideMap,vertexColors:true,emissive:0x2a2c2e})),WAVERLEY_W8_GUIDE_MESH);
  add(platforms,structure.fittings,own(paintMaterial(material('whiteSteel'))),'waverley-columns-and-furniture');
  // Wave 6, S2: the gilt Corinthian capitals, one geometry instanced on every column (waverley-station-structure.ts waverleyCapital), both
  // faces lit (the leaves are single sheets), a warm glow standing in for the light the gilt catches from the glazing (ASSUMED).
@@ -163,7 +168,7 @@ export function buildWaverleyStation(data:Pick<WaverleyData,'platforms'|'roofs'|
   // could get no brighter than an even grey-blue (w4 hall score).
   const hallGlass=own(new THREE.MeshLambertMaterial({color:hallMap?0xffffff:0xd9e2e2,map:hallMap,emissive:hallMap?0xffffff:0x9aa6aa,emissiveMap:hallMap}));
   const lanternGlass=own(cassettes.clone());delete lanternGlass.userData.snowRidges;
-  add(platforms,hall.interior,own(new THREE.MeshLambertMaterial({vertexColors:true})),'waverley-booking-hall');
+  add(platforms,hall.interior,own(new THREE.MeshLambertMaterial({vertexColors:true,map:bookingHallFriezeTexture()})),'waverley-booking-hall');// wave 8: the frieze map (white elsewhere)
   add(platforms,hall.glass,hallGlass,'waverley-booking-hall-glass');
   // Wave 6: the eye's glass on the same atlas, its daylight emission raised so it is the brightest thing in the hall.
   {const eyeGlass=own(hallGlass.clone());if(hallMap)eyeGlass.emissiveIntensity=BOOKING_HALL_EYE_GAIN;add(platforms,hall.eye,eyeGlass,'waverley-booking-hall-eye');}add(platforms,hall.lantern,lanternGlass,'waverley-booking-hall-lantern');
@@ -208,5 +213,5 @@ export function buildWaverleyStation(data:Pick<WaverleyData,'platforms'|'roofs'|
  add(roofGroup,fitted.cages,own(cageMaterial()),'waverley-signal-cages');
  {const w=catenaryLines(fit.wires);if(w){geometries.add(w.geometry);own(w.material as THREE.Material);roofGroup.add(w);stats.drawCalls++;}}
  let disposed=false;
- return {platforms,roof:roofGroup,stats,omitBuildingIds:[...WAVERLEY_STATION_OMIT_IDS],dispose(){if(disposed)return;disposed=true;openPoolMap?.dispose();clusterPoolMap?.dispose();for(const g of [platforms,roofGroup]){g.removeFromParent();g.clear();}for(const g of geometries)g.dispose();for(const m of owned)m.dispose();}};
+ return {platforms,roof:roofGroup,stats,omitBuildingIds:[...WAVERLEY_STATION_OMIT_IDS],dispose(){if(disposed)return;disposed=true;guideMap.dispose();openPoolMap?.dispose();clusterPoolMap?.dispose();for(const g of [platforms,roofGroup]){g.removeFromParent();g.clear();}for(const g of geometries)g.dispose();for(const m of owned)m.dispose();}};
 }

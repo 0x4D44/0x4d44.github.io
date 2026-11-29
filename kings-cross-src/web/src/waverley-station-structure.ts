@@ -492,6 +492,9 @@ export interface WaverleyStructureBatches {
  /** Wave 7 fix (p3 score, defect 2): the outline's edges along the ruled gable edge (waverley-roof.ts gableEdgePath), for the pale gable
   *  infills' map; `cladding` keeps the grey ribbed screens (the east end, the bridges' flanks). Empty without `detail`. */
  gableCladding:Batch;
+ /** Wave 8: b2's guidance strip (WAVERLEY_W8_GUIDE), one quad a piece, u across the band for its ribbed map (guideTexture), vertex colour
+  *  white (coloured, so the west canopies' soffits can share its draw). Empty without `detail`. */
+ guide:Batch;
 }
 /** The bands laid along a track edge, metres in from the coper's face: a pale coper, then the yellow blister strip, 0.4 m deep with its
  * front 0.6 m back from the edge (DfT, Guidance on the use of tactile paving surfaces: a 400 mm platform-edge warning strip; the 0.6 m
@@ -499,16 +502,54 @@ export interface WaverleyStructureBatches {
 export const WAVERLEY_EDGE_BANDS=[{from:0,to:.3,color:0xd9d7d0},{from:.6,to:1.0,color:0xd8b324}] as const;
 /** The bands along one run of track edges, between the run's outer line and its mitred inner line (stripChains, 1.6 m in): the coper
  *  coloured, the warning strip textured (u along the edge, v across it, metres). */
-function edgeStrip(b:Batch,tactile:Batch,chain:StripChain,detail=false):void{
+function edgeStrip(b:Batch,tactile:Batch,chain:StripChain,detail=false,guideRoom?:(p:Pt)=>number,open?:(p:Pt)=>boolean,obstacles?:readonly Pt[],strip?:Batch):void{
  const y=WAVERLEY_LEVELS.platform+WAVERLEY_STRUCTURE.stripLift,w=FIGURES.stripWidth;
  const at=(k:number,u:number):V3=>{const o=chain.outer[k],i=chain.inner[k],f=Math.min(1,u/w);return [o[0]+(i[0]-o[0])*f,y,o[1]+(i[1]-o[1])*f];};
+ // Wave 8: past the strip's inner line, on along the same mitred direction (the guidance strip, WAVERLEY_W8_GUIDE).
+ // At a sharp tip the mitre runs far out (1/sin of half the angle), so it is capped at `tipMitre` times the strip's width (w8 hall p5:
+ // uncapped, a 1.6 m tip threw the band 12 m wide across its pedestals).
+ const mitre=(k:number)=>Math.hypot(chain.inner[k][0]-chain.outer[k][0],chain.inner[k][1]-chain.outer[k][1])/w;
+ const far=(k:number,u:number):V3=>{const o=chain.outer[k],i=chain.inner[k],f=u/w/Math.max(1,mitre(k)/WAVERLEY_W8_GUIDE.tipMitre);return [o[0]+(i[0]-o[0])*f,y,o[1]+(i[1]-o[1])*f];};
  const [coper,warning]=WAVERLEY_EDGE_BANDS,color=rgb(detail?WAVERLEY_W7_MEMBERS.coper:coper.color),M=WAVERLEY_W7_MEMBERS,guide=rgb(M.guideColor);
  let along=0;
  for(let k=0;k+1<chain.outer.length;k++){
   b.poly([at(k,coper.from),at(k+1,coper.from),at(k+1,coper.to),at(k,coper.to)],undefined,{normal:[0,1,0],facing:[0,1,0],color});
-  if(detail)b.poly([at(k,M.guide[0]),at(k+1,M.guide[0]),at(k+1,M.guide[1]),at(k,M.guide[1])],undefined,{normal:[0,1,0],facing:[0,1,0],color:guide});
+  if(detail&&guideRoom){
+   // Wave 8 (S3 item 1): b2's guidance strip, set back on the platform as a mid-grey band with dark ribs along it, laid along every edge
+   // (w8 hall p1 score: dropping it where a platform narrowed broke the line in three views). At each corner it sits at `band`, or nearer
+   // the edge where the platform's middle comes first (bandAt), never nearer than `min`; round each column it bends aside (detours).
+   const G=WAVERLEY_W8_GUIDE,width=G.band[1]-G.band[0],half=width/2,o0=chain.outer[k],o1=chain.outer[k+1];
+   const base=(t:number,u:number):V3=>{const p=far(k,u),q=far(k+1,u);return [p[0]+(q[0]-p[0])*t,y,p[2]+(q[2]-p[2])*t];};
+   // The band across the platform at t: at `band` where there is room, else centred on the platform's middle line (the furthest point
+   // still nearer this edge than any other), narrowing to nothing as the middle line nears the edge at a tip (w8 hall p5).
+   const bandAt=(t:number):[number,number]=>{let c=0;for(let u=.05;u<=G.band[1]+.5;u+=.05){const p=base(t,u),r=guideRoom([p[0],p[2]]);if(r<0||r<segDist([p[0],p[2]],o0,o1)-.05)break;c=u;}
+    if(c>=G.band[1])return [G.band[0],G.band[1]];const h=Math.min(half,c*half/(G.min+half)),hi=Math.min(G.band[1],c+h);return [hi-2*h,hi];};
+   const len=Math.hypot(o1[0]-o0[0],o1[1]-o0[1]);
+   if(len>1e-6){
+    const B0=bandAt(0),B1=bandAt(1),full=(B:[number,number])=>B[0]===G.band[0]&&B[1]===G.band[1];
+    // Where it narrows, sampled every `sample` m so it follows the middle line; elsewhere one piece from corner to corner.
+    const ts=new Set<number>([0,1]);if(!full(B0)||!full(B1))for(let j=1;j*G.sample<len;j++)ts.add(j*G.sample/len);
+    const bands=new Map<number,[number,number]>(),band=(t:number)=>{let v=bands.get(t);if(!v){v=t===0?B0:t===1?B1:bandAt(t);bands.set(t,v);}return v;};
+    // The edge's inward normal; a shift of one in u moves the band `per` m along it at t (less than 1 near a mitred corner).
+    const i0=far(k,0),i1=far(k,1),sg=Math.sign((i1[0]-i0[0])*-(o1[1]-o0[1])+(i1[2]-i0[2])*(o1[0]-o0[0]))||1,n:Pt=[-(o1[1]-o0[1])/len*sg,(o1[0]-o0[0])/len*sg];
+    const per=(t:number)=>{const p=base(t,0),q=base(t,1);return Math.max(.2,(q[0]-p[0])*n[0]+(q[2]-p[2])*n[1]);};
+    // Each pedestal near the line: a trapezoid of lateral shift over t, full `clear` m round it, ramped over `ramp` m either side.
+    const det:{t:number;h:number;r:number;d:number}[]=[];
+    for(const [ox,oz]of obstacles??[]){const t=((ox-o0[0])*(o1[0]-o0[0])+(oz-o0[1])*(o1[1]-o0[1]))/(len*len);if(t<-.5||t>1.5)continue;
+     const bt=Math.max(0,Math.min(1,t)),B=bandAt(bt),C=base(bt,(B[0]+B[1])/2),sd=(ox-C[0])*n[0]+(oz-C[2])*n[1],need=G.clear+half;if(Math.abs(sd)>=need)continue;
+     let d=(sd>0?sd-need:sd+need)/per(bt);if(sd>0&&B[0]+d<G.min)d=(sd+need)/per(bt);
+     det.push({t,h:Math.sqrt(need*need-sd*sd)/len,r:G.ramp/len,d});}
+    const shift=(t:number):number=>{let v=0;for(const q of det){const e=Math.abs(t-q.t),f=e<=q.h?1:e>=q.h+q.r?0:1-(e-q.h)/q.r;if(Math.abs(q.d*f)>Math.abs(v))v=q.d*f;}return v;};
+    for(const q of det)for(const t of [q.t-q.h-q.r,q.t-q.h,q.t,q.t+q.h,q.t+q.h+q.r])if(t>0&&t<1)ts.add(t);
+    const T=[...ts].sort((p,q)=>p-q),P=(t:number,f:number):V3=>{const [lo,hi]=band(t);return base(t,lo+(hi-lo)*f+shift(t));};
+    // One quad a piece, its ribs in the map (guideTexture: u across the band), in its own batch (`strip`).
+    const u0=2/(G.stripes+2);
+    if(strip)for(let j=0;j+1<T.length;j++){const ta=T[j]!,tb=T[j+1]!;strip.poly([P(ta,0),P(tb,0),P(tb,1),P(ta,1)],[[u0,0],[u0,1],[1,1],[1,0]],{normal:[0,1,0],facing:[0,1,0]});}
+   }
+    }else if(detail)b.poly([at(k,M.guide[0]),at(k+1,M.guide[0]),at(k+1,M.guide[1]),at(k,M.guide[1])],undefined,{normal:[0,1,0],facing:[0,1,0],color:guide});
   const s0=along,s1=along+Math.hypot(chain.outer[k+1][0]-chain.outer[k][0],chain.outer[k+1][1]-chain.outer[k][1]);along=s1;
-  tactile.poly([at(k,warning.from),at(k+1,warning.from),at(k+1,warning.to),at(k,warning.to)],[[s0,0],[s1,0],[s1,warning.to-warning.from],[s0,warning.to-warning.from]],{normal:[0,1,0],facing:[0,1,0]});
+  const m0=at(k,warning.from),m1=at(k+1,warning.to),tint=detail&&open?.([(m0[0]+m1[0])/2,(m0[2]+m1[2])/2])?rgb(WAVERLEY_W8_OPEN_TACTILE):undefined;
+  tactile.poly([at(k,warning.from),at(k+1,warning.from),at(k+1,warning.to),at(k,warning.to)],[[s0,0],[s1,0],[s1,warning.to-warning.from],[s0,warning.to-warning.from]],{normal:[0,1,0],facing:[0,1,0],...(tint?{color:tint}:{})});
  }
 }
 /** Vertical pieces of `piece` metres along a-b from `bottom` up to the glazing, both faces (gable cladding, the valance). Each piece is cut
@@ -583,7 +624,7 @@ export function waverleyStructureBatches(plan:WaverleyStationPlan,{detail=false}
 function structureBatches(plan:WaverleyStationPlan,detail:boolean):WaverleyStructureBatches{
  const S=WAVERLEY_STRUCTURE,C=Object.fromEntries(Object.entries(WAVERLEY_PAINT).map(([k,v])=>[k,rgb(v)])) as Record<keyof typeof WAVERLEY_PAINT,Rgb>;
  const capitalAt:V3[]=[],cladding=new Batch(),gableCladding=new Batch(),ironwork=new Batch({colored:true,uv:detail});if(detail)shaded=ironwork;
- const secondary=new Batch({colored:true,uv:detail}),fittings=new Batch({colored:true,uv:false}),edges=new Batch({colored:true,uv:false}),faces=new Batch(),tactile=new Batch(),lip=new Batch({colored:true,uv:false}),ramps=new Batch();
+ const secondary=new Batch({colored:true,uv:detail}),fittings=new Batch({colored:true,uv:false}),edges=new Batch({colored:true,uv:false}),faces=new Batch(),tactile=new Batch({colored:true}),guide=new Batch({colored:true}),lip=new Batch({colored:true,uv:false}),ramps=new Batch();
  const deck=WAVERLEY_LEVELS.platform,underGirder=S.platformGirderTop-S.platformGirderDepth;
  for(const [x,z0,z1]of plan.gutters)latticeGirder(ironwork,[x,z0],[x,z1],S.gutterGirderTop,S.gutterGirderDepth,C.iron);
  for(const [a,b]of [...plan.spans,...plan.bridged])latticeGirder(ironwork,a,b,S.platformGirderTop,S.platformGirderDepth,C.iron);
@@ -748,8 +789,14 @@ function structureBatches(plan:WaverleyStationPlan,detail:boolean):WaverleyStruc
    const [bx,bz]=at(u,-D/2-.03);fittings.box([bx,deck+(S.benchSeat+S.benchBack)/2,bz],[.05,S.benchBack-S.benchSeat+.05,.05],{rotY:along,color:frame});
   }
  }
+ // Wave 8: the room for a guidance strip at a point: its distance to the nearest track edge, or -1 off every platform.
+ const trackEdges=plan.frames.flatMap(f=>f.edges.filter(e=>e.kind==='track'&&e.length>1e-6));
+ // Wave 8: the open platforms west of Waverley Bridge, off the roof and clear of the bridge's deck (WAVERLEY_W8_OPEN_TACTILE).
+ const openSky=(p:Pt):boolean=>p[0]<WAVERLEY_W8_OPEN_WEST&&!(plan.outline.length&&inRing(p,plan.outline))&&!plan.cutouts.some(r=>inRing(p,r));
+ const columnsAt=plan.columns.filter(c=>!c.ghost).map((c):Pt=>[c.x,c.z]);
+ const guideRoom=(p:Pt):number=>plan.frames.some(f=>inRing(p,f.pts))?Math.min(...trackEdges.map(e=>segDist(p,e.a,e.b))):-1;
  for(const f of plan.frames){
-  for(const chain of stripChains(f.edges))edgeStrip(edges,tactile,chain,detail);
+  for(const chain of stripChains(f.edges))edgeStrip(edges,tactile,chain,detail,guideRoom,openSky,columnsAt,guide);
   let along=0;
   for(const e of f.edges){
    if(e.kind==='track'&&e.length>1e-6){
@@ -794,7 +841,7 @@ function structureBatches(plan:WaverleyStationPlan,detail:boolean):WaverleyStruc
    if(len>=coper.to*2+.2)edges.poly(sgn>0?[at(p,deck,coper.to),at(p,deck,coper.from),at(q,g,coper.from),at(q,g,coper.to)]:[at(p,deck,coper.from),at(p,deck,coper.to),at(q,g,coper.to),at(q,g,coper.from)],undefined,{facing:[0,1,0],color:rgb(WAVERLEY_W7_MEMBERS.coper)});
    if(len>=warning.to*2+.2){
     const L=Math.hypot(q[0]-p[0],q[1]-p[1]),wd=warning.to-warning.from,pts=sgn>0?[at(p,deck,warning.to),at(p,deck,warning.from),at(q,g,warning.from),at(q,g,warning.to)]:[at(p,deck,warning.from),at(p,deck,warning.to),at(q,g,warning.to),at(q,g,warning.from)];
-    tactile.poly(pts,sgn>0?[[0,wd],[0,0],[L,0],[L,wd]]:[[0,0],[0,wd],[L,wd],[L,0]],{facing:[0,1,0]});
+    tactile.poly(pts,sgn>0?[[0,wd],[0,0],[L,0],[L,wd]]:[[0,0],[0,wd],[L,wd],[L,0]],{facing:[0,1,0],...(openSky([(p[0]+q[0])/2,(p[1]+q[1])/2])?{color:rgb(WAVERLEY_W8_OPEN_TACTILE)}:{})});
    }
    const d=Math.hypot(q[0]-p[0],q[1]-p[1]),tri:V3[]=[[p[0],g,p[1]],[q[0],g,q[1]],[p[0],deck,p[1]]],uv:[number,number][]=[[0,g],[d,g],[0,deck]];
    faces.poly(tri,uv);faces.poly([...tri].reverse(),[...uv].reverse());
@@ -817,7 +864,7 @@ function structureBatches(plan:WaverleyStationPlan,detail:boolean):WaverleyStruc
   // The gate's diagonal brace, bottom rail to top rail across the leaf.
   {const p=at(g0+.06),q=at(g1-.06),[r0,r1]=F.rails;bar(fittings,[p[0],y0+r0,p[1]],[q[0],y0+r1,q[1]],.05,.05,col);}
  }
- return {ironwork,secondary,fittings,edges,faces,tactile,lip,ramps,capitalAt,cladding,gableCladding};
+ return {ironwork,secondary,fittings,edges,faces,tactile,lip,ramps,capitalAt,cladding,gableCladding,guide};
 }
 /** Wave 7, S2 item 1 (station baseline 8965d8d0: "the glazing bars render dark"): the roof ironwork's glow (sRGB), up from paintMaterial's
  *  0x2a2c2e, so the members' shaded sides read pale steel against the glass as in R-wv1-b3, neutral grey (pass 4; pass 2 was warm 0x5a5650, which the blind scorer read as cream; a cool glow read slate blue,
@@ -887,6 +934,24 @@ if (vIronUv.y > 1.5) {
  };
  material.customProgramCacheKey=()=>key+'-waverley-iron-profile';
 }
+/** Wave 8 (station baseline 8b85c035, S3 item 2: "the platform-end tactile in wv-waverley-bridge-mound reads pale cream. wv2-b shows
+ *  yellow-buff lines there; lift the saturation"): the warning strip on the open platforms west of the bridge (WAVERLEY_W8_OPEN_WEST) is drawn with
+ *  this tint over the blister map, so in sun it renders about 211,183,114 against R-wv2-b's 208-225,170-192,71-130 (MEASURED off the
+ *  photo); under the roof it keeps wave 7's muted ochre (R-wv1-b2's 198,189,171). ASSUMED tint, set from those two numbers. */
+export const WAVERLEY_W8_OPEN_TACTILE=0xfff0b4;
+/** ... only west of this x (Waverley Bridge's deck spans about -100 to -52 here): the open platforms R-wv2-b shows in sun. The east
+ *  end's short open strip past the roof is seen from platform 5 in shade, where the tint drew a bright seam (w8 hall p1 capture). */
+export const WAVERLEY_W8_OPEN_WEST=-50;
+/** Wave 8 (station baseline 8b85c035, S3 item 1: "a plain dark band about 1 m behind the tactile strip. b2's is textured and sits further
+ *  back"): the guidance strip `band` m in from the coper's face (R-wv1-b2: about 2.1-2.45 m, MEASURED rough off the photo against the
+ *  0.4 m warning strip), `stripes` equal stripes along it, dark ribs (WAVERLEY_W7_MEMBERS.guideColor) first and last with a mid grey a
+ *  shade under the flags between (`bandColor`). Laid along every edge (w8 hall p1 score): where the platform's middle is nearer than
+ *  `band`, the band moves in towards the edge, never nearer than `min` (clear of the 1.0 m warning strip); round each column's pedestal
+ *  it bends aside to keep `clear` m from the column's centre, ramped over `ramp` m; at a tip sharper than a mitre of `tipMitre` strip widths
+ *  it narrows to nothing; where it narrows it is laid in `sample` m pieces. ASSUMED tones and sizes. */
+/** The draw holding the guidance strip and the west canopies' soffits (waverley-station.ts, lit at night in waverley-night.ts). */
+export const WAVERLEY_W8_GUIDE_MESH='waverley-guidance-strip-and-canopy-soffits';
+export const WAVERLEY_W8_GUIDE={band:[2.12,2.42] as const,stripes:5,bandColor:0x7d7e7b,min:1.15,clear:.45,ramp:1,tipMitre:2,sample:4} as const;
 export const WAVERLEY_W7_MEMBERS={side:.8,brace:.14,coper:0xbebdb7,guide:[1.3,1.45] as const,guideColor:0x6d6e6b} as const;
 let shaded:Batch|null=null;// the `detail` ironwork batch while it is built: its bars' sides take WAVERLEY_W7_MEMBERS.side (the secondary steel stays all white iron)
 /** ... and at night that glow (light down through the glazing) falls back to paintMaterial's 0x2a2c2e: about the linear ratio of the two (.23-.34 by channel)
@@ -895,4 +960,16 @@ export const WAVERLEY_W7_IRON_NIGHT=.26;
 /** The paint material for a coloured batch: the colours are the vertices'; the small emissive term stands in for the light that comes down through the glazing, so an underside is not black (as materials.ts ribPaint). */
 export function paintMaterial(base:THREE.Material):THREE.MeshLambertMaterial{
  const m=base.clone() as THREE.MeshLambertMaterial;m.color.setHex(0xffffff);m.vertexColors=true;m.map=null;m.emissive=new THREE.Color(0x2a2c2e);return m;
+}
+
+/** Wave 8: the guidance strip's map: a white texel at u 0 (for the faces that share the draw at UV 0, the west canopies' soffits,
+ *  waverley-station.ts), then `stripes` texels across (dark rib, mid grey, ... dark rib), one along; sRGB. A DataTexture, so it is drawn
+ *  in Node too. */
+export function guideTexture():THREE.DataTexture{
+ const G=WAVERLEY_W8_GUIDE,n=G.stripes,data=new Uint8Array((n+2)*4),[r,g]=[WAVERLEY_W7_MEMBERS.guideColor,G.bandColor];
+ // Texel 0 white (the soffits), texel 1 a rib again as padding: the linear minifying filter blends a band's edge with its neighbour
+ // texel, and against the white it showed as a white fringe (w8 hall p5 capture). The band maps from texel 2 (u 2/(n+2)) to 1.
+ data.set([255,255,255,255],0);
+ for(let i=-1;i<n;i++){const c=i>=0&&i%2?g:r;data.set([(c>>16)&255,(c>>8)&255,c&255,255],(i+2)*4);}
+ const t=new THREE.DataTexture(data,n+2,1);t.colorSpace=THREE.SRGBColorSpace;t.magFilter=THREE.NearestFilter;t.minFilter=THREE.LinearFilter;t.generateMipmaps=false;t.needsUpdate=true;return t;
 }

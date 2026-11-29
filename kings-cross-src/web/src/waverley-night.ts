@@ -9,7 +9,7 @@ import { NORTH_BRIDGE, WAVERLEY_BRIDGE_LAMPS, WAVERLEY_BRIDGE_SHADE, WAVERLEY_RE
 /** Wave 6: the warm patch each Waverley Bridge deck lamp lays on the parapet's outward face at night (ASSUMED). */
 export const WAVERLEY_BRIDGE_PARAPET = { reach: 4, gain: 0.06, colour: [1.0, 0.55, 0.22] } as const;// p1 fix pass 2: br6 patches peaked at 127,109,108 (base 51,62,85), too bright and pink
 import { WAVERLEY_STATION_TEXTURES } from './waverley-station-textures.ts';
-import { WAVERLEY_W7_IRON_NIGHT } from './waverley-station-structure.ts';
+import { WAVERLEY_W7_IRON_NIGHT ,WAVERLEY_W8_GUIDE_MESH} from './waverley-station-structure.ts';
 import { bookingHallFrame, bookingHallPendants, WAVERLEY_HALL } from './waverley-booking-hall.ts';
 
 /** The share of the roof underside's daylight glow left at full night (waverley-underside-night). ASSUMED: dark glass, a trace of sky. */
@@ -295,6 +295,8 @@ const CALTON_FLOOD = `
     *caltonFace*${CALTON_NIGHT.gain.toFixed(2)}*mix(${CALTON_NIGHT.floor.toFixed(2)},1.0,exp(-caltonUp/${CALTON_NIGHT.reach.toFixed(1)}));
 // calton-flood-end`;
 
+/** Wave 8: the west canopies' soffit glow after dark (linear, times their paint). ASSUMED. */
+export const WAVERLEY_W8_SOFFIT_NIGHT=[1.6,1.2,.8] as const;
 /** The booking hall after dark (e99bccb0 score: the dome glowed like daylit glass at 22:00, median 224). Nothing lights the glass from
  *  behind at night, so the dome and the laylights glow only with the pendants' light from below: bright over the lamp (the laylights over
  *  theirs, the dome over the room's middle), falling to the rim. The hall windows go dark. The opal globes glow, and each pools its light
@@ -518,6 +520,10 @@ totalEmissiveRadiance *= mix(1.0,${WAVERLEY_W7_IRON_NIGHT.toFixed(2)},uStationLa
   const hallRoom = scene.getObjectByName('waverley-booking-hall');
   patch('waverley-booking-hall',[.12,.08,.045],'1.0',false,hallRoom?bookingHallRoomNight(new THREE.Box3().setFromObject(hallRoom).min.y):'');
   patch('waverley-booking-hall-lantern',[.75,.48,.24],'1.0',true);
+  // Wave 8 (S4, w8 hall p2 score: the west canopies' undersides dark under their bright tops in the Mound view at night): the faces of
+  // that draw that look down or sideways (its soffits and valance backs, not the guidance strip on the floor) glow warm, as lit from the
+  // platform lamps under them (ASSUMED gain, set from captures). Night only.
+  patch(WAVERLEY_W8_GUIDE_MESH,WAVERLEY_W8_SOFFIT_NIGHT,'(1.0-step(0.5,vStationLampNormal.y))');
   // The mall's wall down the Waverley Steps: warm pools under the canopy lamps, one every 4 m (STEPS lamps), fading down the wall.
   // Wave 4: the wall takes the platform ambient cut (the scene's night lights washed it at 150-190 top to bottom), so the pools read.
   patch('waverley-steps-wall',[0,0,0],'1.0',false,`
