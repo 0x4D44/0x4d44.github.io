@@ -7,6 +7,9 @@ import * as THREE from 'three';
 import {buildWaverleyScene} from '../src/waverley-scene.ts';
 import {LANDUSE,Footprints,placeTrees,GARDEN_BANK,mownLawns} from '../src/waverley-city-ground.ts';
 import * as Ground from '../src/waverley-city-ground.ts';
+import {caltonCrag} from '../src/waverley-city-monuments.ts';
+import type {CragClump} from '../src/waverley-city-monuments.ts';
+import {Batch} from '../src/materials.ts';
 import * as City from '../src/waverley-city.ts';
 import * as Trees from '../src/waverley-city-trees.ts';
 import * as Backdrop from '../src/waverley-backdrop.ts';
@@ -36,7 +39,10 @@ test('W6 C3: a massed crown within CLOSE_CROWN.reach of a viewing place is drawn
  // scorer read its clumps as a stack of balls), so each count here is its draw's plus its conifers
  const cones=instances('waverley-conifer-crowns'),at=(t:{x:number;z:number})=>cones.some(c=>Math.abs(c.x-t.x)<1e-3&&Math.abs(c.z-t.z)<1e-3);
  const gardenCones=trees.filter(t=>t.garden&&at(t)).length;
- assert.equal(lobed.length+cones.length-gardenCones,trees.filter(t=>!t.garden&&(t.kind==='tree'||close.includes(t)||calton(t))).length);
+// W13 re-pin (deliberate, still exact): the Calton crest and shoulder trees (Tree.full) and the Calton crag's clumps (CragClump, drawn
+ // from the crag, not placeTrees) also wear the lobed crown (both city scorers, 30f13284: bare stalks, a bare lawn band, glossy domes)
+ const clumps:CragClump[]=[];caltonCrag(new Batch({colored:true}),scene.terrain,clumps);
+ assert.equal(lobed.length+cones.length-gardenCones,trees.filter(t=>!t.garden&&(t.kind==='tree'||close.includes(t)||calton(t)||t.full)).length+clumps.length);
  assert.equal(instances('waverley-garden-crowns').length+gardenCones,trees.filter(t=>t.garden).length);
  // none of the coarse crowns stands that close (a crown's centre is over its tree)
  assert.ok(!coarse.some(c=>outlookDist(c.x,c.z)<reach-.5),'a coarse crown at a viewing place');

@@ -233,10 +233,11 @@ export const MODERN_STONE={rgb:[1.62,1.54,1.34] as const, // pass 2: 1.3 still r
  ids:['way/1562554297','way/1562554298','way/1562554299','way/1562554300','way/1562554301','way/1562554302','way/1562554303']} as const;
 /** W13 C4 (both city scorers, 30f13284: wv-calton-hill-d2's front-left block, x 0-185, y 375-510, mean 58,56,49, "plain and dim", where
  *  R-wv3-d2 shows lit sandstone with a round corner turret and a varied roofline): OSM way/119743867 (building=yes, 12 m, on Calton Road
- *  below the Calton crag; MEASURED, Node raycast from the d2 eye: its south-west face fills that box) takes the cleaned sandstone `band`
- *  for its walls, and a round `sides`-sided turret of radius `r` m at its south-east corner (`at`, on the outline's corner at 240,-123),
+ *  below the Calton crag; MEASURED, Node raycast from the d2 eye: its south-west face fills that box) takes a lit honey sandstone,
+ *  `stone` for its stone-and-band product (own capture p1: the hash already gave it the cleaned band, 0.68,0.61,0.49, and the shaded face
+ *  read 61,58,50; MODERN_STONE's 1.62 is the same remedy for the pale blocks right of the roof), and a round `sides`-sided turret of radius `r` m at its south-east corner (`at`, on the outline's corner at 240,-123),
  *  rising `over` m over the eave under a conical slate cap `cap` m high. ASSUMED tone and turret, after R-wv3-d2. */
-export const CALTON_ROAD_BLOCK={id:'way/119743867',band:[1.36,1.27,1.06] as const,at:[240.6,-123.6] as Pt,r:2.4,sides:8,over:3.2,cap:4.2} as const;
+export const CALTON_ROAD_BLOCK={id:'way/119743867',stone:[1.7,1.48,1.1] as const,at:[240.6,-123.6] as Pt,r:2.4,sides:8,over:3.2,cap:4.2} as const;
 export const modernBlock=(b:{id:string;tags:Record<string,string|undefined>}):boolean=>(b.tags.building==='office'&&b.id!==EAST_STATION_OFFICE&&b.id!==WEST_STATION_OFFICE)||(MODERN_STONE.ids as readonly string[]).includes(b.id);
 /** Whether a block takes a CITY_BANDS tone: windowed fabric only (not plain: elevated, small or a PLAIN_KINDS kind), not an OSM
  *  building:part, not in the Castle's box. */
@@ -415,9 +416,9 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
   let area=0;{const r=b.outer;for(let i=0;i<r.length;i++){const p=r[i],q=r[(i+1)%r.length];area+=p[0]*q[1]-q[0]*p[1];}area=Math.abs(area)/2;}
   const plain=b.minHeight>0||area<PLAIN_AREA||PLAIN_KINDS.has(b.tags.building??b.tags['building:part']??'');
   // W5 C5: the block's own tone (CITY_BANDS), whole (cityToned)
-  const band0=!style&&b.id===CALTON_ROAD_BLOCK.id?CALTON_ROAD_BLOCK.band:cityBandTone(b.id,!style&&cityToned(b)),bs=band0.map(v=>1+(v-1)*CITY_BANDS.slate);
+  const band0=cityBandTone(b.id,!style&&cityToned(b)),bs=band0.map(v=>1+(v-1)*CITY_BANDS.slate);
   // W11: the wall's stone and band lifted to STONE_FLOOR, or a modern block's pale stone (MODERN_STONE)
-  const modern=!!stone&&modernBlock(b),band=stone?flooredBand(stone,band0):band0,sb:readonly number[]=stone?(modern?MODERN_STONE.rgb:[stone[0]*band[0],stone[1]*band[1],stone[2]*band[2]]):[1,1,1];
+  const modern=!!stone&&modernBlock(b),band=stone?flooredBand(stone,band0):band0,sb:readonly number[]=stone?(modern?MODERN_STONE.rgb:b.id===CALTON_ROAD_BLOCK.id?CALTON_ROAD_BLOCK.stone:[stone[0]*band[0],stone[1]*band[1],stone[2]*band[2]]):[1,1,1];
   const color:Rgb=stone?[blockColor[0]*sb[0]*tone[0]*lift,blockColor[1]*sb[1]*tone[1]*lift,blockColor[2]*sb[2]*tone[2]*lift]:blockColor;
   const slates:Rgb=castle?[roofColor[0]*CASTLE_TONE.roof[0],roofColor[1]*CASTLE_TONE.roof[1],roofColor[2]*CASTLE_TONE.roof[2]]:[roofColor[0]*bs[0],roofColor[1]*bs[1],roofColor[2]*bs[2]];
   // One foundation plane, ASSUMED 0.15m rendering sink. Elevated OSM parts keep their real

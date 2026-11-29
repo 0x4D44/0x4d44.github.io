@@ -253,9 +253,10 @@ export function caltonClump(x:number,z:number):number|undefined{
 export const CALTON_CREST={box:[385,525,-305,-248] as const,step:8,gaps:.1,peak:8,monument:8,depth:.5} as const;
 /** W13 C4: the lawn band's near part (MEASURED, Node raycast from the d2 eye: x 0-240, y 326-345 meets the park on Calton's west shoulder
  *  over the crag, x 257-301, z -165 to -141, 170-200 m out) is planted with small `full` trees and big shrubs, `size` m tall, on a `step` m
- *  jittered lattice with `gaps` of the cells open, crowns `spread` of their height across (R-wv3-d2: bushes and small trees from the building's roofline up to the obelisk's foot,
- *  no lawn). Inside `box` ([x0, x1, z0, z1]), on ground no steeper than `maxSlope` degrees (the crag face below stays rock). ASSUMED. */
-export const CALTON_SHOULDER={box:[246,306,-172,-136] as const,step:5.5,gaps:.1,size:[5,8.5] as [number,number],spread:.55,maxSlope:40} as const;
+ *  jittered lattice with `gaps` of the cells open, woodland's crown spread (R-wv3-d2: bushes and small trees from the building's roofline up to the obelisk's foot,
+ *  no lawn). Inside `box` ([x0, x1, z0, z1]), on ground no steeper than `maxSlope` degrees (the crag face below stays rock), and not on
+ *  the mapped scrub's gentle ground (gorse there; its trees stand only on the steep faces, SCRUB_TREE_MIN_SLOPE_DEG). ASSUMED. */
+export const CALTON_SHOULDER={box:[246,306,-172,-136] as const,step:5,gaps:.1,size:[5,8.5] as [number,number],maxSlope:40} as const;
 /** The trees that stand: mapped nodes and wood/scrub fill, each clear of every footprint and off the railway bed. */
 export function placeTrees(ground:Pick<Terrain,'heightAt'>,footprints:Footprints,LANDUSE:Landuse=WAVERLEY_LANDUSE,step:{wood:number;scrub:number}=FILL_STEP,woodland:Woodland={}):Tree[]{
  const out:Tree[]=[],{x0,z0,x1,z1}=LANDUSE.extent;
@@ -290,7 +291,7 @@ export function placeTrees(ground:Pick<Terrain,'heightAt'>,footprints:Footprints
   {const n=out.length;fill([[[[bx0,bz0],[bx1,bz0],[bx1,bz1],[bx0,bz1]]]],C.step,C.gaps,(x,z)=>{if(outlookDistance(x,z,monuments)>C.monument&&outlookDistance(x,z,points)>C.peak)take(x,z,'wood');});full(n);}
   // W13 C4: the shoulder over the crag (CALTON_SHOULDER)
   const S=CALTON_SHOULDER,[sx0,sx1,sz0,sz1]=S.box,n=out.length;
-  fill([[[[sx0,sz0],[sx1,sz0],[sx1,sz1],[sx0,sz1]]]],S.step,S.gaps,(x,z)=>{if(slopeOf(ground,x,z)<=S.maxSlope)take(x,z,'wood',S.size,S.spread);});full(n);}
+  fill([[[[sx0,sz0],[sx1,sz0],[sx1,sz1],[sx0,sz1]]]],S.step,S.gaps,(x,z)=>{const a=slopeOf(ground,x,z);if(a<=S.maxSlope&&(a>=SCRUB_TREE_MIN_SLOPE_DEG||!LANDUSE.areas.scrub.some(rs=>pip(x,z,rs[0])&&!rs.slice(1).some(h=>pip(x,z,h)))))take(x,z,'wood',S.size);});full(n);}
  if(LANDUSE===WAVERLEY_LANDUSE){const bank=LANDUSE.areas.grass.filter(rs=>pip(...GARDEN_BANK.at,rs[0])),near=GARDEN_BANK.pathClear;
   const segs:[Pt,Pt][]=[];for(const rs of bank){let ax=Infinity,bx=-Infinity,az=Infinity,bz=-Infinity;for(const [x,z]of rs[0]){ax=Math.min(ax,x);bx=Math.max(bx,x);az=Math.min(az,z);bz=Math.max(bz,z);}
    for(const p of LANDUSE.paths)for(let i=0;i+1<p.line.length;i++){const a=p.line[i],b=p.line[i+1];if(Math.max(a[0],b[0])>=ax-near&&Math.min(a[0],b[0])<=bx+near&&Math.max(a[1],b[1])>=az-near&&Math.min(a[1],b[1])<=bz+near)segs.push([a,b]);}}
@@ -321,13 +322,16 @@ export function placeTrees(ground:Pick<Terrain,'heightAt'>,footprints:Footprints
 }
 
 /** W13 C4: the Calton crag's clumps (waverley-city-monuments.ts CragClump) as scrub trees in their own tone, the leaf-clump crown
- *  filling the dome they replace: its middle half the clump's height over its foot, its half-depth half that height, its radius the clump's. */
+ *  in the dome's place: its radius and half-depth CRAG_CROWN.size times the clump's radius, its foot the clump's. */
 /** Own capture (p1): in the leaf-clump program (its inner clumps shaded, its rims cut) the dome's tones and radius read as small near-black
- *  blots; the crowns are `size` times the clump's radius and their tone `lift` times its own. ASSUMED. */
-export const CRAG_CROWN={size:1.2,lift:1.45} as const;
+ *  blots; the crowns are `size` times the clump's radius and their tone `lift` times its own. Pass 2 (own capture: flat dark ellipses, the
+ *  crown's half-depth half the clump's height against a radius 1.2 times it): the crown as deep as it is wide, standing on the clump's foot.
+ *  ASSUMED. */
+export const CRAG_CROWN={size:1.2,lift:1.8} as const;
 export function cragCrowns(clumps:readonly {x:number;y:number;z:number;r:number;height:number;tone:readonly [number,number,number]}[]):Tree[]{
  const L=CRAG_CROWN.lift;
- return clumps.map(c=>({x:c.x,z:c.z,y:c.y-c.height*.25,height:c.height*1.25,crown:c.r*CRAG_CROWN.size,kind:'scrub',tone:[c.tone[0]*L,c.tone[1]*L,c.tone[2]*L] as const}));
+ // height h with crownDepth('scrub') 0.4: half-depth 0.4 h = R, middle at y + 0.6 h = the foot + R
+ return clumps.map(c=>{const R=c.r*CRAG_CROWN.size,h=R/crownDepth('scrub');return {x:c.x,z:c.z,y:c.y+R-.6*h,height:h,crown:R,kind:'scrub',tone:[c.tone[0]*L,c.tone[1]*L,c.tone[2]*L] as const};});
 }
 /** The lawns painted with mown stripes: the lawns and kept parks (grass, garden, pitch) whose box is over 400 m2. */
 export function mownLawns(LANDUSE:Landuse=WAVERLEY_LANDUSE):Ring[][]{

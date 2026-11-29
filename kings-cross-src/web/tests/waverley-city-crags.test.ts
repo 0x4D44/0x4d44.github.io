@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {buildWaverleyScene} from '../src/waverley-scene.ts';
 import {buildWaverleyCityLandmarks} from '../src/waverley-city.ts';
-import {seatDrape,foldUp,placeTrees,Footprints,LANDUSE} from '../src/waverley-city-ground.ts';
+import {seatDrape,foldUp,placeTrees,Footprints,LANDUSE,CALTON_CREST} from '../src/waverley-city-ground.ts';
 import {unpackWaverleyScene} from '../../core/waverley-data.ts';
 import sceneFile from '../src/data/waverley-scene.json' with {type:'json'};
 
@@ -57,11 +57,13 @@ test('a viewing place keeps its outlook, and only a viewing place: the knoll by 
  }finally{scene.dispose();}
 });
 
+// W13 re-pin (deliberate, still exact): the Calton crest and shoulder trees are foliage to the ground (CALTON_CREST.depth, `full`) with no
+// trunk drawn (both city scorers, 30f13284: "bare stalk trunks" at d2's left edge); a full crown cannot float, so they leave the count
 test('the hanging wood stands on trunks: every wood and park tree has one, so no crown floats over the slope',()=>{
  const scene=buildWaverleyScene({lighting:false});
  try{
   const trees=placeTrees(scene.terrain,new Footprints([...data.buildings,...data.roofs].map(b=>b.outer)));
-  const hanging=trees.filter(t=>t.hanging).length,standing=trees.filter(t=>t.kind!=='scrub').length;assert.ok(hanging>900,`${hanging} hanging-wood trees`);
+  const hanging=trees.filter(t=>t.hanging).length,standing=trees.filter(t=>t.kind!=='scrub'&&!t.full).length;assert.ok(CALTON_CREST.depth>=.5,'a full crown reaches its foot');assert.ok(hanging>900,`${hanging} hanging-wood trees`);
   let trunks:THREE.InstancedMesh|undefined;scene.group.traverse(o=>{if(o.name==='waverley-tree-trunks')trunks=o as THREE.InstancedMesh;});
   assert.equal(trunks?.count,standing,'one trunk for each tree that is not gorse, the hanging wood included');
  }finally{scene.dispose();}

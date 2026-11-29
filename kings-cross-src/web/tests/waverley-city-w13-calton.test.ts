@@ -55,9 +55,11 @@ test('W13 C4: from the d2 eye the shoulder over the crag is clothed: most of the
 });
 
 test('W13 C4: the Calton Road block is cleaned sandstone with a round turret capped in slate at its corner',()=>{
- const cleaned=CITY_BANDS.tones.find(t=>t.name==='cleaned')!.rgb;assert.deepEqual([...CALTON_ROAD_BLOCK.band],[...cleaned]);
- const walls=scene.group.getObjectByName('waverley-building-walls') as THREE.Mesh,P=walls.geometry.getAttribute('position'),T0=CALTON_ROAD_BLOCK;
- let ring=0,top=-Infinity;for(let i=0;i<P.count;i++){const r=Math.hypot(P.getX(i)-T0.at[0],P.getZ(i)-T0.at[1]);if(Math.abs(r-T0.r)<1e-3){ring++;top=Math.max(top,P.getY(i));}}
+ const walls=scene.group.getObjectByName('waverley-building-walls') as THREE.Mesh,P=walls.geometry.getAttribute('position'),C=walls.geometry.getAttribute('color'),T0=CALTON_ROAD_BLOCK;
+ // lit: its stone at least twice the cleaned band on the city stone (0.68, 0.61, 0.49 before), warm
+ const cleaned=CITY_BANDS.tones.find(t=>t.name==='cleaned')!.rgb,was=.5*cleaned[0];assert.ok(T0.stone[0]>=2*was&&T0.stone[0]>T0.stone[1]&&T0.stone[1]>T0.stone[2]);
+ let ring=0,top=-Infinity,lit=0;for(let i=0;i<P.count;i++){const r=Math.hypot(P.getX(i)-T0.at[0],P.getZ(i)-T0.at[1]);if(Math.abs(r-T0.r)<1e-3){ring++;top=Math.max(top,P.getY(i));if(C.getX(i)>1.5)lit++;}}
+ assert.equal(lit,ring,'the turret in the block\'s lit stone');
  assert.ok(ring>=T0.sides*4,`${ring} turret wall vertices`);
  const tops=scene.group.getObjectByName('waverley-building-tops') as THREE.Mesh,Q=tops.geometry.getAttribute('position');let apex=false;
  for(let i=0;i<Q.count;i++)if(Math.hypot(Q.getX(i)-T0.at[0],Q.getZ(i)-T0.at[1])<1e-3&&Math.abs(Q.getY(i)-(top+T0.cap))<1e-3)apex=true;
