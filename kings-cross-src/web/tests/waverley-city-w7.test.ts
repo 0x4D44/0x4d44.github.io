@@ -1,0 +1,85 @@
+// Wave 7 city (C2, C3, the castle view's near wall): party walls left out, the leaves' light against the sun, the castle bank's larger
+// trees and broader shrub band, lawns striped once (not crossed by the lawn they sit in), and the Scott Monument's gallery walks and soot.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import {buildWaverleyScene} from '../src/waverley-scene.ts';
+import {LANDUSE,Footprints,placeTrees,GARDEN_BANK,mownLawns} from '../src/waverley-city-ground.ts';
+import * as Ground from '../src/waverley-city-ground.ts';
+import * as City from '../src/waverley-city.ts';
+import * as Trees from '../src/waverley-city-trees.ts';
+import {unpackWaverleyScene} from '../../core/waverley-data.ts';
+import sceneFile from '../src/data/waverley-scene.json' with {type:'json'};
+
+const scene=buildWaverleyScene({lighting:false}),data=unpackWaverleyScene(sceneFile);
+test.after(()=>scene.dispose());
+const G=Ground as Record<string,unknown>,C=City as Record<string,unknown>,T=Trees as Record<string,unknown>;
+const pip=(x:number,z:number,p:readonly (readonly number[])[])=>{let y=false;for(let i=0,j=p.length-1;i<p.length;j=i++)if((p[i][1]>z)!==(p[j][1]>z)&&x<(p[j][0]-p[i][0])*(z-p[i][1])/(p[j][1]-p[i][1])+p[i][0])y=!y;return y;};
+const trees=placeTrees(scene.terrain,new Footprints([...data.buildings,...data.roofs].map(b=>b.outer)));
+const bankRing=LANDUSE.areas.grass.find(rs=>pip(...GARDEN_BANK.at,rs[0]))![0];
+
+test('W7: a party wall no higher than its neighbour\'s eave is left out (the castle view\'s near-black wall, way/311099155 on way/311099112)',()=>{
+ const flat={heightAt:()=>10.7,rangeUnder:()=>({min:10.7,max:10.7,mean:10.7})};
+ const pair=City.buildWaverleyCity({buildings:data.buildings.filter(b=>b.id==='way/311099112'||b.id==='way/311099155')},flat);
+ // the shared edge (-602.1, 21.4) to (-597.9, 35); way/311099155 (LiDAR 17 m) stands under way/311099112 (LiDAR 23 m)
+ const onEdge=(x:number,z:number)=>Math.abs((x+602.1)*13.6-(z-21.4)*4.2)/Math.hypot(13.6,4.2)<.05&&z>21.3&&z<35.1;
+ const walls=pair.group.getObjectByName('waverley-building-walls') as THREE.Mesh,p=walls.geometry.getAttribute('position'),ix=walls.geometry.index!;
+ const shared:number[]=[];
+ for(let t=0;t<ix.count;t+=3){const v=[0,1,2].map(k=>ix.getX(t+k));if(v.every(k=>onEdge(p.getX(k),p.getZ(k))))shared.push(Math.max(...v.map(k=>p.getY(k))));}
+ // only the taller block's own wall is left on the edge (seen from the east over the lower roof); the lower block's, which faced the eye, is gone
+ assert.equal(shared.length,2,`${shared.length} wall triangles on the shared edge`);
+ assert.ok(shared.every(y=>y>10.7+20),'the one left is the 23 m block\'s');
+ pair.dispose();
+ // alone, each block keeps every wall
+ const alone=City.buildWaverleyCity({buildings:data.buildings.filter(b=>b.id==='way/311099155')},flat);
+ const w=alone.group.getObjectByName('waverley-building-walls') as THREE.Mesh,q=w.geometry.getAttribute('position'),jx=w.geometry.index!;
+ let own=0;for(let t=0;t<jx.count;t+=3)if([0,1,2].every(k=>onEdge(q.getX(jx.getX(t+k)),q.getZ(jx.getX(t+k)))))own++;
+ assert.equal(own,2,'the block alone has its west wall');alone.dispose();
+});
+
+test('W7 C3: the crowns take light through the leaves on the side turned from the sun (LEAF_GLOW), scaled by the sun',()=>{
+ const L=T.LEAF_GLOW as {share:number;tint:readonly number[]}|undefined;assert.ok(L,'LEAF_GLOW');
+ assert.ok(L.share>=.3&&L.share<=.8,'a share of the sun, not a lamp');assert.ok(L.tint[1]>L.tint[0]&&L.tint[2]<.7,'yellow-green, the blue lost');
+ for(const name of ['waverley-tree-crowns','waverley-wood-crowns']){
+  const m=(scene.parts.buildings.getObjectByName(name) as THREE.Mesh).material as THREE.Material;
+  const {vertexShader,fragmentShader}=THREE.ShaderLib.lambert!,sh={vertexShader,fragmentShader,uniforms:{}};m.onBeforeCompile(sh as never,undefined as never);
+  assert.match(sh.fragmentShader,/directionalLights\[ 0 \]\.color \* BRDF_Lambert/,name);
+  assert.ok(sh.fragmentShader.indexOf('leafBack')>sh.fragmentShader.indexOf('#include <lights_fragment_end>'),'after the lights');
+ }
+});
+
+test('W7 C3: the castle bank\'s trees are larger and of mixed height (R-wv3-a), the shrub band broad enough to meet',()=>{
+ const steep=(x:number,z:number)=>Ground.slopeOf(scene.terrain,x,z)>=GARDEN_BANK.minSlope;
+ const bank=trees.filter(t=>t.kind==='wood'&&pip(t.x,t.z,bankRing)&&t.z>=100&&steep(t.x,t.z)&&!LANDUSE.areas.wood.some(w=>pip(t.x,t.z,w[0])));
+ assert.ok(bank.length>=80,`${bank.length} bank trees`);
+ const h=bank.map(t=>t.height).sort((a,b)=>a-b),q=(f:number)=>h[Math.floor(f*(h.length-1))];
+ assert.ok(q(.9)>=17,`the tall tenth ${q(.9).toFixed(1)} m`);assert.ok(q(.9)-q(.1)>=7,`heights ${q(.1).toFixed(1)} to ${q(.9).toFixed(1)} m: mixed`);
+ const wide=bank.filter(t=>t.crown>=7).length;assert.ok(wide>=.25*bank.length,`${wide} of ${bank.length} crowns 7 m or more in radius`);
+ const B=G.SHRUB_BAND as {size:readonly [number,number]};
+ const shrubs=trees.filter(t=>t.kind==='scrub'&&pip(t.x,t.z,bankRing)&&t.height>=B.size[0]-1e-6&&t.height<=B.size[1]+1e-6);
+ const meet=shrubs.filter(s=>shrubs.some(o=>o!==s&&Math.hypot(o.x-s.x,o.z-s.z)<s.crown+o.crown)).length;
+ assert.ok(meet>=.7*shrubs.length,`${meet} of ${shrubs.length} shrubs meet a neighbour`);
+});
+
+test('W7 C3: a lawn mapped inside a mown lawn is striped once, by itself (East Princes Street Gardens\' crossed stripes)',()=>{
+ const inner=G.innerLawns as ((l:ReturnType<typeof mownLawns>)=>number[][])|undefined;assert.ok(inner,'innerLawns');
+ const lawns=mownLawns(),kids=inner(lawns),ctr=lawns.map(([o])=>[o.reduce((s,p)=>s+p[0],0)/o.length,o.reduce((s,p)=>s+p[1],0)/o.length]);
+ // the big East Gardens lawn holds the smaller lawns at (-200, 0)
+ const big=lawns.findIndex(([o])=>pip(-200,0,o)&&lawns.some(([p],j)=>p!==o&&pip(ctr[j][0],ctr[j][1],o)));assert.ok(big>=0);
+ assert.ok(kids[big].length>=5,`${kids[big].length} lawns inside it`);
+ for(const [i,ks]of kids.entries())for(const k of ks){assert.ok(pip(ctr[k][0],ctr[k][1],lawns[i][0]));
+  // direct only: no lawn listed is inside another listed one (else the even-odd clip would stripe it again)
+  assert.ok(!ks.some(m=>m!==k&&pip(ctr[k][0],ctr[k][1],lawns[m][0])),`lawn ${k} nested twice under ${i}`);}
+});
+
+test('W7 C2: each Scott stage ends in a gallery walk standing out from it, and the soot covers most of the stone',()=>{
+ const W=C.SCOTT_GALLERY_WALK as {out:number;floor:number;parapet:number}|undefined;assert.ok(W,'SCOTT_GALLERY_WALK');
+ const scott=scene.parts.buildings.getObjectByName('waverley-scott-monument') as THREE.Mesh,p=scott.geometry.getAttribute('position');
+ const pts:THREE.Vector3[]=[];for(let i=0;i<p.count;i++)pts.push(new THREE.Vector3(p.getX(i),p.getY(i),p.getZ(i)));
+ const base=Math.min(...pts.map(v=>v.y)),c=pts.reduce((s,v)=>s.add(v),new THREE.Vector3()).multiplyScalar(1/pts.length);
+ // the plan reach (from the spire's axis) in a thin band: above each tier floor the walk reaches past the stage under it
+ const reach=(y0:number,y1:number)=>Math.max(...pts.filter(v=>v.y-base>=y0&&v.y-base<=y1&&Math.hypot(v.x-c.x,v.z-c.z)<9).map(v=>Math.hypot(v.x-c.x,v.z-c.z)));
+ let walks=0;for(const t of City.SCOTT_TIERS.slice(0,-1)){const at=reach(t.top+.05,t.top+W.parapet-.05),under=reach(t.top-3,t.top-1.5);if(at>under+.4)walks++;}
+ assert.ok(walks>=City.SCOTT_TIERS.length-1,`${walks} stages with a walk standing out`);
+ const S=City.SCOTT_SOOT as {mid?:number;contrast:number};assert.ok((S.mid??.5)>=.58,`ramp middle ${S.mid}`);
+});

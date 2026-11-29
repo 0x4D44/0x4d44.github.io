@@ -214,6 +214,40 @@ function frontageRuns(batch:Batch,from:number,id:string,ring:readonly Pt[],band:
    const u=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/L2)),d=Math.hypot(x-a[0]-u*dx,z-a[1]-u*dz);if(d<bd){bd=d;best=i;}}
   if(best<0||bd>.5)continue;const tone=tones[best];for(const k of v){if(done.has(k))continue;done.add(k);for(let q=0;q<3;q++)batch.colors[k*3+q]*=tone[q]/band[q];}}
 }
+/** W7 (scorer, the castle view's near-black glassy wall, x 0-280, y 0-800, by night a flat tan panel x 0-90): the frozen eye of
+ *  wv-castle-from-princes-st stands 0.6 m inside way/311099112's outline, so what it saw was way/311099155's party wall on their shared edge,
+ *  facing it in shade with its window grid. A party wall is never seen from outside: a wall triangle whose corners all lie within `on` m of
+ *  another drawn block's outline and rise no more than `over` m above that block's eave is left out. Where the neighbour is lower, the wall
+ *  stands above its roof and is kept. Elevated parts (min_height) shelter nothing. Waverley only (Perth's style keeps its walls). ASSUMED
+ *  tolerances. */
+export const PARTY_WALL={on:.05,over:.05} as const;
+export class PartyWalls {
+ private cells=new Map<string,number[]>();
+ private blocks:readonly {id:string;ring:readonly Pt[];eave:number}[];
+ constructor(blocks:readonly {id:string;ring:readonly Pt[];eave:number}[]){
+  this.blocks=blocks;
+  blocks.forEach((b,i)=>{if(b.eave===-Infinity)return;const xs=b.ring.map(p=>p[0]),zs=b.ring.map(p=>p[1]);
+   for(let cx=Math.floor(Math.min(...xs)/16);cx<=Math.floor(Math.max(...xs)/16);cx++)for(let cz=Math.floor(Math.min(...zs)/16);cz<=Math.floor(Math.max(...zs)/16);cz++){const k=`${cx},${cz}`;let a=this.cells.get(k);if(!a)this.cells.set(k,a=[]);a.push(i);}});
+ }
+ /** The highest eave of another block (not `id`) whose outline passes within PARTY_WALL.on of every plan point given, or -Infinity. */
+ shelter(id:string,pts:readonly Pt[]):number{
+  let best=-Infinity;const [x,z]=pts[0];
+  for(const i of this.cells.get(`${Math.floor(x/16)},${Math.floor(z/16)}`)??[]){const b=this.blocks[i];if(b.id===id||b.eave<=best)continue;
+   const on=(p:Pt)=>b.ring.some((a,j)=>{const c=b.ring[(j+1)%b.ring.length],dx=c[0]-a[0],dz=c[1]-a[1],t=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dz)/(dx*dx+dz*dz||1)));return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dz)<=PARTY_WALL.on;});
+   if(pts.every(on))best=b.eave;}
+  return best;
+ }
+ /** Drop block `id`'s sheltered wall triangles from `batch.indices`, from index `from` on. Returns how many. */
+ cull(batch:Batch,from:number,id:string):number{
+  const P=batch.positions,keep:number[]=[];let n=0;
+  for(let t=from;t<batch.indices.length;t+=3){const v=[batch.indices[t],batch.indices[t+1],batch.indices[t+2]];
+   const top=Math.max(...v.map(k=>P[k*3+1]));
+   if(this.shelter(id,v.map(k=>[P[k*3],P[k*3+2]] as Pt))>=top-PARTY_WALL.over){n++;continue;}
+   keep.push(...v);}
+  batch.indices.length=from;batch.indices.push(...keep);
+  return n;
+ }
+}
 /** ASSUMED: the Old Town (the blocks whose centre lies south of OLD_TOWN_Z, the ridge from the Castle to the Canongate) has crow-stepped
  *  gables on a CROW_SHARE of its pitched tenement roofs, and roofVariety's pitches and stacks (R-wv3-c2, -c3); the New Town's Georgian terraces have none. */
 export const OLD_TOWN_Z=120,CROW_SHARE=.5;
@@ -240,6 +274,9 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
  const foot=ground.heightAt?(p:Pt)=>ground.heightAt!(p[0],p[1]):undefined;
  const ashlar=material('stone').clone() as THREE.MeshLambertMaterial;ashlar.color.setHex(style?.ashlar??WAVERLEY_CITY_ASHLAR);ashlar.vertexColors=true;if(!style)castleAir(ashlar,'fabric');
  const omitted=new Set(options.omitBuildingIds??[]),buildingIds:string[]=[],heightBasis={OSM:0,LiDAR:0,ASSUMED:0};
+ // W7 (PARTY_WALL): each drawn block's outline and eave, so a wall on a neighbour's outline that rises no higher than its eave is left out
+ const party=style?undefined:new PartyWalls(city.buildings.filter(b=>!omitted.has(b.id)).map(b=>{const base=ground.rangeUnder(b.outer,4).min,old=centre([...b.outer])[1]>OLD_TOWN_Z;
+  return {id:b.id,ring:b.outer,eave:b.minHeight>0?-Infinity:roofPlan({...b,height:cityHeight(b).height},base,old?roofVariety(b.id):undefined).eave};}));
  for(const b of city.buildings){
   if(omitted.has(b.id))continue;
   buildingIds.push(b.id);
@@ -258,8 +295,9 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
   // One foundation plane, ASSUMED 0.15m rendering sink. Elevated OSM parts keep their real
   // min_height void; terrain never pulls individual wall corners into shards.
   const planes=plan.shape==='planes',outer=planes?withCreases(b.outer,plan.creases):b.outer,holes=planes?b.holes.map(h=>withCreases(h,plan.creases)):b.holes;
-  const wallFrom=buildings.positions.length;
-  walls(plain?plainWalls:buildings,outer,holes,()=>b.minHeight?base+b.minHeight:base-.15,planes?plan.at:()=>plan.eave,color);
+  const wallFrom=buildings.positions.length,wallBatch=plain?plainWalls:buildings,partyFrom=wallBatch.indices.length;
+  walls(wallBatch,outer,holes,()=>b.minHeight?base+b.minHeight:base-.15,planes?plan.at:()=>plan.eave,color);
+  if(party)party.cull(wallBatch,partyFrom,b.id);
   if(!style&&!plain&&cityToned(b)&&area>=FRONTAGE_RUNS.area)frontageRuns(buildings,wallFrom/3,b.id,b.outer,band); // the mapped outline: a crease never starts a run
   if(!style&&!plain){
    const phase=cityBlockHash(b.id)*0.61803398875, seed=phase-Math.floor(phase);
@@ -338,7 +376,14 @@ export const SCOTT_STONE=0x8c92a9,MONUMENT_STONE=0xccd9ff;
 /** W6 C2 (scorer, wave 5: the stone still one smooth brown from the frozen view): the shade's ramp narrowed (contrast .6 to .38) so the
  *  noise splits into near-black soot and weathered stone rather than settling at its middle, the soot darker (.44 to .38) and the
  *  weathered stone a little paler and greyer, the mean about as before (SCOTT_STONE, pinned, is not changed). ASSUMED tones. */
-export const SCOTT_SOOT={cell:.9,streak:6,patch:7,contrast:.38,dark:[.38,.355,.34],warm:[1.55,1.42,1.2]} as const,SCOTT_SOOT_KEY='scott-soot';
+/** W7 C2 (scorer, wave 6: the stone mid-brown where R-wv3-b's is sooty near-black): the ramp's middle moved from the noise's middle (0.5)
+ *  up to `mid`, so about two thirds of the stone falls to soot and a third to weathered stone (the tones are not changed). ASSUMED. */
+export const SCOTT_SOOT={cell:.9,streak:6,patch:7,contrast:.38,mid:.62,dark:[.38,.355,.34],warm:[1.55,1.42,1.2]} as const,SCOTT_SOOT_KEY='scott-soot';
+/** W7 C2 (scorer, wave 6: the spire tapers as a smooth cone; R-wv3-b shows each stage ending in a gallery that stands out from the spire
+ *  on corbels): at the top of the canopy stage and of each SCOTT_TIERS stage but the last, a gallery floor round the stage's plan rectangle,
+ *  `out` m out from its faces and `floor` m thick, over a corbel course `corbelOut` m out and `corbel` m deep, and a parapet `parapet` m
+ *  high and `wall` m thick round the floor's edge (open at its middle, so it reads as a walk, not a block). ASSUMED sizes, by eye off R-wv3-b. */
+export const SCOTT_GALLERY_WALK={out:.7,floor:.3,corbel:.55,corbelOut:.3,parapet:.75,wall:.18} as const;
 export function scottSoot<M extends THREE.Material>(m:M):M{
  const before=m.onBeforeCompile,key=m.customProgramCacheKey(),S=SCOTT_SOOT,f=(v:number)=>v.toFixed(3);
  m.onBeforeCompile=(sh,r)=>{before.call(m,sh,r);
@@ -351,7 +396,7 @@ float scottNoise( vec3 x ) { vec3 i = floor( x ), f = fract( x ); f = f * f * ( 
   mix( mix( scottHash( i + vec3( 0, 0, 1 ) ), scottHash( i + vec3( 1, 0, 1 ) ), f.x ), mix( scottHash( i + vec3( 0, 1, 1 ) ), scottHash( i + vec3( 1, 1, 1 ) ), f.x ), f.y ), f.z ); }
 // (no "patch": a reserved word in GLSL ES 3.00, the program fails to compile and the monument vanishes)
 vec3 scottSoot( vec3 p ) { float streak = scottNoise( vec3( p.x / ${f(S.cell)}, p.y / ${f(S.cell*S.streak)}, p.z / ${f(S.cell)} ) ), broad = scottNoise( p / ${f(S.patch)} + 3.1 );
- float t = smoothstep( ${f(.5-S.contrast/2)}, ${f(.5+S.contrast/2)}, clamp( 0.55 * streak + 0.45 * broad, 0.0, 1.0 ) );
+ float t = smoothstep( ${f(S.mid-S.contrast/2)}, ${f(S.mid+S.contrast/2)}, clamp( 0.55 * streak + 0.45 * broad, 0.0, 1.0 ) );
  return mix( vec3( ${S.dark.map(f).join(', ')} ), vec3( ${S.warm.map(f).join(', ')} ), t ); }`)
    .replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb *= scottSoot( vScottW );');};
  m.customProgramCacheKey=()=>`${key}+${SCOTT_SOOT_KEY}`;
@@ -437,7 +482,14 @@ export function buildWaverleyCityLandmarks(ground:Pick<Terrain,'rangeUnder'|'hei
     scott.poly([P(hw,bo,yt),P(-hw,bo,yt),P(0,bo,yt+rise)],undefined,{facing:[-n[0],0,-n[1]]});
     for(const k of [-1,1])scott.poly([P(k*hw,fo,yt),P(0,fo,yt+rise),P(0,bo,yt+rise),P(k*hw,bo,yt)],undefined,{facing:[ax[0]*k*rise,hw,ax[1]*k*rise]});
     const a=P(0,(fo+bo)/2,0),e=G.finial/2;stonePyramid(scott,[[a[0]-e,a[2]-e],[a[0]+e,a[2]-e],[a[0]+e,a[2]+e],[a[0]-e,a[2]+e]],yt+rise-.1,yt+rise+G.finial*3);}};
-  for(const t of SCOTT_TIERS){const ring=at(t.scale);stoneShell(scott,ring,sb+y,sb+t.top);gallery(ring,sb+y,sb+t.top);gablets(ring,sb+t.top);pinnacles(below,y,ring);below=ring;y=t.top;}
+  // the gallery walk round a stage's top (SCOTT_GALLERY_WALK)
+  const walk=(ring:readonly Pt[],yt:number)=>{const G=SCOTT_GALLERY_WALK,R=rectangleOf(ring),v:Pt=[-R.u[1],R.u[0]];
+   const rect=(o:number):Pt[]=>[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>[R.c[0]+R.u[0]*a*(R.L+o)+v[0]*b*(R.W+o),R.c[1]+R.u[1]*a*(R.L+o)+v[1]*b*(R.W+o)] as Pt);
+   stoneShell(scott,rect(G.corbelOut),yt-G.floor-G.corbel,yt-G.floor);stoneShell(scott,rect(G.out),yt-G.floor,yt);
+   const o=rect(G.out),i=rect(G.out-G.wall);
+   for(let k=0;k<4;k++){const a=o[k],b=o[(k+1)%4],c=i[(k+1)%4],d=i[k];stoneShell(scott,[a,b,c,d],yt,yt+G.parapet);}};
+  walk(r,sb+wallTop);
+  for(const [k,t]of SCOTT_TIERS.entries()){const ring=at(t.scale);stoneShell(scott,ring,sb+y,sb+t.top);gallery(ring,sb+y,sb+t.top);gablets(ring,sb+t.top);pinnacles(below,y,ring);if(k<SCOTT_TIERS.length-1)walk(ring,sb+t.top);below=ring;y=t.top;}
   pinnacles(below,y);
   stonePyramid(scott,at(SCOTT_TIERS.at(-1)!.scale),sb+y,sb+p.height);
   // crockets up the top pyramid's four arrises (SCOTT_GABLET.spireCrockets), on its plan rectangle's corners

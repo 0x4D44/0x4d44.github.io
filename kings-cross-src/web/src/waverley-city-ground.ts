@@ -183,12 +183,18 @@ export const CLOSE_CROWN={reach:26} as const;
  *  woodland trees. Waverley only. */
 /** Round 1 score: the canopy hid the lawn and paths at the bank's foot (R-wv3-a keeps a strip of lawn and the paths in front of the
  *  trees): the fill keeps GARDEN_BANK.pathClear m off every mapped path, so the paths along and up the bank stay open with their verges. */
-export const GARDEN_BANK={at:[-520,150] as Pt,step:7,minSlope:16,pathClear:4.5} as const;
+/** W7 C3 (scorer, three waves: the bank canopy from Princes Street a field of small same-sized blobs; R-wv3-a: large crowns of mixed
+ *  height, limes and sycamores 15-20 m and more): the bank's trees `size` m tall (woodland's 10-16 before), crowns `spread` of the height
+ *  across (0.42), on a wider `step` (7 m), so fewer, larger and less even crowns. ASSUMED. */
+export const GARDEN_BANK={at:[-520,150] as Pt,step:8.5,minSlope:16,pathClear:4.5,size:[9,21] as [number,number],spread:.5} as const;
 /** W6 C3 (R-wv3-a: a band of rhododendron and laurel, 2-2.8 m high, lines the paths at the foot of the castle bank, under the trees):
  *  along every near-level path (grade under `level`) through the bank's lawn ring, on its uphill side (ground at least `rise` m above the path's), a bush each `step` m,
  *  `off` m from the path's line, `gaps` of them left out, `size` m high (within the scrub's species size), a crown `spread` of
  *  its height (CROWN_SPREAD.scrub). ASSUMED. */
-export const SHRUB_BAND={step:4.5,off:3.2,rise:.2,level:.05,gaps:.32,size:[2,2.8] as [number,number],spread:.5} as const;
+/** W7 C3 (scorer, wave 6: "no shrub band" from the castle view; the 2-2.8 m bushes, 1-1.4 m crowns every 4.5 m with a third left out,
+ *  vanished at 100-200 m): rhododendron and laurel grow broad, 2.4-3.4 m high and wider than high (`spread` 0.75), set closer (`step` 3.6 m)
+ *  with fewer gaps (0.15), so the crowns meet in one low band. ASSUMED. */
+export const SHRUB_BAND={step:3.6,off:3.2,rise:.2,level:.05,gaps:.15,size:[2.4,3.4] as [number,number],spread:.75} as const;
 export const crownDepth=(kind:'tree'|'wood'|'scrub')=>kind==='tree'?.42:.4;
 /** Ground slope in degrees from central differences over 2 m. */
 export const slopeOf=(ground:Pick<Terrain,'heightAt'>,x:number,z:number)=>{const dx=(ground.heightAt(x+2,z)-ground.heightAt(x-2,z))/4,dz=(ground.heightAt(x,z+2)-ground.heightAt(x,z-2))/4;return Math.atan(Math.hypot(dx,dz))*180/Math.PI;};
@@ -223,7 +229,7 @@ export function placeTrees(ground:Pick<Terrain,'heightAt'>,footprints:Footprints
  if(LANDUSE===WAVERLEY_LANDUSE){const bank=LANDUSE.areas.grass.filter(rs=>pip(...GARDEN_BANK.at,rs[0])),near=GARDEN_BANK.pathClear;
   const segs:[Pt,Pt][]=[];for(const rs of bank){let ax=Infinity,bx=-Infinity,az=Infinity,bz=-Infinity;for(const [x,z]of rs[0]){ax=Math.min(ax,x);bx=Math.max(bx,x);az=Math.min(az,z);bz=Math.max(bz,z);}
    for(const p of LANDUSE.paths)for(let i=0;i+1<p.line.length;i++){const a=p.line[i],b=p.line[i+1];if(Math.max(a[0],b[0])>=ax-near&&Math.min(a[0],b[0])<=bx+near&&Math.max(a[1],b[1])>=az-near&&Math.min(a[1],b[1])<=bz+near)segs.push([a,b]);}}
-  fill(bank,GARDEN_BANK.step,0,(x,z)=>{if(slopeOf(ground,x,z)>=GARDEN_BANK.minSlope&&ground.heightAt(x,z+2)>ground.heightAt(x,z-2)&&!segs.some(([a,b])=>segDist(x,z,a,b)<near))take(x,z,'wood');});
+  fill(bank,GARDEN_BANK.step,0,(x,z)=>{if(slopeOf(ground,x,z)>=GARDEN_BANK.minSlope&&ground.heightAt(x,z+2)>ground.heightAt(x,z-2)&&!segs.some(([a,b])=>segDist(x,z,a,b)<near))take(x,z,'wood',GARDEN_BANK.size,GARDEN_BANK.spread);});
   // W6 C3: the shrub band on the uphill side of the bank's paths (SHRUB_BAND)
   const B=SHRUB_BAND;for(const [a,b]of segs){const len=Math.hypot(b[0]-a[0],b[1]-a[1]);if(len<1||Math.abs(ground.heightAt(...b)-ground.heightAt(...a))>B.level*len)continue;const ux=(b[0]-a[0])/len,uz=(b[1]-a[1])/len;
    for(let d=B.step/2;d<len;d+=B.step){const px=a[0]+ux*d,pz=a[1]+uz*d,py=ground.heightAt(px,pz);
@@ -247,6 +253,16 @@ export function placeTrees(ground:Pick<Terrain,'heightAt'>,footprints:Footprints
 export function mownLawns(LANDUSE:Landuse=WAVERLEY_LANDUSE):Ring[][]{
  return (['garden','grass','pitch'] as const).flatMap(k=>LANDUSE.areas[k]).filter(([o])=>{let ax=Infinity,az=Infinity,bx=-Infinity,bz=-Infinity;for(const [x,z]of o){ax=Math.min(ax,x);az=Math.min(az,z);bx=Math.max(bx,x);bz=Math.max(bz,z);}return (bx-ax)*(bz-az)>=400;});
 }
+/** W7 C3 (scorer: the overview's lawns, x 120-390, y 290-400, a checkerboard, not mown stripes): East Princes Street Gardens is mapped as
+ *  one big lawn holding a dozen smaller lawns, each striped across its own long axis, so the two sets of stripes crossed. For each mown
+ *  lawn, the lawns directly inside it (the vertex centroid of their outline inside its outline, and in no other lawn inside it): its
+ *  stripes, patches and shadows leave them to their own. */
+export function innerLawns(lawns:readonly Ring[][]):number[][]{
+ const ctr=lawns.map(([o])=>[o.reduce((s,p)=>s+p[0],0)/o.length,o.reduce((s,p)=>s+p[1],0)/o.length] as Pt);
+ const inside=lawns.map(([o],i)=>lawns.flatMap((_,j)=>j!==i&&pip(ctr[j][0],ctr[j][1],o)&&Math.abs(ringArea(lawns[j][0]))<Math.abs(ringArea(o))?[j]:[]));
+ return inside.map(ks=>ks.filter(k=>!ks.some(m=>m!==k&&inside[m].includes(k))));
+}
+const ringArea=(r:readonly Pt[])=>{let a=0;for(let i=0;i<r.length;i++){const p=r[i],q=r[(i+1)%r.length];a+=p[0]*q[1]-q[0]*p[1];}return a/2;};
 /** A street's paint by its class, as the builder's ROAD_WIDTH (or an OSM width tag) gives it: >= 8.5 m primary to tertiary, 5-5.5 m
  *  pedestrian, the rest residential, unclassified and service. ASSUMED shades. */
 export const roadColour=(width:number)=>width>=8.5?GROUND_COLOURS.road:width>=5&&width<6?GROUND_COLOURS.setts:GROUND_COLOURS.lane;
@@ -317,9 +333,10 @@ function paintGround(ground:Pick<Terrain,'normalAt'|'heightAt'>,slopeAt:(x:numbe
  // mown lawns: 3 m stripes a little lighter, alternate bands, turned per lawn (ASSUMED; R-wv3-a shows the gardens' lawns striped). Only
  // the lawns and kept parks (grass, garden, pitch): an open park's rough grass is not mown (R-wv3-d3: Calton Hill; the builder's note).
  // Waverley (W6 C3, LAWN): the tone graded in broad patches, bolder stripes light and dark, and the trees' shadows on the grass.
- const L=wvStreets?LAWN:undefined;
- for(const rs of mownLawns(LANDUSE)){const o=rs[0];let ax=Infinity,az=Infinity,bx=-Infinity,bz=-Infinity;for(const [x,z]of o){ax=Math.min(ax,x);az=Math.min(az,z);bx=Math.max(bx,x);bz=Math.max(bz,z);}
-  g.save();path(rs);g.clip('evenodd');const along=bx-ax>bz-az;
+ const L=wvStreets?LAWN:undefined,mown=mownLawns(LANDUSE),inner=wvStreets?innerLawns(mown):mown.map(()=>[]);
+ for(const [li,rs]of mown.entries()){const o=rs[0];let ax=Infinity,az=Infinity,bx=-Infinity,bz=-Infinity;for(const [x,z]of o){ax=Math.min(ax,x);az=Math.min(az,z);bx=Math.max(bx,x);bz=Math.max(bz,z);}
+  // W7 C3: a lawn's own stripes stop at the mown lawns mapped inside it (innerLawns), which carry theirs
+  g.save();path([...rs,...inner[li].map(k=>mown[k][0])]);g.clip('evenodd');const along=bx-ax>bz-az;
   if(L)for(let gx=ax;gx<bx;gx+=L.patch)for(let gz=az;gz<bz;gz+=L.patch){const k=hash(gx,gz,61),cx=(gx+hash(gx,gz,62)*L.patch-x0)*s,cz=(gz+hash(gx,gz,63)*L.patch-z0)*s,r=L.patch*(.6+.6*hash(gx,gz,64))*s;
    const gr=g.createRadialGradient(cx,cz,0,cx,cz,r);gr.addColorStop(0,k<.5?`rgba(20,40,5,${L.grade})`:`rgba(230,240,170,${L.grade*.8})`);gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(cx-r,cz-r,2*r,2*r);}
   const w=L?L.stripe:3;

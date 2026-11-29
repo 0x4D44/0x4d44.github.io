@@ -80,6 +80,12 @@ export const LEAF_BREAKUP={clump:.6,shade:[.66,1.18],under:.62,bump:.55,fogCap:.
  *  veiled at most `fogCap` by the clear air's linear fog (no CITY_HAZE grade; 0.55 did not bite on those crowns, 1.1 km out and 46%
  *  veiled: 0.3), the cap giving way as weather brings the fog's far plane under `fogRelax` m (mist, rain hide them as before). ASSUMED. */
 export const LEAF_BREAKUP_KEY='waverley-leaf-breakup';
+/** W7 C3 (scorer, three waves: the castle view's canopy, x 240-1280, y 400-640, a field of dark blobs where R-wv3-a has large sunlit lime
+ *  crowns): that view looks south, into the noon sun, so every crown shows its shaded side, and a Lambert crown there is only its ambient.
+ *  Leaves are thin: against the sun a crown glows yellow-green with the light coming through it. The crowns' program adds, on the side
+ *  turned from the sun (the shading normal's facing away from the first directional light), `share` of that light's diffuse, tinted
+ *  `tint` (transmitted light loses blue). It scales with the sun, so it is gone at night. ASSUMED share and tint. */
+export const LEAF_GLOW={share:.55,tint:[1.05,1.18,.55]} as const;
 /** The share t of the way from fogNear to fogFar at which smoothstep reaches c (bisection). */
 export function fogCapT(c:number):number{let a=0,b=1;for(let i=0;i<40;i++){const t=(a+b)/2;if(t*t*(3-2*t)<c)a=t;else b=t;}return (a+b)/2;}
 export function leafBreakup<M extends THREE.Material>(m:M):M{
@@ -109,7 +115,13 @@ float leafNoise( vec3 x ) { vec3 i = floor( x ), f = fract( x ); f = f * f * ( 3
    .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
  { float leafN = 0.6 * leafNoise( vLeafW / ${f(B.clump)} ) + 0.4 * leafNoise( vLeafW / ${f(B.clump*.42)} + 7.3 );
   normal = normalize( normal + ${f(B.bump)} * ( vec3( leafNoise( vLeafW / ${f(B.clump*.7)} + 1.7 ), leafNoise( vLeafW / ${f(B.clump*.7)} + 4.1 ), leafNoise( vLeafW / ${f(B.clump*.7)} + 9.3 ) ) - 0.5 ) );
-  diffuseColor.rgb *= mix( ${f(B.shade[0])}, ${f(B.shade[1])}, leafN ) * mix( ${f(B.under)}, 1.0, smoothstep( -0.9, 0.6, vLeafUp ) ); }`);};
+  diffuseColor.rgb *= mix( ${f(B.shade[0])}, ${f(B.shade[1])}, leafN ) * mix( ${f(B.under)}, 1.0, smoothstep( -0.9, 0.6, vLeafUp ) ); }`)
+   // W7 C3: the light through the leaves on the side turned from the sun (LEAF_GLOW)
+   .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
+#if NUM_DIR_LIGHTS > 0
+ { float leafBack = clamp( -dot( normal, directionalLights[ 0 ].direction ), 0.0, 1.0 );
+  reflectedLight.indirectDiffuse += leafBack * ${f(LEAF_GLOW.share)} * directionalLights[ 0 ].color * BRDF_Lambert( diffuseColor.rgb * vec3( ${LEAF_GLOW.tint.map(f).join(', ')} ) ); }
+#endif`);};
  m.customProgramCacheKey=()=>`${key}+${LEAF_BREAKUP_KEY}`;
  return m;
 }
