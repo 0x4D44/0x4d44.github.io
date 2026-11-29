@@ -794,10 +794,11 @@ function northAbutment(b:Batch,f:Frame,deck:Deck,ground:(x:number,z:number)=>num
  * tall) at `bay` m centres in storeys `storey` m apart from `sill` m over the wall's foot, each a dark pane `glass` m proud of the wall,
  * under a pale string course `string` m deep `course` m proud at each storey's sill, both kept `clear` m under the wall's top piece by
  * piece (the wall steps with the ground behind it); at the cut's back a stone face `back` m in front of it carrying the same windows.
- * ASSUMED: every size and tone (R-wv1-a, photo-scaled; the Scotsman's dark weathered sandstone and dark glass in shade).
+ * ASSUMED: every size and tone (R-wv1-a, photo-scaled; the Scotsman's weathered sandstone and dark glass in shade). Pass 2: the cut's face
+ * lighter (was 0x857761, which read dark brown against the sandstone blocks round it; it faces north, in shade).
  */
 export const NORTH_BRIDGE_SOUTH_FACADES={from:104,window:[1.2,2.1] as readonly number[],bay:2.6,storey:3.5,sill:1.6,glass:.2,string:.22,course:.12,clear:1.2,back:.12,
- glassColour:0x48505a,stringColour:0xb3a487,stoneColour:0x857761,
+ glassColour:0x48505a,stringColour:0xb3a487,stoneColour:0xa39276,
  /** p1 (the panes read as black holes): each pane in a pale dressed surround `frame` m wide all round, `course` m proud */
  frame:.14} as const;
 export function northBridgeSouthFacades(b:Batch,nbRing:readonly Pt[],ground:{heightAt(x:number,z:number):number}){
