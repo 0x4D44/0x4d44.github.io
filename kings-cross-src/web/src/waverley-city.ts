@@ -394,8 +394,10 @@ export const OLD_TOWN_SOOT={keep:.4} as const;
  *  Stewart Monument, 48-68 m off, OSM gabled with an attic storey (roof:levels 1, so a 2.5 m rise, under DORMER.minRise). These `ids`
  *  take sharp-ridge dormers under `minRise`, `spacing` and `clear` (DORMER's 3.2, 6 and 2.5 m are a tenement's; these roofs are 10-15 m
  *  long), each with a DORMER_PANE window, as R-wv3-c2's near houses carry two or three sash dormers a slope. Only these: a rule by kind or
- *  by radius would reach roofs no frozen view needs. ASSUMED dormer layout. */
-export const NEAR_DORMERS={ids:['way/320807239','way/320807243','way/82407381','way/320807242'],dormer:{minRise:2.4,spacing:3.2,clear:1.2}} as const;
+ *  by radius would reach roofs no frozen view needs. ASSUMED dormer layout.
+ *  Own capture p3: way/320807239, its ridge end-on to the eye, showed both slopes' three dormers each, their long low backs a jumble of
+ *  dark slabs at x 740-820, y 515-545, so it keeps its plain roof. */
+export const NEAR_DORMERS={ids:['way/320807243','way/82407381','way/320807242'],dormer:{minRise:2.4,spacing:3.2,clear:1.2}} as const;
 const nearDormers=(id:string):RoofVariety|undefined=>(NEAR_DORMERS.ids as readonly string[]).includes(id)?{pitchDeg:ROOF_ASSUMED.pitchDeg,maxRise:ROOF_ASSUMED.maxRise,chimneySpacing:CHIMNEY.spacing,stack:CHIMNEY,dormer:NEAR_DORMERS.dormer}:undefined;
 export function oldTownBand(id:string,band:readonly [number,number,number],old:boolean):readonly [number,number,number]{
  const cleaned=CITY_BANDS.tones.find(t=>t.name==='cleaned')!.rgb,greyBrown=CITY_BANDS.tones.find(t=>t.name==='grey-brown')!.rgb;

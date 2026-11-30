@@ -51,5 +51,5 @@ test('W17 C5: the near attic houses under the panorama eye carry windowed dormer
    let pane=0;for(let i=0;i<col.count;i++)if(lum(i)<.4*top)pane++;
    assert.ok(pane>=8,`${id}: ${pane/4} dark dormer panes`);
   }finally{part.dispose();}}
- assert.equal(Roofs.roofPlan({...block('way/320807239'),height:9},0,{pitchDeg:40,maxRise:4.5,chimneySpacing:18,stack:Roofs.CHIMNEY,dormer:City.NEAR_DORMERS.dormer}).dormers?.length,6,'three a slope on the 11 m house');
+ assert.equal(Roofs.roofPlan({...block('way/320807239'),height:9},0,{pitchDeg:40,maxRise:4.5,chimneySpacing:18,stack:Roofs.CHIMNEY,dormer:City.NEAR_DORMERS.dormer}).dormers?.length,6,'the rule: three a slope on an 11 m attic house');
 });
