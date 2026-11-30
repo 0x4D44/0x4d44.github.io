@@ -33,7 +33,7 @@ export const BURIAL_WALLS:readonly (readonly Pt[])[]=[
  *  `tall` m, under a pyramid cap `cap` m), the rest headstones (`stone`: width, depth, height ranges), turned up to `turn` rad off the
  *  grid; tones `tone` of the stone, the grass `grass` (linear multiplier over the grass map). */
 export const BURIAL={wall:{height:2.4,thick:.6,step:4},spacing:5.4,clear:1.6,monument:.3,pedestal:[1,1.6],tall:[2,3.6],cap:.9,
- stone:{width:[.7,1.1],depth:.25,height:[1,1.7]},turn:.35,tone:[.55,1.05],grass:[.95,1.05,.9]} as const;
+ stone:{width:[.7,1.1],depth:.25,height:[1,1.7]},turn:.35,tone:[.55,1.05],grass:[.95,1.05,.9],lift:.8} as const;
 
 const pip=(x:number,z:number,p:readonly Pt[]):boolean=>{let y=false;for(let i=0,j=p.length-1;i<p.length;j=i++)if((p[i][1]>z)!==(p[j][1]>z)&&x<(p[j][0]-p[i][0])*(z-p[i][1])/(p[j][1]-p[i][1])+p[i][0])y=!y;return y;};
 const segDist=(x:number,z:number,r:readonly Pt[]):number=>Math.min(...r.map((a,i)=>{const b=r[(i+1)%r.length],dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1)));return Math.hypot(x-a[0]-t*dx,z-a[1]-t*dz);}));
@@ -49,7 +49,8 @@ function box(batch:Batch,c:Pt,u:Pt,a:number,b:number,y0:number,y1:number,color:R
 
 /** The burial ground: walls and stones into `stone` (plain ashlar, coloured), the grass into its own batch. `blocks`: drawn outlines to keep clear of. */
 export function buildBurialGround(stone:Batch,heightAt:(x:number,z:number)=>number,blocks:readonly (readonly Pt[])[],color:Rgb):{grass:Batch;stones:number}{
- const grass=new Batch({colored:true}),cell=3,lift=.2;
+ // own capture (pass 2 p4): at 0.2 m the grass lay under the ground cover (0.25 m over the terrain), showing in strips; over a 3 m cell the cover stands up to 0.75 m over the plane (MEASURED), so 0.8
+ const grass=new Batch({colored:true}),cell=3,lift=BURIAL.lift;
  // the grass: the plots' cells of `cell` m whose centre is on a plot, each draped on the ground
  for(const plot of BURIAL_PLOTS){const xs=plot.map(p=>p[0]),zs=plot.map(p=>p[1]);
   for(let x=Math.floor(Math.min(...xs)/cell)*cell;x<Math.max(...xs);x+=cell)for(let z=Math.floor(Math.min(...zs)/cell)*cell;z<Math.max(...zs);z+=cell){
@@ -76,4 +77,4 @@ export function buildBurialGround(stone:Batch,heightAt:(x:number,z:number)=>numb
  return {grass,stones};
 }
 /** The grass material: the city's grass map, vertex-coloured. */
-export function burialGrassMaterial():THREE.MeshLambertMaterial{const m=(cityMaterial('grass') as THREE.MeshLambertMaterial).clone();m.vertexColors=true;return m;}
+export function burialGrassMaterial():THREE.MeshLambertMaterial{const m=(cityMaterial('grass') as THREE.MeshLambertMaterial).clone();m.vertexColors=true;m.polygonOffset=true;m.polygonOffsetFactor=m.polygonOffsetUnits=-2;return m;}

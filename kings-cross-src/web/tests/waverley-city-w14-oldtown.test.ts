@@ -97,3 +97,15 @@ test('W14 pass 2: the Old Calton Burial Ground has grass, walls and stones; its 
   assert.ok(BURIAL.wall.height>=2);
  }finally{scene.dispose();}
 });
+
+test('W14 pass 2 fix: the burial grass stands over the ground cover\'s drape (0.25 m) across every cell',async()=>{
+ const {buildWaverleyScene}=await import('../src/waverley-scene.ts');const {BURIAL_PLOTS,BURIAL}=await import('../src/waverley-city-burial.ts');
+ const s=buildWaverleyScene({lighting:false});
+ try{const H=(x:number,z:number)=>s.terrain.heightAt(x,z),cell=3,pip=(x:number,z:number,p:readonly (readonly number[])[])=>{let y=false;for(let i=0,j=p.length-1;i<p.length;j=i++)if((p[i][1]>z)!==(p[j][1]>z)&&x<(p[j][0]-p[i][0])*(z-p[i][1])/(p[j][1]-p[i][1])+p[i][0])y=!y;return y;};
+  let worst=-Infinity;for(const plot of BURIAL_PLOTS){const xs=plot.map(p=>p[0]),zs=plot.map(p=>p[1]);
+   for(let x=Math.floor(Math.min(...xs)/cell)*cell;x<Math.max(...xs);x+=cell)for(let z=Math.floor(Math.min(...zs)/cell)*cell;z<Math.max(...zs);z+=cell){if(!pip(x+cell/2,z+cell/2,plot))continue;
+    for(let a=0;a<=1;a+=.25)for(let b=0;b<=1;b+=.25){const h00=H(x,z),h10=H(x+cell,z),h11=H(x+cell,z+cell),h01=H(x,z+cell),y=(a>=b?h00+(h10-h00)*a+(h11-h10)*b:h00+(h11-h01)*a+(h01-h00)*b)+BURIAL.lift;
+     worst=Math.max(worst,H(x+cell*a,z+cell*b)+.25-y);}}}
+  assert.ok(worst<0,`the cover stands ${worst.toFixed(2)} m over the grass somewhere`);
+ }finally{s.dispose();}
+});
