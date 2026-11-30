@@ -290,7 +290,7 @@ export const modernBlock=(b:{id:string;tags:Record<string,string|undefined>}):bo
 /** Whether a block takes a CITY_BANDS tone: windowed fabric only (not plain: elevated, small or a PLAIN_KINDS kind), not an OSM
  *  building:part, not in the Castle's box. */
 export function cityToned(b:{id:string;outer:readonly Pt[];minHeight:number;tags:Record<string,string|undefined>}):boolean{
- return !b.tags['building:part']&&!plainBlock(b,waverleyHeight(b as Parameters<typeof cityHeight>[0]))&&!inCastle(centre([...b.outer]));
+ return !b.tags['building:part']&&!plainBlock(b,'heightBasis' in b?waverleyHeight(b as Parameters<typeof cityHeight>[0]):undefined)&&!inCastle(centre([...b.outer]));
 }
 /** A block's CITY_BANDS tone: [1, 1, 1] where the tones do not apply (`toned` false). */
 export function cityBandTone(id:string,toned=true):readonly [number,number,number]{if(!toned)return [1,1,1];const r=((mixedHash(id)>>>7)%1000)/1000;let acc=0;for(const t of CITY_BANDS.tones){acc+=t.share;if(r<acc)return t.rgb;}return CITY_BANDS.tones.at(-1)!.rgb;}
@@ -417,8 +417,8 @@ export function sliverBlock(b:{outer:readonly Pt[];minHeight:number;tags:Record<
  return areaOfRing(b.outer)<PLAIN_AREA&&h.basis!=='ASSUMED'&&h.height>=SLIVER.minHeight&&b.minHeight===0&&!b.tags['building:part']&&!b.tags['roof:shape']&&(SLIVER.kinds as readonly string[]).includes(b.tags.building??'');
 }
 /** Whether a block wears plain ashlar (no windows): elevated, small (unless a sliver, SLIVER) or a PLAIN_KINDS kind. */
-export function plainBlock(b:{outer:readonly Pt[];minHeight:number;tags:Record<string,string|undefined>},h:{height:number;basis:string}):boolean{
- return b.minHeight>0||(areaOfRing(b.outer)<PLAIN_AREA&&!sliverBlock(b,h))||PLAIN_KINDS.has(b.tags.building??b.tags['building:part']??'');
+export function plainBlock(b:{outer:readonly Pt[];minHeight:number;tags:Record<string,string|undefined>},h?:{height:number;basis:string}):boolean{
+ return b.minHeight>0||(areaOfRing(b.outer)<PLAIN_AREA&&!(h&&sliverBlock(b,h)))||PLAIN_KINDS.has(b.tags.building??b.tags['building:part']??'');
 }
 /** W14 C5 (both city scorers, 7f37b527: grey flat roofs, panorama x 380-650, y 380-420; R-wv3-c3: a flat-roofed block's walls stand up
  *  past the roof as a parapet): a flat roof on Waverley's fabric (not the Castle's, a tomb's or a ruin's) is hidden behind a stone parapet
@@ -551,7 +551,7 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
   }
   const roofFrom=buildingTops.colors.length;
   if(ruin&&!tomb){const k0=plainWalls.colors.length;fillSurface(plainWalls,b.outer,b.holes,()=>plan.eave);for(let i=k0;i<plainWalls.colors.length;i+=3)plainWalls.colors.splice(i,3,...color);} // W12: a ruin's top is its stone, not slates
-  if(tomb)tombEntablature(plainWalls,b.outer,plan.eave,color); // W14 C5 (CALTON_TOMBS)
+  else if(tomb)tombEntablature(plainWalls,b.outer,plan.eave,color); // W14 C5 (CALTON_TOMBS): its cornice is its top
   else if(planes)roofSurface(buildingTops,b.outer,b.holes,plan);
   else{fillSurface(buildingTops,b.outer,b.holes,()=>plan.eave);if(plan.shape!=='flat')roofPeak(buildingTops,b.outer,plan);}
   if(oldTown&&!castle&&!ruin&&plan.shape==='flat'&&!b.minHeight&&area>=PARAPET.minArea)parapet(plainWalls,b.outer,plan.eave,color,party,b.id); // W14 C5 (PARAPET)
