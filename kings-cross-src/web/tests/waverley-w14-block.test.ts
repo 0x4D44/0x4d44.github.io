@@ -62,7 +62,9 @@ test('W14 S5: a heavy cornice drip (corona 0.45 m or more out) over a shadow ban
 
 test('W14 S5: the hall windows dim by day (R-wv1-c), still under the dome rim and the laylights',()=>{
  for(const css of WAVERLEY_HALL_GLASS.window)assert.ok(lum(css)<=110,`${css} (lum ${lum(css).toFixed(0)}) is dim glass`);
- assert.ok(lum(WAVERLEY_HALL_GLASS.window[1])>lum(WAVERLEY_HALL_GLASS.sash)+20,'the panes still read lighter than their sash');
+ // Wave 15 pass 2 (re-pin, deliberate): the dim panes sit in the dim window's own bars (`windowSash`, wave 14 p2), not the guard's
+ // `sash`, and pass 2 cut them another 25%; same 20-point margin, now against the bars they are drawn in.
+ assert.ok(lum(WAVERLEY_HALL_GLASS.window[1])>lum(WAVERLEY_HALL_GLASS.windowSash)+20,'the panes still read lighter than their sash');
 });
 
 test('W14 S5: the dim windows sample only the middle of their cell, so the laylights and the eye beside it keep main\'s mipmaps',()=>{

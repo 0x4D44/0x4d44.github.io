@@ -29,7 +29,9 @@ test('W13 S5: every concourse unit wall carries a moulded cornice with a dark co
   // painted on the carving map now, so each pier carries one carved quad on the map's pier cell (its die, rosette and necking) in place
   // of the recess-coloured panel and necking quads. The assertion is unchanged: each carved pier counts 8, the corners the old panel and
   // necking quads gave, so a pier without its carving still fails it.
-  for(let q=0;q<carved.count;q+=4){const u=carved.uvs[q*2]!;if(u>=K.pier[0]-1e-9&&u<=K.pier[1]+1e-9)panels+=8;}
+  // Wave 15 pass 2 (re-pin, deliberate): each die is now two quads on the pier cell, split where its head grades into the console's
+  // shadow; the one that starts at the cell's foot (v 0) is counted, so the per-pier count and the assertion are unchanged.
+  for(let q=0;q<carved.count;q+=4){const u=carved.uvs[q*2]!,v=carved.uvs[q*2+1]!;if(u>=K.pier[0]-1e-9&&u<=K.pier[1]+1e-9&&Math.abs(v)<1e-9)panels+=8;}
   for(let v=0;v<stone.count;v++){const y=stone.positions[v*3+1]!,ny=stone.normals[v*3+1]!,c=stone.colors.slice(v*3,v*3+3);
    if(same(c,soffit)&&ny<-.99&&Math.abs(y-(h-.16))<1e-6)soffits++;
    // A capital's underside: a downward face at the capital's foot.

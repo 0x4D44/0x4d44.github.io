@@ -44,5 +44,25 @@ test('W15 S5: darker feet, more tone between bays, the piers lighter than the su
 
 test('W15 S5: the hall windows a little dimmer by day, still lighter than the sash',()=>{
  for(const css of WAVERLEY_HALL_GLASS.window)assert.ok(lum(css)<=86,`${css} (lum ${lum(css).toFixed(0)})`);
- assert.ok(lum(WAVERLEY_HALL_GLASS.window[1])>lum(WAVERLEY_HALL_GLASS.sash)+20);
+ assert.ok(lum(WAVERLEY_HALL_GLASS.window[1])>lum(WAVERLEY_HALL_GLASS.windowSash)+20);
+});
+
+test('W15 p2 S5: the hall panes another quarter dimmer than pass 1 and warm (red over blue)',()=>{
+ for(const css of WAVERLEY_HALL_GLASS.window){const n=parseInt(css.slice(1),16);assert.ok(lum(css)<=.8*82,`${css}`);assert.ok((n>>16)>(n&255),`${css} warm`);}
+});
+
+test('W15 p2 S5: a projecting stone fascia graded into the cornice\'s shadow over a dark soffit; the pier heads shaded under the consoles; a 0.5-0.8 m plinth at 0.7x',()=>{
+ const soffit=rgb(U.carved.soffit),dressed=rgb(U.carved.stone);
+ assert.ok(U.plinthSteps[1][0]>=.5&&U.plinthSteps[1][0]<=.8&&Math.abs(U.plinthTone-.7)<.05,'the plinth');
+ assert.ok(U.cast<=.7&&U.cast>=.55,'cast shadow 30-45% darker');
+ for(const id of WAVERLEY_CONCOURSE_UNIT_IDS){
+  const area=data.buildings.find(b=>b.id===id)!,{stone,carved,pools}=concourseUnitBatches([area],()=>0);
+  let fascia=0,under=0,heads=0;
+  for(let q=0;q<stone.count;q+=4){const c0=stone.colors.slice(q*3,q*3+3),c2=stone.colors.slice((q+2)*3,(q+2)*3+3),ny=stone.normals[q*3+1]!,ys=[0,1,2,3].map(k=>stone.positions[(q+k)*3+1]!),lo=Math.min(...ys),hi=Math.max(...ys);
+   if(same(c0,dressed)&&Math.abs(c2[0]!-dressed[0]*U.cast)<1e-6&&Math.abs(lo-U.fascia[0])<1e-6&&Math.abs(hi-U.fascia[1])<1e-6)fascia++;
+   if(same(c0,soffit)&&ny<-.99&&Math.abs(lo-U.fascia[0])<1e-6)under++;}
+  for(let q=0;q<carved.count;q+=4){const b=carved.colors[q*3]!,t=carved.colors[(q+2)*3]!;if(Math.abs(t/b-U.cast)<1e-6)heads++;}
+  assert.ok(fascia>=1&&under>=1,`${id}: ${fascia} fascia faces, ${under} soffits`);
+  assert.ok(heads>pools.length,`${id}: ${heads} shaded pier heads for ${pools.length} bays`);
+ }
 });

@@ -24,7 +24,9 @@ test('W14 p2 S5: every pier carries a carved die and a console, every shopfront 
   const area=data.buildings.find(b=>b.id===id)!,{carved,pools}=concourseUnitBatches([area],()=>0);
   let piers=0,consoles=0,strings=0;
   for(let q=0;q<carved.count;q+=4){const uv=[0,1,2,3].map(k=>[carved.uvs[(q+k)*2]!,carved.uvs[(q+k)*2+1]!]);
-   if(uv.every(([u,v])=>inCell(u!,v!,K.pier)))piers++;else if(uv.every(([u,v])=>inCell(u!,v!,K.console)))consoles++;else if(uv.every(([u,v])=>inCell(u!,v!,K.string)))strings++;
+   // Wave 15 pass 2 (re-pin, deliberate): a die is two quads on the pier cell (its head graded into the console's shadow); the one at
+   // the cell's foot (v 0) is counted as the die, the other must still lie on the cell.
+   if(uv.every(([u,v])=>inCell(u!,v!,K.pier))){if(uv.some(([,v])=>Math.abs(v!)<1e-9))piers++;}else if(uv.every(([u,v])=>inCell(u!,v!,K.console)))consoles++;else if(uv.every(([u,v])=>inCell(u!,v!,K.string)))strings++;
    else assert.fail(`${id}: carved quad ${q/4} off its cells`);}
   assert.ok(piers>pools.length&&consoles===piers,`${id}: ${piers} dies, ${consoles} consoles for ${pools.length} bays`);
   assert.ok(strings>=pools.length,`${id}: ${strings} string courses`);

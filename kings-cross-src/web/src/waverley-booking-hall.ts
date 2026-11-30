@@ -519,7 +519,7 @@ export function bookingHallBatches(base:number,roof:number):BookingHallBatches{
 // Null in Node, where the material keeps its colour.
 /** The atlas's glass shades, as CSS colours (ASSUMED from R-wv1-c, against a white daylight emissive in waverley-station.ts). */
 export const WAVERLEY_HALL_GLASS={
- domeRim:'#b9cad3',domeEye:'#f1f6f7',laylight:['#f6ec88','#cdbd70'],scroll:'#1f1912',window:['#4d555b','#495259'],sash:'#4a3929',
+ domeRim:'#b9cad3',domeEye:'#f1f6f7',laylight:['#f6ec88','#cdbd70'],scroll:'#1f1912',window:['#403f3c','#3c3b38'],sash:'#4a3929',
  /** Wave 14 pass 2: the dim window's sash and glazing bars darker and heavier (block p1 cmp score, "blocks S5" 3); the guard keeps `sash`. */
  windowSash:'#20160e',
  /** The window cell's guard columns (wave 14): main's window, ['#a9b4b9','#8794a0'] glass and 6 px bars, kept at the cell's two edges
@@ -529,7 +529,8 @@ export const WAVERLEY_HALL_GLASS={
   *  frames": `window` darkened from ['#a9b4b9','#8794a0'], which the white daylight emission took to near white, and the glazing
   *  bars 10 px, were 6.) Wave 15 (station baseline 55ec11cb s2, S5 2: "by day the lower windows are bright blue-grey panes; in wv1-c
   *  they read dim behind dark frames"): `window` dimmed from ['#565e63','#4e575e'] and the dim window's bars 18 px (were 14). The night
-  *  glow takes the pane's colour, so it dims by the same ~9%. ASSUMED. */
+  *  glow takes the pane's colour, so it dims by the same ~9%. Pass 2 (w15 block p1 cmp score, S5 4: "still blue-grey; cut about another
+  *  25% and warm it"): ['#403f3c','#3c3b38'], was ['#4d555b','#495259']. ASSUMED. */
  eye:['#ffffff','#f7fafb'],drum:'#ffffff',
  /** Wave 6 (station baseline f3cf4cb2: the lace read as heavy black filigree over white, and the eye's dark rings made it darker than
   *  the dome, where R-wv1-c has light glass with fine pale tracery and the lantern brightest): the ironwork painted a pale warm grey,
