@@ -256,9 +256,9 @@ export const WAVERLEY_CONCOURSE_UNIT={height:3.5,bay:3.2,plinth:.3,
    *  variation and weathering"): the carving map's highlight, the weathering's soot, and each bay's stone varied by up to `vary` either
    *  way (vertex colour), its foot `foot` darker. ASSUMED. */
   /** Wave 15 (station baseline 55ec11cb, S5 3: "the stone clean and even; b3 shows darker lower courses and contrast between masses"):
-   *  `vary` 0.11 (was 0.06), `foot` 0.68 (was 0.82), and the surrounds' jambs `jamb` x the piers' tone, so each pier reads as a lit
-   *  mass against the stone between. ASSUMED. */
-  light:0xe2cfa4,soot:0x5c5040,vary:.11,foot:.68,jamb:.9}} as const;
+   *  `vary` 0.11 (was 0.06), `foot` 0.75 (was 0.82), and the piers' faces `pier` x the stone's tone, so each pier reads as a lit
+   *  mass against the surrounds between (p1's jambs at 0.9 and feet at 0.68 dimmed the lit masses: the p11-east box's spread fell). ASSUMED. */
+  light:0xe2cfa4,soot:0x5c5040,vary:.11,foot:.75,pier:1.12}} as const;
 /** Wave 14 pass 2: the carving map's cells (u0, u1, v0, v1): a pier's panelled die, a console, the string course over the lintels. */
 export const CONCOURSE_CARVING_CELLS={pier:[.008,.242,0,1],console:[.258,.742,.5,1],string:[.86,.89,.5,1]} as const;
 export interface ConcourseUnitBatches {stone:Batch;trim:Batch;
@@ -346,7 +346,7 @@ export function concourseUnitBatches(areas:readonly Pick<WaverleyArea,'outer'|'t
     stone.box(at(s,(U.pilasterDepth+cd)/2-.02,yc-ch/2),[U.pilaster+cw,ch,U.pilasterDepth+cd+.04],{rotY,color:sideShade,skip:[back,front,'+y','+x','-x']});
     for(const e of [-1,1])side(s+e*(U.pilaster+cw)/2,-.02,U.pilasterDepth+cd,yc-ch,yc,e,sideShade);
     // Pass 2: the shaft's face and the console's on the carving map, in place of the boxes' own fronts.
-    carve(s-U.pilaster/2,s+U.pilaster/2,U.plinth,yc-ch,U.pilasterDepth,K.pier,tone(k),U.carved.foot);
+    carve(s-U.pilaster/2,s+U.pilaster/2,U.plinth,yc-ch,U.pilasterDepth,K.pier,tone(k)*U.carved.pier,U.carved.foot);
     carve(s-(U.pilaster+cw)/2,s+(U.pilaster+cw)/2,yc-ch,yc,U.pilasterDepth+cd,K.console,tone(k));}
    for(let k=0;k<n;k++){
     const s0=k*w+U.pilaster/2+.08,s1=(k+1)*w-U.pilaster/2-.08,m=(s0+s1)/2;if(s1-s0<.8){bare.push([k*w,(k+1)*w,-.1,h]);continue;}
@@ -359,7 +359,7 @@ export function concourseUnitBatches(areas:readonly Pick<WaverleyArea,'outer'|'t
     // ones a frozen view sees; the near jamb's side is left out where the pilaster hides it).
     const [jw,so]=U.surround,b0=Math.max(k*w+U.pilaster/2,U.pilaster)-.02,b1=Math.min((k+1)*w-U.pilaster/2,len-U.pilaster)+.02,g0=b0+jw,g1=b1-jw,gt=U.glassTop;
     // Pass 2: the jambs graded, weathered towards their feet; over the opening a moulded string course on the carving map, pier to pier.
-    const lit=shadeBy(dressed,tone(k+1)*U.carved.jamb),low=shadeBy(lit,U.carved.foot);
+    const lit=shadeBy(dressed,tone(k+1)),low=shadeBy(lit,U.carved.foot);
     rect(stone,b0,g0,U.plinthSteps[1][0],gt,so,low,lit);rect(stone,g1,b1,U.plinthSteps[1][0],gt,so,low,lit);carve(b0,b1,gt,U.fascia[0],so,K.string,tone(k+1));
     // Wave 15: the jambs' reveals from the recessed glass (U.glassBack behind the wall's face) out to the surround's face.
     const gb=-U.glassBack;side(g0,gb,so,U.riser,gt,1,sideShade);side(g1,gb,so,U.riser,gt,-1,sideShade);

@@ -38,8 +38,8 @@ test('W15 S5: every pane sits at least 0.25 m behind its surround\'s face, and n
  }
 });
 
-test('W15 S5: darker feet, more tone between bays, the jambs under the piers\' tone',()=>{
- assert.ok(U.carved.foot<=.7,`foot ${U.carved.foot}`);assert.ok(U.carved.vary>=.1,`vary ${U.carved.vary}`);assert.ok(U.carved.jamb<1,'jambs darker than piers');
+test('W15 S5: darker feet, more tone between bays, the piers lighter than the surrounds',()=>{
+ assert.ok(U.carved.foot<=.75,`foot ${U.carved.foot}`);assert.ok(U.carved.vary>=.1,`vary ${U.carved.vary}`);assert.ok(U.carved.pier>1,'piers lighter than the surrounds');
 });
 
 test('W15 S5: the hall windows a little dimmer by day, still lighter than the sash',()=>{
