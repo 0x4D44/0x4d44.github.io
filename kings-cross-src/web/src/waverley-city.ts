@@ -786,7 +786,9 @@ export const SCOTT_UPPER={up:1.9,tip:.75} as const;
  *  last stages (from the second tier's top to the third's, SCOTT_UPPER's fade) a face turned up (the walks, ledges and pinnacle
  *  tops, sunlit) takes `top` and one turned east `east`: the lit faces the roof view sees fall to the body's tone. Falls to 1 with the
  *  night level, as SCOTT_SOOT.lift (the floodlit monument unchanged). ASSUMED, measured on wv-scott-monument and wv-roof-from-north-bridge. */
-export const SCOTT_FACING={west:8,south:.2,top:.45,east:.45,bounce:[1,.9,.75]} as const;
+/** Pass 3 (the p2 capture at `west` 8: the west faces 150-190, lighter than the sunlit south faces' ~95, the light read from the
+ *  wrong side; R-wv3-b's stone is dark grey-brown on every face): `west` 8 to 5.5, `south` 0.2 to 0.45, the two faces nearer. */
+export const SCOTT_FACING={west:5.5,south:.45,top:.45,east:.45,bounce:[1,.9,.75]} as const;
 export function scottSoot<M extends THREE.Material>(m:M,upper?:{from:number;to:number;fade?:number;tip?:number}):M{
  const before=m.onBeforeCompile,key=m.customProgramCacheKey(),S=SCOTT_SOOT,f=(v:number)=>v.toFixed(3);
  m.onBeforeCompile=(sh,r)=>{before.call(m,sh,r);
