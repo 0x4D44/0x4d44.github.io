@@ -849,8 +849,9 @@ ${stageFlood('towerHeight')}
 // strength there (under the corbel band's) in the shaft's buff (not the stage's orange), from nothing 3.6 m down (ASSUMED fall-off). Night program only, as the rest of this block.
 // balmoral-shaft-spill-begin
 // Wave 12: at 0.85 (was 0.4) and in the stage flood's warmer hue, so the top of the shaft meets the lit stage without a cut (ASSUMED)
+// Wave 15 pass 3 (the p1 LAND score: the shaft's top grey-beige under the gold stage): in the body flood's orange (was 0.20,0.14,0.08)
 totalEmissiveRadiance += uStationLampLevel*towerFloodFacing*towerFloodStone*0.85*exp(-max(0.0,40.6-towerHeight)/2.0)
-  *(1.0-smoothstep(40.6,41.0,towerHeight))*smoothstep(37.0,38.0,towerHeight)*vec3(0.20,0.14,0.08);
+  *(1.0-smoothstep(40.6,41.0,towerHeight))*smoothstep(37.0,38.0,towerHeight)*vec3(0.21,0.125,0.06);
 // Wave 10 (frontage baseline 9ae434f3 night, the same box: the shaft still dark brown under the bright stage): a broad, weaker spill over
 // the whole shaft above the body's cornice, rising toward the corbel table on a 6 m fall-off, under the wave-9 term (ASSUMED weights)
 // Wave 12 (the same box, 90b121cd: MEASURED (81,63,47) on the shaft against (161,130,89) on the stage): twice the weight (0.44, was 0.22),
