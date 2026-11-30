@@ -858,8 +858,10 @@ totalEmissiveRadiance += uStationLampLevel*towerFloodFacing*towerFloodStone*0.85
 // on a 14 m fall-off (was 6 m) from the body's cornice (was from 27 m), so the shaft's foot meets the body's floodlit stone (ASSUMED)
 // pass 2: 0.62 in the stage flood's warm hue throughout (pass 1's 0.8 MEASURED (136,116,93), paler and greyer than the crown), 0.75 of
 // it off the built string courses and 1.25 on them (towerBand), so the courses keep their luma step over the wash (round 27)
+// pass 3 (the p1 LAND score: the lit shaft read cool grey-beige between the orange body and the gold crown, x 620-700 y 200-380): the
+// spill in the body flood's orange, not the stage's buff (ASSUMED hue, toward the body's (113,69,43))
 totalEmissiveRadiance += uStationLampLevel*towerFloodFacing*towerFloodStone*0.62*(0.75+0.5*towerBand)*exp(-max(0.0,40.6-towerHeight)/14.0)
-  *(1.0-smoothstep(40.6,41.0,towerHeight))*smoothstep(25.5,27.0,towerHeight)*vec3(0.20,0.14,0.085);
+  *(1.0-smoothstep(40.6,41.0,towerHeight))*smoothstep(25.5,27.0,towerHeight)*vec3(0.21,0.115,0.05);
 // balmoral-shaft-spill-end
 // balmoral-tower-grade-end`, diffuse:towerDiffuse, fog:towerFog('1.0')});
     patch('waverley-balmoral-facade',[0,0,0],'1.0',false,lit=>`

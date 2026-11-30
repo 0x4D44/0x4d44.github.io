@@ -63,7 +63,7 @@ export function buildWaverleyFrontage(ground:Pick<Terrain,'heightAt'|'rangeUnder
  const tr=ringOf(data.balmoral.ring),body=ringOf(extra.balmoralBody.ring),northCorner=[...tr].sort((a,b)=>a[1]-b[1])[0],P=ground.heightAt(...northCorner);
  const input={towerRing:tr,bodyRing:body,P,foot:uncut.rangeUnder(body,4).min-.15};
  const batches={facade,tower,paint,spire,dial};
- const frame=balmoralTower(batches,input,data.balmoral.clockDiameter/2);
+ const towerFrom=paint.count,frame=balmoralTower(batches,input,data.balmoral.clockDiameter/2),towerTo=paint.count;
  const hotelFrom=paint.count,hotel=balmoralBody(batches,input,frame),hotelTo=paint.count;
  const dials:ClockDial[]=[];
  const {centre,along,back,half}=towerFrame(tr);
@@ -134,6 +134,10 @@ ${balmoralStreetTint('step(vPaintStone.x,-0.5)')}
  facadeMat.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>'+balmoralWeathering());};
  facadeMat.customProgramCacheKey=()=>'waverley-balmoral-weathering';
  const towerMat=own(new THREE.MeshLambertMaterial({map:towerMap,color:towerMap?0xffffff:BALMORAL_COLOURS.stone}));
+ // wave 15 pass 2 (the p1 LAND score: the tower's shaft and clock stage lighter and greyer than the body's tinted street fronts): the
+ // street fronts' day tint on the tower's walls too (balmoralStreetTint; by day only, so its night stone is unchanged)
+ towerMat.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>'+balmoralStreetTint());};
+ towerMat.customProgramCacheKey=()=>'waverley-balmoral-tower-street';
  const dialMat=own((material('concrete') as THREE.MeshLambertMaterial).clone());dialMat.color.setHex(0xeee8d1);
  // wave 9 (F2 dial): drawn over the wall it stands 0.06 m proud of (depth precision at the Mound's range), and a pale floor in shade, the dial's own colour times BALMORAL_DIAL_SKY (waverley-frontage-balmoral.ts)
  dialMat.emissive.copy(dialMat.color).multiplyScalar(BALMORAL_DIAL_SKY);
@@ -148,7 +152,11 @@ ${balmoralStreetTint('step(vPaintStone.x,-0.5)')}
  structure?.setAttribute('bridgeSun',new THREE.BufferAttribute(bridgeSunAttribute(paint),1));
  structure?.setAttribute('rearColumn',new THREE.BufferAttribute(rearColumnAttribute(paint),1));
  // wave 15: paintStone, the bridges' coursing and the hotel's warm stone (its colours redder than blue: not slate, lead or glass) at -1
- {const a=paintStoneAttribute(paint);for(let i=hotelFrom;i<hotelTo;i++)if(paint.colors[3*i]!>1.2*paint.colors[3*i+2]!+.005)a[2*i]=-1;
+ // pass 2 (the p1 LAND score: the tower lighter and greyer than the tinted body from the east end; R-wv2-a): the tower's stone in the
+ // paint too, its turret shafts and stage work up to the turrets' tops (P+turret), not the crown over them nor the lead caps
+ {const a=paintStoneAttribute(paint),warm=(i:number)=>paint.colors[3*i]!>1.2*paint.colors[3*i+2]!+.005;
+  for(let i=hotelFrom;i<hotelTo;i++)if(warm(i))a[2*i]=-1;
+  for(let i=towerFrom;i<towerTo;i++)if(warm(i)&&paint.positions[3*i+1]!<=P+BALMORAL_LEVELS.tower.turret+.01)a[2*i]=-1;
   structure?.setAttribute('paintStone',new THREE.BufferAttribute(a,2));}
  add(facade,facadeMat,'waverley-balmoral-facade');add(tower,towerMat,'waverley-balmoral-tower');
  // the steps' canopy and balustrade glass: clear, a little green, never writing depth so what is behind shows (ASSUMED tone)

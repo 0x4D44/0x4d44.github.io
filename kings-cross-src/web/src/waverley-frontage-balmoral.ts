@@ -958,14 +958,17 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
   const off=(x:number,z:number)=>(x-m[0])*along[0]+(z-m[1])*along[2];
   const plain=(side:number)=>features.some(f=>f.kind==='gable'&&Math.hypot(f.x-m[0],f.z-m[1])<w+2.8+1&&side*off(f.x,f.z)>1)
    ||bayAt.some(q=>Math.hypot(q.x-m[0],q.z-m[1])>1&&Math.hypot(q.x-m[0],q.z-m[1])<12&&side*off(q.x,q.z)>1);
-  const old=fit(([[wg,L.cornice-.5],[wg,L.cornice+3.2],[wg-.7,L.cornice+3.5],[wg-.7,L.cornice+5.6],[Math.min(2.2,wg-.9),L.cornice+6.0],[1.4,L.gable+.6],[.7,L.gable+1.3],[0,L.gable+1.6]] as [number,number][]),Math.min(roofCap(m[0],m[1]),domeCap(m[0],m[1]))-.4);
-  // wave 15: under the east end's sight line to the west dome's bell as well (EAST_END_EYE), the attic windows scaled with the gable
-  const gcap=Math.min(roofCap(m[0],m[1]),domeCap(m[0],m[1])),kw=domeCap(m[0],m[1])<roofCap(m[0],m[1])?Math.min(1,(gcap-.4-top)/(L.gable+1.6-L.cornice)):1;
-  const stepped=fit(dgb.half,gcap-.4),toP=(h:[number,number][])=>h.map(([x,y])=>[x,P+y] as [number,number]);
+  // wave 15: under the east end's sight line to the west dome's bell as well (EAST_END_EYE). Pass 2 (the p1 LAND score: scaled down
+  // whole, the gable's shoulders dropped and bared a 5x23 px sliver of the slate behind at x 847-852 y 405-428): its outline is clipped
+  // flat at the cap instead, so the shoulders, tiers and attic windows keep their heights and only the top tier is cut
+  const domed=domeCap(m[0],m[1])<roofCap(m[0],m[1]),gcap=Math.min(roofCap(m[0],m[1]),domeCap(m[0],m[1]));
+  const fitG=(g:[number,number][],cap:number)=>domed?g.map(([x,y])=>[x,Math.min(y,cap-P)] as [number,number]):fit(g,cap);
+  const old=fitG(([[wg,L.cornice-.5],[wg,L.cornice+3.2],[wg-.7,L.cornice+3.5],[wg-.7,L.cornice+5.6],[Math.min(2.2,wg-.9),L.cornice+6.0],[1.4,L.gable+.6],[.7,L.gable+1.3],[0,L.gable+1.6]] as [number,number][]),gcap-.4);
+  const stepped=fitG(dgb.half,gcap-.4),toP=(h:[number,number][])=>h.map(([x,y])=>[x,P+y] as [number,number]);
   const sides=[-1,1].filter(sd=>!plain(sd)),right=toP(plain(1)?old:stepped),left=toP(plain(-1)?old:stepped),bg=right;
   const apex=bg[bg.length-1]![1];
   slab(b.paint,[...right,...left.slice(0,-1).reverse().map(([x,y])=>[-x,y] as [number,number])],pt(0,d,0),along,n,d+1.2,stone);
-  atticWindow(b,pt(0,0,0),along,n,d+.06,top+2.6*kw,.8,1.1*kw);atticWindow(b,pt(0,0,0),along,n,d+.06,top+5.3*kw,.45,.5*kw);
+  atticWindow(b,pt(0,0,0),along,n,d+.06,top+2.6,.8,1.1);atticWindow(b,pt(0,0,0),along,n,d+.06,top+5.3,.45,.5);
   {const fm=pt(0,d-.3,0);gableFinials(b,stepped,dgb.ledges,[fm[0],fm[2]],along,n,P,0,sides);}bayGables.push({x:m[0],z:m[1],apex,stepped:o0!==0,canted:false,outline:bg});
   // wave 13 (F1, both frontage baselines 30f13284: east-end x 380-930 y 230-440, R-wv2-a2: turret caps at the bay heads and a tall stack
   // on every bay): a bartizan on each front corner, where the Mound's sight line to the tower leaves room for its cap; and a stack 3.6 m
