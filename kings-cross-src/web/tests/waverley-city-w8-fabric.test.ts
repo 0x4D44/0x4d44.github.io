@@ -80,7 +80,9 @@ test('W8 C2: each Scott tier stage is open: a level line through a lancet crosse
  // soot, the soot in the streaks; never darker than W7's (.38/.355/.34)
  // wave 9 re-pin (deliberate): the p3 scorer measured 2.8 at 1.22 of the Balmoral's facade (R-wv3-b about 0.6); 1.15 lands 0.6
  assert.ok((S.lift??1)>1&&(S.lift??1)<1.5,'the stone lifted, short of the Balmoral');assert.ok(S.dark[0]>=.38-1e-9,'the soot no darker than W7\'s');
- assert.match(program((scene.parts.buildings.getObjectByName('waverley-scott-monument') as THREE.Mesh).material as THREE.Material).fragmentShader,/return mix\( [0-9.]+, 1\.0, clamp\( uScottNight, 0\.0, 1\.0 \) \) \* mix\( vec3/);
+ // W16 re-pin (deliberate): the day lift may carry SCOTT_UPPER's height ramp (both scorers: the upper stages near-black); still gated
+ // on the night level as a whole
+ assert.match(program((scene.parts.buildings.getObjectByName('waverley-scott-monument') as THREE.Mesh).material as THREE.Material).fragmentShader,/return mix\( [0-9.]+( \* mix\( 1\.0, [0-9.]+, smoothstep\( [0-9.]+, [0-9.]+, p\.y \) \))?, 1\.0, clamp\( uScottNight, 0\.0, 1\.0 \) \) \* mix\( vec3/);
  const m=(scene.parts.buildings.getObjectByName('waverley-scott-monument') as THREE.Mesh).material as THREE.Material;
  assert.match(program(m).fragmentShader,/reflectedLight\.directDiffuse \*= /);
 });

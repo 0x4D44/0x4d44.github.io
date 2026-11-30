@@ -19,7 +19,9 @@ test('W12 C2: a pier carries shafts and dark niches on its outer faces only, and
  scottFaces(b,[{ring:sq,minHeight:0,top:20,lining:15}],0,[0,0]);
  const P=b.positions,C=b.colors;let outer=0,inner=0,dark=0,lined=0;
  for(let i=0;i<P.length;i+=3){if(P[i]>11.2+.01)outer++;if(P[i]<8.8-.02)inner++;
-  if(Math.abs(C[i]-SCOTT_FACES.tone)<1e-6)dark++;if(Math.abs(C[i]-SCOTT_ARCH.inner[0])<1e-6||Math.abs(C[i]-SCOTT_ARCH.crown[0])<1e-6)lined++;}
+  // W16 re-pin (deliberate, same exactness): a niche on a face turned from the noon sun takes SCOTT_FACES.shade, not .tone (landing
+  // scorer, w15 p3: the shaded west face's niche heads rendered darker than main's plain stone); this pier's one outer face is east
+  if(Math.abs(C[i]-SCOTT_FACES.tone)<1e-6||Math.abs(C[i]-SCOTT_FACES.shade)<1e-6)dark++;if(Math.abs(C[i]-SCOTT_ARCH.inner[0])<1e-6||Math.abs(C[i]-SCOTT_ARCH.crown[0])<1e-6)lined++;}
  assert.ok(outer>0,'shafts stand proud of the face turned away from the middle');
  assert.equal(inner,0,'nothing stands proud into the canopy');
  assert.ok(dark>0,'niches in the gallery soot');assert.ok(lined>0,'the inner faces lined in the canopy\'s lit tone');
@@ -34,7 +36,8 @@ test('W12 C2: the built monument has the moulded faces, the arches\' lit reveals
  assert.ok(n(SCOTT_ARCH.crown[0])>100,`inside: ${n(SCOTT_ARCH.crown[0])}`);
  // landing scorer (p1): the inside a shadowed vault, under half the face's tone and warm, its crown darker than its walls' foot
  const A=SCOTT_ARCH;assert.ok(A.reveal<1&&A.inner[0]<=.5&&A.crown[0]<A.inner[0]&&A.inner[0]>A.inner[2]&&A.crown[0]>A.crown[2],'a warm, shadowed vault');
- assert.ok(n(SCOTT_FACES.tone)>100,`niches: ${n(SCOTT_FACES.tone)}`);
+ // W16 re-pin (deliberate, same bound): the niches in either tone (SCOTT_FACES.tone sunward, .shade on the faces turned from the sun)
+ assert.ok(n(SCOTT_FACES.tone)+n(SCOTT_FACES.shade)>100,`niches: ${n(SCOTT_FACES.tone)+n(SCOTT_FACES.shade)}`);
 });
 
 test('W12 C4: from the d2 eye (R-wv3-d2), the crest trees hide the National Monument\'s colonnade, as the photo does',()=>{
