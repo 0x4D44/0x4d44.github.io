@@ -29,7 +29,7 @@ test('W17 C2: by day the stone over the canopy is lifted by its facing: west (an
  assert.ok(s.fragmentShader.includes(`vec3( ${F2.bounce.map(v=>f(v*F.west)).join(', ')} ), scottDay * clamp( - scottN.x + ${f(F.south)} * scottN.z, 0.0, 1.0 ) )`),'west-facing sky and bounce');
  // the lift is on the sky and bounce light only, after the stone's own sky gain; the sun on the face is left as it was
  const tail=s.fragmentShader.slice(s.fragmentShader.indexOf('#include <lights_fragment_end>'));
- assert.ok(tail.includes('reflectedLight.indirectDiffuse *= scottSky;')&&!/directDiffuse \*= scottSky/.test(tail),'indirect only');
+ assert.ok(tail.includes('reflectedLight.indirectDiffuse *= scottSky;')&&!/\.directDiffuse \*= scottSky/.test(tail),'indirect only');
 });
 
 test('W17 C2: the spire rises slimmer off a pinnacled ledge on the last tier, its finial collared near the OSM top; the head pinnacles slender',()=>{
