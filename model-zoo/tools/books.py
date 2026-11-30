@@ -269,6 +269,10 @@ def build(bdir, data_dir=None):
              "with_nonfiction": list(range(len(items)))}
     fits = {k: detect.fit_detector(x[ix], st[ix], y[ix]) for k, ix in pools.items()}
     scores = {k: f(X, Sx) for k, f in fits.items()}
+    # The fullest detector's FALSE_ALARMS line, from its held-out scores on the human texts (as detect.py sets it).
+    n = len(items)
+    line = detect.line(items, detect.blend(detect.cross_scores(items, x, list(range(n))),
+                                           detect.cross_scores(items, st, list(range(n)))))
     # Whole documents: the mean log-odds over all of a document's passages, by the fullest detector.
     se = fits["with_nonfiction"](E, np.array([detect.style_vec(p["text"]) for p in every]))
     by_file = defaultdict(list)
@@ -286,6 +290,7 @@ def build(bdir, data_dir=None):
         fs = [d["file"] for d in docs if d["model"] == m and (not form or d["form"] == form)]
         detector.append({"model": m, "form": form or None, "n": len(v["plain"]), "n_docs": len(fs),
                          **{k: detect.stories.r4(float(np.mean(np.array(s) >= 0.5))) for k, s in v.items()},
+                         "at_line": detect.stories.r4(float(np.mean(np.array(v["with_nonfiction"]) > line))),
                          "documents": detect.stories.r4(float(np.mean([doc_ai[f] for f in fs]))) if fs else None})
     cnt, files = Counter(p["model"] for p in pas), defaultdict(set)
     for p in pas:
@@ -310,7 +315,7 @@ def build(bdir, data_dir=None):
                         "caught": detect.stories.r4(float(np.mean(scores["with_nonfiction"][ix] >= 0.5)))})
     return {"generated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
             "n_passages": len(pas), "n_files": len({p["file"] for p in pas}),
-            "n_labelled": sum(1 for p in pas if p["model"] != "unknown"),
+            "n_labelled": sum(1 for p in pas if p["model"] != "unknown"), "line": detect.stories.r4(line),
             "detector": detector,
             "who": {"models": who_wrote_it(pas, X, ms, ms, lambda p: p["model"]),
                     "families": who_wrote_it(pas, X, ms, fams, lambda p: family(p["model"]))},

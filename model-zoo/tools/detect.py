@@ -776,7 +776,7 @@ def bias(items, s_cut, data_dir=None):
     s = f(np.array([emb[f"{r['id']}@{BIAS_WORDS}"] for r in rows], dtype=float),
           np.array([style_vec(first_words(r["text"], BIAS_WORDS)) for r in rows], dtype=float))
     t = line(items, s_cut)
-    out = {"words": BIAS_WORDS}
+    out = {"words": BIAS_WORDS, "line": stories.r4(t)}
     for kind in ("toefl", "college", "abstract", "toefl_polished"):
         ix = [i for i, r in enumerate(rows) if r["kind"] == kind]
         if ix:
@@ -854,11 +854,14 @@ def probes(items, x, st, s_both, data_dir=None):
     t = float(np.sort(s_both[hum])[::-1][int(FALSE_ALARMS * len(hum))])
     groups = {}
     for k, r in enumerate(pr):
-        for key in ((r["probe"], r["level"], r["human"], r["set"]), (r["probe"], r["level"], r["human"], "all")):
+        keys = [(r["probe"], r["level"], r["human"], r["set"], None), (r["probe"], r["level"], r["human"], "all", None)]
+        if r.get("by"):
+            keys.append((r["probe"], r["level"], r["human"], "all", r["by"]))
+        for key in keys:
             groups.setdefault(key, []).append(k)
     rows = []
-    for (p, lv, human, st_), ks in sorted(groups.items(), key=str):
-        rows.append({"probe": p, "level": lv, "human": human, "set": st_, "n": len(ks),
+    for (p, lv, human, st_, by), ks in sorted(groups.items(), key=str):
+        rows.append({"probe": p, "level": lv, "human": human, "set": st_, "by": by, "n": len(ks),
                      "before": stories.r4(float(np.mean(s_both[src[ks]] > t))),
                      "after": stories.r4(float(np.mean(s[ks] > t)))})
     return {"threshold": stories.r4(t), "rows": rows}

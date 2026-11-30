@@ -398,7 +398,7 @@ Zoo.chapter("stories", ["stories", "detect", "books"], function (el, data) {
     }
     var P = D.probes;
     if (!P) return;
-    function row(p, lv, human) { return P.rows.filter(function (r) { return r.probe === p && r.level === lv && r.human === human && r.set === "all"; })[0]; }
+    function row(p, lv, human) { return P.rows.filter(function (r) { return r.probe === p && r.level === lv && r.human === human && r.set === "all" && !r.by; })[0]; }
     var lines = [["Human texts, spelling and grammar fixed by a model", row("polish", "light", true)], ["Human texts, rewritten by a model to read better", row("polish", "heavy", true)],
       ["Model texts, spelling and grammar fixed", row("polish", "light", false)], ["Model texts, rewritten by another model", row("polish", "heavy", false)],
       ["Model texts, the model told to sound like a person", row("evade", "evade", false)]].filter(function (l) { return l[1]; });
@@ -416,10 +416,23 @@ Zoo.chapter("stories", ["stories", "detect", "books"], function (el, data) {
       "and whether a reworded text should count as AI is a question about fairness, not accuracy. Going the other way is hard. Rewriting a model’s text with another model does not hide it, " +
       "and asking a model to sound human lowers the catch only from " + p100(ev.before) + " to " + p100(ev.after) + ". " +
       "A determined writer has stronger tools than a polite request, and we tried none of them." }));
+    var BY = { "gpt-4o-mini": "GPT-4o mini", "claude-haiku-4-5-20251001": "Claude Haiku 4.5" };
+    var byh = P.rows.filter(function (r) { return r.probe === "polish" && r.level === "heavy" && r.human && r.by && BY[r.by]; });
+    var bye = P.rows.filter(function (r) { return r.probe === "evade" && r.by; }).sort(function (a, b) { return a.after - b.after; });
+    var spread = byh.length > 1 ? Math.max.apply(null, byh.map(function (r) { return r.after; })) - Math.min.apply(null, byh.map(function (r) { return r.after; })) : 0;
+    if (byh.length > 1) el.appendChild(h("p", { class: "note", text: (spread < 0.08 ? "Which model did the rewriting matters little" : "Which model did the rewriting matters") + ": rewritten by " +
+      byh.map(function (r) { return BY[r.by] + ", " + p100(r.after); }).join("; by ") + " of human texts cross the line" +
+      (bye.length > 1 ? ". Told to sound human, " + bye.map(function (r) { return nmp(r.by) + " is caught " + p100(r.after); }).join(", ") +
+        " of the time, against " + p100(bye[0].before) + " to " + p100(bye[bye.length - 1].before) + " for their usual writing on those prompts" : "") +
+      ". Each figure rests on " + byh[0].n + (bye.length ? " or " + bye[0].n : "") + " texts, so differences of a few points are noise." }));
     var mx = ["25%", "50%", "75%"].map(function (lv) { return row("mix", lv, false); });
     if (mx.every(Boolean)) el.appendChild(h("p", { class: "note", text: "Mixing is the easy way through. Splice a person’s opening onto a model’s close, on the same prompt or title, and score the whole: " +
       "with a quarter of the words the model’s, " + p100(mx[0].after) + " cross the line; with half, " + p100(mx[1].after) + "; with three quarters, " + p100(mx[2].after) +
       ". The model’s own texts cross " + p100(mx[0].before) + " of the time. A detector that judges a whole text by one score is judging an average, and a little human writing pulls the average a long way." }));
+  }
+
+  function nmp(m) {
+    return { "gpt-4.1": "GPT-4.1", "gpt-5": "GPT-5", "claude-haiku-4-5-20251001": "Claude Haiku 4.5", "claude-sonnet-4-6": "Claude Sonnet 4.6" }[m] || m;
   }
 
   function better(D) {
@@ -483,9 +496,9 @@ Zoo.chapter("stories", ["stories", "detect", "books"], function (el, data) {
     if (HO && HO.wiki && HO.news && BI && BI.abstract) out.push(["It accuses the writing it was not shown.", "About one fresh encyclopedia or news passage in " +
       Math.round((HO.wiki.n + HO.news.n) / (HO.wiki.above_line * HO.wiki.n + HO.news.above_line * HO.news.n)) + ", and " + p100(BI.abstract.above_line) + " of student project abstracts."]);
     var L = D.lengths, P = D.probes;
-    var m50 = P && P.rows.filter(function (r) { return r.probe === "mix" && r.level === "50%" && r.set === "all"; })[0];
+    var m50 = P && P.rows.filter(function (r) { return r.probe === "mix" && r.level === "50%" && r.set === "all" && !r.by; })[0];
     if (L && m50) out.push(["Short and mixed texts slip through.", "At " + L[1].words + " words it catches " + p100(L[1].caught) + "; a text half by a model, half by a person, crosses its line " + p100(m50.after) + " of the time."]);
-    var hh = P && P.rows.filter(function (r) { return r.probe === "polish" && r.level === "heavy" && r.human && r.set === "all"; })[0];
+    var hh = P && P.rows.filter(function (r) { return r.probe === "polish" && r.level === "heavy" && r.human && r.set === "all" && !r.by; })[0];
     if (hh) out.push(["A model’s rewrite makes human writing look like a model’s.", p100(hh.after) + " of human texts rewritten by a small model cross the line."]);
     var SH = BI && BI.shown_half;
     if (SH && SH.abstract) out.push(["The fix is examples.", "Shown half the abstracts, it accuses " + p100(SH.abstract.after) + " of the rest. Matched examples narrowed every gap we found."]);
@@ -497,9 +510,9 @@ Zoo.chapter("stories", ["stories", "detect", "books"], function (el, data) {
     var p100 = function (x) { return Math.round(x * 100) + "%"; }, B = D.better || {}, HO = B.holdout, P = D.probes, bits = [];
     if (HO && HO.wiki && HO.news) bits.push("wrongly accuses about one fresh factual passage in " + Math.round((HO.wiki.n + HO.news.n) / (HO.wiki.above_line * HO.wiki.n + HO.news.above_line * HO.news.n)));
     if (D.bias && D.bias.abstract) bits.push("accuses " + p100(D.bias.abstract.above_line) + " of student project abstracts");
-    var hh = P && P.rows.filter(function (r) { return r.probe === "polish" && r.level === "heavy" && r.human && r.set === "all"; })[0];
+    var hh = P && P.rows.filter(function (r) { return r.probe === "polish" && r.level === "heavy" && r.human && r.set === "all" && !r.by; })[0];
     if (hh) bits.push("calls " + p100(hh.after) + " of human texts AI once a model has rewritten them");
-    var m50 = P && P.rows.filter(function (r) { return r.probe === "mix" && r.level === "50%" && r.set === "all"; })[0];
+    var m50 = P && P.rows.filter(function (r) { return r.probe === "mix" && r.level === "50%" && r.set === "all" && !r.by; })[0];
     if (m50) bits.push("passes " + p100(1 - m50.after) + " of texts that are half a model’s");
     return bits.length ? " At its " + p100(B.false_alarms) + " line it " + bits.join(", ").replace(/, ([^,]*)$/, " and $1") + "." : "";
   }
@@ -576,7 +589,8 @@ Zoo.chapter("stories", ["stories", "detect", "books"], function (el, data) {
       "o1-pro", "o1", "o3-mini", "o3", "gemini", "unknown"];
     var rank = function (m) { var i = order.indexOf(m); return i < 0 ? 99 : i; };
     rows.sort(function (a, b) { return rank(a.model) - rank(b.model) || a.form.localeCompare(b.form); });
-    var cols = [["plain", "First detector"], ["matched", "Retrained, stories and essays"], ["with_nonfiction", "Retrained, with non-fiction"], ["documents", "Whole documents"]];
+    var cols = [["plain", "First detector"], ["matched", "Retrained, stories and essays"], ["with_nonfiction", "Retrained, with non-fiction"]]
+      .concat(BK.line != null ? [["at_line", "The same, at the " + Math.round(D.better.false_alarms * 100) + "% line"]] : []).concat([["documents", "Whole documents"]]);
     el.appendChild(h("div", { class: "table-wrap" }, [h("table", { class: "data detect" }, [
       h("thead", null, [h("tr", null, [h("th", { text: "Writer" }), h("th", { text: "Form" }), h("th", { class: "num", text: "Passages" }), h("th", { class: "num", text: "Files" })]
         .concat(cols.map(function (c) { return h("th", { class: "num wrap", text: c[1] + ": called AI" }); })))]),
@@ -592,6 +606,14 @@ Zoo.chapter("stories", ["stories", "detect", "books"], function (el, data) {
       "One passage is a noisy witness and a file of ten is judged on all ten, so most models’ files are caught more often than their passages. " +
       (lower.length ? "For " + lower.map(function (r) { return nm(r.model) + "’s " + (FORM[r.form] || r.form); }).join(" and ") + " the files fare worse than the passages: each file counts once, however long it is. " : "") +
       "Where a model has one file (Claude Opus 3, Sonnet 3.5), that column is one verdict." }));
+    if (BK.line != null) {
+      var al = rows.filter(function (r) { return r.at_line != null; }), tot = al.reduce(function (s, r) { return s + r.n; }, 0);
+      var aH = al.reduce(function (s, r) { return s + r.n * r.with_nonfiction; }, 0) / tot, aL = al.reduce(function (s, r) { return s + r.n * r.at_line; }, 0) / tot;
+      el.appendChild(h("p", { class: "note", text: "Every column but one calls a passage AI at 50%. Used on people, the detector would sit at its " + Math.round(D.better.false_alarms * 100) +
+        "% line, and there it calls " + pc(aL) + " of the library’s passages AI, against " + pc(aH) + " at 50%. " +
+        (aH - aL < 0.05 ? "The two barely differ because, on texts this long, the line sits at a score of only " + pc(BK.line) + ": few whole human texts score high, so a strict line costs little. " +
+          "One caution: the line is set on whole texts, and cut short, human texts score higher (on 100-word cuts the same rule puts the line at " + (D.bias && D.bias.line != null ? pc(D.bias.line) : "a far higher score") + "), so on these 300-word passages it would accuse more than " + Math.round(D.better.false_alarms * 100) + "% of people." : "That is the price of wrongly accusing fewer people: more model writing walks through.") }));
+    }
     var nfr = rows.filter(function (r) { return r.form === "non-fiction"; });
     if (nfr.length) el.appendChild(h("p", { class: "note", text: "Fiction is easy for it once it has seen matched texts. Non-fiction is harder. Before it learned from the Wikipedia and news sets it called " +
       nfr.map(function (r) { return pc(r.matched) + " of " + nm(r.model) + "’s"; }).join(", ") + " passages AI; after, " +

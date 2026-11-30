@@ -1,8 +1,9 @@
 {
- "generated": "2026-11-28T23:02:55Z",
+ "generated": "2026-11-29T22:15:54Z",
  "n_passages": 1348,
  "n_files": 379,
  "n_labelled": 1328,
+ "line": 0.572,
  "detector": [
   {
    "model": "claude-fable-5.2",
@@ -12,6 +13,7 @@
    "plain": 0.2558,
    "matched": 0.5581,
    "with_nonfiction": 0.3488,
+   "at_line": 0.2093,
    "documents": 0.3333
   },
   {
@@ -22,6 +24,7 @@
    "plain": 0.2558,
    "matched": 0.5581,
    "with_nonfiction": 0.3488,
+   "at_line": 0.2093,
    "documents": 0.3333
   },
   {
@@ -32,6 +35,7 @@
    "plain": 0.0167,
    "matched": 0.2,
    "with_nonfiction": 0.3917,
+   "at_line": 0.3,
    "documents": 0.0
   },
   {
@@ -42,6 +46,7 @@
    "plain": 0.0167,
    "matched": 0.2,
    "with_nonfiction": 0.3917,
+   "at_line": 0.3,
    "documents": 0.0
   },
   {
@@ -52,6 +57,7 @@
    "plain": 0.2734,
    "matched": 0.9453,
    "with_nonfiction": 0.9531,
+   "at_line": 0.9219,
    "documents": 1.0
   },
   {
@@ -62,6 +68,7 @@
    "plain": 0.3625,
    "matched": 0.8313,
    "with_nonfiction": 0.8375,
+   "at_line": 0.825,
    "documents": 0.8689
   },
   {
@@ -72,6 +79,7 @@
    "plain": 0.3625,
    "matched": 0.8313,
    "with_nonfiction": 0.8375,
+   "at_line": 0.825,
    "documents": 0.8689
   },
   {
@@ -82,6 +90,7 @@
    "plain": 0.5603,
    "matched": 0.9741,
    "with_nonfiction": 0.9397,
+   "at_line": 0.931,
    "documents": 1.0
   },
   {
@@ -92,6 +101,7 @@
    "plain": 0.5603,
    "matched": 0.9741,
    "with_nonfiction": 0.9397,
+   "at_line": 0.931,
    "documents": 1.0
   },
   {
@@ -102,6 +112,7 @@
    "plain": 0.2734,
    "matched": 0.9453,
    "with_nonfiction": 0.9531,
+   "at_line": 0.9219,
    "documents": 1.0
   },
   {
@@ -112,6 +123,7 @@
    "plain": 0.0196,
    "matched": 1.0,
    "with_nonfiction": 0.9804,
+   "at_line": 0.9412,
    "documents": 1.0
   },
   {
@@ -122,6 +134,7 @@
    "plain": 0.0196,
    "matched": 1.0,
    "with_nonfiction": 0.9804,
+   "at_line": 0.9412,
    "documents": 1.0
   },
   {
@@ -132,6 +145,7 @@
    "plain": 0.3,
    "matched": 0.8688,
    "with_nonfiction": 0.8562,
+   "at_line": 0.8375,
    "documents": 0.8246
   },
   {
@@ -142,6 +156,7 @@
    "plain": 0.2812,
    "matched": 0.9583,
    "with_nonfiction": 0.9167,
+   "at_line": 0.9062,
    "documents": 0.8561
   },
   {
@@ -152,6 +167,7 @@
    "plain": 0.2222,
    "matched": 0.1667,
    "with_nonfiction": 0.5,
+   "at_line": 0.4444,
    "documents": 0.3469
   },
   {
@@ -162,6 +178,7 @@
    "plain": 0.3696,
    "matched": 0.9565,
    "with_nonfiction": 0.8696,
+   "at_line": 0.8478,
    "documents": 0.9371
   },
   {
@@ -172,6 +189,7 @@
    "plain": 0.0625,
    "matched": 0.875,
    "with_nonfiction": 0.9583,
+   "at_line": 0.9583,
    "documents": 1.0
   },
   {
@@ -182,6 +200,7 @@
    "plain": 0.0625,
    "matched": 0.875,
    "with_nonfiction": 0.9583,
+   "at_line": 0.9583,
    "documents": 1.0
   },
   {
@@ -192,6 +211,7 @@
    "plain": 0.3185,
    "matched": 0.4904,
    "with_nonfiction": 0.9682,
+   "at_line": 0.949,
    "documents": 1.0
   },
   {
@@ -202,6 +222,7 @@
    "plain": 0.5316,
    "matched": 0.9937,
    "with_nonfiction": 0.9937,
+   "at_line": 0.9937,
    "documents": 0.9884
   },
   {
@@ -212,6 +233,7 @@
    "plain": 0.5316,
    "matched": 0.9937,
    "with_nonfiction": 0.9937,
+   "at_line": 0.9937,
    "documents": 0.9884
   },
   {
@@ -222,6 +244,7 @@
    "plain": 0.1724,
    "matched": 0.4138,
    "with_nonfiction": 0.931,
+   "at_line": 0.931,
    "documents": 1.0
   },
   {
@@ -232,6 +255,7 @@
    "plain": 0.26,
    "matched": 0.38,
    "with_nonfiction": 0.98,
+   "at_line": 0.95,
    "documents": 1.0
   },
   {
@@ -242,6 +266,7 @@
    "plain": 0.6786,
    "matched": 0.9643,
    "with_nonfiction": 0.9643,
+   "at_line": 0.9643,
    "documents": 1.0
   },
   {
@@ -252,6 +277,7 @@
    "plain": 0.0,
    "matched": 0.087,
    "with_nonfiction": 0.5217,
+   "at_line": 0.4565,
    "documents": 0.5
   },
   {
@@ -262,6 +288,7 @@
    "plain": 0.086,
    "matched": 1.0,
    "with_nonfiction": 1.0,
+   "at_line": 1.0,
    "documents": 1.0
   },
   {
@@ -272,6 +299,7 @@
    "plain": 0.086,
    "matched": 1.0,
    "with_nonfiction": 1.0,
+   "at_line": 1.0,
    "documents": 1.0
   },
   {
@@ -282,6 +310,7 @@
    "plain": 0.0,
    "matched": 0.087,
    "with_nonfiction": 0.5217,
+   "at_line": 0.4565,
    "documents": 0.5
   },
   {
@@ -292,6 +321,7 @@
    "plain": 0.0,
    "matched": 0.4,
    "with_nonfiction": 0.95,
+   "at_line": 0.95,
    "documents": 1.0
   },
   {
@@ -302,6 +332,7 @@
    "plain": 0.0,
    "matched": 0.4,
    "with_nonfiction": 0.95,
+   "at_line": 0.95,
    "documents": 1.0
   }
  ],

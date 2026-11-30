@@ -323,7 +323,9 @@ class GroupedSplit(unittest.TestCase):
                 json.dump(pe, f)
             pb = D.build(data_dir=d)
             self.assertNotIn("tidied", json.dumps(pb).lower())
-            row = [r for r in pb["probes"]["rows"] if r["set"] == "all"][0]
+            row = [r for r in pb["probes"]["rows"] if r["set"] == "all" and r["by"] is None][0]
+            by = [r for r in pb["probes"]["rows"] if r["by"] == "p"]
+            self.assertEqual([(r["set"], r["n"]) for r in by], [("all", row["n"])])   # one per-editor row, pooled over sets
             self.assertEqual((row["probe"], row["level"], row["human"], row["n"]), ("polish", "light", True, 6))
             self.assertEqual(row["before"], 0.0)
             self.assertGreater(row["after"], row["before"])
