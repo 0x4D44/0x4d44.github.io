@@ -796,7 +796,9 @@ export const SCOTT_UPPER={up:1.9,tip:.75} as const;
 /** Pass 4b (the 4a capture: the 15-21 m ramp lit the buttress towers' and flying arches' upper west faces in a soft pale gradient):
  *  the west lift is the spire column's alone, whole above the open stages' first walk (from `course` m under the foot, its corbel
  *  course) and within `reach` m of the spire's axis (its stages and pinnacles reach 6.2 m, the buttress towers start at 7.3). */
-export const SCOTT_FACING={course:.8,reach:6.8,west:3.5,south:.45,top:.45,east:.45,bounce:[1,.9,.75]} as const;
+/** Pass 4c (the 4b capture: the first stage's box, x 585-625 y 380-440, 43 against the body's 48; the middle stages 52-64): `west`
+ *  3.5 to 4. */
+export const SCOTT_FACING={course:.8,reach:6.8,west:4,south:.45,top:.45,east:.45,bounce:[1,.9,.75]} as const;
 export function scottSoot<M extends THREE.Material>(m:M,upper?:{from:number;to:number;fade?:number;tip?:number;foot?:number;axis?:readonly [number,number]}):M{
  const before=m.onBeforeCompile,key=m.customProgramCacheKey(),S=SCOTT_SOOT,f=(v:number)=>v.toFixed(3);
  m.onBeforeCompile=(sh,r)=>{before.call(m,sh,r);
