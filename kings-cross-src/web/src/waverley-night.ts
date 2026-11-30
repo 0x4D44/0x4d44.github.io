@@ -853,8 +853,11 @@ totalEmissiveRadiance += uStationLampLevel*towerFloodFacing*towerFloodStone*0.85
 // the whole shaft above the body's cornice, rising toward the corbel table on a 6 m fall-off, under the wave-9 term (ASSUMED weights)
 // Wave 12 (the same box, 90b121cd: MEASURED (81,63,47) on the shaft against (161,130,89) on the stage): twice the weight (0.44, was 0.22),
 // warming from the buff low down toward the stage flood's hue under the corbel table, so the shaft grades up into the stage (ASSUMED)
-totalEmissiveRadiance += uStationLampLevel*towerFloodFacing*towerFloodStone*0.44*exp(-max(0.0,40.6-towerHeight)/6.0)
-  *(1.0-smoothstep(40.6,41.0,towerHeight))*smoothstep(27.0,29.5,towerHeight)*mix(vec3(0.20,0.16,0.115),vec3(0.20,0.14,0.08),smoothstep(30.0,40.6,towerHeight));
+// Wave 15 (both frontage baselines 55ec11cb night, wv-balmoral-east-end x 620-700 y 280-380: the shaft MEASURED (90,71,53), darker than
+// the lit body (113,69,43) and the crown (126,104,75), an unlit band between them): the body's flood carried up the shaft, 0.8 (was 0.44)
+// on a 14 m fall-off (was 6 m) from the body's cornice (was from 27 m), so the shaft's foot meets the body's floodlit stone (ASSUMED)
+totalEmissiveRadiance += uStationLampLevel*towerFloodFacing*towerFloodStone*0.80*exp(-max(0.0,40.6-towerHeight)/14.0)
+  *(1.0-smoothstep(40.6,41.0,towerHeight))*smoothstep(25.5,27.0,towerHeight)*mix(vec3(0.20,0.16,0.115),vec3(0.20,0.14,0.08),smoothstep(30.0,40.6,towerHeight));
 // balmoral-shaft-spill-end
 // balmoral-tower-grade-end`, diffuse:towerDiffuse, fog:towerFog('1.0')});
     patch('waverley-balmoral-facade',[0,0,0],'1.0',false,lit=>`

@@ -48,7 +48,14 @@ const C=(h:number):Rgb=>rgb(h);
  *  where R-wv1-a shows weathered grey-brown stone): the courses a little lighter and warmer (still grey by the wave-6 rule and no channel
  *  over 0x80, wave 7's sooty bound; were 0x6f6d68, 0x5c5a55, 0x787570, 0x53514c) and `lean` 0.1 of the bridgeSun extra sun on the outward
  *  faces (0.3 read pale, sRGB 69,65,60, in wave 7; tones and gain ASSUMED, tuned from captures, aimed at about sRGB 45-55 on the face). */
-export const NORTH_PIER={springCourse:0xa29f95,springDepth:.42,stone:[0x807a74,0x6c6662,0x807b76,0x625c59],dressing:0x8e8b83,core:[0x54524e,0x4d4b47,0x5a5753,0x474542],
+/** Wave 15 (F3, both frontage baselines 55ec11cb: the near pier a coarse light-and-dark block checker, x 418-490 y 325-388 of
+ *  wv-north-bridge-west, MEASURED mean sRGB 87,81,75 with its 10th-90th luma percentiles 40-128; R-wv1-a: darker, finely coursed,
+ *  weathered sandstone under a moulded cap): the courses closer together and a little darker and warmer (were 0x807a74, 0x6c6662,
+ *  0x807b76, 0x625c59; still grey by the wave-6 rule), the joints softer (were 0x34332f, still under every course), `lean` 0.6 (was 0.75),
+ *  each shaft finely coursed in the paint material at `fine` m (PAINT_MASONRY), and a `bed` mould under the cap's cornice ([depth,
+ *  reach] m). The far piers' tops, seen from the west over the east parapet, turn their deck-side faces to the camera in shade: those
+ *  faces take the same `lean` (ASSUMED, tuned from captures). */
+export const NORTH_PIER={springCourse:0xa29f95,springDepth:.42,stone:[0x6e6863,0x67625d,0x6b6661,0x64605b],dressing:0x8e8b83,fine:.32,bed:[.14,.86] as readonly number[],core:[0x54524e,0x4d4b47,0x5a5753,0x474542],
  /** the crown over the parapet: the shaft to `shaft` from the parapet's top, a projecting cornice `cornice` deep, a low blocking course
   *  `blocking` (ASSUMED, R-wv1-a). Wave 7 (F3, frontage baseline 8965d8d0, two waves running: the pier tops rose as square posts over the
   *  parapet, x 410-490 and 1030-1080 in wv-north-bridge-west; R-wv1-a shows them stopping at about parapet height under a modest cap):
@@ -57,9 +64,9 @@ export const NORTH_PIER={springCourse:0xa29f95,springDepth:.42,stone:[0x807a74,0
  shaft:-.36,cornice:.24,blocking:.18,
  /** wave 7 (F3, R-wv1-a: rusticated masonry, read as plain dark blocks from the frozen view): a dark sunk joint under every course and
   *  perpends `block` m apart, staggered half a block a course, `joint` m wide, laid on each outward face (ASSUMED, photo-scaled) */
- joint:.07,block:1.25,jointColour:0x34332f,
+ joint:.07,block:1.25,jointColour:0x4a4642,
  /** pass 3b: the extra sun (bridgeSun) on the piers' outward faces, tuned from captures (ASSUMED) */
- lean:.75} as const;// wave 12 (F3, frontage baseline 90b121cd, both scorers: the piers near-black, MEASURED sRGB 45,43,44 at x 415-490, y 335-385 of wv-north-bridge-west, where R-wv1-a shows weathered grey-brown stone about 80-90): 0.75, and the courses a little lighter up to wave 7's sooty bound of 0x80 a channel (were 0x76716b, 0x645f5b, 0x7e7873, 0x5a5552; p1's 0.42 alone MEASURED 66,62,59; ASSUMED, tuned from captures). Wave 7 defect fix: no extra sun (0.12 read pale with the lighter pass-3 stone; br8: 0.3 MEASURED sRGB 69,65,60); wave 11: 0.1
+ lean:.6} as const;// wave 12 (F3, frontage baseline 90b121cd, both scorers: the piers near-black, MEASURED sRGB 45,43,44 at x 415-490, y 335-385 of wv-north-bridge-west, where R-wv1-a shows weathered grey-brown stone about 80-90): 0.75, and the courses a little lighter up to wave 7's sooty bound of 0x80 a channel (were 0x76716b, 0x645f5b, 0x7e7873, 0x5a5552; p1's 0.42 alone MEASURED 66,62,59; ASSUMED, tuned from captures). Wave 7 defect fix: no extra sun (0.12 read pale with the lighter pass-3 stone; br8: 0.3 MEASURED sRGB 69,65,60); wave 11: 0.1
 /** Wave 7 pass 3 (F3, R-wv1-a: ornamental ironwork in the fascia over the spandrel arcade): a dark band from `low` to `high` m under the
  *  deck on the fascia's face, with two cream lozenges a bay, each `lozenge` of the bay wide (ASSUMED, photo-scaled; tones ASSUMED). */
 /** Wave 8 (F3, frontage baseline 8b85c035: the frieze read as a bright uniform cream-on-teal diamond strip; R-wv1-a has dark panels with
@@ -81,7 +88,11 @@ export const NORTH_ARCADE={void:0x2b312f,fill:0x7a898a,
 /** Wave 10 (F3, frontage baseline 9ae434f3: the parapet read grey with navy posts; R-wv2-a2 shows mid-blue framing round pale recessed
  *  panels, each outlined by a dark line, under a cream coping): the frame and posts `frame`, the panel `panel` in a dark `border`
  *  0.03 m wider all round, and the outward faces lit by `lean` of extra sun as the arcade fill (tones ASSUMED, read off R-wv2-a2). */
-export const NORTH_PARAPET={frame:0x6f9ad0,panel:0xd6d6cf,border:0x3b2c2c,lean:.3} as const;
+/** Wave 15 (F3, both frontage baselines 55ec11cb: the panels plain cream between the blue posts, x 0-1140 y 290-370 of wv-north-bridge-west;
+ *  R-wv2-a2: a dark red and a black line inside the blue frame round each cream panel): the black `border` 0.05 m wide all round, a `red`
+ *  line 0.04 m inside it, so both hold about a pixel at the near parapet (~25 px a metre); the red drawn on its two long faces only, as
+ *  its ends and edges lie inside the frame (ASSUMED widths and tone, read off R-wv2-a2). */
+export const NORTH_PARAPET={frame:0x6f9ad0,panel:0xd6d6cf,border:0x3b2c2c,red:0x7a2a24,lean:.3} as const;
 /** Wave 10 (F3, frontage baseline 9ae434f3: no projecting course where the arches spring, the piers' springing hidden under the station
  *  roof from wv-north-bridge-west): an impost course carried across each pier at the spandrel arcade's springing line (`drop` m under the
  *  deck soffit, the arcade's springDrop), `depth` m deep, `proud` m past the shaft's rustication (to the pier's 0.8 m footprint), a pale dressed tone lit by `lean`
@@ -99,7 +110,7 @@ export const NORTH_IMPOST={drop:.87,depth:.38,proud:.094,colour:0xb3ada0,lean:.3
 // a real albedo the night program's street and arch wash light it warm again; no new night code
 export const NORTH_ARCADE_BACK={inset:.38,colour:0x3e4a58,lean:.38} as const;
 const NORTH_PAINT={web:C(BRIDGE_COLOURS.cream),flange:C(0x713c37),steel:C(0x46596a),soffit:C(0x747a80),underside:C(0x83878a),arcade:C(BRIDGE_COLOURS.cream),spandrel:C(NORTH_ARCADE.void),fascia:C(NORTH_ARCADE.fascia),
- moulding:C(0xb6bfc0),coping:C(0xeee8d6),rail:C(NORTH_PARAPET.frame),panel:C(NORTH_PARAPET.panel),border:C(NORTH_PARAPET.border),
+ moulding:C(0xb6bfc0),coping:C(0xeee8d6),rail:C(NORTH_PARAPET.frame),panel:C(NORTH_PARAPET.panel),border:C(NORTH_PARAPET.border),red:C(NORTH_PARAPET.red),
  stone:NORTH_PIER.stone.map(C),dressing:C(NORTH_PIER.dressing),
  /** wave 4: the piers' core, seen through the arches (the faces toward the spans, under the deck): sooted, a step darker than the shafts, not lit tan (held mid-dark so the platform views still read stone) */
  core:NORTH_PIER.core.map(C),
@@ -201,7 +212,10 @@ export const WAVERLEY_BRIDGE_ABUTMENT={gap:1.5,length:3,course:.35,batter:.7,pli
  /** Pass 2 (the p1 LAND score: the shaded face read as a flat dark-brown slab, its coursing barely showing): its courses in three shade
   *  tones picked by a hash of the course (not alternating, so no stripes), and a lighter dressed `rim` `rimWidth` m wide down its west
   *  arris, `rimProud` m proud, so it reads as stone in shade (ASSUMED tones) */
- underTones:[0x4d463d,0x5a5247,0x443d35] as readonly number[],rim:0x7d7466,rimWidth:.4,rimProud:.08} as const;
+ /** Wave 15 (F4, frontage baseline 55ec11cb s2: the horizontal brown bands read as stripes, Mound x 170-225 y 425-565): the shade tones
+  *  closer together (were 0x4d463d, 0x5a5247, 0x443d35) and the whole abutment coursed in blocks in the paint material
+  *  (PAINT_MASONRY, at `course`), so each block, not each course, takes its own tone (ASSUMED) */
+ underTones:[0x4d463d,0x524a41,0x4a433a] as readonly number[],rim:0x7d7466,rimWidth:.4,rimProud:.08} as const;
 /** Wave 11 (F4, frontage baseline 50760dd3: the end pier at x 188-205 of the Mound view a plain tan box): coursed stone, `course` m courses
  *  alternating `stone` and `stone2` (was one tan 0x857862), each bed marked by a dark `joint` m line on the outward face; the cap `cap`
  *  `capDepth` m deep and `capProud` m past the pier's face with a `capShadow` m shadow line under its lip (ASSUMED, photo-scaled). */
@@ -254,6 +268,23 @@ export function rearColumnAttribute(b:Batch):Float32Array{
 }
 export function bridgeSunAttribute(b:Batch):Float32Array{
  const a=new Float32Array(b.count);for(const [i,k] of SUN.get(b)??[])a[i]=k;return a;
+}
+/** Wave 15 (F3, F4; both frontage baselines 55ec11cb: the North Bridge near pier a coarse light/dark block checker and its far pier tops
+ *  uncoursed slabs, wv-north-bridge-west x 418-490 y 325-388 and x 165-232 y 320-342; the Waverley Bridge abutment's courses horizontal
+ *  stripes, wv-waverley-bridge-mound x 165-225 y 425-566; R-wv1-a: dark, finely coursed weathered sandstone): stone coursed in the paint
+ *  material, no geometry. On a marked vertical face a bed joint every course (the mark's own height, counted from its own base) and
+ *  perpends every `block` courses along the face, staggered half a block a course, `joint` m wide, darkening to `shade`; each block its
+ *  own tone (`blockTone` either way, by a hash of its course and number), so no course reads as a stripe. A joint thinner than a pixel is
+ *  blurred over it (fwidth) and fades out once a pixel covers `fade` m, so it never shimmers. ASSUMED against R-wv1-a and R-wv2-b. */
+export const PAINT_MASONRY={joint:.04,shade:.5,blockTone:.09,block:2.6,fade:[.12,.24]} as const;
+const MASONRY=new WeakMap<Batch,[number,number,number,number][]>();
+/** Mark the vertices from `from` to `to` (default: the batch's end) as coursed stone, `course` m courses counted from height `base`. */
+function masonry(b:Batch,from:number,course:number,base:number,to=b.count):void{
+ let r=MASONRY.get(b);if(!r)MASONRY.set(b,r=[]);r.push([from,to,course,base]);
+}
+/** The batch's per-vertex `paintStone` pairs (course, base; 0 where unmarked), for waverley-frontage.ts's material. */
+export function paintStoneAttribute(b:Batch):Float32Array{
+ const a=new Float32Array(2*b.count);for(const [f,t,c,y] of MASONRY.get(b)??[])for(let i=f;i<t;i++){a[2*i]=c;a[2*i+1]=y;}return a;
 }
 /** A bridge's outward horizontal direction on side 0 (west) or 1 (east), at mid-length. */
 const outwardOf=(f:{length:number;at(s:number,t:number):Pt},side:number):V3=>{const a=f.at(f.length/2,0),c=f.at(f.length/2,1);return side?unit([c[0]-a[0],0,c[1]-a[1]]):unit([a[0]-c[0],0,a[1]-c[1]]);};
@@ -563,7 +594,7 @@ function northPier(b:Batch,f:Frame,deck:Deck,s0:number,s1:number,bottom:number){
   const end=bridgeBand(f,s0+.16,s1-.16,side,-sign*.63,sign*.65);
   // Wave 3 (R-wv1-a, R-wv2-c): a rusticated shaft from the ground, 0.64 m courses every other one 5 cm proud (ASSUMED from the photos),
   // a capital at the arch springing, the cornice at the deck and a cap about 1 m proud of the parapet, not a storey.
-  const base=deck(f.at(sm,side)),cap=base+NORTH_BRIDGE.parapet+NORTH_PIER.shaft,litFrom=b.count;
+  const base=deck(f.at(sm,side)),cap=base+NORTH_BRIDGE.parapet+NORTH_PIER.shaft,litFrom=b.count,sideFrom=b.count;
   for(let y=bottom,i=0;y<cap;y+=.64,i++){
    const e=i%2?0:.05,course=bridgeBand(f,s0+.16-e,s1-.16+e,side,-sign*(.63+e),sign*(.65+e));
    // wave 6: the tone hashed per course and side (weathered), the recessed courses always from the darker pair
@@ -579,6 +610,7 @@ function northPier(b:Batch,f:Frame,deck:Deck,s0:number,s1:number,bottom:number){
   // pass 3b (p1 score: the piers MEASURED sRGB 28-33 from wv-north-bridge-west against R-wv1-a's 45-50): the outward face takes the
   // arcade's extra sun (bridgeSun), as the fill and fascia beside it do
   leanOut(b,litFrom,outwardOf(f,side),NORTH_PIER.lean);
+  masonry(b,litFrom,NORTH_PIER.fine,bottom);// wave 15: the shaft finely coursed (PAINT_MASONRY)
   const moulding=bridgeBand(f,s0+.06,s1-.06,side,-sign*.71,sign*.8);
   const spring=base-NORTH_BRIDGE.deckDepth-NORTH_BRIDGE.rib.depth-NORTH_BRIDGE.rise;
   // wave 4 (F3): the capital at the springing a pale dressed impost 0.35 m deep, to the pier's 0.8 m reach and 0.16 m past its pilaster ends, over a 0.3 m necking, so it reads from wv-north-bridge-west
@@ -594,6 +626,11 @@ function northPier(b:Batch,f:Frame,deck:Deck,s0:number,s1:number,bottom:number){
   const K=NORTH_PIER;
   bridgePrism(b,bridgeBand(f,s0,s1,side,-sign*.92,sign*.8),()=>cap,()=>cap+K.cornice,P.dressing);// to the footprint's reach
   bridgePrism(b,end,()=>cap+K.cornice,()=>cap+K.cornice+K.blocking,P.stone[3]);
+  // wave 15 (NORTH_PIER.bed): a bed mould under the cornice, between the shaft's face and the cornice's reach, so the cap reads moulded
+  // (its 4 cm underside over the shaft is not drawn: a vertical `hidden` drops the bottom face only)
+  {const from=b.count;bridgePrism(b,bridgeBand(f,s0+.08,s1-.08,side,-sign*K.bed[1]!,sign*.74),()=>cap-K.bed[0]!,()=>cap,P.dressing,[0,1,0]);leanOut(b,from,outwardOf(f,side),K.lean);}
+  // wave 15: the east pier's deck-side faces, which the west views see over the parapet, take the outward faces' lean
+  if(side===1)leanOut(b,sideFrom,outwardOf(f,0),K.lean);
   caps.push({deck:base,crown:cap+K.cornice+K.blocking,spring});
  }
  return {ring,bottom,top,caps,vertices:[start,b.count] as const};
@@ -679,13 +716,19 @@ function northDeckEdges(b:Batch,f:Frame,deck:Deck,parapet:boolean):void{
    const centre=-sign*inset,ring=bridgeBand(f,s0,s1,side,centre-half,centre+half);
    bridgePrism(b,ring,p=>deck(p)+low,p=>deck(p)+high,color);
   };
+  // wave 15: a rail's two long faces only (outward and toward the deck), for a layer whose ends and edges lie inside its neighbours
+  const skin=(s0:number,s1:number,inset:number,half:number,low:number,high:number,color:Rgb)=>{
+   for(const o of [-half,half]){const d=-sign*inset+o,p0=f.at(s0,side+d/f.width(s0)),p1=f.at(s1,side+d/f.width(s1));
+    b.poly([[p0[0],deck(p0)+low,p0[1]],[p1[0],deck(p1)+low,p1[1]],[p1[0],deck(p1)+high,p1[1]],[p0[0],deck(p0)+high,p0[1]]],undefined,{facing:o>0?outwardOf(f,1):outwardOf(f,0),color});}
+  };
   for(let i=0;i<count;i++){
    const a=start+i*step,c=a+step;
    if(parapet){const from=b.count;
     rail(a,c,.25,.20,0,.19,P.coping);
     rail(a+.12,c-.12,.25,.115,.19,.81,P.rail);
-    rail(a+.22,c-.22,.25,.122,.27,.73,P.border);// wave 10: the panel's dark outline
-    rail(a+.25,c-.25,.25,.13,.30,.70,P.panel);
+    rail(a+.22,c-.22,.25,.122,.24,.76,P.border);// wave 10: the panel's dark outline (wave 15: 0.05 m, was 0.03)
+    skin(a+.27,c-.27,.25,.126,.29,.71,P.red);// wave 15: the red line inside it (NORTH_PARAPET.red)
+    rail(a+.31,c-.31,.25,.13,.33,.67,P.panel);
     rail(a,c,.25,.09,N.parapet-.08,N.parapet,P.coping);// BASE size: a deeper cope hid the view beyond (round 1)
     rail(a,a+.17,.25,.145,.19,N.parapet-.08,P.rail);// posts stop under the coping (no shared top face)
     leanOut(b,from,outwardOf(f,side),NORTH_PARAPET.lean);// wave 10
@@ -781,12 +824,15 @@ function northAbutment(b:Batch,f:Frame,deck:Deck,ground:(x:number,z:number)=>num
   for(let j=0;j<lo.length;j++){const q=(j+1)%lo.length;b.poly([[lo[q]![0],y,lo[q]![1]],[lo[j]![0],y,lo[j]![1]],[hi[j]![0],y1,hi[j]![1]],[hi[q]![0],y1,hi[q]![1]]],undefined,{color:col});}}
  bridgePrism(b,at(string,A.string[2]),()=>string-A.string[1],()=>string,C(BRIDGE_COLOURS.coping));// the string course
  courses(string,y0-.02,()=>at(string));// the last courses under the road
+ const walls=b.count;
  // the road over them, level with the deck's end, and solid parapets with the bridge's coping on both edges
  {const q=band(s2,0).map(p=>[p[0],y0-.02,p[1]] as V3);b.poly([q[0],q[3],q[2],q[1]],undefined,{facing:[0,1,0],color:C(A.road)});}
  for(const side of [0,1]){const sign=side?1:-1,o=(k:number)=>sign*(reach-k);
   bridgePrism(b,bridgeBand(f,s2,0,side,o(.3),o(0)),()=>y0-.02,()=>y0+W.parapet-W.coping,C(BRIDGE_COLOURS.balustrade));
   bridgePrism(b,bridgeBand(f,s2,0,side,o(.34),o(-.04)),()=>y0+W.parapet-W.coping,()=>y0+W.parapet,C(BRIDGE_COLOURS.coping));}
  leanOut(b,from,outwardOf(f,0),W.lean.stone);
+ // wave 15: coursed in blocks, the walls under the road (not the parapets over it)
+ masonry(b,from,A.course,foot+A.plinth[0]!,walls);
  // wave 13 (WAVERLEY_BRIDGE_ABUTMENT.underDeck): the faces toward the end, under the lintel, in shade
  // pass 2: each face (four vertices, every face here a quad) its course's hashed shade tone, and a dressed rim down the west arris
  {const south=dir(f.at(0,.5),f.at(1,.5)),m=SUN.get(b),lim=string-A.string[1]!+1e-3;

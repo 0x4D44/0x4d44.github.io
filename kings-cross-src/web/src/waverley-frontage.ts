@@ -10,8 +10,8 @@ import {Batch,material} from './materials.ts';
 import {shell} from './waverley-mesh.ts';
 import {balmoralTime} from './clocks.ts';
 import type {ClockDial} from './clocks.ts';
-import {BALMORAL_DIAL_OFFSET,BALMORAL_DIAL_SKY,BALMORAL_COLOURS,BALMORAL_LEVELS,balmoralBody,balmoralWeathering,balmoralFacadeTexture,balmoralTower,balmoralTowerTexture,towerFrame} from './waverley-frontage-balmoral.ts';
-import {BRIDGE_DECK_TONE,WAVERLEY_BRIDGE_DECK_POOL,WAVERLEY_BRIDGE_LAMPS,WAVERLEY_BRIDGE_SHADE,WAVERLEY_REAR_COLUMN_NIGHT,bridgeSunAttribute,rearColumnAttribute,northBridge,northBridgeSouthFacades,waverleyBridge,waverleyBridgeDeckRule,waverleyBridgeGarden,waverleyBridgeShade} from './waverley-frontage-bridges.ts';
+import {BALMORAL_DIAL_OFFSET,BALMORAL_DIAL_SKY,BALMORAL_COLOURS,BALMORAL_LEVELS,balmoralBody,balmoralStreetTint,balmoralWeathering,balmoralFacadeTexture,balmoralTower,balmoralTowerTexture,towerFrame} from './waverley-frontage-balmoral.ts';
+import {BRIDGE_DECK_TONE,WAVERLEY_BRIDGE_DECK_POOL,WAVERLEY_BRIDGE_LAMPS,WAVERLEY_BRIDGE_SHADE,WAVERLEY_REAR_COLUMN_NIGHT,bridgeSunAttribute,rearColumnAttribute,paintStoneAttribute,PAINT_MASONRY,northBridge,northBridgeSouthFacades,waverleyBridge,waverleyBridgeDeckRule,waverleyBridgeGarden,waverleyBridgeShade} from './waverley-frontage-bridges.ts';
 import {princesMall} from './waverley-frontage-mall.ts';
 import {waverleySteps,waverleyStepsPlan} from './waverley-frontage-steps.ts';
 import type {StepsPlan} from './waverley-frontage-steps.ts';
@@ -64,7 +64,7 @@ export function buildWaverleyFrontage(ground:Pick<Terrain,'heightAt'|'rangeUnder
  const input={towerRing:tr,bodyRing:body,P,foot:uncut.rangeUnder(body,4).min-.15};
  const batches={facade,tower,paint,spire,dial};
  const frame=balmoralTower(batches,input,data.balmoral.clockDiameter/2);
- const hotel=balmoralBody(batches,input,frame);
+ const hotelFrom=paint.count,hotel=balmoralBody(batches,input,frame),hotelTo=paint.count;
  const dials:ClockDial[]=[];
  const {centre,along,back,half}=towerFrame(tr);
  for(const [n,dist] of [[[-back[0],0,-back[2]],half[1]],[back,half[1]],[[-along[0],0,-along[2]],half[0]],[along,half[0]]] as [[number,number,number],number][]){
@@ -90,12 +90,33 @@ totalEmissiveRadiance += uWbDeckNight*vec3(${D.colour.join(',')})*diffuseColor.r
  // wave 7: after dark (the night module's threshold, level > 0.003) the rear columns darken (WAVERLEY_REAR_COLUMN_NIGHT); by day none of
  // that code is in the program, so the day program keeps main's bytes and key (night-lighting fingerprint pins)
  const rearNight=()=>WAVERLEY_REAR_COLUMN_NIGHT.level.value>.003;
+ // wave 15: the paint's stone (paintStone): coursed blocks where a bridge marks a course height (PAINT_MASONRY), and the hotel's own
+ // stone (-1) in the street fronts' day tint, the facade's rule (balmoralStreetTint), so walls, gables, stacks and bays take it together
+ const M=PAINT_MASONRY,f3=(v:number)=>v.toFixed(3);
+ const paintStone=`
+// paint-stone-begin
+if (vPaintStone.x > 0.0) {
+ vec3 psWorld = cameraPosition - vViewPosition*mat3(viewMatrix);
+ vec3 psN = normalize((vec4(vNormal,0.0)*viewMatrix).xyz);
+ if (abs(psN.y) < 0.5) {
+  float psC = vPaintStone.x, psB = ${f3(M.block)}*psC, rows = (psWorld.y-vPaintStone.y)/psC, row = floor(rows);
+  float a = dot(psWorld.xz,normalize(vec2(-psN.z,psN.x))) + 0.5*psB*mod(row,2.0), k = floor(a/psB);
+  vec2 edge = vec2(min(fract(a/psB),1.0-fract(a/psB))*psB, min(fract(rows),1.0-fract(rows))*psC);
+  vec2 fw = max(vec2(fwidth(a),fwidth(rows)*psC),vec2(1e-4));
+  vec2 line = (1.0-smoothstep(vec2(${f3(M.joint/2)})-fw,vec2(${f3(M.joint/2)})+fw,edge))*(1.0-smoothstep(vec2(${f3(M.fade[0])}),vec2(${f3(M.fade[1])}),fw));
+  float tone = 1.0+${f3(M.blockTone)}*(2.0*fract(sin(dot(vec2(row,k),vec2(127.1,311.7)))*43758.5453)-1.0);
+  diffuseColor.rgb *= tone*mix(1.0,${f3(M.shade)},max(line.x,line.y));
+ }
+}
+${balmoralStreetTint('step(vPaintStone.x,-0.5)')}
+// paint-stone-end`;
  paintMat.onBeforeCompile=shader=>{
   const rear=rearNight();
   if(rear)shader.uniforms.uRearColumnNight=WAVERLEY_REAR_COLUMN_NIGHT.level;
-  shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nattribute float bridgeSun;\nvarying float vBridgeSun;'+(rear?'\nattribute float rearColumn;\nvarying float vRearColumn;':''))
-   .replace('#include <begin_vertex>','#include <begin_vertex>\nvBridgeSun=bridgeSun;'+(rear?'vRearColumn=rearColumn;':''));
-  shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying float vBridgeSun;'+(rear?'\nvarying float vRearColumn;\nuniform float uRearColumnNight;':''));
+  shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nattribute float bridgeSun;\nvarying float vBridgeSun;\nattribute vec2 paintStone;\nvarying vec2 vPaintStone;'+(rear?'\nattribute float rearColumn;\nvarying float vRearColumn;':''))
+   .replace('#include <begin_vertex>','#include <begin_vertex>\nvBridgeSun=bridgeSun;vPaintStone=paintStone;'+(rear?'vRearColumn=rearColumn;':''));
+  shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying float vBridgeSun;\nvarying vec2 vPaintStone;'+(rear?'\nvarying float vRearColumn;\nuniform float uRearColumnNight;':''))
+   .replace('#include <color_fragment>','#include <color_fragment>'+paintStone);
   if(rear)shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>\n if(vRearColumn>1.5)discard;// wave 10: North Bridge's arcade backs, not drawn after dark (NORTH_ARCADE_BACK_FLAG)\n diffuseColor.rgb*=mix(1.0,${WAVERLEY_REAR_COLUMN_NIGHT.dark.toFixed(3)},vRearColumn*uRearColumnNight);`);
   shader.fragmentShader=shader.fragmentShader
    .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
@@ -126,6 +147,9 @@ totalEmissiveRadiance += uWbDeckNight*vec3(${D.colour.join(',')})*diffuseColor.r
  structure?.setAttribute('northBridgeDeck',new THREE.BufferAttribute(northBridgeDeck,1));
  structure?.setAttribute('bridgeSun',new THREE.BufferAttribute(bridgeSunAttribute(paint),1));
  structure?.setAttribute('rearColumn',new THREE.BufferAttribute(rearColumnAttribute(paint),1));
+ // wave 15: paintStone, the bridges' coursing and the hotel's warm stone (its colours redder than blue: not slate, lead or glass) at -1
+ {const a=paintStoneAttribute(paint);for(let i=hotelFrom;i<hotelTo;i++)if(paint.colors[3*i]!>1.2*paint.colors[3*i+2]!+.005)a[2*i]=-1;
+  structure?.setAttribute('paintStone',new THREE.BufferAttribute(a,2));}
  add(facade,facadeMat,'waverley-balmoral-facade');add(tower,towerMat,'waverley-balmoral-tower');
  // the steps' canopy and balustrade glass: clear, a little green, never writing depth so what is behind shows (ASSUMED tone)
  const glassMat=own(new THREE.MeshLambertMaterial({color:0xcfe0dc,transparent:true,opacity:.32,depthWrite:false,side:THREE.DoubleSide}));
@@ -134,6 +158,7 @@ totalEmissiveRadiance += uWbDeckNight*vec3(${D.colour.join(',')})*diffuseColor.r
   ?.setAttribute('northBridgeDeck',new THREE.BufferAttribute(new Float32Array(spire.count),1));
  (group.getObjectByName('waverley-balmoral-spire-and-hands') as THREE.Mesh|undefined)?.geometry.setAttribute('bridgeSun',new THREE.BufferAttribute(new Float32Array(spire.count),1));
  (group.getObjectByName('waverley-balmoral-spire-and-hands') as THREE.Mesh|undefined)?.geometry.setAttribute('rearColumn',new THREE.BufferAttribute(new Float32Array(spire.count),1));
+ (group.getObjectByName('waverley-balmoral-spire-and-hands') as THREE.Mesh|undefined)?.geometry.setAttribute('paintStone',new THREE.BufferAttribute(new Float32Array(2*spire.count),2));
  add(dial,dialMat,'waverley-balmoral-clock-dials');
  // wave 6 (F4): the shade under Waverley Bridge, seen from the west (waverley-frontage-bridges.ts waverleyBridgeShade): a dark veil that
  // never writes depth, so what stands under the deck shows through it, darkened

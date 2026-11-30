@@ -137,7 +137,30 @@ export const MOUND_EYE=[-296.39,8.62,122.87] as const,MOUND_TOWER_RADIUS=9.5,MOU
 /** Wave 14 (F6): the facade's storey-by-bay tone (+/- share), and its day tints by face (linear multipliers): the west face toward honey,
  *  (pass 2: the street fronts' darker, redder tint is gone: on the facade alone it parted the walls from the gables, stacks and
  *  bays' stone, a seam at the cornice from the east end). ASSUMED, set against R-wv2-b and R-wv2-a2 on the frozen views. */
-export const BALMORAL_W14_TONE={storey:.06,west:[2.3,2.05,1.45] as const} as const;
+/** Wave 15 (F6, both frontage baselines 55ec11cb: from the east end, x 300-940 y 200-700, one clean light fawn, its lit stone MEASURED
+ *  median sRGB 116,100,80; R-wv2-a2 and R-wv1-a: darker, redder sandstone, varied storey by storey): the storey tone +/-9% (was 6%). */
+export const BALMORAL_W14_TONE={storey:.09,west:[2.3,2.05,1.45] as const} as const;
+/** Wave 15 (F6): by day the street fronts (north to Princes Street, east to North Bridge) a darker, redder sandstone, `tint` (linear
+ *  multipliers; aimed at R-wv2-a2's wall, about sRGB 99,77,56, MEASURED in wave 14). Wave 14 pass 2 dropped this tint because it was on the
+ *  facade alone and parted the walls from the gables, stacks and bay stone at the cornice: now one rule (balmoralStreetTint) is applied to
+ *  the facade and to the body's stone in the shared paint (waverley-frontage.ts, paintStone -1), so they take it together. By day only
+ *  (the sky light's weight, as the west tint), so the night's floodlit stone is unchanged. ASSUMED, tuned from captures. */
+export const BALMORAL_STREET={tint:[.74,.62,.54] as const} as const;
+/** The street fronts' day tint (BALMORAL_STREET) as GLSL: needs `vNormal` and the hemisphere light; `gate` (a GLSL float) limits it. */
+export function balmoralStreetTint(gate='1.0'):string{
+ const f=(v:number)=>v.toFixed(3);
+ return `
+// balmoral-street-tint-begin
+#if NUM_HEMI_LIGHTS > 0
+ {
+  float sDay = smoothstep(0.15,0.45,dot(hemisphereLights[0].skyColor,vec3(0.2126,0.7152,0.0722)));
+  vec3 sN = normalize((vec4(vNormal,0.0)*viewMatrix).xyz);
+  float sStreet = max(smoothstep(0.45,0.8,-sN.z),smoothstep(0.45,0.8,sN.x))*sDay*(${gate});
+  diffuseColor.rgb *= mix(vec3(1.0),vec3(${BALMORAL_STREET.tint.map(f).join(',')}),sStreet);
+ }
+#endif
+// balmoral-street-tint-end`;
+}
 export function balmoralWeathering():string{
  const L=BALMORAL_LEVELS,W=BALMORAL_W14_TONE,f=(v:number)=>v.toFixed(3);
  // wave 9 (F6, the frontage baseline 06b3b692, wv-balmoral-east-end x 300-940 y 380-700: the soot still read as evenly spaced stripes,
@@ -234,6 +257,7 @@ export function balmoralWeathering():string{
   diffuseColor.rgb *= mix(vec3(1.0),vec3(${W.west.map(f).join(',')}),wWest);
  }
 #endif
+${balmoralStreetTint()}
 }
 // balmoral-weathering-end
 #endif`;
