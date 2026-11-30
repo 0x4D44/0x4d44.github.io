@@ -127,6 +127,12 @@ const STONE=`#${BALMORAL_COLOURS.stone.toString(16).padStart(6,'0')}`,LIGHT='#c4
 /** The frozen wv-waverley-bridge-mound eye (MEASURED fit to R-wv2-b, tools/tests/frozen-waverley-cameras.json) and the roofline rule
  *  under the tower from it (balmoralBody): ASSUMED, read off R-wv2-b. The radius is the tower's half-diagonal (8.5 m) plus a metre. */
 export const MOUND_EYE=[-296.39,8.62,122.87] as const,MOUND_TOWER_RADIUS=9.5,MOUND_SHAFT_CLEAR=.6;
+/** Wave 15 (F1, the frontage baseline 55ec11cb s1: from the east end the west corner dome's lead bell was pierced by the sloping coping
+ *  of the street bay gable 4.7 m in front of it, wv-balmoral-east-end x 849-877 y 365-395, MEASURED by projecting the bell to x 838-898
+ *  y 349-402): the frozen wv-balmoral-east-end eye (tools/tests/frozen-waverley-cameras.json), and a street bay gable within
+ *  `DOME_CLEAR_RADIUS` m of the dome's axis is drawn down (its outline, attic windows and finials with it) until its apex stands
+ *  `DOME_CLEAR_MARGIN` m under the sight line from that eye to the bell's foot, so the bell shows whole over it. ASSUMED rule. */
+export const EAST_END_EYE=[70,17.86,-185] as const,DOME_CLEAR_RADIUS=8,DOME_CLEAR_MARGIN=.3;
 /**
  * Wave 8 fix (F6, the wave-8 LAND score: the weathering in the one-bay facade tile read as evenly spaced vertical stripes, corduroy): soot
  * drawn in the facade's day shader, varied per bay by a hash of the bay index (floor of the facade u, which runs on round the building),
@@ -145,7 +151,7 @@ export const BALMORAL_W14_TONE={storey:.09,west:[2.3,2.05,1.45] as const} as con
  *  facade alone and parted the walls from the gables, stacks and bay stone at the cornice: now one rule (balmoralStreetTint) is applied to
  *  the facade and to the body's stone in the shared paint (waverley-frontage.ts, paintStone -1), so they take it together. By day only
  *  (the sky light's weight, as the west tint), so the night's floodlit stone is unchanged. ASSUMED, tuned from captures. */
-export const BALMORAL_STREET={tint:[.74,.62,.54] as const} as const;
+export const BALMORAL_STREET={tint:[.82,.68,.58] as const} as const;// pass 1's .74,.62,.54 MEASURED (92,68,48) median lit stone, darker than the aim
 /** The street fronts' day tint (BALMORAL_STREET) as GLSL: needs `vNormal` and the hemisphere light; `gate` (a GLSL float) limits it. */
 export function balmoralStreetTint(gate='1.0'):string{
  const f=(v:number)=>v.toFixed(3);
@@ -647,6 +653,11 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
  cap(b.paint,ring,()=>top);
  // the roofline on the outline with the OSM's sub-metre notches smoothed out (never the walls)
  const roof=ccw(simplifyRing(ring,1.2)),inner=insetRing(roof,L.mansardInset),y1=top+.6,y2=P+L.mansard;let gk=0;const gableDraws:[(nearBay:boolean)=>void,Pt][]=[],dormerDraws:[(toward:number)=>void,Pt,V3,boolean][]=[];const features:{kind:'gable'|'dormer'|'stack';x:number;z:number;n:[number,number];sx?:number;sz?:number;pair?:boolean}[]=[];
+ // wave 15 (EAST_END_EYE): a street bay gable near the west dome stays under the east end's sight line to the dome bell's foot
+ const domeAxis=(()=>{const k=roof.reduce((k,c,i)=>Math.hypot(c[0]-22.3,c[1]+122.4)<Math.hypot(roof[k]![0]-22.3,roof[k]![1]+122.4)?i:k,0);return insetRing(roof,3.4)[k]!;})();
+ const domeCap=(x:number,z:number)=>{const [ex,ey,ez]=EAST_END_EYE,dg=Math.hypot(x-ex,z-ez),dd=Math.hypot(domeAxis[0]-ex,domeAxis[1]-ez);
+  if(Math.hypot(x-domeAxis[0],z-domeAxis[1])>DOME_CLEAR_RADIUS||dg>=dd)return Infinity;
+  return ey+(P+L.westDome+.35-ey)*dg/dd-DOME_CLEAR_MARGIN+.4;};// +0.4: the callers draw the apex 0.4 m under the cap
  // wave 13: a single stack on the attic at s0 (y ignored) to its cope ch: a shaft of half width hw from under the mansard top, a necking and a
  // corbelled cope, a row of cans (as wave 6-12's single stacks; ASSUMED sizes)
  const chimney=(s0:V3,along:V3,n:V3,ch:number,hw:number,cans:readonly number[],from=y2-1)=>{
@@ -947,12 +958,14 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
   const off=(x:number,z:number)=>(x-m[0])*along[0]+(z-m[1])*along[2];
   const plain=(side:number)=>features.some(f=>f.kind==='gable'&&Math.hypot(f.x-m[0],f.z-m[1])<w+2.8+1&&side*off(f.x,f.z)>1)
    ||bayAt.some(q=>Math.hypot(q.x-m[0],q.z-m[1])>1&&Math.hypot(q.x-m[0],q.z-m[1])<12&&side*off(q.x,q.z)>1);
-  const old=fit(([[wg,L.cornice-.5],[wg,L.cornice+3.2],[wg-.7,L.cornice+3.5],[wg-.7,L.cornice+5.6],[Math.min(2.2,wg-.9),L.cornice+6.0],[1.4,L.gable+.6],[.7,L.gable+1.3],[0,L.gable+1.6]] as [number,number][]),roofCap(m[0],m[1])-.4);
-  const stepped=fit(dgb.half,roofCap(m[0],m[1])-.4),toP=(h:[number,number][])=>h.map(([x,y])=>[x,P+y] as [number,number]);
+  const old=fit(([[wg,L.cornice-.5],[wg,L.cornice+3.2],[wg-.7,L.cornice+3.5],[wg-.7,L.cornice+5.6],[Math.min(2.2,wg-.9),L.cornice+6.0],[1.4,L.gable+.6],[.7,L.gable+1.3],[0,L.gable+1.6]] as [number,number][]),Math.min(roofCap(m[0],m[1]),domeCap(m[0],m[1]))-.4);
+  // wave 15: under the east end's sight line to the west dome's bell as well (EAST_END_EYE), the attic windows scaled with the gable
+  const gcap=Math.min(roofCap(m[0],m[1]),domeCap(m[0],m[1])),kw=domeCap(m[0],m[1])<roofCap(m[0],m[1])?Math.min(1,(gcap-.4-top)/(L.gable+1.6-L.cornice)):1;
+  const stepped=fit(dgb.half,gcap-.4),toP=(h:[number,number][])=>h.map(([x,y])=>[x,P+y] as [number,number]);
   const sides=[-1,1].filter(sd=>!plain(sd)),right=toP(plain(1)?old:stepped),left=toP(plain(-1)?old:stepped),bg=right;
   const apex=bg[bg.length-1]![1];
   slab(b.paint,[...right,...left.slice(0,-1).reverse().map(([x,y])=>[-x,y] as [number,number])],pt(0,d,0),along,n,d+1.2,stone);
-  atticWindow(b,pt(0,0,0),along,n,d+.06,top+2.6,.8,1.1);atticWindow(b,pt(0,0,0),along,n,d+.06,top+5.3,.45,.5);
+  atticWindow(b,pt(0,0,0),along,n,d+.06,top+2.6*kw,.8,1.1*kw);atticWindow(b,pt(0,0,0),along,n,d+.06,top+5.3*kw,.45,.5*kw);
   {const fm=pt(0,d-.3,0);gableFinials(b,stepped,dgb.ledges,[fm[0],fm[2]],along,n,P,0,sides);}bayGables.push({x:m[0],z:m[1],apex,stepped:o0!==0,canted:false,outline:bg});
   // wave 13 (F1, both frontage baselines 30f13284: east-end x 380-930 y 230-440, R-wv2-a2: turret caps at the bay heads and a tall stack
   // on every bay): a bartizan on each front corner, where the Mound's sight line to the tower leaves room for its cap; and a stack 3.6 m

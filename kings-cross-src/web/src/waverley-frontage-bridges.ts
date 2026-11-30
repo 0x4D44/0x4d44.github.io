@@ -91,7 +91,8 @@ export const NORTH_ARCADE={void:0x2b312f,fill:0x7a898a,
 /** Wave 15 (F3, both frontage baselines 55ec11cb: the panels plain cream between the blue posts, x 0-1140 y 290-370 of wv-north-bridge-west;
  *  R-wv2-a2: a dark red and a black line inside the blue frame round each cream panel): the black `border` 0.05 m wide all round, a `red`
  *  line 0.04 m inside it, so both hold about a pixel at the near parapet (~25 px a metre); the red drawn on its two long faces only, as
- *  its ends and edges lie inside the frame (ASSUMED widths and tone, read off R-wv2-a2). */
+ *  its ends and edges lie inside the frame. Each layer stands 0.02 m proud of the one behind it (pass 1's 0.004 m fought in depth on
+ *  the far parapet, red speckling through the cream). ASSUMED widths, depths and tone, read off R-wv2-a2. */
 export const NORTH_PARAPET={frame:0x6f9ad0,panel:0xd6d6cf,border:0x3b2c2c,red:0x7a2a24,lean:.3} as const;
 /** Wave 10 (F3, frontage baseline 9ae434f3: no projecting course where the arches spring, the piers' springing hidden under the station
  *  roof from wv-north-bridge-west): an impost course carried across each pier at the spandrel arcade's springing line (`drop` m under the
@@ -726,9 +727,9 @@ function northDeckEdges(b:Batch,f:Frame,deck:Deck,parapet:boolean):void{
    if(parapet){const from=b.count;
     rail(a,c,.25,.20,0,.19,P.coping);
     rail(a+.12,c-.12,.25,.115,.19,.81,P.rail);
-    rail(a+.22,c-.22,.25,.122,.24,.76,P.border);// wave 10: the panel's dark outline (wave 15: 0.05 m, was 0.03)
-    skin(a+.27,c-.27,.25,.126,.29,.71,P.red);// wave 15: the red line inside it (NORTH_PARAPET.red)
-    rail(a+.31,c-.31,.25,.13,.33,.67,P.panel);
+    rail(a+.22,c-.22,.25,.125,.24,.76,P.border);// wave 10: the panel's dark outline (wave 15: 0.05 m, was 0.03)
+    skin(a+.27,c-.27,.25,.145,.29,.71,P.red);// wave 15: the red line inside it (NORTH_PARAPET.red)
+    rail(a+.31,c-.31,.25,.165,.33,.67,P.panel);
     rail(a,c,.25,.09,N.parapet-.08,N.parapet,P.coping);// BASE size: a deeper cope hid the view beyond (round 1)
     rail(a,a+.17,.25,.145,.19,N.parapet-.08,P.rail);// posts stop under the coping (no shared top face)
     leanOut(b,from,outwardOf(f,side),NORTH_PARAPET.lean);// wave 10
