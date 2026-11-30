@@ -459,7 +459,8 @@ test('W4 S2: gilt lozenges on the green pedestals (R-wv1-b); W6: the gilt Corint
  // Re-pinned wave 14 (deliberately; station baseline 7f37b527, S4 item 3: "plain octagons with diamond decals"): the lozenges are
  // hexagon roundels on the turned pedestal's die (WAVERLEY_W14_PEDESTAL), proud of its faces by the same kind of margin.
  {const P=WAVERLEY_W14_PEDESTAL.profile,d=P.findIndex(p=>p[2]==='g'&&p[0]>.5)-1,[ya,ra]=P[d]!,[yb,rb]=P[d+1]!,rd=ra+(rb-ra)*(WAVERLEY_W14_PEDESTAL.at-ya)/(yb-ya);
-  assert.ok(near(rd*Math.cos(Math.PI/8)+WAVERLEY_W14_PEDESTAL.proud),'roundels proud of the die faces');}
+  // a hexagon's side corners, at its half-diagonal either side of its centre on the face, proud of the die
+  const B=WAVERLEY_W14_PEDESTAL,ap=rd*Math.cos(Math.PI/8)+B.proud;assert.ok(near(Math.hypot(ap,B.boss/2/Math.cos(Math.PI/6))),'roundels proud of the die faces');}
  assert.equal(capitalAt.length,1,'one capital instance on the column');
  assert.ok(fittings.triangles-plainTris<=70,`${fittings.triangles-plainTris} triangles of ornament a column`);
 });
