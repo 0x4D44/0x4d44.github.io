@@ -56,6 +56,13 @@ test('W16 C2: by day the stone over the canopy grows lighter with height (fallin
  void SCOTT_SPIRE;
 });
 
+test('W16 C2 p2: the lift fades back toward 1 over the spire (a pale tip read two-tone from wv-roof-from-north-bridge)',()=>{
+ const U=(City as unknown as {SCOTT_UPPER?:{up:number;tip?:number}}).SCOTT_UPPER!;assert.ok((U.tip??U.up)<=1.25&&(U.tip??U.up)>=1,`tip ${U.tip}`);
+ const m=(scottSoot as (m:THREE.Material,u?:unknown)=>THREE.Material)(new THREE.MeshLambertMaterial(),{from:15,to:38,fade:46,tip:52}),s={vertexShader:THREE.ShaderLib.lambert.vertexShader,fragmentShader:THREE.ShaderLib.lambert.fragmentShader,uniforms:{}};
+ m.onBeforeCompile(s as never,undefined as never);
+ assert.ok(s.fragmentShader.includes(`mix( ${U.up.toFixed(3)}, ${(U.tip??0).toFixed(3)}, smoothstep( 46.000, 52.000, p.y ) )`),'faded over the spire');
+});
+
 test('W16 C2: the open stages\' tracery (mullions and spandrels) is in the lit stone on the outer face',()=>{
  const built=buildWaverleyCityLandmarks(flat);
  try{

@@ -756,8 +756,11 @@ export const SCOTT_GALLERY_WALK={out:.32,floor:.25,corbel:.5,corbelOut:.15,parap
  *  p1 capture, from the canopy's top to the last tier's at 1.7, took the box's stone median 15 to 20 only, the first tier still black), falling to 1 with the night level as `lift` (the floodlit monument unchanged): the
  *  slender stages stand clear of the gardens' trees and the street, open to the whole sky, where the piers stand in the canopy's and
  *  the trees' shade. ASSUMED, measured on wv-scott-monument. */
-export const SCOTT_UPPER={up:1.9} as const;
-export function scottSoot<M extends THREE.Material>(m:M,upper?:{from:number;to:number}):M{
+/** Pass 3 (landing scorer, w16 p1: from wv-roof-from-north-bridge the spire's top third went pale grey-beige, x 715-745 y 233-265
+ *  median 108 against 53 on main and 68 for the body below; R-wv3-b's tip is as blackened as the rest): over the last tier and the
+ *  spire (`upper.fade` to `upper.tip`, world heights) the lift falls back to `tip`, so the tip is never lighter than the stages. ASSUMED. */
+export const SCOTT_UPPER={up:1.9,tip:1.15} as const;
+export function scottSoot<M extends THREE.Material>(m:M,upper?:{from:number;to:number;fade?:number;tip?:number}):M{
  const before=m.onBeforeCompile,key=m.customProgramCacheKey(),S=SCOTT_SOOT,f=(v:number)=>v.toFixed(3);
  m.onBeforeCompile=(sh,r)=>{before.call(m,sh,r);
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vScottW;').replace('#include <begin_vertex>','#include <begin_vertex>\nvScottW = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
@@ -772,7 +775,7 @@ float scottNoise( vec3 x ) { vec3 i = floor( x ), f = fract( x ); f = f * f * ( 
 // (no "patch": a reserved word in GLSL ES 3.00, the program fails to compile and the monument vanishes)
 vec3 scottSoot( vec3 p ) { float streak = scottNoise( vec3( p.x / ${f(S.cell)}, p.y / ${f(S.cell*S.streak)}, p.z / ${f(S.cell)} ) ), broad = scottNoise( p / ${f(S.patch)} + 3.1 );
  float t = smoothstep( ${f(S.mid-S.contrast/2)}, ${f(S.mid+S.contrast/2)}, clamp( 0.55 * streak + 0.45 * broad, 0.0, 1.0 ) );
- return mix( ${f(S.lift)}${upper?` * mix( 1.0, ${f(SCOTT_UPPER.up)}, smoothstep( ${f(upper.from)}, ${f(upper.to)}, p.y ) )`:''}, 1.0, clamp( uScottNight, 0.0, 1.0 ) ) * mix( vec3( ${S.dark.map(f).join(', ')} ), vec3( ${S.warm.map(f).join(', ')} ), t ); }`)
+ return mix( ${f(S.lift)}${upper?` * mix( 1.0, ${upper.fade!==undefined&&upper.tip!==undefined?`mix( ${f(SCOTT_UPPER.up)}, ${f(SCOTT_UPPER.tip)}, smoothstep( ${f(upper.fade)}, ${f(upper.tip)}, p.y ) )`:f(SCOTT_UPPER.up)}, smoothstep( ${f(upper.from)}, ${f(upper.to)}, p.y ) )`:''}, 1.0, clamp( uScottNight, 0.0, 1.0 ) ) * mix( vec3( ${S.dark.map(f).join(', ')} ), vec3( ${S.warm.map(f).join(', ')} ), t ); }`)
    .replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb *= scottSoot( vScottW );')
    .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>\nreflectedLight.directDiffuse *= ${f(S.sun)};\nreflectedLight.indirectDiffuse *= mix( ${f(S.sky)}, 1.0, clamp( uScottNight, 0.0, 1.0 ) );`);};
  m.customProgramCacheKey=()=>`${key}+${SCOTT_SOOT_KEY}`;
@@ -918,7 +921,7 @@ gablets(ring,sb+t.top);pinnacles(below,y,ring);if(k<SCOTT_TIERS.length-1)walk(ri
    for(const [sa,sz]of [[1,1],[1,-1],[-1,1],[-1,-1]])for(const f of SCOTT_GABLET.spireCrockets){const k=1-f,x=R.c[0]+(R.u[0]*sa*R.L+v[0]*sz*R.W)*k,z=R.c[1]+(R.u[1]*sa*R.L+v[1]*sz*R.W)*k,yy=sb+y+(p.height-y)*f;
     stonePyramid(scott,[[x-e,z-e],[x+e,z-e],[x+e,z+e],[x-e,z+e]],yy-.1,yy+e*3.5,LIT);}}
  }
- const stone=scottSoot(material('stone').clone() as THREE.MeshLambertMaterial,{from:sb+spirePart.minHeight,to:sb+SCOTT_TIERS[1].top});stone.color.setHex(SCOTT_STONE);stone.vertexColors=true;
+ const stone=scottSoot(material('stone').clone() as THREE.MeshLambertMaterial,{from:sb+spirePart.minHeight,to:sb+SCOTT_TIERS[1].top,fade:sb+SCOTT_TIERS[2].top,tip:sb+SCOTT_TIERS.at(-1)!.top});stone.color.setHex(SCOTT_STONE);stone.vertexColors=true;
  add(group,scott,stone,'waverley-scott-monument');
  const parts=new Map(scene().buildings.filter(b=>MONUMENT_OMIT_IDS.includes(b.id)||b.id===NATIONAL_FORM.architrave).map(b=>[b.id,b]));
  const monuments=new Batch({colored:true});nelsonMonument(monuments,parts,ground);nationalColumns(monuments,parts,ground);obelisk(monuments,parts,ground);stGilesCrown(monuments,parts,ground);
