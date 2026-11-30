@@ -269,8 +269,9 @@ export const WAVERLEY_CONCOURSE_UNIT={height:3.5,bay:3.2,
   stone:0xc8b28a,recess:0x8a7a5c,soffit:0x4a3f32,
   /** Wave 14 p2 (own blk1 capture: in `shade` the drip band and the piers' sides hardly parted from the lit faces): the drip's shadow
    *  band and the frieze under it (`drip`), the piers' and reveals' sides (`side`; pass 3, with U.returnTilt, 0x6f604a, was 0x7a694c,
-   *  which rendered at luma 22-31). ASSUMED. */
-  drip:0x54483a,side:0x6f604a,
+   *  which rendered at luma 22-31; wave 15 pass 3b 0x665842, the returns from luma 67 towards the score's 60-75 against lit faces
+   *  lifted 1.15x). ASSUMED. */
+  drip:0x54483a,side:0x665842,
   /** Wave 14 pass 2 (block p1 cmp score, "blocks S5" 2: the stone "lit almost evenly ... needs a cast shadow onto the frieze, plus tonal
    *  variation and weathering"): the carving map's highlight, the weathering's soot, and each bay's stone varied by up to `vary` either
    *  way (vertex colour), its foot `foot` darker. ASSUMED. */
@@ -388,8 +389,10 @@ export function concourseUnitBatches(areas:readonly Pick<WaverleyArea,'outer'|'t
     // ones a frozen view sees; the near jamb's side is left out where the pilaster hides it).
     const [jw,so]=U.surround,b0=Math.max(k*w+U.pilaster/2,U.pilaster)-.02,b1=Math.min((k+1)*w-U.pilaster/2,len-U.pilaster)+.02,g0=b0+jw,g1=b1-jw,gt=U.glassTop;
     // Pass 2: the jambs graded, weathered towards their feet; over the opening a moulded string course on the carving map, pier to pier.
-    const lit=shadeBy(dressed,tone(k+1)),low=shadeBy(lit,U.carved.foot);
-    rect(stone,b0,g0,U.plinthSteps[1][0],gt,so,low,lit);rect(stone,g1,b1,U.plinthSteps[1][0],gt,so,low,lit);carve(b0,b1,gt,U.fascia[0],so,K.string,tone(k+1));
+    // Pass 3b: the surround's sunlit faces and its string course U.sun x too (p3b's own capture: the box's bright 150-190 luma pixels
+    // fell 6,624 -> 5,255 against base with the old pale sills gone, holding its std at 54.1 against base's 57.5).
+    const lit=shadeBy(dressed,tone(k+1)*U.sun),low=shadeBy(lit,U.carved.foot);
+    rect(stone,b0,g0,U.plinthSteps[1][0],gt,so,low,lit);rect(stone,g1,b1,U.plinthSteps[1][0],gt,so,low,lit);carve(b0,b1,gt,U.fascia[0],so,K.string,tone(k+1)*U.sun);
     // Wave 15: the jambs' reveals from the recessed glass (U.glassBack behind the wall's face) out to the surround's face.
     const gb=-U.glassBack;side(g0,gb,so,U.riser,gt,1,sideShade);side(g1,gb,so,U.riser,gt,-1,sideShade);
     // (Pass 2: the plinth now rises to the riser's height, so the riser's face is drawn only if it shows over it.)
