@@ -23,11 +23,20 @@ test('W16 S5: every door leaf reaches the deck and no plinth course runs across 
   for(let q=0;q+3<trim.count;q+=4){const Q=quad(trim,q),ys=Q.p.map(p=>p[1]!);if(Math.abs(Q.n[1]!)>.9)continue;
    if(same(Q.c,door)){leaves.push(Q);assert.ok(Math.min(...ys)<=1e-6,`${area.id}: a door leaf stops ${Math.min(...ys).toFixed(2)} m over the deck`);}
    {const l=Math.hypot(Q.p[1]![0]!-Q.p[0]![0]!,Q.p[1]![2]!-Q.p[0]![2]!);if(courses.some(c=>same(Q.c,c))&&!U.plinthSteps.some(([,o])=>Math.abs(l-o)<1e-6))plinths.push(Q);}}// (a run, not a door's return)
-  for(const L of leaves){doors++;const mx=(L.p[0]![0]!+L.p[1]![0]!)/2,mz=(L.p[0]![2]!+L.p[1]![2]!)/2;
+  for(const L of leaves){doors++;const mx=L.p.reduce((a,p)=>a+p[0]!,0)/4,mz=L.p.reduce((a,p)=>a+p[2]!,0)/4;
    for(const P of plinths){const [a,b]=[P.p[0]!,P.p[1]!],dx=b[0]!-a[0]!,dz=b[2]!-a[2]!,l2=dx*dx+dz*dz,t=((mx-a[0]!)*dx+(mz-a[2]!)*dz)/l2;
     const off=Math.abs((mx-a[0]!)*dz-(mz-a[2]!)*dx)/Math.sqrt(l2);
     assert.ok(!(t>0&&t<1&&off<.5),`${area.id}: a plinth course runs across the door at ${mx.toFixed(1)},${mz.toFixed(1)}`);}}
   faces=plinths.length;assert.ok(faces>=2,`${area.id}: ${faces} plinth runs`);
+  // Each run's end at a door returned to the wall, facing into the gap (towards the door), in shade; own blk4 capture: facing away,
+  // they were culled and the hollow course let the interior's ground show as pale stubs (wv-north-bridge-side x 1053-1055, y 436-443).
+  let returns=0;
+  for(let q=0;q+3<trim.count;q+=4){const Q=quad(trim,q),l=Math.max(...Q.p.map(a=>Math.max(...Q.p.map(b=>Math.hypot(a[0]!-b[0]!,a[2]!-b[2]!)))));
+   if(Math.abs(Q.n[1]!)>.1||!U.plinthSteps.some(([,o])=>Math.abs(l-o)<1e-6)||!courses.some(c=>same(Q.c,c.map(v=>v*U.cast))))continue;
+   const mx=Q.p.reduce((a,p)=>a+p[0]!,0)/4,mz=Q.p.reduce((a,p)=>a+p[2]!,0)/4;
+   const near=leaves.map(L=>[L.p.reduce((a,p)=>a+p[0]!,0)/4,L.p.reduce((a,p)=>a+p[2]!,0)/4]).sort((A,B)=>Math.hypot(A[0]!-mx,A[1]!-mz)-Math.hypot(B[0]!-mx,B[1]!-mz))[0]!;
+   assert.ok((near[0]!-mx)*Q.n[0]!+(near[1]!-mz)*Q.n[2]!>0,`${area.id}: a plinth return at ${mx.toFixed(1)},${mz.toFixed(1)} faces away from its door at ${near.map(v=>v.toFixed(2))}, n ${Q.n.map(v=>v.toFixed(2))}`);returns++;}
+  assert.equal(returns,4*leaves.length,`${area.id}: ${returns} plinth returns for ${leaves.length} doors`);
   // Each door's gap in the plinth floored with a dark threshold (blk1 capture: the pale paving in the gap read as a stub).
   const sill=rgb(WAVERLEY_BLOCK_PAINT.doorway);let floors=0;
   for(let q=0;q+3<trim.count;q+=4){const Q=quad(trim,q);if(same(Q.c,sill)&&Q.p.every(p=>Math.abs(p[1]!-.015)<1e-6))floors++;}
