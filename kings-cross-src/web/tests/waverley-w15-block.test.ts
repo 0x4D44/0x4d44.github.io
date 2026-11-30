@@ -51,13 +51,6 @@ test('W15 p2 S5: the hall panes another quarter dimmer than pass 1 and warm (red
  for(const css of WAVERLEY_HALL_GLASS.window){const n=parseInt(css.slice(1),16);assert.ok(lum(css)<=.8*82,`${css}`);assert.ok((n>>16)>(n&255),`${css} warm`);}
 });
 
-test('W15 p3 S5: lit faces lifted (sun > 1), the shade band crisp (its foot well under the lit die), the plinth prouder than the piers',()=>{
- assert.ok(U.sun**(1/2.2)>=1.1&&U.sun**(1/2.2)<=1.2,'sunlit faces 10-20% up as seen');
- assert.ok(U.castFoot**(1/2.2)<=.75,'the shadow band\'s foot at most 0.75x as seen');
- assert.ok(U.plinthSteps[1][1]>U.pilasterDepth&&Math.abs(U.plinth-U.plinthSteps[1][0])<1e-9,'the piers stand on a plinth that runs in front of them');
- assert.ok(U.carved.vary**1>=.25,'bay tone about +-12% as seen');
-});
-
 test('W15 p2 S5: a projecting stone fascia graded into the cornice\'s shadow over a dark soffit; the pier heads shaded under the consoles; a 0.5-0.8 m plinth at 0.7x',()=>{
  const soffit=rgb(U.carved.soffit),dressed=rgb(U.carved.stone);
  assert.ok(U.plinthSteps[1][0]>=.5&&U.plinthSteps[1][0]<=.8&&Math.abs(U.plinthTone**(1/2.2)-.7)<.05,'the plinth 0.7x as seen (the factor scales linear colour)');
@@ -66,9 +59,9 @@ test('W15 p2 S5: a projecting stone fascia graded into the cornice\'s shadow ove
   const area=data.buildings.find(b=>b.id===id)!,{stone,carved,pools}=concourseUnitBatches([area],()=>0);
   let fascia=0,under=0,heads=0;
   for(let q=0;q<stone.count;q+=4){const c0=stone.colors.slice(q*3,q*3+3),c2=stone.colors.slice((q+2)*3,(q+2)*3+3),ny=stone.normals[q*3+1]!,ys=[0,1,2,3].map(k=>stone.positions[(q+k)*3+1]!),lo=Math.min(...ys),hi=Math.max(...ys);
-   if(Math.abs(c0[0]!-dressed[0]*U.sun)<1e-6&&Math.abs(c2[0]!-dressed[0]*U.cast)<1e-6&&Math.abs(lo-U.fascia[0])<1e-6&&Math.abs(hi-U.fascia[1])<1e-6)fascia++;
+   if(same(c0,dressed)&&Math.abs(c2[0]!-dressed[0]*U.cast)<1e-6&&Math.abs(lo-U.fascia[0])<1e-6&&Math.abs(hi-U.fascia[1])<1e-6)fascia++;
    if(same(c0,soffit)&&ny<-.99&&Math.abs(lo-U.fascia[0])<1e-6)under++;}
-  for(let q=0;q<carved.count;q+=4){const b=carved.colors[q*3]!,t=carved.colors[(q+2)*3]!;if(Math.abs(t/b-U.cast/U.castFoot)<1e-6)heads++;}
+  for(let q=0;q<carved.count;q+=4){const b=carved.colors[q*3]!,t=carved.colors[(q+2)*3]!;if(Math.abs(t/b-U.cast)<1e-6)heads++;}
   assert.ok(fascia>=1&&under>=1,`${id}: ${fascia} fascia faces, ${under} soffits`);
   assert.ok(heads>pools.length,`${id}: ${heads} shaded pier heads for ${pools.length} bays`);
  }
