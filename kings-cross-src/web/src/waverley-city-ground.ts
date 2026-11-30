@@ -362,7 +362,9 @@ export function placeTrees(ground:Pick<Terrain,'heightAt'>,footprints:Footprints
      if(room>=Math.min(1,t.crown)&&!beltSegs.some(([p,q])=>segDist(nx,nz,p,q)<near)){t.x=nx;t.z=nz;t.crown=Math.min(t.crown,room);
       // pass 3 (landing scorer: trunkless clumps hanging mid-slope, castle view x 923-983, y 466-548): the leaned crown's foot is the
       // ground under it, so its foliage reaches down to the face rather than floating off it
-      t.y=Math.min(t.y,ground.heightAt(nx,nz));}}});
+      // own capture (pass 3): lowered alone, the crowns opened the middle gap (x 880-990, y 460-560); the tree grows by the drop, its top
+      // where it was, to woodland's or the bank's species height
+      const drop=Math.max(0,t.y-ground.heightAt(nx,nz)),top=bank.some(rs=>pip(t.x,t.z,rs[0]))?GARDEN_BANK.size[1]:TREE_SIZE.wood[1];t.y-=drop;t.height=Math.min(top,t.height+drop);}}});
    // pass 2 (landing scorer: the slope above the path, x 720-1000, y 550-590, still sparse; R-wv3-a: a dark rhododendron bank along the
    // lawn's edge): a shrub bank on the belt's lowest ground, `bank.from`-`bank.to` m, on a `bank.step` m lattice, off the paths;
    // rhododendron-high on the bank's lawn ring (SHRUB_BAND.size, .spread), gorse-high off it (TREE_SIZE.scrub's top), in `bank.tone`
