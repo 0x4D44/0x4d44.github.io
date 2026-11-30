@@ -765,7 +765,14 @@ export function scottArches(b:Batch,supports:{a:readonly Pt[];b:readonly Pt[]}[]
  *  shafts at least `nicheMin` m apart, a dark niche (`tone`, the gallery recesses' soot) with a pointed head over the band `niche` (shares
  *  of the exposed height), on faces over `nicheTall` m tall. The exposed foot is the top of the tallest larger part the part stands
  *  in (the clustered bases), so nothing is drawn inside another part; and only on the faces turned away from the monument's middle. ASSUMED sizes, by eye off R-wv3-b. */
-export const SCOTT_FACES={shafts:4,pitch:.75,shaft:.22,proud:.2,span:.82,foot:.3,head:.35,cap:1.1,knob:.12,nicheMin:.6,niche:[.42,.78],nicheTall:5,tone:.07} as const;
+/** W15 C2 (both city scorers, 55ec11cb: the piers and buttresses "carry only paired lines", where R-wv3-b shows deep niches with
+ *  statues and shafts with a lit side): each shaft in `lit` of the stone's tone (the arris catching the sky, standing out of the
+ *  face's soot as R-wv3-b's do), the knob each side of its cap `knob` m; and in each niche a figure in the pale stone (`figure`, the
+ *  same tone as Steell's statue under the canopy dimmed toward the sandstone), `figureW` of the niche's width (at most `figureMax` m),
+ *  `figureD` m deep, `figureH` of the niche's height to its springing, its head `head2` of its height, `headW` of its width. The
+ *  shafts and figures leave out their back faces, against the pier and never seen. ASSUMED, by eye off R-wv3-b. */
+export const SCOTT_FACES={shafts:4,pitch:.75,shaft:.22,proud:.2,span:.82,foot:.3,head:.35,cap:1.1,knob:.2,nicheMin:.6,niche:[.42,.78],nicheTall:5,tone:.07,
+ lit:1.3,figure:[.9,.86,.78],figureW:.62,figureMax:.6,figureD:.24,figureH:.82,head2:.16,headW:.55} as const;
 /** W12 C2 (both scorers: the ground-stage arches read "a solid dark mass" where R-wv3-b shows open pointed arches with depth): each arch
  *  is moulded in two orders, the inner set `inset` m in from the outer and `recess` m back from each face, with its own jambs to the
  *  ground; a hood mould `hood` m square `hoodOut` m out runs round the outer order's head on both faces; and over each arch of more than
@@ -779,7 +786,7 @@ export const SCOTT_FACES={shafts:4,pitch:.75,shaft:.22,proud:.2,span:.82,foot:.3
 export const SCOTT_ARCH={inset:.32,recess:.3,hood:.22,hoodOut:.14,gableSpan:3,rake:.24,gableTop:.4,crockets:4,knob:.2,reveal:.8,inner:[.5,.44,.36],crown:[.26,.23,.19]} as const;
 /** The attached shafts, crockets and niches (SCOTT_FACES) on the Scott Monument's piers, buttress towers and bases: each part's plan
  *  rectangle, from the top of the tallest larger part it stands in (or its own foot) to `top`. */
-export function scottFaces(b:Batch,parts:readonly {ring:readonly Pt[];minHeight:number;top:number;lining?:number}[],base:number,mid:Pt):void{
+export function scottFaces(b:Batch,parts:readonly {ring:readonly Pt[];minHeight:number;top:number;lining?:number}[],base:number,mid:Pt,figures?:Batch):void{
  const F=SCOTT_FACES,inRing=(x:number,z:number,p:readonly Pt[])=>{let yes=false;for(let i=0,j=p.length-1;i<p.length;j=i++)if((p[i][1]>z)!==(p[j][1]>z)&&x<(p[j][0]-p[i][0])*(z-p[i][1])/(p[j][1]-p[i][1])+p[i][0])yes=!yes;return yes;};
  const dark:[number,number,number]=[F.tone,F.tone,F.tone];
  for(const p of parts){const c=centroid(p.ring),a=areaOf(p.ring);
@@ -797,17 +804,27 @@ export function scottFaces(b:Batch,parts:readonly {ring:readonly Pt[];minHeight:
      b.poly([q(-half,y0-F.foot),q(half,y0-F.foot),q(half,base+p.lining),q(-half,base+p.lining)],undefined,{facing:[n[0],0,n[1]],colors:[lo,lo,hi,hi]});}
     continue;}
    const k=Math.max(2,Math.min(F.shafts,Math.round(2*half/F.pitch))),w=2*half*F.span,ss=Array.from({length:k},(_,i)=>-w/2+i*w/(k-1));
+   // W15: a block from s0 to s1 along the face, o0 to o1 out, y0 to y1 up: its front, its two sides and (with `cap`) its top; no back
+   const block=(bt:Batch,s0:number,s1:number,o0:number,o1:number,ya:number,yb:number,col:[number,number,number],cap:boolean)=>{
+    const V=(s:number,o:number,y:number):V3=>{const r=at(s,o);return [r[0],y,r[1]];};
+    bt.poly([V(s0,o1,ya),V(s1,o1,ya),V(s1,o1,yb),V(s0,o1,yb)],[[s0,ya],[s1,ya],[s1,yb],[s0,yb]],{facing:[n[0],0,n[1]],color:col});
+    for(const [sa,f] of [[s0,-1],[s1,1]] as const)bt.poly([V(sa,o0,ya),V(sa,o1,ya),V(sa,o1,yb),V(sa,o0,yb)],[[o0,ya],[o1,ya],[o1,yb],[o0,yb]],{facing:[ax[0]*f,0,ax[1]*f],color:col});
+    if(cap)bt.poly([V(s0,o0,yb),V(s1,o0,yb),V(s1,o1,yb),V(s0,o1,yb)],[[s0,o0],[s1,o0],[s1,o1],[s0,o1]],{facing:[0,1,0],color:col});};
+   const lit:[number,number,number]=[F.lit,F.lit,F.lit];
    for(const s of ss){const q=[at(s-e,off-.02),at(s+e,off-.02),at(s+e,off+F.proud),at(s-e,off+F.proud)];
-    stoneShell(b,q,y0,y1);const m=at(s,off+F.proud/2);stonePyramid(b,q,y1,y1+F.cap);
+    block(b,s-e,s+e,off-.02,off+F.proud,y0,y1,lit,false);stonePyramid(b,q,y1,y1+F.cap,lit);
     // a crocket each side of the cap, half way up
-    for(const sd of [-1,1]){const kq=at(s+sd*(e+F.knob/2),off+F.proud/2),h=F.knob/2,y=y1+F.cap*.45;void m;
-     stonePyramid(b,[[kq[0]-h,kq[1]-h],[kq[0]+h,kq[1]-h],[kq[0]+h,kq[1]+h],[kq[0]-h,kq[1]+h]],y-.05,y+F.knob*1.6);}}
+    for(const sd of [-1,1]){const kq=at(s+sd*(e+F.knob/2),off+F.proud/2),h=F.knob/2,y=y1+F.cap*.45;
+     stonePyramid(b,[[kq[0]-h,kq[1]-h],[kq[0]+h,kq[1]-h],[kq[0]+h,kq[1]+h],[kq[0]-h,kq[1]+h]],y-.05,y+F.knob*1.6,lit);}}
    if(y1-y0<F.nicheTall)continue;
    const ya=y0+(y1-y0)*F.niche[0],yb=y0+(y1-y0)*F.niche[1];
    for(let i=0;i+1<k;i++){const gap=ss[i+1]-ss[i]-F.shaft;if(gap<F.nicheMin)continue;
     const a0=ss[i]+e+.06,a1=ss[i+1]-e-.06,mid=(a0+a1)/2,spring=yb-(a1-a0)*.8,P=(s:number,y:number):V3=>{const q=at(s,off+.02);return [q[0],y,q[1]];};
     if(spring<=ya)continue;
-    b.poly([P(a0,ya),P(a1,ya),P(a1,spring),P(mid,yb),P(a0,spring)],undefined,{facing:[n[0],0,n[1]],color:dark});}}}
+    b.poly([P(a0,ya),P(a1,ya),P(a1,spring),P(mid,yb),P(a0,spring)],undefined,{facing:[n[0],0,n[1]],color:dark});
+    // W15: the niche's figure, standing on its sill
+    if(figures){const fw=Math.min(F.figureMax,(a1-a0)*F.figureW)/2,fh=(spring-ya)*F.figureH,hb=ya+fh*(1-F.head2),col=[...F.figure] as [number,number,number];
+     block(figures,mid-fw,mid+fw,off,off+F.figureD,ya,hb,col,true);block(figures,mid-fw*F.headW,mid+fw*F.headW,off,off+F.figureD*.8,hb,ya+fh,col,true);}}}}
 }
 /** Sir John Steell's white Carrara marble statue of Scott (seated, his dog Maida beside him) under the canopy, on OSM's 3 m inner
  *  plinth (way/445166835). ASSUMED blocks: a pedestal 2.4 m square to 2.6 m over the plinth, the seated figure's lap 2 x 2.2 m to
