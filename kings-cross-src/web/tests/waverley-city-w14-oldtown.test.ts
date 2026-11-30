@@ -208,3 +208,18 @@ test('W15 pass 3: every face of minFace m or more holds a whole window; the Calt
   assert.equal(shaft,0,'the shaft is not in the windowed walls');assert.equal(band,T.sides);assert.ok(lit>=6,`${lit} lit facets`);assert.ok(against>=2,`${against} facets against the roof`);
  }finally{s.dispose();}
 });
+
+// W16 (landing scorer, w15 oldtown p3: the Calton turret's window ran into its block's roof; ROOF_JUNCTION): a face that another block's
+// roof meets starts its storeys over that junction, so no window row straddles the roof line
+test('W16: a face a lower neighbour\'s roof meets fits its storeys over the junction (PartyWalls.roofAt)',()=>{
+ const t=data.buildings.find(b=>!b.minHeight&&b.outer.length===4&&(b.tags.building??'')==='yes'&&!b.tags['building:part'])!;
+ const tall={...t,id:'syn/tall',outer:[[1000,-400],[1000,-412],[1012,-412],[1012,-400]] as [number,number][],holes:[],height:24,tags:{building:'yes','building:levels':'7'}};
+ const low={...t,id:'syn/low',outer:[[1012,-400],[1012,-412],[1022,-412],[1022,-400]] as [number,number][],holes:[],height:9,tags:{building:'yes','roof:shape':'gabled'}};
+ const foot=(set:readonly unknown[])=>{const part=buildWaverleyCity({buildings:set as never},flat);
+  try{const w=part.group.getObjectByName('waverley-building-walls') as THREE.Mesh,P=w.geometry.getAttribute('position'),U=w.geometry.getAttribute('uv');
+   for(let i=0;i<P.count;i+=4)if(P.getY(i+2)>20&&Math.abs(P.getX(i)-1012)<1e-3&&Math.abs(P.getX(i+1)-1012)<1e-3){const y0=P.getY(i),y1=P.getY(i+2),v0=U.getY(i),v1=U.getY(i+2);return y0-v0*(y1-y0)/(v1-v0);}
+   return NaN;}finally{part.dispose();}};
+ const alone=foot([tall]),beside=foot([tall,low]);
+ assert.ok(alone<1,`alone the storeys start at the ground (${alone.toFixed(2)})`);
+ assert.ok(beside>=4,`beside the low block they start over its roof (${beside.toFixed(2)})`);
+});
