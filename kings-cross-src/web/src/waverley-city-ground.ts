@@ -303,7 +303,10 @@ export const CALTON_LIP={box:[270,304,-154,-134] as const,step:2.2,gaps:.2,minSl
  *  -140, inside CALTON_SHOULDER.box): every 2 m cell of `box` is painted `paint` opaque in the lip's three scrub tones (scrub under
  *  `mix[0]`, wood under `mix[1]`, a dark olive above), so the ground between the shoulder's trees reads as scrub, not mown grass. The
  *  ground is hidden from the panorama eye under the summit lawn's edge (CALTON_SHOULDER.low). ASSUMED tones and share. */
-export const CALTON_SHOULDER_PAINT={box:CALTON_SHOULDER.box,paint:.88,mix:[.45,.8] as const} as const;
+/** Pass 2 (own capture, land1: the brighter lawn band, d2 y 320-345, is the crest wood's ground, x 411-493, z -255 to -275, MEASURED by
+ *  raycast): the crest box (CALTON_CREST.box) is painted too. It lies behind the panorama eye (71 degrees off its axis, outside its
+ *  37-degree half width), so the panorama's foreground lawn keeps its grass. */
+export const CALTON_SHOULDER_PAINT={boxes:[CALTON_SHOULDER.box,CALTON_CREST.box],paint:.88,mix:[.45,.8] as const} as const;
 /** Whether (x, z) lies in the panorama's sight-line wedge (CALTON_SHOULDER.clear). */
 export function inPanoramaWedge(x:number,z:number):boolean{const C=CALTON_SHOULDER.clear,a=Math.atan2(z-C.eye[1],x-C.eye[0])*180/Math.PI;return a>=C.az[0]&&a<=C.az[1];}
 /** The trees that stand: mapped nodes and wood/scrub fill, each clear of every footprint and off the railway bed. */
@@ -670,7 +673,7 @@ function paintGround(ground:Pick<Terrain,'normalAt'|'heightAt'>,slopeAt:(x:numbe
  if(wvStreets){const [lx0,lx1,lz0,lz1]=CALTON_LIP.box;for(let x=x0;x<x1;x+=cell)for(let z=z0;z<z1;z+=cell){if(x+cell<lx0||x>lx1||z+cell<lz0||z>lz1||slope(x,z)<=CALTON_LIP.paintFrom)continue;
   for(let u=0;u<cell;u+=2)for(let v=0;v<cell;v+=2){const r=hash(x+u,z+v,74);g.globalAlpha=CALTON_LIP.paint*(.75+.25*hash(x+u,z+v,73));g.fillStyle=r<.4?GROUND_COLOURS.scrub:r<.8?GROUND_COLOURS.wood:'#2a3318';g.fillRect((x+u-x0)*s,(z+v-z0)*s,2*s+.5,2*s+.5);}}g.globalAlpha=1;}
  // W16 C4: the crest shoulder's ground (CALTON_SHOULDER_PAINT) is rough scrub, not lawn, between its trees
- if(wvStreets){const P=CALTON_SHOULDER_PAINT,[sx0,sx1,sz0,sz1]=P.box;for(let x=sx0;x<sx1;x+=2)for(let z=sz0;z<sz1;z+=2){const r=hash(x,z,75);
+ if(wvStreets){const P=CALTON_SHOULDER_PAINT;for(const [sx0,sx1,sz0,sz1] of P.boxes)for(let x=sx0;x<sx1;x+=2)for(let z=sz0;z<sz1;z+=2){const r=hash(x,z,75);
   g.globalAlpha=P.paint*(.75+.25*hash(x,z,76));g.fillStyle=r<P.mix[0]?GROUND_COLOURS.scrub:r<P.mix[1]?GROUND_COLOURS.wood:'#2a3318';g.fillRect((x-x0)*s,(z-z0)*s,2*s+.5,2*s+.5);}g.globalAlpha=1;}
  g.lineCap='round';g.lineJoin='round';
  // OSM cliff lines: a broken, half-strength 2.5 m edge, not a painted stripe (the slope cells above already carry the rock)

@@ -126,11 +126,13 @@ const GROUND_Y=-.2;
  *  green; R-wv3-d2: the gorse a saturated orange-gold, red well over green, and the hill's ridge and crags at the right a darker green):
  *  the gorse an orange-gold (red about twice its green, linear; was .72,.52,.02) and the grass a darker, deeper green (was .24,.34,.11).
  *  ASSUMED tones. */
-export const PARK_COVER={grass:[.17,.27,.07],gorse:[.8,.4,.012]} as const;
+/** Pass 2 (own capture, land1: the gold face, x 900-1000, y 325-345, moved only to 188,169,102, the sky light and veil keeping its blue):
+ *  the gorse (.95,.34,0), its veil .17. ASSUMED. */
+export const PARK_COVER={grass:[.17,.27,.07],gorse:[.95,.34,0]} as const;
 /** W11 C6 (absolute scorer, 50760dd3: Arthur's Seat in wv-calton-hill-d2, x 690-1280, y 300-390, still "a smooth khaki wash"; R-wv3-d2:
  *  the gorse a saturated yellow-gold in broad patches): the park's air veiled the gold 45% towards the blue-grey fog, to khaki. The gorse
  *  (the vertices PARK_COVER.gorse paints) takes this air, veiled to a lower cap, so its gold holds against the hazed green between. ASSUMED. */
-export const GORSE_AIR={depth:PARK_AIR.depth,cap:.18,shade:PARK_AIR.shade} as const; // W14 C6: .28 to .22, and PARK_RELIEF.gold .35 to .42 (R-wv3-d2: the gorse a saturated gold over much of the hill); W16: .22 to .18, the gold's veil (still over CRAG_AIR's cap and the park's bush program's .16 floor)
+export const GORSE_AIR={depth:PARK_AIR.depth,cap:.17,shade:PARK_AIR.shade} as const; // W14 C6: .28 to .22, and PARK_RELIEF.gold .35 to .42 (R-wv3-d2: the gorse a saturated gold over much of the hill); W16: .22 to .17 (pass 2), the gold's veil (still over CRAG_AIR's cap and the park's bush program's .16 floor)
 const COLOURS={grass:PARK_COVER.grass,gorse:PARK_COVER.gorse,crag:CRAG_FACE.face,town:[.3,.28,.26],roof:[.22,.23,.25],skirt:[.13,.135,.14],land:[.12,.13,.12],far:[.22,.32,.13],farGold:[.36,.33,.12],farWood:[.1,.16,.08]} as const;
 /** Smooth value noise in [0, 1) on a `cell` m lattice (the hash at each lattice corner, eased between): broad patches, not per-vertex speckle. */
 const noise=(x:number,z:number,cell:number,k:number):number=>{const fx=x/cell,fz=z/cell,ix=Math.floor(fx),iz=Math.floor(fz),tx=fx-ix,tz=fz-iz,sx=tx*tx*(3-2*tx),sz=tz*tz*(3-2*tz);

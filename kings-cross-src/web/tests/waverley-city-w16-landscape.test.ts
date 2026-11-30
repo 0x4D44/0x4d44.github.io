@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {buildWaverleyScene} from '../src/waverley-scene.ts';
-import {inWestGardens,ROCK_FOOT,CASTLE_BROADLEAF,STEEP_PATH,steepPathAlpha,STREET_NEAR,CALTON_SHOULDER,CALTON_SHOULDER_PAINT} from '../src/waverley-city-ground.ts';
+import {inWestGardens,ROCK_FOOT,CASTLE_BROADLEAF,STEEP_PATH,steepPathAlpha,STREET_NEAR,CALTON_SHOULDER,CALTON_CREST,CALTON_SHOULDER_PAINT} from '../src/waverley-city-ground.ts';
 import {PARK_COVER,GORSE_AIR,PARK_AIR,CRAG_AIR} from '../src/waverley-backdrop.ts';
 import {BURIAL} from '../src/waverley-city-burial.ts';
 
@@ -42,9 +42,13 @@ test('W16 C6: near the eye the bare ground\'s steps are crisp and its surface gr
 });
 
 test('W16 C4: the Calton crest shoulder\'s ground is painted scrub (the d2 crest lawn)',()=>{
- assert.deepEqual([...CALTON_SHOULDER_PAINT.box],[...CALTON_SHOULDER.box]);
- // MEASURED, Node raycast from the d2 eye: the lawn between the crowns (x 0-240, y 330-400) is the drape at x 251-299, z -159 to -140
- const [x0,x1,z0,z1]=CALTON_SHOULDER_PAINT.box;for(const [x,z] of [[251,-159],[299,-140],[270,-150]])assert.ok(x>=x0&&x<=x1&&z>=z0&&z<=z1);
+ assert.deepEqual(CALTON_SHOULDER_PAINT.boxes.map(b=>[...b]),[[...CALTON_SHOULDER.box],[...CALTON_CREST.box]]);
+ // MEASURED, Node raycast from the d2 eye: the lawn between the crowns (x 0-240, y 320-400) is the drape at x 251-299, z -159 to -140,
+ // and at x 411-493, z -255 to -275
+ const inAny=(x:number,z:number)=>CALTON_SHOULDER_PAINT.boxes.some(([x0,x1,z0,z1])=>x>=x0&&x<=x1&&z>=z0&&z<=z1);
+ for(const [x,z] of [[251,-159],[299,-140],[270,-150],[411,-272],[493,-255]])assert.ok(inAny(x,z),`${x},${z}`);
+ // behind the panorama eye (365, -301, looking toward -300, 250): every corner of the crest box over 40 degrees off its axis
+ const [cx0,cx1,cz0,cz1]=CALTON_CREST.box,ax=[-665,551];for(const x of [cx0,cx1])for(const z of [cz0,cz1]){const d=[x-365,z+301],c=(d[0]*ax[0]+d[1]*ax[1])/Math.hypot(...d)/Math.hypot(...ax);assert.ok(c<Math.cos(40*Math.PI/180),`${x},${z}`);}
  assert.ok(CALTON_SHOULDER_PAINT.paint>=.8&&CALTON_SHOULDER_PAINT.mix[0]<CALTON_SHOULDER_PAINT.mix[1]);
  // the burial lawn beside it toned darker still (W14's limit .7 mean green; now under .5 of the grass map)
  assert.ok(BURIAL.grass[1]<=.45);
