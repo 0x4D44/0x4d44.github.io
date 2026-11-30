@@ -788,8 +788,13 @@ export const SCOTT_UPPER={up:1.9,tip:.75} as const;
  *  night level, as SCOTT_SOOT.lift (the floodlit monument unchanged). ASSUMED, measured on wv-scott-monument and wv-roof-from-north-bridge. */
 /** Pass 3 (the p2 capture at `west` 8: the west faces 150-190, lighter than the sunlit south faces' ~95, the light read from the
  *  wrong side; R-wv3-b's stone is dark grey-brown on every face): `west` 8 to 5.5, `south` 0.2 to 0.45, the two faces nearer. */
-export const SCOTT_FACING={west:5.5,south:.45,top:.45,east:.45,bounce:[1,.9,.75]} as const;
-export function scottSoot<M extends THREE.Material>(m:M,upper?:{from:number;to:number;fade?:number;tip?:number}):M{
+/** Pass 4 (w17 p1 landing scorer: from wv-scott-monument the first open stage, x 585-625 y 380-440, a dark band, its west face
+ *  18-26, under both the lifted stages above and the body below; R-wv3-b has none): the west faces take their whole lift from the
+ *  open stages' foot (`foot`, the spire part's walls' top, 21.11 m), the same at every height over it: the sky and bounce light is
+ *  `west` times SCOTT_UPPER.up over the stone's own height lift there (so neither the slower albedo ramp under the second tier nor
+ *  the fade over the spire leaves a band); `west` 5.5 to 3.5, the middle stages (80-84 on the p3 capture) to the band's tone. */
+export const SCOTT_FACING={west:3.5,south:.45,top:.45,east:.45,bounce:[1,.9,.75]} as const;
+export function scottSoot<M extends THREE.Material>(m:M,upper?:{from:number;to:number;fade?:number;tip?:number;foot?:number}):M{
  const before=m.onBeforeCompile,key=m.customProgramCacheKey(),S=SCOTT_SOOT,f=(v:number)=>v.toFixed(3);
  m.onBeforeCompile=(sh,r)=>{before.call(m,sh,r);
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vScottW;').replace('#include <begin_vertex>','#include <begin_vertex>\nvScottW = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
@@ -809,9 +814,10 @@ vec3 scottSoot( vec3 p ) { float streak = scottNoise( vec3( p.x / ${f(S.cell)}, 
  float t = smoothstep( ${f(S.mid-S.contrast/2)}, ${f(S.mid+S.contrast/2)}, clamp( 0.55 * streak + 0.45 * broad, 0.0, 1.0 ) );
  return mix( ${f(S.lift)}${upper?` * mix( 1.0, ${upper.fade!==undefined&&upper.tip!==undefined?`mix( ${f(SCOTT_UPPER.up)}, ${f(SCOTT_UPPER.tip)}, smoothstep( ${f(upper.fade)}, ${f(upper.tip)}, p.y ) )`:f(SCOTT_UPPER.up)}, smoothstep( ${f(upper.from)}, ${f(upper.to)}, p.y ) )`:''}, 1.0, clamp( uScottNight, 0.0, 1.0 ) ) * mix( vec3( ${S.dark.map(f).join(', ')} ), vec3( ${S.warm.map(f).join(', ')} ), t ); }`)
    .replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb *= scottSoot( vScottW );'+(facing?`
-vec3 scottN = normalize( vScottN ); float scottDay = ( 1.0 - clamp( uScottNight, 0.0, 1.0 ) ) * smoothstep( ${f(facing.from)}, ${f(facing.to)}, vScottW.y ), scottHi = smoothstep( ${f(facing.to)}, ${f(facing.fade!)}, vScottW.y );
+vec3 scottN = normalize( vScottN ); float scottDay = ( 1.0 - clamp( uScottNight, 0.0, 1.0 ) ) * smoothstep( ${f(facing.from)}, ${f(facing.foot??facing.to)}, vScottW.y ), scottHi = smoothstep( ${f(facing.to)}, ${f(facing.fade!)}, vScottW.y );
 diffuseColor.rgb *= mix( 1.0, mix( 1.0, ${f(F.top)}, scottHi * clamp( scottN.y, 0.0, 1.0 ) ) * mix( 1.0, ${f(F.east)}, scottHi * clamp( scottN.x, 0.0, 1.0 ) ), scottDay );
-vec3 scottSky = mix( vec3( 1.0 ), vec3( ${F.bounce.map(v=>f(v*F.west)).join(', ')} ), scottDay * clamp( - scottN.x + ${f(F.south)} * scottN.z, 0.0, 1.0 ) );`:''))
+${facing.foot!==undefined&&facing.tip!==undefined?`float scottLift = mix( 1.0, mix( ${f(SCOTT_UPPER.up)}, ${f(SCOTT_UPPER.tip)}, smoothstep( ${f(facing.fade!)}, ${f(facing.tip)}, vScottW.y ) ), smoothstep( ${f(facing.from)}, ${f(facing.to)}, vScottW.y ) );
+`:''}vec3 scottSky = mix( vec3( 1.0 ), vec3( ${F.bounce.map(v=>f(v*F.west)).join(', ')} )${facing.foot!==undefined&&facing.tip!==undefined?` * ( ${f(SCOTT_UPPER.up)} / scottLift )`:''}, scottDay * clamp( - scottN.x + ${f(F.south)} * scottN.z, 0.0, 1.0 ) );`:''))
    .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>\nreflectedLight.directDiffuse *= ${f(S.sun)};\nreflectedLight.indirectDiffuse *= mix( ${f(S.sky)}, 1.0, clamp( uScottNight, 0.0, 1.0 ) );${facing?'\nreflectedLight.indirectDiffuse *= scottSky;':''}`);};
  m.customProgramCacheKey=()=>`${key}+${SCOTT_SOOT_KEY}`;
  return m;
@@ -960,7 +966,7 @@ gablets(ring,sb+t.top);pinnacles(below,y,ring);if(k<SCOTT_TIERS.length-1)walk(ri
    for(const [sa,sz]of [[1,1],[1,-1],[-1,1],[-1,-1]])for(const f of SCOTT_GABLET.spireCrockets){const k=1-f,x=R.c[0]+(R.u[0]*sa*R.L+v[0]*sz*R.W)*k,z=R.c[1]+(R.u[1]*sa*R.L+v[1]*sz*R.W)*k,yy=sb+y+(p.height-y)*f;
     stonePyramid(scott,[[x-e,z-e],[x+e,z-e],[x+e,z+e],[x-e,z+e]],yy-.1,yy+e*3.5,LIT);}}
  }
- const stone=scottSoot(material('stone').clone() as THREE.MeshLambertMaterial,{from:sb+spirePart.minHeight,to:sb+SCOTT_TIERS[1].top,fade:sb+SCOTT_TIERS[2].top,tip:sb+SCOTT_TIERS.at(-1)!.top});stone.color.setHex(SCOTT_STONE);stone.vertexColors=true;
+ const stone=scottSoot(material('stone').clone() as THREE.MeshLambertMaterial,{from:sb+spirePart.minHeight,to:sb+SCOTT_TIERS[1].top,fade:sb+SCOTT_TIERS[2].top,tip:sb+SCOTT_TIERS.at(-1)!.top,foot:sb+spirePart.height-spirePart.roofHeight});stone.color.setHex(SCOTT_STONE);stone.vertexColors=true;
  add(group,scott,stone,'waverley-scott-monument');
  const parts=new Map(scene().buildings.filter(b=>MONUMENT_OMIT_IDS.includes(b.id)||b.id===NATIONAL_FORM.architrave).map(b=>[b.id,b]));
  const monuments=new Batch({colored:true});nelsonMonument(monuments,parts,ground);nationalColumns(monuments,parts,ground);obelisk(monuments,parts,ground);stGilesCrown(monuments,parts,ground);

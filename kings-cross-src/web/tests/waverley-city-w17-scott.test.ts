@@ -29,6 +29,11 @@ test('W17 C2: by day the stone over the canopy is lifted by its facing: west (an
  assert.ok(s.fragmentShader.includes(`vec3( ${F2.bounce.map(v=>f(v*F.west)).join(', ')} ), scottDay * clamp( - scottN.x + ${f(F.south)} * scottN.z, 0.0, 1.0 ) )`),'west-facing sky and bounce');
  // the lift is on the sky and bounce light only, after the stone's own sky gain; the sun on the face is left as it was
  const tail=s.fragmentShader.slice(s.fragmentShader.indexOf('#include <lights_fragment_end>'));
+ // pass 4 (w17 p1 scorer: the first open stage a dark band): with the open stages' foot given, the west lift is whole from there up,
+ // over the stone's own height lift (SCOTT_UPPER), so every stage's west face takes the same light
+ const U=City.SCOTT_UPPER,g=program((scottSoot as (m:THREE.Material,u?:unknown)=>THREE.Material)(new THREE.MeshLambertMaterial(),{from:15,to:38,fade:46,tip:52,foot:21.11})).fragmentShader;
+ assert.ok(g.includes('* smoothstep( 15.000, 21.110, vScottW.y ), scottHi = smoothstep( 38.000, 46.000, vScottW.y );'),'full from the foot');
+ assert.ok(g.includes(`float scottLift = mix( 1.0, mix( ${f(U.up)}, ${f(U.tip)}, smoothstep( 46.000, 52.000, vScottW.y ) ), smoothstep( 15.000, 38.000, vScottW.y ) );`)&&g.includes(` * ( ${f(U.up)} / scottLift ), scottDay`),'over the height lift');
  assert.ok(tail.includes('reflectedLight.indirectDiffuse *= scottSky;')&&!/\.directDiffuse \*= scottSky/.test(tail),'indirect only');
 });
 
