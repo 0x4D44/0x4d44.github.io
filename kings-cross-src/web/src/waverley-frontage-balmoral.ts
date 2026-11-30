@@ -1039,9 +1039,10 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
   const stepped=fitG(dgb.half,gcap-.4),toP=(h:[number,number][])=>h.map(([x,y])=>[x,P+y] as [number,number]);
   const sides=[-1,1].filter(sd=>!plain(sd)),right=toP(plain(1)?old:stepped),left=toP(plain(-1)?old:stepped),bg=right;
   const apex=bg[bg.length-1]![1];
-  // wave 17: the gable stands where the bow is og m out at the gable's edge (it was on the canted front, d out), its foot behind the bow's
-  // cap band, as a thin wall fronting a slate-roofed wing (GABLE_WING)
-  const og=Math.max(.3,bow.oAt(wg)),wing=gableWing(b,right,left,pt(0,og,0),along,n);
+  // wave 17: the gable keeps its plane over the bow's crown, d out (pass 1 set it back to where the bow is at the gable's edge, and the
+  // valley beside the west dome's bay opened on the slate behind, wv-balmoral-east-end x 836-848 y 402-430; it overhangs the bow's
+  // shoulders less than it did the canted splays), as a thin wall fronting a slate-roofed wing (GABLE_WING)
+  const og=d,wing=gableWing(b,right,left,pt(0,og,0),along,n);
   if(!wing)slab(b.paint,[...right,...left.slice(0,-1).reverse().map(([x,y])=>[-x,y] as [number,number])],pt(0,og,0),along,n,og+1.2,stone);
   atticWindow(b,pt(0,0,0),along,n,og+.06,top+2.6,.8,1.1);oculus(b,pt(0,0,0),along,n,og+.06,top+5.3,.45);
   {const fm=pt(0,og-.3,0);gableFinials(b,stepped,dgb.ledges,[fm[0],fm[2]],along,n,P,0,sides);}bayGables.push({x:m[0],z:m[1],apex,stepped:o0!==0,canted:false,outline:bg});
