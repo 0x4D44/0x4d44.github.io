@@ -605,7 +605,9 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
   for(let j=0;j<8;j++){const ta=.02+.96*j/8,tb=.02+.96*(j+1)/8;
    // (wave 15, F5 item 1: the station roof read through the panes; R-wv1-d2's roof glass reads pale: each pane drawn ROOF_LAYERS times,
    // 2 cm apart, so the shared glass's tint (opacity 0.32 a layer) builds to about 0.8 overhead; the material is two-sided)
-   for(let l=0;l<ROOF_LAYERS;l++)for(const dy of [-.02*l])glass.poly([row(s0,ta,y0+arch(ta)+dy),row(s1,ta,y1+arch(ta)+dy),row(s1,tb,y1+arch(tb)+dy),row(s0,tb,y0+arch(tb)+dy)],undefined,{facing:[0,1,0]});}
+   // (p2: the layers under the top one face the eye below but are shaded as lit through the glass, normals up, as the pane bars; as
+   // back faces, lit from below, four layers read smoked grey where R-wv1-d2's glass reads pale)
+   for(let l=0;l<ROOF_LAYERS;l++)for(const dy of [-.02*l])glass.poly([row(s0,ta,y0+arch(ta)+dy),row(s1,ta,y1+arch(ta)+dy),row(s1,tb,y1+arch(tb)+dy),row(s0,tb,y0+arch(tb)+dy)],undefined,l?{facing:[0,-1,0],normals:[[0,1,0],[0,1,0],[0,1,0],[0,1,0]]}:{facing:[0,1,0]});}
   for(const t of [.02,.5,.98]){const a=row(s0,t,y0+arch(t)),b=row(s1,t,y1+arch(t));
    obox(paint,[(a[0]+b[0])/2,(a[1]+b[1])/2-.06,(a[2]+b[2])/2],unit([b[0]-a[0],b[1]-a[1],b[2]-a[2]]),up,unit([-(b[2]-a[2]),0,b[0]-a[0]]),[Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2])/2,.07,.07],steelOf(i));}
   // wave 4 (R-wv1-d2): the pane grid, flat bars 6 cm wide just under the glass: one along each strip edge between the three mullions,
