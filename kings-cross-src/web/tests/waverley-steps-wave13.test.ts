@@ -73,7 +73,8 @@ test('wave 13 F5 night: pools on the head landing in the head eye\'s view, the l
 test('wave 13 F5 night pass 2: the head landing\'s lit floor lies on each band\'s top, the plinths\' too, and the pools on it',()=>{
  const st=steps(),f=st.frame,W=mesh('waverley-steps-wall').geometry,P=W.getAttribute('position'),C=W.getAttribute('color'),head=st.treads[0];
  for(const pl of (st.plinths as {s0:number;s1:number;t0:number;t1:number;y:number}[]).filter(p=>p.s0===head.s0&&p.s1===head.s1)){const c=f.at(3.3,(pl.t0+pl.t1)/2);
-  let top=false;for(let i=0;i<P.count;i++)if(same(C,i,STEPS_COLOURS.paving)&&Math.hypot(P.getX(i)-c[0],P.getZ(i)-c[1])<.5&&P.getY(i)>pl.y)top=true;
+  // (re-pinned wave 14, deliberate, F5 item 3: the head floor is laid in STEPS_COLOURS.slabs, so any slab tone counts; was paving only)
+  let top=false;for(let i=0;i<P.count;i++)if(STEPS_COLOURS.slabs.some(h=>same(C,i,h))&&Math.hypot(P.getX(i)-c[0],P.getZ(i)-c[1])<.5&&P.getY(i)>pl.y)top=true;
   assert.ok(top,`a lit pool or floor on the plinth at t ${pl.t0}-${pl.t1}`);}
 });
 

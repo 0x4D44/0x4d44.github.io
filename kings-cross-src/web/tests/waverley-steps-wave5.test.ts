@@ -28,7 +28,9 @@ test('wave 5 steps: the near mall wall over the head is warm timber, not grey ti
 
 test('wave 5 steps: darker slabs and ribbed, seamed steel comb plates toned to the photo (R-wv1-d2)',()=>{
  const st=steps(),lum=(h:number)=>hsl(h).l;
- assert.ok(lum(STEPS_COLOURS.paving)<=.32,`paving l ${lum(STEPS_COLOURS.paving).toFixed(2)}`);
+ // re-pinned wave 14 (deliberate, F5 item 3, both scorers on 7f37b527: the landing a flat dark field, 79,80,79, where R-wv1-d2's near
+ // slabs read 87,91,93): at most 0.36 (was 0.32, set when the slabs rendered 120,117,113)
+ assert.ok(lum(STEPS_COLOURS.paving)<=.36,`paving l ${lum(STEPS_COLOURS.paving).toFixed(2)}`);
  assert.ok(lum(STEPS_COLOURS.comb)>=.45&&lum(STEPS_COLOURS.comb)<=.6&&hsl(STEPS_COLOURS.comb).s<=.2,'comb plates a dull steel, not cream');
  // ribs within 8% of the plate's lightness (so they average out at distance); seams darker
  assert.ok(Math.abs(lum(STEPS_COLOURS.combRib)-lum(STEPS_COLOURS.comb))<=.08&&lum(STEPS_COLOURS.combSeam)<lum(STEPS_COLOURS.comb)-.05);
@@ -73,7 +75,9 @@ test('wave 5 steps: each escalator runs level for two steps at its head before i
 });
 
 test('wave 5 steps: the trees stand on stone bases; the east wall has a coping and a sign band over every shopfront (R-wv1-d2)',()=>{
- const st=steps(),base=where('waverley-frontage-structure',[STEPS_COLOURS.treeBase]);
+ // re-pinned wave 14 (deliberate, F5 night: the trees and their bases moved into the steps wall's mesh, lit by the canopy lamps): the
+ // bases are looked for in both meshes
+ const st=steps(),base=[...where('waverley-frontage-structure',[STEPS_COLOURS.treeBase]),...where('waverley-steps-wall',[STEPS_COLOURS.treeBase])];
  assert.ok(st.trees.length>0);
  for(const t of st.trees as {x:number;z:number;y0:number;base:number}[]){assert.equal(t.base,TREE_BASE.h);
   const near=base.filter(v=>Math.hypot(v.x-t.x,v.z-t.z)<=TREE_BASE.r+.01);

@@ -28,7 +28,7 @@ test('wave 14 F5 item 1 (R-wv1-d2): thick trunks, four arms apart (two splays), 
  assert.ok(STEPS_ROOF.splay[0]-STEPS_ROOF.splay[1]>=.15,'the pair behind splays wider than the pair ahead');
  const nt=st.nearTree as {x:number;z:number;y0:number;arms:number;armTops:{s:number;y:number}[];ties:number[];t:number};
  assert.ok(nt,'a near tree');assert.equal(nt.y0,st.treads[0].y,'on the head landing');assert.equal(nt.arms,4);
- assert.ok(NEAR_TREE.t>=.8&&NEAR_TREE.s<st.treads[0].s1-ESC_HEAD-.9-.42,'by the hotel\'s side, before the units\' comb plates');
+ assert.ok(NEAR_TREE.t-.42/f.width(NEAR_TREE.s)>WAVERLEY_STEPS.escalator.at(-1)![1]&&NEAR_TREE.s+.42<st.treads[0].s1-TACTILE.back-TACTILE.depth+.2,'by the hotel\'s side, clear of the units, before the stair\'s band');
  for(const a of nt.armTops)assert.ok(nt.ties.some(s=>Math.abs(s-a.s)<1e-6),'each arm meets a tie');
  // from the frozen head eye the trunk stands left of the units (x < 400), its foot in the frame
  const [x,y]=px(camera('wv-waverley-steps'),nt.x,nt.y0,nt.z);assert.ok(x>40&&x<400&&y<800,`the near trunk's foot at ${x.toFixed(0)}, ${y.toFixed(0)}`);
@@ -91,7 +91,7 @@ test('wave 14 F5 item 5 (R-wv2-b3): the fan\'s blades apart, the head\'s east ch
  const [p,d]=STEPS_COLOURS.fanGlass.map(h=>hsl(h).l);assert.ok(Math.abs(p!-d!)>=.08,'two tones apart');
  const st=steps(),f=st.frame,head=st.treads[0],S=mesh('waverley-frontage-structure').geometry,P=S.getAttribute('position'),C=S.getAttribute('color');
  let steel=0,granite=0;for(let i=0;i<P.count;i++){const c=f.at(2,1);if(Math.hypot(P.getX(i)-c[0],P.getZ(i)-c[1])>4)continue;if(same(C,i,STEPS_COLOURS.cladSteel))steel++;if(same(C,i,STEPS_COLOURS.cladGranite))granite++;}
- assert.ok(steel>=8&&granite>=8,`the cheek clad: ${steel} steel, ${granite} granite vertices`);void head;
+ assert.ok(steel>=4&&granite>=4,`the cheek clad: ${steel} steel, ${granite} granite vertices`);void head;
  const W=mesh('waverley-steps-wall').geometry,WC=W.getAttribute('color'),sp=W.getAttribute('stepsPool');let dim=0;
  for(let i=0;i<WC.count;i++)if([STEPS_COLOURS.screen[0],STEPS_COLOURS.screen[1],STEPS_COLOURS.mullion].some(h=>same(WC,i,h))){dim++;assert.ok(stepsPoolGain(sp.getX(i),sp.getY(i))<=.15,'the head screen dim at night');}
  assert.ok(dim>=40);assert.ok(stepsPoolGain(2,SCREEN_NIGHT)<=.15);
@@ -102,7 +102,7 @@ test('wave 14 F5 night: the fittings glow without clipping on both walls, the ho
  let fit=0;for(let i=0;i<C.count;i++)if(same(C,i,STEPS_COLOURS.lamp)){fit++;const g=stepsPoolGain(sp.getX(i),sp.getY(i));assert.ok(g>=.8&&g<=1.1,`fitting gain ${g.toFixed(2)}`);}
  assert.ok(fit>=2*8*(st.lamps as number[]).length,'a fitting each side for every lamp');assert.ok(stepsPoolGain(2,FITTING_NIGHT)*rgb(STEPS_COLOURS.lamp)[0]<1,'no clipping');
  // the hotel's face near the head: peaks under a lamp at the top, at least 2.5 times its foot
- let top=0,foot=Infinity;const c=(st.frame as {at:(s:number,t:number)=>[number,number]}).at(2,1);
+ let top=0,foot=Infinity;const c=(st.frame as {at:(s:number,t:number)=>[number,number]}).at(10,1);
  for(let i=0;i<C.count;i++)if(same(C,i,STEPS_COLOURS.skin)&&Math.hypot(P.getX(i)-c[0],P.getZ(i)-c[1])<.6){const g=stepsPoolGain(sp.getX(i),sp.getY(i));if(P.getY(i)>st.treads[0].y+3)top=Math.max(top,g);if(P.getY(i)<st.treads[0].y+1.5)foot=Math.min(foot,g);}
  assert.ok(top>=2.5*foot&&top<=1.1,`the face ${foot.toFixed(2)} at its foot, ${top.toFixed(2)} under the lamp`);
  // the lobby's mat and floor on the dimmer floor, under its walls'

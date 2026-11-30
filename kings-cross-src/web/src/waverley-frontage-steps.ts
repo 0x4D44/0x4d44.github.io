@@ -602,7 +602,9 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
   // over the escalator well from the head; ASSUMED size)
   // (wave 14: in the wall's mesh with the trunk, so at night it is not a navy drum under a lit trunk)
   {const B=TREE_BASE,bc=C(STEPS_COLOURS.treeBase),top=y0+B.h;tube(tb,[c[0],y0-.05,c[1]],[c[0],top,c[1]],B.r,TS,bc);
-   for(let k=0;k<TS;k++){const a0=k*2*Math.PI/TS,a1=(k+1)*2*Math.PI/TS;tb.poly([[c[0],top,c[1]],[c[0]+B.r*Math.cos(a1),top,c[1]+B.r*Math.sin(a1)],[c[0]+B.r*Math.cos(a0),top,c[1]+B.r*Math.sin(a0)]],undefined,{facing:[0,1,0],color:bc});}}
+   // (the cap in quads, so the wall's mesh keeps its four-vertex quad alignment)
+   const rim=(k:number):V3=>{const a=k*2*Math.PI/TS;return [c[0]+B.r*Math.cos(a),top,c[1]+B.r*Math.sin(a)];};
+   for(let k=0;k<TS;k+=2)tb.poly([[c[0],top,c[1]],rim(k),rim(k+1),rim(k+2)],undefined,{facing:[0,1,0],color:bc});}
   const tops=arms.map(a=>({s:a.s,y:eave(a.s)-STEPS_ROOF.tie}));
   for(const [k,a] of arms.entries()){const e=f.at(a.s,a.t);tube(tb,[c[0],fork,c[1]],[e[0],tops[k].y,e[1]],S.tree*STEPS_ROOF.arm,STEPS_ROOF.armSides,white);}
   treeVerts.push({v0,v1:tb.count,y0,y1:Math.max(...tops.map(q=>q.y)),across:unit([f.at(s,1)[0]-f.at(s,0)[0],0,f.at(s,1)[1]-f.at(s,0)[1]])});
@@ -853,7 +855,7 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
    // hotel's face in the run's pools, falling off faster down the wall (SKIN_NIGHT; it took the entrance's scallops near the head)
    if(fittingVerts.some(([a,b])=>v>=a&&v<b)){pool[2*v]=2;pool[2*v+1]=FITTING_NIGHT;continue;}
    if(dimCols.some(c=>Math.abs(wb.colors[3*v]-c[0])<1e-6&&Math.abs(wb.colors[3*v+1]-c[1])<1e-6&&Math.abs(wb.colors[3*v+2]-c[2])<1e-6)&&s<glassTo+1){pool[2*v]=2;pool[2*v+1]=SCREEN_NIGHT;continue;}
-   if(v>=skinV0&&v<skinV1){pool[2*v]=s;pool[2*v+1]=SKIN_NIGHT[0]+Math.max(0,eave(s)-y)*SKIN_NIGHT[1];continue;}
+   if(v>=skinV0&&v<skinV1&&!glowVerts.some(([a,b])=>v>=a&&v<b)){pool[2*v]=s;pool[2*v+1]=SKIN_NIGHT[0]+Math.max(0,eave(s)-y)*SKIN_NIGHT[1];continue;}
    // wave 14: the trees, graded from the arms' tops to the floor (TREE_NIGHT)
    // (pass 3: the pool's peak on the faces turned to the walls' lamps, off it, by up to TREE_NIGHT.turn, on the faces along the strip,
    // so a trunk reads round, not a flat cream band)
@@ -862,10 +864,10 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
     [pool[2*v],pool[2*v+1]]=fasciaGrade_(u,y,G.F0,G.F1,v<G.box[1]);continue;}
    if(v>=signBody[0]&&v<signBody[1]){pool[2*v]=3*s;pool[2*v+1]=Math.max(0,fascia.F0-y)*4+ENTRANCE_POOL;continue;}
    if(lobbyStrip.some(([a,b])=>v>=a&&v<b)){pool[2*v]=2;pool[2*v+1]=LOBBY_STRIP_DEPTH;continue;}
-   if(v>=fascia.v0&&v<fascia.v1||glowVerts.some(([a,b])=>v>=a&&v<b)){pool[2*v]=2;pool[2*v+1]=lampVerts.some(([a,b])=>v>=a&&v<b)?INDICATOR_DEPTH:lobbyVerts.some(([a,b])=>v>=a&&v<b)?lobbyNightDepth(y-lobbyFloor,lobbyInner.some(([a,b])=>v>=a&&v<b)):3.2;}
-   // wave 14 (F5 night): the lobby's mat, floor and inner doorway take the dimmer floor (STEPS_POOL_DIM), so the lobby falls off from its
-   // ceiling strip to a dark floor, not a flat warm fill
-   if(lobbyLow.some(([a,b])=>v>=a&&v<b))pool[2*v]+=STEPS_POOL_DIM.flag;
+   if(v>=fascia.v0&&v<fascia.v1||glowVerts.some(([a,b])=>v>=a&&v<b)){pool[2*v]=2;pool[2*v+1]=lampVerts.some(([a,b])=>v>=a&&v<b)?INDICATOR_DEPTH:lobbyVerts.some(([a,b])=>v>=a&&v<b)?lobbyNightDepth(y-lobbyFloor,lobbyInner.some(([a,b])=>v>=a&&v<b)):3.2;
+    // wave 14 (F5 night): the lobby's mat, floor and inner doorway take the dimmer floor (STEPS_POOL_DIM), so the lobby falls off from its
+    // ceiling strip to a dark floor, not a flat warm fill
+    if(lobbyLow.some(([a,b])=>v>=a&&v<b))pool[2*v]+=STEPS_POOL_DIM.flag;}
    else if(s<glassTo&&d>.01&&y<=fascia.F1+.01){pool[2*v]=3*s;pool[2*v+1]=Math.max(0,fascia.F0-y)*4+ENTRANCE_POOL;}}
   // the floor pools: the peak (along 2, depth 0.3) at each disc's centre vertex, none (along 2.9) at its rim
   for(let v=headFloor[0];v<headFloor[1];v++){pool[2*v]=2;pool[2*v+1]=HEAD_FLOOR_DEPTH;}

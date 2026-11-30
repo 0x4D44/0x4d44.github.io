@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import {rgb} from '../src/materials.ts';
 import {MALL_COLOURS,MALL_FACE} from '../src/waverley-frontage-mall.ts';
 import {STEPS_COLOURS} from '../src/waverley-frontage-steps.ts';
-import {stepsPoolGain} from '../src/waverley-night.ts';
+import {STEPS_POOL_DIM,stepsPoolGain} from '../src/waverley-night.ts';
 import {buildWaverleyScene} from '../src/waverley-scene.ts';
 
 let real:ReturnType<typeof buildWaverleyScene>|undefined;
@@ -48,7 +48,8 @@ test('wave 10 (F5 item 3, F6 item 3, R-wv2-b2): the mall\'s face grey, each wind
 test('wave 10 (defect, R-wv2-b3): the mall doors show a lit lobby, not a black void, and it glows at night',()=>{
  const g=mesh('waverley-steps-wall').geometry,C=g.getAttribute('color'),sp=g.getAttribute('stepsPool');
  let door=0;const lobby=STEPS_COLOURS.lobby.map(()=>0);
- for(let i=0;i<C.count;i++){if(same(C,i,STEPS_COLOURS.door))door++;STEPS_COLOURS.lobby.forEach((h,k)=>{if(same(C,i,h)){lobby[k]++;assert.equal(sp.getX(i),2);}});}
+ for(let i=0;i<C.count;i++){if(same(C,i,STEPS_COLOURS.door))door++;STEPS_COLOURS.lobby.forEach((h,k)=>{if(same(C,i,h)){lobby[k]++;assert.equal(sp.getX(i)%STEPS_POOL_DIM.flag,2);}});}
+ // (re-pinned wave 14, deliberate: the mat and floor bands carry the dim flag, a whole number of pool periods over 2; was exactly 2)
  assert.equal(door,0,'no black door glass left');
  assert.ok(lobby.every(n=>n>=12),`lobby bands ${lobby}`);
 });
