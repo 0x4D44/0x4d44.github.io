@@ -701,7 +701,9 @@ export const SCOTT_GABLET={width:.3,pitch:2,minRise:1,maxRise:3,depth:.35,finial
 /** Pass 2 (scorer: a lit mid-brown lozenge inside the left lancets, the far wall's inner face seen through the near opening): the
  *  stage's inside, its walls' inner faces, floor, ceiling and core, at `inside` of the stone's tone, the shade within the stage (pass 3:
  *  0.3 to 0.12, as SCOTT_SOOT.lift lightened the stone by day (2.8 in wave 8, 1.15 since)). ASSUMED. */
-export const SCOTT_OPEN={wall:.45,width:.72,core:.42,inside:.12} as const;
+/** W15 C2 (both city scorers, 55ec11cb: the upper stages "near-black uniform slots"): `inside` 0.12 to 0.18, the stage's shade a
+ *  step under the reveals' soot-free stone, short of pass 2's lit lozenge (0.3 at lift 2.8). ASSUMED. */
+export const SCOTT_OPEN={wall:.45,width:.72,core:.42,inside:.18} as const;
 /** W8 pass 3: the recesses' `tone` 0.16 to 0.07, as SCOTT_SOOT.lift lightened the stone by day (2.8 in wave 8, 1.15 since) (they keep about their old shade). */
 export const SCOTT_GALLERY={width:.55,sill:1,head:1.2,proud:.03,tone:.07,lancets:3,mullion:.35,point:.7} as const;
 /** The Scott Monument's stone over the ashlar texture (average 0xa99a7c): to about 0x5d5953, the sooted Binny sandstone's dark
@@ -731,8 +733,9 @@ export const SCOTT_STONE=0x8c92a9,MONUMENT_STONE=0xccd9ff;
  *  Wave 9 (p3 scorer: at 2.8 the body box, x 595-680 y 430-600, was 1.22 of the Balmoral's lit facade, x 965-1100 y 590-650, by
  *  median; R-wv3-b about 0.59-0.64): `lift` 1.15, the box 0.6 (MEASURED on wv-scott-monument). ASSUMED, measured against R-wv3-b. */
 /** W15 C2 (both city scorers, 55ec11cb: the upper stages crush to near-black slots, where R-wv3-b's dark stone shows mid-tone sunlit
- *  faces): `sun` 1.45 to 2.1, the sunlit faces lifted, the shaded ones (and so the stone overall) as before. ASSUMED. */
-export const SCOTT_SOOT={cell:.9,streak:6,patch:7,contrast:.38,mid:.57,dark:[.38,.355,.34],warm:[1.55,1.42,1.2],sun:2.1,lift:1.15} as const,SCOTT_SOOT_KEY='scott-soot';
+ *  faces): `sun` 1.45 to 2.1, the sunlit faces lifted; and by day the sky's light on the stone `sky` times as strong (it falls to 1
+ *  with the night level, as `lift`), so the shaded upper faces keep a dark mid-tone and their tracery shows, the stone still dark. ASSUMED. */
+export const SCOTT_SOOT={cell:.9,streak:6,patch:7,contrast:.38,mid:.57,dark:[.38,.355,.34],warm:[1.55,1.42,1.2],sun:2.1,lift:1.15,sky:1.3} as const,SCOTT_SOOT_KEY='scott-soot';
 /** W7 C2 (scorer, wave 6: the spire tapers as a smooth cone; R-wv3-b shows each stage ending in a gallery round the spire, a pierced
  *  balustrade between corner pinnacles): at the top of the canopy stage and of each SCOTT_TIERS stage but the last, a narrow walk set into
  *  the shaft, `out` m out from the stage's faces and `floor` m thick on a corbel course `corbelOut` m out and `corbel` m deep; round its edge
@@ -757,7 +760,7 @@ vec3 scottSoot( vec3 p ) { float streak = scottNoise( vec3( p.x / ${f(S.cell)}, 
  float t = smoothstep( ${f(S.mid-S.contrast/2)}, ${f(S.mid+S.contrast/2)}, clamp( 0.55 * streak + 0.45 * broad, 0.0, 1.0 ) );
  return mix( ${f(S.lift)}, 1.0, clamp( uScottNight, 0.0, 1.0 ) ) * mix( vec3( ${S.dark.map(f).join(', ')} ), vec3( ${S.warm.map(f).join(', ')} ), t ); }`)
    .replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb *= scottSoot( vScottW );')
-   .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>\nreflectedLight.directDiffuse *= ${f(S.sun)};`);};
+   .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>\nreflectedLight.directDiffuse *= ${f(S.sun)};\nreflectedLight.indirectDiffuse *= mix( ${f(S.sky)}, 1.0, clamp( uScottNight, 0.0, 1.0 ) );`);};
  m.customProgramCacheKey=()=>`${key}+${SCOTT_SOOT_KEY}`;
  return m;
 }

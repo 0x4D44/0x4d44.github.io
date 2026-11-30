@@ -770,8 +770,9 @@ export function scottArches(b:Batch,supports:{a:readonly Pt[];b:readonly Pt[]}[]
  *  face's soot as R-wv3-b's do), the knob each side of its cap `knob` m; and in each niche a figure in the pale stone (`figure`, the
  *  same tone as Steell's statue under the canopy dimmed toward the sandstone), `figureW` of the niche's width (at most `figureMax` m),
  *  `figureD` m deep, `figureH` of the niche's height to its springing, its head `head2` of its height, `headW` of its width. The
- *  shafts and figures leave out their back faces, against the pier and never seen. ASSUMED, by eye off R-wv3-b. */
-export const SCOTT_FACES={shafts:4,pitch:.75,shaft:.22,proud:.2,span:.82,foot:.3,head:.35,cap:1.1,knob:.2,nicheMin:.6,niche:[.42,.78],nicheTall:5,tone:.07,
+ *  shafts and figures leave out their back faces, against the pier and never seen. At most 3 shafts a face (was 4) and niches from
+ *  0.5 m (was 0.6): 4 shafts left gaps of 0.51-0.59 m on the piers' 2.7 m faces, so only 8 niches were drawn on the whole monument. ASSUMED, by eye off R-wv3-b. */
+export const SCOTT_FACES={shafts:3,pitch:.75,shaft:.22,proud:.2,span:.82,foot:.3,head:.35,cap:1.1,knob:.2,nicheMin:.5,niche:[.42,.78],nicheTall:5,tone:.07,
  lit:1.3,figure:[.9,.86,.78],figureW:.62,figureMax:.6,figureD:.24,figureH:.82,head2:.16,headW:.55} as const;
 /** W12 C2 (both scorers: the ground-stage arches read "a solid dark mass" where R-wv3-b shows open pointed arches with depth): each arch
  *  is moulded in two orders, the inner set `inset` m in from the outer and `recess` m back from each face, with its own jambs to the
