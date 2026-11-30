@@ -71,7 +71,7 @@ export const CRAG_FACE={face:[.158,.124,.074],ledge:[16,2.4],ledgeAt:[.64,.76],l
  *  y 340-390, "hard-edged camouflage decals"; R-wv3-d2: gorse and crag bands with soft edges): every mask ramps over `soft` of its
  *  noise (0.06 and 0.1 before: a patch's edge one pixel wide), and the bushes and woods cover at most `bushMix` and `woodMix`, so they shade
  *  the slope rather than sit on it. ASSUMED. */
-export const BACKDROP_BREAKUP={bush:[.06,.1,.04],bushCell:22,bushAt:.66,gorseAt:.6,gorseLift:1.12,steep:[.94,.8],band:[55,3.5],bandAt:[.56,.8],farPatch:240,farTone:[.84,1.1],farWood:110,farWoodAt:.68,soft:.22,bushMix:.6,woodMix:.55} as const;
+export const BACKDROP_BREAKUP={bush:[.06,.1,.04],bushCell:22,bushAt:.66,gorseAt:.6,gorseLift:1.12,steep:[.94,.8],band:[55,3.5],bandAt:[.56,.8],farPatch:240,farTone:[.84,1.1],farWood:110,farWoodAt:.68,soft:.22,bushMix:.72,woodMix:.55} as const;
 export const PARK_AIR={depth:.6,cap:.45,shade:.85} as const,FAR_AIR={depth:.3,cap:.55,shade:.85} as const,FOG_RELAX=[1200,2000] as const;
 /** The land beyond (m): to FAR_REACH round the origin (a square: its corners lie past the camera's 9 km far plane), on a FAR_STEP grid. It
  *  replaces the world's flat ring, which is WORLD_HALF m out (world.ts, a 9 km square), so the scene carves that square away. */
