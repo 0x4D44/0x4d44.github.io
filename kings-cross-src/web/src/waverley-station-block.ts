@@ -218,7 +218,9 @@ export const WAVERLEY_CONCOURSE_UNIT={height:3.5,bay:3.2,plinth:.3,
   *  `[1]`. ASSUMED sizes, after R-wv1-b3. */
  surround:[.22,.15] as const,
  /** The drip's cast shadow on the wall under the cornice: at most 0.25 m deep (ASSUMED). */
- dripShadow:.25,plinthSteps:[[.16,.2],[.3,.13]] as const,
+ dripShadow:.25,
+ /** Pass 3: a return's (pier, console and reveal sides') normal, along the wall and out of it (unit length): lit as a mid shade. ASSUMED. */
+ returnTilt:[.45,.893] as const,plinthSteps:[[.16,.2],[.3,.13]] as const,
  /** A capital on every pilaster's head: 0.2 m wider and 0.12 m prouder than its shaft (pass 2 of wave 13: at 0.12 / 0.06 it did not read
   *  from wv-platform-11-east). Wave 14 pass 2 (block p1 cmp score, "blocks S5" 1: "no carving; consoles or brackets at the pier tops"):
   *  0.45 m high (was 0.18), its face a console scroll on the carving map (concourseCarvingTexture), and the shaft's face the map's
@@ -236,8 +238,9 @@ export const WAVERLEY_CONCOURSE_UNIT={height:3.5,bay:3.2,plinth:.3,
    *  the panel's recess and the necking darker again, the corona's soffit darker than the rustication's channel. ASSUMED. */
   stone:0xc8b28a,recess:0x8a7a5c,soffit:0x4a3f32,
   /** Wave 14 p2 (own blk1 capture: in `shade` the drip band and the piers' sides hardly parted from the lit faces): the drip's shadow
-   *  band and the frieze under it (`drip`), the piers' and reveals' sides (`side`). ASSUMED. */
-  drip:0x54483a,side:0x7a694c,
+   *  band and the frieze under it (`drip`), the piers' and reveals' sides (`side`; pass 3, with U.returnTilt, 0x6f604a, was 0x7a694c,
+   *  which rendered at luma 22-31). ASSUMED. */
+  drip:0x54483a,side:0x6f604a,
   /** Wave 14 pass 2 (block p1 cmp score, "blocks S5" 2: the stone "lit almost evenly ... needs a cast shadow onto the frieze, plus tonal
    *  variation and weathering"): the carving map's highlight, the weathering's soot, and each bay's stone varied by up to `vary` either
    *  way (vertex colour), its foot `foot` darker. ASSUMED. */
@@ -281,9 +284,18 @@ export function concourseUnitBatches(areas:readonly Pick<WaverleyArea,'outer'|'t
    const band=(bt:Batch,ya:number,yb:number,depth:number,color:Rgb):void=>bt.box(at(len/2,depth/2-.02,(ya+yb)/2),[len+.02,yb-ya,depth+.04],{rotY,color,skip:['-y']});
    const dressed=rgb(U.carved.stone),soffit=rgb(U.carved.soffit),drip=rgb(U.carved.drip),sideShade=rgb(U.carved.side);
    // Wave 14: the plinth stepped, a dark course under a set-back lighter one (U.plinthSteps).
-   rect(len>=2?trim:stone,0,len,-.1,h,0,len>=2?P.render:wall);band(stone,-.1,U.plinthSteps[0][0],U.plinthSteps[0][1],plinth);band(stone,U.plinthSteps[0][0],U.plinthSteps[1][0],U.plinthSteps[1][1],dressed);
+   // Pass 3 (block p2 cmp score, defect: a near-black stub on the paving at a corner, the boxed plinth's end face): each step a face and a
+   // top, mitred at the corners as the cornice is (run past a convex corner by its projection x tan(half the turn), stopped at a concave
+   // one), no end faces.
+   rect(len>=2?trim:stone,0,len,-.1,h,0,len>=2?P.render:wall);
+   for(const [j,[top,o]]of U.plinthSteps.entries()){const ya=j?U.plinthSteps[j-1]![0]:-.1,c=j?dressed:plinth,s0=-o*tS,s1=len+o*tE;
+    stone.poly([at(s0,o,ya),at(s1,o,ya),at(s1,o,top),at(s0,o,top)],[[s0,ya],[s1,ya],[s1,top],[s0,top]],{facing,color:c});
+    stone.poly([at(s0,o,top),at(s1,o,top),at(len,0,top),at(0,0,top)],[[s0,0],[s1,0],[len,o],[0,o]],{facing:[0,1,0],color:c});}
    // A face perpendicular to the wall at s (looking along d by `dir`), from `o0` to `o1` out, between heights ya and yb.
-   const side=(sx:number,o0:number,o1:number,ya:number,yb:number,dir:number,color:Rgb):void=>stone.poly([at(sx,o0,ya),at(sx,o1,ya),at(sx,o1,yb),at(sx,o0,yb)],[[o0,ya],[o1,ya],[o1,yb],[o0,yb]],{facing:[d[0]*dir,0,d[1]*dir],color});
+   // Pass 3 (block p2 cmp score: the returns read as near-black lines, luma 22-31): its normal tilted out of the wall (U.returnTilt), so
+   // the return takes some of the light the face does and reads as a mid buff shade, not a black line.
+   const side=(sx:number,o0:number,o1:number,ya:number,yb:number,dir:number,color:Rgb):void=>{const [ta,tb]=U.returnTilt,n:V3=[d[0]*dir*ta+out[0]*tb,0,d[1]*dir*ta+out[1]*tb];
+    stone.poly([at(sx,o0,ya),at(sx,o1,ya),at(sx,o1,yb),at(sx,o0,yb)],[[o0,ya],[o1,ya],[o1,yb],[o0,yb]],{facing:[d[0]*dir,0,d[1]*dir],normal:n,color});};
    // A face level with the floor at height yy, from s0 to s1 and o0 to o1 out, looking up (dir 1) or down (-1).
    const flat=(s0:number,s1:number,o0:number,o1:number,yy:number,dir:number,color:Rgb):void=>stone.poly([at(s0,o0,yy),at(s1,o0,yy),at(s1,o1,yy),at(s0,o1,yy)],[[s0,o0],[s1,o0],[s1,o1],[s0,o1]],{facing:[0,dir,0],color});
    // Wave 13: the moulded cornice, strip by strip along the profile, each run past the wall's ends by its own projection so the strips
@@ -314,7 +326,8 @@ export function concourseUnitBatches(areas:readonly Pick<WaverleyArea,'outer'|'t
    // Wave 14: the shafts' sides in the shade colour, so the piers read as masses standing out of the wall (S5 item 2).
    for(let k=0;k<=n;k++){const s=Math.min(len-U.pilaster/2,Math.max(U.pilaster/2,k*w));stone.box(at(s,U.pilasterDepth/2-.02,(U.plinth+yc)/2),[U.pilaster,yc-U.plinth,U.pilasterDepth+.04],{rotY,color:dressed,skip:[back,front,'+y','-y','+x','-x']});
     for(const e of [-1,1])side(s+e*U.pilaster/2,-.02,U.pilasterDepth+.02,U.plinth,yc-ch,e,sideShade);
-    stone.box(at(s,(U.pilasterDepth+cd)/2-.02,yc-ch/2),[U.pilaster+cw,ch,U.pilasterDepth+cd+.04],{rotY,color:sideShade,skip:[back,front,'+y']});
+    stone.box(at(s,(U.pilasterDepth+cd)/2-.02,yc-ch/2),[U.pilaster+cw,ch,U.pilasterDepth+cd+.04],{rotY,color:sideShade,skip:[back,front,'+y','+x','-x']});
+    for(const e of [-1,1])side(s+e*(U.pilaster+cw)/2,-.02,U.pilasterDepth+cd,yc-ch,yc,e,sideShade);
     // Pass 2: the shaft's face and the console's on the carving map, in place of the boxes' own fronts.
     carve(s-U.pilaster/2,s+U.pilaster/2,U.plinth,yc-ch,U.pilasterDepth,K.pier,tone(k),U.carved.foot);
     carve(s-(U.pilaster+cw)/2,s+(U.pilaster+cw)/2,yc-ch,yc,U.pilasterDepth+cd,K.console,tone(k));}

@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import {unpackWaverleyScene} from '../../core/waverley-data.ts';
 import dataFile from '../src/data/waverley-scene.json' with {type:'json'};
 import {rgb} from '../src/materials.ts';
+import type {Rgb} from '../src/materials.ts';
 import {CONCOURSE_CARVING_CELLS,concourseUnitBatches,WAVERLEY_CONCOURSE_UNIT,WAVERLEY_CONCOURSE_UNIT_IDS} from '../src/waverley-station-block.ts';
 import {bookingHallBatches,WAVERLEY_HALL_GLASS,WAVERLEY_HALL_PAINT} from '../src/waverley-booking-hall.ts';
 import {shopfrontNight,WAVERLEY_HALL_NIGHT} from '../src/waverley-night.ts';
@@ -63,4 +64,21 @@ test('W14 p2 S5 night: the shopfront glass dimmer than main\'s, with shelves, up
  const sd=Math.sqrt(samples.reduce((a,b)=>a+(b-mean)**2,0)/samples.length);
  assert.ok(sd>.3*mean,`the glass varies (sd ${sd.toFixed(3)} of mean ${mean.toFixed(3)}), not a flat wash`);
  assert.ok(run(1.3,2.35)>run(1.3,.8),'brighter under the shop\'s ceiling lights');
+});
+
+test('W14 p3 S5: the returns lit as a mid shade, never below the plinth, and the plinth steps without end faces (block p2 cmp defect)',()=>{
+ const side=rgb(U.carved.side),plinth=rgb(0x8f846f),dressed=rgb(U.carved.stone);
+ assert.ok(U.returnTilt[1]>=.85&&Math.abs(Math.hypot(...U.returnTilt)-1)<1e-3,'the returns\' normals mostly out of the wall');
+ for(const id of WAVERLEY_CONCOURSE_UNIT_IDS){
+  const area=data.buildings.find(b=>b.id===id)!,{stone}=concourseUnitBatches([area],()=>0);let returns=0;
+  for(let q=0;q<stone.count;q+=4){const c=[0,1,2].map(i=>stone.colors[q*3+i]!),ys=[0,1,2,3].map(k=>stone.positions[(q+k)*3+1]!),lo=Math.min(...ys),hi=Math.max(...ys),ny=stone.normals[q*3+1]!;
+   const is=(r:Rgb)=>c.every((v,i)=>Math.abs(v-r[i]!)<1e-6);
+   if(is(side)&&Math.abs(ny)<1e-6){returns++;assert.ok(lo>=U.plinth-1e-6,`${id}: a return down to ${lo.toFixed(2)} m`);}
+   // A plinth step's quads: under the upper step's top, upright or level, and never an end face (normal along the wall, ruled out by
+   // every upright step face being a long run).
+   if((is(plinth)||is(dressed))&&hi<=U.plinthSteps[1][0]+1e-6&&Math.abs(ny)<1e-6){
+    const xs=[0,1,2,3].map(k=>[stone.positions[(q+k)*3]!,stone.positions[(q+k)*3+2]!]),run=Math.max(...xs.map(a=>Math.max(...xs.map(b=>Math.hypot(a[0]!-b[0]!,a[1]!-b[1]!)))));
+    assert.ok(run>.5,`${id}: a ${run.toFixed(2)} m plinth face (an end face)`);}}
+  assert.ok(returns>0,`${id} has returns`);
+ }
 });
