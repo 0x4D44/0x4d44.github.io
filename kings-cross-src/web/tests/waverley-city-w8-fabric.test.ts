@@ -95,6 +95,10 @@ test('W8 C5: each windowed block keeps its own bay and storey (FACADE_RHYTHM), t
  const part=City.buildWaverleyCity({buildings:[b]},flat);
  try{const w=part.group.getObjectByName('waverley-building-walls') as THREE.Mesh,p=w.geometry.getAttribute('position'),uv=w.geometry.getAttribute('uv');
   const r=rhythm(b.id,b.outer.reduce((s,q)=>s+q[1],0)/b.outer.length>City.OLD_TOWN_Z);
-  const len=Math.hypot(p.getX(1)-p.getX(0),p.getZ(1)-p.getZ(0));assert.ok(Math.abs((uv.getX(1)-uv.getX(0))-len*r.u)<1e-3,'u along the wall at the block\'s rate');
+  // re-pinned deliberately in W15 pass 2 (landing scorer, w15 p1: a window cut at a wall's corner): each face now fits whole bays at
+  // its rhythm's rate (faceCols, waverley-city.ts FACE_COLS), so the rate checked is the fitted one; same tolerance
+  const len=Math.hypot(p.getX(1)-p.getX(0),p.getZ(1)-p.getZ(0)),fit=(City.faceCols as (l:number,ru:number)=>{u:number})(len,r.u).u;
+  assert.ok(Math.abs((uv.getX(1)-uv.getX(0))-len*fit)<1e-3,'u along the wall at the block\'s fitted rate');
+  assert.ok(Math.abs(fit/r.u-1)<=.5,`the fitted bay within half the block's own (${(fit/r.u).toFixed(2)})`);
  }finally{part.dispose();}
 });
