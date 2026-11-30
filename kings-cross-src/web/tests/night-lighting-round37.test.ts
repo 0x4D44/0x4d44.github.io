@@ -47,6 +47,8 @@ function trim(source: string) {
     const albedo = rgb(trimColours[colour]);
     const vars = { vStationLampWorld: [x, base+height, z], vStationLampNormal: normal,
       diffuseColor: [...albedo, 1], vColor: [...albedo], vBalmoralTrimUv: uv,
+      // wave 16 material: the trim reads the paint's paintStone varying near the tower (stacks marked in y); these samples are unmarked
+      vPaintStone: [0, 0],
       uStationLampLevel: level, totalEmissiveRadiance: [0, 0, 0] };
     evaluate({ vars });
     return display(vars.totalEmissiveRadiance.map((c, i) => c+albedo[i]!*.025));
@@ -147,9 +149,13 @@ test('Balmoral top facade has the graded night falloff and cornice spill across 
     // and (the lead's 2026-11-29 pass-2 ruling: the lit cornice spills smoothly down the top storey): it brightens smoothly toward the cornice
     // and re-pinned (wave 6, F1 night: the floodlight grades up the wall from the street, so the top storey is lit and falls off gently
     // to the cornice instead of brightening into a cornice band)
-    [[140,99,71],[134,96,70],[130,95,69],[123,92,68],[116,91,67]],
-    [[141,99,71],[135,97,70],[130,95,69],[123,93,68],[117,91,67]],
-    [[139,99,71],[133,96,70],[129,94,69],[122,92,68],[116,91,67]],
+    // re-pinned (Waverley wave 16 material, F6 night: the body uplight in the shaft's buff-brown, not a saturated orange; the same
+    // smooth falloff to the cornice)
+    // re-pinned again (Waverley wave 17 material, F6 night, the w16 material p3 score gap 3: the body's night saturation toward the shaft's;
+    // the uplight 0.68,0.50,0.37 and the stone washes a quarter greyed; the same smooth falloff to the cornice)
+    [[126,104,83],[123,100,80],[120,98,78],[116,94,74],[114,92,72]],
+    [[127,104,83],[123,101,80],[120,98,78],[116,95,75],[114,92,72]],
+    [[125,103,82],[122,100,79],[119,97,77],[116,94,74],[114,92,71]],
   ]);
 });
 
@@ -162,7 +168,9 @@ test('Balmoral balcony lighting is sharp at the slab and falls off up the storey
   const readings = heights.map(height => sample(height));
   const glass = [9.5, 10.5, 11.5].map(height => round(sample(height, 58, -132, [.025,.032,.042])));
   // re-pinned (wave 6, F1 night: the longer street-up grade lifts empty glass by 40% of what it gives the stone): a little lighter, still dark
-  assert.deepEqual(glass, [[41,29,24], [21,13,11], [13,9,8]]);
+  // re-pinned (Waverley wave 16 material, F6 night: the body uplight in the shaft's buff-brown, not a saturated orange; the glass stays dark)
+  // re-pinned again (Waverley wave 17 material, F6 night: the balcony storey's wash buff and the stone washes a quarter greyed; still dark)
+  assert.deepEqual(glass, [[34,32,31], [17,15,15], [10,10,12]]);
   console.log('balcony and wall by height', heights.map((h, i) => [h, round(readings[i]!), Math.round(luma(readings[i]!))]));
   const [below, bottom, core, top, above, ...midWall] = readings.map(luma);
   // re-pinned (wave 6, F1 night: the brief's street-up grade lights the wall under and over the slab, so the slab stands 60 over the wall
@@ -171,8 +179,12 @@ test('Balmoral balcony lighting is sharp at the slab and falls off up the storey
   assert.ok(bottom! - below! > 60);
   assert.ok(bottom! > core! && core! > top! && above! > midWall[0]! && midWall[0]! > midWall[1]! && midWall[1]! > midWall[2]!);
   assert.ok(midWall.every(value => value < .75*bottom!));
-  assert.deepEqual(readings.slice(-3).map(round), [[163,114,81], [152,107,77], [144,101,73]]);
-  assert.ok(readings[2]![0]! - readings[2]![1]! > 48);
+  // re-pinned (Waverley wave 16 material, F6 night: the body uplight buff-brown; the mid wall falls off as before)
+  // re-pinned again (Waverley wave 17 material, F6 night: the stone washes a quarter greyed; the mid wall falls off as before)
+  assert.deepEqual(readings.slice(-3).map(round), [[145,120,97], [136,112,90], [129,106,85]]);
+  // re-pinned (Waverley wave 17 material, F6 night, the p3 score gap 3: the balcony storey's wash in the shaft's buff, 0.42,0.285,0.143, was
+  // 0.64,0.23,0.028): the first-floor stone still red over green, by over 30 (was 48), MEASURED 34
+  assert.ok(readings[2]![0]! - readings[2]![1]! > 30);
 });
 
 test('Balmoral bands and glazing stay below luma 245 with bright stone and pane samples', () => {
@@ -207,8 +219,8 @@ test('Balmoral changes activate only at night and restore the exact day and Pert
     // deliberately; the night code changed nowhere in it; same assertion; before it, 0e8693cd)
     // re-pinned (Waverley wave 14, F6: balmoralWeathering adds a storey-by-bay tone and a day-only west-face tint, so the Balmoral facade's day program changes deliberately; night output unchanged; same assertion; was 95a95ed8)
     // re-pinned (Waverley wave 15, F6/F3/F4: the Balmoral facade's day program adds the street fronts' tint (balmoralStreetTint) and the frontage paint's day program adds the coursed stone and the hotel stone's tint (paint-stone), so these day fingerprints change; the night code is unchanged in kind)
-    '415914ca62c7d6db5b5ba621e0ccc9eb1ef1242dc05de5787c7c7b1b96003e57',
-    'bb0fb016e09a9b2048581326cc57182215dbe1b3b845020413c562b6489d1e5c', // re-pinned Waverley wave 17 (F1, the Balmoral street bays bowed: the bow sits inside wave 13's canted plan, so the hotel facade's box the frontage paint's program carries as literals goes x max 96.032 -> 95.900 and z min -143.850 -> -143.508 (the 5 m padded literals); no shader logic changes; was 80875420); earlier: re-pinned wave 13 (F1, the canted Balmoral street bays widen the hotel facade's box the frontage paint's program carries as literals, x max 95.900 -> 96.032 and z min -143.500 -> -143.850; no shader logic changes; was 748de095); earlier: re-pinned wave 5 (F4, scorer w5-bridges p1): the frontage paint's day program adds the warm-key-only bridgeSun term (waverley-frontage.ts)
+    /* re-pinned (Waverley wave 16 material, F6/F2 deliberately: the Balmoral facade day program: the street fronts grey toward their luma before the tint, and a course-by-course tone on them; same assertion; was 415914ca) */ '270cddbbddca3a141212639a46c2a8cb774e6f09d90f3b9ae456105ad5644aa7',
+    /* re-pinned (Waverley wave 16 material, F6/F2 deliberately: the frontage paint day program: the street fronts' rule greys the hotel stone toward its luma; same assertion; was 80875420) */ '154157cce0b10ea5ce87bd1226589a211562e2a864a3c341ccbf22f23523f136', // re-pinned wave 13 (F1, the canted Balmoral street bays widen the hotel facade's box the frontage paint's program carries as literals, x max 95.900 -> 96.032 and z min -143.500 -> -143.850; no shader logic changes; was 748de095); earlier: re-pinned wave 5 (F4, scorer w5-bridges p1): the frontage paint's day program adds the warm-key-only bridgeSun term (waverley-frontage.ts)
   ]);
   glow.setLevel(.003);
   assert.deepEqual(materials.map(fingerprint), day);

@@ -31,6 +31,15 @@ const ringOf=(p:number[][]):Pt[]=>p.map(q=>[q[0],q[1]]);
 export interface WaverleyFrontage {group:THREE.Group;stats:{drawCalls:number;triangles:number};omitBuildingIds:string[];dispose():void}
 /** The Waverley Steps' plan over the uncut ground: the scene cuts its drawn ground below it (stepsCutting) and passes it back here. */
 export const waverleyFrontageStepsPlan=(ground:Pick<Terrain,'heightAt'|'rangeUnder'>):StepsPlan|null=>waverleyStepsPlan(ringOf(extra.waverleySteps.ring),ground);
+/** Marks every hotel stack whole in paintStone's second component (1); returns each stack range's plan box. Wave 17 (the w16 material p3
+ *  score, gap 2: navy stacks beside lit ones, wv-waverley-bridge-mound x 67-87 y 127-167 and wv-balmoral-east-end x 827-850 y 357-372):
+ *  every stack takes the night's stack light, so no lit stack stands beside an unlit one in any view (was: only those within 9 m of the
+ *  tower, the wave-16 reach). */
+export function markStacks(a:Float32Array,positions:readonly number[],stacks:readonly (readonly [number,number])[]):{min:[number,number];max:[number,number]}[]{
+ return stacks.map(([s0,s1])=>{const lo:[number,number]=[Infinity,Infinity],hi:[number,number]=[-Infinity,-Infinity];
+  for(let i=s0;i<s1;i++){a[2*i+1]=1;const x=positions[3*i]!,z=positions[3*i+2]!;lo[0]=Math.min(lo[0],x);lo[1]=Math.min(lo[1],z);hi[0]=Math.max(hi[0],x);hi[1]=Math.max(hi[1],z);}
+  return {min:lo,max:hi};});
+}
 export function buildWaverleyFrontage(ground:Pick<Terrain,'heightAt'|'rangeUnder'>,contextTerrain:Pick<Terrain,'heightAt'>=ground,stepsPlan:StepsPlan|null=null):WaverleyFrontage{
  // the hotel and the mall stand on the ground as it was before the steps' cutting went in beside (and 1.5 m under) them
  const uncut=stepsPlan?.uncut??ground;
@@ -157,6 +166,16 @@ ${balmoralStreetTint('step(vPaintStone.x,-0.5)')}
  {const a=paintStoneAttribute(paint),warm=(i:number)=>paint.colors[3*i]!>1.2*paint.colors[3*i+2]!+.005;
   for(let i=hotelFrom;i<hotelTo;i++)if(warm(i))a[2*i]=-1;
   for(let i=towerFrom;i<towerTo;i++)if(warm(i)&&paint.positions[3*i+1]!<=P+BALMORAL_LEVELS.tower.turret+.01)a[2*i]=-1;
+  // wave 16 (the w16 material p1 LAND score): the hotel's stacks near the tower marked 1 in the second component (unused on the hotel's
+  // stone), for the night's tower-foot flood (waverley-night.ts balmoral-tower-foot). Pass 3 (the p2 HOLD score: one stack lit on its
+  // front face and navy on its side, a seam at x 803 of wv-balmoral-east-end): the test is made once per stack, not per fragment: stack
+  // ranges whose boxes touch are one stack, and a stack is marked whole when any of it comes within TOWER_STACK_REACH of the tower's box
+  // wave 17: every stack marked (markStacks), not only those within 9 m of the tower
+  hotel.towerStacks=markStacks(a,paint.positions,hotel.stacks);
+  // wave 17 (the w16 material p3 HOLD score: the dormer hood under the x 728-761 stack of wv-balmoral-east-end lit on one slope, a seam at
+  // x 753, by the 3 m reach round the tower read per fragment): the tower's own stonework marked 2, so the night's 3 m reach is decided per
+  // object too: the tower's stone and the marked stacks take it, never a dormer, hood, gable or roof of the body
+  for(let i=towerFrom;i<towerTo;i++)a[2*i+1]=2;
   structure?.setAttribute('paintStone',new THREE.BufferAttribute(a,2));}
  add(facade,facadeMat,'waverley-balmoral-facade');add(tower,towerMat,'waverley-balmoral-tower');
  // the steps' canopy and balustrade glass: clear, a little green, never writing depth so what is behind shows (ASSUMED tone)

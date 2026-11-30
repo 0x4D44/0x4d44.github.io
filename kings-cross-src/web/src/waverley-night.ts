@@ -764,6 +764,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb,fogColor,castleVeil);
     const base=scene.getObjectByName('waverley-frontage')?.userData.frontage?.P??box.max.y-BALMORAL_LEVELS.cornice;
     const height=`(${p}.y-${base.toFixed(3)})`;
     const corners=scene.getObjectByName('waverley-frontage')?.userData.frontage?.hotel?.corners as {west:readonly number[];ne:readonly number[]}|undefined;
+    const stackBoxes=scene.getObjectByName('waverley-frontage')?.userData.frontage?.hotel?.towerStacks as {min:[number,number];max:[number,number]}[]|undefined;
     // wave 6: the Waverley Bridge deck lamps' feet, for the parapet patches (waverley-bridge-parapet below)
     const wbFrame=scene.getObjectByName('waverley-frontage')?.userData.frontage?.waverleyBridge?.frame as {length:number;at:(s:number,t:number)=>[number,number]}|undefined;
     const wbLamps=wbFrame?WAVERLEY_BRIDGE_LAMPS.at(wbFrame.length).flatMap(s=>WAVERLEY_BRIDGE_LAMPS.sides.map(t=>wbFrame.at(s,t))):[];
@@ -906,7 +907,13 @@ float stringCourses = dot(exp(-sills*sills),vec4(0.11,0.19,0.18,0.13));
 // Wave 6: a third of it (was 0.22), so the top storey is not brighter than the wall below it.
 float corniceSpill = 0.07*exp(-max(0.0,25.3-hotelHeight)/1.8);
 float friezeBeam = 0.0;
-totalEmissiveRadiance += uStationLampLevel*diffuseColor.rgb*vec3(1.18,0.34,0.065)
+// Wave 16 (F6 night, both frontage baselines 1e96ba5b, wv-balmoral-east-end: the body floods a saturated orange, MEASURED (130,62,31),
+// under a buff shaft (112,83,58) of the same stone; the lead's 2026-11-29 ruling gives the body's night stone as a buff-brown): the
+// uplight's hue toward the shaft's buff-brown at about the same luma (was 1.18,0.34,0.065; ASSUMED; pass 1's 0.88,0.44,0.20 MEASURED
+// (108,67,39), still orange beside the shaft's (113,83,58))
+// Wave 17 (the w16 material p3 score gap 3: the body MEASURED saturation 0.57-0.62 at night, x 300-940 y 380-700, beside the shaft's 0.49):
+// greener and bluer at about the same luma, the grading by height unchanged (ASSUMED, tuned from captures; was 0.78,0.47,0.27)
+totalEmissiveRadiance += uStationLampLevel*diffuseColor.rgb*vec3(0.68,0.50,0.37)
   *((bodySpread+bodyBalcony+stringCourses)*bodyZone*facadeBayGain+friezeBeam);
 totalEmissiveRadiance += uStationLampLevel*diffuseColor.rgb*vec3(1.0,0.57,0.20)*corniceSpill;
 // balmoral-body-uplight-end
@@ -949,7 +956,16 @@ vec3 balmoralStoneGrade = mix(vec3(1.0),mix(stoneShadow,vec3(1.0),bandFill),uSta
 // contributions intact. The full albedo range remains in the dark masonry.
 vec3 stoneWash = balmoralStoneEmission+balmoralBuiltFlood;
 totalEmissiveRadiance -= stoneWash*(1.0-balmoralStoneGrade);
-vec3 balconyWash = diffuseColor.rgb*vec3(0.64,0.23,0.028)*balconyBand*exp(-max(0.0,hotelHeight-8.6)/1.4);
+// Wave 17 (the w16 material p3 score gap 3: the night body MEASURED saturation 0.56 at x 300-940 y 520-700 and 0.54 above, after the
+// washes' hues were buffed, the warm facade texture holding the rest; the shaft reads 0.49): the graded stone washes a quarter of the way
+// to their own luma, on the masonry only, so lit rooms keep their amber (ASSUMED share)
+vec3 stoneLit = stoneWash*balmoralStoneGrade;
+// p2e (the p2d capture: the balcony storey's wall, x 380-560 y 540-580, went navy-grey once its wash lost chroma): not in the balcony
+// storey, whose wash is already buff
+totalEmissiveRadiance += (vec3(dot(stoneLit,vec3(0.2126,0.7152,0.0722)))-stoneLit)*0.25*masonry*(1.0-balconyStorey);
+// Wave 17 (the w16 material p3 score gap 3: the body's night saturation 0.57-0.62 by the shaft's 0.49; the orange held in the balcony
+// storey of wv-balmoral-east-end): the balcony storey's wash in the shaft's buff at the same luma (ASSUMED; was 0.64,0.23,0.028)
+vec3 balconyWash = diffuseColor.rgb*vec3(0.42,0.285,0.143)*balconyBand*exp(-max(0.0,hotelHeight-8.6)/1.4);
 totalEmissiveRadiance += (balconyWash-stoneWash*balmoralStoneGrade*balconyBand)*uStationLampLevel*masonry;
 // balmoral-stone-grade-end`,
       diffuse: `
@@ -1027,7 +1043,32 @@ if (length(vStationLampWorld.xz-vec2(${corners.west.join(',')})) < 4.1 && trimHe
     *(1.0-step(0.003,length(vColor.rgb-vec3(${rgb(BALMORAL_COLOURS.lead).join(',')}))));
 trimRadiance = mix(trimRadiance,vec3(0.010,0.0098,0.0094)+vec3(0.05,0.028,0.011)*exp(-max(0.0,trimHeight-${BALMORAL_LEVELS.westDome.toFixed(2)})/0.9),westDome);
 // balmoral-west-dome-end
-` : ''}` : ''}totalEmissiveRadiance += uStationLampLevel*trimRadiance;
+` : ''}${towerBox.isEmpty() ? '' : `// balmoral-tower-foot-begin
+// Wave 16 (F2/F6 night, the frontage baseline 1e96ba5b s2, wv-balmoral-east-end: the stack at the tower's foot, x 558-603 y 278-333, and
+// the corbels under the clock-stage gallery, x 612-637 y 245-260 and x 713-730 y 277-288, stayed unlit navy beside the floodlit shaft):
+// an upward flood from the body's cornice catches the stonework within 3 m of the tower from 28 m to the gallery, at about the shaft's
+// lit buff-brown (ASSUMED gain), walls and undersides only, not the slate. Night program only
+// Pass 2 (the p1 LAND score, night x 742-760 y 340-375: a navy stack 3-5 m off the tower stood behind the lit one, one chimney group
+// half lit): the stacks (paintStone.y 1, waverley-frontage.ts) take it to 9 m, so those round the tower (also x 482-522 y 215-248 and
+// x 785-798 y 318-345, 7-8 m out) are lit whole; the gables beside them keep their graded falloff (a 9 m reach on all stone lit their
+// tops over their feet, MEASURED (112,88,70) over (101,62,38))
+// Pass 3 (the p2 HOLD score, x 783-820 y 315-355: one stack lit on its front face, navy on its side): the reach is decided per whole stack
+// at build time (markTowerStacks), and a marked stack is lit at every height, so no stack is split; the read sits inside the marked
+// stacks' own plan boxes
+// Wave 17 (the p3 score gap 2: navy stacks beside lit ones in the Mound and east-end views): every hotel stack is marked (markStacks)
+float towerFootStack = 0.0;
+${stackBoxes?.length ? `if (${stackBoxes.map(b=>`step(${(b.min[0]-.1).toFixed(2)},${p}.x)*step(${p}.x,${(b.max[0]+.1).toFixed(2)})*step(${(b.min[1]-.1).toFixed(2)},${p}.z)*step(${p}.z,${(b.max[1]+.1).toFixed(2)})`).join('+')} > 0.0) towerFootStack = step(0.5,vPaintStone.y)*(1.0-step(1.5,vPaintStone.y));` : ''}
+// Wave 17 (the p3 HOLD score: a dormer hood under the x 728-761 stack half lit, a seam at x 753): the 3 m reach takes the tower's own
+// stonework only (paintStone.y 2, waverley-frontage.ts), so no body object is split at the reach's edge; read inside the reach only
+float towerFootTower = (${bounds(towerBox,3)})*smoothstep(27.5,28.5,trimHeight)*(1.0-smoothstep(39.9,40.3,trimHeight));
+if (towerFootTower > 0.0) towerFootTower *= step(1.5,vPaintStone.y);
+float towerFoot = max(towerFootTower,towerFootStack)
+  *(1.0-smoothstep(0.55,0.75,normalize(vStationLampNormal).y))*step(0.15,dot(diffuseColor.rgb,vec3(0.2126,0.7152,0.0722)));
+// pass 2: pass 1's 0.40,0.27,0.15 MEASURED (184,142,91) on the stack against the shaft's (113,83,58): a third of it, and buff-brown by the
+// lead's ruling (g/r over 0.6, b/r over 0.35 on the stone)
+trimRadiance = max(trimRadiance,vec3(0.14,0.115,0.105)*diffuseColor.rgb*towerFoot);
+// balmoral-tower-foot-end
+`}` : ''}totalEmissiveRadiance += uStationLampLevel*trimRadiance;
 // balmoral-trim-end
 ${towerBox.isEmpty() ? '' : `
 if ((${bounds(towerBox,2)}) > 0.0 && trimHeight >= 39.4) {

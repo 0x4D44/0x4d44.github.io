@@ -50,9 +50,11 @@ test('wave 5 F2: an arcaded drum at least 2.8 m tall with pale piers over a balu
  assert.ok(angles.size>=8,`pale piers round the drum (${angles.size} directions)`);
 });
 
-test('wave 5 F2: the crown and spires are a light lead grey, not near-black, and still neutral',()=>{
+// Re-pinned (wave 16, F2/F6, both frontage baselines 1e96ba5b: the light lead read pale grey where R-wv2-a and R-wv2-b show dark
+// weathered lead): a dark lead grey, still not near-black (wave 4's read as a black dome), and still neutral. Was luma > .22
+test('wave 5 F2: the crown and spires are a dark lead grey, not near-black, and still neutral',()=>{
  const lead=rgb(BALMORAL_COLOURS.lead);
- assert.ok(luma(lead)>.22,`lead luma ${luma(lead).toFixed(3)}`);
+ assert.ok(luma(lead)>.09&&luma(lead)<.2,`lead luma ${luma(lead).toFixed(3)}`);
  assert.ok(Math.abs(lead[2]!-lead[0]!)<.03,'neutral grey');
 });
 

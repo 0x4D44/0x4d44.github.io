@@ -94,7 +94,10 @@ export const BALMORAL_DIAL_SKY=.38;
 // wave 12 (F1): headShade, the shadow line under the relief window heads (ASSUMED, a sooted near-black)
 // wave 13 (F6): frieze, the band under the main cornice in its shade, the walling about 0.6 of its tone (pass 2: 0x8a7a62 measured lighter
 // than the wall below it); ledge, the sooted tops of the window heads (ASSUMED)
-export const BALMORAL_COLOURS={stone:0xae9a7c,cornice:0xc0ad8f,slate:0x4a4e53,lead:0x8e9193,pane:0x262b32,surround:0xcfc4ae,headShade:0x2e2721,frieze:0x6e604e,ledge:0x6a5d4c} as const;
+// wave 16 (F2/F6, both frontage baselines 1e96ba5b: the crown, the corner-turret caps and the west dome read pale grey, east end x 565-730
+// y 140-250 and Mound x 30-80 y 120-160; R-wv2-a and R-wv2-b show dark weathered lead): the lead a dark neutral grey, 0x62666a (was the
+// wave-5 light 0x8e9193; wave 4's 0x6f7880 was bluer). ASSUMED, read off the photos
+export const BALMORAL_COLOURS={stone:0xae9a7c,cornice:0xc0ad8f,slate:0x4a4e53,lead:0x62666a,pane:0x262b32,surround:0xcfc4ae,headShade:0x2e2721,frieze:0x6e604e,ledge:0x6a5d4c} as const;
 
 /** The tower's own frame: corners of OSM way/313744197 (a rectangle to 0.1 m), `along` Princes Street, `back` into the hotel. */
 export function towerFrame(ring:readonly Pt[]){
@@ -151,7 +154,13 @@ export const BALMORAL_W14_TONE={storey:.06,west:[2.3,2.05,1.45] as const} as con
  *  facade alone and parted the walls from the gables, stacks and bay stone at the cornice: now one rule (balmoralStreetTint) is applied to
  *  the facade and to the body's stone in the shared paint (waverley-frontage.ts, paintStone -1), so they take it together. By day only
  *  (the sky light's weight, as the west tint), so the night's floodlit stone is unchanged. ASSUMED, tuned from captures. */
-export const BALMORAL_STREET={tint:[.82,.68,.58] as const} as const;// pass 1's .74,.62,.54 MEASURED (92,68,48) median lit stone, darker than the aim
+// pass 1's .74,.62,.54 MEASURED (92,68,48) median lit stone, darker than the aim
+/** Wave 16 (F6, both frontage baselines 1e96ba5b, wv-balmoral-east-end x 300-940 y 200-700: one even orange-brown, MEASURED median
+ *  (83,58,39), hue 26, HSV saturation 0.53, where R-wv2-a2 and R-wv2-a read 0.15-0.29, a cool sooted grey-brown; the Mound's sunlit honey
+ *  is 0.24): the street fronts first go `grey` of the way to their own luma, then take `tint` (linear), so they stay darker and a
+ *  little redder than wave 14's fawn (94,76,59) but in the photos' saturation (ASSUMED, tuned from captures; was tint .82,.68,.58 alone). */
+// pass 2: pass 1's grey .45 and tint .77,.67,.66 MEASURED (84,69,62), hue 19, saturation 0.26 on the lit stone, a mauve-brown: warmer (blue down)
+export const BALMORAL_STREET={grey:.5,tint:[.77,.67,.61] as const} as const;
 /** The street fronts' day tint (BALMORAL_STREET) as GLSL: needs `vNormal` and the hemisphere light; `gate` (a GLSL float) limits it. */
 export function balmoralStreetTint(gate='1.0'):string{
  const f=(v:number)=>v.toFixed(3);
@@ -162,13 +171,17 @@ export function balmoralStreetTint(gate='1.0'):string{
   float sDay = smoothstep(0.15,0.45,dot(hemisphereLights[0].skyColor,vec3(0.2126,0.7152,0.0722)));
   vec3 sN = normalize((vec4(vNormal,0.0)*viewMatrix).xyz);
   float sStreet = max(smoothstep(0.45,0.8,-sN.z),smoothstep(0.45,0.8,sN.x))*sDay*(${gate});
+  diffuseColor.rgb = mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(0.2126,0.7152,0.0722))),${f(BALMORAL_STREET.grey)}*sStreet);
   diffuseColor.rgb *= mix(vec3(1.0),vec3(${BALMORAL_STREET.tint.map(f).join(',')}),sStreet);
  }
 #endif
 // balmoral-street-tint-end`;
 }
+/** Wave 16 (F6): the street fronts' course-by-course tone (+/- share) on the facade's 0.45 m courses, and the greying share by bay and
+ *  three-course lift (ASSUMED, R-wv2-a2). */
+export const BALMORAL_W16_COURSE={course:.45,tone:.07,grey:.3} as const;
 export function balmoralWeathering():string{
- const L=BALMORAL_LEVELS,W=BALMORAL_W14_TONE,f=(v:number)=>v.toFixed(3);
+ const L=BALMORAL_LEVELS,W=BALMORAL_W14_TONE,C=BALMORAL_W16_COURSE,f=(v:number)=>v.toFixed(3);
  // wave 9 (F6, the frontage baseline 06b3b692, wv-balmoral-east-end x 300-940 y 380-700: the soot still read as evenly spaced stripes,
  // repeating per storey): every weight is now keyed on the bay and the storey together, and scaled by a broad patch field, a smooth
  // value noise over about 2.6 bays by 5.5 m, so whole stretches of the facade run cleaner or dirtier (0.25-1.75 of the mean); the film
@@ -261,6 +274,14 @@ export function balmoralWeathering():string{
   vec3 wN = normalize((vec4(vNormal,0.0)*viewMatrix).xyz);
   float wWest = smoothstep(0.45,0.8,-wN.x)*smoothstep(-1.0,1.0,wH)*wDay;
   diffuseColor.rgb *= mix(vec3(1.0),vec3(${W.west.map(f).join(',')}),wWest);
+  // wave 16 (F6, both frontage baselines 1e96ba5b: from the east end the street fronts are one even tint; R-wv2-a2 varies course by course
+  // and bay by bay): on the street fronts each 0.45 m course of each bay its own tone, +/-${f(C.tone*100)}%, and up to ${f(C.grey)} of the way to a
+  // sooted grey-brown (the stone's own luma, a little warm), so stones and whole bays part in value and hue (ASSUMED weights)
+  float wCourse = floor((wH+${f(L.below)})/${f(C.course)});
+  float wStreet = max(smoothstep(0.45,0.8,-wN.z),smoothstep(0.45,0.8,wN.x));
+  float wC = fract(sin(wBay*37.17+wCourse*11.71)*19731.3), wG = fract(sin(wBay*53.91+floor(wCourse/3.0)*7.31)*27449.1);
+  diffuseColor.rgb = mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(0.2126,0.7152,0.0722)))*vec3(1.03,0.99,0.94),${f(C.grey)}*wG*wStreet);
+  diffuseColor.rgb *= 1.0+${f(C.tone)}*(2.0*wC-1.0)*wStreet;
  }
 #endif
 ${balmoralStreetTint()}
@@ -722,11 +743,16 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
   return ey+(P+L.westDome+.35-ey)*dg/dd-DOME_CLEAR_MARGIN+.4;};// +0.4: the callers draw the apex 0.4 m under the cap
  // wave 13: a single stack on the attic at s0 (y ignored) to its cope ch: a shaft of half width hw from under the mansard top, a necking and a
  // corbelled cope, a row of cans (as wave 6-12's single stacks; ASSUMED sizes)
+ // wave 16 (the w16 material p1 LAND score): each stack's paint vertex range, so the night's tower-foot flood can take the stacks round the
+ // tower without the gables beside them (waverley-frontage.ts marks them in paintStone.y)
+ const stacks:[number,number][]=[];
  const chimney=(s0:V3,along:V3,n:V3,ch:number,hw:number,cans:readonly number[],from=y2-1)=>{
+  const s0n=b.paint.count;
   obox(b.paint,[s0[0],(from+ch)/2,s0[2]],along,[0,1,0],n,[hw,(ch-from)/2,.9],stone);
   obox(b.paint,[s0[0],ch-.45,s0[2]],along,[0,1,0],n,[hw+.08,.08,.98],cornice);
   obox(b.paint,[s0[0],ch+.12,s0[2]],along,[0,1,0],n,[hw+.16,.15,1.05],cornice);
-  for(const d of cans)prism(b.paint,s0[0]+along[0]*d,s0[2]+along[2]*d,.17,ch+.27,ch+1.05,6,C(0x7a6a5c),0,true);};
+  for(const d of cans)prism(b.paint,s0[0]+along[0]*d,s0[2]+along[2]*d,.17,ch+.27,ch+1.05,6,C(0x7a6a5c),0,true);
+  stacks.push([s0n,b.paint.count]);};
  for(let i=0;i<roof.length;i++){
   const a=roof[i],c=roof[(i+1)%roof.length],len=Math.hypot(c[0]-a[0],c[1]-a[1]);if(len<.5)continue;
   const n:V3=[(c[1]-a[1])/len,0,-(c[0]-a[0])/len],along:V3=[(c[0]-a[0])/len,0,(c[1]-a[1])/len];
@@ -839,12 +865,14 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
     // base, each with its own cope and three cans (ASSUMED sizes); the others stay single
     // wave 12: the shafts 0.9 m deep in half (were 0.75) and the single ones 1.7 m wide in half (were 1.5), heavier (ASSUMED)
     const shafts:[number,number,number[]][]=pair?[[-1.05,.7,[-.5,0,.5]],[1.05,.7,[-.5,0,.5]]]:[[0,1.7,[-1.2,-.4,.4,1.2]]];
+    const st0=b.paint.count;
     if(pair)obox(b.paint,[s0[0],(y2-1+ch-1.6)/2,s0[1]],along,[0,1,0],n,[1.75,(ch-1.6-y2+1)/2,.9],stone);
     for(const [o,hw,cans] of shafts){const sx=s0[0]+along[0]*o,sz=s0[1]+along[2]*o;
      obox(b.paint,[sx,(y2-1+ch)/2,sz],along,[0,1,0],n,[hw,(ch-y2+1)/2,.9],stone);
      obox(b.paint,[sx,ch-.45,sz],along,[0,1,0],n,[hw+.08,.08,.98],cornice);
      obox(b.paint,[sx,ch+.12,sz],along,[0,1,0],n,[hw+.16,.15,1.05],cornice);
      for(const d of cans)prism(b.paint,sx+along[0]*d,sz+along[2]*d,.17,ch+.27,ch+1.05,6,C(0x7a6a5c),0,true);}
+    stacks.push([st0,b.paint.count]);
    }
   }
  }
@@ -1078,8 +1106,10 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
   {const xz=(p:V3):[number,number]=>[p[0],p[2]],s0=pt(0,og-1.25,0),[ex,,ez]=MOUND_EYE,tx=tower.centre[0]-ex,tz=tower.centre[1]-ez,dt=Math.hypot(tx,tz),dx=s0[0]-ex,dz=s0[2]-ez;
    const nearLine=Math.abs(dx*tz-dz*tx)/dt<15,ch=Math.min(apex+(nearLine?2.4:3.3),...[-1.7,0,1.7].map(o=>roofCap(...xz(pt(o,og-1.25,0)))-1.05)),y=Math.min(apex-2.5,wing?wing.yr-wing.k*1.45-.2:Infinity);
    if(ch>=apex+1.5){
+    const sb=b.paint.count;
     obox(b.paint,[s0[0],(y+ch-1.8)/2,s0[2]],along,[0,1,0],n,[1.45,(ch-1.8-y)/2,1.0],stone);
-    for(const o of [-.8,.8])chimney(pt(o,og-1.25,0),along,n,ch,.65,[-.35,.35],y);}}
+     stacks.push([sb,b.paint.count]);// the pair's shared base, a stack too
+     for(const o of [-.8,.8])chimney(pt(o,og-1.25,0),along,n,ch,.65,[-.35,.35],y);}}
  }
  // the corner domes: the large one on the west (Waverley Steps) corner in R-wv2-b, a small turret on the North Bridge corner in R-wv2-a2
  const corner=(x:number,z:number)=>{let k=0;for(let i=1;i<roof.length;i++)if(Math.hypot(roof[i][0]-x,roof[i][1]-z)<Math.hypot(roof[k][0]-x,roof[k][1]-z))k=i;return k;};
@@ -1101,5 +1131,5 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
  // waist, a finial), the same heights as before (the night rule's turret lamps are set to them)
  prism(b.paint,ne[0],ne[1],1.9,P+19,P+L.cornice+2,8,stone,Math.PI/8,false);
  revolve(b.paint,ne[0],ne[1],[[2.0,P+L.cornice+2],[2.0,P+L.cornice+2.3],[2.15,P+L.cornice+2.75],[1.85,P+L.cornice+3.3],[1.0,P+L.cornice+3.8],[.45,P+L.cornice+4.3],[.3,P+L.cornice+4.8],[.22,P+L.cornice+4.95],[.3,P+L.cornice+5.05],[.08,P+L.cornice+5.3],[0,P+L.cornice+5.6]],8,lead,Math.PI/8);
- return {features,corners:{west,ne},bayGables,oriels};
+ return {features,corners:{west,ne},bayGables,oriels,stacks,towerStacks:[] as {min:[number,number];max:[number,number]}[]};
 }

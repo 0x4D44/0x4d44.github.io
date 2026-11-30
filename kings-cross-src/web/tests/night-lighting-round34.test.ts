@@ -169,7 +169,7 @@ test('the changed night program reaches only Balmoral glazing and facade stone a
   // deliberately; the night code changed nowhere in it; same assertion; before it, 0e8693cd)
   // re-pinned (Waverley wave 14, F6: balmoralWeathering adds a storey-by-bay tone and a day-only west-face tint, so the Balmoral facade's day program changes deliberately; night output unchanged; same assertion; was 95a95ed8)
   // re-pinned (Waverley wave 15, F6/F3/F4: the Balmoral facade's day program adds the street fronts' tint (balmoralStreetTint) and the frontage paint's day program adds the coursed stone and the hotel stone's tint (paint-stone), so these day fingerprints change; the night code is unchanged in kind)
-  const day = '415914ca62c7d6db5b5ba621e0ccc9eb1ef1242dc05de5787c7c7b1b96003e57';
+  const day = /* re-pinned (Waverley wave 16 material, F6/F2 deliberately: the Balmoral facade day program: the street fronts grey toward their luma before the tint, and a course-by-course tone on them; same assertion; was 415914ca) */ '270cddbbddca3a141212639a46c2a8cb774e6f09d90f3b9ae456105ad5644aa7';
   const dayKey = material.customProgramCacheKey();
   assert.equal(fingerprint(), day);
   glow.setLevel(1);
@@ -191,7 +191,7 @@ test('the changed night program reaches only Balmoral glazing and facade stone a
   // night sky, in this night variant too, outside the room and stone code; before it, a41d3157)
   // and re-pinned (Waverley wave 15, F6: balmoralStreetTint, the street fronts' day tint, weighted to nothing under the night sky, in this
   // night variant too, outside the room and stone code; before it, 2ba2ffeb)
-  assert.equal(sha(source.replace(roomCode, '').replace(stoneCode, '')), '9c83e4fff50670c228189c5e0e63f48ec913af0feb0640c01ee1c544721d8c11');
+  assert.equal(sha(source.replace(roomCode, '').replace(stoneCode, '')), /* re-pinned (Waverley wave 16 material, F6/F2 deliberately: the street rule's greying (day-gated) and the course-by-course tone, in this night variant too, outside the room and stone code; same assertion; was 9c83e4ff) */ /* re-pinned again (Waverley wave 17 material, F6 night deliberately: the body uplight 0.68,0.50,0.37 (was 0.78,0.47,0.27), outside the room and stone code; same assertion; was c6980832) */ '9bdf94dc4f72b98a9518dd302e6d55b210c7e7d90e020034080bf5790af8c300');
   const sample = rooms(source);
   assert.deepEqual(sample(54, 21.3, .78), [0,0,0]);
   assert.deepEqual(sample(54, 23.0), [0,0,0]);
