@@ -157,11 +157,11 @@ const NEWEL_R=.18,PANE=.5;
 /** Wave 14 (F5 item 2, both scorers on 7f37b527: the escalator newels flat grey boxes; R-wv1-d2 shows glass balustrades with rounded
  *  black handrails): the newel a glass half-disc in the balustrade's glass, its handrail looping the whole way round it, on a low
  *  stainless plinth `NEWEL_PLINTH` m high (was a 0.66 m steel pedestal), glass between them. ASSUMED. */
-export const NEWEL_PLINTH=.16;
+export const NEWEL_PLINTH=.16;// wave 6: bars every 0.5 m along (was 1 m; R-wv1-d2's grid is dense)
 /** wave 15: the lining's lit shop glass, its normal's upward tip (the skin's, see waverleySteps) */
 export const SHOP_LIT_TIP=.55;
-/** wave 15: the steps roof's panes, drawn this many times 2 cm apart (pass 1's two still showed the station roof through; ASSUMED) */
-export const ROOF_LAYERS=4;// wave 6: bars every 0.5 m along (was 1 m; R-wv1-d2's grid is dense)
+/** wave 15: the steps roof's panes, drawn this many times 2 cm apart (pass 1's two still showed the station roof through; four cost the panorama 0.5k triangles over the allocation; ASSUMED) */
+export const ROOF_LAYERS=3;
 /** wave 5: the level run at the head of each escalator before it drops (two 0.3 m steps; ASSUMED) */
 export const ESC_FLAT=.4;
 /** wave 5 pass 2: each escalator's head sits ESC_HEAD m up the landing from the stair's first riser and the unit falls at ESC_PITCH,
@@ -604,7 +604,7 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
   // the fan are framed in dark grey steel, so the fan's glass reads in front of them (ASSUMED tone)
   for(let j=0;j<8;j++){const ta=.02+.96*j/8,tb=.02+.96*(j+1)/8;
    // (wave 15, F5 item 1: the station roof read through the panes; R-wv1-d2's roof glass reads pale: each pane drawn ROOF_LAYERS times,
-   // 2 cm apart, so the shared glass's tint (opacity 0.32 a layer) builds to about 0.8 overhead; the material is two-sided)
+   // 2 cm apart, so the shared glass's tint (opacity 0.32 a layer) builds to about 0.7 overhead; the material is two-sided)
    // (p2: the layers under the top one face the eye below but are shaded as lit through the glass, normals up, as the pane bars; as
    // back faces, lit from below, four layers read smoked grey where R-wv1-d2's glass reads pale)
    for(let l=0;l<ROOF_LAYERS;l++)for(const dy of [-.02*l])glass.poly([row(s0,ta,y0+arch(ta)+dy),row(s1,ta,y1+arch(ta)+dy),row(s1,tb,y1+arch(tb)+dy),row(s0,tb,y0+arch(tb)+dy)],undefined,l?{facing:[0,-1,0],normals:[[0,1,0],[0,1,0],[0,1,0],[0,1,0]]}:{facing:[0,1,0]});}
