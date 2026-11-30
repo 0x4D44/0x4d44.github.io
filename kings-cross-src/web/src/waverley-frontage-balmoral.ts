@@ -875,14 +875,16 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
   // wave 13 (F1, both frontage baselines 30f13284: east-end x 380-930 y 230-440, R-wv2-a2: turret caps at the bay heads and a tall stack
   // on every bay): a bartizan on each front corner, where the Mound's sight line to the tower leaves room for its cap; and a stack 3.6 m
   // behind the wall line (clear of the gable's 2.6 m slab), its cope 2.4 m over the gable's apex, where it stands on the attic's flat
-  if(roofCap(m[0],m[1])>=top+BAY_TURRET.tip+.4)for(const sd of [-1,1]){const q=pt(sd*wf,d-.15,0);bayTurret(b,q[0],q[2],top);}
+  // pass 2b: none within 6 m of the west corner dome's axis (the night shader's lead-dome zone is 3.7 m round it; waverley-balmoral-w12)
+  const wk=roof.reduce((k,c,i)=>Math.hypot(c[0]-22.3,c[1]+122.4)<Math.hypot(roof[k]![0]-22.3,roof[k]![1]+122.4)?i:k,0),westAxis=insetRing(roof,3.4)[wk]!;
+  if(roofCap(m[0],m[1])>=top+BAY_TURRET.tip+.4)for(const sd of [-1,1]){const q=pt(sd*wf,d-.15,0);if(Math.hypot(q[0]-westAxis[0],q[2]-westAxis[1])>=6)bayTurret(b,q[0],q[2],top);}
   // pass 2 (F1, the w13 p1 score: R-wv2-a2's massive paired stacks dominate the skyline, the model's small and sparse on the right half,
   // x 700-930 y 230-330): a pair of shafts 1.8 m wide on a shared base, 3.4 m across in all, their copes 4.6 m over the gable's apex
   // (were one 3 m shaft 2.4 m over it), where the Mound's sight line to the tower allows (ASSUMED sizes)
   // pass 2b (wv-waverley-bridge-mound: the pair behind the westmost Princes Street bay stood against the tower's shaft, just outside
-  // roofCap's 9.5 m): within 15 m of the Mound's line to the tower, and nearer the eye, the pair keeps the old 2.4 m over the apex
+  // roofCap's 9.5 m): within 15 m of the Mound's line through the tower, before or behind it (waverley-balmoral-w7's column), the pair keeps the old 2.4 m over the apex
   {const s0=pt(0,-3.6,0),[ex,,ez]=MOUND_EYE,tx=tower.centre[0]-ex,tz=tower.centre[1]-ez,dt=Math.hypot(tx,tz),dx=s0[0]-ex,dz=s0[2]-ez;
-   const nearLine=Math.hypot(dx,dz)<dt&&Math.abs(dx*tz-dz*tx)/dt<15,ch=Math.min(apex+(nearLine?2.4:4.6),roofCap(s0[0],s0[2])-1.05);
+   const nearLine=Math.abs(dx*tz-dz*tx)/dt<15,ch=Math.min(apex+(nearLine?2.4:4.6),roofCap(s0[0],s0[2])-1.05);
    if(ch>=y2+2&&[-1.8,0,1.8].every(o=>inside(inner,[s0[0]+along[0]*o,s0[2]+along[2]*o]))){
     obox(b.paint,[s0[0],(y2-1+ch-1.8)/2,s0[2]],along,[0,1,0],n,[1.8,(ch-1.8-y2+1)/2,1.0],stone);
     for(const o of [-1.0,1.0])chimney(pt(o,-3.6,0),along,n,ch,.8,[-.45,0,.45]);}}
