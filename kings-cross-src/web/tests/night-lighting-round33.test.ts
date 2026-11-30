@@ -114,7 +114,9 @@ test('Waverley night programs restore the original day materials and KX and Pert
     'bb14a738d1d28c727adabb1982d25f9397ebadb3261f137e744a0d07f219f5e4',
     'c34d314359e38f16abd94d0744345d012765e6f8c14970708a26001635120a06',
     '87df558b65554ec28c5d96906b513ae6b3a17b39ef225bc5ca3987f7b3e04036',
-    '87df558b65554ec28c5d96906b513ae6b3a17b39ef225bc5ca3987f7b3e04036',
+    // re-pinned (Waverley wave 17 Castle, C1: the monuments' day program adds the Castle's rubble courses (waverley-city.ts castleRubble),
+    // inside the Castle's box only, so it changes deliberately; same assertion; before it, 87df558b like the tops)
+    'c92849cb38e29e9d8543ce0ea0ab48d3d2f24ad78c09b69c2bbc3c8c19e5abd6',
   ]);
   glow.setLevel(1);
   assert.match(shader(materials[0]!).fragmentShader, /balmoral-amber-rooms-begin/);
