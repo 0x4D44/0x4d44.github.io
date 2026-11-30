@@ -516,9 +516,10 @@ export function bookingHallBatches(base:number,roof:number):BookingHallBatches{
 // Null in Node, where the material keeps its colour.
 /** The atlas's glass shades, as CSS colours (ASSUMED from R-wv1-c, against a white daylight emissive in waverley-station.ts). */
 export const WAVERLEY_HALL_GLASS={
- domeRim:'#b9cad3',domeEye:'#f1f6f7',laylight:['#f6ec88','#cdbd70'],scroll:'#1f1912',window:['#626b70','#505a62'],sash:'#4a3929',
+ domeRim:'#b9cad3',domeEye:'#f1f6f7',laylight:['#f6ec88','#cdbd70'],scroll:'#1f1912',window:['#565e63','#4e575e'],sash:'#4a3929',
  /** (wave 14, station baseline 7f37b527 S5: "by day the lower windows are bright white glazing; wv1-c shows them dim behind dark
-  *  frames": `window` darkened from ['#a9b4b9','#8794a0'], which the white daylight emission took to near white.) ASSUMED. */
+  *  frames": `window` darkened from ['#a9b4b9','#8794a0'], which the white daylight emission took to near white, and the glazing
+  *  bars 10 px, were 6.) ASSUMED. */
  eye:['#ffffff','#f7fafb'],drum:'#ffffff',
  /** Wave 6 (station baseline f3cf4cb2: the lace read as heavy black filigree over white, and the eye's dark rings made it darker than
   *  the dome, where R-wv1-c has light glass with fine pale tracery and the lantern brightest): the ironwork painted a pale warm grey,
@@ -610,7 +611,7 @@ export function bookingHallGlassTexture():THREE.CanvasTexture|null{
  g.save();g.translate(1024,0);g.scale(1,2);
  const day=g.createLinearGradient(0,0,0,512);day.addColorStop(0,GL.window[0]);day.addColorStop(1,GL.window[1]);g.fillStyle=day;g.fillRect(0,0,512,512);
  g.strokeStyle=GL.sash;g.lineWidth=22;g.strokeRect(11,11,490,490);g.lineWidth=12;g.beginPath();g.moveTo(0,256);g.lineTo(512,256);g.stroke();
- g.lineWidth=6;for(const f of [1/3,2/3]){g.beginPath();g.moveTo(512*f,0);g.lineTo(512*f,512);g.stroke();}for(const f of [1/4,3/4]){g.beginPath();g.moveTo(0,512*f);g.lineTo(512,512*f);g.stroke();}
+ g.lineWidth=10;for(const f of [1/3,2/3]){g.beginPath();g.moveTo(512*f,0);g.lineTo(512*f,512);g.stroke();}for(const f of [1/4,3/4]){g.beginPath();g.moveTo(0,512*f);g.lineTo(512,512*f);g.stroke();}
  g.restore();
  // 4. The eye.
  const eye=g.createLinearGradient(0,1024,0,0);eye.addColorStop(0,GL.eye[1]);eye.addColorStop(1,GL.eye[0]);g.fillStyle=eye;g.fillRect(1536,0,512,1024);

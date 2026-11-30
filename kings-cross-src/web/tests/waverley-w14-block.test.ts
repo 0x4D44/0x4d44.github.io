@@ -14,7 +14,7 @@ const same=(a:ArrayLike<number>,b:ArrayLike<number>)=>[0,1,2].every(i=>Math.abs(
 const lum=(css:string)=>{const n=parseInt(css.slice(1),16);return .2126*(n>>16)+.7152*((n>>8)&255)+.0722*(n&255);};
 
 test('W14 S5: every shopfront sits recessed in a stone surround, its reveals in shade and its riser\'s top lit',()=>{
- const shade=rgb(U.carved.shade),soffit=rgb(U.carved.soffit),[,so]=U.surround;
+ const shade=rgb(U.carved.side),soffit=rgb(U.carved.soffit),[,so]=U.surround;
  assert.ok(so>=.12,'the surround stands at least 0.12 m proud');
  for(const id of WAVERLEY_CONCOURSE_UNIT_IDS){
   const area=data.buildings.find(b=>b.id===id)!,{stone,trim,pools}=concourseUnitBatches([area],()=>0);
@@ -37,16 +37,18 @@ test('W14 S5: every shopfront sits recessed in a stone surround, its reveals in 
 
 test('W14 S5: a heavy cornice drip (corona 0.45 m or more out) over a shadow band, piers 0.2 m proud with shaded sides, a stepped plinth',()=>{
  const corona=Math.max(...U.moulding.map(p=>p[0]));assert.ok(corona>=.45,`corona ${corona} m out`);
+ const L=(n:number)=>.2126*(n>>16)+.7152*((n>>8)&255)+.0722*(n&255);
+ assert.ok(L(U.carved.drip)<.6*L(U.carved.stone)&&L(U.carved.side)<.75*L(U.carved.stone),'the drip band and the sides well under the lit stone');
  assert.ok(U.pilasterDepth>=.2,'piers stand 0.2 m out');
  const [[t0,d0],[t1,d1]]=U.plinthSteps;assert.ok(t0<t1&&d0>d1,'a dark course under a set-back one');
- const shade=rgb(U.carved.shade),plinth=rgb(WAVERLEY_BLOCK_PAINT.plinth);
+ const drip=rgb(U.carved.drip),shade=rgb(U.carved.side),plinth=rgb(WAVERLEY_BLOCK_PAINT.plinth);
  for(const id of WAVERLEY_CONCOURSE_UNIT_IDS){
   const area=data.buildings.find(b=>b.id===id)!,levels=Number(area.tags['building:levels']),h=levels>0?3*levels:U.height,{stone,pools}=concourseUnitBatches([area],()=>0);
   let band=0,frieze=0,piers=0,course=0;
   for(let q=0;q<stone.count;q+=4){const c=stone.colors.slice(q*3,q*3+3),ny=stone.normals[q*3+1]!,ys=[0,1,2,3].map(k=>stone.positions[(q+k)*3+1]!),lo=Math.min(...ys),hi=Math.max(...ys);
-   if(!same(c,shade)&&!same(c,plinth))continue;
-   if(same(c,shade)&&Math.abs(lo-U.fascia[1])<1e-6&&Math.abs(hi-(h-.3))<1e-6)band++;
-   if(same(c,shade)&&Math.abs(lo-(h-.3))<1e-6&&Math.abs(hi-(h-.2))<1e-6&&Math.abs(ny)<1e-6)frieze++;
+   if(!same(c,shade)&&!same(c,plinth)&&!same(c,drip))continue;
+   if(same(c,drip)&&Math.abs(lo-U.fascia[1])<1e-6&&Math.abs(hi-(h-.3))<1e-6)band++;
+   if(same(c,drip)&&Math.abs(lo-(h-.3))<1e-6&&Math.abs(hi-(h-.2))<1e-6&&Math.abs(ny)<1e-6)frieze++;
    if(same(c,shade)&&Math.abs(lo-U.plinth)<1e-6&&Math.abs(hi-(h-U.cornice))<1e-6)piers++;
    if(same(c,plinth)&&Math.abs(hi-t0)<1e-6)course++;}
   assert.ok(band>=1&&frieze>=1&&course>=1,`${id}: ${band} shadow bands, ${frieze} shaded friezes, ${course} plinth course faces`);

@@ -199,7 +199,7 @@ export const WAVERLEY_CONCOURSE_UNIT={height:3.5,bay:3.2,plinth:.3,
  /** The girder band: depth, thickness, stiffener spacing and width; drawn only where its top stays this far under the 6.45 m soffits. */
  girder:[.6,.25,1.5,.12] as const,girderClear:6.3,
  /** Only the glass is bluer than it is green (waverley-night.ts lights the shopfronts by that test), so the top is a warm grey. */
- paint:{glass:0x34444e,frame:0x24493a,door:0x2c2a24,fascia:0x1f3a33,sign:0xd9c48a,top:0x6f716d,render:0xcdbf9e,girder:0x313432,stiffener:0x5c605b,
+ paint:{glass:0x34444e,frame:0x24493a,door:0x463c2e,fascia:0x1f3a33,sign:0xd9c48a,top:0x6f716d,render:0xcdbf9e,girder:0x313432,stiffener:0x5c605b,
   /** Mullions lighter than the glass, so they divide it even on a face in shadow (wave 4 capture). Wave 14 (S5 item 1, "flat dark-green
    *  glass panes"): the mullions and the door bronze (were green 0x4f7a66 and 0x1f3b30), in their stone surrounds. ASSUMED. */
   mullion:0x6a5c44},
@@ -233,7 +233,10 @@ export const WAVERLEY_CONCOURSE_UNIT={height:3.5,bay:3.2,plinth:.3,
    *  Wave 13 p3 (score "blocks 9.5" 1 and 2: the panels' recess too faint; HEAD's stone pale cream and evenly lit where R-wv1-b3 is warm
    *  weathered buff with deep shadow under the cornice): the units' dressed stone warmer and darker than the block's dressing (0xd8ccad),
    *  the panel's recess and the necking darker again, the corona's soffit darker than the rustication's channel. ASSUMED. */
-  stone:0xc8b28a,recess:0x8a7a5c,soffit:0x4a3f32}} as const;
+  stone:0xc8b28a,recess:0x8a7a5c,soffit:0x4a3f32,
+  /** Wave 14 p2 (own blk1 capture: in `shade` the drip band and the piers' sides hardly parted from the lit faces): the drip's shadow
+   *  band and the frieze under it (`drip`), the piers' and reveals' sides (`side`). ASSUMED. */
+  drip:0x54483a,side:0x7a694c}} as const;
 export interface ConcourseUnitBatches {stone:Batch;trim:Batch;
  /** Wave 13: the balustrade over the single-storey units' cornices (uv: u in bays, v up its height), for concourseBalustradeTexture. */
  balustrade:Batch;
@@ -259,7 +262,7 @@ export function concourseUnitBatches(areas:readonly Pick<WaverleyArea,'outer'|'t
    const tS=turn(r[(i-1+r.length)%r.length],a,b),tE=turn(a,b,r[(i+2)%r.length]);
    const rect=(bt:Batch,s0:number,s1:number,ya:number,yb:number,off:number,color:Rgb):void=>bt.poly([at(s0,off,ya),at(s1,off,ya),at(s1,off,yb),at(s0,off,yb)],[[s0,ya],[s1,ya],[s1,yb],[s0,yb]],{facing,color});
    const band=(bt:Batch,ya:number,yb:number,depth:number,color:Rgb):void=>bt.box(at(len/2,depth/2-.02,(ya+yb)/2),[len+.02,yb-ya,depth+.04],{rotY,color,skip:['-y']});
-   const dressed=rgb(U.carved.stone),soffit=rgb(U.carved.soffit),recess=rgb(U.carved.recess),shade=rgb(U.carved.shade);
+   const dressed=rgb(U.carved.stone),soffit=rgb(U.carved.soffit),recess=rgb(U.carved.recess),shade=rgb(U.carved.shade),drip=rgb(U.carved.drip),sideShade=rgb(U.carved.side);
    // Wave 14: the plinth stepped, a dark course under a set-back lighter one (U.plinthSteps).
    rect(len>=2?trim:stone,0,len,-.1,h,0,len>=2?P.render:wall);band(stone,-.1,U.plinthSteps[0][0],U.plinthSteps[0][1],plinth);band(stone,U.plinthSteps[0][0],U.plinthSteps[1][0],U.plinthSteps[1][1],dressed);
    // A face perpendicular to the wall at s (looking along d by `dir`), from `o0` to `o1` out, between heights ya and yb.
@@ -270,9 +273,9 @@ export function concourseUnitBatches(areas:readonly Pick<WaverleyArea,'outer'|'t
    // of two walls meet at a corner (the downward strips and the bed moulding in the rustication's dark channel, the shadow line under the corona: pass 1's plinth
    // shade did not read from wv-platform-11-east).
    for(let j=0;j+1<U.moulding.length;j++){const [o1,d1]=U.moulding[j],[o2,d2]=U.moulding[j+1],y1=h-d1,y2=h-d2,dy=y2-y1,dof=o2-o1;
-    stone.poly([at(-o1*tS,o1,y1),at(len+o1*tE,o1,y1),at(len+o2*tE,o2,y2),at(-o2*tS,o2,y2)],[[-o1*tS,y1],[len+o1*tE,y1],[len+o2*tE,y2],[-o2*tS,y2]],{facing:[out[0]*dy,-dof,out[1]*dy],color:dof>0&&dy<=.05?(dy===0&&o2>.3?soffit:channel):dof===0&&j===1?shade:dressed});}
+    stone.poly([at(-o1*tS,o1,y1),at(len+o1*tE,o1,y1),at(len+o2*tE,o2,y2),at(-o2*tS,o2,y2)],[[-o1*tS,y1],[len+o1*tE,y1],[len+o2*tE,y2],[-o2*tS,y2]],{facing:[out[0]*dy,-dof,out[1]*dy],color:dof>0&&dy<=.05?(dy===0&&o2>.3?soffit:channel):dof===0&&j===1?drip:dressed});}
    // Wave 14: the drip's cast shadow on the wall between the fascia and the cornice's foot.
-   if(len>=2)rect(stone,0,len,U.fascia[1],h-U.moulding[0][1],.006,shade);
+   if(len>=2)rect(stone,0,len,U.fascia[1],h-U.moulding[0][1],.006,drip);
    const girder=h+U.girder[0]<=U.girderClear;
    // p3: on every wall the girder band runs along, short ones included (p1 left the units' rounded ends' 1.6-1.9 m walls without, so the
    // girder's dark showed past the balustrade's end: defect 1).
@@ -288,7 +291,7 @@ export function concourseUnitBatches(areas:readonly Pick<WaverleyArea,'outer'|'t
    const back=signed>0?'+z':'-z',[cw,ch,cd]=U.capital,[pi,pb,pt]=U.panel,yc=h-U.cornice;
    // Wave 14: the shafts' sides in the shade colour, so the piers read as masses standing out of the wall (S5 item 2).
    for(let k=0;k<=n;k++){const s=Math.min(len-U.pilaster/2,Math.max(U.pilaster/2,k*w));stone.box(at(s,U.pilasterDepth/2-.02,(U.plinth+yc)/2),[U.pilaster,yc-U.plinth,U.pilasterDepth+.04],{rotY,color:dressed,skip:[back,'+y','-y','+x','-x']});
-    for(const e of [-1,1])side(s+e*U.pilaster/2,-.02,U.pilasterDepth+.02,U.plinth,yc,e,shade);
+    for(const e of [-1,1])side(s+e*U.pilaster/2,-.02,U.pilasterDepth+.02,U.plinth,yc,e,sideShade);
     stone.box(at(s,(U.pilasterDepth+cd)/2-.02,yc-ch/2),[U.pilaster+cw,ch,U.pilasterDepth+cd+.04],{rotY,color:dressed,skip:[back,'+y']});
     rect(stone,s-U.pilaster/2,s+U.pilaster/2,yc-ch-U.necking,yc-ch,U.pilasterDepth+.004,recess);
     rect(stone,s-U.pilaster/2+pi,s+U.pilaster/2-pi,U.plinth+pb,yc-ch-pt,U.pilasterDepth+.005,recess);}
@@ -303,7 +306,7 @@ export function concourseUnitBatches(areas:readonly Pick<WaverleyArea,'outer'|'t
     // ones a frozen view sees; the near jamb's side is left out where the pilaster hides it).
     const [jw,so]=U.surround,b0=Math.max(k*w+U.pilaster/2,U.pilaster)-.02,b1=Math.min((k+1)*w-U.pilaster/2,len-U.pilaster)+.02,g0=b0+jw,g1=b1-jw,gt=U.glassTop;
     rect(stone,b0,g0,U.plinthSteps[1][0],U.fascia[0],so,dressed);rect(stone,g1,b1,U.plinthSteps[1][0],U.fascia[0],so,dressed);rect(stone,g0,g1,gt,U.fascia[0],so,dressed);
-    side(g0,.05,so,U.riser,gt,1,shade);side(g1,.05,so,U.riser,gt,-1,shade);flat(g0,g1,.05,so,gt,-1,soffit);
+    side(g0,.05,so,U.riser,gt,1,sideShade);side(g1,.05,so,U.riser,gt,-1,sideShade);flat(g0,g1,.05,so,gt,-1,soffit);
     const riser=(r0:number,r1:number):void=>{rect(stone,r0,r1,U.plinthSteps[1][0],U.riser,so,dressed);flat(r0,r1,.05,so,U.riser,1,dressed);};
     // Plate glass between p0 and p1, with mullions about every U.mullionEvery m (wave 4: an undivided pane read as a black opening).
     const pane=(p0:number,p1:number):void=>{rect(trim,p0,p1,U.riser,gt,.05,P.glass);
