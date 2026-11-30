@@ -78,7 +78,10 @@ test('W14 pass 2: no belt crown on the near-vertical crag under the wall foot; a
  const high=belt.filter(t=>{const p=new THREE.Vector3(t.x,t.y+t.height,t.z).project(cam),x=(p.x+1)*640,y=(1-p.y)*400;return x>=880&&x<=1100&&y<440;});
  assert.equal(high.length,0,`${high.length} crowns under the wall foot`); // 8 before pass 2 (MEASURED)
  const bank=belt.filter(t=>t.kind==='scrub'&&t.tone===ROCK_FOOT.bank.tone);assert.ok(bank.length>=60,`${bank.length} shrubs in the bank`);
- assert.ok(bank.every(t=>t.y>=ROCK_FOOT.bank.from-1e-6&&t.y<=ROCK_FOOT.bank.to+1e-6&&t.height>=2.2-1e-6),'on the belt\'s lowest ground, rhododendron or gorse high');
+ // pass 3: a shrub's foot sunk to the lowest ground within 0.8 of its radius (so up to a few metres under its planted ground)
+ assert.ok(bank.every(t=>t.y>=ROCK_FOOT.bank.from-4&&t.y<=ROCK_FOOT.bank.to+1e-6&&t.height>=2.2-1e-6),'on the belt\'s lowest ground, rhododendron or gorse high');
+ // pass 3 (landing scorer: specks and trunkless clumps floating off the slope): every hung crown's foot at or under the ground beneath it
+ assert.ok(belt.every(t=>t.y<=T.heightAt(t.x,t.z)+1e-6),'no belt crown hung above the ground under it');
  // the lip: not one size in a row, and gaps between (the bead row)
  const lip=trees.filter(t=>t.hung&&inBox(t,CALTON_LIP.box)),h=lip.map(t=>t.height);
  assert.ok(lip.length>=40,`${lip.length} lip bushes`);assert.ok(Math.max(...h)-Math.min(...h)>=1,'mixed sizes');assert.ok(CALTON_LIP.gaps>0&&CALTON_LIP.step<3);

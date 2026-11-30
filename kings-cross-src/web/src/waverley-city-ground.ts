@@ -223,7 +223,7 @@ export const BIRCH_BARK=.6,BIRCH={height:16,radius:.55,tone:[.58,.56,.5]} as con
  *  the species spread off the bank's lawn ring). Species sizes (the fabric test): the shrubs gorse-sized, 2.2-2.8 m; the paths kept open;
  *  in mapped scrub from `scrubMinSlope` (SCRUB_TREE_MIN_SLOPE_DEG: a tree in scrub stands only on a steep face). Own capture (p8): the
  *  belt hid the lawn strip at its foot (x 560-760, y 590-640; R-wv3-a has lawn in front of the trees): none on ground under `bottom` m. */
-export const ROCK_FOOT={box:[-760,-545,228,335] as const,step:4,gaps:.06,top:48,ragged:14,raggedCell:18,cap:60,minSlope:14,scrubMinSlope:28,maxSlope:74,bottom:8,wall:{slope:52,top:34},size:[9,16] as [number,number],spread:.5,shrub:.12,bank:{from:6,to:16,step:2.9,gaps:.1,tone:[.045,.09,.03] as const},shrubTop:25,shrubSize:[2.2,2.8] as [number,number],leanFrom:45,lean:.75} as const;
+export const ROCK_FOOT={box:[-760,-545,228,335] as const,step:4,gaps:.06,top:48,ragged:14,raggedCell:18,cap:60,minSlope:14,scrubMinSlope:28,maxSlope:74,bottom:8,wall:{slope:52,top:34},size:[9,16] as [number,number],spread:.5,shrub:.12,bank:{from:6,to:20,step:3.2,gaps:.14,sink:.8,tone:[.045,.09,.03] as const},shrubTop:25,shrubSize:[2.2,2.8] as [number,number],leanFrom:45,lean:.75} as const;
 export const SHRUB_BAND={step:3.6,off:3.2,rise:.2,level:.05,gaps:.15,size:[2.4,3.4] as [number,number],spread:.75} as const;
 export const crownDepth=(kind:'tree'|'wood'|'scrub')=>kind==='tree'?.42:.4;
 /** Ground slope in degrees from central differences over 2 m. */
@@ -359,12 +359,18 @@ export function placeTrees(ground:Pick<Terrain,'heightAt'>,footprints:Footprints
     const t=out[k];if(a>R.leanFrom){const gx=(ground.heightAt(x+2,z)-ground.heightAt(x-2,z))/4,gz=(ground.heightAt(x,z+2)-ground.heightAt(x,z-2))/4,g=Math.hypot(gx,gz)||1;
      const nx=t.x-gx/g*R.lean*t.crown,nz=t.z-gz/g*R.lean*t.crown,room=footprints.clearance(nx,nz,t.crown);
      // still clear of every wall where it stands (a crown is narrowed, never pushed into a footprint)
-     if(room>=Math.min(1,t.crown)&&!beltSegs.some(([p,q])=>segDist(nx,nz,p,q)<near)){t.x=nx;t.z=nz;t.crown=Math.min(t.crown,room);}}});
+     if(room>=Math.min(1,t.crown)&&!beltSegs.some(([p,q])=>segDist(nx,nz,p,q)<near)){t.x=nx;t.z=nz;t.crown=Math.min(t.crown,room);
+      // pass 3 (landing scorer: trunkless clumps hanging mid-slope, castle view x 923-983, y 466-548): the leaned crown's foot is the
+      // ground under it, so its foliage reaches down to the face rather than floating off it
+      t.y=Math.min(t.y,ground.heightAt(nx,nz));}}});
    // pass 2 (landing scorer: the slope above the path, x 720-1000, y 550-590, still sparse; R-wv3-a: a dark rhododendron bank along the
    // lawn's edge): a shrub bank on the belt's lowest ground, `bank.from`-`bank.to` m, on a `bank.step` m lattice, off the paths;
    // rhododendron-high on the bank's lawn ring (SHRUB_BAND.size, .spread), gorse-high off it (TREE_SIZE.scrub's top), in `bank.tone`
-   const B=R.bank;fill([[[[rx0,rz0],[rx1,rz0],[rx1,rz1],[rx0,rz1]]]],B.step,B.gaps,(x,z)=>{const y=ground.heightAt(x,z);if(y<B.from||y>B.to||beltSegs.some(([p,q])=>segDist(x,z,p,q)<near))return;
-    const on=bank.some(rs=>pip(x,z,rs[0])),k=out.length;take(x,z,'scrub',on?SHRUB_BAND.size:[TREE_SIZE.scrub[1]-.6,TREE_SIZE.scrub[1]],on?SHRUB_BAND.spread:CROWN_SPREAD.scrub,0,false);if(out.length>k)out[k].tone=B.tone;});
+   const B=R.bank;fill([[[[rx0,rz0],[rx1,rz0],[rx1,rz1],[rx0,rz1]]]],B.step,B.gaps,(x,z)=>{const y=ground.heightAt(x,z);if(y<B.from||y>B.to||beltSegs.some(([p,q])=>segDist(x,z,p,q)<SHRUB_BAND.off))return; // pass 3: as close to a path as the shrub band (SHRUB_BAND.off), not the trees' verge
+    const on=bank.some(rs=>pip(x,z,rs[0])),k=out.length;take(x,z,'scrub',on?SHRUB_BAND.size:[TREE_SIZE.scrub[1]-.6,TREE_SIZE.scrub[1]],on?SHRUB_BAND.spread:CROWN_SPREAD.scrub,0,false);if(out.length===k)return;
+    // pass 3 (landing scorer: detached leaf specks over the slope, castle view x 970-1060, y 565-610): a shrub's foot is the lowest ground
+    // within `bank.sink` of its radius, so it sits on the downhill ground, not hung over it
+    const t=out[k];t.tone=B.tone;for(let i=0;i<8;i++){const a=i*Math.PI/4;t.y=Math.min(t.y,ground.heightAt(x+Math.cos(a)*t.crown*B.sink,z+Math.sin(a)*t.crown*B.sink));}});
    for(let i=n;i<out.length;i++){out[i].full=true;out[i].hung=true;}}
   // W6 C3: the shrub band on the uphill side of the bank's paths (SHRUB_BAND)
   const B=SHRUB_BAND;for(const [a,b]of segs){const len=Math.hypot(b[0]-a[0],b[1]-a[1]);if(len<1||Math.abs(ground.heightAt(...b)-ground.heightAt(...a))>B.level*len)continue;const ux=(b[0]-a[0])/len,uz=(b[1]-a[1])/len;
