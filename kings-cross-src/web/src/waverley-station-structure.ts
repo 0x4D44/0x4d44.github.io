@@ -443,6 +443,34 @@ export function plateGirder(batch:Batch,a:Pt,b:Pt,top:number,depth:number,color:
    const U=WAVERLEY_W8_IRON_UV,v0=U.flange,v1=U.flange+U.span;// a flange-classed plate (its arrises shaded), so the glow scaling reaches it
    batch.poly([q(-h,top-.02),q(h,top-.02),q(h,top-depth+.02),q(-h,top-depth+.02)],batch.textured?[[0,v0],[1,v0],[1,v1],[0,v1]]:undefined,{facing:[nx*k,0,nz*k],color:lit});}}
 }
+/** Wave 17, S2 item 1 (the w16 station p1 score, "what still blocks 9" 1: "HEAD puts [a dark plate girder] on every column line. In wv1-b,
+ *  the right-hand column line (x 1440-1500) carries only pale members, and wv1-b3 has no dark girder at all"): the dark plate girder stays
+ *  on one line, `refs`, and the other platform girders are pale lattice again. R-wv1-b looks west along platform 20 (SOURCED: its title):
+ *  the dark girder is the left-hand line, the south side of the shot, against the masonry, and the right-hand (north) line is pale. The
+ *  model's south wall line is platform 10's (zMean 38.8, 5.5 m in from the south outline, MEASURED from the plan), the line wv-roof-underside
+ *  (x 0-260) and wv-platform-11-east (x 900-1280) look at, so it keeps the plate; platform 11's line (the dark strip over the near column in
+ *  p11-east x 560-610) and every line in wv-platform-5-west go pale. Which line b's girder is, of the real station's, is an inference from
+ *  the photograph, not a drawing. A span's line is its first column's platform ref. */
+export const WAVERLEY_W17_GIRDER_LINES={refs:['10'] as readonly string[]} as const;
+/** Does the platform girder starting at column `a` take the wave-16 plate (WAVERLEY_W17_GIRDER_LINES)? */
+export function waverleyPlateLine(plan:Pick<WaverleyStationPlan,'columns'>,a:Pt):boolean{
+ const c=plan.columns.find(q=>Math.abs(q.x-a[0])<1e-6&&Math.abs(q.z-a[1])<1e-6);
+ return !!c&&WAVERLEY_W17_GIRDER_LINES.refs.includes(c.ref);
+}
+/** Wave 17, S2 (the w16 p1 score, item 3: "the steel is still denser and more uniform than b3, which shows lighter members"): the pale
+ *  platform girders as a light Warren truss, two chords and one diagonal a panel, alternating, about `panel` m a panel (the diagonals near
+ *  33 degrees), no verticals, the chords' tops left out (they face the glass and no platform eye sees them). Lighter than the gutter
+ *  girders' doubled lattice, and within the triangles the plate girders freed (16 + 4 a panel, against the plate's 8 + 4 a stiffener face):
+ *  the lattice it replaces would cost about 120 more a span (MEASURED, 156 against 36 on a 12 m span). ASSUMED sizes, R-wv1-b3. */
+export const WAVERLEY_W17_WARREN={panel:1.25} as const;
+export function warrenGirder(batch:Batch,a:Pt,b:Pt,top:number,depth:number,color:Rgb):void{
+ const S=WAVERLEY_STRUCTURE,len=Math.hypot(b[0]-a[0],b[1]-a[1]);if(len<.5)return;
+ const yt=top-S.chordDepth/2,yb=top-depth+S.chordDepth/2,p=(s:number,y:number):V3=>[a[0]+(b[0]-a[0])*s,y,a[1]+(b[1]-a[1])*s];
+ const n=Math.max(1,Math.round(len/WAVERLEY_W17_WARREN.panel)),yi=yt-S.chordDepth/2,yo=yb+S.chordDepth/2;
+ bar(batch,p(0,yt),p(1,yt),S.chordWidth,S.chordDepth,color,['up'],'rivet',n);bar(batch,p(0,yb),p(1,yb),S.chordWidth,S.chordDepth,color,['up'],'rivet',n);
+ const flatU=Math.max(1,Math.round(Math.hypot(len/n,yi-yo)));
+ for(let i=0;i<n;i++){const s0=i/n,s1=(i+1)/n,[y0,y1]=i%2?[yi,yo]:[yo,yi];bar(batch,p(s0,y0),p(s1,y1),S.latticeWidth,S.latticeDepth,color,['up','down'],'flat',flatU);}
+}
 /** A vertical frustum: `sides` flat faces from radius r0 at y0 to r1 at y1, with a top cap. */
 function frustum(b:Batch,x:number,z:number,r0:number,r1:number,y0:number,y1:number,sides:number,color:Rgb,capTop=true):void{
  const top:V3[]=[];
@@ -760,7 +788,13 @@ function structureBatches(plan:WaverleyStationPlan,detail:boolean):WaverleyStruc
  const secondary=new Batch({colored:true,uv:detail}),fittings=new Batch({colored:true,uv:false}),edges=new Batch({colored:true,uv:false}),faces=new Batch(),tactile=new Batch({colored:true}),guide=new Batch({colored:true}),lip=new Batch({colored:true,uv:false}),ramps=new Batch();
  const deck=WAVERLEY_LEVELS.platform,underGirder=S.platformGirderTop-S.platformGirderDepth;
  for(const [x,z0,z1]of plan.gutters)latticeGirder(ironwork,[x,z0],[x,z1],S.gutterGirderTop,S.gutterGirderDepth,C.iron);
- for(const [a,b]of [...plan.spans,...plan.bridged])(detail?plateGirder:latticeGirder)(ironwork,a,b,S.platformGirderTop,S.platformGirderDepth,detail?rgb(WAVERLEY_W16_PLATE_GIRDER.color):C.iron); // wave 16: plate girders (WAVERLEY_W16_PLATE_GIRDER)
+ // wave 16: plate girders (WAVERLEY_W16_PLATE_GIRDER); wave 17: only on the platform lines WAVERLEY_W17_GIRDER_LINES names, a light
+ // Warren lattice (warrenGirder) on the rest
+ for(const [a,b]of [...plan.spans,...plan.bridged]){
+  if(!detail){latticeGirder(ironwork,a,b,S.platformGirderTop,S.platformGirderDepth,C.iron);continue;}
+  if(waverleyPlateLine(plan,a))plateGirder(ironwork,a,b,S.platformGirderTop,S.platformGirderDepth,rgb(WAVERLEY_W16_PLATE_GIRDER.color));
+  else warrenGirder(ironwork,a,b,S.platformGirderTop,S.platformGirderDepth,C.iron);
+ }
  for(const l of plan.lamps){
   const rim=deck+S.lampRim;
   ironwork.box([l.x,(rim+S.lampShade+underGirder)/2,l.z],[.04,underGirder-rim-S.lampShade,.04],{color:C.iron});

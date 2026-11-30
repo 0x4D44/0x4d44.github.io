@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import {unpackWaverleyScene} from '../../core/waverley-data.ts';
 import dataFile from '../src/data/waverley-scene.json' with {type:'json'};
 import {WAVERLEY_FOOTBRIDGE_FOOTPRINTS,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_STATION_ROOF_ID,waverleyStationRoof} from '../src/waverley-station.ts';
-import {addIronProfile,waverleyStationPlan,waverleyStructureBatches,WAVERLEY_PAINT,WAVERLEY_STRUCTURE,WAVERLEY_W8_IRON_UV,WAVERLEY_W11_WEB_RIVETS,WAVERLEY_W16_GRIME,WAVERLEY_W16_PLATE_GIRDER} from '../src/waverley-station-structure.ts';
+import {addIronProfile,waverleyStationPlan,waverleyStructureBatches,WAVERLEY_PAINT,WAVERLEY_STRUCTURE,WAVERLEY_W8_IRON_UV,WAVERLEY_W11_WEB_RIVETS,WAVERLEY_W16_GRIME,WAVERLEY_W16_PLATE_GIRDER,waverleyPlateLine} from '../src/waverley-station-structure.ts';
 import {rgb} from '../src/materials.ts';
 
 const data=unpackWaverleyScene(dataFile as never),roof=waverleyStationRoof(data.roofs.find(r=>r.id===WAVERLEY_STATION_ROOF_ID));
@@ -14,11 +14,15 @@ const plan=waverleyStationPlan(data,roof,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_FOOTBRID
 const S=WAVERLEY_STRUCTURE,U=WAVERLEY_W8_IRON_UV;
 const segDist=(p:readonly number[],a:readonly number[],b:readonly number[])=>{const dx=b[0]!-a[0]!,dz=b[1]!-a[1]!,l=dx*dx+dz*dz,t=Math.max(0,Math.min(1,((p[0]!-a[0]!)*dx+(p[1]!-a[1]!)*dz)/l));return Math.hypot(p[0]!-a[0]!-t*dx,p[1]!-a[1]!-t*dz);};
 
+// Wave 17 re-pin (the w16 station p1 score, S2 "what still blocks 9" 1: dark girders on too many lines, R-wv1-b shows one): the plate
+// girders are now only the spans on WAVERLEY_W17_GIRDER_LINES (waverley-w17-station.test.ts pins the rest pale). Every check below is
+// unchanged, run over those spans; the counts scale with them.
 test('W16 S2: the platform girders are dark blue-grey plate girders in the lattice\'s envelope, with stiffeners; Perth keeps its lattice (R-wv1-b)',()=>{
  const b=waverleyStructureBatches(plan,{detail:true}),plain=waverleyStructureBatches(plan),G=WAVERLEY_W16_PLATE_GIRDER,c=rgb(G.color);
  const [r,g,bl]=[G.color>>16,(G.color>>8)&255,G.color&255];
  assert.ok(bl>r+16&&.2126*r+.7152*g+.0722*bl<0x78,`a dark blue-grey (${G.color.toString(16)})`);
- const p=b.ironwork.positions,col=b.ironwork.colors,uv=b.ironwork.uvs,spans=[...plan.spans,...plan.bridged];
+ const p=b.ironwork.positions,col=b.ironwork.colors,uv=b.ironwork.uvs,spans=[...plan.spans,...plan.bridged].filter(([a])=>waverleyPlateLine(plan,a));
+ assert.ok(spans.length>=10,`${spans.length} plate spans`);
  const near=(i:number)=>spans.some(([a,q])=>segDist([p[i*3]!,p[i*3+2]!],a,q)<G.width/2+G.stiffOut+.01);
  const isPlate=(i:number,k=1)=>[0,1,2].every(j=>Math.abs(col[i*3+j]!-Math.min(1,c[j]!*k))<1e-4||Math.abs(col[i*3+j]!-c[j]!*.8)<1e-4);
  let plate=0,stiff=0,flats=0,out=0;
@@ -42,7 +46,9 @@ test('W16 S2: the platform girders are dark blue-grey plate girders in the latti
  const pc=plain.ironwork.colors;let perth=0;for(let i=0;i<pc.length;i+=3)if(Math.abs(pc[i]!-c[0]!)<1e-4&&Math.abs(pc[i+2]!-c[2]!)<1e-4)perth++;
  assert.equal(perth,0,'Perth keeps the lattice');
  // cheaper than the lattice it replaces
- assert.ok(b.ironwork.triangles<waverleyStructureBatches({...plan,spans:[],bridged:[]},{detail:true}).ironwork.triangles+spans.length*80,'about 8 + 4 a stiffener face per girder');
+ const others=[...plan.spans,...plan.bridged].filter(([a])=>!waverleyPlateLine(plan,a)),none={...plan,spans:[],bridged:[]};
+ assert.ok(waverleyStructureBatches({...none,spans:spans},{detail:true}).ironwork.triangles<waverleyStructureBatches(none,{detail:true}).ironwork.triangles+spans.length*80,'about 8 + 4 a stiffener face per girder');
+ assert.ok(others.length>0);
 });
 
 test('W16 S2: each purlin\'s u counts its joints from the run\'s first rafter, so its grime nodes sit where the rafters cross it',()=>{
