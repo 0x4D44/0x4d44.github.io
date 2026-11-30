@@ -209,6 +209,15 @@ export function inWestGardens(x:number,z:number,L:Landuse=WAVERLEY_LANDUSE):bool
 }
 /** W12 C3: the share of tall narrow crowns that are birches, with white bark (R-wv3-a: the birch at its centre). ASSUMED. */
 export const BIRCH_BARK=.6,BIRCH={height:16,radius:.55,tone:[.58,.56,.5]} as const; // pass 3: the bark a weathered light grey, not BARK_PALETTE's white (own capture: the nearest birch, 37 m out, a white post) // a birch is a smaller, slimmer tree (a 21 m bank tree's trunk drew a pale column, own capture)
+/** W14 C3 (both city scorers, 7f37b527: the rock-foot band of wv-castle-from-princes-st, x 560-1000, y 480-640, "isolated small saplings
+ *  on bare slope"; R-wv3-a: a dense continuous canopy and shrub banks screen the lower rock, the crag bare only near the wall foot). OSM
+ *  maps that slope as scrub and the bank's grass (MEASURED, Node raycast from the frozen eye: x -720 to -545, z 240-330, ground 3-50 m,
+ *  slopes 30-68 degrees), and the crowns' seating rule (narrowed till no ground rises into them) and SCRUB_MAX_SLOPE_DEG left only
+ *  saplings there. Inside `box` ([x0, x1, z0, z1]), on ground no higher than `top` m and `minSlope`-`maxSlope` degrees, a belt on a
+ *  `step` m jittered lattice (`gaps` open): woodland trees `size` m tall, their tops held under `cap` m (the rock above stays bare,
+ *  R-wv3-a), crowns `spread` of the height, and `shrub` of the places a shrub bank `shrubSize` m (scrub). Each is `full` (foliage to the
+ *  ground, no trunk) and not seated: a crown leaning into a crag is what R-wv3-a shows. ASSUMED density and sizes. */
+export const ROCK_FOOT={box:[-745,-545,228,335] as const,step:5.5,gaps:.06,top:48,cap:60,minSlope:14,maxSlope:74,size:[7,13] as [number,number],spread:.42,shrub:.3,shrubSize:[3,5] as [number,number]} as const;
 export const SHRUB_BAND={step:3.6,off:3.2,rise:.2,level:.05,gaps:.15,size:[2.4,3.4] as [number,number],spread:.75} as const;
 export const crownDepth=(kind:'tree'|'wood'|'scrub')=>kind==='tree'?.42:.4;
 /** Ground slope in degrees from central differences over 2 m. */
@@ -269,21 +278,27 @@ export const CALTON_CREST={box:[385,525,-305,-248] as const,step:8,gaps:.1,peak:
  *  shoulder is clothed low instead: gorse and broom (scrub) `low.size` m tall on a `low.step` m lattice with no gaps, under the lawn's edge from the
  *  panorama eye (MEASURED: about 5.3 px a metre there, a 2.6 m top at y ~486, the arch's foot); d2 coverage 54 of 105 (W13 test). */
 export const CALTON_SHOULDER={box:[246,306,-172,-136] as const,step:5,gaps:.1,size:[5,6] as [number,number],maxSlope:50,clear:{eye:[365,-301] as Pt,az:[117,127] as const},low:{step:4,size:[2.2,2.6] as [number,number]}} as const;
+/** W14 C4 (both city scorers, 7f37b527: a tan bare-earth patch at the cliff top, wv-calton-hill-d2 x 150-235, y 320-360, where R-wv3-d2
+ *  has continuous vegetation): MEASURED (Node raycast from the frozen d2 eye) the patch is the crag's lip at x 278-298, z -149 to -139,
+ *  ground 22-27 m, sloping 43-55 degrees, past every seated crown's limit. Inside `box`, on ground `minSlope`-`maxSlope` degrees, scrub
+ *  `size` m tall (the shoulder's low gorse and broom in the panorama's wedge, `wedgeSize`) on a `step` m lattice, not seated and `full`:
+ *  bushes hanging over the lip. ASSUMED sizes. */
+export const CALTON_LIP={box:[270,304,-154,-134] as const,step:3,minSlope:38,maxSlope:62,size:[3,4.5] as [number,number],wedgeSize:[2.2,2.6] as [number,number]} as const;
 /** Whether (x, z) lies in the panorama's sight-line wedge (CALTON_SHOULDER.clear). */
 export function inPanoramaWedge(x:number,z:number):boolean{const C=CALTON_SHOULDER.clear,a=Math.atan2(z-C.eye[1],x-C.eye[0])*180/Math.PI;return a>=C.az[0]&&a<=C.az[1];}
 /** The trees that stand: mapped nodes and wood/scrub fill, each clear of every footprint and off the railway bed. */
 export function placeTrees(ground:Pick<Terrain,'heightAt'>,footprints:Footprints,LANDUSE:Landuse=WAVERLEY_LANDUSE,step:{wood:number;scrub:number}=FILL_STEP,woodland:Woodland={}):Tree[]{
  const out:Tree[]=[],{x0,z0,x1,z1}=LANDUSE.extent;
- const take=(x:number,z:number,kind:Tree['kind'],size:readonly [number,number]=TREE_SIZE[kind],spread:number=CROWN_SPREAD[kind],tagged=0):void=>{
+ const take=(x:number,z:number,kind:Tree['kind'],size:readonly [number,number]=TREE_SIZE[kind],spread:number=CROWN_SPREAD[kind],tagged=0,seat=true):void=>{
   if(x<x0+2||x>x1-2||z<z0+2||z>z1-2)return;
   const y=ground.heightAt(x,z);if(Math.abs(y-WAVERLEY_LEVELS.ground)<.3)return; // the railway's flattened bed (and its first blend)
   // no fill on bare crag: R-wv3-a shows Castle Rock's steepest faces as rock, the scrub on its ledges and lower banks
-  if(kind!=='tree'&&slopeOf(ground,x,z)>SCRUB_MAX_SLOPE_DEG)return;
+  if(kind!=='tree'&&seat&&slopeOf(ground,x,z)>SCRUB_MAX_SLOPE_DEG)return;
   const height=tagged||lerp(size,hash(x,z,1))*(kind!=='tree'&&woodland.size?woodland.size(x,z,kind):1),ch=crownDepth(kind)*height,cy=y+height-ch;
   let crown=Math.min(height*spread,footprints.clearance(x,z,height*spread));
   // seat the crown on the slope: narrow it until no ground rises into it (its rim at the crown's middle, its underside at 0.6 of the radius)
   const into=(c:number)=>[0,1,2,3,4,5,6,7,8,9,10,11].some(k=>{const a=k*Math.PI/6,dx=Math.cos(a),dz=Math.sin(a);return ground.heightAt(x+dx*c,z+dz*c)>cy-.2||ground.heightAt(x+dx*c*.6,z+dz*c*.6)>cy-.8*ch;});
-  while(crown>=1&&into(crown))crown*=.75;
+  while(seat&&crown>=1&&into(crown))crown*=.75;
   if(crown<Math.min(1,height*spread))return;
   const t:Tree={x,z,y,height,crown,kind};if(kind!=='tree'&&woodland.keep&&!woodland.keep(t))return;
   out.push(t);
@@ -306,11 +321,20 @@ export function placeTrees(ground:Pick<Terrain,'heightAt'>,footprints:Footprints
   // W13 C4: the shoulder over the crag (CALTON_SHOULDER)
   const S=CALTON_SHOULDER,[sx0,sx1,sz0,sz1]=S.box,n=out.length;
   fill([[[[sx0,sz0],[sx1,sz0],[sx1,sz1],[sx0,sz1]]]],S.step,S.gaps,(x,z)=>{const a=slopeOf(ground,x,z);if(!inPanoramaWedge(x,z)&&a<=S.maxSlope&&(a>=SCRUB_TREE_MIN_SLOPE_DEG||!LANDUSE.areas.scrub.some(rs=>pip(x,z,rs[0])&&!rs.slice(1).some(h=>pip(x,z,h)))))take(x,z,'wood',S.size);});full(n);
-  fill([[[[sx0,sz0],[sx1,sz0],[sx1,sz1],[sx0,sz1]]]],S.low.step,0,(x,z)=>{if(inPanoramaWedge(x,z)&&slopeOf(ground,x,z)<=S.maxSlope)take(x,z,'scrub',S.low.size);});}
+  fill([[[[sx0,sz0],[sx1,sz0],[sx1,sz1],[sx0,sz1]]]],S.low.step,0,(x,z)=>{if(inPanoramaWedge(x,z)&&slopeOf(ground,x,z)<=S.maxSlope)take(x,z,'scrub',S.low.size);});
+  // W14 C4: the bushes over the crag's lip (CALTON_LIP)
+  const L=CALTON_LIP,[lx0,lx1,lz0,lz1]=L.box,m=out.length;
+  fill([[[[lx0,lz0],[lx1,lz0],[lx1,lz1],[lx0,lz1]]]],L.step,0,(x,z)=>{const a=slopeOf(ground,x,z);if(a>=L.minSlope&&a<=L.maxSlope)take(x,z,'scrub',inPanoramaWedge(x,z)?L.wedgeSize:L.size,CROWN_SPREAD.scrub,0,false);});full(m);}
  if(LANDUSE===WAVERLEY_LANDUSE){const bank=LANDUSE.areas.grass.filter(rs=>pip(...GARDEN_BANK.at,rs[0])),near=GARDEN_BANK.pathClear;
   const segs:[Pt,Pt][]=[];for(const rs of bank){let ax=Infinity,bx=-Infinity,az=Infinity,bz=-Infinity;for(const [x,z]of rs[0]){ax=Math.min(ax,x);bx=Math.max(bx,x);az=Math.min(az,z);bz=Math.max(bz,z);}
    for(const p of LANDUSE.paths)for(let i=0;i+1<p.line.length;i++){const a=p.line[i],b=p.line[i+1];if(Math.max(a[0],b[0])>=ax-near&&Math.min(a[0],b[0])<=bx+near&&Math.max(a[1],b[1])>=az-near&&Math.min(a[1],b[1])<=bz+near)segs.push([a,b]);}}
   fill(bank,GARDEN_BANK.step,0,(x,z)=>{if(slopeOf(ground,x,z)>=GARDEN_BANK.minSlope&&ground.heightAt(x,z+2)>ground.heightAt(x,z-2)&&!segs.some(([a,b])=>segDist(x,z,a,b)<near)){const n=out.length;take(x,z,'wood',GARDEN_BANK.size,GARDEN_BANK.spread);if(out.length>n&&out[n].height>=GARDEN_CROWN.bankFrom)out[n].garden=true;}});
+  // W14 C3: the hanging belt over the rock's foot (ROCK_FOOT)
+  {const R=ROCK_FOOT,[rx0,rx1,rz0,rz1]=R.box,n=out.length;
+   fill([[[[rx0,rz0],[rx1,rz0],[rx1,rz1],[rx0,rz1]]]],R.step,R.gaps,(x,z)=>{const y=ground.heightAt(x,z),a=slopeOf(ground,x,z);if(y>R.top||a>R.maxSlope||a<R.minSlope)return;
+    const shrub=hash(x,z,71)<R.shrub,size:[number,number]=shrub?[...R.shrubSize]:[R.size[0],Math.min(R.size[1],Math.max(R.size[0],R.cap-y))];
+    take(x,z,shrub?'scrub':'wood',size,shrub?CROWN_SPREAD.scrub:R.spread,0,false);});
+   for(let i=n;i<out.length;i++)out[i].full=true;}
   // W6 C3: the shrub band on the uphill side of the bank's paths (SHRUB_BAND)
   const B=SHRUB_BAND;for(const [a,b]of segs){const len=Math.hypot(b[0]-a[0],b[1]-a[1]);if(len<1||Math.abs(ground.heightAt(...b)-ground.heightAt(...a))>B.level*len)continue;const ux=(b[0]-a[0])/len,uz=(b[1]-a[1])/len;
    for(let d=B.step/2;d<len;d+=B.step){const px=a[0]+ux*d,pz=a[1]+uz*d,py=ground.heightAt(px,pz);
@@ -606,7 +630,11 @@ export function buildWaverleyCityGround(ground:Terrain,footprints:Footprints,LAN
   const trunked=trees.filter(t=>t.kind!=='scrub'&&!t.full&&(options.woodTrunks!==false||t.kind==='tree'&&own||t.hanging));
   const m=new THREE.Matrix4(),q=new THREE.Quaternion(),col=new THREE.Color(),up=new THREE.Vector3(0,1,0);
   // W12 C3: the gardens' and the mapped trees take a species form (SPECIES); the massed woods and the hanging wood keep theirs
-  const formOf=(t:Tree)=>crownShape(hash(t.x,t.z,41),hash(t.x,t.z,42),hash(t.x,t.z,43),hash(t.x,t.z,44),t.kind==='tree'||t.garden?hash(t.x,t.z,48):undefined,!!t.needle);
+  // W14 C3 (both city scorers, 7f37b527: every crown in wv-castle-from-princes-st the same soft blob; R-wv3-a: broad crowns among the round
+  // and the tall): the castle bank's and the rock-foot belt's massed trees take a species form too, broad or round or tall, never a conifer
+  // (a massed conifer would be a clump cloud, the W12 "stack of balls"; only the mapped and garden trees take the cone draw)
+  const castleSide=(t:Tree)=>wv&&t.kind==='wood'&&!t.garden&&(inBox(t,ROCK_FOOT.box)||inWestGardens(t.x,t.z,LANDUSE));
+  const formOf=(t:Tree)=>crownShape(hash(t.x,t.z,41),hash(t.x,t.z,42),hash(t.x,t.z,43),hash(t.x,t.z,44),t.kind==='tree'||t.garden?hash(t.x,t.z,48):castleSide(t)?SPECIES.conifer.share+hash(t.x,t.z,48)*(1-SPECIES.conifer.share):undefined,!!t.needle);
   const crownsOf=(list:Tree[],geo:THREE.BufferGeometry,name:string,mat:THREE.Material=leaf)=>{
    const crowns=new THREE.InstancedMesh(geo,mat,list.length);
    list.forEach((t,i)=>{const r=hash(t.x,t.z,7),ch=t.height*(t.full?CALTON_CREST.depth:crownDepth(t.kind));q.setFromAxisAngle(up,r*6.283);

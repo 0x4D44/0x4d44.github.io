@@ -49,7 +49,7 @@ export const FAR_HILLS=[
  *  degrees darkens toward the crag's tone, up to `bandDark` of it at band[1]; and `gold` of the upper hill's grass is summer gold too. ASSUMED. */
 /** W6 C6 (scorer, two waves: the Salisbury Crags band still pale blue-grey in wv-north-bridge-west, x 340-520, y 160-215; R-wv3-d2's
  *  umber with dark bands): the bare crag veils to a cap of 0.13 (0.22), so CRAG_FACE's umber holds through the haze. ASSUMED. */
-export const CRAG_AIR={depth:.6,cap:.13,shade:.6} as const,PARK_RELIEF={band:[24,38],bandDark:.55,gold:.35,town:28} as const;
+export const CRAG_AIR={depth:.6,cap:.13,shade:.6} as const,PARK_RELIEF={band:[24,38],bandDark:.55,gold:.42,town:28} as const;
 /** W5 C6 (scorer, wave 4: the Salisbury Crags band reads charcoal blue-grey, R-wv3-d2 shows red-brown dolerite with ledges): the cliff
  *  faces (steeper than 38 degrees) and the steep ground the band darkens (PARK_RELIEF) both go toward `face`, an umber whose blue sits
  *  well under its green and whose red only a little over it, so the haze's blue greys it rather than turning it mauve (wave 4 pass 2's
@@ -67,7 +67,11 @@ export const CRAG_FACE={face:[.158,.124,.074],ledge:[16,2.4],ledgeAt:[.64,.76],l
  *  gold `gorseLift` brighter between; on ground steeper than `steep` (|n.y|, the cosine of the slope, from the screen derivatives) dark
  *  rock bands, a noise stretched `band` m across and m tall, passing `bandAt`, in CRAG_FACE's tone. On the far hills: patches of field
  *  and moor `farPatch` m across, `farTone` darker to lighter, and dark woods where a `farWood` m noise passes `farWoodAt`. ASSUMED. */
-export const BACKDROP_BREAKUP={bush:[.06,.1,.04],bushCell:22,bushAt:.66,gorseAt:.6,gorseLift:1.12,steep:[.94,.8],band:[55,3.5],bandAt:[.6,.7],farPatch:240,farTone:[.78,1.14],farWood:110,farWoodAt:.72} as const;
+/** W14 C6 (both scorers, 7f37b527: Arthur's Seat in wv-calton-hill-d2, x 690-1280, y 300-390, and the far hills in the panorama, x 0-450,
+ *  y 340-390, "hard-edged camouflage decals"; R-wv3-d2: gorse and crag bands with soft edges): every mask ramps over `soft` of its
+ *  noise (0.06 and 0.1 before: a patch's edge one pixel wide), and the bushes and woods cover at most `bushMix` and `woodMix`, so they shade
+ *  the slope rather than sit on it. ASSUMED. */
+export const BACKDROP_BREAKUP={bush:[.06,.1,.04],bushCell:22,bushAt:.66,gorseAt:.6,gorseLift:1.12,steep:[.94,.8],band:[55,3.5],bandAt:[.56,.8],farPatch:240,farTone:[.84,1.1],farWood:110,farWoodAt:.68,soft:.22,bushMix:.6,woodMix:.55} as const;
 export const PARK_AIR={depth:.6,cap:.45,shade:.85} as const,FAR_AIR={depth:.3,cap:.55,shade:.85} as const,FOG_RELAX=[1200,2000] as const;
 /** The land beyond (m): to FAR_REACH round the origin (a square: its corners lie past the camera's 9 km far plane), on a FAR_STEP grid. It
  *  replaces the world's flat ring, which is WORLD_HALF m out (world.ts, a 9 km square), so the scene carves that square away. */
@@ -109,7 +113,7 @@ export const PARK_COVER={grass:[.24,.34,.11],gorse:[.56,.43,.035]} as const;
 /** W11 C6 (absolute scorer, 50760dd3: Arthur's Seat in wv-calton-hill-d2, x 690-1280, y 300-390, still "a smooth khaki wash"; R-wv3-d2:
  *  the gorse a saturated yellow-gold in broad patches): the park's air veiled the gold 45% towards the blue-grey fog, to khaki. The gorse
  *  (the vertices PARK_COVER.gorse paints) takes this air, veiled to a lower cap, so its gold holds against the hazed green between. ASSUMED. */
-export const GORSE_AIR={depth:PARK_AIR.depth,cap:.28,shade:PARK_AIR.shade} as const;
+export const GORSE_AIR={depth:PARK_AIR.depth,cap:.22,shade:PARK_AIR.shade} as const; // W14 C6: .28 to .22, and PARK_RELIEF.gold .35 to .42 (R-wv3-d2: the gorse a saturated gold over much of the hill)
 const COLOURS={grass:PARK_COVER.grass,gorse:PARK_COVER.gorse,crag:CRAG_FACE.face,town:[.3,.28,.26],roof:[.22,.23,.25],skirt:[.13,.135,.14],land:[.12,.13,.12],far:[.22,.32,.13],farGold:[.36,.33,.12],farWood:[.1,.16,.08]} as const;
 /** Smooth value noise in [0, 1) on a `cell` m lattice (the hash at each lattice corner, eased between): broad patches, not per-vertex speckle. */
 const noise=(x:number,z:number,cell:number,k:number):number=>{const fx=x/cell,fz=z/cell,ix=Math.floor(fx),iz=Math.floor(fz),tx=fx-ix,tz=fz-iz,sx=tx*tx*(3-2*tx),sz=tz*tz*(3-2*tz);
@@ -122,11 +126,17 @@ export const FAR_RELIEF={amp:.12,cells:[600,260],gold:.4} as const;
 export const FAR_WOODS=[{name:'Corstorphine Hill',reach:1.6}] as const;
 const hash=(x:number,z:number,k=0):number=>{let h=Math.imul(Math.round(x)^0x9e3779b9,0x85ebca6b)^Math.imul(Math.round(z)+k*7919,0xc2b2ae35);h^=h>>>15;h=Math.imul(h,0x2c1b3c6d);h^=h>>>12;return (h>>>0)/4294967296;};
 const pip=(x:number,z:number,p:readonly Pt[]):boolean=>{let yes=false;for(let i=0,j=p.length-1;i<p.length;j=i++)if((p[i][1]>z)!==(p[j][1]>z)&&x<(p[j][0]-p[i][0])*(z-p[i][1])/(p[j][1]-p[i][1])+p[i][0])yes=!yes;return yes;};
+const blendAir=(a:{depth:number;cap:number;shade:number},b:{depth:number;cap:number;shade:number},t:number)=>t<=0?a:t>=1?b:{depth:a.depth+(b.depth-a.depth)*t,cap:a.cap+(b.cap-a.cap)*t,shade:a.shade+(b.shade-a.shade)*t};
 const inside=(e:Extent,x:number,z:number,m=0)=>x>=e.x0-m&&x<=e.x1+m&&z>=e.z0-m&&z<=e.z1+m;
 
 /** The far hills' height (y, the scene's datum) at a point: the highest of the bumps, GROUND_Y where none rises, its ridge broken by FAR_RELIEF. */
 /** Whether the park's cover at (x, z), height y, is gorse (R-wv3-d2: the lower slopes and the Crags' foot, and broad patches above). */
-export function isGorse(x:number,z:number,y:number):boolean{return y<110&&noise(x,z,120,6)<.5||noise(x,z,160,4)<PARK_RELIEF.gold;}
+export function isGorse(x:number,z:number,y:number):boolean{return gorseShare(x,z,y)>=.5;}
+/** W14 C6: the gorse's share at (x, z), height y, 0 (grass) to 1 (gorse), ramped over BACKDROP_BREAKUP.soft of each noise about its
+ *  threshold (isGorse's hard switch drew each patch's edge along one row of 32 m triangles). Over 0.5 where isGorse was true. */
+export function gorseShare(x:number,z:number,y:number):number{const s=BACKDROP_BREAKUP.soft/2,ramp=(n:number,t:number)=>1-smooth(t-s,t+s,n);
+ return Math.max((1-smooth(100,120,y))*ramp(noise(x,z,120,6),.5),ramp(noise(x,z,160,4),PARK_RELIEF.gold));}
+const smooth=(a:number,b:number,x:number)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};
 export function farHillHeight(x:number,z:number,datumAod:number):number{
  let y=GROUND_Y;for(const h of FAR_HILLS){const [cx,cz]=local(h.at[0],h.at[1]),d2=((x-cx)**2+(z-cz)**2)/(h.r*h.r);if(d2>9)continue;y=Math.max(y,(h.aod-datumAod)*Math.exp(-d2*.9));}
  if(y<=GROUND_Y)return y;
@@ -158,12 +168,12 @@ export function buildWaverleyBackdrop(ground:Pick<Terrain,'heightAt'|'extent'|'d
   // W4 C6: the crag's foot and the steep ground between the bands darken toward it (PARK_RELIEF), so the crags read as bands, not one card
   const rock=Math.min(1,Math.max(0,(slope-PARK_RELIEF.band[0])/(PARK_RELIEF.band[1]-PARK_RELIEF.band[0])))*PARK_RELIEF.bandDark;
   // R-wv3-d2: the gorse (green-gold in May) clothes the lower slopes and the Crags' foot, the grass the upper hill, in broad patches
-  const g=isGorse(x,z,y)?COLOURS.gorse:COLOURS.grass,k=.82+noise(x,z,90,3)*.3-Math.min(.15,Math.max(0,slope-18)*.012),C=COLOURS.crag;
+  const w=gorseShare(x,z,y),g=[0,1,2].map(i=>COLOURS.grass[i]+(COLOURS.gorse[i]-COLOURS.grass[i])*w),k=.82+noise(x,z,90,3)*.3-Math.min(.15,Math.max(0,slope-18)*.012),C=COLOURS.crag;
   return [0,1,2].map(i=>g[i]*k*(1-rock)+C[i]*rock);};
  const slopeAt=(x:number,z:number)=>{const dx=(field(x+16,z)-field(x-16,z))/32,dz=(field(x,z+16)-field(x,z-16))/32;return Math.atan(Math.hypot(dx,dz))*180/Math.PI;};
  for(let i=0;i<I.length;i+=3){const v=[I[i],I[i+1],I[i+2]];const cx=v.reduce((s,k)=>s+P[k*3],0)/3,cz=v.reduce((s,k)=>s+P[k*3+2],0)/3;
   if(cx>main.x0&&cx<main.x1&&cz>main.z0&&cz<main.z1)continue;
-  for(const k of v){const x=P[k*3],z=P[k*3+2],y=P[k*3+1],a=slopeAt(x,z);put(x,y,z,cover(x,z,y,a),normal(field,x,z,16),a>38?CRAG_AIR:pip(x,z,HOLYROOD_PARK)&&isGorse(x,z,y)?GORSE_AIR:PARK_AIR);}}
+  for(const k of v){const x=P[k*3],z=P[k*3+2],y=P[k*3+1],a=slopeAt(x,z);put(x,y,z,cover(x,z,y,a),normal(field,x,z,16),a>38?CRAG_AIR:pip(x,z,HOLYROOD_PARK)?blendAir(PARK_AIR,GORSE_AIR,gorseShare(x,z,y)):PARK_AIR);}}
  // 2. a skirt round the union of the main extent and the patch: a wall at each outline edge between the ground's edge and the world's flat
  //    plane (y = -0.2), faced both ways. Where the edge lies below the plane (the north edge falls to -22 m) it closes the slot through
  //    which wv-overview saw the sky; where it stands above, it is the ground's cut face. (Round 1's sloping apron lay under the plane and
@@ -190,9 +200,9 @@ export function buildWaverleyBackdrop(ground:Pick<Terrain,'heightAt'|'extent'|'d
  // a hill's far side settles to the plain from FAR_FADE m out, so nothing of it meets the camera's 9 km far plane
  const landAt=(x:number,z:number)=>{const r=Math.hypot(x,z),fade=1-Math.min(1,Math.max(0,(r-FAR_FADE[0])/(FAR_FADE[1]-FAR_FADE[0]))),y=GROUND_Y+Math.max(0,fh(x,z)-GROUND_Y)*fade*fade*(3-2*fade),t=Math.min(1,(y-GROUND_Y)/40),k=.9+hash(x,z,5)*.2+Math.min(.15,y/2000),L=COLOURS.land;
   // the hill's flank: green or summer gold in broad patches, darker rock where it is steep (FAR_RELIEF)
-  const n=y>GROUND_Y+.01?normal(fh,x,z,60):[0,1,0],gold=noise(x,z,700,7)<FAR_RELIEF.gold?1:0;
+  const n=y>GROUND_Y+.01?normal(fh,x,z,60):[0,1,0],gold=1-smooth(FAR_RELIEF.gold-.1,FAR_RELIEF.gold+.1,noise(x,z,700,7));
   const wood=FAR_WOODS.some(w=>{const h=FAR_HILLS.find(q=>q.name===w.name)!,[cx,cz]=local(h.at[0],h.at[1]);return Math.hypot(x-cx,z-cz)<h.r*w.reach;});
-  const F=wood?COLOURS.farWood:gold?COLOURS.farGold:COLOURS.far;
+  const F=wood?COLOURS.farWood:[0,1,2].map(i=>COLOURS.far[i]+(COLOURS.farGold[i]-COLOURS.far[i])*gold);
   return {y,c:[0,1,2].map(i=>(L[i]+(F[i]-L[i])*t)*k),n,air:mixAir(t*t*(3-2*t),landAir(r))};};
  for(let r=0;r<rects.count;r+=6){const x0=rects.getX(r),z0=rects.getZ(r),x1=rects.getX(r+2),z1=rects.getZ(r+2),nx=Math.max(1,Math.ceil((x1-x0)/FAR_STEP)),nz=Math.max(1,Math.ceil((z1-z0)/FAR_STEP));
   for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){const c:Pt[]=[[x0+(x1-x0)*i/nx,z0+(z1-z0)*j/nz],[x0+(x1-x0)*(i+1)/nx,z0+(z1-z0)*j/nz],[x0+(x1-x0)*(i+1)/nx,z0+(z1-z0)*(j+1)/nz],[x0+(x1-x0)*i/nx,z0+(z1-z0)*(j+1)/nz]];
@@ -232,11 +242,11 @@ float cragNoise( vec3 x ) { vec3 i = floor( x ), f = fract( x ); f = f * f * ( 3
   float bkBush = 0.65 * cragNoise( vCragW / ${f(B.bushCell)} ) + 0.35 * cragNoise( vCragW / ${f(B.bushCell*.4)} + 3.1 );
   float bkBand = smoothstep( ${f(B.bandAt[0])}, ${f(B.bandAt[1])}, cragNoise( vec3( vCragW.x / ${f(B.band[0])}, vCragW.y / ${f(B.band[1])}, vCragW.z / ${f(B.band[0])} ) ) ) * bkSteep;
   diffuseColor.rgb *= mix( 1.0, mix( 1.0, ${f(B.gorseLift)}, smoothstep( 0.5, 0.3, bkBush ) ), gorseOn );
-  diffuseColor.rgb = mix( diffuseColor.rgb, vec3( ${B.bush.map(f).join(', ')} ), parkOn * smoothstep( mix( ${f(B.bushAt)}, ${f(B.gorseAt)}, gorseOn ), mix( ${f(B.bushAt)}, ${f(B.gorseAt)}, gorseOn ) + 0.06, bkBush ) * 0.85 );
+  diffuseColor.rgb = mix( diffuseColor.rgb, vec3( ${B.bush.map(f).join(', ')} ), parkOn * smoothstep( mix( ${f(B.bushAt)}, ${f(B.gorseAt)}, gorseOn ) - ${f(B.soft/3)}, mix( ${f(B.bushAt)}, ${f(B.gorseAt)}, gorseOn ) + ${f(B.soft)}, bkBush ) * ${f(B.bushMix)} );
   diffuseColor.rgb = mix( diffuseColor.rgb, vec3( ${C.face.map(v=>f(v*.8)).join(', ')} ), parkOn * bkBand * 0.9 );
   float bkFar = cragNoise( vec3( vCragW.x, 0.0, vCragW.z ) / ${f(B.farPatch)} ), bkWood = cragNoise( vec3( vCragW.x, 0.0, vCragW.z ) / ${f(B.farWood)} + 5.3 );
   diffuseColor.rgb *= mix( 1.0, mix( ${f(B.farTone[0])}, ${f(B.farTone[1])}, bkFar ), farOn );
-  diffuseColor.rgb = mix( diffuseColor.rgb, vec3( ${COLOURS.farWood.map(f).join(', ')} ), farOn * smoothstep( ${f(B.farWoodAt)}, ${f(B.farWoodAt+.06)}, bkWood ) ); }`)
+  diffuseColor.rgb = mix( diffuseColor.rgb, vec3( ${COLOURS.farWood.map(f).join(', ')} ), farOn * smoothstep( ${f(B.farWoodAt-B.soft/3)}, ${f(B.farWoodAt+B.soft)}, bkWood ) * ${f(B.woodMix)} ); }`)
    .replace('#include <fog_fragment>',`#ifdef USE_FOG
  #ifdef FOG_EXP2
   float airFog = 1.0 - exp( - fogDensity * fogDensity * vFogDepth * vFogDepth );
