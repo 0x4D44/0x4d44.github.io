@@ -190,7 +190,8 @@ test('W15 pass 3: every face of minFace m or more holds a whole window; the Calt
  for(const len of [FACE_COLS.minFace,1.6,1.9,2.5,4.1,12.3])for(const bay of [2,2.6,3.4,4.4]){const c=faceCols(len,M/bay),a=c.shift,b=c.shift+len*c.u;
   let whole=false;for(let k=Math.floor(a/M)-1;k<=Math.ceil(b/M);k++)if(a<=g[0]*M+k*M&&b>=g[1]*M+k*M)whole=true;
   assert.ok(whole,`len ${len}, bay ${bay}: no whole window in ${a.toFixed(2)}..${b.toFixed(2)}`);
-  if(len<3)assert.ok((g[1]-g[0])*M/c.u>=.6-1e-9,`len ${len}: glass ${((g[1]-g[0])*M/c.u).toFixed(2)} m`);}
+  // the narrow rule (a face under FACE_COLS.narrow of a bay) narrows its one window to no less than 0.6 m of glass
+  if(len<bay*FACE_COLS.narrow)assert.ok((g[1]-g[0])*M/c.u>=.6-1e-9,`len ${len}: glass ${((g[1]-g[0])*M/c.u).toFixed(2)} m`);}
  const {buildWaverleyScene}=await import('../src/waverley-scene.ts');const s=buildWaverleyScene({lighting:false});
  try{const m=s.parts.buildings.getObjectByName('waverley-building-walls') as THREE.Mesh,P=m.geometry.getAttribute('position'),U=m.geometry.getAttribute('uv'),T=CALTON_ROAD_BLOCK;
   // re-written deliberately in W16: main's Calton pass draws the blind shaft in the ashlar batch (CALTON_ROAD_BLOCK.windowed, .blind), so
