@@ -813,7 +813,9 @@ export const SCOTT_UPPER={up:1.9,tip:.75} as const;
  *  dark, and any lift strong enough for the dark stage made the light one pale): on the faces the lift reaches, by day, the soot's
  *  shade is drawn `evenness` of the way to `even` (its share 0.4 of the way from SCOTT_SOOT.dark to .warm), so each stage reads the
  *  same; `west` 1.7 to 2.4. ASSUMED. */
-export const SCOTT_FACING={course:.8,reach:[6.4,7.2],walk:[2.5,4.5],evenness:.6,even:[.85,.78,.68],west:2.4,top:.45,east:.45,bounce:[1,.9,.75]} as const;
+/** Pass 5c (the 5b capture: where the lift began, at the canopy's top, a hard line crossed the arch gable and the shafts, x 585-690
+ *  y ~485): it eases in from `below` m under the canopy's top, over the arch heads, not at one height. ASSUMED. */
+export const SCOTT_FACING={below:6,course:.8,reach:[6.4,7.2],walk:[2.5,4.5],evenness:.6,even:[.85,.78,.68],west:2.4,top:.45,east:.45,bounce:[1,.9,.75]} as const;
 export function scottSoot<M extends THREE.Material>(m:M,upper?:{from:number;to:number;fade?:number;tip?:number;foot?:number;axis?:readonly [number,number]}):M{
  const before=m.onBeforeCompile,key=m.customProgramCacheKey(),S=SCOTT_SOOT,f=(v:number)=>v.toFixed(3);
  m.onBeforeCompile=(sh,r)=>{before.call(m,sh,r);
@@ -834,7 +836,7 @@ vec3 scottSoot( vec3 p ) { float streak = scottNoise( vec3( p.x / ${f(S.cell)}, 
  float t = smoothstep( ${f(S.mid-S.contrast/2)}, ${f(S.mid+S.contrast/2)}, clamp( 0.55 * streak + 0.45 * broad, 0.0, 1.0 ) );
  return mix( ${f(S.lift)}${upper?` * mix( 1.0, ${upper.fade!==undefined&&upper.tip!==undefined?`mix( ${f(SCOTT_UPPER.up)}, ${f(SCOTT_UPPER.tip)}, smoothstep( ${f(upper.fade)}, ${f(upper.tip)}, p.y ) )`:f(SCOTT_UPPER.up)}, smoothstep( ${f(upper.from)}, ${f(upper.to)}, p.y ) )`:''}, 1.0, clamp( uScottNight, 0.0, 1.0 ) ) * mix( vec3( ${S.dark.map(f).join(', ')} ), vec3( ${S.warm.map(f).join(', ')} ), t ); }`)
    .replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb *= scottSoot( vScottW );'+(facing?`
-vec3 scottN = normalize( vScottN ); float scottDay = ( 1.0 - clamp( uScottNight, 0.0, 1.0 ) ) * ${facing.foot!==undefined?`smoothstep( ${f(facing.from)}, ${f(facing.from+F.course)}, vScottW.y )`:`smoothstep( ${f(facing.from)}, ${f(facing.to)}, vScottW.y )`}${facing.axis?` * smoothstep( ${f(F.reach[1])}, ${f(F.reach[0])}, length( vScottW.xz - vec2( ${f(facing.axis[0])}, ${f(facing.axis[1])} ) ) )`:''}, scottHi = smoothstep( ${f(facing.to)}, ${f(facing.fade!)}, vScottW.y ) * ( 1.0 - smoothstep( ${f(facing.fade!+F.walk[0])}, ${f(facing.fade!+F.walk[1])}, vScottW.y ) );
+vec3 scottN = normalize( vScottN ); float scottDay = ( 1.0 - clamp( uScottNight, 0.0, 1.0 ) ) * ${facing.foot!==undefined?`smoothstep( ${f(facing.from-F.below)}, ${f(facing.from+F.course)}, vScottW.y )`:`smoothstep( ${f(facing.from)}, ${f(facing.to)}, vScottW.y )`}${facing.axis?` * smoothstep( ${f(F.reach[1])}, ${f(F.reach[0])}, length( vScottW.xz - vec2( ${f(facing.axis[0])}, ${f(facing.axis[1])} ) ) )`:''}, scottHi = smoothstep( ${f(facing.to)}, ${f(facing.fade!)}, vScottW.y ) * ( 1.0 - smoothstep( ${f(facing.fade!+F.walk[0])}, ${f(facing.fade!+F.walk[1])}, vScottW.y ) );
 diffuseColor.rgb *= mix( 1.0, mix( 1.0, ${f(F.top)}, scottHi * clamp( scottN.y, 0.0, 1.0 ) ) * mix( 1.0, ${f(F.east)}, scottHi * clamp( scottN.x, 0.0, 1.0 ) ), scottDay );
 ${facing.foot!==undefined&&facing.tip!==undefined?`float scottLift = mix( 1.0, mix( ${f(SCOTT_UPPER.up)}, ${f(SCOTT_UPPER.tip)}, smoothstep( ${f(facing.fade!)}, ${f(facing.tip)}, vScottW.y ) ), smoothstep( ${f(facing.from)}, ${f(facing.to)}, vScottW.y ) );
 `:''}${facing.foot!==undefined&&facing.tip!==undefined?`float scottUp = scottDay * clamp( 1.0 - scottN.x, 0.0, 1.0 ) * ( 1.0 - clamp( scottN.y, 0.0, 1.0 ) );

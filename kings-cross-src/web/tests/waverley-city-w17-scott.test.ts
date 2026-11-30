@@ -36,8 +36,8 @@ test('W17 C2: by day the stone over the canopy takes more sky and bounce on ever
  const U=City.SCOTT_UPPER,g=program((scottSoot as (m:THREE.Material,u?:unknown)=>THREE.Material)(new THREE.MeshLambertMaterial(),{from:15,to:38,fade:46,tip:52,foot:21.11,axis:[-176.5,-51.25]})).fragmentShader,FF=F;
  // (4b: the spire column's alone, within `reach` of its axis, not the buttress towers from 7.3 m; p5: from the canopy's top, 15 m, the
  // black collar under the first gallery lifted too)
- assert.ok(FF.reach[0]>=6.2&&FF.reach[1]<=7.3&&FF.course>0&&FF.course<1.5,JSON.stringify(FF));
- assert.ok(g.includes(`* smoothstep( 15.000, ${f(15+FF.course)}, vScottW.y ) * smoothstep( ${f(FF.reach[1])}, ${f(FF.reach[0])}, length( vScottW.xz - vec2( -176.500, -51.250 ) ) ), scottHi = smoothstep( 38.000, 46.000, vScottW.y ) * ( 1.0 - smoothstep( ${f(46+FF.walk[0])}, ${f(46+FF.walk[1])}, vScottW.y ) );`),'from the canopy top, on the spire column');
+ assert.ok((FF as Facing&{below?:number}).below!>0&&FF.reach[0]>=6.2&&FF.reach[1]<=7.3&&FF.course>0&&FF.course<1.5,JSON.stringify(FF));
+ assert.ok(g.includes(`* smoothstep( ${f(15-(FF as Facing&{below:number}).below)}, ${f(15+FF.course)}, vScottW.y ) * smoothstep( ${f(FF.reach[1])}, ${f(FF.reach[0])}, length( vScottW.xz - vec2( -176.500, -51.250 ) ) ), scottHi = smoothstep( 38.000, 46.000, vScottW.y ) * ( 1.0 - smoothstep( ${f(46+FF.walk[0])}, ${f(46+FF.walk[1])}, vScottW.y ) );`),'from the canopy top, on the spire column');
  assert.ok(g.includes(`float scottLift = mix( 1.0, mix( ${f(U.up)}, ${f(U.tip)}, smoothstep( 46.000, 52.000, vScottW.y ) ), smoothstep( 15.000, 38.000, vScottW.y ) );`)&&g.includes(` * ( ${f(U.up)} / scottLift ), scottDay`),'over the height lift');
  // p5b: on the faces the lift reaches, the soot's broad patches drawn toward one shade, so no stage reads a band
  const E=F as Facing&{evenness:number;even:readonly number[]};assert.ok(E.evenness>0&&E.evenness<1,`evenness ${E.evenness}`);
