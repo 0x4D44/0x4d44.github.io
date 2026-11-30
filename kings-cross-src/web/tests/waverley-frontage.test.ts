@@ -425,17 +425,11 @@ test('the Waverley Steps read as the photos do: a warm timber mall wall from the
  const panels=st.wall.panels.length;assert.ok(panels>20);
  assert.ok(st.wall.s0<=.01,`the wall starts at the head, not ${st.wall.s0.toFixed(2)} m down`);
  assert.ok(count(STEPS_COLOURS.joint)>=4*panels,`vertical joints: ${count(STEPS_COLOURS.joint)} vertices for ${panels} panels`);
- // the glazed band runs 1.1-2.3 m under the canopy eave, one smooth slope: every glazing vertex sits at one of those two offsets
- const pos=g.getAttribute('position'),k=st.canopy as {s:number;y:number}[],f0=st.frame;
- const eave=(s:number)=>{let i=0;while(i+2<k.length&&k[i+1].s<s)i++;return k[i].y+(k[i+1].y-k[i].y)*(s-k[i].s)/(k[i+1].s-k[i].s);};
- const along=(x:number,z:number)=>{let best=Infinity,at=0;for(let q=0;q<=f0.length;q+=.01){const p=f0.at(q,0),d=Math.hypot(p[0]-x,p[1]-z);if(d<best){best=d;at=q;}}return at;};
- const glazing=key(...rgb(STEPS_COLOURS.glazing));let checked=0;
- for(let i=0;i<col.count&&checked<400;i++){if(key(col.getX(i),col.getY(i),col.getZ(i))!==glazing)continue;checked++;
-  const drop=eave(along(pos.getX(i),pos.getZ(i)))-pos.getY(i);assert.ok(Math.abs(drop-1.1)<.03||Math.abs(drop-2.3)<.03,`glazed band edge ${drop.toFixed(2)} m under the eave`);}
- assert.ok(checked>20);
- // wave 3: over the head the timber stops at the mall's terrace under glass, so the band runs down the rest of the wall
+ // re-pinned wave 15 (deliberate; F5 item 2, both frontage scorers on 55ec11cb: the timber's upper edge stepped down in a staircase
+ // against the glazed band, where R-wv1-d2 shows one continuous timber wall): no glazed band (was a band 1.1-2.3 m under the eave on
+ // every panel past the head's glass)
  const banded=(st.wall.panels as {s0:number}[]).filter(p=>p.s0>=st.wall.glassTo-1e-6).length;assert.ok(banded>20);
- assert.ok(count(STEPS_COLOURS.glazing)>=4*banded*.8,'a glazed band along the wall');
+ assert.equal(count(STEPS_COLOURS.glazing),0,'no glazed band along the wall');
  assert.ok(count(STEPS_COLOURS.coping)>=8*panels,'a coping along its top');
  const steps=(st.treads as {flight:boolean}[]).filter(t=>t.flight).length;
  assert.ok(count(STEPS_COLOURS.stepNosing)>=24*steps,`a nosing on each of ${steps} steps`);

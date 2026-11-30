@@ -74,14 +74,17 @@ test('wave 5 steps: each escalator runs level for two steps at its head before i
  assert.ok(st.escalator.stairPosts>=2*3*flights.length,`${st.escalator.stairPosts} stair posts`);
 });
 
-test('wave 5 steps: the trees stand on stone bases; the east wall has a coping and a sign band over every shopfront (R-wv1-d2)',()=>{
+test('wave 5 steps: the trees stand on the floor; the east wall has a coping and a sign band over every shopfront (R-wv1-d2)',()=>{
  // re-pinned wave 14 (deliberate, F5 night: the trees and their bases moved into the steps wall's mesh, lit by the canopy lamps): the
  // bases are looked for in both meshes
- const st=steps(),base=[...where('waverley-frontage-structure',[STEPS_COLOURS.treeBase]),...where('waverley-steps-wall',[STEPS_COLOURS.treeBase])];
+ // re-pinned wave 15 (deliberate; F5 item 3, s1 on 55ec11cb: the stone bases read as grey collar plinths, where R-wv1-d2's trunks run
+ // straight into the floor): no base within the old base's radius of any trunk, and the trunk reaches the landing (was a base from the
+ // landing up, TREE_BASE.h high)
+ const st=steps(),base=[...where('waverley-frontage-structure',[STEPS_COLOURS.treeBase]),...where('waverley-steps-wall',[STEPS_COLOURS.treeBase])],trunk=where('waverley-steps-wall',[STEPS_COLOURS.tree]);
  assert.ok(st.trees.length>0);
- for(const t of st.trees as {x:number;z:number;y0:number;base:number}[]){assert.equal(t.base,TREE_BASE.h);
-  const near=base.filter(v=>Math.hypot(v.x-t.x,v.z-t.z)<=TREE_BASE.r+.01);
-  assert.ok(near.some(v=>Math.abs(v.y-t.y0-TREE_BASE.h)<1e-3)&&near.some(v=>v.y<=t.y0),'a base from the landing up');}
+ for(const t of st.trees as {x:number;z:number;y0:number;base:number}[]){assert.equal(t.base,0);
+  assert.equal(base.filter(v=>Math.hypot(v.x-t.x,v.z-t.z)<=TREE_BASE.r+.01).length,0,'no stone base');
+  assert.ok(trunk.some(v=>Math.hypot(v.x-t.x,v.z-t.z)<=WAVERLEY_STEPS.tree+.01&&v.y<=t.y0),'the trunk down to the landing');}
  const lin=st.lining as {coping:number;signs:number;shopfronts:number};
  assert.ok(lin.coping>=20,`${lin.coping?.toFixed(1)} m of coping`);assert.equal(lin.signs,lin.shopfronts);
  assert.ok(where('waverley-frontage-structure',[STEPS_COLOURS.signPanel]).length>=4*lin.shopfronts);

@@ -29,8 +29,10 @@ test('wave 13 F5 item 1 (R-wv1-d2): a broad level head landing; from the frozen 
  assert.equal(STEPS_CUTTING.head,head.s1);
 });
 
-test('wave 13 F5 item 2 (R-wv1-d2): a ridged roof on horizontal ties; each tree four heavy arms up to a tie\'s underside, no twigs',()=>{
- const st=steps();assert.ok(WAVERLEY_STEPS.barrel>=1.4,'a ridge at least 1.4 m over the eave');
+test('wave 13 F5 item 2 (R-wv1-d2): a roof on horizontal ties; each tree four heavy arms up to a tie\'s underside, no twigs',()=>{
+ // re-pinned wave 15 (deliberate; F5 item 1, both frontage scorers on 55ec11cb: the 1.6 m ridge read as triangular trusses, where
+ // R-wv1-d2 shows flat transverse beams under a nearly flat glazed roof): the ridge at most 0.4 m over the eave (was at least 1.4 m)
+ const st=steps();assert.ok(WAVERLEY_STEPS.barrel<=.4,'a near-flat roof, the ridge at most 0.4 m over the eave');
  for(const tr of st.trees as {arms:number;twigs:number;armTops:{s:number;y:number}[];ties:number[];y0:number}[]){
   assert.equal(tr.arms,4);assert.equal(tr.twigs,0);
   for(const a of tr.armTops){assert.ok(tr.ties.some(s=>Math.abs(s-a.s)<1e-6),`arm at s ${a.s.toFixed(2)} meets a tie`);assert.ok(a.y>tr.y0+3,'up at the roof');}}
