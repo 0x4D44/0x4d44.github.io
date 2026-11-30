@@ -425,7 +425,11 @@ export function latticeGirder(batch:Batch,a:Pt,b:Pt,top:number,depth:number,colo
  *  wide and `stiffOut` proud of the web on each face, in the paint lifted by `stiffTone` (it catches the light the web is shaded from).
  *  Paint `color`, a dark blue-grey ASSUMED from R-wv1-b's girder (MEASURED there about 60-80 luma, blue over red). No published section:
  *  sizes ASSUMED. Cheaper than the lattice it replaces (8 triangles a girder plus 4 a stiffener face). */
-export const WAVERLEY_W16_PLATE_GIRDER={width:.32,stiffener:1.6,stiffWidth:.1,stiffOut:.025,stiffTone:1.25,color:0x5d6a7a} as const;
+/** Pass 2 (p1 capture: the girders rendered a pale 110,110,104 in wv-platform-11-east x 1000-1200, y 200-250, MEASURED): the ironwork's
+ *  glow (WAVERLEY_W7_IRON_GLOW, light down through the glazing) is added whatever the paint, so it washed the dark paint out. A face whose
+ *  brightest linear vertex channel is under `dark[0]` takes `glow` of it, rising to the full glow at `dark[1]`; the white steel (over 0.5
+ *  on its shaded sides) is untouched. */
+export const WAVERLEY_W16_PLATE_GIRDER={width:.32,stiffener:1.6,stiffWidth:.1,stiffOut:.025,stiffTone:1.25,color:0x5d6a7a,glow:.2,dark:[.3,.45] as const} as const;
 /** A plate girder from a to b (plan), its top at `top`: one riveted box (its sides the web, shaded as an I-section's by addIronProfile) and
  *  stiffener plates on both faces at every panel point. Its u counts panels, so the rivet groups and grime nodes fall on the stiffeners. */
 export function plateGirder(batch:Batch,a:Pt,b:Pt,top:number,depth:number,color:Rgb):void{
@@ -435,7 +439,8 @@ export function plateGirder(batch:Batch,a:Pt,b:Pt,top:number,depth:number,color:
  const dx=(b[0]-a[0])/len,dz=(b[1]-a[1])/len,nx=-dz,nz=dx,lit:Rgb=[Math.min(1,color[0]*G.stiffTone),Math.min(1,color[1]*G.stiffTone),Math.min(1,color[2]*G.stiffTone)];
  for(let i=1;i<n;i++){const c=p(i/n,0),h=G.stiffWidth/2;
   for(const k of [-1,1]){const o=k*(G.width/2+G.stiffOut),q=(s:number,y:number):V3=>[c[0]+nx*o+dx*s,y,c[2]+nz*o+dz*s];
-   batch.poly([q(-h,top-.02),q(h,top-.02),q(h,top-depth+.02),q(-h,top-depth+.02)],undefined,{facing:[nx*k,0,nz*k],color:lit});}}
+   const U=WAVERLEY_W8_IRON_UV,v0=U.flange,v1=U.flange+U.span;// a flange-classed plate (its arrises shaded), so the glow scaling reaches it
+   batch.poly([q(-h,top-.02),q(h,top-.02),q(h,top-depth+.02),q(-h,top-depth+.02)],batch.textured?[[0,v0],[1,v0],[1,v1],[0,v1]]:undefined,{facing:[nx*k,0,nz*k],color:lit});}}
 }
 /** A vertical frustum: `sides` flat faces from radius r0 at y0 to r1 at y1, with a top cap. */
 function frustum(b:Batch,x:number,z:number,r0:number,r1:number,y0:number,y1:number,sides:number,color:Rgb,capTop=true):void{
@@ -1173,7 +1178,10 @@ float waverleyGrimeK = 1.0;
   waverleyGrimeK = grimeK;
 }
 // waverley-iron-grime-end`)
-   .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance *= waverleyGrimeK; // wave 15: the soot dims the paint\'s glow too (WAVERLEY_W15_GRIME)');
+   .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>\ntotalEmissiveRadiance *= waverleyGrimeK; // wave 15: the soot dims the paint's glow too (WAVERLEY_W15_GRIME)
+#if defined( USE_COLOR ) || defined( USE_COLOR_ALPHA )
+if (vIronUv.y > 1.5) totalEmissiveRadiance *= mix(${f(WAVERLEY_W16_PLATE_GIRDER.glow)},1.0,smoothstep(${f(WAVERLEY_W16_PLATE_GIRDER.dark[0])},${f(WAVERLEY_W16_PLATE_GIRDER.dark[1])},max(vColor.r,max(vColor.g,vColor.b)))); // wave 16: a dark roof member glows as little (WAVERLEY_W16_PLATE_GIRDER; only the classed members, not the fittings sharing the draw)
+#endif`);
  };
  material.customProgramCacheKey=()=>key+'-waverley-iron-profile';
 }

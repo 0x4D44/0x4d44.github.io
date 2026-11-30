@@ -68,6 +68,10 @@ test('W16 S2: each grime node is scaled by its own value noise, so neighbouring 
  assert.ok(at>0&&grime.indexOf('grimeK *= 1.0-',at)>at,'the node varied before it darkens');assert.ok(use>0);
  assert.match(grime,new RegExp(`mix\\(${W.low.toFixed(4)},1\\.0,smoothstep\\(${W.from.toFixed(4)},${W.to.toFixed(4)},waverleyIronNoise\\(vIronWorld\\.xz/${W.scale.toFixed(4)}`));
  assert.ok(W.low<=.2&&W.scale>=2*S.purlinSpacing/2&&W.scale<=4,'weak nodes, and the strength changes over a couple of joints');
+ // pass 2: the glow through the glazing is scaled down on a dark paint (the plate girders), not on the white steel
+ const G=WAVERLEY_W16_PLATE_GIRDER,glow=t.fragmentShader.split('totalEmissiveRadiance *= waverleyGrimeK;')[1]!;
+ assert.match(glow,new RegExp(`if \\(vIronUv\\.y > 1\\.5\\) totalEmissiveRadiance \\*= mix\\(${G.glow.toFixed(4)},1\\.0,smoothstep\\(${G.dark[0].toFixed(4)},${G.dark[1].toFixed(4)},max\\(vColor\\.r`));
+ const lin=(h:number)=>rgb(h);assert.ok(Math.max(...lin(G.color))<G.dark[0]&&Math.min(...lin(WAVERLEY_PAINT.iron))*.8>G.dark[1],'the plate dimmed, the white steel\'s shaded sides not');
 });
 
 test('W16 S2: the steel is a cool grey-white, its blue over its red by about the warm light\'s cast (MEASURED 8% on main 1e96ba5b)',()=>{
