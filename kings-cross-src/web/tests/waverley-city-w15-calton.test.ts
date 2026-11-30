@@ -1,11 +1,10 @@
 // Wave 15 city (C4, C6): from wv-calton-hill-d2, the Calton crag broken into buttresses and its ground ramp in jointed rock, Nelson
-// slimmer and telescoped, the Calton Road block's round turret clear of its walls, the crest's woodland floor, and Arthur's Seat's face
+// slimmer and telescoped, the Calton Road block's round turret clear of its walls, and Arthur's Seat's face
 // in gorse (web/src/waverley-city-monuments.ts, waverley-city.ts, waverley-city-ground.ts, waverley-backdrop.ts).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {buildWaverleyScene} from '../src/waverley-scene.ts';
-import {CALTON_FLOOR} from '../src/waverley-city-ground.ts';
 import {caltonCrag,CALTON_CRAG,NELSON,NELSON_FORM} from '../src/waverley-city-monuments.ts';
 import {CALTON_ROAD_BLOCK} from '../src/waverley-city.ts';
 import {gorseShare} from '../src/waverley-backdrop.ts';
@@ -58,16 +57,8 @@ test('W15 C4: the Calton Road turret is round (16 sides) and its axis stands out
  const near=Math.min(...b.outer.map(p=>Math.hypot(p[0]-T.at[0],p[1]-T.at[1])));assert.ok(near<1,`on the corner (${near.toFixed(2)} m)`);
 });
 
-test('W15 C4: the crest\'s woodland floor covers the d2 eye\'s lawn gaps on Calton\'s shoulder',()=>{
- // MEASURED (Node raycast from the frozen d2 eye, x 0-240, y 330-400): the gaps between the crowns met the ground at these points
- const [x0,x1,z0,z1]=CALTON_FLOOR.box;for(const [x,z] of [[255,-154],[263,-161],[284,-147],[299,-143],[277,-143]])assert.ok(x>=x0&&x<=x1&&z>=z0&&z<=z1,`${x}, ${z}`);
- assert.ok(CALTON_FLOOR.paint>=.8);
- // only the fall the panorama eye cannot see: MEASURED, the gap points slope 8-28 degrees; the open top the panorama sees under 10
- assert.ok(CALTON_FLOOR.minSlope>=10&&CALTON_FLOOR.minSlope<=14);
-});
-
 test('W15 C6: Arthur\'s Seat\'s face seen from the d2 eye is mostly gorse',()=>{
  // MEASURED (Node raycast from the frozen d2 eye, x 900-1100, y 300-360): the park ground at x 1860-2040, z 90-400, 70-77 m up
  let gold=0,n=0;for(let x=1860;x<=2040;x+=12)for(let z=90;z<=400;z+=12){n++;if(gorseShare(x,z,74)>=.5)gold++;}
- assert.ok(gold>=.6*n,`${gold} of ${n} samples gorse`);
+ assert.ok(gold>=.8*n,`${gold} of ${n} samples gorse`);
 });
