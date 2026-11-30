@@ -47,7 +47,7 @@ svg.chart .hollow { fill: var(--surface); stroke-width: 2; }
     <p class="lede col">Each model at a given effort setting (a seat) gets a loose customer brief for a one-instruction Harvard computer. The drawn envelope sets the widths of its separate data and program words at <i>D</i> and <i>P</i> bits. In stage 1 the seat writes requirements and a design and can ask the product owner up to 10 questions, answered from fixed text. In stage 2 it builds an emulator and assembler in Rust, and both are frozen. In stage 3 it writes a ladder of programs in its own assembly language and runs them on its frozen emulator against reference outputs.</p>
     <p class="col" id="scoring" hidden></p>
     <aside class="panel round-format" aria-label="Round format">
-      <p><strong>Round r2, <time id="r2-date" datetime="2026-11-29">29 November 2026</time> (in progress):</strong> three seats so far. Every seat now runs with a clean agent setup, without the fleet’s own instructions, skills and hooks. Data words are drawn at 1 or 2 bits, and the program ladder has ten programs, two of them harder than any in r1. Three envelopes, the same for every seat, and three judges a run.</p>
+      <p><strong>Round r2, <time id="r2-date" datetime="2026-11-29">29 November 2026</time>:</strong> three Claude seats. Every seat now runs with a clean agent setup, without the fleet’s own instructions, skills and hooks. Data words are drawn at 1 or 2 bits, and the program ladder has ten programs, two of them harder than any in r1. Three envelopes, the same for every seat, and three judges a run. Conformance is decided by majority; one verdict was split 2–1.</p>
       <p><strong>Round r1, <time id="round-date" datetime="2026-11-25">25 November 2026</time> (fleet setup):</strong> seats ran with the fleet’s own agent setup. Four seats, three envelopes drawn at random (the same three for every seat), full time caps, three judges a run. Conformance is decided by majority; every verdict in this round was unanimous.</p>
     </aside>
   </header>
@@ -57,7 +57,7 @@ svg.chart .hollow { fill: var(--surface); stroke-width: 2; }
 
   <div id="results" hidden>
     <section id="round-r2" aria-labelledby="r2-heading" hidden>
-      <h2 id="r2-heading">Round r2 (in progress)</h2>
+      <h2 id="r2-heading">Round r2</h2>
       <h3 id="r2-seats-heading">Mean scores by seat</h3>
       <div class="panel tw" role="region" aria-labelledby="r2-seats-heading" tabindex="0">
         <table>
@@ -83,7 +83,7 @@ svg.chart .hollow { fill: var(--surface); stroke-width: 2; }
         </table>
       </div>
 
-      <h3 id="r2-findings-heading">What round r2 shows so far</h3>
+      <h3 id="r2-findings-heading">What round r2 showed</h3>
       <ul class="plain col" id="r2-findings"></ul>
     </section>
 
@@ -161,7 +161,7 @@ svg.chart .hollow { fill: var(--surface); stroke-width: 2; }
 
   <section aria-labelledby="next-heading">
     <h2 id="next-heading">What's next</h2>
-    <p class="col">Round r2 finishes with its two 1-bit envelopes. If the strongest seats still pass every program, the next round needs a harder ladder.</p>
+    <p class="col">1-bit data separated the strongest seats, but only by a few program cases and one split conformance verdict. Next we check whether that order holds.</p>
   </section>
 
   <footer><p id="source" hidden><span id="source-label">Data generated</span> <time id="generated"></time>.</p></footer>

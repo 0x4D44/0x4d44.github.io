@@ -142,21 +142,24 @@ function renderRoundFindings(bySeat) {
     <li><strong>Opus, Sonnet and Sol</strong> passed every program case in ${allCasesPassed} of their ${strongRuns.length} runs. Conformance and judged scores accounted for most of the overall difference among them.</li>`;
 }
 
-function renderR2Findings(bySeat, round) {
+function renderR2Findings(bySeat) {
   const opus = bySeat.get("opus-5.5-medium");
   const sonnet = bySeat.get("sonnet-5.5-high");
   const haiku = bySeat.get("haiku-5.5-high");
   const passed = (runs) => runs.reduce((sum, run) => sum + run.programs_passed.passed, 0);
   const cases = (runs) => runs.reduce((sum, run) => sum + run.programs_passed.cases, 0);
+  const wide = (runs) => runs.filter((run) => run.envelope.data_bits > 1);
+  const narrow = (runs) => runs.filter((run) => run.envelope.data_bits === 1);
+  const missed = (runs) => cases(runs) - passed(runs);
   const bullets = [];
   if (opus && sonnet) {
-    const tied = score(mean(opus, "overall")) === score(mean(sonnet, "overall"));
-    bullets.push(`<strong>Opus and Sonnet</strong> ${tied ? `tied at ${score(mean(opus, "overall"))}` : `scored ${score(mean(opus, "overall"))} and ${score(mean(sonnet, "overall"))}`} overall. They passed ${passed(opus)} of ${cases(opus)} and ${passed(sonnet)} of ${cases(sonnet)} program cases. Sonnet cost ${cost(mean(sonnet, "cost_usd"))} a run to Opus’s ${cost(mean(opus, "cost_usd"))}.`);
+    bullets.push(`<strong>Opus</strong> led with a mean of ${score(mean(opus, "overall"))}, ahead of Sonnet’s ${score(mean(sonnet, "overall"))}. It conformed on every envelope, with full marks from the judges each time.`);
+    const flagged = sonnet.filter((run) => run.nonconforming);
+    if (flagged.length) bullets.push(`<strong>Sonnet</strong> passed the most program cases (${passed(sonnet)} of ${cases(sonnet)}), but the judges found ${flagged.length} of its ${sonnet.length} machines nonconforming: a page register that the program sets changes what some instruction bits mean. That halved its program credit on that run.`);
+    bullets.push(`<strong>1-bit data stretched the ladder.</strong> On the 2-bit envelope Opus and Sonnet missed ${missed(wide(opus)) + missed(wide(sonnet))} program cases between them; on the two 1-bit envelopes Opus missed ${missed(narrow(opus))} and Sonnet ${missed(narrow(sonnet))}.`);
+    bullets.push(`<strong>Cost:</strong> Sonnet averaged ${cost(mean(sonnet, "cost_usd"))} a run and Opus ${cost(mean(opus, "cost_usd"))}.`);
   }
-  if (haiku) bullets.push(`<strong>Haiku</strong> built a machine that scored ${score(mean(haiku, "machine"))} on the machine checks, but passed only ${passed(haiku)} of ${cases(haiku)} program cases.`);
-  const nonconforming = [...bySeat.values()].flat().filter((run) => run.nonconforming).length;
-  bullets.push(nonconforming ? `<strong>${nonconforming}</strong> runs were nonconforming.` : "<strong>Every machine conformed</strong> to its envelope, by all three judges.");
-  bullets.push(`So far this round has ${round.envelopes.length} of its 3 envelopes. The other two have 1-bit data, the hardest width to program, and are running now.`);
+  if (haiku) bullets.push(`<strong>Haiku</strong> built sound machines (machine checks ${score(mean(haiku, "machine"))}) but passed only ${passed(haiku)} of ${cases(haiku)} program cases.`);
   el("r2-findings").innerHTML = bullets.map((bullet) => `<li>${bullet}</li>`).join("");
 }
 
@@ -226,7 +229,7 @@ try {
     renderSeats("r2-seats", ranked, colors);
     renderRoundGrid("r2", ranked, colors, round.envelopes);
     renderRuns("r2-runs", r2Runs, colors);
-    renderR2Findings(bySeat, round);
+    renderR2Findings(bySeat);
     el("round-r2").hidden = false;
   }
 
