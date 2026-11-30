@@ -220,8 +220,9 @@ export const BIRCH_BARK=.6,BIRCH={height:16,radius:.55,tone:[.58,.56,.5]} as con
 /** Own capture (p1): isolated shrubs high on the face read as blots, and on the 60-68 degree face west of x -690 the crowns sank into the
  *  rock: shrubs only under `shrubTop` m, the top edge ragged (`ragged`, `raggedCell`), the crowns `lean`ed out from a steep face, the box to
   *  x -760 (the face at x -749, MEASURED), the step 5 m (4, and `shrub` .3 to .12, once the paths were kept open and the shrubs held to gorse size: own capture p5, rock between the low crowns). Own capture (p2): rock showing between the crowns: `spread` .42 to .5 (held to
- *  the species spread off the bank's lawn ring). Species sizes (the fabric test): the shrubs gorse-sized, 2.2-2.8 m; the paths kept open. */
-export const ROCK_FOOT={box:[-760,-545,228,335] as const,step:4,gaps:.06,top:48,ragged:14,raggedCell:18,cap:60,minSlope:14,maxSlope:74,size:[7,13] as [number,number],spread:.5,shrub:.12,shrubTop:25,shrubSize:[2.2,2.8] as [number,number],leanFrom:45,lean:.75} as const;
+ *  the species spread off the bank's lawn ring). Species sizes (the fabric test): the shrubs gorse-sized, 2.2-2.8 m; the paths kept open;
+ *  `minSlope` 14 to 28 (SCRUB_TREE_MIN_SLOPE_DEG: a tree in scrub stands only on a steep face). */
+export const ROCK_FOOT={box:[-760,-545,228,335] as const,step:4,gaps:.06,top:48,ragged:14,raggedCell:18,cap:60,minSlope:28,maxSlope:74,size:[7,13] as [number,number],spread:.5,shrub:.12,shrubTop:25,shrubSize:[2.2,2.8] as [number,number],leanFrom:45,lean:.75} as const;
 export const SHRUB_BAND={step:3.6,off:3.2,rise:.2,level:.05,gaps:.15,size:[2.4,3.4] as [number,number],spread:.75} as const;
 export const crownDepth=(kind:'tree'|'wood'|'scrub')=>kind==='tree'?.42:.4;
 /** Ground slope in degrees from central differences over 2 m. */
@@ -286,9 +287,9 @@ export const CALTON_SHOULDER={box:[246,306,-172,-136] as const,step:5,gaps:.1,si
  *  has continuous vegetation): MEASURED (Node raycast from the frozen d2 eye) the patch is the crag's lip at x 278-298, z -149 to -139,
  *  ground 22-27 m, sloping 43-55 degrees, past every seated crown's limit. Inside `box`, on ground `minSlope`-`maxSlope` degrees, scrub
  *  `size` m tall (the shoulder's low gorse and broom in the panorama's wedge, `wedgeSize`) on a `step` m lattice, not seated and `full`:
- *  bushes hanging over the lip. Own capture (p1): the bushes alone left the tan, which is the rock paint's buff sun wash on the lip's
+ *  bushes hanging over the lip (3-4.5 m in p1-p6; 2.4-2.8, gorse's species size, since). Own capture (p1): the bushes alone left the tan, which is the rock paint's buff sun wash on the lip's
  *  rock cells: those cells in `box` are painted scrub (`paint` opaque). ASSUMED sizes. */
-export const CALTON_LIP={box:[270,304,-154,-134] as const,step:3,minSlope:38,maxSlope:62,size:[3,4.5] as [number,number],wedgeSize:[2.2,2.6] as [number,number],paint:.85} as const;
+export const CALTON_LIP={box:[270,304,-154,-134] as const,step:3,minSlope:38,maxSlope:62,size:[2.4,2.8] as [number,number],wedgeSize:[2.2,2.6] as [number,number],paint:.85} as const;
 /** Whether (x, z) lies in the panorama's sight-line wedge (CALTON_SHOULDER.clear). */
 export function inPanoramaWedge(x:number,z:number):boolean{const C=CALTON_SHOULDER.clear,a=Math.atan2(z-C.eye[1],x-C.eye[0])*180/Math.PI;return a>=C.az[0]&&a<=C.az[1];}
 /** The trees that stand: mapped nodes and wood/scrub fill, each clear of every footprint and off the railway bed. */
