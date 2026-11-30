@@ -254,10 +254,10 @@
 
 <div class="callout inference"><span class="label">Inference: why the write matters</span>
   <p>The trace of the failing run shows the order: the write to the closed connection first, then the failing
-    <code>getpeername()</code>. This X server takes
-    its local clients over TCP. Our reading is that writing to a TCP connection whose other end has closed draws a
-    reset, which tears the connection down and leaves no peer address to report. That fits the trace; we have not
-    tested it in isolation.</p>
+    <code>getpeername()</code>. Our reading is that
+    writing to a connection whose other end has already closed makes the kernel tear the connection down, leaving
+    no peer address to report. That fits the trace; we have not tested it in isolation, and we have not pinned down
+    which kind of socket carried pandora&rsquo;s connection.</p>
 </div>
 
 <h2 id="not-it"><span class="n">05</span>What it was not</h2>
