@@ -74,8 +74,8 @@ test('W16 S2: each grime node is scaled by its own value noise, so neighbouring 
  const lin=(h:number)=>rgb(h);assert.ok(Math.max(...lin(G.color))<G.dark[0]&&Math.min(...lin(WAVERLEY_PAINT.iron))*.8>G.dark[1],'the plate dimmed, the white steel\'s shaded sides not');
 });
 
-test('W16 S2: the steel is a cool grey-white, its blue over its red by about the warm light\'s cast (MEASURED 8% on main 1e96ba5b)',()=>{
+test('W16 S2: the steel is a cool grey-white, its blue over its red by about the warm light\'s cast (MEASURED 8% on main 1e96ba5b, part of it from the glow)',()=>{
  const [r,g,b]=[WAVERLEY_PAINT.iron>>16,(WAVERLEY_PAINT.iron>>8)&255,WAVERLEY_PAINT.iron&255];
- assert.ok(b/r>=1.05&&b/r<=1.1&&g>r&&b>g,`${WAVERLEY_PAINT.iron.toString(16)}`);
+ assert.ok(b/r>=1.08&&b/r<=1.15&&g>r&&b>g,`${WAVERLEY_PAINT.iron.toString(16)}`);
  assert.ok(r>=0xd8,'still near white');
 });

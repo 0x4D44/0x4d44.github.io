@@ -142,10 +142,10 @@ export const WAVERLEY_W5_COLOURS={nosing:0x5e5c57} as const;
 /** Wave 4, S2: the capitals' gilt, brighter than WAVERLEY_PAINT.gilt (R-wv1-b, b3: the heads read bright gold in daylight, not bronze). ASSUMED shade. */
 export const WAVERLEY_CAPITAL_GILT=0xf2c34a;
 /** Paint, read off R-wv1-b: white ironwork (R-wv1-b3: the steel reads near white under the glazing), white columns, gilt capitals, dark green pedestals; the furniture's colours likewise. ASSUMED shades. */
-// Wave 16, S2 item 4 (station baselines 1e96ba5b: "the steel is cream-beige; b and b3 show grey-white"): iron 0xe8eae8 -> 0xdfe6f0.
+// Wave 16, S2 item 4 (station baselines 1e96ba5b: "the steel is cream-beige; b and b3 show grey-white"): iron 0xe8eae8 -> 0xd8e3f4 (pass 3; p1's 0xdfe6f0 moved the rendered red-over-blue only 8 -> 5).
 // The shed's warm sun and glow rendered the neutral paint about 8% redder than blue (MEASURED on main 1e96ba5b: the steel's mean 135,132,126
-// in wv-platform-11-east y 0-250); a paint about that much bluer renders neutral grey-white. ASSUMED shade.
-export const WAVERLEY_PAINT={iron:0xdfe6f0,column:0xeeece4,gilt:0xc9a032,pedestal:0x24493a,lamp:0xf1f0ea,bench:0x5b6266,sign:0x1f4a96,signFace:0xf4f4f0,screen:0x1b1d20,valance:0xe6dcc0,fascia:0xa9afb4,railing:0x2c5a3f,render:0xd8ccb2,office:0x34465a,officeRoof:0x6d7175,door:0x24493a} as const;
+// in wv-platform-11-east y 0-250), and the glow (WAVERLEY_W7_IRON_GLOW) carries part of it, so the paint is about 13% bluer. ASSUMED shade.
+export const WAVERLEY_PAINT={iron:0xd8e3f4,column:0xeeece4,gilt:0xc9a032,pedestal:0x24493a,lamp:0xf1f0ea,bench:0x5b6266,sign:0x1f4a96,signFace:0xf4f4f0,screen:0x1b1d20,valance:0xe6dcc0,fascia:0xa9afb4,railing:0x2c5a3f,render:0xd8ccb2,office:0x34465a,officeRoof:0x6d7175,door:0x24493a} as const;
 
 /** `ghost`: a column the footbridge displaced (WAVERLEY_STRUCTURE.bridgeClear). It is not drawn, but it keeps its place in the run, so the
  *  signs, screens and benches counted along the run (every second or third) stay where they were. */
@@ -425,11 +425,12 @@ export function latticeGirder(batch:Batch,a:Pt,b:Pt,top:number,depth:number,colo
  *  wide and `stiffOut` proud of the web on each face, in the paint lifted by `stiffTone` (it catches the light the web is shaded from).
  *  Paint `color`, a dark blue-grey ASSUMED from R-wv1-b's girder (MEASURED there about 60-80 luma, blue over red). No published section:
  *  sizes ASSUMED. Cheaper than the lattice it replaces (8 triangles a girder plus 4 a stiffener face). */
-/** Pass 2 (p1 capture: the girders rendered a pale 110,110,104 in wv-platform-11-east x 1000-1200, y 200-250, MEASURED): the ironwork's
+/** Pass 3 (p2 capture: the shaded web at 37,39,40, near black, MEASURED in wv-platform-11-east x 1150-1250, y 170-210): paint 0x5d6a7a -> 0x667892, glow .2 -> .4.
+ *  Pass 2 (p1 capture: the girders rendered a pale 110,110,104 in wv-platform-11-east x 1000-1200, y 200-250, MEASURED): the ironwork's
  *  glow (WAVERLEY_W7_IRON_GLOW, light down through the glazing) is added whatever the paint, so it washed the dark paint out. A face whose
  *  brightest linear vertex channel is under `dark[0]` takes `glow` of it, rising to the full glow at `dark[1]`; the white steel (over 0.5
  *  on its shaded sides) is untouched. */
-export const WAVERLEY_W16_PLATE_GIRDER={width:.32,stiffener:1.6,stiffWidth:.1,stiffOut:.025,stiffTone:1.25,color:0x5d6a7a,glow:.2,dark:[.3,.45] as const} as const;
+export const WAVERLEY_W16_PLATE_GIRDER={width:.32,stiffener:1.6,stiffWidth:.1,stiffOut:.025,stiffTone:1.25,color:0x667892,glow:.4,dark:[.3,.45] as const} as const;
 /** A plate girder from a to b (plan), its top at `top`: one riveted box (its sides the web, shaded as an I-section's by addIronProfile) and
  *  stiffener plates on both faces at every panel point. Its u counts panels, so the rivet groups and grime nodes fall on the stiffeners. */
 export function plateGirder(batch:Batch,a:Pt,b:Pt,top:number,depth:number,color:Rgb):void{
