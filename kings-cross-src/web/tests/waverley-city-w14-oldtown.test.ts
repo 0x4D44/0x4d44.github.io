@@ -142,8 +142,10 @@ test('W15: every burial wall bounds a plot on one side, and every run ends on an
    assert.ok([1,-1].some(s=>[.7,2,4,6].some(d=>BURIAL_PLOTS.some(p=>pip(x+s*n[0]*d,z+s*n[1]*d,p)))),`wall ${JSON.stringify(a)}-${JSON.stringify(b)} bounds no plot at ${t}`);}}
  // the named wall (184237436, the panorama's near east wall) has the lawn up to its inner face
  for(let t=.05;t<1;t+=.1){const x=304.4+(307-304.4)*t,z=-215.1+(-180.8+215.1)*t;assert.ok(BURIAL_PLOTS.some(p=>pip(x-.7,z,p)),`no lawn by the east wall at z ${z.toFixed(1)}`);}
+ // the one gap OSM maps in the walls, (297.2,-137.9)-(307,-136.9), is the gateway on Waterloo Place (SOURCED gap): its two piers count as met
+ const gate=[[297.2,-137.9],[307,-136.9]],atGate=(e:readonly number[])=>gate.some(g=>Math.hypot(g[0]-e[0],g[1]-e[1])<.5);
  for(const [k,run] of BURIAL_WALLS.entries())for(const e of [run[0],run[run.length-1]])
-  assert.ok(BURIAL_WALLS.some((r,j)=>j!==k&&r.some(p=>Math.hypot(p[0]-e[0],p[1]-e[1])<.5))||Math.hypot(run[0][0]-run[run.length-1][0],run[0][1]-run[run.length-1][1])<.5,`run ${k} ends open at ${JSON.stringify(e)}`);
+  if(!atGate(e))assert.ok(BURIAL_WALLS.some((r,j)=>j!==k&&r.some(p=>Math.hypot(p[0]-e[0],p[1]-e[1])<.5))||Math.hypot(run[0][0]-run[run.length-1][0],run[0][1]-run[run.length-1][1])<.5,`run ${k} ends open at ${JSON.stringify(e)}`);
 });
 
 // W15 (landing scorer, w14 p3: wv-roof-from-north-bridge x 26-116, y 377-384, top windows squashed to ~5 px under the eave of way/70826506,
