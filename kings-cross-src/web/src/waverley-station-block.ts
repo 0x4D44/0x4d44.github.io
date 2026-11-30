@@ -216,7 +216,9 @@ export const WAVERLEY_CONCOURSE_UNIT={height:3.5,bay:3.2,plinth:.3,
   *  back in it to 0.05 m, so the reveals (jambs' sides, the lintel's soffit, in shade) and the riser's lit top show the recess; a stone
   *  transom 0.1 m deep across the glass. The plinth stepped: a dark course `plinthSteps[0]` (top, proud) under a lighter set-back one
   *  `[1]`. ASSUMED sizes, after R-wv1-b3. */
- surround:[.22,.15] as const,plinthSteps:[[.16,.2],[.3,.13]] as const,
+ surround:[.22,.15] as const,
+ /** The drip's cast shadow on the wall under the cornice: at most 0.25 m deep (ASSUMED). */
+ dripShadow:.25,plinthSteps:[[.16,.2],[.3,.13]] as const,
  /** A capital on every pilaster's head: 0.12 m wider, 0.18 m high, 0.06 m prouder than its shaft; a sunk panel on the shaft's face,
   *  (p3: the panel inset 0.05 m, so 0.3 m wide) (pass 2: 0.2 m wider and 0.12 m prouder, as at 0.12 / 0.06 it did not read from wv-platform-11-east), inset 0.07 m each side, from 0.25 m over the plinth to 0.15 m under the capital. ASSUMED (R-wv1-b3: panelled piers under caps). */
  capital:[.2,.18,.12] as const,panel:[.05,.25,.15] as const,
@@ -274,8 +276,9 @@ export function concourseUnitBatches(areas:readonly Pick<WaverleyArea,'outer'|'t
    // shade did not read from wv-platform-11-east).
    for(let j=0;j+1<U.moulding.length;j++){const [o1,d1]=U.moulding[j],[o2,d2]=U.moulding[j+1],y1=h-d1,y2=h-d2,dy=y2-y1,dof=o2-o1;
     stone.poly([at(-o1*tS,o1,y1),at(len+o1*tE,o1,y1),at(len+o2*tE,o2,y2),at(-o2*tS,o2,y2)],[[-o1*tS,y1],[len+o1*tE,y1],[len+o2*tE,y2],[-o2*tS,y2]],{facing:[out[0]*dy,-dof,out[1]*dy],color:dof>0&&dy<=.05?(dy===0&&o2>.3?soffit:channel):dof===0&&j===1?drip:dressed});}
-   // Wave 14: the drip's cast shadow on the wall between the fascia and the cornice's foot.
-   if(len>=2)rect(stone,0,len,U.fascia[1],h-U.moulding[0][1],.006,drip);
+   // Wave 14: the drip's cast shadow on the wall under the cornice's foot, U.dripShadow deep, never lower than the fascia's top (p3: on
+   // the two-storey unit p1-p2 ran it down over the whole upper storey).
+   if(len>=2)rect(stone,0,len,Math.max(U.fascia[1],h-U.moulding[0][1]-U.dripShadow),h-U.moulding[0][1],.006,drip);
    const girder=h+U.girder[0]<=U.girderClear;
    // p3: on every wall the girder band runs along, short ones included (p1 left the units' rounded ends' 1.6-1.9 m walls without, so the
    // girder's dark showed past the balustrade's end: defect 1).
