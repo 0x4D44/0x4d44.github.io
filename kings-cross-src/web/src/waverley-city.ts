@@ -90,8 +90,15 @@ export function waverleySandstone(id:string):Rgb{
 export function roofVariety(id:string):RoofVariety{
  const h=mixedHash(id),f=(k:number,n:number)=>((h>>>k)%n)/(n-1);
  return {pitchDeg:34+18*f(3,10),maxRise:OLD_TOWN_ROOF.rise[0]+(OLD_TOWN_ROOF.rise[1]-OLD_TOWN_ROOF.rise[0])*f(7,7),chimneySpacing:OLD_TOWN_ROOF.spacing[0]+(OLD_TOWN_ROOF.spacing[1]-OLD_TOWN_ROOF.spacing[0])*f(11,5),
-  stack:{along:.9,across:2.6+1.2*f(15,4),above:OLD_TOWN_ROOF.above[0]+(OLD_TOWN_ROOF.above[1]-OLD_TOWN_ROOF.above[0])*f(19,5)},maxArea:OLD_TOWN_ROOF.maxArea,maxHeight:OLD_TOWN_ROOF.maxHeight};
+  stack:{along:.9,across:2.6+1.2*f(15,4),above:OLD_TOWN_ROOF.above[0]+(OLD_TOWN_ROOF.above[1]-OLD_TOWN_ROOF.above[0])*f(19,5)},maxArea:OLD_TOWN_ROOF.maxArea,maxHeight:OLD_TOWN_ROOF.maxHeight,
+  platformDormers:{toward:OLD_TOWN_DORMERS.toward,cos:OLD_TOWN_DORMERS.cos,spacing:OLD_TOWN_DORMERS.spacing[0]+(OLD_TOWN_DORMERS.spacing[1]-OLD_TOWN_DORMERS.spacing[0])*f(25,5)}};
 }
+/** W14 C5 (both city scorers, 7f37b527: no dormers on the Old Town ridge; R-wv3-c3): an Old Town platform roof carries dormers
+ *  (waverley-city-roofs.ts PLATFORM_DORMER) on the slopes that look north, toward Princes Street and Calton Hill, where every frozen view of
+ *  the ridge stands (within `cos` of `toward`, the plan unit vector north; +z is south), one every `spacing` m (by a hash of the block).
+ *  The slopes looking south carry none (only the overview, 400 m up, sees them, where a dormer is under a pixel). ASSUMED. */
+export const OLD_TOWN_DORMERS={toward:[0,-1] as Pt,cos:.35,spacing:[5.5,8]} as const;
+
 /** W3 C5 (the Old Town read as one flat-faced wall from Calton Hill, R-wv3-c3): taller roofs, so more of them close to a sharp ridge
  *  under a gable (and take dormers), a stack at about every tenement's party wall, standing higher. ASSUMED: platform rise 3-10 m
  *  (wave 2: 3.5-6.5), stacks every 6.5-10 m (9-13), 2.2-3.4 m over the ridge (1.6-2.4). Round 2 (the scorer: still a level roofline at
@@ -283,7 +290,7 @@ export const modernBlock=(b:{id:string;tags:Record<string,string|undefined>}):bo
 /** Whether a block takes a CITY_BANDS tone: windowed fabric only (not plain: elevated, small or a PLAIN_KINDS kind), not an OSM
  *  building:part, not in the Castle's box. */
 export function cityToned(b:{id:string;outer:readonly Pt[];minHeight:number;tags:Record<string,string|undefined>}):boolean{
- return !b.tags['building:part']&&!(b.minHeight>0||areaOfRing(b.outer)<PLAIN_AREA||PLAIN_KINDS.has(b.tags.building??b.tags['building:part']??''))&&!inCastle(centre([...b.outer]));
+ return !b.tags['building:part']&&!plainBlock(b,waverleyHeight(b as Parameters<typeof cityHeight>[0]))&&!inCastle(centre([...b.outer]));
 }
 /** A block's CITY_BANDS tone: [1, 1, 1] where the tones do not apply (`toned` false). */
 export function cityBandTone(id:string,toned=true):readonly [number,number,number]{if(!toned)return [1,1,1];const r=((mixedHash(id)>>>7)%1000)/1000;let acc=0;for(const t of CITY_BANDS.tones){acc+=t.share;if(r<acc)return t.rgb;}return CITY_BANDS.tones.at(-1)!.rgb;}
@@ -385,10 +392,38 @@ export function lotRing(ring:readonly Pt[],id:string):Pt[]{
 export const GARDEN_PAVILION={height:8} as const,RUIN={height:6,tone:[.62,.54,.44]} as const;
 export const gardenPavilion=(b:{outer:readonly Pt[]},height:number):boolean=>height<=GARDEN_PAVILION.height&&inWestGardens(...centre([...b.outer]));
 export const roofless=(b:{tags:Record<string,string|undefined>}):boolean=>b.tags.building==='ruins';
-/** Waverley's height rule: cityHeight, but an unmeasured ruin (roofless, basis ASSUMED) at RUIN.height. */
+/** W14 C5 (both city scorers, 7f37b527: windowless flat-topped boxes in the panorama's foreground, x 40-128, y 480-540, and a plain
+ *  slab with a chimney at x 420-450, y 435-495): they stood in the Old Calton Burial Ground under the 12 m ASSUMED fallback with a
+ *  gabled slate roof and stacks. `hume` is OSM way/235396951, "Mausoleum of David Hume" (historic=tomb, tomb=mausoleum; SOURCED: OSM,
+ *  Robert Adam's round drum of 1777); the two others (way/322216473, way/322216474, unnamed building=yes in the burial ground) are taken
+ *  for its vaults. A tomb stands `height` m (Hume's) or `vault` m (ASSUMED) under a flat stone top, no slates and no stacks, and carries an
+ *  entablature: a frieze band `frieze` m deep standing `friezeOut` m proud in `friezeTone` of the stone, under a cornice `cornice` m deep
+ *  standing `corniceOut` m proud. ASSUMED sizes. */
+export const CALTON_TOMBS={hume:'way/235396951',ids:['way/235396951','way/322216473','way/322216474'],height:8,vault:5,frieze:.9,friezeOut:.08,friezeTone:.72,cornice:.45,corniceOut:.32} as const;
+export const caltonTomb=(b:{id:string}):boolean=>(CALTON_TOMBS.ids as readonly string[]).includes(b.id);
+/** Waverley's height rule: cityHeight, but an unmeasured ruin (roofless, basis ASSUMED) at RUIN.height, and a Calton tomb (CALTON_TOMBS) at its own. */
 export function waverleyHeight(b:Parameters<typeof cityHeight>[0]):ReturnType<typeof cityHeight>{
+ if(caltonTomb(b))return {height:b.id===CALTON_TOMBS.hume?CALTON_TOMBS.height:CALTON_TOMBS.vault,basis:'ASSUMED'};
  const h=cityHeight(b);return roofless(b as {tags:Record<string,string|undefined>})&&h.basis==='ASSUMED'?{height:RUIN.height,basis:'ASSUMED'}:h;
 }
+/** W14 C5 (scorer s2, 7f37b527: a blank prism behind the obelisk, panorama x 272-300, y 405-470): way/293750129, 30 m2 of building=yes
+ *  standing 43 m (LiDAR) beside way/294344731 (42 m, LiDAR) on Market Street, wore plain ashlar as every block under PLAIN_AREA does. A
+ *  small block with a measured (LiDAR or OSM) height of `minHeight` m or more, of a plain kind of building (`kinds`), grounded, not a part
+ *  and with no mapped roof shape, is a narrow tenement or stair tower in a row, not a kiosk: it takes the windowed fabric. ASSUMED. */
+export const SLIVER={minHeight:9,kinds:['yes','apartments','residential','university']} as const;
+export function sliverBlock(b:{outer:readonly Pt[];minHeight:number;tags:Record<string,string|undefined>},h:{height:number;basis:string}):boolean{
+ return areaOfRing(b.outer)<PLAIN_AREA&&h.basis!=='ASSUMED'&&h.height>=SLIVER.minHeight&&b.minHeight===0&&!b.tags['building:part']&&!b.tags['roof:shape']&&(SLIVER.kinds as readonly string[]).includes(b.tags.building??'');
+}
+/** Whether a block wears plain ashlar (no windows): elevated, small (unless a sliver, SLIVER) or a PLAIN_KINDS kind. */
+export function plainBlock(b:{outer:readonly Pt[];minHeight:number;tags:Record<string,string|undefined>},h:{height:number;basis:string}):boolean{
+ return b.minHeight>0||(areaOfRing(b.outer)<PLAIN_AREA&&!sliverBlock(b,h))||PLAIN_KINDS.has(b.tags.building??b.tags['building:part']??'');
+}
+/** W14 C5 (both city scorers, 7f37b527: grey flat roofs, panorama x 380-650, y 380-420; R-wv3-c3: a flat-roofed block's walls stand up
+ *  past the roof as a parapet): a flat roof on Waverley's fabric (not the Castle's, a tomb's or a ruin's) is hidden behind a stone parapet
+ *  `height` m tall round its outline, its outer face continuing the walls and its inner face looking onto the roof, on the Old Town's
+ *  blocks (OLD_TOWN_Z: the named roofs are there; the whole city's flat roofs would cost about 13,500 triangles) of `minArea` m2 or more.
+ *  An edge shut in by a taller neighbour (PARTY_WALL) has none. ASSUMED height. */
+export const PARAPET={height:1.1,minArea:100} as const;
 /** W13 budget: the ground a drawn block shuts in. A grounded (no min_height), roofed (not a ruin) block's walls stand from BLOCK_SEAL.sink
  *  under its lowest ground (buildWaverleyCity's 0.15 m sink) to its eave and its roof closes it, so the drape inside it, below `share`
  *  of its height over that foot, is never seen. A block whose ground along its outline (every `step` m) falls more than `dip` m below that
@@ -412,11 +447,43 @@ export function blockCovers(city:Pick<WaverleyData,'buildings'>,ground:Pick<Terr
  *  windowed block scales its walls' map by its own bay `bay` m (the map's 3.0 m bay over it) and storey `storey` m, by a hash of its id,
  *  the Old Town's from `old`, the New Town's from `new`, its grid shifted a share of a bay along the wall so neighbours' windows do not
  *  line up. The night's lit windows follow the same map, so they keep to the day's. ASSUMED ranges. */
-export const FACADE_RHYTHM={map:[3,3.6],old:{bay:[2.3,3.1],storey:[2.9,3.4]},new:{bay:[2.8,3.9],storey:[3.4,4.3]}} as const;
+/** W14 C5 (both city scorers, 7f37b527: the window grids still uniform, panorama x 380-650, y 380-470 and x 1030-1280, y 390-480): the
+ *  ranges widened (Old Town bay 2.3-3.1 to 2.0-3.4 m, storey 2.9-3.4 to 2.8-3.5 m; New Town bay 2.8-3.9 to 2.6-4.4 m, storey 3.4-4.3 to
+ *  3.5-4.5 m), so neighbouring frontages differ by up to a half in bay and a quarter in storey and read apart at the panorama's distance. ASSUMED. */
+export const FACADE_RHYTHM={map:[3,3.6],old:{bay:[2,3.4],storey:[2.8,3.5]},new:{bay:[2.6,4.4],storey:[3.5,4.5]}} as const;
 export function facadeRhythm(id:string,oldTown:boolean):{u:number;v:number;shift:number}{
  const h=mixedHash(`${id}#rhythm`),f=(sh:number)=>((h>>>sh)%1000)/1000,R=oldTown?FACADE_RHYTHM.old:FACADE_RHYTHM.new;
  const bay=R.bay[0]+(R.bay[1]-R.bay[0])*f(0),storey=R.storey[0]+(R.storey[1]-R.storey[0])*f(10);
  return {u:FACADE_RHYTHM.map[0]/bay,v:FACADE_RHYTHM.map[1]/storey,shift:f(20)*FACADE_RHYTHM.map[0]};
+}
+/** The ring's edges with each one's outward plan normal (either winding). */
+function outwardEdges(ring:readonly Pt[]):{a:Pt;p:Pt;o:Pt}[]{
+ const r=[...ring];let signed=0;for(let i=0;i<r.length;i++){const p=r[i],q=r[(i+1)%r.length];signed+=p[0]*q[1]-q[0]*p[1];}
+ const k=signed>0?1:-1;return r.map((a,i)=>{const p=r[(i+1)%r.length],l=Math.hypot(p[0]-a[0],p[1]-a[1])||1;return {a,p,o:[k*(p[1]-a[1])/l,-k*(p[0]-a[0])/l] as Pt};}).filter(e=>Math.hypot(e.p[0]-e.a[0],e.p[1]-e.a[1])>.05);
+}
+/** PARAPET: round a flat roof at `eave`, the outer face (the walls continued) and the inner face, each a quad an edge. */
+function parapet(batch:Batch,ring:readonly Pt[],eave:number,color:Rgb,party:PartyWalls|undefined,id:string):void{
+ const top=eave+PARAPET.height;
+ for(const {a,p,o} of outwardEdges(ring)){
+  // an edge on a neighbour's outline whose eave stands over the parapet's top is shut in (PARTY_WALL)
+  if(party&&party.shelter(id,[a,p,[(a[0]+p[0])/2,(a[1]+p[1])/2]],[(a[0]+p[0])/2+o[0]*.3,(a[1]+p[1])/2+o[1]*.3])>=top)continue;const q:[number,number,number][]=[[a[0],eave,a[1]],[p[0],eave,p[1]],[p[0],top,p[1]],[a[0],top,a[1]]],len=Math.hypot(p[0]-a[0],p[1]-a[1]);
+  const uv:[number,number][]=[[0,0],[len,0],[len,PARAPET.height],[0,PARAPET.height]];
+  batch.poly(q,uv,{facing:[o[0],0,o[1]],color});batch.poly(q,uv,{facing:[-o[0],0,-o[1]],color:[color[0]*.8,color[1]*.8,color[2]*.8]});}
+}
+/** CALTON_TOMBS: a frieze band and a cornice round the top of a tomb, each its outer faces and the cornice its top and soffit. */
+function tombEntablature(batch:Batch,ring:readonly Pt[],eave:number,color:Rgb):void{
+ const T=CALTON_TOMBS,frieze:Rgb=[color[0]*T.friezeTone,color[1]*T.friezeTone,color[2]*T.friezeTone];
+ const band=(out:number,y0:number,y1:number,c:Rgb,caps:boolean)=>{const e=outwardEdges(ring);
+  // each corner pushed out along both its edges' normals (a mitre)
+  const corner=(i:number):Pt=>{const n0=e[(i+e.length-1)%e.length].o,n1=e[i].o,m:Pt=[n0[0]+n1[0],n0[1]+n1[1]],d=(m[0]*n1[0]+m[1]*n1[1])||1;return [e[i].a[0]+m[0]*out/d,e[i].a[1]+m[1]*out/d];};
+  const pts=e.map((_,i)=>corner(i));
+  for(let i=0;i<pts.length;i++){const a=pts[i],p=pts[(i+1)%pts.length],len=Math.hypot(p[0]-a[0],p[1]-a[1]);
+   batch.poly([[a[0],y0,a[1]],[p[0],y0,p[1]],[p[0],y1,p[1]],[a[0],y1,a[1]]],[[0,0],[len,0],[len,y1-y0],[0,y1-y0]],{facing:[e[i].o[0],0,e[i].o[1]],color:c});}
+  // the cornice's top is the tomb's (its soffit is never seen from below: every frozen view looks down on the burial ground)
+  if(caps){const k0=batch.colors.length;fillSurface(batch,pts,[],()=>y1);for(let i=k0;i<batch.colors.length;i+=3)batch.colors.splice(i,3,...c);}
+ };
+ band(T.friezeOut,eave-T.cornice-T.frieze,eave-T.cornice,frieze,false);
+ band(T.corniceOut,eave-T.cornice,eave,color,true);
 }
 export interface WaverleyCityPart {group:THREE.Group;stats:{triangles:number;drawCalls:number};omitBuildingIds:string[];dispose():void}
 export interface WaverleyCityFabric extends WaverleyCityPart {/** The ids of the mapped blocks drawn, in data order. */ buildingIds:string[];/** How many drawn blocks stand at an OSM, a LiDAR (waverley-city-heights.ts) or an ASSUMED height. */ heightBasis:{OSM:number;LiDAR:number;ASSUMED:number}}
@@ -448,14 +515,14 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
   if(omitted.has(b.id))continue;
   buildingIds.push(b.id);
   const h=(style?.height??waverleyHeight)(b);heightBasis[h.basis]++;
-  const pavilion=!style&&gardenPavilion(b,h.height),ruin=!style&&roofless(b);
+  const pavilion=!style&&gardenPavilion(b,h.height),tomb=!style&&caltonTomb(b),ruin=!style&&(roofless(b)||tomb);
   const oldTown=!style&&centre([...b.outer])[1]>OLD_TOWN_Z&&!pavilion,variety=oldTown?roofVariety(b.id):undefined;
   const base=ground.rangeUnder(b.outer,4).min,plan=roofPlan({...b,height:h.height,tags:ruin?{...b.tags,'roof:shape':'flat'}:b.tags},base,variety);
   const {color:blockColor,roofColor}=cityBlockColours(b.id),stone=style?undefined:waverleySandstone(b.id);
-  const castle=!style&&inCastle(centre([...b.outer])),tone=castle?CASTLE_TONE.walls:ruin?RUIN.tone:[1,1,1];
+  const castle=!style&&inCastle(centre([...b.outer])),tone=castle?CASTLE_TONE.walls:ruin&&!tomb?RUIN.tone:[1,1,1];
   const lift=oldTown?OLD_TOWN_ROOF.tone[0]+(OLD_TOWN_ROOF.tone[1]-OLD_TOWN_ROOF.tone[0])*((mixedHash(b.id)>>>4)%11)/10:1;
   let area=0;{const r=b.outer;for(let i=0;i<r.length;i++){const p=r[i],q=r[(i+1)%r.length];area+=p[0]*q[1]-q[0]*p[1];}area=Math.abs(area)/2;}
-  const plain=b.minHeight>0||area<PLAIN_AREA||PLAIN_KINDS.has(b.tags.building??b.tags['building:part']??'');
+  const plain=style?b.minHeight>0||area<PLAIN_AREA||PLAIN_KINDS.has(b.tags.building??b.tags['building:part']??''):plainBlock(b,h);
   // W5 C5: the block's own tone (CITY_BANDS), whole (cityToned)
   const band0=cityBandTone(b.id,!style&&cityToned(b)),bs=band0.map(v=>1+(v-1)*CITY_BANDS.slate);
   // W11: the wall's stone and band lifted to STONE_FLOOR, or a modern block's pale stone (MODERN_STONE)
@@ -481,9 +548,11 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
    for(let i=wallFrom;i<buildings.positions.length;i+=3)wallWindowData.push(seed,windowProfile);
   }
   const roofFrom=buildingTops.colors.length;
-  if(ruin){const k0=plainWalls.colors.length;fillSurface(plainWalls,b.outer,b.holes,()=>plan.eave);for(let i=k0;i<plainWalls.colors.length;i+=3)plainWalls.colors.splice(i,3,...color);} // W12: a ruin's top is its stone, not slates
+  if(ruin&&!tomb){const k0=plainWalls.colors.length;fillSurface(plainWalls,b.outer,b.holes,()=>plan.eave);for(let i=k0;i<plainWalls.colors.length;i+=3)plainWalls.colors.splice(i,3,...color);} // W12: a ruin's top is its stone, not slates
+  if(tomb)tombEntablature(plainWalls,b.outer,plan.eave,color); // W14 C5 (CALTON_TOMBS)
   else if(planes)roofSurface(buildingTops,b.outer,b.holes,plan);
   else{fillSurface(buildingTops,b.outer,b.holes,()=>plan.eave);if(plan.shape!=='flat')roofPeak(buildingTops,b.outer,plan);}
+  if(oldTown&&!castle&&!ruin&&plan.shape==='flat'&&!b.minHeight&&area>=PARAPET.minArea)parapet(plainWalls,b.outer,plan.eave,color,party,b.id); // W14 C5 (PARAPET)
   if(turret){const e=plan.eave+CALTON_ROAD_BLOCK.over;roofPeak(buildingTops,turret,{...plan,shape:'pyramid',eave:e,top:e+CALTON_ROAD_BLOCK.cap});}
   // slates vary a little block to block (ASSUMED, R-wv3-c: weathered grey slate, some darker, some bluer)
   const flatTone=!style&&!castle&&plan.shape==='flat'?FLAT_ROOF.tone:1; // W12 C5: flat roofs paler than slate (FLAT_ROOF)
