@@ -607,7 +607,9 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
   const A=i<=STEPS_WALL.darkBays?pitch:arch;
   // the gable where the ridged bays meet the flat roof: glass in ROOF_LAYERS layers 2 cm apart, sky-lit (normals up)
   if(i===STEPS_WALL.darkBays+1){const back=unit([f.at(s0+1,.5)[0]-f.at(s0,.5)[0],0,f.at(s0+1,.5)[1]-f.at(s0,.5)[1]]),G=(t:number,y:number,k:number):V3=>{const p=row(s0,t,y);return [p[0]-back[0]*.02*k,p[1],p[2]-back[2]*.02*k];};
-   for(let l=0;l<ROOF_LAYERS;l++)for(const [ta,tb] of [[.02,.5],[.5,.98]])glass.poly([G(ta,y0+arch(ta),l),G(tb,y0+arch(tb),l),G(tb,y0+pitch(tb),l),G(ta,y0+pitch(ta),l)],undefined,{normals:[[0,1,0],[0,1,0],[0,1,0],[0,1,0]]});}
+   for(let l=0;l<ROOF_LAYERS;l++)for(const [ta,tb] of [[.02,.5],[.5,.98]])glass.poly([G(ta,y0+arch(ta),l),G(tb,y0+arch(tb),l),G(tb,y0+pitch(tb),l),G(ta,y0+pitch(ta),l)],undefined,{facing:[-back[0],0,-back[2]],normals:[[0,1,0],[0,1,0],[0,1,0],[0,1,0]]});}
+  // (pass 3, the w15 steps p2 scorer: from the head eye, x 430-570, y 0-52, the gable showed the hotel untinted, a dark hole in the pale
+  // roof: its layers were wound away from the eye, so the two-sided material flipped their normals down; now they face it, lit as the sky lights them)
   // wave 7 pass 2 (the scorer from wv-balmoral-east-end: "a white truss arch" over the head, which hid the fan): the two bays behind
   // the fan are framed in dark grey steel, so the fan's glass reads in front of them (ASSUMED tone)
   for(let j=0;j<8;j++){const ta=.02+.96*j/8,tb=.02+.96*(j+1)/8;
@@ -616,7 +618,10 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
    // (p2: the layers face the eye below but are shaded as lit through the glass, normals up, as the pane bars; as back faces, lit
    // from below, they read smoked grey where R-wv1-d2's glass reads pale. Pass 2, the w15 steps p1 scorer: the station facade still
    // ghosted through at x 340-800, y 0-120: the top layer too, was facing the sky)
-   for(let l=0;l<ROOF_LAYERS;l++)for(const dy of [-.02*l])glass.poly([row(s0,ta,y0+A(ta)+dy),row(s1,ta,y1+A(ta)+dy),row(s1,tb,y1+A(tb)+dy),row(s0,tb,y0+A(tb)+dy)],undefined,{facing:[0,-1,0],normals:[[0,1,0],[0,1,0],[0,1,0],[0,1,0]]});}
+   // (pass 3, the same scorer: from wv-balmoral-east-end, x 955-970, y 638-652, the fan's first bay's left rafter read dark under the
+   // layered glass, where BASE had it white: that bay, out of the head eye's frame, keeps BASE's one sky-facing pane)
+   if(i===1)glass.poly([row(s0,ta,y0+A(ta)),row(s1,ta,y1+A(ta)),row(s1,tb,y1+A(tb)),row(s0,tb,y0+A(tb))],undefined,{facing:[0,1,0]});
+   else for(let l=0;l<ROOF_LAYERS;l++)for(const dy of [-.02*l])glass.poly([row(s0,ta,y0+A(ta)+dy),row(s1,ta,y1+A(ta)+dy),row(s1,tb,y1+A(tb)+dy),row(s0,tb,y0+A(tb)+dy)],undefined,{facing:[0,-1,0],normals:[[0,1,0],[0,1,0],[0,1,0],[0,1,0]]});}
   for(const t of [.02,.5,.98]){const a=row(s0,t,y0+A(t)),b=row(s1,t,y1+A(t));
    obox(paint,[(a[0]+b[0])/2,(a[1]+b[1])/2-.06,(a[2]+b[2])/2],unit([b[0]-a[0],b[1]-a[1],b[2]-a[2]]),up,unit([-(b[2]-a[2]),0,b[0]-a[0]]),[Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2])/2,.07,.07],steelOf(i));}
   // wave 4 (R-wv1-d2): the pane grid, flat bars 6 cm wide just under the glass: one along each strip edge between the three mullions,

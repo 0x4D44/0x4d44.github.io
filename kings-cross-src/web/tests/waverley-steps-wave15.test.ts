@@ -98,3 +98,15 @@ test('wave 15 pass 2: the dark bays\' ridged rafters kept for the east end, the 
  for(let i=0;i<WP.count;i++)if(Math.hypot(WP.getX(i)-nt.x,WP.getZ(i)-nt.z)<.4&&WP.getY(i)<nt.y0){foot++;const [r]=rgb(STEPS_COLOURS.tree);assert.ok(Math.abs(WC.getX(i)-r*FOOT_SHADE.dark)<1e-3,'the foot shaded');}
  assert.ok(foot>=8,`${foot} foot vertices`);
 });
+
+test('wave 15 pass 3: the gable\'s glass faces the head eye (wound toward the head), so it is lit, not flipped dark; the fan\'s first bay keeps one sky-facing pane',()=>{
+ const st=steps(),f=st.frame,cp=st.canopy as {s:number;y:number}[],P=mesh('waverley-steps-canopy').geometry.getAttribute('position'),g=cp[STEPS_WALL.darkBays+1];
+ const a=f.at(g.s,.5),b=f.at(g.s-1,.5),toHead=new THREE.Vector3(b[0]-a[0],0,b[1]-a[1]).normalize();let n=0;
+ const v=(i:number)=>new THREE.Vector3(P.getX(i),P.getY(i),P.getZ(i));
+ for(let i=0;i+2<P.count;i+=3){const p=[v(i),v(i+1),v(i+2)];if(!p.every(q=>Math.abs(q.clone().sub(new THREE.Vector3(a[0],q.y,a[1])).dot(toHead))<.1&&q.y>g.y+WAVERLEY_STEPS.barrel-.01))continue;
+  const nn=p[1].clone().sub(p[0]).cross(p[2].clone().sub(p[0]));if(nn.length()<1e-6||Math.abs(nn.y)>.5*nn.length())continue;n++;assert.ok(nn.dot(toHead)>0,'wound toward the head');}
+ assert.ok(n>=2*ROOF_LAYERS,`${n} gable triangles`);
+ // the first bay (s cp[1] to cp[2]) mid-bay: one pane layer
+ const m=f.at((cp[1].s+cp[2].s)/2,.5-.96/16),ys=new Set<number>();for(let i=0;i<P.count;i++)if(Math.hypot(P.getX(i)-m[0],P.getZ(i)-m[1])<2.1&&P.getY(i)>cp[1].y)ys.add(+P.getY(i).toFixed(2));
+ assert.ok(![...ys].some(y=>[...ys].some(z=>Math.abs(y-z-.02)<.003)),'no layer 2 cm under a pane there');
+});
