@@ -416,11 +416,14 @@ export function placeTrees(ground:Pick<Terrain,'heightAt'>,footprints:Footprints
  *  also in wv-waverley-bridge-mound x 792-808, y 350-370; MEASURED, Node projection: a 9.3 m crown in the pale gorse-olive tone, after
  *  W15's broken crag put a big clump where only small ones stood): a crown taller than `tall` m is a tree's, not gorse's, so its tone's
  *  luminance (linear) is held to `tallLum`, the palette's middle green after the lift, keeping its hue. ASSUMED. */
-export const CRAG_CROWN={size:1.2,lift:1.8,floor:.09,tall:7,tallLum:.13} as const;
+/** Pass 3 (landing scorer, p2: the crag top's spring-green share, d2 x 260-420, y 290-370, fell from 0.10 to 0.042, R-wv3-d2's about
+ *  0.08): only a pale olive tone, green under `olive` times its red (the 9.3 m crown's 1.1), is held; the saturated spring greens
+ *  (1.4 and over) keep their lift. ASSUMED. */
+export const CRAG_CROWN={size:1.2,lift:1.8,floor:.09,tall:7,tallLum:.13,olive:1.3} as const;
 /** The factor a crag clump's tone takes for its crown (CRAG_CROWN): the lift, the floor, and a tall crown's luminance cap. */
 export function cragCrownLift(c:{r:number;tone:readonly [number,number,number]}):number{
  const t=c.tone,k=Math.max(CRAG_CROWN.lift,CRAG_CROWN.floor/t[1]),h=c.r*CRAG_CROWN.size/crownDepth('scrub'),lum=(.2126*t[0]+.7152*t[1]+.0722*t[2])*k;
- return h>CRAG_CROWN.tall&&lum>CRAG_CROWN.tallLum?k*CRAG_CROWN.tallLum/lum:k;
+ return h>CRAG_CROWN.tall&&lum>CRAG_CROWN.tallLum&&t[1]<CRAG_CROWN.olive*t[0]?k*CRAG_CROWN.tallLum/lum:k;
 }
 export function cragCrowns(clumps:readonly {x:number;y:number;z:number;r:number;height:number;tone:readonly [number,number,number]}[]):Tree[]{
  // height h with crownDepth('scrub') 0.4: half-depth 0.4 h = R, middle at y + 0.6 h = the foot + R

@@ -273,8 +273,11 @@ export const MODERN_STONE={rgb:[1.62,1.54,1.34] as const, // pass 2: 1.3 still r
 /** W15 pass 2 (landing scorer, p1: the turret's windows "a regular grid" its full height by day, where R-wv3-d2's turret is plainer, and
  *  at night about 7 of its ~12 windows lit beside the block's ~10%, wv-calton-hill-d2 night x 143-182, y 384-467): the shaft is blind
  *  plain ashlar (the block's stacks' stone, the ashlar batch) up to `windowed` m under the turret's top, and windowed only in that
- *  top storey. ASSUMED. */
-export const CALTON_ROAD_BLOCK={id:'way/119743867',stone:[1.7,1.48,1.1] as const,at:[239.3,-122.0] as Pt,r:2.4,sides:16,over:3.2,cap:4.2,windowed:3.6} as const;
+ *  top storey. ASSUMED.
+ *  Pass 3 (landing scorer, p2: the blind shaft lighter and pinker than its block, d2 x 150-180, y 420-460, (128,116,92) against the
+ *  wall's (110,101,79); north-bridge x 655-685, y 500-560, (124,112,89) against (108,100,79); R-wv3-d2 one stone): the ashlar material
+ *  is paler than the windowed sandstone, so the shaft's colour takes `blind`, the measured ratio (sRGB .86-.87, linear .72-.74). MEASURED. */
+export const CALTON_ROAD_BLOCK={id:'way/119743867',stone:[1.7,1.48,1.1] as const,at:[239.3,-122.0] as Pt,r:2.4,sides:16,over:3.2,cap:4.2,windowed:3.6,blind:[.72,.735,.72] as const} as const;
 export const modernBlock=(b:{id:string;tags:Record<string,string|undefined>}):boolean=>(b.tags.building==='office'&&b.id!==EAST_STATION_OFFICE&&b.id!==WEST_STATION_OFFICE)||(MODERN_STONE.ids as readonly string[]).includes(b.id);
 /** Whether a block takes a CITY_BANDS tone: windowed fabric only (not plain: elevated, small or a PLAIN_KINDS kind), not an OSM
  *  building:part, not in the Castle's box. */
@@ -466,7 +469,7 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
   if(party)party.cull(wallBatch,partyFrom,b.id);
   // W13 C4: the Calton Road block's corner turret (CALTON_ROAD_BLOCK), windowed with the walls
   const turret=!style&&b.id===CALTON_ROAD_BLOCK.id?(()=>{const T=CALTON_ROAD_BLOCK;return Array.from({length:T.sides},(_,k)=>[T.at[0]+T.r*Math.cos(k*2*Math.PI/T.sides),T.at[1]+T.r*Math.sin(k*2*Math.PI/T.sides)] as Pt);})():undefined;
-  if(turret){const top=plan.eave+CALTON_ROAD_BLOCK.over,cut=top-CALTON_ROAD_BLOCK.windowed;walls(plainWalls,turret,[],()=>base-.15,()=>cut,color);walls(wallBatch,turret,[],()=>cut,()=>top,color);}
+  if(turret){const top=plan.eave+CALTON_ROAD_BLOCK.over,cut=top-CALTON_ROAD_BLOCK.windowed;{const B=CALTON_ROAD_BLOCK.blind;walls(plainWalls,turret,[],()=>base-.15,()=>cut,[color[0]*B[0],color[1]*B[1],color[2]*B[2]]);}walls(wallBatch,turret,[],()=>cut,()=>top,color);}
   // W8 C5: the block's own window rhythm (FACADE_RHYTHM), its bay width and storey height, the grid shifted along the wall
   // W12 C5: each wall face its own rhythm (FACADE_LOTS), four vertices (eight UV numbers) a face; a modern block keeps one
   if(!style&&!plain)for(let i0=wallFrom/3*2,i=i0;i<buildings.uvs.length;i+=2){const face=Math.floor((i-i0)/8),r=facadeRhythm(modern||!face?b.id:`${b.id}#${face}`,oldTown);buildings.uvs[i]=buildings.uvs[i]*r.u+r.shift;buildings.uvs[i+1]*=r.v;}

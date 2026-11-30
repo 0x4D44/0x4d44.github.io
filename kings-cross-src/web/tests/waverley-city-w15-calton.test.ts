@@ -65,10 +65,12 @@ test('W15 C6: Arthur\'s Seat\'s face seen from the d2 eye is mostly gorse',()=>{
  assert.ok(gold>=.8*n,`${gold} of ${n} samples gorse`);
 });
 
-test('W15 pass 2: no tall Calton crag crown brighter than the palette\'s middle green (the scorer\'s pale crown, d2 x 312-330, y 318-345)',()=>{
+// pass 3 re-pin (deliberate, same cap): only the pale olive tall crowns are held; the spring greens keep their light (the scorer's lime share)
+test('W15 pass 2: no tall pale-olive Calton crag crown brighter than the palette\'s middle green (the scorer\'s pale crown, d2 x 312-330, y 318-345); the spring greens kept',()=>{
  const clumps:CragClump[]=[];caltonCrag(new Batch({colored:true}),scene.terrain,clumps);const crowns=cragCrowns(clumps),tall=crowns.filter(t=>t.height>CRAG_CROWN.tall);
  assert.ok(tall.length>=5,`${tall.length} tall crowns`);
- for(const t of tall){const [r,g,b]=t.tone!,lum=.2126*r+.7152*g+.0722*b;assert.ok(lum<=CRAG_CROWN.tallLum+1e-9,`a ${t.height.toFixed(1)} m crown at luminance ${lum.toFixed(3)}`);}
+ let spring=0;for(const t of tall){const [r,g,b]=t.tone!,lum=.2126*r+.7152*g+.0722*b;if(g>=CRAG_CROWN.olive*r){if(lum>CRAG_CROWN.tallLum)spring++;continue;}assert.ok(lum<=CRAG_CROWN.tallLum+1e-9,`a ${t.height.toFixed(1)} m pale crown at luminance ${lum.toFixed(3)}`);}
+ assert.ok(spring>=1,`${spring} tall spring-green crowns keep their light`);
 });
 
 test('W15 pass 2: the Calton Road turret is blind ashlar below its top storey; only that storey is windowed',()=>{
@@ -76,4 +78,6 @@ test('W15 pass 2: the Calton Road turret is blind ashlar below its top storey; o
  const lit=on('waverley-building-walls'),blind=on('waverley-building-ashlar');assert.ok(lit.length>=T.sides*4&&blind.length>=T.sides*4);
  const top=Math.max(...lit);assert.ok(Math.min(...lit)>=top-T.windowed-1e-6,'the windowed stage only the top storey');
  assert.ok(Math.abs(Math.max(...blind)-(top-T.windowed))<1e-6,'the blind shaft up to it');
+ // pass 3: the shaft toned down to the block's windowed stone (the ashlar material is paler)
+ assert.ok(T.blind.every(v=>v>.6&&v<.8));
 });
