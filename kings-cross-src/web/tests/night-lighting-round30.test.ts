@@ -134,7 +134,8 @@ test('KX and Balmoral keep their day shader bytes and Perth keeps its weather re
       const s = shader(m);
       return digest(s.vertexShader+s.fragmentShader+JSON.stringify(m.defines??{}));
     }),[
-      '66b2eadefe7abaa37e7dc9cd62ae938c7d8a331abc23a000820efada78413e93',
+      // re-pinned (Waverley wave 15 pass 2, the p1 LAND score: the Balmoral tower's day program takes the street fronts' tint, balmoralStreetTint)
+      '56cb814c4ace42c1e6650dd43d14ca74c0681b4c30bad60eb48b970c6f681289',
       // re-pinned (Waverley wave 15, F6/F3/F4: the Balmoral facade's day program adds the street fronts' tint (balmoralStreetTint) and the frontage paint's day program adds the coursed stone and the hotel stone's tint (paint-stone), so these day fingerprints change; the night code is unchanged in kind)
       '80875420bd46359e8963d1e6dab27d001424add1b012586d334a38ff4305246d', // re-pinned wave 13 (F1, the canted Balmoral street bays widen the hotel facade's box the frontage paint's program carries as literals, x max 95.900 -> 96.032 and z min -143.500 -> -143.850; no shader logic changes; was 748de095); earlier: re-pinned wave 5 (F4, scorer w5-bridges p1): the frontage paint's day program adds the warm-key-only bridgeSun term (waverley-frontage.ts)
       '44bdef302b3378e39d95d5ac5f4a1d4a20b82795f2d0337c7c05e770255a3ea9',
