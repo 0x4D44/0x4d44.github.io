@@ -24,7 +24,9 @@ test('W8 S4: hipped, valanced canopies over the islands west of Waverley Bridge 
  assert.ok(list.length>=4,`${list.length} canopies (R-wv2-b: four or more)`);
  for(const c of list){
   const L=Math.hypot(c.b[0]-c.a[0],c.b[1]-c.a[1]),u=[(c.b[0]-c.a[0])/L,(c.b[1]-c.a[1])/L],n=[-u[1]!,u[0]!];
-  assert.ok(L>=C.minLength&&L<=C.length+.6,`${L.toFixed(1)} m long`);assert.ok(2*c.halfWidth>=C.minWidth,'wide enough to be a canopy');
+  // Re-pinned wave 15 (deliberately; station baseline 55ec11cb, S4 item 1: the canopies run on east under the deck toward its east face,
+  // their west ends held): at most `length` plus the run past the wave-11 `under`, same 0.6 m tolerance.
+  assert.ok(L>=C.minLength&&L<=C.length+((c.under??C.under)-C.under)+.6,`${L.toFixed(1)} m long`);assert.ok(2*c.halfWidth>=C.minWidth,'wide enough to be a canopy');
   assert.ok(Math.min(c.a[0],c.b[0])<-100,'west of Waverley Bridge');assert.ok(inRing(c.b,bridge),'its east end in under the bridge (R-wv2-b)');
   // Every eaves corner and the middle line stand over a platform, none over the bridge's deck.
   for(const s of [0,.25,.5,.75,1])for(const t of [-1,0,1]){const p=[c.a[0]+u[0]!*L*s+n[0]!*t*c.halfWidth,c.a[1]+u[1]!*L*s+n[1]!*t*c.halfWidth];

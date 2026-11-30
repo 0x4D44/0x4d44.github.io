@@ -33,7 +33,13 @@ export const WAVERLEY_FURNITURE={
   *  it stops 0.5 m short of each column's capital. ASSUMED, R-wv1-b2. Wave 5 (fit-out p1 score: "add cable trays ... none exist yet": the
   *  0.3 m pale underside alone vanished against the white girders): 0.45 m wide, galvanised mid grey, with 0.1 m side lips and hanger rods
   *  to the girder's bottom chord (R-wv1-b2: a broad grey ladder tray under the girders). ASSUMED. */
- trayWidth:.45,trayLip:.1,trayBottom:5.55,trayHanger:6,trayEnd:.5,trayRod:.04,
+  /** Wave 15 (station baseline 55ec11cb, S4 item 2 / defect 1, both scorers: in wv-roof-underside, x 540-625, y 0-235, "the perforated
+  *  tray runs straight through the gilt capital, with leaf pieces on both sides"): the tray stops `trayEnd` 0.5 -> 1.5 m short of each
+  *  capital (1.92 m from the column's axis), so seen from under the column the near run ends above the capital's image and the far run
+  *  starts behind it: the capital stands clear between two tray ends (MEASURED by projection through the frozen camera: the near end at
+  *  y 204 inside the capital's 179-226 before, above its abacus after). The pendants hang 3.1 m from the column, still under the tray.
+  *  ASSUMED, R-wv1-b3 (the trays stop at the columns). */
+ trayWidth:.45,trayLip:.1,trayBottom:5.55,trayHanger:6,trayEnd:1.5,trayRod:.04,
  /** Wave 6: the cable-tray map's tile along the tray, two rungs to a tile (a ladder tray's usual 0.3 m rung pitch). ASSUMED, R-wv1-b3. */
  trayTile:.6,
  /** Wave 7 (station baseline 8965d8d0, S4 item 2: "one straight light run. b3 shows darker galvanised trays that snake, with drops and
@@ -372,7 +378,7 @@ export function waverleyFurnitureBatches(fp:WaverleyFurniturePlan):WaverleyFurni
   // Wave 5: the side lips, their outer faces (a platform sees the near lip's), and hanger rods every trayHanger m up to the girder's underside.
   const u:Pt=[(b[0]-a[0])/len,(b[1]-a[1])/len];
   for(const sg of [1,-1])overhead.poly([[a[0]+n[0]*sg,y,a[1]+n[1]*sg],[b[0]+n[0]*sg,y,b[1]+n[1]*sg],[b[0]+n[0]*sg,y+F.trayLip,b[1]+n[1]*sg],[a[0]+n[0]*sg,y+F.trayLip,a[1]+n[1]*sg]],undefined,{facing:[n[0]*sg,0,n[1]*sg],color:C.trayLip});
-  const hangers=Math.max(1,Math.round(len/F.trayHanger));
+  const hangers=Math.max(2,Math.round(len/F.trayHanger));// wave 15: at least two, so the shorter tray (trayEnd) still hangs near each end
   for(let j=0;j<hangers;j++){const s=(j+.5)/hangers*len,c:Pt=[a[0]+u[0]*s,a[1]+u[1]*s];
    rod(overhead,[c[0],y+F.trayLip,c[1]],[c[0],underGirder,c[1]],F.trayRod,C.ole);}
  }
@@ -794,8 +800,10 @@ export function boardMaterial():THREE.MeshBasicMaterial{
  *  shadow along its visible length instead of switching at the face. The plan (OSM platform ends and ramps, `under` m in under the deck)
  *  is unchanged: from the Mound a metre further under the deck moves its image about 0.1 px. ASSUMED, R-wv2-b. */
 export const WAVERLEY_W8_CANOPY={under:16,length:75,bridgeWest:-100,minLength:12,clear:.9,minWidth:2.4,eaves:4.4,rise:.7,valance:1.1,fascia:.12,post:.2,postEvery:9,postClear:1,shade:.4,shadeRamp:18,
- roof:0x6a6e6f,roofUnder:0x5f6260,ridge:0x4f5354,fasciaColor:0xc9c6ba,valanceOut:0x1e6a4c,valanceIn:0x1b3329,postColor:0x24493a,westOf:-85} as const;
-export interface WaverleyCanopy {a:Pt;b:Pt;halfWidth:number}
+ roof:0x6a6e6f,roofUnder:0x5f6260,ridge:0x4f5354,fasciaColor:0xc9c6ba,valanceOut:0x1e6a4c,valanceIn:0x1b3329,postColor:0x24493a,westOf:-85,eastClear:1.5,narrow:.15} as const;
+/** `under`: how far (m) the canopy runs in under Waverley Bridge's deck from its west face to the east end (wave 15; WAVERLEY_W8_CANOPY.under
+ *  where it is not given). */
+export interface WaverleyCanopy {a:Pt;b:Pt;halfWidth:number;under?:number}
 /** Where the west-end canopies go (pure): from each platform end west of `westOf` (x) with a ramp (plan.ramps), along the platform's middle
  *  line to Waverley Bridge (the roof cutout reaching furthest west), re-centred every 0.5 m between the platform's edges. */
 export function waverleyWestCanopies(plan:Pick<WaverleyStationPlan,'frames'|'ramps'|'cutouts'>):WaverleyCanopy[]{
@@ -807,7 +815,8 @@ export function waverleyWestCanopies(plan:Pick<WaverleyStationPlan,'frames'|'ram
   const foot:Pt=[(a2[0]+b2[0])/2,(a2[1]+b2[1])/2];let d:Pt=[mid[0]-foot[0],mid[1]-foot[1]];{const l=Math.hypot(...d);d=[d[0]/l,d[1]/l];}
   const samples:{c:Pt;w:number}[]=[];let c:Pt=[mid[0]+d[0]*.5,mid[1]+d[1]*.5];
   let entry=-1;
-  for(let k=0;k<600&&on(c)&&(entry<0||samples.length-entry<C.under/.5);k++){
+  // wave 15: on under the deck until the walk leaves it (or the platform); the east end is set below
+  for(let k=0;k<600&&on(c)&&(entry<0||inRing(c,bridge));k++){
    if(entry<0&&inRing(c,bridge))entry=samples.length;
    const n:Pt=[-d[1],d[0]],reach=(sg:number):number=>{let s=0;while(s<15&&on([c[0]+n[0]*sg*(s+.05),c[1]+n[1]*sg*(s+.05)]))s+=.05;return s;};
    const hi=reach(1),lo=reach(-1);c=[c[0]+n[0]*(hi-lo)/2,c[1]+n[1]*(hi-lo)/2];samples.push({c,w:hi+lo});
@@ -817,12 +826,18 @@ export function waverleyWestCanopies(plan:Pick<WaverleyStationPlan,'frames'|'ram
   if(entry<0)continue;// the walk left the platform before the bridge
   // The longest canopy, `length` down to minLength in 5 m steps, that is still minWidth wide: the narrowest the platform gets along the
   // chord, less how far the middle line strays from it.
-  const end=samples.length-1;
+  // The wave-11 east end (`under` m in under the deck) fixes the west end; wave 15 then runs the east end on toward the deck's east face.
+  const end=Math.min(samples.length-1,entry+Math.round(C.under/.5)-1),far=Math.max(end,samples.length-1-Math.round(C.eastClear/.5));
+  const halfOf=(start:number,e:number):number=>{const A=samples[start].c,B=samples[e].c,L=Math.hypot(B[0]-A[0],B[1]-A[1]);
+   let w=Infinity;for(let k=start;k<=e;k++){const s=samples[k],dev=Math.abs(((s.c[0]-A[0])*(B[1]-A[1])-(s.c[1]-A[1])*(B[0]-A[0]))/L);w=Math.min(w,s.w-2*dev);}
+   return w/2-C.clear;};
   for(let len=C.length;len>=C.minLength;len-=5){
    const start=Math.max(0,end-Math.round(len/.5));if(end-start<C.minLength/.5)break;
-   const A=samples[start].c,B=samples[end].c,L=Math.hypot(B[0]-A[0],B[1]-A[1]);
-   let w=Infinity;for(let k=start;k<=end;k++){const s=samples[k],dev=Math.abs(((s.c[0]-A[0])*(B[1]-A[1])-(s.c[1]-A[1])*(B[0]-A[0]))/L);w=Math.min(w,s.w-2*dev);}
-   const half=w/2-C.clear;if(2*half>=C.minWidth){if(Math.min(A[0],B[0])<C.bridgeWest)out.push({a:A,b:B,halfWidth:half});break;}
+   const half=halfOf(start,end);if(2*half<C.minWidth)continue;
+   // the furthest east end that keeps the canopy within `narrow` m of its wave-14 width (a narrower platform under the deck stops it)
+   let e=far;while(e>end&&halfOf(start,e)<half-C.narrow)e-=2;e=Math.max(end,e);
+   const A=samples[start].c,B=samples[e].c,h=Math.min(half,halfOf(start,e));
+   if(Math.min(A[0],B[0])<C.bridgeWest)out.push({a:A,b:B,halfWidth:h,under:(e-entry+1)*.5});break;
   }
  }
  return out;
@@ -845,13 +860,13 @@ export function westCanopyLamps(canopies:readonly WaverleyCanopy[]):WaverleyClus
 /** `soffit`: the undersides and the valances' inner faces, drawn apart so the night can light them (waverley-night.ts); `b` if none. */
 export function westCanopyBatch(b:Batch,canopies:readonly WaverleyCanopy[],deck:number=WAVERLEY_LEVELS.platform,soffit:Batch=b):void{
  const C=WAVERLEY_W8_CANOPY,col=(h:number)=>rgb(h),bridgeCols:Pt[]=frontageExtra.waverleyBridgeColumns.flatMap(l=>l.cols.map(([x,z]):Pt=>[x,z]));
- for(const {a,b:e,halfWidth:h}of canopies){
+ for(const {a,b:e,halfWidth:h,under=C.under}of canopies){
   const L=Math.hypot(e[0]-a[0],e[1]-a[1]),u:Pt=[(e[0]-a[0])/L,(e[1]-a[1])/L],n:Pt=[-u[1],u[0]],y=deck+C.eaves,top=y+C.rise;
   const P=(s:number,t:number,yy:number):V3=>[a[0]+u[0]*s+n[0]*t,yy,a[1]+u[1]*s+n[1]*t];
   const r0=Math.min(h,L/2),r1=L-r0;// the ridge, the hips at 45 degrees in plan
   // Wave 12: the shade toward the bridge (WAVERLEY_W8_CANOPY.shadeRamp): full paint out west, `shade` of it from the deck's west face
   // (`under` m back from the east end) on in; the faces are cut where the ramp starts and ends so the vertex colours carry it.
-  const face=L-C.under,sh=(s:number)=>1-(1-C.shade)*Math.min(1,Math.max(0,(s-(face-C.shadeRamp))/C.shadeRamp));
+  const face=L-under,sh=(s:number)=>1-(1-C.shade)*Math.min(1,Math.max(0,(s-(face-C.shadeRamp))/C.shadeRamp));
   const tint=(hex:number,s:number):Rgb=>{const c=col(hex),k=sh(s);return [c[0]*k,c[1]*k,c[2]*k];};
   const cuts=[...new Set([0,face-C.shadeRamp,face,L].map(s=>Math.min(L,Math.max(0,s))))].sort((p,q)=>p-q);
   const pieces=(lo:number,hi:number):[number,number][]=>{const k=[lo,...cuts.filter(s=>s>lo+1e-6&&s<hi-1e-6),hi],out:[number,number][]=[];for(let i=0;i+1<k.length;i++)out.push([k[i]!,k[i+1]!]);return out;};

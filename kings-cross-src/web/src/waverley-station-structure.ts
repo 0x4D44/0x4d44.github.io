@@ -20,7 +20,7 @@ import type {OpenPlatformLamp} from './station-lamps.ts';
 import type {Pt} from '../../core/geo.ts';
 import type {WaverleyScene as WaverleyData,WaverleyArea} from '../../core/waverley-data.ts';
 import {Batch,rgb} from './materials.ts';
-import type {Rgb,V3} from './materials.ts';
+import type {Rgb,V2,V3} from './materials.ts';
 import {bandAt,crossSection,distanceToEdges,FIGURES,platformFrame,stripChains,worldPoint} from './furniture.ts';
 import type {Frame,StripChain,TrackSegment} from './furniture.ts';
 import {WAVERLEY_LEVELS,cleanRing} from './waverley-mesh.ts';
@@ -467,24 +467,57 @@ export const WAVERLEY_W6_CAPITAL={
  volute:{at:.27,top:.6,reach:.5,radius:.085,eye:.4,rise:.5,turns:7},abacus:{half:.37,hollow:.08},
  gilt:{bright:0xf7d36a,mid:0xdcab3c,dark:0x7c5a1c},
 } as const;
+/** Wave 15 (station baseline 55ec11cb, S2 item 1, both scorers: in wv-roof-underside, x 530-625, y 140-235, and wv-platform-5-west,
+ *  x 850-905, y 205-250, "faceted gilt bells"; R-wv1-b: two tiers of Corinthian acanthus with corner volutes): a carving map on the
+ *  existing capital, no new triangles. Grey multipliers (sRGB) over the gilt vertex colours, `size` texels square: across u, a plain
+ *  corner (u < leaf/bell, the faces with no UVs), the bell panel `bell` (two tiers of small pointed leaves, each with a bright rib, on a
+ *  dark ground, `bellTiers` tiers and `bellLeaves` leaves a facet) and the leaf panel `leaf` (one acanthus blade, root at v 0 and tip at
+ *  v 1: a bright midrib, `lobes` lobes a side raked up and out, dark veins between them, notched at the edge). The bell's own colour
+ *  is now the mid gilt times `bellTone` (it was the dark gilt all over), so the carved leaves read lighter than the hollows between.
+ *  Tones ASSUMED, read off R-wv1-b and b3. */
+export const WAVERLEY_W15_CAPITAL_MAP={size:64,leaf:[.55,.97] as const,bell:[.08,.5] as const,lobes:3,bellTiers:2,bellLeaves:2,
+ rib:1,blade:.8,vein:.42,notch:.28,ground:.38,bellLeaf:.9,bellTone:.75} as const;
+let capitalMap:THREE.DataTexture|undefined;
+/** The capital's carving map (WAVERLEY_W15_CAPITAL_MAP), a DataTexture so Node draws it too. */
+export function capitalTexture():THREE.DataTexture{
+ if(capitalMap)return capitalMap;
+ const M=WAVERLEY_W15_CAPITAL_MAP,n=M.size,d=new Uint8Array(n*n*4);
+ const leafTone=(u:number,v:number):number=>{const x=Math.abs(u-.5)*2,edge=1-.45*v;// the blade narrows to its tip
+  if(x>edge)return M.notch;
+  if(x<.09)return M.rib;
+  const f=((v*M.lobes-x*.9)%1+1)%1;// lobes raked up and out from the rib
+  if(f<.14)return x>edge-.2?M.notch:M.vein;
+  return M.blade+(1-M.blade)*(1-x)*.6*(f>.5?1:.6);};
+ const bellTone=(u:number,v:number):number=>{const vv=(v*M.bellTiers)%1,uu=(u*M.bellLeaves)%1,w=.48*(1-Math.pow(vv,1.4));
+  const x=Math.abs(uu-.5);if(x>w)return M.ground;return x<.05?M.rib:M.bellLeaf*(1-.25*x/Math.max(w,1e-3));};
+ for(let j=0;j<n;j++)for(let i=0;i<n;i++){const u=(i+.5)/n,v=(j+.5)/n;
+  const t=u>=M.leaf[0]&&u<=M.leaf[1]?leafTone((u-M.leaf[0])/(M.leaf[1]-M.leaf[0]),v):u>=M.bell[0]&&u<=M.bell[1]?bellTone((u-M.bell[0])/(M.bell[1]-M.bell[0]),v):1;
+  const g=Math.round(255*Math.max(0,Math.min(1,t)));d.set([g,g,g,255],(j*n+i)*4);}
+ const t=new THREE.DataTexture(d,n,n,THREE.RGBAFormat);t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;t.magFilter=THREE.LinearFilter;
+ t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.colorSpace=THREE.SRGBColorSpace;t.needsUpdate=true;t.name='waverley-capital-carving';
+ return capitalMap=t;
+}
 /** The wave-6 capital (WAVERLEY_W6_CAPITAL) about its own axis, y = 0 at the necking, up to the abacus's top at capitalHeight + abacus. */
 export function waverleyCapital():Batch{
- const S=WAVERLEY_STRUCTURE,K=WAVERLEY_W6_CAPITAL,b=new Batch({colored:true,uv:false}),H=S.capitalHeight;
+ const S=WAVERLEY_STRUCTURE,K=WAVERLEY_W6_CAPITAL,b=new Batch({colored:true,uv:true}),H=S.capitalHeight,M=WAVERLEY_W15_CAPITAL_MAP;
  const [bright,mid,dark]=[K.gilt.bright,K.gilt.mid,K.gilt.dark].map(rgb);
  // Normals lean out and up (the gilt catches the light from the glazing above; flat faces turned down read bronze-black from the platform).
  const lean=(a:number,up=.6):V3=>norm3([Math.cos(a),up,Math.sin(a)]);
- const tri=(p:V3[],cs:Rgb[],a:number,up=.6):void=>b.poly(p,undefined,{colors:cs,normals:p.map(()=>lean(a,up))});
- // The astragal ring at the necking and the bell's dark ground.
+ // wave 15: UVs into the carving map (capitalTexture); a face given none samples its plain corner (u, v 0)
+ const tri=(p:V3[],cs:Rgb[],a:number,up=.6,uv?:V2[]):void=>b.poly(p,uv,{colors:cs,normals:p.map(()=>lean(a,up))});
+ const leafUv=(u:number,v:number):V2=>[M.leaf[0]+(M.leaf[1]-M.leaf[0])*u,v],bellUv=(u:number,v:number):V2=>[M.bell[0]+(M.bell[1]-M.bell[0])*u,v];
+ // The astragal ring at the necking and the bell's ground, carved with two tiers of small leaves (the map's bell panel).
  frustum(b,0,0,S.shaftRadius+S.astragal,S.shaftRadius+S.astragal,-S.astragalHeight,0,6,mid,false);
  for(let i=0;i<8;i++){const a0=i/8*Math.PI*2,a1=(i+1)/8*Math.PI*2,m=(a0+a1)/2,[r0,r1]=K.bell;
-  tri([[r0*Math.cos(a0),0,r0*Math.sin(a0)],[r0*Math.cos(a1),0,r0*Math.sin(a1)],[r1*Math.cos(a1),H,r1*Math.sin(a1)],[r1*Math.cos(a0),H,r1*Math.sin(a0)]],[dark,dark,dark,dark],m,.2);}
+  tri([[r0*Math.cos(a0),0,r0*Math.sin(a0)],[r0*Math.cos(a1),0,r0*Math.sin(a1)],[r1*Math.cos(a1),H,r1*Math.sin(a1)],[r1*Math.cos(a0),H,r1*Math.sin(a0)]],[M.bellTone,M.bellTone,M.bellTone,M.bellTone].map(k=>mid.map(c=>c*k) as Rgb),m,.2,[bellUv(0,0),bellUv(1,0),bellUv(1,1),bellUv(0,1)]);}
  // Two rows of leaves, eight each, the upper row between the lower: a blade from the bell, creased along its rib, bending out at the
  // middle and curling over at the tip (five triangles: bright rib and tip, mid edges, dark root).
  const leaf=(a:number,L:{base:number;mid:number;tip:number;out:number;half:number},rise:number):void=>{
   const ca=Math.cos(a),sa=Math.sin(a),at=(r:number,y:number,o:number):V3=>[ca*r-sa*o,y,sa*r+ca*o],r0=K.bell[0]+(K.bell[1]-K.bell[0])*L.base/H+.01;
   const rm=K.bell[0]+(K.bell[1]-K.bell[0])*L.mid/H,bl=at(r0,L.base-rise,-L.half*.6),br=at(r0,L.base-rise,L.half*.6),ml=at(rm+.03,L.mid,-L.half),mr=at(rm+.03,L.mid,L.half),mc=at(rm+.08,L.mid+.02,0),t=at(L.out,L.tip,0);
-  tri([bl,br,mc],[dark,dark,bright],a);tri([bl,mc,ml],[dark,bright,mid],a);tri([br,mr,mc],[dark,mid,bright],a);
-  tri([ml,mc,t],[mid,bright,bright],a,1);tri([mc,mr,t],[bright,mid,bright],a,1);
+  const vm=(L.mid-L.base)/(L.tip-L.base),U={bl:leafUv(.2,0),br:leafUv(.8,0),ml:leafUv(0,vm),mr:leafUv(1,vm),mc:leafUv(.5,vm),t:leafUv(.5,1)};
+  tri([bl,br,mc],[dark,dark,bright],a,.6,[U.bl,U.br,U.mc]);tri([bl,mc,ml],[dark,bright,mid],a,.6,[U.bl,U.mc,U.ml]);tri([br,mr,mc],[dark,mid,bright],a,.6,[U.br,U.mr,U.mc]);
+  tri([ml,mc,t],[mid,bright,bright],a,1,[U.ml,U.mc,U.t]);tri([mc,mr,t],[bright,mid,bright],a,1,[U.mc,U.mr,U.t]);
  };
  for(let k=0;k<8;k++){leaf((k+.5)/8*Math.PI*2,K.lowLeaf,K.lowLeaf.base);leaf(k/8*Math.PI*2,K.highLeaf,K.lowLeaf.base);}
  // A volute under each corner of the abacus: a ribbon rising from the upper leaves out along the diagonal, rolling over and down into a
@@ -1038,8 +1071,15 @@ export const WAVERLEY_W8_BRACE={drop:.62} as const;
 export const WAVERLEY_W10_BRACE={split:2,drop:.8,width:.1} as const;
 /** The ironwork's section shading (WAVERLEY_W8_IRON_UV) added to its Lambert program; faces with v under 1 (lamps, trays, the plain
  *  batch) are untouched. */
+/** Wave 15 (station baseline 55ec11cb, S2 item 2, both scorers: "all the steel is an even clean cream" in wv-roof-underside, y 0-380;
+ *  R-wv1-b3: grime on the chords and darker nodes): soot over the ironwork's paint, day and night alike (a diffuse multiplier). Patches
+ *  from two octaves of value noise on world plan position (`patch` and `fine` m across), darkening up to `patchDepth` where the noise
+ *  runs from `from` to `to`; each chord's panel points (the rivet groups' gussets, WAVERLEY_W12_RIVETS) a further `nodeDepth` darker over
+ *  `node` of a panel either side; the web's lower `webFootTo` of its depth (over the bottom flange, where the smoke settles) `webFoot`
+ *  darker. Shader only, no triangles. Tones ASSUMED, read off R-wv1-b3. */
+export const WAVERLEY_W15_GRIME={patch:7,fine:2.3,patchDepth:.24,from:.35,to:.8,node:[.06,.16] as const,nodeDepth:.28,webFoot:.16,webFootTo:.35} as const;
 export function addIronProfile(material:THREE.MeshLambertMaterial):void{
- const before=material.onBeforeCompile,key=material.customProgramCacheKey(),U=WAVERLEY_W8_IRON_UV,f=(x:number)=>x.toFixed(4);
+ const before=material.onBeforeCompile,key=material.customProgramCacheKey(),U=WAVERLEY_W8_IRON_UV,W=WAVERLEY_W15_GRIME,f=(x:number)=>x.toFixed(4);
  // wave 10 (WAVERLEY_W10_RIVETS): `out` = a rivet head's tone `across` m off its row: a small bright dot, faded where a pixel is coarse
  const R=WAVERLEY_W10_RIVETS,G=WAVERLEY_W12_RIVETS,rivet=(across:string,out:string,pitch:number=G.pitch,dot:number=R.dot,lit:number=R.lit,group=true)=>`float ${out}Px = fwidth(vIronUv.x);
     float ${out}R = length(vec2(abs(fract(vIronUv.x/${f(pitch)})-0.5)*${f(pitch)},${across}));
@@ -1048,9 +1088,15 @@ export function addIronProfile(material:THREE.MeshLambertMaterial):void{
     float ${out} = 1.0+${f(lit-1)}*${out}Dot*(1.0-smoothstep(${f(R.fade[0])},${f(R.fade[1])},${out}Px));`;
  material.onBeforeCompile=(shader,renderer)=>{
   before.call(material,shader,renderer);
-  shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vIronUv;')
-   .replace('#include <begin_vertex>','#include <begin_vertex>\nvIronUv = uv;');
-  shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 vIronUv;')
+  shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vIronUv;\nvarying vec3 vIronWorld;')
+   .replace('#include <begin_vertex>','#include <begin_vertex>\nvIronUv = uv;\nvIronWorld = (modelMatrix*vec4(transformed,1.0)).xyz;');
+  shader.fragmentShader=shader.fragmentShader.replace('#include <common>',`#include <common>
+varying vec2 vIronUv;
+varying vec3 vIronWorld;
+float waverleyIronNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);
+  float a=fract(sin(dot(i,vec2(127.1,311.7)))*43758.5453),b=fract(sin(dot(i+vec2(1.0,0.0),vec2(127.1,311.7)))*43758.5453);
+  float c=fract(sin(dot(i+vec2(0.0,1.0),vec2(127.1,311.7)))*43758.5453),d=fract(sin(dot(i+vec2(1.0,1.0),vec2(127.1,311.7)))*43758.5453);
+  return mix(mix(a,b,f.x),mix(c,d,f.x),f.y);}`)
    .replace('#include <color_fragment>',`#include <color_fragment>
 // waverley-iron-profile-begin
 if (vIronUv.y > 1.5) {
@@ -1083,7 +1129,19 @@ if (vIronUv.y > 1.5) {
   }
   diffuseColor.rgb *= ironK;
 }
-// waverley-iron-profile-end`);
+// waverley-iron-profile-end
+// waverley-iron-grime-begin (wave 15, WAVERLEY_W15_GRIME)
+{
+  float grimeN = waverleyIronNoise(vIronWorld.xz/${f(W.patch)})*0.65+waverleyIronNoise(vIronWorld.xz/${f(W.fine)}+vec2(17.0,5.0))*0.35;
+  float grimeK = 1.0-${f(W.patchDepth)}*smoothstep(${f(W.from)},${f(W.to)},grimeN);
+  if (vIronUv.y > 1.5 && floor(vIronUv.y) < ${f(U.rivet+.5)}) {
+    float grimeNode = 1.0-smoothstep(${f(W.node[0])},${f(W.node[1])},abs(fract(vIronUv.x+0.5)-0.5));
+    grimeK *= 1.0-${f(W.nodeDepth)}*grimeNode;
+    if (floor(vIronUv.y) < ${f(U.web+.5)}) grimeK *= 1.0-${f(W.webFoot)}*(1.0-smoothstep(0.0,${f(W.webFootTo)},fract(vIronUv.y)/${f(U.span)}));
+  }
+  diffuseColor.rgb *= grimeK;
+}
+// waverley-iron-grime-end`);
  };
  material.customProgramCacheKey=()=>key+'-waverley-iron-profile';
 }

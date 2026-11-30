@@ -11,7 +11,7 @@ import {stationTexture,WAVERLEY_STATION_TEXTURES,WAVERLEY_W7_GLAZING} from './wa
 import {addArcadeFarHeads,addArcadeInnerFill,addGableFaces,addRoofSheen,addStripGrating,convexHull,gableWallBatches,ridgeRoofBatches,roofFurnitureBatch,WAVERLEY_GLAZING_MILK,WAVERLEY_ROOF_PROFILE,WAVERLEY_ROOF_SHEEN,WAVERLEY_STATION_ROOF_LOOK} from './waverley-roof.ts';
 import frontage from './data/waverley-frontage.json' with {type:'json'};
 import {WAVERLEY_LEVELS,fillSurface,meshAdder} from './waverley-mesh.ts';
-import {addFlagWear,addIronProfile,deckFootprints,guideTexture,paintMaterial,WAVERLEY_W8_GUIDE_MESH,WAVERLEY_W7_IRON_GLOW,waverleyCapital,waverleyFitClear,waverleyOpenPlatformLamps,waverleyRailPieces,waverleyStationPlan,waverleyStructureBatches,WAVERLEY_STRUCTURE} from './waverley-station-structure.ts';
+import {addFlagWear,addIronProfile,capitalTexture,deckFootprints,guideTexture,paintMaterial,WAVERLEY_W8_GUIDE_MESH,WAVERLEY_W7_IRON_GLOW,waverleyCapital,waverleyFitClear,waverleyOpenPlatformLamps,waverleyRailPieces,waverleyStationPlan,waverleyStructureBatches,WAVERLEY_STRUCTURE} from './waverley-station-structure.ts';
 import {boardMaterial,cageMaterial,catenaryLines,globeMaterial,lightClusterPools,trayMaterial,waverleyFurnitureBatches,waverleyFurniturePlan,waverleyWestCanopies,westCanopyBatch,westCanopyLamps} from './waverley-furniture.ts';
 import {lightOpenPlatformPaving} from './station-lamps.ts';
 import {centralBlockBatches,concourseBalustradeTexture,concourseCarvingTexture,concourseUnitBatches,shopfrontPools,WAVERLEY_BLOCK_HEIGHT,WAVERLEY_CENTRAL_BLOCK_ID,WAVERLEY_CONCOURSE_UNIT,WAVERLEY_CONCOURSE_UNIT_IDS} from './waverley-station-block.ts';
@@ -140,7 +140,7 @@ structure.ironwork.append(fitted.overhead);structure.ironwork.append(fitted.ole)
  // faces lit (the leaves are single sheets), a warm glow standing in for the light the gilt catches from the glazing (ASSUMED).
  if(structure.capitalAt.length){
   const cap=waverleyCapital(),g=cap.build();geometries.add(g);
-  const m=new THREE.InstancedMesh(g,own(new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide,emissive:0x3a2c0e})),structure.capitalAt.length);m.name='waverley-capitals';
+  const carving=capitalTexture(),m=new THREE.InstancedMesh(g,own(new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide,emissive:0x3a2c0e,map:carving,emissiveMap:carving})),structure.capitalAt.length);m.name='waverley-capitals';// wave 15: the carving map (waverley-station-structure.ts capitalTexture)
   structure.capitalAt.forEach(([x,y,z],i)=>m.setMatrixAt(i,new THREE.Matrix4().makeTranslation(x,y,z)));m.instanceMatrix.needsUpdate=true;m.computeBoundingSphere();
   platforms.add(m);stats.triangles+=cap.triangles*structure.capitalAt.length;stats.drawCalls++;
  }
