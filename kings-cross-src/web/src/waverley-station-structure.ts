@@ -1076,8 +1076,9 @@ export const WAVERLEY_W10_BRACE={split:2,drop:.8,width:.1} as const;
  *  from two octaves of value noise on world plan position (`patch` and `fine` m across), darkening up to `patchDepth` where the noise
  *  runs from `from` to `to`; each chord's panel points (the rivet groups' gussets, WAVERLEY_W12_RIVETS) a further `nodeDepth` darker over
  *  `node` of a panel either side; the web's lower `webFootTo` of its depth (over the bottom flange, where the smoke settles) `webFoot`
- *  darker. Shader only, no triangles. Tones ASSUMED, read off R-wv1-b3. */
-export const WAVERLEY_W15_GRIME={patch:7,fine:2.3,patchDepth:.24,from:.35,to:.8,node:[.06,.16] as const,nodeDepth:.28,webFoot:.16,webFootTo:.35} as const;
+ *  darker. The same factor dims the paint's emissive glow (WAVERLEY_W7_IRON_GLOW), or the soot hardly showed (p1 capture: the steel's
+ *  mean luma in wv-roof-underside y 0-380 fell only 136.9 -> 135.0, MEASURED). Shader only, no triangles. Tones ASSUMED, read off R-wv1-b3. */
+export const WAVERLEY_W15_GRIME={patch:7,fine:2.3,patchDepth:.3,from:.35,to:.8,node:[.06,.16] as const,nodeDepth:.28,webFoot:.16,webFootTo:.35} as const;
 export function addIronProfile(material:THREE.MeshLambertMaterial):void{
  const before=material.onBeforeCompile,key=material.customProgramCacheKey(),U=WAVERLEY_W8_IRON_UV,W=WAVERLEY_W15_GRIME,f=(x:number)=>x.toFixed(4);
  // wave 10 (WAVERLEY_W10_RIVETS): `out` = a rivet head's tone `across` m off its row: a small bright dot, faded where a pixel is coarse
@@ -1131,6 +1132,7 @@ if (vIronUv.y > 1.5) {
 }
 // waverley-iron-profile-end
 // waverley-iron-grime-begin (wave 15, WAVERLEY_W15_GRIME)
+float waverleyGrimeK = 1.0;
 {
   float grimeN = waverleyIronNoise(vIronWorld.xz/${f(W.patch)})*0.65+waverleyIronNoise(vIronWorld.xz/${f(W.fine)}+vec2(17.0,5.0))*0.35;
   float grimeK = 1.0-${f(W.patchDepth)}*smoothstep(${f(W.from)},${f(W.to)},grimeN);
@@ -1140,8 +1142,10 @@ if (vIronUv.y > 1.5) {
     if (floor(vIronUv.y) < ${f(U.web+.5)}) grimeK *= 1.0-${f(W.webFoot)}*(1.0-smoothstep(0.0,${f(W.webFootTo)},fract(vIronUv.y)/${f(U.span)}));
   }
   diffuseColor.rgb *= grimeK;
+  waverleyGrimeK = grimeK;
 }
-// waverley-iron-grime-end`);
+// waverley-iron-grime-end`)
+   .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance *= waverleyGrimeK; // wave 15: the soot dims the paint\'s glow too (WAVERLEY_W15_GRIME)');
  };
  material.customProgramCacheKey=()=>key+'-waverley-iron-profile';
 }

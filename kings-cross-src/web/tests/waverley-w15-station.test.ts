@@ -72,5 +72,6 @@ test('W15 S2: the ironwork takes soot patches, darker nodes and a darker web foo
  assert.ok(grime,'a grime block');assert.ok(fs.indexOf('waverley-iron-profile-end')<fs.indexOf('waverley-iron-grime-begin'),'after the profile');
  assert.match(grime!,/waverleyIronNoise\(vIronWorld\.xz/);assert.match(grime!,/diffuseColor\.rgb \*= grimeK;/);
  assert.doesNotMatch(grime!,/night|uNight/i,'not gated on the night: soot by day and night');
+ assert.match(fs,/#include <emissivemap_fragment>\ntotalEmissiveRadiance \*= waverleyGrimeK;/,'the paint\'s glow dimmed by the same soot');
  assert.ok(W.patchDepth>=.15&&W.patchDepth<=.3&&W.nodeDepth>=.2&&W.nodeDepth<=.35,'visible, not black');
 });
