@@ -223,7 +223,7 @@ export const BIRCH_BARK=.6,BIRCH={height:16,radius:.55,tone:[.58,.56,.5]} as con
  *  the species spread off the bank's lawn ring). Species sizes (the fabric test): the shrubs gorse-sized, 2.2-2.8 m; the paths kept open;
  *  in mapped scrub from `scrubMinSlope` (SCRUB_TREE_MIN_SLOPE_DEG: a tree in scrub stands only on a steep face). Own capture (p8): the
  *  belt hid the lawn strip at its foot (x 560-760, y 590-640; R-wv3-a has lawn in front of the trees): none on ground under `bottom` m. */
-export const ROCK_FOOT={box:[-760,-545,228,335] as const,step:4,gaps:.06,top:48,ragged:14,raggedCell:18,cap:60,minSlope:14,scrubMinSlope:28,maxSlope:74,bottom:8,wall:{slope:60,top:34},size:[9,16] as [number,number],spread:.5,shrub:.12,bank:{from:6,to:16,step:2.9,gaps:.1,tone:[.045,.09,.03] as const},shrubTop:25,shrubSize:[2.2,2.8] as [number,number],leanFrom:45,lean:.75} as const;
+export const ROCK_FOOT={box:[-760,-545,228,335] as const,step:4,gaps:.06,top:48,ragged:14,raggedCell:18,cap:60,minSlope:14,scrubMinSlope:28,maxSlope:74,bottom:8,wall:{slope:52,top:34},size:[9,16] as [number,number],spread:.5,shrub:.12,bank:{from:6,to:16,step:2.9,gaps:.1,tone:[.045,.09,.03] as const},shrubTop:25,shrubSize:[2.2,2.8] as [number,number],leanFrom:45,lean:.75} as const;
 export const SHRUB_BAND={step:3.6,off:3.2,rise:.2,level:.05,gaps:.15,size:[2.4,3.4] as [number,number],spread:.75} as const;
 export const crownDepth=(kind:'tree'|'wood'|'scrub')=>kind==='tree'?.42:.4;
 /** Ground slope in degrees from central differences over 2 m. */
@@ -348,7 +348,7 @@ export function placeTrees(ground:Pick<Terrain,'heightAt'>,footprints:Footprints
     // the paths and their verges stay open (GARDEN_BANK.pathClear, as the bank fill)
     if(beltSegs.some(([p,q])=>segDist(x,z,p,q)<near))return;
     // pass 2 (landing scorer: crowns hanging with no visible footing on the near-vertical crag under the wall foot, castle view x 880-1100,
-    // y < 440; MEASURED, Node projection: their ground 37-43 m on 62-68 degree faces): none on a face over `wall.slope` above `wall.top` m
+    // y < 440; MEASURED, Node projection: their ground 37-43 m on 62-68 degree faces): none on a face over `wall.slope` above `wall.top` m (60 let four 14-16 m crowns from 52-60 degree ground reach there: 52)
     if(a>R.wall.slope&&y>R.wall.top)return;
     // on the bank's lawn ring the bank's spread (GARDEN_BANK.spread), elsewhere woodland's (CROWN_SPREAD.wood): the species rule
     const shrub=y<R.shrubTop&&hash(x,z,71)<R.shrub,size:[number,number]=shrub?[...R.shrubSize]:[R.size[0],Math.min(R.size[1],Math.max(R.size[0],R.cap-y))];
