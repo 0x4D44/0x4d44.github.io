@@ -230,8 +230,10 @@ export const WAVERLEY_CONCOURSE_UNIT={height:3.5,bay:3.2,plinth:.3,
  returnTilt:[.45,.893] as const,
  /** Pass 3: a plinth step's face normal, out of the wall and up (unit length). ASSUMED. */
  /** Wave 15 pass 2 (w15 block p1 cmp score, S5 3: "the darker lower courses do not show at this distance; make the plinth 0.5-0.8 m tall
-  *  at about 0.7x the main stone"): the set-back course up to 0.6 m (was 0.3), the stall riser's height, in the stone x `plinthTone`. */
- plinthTilt:[.8,.6] as const,plinthSteps:[[.16,.2],[.6,.13]] as const,plinthTone:.7,
+  *  at about 0.7x the main stone"): the set-back course up to 0.6 m (was 0.3), the stall riser's height, in the stone x `plinthTone`
+  *  (0.58: its face's up-tilted normal takes the sky's light, so at 0.7 it rendered at luma ~145 beside the stone's ~165; 0.58 is about
+  *  0.7x the stone as seen). */
+ plinthTilt:[.8,.6] as const,plinthSteps:[[.16,.2],[.6,.13]] as const,plinthTone:.58,
  /** Wave 15 pass 2 (S5 2: "the fascia over the windows is two flat stripes; give it a projecting fascia and a dark shadow line under the
   *  cornice"): the fascia a stone band `fasciaDepth` m proud (was a 0.1 m painted green board), its face graded to `cast` x its tone up
   *  under the cornice (the cornice's cast shadow), its soffit dark; the sign a sunk panel in it. Pass 2 (S5 1: "neither the consoles nor
@@ -264,8 +266,9 @@ export const WAVERLEY_CONCOURSE_UNIT={height:3.5,bay:3.2,plinth:.3,
    *  way (vertex colour), its foot `foot` darker. ASSUMED. */
   /** Wave 15 (station baseline 55ec11cb, S5 3: "the stone clean and even; b3 shows darker lower courses and contrast between masses"):
    *  `vary` 0.11 (was 0.06), `foot` 0.75 (was 0.82), and the piers' faces `pier` x the stone's tone, so each pier reads as a lit
-   *  mass against the surrounds between (p1's jambs at 0.9 and feet at 0.68 dimmed the lit masses: the p11-east box's spread fell). ASSUMED. */
-  light:0xe2cfa4,soot:0x5c5040,panel:0xbca680,vary:.11,foot:.75,pier:1.12}} as const;
+   *  mass against the surrounds between (p1's jambs at 0.9 and feet at 0.68 dimmed the lit masses: the p11-east box's spread fell).
+   *  Pass 2b: `pier` 1.2 (was 1.12; the fronts rendered at luma 153-169 against the score's 170-180). ASSUMED. */
+  light:0xe2cfa4,soot:0x5c5040,panel:0xbca680,vary:.11,foot:.75,pier:1.2}} as const;
 /** Wave 14 pass 2: the carving map's cells (u0, u1, v0, v1): a pier's panelled die, a console, the string course over the lintels. */
 export const CONCOURSE_CARVING_CELLS={pier:[.008,.242,0,1],console:[.258,.742,.5,1],string:[.86,.89,.5,1]} as const;
 export interface ConcourseUnitBatches {stone:Batch;trim:Batch;
