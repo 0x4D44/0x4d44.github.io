@@ -51,7 +51,9 @@ test('wave 6 steps roof (R-wv1-d2): straight transverse beams every 2 m and a de
  assert.ok(grid.beams>=2*((st.canopy as unknown[]).length-2),`${grid.beams} beams`);
  // pitched: the canopy glass beyond the head is two flat planes, so at the quarter points it lies on the chord from eave to ridge (a
  // barrel's sine bowed 0.2 m above it)
- const f=st.frame,glass=mesh('waverley-steps-canopy').geometry.getAttribute('position'),k=st.canopy[3] as {s:number;y:number};
+ // re-pinned wave 15 (deliberate, pass 2: the knot at canopy[3] now ends the fan's ridged dark bays under a gable, so its nearest glass
+ // vertex is ambiguous): measured at canopy[5], in the flat roof; same 0.05 m match
+ const f=st.frame,glass=mesh('waverley-steps-canopy').geometry.getAttribute('position'),k=st.canopy[5] as {s:number;y:number};
  for(const t of [.26,.74]){const p=f.at(k.s,t);let best=Infinity,y=0;
   for(let i=0;i<glass.count;i++){const d=Math.hypot(glass.getX(i)-p[0],glass.getZ(i)-p[1]);if(d<best){best=d;y=glass.getY(i);}}
   if(best<.05)assert.ok(Math.abs(y-(k.y+WAVERLEY_STEPS.barrel/2))<.05,`quarter point ${(y-k.y).toFixed(2)} m over the eave`);}

@@ -591,6 +591,7 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
  // wave 6 (R-wv1-d2, the scorer: the barrel's curved beams read as open arched ribs): a shallow pitched roof, two flat planes rising
  // S.barrel to a ridge on the centreline, so every transverse beam is straight
  const arch=(t:number)=>S.barrel*(1-Math.abs(2*Math.max(0,Math.min(1,(t-.02)/.96))-1));
+ const pitch=(t:number)=>FAN.back*(1-Math.abs(2*Math.max(0,Math.min(1,(t-.02)/.96))-1));
  let beams=0,fan:{ribs:number;fixings:number;s1:number;front:number[]}|null=null;
  const row=(s:number,t:number,y:number):V3=>{const p=f.at(s,t);return [p[0],y,p[1]];};
  const steelOf=(i:number)=>C(i<=STEPS_WALL.darkBays?STEPS_COLOURS.headSteel:STEPS_COLOURS.mullion);
@@ -599,16 +600,14 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
   // wave 6 (R-wv2-b3): over the head, the first bay is the fanned glass canopy: ribs fanning from the bay's back toward a wavy front
   // edge over Princes Street, glass between them on stainless point fixings, a wavy stone fascia under the edge on two stainless piers
   // wave 15 (the w15 steps p1 capture: with the roof flattened the fan lay flat and read smaller from wv-balmoral-east-end): the fan keeps
-  // its own ridge, FAN.back over the eave (the wave 13 roof's), and a glass gable closes its back down to the flat roof behind it
-  if(i===0){const fanArch=(t:number)=>FAN.back*(1-Math.abs(2*Math.max(0,Math.min(1,(t-.02)/.96))-1));fan=fanCanopy(paint,glass,f,s0,s1,y0,y1,fanArch,treads[0].y);
-   // (pass 2, the w15 steps p1 scorer: from wv-balmoral-east-end, x 954-1007, y 636-658, the gable read as a dim grey wedge with trees
-   // through it where BASE showed a white-framed glazed gable): its glass in ROOF_LAYERS layers, 2 cm apart, shaded as sky-lit (normals
-   // up), framed in the white mullion steel along both rakes and its foot (ASSUMED)
-   {const back=unit([f.at(s1+1,.5)[0]-f.at(s1,.5)[0],0,f.at(s1+1,.5)[1]-f.at(s1,.5)[1]]),G=(t:number,y:number,k:number):V3=>{const p=row(s1,t,y);return [p[0]+back[0]*.02*k,p[1],p[2]+back[2]*.02*k];};
-    for(let l=0;l<ROOF_LAYERS;l++)for(const [ta,tb] of [[.02,.5],[.5,.98]])glass.poly([G(ta,y1+arch(ta),l),G(tb,y1+arch(tb),l),G(tb,y1+fanArch(tb),l),G(ta,y1+fanArch(ta),l)],undefined,{normals:[[0,1,0],[0,1,0],[0,1,0],[0,1,0]]});
-    const wm=C(STEPS_COLOURS.mullion);for(const [ta,tb,lo] of [[.02,.5,false],[.5,.98,false],[.02,.98,true]] as [number,number,boolean][]){const a=row(s1,ta,y1+(lo?arch(ta):fanArch(ta))),b=row(s1,tb,y1+(lo?arch(tb):fanArch(tb))),d=unit([b[0]-a[0],b[1]-a[1],b[2]-a[2]]);
-     obox(paint,[(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2],d,unit([-d[1]*d[0],1-d[1]*d[1],-d[1]*d[2]]),back,[Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2])/2,.06,.06],wm);}}
-   continue;}
+  // its own ridge, FAN.back over the eave (the wave 13 roof's). Pass 2 (the w15 steps p1 scorer: from wv-balmoral-east-end, x 954-1007,
+  // y 636-658, BASE's white-framed glazed gable behind the fan became a dim grey wedge with trees through it): the fan's dark bays behind
+  // it (STEPS_WALL.darkBays) keep that ridge too, as BASE drew them, and the roof flattens only past them, under a glazed gable (A, below)
+  if(i===0){fan=fanCanopy(paint,glass,f,s0,s1,y0,y1,pitch,treads[0].y);continue;}
+  const A=i<=STEPS_WALL.darkBays?pitch:arch;
+  // the gable where the ridged bays meet the flat roof: glass in ROOF_LAYERS layers 2 cm apart, sky-lit (normals up)
+  if(i===STEPS_WALL.darkBays+1){const back=unit([f.at(s0+1,.5)[0]-f.at(s0,.5)[0],0,f.at(s0+1,.5)[1]-f.at(s0,.5)[1]]),G=(t:number,y:number,k:number):V3=>{const p=row(s0,t,y);return [p[0]-back[0]*.02*k,p[1],p[2]-back[2]*.02*k];};
+   for(let l=0;l<ROOF_LAYERS;l++)for(const [ta,tb] of [[.02,.5],[.5,.98]])glass.poly([G(ta,y0+arch(ta),l),G(tb,y0+arch(tb),l),G(tb,y0+pitch(tb),l),G(ta,y0+pitch(ta),l)],undefined,{normals:[[0,1,0],[0,1,0],[0,1,0],[0,1,0]]});}
   // wave 7 pass 2 (the scorer from wv-balmoral-east-end: "a white truss arch" over the head, which hid the fan): the two bays behind
   // the fan are framed in dark grey steel, so the fan's glass reads in front of them (ASSUMED tone)
   for(let j=0;j<8;j++){const ta=.02+.96*j/8,tb=.02+.96*(j+1)/8;
@@ -617,8 +616,8 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
    // (p2: the layers face the eye below but are shaded as lit through the glass, normals up, as the pane bars; as back faces, lit
    // from below, they read smoked grey where R-wv1-d2's glass reads pale. Pass 2, the w15 steps p1 scorer: the station facade still
    // ghosted through at x 340-800, y 0-120: the top layer too, was facing the sky)
-   for(let l=0;l<ROOF_LAYERS;l++)for(const dy of [-.02*l])glass.poly([row(s0,ta,y0+arch(ta)+dy),row(s1,ta,y1+arch(ta)+dy),row(s1,tb,y1+arch(tb)+dy),row(s0,tb,y0+arch(tb)+dy)],undefined,{facing:[0,-1,0],normals:[[0,1,0],[0,1,0],[0,1,0],[0,1,0]]});}
-  for(const t of [.02,.5,.98]){const a=row(s0,t,y0+arch(t)),b=row(s1,t,y1+arch(t));
+   for(let l=0;l<ROOF_LAYERS;l++)for(const dy of [-.02*l])glass.poly([row(s0,ta,y0+A(ta)+dy),row(s1,ta,y1+A(ta)+dy),row(s1,tb,y1+A(tb)+dy),row(s0,tb,y0+A(tb)+dy)],undefined,{facing:[0,-1,0],normals:[[0,1,0],[0,1,0],[0,1,0],[0,1,0]]});}
+  for(const t of [.02,.5,.98]){const a=row(s0,t,y0+A(t)),b=row(s1,t,y1+A(t));
    obox(paint,[(a[0]+b[0])/2,(a[1]+b[1])/2-.06,(a[2]+b[2])/2],unit([b[0]-a[0],b[1]-a[1],b[2]-a[2]]),up,unit([-(b[2]-a[2]),0,b[0]-a[0]]),[Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2])/2,.07,.07],steelOf(i));}
   // wave 4 (R-wv1-d2): the pane grid, flat bars 6 cm wide just under the glass: one along each strip edge between the three mullions,
   // and one across every strip every PANE m between the beams (seen from below only: they face down)
@@ -626,16 +625,16 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
    // wave 9 (F5 item 2: the bars read near-black lines over the head landing; R-wv1-d2's are pale): shaded as lit through the glass
    // (normals up; the face still turned down, to the eye below), so a thin bar reads its paint's pale grey, not its unlit underside
    paint.poly([[a[0]-w[0],a[1],a[2]-w[2]],[a[0]+w[0],a[1],a[2]+w[2]],[b[0]+w[0],b[1],b[2]+w[2]],[b[0]-w[0],b[1],b[2]-w[2]]],undefined,{facing:[0,-1,0],normals:[[0,1,0],[0,1,0],[0,1,0],[0,1,0]],color:steelOf(i)});};
-  for(let j=1;j<STEPS_ROOF.strips;j++)if(2*j!==STEPS_ROOF.strips){const t=.02+.96*j/STEPS_ROOF.strips;bar(s0,t,s1,t,y0+arch(t),y1+arch(t));}// wave 13: a bar down every strip (wave 6 had one every half strip)
+  for(let j=1;j<STEPS_ROOF.strips;j++)if(2*j!==STEPS_ROOF.strips){const t=.02+.96*j/STEPS_ROOF.strips;bar(s0,t,s1,t,y0+A(t),y1+A(t));}// wave 13: a bar down every strip (wave 6 had one every half strip)
   const n=Math.max(1,Math.round((s1-s0)/PANE));
-  for(let k=1;k<n;k++){const s=s0+(s1-s0)*k/n,y=y0+(y1-y0)*k/n;for(const [ta,tb] of [[.02,.5],[.5,.98]])bar(s,ta,s,tb,y+arch(ta),y+arch(tb));}// (one bar a plane: the planes are flat)
+  for(let k=1;k<n;k++){const s=s0+(s1-s0)*k/n,y=y0+(y1-y0)*k/n;for(const [ta,tb] of [[.02,.5],[.5,.98]])bar(s,ta,s,tb,y+A(ta),y+A(tb));}// (one bar a plane: the planes are flat)
   // the transverse beam under each knot: a deep steel box across the barrel (R-wv1-d2: transverse steel beams; wave 4: 0.32 m deep, was
   // a 0.18 m rib; ASSUMED)
   // wave 6: one straight beam a plane, and a second beam mid-bay (R-wv1-d2: transverse beams every 2 m or so; ASSUMED)
   for(const sb of [s0,(s0+s1)/2]){const yb=y0+(y1-y0)*(sb-s0)/(s1-s0);
    // wave 13: mid-bay, a horizontal tie at the eave across the strip, where the trees' arms meet it (R-wv1-d2)
    if(sb!==s0){const a=row(sb,.02,yb-STEPS_ROOF.tie/2),b=row(sb,.98,yb-STEPS_ROOF.tie/2);obox(paint,[(a[0]+b[0])/2,a[1],(a[2]+b[2])/2],unit([b[0]-a[0],0,b[2]-a[2]]),up,unit([-(b[2]-a[2]),0,b[0]-a[0]]),[Math.hypot(b[0]-a[0],b[2]-a[2])/2,STEPS_ROOF.tie/2,.11],steelOf(i));beams++;continue;}
-   for(const [ta,tb] of [[.02,.5],[.5,.98]]){const a=row(sb,ta,yb+arch(ta)-.2),b=row(sb,tb,yb+arch(tb)-.2),d=unit([b[0]-a[0],b[1]-a[1],b[2]-a[2]]);
+   for(const [ta,tb] of [[.02,.5],[.5,.98]]){const a=row(sb,ta,yb+A(ta)-.2),b=row(sb,tb,yb+A(tb)-.2),d=unit([b[0]-a[0],b[1]-a[1],b[2]-a[2]]);
     obox(paint,[(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2],d,unit([-d[1]*d[0],1-d[1]*d[1],-d[1]*d[2]]),unit([-(b[2]-a[2]),0,b[0]-a[0]]),[Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2])/2+.03,.16,.08],steelOf(i));}
    beams++;}
  }
