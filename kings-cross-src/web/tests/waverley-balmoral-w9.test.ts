@@ -84,7 +84,8 @@ test('wave 9 F1: string courses under the upper sills, and heavier first-floor p
  const dress=BALMORAL_COLOURS.cornice;
  for(const y of [12.78,16.48,20.08])assert.ok(paint.filter(q=>is(q,dress)&&Math.abs(q.y-(P+y))<1e-3).length>=40,`a string course at P+${y}`);
  // the first-floor pediments 2.9 m wide (were 2.4), 0.55 m deep, their apex at P+12.8: the pediment's foot spans 2.9 m at P+12
- const apex=paint.filter(q=>is(q,dress)&&Math.abs(q.y-(P+12.8))<1e-3);
+ // Re-pinned (wave 13 pass 2b, F1: the pediments in the walling's sandstone, not the pale dressing; same count)
+ const apex=paint.filter(q=>is(q,BALMORAL_COLOURS.stone)&&Math.abs(q.y-(P+12.8))<1e-3);
  assert.ok(apex.length>=40,`${apex.length} pediment apex vertices at P+12.8`);
  const foot=paint.filter(q=>is(q,dress)&&Math.abs(q.y-(P+12))<1e-3);
  assert.ok(apex.slice(0,20).every(a=>foot.some(f=>Math.abs(Math.hypot(f.x-a.x,f.z-a.z)-1.45)<.02)),'a 1.45 m half-span under each apex');

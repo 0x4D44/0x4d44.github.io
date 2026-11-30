@@ -430,7 +430,11 @@ function atticWindow(b:BalmoralBatches,m:V3,along:V3,n:V3,o:number,y:number,hw:n
 /** The window dressings in relief over one window centred at plan point m on a face `o` m proud of it (outward normal n), its widths
  *  scaled by sx (a canted bay's front carries the facade tile narrowed): see balmoralBody. */
 function reliefHeads(b:BalmoralBatches,P:number,m:Pt,along:V3,n:V3,o:number,sx:number){
- const cornice=C(BALMORAL_COLOURS.cornice),headShade=C(BALMORAL_COLOURS.headShade),up:V3=[0,1,0];
+ // pass 2b (F1, the w13 p1 score, wv-balmoral-east-end: the pale heads read as awnings on the right bays, x 812-934 y 524-584, and as floating
+ // cubes on the far bays, x 285-340 y 470-595, where their lit sides show): the heads, shelves and hood in the walling's sandstone
+ // (BALMORAL_COLOURS.stone; wave 10's ruling: the dressings are the same stone), so they read by their soffits and shadow, not as pale blocks;
+ // the pilasters and keystone keep the dressing (ASSUMED)
+ const cornice=C(BALMORAL_COLOURS.cornice),head=C(BALMORAL_COLOURS.stone),headShade=C(BALMORAL_COLOURS.headShade),up:V3=[0,1,0];
  const q=(oo:number,y:number,x=0):V3=>[m[0]+along[0]*x+n[0]*(o+oo),y,m[1]+along[2]*x+n[2]*(o+oo)];
  // wave 7 (F1, the frontage baseline: on the east-end front the surrounds read as thin flat frames; R-wv2-a2 has deep sculpted heads):
  // each head stands on an entablature shelf 0.45 m proud, the pediments 0.45 m deep (were 0.3), the hoods 0.3 (ASSUMED depths)
@@ -447,15 +451,15 @@ function reliefHeads(b:BalmoralBatches,P:number,m:Pt,along:V3,n:V3,o:number,sx:n
   b.paint.poly([q(.02,a[1],a[0]),q(.02,c[1],c[0]),q(deep+.01,c[1],c[0]),q(deep+.01,a[1],a[0])],undefined,{facing:[along[0]*nx,ny,along[2]*nx],color:ledge});}};
  const tri:[number,number][]=[[-1.45*sx,P+12.0],[1.45*sx,P+12.0],[0,P+12.8]],seg:[number,number][]=[[-1.35*sx,P+15.62],[1.35*sx,P+15.62],[.95*sx,P+16.1],[0,P+16.35],[-.95*sx,P+16.1]];
  skin(tri,.75);skin(seg,.75);skin([[-1.15*sx,P+19.08],[1.15*sx,P+19.08],[1.15*sx,P+19.4],[-1.15*sx,P+19.4]],.6);
- slab(b.paint,[[-1.45*sx,P+12.0],[1.45*sx,P+12.0],[0,P+12.8]],q(.75,0),along,n,.75,cornice);obox(b.paint,q(.4,P+11.93),along,up,n,[1.5*sx,.08,.4],cornice);
+ slab(b.paint,[[-1.45*sx,P+12.0],[1.45*sx,P+12.0],[0,P+12.8]],q(.75,0),along,n,.75,head);obox(b.paint,q(.4,P+11.93),along,up,n,[1.5*sx,.08,.4],head);
  // wave 6 (F1, R-wv2-a2: aedicule surrounds on the main storeys): a pilaster strip 0.12 m proud each side of the first- and second-
  // floor windows, from the sill to the head's pediment, so each window is framed in relief, not only painted (ASSUMED sizes)
  // wave 7: 0.3 m proud (were 0.24), to stand out under the deeper heads
  for(const sd of [-1,1]){obox(b.paint,q(.15,P+10.55,sd*1.02*sx),along,up,n,[.12,1.45,.15],cornice);obox(b.paint,q(.15,P+14.3,sd*1.0*sx),along,up,n,[.12,1.35,.15],cornice);}
- slab(b.paint,[[-1.35*sx,P+15.62],[1.35*sx,P+15.62],[.95*sx,P+16.1],[0,P+16.35],[-.95*sx,P+16.1]],q(.75,0),along,n,.75,cornice);obox(b.paint,q(.4,P+15.55),along,up,n,[1.4*sx,.08,.4],cornice);
+ slab(b.paint,[[-1.35*sx,P+15.62],[1.35*sx,P+15.62],[.95*sx,P+16.1],[0,P+16.35],[-.95*sx,P+16.1]],q(.75,0),along,n,.75,head);obox(b.paint,q(.4,P+15.55),along,up,n,[1.4*sx,.08,.4],head);
  // the third-floor hood heavier, and a keystone over each fourth-floor arch (wave 9, R-wv2-a2; ASSUMED sizes); the upper sills are now
  // the sill courses (BALMORAL_SILL_COURSES), so only the first floor keeps its own
- obox(b.paint,q(.3,P+19.24),along,up,n,[1.15*sx,.16,.3],cornice);
+ obox(b.paint,q(.3,P+19.24),along,up,n,[1.15*sx,.16,.3],head);
  // wave 12 (F1, the frontage baseline 90b121cd s2: east-end x 300-940 y 380-700, the heads read as flat caps; R-wv2-a2: projecting heads
  // with a shadow line beneath): the shadow each head throws on the wall under it, a 0.24 m strip just proud of the wall under the
  // first- and second-floor shelves and the third-floor hood, so the head reads cut proud at native size (ASSUMED depth of shadow)

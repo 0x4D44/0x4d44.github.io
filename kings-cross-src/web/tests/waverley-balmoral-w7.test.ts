@@ -54,7 +54,9 @@ test('wave 7 F2: from the frozen Mound camera the tower\'s shaft clears the roof
 test('wave 7 F1: the window heads stand on entablature shelves; the dormers are large and the stacks massive',()=>{
  const dress=BALMORAL_COLOURS.cornice;
  // a shelf under each first-floor pediment: a box 0.16 m tall from P+11.85, 12 vertices a box
- assert.ok(paint.filter(q=>is(q,dress)&&Math.abs(q.y-(P+11.85))<1e-3).length/12>=20,'shelves under the first-floor pediments');
+ // Re-pinned (wave 13 pass 2b, F1: the heads and shelves in the walling's sandstone, BALMORAL_COLOURS.stone, so they stop reading as pale
+ // awnings and cubes from the east end; same count)
+ assert.ok(paint.filter(q=>is(q,BALMORAL_COLOURS.stone)&&Math.abs(q.y-(P+11.85))<1e-3).length/12>=20,'shelves under the first-floor pediments');
  // the dormers' windows 2 m tall: their glass top at P + cornice + 0.6 + 2.45
  assert.ok(paint.filter(q=>is(q,BALMORAL_COLOURS.pane)&&Math.abs(q.y-(P+L.cornice+3.05))<1e-3).length>=8*10,'2 m dormer windows');
  // the cans spread 2.1 m on each stack (were 1.7)
