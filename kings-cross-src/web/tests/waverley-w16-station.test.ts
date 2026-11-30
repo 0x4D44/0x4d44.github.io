@@ -26,9 +26,11 @@ test('W16 S2: the platform girders are dark blue-grey plate girders in the latti
   const y=p[i*3+1]!;
   if(isPlate(i)){plate++;if(y>S.platformGirderTop+1e-6||y<S.platformGirderTop-S.platformGirderDepth-1e-6||!near(i))out++;}
   else if(isPlate(i,G.stiffTone)){stiff++;if(!near(i))out++;}
-  // no lattice flat (WAVERLEY_W11_WEB_RIVETS class) left on a platform girder's line at its height
-  if(Math.floor(uv[i*2+1]!)===WAVERLEY_W11_WEB_RIVETS.cls&&y<S.platformGirderTop+.01&&y>S.platformGirderTop-S.platformGirderDepth-.01&&spans.some(([a,q])=>segDist([p[i*3]!,p[i*3+2]!],a,q)<.05))flats++;
  }
+ // no lattice flat (WAVERLEY_W11_WEB_RIVETS class) left along a platform girder's line: a flat quad whose four corners all lie on one span
+ // (a gutter girder's flats cross the line, so a single corner on it does not count)
+ for(let i=0;i+3<p.length/3;i+=4){if(Math.floor(uv[i*2+1]!)!==WAVERLEY_W11_WEB_RIVETS.cls)continue;
+  if(spans.some(([a,q])=>[0,1,2,3].every(k=>segDist([p[(i+k)*3]!,p[(i+k)*3+2]!],a,q)<.05)))flats++;}
  assert.ok(plate>=spans.length*16,`${plate} plate corners for ${spans.length} girders`);
  assert.ok(stiff>=spans.length*8*2,`${stiff} stiffener corners`);
  assert.equal(out,0,'every plate corner inside the girder\'s envelope, on its line');
