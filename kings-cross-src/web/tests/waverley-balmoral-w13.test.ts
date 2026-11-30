@@ -30,7 +30,9 @@ test('wave 13 F1: every street bay is canted from the balcony to the cornice, it
 });
 
 test('wave 13 F1: ogee-capped bartizans at the street bay heads, and a stack behind each street bay over its gable',()=>{
- const lead=rgb(BALMORAL_COLOURS.lead),tips=paint.filter(q=>q.c.every((v,i)=>Math.abs(v-lead[i]!)<1e-3)&&Math.abs(q.y-(top+BAY_TURRET.tip))<1e-3);
+ // Re-pinned (wave 14, F1, both frontage baselines 7f37b527: the grey lead onions read as slate and crowded the skyline; R-wv2-a2 has stone
+ // cupolas): the cap is the sandstone, its ball and point the dressing (BALMORAL_COLOURS.cornice), one a bay; same count and tolerance
+ const lead=rgb(BALMORAL_COLOURS.cornice),tips=paint.filter(q=>q.c.every((v,i)=>Math.abs(v-lead[i]!)<1e-3)&&Math.abs(q.y-(top+BAY_TURRET.tip))<1e-3);
  const capped=street.filter(b=>tips.some(q=>Math.hypot(q.x-b.x,q.z-b.z)<5));
  assert.ok(capped.length>=4,`${capped.length} street bays with bartizan caps`);
  const cans=paint.filter(q=>is(q,0x7a6a5c));
