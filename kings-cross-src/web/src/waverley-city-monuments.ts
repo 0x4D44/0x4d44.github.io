@@ -517,16 +517,37 @@ function wallRun(b:Batch,pts:Pt[],normals:Pt[],tops:{hi:number;lo:number}[],curt
  *  from under the summit curtain's west end to the west range's curtain (OSM, its east end at -676, 296). Its parapet stands `rise` m over
  *  the highest ground within `inner` m on either side (smoothed over `smooth` sections so the coping runs level), its outer face down to
  *  the ground at its foot: a curtain run (wallRun), coped and buttressed, with no crag under it (the crag is left as drawn). ASSUMED. */
-export const CASTLE_BATTERY={line:[[-612,311],[-622,307.5],[-632,305],[-642,305],[-654,301.5],[-664,299],[-675,296.5]] as readonly Pt[],rise:4.5,inner:8,smooth:6} as const;
+export const CASTLE_BATTERY={line:[[-612,311],[-622,307.5],[-632,305],[-642,305],[-654,301.5],[-664,299],[-675,296.5]] as readonly Pt[],rise:4.5,inner:8,smooth:6,
+ /** Wave 17 C1 (city scorer, w16 castle p1: the battery "a single near-level run", where R-wv3-a's north curtains step in height from
+  *  run to run): each run between two of `line`'s points stands level at its own sections' mean coping plus `steps` m (one per run,
+  *  west to east along `line`), stepping at the points with an upright riser. ASSUMED offsets, after R-wv3-a. */
+ steps:[.8,-.3,.5,-1.4,-.8,.6] as readonly number[],
+ /** Wave 17 C1 (same scorer: R-wv3-a's corner turrets along the curtains): a corbelled round bartizan, `sides` sided, `r` m in radius,
+  *  standing out from the outer face at the `at` points of `line` (its index), its drum from `drum` m under the coping to `over` m
+  *  over it on a corbelled cone `corbel` m deep, under a conical cap `cap` m tall (`capTone` of the coping's tone). ASSUMED, after
+  *  R-wv3-a (the Castle's bartizans on the north and west curtains). */
+ bartizan:{at:[2,4,6] as readonly number[],r:1.1,sides:8,drum:2.6,over:.9,corbel:1.4,cap:2.4,capTone:.72}} as const;
 export function castleBattery(b:Batch,ground:Ground):void{
- const L=CASTLE_BATTERY.line,pts:Pt[]=[];
- for(let i=1;i<L.length;i++){const a=L[i-1],q=L[i],n=Math.max(1,Math.ceil(Math.hypot(q[0]-a[0],q[1]-a[1])/3));for(let k=0;k<n;k++)pts.push([a[0]+(q[0]-a[0])*k/n,a[1]+(q[1]-a[1])*k/n]);}
- pts.push(L.at(-1)!);
+ const L=CASTLE_BATTERY.line,pts:Pt[]=[],seg:number[]=[];
+ for(let i=1;i<L.length;i++){const a=L[i-1],q=L[i],n=Math.max(1,Math.ceil(Math.hypot(q[0]-a[0],q[1]-a[1])/3));for(let k=0;k<n;k++){pts.push([a[0]+(q[0]-a[0])*k/n,a[1]+(q[1]-a[1])*k/n]);seg.push(i-1);}}
+ pts.push(L.at(-1)!);seg.push(L.length-2);
  const normals=pts.map((_,i):Pt=>{const a=pts[Math.max(0,i-1)],q=pts[Math.min(pts.length-1,i+1)],l=Math.hypot(q[0]-a[0],q[1]-a[1])||1;return [-(q[1]-a[1])/l,(q[0]-a[0])/l];});
  const top=pts.map((p,i)=>{let m=-Infinity;for(let k=0;k<=CASTLE_BATTERY.inner;k++)for(const s of [1,-1])m=Math.max(m,ground.heightAt(p[0]+normals[i][0]*k*s,p[1]+normals[i][1]*k*s));return m+CASTLE_BATTERY.rise;});
  const S=CASTLE_BATTERY.smooth,hi=top.map((_,i)=>{const w=top.slice(Math.max(0,i-S),i+S+1);return w.reduce((s,v)=>s+v,0)/w.length;});
- const tops=pts.map((p,i)=>({hi:hi[i],lo:castleWallSection(ground,p,normals[i],0).lo}));
- wallRun(b,pts,normals,tops,true,ground);
+ // wave 17: each run level at its mean plus its step; at each inner point of `line` a second section 2 cm on carries the next run's level
+ const level=L.slice(1).map((_,k)=>{const v=hi.filter((_,i)=>seg[i]===k);return v.reduce((s,x)=>s+x,0)/v.length+CASTLE_BATTERY.steps[k];});
+ const P:Pt[]=[],N:Pt[]=[],H:number[]=[];
+ pts.forEach((p,i)=>{const k=seg[i],prev=i>0?seg[i-1]:k;
+  if(i>0&&k!==prev){const q=pts[i+1]??p,l=Math.hypot(q[0]-p[0],q[1]-p[1])||1;P.push(p);N.push(normals[i]);H.push(level[prev]);P.push([p[0]+(q[0]-p[0])/l*.02,p[1]+(q[1]-p[1])/l*.02]);N.push(normals[i]);H.push(level[k]);}
+  else{P.push(p);N.push(normals[i]);H.push(level[i===pts.length-1?L.length-2:k]);}});
+ const tops=P.map((p,i)=>({hi:H[i],lo:castleWallSection(ground,p,N[i],0).lo}));
+ wallRun(b,P,N,tops,true,ground);
+ // the bartizans (wave 17), on the outer face (the lower ground's side)
+ const B=CASTLE_BATTERY.bartizan,half=CASTLE_WALL.thickness/2;
+ for(const j of B.at){const p=L[j],i=P.findIndex(q=>q[0]===p[0]&&q[1]===p[1]),n=N[i],y=Math.min(H[i],H[Math.min(H.length-1,i+1)]),so=ground.heightAt(p[0]+n[0]*(half+3),p[1]+n[1]*(half+3))<=ground.heightAt(p[0]-n[0]*(half+3),p[1]-n[1]*(half+3))?1:-1;
+  const c:Pt=[p[0]+n[0]*so*(half+B.r*.55),p[1]+n[1]*so*(half+B.r*.55)],ring=circle(c,B.r,B.sides),G=CASTLE_COURSE.top,g:[number,number,number]=[G,G,G],t=B.capTone*G;
+  stonePyramid(b,ring,y-B.drum,y-B.drum-B.corbel,g); // the corbel: a cone under the drum, closing it from below
+  stoneShell(b,ring,y-B.drum,y+B.over,g);stonePyramid(b,ring,y+B.over,y+B.over+B.cap,[t,t,t]);}
 }
 /** The curtain face's tone factor at a section point (pass 3): 1 +- CASTLE_FACE.mottle, by a hash of the point's place (k: foot 0, top 1). */
 const wallMottle=(p:Pt,k:number)=>1+CASTLE_FACE.mottle*(2*cragHash(Math.round(p[0]/6),Math.round(p[1]/6),70+k)-1);
@@ -586,6 +607,12 @@ export function castleCrag(b:Batch,pts:readonly Pt[],out:readonly Pt[],ground:Pi
  *  Castle's crag (CASTLE_CRAG), and only at the bends within `reach` m of `at` (x, z): filling every fan on the rock (pass 1) took
  *  sections at the west flank's foot under the precinct's floor and changed faces the scorers did not name. ASSUMED. */
 export const CRAG_FAN={gap:10,step:4,row:3,at:[[-582,352]] as readonly Pt[],reach:4} as const;
+/** Wave 17 C1 (city scorer, w16 castle p1: the slab remnant at wv-castle-from-princes-st x 553-602, y 383-440, still (33,36,30), near-
+ *  black with a straight edge at x 601, where the crag's lit faces read (50-55,52-54,44-46)): the crag's tone within `full` m (plan) of
+ *  `at` (the slab's middle, MEASURED: its faces at -584..-568, 318..329) is lifted by `lift`, eased back to the crag's own over `fade`
+ *  m, so the slab reads as lit rock and its edge carries no tone step. Only the Castle's crag; the shapes are unchanged. ASSUMED. */
+export const CRAG_SLAB={at:[-576,323] as Pt,full:8,fade:22,lift:.6} as const;
+const smoothstep=(a:number,b:number,x:number)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);};
 /** One smooth-shaded surface over a grid of sections (rows the profile points), its vertex normals from the grid's neighbours turned
  *  outward, its colours by CASTLE_CRAG: tone by place, the face darker in jointed strips, scrub on the ledge. Wave 5 (scorer: the slabs
  *  "faceted and smeared", where R-wv3-a shows jointed rock under scrub): each cell takes one colour, so the 3 m vertical strips and the
@@ -624,7 +651,9 @@ function grid(b:Batch,G:V3[][],o:Pt,C:CragForm,scrub?:ClumpSink):void{
   const fw=k-1>=2?C.facet:0;
   const nrm=([a,d]:[number,number]):V3=>{const n=N[a][d],m:V3=[n[0]*(1-fw)+cn[0]*fw+along[0]/al*lean,n[1]*(1-fw)+cn[1]*fw+along[1]/al*lean,n[2]*(1-fw)+cn[2]*fw+along[2]/al*lean],l=Math.hypot(...m)||1;return [m[0]/l,m[1]/l,m[2]/l];};
   // smooth (crisp false): each corner its own colour at its own facing, so the scrub edges blend (the Calton crag seen from above)
-  const at=([a,d]:[number,number]):[number,number,number]=>C.crisp?(a<i?prev:col):colour(strip[Math.max(1,a)],a,d+1,N[a][d][1]);
+  const at0=([a,d]:[number,number]):[number,number,number]=>C.crisp?(a<i?prev:col):colour(strip[Math.max(1,a)],a,d+1,N[a][d][1]);
+  // wave 17 (CRAG_SLAB): the slab under the summit curtain's bend lifted toward the lit crag, eased out to its surroundings
+  const at=(c:[number,number]):[number,number,number]=>{const v=at0(c);if(C!==CASTLE_CRAG)return v;const g=G[c[0]][c[1]],k=1+CRAG_SLAB.lift*(1-smoothstep(CRAG_SLAB.full,CRAG_SLAB.fade,Math.hypot(g[0]-CRAG_SLAB.at[0],g[2]-CRAG_SLAB.at[1])));return [v[0]*k,v[1]*k,v[2]*k];};
   for(const t of [[0,1,2],[0,2,3]]){const c=t.map(j=>q[j]);b.poly(c.map(([a,d])=>G[a][d]),c.map(([a,d])=>[U[a],V[a][d]] as [number,number]),{normals:c.map(nrm),colors:c.map(at)});}
   // wave 7: a scrub clump on some up-facing cells (and a few steep ones), off the run's two closing ends and the foot rows
   if(scrub&&i>1&&i<I-1&&k-1<K-1-C.footRows&&k-1>=C.clumpFromRow){const m=q.map(([a,d])=>G[a][d]),c:V3=[(m[0][0]+m[1][0]+m[2][0]+m[3][0])/4,(m[0][1]+m[1][1]+m[2][1]+m[3][1])/4,(m[0][2]+m[1][2]+m[2][2]+m[3][2])/4];

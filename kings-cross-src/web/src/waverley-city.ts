@@ -126,7 +126,49 @@ export const CASTLE_TONE={walls:[1.52,1.5,1.47],roof:[1.9,1.9,1.94]} as const;
  *  A Castle block's walls take `walls` over its cityBlockColours tint (about +-12% by block) in place of the city's per-block sandstone,
  *  band and lift, so every range is one grey-brown stone; the curtains take `curtain` over CASTLE_TONE.walls. Both lifted and cooled
  *  toward the photo's shade, short of it (the floodlit night takes them back down, waverley-night.ts CASTLE_NIGHT_WALLS). ASSUMED. */
-export const CASTLE_RUBBLE={walls:[1.72,1.78,1.78],curtain:[1.22,1.3,1.34]} as const;
+/** Wave 17 C1 (city scorer, w16 castle p1: the battery (99,106,116), cool, where R-wv3-a's shaded rubble reads (84-102,99-111,104-114),
+ *  "darker, warmer grey-brown"): the curtains' `curtain` 1.22,1.3,1.34 to 1.12,1.12,1.04, under the rubble's own warm stones
+ *  (CASTLE_RUBBLE_FACE). ASSUMED. */
+export const CASTLE_RUBBLE={walls:[1.72,1.78,1.78],curtain:[1.12,1.12,1.04]} as const;
+/** Wave 17 C1 (city scorer, w16 castle p1: R-wv3-a's baronial ranges rise over the north curtain across the middle; the frozen view
+ *  showed one roof tip, x 867-900): a Castle range stands its height over the highest ground under its outline, its walls down to the
+ *  lowest (as the Calton vaults do, CALTON_TOMBS), where the city seats a block on its lowest. The 16 m DTM rounds the summit's
+ *  terraces down at their edges (CASTLE_WALL), so a range on the terrace's lip sank by the DTM's fall across it (up to 10 m on the
+ *  barracks' outline). The ranges' heights are OSM's; only their seat changes. ASSUMED. */
+export const castleSeat=<H extends {height:number}>(h:H,under:{min:number;max:number}):H=>({...h,height:h.height+under.max-under.min});
+/** Wave 17 C1 (city scorer, w16 castle p1, wv-castle-from-princes-st x 693-921, y 362-405: the battery "one smooth cool-grey plane"
+ *  (99,106,116), where R-wv3-a's curtains are darker, warmer grey-brown rubble). On the monuments' faces inside the Castle's box (eased
+ *  over CASTLE_AIR.edge m; upright faces only, not the copings' tops), the stone is laid in rubble courses `course` m tall, each course's
+ *  stones `stone` m long (shortest to longest, by course), each stone's tone +-`tone` and its hue between grey and `warm`, under broad
+ *  weathering patches `patch` m across of +-`weather`: tone and hue only, on the faces' world position, so no geometry. ASSUMED, after
+ *  R-wv3-a (the north curtains' rubble, read at about 0.3 m a pixel from Princes Street). */
+export const CASTLE_RUBBLE_FACE={course:.9,stone:[1.3,2.6],tone:.13,warm:[1.07,1,.88],weather:.1,patch:[7,5]} as const;
+export function castleRubble<M extends THREE.Material>(m:M):M{
+ const before=m.onBeforeCompile,key=m.customProgramCacheKey(),[x0,x1,z0,z1]=CASTLE_CRAG.box.map(v=>v.toFixed(1)),e=CASTLE_AIR.edge.toFixed(1),R=CASTLE_RUBBLE_FACE,f=(v:number)=>v.toFixed(3);
+ m.onBeforeCompile=(sh,r)=>{before.call(m,sh,r);
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vCastleRubW;\nvarying vec3 vCastleRubN;')
+   .replace('#include <project_vertex>','#include <project_vertex>\nvCastleRubW = (modelMatrix * vec4(transformed,1.0)).xyz;\nvCastleRubN = normalize(mat3(modelMatrix)*objectNormal);');
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
+varying vec3 vCastleRubW;
+varying vec3 vCastleRubN;
+float castleRubHash(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }`).replace('#include <color_fragment>',`#include <color_fragment>
+// castle-rubble-begin
+{ vec3 n = normalize(vCastleRubN);
+ float zone = smoothstep(${x0}-${e},${x0},vCastleRubW.x)*(1.0-smoothstep(${x1},${x1}+${e},vCastleRubW.x))*smoothstep(${z0}-${e},${z0},vCastleRubW.z)*(1.0-smoothstep(${z1},${z1}+${e},vCastleRubW.z))*(1.0-smoothstep(0.5,0.8,abs(n.y)));
+ if(zone > 0.0){
+  vec2 q = vec2(abs(n.x) > abs(n.z) ? vCastleRubW.z : vCastleRubW.x, vCastleRubW.y);
+  float row = floor(q.y/${f(R.course)});
+  float len = mix(${f(R.stone[0])},${f(R.stone[1])},castleRubHash(vec2(row,7.0)));
+  float col = floor((q.x + castleRubHash(vec2(row,3.0))*len)/len);
+  float h = castleRubHash(vec2(col,row));
+  vec2 c = q/vec2(${f(R.patch[0])},${f(R.patch[1])}), i = floor(c), t = smoothstep(0.0,1.0,fract(c));
+  float w = mix(mix(castleRubHash(i),castleRubHash(i+vec2(1.0,0.0)),t.x),mix(castleRubHash(i+vec2(0.0,1.0)),castleRubHash(i+vec2(1.0,1.0)),t.x),t.y);
+  vec3 rub = mix(vec3(1.0),vec3(${R.warm.map(f).join(',')}),castleRubHash(vec2(row,col)+0.5))*(1.0+${f(R.tone)}*(2.0*h-1.0))*(1.0+${f(R.weather)}*(2.0*w-1.0));
+  diffuseColor.rgb *= mix(vec3(1.0),rub,zone); } }
+// castle-rubble-end`);};
+ m.customProgramCacheKey=()=>`${key}+castle-rubble`;
+ return m;
+}
 export const inCastle=([x,z]:Pt):boolean=>{const [x0,x1,z0,z1]=CASTLE_CRAG.box;return x>=x0&&x<=x1&&z>=z0&&z<=z1;};
 /** Whether a point lies inside a drawn Castle building (a mapped block whose centre is in the Castle's box, of 40 m2 or more: a hut or
  *  kiosk does not lower a curtain): the curtains drop to a parapet in front of them (CASTLE_FRONT). Wave 4 pass 3 (scorer: the left
@@ -592,7 +634,7 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
  const ashlar=material('stone').clone() as THREE.MeshLambertMaterial;ashlar.color.setHex(style?.ashlar??WAVERLEY_CITY_ASHLAR);ashlar.vertexColors=true;if(!style)fabricBounce(castleAir(ashlar,'fabric'));
  const omitted=new Set(options.omitBuildingIds??[]),buildingIds:string[]=[],heightBasis={OSM:0,LiDAR:0,ASSUMED:0};
  // W7 (PARTY_WALL): each drawn block's outline and eave, so a wall on a neighbour's outline that rises no higher than its eave is left out
- const party=style?undefined:new PartyWalls(city.buildings.filter(b=>!omitted.has(b.id)).map(b=>{const base=ground.rangeUnder(b.outer,4).min,h=waverleyHeight(b),old=inOldTown(centre([...b.outer]))&&!gardenPavilion(b,h.height);
+ const party=style?undefined:new PartyWalls(city.buildings.filter(b=>!omitted.has(b.id)).map(b=>{const base=ground.rangeUnder(b.outer,4).min,h0=waverleyHeight(b),h=!style&&inCastle(centre([...b.outer]))?castleSeat(h0,ground.rangeUnder(b.outer,4)):h0,old=inOldTown(centre([...b.outer]))&&!gardenPavilion(b,h.height);
   return {id:b.id,ring:b.outer,eave:b.minHeight>0?-Infinity:roofPlan({...b,height:h.height},base,old?roofVariety(b.id):undefined).eave};}));
  for(const b of city.buildings){
   if(omitted.has(b.id))continue;
@@ -600,7 +642,7 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
   const h0=(style?.height??waverleyHeight)(b);heightBasis[h0.basis]++;
   // W14 pass 2: a vault stands its CALTON_TOMBS.vault over the highest ground under it (own capture: seated on its lowest, the bank in
   // front of it hid it from Calton Hill)
-  const h=!style&&caltonTomb(b)&&b.id!==CALTON_TOMBS.hume?(()=>{const r=ground.rangeUnder(b.outer,1);return {...h0,height:h0.height+r.max-r.min};})():h0;
+  const h=!style&&caltonTomb(b)&&b.id!==CALTON_TOMBS.hume?(()=>{const r=ground.rangeUnder(b.outer,1);return {...h0,height:h0.height+r.max-r.min};})():!style&&inCastle(centre([...b.outer]))?castleSeat(h0,ground.rangeUnder(b.outer,4)):h0; // wave 17 C1 (castleSeat)
   const pavilion=!style&&gardenPavilion(b,h.height),tomb=!style&&caltonTomb(b),ruin=!style&&(roofless(b)||tomb);
   const oldTown=!style&&inOldTown(centre([...b.outer]))&&!pavilion,variety=oldTown?roofVariety(b.id):undefined;
   const base=ground.rangeUnder(b.outer,caltonTomb(b)?1:4).min,plan=roofPlan({...b,height:h.height,tags:ruin?{...b.tags,'roof:shape':'flat'}:b.tags},base,variety??(style?undefined:nearDormers(b.id)));
@@ -1033,7 +1075,7 @@ gablets(ring,sb+t.top);pinnacles(below,y,ring);if(k<SCOTT_TIERS.length-1)walk(ri
  // solid dark recess", where in R-wv3-b the statue sits under the open canopy: on the canopy's axis (the spire part's centre), not
  // OSM's plinth centroid 1 m south of it, behind the south-west pier from the frozen view (ASSUMED: the statue is centred))
  const house=scene().buildings.find(b=>b.id===GOVERNORS_HOUSE.id);governorsHouse(monuments,house,house?cityHeight(house).height:0,ground);
- const pale=material('stone').clone() as THREE.MeshLambertMaterial;pale.color.setHex(MONUMENT_STONE);pale.vertexColors=true;castleAir(pale,'fabric');
+ const pale=material('stone').clone() as THREE.MeshLambertMaterial;pale.color.setHex(MONUMENT_STONE);pale.vertexColors=true;castleRubble(castleAir(pale,'fabric'));
  add(group,monuments,pale,'waverley-city-monuments');
  // the Castle's crag (CASTLE_CRAG): bare dolerite, smooth-shaded, its tones in the vertex colours
  // wave 6: over a jointed-rock map (CRAG_JOINTS), stored as a share of its brightest texel and scaled back by the colour
