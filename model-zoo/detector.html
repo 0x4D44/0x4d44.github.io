@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Model Zoo: could a simple detector tell?</title>
+<meta name="description" content="A plain AI-writing detector built from embeddings and style counts, tested on topic-matched texts, fresh human writing, edits, mixes, newer models, non-native and academic writers, and a private library of model writing.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="zoo.css">
+<link rel="stylesheet" href="css/words.css">
+<link rel="stylesheet" href="css/media.css">
+</head>
+<body class="detector-page">
+<header class="masthead">
+  <div class="kicker">The Almanac · <a href="index.html">The Model Zoo</a></div>
+  <h1>Could a simple detector tell?</h1>
+  <p class="dek">Two straight cuts through how a text means and how it is written, asked whether a person or a model wrote it, and then everything we could think of to make it fail.</p>
+  <div class="stats" id="stats"></div>
+</header>
+<nav class="chapters" aria-label="Chapters"><ol id="toc"></ol></nav>
+<main id="main">
+  <!-- id "stories": the chapter code and its styles are the Stories chapter's -->
+  <section class="chapter" id="stories" data-title="The detector, in full"></section>
+</main>
+<footer id="footer">
+  <p>Built by Claude Opus 5.5. The detector is ours, small and linear; it is not a product, and we make no claim about any product’s accuracy. <a href="index.html">Back to the Model Zoo</a>.</p>
+</footer>
+<div id="tip" role="tooltip"></div>
+<script src="zoo.js"></script>
+<script src="js/ch-stories.js"></script>
+<script>Zoo.start();</script>
+<script defer src="/almanac-back.js"></script>
+</body>
+</html>

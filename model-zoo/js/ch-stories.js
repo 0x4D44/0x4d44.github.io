@@ -3,7 +3,14 @@
 Zoo.chapter("stories", ["stories", "detect", "books"], function (el, data) {
   var h = Zoo.h, S = data.stories, G = S.groups || {}, NS = "http://www.w3.org/2000/svg";
 
-  Zoo.head(el, "Chapter 7", "Stories",
+  // detector.html renders only the detector and the library, in full; index.html shows the short version
+  // and links there. The story sections still run on the detail page (the detector reuses the map's points),
+  // into a container that is never attached.
+  var DETAIL = document.body.classList.contains("detector-page"), page = el;
+  if (DETAIL) Zoo.head(el, "From chapter 7, Stories", "The detector, in full",
+    "In the Stories chapter, model stories and human ones sit apart on a map of their meanings. So we built the plainest detector there is and pushed on it until it broke. " +
+    "Everything here is measured on texts the detector never trained on; the <a href=\"index.html#stories\">Stories chapter</a> has the stories themselves.");
+  else Zoo.head(el, "Chapter 7", "Stories",
     "We asked each model for ten 300-word stories and gave it no topic. How alike are its ten, compared with ten stories by ten different Reddit writers " +
     "(r/WritingPrompts), or ten 300-word passages of Chekhov? " +
     "<em>A caveat:</em> one model writing ten times is not like ten different people writing once each, so the Reddit groups flatter the humans. " +
@@ -30,6 +37,8 @@ Zoo.chapter("stories", ["stories", "detect", "books"], function (el, data) {
     return k;
   }
   function pct(x) { return x == null ? "–" : Math.round(x * 100) + "%"; }
+
+  if (DETAIL) el = document.createElement("div");
 
   // ---- 0. How the comparison works ----------------------------------------------
   var nModelStories = models.reduce(function (s, k) { return s + (G[k].n || 0); }, 0);
@@ -233,6 +242,7 @@ Zoo.chapter("stories", ["stories", "detect", "books"], function (el, data) {
   }
 
   // ---- 4. Could a simple detector tell? --------------------------------------------
+  el = page;
   var D = data.detect;
   if (D && D.base && D.base.kinds) detector(D);
 
@@ -240,9 +250,16 @@ Zoo.chapter("stories", ["stories", "detect", "books"], function (el, data) {
     var K = D.base.kinds;
     function frac(r, f) { return r && r[f] != null ? Math.round(r[f] * (f === "fpr" ? r.n_human : r.n_model)) : null; }
     function rate(r, f) { return r && r[f] != null ? (r[f] * 100).toFixed(r[f] > 0 && r[f] < 0.1 ? 1 : 0) + "%" : "–"; }
-    el.appendChild(h("h3", { class: "part", text: "Could a simple detector tell?" }));
+    el.appendChild(h("h3", { class: "part", text: DETAIL ? "The first test" : "Could a simple detector tell?" }));
     var sh = SHORT(D);
     if (sh.length > 2) el.appendChild(h("div", { class: "how one" }, [para("In short", sh)]));
+    if (!DETAIL) {
+      el.appendChild(h("p", { class: "note" }, ["We built the plainest detector there is, two straight cuts through the stories’ embeddings and their style counts, " +
+        "and pushed on it: topic-matched texts, fresh human writing, short cuts, edits, mixes, newer models, and non-native and academic writers. " +
+        "Then we put it to a private library of " + ((data.books || {}).n_passages || 0).toLocaleString("en-GB") + " passages of model writing. Every table, test and caveat is on its own page: ",
+        h("a", { href: "detector.html", text: "the detector, in full" }), "."]));
+      return;
+    }
     el.appendChild(h("p", { class: "note", text: "On the map the two kinds of writing sit apart, so we tried the plainest detector there is: " +
       "two logistic regressions, each one straight cut. One goes through the same 1,536 numbers that place each story on the map; the other through " +
       ((D.better || {}).n_style || "about a hundred") + " counts of how a text is written: punctuation, common words such as “the” and “perhaps”, and sentence length and its spread. " +
@@ -569,7 +586,7 @@ Zoo.chapter("stories", ["stories", "detect", "books"], function (el, data) {
 
   // ---- 5. A library of model writing -----------------------------------------------
   var BK = data.books;
-  if (BK && BK.detector && D && D.matched) library(BK);
+  if (DETAIL && BK && BK.detector && D && D.matched) library(BK);
 
   function library(BK) {
     function nm(m) {
@@ -679,6 +696,7 @@ Zoo.chapter("stories", ["stories", "detect", "books"], function (el, data) {
   }
 
   // ---- 6. Method ---------------------------------------------------------------------
+  if (DETAIL) return;
   var m = S.method || {};
   var terms = [["self_overlap", "Self-overlap"], ["distinct_2", "Distinct-2"], ["distinct_1", "Distinct-1"], ["distinct_3", "Distinct-3"],
     ["mattr", "MATTR"], ["mtld", "MTLD"], ["yule_k", "Yule’s K"], ["openers", "Openings"], ["names", "Names"], ["title_repeat", "Titles"],
