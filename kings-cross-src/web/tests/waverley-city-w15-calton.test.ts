@@ -8,6 +8,8 @@ import {buildWaverleyScene} from '../src/waverley-scene.ts';
 import {caltonCrag,CALTON_CRAG,NELSON,NELSON_FORM} from '../src/waverley-city-monuments.ts';
 import {CALTON_ROAD_BLOCK} from '../src/waverley-city.ts';
 import {gorseShare} from '../src/waverley-backdrop.ts';
+import {cragCrowns,CRAG_CROWN} from '../src/waverley-city-ground.ts';
+import type {CragClump} from '../src/waverley-city-monuments.ts';
 import {Batch} from '../src/materials.ts';
 import {unpackWaverleyScene} from '../../core/waverley-data.ts';
 import sceneFile from '../src/data/waverley-scene.json' with {type:'json'};
@@ -61,4 +63,17 @@ test('W15 C6: Arthur\'s Seat\'s face seen from the d2 eye is mostly gorse',()=>{
  // MEASURED (Node raycast from the frozen d2 eye, x 900-1100, y 300-360): the park ground at x 1860-2040, z 90-400, 70-77 m up
  let gold=0,n=0;for(let x=1860;x<=2040;x+=12)for(let z=90;z<=400;z+=12){n++;if(gorseShare(x,z,74)>=.5)gold++;}
  assert.ok(gold>=.8*n,`${gold} of ${n} samples gorse`);
+});
+
+test('W15 pass 2: no tall Calton crag crown brighter than the palette\'s middle green (the scorer\'s pale crown, d2 x 312-330, y 318-345)',()=>{
+ const clumps:CragClump[]=[];caltonCrag(new Batch({colored:true}),scene.terrain,clumps);const crowns=cragCrowns(clumps),tall=crowns.filter(t=>t.height>CRAG_CROWN.tall);
+ assert.ok(tall.length>=5,`${tall.length} tall crowns`);
+ for(const t of tall){const [r,g,b]=t.tone!,lum=.2126*r+.7152*g+.0722*b;assert.ok(lum<=CRAG_CROWN.tallLum+1e-9,`a ${t.height.toFixed(1)} m crown at luminance ${lum.toFixed(3)}`);}
+});
+
+test('W15 pass 2: the Calton Road turret is blind ashlar below its top storey; only that storey is windowed',()=>{
+ const T=CALTON_ROAD_BLOCK,on=(name:string)=>{const P=mesh(name).geometry.getAttribute('position'),ys:number[]=[];for(let i=0;i<P.count;i++)if(Math.abs(Math.hypot(P.getX(i)-T.at[0],P.getZ(i)-T.at[1])-T.r)<1e-3)ys.push(P.getY(i));return ys;};
+ const lit=on('waverley-building-walls'),blind=on('waverley-building-ashlar');assert.ok(lit.length>=T.sides*4&&blind.length>=T.sides*4);
+ const top=Math.max(...lit);assert.ok(Math.min(...lit)>=top-T.windowed-1e-6,'the windowed stage only the top storey');
+ assert.ok(Math.abs(Math.max(...blind)-(top-T.windowed))<1e-6,'the blind shaft up to it');
 });

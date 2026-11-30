@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {buildWaverleyScene} from '../src/waverley-scene.ts';
-import {placeTrees,Footprints,crownDepth,CALTON_CREST,CALTON_SHOULDER,CRAG_CROWN,type Tree} from '../src/waverley-city-ground.ts';
+import {placeTrees,Footprints,crownDepth,CALTON_CREST,CALTON_SHOULDER,CRAG_CROWN,cragCrownLift,type Tree} from '../src/waverley-city-ground.ts';
 import {caltonCrag,CALTON_CRAG} from '../src/waverley-city-monuments.ts';
 import type {CragClump} from '../src/waverley-city-monuments.ts';
 import {CALTON_ROAD_BLOCK,CITY_BANDS} from '../src/waverley-city.ts';
@@ -26,7 +26,8 @@ test('W13 C4: the Calton crag\'s clumps are leaf-clump crowns in their own tones
  for(let i=0;i<P.count;i++)assert.ok(!(P.getX(i)>x0-40&&P.getX(i)<x1+40&&P.getZ(i)>z0-40&&P.getZ(i)<z1+40),'no dome on the Calton crag');
  const {m,out}=positions('waverley-tree-crowns'),col=new THREE.Color();
  for(const c of clumps){const i=out.findIndex(p=>Math.hypot(p.x-c.x,p.z-c.z)<1e-3);assert.ok(i>=0,'drawn as a crown');
-  m.getColorAt(i,col);const k=Math.max(CRAG_CROWN.lift,CRAG_CROWN.floor/c.tone[1])*.85;assert.ok(Math.abs(col.r-c.tone[0]*k)<1e-4&&Math.abs(col.g-c.tone[1]*k)<1e-4,'in its own hue');
+  m.getColorAt(i,col);const k=cragCrownLift(c)*.85; // W15 re-pin (deliberate, same tolerance): a tall crown's tone is held to CRAG_CROWN.tallLum, the lift otherwise as before
+ assert.ok(Math.abs(col.r-c.tone[0]*k)<1e-4&&Math.abs(col.g-c.tone[1]*k)<1e-4,'in its own hue');
   // pass 2: no near-black crown (the scorer's three dome blobs were the darkest tones)
   assert.ok(col.g>=CRAG_CROWN.floor*.85-1e-6,`a crown's green ${col.g.toFixed(3)}`);}
  // mixed hues, holly to yellow-green (CALTON_CRAG.clumpTones), not one green

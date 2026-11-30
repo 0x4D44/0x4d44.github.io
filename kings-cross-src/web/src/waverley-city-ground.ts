@@ -412,11 +412,19 @@ export function placeTrees(ground:Pick<Terrain,'heightAt'>,footprints:Footprints
 /** Pass 2 (landing scorer, p1: three "dark, round, dome-like blobs" left, d2 x 230-250, y 335-350, x 270-285, y 357-372, x 305-322,
  *  y 360-375: MEASURED, Node projection, the crowns in the two darkest clump tones, 41,58,32 on screen): no crown's linear green under
  *  `floor`, the darkest lifted to it with their hue. ASSUMED floor (about the palette's middle green after the lift). */
-export const CRAG_CROWN={size:1.2,lift:1.8,floor:.09} as const;
+/** W15 pass 2 (landing scorer, p1: a pale, washed-out crown, wv-calton-hill-d2 x 312-330, y 318-345, mean 78,92,49 beside 50,60,39,
+ *  also in wv-waverley-bridge-mound x 792-808, y 350-370; MEASURED, Node projection: a 9.3 m crown in the pale gorse-olive tone, after
+ *  W15's broken crag put a big clump where only small ones stood): a crown taller than `tall` m is a tree's, not gorse's, so its tone's
+ *  luminance (linear) is held to `tallLum`, the palette's middle green after the lift, keeping its hue. ASSUMED. */
+export const CRAG_CROWN={size:1.2,lift:1.8,floor:.09,tall:7,tallLum:.13} as const;
+/** The factor a crag clump's tone takes for its crown (CRAG_CROWN): the lift, the floor, and a tall crown's luminance cap. */
+export function cragCrownLift(c:{r:number;tone:readonly [number,number,number]}):number{
+ const t=c.tone,k=Math.max(CRAG_CROWN.lift,CRAG_CROWN.floor/t[1]),h=c.r*CRAG_CROWN.size/crownDepth('scrub'),lum=(.2126*t[0]+.7152*t[1]+.0722*t[2])*k;
+ return h>CRAG_CROWN.tall&&lum>CRAG_CROWN.tallLum?k*CRAG_CROWN.tallLum/lum:k;
+}
 export function cragCrowns(clumps:readonly {x:number;y:number;z:number;r:number;height:number;tone:readonly [number,number,number]}[]):Tree[]{
- const L=CRAG_CROWN.lift;
  // height h with crownDepth('scrub') 0.4: half-depth 0.4 h = R, middle at y + 0.6 h = the foot + R
- return clumps.map(c=>{const R=c.r*CRAG_CROWN.size,h=R/crownDepth('scrub'),k=Math.max(L,CRAG_CROWN.floor/c.tone[1]);return {x:c.x,z:c.z,y:c.y+R-.6*h,height:h,crown:R,kind:'scrub',tone:[c.tone[0]*k,c.tone[1]*k,c.tone[2]*k] as const};});
+ return clumps.map(c=>{const R=c.r*CRAG_CROWN.size,h=R/crownDepth('scrub'),k=cragCrownLift(c);return {x:c.x,z:c.z,y:c.y+R-.6*h,height:h,crown:R,kind:'scrub',tone:[c.tone[0]*k,c.tone[1]*k,c.tone[2]*k] as const};});
 }
 /** The lawns painted with mown stripes: the lawns and kept parks (grass, garden, pitch) whose box is over 400 m2. */
 export function mownLawns(LANDUSE:Landuse=WAVERLEY_LANDUSE):Ring[][]{
