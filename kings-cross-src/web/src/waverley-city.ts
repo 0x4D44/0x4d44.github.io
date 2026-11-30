@@ -692,7 +692,9 @@ export const SCOTT_TIERS=[{top:29,scale:.86},{top:38,scale:.7},{top:46,scale:.55
  *  W16 C2 (landing scorer, w15 p3: the crockets read as dark triangle flecks on the lit pier faces, x 640-690 y 470-545): the slim
  *  shafts' pinnacles, seen only against the piers, carry none (their 0.34 m knobs were those flecks, 768 triangles); every crocket
  *  left, on the outline (head, tower, ledge and walk pinnacles, the gablets' rakes), in the lit stone (SCOTT_FACES.lit). ASSUMED. */
-export const SCOTT_PINNACLE={side:.8,height:5.75,lesserSide:.45,lesserHeight:3.75,lesserSet:1.1,crockets:[.35,.65],crocket:.38,crocketRise:.3,crocketOut:.17,finial:.22,finialRise:.5} as const;
+/** W17 C2 (w16 p2 landing scorer: the spire's tip a blunt cone with stubby pinnacles; R-wv3-b's ends in a fine crocketed finial
+ *  among slender pinnacles): the head pinnacles `side` 0.8 to 0.6 m square (the same height), slimmer in silhouette. ASSUMED. */
+export const SCOTT_PINNACLE={side:.6,height:5.75,lesserSide:.45,lesserHeight:3.75,lesserSet:1.1,crockets:[.35,.65],crocket:.38,crocketRise:.3,crocketOut:.17,finial:.22,finialRise:.5} as const;
 /** ASSUMED gallery on each tier face (R-wv3-b: an open arcade at each stage, near-black inside): over 0.55 of the face's width, from
  *  1 m over the tier's floor to 1.2 m under its top, `lancets` pointed openings between stone mullions `mullion` m wide, each head
  *  rising `point` of its width to its apex, 3 cm proud of the face, at 0.16 of the stone's tone. */
@@ -707,6 +709,12 @@ export const SCOTT_PINNACLES={shaftSide:.75,shaftSpire:4.3,towerSpire:.42,towerS
  *  `crocket` m square up each of the top pyramid's four arrises. ASSUMED sizes, by eye off R-wv3-b.
  *  W16 C2 (landing scorer, w15 p3: crockets on the gable edges, lit, in silhouette): `rakeCrocket` m knobs at the shares `rake` up
  *  each rake, standing out of its edge. ASSUMED. */
+/** W17 C2 (same scorer): the spire's pyramid stands on `scale` of the OSM spire part's plan (was the last tier's 0.42: a 4.2 m base
+ *  under 9.1 m, a blunt cone), on a ledge left round its foot that carries the corner clusters' lesser pinnacles and the side
+ *  pinnacles as the lower ledges do; and near its tip the finial's `collars`, each [depth under the OSM top, width, height] in m,
+ *  square knobs standing out of the slender pyramid, in the lit stone (R-wv3-b: the finial's leafy knots). The OSM 61.11 m top is
+ *  kept. ASSUMED, by eye off R-wv3-b. */
+export const SCOTT_TIP={scale:.3,collars:[[2,.95,.3],[1.1,.6,.22]] as readonly (readonly [number,number,number])[]} as const;
 export const SCOTT_GABLET={width:.3,pitch:2,minRise:1,maxRise:3,depth:.35,finial:.16,spireCrockets:[.15,.3,.45,.6,.75],crocket:.3,rake:[.3,.65],rakeCrocket:.26} as const;
 /** W8 C2 (absolute scorer, waves 6-7: the gallery openings solid where R-wv3-b shows sky through every stage's arcade): each SCOTT_TIERS
  *  stage is built open: four walls `wall` m thick on its plan rectangle, each pierced by SCOTT_GALLERY's lancets, here `width` of the
@@ -768,14 +776,26 @@ export const SCOTT_GALLERY_WALK={out:.32,floor:.25,corbel:.5,corbelOut:.15,parap
  *  spire (`upper.fade` to `upper.tip`, world heights) the lift falls back to `tip`, so the tip is never lighter than the stages (under
  *  1: the p3a capture at 1.15 still measured that box 88 against the body's 72, the spire's sunward faces lit by SCOTT_SOOT.sun 2.1). ASSUMED. */
 export const SCOTT_UPPER={up:1.9,tip:.75} as const;
+/** W17 C2 (w16 p2 landing scorer: from wv-scott-monument the spire, x 615-650 y 140-200, is a median 15 and the upper stages, x 590-680
+ *  y 140-450, about 24, where R-wv3-b reads about 70-80 throughout; yet from wv-roof-from-north-bridge the last gallery tier's lit
+ *  pinnacle tops and parapet, x 700-760 y 257-269, read 109 against the body's ~70): over the canopy (SCOTT_UPPER's range) the day lift
+ *  also depends on which way the stone faces, never on the camera. A face turned west (and, `south` as much, south) looks over the
+ *  open gardens, the shaded side the noon sun leaves to the sky and the lawns' bounce: its stone is `west` times as light. Over the
+ *  last stages (from the second tier's top to the third's, SCOTT_UPPER's fade) a face turned up (the walks, ledges and pinnacle
+ *  tops, sunlit) takes `top` and one turned east `east`: the lit faces the roof view sees fall to the body's tone. Falls to 1 with the
+ *  night level, as SCOTT_SOOT.lift (the floodlit monument unchanged). ASSUMED, measured on wv-scott-monument and wv-roof-from-north-bridge. */
+export const SCOTT_FACING={west:5,south:.2,top:.45,east:.45} as const;
 export function scottSoot<M extends THREE.Material>(m:M,upper?:{from:number;to:number;fade?:number;tip?:number}):M{
  const before=m.onBeforeCompile,key=m.customProgramCacheKey(),S=SCOTT_SOOT,f=(v:number)=>v.toFixed(3);
  m.onBeforeCompile=(sh,r)=>{before.call(m,sh,r);
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vScottW;').replace('#include <begin_vertex>','#include <begin_vertex>\nvScottW = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
+  // W17: the facing lift (SCOTT_FACING) needs the face's world normal, over the canopy only (with `upper` given)
+  const facing=upper&&upper.fade!==undefined?upper:undefined,F=SCOTT_FACING;
+  if(facing)sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vScottN;').replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\nvScottN = normalize( mat3( modelMatrix ) * objectNormal );');
   sh.uniforms.uScottNight=windowNight;
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
 uniform float uScottNight;
-varying vec3 vScottW;
+varying vec3 vScottW;${facing?'\nvarying vec3 vScottN;':''}
 float scottHash( vec3 p ) { p = fract( p * 0.3183099 + 0.1 ); p *= 17.0; return fract( p.x * p.y * p.z * ( p.x + p.y + p.z ) ); }
 float scottNoise( vec3 x ) { vec3 i = floor( x ), f = fract( x ); f = f * f * ( 3.0 - 2.0 * f );
  return mix( mix( mix( scottHash( i ), scottHash( i + vec3( 1, 0, 0 ) ), f.x ), mix( scottHash( i + vec3( 0, 1, 0 ) ), scottHash( i + vec3( 1, 1, 0 ) ), f.x ), f.y ),
@@ -784,7 +804,10 @@ float scottNoise( vec3 x ) { vec3 i = floor( x ), f = fract( x ); f = f * f * ( 
 vec3 scottSoot( vec3 p ) { float streak = scottNoise( vec3( p.x / ${f(S.cell)}, p.y / ${f(S.cell*S.streak)}, p.z / ${f(S.cell)} ) ), broad = scottNoise( p / ${f(S.patch)} + 3.1 );
  float t = smoothstep( ${f(S.mid-S.contrast/2)}, ${f(S.mid+S.contrast/2)}, clamp( 0.55 * streak + 0.45 * broad, 0.0, 1.0 ) );
  return mix( ${f(S.lift)}${upper?` * mix( 1.0, ${upper.fade!==undefined&&upper.tip!==undefined?`mix( ${f(SCOTT_UPPER.up)}, ${f(SCOTT_UPPER.tip)}, smoothstep( ${f(upper.fade)}, ${f(upper.tip)}, p.y ) )`:f(SCOTT_UPPER.up)}, smoothstep( ${f(upper.from)}, ${f(upper.to)}, p.y ) )`:''}, 1.0, clamp( uScottNight, 0.0, 1.0 ) ) * mix( vec3( ${S.dark.map(f).join(', ')} ), vec3( ${S.warm.map(f).join(', ')} ), t ); }`)
-   .replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb *= scottSoot( vScottW );')
+   .replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb *= scottSoot( vScottW );'+(facing?`
+{ vec3 n = normalize( vScottN ); float hi = smoothstep( ${f(facing.to)}, ${f(facing.fade!)}, vScottW.y );
+ float k = mix( 1.0, ${f(F.west)}, clamp( - n.x + ${f(F.south)} * n.z, 0.0, 1.0 ) ) * mix( 1.0, ${f(F.top)}, hi * clamp( n.y, 0.0, 1.0 ) ) * mix( 1.0, ${f(F.east)}, hi * clamp( n.x, 0.0, 1.0 ) );
+ diffuseColor.rgb *= mix( mix( 1.0, k, smoothstep( ${f(facing.from)}, ${f(facing.to)}, vScottW.y ) ), 1.0, clamp( uScottNight, 0.0, 1.0 ) ); }`:''))
    .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>\nreflectedLight.directDiffuse *= ${f(S.sun)};\nreflectedLight.indirectDiffuse *= mix( ${f(S.sky)}, 1.0, clamp( uScottNight, 0.0, 1.0 ) );`);};
  m.customProgramCacheKey=()=>`${key}+${SCOTT_SOOT_KEY}`;
  return m;
@@ -922,10 +945,14 @@ export function buildWaverleyCityLandmarks(ground:Pick<Terrain,'rangeUnder'|'hei
   for(const [k,t]of SCOTT_TIERS.entries()){const ring=at(t.scale);if(!openStage(ring,t.scale,sb+y,sb+t.top)){stoneShell(scott,ring,sb+y,sb+t.top);gallery(ring,sb+y,sb+t.top);}
    else stoneShell(scott,ring,sb+t.top-.02,sb+t.top); // the stage's top, as the closed tier's (its cap under the walk and the tier above)
 gablets(ring,sb+t.top);pinnacles(below,y,ring);if(k<SCOTT_TIERS.length-1)walk(ring,sb+t.top);below=ring;y=t.top;}
-  pinnacles(below,y);
-  stonePyramid(scott,at(SCOTT_TIERS.at(-1)!.scale),sb+y,sb+p.height);
+  // W17: the spire off a ledge on the last tier's top (SCOTT_TIP.scale of the plan), the ledge's lesser and side pinnacles round its
+  // foot, and the finial's collars near its tip
+  const T=SCOTT_TIP;pinnacles(below,y,at(T.scale));
+  stonePyramid(scott,at(T.scale),sb+y,sb+p.height);
+  {const c0=centre(at(T.scale)),box=(e:number):Pt[]=>[[c0[0]-e,c0[1]-e],[c0[0]+e,c0[1]-e],[c0[0]+e,c0[1]+e],[c0[0]-e,c0[1]+e]];
+   for(const [d,w,h]of T.collars)stoneShell(scott,box(w/2),sb+p.height-d,sb+p.height-d+h,LIT);}
   // crockets up the top pyramid's four arrises (SCOTT_GABLET.spireCrockets), on its plan rectangle's corners
-  {const R=rectangleOf(at(SCOTT_TIERS.at(-1)!.scale)),v=[-R.u[1],R.u[0]],e=SCOTT_GABLET.crocket/2;
+  {const R=rectangleOf(at(T.scale)),v=[-R.u[1],R.u[0]],e=SCOTT_GABLET.crocket/2;
    for(const [sa,sz]of [[1,1],[1,-1],[-1,1],[-1,-1]])for(const f of SCOTT_GABLET.spireCrockets){const k=1-f,x=R.c[0]+(R.u[0]*sa*R.L+v[0]*sz*R.W)*k,z=R.c[1]+(R.u[1]*sa*R.L+v[1]*sz*R.W)*k,yy=sb+y+(p.height-y)*f;
     stonePyramid(scott,[[x-e,z-e],[x+e,z-e],[x+e,z+e],[x-e,z+e]],yy-.1,yy+e*3.5,LIT);}}
  }

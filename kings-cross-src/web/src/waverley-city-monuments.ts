@@ -877,13 +877,28 @@ export function scottFaces(b:Batch,parts:readonly {ring:readonly Pt[];minHeight:
      block(figures,mid-fw*1.15,mid+fw*1.15,off,off+F.figureD+.04,ya,yb0,col,true);block(figures,mid-fw,mid+fw,off,off+F.figureD,yb0,yr,col,true);
      block(figures,mid-fw*F.torso,mid+fw*F.torso,off,off+F.figureD*.85,yr,hb,col,true);block(figures,mid-fw*F.headW,mid+fw*F.headW,off,off+F.figureD*.7,hb,ya+fh,col,true);}}}}
 }
+/** W17 C2 (w16 p2 landing scorer: from wv-scott-monument the statue, x 617-627 y 571-598, a pale upright block; R-wv3-b's a seated
+ *  figure on a pedestal; from wv-overview, x 310-320 y 295-306, a white speck of 226): the figure seated, facing south to Princes
+ *  Street (ASSUMED), its blocks [x0, x1, z0, z1, y0, y1] in m about the canopy's axis and over the pedestal's cornice (`blocks`: the
+ *  chair and the body's back to the seat, the lap overhanging the shins `knees` m forward, the shins, the torso set back over the
+ *  chair, the head; and Maida lying at his side); on a pedestal `pedestal` m tall under a cornice `cornice` m deep standing `out` m
+ *  proud, in `stone` of the marble (weathered grey: the figure reads against it). Each face takes `face` of its tone by the way it
+ *  turns, [up, east, south, west and north]: under the canopy's vault the noon sun reaches neither the tops nor the faces it lights
+ *  (no shadow map falls here), so those are the shaded marble the arches frame. ASSUMED sizes and tones, by eye off R-wv3-b. */
+export const SCOTT_STATUE={pedestal:2.2,cornice:.25,out:.15,stone:.62,face:[.4,.6,.75,1],
+ blocks:[[-1,1,-1.1,.2,0,1.15],[-.85,.85,.2,1.15,.6,1.15],[-.75,.75,.55,1,0,.6],[-.7,.7,-.85,.05,1.15,2.65],[-.275,.275,-.625,-.075,2.65,3.2],[1.25,1.75,-.3,1,0,.8]] as readonly (readonly number[])[]} as const;
 /** Sir John Steell's white Carrara marble statue of Scott (seated, his dog Maida beside him) under the canopy, on OSM's 3 m inner
- *  plinth (way/445166835). ASSUMED blocks: a pedestal 2.4 m square to 2.6 m over the plinth, the seated figure's lap 2 x 2.2 m to
- *  1.5 m over it, the torso 1.4 x 1 m to 1.6 m more, the head 0.6 m; the dog a 0.6 x 1.3 m block 1 m tall. Pale: it is what shows the
- *  ground-stage arches as open (R-wv3-b). */
+ *  plinth (way/445166835), as SCOTT_STATUE. Pale: it is what shows the ground-stage arches as open (R-wv3-b). */
 export function scottStatue(b:Batch,c:Pt,plinth:number,white:[number,number,number]=[1,1,1]):void{
- const sq=(x:number,z:number,w:number,d:number):Pt[]=>[[x-w/2,z-d/2],[x+w/2,z-d/2],[x+w/2,z+d/2],[x-w/2,z+d/2]];
- const y0=plinth,y1=y0+2.6,y2=y1+1.5,y3=y2+1.6;
- stoneShell(b,sq(c[0],c[1],2.4,2.4),y0-.05,y1,white);stoneShell(b,sq(c[0],c[1],2,2.2),y1,y2,white);stoneShell(b,sq(c[0],c[1]+.3,1.4,1),y2,y3,white);
- stoneShell(b,sq(c[0],c[1]+.3,.6,.6),y3,y3+.6,white);stoneShell(b,sq(c[0]+1.5,c[1],.6,1.3),y1,y1+1,white);
+ const S=SCOTT_STATUE,[fu,fe,fs,fw]=S.face;
+ const block=(x0:number,x1:number,z0:number,z1:number,ya:number,yb:number,t:number)=>{
+  const V=(x:number,y:number,z:number):V3=>[c[0]+x,y,c[1]+z],col=(k:number):[number,number,number]=>[white[0]*t*k,white[1]*t*k,white[2]*t*k];
+  b.poly([V(x1,ya,z0),V(x1,ya,z1),V(x1,yb,z1),V(x1,yb,z0)],undefined,{facing:[1,0,0],color:col(fe)});
+  b.poly([V(x0,ya,z0),V(x0,ya,z1),V(x0,yb,z1),V(x0,yb,z0)],undefined,{facing:[-1,0,0],color:col(fw)});
+  b.poly([V(x0,ya,z1),V(x1,ya,z1),V(x1,yb,z1),V(x0,yb,z1)],undefined,{facing:[0,0,1],color:col(fs)});
+  b.poly([V(x0,ya,z0),V(x1,ya,z0),V(x1,yb,z0),V(x0,yb,z0)],undefined,{facing:[0,0,-1],color:col(fw)});
+  b.poly([V(x0,yb,z0),V(x1,yb,z0),V(x1,yb,z1),V(x0,yb,z1)],undefined,{facing:[0,1,0],color:col(fu)});};
+ const y0=plinth,ys=y0+S.pedestal+S.cornice,h=1.2,o=h+S.out;
+ block(-h,h,-h,h,y0-.05,y0+S.pedestal,S.stone);block(-o,o,-o,o,y0+S.pedestal,ys,S.stone);
+ for(const [x0,x1,z0,z1,ya,yb]of S.blocks)block(x0,x1,z0,z1,ys+ya,ys+yb,1);
 }
