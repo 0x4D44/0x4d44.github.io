@@ -60,3 +60,14 @@ test('W15 C2: by day the shaded stone takes more of the sky (falling to 1 after 
  m.onBeforeCompile(sh as never,undefined as never);
  assert.ok(sh.fragmentShader.includes(`reflectedLight.indirectDiffuse *= mix( ${(S.sky??1).toFixed(3)}, 1.0, clamp( uScottNight, 0.0, 1.0 ) );`),'gated on the night level');
 });
+
+test('W15 C2 p3: the niches are shadowed stone, not voids; a pier\'s canopy lining stops short of its outer corner; the statue is warm marble',()=>{
+ const F=SCOTT_FACES as typeof SCOTT_FACES&{clear?:number;marble?:readonly number[]};
+ assert.ok(F.tone>=.2,`niche tone ${F.tone} (0.07 rendered (0,0,0))`);
+ const b=new Batch({colored:true}),sq:Pt[]=[[8.8,-1.2],[11.2,-1.2],[11.2,1.2],[8.8,1.2]];
+ (scottFaces as (...a:unknown[])=>void)(b,[{ring:sq,minHeight:0,top:20,lining:15}],0,[0,-5]);
+ // the -x face (into the middle) carries the lining; the corner farther from the middle is z = +1.2
+ let lo=Infinity,hi=-Infinity;for(let i=0;i<b.positions.length;i+=3)if(b.positions[i]<8.8-.005){lo=Math.min(lo,b.positions[i+2]);hi=Math.max(hi,b.positions[i+2]);}
+ assert.ok(Math.abs(lo+1.2)<1e-6&&hi<=1.2-(F.clear??0)+1e-6&&(F.clear??0)>=.3,`lining z ${lo.toFixed(2)} to ${hi.toFixed(2)}`);
+ const m=F.marble!;assert.ok(m[0]>=2.5&&m[0]>m[2]*1.2,'a light, warm marble');
+});

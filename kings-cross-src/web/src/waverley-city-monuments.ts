@@ -775,9 +775,10 @@ export function scottArches(b:Batch,supports:{a:readonly Pt[];b:readonly Pt[]}[]
  *  Pass 2 (landing scorer, p1: in the pale monuments' mesh the figures and the statue took no floodlight and read as navy holes at
  *  night, flat slabs by day): they are drawn in the monument's own stone (its sun, soot and flood), `figure` times its tone, warm; each
  *  figure on a base `base` of its height, a robe to `robe` of it, a torso `torso` of the robe's width, then the head; Steell's statue
- *  `marble` times the stone. ASSUMED, by eye off R-wv3-b. */
-export const SCOTT_FACES={shafts:3,pitch:.75,shaft:.22,proud:.2,span:.82,foot:.3,head:.35,cap:1.1,knob:.2,nicheMin:.5,niche:[.42,.78],nicheTall:5,tone:.07,
- lit:1.3,figure:[1.45,1.36,1.2],figureW:.62,figureMax:.6,figureD:.24,figureH:.82,head2:.16,headW:.55,base:.12,robe:.5,torso:.8,marble:[1.9,1.84,1.7]} as const;
+ *  `marble` times the stone. Pass 3 (landing scorer, p2): the niches' `tone` 0.07 to 0.24, shadowed stone, not (0,0,0) voids; the
+ *  statue `marble` 1.9 to 3.2/2.9/2.4, lighter and warmer (by day a cool-grey post at mean 42 in the canopy's shade). ASSUMED, by eye off R-wv3-b. */
+export const SCOTT_FACES={shafts:3,pitch:.75,shaft:.22,proud:.2,span:.82,foot:.3,head:.35,cap:1.1,knob:.2,nicheMin:.5,niche:[.42,.78],nicheTall:5,tone:.24,clear:.5,
+ lit:1.3,figure:[1.45,1.36,1.2],figureW:.62,figureMax:.6,figureD:.24,figureH:.82,head2:.16,headW:.55,base:.12,robe:.5,torso:.8,marble:[3.2,2.9,2.4]} as const;
 /** W12 C2 (both scorers: the ground-stage arches read "a solid dark mass" where R-wv3-b shows open pointed arches with depth): each arch
  *  is moulded in two orders, the inner set `inset` m in from the outer and `recess` m back from each face, with its own jambs to the
  *  ground; a hood mould `hood` m square `hoodOut` m out runs round the outer order's head on both faces; and over each arch of more than
@@ -806,7 +807,10 @@ export function scottFaces(b:Batch,parts:readonly {ring:readonly Pt[];minHeight:
     // a pier's faces into the canopy are lined in SCOTT_ARCH.inner's tone to the vault's springing (`lining`): the lit inside seen
     // through the arches, where the soot read as a solid dark mass
     if(p.lining){const lo=[...SCOTT_ARCH.inner] as [number,number,number],hi=[...SCOTT_ARCH.crown] as [number,number,number],q=(s:number,y:number):V3=>{const r=at(s,off+.01);return [r[0],y,r[1]];};
-     b.poly([q(-half,y0-F.foot),q(half,y0-F.foot),q(half,base+p.lining),q(-half,base+p.lining)],undefined,{facing:[n[0],0,n[1]],colors:[lo,lo,hi,hi]});}
+     // (W15 p3: stopping `clear` m short of the face's outer corner, where the lining showed past the corner as a dark slit on the
+     // arch jamb from the frozen view; the stone there is the pier's own)
+     const far=(sg:number)=>{const r=at(sg*half,off);return Math.hypot(r[0]-mid[0],r[1]-mid[1]);},sa=far(-1)>far(1)?-half+F.clear:-half,sb=far(1)>=far(-1)?half-F.clear:half;
+     b.poly([q(sa,y0-F.foot),q(sb,y0-F.foot),q(sb,base+p.lining),q(sa,base+p.lining)],undefined,{facing:[n[0],0,n[1]],colors:[lo,lo,hi,hi]});}
     continue;}
    const k=Math.max(2,Math.min(F.shafts,Math.round(2*half/F.pitch))),w=2*half*F.span,ss=Array.from({length:k},(_,i)=>-w/2+i*w/(k-1));
    // W15: a block from s0 to s1 along the face, o0 to o1 out, y0 to y1 up: its front, its two sides and (with `cap`) its top; no back
