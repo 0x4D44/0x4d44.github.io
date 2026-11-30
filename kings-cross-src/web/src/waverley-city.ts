@@ -333,8 +333,8 @@ export const PARTY_WALL={on:.05,over:.05} as const;
 const inside=([x,z]:Pt,r:readonly Pt[]):boolean=>{let y=false;for(let i=0,j=r.length-1;i<r.length;j=i++)if((r[i][1]>z)!==(r[j][1]>z)&&x<(r[j][0]-r[i][0])*(z-r[i][1])/(r[j][1]-r[i][1])+r[i][0])y=!y;return y;};
 export class PartyWalls {
  private cells=new Map<string,number[]>();
- private blocks:readonly {id:string;ring:readonly Pt[];eave:number}[];
- constructor(blocks:readonly {id:string;ring:readonly Pt[];eave:number}[]){
+ private blocks:readonly {id:string;ring:readonly Pt[];eave:number;at?:(x:number,z:number)=>number}[];
+ constructor(blocks:readonly {id:string;ring:readonly Pt[];eave:number;at?:(x:number,z:number)=>number}[]){
   this.blocks=blocks;
   blocks.forEach((b,i)=>{if(b.eave===-Infinity)return;const xs=b.ring.map(p=>p[0]),zs=b.ring.map(p=>p[1]);
    for(let cx=Math.floor(Math.min(...xs)/16);cx<=Math.floor(Math.max(...xs)/16);cx++)for(let cz=Math.floor(Math.min(...zs)/16);cz<=Math.floor(Math.max(...zs)/16);cz++){const k=`${cx},${cz}`;let a=this.cells.get(k);if(!a)this.cells.set(k,a=[]);a.push(i);}});
@@ -348,6 +348,12 @@ export class PartyWalls {
    if(out&&!inside(out,b.ring))continue;
    const on=(p:Pt)=>b.ring.some((a,j)=>{const c=b.ring[(j+1)%b.ring.length],dx=c[0]-a[0],dz=c[1]-a[1],t=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dz)/(dx*dx+dz*dz||1)));return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dz)<=PARTY_WALL.on;});
    if(pts.every(on))best=b.eave;}
+  return best;
+ }
+ /** W16 (ROOF_JUNCTION): the highest roof of another block (not `id`) whose outline holds a plan point given, or -Infinity. */
+ roofAt(id:string,pts:readonly Pt[]):number{
+  let best=-Infinity;for(const p of pts)for(const i of this.cells.get(`${Math.floor(p[0]/16)},${Math.floor(p[1]/16)}`)??[]){const b=this.blocks[i];
+   if(b.id===id||!b.at||!inside(p,b.ring))continue;best=Math.max(best,b.at(p[0],p[1]));}
   return best;
  }
  /** Drop block `id`'s sheltered wall triangles from `batch.indices`, from index `from` on. Returns how many. */
@@ -504,6 +510,11 @@ export const EAVE_HEAD={at:.1,head:.5} as const;
  *  its rhythm with its eave placed (rows below the anchor are under the ground or the shopfront). ASSUMED. */
 export const FACE_GRID={sill:.6,stretch:[.88,1.2]} as const;
 /** The face's map scale `v` (map metres per metre) and `shift` (map metres at the sill anchor) for `span` m from the anchor to the eave, its rhythm's scale `rv`. */
+/** W16 (landing scorer, w15 oldtown p3: the Calton turret's top-storey window ran into its block's roof, wv-calton-hill-from-north-bridge
+ *  x 647-653, y 490-510): a window never overlaps a roof where it meets the wall. A face another block's roof meets (sampled `out` m off
+ *  the face) fits its storeys over that junction, as over its ground, when the face stands at least `room` m over it; the turret's
+ *  top-storey bays over its own block's roof are stone. ASSUMED. */
+export const ROOF_JUNCTION={out:.3,room:2} as const;
 export function faceGrid(span:number,rv:number):{v:number;shift:number}{
  const M=FACADE_RHYTHM.map[1],st=M/rv,n=Math.max(1,Math.round(span/st-EAVE_HEAD.at)),fit=span/(n+EAVE_HEAD.at);
  if(span>0&&fit>=st*FACE_GRID.stretch[0]&&fit<=st*FACE_GRID.stretch[1])return {v:M/fit,shift:0};
@@ -512,15 +523,17 @@ export function faceGrid(span:number,rv:number):{v:number;shift:number}{
 /** W15 pass 2 (landing scorer, w15 p1: in wv-calton-hill-panorama, x 164-169, y 553-579, a window cut in half at a wall's corner): a
  *  face's bays are fitted to its width as its storeys are to its top. A map bay (3 m) has its window centred and stone at both edges, so
  *  a face takes the whole number of bays nearest its rhythm's, each stretched or squeezed to fit (a face under `narrow` of a bay keeps no
- *  whole one), and so starts and ends on stone. A narrower face keeps its rhythm with one window centred if the window, its surround
- *  `frame` m and `margin` m of stone each side fit, else the stone between two windows (no window). ASSUMED. */
-export const FACE_COLS={narrow:.8,frame:.15,margin:.2} as const;
+ *  whole one), and so starts and ends on stone. A narrower face keeps one window centred, with its surround `frame` and `margin` of stone
+ *  each side (map metres), the window narrowed to fit (W15 pass 3, landing scorer w15 p2: pass 2 left the 1.6 m chamfer in
+ *  wv-balmoral-east-end, x 1085-1150, blank where BASE had windows); only a face narrower than `minFace` world metres (its window, narrowed
+ *  with its surround and margins, would be under 0.6 m of glass) shows the stone between two windows. ASSUMED. */
+export const FACE_COLS={narrow:.8,frame:.15,margin:.2,minFace:1} as const;
 /** The face's map scale `u` (map metres per metre) and `shift` (map metres at its start) for `len` m of face, its rhythm's scale `ru`. */
 export function faceCols(len:number,ru:number):{u:number;shift:number}{
  const M=FACADE_RHYTHM.map[0],bay=M/ru,n=Math.max(1,Math.round(len/bay)),fit=len/n;
  if(len>=bay*FACE_COLS.narrow)return {u:M/fit,shift:0};
- const g=FACADE_GLASS.stone,need=(g[1]-g[0])*M+2*(FACE_COLS.frame+FACE_COLS.margin),w=len*ru;
- if(w>=need)return {u:ru,shift:M/2-w/2};
+ const g=FACADE_GLASS.stone,need=(g[1]-g[0])*M+2*(FACE_COLS.frame+FACE_COLS.margin);
+ if(len>=FACE_COLS.minFace){const u0=Math.max(ru,need/len);return {u:u0,shift:M/2-len*u0/2};}
  const pier=M-(g[1]-g[0])*M-2*FACE_COLS.frame,u=Math.min(ru,pier/len);return {u,shift:-len*u/2}; // the stone between two windows, squeezed to it
 }
 export interface WaverleyCityPart {group:THREE.Group;stats:{triangles:number;drawCalls:number};omitBuildingIds:string[];dispose():void}
@@ -548,7 +561,8 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
  const omitted=new Set(options.omitBuildingIds??[]),buildingIds:string[]=[],heightBasis={OSM:0,LiDAR:0,ASSUMED:0};
  // W7 (PARTY_WALL): each drawn block's outline and eave, so a wall on a neighbour's outline that rises no higher than its eave is left out
  const party=style?undefined:new PartyWalls(city.buildings.filter(b=>!omitted.has(b.id)).map(b=>{const base=ground.rangeUnder(b.outer,4).min,h=waverleyHeight(b),old=centre([...b.outer])[1]>OLD_TOWN_Z&&!gardenPavilion(b,h.height);
-  return {id:b.id,ring:b.outer,eave:b.minHeight>0?-Infinity:roofPlan({...b,height:h.height},base,old?roofVariety(b.id):undefined).eave};}));
+  if(b.minHeight>0)return {id:b.id,ring:b.outer,eave:-Infinity};const rp=roofPlan({...b,height:h.height},base,old?roofVariety(b.id):undefined);
+  return {id:b.id,ring:b.outer,eave:rp.eave,at:(x:number,z:number)=>rp.at(x,z)};}));
  for(const b of city.buildings){
   if(omitted.has(b.id))continue;
   buildingIds.push(b.id);
@@ -578,6 +592,7 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
   if(party)party.cull(wallBatch,partyFrom,b.id);
   // W13 C4: the Calton Road block's corner turret (CALTON_ROAD_BLOCK), windowed with the walls
   const turret=!style&&b.id===CALTON_ROAD_BLOCK.id?(()=>{const T=CALTON_ROAD_BLOCK;return Array.from({length:T.sides},(_,k)=>[T.at[0]+T.r*Math.cos(k*2*Math.PI/T.sides),T.at[1]+T.r*Math.sin(k*2*Math.PI/T.sides)] as Pt);})():undefined;
+  const turretBand=wallBatch.uvs.length; // the windowed top storey's faces follow (main's blind shaft goes to plainWalls)
   if(turret){const top=plan.eave+CALTON_ROAD_BLOCK.over,cut=top-CALTON_ROAD_BLOCK.windowed;{const B=CALTON_ROAD_BLOCK.blind;walls(plainWalls,turret,[],()=>base-.15,()=>cut,[color[0]*B[0],color[1]*B[1],color[2]*B[2]]);}walls(wallBatch,turret,[],()=>cut,()=>top,color);}
   // W8 C5: the block's own window rhythm (FACADE_RHYTHM), its bay width and storey height, the grid shifted along the wall
   // W12 C5: each wall face its own rhythm (FACADE_LOTS), four vertices (eight UV numbers) a face; a modern block keeps one
@@ -591,9 +606,21 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
    const shop=!b.minHeight&&shopBlock&&ground+SHOP_BAND.height<=plan.eave-3&&Math.min(streets.kerb([mid[0]+n[0]*.5,mid[1]+n[1]*.5]),streets.kerb([mid[0]-n[0]*.5,mid[1]-n[1]*.5]))<=SHOP_BAND.reach;
    // W15 (landing scorer, w14 p3: in wv-roof-from-north-bridge, x 26-116, y 377-384, way/70826506's top windows squashed to ~5 px under
    // the eave): a face under a LiDAR-planes roof stands to plan.at, over plan.eave, so its grid is fitted to its own top (the lower corner)
-   const top=Math.min(P[k*3+7],P[k*3+10]),g=faceGrid(top-(shop?ground+SHOP_BAND.height:ground),r.v);
+   const top=Math.min(P[k*3+7],P[k*3+10]);
+   // W16 (ROOF_JUNCTION): where another block's roof meets the face, below its top, the storeys start over that junction
+   const junction=party?party.roofAt(b.id,[.1,.5,.9].map(t=>[ends[0][0]+(ends[1][0]-ends[0][0])*t,ends[0][1]+(ends[1][1]-ends[0][1])*t] as Pt).flatMap(q=>[[q[0]+n[0]*ROOF_JUNCTION.out,q[1]+n[1]*ROOF_JUNCTION.out],[q[0]-n[0]*ROOF_JUNCTION.out,q[1]-n[1]*ROOF_JUNCTION.out]] as Pt[]).filter(q=>!inside(q,b.outer))):-Infinity;
+   const anchor0=shop?ground+SHOP_BAND.height:ground,anchor=junction>anchor0&&junction<top-ROOF_JUNCTION.room?junction:anchor0,g=faceGrid(top-anchor,r.v);
    const c=faceCols(len,r.u); // W15 pass 2 (FACE_COLS): whole bays across the face, stone at its corners
-   for(let j=i;j<i+8&&j<buildings.uvs.length;j+=2){buildings.uvs[j]=buildings.uvs[j]*c.u+c.shift;buildings.uvs[j+1]=(buildings.uvs[j+1]-((shop?ground+SHOP_BAND.height:ground)-wallFoot))*g.v+g.shift;}}
+   if(turret&&i>=turretBand){const M=FACADE_RHYTHM.map,T=CALTON_ROAD_BLOCK,cut=top-T.windowed,st=T.windowed/(1+EAVE_HEAD.at),f=(i-turretBand)/8,half=f%2;
+    // W16 (ROOF_JUNCTION; landing scorer, w15 oldtown p3: the turret's left window ran into its block's roof, wv-calton-hill-from-north-bridge
+    // x 647-653, y 490-510, d2 x 137-143, y 391-411): its top storey is one row, its facets taken in pairs, each pair one bay with its window
+    // over the shared corner; a bay whose window's foot (its surround under the glass) the block's roof stands over, just outside the
+    // turret across the window's width (+-0.45 m), is stone. Facets 0.94 m: a pair is one FACE_COLS narrow face
+    const pair=half?[ends[0],ends[1]]:[ends[1],ends[0]],ctr=pair[0],out=(q:Pt):Pt=>{const dx=q[0]-T.at[0],dz=q[1]-T.at[1],l=Math.hypot(dx,dz)||1;return [q[0]+dx/l*ROOF_JUNCTION.out,q[1]+dz/l*ROOF_JUNCTION.out];};
+    const sill=cut+(FACADE_GLASS.stone[2]*st)-FACE_COLS.frame,tg=(():Pt=>{const dx=ctr[0]-T.at[0],dz=ctr[1]-T.at[1],l=Math.hypot(dx,dz)||1;return [-dz/l,dx/l];})(),pts=[-.45,0,.45].map(d=>out([ctr[0]+tg[0]*d,ctr[1]+tg[1]*d])).filter(q=>inside(q,b.outer)),roof=Math.max(-Infinity,...pts.map(q=>plan.at(q[0],q[1])));
+    const pier=M[0]-(FACADE_GLASS.stone[1]-FACADE_GLASS.stone[0])*M[0]-2*FACE_COLS.frame,ru=facadeRhythm(b.id,oldTown).u,cu=roof<sill?faceCols(2*len,ru):{u:Math.min(ru,pier/(2*len)),shift:-len*Math.min(ru,pier/(2*len))};
+    for(let j=i;j<i+8&&j<buildings.uvs.length;j+=2){buildings.uvs[j]=buildings.uvs[j]*cu.u+cu.shift+half*len*cu.u;buildings.uvs[j+1]=buildings.uvs[j+1]*M[1]/st;}continue;}
+   for(let j=i;j<i+8&&j<buildings.uvs.length;j+=2){buildings.uvs[j]=buildings.uvs[j]*c.u+c.shift;buildings.uvs[j+1]=(buildings.uvs[j+1]-(anchor-wallFoot))*g.v+g.shift;}}
   if(!style&&!plain&&!modern&&cityToned(b)&&area>=FRONTAGE_RUNS.area)frontageRuns(buildings,wallFrom/3,b.id,b.outer,band,stone!); // the mapped outline: a crease never starts a run
   if(!style&&!plain){
    const phase=cityBlockHash(b.id)*0.61803398875, seed=phase-Math.floor(phase);

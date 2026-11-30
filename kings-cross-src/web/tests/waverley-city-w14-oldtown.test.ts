@@ -166,7 +166,7 @@ test('W15: no level-topped wall face cuts its top window: the face top lands EAV
 // W15 pass 2 (landing scorer, w15 p1: wv-calton-hill-panorama x 164-169, y 553-579, a window cut in half at a wall's corner): every wall
 // face starts and ends on stone, clear of a window's glass and surround (FACE_COLS)
 test('W15 pass 2: no wall face ends inside a window: faceCols fits whole bays, or one centred window, or a pier',async()=>{
- const {faceCols,FACE_COLS,FACADE_RHYTHM}=await import('../src/waverley-city.ts');const {FACADE_GLASS}=await import('../src/materials.ts');
+ const {faceCols,FACE_COLS,FACADE_RHYTHM,CALTON_ROAD_BLOCK}=await import('../src/waverley-city.ts');const {FACADE_GLASS}=await import('../src/materials.ts');
  const M=FACADE_RHYTHM.map[0],g=FACADE_GLASS.stone,lo=g[0]*M-FACE_COLS.frame,hi=g[1]*M+FACE_COLS.frame,inWin=(m:number)=>{const f=((m%M)+M)%M;return f>lo+1e-9&&f<hi-1e-9;};
  for(const len of [.6,1.2,1.9,2.5,3.3,4.1,5,7.7,12.3,30])for(const bay of [2,2.6,3.4,4.4]){const c=faceCols(len,M/bay);
   assert.ok(!inWin(c.shift)&&!inWin(c.shift+len*c.u),`len ${len}, bay ${bay}: ends at ${c.shift.toFixed(2)}, ${(c.shift+len*c.u).toFixed(2)}`);}
@@ -174,8 +174,36 @@ test('W15 pass 2: no wall face ends inside a window: faceCols fits whole bays, o
  try{const m=s.parts.buildings.getObjectByName('waverley-building-walls') as THREE.Mesh,P=m.geometry.getAttribute('position'),U=m.geometry.getAttribute('uv');
   const same=(a:number,b:number)=>Math.abs(P.getX(a)-P.getX(b))<1e-4&&Math.abs(P.getZ(a)-P.getZ(b))<1e-4;let faces=0;const cut:string[]=[];
   for(let i=0;i+3<P.count;i++){if(!(same(i+1,i+2)&&same(i,i+3)&&P.getY(i+2)>P.getY(i+1)))continue;faces++;
-   for(const k of [i,i+1])if(inWin(U.getX(k)+(k===i?1e-6:-1e-6))){cut.push(`${P.getX(k).toFixed(1)},${P.getZ(k).toFixed(1)}`);break;}
+   // W16: the Calton turret's top-storey facets are taken in pairs, each pair's window over their shared corner (a round shaft)
+   const onT=[i,i+1].every(k=>Math.abs(Math.hypot(P.getX(k)-CALTON_ROAD_BLOCK.at[0],P.getZ(k)-CALTON_ROAD_BLOCK.at[1])-CALTON_ROAD_BLOCK.r)<1e-3);
+   if(!onT)for(const k of [i,i+1])if(inWin(U.getX(k)+(k===i?1e-6:-1e-6))){cut.push(`${P.getX(k).toFixed(1)},${P.getZ(k).toFixed(1)}`);break;}
    i+=3;}
   assert.ok(faces>20000,`${faces} faces`);assert.equal(cut.length,0,`${cut.length} face ends in a window: ${cut.slice(0,5).join('; ')}`);
+ }finally{s.dispose();}
+});
+
+// W15 pass 3 (landing scorer, w15 p2: pass 2 blanked the 1.6 m chamfer in wv-balmoral-east-end, x 1085-1150, and the Calton turret): a
+// face of FACE_COLS.minFace m or more keeps a whole window; the Calton Road turret is blind but for its top storey (R-wv3-d2)
+test('W15 pass 3: every face of minFace m or more holds a whole window; the Calton turret has windows in its top storey only, none against its roof',async()=>{
+ const {faceCols,FACE_COLS,FACADE_RHYTHM,CALTON_ROAD_BLOCK}=await import('../src/waverley-city.ts');const {FACADE_GLASS}=await import('../src/materials.ts');
+ const M=FACADE_RHYTHM.map[0],g=FACADE_GLASS.stone;
+ for(const len of [FACE_COLS.minFace,1.6,1.9,2.5,4.1,12.3])for(const bay of [2,2.6,3.4,4.4]){const c=faceCols(len,M/bay),a=c.shift,b=c.shift+len*c.u;
+  let whole=false;for(let k=Math.floor(a/M)-1;k<=Math.ceil(b/M);k++)if(a<=g[0]*M+k*M&&b>=g[1]*M+k*M)whole=true;
+  assert.ok(whole,`len ${len}, bay ${bay}: no whole window in ${a.toFixed(2)}..${b.toFixed(2)}`);
+  if(len<3)assert.ok((g[1]-g[0])*M/c.u>=.6-1e-9,`len ${len}: glass ${((g[1]-g[0])*M/c.u).toFixed(2)} m`);}
+ const {buildWaverleyScene}=await import('../src/waverley-scene.ts');const s=buildWaverleyScene({lighting:false});
+ try{const m=s.parts.buildings.getObjectByName('waverley-building-walls') as THREE.Mesh,P=m.geometry.getAttribute('position'),U=m.geometry.getAttribute('uv'),T=CALTON_ROAD_BLOCK;
+  // re-written deliberately in W16: main's Calton pass draws the blind shaft in the ashlar batch (CALTON_ROAD_BLOCK.windowed, .blind), so
+  // only the top storey stands in the walls mesh; a facet against the block's roof (its outward points all inside the outline) is stone
+  const blk=data.buildings.find(q=>q.id===T.id)!,pip=(x:number,z:number)=>{let y=false;const r=blk.outer;for(let a=0,c=r.length-1;a<r.length;c=a++)if((r[a][1]>z)!==(r[c][1]>z)&&x<(r[c][0]-r[a][0])*(z-r[a][1])/(r[c][1]-r[a][1])+r[a][0])y=!y;return y;};
+  const same=(a:number,b:number)=>Math.abs(P.getX(a)-P.getX(b))<1e-4&&Math.abs(P.getZ(a)-P.getZ(b))<1e-4;let shaft=0,band=0,lit=0,against=0;
+  for(let i=0;i+3<P.count;i++){if(!(same(i+1,i+2)&&same(i,i+3)&&P.getY(i+2)>P.getY(i+1)))continue;
+   const on=[i,i+1].every(k=>Math.abs(Math.hypot(P.getX(k)-T.at[0],P.getZ(k)-T.at[1])-T.r)<1e-3);
+   if(on){let u0=U.getX(i),u1=U.getX(i+1);if(u0>u1)[u0,u1]=[u1,u0];let glass=0;for(let k=Math.floor(u0/M)-1;k<=Math.ceil(u1/M);k++)glass+=Math.max(0,Math.min(u1,g[1]*M+k*M)-Math.max(u0,g[0]*M+k*M));
+    const rows=(U.getY(i+2)-U.getY(i+1))/3.6;if(rows>1.5){shaft++;continue;}band++;if(glass>0)lit++;
+    const outPt=(x:number,z:number):[number,number]=>{const dx=x-T.at[0],dz=z-T.at[1],l=Math.hypot(dx,dz);return [x+dx/l*.3,z+dz/l*.3];};
+    if([[P.getX(i),P.getZ(i)],[P.getX(i+1),P.getZ(i+1)],[(P.getX(i)+P.getX(i+1))/2,(P.getZ(i)+P.getZ(i+1))/2]].every(([x,z])=>pip(...outPt(x,z)))){against++;assert.equal(glass,0,'a facet against the roof is stone');}}
+   i+=3;}
+  assert.equal(shaft,0,'the shaft is not in the windowed walls');assert.equal(band,T.sides);assert.ok(lit>=6,`${lit} lit facets`);assert.ok(against>=2,`${against} facets against the roof`);
  }finally{s.dispose();}
 });
