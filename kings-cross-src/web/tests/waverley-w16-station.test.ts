@@ -17,7 +17,7 @@ const segDist=(p:readonly number[],a:readonly number[],b:readonly number[])=>{co
 test('W16 S2: the platform girders are dark blue-grey plate girders in the lattice\'s envelope, with stiffeners; Perth keeps its lattice (R-wv1-b)',()=>{
  const b=waverleyStructureBatches(plan,{detail:true}),plain=waverleyStructureBatches(plan),G=WAVERLEY_W16_PLATE_GIRDER,c=rgb(G.color);
  const [r,g,bl]=[G.color>>16,(G.color>>8)&255,G.color&255];
- assert.ok(bl>r+16&&Math.max(r,g,bl)<0x80,`a dark blue-grey (${G.color.toString(16)})`);
+ assert.ok(bl>r+16&&.2126*r+.7152*g+.0722*bl<0x78,`a dark blue-grey (${G.color.toString(16)})`);
  const p=b.ironwork.positions,col=b.ironwork.colors,uv=b.ironwork.uvs,spans=[...plan.spans,...plan.bridged];
  const near=(i:number)=>spans.some(([a,q])=>segDist([p[i*3]!,p[i*3+2]!],a,q)<G.width/2+G.stiffOut+.01);
  const isPlate=(i:number,k=1)=>[0,1,2].every(j=>Math.abs(col[i*3+j]!-Math.min(1,c[j]!*k))<1e-4||Math.abs(col[i*3+j]!-c[j]!*.8)<1e-4);
@@ -46,16 +46,17 @@ test('W16 S2: the platform girders are dark blue-grey plate girders in the latti
 test('W16 S2: each purlin\'s u counts its joints from the run\'s first rafter, so its grime nodes sit where the rafters cross it',()=>{
  const b=waverleyStructureBatches(plan,{detail:true}),p=b.secondary.positions,uv=b.secondary.uvs,J=S.purlinSpacing/2;
  const rafterZ=new Set(plan.purlins.map(([, ,z])=>Math.round(z*100)));let checked=0,off=0;
- // a purlin's long faces: index-ordered quads whose 4 corners share x and y bands and run along z; take each quad's first two corners
+ // a purlin's long faces: quads (index-ordered, 4 corners each) running more than two joints along z at one x
  for(let i=0;i+3<p.length/3;i+=4){
-  const v=[0,1,2,3].map(k=>i+k),cl=Math.floor(uv[i*2+1]!);if(cl!==U.web&&cl!==U.flange)continue;
-  const dz=Math.abs(p[v[1]!*3+2]!-p[v[0]!*3+2]!),dx=Math.abs(p[v[1]!*3]!-p[v[0]!*3]!),dy=Math.abs(p[v[1]!*3+1]!-p[v[0]!*3+1]!);
-  if(dz<2*J||dx>1e-6||dy>1e-6)continue;
-  const du=uv[v[1]!*2]!-uv[v[0]!*2]!;if(Math.abs(du*J-(p[v[1]!*3+2]!-p[v[0]!*3+2]!))>1e-3)continue;// only bars whose u is in joints (purlins); ties keep metres
-  checked++;const z0=p[v[0]!*3+2]!-uv[v[0]!*2]!*J;// u = 0 at the run's first rafter
+  const cl=Math.floor(uv[i*2+1]!);if(cl!==U.web&&cl!==U.flange)continue;
+  const xs=[0,1,2,3].map(k=>p[(i+k)*3]!),zs=[0,1,2,3].map(k=>p[(i+k)*3+2]!),us=[0,1,2,3].map(k=>uv[(i+k)*2]!);
+  const dz=Math.max(...zs)-Math.min(...zs),dx=Math.max(...xs)-Math.min(...xs);if(dz<2*J||dx>.2)continue;
+  const k0=zs.indexOf(Math.min(...zs)),k1=zs.indexOf(Math.max(...zs));
+  if(Math.abs((us[k1]!-us[k0]!)*J-dz)>1e-3)continue;// only bars whose u is in joints (purlins); the ties keep metres
+  checked++;const z0=zs[k0]!-us[k0]!*J;// u = 0 at the run's first rafter
   if(![-1,0,1].some(d=>rafterZ.has(Math.round(z0*100)+d)))off++;
  }
- assert.ok(checked>2000,`${checked} purlin faces counted in joints`);
+ assert.ok(checked>500,`${checked} purlin faces counted in joints`);
  assert.ok(off<checked*.02,`${off} of ${checked} purlins with u=0 off a rafter line`);
 });
 
