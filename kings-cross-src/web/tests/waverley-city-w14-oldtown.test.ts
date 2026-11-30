@@ -162,3 +162,20 @@ test('W15: no level-topped wall face cuts its top window: the face top lands EAV
   assert.ok(level>5000,`${level} level faces`);assert.equal(cut.length,0,`${cut.length} faces: ${cut.slice(0,5).join('; ')}`);
  }finally{s.dispose();}
 });
+
+// W15 pass 2 (landing scorer, w15 p1: wv-calton-hill-panorama x 164-169, y 553-579, a window cut in half at a wall's corner): every wall
+// face starts and ends on stone, clear of a window's glass and surround (FACE_COLS)
+test('W15 pass 2: no wall face ends inside a window: faceCols fits whole bays, or one centred window, or a pier',async()=>{
+ const {faceCols,FACE_COLS,FACADE_RHYTHM}=await import('../src/waverley-city.ts');const {FACADE_GLASS}=await import('../src/materials.ts');
+ const M=FACADE_RHYTHM.map[0],g=FACADE_GLASS.stone,lo=g[0]*M-FACE_COLS.frame,hi=g[1]*M+FACE_COLS.frame,inWin=(m:number)=>{const f=((m%M)+M)%M;return f>lo+1e-9&&f<hi-1e-9;};
+ for(const len of [.6,1.2,1.9,2.5,3.3,4.1,5,7.7,12.3,30])for(const bay of [2,2.6,3.4,4.4]){const c=faceCols(len,M/bay);
+  assert.ok(!inWin(c.shift)&&!inWin(c.shift+len*c.u),`len ${len}, bay ${bay}: ends at ${c.shift.toFixed(2)}, ${(c.shift+len*c.u).toFixed(2)}`);}
+ const {buildWaverleyScene}=await import('../src/waverley-scene.ts');const s=buildWaverleyScene({lighting:false});
+ try{const m=s.parts.buildings.getObjectByName('waverley-building-walls') as THREE.Mesh,P=m.geometry.getAttribute('position'),U=m.geometry.getAttribute('uv');
+  const same=(a:number,b:number)=>Math.abs(P.getX(a)-P.getX(b))<1e-4&&Math.abs(P.getZ(a)-P.getZ(b))<1e-4;let faces=0;const cut:string[]=[];
+  for(let i=0;i+3<P.count;i++){if(!(same(i+1,i+2)&&same(i,i+3)&&P.getY(i+2)>P.getY(i+1)))continue;faces++;
+   for(const k of [i,i+1])if(inWin(U.getX(k)+(k===i?1e-6:-1e-6))){cut.push(`${P.getX(k).toFixed(1)},${P.getZ(k).toFixed(1)}`);break;}
+   i+=3;}
+  assert.ok(faces>20000,`${faces} faces`);assert.equal(cut.length,0,`${cut.length} face ends in a window: ${cut.slice(0,5).join('; ')}`);
+ }finally{s.dispose();}
+});

@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import type {Pt} from '../../core/geo.ts';
 import type {Terrain} from '../../core/terrain.ts';
 import type {WaverleyScene as WaverleyData} from '../../core/waverley-data.ts';
-import {Batch,material,cityMaterial,windowNight} from './materials.ts';
+import {Batch,material,cityMaterial,windowNight,FACADE_GLASS} from './materials.ts';
 import type {Rgb,MaterialName} from './materials.ts';
 import {centre,fillSurface,meshAdder,walls} from './waverley-mesh.ts';
 import {cityHeight,tinyBlock} from './waverley-city-heights.ts';
@@ -509,6 +509,20 @@ export function faceGrid(span:number,rv:number):{v:number;shift:number}{
  if(span>0&&fit>=st*FACE_GRID.stretch[0]&&fit<=st*FACE_GRID.stretch[1])return {v:M/fit,shift:0};
  const t=span*rv/M,f=t-Math.floor(t);return {v:rv,shift:((EAVE_HEAD.at-f)%1+1)%1*M};
 }
+/** W15 pass 2 (landing scorer, w15 p1: in wv-calton-hill-panorama, x 164-169, y 553-579, a window cut in half at a wall's corner): a
+ *  face's bays are fitted to its width as its storeys are to its top. A map bay (3 m) has its window centred and stone at both edges, so
+ *  a face takes the whole number of bays nearest its rhythm's, each stretched or squeezed to fit (a face under `narrow` of a bay keeps no
+ *  whole one), and so starts and ends on stone. A narrower face keeps its rhythm with one window centred if the window, its surround
+ *  `frame` m and `margin` m of stone each side fit, else the stone between two windows (no window). ASSUMED. */
+export const FACE_COLS={narrow:.8,frame:.15,margin:.2} as const;
+/** The face's map scale `u` (map metres per metre) and `shift` (map metres at its start) for `len` m of face, its rhythm's scale `ru`. */
+export function faceCols(len:number,ru:number):{u:number;shift:number}{
+ const M=FACADE_RHYTHM.map[0],bay=M/ru,n=Math.max(1,Math.round(len/bay)),fit=len/n;
+ if(len>=bay*FACE_COLS.narrow)return {u:M/fit,shift:0};
+ const g=FACADE_GLASS.stone,need=(g[1]-g[0])*M+2*(FACE_COLS.frame+FACE_COLS.margin),w=len*ru;
+ if(w>=need)return {u:ru,shift:M/2-w/2};
+ const pier=M-(g[1]-g[0])*M-2*FACE_COLS.frame,u=Math.min(ru,pier/len);return {u,shift:-len*u/2}; // the stone between two windows, squeezed to it
+}
 export interface WaverleyCityPart {group:THREE.Group;stats:{triangles:number;drawCalls:number};omitBuildingIds:string[];dispose():void}
 export interface WaverleyCityFabric extends WaverleyCityPart {/** The ids of the mapped blocks drawn, in data order. */ buildingIds:string[];/** How many drawn blocks stand at an OSM, a LiDAR (waverley-city-heights.ts) or an ASSUMED height. */ heightBasis:{OSM:number;LiDAR:number;ASSUMED:number}}
 
@@ -578,7 +592,8 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
    // W15 (landing scorer, w14 p3: in wv-roof-from-north-bridge, x 26-116, y 377-384, way/70826506's top windows squashed to ~5 px under
    // the eave): a face under a LiDAR-planes roof stands to plan.at, over plan.eave, so its grid is fitted to its own top (the lower corner)
    const top=Math.min(P[k*3+7],P[k*3+10]),g=faceGrid(top-(shop?ground+SHOP_BAND.height:ground),r.v);
-   for(let j=i;j<i+8&&j<buildings.uvs.length;j+=2){buildings.uvs[j]=buildings.uvs[j]*r.u+r.shift;buildings.uvs[j+1]=(buildings.uvs[j+1]-((shop?ground+SHOP_BAND.height:ground)-wallFoot))*g.v+g.shift;}}
+   const c=faceCols(len,r.u); // W15 pass 2 (FACE_COLS): whole bays across the face, stone at its corners
+   for(let j=i;j<i+8&&j<buildings.uvs.length;j+=2){buildings.uvs[j]=buildings.uvs[j]*c.u+c.shift;buildings.uvs[j+1]=(buildings.uvs[j+1]-((shop?ground+SHOP_BAND.height:ground)-wallFoot))*g.v+g.shift;}}
   if(!style&&!plain&&!modern&&cityToned(b)&&area>=FRONTAGE_RUNS.area)frontageRuns(buildings,wallFrom/3,b.id,b.outer,band,stone!); // the mapped outline: a crease never starts a run
   if(!style&&!plain){
    const phase=cityBlockHash(b.id)*0.61803398875, seed=phase-Math.floor(phase);
