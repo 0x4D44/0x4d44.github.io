@@ -689,12 +689,13 @@ export function stGilesCrown(b:Batch,parts:ReadonlyMap<string,Area>,ground:Groun
 
 /** A slender crocketed pinnacle on `ring` (any convex ring, its own centroid the apex): a shaft from y0 to y0+shaft, a spire to
  *  y0+shaft+spire with `crockets` leafy knobs (each `knob` m, standing `knob`/2 out) up every arris at the shares `at`, and a finial knob
- *  over the tip (R-wv3-b: every pinnacle of the Scott Monument is crocketed and finialled). ASSUMED sizes, set by the caller. */
-export function crocketedPinnacle(b:Batch,ring:readonly Pt[],y0:number,shaft:number,spire:number,knob=.16,at:readonly number[]=[.3,.6]):void{
+ *  over the tip (R-wv3-b: every pinnacle of the Scott Monument is crocketed and finialled), the knobs in `knobTone` (W16: the
+ *  Scott Monument's lit stone, SCOTT_FACES.lit, so they read lit on the outline). ASSUMED sizes, set by the caller. */
+export function crocketedPinnacle(b:Batch,ring:readonly Pt[],y0:number,shaft:number,spire:number,knob=.16,at:readonly number[]=[.3,.6],knobTone?:[number,number,number]):void{
  const c=centroid(ring),y1=y0+shaft,tip=y1+spire,box=(x:number,z:number,e:number):Pt[]=>[[x-e,z-e],[x+e,z-e],[x+e,z+e],[x-e,z+e]];
  if(shaft>0)stoneShell(b,ring,y0,y1);stonePyramid(b,ring,y1,tip);
  for(const k of ring){const d=Math.hypot(k[0]-c[0],k[1]-c[1])||1;for(const f of at){const x=k[0]+(c[0]-k[0])*f+(k[0]-c[0])/d*knob/2,z=k[1]+(c[1]-k[1])*f+(k[1]-c[1])/d*knob/2,y=y1+spire*f;
-  stonePyramid(b,box(x,z,knob/2),y-.04,y+knob*1.6);}}
+  stonePyramid(b,box(x,z,knob/2),y-.04,y+knob*1.6,knobTone);}}
  const e=Math.max(.08,knob*.6);stoneShell(b,box(c[0],c[1],e),tip-.2,tip+.05);stonePyramid(b,box(c[0],c[1],e),tip+.05,tip+e*3);
 }
 /** The Scott Monument's four ground-stage arches and its four flying arches to the corner buttresses (R-wv3-b: clean, open, pointed
@@ -777,7 +778,9 @@ export function scottArches(b:Batch,supports:{a:readonly Pt[];b:readonly Pt[]}[]
  *  figure on a base `base` of its height, a robe to `robe` of it, a torso `torso` of the robe's width, then the head; Steell's statue
  *  `marble` times the stone. Pass 3 (landing scorer, p2): the niches' `tone` 0.07 to 0.75, shadowed stone, not (0,0,0) voids (0.24 and 0.5 still
  *  rendered 0-2 on the shaded west faces, whose stone is itself about 12); the statue `marble` 1.9 to 4.4/4.0/3.3 (3.2 measured 50 by day), lighter and warmer (by day a cool-grey post at mean 42 in the canopy's shade). ASSUMED, by eye off R-wv3-b. */
-export const SCOTT_FACES={shafts:3,pitch:.75,shaft:.22,proud:.2,span:.82,foot:.3,head:.35,cap:1.1,knob:.2,nicheMin:.5,niche:[.42,.78],nicheTall:5,tone:.75,clear:.5,
+/** W16 C2 (landing scorer, w15 p3): `back`, the face's stone behind its shafts (scottFaces); niches on a face whose normal is turned
+ *  under `sunward` toward the south (the noon sun) take `shade` of the stone, not `tone`: the gardens' bounce in the shade (ASSUMED). */
+export const SCOTT_FACES={shafts:3,pitch:.75,shaft:.22,proud:.2,span:.82,foot:.3,head:.35,cap:1.1,knob:.2,nicheMin:.5,niche:[.42,.78],nicheTall:5,tone:.75,clear:.5,back:.03,shade:1.1,sunward:.5,
  lit:1.3,figure:[1.45,1.36,1.2],figureW:.62,figureMax:.6,figureD:.24,figureH:.82,head2:.16,headW:.55,base:.12,robe:.5,torso:.8,marble:[4.4,4.0,3.3]} as const;
 /** W12 C2 (both scorers: the ground-stage arches read "a solid dark mass" where R-wv3-b shows open pointed arches with depth): each arch
  *  is moulded in two orders, the inner set `inset` m in from the outer and `recess` m back from each face, with its own jambs to the
@@ -794,7 +797,6 @@ export const SCOTT_ARCH={inset:.32,recess:.3,hood:.22,hoodOut:.14,gableSpan:3,ra
  *  rectangle, from the top of the tallest larger part it stands in (or its own foot) to `top`. */
 export function scottFaces(b:Batch,parts:readonly {ring:readonly Pt[];minHeight:number;top:number;lining?:number}[],base:number,mid:Pt,figures?:Batch):void{
  const F=SCOTT_FACES,inRing=(x:number,z:number,p:readonly Pt[])=>{let yes=false;for(let i=0,j=p.length-1;i<p.length;j=i++)if((p[i][1]>z)!==(p[j][1]>z)&&x<(p[j][0]-p[i][0])*(z-p[i][1])/(p[j][1]-p[i][1])+p[i][0])yes=!yes;return yes;};
- const dark:[number,number,number]=[F.tone,F.tone,F.tone];
  for(const p of parts){const c=centroid(p.ring),a=areaOf(p.ring);
   const foot=Math.max(p.minHeight,...parts.filter(q=>q!==p&&areaOf(q.ring)>a&&q.minHeight<=p.minHeight&&inRing(c[0],c[1],q.ring)).map(q=>q.top));
   const y0=base+foot+F.foot,y1=base+p.top-F.head;if(y1-y0<2.5)continue;
@@ -820,6 +822,10 @@ export function scottFaces(b:Batch,parts:readonly {ring:readonly Pt[];minHeight:
     for(const [sa,f] of [[s0,-1],[s1,1]] as const)bt.poly([V(sa,o0,ya),V(sa,o1,ya),V(sa,o1,yb),V(sa,o0,yb)],[[o0,ya],[o1,ya],[o1,yb],[o0,yb]],{facing:[ax[0]*f,0,ax[1]*f],color:col});
     if(cap)bt.poly([V(s0,o0,yb),V(s1,o0,yb),V(s1,o1,yb),V(s0,o1,yb)],[[s0,o0],[s1,o0],[s1,o1],[s0,o1]],{facing:[0,1,0],color:col});};
    const lit:[number,number,number]=[F.lit,F.lit,F.lit];
+   // W16: the face's stone behind its shafts, `back` m inside the plan rectangle's face: hidden in the part where the OSM ring fills
+   // the rectangle, it closes the gap behind an end shaft where the ring's corner falls short of it (from the frozen view the Steell
+   // statue showed through that gap on the south-west pier, a 2 px floodlit sliver on the arch jamb at night)
+   {const V=(s:number,y:number):V3=>{const r=at(s,off-F.back);return [r[0],y,r[1]];};b.poly([V(ss[0]-e,y0),V(ss[k-1]+e,y0),V(ss[k-1]+e,y1),V(ss[0]-e,y1)],undefined,{facing:[n[0],0,n[1]]});}
    for(const s of ss){const q=[at(s-e,off-.02),at(s+e,off-.02),at(s+e,off+F.proud),at(s-e,off+F.proud)];
     block(b,s-e,s+e,off-.02,off+F.proud,y0,y1,lit,false);stonePyramid(b,q,y1,y1+F.cap,lit);
     // a crocket each side of the cap, half way up
@@ -830,7 +836,10 @@ export function scottFaces(b:Batch,parts:readonly {ring:readonly Pt[];minHeight:
    for(let i=0;i+1<k;i++){const gap=ss[i+1]-ss[i]-F.shaft;if(gap<F.nicheMin)continue;
     const a0=ss[i]+e+.06,a1=ss[i+1]-e-.06,mid=(a0+a1)/2,spring=yb-(a1-a0)*.8,P=(s:number,y:number):V3=>{const q=at(s,off+.02);return [q[0],y,q[1]];};
     if(spring<=ya)continue;
-    b.poly([P(a0,ya),P(a1,ya),P(a1,spring),P(mid,yb),P(a0,spring)],undefined,{facing:[n[0],0,n[1]],color:dark});
+    // (W16: on a face turned from the noon sun, `shade`: the niche takes the face's own shade and the gardens' bounce; at 0.75 its head
+    // rendered a median 4 on the shaded west face, darker than that face's plain stone, 9, on main)
+    const nt=n[1]>=F.sunward?F.tone:F.shade;
+    b.poly([P(a0,ya),P(a1,ya),P(a1,spring),P(mid,yb),P(a0,spring)],undefined,{facing:[n[0],0,n[1]],color:[nt,nt,nt]});
     // W15: the niche's figure, standing on its sill
     if(figures){const fw=Math.min(F.figureMax,(a1-a0)*F.figureW)/2,fh=(spring-ya)*F.figureH,yb0=ya+fh*F.base,yr=ya+fh*F.robe,hb=ya+fh*(1-F.head2),col=[...F.figure] as [number,number,number];
      block(figures,mid-fw*1.15,mid+fw*1.15,off,off+F.figureD+.04,ya,yb0,col,true);block(figures,mid-fw,mid+fw,off,off+F.figureD,yb0,yr,col,true);

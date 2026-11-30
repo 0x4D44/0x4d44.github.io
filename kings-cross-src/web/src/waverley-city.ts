@@ -681,7 +681,10 @@ export const SCOTT_TIERS=[{top:29,scale:.86},{top:38,scale:.7},{top:46,scale:.55
  *  crockets 0.18 to `crocket` 0.38 m standing `crocketOut` 0.17 m out (was 0.08; pass 2, landing scorer: p1's 0.28 still "sparse lit
  *  dots"), the slim shafts' and the buttress spires' knobs
  *  SCOTT_PINNACLES.knob and .towerKnob, so they break the outline at native size (towerKnob stays 0.28: at 0.3 the buttress spires
- *  pass 0.45 of their tower plan at 25 m, the r7 slender-spire rule). ASSUMED. */
+ *  pass 0.45 of their tower plan at 25 m, the r7 slender-spire rule). ASSUMED.
+ *  W16 C2 (landing scorer, w15 p3: the crockets read as dark triangle flecks on the lit pier faces, x 640-690 y 470-545): the slim
+ *  shafts' pinnacles, seen only against the piers, carry none (their 0.34 m knobs were those flecks, 768 triangles); every crocket
+ *  left, on the outline (head, tower, ledge and walk pinnacles, the gablets' rakes), in the lit stone (SCOTT_FACES.lit). ASSUMED. */
 export const SCOTT_PINNACLE={side:.8,height:5.75,lesserSide:.45,lesserHeight:3.75,lesserSet:1.1,crockets:[.35,.65],crocket:.38,crocketRise:.3,crocketOut:.17,finial:.22,finialRise:.5} as const;
 /** ASSUMED gallery on each tier face (R-wv3-b: an open arcade at each stage, near-black inside): over 0.55 of the face's width, from
  *  1 m over the tier's floor to 1.2 m under its top, `lancets` pointed openings between stone mullions `mullion` m wide, each head
@@ -690,12 +693,14 @@ export const SCOTT_PINNACLE={side:.8,height:5.75,lesserSide:.45,lesserHeight:3.7
  *  `shaftSpire` m tall on `shaftSide` of its square; each buttress tower's spire is `towerSpire` of its plan, off a `towerShaft` m
  *  stage, with a `towerCorner` m pinnacle `towerCornerSpire` m tall at each corner; each tier ledge carries pinnacles at the shares
  *  `along` of each side's half-length, `alongSide` m square, `alongSpire` m tall. */
-export const SCOTT_PINNACLES={shaftSide:.75,shaftSpire:4.3,towerSpire:.42,towerShaft:1.2,towerCorner:.45,towerCornerSpire:2.6,along:[-.45,0,.45],alongSide:.4,alongSpire:3.2,knob:.34,towerKnob:.28,ledgeKnob:.2} as const;
+export const SCOTT_PINNACLES={shaftSide:.75,shaftSpire:4.3,towerSpire:.42,towerShaft:1.2,towerCorner:.45,towerCornerSpire:2.6,along:[-.45,0,.45],alongSide:.4,alongSpire:3.2,towerKnob:.28,ledgeKnob:.2} as const;
 /** W4 C2 (the spire's outline read smooth-sided, R-wv3-b: a gablet over every gallery, crockets up the spire's arrises): over the
  *  middle of each tier face, standing on the tier's top in the face's plane, a steep gablet `width` of the face's half-width each side,
  *  rising `pitch` times that (kept between `minRise` and `maxRise` m), `depth` m thick, with a finial knob; and `spireCrockets` knobs
- *  `crocket` m square up each of the top pyramid's four arrises. ASSUMED sizes, by eye off R-wv3-b. */
-export const SCOTT_GABLET={width:.3,pitch:2,minRise:1,maxRise:3,depth:.35,finial:.16,spireCrockets:[.15,.3,.45,.6,.75],crocket:.3} as const;
+ *  `crocket` m square up each of the top pyramid's four arrises. ASSUMED sizes, by eye off R-wv3-b.
+ *  W16 C2 (landing scorer, w15 p3: crockets on the gable edges, lit, in silhouette): `rakeCrocket` m knobs at the shares `rake` up
+ *  each rake, standing out of its edge. ASSUMED. */
+export const SCOTT_GABLET={width:.3,pitch:2,minRise:1,maxRise:3,depth:.35,finial:.16,spireCrockets:[.15,.3,.45,.6,.75],crocket:.3,rake:[.3,.65],rakeCrocket:.26} as const;
 /** W8 C2 (absolute scorer, waves 6-7: the gallery openings solid where R-wv3-b shows sky through every stage's arcade): each SCOTT_TIERS
  *  stage is built open: four walls `wall` m thick on its plan rectangle, each pierced by SCOTT_GALLERY's lancets, here `width` of the
  *  face (not 0.55: wider, so the sky reads through), with their reveals, a floor and ceiling, and a stair core `core` of the stage's
@@ -745,7 +750,13 @@ export const SCOTT_SOOT={cell:.9,streak:6,patch:7,contrast:.38,mid:.57,dark:[.38
  *  `sill` m over the floor to `head` m under its rail; and a crocketed pinnacle `pinnacle` m square and `spire` m tall at each corner.
  *  Pass 2 (blind scorer: pass 1's 0.55-0.7 m full-width plates read as shelves): narrower, pierced, with the corner pinnacles. ASSUMED. */
 export const SCOTT_GALLERY_WALK={out:.32,floor:.25,corbel:.5,corbelOut:.15,parapet:.95,wall:.14,openings:7,open:.55,sill:.15,head:.22,pinnacle:.36,spire:2.2} as const;
-export function scottSoot<M extends THREE.Material>(m:M):M{
+/** W16 C2 (both city scorers on 1e96ba5b and the w15 landing scorer: the upper stages, x 590-680 y 140-450, a stone median 15 where
+ *  R-wv3-b's sunlit faces read mid-tone): by day the stone over the canopy (`upper`'s world heights, from the canopy's top to the
+ *  last tier's) grows `up` times as light, smoothly, falling to 1 with the night level as `lift` (the floodlit monument unchanged): the
+ *  slender stages stand clear of the gardens' trees and the street, open to the whole sky, where the piers stand in the canopy's and
+ *  the trees' shade. ASSUMED, measured on wv-scott-monument. */
+export const SCOTT_UPPER={up:1.7} as const;
+export function scottSoot<M extends THREE.Material>(m:M,upper?:{from:number;to:number}):M{
  const before=m.onBeforeCompile,key=m.customProgramCacheKey(),S=SCOTT_SOOT,f=(v:number)=>v.toFixed(3);
  m.onBeforeCompile=(sh,r)=>{before.call(m,sh,r);
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vScottW;').replace('#include <begin_vertex>','#include <begin_vertex>\nvScottW = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
@@ -760,7 +771,7 @@ float scottNoise( vec3 x ) { vec3 i = floor( x ), f = fract( x ); f = f * f * ( 
 // (no "patch": a reserved word in GLSL ES 3.00, the program fails to compile and the monument vanishes)
 vec3 scottSoot( vec3 p ) { float streak = scottNoise( vec3( p.x / ${f(S.cell)}, p.y / ${f(S.cell*S.streak)}, p.z / ${f(S.cell)} ) ), broad = scottNoise( p / ${f(S.patch)} + 3.1 );
  float t = smoothstep( ${f(S.mid-S.contrast/2)}, ${f(S.mid+S.contrast/2)}, clamp( 0.55 * streak + 0.45 * broad, 0.0, 1.0 ) );
- return mix( ${f(S.lift)}, 1.0, clamp( uScottNight, 0.0, 1.0 ) ) * mix( vec3( ${S.dark.map(f).join(', ')} ), vec3( ${S.warm.map(f).join(', ')} ), t ); }`)
+ return mix( ${f(S.lift)}${upper?` * mix( 1.0, ${f(SCOTT_UPPER.up)}, smoothstep( ${f(upper.from)}, ${f(upper.to)}, p.y ) )`:''}, 1.0, clamp( uScottNight, 0.0, 1.0 ) ) * mix( vec3( ${S.dark.map(f).join(', ')} ), vec3( ${S.warm.map(f).join(', ')} ), t ); }`)
    .replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb *= scottSoot( vScottW );')
    .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>\nreflectedLight.directDiffuse *= ${f(S.sun)};\nreflectedLight.indirectDiffuse *= mix( ${f(S.sky)}, 1.0, clamp( uScottNight, 0.0, 1.0 ) );`);};
  m.customProgramCacheKey=()=>`${key}+${SCOTT_SOOT_KEY}`;
@@ -789,19 +800,19 @@ export function buildWaverleyCityLandmarks(ground:Pick<Terrain,'rangeUnder'|'hei
   .map(p=>({ring:ringOf(p.ring),minHeight:p.minHeight,top:p.height-(p.roofShape==='pyramidal'?p.roofHeight:0),lining:piers.some(r=>r.length===p.ring.length&&centre(r)[0]===centre(ringOf(p.ring))[0])?spirePart.minHeight:undefined})),sb,centre(ringOf(spirePart.ring)),scott);
  // Steell's statue, in the monument's stone (W15 pass 2: the pale monuments' mesh took no flood, navy at night) at SCOTT_FACES.marble
  {const pl=data.scott.parts.find(p=>p.id==='way/445166835');if(pl)scottStatue(scott,centre(ringOf(spirePart.ring)),sb+pl.height,[...SCOTT_FACES.marble] as [number,number,number]);}
- const P=SCOTT_PINNACLES;
+ const P=SCOTT_PINNACLES,LIT:[number,number,number]=[SCOTT_FACES.lit,SCOTT_FACES.lit,SCOTT_FACES.lit];
  for(const p of data.scott.parts){const r=ringOf(p.ring),pitched=['pyramidal','cone'].includes(p.roofShape)&&p.roofHeight>0,wallTop=p.height-(pitched?p.roofHeight:0);
   if(arches.has(p.id))continue;
   if(wallTop>p.minHeight)stoneShell(scott,r,sb+p.minHeight,sb+wallTop);
   // the slim shafts clustered round each buttress (OSM skillion parts of under 1 m2) each end in a crocketed pinnacle
-  if(p.roofShape==='skillion'){const c=centre(r),e=Math.sqrt(areaOfRing(r))*P.shaftSide/2;crocketedPinnacle(scott,[[c[0]-e,c[1]-e],[c[0]+e,c[1]-e],[c[0]+e,c[1]+e],[c[0]-e,c[1]+e]],sb+p.height,0,P.shaftSpire,P.knob);continue;}
+  if(p.roofShape==='skillion'){const c=centre(r),e=Math.sqrt(areaOfRing(r))*P.shaftSide/2;crocketedPinnacle(scott,[[c[0]-e,c[1]-e],[c[0]+e,c[1]-e],[c[0]+e,c[1]+e],[c[0]-e,c[1]+e]],sb+p.height,0,P.shaftSpire,0,[]);continue;}
   if(!pitched)continue;
   if(p.id!==SCOTT_SPIRE){
    // a buttress tower: a slender crocketed spire off a narrow ledge, a pinnacle at each of its four outermost corners
    const c=centre(r),slim=r.map(q=>[c[0]+(q[0]-c[0])*P.towerSpire,c[1]+(q[1]-c[1])*P.towerSpire] as Pt);
-   crocketedPinnacle(scott,slim,sb+wallTop,P.towerShaft,p.roofHeight-P.towerShaft,P.towerKnob,[.2,.4,.6,.8]);
+   crocketedPinnacle(scott,slim,sb+wallTop,P.towerShaft,p.roofHeight-P.towerShaft,P.towerKnob,[.2,.4,.6,.8],LIT);
    const e=P.towerCorner/2;for(const [sx,sz]of [[1,1],[1,-1],[-1,1],[-1,-1]]){const q=r.reduce((m,v)=>(v[0]-c[0])*sx+(v[1]-c[1])*sz>(m[0]-c[0])*sx+(m[1]-c[1])*sz?v:m),d=Math.hypot(q[0]-c[0],q[1]-c[1])||1,o=[q[0]-(q[0]-c[0])/d*e*1.5,q[1]-(q[1]-c[1])/d*e*1.5];
-    crocketedPinnacle(scott,[[o[0]-e,o[1]-e],[o[0]+e,o[1]-e],[o[0]+e,o[1]+e],[o[0]-e,o[1]+e]],sb+wallTop-.1,.5,P.towerCornerSpire);}
+    crocketedPinnacle(scott,[[o[0]-e,o[1]-e],[o[0]+e,o[1]-e],[o[0]+e,o[1]+e],[o[0]-e,o[1]+e]],sb+wallTop-.1,.5,P.towerCornerSpire,undefined,undefined,LIT);}
    continue;}
   const c=centre(r),at=(k:number)=>r.map(q=>[c[0]+(q[0]-c[0])*k,c[1]+(q[1]-c[1])*k] as [number,number]);
   // each tier steps in from the one below; its pinnacles stand on the ledge so left, at the lower tier's four outermost corners
@@ -812,7 +823,7 @@ export function buildWaverleyCityLandmarks(ground:Pick<Terrain,'rangeUnder'|'hei
     // the crockets up its four arrises and the finial at its tip
     const {crockets,crocket,crocketRise,crocketOut,finial,finialRise,height}=SCOTT_PINNACLE,box=(cx:number,cz:number,e:number):[number,number][]=>[[cx-e,cz-e],[cx+e,cz-e],[cx+e,cz+e],[cx-e,cz+e]];
     for(const k of sq)for(const f of crockets){const ax=k[0]+(o[0]-k[0])*f,az=k[1]+(o[1]-k[1])*f,out=Math.hypot(k[0]-o[0],k[1]-o[1])||1,ay=sb+y+.6+(height-.6)*f;
-     stonePyramid(scott,box(ax+(k[0]-o[0])/out*crocketOut,az+(k[1]-o[1])/out*crocketOut,crocket/2),ay-.05,ay-.05+crocketRise);}
+     stonePyramid(scott,box(ax+(k[0]-o[0])/out*crocketOut,az+(k[1]-o[1])/out*crocketOut,crocket/2),ay-.05,ay-.05+crocketRise,LIT);}
     const tip=sb+y+height;stoneShell(scott,box(o[0],o[1],finial/2),tip-.25,tip+.1);stonePyramid(scott,box(o[0],o[1],finial/2),tip+.1,tip+finialRise);
    }
    // the lesser pinnacles of each corner's cluster: on the ledge between this ring and the tier above, set back along the corner's two
@@ -830,7 +841,7 @@ export function buildWaverleyCityLandmarks(ground:Pick<Terrain,'rangeUnder'|'hei
    // and pinnacles along each side of the ledge between the clusters (SCOTT_PINNACLES.along), where the ledge holds one
    for(const [sx,sz]of [[1,0],[-1,0],[0,1],[0,-1]])for(const f of P.along){const a=sx?sx*(R.L+U.L)/2:f*R.L,b2=sz?sz*(R.W+U.W)/2:f*R.W,e=Math.min(P.alongSide,.8*(sx?R.L-U.L:R.W-U.W))/2;
     if(e<=.05)continue;const lq=[at2(a-e,b2-e),at2(a+e,b2-e),at2(a+e,b2+e),at2(a-e,b2+e)];if(!lq.every(q=>inRing(q[0],q[1],ring)&&!inRing(q[0],q[1],upper)))continue;
-    crocketedPinnacle(scott,lq,sb+y-.1,.4,P.alongSpire,P.ledgeKnob,[.4]);}};
+    crocketedPinnacle(scott,lq,sb+y-.1,.4,P.alongSpire,P.ledgeKnob,[.4],LIT);}};
   let y=wallTop,below=r;
   // each tier face carries its gallery: a dark recess (SCOTT_GALLERY) standing for the open arcade R-wv3-b shows at every stage
   // on each of the four sides of the plan's minimum-area rectangle (the OSM ring is a chamfered square of many short edges)
@@ -851,7 +862,10 @@ export function buildWaverleyCityLandmarks(ground:Pick<Terrain,'rangeUnder'|'hei
     scott.poly([P(-hw,fo,yt),P(hw,fo,yt),P(0,fo,yt+rise)],undefined,{facing:[n[0],0,n[1]]});
     scott.poly([P(hw,bo,yt),P(-hw,bo,yt),P(0,bo,yt+rise)],undefined,{facing:[-n[0],0,-n[1]]});
     for(const k of [-1,1])scott.poly([P(k*hw,fo,yt),P(0,fo,yt+rise),P(0,bo,yt+rise),P(k*hw,bo,yt)],undefined,{facing:[ax[0]*k*rise,hw,ax[1]*k*rise]});
-    const a=P(0,(fo+bo)/2,0),e=G.finial/2;stonePyramid(scott,[[a[0]-e,a[2]-e],[a[0]+e,a[2]-e],[a[0]+e,a[2]+e],[a[0]-e,a[2]+e]],yt+rise-.1,yt+rise+G.finial*3);}};
+    const a=P(0,(fo+bo)/2,0),e=G.finial/2;stonePyramid(scott,[[a[0]-e,a[2]-e],[a[0]+e,a[2]-e],[a[0]+e,a[2]+e],[a[0]-e,a[2]+e]],yt+rise-.1,yt+rise+G.finial*3);
+    // W16: crockets up both rakes (SCOTT_GABLET.rake), standing out of the rake's edge, in the lit stone
+    const L=Math.hypot(hw,rise),h=G.rakeCrocket/2;for(const k of [-1,1])for(const f of G.rake){const q=P(k*(hw*(1-f)+rise/L*h),(fo+bo)/2,0),yy=yt+rise*f+hw/L*h;
+     stonePyramid(scott,[[q[0]-h,q[2]-h],[q[0]+h,q[2]-h],[q[0]+h,q[2]+h],[q[0]-h,q[2]+h]],yy-h,yy+G.rakeCrocket*1.4,LIT);}}};
   // the gallery walk round a stage's top (SCOTT_GALLERY_WALK)
   const walk=(ring:readonly Pt[],yt:number)=>{const G=SCOTT_GALLERY_WALK,R=rectangleOf(ring),v:Pt=[-R.u[1],R.u[0]];
    const rect=(o:number):Pt[]=>[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>[R.c[0]+R.u[0]*a*(R.L+o)+v[0]*b*(R.W+o),R.c[1]+R.u[1]*a*(R.L+o)+v[1]*b*(R.W+o)] as Pt);
@@ -864,7 +878,7 @@ export function buildWaverleyCityLandmarks(ground:Pick<Terrain,'rangeUnder'|'hei
     for(let j=0;j<G.openings;j++){const s0=j*cell+(cell-w)/2,P=(s:number,y:number):[number,number,number]=>[a[0]+t[0]*s+n[0]*.02,y,a[1]+t[1]*s+n[1]*.02];
      scott.poly([P(s0,yt+G.sill),P(s0+w,yt+G.sill),P(s0+w,yt+G.parapet-G.head),P(s0,yt+G.parapet-G.head)],undefined,{facing:[n[0],0,n[1]],color:[dark,dark,dark]});}}
    const e=G.pinnacle/2;for(const q of o){const cx=q[0]+(R.c[0]-q[0])*(e/Math.hypot(R.c[0]-q[0],R.c[1]-q[1])),cz=q[1]+(R.c[1]-q[1])*(e/Math.hypot(R.c[0]-q[0],R.c[1]-q[1]));
-    crocketedPinnacle(scott,[[cx-e,cz-e],[cx+e,cz-e],[cx+e,cz+e],[cx-e,cz+e]],yt,G.parapet+.15,G.spire,SCOTT_PINNACLES.ledgeKnob,[.45]);}};
+    crocketedPinnacle(scott,[[cx-e,cz-e],[cx+e,cz-e],[cx+e,cz+e],[cx-e,cz+e]],yt,G.parapet+.15,G.spire,SCOTT_PINNACLES.ledgeKnob,[.45],LIT);}};
   walk(r,sb+wallTop);
   // W8 C2: each tier is an open arcade round a slender core (SCOTT_OPEN), the sky seen through it, where it is tall enough to hold one
   const openStage=(ring:[number,number][],scale:number,ya:number,yb:number):boolean=>{const O=SCOTT_OPEN,G=SCOTT_GALLERY;if(yb-ya<G.sill+G.head+1)return false;
@@ -881,8 +895,9 @@ export function buildWaverleyCityLandmarks(ground:Pick<Terrain,'rangeUnder'|'hei
     const pieces:[number,number][][]=[[[-hs,ya],[hs,ya],[hs,ys],[-hs,ys]],[[-hs,top],[hs,top],[hs,yb],[-hs,yb]],[[-hs,ys],[ops[0][0],ys],[ops[0][0],top],[-hs,top]],[[ops.at(-1)![1],ys],[hs,ys],[hs,top],[ops.at(-1)![1],top]]];
     for(let k=0;k+1<ops.length;k++)pieces.push([[ops[k][1],ys],[ops[k+1][0],ys],[ops[k+1][0],top],[ops[k][1],top]]);
     for(const [a,b]of ops){const m=(a+b)/2;pieces.push([[a,spring],[m,top],[a,top]],[[b,spring],[b,top],[m,top]]);}
-    for(const pc of pieces){const inner=full?pc.map(([s,yy])=>[Math.max(-half+T,Math.min(half-T,s)),yy] as [number,number]):pc;
-     scott.poly(pc.map(([s,yy])=>P(s,off,yy)),undefined,{facing:[n[0],0,n[1]]});scott.poly(inner.map(([s,yy])=>P(s,off-T,yy)).reverse(),undefined,{facing:[-n[0],0,-n[1]],color:[O.inside,O.inside,O.inside]});}
+    // (W16: the tracery, the mullions and the spandrels over the heads, from the fifth piece on, in the lit stone on the outer plane)
+    for(const [pi,pc] of pieces.entries()){const inner=full?pc.map(([s,yy])=>[Math.max(-half+T,Math.min(half-T,s)),yy] as [number,number]):pc;
+     scott.poly(pc.map(([s,yy])=>P(s,off,yy)),undefined,{facing:[n[0],0,n[1]],color:pi>=4?LIT:undefined});scott.poly(inner.map(([s,yy])=>P(s,off-T,yy)).reverse(),undefined,{facing:[-n[0],0,-n[1]],color:[O.inside,O.inside,O.inside]});}
     // each opening's reveals: its jambs, sill and the two slopes of its pointed head, facing into the opening, in the gallery's dark
     // tone (the soot deep in the opening, as the closed tiers' recesses)
     for(const [a,b]of ops){const m=(a+b)/2,dk=G.tone,q=(s0:number,y0:number,s1:number,y1:number,f:[number,number,number])=>scott.poly([P(s0,off,y0),P(s1,off,y1),P(s1,off-T,y1),P(s0,off-T,y0)],undefined,{facing:f,color:[dk,dk,dk]});
@@ -900,9 +915,9 @@ gablets(ring,sb+t.top);pinnacles(below,y,ring);if(k<SCOTT_TIERS.length-1)walk(ri
   // crockets up the top pyramid's four arrises (SCOTT_GABLET.spireCrockets), on its plan rectangle's corners
   {const R=rectangleOf(at(SCOTT_TIERS.at(-1)!.scale)),v=[-R.u[1],R.u[0]],e=SCOTT_GABLET.crocket/2;
    for(const [sa,sz]of [[1,1],[1,-1],[-1,1],[-1,-1]])for(const f of SCOTT_GABLET.spireCrockets){const k=1-f,x=R.c[0]+(R.u[0]*sa*R.L+v[0]*sz*R.W)*k,z=R.c[1]+(R.u[1]*sa*R.L+v[1]*sz*R.W)*k,yy=sb+y+(p.height-y)*f;
-    stonePyramid(scott,[[x-e,z-e],[x+e,z-e],[x+e,z+e],[x-e,z+e]],yy-.1,yy+e*3.5);}}
+    stonePyramid(scott,[[x-e,z-e],[x+e,z-e],[x+e,z+e],[x-e,z+e]],yy-.1,yy+e*3.5,LIT);}}
  }
- const stone=scottSoot(material('stone').clone() as THREE.MeshLambertMaterial);stone.color.setHex(SCOTT_STONE);stone.vertexColors=true;
+ const stone=scottSoot(material('stone').clone() as THREE.MeshLambertMaterial,{from:sb+spirePart.height-spirePart.roofHeight,to:sb+SCOTT_TIERS.at(-1)!.top});stone.color.setHex(SCOTT_STONE);stone.vertexColors=true;
  add(group,scott,stone,'waverley-scott-monument');
  const parts=new Map(scene().buildings.filter(b=>MONUMENT_OMIT_IDS.includes(b.id)||b.id===NATIONAL_FORM.architrave).map(b=>[b.id,b]));
  const monuments=new Batch({colored:true});nelsonMonument(monuments,parts,ground);nationalColumns(monuments,parts,ground);obelisk(monuments,parts,ground);stGilesCrown(monuments,parts,ground);
