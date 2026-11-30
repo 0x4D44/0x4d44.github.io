@@ -44,7 +44,9 @@ test('scrub clumps stand on both crags: one mesh, on the Castle Rock and the Cal
  assert.ok(castle>24*20&&calton===0,`${castle/24} clumps on the Castle Rock, ${calton/24} on the Calton crag (drawn as crowns)`);
 });
 
-test('the curtains stand 11 m over their inner ground, and Nelson is stout: every stage 1.4 times the OSM radius, as wide as the obelisk',()=>{
+// W15 re-pin (deliberate, same tolerance on the first stage): both city scorers at 55ec11cb found Nelson as wide as the obelisk where
+// R-wv3-d2 shows it slimmer (about 0.8 of the obelisk's width), so its first stage is 1.15 times the OSM radius, no longer 1.4
+test('the curtains stand 11 m over their inner ground, and Nelson is slimmer than the obelisk: its first stage 1.15 times the OSM radius',()=>{
  assert.ok(CASTLE_WALL.curtain>=11);
  assert.ok(NATIONAL_FORM.slender<=4.6,'stout Greek Doric columns');
  const built=buildWaverleyCityLandmarks(flat);
@@ -53,8 +55,8 @@ test('the curtains stand 11 m over their inner ground, and Nelson is stout: ever
   const drum=data.buildings.find(b=>b.id===NELSON.drum)!,c=drum.outer.reduce((a,v)=>[a[0]+v[0]/drum.outer.length,a[1]+v[1]/drum.outer.length],[0,0]);
   const area=Math.abs(drum.outer.reduce((s,p,i)=>{const q=drum.outer[(i+1)%drum.outer.length];return s+p[0]*q[1]-q[0]*p[1];},0))/2,osm=Math.sqrt(area/Math.PI);
   let r=Infinity;for(let i=0;i<P.count;i++)if(Math.abs(P.getY(i)-(drum.minHeight+1))<1.01&&P.getY(i)>drum.minHeight+.01){const d=Math.hypot(P.getX(i)-c[0],P.getZ(i)-c[1]);if(d<10)r=Math.min(r,d);}
-  assert.ok(r>=1.35*osm,`the first stage ${r.toFixed(2)} m against OSM's ${osm.toFixed(2)} m`);
-  assert.ok(NELSON_FORM.stout>=1.4&&NELSON_FORM.tone<=.4,'stout and sooted');
+  assert.ok(r>=1.1*osm&&r<=1.2*osm,`the first stage ${r.toFixed(2)} m against OSM's ${osm.toFixed(2)} m`);
+  assert.ok(NELSON_FORM.stout<1.4&&NELSON_FORM.tone<=.4,'slimmer than wave 7, and sooted');
  }finally{built.dispose();}
 });
 

@@ -294,6 +294,12 @@ export const CALTON_SHOULDER={box:[246,306,-172,-136] as const,step:5,gaps:.1,si
  *  a closer `step` with `gaps`, sizes from gorse's floor, every cell of the box from `paintFrom` degrees painted, and the paint in
  *  three tones on 2 m cells. ASSUMED. */
 export const CALTON_LIP={box:[270,304,-154,-134] as const,step:2.2,gaps:.2,minSlope:30,maxSlope:62,size:[1.4,2.8] as [number,number],wedgeSize:[1.4,2.6] as [number,number],paint:.92,paintFrom:22} as const;
+/** W15 C4 (both city scorers, 55ec11cb: light lawn between the crowns on Calton's crest, wv-calton-hill-d2 x 0-240, y 330-400, where
+ *  R-wv3-d2 shows vegetation continuous to the cliff edge; MEASURED, Node raycast from the d2 eye: those gaps are the park's ground on
+ *  the shoulder, x 255-300, z -161 to -140, all inside CALTON_SHOULDER.box): the shoulder's ground under its trees is painted a woodland
+ *  floor at every slope, the lip's three greens (CALTON_LIP) `paint` opaque on 2 m cells, so the grazing d2 view sees shade and
+ *  undergrowth between the crowns, not mown lawn. No geometry. ASSUMED. */
+export const CALTON_FLOOR={box:CALTON_SHOULDER.box,paint:.85} as const;
 /** Whether (x, z) lies in the panorama's sight-line wedge (CALTON_SHOULDER.clear). */
 export function inPanoramaWedge(x:number,z:number):boolean{const C=CALTON_SHOULDER.clear,a=Math.atan2(z-C.eye[1],x-C.eye[0])*180/Math.PI;return a>=C.az[0]&&a<=C.az[1];}
 /** The trees that stand: mapped nodes and wood/scrub fill, each clear of every footprint and off the railway bed. */
@@ -601,8 +607,9 @@ function paintGround(ground:Pick<Terrain,'normalAt'|'heightAt'>,slopeAt:(x:numbe
   stroke(across(.9),1.2,'rgba(18,16,14,0.55)');stroke(across(0),.7,'rgba(178,150,108,0.6)');}
  // W14 C4: the Calton crag's lip (CALTON_LIP) is scrub, not bare sunlit rock (the buff wash drew the scorers' tan earth patch): each
  // rock cell in its box takes the scrub paint, `lipPaint` opaque, mottled (ASSUMED; R-wv3-d2: vegetation to the cliff edge)
- if(wvStreets){const [lx0,lx1,lz0,lz1]=CALTON_LIP.box;for(let x=x0;x<x1;x+=cell)for(let z=z0;z<z1;z+=cell){if(x+cell<lx0||x>lx1||z+cell<lz0||z>lz1||slope(x,z)<=CALTON_LIP.paintFrom)continue;
-  for(let u=0;u<cell;u+=2)for(let v=0;v<cell;v+=2){const r=hash(x+u,z+v,74);g.globalAlpha=CALTON_LIP.paint*(.75+.25*hash(x+u,z+v,73));g.fillStyle=r<.4?GROUND_COLOURS.scrub:r<.8?GROUND_COLOURS.wood:'#2a3318';g.fillRect((x+u-x0)*s,(z+v-z0)*s,2*s+.5,2*s+.5);}}g.globalAlpha=1;}
+ // W15 C4: the shoulder's floor too (CALTON_FLOOR), at every slope
+ if(wvStreets)for(const [box,paint,from] of [[CALTON_LIP.box,CALTON_LIP.paint,CALTON_LIP.paintFrom],[CALTON_FLOOR.box,CALTON_FLOOR.paint,-1]] as const){const [lx0,lx1,lz0,lz1]=box;for(let x=x0;x<x1;x+=cell)for(let z=z0;z<z1;z+=cell){if(x+cell<lx0||x>lx1||z+cell<lz0||z>lz1||slope(x,z)<=from)continue;
+  for(let u=0;u<cell;u+=2)for(let v=0;v<cell;v+=2){const r=hash(x+u,z+v,74);g.globalAlpha=paint*(.75+.25*hash(x+u,z+v,73));g.fillStyle=r<.4?GROUND_COLOURS.scrub:r<.8?GROUND_COLOURS.wood:'#2a3318';g.fillRect((x+u-x0)*s,(z+v-z0)*s,2*s+.5,2*s+.5);}}g.globalAlpha=1;}
  g.lineCap='round';g.lineJoin='round';
  // OSM cliff lines: a broken, half-strength 2.5 m edge, not a painted stripe (the slope cells above already carry the rock)
  g.strokeStyle=GROUND_COLOURS.cliff;g.lineWidth=2.5*s;g.globalAlpha=.55;g.setLineDash([6*s,4*s]);for(const l of LANDUSE.cliffs){line(l);g.stroke();}g.setLineDash([]);g.globalAlpha=1;

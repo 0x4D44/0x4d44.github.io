@@ -16,7 +16,7 @@ import {buildWaverleyCityGround,Footprints,LANDUSE,slopeOf,CITY_HAZE_GLSL,ROCK_T
 import type {GroundCover} from './waverley-city-ground.ts';
 export {CITY_HAZE,cityHazeGrade} from './waverley-city-ground.ts';
 import {Streets,shopBand,shopTexture} from './waverley-city-shops.ts';
-import {CRAG_JOINTS,caltonCrag,nelsonMonument,nationalColumns,castleWalls,obelisk,stGilesCrown,governorsHouse,stoneShell,stonePyramid,crocketedPinnacle,scottArches,scottFaces,scottStatue,MONUMENT_OMIT_IDS,GOVERNORS_HOUSE,CASTLE_CRAG,NATIONAL_FORM,cragJointTexture,cragMapScale} from './waverley-city-monuments.ts';
+import {CRAG_JOINTS,caltonCrag,nelsonMonument,nationalColumns,castleWalls,obelisk,stGilesCrown,governorsHouse,stoneShell,stonePyramid,crocketedPinnacle,scottArches,scottFaces,scottStatue,MONUMENT_OMIT_IDS,GOVERNORS_HOUSE,CASTLE_CRAG,CALTON_CRAG,NATIONAL_FORM,cragJointTexture,cragMapScale} from './waverley-city-monuments.ts';
 import type {CragClump} from './waverley-city-monuments.ts';
 import {unpackWaverleyScene} from '../../core/waverley-data.ts';
 import {PARK_AIR} from './waverley-backdrop.ts';
@@ -167,6 +167,35 @@ export function castleRockFace<M extends THREE.Material>(m:M):M{
  m.customProgramCacheKey=()=>`${key}+castle-rock-face`;
  return m;
 }
+/** W15 C4 (both city scorers, 55ec11cb: under the Calton crag in wv-calton-hill-d2, x 190-420, y 330-480, smooth brown panels with
+ *  "vertical streaking", where R-wv3-d2 shows broken red-brown rock with shadowed ledges; MEASURED, Node raycast from the d2 eye: the
+ *  lower rows, y 422-445, are the ground cover's 16 m DTM ramp under the crag, x 275-311, z -131 to -122): the Castle's remedy
+ *  (castleRockFace) on the Calton crag's box, eased out over `edge` m, the ground leaning past `from` (normal y) to `to` taking the
+ *  jointed-rock map (CRAG_JOINTS) on its vertical plane at `contrast`, in the crag's own red-brown (CALTON_CRAG.tones, mean) at `tone`,
+ *  so the ramp reads as the crag's jointed rock with its ledges, not a texture smeared down the fall line. ASSUMED. */
+export const CALTON_ROCK_FACE={from:.82,to:.6,edge:12,contrast:.6,tone:.95} as const;
+export function caltonRockFace<M extends THREE.Material>(m:M):M{
+ const before=m.onBeforeCompile,key=m.customProgramCacheKey(),[x0,x1,z0,z1]=CALTON_CRAG.box.map(v=>v.toFixed(1)),F=CALTON_ROCK_FACE;
+ const lin=(c:number)=>Math.pow(c/255,2.2),tone=CALTON_CRAG.tones.map(h=>{const v=parseInt(h.slice(1),16);return [lin((v>>16)&255),lin((v>>8)&255),lin(v&255)];}).reduce((a,c)=>a.map((x,i)=>x+c[i]/CALTON_CRAG.tones.length),[0,0,0]).map(v=>v*F.tone);
+ const rock=cragJointTexture(),size=(1/CRAG_JOINTS.size).toFixed(5),e=F.edge.toFixed(1);
+ m.onBeforeCompile=(sh,r)=>{before.call(m,sh,r);sh.uniforms.caltonRockMap={value:rock};
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vCaltonRockW;\nvarying vec3 vCaltonRockN;')
+   .replace('#include <project_vertex>','#include <project_vertex>\nvCaltonRockW = (modelMatrix * vec4(transformed,1.0)).xyz;\nvCaltonRockN = normalize(mat3(modelMatrix)*objectNormal);');
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D caltonRockMap;\nvarying vec3 vCaltonRockW;\nvarying vec3 vCaltonRockN;')
+   .replace('#include <map_fragment>',`#include <map_fragment>
+// calton-rock-face-begin
+{ vec3 n = normalize(vCaltonRockN);
+ float zone = smoothstep(${x0}-${e},${x0},vCaltonRockW.x)*(1.0-smoothstep(${x1},${x1}+${e},vCaltonRockW.x))*smoothstep(${z0}-${e},${z0},vCaltonRockW.z)*(1.0-smoothstep(${z1},${z1}+${e},vCaltonRockW.z));
+ float steep = zone*(1.0-smoothstep(${F.to.toFixed(2)},${F.from.toFixed(2)},abs(n.y)));
+ if (steep > 0.0) {
+  vec2 ruv = abs(n.x) > abs(n.z) ? vCaltonRockW.zy : vCaltonRockW.xy;
+  vec3 rockTex = mix(vec3(1.0), texture2D(caltonRockMap, ruv*${size}).rgb*${(cragMapScale).toFixed(4)}, ${F.contrast.toFixed(2)});
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(${tone.map(v=>v.toFixed(4)).join(',')})*rockTex, steep);
+ } }
+// calton-rock-face-end`);};
+ m.customProgramCacheKey=()=>`${key}+calton-rock-face`;
+ return m;
+}
 /** W12 C5 (both scorers, 90b121cd: the panorama's central mass, x 650-770, y 415-470, mean 52 where R-wv3-c3 shows sandstone about
  *  120-150): from Calton Hill at noon every frontage faces the camera from the shade, lit by the ambient alone, where a real street's
  *  shaded wall takes the sunlit paving's and the facing walls' bounce. Waverley's city walls and ashlar (outside the Castle's box, whose
@@ -237,7 +266,11 @@ export const MODERN_STONE={rgb:[1.62,1.54,1.34] as const, // pass 2: 1.3 still r
  *  `stone` for its stone-and-band product (own capture p1: the hash already gave it the cleaned band, 0.68,0.61,0.49, and the shaded face
  *  read 61,58,50; MODERN_STONE's 1.62 is the same remedy for the pale blocks right of the roof), and a round `sides`-sided turret of radius `r` m at its south-east corner (`at`, on the outline's corner at 240,-123),
  *  rising `over` m over the eave under a conical slate cap `cap` m high. ASSUMED tone and turret, after R-wv3-d2. */
-export const CALTON_ROAD_BLOCK={id:'way/119743867',stone:[1.7,1.48,1.1] as const,at:[240.6,-123.6] as Pt,r:2.4,sides:8,over:3.2,cap:4.2} as const;
+/** W15 C4 (city scorer 2, 55ec11cb: the turret in d2, x 135-185, y 355-390, "square with a cone"; R-wv3-d2: a round turret): its
+ *  eight sides read as three flat faces at 120 m, and its axis 1.4 m inside the block's corner hid half of it in the walls. `sides` 8 to
+ *  16, and the axis `at` on the outline's west corner (239.5, -122.6, MEASURED from OSM) set 0.6 m out, so the round shaft stands clear
+ *  of both faces. ASSUMED. */
+export const CALTON_ROAD_BLOCK={id:'way/119743867',stone:[1.7,1.48,1.1] as const,at:[239.3,-122.0] as Pt,r:2.4,sides:16,over:3.2,cap:4.2} as const;
 export const modernBlock=(b:{id:string;tags:Record<string,string|undefined>}):boolean=>(b.tags.building==='office'&&b.id!==EAST_STATION_OFFICE&&b.id!==WEST_STATION_OFFICE)||(MODERN_STONE.ids as readonly string[]).includes(b.id);
 /** Whether a block takes a CITY_BANDS tone: windowed fabric only (not plain: elevated, small or a PLAIN_KINDS kind), not an OSM
  *  building:part, not in the Castle's box. */
@@ -730,7 +763,7 @@ gablets(ring,sb+t.top);pinnacles(below,y,ring);if(k<SCOTT_TIERS.length-1)walk(ri
   cover=buildWaverleyCityGround(ground as Terrain,new Footprints([...scene().buildings,...scene().roofs].map(b=>ringOf(b.outer))),LANDUSE,{...steps?{cut:[steps]}:{},crowns:cragCrowns(caltonClumps)});
   group.add(cover.group);stats.triangles+=cover.stats.triangles;stats.drawCalls+=cover.stats.drawCalls;
   // the Castle Rock's grass and paving under the same clearer air (CASTLE_AIR)
-  const covered=cover.group.getObjectByName('waverley-ground-cover') as THREE.Mesh|undefined;if(covered)castleRockFace(castleAir(covered.material as THREE.Material));
+  const covered=cover.group.getObjectByName('waverley-ground-cover') as THREE.Mesh|undefined;if(covered)caltonRockFace(castleRockFace(castleAir(covered.material as THREE.Material)));
  }
  let disposed=false;
  return {group,stats,omitBuildingIds:[...WAVERLEY_CITY_OMIT_IDS],dispose(){if(disposed)return;disposed=true;cover?.dispose();group.removeFromParent();for(const g of geometries)g.dispose();stone.dispose();pale.dispose();rock.dispose();bush.dispose();group.clear();}};

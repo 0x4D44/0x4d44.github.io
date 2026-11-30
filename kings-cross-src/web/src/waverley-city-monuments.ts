@@ -16,7 +16,7 @@ export const NELSON={tower:'way/465938528',drum:'way/465938538',base:'way/151865
 /** Wave 4 (scorer: "a smooth pale cylinder", where R-wv3-d2 shows a darker, battlemented, stepped telescope tower): the stone sooted to
  *  `tone` like the obelisk beside it; each of the five stages `step` narrower than the one below; string courses `course` m proud and
  *  `courseH` m tall, so the steps read at 400 m. ASSUMED, after R-wv3-d2. */
-export const NELSON_FORM={tone:.4,step:.06,course:.35,courseH:.5,
+export const NELSON_FORM={tone:.4,step:.1,course:.35,courseH:.5,
  /** wave 6 (city baseline, C4 1st gap: Nelson "a plain tube" at 400 m in wv-calton-hill-d2, where R-wv3-d2 shows a stepped, battlemented
   *  telescope tower with a dark crown): the fifth stage and the sixth each end in a corbelled parapet, a band `parapetH` m tall standing
   *  `proud` (fifth) and `proud6` (sixth) m out over a corbel course `corbelH` m tall, carrying merlons `battlement` (BATTLEMENT's 0.7 m
@@ -26,7 +26,11 @@ export const NELSON_FORM={tone:.4,step:.06,course:.35,courseH:.5,
   *  as the obelisk in front of it): every stage's radius `stout` times the OSM part's (OSM's drum, 23 m2, draws a 5.4 m tower; the photo's
   *  is about as wide as the obelisk's 3.2 m shaft some 200 m nearer, so about 7.5 m); the stone `tone` .5 to .4, the sooted dark grey
   *  R-wv3-d2 shows, with the crown .3 to .25 to stay darker. ASSUMED, after R-wv3-d2 (no source gives the diameter). */
- stout:1.4} as const;
+ /** W15 C4 (both city scorers, 55ec11cb: Nelson in wv-calton-hill-d2, x 133-157, y 188-262, "a plain cylinder with one gallery", where
+  *  R-wv3-d2 shows a slimmer tower stepping in like a telescope, about 0.8 of the obelisk's width there): wave 7's `stout` 1.4 drew it as
+  *  wide as the obelisk, its 0.06 steps under a pixel: `stout` 1.4 to 1.15 and `step` .06 to .1 of the first stage's radius (0.31 m a
+  *  side at 3.1 m, about a pixel at 400 m), so the stages read as a telescope's draws, the fifth 0.6 of the first. ASSUMED, after R-wv3-d2. */
+ stout:1.15} as const;
 /** The National Monument's 12 columns (OSM building:parts, 3 to 13 m on the stylobate): 8 across the west front, 2 returns each side. */
 export const NATIONAL_COLUMNS=['way/465938541','way/465938545','way/465938548','way/465938551','way/465938555','way/465938558','way/465938562','way/465938565','way/465938568','way/465938572','way/465938575','way/465938582'] as const;
 /** Wave 5 (scorer: the National Monument "a thin pergola" at distance, where LB27820 is a Greek Doric colonnade): its OSM architrave
@@ -243,7 +247,13 @@ export const CALTON_CRAG={...CASTLE_CRAG,box:[262,356,-160,-100],
  /** wave 7 (city baseline, C4 1st gap: "olive terraces with hard boundaries", where R-wv3-d2 shows red-brown rock mostly under dense
   *  scrub and trees): two stepped blocks (CASTLE_CRAG.steps) and scrub clumps on `clumps` of the up-facing cells and `faceClumps` of
   *  the steep ones, so the bushes break every ledge's edge and much of the face. ASSUMED, after R-wv3-d2. */
- steps:3,stepJut:.8,block:6,recess:1.2,clumpFromRow:0,clumps:.55,faceClumps:.2,clumpR:[2.5,8],facet:.3,rimStep:1,
+ /** W15 C4 (both city scorers, 55ec11cb: the crag in wv-calton-hill-d2, x 190-420, y 330-480, "smooth tilted panels with straight
+  *  seams", where R-wv3-d2 shows broken rock with shadowed ledges; MEASURED, Node raycast from the d2 eye: rows y 353-422 are this mesh,
+  *  seen almost edge-on along its run): four blocks, not three; each `block` cell (6 to 4 m) set back up to `recess` 1.2 to 3 m and
+  *  jutting `stepJut` .8 to 2 m, the rim stepped `rimStep` 1 to 2 m, so seen along the run the face breaks into buttresses and gullies;
+  *  `facet` .3 to .55, so each block's ledge and face take their own light (the shadowed ledges); sections every `step` 3 to 2 m (below),
+  *  so the breaks are not spanned by one straight seam. ASSUMED, after R-wv3-d2. */
+ steps:4,stepJut:2,block:4,recess:3,clumpFromRow:0,clumps:.55,faceClumps:.2,clumpR:[2.5,8],facet:.55,rimStep:2,
  /** W11 C4 (absolute scorer, 50760dd3: the clumps still "rows of same-size lozenges on a smooth slope", x 190-600, y 320-440; R-wv3-d2:
   *  irregular dense clumps of every size, the rock showing between): a clump field, a value noise on a `cell` m lattice. Under `gap` a cell
   *  carries no clump and the rock shows; above it a cell always does, the clump's size scaled from `grow[0]` to `grow[1]` with the field,
@@ -254,7 +264,7 @@ export const CALTON_CRAG={...CASTLE_CRAG,box:[262,356,-160,-100],
  clumpField:{cell:14,gap:.42,grow:[.55,1.1],satellite:.6},
  /** pass 2 (lead, d2: "uniform dark-green blobs"; R-wv3-d2's scrub varies from dark holly to yellow-green and gorse-olive, the
   *  red-brown rock showing between): fewer clumps, of a wider size range, in a wider range of greens. ASSUMED. */
- clumpTones:['#2e4220','#4f6a2a','#2a3a1e','#67792f','#3d5424','#5a5e2c','#22301a'] as const,from:264,to:354,step:3,north:-160,height:12,jitter:7,reach:24,floor:2,ledgeFall:.4,
+ clumpTones:['#2e4220','#4f6a2a','#2a3a1e','#67792f','#3d5424','#5a5e2c','#22301a'] as const,from:264,to:354,step:2,north:-160,height:12,jitter:7,reach:24,floor:2,ledgeFall:.4,
  tones:['#4a3d34','#52443a','#3f352e','#574a3e','#463b33'] as const,smooth:3,lift:-.25,rough:.4,fall:0,band:1,face:.9,
  /** wave 4 (scorer: a faint brown zig-zag stripe along the crag in wv-overview): the face height swings over a 48 m wave, not from one 3 m
   *  section to the next, so the face's foot (where the ground has fallen that far) no longer zig-zags across the slope. ASSUMED. */

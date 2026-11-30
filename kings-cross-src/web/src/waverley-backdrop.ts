@@ -49,7 +49,12 @@ export const FAR_HILLS=[
  *  degrees darkens toward the crag's tone, up to `bandDark` of it at band[1]; and `gold` of the upper hill's grass is summer gold too. ASSUMED. */
 /** W6 C6 (scorer, two waves: the Salisbury Crags band still pale blue-grey in wv-north-bridge-west, x 340-520, y 160-215; R-wv3-d2's
  *  umber with dark bands): the bare crag veils to a cap of 0.13 (0.22), so CRAG_FACE's umber holds through the haze. ASSUMED. */
-export const CRAG_AIR={depth:.6,cap:.13,shade:.6} as const,PARK_RELIEF={band:[24,38],bandDark:.55,gold:.52,town:28} as const;
+/** W15 C6 (both city scorers, 55ec11cb: the summit face of Arthur's Seat in wv-calton-hill-d2, x 900-1100, y 300-360, still blue-green
+ *  haze; MEASURED, Node raycast from the d2 eye: that face is the park's ground at x 1860-2040, z 90-400, 70-77 m up; R-wv3-d2: saturated
+ *  gorse gold over the face with dark crag bands): the grass there took PARK_AIR's 0.45 veil towards the blue fog. `gold` .52 to .7 and
+ *  the lower hill's share `lowGold` .5 to .7, so most of the face is gorse under GORSE_AIR's lighter veil, the grass in patches between.
+ *  ASSUMED shares. */
+export const CRAG_AIR={depth:.6,cap:.13,shade:.6} as const,PARK_RELIEF={band:[24,38],bandDark:.55,gold:.7,lowGold:.7,town:28} as const;
 /** W5 C6 (scorer, wave 4: the Salisbury Crags band reads charcoal blue-grey, R-wv3-d2 shows red-brown dolerite with ledges): the cliff
  *  faces (steeper than 38 degrees) and the steep ground the band darkens (PARK_RELIEF) both go toward `face`, an umber whose blue sits
  *  well under its green and whose red only a little over it, so the haze's blue greys it rather than turning it mauve (wave 4 pass 2's
@@ -71,7 +76,9 @@ export const CRAG_FACE={face:[.158,.124,.074],ledge:[16,2.4],ledgeAt:[.64,.76],l
  *  y 340-390, "hard-edged camouflage decals"; R-wv3-d2: gorse and crag bands with soft edges): every mask ramps over `soft` of its
  *  noise (0.06 and 0.1 before: a patch's edge one pixel wide), and the bushes and woods cover at most `bushMix` and `woodMix`, so they shade
  *  the slope rather than sit on it. ASSUMED. */
-export const BACKDROP_BREAKUP={bush:[.06,.1,.04],bushCell:22,bushAt:.66,gorseAt:.6,gorseLift:1.22,steep:[.94,.8],band:[55,3.5],bandAt:[.5,.74],farPatch:240,farTone:[.84,1.1],farWood:110,farWoodAt:.68,soft:.22,bushMix:.72,woodMix:.55} as const;
+/** W15 C6 (as PARK_RELIEF above: R-wv3-d2's dark crag bands across the gold face, where the d2 face's slope, 15-30 degrees, passed
+ *  under `steep`'s ramp): the bands from |n.y| .97 (14 degrees) to full at .86 (31 degrees), was .94 to .8. ASSUMED. */
+export const BACKDROP_BREAKUP={bush:[.06,.1,.04],bushCell:22,bushAt:.66,gorseAt:.6,gorseLift:1.22,steep:[.97,.86],band:[55,3.5],bandAt:[.5,.74],farPatch:240,farTone:[.84,1.1],farWood:110,farWoodAt:.68,soft:.22,bushMix:.72,woodMix:.55} as const;
 export const PARK_AIR={depth:.6,cap:.45,shade:.85} as const,FAR_AIR={depth:.3,cap:.55,shade:.85} as const,FOG_RELAX=[1200,2000] as const;
 /** The land beyond (m): to FAR_REACH round the origin (a square: its corners lie past the camera's 9 km far plane), on a FAR_STEP grid. It
  *  replaces the world's flat ring, which is WORLD_HALF m out (world.ts, a 9 km square), so the scene carves that square away. */
@@ -138,7 +145,7 @@ export function isGorse(x:number,z:number,y:number):boolean{return gorseShare(x,
 /** W14 C6: the gorse's share at (x, z), height y, 0 (grass) to 1 (gorse), ramped over BACKDROP_BREAKUP.soft of each noise about its
  *  threshold (isGorse's hard switch drew each patch's edge along one row of 32 m triangles). Over 0.5 where isGorse was true. */
 export function gorseShare(x:number,z:number,y:number):number{const s=BACKDROP_BREAKUP.soft/2,ramp=(n:number,t:number)=>1-smooth(t-s,t+s,n);
- return Math.max((1-smooth(100,120,y))*ramp(noise(x,z,120,6),.5),ramp(noise(x,z,160,4),PARK_RELIEF.gold));}
+ return Math.max((1-smooth(100,120,y))*ramp(noise(x,z,120,6),PARK_RELIEF.lowGold),ramp(noise(x,z,160,4),PARK_RELIEF.gold));}
 const smooth=(a:number,b:number,x:number)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};
 export function farHillHeight(x:number,z:number,datumAod:number):number{
  let y=GROUND_Y;for(const h of FAR_HILLS){const [cx,cz]=local(h.at[0],h.at[1]),d2=((x-cx)**2+(z-cz)**2)/(h.r*h.r);if(d2>9)continue;y=Math.max(y,(h.aod-datumAod)*Math.exp(-d2*.9));}
