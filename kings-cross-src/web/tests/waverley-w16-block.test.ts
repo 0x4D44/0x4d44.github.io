@@ -29,8 +29,8 @@ test('W16 S5: every door leaf reaches the deck and no plinth course runs across 
     assert.ok(!(t>0&&t<1&&off<.5),`${area.id}: a plinth course runs across the door at ${mx.toFixed(1)},${mz.toFixed(1)}`);}}
   faces=plinths.length;assert.ok(faces>=2,`${area.id}: ${faces} plinth runs`);
   // Each door's gap in the plinth floored with a dark threshold (blk1 capture: the pale paving in the gap read as a stub).
-  const sill=rgb(U.carved.soffit);let floors=0;
-  for(let q=0;q+3<trim.count;q+=4){const Q=quad(trim,q);if(same(Q.c,sill)&&Q.n[1]!>.99&&Q.p.every(p=>Math.abs(p[1]!-.015)<1e-6))floors++;}
+  const sill=rgb(WAVERLEY_BLOCK_PAINT.doorway);let floors=0;
+  for(let q=0;q+3<trim.count;q+=4){const Q=quad(trim,q);if(same(Q.c,sill)&&Q.p.every(p=>Math.abs(p[1]!-.015)<1e-6))floors++;}
   assert.equal(floors,leaves.length,`${area.id}: ${floors} thresholds for ${leaves.length} doors`);
   if(area.id==='way/636953336')assert.ok(doors>=1,'the long unit has doors');
  }

@@ -358,8 +358,10 @@ export function concourseUnitBatches(areas:readonly Pick<WaverleyArea,'outer'|'t
     // y 425-440, the sun-facing returns lit as a row of pale grey stubs.)
     for(const [d0,d1]of doors)for(const [sx,dir]of [[d0,-1],[d1,1]] as const)trim.poly([at(sx,0,ya),at(sx,o,ya),at(sx,o,top),at(sx,0,top)],undefined,{facing:[d[0]*dir,0,d[1]*dir],color:shadeBy(c,U.cast)});}
    // Wave 16 (own blk1 capture, wv-north-bridge-side x 985-1140, y 425-440: the pale paving framed in each door's gap read as a stub):
-   // the gap's floor a dark worn threshold, flush with the deck, out to the plinth's face.
-   for(const [d0,d1]of doors)trim.poly([at(d0,0,.015),at(d1,0,.015),at(d1,U.plinthSteps[0][1],.015),at(d0,U.plinthSteps[0][1],.015)],undefined,{facing:[0,1,0],color:rgb(U.carved.soffit)});
+   // the gap's floor a dark worn threshold, flush with the deck, out to the plinth's face. (Pass 1d: in the doorway's dark, 0x241e19, and
+   // lit as the wall is (its normal out of the wall), since at the soffit's tone and lit from above it still rendered as pale stubs,
+   // RGB 134,128,102, in the blk3 capture at the same box.)
+   for(const [d0,d1]of doors)trim.poly([at(d0,0,.015),at(d1,0,.015),at(d1,U.plinthSteps[0][1],.015),at(d0,U.plinthSteps[0][1],.015)],undefined,{facing:[0,1,0],normal:facing,color:rgb(WAVERLEY_BLOCK_PAINT.doorway)});
    // A face perpendicular to the wall at s (looking along d by `dir`), from `o0` to `o1` out, between heights ya and yb.
    // Pass 3 (block p2 cmp score: the returns read as near-black lines, luma 22-31): its normal tilted out of the wall (U.returnTilt), so
    // the return takes some of the light the face does and reads as a mid buff shade, not a black line.
