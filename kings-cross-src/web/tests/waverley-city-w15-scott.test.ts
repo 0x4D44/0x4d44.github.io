@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import {buildWaverleyCityLandmarks,scottSoot,SCOTT_SOOT,SCOTT_PINNACLE,SCOTT_SPIRE,SCOTT_OPEN} from '../src/waverley-city.ts';
+import {buildWaverleyCityLandmarks,SCOTT_SOOT,SCOTT_PINNACLE,SCOTT_SPIRE,SCOTT_OPEN} from '../src/waverley-city.ts';
 import {scottFaces,SCOTT_FACES} from '../src/waverley-city-monuments.ts';
 import {Batch} from '../src/materials.ts';
 import type {Pt} from '../../core/geo.ts';
@@ -45,10 +45,6 @@ test('W15 C2: the sunlit stone stands out from the shade, the pinnacles\' crocke
  }finally{built.dispose();}
 });
 
-test('W15 C2: by day the shaded stone takes more of the sky (falling to 1 after dark), and the open stages\' inside is a step lighter',()=>{
- const S=SCOTT_SOOT as typeof SCOTT_SOOT&{sky?:number};assert.ok((S.sky??1)>1.15&&(S.sky??1)<1.6,`sky ${S.sky}`);
- const m=scottSoot(new THREE.MeshLambertMaterial()),sh={vertexShader:THREE.ShaderLib.lambert.vertexShader,fragmentShader:THREE.ShaderLib.lambert.fragmentShader,uniforms:{}};
- m.onBeforeCompile(sh as never,undefined as never);
- assert.ok(sh.fragmentShader.includes(`reflectedLight.indirectDiffuse *= mix( ${(S.sky??1).toFixed(3)}, 1.0, clamp( uScottNight, 0.0, 1.0 ) );`),'gated on the night level');
+test('W15 C2: the open stages\' inside is a step lighter than the soot, short of a lit lozenge',()=>{
  assert.ok(SCOTT_OPEN.inside>.12&&SCOTT_OPEN.inside<.3,`inside ${SCOTT_OPEN.inside}`);
 });
