@@ -733,9 +733,9 @@ export const SCOTT_STONE=0x8c92a9,MONUMENT_STONE=0xccd9ff;
  *  Wave 9 (p3 scorer: at 2.8 the body box, x 595-680 y 430-600, was 1.22 of the Balmoral's lit facade, x 965-1100 y 590-650, by
  *  median; R-wv3-b about 0.59-0.64): `lift` 1.15, the box 0.6 (MEASURED on wv-scott-monument). ASSUMED, measured against R-wv3-b. */
 /** W15 C2 (both city scorers, 55ec11cb: the upper stages crush to near-black slots, where R-wv3-b's dark stone shows mid-tone sunlit
- *  faces): `sun` 1.45 to 2.1, the sunlit faces lifted; and by day the sky's light on the stone `sky` times as strong (it falls to 1
+ *  faces): `sun` 1.45 to 2.1, the sunlit faces lifted; and by day the sky's light on the stone `sky` (1.5) times as strong (it falls to 1
  *  with the night level, as `lift`), so the shaded upper faces keep a dark mid-tone and their tracery shows, the stone still dark. ASSUMED. */
-export const SCOTT_SOOT={cell:.9,streak:6,patch:7,contrast:.38,mid:.57,dark:[.38,.355,.34],warm:[1.55,1.42,1.2],sun:2.1,lift:1.15,sky:1.3} as const,SCOTT_SOOT_KEY='scott-soot';
+export const SCOTT_SOOT={cell:.9,streak:6,patch:7,contrast:.38,mid:.57,dark:[.38,.355,.34],warm:[1.55,1.42,1.2],sun:2.1,lift:1.15,sky:1.5} as const,SCOTT_SOOT_KEY='scott-soot';
 /** W7 C2 (scorer, wave 6: the spire tapers as a smooth cone; R-wv3-b shows each stage ending in a gallery round the spire, a pierced
  *  balustrade between corner pinnacles): at the top of the canopy stage and of each SCOTT_TIERS stage but the last, a narrow walk set into
  *  the shaft, `out` m out from the stage's faces and `floor` m thick on a corbel course `corbelOut` m out and `corbel` m deep; round its edge
