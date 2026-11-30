@@ -232,13 +232,15 @@ export const WAVERLEY_CONCOURSE_UNIT={height:3.5,bay:3.2,plinth:.3,
  /** Wave 15 pass 2 (w15 block p1 cmp score, S5 3: "the darker lower courses do not show at this distance; make the plinth 0.5-0.8 m tall
   *  at about 0.7x the main stone"): the set-back course up to 0.6 m (was 0.3), the stall riser's height, in the stone x `plinthTone`
   *  (pass 2b: lit as the wall is, without U.plinthTilt, which only the low dark course keeps: with the up-tilted normal the course took
-  *  the sky's light and rendered as light as the stone at 0.7 and at 0.58). */
- plinthTilt:[.8,.6] as const,plinthSteps:[[.16,.2],[.6,.13]] as const,plinthTone:.7,
+  *  the sky's light and rendered as light as the stone at 0.7 and at 0.58). Pass 2c: the factors here scale linear colour (rgb() is
+  *  THREE.Color's linear), so 0.7 rendered about 0.85x as seen; `plinthTone` 0.46 is 0.7x as seen (0.46^(1/2.2)), and `cast` 0.4 is
+  *  about 0.66x (was 0.62, about 0.8x). */
+ plinthTilt:[.8,.6] as const,plinthSteps:[[.16,.2],[.6,.13]] as const,plinthTone:.46,
  /** Wave 15 pass 2 (S5 2: "the fascia over the windows is two flat stripes; give it a projecting fascia and a dark shadow line under the
   *  cornice"): the fascia a stone band `fasciaDepth` m proud (was a 0.1 m painted green board), its face graded to `cast` x its tone up
   *  under the cornice (the cornice's cast shadow), its soffit dark; the sign a sunk panel in it. Pass 2 (S5 1: "neither the consoles nor
   *  the cornice throws a shadow"): the top `consoleShadow` m of each pier's face graded to `cast` x its tone under the console. ASSUMED. */
- fasciaDepth:.26,cast:.62,consoleShadow:.4,
+ fasciaDepth:.26,cast:.4,consoleShadow:.4,
  /** A capital on every pilaster's head: 0.2 m wider and 0.12 m prouder than its shaft (pass 2 of wave 13: at 0.12 / 0.06 it did not read
   *  from wv-platform-11-east). Wave 14 pass 2 (block p1 cmp score, "blocks S5" 1: "no carving; consoles or brackets at the pier tops"):
   *  0.45 m high (was 0.18), its face a console scroll on the carving map (concourseCarvingTexture), and the shaft's face the map's
@@ -267,8 +269,9 @@ export const WAVERLEY_CONCOURSE_UNIT={height:3.5,bay:3.2,plinth:.3,
   /** Wave 15 (station baseline 55ec11cb, S5 3: "the stone clean and even; b3 shows darker lower courses and contrast between masses"):
    *  `vary` 0.11 (was 0.06), `foot` 0.75 (was 0.82), and the piers' faces `pier` x the stone's tone, so each pier reads as a lit
    *  mass against the surrounds between (p1's jambs at 0.9 and feet at 0.68 dimmed the lit masses: the p11-east box's spread fell).
+   *  Pass 2c: `vary` 0.17 (was 0.11): linear colour, so about +-8% as seen (S5 3 asks +-8%).
    *  Pass 2b: `pier` 1.2 (was 1.12; the fronts rendered at luma 153-169 against the score's 170-180). ASSUMED. */
-  light:0xe2cfa4,soot:0x5c5040,panel:0xbca680,vary:.11,foot:.75,pier:1.2}} as const;
+  light:0xe2cfa4,soot:0x5c5040,panel:0xbca680,vary:.17,foot:.75,pier:1.2}} as const;
 /** Wave 14 pass 2: the carving map's cells (u0, u1, v0, v1): a pier's panelled die, a console, the string course over the lintels. */
 export const CONCOURSE_CARVING_CELLS={pier:[.008,.242,0,1],console:[.258,.742,.5,1],string:[.86,.89,.5,1]} as const;
 export interface ConcourseUnitBatches {stone:Batch;trim:Batch;

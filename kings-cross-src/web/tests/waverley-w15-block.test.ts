@@ -53,8 +53,8 @@ test('W15 p2 S5: the hall panes another quarter dimmer than pass 1 and warm (red
 
 test('W15 p2 S5: a projecting stone fascia graded into the cornice\'s shadow over a dark soffit; the pier heads shaded under the consoles; a 0.5-0.8 m plinth at 0.7x',()=>{
  const soffit=rgb(U.carved.soffit),dressed=rgb(U.carved.stone);
- assert.ok(U.plinthSteps[1][0]>=.5&&U.plinthSteps[1][0]<=.8&&Math.abs(U.plinthTone-.7)<.05,'the plinth');
- assert.ok(U.cast<=.7&&U.cast>=.55,'cast shadow 30-45% darker');
+ assert.ok(U.plinthSteps[1][0]>=.5&&U.plinthSteps[1][0]<=.8&&Math.abs(U.plinthTone**(1/2.2)-.7)<.05,'the plinth 0.7x as seen (the factor scales linear colour)');
+ assert.ok(U.cast**(1/2.2)<=.7&&U.cast**(1/2.2)>=.55,'cast shadow 30-45% darker as seen');
  for(const id of WAVERLEY_CONCOURSE_UNIT_IDS){
   const area=data.buildings.find(b=>b.id===id)!,{stone,carved,pools}=concourseUnitBatches([area],()=>0);
   let fascia=0,under=0,heads=0;
