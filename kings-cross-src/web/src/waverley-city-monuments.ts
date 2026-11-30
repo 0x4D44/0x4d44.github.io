@@ -883,20 +883,21 @@ export function scottFaces(b:Batch,parts:readonly {ring:readonly Pt[];minHeight:
  *  chair and the body's back to the seat, the lap overhanging the shins `knees` m forward, the shins, the torso set back over the
  *  chair, the head; and Maida lying at his side); on a pedestal `pedestal` m tall under a cornice `cornice` m deep standing `out` m
  *  proud, in `stone` of the marble (weathered grey: the figure reads against it). Each face takes `face` of its tone by the way it
- *  turns, [up, east, south, west and north]: under the canopy's vault the noon sun reaches neither the tops nor the faces it lights
- *  (no shadow map falls here), so those are the shaded marble the arches frame. ASSUMED sizes and tones, by eye off R-wv3-b. */
-export const SCOTT_STATUE={pedestal:2.2,cornice:.25,out:.15,stone:.62,face:[.4,.6,.75,1],
- blocks:[[-1,1,-1.1,.2,0,1.15],[-.85,.85,.2,1.15,.6,1.15],[-.75,.75,.55,1,0,.6],[-.7,.7,-.85,.05,1.15,2.65],[-.275,.275,-.625,-.075,2.65,3.2],[1.25,1.75,-.3,1,0,.8]] as readonly (readonly number[])[]} as const;
+ *  turns, [up, east, south, north, west]: under the canopy's vault the noon sun reaches neither the tops nor the faces it lights
+ *  (no shadow map falls here), so those are the shaded marble the arches frame; the west face, the one wv-scott-monument sees in
+ *  the canopy's shade (the p1 capture: a cool grey 32 at the named box), the lightest. ASSUMED sizes and tones, by eye off R-wv3-b. */
+export const SCOTT_STATUE={pedestal:2.2,cornice:.25,out:.15,stone:.8,face:[.4,.6,.75,1,1.5],
+ blocks:[[-1,1,-1.1,.2,0,1.15],[-.85,.85,.2,1.15,.6,1.15],[-.75,.75,.55,1,0,.6],[-.7,.7,-.85,.05,1.15,2.65],[-.275,.275,-.525,.025,2.65,3.2],[1.25,1.75,-.3,1,0,.8]] as readonly (readonly number[])[]} as const;
 /** Sir John Steell's white Carrara marble statue of Scott (seated, his dog Maida beside him) under the canopy, on OSM's 3 m inner
  *  plinth (way/445166835), as SCOTT_STATUE. Pale: it is what shows the ground-stage arches as open (R-wv3-b). */
 export function scottStatue(b:Batch,c:Pt,plinth:number,white:[number,number,number]=[1,1,1]):void{
- const S=SCOTT_STATUE,[fu,fe,fs,fw]=S.face;
+ const S=SCOTT_STATUE,[fu,fe,fs,fn,fw]=S.face;
  const block=(x0:number,x1:number,z0:number,z1:number,ya:number,yb:number,t:number)=>{
   const V=(x:number,y:number,z:number):V3=>[c[0]+x,y,c[1]+z],col=(k:number):[number,number,number]=>[white[0]*t*k,white[1]*t*k,white[2]*t*k];
   b.poly([V(x1,ya,z0),V(x1,ya,z1),V(x1,yb,z1),V(x1,yb,z0)],undefined,{facing:[1,0,0],color:col(fe)});
   b.poly([V(x0,ya,z0),V(x0,ya,z1),V(x0,yb,z1),V(x0,yb,z0)],undefined,{facing:[-1,0,0],color:col(fw)});
   b.poly([V(x0,ya,z1),V(x1,ya,z1),V(x1,yb,z1),V(x0,yb,z1)],undefined,{facing:[0,0,1],color:col(fs)});
-  b.poly([V(x0,ya,z0),V(x1,ya,z0),V(x1,yb,z0),V(x0,yb,z0)],undefined,{facing:[0,0,-1],color:col(fw)});
+  b.poly([V(x0,ya,z0),V(x1,ya,z0),V(x1,yb,z0),V(x0,yb,z0)],undefined,{facing:[0,0,-1],color:col(fn)});
   b.poly([V(x0,yb,z0),V(x1,yb,z0),V(x1,yb,z1),V(x0,yb,z1)],undefined,{facing:[0,1,0],color:col(fu)});};
  const y0=plinth,ys=y0+S.pedestal+S.cornice,h=1.2,o=h+S.out;
  block(-h,h,-h,h,y0-.05,y0+S.pedestal,S.stone);block(-o,o,-o,o,y0+S.pedestal,ys,S.stone);

@@ -710,7 +710,7 @@ export const SCOTT_PINNACLES={shaftSide:.75,shaftSpire:4.3,towerSpire:.42,towerS
  *  W16 C2 (landing scorer, w15 p3: crockets on the gable edges, lit, in silhouette): `rakeCrocket` m knobs at the shares `rake` up
  *  each rake, standing out of its edge. ASSUMED. */
 /** W17 C2 (same scorer): the spire's pyramid stands on `scale` of the OSM spire part's plan (was the last tier's 0.42: a 4.2 m base
- *  under 9.1 m, a blunt cone), on a ledge left round its foot that carries the corner clusters' lesser pinnacles and the side
+ *  under 9.1 m, a blunt cone), on a ledge left round its foot that carries side
  *  pinnacles as the lower ledges do; and near its tip the finial's `collars`, each [depth under the OSM top, width, height] in m,
  *  square knobs standing out of the slender pyramid, in the lit stone (R-wv3-b: the finial's leafy knots). The OSM 61.11 m top is
  *  kept. ASSUMED, by eye off R-wv3-b. */
@@ -780,11 +780,13 @@ export const SCOTT_UPPER={up:1.9,tip:.75} as const;
  *  y 140-450, about 24, where R-wv3-b reads about 70-80 throughout; yet from wv-roof-from-north-bridge the last gallery tier's lit
  *  pinnacle tops and parapet, x 700-760 y 257-269, read 109 against the body's ~70): over the canopy (SCOTT_UPPER's range) the day lift
  *  also depends on which way the stone faces, never on the camera. A face turned west (and, `south` as much, south) looks over the
- *  open gardens, the shaded side the noon sun leaves to the sky and the lawns' bounce: its stone is `west` times as light. Over the
+ *  open gardens, the shaded side the noon sun leaves to the sky and the lawns' bounce: the sky and bounce light on it is `west` times as
+ *  strong, warmed by `bounce` (the sunlit sandstone and lawns round it; the sky alone turned the lifted stone blue-grey), the sun on
+ *  it left as it was (an albedo lift took the sunlit south-west chamfers to pale strips). Over the
  *  last stages (from the second tier's top to the third's, SCOTT_UPPER's fade) a face turned up (the walks, ledges and pinnacle
  *  tops, sunlit) takes `top` and one turned east `east`: the lit faces the roof view sees fall to the body's tone. Falls to 1 with the
  *  night level, as SCOTT_SOOT.lift (the floodlit monument unchanged). ASSUMED, measured on wv-scott-monument and wv-roof-from-north-bridge. */
-export const SCOTT_FACING={west:5,south:.2,top:.45,east:.45} as const;
+export const SCOTT_FACING={west:8,south:.2,top:.45,east:.45,bounce:[1,.9,.75]} as const;
 export function scottSoot<M extends THREE.Material>(m:M,upper?:{from:number;to:number;fade?:number;tip?:number}):M{
  const before=m.onBeforeCompile,key=m.customProgramCacheKey(),S=SCOTT_SOOT,f=(v:number)=>v.toFixed(3);
  m.onBeforeCompile=(sh,r)=>{before.call(m,sh,r);
@@ -805,10 +807,10 @@ vec3 scottSoot( vec3 p ) { float streak = scottNoise( vec3( p.x / ${f(S.cell)}, 
  float t = smoothstep( ${f(S.mid-S.contrast/2)}, ${f(S.mid+S.contrast/2)}, clamp( 0.55 * streak + 0.45 * broad, 0.0, 1.0 ) );
  return mix( ${f(S.lift)}${upper?` * mix( 1.0, ${upper.fade!==undefined&&upper.tip!==undefined?`mix( ${f(SCOTT_UPPER.up)}, ${f(SCOTT_UPPER.tip)}, smoothstep( ${f(upper.fade)}, ${f(upper.tip)}, p.y ) )`:f(SCOTT_UPPER.up)}, smoothstep( ${f(upper.from)}, ${f(upper.to)}, p.y ) )`:''}, 1.0, clamp( uScottNight, 0.0, 1.0 ) ) * mix( vec3( ${S.dark.map(f).join(', ')} ), vec3( ${S.warm.map(f).join(', ')} ), t ); }`)
    .replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb *= scottSoot( vScottW );'+(facing?`
-{ vec3 n = normalize( vScottN ); float hi = smoothstep( ${f(facing.to)}, ${f(facing.fade!)}, vScottW.y );
- float k = mix( 1.0, ${f(F.west)}, clamp( - n.x + ${f(F.south)} * n.z, 0.0, 1.0 ) ) * mix( 1.0, ${f(F.top)}, hi * clamp( n.y, 0.0, 1.0 ) ) * mix( 1.0, ${f(F.east)}, hi * clamp( n.x, 0.0, 1.0 ) );
- diffuseColor.rgb *= mix( mix( 1.0, k, smoothstep( ${f(facing.from)}, ${f(facing.to)}, vScottW.y ) ), 1.0, clamp( uScottNight, 0.0, 1.0 ) ); }`:''))
-   .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>\nreflectedLight.directDiffuse *= ${f(S.sun)};\nreflectedLight.indirectDiffuse *= mix( ${f(S.sky)}, 1.0, clamp( uScottNight, 0.0, 1.0 ) );`);};
+vec3 scottN = normalize( vScottN ); float scottDay = ( 1.0 - clamp( uScottNight, 0.0, 1.0 ) ) * smoothstep( ${f(facing.from)}, ${f(facing.to)}, vScottW.y ), scottHi = smoothstep( ${f(facing.to)}, ${f(facing.fade!)}, vScottW.y );
+diffuseColor.rgb *= mix( 1.0, mix( 1.0, ${f(F.top)}, scottHi * clamp( scottN.y, 0.0, 1.0 ) ) * mix( 1.0, ${f(F.east)}, scottHi * clamp( scottN.x, 0.0, 1.0 ) ), scottDay );
+vec3 scottSky = mix( vec3( 1.0 ), vec3( ${F.bounce.map(v=>f(v*F.west)).join(', ')} ), scottDay * clamp( - scottN.x + ${f(F.south)} * scottN.z, 0.0, 1.0 ) );`:''))
+   .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>\nreflectedLight.directDiffuse *= ${f(S.sun)};\nreflectedLight.indirectDiffuse *= mix( ${f(S.sky)}, 1.0, clamp( uScottNight, 0.0, 1.0 ) );${facing?'\nreflectedLight.indirectDiffuse *= scottSky;':''}`);};
  m.customProgramCacheKey=()=>`${key}+${SCOTT_SOOT_KEY}`;
  return m;
 }
@@ -945,7 +947,7 @@ export function buildWaverleyCityLandmarks(ground:Pick<Terrain,'rangeUnder'|'hei
   for(const [k,t]of SCOTT_TIERS.entries()){const ring=at(t.scale);if(!openStage(ring,t.scale,sb+y,sb+t.top)){stoneShell(scott,ring,sb+y,sb+t.top);gallery(ring,sb+y,sb+t.top);}
    else stoneShell(scott,ring,sb+t.top-.02,sb+t.top); // the stage's top, as the closed tier's (its cap under the walk and the tier above)
 gablets(ring,sb+t.top);pinnacles(below,y,ring);if(k<SCOTT_TIERS.length-1)walk(ring,sb+t.top);below=ring;y=t.top;}
-  // W17: the spire off a ledge on the last tier's top (SCOTT_TIP.scale of the plan), the ledge's lesser and side pinnacles round its
+  // W17: the spire off a ledge on the last tier's top (SCOTT_TIP.scale of the plan), the ledge's side pinnacles round its
   // foot, and the finial's collars near its tip
   const T=SCOTT_TIP;pinnacles(below,y,at(T.scale));
   stonePyramid(scott,at(T.scale),sb+y,sb+p.height);

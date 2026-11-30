@@ -23,13 +23,16 @@ test('W17 C2: by day the stone over the canopy is lifted by its facing: west (an
  assert.ok(!plain.vertexShader.includes('vScottN')&&!plain.fragmentShader.includes('vScottN'),'no facing lift without the canopy range');
  const s=program((scottSoot as (m:THREE.Material,u?:unknown)=>THREE.Material)(new THREE.MeshLambertMaterial(),{from:15,to:38,fade:46,tip:52})),f=(v:number)=>v.toFixed(3);
  assert.match(s.vertexShader,/vScottN = normalize\( mat3\( modelMatrix \) \* objectNormal \);/);
- assert.ok(s.fragmentShader.includes(`mix( 1.0, ${f(F.west)}, clamp( - n.x + ${f(F.south)} * n.z, 0.0, 1.0 ) )`),'west-facing lift');
- assert.ok(s.fragmentShader.includes(`mix( 1.0, ${f(F.top)}, hi * clamp( n.y, 0.0, 1.0 ) ) * mix( 1.0, ${f(F.east)}, hi * clamp( n.x, 0.0, 1.0 ) )`),'tops and east faces over the last stages');
- assert.ok(s.fragmentShader.includes('float hi = smoothstep( 38.000, 46.000, vScottW.y );'),'from the second tier\'s top to the third\'s');
- assert.ok(s.fragmentShader.includes('diffuseColor.rgb *= mix( mix( 1.0, k, smoothstep( 15.000, 38.000, vScottW.y ) ), 1.0, clamp( uScottNight, 0.0, 1.0 ) );'),'over the canopy, gated on the night level');
+ const F2=F as Facing&{bounce:readonly number[]};assert.ok(F2.bounce[0]>=F2.bounce[2],'a warm bounce');
+ assert.ok(s.fragmentShader.includes('float scottDay = ( 1.0 - clamp( uScottNight, 0.0, 1.0 ) ) * smoothstep( 15.000, 38.000, vScottW.y ), scottHi = smoothstep( 38.000, 46.000, vScottW.y );'),'over the canopy, gated on the night level; the last stages from the second tier\'s top to the third\'s');
+ assert.ok(s.fragmentShader.includes(`mix( 1.0, ${f(F.top)}, scottHi * clamp( scottN.y, 0.0, 1.0 ) ) * mix( 1.0, ${f(F.east)}, scottHi * clamp( scottN.x, 0.0, 1.0 ) ), scottDay )`),'tops and east faces over the last stages');
+ assert.ok(s.fragmentShader.includes(`vec3( ${F2.bounce.map(v=>f(v*F.west)).join(', ')} ), scottDay * clamp( - scottN.x + ${f(F.south)} * scottN.z, 0.0, 1.0 ) )`),'west-facing sky and bounce');
+ // the lift is on the sky and bounce light only, after the stone's own sky gain; the sun on the face is left as it was
+ const tail=s.fragmentShader.slice(s.fragmentShader.indexOf('#include <lights_fragment_end>'));
+ assert.ok(tail.includes('reflectedLight.indirectDiffuse *= scottSky;')&&!/directDiffuse \*= scottSky/.test(tail),'indirect only');
 });
 
-test('W17 C2: the spire rises slimmer off a ledge on the last tier, its finial collared near the OSM top; the head pinnacles slender',()=>{
+test('W17 C2: the spire rises slimmer off a pinnacled ledge on the last tier, its finial collared near the OSM top; the head pinnacles slender',()=>{
  const T=(City as unknown as {SCOTT_TIP?:{scale:number;collars:readonly (readonly [number,number,number])[]}}).SCOTT_TIP;assert.ok(T,'SCOTT_TIP');
  assert.ok(T.scale<=SCOTT_TIERS.at(-1)!.scale*.8,`spire scale ${T.scale}`);
  assert.ok(SCOTT_PINNACLE.side<=.65&&SCOTT_PINNACLE.height/SCOTT_PINNACLE.side>=9,`head pinnacle ${SCOTT_PINNACLE.side} x ${SCOTT_PINNACLE.height}`);
@@ -40,26 +43,27 @@ test('W17 C2: the spire rises slimmer off a ledge on the last tier, its finial c
   for(const [d,w,h]of T.collars){let n=0;for(let i=0;i<p.count;i++){const r=Math.hypot(p.getX(i)-k[0],p.getZ(i)-k[1]);
    if(Math.abs(p.getY(i)-(top-d+h))<1e-4&&Math.abs(c.getX(i)-SCOTT_FACES.lit)<1e-6&&r<1&&r>w/2)n++;}
    assert.ok(n>=4,`collar ${d} m under the top: ${n} corners`);}
-  // the lesser pinnacles now stand on the last tier's ledge too: corners just over its top, between the spire's foot and the tier's edge
-  const yt=SCOTT_TIERS.at(-1)!.top;let lesser=0;for(let i=0;i<p.count;i++)if(Math.abs(p.getY(i)-(yt+.4))<1e-4)lesser++;
-  assert.ok(lesser>=8*4,`${lesser} lesser-pinnacle corners on the last ledge`);
+  // the side pinnacles (SCOTT_PINNACLES.along) now stand on the last tier's ledge too, round the spire's foot: their shafts' tops,
+  // 0.3 m over the tier's top (crocketedPinnacle from 0.1 under it, a 0.4 m shaft)
+  const yt=SCOTT_TIERS.at(-1)!.top;let side=0;for(let i=0;i<p.count;i++)if(Math.abs(p.getY(i)-(yt+.3))<1e-4)side++;
+  assert.ok(side>=8*12,`${side} side-pinnacle corners on the last ledge`);
  }finally{built.dispose();}
 });
 
 test('W17 C2: Steell\'s statue sits: its lap overhangs its shins and reaches south of the torso; its tops and sunward faces are shaded marble',()=>{
  const S=(Mon as unknown as {SCOTT_STATUE?:{face:readonly number[];stone:number}}).SCOTT_STATUE;assert.ok(S,'SCOTT_STATUE');
- assert.ok(S.face[0]<=.5&&S.face[1]<1&&S.face[3]===1&&S.stone<1,JSON.stringify(S));
+ assert.ok(S.face[0]<=.5&&S.face[1]<1&&S.face[3]===1&&S.face[4]>=1&&S.stone<1,JSON.stringify(S));
  const built=buildWaverleyCityLandmarks(flat);
  try{
   const m=built.group.getObjectByName('waverley-scott-monument') as THREE.Mesh,p=m.geometry.getAttribute('position'),c=m.geometry.getAttribute('color'),k=spireCentre(),mb=SCOTT_FACES.marble[0];
-  // the figure's full-tone marble (west and north faces): its southernmost reach by height band over the plinth
-  const plinth=cityData.scott.parts.find(q=>q.id==='way/445166835')!.height;
-  const reach=(y0:number,y1:number)=>{let z=-Infinity;for(let i=0;i<p.count;i++){const y=p.getY(i);if(y>y0&&y<y1&&Math.abs(c.getX(i)-mb)<1e-4&&Math.hypot(p.getX(i)-k[0],p.getZ(i)-k[1])<2.5)z=Math.max(z,p.getZ(i)-k[1]);}return z;};
+  // the figure's upright faces (not the grey pedestal, nor the toned-down east faces): its southernmost reach by height band over the plinth
+  const n=m.geometry.getAttribute('normal'),plinth=cityData.scott.parts.find(q=>q.id==='way/445166835')!.height;
+  const reach=(y0:number,y1:number)=>{let z=-Infinity;for(let i=0;i<p.count;i++){const y=p.getY(i);if(y>y0&&y<y1&&Math.abs(n.getY(i))<.01&&c.getX(i)>mb*.7&&Math.hypot(p.getX(i)-k[0],p.getZ(i)-k[1])<2.5)z=Math.max(z,p.getZ(i)-k[1]);}return z;};
   const ys=plinth+2.45;
   assert.ok(reach(ys+.65,ys+1.15)>reach(ys+.05,ys+.55)+.1,'the knees overhang the shins');
   assert.ok(reach(ys+.65,ys+1.15)>reach(ys+1.3,ys+2.6)+.5,'the lap reaches well south of the torso');
   // its tops are at most half the marble's tone (no sunlit white speck from the overview)
-  let tops=0,bright=0;const n=m.geometry.getAttribute('normal');
+  let tops=0,bright=0;
   for(let i=0;i<p.count;i++)if(n.getY(i)>.99&&p.getY(i)>ys&&p.getY(i)<ys+3.5&&Math.hypot(p.getX(i)-k[0],p.getZ(i)-k[1])<2){tops++;if(c.getX(i)>mb*.5)bright++;}
   assert.ok(tops>=4*5&&bright===0,`${tops} top corners, ${bright} at over half the marble`);
  }finally{built.dispose();}
