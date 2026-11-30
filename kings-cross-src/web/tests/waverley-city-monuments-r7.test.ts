@@ -65,8 +65,10 @@ test('the Scott Monument: clean pointed arches in place of OSM’s stepped ones,
   let steps=0;for(let i=0;i<P.count;i++){const r=Math.hypot(P.getX(i)-c[0],P.getZ(i)-c[1]),y=P.getY(i);if(r<11&&[13,14,14.5,16,17.5].some(h=>Math.abs(y-h)<1e-6))steps++;}
   assert.equal(steps,0,`${steps} corners on a stepped arch floor`);
   // the white marble statue sits under the canopy, in the pale stone: what shows the arches as open
-  const pale=mesh(built.group,'waverley-city-monuments')!.geometry.getAttribute('position');let statue=0;
-  for(let i=0;i<pale.count;i++)if(Math.hypot(pale.getX(i)-c[0],pale.getZ(i)-c[1])<2.5&&pale.getY(i)>5&&pale.getY(i)<9.5)statue++;
+  // W15 pass 2 re-pin (deliberate, same count and box): the statue moved into the monument's own mesh so it takes the night flood
+  // (in the pale monuments' mesh it read as a navy hole at night); it is told from the stone by its marble tone
+  const sm=mesh(built.group,'waverley-scott-monument')!.geometry,pale=sm.getAttribute('position'),tone=sm.getAttribute('color');let statue=0;
+  for(let i=0;i<pale.count;i++)if(tone.getX(i)>1.5&&Math.hypot(pale.getX(i)-c[0],pale.getZ(i)-c[1])<2.5&&pale.getY(i)>5&&pale.getY(i)<9.5)statue++;
   assert.ok(statue>=16,`the statue under the canopy (${statue} corners)`);
   // every slim shaft (OSM skillion part) ends in a pinnacle at least 2.5 m over its mapped top
   const shafts=cityData.scott.parts.filter(p=>p.roofShape==='skillion');assert.equal(shafts.length,24);

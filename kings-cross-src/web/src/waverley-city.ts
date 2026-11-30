@@ -17,7 +17,7 @@ import type {GroundCover} from './waverley-city-ground.ts';
 export {CITY_HAZE,cityHazeGrade} from './waverley-city-ground.ts';
 import {Streets,shopBand,shopTexture,SHOP_BAND} from './waverley-city-shops.ts';
 import {buildBurialGround,burialGrassMaterial} from './waverley-city-burial.ts';
-import {CRAG_JOINTS,caltonCrag,nelsonMonument,nationalColumns,castleWalls,obelisk,stGilesCrown,governorsHouse,stoneShell,stonePyramid,crocketedPinnacle,scottArches,scottFaces,scottStatue,MONUMENT_OMIT_IDS,GOVERNORS_HOUSE,CASTLE_CRAG,CALTON_CRAG,NATIONAL_FORM,cragJointTexture,cragMapScale} from './waverley-city-monuments.ts';
+import {CRAG_JOINTS,caltonCrag,nelsonMonument,nationalColumns,castleWalls,obelisk,stGilesCrown,governorsHouse,stoneShell,stonePyramid,crocketedPinnacle,scottArches,scottFaces,scottStatue,SCOTT_FACES,MONUMENT_OMIT_IDS,GOVERNORS_HOUSE,CASTLE_CRAG,CALTON_CRAG,NATIONAL_FORM,cragJointTexture,cragMapScale} from './waverley-city-monuments.ts';
 import type {CragClump} from './waverley-city-monuments.ts';
 import {unpackWaverleyScene} from '../../core/waverley-data.ts';
 import {PARK_AIR} from './waverley-backdrop.ts';
@@ -678,9 +678,10 @@ export const SCOTT_TIERS=[{top:29,scale:.86},{top:38,scale:.7},{top:46,scale:.55
  *  corners' clusters reaching past the next stage's sill): the head pinnacles 3.5 to 5.75 m, the lesser 2.3 to 3.75 m (both exact in a float32, so the height tests stay exact), and the ledge
  *  and shaft spires (SCOTT_PINNACLES) about half as tall again (the buttress towers' corner spires stay 2.6 m, under the towers' own slender spires). ASSUMED, by eye off R-wv3-b. */
 /** W15 C2 (both city scorers, 55ec11cb: no crockets legible on the pinnacle edges, R-wv3-b's on every one): the head pinnacles'
- *  crockets 0.18 to `crocket` 0.28 m standing `crocketOut` 0.12 m out (was 0.08), the slim shafts' and the buttress spires' knobs
+ *  crockets 0.18 to `crocket` 0.38 m standing `crocketOut` 0.17 m out (was 0.08; pass 2, landing scorer: p1's 0.28 still "sparse lit
+ *  dots"), the slim shafts' and the buttress spires' knobs
  *  SCOTT_PINNACLES.knob and .towerKnob, so they break the outline at native size. ASSUMED. */
-export const SCOTT_PINNACLE={side:.8,height:5.75,lesserSide:.45,lesserHeight:3.75,lesserSet:1.1,crockets:[.35,.65],crocket:.28,crocketRise:.3,crocketOut:.12,finial:.22,finialRise:.5} as const;
+export const SCOTT_PINNACLE={side:.8,height:5.75,lesserSide:.45,lesserHeight:3.75,lesserSet:1.1,crockets:[.35,.65],crocket:.38,crocketRise:.3,crocketOut:.17,finial:.22,finialRise:.5} as const;
 /** ASSUMED gallery on each tier face (R-wv3-b: an open arcade at each stage, near-black inside): over 0.55 of the face's width, from
  *  1 m over the tier's floor to 1.2 m under its top, `lancets` pointed openings between stone mullions `mullion` m wide, each head
  *  rising `point` of its width to its apex, 3 cm proud of the face, at 0.16 of the stone's tone. */
@@ -688,7 +689,7 @@ export const SCOTT_PINNACLE={side:.8,height:5.75,lesserSide:.45,lesserHeight:3.7
  *  `shaftSpire` m tall on `shaftSide` of its square; each buttress tower's spire is `towerSpire` of its plan, off a `towerShaft` m
  *  stage, with a `towerCorner` m pinnacle `towerCornerSpire` m tall at each corner; each tier ledge carries pinnacles at the shares
  *  `along` of each side's half-length, `alongSide` m square, `alongSpire` m tall. */
-export const SCOTT_PINNACLES={shaftSide:.75,shaftSpire:4.3,towerSpire:.42,towerShaft:1.2,towerCorner:.45,towerCornerSpire:2.6,along:[-.45,0,.45],alongSide:.4,alongSpire:3.2,knob:.26,towerKnob:.28} as const;
+export const SCOTT_PINNACLES={shaftSide:.75,shaftSpire:4.3,towerSpire:.42,towerShaft:1.2,towerCorner:.45,towerCornerSpire:2.6,along:[-.45,0,.45],alongSide:.4,alongSpire:3.2,knob:.34,towerKnob:.38,ledgeKnob:.2} as const;
 /** W4 C2 (the spire's outline read smooth-sided, R-wv3-b: a gablet over every gallery, crockets up the spire's arrises): over the
  *  middle of each tier face, standing on the tier's top in the face's plane, a steep gablet `width` of the face's half-width each side,
  *  rising `pitch` times that (kept between `minRise` and `maxRise` m), `depth` m thick, with a finial knob; and `spireCrockets` knobs
@@ -733,9 +734,9 @@ export const SCOTT_STONE=0x8c92a9,MONUMENT_STONE=0xccd9ff;
  *  Wave 9 (p3 scorer: at 2.8 the body box, x 595-680 y 430-600, was 1.22 of the Balmoral's lit facade, x 965-1100 y 590-650, by
  *  median; R-wv3-b about 0.59-0.64): `lift` 1.15, the box 0.6 (MEASURED on wv-scott-monument). ASSUMED, measured against R-wv3-b. */
 /** W15 C2 (both city scorers, 55ec11cb: the upper stages crush to near-black slots, where R-wv3-b's dark stone shows mid-tone sunlit
- *  faces): `sun` 1.45 to 2.1, the sunlit faces lifted, the shaded ones as before. (A day-only x1.3-1.5 on the sky's light was tried
- *  and dropped: the scorer's upper-stage box median moved 41 to 42.) ASSUMED. */
-export const SCOTT_SOOT={cell:.9,streak:6,patch:7,contrast:.38,mid:.57,dark:[.38,.355,.34],warm:[1.55,1.42,1.2],sun:2.1,lift:1.15} as const,SCOTT_SOOT_KEY='scott-soot';
+ *  faces): `sun` 1.45 to 2.1, the sunlit faces lifted; and by day the sky's light on the stone `sky` times as strong (it falls to 1
+ *  with the night level, as `lift`): pass 2, restored (the p1c capture: the upper-stage box median 39 to 42, the arch 21 to 25). ASSUMED. */
+export const SCOTT_SOOT={cell:.9,streak:6,patch:7,contrast:.38,mid:.57,dark:[.38,.355,.34],warm:[1.55,1.42,1.2],sun:2.1,lift:1.15,sky:1.5} as const,SCOTT_SOOT_KEY='scott-soot';
 /** W7 C2 (scorer, wave 6: the spire tapers as a smooth cone; R-wv3-b shows each stage ending in a gallery round the spire, a pierced
  *  balustrade between corner pinnacles): at the top of the canopy stage and of each SCOTT_TIERS stage but the last, a narrow walk set into
  *  the shaft, `out` m out from the stage's faces and `floor` m thick on a corbel course `corbelOut` m out and `corbel` m deep; round its edge
@@ -760,7 +761,7 @@ vec3 scottSoot( vec3 p ) { float streak = scottNoise( vec3( p.x / ${f(S.cell)}, 
  float t = smoothstep( ${f(S.mid-S.contrast/2)}, ${f(S.mid+S.contrast/2)}, clamp( 0.55 * streak + 0.45 * broad, 0.0, 1.0 ) );
  return mix( ${f(S.lift)}, 1.0, clamp( uScottNight, 0.0, 1.0 ) ) * mix( vec3( ${S.dark.map(f).join(', ')} ), vec3( ${S.warm.map(f).join(', ')} ), t ); }`)
    .replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb *= scottSoot( vScottW );')
-   .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>\nreflectedLight.directDiffuse *= ${f(S.sun)};`);};
+   .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>\nreflectedLight.directDiffuse *= ${f(S.sun)};\nreflectedLight.indirectDiffuse *= mix( ${f(S.sky)}, 1.0, clamp( uScottNight, 0.0, 1.0 ) );`);};
  m.customProgramCacheKey=()=>`${key}+${SCOTT_SOOT_KEY}`;
  return m;
 }
@@ -782,10 +783,11 @@ export function buildWaverleyCityLandmarks(ground:Pick<Terrain,'rangeUnder'|'hei
  const arches=scottArches(scott,[...piers.map((a,i)=>({a,b:piers[(i+1)%piers.length]})),...piers.map(a=>({a,b:near(a)}))],
   data.scott.parts.filter(p=>p.minHeight>0&&p.height===20&&p.id!==SCOTT_SPIRE).map(p=>({...p,ring:ringOf(p.ring)})),{ring:ringOf(spirePart.ring),minHeight:spirePart.minHeight},sb);
  // W12 C2: attached shafts, crockets and niches on the piers, buttress towers and buttress bases (scottFaces); W15: the niches'
- // figures in the pale stone, in the monuments' mesh (no new draw)
- const monuments=new Batch({colored:true});
+ // figures, in the monument's own stone (its sun, soot and night flood)
  scottFaces(scott,data.scott.parts.filter(p=>p.id!==SCOTT_SPIRE&&!p.minHeight&&areaOfRing(ringOf(p.ring))>4&&(p.roofShape==='flat'||(p.roofShape==='pyramidal'&&p.roofHeight>0)))
-  .map(p=>({ring:ringOf(p.ring),minHeight:p.minHeight,top:p.height-(p.roofShape==='pyramidal'?p.roofHeight:0),lining:piers.some(r=>r.length===p.ring.length&&centre(r)[0]===centre(ringOf(p.ring))[0])?spirePart.minHeight:undefined})),sb,centre(ringOf(spirePart.ring)),monuments);
+  .map(p=>({ring:ringOf(p.ring),minHeight:p.minHeight,top:p.height-(p.roofShape==='pyramidal'?p.roofHeight:0),lining:piers.some(r=>r.length===p.ring.length&&centre(r)[0]===centre(ringOf(p.ring))[0])?spirePart.minHeight:undefined})),sb,centre(ringOf(spirePart.ring)),scott);
+ // Steell's statue, in the monument's stone (W15 pass 2: the pale monuments' mesh took no flood, navy at night) at SCOTT_FACES.marble
+ {const pl=data.scott.parts.find(p=>p.id==='way/445166835');if(pl)scottStatue(scott,centre(ringOf(spirePart.ring)),sb+pl.height,[...SCOTT_FACES.marble] as [number,number,number]);}
  const P=SCOTT_PINNACLES;
  for(const p of data.scott.parts){const r=ringOf(p.ring),pitched=['pyramidal','cone'].includes(p.roofShape)&&p.roofHeight>0,wallTop=p.height-(pitched?p.roofHeight:0);
   if(arches.has(p.id))continue;
@@ -827,7 +829,7 @@ export function buildWaverleyCityLandmarks(ground:Pick<Terrain,'rangeUnder'|'hei
    // and pinnacles along each side of the ledge between the clusters (SCOTT_PINNACLES.along), where the ledge holds one
    for(const [sx,sz]of [[1,0],[-1,0],[0,1],[0,-1]])for(const f of P.along){const a=sx?sx*(R.L+U.L)/2:f*R.L,b2=sz?sz*(R.W+U.W)/2:f*R.W,e=Math.min(P.alongSide,.8*(sx?R.L-U.L:R.W-U.W))/2;
     if(e<=.05)continue;const lq=[at2(a-e,b2-e),at2(a+e,b2-e),at2(a+e,b2+e),at2(a-e,b2+e)];if(!lq.every(q=>inRing(q[0],q[1],ring)&&!inRing(q[0],q[1],upper)))continue;
-    crocketedPinnacle(scott,lq,sb+y-.1,.4,P.alongSpire,.12,[.4]);}};
+    crocketedPinnacle(scott,lq,sb+y-.1,.4,P.alongSpire,P.ledgeKnob,[.4]);}};
   let y=wallTop,below=r;
   // each tier face carries its gallery: a dark recess (SCOTT_GALLERY) standing for the open arcade R-wv3-b shows at every stage
   // on each of the four sides of the plan's minimum-area rectangle (the OSM ring is a chamfered square of many short edges)
@@ -861,7 +863,7 @@ export function buildWaverleyCityLandmarks(ground:Pick<Terrain,'rangeUnder'|'hei
     for(let j=0;j<G.openings;j++){const s0=j*cell+(cell-w)/2,P=(s:number,y:number):[number,number,number]=>[a[0]+t[0]*s+n[0]*.02,y,a[1]+t[1]*s+n[1]*.02];
      scott.poly([P(s0,yt+G.sill),P(s0+w,yt+G.sill),P(s0+w,yt+G.parapet-G.head),P(s0,yt+G.parapet-G.head)],undefined,{facing:[n[0],0,n[1]],color:[dark,dark,dark]});}}
    const e=G.pinnacle/2;for(const q of o){const cx=q[0]+(R.c[0]-q[0])*(e/Math.hypot(R.c[0]-q[0],R.c[1]-q[1])),cz=q[1]+(R.c[1]-q[1])*(e/Math.hypot(R.c[0]-q[0],R.c[1]-q[1]));
-    crocketedPinnacle(scott,[[cx-e,cz-e],[cx+e,cz-e],[cx+e,cz+e],[cx-e,cz+e]],yt,G.parapet+.15,G.spire,.12,[.45]);}};
+    crocketedPinnacle(scott,[[cx-e,cz-e],[cx+e,cz-e],[cx+e,cz+e],[cx-e,cz+e]],yt,G.parapet+.15,G.spire,SCOTT_PINNACLES.ledgeKnob,[.45]);}};
   walk(r,sb+wallTop);
   // W8 C2: each tier is an open arcade round a slender core (SCOTT_OPEN), the sky seen through it, where it is tall enough to hold one
   const openStage=(ring:[number,number][],scale:number,ya:number,yb:number):boolean=>{const O=SCOTT_OPEN,G=SCOTT_GALLERY;if(yb-ya<G.sill+G.head+1)return false;
@@ -902,15 +904,14 @@ gablets(ring,sb+t.top);pinnacles(below,y,ring);if(k<SCOTT_TIERS.length-1)walk(ri
  const stone=scottSoot(material('stone').clone() as THREE.MeshLambertMaterial);stone.color.setHex(SCOTT_STONE);stone.vertexColors=true;
  add(group,scott,stone,'waverley-scott-monument');
  const parts=new Map(scene().buildings.filter(b=>MONUMENT_OMIT_IDS.includes(b.id)||b.id===NATIONAL_FORM.architrave).map(b=>[b.id,b]));
- nelsonMonument(monuments,parts,ground);nationalColumns(monuments,parts,ground);obelisk(monuments,parts,ground);stGilesCrown(monuments,parts,ground);
+ const monuments=new Batch({colored:true});nelsonMonument(monuments,parts,ground);nationalColumns(monuments,parts,ground);obelisk(monuments,parts,ground);stGilesCrown(monuments,parts,ground);
  // wave 7: the scrub clumps on both crags (CASTLE_CRAG.clumps), one mesh
  const cragScrub=new Batch({colored:true});
  const crag=new Batch({colored:true}),wallsFrom=monuments.positions.length;castleWalls(monuments,LANDUSE.castleWalls,ground,crag,castleBuildingAt(),cragScrub);
  for(let i=wallsFrom;i<monuments.positions.length;i+=3)if(inCastle([monuments.positions[i],monuments.positions[i+2]]))for(let k=0;k<3;k++)monuments.colors[i+k]*=CASTLE_TONE.walls[k];
- // the white marble statue under the Scott canopy, in the pale stone; W15 C2 (both city scorers: the front arch "a solid dark
- // recess", where in R-wv3-b the statue sits under the open canopy): on the canopy's axis (the spire part's centre), as built, not
- // OSM's plinth centroid 1 m south of it, behind the south-west pier from the frozen view (ASSUMED: the statue is centred)
- {const pl=data.scott.parts.find(p=>p.id==='way/445166835');if(pl)scottStatue(monuments,centre(ringOf(spirePart.ring)),sb+pl.height);}
+ // (the white marble statue under the Scott canopy is drawn with the monument above; W15 C2, both city scorers: the front arch "a
+ // solid dark recess", where in R-wv3-b the statue sits under the open canopy: on the canopy's axis (the spire part's centre), not
+ // OSM's plinth centroid 1 m south of it, behind the south-west pier from the frozen view (ASSUMED: the statue is centred))
  const house=scene().buildings.find(b=>b.id===GOVERNORS_HOUSE.id);governorsHouse(monuments,house,house?cityHeight(house).height:0,ground);
  const pale=material('stone').clone() as THREE.MeshLambertMaterial;pale.color.setHex(MONUMENT_STONE);pale.vertexColors=true;castleAir(pale,'fabric');
  add(group,monuments,pale,'waverley-city-monuments');

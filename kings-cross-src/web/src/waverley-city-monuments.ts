@@ -771,9 +771,13 @@ export function scottArches(b:Batch,supports:{a:readonly Pt[];b:readonly Pt[]}[]
  *  same tone as Steell's statue under the canopy dimmed toward the sandstone), `figureW` of the niche's width (at most `figureMax` m),
  *  `figureD` m deep, `figureH` of the niche's height to its springing, its head `head2` of its height, `headW` of its width. The
  *  shafts and figures leave out their back faces, against the pier and never seen. At most 3 shafts a face (was 4) and niches from
- *  0.5 m (was 0.6): 4 shafts left gaps of 0.51-0.59 m on the piers' 2.7 m faces, so only 8 niches were drawn on the whole monument. ASSUMED, by eye off R-wv3-b. */
+ *  0.5 m (was 0.6): 4 shafts left gaps of 0.51-0.59 m on the piers' 2.7 m faces, so only 8 niches were drawn on the whole monument.
+ *  Pass 2 (landing scorer, p1: in the pale monuments' mesh the figures and the statue took no floodlight and read as navy holes at
+ *  night, flat slabs by day): they are drawn in the monument's own stone (its sun, soot and flood), `figure` times its tone, warm; each
+ *  figure on a base `base` of its height, a robe to `robe` of it, a torso `torso` of the robe's width, then the head; Steell's statue
+ *  `marble` times the stone. ASSUMED, by eye off R-wv3-b. */
 export const SCOTT_FACES={shafts:3,pitch:.75,shaft:.22,proud:.2,span:.82,foot:.3,head:.35,cap:1.1,knob:.2,nicheMin:.5,niche:[.42,.78],nicheTall:5,tone:.07,
- lit:1.3,figure:[.9,.86,.78],figureW:.62,figureMax:.6,figureD:.24,figureH:.82,head2:.16,headW:.55} as const;
+ lit:1.3,figure:[1.45,1.36,1.2],figureW:.62,figureMax:.6,figureD:.24,figureH:.82,head2:.16,headW:.55,base:.12,robe:.5,torso:.8,marble:[1.9,1.84,1.7]} as const;
 /** W12 C2 (both scorers: the ground-stage arches read "a solid dark mass" where R-wv3-b shows open pointed arches with depth): each arch
  *  is moulded in two orders, the inner set `inset` m in from the outer and `recess` m back from each face, with its own jambs to the
  *  ground; a hood mould `hood` m square `hoodOut` m out runs round the outer order's head on both faces; and over each arch of more than
@@ -824,15 +828,16 @@ export function scottFaces(b:Batch,parts:readonly {ring:readonly Pt[];minHeight:
     if(spring<=ya)continue;
     b.poly([P(a0,ya),P(a1,ya),P(a1,spring),P(mid,yb),P(a0,spring)],undefined,{facing:[n[0],0,n[1]],color:dark});
     // W15: the niche's figure, standing on its sill
-    if(figures){const fw=Math.min(F.figureMax,(a1-a0)*F.figureW)/2,fh=(spring-ya)*F.figureH,hb=ya+fh*(1-F.head2),col=[...F.figure] as [number,number,number];
-     block(figures,mid-fw,mid+fw,off,off+F.figureD,ya,hb,col,true);block(figures,mid-fw*F.headW,mid+fw*F.headW,off,off+F.figureD*.8,hb,ya+fh,col,true);}}}}
+    if(figures){const fw=Math.min(F.figureMax,(a1-a0)*F.figureW)/2,fh=(spring-ya)*F.figureH,yb0=ya+fh*F.base,yr=ya+fh*F.robe,hb=ya+fh*(1-F.head2),col=[...F.figure] as [number,number,number];
+     block(figures,mid-fw*1.15,mid+fw*1.15,off,off+F.figureD+.04,ya,yb0,col,true);block(figures,mid-fw,mid+fw,off,off+F.figureD,yb0,yr,col,true);
+     block(figures,mid-fw*F.torso,mid+fw*F.torso,off,off+F.figureD*.85,yr,hb,col,true);block(figures,mid-fw*F.headW,mid+fw*F.headW,off,off+F.figureD*.7,hb,ya+fh,col,true);}}}}
 }
 /** Sir John Steell's white Carrara marble statue of Scott (seated, his dog Maida beside him) under the canopy, on OSM's 3 m inner
  *  plinth (way/445166835). ASSUMED blocks: a pedestal 2.4 m square to 2.6 m over the plinth, the seated figure's lap 2 x 2.2 m to
  *  1.5 m over it, the torso 1.4 x 1 m to 1.6 m more, the head 0.6 m; the dog a 0.6 x 1.3 m block 1 m tall. Pale: it is what shows the
  *  ground-stage arches as open (R-wv3-b). */
-export function scottStatue(b:Batch,c:Pt,plinth:number):void{
- const sq=(x:number,z:number,w:number,d:number):Pt[]=>[[x-w/2,z-d/2],[x+w/2,z-d/2],[x+w/2,z+d/2],[x-w/2,z+d/2]],white:[number,number,number]=[1,1,1];
+export function scottStatue(b:Batch,c:Pt,plinth:number,white:[number,number,number]=[1,1,1]):void{
+ const sq=(x:number,z:number,w:number,d:number):Pt[]=>[[x-w/2,z-d/2],[x+w/2,z-d/2],[x+w/2,z+d/2],[x-w/2,z+d/2]];
  const y0=plinth,y1=y0+2.6,y2=y1+1.5,y3=y2+1.6;
  stoneShell(b,sq(c[0],c[1],2.4,2.4),y0-.05,y1,white);stoneShell(b,sq(c[0],c[1],2,2.2),y1,y2,white);stoneShell(b,sq(c[0],c[1]+.3,1.4,1),y2,y3,white);
  stoneShell(b,sq(c[0],c[1]+.3,.6,.6),y3,y3+.6,white);stoneShell(b,sq(c[0]+1.5,c[1],.6,1.3),y1,y1+1,white);
