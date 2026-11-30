@@ -1,0 +1,48 @@
+// Wave 15, the concourse units (station baseline 55ec11cb, "What blocks 9", S5): real relief in place of painted, after R-wv1-b3 -
+// consoles projecting from the pier heads, deeper piers, the shop glass recessed about 0.25 m behind its stone surround with the render cut
+// round it, darker feet and more contrast between masses; and the hall windows a little dimmer by day (R-wv1-c).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {unpackWaverleyScene} from '../../core/waverley-data.ts';
+import dataFile from '../src/data/waverley-scene.json' with {type:'json'};
+import {rgb} from '../src/materials.ts';
+import {concourseUnitBatches,WAVERLEY_CONCOURSE_UNIT,WAVERLEY_CONCOURSE_UNIT_IDS} from '../src/waverley-station-block.ts';
+import {WAVERLEY_HALL_GLASS} from '../src/waverley-booking-hall.ts';
+
+const data=unpackWaverleyScene(dataFile as never),U=WAVERLEY_CONCOURSE_UNIT;
+const same=(a:ArrayLike<number>,b:ArrayLike<number>)=>[0,1,2].every(i=>Math.abs(a[i]!-b[i]!)<1e-6);
+const lum=(css:string)=>{const n=parseInt(css.slice(1),16);return .2126*(n>>16)+.7152*((n>>8)&255)+.0722*(n&255);};
+
+test('W15 S5: consoles project 0.2-0.3 m beyond deeper piers, no further than the corona',()=>{
+ const [,,cd]=U.capital,corona=Math.max(...U.moulding.map(p=>p[0]));
+ assert.ok(cd>=.2&&cd<=.3,`console ${cd} m proud of the shaft`);assert.ok(U.pilasterDepth>=.28,`piers ${U.pilasterDepth} m proud`);
+ assert.ok(U.pilasterDepth+cd<=corona+1e-9,'the console stays under the corona');
+});
+
+test('W15 S5: every pane sits at least 0.25 m behind its surround\'s face, and no render is drawn in front of it',()=>{
+ const glass=rgb(U.paint.glass),render=rgb(U.paint.render),[,so]=U.surround;
+ assert.ok(so+U.glassBack>=.25,`reveal ${so+U.glassBack} m deep`);
+ for(const id of WAVERLEY_CONCOURSE_UNIT_IDS){
+  const area=data.buildings.find(b=>b.id===id)!,{trim}=concourseUnitBatches([area],()=>0);
+  // A pane's quads (low glass, under the fascia) and the render's, as boxes in the wall's plane (x, z and y extents).
+  const quads=(c:ArrayLike<number>)=>{const out:{min:number[];max:number[]}[]=[];
+   for(let q=0;q+3<trim.count;q+=4){if(![0,1,2,3].every(k=>same(trim.colors.slice((q+k)*3,(q+k)*3+3),c)))continue;
+    const ps=[0,1,2,3].map(k=>[0,1,2].map(i=>trim.positions[(q+k)*3+i]!));if(Math.abs(trim.normals[q*3+1]!)>.5)continue;
+    out.push({min:[0,1,2].map(i=>Math.min(...ps.map(p=>p[i]!))),max:[0,1,2].map(i=>Math.max(...ps.map(p=>p[i]!)))});}
+   return out;};
+  const panes=quads(glass).filter(b=>b.max[1]!<=U.glassTop+1e-6&&b.min[1]!>=U.riser-1e-6),walls=quads(render);
+  assert.ok(panes.length>0,`${id} has panes`);
+  // The render no longer runs as one sheet over the whole wall: none of its quads overlaps a pane's middle.
+  for(const p of panes){const mid=[0,1,2].map(i=>(p.min[i]!+p.max[i]!)/2);
+   for(const w of walls)assert.ok(!(mid[1]!>w.min[1]!&&mid[1]!<w.max[1]!&&[0,2].every(i=>mid[i]!>=w.min[i]!-.02&&mid[i]!<=w.max[i]!+.02)),`${id}: render over a pane at ${mid.map(v=>v.toFixed(2))}`);}
+ }
+});
+
+test('W15 S5: darker feet, more tone between bays, the jambs under the piers\' tone',()=>{
+ assert.ok(U.carved.foot<=.7,`foot ${U.carved.foot}`);assert.ok(U.carved.vary>=.1,`vary ${U.carved.vary}`);assert.ok(U.carved.jamb<1,'jambs darker than piers');
+});
+
+test('W15 S5: the hall windows a little dimmer by day, still lighter than the sash',()=>{
+ for(const css of WAVERLEY_HALL_GLASS.window)assert.ok(lum(css)<=86,`${css} (lum ${lum(css).toFixed(0)})`);
+ assert.ok(lum(WAVERLEY_HALL_GLASS.window[1])>lum(WAVERLEY_HALL_GLASS.sash)+20);
+});

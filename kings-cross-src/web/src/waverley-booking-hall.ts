@@ -519,7 +519,7 @@ export function bookingHallBatches(base:number,roof:number):BookingHallBatches{
 // Null in Node, where the material keeps its colour.
 /** The atlas's glass shades, as CSS colours (ASSUMED from R-wv1-c, against a white daylight emissive in waverley-station.ts). */
 export const WAVERLEY_HALL_GLASS={
- domeRim:'#b9cad3',domeEye:'#f1f6f7',laylight:['#f6ec88','#cdbd70'],scroll:'#1f1912',window:['#565e63','#4e575e'],sash:'#4a3929',
+ domeRim:'#b9cad3',domeEye:'#f1f6f7',laylight:['#f6ec88','#cdbd70'],scroll:'#1f1912',window:['#4d555b','#495259'],sash:'#4a3929',
  /** Wave 14 pass 2: the dim window's sash and glazing bars darker and heavier (block p1 cmp score, "blocks S5" 3); the guard keeps `sash`. */
  windowSash:'#20160e',
  /** The window cell's guard columns (wave 14): main's window, ['#a9b4b9','#8794a0'] glass and 6 px bars, kept at the cell's two edges
@@ -527,7 +527,9 @@ export const WAVERLEY_HALL_GLASS={
  windowGuard:['#a9b4b9','#8794a0'],
  /** (wave 14, station baseline 7f37b527 S5: "by day the lower windows are bright white glazing; wv1-c shows them dim behind dark
   *  frames": `window` darkened from ['#a9b4b9','#8794a0'], which the white daylight emission took to near white, and the glazing
-  *  bars 10 px, were 6.) ASSUMED. */
+  *  bars 10 px, were 6.) Wave 15 (station baseline 55ec11cb s2, S5 2: "by day the lower windows are bright blue-grey panes; in wv1-c
+  *  they read dim behind dark frames"): `window` dimmed from ['#565e63','#4e575e'] and the dim window's bars 18 px (were 14). The night
+  *  glow takes the pane's colour, so it dims by the same ~9%. ASSUMED. */
  eye:['#ffffff','#f7fafb'],drum:'#ffffff',
  /** Wave 6 (station baseline f3cf4cb2: the lace read as heavy black filigree over white, and the eye's dark rings made it darker than
   *  the dome, where R-wv1-c has light glass with fine pale tracery and the lantern brightest): the ironwork painted a pale warm grey,
@@ -625,7 +627,7 @@ export function bookingHallGlassTexture():THREE.CanvasTexture|null{
   g.strokeStyle=sash;g.lineWidth=22;g.strokeRect(11,11,490,490);g.lineWidth=12;g.beginPath();g.moveTo(0,256);g.lineTo(512,256);g.stroke();
   g.lineWidth=bars;for(const f of [1/3,2/3]){g.beginPath();g.moveTo(512*f,0);g.lineTo(512*f,512);g.stroke();}for(const f of [1/4,3/4]){g.beginPath();g.moveTo(0,512*f);g.lineTo(512,512*f);g.stroke();}
   g.restore();};
- sashCell(GL.windowGuard,6,0,512);sashCell(GL.window,14,BOOKING_HALL_WINDOW_GUARD,512-2*BOOKING_HALL_WINDOW_GUARD,GL.windowSash);
+ sashCell(GL.windowGuard,6,0,512);sashCell(GL.window,18,BOOKING_HALL_WINDOW_GUARD,512-2*BOOKING_HALL_WINDOW_GUARD,GL.windowSash);
  // 4. The eye.
  const eye=g.createLinearGradient(0,1024,0,0);eye.addColorStop(0,GL.eye[1]);eye.addColorStop(1,GL.eye[0]);g.fillStyle=eye;g.fillRect(1536,0,512,1024);
  // The eye's drum wall (v 0.02-0.1, canvas y 922-1004; a segment 0.128 m wide by 0.6 m high on 512 x 82 px): lozenge leading one
