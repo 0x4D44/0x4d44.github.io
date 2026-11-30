@@ -7,7 +7,7 @@ import {unpackWaverleyScene} from '../../core/waverley-data.ts';
 import dataFile from '../src/data/waverley-scene.json' with {type:'json'};
 import {rgb} from '../src/materials.ts';
 import {concourseUnitBatches,WAVERLEY_BLOCK_PAINT,WAVERLEY_CONCOURSE_UNIT,WAVERLEY_CONCOURSE_UNIT_IDS} from '../src/waverley-station-block.ts';
-import {WAVERLEY_HALL_GLASS} from '../src/waverley-booking-hall.ts';
+import {BOOKING_HALL_WINDOW_UV,bookingHallBatches,WAVERLEY_HALL_GLASS} from '../src/waverley-booking-hall.ts';
 
 const data=unpackWaverleyScene(dataFile as never),U=WAVERLEY_CONCOURSE_UNIT;
 const same=(a:ArrayLike<number>,b:ArrayLike<number>)=>[0,1,2].every(i=>Math.abs(a[i]!-b[i]!)<1e-6);
@@ -59,4 +59,12 @@ test('W14 S5: a heavy cornice drip (corona 0.45 m or more out) over a shadow ban
 test('W14 S5: the hall windows dim by day (R-wv1-c), still under the dome rim and the laylights',()=>{
  for(const css of WAVERLEY_HALL_GLASS.window)assert.ok(lum(css)<=110,`${css} (lum ${lum(css).toFixed(0)}) is dim glass`);
  assert.ok(lum(WAVERLEY_HALL_GLASS.window[1])>lum(WAVERLEY_HALL_GLASS.sash)+20,'the panes still read lighter than their sash');
+});
+
+test('W14 S5: the dim windows sample only the middle of their cell, so the laylights and the eye beside it keep main\'s mipmaps',()=>{
+ assert.deepEqual(WAVERLEY_HALL_GLASS.windowGuard,['#a9b4b9','#8794a0'],'the guard columns are main\'s window');
+ const [u0,u1]=BOOKING_HALL_WINDOW_UV;assert.ok(u0>=.5+.25*64/512&&u1<=.75-.25*64/512,'at least 64 px of guard each side');
+ const {glass}=bookingHallBatches(0,11);let windows=0;
+ for(let v=0;v<glass.count;v++){const u=glass.uvs[v*2]!;if(u>.5+1e-6&&u<.75-1e-9){windows++;assert.ok(u>=u0-1e-9&&u<=u1+1e-9,`window u ${u}`);}}
+ assert.ok(windows>0,'there are windows');
 });
