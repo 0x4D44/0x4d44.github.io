@@ -80,7 +80,8 @@ export const CRAG_FACE={face:[.158,.124,.074],ledge:[16,2.4],ledgeAt:[.64,.76],l
 /** W15 C6 (as PARK_RELIEF above: R-wv3-d2's dark crag bands across the gold face, where the d2 face's slope, 15-30 degrees, passed
  *  under `steep`'s ramp): the bands from |n.y| .97 (14 degrees) to full at .86 (31 degrees), was .94 to .8. ASSUMED. */
 export const BACKDROP_BREAKUP={bush:[.06,.1,.04],bushCell:22,bushAt:.66,gorseAt:.6,gorseLift:1.22,steep:[.97,.86],band:[55,3.5],bandAt:[.5,.74],farPatch:240,farTone:[.84,1.1],farWood:110,farWoodAt:.68,soft:.22,bushMix:.72,woodMix:.55} as const;
-export const PARK_AIR={depth:.6,cap:.45,shade:.85} as const,FAR_AIR={depth:.3,cap:.55,shade:.85} as const,FOG_RELAX=[1200,2000] as const;
+export const PARK_AIR={depth:.6,cap:.38,shade:.85} as const, // W16 C6: cap .45 to .38 (the d2 ridge at the right a blue-grey olive, 116,132,137; R-wv3-d2: darker green)
+ FAR_AIR={depth:.3,cap:.55,shade:.85} as const,FOG_RELAX=[1200,2000] as const;
 /** The land beyond (m): to FAR_REACH round the origin (a square: its corners lie past the camera's 9 km far plane), on a FAR_STEP grid. It
  *  replaces the world's flat ring, which is WORLD_HALF m out (world.ts, a 9 km square), so the scene carves that square away. */
 export const FAR_REACH=8500,FAR_STEP=200,WORLD_HALF=4500,FAR_FADE=[7900,8800] as const;
@@ -120,11 +121,16 @@ const GROUND_Y=-.2;
 /** W14 pass 2 (landing scorer: Arthur's Seat in d2, x 690-1280, y 300-390, still a soft blue-green, mean 121,133,132; R-wv3-d2:
  *  saturated gorse-yellow bands, dark crag bands between): the gorse brighter and more saturated (.56,.43,.035 before), more of the hill
  *  gold (PARK_RELIEF.gold), lifted more between its bushes (BACKDROP_BREAKUP.gorseLift), the crag bands wider. ASSUMED. */
-export const PARK_COVER={grass:[.24,.34,.11],gorse:[.72,.52,.02]} as const;
+/** W16 C6/C4 (both city scorers, 1e96ba5b: Arthur's Seat in wv-calton-hill-d2, x 700-1280, y 290-390, pale khaki, the summit box mean
+ *  154,166,157 and the near face olive 116,132,137; own measure of the gold face, x 900-1000, y 325-345: 182,179,116, red level with
+ *  green; R-wv3-d2: the gorse a saturated orange-gold, red well over green, and the hill's ridge and crags at the right a darker green):
+ *  the gorse an orange-gold (red about twice its green, linear; was .72,.52,.02) and the grass a darker, deeper green (was .24,.34,.11).
+ *  ASSUMED tones. */
+export const PARK_COVER={grass:[.17,.27,.07],gorse:[.8,.4,.012]} as const;
 /** W11 C6 (absolute scorer, 50760dd3: Arthur's Seat in wv-calton-hill-d2, x 690-1280, y 300-390, still "a smooth khaki wash"; R-wv3-d2:
  *  the gorse a saturated yellow-gold in broad patches): the park's air veiled the gold 45% towards the blue-grey fog, to khaki. The gorse
  *  (the vertices PARK_COVER.gorse paints) takes this air, veiled to a lower cap, so its gold holds against the hazed green between. ASSUMED. */
-export const GORSE_AIR={depth:PARK_AIR.depth,cap:.22,shade:PARK_AIR.shade} as const; // W14 C6: .28 to .22, and PARK_RELIEF.gold .35 to .42 (R-wv3-d2: the gorse a saturated gold over much of the hill)
+export const GORSE_AIR={depth:PARK_AIR.depth,cap:.18,shade:PARK_AIR.shade} as const; // W14 C6: .28 to .22, and PARK_RELIEF.gold .35 to .42 (R-wv3-d2: the gorse a saturated gold over much of the hill); W16: .22 to .18, the gold's veil (still over CRAG_AIR's cap and the park's bush program's .16 floor)
 const COLOURS={grass:PARK_COVER.grass,gorse:PARK_COVER.gorse,crag:CRAG_FACE.face,town:[.3,.28,.26],roof:[.22,.23,.25],skirt:[.13,.135,.14],land:[.12,.13,.12],far:[.22,.32,.13],farGold:[.36,.33,.12],farWood:[.1,.16,.08]} as const;
 /** Smooth value noise in [0, 1) on a `cell` m lattice (the hash at each lattice corner, eased between): broad patches, not per-vertex speckle. */
 const noise=(x:number,z:number,cell:number,k:number):number=>{const fx=x/cell,fz=z/cell,ix=Math.floor(fx),iz=Math.floor(fz),tx=fx-ix,tz=fz-iz,sx=tx*tx*(3-2*tx),sz=tz*tz*(3-2*tz);

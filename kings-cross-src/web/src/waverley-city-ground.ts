@@ -224,6 +224,10 @@ export const BIRCH_BARK=.6,BIRCH={height:16,radius:.55,tone:[.58,.56,.5]} as con
  *  in mapped scrub from `scrubMinSlope` (SCRUB_TREE_MIN_SLOPE_DEG: a tree in scrub stands only on a steep face). Own capture (p8): the
  *  belt hid the lawn strip at its foot (x 560-760, y 590-640; R-wv3-a has lawn in front of the trees): none on ground under `bottom` m. */
 export const ROCK_FOOT={box:[-760,-545,228,335] as const,step:4,gaps:.06,top:48,ragged:14,raggedCell:18,cap:60,minSlope:14,scrubMinSlope:28,maxSlope:74,bottom:8,wall:{slope:52,top:34},size:[9,16] as [number,number],spread:.5,shrub:.12,bank:{from:6,to:20,step:3.2,gaps:.14,sink:.8,tone:[.045,.09,.03] as const},shrubTop:25,shrubSize:[2.2,2.8] as [number,number],leanFrom:45,lean:.75} as const;
+/** W16 C3: West Princes Street Gardens and the rock-foot belt are broadleaf (R-wv3-a: lime, sycamore, beech, birch and the rhododendron
+ *  bank; no conifer in the frame), so their mapped and garden trees take no species conifer (crownShape's `e` seed lifted past
+ *  SPECIES.conifer.share, as the castle side's massed trees since W14). ASSUMED from R-wv3-a. */
+export const CASTLE_BROADLEAF=true;
 export const SHRUB_BAND={step:3.6,off:3.2,rise:.2,level:.05,gaps:.15,size:[2.4,3.4] as [number,number],spread:.75} as const;
 export const crownDepth=(kind:'tree'|'wood'|'scrub')=>kind==='tree'?.42:.4;
 /** Ground slope in degrees from central differences over 2 m. */
@@ -294,6 +298,12 @@ export const CALTON_SHOULDER={box:[246,306,-172,-136] as const,step:5,gaps:.1,si
  *  a closer `step` with `gaps`, sizes from gorse's floor, every cell of the box from `paintFrom` degrees painted, and the paint in
  *  three tones on 2 m cells. ASSUMED. */
 export const CALTON_LIP={box:[270,304,-154,-134] as const,step:2.2,gaps:.2,minSlope:30,maxSlope:62,size:[1.4,2.8] as [number,number],wedgeSize:[1.4,2.6] as [number,number],paint:.92,paintFrom:22} as const;
+/** W16 C4 (both city scorers, 1e96ba5b: bright crest lawn between the crowns, wv-calton-hill-d2 x 0-240, y 330-400; R-wv3-d2: continuous
+ *  dark scrub and trees to the cliff edge; MEASURED, Node raycast from the frozen d2 eye: that lawn is the drape at x 251-299, z -159 to
+ *  -140, inside CALTON_SHOULDER.box): every 2 m cell of `box` is painted `paint` opaque in the lip's three scrub tones (scrub under
+ *  `mix[0]`, wood under `mix[1]`, a dark olive above), so the ground between the shoulder's trees reads as scrub, not mown grass. The
+ *  ground is hidden from the panorama eye under the summit lawn's edge (CALTON_SHOULDER.low). ASSUMED tones and share. */
+export const CALTON_SHOULDER_PAINT={box:CALTON_SHOULDER.box,paint:.88,mix:[.45,.8] as const} as const;
 /** Whether (x, z) lies in the panorama's sight-line wedge (CALTON_SHOULDER.clear). */
 export function inPanoramaWedge(x:number,z:number):boolean{const C=CALTON_SHOULDER.clear,a=Math.atan2(z-C.eye[1],x-C.eye[0])*180/Math.PI;return a>=C.az[0]&&a<=C.az[1];}
 /** The trees that stand: mapped nodes and wood/scrub fill, each clear of every footprint and off the railway bed. */
@@ -481,8 +491,16 @@ export const GROUND_CRISP={near:120,far:260,reach:3,bare:.15,lawn:.4,stripe:.06,
  *  tussocks where a coarse noise passes `tussock`; all of it fades out as a pixel spans more than `fade` m of ground (no shimmer far off),
  *  and only on grass (the fragment's own grassiness). ASSUMED. */
 export const GRASS_TUFT={cells:[.12,.35,1.2],mix:[.4,.35,.25],amp:.26,tussock:[.64,.74],tussockDark:.86,fade:[.04,.2],grass:[.3,.6]} as const; // pass 4: on grass from `grass` grassiness (k0): Calton Hill's olive rough grass sits about 0.7, which the stripes' 0.9 left bare // pass 3-5: metre cells read as soft shading, not grass: tuft cells 0.12-1.2 m, fading by 0.2 m a pixel
+/** W16 C6 (both city scorers, 1e96ba5b: wv-castle-from-princes-st's foreground road, x 0-1280, y 640-800, a flat grey band with a darker
+ *  smear; MEASURED, Node: it is Princes Street's two 7 m carriageways, their kerbs and footways and the unmapped paving north of them,
+ *  9-32 m from the eye, where a 1 m texel spreads over 20-60 px): on bare ground (the samples' summed grassiness under `bare`) within
+ *  `near` m of the eye, the cover's program (1) sets each luminance step crisp, as the grass edge is: where the five samples span more
+ *  than `edge` in linear luminance, the fragment takes the low or the high side by its own luminance across their middle, `crisp` of the
+ *  way; and (2) grains the surface, a value noise on `cells` m lattices (weighted `mix`) shading it `amp` darker to lighter while a pixel
+ *  spans under `fade` m, and darker patches (repairs and wear, `patchTone`) where a `patchCell` m noise passes `patch`. ASSUMED. */
+export const STREET_NEAR={near:[50,80],bare:.25,edge:[.015,.05],crisp:.85,cells:[.07,.22,1.4],mix:[.4,.35,.25],amp:.16,fade:[.03,.15],patchCell:6,patch:[.62,.78],patchTone:.88} as const;
 export function groundCrisp<M extends THREE.MeshLambertMaterial>(m:M):M{
- const before=m.onBeforeCompile,key=m.customProgramCacheKey(),C=GROUND_CRISP,T=GRASS_TUFT,f=(v:number)=>v.toFixed(3);
+ const before=m.onBeforeCompile,key=m.customProgramCacheKey(),C=GROUND_CRISP,T=GRASS_TUFT,S=STREET_NEAR,f=(v:number)=>v.toFixed(3);
  m.onBeforeCompile=(sh,r)=>{before.call(m,sh,r);
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vCrispW;').replace('#include <begin_vertex>','#include <begin_vertex>\nvCrispW = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vCrispW;\nfloat crispGreen( vec3 c ) { return ( c.g - 0.5 * ( c.r + c.b ) ) / ( dot( c, vec3( 0.2126, 0.7152, 0.0722 ) ) + 0.02 ); }\nfloat tuftHash( vec2 p ) { p = fract( p * vec2( 0.3183099, 0.3678794 ) + 0.1 ); p *= 17.0; return fract( p.x * p.y * ( p.x + p.y ) ); }\nfloat tuftNoise( vec2 x ) { vec2 i = floor( x ), f = fract( x ); f = f * f * ( 3.0 - 2.0 * f ); return mix( mix( tuftHash( i ), tuftHash( i + vec2( 1, 0 ) ), f.x ), mix( tuftHash( i + vec2( 0, 1 ) ), tuftHash( i + vec2( 1, 1 ) ), f.x ), f.y ); }')
@@ -511,6 +529,20 @@ export function groundCrisp<M extends THREE.MeshLambertMaterial>(m:M):M{
     float tuft = ${T.cells.map((c,i)=>`${f(T.mix[i])} * tuftNoise( vCrispW.xz / ${f(c)} + ${f(i*7.3)} )`).join(' + ')};
     float tuss = smoothstep( ${f(T.tussock[0])}, ${f(T.tussock[1])}, tuftNoise( vCrispW.xz / ${f(T.cells[2]*.6)} + 3.7 ) );
     crisp *= mix( 1.0, ( 1.0 + ${f(T.amp)} * ( 2.0 * tuft - 1.0 ) ) * mix( 1.0, ${f(T.tussockDark)}, tuss ), tuftOn ); }
+   // W16 C6: the street near the eye (STREET_NEAR): its kerb and carriageway edges crisp, its surface grained and patched
+   { float stOn = ( 1.0 - smoothstep( ${f(S.near[0])}, ${f(S.near[1])}, length( vCrispW - cameraPosition ) ) ) * ( 1.0 - smoothstep( ${f(S.bare)}, 0.5, kg ) );
+    {
+     vec3 stY = vec3( 0.2126, 0.7152, 0.0722 );
+     float L0 = dot( c0, stY ), L1 = dot( c1, stY ), L2 = dot( c2, stY ), L3 = dot( c3, stY ), L4 = dot( c4, stY );
+     float lo = min( L0, min( min( L1, L2 ), min( L3, L4 ) ) ), hi = max( L0, max( max( L1, L2 ), max( L3, L4 ) ) ), mid = 0.5 * ( lo + hi );
+     float wl = max( fwidth( L0 ), 1e-4 ) * ${f(C.soft)};
+     float edge = smoothstep( ${f(S.edge[0])}, ${f(S.edge[1])}, hi - lo ) * ${f(S.crisp)};
+     crisp *= mix( 1.0, mix( lo, hi, smoothstep( mid - wl, mid + wl, L0 ) ) / max( L0, 1e-4 ), edge * stOn );
+     float stPx = fwidth( vCrispW.x ) + fwidth( vCrispW.z ), stFine = 1.0 - smoothstep( ${f(S.fade[0])}, ${f(S.fade[1])}, stPx );
+     float grain = ${S.cells.map((c,i)=>`${f(S.mix[i])} * tuftNoise( vCrispW.xz / ${f(c)} + ${f(11.3+i*5.1)} )`).join(' + ')};
+     float patchy = smoothstep( ${f(S.patch[0])}, ${f(S.patch[1])}, tuftNoise( vCrispW.xz / ${f(S.patchCell)} + 2.9 ) );
+     crisp *= mix( 1.0, ( 1.0 + ${f(S.amp)} * ( 2.0 * grain - 1.0 ) * stFine ) * mix( 1.0, ${f(S.patchTone)}, patchy ), stOn );
+    } }
    diffuseColor.rgb = mix( c0, crisp, crispNear );
   } }
 #endif`);};
@@ -520,6 +552,30 @@ export function groundCrisp<M extends THREE.MeshLambertMaterial>(m:M):M{
 export const LAWN={patch:18,grade:.16,stripe:4,light:.1,dark:.09,shadow:.38,cast:.7} as const;
 export const STREET_EDGE={min:6.5,kerb:.45,footway:5} as const,STREET_PAINT={kerb:'#7b7972',footway:'#5f5f5c'} as const;
 export const streetEdges=(width:number):{kerb:number;footway:number}|undefined=>width>=STREET_EDGE.min?{kerb:width+2*STREET_EDGE.kerb,footway:width+2*STREET_EDGE.footway}:undefined;
+/** W16 C3 (both city scorers, 1e96ba5b: a blurred grey path ribbon smeared up the steep slope, wv-castle-from-princes-st x 890-980,
+ *  y 585-635; MEASURED, Node: the mapped path climbs the castle bank at x -672 to -608, z 258-278, on ground of 36-62 degrees): on the
+ *  castle side (the rock-foot box, ROCK_FOOT, and West Princes Street Gardens) a path's paint fades out from `from` to `to` degrees of slope,
+ *  so the ground's own cover shows where a 1 m texel stretched over a steep face drew the path as a smear. The path keeps its open verge
+ *  (GARDEN_BANK.pathClear). `step` m: the stroke's sampling along the line. ASSUMED. */
+export const STEEP_PATH={from:30,to:40,step:1} as const;
+/** The fade (0 bare paint, 1 the full path) of a castle-side path's paint at a slope of `deg` degrees (STEEP_PATH). */
+export const steepPathAlpha=(deg:number)=>1-Math.min(1,Math.max(0,(deg-STEEP_PATH.from)/(STEEP_PATH.to-STEEP_PATH.from)));
+const castleSidePoint=(x:number,z:number,L:Landuse)=>inBox({x,z},ROCK_FOOT.box)||inWestGardens(x,z,L);
+/** Whether a path has a castle-side point on ground steeper than STEEP_PATH.from (sampled every STEEP_PATH.step m). */
+function steepPath(l:readonly Pt[],slope:(x:number,z:number)=>number,L:Landuse):boolean{
+ for(let i=1;i<l.length;i++){const [a,b]=[l[i-1],l[i]],n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/STEEP_PATH.step));
+  for(let k=0;k<=n;k++){const x=a[0]+(b[0]-a[0])*k/n,z=a[1]+(b[1]-a[1])*k/n;if(castleSidePoint(x,z,L)&&slope(x,z)>STEEP_PATH.from)return true;}}
+ return false;
+}
+/** Stroke a path in STEEP_PATH.step m pieces, each at its slope's alpha (round caps join the full pieces; a faded piece is butt-ended,
+ *  so its neighbours' overlap does not stack its alpha back up). */
+function paintSteepPath(g:CanvasRenderingContext2D,l:readonly Pt[],slope:(x:number,z:number)=>number,px:(p:Pt)=>[number,number]):void{
+ const cap=g.lineCap;
+ for(let i=1;i<l.length;i++){const [a,b]=[l[i-1],l[i]],n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/STEEP_PATH.step));
+  for(let k=0;k<n;k++){const p:Pt=[a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n],q:Pt=[a[0]+(b[0]-a[0])*(k+1)/n,a[1]+(b[1]-a[1])*(k+1)/n];
+   const al=steepPathAlpha(slope((p[0]+q[0])/2,(p[1]+q[1])/2));if(al<=0)continue;g.globalAlpha=al;g.lineCap=al<1?'butt':'round';g.beginPath();g.moveTo(...px(p));g.lineTo(...px(q));g.stroke();}}
+ g.globalAlpha=1;g.lineCap=cap;
+}
 /** Paint the ground cover; `slopeAt` gives the ground's slope in degrees. Browser only (null in Node). */
 /** Gardens painted over land use (Perth's residential land, perth-gardens.ts): plots in their tones, hedges round them and tree crowns,
  *  clipped to `rings`. */
@@ -613,10 +669,13 @@ function paintGround(ground:Pick<Terrain,'normalAt'|'heightAt'>,slopeAt:(x:numbe
  // rock cell in its box takes the scrub paint, `lipPaint` opaque, mottled (ASSUMED; R-wv3-d2: vegetation to the cliff edge)
  if(wvStreets){const [lx0,lx1,lz0,lz1]=CALTON_LIP.box;for(let x=x0;x<x1;x+=cell)for(let z=z0;z<z1;z+=cell){if(x+cell<lx0||x>lx1||z+cell<lz0||z>lz1||slope(x,z)<=CALTON_LIP.paintFrom)continue;
   for(let u=0;u<cell;u+=2)for(let v=0;v<cell;v+=2){const r=hash(x+u,z+v,74);g.globalAlpha=CALTON_LIP.paint*(.75+.25*hash(x+u,z+v,73));g.fillStyle=r<.4?GROUND_COLOURS.scrub:r<.8?GROUND_COLOURS.wood:'#2a3318';g.fillRect((x+u-x0)*s,(z+v-z0)*s,2*s+.5,2*s+.5);}}g.globalAlpha=1;}
+ // W16 C4: the crest shoulder's ground (CALTON_SHOULDER_PAINT) is rough scrub, not lawn, between its trees
+ if(wvStreets){const P=CALTON_SHOULDER_PAINT,[sx0,sx1,sz0,sz1]=P.box;for(let x=sx0;x<sx1;x+=2)for(let z=sz0;z<sz1;z+=2){const r=hash(x,z,75);
+  g.globalAlpha=P.paint*(.75+.25*hash(x,z,76));g.fillStyle=r<P.mix[0]?GROUND_COLOURS.scrub:r<P.mix[1]?GROUND_COLOURS.wood:'#2a3318';g.fillRect((x-x0)*s,(z-z0)*s,2*s+.5,2*s+.5);}g.globalAlpha=1;}
  g.lineCap='round';g.lineJoin='round';
  // OSM cliff lines: a broken, half-strength 2.5 m edge, not a painted stripe (the slope cells above already carry the rock)
  g.strokeStyle=GROUND_COLOURS.cliff;g.lineWidth=2.5*s;g.globalAlpha=.55;g.setLineDash([6*s,4*s]);for(const l of LANDUSE.cliffs){line(l);g.stroke();}g.setLineDash([]);g.globalAlpha=1;
- g.strokeStyle=GROUND_COLOURS.path;for(const p of LANDUSE.paths){g.lineWidth=p.width*s;line(p.line);g.stroke();}
+ g.strokeStyle=GROUND_COLOURS.path;for(const p of LANDUSE.paths){g.lineWidth=p.width*s;if(wvStreets&&steepPath(p.line,slope,LANDUSE)){paintSteepPath(g,p.line,slope,px);continue;}line(p.line);g.stroke();}
  // streets by class, which the builder's ROAD_WIDTH carries: main roads asphalt, lanes and service roads a paler worn asphalt,
  // pedestrian streets (the Royal Mile's setts, Rose Street) stone; narrow first, so a main road runs over its side streets
  // (Waverley: each carriageway's kerbs, STREET_EDGE, first, so the tarmac lies between them)
@@ -689,7 +748,11 @@ export function buildWaverleyCityGround(ground:Terrain,footprints:Footprints,LAN
   // and the tall): the castle bank's and the rock-foot belt's massed trees take a species form too, broad or round or tall, never a conifer
   // (a massed conifer would be a clump cloud, the W12 "stack of balls"; only the mapped and garden trees take the cone draw)
   const castleSide=(t:Tree)=>wv&&t.kind==='wood'&&!t.garden&&(inBox(t,ROCK_FOOT.box)||inWestGardens(t.x,t.z,LANDUSE));
-  const formOf=(t:Tree)=>crownShape(hash(t.x,t.z,41),hash(t.x,t.z,42),hash(t.x,t.z,43),hash(t.x,t.z,44),t.kind==='tree'||t.garden?hash(t.x,t.z,48):castleSide(t)?SPECIES.conifer.share+hash(t.x,t.z,48)*(1-SPECIES.conifer.share):undefined,!!t.needle);
+  // W16 C3 (both city scorers, 1e96ba5b: dark spiky conifers in wv-castle-from-princes-st, x 30-130 and 270-330, y 380-560, where R-wv3-a
+  // shows broadleaf only): a mapped or garden tree in West Princes Street Gardens or the rock-foot belt (CASTLE_BROADLEAF) draws no
+  // species conifer; an OSM needleleaved tree there is still one (SOURCED)
+  const broadleafOnly=(t:Tree)=>wv&&CASTLE_BROADLEAF&&(inBox(t,ROCK_FOOT.box)||inWestGardens(t.x,t.z,LANDUSE));
+  const formOf=(t:Tree)=>crownShape(hash(t.x,t.z,41),hash(t.x,t.z,42),hash(t.x,t.z,43),hash(t.x,t.z,44),t.kind==='tree'||t.garden?(broadleafOnly(t)?SPECIES.conifer.share+hash(t.x,t.z,48)*(1-SPECIES.conifer.share):hash(t.x,t.z,48)):castleSide(t)?SPECIES.conifer.share+hash(t.x,t.z,48)*(1-SPECIES.conifer.share):undefined,!!t.needle);
   const crownsOf=(list:Tree[],geo:THREE.BufferGeometry,name:string,mat:THREE.Material=leaf)=>{
    const crowns=new THREE.InstancedMesh(geo,mat,list.length);
    list.forEach((t,i)=>{const r=hash(t.x,t.z,7),ch=t.height*(t.full?CALTON_CREST.depth:crownDepth(t.kind));q.setFromAxisAngle(up,r*6.283);

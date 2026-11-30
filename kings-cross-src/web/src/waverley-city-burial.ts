@@ -44,7 +44,7 @@ export const BURIAL_WALLS:readonly (readonly Pt[])[]=[
  *  (102,141,69) toned toward the hill grass in front (78,92,44)), each cell up to `patch` lighter or darker; the lawn clipped to each plot
  *  inset `inset` m, inside the walls' inner face (0.3 m). */
 export const BURIAL={wall:{height:2.4,thick:.6,step:4},spacing:5.4,clear:1.6,monument:.3,pedestal:[1,1.6],tall:[2,3.6],cap:.9,
- stone:{width:[.7,1.1],depth:.25,height:[1,1.7]},turn:.35,tone:[.55,1.05],grass:[.6,.52,.42],patch:.14,inset:.45,lift:.8} as const;
+ stone:{width:[.7,1.1],depth:.25,height:[1,1.7]},turn:.35,tone:[.55,1.05],grass:[.5,.44,.34],patch:.14,inset:.45,lift:.8} as const; // W16 C4: grass .6,.52,.42 to .5,.44,.34 (both city scorers, 1e96ba5b: bright crest lawn in wv-calton-hill-d2, x 0-240, y 330-400; R-wv3-d2: dark rough cover to the cliff edge). ASSUMED
 
 const pip=(x:number,z:number,p:readonly Pt[]):boolean=>{let y=false;for(let i=0,j=p.length-1;i<p.length;j=i++)if((p[i][1]>z)!==(p[j][1]>z)&&x<(p[j][0]-p[i][0])*(z-p[i][1])/(p[j][1]-p[i][1])+p[i][0])y=!y;return y;};
 const segDist=(x:number,z:number,r:readonly Pt[]):number=>Math.min(...r.map((a,i)=>{const b=r[(i+1)%r.length],dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1)));return Math.hypot(x-a[0]-t*dx,z-a[1]-t*dz);}));
