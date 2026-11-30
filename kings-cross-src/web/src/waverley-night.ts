@@ -369,6 +369,13 @@ export const STEPS_WALL_FILL = .35;
 /** Wave 14: a steps-wall vertex whose pool `along` is `flag` or more takes `floor` of the pools' floor (the lobby's mat, floor and inner
  *  doorway; the flag is a whole number of the pools' 4 m period, so the gaussian is unchanged). ASSUMED; night only. */
 export const STEPS_POOL_DIM = {flag:100, floor:.35} as const;
+/** Wave 14 pass 2 (F5 night, the w14 steps p1 scorer: every tree the same cream near to far, washed, not lit; the near tree the
+ *  brightest thing on the mall block from wv-balmoral-east-end): a steps-wall vertex whose pool `along` is under `-flag / 2` is a tree's,
+ *  and keeps `q / steps` of the wall's share of the scene's light, q = ceil(-along / 4) - flag / 4 (whole periods of the pools, so the
+ *  gaussian is unchanged; stepsTreeAlong encodes it). ASSUMED; night only. */
+export const STEPS_TREE_FILL = {flag:1000, steps:40} as const;
+export const stepsTreeAlong = (along:number, fill:number) => along-4*(STEPS_TREE_FILL.flag/4+Math.round(Math.max(0,Math.min(1,fill))*STEPS_TREE_FILL.steps));
+export const stepsTreeFill = (along:number) => along< -STEPS_TREE_FILL.flag/2?(Math.ceil(-along/4)-STEPS_TREE_FILL.flag/4)/STEPS_TREE_FILL.steps:1;
 export const stepsPoolGain = (along:number, depth:number) => {const drop=Math.max(0,depth-.3),w=STEPS_POOL.spread[0]+STEPS_POOL.spread[1]*drop,a=(((along-2)/4+.5)%1+1)%1*4-2;
  return STEPS_POOL.floor*(along>=STEPS_POOL_DIM.flag-1?STEPS_POOL_DIM.floor:1)+STEPS_POOL.peak*Math.exp(-a*a/(w*w))*Math.exp(-drop/STEPS_POOL.fall);};
 export const CASTLE_NIGHT = {colour:[1.0,0.72,0.42], gain:3.3, top:.5, fallFrom:50, fallTo:100, rockFrom:6, rockTo:60, northFrom:215, northTo:290, rock:.6} as const;
@@ -676,6 +683,7 @@ totalEmissiveRadiance += uStationLampLevel*diffuseColor.rgb*vec3(1.0,0.74,0.46)
     {diffuse:`// steps-wall-fill-begin
 reflectedLight.directDiffuse *= ${glsl(STEPS_WALL_FILL)};
 reflectedLight.indirectDiffuse *= ${glsl(STEPS_WALL_FILL)};
+if (vStepsPool.x < ${glsl(-STEPS_TREE_FILL.flag/2)}) { float treeFill = (ceil(-vStepsPool.x/4.0)-${glsl(STEPS_TREE_FILL.flag/4)})/${glsl(STEPS_TREE_FILL.steps)}; reflectedLight.directDiffuse *= treeFill; reflectedLight.indirectDiffuse *= treeFill; }
 if (vStepsPool.x > ${glsl(STEPS_POOL_DIM.flag-1)}) totalEmissiveRadiance -= uStationLampLevel*diffuseColor.rgb*vec3(1.0,0.74,0.46)*${glsl(STEPS_POOL.floor*(1-STEPS_POOL_DIM.floor))};
 // steps-wall-fill-end`});
   // The concourse shopfronts (waverley-station-block.ts): only their glass, the one trim colour bluer than green, is lit from within.

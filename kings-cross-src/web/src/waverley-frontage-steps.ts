@@ -20,7 +20,7 @@ import type {Batch,Rgb,V3} from './materials.ts';
 import {rgb} from './materials.ts';
 import {bridgeFrame} from './waverley-frontage-bridges.ts';
 import {obox,unit} from './waverley-frontage-mesh.ts';
-import {STEPS_POOL_DIM} from './waverley-night.ts';
+import {STEPS_POOL_DIM,stepsTreeAlong} from './waverley-night.ts';
 
 /** Wave 10 (frontage baseline 9ae434f3, F5 item 2: from the frozen head eye the middle pair hid under its middle balustrade; R-wv1-d2
  *  shows two escalators either side of a stair run): across the 6.3 m strip a stair each side, an escalator (1.0 m), a middle stair
@@ -51,7 +51,10 @@ export const STEPS_ROOF={tie:.36,strips:8,arm:.85,armSides:8,fork:.42,splay:[.4,
 export const NEAR_TREE={s:4.85,t:.78,reach:[[.6,.96],[.66,.95]] as const} as const;
 /** Wave 14 (F5 night, s1 on 7f37b527: the steel trees navy and unlit): the trees' white steel in the wall's mesh, its pool depth `top`
  *  at the arms' tops (gain about 0.27; pass 2, 0.37 read cream) to `foot` at the floor (about 0.17), as lit by the canopy lamps. ASSUMED. Night only. */
-export const TREE_NIGHT={top:7.5,foot:10.5,turn:1.4} as const;
+/** Pass 2 (the w14 steps p1 scorer: every tree the same cream near to far, washed rather than lit; the near tree at the mall gap the
+ *  brightest thing on the mall block from wv-balmoral-east-end): each tree keeps `fill[0]` of the wall's share of the scene's light at the
+ *  near tree falling to `fill[1]` over `fade` m down the strip, and its pool `deeper` per metre down, so the far trees fall off (ASSUMED). */
+export const TREE_NIGHT={top:7.5,foot:10.5,turn:1.4,fill:[.55,.2] as const,fade:50,deeper:.03} as const;
 /** Wave 14 (F5 night, s1 on 7f37b527: the walls a flat warm fill with no visible source): the canopy lamps' fittings glow at this pool
  *  depth (gain about 0.9; pass 3: 1.2 read as a white blob from the east end); the hotel's face down the run takes the run's
  *  pools with depth `SKIN_NIGHT[0]` plus `SKIN_NIGHT[1]` times its metres under the eave (pass 3: from 2, so its
@@ -188,6 +191,8 @@ export const TACTILE={depth:.8,back:.4,cell:.25} as const;
 export const slabTone=(foot:number,s:number,t:number)=>{const r=Math.floor(foot-s),c=Math.floor((t-.03)/(.94/7));return STEPS_COLOURS.slabs[(((r*5+c*3+r*c)%4)+4)%4];};
 /** wave 5: the trees' stone bases (ASSUMED) */
 export const TREE_BASE={r:.42,h:.45} as const;
+/** wave 14 pass 2: the trunk's rounded shoulder over the fork, rings of [height over the trunk's top, radius], in the trunk's radius (ASSUMED) */
+export const TREE_CROWN=[[0,1],[.45,.88],[.8,.55],[.95,.15]] as const;
 /** The escalator's line down a flight: level for ESC_FLAT m from its head (ESC_HEAD m before the flight), then down at ESC_PITCH to
  *  the foot level, then level. */
 export const escLine=(fl:{s0:number;s1:number;y0:number;y1:number},s:number)=>{const sI=fl.s0-ESC_HEAD+ESC_FLAT;
@@ -464,6 +469,9 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
  // nosings: a yellow strip at the top and foot of every flight (R-wv1-d2)
  for(const fl of flights)for(const [s,y] of [[fl.s0,fl.y0],[fl.s1-S.going,fl.y1+S.rise]] as [number,number][])for(const [t0,t1] of S.stairs)box(s,s+.05,t0,t1,y-.01,y+.006,C(STEPS_COLOURS.nosing));
  // balustrades either side of the escalators: glass panel and a black handrail, following the flight's pitch
+ // (wave 14 pass 2, the w14 steps p1 scorer: the balustrade glass almost invisible, so the newels' rail loops hung in mid-air; R-wv1-d2's
+ // glass reads tinted): each pane drawn as its two faces 12 mm apart, so the shared canopy glass's tint shows about twice as strong here
+ const paneTwice=(q:V3[],n:V3)=>{glass.poly(q,undefined,{normal:n});glass.poly(q.map(p=>[p[0]+n[0]*.012,p[1],p[2]+n[2]*.012] as V3),undefined,{normal:n});};
  // R-wv1-d2: a pair of escalators in the middle, so a balustrade on either side and one down the middle between them
  let lamps2=0,stairPosts=0;const indicatorVerts=glowVerts,indicatorAt:{x:number;y:number;z:number;red:boolean}[]=[];
  // wave 10: each escalator between two balustrades, every one with a stair on its far side
@@ -474,7 +482,7 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
   const pt=(p:Pt,y:number):V3=>[p[0],y,p[1]],n=4,sE=fl.s0-ESC_HEAD,sF=sE+ESC_FLAT,sY=sF+(fl.y0-fl.y1)/Math.tan(ESC_PITCH*Math.PI/180);
   const knotsB=[...new Set([sE,...Array.from({length:n+1},(_,k)=>sF+(Math.min(sY,fl.s1)-sF)*k/n),fl.s0,fl.s1].map(v=>+v.toFixed(6)))].sort((a,b)=>a-b);
   for(let k=0;k+1<knotsB.length;k++){const sa=knotsB[k],sb=knotsB[k+1],a=f.at(sa,t),b=f.at(sb,t),ya=escLine(fl,sa),yb=escLine(fl,sb);
-   glass.poly([pt(a,ya),pt(b,yb),pt(b,yb+1.0),pt(a,ya+1.0)],undefined,{normal:unit([-(b[1]-a[1]),0,b[0]-a[0]])});}
+   paneTwice([pt(a,ya),pt(b,yb),pt(b,yb+1.0),pt(a,ya+1.0)],unit([-(b[1]-a[1]),0,b[0]-a[0]]));}
   for(let k=0;k+1<knotsB.length;k++){const p=f.at(knotsB[k],t),q=f.at(knotsB[k+1],t),y0=escLine(fl,knotsB[k])+1.0,y1=escLine(fl,knotsB[k+1])+1.0;
    const d=unit([q[0]-p[0],y1-y0,q[1]-p[1]]),side=unit([-(q[1]-p[1]),0,q[0]-p[0]]),hl=Math.hypot(q[0]-p[0],y1-y0,q[1]-p[1])/2;
    // (wave 5 pass 2c: the rail 7 cm square, was 10 x 9 cm: the head-landing eye stands nearly over the near balustrade, and the old
@@ -498,8 +506,11 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
    // wave 14 (F5 item 2, R-wv1-d2): the newel a glass half-disc in the balustrade's plane, glass down to a low stainless plinth
    // (NEWEL_PLINTH), the black rail looping the whole way round its edge to its foot (was a solid steel half-round on a steel pedestal)
    {const yP=fl.y0+NEWEL_PLINTH,G=(v:Pt|V3,y:number):V3=>v.length===3?[v[0],y,v[2]]:[v[0],y,v[1]],e:V3=[hb[0]-dd[0]*R,0,hb[1]-dd[2]*R];
-    glass.poly([G(hb,yP),G(h0,yP),G(h0,fl.y0+1),G(hb,fl.y0+1)],undefined,{normal:sd});glass.poly([G(e,yP),G(hb,yP),G(hb,cy),G(e,cy)],undefined,{normal:sd});
-    glass.poly([[hb[0],cy,hb[1]],...Array.from({length:9},(_,k)=>arc(k))],undefined,{normal:sd});}
+    paneTwice([G(hb,yP),G(h0,yP),G(h0,fl.y0+1),G(hb,fl.y0+1)],sd);paneTwice([G(e,yP),G(hb,yP),G(hb,cy),G(e,cy)],sd);
+    paneTwice([[hb[0],cy,hb[1]],...Array.from({length:9},(_,k)=>arc(k))],sd);
+    // pass 2 (the w14 steps p1 scorer: the rails' loops ended in mid-air over glass nearly invisible; R-wv1-d2's glass edges catch the
+    // light): the glass's upright end under the loop a bright polished edge from the plinth to the loop's mid-height (ASSUMED)
+    obox(paint,[e[0],(yP+cy)/2,e[2]],dd,up,sd,[.012,(cy-yP)/2,.014],C(STEPS_COLOURS.fixing));}
    const rail=(k:number)=>arc(k,R+.02);for(let k=0;k<8;k++){const e=(a:V3,b:V3):V3=>[a[0]+(a[0]-b[0])*.12,a[1]+(a[1]-b[1])*.12,a[2]+(a[2]-b[2])*.12];
     tube(paint,e(rail(k),rail(k+1)),e(rail(k+1),rail(k)),.03,8,C(STEPS_COLOURS.handrail));}
    {const b=rail(8);tube(paint,b,[b[0]+dd[0]*.2,b[1],b[2]+dd[2]*.2],.03,8,C(STEPS_COLOURS.handrail));}// the rail's return under the newel
@@ -595,9 +606,18 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
    paint.poly(q,undefined,{normal:nb,color:C(col)});paint.poly([...q].reverse(),undefined,{normal:[-nb[0],0,-nb[2]],color:C(col)});}
   const m=Math.round(f.width(L)*.94/1.2);for(let k=1;k<m;k++){const t=.03+.94*k/m,a=f.at(L-.08,t);paint.poly([[a[0],yf,a[1]],[a[0],ye,a[1]],[a[0]+nb[0]*.001,ye,a[1]+nb[2]*.001]].length?[row(L-.08,t-.006,yf),row(L-.08,t+.006,yf),row(L-.08,t+.006,ye),row(L-.08,t-.006,ye)]:[],undefined,{normal:nb,color:C(STEPS_COLOURS.headSteel)});}}
  // wave 14 (F5 night): the trunks and arms in the wall's mesh, so after dark the canopy lamps light them (TREE_NIGHT); the bases stay stone
- const tb=wallBatch,treeVerts:{v0:number;v1:number;y0:number;y1:number;across:V3}[]=[];
+ const tb=wallBatch,treeVerts:{v0:number;v1:number;y0:number;y1:number;across:V3;s:number}[]=[];
  const tree=(s:number,t:number,y0:number,arms:{s:number;t:number}[])=>{const c=f.at(s,t),yc=eave(s),fork=y0+(yc-y0)*STEPS_ROOF.fork,v0=tb.count;
   tube(tb,[c[0],y0,c[1]],[c[0],fork+S.tree,c[1]],S.tree,TS,white);
+  // pass 2 (the w14 steps p1 scorer: the near trunk ended in a hard faceted ring where the arms branch, x 105-205, y 180-190): the
+  // trunk's top rounds over in a smooth-shaded shoulder (TREE_CROWN: height and radius of each ring, of the trunk's radius) among the
+  // arms' roots, so it closes into the fork (ASSUMED shape)
+  {const R=S.tree,y1=fork+R,rings=TREE_CROWN.map(([h,k])=>[y1+h*R,k*R] as const),dir=(a:number):V3=>[Math.cos(a),0,Math.sin(a)];
+   const seg=rings.slice(1).map(([y,r],i)=>{const [ya,ra]=rings[i],l=Math.hypot(y-ya,ra-r);return [(y-ya)/l,(ra-r)/l] as const;});
+   const nr=rings.map((_,i)=>i===0?[1,0] as const:i===rings.length-1?seg[i-1]:[(seg[i-1][0]+seg[i][0])/2,(seg[i-1][1]+seg[i][1])/2] as const);
+   for(let i=0;i+1<rings.length;i++)for(let k=0;k<TS;k++){const a0=k*2*Math.PI/TS,a1=(k+1)*2*Math.PI/TS,P=(j:number,a:number):V3=>{const d=dir(a);return [c[0]+d[0]*rings[j][1],rings[j][0],c[1]+d[2]*rings[j][1]];},
+    N=(j:number,a:number):V3=>{const d=dir(a),[h,v]=nr[j],l=Math.hypot(h,v);return [d[0]*h/l,v/l,d[2]*h/l];};
+    tb.poly([P(i,a0),P(i,a1),P(i+1,a1),P(i+1,a0)],undefined,{normals:[N(i,a0),N(i,a1),N(i+1,a1),N(i+1,a0)],color:white});}}
   // wave 5: the trunk stands on a round stone base, 0.42 m radius and 0.45 m high with a flat cap (the bare foot read as ending in mid-air
   // over the escalator well from the head; ASSUMED size)
   // (wave 14: in the wall's mesh with the trunk, so at night it is not a navy drum under a lit trunk)
@@ -607,7 +627,7 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
    for(let k=0;k<TS;k+=2)tb.poly([[c[0],top,c[1]],rim(k),rim(k+1),rim(k+2)],undefined,{facing:[0,1,0],color:bc});}
   const tops=arms.map(a=>({s:a.s,y:eave(a.s)-STEPS_ROOF.tie}));
   for(const [k,a] of arms.entries()){const e=f.at(a.s,a.t);tube(tb,[c[0],fork,c[1]],[e[0],tops[k].y,e[1]],S.tree*STEPS_ROOF.arm,STEPS_ROOF.armSides,white);}
-  treeVerts.push({v0,v1:tb.count,y0,y1:Math.max(...tops.map(q=>q.y)),across:unit([f.at(s,1)[0]-f.at(s,0)[0],0,f.at(s,1)[1]-f.at(s,0)[1]])});
+  treeVerts.push({v0,v1:tb.count,y0,y1:Math.max(...tops.map(q=>q.y)),across:unit([f.at(s,1)[0]-f.at(s,0)[0],0,f.at(s,1)[1]-f.at(s,0)[1]]),s});
   return {x:c[0],z:c[1],y0,y1:yc,arms:arms.length,base:TREE_BASE.h,reach:Math.max(...arms.map(a=>Math.abs(a.t-t)))*f.width(s),armTops:tops};};
  const ties=knots.slice(0,-1).map((k,i)=>(k+knots[i+1])/2).filter(m=>m>knots[1]-1e-6);
  treads.filter(t=>!t.flight&&t.s0>0&&t.s1-t.s0>=S.landing-1e-6).forEach((tr,k)=>{
@@ -795,7 +815,7 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
  // (night only: by day it is the floor). ASSUMED: one on each stair's centre line and one between them at the middle of every landing
  // (the head's at its front half, clear of the escalators' heads), radius 0.85 m, 16 facets (at 8 the rim's faint fringe read as an octagon); none on the flights, where a flat disc
  // would float over the treads
- const floorPools:{v0:number;v1:number;x:number;y:number;z:number;near:boolean;r:number}[]=[],v0Tactile:[number,number][]=[],HEAD_POOLS=[3.3,4.9,3.95] as const,HEAD_LANES=[.1,.62,.86] as const;let headFloor:[number,number]=[0,0];
+ const floorPools:{v0:number;v1:number;x:number;y:number;z:number;near:boolean;r:number;cut:boolean}[]=[],v0Tactile:[number,number][]=[],HEAD_POOLS=[3.3,4.9,3.95] as const,HEAD_LANES=[.1,.62,.86] as const;let headFloor:[number,number]=[0,0];
  const stOf=(x:number,z:number):[number,number]=>{let best=Infinity,sb=0;for(let q=0;q<=Math.min(f.length,STEPS_CUTTING.head+2);q+=.05){const a=f.at(q,0),b=f.at(q,1),d=Math.abs((b[0]-a[0])*(z-a[1])-(b[1]-a[1])*(x-a[0]))/Math.hypot(b[0]-a[0],b[1]-a[1]);if(d<best){best=d;sb=q;}}
   const a=f.at(sb,0),b=f.at(sb,1);return [sb,((x-a[0])*(b[0]-a[0])+(z-a[1])*(b[1]-a[1]))/((b[0]-a[0])**2+(b[1]-a[1])**2)];};
  const headAt=(t:number)=>{const p=plinths.find(q=>q.s0===treads[0].s0&&q.s1===treads[0].s1&&t>=q.t0-1e-9&&t<=q.t1+1e-9);return p?p.y:treads[0].y;};
@@ -821,10 +841,20 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
    // them unbroken, and the five-lane row is 0.6 m across, so neighbours 1.2 m apart never overlap)
    const near=i===0&&s>2,c=f.at(s,t),y=(near?headAt(t):tr.y)+(near?.002:.006),v0=wb.count,r=near?(headAt(t)!==tr.y?.45:.6):.85;// (on a plinth, kept inside its 1.07 m band)
    const rim=(k:number):V3=>{const a=2*Math.PI*k/16,p=f.at(Math.max(0,Math.min(f.length,s+r*Math.cos(a))),t+r*Math.sin(a)/f.width(s));return [p[0],y,p[1]];};
-   for(let k=0;k<16;k++)wb.poly([[c[0],y,c[1]],rim(k+1),rim(k)],undefined,{facing:[0,1,0],color:C(STEPS_COLOURS.paving)});
-   // (wave 14: on the head each corner takes the tone of the slab under it, so by day the disc keeps to the slabs)
-   if(i===0)for(let v=v0;v<wb.count;v++){const st=stOf(wb.positions[3*v],wb.positions[3*v+2]),[r,g,b]=C(slabTone(tr.s1,st[0],st[1]));wb.colors[3*v]=r;wb.colors[3*v+1]=g;wb.colors[3*v+2]=b;}
-   floorPools.push({v0,v1:wb.count,x:c[0],y,z:c[1],near,r});}}
+   if(i!==0)for(let k=0;k<16;k++)wb.poly([[c[0],y,c[1]],rim(k+1),rim(k)],undefined,{facing:[0,1,0],color:C(STEPS_COLOURS.paving)});
+   // (wave 14: on the head the disc keeps to the slabs. Pass 2, the w14 steps p1 scorer: a soft dark smudge on the right floor strip,
+   // day x 780-950, y 520-640, where each corner took its own slab's tone and the colours blended across the joints: the disc is cut
+   // on the slabs' joints (in s, t) and each piece takes its own slab's one tone)
+   else{const W=f.width(s),cut=(pl:Pt[],ax:0|1,v:number):[Pt[],Pt[]]=>{const lo:Pt[]=[],hi:Pt[]=[];
+     for(let k=0;k<pl.length;k++){const a=pl[k],b=pl[(k+1)%pl.length],da=a[ax]-v,db=b[ax]-v;(da<=0?lo:hi).push(a);
+      if(da*db<0){const u=da/(da-db),m:Pt=[a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u];lo.push(m);hi.push(m);}}return [lo,hi];};
+    const rs=(k:number):Pt=>{const a=2*Math.PI*k/16;return [Math.max(0,Math.min(f.length,s+r*Math.cos(a))),t+r*Math.sin(a)/W];};
+    let pieces:Pt[][]=Array.from({length:16},(_,k)=>[[s,t],rs(k+1),rs(k)]);// (the fan kept, so the pool's peak stays on its centre vertex)
+    for(let k=Math.ceil(tr.s1-s-r);k<=Math.floor(tr.s1-s+r);k++)pieces=pieces.flatMap(pl=>cut(pl,0,tr.s1-k)).filter(pl=>pl.length>=3);
+    for(let j=1;j<7;j++){const tj=.03+.94*j/7;if(Math.abs(tj-t)<r/W)pieces=pieces.flatMap(pl=>cut(pl,1,tj)).filter(pl=>pl.length>=3);}
+    for(const pl of pieces){const m=pl.reduce((a,b)=>[a[0]+b[0]/pl.length,a[1]+b[1]/pl.length] as Pt,[0,0] as Pt);
+     wb.poly(pl.map(([ps,pt]):V3=>{const p=f.at(ps,pt);return [p[0],y,p[1]];}),undefined,{facing:[0,1,0],color:C(slabTone(tr.s1,m[0],m[1]))});}}
+   floorPools.push({v0,v1:wb.count,x:c[0],y,z:c[1],near,r,cut:i===0});}}
  // wave 14 (F5 item 3, R-wv1-d2: a pale yellow band across the heads): hazard-warning paving TACTILE.depth m deep, TACTILE.back m back
  // from the stair's first riser across both stairs, and before the units' comb plates across both units; on the head's lit floor, over
  // its pools, in cells TACTILE.cell m square whose pool depth follows the nearest pool's (so at night the bands take the pools' light)
@@ -859,7 +889,9 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
    // wave 14: the trees, graded from the arms' tops to the floor (TREE_NIGHT)
    // (pass 3: the pool's peak on the faces turned to the walls' lamps, off it, by up to TREE_NIGHT.turn, on the faces along the strip,
    // so a trunk reads round, not a flat cream band)
-   {const tr=treeVerts.find(q=>v>=q.v0&&v<q.v1);if(tr){const n=[wb.normals[3*v],wb.normals[3*v+2]],ac=tr.across;pool[2*v]=2+TREE_NIGHT.turn*(1-Math.min(1,Math.abs(n[0]*ac[0]+n[1]*ac[2])/Math.max(1e-6,Math.hypot(n[0],n[1]))));pool[2*v+1]=TREE_NIGHT.top+(TREE_NIGHT.foot-TREE_NIGHT.top)*Math.max(0,Math.min(1,(tr.y1-y)/(tr.y1-tr.y0)));continue;}}
+   {const tr=treeVerts.find(q=>v>=q.v0&&v<q.v1);if(tr){const n=[wb.normals[3*v],wb.normals[3*v+2]],ac=tr.across;const far=Math.max(0,tr.s-NEAR_TREE.s),[F0,F1]=TREE_NIGHT.fill;
+    pool[2*v]=stepsTreeAlong(2+TREE_NIGHT.turn*(1-Math.min(1,Math.abs(n[0]*ac[0]+n[1]*ac[2])/Math.max(1e-6,Math.hypot(n[0],n[1])))),F0+(F1-F0)*Math.min(1,far/TREE_NIGHT.fade));
+    pool[2*v+1]=TREE_NIGHT.top+(TREE_NIGHT.foot-TREE_NIGHT.top)*Math.max(0,Math.min(1,(tr.y1-y)/(tr.y1-tr.y0)))+TREE_NIGHT.deeper*far;continue;}}
    if(fasciaGrade&&v>=fasciaGrade.box[0]&&v<fasciaGrade.end){const G=fasciaGrade,u=Math.max(0,Math.min(1,((x-G.origin[0])*G.along[0]+(z-G.origin[1])*G.along[2])/G.length));
     [pool[2*v],pool[2*v+1]]=fasciaGrade_(u,y,G.F0,G.F1,v<G.box[1]);continue;}
    if(v>=signBody[0]&&v<signBody[1]){pool[2*v]=3*s;pool[2*v+1]=Math.max(0,fascia.F0-y)*4+ENTRANCE_POOL;continue;}
@@ -873,7 +905,9 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
   for(let v=headFloor[0];v<headFloor[1];v++){pool[2*v]=2;pool[2*v+1]=HEAD_FLOOR_DEPTH;}
   for(const [a,b] of v0Tactile)for(let v=a;v<b;v++){let d=HEAD_FLOOR_DEPTH;const x=wb.positions[3*v],z=wb.positions[3*v+2];
    for(const fp of floorPools)if(fp.near)d=Math.min(d,.3+(HEAD_FLOOR_DEPTH-.3)*Math.min(1,Math.hypot(x-fp.x,z-fp.z)/fp.r));pool[2*v]=2;pool[2*v+1]=d;}
-  for(const fp of floorPools)for(let v=fp.v0;v<fp.v1;v++){const centre=Math.abs(wb.positions[3*v]-fp.x)<1e-6&&Math.abs(wb.positions[3*v+2]-fp.z)<1e-6;pool[2*v]=centre||fp.near?2:2.9;pool[2*v+1]=centre||!fp.near?.3:HEAD_FLOOR_DEPTH;}}
+  for(const fp of floorPools)for(let v=fp.v0;v<fp.v1;v++){const centre=Math.abs(wb.positions[3*v]-fp.x)<1e-6&&Math.abs(wb.positions[3*v+2]-fp.z)<1e-6;pool[2*v]=centre||fp.near?2:2.9;pool[2*v+1]=centre||!fp.near?.3:HEAD_FLOOR_DEPTH;
+   // (pass 2: a cut disc has no centre vertex; each vertex takes the pool as the fan interpolated it, by its distance off the centre)
+   if(fp.cut){const u=Math.min(1,Math.hypot(wb.positions[3*v]-fp.x,wb.positions[3*v+2]-fp.z)/fp.r);pool[2*v]=fp.near?2:2+.9*u;pool[2*v+1]=fp.near?.3+(HEAD_FLOOR_DEPTH-.3)*u:.3;}}}
  wall.glassTo=headEnd;// the head's screen ends at a panel edge
  return {frame:f,treads,flights,canopy:knots.map((s,i)=>({s,y:ch[i]})),trees,wall:{...wall,inward:STEPS_WALL.share},plinths,lamps,pool,
   grid:{along:f.width(f.length/2)*.96/STEPS_ROOF.strips,across:PANE,beams},fan,skin,floorPools,tactile,nearTree,escalator:{steps:escSteps,combs,newel:NEWEL_R,flat:escFlat,heads,indicatorAt,indicators:lamps2,stairPosts},entrance,lining};
