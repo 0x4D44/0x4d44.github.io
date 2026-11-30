@@ -209,9 +209,11 @@ test('W15 pass 3: every face of minFace m or more holds a whole window; the Calt
  }finally{s.dispose();}
 });
 
-// W16 (landing scorer, w15 oldtown p3: the Calton turret's window ran into its block's roof; ROOF_JUNCTION): a face that another block's
-// roof meets starts its storeys over that junction, so no window row straddles the roof line
-test('W16: a face a lower neighbour\'s roof meets fits its storeys over the junction (PartyWalls.roofAt)',()=>{
+// re-written deliberately in W16 p2 (landing scorer, w16 oldtown p1: wv-north-bridge-west x 1215-1270, y 60-72, a tower row over a deep
+// lower block read half height): the pass-1 re-fit of a face's storeys over a neighbour's roof is gone, so a face keeps its ground anchor
+// beside a neighbour; and no wall face's storey is squeezed under 0.85 of the shortest rhythm storey (FACADE_RHYTHM), nor stretched past
+// the tallest by more than FACE_GRID allows
+test('W16 p2: a face beside a lower neighbour keeps its storeys on its ground; no storey is squeezed',async()=>{
  const t=data.buildings.find(b=>!b.minHeight&&b.outer.length===4&&(b.tags.building??'')==='yes'&&!b.tags['building:part'])!;
  const tall={...t,id:'syn/tall',outer:[[1000,-400],[1000,-412],[1012,-412],[1012,-400]] as [number,number][],holes:[],height:24,tags:{building:'yes','building:levels':'7'}};
  const low={...t,id:'syn/low',outer:[[1012,-400],[1012,-412],[1022,-412],[1022,-400]] as [number,number][],holes:[],height:9,tags:{building:'yes','roof:shape':'gabled'}};
@@ -220,6 +222,13 @@ test('W16: a face a lower neighbour\'s roof meets fits its storeys over the junc
    for(let i=0;i<P.count;i+=4)if(P.getY(i+2)>20&&Math.abs(P.getX(i)-1012)<1e-3&&Math.abs(P.getX(i+1)-1012)<1e-3){const y0=P.getY(i),y1=P.getY(i+2),v0=U.getY(i),v1=U.getY(i+2);return y0-v0*(y1-y0)/(v1-v0);}
    return NaN;}finally{part.dispose();}};
  const alone=foot([tall]),beside=foot([tall,low]);
- assert.ok(alone<1,`alone the storeys start at the ground (${alone.toFixed(2)})`);
- assert.ok(beside>=4,`beside the low block they start over its roof (${beside.toFixed(2)})`);
+ assert.ok(Math.abs(alone-beside)<1e-6,`beside the low block the storeys start where they do alone (${alone.toFixed(2)}, ${beside.toFixed(2)})`);
+ const {FACE_GRID}=await import('../src/waverley-city.ts');const {buildWaverleyScene}=await import('../src/waverley-scene.ts');const s=buildWaverleyScene({lighting:false});
+ try{const m=s.parts.buildings.getObjectByName('waverley-building-walls') as THREE.Mesh,P=m.geometry.getAttribute('position'),U=m.geometry.getAttribute('uv');
+  const lo=.85*Math.min(FACADE_RHYTHM.old.storey[0],FACADE_RHYTHM.new.storey[0]),hi=FACE_GRID.stretch[1]*Math.max(FACADE_RHYTHM.old.storey[1],FACADE_RHYTHM.new.storey[1]);
+  const same=(a:number,b:number)=>Math.abs(P.getX(a)-P.getX(b))<1e-4&&Math.abs(P.getZ(a)-P.getZ(b))<1e-4;const bad:string[]=[];let n=0;
+  for(let i=0;i+3<P.count;i++){if(!(same(i+1,i+2)&&same(i,i+3)&&P.getY(i+2)>P.getY(i+1)+1))continue;n++;
+   const st=3.6*(P.getY(i+2)-P.getY(i+1))/(U.getY(i+2)-U.getY(i+1));if(st<lo||st>hi)bad.push(`${P.getX(i).toFixed(1)},${P.getZ(i).toFixed(1)}: ${st.toFixed(2)} m`);i+=3;}
+  assert.ok(n>20000);assert.equal(bad.length,0,`${bad.length} faces' storeys outside ${lo.toFixed(2)}-${hi.toFixed(2)} m: ${bad.slice(0,5).join('; ')}`);
+ }finally{s.dispose();}
 });
