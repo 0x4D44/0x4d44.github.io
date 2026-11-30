@@ -6,7 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {rgb} from '../src/materials.ts';
-import {ESC_BALUSTRADES,ESC_HEAD,FAN,FITTING_NIGHT,NEAR_TREE,NEWEL_PLINTH,SCREEN_NIGHT,STEPS_COLOURS,STEPS_CUTTING,STEPS_ROOF,TACTILE,WAVERLEY_STEPS,escLine} from '../src/waverley-frontage-steps.ts';
+import {FITTING_HEAD_NIGHT,ESC_BALUSTRADES,ESC_HEAD,FAN,FITTING_NIGHT,NEAR_TREE,NEWEL_PLINTH,SCREEN_NIGHT,STEPS_COLOURS,STEPS_CUTTING,STEPS_ROOF,TACTILE,WAVERLEY_STEPS,escLine} from '../src/waverley-frontage-steps.ts';
 import {stepsPoolGain} from '../src/waverley-night.ts';
 import {buildWaverleyScene} from '../src/waverley-scene.ts';
 import cams from '../../tools/tests/frozen-waverley-cameras.json' with {type:'json'};
@@ -101,7 +101,9 @@ test('wave 14 F5 item 5 (R-wv2-b3): the fan\'s blades apart, the head\'s east ch
 
 test('wave 14 F5 night: the fittings glow without clipping on both walls, the hotel\'s face falls off down the wall, and the scene\'s fill on the wall is cut at night only',async()=>{
  const st=steps(),W=mesh('waverley-steps-wall'),G=W.geometry,C=G.getAttribute('color'),sp=G.getAttribute('stepsPool'),P=G.getAttribute('position');
- let fit=0;for(let i=0;i<C.count;i++)if(same(C,i,STEPS_COLOURS.lamp)){fit++;const g=stepsPoolGain(sp.getX(i),sp.getY(i));assert.ok(g>=.8&&g<=1.1,`fitting gain ${g.toFixed(2)}`);}
+ // re-pinned wave 15 (deliberate, F5 item 6, the w14 steps p3 scorer: the head's two fittings a near-white glint from
+ // wv-balmoral-east-end): those at FITTING_HEAD_NIGHT's depth (waverley-steps-wave15.test.ts pins them), every other 0.8-1.1 as before
+ let fit=0;for(let i=0;i<C.count;i++)if(same(C,i,STEPS_COLOURS.lamp)){fit++;const g=stepsPoolGain(sp.getX(i),sp.getY(i));if(Math.abs(sp.getY(i)-FITTING_HEAD_NIGHT.depth)<1e-6)continue;assert.ok(g>=.8&&g<=1.1,`fitting gain ${g.toFixed(2)}`);}
  assert.ok(fit>=2*8*(st.lamps as number[]).length,'a fitting each side for every lamp');assert.ok(stepsPoolGain(2,FITTING_NIGHT)*rgb(STEPS_COLOURS.lamp)[0]<1,'no clipping');
  // the hotel's face near the head: peaks under a lamp at the top, at least 2.5 times its foot
  let top=0,foot=Infinity;const c=(st.frame as {at:(s:number,t:number)=>[number,number]}).at(10,1);
