@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>One em is too small for lyon · Interesting third-party bugs</title>
+<meta name="description" content="lyon_tessellation filled em-normalised glyph outlines wrongly in 4,534 of 18,486 cases, because its curve-flattening tolerance is also a snapping distance. The same glyphs at an em of 1,000 fill exactly.">
+<meta property="og:title" content="One em is too small for lyon · Interesting third-party bugs">
+<meta property="og:description" content="lyon_tessellation filled em-normalised glyph outlines wrongly in 4,534 of 18,486 cases, because its curve-flattening tolerance is also a snapping distance. The same glyphs at an em of 1,000 fill exactly.">
+<meta property="og:type" content="article">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600;700&amp;family=IBM+Plex+Sans:wght@400;500;600;700&amp;family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&amp;display=swap">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="masthead">
+  <a class="brand" href="../">Interesting third-party bugs<span class="dot">.</span></a>
+  <span class="crumb">Case 06 · One em is too small for lyon</span>
+</header>
+<main class="page">
+<div class="col">
+  <p class="kicker">Case 06 · Modern dependency · lyon_tessellation 1.0.20 (Rust)</p>
+  <h1>One em is too small for lyon</h1>
+  <p class="lede">mdem draws 3D text for old Windows programs by filling TrueType glyph outlines with triangles. For
+    that it used lyon, a well-regarded Rust tessellation library. When we replaced lyon with our own code and tested
+    the replacement against the fill rule itself, it turned out that lyon had been filling about a quarter of the cases
+    wrongly: strokes missing from some letters, gaps filled in on others. The cause is a setting whose documentation
+    describes one job, curve flattening, but which also does a second.</p>
+</div>
+
+<dl class="facts">
+  <div><dt>Where</dt><dd>mdem&rsquo;s Windows OpenGL: <code>wglUseFontOutlines</code>, polygon mode</dd></div>
+  <div><dt>Library</dt><dd>lyon_tessellation 1.0.20, <code>FillTessellator</code>, nonzero rule, default options</dd></div>
+  <div><dt>Symptom</dt><dd>Wrong fill in 4,534 of 18,486 glyph, flatness and size cases</dd></div>
+  <div><dt>Cause</dt><dd>An absolute tolerance meeting glyphs scaled to an em of 1.0</dd></div>
+  <div><dt>Same glyphs at em 1000</dt><dd>Filled exactly</dd></div>
+  <div><dt>Status</dt><dd><span class="stamp fixed">Replaced · lyon kept as a test oracle</span></dd></div>
+</dl>
+
+<div class="col">
+<h2 id="context"><span class="n">01</span>Where lyon sat</h2>
+<p>Windows programs of the late 1990s made 3D text with <code>wglUseFontOutlines</code>: give it a font and it builds
+  an OpenGL display list per character, either as outlines or as filled polygons. mdem implements that call itself.
+  It takes the glyph&rsquo;s outline from the TrueType font, flattens the curves into straight segments, scales it so
+  that one em, the font&rsquo;s design size, is 1.0, as the Windows call defines, and then fills it. The fill was
+  lyon&rsquo;s <code>FillTessellator</code> with the nonzero winding rule and default options.</p>
+<p>Nobody had complained. Text came out looking like text.</p>
+
+<h2 id="found"><span class="n">02</span>How it came to light</h2>
+<p>lyon went for a reason that had nothing to do with correctness: mdem is moving its Windows personality onto crates
+  that build without the standard library and without third-party code. Replacing a dependency in mdem means building
+  a test that compares the new code with the old. Here the comparison sampled every glyph of the 13 fonts that the
+  call can select, printable ASCII and the Latin-1 characters 0xC0 to 0xFF, at three flatness settings and three sizes, and
+  checked each fill against the nonzero rule at every sample point off the outline.</p>
+<p>lyon broke the rule in 4,534 of the 18,486 cases. In Times, the <code>#</code> lost its upper and lower stems; in
+  Times Italic, the <code>W</code> lost strokes; in Times Bold Italic, the <code>Z</code> filled in. The same glyphs
+  scaled to an em of 1,000 filled exactly.</p>
+
+<h2 id="mechanism"><span class="n">03</span>A tolerance that is also a distance</h2>
+<p>lyon&rsquo;s fill options have one numeric knob, <code>tolerance</code>. Its documentation describes it as the
+  maximum distance allowed between a curve and the straight segments that approximate it, with a default of 0.1, in
+  the units of the path. Our paths had no curves left in them, so on a reading of the documentation the setting could
+  not matter.</p>
+<p>It does matter. In the fill tessellator&rsquo;s source (<a href="https://docs.rs/lyon_tessellation/1.0.20/src/lyon_tessellation/fill.rs.html">fill.rs</a>
+  in 1.0.20, around lines 772, 1095 and 1339), the sweep keeps half of that tolerance and uses it as a distance
+  threshold: a vertex that lies within it of an active edge is treated as touching that edge. A comment in the source
+  explains that the threshold lets the tessellator simplify geometry by collapsing nearby vertices. At pixel-sized
+  coordinates, 0.05 is a twentieth of a pixel and harmless. In a glyph scaled to an em of 1.0 it is five percent of
+  the em, and small features of a letter, such as serifs and the gaps between strokes, can be that small (an
+  inference; we did not measure them).</p>
+<div class="callout inference"><span class="label">Our reading of the source</span>
+  <p>The line numbers and the role of the threshold are from reading lyon&rsquo;s code, not from its documentation.
+    That this threshold is what breaks the glyphs is our inference, backed by the em-1000 result above and the
+    experiment below; we did not instrument lyon itself.</p>
+</div>
+
+<h3 id="experiment">An experiment for this page</h3>
+<p>To see the effect in isolation we filled two simple straight-edged shapes with lyon 1.0.20: a slanted stroke and
+  a short upright bar, 0.04 apart at the bottom, sized like parts of a glyph at an em of 1.0. The true area of the
+  two is 0.0710, which we checked by sampling.</p>
+</div>
+
+<figure>
+  <div class="diagram"><svg class="tl" viewBox="0 0 900 372" role="img" aria-labelledby="ly-t ly-d">
+<title id="ly-t">lyon_tessellation 1.0.20 filling the same two straight-edged contours at two tolerances</title>
+<desc id="ly-d">Two contours drawn with dashed outlines: a slanted stroke and a short upright bar, 0.04 units apart at the bottom. Left: lyon's triangles with its default tolerance of 0.1, at em-sized coordinates. They fill the 0.04-wide gap between the two shapes, giving an area of 0.0839 instead of 0.0710. Right: the same shapes with tolerance 0.0001, or scaled up 1000 times, give triangles that cover exactly the two shapes.</desc>
+<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="arrowhead" d="M0,0 L10,5 L0,10 z"/></marker></defs>
+<text class="panel-title" x="40" y="22">Default tolerance 0.1, coordinates in em</text><text x="40" y="40">area 0.0839: 18% too much</text><polygon points="136.0,335.0 105.6,335.0 136.0,288.7" style="fill:var(--red-soft);stroke:var(--red);stroke-width:.8"/><polygon points="90.4,335.0 60.0,335.0 105.6,335.0" style="fill:var(--red-soft);stroke:var(--red);stroke-width:.8"/><polygon points="105.6,335.0 60.0,335.0 105.6,271.2" style="fill:var(--red-soft);stroke:var(--red);stroke-width:.8"/><polygon points="136.0,288.7 105.6,335.0 105.6,271.2" style="fill:var(--red-soft);stroke:var(--red);stroke-width:.8"/><polygon points="136.0,288.7 105.6,271.2 136.0,228.6" style="fill:var(--red-soft);stroke:var(--red);stroke-width:.8"/><polygon points="136.0,228.6 105.6,271.2 105.6,221.0" style="fill:var(--red-soft);stroke:var(--red);stroke-width:.8"/><polygon points="136.0,228.6 105.6,221.0 136.0,221.0" style="fill:var(--red-soft);stroke:var(--red);stroke-width:.8"/><polygon points="136.0,288.7 136.0,228.6 136.0,221.0" style="fill:var(--red-soft);stroke:var(--red);stroke-width:.8"/><polygon points="136.0,288.7 136.0,221.0 250.0,69.0" style="fill:var(--red-soft);stroke:var(--red);stroke-width:.8"/><polygon points="136.0,288.7 250.0,69.0 280.4,69.0" style="fill:var(--red-soft);stroke:var(--red);stroke-width:.8"/><polygon points="60.0,335.0 90.4,335.0 280.4,69.0 250.0,69.0" style="fill:none;stroke:var(--ink);stroke-width:1.6;stroke-dasharray:5 3"/><polygon points="105.6,335.0 136.0,335.0 136.0,221.0 105.6,221.0" style="fill:none;stroke:var(--ink);stroke-width:1.6;stroke-dasharray:5 3"/><text class="panel-title" x="480" y="22">Tolerance 0.0001 (or the same shapes ×1000)</text><text x="480" y="40">area 0.0710: correct</text><polygon points="530.4,335.0 500.0,335.0 545.6,313.7" style="fill:var(--green-soft);stroke:var(--green);stroke-width:.8"/><polygon points="545.6,313.7 500.0,335.0 545.6,271.2" style="fill:var(--green-soft);stroke:var(--green);stroke-width:.8"/><polygon points="576.0,335.0 545.6,335.0 545.6,313.7" style="fill:var(--green-soft);stroke:var(--green);stroke-width:.8"/><polygon points="576.0,335.0 545.6,313.7 576.0,271.2" style="fill:var(--green-soft);stroke:var(--green);stroke-width:.8"/><polygon points="545.6,313.7 545.6,271.2 576.0,271.2" style="fill:var(--green-soft);stroke:var(--green);stroke-width:.8"/><polygon points="576.0,271.2 545.6,271.2 576.0,228.6" style="fill:var(--green-soft);stroke:var(--green);stroke-width:.8"/><polygon points="576.0,228.6 545.6,271.2 545.6,221.0" style="fill:var(--green-soft);stroke:var(--green);stroke-width:.8"/><polygon points="576.0,228.6 545.6,221.0 576.0,221.0" style="fill:var(--green-soft);stroke:var(--green);stroke-width:.8"/><polygon points="576.0,271.2 576.0,228.6 690.0,69.0" style="fill:var(--green-soft);stroke:var(--green);stroke-width:.8"/><polygon points="576.0,271.2 690.0,69.0 720.4,69.0" style="fill:var(--green-soft);stroke:var(--green);stroke-width:.8"/><polygon points="500.0,335.0 530.4,335.0 720.4,69.0 690.0,69.0" style="fill:none;stroke:var(--ink);stroke-width:1.6;stroke-dasharray:5 3"/><polygon points="545.6,335.0 576.0,335.0 576.0,221.0 545.6,221.0" style="fill:none;stroke:var(--ink);stroke-width:1.6;stroke-dasharray:5 3"/><path class="arrow" d="M174.0 350 C 136.0 355, 105.6 340, 99.9 316.0"/><text x="177.8" y="362"><tspan class="note-bad">the 0.04-wide gap, filled</tspan></text>
+</svg></div>
+  <figcaption>The triangles are lyon&rsquo;s actual output, drawn to scale; the dashed lines are the input outlines.
+    With the default tolerance the fill bridges the gap between the shapes. With a tolerance of 0.0001, or with the
+    same shapes scaled up 1,000 times, the triangles cover the shapes exactly.</figcaption>
+</figure>
+
+<div class="col">
+<h2 id="verdict"><span class="n">04</span>A lyon defect?</h2>
+<p>We do not think so, quite. Put fairly:</p>
+<ul>
+  <li><strong>The tolerance is absolute by design.</strong> Its default and the library&rsquo;s examples suit
+    coordinates in pixels, where a twentieth of a unit is invisible. Absolute tolerances are an ordinary design for a
+    tessellator.</li>
+  <li><strong>The second role is undocumented.</strong> The public documentation presents tolerance as a
+    curve-flattening control. Nothing there tells a user with straight-edged input that the same number sets how far
+    apart two edges must be to stay apart, which makes &ldquo;use coordinates where 0.05 is negligible&rdquo; a real
+    but unwritten precondition.</li>
+  <li><strong>We share the blame.</strong> mdem passed em-unit glyphs with a default chosen for pixels, and never
+    checked the result against the fill rule until a test did it for us.</li>
+</ul>
+<p>So: an undocumented scale precondition, not a broken algorithm. Scaling the glyphs up before filling, or passing a
+  much smaller tolerance, would have fixed mdem&rsquo;s use. A brief search of lyon&rsquo;s documentation and issue
+  tracker found nothing describing this, and the records show no report to its maintainers yet.</p>
+
+<h2 id="replacement"><span class="n">05</span>The replacement, and our own bugs</h2>
+<p>mdem now fills glyphs with its own trapezoid sweep, about 280 lines in its first version: cut the outline into horizontal bands at
+  every vertex and every crossing, find the runs of nonzero winding in each band, and grow a trapezoid while its two
+  edges carry on. It matches the nonzero rule at every sample point off the outline. It makes more triangles than lyon
+  did, about 1.9 times as many.</p>
+<p>Writing our own meant owning its bugs, and the same oracle and two independent reviews found four, before and just
+  after it landed:</p>
+<ol class="steps">
+  <li><strong>Missed crossings.</strong> Edge crossings were looked for only between neighbours at the top of a band;
+    when a near-tie put a third edge between a pair, a star polygon and some random polygons filled wrongly. Now every
+    pair is tried.</li>
+  <li><strong>Pinholes.</strong> Trapezoid corners sat part-way along their neighbours&rsquo; sides, and a
+    rasterizer that snaps vertices to its grid opened pinholes in rotated and extruded text: 228 flat and 121 extruded
+    test renders leaked. The mesh now shares every corner.</li>
+  <li><strong>A side that rounds backwards.</strong> In 32-bit floating point a trapezoid side&rsquo;s two corners
+    could round into the wrong order, and the whole trapezoid was dropped: one test contour filled 0.0 of its 49.75
+    area.</li>
+  <li><strong>Bands that collapse.</strong> A crossing row distinct from a band row in 64-bit but equal in 32-bit
+    collapsed a band and left mismatched corners: 224 of 1,200 random outlines gave broken meshes before the fix,
+    none after.</li>
+</ol>
+<p>One small exception remains and is written down in the code: where outline edges lie within one 32-bit rounding
+  step of each other, a mismatched corner can survive on a side about a hundred-thousandth of an em long, far below
+  any rasterizer&rsquo;s grid for real font input.</p>
+<div class="callout"><span class="label">Status, 30 November 2026</span>
+  <p>lyon is gone from mdem&rsquo;s product code and kept as a test-only comparison. The new fill landed the same day,
+    with its fixes. The companion essay, <a href="../owning-the-code/">Owning the code</a>, weighs this replacement
+    against the others mdem has made.</p>
+</div>
+
+<h2 id="lesson"><span class="n">06</span>The moral</h2>
+<p>An emulator is a harsh test of a dependency because the old program on top decides the inputs: here, glyphs in em
+  units, because that is what the Windows call defines. A library tuned for one scale can be quietly wrong at
+  another, and &ldquo;looks like text&rdquo; is not a test. Checking the output against the rule it is meant to
+  follow found in an afternoon what looking at the output had not.</p>
+</div>
+
+<footer class="colophon col">
+  <p>Found with mdem on 30 November 2026. The experiment in section 03 was run for this page against lyon_tessellation
+    1.0.20. lyon is open source; it is cited by file and version, and nothing here is a criticism of its authors&rsquo;
+    design for the uses it documents.</p>
+  <p><a href="../">More interesting third-party bugs</a></p>
+</footer>
+</main>
+<script defer src="/almanac-back.js"></script>
+</body>
+</html>

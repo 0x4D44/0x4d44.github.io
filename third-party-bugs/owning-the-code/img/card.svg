@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="1024" height="768" role="img" aria-label="A crate replaced by our own code, with the old crate kept as a test oracle">
+<rect width="400" height="300" fill="#ebe6da"/>
+<g font-family="IBM Plex Mono, Menlo, Consolas, monospace" fill="#1a1916">
+<rect x="40" y="60" width="140" height="70" rx="8" fill="none" stroke="#7a7468" stroke-width="2" stroke-dasharray="6 4"/><text x="110" y="102" font-size="18" text-anchor="middle" fill="#7a7468">crate</text>
+<text x="200" y="104" font-size="30" fill="#47433b">→</text>
+<rect x="240" y="60" width="130" height="70" rx="8" fill="#d6ebdf" stroke="#1d6e45" stroke-width="2"/><text x="305" y="102" font-size="18" text-anchor="middle" fill="#1d6e45" font-weight="700">ours</text>
+<text x="40" y="190" font-size="18" fill="#47433b">old crate → test oracle</text>
+<text x="40" y="240" font-size="26" font-weight="700">−17.7% · 1.66×</text>
+</g>
+</svg>

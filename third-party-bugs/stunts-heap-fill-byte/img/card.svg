@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="1024" height="768" role="img" aria-label="Heap header bytes 09 1C becoming 00 1C, and a never-written word reading 00 00 or CF CF">
+<rect width="400" height="300" fill="#ebe6da"/>
+<g font-family="IBM Plex Mono, Menlo, Consolas, monospace" fill="#1a1916">
+<text x="40" y="70" font-size="16" fill="#47433b">heap header</text>
+<text x="40" y="115" font-size="40" font-weight="700">09 1C</text><text x="175" y="115" font-size="34" fill="#47433b">→</text><text x="225" y="115" font-size="40" font-weight="700" fill="#b3261e">00 1C</text>
+<text x="40" y="180" font-size="16" fill="#47433b">never-written word</text>
+<text x="40" y="232" font-size="40" font-weight="700" fill="#1d6e45">00 00</text><text x="175" y="232" font-size="22" fill="#47433b">or</text><text x="225" y="232" font-size="40" font-weight="700" fill="#b3261e">CF CF</text>
+</g>
+</svg>

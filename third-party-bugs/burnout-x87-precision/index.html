@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A race that only ends in 24 bits · Interesting third-party bugs</title>
+<meta name="description" content="Burnout 3 froze at GO on an emulated Xbox: a list walk that stops on an exact float match, which the game guarantees by setting the x87 to 24-bit precision, and which a 53-bit recompiler broke.">
+<meta property="og:title" content="A race that only ends in 24 bits · Interesting third-party bugs">
+<meta property="og:description" content="Burnout 3 froze at GO on an emulated Xbox: a list walk that stops on an exact float match, which the game guarantees by setting the x87 to 24-bit precision, and which a 53-bit recompiler broke.">
+<meta property="og:type" content="article">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600;700&amp;family=IBM+Plex+Sans:wght@400;500;600;700&amp;family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&amp;display=swap">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="masthead">
+  <a class="brand" href="../">Interesting third-party bugs<span class="dot">.</span></a>
+  <span class="crumb">Case 04 · A race that only ends in 24 bits</span>
+</header>
+<main class="page">
+<div class="col">
+  <p class="kicker">Case 04 · Microsoft Xbox · Burnout 3: Takedown and Black</p>
+  <h1>A race that only ends in 24 bits</h1>
+  <p class="lede">On the emulated Xbox, Burnout 3 counted down its first race, showed <em>GO</em>, and froze. The
+    processor was busy in a loop that walks a sorted list and stops when it finds an exact match between two
+    floating-point numbers. On the Xbox they always match, because the game tells the floating-point unit to work in
+    24-bit precision. mdem&rsquo;s fast processor engine quietly worked in 53-bit, and the numbers came out one
+    rounding apart.</p>
+</div>
+
+<dl class="facts">
+  <div><dt>Machine</dt><dd>Microsoft Xbox, its x86 processor&rsquo;s x87 floating-point unit</dd></div>
+  <div><dt>Software</dt><dd>Burnout 3: Takedown; Black (the same routine, byte for byte)</dd></div>
+  <div><dt>Symptom</dt><dd>Race freezes at GO; processor loops, nothing drawn</dd></div>
+  <div><dt>Relied on</dt><dd>x87 precision control set to 24 bits</dd></div>
+  <div><dt>Emulator&rsquo;s part</dt><dd>Fast engine computed in binary64 and ignored that setting</dd></div>
+  <div><dt>Status</dt><dd><span class="stamp fixed">Fixed · verified</span></dd></div>
+</dl>
+
+<div class="col">
+<h2 id="symptom"><span class="n">01</span>The symptom</h2>
+<p>The route into the first World Tour race worked: profile, menus, a loading screen, the countdown. The race began
+  with the <em>GO</em> banner, the car at 54&nbsp;mph, fourth of six, lap 1 of 2. Then the picture stopped changing.
+  The display kept refreshing the last frame; the game submitted no more drawing; but the emulated processor ran at
+  full speed, in a tight loop of about 120 bytes of code. A run to 840 seconds showed that the loop never ends: no
+  frames at all from 252 to 482 seconds of guest time. Black froze the same way, in play, in a byte-identical copy of
+  the routine.</p>
+<p>The same game binary on mdem&rsquo;s interpreter, its slow exact processor model, raced on past <em>GO</em>,
+  at 420 to 500 frames per 10 seconds. That narrowed the hunt to mdem&rsquo;s recompiler, the engine that turns
+  guest code into native host code for speed.</p>
+
+<h2 id="mechanism"><span class="n">02</span>The loop</h2>
+<p>A first look at the routine suggested a tree or a heap gone bad: links forming a cycle, perhaps memory
+  corruption. A dump of the processor state at the hang said otherwise. The links were consistent. The routine
+  walks a sorted, circular, doubly linked list, comparing a key it has just computed with the keys stored in the
+  nodes, stepping forwards or back until it finds an equal one.</p>
+<p>The key it looks for is computed in the x87 floating-point unit: a byte from the object, converted to floating
+  point and multiplied by the 32-bit constant 1/255. That product stays in an x87 register. The keys in the list were
+  made the same way, but stored to memory as 32-bit floats. So the walk compares a register value with a 32-bit copy
+  of the same product, and stops when they are equal.</p>
+<p>They are equal only if the register was rounded to 32-bit float precision too. The game sees to that: it sets
+  the x87 control word to <code>0x003F</code>, whose precision-control field, 00, tells the unit to round every
+  result to a 24-bit significand, the precision of a 32-bit float. With that set, the product in the register and
+  the stored key are the same number.</p>
+</div>
+
+<figure>
+  <div class="diagram"><svg class="tl" viewBox="0 0 900 330" role="img" aria-labelledby="bu-t bu-d">
+<title id="bu-t">Key 63: the product kept in a register and the same product stored as a 32-bit float</title>
+<desc id="bu-d">Top: on a number line, two neighbouring 24-bit values. The exact product 63 times the stored constant one over 255, held at binary64 precision, sits just below the upper one, R, which is what the game stored in the list. Under precision control 00 the x87 rounds the register to 24 bits, giving R exactly, so the comparison is equal and the walk stops. Held at 53 bits it stays below R, the comparison says less than, and the walk moves to the previous node, which sends it back: a two-node loop.</desc>
+<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="arrowhead" d="M0,0 L10,5 L0,10 z"/></marker></defs>
+<text class="panel-title" x="0" y="22">A · The numbers (recomputed for this page; they match the record)</text>
+<line class="axis" x1="110" y1="110" x2="830" y2="110"/>
+<line class="key" x1="229.4" y1="96" x2="229.4" y2="124"/>
+<text class="mono" x="229.4" y="142" text-anchor="middle">0.24705882370471954</text>
+<text x="229.4" y="88" text-anchor="middle">a 24-bit value</text>
+<line class="key" x1="666.9" y1="96" x2="666.9" y2="124"/>
+<text class="mono" x="666.9" y="142" text-anchor="middle">R = 0.24705883860588074</text>
+<text x="666.9" y="88" text-anchor="middle">the next 24-bit value: R, the key in the list</text>
+<circle cx="653.2" cy="110" r="6" class="bad"/>
+<text x="643.2" y="170" text-anchor="end"><tspan class="note-bad">K = 0.24705883814021945</tspan> (53-bit register value)</text>
+<path class="arrow" d="M653.2 100 C 657.2 70, 662.9 70, 664.9 98"/>
+<text x="647.2" y="62" text-anchor="end"><tspan class="note-ok">PC=00: round to 24 bits → K = R</tspan></text>
+<text class="panel-title" x="0" y="214">B · The walk</text>
+<rect x="60" y="232" width="150" height="56" rx="6" style="fill:var(--card);stroke:var(--ink-3)"/>
+<text x="135" y="256" text-anchor="middle" class="lane">previous node</text><text x="135" y="274" text-anchor="middle" class="sub">key below K</text>
+<rect x="330" y="232" width="150" height="56" rx="6" style="fill:var(--card);stroke:var(--ink-3)"/>
+<text x="405" y="256" text-anchor="middle" class="lane">node with key R</text><text x="405" y="274" text-anchor="middle" class="sub">key 63 / 255, stored as float</text>
+<path class="arrow" d="M330 250 L212 250"/><text x="271" y="244" text-anchor="middle" class="sub">K &lt; R: step back</text>
+<path class="arrow" d="M212 274 L328 274"/><text x="271" y="296" text-anchor="middle" class="sub">K &gt; key: step on</text>
+<rect x="560" y="232" width="320" height="56" rx="6" style="fill:var(--green-soft);stroke:var(--green)"/>
+<text x="576" y="256" class="lane">On the Xbox (24-bit)</text>
+<text x="576" y="276">K = R: the walk stops at this node.</text>
+<text x="60" y="318"><tspan class="note-bad">At 53 bits the two steps repeat forever: the race freezes at GO.</tspan></text>
+</svg></div>
+  <figcaption>The two values for key 63 are from the hang dump in the record; we recomputed them for this page and
+    got the same digits. The spacing on the number line is to scale.</figcaption>
+</figure>
+
+<div class="col">
+<p>mdem&rsquo;s recompiler kept x87 values in binary64, 53 bits of significand, and did not apply the 24-bit
+  setting, either in its native code or in the fast path of the interpreter it falls back on. For key 63 the register
+  held 0.24705883814021945 while the list held 0.24705883860588074. The comparison said &ldquo;less than&rdquo;, the
+  walk stepped back a node, the node before said &ldquo;step forward&rdquo;, and so on for ever.</p>
+
+<h2 id="why-hidden"><span class="n">03</span>Why this was never a problem on the Xbox</h2>
+<p>Precision control is a documented x87 feature, and every real x87 honours it. On the console the game sets it
+  once, and every product it computes is then rounded exactly as its stored copy was. Equality between the two is not
+  luck; it is guaranteed by the hardware setting the game chose.</p>
+<div class="callout inference"><span class="label">Inference</span>
+  <p>What makes the code fragile is the choice of an exact floating-point comparison as the only way out of a loop.
+    Run the same code with the x87 at its usual 53- or 64-bit precision, as a PC program might, and the walk would hang
+    for some keys. We have not checked any other build of the game.</p>
+</div>
+
+<h2 id="fix"><span class="n">04</span>The fix</h2>
+<p>The recompiler now reads the precision field at run time. When it is 00, results are narrowed to binary32
+  precision, with binary64 range. Where that narrowing could differ from the real x87&rsquo;s single rounding, at exact
+  halfway points and at the edges of the binary32 exponent range, the native code declines and hands the instruction
+  to the exact path. The approximations that remain are declared in the engine&rsquo;s design record.</p>
+<p>The check that the narrowing is what matters: an independent verifier made the ARM64 code generator skip it.
+  Eight tests failed, among them a reconstruction of the list walk. Restored, all seventeen related tests passed.</p>
+<div class="callout"><span class="label">Status, 30 November 2026</span>
+  <p>Fixed. The fix was checked on the emulated Xbox, where Burnout 3 and Black no longer freeze, and the independent
+    verification ran the unit tests on ARM64 but did not replay a live race. A performance comparison on Half-Life 2
+    for the Xbox showed no measurable cost.</p>
+</div>
+
+<h2 id="lesson"><span class="n">05</span>The moral</h2>
+<p>Old software relies on obscure hardware settings as surely as on fast or slow buses. A recompiler that keeps a
+  wider number than the guest asked for is &ldquo;more accurate&rdquo; in the usual sense, and wrong in the only sense
+  that matters: the guest can see it. Here the guest saw it as a list that has no end.</p>
+</div>
+
+<footer class="colophon col">
+  <p>Investigated with mdem&rsquo;s Xbox machine, 21 to 27 November 2026. Behaviour is described from processor dumps
+    and experiments; no game code is reproduced here.</p>
+  <p><a href="../">More interesting third-party bugs</a></p>
+</footer>
+</main>
+<script defer src="/almanac-back.js"></script>
+</body>
+</html>

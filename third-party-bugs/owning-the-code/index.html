@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Owning the code · Interesting third-party bugs</title>
+<meta name="description" content="What replacing third-party Rust crates with our own code bought the mdem emulator (a found bug, 28 MB off the binary, a faster upscaler) and what it cost, from the measured records only.">
+<meta property="og:title" content="Owning the code · Interesting third-party bugs">
+<meta property="og:description" content="What replacing third-party Rust crates with our own code bought the mdem emulator (a found bug, 28 MB off the binary, a faster upscaler) and what it cost, from the measured records only.">
+<meta property="og:type" content="article">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600;700&amp;family=IBM+Plex+Sans:wght@400;500;600;700&amp;family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&amp;display=swap">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="masthead">
+  <a class="brand" href="../">Interesting third-party bugs<span class="dot">.</span></a>
+  <span class="crumb">Companion essay · Owning the code</span>
+</header>
+<main class="page">
+<div class="col">
+  <p class="kicker">Companion essay · Modern dependencies</p>
+  <h1>Owning the code</h1>
+  <p class="lede">Over the autumn of 2026, mdem replaced several third-party Rust crates with code of its own. One
+    replacement exposed the lyon bug in <a href="../lyon-em-scale-fill/">case 06</a>. Another took 28&nbsp;MB off the
+    product binary and made a feature faster. Every one of them also handed us code to maintain and bugs to own. This
+    is the ledger, with only the numbers the records hold.</p>
+</div>
+
+<dl class="facts">
+  <div><dt>Biggest size win</dt><dd>&minus;27,958,784 bytes (17.7%) of the release binary</dd></div>
+  <div><dt>Biggest speed win</dt><dd>Texture upscaling: 1,610 ms against 2,667 ms</dd></div>
+  <div><dt>Bug found</dt><dd>lyon: wrong fill in 4,534 of 18,486 glyph cases</dd></div>
+  <div><dt>Bugs owned</dt><dd>Four in our own glyph fill, caught by its oracle and review</dd></div>
+  <div><dt>Compile time</dt><dd>No controlled measurement</dd></div>
+  <div><dt>Whole lockfile</dt><dd>528 packages in June, 928 in November</dd></div>
+</dl>
+
+<div class="col">
+<h2 id="what"><span class="n">01</span>What was replaced</h2>
+<p>Each replacement below was checked against the crate it replaced, which stays behind as a test-only
+  dependency. That is the method that made the rest safe, and it comes up again in <a href="#method">section 05</a>.</p>
+</div>
+<div class="tw">
+<table>
+<thead><tr><th>Crate</th><th>Replaced by</th><th>Why</th><th>Checked by</th></tr></thead>
+<tbody>
+<tr><td><code>tract-onnx</code> (general ONNX runtime)</td><td>Inference for the one model the AI texture upscaler uses, with a hand-tuned AVX2 kernel</td><td>Binary size and release build time</td><td>Output identical to tract on test inputs and a real game texture: largest difference 0, no byte differs</td></tr>
+<tr><td><code>lyon_tessellation</code>, <code>euclid</code></td><td>A trapezoid-sweep polygon fill for glyph outlines</td><td>No third-party code in the Windows personality</td><td>The nonzero rule itself, sampled; lyon compared where it follows the rule</td></tr>
+<tr><td><code>rustc-hash</code></td><td>An attributed in-crate copy of its <code>FxHasher</code></td><td>Same; and hash-map order can reach what the guest sees</td><td>20,000 random inputs on 64- and 32-bit targets, no differences</td></tr>
+<tr><td><code>bitflags</code>, <code>indexmap</code></td><td>A small flags type and a dense ordered list</td><td>Same</td><td>All 65,536 flag masks, text form byte for byte; forced hash collisions</td></tr>
+<tr><td><code>blake3</code>, <code>lz4_flex</code></td><td>Scalar BLAKE3, and an LZ4 encoder keeping the old match choices</td><td>Same; saved captures must stay byte-compatible</td><td>Compared with the old implementations in the test harness</td></tr>
+<tr><td><code>libm</code> (via <code>euclid</code>)</td><td>An in-crate float layer for the build without the standard library</td><td>Same</td><td>Raw bits against libm 0.2.16 over 1.1 million inputs per operation and width</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="col">
+<p>One more belongs in the list though it replaced nothing: for the PSP&rsquo;s movies, mdem wrote its own H.264
+  decoder rather than take a dependency, with FFmpeg as the test oracle only. It decodes all 12 of Ridge Racer&rsquo;s
+  movie streams byte-identical to FFmpeg, at 378 to 603 pictures a second on one thread.</p>
+<p>And one went the other way. Four machine crates each carried a hand-rolled SHA-256; in November all four became
+  thin wrappers over the standard <code>sha2</code> crate, with known-answer tests to prove the digests unchanged. The
+  rule is not &ldquo;no dependencies&rdquo;. It is narrower than that, and the cases below show where it pays.</p>
+
+<h2 id="benefits"><span class="n">02</span>What it bought</h2>
+<h3>A smaller binary, and a faster feature</h3>
+<p>The AI texture upscaler runs one fixed model: 34 convolutions, 33 activations and a handful of reshaping steps.
+  It ran on tract, a general ONNX runtime, which was measured at about 20&nbsp;MB of machine code, around 35% of the
+  product binary, re-optimised by link-time optimisation on every release build. As a stopgap the upscaler went behind
+  an off-by-default feature, which took the default release binary from 157,372,416 to 124,319,744 bytes.</p>
+<p>Then it was replaced. With AI upscaling back in the default build, the release binary measured 129,688,064 bytes
+  against 157,646,848 for the tract build: 27,958,784 bytes, or 17.7%, smaller. On a quiet machine, in three paired
+  rounds, the new code ran the model on a 288&times;288 input in a median 1,609.8&nbsp;ms against tract&rsquo;s
+  2,666.6&nbsp;ms, and the complete path for a 256&times;256 texture in 1,941.0&nbsp;ms against 2,686.0&nbsp;ms: by
+  our arithmetic, 1.66 and 1.38 times as fast.</p>
+<p>The speed came from fitting the code to the job. The kernel&rsquo;s block shape was chosen by measurement among
+  three candidates; in a trial run, with other builds on the machine, the winner was 20% faster than the first
+  choice.</p>
+
+<h3>A bug found</h3>
+<p>Replacing lyon needed an oracle stricter than lyon itself, and that oracle found the problem described in
+  <a href="../lyon-em-scale-fill/">case 06</a>: glyphs filled wrongly in about a quarter of the cases tested. Without the
+  replacement, nobody would have looked.</p>
+
+<h3>Code that fits where it has to run</h3>
+<p>The Windows personality&rsquo;s crates are being made to build without the standard library and without
+  third-party code. A test added on 30 November enforces it from the dependency graph itself, and its list of allowed
+  exceptions may only shrink: adding an entry fails the test.</p>
+
+<h2 id="footprint"><span class="n">03</span>What it did not buy</h2>
+<p><strong>A smaller lockfile.</strong> The whole workspace&rsquo;s <code>Cargo.lock</code> held 528 packages on 1 June,
+  829 on 25 September, 882 on 13 October and 928 on 30 November. New machines brought new crates faster than
+  replacements removed them, and the replaced crates stay on as test dependencies, so they stay in the lockfile too:
+  lyon is still there, as an oracle. The replacements shrink what ships, not what is downloaded to build. An October
+  audit that simply deleted unused declarations removed five packages.</p>
+<p><strong>A measured compile-time saving.</strong> The upscaler records give cold release builds of 504.3 seconds
+  with tract and 255.3 without, but other builds were running on the same machine during both, and the record itself
+  declines to call that a speed-up. No other replacement has a build-time measurement. That tract was re-optimised on
+  every release build is in the record; how much build time its removal saves has not been measured.</p>
+
+<h2 id="costs"><span class="n">04</span>What it cost</h2>
+<ul>
+  <li><strong>We own the bugs now.</strong> The glyph fill that replaced lyon had four, found by its oracle and by
+    two independent reviews around the day it landed: missed edge crossings, pinholes in rotated and extruded text, and
+    two 32-bit rounding faults, one of which dropped a whole trapezoid. Removing lyon also removed the one thing that
+    had linked the standard library into that crate&rsquo;s own build, which lost its maths functions until a
+    follow-up fixed it.</li>
+  <li><strong>Different output.</strong> The new fill makes about 1.9 times as many triangles as lyon did. A program
+    that reads them back through OpenGL&rsquo;s feedback mode sees a different list; the pixels are now right.</li>
+  <li><strong>Unfinished ports.</strong> The upscaler&rsquo;s fast kernel is x86-64 only. On Apple Silicon the
+    product uses the scalar fallback until a NEON kernel is written and measured.</li>
+  <li><strong>New tools to keep.</strong> The upscaler needs a converter, written for the job, that turns the
+    model&rsquo;s published weights into the format the new code reads. A different model means more of our work, where
+    tract would have loaded it as it was.</li>
+  <li><strong>Copied code carries its licence.</strong> The hasher is a copy of rustc-hash&rsquo;s, attributed in the
+    file, and must stay bit-exact with it.</li>
+  <li><strong>Review effort.</strong> Each replacement needed an oracle and mutation tests, and most a design ruling and review.
+    The glyph fill&rsquo;s first version was blocked by its reviewer and reworked.</li>
+</ul>
+
+<h2 id="method"><span class="n">05</span>The method that made it safe</h2>
+<p>Every replacement above followed the same pattern, and it is the part worth copying:</p>
+<ol class="steps">
+  <li><strong>Keep the old crate as the oracle.</strong> It moves to the test-only dependencies and stays there.</li>
+  <li><strong>Compare bit for bit where bits are the contract,</strong> as with hashes, codecs, maths and model
+    output, and against the rule itself where the old crate may be wrong, as with the glyph fill.</li>
+  <li><strong>Prove the oracle can fail.</strong> Break the new code on purpose and watch the test go red: a corrupted
+    weight index in the upscaler produced 2,653 mismatched bytes; a changed rotation constant broke the hasher&rsquo;s
+    pinned values.</li>
+  <li><strong>Measure the claim that justified the change,</strong> with build identity proven and nothing else
+    running, or say that it was not measured.</li>
+</ol>
+
+<h2 id="when"><span class="n">06</span>When it pays</h2>
+<div class="callout inference"><span class="label">Our judgement, from these cases</span>
+  <p>Replacing a crate paid best where mdem used a small, fixed corner of a large general library: one model out of
+    everything ONNX can express, one fill rule out of everything lyon can draw. There the general machinery was mostly
+    cost, and the corner was small enough to own and test exhaustively. It paid least, or not at all, where the crate
+    is the standard, well-tested answer to a well-defined problem and our copies only duplicated it, as with SHA-256.
+    And the bug it found was found because the oracle checked the rule rather than agreement with the old code.
+    Replacement without that kind of oracle would mostly have bought us new bugs.</p>
+</div>
+</div>
+
+<footer class="colophon col">
+  <p>Figures are from mdem&rsquo;s commit history, design records and journals, September to November 2026. Ratios
+    marked as our arithmetic are computed from the recorded medians.</p>
+  <p><a href="../">Back to the casebook</a></p>
+</footer>
+</main>
+<script defer src="/almanac-back.js"></script>
+</body>
+</html>

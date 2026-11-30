@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nine bytes in an eight-byte box · Interesting third-party bugs</title>
+<meta name="description" content="Stunts' loader copies nine bytes into an eight-byte heap block. On a real PC the overflow is harmless because untouched memory is zero; mdem's 0xCF fill, added for a benchmark that really wanted a 1990s BIOS date, made it fatal.">
+<meta property="og:title" content="Nine bytes in an eight-byte box · Interesting third-party bugs">
+<meta property="og:description" content="Stunts' loader copies nine bytes into an eight-byte heap block. On a real PC the overflow is harmless because untouched memory is zero; mdem's 0xCF fill, added for a benchmark that really wanted a 1990s BIOS date, made it fatal.">
+<meta property="og:type" content="article">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600;700&amp;family=IBM+Plex+Sans:wght@400;500;600;700&amp;family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&amp;display=swap">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="masthead">
+  <a class="brand" href="../">Interesting third-party bugs<span class="dot">.</span></a>
+  <span class="crumb">Case 03 · Nine bytes in an eight-byte box</span>
+</header>
+<main class="page">
+<div class="col">
+  <p class="kicker">Case 03 · DOS · Stunts, and a benchmark called SPEEDSYS</p>
+  <h1>Nine bytes in an eight-byte box</h1>
+  <p class="lede">Stunts never started on mdem: its loader scribbled over its own code and the machine locked up.
+    The loader has a one-byte heap overflow that has been there since it was compiled. On a real PC it does no harm,
+    because the byte it trips over is zero. mdem had filled that memory with something else, and it had done so to
+    work around a different program, whose real problem turned out to be a BIOS that was not old enough.</p>
+</div>
+
+<dl class="facts">
+  <div><dt>Machine</dt><dd>DOS PC, mdem&rsquo;s built-in DOS</dd></div>
+  <div><dt>Software</dt><dd>Stunts (4D Sports Driving) loader, built with Microsoft C 5.x; SPEEDSYS 4.78</dd></div>
+  <div><dt>Guest bug</dt><dd><code>malloc(8)</code> for a 9-byte string</dd></div>
+  <div><dt>What hid it</dt><dd>Never-written memory reads as zero</dd></div>
+  <div><dt>Emulator&rsquo;s part</dt><dd>Free memory filled with 0xCF instead of zero</dd></div>
+  <div><dt>Status</dt><dd><span class="stamp fixed">Fixed · fill is zero</span></dd></div>
+</dl>
+
+<div class="col">
+<h2 id="symptom"><span class="n">01</span>The symptom</h2>
+<p>Stunts&rsquo; loader, <code>LOAD.EXE</code>, ran for about a tenth of a second of guest time and then stopped in
+  a loop of invalid-opcode faults, the screen still in text mode. The processor was trying to execute the
+  loader&rsquo;s string table, the text <code>Unable to open %s.</code>, which happens to decode as an instruction
+  that is illegal in real mode on a 286 or later. The fault was correct; so was the loop, since the program has no
+  handler of its own. The question was how execution got into a string table.</p>
+<p>It was deterministic, it happened on both of mdem&rsquo;s processor engines to the instruction, and it happened
+  on every build back as far as anyone looked.</p>
+
+<h2 id="trail"><span class="n">02</span>Working backwards</h2>
+<p>Each step of the trail was established with breakpoints and memory reads in a single run:</p>
+<ul>
+  <li>A far call through the loader&rsquo;s interrupt helper jumped into data, because three bytes of the
+    helper&rsquo;s own code had been altered.</li>
+  <li>They had been altered by a loop that applies relocations to code loaded from a file. Its count, read from
+    the file header, should have been 0. It read <code>0x636D</code>, the ASCII text &ldquo;mc&rdquo;, so the loop
+    ran about 13,600 times over memory that included the loader itself.</li>
+  <li>The count had been overwritten by a string copy: a <code>strdup</code> of <code>mcga.dif</code>. The heap
+    allocator had handed out a block that sat on top of a live variable.</li>
+</ul>
+<p>So the heap was corrupt. Why?</p>
+
+<h2 id="mechanism"><span class="n">03</span>One byte too many</h2>
+<p>The loader asks for 8 bytes and copies 9 into them: the name <code>MCGA.hdr</code> and its terminating zero.
+  That zero lands on the first byte of the next heap block&rsquo;s header. In the C library&rsquo;s near heap, a
+  header holds the block size with the low bit meaning &ldquo;free&rdquo;, so <code>09&nbsp;1C</code> (free,
+  0x1C08 bytes) becomes <code>00&nbsp;1C</code> (in use, 0x1C00 bytes). The block now looks 8 bytes shorter than it
+  is, and the next time the allocator walks the heap it steps to a &ldquo;header&rdquo; 8 bytes early, in memory the
+  program has never written.</p>
+</div>
+
+<figure>
+  <div class="diagram"><svg class="tl" viewBox="0 0 900 330" role="img" aria-labelledby="st-t st-d">
+<title id="st-t">The loader's near heap, before and after its one-byte overflow</title>
+<desc id="st-d">An 8-byte block at DS:23EC receives a 9-byte string. Its terminating zero lands on the next block header at DS:23F4, changing 09 1C (free, 0x1C08 bytes) to 00 1C (in use, 0x1C00 bytes). The heap walker then steps 0x1C00 bytes to DS:3FF6, a word the program never wrote. If that memory holds zeros, the walker sees size-zero blocks and reaches the end marker at DS:3FFE. If it holds the emulator's old fill byte 0xCF, the word reads CFCF, an odd value meaning a free block of 0xCFCE bytes, and the heap wraps round its 64 KiB segment onto live data.</desc>
+<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="arrowhead" d="M0,0 L10,5 L0,10 z"/></marker></defs>
+<text class="panel-title" x="0" y="22">The overflow (measured with breakpoints and memory reads)</text>
+<rect x="40" y="40" width="160" height="40" rx="3" style="fill:var(--violet-soft);stroke:var(--violet)"/>
+<text x="120" y="58" text-anchor="middle" class="lane">malloc(8)</text><text x="120" y="73" text-anchor="middle" class="mono">DS:23EC</text>
+<rect x="200" y="40" width="80" height="40" rx="3" style="fill:var(--red-soft);stroke:var(--red)"/>
+<text x="240" y="58" text-anchor="middle" class="lane">header</text><text x="240" y="73" text-anchor="middle" class="mono">DS:23F4</text>
+<rect x="280" y="40" width="440" height="40" rx="3" class="track"/>
+<text x="500" y="64" text-anchor="middle" class="sub">free block, 0x1C08 bytes</text>
+<rect x="720" y="40" width="90" height="40" rx="3" style="fill:var(--amber-soft);stroke:var(--amber)"/>
+<text x="765" y="58" text-anchor="middle" class="lane">never written</text><text x="765" y="73" text-anchor="middle" class="mono">DS:3FF6</text>
+<text x="40" y="104" class="mono">"MCGA.hdr" + NUL = 9 bytes</text>
+<path class="arrow" d="M196 96 L232 84"/>
+<text x="248" y="104"><tspan class="note-bad">09 1C  →  00 1C</tspan>: "free, 0x1C08" becomes "in use, 0x1C00"</text>
+<path class="arrow dash" d="M240 120 C 420 150, 640 150, 760 86"/>
+<text x="500" y="160" text-anchor="middle">the heap walker steps 0x1C00 bytes and reads the next "header" from memory nobody wrote</text>
+<text class="panel-title" x="0" y="205">What it finds there</text>
+<rect x="40" y="220" width="400" height="92" rx="6" style="fill:var(--green-soft);stroke:var(--green)"/>
+<text x="56" y="244" class="lane">Zeros (a cleanly booted PC; DOSBox-X)</text>
+<text x="56" y="266">00 00 reads as an in-use block of size 0, four times,</text>
+<text x="56" y="284">then the end marker FFFE at DS:3FFE.</text>
+<text x="56" y="302"><tspan class="note-ok">The heap grows normally. Stunts runs.</tspan></text>
+<rect x="460" y="220" width="420" height="92" rx="6" style="fill:var(--red-soft);stroke:var(--red)"/>
+<text x="476" y="244" class="lane">0xCF fill (mdem&#8217;s old default)</text>
+<text x="476" y="266">CF CF is odd: a free block of 0xCFCE bytes. The next</text>
+<text x="476" y="284">malloc writes a header past the end marker.</text>
+<text x="476" y="302"><tspan class="note-bad">The heap wraps its segment onto live data.</tspan></text>
+</svg></div>
+  <figcaption>Addresses and byte values are from the trace of the failing run. The zero-filled outcome was checked
+    by running the same boot with the fill set to zero: the game reached its intro.</figcaption>
+</figure>
+
+<div class="col">
+<p>What the walker finds there decides everything. With zeros it reads four in-use blocks of size zero, reaches the
+  heap&rsquo;s end marker and carries on as if nothing had happened. mdem, though, filled free memory with the byte
+  <code>0xCF</code> every time it loaded a program. <code>CFCF</code> is odd, so the walker saw a free block of
+  0xCFCE bytes, larger than the rest of the heap. The next allocation came from it, wrote a new header beyond the
+  end marker, and the heap chain wrapped round its 64&nbsp;KiB segment onto the program&rsquo;s variables and the
+  bottom of its stack. A little later, a string copy turned the relocation count into &ldquo;mc&rdquo;.</p>
+
+<h3 id="real-hardware">Why nobody saw it in 1990</h3>
+<div class="callout inference"><span class="label">Reasoning, partly tested</span>
+  <p>On a cleanly booted PC, memory that DOS hands to a program but nobody has written reads as zero, and DOSBox-X
+    zeroes its emulated memory too. With zeros the overflow is harmless; that much we tested, by running the same
+    boot with a zero fill. We have not tested what a real machine leaves there after other programs have run, so a
+    real PC with the wrong leftovers could, in principle, have tripped it too.</p>
+</div>
+
+<h2 id="why-cf"><span class="n">04</span>Why was memory full of 0xCF?</h2>
+<p>The fill was an earlier fix for a different program. SPEEDSYS 4.78, a DOS benchmark, crashed on mdem when it
+  jumped into memory past the end of its own image. In 1990s real mode, a jump into zeros executes
+  <code>ADD [BX+SI],AL</code> over and over and never comes back. <code>0xCF</code> is the opcode for
+  <code>IRET</code>, the return from an interrupt. The theory of the day was that real DOS leaves debris in memory,
+  likely to include a <code>CF</code> byte near enough to return through, and that this was why SPEEDSYS survived on
+  a real Pentium. So mdem began filling free memory with <code>0xCF</code>.</p>
+<p>The record that introduced it already said the SPEEDSYS hang had been closed by a different fix, made at the same
+  time; the fill shipped anyway, as defence in depth. Two months later the real cause of SPEEDSYS&rsquo;s trouble
+  came out, and it had nothing to do with stray memory.</p>
+
+<h3 id="speedsys">SPEEDSYS wants a BIOS from the 1990s</h3>
+<p>SPEEDSYS scans the BIOS ROM for a build date of the form <code>198x</code> or <code>199x</code>. When the scan
+  finds one, all is well. When it misses, its code skips its own restore of a segment register, and a later read
+  that should fetch a scratch-buffer address reads 0 from the ROM instead. The benchmark&rsquo;s bubble sort then
+  copies its banner text to segment 0, offset 0x21: the interrupt vector table, where the addresses of the
+  machine&rsquo;s interrupt handlers live. Vectors from about 07h to 33h ended up holding fragments such as
+  &ldquo;Sort&rdquo; and &ldquo;Spee&rdquo;, and the next interrupt sent the processor into SPEEDSYS&rsquo;s table of
+  chipset names.</p>
+<p>mdem&rsquo;s built-in BIOS was dated 2025, and the open-source BIOS it can boot instead was dated 2014. Neither
+  contained a 199x string, so the scan always missed. A PC BIOS of SPEEDSYS&rsquo;s own era would normally carry its
+  vendor&rsquo;s copyright line with a four-digit year in it (our reading; we have not surveyed real ROMs). The
+  fix plants a <code>1999</code> marker in mdem&rsquo;s BIOS area. With it the scratch segment reads correctly, nothing
+  writes to the vector table, and SPEEDSYS runs its whole benchmark, memory test included.</p>
+
+<h2 id="fix"><span class="n">05</span>The fix</h2>
+<p>With SPEEDSYS explained and no recorded program needing the fill, the default went back to zero, matching a
+  cleanly booted machine and DOSBox-X. The old fill stays available as a developer switch. Four new tests pin the
+  zero default; one of them has a parent program start a child that reads memory it never wrote, which read
+  <code>0xCF</code> before the change and 0 after. Turning the default back to <code>0xCF</code> makes two of them
+  fail. Stunts&rsquo; automated smoke run, which had only been recording screen hashes and so never noticed it was
+  stuck in text mode, now asserts that the game reaches 320&times;200 graphics.</p>
+<div class="callout"><span class="label">Status, 30 November 2026</span>
+  <p>Fixed and independently verified at unit level, 28 November 2026. The Stunts smoke run was updated with the fix;
+    the verifier did not re-run it, because it needs a release build. The bug in Stunts&rsquo; loader is permanent;
+    it is simply harmless again.</p>
+</div>
+
+<h2 id="lesson"><span class="n">06</span>The moral</h2>
+<p>Two old programs each depended on something no one would think to promise: that untouched memory is zero, and
+  that a BIOS is older than the year 2000. The emulator broke the first while trying to stand in for the second, by
+  guessing at what real hardware does instead of finding out. The guess cured nothing and broke a game that had
+  worked for thirty years.</p>
+</div>
+
+<footer class="colophon col">
+  <p>Investigated with mdem between May and November 2026. Behaviour is described from traces and memory reads; no
+    game or benchmark code is reproduced here.</p>
+  <p><a href="../">More interesting third-party bugs</a></p>
+</footer>
+</main>
+<script defer src="/almanac-back.js"></script>
+</body>
+</html>

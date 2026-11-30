@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Too fast for iMUSE · Interesting third-party bugs</title>
+<meta name="description" content="Sam & Max Hit the Road hung with music on whenever the emulated PC ran faster than 72,820 cycles a millisecond: a fast-processor limit in the game, reached because a speed governor overshot it in one step.">
+<meta property="og:title" content="Too fast for iMUSE · Interesting third-party bugs">
+<meta property="og:description" content="Sam & Max Hit the Road hung with music on whenever the emulated PC ran faster than 72,820 cycles a millisecond: a fast-processor limit in the game, reached because a speed governor overshot it in one step.">
+<meta property="og:type" content="article">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600;700&amp;family=IBM+Plex+Sans:wght@400;500;600;700&amp;family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&amp;display=swap">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="masthead">
+  <a class="brand" href="../">Interesting third-party bugs<span class="dot">.</span></a>
+  <span class="crumb">Case 05 · Too fast for iMUSE</span>
+</header>
+<main class="page">
+<div class="col">
+  <p class="kicker">Case 05 · DOS · Sam &amp; Max Hit the Road (LucasArts)</p>
+  <h1>Too fast for iMUSE</h1>
+  <p class="lede">With music switched on, Sam &amp; Max Hit the Road hung on a black screen whenever mdem let the
+    emulated PC run as fast as the host allowed. Below 72,820 cycles a millisecond it played; at 72,840 it froze, every
+    time. The trail led away from the sound card, where everyone first looked, to a fast-processor limit in the
+    game&rsquo;s music system, and to a speed governor that overshot it in a single step.</p>
+</div>
+
+<dl class="facts">
+  <div><dt>Machine</dt><dd>DOS PC with Sound Blaster 16 and a General MIDI (MPU-401) port</dd></div>
+  <div><dt>Software</dt><dd>Sam &amp; Max Hit the Road, iMUSE music system, under DOS/4GW</dd></div>
+  <div><dt>Symptom</dt><dd>Black screen, no sound, at automatic speed</dd></div>
+  <div><dt>Threshold</dt><dd>Works at &le; 72,820 cycles/ms; hangs at &ge; 72,840</dd></div>
+  <div><dt>Emulator&rsquo;s part</dt><dd>A speed governor that jumped 147% in one step</dd></div>
+  <div><dt>Status</dt><dd><span class="stamp open">Guest limit · kept below it</span></dd></div>
+</dl>
+
+<figure class="shot col">
+  <img src="img/office.png" width="320" height="200" loading="lazy" alt="Sam and Max in their office, the game's first room, with the caption: Well, that was a pleasantly understated credit sequence." style="image-rendering:pixelated">
+  <figcaption><b>The game running in mdem,</b> from an April 2026 test report, made before music was set up.
+    With music on at automatic speed, the game never got this far.</figcaption>
+</figure>
+
+<div class="col">
+<h2 id="symptom"><span class="n">01</span>The symptom, and the wrong suspect</h2>
+<p>Configure the game for Sound Blaster effects and General MIDI music with its own setup tool, start it at
+  mdem&rsquo;s default automatic speed, and the screen goes black in the 320&times;200 graphics mode and stays there.
+  Every captured frame was identical and the audio capture was all zeros. Pinned to mdem&rsquo;s
+  &ldquo;pentium&rdquo; speed setting, 25,200 cycles per millisecond, the same script reached the LucasArts logo and the
+  intro with sound.</p>
+<p>The first suspect was a recent change to the emulated Sound Blaster, to bit 7 of one of its status ports. Three
+  experiments cleared it: the build from just before that change also hung at automatic speed; putting the old
+  behaviour back did not unstick the game; and a probe for a related DOSBox-X behaviour never fired. Whatever this
+  was, it depended on speed, not on the sound card.</p>
+
+<h2 id="threshold"><span class="n">02</span>A twenty-cycle cliff</h2>
+<p>mdem counts guest time in cycles, one per instruction, as DOSBox-X does. With automatic adjustment switched off
+  and the rate locked, a bisection found the edge:</p>
+</div>
+<div class="tw col"><table>
+<thead><tr><th>Locked rate (cycles/ms)</th><th>Outcome</th></tr></thead>
+<tbody>
+<tr><td class="num">25,200 to 72,000</td><td><span class="tag ok">Pass</span>logo, intro, sound</td></tr>
+<tr><td class="num">72,500 · 72,800 · 72,810</td><td><span class="tag ok">Pass</span></td></tr>
+<tr><td class="num">72,820</td><td><span class="tag ok">Pass</span>last pass</td></tr>
+<tr><td class="num">72,840</td><td><span class="tag bad">Fail</span>first failure</td></tr>
+<tr><td class="num">72,900 · 75,000 · 100,000</td><td><span class="tag bad">Fail</span>black screen, silence</td></tr>
+</tbody></table></div>
+<div class="col">
+<p>A smooth slowdown does not have an edge twenty cycles wide. This looked like a decision the game makes once,
+  based on how fast it thinks the processor is.</p>
+
+<h2 id="hang"><span class="n">03</span>Where it hangs</h2>
+<p>Periodic dumps of the processor state at a failing rate show the game in the same 1.5&nbsp;KB of code every time,
+  code loaded at run time, outside the game&rsquo;s main program (by our reading, part of the
+  music system). In that loop the
+  <code>EDX</code> register holds <code>0x331</code>, the status port of the MPU-401 General MIDI interface;
+  <code>ECX</code> holds <code>0x80</code>, a mask for the port&rsquo;s bit 7; interrupts are disabled; and
+  <code>EBX</code> is a 32-bit counter going down by about 828 every millisecond of guest time. At a passing rate
+  the dumps land all over the program, with interrupts on.</p>
+<p>So the game is polling the MIDI port for a byte, with interrupts off, against a counter. At the measured rate a
+  counter that starts near its 32-bit maximum would take about an hour and a half of guest time to run out (our
+  arithmetic from the measured rate; the starting value is inferred from the counter&rsquo;s trend).</p>
+<div class="callout inference"><span class="label">Inference: why there is a threshold at all</span>
+  <p>What is measured is the cliff and the loop. What is not is the code that chooses the loop. Our reading is that
+    the music system&rsquo;s start-up measures the processor&rsquo;s speed and, above some figure, takes a different
+    path to set up the MIDI interface, one that waits for a reply with interrupts disabled. The waiting code is loaded
+    at run time, and it was not taken apart to confirm this.</p>
+</div>
+
+<h3 id="real-hardware">Why nobody saw it in 1993</h3>
+<div class="callout inference"><span class="label">Reasoning, not tested on hardware</span>
+  <p>72,820 cycles a millisecond, in mdem&rsquo;s one-cycle-per-instruction model, is about 73 million instructions a
+    second: nearly three times the rate mdem uses for its &ldquo;pentium&rdquo; preset. The PCs the game was written
+    for were nowhere near it, so the fast path, whatever it is for, was never taken on real hardware of the time.</p>
+</div>
+
+<h2 id="governor"><span class="n">04</span>The emulator&rsquo;s part: one step too far</h2>
+<p>mdem&rsquo;s automatic speed control, modelled on DOSBox-X&rsquo;s, measures every 250&nbsp;ms how much of its host
+  time the guest used, and scales the guest&rsquo;s speed accordingly. During the game&rsquo;s start-up the host had
+  plenty to spare, and one step multiplied the speed by 2.47: from 34,001 to 84,023 cycles per millisecond. The
+  rate then settled at 75,000 to 78,000, above the cliff, just as the music system made its one decision.</p>
+</div>
+
+<figure>
+  <div class="diagram"><svg class="tl" viewBox="0 0 900 300" role="img" aria-labelledby="sm-t sm-d">
+<title id="sm-t">mdem's automatic speed in Sam and Max's first second and a half, with and without a ceiling</title>
+<desc id="sm-d">Guest speed in cycles per millisecond at each 250 millisecond adjustment. Without a ceiling it goes 25,000, 27,820, 34,001, then jumps to 84,023 and 108,885, then 89,869, settling at 75,000 to 78,000, above the measured failure line at 72,820. With a 65,000 ceiling it goes 25,000, 27,308, 32,322, then 65,000 and stays there, below the line.</desc>
+<line class="grid" x1="150" y1="250.0" x2="840" y2="250.0"/><text class="mono" x="142" y="254.0" text-anchor="end">0k</text><line class="grid" x1="150" y1="215.0" x2="840" y2="215.0"/><text class="mono" x="142" y="219.0" text-anchor="end">20k</text><line class="grid" x1="150" y1="180.0" x2="840" y2="180.0"/><text class="mono" x="142" y="184.0" text-anchor="end">40k</text><line class="grid" x1="150" y1="145.0" x2="840" y2="145.0"/><text class="mono" x="142" y="149.0" text-anchor="end">60k</text><line class="grid" x1="150" y1="110.0" x2="840" y2="110.0"/><text class="mono" x="142" y="114.0" text-anchor="end">80k</text><line class="grid" x1="150" y1="75.0" x2="840" y2="75.0"/><text class="mono" x="142" y="79.0" text-anchor="end">100k</text><line class="grid" x1="150" y1="40.0" x2="840" y2="40.0"/><text class="mono" x="142" y="44.0" text-anchor="end">120k</text><text class="mono" x="150" y="270" text-anchor="middle">0 ms</text><text class="mono" x="280" y="270" text-anchor="middle">250 ms</text><text class="mono" x="410" y="270" text-anchor="middle">500 ms</text><text class="mono" x="540" y="270" text-anchor="middle">750 ms</text><text class="mono" x="670" y="270" text-anchor="middle">1000 ms</text><text class="mono" x="800" y="270" text-anchor="middle">1250 ms</text>
+<text class="sub" x="0" y="20">cycles per ms of guest time, at each 250 ms adjustment</text>
+<line x1="150" y1="122.5" x2="840" y2="122.5" style="stroke:var(--red);stroke-width:1.6;stroke-dasharray:6 4"/>
+<text x="156" y="138.6"><tspan class="note-bad">hangs at 72,840 and above; works at 72,820 and below</tspan></text>
+<path d="M150 206.3 L280 206.3 L280 201.3 L410 201.3 L410 190.5 L540 190.5 L540 103.0 L670 103.0 L670 59.5 L800 59.5 L800 92.7" style="fill:none;stroke:var(--red);stroke-width:2.2"/>
+<path d="M150 206.3 L280 206.3 L280 202.2 L410 202.2 L410 193.4 L540 193.4 L540 136.3 L670 136.3 L670 136.3 L800 136.3 L800 136.3" style="fill:none;stroke:var(--green);stroke-width:2.2"/>
+<text x="546" y="95.0"><tspan class="note-bad">+147% in one step</tspan></text>
+<text x="794" y="108.7" text-anchor="end" class="note-bad">then settles at 75&#8211;78k</text>
+<text x="546" y="154.3"><tspan class="note-ok">with a 65,000 ceiling</tspan></text>
+</svg></div>
+  <figcaption>Both trajectories are from the governor&rsquo;s own trace on one host. The ramp depends on host speed,
+    but the cliff does not: it is set by the game, in guest cycles.</figcaption>
+</figure>
+
+<div class="col">
+<p>Capping each step at 20 to 50% also made the game work, but only by being slow to reach the cliff, a race that a
+  slower host could lose. An absolute ceiling of 65,000 on the automatic ramp has no such race. With it, the scripted
+  run got through all 38 of its commands: intro, office, dialogue, and the options panel with music, voice and
+  effects all enabled. The audio capture, all zeros before, measured an RMS level of about 0.055, against a pass
+  mark of 0.001.</p>
+
+<h2 id="today"><span class="n">05</span>Where it stands</h2>
+<p>The game&rsquo;s limit is permanent: it is in the game. mdem has since given its automatic speed control the whole
+  of its range again, and its code now says so plainly: a guest with a fast-processor bug such as this one meets it as
+  it would on a fast PC, and the remedy is a fixed speed setting. For the built-in DOS, a start-up profile for this
+  game&rsquo;s executable holds automatic speed at or below 65,000 for its first 2.5 seconds of guest time, then lets
+  it climb.</p>
+<div class="callout"><span class="label">Status, 30 November 2026</span>
+  <p>A bug in the game, diagnosed by measurement except for the inferred reason for the threshold. mdem keeps the
+    automatic speed below it at start-up for this game; a fixed speed under 72,820 cycles/ms avoids it anywhere. The
+    original ceiling fix was independently verified in July 2026: removing the ceiling made its tests fail.</p>
+</div>
+
+<h2 id="lesson"><span class="n">06</span>The moral</h2>
+<p>The game asked a fair question at start-up, &ldquo;how fast is this machine?&rdquo;, and had an answer it could
+  not handle that no machine of its day could give. An emulator that answers with whatever the host can spare will
+  sooner or later give that answer. The cliff was always there; it took a governor with a long stride to walk off it.</p>
+</div>
+
+<footer class="colophon col">
+  <p>Investigated with mdem in May 2026, with the fix re-verified in July. Behaviour is described from processor dumps,
+    rate sweeps and audio captures; no game code is reproduced here. The screenshot is of the emulated PC.</p>
+  <p><a href="../">More interesting third-party bugs</a></p>
+</footer>
+</main>
+<script defer src="/almanac-back.js"></script>
+</body>
+</html>

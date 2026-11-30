@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interesting third-party bugs</title>
+<meta name="description" content="Write-ups of bugs in other people’s code, from 1990s games and operating systems to a modern Rust library, that emulating old machines brought to light.">
+<meta property="og:title" content="Interesting third-party bugs">
+<meta property="og:description" content="Write-ups of bugs in other people’s code, from 1990s games and operating systems to a modern Rust library, that emulating old machines brought to light.">
+<meta property="og:type" content="article">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600;700&amp;family=IBM+Plex+Sans:wght@400;500;600;700&amp;family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&amp;display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="masthead">
+  <span class="brand">Interesting third-party bugs<span class="dot">.</span></span>
+  <span class="crumb">A casebook from the mdem emulator</span>
+</header>
+<main class="page">
+<div class="col">
+  <p class="kicker">A casebook</p>
+  <h1>Interesting third-party bugs</h1>
+  <p class="lede">Old software made assumptions about its hardware that nobody wrote down, because the hardware
+    always kept them: a disk that always made you wait, a processor that was never too fast, memory that started out
+    as zero. Run that software on an emulator and some of those promises break. Bugs that lay quiet for thirty years
+    walk out into the light.</p>
+  <p>These are write-ups of the interesting ones, found while building mdem, a hardware emulator for old PCs, consoles
+    and workstations. Most are in other people&rsquo;s old code: games, operating systems, firmware. Building the
+    emulator also tests the modern libraries it is made from, and one of those is here too. Each case follows the same
+    arc: the symptom, the wrong turns, the real mechanism, the experiment that proved it, why nobody saw it before, and
+    what we did about it.</p>
+</div>
+
+<div class="principles">
+  <div><h3>The software wins</h3><p>When real software misbehaves under emulation, the emulator is guilty until
+    proven otherwise. Sometimes the trail still ends in someone else&rsquo;s code.</p></div>
+  <div><h3>Measured or reasoned</h3><p>Every case marks what was measured in a trace and what is reasoning, such
+    as claims about real hardware we did not test.</p></div>
+  <div><h3>Behaviour, not code</h3><p>Cases describe what the software does, from traces and experiments. No retail
+    code or disassembly is reproduced; open-source code is cited by file and version.</p></div>
+</div>
+
+<h2 id="hidden"><span class="n">Part one</span>Hidden by old hardware</h2>
+<div class="col"><p>Bugs in 1990s and 2000s software, and hardware behaviour it leaned on, that the machines of the day covered
+  for.</p></div>
+<div class="cases">
+  <!-- To add a case: make a folder beside irix-indigo-login-race/ with its own index.html
+       (copy a case page's header and structure), then copy an <a class="case"> block into the
+       right section and change the number, link, picture and text. Newest at the bottom. -->
+  <a class="case" href="irix-indigo-login-race/">
+    <img src="irix-indigo-login-race/img/greeter.png" width="1024" height="768" alt="The IRIX 4.0.5 login greeter on an emulated SGI Indigo.">
+    <div>
+      <p class="meta">Case 01 · SGI Indigo · IRIX 4.0.5 · 1992</p>
+      <h3>The Indigo login race</h3>
+      <p>Type <code>root</code> promptly and the desktop never comes: a blank blue screen. The X server refuses the
+        greeter&rsquo;s last request because it answered a client that had already left, a race that only a disk
+        which takes no time could lose.</p>
+      <div class="foot"><span class="stamp open">Diagnosed · fix in design</span><span>Scheduling, SCSI timing, X access control</span><span class="go">Read &rarr;</span></div>
+    </div>
+  </a>
+  <a class="case" href="dragons-lair-disk-time/">
+    <img src="dragons-lair-disk-time/img/card.svg" width="1024" height="768" alt="Timer ticks above a disk read that takes no time, and a division by zero.">
+    <div>
+      <p class="meta">Case 02 · DOS · Dragon&rsquo;s Lair · 1993</p>
+      <h3>The disk that took no time</h3>
+      <p>Dragon&rsquo;s Lair times a 594&nbsp;KB disk read to measure your PC, then divides by the answer. Emulated
+        DOS charged the read nothing, so the answer was zero. Oliver &amp; Company dies with the same message, and
+        there the bug really is the game&rsquo;s.</p>
+      <div class="foot"><span class="stamp fixed">Fixed · declared disk time</span><span>DOS file I/O, timer ticks, divide faults</span><span class="go">Read &rarr;</span></div>
+    </div>
+  </a>
+  <a class="case" href="stunts-heap-fill-byte/">
+    <img src="stunts-heap-fill-byte/img/card.svg" width="1024" height="768" alt="Heap header bytes 09 1C becoming 00 1C, and a never-written word reading 00 00 or CF CF.">
+    <div>
+      <p class="meta">Case 03 · DOS · Stunts and SPEEDSYS</p>
+      <h3>Nine bytes in an eight-byte box</h3>
+      <p>Stunts&rsquo; loader copies nine bytes into an eight-byte heap block. Harmless while untouched memory is zero;
+        fatal once the emulator filled it with 0xCF, a fill added for a benchmark that really wanted a BIOS dated
+        before 2000.</p>
+      <div class="foot"><span class="stamp fixed">Fixed · fill is zero</span><span>C heap, uninitialised memory, BIOS ROM</span><span class="go">Read &rarr;</span></div>
+    </div>
+  </a>
+  <a class="case" href="burnout-x87-precision/">
+    <img src="burnout-x87-precision/img/card.svg" width="1024" height="768" alt="A number line with two 24-bit values and a 53-bit value just below one of them.">
+    <div>
+      <p class="meta">Case 04 · Microsoft Xbox · Burnout 3 and Black</p>
+      <h3>A race that only ends in 24 bits</h3>
+      <p>Burnout 3 froze at <em>GO</em>. A list walk stops only on an exact floating-point match, which the game
+        guarantees by setting the x87 to 24-bit precision. A recompiler working in 53 bits never found it.</p>
+      <div class="foot"><span class="stamp fixed">Fixed · verified</span><span>x87 precision control, recompilers</span><span class="go">Read &rarr;</span></div>
+    </div>
+  </a>
+  <a class="case" href="sam-and-max-imuse/">
+    <img src="sam-and-max-imuse/img/office.png" width="320" height="200" alt="Sam and Max in their office, running in mdem.">
+    <div>
+      <p class="meta">Case 05 · DOS · Sam &amp; Max Hit the Road</p>
+      <h3>Too fast for iMUSE</h3>
+      <p>With music on, the game hangs above 72,820 cycles a millisecond and plays below it. A fast-processor path in
+        the game, waiting on the MIDI port with interrupts off, reached because a speed governor overshot in one
+        step.</p>
+      <div class="foot"><span class="stamp open">Guest limit · kept below it</span><span>CPU speed, MPU-401, speed governors</span><span class="go">Read &rarr;</span></div>
+    </div>
+  </a>
+</div>
+
+<h2 id="modern"><span class="n">Part two</span>Modern dependencies</h2>
+<div class="col"><p>Emulating an old machine exactly is a hard test of the modern code an emulator is built from.</p></div>
+<div class="cases">
+  <a class="case" href="lyon-em-scale-fill/">
+    <img src="lyon-em-scale-fill/img/card.svg" width="1024" height="768" alt="lyon triangles bridging the gap between two shapes at em scale.">
+    <div>
+      <p class="meta">Case 06 · Rust · lyon_tessellation 1.0.20</p>
+      <h3>One em is too small for lyon</h3>
+      <p>Filling TrueType glyphs scaled to an em of 1.0, lyon got the fill rule wrong in 4,534 of 18,486 cases. Its
+        curve-flattening tolerance is also a snapping distance, which its documentation does not say.</p>
+      <div class="foot"><span class="stamp fixed">Replaced · kept as oracle</span><span>Tessellation, tolerances, test oracles</span><span class="go">Read &rarr;</span></div>
+    </div>
+  </a>
+  <a class="case" href="owning-the-code/">
+    <img src="owning-the-code/img/card.svg" width="1024" height="768" alt="A crate replaced by our own code, with the old crate kept as a test oracle.">
+    <div>
+      <p class="meta">Companion essay · mdem</p>
+      <h3>Owning the code</h3>
+      <p>What replacing third-party crates with our own code bought mdem, a found bug, 28&nbsp;MB off the binary and a
+        faster upscaler, and what it cost: the bugs, the ports and the upkeep we now own.</p>
+      <div class="foot"><span class="stamp">Essay</span><span>Dependencies, binary size, oracles</span><span class="go">Read &rarr;</span></div>
+    </div>
+  </a>
+</div>
+<div class="case placeholder">New cases are added as the emulator finds them.</div>
+
+<footer class="colophon col">
+  <p>mdem emulates the hardware, never a particular program: a failing program is treated as evidence of an
+    emulation bug, and fixed in the hardware model. These are the cases where the trail led somewhere worth
+    telling.</p>
+  <p>This casebook began on 30 November 2026 as &ldquo;Interesting legacy bugs&rdquo;; the old addresses redirect
+    here.</p>
+</footer>
+</main>
+<script defer src="/almanac-back.js"></script>
+</body>
+</html>
