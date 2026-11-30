@@ -1,0 +1,71 @@
+// Wave 14 city (C3, C4, C6): Castle Rock's foot screened by a hanging belt of trees and shrub banks from Princes Street, the castle
+// side's massed crowns in mixed forms, bushes over the Calton crag's lip, and Arthur's Seat's and the far hills' cover with soft edges
+// (web/src/waverley-city-ground.ts, waverley-backdrop.ts).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import {buildWaverleyScene} from '../src/waverley-scene.ts';
+import {placeTrees,Footprints,crownDepth,CALTON_CREST,ROCK_FOOT,CALTON_LIP,type Tree} from '../src/waverley-city-ground.ts';
+import {BACKDROP_BREAKUP,gorseShare,isGorse} from '../src/waverley-backdrop.ts';
+import {unpackWaverleyScene} from '../../core/waverley-data.ts';
+import sceneFile from '../src/data/waverley-scene.json' with {type:'json'};
+
+const scene=buildWaverleyScene({lighting:false}),data=unpackWaverleyScene(sceneFile),T=scene.terrain;
+test.after(()=>scene.dispose());
+const trees=placeTrees(T,new Footprints([...data.buildings,...data.roofs].map(b=>b.outer)));
+const inBox=(t:{x:number;z:number},b:readonly number[])=>t.x>=b[0]&&t.x<=b[1]&&t.z>=b[2]&&t.z<=b[3];
+const depth=(t:Tree)=>(t.full?CALTON_CREST.depth:crownDepth(t.kind))*t.height;
+/** The share of sight lines through the frame box [x0, x1, y0, y1] (step px) from a frozen eye that meet a crown's core before the ground. */
+function screened(eye:{pos:readonly number[];target:readonly number[];fov:number},box:readonly number[],step:number,near:Tree[],reach:[number,number]):number{
+ const cam=new THREE.PerspectiveCamera(eye.fov,1280/800,.1,5000);cam.position.set(eye.pos[0],eye.pos[1],eye.pos[2]);cam.lookAt(eye.target[0],eye.target[1],eye.target[2]);cam.updateMatrixWorld();cam.updateProjectionMatrix();
+ let hit=0,n=0;
+ for(let y=box[2];y<=box[3];y+=step)for(let x=box[0];x<=box[1];x+=step){
+  const d=new THREE.Vector3(x/640-1,1-y/400,.5).unproject(cam).sub(cam.position).normalize();
+  let ground=false;const meets=(q:THREE.Vector3)=>near.some(t=>{const ch=depth(t),cy=t.y+t.height-ch;return ((q.x-t.x)/(.8*t.crown))**2+((q.z-t.z)/(.8*t.crown))**2+((q.y-cy)/(.8*ch))**2<1;});
+  let met=false;for(let s=reach[0];s<reach[1];s+=.5){const q=cam.position.clone().addScaledVector(d,s);if(T.heightAt(q.x,q.z)>q.y){ground=true;break;}if(meets(q)){met=true;break;}}
+  if(!ground&&!met)continue; // sky or the crag's own geometry: not the slope
+  n++;if(met)hit++;}
+ return hit/n;
+}
+const CASTLE_EYE={pos:[-600,12.4,30],target:[-595,80,372],fov:45} as const;
+
+test('W14 C3: the rock-foot belt screens the lower slope of Castle Rock from Princes Street (R-wv3-a), the crag above left bare',()=>{
+ const belt=trees.filter(t=>inBox(t,ROCK_FOOT.box)&&t.full);
+ assert.ok(belt.length>=250,`${belt.length} belt trees and shrubs`);
+ for(const t of belt){assert.ok(t.y<=ROCK_FOOT.top+1e-6,'planted on the lower slope');assert.ok(t.kind==='scrub'||t.y+t.height<=Math.max(ROCK_FOOT.cap,t.y+ROCK_FOOT.size[0])+1e-6,'its top under the bare crag');}
+ assert.ok(belt.some(t=>t.kind==='scrub')&&belt.some(t=>t.kind==='wood'),'trees and shrub banks');
+ // the scorers' band, wv-castle-from-princes-st x 560-1000, y 480-620: most sight lines that reach the slope meet foliage first
+ const near=trees.filter(t=>t.x>-780&&t.x<-500&&t.z>150&&t.z<360);
+ const share=screened(CASTLE_EYE,[560,1000,480,620],20,near,[150,400]);
+ assert.ok(share>=.7,`${(share*100).toFixed(0)}% of the rock-foot band screened`);
+ // the crag's upper slope (y 420-450 in the frame) stays mostly rock
+ const top=screened(CASTLE_EYE,[600,960,420,445],20,near,[150,400]);assert.ok(top<=.5,`${(top*100).toFixed(0)}% of the upper crag hidden`);
+});
+
+test('W14 C3: the castle side\'s massed crowns come in broad, round and tall forms, none a massed conifer',()=>{
+ const m=scene.group.getObjectByName('waverley-tree-crowns') as THREE.InstancedMesh,M=new THREE.Matrix4(),p=new THREE.Vector3(),q=new THREE.Quaternion(),s=new THREE.Vector3();
+ const belt=trees.filter(t=>inBox(t,ROCK_FOOT.box)&&t.full&&t.kind==='wood');let flat=0,tall=0,n=0;
+ for(let i=0;i<m.count;i++){m.getMatrixAt(i,M);M.decompose(p,q,s);const t=belt.find(b=>Math.hypot(b.x-p.x,b.z-p.z)<1e-3);if(!t)continue;n++;
+  assert.ok(s.x>0,'not mirrored (a conifer)');const aspect=s.y/Math.max(s.x,s.z);if(aspect<.5*CALTON_CREST.depth/.42)flat++;if(aspect>1.5)tall++;}
+ assert.ok(n>=150,`${n} belt crowns drawn`);assert.ok(flat>=.15*n,`${flat} of ${n} broad flat crowns`);assert.ok(tall>=.05*n,`${tall} of ${n} tall crowns`);
+});
+
+test('W14 C4: bushes hang over the Calton crag\'s lip, where wv-calton-hill-d2 showed tan earth (x 150-235, y 320-360)',()=>{
+ const lip=trees.filter(t=>inBox(t,CALTON_LIP.box)&&t.kind==='scrub'&&t.y>=20&&t.y<=30);
+ assert.ok(lip.length>=20,`${lip.length} lip bushes`);
+ const share=screened({pos:[122,19,-54],target:[520.2,12,-92.3],fov:42.1},[155,235,325,355],8,trees.filter(t=>t.x>230&&t.x<330&&t.z>-190&&t.z<-110),[100,260]);
+ assert.ok(share>=.6,`${(share*100).toFixed(0)}% of the tan patch behind foliage`);
+});
+
+test('W14 C6: Arthur\'s Seat\'s gorse and the far hills\' patches ramp softly (no one-pixel decal edge)',()=>{
+ const B=BACKDROP_BREAKUP;assert.ok(B.soft>=.15,'the masks ramp over a wide share of their noise');
+ const mesh=scene.parts.terrain.getObjectByName('waverley-backdrop-ground') as THREE.Mesh,m=mesh.material as THREE.Material;
+ const {vertexShader,fragmentShader}=THREE.ShaderLib.lambert!,sh={vertexShader,fragmentShader,uniforms:{}};m.onBeforeCompile(sh as never,undefined as never);
+ assert.doesNotMatch(sh.fragmentShader,/\+ 0\.06, bkBush/,'the bush mask no longer steps over 0.06');assert.ok(sh.fragmentShader.includes(`* ${B.bushMix.toFixed(3)} )`));
+ // the gorse share is continuous: along a line across the park, partial values between the patches, and isGorse its half-way mark
+ let partial=0,n=0;for(let x=1200;x<2400;x+=4){const w=gorseShare(x,600,60);n++;if(w>.05&&w<.95)partial++;assert.equal(isGorse(x,600,60),w>=.5);}
+ assert.ok(partial>=.08*n,`${partial} of ${n} samples part gorse`);
+ // the vertex colours between grass and gorse: some park vertices neither
+ const C=mesh.geometry.getAttribute('color');let mid=0;for(let i=0;i<Math.min(C.count,60000);i++){const r=C.getX(i),g=C.getY(i);if(r/g>.8&&r/g<1.15)mid++;}
+ assert.ok(mid>200,`${mid} vertices between grass and gorse`);
+});
