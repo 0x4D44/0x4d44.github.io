@@ -51,7 +51,7 @@ export const STEPS_ROOF={tie:.36,strips:8,arm:.85,armSides:8,fork:.42,splay:[.4,
 export const NEAR_TREE={s:4.85,t:.78,reach:[[.6,.96],[.66,.95]] as const} as const;
 /** wave 14 pass 3: the near tree's facets turned into the covered run and toward the hotel's wall in shade: `w` (across toward the hotel,
  *  along down the run), linear colour factor `dark` (see waverleySteps). ASSUMED. */
-export const NEAR_SHADE={w:[.55,.83] as const,from:.35,to:.8,dark:.4} as const;
+export const NEAR_SHADE={w:[.55,.83] as const,from:-.3,to:0,dark:.4} as const;
 /** Wave 14 (F5 night, s1 on 7f37b527: the steel trees navy and unlit): the trees' white steel in the wall's mesh, its pool depth `top`
  *  at the arms' tops (gain about 0.27; pass 2, 0.37 read cream) to `foot` at the floor (about 0.17), as lit by the canopy lamps. ASSUMED. Night only. */
 /** Pass 2 (the w14 steps p1 scorer: every tree the same cream near to far, washed rather than lit; the near tree at the mall gap the
