@@ -839,7 +839,9 @@ float shaftLuma = dot(totalEmissiveRadiance,vec3(0.2126,0.7152,0.0722));
 // Wave 12 (frontage baselines 90b121cd night, wv-balmoral-east-end x 600-720 y 250-400: the shaft still cool grey under the warm stage):
 // the buff toning eases off over the shaft's top 4 m, to 0.4 of its weight at the corbel table, so the top keeps the floodlight's warmth
 // (ASSUMED); lower down the shaft keeps the body's buff
-totalEmissiveRadiance = mix(totalEmissiveRadiance,0.72*shaftLuma*vec3(1.21,0.97,0.70),0.75*shaftTone*(1.0-0.6*smoothstep(36.5,40.6,towerHeight)));
+// Wave 15 pass 3 (the p1 LAND score, wv-balmoral-east-end x 620-700 y 200-380: the lit shaft read cool grey-beige between the orange
+// body and the gold crown): the shaft's tone warmed toward the body's floodlit stone (was 1.21,0.97,0.70; ASSUMED, the same luma)
+totalEmissiveRadiance = mix(totalEmissiveRadiance,0.72*shaftLuma*vec3(1.40,0.90,0.52),0.75*shaftTone*(1.0-0.6*smoothstep(36.5,40.6,towerHeight)));
 // balmoral-shaft-tone-end
 ${stageFlood('towerHeight')}
 // Wave 9 (frontage baseline 06b3b692 night, wv-balmoral-east-end x 600-720 y 250-390: the shaft dropped abruptly to dark brown under the
