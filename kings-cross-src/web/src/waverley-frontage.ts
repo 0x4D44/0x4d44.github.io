@@ -175,6 +175,6 @@ ${balmoralStreetTint('step(vPaintStone.x,-0.5)')}
  group.add(garden.mesh);ownedGeometries.push(garden.mesh.geometry);ownedMaterials.push(garden.mesh.material as THREE.Material);stats.drawCalls++;stats.triangles+=garden.triangles;
  // the mall's wall down the steps, on its own material: the night lights it in pools from the canopy lamps (waverley-night.ts)
  add(stepsWall,own(new THREE.MeshLambertMaterial({vertexColors:true})),'waverley-steps-wall')?.setAttribute('stepsPool',new THREE.BufferAttribute(steps.pool,2));
- group.userData.frontage={northBridge:north,southFacades,waverleyBridge:{...waverley,shade:bridgeShade,deck:wbDeck,garden:garden.trees},mall,steps,hotel,P};
+ group.userData.frontage={northBridge:north,southFacades,waverleyBridge:{...waverley,shade:bridgeShade,deck:wbDeck,garden:garden.trees},mall,steps,hotel,hotelPaint:[hotelFrom,hotelTo],P};
  let disposed=false;return {group,stats,omitBuildingIds:[...WAVERLEY_FRONTAGE_OMIT_IDS],dispose(){if(disposed)return;disposed=true;group.removeFromParent();for(const g of ownedGeometries)g.dispose();for(const m of ownedMaterials)m.dispose();for(const t of ownedTextures)t.dispose();group.clear();}};
 }
