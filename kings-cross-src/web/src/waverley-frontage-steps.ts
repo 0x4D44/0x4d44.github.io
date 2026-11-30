@@ -72,8 +72,9 @@ export const TREE_NIGHT={top:7.5,foot:13,turn:1.8,fill:[.55,.2] as const,fade:50
 export const FITTING_NIGHT=2.5,SKIN_NIGHT=[2,1.8] as const,SCREEN_NIGHT=11.5;
 /** wave 15 (F5 item 6, the w14 steps p3 scorer: wv-balmoral-east-end at night, x 990-996, y 655-658, a near-white 7 x 4 px glint, the
  *  head's first fittings at s 2 and 6 seen through the gap): fittings under the head's screen glass, out of the head eye's frame, glow
- *  at this depth (gain about 0.6, was FITTING_NIGHT's 0.9) to `FITTING_HEAD_NIGHT.to` m down the strip. ASSUMED. Night only. */
-export const FITTING_HEAD_NIGHT={depth:4,to:8} as const;
+ *  at this depth (gain about 0.37, was FITTING_NIGHT's 0.9; p1d's 4, gain 0.6, still drew 231,219,197 there) to `FITTING_HEAD_NIGHT.to` m
+ *  down the strip. ASSUMED. Night only. */
+export const FITTING_HEAD_NIGHT={depth:6,to:8} as const;
 /** each escalator's well, from the stair before it to the stair after it, its balustrades midway in the gaps */
 // (wave 13 pass 2: the well runs from stair to stair, round both units when they stand side by side; each balustrade midway to its
 // neighbour, stair or unit, so side-by-side units share one)
