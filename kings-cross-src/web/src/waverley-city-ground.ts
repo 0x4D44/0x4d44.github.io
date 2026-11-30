@@ -364,7 +364,7 @@ export function placeTrees(ground:Pick<Terrain,'heightAt'>,footprints:Footprints
       // ground under it, so its foliage reaches down to the face rather than floating off it
       // own capture (pass 3): lowered alone, the crowns opened the middle gap (x 880-990, y 460-560); the tree grows by the drop, its top
       // where it was, to woodland's or the bank's species height
-      const drop=Math.max(0,t.y-ground.heightAt(nx,nz)),top=bank.some(rs=>pip(t.x,t.z,rs[0]))?GARDEN_BANK.size[1]:TREE_SIZE.wood[1];const was=t.height;t.y-=drop;t.height=Math.min(top,t.height+drop);
+      const drop=Math.max(0,t.y-ground.heightAt(nx,nz)),top=bank.some(rs=>pip(t.x,t.z,rs[0]))?GARDEN_BANK.size[1]:TREE_SIZE.wood[1];const was=t.height;t.y-=drop;if(t.kind==='wood')t.height=Math.min(top,t.height+drop); // a shrub keeps its species size (the fabric test: a grown 3.5 m scrub)
       // and its crown widens with it (the spread it was placed at), still clear of every wall: the mass closes over the gap
       t.crown=Math.min(t.crown*t.height/was,footprints.clearance(t.x,t.z,t.crown*t.height/was));}}});
    // pass 2 (landing scorer: the slope above the path, x 720-1000, y 550-590, still sparse; R-wv3-a: a dark rhododendron bank along the
