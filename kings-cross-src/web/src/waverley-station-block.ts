@@ -356,7 +356,10 @@ export function concourseUnitBatches(areas:readonly Pick<WaverleyArea,'outer'|'t
      if(j){const [jy,jh]=U.plinthJoint;rect(trim,r0,r1,jy-jh/2,jy+jh/2,o+.004,channel);}}
     // (Pass 1c: the returns in the doorway's shade, the plinth's tone x U.cast: own blk2 capture, wv-north-bridge-side x 985-1140,
     // y 425-440, the sun-facing returns lit as a row of pale grey stubs.)
-    for(const [d0,d1]of doors)for(const [sx,dir]of [[d0,1],[d1,-1]] as const)trim.poly([at(sx,0,ya),at(sx,o,ya),at(sx,o,top),at(sx,0,top)],undefined,{facing:[d[0]*dir,0,d[1]*dir],color:shadeBy(c,U.cast)});}
+    // (Pass 2, w16 block p1 cmp score's one defect: at the course's tone x U.cast the ends rendered near black, luma under 26, and read as
+    // slots beside the doors. They now take the pier sides' shaded sandstone and their tilted normal, U.returnTilt: luma about 40-60.)
+    for(const [d0,d1]of doors)for(const [sx,dir]of [[d0,1],[d1,-1]] as const){const [ta,tb]=U.returnTilt;
+     trim.poly([at(sx,0,ya),at(sx,o,ya),at(sx,o,top),at(sx,0,top)],undefined,{facing:[d[0]*dir,0,d[1]*dir],normal:[d[0]*dir*ta+out[0]*tb,0,d[1]*dir*ta+out[1]*tb],color:sideShade});}}
    // Wave 16 (own blk1 capture, wv-north-bridge-side x 985-1140, y 425-440: the pale paving framed in each door's gap read as a stub):
    // the gap's floor a dark worn threshold, flush with the deck, out to the plinth's face. (Pass 1d: in the doorway's dark, 0x241e19, and
    // lit as the wall is (its normal out of the wall), since at the soffit's tone and lit from above it still rendered as pale stubs,

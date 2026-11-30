@@ -32,8 +32,11 @@ test('W16 S5: every door leaf reaches the deck and no plinth course runs across 
   // they were culled and the hollow course let the interior's ground show as pale stubs (wv-north-bridge-side x 1053-1055, y 436-443).
   let returns=0;
   for(let q=0;q+3<trim.count;q+=4){const Q=quad(trim,q),l=Math.max(...Q.p.map(a=>Math.max(...Q.p.map(b=>Math.hypot(a[0]!-b[0]!,a[2]!-b[2]!)))));
-   if(Math.abs(Q.n[1]!)>.1||!U.plinthSteps.some(([,o])=>Math.abs(l-o)<1e-6)||!courses.some(c=>same(Q.c,c.map(v=>v*U.cast))))continue;
+   // (Pass 2: in the pier sides' shaded sandstone, U.carved.side, its normal tilted out of the wall as theirs: w16 block p1 cmp score,
+   // at the course's tone x U.cast they rendered near black, luma under 26, as slots beside the doors.)
+   if(Math.abs(Q.n[1]!)>.1||!U.plinthSteps.some(([,o])=>Math.abs(l-o)<1e-6)||!same(Q.c,rgb(U.carved.side)))continue;
    const mx=Q.p.reduce((a,p)=>a+p[0]!,0)/4,mz=Q.p.reduce((a,p)=>a+p[2]!,0)/4;
+   const wallOut=Math.hypot(Q.n[0]!,Q.n[2]!);assert.ok(wallOut>.99,'a level normal');
    const near=leaves.map(L=>[L.p.reduce((a,p)=>a+p[0]!,0)/4,L.p.reduce((a,p)=>a+p[2]!,0)/4]).sort((A,B)=>Math.hypot(A[0]!-mx,A[1]!-mz)-Math.hypot(B[0]!-mx,B[1]!-mz))[0]!;
    assert.ok((near[0]!-mx)*Q.n[0]!+(near[1]!-mz)*Q.n[2]!>0,`${area.id}: a plinth return at ${mx.toFixed(1)},${mz.toFixed(1)} faces away from its door at ${near.map(v=>v.toFixed(2))}, n ${Q.n.map(v=>v.toFixed(2))}`);returns++;}
   assert.equal(returns,4*leaves.length,`${area.id}: ${returns} plinth returns for ${leaves.length} doors`);
