@@ -354,7 +354,9 @@ export function concourseUnitBatches(areas:readonly Pick<WaverleyArea,'outer'|'t
      trim.poly([at(r0,o,ya),at(r1,o,ya),at(r1,o,top),at(r0,o,top)],undefined,{facing,normal:j?undefined:[out[0]*U.plinthTilt[0],U.plinthTilt[1],out[1]*U.plinthTilt[0]],color:c});
      trim.poly([at(r0,o,top),at(r1,o,top),at(w1,0,top),at(w0,0,top)],undefined,{facing:[0,1,0],color:c});
      if(j){const [jy,jh]=U.plinthJoint;rect(trim,r0,r1,jy-jh/2,jy+jh/2,o+.004,channel);}}
-    for(const [d0,d1]of doors)for(const [sx,dir]of [[d0,-1],[d1,1]] as const)trim.poly([at(sx,0,ya),at(sx,o,ya),at(sx,o,top),at(sx,0,top)],undefined,{facing:[d[0]*dir,0,d[1]*dir],color:c});}
+    // (Pass 1c: the returns in the doorway's shade, the plinth's tone x U.cast: own blk2 capture, wv-north-bridge-side x 985-1140,
+    // y 425-440, the sun-facing returns lit as a row of pale grey stubs.)
+    for(const [d0,d1]of doors)for(const [sx,dir]of [[d0,-1],[d1,1]] as const)trim.poly([at(sx,0,ya),at(sx,o,ya),at(sx,o,top),at(sx,0,top)],undefined,{facing:[d[0]*dir,0,d[1]*dir],color:shadeBy(c,U.cast)});}
    // Wave 16 (own blk1 capture, wv-north-bridge-side x 985-1140, y 425-440: the pale paving framed in each door's gap read as a stub):
    // the gap's floor a dark worn threshold, flush with the deck, out to the plinth's face.
    for(const [d0,d1]of doors)trim.poly([at(d0,0,.015),at(d1,0,.015),at(d1,U.plinthSteps[0][1],.015),at(d0,U.plinthSteps[0][1],.015)],undefined,{facing:[0,1,0],color:rgb(U.carved.soffit)});
