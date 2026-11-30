@@ -758,8 +758,9 @@ export const SCOTT_GALLERY_WALK={out:.32,floor:.25,corbel:.5,corbelOut:.15,parap
  *  the trees' shade. ASSUMED, measured on wv-scott-monument. */
 /** Pass 3 (landing scorer, w16 p1: from wv-roof-from-north-bridge the spire's top third went pale grey-beige, x 715-745 y 233-265
  *  median 108 against 53 on main and 68 for the body below; R-wv3-b's tip is as blackened as the rest): over the last tier and the
- *  spire (`upper.fade` to `upper.tip`, world heights) the lift falls back to `tip`, so the tip is never lighter than the stages. ASSUMED. */
-export const SCOTT_UPPER={up:1.9,tip:1.15} as const;
+ *  spire (`upper.fade` to `upper.tip`, world heights) the lift falls back to `tip`, so the tip is never lighter than the stages (under
+ *  1: the p3a capture at 1.15 still measured that box 88 against the body's 72, the spire's sunward faces lit by SCOTT_SOOT.sun 2.1). ASSUMED. */
+export const SCOTT_UPPER={up:1.9,tip:.75} as const;
 export function scottSoot<M extends THREE.Material>(m:M,upper?:{from:number;to:number;fade?:number;tip?:number}):M{
  const before=m.onBeforeCompile,key=m.customProgramCacheKey(),S=SCOTT_SOOT,f=(v:number)=>v.toFixed(3);
  m.onBeforeCompile=(sh,r)=>{before.call(m,sh,r);
