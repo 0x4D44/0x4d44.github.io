@@ -183,6 +183,14 @@ async function approachSpots(root:THREE.Object3D,surface:LampWetSurface,existing
   return out;
 }
 
+/** Wave 16 C1 night (both city scorers, 1e96ba5b: wv-castle-from-princes-st's three Princes Street lamps, heads near (472,378), (31,444)
+ *  and (970,447), cast no pool, the road under them (4,8,21)): the lamps within `reach` m of that frozen eye (`eye`, x z, its camera's
+ *  position; the lamps at -596 50, -583 57 and -610 57) keep their ground pools, where the scene's pools otherwise stop 250 m from the
+ *  origin, each `radius` m to its edge (pass 1's 8 m, seen at the eye's grazing angle, spread into one band across the road).
+ *  ASSUMED reach and radius. */
+export const CASTLE_VIEW_POOLS={eye:[-600,30],reach:60,radius:4} as const;
+export const castleViewPool=(s:{x:number;z:number}):boolean=>Math.hypot(s.x-CASTLE_VIEW_POOLS.eye[0],s.z-CASTLE_VIEW_POOLS.eye[1])<CASTLE_VIEW_POOLS.reach;
+
 /**
  * Load the Scottish street lamps: the roads, the building outlines (the scene's own OSM data, already loaded by the model) and the context DTM, each a lazy chunk, and the lamps they make. `drawn` is
  * the ground as the scene draws it. Resolves to the lamps' layer (a post to each, a glow at its head and a pool under it: web/src/streetlights.ts), not yet in any scene.
@@ -218,7 +226,7 @@ export async function loadWaverleyLamps(drawn: (x: number, z: number) => number,
     // Princes Street's narrow footway lies almost at eye level in the frozen
     // Balmoral view. A 16 m pool covered the whole road as one horizontal band.
     // Keep a local soft pool under each head, independently of its wet streak.
-    poolRadiusAt:s=>princesStreet(s)?3.2:8,poolAt:s=>Math.hypot(s.x,s.z)<250,reflectionAt:s=>Math.hypot(s.x,s.z)<200}:{});
+    poolRadiusAt:s=>princesStreet(s)?3.2:castleViewPool(s)?CASTLE_VIEW_POOLS.radius:8,poolAt:s=>Math.hypot(s.x,s.z)<250||castleViewPool(s),reflectionAt:s=>Math.hypot(s.x,s.z)<200}:{});
   // The western Market Street receivers project 119–132 m from their heads
   // in the North Bridge camera. Keep these urban runs finite and road-clipped,
   // without discarding their visible wet paving at the generic 96 m limit.

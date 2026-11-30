@@ -73,6 +73,7 @@ test('Market Street rain streaks survive real opaque occlusion in the frozen Nor
   console.log("R11 WV visibility",JSON.stringify({visibleRuns,total,receipts}));
   assert.ok(visibleRuns>=3,`only ${visibleRuns} road streaks survive building occlusion (${total} samples)`);assert.ok(total>=100,`only ${total} samples: must read at frame scale`);
   // Re-pinned 2026-11-29 (wave 6, F4 night): 41992 -> 42280, the eight lamp standards on Waverley Bridge's kerbs (36 triangles each, no pools).
-  assert.equal(lamps.counts().triangles,42280);assert.equal(lamps.counts().draws,10);
+  // Re-pinned 2026-11-30 (wave 16, C1 night): 42280 -> 42352, ground pools under the three Princes Street lamps in wv-castle-from-princes-st (waverley-lamps.ts CASTLE_VIEW_POOLS, 24 triangles each).
+  assert.equal(lamps.counts().triangles,42352);assert.equal(lamps.counts().draws,10);
  }finally{lamps.dispose();built.dispose();}
 });

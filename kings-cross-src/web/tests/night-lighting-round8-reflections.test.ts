@@ -28,5 +28,6 @@ test('Market Street wet light has separate long vertical runs at frame scale wit
  }finally{p.dispose();}}
  assert.ok(long>=2,`only ${long} resolved long runs; overlapping short reflections read as one 54x28 box`);
  // Re-pinned 2026-11-29 (wave 6, F4 night): 41992 -> 42280, the eight lamp standards on Waverley Bridge's kerbs (36 triangles each, no pools).
- assert.equal(lamps.counts().triangles,42280);assert.equal(lamps.counts().draws,10);
+ // Re-pinned 2026-11-30 (wave 16, C1 night): 42280 -> 42352, ground pools under the three Princes Street lamps in wv-castle-from-princes-st (waverley-lamps.ts CASTLE_VIEW_POOLS, 24 triangles each).
+ assert.equal(lamps.counts().triangles,42352);assert.equal(lamps.counts().draws,10);
 });

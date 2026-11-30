@@ -121,7 +121,10 @@ test('Castle masonry reads above Calton’s skyline while dense fog still exting
   const stone = wash(-579, 380);
   console.log('Castle linear emission', stone, luma(stone));
   // round 7 (Waverley to 9): warm amber-white, no longer the cool white that read as snow (blue was over .70 of red)
-  assert.ok(luma(stone) > .32 && stone[2]! < .70*stone[0]! && stone[2]! > .30*stone[0]!);
+  // Re-pinned 2026-11-30 (wave 16, C1 night; city scorer 1, 1e96ba5b: the floodlit walls "near-white and flat"): the curtains' wash is
+  // graded up the wall and scaled under the day stone's lift (waverley-night.ts CASTLE_NIGHT_WALLS), so at y 86 m, near a summit
+  // curtain's coping, it measures 0.078 where it was over 0.32; the floor drops to 0.07, the colour checks unchanged.
+  assert.ok(luma(stone) > .07 && stone[2]! < .70*stone[0]! && stone[2]! > .30*stone[0]!);
   assert.deepEqual(wash(-579, 380, 1), [0, 0, 0]);
   assert.deepEqual(wash(-500, 380), [0, 0, 0]);
 });

@@ -17,7 +17,7 @@ import type {GroundCover} from './waverley-city-ground.ts';
 export {CITY_HAZE,cityHazeGrade} from './waverley-city-ground.ts';
 import {Streets,shopBand,shopTexture,SHOP_BAND} from './waverley-city-shops.ts';
 import {buildBurialGround,burialGrassMaterial} from './waverley-city-burial.ts';
-import {CRAG_JOINTS,caltonCrag,nelsonMonument,nationalColumns,castleWalls,obelisk,stGilesCrown,governorsHouse,stoneShell,stonePyramid,crocketedPinnacle,scottArches,scottFaces,scottStatue,SCOTT_FACES,MONUMENT_OMIT_IDS,GOVERNORS_HOUSE,CASTLE_CRAG,CALTON_CRAG,NATIONAL_FORM,cragJointTexture,cragMapScale} from './waverley-city-monuments.ts';
+import {CRAG_JOINTS,caltonCrag,nelsonMonument,nationalColumns,castleWalls,castleBattery,obelisk,stGilesCrown,governorsHouse,stoneShell,stonePyramid,crocketedPinnacle,scottArches,scottFaces,scottStatue,SCOTT_FACES,MONUMENT_OMIT_IDS,GOVERNORS_HOUSE,CASTLE_CRAG,CALTON_CRAG,NATIONAL_FORM,cragJointTexture,cragMapScale} from './waverley-city-monuments.ts';
 import type {CragClump} from './waverley-city-monuments.ts';
 import {unpackWaverleyScene} from '../../core/waverley-data.ts';
 import {PARK_AIR} from './waverley-backdrop.ts';
@@ -120,6 +120,13 @@ export const OLD_TOWN_ROOF={rise:[3,10],spacing:[6.5,10],above:[2.2,3.4],tone:[.
  *  and (18,21,26) there, the north faces standing in shade at the frozen view. Walls .8 to 1.5 and roofs .72 to 1.9 (linear), grey
  *  sandstone and grey slate; still darker than the photo, short of washing the floodlit walls out at night. ASSUMED within that. */
 export const CASTLE_TONE={walls:[1.52,1.5,1.47],roof:[1.9,1.9,1.94]} as const;
+/** Wave 16 C1 (both city scorers, 1e96ba5b, wv-castle-from-princes-st: the right range "a smooth (91,85,82)" and the left curtain
+ *  (90,84,80) where R-wv3-a's grey-brown rubble reads about (123,132,134) in shade; a gabled block, x 862-918, y 372-402, near-black
+ *  (38-46,42-53,47-61) beside them, way/41299980, its walls 0.55 of the range's from the city's per-block sandstone and Old Town lift).
+ *  A Castle block's walls take `walls` over its cityBlockColours tint (about +-12% by block) in place of the city's per-block sandstone,
+ *  band and lift, so every range is one grey-brown stone; the curtains take `curtain` over CASTLE_TONE.walls. Both lifted and cooled
+ *  toward the photo's shade, short of it (the floodlit night takes them back down, waverley-night.ts CASTLE_NIGHT_WALLS). ASSUMED. */
+export const CASTLE_RUBBLE={walls:[1.72,1.78,1.78],curtain:[1.22,1.3,1.34]} as const;
 export const inCastle=([x,z]:Pt):boolean=>{const [x0,x1,z0,z1]=CASTLE_CRAG.box;return x>=x0&&x<=x1&&z>=z0&&z<=z1;};
 /** Whether a point lies inside a drawn Castle building (a mapped block whose centre is in the Castle's box, of 40 m2 or more: a hut or
  *  kiosk does not lower a curtain): the curtains drop to a parapet in front of them (CASTLE_FRONT). Wave 4 pass 3 (scorer: the left
@@ -575,7 +582,7 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
   const band0=cityBandTone(b.id,!style&&cityToned(b)),bs=band0.map(v=>1+(v-1)*CITY_BANDS.slate);
   // W11: the wall's stone and band lifted to STONE_FLOOR, or a modern block's pale stone (MODERN_STONE)
   const modern=!!stone&&modernBlock(b),band=stone?flooredBand(stone,band0):band0,sb:readonly number[]=stone?(modern?MODERN_STONE.rgb:b.id===CALTON_ROAD_BLOCK.id?CALTON_ROAD_BLOCK.stone:sliverBlock(b,h)?SLIVER.stone:[stone[0]*band[0],stone[1]*band[1],stone[2]*band[2]]):[1,1,1];
-  const color:Rgb=stone?[blockColor[0]*sb[0]*tone[0]*lift,blockColor[1]*sb[1]*tone[1]*lift,blockColor[2]*sb[2]*tone[2]*lift]:blockColor;
+  const R=CASTLE_RUBBLE.walls,color:Rgb=castle&&stone?[blockColor[0]*R[0],blockColor[1]*R[1],blockColor[2]*R[2]]:stone?[blockColor[0]*sb[0]*tone[0]*lift,blockColor[1]*sb[1]*tone[1]*lift,blockColor[2]*sb[2]*tone[2]*lift]:blockColor;
   const slates:Rgb=castle?[roofColor[0]*CASTLE_TONE.roof[0],roofColor[1]*CASTLE_TONE.roof[1],roofColor[2]*CASTLE_TONE.roof[2]]:[roofColor[0]*bs[0],roofColor[1]*bs[1],roofColor[2]*bs[2]];
   // One foundation plane, ASSUMED 0.15m rendering sink. Elevated OSM parts keep their real
   // min_height void; terrain never pulls individual wall corners into shards.
@@ -928,8 +935,8 @@ gablets(ring,sb+t.top);pinnacles(below,y,ring);if(k<SCOTT_TIERS.length-1)walk(ri
  const monuments=new Batch({colored:true});nelsonMonument(monuments,parts,ground);nationalColumns(monuments,parts,ground);obelisk(monuments,parts,ground);stGilesCrown(monuments,parts,ground);
  // wave 7: the scrub clumps on both crags (CASTLE_CRAG.clumps), one mesh
  const cragScrub=new Batch({colored:true});
- const crag=new Batch({colored:true}),wallsFrom=monuments.positions.length;castleWalls(monuments,LANDUSE.castleWalls,ground,crag,castleBuildingAt(),cragScrub);
- for(let i=wallsFrom;i<monuments.positions.length;i+=3)if(inCastle([monuments.positions[i],monuments.positions[i+2]]))for(let k=0;k<3;k++)monuments.colors[i+k]*=CASTLE_TONE.walls[k];
+ const crag=new Batch({colored:true}),wallsFrom=monuments.positions.length;castleWalls(monuments,LANDUSE.castleWalls,ground,crag,castleBuildingAt(),cragScrub);castleBattery(monuments,ground);
+ for(let i=wallsFrom;i<monuments.positions.length;i+=3)if(inCastle([monuments.positions[i],monuments.positions[i+2]]))for(let k=0;k<3;k++)monuments.colors[i+k]*=CASTLE_TONE.walls[k]*CASTLE_RUBBLE.curtain[k];
  // (the white marble statue under the Scott canopy is drawn with the monument above; W15 C2, both city scorers: the front arch "a
  // solid dark recess", where in R-wv3-b the statue sits under the open canopy: on the canopy's axis (the spire part's centre), not
  // OSM's plinth centroid 1 m south of it, behind the south-west pier from the frozen view (ASSUMED: the statue is centred))

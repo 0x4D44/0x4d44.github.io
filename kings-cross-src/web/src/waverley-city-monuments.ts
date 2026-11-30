@@ -509,6 +509,25 @@ function wallRun(b:Batch,pts:Pt[],normals:Pt[],tops:{hi:number;lo:number}[],curt
     s-=l;}}
   if(crag)castleCrag(crag,pts,pts.map((_,i)=>[side(i)[0]*so,side(i)[1]*so] as Pt),ground,CASTLE_CRAG,scrub);
 }
+/** Wave 16 C1 (both city scorers, 1e96ba5b: wv-castle-from-princes-st x 700-860, y 380-400, "only a low wall and bare rock top" between
+ *  the summit curtain and the west range, where R-wv3-a shows tall rubble curtains rising straight off the crag across the whole width).
+ *  The mapped north curtains there (OSM castle_wall ways round the Argyle Battery and Mills Mount) run down the 16 m DTM's smoothed cliff,
+ *  so the walk cut (CASTLE_WALL.maxSlopeDeg) drops every piece of them. A battery stands instead on the crest above them: `line` (x, z),
+ *  ASSUMED, traced along the terrace's north edge on the DTM (MEASURED: the terrace at 66-69 m falls to 58-62 m within 6-10 m north of it)
+ *  from under the summit curtain's west end to the west range's curtain (OSM, its east end at -676, 296). Its parapet stands `rise` m over
+ *  the highest ground within `inner` m on either side (smoothed over `smooth` sections so the coping runs level), its outer face down to
+ *  the ground at its foot: a curtain run (wallRun), coped and buttressed, with no crag under it (the crag is left as drawn). ASSUMED. */
+export const CASTLE_BATTERY={line:[[-612,311],[-622,307.5],[-632,305],[-642,305],[-654,301.5],[-664,299],[-675,296.5]] as readonly Pt[],rise:4.5,inner:8,smooth:6} as const;
+export function castleBattery(b:Batch,ground:Ground):void{
+ const L=CASTLE_BATTERY.line,pts:Pt[]=[];
+ for(let i=1;i<L.length;i++){const a=L[i-1],q=L[i],n=Math.max(1,Math.ceil(Math.hypot(q[0]-a[0],q[1]-a[1])/3));for(let k=0;k<n;k++)pts.push([a[0]+(q[0]-a[0])*k/n,a[1]+(q[1]-a[1])*k/n]);}
+ pts.push(L.at(-1)!);
+ const normals=pts.map((_,i):Pt=>{const a=pts[Math.max(0,i-1)],q=pts[Math.min(pts.length-1,i+1)],l=Math.hypot(q[0]-a[0],q[1]-a[1])||1;return [-(q[1]-a[1])/l,(q[0]-a[0])/l];});
+ const top=pts.map((p,i)=>{let m=-Infinity;for(let k=0;k<=CASTLE_BATTERY.inner;k++)for(const s of [1,-1])m=Math.max(m,ground.heightAt(p[0]+normals[i][0]*k*s,p[1]+normals[i][1]*k*s));return m+CASTLE_BATTERY.rise;});
+ const S=CASTLE_BATTERY.smooth,hi=top.map((_,i)=>{const w=top.slice(Math.max(0,i-S),i+S+1);return w.reduce((s,v)=>s+v,0)/w.length;});
+ const tops=pts.map((p,i)=>({hi:hi[i],lo:castleWallSection(ground,p,normals[i],0).lo}));
+ wallRun(b,pts,normals,tops,true,ground);
+}
 /** The curtain face's tone factor at a section point (pass 3): 1 +- CASTLE_FACE.mottle, by a hash of the point's place (k: foot 0, top 1). */
 const wallMottle=(p:Pt,k:number)=>1+CASTLE_FACE.mottle*(2*cragHash(Math.round(p[0]/6),Math.round(p[1]/6),70+k)-1);
 /** A pier's tone at height y on a wall face from lo (its foot, tone 1) to hi (its top, CASTLE_COURSE.top): CASTLE_FACE.buttressTone of
@@ -550,11 +569,23 @@ export function castleCrag(b:Batch,pts:readonly Pt[],out:readonly Pt[],ground:Pi
  const secs=pts.map((p,i)=>section(p,out[i]));
  const sink=(s:V3[]):V3[]=>s.map(v=>[v[0],ground.heightAt(v[0],v[2])-C.sink,v[2]] as V3);
  const shift=(s:V3[],d:Pt):V3[]=>s.map(v=>[v[0]+d[0],v[1],v[2]+d[1]] as V3);
+ // wave 16 (CRAG_FAN): at a sharp bend in the wall the sections fan apart, so sections fill the fan where their faces stand too far apart
+ const fan=(a:number):V3[][]=>{const A=secs[a]!,B=secs[a+1]!,k=CRAG_FAN.row,gap=Math.hypot(A[k][0]-B[k][0],A[k][2]-B[k][2]);if(C!==CASTLE_CRAG||gap<=CRAG_FAN.gap||!CRAG_FAN.at.some(q=>Math.hypot(pts[a][0]-q[0],pts[a][1]-q[1])<=CRAG_FAN.reach))return [];
+  const n=Math.ceil(gap/CRAG_FAN.step)-1,o:V3[][]=[];for(let j=1;j<=n;j++){const f=j/(n+1),d:Pt=[out[a][0]+(out[a+1][0]-out[a][0])*f,out[a][1]+(out[a+1][1]-out[a][1])*f],l=Math.hypot(...d)||1;
+   const s=section([pts[a][0]+(pts[a+1][0]-pts[a][0])*f,pts[a][1]+(pts[a+1][1]-pts[a][1])*f],[d[0]/l,d[1]/l]);if(s)o.push(s);}return o;};
  for(let i=0;i<pts.length;){if(!secs[i]){i++;continue;}let e=i;while(e+1<pts.length&&secs[e+1])e++;
-  if(e-i+1>=C.minRun){const run=secs.slice(i,e+1) as V3[][],dir=(a:number,c:number):Pt=>{const l=Math.hypot(pts[c][0]-pts[a][0],pts[c][1]-pts[a][1])||1;return [(pts[c][0]-pts[a][0])/l*C.endTaper,(pts[c][1]-pts[a][1])/l*C.endTaper];};
+  if(e-i+1>=C.minRun){const run=secs.slice(i,e+1).flatMap((s,k)=>i+k<e?[s!,...fan(i+k)]:[s!]) as V3[][],dir=(a:number,c:number):Pt=>{const l=Math.hypot(pts[c][0]-pts[a][0],pts[c][1]-pts[a][1])||1;return [(pts[c][0]-pts[a][0])/l*C.endTaper,(pts[c][1]-pts[a][1])/l*C.endTaper];};
    grid(b,[sink(shift(run[0],dir(i+1,i))),...run,sink(shift(run.at(-1)!,dir(e-1,e)))],out[Math.floor((i+e)/2)],C,scrub);}
   i=e+1;}
 }
+/** Wave 16 C1 (both city scorers, 1e96ba5b: "a straight-edged flat black panel", wv-castle-from-princes-st x 553-602, y 383-440, (29,30,26)
+ *  by day and lit beige at night). MEASURED by a Node raycast from that eye: one quad of the crag under the summit curtain (OSM castle_wall,
+ *  its bend at -582, 352), 19 m wide by 6 m, where the curtain turns about 90 degrees and the two sections either side of the bend fan apart
+ *  on the face. Where two neighbouring sections' face points (profile row `row`) stand more than `gap` m apart, sections at the points and
+ *  directions between them fill the fan about every `step` m, so the corner falls in broken blocks like the rest of the face. Only on the
+ *  Castle's crag (CASTLE_CRAG), and only at the bends within `reach` m of `at` (x, z): filling every fan on the rock (pass 1) took
+ *  sections at the west flank's foot under the precinct's floor and changed faces the scorers did not name. ASSUMED. */
+export const CRAG_FAN={gap:10,step:4,row:3,at:[[-582,352]] as readonly Pt[],reach:4} as const;
 /** One smooth-shaded surface over a grid of sections (rows the profile points), its vertex normals from the grid's neighbours turned
  *  outward, its colours by CASTLE_CRAG: tone by place, the face darker in jointed strips, scrub on the ledge. Wave 5 (scorer: the slabs
  *  "faceted and smeared", where R-wv3-a shows jointed rock under scrub): each cell takes one colour, so the 3 m vertical strips and the
