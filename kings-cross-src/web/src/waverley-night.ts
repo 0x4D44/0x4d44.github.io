@@ -462,15 +462,32 @@ totalEmissiveRadiance *= 1.0-${glsl(N.ornament)}*uStationLampLevel*hallOrn;
 }
 /** The shopfronts' glass (waverley-concourse-units, the one trim colour bluer than green), lit from within, graded up the glass from a
  *  floor at world y `floor`. */
-export function shopfrontNight(floor:number):string {
-  const N = WAVERLEY_HALL_NIGHT;
-  return `
+export function shopfrontNight(floor:number,w14=true):string {
+  const N = WAVERLEY_HALL_NIGHT, F = WAVERLEY_SHOP_FITOUT;
+  return w14 ? `
+// shopfront-night-begin
+float shopGlass = step(diffuseColor.g+0.002,diffuseColor.b);
+float shopY = vStationLampWorld.y-${glsl(floor)};
+float shopAlong = dot(vStationLampWorld.xz,vec2(-vStationLampNormal.z,vStationLampNormal.x));
+float shopGrade = mix(${glsl(F.grade[0])},${glsl(F.grade[1])},smoothstep(0.6,2.45,shopY)) + ${glsl(F.ceiling)}*smoothstep(2.1,2.4,shopY);
+float shopShelf = 1.0-${glsl(F.shelfDark)}*step(${glsl(1-F.shelf/F.shelfPitch)},fract((shopY-0.6)/${glsl(F.shelfPitch)}))*step(0.6,shopY)*step(shopY,2.0);
+float shopPost = 1.0-${glsl(F.postDark)}*step(${glsl(1-F.post/F.postPitch)},fract(shopAlong/${glsl(F.postPitch)}));
+vec2 shopCell = floor(vec2(shopAlong/${glsl(F.stock)},shopY/${glsl(F.shelfPitch)}));
+float shopStock = 1.0-${glsl(F.stockVary)}*fract(sin(dot(shopCell,vec2(12.9898,78.233)))*43758.5453);
+totalEmissiveRadiance += uStationLampLevel*shopGlass*shopGrade*shopShelf*shopPost*shopStock*vec3(${N.shopColour.map(glsl).join(',')});
+// shopfront-night-end` : `
 // shopfront-night-begin
 float shopGlass = step(diffuseColor.g+0.002,diffuseColor.b);
 float shopGrade = mix(${glsl(N.shop[0])},${glsl(N.shop[1])},smoothstep(0.45,2.45,vStationLampWorld.y-${glsl(floor)}));
 totalEmissiveRadiance += uStationLampLevel*shopGlass*shopGrade*vec3(${N.shopColour.map(glsl).join(',')});
 // shopfront-night-end`;
 }
+/** Wave 14 pass 2 (block p1 cmp score, "blocks S5" 4: "the shopfront glass a flat cream wash at night; dimmer, with interior fit-out or a
+ *  gradient"): in the night program only, the glass dimmer (`grade`, linear, foot to head, under the old 0.30-0.62) with a brighter band
+ *  under the shop's ceiling lights (`ceiling`), and the fit-out seen through it: shelves (`shelf` m deep every `shelfPitch` m, from 0.6
+ *  to 2.0 m, `shelfDark` darker), uprights (`post` m every `postPitch` m along the glass) and stock in `stock` m lots, each up to
+ *  `stockVary` darker. ASSUMED. */
+export const WAVERLEY_SHOP_FITOUT = {grade:[.08,.3] as const, ceiling:.22, shelf:.07, shelfPitch:.42, shelfDark:.7, post:.08, postPitch:.9, postDark:.6, stock:.3, stockVary:.45} as const;
 
 export function createWaverleyGlow(scene: THREE.Object3D, sky?: THREE.Mesh): NightLayer & {dispose():void} {
   const level = {value:0}, undo: (()=>void)[] = [];
@@ -651,7 +668,9 @@ totalEmissiveRadiance += uStationLampLevel*diffuseColor.rgb*vec3(1.0,0.74,0.46)
 // steps-wall-pools-end`,true,{declaration:'attribute vec2 stepsPool;',varying:'varying vec2 vStepsPool;',assignment:'vStepsPool = stepsPool;'});
   // The concourse shopfronts (waverley-station-block.ts): only their glass, the one trim colour bluer than green, is lit from within.
   const shops = scene.getObjectByName('waverley-concourse-units');
-  patch('waverley-concourse-units',[0,0,0],'1.0',false,shops?shopfrontNight(new THREE.Box3().setFromObject(shops).min.y):'');
+  // Wave 14 pass 2: the fit-out in the night program only (lit), the day program main's text.
+  {const shopFloor = shops ? new THREE.Box3().setFromObject(shops).min.y : 0;
+  patch('waverley-concourse-units',[0,0,0],'1.0',false,lit=>shops?shopfrontNight(shopFloor,lit):'');}
   const scott = scene.getObjectByName('waverley-scott-monument');
   if (scott) {
     const foot = new THREE.Box3().setFromObject(scott).min.y.toFixed(3);

@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import {unpackWaverleyScene} from '../../core/waverley-data.ts';
 import dataFile from '../src/data/waverley-scene.json' with {type:'json'};
 import {rgb} from '../src/materials.ts';
-import {concourseUnitBatches,WAVERLEY_BLOCK_PAINT,WAVERLEY_CONCOURSE_UNIT,WAVERLEY_CONCOURSE_UNIT_IDS} from '../src/waverley-station-block.ts';
+import {CONCOURSE_CARVING_CELLS,concourseUnitBatches,WAVERLEY_BLOCK_PAINT,WAVERLEY_CONCOURSE_UNIT,WAVERLEY_CONCOURSE_UNIT_IDS} from '../src/waverley-station-block.ts';
 import {WAVERLEY_HALL_PAINT} from '../src/waverley-booking-hall.ts';
 
 const data=unpackWaverleyScene(dataFile as never),U=WAVERLEY_CONCOURSE_UNIT;
@@ -21,13 +21,17 @@ test('W13 S5: the ceiling ornament and its lit edge at 0.89 of wave 11 in each s
 });
 
 test('W13 S5: every concourse unit wall carries a moulded cornice with a dark corona soffit, every pilaster a capital and a sunk panel',()=>{
- const soffit=rgb(U.carved.soffit),panel=rgb(U.carved.recess),[cw,chh]=U.capital;
+ const soffit=rgb(U.carved.soffit),[cw,chh]=U.capital,K=CONCOURSE_CARVING_CELLS;
  for(const id of WAVERLEY_CONCOURSE_UNIT_IDS){
-  const area=data.buildings.find(b=>b.id===id)!,levels=Number(area.tags['building:levels']),h=levels>0?3*levels:U.height,{stone}=concourseUnitBatches([area],()=>0);
+  const area=data.buildings.find(b=>b.id===id)!,levels=Number(area.tags['building:levels']),h=levels>0?3*levels:U.height,{stone,carved}=concourseUnitBatches([area],()=>0);
   let soffits=0,panels=0,capitals=0;
+  // Re-pinned in wave 14 pass 2 (block p1 cmp score, "blocks S5" 1: no carving at native size): the sunk panel and the necking are
+  // painted on the carving map now, so each pier carries one carved quad on the map's pier cell (its die, rosette and necking) in place
+  // of the recess-coloured panel and necking quads. The assertion is unchanged: each carved pier counts 8, the corners the old panel and
+  // necking quads gave, so a pier without its carving still fails it.
+  for(let q=0;q<carved.count;q+=4){const u=carved.uvs[q*2]!;if(u>=K.pier[0]-1e-9&&u<=K.pier[1]+1e-9)panels+=8;}
   for(let v=0;v<stone.count;v++){const y=stone.positions[v*3+1]!,ny=stone.normals[v*3+1]!,c=stone.colors.slice(v*3,v*3+3);
    if(same(c,soffit)&&ny<-.99&&Math.abs(y-(h-.16))<1e-6)soffits++;
-   if(same(c,panel))panels++;
    // A capital's underside: a downward face at the capital's foot.
    if(ny<-.99&&Math.abs(y-(h-U.cornice-chh))<1e-6)capitals++;}
   assert.ok(soffits>=4*4,`${id}: ${soffits/4} corona soffits`);

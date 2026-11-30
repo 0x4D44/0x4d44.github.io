@@ -45,11 +45,14 @@ test('W14 S5: a heavy cornice drip (corona 0.45 m or more out) over a shadow ban
  for(const id of WAVERLEY_CONCOURSE_UNIT_IDS){
   const area=data.buildings.find(b=>b.id===id)!,levels=Number(area.tags['building:levels']),h=levels>0?3*levels:U.height,{stone,pools}=concourseUnitBatches([area],()=>0);
   let band=0,frieze=0,piers=0,course=0;
-  for(let q=0;q<stone.count;q+=4){const c=stone.colors.slice(q*3,q*3+3),ny=stone.normals[q*3+1]!,ys=[0,1,2,3].map(k=>stone.positions[(q+k)*3+1]!),lo=Math.min(...ys),hi=Math.max(...ys);
-   if(!same(c,shade)&&!same(c,plinth)&&!same(c,drip))continue;
-   if(same(c,drip)&&Math.abs(lo-Math.max(U.fascia[1],h-.3-U.dripShadow))<1e-6&&Math.abs(hi-(h-.3))<1e-6)band++;
-   if(same(c,drip)&&Math.abs(lo-(h-.3))<1e-6&&Math.abs(hi-(h-.2))<1e-6&&Math.abs(ny)<1e-6)frieze++;
-   if(same(c,shade)&&Math.abs(lo-U.plinth)<1e-6&&Math.abs(hi-(h-U.cornice))<1e-6)piers++;
+  const render=rgb(U.paint.render);
+  for(let q=0;q<stone.count;q+=4){const c=stone.colors.slice(q*3,q*3+3),cTop=stone.colors.slice((q+2)*3,(q+2)*3+3),ny=stone.normals[q*3+1]!,ys=[0,1,2,3].map(k=>stone.positions[(q+k)*3+1]!),lo=Math.min(...ys),hi=Math.max(...ys);
+   // Pass 2: the shadow band graded from the render at its foot to the drip colour under the cornice (a cast shadow, not a strip).
+   if(same(c,render)&&same(cTop,drip)&&Math.abs(lo-Math.max(U.fascia[1],h-.3-U.dripShadow))<1e-6&&Math.abs(hi-(h-.3))<1e-6)band++;
+   // Pass 2: the frieze graded too, darkest (the soffit's colour) up under the corona.
+   if(same(c,drip)&&same(cTop,rgb(U.carved.soffit))&&Math.abs(lo-(h-.3))<1e-6&&Math.abs(hi-(h-.2))<1e-6&&Math.abs(ny)<1e-6)frieze++;
+   // Pass 2: the shaft's sides up to the console's foot (the console's own sides are in the same shade).
+   if(same(c,shade)&&Math.abs(lo-U.plinth)<1e-6&&Math.abs(hi-(h-U.cornice-U.capital[1]))<1e-6)piers++;
    if(same(c,plinth)&&Math.abs(hi-t0)<1e-6)course++;}
   assert.ok(h-.3-Math.max(U.fascia[1],h-.3-U.dripShadow)<=.25+1e-9,'the band no deeper than 0.25 m');
   assert.ok(band>=1&&frieze>=1&&course>=1,`${id}: ${band} shadow bands, ${frieze} shaded friezes, ${course} plinth course faces`);

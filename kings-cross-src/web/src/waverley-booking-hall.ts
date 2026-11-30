@@ -102,6 +102,9 @@ export const WAVERLEY_HALL_PAINT={
  pendant:0xf0e2bd,flute:0x3f2c1d,curb:0x7b7e80,bar:0x5c6166,well:0xb9b2a3,rib:0x8f897d,
  /** Wave 10: the globes' brass galleries, and the ornament painted on the dark ceiling round the dome (R-wv1-c). ASSUMED shades. */
  brass:0xc9a55a,
+ /** Wave 14 pass 2 (block p1 cmp score, "blocks S5" 3: "light-brown frames; wv1-c shows darker frames and more contrast between glass
+  *  and wall"): the windows' frames, which took `frame` (0x8a7050, still the ceiling's), near the dado's dark. ASSUMED. */
+ winFrame:0x2e2118,
  /** Wave 11 (S5 item 4: loud at night): the ornament 38% nearer the ceiling in linear light (was 0xa8854f), over a lit edge 18% nearer
   *  (pass 1: the edge in the old shade kept the night's peaks) and a shadow at 0.4 of the ceiling's. ASSUMED.
   *  Wave 13 (station baseline 30f13284, S5 item 1 of scorer 2: "the large star paterae and the lozenge ring stand out against the dark
@@ -297,7 +300,7 @@ export function bookingHallBatches(base:number,roof:number):BookingHallBatches{
    const m=(G[k]+G[k+1])/2,bw=G[k+1]-G[k],count=bw>8.5?3:2,[ww,wh,wy]=H.window;
    for(let i=0;i<count;i++){
     const c=m+(i-(count-1)/2)*bw/count;
-    rect(c-ww/2-.12,c+ww/2+.12,wy-.12,wy+wh+.12,.02,C.frame);
+    rect(c-ww/2-.12,c+ww/2+.12,wy-.12,wy+wh+.12,.02,C.winFrame);
     face(glass,[W(c-ww/2,.04,wy),W(c+ww/2,.04,wy),W(c+ww/2,.04,wy+wh),W(c-ww/2,.04,wy+wh)],inn,undefined,[[BOOKING_HALL_WINDOW_UV[0],0],[BOOKING_HALL_WINDOW_UV[1],0],[BOOKING_HALL_WINDOW_UV[1],1],[BOOKING_HALL_WINDOW_UV[0],1]]);
    }
    // The ground floor's openings to the shops and the ticket area (HES: "altered"): one to a bay, a fascia over each.
@@ -517,6 +520,8 @@ export function bookingHallBatches(base:number,roof:number):BookingHallBatches{
 /** The atlas's glass shades, as CSS colours (ASSUMED from R-wv1-c, against a white daylight emissive in waverley-station.ts). */
 export const WAVERLEY_HALL_GLASS={
  domeRim:'#b9cad3',domeEye:'#f1f6f7',laylight:['#f6ec88','#cdbd70'],scroll:'#1f1912',window:['#565e63','#4e575e'],sash:'#4a3929',
+ /** Wave 14 pass 2: the dim window's sash and glazing bars darker and heavier (block p1 cmp score, "blocks S5" 3); the guard keeps `sash`. */
+ windowSash:'#20160e',
  /** The window cell's guard columns (wave 14): main's window, ['#a9b4b9','#8794a0'] glass and 6 px bars, kept at the cell's two edges
   *  so the mipmaps the laylights and the eye sample across the cell's borders stay main's. */
  windowGuard:['#a9b4b9','#8794a0'],
@@ -615,12 +620,12 @@ export function bookingHallGlassTexture():THREE.CanvasTexture|null{
  g.restore();
  // 3. The window: daylit panes, a sash of six over six in a painted frame.
  // Wave 14: main's window drawn across the whole cell first (the guard columns), then the dim one in its middle (BOOKING_HALL_WINDOW_UV).
- const sashCell=(glass:readonly string[],bars:number,x0:number,w:number):void=>{g.save();g.translate(1024+x0,0);g.scale(w/512,2);
+ const sashCell=(glass:readonly string[],bars:number,x0:number,w:number,sash:string=GL.sash):void=>{g.save();g.translate(1024+x0,0);g.scale(w/512,2);
   const day=g.createLinearGradient(0,0,0,512);day.addColorStop(0,glass[0]!);day.addColorStop(1,glass[1]!);g.fillStyle=day;g.fillRect(0,0,512,512);
-  g.strokeStyle=GL.sash;g.lineWidth=22;g.strokeRect(11,11,490,490);g.lineWidth=12;g.beginPath();g.moveTo(0,256);g.lineTo(512,256);g.stroke();
+  g.strokeStyle=sash;g.lineWidth=22;g.strokeRect(11,11,490,490);g.lineWidth=12;g.beginPath();g.moveTo(0,256);g.lineTo(512,256);g.stroke();
   g.lineWidth=bars;for(const f of [1/3,2/3]){g.beginPath();g.moveTo(512*f,0);g.lineTo(512*f,512);g.stroke();}for(const f of [1/4,3/4]){g.beginPath();g.moveTo(0,512*f);g.lineTo(512,512*f);g.stroke();}
   g.restore();};
- sashCell(GL.windowGuard,6,0,512);sashCell(GL.window,10,BOOKING_HALL_WINDOW_GUARD,512-2*BOOKING_HALL_WINDOW_GUARD);
+ sashCell(GL.windowGuard,6,0,512);sashCell(GL.window,14,BOOKING_HALL_WINDOW_GUARD,512-2*BOOKING_HALL_WINDOW_GUARD,GL.windowSash);
  // 4. The eye.
  const eye=g.createLinearGradient(0,1024,0,0);eye.addColorStop(0,GL.eye[1]);eye.addColorStop(1,GL.eye[0]);g.fillStyle=eye;g.fillRect(1536,0,512,1024);
  // The eye's drum wall (v 0.02-0.1, canvas y 922-1004; a segment 0.128 m wide by 0.6 m high on 512 x 82 px): lozenge leading one
