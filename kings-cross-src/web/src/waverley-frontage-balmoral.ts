@@ -135,8 +135,9 @@ export const MOUND_EYE=[-296.39,8.62,122.87] as const,MOUND_TOWER_RADIUS=9.5,MOU
  * R-wv2-a2, R-wv2-b). Heights are the texture's: v = (h + below) / (below + cornice).
  */
 /** Wave 14 (F6): the facade's storey-by-bay tone (+/- share), and its day tints by face (linear multipliers): the west face toward honey,
- *  the north and east street fronts darker and redder. ASSUMED, set against R-wv2-b and R-wv2-a2 on the frozen views. */
-export const BALMORAL_W14_TONE={storey:.06,west:[1.9,1.72,1.3] as const,street:[.8,.76,.84] as const} as const;
+ *  (pass 2: the street fronts' darker, redder tint is gone: on the facade alone it parted the walls from the gables, stacks and
+ *  bays' stone, a seam at the cornice from the east end). ASSUMED, set against R-wv2-b and R-wv2-a2 on the frozen views. */
+export const BALMORAL_W14_TONE={storey:.06,west:[2.3,2.05,1.45] as const} as const;
 export function balmoralWeathering():string{
  const L=BALMORAL_LEVELS,W=BALMORAL_W14_TONE,f=(v:number)=>v.toFixed(3);
  // wave 9 (F6, the frontage baseline 06b3b692, wv-balmoral-east-end x 300-940 y 380-700: the soot still read as evenly spaced stripes,
@@ -221,16 +222,16 @@ export function balmoralWeathering():string{
  float wStorey = wH < 4.3 ? 0.0 : wH < 8.2 ? 1.0 : wH < 12.0 ? 2.0 : wH < 15.6 ? 3.0 : wH < 19.2 ? 4.0 : 5.0;
  diffuseColor.rgb *= 1.0+${f(W.storey)}*(2.0*fract(sin(wBay*19.31+wStorey*47.7)*24157.3)-1.0);
  // wave 14 (F6): by day, the shaded west face to the Mound warmed toward R-wv2-b's honey (x 40-520 y 180-340 of wv-waverley-bridge-mound
- // read a grey-brown (59,55,53) against the photo's (138,124,103), MEASURED) and the street fronts seen from the east end a darker,
- // redder sandstone (R-wv2-a2, MEASURED (99,77,56) median on the wall); the south face, the one the Mound sees sunlit, keeps its tone. The
+ // read a grey-brown (59,55,53) against the photo's (138,124,103), MEASURED; pass 1's tint (83,75,64)); the south face, the one the
+ // Mound sees sunlit, and the street fronts keep their tone. The
  // day weight is the sky light's (the hemisphere's sky luma, about 0.7 at noon and 0.05 at 22:00), so the night's floodlit stone is
  // unchanged; the west tint holds above the street only, so the steps' walls below keep theirs (ASSUMED tints)
 #if NUM_HEMI_LIGHTS > 0
  {
   float wDay = smoothstep(0.15,0.45,dot(hemisphereLights[0].skyColor,vec3(0.2126,0.7152,0.0722)));
   vec3 wN = normalize((vec4(vNormal,0.0)*viewMatrix).xyz);
-  float wWest = smoothstep(0.45,0.8,-wN.x)*smoothstep(-1.0,1.0,wH)*wDay, wStreet = max(smoothstep(0.45,0.8,-wN.z),smoothstep(0.45,0.8,wN.x))*wDay;
-  diffuseColor.rgb *= mix(vec3(1.0),vec3(${W.west.map(f).join(',')}),wWest)*mix(vec3(1.0),vec3(${W.street.map(f).join(',')}),wStreet);
+  float wWest = smoothstep(0.45,0.8,-wN.x)*smoothstep(-1.0,1.0,wH)*wDay;
+  diffuseColor.rgb *= mix(vec3(1.0),vec3(${W.west.map(f).join(',')}),wWest);
  }
 #endif
 }
@@ -952,10 +953,11 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
   // its back inside the gable's 2.6 m slab, its base from 2.5 m under the apex, so from the street it rises whole from the gable's head.
   // It fits inside the gable's top tier (2.9 m across, shafts 1.3 m wide), its copes 3.3 m over the apex, so the cans end under P+39.4
   // where the night roofline rule stops (waverley-night.ts BALMORAL_ROOFLINE; ASSUMED, R-wv2-a2), still 2.4 m
-  // near the Mound's line, except where the tower itself hides it from the Mound (behind the tower and within 4 m of the line)
-  {const s0=pt(0,d-1.25,0),[ex,,ez]=MOUND_EYE,tx=tower.centre[0]-ex,tz=tower.centre[1]-ez,dt=Math.hypot(tx,tz),dx=s0[0]-ex,dz=s0[2]-ez;
-   const off=Math.abs(dx*tz-dz*tx)/dt,behindTower=(dx*tx+dz*tz)/dt>dt;
-   const nearLine=off<15&&!(behindTower&&off<4),ch=Math.min(apex+(nearLine?2.4:3.3),roofCap(s0[0],s0[2])-1.05),y=apex-2.5;
+  // near the Mound's line (one behind the tower too: waverley-balmoral-w7 holds the whole column, hidden or not)
+  // (the Mound's sight-line cap is taken at both ends of the pair, not only its axis: on the gable the pair's west shaft came into the
+  // tower's column from the Mound, waverley-balmoral-w7)
+  {const xz=(p:V3):[number,number]=>[p[0],p[2]],s0=pt(0,d-1.25,0),[ex,,ez]=MOUND_EYE,tx=tower.centre[0]-ex,tz=tower.centre[1]-ez,dt=Math.hypot(tx,tz),dx=s0[0]-ex,dz=s0[2]-ez;
+   const nearLine=Math.abs(dx*tz-dz*tx)/dt<15,ch=Math.min(apex+(nearLine?2.4:3.3),...[-1.7,0,1.7].map(o=>roofCap(...xz(pt(o,d-1.25,0)))-1.05)),y=apex-2.5;
    if(ch>=apex+1.5){
     obox(b.paint,[s0[0],(y+ch-1.8)/2,s0[2]],along,[0,1,0],n,[1.45,(ch-1.8-y)/2,1.0],stone);
     for(const o of [-.8,.8])chimney(pt(o,d-1.25,0),along,n,ch,.65,[-.35,.35],y);}}

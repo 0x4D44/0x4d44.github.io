@@ -64,15 +64,14 @@ test('wave 14 F1: a balustraded first-floor balcony round every street bay',()=>
  }
 });
 
-test('wave 14 F1/F6: the sashes and the sky in the glass, and the stone toned by storey and bay and, by day only, by face',()=>{
+test('wave 14 F1/F6: the sashes and the sky in the glass, and the stone toned by storey and bay and, by day only, the west face',()=>{
  assert.ok(BALMORAL_SASH.bar>=.09&&BALMORAL_SASH.frame>=.06&&BALMORAL_SASH.sky[0]>BALMORAL_SASH.sky[1]&&BALMORAL_SASH.sky[1]>0);
  const s=balmoralWeathering();
  assert.match(s,/float wStorey = /);
  assert.match(s,/#if NUM_HEMI_LIGHTS > 0[\s\S]*hemisphereLights\[0\]\.skyColor[\s\S]*#endif/);
  const luma=(c:readonly number[])=>.2126*c[0]!+.7152*c[1]!+.0722*c[2]!;
- // the west face lifted toward honey (warmer: red gains more than blue), the street fronts darker and less yellow (blue loses least)
+ // the west face lifted toward honey (warmer: red gains more than blue)
  const T=BALMORAL_W14_TONE;
  assert.ok(luma(T.west)>1.4&&T.west[0]>T.west[2],'west: lighter and warmer');
- assert.ok(luma(T.street)<.85&&T.street[2]>=T.street[1],'street fronts: darker, redder-browner, not yellower');
  assert.ok(T.storey>=.04&&T.storey<=.08);
 });

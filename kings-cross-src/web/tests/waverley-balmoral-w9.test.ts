@@ -76,7 +76,11 @@ test('wave 9 F1: every stack stands on the attic\'s flat top, none hung out past
  const inner=insetRing(ccw(simplifyRing(body,1.2)),L.mansardInset);
  const inside=(p:Pt)=>{let c=false;for(let i=0,j=inner.length-1;i<inner.length;j=i++){const a=inner[i]!,b=inner[j]!;if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])c=!c;}return c;};
  // the cans (their colour is the stacks' own): every one over the flat, so no stack stands out past the slate
- const cans=paint.filter(q=>is(q,0x7a6a5c)),out=cans.filter(q=>!inside([q.x,q.z]));
+ // Re-pinned (wave 14, F1, both frontage baselines 7f37b527: R-wv2-a2's stacks rise off the street bays' gables): a can standing on a
+ // street bay's own gable (within 2.5 m in plan of the bay's wall point, inside the gable's slab) is carried by that gable, not hung
+ // past the slate; every other can still over the flat, same assertion
+ const onGable=(frontage.hotel.bayGables as {x:number;z:number;canted:boolean}[]).filter(b=>!b.canted);
+ const cans=paint.filter(q=>is(q,0x7a6a5c)),out=cans.filter(q=>!inside([q.x,q.z])&&!onGable.some(b=>Math.hypot(q.x-b.x,q.z-b.z)<2.5));
  assert.ok(cans.length>100&&out.length===0,`${out.length} of ${cans.length} can vertices past the slate`);
 });
 
