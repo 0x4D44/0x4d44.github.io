@@ -76,7 +76,10 @@ test('W8 S4: the second tray run\'s risers are the tray\'s grey, not the pale st
  const {trays}=waverleyFurnitureBatches({...fp,clusters:[],columnScreens:[],kiosks:[],gates:[],railings:[],hungScreens:[],signs:[],cages:[],ole:[]});
  const S=WAVERLEY_STRUCTURE,top=S.platformGirderTop-S.platformGirderDepth,n=fp.trays.filter(([a,b])=>Math.hypot(b[0]-a[0],b[1]-a[1])>=WAVERLEY_FURNITURE.run2Min).length;
  let up=0;for(let i=1;i<trays.positions.length;i+=3)if(Math.abs(trays.positions[i]!-top)<.02)up++;
- assert.equal(up,n*2*2*2,`${up} ladder-skin corners at the girder for ${n} second runs`);
+ // Re-pinned wave 14 (deliberately; station baseline 7f37b527, S4 item 2, both scorers: the mapped riser read as a perforated square
+ // panel beside the run in wv-platform-11-east): no ladder skin climbs to the girder any more; the run hangs on stay rods
+ // (waverley-fitout-w7.test.ts).
+ assert.ok(n>0);assert.equal(up,0,`${up} ladder-skin corners at the girder for ${n} second runs`);
  // fix (w8 ironwork score: the slanting riser read as an angled bar in wv-platform-11-east): upright, every top corner straight over a
  // corner at the run's lip
  const P=trays.positions,lip=WAVERLEY_FURNITURE.trayBottom+WAVERLEY_FURNITURE.run2Rise+WAVERLEY_FURNITURE.trayLip,feet:number[][]=[];

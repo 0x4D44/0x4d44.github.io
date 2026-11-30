@@ -424,6 +424,32 @@ function frustum(b:Batch,x:number,z:number,r0:number,r1:number,y0:number,y1:numb
  if(capTop)b.poly(top,undefined,{facing:[0,1,0],color});
 }
 
+/** Wave 14 (station baseline 7f37b527, S4 item 3 and S2, both scorers: "plain octagons with diamond decals" in wv-platform-11-east,
+ *  x 455-590, y 515-755, and wv-roof-underside, x 530-610, y 550-685; R-wv1-b: moulded cast-iron bases with gilt bands): the `detail`
+ *  pedestal as a turned profile, [height over the deck, radius] (m) up its side, each piece's paint: a plinth, a gilt torus rolling in
+ *  from it, a green cavetto, the tall die, a gilt collar flaring out at its head, a green neck, the cornice flaring to the shaft's seat
+ *  and a gilt lip round it. Eight sides as before, but every corner carries its own round normal (and each piece its own slope), so the
+ *  base shades as a turned casting with lit and shadowed mouldings, not as eight flat facets. Sizes ASSUMED, read off R-wv1-b against the
+ *  0.915 m platform; the widest point stays the old plinth's (pedestalRadius + plinthOut), so every clearance holds. */
+export const WAVERLEY_W14_PEDESTAL={
+ profile:[[0,.41,'p'],[.16,.41,'g'],[.27,.355,'p'],[.36,.29,'p'],[.82,.27,'g'],[.9,.325,'p'],[.95,.265,'p'],[1.16,.4,'g'],[1.2,.4,'p']] as readonly (readonly [number,number,'p'|'g'])[],
+ /** a gilt roundel (a hexagon `boss` m across the flats, `proud` m off the die) on every second face of the die, `at` m over the deck */
+ boss:.11,proud:.012,at:.6,
+} as const;
+/** The wave-14 pedestal (WAVERLEY_W14_PEDESTAL) at (x, z) on the deck: each profile piece a ring of eight quads in that piece's paint
+ *  (`p` the pedestal's green, `g` the gilt) from its own point to the next, a flat octagon over the top, and four roundels on the die. */
+export function waverleyPedestal(b:Batch,x:number,z:number,deck:number,green:Rgb,gilt:Rgb):void{
+ const P=WAVERLEY_W14_PEDESTAL.profile,sides=8;
+ for(let i=0;i+1<P.length;i++){const [y0,r0,k]=P[i]!,[y1,r1]=P[i+1]!,dy=y1-y0,dr=r1-r0,l=Math.hypot(dy,dr),nr=dy/l,ny=-dr/l,color=k==='g'?gilt:green;
+  for(let j=0;j<sides;j++){const a0=j/sides*Math.PI*2,a1=(j+1)/sides*Math.PI*2,n=(a:number):V3=>[Math.cos(a)*nr,ny,Math.sin(a)*nr];
+   b.poly([[x+r0*Math.cos(a0),deck+y0,z+r0*Math.sin(a0)],[x+r0*Math.cos(a1),deck+y0,z+r0*Math.sin(a1)],[x+r1*Math.cos(a1),deck+y1,z+r1*Math.sin(a1)],[x+r1*Math.cos(a0),deck+y1,z+r1*Math.sin(a0)]],
+    undefined,{color,normals:[n(a0),n(a1),n(a1),n(a0)]});}}
+ const [yt,rt]=P[P.length-1]!;b.poly(Array.from({length:sides},(_,j):V3=>{const a=j/sides*Math.PI*2;return [x+rt*Math.cos(a),deck+yt,z+rt*Math.sin(a)];}),undefined,{facing:[0,1,0],color:green});
+ // the roundels: on the die's faces, whose centre is the apothem in at the die's radius there
+ const B=WAVERLEY_W14_PEDESTAL,die=P.findIndex(p=>p[2]==='g'&&p[0]>.5)-1,[ya,ra]=P[die]!,[yb,rb]=P[die+1]!,rd=ra+(rb-ra)*(B.at-ya)/(yb-ya);
+ for(let k=0;k<sides;k+=2){const a=(k+.5)/sides*Math.PI*2,ca=Math.cos(a),sa=Math.sin(a),ap=rd*Math.cos(Math.PI/sides)+B.proud,cx=x+ca*ap,cz=z+sa*ap,h=B.boss/2/Math.cos(Math.PI/6);
+  b.poly(Array.from({length:6},(_,m):V3=>{const t=m/6*Math.PI*2;return [cx-sa*h*Math.cos(t),deck+B.at+h*Math.sin(t),cz+ca*h*Math.cos(t)];}),undefined,{facing:[ca,0,sa],color:gilt});}
+}
 /** Wave 6, S2 (two scorers running: "faceted bronze cones, not gilt Corinthian"): the capital of R-wv1-b and R-wv1-b3, a nearly upright
  *  bell under two rows of acanthus leaves that bend out and curl over at the tip, a scroll (volute) under each corner of a square abacus
  *  whose faces are hollowed. All sizes ASSUMED, read off those photos against the shaft; the reach stays inside
@@ -431,8 +457,14 @@ function frustum(b:Batch,x:number,z:number,r0:number,r1:number,y0:number,y1:numb
  *  the necking, under which the astragal ring sits). The gilt in three shades (ASSUMED, R-wv1-b: bright leaf ribs and tips, mid gilt
  *  blades, the bell's shadowed ground well darker), so the head reads as a cluster, not a cone. */
 export const WAVERLEY_W6_CAPITAL={
- bell:[.18,.25] as const,lowLeaf:{base:.1,mid:.19,tip:.3,out:.36,half:.08},highLeaf:{base:.12,mid:.39,tip:.52,out:.42,half:.085},
- volute:{at:.27,top:.6,reach:.5,radius:.075},abacus:{half:.44,hollow:.05},
+ /** Wave 14 (station baseline 7f37b527, S2 item 1, both scorers: "angular flared gilt blocks" in wv-roof-underside, x 530-625, y 140-230;
+  *  R-wv1-b, b3: Corinthian acanthus with volutes): broader leaves (half 0.08/0.085 -> 0.1/0.11 m) with their tips less far out (upper
+  *  0.42 -> 0.38 m), so the two rows close into one leafy cup instead of a ring of spikes; the abacus 0.88 -> 0.74 m across with its
+  *  faces hollowed 0.05 -> 0.08 m, so its corners no longer stand out as flat gilt plates; each volute a round scroll (`radius` 0.085 m,
+  *  a fan of `turns` pieces, its eye the dark gilt and its rim the mid) on a short stalk from the upper leaves, its centre `eye` m out
+  *  along the diagonal and `rise` m up, under the abacus's corner. ASSUMED, read off R-wv1-b, b3. */
+ bell:[.18,.25] as const,lowLeaf:{base:.1,mid:.19,tip:.3,out:.36,half:.1},highLeaf:{base:.12,mid:.39,tip:.52,out:.38,half:.11},
+ volute:{at:.27,top:.6,reach:.5,radius:.085,eye:.4,rise:.5,turns:7},abacus:{half:.37,hollow:.08},
  gilt:{bright:0xf7d36a,mid:0xdcab3c,dark:0x7c5a1c},
 } as const;
 /** The wave-6 capital (WAVERLEY_W6_CAPITAL) about its own axis, y = 0 at the necking, up to the abacus's top at capitalHeight + abacus. */
@@ -459,10 +491,12 @@ export function waverleyCapital():Batch{
  // scroll (most of a turn), its broad face square to the diagonal's side so the scroll shows from along the platform.
  const V=K.volute;
  for(let k=0;k<4;k++){
-  const a=(k+.5)*Math.PI/2,ca=Math.cos(a),sa=Math.sin(a),w=.035,pts:[number,number][]=[[V.at,K.highLeaf.mid]];
-  const cx=V.reach-V.radius,cy=V.top-V.radius;for(let i=0;i<=3;i++){const t=Math.PI*(.9-i*.55),r=V.radius*(1-i*.15);pts.push([cx+r*Math.cos(t)*(i?1:1.6),cy+r*Math.sin(t)]);}
-  for(let i=0;i+1<pts.length;i++){const [r0,y0]=pts[i],[r1,y1]=pts[i+1],P=(r:number,y:number,o:number):V3=>[ca*r-sa*o,y,sa*r+ca*o];
-   tri([P(r0,y0,-w),P(r1,y1,-w),P(r1,y1,w),P(r0,y0,w)],[mid,bright,bright,mid],a,.3);}
+  const a=(k+.5)*Math.PI/2,ca=Math.cos(a),sa=Math.sin(a),P=(r:number,y:number,o=0):V3=>[ca*r-sa*o,y,sa*r+ca*o],w=.03;
+  // the stalk from the upper leaves out to the scroll's inner foot, then the scroll: a fan round its eye in the plane of the diagonal
+  const foot:[number,number]=[V.eye-V.radius*.7,V.rise-V.radius*.7];
+  tri([P(V.at,K.highLeaf.mid,-w),P(foot[0],foot[1],-w),P(foot[0],foot[1],w),P(V.at,K.highLeaf.mid,w)],[mid,mid,mid,mid],a,.3);
+  for(let i=0;i<V.turns;i++){const t0=i/V.turns*Math.PI*2,t1=(i+1)/V.turns*Math.PI*2,e=P(V.eye,V.rise),q=(t:number)=>P(V.eye+V.radius*Math.cos(t),V.rise+V.radius*Math.sin(t));
+   b.poly([e,q(t0),q(t1)],undefined,{colors:[dark,mid,bright],normals:[norm3([-sa,.3,ca]),norm3([-sa,.3,ca]),norm3([-sa,.3,ca])]});}
  }
  // The abacus: a square, each face hollowed by `hollow` at its middle (eight corners), sides and soffit (its top is under the girder).
  const A=K.abacus,ring:[number,number][]=[];for(let k=0;k<4;k++){const a=k*Math.PI/2,c=Math.cos(a),s=Math.sin(a);ring.push([A.half*(c-s),A.half*(s+c)],[-(A.half-A.hollow)*s,(A.half-A.hollow)*c]);}
@@ -769,18 +803,14 @@ function structureBatches(plan:WaverleyStationPlan,detail:boolean):WaverleyStruc
   const y1=deck+S.pedestalHeight,y3=underGirder-S.abacus,y2=y3-S.capitalHeight;
   // The moulded pedestal (R-wv1-b): plinth, die, a gilt band, a flared cornice under the shaft.
   const R=S.pedestalRadius,yc=y1-S.corniceHeight,Gc=detail?rgb(WAVERLEY_CAPITAL_GILT):C.gilt;
+  if(detail)waverleyPedestal(fittings,c.x,c.z,deck,C.pedestal,Gc);
+  else{
   frustum(fittings,c.x,c.z,R+S.plinthOut,R+S.plinthOut,deck,deck+S.plinthHeight,8,C.pedestal);
   frustum(fittings,c.x,c.z,R,R,deck+S.plinthHeight,yc,8,C.pedestal,false);
   frustum(fittings,c.x,c.z,R+S.bandOut,R+S.bandOut,deck+S.bandBottom,deck+S.bandTop,8,C.gilt,false);
   frustum(fittings,c.x,c.z,R,R+S.corniceOut,yc,y1,8,C.pedestal);
-  if(detail){
-   // Wave 4 (R-wv1-b: gilt ornament on the green pedestals): a gilt lozenge on each face of the die between the band and the cornice,
-   // and a gilt fillet round the cornice's top.
-   const ym=(deck+S.bandTop+yc)/2,ap=R*Math.cos(Math.PI/8)+S.bossOut;
-   for(let k=0;k<8;k++){const a=(k+.5)/8*Math.PI*2,ca=Math.cos(a),sa=Math.sin(a),tx=-sa,tz=ca,h=S.bossHalf,w=h*.7,cx=c.x+ca*ap,cz=c.z+sa*ap;
-    fittings.poly([[cx,ym-h,cz],[cx+tx*w,ym,cz+tz*w],[cx,ym+h,cz],[cx-tx*w,ym,cz-tz*w]],undefined,{facing:[ca,0,sa],color:Gc});}
-   frustum(fittings,c.x,c.z,R+S.corniceOut+.005,R+S.corniceOut+.005,y1-.035,y1,8,Gc,false);
   }
+  // (wave 4's gilt lozenges and cornice fillet are in waverleyPedestal's profile and roundels since wave 14)
   // A fluted shaft (R-wv1-b, b3): S.flutes flutes, the arrises at the full radius, the flute bottoms S.fluteDepth of it.
   const sides=2*S.flutes,ring=(r:number,k:number):[number,number]=>{const a=k/sides*Math.PI*2,f=k%2?S.fluteDepth:1;return [c.x+r*f*Math.cos(a),c.z+r*f*Math.sin(a)];};
   for(let k=0;k<sides;k++){const [ax,az]=ring(S.shaftRadius,k),[bx,bz]=ring(S.shaftRadius,k+1),m=(k+.5)/sides*Math.PI*2;

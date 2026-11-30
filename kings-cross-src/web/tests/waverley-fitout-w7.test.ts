@@ -80,9 +80,14 @@ test('S4 wave 7: a second, narrower tray run beside each tray, turning up in lig
  for(let v=fp.trays.length*4;v<fp.trays.length*4+n*4;v+=4){second++;for(let j=0;j<4;j++){assert.ok(Math.abs(P[(v+j)*3+1]-F.trayBottom-F.run2Rise)<1e-9);assert.ok(clear(P[(v+j)*3],P[(v+j)*3+2]),'second run clear of a capital');}assert.equal(N[v*3+1],1);}
  assert.equal(second,n,'one straight piece a tray');
  // risers in the ironwork's draw, light galvanised by vertex colour, lit from above, both faces, from the run's lip to the girder's underside
- let top=0;const rc=WAVERLEY_FURNITURE_PAINT.riser,lum=.2126*(rc>>16)+.7152*((rc>>8)&255)+.0722*(rc&255),tc=WAVERLEY_FURNITURE_PAINT.tray;
- for(let i=0;i<O.length;i+=3)if(Math.abs(O[i+1]-underGirder)<1e-9&&ON[i+1]===1){top++;assert.ok(clear(O[i],O[i+2]),'riser clear of a capital');}
- assert.equal(top,n*2*2*2,'two risers a tray, both faces, two corners at the girder');
+ // Re-pinned wave 14 (deliberately; station baseline 7f37b527, S4 item 2, both scorers: the riser read as a perforated square panel beside
+ // the run in wv-platform-11-east, x 600-628, y 70-125): no riser panel; each end of the run hangs on a stay rod from its inner lip
+ // (half the lip up) to the girder's underside, clear of the capitals.
+ let top=0,stay=0;const rc=WAVERLEY_FURNITURE_PAINT.riser,lum=.2126*(rc>>16)+.7152*((rc>>8)&255)+.0722*(rc&255),tc=WAVERLEY_FURNITURE_PAINT.tray;
+ for(let i=0;i<O.length;i+=3)if(Math.abs(O[i+1]-underGirder)<1e-9&&ON[i+1]===1)top++;
+ assert.equal(top,0,'no riser panel at the girder');
+ for(let i=0;i<O.length;i+=3)if(Math.abs(O[i+1]-(F.trayBottom+F.run2Rise+F.trayLip/2))<1e-9){stay++;assert.ok(clear(O[i],O[i+2]),'stay clear of a capital');}
+ assert.equal(stay,n*2*4*2,'two stays a run, four faces, two corners at the foot');
  assert.ok(lum>=.2126*(tc>>16)+.7152*((tc>>8)&255)+.0722*(tc&255),'the tray\'s tone or lighter');
  assert.ok(F.trayBottom+F.run2Rise+F.trayLip<underGirder&&F.run2Offset-F.run2Width/2>=F.trayWidth/2-1e-9,'beside the first, under the girder');
  let lip=0;for(let i=0;i<O.length;i+=3)if(Math.abs(O[i+1]-(F.trayBottom+F.run2Rise+F.trayLip))<1e-9&&ON[i+1]!==1)lip++;assert.equal(lip,2*second,'its outer lip');

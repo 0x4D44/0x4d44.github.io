@@ -20,6 +20,7 @@ import { NORTH_BRIDGE, WAVERLEY_BRIDGE_LAMPS, WAVERLEY_BRIDGE_SHADE, WAVERLEY_RE
 // 0.25 m under to 1.15 m over (was -0.05 to 1.0), still clear of the girders and of anything over the 0.95 m parapet's coping.
 export const WAVERLEY_BRIDGE_PARAPET = { reach: 3.2, gain: 0.16, colour: [1.0, 0.5, 0.15], inner: [-0.25, 1.15], innerReach: 6, moon: 0.5 } as const;// p1 fix pass 2: br6 patches peaked at 127,109,108 (base 51,62,85), too bright and pink
 import { WAVERLEY_W7_IRON_NIGHT ,WAVERLEY_W8_GUIDE_MESH} from './waverley-station-structure.ts';
+import { WAVERLEY_TRAY_NIGHT } from './waverley-furniture.ts';
 import { bookingHallFrame, bookingHallLamps, bookingHallPendants, WAVERLEY_HALL } from './waverley-booking-hall.ts';
 
 /** The share of the roof underside's daylight glow left at full night (waverley-underside-night). ASSUMED: dark glass, a trace of sky. */
@@ -1025,6 +1026,9 @@ reflectedLight.indirectDiffuse = mix(reflectedLight.indirectDiffuse,vec3(dot(ref
 // balmoral-west-dome-diffuse-end` : '') || undefined, fog:towerBox.isEmpty() ? undefined : towerFog(`(${bounds(towerBox,2)})*smoothstep(39.4,41.0,trimHeight)`)});
   }
   const bridgeShade = (scene.getObjectByName('waverley-bridge-shade') as THREE.Mesh | undefined)?.material as THREE.MeshBasicMaterial | undefined;
+  // Wave 14 (furniture): the cable trays' colour toward WAVERLEY_TRAY_NIGHT after dark (a uniform; white, the day's, at level 0)
+  const trays = (scene.getObjectByName('waverley-cable-trays') as THREE.Mesh | undefined)?.material as THREE.MeshLambertMaterial | undefined;
+  if (trays) undo.push(() => trays.color.setRGB(1,1,1));
   // wave 11 fix: the bridge decks' night program (Waverley Bridge's deck pools, waverley-frontage.ts) recompiles at the night switch
   {const deck = (scene.getObjectByName('waverley-bridge-decks') as THREE.Mesh | undefined)?.material as THREE.Material | undefined;
    // the weather layer freezes the deck's cache key when it wraps the material, so the night variant is keyed here (created after it)
@@ -1072,6 +1076,7 @@ vWaverleyRoofAirWorld = (modelMatrix*roofAirPosition).xyz;`);
       // Wave 7 (F4 night): and takes a warm tint from the lamplit platforms under the deck, graded by its per-vertex colour (WAVERLEY_BRIDGE_SHADE.glow)
       WAVERLEY_REAR_COLUMN_NIGHT.level.value = level.value; // wave 7: the rear columns darken after dark
       if (bridgeShade) bridgeShade.color.setRGB(...WAVERLEY_BRIDGE_SHADE.glow.map(v=>v*level.value) as [number,number,number]);
+      if (trays) trays.color.setRGB(...WAVERLEY_TRAY_NIGHT.map(v=>1+(v-1)*level.value) as [number,number,number]);
       // These Waverley-owned materials keep their day programs and sort IDs.
       // Select the alternate program only when this layer is lit.
       if (hasNight() !== wasNight) for (const material of nightPrograms) material.needsUpdate = true;

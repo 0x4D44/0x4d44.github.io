@@ -5,7 +5,7 @@ import type {Pt} from '../../core/geo.ts';
 import {unpackWaverleyScene} from '../../core/waverley-data.ts';
 import dataFile from '../src/data/waverley-scene.json' with {type:'json'};
 import {buildWaverleyStation,WAVERLEY_FOOTBRIDGE_FOOTPRINTS,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_ROOF_EXTENSION,WAVERLEY_STATION_OMIT_IDS,WAVERLEY_STATION_ROOF_ID,waverleyRoofOutline,waverleyStationRoof} from '../src/waverley-station.ts';
-import {waverleyCapital,waverleyFitClear,waverleyRailPieces,waverleyStationPlan,waverleyStructureBatches,WAVERLEY_W6_CAPITAL,WAVERLEY_W6_FENCE,WAVERLEY_CAPITAL_GILT,WAVERLEY_EDGE_BANDS,WAVERLEY_STRUCTURE,WAVERLEY_W5_COLOURS} from '../src/waverley-station-structure.ts';
+import {waverleyCapital,waverleyFitClear,waverleyRailPieces,waverleyStationPlan,waverleyStructureBatches,WAVERLEY_W6_CAPITAL,WAVERLEY_W14_PEDESTAL,WAVERLEY_W6_FENCE,WAVERLEY_CAPITAL_GILT,WAVERLEY_EDGE_BANDS,WAVERLEY_STRUCTURE,WAVERLEY_W5_COLOURS} from '../src/waverley-station-structure.ts';
 import {WAVERLEY_STATION_TEXTURES} from '../src/waverley-station-textures.ts';
 import {centralBlockBatches,WAVERLEY_BLOCK,WAVERLEY_BLOCK_HEIGHT,WAVERLEY_CENTRAL_BLOCK_ID,WAVERLEY_CONCOURSE_UNIT_IDS} from '../src/waverley-station-block.ts';
 import {bookingHallWell} from '../src/waverley-booking-hall.ts';
@@ -456,7 +456,10 @@ test('W4 S2: gilt lozenges on the green pedestals (R-wv1-b); W6: the gilt Corint
   if(Math.abs(fittings.colors[i]-gilt.r)<1e-6&&Math.abs(fittings.colors[i+1]-gilt.g)<1e-6&&Math.abs(fittings.colors[i+2]-gilt.b)<1e-6)giltV++;}
  const near=(r:number)=>rs.some(v=>Math.abs(v-r)<1e-6);
  assert.ok(giltV>=32,`${giltV} bright gilt vertices on the pedestal`);
- assert.ok(near(S.pedestalRadius*Math.cos(Math.PI/8)+S.bossOut),'lozenges proud of the die faces');
+ // Re-pinned wave 14 (deliberately; station baseline 7f37b527, S4 item 3: "plain octagons with diamond decals"): the lozenges are
+ // hexagon roundels on the turned pedestal's die (WAVERLEY_W14_PEDESTAL), proud of its faces by the same kind of margin.
+ {const P=WAVERLEY_W14_PEDESTAL.profile,d=P.findIndex(p=>p[2]==='g'&&p[0]>.5)-1,[ya,ra]=P[d]!,[yb,rb]=P[d+1]!,rd=ra+(rb-ra)*(WAVERLEY_W14_PEDESTAL.at-ya)/(yb-ya);
+  assert.ok(near(rd*Math.cos(Math.PI/8)+WAVERLEY_W14_PEDESTAL.proud),'roundels proud of the die faces');}
  assert.equal(capitalAt.length,1,'one capital instance on the column');
  assert.ok(fittings.triangles-plainTris<=70,`${fittings.triangles-plainTris} triangles of ornament a column`);
 });

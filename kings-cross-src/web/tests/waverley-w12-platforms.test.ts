@@ -20,7 +20,9 @@ const rgbEq=(c:ArrayLike<number>,i:number,want:readonly number[])=>[0,1,2].every
 
 test('W12 S4: the west canopies stand taller, toward the deck, and darken toward Waverley Bridge (R-wv2-b)',()=>{
  const C=F.WAVERLEY_W8_CANOPY,list=F.waverleyWestCanopies(plan);
- assert.ok(C.eaves>=4.4&&C.rise>=1.5,'eaves and ridge raised toward the deck');
+ // Re-pinned wave 14 (deliberately; station baseline 7f37b527, S4 item 1: steep 45-degree hips read as "short hipped canopies on stilts",
+ // R-wv2-b's are low-pitched): the eaves stay raised toward the deck, the hips' rise now at most 0.8 m (the w14 test pins the pitch).
+ assert.ok(C.eaves>=4.4&&C.rise<=.8,'eaves raised toward the deck, a low-pitched roof');
  assert.ok(C.postEvery>=9,'posts spaced out');
  const roofRgb=rgb(C.roof);let lit=0,shaded=0;
  for(const c of list){const b=new Batch({colored:true,uv:false});F.westCanopyBatch(b,[c]);
@@ -60,7 +62,9 @@ test('W12 S4: the second tray run turns straight up at its own width, not wider 
  const S=F.WAVERLEY_FURNITURE,{trays}=F.waverleyFurnitureBatches({...furniture,...none,trays:furniture.trays}),top=WAVERLEY_STRUCTURE.platformGirderTop-WAVERLEY_STRUCTURE.platformGirderDepth;
  // each riser skin's top corners: across the run, as far apart as the run is wide
  const P=trays.positions,tops:number[][]=[];for(let i=0;i<P.length;i+=3)if(Math.abs(P[i+1]!-top)<.02)tops.push([P[i]!,P[i+2]!]);
- assert.ok(tops.length>=4);
+ // Re-pinned wave 14 (deliberately; station baseline 7f37b527, S4 item 2: the riser, even at the run's width, read as a perforated square
+ // panel beside the run): no riser skin is drawn now, so none is wider than the run.
+ assert.equal(tops.length,0);
  for(let i=0;i<tops.length;i+=2){const d=Math.hypot(tops[i]![0]!-tops[i+1]![0]!,tops[i]![1]!-tops[i+1]![1]!);assert.ok(Math.abs(d-S.run2Width)<.02,`a riser ${d.toFixed(2)} m across`);}
 });
 

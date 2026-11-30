@@ -48,6 +48,8 @@ export const WAVERLEY_FURNITURE={
  riserIn:2,run2Min:4,
  /** Wave 8 pass 3: the risers' ladder skins stand this far off each face (m), clear of the painted plate. ASSUMED. */
  riserSkin:.01,
+ /** Wave 14: the second run's end stays stand this far in from its inner edge (m). ASSUMED. */
+ run2Stay:.05,
  /** A cluster: three pendants 0.9 m apart along the tray, each a 0.44 m shade over a 0.2 m globe, the globe's bottom 4.0 m above the deck. ASSUMED, R-wv1-b2.
   *  Wave 7 (station baseline 8965d8d0, S4 item 3: "b2 has a long row of hanging lamps per bay; the model has clusters of three spaced far
   *  apart"): a row of five a span, `rowGap` apart along the tray (the 12.4 m span's middle and 2.4 / 4.8 m either side, inside the tray's
@@ -382,7 +384,6 @@ export function waverleyFurnitureBatches(fp:WaverleyFurniturePlan):WaverleyFurni
  // Wave 8 (station baseline 8b85c035, S4 item 1: the run's near end still floated in wv-roof-underside, x 590-605, y 305-390: its pale
  // 0xbcc2c6 riser vanished against the white steel behind it): the risers in the tray's galvanised grey (WAVERLEY_FURNITURE_PAINT.riser),
  // so the run visibly turns up into the girder: the tray's own grey (the wave-7 test keeps them no darker than it). ASSUMED, R-wv1-b3.
- const skins:(()=>void)[]=[];
  for(const [a,b]of fp.trays){
   const len=Math.hypot(b[0]-a[0],b[1]-a[1]);if(len<F.run2Min)continue;
   const u:Pt=[(b[0]-a[0])/len,(b[1]-a[1])/len],out:Pt=[-u[1],u[0]],y=F.trayBottom+F.run2Rise,ri=Math.min(F.riserIn,len/4),L2=len-2*ri;
@@ -397,18 +398,13 @@ export function waverleyFurnitureBatches(fp:WaverleyFurniturePlan):WaverleyFurni
   // Wave 12 (station baseline 90b121cd, S4: "a perforated vertical box/offset panel" over the column in wv-platform-11-east, x 590-628,
   // y 70-122: the riser ran in past the run's inner edge to the girder's chord, so it stood wider than the run and offset over the first
   // tray): the riser the run's own width, straight up from its end. ASSUMED.
-  for(const s of [0,L2]){const pin=at(s,F.run2Offset-F.run2Width/2),pout=at(s,F.run2Offset+F.run2Width/2),y0=y+F.trayLip,v=(underGirder-y0)/F.trayTile;
-   for(const f of [1,-1]){const k3=overhead.normals.length;
-    overhead.poly([[pin[0],y0,pin[1]],[pout[0],y0,pout[1]],[pout[0],underGirder,pout[1]],[pin[0],underGirder,pin[1]]],undefined,{facing:[u[0]*f,0,u[1]*f],color:C.riser});
-    for(let i=k3;i<overhead.normals.length;i+=3){overhead.normals[i]=0;overhead.normals[i+1]=1;overhead.normals[i+2]=0;}}
-   // Wave 8 pass 3: the run's ladder map carried up the riser on both faces, `riserSkin` m off it, so the dark tray itself climbs into
-   // the girder. +4 triangles a riser.
-   for(const f of [1,-1])skins.push(()=>{const o=F.riserSkin*f,q=(p:Pt,yy:number):V3=>[p[0]+u[0]*o,yy,p[1]+u[1]*o],k4=trays.normals.length;
-    trays.poly([q(pin,y0),q(pout,y0),q(pout,underGirder),q(pin,underGirder)],[[0,0],[1,0],[1,v],[0,v]],{facing:[u[0]*f,0,u[1]*f],color:C.tray});
-    for(let i=k4;i<trays.normals.length;i+=3){trays.normals[i]=0;trays.normals[i+1]=1;trays.normals[i+2]=0;}});
-  }
+  // Wave 14 (station baseline 7f37b527, S4 item 2, both scorers: "a perforated square tray panel sits beside the tray run, out of line"
+  // in wv-platform-11-east, x 600-628, y 70-125): the end risers are gone. Seen along the platform each was a 0.3 x 0.6 m mapped panel
+  // square to the eye, standing beside the first run. The run hangs instead on an upright rod at each end, from its inner lip up to the
+  // girder's underside, as the first run hangs on its rods. ASSUMED, R-wv1-b3.
+  for(const s of [0,L2]){const foot=at(s,F.run2Offset-F.run2Width/2+F.run2Stay);
+   rod(overhead,[foot[0],y+F.trayLip/2,foot[1]],[foot[0],underGirder,foot[1]],F.trayRod,C.ole);}
  }
- for(const skin of skins)skin(); // after every second run, so the runs keep their places in the batch
  for(const o of fp.ole){
   // Wave 5: a drop tube from the gutter girder's underside, its insulator at the head, a stay to the messenger and a registration arm to
   // the contact wire (R-wv1-b2), dark steel and brown porcelain.
@@ -747,6 +743,12 @@ export function trayTexture():THREE.DataTexture{
  t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.colorSpace=THREE.SRGBColorSpace;t.needsUpdate=true;t.name='waverley-cable-tray';
  return trayMap=t;
 }
+/** Wave 14 (station baseline 7f37b527, night, both scorers: the trays take a saturated blue cast stronger than the steel round them,
+ *  wv-platform-5-west x 880-1190, y 0-200, about sRGB 35,47,72 against the sky-lit steel's 35,39,51, MEASURED on main's capture): after
+ *  dark the tray material's colour moves to this linear tint, scaled by the night level (waverley-night.ts setLevel), so the up-facing
+ *  trays take the steel's grey-blue, not the sky's blue. A uniform only: the day's colour (white) and every shader's text are unchanged.
+ *  ASSUMED, tuned to that measurement. */
+export const WAVERLEY_TRAY_NIGHT=[1,.78,.5] as const;
 /** Wave 6: the cable trays' material: the tray map in the tray's vertex grey, lit as the ironwork is. */
 export function trayMaterial():THREE.MeshLambertMaterial{
  return new THREE.MeshLambertMaterial({vertexColors:true,map:trayTexture()});
@@ -784,7 +786,14 @@ export function boardMaterial():THREE.MeshBasicMaterial{
  *  roof, valance, fascia, ridge and posts darkened from full paint `shadeRamp` m west of the deck's west face (the east end less `under`)
  *  to `shade` of it there and on under the deck (the deck's shade and the sky it hides, ASSUMED); posts every `postEvery` 6 -> 9 m, so
  *  the space under each reads as shade, not a row of stalks. ASSUMED, R-wv2-b. */
-export const WAVERLEY_W8_CANOPY={under:16,length:75,bridgeWest:-100,minLength:12,clear:.9,minWidth:2.4,eaves:4.4,rise:1.5,valance:.9,fascia:.12,post:.2,postEvery:9,postClear:1,shade:.55,shadeRamp:6,
+/** Wave 14 (station baseline 7f37b527, S4 item 1, both scorers: in the Mound view, x 255-1150, y 470-580, "five short hipped canopies on
+ *  stilts" in full sun, where R-wv2-b's are long, low and valanced, running back under Waverley Bridge in its shadow): the hips' rise
+ *  1.5 -> 0.7 m, so each roof is a low-pitched run (about 20-29 degrees over its 1.3-2.0 m half width, not 45) whose ridge sits about
+ *  10 px further under the deck's girders (R-wv2-b: a dark band between soffit and ridges); the valance 0.9 -> 1.1 m deep, so less post
+ *  shows under it; the shade toward the deck over `shadeRamp` 6 -> 18 m to `shade` 0.55 -> 0.4, so each roof greys into the deck's
+ *  shadow along its visible length instead of switching at the face. The plan (OSM platform ends and ramps, `under` m in under the deck)
+ *  is unchanged: from the Mound a metre further under the deck moves its image about 0.1 px. ASSUMED, R-wv2-b. */
+export const WAVERLEY_W8_CANOPY={under:16,length:75,bridgeWest:-100,minLength:12,clear:.9,minWidth:2.4,eaves:4.4,rise:.7,valance:1.1,fascia:.12,post:.2,postEvery:9,postClear:1,shade:.4,shadeRamp:18,
  roof:0x6a6e6f,roofUnder:0x5f6260,ridge:0x4f5354,fasciaColor:0xc9c6ba,valanceOut:0x1e6a4c,valanceIn:0x1b3329,postColor:0x24493a,westOf:-85} as const;
 export interface WaverleyCanopy {a:Pt;b:Pt;halfWidth:number}
 /** Where the west-end canopies go (pure): from each platform end west of `westOf` (x) with a ramp (plan.ramps), along the platform's middle
