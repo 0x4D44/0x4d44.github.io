@@ -18,8 +18,8 @@ test('W15 C2: a pier\'s shafts stand in a lit tone with no back face, and each n
  assert.ok((F.lit??1)>1.1,'the shafts lighter than the face');
  const P=b.positions,C=b.colors,N=b.normals;let lit=0,back=0;
  for(let i=0;i<P.length;i+=3)if(Math.abs(C[i]-(F.lit??1))<1e-6){lit++;
-  // a face of a shaft pointing back into the pier (-x on the +x face) is never seen
-  if(P[i]>11.2-.05&&N[i]<-.9)back++;}
+  // a face of a shaft's body (under its cap, which keeps its four faces) pointing back into the pier (-x on the +x face) is never seen
+  if(P[i]>11.2-.05&&P[i+1]<20-F.head-1e-6&&N[i]<-.9)back++;}
  assert.ok(lit>0,'lit shafts');assert.equal(back,0,'no shaft face turned into the pier');
  const Q=fig.positions;assert.ok(Q.length>0,'figures in the niches');
  let lo=Infinity,hi=-Infinity,out=0;for(let i=0;i<Q.length;i+=3){lo=Math.min(lo,Q[i+1]);hi=Math.max(hi,Q[i+1]);out=Math.max(out,Q[i]-11.2);}
