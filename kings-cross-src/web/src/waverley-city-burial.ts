@@ -1,0 +1,79 @@
+// W14 C5 pass 2: the Old Calton Burial Ground (landing scorer, p1: in wv-calton-hill-panorama the plot at x 99-140, y 502-530 read as bare
+// brown-grey earth with a dark blur on it and no tombs). Its grass, its boundary walls and its headstones and monuments, built into the city
+// fabric's batches (the stones and walls in its plain ashlar) and one grass draw of its own.
+//
+// SOURCED (OSM, ODbL, fetched 2026-11-30, projected with core/geo.ts from the Waverley origin): the burial ground's outline, relation/2344206
+// (landuse=cemetery, "Old Calton Burial Ground"), and its walls, barrier=wall ways 40006613, 184237435-184237450, 235396955-235396956 and
+// 322216466/-472. ASSUMED: the eastern plot between the relation and wall 322216466 (it holds the two vaults, way/322216473 and -474, and
+// OSM maps no landuse there); the wall height, the stones' sizes, spacing and tones.
+import * as THREE from 'three';
+import type {Pt} from '../../core/geo.ts';
+import {Batch,cityMaterial} from './materials.ts';
+import type {Rgb,V3} from './materials.ts';
+
+/** The western plot (relation/2344206's outer ring, SOURCED) and the eastern (ASSUMED, on OSM's walls). */
+export const BURIAL_PLOTS:readonly (readonly Pt[])[]=[
+ [[247.9,-159.2],[250.1,-160.8],[251.3,-159.1],[270.1,-152.3],[268.9,-147.2],[274.1,-145.5],[275.2,-149.8],[298.4,-142.4],[297.2,-137.8],[307,-137],[308.3,-140.8],
+  [309.6,-143.7],[306,-154],[312.3,-154.6],[312.1,-156],[311.8,-161.7],[306.5,-161.5],[306.2,-167],[311.4,-167.2],[307,-180.8],[302.4,-180.5],[299.8,-214.8],[304.4,-215],
+  [305.5,-217.8],[283.4,-211.1],[261.2,-204.1],[236.6,-196.8],[238.7,-179.6],[237.3,-179.2],[242.3,-169.5],[247,-160.7]],
+ [[311.4,-167.2],[311.8,-161.7],[312.3,-154.6],[313.3,-149.7],[315.4,-139.5],[316.4,-134.1],[335.2,-144],[342.8,-147.7],[346.3,-152],[345.4,-156.6],[317,-178.6],
+  [314.5,-220],[304.4,-215],[307,-180.8]],
+];
+/** The boundary walls (OSM barrier=wall, SOURCED lines). */
+export const BURIAL_WALLS:readonly (readonly Pt[])[]=[
+ [[247.9,-159.1],[247,-160.7],[242.3,-169.5],[237.3,-179.2],[238.7,-179.6],[236.6,-196.8],[261.2,-204.1],[283.4,-211.2],[305.5,-217.9],[304.4,-215.1]],
+ [[304.4,-215.1],[307,-180.8],[311.4,-167.3],[311.8,-161.7],[312,-156],[312.3,-154.6],[313.3,-149.7],[315.4,-139.5],[316.4,-134.1],[307,-136.9]],
+ [[297.2,-137.9],[274,-145.5],[268.9,-147.2],[250.3,-154.8],[247.9,-159.1]],
+ [[262.8,-186.3],[248.3,-184.7]],[[263.2,-182.6],[262.8,-186.3],[261.2,-204.1]],
+ [[345.4,-156.6],[317,-178.6],[314.5,-220],[322,-218.5],[330.8,-216.5]],
+ [[345.4,-156.6],[346.3,-154.1],[346.3,-152],[345.5,-149.5],[342.8,-147.7],[336.9,-145.1],[335.2,-144]],
+];
+/** ASSUMED: walls `wall.height` m over the ground, `wall.thick` thick, cut every `wall.step` m so the top follows the ground; stones on a
+ *  jittered grid `spacing` m apart, kept `clear` m off any drawn block; a `monument` share of them pedestal monuments (`pedestal` m square,
+ *  `tall` m, under a pyramid cap `cap` m), the rest headstones (`stone`: width, depth, height ranges), turned up to `turn` rad off the
+ *  grid; tones `tone` of the stone, the grass `grass` (linear multiplier over the grass map). */
+export const BURIAL={wall:{height:2.4,thick:.6,step:4},spacing:5.4,clear:1.6,monument:.3,pedestal:[1,1.6],tall:[2,3.6],cap:.9,
+ stone:{width:[.7,1.1],depth:.25,height:[1,1.7]},turn:.35,tone:[.55,1.05],grass:[.95,1.05,.9]} as const;
+
+const pip=(x:number,z:number,p:readonly Pt[]):boolean=>{let y=false;for(let i=0,j=p.length-1;i<p.length;j=i++)if((p[i][1]>z)!==(p[j][1]>z)&&x<(p[j][0]-p[i][0])*(z-p[i][1])/(p[j][1]-p[i][1])+p[i][0])y=!y;return y;};
+const segDist=(x:number,z:number,r:readonly Pt[]):number=>Math.min(...r.map((a,i)=>{const b=r[(i+1)%r.length],dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1)));return Math.hypot(x-a[0]-t*dx,z-a[1]-t*dz);}));
+const hash=(a:number,b:number,k:number)=>{let h=Math.imul((a*73856093)^(b*19349663)^(k*83492791),0x9e3779b1)>>>0;h^=h>>>15;h=Math.imul(h,0x85ebca6b)>>>0;h^=h>>>13;return (h>>>0)/4294967296;};
+
+/** A box from `y0` to `y1` turned by `u` (plan unit), half-sizes `a` along u and `b` across, no floor. */
+function box(batch:Batch,c:Pt,u:Pt,a:number,b:number,y0:number,y1:number,color:Rgb,ends=true):void{
+ const v:Pt=[-u[1],u[0]],P=(su:number,sv:number,y:number):V3=>[c[0]+u[0]*a*su+v[0]*b*sv,y,c[1]+u[1]*a*su+v[1]*b*sv],k:[number,number][]=[[-1,-1],[1,-1],[1,1],[-1,1]];
+ for(let i=0;i<4;i++){if(!ends&&i%2)continue;const p=k[i],q=k[(i+1)%4],len=i%2?2*b:2*a,mid:V3=[u[0]*(p[0]+q[0])*a+v[0]*(p[1]+q[1])*b,0,u[1]*(p[0]+q[0])*a+v[1]*(p[1]+q[1])*b];
+  batch.poly([P(p[0],p[1],y0),P(q[0],q[1],y0),P(q[0],q[1],y1),P(p[0],p[1],y1)],[[0,0],[len,0],[len,y1-y0],[0,y1-y0]],{facing:mid,color});}
+ batch.poly([P(-1,-1,y1),P(1,-1,y1),P(1,1,y1),P(-1,1,y1)],undefined,{facing:[0,1,0],color});
+}
+
+/** The burial ground: walls and stones into `stone` (plain ashlar, coloured), the grass into its own batch. `blocks`: drawn outlines to keep clear of. */
+export function buildBurialGround(stone:Batch,heightAt:(x:number,z:number)=>number,blocks:readonly (readonly Pt[])[],color:Rgb):{grass:Batch;stones:number}{
+ const grass=new Batch({colored:true}),cell=3,lift=.2;
+ // the grass: the plots' cells of `cell` m whose centre is on a plot, each draped on the ground
+ for(const plot of BURIAL_PLOTS){const xs=plot.map(p=>p[0]),zs=plot.map(p=>p[1]);
+  for(let x=Math.floor(Math.min(...xs)/cell)*cell;x<Math.max(...xs);x+=cell)for(let z=Math.floor(Math.min(...zs)/cell)*cell;z<Math.max(...zs);z+=cell){
+   if(!pip(x+cell/2,z+cell/2,plot))continue;const y=(px:number,pz:number)=>heightAt(px,pz)+lift;
+   grass.poly([[x,y(x,z),z],[x+cell,y(x+cell,z),z],[x+cell,y(x+cell,z+cell),z+cell],[x,y(x,z+cell),z+cell]],[[x,z],[x+cell,z],[x+cell,z+cell],[x,z+cell]],{facing:[0,1,0],color:[...BURIAL.grass] as Rgb});}}
+ // the walls: each run cut every wall.step m; outer faces both sides and the cope
+ const W=BURIAL.wall;
+ for(const line of BURIAL_WALLS)for(let i=0;i+1<line.length;i++){const a=line[i],b=line[i+1],len=Math.hypot(b[0]-a[0],b[1]-a[1]);if(len<.1)continue;const n=Math.max(1,Math.ceil(len/W.step)),u:Pt=[(b[0]-a[0])/len,(b[1]-a[1])/len];
+  for(let k=0;k<n;k++){const c:Pt=[a[0]+(b[0]-a[0])*(k+.5)/n,a[1]+(b[1]-a[1])*(k+.5)/n],g=heightAt(...c);box(stone,c,u,len/n/2+.02,W.thick/2,g-.4,g+W.height,color,k===0||k===n-1);}} // a run's inner joints are shut in by the next piece
+ // the stones
+ let stones=0;const S=BURIAL.spacing;
+ for(const [pi,plot] of BURIAL_PLOTS.entries()){const xs=plot.map(p=>p[0]),zs=plot.map(p=>p[1]);
+  for(let gx=Math.floor(Math.min(...xs)/S);gx*S<Math.max(...xs);gx++)for(let gz=Math.floor(Math.min(...zs)/S);gz*S<Math.max(...zs);gz++){
+   const r=(k:number)=>hash(gx,gz,k+pi*7),x=(gx+.2+.6*r(1))*S,z=(gz+.2+.6*r(2))*S;
+   if(!pip(x,z,plot)||segDist(x,z,plot)<BURIAL.clear)continue;
+   if(blocks.some(o=>pip(x,z,o)||segDist(x,z,o)<BURIAL.clear))continue;
+   const t=(r(3)-.5)*2*BURIAL.turn,u:Pt=[Math.cos(t),Math.sin(t)],g=heightAt(x,z),tone=BURIAL.tone[0]+(BURIAL.tone[1]-BURIAL.tone[0])*r(4),c:Rgb=[color[0]*tone,color[1]*tone,color[2]*tone];
+   if(r(5)<BURIAL.monument){const s=(BURIAL.pedestal[0]+(BURIAL.pedestal[1]-BURIAL.pedestal[0])*r(6))/2,top=g+BURIAL.tall[0]+(BURIAL.tall[1]-BURIAL.tall[0])*r(7);
+    box(stone,[x,z],u,s,s,g-.3,top,c);
+    const v:Pt=[-u[1],u[0]],P=(su:number,sv:number):V3=>[x+u[0]*s*su+v[0]*s*sv,top,z+u[1]*s*su+v[1]*s*sv],tip:V3=[x,top+BURIAL.cap,z],k:[number,number][]=[[-1,-1],[1,-1],[1,1],[-1,1]];
+    for(let i=0;i<4;i++){const p=k[i],q=k[(i+1)%4];stone.tri(P(...p),P(...q),tip,undefined,[u[0]*(p[0]+q[0])+v[0]*(p[1]+q[1]),.5,u[1]*(p[0]+q[0])+v[1]*(p[1]+q[1])]);}
+   }else{const St=BURIAL.stone,w=(St.width[0]+(St.width[1]-St.width[0])*r(6))/2,h=St.height[0]+(St.height[1]-St.height[0])*r(7);box(stone,[x,z],u,w,St.depth/2,g-.3,g+h,c);}
+   stones++;}}
+ return {grass,stones};
+}
+/** The grass material: the city's grass map, vertex-coloured. */
+export function burialGrassMaterial():THREE.MeshLambertMaterial{const m=(cityMaterial('grass') as THREE.MeshLambertMaterial).clone();m.vertexColors=true;return m;}

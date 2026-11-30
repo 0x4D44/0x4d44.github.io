@@ -16,6 +16,7 @@ import {buildWaverleyCityGround,Footprints,LANDUSE,slopeOf,CITY_HAZE_GLSL,ROCK_T
 import type {GroundCover} from './waverley-city-ground.ts';
 export {CITY_HAZE,cityHazeGrade} from './waverley-city-ground.ts';
 import {Streets,shopBand,shopTexture} from './waverley-city-shops.ts';
+import {buildBurialGround,burialGrassMaterial} from './waverley-city-burial.ts';
 import {CRAG_JOINTS,caltonCrag,nelsonMonument,nationalColumns,castleWalls,obelisk,stGilesCrown,governorsHouse,stoneShell,stonePyramid,crocketedPinnacle,scottArches,scottFaces,scottStatue,MONUMENT_OMIT_IDS,GOVERNORS_HOUSE,CASTLE_CRAG,CALTON_CRAG,NATIONAL_FORM,cragJointTexture,cragMapScale} from './waverley-city-monuments.ts';
 import type {CragClump} from './waverley-city-monuments.ts';
 import {unpackWaverleyScene} from '../../core/waverley-data.ts';
@@ -400,6 +401,8 @@ export const roofless=(b:{tags:Record<string,string|undefined>}):boolean=>b.tags
  *  entablature: a frieze band `frieze` m deep standing `friezeOut` m proud in `friezeTone` of the stone, under a cornice `cornice` m deep
  *  standing `corniceOut` m proud. ASSUMED sizes. */
 export const CALTON_TOMBS={hume:'way/235396951',ids:['way/235396951','way/322216473','way/322216474'],height:8,vault:5,frieze:.9,friezeOut:.08,friezeTone:.72,cornice:.45,corniceOut:.32} as const;
+/** W14 pass 2: the burial ground's walls and stones, over the ashlar (ASSUMED: a weathered grey-buff, a little under the city's stone). */
+export const BURIAL_STONE:Rgb=[.86,.84,.8];
 export const caltonTomb=(b:{id:string}):boolean=>(CALTON_TOMBS.ids as readonly string[]).includes(b.id);
 /** Waverley's height rule: cityHeight, but an unmeasured ruin (roofless, basis ASSUMED) at RUIN.height, and a Calton tomb (CALTON_TOMBS) at its own. */
 export function waverleyHeight(b:Parameters<typeof cityHeight>[0]):ReturnType<typeof cityHeight>{
@@ -487,6 +490,16 @@ function tombEntablature(batch:Batch,ring:readonly Pt[],eave:number,color:Rgb):v
  band(T.friezeOut,eave-T.cornice-T.frieze,eave-T.cornice,frieze,false);
  band(T.corniceOut,eave-T.cornice,eave,color,true);
 }
+/** W14 pass 2 (landing scorer, p1: in wv-north-bridge-west, F3's view, the near-left block's top window ran into the eaves with no stone
+ *  head once the storey ranges widened): every windowed face's grid is slid up the wall (by less than a storey) so the eave line falls `at`
+ *  of a map storey (3.6 m) past the foot of the storey it is in: over the last window's glass head (FACADE_GLASS.stone, 0.889 of the
+ *  storey) and its surround, and below the next window's sill (0.25). `at` 0.1 leaves at least `head` m of stone between the top window's
+ *  glass and the eave at the lowest storey (2.8 m). ASSUMED. */
+export const EAVE_HEAD={at:.1,head:.5} as const;
+/** The v shift (map metres) that puts a face's eave, `eaveUp` m above its walls' foot, at EAVE_HEAD.at of a storey, for a face scaled by `v`. */
+export function eaveHeadShift(eaveUp:number,v:number):number{
+ const t=eaveUp*v/FACADE_RHYTHM.map[1],f=t-Math.floor(t);return ((EAVE_HEAD.at-f)%1+1)%1*FACADE_RHYTHM.map[1];
+}
 export interface WaverleyCityPart {group:THREE.Group;stats:{triangles:number;drawCalls:number};omitBuildingIds:string[];dispose():void}
 export interface WaverleyCityFabric extends WaverleyCityPart {/** The ids of the mapped blocks drawn, in data order. */ buildingIds:string[];/** How many drawn blocks stand at an OSM, a LiDAR (waverley-city-heights.ts) or an ASSUMED height. */ heightBasis:{OSM:number;LiDAR:number;ASSUMED:number}}
 
@@ -516,10 +529,13 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
  for(const b of city.buildings){
   if(omitted.has(b.id))continue;
   buildingIds.push(b.id);
-  const h=(style?.height??waverleyHeight)(b);heightBasis[h.basis]++;
+  const h0=(style?.height??waverleyHeight)(b);heightBasis[h0.basis]++;
+  // W14 pass 2: a vault stands its CALTON_TOMBS.vault over the highest ground under it (own capture: seated on its lowest, the bank in
+  // front of it hid it from Calton Hill)
+  const h=!style&&caltonTomb(b)&&b.id!==CALTON_TOMBS.hume?(()=>{const r=ground.rangeUnder(b.outer,1);return {...h0,height:h0.height+r.max-r.min};})():h0;
   const pavilion=!style&&gardenPavilion(b,h.height),tomb=!style&&caltonTomb(b),ruin=!style&&(roofless(b)||tomb);
   const oldTown=!style&&centre([...b.outer])[1]>OLD_TOWN_Z&&!pavilion,variety=oldTown?roofVariety(b.id):undefined;
-  const base=ground.rangeUnder(b.outer,4).min,plan=roofPlan({...b,height:h.height,tags:ruin?{...b.tags,'roof:shape':'flat'}:b.tags},base,variety);
+  const base=ground.rangeUnder(b.outer,caltonTomb(b)?1:4).min,plan=roofPlan({...b,height:h.height,tags:ruin?{...b.tags,'roof:shape':'flat'}:b.tags},base,variety);
   const {color:blockColor,roofColor}=cityBlockColours(b.id),stone=style?undefined:waverleySandstone(b.id);
   const castle=!style&&inCastle(centre([...b.outer])),tone=castle?CASTLE_TONE.walls:ruin&&!tomb?RUIN.tone:[1,1,1];
   const lift=oldTown?OLD_TOWN_ROOF.tone[0]+(OLD_TOWN_ROOF.tone[1]-OLD_TOWN_ROOF.tone[0])*((mixedHash(b.id)>>>4)%11)/10:1;
@@ -542,7 +558,9 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
   if(turret){const top=plan.eave+CALTON_ROAD_BLOCK.over,cut=top-CALTON_ROAD_BLOCK.windowed;{const B=CALTON_ROAD_BLOCK.blind;walls(plainWalls,turret,[],()=>base-.15,()=>cut,[color[0]*B[0],color[1]*B[1],color[2]*B[2]]);}walls(wallBatch,turret,[],()=>cut,()=>top,color);}
   // W8 C5: the block's own window rhythm (FACADE_RHYTHM), its bay width and storey height, the grid shifted along the wall
   // W12 C5: each wall face its own rhythm (FACADE_LOTS), four vertices (eight UV numbers) a face; a modern block keeps one
-  if(!style&&!plain)for(let i0=wallFrom/3*2,i=i0;i<buildings.uvs.length;i+=2){const face=Math.floor((i-i0)/8),r=facadeRhythm(modern||!face?b.id:`${b.id}#${face}`,oldTown);buildings.uvs[i]=buildings.uvs[i]*r.u+r.shift;buildings.uvs[i+1]*=r.v;}
+  // W14 pass 2: each face's grid slid up or down so the eave falls EAVE_HEAD.at of a storey above a window's head (EAVE_HEAD)
+  const eaveUp=plan.eave-(b.minHeight?base+b.minHeight:base-.15);
+  if(!style&&!plain)for(let i0=wallFrom/3*2,i=i0;i<buildings.uvs.length;i+=2){const face=Math.floor((i-i0)/8),r=facadeRhythm(modern||!face?b.id:`${b.id}#${face}`,oldTown);buildings.uvs[i]=buildings.uvs[i]*r.u+r.shift;buildings.uvs[i+1]=buildings.uvs[i+1]*r.v+eaveHeadShift(eaveUp,r.v);}
   if(!style&&!plain&&!modern&&cityToned(b)&&area>=FRONTAGE_RUNS.area)frontageRuns(buildings,wallFrom/3,b.id,b.outer,band,stone!); // the mapped outline: a crease never starts a run
   if(!style&&!plain){
    const phase=cityBlockHash(b.id)*0.61803398875, seed=phase-Math.floor(phase);
@@ -574,6 +592,10 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
   for(let i=roofFrom;i<buildingTops.positions.length;i+=3)snowRoof.push(plan.shape==='flat'?10:Math.max(0,buildingTops.positions[i+1]-plan.eave),.8+.2*(roofColor[0]-.82)/.24);
   if(!plain&&!b.minHeight)shopBand(shops,b.outer,base,plan.eave,streets,foot);
  }
+ // W14 pass 2: the Old Calton Burial Ground's grass, walls and stones (waverley-city-burial.ts)
+ let burialMat:THREE.MeshLambertMaterial|undefined;
+ if(!style&&ground.heightAt){const [x0,x1,z0,z1]=[230,352,-225,-128],near=city.buildings.filter(b=>b.outer.some(([x,z])=>x>x0&&x<x1&&z>z0&&z<z1)).map(b=>b.outer);
+  const {grass}=buildBurialGround(plainWalls,(x,z)=>ground.heightAt!(x,z),near,BURIAL_STONE);burialMat=castleAir(burialGrassMaterial(),'ground');add(group,grass,burialMat,'waverley-burial-grass');}
  // Every top is a roof: the cover map (cover.ts ROOF_MESHES) knows this mesh by name.
  add(group,buildings,sandstone,style?.names.walls??'waverley-building-walls');add(group,plainWalls,ashlar,style?.names.ashlar??'waverley-building-ashlar');add(group,buildingTops,slate,style?.names.tops??'waverley-building-tops');
  if(!style){
@@ -584,7 +606,7 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
  tops?.geometry.setAttribute('snowRoof',new THREE.Float32BufferAttribute(snowRoof,2));
  const shopMap=shopTexture(),shopfront=new THREE.MeshLambertMaterial({map:shopMap,color:shopMap?0xffffff:0x5a5650});add(group,shops,shopfront,style?.names.shops??'waverley-building-shops');
  let disposed=false;
- return {group,stats,omitBuildingIds:[],buildingIds,heightBasis,dispose(){if(disposed)return;disposed=true;group.removeFromParent();for(const g of geometries)g.dispose();sandstone.dispose();ashlar.dispose();slate.dispose();shopfront.dispose();shopMap?.dispose();group.clear();}};
+ return {group,stats,omitBuildingIds:[],buildingIds,heightBasis,dispose(){if(disposed)return;disposed=true;group.removeFromParent();for(const g of geometries)g.dispose();sandstone.dispose();ashlar.dispose();slate.dispose();burialMat?.dispose();shopfront.dispose();shopMap?.dispose();group.clear();}};
 }
 
 /** The Scott Monument's central spire part (OSM 15 to 61.11 m, mapped as walls to 21.11 m under a 40 m pyramid). */

@@ -73,3 +73,27 @@ test('W14 C5 p2: a sliver takes the one middling SLIVER.stone, not its hashed so
   const lum=(.2126*c.getX(0)+.7152*c.getY(0)+.0722*c.getZ(0)),ref=.2126*SLIVER.stone[0]+.7152*SLIVER.stone[1]+.0722*SLIVER.stone[2];
   assert.ok(lum>.6*ref,`the sliver's wall luminance ${lum.toFixed(3)} against SLIVER.stone ${ref.toFixed(3)}`);}finally{part.dispose();}
 });
+
+test('W14 pass 2: every windowed face puts its eave EAVE_HEAD.at of a storey past a window head, at least EAVE_HEAD.head m of stone over the glass',async()=>{
+ const {eaveHeadShift,EAVE_HEAD}=await import('../src/waverley-city.ts');const {FACADE_GLASS}=await import('../src/materials.ts');
+ for(const eaveUp of [7.3,12,18.65,33.1])for(const v of [3.6/2.8,3.6/3.5,3.6/4.5,1.07]){const t=(eaveUp*v+eaveHeadShift(eaveUp,v))/3.6;
+  assert.ok(Math.abs(t-Math.floor(t)-EAVE_HEAD.at)<1e-9,`eave ${eaveUp} m at v ${v}: ${t}`);}
+ // the stone between the top window's glass head and the eave, at the lowest storey of either town
+ const lowest=Math.min(FACADE_RHYTHM.old.storey[0],FACADE_RHYTHM.new.storey[0]);
+ assert.ok((1+EAVE_HEAD.at-FACADE_GLASS.stone[3])*lowest>=EAVE_HEAD.head,'stone over the head');
+ assert.ok(EAVE_HEAD.at<FACADE_GLASS.stone[2],'the eave below the next storey\'s glass');
+});
+
+test('W14 pass 2: the Old Calton Burial Ground has grass, walls and stones; its vaults stand over their highest ground',async()=>{
+ const {buildWaverleyScene}=await import('../src/waverley-scene.ts');const {BURIAL}=await import('../src/waverley-city-burial.ts');
+ const scene=buildWaverleyScene({lighting:false});
+ try{const grass=scene.group.getObjectByName('waverley-burial-grass') as THREE.Mesh;assert.ok(grass&&tris(grass)>=100,'the grass');
+  const ashlar=scene.parts.buildings.getObjectByName('waverley-building-ashlar') as THREE.Mesh,p=ashlar.geometry.getAttribute('position');
+  // stones and walls stand in the plots' box
+  let n=0;for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i);if(x>236&&x<347&&z>-221&&z<-134)n++;}assert.ok(n>2000,`${n} stone vertices in the burial ground`);
+  for(const id of ['way/322216473','way/322216474']){const b=block(id),xs=b.outer.map(q=>q[0]),zs=b.outer.map(q=>q[1]);let top=-Infinity;
+   for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i);if(x>=Math.min(...xs)-.01&&x<=Math.max(...xs)+.01&&z>=Math.min(...zs)-.01&&z<=Math.max(...zs)+.01)top=Math.max(top,p.getY(i));}
+   const hi=Math.max(...b.outer.map(([x,z])=>scene.terrain.heightAt(x,z)));assert.ok(top>=hi+CALTON_TOMBS.vault-.6,`${id}: top ${top.toFixed(1)} over its high ground ${hi.toFixed(1)}`);}
+  assert.ok(BURIAL.wall.height>=2);
+ }finally{scene.dispose();}
+});
