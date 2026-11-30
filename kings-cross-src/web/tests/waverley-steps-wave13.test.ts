@@ -100,7 +100,7 @@ test('wave 13 F5 pass 2 night: the head floor at the pools\' rims lifted off bla
 test('wave 13 F5 pass 3 (the w13 p2 scorer): a lit pool on each unit\'s head comb plate; the wide stair\'s cheek skin-faced down every flight, not a dark stepped face',()=>{
  const st=steps(),f=st.frame,head=st.treads[0],fl=st.flights[0] as {s0:number;y0:number},pools=st.floorPools as {x:number;z:number;y:number;near:boolean}[];
  assert.ok(Math.abs(fl.y0-head.y)<1e-6&&Math.abs(fl.s0-head.s1)<1e-6,'the first flight leaves the head');
- for(const t of WAVERLEY_STEPS.escalator.map(([a,b])=>(a+b)/2)){const c=f.at(fl.s0-ESC_HEAD-.45,t);
+ for(const t of WAVERLEY_STEPS.escalator.map(([a,b])=>(a+b)/2)){const c=f.at(fl.s0-ESC_HEAD-.5,t);
   assert.ok(pools.some(p=>p.near&&Math.hypot(p.x-c[0],p.z-c[1])<.05&&p.y>head.y+.0075&&p.y<head.y+.02),`a pool on the comb plate at t ${t}`);}
  const W=mesh('waverley-steps-wall').geometry,P=W.getAttribute('position'),C=W.getAttribute('color');
  for(const tr of (st.treads as {s0:number;s1:number;y:number;flight?:unknown}[]).filter(x=>x.flight).slice(0,12)){const c=f.at((tr.s0+tr.s1)/2,1);let n=0;
