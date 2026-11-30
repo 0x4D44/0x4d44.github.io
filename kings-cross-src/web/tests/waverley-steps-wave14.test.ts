@@ -41,7 +41,7 @@ test('wave 14 F5 item 1 night: the trees\' steel in the wall\'s mesh, lit by the
  for(let i=0;i<C.count;i++){if(!same(C,i,STEPS_COLOURS.tree))continue;if(!all.some(t=>Math.hypot(P.getX(i)-t.x,P.getZ(i)-t.z)<4))continue;n++;
   const g=stepsPoolGain(sp.getX(i),sp.getY(i));hi=Math.max(hi,g);lo=Math.min(lo,g);}
  assert.ok(n>=40*all.length,`${n} tree vertices in the wall's mesh`);
- assert.ok(hi>=.22&&hi<=.35&&lo>=.15&&lo<hi*.7,`tree gain ${lo.toFixed(2)}-${hi.toFixed(2)}`);
+ assert.ok(hi>=.22&&hi<=.35&&lo>=.1&&lo<hi*.6,`tree gain ${lo.toFixed(2)}-${hi.toFixed(2)}`);
  const S=mesh('waverley-frontage-structure').geometry.getAttribute('color');let left=0;for(let i=0;i<S.count;i++)if(same(S,i,STEPS_COLOURS.tree))left++;
  assert.equal(left,0,'no tree steel left in the structure');
 });
@@ -99,12 +99,12 @@ test('wave 14 F5 item 5 (R-wv2-b3): the fan\'s blades apart, the head\'s east ch
 
 test('wave 14 F5 night: the fittings glow without clipping on both walls, the hotel\'s face falls off down the wall, and the scene\'s fill on the wall is cut at night only',async()=>{
  const st=steps(),W=mesh('waverley-steps-wall'),G=W.geometry,C=G.getAttribute('color'),sp=G.getAttribute('stepsPool'),P=G.getAttribute('position');
- let fit=0;for(let i=0;i<C.count;i++)if(same(C,i,STEPS_COLOURS.lamp)){fit++;const g=stepsPoolGain(sp.getX(i),sp.getY(i));assert.ok(g>=1&&g<=1.3,`fitting gain ${g.toFixed(2)}`);}
+ let fit=0;for(let i=0;i<C.count;i++)if(same(C,i,STEPS_COLOURS.lamp)){fit++;const g=stepsPoolGain(sp.getX(i),sp.getY(i));assert.ok(g>=.8&&g<=1.1,`fitting gain ${g.toFixed(2)}`);}
  assert.ok(fit>=2*8*(st.lamps as number[]).length,'a fitting each side for every lamp');assert.ok(stepsPoolGain(2,FITTING_NIGHT)*rgb(STEPS_COLOURS.lamp)[0]<1,'no clipping');
  // the hotel's face near the head: peaks under a lamp at the top, at least 2.5 times its foot
  let top=0,foot=Infinity;const c=(st.frame as {at:(s:number,t:number)=>[number,number]}).at(2,1);
  for(let i=0;i<C.count;i++)if(same(C,i,STEPS_COLOURS.skin)&&Math.hypot(P.getX(i)-c[0],P.getZ(i)-c[1])<.6){const g=stepsPoolGain(sp.getX(i),sp.getY(i));if(P.getY(i)>st.treads[0].y+3)top=Math.max(top,g);if(P.getY(i)<st.treads[0].y+1.5)foot=Math.min(foot,g);}
- assert.ok(top>=2.5*foot&&top<=1.4,`the face ${foot.toFixed(2)} at its foot, ${top.toFixed(2)} under the lamp`);
+ assert.ok(top>=2.5*foot&&top<=1.1,`the face ${foot.toFixed(2)} at its foot, ${top.toFixed(2)} under the lamp`);
  // the lobby's mat and floor on the dimmer floor, under its walls'
  let low=0;for(let i=0;i<C.count;i++)if([STEPS_COLOURS.lobby[0],STEPS_COLOURS.lobby[1],STEPS_COLOURS.lobbyInner].some(h=>same(C,i,h))){low++;assert.ok(stepsPoolGain(sp.getX(i),sp.getY(i))<.07,'a dim lobby floor');}
  assert.ok(low>=12);

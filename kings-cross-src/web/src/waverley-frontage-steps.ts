@@ -51,13 +51,14 @@ export const STEPS_ROOF={tie:.36,strips:8,arm:.85,armSides:8,fork:.42,splay:[.4,
 export const NEAR_TREE={s:4.85,t:.78,reach:[[.6,.96],[.66,.95]] as const} as const;
 /** Wave 14 (F5 night, s1 on 7f37b527: the steel trees navy and unlit): the trees' white steel in the wall's mesh, its pool depth `top`
  *  at the arms' tops (gain about 0.27; pass 2, 0.37 read cream) to `foot` at the floor (about 0.17), as lit by the canopy lamps. ASSUMED. Night only. */
-export const TREE_NIGHT={top:7.5,foot:10.5} as const;
+export const TREE_NIGHT={top:7.5,foot:10.5,turn:1.4} as const;
 /** Wave 14 (F5 night, s1 on 7f37b527: the walls a flat warm fill with no visible source): the canopy lamps' fittings glow at this pool
- *  depth (gain about 1.2, so the pale fitting reads about 250, 215, 165 and never clips); the hotel's face down the run takes the run's
- *  pools with depth `SKIN_NIGHT` times its metres under the eave (was the entrance's scallops), so it falls off down the wall; the head's
+ *  depth (gain about 0.9; pass 3: 1.2 read as a white blob from the east end); the hotel's face down the run takes the run's
+ *  pools with depth `SKIN_NIGHT[0]` plus `SKIN_NIGHT[1]` times its metres under the eave (pass 3: from 2, so its
+ *  top under a lamp peaks about 1.0, not 1.7, which read near white) (was the entrance's scallops), so it falls off down the wall; the head's
  *  screen glass and mullions at `SCREEN_NIGHT` (gain about 0.12; wv-balmoral-east-end saw a pale rim, x 1033-1045, y 657-667).
  *  ASSUMED. Night only: the day never reads the pool. */
-export const FITTING_NIGHT=1.5,SKIN_NIGHT=1.4,SCREEN_NIGHT=11.5;
+export const FITTING_NIGHT=2.5,SKIN_NIGHT=[2,1.8] as const,SCREEN_NIGHT=11.5;
 /** each escalator's well, from the stair before it to the stair after it, its balustrades midway in the gaps */
 // (wave 13 pass 2: the well runs from stair to stair, round both units when they stand side by side; each balustrade midway to its
 // neighbour, stair or unit, so side-by-side units share one)
@@ -594,7 +595,7 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
    paint.poly(q,undefined,{normal:nb,color:C(col)});paint.poly([...q].reverse(),undefined,{normal:[-nb[0],0,-nb[2]],color:C(col)});}
   const m=Math.round(f.width(L)*.94/1.2);for(let k=1;k<m;k++){const t=.03+.94*k/m,a=f.at(L-.08,t);paint.poly([[a[0],yf,a[1]],[a[0],ye,a[1]],[a[0]+nb[0]*.001,ye,a[1]+nb[2]*.001]].length?[row(L-.08,t-.006,yf),row(L-.08,t+.006,yf),row(L-.08,t+.006,ye),row(L-.08,t-.006,ye)]:[],undefined,{normal:nb,color:C(STEPS_COLOURS.headSteel)});}}
  // wave 14 (F5 night): the trunks and arms in the wall's mesh, so after dark the canopy lamps light them (TREE_NIGHT); the bases stay stone
- const tb=wallBatch,treeVerts:{v0:number;v1:number;y0:number;y1:number}[]=[];
+ const tb=wallBatch,treeVerts:{v0:number;v1:number;y0:number;y1:number;across:V3}[]=[];
  const tree=(s:number,t:number,y0:number,arms:{s:number;t:number}[])=>{const c=f.at(s,t),yc=eave(s),fork=y0+(yc-y0)*STEPS_ROOF.fork,v0=tb.count;
   tube(tb,[c[0],y0,c[1]],[c[0],fork+S.tree,c[1]],S.tree,TS,white);
   // wave 5: the trunk stands on a round stone base, 0.42 m radius and 0.45 m high with a flat cap (the bare foot read as ending in mid-air
@@ -604,7 +605,7 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
    for(let k=0;k<TS;k++){const a0=k*2*Math.PI/TS,a1=(k+1)*2*Math.PI/TS;tb.poly([[c[0],top,c[1]],[c[0]+B.r*Math.cos(a1),top,c[1]+B.r*Math.sin(a1)],[c[0]+B.r*Math.cos(a0),top,c[1]+B.r*Math.sin(a0)]],undefined,{facing:[0,1,0],color:bc});}}
   const tops=arms.map(a=>({s:a.s,y:eave(a.s)-STEPS_ROOF.tie}));
   for(const [k,a] of arms.entries()){const e=f.at(a.s,a.t);tube(tb,[c[0],fork,c[1]],[e[0],tops[k].y,e[1]],S.tree*STEPS_ROOF.arm,STEPS_ROOF.armSides,white);}
-  treeVerts.push({v0,v1:tb.count,y0,y1:Math.max(...tops.map(q=>q.y))});
+  treeVerts.push({v0,v1:tb.count,y0,y1:Math.max(...tops.map(q=>q.y)),across:unit([f.at(s,1)[0]-f.at(s,0)[0],0,f.at(s,1)[1]-f.at(s,0)[1]])});
   return {x:c[0],z:c[1],y0,y1:yc,arms:arms.length,base:TREE_BASE.h,reach:Math.max(...arms.map(a=>Math.abs(a.t-t)))*f.width(s),armTops:tops};};
  const ties=knots.slice(0,-1).map((k,i)=>(k+knots[i+1])/2).filter(m=>m>knots[1]-1e-6);
  treads.filter(t=>!t.flight&&t.s0>0&&t.s1-t.s0>=S.landing-1e-6).forEach((tr,k)=>{
@@ -852,9 +853,11 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
    // hotel's face in the run's pools, falling off faster down the wall (SKIN_NIGHT; it took the entrance's scallops near the head)
    if(fittingVerts.some(([a,b])=>v>=a&&v<b)){pool[2*v]=2;pool[2*v+1]=FITTING_NIGHT;continue;}
    if(dimCols.some(c=>Math.abs(wb.colors[3*v]-c[0])<1e-6&&Math.abs(wb.colors[3*v+1]-c[1])<1e-6&&Math.abs(wb.colors[3*v+2]-c[2])<1e-6)&&s<glassTo+1){pool[2*v]=2;pool[2*v+1]=SCREEN_NIGHT;continue;}
-   if(v>=skinV0&&v<skinV1){pool[2*v]=s;pool[2*v+1]=Math.max(0,eave(s)-y)*SKIN_NIGHT;continue;}
+   if(v>=skinV0&&v<skinV1){pool[2*v]=s;pool[2*v+1]=SKIN_NIGHT[0]+Math.max(0,eave(s)-y)*SKIN_NIGHT[1];continue;}
    // wave 14: the trees, graded from the arms' tops to the floor (TREE_NIGHT)
-   {const tr=treeVerts.find(q=>v>=q.v0&&v<q.v1);if(tr){pool[2*v]=2;pool[2*v+1]=TREE_NIGHT.top+(TREE_NIGHT.foot-TREE_NIGHT.top)*Math.max(0,Math.min(1,(tr.y1-y)/(tr.y1-tr.y0)));continue;}}
+   // (pass 3: the pool's peak on the faces turned to the walls' lamps, off it, by up to TREE_NIGHT.turn, on the faces along the strip,
+   // so a trunk reads round, not a flat cream band)
+   {const tr=treeVerts.find(q=>v>=q.v0&&v<q.v1);if(tr){const n=[wb.normals[3*v],wb.normals[3*v+2]],ac=tr.across;pool[2*v]=2+TREE_NIGHT.turn*(1-Math.min(1,Math.abs(n[0]*ac[0]+n[1]*ac[2])/Math.max(1e-6,Math.hypot(n[0],n[1]))));pool[2*v+1]=TREE_NIGHT.top+(TREE_NIGHT.foot-TREE_NIGHT.top)*Math.max(0,Math.min(1,(tr.y1-y)/(tr.y1-tr.y0)));continue;}}
    if(fasciaGrade&&v>=fasciaGrade.box[0]&&v<fasciaGrade.end){const G=fasciaGrade,u=Math.max(0,Math.min(1,((x-G.origin[0])*G.along[0]+(z-G.origin[1])*G.along[2])/G.length));
     [pool[2*v],pool[2*v+1]]=fasciaGrade_(u,y,G.F0,G.F1,v<G.box[1]);continue;}
    if(v>=signBody[0]&&v<signBody[1]){pool[2*v]=3*s;pool[2*v+1]=Math.max(0,fascia.F0-y)*4+ENTRANCE_POOL;continue;}

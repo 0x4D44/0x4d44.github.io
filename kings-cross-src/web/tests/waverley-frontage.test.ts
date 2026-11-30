@@ -472,7 +472,9 @@ test('the Waverley Steps: the mall wall closes the west side up to the canopy, n
   const top=Math.max(t.y,...plinths.filter(q=>s>=q.s0-1e-9&&s<=q.s1+1e-9&&tt>=q.t0-1e-9&&tt<=q.t1+1e-9).map(q=>q.y));
   assert.ok(top>=g.heightAt(p[0],p[1])-.005,`ground ${(g.heightAt(p[0],p[1])-top).toFixed(2)} m above the steps at s ${s.toFixed(2)}, t ${tt}`);}
  // the trees are round: the trunk foot has at least 8 facets (R-wv1-d2: white tubes), and at least four arms leave each fork
- const v=positions(realScene().parts.buildings.getObjectByName('waverley-frontage-structure') as THREE.Mesh);
+ // re-pinned wave 14 (deliberate, F5 night: the trunks moved into the steps wall's mesh so the canopy lamps light them): the facets
+ // are looked for in both meshes; same 8-facet floor
+ const v=[...positions(realScene().parts.buildings.getObjectByName('waverley-frontage-structure') as THREE.Mesh),...positions(stepsWall())];
  for(const tr of st.trees as {x:number;z:number;y0:number;y1:number;arms:number}[]){
   const angles=new Set(v.filter(q=>Math.abs(q.y-tr.y0)<1e-3&&Math.hypot(q.x-tr.x,q.z-tr.z)<.35&&Math.hypot(q.x-tr.x,q.z-tr.z)>.05).map(q=>Math.round(Math.atan2(q.z-tr.z,q.x-tr.x)*36/Math.PI)));
   assert.ok(angles.size>=8,`trunk foot has ${angles.size} facets`);assert.ok(tr.arms>=4);}
