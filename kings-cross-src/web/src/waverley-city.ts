@@ -680,7 +680,8 @@ export const SCOTT_TIERS=[{top:29,scale:.86},{top:38,scale:.7},{top:46,scale:.55
 /** W15 C2 (both city scorers, 55ec11cb: no crockets legible on the pinnacle edges, R-wv3-b's on every one): the head pinnacles'
  *  crockets 0.18 to `crocket` 0.38 m standing `crocketOut` 0.17 m out (was 0.08; pass 2, landing scorer: p1's 0.28 still "sparse lit
  *  dots"), the slim shafts' and the buttress spires' knobs
- *  SCOTT_PINNACLES.knob and .towerKnob, so they break the outline at native size. ASSUMED. */
+ *  SCOTT_PINNACLES.knob and .towerKnob, so they break the outline at native size (towerKnob stays 0.28: at 0.3 the buttress spires
+ *  pass 0.45 of their tower plan at 25 m, the r7 slender-spire rule). ASSUMED. */
 export const SCOTT_PINNACLE={side:.8,height:5.75,lesserSide:.45,lesserHeight:3.75,lesserSet:1.1,crockets:[.35,.65],crocket:.38,crocketRise:.3,crocketOut:.17,finial:.22,finialRise:.5} as const;
 /** ASSUMED gallery on each tier face (R-wv3-b: an open arcade at each stage, near-black inside): over 0.55 of the face's width, from
  *  1 m over the tier's floor to 1.2 m under its top, `lancets` pointed openings between stone mullions `mullion` m wide, each head
@@ -689,7 +690,7 @@ export const SCOTT_PINNACLE={side:.8,height:5.75,lesserSide:.45,lesserHeight:3.7
  *  `shaftSpire` m tall on `shaftSide` of its square; each buttress tower's spire is `towerSpire` of its plan, off a `towerShaft` m
  *  stage, with a `towerCorner` m pinnacle `towerCornerSpire` m tall at each corner; each tier ledge carries pinnacles at the shares
  *  `along` of each side's half-length, `alongSide` m square, `alongSpire` m tall. */
-export const SCOTT_PINNACLES={shaftSide:.75,shaftSpire:4.3,towerSpire:.42,towerShaft:1.2,towerCorner:.45,towerCornerSpire:2.6,along:[-.45,0,.45],alongSide:.4,alongSpire:3.2,knob:.34,towerKnob:.38,ledgeKnob:.2} as const;
+export const SCOTT_PINNACLES={shaftSide:.75,shaftSpire:4.3,towerSpire:.42,towerShaft:1.2,towerCorner:.45,towerCornerSpire:2.6,along:[-.45,0,.45],alongSide:.4,alongSpire:3.2,knob:.34,towerKnob:.28,ledgeKnob:.2} as const;
 /** W4 C2 (the spire's outline read smooth-sided, R-wv3-b: a gablet over every gallery, crockets up the spire's arrises): over the
  *  middle of each tier face, standing on the tier's top in the face's plane, a steep gablet `width` of the face's half-width each side,
  *  rising `pitch` times that (kept between `minRise` and `maxRise` m), `depth` m thick, with a finial knob; and `spireCrockets` knobs
