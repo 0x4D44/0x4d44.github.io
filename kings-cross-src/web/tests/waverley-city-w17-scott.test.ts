@@ -12,29 +12,32 @@ import {SCOTT_FACES} from '../src/waverley-city-monuments.ts';
 import cityData from '../src/data/waverley-city.json' with {type:'json'};
 
 const flat={heightAt:()=>0,rangeUnder:()=>({min:0,max:0,mean:0})};
-type Facing={west:number;south:number;top:number;east:number};
+type Facing={west:number;top:number;east:number;walk:readonly number[];course:number;reach:readonly number[]};
 const program=(m:THREE.Material)=>{const s={vertexShader:THREE.ShaderLib.lambert.vertexShader,fragmentShader:THREE.ShaderLib.lambert.fragmentShader,uniforms:{}};m.onBeforeCompile(s as never,undefined as never);return s;};
 const spireCentre=()=>{const r=cityData.scott.parts.find(p=>p.id===SCOTT_SPIRE)!.ring;return r.reduce((a,q)=>[a[0]+q[0]/r.length,a[1]+q[1]/r.length],[0,0]);};
 
-test('W17 C2: by day the stone over the canopy is lifted by its facing: west (and a little south) up, the last stages\' tops and east faces down; 1 after dark',()=>{
+test('W17 C2: by day the stone over the canopy takes more sky and bounce on every upright face not turned east; the last walk\'s tops and east faces down; 1 after dark',()=>{
  const F=(City as unknown as {SCOTT_FACING?:Facing}).SCOTT_FACING;assert.ok(F,'SCOTT_FACING');
- assert.ok(F.west>=3&&F.south>0&&F.south<.5&&F.top<1&&F.east<1,JSON.stringify(F));
+ // p5 (w17 p2 scorer: the west face lit brighter than the sunlit south, the light flipped at the gallery line): the same lift on west
+ // and south faces, so the sun keeps the south the lighter; no `south` share any more
+ assert.ok(F.west>1&&F.west<3&&!('south' in F)&&F.top<1&&F.east<1,JSON.stringify(F));
  const plain=program(scottSoot(new THREE.MeshLambertMaterial()));
  assert.ok(!plain.vertexShader.includes('vScottN')&&!plain.fragmentShader.includes('vScottN'),'no facing lift without the canopy range');
  const s=program((scottSoot as (m:THREE.Material,u?:unknown)=>THREE.Material)(new THREE.MeshLambertMaterial(),{from:15,to:38,fade:46,tip:52})),f=(v:number)=>v.toFixed(3);
  assert.match(s.vertexShader,/vScottN = normalize\( mat3\( modelMatrix \) \* objectNormal \);/);
  const F2=F as Facing&{bounce:readonly number[]};assert.ok(F2.bounce[0]>=F2.bounce[2],'a warm bounce');
- assert.ok(s.fragmentShader.includes('float scottDay = ( 1.0 - clamp( uScottNight, 0.0, 1.0 ) ) * smoothstep( 15.000, 38.000, vScottW.y ), scottHi = smoothstep( 38.000, 46.000, vScottW.y );'),'over the canopy, gated on the night level; the last stages from the second tier\'s top to the third\'s');
+ assert.ok(s.fragmentShader.includes(`float scottDay = ( 1.0 - clamp( uScottNight, 0.0, 1.0 ) ) * smoothstep( 15.000, 38.000, vScottW.y ), scottHi = smoothstep( 38.000, 46.000, vScottW.y ) * ( 1.0 - smoothstep( ${f(46+F.walk[0])}, ${f(46+F.walk[1])}, vScottW.y ) );`),'over the canopy, gated on the night level; the darkening from the second tier\'s top round the last walk only (p5: the spire tip a black cap from the roof view)');
  assert.ok(s.fragmentShader.includes(`mix( 1.0, ${f(F.top)}, scottHi * clamp( scottN.y, 0.0, 1.0 ) ) * mix( 1.0, ${f(F.east)}, scottHi * clamp( scottN.x, 0.0, 1.0 ) ), scottDay )`),'tops and east faces over the last stages');
- assert.ok(s.fragmentShader.includes(`vec3( ${F2.bounce.map(v=>f(v*F.west)).join(', ')} ), scottDay * clamp( - scottN.x + ${f(F.south)} * scottN.z, 0.0, 1.0 ) )`),'west-facing sky and bounce');
+ assert.ok(s.fragmentShader.includes(`vec3( ${F2.bounce.map(v=>f(v*F.west)).join(', ')} ), scottDay * clamp( 1.0 - scottN.x, 0.0, 1.0 ) * ( 1.0 - clamp( scottN.y, 0.0, 1.0 ) ) )`),'sky and bounce on the upright faces not turned east');
  // the lift is on the sky and bounce light only, after the stone's own sky gain; the sun on the face is left as it was
  const tail=s.fragmentShader.slice(s.fragmentShader.indexOf('#include <lights_fragment_end>'));
  // pass 4 (w17 p1 scorer: the first open stage a dark band): with the open stages' foot given, the west lift is whole from there up,
  // over the stone's own height lift (SCOTT_UPPER), so every stage's west face takes the same light
- const U=City.SCOTT_UPPER,g=program((scottSoot as (m:THREE.Material,u?:unknown)=>THREE.Material)(new THREE.MeshLambertMaterial(),{from:15,to:38,fade:46,tip:52,foot:21.11,axis:[-176.5,-51.25]})).fragmentShader,FF=F as Facing&{course:number;reach:number};
- // (4b: the spire column's alone, from its first walk's corbel course up, within `reach` of its axis: not the buttress towers)
- assert.ok(FF.reach>6.2&&FF.reach<7.3&&FF.course>0&&FF.course<1.5,JSON.stringify(FF));
- assert.ok(g.includes(`* smoothstep( ${f(21.11-FF.course)}, 21.110, vScottW.y ) * step( length( vScottW.xz - vec2( -176.500, -51.250 ) ), ${f(FF.reach)} ), scottHi = smoothstep( 38.000, 46.000, vScottW.y );`),'full from the foot, on the spire column');
+ const U=City.SCOTT_UPPER,g=program((scottSoot as (m:THREE.Material,u?:unknown)=>THREE.Material)(new THREE.MeshLambertMaterial(),{from:15,to:38,fade:46,tip:52,foot:21.11,axis:[-176.5,-51.25]})).fragmentShader,FF=F;
+ // (4b: the spire column's alone, within `reach` of its axis, not the buttress towers from 7.3 m; p5: from the canopy's top, 15 m, the
+ // black collar under the first gallery lifted too)
+ assert.ok(FF.reach[0]>=6.2&&FF.reach[1]<=7.3&&FF.course>0&&FF.course<1.5,JSON.stringify(FF));
+ assert.ok(g.includes(`* smoothstep( 15.000, ${f(15+FF.course)}, vScottW.y ) * smoothstep( ${f(FF.reach[1])}, ${f(FF.reach[0])}, length( vScottW.xz - vec2( -176.500, -51.250 ) ) ), scottHi = smoothstep( 38.000, 46.000, vScottW.y ) * ( 1.0 - smoothstep( ${f(46+FF.walk[0])}, ${f(46+FF.walk[1])}, vScottW.y ) );`),'from the canopy top, on the spire column');
  assert.ok(g.includes(`float scottLift = mix( 1.0, mix( ${f(U.up)}, ${f(U.tip)}, smoothstep( 46.000, 52.000, vScottW.y ) ), smoothstep( 15.000, 38.000, vScottW.y ) );`)&&g.includes(` * ( ${f(U.up)} / scottLift ), scottDay`),'over the height lift');
  assert.ok(tail.includes('reflectedLight.indirectDiffuse *= scottSky;')&&!/\.directDiffuse \*= scottSky/.test(tail),'indirect only');
 });

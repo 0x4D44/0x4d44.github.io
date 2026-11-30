@@ -798,7 +798,17 @@ export const SCOTT_UPPER={up:1.9,tip:.75} as const;
  *  course) and within `reach` m of the spire's axis (its stages and pinnacles reach 6.2 m, the buttress towers start at 7.3). */
 /** Pass 4c (the 4b capture: the first stage's box, x 585-625 y 380-440, 43 against the body's 48; the middle stages 52-64): `west`
  *  3.5 to 4. */
-export const SCOTT_FACING={course:.8,reach:6.8,west:4,south:.45,top:.45,east:.45,bounce:[1,.9,.75]} as const;
+/** Pass 5 (w17 p2 landing scorer: a black collar under the first gallery, x 590-640 y 442-485, 13 between ~70 above and 76-117
+ *  below; the second stage's west face, x 598-606 y 300-340, 118 against the sunlit south's 80, the light flipped at the gallery line;
+ *  pale soft strips at the gallery ends, x 585-604 y 260-340; and from wv-roof-from-north-bridge the spire tip, x 700-760 y 233-257,
+ *  a black cap, 56 to 37): the sky and bounce lift is the same on every upright face of the column not turned east (`shade`, the
+ *  share 1 - n.x, so a west face takes no more than a south one and the sun keeps the south the lighter), `west` 4 to 1.7 times
+ *  SCOTT_UPPER.up over the stone's height lift; from the canopy's top (`from`, 15 m) up, whole `course` m over it (the collar is
+ *  the spire part's walls, 15 to 21.11 m); fading out between `reach` m from the spire's axis (the walks 5.9 m, the flying arches'
+ *  outer ends and the buttress towers from 7.3 m untouched); and the tops' and east faces' darkening over the last stages only
+ *  round the last walk (`walk`, m over its floor: its parapet and corner pinnacles), the spire over it back to its own tone. ASSUMED,
+ *  measured on wv-scott-monument and wv-roof-from-north-bridge. */
+export const SCOTT_FACING={course:.8,reach:[6.4,7.2],walk:[2.5,4.5],west:1.7,top:.45,east:.45,bounce:[1,.9,.75]} as const;
 export function scottSoot<M extends THREE.Material>(m:M,upper?:{from:number;to:number;fade?:number;tip?:number;foot?:number;axis?:readonly [number,number]}):M{
  const before=m.onBeforeCompile,key=m.customProgramCacheKey(),S=SCOTT_SOOT,f=(v:number)=>v.toFixed(3);
  m.onBeforeCompile=(sh,r)=>{before.call(m,sh,r);
@@ -819,10 +829,10 @@ vec3 scottSoot( vec3 p ) { float streak = scottNoise( vec3( p.x / ${f(S.cell)}, 
  float t = smoothstep( ${f(S.mid-S.contrast/2)}, ${f(S.mid+S.contrast/2)}, clamp( 0.55 * streak + 0.45 * broad, 0.0, 1.0 ) );
  return mix( ${f(S.lift)}${upper?` * mix( 1.0, ${upper.fade!==undefined&&upper.tip!==undefined?`mix( ${f(SCOTT_UPPER.up)}, ${f(SCOTT_UPPER.tip)}, smoothstep( ${f(upper.fade)}, ${f(upper.tip)}, p.y ) )`:f(SCOTT_UPPER.up)}, smoothstep( ${f(upper.from)}, ${f(upper.to)}, p.y ) )`:''}, 1.0, clamp( uScottNight, 0.0, 1.0 ) ) * mix( vec3( ${S.dark.map(f).join(', ')} ), vec3( ${S.warm.map(f).join(', ')} ), t ); }`)
    .replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb *= scottSoot( vScottW );'+(facing?`
-vec3 scottN = normalize( vScottN ); float scottDay = ( 1.0 - clamp( uScottNight, 0.0, 1.0 ) ) * ${facing.foot!==undefined?`smoothstep( ${f(facing.foot-F.course)}, ${f(facing.foot)}, vScottW.y )`:`smoothstep( ${f(facing.from)}, ${f(facing.to)}, vScottW.y )`}${facing.axis?` * step( length( vScottW.xz - vec2( ${f(facing.axis[0])}, ${f(facing.axis[1])} ) ), ${f(F.reach)} )`:''}, scottHi = smoothstep( ${f(facing.to)}, ${f(facing.fade!)}, vScottW.y );
+vec3 scottN = normalize( vScottN ); float scottDay = ( 1.0 - clamp( uScottNight, 0.0, 1.0 ) ) * ${facing.foot!==undefined?`smoothstep( ${f(facing.from)}, ${f(facing.from+F.course)}, vScottW.y )`:`smoothstep( ${f(facing.from)}, ${f(facing.to)}, vScottW.y )`}${facing.axis?` * smoothstep( ${f(F.reach[1])}, ${f(F.reach[0])}, length( vScottW.xz - vec2( ${f(facing.axis[0])}, ${f(facing.axis[1])} ) ) )`:''}, scottHi = smoothstep( ${f(facing.to)}, ${f(facing.fade!)}, vScottW.y ) * ( 1.0 - smoothstep( ${f(facing.fade!+F.walk[0])}, ${f(facing.fade!+F.walk[1])}, vScottW.y ) );
 diffuseColor.rgb *= mix( 1.0, mix( 1.0, ${f(F.top)}, scottHi * clamp( scottN.y, 0.0, 1.0 ) ) * mix( 1.0, ${f(F.east)}, scottHi * clamp( scottN.x, 0.0, 1.0 ) ), scottDay );
 ${facing.foot!==undefined&&facing.tip!==undefined?`float scottLift = mix( 1.0, mix( ${f(SCOTT_UPPER.up)}, ${f(SCOTT_UPPER.tip)}, smoothstep( ${f(facing.fade!)}, ${f(facing.tip)}, vScottW.y ) ), smoothstep( ${f(facing.from)}, ${f(facing.to)}, vScottW.y ) );
-`:''}vec3 scottSky = mix( vec3( 1.0 ), vec3( ${F.bounce.map(v=>f(v*F.west)).join(', ')} )${facing.foot!==undefined&&facing.tip!==undefined?` * ( ${f(SCOTT_UPPER.up)} / scottLift )`:''}, scottDay * clamp( - scottN.x + ${f(F.south)} * scottN.z, 0.0, 1.0 ) );`:''))
+`:''}vec3 scottSky = mix( vec3( 1.0 ), vec3( ${F.bounce.map(v=>f(v*F.west)).join(', ')} )${facing.foot!==undefined&&facing.tip!==undefined?` * ( ${f(SCOTT_UPPER.up)} / scottLift )`:''}, scottDay * clamp( 1.0 - scottN.x, 0.0, 1.0 ) * ( 1.0 - clamp( scottN.y, 0.0, 1.0 ) ) );`:''))
    .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>\nreflectedLight.directDiffuse *= ${f(S.sun)};\nreflectedLight.indirectDiffuse *= mix( ${f(S.sky)}, 1.0, clamp( uScottNight, 0.0, 1.0 ) );${facing?'\nreflectedLight.indirectDiffuse *= scottSky;':''}`);};
  m.customProgramCacheKey=()=>`${key}+${SCOTT_SOOT_KEY}`;
  return m;
