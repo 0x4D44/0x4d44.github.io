@@ -36,7 +36,7 @@
   <div><dt>Disk path</dt><dd>WD33C93 SCSI controller, Seagate ST31230N drive</dd></div>
   <div><dt>Symptom</dt><dd>Plain blue screen after a prompt login</dd></div>
   <div><dt>Cause</dt><dd>Emulated SCSI transfers that took no time</dd></div>
-  <div><dt>Status</dt><dd><span class="stamp open">Diagnosed · fix in design</span></dd></div>
+  <div><dt>Status</dt><dd><span class="stamp fixed">Fixed</span></dd></div>
 </dl>
 
 <div class="col">
@@ -323,13 +323,23 @@
 <p>There was a shortcut on offer: accept the failure as authentic behaviour and have the test harness type the
   login later. We turned it down, along with patching IRIX. The guest is the reference; the emulator has to
   behave like the machine.</p>
-<p>The fix is to charge the real cost of the bus: the bytes of each transfer at the controller&rsquo;s bus rate,
-  plus a small cost per command, counted in guest CPU cycles. Deriving it from guest cycles only, never from the
-  host clock, keeps runs deterministic: the same inputs give the same timeline on any host, at any speed.</p>
-<div class="callout"><span class="label">Status, 30 November 2026</span>
-  <p>Diagnosed and proven by experiment. The bus-time fix is being designed and has not landed; the
-    <code>--fixed-rtc-epoch</code> option that made the investigation possible has. This page will be updated when
-    the fix lands.</p>
+<p>The fix charges the real cost of the bus: each data byte takes the transfer period IRIX itself programs into
+  the WD33C93A (5&nbsp;MB/s synchronous), and each command adds about 4&nbsp;&micro;s of arbitration and selection
+  plus its command, status and message bytes at the slower asynchronous rate. A 4&nbsp;KB read now takes
+  828&nbsp;&micro;s instead of about 0.25&nbsp;ms. It is counted in guest CPU cycles only, never the host clock, so
+  the same inputs give the same timeline on any host, at any speed. No drive mechanics were modelled: no seek, no
+  rotation. The bus alone is enough.</p>
+<p>With it, 55 of 56 keystroke times across the old window reached the desktop. The one holdout, Return at
+  36.64&nbsp;s, turned out to be a different bug with a different face: the X server reset and the greeter came
+  back empty. The cause was in the emulator again. Keyboard bytes travel to the Indigo over a serial line, and the
+  emulator&rsquo;s event schedule did not include their arrival, so the CPU could run past the moment a byte landed
+  and then see its interrupt as if it had arrived earlier. Whether the login worked depended on how the host
+  happened to slice its work. Scheduling the arrivals fixed it; all 18 keystroke times in a final sweep, 36.64&nbsp;s
+  included, reach the desktop.</p>
+<div class="callout"><span class="label">Status, 30 November 2026 (evening)</span>
+  <p>Fixed in the emulator by two changes: SCSI bus time, and serial input arrivals on the event schedule.
+    IRIX is unchanged. A smaller dependence of guest timing on host work-slicing remains in the serial chip model
+    and is being tracked separately. Both fixes await an independent check.</p>
 </div>
 
 <h2 id="lesson"><span class="n">09</span>The moral</h2>
