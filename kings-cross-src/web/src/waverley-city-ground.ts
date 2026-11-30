@@ -221,8 +221,8 @@ export const BIRCH_BARK=.6,BIRCH={height:16,radius:.55,tone:[.58,.56,.5]} as con
  *  rock: shrubs only under `shrubTop` m, the top edge ragged (`ragged`, `raggedCell`), the crowns `lean`ed out from a steep face, the box to
   *  x -760 (the face at x -749, MEASURED), the step 5 m (4, and `shrub` .3 to .12, once the paths were kept open and the shrubs held to gorse size: own capture p5, rock between the low crowns). Own capture (p2): rock showing between the crowns: `spread` .42 to .5 (held to
  *  the species spread off the bank's lawn ring). Species sizes (the fabric test): the shrubs gorse-sized, 2.2-2.8 m; the paths kept open;
- *  `minSlope` 14 to 28 (SCRUB_TREE_MIN_SLOPE_DEG: a tree in scrub stands only on a steep face). */
-export const ROCK_FOOT={box:[-760,-545,228,335] as const,step:4,gaps:.06,top:48,ragged:14,raggedCell:18,cap:60,minSlope:28,maxSlope:74,size:[7,13] as [number,number],spread:.5,shrub:.12,shrubTop:25,shrubSize:[2.2,2.8] as [number,number],leanFrom:45,lean:.75} as const;
+ *  in mapped scrub from `scrubMinSlope` (SCRUB_TREE_MIN_SLOPE_DEG: a tree in scrub stands only on a steep face). */
+export const ROCK_FOOT={box:[-760,-545,228,335] as const,step:4,gaps:.06,top:48,ragged:14,raggedCell:18,cap:60,minSlope:14,scrubMinSlope:28,maxSlope:74,size:[7,13] as [number,number],spread:.5,shrub:.12,shrubTop:25,shrubSize:[2.2,2.8] as [number,number],leanFrom:45,lean:.75} as const;
 export const SHRUB_BAND={step:3.6,off:3.2,rise:.2,level:.05,gaps:.15,size:[2.4,3.4] as [number,number],spread:.75} as const;
 export const crownDepth=(kind:'tree'|'wood'|'scrub')=>kind==='tree'?.42:.4;
 /** Ground slope in degrees from central differences over 2 m. */
@@ -340,7 +340,7 @@ export function placeTrees(ground:Pick<Terrain,'heightAt'>,footprints:Footprints
    for(const p of LANDUSE.paths)for(let i=0;i+1<p.line.length;i++){const a=p.line[i],b=p.line[i+1];if(Math.max(a[0],b[0])>=rx0-near&&Math.min(a[0],b[0])<=rx1+near&&Math.max(a[1],b[1])>=rz0-near&&Math.min(a[1],b[1])<=rz1+near)beltSegs.push([a,b]);}
    fill([[[[rx0,rz0],[rx1,rz0],[rx1,rz1],[rx0,rz1]]]],R.step,R.gaps,(x,z)=>{const y=ground.heightAt(x,z),a=slopeOf(ground,x,z);
     // the belt's top edge ragged: lowered by up to `ragged` m in `raggedCell` m cells
-    if(y>R.top-R.ragged*hash(Math.floor(x/R.raggedCell),Math.floor(z/R.raggedCell),72)||a>R.maxSlope||a<R.minSlope)return;
+    if(y>R.top-R.ragged*hash(Math.floor(x/R.raggedCell),Math.floor(z/R.raggedCell),72)||a>R.maxSlope||a<(LANDUSE.areas.scrub.some(rs=>pip(x,z,rs[0])&&!rs.slice(1).some(h=>pip(x,z,h)))?R.scrubMinSlope:R.minSlope))return;
     // the paths and their verges stay open (GARDEN_BANK.pathClear, as the bank fill)
     if(beltSegs.some(([p,q])=>segDist(x,z,p,q)<near))return;
     // on the bank's lawn ring the bank's spread (GARDEN_BANK.spread), elsewhere woodland's (CROWN_SPREAD.wood): the species rule
