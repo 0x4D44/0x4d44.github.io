@@ -608,7 +608,7 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
   let area=0;{const r=b.outer;for(let i=0;i<r.length;i++){const p=r[i],q=r[(i+1)%r.length];area+=p[0]*q[1]-q[0]*p[1];}area=Math.abs(area)/2;}
   const plain=style?b.minHeight>0||area<PLAIN_AREA||PLAIN_KINDS.has(b.tags.building??b.tags['building:part']??''):plainBlock(b,h);
   // W5 C5: the block's own tone (CITY_BANDS), whole (cityToned)
-  const band0=oldTownBand(b.id,cityBandTone(b.id,!style&&cityToned(b)),oldTown&&!castle),bs=band0.map(v=>1+(v-1)*CITY_BANDS.slate);
+  const hashedBand=cityBandTone(b.id,!style&&cityToned(b)),band0=oldTownBand(b.id,hashedBand,oldTown&&!castle),bs=hashedBand.map(v=>1+(v-1)*CITY_BANDS.slate); // W17: OLD_TOWN_SOOT re-tones the stone, not the slates
   // W11: the wall's stone and band lifted to STONE_FLOOR, or a modern block's pale stone (MODERN_STONE)
   const modern=!!stone&&modernBlock(b),band=stone?flooredBand(stone,band0):band0,sb:readonly number[]=stone?(modern?MODERN_STONE.rgb:b.id===CALTON_ROAD_BLOCK.id?CALTON_ROAD_BLOCK.stone:sliverBlock(b,h)?SLIVER.stone:[stone[0]*band[0],stone[1]*band[1],stone[2]*band[2]]):[1,1,1];
   const R=CASTLE_RUBBLE.walls,color:Rgb=castle&&stone?[blockColor[0]*R[0],blockColor[1]*R[1],blockColor[2]*R[2]]:stone?[blockColor[0]*sb[0]*tone[0]*lift,blockColor[1]*sb[1]*tone[1]*lift,blockColor[2]*sb[2]*tone[2]*lift]:blockColor;
