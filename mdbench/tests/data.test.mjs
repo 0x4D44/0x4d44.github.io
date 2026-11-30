@@ -81,10 +81,10 @@ test("strange-machine: public scored round and pilot data", async () => {
   assert.ok(d.runs.length > 0, "the export has scored runs");
   for (const run of d.runs) {
     assert.ok((run.phase === "pilot" && run.round === null) ||
-      (run.phase === "round r1" && run.round === "r1"), `${run.run} has a matching phase and round`);
+      (/^r\d+$/.test(run.round) && run.phase === `round ${run.round}` && run.round in d.rounds), `${run.run} has a matching phase and round`);
   }
 
-  const forbidden = /\b(?:R(?:1[6-9]|2[0-5])|mandel|storm|life|paint|tune|sort|card)\b/;
+  const forbidden = /\b(?:R(?:1[6-9]|2[0-5])|mandel|storm|life|paint|tune|sort|card|calc|fact)\b/;
   const page = join(DATA, "..", strange.page);
   for (const [name, source] of [[strange.data, json], [strange.page, await readFile(page, "utf8")],
     ["strange-machine.js", await readFile(join(DATA, "..", "strange-machine.js"), "utf8")]]) {

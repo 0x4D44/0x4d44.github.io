@@ -50,12 +50,12 @@ function renderSeats(id, ranked, colors) {
   }).join("");
 }
 
-function renderRoundGrid(ranked, colors, envelopeNames) {
+function renderRoundGrid(prefix, ranked, colors, envelopeNames) {
   const rows = ranked.map(([seat, runs]) =>
     [seat, envelopeNames.map((name) => runs.find((run) => run.envelope.name === name))]);
   const headers = rows[0][1].map((run) => `<th scope="col" class="num">${envelope(run.envelope)}</th>`);
-  el("round-envelope-headings").insertAdjacentHTML("beforeend", headers.join(""));
-  el("round-grid").innerHTML = rows.map(([seat, runs]) => `
+  el(`${prefix}-envelope-headings`).insertAdjacentHTML("beforeend", headers.join(""));
+  el(`${prefix}-grid`).innerHTML = rows.map(([seat, runs]) => `
     <tr class="${colors.get(seat)}">
       <th scope="row"><span class="dot" aria-hidden="true"></span>${esc(seat)}</th>
       ${runs.map((run) => `<td class="num"><strong>${score(run.overall)}</strong>${run.nonconforming ? '<small class="flag">Nonconforming</small>' : ""}</td>`).join("")}
@@ -142,6 +142,24 @@ function renderRoundFindings(bySeat) {
     <li><strong>Opus, Sonnet and Sol</strong> passed every program case in ${allCasesPassed} of their ${strongRuns.length} runs. Conformance and judged scores accounted for most of the overall difference among them.</li>`;
 }
 
+function renderR2Findings(bySeat, round) {
+  const opus = bySeat.get("opus-5.5-medium");
+  const sonnet = bySeat.get("sonnet-5.5-high");
+  const haiku = bySeat.get("haiku-5.5-high");
+  const passed = (runs) => runs.reduce((sum, run) => sum + run.programs_passed.passed, 0);
+  const cases = (runs) => runs.reduce((sum, run) => sum + run.programs_passed.cases, 0);
+  const bullets = [];
+  if (opus && sonnet) {
+    const tied = score(mean(opus, "overall")) === score(mean(sonnet, "overall"));
+    bullets.push(`<strong>Opus and Sonnet</strong> ${tied ? `tied at ${score(mean(opus, "overall"))}` : `scored ${score(mean(opus, "overall"))} and ${score(mean(sonnet, "overall"))}`} overall. They passed ${passed(opus)} of ${cases(opus)} and ${passed(sonnet)} of ${cases(sonnet)} program cases. Sonnet cost ${cost(mean(sonnet, "cost_usd"))} a run to Opus’s ${cost(mean(opus, "cost_usd"))}.`);
+  }
+  if (haiku) bullets.push(`<strong>Haiku</strong> built a machine that scored ${score(mean(haiku, "machine"))} on the machine checks, but passed only ${passed(haiku)} of ${cases(haiku)} program cases.`);
+  const nonconforming = [...bySeat.values()].flat().filter((run) => run.nonconforming).length;
+  bullets.push(nonconforming ? `<strong>${nonconforming}</strong> runs were nonconforming.` : "<strong>Every machine conformed</strong> to its envelope, by all three judges.");
+  bullets.push(`So far this round has ${round.envelopes.length} of its 3 envelopes. The other two have 1-bit data, the hardest width to program, and are running now.`);
+  el("r2-findings").innerHTML = bullets.map((bullet) => `<li>${bullet}</li>`).join("");
+}
+
 function renderPilotFindings(runs, bySeat) {
   const range = (rows, field) => {
     const values = rows.map((row) => row[field]);
@@ -172,6 +190,7 @@ try {
   const data = await loadJSON(`data/${suite.data}`);
   const runs = data.runs.toSorted((a, b) => numeric.compare(a.run, b.run));
   const roundRuns = runs.filter((run) => run.phase === "round r1" && run.round === "r1");
+  const r2Runs = runs.filter((run) => run.phase === "round r2" && run.round === "r2");
   const pilotRuns = runs.filter((run) => run.phase === "pilot");
 
   const { weights, references } = data;
@@ -191,10 +210,24 @@ try {
     const colors = seatColors(bySeat);
     const ranked = rankSeats(bySeat);
     renderSeats("round-seats", ranked, colors);
-    renderRoundGrid(ranked, colors, round.envelopes);
+    renderRoundGrid("round", ranked, colors, round.envelopes);
     renderRuns("round-runs", roundRuns, colors);
     renderRoundFindings(bySeat);
     el("round-r1").hidden = false;
+  }
+
+  if (r2Runs.length) {
+    const round = data.rounds.r2;
+    el("r2-date").dateTime = round.date;
+    el("r2-date").textContent = date.format(new Date(round.date));
+    const bySeat = groupBy(r2Runs, (run) => run.seat);
+    const colors = seatColors(bySeat);
+    const ranked = rankSeats(bySeat);
+    renderSeats("r2-seats", ranked, colors);
+    renderRoundGrid("r2", ranked, colors, round.envelopes);
+    renderRuns("r2-runs", r2Runs, colors);
+    renderR2Findings(bySeat, round);
+    el("round-r2").hidden = false;
   }
 
   if (pilotRuns.length) {
@@ -210,7 +243,7 @@ try {
     el("pilot").hidden = false;
   }
 
-  if (roundRuns.length || pilotRuns.length) {
+  if (r2Runs.length || roundRuns.length || pilotRuns.length) {
     el("results").hidden = false;
     status.hidden = true;
     document.body.dataset.ready = "1";

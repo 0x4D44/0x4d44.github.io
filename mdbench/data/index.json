@@ -1,6 +1,6 @@
 {
  "schema": "mdbench-site/1",
- "generated": "2026-11-29T23:04:39Z",
+ "generated": "2026-11-30T21:45:39Z",
  "families": [
   {
    "id": "claude",
@@ -57,7 +57,7 @@
    "status": "page",
    "page": "strange-machine.html",
    "data": "strange-machine.json",
-   "meta": "1 scored round · 4 seats · 12 runs",
+   "meta": "2 scored rounds · 4 seats · 15 runs",
    "description": "A model designs, builds and programs its own one-instruction computer: requirements and design, then an emulator and assembler in Rust, then a ladder of programs on it."
   }
  ],
