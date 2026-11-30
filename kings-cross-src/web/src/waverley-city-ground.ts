@@ -223,7 +223,7 @@ export const BIRCH_BARK=.6,BIRCH={height:16,radius:.55,tone:[.58,.56,.5]} as con
  *  the species spread off the bank's lawn ring). Species sizes (the fabric test): the shrubs gorse-sized, 2.2-2.8 m; the paths kept open;
  *  in mapped scrub from `scrubMinSlope` (SCRUB_TREE_MIN_SLOPE_DEG: a tree in scrub stands only on a steep face). Own capture (p8): the
  *  belt hid the lawn strip at its foot (x 560-760, y 590-640; R-wv3-a has lawn in front of the trees): none on ground under `bottom` m. */
-export const ROCK_FOOT={box:[-760,-545,228,335] as const,step:4,gaps:.06,top:48,ragged:14,raggedCell:18,cap:60,minSlope:14,scrubMinSlope:28,maxSlope:74,bottom:8,size:[7,13] as [number,number],spread:.5,shrub:.12,shrubTop:25,shrubSize:[2.2,2.8] as [number,number],leanFrom:45,lean:.75} as const;
+export const ROCK_FOOT={box:[-760,-545,228,335] as const,step:4,gaps:.06,top:48,ragged:14,raggedCell:18,cap:60,minSlope:14,scrubMinSlope:28,maxSlope:74,bottom:8,wall:{slope:60,top:34},size:[9,16] as [number,number],spread:.5,shrub:.12,bank:{from:6,to:16,step:2.9,gaps:.1,tone:[.045,.09,.03] as const},shrubTop:25,shrubSize:[2.2,2.8] as [number,number],leanFrom:45,lean:.75} as const;
 export const SHRUB_BAND={step:3.6,off:3.2,rise:.2,level:.05,gaps:.15,size:[2.4,3.4] as [number,number],spread:.75} as const;
 export const crownDepth=(kind:'tree'|'wood'|'scrub')=>kind==='tree'?.42:.4;
 /** Ground slope in degrees from central differences over 2 m. */
@@ -290,7 +290,10 @@ export const CALTON_SHOULDER={box:[246,306,-172,-136] as const,step:5,gaps:.1,si
  *  `size` m tall (the shoulder's low gorse and broom in the panorama's wedge, `wedgeSize`) on a `step` m lattice, not seated and `full`:
  *  bushes hanging over the lip (3-4.5 m in p1-p6; 2.4-2.8, gorse's species size, since). Own capture (p1): the bushes alone left the tan, which is the rock paint's buff sun wash on the lip's
  *  rock cells: those cells in `box` are painted scrub (`paint` opaque). ASSUMED sizes. */
-export const CALTON_LIP={box:[270,304,-154,-134] as const,step:3,minSlope:38,maxSlope:62,size:[2.4,2.8] as [number,number],wedgeSize:[2.2,2.6] as [number,number],paint:.85} as const;
+/** Pass 2 (landing scorer: the lip's bushes a near-regular "bead row" of small dark balls, d2 x 150-260, y 320-360; tan left between):
+ *  a closer `step` with `gaps`, sizes from gorse's floor, every cell of the box from `paintFrom` degrees painted, and the paint in
+ *  three tones on 2 m cells. ASSUMED. */
+export const CALTON_LIP={box:[270,304,-154,-134] as const,step:2.2,gaps:.2,minSlope:30,maxSlope:62,size:[1.4,2.8] as [number,number],wedgeSize:[1.4,2.6] as [number,number],paint:.92,paintFrom:22} as const;
 /** Whether (x, z) lies in the panorama's sight-line wedge (CALTON_SHOULDER.clear). */
 export function inPanoramaWedge(x:number,z:number):boolean{const C=CALTON_SHOULDER.clear,a=Math.atan2(z-C.eye[1],x-C.eye[0])*180/Math.PI;return a>=C.az[0]&&a<=C.az[1];}
 /** The trees that stand: mapped nodes and wood/scrub fill, each clear of every footprint and off the railway bed. */
@@ -331,7 +334,7 @@ export function placeTrees(ground:Pick<Terrain,'heightAt'>,footprints:Footprints
   fill([[[[sx0,sz0],[sx1,sz0],[sx1,sz1],[sx0,sz1]]]],S.low.step,0,(x,z)=>{if(inPanoramaWedge(x,z)&&slopeOf(ground,x,z)<=S.maxSlope)take(x,z,'scrub',S.low.size);});
   // W14 C4: the bushes over the crag's lip (CALTON_LIP)
   const L=CALTON_LIP,[lx0,lx1,lz0,lz1]=L.box,m=out.length;
-  fill([[[[lx0,lz0],[lx1,lz0],[lx1,lz1],[lx0,lz1]]]],L.step,0,(x,z)=>{const a=slopeOf(ground,x,z);if(a>=L.minSlope&&a<=L.maxSlope)take(x,z,'scrub',inPanoramaWedge(x,z)?L.wedgeSize:L.size,CROWN_SPREAD.scrub,0,false);});full(m);for(let i=m;i<out.length;i++)out[i].hung=true;}
+  fill([[[[lx0,lz0],[lx1,lz0],[lx1,lz1],[lx0,lz1]]]],L.step,L.gaps,(x,z)=>{const a=slopeOf(ground,x,z);if(a>=L.minSlope&&a<=L.maxSlope)take(x,z,'scrub',inPanoramaWedge(x,z)?L.wedgeSize:L.size,CROWN_SPREAD.scrub,0,false);});full(m);for(let i=m;i<out.length;i++)out[i].hung=true;}
  if(LANDUSE===WAVERLEY_LANDUSE){const bank=LANDUSE.areas.grass.filter(rs=>pip(...GARDEN_BANK.at,rs[0])),near=GARDEN_BANK.pathClear;
   const segs:[Pt,Pt][]=[];for(const rs of bank){let ax=Infinity,bx=-Infinity,az=Infinity,bz=-Infinity;for(const [x,z]of rs[0]){ax=Math.min(ax,x);bx=Math.max(bx,x);az=Math.min(az,z);bz=Math.max(bz,z);}
    for(const p of LANDUSE.paths)for(let i=0;i+1<p.line.length;i++){const a=p.line[i],b=p.line[i+1];if(Math.max(a[0],b[0])>=ax-near&&Math.min(a[0],b[0])<=bx+near&&Math.max(a[1],b[1])>=az-near&&Math.min(a[1],b[1])<=bz+near)segs.push([a,b]);}}
@@ -344,6 +347,9 @@ export function placeTrees(ground:Pick<Terrain,'heightAt'>,footprints:Footprints
     if(y<R.bottom||y>R.top-R.ragged*hash(Math.floor(x/R.raggedCell),Math.floor(z/R.raggedCell),72)||a>R.maxSlope||a<(LANDUSE.areas.scrub.some(rs=>pip(x,z,rs[0])&&!rs.slice(1).some(h=>pip(x,z,h)))?R.scrubMinSlope:R.minSlope))return;
     // the paths and their verges stay open (GARDEN_BANK.pathClear, as the bank fill)
     if(beltSegs.some(([p,q])=>segDist(x,z,p,q)<near))return;
+    // pass 2 (landing scorer: crowns hanging with no visible footing on the near-vertical crag under the wall foot, castle view x 880-1100,
+    // y < 440; MEASURED, Node projection: their ground 37-43 m on 62-68 degree faces): none on a face over `wall.slope` above `wall.top` m
+    if(a>R.wall.slope&&y>R.wall.top)return;
     // on the bank's lawn ring the bank's spread (GARDEN_BANK.spread), elsewhere woodland's (CROWN_SPREAD.wood): the species rule
     const shrub=y<R.shrubTop&&hash(x,z,71)<R.shrub,size:[number,number]=shrub?[...R.shrubSize]:[R.size[0],Math.min(R.size[1],Math.max(R.size[0],R.cap-y))];
     const spread=shrub?CROWN_SPREAD.scrub:bank.some(rs=>pip(x,z,rs[0]))?Math.min(R.spread,GARDEN_BANK.spread):Math.min(R.spread,CROWN_SPREAD.wood);
@@ -354,6 +360,11 @@ export function placeTrees(ground:Pick<Terrain,'heightAt'>,footprints:Footprints
      const nx=t.x-gx/g*R.lean*t.crown,nz=t.z-gz/g*R.lean*t.crown,room=footprints.clearance(nx,nz,t.crown);
      // still clear of every wall where it stands (a crown is narrowed, never pushed into a footprint)
      if(room>=Math.min(1,t.crown)&&!beltSegs.some(([p,q])=>segDist(nx,nz,p,q)<near)){t.x=nx;t.z=nz;t.crown=Math.min(t.crown,room);}}});
+   // pass 2 (landing scorer: the slope above the path, x 720-1000, y 550-590, still sparse; R-wv3-a: a dark rhododendron bank along the
+   // lawn's edge): a shrub bank on the belt's lowest ground, `bank.from`-`bank.to` m, on a `bank.step` m lattice, off the paths;
+   // rhododendron-high on the bank's lawn ring (SHRUB_BAND.size, .spread), gorse-high off it (TREE_SIZE.scrub's top), in `bank.tone`
+   const B=R.bank;fill([[[[rx0,rz0],[rx1,rz0],[rx1,rz1],[rx0,rz1]]]],B.step,B.gaps,(x,z)=>{const y=ground.heightAt(x,z);if(y<B.from||y>B.to||beltSegs.some(([p,q])=>segDist(x,z,p,q)<near))return;
+    const on=bank.some(rs=>pip(x,z,rs[0])),k=out.length;take(x,z,'scrub',on?SHRUB_BAND.size:[TREE_SIZE.scrub[1]-.6,TREE_SIZE.scrub[1]],on?SHRUB_BAND.spread:CROWN_SPREAD.scrub,0,false);if(out.length>k)out[k].tone=B.tone;});
    for(let i=n;i<out.length;i++){out[i].full=true;out[i].hung=true;}}
   // W6 C3: the shrub band on the uphill side of the bank's paths (SHRUB_BAND)
   const B=SHRUB_BAND;for(const [a,b]of segs){const len=Math.hypot(b[0]-a[0],b[1]-a[1]);if(len<1||Math.abs(ground.heightAt(...b)-ground.heightAt(...a))>B.level*len)continue;const ux=(b[0]-a[0])/len,uz=(b[1]-a[1])/len;
@@ -580,8 +591,8 @@ function paintGround(ground:Pick<Terrain,'normalAt'|'heightAt'>,slopeAt:(x:numbe
   stroke(across(.9),1.2,'rgba(18,16,14,0.55)');stroke(across(0),.7,'rgba(178,150,108,0.6)');}
  // W14 C4: the Calton crag's lip (CALTON_LIP) is scrub, not bare sunlit rock (the buff wash drew the scorers' tan earth patch): each
  // rock cell in its box takes the scrub paint, `lipPaint` opaque, mottled (ASSUMED; R-wv3-d2: vegetation to the cliff edge)
- if(wvStreets){const [lx0,lx1,lz0,lz1]=CALTON_LIP.box;for(let x=x0;x<x1;x+=cell)for(let z=z0;z<z1;z+=cell){if(x+cell<lx0||x>lx1||z+cell<lz0||z>lz1||slope(x,z)<=ROCK_SLOPE_DEG)continue;
-  g.globalAlpha=CALTON_LIP.paint*(.8+.2*hash(x,z,73));g.fillStyle=hash(x,z,74)<.5?GROUND_COLOURS.scrub:GROUND_COLOURS.wood;g.fillRect((x-x0)*s,(z-z0)*s,cell*s+.5,cell*s+.5);}g.globalAlpha=1;}
+ if(wvStreets){const [lx0,lx1,lz0,lz1]=CALTON_LIP.box;for(let x=x0;x<x1;x+=cell)for(let z=z0;z<z1;z+=cell){if(x+cell<lx0||x>lx1||z+cell<lz0||z>lz1||slope(x,z)<=CALTON_LIP.paintFrom)continue;
+  for(let u=0;u<cell;u+=2)for(let v=0;v<cell;v+=2){const r=hash(x+u,z+v,74);g.globalAlpha=CALTON_LIP.paint*(.75+.25*hash(x+u,z+v,73));g.fillStyle=r<.4?GROUND_COLOURS.scrub:r<.8?GROUND_COLOURS.wood:'#2a3318';g.fillRect((x+u-x0)*s,(z+v-z0)*s,2*s+.5,2*s+.5);}}g.globalAlpha=1;}
  g.lineCap='round';g.lineJoin='round';
  // OSM cliff lines: a broken, half-strength 2.5 m edge, not a painted stripe (the slope cells above already carry the rock)
  g.strokeStyle=GROUND_COLOURS.cliff;g.lineWidth=2.5*s;g.globalAlpha=.55;g.setLineDash([6*s,4*s]);for(const l of LANDUSE.cliffs){line(l);g.stroke();}g.setLineDash([]);g.globalAlpha=1;

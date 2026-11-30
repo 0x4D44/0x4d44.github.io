@@ -70,3 +70,16 @@ test('W14 C6: Arthur\'s Seat\'s gorse and the far hills\' patches ramp softly (n
  const C=mesh.geometry.getAttribute('color');let mid=0;for(let i=0;i<Math.min(C.count,60000);i++){const r=C.getX(i),g=C.getY(i);if(r/g>.8&&r/g<1.15)mid++;}
  assert.ok(mid>200,`${mid} vertices between grass and gorse`);
 });
+
+test('W14 pass 2: no belt crown on the near-vertical crag under the wall foot; a dark shrub bank along the lawn edge; the lip no bead row',()=>{
+ const belt=trees.filter(t=>t.hung&&t.x<0);
+ // the scorer's footless crowns (castle view x 880-1100, y < 440): none whose top projects there
+ const cam=new THREE.PerspectiveCamera(45,1280/800,.1,5000);cam.position.set(-600,12.4,30);cam.lookAt(-595,80,372);cam.updateMatrixWorld();cam.updateProjectionMatrix();
+ const high=belt.filter(t=>{const p=new THREE.Vector3(t.x,t.y+t.height,t.z).project(cam),x=(p.x+1)*640,y=(1-p.y)*400;return x>=880&&x<=1100&&y<440;});
+ assert.equal(high.length,0,`${high.length} crowns under the wall foot`); // 8 before pass 2 (MEASURED)
+ const bank=belt.filter(t=>t.kind==='scrub'&&t.tone===ROCK_FOOT.bank.tone);assert.ok(bank.length>=60,`${bank.length} shrubs in the bank`);
+ assert.ok(bank.every(t=>t.y>=ROCK_FOOT.bank.from-1e-6&&t.y<=ROCK_FOOT.bank.to+1e-6&&t.height>=2.2-1e-6),'on the belt\'s lowest ground, rhododendron or gorse high');
+ // the lip: not one size in a row, and gaps between (the bead row)
+ const lip=trees.filter(t=>t.hung&&inBox(t,CALTON_LIP.box)),h=lip.map(t=>t.height);
+ assert.ok(lip.length>=40,`${lip.length} lip bushes`);assert.ok(Math.max(...h)-Math.min(...h)>=1,'mixed sizes');assert.ok(CALTON_LIP.gaps>0&&CALTON_LIP.step<3);
+});

@@ -49,7 +49,7 @@ export const FAR_HILLS=[
  *  degrees darkens toward the crag's tone, up to `bandDark` of it at band[1]; and `gold` of the upper hill's grass is summer gold too. ASSUMED. */
 /** W6 C6 (scorer, two waves: the Salisbury Crags band still pale blue-grey in wv-north-bridge-west, x 340-520, y 160-215; R-wv3-d2's
  *  umber with dark bands): the bare crag veils to a cap of 0.13 (0.22), so CRAG_FACE's umber holds through the haze. ASSUMED. */
-export const CRAG_AIR={depth:.6,cap:.13,shade:.6} as const,PARK_RELIEF={band:[24,38],bandDark:.55,gold:.42,town:28} as const;
+export const CRAG_AIR={depth:.6,cap:.13,shade:.6} as const,PARK_RELIEF={band:[24,38],bandDark:.55,gold:.52,town:28} as const;
 /** W5 C6 (scorer, wave 4: the Salisbury Crags band reads charcoal blue-grey, R-wv3-d2 shows red-brown dolerite with ledges): the cliff
  *  faces (steeper than 38 degrees) and the steep ground the band darkens (PARK_RELIEF) both go toward `face`, an umber whose blue sits
  *  well under its green and whose red only a little over it, so the haze's blue greys it rather than turning it mauve (wave 4 pass 2's
@@ -71,7 +71,7 @@ export const CRAG_FACE={face:[.158,.124,.074],ledge:[16,2.4],ledgeAt:[.64,.76],l
  *  y 340-390, "hard-edged camouflage decals"; R-wv3-d2: gorse and crag bands with soft edges): every mask ramps over `soft` of its
  *  noise (0.06 and 0.1 before: a patch's edge one pixel wide), and the bushes and woods cover at most `bushMix` and `woodMix`, so they shade
  *  the slope rather than sit on it. ASSUMED. */
-export const BACKDROP_BREAKUP={bush:[.06,.1,.04],bushCell:22,bushAt:.66,gorseAt:.6,gorseLift:1.12,steep:[.94,.8],band:[55,3.5],bandAt:[.56,.8],farPatch:240,farTone:[.84,1.1],farWood:110,farWoodAt:.68,soft:.22,bushMix:.72,woodMix:.55} as const;
+export const BACKDROP_BREAKUP={bush:[.06,.1,.04],bushCell:22,bushAt:.66,gorseAt:.6,gorseLift:1.22,steep:[.94,.8],band:[55,3.5],bandAt:[.5,.74],farPatch:240,farTone:[.84,1.1],farWood:110,farWoodAt:.68,soft:.22,bushMix:.72,woodMix:.55} as const;
 export const PARK_AIR={depth:.6,cap:.45,shade:.85} as const,FAR_AIR={depth:.3,cap:.55,shade:.85} as const,FOG_RELAX=[1200,2000] as const;
 /** The land beyond (m): to FAR_REACH round the origin (a square: its corners lie past the camera's 9 km far plane), on a FAR_STEP grid. It
  *  replaces the world's flat ring, which is WORLD_HALF m out (world.ts, a 9 km square), so the scene carves that square away. */
@@ -109,7 +109,10 @@ const GROUND_Y=-.2;
 /** W7 C6 (scorer, three waves: Arthur's Seat a smooth khaki wash; R-wv3-d2: its lower slopes in flowering gorse, a saturated yellow-gold,
  *  in broad patches against fresh green grass, the crags dark between): the park's gorse in bloom and its grass a cleaner green, so the
  *  hill reads as patches of two clear colours, not one wash. ASSUMED tones (linear vertex colours). */
-export const PARK_COVER={grass:[.24,.34,.11],gorse:[.56,.43,.035]} as const;
+/** W14 pass 2 (landing scorer: Arthur's Seat in d2, x 690-1280, y 300-390, still a soft blue-green, mean 121,133,132; R-wv3-d2:
+ *  saturated gorse-yellow bands, dark crag bands between): the gorse brighter and more saturated (.56,.43,.035 before), more of the hill
+ *  gold (PARK_RELIEF.gold), lifted more between its bushes (BACKDROP_BREAKUP.gorseLift), the crag bands wider. ASSUMED. */
+export const PARK_COVER={grass:[.24,.34,.11],gorse:[.72,.52,.02]} as const;
 /** W11 C6 (absolute scorer, 50760dd3: Arthur's Seat in wv-calton-hill-d2, x 690-1280, y 300-390, still "a smooth khaki wash"; R-wv3-d2:
  *  the gorse a saturated yellow-gold in broad patches): the park's air veiled the gold 45% towards the blue-grey fog, to khaki. The gorse
  *  (the vertices PARK_COVER.gorse paints) takes this air, veiled to a lower cap, so its gold holds against the hazed green between. ASSUMED. */
