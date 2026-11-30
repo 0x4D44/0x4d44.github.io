@@ -879,7 +879,10 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
   // pass 2 (F1, the w13 p1 score: R-wv2-a2's massive paired stacks dominate the skyline, the model's small and sparse on the right half,
   // x 700-930 y 230-330): a pair of shafts 1.8 m wide on a shared base, 3.4 m across in all, their copes 4.6 m over the gable's apex
   // (were one 3 m shaft 2.4 m over it), where the Mound's sight line to the tower allows (ASSUMED sizes)
-  {const s0=pt(0,-3.6,0),ch=Math.min(apex+4.6,roofCap(s0[0],s0[2])-1.05);
+  // pass 2b (wv-waverley-bridge-mound: the pair behind the westmost Princes Street bay stood against the tower's shaft, just outside
+  // roofCap's 9.5 m): within 15 m of the Mound's line to the tower, and nearer the eye, the pair keeps the old 2.4 m over the apex
+  {const s0=pt(0,-3.6,0),[ex,,ez]=MOUND_EYE,tx=tower.centre[0]-ex,tz=tower.centre[1]-ez,dt=Math.hypot(tx,tz),dx=s0[0]-ex,dz=s0[2]-ez;
+   const nearLine=Math.hypot(dx,dz)<dt&&Math.abs(dx*tz-dz*tx)/dt<15,ch=Math.min(apex+(nearLine?2.4:4.6),roofCap(s0[0],s0[2])-1.05);
    if(ch>=y2+2&&[-1.8,0,1.8].every(o=>inside(inner,[s0[0]+along[0]*o,s0[2]+along[2]*o]))){
     obox(b.paint,[s0[0],(y2-1+ch-1.8)/2,s0[2]],along,[0,1,0],n,[1.8,(ch-1.8-y2+1)/2,1.0],stone);
     for(const o of [-1.0,1.0])chimney(pt(o,-3.6,0),along,n,ch,.8,[-.45,0,.45]);}}
