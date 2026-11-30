@@ -5,7 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import {hsl,rgb} from '../src/materials.ts';
+import {rgb} from '../src/materials.ts';
 import {ESC_BALUSTRADES,ESC_HEAD,FAN,FITTING_NIGHT,NEAR_TREE,NEWEL_PLINTH,SCREEN_NIGHT,STEPS_COLOURS,STEPS_CUTTING,STEPS_ROOF,TACTILE,WAVERLEY_STEPS,escLine} from '../src/waverley-frontage-steps.ts';
 import {stepsPoolGain} from '../src/waverley-night.ts';
 import {buildWaverleyScene} from '../src/waverley-scene.ts';
@@ -16,6 +16,7 @@ const scene=()=>real??=buildWaverleyScene({lighting:false});
 const steps=()=>scene().parts.buildings.getObjectByName('waverley-frontage')!.userData.frontage.steps;
 const mesh=(name:string)=>scene().parts.buildings.getObjectByName(name) as THREE.Mesh;
 test.after(()=>real?.dispose());
+const hsl=(h:number)=>{const o={h:0,s:0,l:0};new THREE.Color(h).getHSL(o,THREE.SRGBColorSpace);return o;};
 const same=(c:THREE.BufferAttribute|THREE.InterleavedBufferAttribute,i:number,h:number)=>{const [r,g,b]=rgb(h);return Math.abs(c.getX(i)-r)<1e-3&&Math.abs(c.getY(i)-g)<1e-3&&Math.abs(c.getZ(i)-b)<1e-3;};
 const camera=(name:keyof typeof cams)=>{const c=cams[name] as {pos:number[];target:number[];fov:number},k=new THREE.PerspectiveCamera(c.fov,1280/800,.1,5000);
  k.position.set(c.pos[0]!,c.pos[1]!,c.pos[2]!);k.lookAt(c.target[0]!,c.target[1]!,c.target[2]!);k.updateMatrixWorld();return k;};
@@ -40,7 +41,7 @@ test('wave 14 F5 item 1 night: the trees\' steel in the wall\'s mesh, lit by the
  for(let i=0;i<C.count;i++){if(!same(C,i,STEPS_COLOURS.tree))continue;if(!all.some(t=>Math.hypot(P.getX(i)-t.x,P.getZ(i)-t.z)<4))continue;n++;
   const g=stepsPoolGain(sp.getX(i),sp.getY(i));hi=Math.max(hi,g);lo=Math.min(lo,g);}
  assert.ok(n>=40*all.length,`${n} tree vertices in the wall's mesh`);
- assert.ok(hi>=.3&&hi<=.45&&lo>=.15&&lo<hi*.6,`tree gain ${lo.toFixed(2)}-${hi.toFixed(2)}`);
+ assert.ok(hi>=.22&&hi<=.35&&lo>=.15&&lo<hi*.7,`tree gain ${lo.toFixed(2)}-${hi.toFixed(2)}`);
  const S=mesh('waverley-frontage-structure').geometry.getAttribute('color');let left=0;for(let i=0;i<S.count;i++)if(same(S,i,STEPS_COLOURS.tree))left++;
  assert.equal(left,0,'no tree steel left in the structure');
 });
@@ -104,6 +105,9 @@ test('wave 14 F5 night: the fittings glow without clipping on both walls, the ho
  let top=0,foot=Infinity;const c=(st.frame as {at:(s:number,t:number)=>[number,number]}).at(2,1);
  for(let i=0;i<C.count;i++)if(same(C,i,STEPS_COLOURS.skin)&&Math.hypot(P.getX(i)-c[0],P.getZ(i)-c[1])<.6){const g=stepsPoolGain(sp.getX(i),sp.getY(i));if(P.getY(i)>st.treads[0].y+3)top=Math.max(top,g);if(P.getY(i)<st.treads[0].y+1.5)foot=Math.min(foot,g);}
  assert.ok(top>=2.5*foot&&top<=1.4,`the face ${foot.toFixed(2)} at its foot, ${top.toFixed(2)} under the lamp`);
+ // the lobby's mat and floor on the dimmer floor, under its walls'
+ let low=0;for(let i=0;i<C.count;i++)if([STEPS_COLOURS.lobby[0],STEPS_COLOURS.lobby[1],STEPS_COLOURS.lobbyInner].some(h=>same(C,i,h))){low++;assert.ok(stepsPoolGain(sp.getX(i),sp.getY(i))<.07,'a dim lobby floor');}
+ assert.ok(low>=12);
  const {createWaverleyGlow}=await import('../src/waverley-night.ts'),glow=createWaverleyGlow(scene().group);
  const compile=()=>{const src={uniforms:{},vertexShader:THREE.ShaderLib.lambert!.vertexShader,fragmentShader:THREE.ShaderLib.lambert!.fragmentShader};(W.material as THREE.Material).onBeforeCompile(src as never,undefined as never);return src.fragmentShader;};
  try{glow.setLevel(0);const day=compile();glow.setLevel(1);const night=compile();

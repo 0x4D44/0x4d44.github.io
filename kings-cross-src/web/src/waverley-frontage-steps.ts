@@ -20,6 +20,7 @@ import type {Batch,Rgb,V3} from './materials.ts';
 import {rgb} from './materials.ts';
 import {bridgeFrame} from './waverley-frontage-bridges.ts';
 import {obox,unit} from './waverley-frontage-mesh.ts';
+import {STEPS_POOL_DIM} from './waverley-night.ts';
 
 /** Wave 10 (frontage baseline 9ae434f3, F5 item 2: from the frozen head eye the middle pair hid under its middle balustrade; R-wv1-d2
  *  shows two escalators either side of a stair run): across the 6.3 m strip a stair each side, an escalator (1.0 m), a middle stair
@@ -47,10 +48,10 @@ export const STEPS_ROOF={tie:.36,strips:8,arm:.85,armSides:8,fork:.42,splay:[.4,
 /** Wave 14 (F5 item 1, both scorers: R-wv1-d2 has a near tree at the head landing's left edge): a tree on the head landing by the
  *  hotel's side, `s` m down the strip and at `t` across (east of the units' heads, clear of the eye's view down them), its four arms up
  *  to the first two ties, `reach` across at each (t). ASSUMED, read off the photo. */
-export const NEAR_TREE={s:4.1,t:.82,reach:[[.6,.96],[.66,.95]] as const} as const;
+export const NEAR_TREE={s:4.85,t:.78,reach:[[.6,.96],[.66,.95]] as const} as const;
 /** Wave 14 (F5 night, s1 on 7f37b527: the steel trees navy and unlit): the trees' white steel in the wall's mesh, its pool depth `top`
- *  at the arms' tops (gain about 0.37) to `foot` at the floor (about 0.19), as lit by the canopy lamps. ASSUMED. Night only. */
-export const TREE_NIGHT={top:6,foot:9.5} as const;
+ *  at the arms' tops (gain about 0.27; pass 2, 0.37 read cream) to `foot` at the floor (about 0.17), as lit by the canopy lamps. ASSUMED. Night only. */
+export const TREE_NIGHT={top:7.5,foot:10.5} as const;
 /** Wave 14 (F5 night, s1 on 7f37b527: the walls a flat warm fill with no visible source): the canopy lamps' fittings glow at this pool
  *  depth (gain about 1.2, so the pale fitting reads about 250, 215, 165 and never clips); the hotel's face down the run takes the run's
  *  pools with depth `SKIN_NIGHT` times its metres under the eave (was the entrance's scallops), so it falls off down the wall; the head's
@@ -98,8 +99,9 @@ export const STEPS_COLOURS={stone:0x8c8a86,nosing:0xd9b21a,escalator:0x3b3d40,st
  /** wave 5 (R-wv1-d2): the slabs darker (they rendered 120,117,113; the photo's slabs read about 87,91,92; MEASURED in memory) */
  /** wave 14 (F5 item 3, both scorers on 7f37b527: the landing a flat dark field, 79,80,79 at y 480-800 of wv-waverley-steps; R-wv1-d2's
   *  near slabs read 87,91,93, MEASURED in memory): a shade lighter and cooler (was 0x4a4c4d), and the head landing's slabs in four
-  *  tones about it (`slabs`, ASSUMED) */
- paving:0x56595c,slabs:[0x56595c,0x5d6063,0x505356,0x5a5c5e] as const,pavingJoint:0x3c3f41,
+  *  tones about it (`slabs`, ASSUMED; pass 2: within 4 levels, as the pools over them blend
+  *  the tones of the slabs under their corners, and wider steps read as smudges by day) */
+ paving:0x56595c,slabs:[0x56595c,0x5a5d5f,0x535659,0x585b5d] as const,pavingJoint:0x3c3f41,
  /** wave 14 (F5 item 3, R-wv1-d2: a pale yellow band at the stair's and the units' heads): the hazard-warning paving (ASSUMED tone) */
  tactile:0xa99d68,
  /** wave 14 (F5 item 5, s1 on 7f37b527: under the head canopy from wv-balmoral-east-end the east cheek a flat grey block; R-wv2-b3
@@ -298,7 +300,7 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
   obox(paint,[c[0],(y0+y1)/2,c[1]],ax,up,az,[(s1-s0)/2,(y1-y0)/2,(t1-t0)*w/2],col);
  };
  const flights:{s0:number;s1:number;y0:number;y1:number}[]=[];
- /** wall-batch vertex ranges the night lights whole (the indicators, the shopfront glass) */const glowVerts:[number,number][]=[],fittingVerts:[number,number][]=[],lampVerts:[number,number][]=[],lobbyVerts:[number,number][]=[],lobbyInner:[number,number][]=[],lobbyStrip:[number,number][]=[],signBody:[number,number]=[0,0];let lobbyFloor=0;
+ /** wall-batch vertex ranges the night lights whole (the indicators, the shopfront glass) */const glowVerts:[number,number][]=[],fittingVerts:[number,number][]=[],lampVerts:[number,number][]=[],lobbyVerts:[number,number][]=[],lobbyInner:[number,number][]=[],lobbyStrip:[number,number][]=[],lobbyLow:[number,number][]=[],signBody:[number,number]=[0,0];let lobbyFloor=0;
  for(const [i,tr] of treads.entries()){
   const foot=low(tr.s0,tr.s1)-.3,stone=C(STEPS_COLOURS.stone);
   if(tr.flight){
@@ -597,8 +599,9 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
   tube(tb,[c[0],y0,c[1]],[c[0],fork+S.tree,c[1]],S.tree,TS,white);
   // wave 5: the trunk stands on a round stone base, 0.42 m radius and 0.45 m high with a flat cap (the bare foot read as ending in mid-air
   // over the escalator well from the head; ASSUMED size)
-  {const B=TREE_BASE,bc=C(STEPS_COLOURS.treeBase),top=y0+B.h;tube(paint,[c[0],y0-.05,c[1]],[c[0],top,c[1]],B.r,TS,bc);
-   for(let k=0;k<TS;k++){const a0=k*2*Math.PI/TS,a1=(k+1)*2*Math.PI/TS;paint.poly([[c[0],top,c[1]],[c[0]+B.r*Math.cos(a1),top,c[1]+B.r*Math.sin(a1)],[c[0]+B.r*Math.cos(a0),top,c[1]+B.r*Math.sin(a0)]],undefined,{facing:[0,1,0],color:bc});}}
+  // (wave 14: in the wall's mesh with the trunk, so at night it is not a navy drum under a lit trunk)
+  {const B=TREE_BASE,bc=C(STEPS_COLOURS.treeBase),top=y0+B.h;tube(tb,[c[0],y0-.05,c[1]],[c[0],top,c[1]],B.r,TS,bc);
+   for(let k=0;k<TS;k++){const a0=k*2*Math.PI/TS,a1=(k+1)*2*Math.PI/TS;tb.poly([[c[0],top,c[1]],[c[0]+B.r*Math.cos(a1),top,c[1]+B.r*Math.sin(a1)],[c[0]+B.r*Math.cos(a0),top,c[1]+B.r*Math.sin(a0)]],undefined,{facing:[0,1,0],color:bc});}}
   const tops=arms.map(a=>({s:a.s,y:eave(a.s)-STEPS_ROOF.tie}));
   for(const [k,a] of arms.entries()){const e=f.at(a.s,a.t);tube(tb,[c[0],fork,c[1]],[e[0],tops[k].y,e[1]],S.tree*STEPS_ROOF.arm,STEPS_ROOF.armSides,white);}
   treeVerts.push({v0,v1:tb.count,y0,y1:Math.max(...tops.map(q=>q.y))});
@@ -684,8 +687,8 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
     for(const sj of [pa+.6,pb-.6])face(sj-.015,sj+.015,.01,y,F0,STEPS_COLOURS.headJoint);}
    // wave 10: the lobby behind the glass, lit whole at night with the fascia (LOBBY_BANDS: heights over the floor where the bands meet)
    const lobby=(a:number,b:number,ya:number,yb:number)=>{const g0=wb.count,L=STEPS_COLOURS.lobby,h=[ya,y+LOBBY_BANDS[0],y+LOBBY_BANDS[1],y+LOBBY_BANDS[2],yb];
-    for(let k=0;k<4;k++)if(h[k+1]>h[k])face(a,b,.02,Math.max(h[k],ya),Math.min(h[k+1],yb),L[k]);
-    const m=(a+b)/2,w=(b-a)*.25,i0=wb.count;face(m-w,m+w,.022,y+LOBBY_BANDS[1],y+LOBBY_BANDS[1]+1.1,STEPS_COLOURS.lobbyInner);lobbyInner.push([i0,wb.count]);lobbyFloor=y;const l0=wb.count;face(a,b,.022,y+LOBBY_BANDS[2]-.1,y+LOBBY_BANDS[2],STEPS_COLOURS.lobbyLight);lobbyStrip.push([l0,wb.count]);
+    for(let k=0;k<4;k++)if(h[k+1]>h[k]){const v=wb.count;face(a,b,.02,Math.max(h[k],ya),Math.min(h[k+1],yb),L[k]);if(k<2)lobbyLow.push([v,wb.count]);}
+    const m=(a+b)/2,w=(b-a)*.25,i0=wb.count;face(m-w,m+w,.022,y+LOBBY_BANDS[1],y+LOBBY_BANDS[1]+1.1,STEPS_COLOURS.lobbyInner);lobbyInner.push([i0,wb.count]);lobbyLow.push([i0,wb.count]);lobbyFloor=y;const l0=wb.count;face(a,b,.022,y+LOBBY_BANDS[2]-.1,y+LOBBY_BANDS[2],STEPS_COLOURS.lobbyLight);lobbyStrip.push([l0,wb.count]);
     glowVerts.push([g0,wb.count]);lobbyVerts.push([g0,wb.count]);};
    for(const [a,b] of [[sa+.08,sm-.03],[sm+.03,sb-.08]]){lobby(a,b,y,y+DH);face(a,b,.025,y,y+.28,STEPS_COLOURS.steel);
     obox(wb,q((a+b)/2,o((a+b)/2,.07),y+1.05),along,up,inward,[(b-a)/2-.12,.025,.025],steel);}
@@ -857,6 +860,9 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
    if(v>=signBody[0]&&v<signBody[1]){pool[2*v]=3*s;pool[2*v+1]=Math.max(0,fascia.F0-y)*4+ENTRANCE_POOL;continue;}
    if(lobbyStrip.some(([a,b])=>v>=a&&v<b)){pool[2*v]=2;pool[2*v+1]=LOBBY_STRIP_DEPTH;continue;}
    if(v>=fascia.v0&&v<fascia.v1||glowVerts.some(([a,b])=>v>=a&&v<b)){pool[2*v]=2;pool[2*v+1]=lampVerts.some(([a,b])=>v>=a&&v<b)?INDICATOR_DEPTH:lobbyVerts.some(([a,b])=>v>=a&&v<b)?lobbyNightDepth(y-lobbyFloor,lobbyInner.some(([a,b])=>v>=a&&v<b)):3.2;}
+   // wave 14 (F5 night): the lobby's mat, floor and inner doorway take the dimmer floor (STEPS_POOL_DIM), so the lobby falls off from its
+   // ceiling strip to a dark floor, not a flat warm fill
+   if(lobbyLow.some(([a,b])=>v>=a&&v<b))pool[2*v]+=STEPS_POOL_DIM.flag;
    else if(s<glassTo&&d>.01&&y<=fascia.F1+.01){pool[2*v]=3*s;pool[2*v+1]=Math.max(0,fascia.F0-y)*4+ENTRANCE_POOL;}}
   // the floor pools: the peak (along 2, depth 0.3) at each disc's centre vertex, none (along 2.9) at its rim
   for(let v=headFloor[0];v<headFloor[1];v++){pool[2*v]=2;pool[2*v+1]=HEAD_FLOOR_DEPTH;}
