@@ -457,6 +457,24 @@ export function waverleyPlateLine(plan:Pick<WaverleyStationPlan,'columns'>,a:Pt)
  const c=plan.columns.find(q=>Math.abs(q.x-a[0])<1e-6&&Math.abs(q.z-a[1])<1e-6);
  return !!c&&WAVERLEY_W17_GIRDER_LINES.refs.includes(c.ref);
 }
+/** Wave 17, S2 item 2 (the w16 p1 score, section 3: "at x 470-545 and x 900-960, y 250-320 [of wv-platform-signal] the girder ends stop
+ *  square at the edge truss ... and read as blunt stubs"; a box's ends are left open, bar()): where a plate-girder run ends (an end no
+ *  other plate span shares) it is closed by an end plate, `endOut` m proud of the flanges each side (the stiffeners' own stiffOut) and `endThick` thick, in the
+ *  stiffeners' lifted paint, over the girder's own depth (so no deeper than the girder or the gutter truss it meets). Every span ends
+ *  at a column centre, so the end already bears on the capital's abacus (its top is the girder's underside). ASSUMED sizes. */
+export const WAVERLEY_W17_GIRDER_END={endOut:.025,endThick:.03} as const;
+function plateGirderEnds(batch:Batch,spans:readonly (readonly [Pt,Pt])[],top:number,depth:number,color:Rgb):void{
+ const G=WAVERLEY_W16_PLATE_GIRDER,E=WAVERLEY_W17_GIRDER_END,key=(p:Pt)=>`${p[0].toFixed(3)},${p[1].toFixed(3)}`,count=new Map<string,number>();
+ for(const [a,b]of spans)for(const p of [a,b])count.set(key(p),(count.get(key(p))??0)+1);
+ const lit:Rgb=[Math.min(1,color[0]*G.stiffTone),Math.min(1,color[1]*G.stiffTone),Math.min(1,color[2]*G.stiffTone)];
+ for(const [a,b]of spans)for(const [p,q]of [[a,b],[b,a]] as [Pt,Pt][]){
+  if(count.get(key(p))!==1)continue;
+  const len=Math.hypot(q[0]-p[0],q[1]-p[1]);if(len<.5)continue;
+  const dx=(q[0]-p[0])/len,dz=(q[1]-p[1])/len,rotY=Math.atan2(-dz,dx),w=G.width+2*E.endOut;
+  // the plate: its outer face flush with the girder's end, the plate reaching endThick into it
+  batch.box([p[0]+dx*E.endThick/2,top-depth/2,p[1]+dz*E.endThick/2],[E.endThick,depth,w],{rotY,color:lit,skip:['-y']});
+ }
+}
 /** Wave 17, S2 (the w16 p1 score, item 3: "the steel is still denser and more uniform than b3, which shows lighter members"): the pale
  *  platform girders as a light Warren truss, two chords and one diagonal a panel, alternating, about `panel` m a panel (the diagonals near
  *  33 degrees), no verticals, the chords' tops left out (they face the glass and no platform eye sees them). Lighter than the gutter
@@ -795,6 +813,7 @@ function structureBatches(plan:WaverleyStationPlan,detail:boolean):WaverleyStruc
   if(waverleyPlateLine(plan,a))plateGirder(ironwork,a,b,S.platformGirderTop,S.platformGirderDepth,rgb(WAVERLEY_W16_PLATE_GIRDER.color));
   else warrenGirder(ironwork,a,b,S.platformGirderTop,S.platformGirderDepth,C.iron);
  }
+ if(detail)plateGirderEnds(ironwork,[...plan.spans,...plan.bridged].filter(([a])=>waverleyPlateLine(plan,a)),S.platformGirderTop,S.platformGirderDepth,rgb(WAVERLEY_W16_PLATE_GIRDER.color));
  for(const l of plan.lamps){
   const rim=deck+S.lampRim;
   ironwork.box([l.x,(rim+S.lampShade+underGirder)/2,l.z],[.04,underGirder-rim-S.lampShade,.04],{color:C.iron});
