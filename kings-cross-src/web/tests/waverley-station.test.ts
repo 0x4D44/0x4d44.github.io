@@ -5,7 +5,7 @@ import type {Pt} from '../../core/geo.ts';
 import {unpackWaverleyScene} from '../../core/waverley-data.ts';
 import dataFile from '../src/data/waverley-scene.json' with {type:'json'};
 import {buildWaverleyStation,WAVERLEY_FOOTBRIDGE_FOOTPRINTS,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_ROOF_EXTENSION,WAVERLEY_STATION_OMIT_IDS,WAVERLEY_STATION_ROOF_ID,waverleyRoofOutline,waverleyStationRoof} from '../src/waverley-station.ts';
-import {waverleyCapital,waverleyFitClear,waverleyRailPieces,waverleyStationPlan,waverleyStructureBatches,WAVERLEY_W6_CAPITAL,WAVERLEY_W14_PEDESTAL,WAVERLEY_W6_FENCE,WAVERLEY_CAPITAL_GILT,WAVERLEY_EDGE_BANDS,WAVERLEY_STRUCTURE,WAVERLEY_W5_COLOURS} from '../src/waverley-station-structure.ts';
+import {waverleyCapital,waverleyFitClear,waverleyRailPieces,waverleyStationPlan,waverleyStructureBatches,WAVERLEY_W6_CAPITAL,WAVERLEY_W14_PEDESTAL,WAVERLEY_W6_FENCE,WAVERLEY_CAPITAL_GILT,WAVERLEY_EDGE_BANDS,WAVERLEY_STRUCTURE,WAVERLEY_W5_COLOURS,WAVERLEY_PAINT} from '../src/waverley-station-structure.ts';
 import {WAVERLEY_STATION_TEXTURES} from '../src/waverley-station-textures.ts';
 import {centralBlockBatches,WAVERLEY_BLOCK,WAVERLEY_BLOCK_HEIGHT,WAVERLEY_CENTRAL_BLOCK_ID,WAVERLEY_CONCOURSE_UNIT_IDS} from '../src/waverley-station-block.ts';
 import {bookingHallWell} from '../src/waverley-booking-hall.ts';
@@ -535,7 +535,8 @@ test('W5 S2: an infill rafter between every two neighbouring pairs, purlins abou
  assert.ok(centres.length>=5&&S.purlinStep*span<=.9,`${centres.length} purlins a slope, ${(S.purlinStep*span).toFixed(2)} m apart`);
  for(const f of centres)for(const g of [f,1-f])assert.ok([-1,0,1].some(d=>lines.has(Math.round((span*g-S.purlinWidth/2)*100)+d)),`a purlin at ${g.toFixed(3)} of the bay`);
  // No trough (the wave-5 scorer: downward soffits read near-black under the glass): nothing in the secondary steel darker than the iron.
- const iron=new THREE.Color(0xe8eae8);for(let i=0;i<col.length;i+=3)assert.ok(Math.abs(col[i]-iron.r)<1e-6&&Math.abs(col[i+2]-iron.b)<1e-6,'all white iron');
+ // Re-pinned wave 16 (S2 item 4, the steel re-toned grey-white): the iron's paint is WAVERLEY_PAINT.iron, not the old literal 0xe8eae8; same tolerance.
+ const iron=new THREE.Color(WAVERLEY_PAINT.iron);for(let i=0;i<col.length;i+=3)assert.ok(Math.abs(col[i]-iron.r)<1e-6&&Math.abs(col[i+2]-iron.b)<1e-6,'all white iron');
  // Braces: two diagonal flats (one quad each, facing down) a pair with a neighbour, so about four triangles each.
  const plainInfill=waverleyStructureBatches({...plan,purlins:[]},{detail:true}).secondary.triangles;
  assert.ok(secondary.triangles-plainInfill>=infill.length*(12+4)+plan.purlins.length*20,'infill rafters and braces on top of the trusses');

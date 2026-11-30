@@ -142,7 +142,10 @@ export const WAVERLEY_W5_COLOURS={nosing:0x5e5c57} as const;
 /** Wave 4, S2: the capitals' gilt, brighter than WAVERLEY_PAINT.gilt (R-wv1-b, b3: the heads read bright gold in daylight, not bronze). ASSUMED shade. */
 export const WAVERLEY_CAPITAL_GILT=0xf2c34a;
 /** Paint, read off R-wv1-b: white ironwork (R-wv1-b3: the steel reads near white under the glazing), white columns, gilt capitals, dark green pedestals; the furniture's colours likewise. ASSUMED shades. */
-export const WAVERLEY_PAINT={iron:0xe8eae8,column:0xeeece4,gilt:0xc9a032,pedestal:0x24493a,lamp:0xf1f0ea,bench:0x5b6266,sign:0x1f4a96,signFace:0xf4f4f0,screen:0x1b1d20,valance:0xe6dcc0,fascia:0xa9afb4,railing:0x2c5a3f,render:0xd8ccb2,office:0x34465a,officeRoof:0x6d7175,door:0x24493a} as const;
+// Wave 16, S2 item 4 (station baselines 1e96ba5b: "the steel is cream-beige; b and b3 show grey-white"): iron 0xe8eae8 -> 0xdfe6f0.
+// The shed's warm sun and glow rendered the neutral paint about 8% redder than blue (MEASURED on main 1e96ba5b: the steel's mean 135,132,126
+// in wv-platform-11-east y 0-250); a paint about that much bluer renders neutral grey-white. ASSUMED shade.
+export const WAVERLEY_PAINT={iron:0xdfe6f0,column:0xeeece4,gilt:0xc9a032,pedestal:0x24493a,lamp:0xf1f0ea,bench:0x5b6266,sign:0x1f4a96,signFace:0xf4f4f0,screen:0x1b1d20,valance:0xe6dcc0,fascia:0xa9afb4,railing:0x2c5a3f,render:0xd8ccb2,office:0x34465a,officeRoof:0x6d7175,door:0x24493a} as const;
 
 /** `ghost`: a column the footbridge displaced (WAVERLEY_STRUCTURE.bridgeClear). It is not drawn, but it keeps its place in the run, so the
  *  signs, screens and benches counted along the run (every second or third) stay where they were. */
@@ -382,7 +385,7 @@ const sub3=(a:V3,b:V3):V3=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]];
 const cross3=(a:V3,b:V3):V3=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 const norm3=(a:V3):V3=>{const l=Math.hypot(...a)||1;return [a[0]/l,a[1]/l,a[2]/l];};
 /** A bar from a to b, w wide and h deep, its ends left open (they always butt into a chord or a column). */
-function bar(batch:Batch,a:V3,b:V3,w:number,h:number,color:Rgb,skip:readonly ('up'|'down')[]=[],kind:'I'|'rivet'|'flat'='I',uLength?:number):void{
+function bar(batch:Batch,a:V3,b:V3,w:number,h:number,color:Rgb,skip:readonly ('up'|'down')[]=[],kind:'I'|'rivet'|'flat'='I',uLength?:number,u0=0):void{
  const d=norm3(sub3(b,a));let side=cross3([0,1,0],d);if(Math.hypot(...side)<1e-6)side=[1,0,0];side=norm3(side);const up=cross3(d,side);
  const at=(e:V3,sx:number,sy:number):V3=>[e[0]+side[0]*sx*w/2+up[0]*sy*h/2,e[1]+side[1]*sx*w/2+up[1]*sy*h/2,e[2]+side[2]*sx*w/2+up[2]*sy*h/2];
  const neg=(v:V3):V3=>[-v[0],-v[1],-v[2]];
@@ -392,7 +395,7 @@ function bar(batch:Batch,a:V3,b:V3,w:number,h:number,color:Rgb,skip:readonly ('u
  for(const [s0,t0,s1,t1,n]of [[1,-1,1,1,side],[-1,-1,-1,1,neg(side)],[-1,1,1,1,up],[-1,-1,1,-1,neg(up)]] as [number,number,number,number,V3][]){
   if(t0===1&&t1===1&&skip.includes('up')||t0===-1&&t1===-1&&skip.includes('down'))continue;
   const web=s0===s1,cls=kind==='flat'?WAVERLEY_W11_WEB_RIVETS.cls:web?U.web:kind==='rivet'&&t0===-1?U.rivet:U.flange,v=(p:number):number=>cls+U.span*(p+1)/2,[p0,p1]=web?[t0,t1]:[s0,s1];
-  batch.poly([at(a,s0,t0),at(b,s0,t0),at(b,s1,t1),at(a,s1,t1)],uvOn?[[0,v(p0)],[uLength??L,v(p0)],[uLength??L,v(p1)],[0,v(p1)]]:undefined,{facing:n,color:web&&batch===shaded?[color[0]*WAVERLEY_W7_MEMBERS.side,color[1]*WAVERLEY_W7_MEMBERS.side,color[2]*WAVERLEY_W7_MEMBERS.side]:color});
+  batch.poly([at(a,s0,t0),at(b,s0,t0),at(b,s1,t1),at(a,s1,t1)],uvOn?[[u0,v(p0)],[u0+(uLength??L),v(p0)],[u0+(uLength??L),v(p1)],[u0,v(p1)]]:undefined,{facing:n,color:web&&batch===shaded?[color[0]*WAVERLEY_W7_MEMBERS.side,color[1]*WAVERLEY_W7_MEMBERS.side,color[2]*WAVERLEY_W7_MEMBERS.side]:color});
  }
 }
 /** A Warren lattice girder from a to b (plan), its top at `top`: two chords and diagonals at 45 degrees. */
@@ -412,6 +415,27 @@ export function latticeGirder(batch:Batch,a:Pt,b:Pt,top:number,depth:number,colo
  // (The second set is narrower, so where the two cross no faces share a plane.)
  const rotY=Math.atan2(-(b[1]-a[1]),b[0]-a[0]);
  for(let i=1;i<n;i++){const c=p(i/n,(yi+yo)/2);batch.box(c,[S.latticeDepth,yi-yo,S.latticeWidth*.9],{rotY,color,skip:['+y','-y','+x','-x']});}
+}
+/** Wave 16, S2 item 1 (station baselines 1e96ba5b s1 and s2: "b shows a deep, dark blue-grey plate girder across the platforms behind the
+ *  column heads; no interior view has one"): with `detail` the platform girders, column to column along each platform, are riveted plate
+ *  girders, not lattices. R-wv1-b (SOURCED as a form: the photograph) shows, behind the columns' gilt heads, a solid girder painted a dark
+ *  blue-grey, divided by vertical stiffeners, running along the column line, while the gutter girders across the bays stay pale lattice.
+ *  The envelope is the lattice's (WAVERLEY_STRUCTURE platformGirderTop and platformGirderDepth, so every clearance, tray, lamp and screen
+ *  rod hung from its underside holds), `width` across the flanges; a stiffener every `stiffener` m or less (whole panels), `stiffWidth`
+ *  wide and `stiffOut` proud of the web on each face, in the paint lifted by `stiffTone` (it catches the light the web is shaded from).
+ *  Paint `color`, a dark blue-grey ASSUMED from R-wv1-b's girder (MEASURED there about 60-80 luma, blue over red). No published section:
+ *  sizes ASSUMED. Cheaper than the lattice it replaces (8 triangles a girder plus 4 a stiffener face). */
+export const WAVERLEY_W16_PLATE_GIRDER={width:.32,stiffener:1.6,stiffWidth:.1,stiffOut:.025,stiffTone:1.25,color:0x5d6a7a} as const;
+/** A plate girder from a to b (plan), its top at `top`: one riveted box (its sides the web, shaded as an I-section's by addIronProfile) and
+ *  stiffener plates on both faces at every panel point. Its u counts panels, so the rivet groups and grime nodes fall on the stiffeners. */
+export function plateGirder(batch:Batch,a:Pt,b:Pt,top:number,depth:number,color:Rgb):void{
+ const G=WAVERLEY_W16_PLATE_GIRDER,len=Math.hypot(b[0]-a[0],b[1]-a[1]);if(len<.5)return;
+ const n=Math.max(1,Math.ceil(len/G.stiffener)),ym=top-depth/2,p=(s:number,y:number):V3=>[a[0]+(b[0]-a[0])*s,y,a[1]+(b[1]-a[1])*s];
+ bar(batch,p(0,ym),p(1,ym),G.width,depth,color,[],'rivet',n);
+ const dx=(b[0]-a[0])/len,dz=(b[1]-a[1])/len,nx=-dz,nz=dx,lit:Rgb=[Math.min(1,color[0]*G.stiffTone),Math.min(1,color[1]*G.stiffTone),Math.min(1,color[2]*G.stiffTone)];
+ for(let i=1;i<n;i++){const c=p(i/n,0),h=G.stiffWidth/2;
+  for(const k of [-1,1]){const o=k*(G.width/2+G.stiffOut),q=(s:number,y:number):V3=>[c[0]+nx*o+dx*s,y,c[2]+nz*o+dz*s];
+   batch.poly([q(-h,top-.02),q(h,top-.02),q(h,top-depth+.02),q(-h,top-depth+.02)],undefined,{facing:[nx*k,0,nz*k],color:lit});}}
 }
 /** A vertical frustum: `sides` flat faces from radius r0 at y0 to r1 at y1, with a top cap. */
 function frustum(b:Batch,x:number,z:number,r0:number,r1:number,y0:number,y1:number,sides:number,color:Rgb,capTop=true):void{
@@ -730,7 +754,7 @@ function structureBatches(plan:WaverleyStationPlan,detail:boolean):WaverleyStruc
  const secondary=new Batch({colored:true,uv:detail}),fittings=new Batch({colored:true,uv:false}),edges=new Batch({colored:true,uv:false}),faces=new Batch(),tactile=new Batch({colored:true}),guide=new Batch({colored:true}),lip=new Batch({colored:true,uv:false}),ramps=new Batch();
  const deck=WAVERLEY_LEVELS.platform,underGirder=S.platformGirderTop-S.platformGirderDepth;
  for(const [x,z0,z1]of plan.gutters)latticeGirder(ironwork,[x,z0],[x,z1],S.gutterGirderTop,S.gutterGirderDepth,C.iron);
- for(const [a,b]of [...plan.spans,...plan.bridged])latticeGirder(ironwork,a,b,S.platformGirderTop,S.platformGirderDepth,C.iron);
+ for(const [a,b]of [...plan.spans,...plan.bridged])(detail?plateGirder:latticeGirder)(ironwork,a,b,S.platformGirderTop,S.platformGirderDepth,detail?rgb(WAVERLEY_W16_PLATE_GIRDER.color):C.iron); // wave 16: plate girders (WAVERLEY_W16_PLATE_GIRDER)
  for(const l of plan.lamps){
   const rim=deck+S.lampRim;
   ironwork.box([l.x,(rim+S.lampShade+underGirder)/2,l.z],[.04,underGirder-rim-S.lampShade,.04],{color:C.iron});
@@ -780,24 +804,17 @@ function structureBatches(plan:WaverleyStationPlan,detail:boolean):WaverleyStruc
     // Wave 8 (station baseline 8b85c035, S2 item 2: "the diagonals read as lines on the glass"): the braces hang WAVERLEY_W8_BRACE.drop
     // under the glazing, below the purlins (their undersides 0.49 m down), so from the platforms they are a separate layer under the
     // mesh with depth between, and each carries the angle-section shading (WAVERLEY_W8_IRON_UV.angle: a lit leg edge, a shadowed face).
-    const span=WAVERLEY_ROOF_PROFILE.pitch-S.chordWidth,db=WAVERLEY_W8_BRACE.drop/cos,h=WAVERLEY_W7_MEMBERS.brace/2,A=WAVERLEY_W8_IRON_UV;
-    for(const flip of [false,true])for(const [f0,f1]of [[S.plateLow,.5-S.purlinStep],[1-S.plateLow,.5+S.purlinStep]]){
+    // Wave 16, S2 item 2 (station baselines 1e96ba5b: "in wv-platform-11-east x 600-1000, y 0-250 the big diagonals cross at several
+    // angles; b3 shows an even, regular lattice"): wave 10's lower layer (split panels, one diagonal each, steeper than this layer's X)
+    // is gone, and this layer's X is drawn in each of WAVERLEY_W16_BRACE.split equal panels across the slope instead of one, so every
+    // brace runs at one of two mirrored angles and the panels repeat evenly. The same triangles as the two layers drew.
+    const span=WAVERLEY_ROOF_PROFILE.pitch-S.chordWidth,db=WAVERLEY_W8_BRACE.drop/cos,h=WAVERLEY_W7_MEMBERS.brace/2,A=WAVERLEY_W8_IRON_UV,n=WAVERLEY_W16_BRACE.split;
+    for(const flip of [false,true])for(const [g0,g1]of [[S.plateLow,.5-S.purlinStep],[1-S.plateLow,.5+S.purlinStep]])for(let i=0;i<n;i++){
+     const f0=g0+(g1-g0)*i/n,f1=g0+(g1-g0)*(i+1)/n;
      const xa=x0+span*f0,xb=x0+span*f1,[za,zb]=flip?[z+S.purlinSpacing,z]:[z,z+S.purlinSpacing],l=Math.hypot(xb-xa,zb-za),nx=-(zb-za)/l*h,nz=(xb-xa)/l*h;
      const at=(x:number,zz:number):V3=>[x,roofHeight(x)-db,zz];
      secondary.poly([at(xa+nx,za+nz),at(xb+nx,zb+nz),at(xb-nx,zb-nz),at(xa-nx,za-nz)],[[0,A.angle],[l,A.angle],[l,A.angle+A.span],[0,A.angle+A.span]],{facing:[0,-1,0],color:C.iron});
     }
-    // Wave 10 (station baseline 9ae434f3, S2 item 2: "one X per bay; R-wv1-b3 shows a dense two-level criss-cross under the glazing
-    // bars"): a second, lower layer (WAVERLEY_W10_BRACE): each slope's braced run split into `split` panels across it, `drop` under the
-    // glazing and `width` wide, so from the platforms a finer criss-cross shows under the first, with depth between.
-    {const B=WAVERLEY_W10_BRACE,dl=B.drop/cos,hw=B.width/2,at=(x:number,zz:number):V3=>[x,roofHeight(x)-dl,zz];
-     for(const [g0,g1]of [[S.plateLow,.5-S.purlinStep],[1-S.plateLow,.5+S.purlinStep]])for(let i=0;i<B.split;i++){
-      const xa=x0+span*(g0+(g1-g0)*i/B.split),xb=x0+span*(g0+(g1-g0)*(i+1)/B.split);
-      // one diagonal a panel, leaning the other way in the next panel across the slope and in the next bay along it, so the panels
-      // join as diamonds (a lattice) at half the triangles of a full cross in each (the Waverley cap, wave 10 allocation)
-      const lean=(i+Math.round(z/S.purlinSpacing))%2===0;
-      for(const [za,zb]of [lean?[z,z+S.purlinSpacing]:[z+S.purlinSpacing,z]]){const l=Math.hypot(xb-xa,zb-za),nx=-(zb-za)/l*hw,nz=(xb-xa)/l*hw;
-       secondary.poly([at(xa+nx,za+nz),at(xb+nx,zb+nz),at(xb-nx,zb-nz),at(xa-nx,za-nz)],[[0,A.angle],[l,A.angle],[l,A.angle+A.span],[0,A.angle+A.span]],{facing:[0,-1,0],color:C.iron});}
-     }}
    }
   }
  }
@@ -819,7 +836,9 @@ function structureBatches(plan:WaverleyStationPlan,detail:boolean):WaverleyStruc
    // arcade wall, x 700-820, y 215-300): a run whose last rafter is the bay's last before the ruled gable edge carries its purlins on to
    // `gablePurlinEnd` m short of that edge, into the gable's screen (R-wv1-b2: the steel carried to the wall head).
    for(const [za,zb]of runs){if(zb-za<1)continue;for(const f of detail?purlinLines:[1/4,3/4]){const x=x0+span*f,y=roofHeight(x)-drop;
-     const [a,b]=detail?gableReach(x,za,zb):[za,zb];bar(secondary,[x,y,a],[x,y,b],S.purlinWidth,S.purlinDepth,C.iron,['up']);}
+     // Wave 16, S2 item 3 (WAVERLEY_W16_GRIME): the purlin's u counts its joints (a rafter or infill rafter every half purlinSpacing from
+     // the run's first rafter), so its grime nodes and rivet groups sit where the rafters cross it, not every metre.
+     const [a,b]=detail?gableReach(x,za,zb):[za,zb],J=S.purlinSpacing/2;bar(secondary,[x,y,a],[x,y,b],S.purlinWidth,S.purlinDepth,C.iron,['up'],'I',(b-a)/J,(a-za)/J);}
     // Wave 4: the longitudinal tie under the king posts, at the ties' level (R-wv1-b3: a second, lower layer of steel along the bay).
     if(detail){const xm=x0+WAVERLEY_ROOF_PROFILE.pitch/2,yt=S.gutterGirderTop-S.tieDrop-S.tieDepth/2;bar(secondary,[xm,yt,za],[xm,yt,zb],S.tieWidth,S.tieDepth,C.iron,['up']);}}
   }
@@ -1069,6 +1088,9 @@ export const WAVERLEY_W8_BRACE={drop:.62} as const;
  *  where the slope is lowest), flats `width` m wide. ASSUMED,
  *  read off R-wv1-b3 (two levels of light criss-cross members under the glazing bars); no published section. */
 export const WAVERLEY_W10_BRACE={split:2,drop:.8,width:.1} as const;
+/** Wave 16, S2 item 2: the one brace layer (WAVERLEY_W8_BRACE.drop under the glazing) crosses `split` equal panels across each slope's
+ *  braced run, an X in each (wave 10's second layer, WAVERLEY_W10_BRACE, is no longer drawn). ASSUMED, read off R-wv1-b3's even lattice. */
+export const WAVERLEY_W16_BRACE={split:2} as const;
 /** The ironwork's section shading (WAVERLEY_W8_IRON_UV) added to its Lambert program; faces with v under 1 (lamps, trays, the plain
  *  batch) are untouched. */
 /** Wave 15 (station baseline 55ec11cb, S2 item 2, both scorers: "all the steel is an even clean cream" in wv-roof-underside, y 0-380;
@@ -1079,6 +1101,11 @@ export const WAVERLEY_W10_BRACE={split:2,drop:.8,width:.1} as const;
  *  darker. The same factor dims the paint's emissive glow (WAVERLEY_W7_IRON_GLOW), or the soot hardly showed (p1 capture: the steel's
  *  mean luma in wv-roof-underside y 0-380 fell only 136.9 -> 135.0, MEASURED). Shader only, no triangles. Tones ASSUMED, read off R-wv1-b3. */
 export const WAVERLEY_W15_GRIME={patch:7,fine:2.3,patchDepth:.3,from:.35,to:.8,node:[.06,.16] as const,nodeDepth:.28,webFoot:.16,webFootTo:.35} as const;
+/** Wave 16, S2 item 3 (station baselines 1e96ba5b s1 and s2: "in wv-platform-11-east x 700-1100, y 0-250 evenly spaced dark patches on
+ *  the purlins read as a dotted pattern; vary their strength and keep them to real joints"): the purlins' u counts their joints (structureBatches),
+ *  and each node's soot (WAVERLEY_W15_GRIME nodeDepth) is scaled by value noise on world plan position `scale` m across, from `low` where
+ *  the noise is under `from` to full where it is over `to`, so neighbouring joints differ and many are clean. Tones ASSUMED, R-wv1-b3. */
+export const WAVERLEY_W16_GRIME={scale:3.1,low:.12,from:.3,to:.75} as const;
 export function addIronProfile(material:THREE.MeshLambertMaterial):void{
  const before=material.onBeforeCompile,key=material.customProgramCacheKey(),U=WAVERLEY_W8_IRON_UV,W=WAVERLEY_W15_GRIME,f=(x:number)=>x.toFixed(4);
  // wave 10 (WAVERLEY_W10_RIVETS): `out` = a rivet head's tone `across` m off its row: a small bright dot, faded where a pixel is coarse
@@ -1138,6 +1165,7 @@ float waverleyGrimeK = 1.0;
   float grimeK = 1.0-${f(W.patchDepth)}*smoothstep(${f(W.from)},${f(W.to)},grimeN);
   if (vIronUv.y > 1.5 && floor(vIronUv.y) < ${f(U.rivet+.5)}) {
     float grimeNode = 1.0-smoothstep(${f(W.node[0])},${f(W.node[1])},abs(fract(vIronUv.x+0.5)-0.5));
+    grimeNode *= mix(${f(WAVERLEY_W16_GRIME.low)},1.0,smoothstep(${f(WAVERLEY_W16_GRIME.from)},${f(WAVERLEY_W16_GRIME.to)},waverleyIronNoise(vIronWorld.xz/${f(WAVERLEY_W16_GRIME.scale)}+vec2(41.0,9.0)))); // wave 16 (WAVERLEY_W16_GRIME)
     grimeK *= 1.0-${f(W.nodeDepth)}*grimeNode;
     if (floor(vIronUv.y) < ${f(U.web+.5)}) grimeK *= 1.0-${f(W.webFoot)}*(1.0-smoothstep(0.0,${f(W.webFootTo)},fract(vIronUv.y)/${f(U.span)}));
   }

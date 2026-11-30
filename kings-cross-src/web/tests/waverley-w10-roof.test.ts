@@ -39,13 +39,16 @@ test('W10 S2: the gable infills\' face toward the station is a glazed screen (da
  DERIVATIVES.width=5;try{const far=run(true,.3,8.6);assert.ok(far>pane*1.2&&far<mullion*.8,`far mean ${far}`);}finally{DERIVATIVES.width=.002;}
 });
 
-test('W10 S2: a second, lower layer of light braces crosses every braced panel as diamonds, under the first',()=>{
+// Re-pinned wave 16 (station baselines 1e96ba5b s1 and s2, S2 item 2: "the big diagonals cross at several angles; b3 shows an even,
+// regular lattice"): this layer was the defect named, so the test now pins its replacement deliberately: no brace at the old lower
+// drop, the one layer at 0.62 m carrying at least as many corners as the two layers did (the upper layer's X now crosses
+// WAVERLEY_W16_BRACE.split panels a slope), at the same counting tolerance (corners within 0.01 m of the drop).
+test('W10 S2 (re-pinned wave 16): the braces are one even layer, no second layer at the old lower drop',()=>{
  const b=waverleyStructureBatches(plan,{detail:true}),cos=Math.cos(Math.atan2(WAVERLEY_ROOF_PROFILE.rise,WAVERLEY_ROOF_PROFILE.pitch/2));
  const p=b.secondary.positions,uv=b.secondary.uvs;let low=0,high=0;
  for(let i=0;i<p.length/3;i++){if(Math.floor(uv[i*2+1]!)!==U.angle)continue;const drop=(roofHeight(p[i*3]!)-p[i*3+1]!)*cos;
   if(Math.abs(drop-WAVERLEY_W10_BRACE.drop)<.01)low++;else if(Math.abs(drop-.62)<.01)high++;}
- assert.ok(high>1000&&low>=high,`${low} lower-layer and ${high} upper-layer brace corners`);
- assert.ok(WAVERLEY_W10_BRACE.drop>=.62+.15,'a gap between the layers that reads as depth');
+ assert.ok(high>2000&&low===0,`${low} lower-layer and ${high} upper-layer brace corners`);
 });
 
 test('W10 S2 (re-pinned W12: dark): rivet heads are small solid dots, on webs as well as undersides, and still fade far off',()=>{

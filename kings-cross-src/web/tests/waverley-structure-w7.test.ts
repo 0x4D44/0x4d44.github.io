@@ -10,7 +10,7 @@ import {unpackWaverleyScene} from '../../core/waverley-data.ts';
 import {waverleyGround} from '../src/waverley-scene.ts';
 import {southWallBatches} from '../src/waverley-south-wall.ts';
 import {WAVERLEY_FOOTBRIDGE_FOOTPRINTS,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_STATION_ROOF_ID,waverleyStationRoof} from '../src/waverley-station.ts';
-import {waverleyRailPieces,waverleyStationPlan,waverleyStructureBatches,WAVERLEY_EDGE_BANDS,WAVERLEY_STRUCTURE,WAVERLEY_W7_IRON_GLOW,WAVERLEY_W7_MEMBERS,WAVERLEY_W8_BRACE} from '../src/waverley-station-structure.ts';
+import {waverleyRailPieces,waverleyStationPlan,waverleyStructureBatches,WAVERLEY_EDGE_BANDS,WAVERLEY_STRUCTURE,WAVERLEY_W7_IRON_GLOW,WAVERLEY_W7_MEMBERS,WAVERLEY_W8_BRACE,WAVERLEY_PAINT} from '../src/waverley-station-structure.ts';
 import {roofHeight,WAVERLEY_ROOF_PROFILE} from '../src/waverley-roof.ts';
 import {WAVERLEY_STATION_TEXTURES,WAVERLEY_W7_ARCADE,WAVERLEY_W7_GLAZING,WAVERLEY_W7_PAVING,WAVERLEY_W13_DECK} from '../src/waverley-station-textures.ts';
 import type {StationTextureName} from '../src/waverley-station-textures.ts';
@@ -110,7 +110,8 @@ test('W7 pass 4 S2/S3: braces cross both ways in every panel; member sides shade
  const braced=plan.purlins.filter(([x0,,z])=>plan.purlins.some(([x1,,z1])=>Math.abs(x1-x0)<1e-3&&Math.abs(z1-z-S.purlinSpacing)<1e-3)).length;
  assert.ok(tris>braced*4*1.1,`${tris} brace triangles for ${braced} braced pairs: an X in each slope`);
  // Shaded sides: a detail structure carries the iron colour at M.side; the plain (Perth) one never does.
- const iron=new THREE.Color(0xe8eae8),shade=(c:Float32Array|number[])=>{let n=0;for(let i=0;i<c.length;i+=3)if(Math.abs(c[i]-iron.r*M.side)<1e-4)n++;return n;};
+ // Re-pinned wave 16 (S2 item 4, the steel re-toned grey-white): the iron's paint is WAVERLEY_PAINT.iron, not the old literal 0xe8eae8; same tolerance.
+ const iron=new THREE.Color(WAVERLEY_PAINT.iron),shade=(c:Float32Array|number[])=>{let n=0;for(let i=0;i<c.length;i+=3)if(Math.abs(c[i]-iron.r*M.side)<1e-4)n++;return n;};
  assert.ok(shade(b.ironwork.colors)>1000&&shade(plain.ironwork.colors)===0,'shaded webs under Waverley\'s detail only');
  // The coper light grey, not the near-white band; the arris (the nosing's top) keeps the paler stone; the guidance strip dark, inboard.
  const cop=new THREE.Color(M.coper),hsl={h:0,s:0,l:0};cop.getHSL(hsl,THREE.SRGBColorSpace);assert.ok(hsl.l<.76&&hsl.l>.6&&hsl.s<.06,'a light grey concrete');
