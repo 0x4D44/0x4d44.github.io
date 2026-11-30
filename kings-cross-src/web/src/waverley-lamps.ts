@@ -184,12 +184,12 @@ async function approachSpots(root:THREE.Object3D,surface:LampWetSurface,existing
 }
 
 /** Wave 16 C1 night (both city scorers, 1e96ba5b: wv-castle-from-princes-st's three Princes Street lamps, heads near (472,378), (31,444)
- *  and (970,447), cast no pool, the road under them (4,8,21)): the lamps within `reach` m of that frozen eye (`eye`, x z, its camera's
- *  position; the lamps at -596 50, -583 57 and -610 57) keep their ground pools, where the scene's pools otherwise stop 250 m from the
+ *  and (970,447), cast no pool, the road under them (4,8,21)): the lamps within `reach` m of `at` (x z, between the three in frame:
+ *  the lamps at -596 50, -583 57 and -610 57; a 60 m reach from the eye took in five more, out of frame) keep their ground pools, where the scene's pools otherwise stop 250 m from the
  *  origin, each `radius` m to its edge (pass 1's 8 m, seen at the eye's grazing angle, spread into one band across the road).
  *  ASSUMED reach and radius. */
-export const CASTLE_VIEW_POOLS={eye:[-600,30],reach:60,radius:4} as const;
-export const castleViewPool=(s:{x:number;z:number}):boolean=>Math.hypot(s.x-CASTLE_VIEW_POOLS.eye[0],s.z-CASTLE_VIEW_POOLS.eye[1])<CASTLE_VIEW_POOLS.reach;
+export const CASTLE_VIEW_POOLS={at:[-596,54],reach:16,radius:4} as const;
+export const castleViewPool=(s:{x:number;z:number}):boolean=>Math.hypot(s.x-CASTLE_VIEW_POOLS.at[0],s.z-CASTLE_VIEW_POOLS.at[1])<CASTLE_VIEW_POOLS.reach;
 
 /**
  * Load the Scottish street lamps: the roads, the building outlines (the scene's own OSM data, already loaded by the model) and the context DTM, each a lazy chunk, and the lamps they make. `drawn` is

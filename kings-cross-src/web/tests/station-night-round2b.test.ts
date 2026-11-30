@@ -17,7 +17,7 @@ import {urbanLampOptions} from '../src/station-lamps.ts';
 import {createLampWetSurface,lampSurfaceAt} from '../src/lamp-wet-surface.ts';
 import {LAMP_KIND} from '../../core/streetlights.ts';
 import {buildWaverleyScene} from '../src/waverley-scene.ts';
-import {loadWaverleyLamps} from '../src/waverley-lamps.ts';
+import {castleViewPool,loadWaverleyLamps} from '../src/waverley-lamps.ts';
 import {createWaverleyGlow} from '../src/waverley-night.ts';
 import {Glsl} from './glsl.ts';
 const named=<T extends THREE.Object3D>(root:THREE.Object3D,name:string):T=>{const o=root.getObjectByName(name);assert.ok(o,name);return o as T;};
@@ -96,6 +96,10 @@ test('the frozen Euston foreground pool stays above the drawn road across the ol
 });
 
 test('Waverley retains far head cores while spending its ground geometry only within the station approaches',async()=>{
- const l=await loadWaverleyLamps(()=>0,true);try{const p=named<THREE.InstancedMesh>(l.group,'street-lamp-pools'),heads=named<THREE.Points>(l.group,'street-lamp-cores').geometry.getAttribute('position'),m=new THREE.Matrix4();assert.ok(heads.count>1000);for(let i=0;i<p.count;i++){p.getMatrixAt(i,m);assert.ok(Math.hypot(m.elements[12]!,m.elements[14]!)<253,'fund the conforming pools without adding Waverley frame triangles');}}
+ const l=await loadWaverleyLamps(()=>0,true);try{const p=named<THREE.InstancedMesh>(l.group,'street-lamp-pools'),heads=named<THREE.Points>(l.group,'street-lamp-cores').geometry.getAttribute('position'),m=new THREE.Matrix4();assert.ok(heads.count>1000);// Re-pinned 2026-11-30 (wave 16, C1 night; both city scorers, 1e96ba5b: the Castle view's three Princes Street lamps cast no pool,
+ // the road under them (4,8,21)): those three lamps' pools (waverley-lamps.ts castleViewPool, 72 triangles, inside the Castle item's
+ // +5,000 allocation) are allowed by name; every other pool still lies within 253 m of the origin.
+ let castle=0;for(let i=0;i<p.count;i++){p.getMatrixAt(i,m);const x=m.elements[12]!,z=m.elements[14]!;if(castleViewPool({x,z})){castle++;continue;}assert.ok(Math.hypot(x,z)<253,'fund the conforming pools without adding Waverley frame triangles');}
+ assert.ok(castle<=3,`${castle} Castle-view pools, the three Princes Street lamps at most`);}
  finally{l.dispose();}
 });
