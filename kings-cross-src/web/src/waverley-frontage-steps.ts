@@ -49,6 +49,9 @@ export const STEPS_ROOF={tie:.36,strips:8,arm:.85,armSides:8,fork:.42,splay:[.4,
  *  hotel's side, `s` m down the strip and at `t` across (east of the units' heads, clear of the eye's view down them), its four arms up
  *  to the first two ties, `reach` across at each (t). ASSUMED, read off the photo. */
 export const NEAR_TREE={s:4.85,t:.78,reach:[[.6,.96],[.66,.95]] as const} as const;
+/** wave 14 pass 3: the near tree's facets turned into the covered run and toward the hotel's wall in shade: `w` (across toward the hotel,
+ *  along down the run), linear colour factor `dark` (see waverleySteps). ASSUMED. */
+export const NEAR_SHADE={w:[.55,.83] as const,from:.35,to:.8,dark:.4} as const;
 /** Wave 14 (F5 night, s1 on 7f37b527: the steel trees navy and unlit): the trees' white steel in the wall's mesh, its pool depth `top`
  *  at the arms' tops (gain about 0.27; pass 2, 0.37 read cream) to `foot` at the floor (about 0.17), as lit by the canopy lamps. ASSUMED. Night only. */
 /** Pass 2 (the w14 steps p1 scorer: every tree the same cream near to far, washed rather than lit; the near tree at the mall gap the
@@ -646,6 +649,17 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
  });
  // wave 14 (F5 item 1, R-wv1-d2): the near tree at the head landing's hotel side (NEAR_TREE), its arms up to the first two ties
  const nearTree=wallBatch!==paint?{...tree(NEAR_TREE.s,NEAR_TREE.t,treads[0].y,ties.slice(0,2).flatMap((m,i)=>NEAR_TREE.reach[i].map(t=>({s:m,t})))),s:NEAR_TREE.s,t:NEAR_TREE.t,ties:ties.slice(0,2)}:null;
+ // wave 14 pass 3 (the w14 steps p1 scorer: from wv-balmoral-east-end, x 958-990, y 650-710, the near tree a white strut in the gap
+ // between the hotel and the mall, about 221 by day on a 120-140 surround): its daylight comes in at the cover's open end on Princes
+ // Street, so the steel turned into the covered run and toward the hotel's wall, about 2 m off, stands in shade. Facet by facet (each
+ // quad one tone, from its centre normal): a facet turned toward NEAR_SHADE.w (across toward the hotel, along down the run) darkens
+ // to NEAR_SHADE.dark between `from` and `to`. The head eye looks from the open end and never sees those facets, so wv-waverley-steps
+ // keeps its look. ASSUMED.
+ if(nearTree){const tr=treeVerts.at(-1)!,wc=C(STEPS_COLOURS.tree),ac=tr.across,al:V3=[-ac[2],0,ac[0]],dn=f.at(NEAR_TREE.s+1,.5),up0=f.at(NEAR_TREE.s,.5);
+  const sg=Math.sign((dn[0]-up0[0])*al[0]+(dn[1]-up0[1])*al[2])||1,[wa,wl]=NEAR_SHADE.w,w=unit([ac[0]*wa+al[0]*wl*sg,0,ac[2]*wa+al[2]*wl*sg]);
+  for(let v=tr.v0;v+3<tr.v1;v+=4){let white=true,d=0;for(let q=v;q<v+4;q++){if(Math.abs(tb.colors[3*q]-wc[0])>1e-6||Math.abs(tb.colors[3*q+2]-wc[2])>1e-6)white=false;d+=(tb.normals[3*q]*w[0]+tb.normals[3*q+2]*w[2])/4;}
+   if(!white)continue;const u=Math.max(0,Math.min(1,(d-NEAR_SHADE.from)/(NEAR_SHADE.to-NEAR_SHADE.from))),k=1-(1-NEAR_SHADE.dark)*u*u*(3-2*u);
+   for(let q=v;q<v+4;q++)for(let c=0;c<3;c++)tb.colors[3*q+c]*=k;}}
  // the mall's wall on the west edge, panel by panel from under the treads up to the canopy's eave; its inner face toward the steps, its
  // outer face toward the mall's terrace. The timber stops at the terrace (the mall's roof, Princes Street level): above it, at the head,
  // glass closes the canopy's west side (R-wv2-b3), so no timber box stands up out of the street
