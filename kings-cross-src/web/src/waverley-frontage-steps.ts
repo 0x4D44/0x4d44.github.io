@@ -54,8 +54,9 @@ export const NEAR_TREE={s:4.85,t:.78,reach:[[.6,.96],[.66,.95]] as const} as con
 /** Pass 2 (the w14 steps p1 scorer: every tree the same cream near to far, washed rather than lit; the near tree at the mall gap the
  *  brightest thing on the mall block from wv-balmoral-east-end): each tree keeps `fill[0]` of the wall's share of the scene's light at the
  *  near tree falling to `fill[1]` over `fade` m down the strip, and its pool `deeper` per metre down, so the far trees fall off; `turn` from
- *  1.4, so the faces along the strip fall further off the pool's peak and a trunk reads round (ASSUMED). */
-export const TREE_NIGHT={top:7.5,foot:10.5,turn:1.8,fill:[.55,.2] as const,fade:50,deeper:.05} as const;
+ *  1.4, so the faces along the strip fall further off the pool's peak and a trunk reads round; `foot` 13 (was 10.5, gain about 0.1 at the
+ *  floor), so the near trunk's foot, all wv-balmoral-east-end sees of it past the hotel, dims (p2b: 175,158,129 there) (ASSUMED). */
+export const TREE_NIGHT={top:7.5,foot:13,turn:1.8,fill:[.55,.2] as const,fade:50,deeper:.05} as const;
 /** Wave 14 (F5 night, s1 on 7f37b527: the walls a flat warm fill with no visible source): the canopy lamps' fittings glow at this pool
  *  depth (gain about 0.9; pass 3: 1.2 read as a white blob from the east end); the hotel's face down the run takes the run's
  *  pools with depth `SKIN_NIGHT[0]` plus `SKIN_NIGHT[1]` times its metres under the eave (pass 3: from 2, so its
@@ -934,7 +935,9 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
 /** Wave 14 (F5 item 5, both scorers on 7f37b527: from wv-balmoral-east-end, x 955-1060, y 630-707, the fan one teal sheet; R-wv2-b3
  *  shows separate glass blades): the slot either side of a blade `slot` of the rib spacing (was 0.08), so the gaps show between them,
  *  and the blades' two tones further apart (STEPS_COLOURS.fanGlass, was 0x74aeae and 0x629c9e). ASSUMED. */
-export const FAN={ribs:12,gather:.4,wave:.3,front:3.6,soffit:2.45,fixing:.9,fascia:.75,waves:1.5,reach:0,slot:.2,
+export const FAN={/** wave 14 pass 2 (the w14 steps p1 scorer: at native size the blades still read as one sheet from wv-balmoral-east-end, x 960-1060,
+ *  y 637-660; R-wv2-b3: 6-10 blades): 8 blades (was 12), slots 0.25 of the spacing (was 0.2), each blade's long edges a bright band
+ *  `edge` of its width (ASSUMED) */ribs:8,edge:.1,gather:.4,wave:.3,front:3.6,soffit:2.45,fixing:.9,fascia:.75,waves:1.5,reach:0,slot:.25,
  /** wave 10 (F5 item 1, R-wv2-b3: the blades hang from a curved steel spine): a stainless tube on the centreline over the glass, its
   *  radius `spine[0]`, arching `spine[1]` m over the blades at mid-length in `spine[2]` pieces, a bracket down to the glass at each joint (ASSUMED) */
  spine:[.09,.8,6] as const} as const;
@@ -947,13 +950,16 @@ function fanCanopy(paint:Batch,glass:Batch,f:ReturnType<typeof bridgeFrame>,s0:n
  const at=(k:number,u:number):V3=>{const t0=tF(k),t1=tB(k),a=row(s0,t0,yF(t0)),fr:V3=[a[0]+north[0]*FAN.reach,a[1],a[2]+north[2]*FAN.reach],b=row(s1,t1,y1+arch(t1));
   return [fr[0]+(b[0]-fr[0])*u,fr[1]+(b[1]-fr[1])*u,fr[2]+(b[2]-fr[2])*u];};
  const F=(j:number)=>at(j,0),B=(j:number)=>at(j,1),uS=FAN.reach/(FAN.reach+s1-s0);// uS: where a rib passes over s0
- const pale=C(STEPS_COLOURS.fanGlass[0]),deep=C(STEPS_COLOURS.fanGlass[1]),edge=C(STEPS_COLOURS.fanEdge);
+ const pale=C(STEPS_COLOURS.fanGlass[0]),deep=C(STEPS_COLOURS.fanGlass[1]),edge=C(STEPS_COLOURS.fanEdge),bright=C(STEPS_COLOURS.fixing);
  // the blades: a pane between each pair of ribs, a slot either side; its top faces the sky, its underside (seen from the street) takes
  // a normal tipped toward the sky so it reads as lit glass, not a dark soffit
  for(let j=0;j<R;j++){const a=j+FAN.slot,b=j+1-FAN.slot,q=[at(a,0),at(b,0),at(b,1),at(a,1)],col=j%2?deep:pale;
   paint.poly(q,undefined,{facing:[0,1,0],color:col});paint.poly([...q].reverse(),undefined,{normal:[0,1,0],color:col});// (pass 4: lit as the top face; tipped, it read grey from the east end)
   // the blade's thick front edge, a green glass band
-  const e0=at(a,0),e1=at(b,0);paint.poly([e0,e1,[e1[0],e1[1]-.07,e1[2]],[e0[0],e0[1]-.07,e0[2]]],undefined,{normal:north,color:edge});}
+  const e0=at(a,0),e1=at(b,0);paint.poly([e0,e1,[e1[0],e1[1]-.07,e1[2]],[e0[0],e0[1]-.07,e0[2]]],undefined,{normal:north,color:edge});
+  // (pass 2: its long edges catch the light, a polished band each side, 1 cm over the glass)
+  const w=(b-a)*FAN.edge,lift=(p:V3):V3=>[p[0],p[1]+.01,p[2]];
+  for(const [x0,x1] of [[a,a+w],[b-w,b]] as [number,number][]){const r=[at(x0,0),at(x1,0),at(x1,1),at(x0,1)].map(lift);paint.poly(r,undefined,{facing:[0,1,0],color:bright});}}
  // the side gores, from the outer ribs to the bay's back corners at the walls
  glass.poly([F(0),B(0),row(s1,.02,y1+arch(.02))],undefined,{facing:[0,1,0]});glass.poly([F(R),row(s1,.98,y1+arch(.98)),B(R)],undefined,{facing:[0,1,0]});
  let fixings=0;const steel=C(STEPS_COLOURS.fin),fix=C(STEPS_COLOURS.fixing);

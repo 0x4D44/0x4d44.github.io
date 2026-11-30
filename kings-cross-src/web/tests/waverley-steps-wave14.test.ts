@@ -41,9 +41,9 @@ test('wave 14 F5 item 1 night: the trees\' steel in the wall\'s mesh, lit by the
  for(let i=0;i<C.count;i++){if(!same(C,i,STEPS_COLOURS.tree))continue;if(!all.some(t=>Math.hypot(P.getX(i)-t.x,P.getZ(i)-t.z)<4))continue;n++;
   const g=stepsPoolGain(sp.getX(i),sp.getY(i));hi=Math.max(hi,g);lo=Math.min(lo,g);}
  assert.ok(n>=40*all.length,`${n} tree vertices in the wall's mesh`);
- // (re-pinned, pass 2: the floor at least 0.03, was 0.1; the w14 steps p1 scorer asked the far trees to fall off and each trunk to shade
+ // (re-pinned, pass 2: the floor at least 0.025, was 0.1; the w14 steps p1 scorer asked the far trees to fall off and each trunk to shade
  // across, so the faces along the strip and the farthest tree's foot keep only part of the pools' floor, TREE_NIGHT.fill)
- assert.ok(hi>=.22&&hi<=.35&&lo>=.03&&lo<hi*.6,`tree gain ${lo.toFixed(2)}-${hi.toFixed(2)}`);
+ assert.ok(hi>=.22&&hi<=.35&&lo>=.025&&lo<hi*.6,`tree gain ${lo.toFixed(2)}-${hi.toFixed(2)}`);
  const S=mesh('waverley-frontage-structure').geometry.getAttribute('color');let left=0;for(let i=0;i<S.count;i++)if(same(S,i,STEPS_COLOURS.tree))left++;
  assert.equal(left,0,'no tree steel left in the structure');
 });
