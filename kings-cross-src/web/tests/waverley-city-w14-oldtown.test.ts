@@ -66,3 +66,10 @@ test('W14 C5: the facade rhythm spreads wider, the Old Town still narrower and l
  assert.deepEqual(FACADE_RHYTHM.old,{bay:[2,3.4],storey:[2.8,3.5]});assert.deepEqual(FACADE_RHYTHM.new,{bay:[2.6,4.4],storey:[3.5,4.5]});
  assert.ok(FACADE_RHYTHM.old.storey[1]<=FACADE_RHYTHM.new.storey[0]);
 });
+
+test('W14 C5 p2: a sliver takes the one middling SLIVER.stone, not its hashed soot',()=>{
+ const s=block('way/293750129'),part=buildWaverleyCity({buildings:[s]},flat);
+ try{const w=part.group.getObjectByName('waverley-building-walls') as THREE.Mesh,c=w.geometry.getAttribute('color');
+  const lum=(.2126*c.getX(0)+.7152*c.getY(0)+.0722*c.getZ(0)),ref=.2126*SLIVER.stone[0]+.7152*SLIVER.stone[1]+.0722*SLIVER.stone[2];
+  assert.ok(lum>.6*ref,`the sliver's wall luminance ${lum.toFixed(3)} against SLIVER.stone ${ref.toFixed(3)}`);}finally{part.dispose();}
+});

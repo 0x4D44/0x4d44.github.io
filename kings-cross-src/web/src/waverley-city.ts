@@ -410,7 +410,9 @@ export function waverleyHeight(b:Parameters<typeof cityHeight>[0]):ReturnType<ty
  *  standing 43 m (LiDAR) beside way/294344731 (42 m, LiDAR) on Market Street, wore plain ashlar as every block under PLAIN_AREA does. A
  *  small block with a measured (LiDAR or OSM) height of `minHeight` m or more, of a plain kind of building (`kinds`), grounded, not a part
  *  and with no mapped roof shape, is a narrow tenement or stair tower in a row, not a kiosk: it takes the windowed fabric. ASSUMED. */
-export const SLIVER={minHeight:9,kinds:['yes','apartments','residential','university']} as const;
+/** Own capture (p1): the hash gave way/293750129 soot on soot, a near-black tower standing out of its paler row in wv-north-bridge-west
+ *  and the panorama; a sliver takes one middling stone-and-band product, `stone` (buff sandstone, as built), so it reads with its row. ASSUMED. */
+export const SLIVER={minHeight:9,kinds:['yes','apartments','residential','university'],stone:[1.21,1.1,.89]} as const;
 export function sliverBlock(b:{outer:readonly Pt[];minHeight:number;tags:Record<string,string|undefined>},h:{height:number;basis:string}):boolean{
  return areaOfRing(b.outer)<PLAIN_AREA&&h.basis!=='ASSUMED'&&h.height>=SLIVER.minHeight&&b.minHeight===0&&!b.tags['building:part']&&!b.tags['roof:shape']&&(SLIVER.kinds as readonly string[]).includes(b.tags.building??'');
 }
@@ -526,7 +528,7 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
   // W5 C5: the block's own tone (CITY_BANDS), whole (cityToned)
   const band0=cityBandTone(b.id,!style&&cityToned(b)),bs=band0.map(v=>1+(v-1)*CITY_BANDS.slate);
   // W11: the wall's stone and band lifted to STONE_FLOOR, or a modern block's pale stone (MODERN_STONE)
-  const modern=!!stone&&modernBlock(b),band=stone?flooredBand(stone,band0):band0,sb:readonly number[]=stone?(modern?MODERN_STONE.rgb:b.id===CALTON_ROAD_BLOCK.id?CALTON_ROAD_BLOCK.stone:[stone[0]*band[0],stone[1]*band[1],stone[2]*band[2]]):[1,1,1];
+  const modern=!!stone&&modernBlock(b),band=stone?flooredBand(stone,band0):band0,sb:readonly number[]=stone?(modern?MODERN_STONE.rgb:b.id===CALTON_ROAD_BLOCK.id?CALTON_ROAD_BLOCK.stone:sliverBlock(b,h)?SLIVER.stone:[stone[0]*band[0],stone[1]*band[1],stone[2]*band[2]]):[1,1,1];
   const color:Rgb=stone?[blockColor[0]*sb[0]*tone[0]*lift,blockColor[1]*sb[1]*tone[1]*lift,blockColor[2]*sb[2]*tone[2]*lift]:blockColor;
   const slates:Rgb=castle?[roofColor[0]*CASTLE_TONE.roof[0],roofColor[1]*CASTLE_TONE.roof[1],roofColor[2]*CASTLE_TONE.roof[2]]:[roofColor[0]*bs[0],roofColor[1]*bs[1],roofColor[2]*bs[2]];
   // One foundation plane, ASSUMED 0.15m rendering sink. Elevated OSM parts keep their real
