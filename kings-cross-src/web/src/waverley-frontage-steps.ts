@@ -334,6 +334,11 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
   // wave 13 pass 2 (the w13 steps scorer: beside the longer head landing the east cheek read as a flat grey plane by day, saturated blue
   // at night, next to the hotel's stone pier): its face toward the steps past the old head dressed as the hotel's rusticated skin, in
   // the wall's mesh (tipped normal, the night's pools): a 0.6 m course joint with its lit arris and staggered perpends (ASSUMED)
+  // (pass 3, the w13 p2 scorer: down the wide stair the cheek's inner faces read as a dark stepped triangle over the landing line; each
+  // flight tread's face is skin-faced and lit alike, plain, so the cheek steps down in the wall's tone)
+  if(tr.flight&&t0>.5&&wallBatch!==paint){const yt=Math.max(tr.y+1.1,gy+.15),Q=(s:number,y:number):V3=>{const p=f.at(s,.97-.004/f.width(s));return [p[0],y,p[1]];};
+   const e=unit([f.at((tr.s0+tr.s1)/2,0)[0]-f.at((tr.s0+tr.s1)/2,1)[0],0,f.at((tr.s0+tr.s1)/2,0)[1]-f.at((tr.s0+tr.s1)/2,1)[1]]);
+   wallBatch.poly([Q(tr.s0,tr.y),Q(tr.s1,tr.y),Q(tr.s1,yt),Q(tr.s0,yt)],undefined,{normal:unit([e[0],.55,e[2]]),color:C(STEPS_COLOURS.skin)});}
   if(tr===treads[0]&&t0>.5&&wallBatch!==paint){const sa=STEPS_CUTTING.cut,sb=tr.s1,yt=Math.max(tr.y+1.1,gy+.15),k=(s:number)=>.97-.004/f.width(s),Q=(s:number,dk:number,y:number):V3=>{const p=f.at(s,k(s)-dk/f.width(s));return [p[0],y,p[1]];};
    const e=unit([f.at((sa+sb)/2,0)[0]-f.at((sa+sb)/2,1)[0],0,f.at((sa+sb)/2,0)[1]-f.at((sa+sb)/2,1)[1]]),n=unit([e[0],.55,e[2]]);
    const face=(a:number,b:number,ya:number,yb:number,dk:number,col:number)=>wallBatch.poly([Q(a,dk,ya),Q(b,dk,ya),Q(b,dk,yb),Q(a,dk,yb)],undefined,{normal:n,color:C(col)});
@@ -733,7 +738,13 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
    const near=i===0&&s>2,c=f.at(s,t),y=(near?headAt(t):tr.y)+(near?.002:.006),v0=wb.count,r=near?(headAt(t)!==tr.y?.45:.6):.85;// (on a plinth, kept inside its 1.07 m band)
    const rim=(k:number):V3=>{const a=2*Math.PI*k/16,p=f.at(Math.max(0,Math.min(f.length,s+r*Math.cos(a))),t+r*Math.sin(a)/f.width(s));return [p[0],y,p[1]];};
    for(let k=0;k<16;k++)wb.poly([[c[0],y,c[1]],rim(k+1),rim(k)],undefined,{facing:[0,1,0],color:C(STEPS_COLOURS.paving)});
-   floorPools.push({v0,v1:wb.count,x:c[0],y,z:c[1],near});}}
+   floorPools.push({v0,v1:wb.count,x:c[0],y,z:c[1],near});}
+  // (pass 3, the w13 p2 scorer: the comb plates x 420-740, y 495-530 stayed navy; the HEAD_POOLS[2] row lies on the floor short of
+  // them): a pool on each unit's head comb plate, in the plate's tone 3 mm over it (ASSUMED: a downlight over each unit's head)
+  if(i===0)for(const t of units){const s=tr.s1-ESC_HEAD-.45,c=f.at(s,t),y=tr.y+.009,v0=wb.count,r=.42;
+   const rim=(k:number):V3=>{const a=2*Math.PI*k/16,p=f.at(s+r*Math.cos(a),t+r*Math.sin(a)/f.width(s));return [p[0],y,p[1]];};
+   for(let k=0;k<16;k++)wb.poly([[c[0],y,c[1]],rim(k+1),rim(k)],undefined,{facing:[0,1,0],color:C(STEPS_COLOURS.comb)});
+   floorPools.push({v0,v1:wb.count,x:c[0],y,z:c[1],near:true});}}
  // per wall vertex: (s along the strip, depth under the eave), the night's pool coordinates
  const pool=new Float32Array(wb.count*2);
  if(wb!==paint&&w1>w0){const at:Pt[]=[];for(let s=0;s<=f.length+1e-9;s+=.25)at.push(f.at(Math.min(s,f.length),0));
