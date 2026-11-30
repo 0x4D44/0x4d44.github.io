@@ -159,7 +159,9 @@ const NEWEL_R=.18,PANE=.5;
  *  stainless plinth `NEWEL_PLINTH` m high (was a 0.66 m steel pedestal), glass between them. ASSUMED. */
 export const NEWEL_PLINTH=.16;
 /** wave 15: the lining's lit shop glass, its normal's upward tip (the skin's, see waverleySteps) */
-export const SHOP_LIT_TIP=.55;// wave 6: bars every 0.5 m along (was 1 m; R-wv1-d2's grid is dense)
+export const SHOP_LIT_TIP=.55;
+/** wave 15: the steps roof's panes, drawn this many times 2 cm apart (pass 1's two still showed the station roof through; ASSUMED) */
+export const ROOF_LAYERS=4;// wave 6: bars every 0.5 m along (was 1 m; R-wv1-d2's grid is dense)
 /** wave 5: the level run at the head of each escalator before it drops (two 0.3 m steps; ASSUMED) */
 export const ESC_FLAT=.4;
 /** wave 5 pass 2: each escalator's head sits ESC_HEAD m up the landing from the stair's first riser and the unit falls at ESC_PITCH,
@@ -593,13 +595,17 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
   const s0=knots[i],s1=knots[i+1],y0=ch[i],y1=ch[i+1];
   // wave 6 (R-wv2-b3): over the head, the first bay is the fanned glass canopy: ribs fanning from the bay's back toward a wavy front
   // edge over Princes Street, glass between them on stainless point fixings, a wavy stone fascia under the edge on two stainless piers
-  if(i===0){fan=fanCanopy(paint,glass,f,s0,s1,y0,y1,arch,treads[0].y);continue;}
+  // wave 15 (the w15 steps p1 capture: with the roof flattened the fan lay flat and read smaller from wv-balmoral-east-end): the fan keeps
+  // its own ridge, FAN.back over the eave (the wave 13 roof's), and a glass gable closes its back down to the flat roof behind it
+  if(i===0){const fanArch=(t:number)=>FAN.back*(1-Math.abs(2*Math.max(0,Math.min(1,(t-.02)/.96))-1));fan=fanCanopy(paint,glass,f,s0,s1,y0,y1,fanArch,treads[0].y);
+   for(const [ta,tb] of [[.02,.5],[.5,.98]])glass.poly([row(s1,ta,y1+arch(ta)),row(s1,tb,y1+arch(tb)),row(s1,tb,y1+fanArch(tb)),row(s1,ta,y1+fanArch(ta))],undefined,{normal:unit([f.at(s1,.5)[0]-f.at(s1+1,.5)[0],0,f.at(s1,.5)[1]-f.at(s1+1,.5)[1]])});
+   continue;}
   // wave 7 pass 2 (the scorer from wv-balmoral-east-end: "a white truss arch" over the head, which hid the fan): the two bays behind
   // the fan are framed in dark grey steel, so the fan's glass reads in front of them (ASSUMED tone)
   for(let j=0;j<8;j++){const ta=.02+.96*j/8,tb=.02+.96*(j+1)/8;
-   // (wave 15, F5 item 1: the station roof read through the panes; R-wv1-d2's roof glass reads pale: each pane drawn twice, 2 cm apart,
-   // so the shared glass's tint shows about twice as strong overhead, as the balustrades' paneTwice; the material is two-sided)
-   for(const dy of [0,-.02])glass.poly([row(s0,ta,y0+arch(ta)+dy),row(s1,ta,y1+arch(ta)+dy),row(s1,tb,y1+arch(tb)+dy),row(s0,tb,y0+arch(tb)+dy)],undefined,{facing:[0,1,0]});}
+   // (wave 15, F5 item 1: the station roof read through the panes; R-wv1-d2's roof glass reads pale: each pane drawn ROOF_LAYERS times,
+   // 2 cm apart, so the shared glass's tint (opacity 0.32 a layer) builds to about 0.8 overhead; the material is two-sided)
+   for(let l=0;l<ROOF_LAYERS;l++)for(const dy of [-.02*l])glass.poly([row(s0,ta,y0+arch(ta)+dy),row(s1,ta,y1+arch(ta)+dy),row(s1,tb,y1+arch(tb)+dy),row(s0,tb,y0+arch(tb)+dy)],undefined,{facing:[0,1,0]});}
   for(const t of [.02,.5,.98]){const a=row(s0,t,y0+arch(t)),b=row(s1,t,y1+arch(t));
    obox(paint,[(a[0]+b[0])/2,(a[1]+b[1])/2-.06,(a[2]+b[2])/2],unit([b[0]-a[0],b[1]-a[1],b[2]-a[2]]),up,unit([-(b[2]-a[2]),0,b[0]-a[0]]),[Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2])/2,.07,.07],steelOf(i));}
   // wave 4 (R-wv1-d2): the pane grid, flat bars 6 cm wide just under the glass: one along each strip edge between the three mullions,
@@ -979,7 +985,8 @@ export const FAN={/** wave 14 pass 2 (the w14 steps p1 scorer: at native size th
  *  `edge` of its width (ASSUMED) */ribs:8,edge:.1,gather:.4,wave:.3,front:3.6,soffit:2.45,fixing:.9,fascia:.75,waves:1.5,reach:0,slot:.25,
  /** wave 10 (F5 item 1, R-wv2-b3: the blades hang from a curved steel spine): a stainless tube on the centreline over the glass, its
   *  radius `spine[0]`, arching `spine[1]` m over the blades at mid-length in `spine[2]` pieces, a bracket down to the glass at each joint (ASSUMED) */
- spine:[.09,.8,6] as const} as const;
+ spine:[.09,.8,6] as const,
+ /** wave 15: the fan's own ridge over the bay's eave at its back, m (the roof behind it 0.3 m, WAVERLEY_STEPS.barrel; ASSUMED) */back:1.6} as const;
 function fanCanopy(paint:Batch,glass:Batch,f:ReturnType<typeof bridgeFrame>,s0:number,s1:number,y0:number,y1:number,arch:(t:number)=>number,floor:number):{ribs:number;fixings:number;s1:number;front:number[];spine:number}{
  const R=FAN.ribs,up:V3=[0,1,0],row=(s:number,t:number,y:number):V3=>{const p=f.at(s,t);return [p[0],y,p[1]];};
  const north=unit((()=>{const a=f.at(s0,.5),b=f.at(s0+1,.5);return [a[0]-b[0],0,a[1]-b[1]] as V3;})());
