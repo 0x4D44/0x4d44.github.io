@@ -991,9 +991,12 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
   // is one); a facet turned well off the front tips its normal down as wave 13's splays did, so the bow darkens round its shoulders under the
   // north fronts' sky (BAY_BOW.tip; ASSUMED shading). The moulded bands and the corbelled floor follow the bow; the balcony keeps the canted
   // plan before it (R-wv2-a2: a straight balustrade across the bay's foot)
-  const bow=bayBow(w,d),uL=Math.floor(uWall(m))+.5,xs=[0],sx=1,K=3*BAY_BOW.facets,girth=2*bow.A/K;
-  for(let j=0;j<K;j++){const p0=bow.verts[j]!,p1=bow.verts[j+1]!,[hx,ho]=bow.fn(j),sc=-bow.A+(Math.floor(j/BAY_BOW.facets)+.5)*2*bow.A/3,s0=-bow.A+j*girth;
-   const tip=BAY_BOW.tip*smooth(.5,.9,Math.abs(hx)),u0=uL+(s0-sc)/L.bay,u1=u0+girth/L.bay;
+  // (pass 2: u runs along the facets' chords, so a facet is its own length in metres of the tile; station-weather pins it)
+  const bow=bayBow(w,d),uL=Math.floor(uWall(m))+.5,xs=[0],sx=1,F=BAY_BOW.facets,K=3*F;
+  const chord=(j:number)=>Math.hypot(bow.verts[j+1]!.x-bow.verts[j]!.x,bow.verts[j+1]!.o-bow.verts[j]!.o);
+  for(let j=0;j<K;j++){const p0=bow.verts[j]!,p1=bow.verts[j+1]!,[hx,ho]=bow.fn(j),l0=Math.floor(j/F)*F;
+   let s0=0,lw=0;for(let i=l0;i<l0+F;i++){if(i<j)s0+=chord(i);lw+=chord(i);}
+   const tip=BAY_BOW.tip*smooth(.5,.9,Math.abs(hx)),u0=uL+(s0-lw/2)/L.bay,u1=u0+chord(j)/L.bay;
    b.facade.poly([pt(p0.x,p0.o,y0),pt(p1.x,p1.o,y0),pt(p1.x,p1.o,y3),pt(p0.x,p0.o,y3)],[[u0,v(y0)],[u1,v(y0)],[u1,v(y3)],[u0,v(y3)]],{normal:unit([along[0]*hx+n[0]*ho,-tip,along[2]*hx+n[2]*ho])});}
   // a stepped bay's cheeks, plain walling 1.2 m back to the wall behind it
   if(ob)for(const sd of [-1,1])b.paint.poly([pt(sd*w,ob,y0),pt(sd*w,0,y0),pt(sd*w,0,y3),pt(sd*w,ob,y3)],undefined,{normal:[along[0]*sd,0,along[2]*sd],color:stone});
