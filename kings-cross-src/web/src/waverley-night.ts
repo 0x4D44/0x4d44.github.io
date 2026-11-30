@@ -1044,7 +1044,7 @@ trimRadiance = mix(trimRadiance,vec3(0.010,0.0098,0.0094)+vec3(0.05,0.028,0.011)
 // Pass 3 (the p2 HOLD score, x 783-820 y 315-355: one stack lit on its front face, navy on its side): the reach is decided per whole stack
 // at build time (markTowerStacks), and a marked stack is lit at every height, so no stack is split; the read sits inside the marked
 // stacks' own plan boxes
-// Wave 17 (the p3 score gap 2: navy stacks beside lit ones in the Mound and east-end views): every hotel stack is marked (markStacks)
+// Wave 17 (the p3 score gap 2: navy stacks beside lit ones in the Mound and east-end views): the west group by the tower marked too (markStacks)
 float towerFootStack = 0.0;
 ${stackBoxes?.length ? `if (${stackBoxes.map(b=>`step(${(b.min[0]-.1).toFixed(2)},${p}.x)*step(${p}.x,${(b.max[0]+.1).toFixed(2)})*step(${(b.min[1]-.1).toFixed(2)},${p}.z)*step(${p}.z,${(b.max[1]+.1).toFixed(2)})`).join('+')} > 0.0) towerFootStack = step(0.5,vPaintStone.y)*(1.0-step(1.5,vPaintStone.y));` : ''}
 // Wave 17 (the p3 HOLD score: a dormer hood under the x 728-761 stack half lit, a seam at x 753): the 3 m reach takes the tower's own

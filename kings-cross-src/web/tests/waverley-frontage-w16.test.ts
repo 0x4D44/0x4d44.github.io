@@ -88,9 +88,17 @@ test('wave 16 night: the stone at the tower\'s foot (the stack, the gallery corb
  // rewritten (pass 3, the p2 HOLD score: a stack split lit and unlit): only the stacks near the tower are marked, each one whole (was: every
  // stack marked, the reach cut per fragment in the shader)
  const marked=stacks.map(([s0,s1])=>{const v=new Set<number>();for(let i=s0;i<s1;i++)v.add(ps.getY(i));assert.equal(v.size,1,'one mark per stack range');return [...v][0]===1;});
- // rewritten again (wave 17, the w16 material p3 score gap 2: navy stacks beside lit ones in the Mound and east-end views): every stack
- // marked, so none stands unlit beside a lit one (was: some near the tower marked, the rest not)
- assert.ok(marked.every(m=>m),'every stack marked');
+ // wave 17 (the w16 material p3 score gap 2, then the w17 p1 HOLD score's panorama band): the stacks by the tower and the west group by it
+ // marked, the far fronts' stacks not (pass 1 marked every stack)
+ assert.ok(marked.some(m=>m)&&marked.some(m=>!m),'some stacks marked, the rest not');
+ // the west group by the tower (the Mound view's x 67-87 y 127-167, the east end's x 827-850 y 357-372), cast through those pixels: stack
+ // boxes round (27-33, -125..-118) all marked; the far front's stacks round (76-89, -122..-76) none
+ const sb=(i:number)=>{let x0=Infinity,x1=-Infinity,z0=Infinity,z1=-Infinity;const [a,b]=stacks[i]!;for(let k=a;k<b;k++){x0=Math.min(x0,g.getAttribute('position').getX(k));x1=Math.max(x1,g.getAttribute('position').getX(k));z0=Math.min(z0,g.getAttribute('position').getZ(k));z1=Math.max(z1,g.getAttribute('position').getZ(k));}return [(x0+x1)/2,(z0+z1)/2];};
+ const centres=stacks.map((_,i)=>sb(i));
+ const westGroup=centres.map((c,i)=>[c,marked[i]] as const).filter(([[x,z]])=>x>26&&x<34&&z>-126&&z<-117);
+ assert.ok(westGroup.length>=4&&westGroup.every(([,m])=>m),`the west group marked ${JSON.stringify(westGroup)}`);
+ const farFront=centres.map((c,i)=>[c,marked[i]] as const).filter(([[x,z]])=>x>75&&z>-123);
+ assert.ok(farFront.length>=10&&farFront.every(([,m])=>!m),`the far front unmarked ${JSON.stringify(farFront)}`);
  // wave 17 pass 2 (the w17 material p1 HOLD score: the stacks a paler buff than the gables, a pale crown): stacks at half the corbels' light
  for(const c of [stack,behind,west,east])assert.ok(Math.abs(luma(c)/luma(corbel)-.5)<.01,`stack at half the corbel's light ${luma(c)} ${luma(corbel)}`);
  for(const c of [stack,corbel,behind,west,east]){assert.ok(luma(c)>.015,`lit ${c}`);assert.ok(c[1]!/c[0]!>.6&&c[2]!/c[0]!>.35,`buff-brown by the lead's ruling ${c}`);}
@@ -125,7 +133,6 @@ test('wave 16 night: no stack is split: each stack is lit on every wall face or 
  assert.ok(walls>1000,`${walls} stack wall vertices`);
  assert.deepEqual(split,[],`stacks split between lit and unlit: ${split.map(k=>boxes[k]!.map(p=>p.map(v=>v.toFixed(1)).join(',')).join(' to ')).join('; ')}`);
  assert.ok([...lit.values()].filter(s=>s.has(true)).length>=4,'the stacks round the tower are lit');
- assert.ok([...lit.values()].every(s=>s.has(true)),'wave 17: every stack is lit');
 });
 
 // wave 17 (the w16 material p3 HOLD score, night wv-balmoral-east-end x 737-753 y 380-398: the dormer hood under the x 728-761 stack lit
