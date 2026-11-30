@@ -127,14 +127,19 @@ export const CASTLE_TONE={walls:[1.52,1.5,1.47],roof:[1.9,1.9,1.94]} as const;
  *  band and lift, so every range is one grey-brown stone; the curtains take `curtain` over CASTLE_TONE.walls. Both lifted and cooled
  *  toward the photo's shade, short of it (the floodlit night takes them back down, waverley-night.ts CASTLE_NIGHT_WALLS). ASSUMED. */
 /** Wave 17 C1 (city scorer, w16 castle p1: the battery (99,106,116), cool, where R-wv3-a's shaded rubble reads (84-102,99-111,104-114),
- *  "darker, warmer grey-brown"): the curtains' `curtain` 1.22,1.3,1.34 to 1.12,1.12,1.04, under the rubble's own warm stones
+ *  "darker, warmer grey-brown"): the curtains' `curtain` 1.22,1.3,1.34 to 1.12,1.12,1.1 (pass 2: 1.04 with the warm stones read
+ *  (90,83,73), browner than the photo's grey-brown), under the rubble's own warm stones
  *  (CASTLE_RUBBLE_FACE). ASSUMED. */
-export const CASTLE_RUBBLE={walls:[1.72,1.78,1.78],curtain:[1.12,1.12,1.04]} as const;
+export const CASTLE_RUBBLE={walls:[1.72,1.78,1.78],curtain:[1.12,1.12,1.1]} as const;
 /** Wave 17 C1 (city scorer, w16 castle p1: R-wv3-a's baronial ranges rise over the north curtain across the middle; the frozen view
  *  showed one roof tip, x 867-900): a Castle range stands its height over the highest ground under its outline, its walls down to the
  *  lowest (as the Calton vaults do, CALTON_TOMBS), where the city seats a block on its lowest. The 16 m DTM rounds the summit's
  *  terraces down at their edges (CASTLE_WALL), so a range on the terrace's lip sank by the DTM's fall across it (up to 10 m on the
- *  barracks' outline). The ranges' heights are OSM's; only their seat changes. ASSUMED. */
+ *  barracks' outline). The ranges' heights are OSM's; only their seat changes. Only the ranges on the north terrace behind the
+ *  battery, their centres in `box` (x0 x1 z0 z1: pass 1 seated every Castle block so, and the gatehouse by the summit curtain stood
+ *  as a tall blank slab over the Half Moon Battery's tower). ASSUMED. */
+export const CASTLE_SEAT={box:[-705,-615,295,372] as readonly number[]} as const;
+export const castleSeated=([x,z]:Pt):boolean=>{const [x0,x1,z0,z1]=CASTLE_SEAT.box;return x>=x0&&x<=x1&&z>=z0&&z<=z1;};
 export const castleSeat=<H extends {height:number}>(h:H,under:{min:number;max:number}):H=>({...h,height:h.height+under.max-under.min});
 /** Wave 17 C1 (city scorer, w16 castle p1, wv-castle-from-princes-st x 693-921, y 362-405: the battery "one smooth cool-grey plane"
  *  (99,106,116), where R-wv3-a's curtains are darker, warmer grey-brown rubble). On the monuments' faces inside the Castle's box (eased
@@ -142,7 +147,7 @@ export const castleSeat=<H extends {height:number}>(h:H,under:{min:number;max:nu
  *  stones `stone` m long (shortest to longest, by course), each stone's tone +-`tone` and its hue between grey and `warm`, under broad
  *  weathering patches `patch` m across of +-`weather`: tone and hue only, on the faces' world position, so no geometry. ASSUMED, after
  *  R-wv3-a (the north curtains' rubble, read at about 0.3 m a pixel from Princes Street). */
-export const CASTLE_RUBBLE_FACE={course:.9,stone:[1.3,2.6],tone:.13,warm:[1.07,1,.88],weather:.1,patch:[7,5]} as const;
+export const CASTLE_RUBBLE_FACE={course:.9,stone:[1.3,2.6],tone:.13,warm:[1.05,1,.92],weather:.1,patch:[7,5]} as const;
 export function castleRubble<M extends THREE.Material>(m:M):M{
  const before=m.onBeforeCompile,key=m.customProgramCacheKey(),[x0,x1,z0,z1]=CASTLE_CRAG.box.map(v=>v.toFixed(1)),e=CASTLE_AIR.edge.toFixed(1),R=CASTLE_RUBBLE_FACE,f=(v:number)=>v.toFixed(3);
  m.onBeforeCompile=(sh,r)=>{before.call(m,sh,r);
@@ -634,7 +639,7 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
  const ashlar=material('stone').clone() as THREE.MeshLambertMaterial;ashlar.color.setHex(style?.ashlar??WAVERLEY_CITY_ASHLAR);ashlar.vertexColors=true;if(!style)fabricBounce(castleAir(ashlar,'fabric'));
  const omitted=new Set(options.omitBuildingIds??[]),buildingIds:string[]=[],heightBasis={OSM:0,LiDAR:0,ASSUMED:0};
  // W7 (PARTY_WALL): each drawn block's outline and eave, so a wall on a neighbour's outline that rises no higher than its eave is left out
- const party=style?undefined:new PartyWalls(city.buildings.filter(b=>!omitted.has(b.id)).map(b=>{const base=ground.rangeUnder(b.outer,4).min,h0=waverleyHeight(b),h=!style&&inCastle(centre([...b.outer]))?castleSeat(h0,ground.rangeUnder(b.outer,4)):h0,old=inOldTown(centre([...b.outer]))&&!gardenPavilion(b,h.height);
+ const party=style?undefined:new PartyWalls(city.buildings.filter(b=>!omitted.has(b.id)).map(b=>{const base=ground.rangeUnder(b.outer,4).min,h0=waverleyHeight(b),h=!style&&castleSeated(centre([...b.outer]))?castleSeat(h0,ground.rangeUnder(b.outer,4)):h0,old=inOldTown(centre([...b.outer]))&&!gardenPavilion(b,h.height);
   return {id:b.id,ring:b.outer,eave:b.minHeight>0?-Infinity:roofPlan({...b,height:h.height},base,old?roofVariety(b.id):undefined).eave};}));
  for(const b of city.buildings){
   if(omitted.has(b.id))continue;
@@ -642,7 +647,7 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
   const h0=(style?.height??waverleyHeight)(b);heightBasis[h0.basis]++;
   // W14 pass 2: a vault stands its CALTON_TOMBS.vault over the highest ground under it (own capture: seated on its lowest, the bank in
   // front of it hid it from Calton Hill)
-  const h=!style&&caltonTomb(b)&&b.id!==CALTON_TOMBS.hume?(()=>{const r=ground.rangeUnder(b.outer,1);return {...h0,height:h0.height+r.max-r.min};})():!style&&inCastle(centre([...b.outer]))?castleSeat(h0,ground.rangeUnder(b.outer,4)):h0; // wave 17 C1 (castleSeat)
+  const h=!style&&caltonTomb(b)&&b.id!==CALTON_TOMBS.hume?(()=>{const r=ground.rangeUnder(b.outer,1);return {...h0,height:h0.height+r.max-r.min};})():!style&&castleSeated(centre([...b.outer]))?castleSeat(h0,ground.rangeUnder(b.outer,4)):h0; // wave 17 C1 (castleSeat)
   const pavilion=!style&&gardenPavilion(b,h.height),tomb=!style&&caltonTomb(b),ruin=!style&&(roofless(b)||tomb);
   const oldTown=!style&&inOldTown(centre([...b.outer]))&&!pavilion,variety=oldTown?roofVariety(b.id):undefined;
   const base=ground.rangeUnder(b.outer,caltonTomb(b)?1:4).min,plan=roofPlan({...b,height:h.height,tags:ruin?{...b.tags,'roof:shape':'flat'}:b.tags},base,variety??(style?undefined:nearDormers(b.id)));

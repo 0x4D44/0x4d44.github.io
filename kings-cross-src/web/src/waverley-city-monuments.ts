@@ -609,9 +609,9 @@ export function castleCrag(b:Batch,pts:readonly Pt[],out:readonly Pt[],ground:Pi
 export const CRAG_FAN={gap:10,step:4,row:3,at:[[-582,352]] as readonly Pt[],reach:4} as const;
 /** Wave 17 C1 (city scorer, w16 castle p1: the slab remnant at wv-castle-from-princes-st x 553-602, y 383-440, still (33,36,30), near-
  *  black with a straight edge at x 601, where the crag's lit faces read (50-55,52-54,44-46)): the crag's tone within `full` m (plan) of
- *  `at` (the slab's middle, MEASURED: its faces at -584..-568, 318..329) is lifted by `lift`, eased back to the crag's own over `fade`
+ *  `at` (the slab's middle, MEASURED: its faces at -584..-568, 318..329) is lifted by `lift` (linear; pass 1's .6 read (43,46,40)), eased back to the crag's own over `fade`
  *  m, so the slab reads as lit rock and its edge carries no tone step. Only the Castle's crag; the shapes are unchanged. ASSUMED. */
-export const CRAG_SLAB={at:[-576,323] as Pt,full:8,fade:22,lift:.6} as const;
+export const CRAG_SLAB={at:[-576,323] as Pt,full:8,fade:22,lift:1.3} as const;
 const smoothstep=(a:number,b:number,x:number)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);};
 /** One smooth-shaded surface over a grid of sections (rows the profile points), its vertex normals from the grid's neighbours turned
  *  outward, its colours by CASTLE_CRAG: tone by place, the face darker in jointed strips, scrub on the ledge. Wave 5 (scorer: the slabs
