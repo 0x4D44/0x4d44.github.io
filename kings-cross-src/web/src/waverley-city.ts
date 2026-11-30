@@ -10,7 +10,7 @@ import {Batch,material,cityMaterial,windowNight,FACADE_GLASS} from './materials.
 import type {Rgb,MaterialName} from './materials.ts';
 import {centre,fillSurface,meshAdder,walls} from './waverley-mesh.ts';
 import {cityHeight,tinyBlock} from './waverley-city-heights.ts';
-import {roofPlan,roofSurface,roofPeak,withCreases,chimney,CHIMNEY,dormer,rectangleOf,crowSteps} from './waverley-city-roofs.ts';
+import {roofPlan,roofSurface,roofPeak,withCreases,chimney,CHIMNEY,dormer,rectangleOf,crowSteps,ROOF_ASSUMED} from './waverley-city-roofs.ts';
 import type {RoofVariety} from './waverley-city-roofs.ts';
 import {buildWaverleyCityGround,Footprints,LANDUSE,slopeOf,CITY_HAZE_GLSL,ROCK_TONES,inWestGardens,cragCrowns} from './waverley-city-ground.ts';
 import type {GroundCover} from './waverley-city-ground.ts';
@@ -379,13 +379,24 @@ export const OLD_TOWN_Z=120,CROW_SHARE=.5;
  *  ROOF_ASSUMED's 30 m, Georgian bays, no crow steps, and the cleaned cream band in front of the ridge. Those streets are Old Town
  *  (SOURCED, general knowledge: Jeffrey Street's 1880s-90s baronial tenements and the Market Street warehouses climb the slope under the
  *  High Street). A block whose centre lies north of OLD_TOWN_Z but south of `z`, between `x` (east of North Bridge, so the Market Street
- *  wet-road view west of the bridge keeps its New Town roofs; west of New Waverley's modern offices at x 495-565), is Old Town too. ASSUMED box. */
-export const OLD_TOWN_SLOPE={x:[60,420],z:60} as const;
+ *  wet-road view west of the bridge keeps its New Town roofs; west of East Market Street's modern hotels, way/402060030 and its neighbours
+ *  from x 383, which wv-calton-hill-d2 sees right of the roof, and New Waverley's offices at x 495-565), is Old Town too. ASSUMED box.
+ *  Pass 1 (own capture: the box to x 420 put a pitched slate roof and a blank stack on the hotel in d2, x 1100-1250, y 340-420, where
+ *  the C4 scorers want modern stone and glass): the east edge 420 to 370. */
+export const OLD_TOWN_SLOPE={x:[60,370],z:60} as const;
 export const inOldTown=(c:Pt):boolean=>c[1]>OLD_TOWN_Z||(c[1]>OLD_TOWN_SLOPE.z&&c[0]>=OLD_TOWN_SLOPE.x[0]&&c[0]<=OLD_TOWN_SLOPE.x[1]);
 /** W17 C5 (city scorer 1, 1e96ba5b, gap 1: the ridge's stone "too pale and uniform cream; wv3-c3 shows darker grey-brown stone"): an Old
  *  Town block (inOldTown) that draws the cleaned CITY_BANDS tone keeps it on only `keep` of them (by a hash of its id); the rest take the
  *  grey-brown band, so the ridge's cleaned share falls from 0.38 to about 0.15 and its grey-brown share rises to about 0.45. ASSUMED share. */
 export const OLD_TOWN_SOOT={keep:.4} as const;
+/** W17 C5 (city scorer 1, 1e96ba5b, gap 3: the panorama's near roofs, x 640-1280, y 430-560, have "no dormers, gables or crow-steps;
+ *  wv3-c2 has many"): MEASURED (Node raycast from the panorama eye) the nearest roofs there are the houses on the slope under the Dugald
+ *  Stewart Monument, 48-68 m off, OSM gabled with an attic storey (roof:levels 1, so a 2.5 m rise, under DORMER.minRise). These `ids`
+ *  take sharp-ridge dormers under `minRise`, `spacing` and `clear` (DORMER's 3.2, 6 and 2.5 m are a tenement's; these roofs are 10-15 m
+ *  long), each with a DORMER_PANE window, as R-wv3-c2's near houses carry two or three sash dormers a slope. Only these: a rule by kind or
+ *  by radius would reach roofs no frozen view needs. ASSUMED dormer layout. */
+export const NEAR_DORMERS={ids:['way/320807239','way/320807243','way/82407381','way/320807242'],dormer:{minRise:2.4,spacing:3.2,clear:1.2}} as const;
+const nearDormers=(id:string):RoofVariety|undefined=>(NEAR_DORMERS.ids as readonly string[]).includes(id)?{pitchDeg:ROOF_ASSUMED.pitchDeg,maxRise:ROOF_ASSUMED.maxRise,chimneySpacing:CHIMNEY.spacing,stack:CHIMNEY,dormer:NEAR_DORMERS.dormer}:undefined;
 export function oldTownBand(id:string,band:readonly [number,number,number],old:boolean):readonly [number,number,number]{
  const cleaned=CITY_BANDS.tones.find(t=>t.name==='cleaned')!.rgb,greyBrown=CITY_BANDS.tones.find(t=>t.name==='grey-brown')!.rgb;
  return old&&band===cleaned&&((mixedHash(`${id}#soot`)>>>3)%1000)/1000>=OLD_TOWN_SOOT.keep?greyBrown:band;
@@ -590,7 +601,7 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
   const h=!style&&caltonTomb(b)&&b.id!==CALTON_TOMBS.hume?(()=>{const r=ground.rangeUnder(b.outer,1);return {...h0,height:h0.height+r.max-r.min};})():h0;
   const pavilion=!style&&gardenPavilion(b,h.height),tomb=!style&&caltonTomb(b),ruin=!style&&(roofless(b)||tomb);
   const oldTown=!style&&inOldTown(centre([...b.outer]))&&!pavilion,variety=oldTown?roofVariety(b.id):undefined;
-  const base=ground.rangeUnder(b.outer,caltonTomb(b)?1:4).min,plan=roofPlan({...b,height:h.height,tags:ruin?{...b.tags,'roof:shape':'flat'}:b.tags},base,variety);
+  const base=ground.rangeUnder(b.outer,caltonTomb(b)?1:4).min,plan=roofPlan({...b,height:h.height,tags:ruin?{...b.tags,'roof:shape':'flat'}:b.tags},base,variety??(style?undefined:nearDormers(b.id)));
   const {color:blockColor,roofColor}=cityBlockColours(b.id),stone=style?undefined:waverleySandstone(b.id);
   const castle=!style&&inCastle(centre([...b.outer])),tone=castle?CASTLE_TONE.walls:ruin&&!tomb?RUIN.tone:[1,1,1];
   const lift=oldTown?OLD_TOWN_ROOF.tone[0]+(OLD_TOWN_ROOF.tone[1]-OLD_TOWN_ROOF.tone[0])*((mixedHash(b.id)>>>4)%11)/10:1;
@@ -664,7 +675,7 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
    const sh=(f(5)-.5)*2*STACKS.shift,at={x:c.x+plan.u[0]*sh,z:c.z+plan.u[1]*sh,y:c.y};chimney(plainWalls,at,plan.u,plan.eave,color,size);
    if(f(15)<(variety?OLD_TOWN_STACKS.pots:STACKS.pots)){const P=STACKS.pot;chimney(plainWalls,{x:at.x,z:at.z,y:at.y+size.above},plan.u,at.y+size.above-.05,[color[0]*P.tone[0],color[1]*P.tone[1],color[2]*P.tone[2]],{along:P.side,across:size.across*P.row,above:P.height});}}
   if(variety&&plan.chimneys.length&&!plain&&((mixedHash(b.id)>>>23)%100)/100<CROW_SHARE)crowSteps(plainWalls,plan,b.outer,color);
-  if(style?.dormers!==false)for(const d of plan.dormers??[])dormer(plainWalls,buildingTops,d,plan.at,color);
+  if(style?.dormers!==false)for(const d of plan.dormers??[])dormer(plainWalls,buildingTops,d,plan.at,color,!style&&!!nearDormers(b.id));
   // Per-block snow depth follows the existing deterministic slate palette.
   // Height above the eave lets the fragment shader keep a narrow exposed edge;
   // flat roofs have no pitched eave band. No vertices or draws are added.

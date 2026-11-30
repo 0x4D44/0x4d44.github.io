@@ -46,7 +46,8 @@ export interface RoofPlan {
 }
 /** A block's own roof (Waverley's fabric, waverley-city.ts `roofVariety`): its ASSUMED pitch and platform rise, and its stacks' spacing and size. Omitted, ROOF_ASSUMED and CHIMNEY. */
 export interface RoofVariety {pitchDeg:number;maxRise:number;chimneySpacing:number;stack:{along:number;across:number;above:number};/** W12: the plan area and height past which an unshaped roof is flat (ROOF_ASSUMED's when omitted) */maxArea?:number;maxHeight?:number;
- /** W14: dormers also on a platform roof's slopes that look toward `platformDormers.toward` (a plan direction; within `cos`), every `spacing` m (PLATFORM_DORMER) */platformDormers?:{toward:Pt;cos:number;spacing:number}}
+ /** W14: dormers also on a platform roof's slopes that look toward `platformDormers.toward` (a plan direction; within `cos`), every `spacing` m (PLATFORM_DORMER) */platformDormers?:{toward:Pt;cos:number;spacing:number};
+ /** W17: a sharp ridge's dormers under these in place of DORMER's minRise, spacing and clear (an attic roof's, waverley-city.ts NEAR_DORMERS) */dormer?:{minRise:number;spacing:number;clear:number}}
 /** W14 C5 (both city scorers, 7f37b527: no dormers on the Old Town ridge, panorama x 0-650, y 370-470; R-wv3-c3: rows of dormers along the
  *  tenement roofs): dormers stood only on sharp-ridged roofs, and the Old Town's deep tenements carry a lead platform, so its roofs had
  *  none. A platform roof whose variety asks for them (waverley-city.ts roofVariety) takes a row of DORMER dormers on each slope that looks
@@ -114,10 +115,10 @@ export function roofPlan(b:RoofInput,base:number,variety?:RoofVariety):RoofPlan{
    if(pip(x,z,outer)&&!b.holes.some(h=>pip(x,z,h)))chimneys.push({x,z,y:at(x,z)});}
  }
  const dormers:{x:number;z:number;y:number;n:Pt}[]=[];
- const pd=variety?.platformDormers,platform=w>.01&&!!pd&&W-w>=DORMER.setback+DORMER.height/s+PLATFORM_DORMER.margin;
- if(b.kind==='building'&&CHIMNEY_KINDS.has(kind)&&(w<=.01||platform)&&rise>=DORMER.minRise){
-  const spacing=w>.01?pd!.spacing:DORMER.spacing,reach=(hipped?L-rise/s:L)-DORMER.clear,n=Math.floor(2*reach/spacing);
-  for(let i=0;i<=n&&reach>0;i++){const ee=-n*spacing/2+i*spacing;if(chimneys.some(ch=>Math.abs((ch.x-c[0])*u[0]+(ch.z-c[1])*u[1]-ee)<DORMER.clear))continue;
+ const pd=variety?.platformDormers,platform=w>.01&&!!pd&&W-w>=DORMER.setback+DORMER.height/s+PLATFORM_DORMER.margin,D={...DORMER,...variety?.dormer};
+ if(b.kind==='building'&&CHIMNEY_KINDS.has(kind)&&(w<=.01||platform)&&rise>=D.minRise){
+  const spacing=w>.01?pd!.spacing:D.spacing,reach=(hipped?L-rise/s:L)-D.clear,n=Math.floor(2*reach/spacing);
+  for(let i=0;i<=n&&reach>0;i++){const ee=-n*spacing/2+i*spacing;if(chimneys.some(ch=>Math.abs((ch.x-c[0])*u[0]+(ch.z-c[1])*u[1]-ee)<D.clear))continue;
    for(const side of [1,-1]){if(w>.01&&v[0]*side*pd!.toward[0]+v[1]*side*pd!.toward[1]<pd!.cos)continue;const dd=side*(W-DORMER.setback),x=c[0]+u[0]*ee+v[0]*dd,z=c[1]+u[1]*ee+v[1]*dd,hw=DORMER.width/2,back=DORMER.height/s;
     // every corner of the dormer, front and back, inside the plan
     const corners=[[-hw,0],[hw,0],[-hw,back],[hw,back]].map(([a,k])=>[x+u[0]*a-v[0]*side*k,z+u[1]*a-v[1]*side*k] as Pt);
@@ -142,9 +143,13 @@ export function crowSteps(batch:Batch,plan:RoofPlan,ring:readonly Pt[],color:Rgb
    chimney(batch,{x:p[0],z:p[1],y:plan.at(hi[0],hi[1])+CROW_STEP.rise},u,plan.at(...at(e*(L-CROW_STEP.depth/2),sd*dOut))-.05,color,{along:CROW_STEP.depth,across:span,above:0},shut?[-v[0]*sd,-v[1]*sd]:undefined);drawn++;}}
  return drawn;
 }
+/** W17 C5: a dormer's window, where asked (waverley-city.ts NEAR_DORMERS: a dormer seen from 50 m reads as a blank box without one):
+ *  a pane `width` x `height` m, its sill `sill` m over the dormer's foot, standing `out` m proud of the front, in `tone` of the front's
+ *  stone (dark glass). ASSUMED, after R-wv3-c2's sash dormers. */
+export const DORMER_PANE={width:.8,height:.95,sill:.3,out:.03,tone:[.22,.24,.28]} as const;
 /** A dormer: its front (in `front`, the walls' batch) from the roof up DORMER.height, its cheeks and its little gabled roof (in `roof`,
- *  the slates), the cheeks and roof running back up the slope until they meet the roof plane. */
-export function dormer(front:Batch,roof:Batch,d:{x:number;z:number;y:number;n:Pt},at:(x:number,z:number)=>number,color:Rgb):void{
+ *  the slates), the cheeks and roof running back up the slope until they meet the roof plane; with `pane`, a DORMER_PANE window. */
+export function dormer(front:Batch,roof:Batch,d:{x:number;z:number;y:number;n:Pt},at:(x:number,z:number)=>number,color:Rgb,pane=false):void{
  const n=d.n,t:Pt=[-n[1],n[0]],hw=DORMER.width/2,top=d.y+DORMER.height,ridge=top+DORMER.gable;
  // how far back up the slope the roof reaches the dormer's eave and its ridge (the slope is one plane there: below the roof's ridge)
  const grade=at(d.x-n[0],d.z-n[1])-d.y,backTo=(y:number)=>(y-d.y)/grade;
@@ -154,6 +159,8 @@ export function dormer(front:Batch,roof:Batch,d:{x:number;z:number;y:number;n:Pt
  const facing:V3=[n[0],0,n[1]];
  front.poly([P(-hw,0,Y(-hw,0)),P(hw,0,Y(hw,0)),P(hw,0,top),P(-hw,0,top)],[[0,0],[DORMER.width,0],[DORMER.width,DORMER.height],[0,DORMER.height]],{facing,color});
  front.poly([P(-hw,0,top),P(hw,0,top),P(0,0,ridge)],undefined,{facing,color});
+ if(pane){const G=DORMER_PANE,pw=G.width/2,foot=Math.max(Y(-hw,0),Y(hw,0)),y0=foot+G.sill,y1=Math.min(top-.1,y0+G.height),k=-G.out;
+  front.poly([P(-pw,k,y0),P(pw,k,y0),P(pw,k,y1),P(-pw,k,y1)],[[0,0],[G.width,0],[G.width,y1-y0],[0,y1-y0]],{facing,color:[color[0]*G.tone[0],color[1]*G.tone[1],color[2]*G.tone[2]]});}
  for(const sa of [-1,1]){const side:V3=[t[0]*sa,0,t[1]*sa];
   roof.poly([P(sa*hw,0,Y(sa*hw,0)),P(sa*hw,0,top),P(sa*hw,kt,top)],undefined,{facing:side});
   roof.poly([P(sa*hw,0,top),P(0,0,ridge),P(0,kr,ridge),P(sa*hw,kt,top)],undefined,{facing:[t[0]*sa,1,t[1]*sa]});}

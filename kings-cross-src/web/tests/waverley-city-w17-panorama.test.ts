@@ -4,6 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import * as City from '../src/waverley-city.ts';
+import * as Roofs from '../src/waverley-city-roofs.ts';
 import {unpackWaverleyScene} from '../../core/waverley-data.ts';
 import sceneFile from '../src/data/waverley-scene.json' with {type:'json'};
 
@@ -26,6 +27,7 @@ test('W17 C5: the Old Town slope box stays east of North Bridge and west of New 
  assert.ok(!City.inOldTown([20,99]),'west of North Bridge (the Market Street wet-road view) keeps the New Town');
  assert.ok(!City.inOldTown([530,-50])&&!City.inOldTown([530,90]),'New Waverley keeps its modern stone');
  assert.ok(!City.inOldTown([185,40]),'north of the slope box is New Town');
+ assert.ok(!City.inOldTown([410,74]),'the East Market Street hotel (way/402060030) in d2 keeps its modern look');
  assert.ok(City.inOldTown([-300,City.OLD_TOWN_Z+1]),'the ridge itself everywhere');
 });
 
@@ -37,4 +39,17 @@ test('W17 C5: most Old Town blocks that drew the cleaned cream band take grey-br
  assert.ok(Math.abs(kept-City.OLD_TOWN_SOOT.keep)<.06,`${kept.toFixed(2)} of the Old Town's cleaned blocks stay cleaned`);
  assert.ok(ids.every(id=>City.oldTownBand(id,cleaned,false)===cleaned),'the New Town unchanged');
  for(const t of City.CITY_BANDS.tones)if(t.rgb!==cleaned)assert.equal(City.oldTownBand('way/1',t.rgb,true),t.rgb,`${t.name} unchanged`);
+});
+
+test('W17 C5: the near attic houses under the panorama eye carry windowed dormers; their roofs had none',()=>{
+ for(const id of City.NEAR_DORMERS.ids){const b=block(id),h=City.waverleyHeight(b).height;
+  assert.equal(Roofs.roofPlan({...b,height:h},0).dormers?.length??0,0,`${id}: no dormers under DORMER's own rule`);
+  const part=City.buildWaverleyCity({buildings:[b]},flat);
+  try{const m=part.group.getObjectByName('waverley-building-ashlar') as THREE.Mesh,col=m.geometry.getAttribute('color');
+   // a pane is DORMER_PANE.tone (about a quarter) of the stone its dormer and stacks wear; pots are 0.55-1.05 of it
+   const lum=(i:number)=>.2126*col.getX(i)+.7152*col.getY(i)+.0722*col.getZ(i);let top=0;for(let i=0;i<col.count;i++)top=Math.max(top,lum(i));
+   let pane=0;for(let i=0;i<col.count;i++)if(lum(i)<.4*top)pane++;
+   assert.ok(pane>=8,`${id}: ${pane/4} dark dormer panes`);
+  }finally{part.dispose();}}
+ assert.equal(Roofs.roofPlan({...block('way/320807239'),height:9},0,{pitchDeg:40,maxRise:4.5,chimneySpacing:18,stack:Roofs.CHIMNEY,dormer:City.NEAR_DORMERS.dormer}).dormers?.length,6,'three a slope on the 11 m house');
 });
