@@ -219,13 +219,14 @@ export const BIRCH_BARK=.6,BIRCH={height:16,radius:.55,tone:[.58,.56,.5]} as con
  *  ground, no trunk) and not seated: a crown leaning into a crag is what R-wv3-a shows. ASSUMED density and sizes. */
 /** Own capture (p1): isolated shrubs high on the face read as blots, and on the 60-68 degree face west of x -690 the crowns sank into the
  *  rock: shrubs only under `shrubTop` m, the top edge ragged (`ragged`, `raggedCell`), the crowns `lean`ed out from a steep face, the box to
-  *  x -760 (the face at x -749, MEASURED), the step 5 m. Own capture (p2): rock showing between the crowns: `spread` .42 to .5. */
-export const ROCK_FOOT={box:[-760,-545,228,335] as const,step:5,gaps:.06,top:48,ragged:14,raggedCell:18,cap:60,minSlope:14,maxSlope:74,size:[7,13] as [number,number],spread:.5,shrub:.3,shrubTop:25,shrubSize:[3,5] as [number,number],leanFrom:45,lean:.75} as const;
+  *  x -760 (the face at x -749, MEASURED), the step 5 m (4.5 once the paths were kept open). Own capture (p2): rock showing between the crowns: `spread` .42 to .5 (held to
+ *  the species spread off the bank's lawn ring). Species sizes (the fabric test): the shrubs gorse-sized, 2.2-2.8 m; the paths kept open. */
+export const ROCK_FOOT={box:[-760,-545,228,335] as const,step:4.5,gaps:.06,top:48,ragged:14,raggedCell:18,cap:60,minSlope:14,maxSlope:74,size:[7,13] as [number,number],spread:.5,shrub:.3,shrubTop:25,shrubSize:[2.2,2.8] as [number,number],leanFrom:45,lean:.75} as const;
 export const SHRUB_BAND={step:3.6,off:3.2,rise:.2,level:.05,gaps:.15,size:[2.4,3.4] as [number,number],spread:.75} as const;
 export const crownDepth=(kind:'tree'|'wood'|'scrub')=>kind==='tree'?.42:.4;
 /** Ground slope in degrees from central differences over 2 m. */
 export const slopeOf=(ground:Pick<Terrain,'heightAt'>,x:number,z:number)=>{const dx=(ground.heightAt(x+2,z)-ground.heightAt(x-2,z))/4,dz=(ground.heightAt(x,z+2)-ground.heightAt(x,z-2))/4;return Math.atan(Math.hypot(dx,dz))*180/Math.PI;};
-export interface Tree {x:number;z:number;y:number;height:number;crown:number;kind:'tree'|'wood'|'scrub';/** W13: foliage to the ground (CALTON_CREST.depth), no trunk */full?:true;/** W13: a crag clump in its own linear colour (CragClump), drawn as a leaf-clump crown */tone?:readonly [number,number,number];/** W12: OSM leaf_type=needleleaved */needle?:true;/** W7: drawn with the rounded garden crowns (GARDEN_CROWN) */garden?:true;/** a hanging-wood tree (round 6: with its trunk, so the crown stands on the slope, not floats over it) */hanging?:true}
+export interface Tree {x:number;z:number;y:number;height:number;crown:number;kind:'tree'|'wood'|'scrub';/** W13: foliage to the ground (CALTON_CREST.depth), no trunk */full?:true;/** W13: a crag clump in its own linear colour (CragClump), drawn as a leaf-clump crown */tone?:readonly [number,number,number];/** W12: OSM leaf_type=needleleaved */needle?:true;/** W7: drawn with the rounded garden crowns (GARDEN_CROWN) */garden?:true;/** a hanging-wood tree (round 6: with its trunk, so the crown stands on the slope, not floats over it) */hanging?:true;/** W14: planted unseated on a crag face (ROCK_FOOT, CALTON_LIP) */hung?:true}
 /** A scene's own woodland (Perth's Kinnoull Hill; Waverley passes none): a height factor per massed tree (`size`), a veto on a placed
  *  massed tree (`keep`: clumps and gaps, open sightlines), its leaf colour (`tone`), and scrub placed at given points (`gorse`). */
 export interface Woodland {size?(x:number,z:number,kind:'wood'|'scrub'):number;keep?(t:Tree):boolean;tone?(t:Tree,col:THREE.Color):void;gorse?:readonly Pt[]}
@@ -328,23 +329,30 @@ export function placeTrees(ground:Pick<Terrain,'heightAt'>,footprints:Footprints
   fill([[[[sx0,sz0],[sx1,sz0],[sx1,sz1],[sx0,sz1]]]],S.low.step,0,(x,z)=>{if(inPanoramaWedge(x,z)&&slopeOf(ground,x,z)<=S.maxSlope)take(x,z,'scrub',S.low.size);});
   // W14 C4: the bushes over the crag's lip (CALTON_LIP)
   const L=CALTON_LIP,[lx0,lx1,lz0,lz1]=L.box,m=out.length;
-  fill([[[[lx0,lz0],[lx1,lz0],[lx1,lz1],[lx0,lz1]]]],L.step,0,(x,z)=>{const a=slopeOf(ground,x,z);if(a>=L.minSlope&&a<=L.maxSlope)take(x,z,'scrub',inPanoramaWedge(x,z)?L.wedgeSize:L.size,CROWN_SPREAD.scrub,0,false);});full(m);}
+  fill([[[[lx0,lz0],[lx1,lz0],[lx1,lz1],[lx0,lz1]]]],L.step,0,(x,z)=>{const a=slopeOf(ground,x,z);if(a>=L.minSlope&&a<=L.maxSlope)take(x,z,'scrub',inPanoramaWedge(x,z)?L.wedgeSize:L.size,CROWN_SPREAD.scrub,0,false);});full(m);for(let i=m;i<out.length;i++)out[i].hung=true;}
  if(LANDUSE===WAVERLEY_LANDUSE){const bank=LANDUSE.areas.grass.filter(rs=>pip(...GARDEN_BANK.at,rs[0])),near=GARDEN_BANK.pathClear;
   const segs:[Pt,Pt][]=[];for(const rs of bank){let ax=Infinity,bx=-Infinity,az=Infinity,bz=-Infinity;for(const [x,z]of rs[0]){ax=Math.min(ax,x);bx=Math.max(bx,x);az=Math.min(az,z);bz=Math.max(bz,z);}
    for(const p of LANDUSE.paths)for(let i=0;i+1<p.line.length;i++){const a=p.line[i],b=p.line[i+1];if(Math.max(a[0],b[0])>=ax-near&&Math.min(a[0],b[0])<=bx+near&&Math.max(a[1],b[1])>=az-near&&Math.min(a[1],b[1])<=bz+near)segs.push([a,b]);}}
   fill(bank,GARDEN_BANK.step,0,(x,z)=>{if(slopeOf(ground,x,z)>=GARDEN_BANK.minSlope&&ground.heightAt(x,z+2)>ground.heightAt(x,z-2)&&!segs.some(([a,b])=>segDist(x,z,a,b)<near)){const n=out.length;take(x,z,'wood',GARDEN_BANK.size,GARDEN_BANK.spread);if(out.length>n&&out[n].height>=GARDEN_CROWN.bankFrom)out[n].garden=true;}});
   // W14 C3: the hanging belt over the rock's foot (ROCK_FOOT)
-  {const R=ROCK_FOOT,[rx0,rx1,rz0,rz1]=R.box,n=out.length;
+  {const R=ROCK_FOOT,[rx0,rx1,rz0,rz1]=R.box,n=out.length,beltSegs:[Pt,Pt][]=[];
+   for(const p of LANDUSE.paths)for(let i=0;i+1<p.line.length;i++){const a=p.line[i],b=p.line[i+1];if(Math.max(a[0],b[0])>=rx0-near&&Math.min(a[0],b[0])<=rx1+near&&Math.max(a[1],b[1])>=rz0-near&&Math.min(a[1],b[1])<=rz1+near)beltSegs.push([a,b]);}
    fill([[[[rx0,rz0],[rx1,rz0],[rx1,rz1],[rx0,rz1]]]],R.step,R.gaps,(x,z)=>{const y=ground.heightAt(x,z),a=slopeOf(ground,x,z);
     // the belt's top edge ragged: lowered by up to `ragged` m in `raggedCell` m cells
     if(y>R.top-R.ragged*hash(Math.floor(x/R.raggedCell),Math.floor(z/R.raggedCell),72)||a>R.maxSlope||a<R.minSlope)return;
+    // the paths and their verges stay open (GARDEN_BANK.pathClear, as the bank fill)
+    if(beltSegs.some(([p,q])=>segDist(x,z,p,q)<near))return;
+    // on the bank's lawn ring the bank's spread (GARDEN_BANK.spread), elsewhere woodland's (CROWN_SPREAD.wood): the species rule
     const shrub=y<R.shrubTop&&hash(x,z,71)<R.shrub,size:[number,number]=shrub?[...R.shrubSize]:[R.size[0],Math.min(R.size[1],Math.max(R.size[0],R.cap-y))];
-    const k=out.length;take(x,z,shrub?'scrub':'wood',size,shrub?CROWN_SPREAD.scrub:R.spread,0,false);if(out.length===k)return;
+    const spread=shrub?CROWN_SPREAD.scrub:bank.some(rs=>pip(x,z,rs[0]))?Math.min(R.spread,GARDEN_BANK.spread):Math.min(R.spread,CROWN_SPREAD.wood);
+    const k=out.length;take(x,z,shrub?'scrub':'wood',size,spread,0,false);if(out.length===k)return;
     // on a face steeper than `leanFrom` degrees the crown stands out from it, `lean` of its radius downhill (its foot stays on the
     // face): a tree clinging to the crag, not a dome sunk into it (own capture, p1: the 60-68 degree crowns showed as small blots)
     const t=out[k];if(a>R.leanFrom){const gx=(ground.heightAt(x+2,z)-ground.heightAt(x-2,z))/4,gz=(ground.heightAt(x,z+2)-ground.heightAt(x,z-2))/4,g=Math.hypot(gx,gz)||1;
-     t.x-=gx/g*R.lean*t.crown;t.z-=gz/g*R.lean*t.crown;}});
-   for(let i=n;i<out.length;i++)out[i].full=true;}
+     const nx=t.x-gx/g*R.lean*t.crown,nz=t.z-gz/g*R.lean*t.crown,room=footprints.clearance(nx,nz,t.crown);
+     // still clear of every wall where it stands (a crown is narrowed, never pushed into a footprint)
+     if(room>=Math.min(1,t.crown)&&!beltSegs.some(([p,q])=>segDist(nx,nz,p,q)<near)){t.x=nx;t.z=nz;t.crown=Math.min(t.crown,room);}}});
+   for(let i=n;i<out.length;i++){out[i].full=true;out[i].hung=true;}}
   // W6 C3: the shrub band on the uphill side of the bank's paths (SHRUB_BAND)
   const B=SHRUB_BAND;for(const [a,b]of segs){const len=Math.hypot(b[0]-a[0],b[1]-a[1]);if(len<1||Math.abs(ground.heightAt(...b)-ground.heightAt(...a))>B.level*len)continue;const ux=(b[0]-a[0])/len,uz=(b[1]-a[1])/len;
    for(let d=B.step/2;d<len;d+=B.step){const px=a[0]+ux*d,pz=a[1]+uz*d,py=ground.heightAt(px,pz);

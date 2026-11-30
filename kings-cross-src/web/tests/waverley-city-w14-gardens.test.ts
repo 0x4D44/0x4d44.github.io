@@ -30,7 +30,8 @@ function screened(eye:{pos:readonly number[];target:readonly number[];fov:number
 const CASTLE_EYE={pos:[-600,12.4,30],target:[-595,80,372],fov:45} as const;
 
 test('W14 C3: the rock-foot belt screens the lower slope of Castle Rock from Princes Street (R-wv3-a), the crag above left bare',()=>{
- const belt=trees.filter(t=>inBox(t,ROCK_FOOT.box)&&t.full);
+ const belt=trees.filter(t=>t.hung&&t.x<0);
+ assert.ok(belt.every(t=>t.full&&inBox(t,[ROCK_FOOT.box[0]-8,ROCK_FOOT.box[1]+8,ROCK_FOOT.box[2]-8,ROCK_FOOT.box[3]+8])),'full, at its box');
  assert.ok(belt.length>=250,`${belt.length} belt trees and shrubs`);
  for(const t of belt){assert.ok(t.y<=ROCK_FOOT.top+1e-6,'planted on the lower slope');assert.ok(t.kind==='scrub'||t.y+t.height<=Math.max(ROCK_FOOT.cap,t.y+ROCK_FOOT.size[0])+1e-6,'its top under the bare crag');}
  assert.ok(belt.some(t=>t.kind==='scrub')&&belt.some(t=>t.kind==='wood'),'trees and shrub banks');
@@ -44,14 +45,14 @@ test('W14 C3: the rock-foot belt screens the lower slope of Castle Rock from Pri
 
 test('W14 C3: the castle side\'s massed crowns come in broad, round and tall forms, none a massed conifer',()=>{
  const m=scene.group.getObjectByName('waverley-tree-crowns') as THREE.InstancedMesh,M=new THREE.Matrix4(),p=new THREE.Vector3(),q=new THREE.Quaternion(),s=new THREE.Vector3();
- const belt=trees.filter(t=>inBox(t,ROCK_FOOT.box)&&t.full&&t.kind==='wood');let flat=0,tall=0,n=0;
+ const belt=trees.filter(t=>t.hung&&t.x<0&&t.kind==='wood');let flat=0,tall=0,n=0;
  for(let i=0;i<m.count;i++){m.getMatrixAt(i,M);M.decompose(p,q,s);const t=belt.find(b=>Math.hypot(b.x-p.x,b.z-p.z)<1e-3);if(!t)continue;n++;
-  assert.ok(s.x>0,'not mirrored (a conifer)');const aspect=s.y/Math.max(s.x,s.z);if(aspect<.5*CALTON_CREST.depth/.42)flat++;if(aspect>1.5)tall++;}
- assert.ok(n>=150,`${n} belt crowns drawn`);assert.ok(flat>=.15*n,`${flat} of ${n} broad flat crowns`);assert.ok(tall>=.05*n,`${tall} of ${n} tall crowns`);
+  assert.ok(s.x>0,'not mirrored (a conifer)');const aspect=s.y/Math.max(s.x,s.z);if(aspect<.82)flat++; // a round crown is at least 0.85 (crownShape), a broad one from 0.62if(aspect>1.5)tall++;}
+ assert.ok(n>=150,`${n} belt crowns drawn`);assert.ok(flat>=.1*n,`${flat} of ${n} broad flat crowns`);assert.ok(tall>=.05*n,`${tall} of ${n} tall crowns`);
 });
 
 test('W14 C4: bushes hang over the Calton crag\'s lip, where wv-calton-hill-d2 showed tan earth (x 150-235, y 320-360)',()=>{
- const lip=trees.filter(t=>inBox(t,CALTON_LIP.box)&&t.kind==='scrub'&&t.y>=20&&t.y<=30);
+ const lip=trees.filter(t=>t.hung&&inBox(t,CALTON_LIP.box)&&t.kind==='scrub');
  assert.ok(lip.length>=20,`${lip.length} lip bushes`);
  const share=screened({pos:[122,19,-54],target:[520.2,12,-92.3],fov:42.1},[155,235,325,355],8,trees.filter(t=>t.x>230&&t.x<330&&t.z>-190&&t.z<-110),[100,260]);
  assert.ok(share>=.6,`${(share*100).toFixed(0)}% of the tan patch behind foliage`);

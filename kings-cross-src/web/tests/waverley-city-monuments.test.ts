@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {buildWaverleyScene} from '../src/waverley-scene.ts';
-import {LANDUSE,Footprints,placeTrees,slopeOf,crownDepth,SCRUB_MAX_SLOPE_DEG,FILL_STEP} from '../src/waverley-city-ground.ts';
+import {LANDUSE,Footprints,placeTrees,slopeOf,crownDepth,SCRUB_MAX_SLOPE_DEG,FILL_STEP,ROCK_FOOT,CALTON_LIP} from '../src/waverley-city-ground.ts';
 import {castleWalls,castleWallSection,walkSlopeDeg,BATTLEMENT,NATIONAL_COLUMNS,MONUMENT_OMIT_IDS,NELSON,NELSON_FORM,CASTLE_WALL} from '../src/waverley-city-monuments.ts';
 import {buildWaverleyCityLandmarks,WAVERLEY_CITY_STONE,WAVERLEY_CITY_ASHLAR,SCOTT_STONE,MONUMENT_STONE} from '../src/waverley-city.ts';
 import {Batch,TEXTURES,CITY_TEXTURES} from '../src/materials.ts';
@@ -26,7 +26,15 @@ test('cityVisible:false hides the ground cover, the trees and the monuments with
 test('trees sit on the slope: no fill on crags over SCRUB_MAX_SLOPE_DEG, and no ground rises into any crown',()=>{
  const fp=new Footprints([...data.buildings,...data.roofs].map(b=>b.outer)),trees=placeTrees(scene.terrain,fp);
  let worst=-Infinity,at='';
+ // W14 re-pin (deliberate, same tolerances for every other tree): the rock-foot belt (ROCK_FOOT) and the Calton lip's bushes (CALTON_LIP)
+ // are planted unseated on the crag on purpose, foliage to the ground hanging on the face (R-wv3-a, R-wv3-d2; both city scorers named the
+ // bare rock foot and the tan lip). They are `full` and inside their boxes; waverley-city-w14-gardens.test.ts pins them. Every other tree keeps both rules.
+ // They carry `hung`; each stands within 8 m of its box (a belt crown leans out from the face by up to 0.75 of its radius).
+ const inB=(t:{x:number;z:number},b:readonly number[],m=8)=>t.x>=b[0]-m&&t.x<=b[1]+m&&t.z>=b[2]-m&&t.z<=b[3]+m;
+ const hung=(t:{x:number;z:number;full?:true;hung?:true})=>!!t.hung&&!!t.full&&(inB(t,ROCK_FOOT.box)||inB(t,CALTON_LIP.box));
+ assert.ok(trees.filter(hung).length>=200,'the hung belt is present (else this exemption is stale)');
  for(const t of trees){
+  if(hung(t))continue;
   if(t.kind!=='tree')assert.ok(slopeOf(scene.terrain,t.x,t.z)<=SCRUB_MAX_SLOPE_DEG,'no fill on the crag');
   const ch=crownDepth(t.kind)*t.height,cy=t.y+t.height-ch;
   for(let k=0;k<12;k++){const a=k*Math.PI/6;for(const f of [.6,1]){const g=scene.terrain.heightAt(t.x+Math.cos(a)*t.crown*f,t.z+Math.sin(a)*t.crown*f);
