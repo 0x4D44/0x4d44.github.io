@@ -401,9 +401,9 @@ export function waverleyFurnitureBatches(fp:WaverleyFurniturePlan):WaverleyFurni
   // Wave 14 (station baseline 7f37b527, S4 item 2, both scorers: "a perforated square tray panel sits beside the tray run, out of line"
   // in wv-platform-11-east, x 600-628, y 70-125): the end risers are gone. Seen along the platform each was a 0.3 x 0.6 m mapped panel
   // square to the eye, standing beside the first run. The run hangs instead on an upright rod at each end, from its inner lip up to the
-  // girder's underside, as the first run hangs on its rods. ASSUMED, R-wv1-b3.
+  // girder's underside, in the tray's galvanised grey (pass 2: the dark steel rod read as a dark bar beside the run). ASSUMED, R-wv1-b3.
   for(const s of [0,L2]){const foot=at(s,F.run2Offset-F.run2Width/2+F.run2Stay);
-   rod(overhead,[foot[0],y+F.trayLip/2,foot[1]],[foot[0],underGirder,foot[1]],F.trayRod,C.ole);}
+   rod(overhead,[foot[0],y+F.trayLip/2,foot[1]],[foot[0],underGirder,foot[1]],F.trayRod,C.riser);}
  }
  for(const o of fp.ole){
   // Wave 5: a drop tube from the gutter girder's underside, its insulator at the head, a stay to the messenger and a registration arm to
