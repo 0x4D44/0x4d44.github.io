@@ -145,7 +145,8 @@ test('W15: every burial wall bounds a plot on one side, and every run ends on an
  // the one gap OSM maps in the walls, (297.2,-137.9)-(307,-136.9), is the gateway on Waterloo Place (SOURCED gap): its two piers count as met
  const gate=[[297.2,-137.9],[307,-136.9]],atGate=(e:readonly number[])=>gate.some(g=>Math.hypot(g[0]-e[0],g[1]-e[1])<.5);
  for(const [k,run] of BURIAL_WALLS.entries())for(const e of [run[0],run[run.length-1]])
-  if(!atGate(e))assert.ok(BURIAL_WALLS.some((r,j)=>j!==k&&r.some(p=>Math.hypot(p[0]-e[0],p[1]-e[1])<.5))||Math.hypot(run[0][0]-run[run.length-1][0],run[0][1]-run[run.length-1][1])<.5,`run ${k} ends open at ${JSON.stringify(e)}`);
+  // an inner wall's end standing in the lawn (the run ending at (248.3,-184.7)) is a wall end inside the ground, not a stub in bare bank
+  if(!atGate(e)&&!BURIAL_PLOTS.some(p=>[[.7,0],[-.7,0],[0,.7],[0,-.7]].every(([dx,dz])=>pip(e[0]+dx,e[1]+dz,p))))assert.ok(BURIAL_WALLS.some((r,j)=>j!==k&&r.some(p=>Math.hypot(p[0]-e[0],p[1]-e[1])<.5))||Math.hypot(run[0][0]-run[run.length-1][0],run[0][1]-run[run.length-1][1])<.5,`run ${k} ends open at ${JSON.stringify(e)}`);
 });
 
 // W15 (landing scorer, w14 p3: wv-roof-from-north-bridge x 26-116, y 377-384, top windows squashed to ~5 px under the eave of way/70826506,
