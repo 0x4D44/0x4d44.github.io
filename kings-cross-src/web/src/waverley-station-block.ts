@@ -238,8 +238,8 @@ export const WAVERLEY_CONCOURSE_UNIT={height:3.5,bay:3.2,
   *  the sky's light and rendered as light as the stone at 0.7 and at 0.58). Pass 2c: the factors here scale linear colour (rgb() is
   *  THREE.Color's linear), so 0.7 rendered about 0.85x as seen; `plinthTone` 0.46 is 0.7x as seen (0.46^(1/2.2)), and `cast` 0.4 is
   *  about 0.66x (was 0.62, about 0.8x). Pass 3: the courses 0.4 and 0.34 m proud (were 0.2 and 0.13), in front of the piers' 0.3 m, so
-  *  the plinth runs the whole length under them as a dark base. */
- plinthTilt:[.8,.6] as const,plinthSteps:[[.16,.4],[.6,.34]] as const,plinthTone:.46,
+  *  the plinth runs the whole length under them as a dark base; `plinthTone` 0.4 (about 0.66x as seen, was 0.46). */
+ plinthTilt:[.8,.6] as const,plinthSteps:[[.16,.4],[.6,.34]] as const,plinthTone:.4,
  /** Wave 15 pass 2 (S5 2: "the fascia over the windows is two flat stripes; give it a projecting fascia and a dark shadow line under the
   *  cornice"): the fascia a stone band `fasciaDepth` m proud (was a 0.1 m painted green board), its face graded to `cast` x its tone up
   *  under the cornice (the cornice's cast shadow), its soffit dark; the sign a sunk panel in it. Pass 2 (S5 1: "neither the consoles nor
@@ -377,8 +377,10 @@ export function concourseUnitBatches(areas:readonly Pick<WaverleyArea,'outer'|'t
     carve(s-(U.pilaster+cw)/2,s+(U.pilaster+cw)/2,yc-ch,yc,U.pilasterDepth+cd,K.console,tone(k));}
    for(let k=0;k<n;k++){
     const s0=k*w+U.pilaster/2+.08,s1=(k+1)*w-U.pilaster/2-.08,m=(s0+s1)/2;if(s1-s0<.8){bare.push([k*w,(k+1)*w,-.1,h]);continue;}
-    // A sign panel sunk in the fascia (wave 15 pass 2: a darker stone panel, was a cream board), then the shopfront: frame, glass, a transom bar; or a glazed door in its own frame.
-    rect(trim,m-Math.min(1.2,(s1-s0)/2-.1),m+Math.min(1.2,(s1-s0)/2-.1),U.fascia[0]+.12,U.fascia[1]-.12,U.fasciaDepth+.012,rgb(U.carved.recess));
+    // A sign panel sunk in the fascia (wave 15 pass 2: a darker stone panel, was a cream board; pass 3: in the soffit's deep shade, so the
+    // entablature keeps the dark-over-light contrast the old green board gave: p3's own capture, p11-east x 0-340, y 415-525, std 54.1
+    // against base 57.5 with the panel at the recess tone), then the shopfront: frame, glass, a transom bar; or a glazed door in its own frame.
+    rect(trim,m-Math.min(1.2,(s1-s0)/2-.1),m+Math.min(1.2,(s1-s0)/2-.1),U.fascia[0]+.12,U.fascia[1]-.12,U.fasciaDepth+.012,rgb(U.carved.soffit));
     pools.push(at(m,1.2,0));
     const door=k%U.doorEvery===1&&s1-s0>U.doorWidth+.6;
     // Wave 14: the stone surround (U.surround) from pilaster to pilaster: jambs, a lintel up to the fascia and the stall riser, its face
