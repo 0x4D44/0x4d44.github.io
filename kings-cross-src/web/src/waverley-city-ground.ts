@@ -219,9 +219,9 @@ export const BIRCH_BARK=.6,BIRCH={height:16,radius:.55,tone:[.58,.56,.5]} as con
  *  ground, no trunk) and not seated: a crown leaning into a crag is what R-wv3-a shows. ASSUMED density and sizes. */
 /** Own capture (p1): isolated shrubs high on the face read as blots, and on the 60-68 degree face west of x -690 the crowns sank into the
  *  rock: shrubs only under `shrubTop` m, the top edge ragged (`ragged`, `raggedCell`), the crowns `lean`ed out from a steep face, the box to
-  *  x -760 (the face at x -749, MEASURED), the step 5 m (4.5 once the paths were kept open). Own capture (p2): rock showing between the crowns: `spread` .42 to .5 (held to
+  *  x -760 (the face at x -749, MEASURED), the step 5 m (4, and `shrub` .3 to .12, once the paths were kept open and the shrubs held to gorse size: own capture p5, rock between the low crowns). Own capture (p2): rock showing between the crowns: `spread` .42 to .5 (held to
  *  the species spread off the bank's lawn ring). Species sizes (the fabric test): the shrubs gorse-sized, 2.2-2.8 m; the paths kept open. */
-export const ROCK_FOOT={box:[-760,-545,228,335] as const,step:4.5,gaps:.06,top:48,ragged:14,raggedCell:18,cap:60,minSlope:14,maxSlope:74,size:[7,13] as [number,number],spread:.5,shrub:.3,shrubTop:25,shrubSize:[2.2,2.8] as [number,number],leanFrom:45,lean:.75} as const;
+export const ROCK_FOOT={box:[-760,-545,228,335] as const,step:4,gaps:.06,top:48,ragged:14,raggedCell:18,cap:60,minSlope:14,maxSlope:74,size:[7,13] as [number,number],spread:.5,shrub:.12,shrubTop:25,shrubSize:[2.2,2.8] as [number,number],leanFrom:45,lean:.75} as const;
 export const SHRUB_BAND={step:3.6,off:3.2,rise:.2,level:.05,gaps:.15,size:[2.4,3.4] as [number,number],spread:.75} as const;
 export const crownDepth=(kind:'tree'|'wood'|'scrub')=>kind==='tree'?.42:.4;
 /** Ground slope in degrees from central differences over 2 m. */
