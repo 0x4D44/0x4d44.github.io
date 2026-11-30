@@ -16,8 +16,9 @@ export const BURIAL_PLOTS:readonly (readonly Pt[])[]=[
  [[247.9,-159.2],[250.1,-160.8],[251.3,-159.1],[270.1,-152.3],[268.9,-147.2],[274.1,-145.5],[275.2,-149.8],[298.4,-142.4],[297.2,-137.8],[307,-137],[308.3,-140.8],
   [309.6,-143.7],[306,-154],[312.3,-154.6],[312.1,-156],[311.8,-161.7],[306.5,-161.5],[306.2,-167],[311.4,-167.2],[307,-180.8],[302.4,-180.5],[299.8,-214.8],[304.4,-215],
   [305.5,-217.8],[283.4,-211.1],[261.2,-204.1],[236.6,-196.8],[238.7,-179.6],[237.3,-179.2],[242.3,-169.5],[247,-160.7]],
- [[311.4,-167.2],[311.8,-161.7],[312.3,-154.6],[313.3,-149.7],[315.4,-139.5],[316.4,-134.1],[335.2,-144],[342.8,-147.7],[346.3,-152],[345.4,-156.6],[317,-178.6],
-  [314.5,-220],[304.4,-215],[307,-180.8]],
+ // pass 3 (landing scorer p2: lawn past the wall onto the bank, panorama x 317-391, y 576-618): the strip north of (307,-180.8)-(317,-178.6),
+ // between walls 184237436 and 322216466, is the bank by Regent Road, not burial ground; the plot ends at a wall there (BURIAL_WALLS)
+ [[311.4,-167.2],[311.8,-161.7],[312.3,-154.6],[313.3,-149.7],[315.4,-139.5],[316.4,-134.1],[335.2,-144],[342.8,-147.7],[346.3,-152],[345.4,-156.6],[317,-178.6],[307,-180.8]],
 ];
 /** The boundary walls (OSM barrier=wall, SOURCED lines). */
 export const BURIAL_WALLS:readonly (readonly Pt[])[]=[
@@ -27,18 +28,37 @@ export const BURIAL_WALLS:readonly (readonly Pt[])[]=[
  [[262.8,-186.3],[248.3,-184.7]],[[263.2,-182.6],[262.8,-186.3],[261.2,-204.1]],
  [[345.4,-156.6],[317,-178.6],[314.5,-220],[322,-218.5],[330.8,-216.5]],
  [[345.4,-156.6],[346.3,-154.1],[346.3,-152],[345.5,-149.5],[342.8,-147.7],[336.9,-145.1],[335.2,-144]],
+ // pass 3, ASSUMED closing walls: the eastern plot's north edge, and its edge by the Governor's House, so no lawn edge stands unwalled
+ [[307,-180.8],[317,-178.6]],[[316.4,-134.1],[335.2,-144]],
 ];
 /** ASSUMED: walls `wall.height` m over the ground, `wall.thick` thick, cut every `wall.step` m so the top follows the ground; stones on a
  *  jittered grid `spacing` m apart, kept `clear` m off any drawn block; a `monument` share of them pedestal monuments (`pedestal` m square,
  *  `tall` m, under a pyramid cap `cap` m), the rest headstones (`stone`: width, depth, height ranges), turned up to `turn` rad off the
- *  grid; tones `tone` of the stone, the grass `grass` (linear multiplier over the grass map). */
+ *  grid; tones `tone` of the stone, the grass `grass` (linear multiplier over the grass map; pass 3, landing scorer p2: the lime lawn
+ *  (102,141,69) toned toward the hill grass in front (78,92,44)), each cell up to `patch` lighter or darker; the lawn clipped to each plot
+ *  inset `inset` m, inside the walls' inner face (0.3 m). */
 export const BURIAL={wall:{height:2.4,thick:.6,step:4},spacing:5.4,clear:1.6,monument:.3,pedestal:[1,1.6],tall:[2,3.6],cap:.9,
- stone:{width:[.7,1.1],depth:.25,height:[1,1.7]},turn:.35,tone:[.55,1.05],grass:[.95,1.05,.9],lift:.8} as const;
+ stone:{width:[.7,1.1],depth:.25,height:[1,1.7]},turn:.35,tone:[.55,1.05],grass:[.6,.52,.42],patch:.14,inset:.45,lift:.8} as const;
 
 const pip=(x:number,z:number,p:readonly Pt[]):boolean=>{let y=false;for(let i=0,j=p.length-1;i<p.length;j=i++)if((p[i][1]>z)!==(p[j][1]>z)&&x<(p[j][0]-p[i][0])*(z-p[i][1])/(p[j][1]-p[i][1])+p[i][0])y=!y;return y;};
 const segDist=(x:number,z:number,r:readonly Pt[]):number=>Math.min(...r.map((a,i)=>{const b=r[(i+1)%r.length],dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1)));return Math.hypot(x-a[0]-t*dx,z-a[1]-t*dz);}));
 const hash=(a:number,b:number,k:number)=>{let h=Math.imul((a*73856093)^(b*19349663)^(k*83492791),0x9e3779b1)>>>0;h^=h>>>15;h=Math.imul(h,0x85ebca6b)>>>0;h^=h>>>13;return (h>>>0)/4294967296;};
 
+/** A ring moved `d` m inward (each corner along its mitre, held to 4 d: an acute corner of the plot needs the long mitre). */
+function inset(r:readonly Pt[],d:number):Pt[]{
+ let a=0;for(let i=0;i<r.length;i++){const p=r[i],q=r[(i+1)%r.length];a+=p[0]*q[1]-q[0]*p[1];}const s=a>0?1:-1;
+ const nrm=(p:Pt,q:Pt):Pt=>{const l=Math.hypot(q[0]-p[0],q[1]-p[1])||1;return [-s*(q[1]-p[1])/l,s*(q[0]-p[0])/l];};
+ return r.map((p,i)=>{const n0=nrm(r[(i+r.length-1)%r.length],p),n1=nrm(p,r[(i+1)%r.length]),m:Pt=[n0[0]+n1[0],n0[1]+n1[1]],dd=Math.max((m[0]*n1[0]+m[1]*n1[1]),.25);return [p[0]+m[0]*d/dd,p[1]+m[1]*d/dd];});
+}
+/** A polygon clipped to the box [x0,x1] x [z0,z1] (Sutherland-Hodgman). */
+function clipToBox(r:readonly Pt[],x0:number,z0:number,x1:number,z1:number):Pt[]{
+ let out:Pt[]=[...r];
+ for(const [axis,v,keepAbove] of [[0,x0,true],[0,x1,false],[1,z0,true],[1,z1,false]] as const){const inp=out;out=[];
+  for(let i=0;i<inp.length;i++){const p=inp[i],q=inp[(i+1)%inp.length],ip=keepAbove?p[axis]>=v:p[axis]<=v,iq=keepAbove?q[axis]>=v:q[axis]<=v;
+   if(ip)out.push(p);if(ip!==iq){const t=(v-p[axis])/(q[axis]-p[axis]);out.push([p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t]);}}
+  if(out.length<3)return [];}
+ return out;
+}
 /** A box from `y0` to `y1` turned by `u` (plan unit), half-sizes `a` along u and `b` across, no floor. */
 function box(batch:Batch,c:Pt,u:Pt,a:number,b:number,y0:number,y1:number,color:Rgb,ends=true):void{
  const v:Pt=[-u[1],u[0]],P=(su:number,sv:number,y:number):V3=>[c[0]+u[0]*a*su+v[0]*b*sv,y,c[1]+u[1]*a*su+v[1]*b*sv],k:[number,number][]=[[-1,-1],[1,-1],[1,1],[-1,1]];
@@ -52,10 +72,14 @@ export function buildBurialGround(stone:Batch,heightAt:(x:number,z:number)=>numb
  // own capture (pass 2 p4): at 0.2 m the grass lay under the ground cover (0.25 m over the terrain), showing in strips; over a 3 m cell the cover stands up to 0.75 m over the plane (MEASURED), so 0.8
  const grass=new Batch({colored:true}),cell=3,lift=BURIAL.lift;
  // the grass: the plots' cells of `cell` m whose centre is on a plot, each draped on the ground
- for(const plot of BURIAL_PLOTS){const xs=plot.map(p=>p[0]),zs=plot.map(p=>p[1]);
+ for(const [pi,plot0] of BURIAL_PLOTS.entries()){const plot=inset(plot0,BURIAL.inset),xs=plot.map(p=>p[0]),zs=plot.map(p=>p[1]);
   for(let x=Math.floor(Math.min(...xs)/cell)*cell;x<Math.max(...xs);x+=cell)for(let z=Math.floor(Math.min(...zs)/cell)*cell;z<Math.max(...zs);z+=cell){
-   if(!pip(x+cell/2,z+cell/2,plot))continue;const y=(px:number,pz:number)=>heightAt(px,pz)+lift;
-   grass.poly([[x,y(x,z),z],[x+cell,y(x+cell,z),z],[x+cell,y(x+cell,z+cell),z+cell],[x,y(x,z+cell),z+cell]],[[x,z],[x+cell,z],[x+cell,z+cell],[x,z+cell]],{facing:[0,1,0],color:[...BURIAL.grass] as Rgb});}}
+   const y=(px:number,pz:number)=>heightAt(px,pz)+lift,k=1+(hash(x,z,pi+11)-.5)*2*BURIAL.patch,col:Rgb=[BURIAL.grass[0]*k,BURIAL.grass[1]*k,BURIAL.grass[2]*k];
+   const corners:Pt[]=[[x,z],[x+cell,z],[x+cell,z+cell],[x,z+cell]];
+   if(corners.every(c=>pip(c[0],c[1],plot))&&segDist(x+cell/2,z+cell/2,plot)>cell){grass.poly(corners.map(([a,b]):V3=>[a,y(a,b),b]),corners,{facing:[0,1,0],color:col});continue;}
+   // a cell on the plot's edge: the inset plot clipped to the cell, triangulated
+   const piece=clipToBox(plot,x,z,x+cell,z+cell);if(piece.length<3)continue;
+   for(const f of THREE.ShapeUtils.triangulateShape(piece.map(p=>new THREE.Vector2(...p)),[])){const t=f.map(i=>piece[i]);grass.poly(t.map(([a,b]):V3=>[a,y(a,b),b]),t,{facing:[0,1,0],color:col});}}}
  // the walls: each run cut every wall.step m; outer faces both sides and the cope
  const W=BURIAL.wall;
  for(const line of BURIAL_WALLS)for(let i=0;i+1<line.length;i++){const a=line[i],b=line[i+1],len=Math.hypot(b[0]-a[0],b[1]-a[1]);if(len<.1)continue;const n=Math.max(1,Math.ceil(len/W.step)),u:Pt=[(b[0]-a[0])/len,(b[1]-a[1])/len];

@@ -74,14 +74,17 @@ test('W14 C5 p2: a sliver takes the one middling SLIVER.stone, not its hashed so
   assert.ok(lum>.6*ref,`the sliver's wall luminance ${lum.toFixed(3)} against SLIVER.stone ${ref.toFixed(3)}`);}finally{part.dispose();}
 });
 
-test('W14 pass 2: every windowed face puts its eave EAVE_HEAD.at of a storey past a window head, at least EAVE_HEAD.head m of stone over the glass',async()=>{
- const {eaveHeadShift,EAVE_HEAD}=await import('../src/waverley-city.ts');const {FACADE_GLASS}=await import('../src/materials.ts');
- for(const eaveUp of [7.3,12,18.65,33.1])for(const v of [3.6/2.8,3.6/3.5,3.6/4.5,1.07]){const t=(eaveUp*v+eaveHeadShift(eaveUp,v))/3.6;
-  assert.ok(Math.abs(t-Math.floor(t)-EAVE_HEAD.at)<1e-9,`eave ${eaveUp} m at v ${v}: ${t}`);}
- // the stone between the top window's glass head and the eave, at the lowest storey of either town
- const lowest=Math.min(FACADE_RHYTHM.old.storey[0],FACADE_RHYTHM.new.storey[0]);
- assert.ok((1+EAVE_HEAD.at-FACADE_GLASS.stone[3])*lowest>=EAVE_HEAD.head,'stone over the head');
- assert.ok(EAVE_HEAD.at<FACADE_GLASS.stone[2],'the eave below the next storey\'s glass');
+// re-written deliberately in pass 3 (landing scorer p2: the pass-2 slide fixed the eave but pushed bottom rows into the pavement and the
+// shopfront fascia): the eave rule is kept at the same tolerance and a sill rule added
+test('W14 pass 3: every windowed face fits its storeys between a sill anchor and its eave: stone over the top glass, a sill over the anchor',async()=>{
+ const {faceGrid,EAVE_HEAD,FACE_GRID}=await import('../src/waverley-city.ts');const {FACADE_GLASS}=await import('../src/materials.ts');
+ let fitted=0;
+ for(const span of [5.5,7.3,12,18.65,33.1])for(const st of [2.8,3.1,3.5,4.4]){const rv=3.6/st,g=faceGrid(span,rv),t=(span*g.v+g.shift)/3.6;
+  assert.ok(Math.abs(t-Math.floor(t)-EAVE_HEAD.at)<1e-9,`eave at span ${span}, storey ${st}: ${t}`);
+  const storey=3.6/g.v;assert.ok((1+EAVE_HEAD.at-FACADE_GLASS.stone[3])*storey>=EAVE_HEAD.head-1e-9,'stone over the top glass');
+  if(g.shift===0){fitted++;assert.ok(FACADE_GLASS.stone[2]*storey>=.5,`the lowest glass ${(FACADE_GLASS.stone[2]*storey).toFixed(2)} m over the anchor`);
+   assert.ok(storey>=st*FACE_GRID.stretch[0]-1e-9&&storey<=st*FACE_GRID.stretch[1]+1e-9);}}
+ assert.ok(fitted>=12,`${fitted} of 20 faces fitted`);
 });
 
 test('W14 pass 2: the Old Calton Burial Ground has grass, walls and stones; its vaults stand over their highest ground',async()=>{
@@ -107,5 +110,19 @@ test('W14 pass 2 fix: the burial grass stands over the ground cover\'s drape (0.
     for(let a=0;a<=1;a+=.25)for(let b=0;b<=1;b+=.25){const h00=H(x,z),h10=H(x+cell,z),h11=H(x+cell,z+cell),h01=H(x,z+cell),y=(a>=b?h00+(h10-h00)*a+(h11-h10)*b:h00+(h11-h01)*a+(h01-h00)*b)+BURIAL.lift;
      worst=Math.max(worst,H(x+cell*a,z+cell*b)+.25-y);}}}
   assert.ok(worst<0,`the cover stands ${worst.toFixed(2)} m over the grass somewhere`);
+ }finally{s.dispose();}
+});
+
+test('W14 pass 3: the burial lawn stays inside its walled plots (inset), toned toward the hill grass',async()=>{
+ const {buildWaverleyScene}=await import('../src/waverley-scene.ts');const {BURIAL_PLOTS,BURIAL}=await import('../src/waverley-city-burial.ts');
+ const s=buildWaverleyScene({lighting:false});
+ try{const g=s.group.getObjectByName('waverley-burial-grass') as THREE.Mesh,p=g.geometry.getAttribute('position'),c=g.geometry.getAttribute('color');
+  const pip=(x:number,z:number,r:readonly (readonly number[])[])=>{let y=false;for(let i=0,j=r.length-1;i<r.length;j=i++)if((r[i][1]>z)!==(r[j][1]>z)&&x<(r[j][0]-r[i][0])*(z-r[i][1])/(r[j][1]-r[i][1])+r[i][0])y=!y;return y;};
+  const d=(x:number,z:number,r:readonly (readonly number[])[])=>Math.min(...r.map((a,i)=>{const b=r[(i+1)%r.length],dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1)));return Math.hypot(x-a[0]-t*dx,z-a[1]-t*dz);}));
+  let out=0;for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i);if(!BURIAL_PLOTS.some(r=>pip(x,z,r)&&d(x,z,r)>=BURIAL.inset*.6))out++;}
+  assert.equal(out,0,`${out} lawn vertices past a plot's inset edge`);
+  // the bank north of the eastern plot (Regent Road side) has none
+  for(let i=0;i<p.count;i++)assert.ok(!(p.getX(i)>305&&p.getX(i)<315&&p.getZ(i)<-185),'no lawn on the bank');
+  let g1=0;for(let i=0;i<c.count;i++)g1+=c.getY(i)/c.count;assert.ok(g1<.7,`lawn green tone ${g1.toFixed(2)}`);
  }finally{s.dispose();}
 });
