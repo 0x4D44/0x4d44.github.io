@@ -364,6 +364,8 @@ const ROOF_AIR_RECEIVERS = [
  *  of depth wide, falling as exp(-depth/fall) over a floor (0.10: at 0.06 the lower near wall measured 33-45 at night, the scorer asked 50-60). Wave 5: the spread was 0.45 + 0.35 per unit, so the
  *  fascia downlights' pools (every 1.33 m) merged into one vertical gradient; now they stay apart with darker gaps (ASSUMED). */
 export const STEPS_POOL = {spread:[.3,.12], floor:.10, peak:1.6, fall:3.2} as const;
+/** Wave 14: after dark the steps wall keeps this share of the scene's light on it, under the ambient cut (ASSUMED; night only). */
+export const STEPS_WALL_FILL = .35;
 export const stepsPoolGain = (along:number, depth:number) => {const drop=Math.max(0,depth-.3),w=STEPS_POOL.spread[0]+STEPS_POOL.spread[1]*drop,a=(((along-2)/4+.5)%1+1)%1*4-2;
  return STEPS_POOL.floor+STEPS_POOL.peak*Math.exp(-a*a/(w*w))*Math.exp(-drop/STEPS_POOL.fall);};
 export const CASTLE_NIGHT = {colour:[1.0,0.72,0.42], gain:3.3, top:.5, fallFrom:50, fallTo:100, rockFrom:6, rockTo:60, northFrom:215, northTo:290, rock:.6} as const;
@@ -665,7 +667,13 @@ float poolDrop = max(0.0,vStepsPool.y-0.3);
 float poolSpread = ${glsl(STEPS_POOL.spread[0])}+${glsl(STEPS_POOL.spread[1])}*poolDrop;
 totalEmissiveRadiance += uStationLampLevel*diffuseColor.rgb*vec3(1.0,0.74,0.46)
   *(${glsl(STEPS_POOL.floor)}+${glsl(STEPS_POOL.peak)}*exp(-poolAlong*poolAlong/(poolSpread*poolSpread))*exp(-poolDrop/${glsl(STEPS_POOL.fall)}));
-// steps-wall-pools-end`,true,{declaration:'attribute vec2 stepsPool;',varying:'varying vec2 vStepsPool;',assignment:'vStepsPool = stepsPool;'});
+// steps-wall-pools-end`,true,{declaration:'attribute vec2 stepsPool;',varying:'varying vec2 vStepsPool;',assignment:'vStepsPool = stepsPool;'},
+    // Wave 14 (F5 night, s1 on 7f37b527: from wv-waverley-steps the walls a flat warm fill, 110-140, with no visible source): the scene's
+    // night light on the wall cut further (STEPS_WALL_FILL), so the pools carry it. Night program only.
+    {diffuse:`// steps-wall-fill-begin
+reflectedLight.directDiffuse *= ${glsl(STEPS_WALL_FILL)};
+reflectedLight.indirectDiffuse *= ${glsl(STEPS_WALL_FILL)};
+// steps-wall-fill-end`});
   // The concourse shopfronts (waverley-station-block.ts): only their glass, the one trim colour bluer than green, is lit from within.
   const shops = scene.getObjectByName('waverley-concourse-units');
   // Wave 14 pass 2: the fit-out in the night program only (lit), the day program main's text.
