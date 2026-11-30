@@ -220,7 +220,9 @@ export const WAVERLEY_CONCOURSE_UNIT={height:3.5,bay:3.2,plinth:.3,
  /** The drip's cast shadow on the wall under the cornice: at most 0.25 m deep (ASSUMED). */
  dripShadow:.25,
  /** Pass 3: a return's (pier, console and reveal sides') normal, along the wall and out of it (unit length): lit as a mid shade. ASSUMED. */
- returnTilt:[.45,.893] as const,plinthSteps:[[.16,.2],[.3,.13]] as const,
+ returnTilt:[.45,.893] as const,
+ /** Pass 3: a plinth step's face normal, out of the wall and up (unit length). ASSUMED. */
+ plinthTilt:[.8,.6] as const,plinthSteps:[[.16,.2],[.3,.13]] as const,
  /** A capital on every pilaster's head: 0.2 m wider and 0.12 m prouder than its shaft (pass 2 of wave 13: at 0.12 / 0.06 it did not read
   *  from wv-platform-11-east). Wave 14 pass 2 (block p1 cmp score, "blocks S5" 1: "no carving; consoles or brackets at the pier tops"):
   *  0.45 m high (was 0.18), its face a console scroll on the carving map (concourseCarvingTexture), and the shaft's face the map's
@@ -289,7 +291,9 @@ export function concourseUnitBatches(areas:readonly Pick<WaverleyArea,'outer'|'t
    // one), no end faces.
    rect(len>=2?trim:stone,0,len,-.1,h,0,len>=2?P.render:wall);
    for(const [j,[top,o]]of U.plinthSteps.entries()){const ya=j?U.plinthSteps[j-1]![0]:-.1,c=j?dressed:plinth,s0=-o*tS,s1=len+o*tE;
-    stone.poly([at(s0,o,ya),at(s1,o,ya),at(s1,o,top),at(s0,o,top)],[[s0,ya],[s1,ya],[s1,top],[s0,top]],{facing,color:c});
+    // Its face's normal tilted up (U.plinthTilt), so a step on a wall turned from the sun (the corner seen in wv-platform-11-east at
+    // x 49-57, y 526-530) takes the sky's light and reads as stone, not a black stub on the paving.
+    stone.poly([at(s0,o,ya),at(s1,o,ya),at(s1,o,top),at(s0,o,top)],[[s0,ya],[s1,ya],[s1,top],[s0,top]],{facing,normal:[out[0]*U.plinthTilt[0],U.plinthTilt[1],out[1]*U.plinthTilt[0]],color:c});
     stone.poly([at(s0,o,top),at(s1,o,top),at(len,0,top),at(0,0,top)],[[s0,0],[s1,0],[len,o],[0,o]],{facing:[0,1,0],color:c});}
    // A face perpendicular to the wall at s (looking along d by `dir`), from `o0` to `o1` out, between heights ya and yb.
    // Pass 3 (block p2 cmp score: the returns read as near-black lines, luma 22-31): its normal tilted out of the wall (U.returnTilt), so
