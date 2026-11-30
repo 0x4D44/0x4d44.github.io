@@ -231,9 +231,9 @@ export const WAVERLEY_CONCOURSE_UNIT={height:3.5,bay:3.2,plinth:.3,
  /** Pass 3: a plinth step's face normal, out of the wall and up (unit length). ASSUMED. */
  /** Wave 15 pass 2 (w15 block p1 cmp score, S5 3: "the darker lower courses do not show at this distance; make the plinth 0.5-0.8 m tall
   *  at about 0.7x the main stone"): the set-back course up to 0.6 m (was 0.3), the stall riser's height, in the stone x `plinthTone`
-  *  (0.58: its face's up-tilted normal takes the sky's light, so at 0.7 it rendered at luma ~145 beside the stone's ~165; 0.58 is about
-  *  0.7x the stone as seen). */
- plinthTilt:[.8,.6] as const,plinthSteps:[[.16,.2],[.6,.13]] as const,plinthTone:.58,
+  *  (pass 2b: lit as the wall is, without U.plinthTilt, which only the low dark course keeps: with the up-tilted normal the course took
+  *  the sky's light and rendered as light as the stone at 0.7 and at 0.58). */
+ plinthTilt:[.8,.6] as const,plinthSteps:[[.16,.2],[.6,.13]] as const,plinthTone:.7,
  /** Wave 15 pass 2 (S5 2: "the fascia over the windows is two flat stripes; give it a projecting fascia and a dark shadow line under the
   *  cornice"): the fascia a stone band `fasciaDepth` m proud (was a 0.1 m painted green board), its face graded to `cast` x its tone up
   *  under the cornice (the cornice's cast shadow), its soffit dark; the sign a sunk panel in it. Pass 2 (S5 1: "neither the consoles nor
@@ -316,7 +316,7 @@ export function concourseUnitBatches(areas:readonly Pick<WaverleyArea,'outer'|'t
    for(const [j,[top,o]]of U.plinthSteps.entries()){const ya=j?U.plinthSteps[j-1]![0]:-.1,c=j?shadeBy(dressed,U.plinthTone):plinth,s0=-o*tS,s1=len+o*tE;
     // Its face's normal tilted up (U.plinthTilt), so a step on a wall turned from the sun (the corner seen in wv-platform-11-east at
     // x 49-57, y 526-530) takes the sky's light and reads as stone, not a black stub on the paving.
-    stone.poly([at(s0,o,ya),at(s1,o,ya),at(s1,o,top),at(s0,o,top)],[[s0,ya],[s1,ya],[s1,top],[s0,top]],{facing,normal:[out[0]*U.plinthTilt[0],U.plinthTilt[1],out[1]*U.plinthTilt[0]],color:c});
+    stone.poly([at(s0,o,ya),at(s1,o,ya),at(s1,o,top),at(s0,o,top)],[[s0,ya],[s1,ya],[s1,top],[s0,top]],{facing,normal:j?undefined:[out[0]*U.plinthTilt[0],U.plinthTilt[1],out[1]*U.plinthTilt[0]],color:c});
     stone.poly([at(s0,o,top),at(s1,o,top),at(len,0,top),at(0,0,top)],[[s0,0],[s1,0],[len,o],[0,o]],{facing:[0,1,0],color:c});}
    // A face perpendicular to the wall at s (looking along d by `dir`), from `o0` to `o1` out, between heights ya and yb.
    // Pass 3 (block p2 cmp score: the returns read as near-black lines, luma 22-31): its normal tilted out of the wall (U.returnTilt), so
