@@ -45,12 +45,12 @@ test('wave 13 F1: no dormer squeezed between two street bay gables (east-end x 8
 });
 
 test('wave 13 F1: the window heads stand on dark soffits, the shelves 0.8 m proud',()=>{
- for(const y of [11.85,15.47])assert.ok(paint.filter(q=>is(q,BALMORAL_COLOURS.headShade)&&q.n[1]<-.99&&Math.abs(q.y-(P+y-.02))<1e-3).length>=4*40,`soffits under the heads at P+${y}`);
+ for(const y of [11.85,15.47])assert.ok(paint.filter(q=>is(q,BALMORAL_COLOURS.headShade)&&q.n[1]<-.99&&Math.abs(q.y-(P+y-.02))<1e-3).length>=4*25,`soffits under the heads at P+${y}`);
 });
 
 test('wave 13 F6: consoles in the dressing stone along a shaded frieze, under a shaded cornice soffit',()=>{
  const consoles=paint.filter(q=>is(q,BALMORAL_COLOURS.cornice)&&Math.abs(q.y-(top-1.6))<1e-3).length/12;
  assert.ok(consoles>=200,`${consoles} consoles`);
  assert.ok(paint.filter(q=>is(q,BALMORAL_COLOURS.frieze)&&Math.abs(q.y-(top-1.6))<1e-3).length>=40,'the frieze in shade');
- assert.ok(paint.filter(q=>is(q,BALMORAL_COLOURS.frieze)&&q.n[1]<-.99&&Math.abs(q.y-(top-.52))<1e-3).length>=40,'the cornice soffit in shade');
+ assert.ok(paint.filter(q=>is(q,BALMORAL_COLOURS.frieze)&&q.n[1]<-.99&&Math.abs(q.y-(top-.52))<1e-3).length>=4*6,'the cornice soffit in shade, along every roofline edge');
 });

@@ -128,18 +128,19 @@ test('wave 4 night: the facade is lit in street pools falling off upward, and th
 test('wave 4 pass 2 F1: each oriel is textured with the facade windows, on stepped corbels under a balustraded cap',()=>{
  const facade=positions(mesh('waverley-balmoral-facade'));
  // Re-pinned (wave 7, F1: the west face's canted bays carry no oriel, the bay itself being the projection): the other bays
- // Re-pinned (wave 13, F1: the street bays are canted too and carry no oriel, waverley-balmoral-w13.test.ts): the wall oriels, at least four
- const bays=frontage.hotel.oriels as {x:number;z:number}[];
- assert.ok(bays.length>=4,`${bays.length} wall oriels`);
+ // Re-pinned (wave 13, F1, both frontage baselines 30f13284: the street bays "barely project"; they are now canted from the balcony to the
+ // cornice, 1.4 m proud, and carry no oriel, the bay itself the projection; no wall window has room for one, so no oriel remains): each
+ // street bay is textured with the facade windows from its corbelled foot to the cornice, on two stepped corbel courses, under a moulded cap
+ const bays=(frontage.hotel.bayGables as {x:number;z:number;canted:boolean}[]).filter(b=>!b.canted);
+ assert.equal((frontage.hotel.oriels as unknown[]).length,0,'no oriels: the street bays themselves project');
  for(const b of bays){
-  // the oriel's faces: facade-textured vertices at its base and head, 1.4 m off the wall
-  const near=facade.filter(v=>Math.hypot(v.x-b.x,v.z-b.z)<2.8);
-  assert.ok(near.some(v=>Math.abs(v.y-(P+12.6))<1e-3)&&near.some(v=>Math.abs(v.y-(P+19.6))<1e-3),`oriel faces at ${b.x.toFixed(1)}`);
+  const near=facade.filter(v=>Math.hypot(v.x-b.x,v.z-b.z)<5);
+  assert.ok(near.some(v=>Math.abs(v.y-(P+8.5))<1e-3)&&near.some(v=>Math.abs(v.y-(P+BALMORAL_LEVELS.cornice))<1e-3),`bay faces at ${b.x.toFixed(1)}`);
  }
  const paint=positions(mesh('waverley-frontage-structure'));
  for(const b of bays){
-  const near=paint.filter(v=>Math.hypot(v.x-b.x,v.z-b.z)<3.2);
-  assert.ok(near.some(v=>Math.abs(v.y-(P+12.6-.96))<1e-3),'a third corbel course');
-  assert.ok(near.some(v=>Math.abs(v.y-(P+19.6+1.08))<1e-3),'a balustrade rail over the cap');
+  const near=paint.filter(v=>Math.hypot(v.x-b.x,v.z-b.z)<5);
+  assert.ok(near.some(v=>Math.abs(v.y-(P+8.5-.6))<1e-3),'a second corbel course');
+  assert.ok(near.some(v=>Math.abs(v.y-(P+BALMORAL_LEVELS.cornice-.1))<1e-3),'a moulded cap under the cornice');
  }
 });
