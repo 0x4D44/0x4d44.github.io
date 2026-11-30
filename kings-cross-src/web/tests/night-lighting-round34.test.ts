@@ -168,7 +168,8 @@ test('the changed night program reaches only Balmoral glazing and facade stone a
   // re-pinned (Waverley wave 12, F6: balmoralWeathering adds a grey-buff weathering noise field, so the facade's day program changes
   // deliberately; the night code changed nowhere in it; same assertion; before it, 0e8693cd)
   // re-pinned (Waverley wave 14, F6: balmoralWeathering adds a storey-by-bay tone and a day-only west-face tint, so the Balmoral facade's day program changes deliberately; night output unchanged; same assertion; was 95a95ed8)
-  const day = '144e305fc2c468c2b0a43933e6ff4061b74336c4878c44e80a65b60cbe5b246e';
+  // re-pinned (Waverley wave 15, F6/F3/F4: the Balmoral facade's day program adds the street fronts' tint (balmoralStreetTint) and the frontage paint's day program adds the coursed stone and the hotel stone's tint (paint-stone), so these day fingerprints change; the night code is unchanged in kind)
+  const day = '415914ca62c7d6db5b5ba621e0ccc9eb1ef1242dc05de5787c7c7b1b96003e57';
   const dayKey = material.customProgramCacheKey();
   assert.equal(fingerprint(), day);
   glow.setLevel(1);
@@ -188,7 +189,9 @@ test('the changed night program reaches only Balmoral glazing and facade stone a
   // too, outside the room and stone code; before it, 86b66d73)
   // and re-pinned (Waverley wave 14, F6: balmoralWeathering's storey-by-bay tone and its west-face tint, weighted to nothing under the
   // night sky, in this night variant too, outside the room and stone code; before it, a41d3157)
-  assert.equal(sha(source.replace(roomCode, '').replace(stoneCode, '')), '2ba2ffeb2796d951d36f6a65d6e95554aa5744f8714f261ee4850237a3b22238');
+  // and re-pinned (Waverley wave 15, F6: balmoralStreetTint, the street fronts' day tint, weighted to nothing under the night sky, in this
+  // night variant too, outside the room and stone code; before it, 2ba2ffeb)
+  assert.equal(sha(source.replace(roomCode, '').replace(stoneCode, '')), '9c83e4fff50670c228189c5e0e63f48ec913af0feb0640c01ee1c544721d8c11');
   const sample = rooms(source);
   assert.deepEqual(sample(54, 21.3, .78), [0,0,0]);
   assert.deepEqual(sample(54, 23.0), [0,0,0]);

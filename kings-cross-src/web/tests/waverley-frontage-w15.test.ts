@@ -71,7 +71,7 @@ test('wave 15 night: the tower shaft takes the body\'s flood from the cornice up
  const b=buildWaverleyScene({lighting:false}),glow=createWaverleyGlow(b.group);glow.setLevel(1);
  try{
   const code=block(shader((b.group.getObjectByName('waverley-balmoral-tower') as THREE.Mesh).material as THREE.Material).fragmentShader,'balmoral-shaft-spill');
-  const at=(h:number)=>{const e={vars:{uStationLampLevel:1,towerFloodFacing:1,towerFloodStone:1,towerHeight:h,totalEmissiveRadiance:[0,0,0]}};new Glsl('').run(code,e);return (e.vars.totalEmissiveRadiance as number[])[0]!;};
+  const at=(h:number)=>{const e={vars:{uStationLampLevel:1,towerFloodFacing:1,towerFloodStone:1,towerBand:0,towerHeight:h,totalEmissiveRadiance:[0,0,0]}};new Glsl('').run(code,e);return (e.vars.totalEmissiveRadiance as number[])[0]!;};
   assert.ok(at(28)>=.03,`the shaft's foot lit: ${at(28).toFixed(4)}`);
   assert.ok(at(28)>=.3*at(38),`an even wash up the shaft: ${at(28).toFixed(4)} at 28 m, ${at(38).toFixed(4)} at 38 m`);
   assert.equal(at(24),0,'not below the body\'s cornice');

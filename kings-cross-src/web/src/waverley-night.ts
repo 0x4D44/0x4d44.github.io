@@ -856,8 +856,9 @@ totalEmissiveRadiance += uStationLampLevel*towerFloodFacing*towerFloodStone*0.85
 // Wave 15 (both frontage baselines 55ec11cb night, wv-balmoral-east-end x 620-700 y 280-380: the shaft MEASURED (90,71,53), darker than
 // the lit body (113,69,43) and the crown (126,104,75), an unlit band between them): the body's flood carried up the shaft, 0.8 (was 0.44)
 // on a 14 m fall-off (was 6 m) from the body's cornice (was from 27 m), so the shaft's foot meets the body's floodlit stone (ASSUMED)
-// pass 2: 0.62 in the stage flood's warm hue throughout (pass 1's 0.8 MEASURED (136,116,93), paler and greyer than the crown)
-totalEmissiveRadiance += uStationLampLevel*towerFloodFacing*towerFloodStone*0.62*exp(-max(0.0,40.6-towerHeight)/14.0)
+// pass 2: 0.62 in the stage flood's warm hue throughout (pass 1's 0.8 MEASURED (136,116,93), paler and greyer than the crown), 0.75 of
+// it off the built string courses and 1.25 on them (towerBand), so the courses keep their luma step over the wash (round 27)
+totalEmissiveRadiance += uStationLampLevel*towerFloodFacing*towerFloodStone*0.62*(0.75+0.5*towerBand)*exp(-max(0.0,40.6-towerHeight)/14.0)
   *(1.0-smoothstep(40.6,41.0,towerHeight))*smoothstep(25.5,27.0,towerHeight)*vec3(0.20,0.14,0.085);
 // balmoral-shaft-spill-end
 // balmoral-tower-grade-end`, diffuse:towerDiffuse, fog:towerFog('1.0')});

@@ -144,8 +144,8 @@ export const EAST_END_EYE=[70,17.86,-185] as const,DOME_CLEAR_RADIUS=8,DOME_CLEA
  *  (pass 2: the street fronts' darker, redder tint is gone: on the facade alone it parted the walls from the gables, stacks and
  *  bays' stone, a seam at the cornice from the east end). ASSUMED, set against R-wv2-b and R-wv2-a2 on the frozen views. */
 /** Wave 15 (F6, both frontage baselines 55ec11cb: from the east end, x 300-940 y 200-700, one clean light fawn, its lit stone MEASURED
- *  median sRGB 116,100,80; R-wv2-a2 and R-wv1-a: darker, redder sandstone, varied storey by storey): the storey tone +/-9% (was 6%). */
-export const BALMORAL_W14_TONE={storey:.09,west:[2.3,2.05,1.45] as const} as const;
+ *  median sRGB 116,100,80; R-wv2-a2 and R-wv1-a: darker, redder sandstone): the storey tone stays +/-6% (wave 14's pin). */
+export const BALMORAL_W14_TONE={storey:.06,west:[2.3,2.05,1.45] as const} as const;
 /** Wave 15 (F6): by day the street fronts (north to Princes Street, east to North Bridge) a darker, redder sandstone, `tint` (linear
  *  multipliers; aimed at R-wv2-a2's wall, about sRGB 99,77,56, MEASURED in wave 14). Wave 14 pass 2 dropped this tint because it was on the
  *  facade alone and parted the walls from the gables, stacks and bay stone at the cornice: now one rule (balmoralStreetTint) is applied to

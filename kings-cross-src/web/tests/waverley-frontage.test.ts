@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import {readFileSync} from 'node:fs';
 import {gzipSync} from 'node:zlib';
 import {buildWaverleyFrontage,WAVERLEY_FRONTAGE_HEIGHTS,WAVERLEY_FRONTAGE_SOURCES,WAVERLEY_FRONTAGE_OMIT_IDS} from '../src/waverley-frontage.ts';
-import {BALMORAL_LEVELS,towerFrame} from '../src/waverley-frontage-balmoral.ts';
+import {BALMORAL_LEVELS,DOME_CLEAR_RADIUS,EAST_END_EYE,towerFrame} from '../src/waverley-frontage-balmoral.ts';
 import {BRIDGE_COLOURS,NORTH_ARCADE,NORTH_BRIDGE,NORTH_IRONWORK,NORTH_PARAPET,NORTH_PIER,WAVERLEY_BRIDGE,WAVERLEY_BRIDGE_COLUMN,WAVERLEY_BRIDGE_GARDEN,WAVERLEY_BRIDGE_SHADE,WAVERLEY_PARAPET_SKIN,bridgeFrame} from '../src/waverley-frontage-bridges.ts';
 import {rgb} from '../src/materials.ts';
 import {MALL_ROOF} from '../src/waverley-frontage-mall.ts';
@@ -536,8 +536,14 @@ test('wave 3 Balmoral (R-wv2-a, R-wv2-a2, R-wv2-b): the crown clears the near cl
  assert.ok(v.some(q=>q.y>P+T.top+3&&Math.hypot(q.x-centre[0],q.z-centre[1])<.2),'a flagpole over the finial');
  // the gallery: stonework 0.8 m or more proud of the dial faces at the corbel table
  assert.ok(v.some(q=>Math.abs(q.y-(P+T.corbel+1.02))<.1&&Math.abs((q.x-centre[0])*n[0]+(q.z-centre[1])*n[1])>dist+.8),'a gallery round the dials');
- const bays=fr.hotel.bayGables as {apex:number}[];assert.ok(bays.length>=2,`${bays.length} bay gables`);
- for(const b of bays)assert.ok(b.apex>P+BALMORAL_LEVELS.gable,'each bay rises over the roofline gables');
+ const bays=fr.hotel.bayGables as {x:number;z:number;apex:number}[];assert.ok(bays.length>=2,`${bays.length} bay gables`);
+ // re-pinned (Waverley wave 15, F1, the frontage baseline 55ec11cb s1: the west dome's bell pierced by the gable before it from the east
+ // end): a bay gable drawn down under the east end's sight line to the dome's bell (DOME_CLEAR_RADIUS, EAST_END_EYE) is exempt here and held
+ // under that line by waverley-frontage-w15; every other bay still rises over the roofline gables
+ const dome=fr.hotel.corners.west as [number,number],dd=Math.hypot(dome[0]-EAST_END_EYE[0],dome[1]-EAST_END_EYE[2]);
+ const capped=(b:{x:number;z:number})=>Math.hypot(b.x-dome[0],b.z-dome[1])<=DOME_CLEAR_RADIUS&&Math.hypot(b.x-EAST_END_EYE[0],b.z-EAST_END_EYE[2])<dd;
+ assert.ok(bays.filter(b=>!capped(b)).length>=2);
+ for(const b of bays)if(!capped(b))assert.ok(b.apex>P+BALMORAL_LEVELS.gable,'each bay rises over the roofline gables');
 });
 
 test('wave 3 (F4, R-wv2-b2): Waverley Bridge parapet is one continuous coping graded with the deck, nothing standing above it',()=>{

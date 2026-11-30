@@ -86,6 +86,9 @@ test('wave 12 night: the tower shaft grades up into the clock stage\'s floodligh
  // the shader model over a flat albedo (main 90b121cd: 38.5 m at 0.47 of the stage at 42.2 m, b/r 0.52 there and 0.49 at 40.3 m)
  const mid=at(38.5),top=at(40.3),stage=at(42.2),low=at(30);
  assert.ok(luma(mid)>=.7*luma(stage),`the shaft's upper storey ${luma(mid).toFixed(4)} against the stage ${luma(stage).toFixed(4)}`);
- assert.ok(luma(mid)>2*luma(low),'brighter toward the corbel table');
+ // re-pinned (Waverley wave 15, both frontage baselines 55ec11cb night: the shaft read as an unlit band between the floodlit body and the
+ // crown, wv-balmoral-east-end x 620-700 y 280-380): the body's flood now carries up the shaft from the cornice, so its foot is lit too;
+ // still brighter toward the corbel table, by 1.5-2x (was over 2x)
+ assert.ok(luma(mid)>1.5*luma(low)&&luma(mid)<=2*luma(low),`brighter toward the corbel table: ${luma(mid).toFixed(4)} at 38.5 m, ${luma(low).toFixed(4)} at 30 m`);
  for(const c of [mid,top])assert.ok(c[2]!/c[0]!<.45,`warm under the stage, in the flood's hue ${c.map(v=>v.toFixed(4))}`);
 });

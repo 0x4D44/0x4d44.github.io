@@ -206,8 +206,9 @@ test('Balmoral changes activate only at night and restore the exact day and Pert
     // re-pinned (Waverley wave 12, F6: balmoralWeathering adds a grey-buff weathering noise field, so the facade's day program changes
     // deliberately; the night code changed nowhere in it; same assertion; before it, 0e8693cd)
     // re-pinned (Waverley wave 14, F6: balmoralWeathering adds a storey-by-bay tone and a day-only west-face tint, so the Balmoral facade's day program changes deliberately; night output unchanged; same assertion; was 95a95ed8)
-    '144e305fc2c468c2b0a43933e6ff4061b74336c4878c44e80a65b60cbe5b246e',
-    '65db50d191621595fc5c5111bdec46ccdd6fef70b3540aa0e869438ea2e29e1b', // re-pinned wave 13 (F1, the canted Balmoral street bays widen the hotel facade's box the frontage paint's program carries as literals, x max 95.900 -> 96.032 and z min -143.500 -> -143.850; no shader logic changes; was 748de095); earlier: re-pinned wave 5 (F4, scorer w5-bridges p1): the frontage paint's day program adds the warm-key-only bridgeSun term (waverley-frontage.ts)
+    // re-pinned (Waverley wave 15, F6/F3/F4: the Balmoral facade's day program adds the street fronts' tint (balmoralStreetTint) and the frontage paint's day program adds the coursed stone and the hotel stone's tint (paint-stone), so these day fingerprints change; the night code is unchanged in kind)
+    '415914ca62c7d6db5b5ba621e0ccc9eb1ef1242dc05de5787c7c7b1b96003e57',
+    '80875420bd46359e8963d1e6dab27d001424add1b012586d334a38ff4305246d', // re-pinned wave 13 (F1, the canted Balmoral street bays widen the hotel facade's box the frontage paint's program carries as literals, x max 95.900 -> 96.032 and z min -143.500 -> -143.850; no shader logic changes; was 748de095); earlier: re-pinned wave 5 (F4, scorer w5-bridges p1): the frontage paint's day program adds the warm-key-only bridgeSun term (waverley-frontage.ts)
   ]);
   glow.setLevel(.003);
   assert.deepEqual(materials.map(fingerprint), day);
