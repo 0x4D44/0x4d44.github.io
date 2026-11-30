@@ -49,12 +49,13 @@ export const FAR_HILLS=[
  *  degrees darkens toward the crag's tone, up to `bandDark` of it at band[1]; and `gold` of the upper hill's grass is summer gold too. ASSUMED. */
 /** W6 C6 (scorer, two waves: the Salisbury Crags band still pale blue-grey in wv-north-bridge-west, x 340-520, y 160-215; R-wv3-d2's
  *  umber with dark bands): the bare crag veils to a cap of 0.13 (0.22), so CRAG_FACE's umber holds through the haze. ASSUMED. */
-/** W15 C6 (both city scorers, 55ec11cb: the summit face of Arthur's Seat in wv-calton-hill-d2, x 900-1100, y 300-360, still blue-green
- *  haze; MEASURED, Node raycast from the d2 eye: that face is the park's ground at x 1860-2040, z 90-400, 70-77 m up; R-wv3-d2: saturated
- *  gorse gold over the face with dark crag bands): the grass there took PARK_AIR's 0.45 veil towards the blue fog. `gold` .52 to .9 and
- *  the lower hill's share `lowGold` .5 to .9 (own captures: .7 and .8 left a blue-green patch at x 830-920, y 330-365), so most of the face is gorse under GORSE_AIR's lighter veil, the grass in patches between.
- *  ASSUMED shares. */
-export const CRAG_AIR={depth:.6,cap:.13,shade:.6} as const,PARK_RELIEF={band:[24,38],bandDark:.55,gold:.9,lowGold:.9,town:28} as const;
+export const CRAG_AIR={depth:.6,cap:.13,shade:.6} as const,PARK_RELIEF={band:[24,38],bandDark:.55,gold:.52,town:28} as const;
+/** W15 C6 (both city scorers, 55ec11cb: the face of Arthur's Seat in wv-calton-hill-d2, x 900-1100, y 300-360, still blue-green haze;
+ *  R-wv3-d2: saturated gorse gold over that face with dark crag bands; MEASURED, Node raycast from the d2 eye: the face is the park's
+ *  ground at x 1860-2040, z 90-400, 70-111 m up): inside `box` ([x0, x1, z0, z1]), eased in over `edge` m, both gorse thresholds rise
+ *  to `gold`, so the face is gorse under GORSE_AIR's lighter veil with grass only in its rare patches. A place, not the whole park: own
+ *  captures with the whole park's thresholds at .7 to .9 left it no grass, where R-wv3-d2 shows green flanks round the gold. ASSUMED. */
+export const GORSE_FACE={box:[1840,2060,60,420] as const,edge:60,gold:.85} as const;
 /** W5 C6 (scorer, wave 4: the Salisbury Crags band reads charcoal blue-grey, R-wv3-d2 shows red-brown dolerite with ledges): the cliff
  *  faces (steeper than 38 degrees) and the steep ground the band darkens (PARK_RELIEF) both go toward `face`, an umber whose blue sits
  *  well under its green and whose red only a little over it, so the haze's blue greys it rather than turning it mauve (wave 4 pass 2's
@@ -145,7 +146,8 @@ export function isGorse(x:number,z:number,y:number):boolean{return gorseShare(x,
 /** W14 C6: the gorse's share at (x, z), height y, 0 (grass) to 1 (gorse), ramped over BACKDROP_BREAKUP.soft of each noise about its
  *  threshold (isGorse's hard switch drew each patch's edge along one row of 32 m triangles). Over 0.5 where isGorse was true. */
 export function gorseShare(x:number,z:number,y:number):number{const s=BACKDROP_BREAKUP.soft/2,ramp=(n:number,t:number)=>1-smooth(t-s,t+s,n);
- return Math.max((1-smooth(100,120,y))*ramp(noise(x,z,120,6),PARK_RELIEF.lowGold),ramp(noise(x,z,160,4),PARK_RELIEF.gold));}
+ const [x0,x1,z0,z1]=GORSE_FACE.box,e=GORSE_FACE.edge,f=smooth(x0-e,x0,x)*(1-smooth(x1,x1+e,x))*smooth(z0-e,z0,z)*(1-smooth(z1,z1+e,z)),lift=(t:number)=>t+(GORSE_FACE.gold-t)*f;
+ return Math.max((1-smooth(100,120,y))*ramp(noise(x,z,120,6),lift(.5)),ramp(noise(x,z,160,4),lift(PARK_RELIEF.gold)));}
 const smooth=(a:number,b:number,x:number)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};
 export function farHillHeight(x:number,z:number,datumAod:number):number{
  let y=GROUND_Y;for(const h of FAR_HILLS){const [cx,cz]=local(h.at[0],h.at[1]),d2=((x-cx)**2+(z-cz)**2)/(h.r*h.r);if(d2>9)continue;y=Math.max(y,(h.aod-datumAod)*Math.exp(-d2*.9));}
