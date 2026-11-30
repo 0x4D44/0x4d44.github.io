@@ -247,8 +247,9 @@ export const WAVERLEY_CONCOURSE_UNIT={height:3.5,bay:3.2,
  fasciaDepth:.26,cast:.3,consoleShadow:.4,
  /** Wave 15 pass 3 (S5 1-2: "the wall under the consoles and cornice lit evenly; lift the sunlit faces 15-20%"): the pier heads' shadow
   *  a crisp band, `cast` x at its top and `castFoot` x at its foot (about 0.58 and 0.7x as seen) over the lit die; the cornice's and the
-  *  fascia's lit stone `sun` x (about 1.15x as seen), the fascia's face falling to `cast` x under the cornice. ASSUMED. */
- castFoot:.45,sun:1.36,
+  *  fascia's lit stone `sun` x (1.49, about 1.2x as seen; p3's 1.36 left the box's std at 55.4 against base's 57.5), the fascia's
+  *  face falling to `cast` x under the cornice. ASSUMED. */
+ castFoot:.45,sun:1.49,
  /** A capital on every pilaster's head: 0.2 m wider and 0.12 m prouder than its shaft (pass 2 of wave 13: at 0.12 / 0.06 it did not read
   *  from wv-platform-11-east). Wave 14 pass 2 (block p1 cmp score, "blocks S5" 1: "no carving; consoles or brackets at the pier tops"):
   *  0.45 m high (was 0.18), its face a console scroll on the carving map (concourseCarvingTexture), and the shaft's face the map's
@@ -282,7 +283,7 @@ export const WAVERLEY_CONCOURSE_UNIT={height:3.5,bay:3.2,
    *  170-180).
    *  Pass 2c: `vary` 0.17 (was 0.11): linear colour, so about +-8% as seen (S5 3 asks +-8%).
    *  Pass 2b: `pier` 1.2 (was 1.12; the fronts rendered at luma 153-169 against the score's 170-180). ASSUMED. */
-  light:0xe2cfa4,soot:0x5c5040,panel:0xbca680,vary:.28,foot:.75,pier:1.45}} as const;
+  light:0xe2cfa4,soot:0x5c5040,panel:0xbca680,panelShade:0x2e2822,vary:.28,foot:.75,pier:1.45}} as const;
 /** Wave 14 pass 2: the carving map's cells (u0, u1, v0, v1): a pier's panelled die, a console, the string course over the lintels. */
 export const CONCOURSE_CARVING_CELLS={pier:[.008,.242,0,1],console:[.258,.742,.5,1],string:[.86,.89,.5,1]} as const;
 export interface ConcourseUnitBatches {stone:Batch;trim:Batch;
@@ -380,8 +381,9 @@ export function concourseUnitBatches(areas:readonly Pick<WaverleyArea,'outer'|'t
     const s0=k*w+U.pilaster/2+.08,s1=(k+1)*w-U.pilaster/2-.08,m=(s0+s1)/2;if(s1-s0<.8){bare.push([k*w,(k+1)*w,-.1,h]);continue;}
     // A sign panel sunk in the fascia (wave 15 pass 2: a darker stone panel, was a cream board; pass 3: in the soffit's deep shade, so the
     // entablature keeps the dark-over-light contrast the old green board gave: p3's own capture, p11-east x 0-340, y 415-525, std 54.1
-    // against base 57.5 with the panel at the recess tone), then the shopfront: frame, glass, a transom bar; or a glazed door in its own frame.
-    rect(trim,m-Math.min(1.2,(s1-s0)/2-.1),m+Math.min(1.2,(s1-s0)/2-.1),U.fascia[0]+.12,U.fascia[1]-.12,U.fasciaDepth+.012,rgb(U.carved.soffit));
+    // against base 57.5 with the panel at the recess tone; p3d: `panelShade`, darker than the soffit, with p3c's std at 55.4), then the
+    // shopfront: frame, glass, a transom bar; or a glazed door in its own frame.
+    rect(trim,m-Math.min(1.2,(s1-s0)/2-.1),m+Math.min(1.2,(s1-s0)/2-.1),U.fascia[0]+.12,U.fascia[1]-.12,U.fasciaDepth+.012,rgb(U.carved.panelShade));
     pools.push(at(m,1.2,0));
     const door=k%U.doorEvery===1&&s1-s0>U.doorWidth+.6;
     // Wave 14: the stone surround (U.surround) from pilaster to pilaster: jambs, a lintel up to the fascia and the stall riser, its face
