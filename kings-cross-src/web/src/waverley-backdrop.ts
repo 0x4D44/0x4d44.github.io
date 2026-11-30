@@ -51,10 +51,10 @@ export const FAR_HILLS=[
  *  umber with dark bands): the bare crag veils to a cap of 0.13 (0.22), so CRAG_FACE's umber holds through the haze. ASSUMED. */
 /** W15 C6 (both city scorers, 55ec11cb: the summit face of Arthur's Seat in wv-calton-hill-d2, x 900-1100, y 300-360, still blue-green
  *  haze; MEASURED, Node raycast from the d2 eye: that face is the park's ground at x 1860-2040, z 90-400, 70-77 m up; R-wv3-d2: saturated
- *  gorse gold over the face with dark crag bands): the grass there took PARK_AIR's 0.45 veil towards the blue fog. `gold` .52 to .7 and
- *  the lower hill's share `lowGold` .5 to .7, so most of the face is gorse under GORSE_AIR's lighter veil, the grass in patches between.
+ *  gorse gold over the face with dark crag bands): the grass there took PARK_AIR's 0.45 veil towards the blue fog. `gold` .52 to .8 and
+ *  the lower hill's share `lowGold` .5 to .8 (p1's .7 left a blue-green patch at x 830-920, y 330-350), so most of the face is gorse under GORSE_AIR's lighter veil, the grass in patches between.
  *  ASSUMED shares. */
-export const CRAG_AIR={depth:.6,cap:.13,shade:.6} as const,PARK_RELIEF={band:[24,38],bandDark:.55,gold:.7,lowGold:.7,town:28} as const;
+export const CRAG_AIR={depth:.6,cap:.13,shade:.6} as const,PARK_RELIEF={band:[24,38],bandDark:.55,gold:.8,lowGold:.8,town:28} as const;
 /** W5 C6 (scorer, wave 4: the Salisbury Crags band reads charcoal blue-grey, R-wv3-d2 shows red-brown dolerite with ledges): the cliff
  *  faces (steeper than 38 degrees) and the steep ground the band darkens (PARK_RELIEF) both go toward `face`, an umber whose blue sits
  *  well under its green and whose red only a little over it, so the haze's blue greys it rather than turning it mauve (wave 4 pass 2's
