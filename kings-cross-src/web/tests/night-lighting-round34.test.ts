@@ -191,7 +191,7 @@ test('the changed night program reaches only Balmoral glazing and facade stone a
   // night sky, in this night variant too, outside the room and stone code; before it, a41d3157)
   // and re-pinned (Waverley wave 15, F6: balmoralStreetTint, the street fronts' day tint, weighted to nothing under the night sky, in this
   // night variant too, outside the room and stone code; before it, 2ba2ffeb)
-  assert.equal(sha(source.replace(roomCode, '').replace(stoneCode, '')), /* re-pinned (Waverley wave 16 material, F6/F2 deliberately: the street rule's greying (day-gated) and the course-by-course tone, in this night variant too, outside the room and stone code; same assertion; was 9c83e4ff) */ /* re-pinned again (Waverley wave 17 material, F6 night deliberately: the body uplight 0.68,0.50,0.37 (was 0.78,0.47,0.27), outside the room and stone code; same assertion; was c6980832) */ '9bdf94dc4f72b98a9518dd302e6d55b210c7e7d90e020034080bf5790af8c300');
+  assert.equal(sha(source.replace(roomCode, '').replace(stoneCode, '')), /* re-pinned (Waverley wave 16 material, F6/F2 deliberately: the street rule's greying (day-gated) and the course-by-course tone, in this night variant too, outside the room and stone code; same assertion; was 9c83e4ff) */ 'c69808320ff3e414792bf2931655a37fe34bdbc8938afb1ca535a1502295e723');
   const sample = rooms(source);
   assert.deepEqual(sample(54, 21.3, .78), [0,0,0]);
   assert.deepEqual(sample(54, 23.0), [0,0,0]);

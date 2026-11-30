@@ -91,6 +91,8 @@ test('wave 16 night: the stone at the tower\'s foot (the stack, the gallery corb
  // rewritten again (wave 17, the w16 material p3 score gap 2: navy stacks beside lit ones in the Mound and east-end views): every stack
  // marked, so none stands unlit beside a lit one (was: some near the tower marked, the rest not)
  assert.ok(marked.every(m=>m),'every stack marked');
+ // wave 17 pass 2 (the w17 material p1 HOLD score: the stacks a paler buff than the gables, a pale crown): stacks at half the corbels' light
+ for(const c of [stack,behind,west,east])assert.ok(Math.abs(luma(c)/luma(corbel)-.5)<.01,`stack at half the corbel's light ${luma(c)} ${luma(corbel)}`);
  for(const c of [stack,corbel,behind,west,east]){assert.ok(luma(c)>.015,`lit ${c}`);assert.ok(c[1]!/c[0]!>.6&&c[2]!/c[0]!>.35,`buff-brown by the lead's ruling ${c}`);}
  // wave 17: on a marked stack (1), so the rules are not met trivially by an unmarked vertex
  assert.equal(luma(at(62.26,-132.35,34.22,[-.5,0,-.87],slate,1)),0,'slate stays dark');

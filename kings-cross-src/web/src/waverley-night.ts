@@ -911,9 +911,7 @@ float friezeBeam = 0.0;
 // under a buff shaft (112,83,58) of the same stone; the lead's 2026-11-29 ruling gives the body's night stone as a buff-brown): the
 // uplight's hue toward the shaft's buff-brown at about the same luma (was 1.18,0.34,0.065; ASSUMED; pass 1's 0.88,0.44,0.20 MEASURED
 // (108,67,39), still orange beside the shaft's (113,83,58))
-// Wave 17 (the w16 material p3 score gap 3: the body MEASURED saturation 0.57-0.62 at night, x 300-940 y 380-700, beside the shaft's 0.49):
-// greener and bluer at about the same luma, the grading by height unchanged (ASSUMED, tuned from captures; was 0.78,0.47,0.27)
-totalEmissiveRadiance += uStationLampLevel*diffuseColor.rgb*vec3(0.68,0.50,0.37)
+totalEmissiveRadiance += uStationLampLevel*diffuseColor.rgb*vec3(0.78,0.47,0.27)
   *((bodySpread+bodyBalcony+stringCourses)*bodyZone*facadeBayGain+friezeBeam);
 totalEmissiveRadiance += uStationLampLevel*diffuseColor.rgb*vec3(1.0,0.57,0.20)*corniceSpill;
 // balmoral-body-uplight-end
@@ -956,16 +954,7 @@ vec3 balmoralStoneGrade = mix(vec3(1.0),mix(stoneShadow,vec3(1.0),bandFill),uSta
 // contributions intact. The full albedo range remains in the dark masonry.
 vec3 stoneWash = balmoralStoneEmission+balmoralBuiltFlood;
 totalEmissiveRadiance -= stoneWash*(1.0-balmoralStoneGrade);
-// Wave 17 (the w16 material p3 score gap 3: the night body MEASURED saturation 0.56 at x 300-940 y 520-700 and 0.54 above, after the
-// washes' hues were buffed, the warm facade texture holding the rest; the shaft reads 0.49): the graded stone washes a quarter of the way
-// to their own luma, on the masonry only, so lit rooms keep their amber (ASSUMED share)
-vec3 stoneLit = stoneWash*balmoralStoneGrade;
-// p2e (the p2d capture: the balcony storey's wall, x 380-560 y 540-580, went navy-grey once its wash lost chroma): not in the balcony
-// storey, whose wash is already buff
-totalEmissiveRadiance += (vec3(dot(stoneLit,vec3(0.2126,0.7152,0.0722)))-stoneLit)*0.25*masonry*(1.0-balconyStorey);
-// Wave 17 (the w16 material p3 score gap 3: the body's night saturation 0.57-0.62 by the shaft's 0.49; the orange held in the balcony
-// storey of wv-balmoral-east-end): the balcony storey's wash in the shaft's buff at the same luma (ASSUMED; was 0.64,0.23,0.028)
-vec3 balconyWash = diffuseColor.rgb*vec3(0.42,0.285,0.143)*balconyBand*exp(-max(0.0,hotelHeight-8.6)/1.4);
+vec3 balconyWash = diffuseColor.rgb*vec3(0.64,0.23,0.028)*balconyBand*exp(-max(0.0,hotelHeight-8.6)/1.4);
 totalEmissiveRadiance += (balconyWash-stoneWash*balmoralStoneGrade*balconyBand)*uStationLampLevel*masonry;
 // balmoral-stone-grade-end`,
       diffuse: `
@@ -1062,7 +1051,10 @@ ${stackBoxes?.length ? `if (${stackBoxes.map(b=>`step(${(b.min[0]-.1).toFixed(2)
 // stonework only (paintStone.y 2, waverley-frontage.ts), so no body object is split at the reach's edge; read inside the reach only
 float towerFootTower = (${bounds(towerBox,3)})*smoothstep(27.5,28.5,trimHeight)*(1.0-smoothstep(39.9,40.3,trimHeight));
 if (towerFootTower > 0.0) towerFootTower *= step(1.5,vPaintStone.y);
-float towerFoot = max(towerFootTower,towerFootStack)
+// Wave 17 pass 2 (the w17 material p1 HOLD score: the lit stacks a third, paler buff, MEASURED (112,88,70) over the gables' ~(85,60,45),
+// and a buff band over the Castle crag's foot in wv-calton-hill-panorama x 666-769 y 375-400): the stacks at half the tower's foot light,
+// down to the gables' value (ASSUMED, read off the p1 capture); the tower's corbels keep theirs; the hue still the lead's buff-brown
+float towerFoot = max(towerFootTower,0.5*towerFootStack)
   *(1.0-smoothstep(0.55,0.75,normalize(vStationLampNormal).y))*step(0.15,dot(diffuseColor.rgb,vec3(0.2126,0.7152,0.0722)));
 // pass 2: pass 1's 0.40,0.27,0.15 MEASURED (184,142,91) on the stack against the shaft's (113,83,58): a third of it, and buff-brown by the
 // lead's ruling (g/r over 0.6, b/r over 0.35 on the stone)

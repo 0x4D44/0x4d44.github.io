@@ -151,11 +151,9 @@ test('Balmoral top facade has the graded night falloff and cornice spill across 
     // to the cornice instead of brightening into a cornice band)
     // re-pinned (Waverley wave 16 material, F6 night: the body uplight in the shaft's buff-brown, not a saturated orange; the same
     // smooth falloff to the cornice)
-    // re-pinned again (Waverley wave 17 material, F6 night, the w16 material p3 score gap 3: the body's night saturation toward the shaft's;
-    // the uplight 0.68,0.50,0.37 and the stone washes a quarter greyed; the same smooth falloff to the cornice)
-    [[126,104,83],[123,100,80],[120,98,78],[116,94,74],[114,92,72]],
-    [[127,104,83],[123,101,80],[120,98,78],[116,95,75],[114,92,72]],
-    [[125,103,82],[122,100,79],[119,97,77],[116,94,74],[114,92,71]],
+    [[131,102,76],[127,99,74],[124,97,72],[119,94,70],[116,91,67]],
+    [[132,102,76],[128,99,74],[124,97,72],[120,94,70],[116,91,67]],
+    [[131,102,76],[127,98,73],[123,96,72],[119,93,70],[116,91,67]],
   ]);
 });
 
@@ -169,8 +167,7 @@ test('Balmoral balcony lighting is sharp at the slab and falls off up the storey
   const glass = [9.5, 10.5, 11.5].map(height => round(sample(height, 58, -132, [.025,.032,.042])));
   // re-pinned (wave 6, F1 night: the longer street-up grade lifts empty glass by 40% of what it gives the stone): a little lighter, still dark
   // re-pinned (Waverley wave 16 material, F6 night: the body uplight in the shaft's buff-brown, not a saturated orange; the glass stays dark)
-  // re-pinned again (Waverley wave 17 material, F6 night: the balcony storey's wash buff and the stone washes a quarter greyed; still dark)
-  assert.deepEqual(glass, [[34,32,31], [17,15,15], [10,10,12]]);
+  assert.deepEqual(glass, [[35,32,29], [18,14,14], [10,10,11]]);
   console.log('balcony and wall by height', heights.map((h, i) => [h, round(readings[i]!), Math.round(luma(readings[i]!))]));
   const [below, bottom, core, top, above, ...midWall] = readings.map(luma);
   // re-pinned (wave 6, F1 night: the brief's street-up grade lights the wall under and over the slab, so the slab stands 60 over the wall
@@ -180,11 +177,8 @@ test('Balmoral balcony lighting is sharp at the slab and falls off up the storey
   assert.ok(bottom! > core! && core! > top! && above! > midWall[0]! && midWall[0]! > midWall[1]! && midWall[1]! > midWall[2]!);
   assert.ok(midWall.every(value => value < .75*bottom!));
   // re-pinned (Waverley wave 16 material, F6 night: the body uplight buff-brown; the mid wall falls off as before)
-  // re-pinned again (Waverley wave 17 material, F6 night: the stone washes a quarter greyed; the mid wall falls off as before)
-  assert.deepEqual(readings.slice(-3).map(round), [[145,120,97], [136,112,90], [129,106,85]]);
-  // re-pinned (Waverley wave 17 material, F6 night, the p3 score gap 3: the balcony storey's wash in the shaft's buff, 0.42,0.285,0.143, was
-  // 0.64,0.23,0.028): the first-floor stone still red over green, by over 30 (was 48), MEASURED 34
-  assert.ok(readings[2]![0]! - readings[2]![1]! > 30);
+  assert.deepEqual(readings.slice(-3).map(round), [[152,118,88], [142,111,83], [135,105,78]]);
+  assert.ok(readings[2]![0]! - readings[2]![1]! > 48);
 });
 
 test('Balmoral bands and glazing stay below luma 245 with bright stone and pane samples', () => {

@@ -62,9 +62,7 @@ test('Balmoral lower and middle masonry take an orange-gold wash with bright fir
     assert.ok(luma(bands[1]!) > 1.8*luma(bands[2]!) && luma(bands[4]!) < luma(bands[3]!) && luma(bands[4]!) > luma(bands[3]!)/3);
     // re-pinned (Waverley wave 16 material, F6 night, both frontage baselines 1e96ba5b: the saturated orange body read as another stone
     // than the buff shaft; the lead's 2026-11-29 ruling makes the body's night stone buff-brown): green over blue above 2 (was 3)
-    // re-pinned again (Waverley wave 17 material, F6 night, the w16 material p3 score gap 3: the body MEASURED saturation 0.57-0.62 beside
-    // the shaft's 0.49; the uplight 0.68,0.50,0.37, still buff-brown by the lead's ruling): red over green above 1.7 (was 2), MEASURED 1.81-2.16
-    assert.ok(bands.every(([r,g,b])=>r > 1.7*g && g > 2*b));
+    assert.ok(bands.every(([r,g,b])=>r > 2*g && g > 2*b));
     assert.ok(luma(clearGlass) < .085*luma(bands[1]!), 'unoccupied glass stays distinct from the flooded stone');
     assert.equal(wall.material.defines?.WIN_MODE,'vec4( 0.6, 0.0, 0.12, 0.1 )', 'the occupied-room schedule is preserved');
     assert.deepEqual(sample(10.3,undefined,0),[0,0,0]);

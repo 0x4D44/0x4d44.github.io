@@ -87,9 +87,7 @@ test('Balmoral floodlight picks out the built courses without losing the lower w
   // re-pinned (wave 6: the floodlit wall is brighter, so a lit room stands a little less over it): contrast over .36 (was .385)
   // re-pinned (Waverley wave 16 material, F6 night, both frontage baselines 1e96ba5b: the body's saturated orange read as a different
   // stone from the buff shaft over it; the lead's 2026-11-29 ruling makes the body's night stone buff-brown): red over green above 1.9 (was 2.8)
-  // re-pinned again (Waverley wave 17 material, F6 night, the w16 material p3 score gap 3: the body's night saturation toward the shaft's;
-  // the uplight 0.68,0.50,0.37): red over green above 1.7 (was 1.9), MEASURED 1.82
-  assert.ok(between[0]/between[1] > 1.7 && litWallContrast > .36 && luma(glass) < .09*luma(between),
+  assert.ok(between[0]/between[1] > 1.9 && litWallContrast > .36 && luma(glass) < .09*luma(between),
     'orange-gold stone sets off occupied rooms and allows empty windows to stay dark');
   assert.deepEqual(room([0, 0, 0]), glass);
   assert.deepEqual(room([.75, .65, .55]), glass.map((channel, i) => channel + [.75, .65, .55][i]!));
