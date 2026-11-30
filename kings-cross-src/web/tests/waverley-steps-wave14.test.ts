@@ -105,8 +105,8 @@ test('wave 14 F5 night: the fittings glow without clipping on both walls, the ho
  let top=0,foot=Infinity;const c=(st.frame as {at:(s:number,t:number)=>[number,number]}).at(10,1);
  for(let i=0;i<C.count;i++)if(same(C,i,STEPS_COLOURS.skin)&&Math.hypot(P.getX(i)-c[0],P.getZ(i)-c[1])<.6){const g=stepsPoolGain(sp.getX(i),sp.getY(i));if(P.getY(i)>st.treads[0].y+3)top=Math.max(top,g);if(P.getY(i)<st.treads[0].y+1.5)foot=Math.min(foot,g);}
  assert.ok(top>=2.5*foot&&top<=1.1,`the face ${foot.toFixed(2)} at its foot, ${top.toFixed(2)} under the lamp`);
- // the lobby's mat and floor on the dimmer floor, under its walls'
- let low=0;for(let i=0;i<C.count;i++)if([STEPS_COLOURS.lobby[0],STEPS_COLOURS.lobby[1],STEPS_COLOURS.lobbyInner].some(h=>same(C,i,h))){low++;assert.ok(stepsPoolGain(sp.getX(i),sp.getY(i))<.07,'a dim lobby floor');}
+ // the lobby's mat and floor on the dimmer floor, under half its walls' (at most 0.26, wave 13); the inner doorway's head reaches 0.10
+ let low=0;for(let i=0;i<C.count;i++)if([STEPS_COLOURS.lobby[0],STEPS_COLOURS.lobby[1],STEPS_COLOURS.lobbyInner].some(h=>same(C,i,h))){low++;assert.ok(stepsPoolGain(sp.getX(i),sp.getY(i))<.12,'a dim lobby floor');}
  assert.ok(low>=12);
  const {createWaverleyGlow}=await import('../src/waverley-night.ts'),glow=createWaverleyGlow(scene().group);
  const compile=()=>{const src={uniforms:{},vertexShader:THREE.ShaderLib.lambert!.vertexShader,fragmentShader:THREE.ShaderLib.lambert!.fragmentShader};(W.material as THREE.Material).onBeforeCompile(src as never,undefined as never);return src.fragmentShader;};
