@@ -100,13 +100,13 @@ test('wave 15 pass 2: the dark bays\' ridged rafters kept for the east end, the 
 });
 
 test('wave 15 pass 3: the gable\'s glass faces the head eye (wound toward the head), so it is lit, not flipped dark; the fan\'s first bay keeps one sky-facing pane',()=>{
- const st=steps(),f=st.frame,cp=st.canopy as {s:number;y:number}[],P=mesh('waverley-steps-canopy').geometry.getAttribute('position'),g=cp[STEPS_WALL.darkBays+1];
+ const st=steps(),f=st.frame,cp=st.canopy as {s:number;y:number}[],Gm=mesh('waverley-steps-canopy').geometry,P=Gm.getAttribute('position'),I=Gm.index,g=cp[STEPS_WALL.darkBays+1];
  const a=f.at(g.s,.5),b=f.at(g.s-1,.5),toHead=new THREE.Vector3(b[0]-a[0],0,b[1]-a[1]).normalize();let n=0;
- const v=(i:number)=>new THREE.Vector3(P.getX(i),P.getY(i),P.getZ(i));
- for(let i=0;i+2<P.count;i+=3){const p=[v(i),v(i+1),v(i+2)];if(!p.every(q=>Math.abs(q.clone().sub(new THREE.Vector3(a[0],q.y,a[1])).dot(toHead))<.1&&q.y>g.y+WAVERLEY_STEPS.barrel-.01))continue;
+ const v=(i:number)=>{const j=I?I.getX(i):i;return new THREE.Vector3(P.getX(j),P.getY(j),P.getZ(j));},cnt=I?I.count:P.count;
+ for(let i=0;i+2<cnt;i+=3){const p=[v(i),v(i+1),v(i+2)];if(!p.every(q=>Math.abs(q.clone().sub(new THREE.Vector3(a[0],q.y,a[1])).dot(toHead))<.1&&q.y>g.y-.01&&q.y<g.y+FAN.back+.01))continue;
   const nn=p[1].clone().sub(p[0]).cross(p[2].clone().sub(p[0]));if(nn.length()<1e-6||Math.abs(nn.y)>.5*nn.length())continue;n++;assert.ok(nn.dot(toHead)>0,'wound toward the head');}
  assert.ok(n>=2*ROOF_LAYERS,`${n} gable triangles`);
- // the first bay (s cp[1] to cp[2]) mid-bay: one pane layer
- const m=f.at((cp[1].s+cp[2].s)/2,.5-.96/16),ys=new Set<number>();for(let i=0;i<P.count;i++)if(Math.hypot(P.getX(i)-m[0],P.getZ(i)-m[1])<2.1&&P.getY(i)>cp[1].y)ys.add(+P.getY(i).toFixed(2));
- assert.ok(![...ys].some(y=>[...ys].some(z=>Math.abs(y-z-.02)<.003)),'no layer 2 cm under a pane there');
+ // the first bay at its head knot (only its panes have corners there): one layer, so one height
+ const m=f.at(cp[1].s,.02+.96*3/8),ys=new Set<number>();for(let i=0;i<P.count;i++)if(Math.hypot(P.getX(i)-m[0],P.getZ(i)-m[1])<.01)ys.add(+P.getY(i).toFixed(3));
+ assert.equal(ys.size,1,`pane heights at the first bay's head: ${[...ys].join(', ')}`);
 });
