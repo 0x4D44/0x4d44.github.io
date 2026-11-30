@@ -314,8 +314,8 @@ export function frontageRunOf(ring:readonly Pt[]):number[]{
 }
 /** Recolour the wall vertices of one block from vertex `from` on: each vertex by the run of the outline edge it stands on (the nearest edge
  *  facing its way), its block tone `band` swapped for that run's. */
-function frontageRuns(batch:Batch,from:number,id:string,ring:readonly Pt[],band:readonly [number,number,number],stone:readonly number[]):void{
- const runs=frontageRunOf(ring),tones=runs.map(r=>flooredBand(stone,cityBandTone(`${id}#${r}`))),done=new Set<number>(),P=batch.positions;
+function frontageRuns(batch:Batch,from:number,id:string,ring:readonly Pt[],band:readonly [number,number,number],stone:readonly number[],old=false):void{
+ const runs=frontageRunOf(ring),tones=runs.map(r=>flooredBand(stone,oldTownBand(`${id}#${r}`,cityBandTone(`${id}#${r}`),old))),done=new Set<number>(),P=batch.positions;
  // by triangle: a wall quad's centroid lies inside one edge's span (its corners sit on two edges at once); its vertices are its own,
  // each recoloured once (a quad's second triangle has one vertex of its own)
  for(let t=0;t<batch.indices.length;t+=3){const v=[batch.indices[t],batch.indices[t+1],batch.indices[t+2]];if(v.some(k=>k<from)||v.every(k=>done.has(k)))continue;
@@ -372,6 +372,24 @@ export class PartyWalls {
 /** ASSUMED: the Old Town (the blocks whose centre lies south of OLD_TOWN_Z, the ridge from the Castle to the Canongate) has crow-stepped
  *  gables on a CROW_SHARE of its pitched tenement roofs, and roofVariety's pitches and stacks (R-wv3-c2, -c3); the New Town's Georgian terraces have none. */
 export const OLD_TOWN_Z=120,CROW_SHARE=.5;
+/** W17 C5 (both city scorers, 1e96ba5b, and the w16 oldtown p2 scorer: the panorama's Old Town "does not stack in tiers", its near roofs
+ *  flat dark tops, panorama x 0-650, y 370-470; R-wv3-c2, -c3): MEASURED (Node raycast from the panorama eye) the front of that band, y
+ *  410-480, is the ridge's north slope east of North Bridge (Market Street, East Market Street and Jeffrey Street, block centres z 72-99,
+ *  way/294344731 2,045 m2 at 42 m, way/289728726 807 m2 at 41 m by LiDAR), north of OLD_TOWN_Z, so drawn as New Town: flat-topped past
+ *  ROOF_ASSUMED's 30 m, Georgian bays, no crow steps, and the cleaned cream band in front of the ridge. Those streets are Old Town
+ *  (SOURCED, general knowledge: Jeffrey Street's 1880s-90s baronial tenements and the Market Street warehouses climb the slope under the
+ *  High Street). A block whose centre lies north of OLD_TOWN_Z but south of `z`, between `x` (east of North Bridge, so the Market Street
+ *  wet-road view west of the bridge keeps its New Town roofs; west of New Waverley's modern offices at x 495-565), is Old Town too. ASSUMED box. */
+export const OLD_TOWN_SLOPE={x:[60,420],z:60} as const;
+export const inOldTown=(c:Pt):boolean=>c[1]>OLD_TOWN_Z||(c[1]>OLD_TOWN_SLOPE.z&&c[0]>=OLD_TOWN_SLOPE.x[0]&&c[0]<=OLD_TOWN_SLOPE.x[1]);
+/** W17 C5 (city scorer 1, 1e96ba5b, gap 1: the ridge's stone "too pale and uniform cream; wv3-c3 shows darker grey-brown stone"): an Old
+ *  Town block (inOldTown) that draws the cleaned CITY_BANDS tone keeps it on only `keep` of them (by a hash of its id); the rest take the
+ *  grey-brown band, so the ridge's cleaned share falls from 0.38 to about 0.15 and its grey-brown share rises to about 0.45. ASSUMED share. */
+export const OLD_TOWN_SOOT={keep:.4} as const;
+export function oldTownBand(id:string,band:readonly [number,number,number],old:boolean):readonly [number,number,number]{
+ const cleaned=CITY_BANDS.tones.find(t=>t.name==='cleaned')!.rgb,greyBrown=CITY_BANDS.tones.find(t=>t.name==='grey-brown')!.rgb;
+ return old&&band===cleaned&&((mixedHash(`${id}#soot`)>>>3)%1000)/1000>=OLD_TOWN_SOOT.keep?greyBrown:band;
+}
 /** W12 C5 (both scorers, 90b121cd: the Old Town roofscape, panorama x 0-650, y 370-470, wants dense stacks with pots, R-wv3-c2): an Old
  *  Town block's stacks are left out on `skip` of them (STACKS.skip elsewhere) and carry pots on `pots` (STACKS.pots). ASSUMED. */
 export const OLD_TOWN_STACKS={skip:.12,pots:.75} as const;
@@ -561,7 +579,7 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
  const ashlar=material('stone').clone() as THREE.MeshLambertMaterial;ashlar.color.setHex(style?.ashlar??WAVERLEY_CITY_ASHLAR);ashlar.vertexColors=true;if(!style)fabricBounce(castleAir(ashlar,'fabric'));
  const omitted=new Set(options.omitBuildingIds??[]),buildingIds:string[]=[],heightBasis={OSM:0,LiDAR:0,ASSUMED:0};
  // W7 (PARTY_WALL): each drawn block's outline and eave, so a wall on a neighbour's outline that rises no higher than its eave is left out
- const party=style?undefined:new PartyWalls(city.buildings.filter(b=>!omitted.has(b.id)).map(b=>{const base=ground.rangeUnder(b.outer,4).min,h=waverleyHeight(b),old=centre([...b.outer])[1]>OLD_TOWN_Z&&!gardenPavilion(b,h.height);
+ const party=style?undefined:new PartyWalls(city.buildings.filter(b=>!omitted.has(b.id)).map(b=>{const base=ground.rangeUnder(b.outer,4).min,h=waverleyHeight(b),old=inOldTown(centre([...b.outer]))&&!gardenPavilion(b,h.height);
   return {id:b.id,ring:b.outer,eave:b.minHeight>0?-Infinity:roofPlan({...b,height:h.height},base,old?roofVariety(b.id):undefined).eave};}));
  for(const b of city.buildings){
   if(omitted.has(b.id))continue;
@@ -571,7 +589,7 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
   // front of it hid it from Calton Hill)
   const h=!style&&caltonTomb(b)&&b.id!==CALTON_TOMBS.hume?(()=>{const r=ground.rangeUnder(b.outer,1);return {...h0,height:h0.height+r.max-r.min};})():h0;
   const pavilion=!style&&gardenPavilion(b,h.height),tomb=!style&&caltonTomb(b),ruin=!style&&(roofless(b)||tomb);
-  const oldTown=!style&&centre([...b.outer])[1]>OLD_TOWN_Z&&!pavilion,variety=oldTown?roofVariety(b.id):undefined;
+  const oldTown=!style&&inOldTown(centre([...b.outer]))&&!pavilion,variety=oldTown?roofVariety(b.id):undefined;
   const base=ground.rangeUnder(b.outer,caltonTomb(b)?1:4).min,plan=roofPlan({...b,height:h.height,tags:ruin?{...b.tags,'roof:shape':'flat'}:b.tags},base,variety);
   const {color:blockColor,roofColor}=cityBlockColours(b.id),stone=style?undefined:waverleySandstone(b.id);
   const castle=!style&&inCastle(centre([...b.outer])),tone=castle?CASTLE_TONE.walls:ruin&&!tomb?RUIN.tone:[1,1,1];
@@ -579,7 +597,7 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
   let area=0;{const r=b.outer;for(let i=0;i<r.length;i++){const p=r[i],q=r[(i+1)%r.length];area+=p[0]*q[1]-q[0]*p[1];}area=Math.abs(area)/2;}
   const plain=style?b.minHeight>0||area<PLAIN_AREA||PLAIN_KINDS.has(b.tags.building??b.tags['building:part']??''):plainBlock(b,h);
   // W5 C5: the block's own tone (CITY_BANDS), whole (cityToned)
-  const band0=cityBandTone(b.id,!style&&cityToned(b)),bs=band0.map(v=>1+(v-1)*CITY_BANDS.slate);
+  const band0=oldTownBand(b.id,cityBandTone(b.id,!style&&cityToned(b)),oldTown&&!castle),bs=band0.map(v=>1+(v-1)*CITY_BANDS.slate);
   // W11: the wall's stone and band lifted to STONE_FLOOR, or a modern block's pale stone (MODERN_STONE)
   const modern=!!stone&&modernBlock(b),band=stone?flooredBand(stone,band0):band0,sb:readonly number[]=stone?(modern?MODERN_STONE.rgb:b.id===CALTON_ROAD_BLOCK.id?CALTON_ROAD_BLOCK.stone:sliverBlock(b,h)?SLIVER.stone:[stone[0]*band[0],stone[1]*band[1],stone[2]*band[2]]):[1,1,1];
   const R=CASTLE_RUBBLE.walls,color:Rgb=castle&&stone?[blockColor[0]*R[0],blockColor[1]*R[1],blockColor[2]*R[2]]:stone?[blockColor[0]*sb[0]*tone[0]*lift,blockColor[1]*sb[1]*tone[1]*lift,blockColor[2]*sb[2]*tone[2]*lift]:blockColor;
@@ -622,7 +640,7 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
     const pier=M[0]-(FACADE_GLASS.stone[1]-FACADE_GLASS.stone[0])*M[0]-2*FACE_COLS.frame,ru=facadeRhythm(b.id,oldTown).u,cu=roof<sill?faceCols(2*len,ru):{u:Math.min(ru,pier/(2*len)),shift:-len*Math.min(ru,pier/(2*len))};
     for(let j=i;j<i+8&&j<buildings.uvs.length;j+=2){buildings.uvs[j]=buildings.uvs[j]*cu.u+cu.shift+half*len*cu.u;buildings.uvs[j+1]=buildings.uvs[j+1]*M[1]/st;}continue;}
    for(let j=i;j<i+8&&j<buildings.uvs.length;j+=2){buildings.uvs[j]=buildings.uvs[j]*c.u+c.shift;buildings.uvs[j+1]=(buildings.uvs[j+1]-(anchor-wallFoot))*g.v+g.shift;}}
-  if(!style&&!plain&&!modern&&cityToned(b)&&area>=FRONTAGE_RUNS.area)frontageRuns(buildings,wallFrom/3,b.id,b.outer,band,stone!); // the mapped outline: a crease never starts a run
+  if(!style&&!plain&&!modern&&cityToned(b)&&area>=FRONTAGE_RUNS.area)frontageRuns(buildings,wallFrom/3,b.id,b.outer,band,stone!,oldTown&&!castle); // the mapped outline: a crease never starts a run
   if(!style&&!plain){
    const phase=cityBlockHash(b.id)*0.61803398875, seed=phase-Math.floor(phase);
    const windowProfile=b.id===EAST_STATION_OFFICE?2:Number(b.id===WEST_STATION_OFFICE);

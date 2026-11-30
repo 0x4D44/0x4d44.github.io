@@ -1,0 +1,40 @@
+// Wave 17 city panorama (C5): the ridge's north slope east of North Bridge is drawn as Old Town (pitched slate, stacks, crow steps,
+// the Old Town's bays), and the Old Town's stone is mostly grey-brown, not cleaned cream.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import * as City from '../src/waverley-city.ts';
+import {unpackWaverleyScene} from '../../core/waverley-data.ts';
+import sceneFile from '../src/data/waverley-scene.json' with {type:'json'};
+
+const data=unpackWaverleyScene(sceneFile);
+const flat={rangeUnder:()=>({min:0,max:0}),heightAt:()=>0} as never;
+const block=(id:string)=>{const b=data.buildings.find(q=>q.id===id);assert.ok(b,id);return b!;};
+const topYs=(g:THREE.Object3D)=>{const m=g.getObjectByName('waverley-building-tops') as THREE.Mesh,p=m.geometry.getAttribute('position'),out:number[]=[];for(let i=0;i<p.count;i++)out.push(p.getY(i));return out;};
+
+test('W17 C5: the Market Street and Jeffrey Street blocks in front of the panorama ridge stand under pitched Old Town roofs',()=>{
+ // MEASURED (raycast from the panorama eye): way/294344731 and way/289728726 face the panorama at x 130-330, y 410-470
+ for(const id of ['way/294344731','way/289728726']){const b=block(id),h=City.waverleyHeight(b).height,part=City.buildWaverleyCity({buildings:[b]},flat);
+  try{const y=topYs(part.group),lo=Math.min(...y),hi=Math.max(...y);
+   assert.ok(hi-lo>=City.OLD_TOWN_ROOF.rise[0]-1e-6,`${id}: a pitched roof (${(hi-lo).toFixed(1)} m from eave to ridge under ${h} m)`);
+   assert.ok(Math.abs(hi-h)<1e-3,`${id}: its ridge at the LiDAR height`);
+  }finally{part.dispose();}}
+});
+
+test('W17 C5: the Old Town slope box stays east of North Bridge and west of New Waverley, north of OLD_TOWN_Z only to its own edge',()=>{
+ assert.ok(City.inOldTown([185,99])&&City.inOldTown([120,93]),'the two panorama blocks');
+ assert.ok(!City.inOldTown([20,99]),'west of North Bridge (the Market Street wet-road view) keeps the New Town');
+ assert.ok(!City.inOldTown([530,-50])&&!City.inOldTown([530,90]),'New Waverley keeps its modern stone');
+ assert.ok(!City.inOldTown([185,40]),'north of the slope box is New Town');
+ assert.ok(City.inOldTown([-300,City.OLD_TOWN_Z+1]),'the ridge itself everywhere');
+});
+
+test('W17 C5: most Old Town blocks that drew the cleaned cream band take grey-brown; the New Town keeps its bands',()=>{
+ const cleaned=City.CITY_BANDS.tones.find(t=>t.name==='cleaned')!.rgb,gb=City.CITY_BANDS.tones.find(t=>t.name==='grey-brown')!.rgb;
+ const ids=data.buildings.map(b=>b.id).filter(id=>City.cityBandTone(id)===cleaned);assert.ok(ids.length>500,`${ids.length} cleaned blocks`);
+ const old=ids.map(id=>City.oldTownBand(id,cleaned,true)),kept=old.filter(t=>t===cleaned).length/ids.length;
+ assert.ok(old.every(t=>t===cleaned||t===gb),'only cleaned to grey-brown');
+ assert.ok(Math.abs(kept-City.OLD_TOWN_SOOT.keep)<.06,`${kept.toFixed(2)} of the Old Town's cleaned blocks stay cleaned`);
+ assert.ok(ids.every(id=>City.oldTownBand(id,cleaned,false)===cleaned),'the New Town unchanged');
+ for(const t of City.CITY_BANDS.tones)if(t.rgb!==cleaned)assert.equal(City.oldTownBand('way/1',t.rgb,true),t.rgb,`${t.name} unchanged`);
+});
