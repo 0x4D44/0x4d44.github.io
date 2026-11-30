@@ -72,9 +72,11 @@ test('wave 6 (F6, R-wv1-d2): the hotel\'s face down the steps is pale buff rusti
 
 test('wave 6: the escalator handrail is dark grey, not black; downlight pools on the walkway floor at night',()=>{
  const c=hsl(STEPS_COLOURS.handrail);assert.ok(c.l>=.2&&c.l<=.4,`handrail l ${c.l.toFixed(2)}`);
- const st=frontage().steps,pools=st.floorPools as {v0:number;v1:number;x:number;z:number}[];
+ const st=frontage().steps,pools=st.floorPools as {v0:number;v1:number;x:number;z:number;r:number}[];
  assert.ok(pools.length>=8,`${pools.length} floor pools`);
- const a=mesh('waverley-steps-wall').geometry.getAttribute('stepsPool');
- for(const fp of pools){let centre=0;for(let v=fp.v0;v<fp.v1;v++){const g=stepsPoolGain(a.getX(v),a.getY(v));if(a.getX(v)===2)centre++;else assert.ok(g<.2,'dark at the rim');}
+ // (re-pinned, wave 14 pass 2: the head's discs are cut on the slabs' joints, so a cut vertex inside the rim takes the fan's interpolated
+ // pool; the rim check now looks only at vertices on the rim, at least 0.97 of its radius out, same 0.2 bound)
+ const a=mesh('waverley-steps-wall').geometry.getAttribute('stepsPool'),P=mesh('waverley-steps-wall').geometry.getAttribute('position');
+ for(const fp of pools){let centre=0;for(let v=fp.v0;v<fp.v1;v++){const g=stepsPoolGain(a.getX(v),a.getY(v));if(a.getX(v)===2)centre++;else if(Math.hypot(P.getX(v)-fp.x,P.getZ(v)-fp.z)>=fp.r*.97)assert.ok(g<.2,'dark at the rim');}
   assert.ok(centre>=16&&stepsPoolGain(2,.3)>1.5,'bright at the centre');}
 });

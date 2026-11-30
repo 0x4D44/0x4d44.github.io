@@ -124,7 +124,7 @@ test('wave 14 pass 2 (the w14 steps p1 scorer): newel glass tinted with a bright
  for(const fl of st.flights as {s0:number;y0:number}[])for(const t of ESC_BALUSTRADES){const c=f.at(fl.s0-ESC_HEAD-.45,t);let edge=0,glass=0;
   for(let i=0;i<P.count;i++){const h=P.getY(i)-fl.y0;if(Math.hypot(P.getX(i)-c[0],P.getZ(i)-c[1])<.3&&same(C,i,STEPS_COLOURS.fixing)&&h>=NEWEL_PLINTH-.01&&h<=.85)edge++;}
   for(let i=0;i<G.count;i++)if(Math.hypot(G.getX(i)-c[0],G.getZ(i)-c[1])<.3&&G.getY(i)-fl.y0>NEWEL_PLINTH-.01)glass++;
-  assert.ok(edge>=8,`a bright edge at s ${fl.s0.toFixed(1)}, t ${t.toFixed(2)}`);assert.ok(glass>=2*(4+4+10),`${glass} glass vertices: two faces`);}
+  assert.ok(edge>=8,`a bright edge at s ${fl.s0.toFixed(1)}, t ${t.toFixed(2)}`);assert.ok(glass>=32,`${glass} glass vertices: two faces (one face reads 16 inside 0.3 m)`);}
  // by night: every tree vertex flagged; the near tree keeps the most of the scene's light, the farthest the least, and its pools are deeper
  const W=mesh('waverley-steps-wall').geometry,WP=W.getAttribute('position'),WC=W.getAttribute('color'),sp=W.getAttribute('stepsPool');
  const all=[st.nearTree,...(st.trees as {x:number;z:number}[])] as {x:number;z:number}[],fill=all.map(()=>[Infinity,-Infinity]),gain=all.map(()=>0);
