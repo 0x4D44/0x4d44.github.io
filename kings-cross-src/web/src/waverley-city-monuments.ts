@@ -779,8 +779,9 @@ export function scottArches(b:Batch,supports:{a:readonly Pt[];b:readonly Pt[]}[]
  *  `marble` times the stone. Pass 3 (landing scorer, p2): the niches' `tone` 0.07 to 0.75, shadowed stone, not (0,0,0) voids (0.24 and 0.5 still
  *  rendered 0-2 on the shaded west faces, whose stone is itself about 12); the statue `marble` 1.9 to 4.4/4.0/3.3 (3.2 measured 50 by day), lighter and warmer (by day a cool-grey post at mean 42 in the canopy's shade). ASSUMED, by eye off R-wv3-b. */
 /** W16 C2 (landing scorer, w15 p3): `back`, the face's stone behind its shafts (scottFaces); niches on a face whose normal is turned
- *  under `sunward` toward the south (the noon sun) take `shade` of the stone, not `tone`: the gardens' bounce in the shade (ASSUMED). */
-export const SCOTT_FACES={shafts:3,pitch:.75,shaft:.22,proud:.2,span:.82,foot:.3,head:.35,cap:1.1,knob:.2,nicheMin:.5,niche:[.42,.78],nicheTall:5,tone:.75,clear:.5,back:.03,shade:1.1,sunward:.5,
+ *  under `sunward` toward the south (the noon sun) take `shade` of the stone, not `tone`: the gardens' bounce in the shade (pass 2: 1.1 to 1.5, the p1 capture's west niche head
+ *  median 8, main's stone there 10) (ASSUMED). */
+export const SCOTT_FACES={shafts:3,pitch:.75,shaft:.22,proud:.2,span:.82,foot:.3,head:.35,cap:1.1,knob:.2,nicheMin:.5,niche:[.42,.78],nicheTall:5,tone:.75,clear:.5,back:.03,shade:1.5,sunward:.5,
  lit:1.3,figure:[1.45,1.36,1.2],figureW:.62,figureMax:.6,figureD:.24,figureH:.82,head2:.16,headW:.55,base:.12,robe:.5,torso:.8,marble:[4.4,4.0,3.3]} as const;
 /** W12 C2 (both scorers: the ground-stage arches read "a solid dark mass" where R-wv3-b shows open pointed arches with depth): each arch
  *  is moulded in two orders, the inner set `inset` m in from the outer and `recess` m back from each face, with its own jambs to the

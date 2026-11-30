@@ -752,10 +752,11 @@ export const SCOTT_SOOT={cell:.9,streak:6,patch:7,contrast:.38,mid:.57,dark:[.38
 export const SCOTT_GALLERY_WALK={out:.32,floor:.25,corbel:.5,corbelOut:.15,parapet:.95,wall:.14,openings:7,open:.55,sill:.15,head:.22,pinnacle:.36,spire:2.2} as const;
 /** W16 C2 (both city scorers on 1e96ba5b and the w15 landing scorer: the upper stages, x 590-680 y 140-450, a stone median 15 where
  *  R-wv3-b's sunlit faces read mid-tone): by day the stone over the canopy (`upper`'s world heights, from the canopy's top to the
- *  last tier's) grows `up` times as light, smoothly, falling to 1 with the night level as `lift` (the floodlit monument unchanged): the
+ *  last tier's) grows `up` times as light, smoothly (pass 2: from the vault's springing, full by the second tier's top, 1.9 not 1.7: the
+ *  p1 capture, from the canopy's top to the last tier's at 1.7, took the box's stone median 15 to 20 only, the first tier still black), falling to 1 with the night level as `lift` (the floodlit monument unchanged): the
  *  slender stages stand clear of the gardens' trees and the street, open to the whole sky, where the piers stand in the canopy's and
  *  the trees' shade. ASSUMED, measured on wv-scott-monument. */
-export const SCOTT_UPPER={up:1.7} as const;
+export const SCOTT_UPPER={up:1.9} as const;
 export function scottSoot<M extends THREE.Material>(m:M,upper?:{from:number;to:number}):M{
  const before=m.onBeforeCompile,key=m.customProgramCacheKey(),S=SCOTT_SOOT,f=(v:number)=>v.toFixed(3);
  m.onBeforeCompile=(sh,r)=>{before.call(m,sh,r);
@@ -917,7 +918,7 @@ gablets(ring,sb+t.top);pinnacles(below,y,ring);if(k<SCOTT_TIERS.length-1)walk(ri
    for(const [sa,sz]of [[1,1],[1,-1],[-1,1],[-1,-1]])for(const f of SCOTT_GABLET.spireCrockets){const k=1-f,x=R.c[0]+(R.u[0]*sa*R.L+v[0]*sz*R.W)*k,z=R.c[1]+(R.u[1]*sa*R.L+v[1]*sz*R.W)*k,yy=sb+y+(p.height-y)*f;
     stonePyramid(scott,[[x-e,z-e],[x+e,z-e],[x+e,z+e],[x-e,z+e]],yy-.1,yy+e*3.5,LIT);}}
  }
- const stone=scottSoot(material('stone').clone() as THREE.MeshLambertMaterial,{from:sb+spirePart.height-spirePart.roofHeight,to:sb+SCOTT_TIERS.at(-1)!.top});stone.color.setHex(SCOTT_STONE);stone.vertexColors=true;
+ const stone=scottSoot(material('stone').clone() as THREE.MeshLambertMaterial,{from:sb+spirePart.minHeight,to:sb+SCOTT_TIERS[1].top});stone.color.setHex(SCOTT_STONE);stone.vertexColors=true;
  add(group,scott,stone,'waverley-scott-monument');
  const parts=new Map(scene().buildings.filter(b=>MONUMENT_OMIT_IDS.includes(b.id)||b.id===NATIONAL_FORM.architrave).map(b=>[b.id,b]));
  const monuments=new Batch({colored:true});nelsonMonument(monuments,parts,ground);nationalColumns(monuments,parts,ground);obelisk(monuments,parts,ground);stGilesCrown(monuments,parts,ground);
