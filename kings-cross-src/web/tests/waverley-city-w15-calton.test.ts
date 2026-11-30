@@ -16,7 +16,7 @@ const scene=buildWaverleyScene({lighting:false}),data=unpackWaverleyScene(sceneF
 test.after(()=>scene.dispose());
 const mesh=(name:string)=>scene.group.getObjectByName(name) as THREE.Mesh<THREE.BufferGeometry,THREE.MeshLambertMaterial>;
 
-test('W15 C4: the Calton crag breaks into buttresses and gullies along its run (its mid-face line wanders 4 m or more)',()=>{
+test('W15 C4: the Calton crag breaks into buttresses and gullies along its run (its face set back 0.9 m or more, RMS, section to section)',()=>{
  const b=new Batch({colored:true});caltonCrag(b,scene.terrain);
  // per 3 m of run (x), one section each, the southernmost reach of the crag's face between 4 and 10 m under its rim: a smooth slab keeps it near one line
  const P=b.positions,reach=new Map<number,number>(),top=new Map<number,number>();
