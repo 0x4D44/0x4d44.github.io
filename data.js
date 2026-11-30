@@ -16,6 +16,19 @@
 
 window.ESSAYS = [
   {
+    slug: "legacy-bugs",
+    title: "Interesting legacy bugs",
+    tagline: "A casebook of bugs that hid for decades in old software because the hardware of the day covered for them, until emulation exposed them. Case 01: why a prompt login on an emulated SGI Indigo left a blank blue screen. Timelines, proofs and honest inference; static HTML and SVG.",
+    url: "https://0x4d44.github.io/legacy-bugs/",
+    illustration: "ill-legacy-bugs",
+    date: "2026-11-30T12:00:00",
+    year: 1992,
+    readingMin: 11,
+    words: 2400,
+    tags: ["software", "engineering", "history"],
+    real: true,
+  },
+  {
     slug: "mdbench",
     title: "mdbench: which model holds which seat",
     tagline: "Results from a private benchmark of AI coding models on real engineering problems from our own emulator and kernel projects, rewound to before they were solved. Who should design, code, test, review and fix: a seat-by-lane table, leaderboards, and score against cost and time. More suites to come. Vanilla JS, no libraries.",
@@ -2216,7 +2229,7 @@ window.COLLECTIONS = [
   { id: "machine", name: "The Machine Room", icon: "ill-pc",
     blurb: "Emulators, retro hardware and vanished software, brought back.",
     slugs: ["f1gp-internals", "mos-6502", "winrisk", "triangle-engine", "x86-evolution", "win2k", "world-in-640k", "picoem", "mddskimg", "mdminecraft", "mddosem", "chasing-dosbox-x", "mddosem-win16",
-      "mdrll", "lighthouse", "spectrum-analyzer", "netmeeting", "data-logger", "pigeon-protocol"] },
+      "mdrll", "lighthouse", "spectrum-analyzer", "netmeeting", "data-logger", "pigeon-protocol", "legacy-bugs"] },
   { id: "code", name: "Code", icon: "ill-loc",
     blurb: "Code walkthroughs, Rust and libraries.",
     slugs: ["linux-hardening", "higher-computing", "f1gp-internals", "mos-6502", "winrisk", "mdtpw", "mdmdview", "mdkloc", "readex", "ropus", "mdmcp", "nonogram",

@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interesting legacy bugs</title>
+<meta name="description" content="Write-ups of bugs that hid for decades in old software because the hardware of the day covered for them, and that only emulation exposed.">
+<meta property="og:title" content="Interesting legacy bugs">
+<meta property="og:description" content="Write-ups of bugs that hid for decades in old software because the hardware of the day covered for them, and that only emulation exposed.">
+<meta property="og:type" content="article">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="masthead">
+  <span class="brand">Interesting legacy bugs<span class="dot">.</span></span>
+  <span class="crumb">A casebook from the mdem emulator</span>
+</header>
+<main class="page">
+<div class="col">
+  <p class="kicker">A casebook</p>
+  <h1>Interesting legacy bugs</h1>
+  <p class="lede">Old software made assumptions about its hardware that nobody wrote down, because the hardware
+    always kept them: a bus that was never instant, a disk that always made you wait, a processor that was never
+    too fast. Run that software on an emulator, or on modern hardware, and some of those promises break. Bugs that
+    lay quiet for thirty years walk out into the light.</p>
+  <p>These are write-ups of the interesting ones, found while building mdem, a hardware emulator for old PCs and
+    workstations. Each case follows the same arc: the symptom, the wrong turns, the real mechanism, the experiment
+    that proved it, why the original hardware hid it, and what we did about it.</p>
+</div>
+
+<div class="principles">
+  <div><h3>The software wins</h3><p>When real software misbehaves under emulation, the emulator is guilty until
+    proven otherwise. Sometimes the trail still ends in the guest.</p></div>
+  <div><h3>Measured or reasoned</h3><p>Every case marks what was measured in a trace and what is reasoning, such
+    as claims about real hardware we did not test.</p></div>
+  <div><h3>Behaviour, not code</h3><p>Cases describe what the software does, from traces and experiments. No vendor
+    code or disassembly is reproduced.</p></div>
+</div>
+
+<h2 id="cases"><span class="n">Cases</span>The casebook</h2>
+<div class="cases">
+  <!-- To add a case: make a folder beside irix-indigo-login-race/ with its own index.html
+       (copy that page's header and structure), then copy this <a class="case"> block above
+       the placeholder and change the number, link, picture and text. Newest at the bottom. -->
+  <a class="case" href="irix-indigo-login-race/">
+    <img src="irix-indigo-login-race/img/greeter.png" width="1024" height="768" alt="The IRIX 4.0.5 login greeter on an emulated SGI Indigo.">
+    <div>
+      <p class="meta">Case 01 · SGI Indigo · IRIX 4.0.5 · 1992</p>
+      <h3>The Indigo login race</h3>
+      <p>Type <code>root</code> promptly and the desktop never comes: a blank blue screen. The X server refuses the
+        greeter&rsquo;s last request because it answered a client that had already left, a race that only a disk
+        which takes no time could lose.</p>
+      <div class="foot"><span class="stamp open">Diagnosed · fix in design</span><span>Scheduling, SCSI timing, X access control</span><span class="go">Read the case &rarr;</span></div>
+    </div>
+  </a>
+  <div class="case placeholder">Case 02 is still at large. New cases are added as the emulator finds them.</div>
+</div>
+
+<footer class="colophon col">
+  <p>mdem emulates the hardware, never a particular program: a failing program is treated as evidence of an
+    emulation bug, and fixed in the hardware model. These are the cases where the trail led somewhere worth
+    telling.</p>
+</footer>
+</main>
+<script defer src="/almanac-back.js"></script>
+</body>
+</html>
