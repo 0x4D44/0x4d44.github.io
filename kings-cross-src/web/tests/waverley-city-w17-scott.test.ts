@@ -12,7 +12,7 @@ import {SCOTT_FACES} from '../src/waverley-city-monuments.ts';
 import cityData from '../src/data/waverley-city.json' with {type:'json'};
 
 const flat={heightAt:()=>0,rangeUnder:()=>({min:0,max:0,mean:0})};
-type Facing={west:number;top:number;east:number;walk:readonly number[];course:number;reach:readonly number[]};
+type Facing={west:number;top:number;east:number;walk:readonly number[];course:number;reach:readonly number[];evenness?:number;even?:readonly number[]};
 const program=(m:THREE.Material)=>{const s={vertexShader:THREE.ShaderLib.lambert.vertexShader,fragmentShader:THREE.ShaderLib.lambert.fragmentShader,uniforms:{}};m.onBeforeCompile(s as never,undefined as never);return s;};
 const spireCentre=()=>{const r=cityData.scott.parts.find(p=>p.id===SCOTT_SPIRE)!.ring;return r.reduce((a,q)=>[a[0]+q[0]/r.length,a[1]+q[1]/r.length],[0,0]);};
 
@@ -39,6 +39,9 @@ test('W17 C2: by day the stone over the canopy takes more sky and bounce on ever
  assert.ok(FF.reach[0]>=6.2&&FF.reach[1]<=7.3&&FF.course>0&&FF.course<1.5,JSON.stringify(FF));
  assert.ok(g.includes(`* smoothstep( 15.000, ${f(15+FF.course)}, vScottW.y ) * smoothstep( ${f(FF.reach[1])}, ${f(FF.reach[0])}, length( vScottW.xz - vec2( -176.500, -51.250 ) ) ), scottHi = smoothstep( 38.000, 46.000, vScottW.y ) * ( 1.0 - smoothstep( ${f(46+FF.walk[0])}, ${f(46+FF.walk[1])}, vScottW.y ) );`),'from the canopy top, on the spire column');
  assert.ok(g.includes(`float scottLift = mix( 1.0, mix( ${f(U.up)}, ${f(U.tip)}, smoothstep( 46.000, 52.000, vScottW.y ) ), smoothstep( 15.000, 38.000, vScottW.y ) );`)&&g.includes(` * ( ${f(U.up)} / scottLift ), scottDay`),'over the height lift');
+ // p5b: on the faces the lift reaches, the soot's broad patches drawn toward one shade, so no stage reads a band
+ const E=F as Facing&{evenness:number;even:readonly number[]};assert.ok(E.evenness>0&&E.evenness<1,`evenness ${E.evenness}`);
+ assert.ok(g.includes(`diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( ${E.even.map(f).join(', ')} ) * ( ${f(City.SCOTT_SOOT.lift)} * scottLift ) / max( scottSoot( vScottW ), vec3( 0.01 ) ), ${f(E.evenness)} * scottUp );`),'the soot evened on the lifted faces');
  assert.ok(tail.includes('reflectedLight.indirectDiffuse *= scottSky;')&&!/\.directDiffuse \*= scottSky/.test(tail),'indirect only');
 });
 
