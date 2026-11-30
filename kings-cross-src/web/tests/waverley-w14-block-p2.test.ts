@@ -27,6 +27,8 @@ test('W14 p2 S5: every pier carries a carved die and a console, every shopfront 
    // Wave 15 pass 2 (re-pin, deliberate): a die is two quads on the pier cell (its head graded into the console's shadow); the one at
    // the cell's foot (v 0) is counted as the die, the other must still lie on the cell.
    if(uv.every(([u,v])=>inCell(u!,v!,K.pier))){if(uv.some(([,v])=>Math.abs(v!)<1e-9))piers++;}else if(uv.every(([u,v])=>inCell(u!,v!,K.console)))consoles++;else if(uv.every(([u,v])=>inCell(u!,v!,K.string)))strings++;
+   // Wave 16 (re-pin, deliberate: the console became a scrolled bracket whose two sides lie on the map's scroll cell, w16 block test).
+   else if(uv.every(([u,v])=>inCell(u!,v!,K.scroll)))continue;
    else assert.fail(`${id}: carved quad ${q/4} off its cells`);}
   assert.ok(piers>pools.length&&consoles===piers,`${id}: ${piers} dies, ${consoles} consoles for ${pools.length} bays`);
   assert.ok(strings>=pools.length,`${id}: ${strings} string courses`);
@@ -72,7 +74,7 @@ test('W14 p3 S5: the returns lit as a mid shade, never below the plinth, and the
  const side=rgb(U.carved.side),plinth=rgb(0x8f846f),dressed=rgb(U.carved.stone);
  assert.ok(U.returnTilt[1]>=.85&&Math.abs(Math.hypot(...U.returnTilt)-1)<1e-3,'the returns\' normals mostly out of the wall');
  for(const id of WAVERLEY_CONCOURSE_UNIT_IDS){
-  const area=data.buildings.find(b=>b.id===id)!,{stone}=concourseUnitBatches([area],()=>0);let returns=0,tilted=0;
+  const area=data.buildings.find(b=>b.id===id)!,{stone,trim}=concourseUnitBatches([area],()=>0);let returns=0,tilted=0;
   for(let q=0;q<stone.count;q+=4){const c=[0,1,2].map(i=>stone.colors[q*3+i]!),ys=[0,1,2,3].map(k=>stone.positions[(q+k)*3+1]!),lo=Math.min(...ys),hi=Math.max(...ys),ny=stone.normals[q*3+1]!;
    const is=(r:Rgb)=>c.every((v,i)=>Math.abs(v-r[i]!)<1e-6);
    if(is(side)&&Math.abs(ny)<1e-6){returns++;assert.ok(lo>=U.plinth-1e-6,`${id}: a return down to ${lo.toFixed(2)} m`);}
@@ -83,6 +85,15 @@ test('W14 p3 S5: the returns lit as a mid shade, never below the plinth, and the
     assert.ok(run>.5,`${id}: a ${run.toFixed(2)} m plinth face (an end face)`);}
    // Pass 3 fix: every plinth step's upright face takes light from above (its normal tilted up), so a step turned from the sun is not black.
    if((is(plinth)||is(dressed))&&hi<=U.plinthSteps[1][0]+1e-6&&hi-lo>.05&&ny>.3&&ny<.9)tilted++;}
+  // Wave 16 (re-pin, deliberate): the plinth moved to the untextured trim batch (an even-toned course) and stops at each door's opening,
+  // returned to the wall there (the w15 block p3 defect: the plinth ran across the doors). The same checks on it: every upright face a
+  // long run, except a door's two returns, each as deep as its course is proud; and the low course's faces lit from above.
+  for(let q=0;q<trim.count;q+=4){const c=[0,1,2].map(i=>trim.colors[q*3+i]!),ys=[0,1,2,3].map(k=>trim.positions[(q+k)*3+1]!),lo=Math.min(...ys),hi=Math.max(...ys),ny=trim.normals[q*3+1]!;
+   const is=(r:Rgb)=>c.every((v,i)=>Math.abs(v-r[i]!)<1e-6),course=is(plinth)||is(dressed.map(v=>v*U.plinthTone) as Rgb);
+   if(course&&hi<=U.plinthSteps[1][0]+1e-6&&Math.abs(ny)<1e-6){
+    const xs=[0,1,2,3].map(k=>[trim.positions[(q+k)*3]!,trim.positions[(q+k)*3+2]!]),run=Math.max(...xs.map(a=>Math.max(...xs.map(b=>Math.hypot(a[0]!-b[0]!,a[1]!-b[1]!)))));
+    assert.ok(run>.5||U.plinthSteps.some(([t,o])=>Math.abs(hi-t)<1e-6&&Math.abs(run-o)<1e-6),`${id}: a ${run.toFixed(2)} m plinth face (an end face)`);}
+   if(course&&hi<=U.plinthSteps[1][0]+1e-6&&hi-lo>.05&&ny>.3&&ny<.9)tilted++;}
   assert.ok(tilted>=4,`${id}: ${tilted} plinth faces lit from above`);
   assert.ok(returns>0,`${id} has returns`);
  }

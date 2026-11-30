@@ -190,7 +190,10 @@ function pitchedRoof(top:Batch,r:readonly Pt[],wells:readonly (readonly Pt[])[],
  *  concourse offices), where it stays under the soffits. Its greys lean green of blue: the night patch lights only the glass, the one
  *  trim colour bluer than green. */
 export const WAVERLEY_CONCOURSE_UNIT_IDS:readonly string[]=['way/70084894','way/70084903','way/636953336','way/636953342','way/458824572'];
-export const WAVERLEY_CONCOURSE_UNIT={height:3.5,bay:3.2,plinth:.3,
+export const WAVERLEY_CONCOURSE_UNIT={height:3.5,bay:3.2,
+ /** The piers' foot. Wave 16 (station baselines 1e96ba5b, S5 2: "the darker plinth does not run the full length"): 0.6 m (was 0.3), so
+  *  the piers stand on the plinth and it runs unbroken in front of them. ASSUMED. */
+ plinth:.6,
  /** The stall riser's top (wave 14: 0.6 m, was 0.45, so the stone riser under the recessed glass reads as a course of its own). ASSUMED. */
  riser:.6,glassTop:2.45,transom:2.0,fascia:[2.6,3.05] as const,cornice:.3,
  /** Wave 14 (station baseline 7f37b527, S5: "the piers are flat strips"): the pilasters 0.22 m proud, were 0.12. ASSUMED (R-wv1-b3's
@@ -235,18 +238,32 @@ export const WAVERLEY_CONCOURSE_UNIT={height:3.5,bay:3.2,plinth:.3,
   *  the sky's light and rendered as light as the stone at 0.7 and at 0.58). Pass 2c: the factors here scale linear colour (rgb() is
   *  THREE.Color's linear), so 0.7 rendered about 0.85x as seen; `plinthTone` 0.46 is 0.7x as seen (0.46^(1/2.2)), and `cast` 0.4 is
   *  about 0.66x (was 0.62, about 0.8x). */
- plinthTilt:[.8,.6] as const,plinthSteps:[[.16,.2],[.6,.13]] as const,plinthTone:.46,
+ /** Wave 16 (S5 2, the full-length plinth): the courses 0.4 and 0.34 m proud (were 0.2 and 0.13), in front of the piers' 0.3 m, and
+  *  untextured (the units' trim batch, so the course is even-toned, not the sandstone map's blotchy blocks: w15 block p3 cmp score) with
+  *  a dark joint `plinthJoint` (height, depth) across the upper course, so it reads coursed. It stops at each door's opening (w15 block
+  *  p3 cmp score, its one defect: the door "stops about 0.35-0.4 m above the deck, on top of the dark plinth"), its ends returned there,
+  *  and the door leaf runs down to the deck. ASSUMED. */
+ plinthTilt:[.8,.6] as const,plinthSteps:[[.16,.4],[.6,.34]] as const,plinthTone:.46,plinthJoint:[.38,.025] as const,
  /** Wave 15 pass 2 (S5 2: "the fascia over the windows is two flat stripes; give it a projecting fascia and a dark shadow line under the
   *  cornice"): the fascia a stone band `fasciaDepth` m proud (was a 0.1 m painted green board), its face graded to `cast` x its tone up
   *  under the cornice (the cornice's cast shadow), its soffit dark; the sign a sunk panel in it. Pass 2 (S5 1: "neither the consoles nor
   *  the cornice throws a shadow"): the top `consoleShadow` m of each pier's face graded to `cast` x its tone under the console. ASSUMED. */
  fasciaDepth:.26,cast:.4,consoleShadow:.4,
+ /** Wave 16 (station baselines 1e96ba5b, S5 1: "the wall under the cornice and consoles is lit evenly; b3 has deep shade under every
+  *  projection"): the cornice's cast shadow a crisp band `castDepth` m down the fascia's face (the corona stands 0.3 m beyond it, so a
+  *  sun about 45 degrees up shades about that much) and the console's on the pier head (U.consoleShadow), both flat at `cast` (about
+  *  0.66x as seen) where pass 2 graded them up from the lit stone; the fascia's lit lip under the band, the cornice's lit faces and the
+  *  surrounds' `sun` x (1.25 linear, about 1.1x as seen: S5 4, sun-and-shade structure). ASSUMED. */
+ castDepth:.3,sun:1.25,
  /** A capital on every pilaster's head: 0.2 m wider and 0.12 m prouder than its shaft (pass 2 of wave 13: at 0.12 / 0.06 it did not read
   *  from wv-platform-11-east). Wave 14 pass 2 (block p1 cmp score, "blocks S5" 1: "no carving; consoles or brackets at the pier tops"):
   *  0.45 m high (was 0.18), its face a console scroll on the carving map (concourseCarvingTexture), and the shaft's face the map's
   *  panelled die with a rosette and the necking (wave 13's sunk panel and necking quads, now painted there). ASSUMED (R-wv1-b3).
   *  Wave 15 (station baseline 55ec11cb, S5 1: "b3 has projecting scrolled consoles"): 0.26 m prouder than the shaft (was 0.12), and
-  *  0.5 m high (was 0.45), so the console stands out as a block with a dark underside, flush with the corona. ASSUMED (brief: 0.2-0.3 m). */
+  *  0.5 m high (was 0.45), so the console stands out as a block with a dark underside, flush with the corona. ASSUMED (brief: 0.2-0.3 m).
+  *  Wave 16 (S5 3: "the consoles are flat trapezoids; b3's are scrolled"): a scrolled bracket in profile - its front sloping from the
+  *  corona's depth at the top to the pier's face at its foot, its sides on the carving map's scroll (a volute at the head, a smaller
+  *  one at the foot), for no more triangles than the box. ASSUMED. */
  capital:[.2,.5,.26] as const,
  /** A balustrade on the cornice in front of the girder band, where there is one (R-wv1-b3: the screen's buff balustrade between its piers):
   *  0.45 m high, its face 0.29 m out (clear of the girder's 0.25 m), a pier over every pilaster and the balusters between painted on its
@@ -270,10 +287,13 @@ export const WAVERLEY_CONCOURSE_UNIT={height:3.5,bay:3.2,plinth:.3,
    *  `vary` 0.11 (was 0.06), `foot` 0.75 (was 0.82), and the piers' faces `pier` x the stone's tone, so each pier reads as a lit
    *  mass against the surrounds between (p1's jambs at 0.9 and feet at 0.68 dimmed the lit masses: the p11-east box's spread fell).
    *  Pass 2c: `vary` 0.17 (was 0.11): linear colour, so about +-8% as seen (S5 3 asks +-8%).
-   *  Pass 2b: `pier` 1.2 (was 1.12; the fronts rendered at luma 153-169 against the score's 170-180). ASSUMED. */
-  light:0xe2cfa4,soot:0x5c5040,panel:0xbca680,vary:.17,foot:.75,pier:1.2}} as const;
+   *  Pass 2b: `pier` 1.2 (was 1.12; the fronts rendered at luma 153-169 against the score's 170-180). ASSUMED.
+   *  Wave 16 (S5 2: "the far bays are one uniform tone"): neighbouring bays alternate lighter and darker, by `vary` x 0.5-1 (0.22 linear,
+   *  about +-5-10% as seen), so no two adjacent bays share a tone; a hash alone let runs of near-equal bays through. ASSUMED. */
+  light:0xe2cfa4,soot:0x5c5040,panel:0xbca680,vary:.22,foot:.75,pier:1.2}} as const;
 /** Wave 14 pass 2: the carving map's cells (u0, u1, v0, v1): a pier's panelled die, a console, the string course over the lintels. */
-export const CONCOURSE_CARVING_CELLS={pier:[.008,.242,0,1],console:[.258,.742,.5,1],string:[.86,.89,.5,1]} as const;
+/** Wave 16: `scroll`, a console's side in profile (u along its depth from the wall, v up its height). */
+export const CONCOURSE_CARVING_CELLS={pier:[.008,.242,0,1],console:[.258,.742,.5,1],string:[.86,.89,.5,1],scroll:[.258,.742,.01,.49]} as const;
 export interface ConcourseUnitBatches {stone:Batch;trim:Batch;
  /** Wave 14 pass 2: the piers' faces, the consoles and the string courses, on the carving map (uv: CONCOURSE_CARVING_CELLS), their tint
   *  in vertex colour. */
@@ -306,21 +326,33 @@ export function concourseUnitBatches(areas:readonly Pick<WaverleyArea,'outer'|'t
    const carve=(s0:number,s1:number,ya:number,yb:number,off:number,c:readonly number[],tint:number,foot=1):void=>{const t:Rgb=[tint,tint,tint],f:Rgb=[tint*foot,tint*foot,tint*foot];
     carved.poly([at(s0,off,ya),at(s1,off,ya),at(s1,off,yb),at(s0,off,yb)],[[c[0]!,c[2]!],[c[1]!,c[2]!],[c[1]!,c[3]!],[c[0]!,c[3]!]],{facing,colors:[f,f,t,t]});};
    // Each bay's stone a shade lighter or darker than the next (U.carved.vary, a fixed hash of wall and bay), as weathered ashlar is.
-   const tone=(k:number):number=>1+U.carved.vary*(2*(((i*7+k*13+3)*2654435761>>>0)%1000/1000)-1);
+   // Wave 16: alternately lighter and darker, by a hashed half to whole of U.carved.vary, so neighbours always part.
+   const tone=(k:number):number=>1+U.carved.vary*(k%2?1:-1)*(.5+.5*(((i*7+k*13+3)*2654435761>>>0)%1000/1000));
    const shadeBy=(c:Rgb,f:number):Rgb=>[c[0]*f,c[1]*f,c[2]*f];
    const band=(bt:Batch,ya:number,yb:number,depth:number,color:Rgb):void=>bt.box(at(len/2,depth/2-.02,(ya+yb)/2),[len+.02,yb-ya,depth+.04],{rotY,color,skip:['-y']});
-   const dressed=rgb(U.carved.stone),soffit=rgb(U.carved.soffit),drip=rgb(U.carved.drip),sideShade=rgb(U.carved.side);
+   const dressed=rgb(U.carved.stone),sunlit=shadeBy(dressed,U.sun),soffit=rgb(U.carved.soffit),drip=rgb(U.carved.drip),sideShade=rgb(U.carved.side);
    // Wave 14: the plinth stepped, a dark course under a set-back lighter one (U.plinthSteps).
    // Pass 3 (block p2 cmp score, defect: a near-black stub on the paving at a corner, the boxed plinth's end face): each step a face and a
    // top, mitred at the corners as the cornice is (run past a convex corner by its projection x tan(half the turn), stopped at a concave
    // one), no end faces.
    // Wave 15: a long wall's render is drawn after its bays, only where nothing stands in front of it (`bare`).
    if(len<2)rect(stone,0,len,-.1,h,0,wall);
+   // Wave 16: the bays (and so the doors) first, so the plinth can stop at each door's opening (U.plinthSteps).
+   const n=Math.max(1,Math.round(len/U.bay)),w=len/n,doors:[number,number][]=[];
+   const bayEdges=(k:number):[number,number]=>[k*w+U.pilaster/2+.08,(k+1)*w-U.pilaster/2-.08];
+   const isDoor=(k:number):boolean=>{const [s0,s1]=bayEdges(k);return s1-s0>=.8&&k%U.doorEvery===1&&s1-s0>U.doorWidth+.6;};
+   if(len>=2)for(let k=0;k<n;k++)if(isDoor(k)){const m=(bayEdges(k)[0]+bayEdges(k)[1])/2;doors.push([m-U.doorWidth/2,m+U.doorWidth/2]);}
    for(const [j,[top,o]]of U.plinthSteps.entries()){const ya=j?U.plinthSteps[j-1]![0]:-.1,c=j?shadeBy(dressed,U.plinthTone):plinth,s0=-o*tS,s1=len+o*tE;
     // Its face's normal tilted up (U.plinthTilt), so a step on a wall turned from the sun (the corner seen in wv-platform-11-east at
     // x 49-57, y 526-530) takes the sky's light and reads as stone, not a black stub on the paving.
-    stone.poly([at(s0,o,ya),at(s1,o,ya),at(s1,o,top),at(s0,o,top)],[[s0,ya],[s1,ya],[s1,top],[s0,top]],{facing,normal:j?undefined:[out[0]*U.plinthTilt[0],U.plinthTilt[1],out[1]*U.plinthTilt[0]],color:c});
-    stone.poly([at(s0,o,top),at(s1,o,top),at(len,0,top),at(0,0,top)],[[s0,0],[s1,0],[len,o],[0,o]],{facing:[0,1,0],color:c});}
+    // Wave 16: on the untextured trim, in runs between the doors, each run's ends at a door returned to the wall.
+    const runs:[number,number,number,number][]=[];let from=s0,fromW=0;
+    for(const [d0,d1]of doors){runs.push([from,d0,fromW,d0]);from=d1;fromW=d1;}runs.push([from,s1,fromW,len]);
+    for(const [r0,r1,w0,w1]of runs){if(r1-r0<.05)continue;
+     trim.poly([at(r0,o,ya),at(r1,o,ya),at(r1,o,top),at(r0,o,top)],undefined,{facing,normal:j?undefined:[out[0]*U.plinthTilt[0],U.plinthTilt[1],out[1]*U.plinthTilt[0]],color:c});
+     trim.poly([at(r0,o,top),at(r1,o,top),at(w1,0,top),at(w0,0,top)],undefined,{facing:[0,1,0],color:c});
+     if(j){const [jy,jh]=U.plinthJoint;rect(trim,r0,r1,jy-jh/2,jy+jh/2,o+.004,channel);}}
+    for(const [d0,d1]of doors)for(const [sx,dir]of [[d0,-1],[d1,1]] as const)trim.poly([at(sx,0,ya),at(sx,o,ya),at(sx,o,top),at(sx,0,top)],undefined,{facing:[d[0]*dir,0,d[1]*dir],color:c});}
    // A face perpendicular to the wall at s (looking along d by `dir`), from `o0` to `o1` out, between heights ya and yb.
    // Pass 3 (block p2 cmp score: the returns read as near-black lines, luma 22-31): its normal tilted out of the wall (U.returnTilt), so
    // the return takes some of the light the face does and reads as a mid buff shade, not a black line.
@@ -333,7 +365,7 @@ export function concourseUnitBatches(areas:readonly Pick<WaverleyArea,'outer'|'t
    // shade did not read from wv-platform-11-east).
    for(let j=0;j+1<U.moulding.length;j++){const [o1,d1]=U.moulding[j],[o2,d2]=U.moulding[j+1],y1=h-d1,y2=h-d2,dy=y2-y1,dof=o2-o1;
     // Wave 14 pass 2: the frieze graded, darkest up under the corona's soffit (the cast shadow), the drip colour at its foot.
-    const c=dof>0&&dy<=.05?(dy===0&&o2>.3?soffit:channel):dof===0&&j===1?drip:dressed,c2=dof===0&&j===1?soffit:c;
+    const c=dof>0&&dy<=.05?(dy===0&&o2>.3?soffit:channel):dof===0&&j===1?drip:sunlit,c2=dof===0&&j===1?soffit:c;
     stone.poly([at(-o1*tS,o1,y1),at(len+o1*tE,o1,y1),at(len+o2*tE,o2,y2),at(-o2*tS,o2,y2)],[[-o1*tS,y1],[len+o1*tE,y1],[len+o2*tE,y2],[-o2*tS,y2]],{facing:[out[0]*dy,-dof,out[1]*dy],colors:[c,c,c2,c2]});}
    // Wave 14: the drip's cast shadow on the wall under the cornice's foot, U.dripShadow deep, never lower than the fascia's top (p3: on
    // the two-storey unit p1-p2 ran it down over the whole upper storey).
@@ -349,35 +381,44 @@ export function concourseUnitBatches(areas:readonly Pick<WaverleyArea,'outer'|'t
     for(let k=1,m=Math.floor(len/ge);k<m+1&&len>=2;k++){const s=k*len/(m+1);rect(trim,s-gw/2,s+gw/2,h+.04,h+gd-.04,gt+.01,P.stiffener);}}
    if(len<2)continue;
    // Wave 15 pass 2: the stone fascia, its face darkening up into the cornice's shadow, a dark soffit under it.
-   {const fd=U.fasciaDepth,f0=-fd*tS,f1=len+fd*tE;rect(stone,f0,f1,U.fascia[0],U.fascia[1],fd,dressed,shadeBy(dressed,U.cast));flat(f0,f1,0,fd,U.fascia[0],-1,soffit);}
-   const n=Math.max(1,Math.round(len/U.bay)),w=len/n,bare:[number,number,number,number][]=h>U.height?[[0,len,U.fascia[1],h]]:[];
+   // Wave 16: a lit lip under a crisp band of the cornice's shadow (U.castDepth), flat at U.cast, where pass 2 graded the whole face.
+   const yS=U.fascia[1]-U.castDepth;
+   {const fd=U.fasciaDepth,f0=-fd*tS,f1=len+fd*tE;rect(stone,f0,f1,U.fascia[0],yS,fd,sunlit);rect(stone,f0,f1,yS,U.fascia[1],fd,shadeBy(dressed,U.cast));flat(f0,f1,0,fd,U.fascia[0],-1,soffit);}
+   const bare:[number,number,number,number][]=h>U.height?[[0,len,U.fascia[1],h]]:[];
    // Pilasters (wave 13: their back, top and bottom faces, never seen, left out to pay for the capitals), each with a capital and a sunk
    // panel on its face.
    const back=signed>0?'+z':'-z',front=signed>0?'-z':'+z',[cw,ch,cd]=U.capital,yc=h-U.cornice,K=CONCOURSE_CARVING_CELLS;
    // Wave 14: the shafts' sides in the shade colour, so the piers read as masses standing out of the wall (S5 item 2).
    for(let k=0;k<=n;k++){const s=Math.min(len-U.pilaster/2,Math.max(U.pilaster/2,k*w));stone.box(at(s,U.pilasterDepth/2-.02,(U.plinth+yc)/2),[U.pilaster,yc-U.plinth,U.pilasterDepth+.04],{rotY,color:dressed,skip:[back,front,'+y','-y','+x','-x']});
     for(const e of [-1,1])side(s+e*U.pilaster/2,-.02,U.pilasterDepth+.02,U.plinth,yc-ch,e,sideShade);
-    stone.box(at(s,(U.pilasterDepth+cd)/2-.02,yc-ch/2),[U.pilaster+cw,ch,U.pilasterDepth+cd+.04],{rotY,color:sideShade,skip:[back,front,'+y','+x','-x']});
-    for(const e of [-1,1])side(s+e*(U.pilaster+cw)/2,-.02,U.pilasterDepth+cd,yc-ch,yc,e,sideShade);
+
     // Pass 2: the shaft's face and the console's on the carving map, in place of the boxes' own fronts.
     // Pass 2: the die's head (U.consoleShadow) graded into the console's shadow, on its slice of the map.
     {const t=tone(k)*U.carved.pier,ys=yc-ch-U.consoleShadow,v=(ys-U.plinth)/(yc-ch-U.plinth);
      carve(s-U.pilaster/2,s+U.pilaster/2,U.plinth,ys,U.pilasterDepth,[K.pier[0],K.pier[1],0,v],t,U.carved.foot);
-     carve(s-U.pilaster/2,s+U.pilaster/2,ys,yc-ch,U.pilasterDepth,[K.pier[0],K.pier[1],v,1],t*U.cast,1/U.cast);}
-    carve(s-(U.pilaster+cw)/2,s+(U.pilaster+cw)/2,yc-ch,yc,U.pilasterDepth+cd,K.console,tone(k));}
+     carve(s-U.pilaster/2,s+U.pilaster/2,ys,yc-ch,U.pilasterDepth,[K.pier[0],K.pier[1],v,1],t*U.cast);}
+    // Wave 16: the console a scrolled bracket in profile: its front sloping from the corona's depth at the head to the pier's face at the
+    // foot (its normal a little down, so it takes the light a little under the stone's), its two sides the scroll cell's profile.
+    {const x0=s-(U.pilaster+cw)/2,x1=s+(U.pilaster+cw)/2,pd=U.pilasterDepth,fd=pd+cd,t=tone(k),T:Rgb=[t,t,t],nl=Math.hypot(1,.25),C=K.console,Sc=K.scroll;
+     carved.poly([at(x0,pd,yc-ch),at(x1,pd,yc-ch),at(x1,fd,yc),at(x0,fd,yc)],[[C[0],C[2]],[C[1],C[2]],[C[1],C[3]],[C[0],C[3]]],{facing:[out[0],-.25,out[1]],normal:[out[0]/nl,-.25/nl,out[1]/nl],colors:[T,T,T,T]});
+     const u=(o:number):number=>Sc[0]+(o+.02)/(fd+.02)*(Sc[1]-Sc[0]),[ta,tb]=U.returnTilt;
+     for(const [sx,e]of [[x0,-1],[x1,1]] as const)carved.poly([at(sx,-.02,yc-ch),at(sx,pd,yc-ch),at(sx,fd,yc),at(sx,-.02,yc)],[[u(-.02),Sc[2]],[u(pd),Sc[2]],[u(fd),Sc[3]],[u(-.02),Sc[3]]],{facing:[d[0]*e,0,d[1]*e],normal:[d[0]*e*ta+out[0]*tb,0,d[1]*e*ta+out[1]*tb],colors:[T,T,T,T]});}}
    for(let k=0;k<n;k++){
     const s0=k*w+U.pilaster/2+.08,s1=(k+1)*w-U.pilaster/2-.08,m=(s0+s1)/2;if(s1-s0<.8){bare.push([k*w,(k+1)*w,-.1,h]);continue;}
     // A sign panel sunk in the fascia (wave 15 pass 2: a darker stone panel, was a cream board), then the shopfront: frame, glass, a transom bar; or a glazed door in its own frame.
-    rect(trim,m-Math.min(1.2,(s1-s0)/2-.1),m+Math.min(1.2,(s1-s0)/2-.1),U.fascia[0]+.12,U.fascia[1]-.12,U.fasciaDepth+.012,rgb(U.carved.recess));
+    // Wave 16: the panel's part in the cornice's shadow band at U.cast x (a sunk panel in shade, not a void), its foot under the band lit.
+    {const p0=m-Math.min(1.2,(s1-s0)/2-.1),p1=m+Math.min(1.2,(s1-s0)/2-.1),recess=rgb(U.carved.recess);
+     rect(trim,p0,p1,U.fascia[0]+.12,yS,U.fasciaDepth+.012,recess);rect(trim,p0,p1,yS,U.fascia[1]-.12,U.fasciaDepth+.012,shadeBy(recess,U.cast));}
     pools.push(at(m,1.2,0));
-    const door=k%U.doorEvery===1&&s1-s0>U.doorWidth+.6;
+    const door=isDoor(k);
     // Wave 14: the stone surround (U.surround) from pilaster to pilaster: jambs, a lintel up to the fascia and the stall riser, its face
     // `so` proud; the glass set back in it, the reveals in shade, the riser's top lit (the reveal faces' far side and the soffit are the
     // ones a frozen view sees; the near jamb's side is left out where the pilaster hides it).
     const [jw,so]=U.surround,b0=Math.max(k*w+U.pilaster/2,U.pilaster)-.02,b1=Math.min((k+1)*w-U.pilaster/2,len-U.pilaster)+.02,g0=b0+jw,g1=b1-jw,gt=U.glassTop;
     // Pass 2: the jambs graded, weathered towards their feet; over the opening a moulded string course on the carving map, pier to pier.
-    const lit=shadeBy(dressed,tone(k+1)),low=shadeBy(lit,U.carved.foot);
-    rect(stone,b0,g0,U.plinthSteps[1][0],gt,so,low,lit);rect(stone,g1,b1,U.plinthSteps[1][0],gt,so,low,lit);carve(b0,b1,gt,U.fascia[0],so,K.string,tone(k+1));
+    // Wave 16: their sunlit faces and the string course U.sun x.
+    const lit=shadeBy(dressed,tone(k+1)*U.sun),low=shadeBy(lit,U.carved.foot);
+    rect(stone,b0,g0,U.plinthSteps[1][0],gt,so,low,lit);rect(stone,g1,b1,U.plinthSteps[1][0],gt,so,low,lit);carve(b0,b1,gt,U.fascia[0],so,K.string,tone(k+1)*U.sun);
     // Wave 15: the jambs' reveals from the recessed glass (U.glassBack behind the wall's face) out to the surround's face.
     const gb=-U.glassBack;side(g0,gb,so,U.riser,gt,1,sideShade);side(g1,gb,so,U.riser,gt,-1,sideShade);
     // (Pass 2: the plinth now rises to the riser's height, so the riser's face is drawn only if it shows over it.)
@@ -386,7 +427,8 @@ export function concourseUnitBatches(areas:readonly Pick<WaverleyArea,'outer'|'t
     // Wave 15: set back in the wall (its render cut round it), under a soffit and over a sill as deep as the recess, a stone transom across it.
     const pane=(p0:number,p1:number):void=>{rect(trim,p0,p1,U.riser,gt,gb,P.glass);
      for(let j=1,c=Math.round((p1-p0)/U.mullionEvery);j<c;j++){const x=p0+j*(p1-p0)/c;rect(trim,x-U.mullion/2,x+U.mullion/2,U.riser,gt,gb+.015,P.mullion);}
-     flat(p0,p1,gb,so,gt,-1,soffit);flat(p0,p1,gb,so,U.riser,1,lit);rect(stone,p0,p1,U.transom-.05,U.transom+.05,gb+.05,dressed);};
+     // (Wave 16: where the plinth's top is the sill's height the sill stops at the wall, so the two never share a plane.)
+     flat(p0,p1,gb,so,gt,-1,soffit);flat(p0,p1,gb,U.riser>U.plinthSteps[1][0]+1e-6?so:0,U.riser,1,lit);rect(stone,p0,p1,U.transom-.05,U.transom+.05,gb+.05,dressed);};
     if(door){const d0=m-U.doorWidth/2,d1=m+U.doorWidth/2;rect(trim,d0,d1,0,gt,.06,P.door);rect(trim,d0+.15,d1-.15,1.0,U.transom-.05,.08,P.glass);
      flat(d0,d1,.06,so,gt,-1,soffit);
      // The door stands forward of the recessed panes beside it: its edges' returns, in the reveals' shade.
@@ -464,17 +506,26 @@ export function concourseCarvingTexture():THREE.CanvasTexture|null{
   // soot down from the head (wave 15 pass 2: lighter, 0.15 / 0.04 / 0.12, was 0.35 / 0.08 / 0.25), and the margin's edge shadows
   const st=g.createLinearGradient(0,27,0,bot);st.addColorStop(0,'rgba(60,50,36,0.15)');st.addColorStop(.5,'rgba(60,50,36,0.04)');st.addColorStop(1,'rgba(60,50,36,0.12)');g.fillStyle=st;g.fillRect(0,27,128,bot-27);
   g.fillStyle='rgba(40,32,22,0.5)';g.fillRect(0,27,4,bot-27);}
- // The console (x 128-384, y 0-256).
- {const X=128,W=256,H=256;g.fillStyle=hex(C.soffit);g.fillRect(X,0,W,H);
-  g.fillStyle=hex(C.light);g.fillRect(X,0,W,40);g.fillStyle=hex(C.recess);g.fillRect(X,40,W,10);
-  // the bracket: wide under the abacus, narrowing to a volute at its foot
-  g.fillStyle=hex(C.lit);g.beginPath();g.moveTo(X+48,50);g.lineTo(X+W-48,50);g.lineTo(X+W-78,200);g.lineTo(X+78,200);g.closePath();g.fill();
-  g.fillStyle=hex(C.shade);g.beginPath();g.moveTo(X+W-48,50);g.lineTo(X+W-78,200);g.lineTo(X+W-96,200);g.lineTo(X+W-70,50);g.closePath();g.fill();
-  g.fillStyle=hex(C.lit);g.beginPath();g.arc(X+W/2,206,44,0,Math.PI*2);g.fill();
-  g.strokeStyle=hex(C.soot);g.lineWidth=7;g.beginPath();g.arc(X+W/2,206,34,-.3,Math.PI*1.6);g.stroke();g.beginPath();g.arc(X+W/2+4,210,16,0,Math.PI*1.7);g.stroke();
-  // an acanthus leaf down the bracket's front
-  g.fillStyle=hex(C.shade);g.beginPath();g.moveTo(X+W/2,62);g.quadraticCurveTo(X+W/2+34,110,X+W/2,168);g.quadraticCurveTo(X+W/2-34,110,X+W/2,62);g.fill();
-  g.strokeStyle=hex(C.light);g.lineWidth=3;g.beginPath();g.moveTo(X+W/2-4,66);g.lineTo(X+W/2-4,164);g.stroke();}
+ // The console's sloping front (x 128-384, y 0-256; wave 16, was a trapezoid bracket on the soffit's dark): an abacus, then the
+ // bracket's face the whole width, its rolled edges shaded either side of an acanthus leaf, and the foot's roll with its two eyes.
+ {const X=128,W=256,H=256;g.fillStyle=hex(C.lit);g.fillRect(X,0,W,H);
+  g.fillStyle=hex(C.light);g.fillRect(X,0,W,34);g.fillStyle=hex(C.recess);g.fillRect(X,34,W,8);
+  for(const x of [X,X+W-40]){g.fillStyle=hex(C.shade);g.fillRect(x,42,40,H-42);g.fillStyle=hex(C.light);g.fillRect(x+(x===X?30:4),42,6,H-42);}
+  g.fillStyle=hex(C.shade);g.beginPath();g.moveTo(X+W/2,52);g.quadraticCurveTo(X+W/2+46,120,X+W/2,196);g.quadraticCurveTo(X+W/2-46,120,X+W/2,52);g.fill();
+  g.strokeStyle=hex(C.light);g.lineWidth=4;g.beginPath();g.moveTo(X+W/2-3,58);g.lineTo(X+W/2-3,190);g.stroke();
+  g.fillStyle=hex(C.recess);g.fillRect(X,206,W,50);g.fillStyle=hex(C.lit);g.fillRect(X,212,W,18);
+  for(const x of [X+22,X+W-22]){g.fillStyle=hex(C.light);g.beginPath();g.arc(x,231,20,0,Math.PI*2);g.fill();g.fillStyle=hex(C.soot);g.beginPath();g.arc(x+2,233,8,0,Math.PI*2);g.fill();}}
+ // Wave 16: the console's side in profile (x 132-380, y 261-507: u along its depth from the wall, v up; CONCOURSE_CARVING_CELLS.scroll):
+ // its shade, the front edge running from the pier's face at the foot (x 269) to the corona's depth at the head (x 380); a large lit
+ // volute under the head, a small one at the foot, joined by a lit roll along the front edge, so the side reads as an S-scroll.
+ {g.fillStyle=hex(C.side);g.fillRect(128,256,256,256);
+  const edge=(y:number):number=>269+(380-269)*(507-y)/(507-261);
+  g.strokeStyle=hex(C.stone);g.lineWidth=12;g.beginPath();g.moveTo(edge(300)-34,300);g.quadraticCurveTo(edge(400)-4,400,edge(470)-22,470);g.stroke();
+  const vol=(cx:number,cy:number,r:number):void=>{g.fillStyle=hex(C.stone);g.beginPath();g.arc(cx,cy,r,0,Math.PI*2);g.fill();
+   g.strokeStyle=hex(C.soot);g.lineWidth=Math.max(3,r*.16);g.beginPath();for(let a=0;a<=Math.PI*4;a+=.2){const rr=r*.85*(1-a/(Math.PI*4.6)),px=cx+Math.cos(a)*rr,py=cy+Math.sin(a)*rr;a?g.lineTo(px,py):g.moveTo(px,py);}g.stroke();
+   g.fillStyle=hex(C.light);g.beginPath();g.arc(cx-r*.15,cy-r*.15,r*.18,0,Math.PI*2);g.fill();};
+  vol(edge(318)-40,318,40);vol(edge(482)-20,482,20);
+  g.fillStyle=hex(C.light);g.fillRect(128,256,256,10);}
  // The string course (x 384-512, y 0-256), top to bottom.
  {const X=384,W=128,bands:[number,number][]=[[0,C.light],[30,C.lit],[70,C.recess],[100,C.soot],[118,C.stone],[226,C.shade],[256,0]];
   for(let k=0;k+1<bands.length;k++){g.fillStyle=hex(bands[k]![1]);g.fillRect(X,bands[k]![0],W,bands[k+1]![0]-bands[k]![0]);}

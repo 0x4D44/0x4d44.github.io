@@ -54,6 +54,8 @@ test('W14 S5: a heavy cornice drip (corona 0.45 m or more out) over a shadow ban
    // Pass 2: the shaft's sides up to the console's foot (the console's own sides are in the same shade).
    if(same(c,shade)&&Math.abs(lo-U.plinth)<1e-6&&Math.abs(hi-(h-U.cornice-U.capital[1]))<1e-6)piers++;
    if(same(c,plinth)&&Math.abs(hi-t0)<1e-6)course++;}
+  // Wave 16 (re-pin, deliberate): the plinth's courses moved to the untextured trim batch (w16 block: an even-toned course).
+  {const {trim}=concourseUnitBatches([area],()=>0);for(let q=0;q<trim.count;q+=4){const ys=[0,1,2,3].map(k=>trim.positions[(q+k)*3+1]!);if(same(trim.colors.slice(q*3,q*3+3),plinth)&&Math.abs(Math.max(...ys)-t0)<1e-6)course++;}}
   assert.ok(h-.3-Math.max(U.fascia[1],h-.3-U.dripShadow)<=.25+1e-9,'the band no deeper than 0.25 m');
   assert.ok(band>=1&&frieze>=1&&course>=1,`${id}: ${band} shadow bands, ${frieze} shaded friezes, ${course} plinth course faces`);
   assert.ok(piers>=2*pools.length,`${id}: ${piers} shaded pier sides for ${pools.length} bays`);

@@ -59,9 +59,14 @@ test('W15 p2 S5: a projecting stone fascia graded into the cornice\'s shadow ove
   const area=data.buildings.find(b=>b.id===id)!,{stone,carved,pools}=concourseUnitBatches([area],()=>0);
   let fascia=0,under=0,heads=0;
   for(let q=0;q<stone.count;q+=4){const c0=stone.colors.slice(q*3,q*3+3),c2=stone.colors.slice((q+2)*3,(q+2)*3+3),ny=stone.normals[q*3+1]!,ys=[0,1,2,3].map(k=>stone.positions[(q+k)*3+1]!),lo=Math.min(...ys),hi=Math.max(...ys);
-   if(same(c0,dressed)&&Math.abs(c2[0]!-dressed[0]*U.cast)<1e-6&&Math.abs(lo-U.fascia[0])<1e-6&&Math.abs(hi-U.fascia[1])<1e-6)fascia++;
+   // Wave 16 (re-pin, deliberate; station baselines 1e96ba5b S5 1: the graded face read as "lit evenly"): the face's top in the
+   // cornice's shadow at U.cast x as before, now a flat band U.castDepth deep over a lit lip (w16 block test), not graded from its foot.
+   if(Math.abs(c0[0]!-dressed[0]*U.cast)<1e-6&&Math.abs(c2[0]!-dressed[0]*U.cast)<1e-6&&Math.abs(lo-(U.fascia[1]-U.castDepth))<1e-6&&Math.abs(hi-U.fascia[1])<1e-6)fascia++;
    if(same(c0,soffit)&&ny<-.99&&Math.abs(lo-U.fascia[0])<1e-6)under++;}
-  for(let q=0;q<carved.count;q+=4){const b=carved.colors[q*3]!,t=carved.colors[(q+2)*3]!;if(Math.abs(t/b-U.cast)<1e-6)heads++;}
+  // Wave 16 (re-pin, deliberate, same reason): a pier head is now flat at its die's tone x U.cast, not graded up into it: count the
+  // pier-cell quads that run up to the cell's head (v 1) without starting at its foot.
+  for(let q=0;q<carved.count;q+=4){const vs=[0,1,2,3].map(k=>carved.uvs[(q+k)*2+1]!),us=[0,1,2,3].map(k=>carved.uvs[(q+k)*2]!);
+   if(us.every(u=>u<=.25)&&Math.max(...vs)>1-1e-9&&Math.min(...vs)>1e-9&&Math.abs(carved.colors[q*3]!-carved.colors[(q+2)*3]!)<1e-9)heads++;}
   assert.ok(fascia>=1&&under>=1,`${id}: ${fascia} fascia faces, ${under} soffits`);
   assert.ok(heads>pools.length,`${id}: ${heads} shaded pier heads for ${pools.length} bays`);
  }
