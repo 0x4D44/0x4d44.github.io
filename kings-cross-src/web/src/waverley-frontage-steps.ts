@@ -53,8 +53,9 @@ export const NEAR_TREE={s:4.85,t:.78,reach:[[.6,.96],[.66,.95]] as const} as con
  *  at the arms' tops (gain about 0.27; pass 2, 0.37 read cream) to `foot` at the floor (about 0.17), as lit by the canopy lamps. ASSUMED. Night only. */
 /** Pass 2 (the w14 steps p1 scorer: every tree the same cream near to far, washed rather than lit; the near tree at the mall gap the
  *  brightest thing on the mall block from wv-balmoral-east-end): each tree keeps `fill[0]` of the wall's share of the scene's light at the
- *  near tree falling to `fill[1]` over `fade` m down the strip, and its pool `deeper` per metre down, so the far trees fall off (ASSUMED). */
-export const TREE_NIGHT={top:7.5,foot:10.5,turn:1.4,fill:[.55,.2] as const,fade:50,deeper:.03} as const;
+ *  near tree falling to `fill[1]` over `fade` m down the strip, and its pool `deeper` per metre down, so the far trees fall off; `turn` from
+ *  1.4, so the faces along the strip fall further off the pool's peak and a trunk reads round (ASSUMED). */
+export const TREE_NIGHT={top:7.5,foot:10.5,turn:1.8,fill:[.55,.2] as const,fade:50,deeper:.05} as const;
 /** Wave 14 (F5 night, s1 on 7f37b527: the walls a flat warm fill with no visible source): the canopy lamps' fittings glow at this pool
  *  depth (gain about 0.9; pass 3: 1.2 read as a white blob from the east end); the hotel's face down the run takes the run's
  *  pools with depth `SKIN_NIGHT[0]` plus `SKIN_NIGHT[1]` times its metres under the eave (pass 3: from 2, so its
@@ -510,7 +511,8 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
     paneTwice([[hb[0],cy,hb[1]],...Array.from({length:9},(_,k)=>arc(k))],sd);
     // pass 2 (the w14 steps p1 scorer: the rails' loops ended in mid-air over glass nearly invisible; R-wv1-d2's glass edges catch the
     // light): the glass's upright end under the loop a bright polished edge from the plinth to the loop's mid-height (ASSUMED)
-    obox(paint,[e[0],(yP+cy)/2,e[2]],dd,up,sd,[.012,(cy-yP)/2,.014],C(STEPS_COLOURS.fixing));}
+    // (in the wall's mesh, so by night it takes the canopy lamps' light, not the structure's navy)
+    obox(wallBatch,[e[0],(yP+cy)/2,e[2]],dd,up,sd,[.012,(cy-yP)/2,.014],C(STEPS_COLOURS.fixing));}
    const rail=(k:number)=>arc(k,R+.02);for(let k=0;k<8;k++){const e=(a:V3,b:V3):V3=>[a[0]+(a[0]-b[0])*.12,a[1]+(a[1]-b[1])*.12,a[2]+(a[2]-b[2])*.12];
     tube(paint,e(rail(k),rail(k+1)),e(rail(k+1),rail(k)),.03,8,C(STEPS_COLOURS.handrail));}
    {const b=rail(8);tube(paint,b,[b[0]+dd[0]*.2,b[1],b[2]+dd[2]*.2],.03,8,C(STEPS_COLOURS.handrail));}// the rail's return under the newel

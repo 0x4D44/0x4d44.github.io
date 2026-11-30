@@ -41,7 +41,9 @@ test('wave 14 F5 item 1 night: the trees\' steel in the wall\'s mesh, lit by the
  for(let i=0;i<C.count;i++){if(!same(C,i,STEPS_COLOURS.tree))continue;if(!all.some(t=>Math.hypot(P.getX(i)-t.x,P.getZ(i)-t.z)<4))continue;n++;
   const g=stepsPoolGain(sp.getX(i),sp.getY(i));hi=Math.max(hi,g);lo=Math.min(lo,g);}
  assert.ok(n>=40*all.length,`${n} tree vertices in the wall's mesh`);
- assert.ok(hi>=.22&&hi<=.35&&lo>=.1&&lo<hi*.6,`tree gain ${lo.toFixed(2)}-${hi.toFixed(2)}`);
+ // (re-pinned, pass 2: the floor at least 0.03, was 0.1; the w14 steps p1 scorer asked the far trees to fall off and each trunk to shade
+ // across, so the faces along the strip and the farthest tree's foot keep only part of the pools' floor, TREE_NIGHT.fill)
+ assert.ok(hi>=.22&&hi<=.35&&lo>=.03&&lo<hi*.6,`tree gain ${lo.toFixed(2)}-${hi.toFixed(2)}`);
  const S=mesh('waverley-frontage-structure').geometry.getAttribute('color');let left=0;for(let i=0;i<S.count;i++)if(same(S,i,STEPS_COLOURS.tree))left++;
  assert.equal(left,0,'no tree steel left in the structure');
 });
@@ -113,4 +115,31 @@ test('wave 14 F5 night: the fittings glow without clipping on both walls, the ho
  try{glow.setLevel(0);const day=compile();glow.setLevel(1);const night=compile();
   assert.ok(night.includes('steps-wall-fill-begin')&&!day.includes('steps-wall-fill'),'the fill cut in the night program only');}
  finally{glow.setLevel(0);glow.dispose();}
+});
+
+test('wave 14 pass 2 (the w14 steps p1 scorer): newel glass tinted with a bright edge, the trees falling off by night, the head\'s pool discs one tone a slab, the trunks\' tops rounded',async()=>{
+ const {STEPS_TREE_FILL,stepsTreeFill}=await import('../src/waverley-night.ts'),{TREE_NIGHT,TREE_CROWN}=await import('../src/waverley-frontage-steps.ts');
+ const st=steps(),f=st.frame,S=mesh('waverley-steps-wall').geometry,P=S.getAttribute('position'),C=S.getAttribute('color'),G=mesh('waverley-steps-canopy').geometry.getAttribute('position');
+ // each newel: its glass twice (two faces 12 mm apart), and a bright edge up its end from the plinth, in the wall's mesh (lit by night)
+ for(const fl of st.flights as {s0:number;y0:number}[])for(const t of ESC_BALUSTRADES){const c=f.at(fl.s0-ESC_HEAD-.45,t);let edge=0,glass=0;
+  for(let i=0;i<P.count;i++){const h=P.getY(i)-fl.y0;if(Math.hypot(P.getX(i)-c[0],P.getZ(i)-c[1])<.3&&same(C,i,STEPS_COLOURS.fixing)&&h>=NEWEL_PLINTH-.01&&h<=.85)edge++;}
+  for(let i=0;i<G.count;i++)if(Math.hypot(G.getX(i)-c[0],G.getZ(i)-c[1])<.3&&G.getY(i)-fl.y0>NEWEL_PLINTH-.01)glass++;
+  assert.ok(edge>=8,`a bright edge at s ${fl.s0.toFixed(1)}, t ${t.toFixed(2)}`);assert.ok(glass>=2*(4+4+10),`${glass} glass vertices: two faces`);}
+ // by night: every tree vertex flagged; the near tree keeps the most of the scene's light, the farthest the least, and its pools are deeper
+ const W=mesh('waverley-steps-wall').geometry,WP=W.getAttribute('position'),WC=W.getAttribute('color'),sp=W.getAttribute('stepsPool');
+ const all=[st.nearTree,...(st.trees as {x:number;z:number}[])] as {x:number;z:number}[],fill=all.map(()=>[Infinity,-Infinity]),gain=all.map(()=>0);
+ for(let i=0;i<WC.count;i++){if(!same(WC,i,STEPS_COLOURS.tree))continue;const k=all.findIndex(t=>Math.hypot(WP.getX(i)-t.x,WP.getZ(i)-t.z)<.5);if(k<0)continue;
+  const q=stepsTreeFill(sp.getX(i));assert.ok(sp.getX(i)< -STEPS_TREE_FILL.flag/2,'a tree vertex flagged');fill[k]=[Math.min(fill[k]![0]!,q),Math.max(fill[k]![1]!,q)];gain[k]=Math.max(gain[k]!,stepsPoolGain(sp.getX(i),sp.getY(i)));}
+ assert.ok(Math.abs(fill[0]![0]!-TREE_NIGHT.fill[0])<.03&&fill[0]![0]===fill[0]![1],`near tree fill ${fill[0]}`);
+ assert.ok(fill.at(-1)![1]!<=TREE_NIGHT.fill[0]-.2&&gain.at(-1)!<gain[0]!*.9,`farthest tree fill ${fill.at(-1)}, gain ${gain.at(-1)!.toFixed(2)} vs ${gain[0]!.toFixed(2)}`);
+ assert.equal(stepsTreeFill(2),1,'other wall vertices keep the full share');assert.equal(stepsTreeFill(102),1,'the lobby flag is not a tree');
+ // the head's pool discs: every triangle on the head floor one tone (no colours blended across a joint)
+ const head=st.treads[0],I=W.index!;let tris=0;for(let k=0;k+2<I.count;k+=3){const [a,b,c]=[I.getX(k),I.getX(k+1),I.getX(k+2)];
+  if([a,b,c].some(i=>Math.abs(WP.getY(i)-head.y-.002)>.0015||!STEPS_COLOURS.slabs.some(h=>same(WC,i,h))))continue;tris++;
+  for(const j of [b,c])assert.ok(Math.abs(WC.getX(j)-WC.getX(a))<1e-6&&Math.abs(WC.getZ(j)-WC.getZ(a))<1e-6,'a disc triangle in one slab tone');}
+ assert.ok(tris>=100,`${tris} head floor triangles`);
+ // the trunks' tops: tree vertices over each trunk's top, near its axis, with normals tipped up
+ assert.ok(TREE_CROWN.at(-1)![1]<=.2);const N=W.getAttribute('normal');
+ for(const t of all){let crown=0;for(let i=0;i<WC.count;i++)if(same(WC,i,STEPS_COLOURS.tree)&&Math.hypot(WP.getX(i)-t.x,WP.getZ(i)-t.z)<WAVERLEY_STEPS.tree*.6&&N.getY(i)>.5)crown++;
+  assert.ok(crown>=10,`a rounded top on the trunk at ${t.x.toFixed(1)}, ${t.z.toFixed(1)}`);}
 });
