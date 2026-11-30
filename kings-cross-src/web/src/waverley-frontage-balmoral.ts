@@ -834,13 +834,15 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
   // wave 13 (F1, both frontage baselines 30f13284: on wv-balmoral-east-end, x 300-940 y 380-700, the street bays "barely project"; R-wv2-a2:
   // canted bays standing well out with a shadowed side face): the street bays are canted from the balcony to the cornice, 1.4 m proud (was
   // a flat 0.6 m face carrying a 0.8 m oriel; 1.4 m is the outline test's reach) on splays running 0.8 m along the wall, so a splay turns
-  // about 60 degrees off the front. The front carries whole facade tiles (one window per 4.2 m, the tile narrowed to fit) under relief
+  // about 60 degrees off the front. The front carries the facade tile at its own 4.2 m scale (fix: a narrowed tile broke station-weather's u-is-metres pin) under relief
   // heads; each splay a window column, its normal tipped 0.8 down (pass 2; 0.35 read no darker than the front): a splay sees about half the sky the front does, between its bay's head
   // and the wall (ASSUMED, the sky-lit north fronts take no sun at the frozen noon). Bands round the canted plan as on the Mound bays
   const d=1.4,cs=.8,wf=w-cs,y0=P+8.5,y3=top,ob=o0?-1.2:0;// ob: where the cheeks start (behind a stepped wall on the simplified line)
   const pt=(x:number,o:number,y:number):V3=>[m[0]+along[0]*x+n[0]*o,y,m[1]+along[2]*x+n[2]*o];
-  const nw=Math.max(1,Math.round(2*wf/L.bay)),k0=Math.round(uWall(m)-nw/2),sx=2*wf/(nw*L.bay);
-  b.facade.poly([pt(-wf,d,y0),pt(wf,d,y0),pt(wf,d,y3),pt(-wf,d,y3)],[[k0,v(y0)],[k0+nw,v(y0)],[k0+nw,v(y3)],[k0,v(y3)]],{normal:n});
+  // a front of 6.4 m or more centres a tile seam on it, so two windows (centres 2.1 m out, frames to 3.17 m) stand whole on it; a narrower
+  // front centres one window, its neighbours' frames (from 3.13 m out) falling off its edges
+  const two=wf>=3.2,xs=two?[-L.bay/2,L.bay/2]:[0],uC=two?Math.round(uWall(m)):Math.floor(uWall(m))+.5,uf=wf/L.bay,sx=1;
+  b.facade.poly([pt(-wf,d,y0),pt(wf,d,y0),pt(wf,d,y3),pt(-wf,d,y3)],[[uC-uf,v(y0)],[uC+uf,v(y0)],[uC+uf,v(y3)],[uC-uf,v(y3)]],{normal:n});
   const us0=.5+shift(m,.5),us=Math.hypot(cs,d)/2/L.bay;
   for(const sd of [-1,1]){const q=sd<0?[pt(-w,0,y0),pt(-wf,d,y0),pt(-wf,d,y3),pt(-w,0,y3)]:[pt(wf,d,y0),pt(w,0,y0),pt(w,0,y3),pt(wf,d,y3)];
    b.facade.poly(q,[[us0-us,v(y0)],[us0+us,v(y0)],[us0+us,v(y3)],[us0-us,v(y3)]],{normal:unit([n[0]*cs+along[0]*sd*d,-.8*Math.hypot(cs,d),n[2]*cs+along[2]*sd*d])});}
@@ -851,7 +853,7 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
   const band=cantedBand(b,pt,w,wf,d,n,Math.tan(Math.atan2(d,cs)/2));
   band(.32,top-.75,top-.1,cornice);band(.06,top-1.0,top-.75,headShade);
   for(const y of BALMORAL_SILL_COURSES)band(.12,P+y,P+y+.22,cornice);
-  for(let k=0;k<nw;k++){const x=-wf+(k+.5)*2*wf/nw;reliefHeads(b,P,[m[0]+along[0]*x,m[1]+along[2]*x],along,n,d,sx);}
+  for(const x of xs)reliefHeads(b,P,[m[0]+along[0]*x,m[1]+along[2]*x],along,n,d,sx);
   // the bay breaks the cornice and rises into its own gable (R-wv2-a2): a shaped gable on the bay's face, apex over the body's gables
   // wave 7: under the Mound's sight line to the tower (roofCap) the gable is drawn down, its finial with it
   // wave 10 (F1, R-wv2-a2): a stepped, scrolled Dutch gable of three tiers (dutchGable), same foot and apex, with finials on the steps
