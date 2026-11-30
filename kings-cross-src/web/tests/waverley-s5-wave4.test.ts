@@ -41,7 +41,11 @@ test('S5 wave 4: the concourse units are rendered under a dark girder band, and 
  const {trim}=concourseUnitBatches(units,()=>0),render=rgb(U.paint.render),girder=rgb(U.paint.girder),glass=rgb(U.paint.glass),frame=rgb(U.paint.mullion);
  let rendered=0,girderTop=-1,girders=0;
  for(let v=0;v<trim.count;v++){const c=trim.colors.slice(v*3,v*3+3);if(same(c,render))rendered++;if(same(c,girder)){girders++;girderTop=Math.max(girderTop,trim.positions[v*3+1]!);}}
- assert.ok(rendered>=4*20,`${rendered/4} rendered wall faces`);
+ // Wave 15 (re-pin, deliberate): the render is drawn only where nothing stands in front of it (the plinth, piers, surrounds, risers,
+ // string course, fascia and drip band cover the rest, and the panes are set into the wall), so the count is of the uncovered walls:
+ // every wall of the two-storey unit is rendered over its fascia (where its sashes are), and the rest is pinned by waverley-w15-block.test.ts.
+ const tall=units.filter(u=>Number(u.tags['building:levels'])>1).flatMap(u=>u.outer.filter((p,i,r)=>{const q=r[(i+1)%r.length]!;return Math.hypot(q[0]!-p[0]!,q[1]!-p[1]!)>=2;}));
+ assert.ok(tall.length>0&&rendered>=4*tall.length,`${rendered/4} rendered wall faces for ${tall.length} walls of the two-storey unit`);
  assert.ok(girders>0&&girderTop<=U.girderClear+1e-9,`a girder band, its top ${girderTop.toFixed(2)} m under the soffits`);
  // The night patch lights the trim's one bluer-than-green colour, the glass: the steel must not be taken for it.
  for(const c of [U.paint.girder,U.paint.stiffener,U.paint.render,U.paint.mullion]){const [r,g,b]=rgb(c);assert.ok(g!>=b!,`0x${c.toString(16)} is not bluer than green`);void r;}

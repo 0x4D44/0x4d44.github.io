@@ -7,7 +7,7 @@ import {unpackWaverleyScene} from '../../core/waverley-data.ts';
 import dataFile from '../src/data/waverley-scene.json' with {type:'json'};
 import {rgb} from '../src/materials.ts';
 import {buildWaverleyStation} from '../src/waverley-station.ts';
-import {centralBlockBatches,WAVERLEY_SHOP_POOL,WAVERLEY_BLOCK,WAVERLEY_BLOCK_HEIGHT,WAVERLEY_BLOCK_PAINT,WAVERLEY_CENTRAL_BLOCK_ID} from '../src/waverley-station-block.ts';
+import {centralBlockBatches,WAVERLEY_SHOP_POOL,WAVERLEY_BLOCK,WAVERLEY_BLOCK_HEIGHT,WAVERLEY_BLOCK_PAINT,WAVERLEY_CENTRAL_BLOCK_ID,WAVERLEY_CONCOURSE_UNIT_IDS} from '../src/waverley-station-block.ts';
 import {bookingHallBatches,bookingHallFrame,bookingHallPendants,bookingHallWell,WAVERLEY_HALL,WAVERLEY_HALL_PAINT} from '../src/waverley-booking-hall.ts';
 import {WAVERLEY_LEVELS} from '../src/waverley-mesh.ts';
 import {createWaverleyGlow} from '../src/waverley-night.ts';
@@ -141,8 +141,14 @@ test('S5 wave 3: from the platform 11 eye the concourse shopfronts are seen, not
  assert.ok(trim&&trim.visible&&trim.geometry.index!.count>1000,'the shopfront trim and glass are drawn');
  // tools/evidence.mjs 'wv-platform-11-east' (frozen); the shops at about (0-335, 430-525) of its 1280 x 800 frame.
  const cam=new THREE.PerspectiveCamera(60,1.6,.1,1000);cam.position.set(20,2.515,35.3);cam.lookAt(65,6,23.44);cam.updateMatrixWorld();
+ // Wave 15 (re-pin, deliberate): the glass is now recessed 0.27 m in stone reveals, which share the block's sandstone mesh, so a ray may
+ // meet a shopfront's reveal or pier side rather than its trim. That counts as the shopfront when the hit is within 0.7 m of a unit's
+ // wall and more than 0.7 m from the central block's (the walls this test guards against). Same four rays, same threshold.
+ const edge=(p:THREE.Vector3,ring:readonly (readonly number[])[]):number=>{let d=Infinity;for(let i=0;i<ring.length;i++){const a=ring[i]!,b=ring[(i+1)%ring.length]!,ex=b[0]!-a[0]!,ez=b[1]!-a[1]!,l2=ex*ex+ez*ez,t=Math.max(0,Math.min(1,((p.x-a[0]!)*ex+(p.z-a[1]!)*ez)/l2));d=Math.min(d,Math.hypot(p.x-a[0]!-t*ex,p.z-a[1]!-t*ez));}return d;};
+ const units=data.buildings.filter(b=>WAVERLEY_CONCOURSE_UNIT_IDS.includes(b.id));
+ const onShopfront=(p:THREE.Vector3):boolean=>units.some(u=>edge(p,u.outer)<=.7)&&edge(p,block.outer)>.7;
  let seen=0;for(const px of [60,150,240,320]){const r=new THREE.Raycaster();r.setFromCamera(new THREE.Vector2(px/640-1,1-480/400),cam);
-  const hit=r.intersectObjects(meshes,false).find(h=>h.object.name!=='waverley-shop-pools');if(hit?.object===trim)seen++;}
+  const hit=r.intersectObjects(meshes,false).find(h=>h.object.name!=='waverley-shop-pools');if(hit?.object===trim||hit&&onShopfront(hit.point))seen++;}
  assert.ok(seen>=3,`${seen} of 4 rays meet the shopfronts`);
  s.dispose();
 });
