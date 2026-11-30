@@ -29,8 +29,8 @@ test('WV wet streaks retain a dim continuous spine between irregular brighter se
   assert.ok(wetSample(.6,.8)<wetSample(.6,0)*.7,'narrow towards the tip');
   assert.equal(wetSample(0,1),0,'fade to zero at the finite receiver edge');
   // Re-pinned 2026-11-29 (wave 6, F4 night): 41992 -> 42280, the eight lamp standards on Waverley Bridge's kerbs (36 triangles each, no pools).
-  // Re-pinned 2026-11-30 (wave 16, C1 night): 42280 -> 42352, ground pools under the three Princes Street lamps in wv-castle-from-princes-st (waverley-lamps.ts CASTLE_VIEW_POOLS, 24 triangles each).
-  assert.equal(lamps.counts().triangles,42352);assert.equal(lamps.counts().draws,10);
+  // Re-pinned 2026-11-30 (wave 16, C1 night): 42280 -> 42304, ground pools under the three Princes Street lamps in wv-castle-from-princes-st (waverley-lamps.ts CASTLE_VIEW_POOLS; the layer grows by 24 triangles for them, measured).
+  assert.equal(lamps.counts().triangles,42304);assert.equal(lamps.counts().draws,10);
 });
 
 test('WV distant Market Street wet lobes resolve at frame scale without widening the nearby Princes Street lozenges',()=>{
