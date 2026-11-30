@@ -36,6 +36,10 @@ test('W13 S5: every concourse unit wall carries a moulded cornice with a dark co
    if(same(c,soffit)&&ny<-.99&&Math.abs(y-(h-.16))<1e-6)soffits++;
    // A capital's underside: a downward face at the capital's foot.
    if(ny<-.99&&Math.abs(y-(h-U.cornice-chh))<1e-6)capitals++;}
+  // Wave 16 (re-pin, deliberate): the console is a scrolled bracket with no underside (its front slopes down to the pier's face), so a
+  // capital is counted by its front on the map's console cell standing on the capital's foot; 4 corners each, as the underside gave.
+  for(let q=0;q<carved.count;q+=4){const us=[0,1,2,3].map(k=>carved.uvs[(q+k)*2]!),vs=[0,1,2,3].map(k=>carved.uvs[(q+k)*2+1]!),ys=[0,1,2,3].map(k=>carved.positions[(q+k)*3+1]!);
+   if(us.every(u=>u>=K.console[0]-1e-9&&u<=K.console[1]+1e-9)&&vs.every(v=>v>=K.console[2]-1e-9)&&Math.abs(Math.min(...ys)-(h-U.cornice-chh))<1e-6)capitals+=4;}
   assert.ok(soffits>=4*4,`${id}: ${soffits/4} corona soffits`);
   // p3: the recess paint is on each pilaster's sunk panel and its necking under the capital.
   assert.ok(panels>=2*4*4&&2*capitals===panels,`${id}: ${panels/8} sunk panels and neckings, ${capitals/4} capitals`);

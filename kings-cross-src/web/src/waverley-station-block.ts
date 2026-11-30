@@ -310,6 +310,8 @@ export function concourseUnitBatches(areas:readonly Pick<WaverleyArea,'outer'|'t
  for(const area of areas){
   const y0=base(area),r=cleanRing(area.outer),levels=Number(area.tags['building:levels']),h=levels>0?3*levels:U.height;
   let signed=0;for(let i=0;i<r.length;i++){const p=r[i],q=r[(i+1)%r.length];signed+=p[0]*q[1]-q[0]*p[1];}
+  // Wave 16: the bays counted round the unit, so the tones alternate across a corner or a node on a straight wall too.
+  let bays=0;
   for(let i=0;i<r.length;i++){
    const a=r[i],b=r[(i+1)%r.length],len=Math.hypot(b[0]-a[0],b[1]-a[1]);if(len<.3)continue;
    const d:Pt=[(b[0]-a[0])/len,(b[1]-a[1])/len],out:Pt=signed>0?[d[1],-d[0]]:[-d[1],d[0]],facing:V3=[out[0],0,out[1]],rotY=Math.atan2(-d[1],d[0]);
@@ -327,7 +329,7 @@ export function concourseUnitBatches(areas:readonly Pick<WaverleyArea,'outer'|'t
     carved.poly([at(s0,off,ya),at(s1,off,ya),at(s1,off,yb),at(s0,off,yb)],[[c[0]!,c[2]!],[c[1]!,c[2]!],[c[1]!,c[3]!],[c[0]!,c[3]!]],{facing,colors:[f,f,t,t]});};
    // Each bay's stone a shade lighter or darker than the next (U.carved.vary, a fixed hash of wall and bay), as weathered ashlar is.
    // Wave 16: alternately lighter and darker, by a hashed half to whole of U.carved.vary, so neighbours always part.
-   const tone=(k:number):number=>1+U.carved.vary*(k%2?1:-1)*(.5+.5*(((i*7+k*13+3)*2654435761>>>0)%1000/1000));
+   const k0=bays,tone=(k:number):number=>1+U.carved.vary*((k+k0)%2?1:-1)*(.5+.5*(((i*7+k*13+3)*2654435761>>>0)%1000/1000));
    const shadeBy=(c:Rgb,f:number):Rgb=>[c[0]*f,c[1]*f,c[2]*f];
    const band=(bt:Batch,ya:number,yb:number,depth:number,color:Rgb):void=>bt.box(at(len/2,depth/2-.02,(ya+yb)/2),[len+.02,yb-ya,depth+.04],{rotY,color,skip:['-y']});
    const dressed=rgb(U.carved.stone),sunlit=shadeBy(dressed,U.sun),soffit=rgb(U.carved.soffit),drip=rgb(U.carved.drip),sideShade=rgb(U.carved.side);
@@ -338,7 +340,7 @@ export function concourseUnitBatches(areas:readonly Pick<WaverleyArea,'outer'|'t
    // Wave 15: a long wall's render is drawn after its bays, only where nothing stands in front of it (`bare`).
    if(len<2)rect(stone,0,len,-.1,h,0,wall);
    // Wave 16: the bays (and so the doors) first, so the plinth can stop at each door's opening (U.plinthSteps).
-   const n=Math.max(1,Math.round(len/U.bay)),w=len/n,doors:[number,number][]=[];
+   const n=Math.max(1,Math.round(len/U.bay)),w=len/n,doors:[number,number][]=[];if(len>=2)bays+=n;
    const bayEdges=(k:number):[number,number]=>[k*w+U.pilaster/2+.08,(k+1)*w-U.pilaster/2-.08];
    const isDoor=(k:number):boolean=>{const [s0,s1]=bayEdges(k);return s1-s0>=.8&&k%U.doorEvery===1&&s1-s0>U.doorWidth+.6;};
    if(len>=2)for(let k=0;k<n;k++)if(isDoor(k)){const m=(bayEdges(k)[0]+bayEdges(k)[1])/2;doors.push([m-U.doorWidth/2,m+U.doorWidth/2]);}
@@ -353,6 +355,9 @@ export function concourseUnitBatches(areas:readonly Pick<WaverleyArea,'outer'|'t
      trim.poly([at(r0,o,top),at(r1,o,top),at(w1,0,top),at(w0,0,top)],undefined,{facing:[0,1,0],color:c});
      if(j){const [jy,jh]=U.plinthJoint;rect(trim,r0,r1,jy-jh/2,jy+jh/2,o+.004,channel);}}
     for(const [d0,d1]of doors)for(const [sx,dir]of [[d0,-1],[d1,1]] as const)trim.poly([at(sx,0,ya),at(sx,o,ya),at(sx,o,top),at(sx,0,top)],undefined,{facing:[d[0]*dir,0,d[1]*dir],color:c});}
+   // Wave 16 (own blk1 capture, wv-north-bridge-side x 985-1140, y 425-440: the pale paving framed in each door's gap read as a stub):
+   // the gap's floor a dark worn threshold, flush with the deck, out to the plinth's face.
+   for(const [d0,d1]of doors)trim.poly([at(d0,0,.015),at(d1,0,.015),at(d1,U.plinthSteps[0][1],.015),at(d0,U.plinthSteps[0][1],.015)],undefined,{facing:[0,1,0],color:rgb(U.carved.soffit)});
    // A face perpendicular to the wall at s (looking along d by `dir`), from `o0` to `o1` out, between heights ya and yb.
    // Pass 3 (block p2 cmp score: the returns read as near-black lines, luma 22-31): its normal tilted out of the wall (U.returnTilt), so
    // the return takes some of the light the face does and reads as a mid buff shade, not a black line.

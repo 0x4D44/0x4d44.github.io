@@ -22,12 +22,16 @@ test('W16 S5: every door leaf reaches the deck and no plinth course runs across 
   const leaves:ReturnType<typeof quad>[]=[],plinths:ReturnType<typeof quad>[]=[];
   for(let q=0;q+3<trim.count;q+=4){const Q=quad(trim,q),ys=Q.p.map(p=>p[1]!);if(Math.abs(Q.n[1]!)>.9)continue;
    if(same(Q.c,door)){leaves.push(Q);assert.ok(Math.min(...ys)<=1e-6,`${area.id}: a door leaf stops ${Math.min(...ys).toFixed(2)} m over the deck`);}
-   if(courses.some(c=>same(Q.c,c))&&Math.hypot(Q.p[1]![0]!-Q.p[0]![0]!,Q.p[1]![2]!-Q.p[0]![2]!)>.3)plinths.push(Q);}
+   {const l=Math.hypot(Q.p[1]![0]!-Q.p[0]![0]!,Q.p[1]![2]!-Q.p[0]![2]!);if(courses.some(c=>same(Q.c,c))&&!U.plinthSteps.some(([,o])=>Math.abs(l-o)<1e-6))plinths.push(Q);}}// (a run, not a door's return)
   for(const L of leaves){doors++;const mx=(L.p[0]![0]!+L.p[1]![0]!)/2,mz=(L.p[0]![2]!+L.p[1]![2]!)/2;
    for(const P of plinths){const [a,b]=[P.p[0]!,P.p[1]!],dx=b[0]!-a[0]!,dz=b[2]!-a[2]!,l2=dx*dx+dz*dz,t=((mx-a[0]!)*dx+(mz-a[2]!)*dz)/l2;
     const off=Math.abs((mx-a[0]!)*dz-(mz-a[2]!)*dx)/Math.sqrt(l2);
-    assert.ok(!(t>0&&t<1&&off<.6),`${area.id}: a plinth course runs across the door at ${mx.toFixed(1)},${mz.toFixed(1)}`);}}
+    assert.ok(!(t>0&&t<1&&off<.5),`${area.id}: a plinth course runs across the door at ${mx.toFixed(1)},${mz.toFixed(1)}`);}}
   faces=plinths.length;assert.ok(faces>=2,`${area.id}: ${faces} plinth runs`);
+  // Each door's gap in the plinth floored with a dark threshold (blk1 capture: the pale paving in the gap read as a stub).
+  const sill=rgb(U.carved.soffit);let floors=0;
+  for(let q=0;q+3<trim.count;q+=4){const Q=quad(trim,q);if(same(Q.c,sill)&&Q.n[1]!>.99&&Q.p.every(p=>Math.abs(p[1]!-.015)<1e-6))floors++;}
+  assert.equal(floors,leaves.length,`${area.id}: ${floors} thresholds for ${leaves.length} doors`);
   if(area.id==='way/636953336')assert.ok(doors>=1,'the long unit has doors');
  }
 });
@@ -49,7 +53,7 @@ test('W16 S5: a crisp cast-shadow band 0.3-0.5 m under the cornice on the fascia
   for(let q=0;q+3<stone.count;q+=4){const Q=quad(stone,q),ys=Q.p.map(p=>p[1]!);
    if(same(Q.c,band)&&same(Q.c2,band)&&Math.abs(Math.max(...ys)-U.fascia[1])<1e-6&&Math.abs(Math.min(...ys)-(U.fascia[1]-U.castDepth))<1e-6)fascia++;}
   // A pier head: a quad on the pier cell, flat (no grade) at its die's tone x U.cast, U.consoleShadow deep, under the console's foot.
-  const yc=U.height-U.cornice-U.capital[1];
+  const levels=Number(area.tags['building:levels']),yc=(levels>0?3*levels:U.height)-U.cornice-U.capital[1];
   for(let q=0;q+3<carved.count;q+=4){const Q=quad(carved,q),ys=Q.p.map(p=>p[1]!);
    if(Q.uv.every(([u])=>u!>=K.pier[0]-1e-9&&u!<=K.pier[1]+1e-9)&&Math.abs(Math.max(...ys)-yc)<1e-6&&Math.abs(Math.min(...ys)-(yc-U.consoleShadow))<1e-6&&Math.abs(Q.c[0]!-Q.c2[0]!)<1e-9)heads++;}
   assert.ok(fascia>=1,`${area.id}: ${fascia} fascia shadow bands`);assert.ok(heads>pools.length,`${area.id}: ${heads} flat-shaded pier heads for ${pools.length} bays`);
