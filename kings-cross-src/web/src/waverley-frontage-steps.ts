@@ -212,6 +212,8 @@ export const slabTone=(foot:number,s:number,t:number)=>{const r=Math.floor(foot-
 /** wave 5: the trees' stone bases (ASSUMED). Wave 15: no longer drawn (F5 item 3); kept as the old size for the record */
 export const TREE_BASE={r:.42,h:.45} as const;
 /** wave 15: the clamp node at each arm's top, `w` across the strip, `h` high, `d` along it, its top `lap` m into the tie (ASSUMED) */
+/** wave 15 pass 2: the trunk's foot shade, `h` m up from the floor, `dark` (linear colour factor) at the floor (ASSUMED) */
+export const FOOT_SHADE={h:.3,dark:.6} as const;
 export const TREE_CLAMP={w:.6,h:.3,d:.3,lap:.06} as const;
 /** wave 14 pass 2: the trunk's rounded shoulder over the fork, rings of [height over the trunk's top, radius], in the trunk's radius (ASSUMED) */
 export const TREE_CROWN=[[0,1],[.45,.88],[.8,.55],[.95,.15]] as const;
@@ -599,16 +601,23 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
   // wave 15 (the w15 steps p1 capture: with the roof flattened the fan lay flat and read smaller from wv-balmoral-east-end): the fan keeps
   // its own ridge, FAN.back over the eave (the wave 13 roof's), and a glass gable closes its back down to the flat roof behind it
   if(i===0){const fanArch=(t:number)=>FAN.back*(1-Math.abs(2*Math.max(0,Math.min(1,(t-.02)/.96))-1));fan=fanCanopy(paint,glass,f,s0,s1,y0,y1,fanArch,treads[0].y);
-   for(const [ta,tb] of [[.02,.5],[.5,.98]])glass.poly([row(s1,ta,y1+arch(ta)),row(s1,tb,y1+arch(tb)),row(s1,tb,y1+fanArch(tb)),row(s1,ta,y1+fanArch(ta))],undefined,{normal:unit([f.at(s1,.5)[0]-f.at(s1+1,.5)[0],0,f.at(s1,.5)[1]-f.at(s1+1,.5)[1]])});
+   // (pass 2, the w15 steps p1 scorer: from wv-balmoral-east-end, x 954-1007, y 636-658, the gable read as a dim grey wedge with trees
+   // through it where BASE showed a white-framed glazed gable): its glass in ROOF_LAYERS layers, 2 cm apart, shaded as sky-lit (normals
+   // up), framed in the white mullion steel along both rakes and its foot (ASSUMED)
+   {const back=unit([f.at(s1+1,.5)[0]-f.at(s1,.5)[0],0,f.at(s1+1,.5)[1]-f.at(s1,.5)[1]]),G=(t:number,y:number,k:number):V3=>{const p=row(s1,t,y);return [p[0]+back[0]*.02*k,p[1],p[2]+back[2]*.02*k];};
+    for(let l=0;l<ROOF_LAYERS;l++)for(const [ta,tb] of [[.02,.5],[.5,.98]])glass.poly([G(ta,y1+arch(ta),l),G(tb,y1+arch(tb),l),G(tb,y1+fanArch(tb),l),G(ta,y1+fanArch(ta),l)],undefined,{normals:[[0,1,0],[0,1,0],[0,1,0],[0,1,0]]});
+    const wm=C(STEPS_COLOURS.mullion);for(const [ta,tb,lo] of [[.02,.5,false],[.5,.98,false],[.02,.98,true]] as [number,number,boolean][]){const a=row(s1,ta,y1+(lo?arch(ta):fanArch(ta))),b=row(s1,tb,y1+(lo?arch(tb):fanArch(tb))),d=unit([b[0]-a[0],b[1]-a[1],b[2]-a[2]]);
+     obox(paint,[(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2],d,unit([-d[1]*d[0],1-d[1]*d[1],-d[1]*d[2]]),back,[Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2])/2,.06,.06],wm);}}
    continue;}
   // wave 7 pass 2 (the scorer from wv-balmoral-east-end: "a white truss arch" over the head, which hid the fan): the two bays behind
   // the fan are framed in dark grey steel, so the fan's glass reads in front of them (ASSUMED tone)
   for(let j=0;j<8;j++){const ta=.02+.96*j/8,tb=.02+.96*(j+1)/8;
    // (wave 15, F5 item 1: the station roof read through the panes; R-wv1-d2's roof glass reads pale: each pane drawn ROOF_LAYERS times,
    // 2 cm apart, so the shared glass's tint (opacity 0.32 a layer) builds to about 0.7 overhead; the material is two-sided)
-   // (p2: the layers under the top one face the eye below but are shaded as lit through the glass, normals up, as the pane bars; as
-   // back faces, lit from below, four layers read smoked grey where R-wv1-d2's glass reads pale)
-   for(let l=0;l<ROOF_LAYERS;l++)for(const dy of [-.02*l])glass.poly([row(s0,ta,y0+arch(ta)+dy),row(s1,ta,y1+arch(ta)+dy),row(s1,tb,y1+arch(tb)+dy),row(s0,tb,y0+arch(tb)+dy)],undefined,l?{facing:[0,-1,0],normals:[[0,1,0],[0,1,0],[0,1,0],[0,1,0]]}:{facing:[0,1,0]});}
+   // (p2: the layers face the eye below but are shaded as lit through the glass, normals up, as the pane bars; as back faces, lit
+   // from below, they read smoked grey where R-wv1-d2's glass reads pale. Pass 2, the w15 steps p1 scorer: the station facade still
+   // ghosted through at x 340-800, y 0-120: the top layer too, was facing the sky)
+   for(let l=0;l<ROOF_LAYERS;l++)for(const dy of [-.02*l])glass.poly([row(s0,ta,y0+arch(ta)+dy),row(s1,ta,y1+arch(ta)+dy),row(s1,tb,y1+arch(tb)+dy),row(s0,tb,y0+arch(tb)+dy)],undefined,{facing:[0,-1,0],normals:[[0,1,0],[0,1,0],[0,1,0],[0,1,0]]});}
   for(const t of [.02,.5,.98]){const a=row(s0,t,y0+arch(t)),b=row(s1,t,y1+arch(t));
    obox(paint,[(a[0]+b[0])/2,(a[1]+b[1])/2-.06,(a[2]+b[2])/2],unit([b[0]-a[0],b[1]-a[1],b[2]-a[2]]),up,unit([-(b[2]-a[2]),0,b[0]-a[0]]),[Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2])/2,.07,.07],steelOf(i));}
   // wave 4 (R-wv1-d2): the pane grid, flat bars 6 cm wide just under the glass: one along each strip edge between the three mullions,
@@ -642,10 +651,15 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
   const m=Math.round(f.width(L)*.94/1.2);for(let k=1;k<m;k++){const t=.03+.94*k/m,a=f.at(L-.08,t);paint.poly([[a[0],yf,a[1]],[a[0],ye,a[1]],[a[0]+nb[0]*.001,ye,a[1]+nb[2]*.001]].length?[row(L-.08,t-.006,yf),row(L-.08,t+.006,yf),row(L-.08,t+.006,ye),row(L-.08,t-.006,ye)]:[],undefined,{normal:nb,color:C(STEPS_COLOURS.headSteel)});}}
  // wave 14 (F5 night): the trunks and arms in the wall's mesh, so after dark the canopy lamps light them (TREE_NIGHT); the bases stay stone
  const tb=wallBatch,treeVerts:{v0:number;v1:number;y0:number;y1:number;across:V3;s:number}[]=[];
- const tree=(s:number,t:number,y0:number,arms:{s:number;t:number}[])=>{const c=f.at(s,t),yc=eave(s),fork=y0+(yc-y0)*STEPS_ROOF.fork,v0=tb.count;
+ const tree=(s:number,t:number,y0:number,arms:{s:number;t:number}[],shadeFoot=false)=>{const c=f.at(s,t),yc=eave(s),fork=y0+(yc-y0)*STEPS_ROOF.fork,v0=tb.count;
   // wave 15 (F5 item 3, s1 on 55ec11cb: x 120-270, y 455-540 and x 545-585, y 460-478 of wv-waverley-steps, grey collar plinths;
   // R-wv1-d2's trunks run straight into the floor): the trunk from 5 cm under the floor, no stone base (was TREE_BASE, wave 5)
-  tube(tb,[c[0],y0-.05,c[1]],[c[0],fork+S.tree,c[1]],S.tree,TS,white);
+  // (pass 2, the w15 steps p1 scorer: the near trunk's foot read pasted on, x 145-250, y 520-535): the trunk's foot segment, FOOT_SHADE.h m
+  // high, darkens to FOOT_SHADE.dark at the floor, as shaded by the floor and the trunk itself (ASSUMED)
+  // (the near tree only: the others' feet stand far down the run)
+  const yF=shadeFoot?y0+FOOT_SHADE.h:y0-.05;
+  if(shadeFoot){const v=tb.count;tube(tb,[c[0],y0-.05,c[1]],[c[0],yF,c[1]],S.tree,TS,white);for(let q=v;q<tb.count;q++)if(tb.positions[3*q+1]<y0)for(let k=0;k<3;k++)tb.colors[3*q+k]*=FOOT_SHADE.dark;}
+  tube(tb,[c[0],yF,c[1]],[c[0],fork+S.tree,c[1]],S.tree,TS,white);
   // pass 2 (the w14 steps p1 scorer: the near trunk ended in a hard faceted ring where the arms branch, x 105-205, y 180-190): the
   // trunk's top rounds over in a smooth-shaded shoulder (TREE_CROWN: height and radius of each ring, of the trunk's radius) among the
   // arms' roots, so it closes into the fork (ASSUMED shape)
@@ -676,7 +690,7 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
   trees.push({...tree(s,.5,tr.y,arms),twigs:0,ties});
  });
  // wave 14 (F5 item 1, R-wv1-d2): the near tree at the head landing's hotel side (NEAR_TREE), its arms up to the first two ties
- const nearTree=wallBatch!==paint?{...tree(NEAR_TREE.s,NEAR_TREE.t,treads[0].y,ties.slice(0,2).flatMap((m,i)=>NEAR_TREE.reach[i].map(t=>({s:m,t})))),s:NEAR_TREE.s,t:NEAR_TREE.t,ties:ties.slice(0,2)}:null;
+ const nearTree=wallBatch!==paint?{...tree(NEAR_TREE.s,NEAR_TREE.t,treads[0].y,ties.slice(0,2).flatMap((m,i)=>NEAR_TREE.reach[i].map(t=>({s:m,t}))),true),s:NEAR_TREE.s,t:NEAR_TREE.t,ties:ties.slice(0,2)}:null;
  // wave 14 pass 3 (the w14 steps p1 scorer: from wv-balmoral-east-end, x 958-990, y 650-710, the near tree a white strut in the gap
  // between the hotel and the mall, about 221 by day on a 120-140 surround): its daylight comes in at the cover's open end on Princes
  // Street, so the steel turned into the covered run and toward the hotel's wall, about 2 m off, stands in shade. Facet by facet (each

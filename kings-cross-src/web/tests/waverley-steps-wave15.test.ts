@@ -6,7 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {rgb} from '../src/materials.ts';
-import {FAN,ROOF_LAYERS,FITTING_HEAD_NIGHT,FITTING_NIGHT,SHOP_LIT_TIP,STEPS_COLOURS,STEPS_ROOF,TREE_CLAMP,WAVERLEY_STEPS,slabTone} from '../src/waverley-frontage-steps.ts';
+import {FAN,FOOT_SHADE,ROOF_LAYERS,FITTING_HEAD_NIGHT,FITTING_NIGHT,SHOP_LIT_TIP,STEPS_COLOURS,STEPS_ROOF,TREE_CLAMP,WAVERLEY_STEPS,slabTone} from '../src/waverley-frontage-steps.ts';
 import {stepsPoolGain} from '../src/waverley-night.ts';
 import {buildWaverleyScene} from '../src/waverley-scene.ts';
 
@@ -79,4 +79,21 @@ test('wave 15: the head\'s fan keeps its own ridge over the flat roof, a glass g
  assert.ok(FAN.back>=1.4&&FAN.back>WAVERLEY_STEPS.barrel+1,'the fan rises well over the roof behind it');
  let top=false,low=false;for(let i=0;i<P.count;i++)if(Math.hypot(P.getX(i)-p[0],P.getZ(i)-p[1])<.05){const d=P.getY(i)-cp[1].y;if(Math.abs(d-FAN.back)<.01)top=true;if(Math.abs(d-WAVERLEY_STEPS.barrel)<.01)low=true;}
  assert.ok(top&&low,'the gable from the fan\'s ridge down to the roof\'s');
+});
+
+test('wave 15 pass 2: the fan\'s gable framed in the white steel and glazed in layers; every roof pane faces the eye below, lit from above; the near trunk\'s foot shaded',()=>{
+ const st=steps(),f=st.frame,cp=st.canopy as {s:number;y:number}[],G=mesh('waverley-steps-canopy').geometry,P=G.getAttribute('position'),N=G.getAttribute('normal');
+ // the gable's glass at its ridge: ROOF_LAYERS vertices, one a layer, all normals up
+ const p=f.at(cp[1].s,.5);let ridge=0;for(let i=0;i<P.count;i++)if(Math.abs(P.getY(i)-cp[1].y-FAN.back)<.01&&Math.hypot(P.getX(i)-p[0],P.getZ(i)-p[1])<ROOF_LAYERS*.02+.01){ridge++;assert.ok(N.getY(i)>.99,'sky-lit');}
+ assert.ok(ridge>=2*ROOF_LAYERS,`${ridge} gable ridge vertices`);
+ // the frame: white mullion steel at the gable's ridge
+ const S=mesh('waverley-frontage-structure').geometry,SP=S.getAttribute('position'),SC=S.getAttribute('color');let frame=0;
+ for(let i=0;i<SP.count;i++)if(same(SC,i,STEPS_COLOURS.mullion)&&Math.abs(SP.getY(i)-cp[1].y-FAN.back)<.15&&Math.hypot(SP.getX(i)-p[0],SP.getZ(i)-p[1])<.3)frame++;
+ assert.ok(frame>=4,`${frame} frame vertices at the ridge`);
+ // every roof pane beyond the fan: its normal up (lit as the sky lights it), mid-bay over the centre line
+ const k=cp[4],q=f.at((k.s+cp[5].s)/2,.5-.96/16);for(let i=0;i<P.count;i++)if(Math.hypot(P.getX(i)-q[0],P.getZ(i)-q[1])<2&&P.getY(i)>k.y-.5)assert.ok(N.getY(i)>.99,'roof pane lit from above');
+ // the near trunk's foot darker than its shaft
+ const nt=st.nearTree as {x:number;z:number;y0:number},W=mesh('waverley-steps-wall').geometry,WP=W.getAttribute('position'),WC=W.getAttribute('color');let foot=0;
+ for(let i=0;i<WP.count;i++)if(Math.hypot(WP.getX(i)-nt.x,WP.getZ(i)-nt.z)<.4&&WP.getY(i)<nt.y0){foot++;const [r]=rgb(STEPS_COLOURS.tree);assert.ok(Math.abs(WC.getX(i)-r*FOOT_SHADE.dark)<1e-3,'the foot shaded');}
+ assert.ok(foot>=8,`${foot} foot vertices`);
 });
