@@ -13,9 +13,13 @@ import type {Rgb,V3} from './materials.ts';
 
 /** The western plot (relation/2344206's outer ring, SOURCED) and the eastern (ASSUMED, on OSM's walls). */
 export const BURIAL_PLOTS:readonly (readonly Pt[])[]=[
- [[247.9,-159.2],[250.1,-160.8],[251.3,-159.1],[270.1,-152.3],[268.9,-147.2],[274.1,-145.5],[275.2,-149.8],[298.4,-142.4],[297.2,-137.8],[307,-137],[308.3,-140.8],
-  [309.6,-143.7],[306,-154],[312.3,-154.6],[312.1,-156],[311.8,-161.7],[306.5,-161.5],[306.2,-167],[311.4,-167.2],[307,-180.8],[302.4,-180.5],[299.8,-214.8],[304.4,-215],
-  [305.5,-217.8],[283.4,-211.1],[261.2,-204.1],[236.6,-196.8],[238.7,-179.6],[237.3,-179.2],[242.3,-169.5],[247,-160.7]],
+ [[247.9,-159.2],[250.1,-160.8],[251.3,-159.1],[270.1,-152.3],[268.9,-147.2],[274.1,-145.5],[275.2,-149.8],[298.4,-142.4],[297.2,-137.8],[307,-137],
+  // W15: the walled wedge between the two plots, (307,-137)-(316.4,-134.1)-(312.3,-154.6), is the western plot's (walls 184237436/-437 on
+  // its edges; the relation's ring ran (308.3,-140.8)-(309.6,-143.7)-(306,-154) inside it and left it bare ground cover). ASSUMED
+  [316.4,-134.1],[315.4,-139.5],[313.3,-149.7],[312.3,-154.6],[312.1,-156],[311.8,-161.7],[306.5,-161.5],[306.2,-167],[311.4,-167.2],[307,-180.8],
+  // W15 (landing scorer, w14 p3: a lime ribbon of ground cover inside the wall top, panorama x 366-436, y 546-572): the relation's east edge
+  // ran (302.4,-180.5)-(299.8,-214.8), up to 4 m inside wall 184237436; the lawn now runs on to the wall's line, (307,-180.8)-(304.4,-215)
+  [304.4,-215],[305.5,-217.8],[283.4,-211.1],[261.2,-204.1],[236.6,-196.8],[238.7,-179.6],[237.3,-179.2],[242.3,-169.5],[247,-160.7]],
  // pass 3 (landing scorer p2: lawn past the wall onto the bank, panorama x 317-391, y 576-618): the strip north of (307,-180.8)-(317,-178.6),
  // between walls 184237436 and 322216466, is the bank by Regent Road, not burial ground; the plot ends at a wall there (BURIAL_WALLS)
  [[311.4,-167.2],[311.8,-161.7],[312.3,-154.6],[313.3,-149.7],[315.4,-139.5],[316.4,-134.1],[335.2,-144],[342.8,-147.7],[346.3,-152],[345.4,-156.6],[317,-178.6],[307,-180.8]],
@@ -26,7 +30,9 @@ export const BURIAL_WALLS:readonly (readonly Pt[])[]=[
  [[304.4,-215.1],[307,-180.8],[311.4,-167.3],[311.8,-161.7],[312,-156],[312.3,-154.6],[313.3,-149.7],[315.4,-139.5],[316.4,-134.1],[307,-136.9]],
  [[297.2,-137.9],[274,-145.5],[268.9,-147.2],[250.3,-154.8],[247.9,-159.1]],
  [[262.8,-186.3],[248.3,-184.7]],[[263.2,-182.6],[262.8,-186.3],[261.2,-204.1]],
- [[345.4,-156.6],[317,-178.6],[314.5,-220],[322,-218.5],[330.8,-216.5]],
+ // W15 (landing scorer, w14 p3: panorama x 311-357, y 592-614, a wall stub ending open in bare bank): way 322216466's run on south of the
+ // eastern plot, (317,-178.6)-(314.5,-220)-(330.8,-216.5), encloses no drawn plot, so only its plot edge is drawn
+ [[345.4,-156.6],[317,-178.6]],
  [[345.4,-156.6],[346.3,-154.1],[346.3,-152],[345.5,-149.5],[342.8,-147.7],[336.9,-145.1],[335.2,-144]],
  // pass 3, ASSUMED closing walls: the eastern plot's north edge, and its edge by the Governor's House, so no lawn edge stands unwalled
  [[307,-180.8],[317,-178.6]],[[316.4,-134.1],[335.2,-144]],
@@ -60,11 +66,11 @@ function clipToBox(r:readonly Pt[],x0:number,z0:number,x1:number,z1:number):Pt[]
  return out;
 }
 /** A box from `y0` to `y1` turned by `u` (plan unit), half-sizes `a` along u and `b` across, no floor. */
-function box(batch:Batch,c:Pt,u:Pt,a:number,b:number,y0:number,y1:number,color:Rgb,ends=true):void{
+function box(batch:Batch,c:Pt,u:Pt,a:number,b:number,y0:number,y1:number,color:Rgb,ends=true,top=true):void{
  const v:Pt=[-u[1],u[0]],P=(su:number,sv:number,y:number):V3=>[c[0]+u[0]*a*su+v[0]*b*sv,y,c[1]+u[1]*a*su+v[1]*b*sv],k:[number,number][]=[[-1,-1],[1,-1],[1,1],[-1,1]];
  for(let i=0;i<4;i++){if(!ends&&i%2)continue;const p=k[i],q=k[(i+1)%4],len=i%2?2*b:2*a,mid:V3=[u[0]*(p[0]+q[0])*a+v[0]*(p[1]+q[1])*b,0,u[1]*(p[0]+q[0])*a+v[1]*(p[1]+q[1])*b];
   batch.poly([P(p[0],p[1],y0),P(q[0],q[1],y0),P(q[0],q[1],y1),P(p[0],p[1],y1)],[[0,0],[len,0],[len,y1-y0],[0,y1-y0]],{facing:mid,color});}
- batch.poly([P(-1,-1,y1),P(1,-1,y1),P(1,1,y1),P(-1,1,y1)],undefined,{facing:[0,1,0],color});
+ if(top)batch.poly([P(-1,-1,y1),P(1,-1,y1),P(1,1,y1),P(-1,1,y1)],undefined,{facing:[0,1,0],color});
 }
 
 /** The burial ground: walls and stones into `stone` (plain ashlar, coloured), the grass into its own batch. `blocks`: drawn outlines to keep clear of. */
@@ -93,7 +99,7 @@ export function buildBurialGround(stone:Batch,heightAt:(x:number,z:number)=>numb
    if(blocks.some(o=>pip(x,z,o)||segDist(x,z,o)<BURIAL.clear))continue;
    const t=(r(3)-.5)*2*BURIAL.turn,u:Pt=[Math.cos(t),Math.sin(t)],g=heightAt(x,z),tone=BURIAL.tone[0]+(BURIAL.tone[1]-BURIAL.tone[0])*r(4),c:Rgb=[color[0]*tone,color[1]*tone,color[2]*tone];
    if(r(5)<BURIAL.monument){const s=(BURIAL.pedestal[0]+(BURIAL.pedestal[1]-BURIAL.pedestal[0])*r(6))/2,top=g+BURIAL.tall[0]+(BURIAL.tall[1]-BURIAL.tall[0])*r(7);
-    box(stone,[x,z],u,s,s,g-.3,top,c);
+    box(stone,[x,z],u,s,s,g-.3,top,c,true,false); // W15: its top is under the cap's base, never seen (2 triangles a monument)
     const v:Pt=[-u[1],u[0]],P=(su:number,sv:number):V3=>[x+u[0]*s*su+v[0]*s*sv,top,z+u[1]*s*su+v[1]*s*sv],tip:V3=[x,top+BURIAL.cap,z],k:[number,number][]=[[-1,-1],[1,-1],[1,1],[-1,1]];
     for(let i=0;i<4;i++){const p=k[i],q=k[(i+1)%4];stone.tri(P(...p),P(...q),tip,undefined,[u[0]*(p[0]+q[0])+v[0]*(p[1]+q[1]),.5,u[1]*(p[0]+q[0])+v[1]*(p[1]+q[1])]);}
    }else{const St=BURIAL.stone,w=(St.width[0]+(St.width[1]-St.width[0])*r(6))/2,h=St.height[0]+(St.height[1]-St.height[0])*r(7);box(stone,[x,z],u,w,St.depth/2,g-.3,g+h,c);}

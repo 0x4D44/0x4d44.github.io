@@ -575,7 +575,9 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
    // the shopBand rule's own test for a shop street at this face (its midpoint, half a metre out)
    const len=Math.hypot(ends[1][0]-ends[0][0],ends[1][1]-ends[0][1]),n:Pt=len?[(ends[1][1]-ends[0][1])/len,-(ends[1][0]-ends[0][0])/len]:[0,0];
    const shop=!b.minHeight&&shopBlock&&ground+SHOP_BAND.height<=plan.eave-3&&Math.min(streets.kerb([mid[0]+n[0]*.5,mid[1]+n[1]*.5]),streets.kerb([mid[0]-n[0]*.5,mid[1]-n[1]*.5]))<=SHOP_BAND.reach;
-   const g=faceGrid(plan.eave-(shop?ground+SHOP_BAND.height:ground),r.v);
+   // W15 (landing scorer, w14 p3: in wv-roof-from-north-bridge, x 26-116, y 377-384, way/70826506's top windows squashed to ~5 px under
+   // the eave): a face under a LiDAR-planes roof stands to plan.at, over plan.eave, so its grid is fitted to its own top (the lower corner)
+   const top=Math.min(P[k*3+7],P[k*3+10]),g=faceGrid(top-(shop?ground+SHOP_BAND.height:ground),r.v);
    for(let j=i;j<i+8&&j<buildings.uvs.length;j+=2){buildings.uvs[j]=buildings.uvs[j]*r.u+r.shift;buildings.uvs[j+1]=(buildings.uvs[j+1]-((shop?ground+SHOP_BAND.height:ground)-wallFoot))*g.v+g.shift;}}
   if(!style&&!plain&&!modern&&cityToned(b)&&area>=FRONTAGE_RUNS.area)frontageRuns(buildings,wallFrom/3,b.id,b.outer,band,stone!); // the mapped outline: a crease never starts a run
   if(!style&&!plain){

@@ -122,7 +122,40 @@ test('W14 pass 3: the burial lawn stays inside its walled plots (inset), toned t
   let out=0;for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i);if(!BURIAL_PLOTS.some(r=>pip(x,z,r)&&d(x,z,r)>=BURIAL.inset*.6))out++;}
   assert.equal(out,0,`${out} lawn vertices past a plot's inset edge`);
   // the bank north of the eastern plot (Regent Road side) has none
-  for(let i=0;i<p.count;i++)assert.ok(!(p.getX(i)>305&&p.getX(i)<315&&p.getZ(i)<-185),'no lawn on the bank');
+  // re-pinned deliberately in W15: the western plot now runs on to wall 184237436's line, (304.4,-215)-(307,-180.8), so the bank is east of
+  // that wall's inner face, z -214 to -185 (it was the box x 305-315, which now cuts into the plot); the same rule, no lawn on the bank
+  const wallX=(z:number)=>304.4+(307-304.4)*(z+215)/(-180.8+215);
+  for(let i=0;i<p.count;i++)assert.ok(!(p.getX(i)>wallX(p.getZ(i))&&p.getX(i)<315&&p.getZ(i)<-185&&p.getZ(i)>-214),'no lawn on the bank');
   let g1=0;for(let i=0;i<c.count;i++)g1+=c.getY(i)/c.count;assert.ok(g1<.7,`lawn green tone ${g1.toFixed(2)}`);
+ }finally{s.dispose();}
+});
+
+// W15 (landing scorer, w14 p3): a wall stub ending open in bare bank (panorama x 311-357, y 592-614) and a ribbon of ground cover between
+// the lawn and the wall (x 366-436, y 546-572): every burial wall bounds lawn on one side (its plot reaches the wall's line), and every
+// run's end meets another run
+test('W15: every burial wall bounds a plot on one side, and every run ends on another run',async()=>{
+ const {BURIAL_PLOTS,BURIAL_WALLS}=await import('../src/waverley-city-burial.ts');
+ const pip=(x:number,z:number,r:readonly (readonly number[])[])=>{let y=false;for(let i=0,j=r.length-1;i<r.length;j=i++)if((r[i][1]>z)!==(r[j][1]>z)&&x<(r[j][0]-r[i][0])*(z-r[i][1])/(r[j][1]-r[i][1])+r[i][0])y=!y;return y;};
+ for(const run of BURIAL_WALLS)for(let i=0;i+1<run.length;i++){const a=run[i],b=run[i+1],l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(l<.5)continue;const n=[-(b[1]-a[1])/l,(b[0]-a[0])/l];
+  // no wall stands off in bare bank: a plot within 6 m on one side (the relation's ring keeps a few metres off some walls; OSM, SOURCED)
+  for(const t of [.25,.5,.75]){const x=a[0]+(b[0]-a[0])*t,z=a[1]+(b[1]-a[1])*t;
+   assert.ok([1,-1].some(s=>[.7,2,4,6].some(d=>BURIAL_PLOTS.some(p=>pip(x+s*n[0]*d,z+s*n[1]*d,p)))),`wall ${JSON.stringify(a)}-${JSON.stringify(b)} bounds no plot at ${t}`);}}
+ // the named wall (184237436, the panorama's near east wall) has the lawn up to its inner face
+ for(let t=.05;t<1;t+=.1){const x=304.4+(307-304.4)*t,z=-215.1+(-180.8+215.1)*t;assert.ok(BURIAL_PLOTS.some(p=>pip(x-.7,z,p)),`no lawn by the east wall at z ${z.toFixed(1)}`);}
+ for(const [k,run] of BURIAL_WALLS.entries())for(const e of [run[0],run[run.length-1]])
+  assert.ok(BURIAL_WALLS.some((r,j)=>j!==k&&r.some(p=>Math.hypot(p[0]-e[0],p[1]-e[1])<.5))||Math.hypot(run[0][0]-run[run.length-1][0],run[0][1]-run[run.length-1][1])<.5,`run ${k} ends open at ${JSON.stringify(e)}`);
+});
+
+// W15 (landing scorer, w14 p3: wv-roof-from-north-bridge x 26-116, y 377-384, top windows squashed to ~5 px under the eave of way/70826506,
+// a LiDAR-planes roof whose walls stand to plan.at, over plan.eave): every level-topped wall face's top falls EAVE_HEAD.at past a storey's foot
+test('W15: no level-topped wall face cuts its top window: the face top lands EAVE_HEAD.at past a storey foot',async()=>{
+ const {buildWaverleyScene}=await import('../src/waverley-scene.ts');const {EAVE_HEAD}=await import('../src/waverley-city.ts');
+ const s=buildWaverleyScene({lighting:false});
+ try{const m=s.parts.buildings.getObjectByName('waverley-building-walls') as THREE.Mesh,P=m.geometry.getAttribute('position'),U=m.geometry.getAttribute('uv');
+  const same=(a:number,b:number)=>Math.abs(P.getX(a)-P.getX(b))<1e-4&&Math.abs(P.getZ(a)-P.getZ(b))<1e-4;let level=0;const cut:string[]=[];
+  for(let i=0;i+3<P.count;i++){if(!(same(i+1,i+2)&&same(i,i+3)&&P.getY(i+2)>P.getY(i+1)))continue;
+   if(Math.abs(P.getY(i+2)-P.getY(i+3))<=.01&&P.getY(i+2)-P.getY(i+1)>=4){level++;const t=U.getY(i+2)/3.6,f=t-Math.floor(t);if(Math.abs(f-EAVE_HEAD.at)>.02)cut.push(`${P.getX(i).toFixed(1)},${P.getZ(i).toFixed(1)}: ${f.toFixed(3)}`);}
+   i+=3;}
+  assert.ok(level>5000,`${level} level faces`);assert.equal(cut.length,0,`${cut.length} faces: ${cut.slice(0,5).join('; ')}`);
  }finally{s.dispose();}
 });
