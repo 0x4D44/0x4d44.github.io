@@ -162,7 +162,9 @@ export function dormer(front:Batch,roof:Batch,d:{x:number;z:number;y:number;n:Pt
  if(pane){const G=DORMER_PANE,pw=G.width/2,foot=Math.max(Y(-hw,0),Y(hw,0)),y0=foot+G.sill,y1=Math.min(top-.1,y0+G.height),k=-G.out;
   front.poly([P(-pw,k,y0),P(pw,k,y0),P(pw,k,y1),P(-pw,k,y1)],[[0,0],[G.width,0],[G.width,y1-y0],[0,y1-y0]],{facing,color:[color[0]*G.tone[0],color[1]*G.tone[1],color[2]*G.tone[2]]});}
  for(const sa of [-1,1]){const side:V3=[t[0]*sa,0,t[1]*sa];
-  roof.poly([P(sa*hw,0,Y(sa*hw,0)),P(sa*hw,0,top),P(sa*hw,kt,top)],undefined,{facing:side});
+  // W17 (own capture p2: a near dormer's cheek in the slates drew near black, panorama x 830-848, y 459-483, (4,5,6), where the shaded
+  // roof beside it is (37,40,41)): a windowed dormer's cheeks are its front's stone
+  (pane?front:roof).poly([P(sa*hw,0,Y(sa*hw,0)),P(sa*hw,0,top),P(sa*hw,kt,top)],undefined,pane?{facing:side,color}:{facing:side});
   roof.poly([P(sa*hw,0,top),P(0,0,ridge),P(0,kr,ridge),P(sa*hw,kt,top)],undefined,{facing:[t[0]*sa,1,t[1]*sa]});}
 }
 
