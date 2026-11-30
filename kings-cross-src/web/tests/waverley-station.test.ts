@@ -175,7 +175,9 @@ test('W1 station: every part is counted, and dispose frees the owned materials',
  // in one draw (the brief's +1 draw; the p1 strip as geometry in the edge batch cost +3,228 triangles).
  // Re-pinned wave 13 hall (same form): 6+30 -> 6+31, the concourse units' balustrade on its own painted map (the brief's +1 draw;
  // as geometry its balusters would cost about 2,800 triangles).
- assert.ok(s.stats.drawCalls<=6+31,`${s.stats.drawCalls} draws`);
+ // Re-pinned wave 14 block pass 2 (same form): 6+31 -> 6+32, the concourse units' carving on its own map (waverley-station-block.ts
+ // concourseCarvingTexture; block p1 cmp score, "blocks S5" 1: no carving; the brief's +1 draw, and it cuts 632 triangles).
+ assert.ok(s.stats.drawCalls<=6+32,`${s.stats.drawCalls} draws`);
  const m=(s.roof.getObjectByName('waverley-roof-ironwork') as THREE.Mesh).material as THREE.Material;let freed=0;m.addEventListener('dispose',()=>freed++);
  s.dispose();assert.equal(freed,1);
 });

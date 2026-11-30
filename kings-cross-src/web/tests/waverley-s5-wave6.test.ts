@@ -35,7 +35,8 @@ test('S5 wave 6: the dome\'s ironwork is pale and fine, darkest at the rim, and 
  // In the dome strip and the eye's cell (canvas x < 512 or >= 1536), no dark stroke and nothing wider than 10 px.
  const calls=await atlasCalls(),dome=calls.filter(c=>c.f==='stroke'&&typeof c.style.strokeStyle==='string');
  let n=0;
- for(const c of dome){const s=c.style.strokeStyle as string;if(s===GL.scroll||s==='#3b3024'||s===GL.sash)continue;
+ for(const c of dome){const s=c.style.strokeStyle as string;// Re-pinned wave 14 block pass 2: the dim window's own sash (GL.windowSash) is window-cell paint like GL.sash, not dome ironwork.
+  if(s===GL.scroll||s==='#3b3024'||s===GL.sash||s===GL.windowSash)continue;
   // The eye's bars and lattice are drawn at the eye's raised gain (BOOKING_HALL_EYE_GAIN), so they render far lighter than painted.
   if(s===GL.eyeBar||s===GL.eyeLattice)continue;n++;
   assert.ok(lum(s)>=lum(GL.lace),`stroke ${s} no darker than the lace`);assert.ok((c.style.lineWidth as number)<=12,`stroke ${c.style.lineWidth} px`);}
