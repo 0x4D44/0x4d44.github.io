@@ -276,8 +276,9 @@ export const MODERN_STONE={rgb:[1.62,1.54,1.34] as const, // pass 2: 1.3 still r
  *  top storey. ASSUMED.
  *  Pass 3 (landing scorer, p2: the blind shaft lighter and pinker than its block, d2 x 150-180, y 420-460, (128,116,92) against the
  *  wall's (110,101,79); north-bridge x 655-685, y 500-560, (124,112,89) against (108,100,79); R-wv3-d2 one stone): the ashlar material
- *  is paler than the windowed sandstone, so the shaft's colour takes `blind`, the measured ratio (sRGB .86-.87, linear .72-.74). MEASURED. */
-export const CALTON_ROAD_BLOCK={id:'way/119743867',stone:[1.7,1.48,1.1] as const,at:[239.3,-122.0] as Pt,r:2.4,sides:16,over:3.2,cap:4.2,windowed:3.6,blind:[.72,.735,.72] as const} as const;
+ *  is paler than the windowed sandstone, so the shaft's colour takes `blind`, MEASURED: p2's ratio (linear .72-.74) left the shaft (105,95,72) against the wall's
+ *  (110,101,79) in pass 3's own capture, so each channel lifted by that ratio's own gap. */
+export const CALTON_ROAD_BLOCK={id:'way/119743867',stone:[1.7,1.48,1.1] as const,at:[239.3,-122.0] as Pt,r:2.4,sides:16,over:3.2,cap:4.2,windowed:3.6,blind:[.8,.84,.88] as const} as const;
 export const modernBlock=(b:{id:string;tags:Record<string,string|undefined>}):boolean=>(b.tags.building==='office'&&b.id!==EAST_STATION_OFFICE&&b.id!==WEST_STATION_OFFICE)||(MODERN_STONE.ids as readonly string[]).includes(b.id);
 /** Whether a block takes a CITY_BANDS tone: windowed fabric only (not plain: elevated, small or a PLAIN_KINDS kind), not an OSM
  *  building:part, not in the Castle's box. */
