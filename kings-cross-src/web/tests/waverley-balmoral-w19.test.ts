@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import test,{after} from 'node:test';
 import * as THREE from 'three';
-import {BALMORAL_COLOURS,BALMORAL_LEVELS,BALMORAL_SILL_COURSES,BALMORAL_W19} from '../src/waverley-frontage-balmoral.ts';
+import {BALMORAL_BOW_SLATE,BALMORAL_COLOURS,BALMORAL_LEVELS,BALMORAL_SILL_COURSES,BALMORAL_W19} from '../src/waverley-frontage-balmoral.ts';
 import {rgb} from '../src/materials.ts';
 import {buildWaverleyScene} from '../src/waverley-scene.ts';
 
@@ -20,7 +20,7 @@ test('wave 19 F1: every Princes Street bow is roofed in slate over a blocking co
  // pass 2: the Princes Street bays only (the North Bridge bows, seen edge-on from the east end, read as a strip): x under 70 m, west of the North Bridge front
  const bays=hotel.bayGables.filter(b=>!b.canted&&b.x<70),dome=frontage.hotel.corners.west as [number,number];assert.ok(bays.length>=3,`${bays.length} Princes Street bays`);
  for(const g of bays){
-  const roof=paint.filter(q=>is(q,BALMORAL_COLOURS.slate)&&Math.hypot(q.x-g.x,q.z-g.z)<4.5&&q.y>=y1-1e-3&&q.y<=y1+BALMORAL_W19.bow.rise+1e-3&&q.n[1]>.2&&q.n[1]<.6);
+  const roof=paint.filter(q=>is(q,BALMORAL_BOW_SLATE.colour)&&Math.hypot(q.x-g.x,q.z-g.z)<4.5&&q.y>=y1-1e-3&&q.y<=y1+BALMORAL_W19.bow.rise+1e-3&&q.n[1]>.2&&q.n[1]<.6);
   assert.ok(roof.length>=12,`bay at ${g.x.toFixed(1)},${g.z.toFixed(1)}: ${roof.length} slate roof vertices`);
   const rise=Math.max(...roof.map(q=>q.y))-y1;
   // pass 2b: the gable under the west dome's sight line keeps its plane on the crown, its roof the same pitch over a 0.2 m run
@@ -47,4 +47,19 @@ test('wave 19 F1: off the street fronts each sill course is 0.5 m tall under a w
   const soffit=paint.filter(q=>is(q,BALMORAL_COLOURS.headShade)&&Math.abs(q.y-(P+y+.22-BALMORAL_W19.course.h-.01))<1e-3&&q.n[1]<-.99);
   assert.ok(soffit.length>=8,`the course's soffit at its dropped foot, P+${(y+.22-BALMORAL_W19.course.h).toFixed(2)}`);
  }
+});
+
+test('wave 19 pass 3 night: the bow roofs take a faint sky glow in the night program only; the dome-side gable keeps main\'s oculus',async()=>{
+ const {createWaverleyGlow}=await import('../src/waverley-night.ts');const glow=createWaverleyGlow(built.group);
+ try{
+  const mesh=built.group.getObjectByName('waverley-frontage-structure') as THREE.Mesh,mat=mesh.material as THREE.Material&{onBeforeCompile?:(s:{vertexShader:string;fragmentShader:string;uniforms:Record<string,unknown>},r?:unknown)=>void};
+  const text=(level:number)=>{glow.setLevel(level);const sh={vertexShader:THREE.ShaderLib.lambert.vertexShader,fragmentShader:THREE.ShaderLib.lambert.fragmentShader,uniforms:{}};mat.onBeforeCompile?.(sh as never,undefined);return sh.fragmentShader;};
+  const glowLine=`trimRadiance = vec3(${BALMORAL_BOW_SLATE.night.join(',')})`;
+  assert.ok(text(1).includes(glowLine),'the night program lifts the bow slate');
+  assert.ok(!text(0).includes(glowLine),'the day program does not');
+ }finally{glow.setLevel(0);glow.dispose();}
+ // main's oculus on the gable nearest the west dome: a pane disc at cornice + 5.3
+ const dome=frontage.hotel.corners.west as [number,number];
+ const g=hotel.bayGables.filter(b=>!b.canted).sort((a,b)=>Math.hypot(a.x-dome[0],a.z-dome[1])-Math.hypot(b.x-dome[0],b.z-dome[1]))[0]!;
+ assert.ok(paint.some(q=>is(q,BALMORAL_COLOURS.pane)&&Math.hypot(q.x-g.x,q.z-g.z)<2.5&&Math.abs(q.y-(top+5.3))<.5),'an oculus at cornice + 5.3 on the dome-side gable');
 });

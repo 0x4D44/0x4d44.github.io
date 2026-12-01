@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { surfaceUniforms } from './atmosphere.ts';
 import { rgb, type WallGrid } from './materials.ts';
 import type { NightLayer } from './night.ts';
-import { BALMORAL_COLOURS, BALMORAL_LEAD_NIGHT, BALMORAL_LEVELS } from './waverley-frontage-balmoral.ts';
+import { BALMORAL_BOW_SLATE, BALMORAL_COLOURS, BALMORAL_LEAD_NIGHT, BALMORAL_LEVELS } from './waverley-frontage-balmoral.ts';
 import { NORTH_BRIDGE, WAVERLEY_BRIDGE_LAMPS, WAVERLEY_BRIDGE_SHADE, WAVERLEY_REAR_COLUMN_NIGHT } from './waverley-frontage-bridges.ts';
 /** Wave 6: the warm patch each Waverley Bridge deck lamp lays on the parapet's outward face at night (ASSUMED). */
 // wave 10 (F4 night, frontage baseline 9ae434f3: from the Mound the deck edge read a flat grey-lavender wash, no lamp pools, y 425-470):
@@ -1050,7 +1050,10 @@ trimRadiance *= mix(vec3(1.0),vec3(1.10,1.02,0.90),corniceFace);// wave 6: was (
 float soffitTrim = trimZone*(1.0-smoothstep(22.6,23.4,trimHeight));
 trimRadiance = max(trimRadiance,vec3(0.95,0.39,0.085)*max(diffuseColor.rgb,vec3(0.5))*(0.10+0.12*exp(-max(0.0,trimHeight-8.0)/9.0))*soffitTrim);
 // balmoral-soffit-end
-${BALMORAL_ROOFLINE}${corners ? `
+${BALMORAL_ROOFLINE}${lit ? `
+// Wave 19 pass 3 (BALMORAL_BOW_SLATE): the bow roofs' slate takes a faint cool sky glow, not the mansard's near-black. Night program only.
+if (trimZone > 0.0 && length(vColor.rgb-vec3(${rgb(BALMORAL_BOW_SLATE.colour).join(',')})) < 0.003 && vStationLampNormal.y < 0.60) trimRadiance = vec3(${BALMORAL_BOW_SLATE.night.join(',')});
+` : ''}${corners ? `
 // balmoral-west-dome-begin
 // Wave 5: the west corner dome rose clear of the raised mansard. Unlit, its lead read as a saturated navy blob under the blue night fill
 // against the floodlit gables; it is a neutral dark lead grey, with a little warm floodlight spill on its lower side fading upward.

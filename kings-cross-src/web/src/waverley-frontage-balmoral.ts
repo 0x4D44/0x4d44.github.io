@@ -432,6 +432,11 @@ export const RELIEF_W18={course:.5,shade:.22,frieze:.6} as const;
  *    shade, not a drawn line. Pass 2 (the w19 p1 score: every storey a crisp pale line from Waverley Bridge east): the top only on the
  *    highest course, under the cornice, in the pale dressing `pale`; on the lower courses in the walling stone, their fronts in `lower`,
  *    midway between the walling and the dressing (pass 2c). */
+/** Wave 19 pass 3 (the w19 p2 score, night: the bow roofs read (13,13,23) against the sky's (7,13,25), so the lit gables looked cut out
+ *  over dark notches): the bow roofs' slate, a vertex colour 2/255 off the mansard's (the same slate by day), which the night program's
+ *  roofline rule lifts to a faint cool sky glow `night` (linear radiance) in place of the mansard's near-black, so the roof masses read
+ *  against the sky (ASSUMED, tuned from the frozen east-end capture). */
+export const BALMORAL_BOW_SLATE={colour:0x4c5055,night:[.022,.024,.032] as const} as const;
 export const BALMORAL_W19={upper:{run:1.4,ridge:35.2,dome:4.2},bow:{gable:.65,run:.95,rise:2.4,window:4.0,oculus:6.4},course:{h:.5,wash:.25,pale:0xd2c3a6,lower:0xb7a385}} as const;
 /** Wave 9: the sill courses' feet over P (m), under the second-, third- and fourth-floor windows (at 13.0, 16.7, 20.3). ASSUMED. */
 export const BALMORAL_SILL_COURSES=[12.78,16.48,20.08] as const;
@@ -1281,7 +1286,7 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
    for(let i=0;i+1<base.length;i++){const [x0,o0]=base[i]!,[x1,o1]=base[i+1]!;if(o0<=ot&&o1<=ot)continue;
     const q=[pt(x0,o0,y1),pt(x1,o1,y1),pt(x1,Math.min(o1,ot),y1+lift(o1)),pt(x0,Math.min(o0,ot),y1+lift(o0))].filter((p,k,a)=>k===0||Math.hypot(p[0]-a[k-1]![0],p[1]-a[k-1]![1],p[2]-a[k-1]![2])>1e-4);
     const p0=pt(x0,o0,0),p1=pt(x1,o1,0),out=unit([p1[2]-p0[2],0,-(p1[0]-p0[0])]),o2=out[0]*n[0]+out[2]*n[2]<0?[-out[0],0,-out[2]] as V3:out;
-    if(q.length>=3)b.paint.poly(q,undefined,{facing:unit([o2[0],BW.run/BW.rise,o2[2]]),color:slate});}}
+    if(q.length>=3)b.paint.poly(q,undefined,{facing:unit([o2[0],BW.run/BW.rise,o2[2]]),color:C(BALMORAL_BOW_SLATE.colour)});}}
   const cs=.8,wf=w-cs,kc=Math.tan(Math.atan2(d,cs)/2),band=cantedBand(b,pt,w,wf,d,n,kc);
   // wave 14 (F1, the brief's item 6; both frontage baselines 7f37b527 and the w13 p1/p2 scores: R-wv2-a2's bays carry balustraded balconies
   // at the first floor; wave 13 p1 dropped the one the street bays had when it canted them, as the body's balcony band now runs inside the
@@ -1319,9 +1324,12 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
   // shoulders less than it did the canted splays), as a thin wall fronting a slate-roofed wing (GABLE_WING)
   const wing=gableWing(b,right,left,pt(0,og,0),along,n);
   if(!wing)slab(b.paint,[...right,...left.slice(0,-1).reverse().map(([x,y])=>[-x,y] as [number,number])],pt(0,og,0),along,n,og+1.2,stone);
-  atticWindow(b,pt(0,0,0),along,n,og+.06,top+BW.window,.8,1.1);// pass 2 (the w19 p1 score: on the gable clipped under the west dome's sight line the oculus sat ~1 px under the skyline, east end
+  // pass 3 (the w19 p2 score: the gable on the crown lost main's oculus at east end x 885-891 y 395-403, its window ~12 px higher):
+  // the dome-side gable, with no tall roof in front of it, keeps main's attic light and oculus heights (cornice + 2.6 and + 5.3)
+  if(domeGable){atticWindow(b,pt(0,0,0),along,n,og+.06,top+2.6,.8,1.1);oculus(b,pt(0,0,0),along,n,og+.06,top+5.3,.45);}
+  else{atticWindow(b,pt(0,0,0),along,n,og+.06,top+BW.window,.8,1.1);// pass 2 (the w19 p1 score: on the gable clipped under the west dome's sight line the oculus sat ~1 px under the skyline, east end
   // x 895-899 y 385-403): its ring at least 1 m under the gable's top, and none where that would crowd the attic light
-  {const oy=Math.min(top+BW.oculus,apex-1.6);if(oy>=top+BW.window+1.75)oculus(b,pt(0,0,0),along,n,og+.06,oy,.45);}
+  {const oy=Math.min(top+BW.oculus,apex-1.6);if(oy>=top+BW.window+1.75)oculus(b,pt(0,0,0),along,n,og+.06,oy,.45);}}
   {const fm=pt(0,og-.3,0);gableFinials(b,stepped,dgb.ledges,[fm[0],fm[2]],along,n,P,0,sides);}bayGables.push({x:m[0],z:m[1],apex,stepped:o0!==0,canted:false,outline:bg});
   // wave 13 (F1, both frontage baselines 30f13284: east-end x 380-930 y 230-440, R-wv2-a2: turret caps at the bay heads and a tall stack
   // on every bay): a bartizan on each front corner, where the Mound's sight line to the tower leaves room for its cap; and a stack 3.6 m
