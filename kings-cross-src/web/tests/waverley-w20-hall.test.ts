@@ -26,14 +26,19 @@ test('W20 S5 1: the left putto\'s outer arm hangs at its side; no ribbon rises b
  assert.ok(leftOuter.length>0&&Math.max(...leftOuter.map(([,o])=>o))<=shoulder+.05,'the left putto\'s outer arm no higher than its shoulder');
  // Between the shoulders' height and the head's top, a ribbon stands only clear of each putto's head (0.075 or more across from its
  // centre), except the right putto's, falling on its outer side from the hand on its curls (c2), or at the panel's middle bow.
- const [,oTop]=friezePuttoAt(cl,0,1.07);
- for(const p of parts.filter(q=>q.kind==='ribbon'))for(const [f,o]of p.pts)if(o>=shoulder&&o<=oTop){
+ // Wave 21 (re-pin, deliberate; was from the shoulders' height): the w21 hall p1 cmp score asked each ribbon to start at its putto's
+ // shoulder, beside the head's lower edge, so the check runs from the head's centre up - a ribbon rising beside the face is still caught.
+ const [,oTop]=friezePuttoAt(cl,0,1.07),oHead=friezePuttoAt(cl,0,.93)[1];
+ for(const p of parts.filter(q=>q.kind==='ribbon'))for(const [f,o]of p.pts)if(o>=oHead&&o<=oTop){
   for(const c of FRIEZE_PUTTI){const hc=friezePuttoAt(c,-.012,0)[0];if(Math.abs(f-hc)<.075&&Math.abs(f-.5)>.06)
    assert.ok((c>.5&&f>hc+.04),`a ribbon at f ${f.toFixed(3)}, o ${o.toFixed(3)} beside the putto at ${c}`);}}
  // Wave 21 (re-pin, deliberate; was "the inner ribbons meet at a bow at the panel's top middle"): the station baselines 8987e54d (S5 3)
  // read the single top-centre bow as wrong against c2's two separate S-ribbons, each with its own bow; now the middle stays open
  // (waverley-w21-hall.test.ts asks the two bows and their tails).
- assert.ok(parts.filter(q=>q.kind==='ribbon').flatMap(p=>p.pts).every(([f])=>Math.abs(f-.5)>=.03),'no ribbon at the panel\'s middle');
+ // (w21 pass 3: the margin 0.01, was 0.03 - the right bow sits lower and its loop reaches f 0.515; the two ribbons still never meet.)
+ const ribs=parts.filter(q=>q.kind==='ribbon');
+ assert.ok(ribs.flatMap(p=>p.pts).every(([f])=>Math.abs(f-.5)>=.01),'no ribbon at the panel\'s middle');
+ assert.ok(ribs.every(p=>p.pts.every(([f])=>f<.5)||p.pts.every(([f])=>f>.5)),'no ribbon part crosses the middle: the two never meet');
 });
 
 // Pass 2 (w20 hall p1 cmp score: "the panels read crowded ... putti about 20-25% smaller at the outer quarter, the swag across about

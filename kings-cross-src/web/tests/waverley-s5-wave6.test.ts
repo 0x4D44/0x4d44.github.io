@@ -85,7 +85,10 @@ test('S5 wave 6: the drum\'s frieze is tall (R-wv1-c2), and the eye stands where
  // Heads: the eight-sided parts (six triangles to a fan), about a quarter of a putto's height (R-wv1-c2), and two to a panel.
  const tris=new Map<number,number[]>();
  for(let i=0;i<interior.indices.length;i+=3){const v=interior.indices[i]!;if(fans.has(v))tris.set(v,[...(tris.get(v)??[]),...interior.indices.slice(i,i+3)]);}
- const heads=[...tris.values()].filter(t=>t.length===18).map(t=>{const y=t.map(k=>interior.positions[k*3+1]!);return Math.max(...y)-Math.min(...y);});
+ // Wave 21 (re-pin, deliberate; was every eight-sided gilt part): the w21 grape bunch is also eight-sided but hangs below the swag (o
+ // about 0.35), so only eight-sided parts in the frieze's upper part (over o 0.6 of wave 5's 0.3-1.15) are counted as heads.
+ const upper=lo+(.6-.3)/.85*(hi-lo);
+ const heads=[...tris.values()].filter(t=>t.length===18&&Math.min(...t.map(k=>interior.positions[k*3+1]!))>upper).map(t=>{const y=t.map(k=>interior.positions[k*3+1]!);return Math.max(...y)-Math.min(...y);});
  assert.equal(heads.length,2*H.drumPanels,'two putti to a panel, each with a head');
  for(const h of heads)assert.ok(h>=.18&&h<=.3,`head ${h.toFixed(2)} m, about a quarter of a 0.9 m putto`);
  // Wave 5's eye: 1.45 m drum + 1.9 m rise over the 7.8 m ceiling.
