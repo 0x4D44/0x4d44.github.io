@@ -1,0 +1,66 @@
+// Wave 21, the booking hall's frieze and the concourse consoles (station baselines 8987e54d s1/s2, S5 1-5; R-wv1-c2, R-wv1-b3):
+// full-height putti with their heads just under the dentils; the right putto's inner arm raised, the elbow out and blue ground in its
+// crook; two separate S-ribbons, each with its own bow and free tails, the panel's middle open; a swag sagging nearly to the base with a
+// grape pendant under its middle; a large volute round a rosette on each console's face.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {bookingHallFriezeParts,bookingHallSwag,FRIEZE_PUTTI,friezePuttoAt} from '../src/waverley-booking-hall.ts';
+import {CONCOURSE_CONSOLE_VOLUTE} from '../src/waverley-station-block.ts';
+
+type P=[number,number];
+const inside=([x,y]:P,pts:readonly P[]):boolean=>{let c=false;for(let i=0,j=pts.length-1;i<pts.length;j=i++){const [xi,yi]=pts[i]!,[xj,yj]=pts[j]!;if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c;}return c;};
+const parts=bookingHallFriezeParts(),figure=parts.filter(p=>!['swag','fruit','ribbon'].includes(p.kind));
+
+test('W21 S5 1: each putto fills about 0.9 of the blue ground, its curls just under the dentils (o 1.08)',()=>{
+ for(const side of [-1,1]){const os=figure.filter(p=>p.pts.every(([f])=>side<0?f<.5:f>.5)).flatMap(p=>p.pts.map(([,o])=>o));
+  const crown=Math.max(...os);
+  assert.ok((crown-.3)/.85>=.88,`the putto fills ${((crown-.3)/.85).toFixed(2)} of the ground`);
+  assert.ok(crown<=1.09,`its top at o ${crown.toFixed(3)}, under the dentils`);}
+});
+
+test('W21 S5 2: the right putto raises its inner arm, the elbow out at the head\'s height with open ground in the crook',()=>{
+ const cr=FRIEZE_PUTTI[1],[hc,ho]=friezePuttoAt(cr,-.012,.93),arms=parts.filter(p=>p.kind==='arm'&&p.pts.every(([f])=>f>.5)).flatMap(p=>p.pts);
+ // The elbow: an arm point 0.14 or more in from the head's middle, at the head's height or above.
+ assert.ok(arms.some(([f,o])=>hc-f>=.14&&o>=ho),'an elbow out at the head\'s height');
+ // The hand on the curls: an arm point over the head's middle height, within 0.06 across of it.
+ assert.ok(arms.some(([f,o])=>Math.abs(f-hc)<=.06&&o>=ho+.08),'the hand on the curls');
+ // The crook between upper arm, forearm and head shows blue ground (no part covers it).
+ const crook=friezePuttoAt(cr,-.12,.945);
+ assert.ok(!parts.some(p=>inside(crook,p.pts)),`ground at the crook (${crook.map(v=>v.toFixed(3))})`);
+});
+
+test('W21 S5 3: two separate S-ribbons, each with its own bow and tails hanging free, the panel\'s middle open',()=>{
+ const rib=parts.filter(p=>p.kind==='ribbon'),pts=rib.flatMap(p=>p.pts);
+ assert.ok(pts.every(([f])=>Math.abs(f-.5)>=.05),'no ribbon at the panel\'s middle (no shared bow)');
+ for(const side of [-1,1]){
+  const mine=rib.filter(p=>p.pts.every(([f,o])=>(side<0?f<.5:f>.5)&&o>.75));
+  const tris=mine.filter(p=>p.pts.length===3).length;
+  assert.ok(tris>=2,`two bow loops on the ${side<0?'left':'right'}`);
+  const os=mine.flatMap(p=>p.pts.map(([,o])=>o)),top=Math.max(...os),low=Math.min(...os);
+  assert.ok(top-low>=.15,`tails fall ${(top-low).toFixed(2)} from the bow`);
+  // The tails end in open ground, above the swag beneath them.
+  const tailEnd=mine.flatMap(p=>p.pts).reduce((a,b)=>b[1]<a[1]?b:a),[f0,f1]=[bookingHallSwag(0)[0],bookingHallSwag(1)[0]],t=(tailEnd[0]-f0)/(f1-f0);
+  const [,so,sh]=bookingHallSwag(Math.min(1,Math.max(0,t)));
+  assert.ok(tailEnd[1]>so+sh+.1,`a tail ends at o ${tailEnd[1].toFixed(2)}, clear of the swag`);}
+});
+
+test('W21 S5 4: the swag sags nearly to the base, a grape pendant hanging under its middle, clear of the plinth',()=>{
+ const [fh,oh]=bookingHallSwag(0),[fm,om]=bookingHallSwag(.5),[fr]=bookingHallSwag(1);
+ assert.ok(oh-om>=.18,`sag ${(oh-om).toFixed(3)} under the hands`);
+ const swagLow=Math.min(...parts.filter(p=>p.kind==='swag').flatMap(p=>p.pts.map(([,o])=>o)));
+ assert.ok(swagLow<=.42,`the swag's lower edge at o ${swagLow.toFixed(3)}`);
+ const pend=parts.filter(p=>p.kind==='fruit'&&p.pts.every(([,o])=>o<swagLow+.03));
+ assert.ok(pend.length>=3,`${pend.length} grape parts under the sag`);
+ const pf=pend.flatMap(p=>p.pts.map(([f])=>f)),po=pend.flatMap(p=>p.pts.map(([,o])=>o));
+ assert.ok(Math.abs((Math.min(...pf)+Math.max(...pf))/2-fm)<.02,'the pendant under the swag\'s middle');
+ assert.ok(Math.min(...po)<=.38&&Math.min(...po)>=.335,`the pendant down to o ${Math.min(...po).toFixed(3)}`);
+ assert.ok(fh<.3&&fr>.7,'from the left putto\'s hand to the right one\'s hip');
+});
+
+test('W21 S5 5: a console\'s face carries one large volute round a rosette',()=>{
+ const V=CONCOURSE_CONSOLE_VOLUTE;
+ // The face's middle between its rolled edges is 160 of 256 px: the volute spans most of it, its eye a rosette a quarter of the face.
+ assert.ok(2*V.r>=.55*256&&2*V.r<=160,`volute ${2*V.r} px across`);
+ assert.ok(V.turns>=1.5,'it winds a turn and a half or more');
+ assert.ok(2*V.eye>=.2*256,`rosette ${2*V.eye} px across`);
+});

@@ -332,6 +332,11 @@ else if (vMapUv.x < ${((K.scroll[1]+K.string[0])/2).toFixed(3)} && vMapUv.y < ${
  *  edge - and the roll's width on the 256 px front cell (R_W, about 0.11 m of the 0.6 m face). ASSUMED. */
 export const CONCOURSE_CONSOLE_ROLL:readonly (readonly [number,'light'|'lit'|'shade'|'soot'])[]=[[0,'shade'],[.2,'light'],[.5,'lit'],[.82,'shade'],[1,'soot']];
 const R_W=48;
+/** Wave 21 (station baselines 8987e54d S5 5): the large volute on a console's face (concourseCarvingTexture), in the 256 px front
+ *  cell's pixels across: its outer radius `r`, its `turns` (closing to 0.38 of r), the rosette in its eye, radius `eye`, and `tall`, how much taller than round
+ *  the scroll stands, so it fills the face's height. (Pass 2, own hall1 capture: at 74 px, round, with 30 px eye, the scroll read as a
+ *  faint small ring on the near consoles.) ASSUMED. */
+export const CONCOURSE_CONSOLE_VOLUTE={r:78,turns:1.75,eye:38,tall:1.5} as const;
 /** Wave 14 pass 2: the carving map's cells (u0, u1, v0, v1): a pier's panelled die, a console, the string course over the lintels. */
 /** Wave 16: `scroll`, a console's side in profile (u along its depth from the wall, v up its height). */
 export const CONCOURSE_CARVING_CELLS={pier:[.008,.242,0,1],console:[.258,.742,.5,1],string:[.86,.89,.5,1],scroll:[.258,.742,.01,.49]} as const;
@@ -603,11 +608,11 @@ export function concourseCarvingTexture():THREE.CanvasTexture|null{
   // width across - and a rosette in its eye (eight lit petals on soot, a dark heart, a lit boss), in place of wave 20's acanthus swell,
   // so the face reads as b3's carved scroll. The face is 0.6 m by 0.74 m on 256 x 164 px, so the curls are squashed (FY) to stand round.
   // No new triangles; the night flattening (concourseCarvingNight) covers the pier and side cells, not this face. ASSUMED, after R-wv1-b3.
-  {const cx=X+W/2,cy=122,FY=(164/WAVERLEY_CONCOURSE_UNIT.capital[1])/(W/(WAVERLEY_CONCOURSE_UNIT.pilaster+WAVERLEY_CONCOURSE_UNIT.capital[0])),R0=74,turns=1.75;
-   const vol:[number,number][]=[];for(let i=0,n=96;i<=n;i++){const t=i/n,a=-Math.PI/2+t*turns*Math.PI*2,r=R0*(1-.62*t);vol.push([cx+Math.cos(a)*r,cy+Math.sin(a)*r*FY]);}
+  {const cx=X+W/2,cy=122,FY=(164/WAVERLEY_CONCOURSE_UNIT.capital[1])/(W/(WAVERLEY_CONCOURSE_UNIT.pilaster+WAVERLEY_CONCOURSE_UNIT.capital[0])),{r:R0,turns,eye:er,tall}=CONCOURSE_CONSOLE_VOLUTE;
+   const vol:[number,number][]=[];for(let i=0,n=96;i<=n;i++){const t=i/n,a=-Math.PI/2+t*turns*Math.PI*2,r=R0*(1-.62*t);vol.push([cx+Math.cos(a)*r,cy+Math.sin(a)*r*FY*tall]);}
    const line=(color:string,w:number,dx:number,dy:number):void=>{g.strokeStyle=color;g.lineWidth=w;g.lineCap='round';g.lineJoin='round';g.beginPath();vol.forEach(([x,y],i)=>i?g.lineTo(x+dx,y+dy):g.moveTo(x+dx,y+dy));g.stroke();};
-   line(hex(C.soot),16,2,2);line(hex(C.light),6,-6,-6);
-   const er=30;g.fillStyle=hex(C.soot);g.beginPath();g.ellipse(cx,cy,er,er*FY,0,0,Math.PI*2);g.fill();
+   line(hex(C.soot),24,3,3);line(hex(C.light),9,-8,-8);
+   g.fillStyle=hex(C.soot);g.beginPath();g.ellipse(cx,cy,er,er*FY,0,0,Math.PI*2);g.fill();
    g.fillStyle=hex(C.light);for(let k=0;k<8;k++){const a=k*Math.PI/4;g.beginPath();g.ellipse(cx+Math.cos(a)*er*.5,cy+Math.sin(a)*er*.5*FY,er*.36,er*.17,a,0,Math.PI*2);g.fill();}
    g.fillStyle=hex(C.recess);g.beginPath();g.ellipse(cx,cy,er*.24,er*.24*FY,0,0,Math.PI*2);g.fill();g.fillStyle=hex(C.lit);g.beginPath();g.ellipse(cx-1,cy-1,er*.12,er*.12*FY,0,0,Math.PI*2);g.fill();}
   const foot=g.createLinearGradient(0,206,0,256);foot.addColorStop(0,hex(C.light));foot.addColorStop(.45,hex(C.lit));foot.addColorStop(1,hex(C.soot));g.fillStyle=foot;g.fillRect(X,206,W,50);

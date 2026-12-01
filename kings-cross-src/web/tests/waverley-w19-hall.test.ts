@@ -30,7 +30,9 @@ test('W19 S5 4 (re-pinned w20): one panel to each rib bay, the ground between th
 test('W19 S5 4 (re-pinned w20): each putto about three quarters of wave 18\'s size, with ground between it and its pilaster',()=>{
  const panel=2*Math.PI*H.drumRadius/H.drumPanels,parts=bookingHallFriezeParts(),fig=parts.filter(p=>p.kind!=='swag'&&p.kind!=='fruit'&&p.kind!=='ribbon');
  for(const side of [-1,1]){const fs=fig.filter(p=>p.pts.every(([f])=>side<0?f<.5:f>.5)).flatMap(p=>p.pts.map(([f])=>f)),[f0,f1]=[Math.min(...fs),Math.max(...fs)];
-  assert.ok((f1-f0)*panel<=.32&&(f1-f0)*panel>=.25,`putto ${((f1-f0)*panel).toFixed(3)} m wide`);
+  // Wave 21 (re-pin, deliberate; was at most 0.32 m): the station baselines 8987e54d (S5 1-2) asked full-height putti and the right one's
+  // elbow raised out to the side (c2), so a figure is now up to 0.45 m wide with its elbow; the ground to the pilaster below is unchanged.
+  assert.ok((f1-f0)*panel<=.45&&(f1-f0)*panel>=.25,`putto ${((f1-f0)*panel).toFixed(3)} m wide`);
   const outer=side<0?f0:1-f1;
   assert.ok(outer*panel>=H.drumPilaster/2+.04,`the putto's outer edge ${(outer*panel).toFixed(2)} m from the pilaster's centre`);}
 });

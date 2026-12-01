@@ -263,13 +263,14 @@ export function bookingHallFriezeParts():BookingHallFriezePart[]{
  // Wave 21 (station baselines 8987e54d S5 3: "the ribbons meet at a single bow at top centre; c2 has two separate S-shaped ribbons, each
  // with its own bow and free ends"): over each half of the swag a ribbon in an S - the left one from behind its putto's head, the right
  // one from its putto's raised elbow - to its own bow (two loops and a knot), from which two tails fall free in folds; the panel's middle
- // stays open ground. Panel units, the halves drawn apart, not mirrored (c2's are not). ASSUMED shapes, from R-wv1-c2.
+ // stays open ground. (Pass 2, own hall1 capture: 0.007 wide with tails to o 0.82 they read as hanging strands; 0.009, the loops
+ // larger, the tails ending by o 0.86.) Panel units, the halves drawn apart, not mirrored (c2's are not). ASSUMED shapes, from R-wv1-c2.
  for(const [run,bow,tails]of [
-  [[[.29,1.045],[.31,1.062],[.34,1.035],[.37,1.0],[.395,1.012],[.415,1.0]],[.415,1.0],[[[.413,.993],[.4,.95],[.414,.905],[.4,.86],[.41,.82]],[[.42,.993],[.44,.955],[.432,.91],[.448,.87]]]],
-  [[[.625,1.0],[.612,1.036],[.6,1.045],[.583,1.015],[.57,.998]],[.565,.995],[[[.567,.988],[.582,.945],[.568,.9],[.582,.855],[.572,.815]],[[.56,.988],[.54,.95],[.548,.905],[.533,.865]]]]] as const){
-  band('ribbon',run,i=>i%2?.0045:.007);
-  const [bf,bo]=bow;put('ribbon')([[bf,bo],[bf-.042,bo+.03],[bf-.036,bo-.012]]);put('ribbon')([[bf,bo],[bf+.036,bo-.012],[bf+.042,bo+.03]]);
-  for(const t of tails)band('ribbon',t,i=>i%2?.0045:.0065);
+  [[[.29,1.045],[.31,1.062],[.34,1.035],[.37,1.0],[.395,1.012],[.415,1.0]],[.415,1.0],[[[.413,.993],[.398,.95],[.414,.905],[.402,.865]],[[.42,.993],[.442,.955],[.434,.915],[.45,.885]]]],
+  [[[.625,1.0],[.612,1.036],[.6,1.045],[.583,1.015],[.57,.998]],[.565,.995],[[[.567,.988],[.584,.945],[.568,.9],[.58,.86]],[[.56,.988],[.538,.95],[.546,.91],[.53,.88]]]]] as const){
+  band('ribbon',run,i=>i%2?.0055:.009);
+  const [bf,bo]=bow;put('ribbon')([[bf,bo],[bf-.05,bo+.038],[bf-.044,bo-.016]]);put('ribbon')([[bf,bo],[bf+.044,bo-.016],[bf+.05,bo+.038]]);
+  for(const t of tails)band('ribbon',t,i=>i%2?.005:.008);
   put('ribbon')(ell(bf,bo,.012,.012,6));}
  // The garland: fourteen segments, its lower edge swelling over each fruit (bookingHallSwag).
  const SW=12,sw=Array.from({length:SW+1},(_,i)=>bookingHallSwag(i/SW));
