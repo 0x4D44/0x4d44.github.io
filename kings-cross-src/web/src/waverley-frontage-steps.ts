@@ -828,9 +828,9 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
    // (wave 19 pass 2: the deep box's underside lit as the band's face, `lit`; tipped down it read 63,10,37 from the head eye)
    wb.poly([q(fa,o(fa,0),F0-.3),q(fb,o(fb,0),F0-.3),q(fb,o(fb,FASCIA_DEPTH),F0-.3),q(fa,o(fa,FASCIA_DEPTH),F0-.3)],undefined,{normal:lit,color:C(STEPS_COLOURS.trim)});
    wb.poly([q(fa,o(fa,0),F1),q(fb,o(fb,0),F1),q(fb,o(fb,FASCIA_DEPTH),F1),q(fa,o(fa,FASCIA_DEPTH),F1)],undefined,{facing:[0,1,0],color:C(STEPS_COLOURS.trim)});
-   // (wave 19 pass 2: the near end, toward Princes Street, in the portal's grey: in pink it showed as a stripe beside the fan's fascia from
-   // wv-balmoral-east-end, x 970-975, y 655-670; the head eye sees it edge-on)
-   for(const se of [fa,fb])wb.poly([q(se,o(se,0),F0-.3),q(se,o(se,FASCIA_DEPTH),F0-.3),q(se,o(se,FASCIA_DEPTH),F1),q(se,o(se,0),F1)],undefined,{normal:se===fa?[-along[0],0,-along[2]]:along,color:C(se===fa?STEPS_COLOURS.portalTones[0]:STEPS_COLOURS.trim)});
+   // (wave 19 pass 3: the far end, down the run, in the portal's grey: the 0.5 m end in pink showed as a stripe through the fan's glass
+   // from wv-balmoral-east-end, x 1006-1010, y 660-668; the head eye looks away from it)
+   for(const se of [fa,fb])wb.poly([q(se,o(se,0),F0-.3),q(se,o(se,FASCIA_DEPTH),F0-.3),q(se,o(se,FASCIA_DEPTH),F1),q(se,o(se,0),F1)],undefined,{normal:se===fa?[-along[0],0,-along[2]]:along,color:C(se===fb?STEPS_COLOURS.portalTones[0]:STEPS_COLOURS.trim)});
    fasciaGrade={box:[fv0,fv1],end:wb.count,origin:f.at(fa,0),along,length:fb-fa,F0,F1};
    // the sign column under the fascia's far end
    {const c=fb-.35;signBody[0]=wb.count;obox(wb,q(c,o(c,.07),y+1.55),along,up,inward,[.18,1.25,.07],C(STEPS_COLOURS.fascia));signBody[1]=wb.count;
