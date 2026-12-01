@@ -66,7 +66,7 @@ test('wave 18 F6 night: the crown flood on the tower\'s lead is darker than on i
   const m=built.group.getObjectByName('waverley-frontage-structure') as THREE.Mesh;
   const s={vertexShader:THREE.ShaderLib.lambert.vertexShader,fragmentShader:THREE.ShaderLib.lambert.fragmentShader,uniforms:{} as Record<string,THREE.IUniform>};
   (m.material as THREE.Material).onBeforeCompile(s as never,undefined as never);
-  const code=block(s.fragmentShader,'balmoral-crown');
+  const code=block(s.fragmentShader,'balmoral-crown')+block(s.fragmentShader,'balmoral-crown-lead');
   const P=built.group.getObjectByName('waverley-frontage')!.userData.frontage.P as number;
   const t=new THREE.Box3().setFromObject(built.group.getObjectByName('waverley-balmoral-tower')!),c=t.getCenter(new THREE.Vector3());
   const at=(col:readonly number[])=>{const vars:Record<string,Value>={vStationLampWorld:[c.x,P+BALMORAL_LEVELS.tower.stage+2.5,c.z],diffuseColor:[...col,1],vColor:[...col],
