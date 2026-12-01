@@ -28,7 +28,7 @@ export const NORTH_BRIDGE={spanLength:53,ribsPerSpan:6,rise:5.8,
  spans:[[0,53],[58,109.25],[112.75,165.55]] as [number,number][],piers:[[53,58],[109.25,112.75]] as [number,number][],
  parapet:1.1} as const;
 export const BRIDGE_COLOURS={rib:0x7d8b92,spandrel:0x3f4b57,blue:0x4c78ad,cream:0xe4dcc4,trim:0x6b2f2a,coping:0xcfc6b0,pier:0x786d60,
- balustrade:0xe6e8d9,panel:0xd9dccb,girder:0x8d9188,column:0x434c47,
+ balustrade:0xe6e1d3,panel:0xd9d5c5,girder:0x8d9188,column:0x434c47,
  /** wave 7 (F4, frontage baseline 8965d8d0: from the Mound each support line's seven columns overlapped into one thick black post): the
   *  columns behind a line's front (westmost) one in a mid grey near the shaded platforms beyond, so they recede into them and the line reads
   *  as one slim dark column (ASSUMED tone, tuned from captures) */
@@ -231,7 +231,7 @@ export const WAVERLEY_BRIDGE_END={along:1.3,proud:.32,/** wave 12: down past the
  *  `pilaster` m wide; the recess from the `plinth` to `rail` m under the bed moulding (ASSUMED, photo-scaled; tones ASSUMED). */
 // Pass 2 (the p1 LAND score: from the Mound the panels read as thin grey square outlines, 106,104,103): relief in the cream frame's own
 // tones, the recess's top and north margins `lit` (with the stone's extra sun) and its bottom and south margins a shaded cream `recess`
-export const WAVERLEY_PARAPET={perBay:2,pilaster:.2,margin:.1,plinth:.2,rail:.08,recessHalf:.1,panelHalf:.2,recess:0xb2b29c,lit:0xeff1e4,panel:0xdcdfce} as const;
+export const WAVERLEY_PARAPET={perBay:2,pilaster:.2,margin:.1,plinth:.2,rail:.08,recessHalf:.1,panelHalf:.2,recess:0xb2ac97,lit:0xefeade,panel:0xdcd8c8} as const;
 /** Wave 13 (F4, frontage baseline 30f13284, both scorers: from the Mound the panels read as small square outlines in the upper half of
  *  the pale band, x 200-1280 y 428-447; R-wv2-b shows one full-height raised panel a bay between pilasters, each with a shaded recess):
  *  the outward elevation drawn as one skin of flat faces `out` m past the deck edge (in front of the stone cornice, 0.2 m out, by enough
@@ -248,8 +248,11 @@ export const WAVERLEY_PARAPET={perBay:2,pilaster:.2,margin:.1,plinth:.2,rail:.08
  *  coping covers it from above; the step's ledge faces up, unseen from the Mound (whose eye is under the deck). */
 /** Wave 18 (F4/F6, frontage baseline 7a84404b s1: the parapet, wv-waverley-bridge-mound y 425-455, warm cream where R-wv2-b and R-wv2-b2
  *  show a paler grey-green): the Waverley Bridge parapet's stones (BRIDGE_COLOURS.balustrade and .panel, WAVERLEY_PARAPET, this skin) a
- *  grey-green at the same value (were 0xefeadb, 0xe3dccb, recess 0xc0b296, lit 0xf6f0e0, panel 0xe6dfcc, shade 0xa99b80). ASSUMED tones. */
-export const WAVERLEY_PARAPET_SKIN={split:.05,upper:0,out:.27,pilaster:.3,rail:.86,base:.14,litMargin:.1,shadeMargin:.16,stone:0xe6e8d9,panel:0xdcdfce,lit:0xeff1e4,shade:0x9d9d8a} as const;
+ *  grey-green at the same value (were 0xefeadb, 0xe3dccb, recess 0xc0b296, lit 0xf6f0e0, panel 0xe6dfcc, shade 0xa99b80). ASSUMED tones.
+ *  Wave 19 (F6, the w18 weathering p1 score: from the Mound, x 220-900 y 428-442, MEASURED (175,176,166) hue 66, a little green; R-wv2-b
+ *  (173,170,158) hue 48, red 3 over green): every parapet stone's green down 7 and blue down 5-6 (sRGB bytes), a pale warm grey, red just
+ *  over green (were balustrade 0xe6e8d9, panel 0xd9dccb, recess 0xb2b29c, lit 0xeff1e4, panel 0xdcdfce, shade 0x9d9d8a). ASSUMED. */
+export const WAVERLEY_PARAPET_SKIN={split:.05,upper:0,out:.27,pilaster:.3,rail:.86,base:.14,litMargin:.1,shadeMargin:.16,stone:0xe6e1d3,panel:0xdcd8c8,lit:0xefeade,shade:0x9d9785} as const;
 const SUN=new WeakMap<Batch,Map<number,number>>();
 /** Mark the outward faces (vertices from `from` on, whose normal points along `out`) to take `k` of extra sun (WAVERLEY_BRIDGE.lean). */
 function leanOut(b:Batch,from:number,out:V3,k:number=WAVERLEY_BRIDGE.lean.girder):void{

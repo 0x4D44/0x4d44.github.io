@@ -130,7 +130,7 @@ if (vPaintStone.x > 0.0) {
  }
 }
 ${balmoralStreetTint('step(vPaintStone.x,-0.5)')}
-${balmoralPaintSoot('step(vPaintStone.x,-0.5)')}
+${balmoralPaintSoot('step(vPaintStone.x,-0.5)',P,'step(1.5,vPaintStone.y)')}
 // paint-stone-end`;
  paintMat.onBeforeCompile=shader=>{
   const rear=rearNight();
@@ -158,7 +158,7 @@ ${balmoralPaintSoot('step(vPaintStone.x,-0.5)')}
  const towerMat=own(new THREE.MeshLambertMaterial({map:towerMap,color:towerMap?0xffffff:BALMORAL_COLOURS.stone}));
  // wave 15 pass 2 (the p1 LAND score: the tower's shaft and clock stage lighter and greyer than the body's tinted street fronts): the
  // street fronts' day tint on the tower's walls too (balmoralStreetTint; by day only, so its night stone is unchanged)
- towerMat.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>'+balmoralStreetTint()+balmoralPaintSoot('1.0'));};// wave 18 p3: the shaft takes the paint's soot too
+ towerMat.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>'+balmoralStreetTint()+balmoralPaintSoot('1.0',P,'1.0'));};// wave 18 p3: the shaft takes the paint's soot too (wave 19: banded under its ledges)
  towerMat.customProgramCacheKey=()=>'waverley-balmoral-tower-street';
  const dialMat=own((material('concrete') as THREE.MeshLambertMaterial).clone());dialMat.color.setHex(0xeee8d1);
  // wave 9 (F2 dial): drawn over the wall it stands 0.06 m proud of (depth precision at the Mound's range), and a pale floor in shade, the dial's own colour times BALMORAL_DIAL_SKY (waverley-frontage-balmoral.ts)

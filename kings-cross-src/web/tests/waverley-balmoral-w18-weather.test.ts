@@ -48,10 +48,12 @@ test('wave 18 F6: by day the street fronts\' soot is deeper and the bows\' shoul
  assert.ok(S.course>C.tone&&S.cap<.7);
 });
 
-test('wave 18 F4/F6: the Waverley Bridge parapet stones are a pale grey-green, not a warm cream',()=>{
+test('wave 18 F4/F6: the Waverley Bridge parapet stones are a pale grey (wave 19: red just over green), not a warm cream',()=>{
  for(const h of [BRIDGE_COLOURS.balustrade,BRIDGE_COLOURS.panel,WAVERLEY_PARAPET.panel,WAVERLEY_PARAPET.lit,WAVERLEY_PARAPET_SKIN.stone,WAVERLEY_PARAPET_SKIN.panel,WAVERLEY_PARAPET_SKIN.lit,WAVERLEY_PARAPET_SKIN.shade]){
   const [r,g,b]=[(h>>16)&255,(h>>8)&255,h&255];// sRGB bytes
-  assert.ok(g>=r&&b<g,`0x${h.toString(16)}: green at least red, blue under`);
+  // wave 19 re-pin (the w18 weathering p1 score: from the Mound the parapet read hue 66, slightly green, against R-wv2-b's 48, red 3
+  // over green): red now just over green, by at most 6, blue under; the test is otherwise wave 18's
+  assert.ok(r>g&&r-g<=6&&b<g,`0x${h.toString(16)}: red just over green, blue under`);
   assert.ok((g-b)/g<.15,'pale and grey');
  }
  assert.equal(WAVERLEY_PARAPET_SKIN.stone,BRIDGE_COLOURS.balustrade,'the skin in the abutment parapets\' stone');
@@ -81,7 +83,9 @@ test('wave 18 F6 night: the crown flood on the tower\'s lead is darker than on i
 test('wave 18 p3 F6: by day the hotel\'s paint stone on the street fronts takes the walls\' mean soot; south faces and night keep their tone',()=>{
  const code=block(balmoralPaintSoot('1.0'),'balmoral-paint-soot').replaceAll('hemisphereLights[0].skyColor','sky');
  const I=new Mat(4,[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]),stone=[.3,.2,.1];
- const run=(normal:number[],sky:number)=>{const vars:Record<string,Value>={diffuseColor:[...stone,1],vNormal:normal,viewMatrix:I,sky:[sky,sky,sky]};glsl.run(code,{vars});return (vars.diffuseColor as number[]).slice(0,3);};
+ // wave 19: the block now reads the fragment's world height (wave 19's banded soot above the main cornice); this point is 10 m over P,
+ // under the cornice, where wave 18's flat share holds (the assertions are wave 18's)
+ const run=(normal:number[],sky:number)=>{const vars:Record<string,Value>={diffuseColor:[...stone,1],vNormal:normal,viewMatrix:I,sky:[sky,sky,sky],cameraPosition:[0,0,0],vViewPosition:[0,-10,0]};glsl.run(code,{vars});return (vars.diffuseColor as number[]).slice(0,3);};
  assert.ok(Math.abs(luma(run([0,0,-1],.7))-BALMORAL_W18_PAINT_SOOT*luma(stone))<1e-6,'north front sooted');
  assert.deepEqual(run([0,0,1],.7),stone,'south face kept');
  assert.deepEqual(run([0,0,-1],.05),stone,'night kept');
