@@ -892,7 +892,7 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
    // the sign column under the fascia's far end
    {const c=fbS-.35;signBody[0]=wb.count;obox(wb,q(c,o(c,.07),y+1.425),along,up,inward,[.18,1.125,.07],C(STEPS_COLOURS.fascia));signBody[1]=wb.count;
     // wave 5 pass 2 (R-wv1-d2): its face a backlit pale-green panel (no text), lit whole with the fascia at night
-    face(c-.15,c+.15,.145,y+.45,y+2.48,STEPS_COLOURS.signGreen,lit);}// (wave 21: tipped to the light, as the light-box)
+    face(c-.17,c+.17,.145,y+.45,y+2.48,STEPS_COLOURS.signGreen,unit([inward[0],.9,inward[2]]));}// (wave 21: the whole column's width, was 0.3 m, and tipped well up to the light, so it reads backlit by day; ASSUMED)
    fascia={v0:fv0,v1:wb.count,F0,F1};
    {const c=fbS-.35;
    // wave 5: a glazed sidelight between the doors and the sign column, in a steel frame, so the storey keeps glass beside its door from
