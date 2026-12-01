@@ -39,20 +39,22 @@ test('W20 S5 1: a heavier fruit swag - fuller, with nine fruit and the grapes',(
  assert.ok(bookingHallFriezeParts().filter(p=>p.kind==='fruit').length>=10,'nine fruit and a bunch of grapes');
 });
 
-test('W20 S5 1-2: a corbel under every pilaster, standing proud of a mid-oak rosette band and dropping a bracket below it',()=>{
+test('W20 S5 1-2: a corbel under every pilaster, standing proud of a mid-oak rosette band, a bracket under it, all within the band',()=>{
  const {interior}=bookingHallBatches(0,10),[cx,cz]=bookingHallFrame().centre,frame=rgb(WAVERLEY_HALL_PAINT.frame),panel=rgb(WAVERLEY_HALL_PAINT.panel);
- const [bw,bd]=H.corbel.block,[,,,drop]=H.corbel.bracket,r1=H.drumRadius-.12-bd;
+ const [bw,bd]=H.corbel.block,[,,,bh]=H.corbel.bracket,r1=H.drumRadius-.12-bd;
  const vs:{p:number[];c:number[]}[]=[];for(let v=0;v<interior.count;v++)vs.push({p:[interior.positions[v*3]!,interior.positions[v*3+1]!,interior.positions[v*3+2]!],c:[interior.colors[v*3]!,interior.colors[v*3+1]!,interior.colors[v*3+2]!]});
  const same=(a:number[],b:number[])=>a.every((x,i)=>Math.abs(x-b[i]!)<1e-6),rad=(p:number[])=>Math.hypot(p[0]!-cx,p[2]!-cz);
  // The corbels' oak faces, at the block's face radius in the band's height: grouped by angle, one at each pilaster.
- const fronts=vs.filter(v=>same(v.c,frame)&&Math.abs(rad(v.p)-r1)<2e-3&&v.p[1]!>H.height&&v.p[1]!<H.height+H.drumCornice);
+ const fronts=vs.filter(v=>same(v.c,frame)&&Math.abs(rad(v.p)-r1)<2e-3&&v.p[1]!>H.height+bh&&v.p[1]!<H.height+H.drumCornice);
  const F=bookingHallFrame(),turns=fronts.map(v=>{const dx=v.p[0]!-cx,dz=v.p[2]!-cz;return Math.atan2(dx*F.n[0]+dz*F.n[1],dx*F.u[0]+dz*F.u[1])/(Math.PI*2)*H.drumPanels;}),az=new Set(turns.map(t=>(Math.round(t)+H.drumPanels)%H.drumPanels));
  assert.equal(az.size,H.drumPanels,`${az.size} corbel faces`);
  assert.ok(turns.every(t=>Math.abs(t-Math.round(t))*2*Math.PI*r1/H.drumPanels<=bw/2+1e-6),'each centred on its pilaster');
  assert.ok(bw<=H.drumPilaster+.05,'about the pilaster\'s width');
- // The brackets drop below the cornice.
- const low=vs.filter(v=>same(v.c,frame)&&rad(v.p)<H.drumRadius&&v.p[1]!<=H.height-drop+1e-6);
- assert.ok(low.length>=H.drumPanels*2,`${low.length} bracket feet below the cornice`);
+ // The brackets' oak fronts in the band's foot, under the blocks; nothing hangs below the cornice (wave 20 pass 2: hung brackets showed
+ // past the far side's edge over the dome's glass).
+ const feet=vs.filter(v=>same(v.c,frame)&&rad(v.p)<H.drumRadius-.12-1e-3&&rad(v.p)>r1+.01&&v.p[1]!<H.height+bh-1e-6);
+ assert.ok(feet.length>=H.drumPanels*2,`${feet.length} bracket feet`);
+ assert.equal(vs.filter(v=>rad(v.p)<H.drumRadius&&rad(v.p)>H.drumRadius-.4&&v.p[1]!<H.height-1e-6&&v.p[1]!>H.height-.5).length,0,'nothing under the cornice\'s soffit');
  // The band between them mid oak: lighter than the entablature's near-black, as c2's.
  const band=vs.filter(v=>same(v.c,panel)&&Math.abs(rad(v.p)-(H.drumRadius-.12))<1e-6);
  assert.ok(band.length>=64*4,'the rosette band in mid oak all round');

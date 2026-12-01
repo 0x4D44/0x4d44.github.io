@@ -92,9 +92,10 @@ export const WAVERLEY_HALL={
  drumPilaster:.24,
  /** Wave 20 (station baselines 318381d5 S5 1-2: "a rosette band with bracket corbels below ... the lower band reads as a flat dotted
   *  strip", c2): under each pilaster a corbel on the lower cornice - a block `block` [width, depth proud of the cornice] carved with a
-  *  saltire on its face, over a bracket `bracket` [width at its head, at its foot, depth, drop below the cornice] - and the band between
-  *  them in mid oak so its rosettes read carved into it. ASSUMED sizes, from R-wv1-c2. */
- corbel:{block:[.26,.12] as const,bracket:[.2,.1,.1,.16] as const},
+  *  saltire on its face, over a bracket `bracket` [width at its head, at its foot, depth, height] - and the band between them in mid oak
+  *  so its rosettes read carved into it. ASSUMED sizes, from R-wv1-c2. (Pass 2, own hall2 capture: a bracket hung 0.16 m below the
+  *  cornice showed past the far side's lower edge as dark notches over the dome's glass; the whole corbel now stands within the band.) */
+ corbel:{block:[.26,.12] as const,bracket:[.2,.1,.1,.09] as const},
  /** Wave 11: the ceiling ornament's relief, a pale copy offset towards the dome and a dark copy away from it, `relief` metres. ASSUMED. */
  spandrelRelief:.02,
  spandrel:{fillet:[4.66,4.71] as const,chain:4.81,lozenges:96,lozenge:[.17,.13] as const,square:[4.9,4.95] as const,patera:[4.15,.55] as const},
@@ -489,9 +490,9 @@ export function bookingHallBatches(base:number,roof:number):BookingHallBatches{
   disc(H.rosette,12,-.003,C.flute,-.012);disc(H.rosette,12,0,C.capital);disc(.028,6,.003,C.flute);disc(.012,6,.006,C.frame);}
  // Wave 20 (station baselines 318381d5 S5 1-2: "a rosette band with bracket corbels below", c2): under each pilaster a corbel on the
  // lower cornice (H.corbel): an oak block standing proud of the rosette band, its face carved with a saltire in a sunk field, its sides
- // in shade; under it a bracket narrowing as it drops below the cornice, its front oak, its sides and foot dark. Faces only where a
+ // in shade; under it, in the band's foot, a bracket narrowing as it drops, its front oak, its sides and foot dark. Faces only where a
  // camera under the dome sees them (the front, both sides, the underside). ASSUMED sizes.
- for(let k=0;k<PN;k++){const a=k/PN*Math.PI*2,{block:[bw,bd],bracket:[hw,fw,kd,drop]}=H.corbel,r0=Rd-.12,r1=r0-bd,y0=Y+.005,y1=f0-.005;
+ for(let k=0;k<PN;k++){const a=k/PN*Math.PI*2,{block:[bw,bd],bracket:[hw,fw,kd,bh]}=H.corbel,r0=Rd-.12,r1=r0-bd,yb=Y+.005,y0=yb+bh,y1=f0-.005;
   const T=(r:number,w:number):number=>w/2/r,at=(r:number,w:number,y:number,e:number):V3=>Q(r,a+e*T(r,w),y),side=(e:number):V3=>{const t=D(-Math.sin(a),Math.cos(a));return [t[0]*e,0,t[2]*e];};
   face(interior,[at(r1,bw,y0,-1),at(r1,bw,y0,1),at(r1,bw,y1,1),at(r1,bw,y1,-1)],toAxis(a),C.frame);
   face(interior,[at(r1-.004,bw-.06,y0+.03,-1),at(r1-.004,bw-.06,y0+.03,1),at(r1-.004,bw-.06,y1-.03,1),at(r1-.004,bw-.06,y1-.03,-1)],toAxis(a),C.panel);
@@ -500,9 +501,9 @@ export function bookingHallBatches(base:number,roof:number):BookingHallBatches{
    face(interior,[at(r1-.008,w,yA,-e),at(r1-.008,w-2*q,yA,-e),at(r1-.008,w,yB,e),at(r1-.008,w-2*q,yB,e)],toAxis(a),C.flute);
    face(interior,[at(r0,bw,y0,e),at(r1,bw,y0,e),at(r1,bw,y1,e),at(r0,bw,y1,e)],side(e),C.entablature);}
   face(interior,[at(r0,bw,y0,-1),at(r0,bw,y0,1),at(r1,bw,y0,1),at(r1,bw,y0,-1)],down,C.flute);
-  const yb=Y-drop,rb=r0-kd*.45;
-  face(interior,[at(r0-kd,hw,Y,-1),at(r0-kd,hw,Y,1),at(rb,fw,yb,1),at(rb,fw,yb,-1)],toAxis(a,.4),C.frame);
-  for(const e of [-1,1])face(interior,[at(r0,hw,Y,e),at(r0-kd,hw,Y,e),at(rb,fw,yb,e),at(r0,fw,yb,e)],side(e),C.entablature);
+  const rb=r0-kd*.45;
+  face(interior,[at(r0-kd,hw,y0,-1),at(r0-kd,hw,y0,1),at(rb,fw,yb,1),at(rb,fw,yb,-1)],toAxis(a,.4),C.frame);
+  for(const e of [-1,1])face(interior,[at(r0,hw,y0,e),at(r0-kd,hw,y0,e),at(rb,fw,yb,e),at(r0,fw,yb,e)],side(e),C.entablature);
   face(interior,[at(r0,fw,yb,-1),at(r0,fw,yb,1),at(rb,fw,yb,1),at(rb,fw,yb,-1)],down,C.flute);}
  // The dome: glass rings from the drum's cornice to the eye, facing down into the hall. The atlas's first cell is a strip from the rim
  // (v 0) to the eye (v 1), a quarter of it to each ring, so the glass brightens and its tracery thins towards the eye (R-wv1-c).
