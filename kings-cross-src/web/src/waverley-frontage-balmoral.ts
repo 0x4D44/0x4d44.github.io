@@ -472,8 +472,9 @@ export const BALMORAL_W20={ridge:36.6,domeRise:.85,stack:{hw:.5,deep:.6,off:.85,
  *  - `mansard`: from wv-balmoral-east-end the North Bridge front is seen nearly edge-on (the eye 7.5 m outside its plane, MEASURED), so
  *    wave 20's raised upper stage, 4.3 m in, stood behind the gables on the wall line and the skyline at x 300-560 y 210-350 read as stone
  *    gables and stacks. On a street-front edge whose upper stage stands whole (no sight-line cap, clear of the west dome) the mansard's
- *    lower slope rises from the cornice on the wall line to P+`top` `inset` m in (normal.y ~0.32, under the night rule's 0.6 dark-roof
- *    test), so a steep slate face stands up between the gables to their shoulders, as R-wv2-a2's, and runs on behind the bows' slate
+ *    lower slope rises from the cornice on the wall line to P+`top` `inset` m in (normal.y ~0.31, under the night rule's 0.6 dark-roof
+ *    test), so a steep slate face stands up between the gables to their shoulders (p2: 34.0 at 2.6 m, was 32.6 at 2.2, which
+ *    left the stone dormer and stacks between the North Bridge corner gables), as R-wv2-a2's, and runs on behind the bows' slate
  *    roofs as one band; a flat slate deck at P+`top` meets the upper stage, and where the next edge keeps the old slope an upright slate
  *    end closes the step.
  *  - `dormer`: on those edges the street dormers stand forward with the steeper slate: the lower one's face on the wall line (`lower` m
@@ -482,7 +483,7 @@ export const BALMORAL_W20={ridge:36.6,domeRise:.85,stack:{hw:.5,deep:.6,off:.85,
  *    against the wall's (161-175,143-155,109-113): the wall takes the west tint (BALMORAL_W14_TONE.west) by day and the paint did not.
  *    By day the west face's dressings (the vertex colour BALMORAL_W20.westHead) take this further linear tint, so they read a pale
  *    stone over the wall (balmoralPaintWest); the night program is unchanged. */
-export const BALMORAL_W21={mansard:{top:32.6,inset:2.2},dormer:{lower:1.0,upper:1.9},westHead:[2.2,1.98,1.6] as const} as const;
+export const BALMORAL_W21={mansard:{top:34.0,inset:2.6},dormer:{lower:1.0,upper:1.9},westHead:[2.2,1.98,1.6] as const} as const;
 /** Wave 20 (BALMORAL_W20.westPaint): by full day the hotel's own stone in the paint (gables, dormers, stacks, heads, courses; not the
  *  tower's) on the west face, lifted with the walls (BALMORAL_W20_WEST), so the attic and the dressings do not stand dark over the
  *  lighter walls from the Mound. `gate` (a GLSL float) limits it; the day program only (waverley-frontage.ts), so the night's paint
