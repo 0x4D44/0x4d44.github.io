@@ -747,6 +747,11 @@ function neTurretWindows(b:BalmoralBatches,c:Pt,P:number,ring:readonly Pt[]){
  *  ASSUMED). Pass 3 (the p2 capture: thinned, an attic stack bared the mansard in the valley at east end x 842-846 y 400-405): the stacks
  *  on the attic and in the valleys keep 0.9 m, as their fronts close the slate behind them. */
 export const STACK_DEEP=.5;
+/** Wave 18 pass 4 (the p3 capture, night: the thinned pair on the North Bridge bay at x 77.3 no longer touched the lit stack group beside
+ *  it (markStacks, waverley-frontage.ts), so it read navy, MEASURED (32,31,40) against (74,58,49) at wv-balmoral-east-end x 392-412
+ *  y 235-290): the bay gables' paired stacks stand this far behind the gable's face (m; was 1.25), set back over the wing's slate, so the
+ *  group still touches (ASSUMED; R-wv2-a2's set-back stacks). */
+export const PAIR_BACK=1.55;
 /** Whether plan point p lies inside ring r (even-odd). */
 const inside=(r:readonly Pt[],p:Pt)=>{let c=false;for(let i=0,j=r.length-1;i<r.length;j=i++){const a=r[i]!,b=r[j]!;if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])c=!c;}return c;};
 /** The hotel body on its OSM outline: walls in the facade texture to the main cornice, cornice, mansard attic, Dutch gables, dormers, stacks, corner domes. */
@@ -1167,13 +1172,13 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
   // near the Mound's line (one behind the tower too: waverley-balmoral-w7 holds the whole column, hidden or not)
   // (the Mound's sight-line cap is taken at both ends of the pair, not only its axis: on the gable the pair's west shaft came into the
   // tower's column from the Mound, waverley-balmoral-w7)
-  {const xz=(p:V3):[number,number]=>[p[0],p[2]],s0=pt(0,og-1.25,0),[ex,,ez]=MOUND_EYE,tx=tower.centre[0]-ex,tz=tower.centre[1]-ez,dt=Math.hypot(tx,tz),dx=s0[0]-ex,dz=s0[2]-ez;
-   const nearLine=Math.abs(dx*tz-dz*tx)/dt<15,ch=Math.min(apex+(nearLine?2.4:3.3),...[-1.7,0,1.7].map(o=>roofCap(...xz(pt(o,og-1.25,0)))-1.05)),y=Math.min(apex-2.5,wing?wing.yr-wing.k*1.45-.2:Infinity);
+  {const xz=(p:V3):[number,number]=>[p[0],p[2]],s0=pt(0,og-PAIR_BACK,0),[ex,,ez]=MOUND_EYE,tx=tower.centre[0]-ex,tz=tower.centre[1]-ez,dt=Math.hypot(tx,tz),dx=s0[0]-ex,dz=s0[2]-ez;
+   const nearLine=Math.abs(dx*tz-dz*tx)/dt<15,ch=Math.min(apex+(nearLine?2.4:3.3),...[-1.7,0,1.7].map(o=>roofCap(...xz(pt(o,og-PAIR_BACK,0)))-1.05)),y=Math.min(apex-2.5,wing?wing.yr-wing.k*1.45-.2:Infinity);
    if(ch>=apex+1.5){
     const sb=b.paint.count;
     obox(b.paint,[s0[0],(y+ch-1.8)/2,s0[2]],along,[0,1,0],n,[1.45,(ch-1.8-y)/2,STACK_DEEP+.05],stone);
      stacks.push([sb,b.paint.count]);// the pair's shared base, a stack too
-     for(const o of [-.8,.8])chimney(pt(o,og-1.25,0),along,n,ch,.65,[-.35,.35],y);}}
+     for(const o of [-.8,.8])chimney(pt(o,og-PAIR_BACK,0),along,n,ch,.65,[-.35,.35],y);}}
  }
  // the corner domes: the large one on the west (Waverley Steps) corner in R-wv2-b, a small turret on the North Bridge corner in R-wv2-a2
  const corner=(x:number,z:number)=>{let k=0;for(let i=1;i<roof.length;i++)if(Math.hypot(roof[i][0]-x,roof[i][1]-z)<Math.hypot(roof[k][0]-x,roof[k][1]-z))k=i;return k;};

@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import test,{after} from 'node:test';
 import * as THREE from 'three';
-import {BALMORAL_COLOURS,BALMORAL_LEVELS,BALMORAL_SILL_COURSES,MANSARD_CHEEK,NE_TURRET,RELIEF_W18,STACK_DEEP} from '../src/waverley-frontage-balmoral.ts';
+import {BALMORAL_COLOURS,BALMORAL_LEVELS,BALMORAL_SILL_COURSES,MANSARD_CHEEK,NE_TURRET,PAIR_BACK,RELIEF_W18,STACK_DEEP} from '../src/waverley-frontage-balmoral.ts';
 import {rgb} from '../src/materials.ts';
 import {buildWaverleyScene} from '../src/waverley-scene.ts';
 import {createWaverleyGlow} from '../src/waverley-night.ts';
@@ -91,4 +91,10 @@ test('wave 18 F1 night: the corner turret\'s ogee cap is the west dome\'s neutra
   // the turret's stone shaft keeps its floodlight
   assert.deepEqual(tr(at(L.cornice+1,rgb(BALMORAL_COLOURS.stone))),[.2,.08,.02]);
  }finally{glow.setLevel(0);glow.dispose();}
+});
+
+test('wave 18 F1 night: the thinner, set-back pairs keep every stack group wave 17 lit at night (markStacks), so none turns navy',()=>{
+ // wave 17 marked 22 stack ranges (MEASURED on 7a84404b); at PAIR_BACK 1.25 m the North Bridge bay's pair fell out of its lit group (19)
+ assert.ok(PAIR_BACK>1.25);
+ assert.ok((frontage.hotel.towerStacks as unknown[]).length>=22,`${(frontage.hotel.towerStacks as unknown[]).length} stack ranges lit`);
 });
