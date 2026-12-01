@@ -482,8 +482,8 @@ export const WAVERLEY_W20_STEEL={flat:.13,warrenWeb:.17,sunFlat:.72,gutter:{widt
  *  bar, its lower `bevel[0]` of the width at `bevel[1]`, its upper edge at `bevel[2]`. ASSUMED sizes and tones, read off R-wv1-b3; no
  *  published section. */
 export const WAVERLEY_W21_STEEL={
- gutter:{top:.74,bottom:.4,depth:.34,lip:.07,lipDrop:.08,gap:.04,clear:.05,step:.05,cls:[14,16,18,20] as const,tones:{shadow:.55,shadowBand:.16,wall:.9,crease:.74,sole:1,soleEdge:.78,lipUnder:.5,lipFace:1.25}},
- gusset:{width:.62,height:.26,edge:.03,edgeTone:.62,out:.006,cls:12},
+ gutter:{top:.74,bottom:.4,depth:.34,lip:.07,lipDrop:.08,gap:.04,clear:.05,step:.05,cls:[14,16,18,20] as const,tones:{shadow:.55,shadowBand:.16,wall:.9,crease:.74,sole:1,soleEdge:.78,lipUnder:.5,lipFace:1.25},bolts:{wall:[.38,.68] as const,wallWidth:.38,sole:[.25,.75] as const,pitch:.15,dot:.022,lit:.45}},
+ gusset:{width:.62,height:.26,edge:.03,edgeTone:.62,rimTone:1.14,out:.006,cls:12},
  bevel:[.2,.78,1.12] as const,
 } as const;
 /** Wave 17, S2 item 1 (the w16 station p1 score, "what still blocks 9" 1: "HEAD puts [a dark plate girder] on every column line. In wv1-b,
@@ -1278,14 +1278,22 @@ if (vIronUv.y > 1.5) {
       float gHalf = ${f(WAVERLEY_W20_STEEL.flat/2)} + max(0.0, 1.0-gEnd/${f(K.gusset.height)})*${f(K.gusset.width/2-WAVERLEY_W20_STEEL.flat/2)};
       waverleyIronCut = step(gHalf, gs); // outside the outline: discarded after this block (the Node evaluator has no discard)
       float gPx = max(fwidth(vIronUv.x), 1e-4);
-      ironK = mix(1.0, ${f(K.gusset.edgeTone)}, (1.0-smoothstep(${f(K.gusset.edge)}-gPx, ${f(K.gusset.edge)}+gPx, gHalf-gs))*step(${f(WAVERLEY_W20_STEEL.flat/2+.005)}, gHalf));
+      float gIn = gHalf-gs, gOn = step(${f(WAVERLEY_W20_STEEL.flat/2+.005)}, gHalf);
+      ironK = mix(1.0, ${f(K.gusset.edgeTone)}, (1.0-smoothstep(${f(K.gusset.edge)}-gPx, ${f(K.gusset.edge)}+gPx, gIn))*gOn);
+      ironK = mix(ironK, ${f(K.gusset.rimTone)}, smoothstep(${f(K.gusset.edge)}-gPx, ${f(K.gusset.edge)}+gPx, gIn)*(1.0-smoothstep(${f(2*K.gusset.edge)}-gPx, ${f(2*K.gusset.edge)}+gPx, gIn))*gOn); // p2: a lit rim inside the edge line, so the plate reads as a plate
     } else if (ironCls < ${f(K.gutter.cls[0]+.5)}) {
       // the trough's sloped side, t 0 at the lip: a shadow band under the lip, the wall, a crease at the sole
       float sh = 1.0-smoothstep(${f(K.gutter.tones.shadowBand)}-ironW, ${f(K.gutter.tones.shadowBand)}+ironW, ironF);
       float cr = smoothstep(${f(.9)}-ironW, ${f(.9)}+ironW, ironF);
       ironK = mix(mix(${f(K.gutter.tones.wall)}, ${f(K.gutter.tones.shadow)}, sh), ${f(K.gutter.tones.crease)}, cr);
+      float trWallAcross = min(abs(ironF-${f(K.gutter.bolts.wall[0])}),abs(ironF-${f(K.gutter.bolts.wall[1])}))*${f(K.gutter.bolts.wallWidth)}; // wave 21 p2: the trough's bolt rows
+      ${rivet('trWallAcross','trWallK',K.gutter.bolts.pitch,K.gutter.bolts.dot,K.gutter.bolts.lit,false)}
+      ironK *= trWallK;
     } else if (ironCls < ${f(K.gutter.cls[1]+.5)}) {
       ironK = mix(${f(K.gutter.tones.soleEdge)}, ${f(K.gutter.tones.sole)}, smoothstep(${f(U.arris)}-ironW, ${f(U.arris)}+ironW, min(ironF, 1.0-ironF)));
+      float trSoleAcross = min(abs(ironF-${f(K.gutter.bolts.sole[0])}),abs(ironF-${f(K.gutter.bolts.sole[1])}))*${f(K.gutter.bottom)};
+      ${rivet('trSoleAcross','trSoleK',K.gutter.bolts.pitch,K.gutter.bolts.dot,K.gutter.bolts.lit,false)}
+      ironK *= trSoleK;
     } else if (ironCls < ${f(K.gutter.cls[2]+.5)}) {
       ironK = ${f(K.gutter.tones.lipUnder)};
     } else {
@@ -1404,14 +1412,16 @@ export const WAVERLEY_W11_FLAG_WEAR={broad:4.5,stain:.24,mottle:1.1,mottleDepth:
  *  tones, read off R-wv1-b, R-wv1-b2. Shader only (the map's UV), day and night alike; no triangles. */
 export const WAVERLEY_W20_SLAB_WEAR={worn:.3,dark:.11,fresh:.15,light:.05,warm:.03,fade:[.12,.3] as const} as const;
 /** Wave 21, S3 item 2 (station baselines 8987e54d, both scorers: "the per-flag tone is gentle; b2 shows coarser dark patches and grime
- *  near the coper"; the w20 p2 cmp score: "12 or less per channel"). `patch`: flags in groups of `group` (along, across) take one more
- *  tone from a hash of the group's index, `share` of the groups up to `dark` darker and a shade warmer, so worn patches span several
- *  flags (whole flags, staggered as the rows are) and read at native size; faded as the flags' tone is, at the group's coarser scale.
+ *  near the coper"; the w20 p2 cmp score: "12 or less per channel"). `patch`: soft worn patches, value noise on world plan position
+ *  `size` m across (with an octave at 0.45 of it), darkened up to `dark` and a shade warmer where the noise runs `from` to `to`, so they
+ *  spread across flag joints with no edges; faded out where a pixel covers `fade` m (pass 2, w21 steel p1 cmp score: the first pass's
+ *  2 x 3 flag groups read as hard-edged rectangles, a tiling patchwork, in the mid-distance). `flagTone`: wave 20's per-flag tone held
+ *  mild, `dark` darker / `light` paler (were WAVERLEY_W20_SLAB_WEAR's .11 / .05), as the same score asked (3-5%).
  *  `grime`: within `near` m of a platform's track edge (the coper's face; `edges`, from the station plan) the paving is darkened up to
  *  `dark`, falling off softly to nothing at `far` m, broken along the edge by value noise `streak` m across (from `low` to full), with
  *  `warm` of a brown tint: the trodden, brake-dusted strip behind the coper (R-wv1-b2). Day and night alike (the surface's own colour).
  *  ASSUMED tones and sizes, read off R-wv1-b, R-wv1-b2. Shader only; no triangles. */
-export const WAVERLEY_W21_SLAB_WEAR={patch:{group:[2,3] as const,share:.35,dark:.16,warm:.04},grime:{near:.5,far:1.9,dark:.24,streak:2.6,low:.45,warm:.05},maxEdges:160} as const;
+export const WAVERLEY_W21_SLAB_WEAR={patch:{size:3.6,from:.5,to:.82,dark:.15,warm:.04,fade:[.08,.25] as const},flagTone:{dark:.05,light:.03},grime:{near:.5,far:1.9,dark:.24,streak:2.6,low:.45,warm:.05},maxEdges:160} as const;
 export function addFlagWear(material:THREE.MeshLambertMaterial,edges:readonly (readonly [Pt,Pt])[]=[]):void{
  const before=material.onBeforeCompile,key=material.customProgramCacheKey(),W=WAVERLEY_W11_FLAG_WEAR,f=(x:number)=>x.toFixed(4),SW=WAVERLEY_W20_SLAB_WEAR,W21=WAVERLEY_W21_SLAB_WEAR;
  const segs=edges.slice(0,W21.maxEdges).map(([a,b])=>new THREE.Vector4(a[0],a[1],b[0],b[1])),G=W21.grime,P=W21.patch;
@@ -1437,6 +1447,13 @@ float flagWearNoise(vec2 p){vec2 i=floor(p),q=fract(p);q=q*q*(3.0-2.0*q);
  float mottle = (flagWearNoise(wp / ${f(W.mottle)} + 31.7) - 0.5) * 2.0;
  float wear = ${f(W.stain)} * stain + fine * ${f(W.mottleDepth)} * mottle;
  diffuseColor.rgb *= clamp(1.0 - wear, 0.0, 1.0) * mix(vec3(1.0), vec3(1.0, 0.985, 0.95), stain);
+ // wave 21 p2 (WAVERLEY_W21_SLAB_WEAR.patch): soft worn patches across the flags, low-frequency world noise, faded with distance
+ {
+  float patchN = 0.6 * flagWearNoise(wp / ${f(P.size)} + 23.7) + 0.4 * flagWearNoise(wp / ${f(P.size*.45)} + 91.3);
+  float patchWorn = smoothstep(${f(P.from)}, ${f(P.to)}, patchN);
+  float patchNear = 1.0 - smoothstep(${f(P.fade[0])}, ${f(P.fade[1])}, wearPx);
+  diffuseColor.rgb *= mix(vec3(1.0), (1.0 - ${f(P.dark)} * patchWorn) * mix(vec3(1.0), vec3(1.0 + ${f(P.warm)}, 1.0, 1.0 - ${f(P.warm)}), patchWorn), patchNear);
+ }
 ${segs.length?` // wave 21 (WAVERLEY_W21_SLAB_WEAR.grime): grime behind the coper, by distance to the nearest track edge
  {
   float coperD = 1e9;
@@ -1461,13 +1478,9 @@ ${segs.length?` // wave 21 (WAVERLEY_W21_SLAB_WEAR.grime): grime behind the cope
   float slabNear = 1.0 - smoothstep(${f(SW.fade[0])}, ${f(SW.fade[1])}, slabPx);
   float slabWorn = step(${f(1-SW.worn)}, slabH) * (0.45 + 0.55 * fract(slabH * 37.0));
   float slabFresh = (1.0 - step(${f(SW.fresh)}, slabH)) * (0.5 + 0.5 * fract(slabH * 53.0));
-  float slabK = 1.0 - ${f(SW.dark)} * slabWorn + ${f(SW.light)} * slabFresh;
+  float slabK = 1.0 - ${f(W21.flagTone.dark)} * slabWorn + ${f(W21.flagTone.light)} * slabFresh; // wave 21 p2: milder (WAVERLEY_W21_SLAB_WEAR.flagTone)
   diffuseColor.rgb *= mix(vec3(1.0), slabK * mix(vec3(1.0), vec3(1.0 + ${f(SW.warm)}, 1.0, 1.0 - ${f(SW.warm)}), slabWorn), slabNear);
-  // wave 21 (WAVERLEY_W21_SLAB_WEAR.patch): worn patches of several flags, faded at the groups' scale
-  float patchH = flagWearHash(vec2(floor(slabCol / ${f(P.group[0])}), floor(slabRow / ${f(P.group[1])})) + vec2(11.3, 71.9));
-  float patchWorn = step(${f(1-P.share)}, patchH) * (0.55 + 0.45 * fract(patchH * 29.0));
-  float patchNear = 1.0 - smoothstep(${f(SW.fade[0]*2)}, ${f(SW.fade[1]*2)}, slabPx);
-  diffuseColor.rgb *= mix(vec3(1.0), (1.0 - ${f(P.dark)} * patchWorn) * mix(vec3(1.0), vec3(1.0 + ${f(P.warm)}, 1.0, 1.0 - ${f(P.warm)}), patchWorn), patchNear);
+
  }
 #endif
 }

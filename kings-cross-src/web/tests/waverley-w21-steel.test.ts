@@ -65,6 +65,11 @@ test('W21 S2: the program shades the trough (a dark line under a lit lip, the so
  assert.match(fs.split('// waverley-iron-profile-end')[1]!.split('#ifndef FLAT_SHADED')[0]!,/if \(waverleyIronCut > 0\.5\) discard;/,'discarded after the block');
  // a flat: a darker lower edge, a lit upper edge (read between rivet groups, u 0.5)
  const fl=(f:number)=>run(.5,at(WAVERLEY_W11_WEB_RIVETS.cls,f)).k;assert.ok(fl(.02)<fl(.5)-.15&&fl(.98)>fl(.5)+.08,`flat ${fl(.02)} ${fl(.5)} ${fl(.98)}`);
+ // pass 2 (w21 steel p1 cmp score: BASE's bolt rows on the gutter face were lost): dark bolt heads on the trough's side and sole rows
+ const B=K.gutter.bolts,wallOn=run(B.pitch/2,at(wall,B.wall[0])).k,wallOff=run(0,at(wall,B.wall[0])).k,soleOn=run(B.pitch/2,at(sole,B.sole[0])).k,soleOff=run(0,at(sole,B.sole[0])).k;
+ assert.ok(wallOn<wallOff*.7&&soleOn<soleOff*.7,`bolts: wall ${wallOn}/${wallOff}, sole ${soleOn}/${soleOff}`);
+ // and a lit rim inside the gusset's edge line
+ assert.ok(run(K.gusset.width/2-K.gusset.edge*1.5,at(K.gusset.cls,.005)).k>1.05,'the plate\'s lit rim');
  // untouched elsewhere
  assert.equal(run(1,0).k,1);assert.ok(WAVERLEY_W20_STEEL.flat<K.gusset.width/3);
 });
@@ -76,8 +81,15 @@ test('W21 S3: the paving takes coarser worn patches of several flags and grime b
  assert.equal(((t.uniforms as Record<string,THREE.IUniform>).uWaverleyCoperEdges!.value as THREE.Vector4[]).length,edges.length,'every track edge');
  assert.match(t.fragmentShader,new RegExp(`uniform vec4 uWaverleyCoperEdges\\[${edges.length}\\];`));
  assert.match(code,/smoothstep\(0\.5000, 1\.9000, coperD\)/,'grime falls off from the coper');
- assert.match(code,/floor\(slabCol \/ 2\.0000\), floor\(slabRow \/ 3\.0000\)/,'whole groups of flags');
- // coarser than wave 20's per-flag tone, and darker together; the plain call (no edges) has no grime
+ // pass 2 (w21 steel p1 cmp score: the flag groups read as hard-edged rectangles): soft patches on world noise larger than a flag
+ // group, no flag-index hash in them, faded with distance; the per-flag tone held mild (3-5%)
+ const patch=code.split('WAVERLEY_W21_SLAB_WEAR.patch')[1]!.split('}')[0]!;
+ assert.match(patch,/flagWearNoise\(wp \/ 3\.6000/,'world noise');assert.doesNotMatch(patch,/slabCol|slabRow|floor\(|step\(/,'no block edges');
+ assert.match(patch,/smoothstep\(0\.0800, 0\.2500, wearPx\)/,'faded with distance');
+ assert.ok(P.patch.size>2.4&&P.patch.to-P.patch.from>=.25,'bigger than a 2.4 x 1.2 m group, soft');
+ assert.ok(P.flagTone.dark<=.05&&P.flagTone.light<=.05&&P.flagTone.dark<WAVERLEY_W20_SLAB_WEAR.dark,'mild per-flag tone');
+ assert.match(code,/slabK = 1\.0 - 0\.0500 \* slabWorn \+ 0\.0300 \* slabFresh/);
+ // darker in patches than wave 20's per-flag tone, the grime darker still, not black; the plain call (no edges) has no grime
  assert.ok(P.patch.dark>WAVERLEY_W20_SLAB_WEAR.dark&&P.grime.dark>=.2&&P.grime.dark<.35,'darker, not black');
  const plain=new THREE.MeshLambertMaterial();addFlagWear(plain);assert.doesNotMatch(compile(plain).fragmentShader,/uWaverleyCoperEdges/);
  assert.notEqual(m.customProgramCacheKey(),plain.customProgramCacheKey(),'its own program');
