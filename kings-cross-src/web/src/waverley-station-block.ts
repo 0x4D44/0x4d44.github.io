@@ -305,6 +305,17 @@ export const WAVERLEY_CONCOURSE_UNIT={height:3.5,bay:3.2,
 export const CONCOURSE_PLINTH={low:.42,warm:[1.12,1,.8] as const};
 export function concoursePlinthCourses():[Rgb,Rgb]{const d=rgb(WAVERLEY_CONCOURSE_UNIT.carved.stone),W=CONCOURSE_PLINTH.warm;
  return [CONCOURSE_PLINTH.low,WAVERLEY_CONCOURSE_UNIT.plinthTone].map(f=>[0,1,2].map(i=>d[i]!*f*W[i]!) as Rgb) as [Rgb,Rgb];}
+/** Wave 18 pass 2 (w18 block p1 cmp score, its one defect, night only: in wv-platform-11-east the near consoles' volutes read as pale
+ *  rings, "eyes", luma 50-61 against the console's 26-30, and the dies' bosses as grey dots on the darker panel field): after dark the
+ *  carving map's relief flattened by `flatten` x the night level - a pier's face toward the plain stone, a console's side toward its
+ *  shade - so lamplight shows the masses, not the painted detail. Night program only (waverley-night.ts); the day's text is main's. ASSUMED. */
+export const CONCOURSE_CARVING_NIGHT={flatten:.9} as const;
+export function concourseCarvingNight():string{const C=WAVERLEY_CONCOURSE_UNIT.carved,K=CONCOURSE_CARVING_CELLS,v=(n:number)=>`vec3(${rgb(n).map(x=>x.toFixed(4)).join(',')})`;
+ return `// concourse-carving-night-begin
+float carvingNight = ${CONCOURSE_CARVING_NIGHT.flatten.toFixed(2)}*uStationLampLevel;
+if (vMapUv.x < ${((K.pier[1]+K.console[0])/2).toFixed(3)}) { diffuseColor.rgb = mix(diffuseColor.rgb,${v(C.stone)},carvingNight); }
+else if (vMapUv.x < ${((K.scroll[1]+K.string[0])/2).toFixed(3)} && vMapUv.y < ${((K.scroll[3]+K.console[2])/2).toFixed(3)}) { diffuseColor.rgb = mix(diffuseColor.rgb,${v(C.side)},carvingNight); }
+// concourse-carving-night-end`;}
 /** Wave 14 pass 2: the carving map's cells (u0, u1, v0, v1): a pier's panelled die, a console, the string course over the lintels. */
 /** Wave 16: `scroll`, a console's side in profile (u along its depth from the wall, v up its height). */
 export const CONCOURSE_CARVING_CELLS={pier:[.008,.242,0,1],console:[.258,.742,.5,1],string:[.86,.89,.5,1],scroll:[.258,.742,.01,.49]} as const;
@@ -419,7 +430,12 @@ export function concourseUnitBatches(areas:readonly Pick<WaverleyArea,'outer'|'t
      const deep=shadeBy(dressed,t*U.wedge),light=shadeBy(dressed,t*U.fasciaLit);
      rect(stone,a0,a1,U.fascia[0],yW,fd,shadeBy(sunlit,t));rect(stone,a0,a1,yT,U.fascia[1],fd,deep);
      if(c1-c0<2*e+.2){rect(stone,a0,a1,yW,yT,fd,light);continue;}
-     face([[a0,yW],[c0,yW],[c0+e,yT],[a0,yT]],deep);face([[c0,yW],[c1,yW],[c1-e,yT],[c0+e,yT]],light);face([[c1,yW],[a1,yW],[a1,yT],[c1-e,yT]],deep);}}
+     // (Pass 2, w18 block p1 cmp score's night defect: where a corner shows the fascia under a console, the slot between two consoles,
+     // it read near black at the wedge's depth: wv-platform-11-east x 49-70, y 438-447, luma 4-7 against BASE's 12-13. Under the console
+     // itself the face stays at U.cast, as before; the wedge proper starts at the console's edge, a quad with its foot one corner.)
+     const cast=shadeBy(dressed,U.cast);// (BASE's flat band, untoned)
+     rect(stone,a0,c0,yW,yT,fd,cast);face([[c0,yW],[c0,yW],[c0+e,yT],[c0,yT]],deep);face([[c0,yW],[c1,yW],[c1-e,yT],[c0+e,yT]],light);
+     face([[c1,yW],[c1,yW],[c1,yT],[c1-e,yT]],deep);rect(stone,c1,a1,yW,yT,fd,cast);}}
    const bare:[number,number,number,number][]=h>U.height?[[0,len,U.fascia[1],h]]:[];
    // Pilasters (wave 13: their back, top and bottom faces, never seen, left out to pay for the capitals), each with a capital and a sunk
    // panel on its face.

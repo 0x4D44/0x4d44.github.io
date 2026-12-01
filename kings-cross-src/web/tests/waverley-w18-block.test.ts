@@ -6,7 +6,8 @@ import assert from 'node:assert/strict';
 import {unpackWaverleyScene} from '../../core/waverley-data.ts';
 import dataFile from '../src/data/waverley-scene.json' with {type:'json'};
 import {rgb} from '../src/materials.ts';
-import {CONCOURSE_CARVING_CELLS,concoursePlinthCourses,concourseUnitBatches,WAVERLEY_BLOCK_PAINT,WAVERLEY_CONCOURSE_UNIT,WAVERLEY_CONCOURSE_UNIT_IDS} from '../src/waverley-station-block.ts';
+import {Glsl,type Value} from './glsl.ts';
+import {CONCOURSE_CARVING_CELLS,concourseCarvingNight,concoursePlinthCourses,concourseUnitBatches,WAVERLEY_BLOCK_PAINT,WAVERLEY_CONCOURSE_UNIT,WAVERLEY_CONCOURSE_UNIT_IDS} from '../src/waverley-station-block.ts';
 
 const data=unpackWaverleyScene(dataFile as never),U=WAVERLEY_CONCOURSE_UNIT,K=CONCOURSE_CARVING_CELLS;
 const areas=WAVERLEY_CONCOURSE_UNIT_IDS.map(id=>data.buildings.find(b=>b.id===id)!);
@@ -77,4 +78,16 @@ test('W18 S5 2: the dies\' sunk panel field well under the margin\'s stone',()=>
  const L=(n:number)=>.2126*(n>>16)+.7152*((n>>8)&255)+.0722*(n&255);
  assert.ok(L(U.carved.panelField)<=.8*L(U.carved.stone),'the field at most 0.8x the margin');
  assert.ok(L(U.carved.panelField)>L(U.carved.soot),'the field over the soot of its shadowed edges');
+});
+
+// Pass 2 (w18 block p1 cmp score, night only): the volutes read as pale "eyes" and the dies' bosses as grey dots after dark.
+test('W18 p2 S5: after dark the carving map\'s relief flattens - a volute\'s light toward the console side\'s shade, a die\'s boss and field toward the stone - and by day it is untouched',()=>{
+ const run=(uv:[number,number],texel:number[],level:number):number[]=>{const vars:Record<string,Value>={vMapUv:uv,uStationLampLevel:level,diffuseColor:[...texel,1]};
+  new Glsl('').run(concourseCarvingNight(),{vars});return (vars.diffuseColor as number[]).slice(0,3);};
+ const L=(c:readonly number[])=>.2126*c[0]!+.7152*c[1]!+.0722*c[2]!,C=U.carved,light=rgb(C.light),side=rgb(C.side),stone=rgb(C.stone),field=rgb(C.panelField);
+ const vol:[number,number]=[(K.scroll[0]+K.scroll[1])/2,(K.scroll[2]+K.scroll[3])/2],die:[number,number]=[(K.pier[0]+K.pier[1])/2,.5],front:[number,number]=[(K.console[0]+K.console[1])/2,.75];
+ assert.deepEqual(run(vol,light,0),light,'day: the volute as painted');
+ assert.ok(L(run(vol,light,1))<=1.5*L(side),`night: the volute ${L(run(vol,light,1)).toFixed(3)} near the side's shade ${L(side).toFixed(3)}`);
+ assert.ok(Math.abs(L(run(die,light,1))-L(stone))<=.15*L(stone)&&Math.abs(L(run(die,field,1))-L(stone))<=.15*L(stone),'night: the boss and the field within 15% of the stone');
+ assert.deepEqual(run(front,light,1),light,'the console\'s front not touched');
 });

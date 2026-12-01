@@ -21,6 +21,7 @@ import { NORTH_BRIDGE, WAVERLEY_BRIDGE_LAMPS, WAVERLEY_BRIDGE_SHADE, WAVERLEY_RE
 export const WAVERLEY_BRIDGE_PARAPET = { reach: 3.2, gain: 0.16, colour: [1.0, 0.5, 0.15], inner: [-0.25, 1.15], innerReach: 6, moon: 0.5 } as const;// p1 fix pass 2: br6 patches peaked at 127,109,108 (base 51,62,85), too bright and pink
 import { WAVERLEY_W7_IRON_NIGHT ,WAVERLEY_W8_GUIDE_MESH} from './waverley-station-structure.ts';
 import { WAVERLEY_TRAY_NIGHT } from './waverley-furniture.ts';
+import { concourseCarvingNight } from './waverley-station-block.ts';
 import { bookingHallFrame, bookingHallLamps, bookingHallPendants, WAVERLEY_HALL } from './waverley-booking-hall.ts';
 
 /** The share of the roof underside's daylight glow left at full night (waverley-underside-night). ASSUMED: dark glass, a trace of sky. */
@@ -703,6 +704,15 @@ if (vStepsPool.x > ${glsl(STEPS_POOL_DIM.flag-1)}) totalEmissiveRadiance -= uSta
   // Wave 14 pass 2: the fit-out in the night program only (lit), the day program main's text.
   {const shopFloor = shops ? new THREE.Box3().setFromObject(shops).min.y : 0;
   patch('waverley-concourse-units',[0,0,0],'1.0',false,lit=>shops?shopfrontNight(shopFloor,lit):'');}
+  // Wave 18 block pass 2: the units' carving map flattened after dark (waverley-station-block.ts concourseCarvingNight). Night program
+  // only: by day the hook adds nothing and the program key is main's.
+  {const m=(scene.getObjectByName('waverley-concourse-carving') as THREE.Mesh|undefined)?.material as THREE.MeshLambertMaterial|undefined;
+   if(m?.isMeshLambertMaterial){const before=m.onBeforeCompile,key=m.customProgramCacheKey;
+    m.onBeforeCompile=(shader,renderer)=>{before.call(m,shader,renderer);if(!hasNight())return;shader.uniforms.uStationLampLevel=level;
+     shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nuniform float uStationLampLevel;')
+      .replace('#include <map_fragment>',`#include <map_fragment>\n#ifdef USE_MAP\n${concourseCarvingNight()}\n#endif`);};
+    m.customProgramCacheKey=()=>key.call(m)+(hasNight()?'-carving-night':'');nightPrograms.push(m);m.needsUpdate=true;
+    undo.push(()=>{m.onBeforeCompile=before;m.customProgramCacheKey=key;m.needsUpdate=true;});}}
   const scott = scene.getObjectByName('waverley-scott-monument');
   if (scott) {
     const foot = new THREE.Box3().setFromObject(scott).min.y.toFixed(3);
