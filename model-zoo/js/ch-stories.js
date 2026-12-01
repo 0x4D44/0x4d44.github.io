@@ -1,6 +1,6 @@
 /* Chapter: Stories. Ten free stories per model against ten-story human groups:
    a 2-D map of every story, two sameness measures, and per-model habits. */
-Zoo.chapter("stories", ["stories", "detect", "books"], function (el, data) {
+Zoo.chapter("stories", ["stories", "detect", "books", "audit"], function (el, data) {
   var h = Zoo.h, S = data.stories, G = S.groups || {}, NS = "http://www.w3.org/2000/svg";
 
   // detector.html renders only the detector and the library, in full; index.html shows the short version
@@ -442,6 +442,15 @@ Zoo.chapter("stories", ["stories", "detect", "books"], function (el, data) {
       (bye.length > 1 ? ". Told to sound human, " + bye.map(function (r) { return nmp(r.by) + " is caught " + p100(r.after); }).join(", ") +
         " of the time, against " + p100(bye[0].before) + " to " + p100(bye[bye.length - 1].before) + " for their usual writing on those prompts" : "") +
       ". Each figure rests on " + byh[0].n + (bye.length ? " or " + bye[0].n : "") + " texts, so differences of a few points are noise." }));
+    var RW = data.audit && data.audit.rewriters, rwA = RW && RW.all_models, rwW = RW && RW.without_rewriters;
+    var rwRow = function (R, by) { return R.rows.filter(function (r) { return r.probe === "polish" && r.level === "heavy" && r.by === by; })[0]; };
+    if (rwA && rwW && byh.length > 1) {
+      var rw = byh.map(function (r) { return [BY[r.by], rwRow(rwA, r.by), rwRow(rwW, r.by)]; }).filter(function (x) { return x[1] && x[2]; });
+      var rwGap = Math.max.apply(null, rw.map(function (x) { return x[1].after - x[2].after; }));
+      if (rw.length) el.appendChild(h("p", { class: "note", text: "Both rewriters are among the models the detector learned from, so it might be recognising them rather than the rewriting. " +
+        "Trained without their own texts, it calls " + rw.map(function (x) { return p100(x[2].after) + " of the rewrites by " + x[0]; }).join(" and ") + " AI, against " +
+        rw.map(function (x) { return p100(x[1].after); }).join(" and ") + " with them" + (rwGap < 0.05 ? ": knowing the rewriter makes little difference. It is the rewriting." : ". Part of the effect is the detector knowing the rewriter.") }));
+    }
     var mx = ["25%", "50%", "75%"].map(function (lv) { return row("mix", lv, false); });
     if (mx.every(Boolean)) el.appendChild(h("p", { class: "note", text: "Mixing is the easy way through. Splice a person’s opening onto a model’s close, on the same prompt or title, and score the whole: " +
       "with a quarter of the words the model’s, " + p100(mx[0].after) + " cross the line; with half, " + p100(mx[1].after) + "; with three quarters, " + p100(mx[2].after) +
@@ -480,6 +489,16 @@ Zoo.chapter("stories", ["stories", "detect", "books"], function (el, data) {
       (hoAvg != null ? " And the line was read off these same scores, so we tried it on " + HO.wiki.n + " fresh Wikipedia passages and " + HO.news.n + " fresh BBC passages that neither trained the detector nor set its line: " +
         p100(HO.wiki.above_line) + " and " + p100(HO.news.above_line) + " of them land above it. On plain factual prose, a “" + p100(B.false_alarms) + "” line wrongly accuses about one text in " + Math.round(1 / hoAvg) + "." :
         " The line was read off these same held-out scores, so on fresh human writing expect a little more than " + p100(B.false_alarms) + ".") }));
+    var A = data.audit || {}, AB = A.before, AC = A.current, AI = A.intervals;
+    if (AB && AC && AB.genres.news && AC.genres.news) el.appendChild(h("p", { class: "note", text: "One check came late, and changed every number above. The two sides reached us typeset differently. " +
+      "The BBC and Wikipedia straighten their quotation marks, and many human writers type a dash as a hyphen between spaces; the models use curly quotes and the long dash. " +
+      "The essays and the Gutenberg passages had also lost their line breaks, where the models kept theirs. The detector had learned some of that, so every text is now set the same way before it is read: " +
+      "straight quotes, one kind of dash, no line breaks. Typeset as they came, it caught " + p100(AB.caught) + " of the model texts at the line, and " + p100(AB.genres.news.caught) +
+      " of the news; set alike, " + p100(AC.caught) + " and " + p100(AC.genres.news.caught) + ". The rest is not typesetting" +
+      (A.shape ? ": a regression shown only each text’s length and whether it ends on a full stop separates the sides with an AUC of " + A.shape.auc.toFixed(2) + ", against " + AC.auc.toFixed(3) + " for the detector." : ".") }));
+    if (AI && AI.caught && AI.fa_wiki) el.appendChild(h("p", { class: "note", text: "These numbers rest on few texts. Draw the writers again at random, a whole model or a whole group of ten Reddit writers at a time, a thousand times over, " +
+      "and the share of model texts caught ranges from " + p100(AI.caught[0]) + " to " + p100(AI.caught[1]) + ", and the share of Wikipedia passages above the line from " + p100(AI.fa_wiki[0]) + " to " + p100(AI.fa_wiki[1]) +
+      ". Differences of a few points anywhere on this page are within that noise." }));
     var HN = B.hard_negatives;
     if (HN && HN.plain && HN.hard) el.appendChild(h("p", { class: "note", text: "Dedicated detectors attack exactly this with hard negatives: they find the human texts they get wrong and train harder on them. " +
       "In miniature: count the " + p100(HN.share) + " of human texts our detector scored most model-like " + HN.weight + " times over in training, and false alarms on the fresh passages go from " +
@@ -576,7 +595,7 @@ Zoo.chapter("stories", ["stories", "detect", "books"], function (el, data) {
         (D.matched.humans_new.news && D.matched.humans_new.news.n_human ? D.matched.humans_new.news.n_human + " BBC News passages (one newsroom’s house style) " : "") +
         "and ten passages by one author on the matched side, against " +
         D.map.length + " model texts. The models wrote at their default settings, and our evasions were mild: one instruction, one rewrite. " +
-        (axWrong ? "After retraining, " + axWrong + " of this site’s author’s ten passages was called AI. One in ten, from ten, is not a rate to rely on either way. " : "") +
+        (axWrong ? "After retraining, " + axWrong + " of this site’s author’s ten passages " + (axWrong === 1 ? "was" : "were") + " called AI. " + axWrong + " in ten, from ten, is not a rate to rely on either way. " : "") +
         "A different group of human writers could move these numbers." + (D.better && D.better.larger_embedding ? " A bigger embedding model does not help: OpenAI’s larger one, cut to the same 1,536 numbers, catches " +
    p100(D.better.larger_embedding.large.caught) + " at the line against " + p100(D.better.larger_embedding.small.caught) + ". Our guess is that it records meaning better, and meaning is what the two sides share." : "")],
       ["How real detectors differ.", "Dedicated detectors, Pangram for example, train much larger classifiers on human and AI texts matched for topic, with hard-negative mining: " +

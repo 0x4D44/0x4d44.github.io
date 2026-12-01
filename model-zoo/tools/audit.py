@@ -131,7 +131,7 @@ def rewriters(items, x, st):
     """The probes' rewrites of human text, scored as detect.probes() does, and again by detectors trained
     without the two rewriting models' own texts."""
     import probe
-    ep = os.path.join(detect.DATA, "embeddings", "probe.json")
+    ep = detect.emb_path("probes")
     emb = detect.read_json(ep) if os.path.exists(ep) else {}
     idx = {it["id"]: i for i, it in enumerate(items)}
     pr = [r for r in probe.rows() if r["id"] in emb and r["src"] in idx and r.get("by") and items[idx[r["src"]]]["y"] == 0]
@@ -166,6 +166,7 @@ def rewriters(items, x, st):
 
 
 STAGES = ("current", "shape", "canonical", "mid_cut", "first_cut", "balanced", "rewriters")
+BEFORE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", ".scratch", "audit-v1")   # the first run, before canon
 
 
 def stage(name, items, x, st):
@@ -227,6 +228,18 @@ def main(argv):
     for s, sc in got.items():
         out[s] = summary(items, sc)
         out[s]["per_genre_lines"] = per_genre_lines(items, sc)
+    bp = os.path.join(BEFORE, "current.npy")
+    if os.path.exists(bp):
+        out["before"] = summary(items, np.load(bp))
+        sp = os.path.join(BEFORE, "shape.npy")
+        if os.path.exists(sp):
+            out["before"]["shape"] = summary(items, np.load(sp))
+    else:   # the first run's cache is gone: carry its numbers forward
+        prev = os.path.join(detect.ROOT, "site", "audit.json")
+        if os.path.exists(prev):
+            old = detect.read_json(prev)
+            if "before" in old:
+                out["before"] = old["before"]
     if "current" in got:
         out["intervals"] = bootstrap(items, got["current"], np.random.default_rng(detect.SEED))
     rp = os.path.join(CACHE, "rewriters.json")

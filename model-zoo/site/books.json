@@ -1,19 +1,19 @@
 {
- "generated": "2026-11-29T22:15:54Z",
+ "generated": "2026-12-01T08:32:35Z",
  "n_passages": 1348,
  "n_files": 379,
  "n_labelled": 1328,
- "line": 0.572,
+ "line": 0.6702,
  "detector": [
   {
    "model": "claude-fable-5.2",
    "form": null,
    "n": 43,
    "n_docs": 3,
-   "plain": 0.2558,
-   "matched": 0.5581,
-   "with_nonfiction": 0.3488,
-   "at_line": 0.2093,
+   "plain": 0.2326,
+   "matched": 0.6279,
+   "with_nonfiction": 0.3023,
+   "at_line": 0.2558,
    "documents": 0.3333
   },
   {
@@ -21,10 +21,10 @@
    "form": "short-stories",
    "n": 43,
    "n_docs": 3,
-   "plain": 0.2558,
-   "matched": 0.5581,
-   "with_nonfiction": 0.3488,
-   "at_line": 0.2093,
+   "plain": 0.2326,
+   "matched": 0.6279,
+   "with_nonfiction": 0.3023,
+   "at_line": 0.2558,
    "documents": 0.3333
   },
   {
@@ -32,10 +32,10 @@
    "form": null,
    "n": 120,
    "n_docs": 1,
-   "plain": 0.0167,
-   "matched": 0.2,
-   "with_nonfiction": 0.3917,
-   "at_line": 0.3,
+   "plain": 0.0083,
+   "matched": 0.1167,
+   "with_nonfiction": 0.2083,
+   "at_line": 0.1083,
    "documents": 0.0
   },
   {
@@ -43,10 +43,10 @@
    "form": "short-stories",
    "n": 120,
    "n_docs": 1,
-   "plain": 0.0167,
-   "matched": 0.2,
-   "with_nonfiction": 0.3917,
-   "at_line": 0.3,
+   "plain": 0.0083,
+   "matched": 0.1167,
+   "with_nonfiction": 0.2083,
+   "at_line": 0.1083,
    "documents": 0.0
   },
   {
@@ -54,10 +54,10 @@
    "form": null,
    "n": 128,
    "n_docs": 9,
-   "plain": 0.2734,
-   "matched": 0.9453,
-   "with_nonfiction": 0.9531,
-   "at_line": 0.9219,
+   "plain": 0.2891,
+   "matched": 0.8984,
+   "with_nonfiction": 0.9297,
+   "at_line": 0.8203,
    "documents": 1.0
   },
   {
@@ -65,32 +65,32 @@
    "form": null,
    "n": 160,
    "n_docs": 61,
-   "plain": 0.3625,
-   "matched": 0.8313,
-   "with_nonfiction": 0.8375,
-   "at_line": 0.825,
-   "documents": 0.8689
+   "plain": 0.2687,
+   "matched": 0.75,
+   "with_nonfiction": 0.7438,
+   "at_line": 0.6687,
+   "documents": 0.7869
   },
   {
    "model": "claude-opus-4.1",
    "form": "short-stories",
    "n": 160,
    "n_docs": 61,
-   "plain": 0.3625,
-   "matched": 0.8313,
-   "with_nonfiction": 0.8375,
-   "at_line": 0.825,
-   "documents": 0.8689
+   "plain": 0.2687,
+   "matched": 0.75,
+   "with_nonfiction": 0.7438,
+   "at_line": 0.6687,
+   "documents": 0.7869
   },
   {
    "model": "claude-opus-4.5",
    "form": null,
    "n": 116,
    "n_docs": 10,
-   "plain": 0.5603,
-   "matched": 0.9741,
-   "with_nonfiction": 0.9397,
-   "at_line": 0.931,
+   "plain": 0.569,
+   "matched": 0.931,
+   "with_nonfiction": 0.8966,
+   "at_line": 0.8621,
    "documents": 1.0
   },
   {
@@ -98,10 +98,10 @@
    "form": "short-stories",
    "n": 116,
    "n_docs": 10,
-   "plain": 0.5603,
-   "matched": 0.9741,
-   "with_nonfiction": 0.9397,
-   "at_line": 0.931,
+   "plain": 0.569,
+   "matched": 0.931,
+   "with_nonfiction": 0.8966,
+   "at_line": 0.8621,
    "documents": 1.0
   },
   {
@@ -109,10 +109,10 @@
    "form": "short-stories",
    "n": 128,
    "n_docs": 9,
-   "plain": 0.2734,
-   "matched": 0.9453,
-   "with_nonfiction": 0.9531,
-   "at_line": 0.9219,
+   "plain": 0.2891,
+   "matched": 0.8984,
+   "with_nonfiction": 0.9297,
+   "at_line": 0.8203,
    "documents": 1.0
   },
   {
@@ -120,10 +120,10 @@
    "form": null,
    "n": 51,
    "n_docs": 1,
-   "plain": 0.0196,
-   "matched": 1.0,
-   "with_nonfiction": 0.9804,
-   "at_line": 0.9412,
+   "plain": 0.0,
+   "matched": 0.9608,
+   "with_nonfiction": 0.7255,
+   "at_line": 0.6275,
    "documents": 1.0
   },
   {
@@ -131,10 +131,10 @@
    "form": "short-stories",
    "n": 51,
    "n_docs": 1,
-   "plain": 0.0196,
-   "matched": 1.0,
-   "with_nonfiction": 0.9804,
-   "at_line": 0.9412,
+   "plain": 0.0,
+   "matched": 0.9608,
+   "with_nonfiction": 0.7255,
+   "at_line": 0.6275,
    "documents": 1.0
   },
   {
@@ -142,54 +142,54 @@
    "form": null,
    "n": 160,
    "n_docs": 479,
-   "plain": 0.3,
-   "matched": 0.8688,
-   "with_nonfiction": 0.8562,
-   "at_line": 0.8375,
-   "documents": 0.8246
+   "plain": 0.2,
+   "matched": 0.7937,
+   "with_nonfiction": 0.7875,
+   "at_line": 0.6625,
+   "documents": 0.7286
   },
   {
    "model": "claude-sonnet-4.5",
    "form": "novels",
    "n": 96,
    "n_docs": 285,
-   "plain": 0.2812,
-   "matched": 0.9583,
-   "with_nonfiction": 0.9167,
-   "at_line": 0.9062,
-   "documents": 0.8561
+   "plain": 0.1667,
+   "matched": 0.8646,
+   "with_nonfiction": 0.8438,
+   "at_line": 0.6875,
+   "documents": 0.7474
   },
   {
    "model": "claude-sonnet-4.5",
    "form": "scripts-and-tv",
    "n": 18,
    "n_docs": 49,
-   "plain": 0.2222,
-   "matched": 0.1667,
-   "with_nonfiction": 0.5,
-   "at_line": 0.4444,
-   "documents": 0.3469
+   "plain": 0.1111,
+   "matched": 0.0556,
+   "with_nonfiction": 0.3889,
+   "at_line": 0.1667,
+   "documents": 0.2653
   },
   {
    "model": "claude-sonnet-4.5",
    "form": "short-stories",
    "n": 46,
    "n_docs": 143,
-   "plain": 0.3696,
-   "matched": 0.9565,
-   "with_nonfiction": 0.8696,
-   "at_line": 0.8478,
-   "documents": 0.9371
+   "plain": 0.3043,
+   "matched": 0.9348,
+   "with_nonfiction": 0.8261,
+   "at_line": 0.8043,
+   "documents": 0.8601
   },
   {
    "model": "gemini",
    "form": null,
    "n": 96,
    "n_docs": 8,
-   "plain": 0.0625,
-   "matched": 0.875,
-   "with_nonfiction": 0.9583,
-   "at_line": 0.9583,
+   "plain": 0.0,
+   "matched": 0.7292,
+   "with_nonfiction": 0.7812,
+   "at_line": 0.6042,
    "documents": 1.0
   },
   {
@@ -197,10 +197,10 @@
    "form": "short-stories",
    "n": 96,
    "n_docs": 8,
-   "plain": 0.0625,
-   "matched": 0.875,
-   "with_nonfiction": 0.9583,
-   "at_line": 0.9583,
+   "plain": 0.0,
+   "matched": 0.7292,
+   "with_nonfiction": 0.7812,
+   "at_line": 0.6042,
    "documents": 1.0
   },
   {
@@ -208,42 +208,42 @@
    "form": null,
    "n": 157,
    "n_docs": 32,
-   "plain": 0.3185,
-   "matched": 0.4904,
-   "with_nonfiction": 0.9682,
-   "at_line": 0.949,
-   "documents": 1.0
+   "plain": 0.1083,
+   "matched": 0.3185,
+   "with_nonfiction": 0.6115,
+   "at_line": 0.465,
+   "documents": 0.625
   },
   {
    "model": "o1-pro",
    "form": null,
    "n": 158,
    "n_docs": 86,
-   "plain": 0.5316,
-   "matched": 0.9937,
-   "with_nonfiction": 0.9937,
-   "at_line": 0.9937,
-   "documents": 0.9884
+   "plain": 0.4051,
+   "matched": 0.9494,
+   "with_nonfiction": 0.9367,
+   "at_line": 0.8861,
+   "documents": 0.9767
   },
   {
    "model": "o1-pro",
    "form": "short-stories",
    "n": 158,
    "n_docs": 86,
-   "plain": 0.5316,
-   "matched": 0.9937,
-   "with_nonfiction": 0.9937,
-   "at_line": 0.9937,
-   "documents": 0.9884
+   "plain": 0.4051,
+   "matched": 0.9494,
+   "with_nonfiction": 0.9367,
+   "at_line": 0.8861,
+   "documents": 0.9767
   },
   {
    "model": "o1",
    "form": "non-fiction",
    "n": 29,
    "n_docs": 6,
-   "plain": 0.1724,
-   "matched": 0.4138,
-   "with_nonfiction": 0.931,
+   "plain": 0.1034,
+   "matched": 0.3448,
+   "with_nonfiction": 0.9655,
    "at_line": 0.931,
    "documents": 1.0
   },
@@ -252,22 +252,22 @@
    "form": "scripts-and-tv",
    "n": 100,
    "n_docs": 20,
-   "plain": 0.26,
-   "matched": 0.38,
-   "with_nonfiction": 0.98,
-   "at_line": 0.95,
-   "documents": 1.0
+   "plain": 0.03,
+   "matched": 0.15,
+   "with_nonfiction": 0.44,
+   "at_line": 0.31,
+   "documents": 0.45
   },
   {
    "model": "o1",
    "form": "short-stories",
    "n": 28,
    "n_docs": 6,
-   "plain": 0.6786,
-   "matched": 0.9643,
-   "with_nonfiction": 0.9643,
-   "at_line": 0.9643,
-   "documents": 1.0
+   "plain": 0.3929,
+   "matched": 0.8929,
+   "with_nonfiction": 0.8571,
+   "at_line": 0.5357,
+   "documents": 0.8333
   },
   {
    "model": "o3",
@@ -275,20 +275,20 @@
    "n": 46,
    "n_docs": 2,
    "plain": 0.0,
-   "matched": 0.087,
-   "with_nonfiction": 0.5217,
-   "at_line": 0.4565,
-   "documents": 0.5
+   "matched": 0.0217,
+   "with_nonfiction": 0.413,
+   "at_line": 0.1739,
+   "documents": 0.0
   },
   {
    "model": "o3-mini",
    "form": null,
    "n": 93,
    "n_docs": 4,
-   "plain": 0.086,
+   "plain": 0.0323,
    "matched": 1.0,
-   "with_nonfiction": 1.0,
-   "at_line": 1.0,
+   "with_nonfiction": 0.9892,
+   "at_line": 0.9785,
    "documents": 1.0
   },
   {
@@ -296,10 +296,10 @@
    "form": "short-stories",
    "n": 93,
    "n_docs": 4,
-   "plain": 0.086,
+   "plain": 0.0323,
    "matched": 1.0,
-   "with_nonfiction": 1.0,
-   "at_line": 1.0,
+   "with_nonfiction": 0.9892,
+   "at_line": 0.9785,
    "documents": 1.0
   },
   {
@@ -308,10 +308,10 @@
    "n": 46,
    "n_docs": 2,
    "plain": 0.0,
-   "matched": 0.087,
-   "with_nonfiction": 0.5217,
-   "at_line": 0.4565,
-   "documents": 0.5
+   "matched": 0.0217,
+   "with_nonfiction": 0.413,
+   "at_line": 0.1739,
+   "documents": 0.0
   },
   {
    "model": "unknown",
@@ -319,9 +319,9 @@
    "n": 20,
    "n_docs": 2,
    "plain": 0.0,
-   "matched": 0.4,
-   "with_nonfiction": 0.95,
-   "at_line": 0.95,
+   "matched": 0.2,
+   "with_nonfiction": 0.65,
+   "at_line": 0.5,
    "documents": 1.0
   },
   {
@@ -330,9 +330,9 @@
    "n": 20,
    "n_docs": 2,
    "plain": 0.0,
-   "matched": 0.4,
-   "with_nonfiction": 0.95,
-   "at_line": 0.95,
+   "matched": 0.2,
+   "with_nonfiction": 0.65,
+   "at_line": 0.5,
    "documents": 1.0
   }
  ],
@@ -367,71 +367,71 @@
      "o1-pro",
      "o3-mini"
     ],
-    "correct": 0.792
+    "correct": 0.776
    },
-   "correct": 0.7624,
+   "correct": 0.7336,
    "per_class": {
-    "claude-fable-5.2": 0.2791,
-    "claude-opus-4": 0.4844,
-    "claude-opus-4.1": 0.8125,
+    "claude-fable-5.2": 0.2558,
+    "claude-opus-4": 0.4062,
+    "claude-opus-4.1": 0.8063,
     "claude-opus-4.5": 0.569,
-    "claude-sonnet-4.5": 0.8562,
-    "gemini": 0.6667,
-    "o1": 0.8471,
-    "o1-pro": 0.9557,
-    "o3-mini": 0.9892
+    "claude-sonnet-4.5": 0.8375,
+    "gemini": 0.6771,
+    "o1": 0.8217,
+    "o1-pro": 0.8861,
+    "o3-mini": 0.957
    },
    "confusion": {
     "claude-fable-5.2": {
-     "claude-fable-5.2": 12,
+     "claude-fable-5.2": 11,
      "claude-opus-4": 0,
-     "claude-opus-4.1": 28,
-     "claude-opus-4.5": 1,
-     "claude-sonnet-4.5": 2,
+     "claude-opus-4.1": 20,
+     "claude-opus-4.5": 4,
+     "claude-sonnet-4.5": 3,
      "gemini": 0,
      "o1": 0,
-     "o1-pro": 0,
+     "o1-pro": 5,
      "o3-mini": 0
     },
     "claude-opus-4": {
      "claude-fable-5.2": 0,
-     "claude-opus-4": 62,
-     "claude-opus-4.1": 19,
-     "claude-opus-4.5": 27,
-     "claude-sonnet-4.5": 20,
+     "claude-opus-4": 52,
+     "claude-opus-4.1": 23,
+     "claude-opus-4.5": 26,
+     "claude-sonnet-4.5": 22,
      "gemini": 0,
      "o1": 0,
-     "o1-pro": 0,
+     "o1-pro": 5,
      "o3-mini": 0
     },
     "claude-opus-4.1": {
      "claude-fable-5.2": 0,
-     "claude-opus-4": 4,
-     "claude-opus-4.1": 130,
-     "claude-opus-4.5": 4,
-     "claude-sonnet-4.5": 21,
+     "claude-opus-4": 2,
+     "claude-opus-4.1": 129,
+     "claude-opus-4.5": 5,
+     "claude-sonnet-4.5": 20,
      "gemini": 0,
-     "o1": 1,
-     "o1-pro": 0,
+     "o1": 2,
+     "o1-pro": 2,
      "o3-mini": 0
     },
     "claude-opus-4.5": {
      "claude-fable-5.2": 0,
-     "claude-opus-4": 3,
+     "claude-opus-4": 4,
      "claude-opus-4.1": 23,
      "claude-opus-4.5": 66,
-     "claude-sonnet-4.5": 24,
+     "claude-sonnet-4.5": 20,
      "gemini": 0,
-     "o1": 0,
-     "o1-pro": 0,
+     "o1": 1,
+     "o1-pro": 2,
      "o3-mini": 0
     },
     "claude-sonnet-4.5": {
      "claude-fable-5.2": 1,
-     "claude-opus-4": 3,
-     "claude-opus-4.1": 10,
-     "claude-opus-4.5": 3,
-     "claude-sonnet-4.5": 137,
+     "claude-opus-4": 4,
+     "claude-opus-4.1": 11,
+     "claude-opus-4.5": 4,
+     "claude-sonnet-4.5": 134,
      "gemini": 0,
      "o1": 4,
      "o1-pro": 2,
@@ -439,35 +439,35 @@
     },
     "gemini": {
      "claude-fable-5.2": 0,
-     "claude-opus-4": 0,
+     "claude-opus-4": 1,
      "claude-opus-4.1": 0,
      "claude-opus-4.5": 0,
      "claude-sonnet-4.5": 0,
-     "gemini": 64,
+     "gemini": 65,
      "o1": 0,
-     "o1-pro": 10,
-     "o3-mini": 22
+     "o1-pro": 9,
+     "o3-mini": 21
     },
     "o1": {
      "claude-fable-5.2": 0,
      "claude-opus-4": 0,
-     "claude-opus-4.1": 0,
+     "claude-opus-4.1": 4,
      "claude-opus-4.5": 0,
      "claude-sonnet-4.5": 10,
      "gemini": 0,
-     "o1": 133,
+     "o1": 129,
      "o1-pro": 14,
      "o3-mini": 0
     },
     "o1-pro": {
      "claude-fable-5.2": 0,
-     "claude-opus-4": 0,
-     "claude-opus-4.1": 0,
-     "claude-opus-4.5": 0,
-     "claude-sonnet-4.5": 1,
+     "claude-opus-4": 1,
+     "claude-opus-4.1": 5,
+     "claude-opus-4.5": 1,
+     "claude-sonnet-4.5": 4,
      "gemini": 0,
-     "o1": 3,
-     "o1-pro": 151,
+     "o1": 4,
+     "o1-pro": 140,
      "o3-mini": 3
     },
     "o3-mini": {
@@ -476,10 +476,10 @@
      "claude-opus-4.1": 0,
      "claude-opus-4.5": 0,
      "claude-sonnet-4.5": 0,
-     "gemini": 0,
+     "gemini": 2,
      "o1": 0,
-     "o1-pro": 1,
-     "o3-mini": 92
+     "o1-pro": 2,
+     "o3-mini": 89
     }
    }
   },
@@ -501,19 +501,19 @@
      "o1-pro",
      "o3-mini"
     ],
-    "correct": 0.816
+    "correct": 0.8
    },
-   "correct": 0.9532,
+   "correct": 0.9262,
    "per_class": {
-    "claude": 0.9868,
+    "claude": 0.9703,
     "gemini": 0.6979,
-    "openai": 0.9632
+    "openai": 0.9142
    },
    "confusion": {
     "claude": {
-     "claude": 599,
+     "claude": 589,
      "gemini": 0,
-     "openai": 8
+     "openai": 18
     },
     "gemini": {
      "claude": 0,
@@ -521,9 +521,9 @@
      "openai": 29
     },
     "openai": {
-     "claude": 10,
-     "gemini": 5,
-     "openai": 393
+     "claude": 28,
+     "gemini": 7,
+     "openai": 373
     }
    }
   }
@@ -767,9 +767,9 @@
    "form": "non-fiction",
    "n": 20,
    "top": "o1-pro",
-   "top_share": 0.3,
-   "claude_share": 0.5,
-   "caught": 0.95
+   "top_share": 0.65,
+   "claude_share": 0.25,
+   "caught": 0.65
   }
  ]
 }
