@@ -203,6 +203,11 @@ export const GARDEN_TREE:[number,number]=[8,14];
 /** W7 C3 pass 2: the trees seen nearest from Princes Street, drawn with gardenCrownGeometry's rounded crowns in a draw of their own: West
  *  Princes Street Gardens' mapped broadleaves and the castle bank's trees `bankFrom` m and taller (the big crowns over the smaller ones). ASSUMED. */
 export const GARDEN_CROWN={bankFrom:15} as const;
+/** W21 C3 (both city scorers, 8987e54d: wv-castle-from-princes-st's crowns, x 0-1280, y 270-640, near-uniform clumps walling off the middle
+ *  ground; R-wv3-a: a few big, varied crowns with gaps between them): in `box` ([x0, x1, z0, z1], the bank that view sees, MEASURED by Node
+ *  projection: x -610 to -440 is its x 0-680), `share` of the bank fill's smaller trees (under GARDEN_CROWN.bankFrom, a seed per place) are
+ *  left out, so the big garden crowns stand out over fewer small ones. ASSUMED share. */
+export const GARDEN_THIN={box:[-610,-440,185,300] as const,share:.6} as const;
 /** W12 C3: whether a point lies in West Princes Street Gardens (the grass ring GARDEN_BANK.at stands in, less its holes). */
 export function inWestGardens(x:number,z:number,L:Landuse=WAVERLEY_LANDUSE):boolean{
  return L.areas.grass.some(rs=>pip(...GARDEN_BANK.at,rs[0])&&pip(x,z,rs[0])&&!rs.slice(1).some(h=>pip(x,z,h)));
@@ -214,7 +219,10 @@ export function inWestGardens(x:number,z:number,L:Landuse=WAVERLEY_LANDUSE):bool
  *  eye: castle view x about 680, its crown y 460-600, its top under the Castle's walls (y 440-450 against y 350-415); 5.9 m off the nearest path, no crown
  *  within 3 m. Place and size ASSUMED (R-wv3-a). */
 // landing scorer (p3): its trunk a flat mid-grey post: its own paler bark `bark` (sRGB), mottled in the trunks' program (BIRCH_MOTTLE)
-export const BIRCH_SPECIMEN={at:[-601,72] as Pt,height:10,crown:2.4,depth:.62,bark:[.82,.8,.75] as const} as const;
+// W21 C3 (both city scorers, 8987e54d: the birch, x 672-682, y 577-640, a bare white post, no crown of its own: its crown stood against
+// the bank's sunlit crowns of the same green, its foot clumps 10 px over the trunk's top): moved 1.6 m west, so its crown stands against
+// the dark crag (castle view x 700-735, y 450-530, MEASURED on the 8987e54d capture), and `depth` .62 to .7, the crown down to the trunk
+export const BIRCH_SPECIMEN={at:[-602.6,72] as Pt,height:10,crown:2.4,depth:.7,bark:[.82,.8,.75] as const} as const;
 export const BIRCH_BARK=.6,BIRCH={height:16,radius:.55,tone:[.58,.56,.5]} as const; // pass 3: the bark a weathered light grey, not BARK_PALETTE's white (own capture: the nearest birch, 37 m out, a white post) // a birch is a smaller, slimmer tree (a 21 m bank tree's trunk drew a pale column, own capture)
 /** W14 C3 (both city scorers, 7f37b527: the rock-foot band of wv-castle-from-princes-st, x 560-1000, y 480-640, "isolated small saplings
  *  on bare slope"; R-wv3-a: a dense continuous canopy and shrub banks screen the lower rock, the crag bare only near the wall foot). OSM
@@ -241,6 +249,21 @@ export const CASTLE_BROADLEAF=true;
  *  only: the placed trees (and their seating) are unchanged. ASSUMED share and size. */
 // landing scorer (p1, efe6df37): the emergent heads climbed the lit rock (x 1090-1180, y 450-540) and their stretched clump clouds let top
 // clumps stand off loose: lift 1.3-1.55 to 1.15-1.3, and a crown no taller than `aspect` times its width (its clumps stay one mass)
+/** W21 C3 (both city scorers, 8987e54d: wv-castle-from-princes-st x 760-990, y 555-615, the bank's shrubs float, detached, over the dark
+ *  slope under the rock-foot belt; x 730-880, y 560-600 a smeared band where the lawn meets the rock). MEASURED, Node raycast from the frozen
+ *  eye: that band is the drape on the bank's slope, x -680 to -605, z 255-280, ground 8-20 m and 40-60 degrees, painted as rock (ROCK_TONES
+ *  and the joints) on a 1 m texel the steep face stretches. R-wv3-a: the rhododendron and laurel bank under the trees runs down to the lawn.
+ *  Inside `box` (ROCK_FOOT's), on ground `from` to `to` m (the top edge lowered by up to `ragged` m in `raggedCell` m cells, so the crag
+ *  shows above in a broken line), a cell steeper than `slope[0]` degrees (fully from `slope[1]`) is painted as undergrowth: 2 m patches,
+ *  `paint` opaque, in the shrub bank's dark greens (`mix`: the wood paint, the dark olive, the scrub paint), so the shrubs stand in a
+ *  bank of their own leaves, not on bare rock. ASSUMED tones. */
+export const BANK_UNDERGROWTH={from:6,to:24,ragged:6,raggedCell:12,slope:[30,38] as const,paint:.92,mix:[.5,.85] as const} as const;
+/** The undergrowth paint's opacity (0 none) at (x, z), ground `y` m, slope `deg` degrees (BANK_UNDERGROWTH). */
+export function bankUndergrowth(x:number,z:number,y:number,deg:number):number{
+ const U=BANK_UNDERGROWTH;
+ if(!inBox({x,z},ROCK_FOOT.box)||y<U.from||y>U.to-U.ragged*hash(Math.floor(x/U.raggedCell),Math.floor(z/U.raggedCell),96))return 0;
+ return U.paint*Math.min(1,Math.max(0,(deg-U.slope[0])/(U.slope[1]-U.slope[0])));
+}
 export const ROCK_FOOT_EMERGENT={share:.22,lift:[1.15,1.3] as [number,number],below:30,aspect:1.25} as const;
 export const rockFootLift=(t:{x:number;z:number;y:number;kind:string;hung?:true}):number=>t.kind==='wood'&&t.hung&&t.y<ROCK_FOOT_EMERGENT.below&&inBox(t,ROCK_FOOT.box)&&hash(t.x,t.z,91)<ROCK_FOOT_EMERGENT.share?lerp(ROCK_FOOT_EMERGENT.lift,hash(t.x,t.z,92)):1;
 /** W18 C3 (both city scorers, 7a84404b: wv-castle-from-princes-st's foreground, y 590-640, "lawn and path only a sliver; no shrub bank",
@@ -391,6 +414,7 @@ export function placeTrees(ground:Pick<Terrain,'heightAt'>,footprints:Footprints
    for(const p of LANDUSE.paths)for(let i=0;i+1<p.line.length;i++){const a=p.line[i],b=p.line[i+1];if(Math.max(a[0],b[0])>=ax-near&&Math.min(a[0],b[0])<=bx+near&&Math.max(a[1],b[1])>=az-near&&Math.min(a[1],b[1])<=bz+near)segs.push([a,b]);}}
   fill(bank,GARDEN_BANK.step,0,(x,z)=>{if(inBox({x,z},GARDEN_FOOT.box)&&ground.heightAt(x,z)<GARDEN_FOOT.lawnTop)return; // W18 C3: the lawn at the bank's foot open (GARDEN_FOOT)
   if(inBox({x,z},LAWN_OPEN.box)&&ground.heightAt(x,z)<LAWN_OPEN.top)return; // W20 C3: and back to the tree foot (LAWN_OPEN)
+  if(inBox({x,z},GARDEN_THIN.box)&&lerp(GARDEN_BANK.size,hash(x,z,1))<GARDEN_CROWN.bankFrom&&hash(x,z,95)<GARDEN_THIN.share)return; // W21 C3: fewer small crowns (GARDEN_THIN)
   if(slopeOf(ground,x,z)>=GARDEN_BANK.minSlope&&ground.heightAt(x,z+2)>ground.heightAt(x,z-2)&&!segs.some(([a,b])=>segDist(x,z,a,b)<near)){const n=out.length;take(x,z,'wood',GARDEN_BANK.size,GARDEN_BANK.spread);if(out.length>n&&out[n].height>=GARDEN_CROWN.bankFrom)out[n].garden=true;}});
   // W14 C3: the hanging belt over the rock's foot (ROCK_FOOT)
   {const R=ROCK_FOOT,[rx0,rx1,rz0,rz1]=R.box,n=out.length,beltSegs:[Pt,Pt][]=[];
@@ -583,7 +607,10 @@ export const LAWN_FLAT={reach:.25,flat:.75,wide:6,clamp:[.8,1.25] as const,soft:
  *  Own capture (p1c): on Calton Hill's grass, wv-calton-hill-panorama's foreground, one 5 m band near the eye drew a single hard pale
  *  wedge: the bands are for Princes Street Gardens only, inside `box` ([x0, x1, z0, z1], MEASURED from the mown lawns' extents: West
  *  -930 to -344, East -326 to -72). */
-export const LAWN_MOWN={box:[-940,-60,-80,490] as const,width:5,amp:.12,fade:[.2,.45] as const,turf:{cells:[.9,2.7] as const,amp:.07,fade:[.6,1.6] as const}} as const;
+/** W21 C3 (city scorer s1, 8987e54d: in wv-scott-monument the bands start along a hard diagonal, x 130-330, y 510-560: MEASURED, Node
+ *  raycast, the band edge at x -235 seen 20 m off along the slope): a band's edge ramps over at least `soft` of a band (1.5 m at 5 m), so near
+ *  the eye the stripes shade into each other as a mown lawn's do; far off the pixel's span (fwidth) is the wider ramp, as before. ASSUMED. */
+export const LAWN_MOWN={box:[-940,-60,-80,490] as const,width:5,soft:.3,amp:.12,fade:[.2,.45] as const,turf:{cells:[.9,2.7] as const,amp:.07,fade:[.6,1.6] as const}} as const;
 export const STREET_NEAR={near:[50,80],bare:.25,edge:[.015,.05],crisp:.85,cells:[.07,.22,1.4],mix:[.4,.35,.25],amp:.16,fade:[.03,.15],patchCell:6,patch:[.62,.78],patchTone:.88} as const;
 export function groundCrisp<M extends THREE.MeshLambertMaterial>(m:M):M{
  const before=m.onBeforeCompile,key=m.customProgramCacheKey(),C=GROUND_CRISP,T=GRASS_TUFT,S=STREET_NEAR,f=(v:number)=>v.toFixed(3);
@@ -640,7 +667,7 @@ export function groundCrisp<M extends THREE.MeshLambertMaterial>(m:M):M{
     diffuseColor.rgb *= mix( 1.0, clamp( lawnWide / max( lawnLocal, 1e-4 ), ${f(LAWN_FLAT.clamp[0])}, ${f(LAWN_FLAT.clamp[1])} ), ${f(LAWN_FLAT.flat)} * crispLawn ); }
    // W20 C3: crisp mown bands drawn in world space (LAWN_MOWN)
    { float mownU = vCrispW.x / ${f(LAWN_MOWN.width)}, mownW = max( fwidth( mownU ), 1e-4 );
-    float mownSq = clamp( 0.5 + sin( mownU * 3.14159265 ) / ( 3.14159265 * mownW ), 0.0, 1.0 );
+    float mownSq = clamp( 0.5 + sin( mownU * 3.14159265 ) / ( 3.14159265 * max( mownW, ${f(LAWN_MOWN.soft)} ) ), 0.0, 1.0 ); // W21 C3: a soft edge near the eye (LAWN_MOWN.soft)
     float mownIn = step( ${f(LAWN_MOWN.box[0])}, vCrispW.x ) * step( vCrispW.x, ${f(LAWN_MOWN.box[1])} ) * step( ${f(LAWN_MOWN.box[2])}, vCrispW.z ) * step( vCrispW.z, ${f(LAWN_MOWN.box[3])} ) * crispLawn;
     diffuseColor.rgb *= 1.0 + ${f(LAWN_MOWN.amp)} * ( 2.0 * mownSq - 1.0 ) * ( 1.0 - smoothstep( ${f(LAWN_MOWN.fade[0])}, ${f(LAWN_MOWN.fade[1])}, mownW ) ) * mownIn;
     float turfPx = fwidth( vCrispW.x ) + fwidth( vCrispW.z ), turfN = 0.5 * tuftNoise( vCrispW.xz / ${f(LAWN_MOWN.turf.cells[0])} + 21.7 ) + 0.5 * tuftNoise( vCrispW.xz / ${f(LAWN_MOWN.turf.cells[1])} + 5.3 );
@@ -774,6 +801,9 @@ function paintGround(ground:Pick<Terrain,'normalAt'|'heightAt'>,slopeAt:(x:numbe
  // W16 C4: the crest shoulder's ground (CALTON_SHOULDER_PAINT) is rough scrub, not lawn, between its trees
  if(wvStreets){const P=CALTON_SHOULDER_PAINT;for(const [sx0,sx1,sz0,sz1] of P.boxes)for(let x=sx0;x<sx1;x+=2)for(let z=sz0;z<sz1;z+=2){const r=hash(x,z,75);
   g.globalAlpha=P.paint*(.75+.25*hash(x,z,76));g.fillStyle=r<P.mix[0]?GROUND_COLOURS.scrub:r<P.mix[1]?GROUND_COLOURS.wood:'#2a3318';g.fillRect((x-x0)*s,(z-z0)*s,2*s+.5,2*s+.5);}g.globalAlpha=1;}
+ // W21 C3: the rock-foot bank's slope is undergrowth, not bare rock (BANK_UNDERGROWTH)
+ if(wvStreets){const [bx0,bx1,bz0,bz1]=ROCK_FOOT.box;for(let x=bx0;x<bx1;x+=2)for(let z=bz0;z<bz1;z+=2){const a=bankUndergrowth(x+1,z+1,ground.heightAt(x+1,z+1),slopeAt(x+1,z+1));if(a<=0)continue;
+  const r=hash(x,z,97),M=BANK_UNDERGROWTH.mix;g.globalAlpha=a*(.8+.2*hash(x,z,98));g.fillStyle=r<M[0]?GROUND_COLOURS.wood:r<M[1]?'#2a3318':GROUND_COLOURS.scrub;g.fillRect((x-x0)*s,(z-z0)*s,2*s+.5,2*s+.5);}g.globalAlpha=1;}
  g.lineCap='round';g.lineJoin='round';
  // OSM cliff lines: a broken, half-strength 2.5 m edge, not a painted stripe (the slope cells above already carry the rock)
  g.strokeStyle=GROUND_COLOURS.cliff;g.lineWidth=2.5*s;g.globalAlpha=.55;g.setLineDash([6*s,4*s]);for(const l of LANDUSE.cliffs){line(l);g.stroke();}g.setLineDash([]);g.globalAlpha=1;
@@ -791,6 +821,39 @@ function paintGround(ground:Pick<Terrain,'normalAt'|'heightAt'>,slopeAt:(x:numbe
  return t;
 }
 
+/** W21 C3 (city scorer s1, 8987e54d: no benches in wv-scott-monument; R-wv3-b: a row of park benches along the path at the foot of East
+ *  Princes Street Gardens' bank, facing down the lawn). Along each mapped path segment inside `box` ([x0, x1, z0, z1]: the Scott view's near
+ *  gardens) on ground `ground` m (the upper path, 9.8-10.4 m, MEASURED) and near level (grade under `level`), a bench each `step` m, its
+ *  centre `off` m from the path's line on its uphill side, facing the path; none within `clear` m of a tree. Benches 1.8 m long, the seat
+ *  0.45 m up, the back 0.85 m (as furniture.ts's platform bench), in a weathered teak `tone` (sRGB). ASSUMED spacing and tone. */
+export const GARDEN_BENCHES={box:[-250,-100,-60,25] as const,ground:[9,11.5] as const,level:.04,step:9,off:2.1,clear:1.6,length:1.8,depth:.5,seat:.45,back:.85,tone:'#6e5c46'} as const;
+export interface Bench {x:number;z:number;y:number;rot:number}
+/** The benches' places (GARDEN_BENCHES): `rot` turns the bench about y so its front (+z in its own frame) faces the path. */
+export function gardenBenches(ground:Pick<Terrain,'heightAt'>,trees:readonly {x:number;z:number}[],L:Landuse=WAVERLEY_LANDUSE):Bench[]{
+ const B=GARDEN_BENCHES,out:Bench[]=[];
+ for(const p of L.paths)for(let i=0;i+1<p.line.length;i++){const a=p.line[i],b=p.line[i+1],len=Math.hypot(b[0]-a[0],b[1]-a[1]);if(len<B.step)continue;
+  const ya=ground.heightAt(...a),yb=ground.heightAt(...b);
+  if(!inBox({x:a[0],z:a[1]},B.box)||!inBox({x:b[0],z:b[1]},B.box)||Math.min(ya,yb)<B.ground[0]||Math.max(ya,yb)>B.ground[1]||Math.abs(yb-ya)>B.level*len)continue;
+  const ux=(b[0]-a[0])/len,uz=(b[1]-a[1])/len;
+  for(let d=B.step/2;d<len-1;d+=B.step){const px=a[0]+ux*d,pz=a[1]+uz*d;
+   // the uphill side: the normal (-uz, ux) or its opposite
+   const side=ground.heightAt(px-uz*B.off,pz+ux*B.off)>=ground.heightAt(px+uz*B.off,pz-ux*B.off)?1:-1,x=px-uz*side*B.off,z=pz+ux*side*B.off;
+   if(trees.some(t=>Math.hypot(t.x-x,t.z-z)<B.clear)||L.paths.some(q=>q.line.some((c,k)=>k+1<q.line.length&&segDist(x,z,c,q.line[k+1])<B.off-.3)))continue;
+   // its front (+z) toward the path: the direction (uz, -ux) times side
+   out.push({x,z,y:Math.min(ground.heightAt(x,z),ground.heightAt(x+uz*side*B.depth/2,z-ux*side*B.depth/2)),rot:Math.atan2(uz*side,-ux*side)});}}
+ return out;
+}
+/** One bench (GARDEN_BENCHES): the seat, the back and two end frames, 48 triangles, its front toward +z, its foot at y 0. */
+export function benchGeometry():THREE.BufferGeometry{
+ const B=GARDEN_BENCHES,parts:[number,number,number,number,number,number][]=[ // size x, y, z; centre x, y, z
+  [B.length,.06,B.depth,0,B.seat,0],[B.length,B.back-B.seat-.1,.05,0,(B.back+B.seat+.1)/2,-B.depth/2+.03],
+  [.06,B.seat,B.depth,-B.length/2+.1,B.seat/2,0],[.06,B.seat,B.depth,B.length/2-.1,B.seat/2,0]];
+ const pos:number[]=[],nor:number[]=[];
+ for(const [sx,sy,sz,cx,cy,cz]of parts){const g=new THREE.BoxGeometry(sx,sy,sz).toNonIndexed(),p=g.getAttribute('position'),n=g.getAttribute('normal');
+  for(let i=0;i<p.count;i++){pos.push(p.getX(i)+cx,p.getY(i)+cy,p.getZ(i)+cz);nor.push(n.getX(i),n.getY(i),n.getZ(i));}g.dispose();}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));
+ return g;
+}
 export interface WaverleyCityGround {group:THREE.Group;stats:{triangles:number;drawCalls:number};trees:Tree[];dispose():void}
 /** The draped land-use cover and the trees; `footprints` are every mapped building and roof outline (trees stand clear of them). */
 /** `options` (another station's ground, Perth's): its wood and scrub fill spacing, and whether a massed wood tree (not a mapped or hanging one) has a trunk, and the drape's tolerance and lift (DRAPE_TOLERANCE). */
@@ -869,8 +932,9 @@ export function buildWaverleyCityGround(ground:Terrain,footprints:Footprints,LAN
     // ASSUMED leaf greens (R-wv3-a: fresh lime-greens in sun, darker conifers and holly between)
     if(wv&&form==='conifer'){const [a,b,c]=SPECIES.conifer.leaf,k=.88+hash(t.x,t.z,46)*.24;col.setRGB(a*k,b*k,c*k,THREE.SRGBColorSpace);}
     else if(t.tone)col.setRGB(t.tone[0],t.tone[1],t.tone[2]);
+    // W21 C3: the birch at the top of the lift and the full yellow lean, a fresh birch green against the crag (BIRCH_SPECIMEN)
     else if(wv){const b=!!t.birch; // W19: the birch a fresh light green (the lime palette entry, lifted high, toward yellow)
-     leafColour(b?.1:hash(t.x,t.z,45),b?.6:hash(t.x,t.z,46),col,t.kind==='tree'&&onLawn(t));if(broadleafOnly(t)&&t.kind!=='scrub')castleCanopyTone(col,b?.85:hash(t.x,t.z,81),b?.7:hash(t.x,t.z,82),form==='tall');}else col.setRGB(.24+r*.1,.36+r*.12,.14+r*.05,THREE.SRGBColorSpace);if(t.kind!=='tree')col.multiplyScalar(.85);if(t.kind!=='tree'&&options.woodland?.tone)options.woodland.tone(t,col);crowns.setColorAt(i,col);});
+     leafColour(b?.1:hash(t.x,t.z,45),b?.6:hash(t.x,t.z,46),col,t.kind==='tree'&&onLawn(t));if(broadleafOnly(t)&&t.kind!=='scrub')castleCanopyTone(col,b?1:hash(t.x,t.z,81),b?1:hash(t.x,t.z,82),form==='tall');}else col.setRGB(.24+r*.1,.36+r*.12,.14+r*.05,THREE.SRGBColorSpace);if(t.kind!=='tree')col.multiplyScalar(.85);if(t.kind!=='tree'&&options.woodland?.tone)options.woodland.tone(t,col);crowns.setColorAt(i,col);});
    crowns.instanceMatrix.needsUpdate=true;if(crowns.instanceColor)crowns.instanceColor.needsUpdate=true;crowns.name=name;crowns.computeBoundingSphere();
    group.add(crowns);stats.triangles+=list.length*(geo.index?geo.index.count:geo.getAttribute('position').count)/3;stats.drawCalls++;
   };
@@ -893,6 +957,11 @@ export function buildWaverleyCityGround(ground:Terrain,footprints:Footprints,LAN
    if(trunks.instanceColor)trunks.instanceColor.needsUpdate=true;
    trunks.instanceMatrix.needsUpdate=true;trunks.name='waverley-tree-trunks';trunks.computeBoundingSphere();group.add(trunks);stats.triangles+=trunked.length*(trunkG.index?trunkG.index.count:trunkG.getAttribute('position').count)/3;stats.drawCalls++;}
  }
+ // W21 C3: park benches along the upper path of East Princes Street Gardens (GARDEN_BENCHES)
+ if(LANDUSE===WAVERLEY_LANDUSE){const bs=gardenBenches(ground,trees,LANDUSE);if(bs.length){const bg=benchGeometry(),bm=new THREE.MeshLambertMaterial({color:new THREE.Color(GARDEN_BENCHES.tone)});bm.name='waverley-garden-benches';geometries.push(bg);materials.push(bm);
+  const mesh=new THREE.InstancedMesh(bg,bm,bs.length),m=new THREE.Matrix4(),q=new THREE.Quaternion(),up=new THREE.Vector3(0,1,0),one=new THREE.Vector3(1,1,1);
+  bs.forEach((b,i)=>{m.compose(new THREE.Vector3(b.x,b.y,b.z),q.setFromAxisAngle(up,b.rot),one);mesh.setMatrixAt(i,m);});
+  mesh.instanceMatrix.needsUpdate=true;mesh.name='waverley-garden-benches';mesh.computeBoundingSphere();group.add(mesh);stats.triangles+=bs.length*bg.getAttribute('position').count/3;stats.drawCalls++;}}
  let disposed=false;
  return {group,stats,trees,dispose(){if(disposed)return;disposed=true;group.removeFromParent();for(const x of geometries)x.dispose();for(const x of materials)x.dispose();map?.dispose();group.clear();}};
 }
