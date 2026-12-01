@@ -53,9 +53,11 @@ export const BURIAL={wall:{height:2.4,thick:.6,step:4},spacing:5.4,clear:1.6,mon
  *  lichen green, buff, plain grey); a monument is an obelisk on a `share.obelisk`, a table tomb on `share.table`, else W14's pedestal: an
  *  obelisk a shaft `obelisk.side` m square, `obelisk.tall` m, under a cap `obelisk.cap` m; a table tomb a slab `table.size` m on its
  *  ground, `table.height` m high; a headstone W14's, `lean` rad off upright on a `share.lean` share (a box tipped back). ASSUMED.
- *  Own capture p1: shafts 0.22-0.36 m across read as hairlines from Calton Hill; 0.5-0.8 m (a Georgian obelisk's base). */
+ *  Own capture p1: shafts 0.22-0.36 m across read as hairlines from Calton Hill; 0.5-0.8 m (a Georgian obelisk's base).
+ *  Landing scorer (w18 oldtown p1: about 5 upright markers in panorama x 230-450, y 480-535, where W14 showed about 16; the ground read
+ *  empty): a monument (obelisk, table tomb or pedestal) on `monument` of the stones (W14's 0.3), so the upright markers come back in the dark tones. */
 export const BURIAL_STONES={tone:[.34,.78],tint:[[.78,.76,.76],[.86,.92,.8],[1.08,1,.88],[1,1,1]] as readonly (readonly [number,number,number])[],
- share:{obelisk:.35,table:.35,lean:.3},obelisk:{side:[.5,.8],tall:[2.6,4.6],cap:.6},table:{size:[[.9,1.1],[1.8,2.2]],height:[.6,.95]},lean:.12} as const;
+ monument:.6,share:{obelisk:.4,table:.3,lean:.3},obelisk:{side:[.5,.8],tall:[2.6,4.6],cap:.6},table:{size:[[.9,1.1],[1.8,2.2]],height:[.6,.95]},lean:.12} as const;
 const pip=(x:number,z:number,p:readonly Pt[]):boolean=>{let y=false;for(let i=0,j=p.length-1;i<p.length;j=i++)if((p[i][1]>z)!==(p[j][1]>z)&&x<(p[j][0]-p[i][0])*(z-p[i][1])/(p[j][1]-p[i][1])+p[i][0])y=!y;return y;};
 const segDist=(x:number,z:number,r:readonly Pt[]):number=>Math.min(...r.map((a,i)=>{const b=r[(i+1)%r.length],dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1)));return Math.hypot(x-a[0]-t*dx,z-a[1]-t*dz);}));
 const hash=(a:number,b:number,k:number)=>{let h=Math.imul((a*73856093)^(b*19349663)^(k*83492791),0x9e3779b1)>>>0;h^=h>>>15;h=Math.imul(h,0x85ebca6b)>>>0;h^=h>>>13;return (h>>>0)/4294967296;};
@@ -112,7 +114,7 @@ export function buildBurialGround(stone:Batch,heightAt:(x:number,z:number)=>numb
    const t=(r(3)-.5)*2*BURIAL.turn,u:Pt=[Math.cos(t),Math.sin(t)],g=heightAt(x,z),c:Rgb=[color[0]*tone*tint[0],color[1]*tone*tint[1],color[2]*tone*tint[2]];
    const pyramid=(s:number,top:number,cap:number)=>{const v:Pt=[-u[1],u[0]],P=(su:number,sv:number):V3=>[x+u[0]*s*su+v[0]*s*sv,top,z+u[1]*s*su+v[1]*s*sv],tip:V3=[x,top+cap,z],k:[number,number][]=[[-1,-1],[1,-1],[1,1],[-1,1]];
     for(let i=0;i<4;i++){const p=k[i],q=k[(i+1)%4];stone.tri(P(...p),P(...q),tip,undefined,[u[0]*(p[0]+q[0])+v[0]*(p[1]+q[1]),.5,u[1]*(p[0]+q[0])+v[1]*(p[1]+q[1])]);}};
-   if(r(5)<BURIAL.monument){const kind=r(9);
+   if(r(5)<B.monument){const kind=r(9);
     if(kind<B.share.obelisk){const s=lerp(B.obelisk.side,6)/2,top=g+lerp(B.obelisk.tall,7);box(stone,[x,z],u,s,s,g-.3,top,c,true,false);pyramid(s,top,B.obelisk.cap);}
     else if(kind<B.share.obelisk+B.share.table){const T=B.table;box(stone,[x,z],u,lerp(T.size[1],6)/2,lerp(T.size[0],7)/2,g-.3,g+lerp(T.height,10),c);}
     else{const s=(BURIAL.pedestal[0]+(BURIAL.pedestal[1]-BURIAL.pedestal[0])*r(6))/2,top=g+BURIAL.tall[0]+(BURIAL.tall[1]-BURIAL.tall[0])*r(7);

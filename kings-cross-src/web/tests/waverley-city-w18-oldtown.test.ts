@@ -4,10 +4,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import {buildWaverleyCity,oldTownTiers,OLD_TOWN_TIERS,OLD_TOWN_FACES,SLIVER_PARTS,sliverBlock,plainBlock,waverleyHeight} from '../src/waverley-city.ts';
+import {buildWaverleyCity,oldTownTiers,OLD_TOWN_TIERS,OLD_TOWN_FACES,SLIVER_PARTS,sliverBlock,plainBlock,waverleyHeight,FACADE_RHYTHM,FACE_COLS} from '../src/waverley-city.ts';
 import {LIDAR_HEIGHTS,cityHeight} from '../src/waverley-city-heights.ts';
 import {buildBurialGround,BURIAL_STONES} from '../src/waverley-city-burial.ts';
-import {Batch} from '../src/materials.ts';
+import {Batch,FACADE_GLASS} from '../src/materials.ts';
 import {createTerrain} from '../../core/terrain.ts';
 import type {TerrainFile} from '../../core/terrain.ts';
 import terrainFile from '../src/data/waverley-terrain.json' with {type:'json'};
@@ -48,16 +48,18 @@ test('W18 C5: the Lawnmarket\'s two 25 m towers are slivers with windows, the Tr
  const tron=block('way/796447101');assert.ok(plainBlock(tron,waverleyHeight(tron)),'the Tron steeple part');
 });
 
-test('W18 C5: an Old Town block\'s faces take their own tones, and a gable end of 12 m or less may be blind (in the plain ashlar)',()=>{
+test('W18 C5: an Old Town block\'s faces take their own tones, and a gable end of 12 m or less may be blind (its map squeezed into the stone between windows)',()=>{
  const a=block('way/289728726'),flat={rangeUnder:()=>({min:0,max:0}),heightAt:()=>0} as never;
  // a row of gabled tenements, 10 m gables (x) under ridges running z; a gable end is blind on OLD_TOWN_FACES.gable of them (by hash)
- let blindGables=0,windowedGables=0,toned=0;
+ let blindGables=0,windowedGables=0,toned=0;const M=FACADE_RHYTHM.map[0],pier=M-(FACADE_GLASS.stone[1]-FACADE_GLASS.stone[0])*M-2*FACE_COLS.frame;
  for(let n=0;n<16;n++){const x0=n*40,ring:[number,number][]=[[x0,200],[x0+10,200],[x0+10,230],[x0,230]];
   const b={...a,id:`w18-test-${n}`,outer:ring,holes:[],height:18,heightBasis:'OSM',tags:{building:'yes'}},part=buildWaverleyCity({buildings:[b]},flat);
   try{const mesh=(m:string)=>part.group.getObjectByName(m) as THREE.Mesh,walls=mesh('waverley-building-walls'),ashlar=mesh('waverley-building-ashlar');
-   const onGable=(m:THREE.Mesh)=>{const p=m.geometry.getAttribute('position'),ix=m.geometry.index!;let k=0;
-    for(let t=0;t<ix.count;t+=3){const v=[0,1,2].map(q=>ix.getX(t+q));if(v.every(q=>Math.abs(p.getZ(q)-200)<1e-6)&&v.some(q=>p.getY(q)<5))k++;}return k;};
-   if(onGable(ashlar)>=2&&onGable(walls)===0)blindGables++;else if(onGable(walls)>=2)windowedGables++;
+   // the gable's faces (z 200) in the windowed walls: blind when their map spans no more than the stone between two windows
+   const p=walls.geometry.getAttribute('position'),uv=walls.geometry.getAttribute('uv'),us:number[]=[];
+   for(let q=0;q+3<p.count;q+=4)if([0,1,2,3].every(k=>Math.abs(p.getZ(q+k)-200)<1e-6)){const f=[0,1,2,3].map(k=>uv.getX(q+k));us.push(Math.max(...f)-Math.min(...f));}
+   assert.ok(us.length>=1,'the gable drawn in the windowed walls');void ashlar;
+   if(us.every(s=>s<=pier+1e-6))blindGables++;else windowedGables++;
    const col=walls.geometry.getAttribute('color'),tones=new Set<string>();for(let i=0;i<col.count;i++)tones.add(col.getX(i).toFixed(4));if(tones.size>=2)toned++;
   }finally{part.dispose();}}
  assert.ok(blindGables>=3&&windowedGables>=3,`${blindGables} blind and ${windowedGables} windowed gables of 16`);
@@ -68,6 +70,7 @@ test('W18 C5: an Old Town block\'s faces take their own tones, and a gable end o
 test('W18 C5: the burial ground\'s stones vary in kind and run darker than W14\'s',()=>{
  const stone=new Batch({colored:true}),{stones}=buildBurialGround(stone,heightAt,[],[1,1,1]);assert.ok(stones>50,`${stones} stones`);
  assert.ok(BURIAL_STONES.tone[1]<.8&&BURIAL_STONES.tone[0]<.4);
+ assert.ok(BURIAL_STONES.monument>=.5,'upright monuments on at least half the stones (the landing scorer: the ground read empty)');
  // tones: the walls stand at 1; every stone's colour is under BURIAL_STONES.tone[1] times the palest tint
  const lum:number[]=[];for(let i=0;i<stone.colors.length;i+=3)lum.push(stone.colors[i+1]);
  const stoneLum=lum.filter(v=>v<.999);assert.ok(stoneLum.length>100);assert.ok(Math.max(...stoneLum)<=BURIAL_STONES.tone[1]*1.08+1e-6);
