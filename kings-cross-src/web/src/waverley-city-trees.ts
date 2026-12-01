@@ -266,8 +266,10 @@ export const LEAF_SPRITES_KEY='waverley-leaf-sprites';
 /** Own capture (p1): the near big crown (x 416-570) stayed one smooth mass, its clumps overlapping and its world-space mottle
  *  (LEAF_BREAKUP.clump, 0.6 m) a smear at 37 m; the far heads' top clumps stood off alone as dots. So a crown within `near.within` m of
  *  the eye (fading in from 0.7 of it) spreads `near.spread` and shrinks to `near.size`, its world mottle taken back out where its leaves
- *  show; the far ones spread 1.25. */
-export const CANOPY_CLUMPS={spread:1.25,size:.76,tall:.85,self:.52,under:[.58,-.3,.35],leaf:{scale:5.5,shade:[.62,1.12],detailPx:[8,22]},hole:{scale:2.6,cut:.3,inner:.55},near:{within:90,spread:1.5,size:.6}} as const;
+ *  show; the far ones spread 1.25. Own capture (p1b): the near big crown's clumps still blended into one mass where they overlap, so a
+ *  near clump's rim (from `rim[0]` of its radius out) darkens to `rim[1]`, and its leaves shade `leaf.shade` .5-1.15: each leaf mass
+ *  reads against the one behind it. */
+export const CANOPY_CLUMPS={spread:1.25,size:.76,tall:.85,self:.52,under:[.58,-.3,.35],leaf:{scale:6.5,shade:[.5,1.15],detailPx:[8,22]},rim:[.55,.7],hole:{scale:2.6,cut:.3,inner:.55},near:{within:90,spread:1.5,size:.6}} as const;
 /** leafBreakup, for spriteCrownGeometry's clouds: each clump's quad turned to face the eye in world space (and mapped back through the
  *  instance, so every later chunk sees an ordinary vertex), its normal tilted out at its corners, its outline cut to leaf clumps. */
 export function leafSprites<M extends THREE.Material>(m:M):M{
@@ -324,6 +326,7 @@ export function leafSprites<M extends THREE.Material>(m:M):M{
    float leafNear = 1.0 - smoothstep( 1.0 / ${f(K.leaf.detailPx[1])}, 1.0 / ${f(K.leaf.detailPx[0])}, leafPx );
    if ( leafNear * step( ${f(K.hole.inner)}, vLeafInner ) * step( leafNoise( vec3( vLeafUV * ${f(K.hole.scale)}, vLeafSeed * 53.0 + 2.1 ) ), ${f(K.hole.cut)} ) > 0.5 ) discard;
    diffuseColor.rgb *= mix( 1.0, mix( ${f(K.leaf.shade[0])}, ${f(K.leaf.shade[1])}, leafNoise( vec3( vLeafUV * ${f(K.leaf.scale)}, vLeafSeed * 41.0 + 6.3 ) ) ), leafNear );
+   diffuseColor.rgb *= mix( 1.0, ${f(K.rim[1])}, smoothstep( ${f(K.rim[0])}, 1.0, leafR ) * leafNear );
    // own capture (p1): the world mottle (leafBreakup's LEAF_BREAKUP.shade) out again where the leaves show: no smear
    { float leafM = 0.6 * leafNoise( vLeafW / ${f(LEAF_BREAKUP.clump)} ) + 0.4 * leafNoise( vLeafW / ${f(LEAF_BREAKUP.clump*.42)} + 7.3 );
     diffuseColor.rgb /= mix( 1.0, mix( ${f(LEAF_BREAKUP.shade[0])}, ${f(LEAF_BREAKUP.shade[1])}, leafM ), leafNear ); }
