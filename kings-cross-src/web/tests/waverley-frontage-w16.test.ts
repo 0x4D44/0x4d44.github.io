@@ -77,7 +77,9 @@ test('wave 16 night: the stone at the tower\'s foot (the stack, the gallery corb
  // wave 17: the foot stack is a marked stack (1) and the corbel the tower's own stone (2); the 3 m reach no longer takes unmarked stone
  const stack=at(62.26,-132.35,34.22,[-.5,0,-.87],stone,1),corbel=at(58.52,-133.51,39.05,[0,-1,0],stone,2);
  // pass 2 (the p1 LAND score): the stacks behind and round the tower, MEASURED by the same cast through x 750 y 355, x 500 y 230, x 790 y 330
- const behind=at(43.77,-126.15,33.96,[.96,0,-.28],stone,1),west=at(69.66,-137.83,36.43,[-.3,0,-.95],stone,1),east=at(39.79,-127.53,36.62,[.96,0,-.29],stone,1);
+ // wave 18 re-pin (the Balmoral roofscape: the bay gables' paired stacks 1 m deep and set 1.55 m back, waverley-frontage-balmoral STACK_DEEP,
+ // PAIR_BACK): the west stack re-cast through the same pixel, x 500 y 230 (was 69.66, -137.83 at 36.43 m, now outside the moved stack)
+ const behind=at(43.77,-126.15,33.96,[.96,0,-.28],stone,1),west=at(69.65,-137.18,36.89,[-.3,0,-.95],stone,1),east=at(39.79,-127.53,36.62,[.96,0,-.29],stone,1);
  // the gables beside them (cast through x 500 y 300 and x 770 y 385) keep their own graded light
  assert.equal(luma(at(69.19,-138.05,30.0,[-.3,0,-.95],stone)),0,'not the gable beside the west stack');
  assert.equal(luma(at(42.99,-128.59,29.71,[-.28,0,-.96],stone)),0,'not the gable beside the stacks behind the tower');

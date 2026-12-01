@@ -73,23 +73,22 @@ test('wave 18 F1: the bay gables\' paired stacks are slender across their run of
  assert.ok(STACK_DEEP<=.55&&slim>=bays*3-2,`${slim} of ${stacks.length} stacks 1.4 m deep or less (the copes 0.15 m proud; wave 6-17 stacks were 2.1 m)`);
 });
 
-test('wave 18 F1 night: the corner turret\'s ogee cap is the west dome\'s neutral dark lead with a warm spill low on it, not navy',()=>{
+test('wave 18 F1 night: the corner turret\'s ogee cap takes the west dome\'s grey night fill, not navy, and keeps its own dark trim',()=>{
  const glow=createWaverleyGlow(built.group);glow.setLevel(1);
  try{
   const m=built.group.getObjectByName('waverley-frontage-structure') as THREE.Mesh,src={vertexShader:THREE.ShaderLib.lambert.vertexShader,fragmentShader:THREE.ShaderLib.lambert.fragmentShader,uniforms:{} as Record<string,THREE.IUniform>};
   (m.material as THREE.Material).onBeforeCompile(src as never,undefined as never);
   const cut=(tag:string)=>{const a=src.fragmentShader.indexOf(`// ${tag}-begin`);assert.ok(a>=0,tag);return src.fragmentShader.slice(src.fragmentShader.indexOf('\n',a),src.fragmentShader.indexOf(`// ${tag}-end`,a));};
-  const [cx,cz]=hotel.corners.ne,lead=rgb(BALMORAL_COLOURS.lead),luma=(c:readonly number[])=>.2126*c[0]!+.7152*c[1]!+.0722*c[2]!;
-  const at=(h:number,c:readonly number[]=lead)=>{const vars:Record<string,Value>={vStationLampWorld:[cx+1.2,P+h,cz],vColor:[...c],trimHeight:h,trimRadiance:[.2,.08,.02],
+  const [cx,cz]=hotel.corners.ne,lead=rgb(BALMORAL_COLOURS.lead);
+  const at=(h:number,c:readonly number[]=lead)=>{const vars:Record<string,Value>={vStationLampWorld:[cx+1.2,P+h,cz],vColor:[...c],trimHeight:h,trimRadiance:[.004,.003,.002],
    reflectedLight_directDiffuse:[.01,.02,.05],reflectedLight_indirectDiffuse:[.02,.03,.08]};
    glsl.run((cut('balmoral-west-dome')+cut('balmoral-west-dome-diffuse')).replaceAll('reflectedLight.','reflectedLight_'),{vars});return vars;};
   const tr=(v:Record<string,Value>)=>v.trimRadiance as number[],ind=(v:Record<string,Value>)=>v.reflectedLight_indirectDiffuse as number[];
-  const low=at(L.cornice+2.2),high=at(L.cornice+6);
-  assert.ok(tr(low)[0]!>tr(low)[1]!&&tr(low)[1]!>tr(low)[2]!,`warm spill low ${tr(low)}`);
-  assert.ok(luma(tr(high))<.3*luma(tr(low)),'fading upward');
-  const f=ind(high);assert.ok(Math.abs(f[2]!-f[0]!)<1e-6,`the night fill on it is grey, not blue ${f}`);
-  // the turret's stone shaft keeps its floodlight
-  assert.deepEqual(tr(at(L.cornice+1,rgb(BALMORAL_COLOURS.stone))),[.2,.08,.02]);
+  for(const h of [L.cornice+2.2,L.cornice+6]){const v=at(h);
+   const f=ind(v);assert.ok(Math.abs(f[2]!-f[0]!)<1e-6,`the night fill on the cap at ${h} m is grey, not blue ${f}`);
+   assert.deepEqual(tr(v),[.004,.003,.002],'its trim lamps untouched');}
+  // the turret's stone shaft keeps its blue night fill (not the lead's)
+  const f=ind(at(L.cornice+1,rgb(BALMORAL_COLOURS.stone)));assert.ok(f[2]!>f[0]!);
  }finally{glow.setLevel(0);glow.dispose();}
 });
 
