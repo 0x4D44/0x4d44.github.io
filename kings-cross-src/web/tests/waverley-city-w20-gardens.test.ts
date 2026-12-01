@@ -19,15 +19,17 @@ const pip=(x:number,z:number,p:readonly (readonly number[])[])=>{let y=false;for
 const mappedWood=(x:number,z:number)=>G.LANDUSE.areas.wood.some(rs=>pip(x,z,rs[0])&&!rs.slice(1).some(h=>pip(x,z,h)));
 
 test('W20 C3: a leaf clump\'s rim is a coverage ramp (alphaToCoverage), not a hard discard',()=>{
- const S=(Tr as unknown as {LEAF_SOFT?:{px:number}}).LEAF_SOFT;assert.ok(S,'LEAF_SOFT');
+ const S=(Tr as unknown as {LEAF_SOFT?:{px:number;radiusPx:readonly [number,number]}}).LEAF_SOFT;assert.ok(S,'LEAF_SOFT');
  assert.ok(S.px>=1&&S.px<=3,'a pixel or two: an antialiased rim, not a dithered blur');
+ // own capture (p1e): far crowns keep the hard cut (the overview's woods read blurred)
+ assert.ok(S.radiusPx[0]>=3&&S.radiusPx[1]>S.radiusPx[0]);
  for(const name of ['waverley-garden-crowns','waverley-tree-crowns','waverley-wood-crowns']){
   const m=(scene.group.getObjectByName(name) as THREE.Mesh).material as THREE.Material;assert.equal(m.alphaToCoverage,true,name);
   // own capture (p1b): the frame's alpha untouched (a stored rim alpha drew a pale outline), the colour written as an opaque draw
   assert.equal(m.blending,THREE.CustomBlending);assert.equal(m.transparent,false);
   assert.deepEqual([m.blendSrc,m.blendDst,m.blendSrcAlpha,m.blendDstAlpha],[THREE.OneFactor,THREE.ZeroFactor,THREE.ZeroFactor,THREE.OneFactor]);
   const fs=program(m).fragmentShader;
-  assert.ok(fs.includes(`leafAlpha = clamp( 0.5 + leafE / ( ${f(S.px)} * leafPx ), 0.0, 1.0 )`),'the ramp');
+  assert.ok(fs.includes(`leafAlpha = clamp( 0.5 + leafE / ( max( ${f(S.px)} * smoothstep( ${f(S.radiusPx[0])}, ${f(S.radiusPx[1])}, 1.0 / leafPx ), 1e-3 ) * leafPx ), 0.0, 1.0 )`),'the ramp');
   assert.ok(fs.includes('if ( leafAlpha <= 0.0 ) discard;'),'only the uncovered part discarded');
   assert.ok(fs.indexOf('diffuseColor.a *= leafAlpha;')>0&&fs.indexOf('diffuseColor.a *= leafAlpha;')<fs.indexOf('#include <opaque_fragment>'),'the coverage is the alpha written');
   assert.ok(!/< [0-9.]+ \) discard;/.test(fs),'no hard cut left');}

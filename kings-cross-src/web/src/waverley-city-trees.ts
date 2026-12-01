@@ -293,7 +293,9 @@ export const CANOPY_CLUMPS={spread:1,size:1,tall:{spread:1.22,size:.78},self:.62
 /** W20 C3 (both city scorers, 318381d5: the crowns in wv-castle-from-princes-st and wv-scott-monument flat cut-outs with jagged pixel
  *  fringes): a clump's rim is no longer a hard discard but a coverage ramp `px` pixels wide across the old cut, which the material's
  *  alphaToCoverage turns into the frame's MSAA samples: an antialiased, soft leaf edge with no blending or sorting. ASSUMED. */
-export const LEAF_SOFT={px:2} as const;
+// own capture (p1e): far crowns (the overview's and Calton's woods, clumps a few px across) softened read blurred and flatter (luminance
+// std 27.1 to 24.8): the ramp only on a clump `radiusPx[0]` px across its radius or more, in full from `radiusPx[1]`; smaller ones keep the hard cut
+export const LEAF_SOFT={px:2,radiusPx:[5,10] as const} as const;
 /** leafBreakup, for spriteCrownGeometry's clouds: each clump's quad turned to face the eye in world space (and mapped back through the
  *  instance, so every later chunk sees an ordinary vertex), its normal tilted out at its corners, its outline cut to leaf clumps. */
 export function leafSprites<M extends THREE.Material>(m:M):M{
@@ -356,7 +358,7 @@ transformedNormal = normalize( normalize( transformedNormal ) + vec3( leafCorner
    leafR -= leafCastleNear * ${f(CANOPY_CLUMPS.fray.amp)} * ( leafNoise( vec3( vLeafUV * ${f(CANOPY_CLUMPS.fray.scale)}, vLeafSeed * 17.0 + 4.4 ) ) - 0.5 ); }
   // W20 C3: the rim soft, not a discard's stair-step: coverage ramps over LEAF_SOFT.px pixels across the old cut (alphaToCoverage)
   { float leafE = 1.0 - leafR + leafDetail * ${f(C.ragged)} * ( leafCut - 0.5 ) - ${f(C.edge)};
-   leafAlpha = clamp( 0.5 + leafE / ( ${f(LEAF_SOFT.px)} * leafPx ), 0.0, 1.0 ); // own capture (p1c): over fwidth( leafE ), the rim noise's own slope, a far crown's small clumps went half see-through (the overview's woods washed out); over the clump radius's span of a pixel the ramp stays px wide
+   leafAlpha = clamp( 0.5 + leafE / ( max( ${f(LEAF_SOFT.px)} * smoothstep( ${f(LEAF_SOFT.radiusPx[0])}, ${f(LEAF_SOFT.radiusPx[1])}, 1.0 / leafPx ), 1e-3 ) * leafPx ), 0.0, 1.0 ); // own capture (p1c): over fwidth( leafE ), the rim noise's own slope, a far crown's small clumps went half see-through (the overview's woods washed out); over the clump radius's span of a pixel the ramp stays px wide
    if ( leafAlpha <= 0.0 ) discard; }
   diffuseColor.rgb *= mix( 1.0, mix( ${f(C.leaf.shade[0])}, ${f(C.leaf.shade[1])}, leafLeaf ), leafFine );
   diffuseColor.rgb *= mix( ${f(C.inner)}, 1.0, vLeafInner );
