@@ -104,6 +104,8 @@ test('wave 21 pass 3 F6: the tower\'s west and south faces lifted further than t
  const run=(n:number[],tower:string)=>{const code=block(balmoralTone21('1.0',P,tower),'balmoral-tone-21').replace(/^\s*#.*$/gm,'').replaceAll('hemisphereLights[0].skyColor','sky');
   const vars:Record<string,Value>={diffuseColor:[...c,1],vNormal:n,viewMatrix:new Mat(4,[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]),cameraPosition:[0,P+30,0],vViewPosition:[0,0,0],sky:[.7,.7,.7]};
   glsl.run(code,{vars});return (vars.diffuseColor as number[]).slice(0,3);};
- for(const n of [[-1,0,0],[0,0,1]])assert.ok(run(n,'1.0')[1]!>1.4*run(n,'0.0')[1]!,'the tower lifted toward the body');
+ // pass 4: lifted, and warmed (the tone5 score: the tower's Mound faces a cool grey beside the body)
+ for(const n of [[-1,0,0],[0,0,1]]){const t=run(n,'1.0'),b=run(n,'0.0');assert.ok(t[0]!>1.35*b[0]!&&t[1]!>1.15*b[1]!,'the tower lifted toward the body');
+  assert.ok(t[0]!/t[2]!>b[0]!/b[2]!,'and warmer');}
  assert.deepEqual(run([0,0,-1],'1.0'),run([0,0,-1],'0.0'),'the street fronts alike');
 });
