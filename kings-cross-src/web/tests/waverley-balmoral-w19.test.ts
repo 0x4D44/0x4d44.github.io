@@ -40,6 +40,8 @@ test('wave 19 F1: off the street fronts each sill course is 0.5 m tall under a w
  for(const y of BALMORAL_SILL_COURSES){
   const colour=y===BALMORAL_SILL_COURSES[2]?BALMORAL_W19.course.pale:BALMORAL_COLOURS.stone;
   assert.equal(paint.some(q=>is(q,BALMORAL_W19.course.pale)&&q.y>P+y+.22+1e-3&&q.y<=P+y+.22+BALMORAL_W19.course.wash+1e-3),y===BALMORAL_SILL_COURSES[2],`pale top at P+${y}`);
+  // pass 2c: the lower courses' fronts toned between the walling and the dressing, the highest in the dressing
+  assert.equal(paint.some(q=>is(q,BALMORAL_W19.course.lower)&&Math.abs(q.y-(P+y+.22))<1e-3),y!==BALMORAL_SILL_COURSES[2],`toned front at P+${y}`);
   const wash=paint.filter(q=>is(q,colour)&&q.y>=P+y+.22-1e-3&&q.y<=P+y+.22+BALMORAL_W19.course.wash+1e-3&&q.n[1]>.6&&q.n[1]<.8);
   assert.ok(wash.length>=8,`a weathered top on the course at P+${y}`);
   const soffit=paint.filter(q=>is(q,BALMORAL_COLOURS.headShade)&&Math.abs(q.y-(P+y+.22-BALMORAL_W19.course.h-.01))<1e-3&&q.n[1]<-.99);

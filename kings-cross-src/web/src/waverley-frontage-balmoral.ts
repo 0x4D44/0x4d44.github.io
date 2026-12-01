@@ -430,8 +430,9 @@ export const RELIEF_W18={course:.5,shade:.22,frieze:.6} as const;
  *  - `course`: off the street fronts (the faces the Mound sees) each sill course is `h` m tall (was 0.22), its foot dropped, with a
  *    weathered top `wash` m tall sloping back to the wall at 45 degrees, so the course reads as a projecting stone lit on top over its
  *    shade, not a drawn line. Pass 2 (the w19 p1 score: every storey a crisp pale line from Waverley Bridge east): the top only on the
- *    highest course, under the cornice, in the pale dressing `pale`; on the lower courses in the walling stone. */
-export const BALMORAL_W19={upper:{run:1.4,ridge:35.2,dome:4.2},bow:{gable:.65,run:.95,rise:2.4,window:4.0,oculus:6.4},course:{h:.5,wash:.25,pale:0xd2c3a6}} as const;
+ *    highest course, under the cornice, in the pale dressing `pale`; on the lower courses in the walling stone, their fronts in `lower`,
+ *    midway between the walling and the dressing (pass 2c). */
+export const BALMORAL_W19={upper:{run:1.4,ridge:35.2,dome:4.2},bow:{gable:.65,run:.95,rise:2.4,window:4.0,oculus:6.4},course:{h:.5,wash:.25,pale:0xd2c3a6,lower:0xb7a385}} as const;
 /** Wave 9: the sill courses' feet over P (m), under the second-, third- and fourth-floor windows (at 13.0, 16.7, 20.3). ASSUMED. */
 export const BALMORAL_SILL_COURSES=[12.78,16.48,20.08] as const;
 /** Wave 14 (F1): the sashes painted into the facade tile: frame and bar widths (m), the meeting rail's height up the opening (share), the
@@ -1110,7 +1111,7 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
   const offStreet=!(n[2]<-.8||n[0]>.8),cd=offStreet?RELIEF_W18.course/2:.15,at=(o:number):[Pt,Pt]=>[[a[0]+n[0]*o,a[1]+n[2]*o],[c[0]+n[0]*o,c[1]+n[2]*o]];
   // wave 19 (BALMORAL_W19.course): off the street fronts the course is taller, its foot dropped (yb), under a lit weathered top
   const CW=BALMORAL_W19.course;
-  for(const y of BALMORAL_SILL_COURSES){const yb=offStreet?P+y+.22-CW.h:P+y;wallBox(b.paint,...at(cd),yb,P+y+.22,cd,cornice,cd);
+  for(const y of BALMORAL_SILL_COURSES){const yb=offStreet?P+y+.22-CW.h:P+y;wallBox(b.paint,...at(cd),yb,P+y+.22,cd,offStreet&&y!==BALMORAL_SILL_COURSES[2]?C(CW.lower):cornice,cd);
    if(offStreet){const [p0,p1]=at(2*cd-.02),[w0,w1]=at(.03);b.paint.poly([[w0[0],yb-.01,w0[1]],[w1[0],yb-.01,w1[1]],[p1[0],yb-.01,p1[1]],[p0[0],yb-.01,p0[1]]],undefined,{facing:[0,-1,0],color:headShade});
     wallBox(b.paint,...at(.02),yb-RELIEF_W18.shade,yb-.01,.02,frieze,.02);
     const [f0,f1]=at(2*cd-CW.wash),[k0,k1]=at(2*cd+.01);b.paint.poly([[k0[0],P+y+.22,k0[1]],[k1[0],P+y+.22,k1[1]],[f1[0],P+y+.22+CW.wash,f1[1]],[f0[0],P+y+.22+CW.wash,f0[1]]],undefined,{facing:unit([n[0],1,n[2]]),color:C(y===BALMORAL_SILL_COURSES[2]?CW.pale:BALMORAL_COLOURS.stone)});}}
