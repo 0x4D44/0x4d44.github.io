@@ -79,7 +79,9 @@ test('W8 C2: each Scott tier stage is open: a level line through a lancet crosse
  // pass 3 (scorer: pass 2's darker base tone took the body to 0.03 of the Balmoral's facade, R-wv3-b 0.56): lit stone under the
  // soot, the soot in the streaks; never darker than W7's (.38/.355/.34)
  // wave 9 re-pin (deliberate): the p3 scorer measured 2.8 at 1.22 of the Balmoral's facade (R-wv3-b about 0.6); 1.15 lands 0.6
- assert.ok((S.lift??1)>1&&(S.lift??1)<1.5,'the stone lifted, short of the Balmoral');assert.ok(S.dark[0]>=.38-1e-9,'the soot no darker than W7\'s');
+ // wave 18 re-pin (deliberate): both 7a84404b city scorers read the body lighter than R-wv3-b's sooted stone against its cloud sky
+ // (median 66 at 1.15); 0.9 lands 54, still lifted from W7's soot by the sun and sky gains, so the floor is 0.85, not 1
+ assert.ok((S.lift??1)>=.85&&(S.lift??1)<1.5,'the stone lifted, short of the Balmoral');assert.ok(S.dark[0]>=.38-1e-9,'the soot no darker than W7\'s');
  // W16 re-pin (deliberate): the day lift may carry SCOTT_UPPER's height ramp (both scorers: the upper stages near-black); still gated
  // on the night level as a whole (w16 p3: the ramp's peak may itself fade back over the spire, SCOTT_UPPER.tip)
  assert.match(program((scene.parts.buildings.getObjectByName('waverley-scott-monument') as THREE.Mesh).material as THREE.Material).fragmentShader,/return mix\( [0-9.]+( \* mix\( 1\.0, ([0-9.]+|mix\( [0-9.]+, [0-9.]+, smoothstep\( [0-9.]+, [0-9.]+, p\.y \) \)), smoothstep\( [0-9.]+, [0-9.]+, p\.y \) \))?, 1\.0, clamp\( uScottNight, 0\.0, 1\.0 \) \) \* mix\( vec3/);

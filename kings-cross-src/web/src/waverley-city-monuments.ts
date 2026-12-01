@@ -844,7 +844,7 @@ export function scottArches(b:Batch,supports:{a:readonly Pt[];b:readonly Pt[]}[]
 /** W18 C2 (7a84404b baseline, both city scorers: the pier and buttress shafts smooth prisms where R-wv3-b shows crockets on every
  *  edge; the base-stage buttresses a repetitive vertical striping; the pale shafts and crockets beige against the soot): `lit` 1.3 to
  *  1.15, the highlights drawn toward the body's sooted tone; a crocket `crocket` m square every `crocketPitch` m up each outer arris of
- *  the part's outermost arris (the plan corner farthest from the monument's middle), standing out of the corner, in `lit`; and
+ *  the part's outermost arris (the plan corner farthest from the monument's middle), standing out of the corner, in the body's stone (pass 4: in `lit` they read no lighter, their sides in shade); and
  *  string courses `course` m deep, `courseOut` m proud (over the shafts), in `lit` over a soffit in the stone, across each outward face at the shares `courses` of its
  *  exposed height (the lower under the niches' sills, the upper over their heads), so each face reads as panelled tracery rather than
  *  unbroken stripes. ASSUMED, by eye off R-wv3-b. */
@@ -909,11 +909,12 @@ export function scottFaces(b:Batch,parts:readonly {ring:readonly Pt[];minHeight:
     // soffit, lit by the ground's bounce alone, still rendered a near-black bar, 0-20, on the piers, and its tone barely moved it: it is
     // shaded as the face it projects from, its normal the face's, so it reads as the moulding's lower edge, not a slot)
     b.poly([V(-half,off-.02),V(-half,off+F.courseOut),V(half,off+F.courseOut),V(half,off-.02)],undefined,{facing:[0,-1,0],normal:[n[0],0,n[1]],color:body});}
+   // (from 0.6 of a pitch over the foot, so no knob sits on the stepped arch floors' heights the r7 test keeps clear)
    // (pass 2: on the part's outermost arris only, the one on its outline; on the others the knobs' shaded sides read as dark flecks
    // over the lit faces)
    for(const sd of [-1,1]){const q=at(sd*half,off),key=`${q[0].toFixed(2)},${q[1].toFixed(2)}`;if(arris.has(key)||Math.hypot(q[0]-mid[0],q[1]-mid[1])<far-.01)continue;arris.add(key);
     const h=F.crocket/2,k0=at(sd*(half+h*.6),off+h*.6);
-    for(let y=y0+F.crocketPitch*.5;y<y1-.3;y+=F.crocketPitch)stonePyramid(b,[[k0[0]-h,k0[1]-h],[k0[0]+h,k0[1]-h],[k0[0]+h,k0[1]+h],[k0[0]-h,k0[1]+h]],y-.05,y+F.crocket*1.6,lit);}
+    for(let y=y0+F.crocketPitch*.6;y<y1-.3;y+=F.crocketPitch)stonePyramid(b,[[k0[0]-h,k0[1]-h],[k0[0]+h,k0[1]-h],[k0[0]+h,k0[1]+h],[k0[0]-h,k0[1]+h]],y-.05,y+F.crocket*1.6,body);}
    if(y1-y0<F.nicheTall)continue;
    const ya=y0+(y1-y0)*F.niche[0],yb=y0+(y1-y0)*F.niche[1];
    for(let i=0;i+1<k;i++){const gap=ss[i+1]-ss[i]-F.shaft;if(gap<F.nicheMin)continue;

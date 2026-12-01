@@ -29,10 +29,10 @@ test('W18 C2: each outward face carries string courses over its shafts (with the
  for(const sh of F.courses){const yc=y0+(y1-y0)*sh;let lo=Infinity,hi=-Infinity,out=0;
   for(let i=0;i<P.length;i+=3)if(Math.abs(P[i+1]-yc)<1e-6&&N[i+1]>.99&&P[i]>11.2){lo=Math.min(lo,P[i+2]);hi=Math.max(hi,P[i+2]);out=Math.max(out,P[i]-11.2);}
   assert.ok(lo<=-1.2+1e-6&&hi>=1.2-1e-6&&Math.abs(out-F.courseOut)<1e-6,`course at ${yc.toFixed(2)}: z ${lo} to ${hi}, out ${out}`);}
- // crockets: apexes standing out past a corner of the plan, diagonally; the middle is at z -10, so the middle is at (0, -10), so the plan's
+ // crockets: apexes standing out past a corner of the plan, diagonally, under the shafts' caps (whose own knobs stand past the face); the middle is at z -10, so the middle is at (0, -10), so the plan's
  // corner farthest from it is (+x, +z): its arris alone carries them (pass 2: on the others they read as dark flecks over lit faces)
- const apex=(x:number,z:number)=>{let n=0;for(let i=0;i<P.length;i+=3)if(Math.sign(P[i]-10)===x&&Math.sign(P[i+2])===z&&Math.abs(P[i]-10)>1.2&&Math.abs(P[i+2])>1.2)n++;return n;};
- const per=Math.floor((y1-y0-.3-F.crocketPitch*.5)/F.crocketPitch)+1;
+ const apex=(x:number,z:number)=>{let n=0;for(let i=0;i<P.length;i+=3)if(P[i+1]<y1&&Math.sign(P[i]-10)===x&&Math.sign(P[i+2])===z&&Math.abs(P[i]-10)>1.2&&Math.abs(P[i+2])>1.2)n++;return n;};
+ const per=Math.floor((y1-y0-.3-F.crocketPitch*.6)/F.crocketPitch)+1;
  assert.ok(apex(1,1)>=per*3,`outermost corner: ${apex(1,1)} crocket vertices out past it`);
  for(const [x,z]of [[1,-1],[-1,1],[-1,-1]])assert.equal(apex(x,z),0,`none on corner ${x},${z}`);
  // each course's soffit, under it at the face (shaded as the face: pass 3, a downward normal rendered it a black bar)
