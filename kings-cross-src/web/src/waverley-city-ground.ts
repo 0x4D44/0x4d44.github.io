@@ -255,9 +255,9 @@ export const CASTLE_BROADLEAF=true;
  *  and the joints) on a 1 m texel the steep face stretches. R-wv3-a: the rhododendron and laurel bank under the trees runs down to the lawn.
  *  Inside `box` (ROCK_FOOT's), on ground `from` to `to` m (the top edge lowered by up to `ragged` m in `raggedCell` m cells, so the crag
  *  shows above in a broken line), a cell steeper than `slope[0]` degrees (fully from `slope[1]`) is painted as undergrowth: 2 m patches,
- *  `paint` opaque, in the shrub bank's dark greens (`mix`: the wood paint, the dark olive, the scrub paint), so the shrubs stand in a
+ *  `paint` opaque, in the shrub bank's dark greens (`tones`, drawn below `mix[0]`, `mix[1]` and above), so the shrubs stand in a
  *  bank of their own leaves, not on bare rock. ASSUMED tones. */
-export const BANK_UNDERGROWTH={from:6,to:24,ragged:6,raggedCell:12,slope:[30,38] as const,paint:.92,mix:[.5,.85] as const} as const;
+export const BANK_UNDERGROWTH={from:6,to:24,ragged:6,raggedCell:12,slope:[30,38] as const,paint:.92,mix:[.4,.75] as const,tones:['#3c5430','#2d4120','#25381a'] as const} as const; // own capture (p1): the olive scrub paint read apart from the shrubs' green (12,34,6 against 29,37,17): the bank tone (ROCK_FOOT.bank.tone in sRGB), the wood paint and a darker leaf green
 /** The undergrowth paint's opacity (0 none) at (x, z), ground `y` m, slope `deg` degrees (BANK_UNDERGROWTH). */
 export function bankUndergrowth(x:number,z:number,y:number,deg:number):number{
  const U=BANK_UNDERGROWTH;
@@ -801,13 +801,14 @@ function paintGround(ground:Pick<Terrain,'normalAt'|'heightAt'>,slopeAt:(x:numbe
  // W16 C4: the crest shoulder's ground (CALTON_SHOULDER_PAINT) is rough scrub, not lawn, between its trees
  if(wvStreets){const P=CALTON_SHOULDER_PAINT;for(const [sx0,sx1,sz0,sz1] of P.boxes)for(let x=sx0;x<sx1;x+=2)for(let z=sz0;z<sz1;z+=2){const r=hash(x,z,75);
   g.globalAlpha=P.paint*(.75+.25*hash(x,z,76));g.fillStyle=r<P.mix[0]?GROUND_COLOURS.scrub:r<P.mix[1]?GROUND_COLOURS.wood:'#2a3318';g.fillRect((x-x0)*s,(z-z0)*s,2*s+.5,2*s+.5);}g.globalAlpha=1;}
- // W21 C3: the rock-foot bank's slope is undergrowth, not bare rock (BANK_UNDERGROWTH)
- if(wvStreets){const [bx0,bx1,bz0,bz1]=ROCK_FOOT.box;for(let x=bx0;x<bx1;x+=2)for(let z=bz0;z<bz1;z+=2){const a=bankUndergrowth(x+1,z+1,ground.heightAt(x+1,z+1),slopeAt(x+1,z+1));if(a<=0)continue;
-  const r=hash(x,z,97),M=BANK_UNDERGROWTH.mix;g.globalAlpha=a*(.8+.2*hash(x,z,98));g.fillStyle=r<M[0]?GROUND_COLOURS.wood:r<M[1]?'#2a3318':GROUND_COLOURS.scrub;g.fillRect((x-x0)*s,(z-z0)*s,2*s+.5,2*s+.5);}g.globalAlpha=1;}
  g.lineCap='round';g.lineJoin='round';
  // OSM cliff lines: a broken, half-strength 2.5 m edge, not a painted stripe (the slope cells above already carry the rock)
  g.strokeStyle=GROUND_COLOURS.cliff;g.lineWidth=2.5*s;g.globalAlpha=.55;g.setLineDash([6*s,4*s]);for(const l of LANDUSE.cliffs){line(l);g.stroke();}g.setLineDash([]);g.globalAlpha=1;
  g.strokeStyle=GROUND_COLOURS.path;for(const p of LANDUSE.paths){g.lineWidth=p.width*s;if(wvStreets&&steepPath(p.line,slope,LANDUSE)){paintSteepPath(g,p.line,slope,px);continue;}line(p.line);g.stroke();}
+ // W21 C3: the rock-foot bank's slope is undergrowth, not bare rock (BANK_UNDERGROWTH); after the paths, so the faded steep path and its
+ // verge (castle view x 730-880, y 560-600, own capture p1: the smeared band) are under it too
+ if(wvStreets){const [bx0,bx1,bz0,bz1]=ROCK_FOOT.box;for(let x=bx0;x<bx1;x+=2)for(let z=bz0;z<bz1;z+=2){const a=bankUndergrowth(x+1,z+1,ground.heightAt(x+1,z+1),slopeAt(x+1,z+1));if(a<=0)continue;
+  const r=hash(x,z,97),M=BANK_UNDERGROWTH;g.globalAlpha=a*(.8+.2*hash(x,z,98));g.fillStyle=r<M.mix[0]?M.tones[0]:r<M.mix[1]?M.tones[1]:M.tones[2];g.fillRect((x-x0)*s,(z-z0)*s,2*s+.5,2*s+.5);}g.globalAlpha=1;}
  // streets by class, which the builder's ROAD_WIDTH carries: main roads asphalt, lanes and service roads a paler worn asphalt,
  // pedestrian streets (the Royal Mile's setts, Rose Street) stone; narrow first, so a main road runs over its side streets
  // (Waverley: each carriageway's kerbs, STREET_EDGE, first, so the tarmac lies between them)
