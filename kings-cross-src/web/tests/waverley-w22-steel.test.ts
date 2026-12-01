@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import {unpackWaverleyScene} from '../../core/waverley-data.ts';
 import dataFile from '../src/data/waverley-scene.json' with {type:'json'};
 import {WAVERLEY_FOOTBRIDGE_FOOTPRINTS,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_STATION_ROOF_ID,waverleyStationRoof} from '../src/waverley-station.ts';
-import {addFlagWear,addIronProfile,waverleyStationPlan,waverleyStructureBatches,WAVERLEY_PAINT,WAVERLEY_W7_MEMBERS,WAVERLEY_W8_IRON_UV,WAVERLEY_W21_SLAB_WEAR,WAVERLEY_W21_STEEL,WAVERLEY_W22_STEEL} from '../src/waverley-station-structure.ts';
+import {addFlagWear,addIronProfile,waverleyPlateLine,waverleyStationPlan,waverleyStructureBatches,WAVERLEY_PAINT,WAVERLEY_STRUCTURE,WAVERLEY_W7_MEMBERS,WAVERLEY_W8_IRON_UV,WAVERLEY_W21_SLAB_WEAR,WAVERLEY_W21_STEEL,WAVERLEY_W22_STEEL} from '../src/waverley-station-structure.ts';
 import {DERIVATIVES,Glsl} from './glsl.ts';
 
 const data=unpackWaverleyScene(dataFile as never),roof=waverleyStationRoof(data.roofs.find(r=>r.id===WAVERLEY_STATION_ROOF_ID));
@@ -60,4 +60,20 @@ test('W22 S3: the coper\'s track edge brake-dusted brown, and the grime behind t
  const G=WAVERLEY_W22_STEEL.grime;assert.ok(G.dark>WAVERLEY_W21_SLAB_WEAR.grime.dark+.05&&G.dark<.4&&G.warm>WAVERLEY_W21_SLAB_WEAR.grime.warm,'darker and browner, not black');
  const m=new THREE.MeshLambertMaterial();addFlagWear(m,[[[0,0],[10,0]]]);
  assert.match(compile(m).fragmentShader,/\(1\.0 - 0\.3300 \* grime\) \* mix\(vec3\(1\.0\), vec3\(1\.0 \+ 0\.1000, 1\.0, 1\.0 - 0\.1000\), grime\)/);
+});
+
+test('W22 S2: over each column on a Warren line a riveted plate fills the girder\'s depth, both faces, inside its envelope, white iron',()=>{
+ const S=WAVERLEY_STRUCTURE,H=WAVERLEY_W22_STEEL.head,U=WAVERLEY_W8_IRON_UV,{ironwork}=waverleyStructureBatches(plan,{detail:true}),p=ironwork.positions,o=S.chordWidth/2+H.out;
+ const warren=[...plan.spans,...plan.bridged].filter(([a,b])=>!waverleyPlateLine(plan,a)&&Math.hypot(b[0]-a[0],b[1]-a[1])>=4*H.half);
+ assert.ok(warren.length>20,`${warren.length} Warren spans`);
+ const side=WAVERLEY_W7_MEMBERS.side,iron=new THREE.Color(WAVERLEY_PAINT.iron);let ends=0;
+ for(const [a,b] of warren){const L=Math.hypot(b[0]-a[0],b[1]-a[1]),dx=(b[0]-a[0])/L,dz=(b[1]-a[1])/L;
+  for(const [e,sg] of [[a,1],[b,-1]] as const){let n=0;
+   for(let i=0;i<p.length/3;i++){const rx=p[i*3]!-e[0],rz=p[i*3+2]!-e[1],along=(rx*dx+rz*dz)*sg,off=Math.abs(-rx*dz+rz*dx),y=p[i*3+1]!;
+    if(Math.abs(off-o)>1e-6||along<-1e-6||along>H.half+1e-6)continue;
+    if(Math.floor(ironwork.uvs[i*2+1]!)!==U.web)continue;
+    assert.ok(y>=S.platformGirderTop-S.platformGirderDepth-1e-6&&y<=S.platformGirderTop+1e-6,'inside the girder\'s envelope');
+    assert.ok(Math.abs(ironwork.colors[i*3]!-iron.r*side)<1e-6,'white iron, the webs\' side tone');n++;}
+   if(n>=8)ends++;}}
+ assert.ok(ends>=warren.length*2*.95,`${ends} plated column heads of ${warren.length*2} span ends`);
 });
