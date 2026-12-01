@@ -39,13 +39,24 @@ test('W21 C3: the birch\'s crown stands against the crag, reaching down to its t
  assert.ok(G.BIRCH_SPECIMEN.depth>=.68&&G.BIRCH_SPECIMEN.depth<=.75,'the crown well down the stem, a bare trunk still under it');
 });
 
-test('W21 C3: fewer small bank crowns in the castle frame, the big garden crowns kept',()=>{
+test('W21 C3: fewer bank crowns in the castle frame: the small ones gone, most big garden crowns kept',()=>{
  const Th=(G as unknown as {GARDEN_THIN?:typeof G.GARDEN_THIN}).GARDEN_THIN;assert.ok(Th,'GARDEN_THIN');
  const pip=(x:number,z:number,p:readonly (readonly number[])[])=>{let y=false;for(let i=0,j=p.length-1;i<p.length;j=i++)if((p[i][1]>z)!==(p[j][1]>z)&&x<(p[j][0]-p[i][0])*(z-p[i][1])/(p[j][1]-p[i][1])+p[i][0])y=!y;return y;};
  const ring=G.LANDUSE.areas.grass.find(rs=>pip(...G.GARDEN_BANK.at,rs[0]))![0];
  const fill=trees.filter(t=>t.kind==='wood'&&!t.full&&!t.hung&&inBox(t,Th.box)&&pip(t.x,t.z,ring)&&!G.LANDUSE.areas.wood.some(w=>pip(t.x,t.z,w[0])));
  const small=fill.filter(t=>t.height<G.GARDEN_CROWN.bankFrom).length,big=fill.filter(t=>t.height>=G.GARDEN_CROWN.bankFrom).length;
- assert.ok(big>=35,`${big} big crowns`);assert.ok(small<=big*.5,`${small} small against ${big} big`); // 8987e54d: 40 small, 46 big (MEASURED)
+ // pass 2 (landing scorer: 24 fewer made no visible difference): no small one, about a third of the big ones gone (8987e54d: 40 small, 46 big, MEASURED)
+ assert.equal(small,0,`${small} small crowns`);assert.ok(big>=25&&big<=40,`${big} big crowns`);
+});
+
+test('W21 C3 pass 2: the undergrowth is broken into shrub masses in the ground\'s program, and the Castle\'s rock face leaves it green',()=>{
+ const D=(G.BANK_UNDERGROWTH as unknown as {detail?:{mass:number;leaf:number;shade:readonly number[];leafShade:readonly number[];fade:readonly number[]}}).detail;assert.ok(D,'BANK_UNDERGROWTH.detail');
+ const cover=scene.group.getObjectByName('waverley-ground-cover') as THREE.Mesh,fs=program(cover.material as THREE.Material).fragmentShader;
+ assert.ok(fs.includes(`tuftNoise( ugP / ${D.mass.toFixed(3)} )`)&&fs.includes(`smoothstep( ${D.fade[0].toFixed(3)}, ${D.fade[1].toFixed(3)}, ugPx / ${D.leaf.toFixed(3)} )`),'masses and leaves');
+ assert.ok(D.mass>=1&&D.mass<=3&&D.leaf<D.mass&&D.shade[0]<.7&&D.shade[1]>1.1,'shrub-sized masses, light and shade between them');
+ // castleRockFace (waverley-city.ts) runs after the cover's own map: a green pixel keeps its paint
+ const rf=fs.indexOf('// castle-rock-face-begin'),ex=fs.indexOf('steep *= 1.0-smoothstep(0.15,0.35,(diffuseColor.g-max(diffuseColor.r,diffuseColor.b))');
+ assert.ok(rf>0&&ex>rf&&ex<fs.indexOf('// castle-rock-face-end'),'the green paint exempt from the rock face');
 });
 
 test('W21 C3: the mown bands\' edges are soft near the eye',()=>{

@@ -207,7 +207,10 @@ export const GARDEN_CROWN={bankFrom:15} as const;
  *  ground; R-wv3-a: a few big, varied crowns with gaps between them): in `box` ([x0, x1, z0, z1], the bank that view sees, MEASURED by Node
  *  projection: x -610 to -440 is its x 0-680), `share` of the bank fill's smaller trees (under GARDEN_CROWN.bankFrom, a seed per place) are
  *  left out, so the big garden crowns stand out over fewer small ones. ASSUMED share. */
-export const GARDEN_THIN={box:[-610,-440,185,300] as const,share:.6} as const;
+// pass 2 (landing scorer, p1: removing 24 small trees made no visible difference, the crowns still a wall at y 330-560): every small
+// fill tree in the box and `big` of the big ones go. MEASURED (Node, the bank-coverage test's sampling): the ring 72.9% under a crown
+// (floor 72%), the bank behind the lawn 83.7% (floor 80%); `big` .45 drops the ring to 69.3%, so .3 is as far as the canopy rule allows
+export const GARDEN_THIN={box:[-610,-440,185,300] as const,share:1,big:.3} as const;
 /** W12 C3: whether a point lies in West Princes Street Gardens (the grass ring GARDEN_BANK.at stands in, less its holes). */
 export function inWestGardens(x:number,z:number,L:Landuse=WAVERLEY_LANDUSE):boolean{
  return L.areas.grass.some(rs=>pip(...GARDEN_BANK.at,rs[0])&&pip(x,z,rs[0])&&!rs.slice(1).some(h=>pip(x,z,h)));
@@ -257,8 +260,13 @@ export const CASTLE_BROADLEAF=true;
  *  shows above in a broken line), a cell steeper than `slope[0]` degrees (fully from `slope[1]`) is painted as undergrowth: 2 m patches,
  *  `paint` opaque, in the shrub bank's dark greens (`tones`, drawn below `mix[0]`, `mix[1]` and above), so the shrubs stand in a
  *  bank of their own leaves, not on bare rock. ASSUMED tones. Own capture (p1b): to 24 m left the shrubs on ground 17-21 m (x 853-967,
- *  y 550-580) on rock: to 30 m, above the bank's highest shrub (ROCK_FOOT.shrubTop 25). */
-export const BANK_UNDERGROWTH={from:6,to:30,ragged:6,raggedCell:12,slope:[30,38] as const,paint:.92,mix:[.4,.75] as const,tones:['#3c5430','#2d4120','#25381a'] as const} as const; // own capture (p1): the olive scrub paint read apart from the shrubs' green (12,34,6 against 29,37,17): the bank tone (ROCK_FOOT.bank.tone in sRGB), the wood paint and a darker leaf green
+ *  y 550-580) on rock: to 30 m, above the bank's highest shrub (ROCK_FOOT.shrubTop 25).
+ *  Pass 2 (landing scorer, p1: a flat, blurred wash at x 730-920, y 555-615; MEASURED, the shrubs at x 860-930, y 555-590 still on brown:
+ *  waverley-city.ts castleRockFace drew its rock over the steep green paint): the ground's own program (groundCrisp) breaks a green, steep
+ *  (normal y under .85) cover pixel inside ROCK_FOOT.box into shrub masses (`detail.mass` m world noise, shading `detail.shade`) and
+ *  dappled leaves (`detail.leaf` m, `detail.leafShade`, faded out as a leaf cell nears a pixel, `detail.fade`), and castleRockFace leaves a
+ *  green cover pixel to its paint. ASSUMED sizes and shades. */
+export const BANK_UNDERGROWTH={from:6,to:30,ragged:6,raggedCell:12,slope:[30,38] as const,paint:.92,mix:[.4,.75] as const,tones:['#34492a','#2f4524','#2b3f20'] as const,detail:{mass:1.8,leaf:.8,shade:[.5,1.35] as const,leafShade:[.8,1.15] as const,fade:[.35,1.1] as const}} as const; // pass 2 (landing scorer: the paint a flat, blurred wash, and a faint block grid at x 660-700, y 585-610 from the patches' alpha and tone steps): the patches one even alpha in near tones; the detail is the ground's own program's (BANK_UNDERGROWTH.detail) // own capture (p1): the olive scrub paint read apart from the shrubs' green (12,34,6 against 29,37,17): the bank tone (ROCK_FOOT.bank.tone in sRGB), the wood paint and a darker leaf green
 /** The undergrowth paint's opacity (0 none) at (x, z), ground `y` m, slope `deg` degrees (BANK_UNDERGROWTH). */
 export function bankUndergrowth(x:number,z:number,y:number,deg:number):number{
  const U=BANK_UNDERGROWTH;
@@ -415,7 +423,7 @@ export function placeTrees(ground:Pick<Terrain,'heightAt'>,footprints:Footprints
    for(const p of LANDUSE.paths)for(let i=0;i+1<p.line.length;i++){const a=p.line[i],b=p.line[i+1];if(Math.max(a[0],b[0])>=ax-near&&Math.min(a[0],b[0])<=bx+near&&Math.max(a[1],b[1])>=az-near&&Math.min(a[1],b[1])<=bz+near)segs.push([a,b]);}}
   fill(bank,GARDEN_BANK.step,0,(x,z)=>{if(inBox({x,z},GARDEN_FOOT.box)&&ground.heightAt(x,z)<GARDEN_FOOT.lawnTop)return; // W18 C3: the lawn at the bank's foot open (GARDEN_FOOT)
   if(inBox({x,z},LAWN_OPEN.box)&&ground.heightAt(x,z)<LAWN_OPEN.top)return; // W20 C3: and back to the tree foot (LAWN_OPEN)
-  if(inBox({x,z},GARDEN_THIN.box)&&lerp(GARDEN_BANK.size,hash(x,z,1))<GARDEN_CROWN.bankFrom&&hash(x,z,95)<GARDEN_THIN.share)return; // W21 C3: fewer small crowns (GARDEN_THIN)
+  if(inBox({x,z},GARDEN_THIN.box)&&hash(x,z,95)<(lerp(GARDEN_BANK.size,hash(x,z,1))<GARDEN_CROWN.bankFrom?GARDEN_THIN.share:GARDEN_THIN.big))return; // W21 C3: fewer crowns (GARDEN_THIN)
   if(slopeOf(ground,x,z)>=GARDEN_BANK.minSlope&&ground.heightAt(x,z+2)>ground.heightAt(x,z-2)&&!segs.some(([a,b])=>segDist(x,z,a,b)<near)){const n=out.length;take(x,z,'wood',GARDEN_BANK.size,GARDEN_BANK.spread);if(out.length>n&&out[n].height>=GARDEN_CROWN.bankFrom)out[n].garden=true;}});
   // W14 C3: the hanging belt over the rock's foot (ROCK_FOOT)
   {const R=ROCK_FOOT,[rx0,rx1,rz0,rz1]=R.box,n=out.length,beltSegs:[Pt,Pt][]=[];
@@ -614,7 +622,7 @@ export const LAWN_FLAT={reach:.25,flat:.75,wide:6,clamp:[.8,1.25] as const,soft:
 export const LAWN_MOWN={box:[-940,-60,-80,490] as const,width:5,soft:.3,amp:.12,fade:[.2,.45] as const,turf:{cells:[.9,2.7] as const,amp:.07,fade:[.6,1.6] as const}} as const;
 export const STREET_NEAR={near:[50,80],bare:.25,edge:[.015,.05],crisp:.85,cells:[.07,.22,1.4],mix:[.4,.35,.25],amp:.16,fade:[.03,.15],patchCell:6,patch:[.62,.78],patchTone:.88} as const;
 export function groundCrisp<M extends THREE.MeshLambertMaterial>(m:M):M{
- const before=m.onBeforeCompile,key=m.customProgramCacheKey(),C=GROUND_CRISP,T=GRASS_TUFT,S=STREET_NEAR,f=(v:number)=>v.toFixed(3);
+ const before=m.onBeforeCompile,key=m.customProgramCacheKey(),C=GROUND_CRISP,T=GRASS_TUFT,S=STREET_NEAR,D=BANK_UNDERGROWTH.detail,f=(v:number)=>v.toFixed(3);
  m.onBeforeCompile=(sh,r)=>{before.call(m,sh,r);
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vCrispW;').replace('#include <begin_vertex>','#include <begin_vertex>\nvCrispW = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vCrispW;\nfloat crispLawn = 0.0;\nfloat crispGreen( vec3 c ) { return ( c.g - 0.5 * ( c.r + c.b ) ) / ( dot( c, vec3( 0.2126, 0.7152, 0.0722 ) ) + 0.02 ); }\nfloat tuftHash( vec2 p ) { p = fract( p * vec2( 0.3183099, 0.3678794 ) + 0.1 ); p *= 17.0; return fract( p.x * p.y * ( p.x + p.y ) ); }\nfloat tuftNoise( vec2 x ) { vec2 i = floor( x ), f = fract( x ); f = f * f * ( 3.0 - 2.0 * f ); return mix( mix( tuftHash( i ), tuftHash( i + vec2( 1, 0 ) ), f.x ), mix( tuftHash( i + vec2( 0, 1 ) ), tuftHash( i + vec2( 1, 1 ) ), f.x ), f.y ); }')
@@ -675,6 +683,17 @@ export function groundCrisp<M extends THREE.MeshLambertMaterial>(m:M):M{
     diffuseColor.rgb *= 1.0 + ${f(LAWN_MOWN.turf.amp)} * ( 2.0 * turfN - 1.0 ) * ( 1.0 - smoothstep( ${f(LAWN_MOWN.turf.fade[0])}, ${f(LAWN_MOWN.turf.fade[1])}, turfPx ) ) * mownIn; }
   } }
 #endif`).replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+ // W21 C3 pass 2: the rock-foot bank's undergrowth broken into shrub masses and dappled leaves (BANK_UNDERGROWTH.detail)
+ { vec3 ugN = inverseTransformDirection( normal, viewMatrix );
+  float ugG = ( diffuseColor.g - max( diffuseColor.r, diffuseColor.b ) ) / max( diffuseColor.g, 1e-3 );
+  float ugIn = step( ${f(ROCK_FOOT.box[0])}, vCrispW.x ) * step( vCrispW.x, ${f(ROCK_FOOT.box[1])} ) * step( ${f(ROCK_FOOT.box[2])}, vCrispW.z ) * step( vCrispW.z, ${f(ROCK_FOOT.box[3])} ) * smoothstep( 0.15, 0.35, ugG ) * ( 1.0 - smoothstep( 0.6, 0.85, ugN.y ) );
+  if ( ugIn > 0.0 ) {
+   vec2 ugP = vec2( vCrispW.x, vCrispW.y * 0.8 + vCrispW.z * 0.6 );
+   float ugPx = fwidth( ugP.x ) + fwidth( ugP.y );
+   float ugM = 0.65 * tuftNoise( ugP / ${f(D.mass)} ) + 0.35 * tuftNoise( ugP / ${f(D.mass*.5)} + 5.3 );
+   float ugL = tuftNoise( ugP / ${f(D.leaf)} + 9.1 );
+   float ugS = mix( ${f(D.shade[0])}, ${f(D.shade[1])}, smoothstep( 0.25, 0.8, ugM ) ) * mix( 1.0, mix( ${f(D.leafShade[0])}, ${f(D.leafShade[1])}, ugL ), 1.0 - smoothstep( ${f(D.fade[0])}, ${f(D.fade[1])}, ugPx / ${f(D.leaf)} ) );
+   diffuseColor.rgb *= mix( 1.0, ugS, ugIn ); } }
  normal = normalize( mix( normal, normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz ), ${f(LAWN_EVEN.even)} * crispLawn ) );`);};
  m.customProgramCacheKey=()=>`${key}+waverley-ground-crisp`;
  return m;
@@ -809,7 +828,7 @@ function paintGround(ground:Pick<Terrain,'normalAt'|'heightAt'>,slopeAt:(x:numbe
  // W21 C3: the rock-foot bank's slope is undergrowth, not bare rock (BANK_UNDERGROWTH); after the paths, so the faded steep path and its
  // verge (castle view x 730-880, y 560-600, own capture p1: the smeared band) are under it too
  if(wvStreets){const [bx0,bx1,bz0,bz1]=ROCK_FOOT.box;for(let x=bx0;x<bx1;x+=2)for(let z=bz0;z<bz1;z+=2){const a=bankUndergrowth(x+1,z+1,ground.heightAt(x+1,z+1),slopeAt(x+1,z+1));if(a<=0)continue;
-  const r=hash(x,z,97),M=BANK_UNDERGROWTH;g.globalAlpha=a*(.8+.2*hash(x,z,98));g.fillStyle=r<M.mix[0]?M.tones[0]:r<M.mix[1]?M.tones[1]:M.tones[2];g.fillRect((x-x0)*s,(z-z0)*s,2*s+.5,2*s+.5);}g.globalAlpha=1;}
+  const r=hash(x,z,97),M=BANK_UNDERGROWTH;g.globalAlpha=a;g.fillStyle=r<M.mix[0]?M.tones[0]:r<M.mix[1]?M.tones[1]:M.tones[2];g.fillRect((x-x0)*s,(z-z0)*s,2*s+.5,2*s+.5);}g.globalAlpha=1;}
  // streets by class, which the builder's ROAD_WIDTH carries: main roads asphalt, lanes and service roads a paler worn asphalt,
  // pedestrian streets (the Royal Mile's setts, Rose Street) stone; narrow first, so a main road runs over its side streets
  // (Waverley: each carriageway's kerbs, STREET_EDGE, first, so the tarmac lies between them)

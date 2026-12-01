@@ -225,6 +225,8 @@ export function castleRockFace<M extends THREE.Material>(m:M):M{
 { vec3 n = normalize(vCastleRockN);
  float zone = smoothstep(${x0}-${F.edge.toFixed(1)},${x0},vCastleRockW.x)*(1.0-smoothstep(${x1},${x1}+${F.edge.toFixed(1)},vCastleRockW.x))*smoothstep(${z0}-${F.edge.toFixed(1)},${z0},vCastleRockW.z)*(1.0-smoothstep(${z1},${z1}+${F.edge.toFixed(1)},vCastleRockW.z));
  float steep = zone*(1.0-smoothstep(${F.to.toFixed(2)},${F.from.toFixed(2)},abs(n.y)));
+ // W21 C3: a green cover pixel (the rock-foot bank's undergrowth, waverley-city-ground.ts BANK_UNDERGROWTH) keeps its paint
+ steep *= 1.0-smoothstep(0.15,0.35,(diffuseColor.g-max(diffuseColor.r,diffuseColor.b))/max(diffuseColor.g,1e-3));
  if (steep > 0.0) {
   vec2 ruv = abs(n.x) > abs(n.z) ? vCastleRockW.zy : vCastleRockW.xy;
   vec3 rockTex = mix(vec3(1.0), texture2D(castleRockMap, ruv*${size}).rgb*${(cragMapScale).toFixed(4)}, ${F.contrast.toFixed(2)});
