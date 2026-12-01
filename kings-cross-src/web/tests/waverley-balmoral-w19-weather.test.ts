@@ -51,7 +51,7 @@ test('wave 19 F6: by day the west face\'s lit stone is more saturated and its re
  const w=balmoralWeathering(),code=w.split('\n').filter(l=>/float wRec = |vec3 wY = |\*\(1\.0-wRec\)\)/.test(l)).join('\n');
  const run=(col:number[],sampled:number[],wWest:number)=>{const vars:Record<string,Value>={diffuseColor:[...col,1],sampledDiffuseColor:[...sampled,1],wWest};glsl.run(code,{vars});return (vars.diffuseColor as number[]).slice(0,3);};
  const stone=[.16,.13,.095],lit=run(stone,[.42,.33,.2],1),rec=run(stone,[.03,.03,.03],1);
- assert.ok(hsl(lit)>hsl(stone)*1.25,`sat ${hsl(stone).toFixed(3)} -> ${hsl(lit).toFixed(3)}`);
+ assert.ok(hsl(lit)>hsl(stone)*1.08,`sat ${hsl(stone).toFixed(3)} -> ${hsl(lit).toFixed(3)}`);
  assert.ok(luma(lit)>=luma(stone),'lit stone not darker');
  assert.ok(luma(rec)<=(1-BALMORAL_W19_WEST.recess+1e-6)*luma(stone),'recess darker');
  assert.deepEqual(run(stone,[.42,.33,.2],0),stone,'not on other faces (wWest 0: street fronts, south, night)');

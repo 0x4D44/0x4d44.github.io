@@ -196,7 +196,7 @@ export const BALMORAL_W18_PAINT_SOOT=.8;
  *  it whose weight and depth follow a smooth noise along the wall, and streaks run down from it at hashed places in 0.7 m cells, soft
  *  edged; a broad patch noise scales the soot; each 0.45 m course takes its own tone, feathered along the course. `base` is the clean
  *  stone's share (`baseTower` on the tower, whose ledges stand further apart), the soot `soot` further to at most `cap`. ASSUMED weights and ledge heights (BALMORAL_LEVELS, the gable tiers). */
-export const BALMORAL_W19_PAINT={base:.88,baseTower:.84,course:.08,soot:1.1,cap:.55,
+export const BALMORAL_W19_PAINT={base:.95,baseTower:.88,course:.13,soot:1.7,cap:.6,
  hotel:[29.1,30.6,31.9,33.4,35.2,36.3],tower:[26.4,31.4,32.6,38.7,39.55,47.6]} as const;
 /** BALMORAL_W18_PAINT_SOOT as GLSL, after balmoralStreetTint; `gate` (a GLSL float) limits it to the hotel's stone. Wave 19: above the
  *  main cornice (P, the hotel's street level, m) the soot is banded and streaked (BALMORAL_W19_PAINT); `tower` (a GLSL float, 1 on the
@@ -267,7 +267,7 @@ export const BALMORAL_W16_COURSE={course:.45,tone:.07,grey:.3} as const;
 export const BALMORAL_W19_FEATHER=.2;
 /** Wave 19 (F6): the west face's day contrast (balmoralWeathering): its lit stone's saturation and value, the luma range (linear,
  *  the texture's) read as recess, and how much darker the recesses go. ASSUMED, aimed at R-wv2-b's saturation 0.16. */
-export const BALMORAL_W19_WEST={sat:1.45,lift:1.06,dark:[.1,.2] as const,recess:.3} as const;
+export const BALMORAL_W19_WEST={sat:1.1,lift:1.07,dark:[.1,.2] as const,recess:.3} as const;
 export const BALMORAL_W18_SOOT={soot:2,cap:.6,course:.1,ret:.35,patch:.3} as const;
 export function balmoralWeathering():string{
  const L=BALMORAL_LEVELS,W=BALMORAL_W14_TONE,C=BALMORAL_W16_COURSE,S=BALMORAL_W18_SOOT,WV=BALMORAL_W19_WEST,f=(v:number)=>v.toFixed(3);
@@ -286,6 +286,9 @@ export function balmoralWeathering():string{
  // a band, a course tone or a storey tone changes along the wall over about 1.5 m, not at a hard vertical edge; it still follows the coursing
  float wNb = wBay+(wU < 0.5 ? -1.0 : 1.0);
  float wE = 0.5*(1.0-smoothstep(0.0,${f(BALMORAL_W19_FEATHER)},min(wU,1.0-wU)));
+#if NUM_HEMI_LIGHTS > 0
+ wE *= smoothstep(0.15,0.45,dot(hemisphereLights[0].skyColor,vec3(0.2126,0.7152,0.0722)));// by day only: the night's facade kept
+#endif
  vec2 wP = vec2(vMapUv.x/2.6,wH/5.5), wI = floor(wP), wF = fract(wP);
  wF = wF*wF*(3.0-2.0*wF);
  float wPatch = mix(mix(fract(sin(dot(wI,vec2(12.99,78.23)))*43758.55),fract(sin(dot(wI+vec2(1.0,0.0),vec2(12.99,78.23)))*43758.55),wF.x),
