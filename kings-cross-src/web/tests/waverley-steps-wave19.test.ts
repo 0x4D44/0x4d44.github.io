@@ -75,3 +75,15 @@ test('wave 19 steps2 pass 2 (the scorer on c4dde6f5): the deep box meets the doo
   if(h&&h.face!.normal.y>-.5)first=y;}edge.push(first);}
  const n=edge.length-1;edge.forEach((e,i)=>assert.ok(Math.abs(e-(edge[0]+(edge[n]-edge[0])*i/n))<=1,`column ${1064+4*i}: edge ${e}, ${edge.join(',')}`));
 });
+
+test('wave 19 steps2 pass 3 (the scorer on a5820c62): the far sidelight jamb and the sign column meet the box as one pillar, no step',()=>{
+ // wv-waverley-steps, x 956-1000 (MEASURED a5820c62: the edge ran 93,91,88,86,86,86,84,81,80,..., level over the column's top and
+ // then falling again over the jamb's face): read down from the soffit as above, the edge falls to the pillar's corner and then runs
+ // level, never level and then falling again
+ const c=(cams as any)['wv-waverley-steps'],k=new THREE.PerspectiveCamera(c.fov,1.6,.1,9000);k.position.set(...(c.pos as [number,number,number]));k.lookAt(...(c.target as [number,number,number]));k.updateMatrixWorld();
+ const m=mesh('waverley-steps-wall');m.updateMatrixWorld(true);const rc=new THREE.Raycaster(),edge:number[]=[];
+ for(let x=956;x<=1000;x+=4){let prev=false,first=-1;for(let y=60;y<110&&first<0;y++){rc.setFromCamera(new THREE.Vector2(x/640-1,1-y/400),k);const h=rc.intersectObject(m,false)[0];
+  const u=!!h&&h.face!.normal.y<-.5;if(prev&&!u&&h)first=y;prev=u;}edge.push(first);}
+ assert.ok(edge.every(e=>e>0),`the soffit's edge found in every column: ${edge.join(',')}`);
+ const level=edge.findIndex((e,i)=>i>0&&e===edge[i-1]);assert.ok(level>0&&edge.slice(level).every(e=>e===edge[level]),`edge ${edge.join(',')}`);
+});
