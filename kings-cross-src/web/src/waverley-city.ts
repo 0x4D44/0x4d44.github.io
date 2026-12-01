@@ -769,15 +769,20 @@ export function facadeWindows(key:string,oldTown:boolean):[number,number,number]
 export const FACADE_WINDOWS_GLSL=(()=>{const B=FACADE_WINDOWS.block,L=FACADE_WINDOWS.lot,N=FACADE_WINDOWS.near,v=(a:number,b:number)=>`vec2( ${a.toFixed(4)}, ${b.toFixed(4)} )`;
  return `
 #ifdef FABRIC_LOT
- vec2 fabCell = floor( vMapUv ), fabF = vMapUv - fabCell;
- float fabGate = smoothstep( ${N.from.toFixed(1)}, ${N.to.toFixed(1)}, length( vViewPosition ) ) );
- vec2 fabA = ${v(B.x[0],B.y[0])}, fabB = ${v(B.x[1],B.y[1])};
+ vec2 fabCell = floor( vMapUv );
+ vec2 fabF = vMapUv - fabCell;
+ float fabGate = smoothstep( ${N.from.toFixed(1)}, ${N.to.toFixed(1)}, length( vViewPosition ) );
+ vec2 fabA = ${v(B.x[0],B.y[0])};
+ vec2 fabB = ${v(B.x[1],B.y[1])};
  float fabLot = floor( fabCell.x / ( ${L.bays[0].toFixed(1)} + floor( ${(L.bays[1]-L.bays[0]+1).toFixed(1)} * fract( vFabricLot.z * 13.1 ) ) ) );
  float fabH = fract( sin( fabLot * 12.9898 + vFabricLot.z * 78.233 ) * 43758.5453 );
- float fabOn = step( 0.001, dot( abs( vFabricLot - 1.0 ), vec3( 1.0 ) ) ); // (1, 1, 1): a face that keeps the map's
+ float fabOn = step( 0.001, dot( abs( vFabricLot - 1.0 ), vec3( 1.0 ) ) );
  vec3 fabS = mix( vec3( 1.0 ), vFabricLot * mix( vec3( 1.0 ), vec3( mix( ${L.width[0].toFixed(3)}, 1.0, fabH ), mix( ${L.height[0].toFixed(3)}, 1.0, fract( fabH * 7.13 ) ), mix( ${L.glass[0].toFixed(3)}, ${L.glass[1].toFixed(3)}, fract( fabH * 3.71 ) ) ), fabOn ), fabGate );
- vec2 fabC = vec2( 0.5 - ( 0.5 - fabA.x ) * fabS.x, fabA.y ), fabD = vec2( 0.5 + ( fabB.x - 0.5 ) * fabS.x, fabA.y + ( fabB.y - fabA.y ) * fabS.y );
- vec2 fabLo = fabF * fabA / fabC, fabMid = fabA + ( fabF - fabC ) * ( fabB - fabA ) / ( fabD - fabC ), fabHi = fabB + ( fabF - fabD ) * ( 1.0 - fabB ) / ( 1.0 - fabD );
+ vec2 fabC = vec2( 0.5 - ( 0.5 - fabA.x ) * fabS.x, fabA.y );
+ vec2 fabD = vec2( 0.5 + ( fabB.x - 0.5 ) * fabS.x, fabA.y + ( fabB.y - fabA.y ) * fabS.y );
+ vec2 fabLo = fabF * fabA / fabC;
+ vec2 fabMid = fabA + ( fabF - fabC ) * ( fabB - fabA ) / ( fabD - fabC );
+ vec2 fabHi = fabB + ( fabF - fabD ) * ( 1.0 - fabB ) / ( 1.0 - fabD );
  vec2 fabUv = fabCell + mix( mix( fabLo, fabMid, step( fabC, fabF ) ), fabHi, step( fabD, fabF ) );
 #define vMapUv fabUv
 #endif
@@ -786,7 +791,8 @@ export const FACADE_WINDOWS_GLSL=(()=>{const B=FACADE_WINDOWS.block,L=FACADE_WIN
  *  quarter of a bay or more takes the glass's share of it (`share`, the glass's area in the bay), so a far wall does not speckle. */
 export const FACADE_GLASS_TONE_GLSL=(()=>{const g=FACADE_GLASS.stone,share=(g[1]-g[0])*(g[3]-g[2]);return `
 #ifdef FABRIC_LOT
- { vec2 fabG = fract( vMapUv ), fabW = fwidth( vMapUv );
+ { vec2 fabG = fract( vMapUv );
+  vec2 fabW = fwidth( vMapUv );
   float fabIn = step( ${g[0].toFixed(4)}, fabG.x ) * step( fabG.x, ${g[1].toFixed(4)} ) * step( ${g[2].toFixed(4)}, fabG.y ) * step( fabG.y, ${g[3].toFixed(4)} );
   diffuseColor.rgb *= mix( 1.0, fabS.z, mix( fabIn, ${share.toFixed(4)}, smoothstep( 0.12, 0.3, max( fabW.x, fabW.y ) ) ) ); }
 #endif
