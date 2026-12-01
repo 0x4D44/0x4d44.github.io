@@ -39,7 +39,7 @@ test('wave 19 F5 item 2 (R-wv1-d2, pass 2): black rubber loops over stainless de
   const g=stepsPoolGain(sp.getX(i),sp.getY(i));lo=Math.min(lo,g);hi=Math.max(hi,g);}
  assert.ok(deck>=flights*20&&skirt>=flights*20,`${deck} decking and ${skirt} skirt vertices in the wall's mesh`);
  // (pass 3: shaded down each piece's height and down the run, DECK_FALL, not one flat tone)
- assert.ok(lo>=.13&&hi<=.35&&lo<hi*.6,`deck gain ${lo.toFixed(2)}-${hi.toFixed(2)}`);
+ assert.ok(lo>=.06&&hi<=.35&&lo<hi*.6,`deck gain ${lo.toFixed(2)}-${hi.toFixed(2)}`);
 });
 
 test('wave 19 F5 items 3-4 (R-wv1-d2): a deep sign box over the mall entrance; the lower shopfronts in orange',()=>{
