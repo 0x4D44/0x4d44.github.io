@@ -34,7 +34,7 @@ test('W20 C4: the Calton crag\'s ground ramp is mostly scrub over softer-jointed
  assert.ok(CALTON_ROCK_FACE.contrast<=.4,'the joint map\'s streaks softer');
  assert.ok(fs.includes(CALTON_SCRUB.dark.map(v=>v.toFixed(4)).join(','))&&CALTON_SCRUB.at[0]<=.45&&CALTON_SCRUB.share>=.9,'scrub over most of the ramp');
  const [sr,sg,sb]=CALTON_SCRUB.light;assert.ok(sg>sr&&sr>sb,'a green scrub');
- assert.ok(fs.includes(`step(${CALTON_LAWN.box[0].toFixed(1)},vCaltonRockW.x)`)&&CALTON_LAWN.sat<1&&CALTON_LAWN.amp>0,'the lawn desaturated and varied in its box');
+ assert.ok(fs.includes(`smoothstep(${(CALTON_LAWN.box[0]-CALTON_LAWN.edge).toFixed(1)},${CALTON_LAWN.box[0].toFixed(1)},vCaltonRockW.x)`)&&CALTON_LAWN.edge>=20&&CALTON_LAWN.sat<1&&CALTON_LAWN.amp>0,'the lawn desaturated and varied in its box');
  // the box is Calton Hill's: it holds the summit by the panorama's eye (365, -301) and keeps clear of Princes Street Gardens (x < 0)
  const [x0,x1,z0,z1]=CALTON_LAWN.box;assert.ok(x0<=365&&x1>=365&&z0<=-301&&z1>=-301&&x0>0);
 });
