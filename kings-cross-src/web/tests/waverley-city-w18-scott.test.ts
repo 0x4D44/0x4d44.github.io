@@ -21,7 +21,7 @@ test('W18 C2: the day stone a step darker (the floodlit stone unchanged), the li
  assert.ok(F.lit>1.1&&F.lit<=1.2,`lit ${F.lit}`);
 });
 
-test('W18 C2: each outward face carries string courses over its shafts (with their soffits), and crockets climb the part\'s outermost arris alone',()=>{
+test('W18 C2: each outward face carries string courses over its shafts (with their soffits), and crockets climb every arris of its outward faces (W19)',()=>{
  const F=Mon.SCOTT_FACES as unknown as F18;assert.ok(F.crocket&&F.crocketPitch&&F.courses&&F.course&&F.courseOut,'SCOTT_FACES crockets and courses');
  const b=new Batch({colored:true});Mon.scottFaces(b,[{ring:sq,minHeight:0,top:20}],0,[0,-10]);
  const P=b.positions,N=b.normals,y0=F.foot,y1=20-F.head;
@@ -34,7 +34,10 @@ test('W18 C2: each outward face carries string courses over its shafts (with the
  const apex=(x:number,z:number)=>{let n=0;for(let i=0;i<P.length;i+=3)if(P[i+1]<y1&&Math.sign(P[i]-10)===x&&Math.sign(P[i+2])===z&&Math.abs(P[i]-10)>1.2&&Math.abs(P[i+2])>1.2)n++;return n;};
  const per=Math.floor((y1-y0-.3-F.crocketPitch*.6)/F.crocketPitch)+1;
  assert.ok(apex(1,1)>=per*3,`outermost corner: ${apex(1,1)} crocket vertices out past it`);
- for(const [x,z]of [[1,-1],[-1,1],[-1,-1]])assert.equal(apex(x,z),0,`none on corner ${x},${z}`);
+ // W19 re-pin (deliberate: the w18 p2 landing scorer names crockets on the one outer edge alone as a gap; W19 runs them up every arris
+ // of an outward face, waverley-city-w19-scott.test.ts): the corners of the outward faces (+x, +z) carry them; the inward corner none
+ for(const [x,z]of [[1,-1],[-1,1]])assert.ok(apex(x,z)>=per*3,`outward-face corner ${x},${z}: ${apex(x,z)} crocket vertices`);
+ assert.equal(apex(-1,-1),0,'none on the inward corner -1,-1');
  // each course's soffit, under it at the face (shaded as the face: pass 3, a downward normal rendered it a black bar)
  for(const sh of F.courses){const yb:number=y0+(y1-y0)*sh-F.course!;let k=0;for(let i=0;i<P.length;i+=3)if(Math.abs(P[i+1]-yb)<1e-6&&N[i]>.99&&Math.abs(P[i]-11.18)<1e-6)k++;assert.ok(k>=2,`soffit at ${yb.toFixed(2)}: ${k}`);}
  // p6 (a black dash on the base's left edge: the lower course on a due-west face, in the shade): there that course's front takes courseShade

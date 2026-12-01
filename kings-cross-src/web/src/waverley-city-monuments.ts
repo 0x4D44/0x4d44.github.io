@@ -854,6 +854,14 @@ export function scottArches(b:Batch,supports:{a:readonly Pt[];b:readonly Pt[]}[]
  *  noon sun: it lit courses on the south-west faces into pale bars; from the frozen view the dash is the only due-west course seen.) ASSUMED. */
 export const SCOTT_FACES={shafts:3,pitch:.75,shaft:.22,proud:.2,span:.82,foot:.3,head:.35,cap:1.1,knob:.2,nicheMin:.5,niche:[.42,.78],nicheTall:5,tone:.75,clear:.5,back:.03,shade:1.5,sunward:.5,
  lit:1.15,crocketPitch:1.5,crocket:.28,courses:[.42,.8],course:.3,courseOut:.26,courseShade:1.8,courseWest:.97,figure:[1.45,1.36,1.2],figureW:.62,figureMax:.6,figureD:.24,figureH:.82,head2:.16,headW:.55,base:.12,robe:.5,torso:.8,marble:[4.4,4.0,3.3]} as const;
+/** W19 C2 (w18 p2 landing scorer: from wv-scott-monument the base buttresses, x 575-600 and 700-735 y 450-600, long vertical light
+ *  and dark stripes, the string courses breaking them only slightly; no canopied niches; crockets on one edge of each buttress only):
+ *  over each SCOTT_FACES course a set-off, its weathering rising `weather` m from the course's front edge back to the face; over the
+ *  upper course a gablet in front of each bay between the shafts (`gableMin` m wide or more), rising `gablePitch` of its width (at
+ *  most `gableMax` m) to a finial `finial` m square, the canopy over the niche where the bay holds one; and the crockets
+ *  (SCOTT_FACES.crocketPitch) up every arris of an outward face within `arrisReach` m of the outermost one, not that one alone. In
+ *  the lit stone (SCOTT_FACES.lit). ASSUMED, by eye off R-wv3-b. */
+export const SCOTT_SET={weather:.3,gableMin:.3,gablePitch:1.4,gableMax:1.4,finial:.12,arrisReach:4} as const;
 /** W12 C2 (both scorers: the ground-stage arches read "a solid dark mass" where R-wv3-b shows open pointed arches with depth): each arch
  *  is moulded in two orders, the inner set `inset` m in from the outer and `recess` m back from each face, with its own jambs to the
  *  ground; a hood mould `hood` m square `hoodOut` m out runs round the outer order's head on both faces; and over each arch of more than
@@ -912,11 +920,22 @@ export function scottFaces(b:Batch,parts:readonly {ring:readonly Pt[];minHeight:
     // (pass 2: its soffit, seen from the gardens below; open, the course read as a black line; pass 3: in the stone's tone the
     // soffit, lit by the ground's bounce alone, still rendered a near-black bar, 0-20, on the piers, and its tone barely moved it: it is
     // shaded as the face it projects from, its normal the face's, so it reads as the moulding's lower edge, not a slot)
-    b.poly([V(-half,off-.02),V(-half,off+F.courseOut),V(half,off+F.courseOut),V(half,off-.02)],undefined,{facing:[0,-1,0],normal:[n[0],0,n[1]],color:body});}
+    b.poly([V(-half,off-.02),V(-half,off+F.courseOut),V(half,off+F.courseOut),V(half,off-.02)],undefined,{facing:[0,-1,0],normal:[n[0],0,n[1]],color:body});
+    // W19: a set-off over the course, its weathering sloping from the course's front edge back up to the face, so the shafts and
+    // their shadows read as stages, not unbroken stripes (SCOTT_SET)
+    {const T=SCOTT_SET,W=(s:number,o:number,y:number):V3=>{const r=at(s,o);return [r[0],y,r[1]];},yw=yc+T.weather;
+     b.poly([W(-half,off+F.courseOut,yc),W(half,off+F.courseOut,yc),W(half,off-.02,yw),W(-half,off-.02,yw)],undefined,{facing:[n[0]*T.weather,F.courseOut,n[1]*T.weather],color:lit});
+     for(const sd of [-1,1])b.poly([W(sd*half,off+F.courseOut,yc),W(sd*half,off-.02,yc),W(sd*half,off-.02,yw)],undefined,{facing:[ax[0]*sd,0,ax[1]*sd],color:lit});
+     // and over the upper course, a crocketed gablet in front of each bay between the shafts (the niche's canopy where it has one)
+     if(sh===F.courses[F.courses.length-1])for(let i=0;i+1<k;i++){const g0=ss[i]+e,g1=ss[i+1]-e,gm=(g0+g1)/2,rise=Math.min(T.gableMax,(g1-g0)*T.gablePitch),fo=off+F.courseOut+.01,bo=off-.02,yt=yw-.02;
+      if(g1-g0<T.gableMin)continue;
+      b.poly([W(g0,fo,yt),W(g1,fo,yt),W(gm,fo,yt+rise)],undefined,{facing:[n[0],0,n[1]],color:lit});
+      for(const sd of [-1,1]){const ge=sd<0?g0:g1;b.poly([W(ge,fo,yt),W(gm,fo,yt+rise),W(gm,bo,yt+rise),W(ge,bo,yt)],undefined,{facing:[ax[0]*sd*rise,Math.abs(ge-gm),ax[1]*sd*rise],color:lit});}
+      const fq=at(gm,(fo+bo)/2),fe=T.finial/2;stonePyramid(b,[[fq[0]-fe,fq[1]-fe],[fq[0]+fe,fq[1]-fe],[fq[0]+fe,fq[1]+fe],[fq[0]-fe,fq[1]+fe]],yt+rise-.05,yt+rise+T.finial*3.5,lit);}}}
    // (from 0.6 of a pitch over the foot, so no knob sits on the stepped arch floors' heights the r7 test keeps clear)
    // (pass 2: on the part's outermost arris only, the one on its outline; on the others the knobs' shaded sides read as dark flecks
    // over the lit faces)
-   for(const sd of [-1,1]){const q=at(sd*half,off),key=`${q[0].toFixed(2)},${q[1].toFixed(2)}`;if(arris.has(key)||Math.hypot(q[0]-mid[0],q[1]-mid[1])<far-.01)continue;arris.add(key);
+   for(const sd of [-1,1]){const q=at(sd*half,off),key=`${q[0].toFixed(2)},${q[1].toFixed(2)}`;if(arris.has(key)||Math.hypot(q[0]-mid[0],q[1]-mid[1])<far-SCOTT_SET.arrisReach)continue;arris.add(key);
     const h=F.crocket/2,k0=at(sd*(half+h*.6),off+h*.6);
     for(let y=y0+F.crocketPitch*.6;y<y1-.3;y+=F.crocketPitch)stonePyramid(b,[[k0[0]-h,k0[1]-h],[k0[0]+h,k0[1]-h],[k0[0]+h,k0[1]+h],[k0[0]-h,k0[1]+h]],y-.05,y+F.crocket*1.6,body);}
    if(y1-y0<F.nicheTall)continue;
