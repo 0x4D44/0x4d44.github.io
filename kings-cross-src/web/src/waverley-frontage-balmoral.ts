@@ -740,6 +740,10 @@ function neTurretWindows(b:BalmoralBatches,c:Pt,P:number,ring:readonly Pt[]){
    b.paint.poly([q(-hw-.2,P+y0-.13,.14),q(hw+.2,P+y0-.13,.14),q(hw+.2,P+y0-.25,.14),q(-hw-.2,P+y0-.25,.14)],undefined,{normal:nn,color:dress});
    b.paint.poly([q(-hw-.1,P+y0-.25,.03),q(hw+.1,P+y0-.25,.03),q(hw+.1,P+y0-.45,.03),q(-hw-.1,P+y0-.45,.03)],undefined,{normal:nn,color:shade});}}
 }
+/** Wave 18 (F1, both frontage baselines 7a84404b: from wv-balmoral-east-end, x 380-560 y 210-330, the stacks on the North Bridge gables,
+ *  1.8-2 m deep and seen from the side, read as stepped stone slabs (MEASURED by raycasting the frozen view: the stone there is the stacks'
+ *  side faces); R-wv2-a2: slender multi-flue stacks): every stack's half depth across its run of flues, 0.5 m (was 0.9; ASSUMED). */
+export const STACK_DEEP=.5;
 /** Whether plan point p lies inside ring r (even-odd). */
 const inside=(r:readonly Pt[],p:Pt)=>{let c=false;for(let i=0,j=r.length-1;i<r.length;j=i++){const a=r[i]!,b=r[j]!;if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])c=!c;}return c;};
 /** The hotel body on its OSM outline: walls in the facade texture to the main cornice, cornice, mansard attic, Dutch gables, dormers, stacks, corner domes. */
@@ -786,9 +790,9 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
  const stacks:[number,number][]=[];
  const chimney=(s0:V3,along:V3,n:V3,ch:number,hw:number,cans:readonly number[],from=y2-1)=>{
   const s0n=b.paint.count;
-  obox(b.paint,[s0[0],(from+ch)/2,s0[2]],along,[0,1,0],n,[hw,(ch-from)/2,.9],stone);
-  obox(b.paint,[s0[0],ch-.45,s0[2]],along,[0,1,0],n,[hw+.08,.08,.98],cornice);
-  obox(b.paint,[s0[0],ch+.12,s0[2]],along,[0,1,0],n,[hw+.16,.15,1.05],cornice);
+  obox(b.paint,[s0[0],(from+ch)/2,s0[2]],along,[0,1,0],n,[hw,(ch-from)/2,STACK_DEEP],stone);
+  obox(b.paint,[s0[0],ch-.45,s0[2]],along,[0,1,0],n,[hw+.08,.08,STACK_DEEP+.08],cornice);
+  obox(b.paint,[s0[0],ch+.12,s0[2]],along,[0,1,0],n,[hw+.16,.15,STACK_DEEP+.15],cornice);
   for(const d of cans)prism(b.paint,s0[0]+along[0]*d,s0[2]+along[2]*d,.17,ch+.27,ch+1.05,6,C(0x7a6a5c),0,true);
   stacks.push([s0n,b.paint.count]);};
  for(let i=0;i<roof.length;i++){
@@ -909,11 +913,11 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
     // wave 12: the shafts 0.9 m deep in half (were 0.75) and the single ones 1.7 m wide in half (were 1.5), heavier (ASSUMED)
     const shafts:[number,number,number[]][]=pair?[[-1.05,.7,[-.5,0,.5]],[1.05,.7,[-.5,0,.5]]]:[[0,1.7,[-1.2,-.4,.4,1.2]]];
     const st0=b.paint.count;
-    if(pair)obox(b.paint,[s0[0],(y2-1+ch-1.6)/2,s0[1]],along,[0,1,0],n,[1.75,(ch-1.6-y2+1)/2,.9],stone);
+    if(pair)obox(b.paint,[s0[0],(y2-1+ch-1.6)/2,s0[1]],along,[0,1,0],n,[1.75,(ch-1.6-y2+1)/2,STACK_DEEP],stone);
     for(const [o,hw,cans] of shafts){const sx=s0[0]+along[0]*o,sz=s0[1]+along[2]*o;
-     obox(b.paint,[sx,(y2-1+ch)/2,sz],along,[0,1,0],n,[hw,(ch-y2+1)/2,.9],stone);
-     obox(b.paint,[sx,ch-.45,sz],along,[0,1,0],n,[hw+.08,.08,.98],cornice);
-     obox(b.paint,[sx,ch+.12,sz],along,[0,1,0],n,[hw+.16,.15,1.05],cornice);
+     obox(b.paint,[sx,(y2-1+ch)/2,sz],along,[0,1,0],n,[hw,(ch-y2+1)/2,STACK_DEEP],stone);
+     obox(b.paint,[sx,ch-.45,sz],along,[0,1,0],n,[hw+.08,.08,STACK_DEEP+.08],cornice);
+     obox(b.paint,[sx,ch+.12,sz],along,[0,1,0],n,[hw+.16,.15,STACK_DEEP+.15],cornice);
      for(const d of cans)prism(b.paint,sx+along[0]*d,sz+along[2]*d,.17,ch+.27,ch+1.05,6,C(0x7a6a5c),0,true);}
     stacks.push([st0,b.paint.count]);
    }
@@ -931,12 +935,12 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
   // simplified line as the balcony; the facade texture draws its shadow line under it (ASSUMED sizes)
   // wave 18 (F1, both frontage baselines 7a84404b: from the Mound, x 40-520 y 215-420, the string courses read shallow and the cornice
   // throws little shadow; R-wv2-b is deeply modelled): off the street fronts (the faces the Mound sees) each course stands RELIEF_W18.course
-  // m proud over a sooted soffit and the shade it throws on the wall under it, and a band of the cornice's shade runs under its frieze
+  // m proud over a sooted soffit and the shade it throws on the wall under it (in the frieze's shade, not a near-black line), and a band of the cornice's shade runs under its frieze
   // (ASSUMED depths; the street fronts keep wave 9's)
   const offStreet=!(n[2]<-.8||n[0]>.8),cd=offStreet?RELIEF_W18.course/2:.15,at=(o:number):[Pt,Pt]=>[[a[0]+n[0]*o,a[1]+n[2]*o],[c[0]+n[0]*o,c[1]+n[2]*o]];
   for(const y of BALMORAL_SILL_COURSES){wallBox(b.paint,...at(cd),P+y,P+y+.22,cd,cornice,cd);
    if(offStreet){const [p0,p1]=at(2*cd-.02),[w0,w1]=at(.03);b.paint.poly([[w0[0],P+y-.01,w0[1]],[w1[0],P+y-.01,w1[1]],[p1[0],P+y-.01,p1[1]],[p0[0],P+y-.01,p0[1]]],undefined,{facing:[0,-1,0],color:headShade});
-    wallBox(b.paint,...at(.02),P+y-RELIEF_W18.shade,P+y-.01,.02,headShade,.02);}}
+    wallBox(b.paint,...at(.02),P+y-RELIEF_W18.shade,P+y-.01,.02,frieze,.02);}}
   if(offStreet)wallBox(b.paint,...at(.04),top-1.6-RELIEF_W18.frieze,top-1.6,.04,frieze,.04);
  }
  // projecting bays, two storeys of the street fronts 0.6 m proud from the balcony to the cornice (R-wv2-a2: bays along the whole Princes Street
@@ -1162,7 +1166,7 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
    const nearLine=Math.abs(dx*tz-dz*tx)/dt<15,ch=Math.min(apex+(nearLine?2.4:3.3),...[-1.7,0,1.7].map(o=>roofCap(...xz(pt(o,og-1.25,0)))-1.05)),y=Math.min(apex-2.5,wing?wing.yr-wing.k*1.45-.2:Infinity);
    if(ch>=apex+1.5){
     const sb=b.paint.count;
-    obox(b.paint,[s0[0],(y+ch-1.8)/2,s0[2]],along,[0,1,0],n,[1.45,(ch-1.8-y)/2,1.0],stone);
+    obox(b.paint,[s0[0],(y+ch-1.8)/2,s0[2]],along,[0,1,0],n,[1.45,(ch-1.8-y)/2,STACK_DEEP+.05],stone);
      stacks.push([sb,b.paint.count]);// the pair's shared base, a stack too
      for(const o of [-.8,.8])chimney(pt(o,og-1.25,0),along,n,ch,.65,[-.35,.35],y);}}
  }
