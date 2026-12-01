@@ -90,7 +90,9 @@ test('W14 p3 S5: the returns lit as a mid shade, never below the plinth, and the
   // long run, except a door's two returns, each as deep as its course is proud; and the low course's faces lit from above.
   for(let q=0;q<trim.count;q+=4){const c=[0,1,2].map(i=>trim.colors[q*3+i]!),ys=[0,1,2,3].map(k=>trim.positions[(q+k)*3+1]!),lo=Math.min(...ys),hi=Math.max(...ys),ny=trim.normals[q*3+1]!;
    // Wave 18 (re-pin, deliberate; S5 3, the plinth olive-dark): both courses now concoursePlinthCourses()'s warmed stone.
-   const is=(r:Rgb)=>c.every((v,i)=>Math.abs(v-r[i]!)<1e-6),course=concoursePlinthCourses().some(is);
+   // Wave 19 (re-pin, deliberate; w18 block p2 cmp score, "what still blocks S5" 2: a tone step between neighbouring bays in the wall
+   // stone): each plinth piece takes its bay's tone, so a course is matched as its colour times a tone in 1 +- vary.
+   const toned=(c:ArrayLike<number>,r:ArrayLike<number>):boolean=>{const f=c[0]!/r[0]!;return f>=1-U.carved.vary-1e-9&&f<=1+U.carved.vary+1e-9&&[0,1,2].every(i=>Math.abs(r[i]!*f-c[i]!)<1e-9);},course=concoursePlinthCourses().some(r=>toned(c,r));
    if(course&&hi<=U.plinthSteps[1][0]+1e-6&&Math.abs(ny)<1e-6){
     const xs=[0,1,2,3].map(k=>[trim.positions[(q+k)*3]!,trim.positions[(q+k)*3+2]!]),run=Math.max(...xs.map(a=>Math.max(...xs.map(b=>Math.hypot(a[0]!-b[0]!,a[1]!-b[1]!)))));
     assert.ok(run>.5||U.plinthSteps.some(([t,o])=>Math.abs(hi-t)<1e-6&&Math.abs(run-o)<1e-6),`${id}: a ${run.toFixed(2)} m plinth face (an end face)`);}

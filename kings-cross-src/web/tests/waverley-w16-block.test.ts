@@ -19,11 +19,14 @@ test('W16 S5: every door leaf reaches the deck and no plinth course runs across 
  assert.ok(U.plinthSteps[1][1]>U.pilasterDepth&&U.plinthSteps[0][1]>U.plinthSteps[1][1],'both courses proud of the piers');
  // Wave 18 (re-pin, deliberate; S5 3, the plinth olive-dark): the courses are concoursePlinthCourses()'s warmed stone.
  const door=rgb(U.paint.door),courses:Rgb[]=concoursePlinthCourses();
+ // Wave 19 (re-pin, deliberate; w18 block p2 cmp score, "what still blocks S5" 2: a tone step between neighbouring bays in the wall
+ // stone): each plinth piece takes its bay's tone, so a course is matched as its colour times a tone in 1 +- vary.
+ const toned=(c:ArrayLike<number>,r:ArrayLike<number>):boolean=>{const f=c[0]!/r[0]!;return f>=1-U.carved.vary-1e-9&&f<=1+U.carved.vary+1e-9&&[0,1,2].every(i=>Math.abs(r[i]!*f-c[i]!)<1e-9);};
  for(const area of areas){const {trim}=concourseUnitBatches([area],()=>0);let doors=0,faces=0;
   const leaves:ReturnType<typeof quad>[]=[],plinths:ReturnType<typeof quad>[]=[];
   for(let q=0;q+3<trim.count;q+=4){const Q=quad(trim,q),ys=Q.p.map(p=>p[1]!);if(Math.abs(Q.n[1]!)>.9)continue;
    if(same(Q.c,door)){leaves.push(Q);assert.ok(Math.min(...ys)<=1e-6,`${area.id}: a door leaf stops ${Math.min(...ys).toFixed(2)} m over the deck`);}
-   {const l=Math.hypot(Q.p[1]![0]!-Q.p[0]![0]!,Q.p[1]![2]!-Q.p[0]![2]!);if(courses.some(c=>same(Q.c,c))&&!U.plinthSteps.some(([,o])=>Math.abs(l-o)<1e-6))plinths.push(Q);}}// (a run, not a door's return)
+   {const l=Math.hypot(Q.p[1]![0]!-Q.p[0]![0]!,Q.p[1]![2]!-Q.p[0]![2]!);if(courses.some(c=>toned(Q.c,c))&&!U.plinthSteps.some(([,o])=>Math.abs(l-o)<1e-6))plinths.push(Q);}}// (a run, not a door's return)
   for(const L of leaves){doors++;const mx=L.p.reduce((a,p)=>a+p[0]!,0)/4,mz=L.p.reduce((a,p)=>a+p[2]!,0)/4;
    for(const P of plinths){const [a,b]=[P.p[0]!,P.p[1]!],dx=b[0]!-a[0]!,dz=b[2]!-a[2]!,l2=dx*dx+dz*dz,t=((mx-a[0]!)*dx+(mz-a[2]!)*dz)/l2;
     const off=Math.abs((mx-a[0]!)*dz-(mz-a[2]!)*dx)/Math.sqrt(l2);

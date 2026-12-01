@@ -57,7 +57,10 @@ test('W14 S5: a heavy cornice drip (corona 0.45 m or more out) over a shadow ban
   // Wave 16 (re-pin, deliberate): the plinth's courses moved to the untextured trim batch (w16 block: an even-toned course).
   // Wave 18 (re-pin, deliberate; station baselines 7a84404b S5 3: "the plinth is olive-dark rather than buff in shade"): the low course
   // now the dressed stone warmed in shade (concoursePlinthCourses), not the block's grey-olive plinth paint.
-  {const {trim}=concourseUnitBatches([area],()=>0);for(let q=0;q<trim.count;q+=4){const ys=[0,1,2,3].map(k=>trim.positions[(q+k)*3+1]!);if(same(trim.colors.slice(q*3,q*3+3),concoursePlinthCourses()[0])&&Math.abs(Math.max(...ys)-t0)<1e-6)course++;}}
+  // Wave 19 (re-pin, deliberate; w18 block p2 cmp score, "what still blocks S5" 2: a tone step between neighbouring bays in the wall
+  // stone): each plinth piece takes its bay's tone, so a course is matched as its colour times a tone in 1 +- vary.
+  const toned=(c:ArrayLike<number>,r:ArrayLike<number>):boolean=>{const f=c[0]!/r[0]!;return f>=1-U.carved.vary-1e-9&&f<=1+U.carved.vary+1e-9&&[0,1,2].every(i=>Math.abs(r[i]!*f-c[i]!)<1e-9);};
+  {const {trim}=concourseUnitBatches([area],()=>0);for(let q=0;q<trim.count;q+=4){const ys=[0,1,2,3].map(k=>trim.positions[(q+k)*3+1]!);if(toned(trim.colors.slice(q*3,q*3+3),concoursePlinthCourses()[0])&&Math.abs(Math.max(...ys)-t0)<1e-6)course++;}}
   assert.ok(h-.3-Math.max(U.fascia[1],h-.3-U.dripShadow)<=.25+1e-9,'the band no deeper than 0.25 m');
   assert.ok(band>=1&&frieze>=1&&course>=1,`${id}: ${band} shadow bands, ${frieze} shaded friezes, ${course} plinth course faces`);
   assert.ok(piers>=2*pools.length,`${id}: ${piers} shaded pier sides for ${pools.length} bays`);
