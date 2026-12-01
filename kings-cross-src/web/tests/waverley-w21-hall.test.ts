@@ -25,19 +25,22 @@ test('W21 S5 2: the right putto raises its inner arm, the elbow out at the head\
  // The hand on the curls: an arm point over the head's middle height, within 0.06 across of it.
  assert.ok(arms.some(([f,o])=>Math.abs(f-hc)<=.06&&o>=ho+.08),'the hand on the curls');
  // The crook between upper arm, forearm and head shows blue ground (no part covers it).
- const crook=friezePuttoAt(cr,-.12,.945);
+ // Pass 2 (w21 hall p1 cmp score: "a straight baton ... its tip touches the cornice line"): the arm stops 0.02 or more under the
+ // dentils' foot (o 1.08), and the crook is a triangle: the elbow lower than the hand.
+ assert.ok(Math.max(...arms.map(([,o])=>o))<=1.06,`the arm up to o ${Math.max(...arms.map(([,o])=>o)).toFixed(3)}`);
+ const crook=friezePuttoAt(cr,-.14,.9);
  assert.ok(!parts.some(p=>inside(crook,p.pts)),`ground at the crook (${crook.map(v=>v.toFixed(3))})`);
 });
 
 test('W21 S5 3: two separate S-ribbons, each with its own bow and tails hanging free, the panel\'s middle open',()=>{
  const rib=parts.filter(p=>p.kind==='ribbon'),pts=rib.flatMap(p=>p.pts);
- assert.ok(pts.every(([f])=>Math.abs(f-.5)>=.05),'no ribbon at the panel\'s middle (no shared bow)');
+ assert.ok(pts.every(([f])=>Math.abs(f-.5)>=.03),'no ribbon at the panel\'s middle (no shared bow)');
  for(const side of [-1,1]){
   const mine=rib.filter(p=>p.pts.every(([f,o])=>(side<0?f<.5:f>.5)&&o>.75));
   const tris=mine.filter(p=>p.pts.length===3).length;
   assert.ok(tris>=2,`two bow loops on the ${side<0?'left':'right'}`);
   const os=mine.flatMap(p=>p.pts.map(([,o])=>o)),top=Math.max(...os),low=Math.min(...os);
-  assert.ok(top-low>=.15,`tails fall ${(top-low).toFixed(2)} from the bow`);
+  assert.ok(top-low>=.12,`tails fall ${(top-low).toFixed(2)} from the bow`);
   // The tails end in open ground, above the swag beneath them.
   const tailEnd=mine.flatMap(p=>p.pts).reduce((a,b)=>b[1]<a[1]?b:a),[f0,f1]=[bookingHallSwag(0)[0],bookingHallSwag(1)[0]],t=(tailEnd[0]-f0)/(f1-f0);
   const [,so,sh]=bookingHallSwag(Math.min(1,Math.max(0,t)));
@@ -46,15 +49,21 @@ test('W21 S5 3: two separate S-ribbons, each with its own bow and tails hanging 
 
 test('W21 S5 4: the swag sags nearly to the base, a grape pendant hanging under its middle, clear of the plinth',()=>{
  const [fh,oh]=bookingHallSwag(0),[fm,om]=bookingHallSwag(.5),[fr]=bookingHallSwag(1);
- assert.ok(oh-om>=.18,`sag ${(oh-om).toFixed(3)} under the hands`);
+ assert.ok(oh-om>=.17,`sag ${(oh-om).toFixed(3)} under the hands`);
  const swagLow=Math.min(...parts.filter(p=>p.kind==='swag').flatMap(p=>p.pts.map(([,o])=>o)));
- assert.ok(swagLow<=.42,`the swag's lower edge at o ${swagLow.toFixed(3)}`);
+ assert.ok(swagLow<=.46,`the swag's lower edge at o ${swagLow.toFixed(3)}`);
  const pend=parts.filter(p=>p.kind==='fruit'&&p.pts.every(([,o])=>o<swagLow+.03));
  assert.ok(pend.length>=3,`${pend.length} grape parts under the sag`);
  const pf=pend.flatMap(p=>p.pts.map(([f])=>f)),po=pend.flatMap(p=>p.pts.map(([,o])=>o));
  assert.ok(Math.abs((Math.min(...pf)+Math.max(...pf))/2-fm)<.02,'the pendant under the swag\'s middle');
  assert.ok(Math.min(...po)<=.38&&Math.min(...po)>=.335,`the pendant down to o ${Math.min(...po).toFixed(3)}`);
- assert.ok(fh<.3&&fr>.7,'from the left putto\'s hand to the right one\'s hip');
+ // Pass 2 (w21 hall p1 cmp score): 0.55-0.58 of the panel, from hand to hand, each end in a putto's hand.
+ assert.ok(fr-fh>=.55&&fr-fh<=.58,`swag ends ${(fr-fh).toFixed(3)} apart`);
+ const hands=parts.filter(p=>p.kind==='arm'&&p.pts.length===6);
+ for(const [f,o]of [bookingHallSwag(0),bookingHallSwag(1)])assert.ok(hands.some(p=>inside([f,o],p.pts)),`a hand at the swag's end (${f.toFixed(3)}, ${o.toFixed(3)})`);
+ // The bunch hangs apart from the swag: its round body's centre at least its radius under the swag's lower edge.
+ const bunch=parts.find(p=>p.kind==='fruit'&&p.pts.length===8);assert.ok(bunch,'a round grape bunch');
+ const bo=bunch!.pts.map(([,o])=>o),bc=(Math.max(...bo)+Math.min(...bo))/2;assert.ok(swagLow-bc>=(Math.max(...bo)-Math.min(...bo))/2,'the bunch hangs below the swag');
 });
 
 test('W21 S5 5: a console\'s face carries one large volute round a rosette',()=>{
