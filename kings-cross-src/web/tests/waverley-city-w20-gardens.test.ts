@@ -27,7 +27,7 @@ test('W20 C3: a leaf clump\'s rim is a coverage ramp (alphaToCoverage), not a ha
   assert.equal(m.blending,THREE.CustomBlending);assert.equal(m.transparent,false);
   assert.deepEqual([m.blendSrc,m.blendDst,m.blendSrcAlpha,m.blendDstAlpha],[THREE.OneFactor,THREE.ZeroFactor,THREE.ZeroFactor,THREE.OneFactor]);
   const fs=program(m).fragmentShader;
-  assert.ok(fs.includes(`leafAlpha = clamp( 0.5 + leafE / ( ${f(S.px)} * max( fwidth( leafE ), 1e-5 ) ), 0.0, 1.0 )`),'the ramp');
+  assert.ok(fs.includes(`leafAlpha = clamp( 0.5 + leafE / ( ${f(S.px)} * leafPx ), 0.0, 1.0 )`),'the ramp');
   assert.ok(fs.includes('if ( leafAlpha <= 0.0 ) discard;'),'only the uncovered part discarded');
   assert.ok(fs.indexOf('diffuseColor.a *= leafAlpha;')>0&&fs.indexOf('diffuseColor.a *= leafAlpha;')<fs.indexOf('#include <opaque_fragment>'),'the coverage is the alpha written');
   assert.ok(!/< [0-9.]+ \) discard;/.test(fs),'no hard cut left');}

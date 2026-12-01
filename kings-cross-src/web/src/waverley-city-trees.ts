@@ -356,7 +356,7 @@ transformedNormal = normalize( normalize( transformedNormal ) + vec3( leafCorner
    leafR -= leafCastleNear * ${f(CANOPY_CLUMPS.fray.amp)} * ( leafNoise( vec3( vLeafUV * ${f(CANOPY_CLUMPS.fray.scale)}, vLeafSeed * 17.0 + 4.4 ) ) - 0.5 ); }
   // W20 C3: the rim soft, not a discard's stair-step: coverage ramps over LEAF_SOFT.px pixels across the old cut (alphaToCoverage)
   { float leafE = 1.0 - leafR + leafDetail * ${f(C.ragged)} * ( leafCut - 0.5 ) - ${f(C.edge)};
-   leafAlpha = clamp( 0.5 + leafE / ( ${f(LEAF_SOFT.px)} * max( fwidth( leafE ), 1e-5 ) ), 0.0, 1.0 );
+   leafAlpha = clamp( 0.5 + leafE / ( ${f(LEAF_SOFT.px)} * leafPx ), 0.0, 1.0 ); // own capture (p1c): over fwidth( leafE ), the rim noise's own slope, a far crown's small clumps went half see-through (the overview's woods washed out); over the clump radius's span of a pixel the ramp stays px wide
    if ( leafAlpha <= 0.0 ) discard; }
   diffuseColor.rgb *= mix( 1.0, mix( ${f(C.leaf.shade[0])}, ${f(C.leaf.shade[1])}, leafLeaf ), leafFine );
   diffuseColor.rgb *= mix( ${f(C.inner)}, 1.0, vLeafInner );
