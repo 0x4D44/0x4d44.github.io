@@ -38,7 +38,10 @@ import {STEPS_POOL_DIM,stepsTreeAlong} from './waverley-night.ts';
 /** Wave 15 (F5 item 1, both frontage scorers on 55ec11cb: x 340-800, y 0-300 of wv-waverley-steps, triangular trusses with the station
  *  roof showing through; R-wv1-d2 shows flat transverse beams under a nearly flat glazed roof): the ridge 0.3 m over the eave (was 1.6,
  *  a 5 degree fall to the gutters), so the knots' rafter pairs and the mid-bay ties read as level beams. ASSUMED, read off the photo. */
-export const WAVERLEY_STEPS={rise:.17,going:.3,flight:12,landing:1.8,clearance:4.5,stairs:[[.03,.17],[.55,.97]] as const,escalator:[[.185,.35],[.37,.535]] as const,tree:.32,barrel:.3} as const;
+/** Wave 19 (F5 item 1, both frontage scorers on 7a84404b: x 100-760, y 0-540 of wv-waverley-steps, thick tubes branching low; R-wv1-d2
+ *  shows slender trunks branching higher): the trunk 0.25 m (was 0.32). ASSUMED, read off the photo (its near trunk about 0.9 of the
+ *  frame's width-share of ours). */
+export const WAVERLEY_STEPS={rise:.17,going:.3,flight:12,landing:1.8,clearance:4.5,stairs:[[.03,.17],[.55,.97]] as const,escalator:[[.185,.35],[.37,.535]] as const,tree:.25,barrel:.3} as const;
 /** wave 13 pass 2: the wide stair's centre handrail line (t), on thin steel posts */
 export const WIDE_STAIR_RAIL=.76;
 /** Wave 13 (F5 item 2): the roof's transverse members. A horizontal tie `tie` m deep across the strip at the eave mid-bay (the trees'
@@ -47,7 +50,9 @@ export const WIDE_STAIR_RAIL=.76;
 /** Wave 14 (F5 item 1): the arms 0.85 of the trunk (was 0.8), forking at `fork` of the way up (was 0.5), the pair to the tie behind
  *  splayed `splay[0]` of the width either side and the pair ahead `splay[1]` (were both 0.36), so from the head eye the four arms read
  *  apart, not as one Y. ASSUMED. */
-export const STEPS_ROOF={tie:.36,strips:8,arm:.85,armSides:8,fork:.42,splay:[.4,.2] as const} as const;
+/** Wave 19 (F5 item 1): the arms 0.72 of the trunk (was 0.85) and the fork 0.62 of the way up (was 0.42), so the slimmer trunk runs
+ *  high before it branches (R-wv1-d2). ASSUMED. */
+export const STEPS_ROOF={tie:.36,strips:8,arm:.72,armSides:8,fork:.62,splay:[.4,.2] as const} as const;
 /** Wave 14 (F5 item 1, both scorers: R-wv1-d2 has a near tree at the head landing's left edge): a tree on the head landing by the
  *  hotel's side, `s` m down the strip and at `t` across (east of the units' heads, clear of the eye's view down them), its four arms up
  *  to the first two ties, `reach` across at each (t). ASSUMED, read off the photo. */
@@ -85,7 +90,9 @@ const besideUnits=():[number,number][]=>{const out:[number,number][]=[];let t=.0
 /** wave 10: the balustrades' places across the strip (t), west to east, one either side of each unit */
 export const ESC_BALUSTRADES=[...new Set(WAVERLEY_STEPS.escalator.flatMap(u=>{const W=escWell(u);return [W.left,W.right].map(v=>+v.toFixed(6));}))];
 export const STEPS_COLOURS={stone:0x8c8a86,nosing:0xd9b21a,escalator:0x3b3d40,steel:0xb9bec2,/** wave 6: the escalator handrail a dark grey rubber with a sheen, round (the scorer: the near rail read as a black band; R-wv1-d2's
-  *  rails read dark grey; ASSUMED tone) */handrail:0x4b4f53,tree:0xdfe2e2,mullion:0xc9cdcf,
+  *  rails read dark grey; ASSUMED tone). Wave 19 (F5 item 2, both frontage scorers on 7a84404b: x 410-770, y 350-500 of wv-waverley-steps,
+  *  the rails read as black loops; R-wv1-d2 shows silver rails over glass balustrades): brushed stainless, a step under the stair rails'
+  *  `steel` (was 0x4b4f53, kept as `escRiser` for the units' step risers). ASSUMED tone. */handrail:0xa3a9ad,escRiser:0x4b4f53,tree:0xdfe2e2,mullion:0xc9cdcf,
  /** the mall's side (R-wv1-d2): warm timber panels of varying tone with dark vertical joints, a grey coping, a pale glazed band (a dark
   *  one read as a black stripe the photo does not show); tones ASSUMED */
  cladding:[0xb98a5e,0xa97c54,0xc4966a,0xb28259] as const,joint:0x4a3628,coping:0xa7a9a5,glazing:0x9fb3b2,
@@ -106,7 +113,8 @@ export const STEPS_COLOURS={stone:0x8c8a86,nosing:0xd9b21a,escalator:0x3b3d40,st
  /** wave 4 (R-wv1-d2): the east wall down the cutting, pale buff ashlar with darker joints, shopfronts at its foot (dark glass in a
   *  warm painted frame) and windows above (ASSUMED tones; no sign or brand) */
  ashlar:0xcbb994,ashlarJoint:0xb2a283,shopGlass:0x2f3639,
- /** wave 5 pass 2 (R-wv1-d2): the lit shop interiors behind the glass, warm orange low, paler high (ASSUMED) */shopLit:[0xc9783a,0xe0a565] as const,shopFrame:0xa8602e,window:0x3a3f42,
+ /** wave 5 pass 2 (R-wv1-d2): the lit shop interiors behind the glass, warm orange low, paler high (ASSUMED) */shopLit:[0xc9783a,0xe0a565] as const,/** wave 19 (F5 item 3, s2 on 7a84404b: x 300-560, y 350-470 of wv-waverley-steps, the
+  *  shopfronts only hinted; R-wv1-d2's are framed in bright orange): a brighter orange (was 0xa8602e). ASSUMED tone. */shopFrame:0xcf7428,window:0x3a3f42,
  /** wave 4 (R-wv1-d2): the mall entrance at the head, a dark doorway under a pale lit fascia with a deep pink trim (ASSUMED; no lettering) */
  door:0x262d2f,/** wave 10 (frontage baseline 9ae434f3, defect: the doorway a flat black void at x 1060-1280 of wv-waverley-steps; R-wv2-b3 shows
   *  the mall's lit lobby through its glass doors, a dark mat, a pale tiled floor and pale lit walls): seen through the glass, bottom up,
@@ -147,7 +155,9 @@ export const STEPS_COLOURS={stone:0x8c8a86,nosing:0xd9b21a,escalator:0x3b3d40,st
   *  greyer and darker (was 0xd9cba8; joints, arris and surrounds with it). ASSUMED tones. */
  skin:0xbdb6a4,skinJoint:0x847d6c,/** wave 7: the lit top edge of each block (ASSUMED) */skinArris:0xcfcabb,skinSurround:0xc9c4b5,skinGlass:[0x2c3335,0x4d5a5e] as const,skinBar:0xcfc9b8,
  /** wave 5 (R-wv1-d2): the east wall's coping, and a blank sign band over each shopfront (no lettering, no brand; ASSUMED tones) */
- liningCoping:0xd9cdb0,signBand:0x2d4560,signPanel:0xd8d2c2,
+ liningCoping:0xd9cdb0,/** wave 19 (F5 item 3): the band the shopfronts' orange, its blank panel blue (R-wv1-d2: orange fascias carrying a
+  *  blue sign; was a navy band on a pale panel, which read as a dark line over the landing's edge from the head eye; no lettering, no
+  *  brand; ASSUMED tones) */signBand:0xc86c26,signPanel:0x2f5584,
  /** wave 5: the tree's foot stands on a stone base (ASSUMED) */treeBase:0x9a9893} as const;
 /** The mall's wall along the steps: its share of the strip's width (from the west edge) and its panel width; the trees' facets. */
 export const STEPS_WALL={share:.03,/** wave 4: the timber storey round the mall entrance over the head, m over the terrace (ASSUMED) */entranceStorey:2.9,panel:1.2,treeSides:10,/** the head's glazed run, where the timber stops at the terrace (ASSUMED) */headGlass:11,/** wave 7 pass 2: the canopy bays behind the fan framed in dark steel (ASSUMED) */darkBays:2} as const;// (s 0-10.4 is in plain sight of Princes Street past the hotel's north-west corner)
@@ -181,6 +191,10 @@ export const LOBBY_BANDS=[.3,.85,2.3] as const;
  *  by up to `spread` toward either end, the depth `top` at its top falling to `top + fall` at its foot, the pink frame at `trim`. With
  *  STEPS_POOL (waverley-night.ts) the gain runs about 0.75 at the top middle to 0.36 at the bottom corners (it was 0.75 everywhere).
  *  ASSUMED: set from the shader's curve, not measured. */
+/** Wave 19 (F5 item 4, s1 on 7a84404b: x 920-1100, y 0-105 of wv-waverley-steps, the fascia a slanted slab; R-wv1-d2 shows a deep
+ *  horizontal sign box over the mall entrance): the light-box stands this far out from the wall, m (was 0.16), its pink underside and
+ *  ends closing it, so from below it reads as a box. ASSUMED, read off the photo. */
+export const FASCIA_DEPTH=.5;
 export const FASCIA_GRADE={cols:8,spread:.6,top:3.2,fall:.9,trim:4.6,/** pass 2 (w10s1 night: the pink band under the panel still flat in the
  *  scorer's box, which sees only its near end): the band's depth grows by `trimFall` from its top to its foot (ASSUMED) */trimFall:3} as const;
 /** the pool coordinates (along, depth) of a fascia vertex at u (0-1 along the panel) and height y between its foot F0 and top F1 */
@@ -214,7 +228,14 @@ export const TREE_BASE={r:.42,h:.45} as const;
 /** wave 15: the clamp node at each arm's top, `w` across the strip, `h` high, `d` along it, its top `lap` m into the tie (ASSUMED) */
 /** wave 15 pass 2: the trunk's foot shade, `h` m up from the floor, `dark` (linear colour factor) at the floor (ASSUMED) */
 export const FOOT_SHADE={h:.3,dark:.6} as const;
-export const TREE_CLAMP={w:.6,h:.3,d:.3,lap:.06} as const;
+/** wave 19 (F5 item 1, s1 on 7a84404b: the arms end in plain blocks): the clamp a slimmer cast node (was 0.6 x 0.3 x 0.3) (ASSUMED) */
+export const TREE_CLAMP={w:.34,h:.22,d:.24,lap:.06} as const;
+/** Wave 19 (F5 item 1, both scorers on 7a84404b: R-wv1-d2 shows a cluster of fittings at each junction, floodlight cans and CCTV
+ *  cameras on short brackets under the beams): at each arm's top, `cans` floodlight cans (radius `r`, length `len`, on a stem `stem` m
+ *  long, splayed `splay` m out along the tie either side, aimed down and out) and one camera (`cam`: half-width, half-height,
+ *  half-length) on a stem off the clamp's side, in a pale grey a step under the trees' white, the lenses dark (ASSUMED sizes and tones).
+ *  On the near tree and the first `trees` trees down the run only: farther down they fall under a few pixels and read as noise. */
+export const TREE_FITTINGS={cans:2,r:.075,len:.26,stem:.12,splay:.32,cam:[.06,.06,.15] as const,camDrop:.2,trees:3,colour:0xc4c8ca,lens:0x3a3e42} as const;
 /** wave 14 pass 2: the trunk's rounded shoulder over the fork, rings of [height over the trunk's top, radius], in the trunk's radius (ASSUMED) */
 export const TREE_CROWN=[[0,1],[.45,.88],[.8,.55],[.95,.15]] as const;
 /** The escalator's line down a flight: level for ESC_FLAT m from its head (ESC_HEAD m before the flight), then down at ESC_PITCH to
@@ -366,7 +387,7 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
     paint.poly([q(sb-.04,u0,y),q(sb-.04,u1,y),q(sb,u1,y),q(sb,u0,y)],undefined,{facing:[0,1,0],color:C(STEPS_COLOURS.escEdge)});
     if(y>=fl.y0-.016)escFlat++;
     const a=f.at(sa,u0),b=f.at(sa+.3,u0),down=unit([b[0]-a[0],0,b[1]-a[1]]),o=(v:V3):V3=>[v[0]+down[0]*.005,v[1],v[2]+down[2]*.005];
-    if(prevY-y>.005)paint.poly([o(q(sa,u0,y)),o(q(sa,u1,y)),o(q(sa,u1,prevY)),o(q(sa,u0,prevY))],undefined,{normal:down,color:C(STEPS_COLOURS.handrail)});escSteps++;prevY=y;}
+    if(prevY-y>.005)paint.poly([o(q(sa,u0,y)),o(q(sa,u1,y)),o(q(sa,u1,prevY)),o(q(sa,u0,prevY))],undefined,{normal:down,color:C(STEPS_COLOURS.escRiser)});escSteps++;prevY=y;}
    for(const [sa,sb,y] of [[sE-.9,sE,fl.y0],[fl.s1,fl.s1+.9,fl.y1]] as [number,number,number][]){
     paint.poly([q(sa,u0,y+.006),q(sa,u1,y+.006),q(sb,u1,y+.006),q(sb,u0,y+.006)],undefined,{facing:[0,1,0],color:C(STEPS_COLOURS.comb)});combs++;
     // wave 5 (R-wv1-d2): ribbed steel plates: faint ribs along the travel every 0.1 m and a darker seam between plates every 0.3 m
@@ -645,7 +666,7 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
  }
  // the trees: a round white tube on every second landing's centre below the head landing (one on the head stood full height in the
  // head-landing eye's face), splaying in six round arms to the canopy (R-wv1-d2)
- const trees:{x:number;z:number;y0:number;y1:number;arms:number;twigs:number;base:number;reach:number;armTops:{s:number;y:number}[];ties:number[]}[]=[],white=C(STEPS_COLOURS.tree),TS=STEPS_WALL.treeSides;
+ const trees:{x:number;z:number;y0:number;y1:number;arms:number;fittings:number;twigs:number;base:number;reach:number;armTops:{s:number;y:number}[];ties:number[]}[]=[],white=C(STEPS_COLOURS.tree),TS=STEPS_WALL.treeSides;
  const eave=(s:number)=>{let i=0;while(i+1<knots.length-1&&knots[i+1]<s)i++;return ch[i]+(ch[i+1]-ch[i])*(s-knots[i])/(knots[i+1]-knots[i]);};
  // wave 7 pass 2 (R-wv1-d2, the coordinator: the far end faded into distance): the cover's foot closed by a green-tinted glazed screen
  // from the last landing to the eave, in two tones (darker low), with steel mullions every 1.2 m, both faces drawn (ASSUMED)
@@ -655,7 +676,7 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
   const m=Math.round(f.width(L)*.94/1.2);for(let k=1;k<m;k++){const t=.03+.94*k/m,a=f.at(L-.08,t);paint.poly([[a[0],yf,a[1]],[a[0],ye,a[1]],[a[0]+nb[0]*.001,ye,a[1]+nb[2]*.001]].length?[row(L-.08,t-.006,yf),row(L-.08,t+.006,yf),row(L-.08,t+.006,ye),row(L-.08,t-.006,ye)]:[],undefined,{normal:nb,color:C(STEPS_COLOURS.headSteel)});}}
  // wave 14 (F5 night): the trunks and arms in the wall's mesh, so after dark the canopy lamps light them (TREE_NIGHT); the bases stay stone
  const tb=wallBatch,treeVerts:{v0:number;v1:number;y0:number;y1:number;across:V3;s:number}[]=[];
- const tree=(s:number,t:number,y0:number,arms:{s:number;t:number}[],shadeFoot=false)=>{const c=f.at(s,t),yc=eave(s),fork=y0+(yc-y0)*STEPS_ROOF.fork,v0=tb.count;
+ const tree=(s:number,t:number,y0:number,arms:{s:number;t:number}[],shadeFoot=false,fitted=true)=>{const c=f.at(s,t),yc=eave(s),fork=y0+(yc-y0)*STEPS_ROOF.fork,v0=tb.count;let fittings=0;
   // wave 15 (F5 item 3, s1 on 55ec11cb: x 120-270, y 455-540 and x 545-585, y 460-478 of wv-waverley-steps, grey collar plinths;
   // R-wv1-d2's trunks run straight into the floor): the trunk from 5 cm under the floor, no stone base (was TREE_BASE, wave 5)
   // (pass 2, the w15 steps p1 scorer: the near trunk's foot read pasted on, x 145-250, y 520-535): the trunk's foot segment, FOOT_SHADE.h m
@@ -678,20 +699,31 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
    // wave 15 (F5, the w14 steps p3 scorer: the arms ended bare on the ties; R-wv1-d2 shows a cast node where each arm meets its beam):
    // a clamp block (TREE_CLAMP) hugging the tie's underside round the arm's end, in the trees' white
    const K=TREE_CLAMP,acr=unit([f.at(a.s,1)[0]-f.at(a.s,0)[0],0,f.at(a.s,1)[1]-f.at(a.s,0)[1]]),alg:V3=[-acr[2],0,acr[0]];
-   obox(tb,[e[0],tops[k].y+K.h/2-K.lap,e[1]],acr,up,alg,[K.w/2,K.h/2,K.d/2],white);}
+   obox(tb,[e[0],tops[k].y+K.h/2-K.lap,e[1]],acr,up,alg,[K.w/2,K.h/2,K.d/2],white);
+   // wave 19 (F5 item 1, R-wv1-d2): a cluster of fittings at the junction (TREE_FITTINGS): floodlight cans either side along the tie,
+   // each on a short stem, aimed down and away from the trunk, a dark lens at its mouth (a quad, so the near tree's facet loop keeps its 4-vertex stride); a camera hung on a stem beside the clamp
+   if(fitted){const FT=TREE_FITTINGS,fc=C(FT.colour),lc=C(FT.lens),yk=tops[k].y-.02,out=Math.sign((a.t-t)||1);
+   for(let j=0;j<FT.cans;j++){const sg=j%2?-1:1,m:V3=[e[0]+acr[0]*sg*FT.splay,yk,e[1]+acr[2]*sg*FT.splay],h:V3=[m[0],yk-FT.stem,m[2]];
+    tube(tb,m,h,.018,4,fc);
+    const dir=unit([acr[0]*sg*.5+alg[0]*.35*out,-1,acr[2]*sg*.5+alg[2]*.35*out]),p0:V3=[h[0]-dir[0]*FT.len*.35,h[1]-dir[1]*FT.len*.35,h[2]-dir[2]*FT.len*.35],p1:V3=[h[0]+dir[0]*FT.len*.65,h[1]+dir[1]*FT.len*.65,h[2]+dir[2]*FT.len*.65];
+    tube(tb,p0,p1,FT.r,6,fc);
+    const u=unit(Math.abs(dir[1])<.9?[dir[2],0,-dir[0]]:[1,0,0]),w:V3=[dir[1]*u[2]-dir[2]*u[1],dir[2]*u[0]-dir[0]*u[2],dir[0]*u[1]-dir[1]*u[0]];
+    tb.poly(Array.from({length:4},(_,i)=>{const an=-i*Math.PI/2;return [p1[0]+(u[0]*Math.cos(an)+w[0]*Math.sin(an))*FT.r*.9,p1[1]+(u[1]*Math.cos(an)+w[1]*Math.sin(an))*FT.r*.9,p1[2]+(u[2]*Math.cos(an)+w[2]*Math.sin(an))*FT.r*.9] as V3;}),undefined,{normal:dir,color:lc});fittings++;}
+   {const c0:V3=[e[0]+alg[0]*(K.d/2+.08)*out,yk,e[1]+alg[2]*(K.d/2+.08)*out],c1:V3=[c0[0],yk-FT.camDrop,c0[2]];tube(tb,c0,c1,.018,4,fc);
+    const cd=unit([alg[0]*out,-.35,alg[2]*out]);obox(tb,[c1[0]+cd[0]*.05,c1[1]-FT.cam[1],c1[2]+cd[2]*.05],cd,unit([-cd[0]*cd[1],1-cd[1]*cd[1],-cd[2]*cd[1]]),acr,[FT.cam[2],FT.cam[1],FT.cam[0]],fc);fittings++;}}}
   treeVerts.push({v0,v1:tb.count,y0,y1:Math.max(...tops.map(q=>q.y)),across:unit([f.at(s,1)[0]-f.at(s,0)[0],0,f.at(s,1)[1]-f.at(s,0)[1]]),s});
-  return {x:c[0],z:c[1],y0,y1:yc,arms:arms.length,base:0,clamps:arms.length,reach:Math.max(...arms.map(a=>Math.abs(a.t-t)))*f.width(s),armTops:tops};};
+  return {x:c[0],z:c[1],y0,y1:yc,arms:arms.length,base:0,clamps:arms.length,fittings,reach:Math.max(...arms.map(a=>Math.abs(a.t-t)))*f.width(s),armTops:tops};};
  const ties=knots.slice(0,-1).map((k,i)=>(k+knots[i+1])/2).filter(m=>m>knots[1]-1e-6);
  treads.filter(t=>!t.flight&&t.s0>0&&t.s1-t.s0>=S.landing-1e-6).forEach((tr,k)=>{
   // wave 6 (R-wv1-d2, the scorer: many more tree members): a tree on every landing below the head, not every second
-  void k;const s=(tr.s0+tr.s1)/2;
+  const s=(tr.s0+tr.s1)/2;
   // wave 4 (R-wv1-d2): the arms splay wide, out to the strip's outer fifths, to carry the roof (were 0.3 of the width; ASSUMED)
   // wave 13 (F5 item 2): four heavy arms, each up to the underside of the nearest mid-bay tie at least 1.2 m along either way (the ties
   // stand at the knots' midpoints, every 4 m), not six arms and four twigs into the glass
   // (wave 14: the pair behind splayed STEPS_ROOF.splay[0], the pair ahead STEPS_ROOF.splay[1])
   const behind=ties.filter(m=>m<=s-1.2),back=behind.at(-1)!,fwd=ties.find(m=>m>=s+1.2)??behind.at(-2)!;// (the last tree, with no tie ahead of it, reaches back to the two behind)
   const [w0,w1]=STEPS_ROOF.splay,arms=[{s:back,t:.5+w0},{s:back,t:.5-w0},{s:fwd,t:.5+w1},{s:fwd,t:.5-w1}];
-  trees.push({...tree(s,.5,tr.y,arms),twigs:0,ties});
+  trees.push({...tree(s,.5,tr.y,arms,false,k<TREE_FITTINGS.trees),twigs:0,ties});
  });
  // wave 14 (F5 item 1, R-wv1-d2): the near tree at the head landing's hotel side (NEAR_TREE), its arms up to the first two ties
  const nearTree=wallBatch!==paint?{...tree(NEAR_TREE.s,NEAR_TREE.t,treads[0].y,ties.slice(0,2).flatMap((m,i)=>NEAR_TREE.reach[i].map(t=>({s:m,t}))),true),s:NEAR_TREE.s,t:NEAR_TREE.t,ties:ties.slice(0,2)}:null;
@@ -787,14 +819,14 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
    // dark recessed doorway
    // wave 10 (frontage baseline 9ae434f3, night: the fascia "stays flat and bright"): the light-box in FASCIA_GRADE.cols columns by two
    // rows, so the night can grade it per vertex (fasciaGrade, below), brightest at the top middle, the pink frame dimmer
-   const fv0=wb.count,FG=FASCIA_GRADE;for(let k=0;k<FG.cols;k++)for(const [ya,yb] of [[F0,(F0+F1)/2],[(F0+F1)/2,F1]])face(fa+(fb-fa)*k/FG.cols,fa+(fb-fa)*(k+1)/FG.cols,.16,ya,yb,STEPS_COLOURS.lightBox,lit);
+   const fv0=wb.count,FG=FASCIA_GRADE;for(let k=0;k<FG.cols;k++)for(const [ya,yb] of [[F0,(F0+F1)/2],[(F0+F1)/2,F1]])face(fa+(fb-fa)*k/FG.cols,fa+(fb-fa)*(k+1)/FG.cols,FASCIA_DEPTH,ya,yb,STEPS_COLOURS.lightBox,lit);
    const fv1=wb.count;
-   for(const [a,b,ya,yb] of [[fa,fb,F0-.3,F0+.08],[fa,fb,F1-.12,F1],[fa,fa+.14,F0,F1],[fb-.14,fb,F0,F1]] as [number,number,number,number][])face(a,b,.165,ya,yb,STEPS_COLOURS.trim,lit);
+   for(const [a,b,ya,yb] of [[fa,fb,F0-.3,F0+.08],[fa,fb,F1-.12,F1],[fa,fa+.14,F0,F1],[fb-.14,fb,F0,F1]] as [number,number,number,number][])face(a,b,FASCIA_DEPTH+.005,ya,yb,STEPS_COLOURS.trim,lit);
 
    // the underside and top, both pale: the underside's normal faces out of the panel more than down, so it takes the light
-   wb.poly([q(fa,o(fa,0),F0),q(fb,o(fb,0),F0),q(fb,o(fb,.16),F0),q(fa,o(fa,.16),F0)],undefined,{normal:unit([inward[0],-.25,inward[2]]),color:C(STEPS_COLOURS.trim)});
-   wb.poly([q(fa,o(fa,0),F1),q(fb,o(fb,0),F1),q(fb,o(fb,.16),F1),q(fa,o(fa,.16),F1)],undefined,{facing:[0,1,0],color:C(STEPS_COLOURS.trim)});
-   for(const se of [fa,fb])wb.poly([q(se,o(se,0),F0),q(se,o(se,.16),F0),q(se,o(se,.16),F1),q(se,o(se,0),F1)],undefined,{normal:se===fa?[-along[0],0,-along[2]]:along,color:C(STEPS_COLOURS.trim)});
+   wb.poly([q(fa,o(fa,0),F0-.3),q(fb,o(fb,0),F0-.3),q(fb,o(fb,FASCIA_DEPTH),F0-.3),q(fa,o(fa,FASCIA_DEPTH),F0-.3)],undefined,{normal:unit([inward[0],-.25,inward[2]]),color:C(STEPS_COLOURS.trim)});
+   wb.poly([q(fa,o(fa,0),F1),q(fb,o(fb,0),F1),q(fb,o(fb,FASCIA_DEPTH),F1),q(fa,o(fa,FASCIA_DEPTH),F1)],undefined,{facing:[0,1,0],color:C(STEPS_COLOURS.trim)});
+   for(const se of [fa,fb])wb.poly([q(se,o(se,0),F0-.3),q(se,o(se,FASCIA_DEPTH),F0-.3),q(se,o(se,FASCIA_DEPTH),F1),q(se,o(se,0),F1)],undefined,{normal:se===fa?[-along[0],0,-along[2]]:along,color:C(STEPS_COLOURS.trim)});
    fasciaGrade={box:[fv0,fv1],end:wb.count,origin:f.at(fa,0),along,length:fb-fa,F0,F1};
    // the sign column under the fascia's far end
    {const c=fb-.35;signBody[0]=wb.count;obox(wb,q(c,o(c,.07),y+1.55),along,up,inward,[.18,1.25,.07],C(STEPS_COLOURS.fascia));signBody[1]=wb.count;
