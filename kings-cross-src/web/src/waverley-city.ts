@@ -513,21 +513,27 @@ const nearDormers=(id:string):RoofVariety|undefined=>{const F=NEAR_DORMERS.facin
  return (NEAR_DORMERS.ids as readonly string[]).includes(id)||facing?{pitchDeg:ROOF_ASSUMED.pitchDeg,maxRise:ROOF_ASSUMED.maxRise,chimneySpacing:CHIMNEY.spacing,stack:CHIMNEY,dormer:facing?{...NEAR_DORMERS.dormer,toward:F.toward,cos:F.cos}:NEAR_DORMERS.dormer}:undefined;};
 /** W19 C5 (landing scorer, w19 oldtown p1, C5 gaps 2 and 3: the Market Street block, panorama x 134-254, y 408-470, "one tall wall",
  *  wants bays with stepped rooflines; the ridge's crest wants R-wv3-c3's "jagged varied crest of crow-stepped and gabled heads" where the
- *  platform roofs draw a flat line): an Old Town pitched block (not the Castle's, not modern or plain) carries wall-head gables
- *  (waverley-city-roofs.ts gablet) on its walls that look toward the frozen views north and east of the ridge (`toward`, within `cos`).
- *  Each such wall head (an eave along the ridge, or a gable end's top across a lead platform) is cut into lots `lot` m long (a tenement's
+ *  platform roofs draw a flat line): the Old Town blocks in `ids` carry wall-head gables (waverley-city-roofs.ts gablet) on their wall
+ *  heads that look toward the panorama's eye (`eye`, within `cos`). MEASURED (a software depth buffer from the panorama eye,
+ *  .scratch/zbuf.ts and crest.py): `ids` are the Old Town blocks (inOldTown, not plain) with 25 or more pixels of the panorama's roofline
+ *  (a pixel whose neighbour above is sky or a farther block) in x 0-660, y 360-480. A rule over every Old Town block put 170 gables on
+ *  the ridge, 7 of them seen from the panorama (own probe p1): only these.
+ *  Each wall head (an eave along the ridge, or a gable end's top across a lead platform) is cut into lots `lot` m long (a tenement's
  *  frontage), and `share` of the lots take a gable `width` of the lot wide (half-width within `hw`), plain or (`crow` of them) of `steps`
- *  crow steps, at a `pitch` (rise over half-width). Under a sharp ridge the gable stays `margin` m under it and its roof meets the slope;
- *  over a lead platform its front rises `over` m past the platform and its roof runs back `depth` m past the platform's edge, so it breaks
- *  the flat skyline, the bays standing at different heights. Never on a party wall (a neighbour's outline just outside), never within
- *  `clear` m of a dormer (which gives way) or a stack. No storeys are added: the heights stay LiDAR's, a gable is a wall head. ASSUMED. */
-export const OLD_TOWN_GABLETS={toward:[.45,-.89] as Pt,cos:.3,lot:[7,12],share:.5,width:[.42,.6],hw:[1.3,3.2],pitch:1,crow:.5,steps:3,margin:.3,over:[.5,1.6],depth:[1.8,3],height:[1.5,2.4],clear:1.2} as const;
+ *  crow steps, at a `pitch` (rise over half-width). Under a sharp ridge, or a platform more than `front` m over the wall head, the gable
+ *  stays `margin` m under the roof's top and its roof meets the slope; over a lower lead platform its front rises `over` m past the
+ *  platform and its roof runs back `depth` m past the platform's edge, so it breaks the flat skyline, the bays standing at different
+ *  heights. Never on a party wall (a neighbour's outline just outside), never within `clear` m of a dormer (which gives way) or a stack.
+ *  No storeys are added: the walls stay at LiDAR's heights, a gable is a wall head. ASSUMED layout. */
+export const OLD_TOWN_GABLETS={ids:['relation/1013995','way/294344731','way/289728726','way/42261851','way/5352479','way/694033136','way/70955020','way/70881211','way/70870585','way/289766257','way/827355660','way/70836441','way/70881208','way/69907228','way/934420643','way/42967867','way/288924177','way/70870591','way/289766259','way/288813516','way/69907224','way/69907227','way/289728725','way/1576188744','way/288813522','way/289940593','way/294018002','way/70881220'],
+ eye:[365,-301] as Pt,cos:.3,lot:[7,12],share:.7,width:[.42,.6],hw:[1.3,3.2],pitch:1,crow:.5,steps:3,margin:.3,front:3.5,over:[.5,1.6],depth:[1.8,3],height:[1.5,2.4],clear:1.2} as const;
 export function oldTownGablets(id:string,plan:RoofPlan,ring:readonly Pt[],holes:readonly (readonly Pt[])[],party:PartyWalls|undefined):Gablet[]{
- const f=plan.frame,G=OLD_TOWN_GABLETS,out:Gablet[]=[];if(plan.shape!=='planes'||!f)return out;
+ const f=plan.frame,G=OLD_TOWN_GABLETS,out:Gablet[]=[];if(plan.shape!=='planes'||!f||!(G.ids as readonly string[]).includes(id))return out;
+ const c0=centre([...ring]),el=Math.hypot(G.eye[0]-c0[0],G.eye[1]-c0[1]),toward:Pt=[(G.eye[0]-c0[0])/el,(G.eye[1]-c0[1])/el];
  const r=[...ring];let signed=0;for(let i=0;i<r.length;i++){const p=r[i],q=r[(i+1)%r.length];signed+=p[0]*q[1]-q[0]*p[1];}
  const sg=signed>0?1:-1,on=(q:Pt)=>inside(q,ring)&&!holes.some(h=>inside(q,h)),platform=f.w>.01;
  for(let e=0;e<r.length;e++){const a=r[e],b=r[(e+1)%r.length],len=Math.hypot(b[0]-a[0],b[1]-a[1]);if(len<4)continue;
-  const d:Pt=[(b[0]-a[0])/len,(b[1]-a[1])/len],o:Pt=[sg*d[1],-sg*d[0]];if(o[0]*G.toward[0]+o[1]*G.toward[1]<G.cos)continue;
+  const d:Pt=[(b[0]-a[0])/len,(b[1]-a[1])/len],o:Pt=[sg*d[1],-sg*d[0]];if(o[0]*toward[0]+o[1]*toward[1]<G.cos)continue;
   const inAt=(q:Pt,k:number)=>plan.at(q[0]-o[0]*k,q[1]-o[1]*k),ya=inAt(a,.05),yb=inAt(b,.05);if(Math.abs(ya-yb)>.05)continue;
   const eave=Math.abs(d[0]*f.u[0]+d[1]*f.u[1])>.97&&inAt([(a[0]+b[0])/2,(a[1]+b[1])/2],1)-ya>.3,end=platform&&Math.abs(ya-plan.top)<.05;
   if(!eave&&!end)continue;
@@ -536,7 +542,7 @@ export function oldTownGablets(id:string,plan:RoofPlan,ring:readonly Pt[],holes:
    const m=s0+lot/2,x=a[0]+d[0]*m,z=a[1]+d[1]*m,y=ya,steps=F(5)<G.crow?G.steps:0;
    let height=G.height[0]+(G.height[1]-G.height[0])*F(15),gable=hw*G.pitch,depth=0;
    // a platform roof's gable stands over the platform; a sharp ridge's (or a slope's that reaches it within the gable) stays under the roof
-   if(platform&&(end||F(25)<.7)){const over=G.over[0]+(G.over[1]-G.over[0])*F(25);height=plan.top+over-y;
+   if(platform&&plan.top-y<=G.front&&(end||F(25)<.7)){const over=G.over[0]+(G.over[1]-G.over[0])*F(25);height=plan.top+over-y;
     const kp=end?0:(plan.top-y)/Math.max(.01,inAt([x,z],1)-y);depth=kp+G.depth[0]+(G.depth[1]-G.depth[0])*F(28);}
    else{const room=plan.top-G.margin-y;if(height+gable>room){height=room-gable;if(height<1.1){gable=room-1.1;hw=gable/G.pitch;height=1.1;}}if(hw<1||gable<.9)continue;}
    const g:Gablet={x,z,y,n:o,hw,height,gable,steps,depth},t:Pt=[-o[1],o[0]],P=(u:number,kk:number):Pt=>[x+t[0]*u-o[0]*kk,z+t[1]*u-o[1]*kk];
