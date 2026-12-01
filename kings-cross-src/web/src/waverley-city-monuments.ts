@@ -850,10 +850,10 @@ export function scottArches(b:Batch,supports:{a:readonly Pt[];b:readonly Pt[]}[]
  *  unbroken stripes. ASSUMED, by eye off R-wv3-b.
  *  Pass 6 (w18 p1 landing scorer: from wv-scott-monument x 574-579 y 537-541 a black dash, 9-11, where BASE's wall is 15-50: the
  *  lower course on a west face, in the shade): on a face turned due west (its normal's x under -`courseWest`) the lower course's
- *  front is `courseShade` times the lit stone (p8: the upper course there, in the sun, and the lower's lit end, went pale), so it reads no darker than the shaded wall it runs across. (p7 took every face turned from the
+ *  front is `courseShade` times the lit stone (p10: 2.5 took it to 94 under the night flood, against about 50 round it; 1.8) (p8: the upper course there, in the sun, and the lower's lit end, went pale), so it reads no darker than the shaded wall it runs across. (p7 took every face turned from the
  *  noon sun: it lit courses on the south-west faces into pale bars; from the frozen view the dash is the only due-west course seen.) ASSUMED. */
 export const SCOTT_FACES={shafts:3,pitch:.75,shaft:.22,proud:.2,span:.82,foot:.3,head:.35,cap:1.1,knob:.2,nicheMin:.5,niche:[.42,.78],nicheTall:5,tone:.75,clear:.5,back:.03,shade:1.5,sunward:.5,
- lit:1.15,crocketPitch:1.5,crocket:.28,courses:[.42,.8],course:.3,courseOut:.26,courseShade:2.5,courseWest:.97,figure:[1.45,1.36,1.2],figureW:.62,figureMax:.6,figureD:.24,figureH:.82,head2:.16,headW:.55,base:.12,robe:.5,torso:.8,marble:[4.4,4.0,3.3]} as const;
+ lit:1.15,crocketPitch:1.5,crocket:.28,courses:[.42,.8],course:.3,courseOut:.26,courseShade:1.8,courseWest:.97,figure:[1.45,1.36,1.2],figureW:.62,figureMax:.6,figureD:.24,figureH:.82,head2:.16,headW:.55,base:.12,robe:.5,torso:.8,marble:[4.4,4.0,3.3]} as const;
 /** W12 C2 (both scorers: the ground-stage arches read "a solid dark mass" where R-wv3-b shows open pointed arches with depth): each arch
  *  is moulded in two orders, the inner set `inset` m in from the outer and `recess` m back from each face, with its own jambs to the
  *  ground; a hood mould `hood` m square `hoodOut` m out runs round the outer order's head on both faces; and over each arch of more than
