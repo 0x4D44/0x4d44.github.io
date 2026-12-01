@@ -298,6 +298,9 @@ export const LEAF_SOFT={px:2} as const;
  *  instance, so every later chunk sees an ordinary vertex), its normal tilted out at its corners, its outline cut to leaf clumps. */
 export function leafSprites<M extends THREE.Material>(m:M):M{
  leafBreakup(m);m.alphaToCoverage=true; // W20 C3: the soft rim (LEAF_SOFT)
+ // own capture (p1b): the rim's alpha was also stored in the frame, so a partly covered rim pixel showed the page through it (a pale
+ // outline round every clump, plainest at night). The colour overwrites as an opaque draw would; the frame's alpha is kept as it was
+ m.blending=THREE.CustomBlending;m.blendEquation=THREE.AddEquation;m.blendSrc=THREE.OneFactor;m.blendDst=THREE.ZeroFactor;m.blendSrcAlpha=THREE.ZeroFactor;m.blendDstAlpha=THREE.OneFactor;
  const before=m.onBeforeCompile,key=m.customProgramCacheKey(),C=LEAF_CLUMP,K=CANOPY_CLUMPS,f=(v:number)=>v.toFixed(3);
  m.onBeforeCompile=(sh,r)=>{before.call(m,sh,r);
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 leafCorner;\nvarying vec3 vLeafN0;\nvarying vec2 vLeafUV;\nvarying float vLeafSeed;\nvarying float vLeafInner;\nvarying float vLeafCastle;')

@@ -23,6 +23,9 @@ test('W20 C3: a leaf clump\'s rim is a coverage ramp (alphaToCoverage), not a ha
  assert.ok(S.px>=1&&S.px<=3,'a pixel or two: an antialiased rim, not a dithered blur');
  for(const name of ['waverley-garden-crowns','waverley-tree-crowns','waverley-wood-crowns']){
   const m=(scene.group.getObjectByName(name) as THREE.Mesh).material as THREE.Material;assert.equal(m.alphaToCoverage,true,name);
+  // own capture (p1b): the frame's alpha untouched (a stored rim alpha drew a pale outline), the colour written as an opaque draw
+  assert.equal(m.blending,THREE.CustomBlending);assert.equal(m.transparent,false);
+  assert.deepEqual([m.blendSrc,m.blendDst,m.blendSrcAlpha,m.blendDstAlpha],[THREE.OneFactor,THREE.ZeroFactor,THREE.ZeroFactor,THREE.OneFactor]);
   const fs=program(m).fragmentShader;
   assert.ok(fs.includes(`leafAlpha = clamp( 0.5 + leafE / ( ${f(S.px)} * max( fwidth( leafE ), 1e-5 ) ), 0.0, 1.0 )`),'the ramp');
   assert.ok(fs.includes('if ( leafAlpha <= 0.0 ) discard;'),'only the uncovered part discarded');
