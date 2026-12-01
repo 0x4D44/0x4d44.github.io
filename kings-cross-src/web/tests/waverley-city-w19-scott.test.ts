@@ -61,3 +61,17 @@ test('W19 C2: set-offs over each course, a gablet over each bay on the upper cou
  for(const [x,z]of [[1,1],[1,-1],[-1,1]])assert.ok(apex(x,z)>0,`crockets on corner ${x},${z}`);
  assert.equal(apex(-1,-1),0,'none on the inward corner');
 });
+
+test('W19 C2: each open stage\'s foot is shaded behind its walk\'s parapet; a buttress tower\'s inward faces carry the lower course',()=>{
+ const O=City.SCOTT_OPEN as typeof City.SCOTT_OPEN&{foot?:number};assert.ok(O.foot!==undefined&&O.foot<.8&&O.foot>.2,`foot ${O.foot}`);
+ const built=buildWaverleyCityLandmarks(flat);
+ try{const m=built.group.getObjectByName('waverley-scott-monument') as THREE.Mesh,c=m.geometry.getAttribute('color');let n=0;
+  for(let i=0;i<c.count;i++)if(Math.abs(c.getX(i)-O.foot!)<1e-6)n++;
+  assert.ok(n>=SCOTT_TIERS.length*4*2,`${n} vertices in the foot's shade`);}finally{built.dispose();}
+ const F=Mon.SCOTT_FACES as unknown as {lit:number;foot:number;head:number;courses:readonly number[];courseOut:number};
+ const sq:Pt[]=[[8.8,-1.2],[11.2,-1.2],[11.2,1.2],[8.8,1.2]],yc=F.foot+(20-F.head-F.foot)*F.courses[0];
+ const front=(inward:boolean)=>{const b=new Batch({colored:true});Mon.scottFaces(b,[{ring:sq,minHeight:0,top:20,inward} as never],0,[20,0]);let k=0;
+  for(let i=0;i<b.positions.length;i+=3)if(b.normals[i]>.99&&Math.abs(b.positions[i]-(11.2+F.courseOut))<1e-6&&Math.abs(b.positions[i+1]-yc)<1e-6&&Math.abs(b.colors[i]-F.lit)<1e-6)k++;return k;};
+ assert.ok(front(true)>=2,`inward tower face: ${front(true)} course-front vertices`);
+ assert.equal(front(false),0,'a pier or base: none on its inward face');
+});

@@ -877,7 +877,9 @@ export const SCOTT_GABLET={width:.3,pitch:2,minRise:1,maxRise:3,depth:.35,finial
  *  0.3 to 0.12, as SCOTT_SOOT.lift lightened the stone by day (2.8 in wave 8, 1.15 since)). ASSUMED. */
 /** W15 C2 (both city scorers, 55ec11cb: the upper stages "near-black uniform slots"): `inside` 0.12 to 0.18, the stage's shade a
  *  step under the reveals' soot-free stone, short of pass 2's lit lozenge (0.3 at lift 2.8). ASSUMED. */
-export const SCOTT_OPEN={wall:.45,width:.72,core:.42,inside:.18} as const;
+/** W19 C2: `foot`, the stage wall's tone at its floor behind the walk's parapet, rising to the stone's at the lancets' sill
+ *  (SCOTT_GALLERY_WALK's open lights). ASSUMED. */
+export const SCOTT_OPEN={wall:.45,width:.72,core:.42,inside:.18,foot:.45} as const;
 /** W8 pass 3: the recesses' `tone` 0.16 to 0.07, as SCOTT_SOOT.lift lightened the stone by day (2.8 in wave 8, 1.15 since) (they keep about their old shade). */
 export const SCOTT_GALLERY={width:.55,sill:1,head:1.2,proud:.03,tone:.07,lancets:3,mullion:.35,point:.7} as const;
 /** The Scott Monument's stone over the ashlar texture (average 0xa99a7c): to about 0x5d5953, the sooted Binny sandstone's dark
@@ -1033,7 +1035,7 @@ export function buildWaverleyCityLandmarks(ground:Pick<Terrain,'rangeUnder'|'hei
  // W12 C2: attached shafts, crockets and niches on the piers, buttress towers and buttress bases (scottFaces); W15: the niches'
  // figures, in the monument's own stone (its sun, soot and night flood)
  scottFaces(scott,data.scott.parts.filter(p=>p.id!==SCOTT_SPIRE&&!p.minHeight&&areaOfRing(ringOf(p.ring))>4&&(p.roofShape==='flat'||(p.roofShape==='pyramidal'&&p.roofHeight>0)))
-  .map(p=>({ring:ringOf(p.ring),minHeight:p.minHeight,top:p.height-(p.roofShape==='pyramidal'?p.roofHeight:0),lining:piers.some(r=>r.length===p.ring.length&&centre(r)[0]===centre(ringOf(p.ring))[0])?spirePart.minHeight:undefined})),sb,centre(ringOf(spirePart.ring)),scott);
+  .map(p=>({ring:ringOf(p.ring),minHeight:p.minHeight,top:p.height-(p.roofShape==='pyramidal'?p.roofHeight:0),inward:p.roofShape==='pyramidal'&&p.roofHeight>0,lining:piers.some(r=>r.length===p.ring.length&&centre(r)[0]===centre(ringOf(p.ring))[0])?spirePart.minHeight:undefined})),sb,centre(ringOf(spirePart.ring)),scott);
  // Steell's statue, in the monument's stone (W15 pass 2: the pale monuments' mesh took no flood, navy at night) at SCOTT_FACES.marble
  {const pl=data.scott.parts.find(p=>p.id==='way/445166835');if(pl)scottStatue(scott,centre(ringOf(spirePart.ring)),sb+pl.height,[...SCOTT_FACES.marble] as [number,number,number]);}
  const P=SCOTT_PINNACLES,LIT:[number,number,number]=[SCOTT_FACES.lit,SCOTT_FACES.lit,SCOTT_FACES.lit];
@@ -1145,7 +1147,9 @@ export function buildWaverleyCityLandmarks(ground:Pick<Terrain,'rangeUnder'|'hei
     for(const [a,b]of ops){const m=(a+b)/2;pieces.push([[a,spring],[m,top],[a,top]],[[b,spring],[b,top],[m,top]]);}
     // (W16: the tracery, the mullions and the spandrels over the heads, from the fifth piece on, in the lit stone on the outer plane)
     for(const [pi,pc] of pieces.entries()){const inner=full?pc.map(([s,yy])=>[Math.max(-half+T,Math.min(half-T,s)),yy] as [number,number]):pc;
-     scott.poly(pc.map(([s,yy])=>P(s,off,yy)),undefined,{facing:[n[0],0,n[1]],color:pi>=4?LIT:undefined});scott.poly(inner.map(([s,yy])=>P(s,off-T,yy)).reverse(),undefined,{facing:[-n[0],0,-n[1]],color:[O.inside,O.inside,O.inside]});}
+     // (W19: the stage's foot behind the walk's parapet, pieces[0], shaded by it, `foot` at the floor to the stone at the sill: the
+     // parapet's open lights read against the shade, not against lit stone of their own tone)
+     scott.poly(pc.map(([s,yy])=>P(s,off,yy)),undefined,pi===0?{facing:[n[0],0,n[1]],colors:[[O.foot,O.foot,O.foot],[O.foot,O.foot,O.foot],[1,1,1],[1,1,1]]}:{facing:[n[0],0,n[1]],color:pi>=4?LIT:undefined});scott.poly(inner.map(([s,yy])=>P(s,off-T,yy)).reverse(),undefined,{facing:[-n[0],0,-n[1]],color:[O.inside,O.inside,O.inside]});}
     // each opening's reveals: its jambs, sill and the two slopes of its pointed head, facing into the opening, in the gallery's dark
     // tone (the soot deep in the opening, as the closed tiers' recesses)
     for(const [a,b]of ops){const m=(a+b)/2,dk=G.tone,q=(s0:number,y0:number,s1:number,y1:number,f:[number,number,number])=>scott.poly([P(s0,off,y0),P(s1,off,y1),P(s1,off-T,y1),P(s0,off-T,y0)],undefined,{facing:f,color:[dk,dk,dk]});
