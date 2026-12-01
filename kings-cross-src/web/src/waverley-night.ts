@@ -1052,7 +1052,7 @@ trimRadiance = max(trimRadiance,vec3(0.95,0.39,0.085)*max(diffuseColor.rgb,vec3(
 // balmoral-soffit-end
 ${BALMORAL_ROOFLINE}${lit ? `
 // Wave 19 pass 3 (BALMORAL_BOW_SLATE): the bow roofs' slate takes a faint cool sky glow, not the mansard's near-black. Night program only.
-if (trimZone > 0.0 && length(vColor.rgb-vec3(${rgb(BALMORAL_BOW_SLATE.colour).join(',')})) < 0.003 && vStationLampNormal.y < 0.60) trimRadiance = vec3(${BALMORAL_BOW_SLATE.night.join(',')});
+if (trimZone > 0.0 && trimHeight > 26.05 && trimHeight < 29.0 && length(vColor.rgb-vec3(${rgb(BALMORAL_BOW_SLATE.colour).join(',')})) < 0.003 && vStationLampNormal.y < 0.60) trimRadiance = vec3(${BALMORAL_BOW_SLATE.night.join(',')});
 ` : ''}${corners ? `
 // balmoral-west-dome-begin
 // Wave 5: the west corner dome rose clear of the raised mansard. Unlit, its lead read as a saturated navy blob under the blue night fill
