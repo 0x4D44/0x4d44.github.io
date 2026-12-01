@@ -23,8 +23,8 @@ test('wave 21 F5 item 1 (R-wv1-d2): slim bright rails, in the wall mesh and lit 
  const S=mesh('waverley-frontage-structure').geometry.getAttribute('color');let left=0;for(let i=0;i<S.count;i++)if(same(S,i,STEPS_COLOURS.handrail))left++;
  assert.equal(left,0,'no rail left in the structure, which reads navy at night');
  const fl=(st.flights as {s0:number;y0:number}[])[0];
- for(const t of ESC_BALUSTRADES){const c=f.at(fl.s0-ESC_HEAD+.5,t);let n=0,r=0;
-  for(let i=0;i<P.count;i++){if(!same(C,i,STEPS_COLOURS.handrail)||Math.hypot(P.getX(i)-c[0],P.getZ(i)-c[1])>1)continue;n++;
+ for(const t of ESC_BALUSTRADES){const c=f.at(fl.s0-ESC_HEAD+.2,t);let n=0,r=0;/* on the unit's level head run */
+  for(let i=0;i<P.count;i++){if(!same(C,i,STEPS_COLOURS.handrail)||Math.hypot(P.getX(i)-c[0],P.getZ(i)-c[1])>.25)continue;n++;
    r=Math.max(r,Math.abs(P.getY(i)-(fl.y0+1.03)));assert.ok(stepsPoolGain(sp.getX(i),sp.getY(i))>.1,'the rail lit by the lamps at night');}
   assert.ok(n>=16,`${n} rail vertices at t ${t.toFixed(2)}`);assert.ok(r<=BALUSTRADE.rail+.002,`rail half-height ${r.toFixed(3)}`);}
  // the glass at the first unit's head, BALUSTRADE.layers panes deep
@@ -37,11 +37,13 @@ test('wave 21 F5 item 2 (R-wv1-d2): the near trunk slimmer than the run\'s, its 
  assert.ok(NEAR_TREE.r<=.2&&NEAR_TREE.r<WAVERLEY_STEPS.tree&&NEAR_TREE.fit>=1.3);
  const st=steps(),nt=st.nearTree as {x:number;z:number;y0:number;y1:number;fittings:number;armTops:unknown[]};
  const W=mesh('waverley-steps-wall').geometry,P=W.getAttribute('position'),C=W.getAttribute('color');let rmax=0,n=0;
- for(let i=0;i<P.count;i++){const y=P.getY(i);if(y<nt.y0+.5||y>nt.y0+2.5||!same(C,i,STEPS_COLOURS.tree))continue;const d=Math.hypot(P.getX(i)-nt.x,P.getZ(i)-nt.z);if(d<.4){n++;rmax=Math.max(rmax,d);}}
+ for(let i=0;i<P.count;i++){const y=P.getY(i);if(y<nt.y0+.25||y>nt.y0+2.5||!same(C,i,STEPS_COLOURS.tree))continue;/* the shaft's foot ring, over the shaded foot */const d=Math.hypot(P.getX(i)-nt.x,P.getZ(i)-nt.z);if(d<.4){n++;rmax=Math.max(rmax,d);}}
  assert.ok(n>=10&&rmax<=NEAR_TREE.r+.005,`near trunk radius ${rmax.toFixed(3)}`);
  assert.equal(nt.fittings,nt.armTops.length*(TREE_FITTINGS.cans+1),'cans and a camera at every branch end');
  // the near tree's cans: lens quads of the larger can's radius
- let lens=0;for(let i=0;i<P.count;i++)if(same(C,i,TREE_FITTINGS.lens)&&Math.hypot(P.getX(i)-nt.x,P.getZ(i)-nt.z)<4)lens++;assert.ok(lens>=nt.armTops.length*TREE_FITTINGS.cans*4);
+ let lens=0,wide=0;for(let i=0;i+3<P.count;i++)if(same(C,i,TREE_FITTINGS.lens)&&Math.hypot(P.getX(i)-nt.x,P.getZ(i)-nt.z)<6){lens++;
+  if(same(C,i+2,TREE_FITTINGS.lens)&&Math.hypot(P.getX(i)-P.getX(i+2),P.getY(i)-P.getY(i+2),P.getZ(i)-P.getZ(i+2))>2*TREE_FITTINGS.r*.9*NEAR_TREE.fit-.005)wide++;}
+ assert.ok(lens>=nt.armTops.length*TREE_FITTINGS.cans*4,`${lens} lens vertices`);assert.ok(wide>=nt.armTops.length*TREE_FITTINGS.cans,`${wide} lenses at the near tree's larger size`);
 });
 
 test('wave 21 F5 items 3-4 (R-wv1-d2): a brighter lit gallery; a dark doorway in dark frames beside a near-white lit sign column',()=>{
