@@ -56,9 +56,9 @@ test('the Governor’s House is battlemented, with a round tower over its north-
  for(let i=0;i<P.length;i+=3){const r=Math.hypot(P[i]-327,P[i+2]+134.8);if(Math.abs(P[i+1]-22)<1e-6&&r<5)towerTop++;if(Math.abs(P[i+1]-17.8)<1e-6)merlonTops++;}
  assert.ok(towerTop>=16,`the tower's top at 17 + 5 m (${towerTop} points)`);
  // re-pinned wave 4: the highest merlons are now the square tower's (GOVERNORS_HOUSE.square, 17 + 5.5 + 0.8 m, beside the round one in
- // R-wv3-d2); the round tower keeps its ring of merlon tops 0.8 m over its 20.5 m top, same tolerance
+ // R-wv3-d2); the round tower keeps its ring of merlon tops 0.8 m over its top (22 m since W20), same tolerance
  assert.ok(Math.abs(Math.max(...P.filter((_,i)=>i%3===1))-23.3)<1e-6,'the square tower\'s merlons the highest');
- {let ring=0;for(let i=0;i<P.length;i+=3)if(Math.abs(P[i+1]-21.3)<1e-6&&Math.hypot(P[i]-327,P[i+2]+134.8)<5)ring++;assert.ok(ring/4>=8,`the round tower's merlons, 0.8 m over its top (${ring/4})`);}
+ {let ring=0;for(let i=0;i<P.length;i+=3)if(Math.abs(P[i+1]-22.8)<1e-6&&Math.hypot(P[i]-327,P[i+2]+134.8)<5)ring++;/* re-pinned W20 with the 5 m tower: its merlon tops 22 + 0.8 m (were 20.5 + 0.8) */assert.ok(ring/4>=8,`the round tower's merlons, 0.8 m over its top (${ring/4})`);}
  assert.ok(merlonTops/4>=30,`merlons along the roof edge (${merlonTops/4})`);
  assert.ok(b.colors.every(c=>Math.abs(c-.7)<1e-6),'the sooted city stone, not the pale Calton tone');
 });
