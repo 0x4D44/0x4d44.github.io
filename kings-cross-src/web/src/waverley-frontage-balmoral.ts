@@ -99,7 +99,7 @@ export const BALMORAL_DIAL_SKY=.38;
 // wave-5 light 0x8e9193; wave 4's 0x6f7880 was bluer). ASSUMED, read off the photos
 /** Wave 18 (F6 night): the clock tower's crown flood on its lead (the pinnacle caps, the roof, the bell and lantern) as a share of the
  *  stone's, so lead reads darker than the lit stone (waverley-night.ts balmoral-crown). ASSUMED. */
-export const BALMORAL_LEAD_NIGHT=.45;
+export const BALMORAL_LEAD_NIGHT=.3;// p1's .45 MEASURED: the bell darker, the pinnacle caps still near the stone
 export const BALMORAL_COLOURS={stone:0xae9a7c,cornice:0xc0ad8f,slate:0x4a4e53,lead:0x62666a,pane:0x262b32,surround:0xcfc4ae,headShade:0x2e2721,frieze:0x6e604e,ledge:0x6a5d4c} as const;
 
 /** The tower's own frame: corners of OSM way/313744197 (a rectangle to 0.1 m), `along` Princes Street, `back` into the hotel. */
@@ -193,7 +193,9 @@ export const BALMORAL_W16_COURSE={course:.45,tone:.07,grey:.3} as const;
  *  each course, the sill washes, the cornice shadow and their streaks) taken `soot` further, to at most `cap`; the course tone at `course`
  *  (wave 16's 0.07 per 0.45 m course was not seen at the frozen view's 4-5 px a course); and the bows' shoulders (the facets tipped down,
  *  BAY_BOW.tip) a sooted `ret` darker where they turn back to the wall. Day only (the sky light's weight). ASSUMED weights. */
-export const BALMORAL_W18_SOOT={soot:1.1,cap:.55,course:.1,ret:.35} as const;
+// p1 (soot 1.1, no patch term) MEASURED on the east end: the hue honey (hue 34 against the Mound's 36) but the walls still near one even tone;
+// p2: the soot doubled and the broad patch field (wPatch, about 2.6 bays by 5.5 m) darkens its dirtiest stretches up to `patch`
+export const BALMORAL_W18_SOOT={soot:2,cap:.6,course:.1,ret:.35,patch:.3} as const;
 export function balmoralWeathering():string{
  const L=BALMORAL_LEVELS,W=BALMORAL_W14_TONE,C=BALMORAL_W16_COURSE,S=BALMORAL_W18_SOOT,f=(v:number)=>v.toFixed(3);
  // wave 9 (F6, the frontage baseline 06b3b692, wv-balmoral-east-end x 300-940 y 380-700: the soot still read as evenly spaced stripes,
@@ -298,7 +300,7 @@ export function balmoralWeathering():string{
   diffuseColor.rgb *= 1.0+mix(${f(C.tone)},${f(S.course)},wDay)*(2.0*wC-1.0)*wStreet;// wave 18: the day's at S.course, the night's kept
   // wave 18 (F6): the street fronts' soot taken further by day, the pale dressings taking less; the bows' shoulders sooted (BALMORAL_W18_SOOT)
   float wRet = smoothstep(0.1,0.45,-wN.y);
-  diffuseColor.rgb *= (1.0-min(${f(S.soot)}*wSoot*(1.0-0.6*wPale),${f(S.cap)})*wStreet*wDay)*(1.0-${f(S.ret)}*wRet*wDay);
+  diffuseColor.rgb *= (1.0-min(${f(S.soot)}*wSoot*(1.0-0.6*wPale),${f(S.cap)})*wStreet*wDay)*(1.0-${f(S.ret)}*wRet*wDay)*(1.0-${f(S.patch)}*smoothstep(0.7,1.6,wPatch)*wStreet*wDay);
  }
 #endif
 ${balmoralStreetTint()}
