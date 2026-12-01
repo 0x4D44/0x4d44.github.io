@@ -257,7 +257,13 @@ export const rockFootLift=(t:{x:number;z:number;y:number;kind:string;hung?:true}
 // x -615 (castle view x ~720), where the lawn is. Landing scorer (p2, 748af4b4): the rock-foot bank's shrubs at x 695-755, y 585-608
 // were uncovered where two BASE bank crowns had stood (MEASURED, Node: x -606, z 240 and x -614, z 248, 7 m crowns on 0.2-2.8 m ground):
 // the box stops at x -600, so they stand again
-export const GARDEN_FOOT={box:[-600,-430,185,300] as const,lawnTop:6.5,band:{from:5,to:9,step:3,gaps:.06,size:[2.6,3.4] as [number,number],spread:.75,tone:[.035,.075,.03] as const}} as const;
+export const GARDEN_FOOT={box:[-600,-430,185,300] as const,lawnTop:6.5,band:{from:10.5,to:14,step:3,gaps:.06,size:[2.6,3.4] as [number,number],spread:.75,tone:[.035,.075,.03] as const}} as const;
+/** W20 C3 (both city scorers, 318381d5: wv-castle-from-princes-st's middle ground, x 100-900, y 560-640, a wall of crowns where R-wv3-a
+ *  is mostly open lawn). MEASURED, Node projection from the frozen eye: the front rows standing on that band are the castle bank's fill
+ *  trees and the rock-foot belt's trees on ground 7.5-11 m (feet at y 595-617), and the belt's low shrubs. Inside `box` ([x0, x1, z0, z1]),
+ *  none of them stands on ground under `top` m, so the lawn runs back to the tree foot; the rhododendron bank (GARDEN_FOOT.band) moves up to
+ *  that foot. The OSM-mapped trees there stay (SOURCED). ASSUMED top. */
+export const LAWN_OPEN={box:[-640,-430,185,300] as const,top:11.5} as const;
 export const SHRUB_BAND={step:3.6,off:3.2,rise:.2,level:.05,gaps:.15,size:[2.4,3.4] as [number,number],spread:.75} as const;
 export const crownDepth=(kind:'tree'|'wood'|'scrub')=>kind==='tree'?.42:.4;
 /** Ground slope in degrees from central differences over 2 m. */
@@ -384,13 +390,14 @@ export function placeTrees(ground:Pick<Terrain,'heightAt'>,footprints:Footprints
   const segs:[Pt,Pt][]=[];for(const rs of bank){let ax=Infinity,bx=-Infinity,az=Infinity,bz=-Infinity;for(const [x,z]of rs[0]){ax=Math.min(ax,x);bx=Math.max(bx,x);az=Math.min(az,z);bz=Math.max(bz,z);}
    for(const p of LANDUSE.paths)for(let i=0;i+1<p.line.length;i++){const a=p.line[i],b=p.line[i+1];if(Math.max(a[0],b[0])>=ax-near&&Math.min(a[0],b[0])<=bx+near&&Math.max(a[1],b[1])>=az-near&&Math.min(a[1],b[1])<=bz+near)segs.push([a,b]);}}
   fill(bank,GARDEN_BANK.step,0,(x,z)=>{if(inBox({x,z},GARDEN_FOOT.box)&&ground.heightAt(x,z)<GARDEN_FOOT.lawnTop)return; // W18 C3: the lawn at the bank's foot open (GARDEN_FOOT)
+  if(inBox({x,z},LAWN_OPEN.box)&&ground.heightAt(x,z)<LAWN_OPEN.top)return; // W20 C3: and back to the tree foot (LAWN_OPEN)
   if(slopeOf(ground,x,z)>=GARDEN_BANK.minSlope&&ground.heightAt(x,z+2)>ground.heightAt(x,z-2)&&!segs.some(([a,b])=>segDist(x,z,a,b)<near)){const n=out.length;take(x,z,'wood',GARDEN_BANK.size,GARDEN_BANK.spread);if(out.length>n&&out[n].height>=GARDEN_CROWN.bankFrom)out[n].garden=true;}});
   // W14 C3: the hanging belt over the rock's foot (ROCK_FOOT)
   {const R=ROCK_FOOT,[rx0,rx1,rz0,rz1]=R.box,n=out.length,beltSegs:[Pt,Pt][]=[];
    for(const p of LANDUSE.paths)for(let i=0;i+1<p.line.length;i++){const a=p.line[i],b=p.line[i+1];if(Math.max(a[0],b[0])>=rx0-near&&Math.min(a[0],b[0])<=rx1+near&&Math.max(a[1],b[1])>=rz0-near&&Math.min(a[1],b[1])<=rz1+near)beltSegs.push([a,b]);}
    fill([[[[rx0,rz0],[rx1,rz0],[rx1,rz1],[rx0,rz1]]]],R.step,R.gaps,(x,z)=>{const y=ground.heightAt(x,z),a=slopeOf(ground,x,z);
     // the belt's top edge ragged: lowered by up to `ragged` m in `raggedCell` m cells
-    if(y<R.bottom||y>R.top-R.ragged*hash(Math.floor(x/R.raggedCell),Math.floor(z/R.raggedCell),72)||a>R.maxSlope||a<(LANDUSE.areas.scrub.some(rs=>pip(x,z,rs[0])&&!rs.slice(1).some(h=>pip(x,z,h)))?R.scrubMinSlope:R.minSlope))return;
+    if(y<R.bottom||inBox({x,z},LAWN_OPEN.box)&&y<LAWN_OPEN.top||y>R.top-R.ragged*hash(Math.floor(x/R.raggedCell),Math.floor(z/R.raggedCell),72)||a>R.maxSlope||a<(LANDUSE.areas.scrub.some(rs=>pip(x,z,rs[0])&&!rs.slice(1).some(h=>pip(x,z,h)))?R.scrubMinSlope:R.minSlope))return;
     // the paths and their verges stay open (GARDEN_BANK.pathClear, as the bank fill)
     if(beltSegs.some(([p,q])=>segDist(x,z,p,q)<near))return;
     // pass 2 (landing scorer: crowns hanging with no visible footing on the near-vertical crag under the wall foot, castle view x 880-1100,
@@ -416,7 +423,7 @@ export function placeTrees(ground:Pick<Terrain,'heightAt'>,footprints:Footprints
    // pass 2 (landing scorer: the slope above the path, x 720-1000, y 550-590, still sparse; R-wv3-a: a dark rhododendron bank along the
    // lawn's edge): a shrub bank on the belt's lowest ground, `bank.from`-`bank.to` m, on a `bank.step` m lattice, off the paths;
    // rhododendron-high on the bank's lawn ring (SHRUB_BAND.size, .spread), gorse-high off it (TREE_SIZE.scrub's top), in `bank.tone`
-   const B=R.bank;fill([[[[rx0,rz0],[rx1,rz0],[rx1,rz1],[rx0,rz1]]]],B.step,B.gaps,(x,z)=>{const y=ground.heightAt(x,z);if(y<B.from||y>B.to||beltSegs.some(([p,q])=>segDist(x,z,p,q)<SHRUB_BAND.off))return; // pass 3: as close to a path as the shrub band (SHRUB_BAND.off), not the trees' verge
+   const B=R.bank;fill([[[[rx0,rz0],[rx1,rz0],[rx1,rz1],[rx0,rz1]]]],B.step,B.gaps,(x,z)=>{const y=ground.heightAt(x,z);if(y<B.from||y>B.to||inBox({x,z},LAWN_OPEN.box)&&y<LAWN_OPEN.top-1.5||beltSegs.some(([p,q])=>segDist(x,z,p,q)<SHRUB_BAND.off))return; // pass 3: as close to a path as the shrub band (SHRUB_BAND.off), not the trees' verge
     const on=bank.some(rs=>pip(x,z,rs[0])),k=out.length;take(x,z,'scrub',on?SHRUB_BAND.size:[TREE_SIZE.scrub[1]-.6,TREE_SIZE.scrub[1]],on?SHRUB_BAND.spread:CROWN_SPREAD.scrub,0,false);if(out.length===k)return;
     // pass 3 (landing scorer: detached leaf specks over the slope, castle view x 970-1060, y 565-610): a shrub's foot is the lowest ground
     // within `bank.sink` of its radius, so it sits on the downhill ground, not hung over it
@@ -447,6 +454,9 @@ export function placeTrees(ground:Pick<Terrain,'heightAt'>,footprints:Footprints
   for(const {r,y}of places){const d=r.length===1?Math.hypot(x-r[0][0],z-r[0][1]):Math.min(...r.map((a,i)=>segDist(x,z,a,r[(i+1)%r.length])));if(d<=OUTLOOK.reach&&(low===undefined||y<low))low=y;}
   return low;};
  fill(LANDUSE.areas.scrub,HANGING_WOOD_STEP,0,(x,z)=>{if(!steep(x,z))return;
+  // W20 C3 (both city scorers, 318381d5: 5-8 m saplings stuck to the cliff face, castle view x 840-915, y 555-610): the rock-foot belt
+  // (ROCK_FOOT) clothes that face, so no hanging-wood tree stands inside its box
+  if(LANDUSE===WAVERLEY_LANDUSE&&inBox({x,z},ROCK_FOOT.box))return;
   // W11 C4: on Calton Hill's south face the clump field (CALTON_CLUMPS) leaves rock between clumps and sizes the trees in them
   const c=LANDUSE===WAVERLEY_LANDUSE?caltonClump(x,z):undefined,C=CALTON_CLUMPS;let size:readonly [number,number]=TREE_SIZE.scrubTree;
   if(c!==undefined){if(c<C.gap){if(hash(x,z,63)<C.gorse)take(x,z,'scrub');return;}const r=Math.min(1,(c-C.gap)/(1-C.gap-.15));size=[lerp(C.size[0],r),lerp(C.size[1],r)];}
@@ -563,6 +573,12 @@ export const LAWN_EVEN={even:.95,patch:[150,195,85] as const} as const;
  *  bands, so they keep only 1 - `flat` of their contrast (subtle). The near grass's tufts (GRASS_TUFT) are the program's, not the map's,
  *  and stay. And the path edge's band (GROUND_CRISP.soft) is narrowed to `soft`. ASSUMED. */
 export const LAWN_FLAT={reach:.25,flat:.75,wide:6,clamp:[.8,1.25] as const,soft:.9} as const;
+/** W20 C3 (both city scorers, 318381d5: the Scott view's lawn, x 0-1050, y 460-800, a smooth gradient with no mowing stripes; R-wv3-b:
+ *  broad crisp light and dark mown bands along the gardens). On a mown lawn near the eye (LAWN_EVEN's mask) the cover's program draws
+ *  the stripes itself, in world space: bands `width` m wide across the world z axis (along Princes Street and the gardens), alternately
+ *  `amp` lighter and darker, their edges antialiased by the pixel's span of a band, the whole faded out as a pixel spans more than
+ *  `fade` of a band (far off they would alias). ASSUMED width and tone. */
+export const LAWN_MOWN={width:4.5,amp:.08,fade:[.2,.45] as const} as const;
 export const STREET_NEAR={near:[50,80],bare:.25,edge:[.015,.05],crisp:.85,cells:[.07,.22,1.4],mix:[.4,.35,.25],amp:.16,fade:[.03,.15],patchCell:6,patch:[.62,.78],patchTone:.88} as const;
 export function groundCrisp<M extends THREE.MeshLambertMaterial>(m:M):M{
  const before=m.onBeforeCompile,key=m.customProgramCacheKey(),C=GROUND_CRISP,T=GRASS_TUFT,S=STREET_NEAR,f=(v:number)=>v.toFixed(3);
@@ -617,6 +633,10 @@ export function groundCrisp<M extends THREE.MeshLambertMaterial>(m:M):M{
    { vec3 lawnY = vec3( 0.2126, 0.7152, 0.0722 );
     float lawnLocal = dot( c0, lawnY ), lawnWide = dot( textureLod( map, vMapUv, ${f(LAWN_FLAT.wide)} ).rgb, lawnY );
     diffuseColor.rgb *= mix( 1.0, clamp( lawnWide / max( lawnLocal, 1e-4 ), ${f(LAWN_FLAT.clamp[0])}, ${f(LAWN_FLAT.clamp[1])} ), ${f(LAWN_FLAT.flat)} * crispLawn ); }
+   // W20 C3: crisp mown bands drawn in world space (LAWN_MOWN)
+   { float mownU = vCrispW.z / ${f(LAWN_MOWN.width)}, mownW = max( fwidth( mownU ), 1e-4 );
+    float mownSq = clamp( 0.5 + sin( mownU * 3.14159265 ) / ( 3.14159265 * mownW ), 0.0, 1.0 );
+    diffuseColor.rgb *= 1.0 + ${f(LAWN_MOWN.amp)} * ( 2.0 * mownSq - 1.0 ) * ( 1.0 - smoothstep( ${f(LAWN_MOWN.fade[0])}, ${f(LAWN_MOWN.fade[1])}, mownW ) ) * crispLawn; }
   } }
 #endif`).replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
  normal = normalize( mix( normal, normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz ), ${f(LAWN_EVEN.even)} * crispLawn ) );`);};

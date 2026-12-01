@@ -290,10 +290,14 @@ export const LEAF_SPRITES_KEY='waverley-leaf-sprites';
  *  narrow near crown spreads only `tall.spread` and keeps `tall.size` of its clumps, so they overlap into one tree with gaps (own capture
  *  p2: at 1.12 / .85 it closed back to one soft mass, sky in its box 34.9% against p1's 40.8%: 1.22 / .78). */
 export const CANOPY_CLUMPS={spread:1,size:1,tall:{spread:1.22,size:.78},self:.62,under:[.66,-.3,.35],leaf:{world:[.35,.14],shade:[.74,1.12],detailPx:[8,22]},fray:{amp:.26,scale:7},gain:1.3,nearGain:1.15,ragged:.4,bump:.2,near:{within:90,spread:1.5,size:.6}} as const;
+/** W20 C3 (both city scorers, 318381d5: the crowns in wv-castle-from-princes-st and wv-scott-monument flat cut-outs with jagged pixel
+ *  fringes): a clump's rim is no longer a hard discard but a coverage ramp `px` pixels wide across the old cut, which the material's
+ *  alphaToCoverage turns into the frame's MSAA samples: an antialiased, soft leaf edge with no blending or sorting. ASSUMED. */
+export const LEAF_SOFT={px:2} as const;
 /** leafBreakup, for spriteCrownGeometry's clouds: each clump's quad turned to face the eye in world space (and mapped back through the
  *  instance, so every later chunk sees an ordinary vertex), its normal tilted out at its corners, its outline cut to leaf clumps. */
 export function leafSprites<M extends THREE.Material>(m:M):M{
- leafBreakup(m);
+ leafBreakup(m);m.alphaToCoverage=true; // W20 C3: the soft rim (LEAF_SOFT)
  const before=m.onBeforeCompile,key=m.customProgramCacheKey(),C=LEAF_CLUMP,K=CANOPY_CLUMPS,f=(v:number)=>v.toFixed(3);
  m.onBeforeCompile=(sh,r)=>{before.call(m,sh,r);
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 leafCorner;\nvarying vec3 vLeafN0;\nvarying vec2 vLeafUV;\nvarying float vLeafSeed;\nvarying float vLeafInner;\nvarying float vLeafCastle;')
@@ -328,7 +332,9 @@ transformedNormal = normalize( normalize( transformedNormal ) + vec3( leafCorner
   vLeafW = leafP; vLeafUV = leafCorner.xy; vLeafSeed = fract( dot( leafC, vec3( 0.1373, 0.2711, 0.4193 ) ) );
   vLeafInner = clamp( length( position ) / ${f(LEAF_SPRITES.reach)}, 0.0, 1.0 ); }`);
   sh.uniforms.uLeafNight=windowNight;
-  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vLeafN0;\nvarying vec2 vLeafUV;\nvarying float vLeafSeed;\nvarying float vLeafInner;\nvarying float vLeafCastle;\nuniform float uLeafNight;')
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vLeafN0;\nvarying vec2 vLeafUV;\nvarying float vLeafSeed;\nvarying float vLeafInner;\nvarying float vLeafCastle;\nuniform float uLeafNight;\nfloat leafAlpha = 1.0;')
+   // W20 C3: the rim's coverage (LEAF_SOFT) is the fragment's alpha, which alphaToCoverage turns into MSAA samples
+   .replace('#include <opaque_fragment>','diffuseColor.a *= leafAlpha;\n#include <opaque_fragment>')
    .replace('#include <color_fragment>',`#include <color_fragment>
  // W18 night: a castle-side tree's lifted leaf colour (castleCanopyTone) back toward its night tone (CANOPY_NIGHT)
  diffuseColor.rgb *= mix( 1.0, ${f(1/CASTLE_CANOPY.lift[1])}, vLeafCastle * clamp( uLeafNight, 0.0, 1.0 ) );`)
@@ -345,7 +351,10 @@ transformedNormal = normalize( normalize( transformedNormal ) + vec3( leafCorner
   { float leafCastleNear = vLeafCastle * ( 1.0 - smoothstep( 1.0 / ${f(CANOPY_CLUMPS.leaf.detailPx[1])}, 1.0 / ${f(CANOPY_CLUMPS.leaf.detailPx[0])}, leafPx ) );
    leafCut = 0.5 + ( leafCut - 0.5 ) * mix( 1.0, ${f(CANOPY_CLUMPS.ragged)}, leafCastleNear );
    leafR -= leafCastleNear * ${f(CANOPY_CLUMPS.fray.amp)} * ( leafNoise( vec3( vLeafUV * ${f(CANOPY_CLUMPS.fray.scale)}, vLeafSeed * 17.0 + 4.4 ) ) - 0.5 ); }
-  if ( 1.0 - leafR + leafDetail * ${f(C.ragged)} * ( leafCut - 0.5 ) < ${f(C.edge)} ) discard;
+  // W20 C3: the rim soft, not a discard's stair-step: coverage ramps over LEAF_SOFT.px pixels across the old cut (alphaToCoverage)
+  { float leafE = 1.0 - leafR + leafDetail * ${f(C.ragged)} * ( leafCut - 0.5 ) - ${f(C.edge)};
+   leafAlpha = clamp( 0.5 + leafE / ( ${f(LEAF_SOFT.px)} * max( fwidth( leafE ), 1e-5 ) ), 0.0, 1.0 );
+   if ( leafAlpha <= 0.0 ) discard; }
   diffuseColor.rgb *= mix( 1.0, mix( ${f(C.leaf.shade[0])}, ${f(C.leaf.shade[1])}, leafLeaf ), leafFine );
   diffuseColor.rgb *= mix( ${f(C.inner)}, 1.0, vLeafInner );
   // W19 C3: a castle-side tree's clumps lit on top, its underside shaded, the near trees' leaves (CANOPY_CLUMPS)
