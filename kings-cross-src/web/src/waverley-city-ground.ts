@@ -236,7 +236,9 @@ export const CASTLE_BROADLEAF=true;
  *  foot, on ground `band.from`-`band.to` m in the bank's lawn ring or the rock-foot box, a rhododendron and laurel bank on a `band.step` m
  *  jittered lattice (`band.gaps` open, off the paths by SHRUB_BAND.off): shrubs `band.size` m high, crowns `band.spread` of the height (the
  *  bank's shrub band's species limits; gorse-sized off the lawn ring), in the dark glossy `band.tone` (linear), foliage to the ground. ASSUMED sizes and tone (R-wv3-a). */
-export const GARDEN_FOOT={box:[-760,-430,185,300] as const,lawnTop:6.5,band:{from:5,to:9,step:3,gaps:.06,size:[2.6,3.4] as [number,number],spread:.75,tone:[.035,.075,.03] as const}} as const;
+// landing scorer (p1, cb599ec6): with the bank trees gone from the lawn west of x -615, the rock-foot bank's dark shrubs (x -620 to -640, z
+// 258-273) hovered against the shadow, castle view x 760-830, y 560-600: the box stops at x -615 (castle view x ~720), where the lawn is
+export const GARDEN_FOOT={box:[-615,-430,185,300] as const,lawnTop:6.5,band:{from:5,to:9,step:3,gaps:.06,size:[2.6,3.4] as [number,number],spread:.75,tone:[.035,.075,.03] as const}} as const;
 export const SHRUB_BAND={step:3.6,off:3.2,rise:.2,level:.05,gaps:.15,size:[2.4,3.4] as [number,number],spread:.75} as const;
 export const crownDepth=(kind:'tree'|'wood'|'scrub')=>kind==='tree'?.42:.4;
 /** Ground slope in degrees from central differences over 2 m. */
@@ -800,7 +802,7 @@ export function buildWaverleyCityGround(ground:Terrain,footprints:Footprints,LAN
     // ASSUMED leaf greens (R-wv3-a: fresh lime-greens in sun, darker conifers and holly between)
     if(wv&&form==='conifer'){const [a,b,c]=SPECIES.conifer.leaf,k=.88+hash(t.x,t.z,46)*.24;col.setRGB(a*k,b*k,c*k,THREE.SRGBColorSpace);}
     else if(t.tone)col.setRGB(t.tone[0],t.tone[1],t.tone[2]);
-    else if(wv){leafColour(hash(t.x,t.z,45),hash(t.x,t.z,46),col,t.kind==='tree'&&onLawn(t));if(broadleafOnly(t))castleCanopyTone(col,hash(t.x,t.z,81),hash(t.x,t.z,82));}else col.setRGB(.24+r*.1,.36+r*.12,.14+r*.05,THREE.SRGBColorSpace);if(t.kind!=='tree')col.multiplyScalar(.85);if(t.kind!=='tree'&&options.woodland?.tone)options.woodland.tone(t,col);crowns.setColorAt(i,col);});
+    else if(wv){leafColour(hash(t.x,t.z,45),hash(t.x,t.z,46),col,t.kind==='tree'&&onLawn(t));if(broadleafOnly(t))castleCanopyTone(col,hash(t.x,t.z,81),hash(t.x,t.z,82),form==='tall');}else col.setRGB(.24+r*.1,.36+r*.12,.14+r*.05,THREE.SRGBColorSpace);if(t.kind!=='tree')col.multiplyScalar(.85);if(t.kind!=='tree'&&options.woodland?.tone)options.woodland.tone(t,col);crowns.setColorAt(i,col);});
    crowns.instanceMatrix.needsUpdate=true;if(crowns.instanceColor)crowns.instanceColor.needsUpdate=true;crowns.name=name;crowns.computeBoundingSphere();
    group.add(crowns);stats.triangles+=list.length*(geo.index?geo.index.count:geo.getAttribute('position').count)/3;stats.drawCalls++;
   };

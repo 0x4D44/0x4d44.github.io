@@ -80,10 +80,14 @@ export function leafColour(r:number,s:number,col:THREE.Color,copper=true):THREE.
  *  measure 88 and 0.51): a castle-side crown (West Princes Street Gardens and the rock-foot belt, waverley-city-ground.ts) takes its leaf
  *  colour (linear) `desat` of the way to its own grey, then `lift` times brighter by a seed (a shaded holly or yew at the low end, a sunlit lime at
  *  the high), and leans by a second seed up to `hue` toward a yellow lime or a cooler blue-green: species and light, tree by tree. ASSUMED. */
-export const CASTLE_CANOPY={desat:.22,lift:[1.5,2.7],hue:.1} as const; // linear: lift 2 is about 1.37 in sRGB. Own capture (p1): .32, 1.6-3.4 and .18 drew chalky pale-yellow and mint crowns
-export function castleCanopyTone(col:THREE.Color,r:number,s:number):THREE.Color{
- const C=CASTLE_CANOPY,l=col.r*.2126+col.g*.7152+col.b*.0722,k=C.lift[0]+r*(C.lift[1]-C.lift[0]),h=(s*2-1)*C.hue;
- col.setRGB(col.r+(l-col.r)*C.desat,col.g+(l-col.g)*C.desat,col.b+(l-col.b)*C.desat).multiplyScalar(k);
+/** Landing scorer (p1, cb599ec6: the tall near crown, castle view x 150-270, y 275-480, chalky, its top 159,174,144; the near tall shrub
+ *  x 155-225, y 555-660 and the left-edge tree paler than BASE; R-wv3-a: a saturated sunlit lime): a tall narrow crown, which the crowns'
+ *  program greys by TAPER.desat, is instead pushed `tallSat` away from its grey here, so it lands about as saturated as it was; and no
+ *  crown is lifted past `maxLum` linear luminance (MEASURED: the tall crown's colour was 0.42). ASSUMED. */
+export const CASTLE_CANOPY={desat:.22,lift:[1.5,2.7],hue:.1,tallSat:-.35,maxLum:.2} as const; // linear: lift 2 is about 1.37 in sRGB. Own capture (p1): .32, 1.6-3.4 and .18 drew chalky pale-yellow and mint crowns
+export function castleCanopyTone(col:THREE.Color,r:number,s:number,tall=false):THREE.Color{
+ const C=CASTLE_CANOPY,l=col.r*.2126+col.g*.7152+col.b*.0722,k=Math.min(C.lift[0]+r*(C.lift[1]-C.lift[0]),C.maxLum/Math.max(l,1e-4)),h=(s*2-1)*C.hue,d=tall?C.tallSat:C.desat;
+ col.setRGB(Math.max(0,col.r+(l-col.r)*d),Math.max(0,col.g+(l-col.g)*d),Math.max(0,col.b+(l-col.b)*d)).multiplyScalar(k);
  // toward yellow (h > 0: more red, less blue) or toward blue-green (h < 0), the green held
  return col.setRGB(col.r*(1+h),col.g,col.b*(1-h*1.5));
 }
