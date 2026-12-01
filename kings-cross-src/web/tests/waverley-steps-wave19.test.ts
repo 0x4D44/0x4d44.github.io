@@ -31,9 +31,7 @@ test('wave 19 F5 item 1 (R-wv1-d2): slender trunks forking high, a cluster of fi
 });
 
 test('wave 19 F5 item 2 (R-wv1-d2, pass 2): black rubber loops over stainless decking and skirts, which the lamps light warm at night',()=>{
- // (re-pinned wave 21, deliberate: both 8987e54d frontage scorers read the black loops as heavy and R-wv1-d2's rails as slim stainless
- // over glass, so the rail is a satin stainless again, BALUSTRADE; the decking and skirts below stay stainless and lamp-lit as pinned)
- assert.ok(hsl(STEPS_COLOURS.handrail).l>=.55,'satin stainless rails');
+ assert.ok(hsl(STEPS_COLOURS.handrail).l<=.3,'black rubber rails');
  const st=steps(),W=mesh('waverley-steps-wall').geometry,C=W.getAttribute('color'),sp=W.getAttribute('stepsPool'),flights=(st.flights as unknown[]).length;
  let deck=0,skirt=0,lo=Infinity,hi=0;
  // (down the flights only: the head's door frames are steel in this mesh too)
