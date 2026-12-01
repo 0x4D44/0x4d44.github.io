@@ -145,7 +145,9 @@ export function coniferGeometry():THREE.BufferGeometry{
  return g;
 } // pass 7 (own capture: at size .15 the tip clump floated free above a conifer in wv-scott-monument)
 /** Trunk radius (m) for a tree's height: a mature park tree is some 0.5-0.8 m across at 10-14 m (ASSUMED), so the trunk shows under the crown. */
-export const trunkRadius=(height:number)=>.12+height*.026;
+/** W22 C3 (city scorer, d2579a64: the near trunks, castle view x 185-205 and 480-500, thick uniform grey-violet columns; R-wv3-a's are
+ *  slimmer and darker): some 0.6-0.75 m across at 10-14 m (was 0.76-0.97). ASSUMED. */
+export const trunkRadius=(height:number)=>.1+height*.019;
 /** W4 C3 (every crown read as a smooth faceted ball, R-wv3-a and -b show leaf masses with ragged edges and sky between the clumps):
  *  the Waverley crowns' own program breaks each crown up per fragment, at no geometry cost. A value noise in world space on a
  *  `clump` m lattice (a leaf clump's size) shades the leaves `shade` darker to lighter; the crown's underside (its own unit-sphere
@@ -380,7 +382,9 @@ transformedNormal = normalize( normalize( transformedNormal ) + vec3( leafCorner
 }
 /** W8 C3 (scorer: R-wv3-a shows light trunks, the birch at its centre; ours were one dark brown, 0x4a3f33, lost in shade): bark tones
  *  (sRGB) and shares: the grey-brown of sycamore and lime, the paler grey of beech, and the white of birch. ASSUMED from R-wv3-a. */
-export const BARK_PALETTE=[{rgb:[.34,.3,.26],share:.6},{rgb:[.46,.43,.38],share:.28},{rgb:[.78,.76,.7],share:.12}] as const;
+/** W22 C3 (city scorer, d2579a64: the near trunks read grey-violet; R-wv3-a's limes and sycamores are dark grey-brown in the shade of
+ *  their crowns): the two common barks darker and warmer (were .34,.3,.26 and .46,.43,.38). ASSUMED. */
+export const BARK_PALETTE=[{rgb:[.24,.2,.16],share:.6},{rgb:[.34,.31,.26],share:.28},{rgb:[.78,.76,.7],share:.12}] as const;
 export function barkColour(r:number,col:THREE.Color):THREE.Color{
  let k=0,acc=BARK_PALETTE[0].share;while(k<BARK_PALETTE.length-1&&r>=acc)acc+=BARK_PALETTE[++k].share;
  const [a,b,c]=BARK_PALETTE[k].rgb;return col.setRGB(a,b,c,THREE.SRGBColorSpace);

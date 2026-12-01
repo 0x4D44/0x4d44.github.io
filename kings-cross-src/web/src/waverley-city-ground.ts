@@ -266,7 +266,7 @@ export const CASTLE_BROADLEAF=true;
  *  (normal y under .85) cover pixel inside ROCK_FOOT.box into shrub masses (`detail.mass` m world noise, shading `detail.shade`) and
  *  dappled leaves (`detail.leaf` m, `detail.leafShade`, faded out as a leaf cell nears a pixel, `detail.fade`), and castleRockFace leaves a
  *  green cover pixel to its paint. ASSUMED sizes and shades. */
-export const BANK_UNDERGROWTH={from:6,to:30,ragged:6,raggedCell:12,slope:[30,38] as const,paint:.92,mix:[.4,.75] as const,tones:['#34492a','#2f4524','#2b3f20'] as const,detail:{mass:1.8,leaf:.8,shade:[.5,1.35] as const,leafShade:[.8,1.15] as const,fade:[.35,1.1] as const}} as const; // pass 2 (landing scorer: the paint a flat, blurred wash, and a faint block grid at x 660-700, y 585-610 from the patches' alpha and tone steps): the patches one even alpha in near tones; the detail is the ground's own program's (BANK_UNDERGROWTH.detail) // own capture (p1): the olive scrub paint read apart from the shrubs' green (12,34,6 against 29,37,17): the bank tone (ROCK_FOOT.bank.tone in sRGB), the wood paint and a darker leaf green
+export const BANK_UNDERGROWTH={cell:1,from:6,to:30,ragged:6,raggedCell:12,slope:[30,38] as const,paint:.92,mix:[.4,.75] as const,tones:['#34492a','#2f4524','#2b3f20'] as const,detail:{mass:1.8,leaf:.8,shade:[.5,1.35] as const,leafShade:[.8,1.15] as const,fade:[.35,1.1] as const}} as const; // pass 2 (landing scorer: the paint a flat, blurred wash, and a faint block grid at x 660-700, y 585-610 from the patches' alpha and tone steps): the patches one even alpha in near tones; the detail is the ground's own program's (BANK_UNDERGROWTH.detail) // own capture (p1): the olive scrub paint read apart from the shrubs' green (12,34,6 against 29,37,17): the bank tone (ROCK_FOOT.bank.tone in sRGB), the wood paint and a darker leaf green
 /** The undergrowth paint's opacity (0 none) at (x, z), ground `y` m, slope `deg` degrees (BANK_UNDERGROWTH). */
 export function bankUndergrowth(x:number,z:number,y:number,deg:number):number{
  const U=BANK_UNDERGROWTH;
@@ -296,7 +296,16 @@ export const GARDEN_FOOT={box:[-600,-430,185,300] as const,lawnTop:6.5,band:{fro
  *  none of them stands on ground under `top` m, so the lawn runs back to the tree foot; the rhododendron bank (GARDEN_FOOT.band) moves up to
  *  that foot. The OSM-mapped trees there stay (SOURCED). ASSUMED top. */
 export const LAWN_OPEN={box:[-640,-430,185,300] as const,top:11.5} as const;
+/** W22 C3 (both city scorers, d2579a64: wv-castle-from-princes-st x 735-880, y 555-605, a row of small dark-green clumps hangs over the
+ *  bank with no ground contact). MEASURED, Node projection from the frozen eye: they are this band's shrubs on the path at z 258 (ground
+ *  7.9-8.8 m), drawn as scrub crowns over the lower fifth of their height, which is bare; the band's shrubs are foliage to the ground (`full`),
+ *  as the rhododendron bank (GARDEN_FOOT.band) is. */
 export const SHRUB_BAND={step:3.6,off:3.2,rise:.2,level:.05,gaps:.15,size:[2.4,3.4] as [number,number],spread:.75} as const;
+/** W22 C3 (both city scorers, d2579a64: wv-castle-from-princes-st x 470-1280, y 380-640, a wall of near-identical crowns; R-wv3-a has a
+ *  few large, varied trees). MEASURED, Node projection: 188 of the belt's (ROCK_FOOT) trees in that box, most 16 m with a 6.7 m crown, the
+ *  species cap the leaned crowns grow to. `share` of the belt's trees are left out, and the rest drawn at `vary` of their size (per tree,
+ *  hashed with `seed`), so the crowns differ and the bank shows between them. ASSUMED share and range. */
+export const ROCK_FOOT_THIN={share:.35,vary:[.66,1] as [number,number],seed:131} as const;
 export const crownDepth=(kind:'tree'|'wood'|'scrub')=>kind==='tree'?.42:.4;
 /** Ground slope in degrees from central differences over 2 m. */
 export const slopeOf=(ground:Pick<Terrain,'heightAt'>,x:number,z:number)=>{const dx=(ground.heightAt(x+2,z)-ground.heightAt(x-2,z))/4,dz=(ground.heightAt(x,z+2)-ground.heightAt(x,z-2))/4;return Math.atan(Math.hypot(dx,dz))*180/Math.PI;};
@@ -474,7 +483,11 @@ export function placeTrees(ground:Pick<Terrain,'heightAt'>,footprints:Footprints
     // (W19 C3 sank these deeper for the cliff-foot dabs, castle view x 765-910, y 558-580; the scorers saw no change and it broke W14's
     // pinned foot, ROCK_FOOT.bank.from - 4 m: withdrawn)
     const t=out[k];t.tone=B.tone;for(let i=0;i<8;i++){const a=i*Math.PI/4;t.y=Math.min(t.y,ground.heightAt(x+Math.cos(a)*t.crown*B.sink,z+Math.sin(a)*t.crown*B.sink));}});
-   for(let i=n;i<out.length;i++){out[i].full=true;out[i].hung=true;}}
+   for(let i=n;i<out.length;i++){out[i].full=true;out[i].hung=true;}
+   // W22 C3: fewer, more varied belt crowns (ROCK_FOOT_THIN)
+   {const H=ROCK_FOOT_THIN,keep=out.slice(n).filter(t=>t.kind!=='wood'||hash(t.x,t.z,H.seed)>=H.share);
+    for(const t of keep)if(t.kind==='wood'){const k=lerp(H.vary,hash(t.x,t.z,H.seed+1));t.height*=k;t.crown*=k;}
+    out.length=n;out.push(...keep);}}
   // W18 C3: the rhododendron bank along the tree foot (GARDEN_FOOT.band)
   {const F=GARDEN_FOOT,B=F.band,[fx0,fx1,fz0,fz1]=F.box,n=out.length;
    fill([[[[fx0,fz0],[fx1,fz0],[fx1,fz1],[fx0,fz1]]]],B.step,B.gaps,(x,z)=>{const y=ground.heightAt(x,z);if(y<B.from||y>B.to||!(bank.some(rs=>pip(x,z,rs[0]))||inBox({x,z},ROCK_FOOT.box))||segs.some(([p,q])=>segDist(x,z,p,q)<SHRUB_BAND.off))return;
@@ -488,7 +501,7 @@ export function placeTrees(ground:Pick<Terrain,'heightAt'>,footprints:Footprints
    for(let d=B.step/2;d<len;d+=B.step){const px=a[0]+ux*d,pz=a[1]+uz*d,py=ground.heightAt(px,pz);
     for(const side of [1,-1]){const x=px-uz*side*B.off,z=pz+ux*side*B.off;
      if(ground.heightAt(x,z)<py+B.rise||hash(x,z,51)<B.gaps||!bank.some(rs=>pip(x,z,rs[0]))||segs.some(([p,q])=>segDist(x,z,p,q)<B.off-.05))continue;
-     take(x,z,'scrub',B.size,B.spread);}}}}
+     const k=out.length;take(x,z,'scrub',B.size,B.spread);if(out.length>k)out[k].full=true;}}}} // W22 C3: foliage to the ground (SHRUB_BAND)
  // scrub: gorse on the gentler ground, the hanging wood on the steep faces
  fill(LANDUSE.areas.scrub,step.scrub,.25,(x,z)=>{if(!steep(x,z))take(x,z,'scrub');});
  for(const [x,z]of woodland.gorse??[])take(x,z,'scrub');
@@ -844,8 +857,11 @@ function paintGround(ground:Pick<Terrain,'normalAt'|'heightAt'>,slopeAt:(x:numbe
  g.strokeStyle=GROUND_COLOURS.path;for(const p of LANDUSE.paths){g.lineWidth=p.width*s;if(wvStreets&&steepPath(p.line,slope,LANDUSE)){paintSteepPath(g,p.line,slope,px);continue;}line(p.line);g.stroke();}
  // W21 C3: the rock-foot bank's slope is undergrowth, not bare rock (BANK_UNDERGROWTH); after the paths, so the faded steep path and its
  // verge (castle view x 730-880, y 560-600, own capture p1: the smeared band) are under it too
- if(wvStreets){const [bx0,bx1,bz0,bz1]=ROCK_FOOT.box;for(let x=bx0;x<bx1;x+=2)for(let z=bz0;z<bz1;z+=2){const a=bankUndergrowth(x+1,z+1,ground.heightAt(x+1,z+1),slopeAt(x+1,z+1));if(a<=0)continue;
-  const r=hash(x,z,97),M=BANK_UNDERGROWTH;g.globalAlpha=a;g.fillStyle=r<M.mix[0]?M.tones[0]:r<M.mix[1]?M.tones[1]:M.tones[2];g.fillRect((x-x0)*s,(z-z0)*s,2*s+.5,2*s+.5);}g.globalAlpha=1;}
+ // W22 C3 (both city scorers, d2579a64: a faint checker grid in the undergrowth, castle view x 660-707, y 577-610; MEASURED, Node: the
+ // bank there is 34-35 degrees, inside the paint's slope ramp, so each 2 m patch took its own opacity): one texel (BANK_UNDERGROWTH.cell m)
+ // a patch, so the map's own filtering blends the ramp
+ if(wvStreets){const [bx0,bx1,bz0,bz1]=ROCK_FOOT.box,M=BANK_UNDERGROWTH,c=M.cell;for(let x=bx0;x<bx1;x+=c)for(let z=bz0;z<bz1;z+=c){const a=bankUndergrowth(x+c/2,z+c/2,ground.heightAt(x+c/2,z+c/2),slopeAt(x+c/2,z+c/2));if(a<=0)continue;
+  const r=hash(x,z,97);g.globalAlpha=a;g.fillStyle=r<M.mix[0]?M.tones[0]:r<M.mix[1]?M.tones[1]:M.tones[2];g.fillRect((x-x0)*s,(z-z0)*s,c*s+.5,c*s+.5);}g.globalAlpha=1;}
  // streets by class, which the builder's ROAD_WIDTH carries: main roads asphalt, lanes and service roads a paler worn asphalt,
  // pedestrian streets (the Royal Mile's setts, Rose Street) stone; narrow first, so a main road runs over its side streets
  // (Waverley: each carriageway's kerbs, STREET_EDGE, first, so the tarmac lies between them)

@@ -1,0 +1,61 @@
+// Wave 22 city C3 (Princes Street Gardens): the path shrubs grounded, fewer and more varied belt crowns, slimmer darker trunks, the
+// undergrowth painted a texel a patch, and the Castle's floating part left out (waverley-city-ground.ts, waverley-city-trees.ts, waverley-city.ts).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import {buildWaverleyScene} from '../src/waverley-scene.ts';
+import * as G from '../src/waverley-city-ground.ts';
+import * as TR from '../src/waverley-city-trees.ts';
+import * as C from '../src/waverley-city.ts';
+import {unpackWaverleyScene} from '../../core/waverley-data.ts';
+import sceneFile from '../src/data/waverley-scene.json' with {type:'json'};
+
+const scene=buildWaverleyScene({lighting:false}),data=unpackWaverleyScene(sceneFile),T=scene.terrain;
+test.after(()=>scene.dispose());
+const trees=G.placeTrees(T,new G.Footprints([...data.buildings,...data.roofs].map(b=>b.outer)));
+const inBox=(t:{x:number;z:number},b:readonly number[])=>t.x>=b[0]&&t.x<=b[1]&&t.z>=b[2]&&t.z<=b[3];
+const castle=()=>{const c=new THREE.PerspectiveCamera(45,1280/800,.1,5000);c.position.set(-600,12.4,30);c.lookAt(-595,80,372);c.updateMatrixWorld();return c;};
+const px=(c:THREE.Camera,x:number,y:number,z:number)=>{const v=new THREE.Vector3(x,y,z).project(c);return [(v.x+1)*640,(1-v.y)*400];};
+const lum=(c:readonly number[])=>.2126*c[0]+.7152*c[1]+.0722*c[2];
+
+test('W22 C3: the shrubs that hung over the bank (castle view x 735-880, y 585-605) are foliage to the ground',()=>{
+ const cam=castle(),row=trees.filter(t=>t.kind==='scrub'&&!t.hung&&!t.tone).filter(t=>{const [sx,sy]=px(cam,t.x,t.y+t.height/2,t.z);return sx>=735&&sx<=880&&sy>=585&&sy<=605;});
+ // MEASURED on d2579a64: eight path-band shrubs (SHRUB_BAND) on ground 7.9-8.8 m at z 258
+ assert.ok(row.length>=6,`${row.length} path shrubs in the box`);
+ assert.ok(row.every(t=>t.full),'every one full to the ground');
+});
+
+test('W22 C3: the belt in the castle frame is thinner and its crowns differ',()=>{
+ const H=(G as unknown as {ROCK_FOOT_THIN?:typeof G.ROCK_FOOT_THIN}).ROCK_FOOT_THIN;assert.ok(H,'ROCK_FOOT_THIN');
+ const cam=castle(),belt=trees.filter(t=>t.kind==='wood'&&t.hung&&inBox(t,G.ROCK_FOOT.box)).filter(t=>{const [sx,sy]=px(cam,t.x,t.y+t.height*.6,t.z);return sx>=470&&sx<=1280&&sy>=380&&sy<=640;});
+ // MEASURED on d2579a64: 188 belt trees in the box, most at the 16 m cap with a 6.7 m crown
+ assert.ok(belt.length>=100&&belt.length<=140,`${belt.length} belt trees in the box`);
+ const capped=belt.filter(t=>t.height>15.9).length;assert.ok(capped/belt.length<.3,`${capped} of ${belt.length} at the cap`);
+ const hs=belt.map(t=>t.height),mean=hs.reduce((s,h)=>s+h,0)/hs.length,sd=Math.sqrt(hs.reduce((s,h)=>s+(h-mean)**2,0)/hs.length);
+ assert.ok(sd>=2,`height spread ${sd.toFixed(2)} m`);
+});
+
+test('W22 C3: the trunks slimmer and darker',()=>{
+ assert.ok(2*TR.trunkRadius(10)>=.5&&2*TR.trunkRadius(14)<=.75,`${(2*TR.trunkRadius(14)).toFixed(2)} m at 14 m`);
+ // the two common barks under their wave-8 tones (.34,.3,.26 and .46,.43,.38, sRGB)
+ assert.ok(lum(TR.BARK_PALETTE[0].rgb)<lum([.34,.3,.26])-.05&&lum(TR.BARK_PALETTE[1].rgb)<lum([.46,.43,.38])-.05,'darker');
+ assert.ok(TR.BARK_PALETTE.slice(0,2).every(b=>b.rgb[0]>b.rgb[2]),'warm, not violet');
+});
+
+test('W22 C3: the undergrowth paint is a texel a patch, so no 2 m grid',()=>{
+ const U=G.BANK_UNDERGROWTH as unknown as {cell?:number};
+ const ext=G.LANDUSE.extent,texel=(ext.x1-ext.x0)/G.CANVAS_WIDTH;
+ assert.ok(U.cell&&U.cell<=texel*1.05,`${U.cell} m patch on a ${texel.toFixed(3)} m texel`);
+});
+
+test('W22 C1 check: the Castle part that hung over its carrier is left out, and only it',()=>{
+ const ids=(C as unknown as {FLOATING_PART_IDS?:readonly string[]}).FLOATING_PART_IDS;assert.ok(ids,'FLOATING_PART_IDS');
+ assert.ok(C.WAVERLEY_CITY_OMIT_IDS.includes('way/934778543'));
+ const pip=(x:number,z:number,p:readonly (readonly number[])[])=>{let y=false;for(let i=0,j=p.length-1;i<p.length;j=i++)if((p[i][1]>z)!==(p[j][1]>z)&&x<(p[j][0]-p[i][0])*(z-p[i][1])/(p[j][1]-p[i][1])+p[i][0])y=!y;return y;};
+ const ctr=(r:readonly (readonly number[])[])=>[r.reduce((s,p)=>s+p[0],0)/r.length,r.reduce((s,p)=>s+p[1],0)/r.length] as [number,number];
+ // a raised Castle part whose foot (its own lowest ground + min_height) stands over 5 m above the top of every part that carries it
+ const floating=data.buildings.filter(b=>b.minHeight>0&&C.inCastle(ctr(b.outer))).filter(b=>{const c=ctr(b.outer),foot=T.rangeUnder(b.outer,4).min+b.minHeight;
+  const carriers=data.buildings.filter(q=>q!==b&&q.minHeight<b.minHeight&&pip(c[0],c[1],q.outer));
+  return carriers.length>0&&carriers.every(q=>T.rangeUnder(q.outer,4).min+q.height<foot-5);}).map(b=>b.id);
+ assert.deepEqual(floating,[...ids]);
+});

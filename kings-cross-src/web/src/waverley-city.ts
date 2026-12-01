@@ -55,7 +55,12 @@ export const TINY_CLIFF_DEG=50;
 export const TINY_CLIFF_IDS=['way/258095237','way/258095246'] as const;
 /** Whether a block is a tiny unmeasured one on a cliff face (TINY_CLIFF_DEG). */
 export const onCliff=(b:Parameters<typeof tinyBlock>[0],ground:Pick<Terrain,'heightAt'>):boolean=>tinyBlock(b)&&slopeOf(ground,...centre([...b.outer]))>TINY_CLIFF_DEG;
-export const WAVERLEY_CITY_OMIT_IDS=[data.scott.id,...data.scott.parts.map(p=>p.id),...MONUMENT_OMIT_IDS,...TINY_CLIFF_IDS];
+/** W22 C1 check (city scorer, d2579a64: a small grey sliver with sky under it left of the Castle's west curtain, castle view x 511-518,
+ *  y 381-393). MEASURED, Node raycast and the scene data: way/934778543, a 2 x 2 m OSM building:part from min_height 10 to 14 m, stood on
+ *  its own ground (79-81 m) while the part that carries it (way/934778545, 0-11 m) is seated on its outline's lowest ground (65.9 m), so it
+ *  hung 12 m over that part's top with nothing under it. Below the model's scale, it is left out. */
+export const FLOATING_PART_IDS=['way/934778543'] as const;
+export const WAVERLEY_CITY_OMIT_IDS=[data.scott.id,...data.scott.parts.map(p=>p.id),...MONUMENT_OMIT_IDS,...TINY_CLIFF_IDS,...FLOATING_PART_IDS];
 const ringOf=(p:number[][]):Pt[]=>p.map(q=>[q[0],q[1]]);
 const areaOfRing=(r:readonly Pt[])=>{let a=0;for(let i=0;i<r.length;i++){const p=r[i],q=r[(i+1)%r.length];a+=p[0]*q[1]-q[0]*p[1];}return Math.abs(a)/2;};
 function cityBlockHash(id:string):number{
