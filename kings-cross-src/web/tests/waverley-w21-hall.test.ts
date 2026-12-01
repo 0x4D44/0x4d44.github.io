@@ -47,7 +47,9 @@ test('W21 S5 3: two separate S-ribbons, each with its own bow and tails hanging 
  assert.ok(pts.every(([f])=>Math.abs(f-.5)>=.01),'no ribbon at the panel\'s middle (no shared bow)');
  assert.ok(rib.every(p=>p.pts.every(([f])=>f<.5)||p.pts.every(([f])=>f>.5)),'no ribbon part crosses the middle');
  for(const side of [-1,1]){
-  const mine=rib.filter(p=>p.pts.every(([f,o])=>(side<0?f<.5:f>.5)&&o>.75));
+  // (Pass 3 fix, lead's go: over o 0.65, was 0.75 - since pass 3 the right ribbon's tails hang to o 0.715, and a 0.75 line cut them
+  // off; 0.65 still stands above the swag on that side and leaves out the left putto's hanging ribbon under its hand.)
+  const mine=rib.filter(p=>p.pts.every(([f,o])=>(side<0?f<.5:f>.5)&&o>.65));
   const tris=mine.filter(p=>p.pts.length===3).length;
   assert.ok(tris>=2,`two bow loops on the ${side<0?'left':'right'}`);
   const os=mine.flatMap(p=>p.pts.map(([,o])=>o)),top=Math.max(...os),low=Math.min(...os);
