@@ -111,7 +111,10 @@ test('Waverley night programs restore the original day materials and KX and Pert
     // re-pinned W12 city (C5): the walls' and ashlar's day programs gain FABRIC_BOUNCE (waverley-city.ts fabricBounce, the sun's bounce on
     // their shaded side outside the Castle's and the Governor's House boxes), a deliberate daylight change; the slates and monuments are
     // unchanged; same assertion; before it, walls bb507a38, ashlar 87df558b
-    'bb14a738d1d28c727adabb1982d25f9397ebadb3261f137e744a0d07f219f5e4',
+    // re-pinned W20 city (C5): the walls' day program gains FACADE_WINDOWS (waverley-city.ts facadeWindowMaterial: each far face's
+    // window size, lots and glass tone, a UV remap past 110-170 m), a deliberate daylight change; the ashlar, slates and monuments are
+    // unchanged; same assertion; before it, walls bb14a738
+    'd0400bfc14ae3e3a93f42852f5e15515b99dcf72ab18699b3bdc17b313c723fe',
     'c34d314359e38f16abd94d0744345d012765e6f8c14970708a26001635120a06',
     '87df558b65554ec28c5d96906b513ae6b3a17b39ef225bc5ca3987f7b3e04036',
     // re-pinned (Waverley wave 17 Castle, C1: the monuments' day program adds the Castle's rubble courses (waverley-city.ts castleRubble),

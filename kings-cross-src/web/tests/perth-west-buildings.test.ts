@@ -14,7 +14,7 @@ import {
   addPerthWestBlock, buildPerthWestBuildings, loadPerthWestScene, perthWestDetail, perthWestHeight, rectOf, rectRing, westBatches,
 } from '../src/perth-west-buildings.ts';
 import type { WestDetail } from '../src/perth-west-buildings.ts';
-import { cityBlockColours, buildWaverleyCity, waverleySandstone, cityBandTone, cityToned, CITY_BANDS, FLAT_ROOF } from '../src/waverley-city.ts';
+import { cityBlockColours, buildWaverleyCity, waverleySandstone, cityBandTone, cityToned, CITY_BANDS, FLAT_ROOF, weatheredStone } from '../src/waverley-city.ts';
 import { roofPlan } from '../src/waverley-city-roofs.ts';
 import { Batch } from '../src/materials.ts';
 
@@ -224,7 +224,10 @@ test('cityBlockColours is the tint buildWaverleyCity has always given a block (t
     // W5 C5: Waverley's walls also take the building's own band tone (cityBandTone), and its slates half of it (CITY_BANDS.slate); re-pinned
     // deliberately at the same 1e-6 tolerance, the shared helper still holds the hash. Perth's styled fabric takes neither.
     const band = cityBandTone(b.id, cityToned(b)), bs = band.map(v => 1 + (v - 1) * CITY_BANDS.slate);
-    for (let i = 0; i < walls.count; i++) for (const k of [0, 1, 2]) assert.ok(Math.abs(walls.getComponent(i, k) - color[k]! * stone[k]! * band[k]!) < 1e-6);
+    // W20 C5: Waverley's walls' stone-and-band product is weathered (waverley-city.ts WEATHERED_STONE: held to a luminance cap, its hue
+    // halved toward its grey); re-pinned deliberately at the same 1e-6 tolerance, the shared helper still holds the hash
+    const sb = weatheredStone([stone[0]! * band[0]!, stone[1]! * band[1]!, stone[2]! * band[2]!]);
+    for (let i = 0; i < walls.count; i++) for (const k of [0, 1, 2]) assert.ok(Math.abs(walls.getComponent(i, k) - color[k]! * sb[k]!) < 1e-6);
     // W12 C5: this block's roof is flat, and Waverley's flat roofs take FLAT_ROOF.tone over their slates (paler felt and lead); re-pinned
     // deliberately at the same 1e-6 tolerance
     for (let i = 0; i < tops.count; i++) for (const k of [0, 1, 2]) assert.ok(Math.abs(tops.getComponent(i, k) - roofColor[k]! * bs[k]! * FLAT_ROOF.tone) < 1e-6);
