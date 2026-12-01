@@ -1273,7 +1273,10 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
   const BW=BALMORAL_W19.bow;bowBand(.2,top-.1,y1-.12,stone);bowBand(.26,y1-.12,y1,cornice);
   // pass 2 (the w19 p1 score: on the North Bridge front, seen edge-on from the east end, the roof read as a thin slate strip, x 372-386
   // y 337-358): the slate roof on the Princes Street bows only; the North Bridge bows keep the blocking and the set-back gable
-  if(n[2]<-.8){const base=bow.plan(.2),ot=BW.gable,lift=(o:number)=>Math.max(0,Math.min(1,(o-ot)/BW.run))*BW.rise;
+  // pass 2b (the w19 p1 score: a window of the west dome's drum showed past the set-back gable's edge, east end x 895-899 y 385-403): the
+  // gable drawn down under the east end's sight line to that dome keeps its plane on the bow's crown, as on main, its roof the same pitch
+  const domeGable=domeCap(m[0],m[1])<roofCap(m[0],m[1]),og=domeGable?d:BW.gable;
+  if(n[2]<-.8){const base=bow.plan(.2),ot=og,run=d+.2-ot,lift=(o:number)=>Math.max(0,Math.min(1,(o-ot)/run))*BW.rise*run/BW.run;
    for(let i=0;i+1<base.length;i++){const [x0,o0]=base[i]!,[x1,o1]=base[i+1]!;if(o0<=ot&&o1<=ot)continue;
     const q=[pt(x0,o0,y1),pt(x1,o1,y1),pt(x1,Math.min(o1,ot),y1+lift(o1)),pt(x0,Math.min(o0,ot),y1+lift(o0))].filter((p,k,a)=>k===0||Math.hypot(p[0]-a[k-1]![0],p[1]-a[k-1]![1],p[2]-a[k-1]![2])>1e-4);
     const p0=pt(x0,o0,0),p1=pt(x1,o1,0),out=unit([p1[2]-p0[2],0,-(p1[0]-p0[0])]),o2=out[0]*n[0]+out[2]*n[2]<0?[-out[0],0,-out[2]] as V3:out;
@@ -1313,7 +1316,7 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
   // wave 17: the gable keeps its plane over the bow's crown, d out (pass 1 set it back to where the bow is at the gable's edge, and the
   // valley beside the west dome's bay opened on the slate behind, wv-balmoral-east-end x 836-848 y 402-430; it overhangs the bow's
   // shoulders less than it did the canted splays), as a thin wall fronting a slate-roofed wing (GABLE_WING)
-  const og=BW.gable,wing=gableWing(b,right,left,pt(0,og,0),along,n);
+  const wing=gableWing(b,right,left,pt(0,og,0),along,n);
   if(!wing)slab(b.paint,[...right,...left.slice(0,-1).reverse().map(([x,y])=>[-x,y] as [number,number])],pt(0,og,0),along,n,og+1.2,stone);
   atticWindow(b,pt(0,0,0),along,n,og+.06,top+BW.window,.8,1.1);// pass 2 (the w19 p1 score: on the gable clipped under the west dome's sight line the oculus sat ~1 px under the skyline, east end
   // x 895-899 y 385-403): its ring at least 1 m under the gable's top, and none where that would crowd the attic light

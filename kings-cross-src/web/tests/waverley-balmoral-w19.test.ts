@@ -18,12 +18,13 @@ const hotel=frontage.hotel as {bayGables:{x:number;z:number;canted:boolean}[];fe
 
 test('wave 19 F1: every Princes Street bow is roofed in slate over a blocking course, dark at night (normal.y under 0.6), rising to its gable',()=>{
  // pass 2: the Princes Street bays only (the North Bridge bows, seen edge-on from the east end, read as a strip): x under 70 m, west of the North Bridge front
- const bays=hotel.bayGables.filter(b=>!b.canted&&b.x<70);assert.ok(bays.length>=3,`${bays.length} Princes Street bays`);
+ const bays=hotel.bayGables.filter(b=>!b.canted&&b.x<70),dome=frontage.hotel.corners.west as [number,number];assert.ok(bays.length>=3,`${bays.length} Princes Street bays`);
  for(const g of bays){
   const roof=paint.filter(q=>is(q,BALMORAL_COLOURS.slate)&&Math.hypot(q.x-g.x,q.z-g.z)<4.5&&q.y>=y1-1e-3&&q.y<=y1+BALMORAL_W19.bow.rise+1e-3&&q.n[1]>.2&&q.n[1]<.6);
   assert.ok(roof.length>=12,`bay at ${g.x.toFixed(1)},${g.z.toFixed(1)}: ${roof.length} slate roof vertices`);
   const rise=Math.max(...roof.map(q=>q.y))-y1;
-  assert.ok(rise>=BALMORAL_W19.bow.rise-.05,`its roof rises ${rise.toFixed(2)} m`);
+  // pass 2b: the gable under the west dome's sight line keeps its plane on the crown, its roof the same pitch over a 0.2 m run
+  assert.ok(rise>=(Math.hypot(g.x-dome[0],g.z-dome[1])<12?.45:BALMORAL_W19.bow.rise-.05),`its roof rises ${rise.toFixed(2)} m`);
   assert.ok(y1>P+26.05,'over the night roofline rule\'s foot');
  }
 });
