@@ -575,10 +575,12 @@ export const LAWN_EVEN={even:.95,patch:[150,195,85] as const} as const;
 export const LAWN_FLAT={reach:.25,flat:.75,wide:6,clamp:[.8,1.25] as const,soft:.9} as const;
 /** W20 C3 (both city scorers, 318381d5: the Scott view's lawn, x 0-1050, y 460-800, a smooth gradient with no mowing stripes; R-wv3-b:
  *  broad crisp light and dark mown bands along the gardens). On a mown lawn near the eye (LAWN_EVEN's mask) the cover's program draws
- *  the stripes itself, in world space: bands `width` m wide across the world z axis (along Princes Street and the gardens), alternately
- *  `amp` lighter and darker, their edges antialiased by the pixel's span of a band, the whole faded out as a pixel spans more than
- *  `fade` of a band (far off they would alias). ASSUMED width and tone. */
-export const LAWN_MOWN={width:4.5,amp:.08,fade:[.2,.45] as const} as const;
+ *  the stripes itself, in world space: bands `width` m wide across the world x axis (mown up and down the slope, so from the Mound eye
+ *  they run as straight diagonals; own capture p1a: bands along the slope followed its folds as wavy contours), alternately `amp`
+ *  lighter and darker, their edges antialiased by the pixel's span of a band, the whole faded out as a pixel spans more than `fade` of a
+ *  band (far off they would alias); and the turf mottled `turf.amp` darker to lighter by a noise on `turf.cells` m lattices, faded out
+ *  as a pixel spans more than `turf.fade` m (the Scott lawn's mid-ground, past GRASS_TUFT's reach, was a smooth gradient). ASSUMED. */
+export const LAWN_MOWN={width:5,amp:.12,fade:[.2,.45] as const,turf:{cells:[.9,2.7] as const,amp:.07,fade:[.6,1.6] as const}} as const;
 export const STREET_NEAR={near:[50,80],bare:.25,edge:[.015,.05],crisp:.85,cells:[.07,.22,1.4],mix:[.4,.35,.25],amp:.16,fade:[.03,.15],patchCell:6,patch:[.62,.78],patchTone:.88} as const;
 export function groundCrisp<M extends THREE.MeshLambertMaterial>(m:M):M{
  const before=m.onBeforeCompile,key=m.customProgramCacheKey(),C=GROUND_CRISP,T=GRASS_TUFT,S=STREET_NEAR,f=(v:number)=>v.toFixed(3);
@@ -634,9 +636,11 @@ export function groundCrisp<M extends THREE.MeshLambertMaterial>(m:M):M{
     float lawnLocal = dot( c0, lawnY ), lawnWide = dot( textureLod( map, vMapUv, ${f(LAWN_FLAT.wide)} ).rgb, lawnY );
     diffuseColor.rgb *= mix( 1.0, clamp( lawnWide / max( lawnLocal, 1e-4 ), ${f(LAWN_FLAT.clamp[0])}, ${f(LAWN_FLAT.clamp[1])} ), ${f(LAWN_FLAT.flat)} * crispLawn ); }
    // W20 C3: crisp mown bands drawn in world space (LAWN_MOWN)
-   { float mownU = vCrispW.z / ${f(LAWN_MOWN.width)}, mownW = max( fwidth( mownU ), 1e-4 );
+   { float mownU = vCrispW.x / ${f(LAWN_MOWN.width)}, mownW = max( fwidth( mownU ), 1e-4 );
     float mownSq = clamp( 0.5 + sin( mownU * 3.14159265 ) / ( 3.14159265 * mownW ), 0.0, 1.0 );
-    diffuseColor.rgb *= 1.0 + ${f(LAWN_MOWN.amp)} * ( 2.0 * mownSq - 1.0 ) * ( 1.0 - smoothstep( ${f(LAWN_MOWN.fade[0])}, ${f(LAWN_MOWN.fade[1])}, mownW ) ) * crispLawn; }
+    diffuseColor.rgb *= 1.0 + ${f(LAWN_MOWN.amp)} * ( 2.0 * mownSq - 1.0 ) * ( 1.0 - smoothstep( ${f(LAWN_MOWN.fade[0])}, ${f(LAWN_MOWN.fade[1])}, mownW ) ) * crispLawn;
+    float turfPx = fwidth( vCrispW.x ) + fwidth( vCrispW.z ), turfN = 0.5 * tuftNoise( vCrispW.xz / ${f(LAWN_MOWN.turf.cells[0])} + 21.7 ) + 0.5 * tuftNoise( vCrispW.xz / ${f(LAWN_MOWN.turf.cells[1])} + 5.3 );
+    diffuseColor.rgb *= 1.0 + ${f(LAWN_MOWN.turf.amp)} * ( 2.0 * turfN - 1.0 ) * ( 1.0 - smoothstep( ${f(LAWN_MOWN.turf.fade[0])}, ${f(LAWN_MOWN.turf.fade[1])}, turfPx ) ) * crispLawn; }
   } }
 #endif`).replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
  normal = normalize( mix( normal, normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz ), ${f(LAWN_EVEN.even)} * crispLawn ) );`);};
