@@ -1320,7 +1320,8 @@ if (vIronUv.y > 1.5) {
     // wave 11 (WAVERLEY_W11_WEB_RIVETS): a lattice flat's face, one rivet row down its middle
     float flatAcross = abs(ironF-0.5)*${f(WAVERLEY_W11_WEB_RIVETS.width)};
     ${rivet('flatAcross','flatRivetK',WAVERLEY_W11_WEB_RIVETS.pitch,WAVERLEY_W11_WEB_RIVETS.dot,WAVERLEY_W11_WEB_RIVETS.lit,WAVERLEY_W11_WEB_RIVETS.group)}
-    ironK = flatRivetK*mix(${f(K.bevel[1])}, 1.0, smoothstep(0.0, ${f(K.bevel[0])}, ironF))*mix(${f(K.bevel[2])}, 1.0, smoothstep(0.0, ${f(K.bevel[0])}, 1.0-ironF)); // wave 21: a rolled bar's edges (WAVERLEY_W21_STEEL.bevel)
+    ironK = flatRivetK;
+    ironK *= mix(${f(K.bevel[1])}, 1.0, smoothstep(0.0, ${f(K.bevel[0])}, ironF))*mix(${f(K.bevel[2])}, 1.0, smoothstep(0.0, ${f(K.bevel[0])}, 1.0-ironF)); // wave 21: a rolled bar's edges (WAVERLEY_W21_STEEL.bevel)
   } else if (ironCls > ${f(U.angle-.5)}) {
     float legLit = 1.0-smoothstep(${f(U.legEdge)}-ironW,${f(U.legEdge)}+ironW,ironF);
     ironK = mix(${f(U.legFace)},1.0,legLit);
@@ -1349,7 +1350,8 @@ float waverleyGrimeK = 1.0;
   waverleyGrimeK = grimeK;
 }
 // waverley-iron-grime-end`)
-   .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>\ntotalEmissiveRadiance *= waverleyGrimeK*waverleyIronGlowK; // wave 15: the soot dims the paint's glow too (WAVERLEY_W15_GRIME); wave 21: and the trough's shade (WAVERLEY_W21_STEEL)
+   .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>\ntotalEmissiveRadiance *= waverleyGrimeK; // wave 15: the soot dims the paint's glow too (WAVERLEY_W15_GRIME)
+totalEmissiveRadiance *= waverleyIronGlowK; // wave 21: the trough's shade dims its glow too (WAVERLEY_W21_STEEL), where wave 21 first applied it
 #if defined( USE_COLOR ) || defined( USE_COLOR_ALPHA )
 if (vIronUv.y > 1.5) totalEmissiveRadiance *= mix(${f(WAVERLEY_W16_PLATE_GIRDER.glow)},1.0,smoothstep(${f(WAVERLEY_W16_PLATE_GIRDER.dark[0])},${f(WAVERLEY_W16_PLATE_GIRDER.dark[1])},max(vColor.r,max(vColor.g,vColor.b)))); // wave 16: a dark roof member glows as little (WAVERLEY_W16_PLATE_GIRDER; only the classed members, not the fittings sharing the draw)
 #endif`);
