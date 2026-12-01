@@ -169,7 +169,7 @@ test('the changed night program reaches only Balmoral glazing and facade stone a
   // deliberately; the night code changed nowhere in it; same assertion; before it, 0e8693cd)
   // re-pinned (Waverley wave 14, F6: balmoralWeathering adds a storey-by-bay tone and a day-only west-face tint, so the Balmoral facade's day program changes deliberately; night output unchanged; same assertion; was 95a95ed8)
   // re-pinned (Waverley wave 15, F6/F3/F4: the Balmoral facade's day program adds the street fronts' tint (balmoralStreetTint) and the frontage paint's day program adds the coursed stone and the hotel stone's tint (paint-stone), so these day fingerprints change; the night code is unchanged in kind)
-  const day = /* re-pinned (Waverley wave 16 material, F6/F2 deliberately: the Balmoral facade day program: the street fronts grey toward their luma before the tint, and a course-by-course tone on them; same assertion; was 415914ca) */ '270cddbbddca3a141212639a46c2a8cb774e6f09d90f3b9ae456105ad5644aa7';
+  const day = /* re-pinned (Waverley wave 16 material, F6/F2 deliberately: the Balmoral facade day program: the street fronts grey toward their luma before the tint, and a course-by-course tone on them; same assertion; was 415914ca) */ /* re-pinned (Waverley wave 18 weathering, F6 deliberately: the Balmoral facade day program: the street fronts' soot and honey tint by day; same assertion; was 270cddbb) */ 'e2f7e0fc79437dfb230e182312f7e7b95646e964b8fbee69c23f2994e499d992';
   const dayKey = material.customProgramCacheKey();
   assert.equal(fingerprint(), day);
   glow.setLevel(1);

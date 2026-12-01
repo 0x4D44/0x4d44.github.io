@@ -1107,13 +1107,7 @@ ${lit ? `float crownHeight = vStationLampWorld.y-${base.toFixed(3)};
 totalEmissiveRadiance = mix(totalEmissiveRadiance,${crownFlood},uStationLampLevel*crown);`
   : 'totalEmissiveRadiance += uStationLampLevel*vec3(0.62,0.07,0.38)*crown;'}
 // balmoral-crown-end
-${lit ? `// balmoral-crown-lead-begin
-// Wave 18 (F6 night, frontage baseline 7a84404b s1, wv-balmoral-east-end x 600-730 y 140-200: the pinnacle caps and the crown's lead lit
-// the stone's cream): inside the crown the flood on the lead (its vertex colour) at BALMORAL_LEAD_NIGHT of the stone's, so it reads dark lead
-float crownLead = 1.0-step(0.003,length(vColor.rgb-vec3(${rgb(BALMORAL_COLOURS.lead).join(',')})));
-totalEmissiveRadiance *= mix(1.0,${BALMORAL_LEAD_NIGHT.toFixed(3)},crownLead*uStationLampLevel*crown);
-// balmoral-crown-lead-end
-` : ''}// north-bridge-wash-begin
+// north-bridge-wash-begin
 if (vNorthBridgeDeck > 0.0 && uStationLampLevel > 0.0) {
   float belowDeck = vNorthBridgeDeck-vStationLampWorld.y;
   vec3 bridgeNormal = normalize(vStationLampNormal);
@@ -1125,6 +1119,15 @@ if (vNorthBridgeDeck > 0.0 && uStationLampLevel > 0.0) {
   totalEmissiveRadiance += uStationLampLevel*vec3(1.0,0.69,0.38)*diffuseColor.rgb*(streetWash+archWash)*bridgeBay;
 }
 // north-bridge-wash-end${lit ? `
+// balmoral-crown-lead-begin
+// (after north-bridge-wash, so the round-29 probe of the trim up to it needs no vColor)
+// Wave 18 (F6 night, frontage baseline 7a84404b s1, wv-balmoral-east-end x 600-730 y 140-200: the pinnacle caps and the crown's lead lit
+// the stone's cream): inside the crown the flood on the lead (its vertex colour) at BALMORAL_LEAD_NIGHT of the stone's, so it reads dark lead
+if (crown > 0.0) {
+  float crownLead = 1.0-step(0.003,length(vColor.rgb-vec3(${rgb(BALMORAL_COLOURS.lead).join(',')})));
+  totalEmissiveRadiance *= mix(1.0,${BALMORAL_LEAD_NIGHT.toFixed(3)},crownLead*uStationLampLevel*crown);
+}
+// balmoral-crown-lead-end
 // waverley-bridge-parapet-begin
 // Wave 6 (F4 night): Waverley Bridge's outward parapet and cornice stone (bridgeSun's stone lean, waverley-frontage-bridges.ts) faintly
 // lit warm in patches round its deck lamps (WAVERLEY_BRIDGE_LAMPS), nothing between them (p1 score: an even 0.09 wash read mauve-pink
