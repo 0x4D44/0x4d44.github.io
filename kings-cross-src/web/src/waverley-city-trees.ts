@@ -271,7 +271,7 @@ export const LEAF_SPRITES_KEY='waverley-leaf-sprites';
  *  dark crease down its middle, row 350 dipping 8-13 levels at each clump centre): on a near castle-side clump the corner tilt of the
  *  shading normal (LEAF_CLUMP.tilt, which split each quad into a lit and an unlit half) is taken back out; its darker rim is gone; its
  *  leaves are a world-space noise (`leaf.world` m cells, two octaves) running across the clumps, not one per clump; and its outline is
- *  frayed `fray.amp` of its radius by a fine noise (`fray.scale` cells a clump), a few px at 37 m: one foliage mass, no holes. */
+ *  frayed `fray.amp` of its radius (own capture, fresh p1: at .16 / 9 the outlines still read as smooth ovals) by a fine noise (`fray.scale` cells a clump), a few px at 37 m: one foliage mass, no holes. */
 /** Own capture (p1): the near big crown (x 416-570) stayed one smooth mass, its clumps overlapping and its world-space mottle
  *  (LEAF_BREAKUP.clump, 0.6 m) a smear at 37 m; the far heads' top clumps stood off alone as dots. So a crown within `near.within` m of
  *  the eye (fading in from 0.7 of it) spreads `near.spread` and shrinks to `near.size`, its world mottle taken back out where its leaves
@@ -289,15 +289,16 @@ export const LEAF_SPRITES_KEY='waverley-leaf-sprites';
  *  6.5 to 3.5 cells a clump, its shade .72-1.12; (3) the tall near crown read as stacked paddles, not joined to its trunk: a tall
  *  narrow near crown spreads only `tall.spread` and keeps `tall.size` of its clumps, so they overlap into one tree with gaps (own capture
  *  p2: at 1.12 / .85 it closed back to one soft mass, sky in its box 34.9% against p1's 40.8%: 1.22 / .78). */
-export const CANOPY_CLUMPS={spread:1,size:1,tall:{spread:1.22,size:.78},self:.62,under:[.66,-.3,.35],leaf:{world:[.35,.14],shade:[.74,1.12],detailPx:[8,22]},fray:{amp:.16,scale:9},gain:1.3,nearGain:1.15,ragged:.4,bump:.2,near:{within:90,spread:1.5,size:.6}} as const;
+export const CANOPY_CLUMPS={spread:1,size:1,tall:{spread:1.22,size:.78},self:.62,under:[.66,-.3,.35],leaf:{world:[.35,.14],shade:[.74,1.12],detailPx:[8,22]},fray:{amp:.26,scale:7},gain:1.3,nearGain:1.15,ragged:.4,bump:.2,near:{within:90,spread:1.5,size:.6}} as const;
 /** leafBreakup, for spriteCrownGeometry's clouds: each clump's quad turned to face the eye in world space (and mapped back through the
  *  instance, so every later chunk sees an ordinary vertex), its normal tilted out at its corners, its outline cut to leaf clumps. */
 export function leafSprites<M extends THREE.Material>(m:M):M{
  leafBreakup(m);
  const before=m.onBeforeCompile,key=m.customProgramCacheKey(),C=LEAF_CLUMP,K=CANOPY_CLUMPS,f=(v:number)=>v.toFixed(3);
  m.onBeforeCompile=(sh,r)=>{before.call(m,sh,r);
-  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 leafCorner;\nvarying vec2 vLeafUV;\nvarying float vLeafSeed;\nvarying float vLeafInner;\nvarying float vLeafCastle;')
-   .replace('#include <normal_vertex>',`transformedNormal = normalize( normalize( transformedNormal ) + vec3( leafCorner.xy * ${f(C.tilt)}, 0.15 ) );
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 leafCorner;\nvarying vec3 vLeafN0;\nvarying vec2 vLeafUV;\nvarying float vLeafSeed;\nvarying float vLeafInner;\nvarying float vLeafCastle;')
+   .replace('#include <normal_vertex>',`vLeafN0 = normalize( transformedNormal );
+transformedNormal = normalize( normalize( transformedNormal ) + vec3( leafCorner.xy * ${f(C.tilt)}, 0.15 ) );
 #include <normal_vertex>`)
    .replace('#include <morphtarget_vertex>',`#include <morphtarget_vertex>
  { mat4 leafMI = modelMatrix;
@@ -327,7 +328,7 @@ export function leafSprites<M extends THREE.Material>(m:M):M{
   vLeafW = leafP; vLeafUV = leafCorner.xy; vLeafSeed = fract( dot( leafC, vec3( 0.1373, 0.2711, 0.4193 ) ) );
   vLeafInner = clamp( length( position ) / ${f(LEAF_SPRITES.reach)}, 0.0, 1.0 ); }`);
   sh.uniforms.uLeafNight=windowNight;
-  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 vLeafUV;\nvarying float vLeafSeed;\nvarying float vLeafInner;\nvarying float vLeafCastle;\nuniform float uLeafNight;')
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vLeafN0;\nvarying vec2 vLeafUV;\nvarying float vLeafSeed;\nvarying float vLeafInner;\nvarying float vLeafCastle;\nuniform float uLeafNight;')
    .replace('#include <color_fragment>',`#include <color_fragment>
  // W18 night: a castle-side tree's lifted leaf colour (castleCanopyTone) back toward its night tone (CANOPY_NIGHT)
  diffuseColor.rgb *= mix( 1.0, ${f(1/CASTLE_CANOPY.lift[1])}, vLeafCastle * clamp( uLeafNight, 0.0, 1.0 ) );`)
@@ -348,7 +349,7 @@ export function leafSprites<M extends THREE.Material>(m:M):M{
    float leafNear = 1.0 - smoothstep( 1.0 / ${f(K.leaf.detailPx[1])}, 1.0 / ${f(K.leaf.detailPx[0])}, leafPx );
    diffuseColor.rgb *= mix( 1.0, mix( ${f(K.leaf.shade[0])}, ${f(K.leaf.shade[1])}, 0.6 * leafNoise( vLeafW / ${f(K.leaf.world[0])} + 6.3 ) + 0.4 * leafNoise( vLeafW / ${f(K.leaf.world[1])} + 2.9 ) ), leafNear );
    // W19 (p3 scorer): no crease, the corner tilt out again on the near clumps
-   normal = normalize( normal - leafNear * vec3( vLeafUV * ${f(C.tilt)}, 0.0 ) );
+   normal = normalize( mix( normal, normalize( vLeafN0 ), leafNear ) ); // own capture (fresh p1: subtracting the tilt left a faint crease): the untilted normal itself
    leafBumpK = mix( 1.0, ${f(K.bump)}, leafNear );
    diffuseColor.rgb *= mix( 1.0, ${f(K.nearGain)}, leafNear * ( 1.0 - clamp( uLeafNight, 0.0, 1.0 ) ) ); // the gains by day only (W18 night tone)
    // own capture (p1): the world mottle (leafBreakup's LEAF_BREAKUP.shade) out again where the leaves show: no smear
