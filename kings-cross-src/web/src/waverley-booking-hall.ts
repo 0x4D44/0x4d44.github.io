@@ -226,7 +226,8 @@ export function bookingHallFriezeParts():BookingHallFriezePart[]{
   put('headLight')(L([[hx+.026,.89],[hx+.052,.93],[hx+.026,.975],[hx,.93]]));
   // Wave 20: from the garland's end at the inner hand a ribbon rises in twisting folds away from the body, up over the garland to the
   // bow at the panel's top middle (c2), not straight up beside the head, where waves 9-19's read as a second raised arm.
-  lband('ribbon',[[-.1,.69],[-.135,.745],[-.165,.8],[-.19,.865],[-.215,.93],[-.235,.99],[-.25,1.03]],[.008,.005,.009,.005,.009,.005,.007]);
+  // (Pass 2, own hall1 capture: a straight run read as a V of rods over the garland; now a loose S, c2's ribbons wave.)
+  lband('ribbon',[[-.1,.69],[-.15,.73],[-.155,.8],[-.2,.85],[-.205,.93],[-.245,.97],[-.25,1.03]],[.008,.005,.009,.005,.009,.005,.007]);
  }
  // Wave 20: the bow where the two ribbons meet, at the panel's top middle: two loops, a knot and two short tails (c2).
  {const B=(pts:readonly (readonly [number,number])[]):[number,number][]=>pts.map(([f,o])=>[f,o+.028]);

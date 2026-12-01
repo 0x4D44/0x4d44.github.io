@@ -618,9 +618,10 @@ export function concourseCarvingTexture():THREE.CanvasTexture|null{
  // side"; wave 18's lit discs read as pasted on): the side's shade, and a lit roll that runs down the front edge and winds, as one band,
  // into a volute under the head and round a large rosette at the foot, a soot line under it. The console is 0.74 m tall on this cell's
  // 246 px and 0.58 m deep on its 248 px, so the curls are drawn squashed to SY up the cell to stand round on the stone.
- // Wave 20 (S5 3, as the front): the side graded, its stone lit where it swells out to the front edge and in shade back at the wall,
- // so the profile reads as a mass; the roll a cylinder in four strokes (cast shadow, shade, stone, a lit crest), not a pale line.
- {const sg=g.createLinearGradient(132,0,380,0);sg.addColorStop(0,hex(C.soot));sg.addColorStop(.55,hex(C.side));sg.addColorStop(1,hex(C.shade));g.fillStyle=sg;g.fillRect(128,256,256,256);
+ // Wave 20 (S5 3, "a light outline on a dark face"; pass 1's shaded roll on the same dark ground still read as an outline in hall1): the
+ // side a lit stone mass, darker back at the wall, and the scroll cut into it as a deep soot groove with a lit lip on its upper edge, as
+ // b3's carved scroll, so the depth is in the cut, not a pale line on shade.
+ {const sg=g.createLinearGradient(132,0,380,0);sg.addColorStop(0,hex(C.shade));sg.addColorStop(.45,hex(C.stone));sg.addColorStop(1,hex(C.lit));g.fillStyle=sg;g.fillRect(128,256,256,256);
   const edge=(y:number):number=>269+(380-269)*(507-y)/(507-261),SY=(246/WAVERLEY_CONCOURSE_UNIT.capital[1])/(248/.58);
   const spiral=(cx:number,cy:number,r0:number,r1:number,a0:number,turns:number,dir:number):[number,number][]=>{const pts:[number,number][]=[];
    for(let i=0,n=Math.round(turns*36);i<=n;i++){const t=i/n,a=a0+dir*t*turns*Math.PI*2,r=r0+(r1-r0)*t;pts.push([cx+Math.cos(a)*r,cy+Math.sin(a)*r*SY]);}return pts;};
@@ -636,7 +637,7 @@ export function concourseCarvingTexture():THREE.CanvasTexture|null{
   for(let i=1;i<12;i++){const t=i/12,u=1-t;run.push([u*u*p0[0]+2*u*t*p1[0]+t*t*p2[0],u*u*p0[1]+2*u*t*p1[1]+t*t*p2[1]]);}
   const roll=[...head,...run,...foot];
   // (Pass 2, own hall1 capture: at 13 px the roll drew as a thin pale chain at wv-platform-11-east's near corner; 22 px, the rosette lit.)
-  stroke(roll,hex(C.soot),26,5,5);stroke(roll,hex(C.shade),24);stroke(roll,hex(C.stone),16,-3,-3);stroke(roll,hex(C.light),6,-6,-6);
+  stroke(roll,hex(C.shade),26,3,3);stroke(roll,hex(C.soot),16,2,2);stroke(roll,hex(C.light),6,-9,-9);
   g.fillStyle=hex(C.light);g.fillRect(128,256,256,10);}
  // The string course (x 384-512, y 0-256), top to bottom.
  {const X=384,W=128,bands:[number,number][]=[[0,C.light],[30,C.lit],[70,C.recess],[100,C.soot],[118,C.stone],[226,C.shade],[256,0]];
