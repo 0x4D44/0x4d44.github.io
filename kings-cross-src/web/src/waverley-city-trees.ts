@@ -340,7 +340,12 @@ transformedNormal = normalize( normalize( transformedNormal ) + vec3( leafCorner
   float leafCut = 0.75 * leafNoise( leafQ ) + 0.25 * leafNoise( leafQ * 2.7 + 5.1 );
   float leafFine = 1.0 - smoothstep( 1.0 / ${f(C.leaf.detailPx[1])}, 1.0 / ${f(C.leaf.detailPx[0])}, leafPx );
   float leafLeaf = leafNoise( leafQ * ${f(C.leaf.scale/C.scale)} + 3.7 );
-  if ( 1.0 - leafR + leafDetail * ${f(C.ragged)} * mix( 1.0, ${f(CANOPY_CLUMPS.ragged)}, vLeafCastle * ( 1.0 - smoothstep( 1.0 / ${f(CANOPY_CLUMPS.leaf.detailPx[1])}, 1.0 / ${f(CANOPY_CLUMPS.leaf.detailPx[0])}, leafPx ) ) ) * ( leafCut - 0.5 ) + vLeafCastle * ( 1.0 - smoothstep( 1.0 / ${f(CANOPY_CLUMPS.leaf.detailPx[1])}, 1.0 / ${f(CANOPY_CLUMPS.leaf.detailPx[0])}, leafPx ) ) * ${f(CANOPY_CLUMPS.fray.amp)} * ( leafNoise( vec3( vLeafUV * ${f(CANOPY_CLUMPS.fray.scale)}, vLeafSeed * 17.0 + 4.4 ) ) - 0.5 ) < ${f(C.edge)} ) discard; // W19 p3 (and the fine fray, CANOPY_CLUMPS.fray): a near castle-side clump's rim cut shallower (CANOPY_CLUMPS.ragged)
+  // W19 C3: a near castle-side clump's rim cut shallower (CANOPY_CLUMPS.ragged) and finely frayed (CANOPY_CLUMPS.fray), folded into the
+  // cut and the radius so the W8 cut itself reads as before (full suite: waverley-city-w4 and -w8-fabric pin its form)
+  { float leafCastleNear = vLeafCastle * ( 1.0 - smoothstep( 1.0 / ${f(CANOPY_CLUMPS.leaf.detailPx[1])}, 1.0 / ${f(CANOPY_CLUMPS.leaf.detailPx[0])}, leafPx ) );
+   leafCut = 0.5 + ( leafCut - 0.5 ) * mix( 1.0, ${f(CANOPY_CLUMPS.ragged)}, leafCastleNear );
+   leafR -= leafCastleNear * ${f(CANOPY_CLUMPS.fray.amp)} * ( leafNoise( vec3( vLeafUV * ${f(CANOPY_CLUMPS.fray.scale)}, vLeafSeed * 17.0 + 4.4 ) ) - 0.5 ); }
+  if ( 1.0 - leafR + leafDetail * ${f(C.ragged)} * ( leafCut - 0.5 ) < ${f(C.edge)} ) discard;
   diffuseColor.rgb *= mix( 1.0, mix( ${f(C.leaf.shade[0])}, ${f(C.leaf.shade[1])}, leafLeaf ), leafFine );
   diffuseColor.rgb *= mix( ${f(C.inner)}, 1.0, vLeafInner );
   // W19 C3: a castle-side tree's clumps lit on top, its underside shaded, the near trees' leaves (CANOPY_CLUMPS)

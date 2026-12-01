@@ -1,5 +1,5 @@
 // Wave 19 city C3 (Princes Street Gardens): open, clumped castle-side crowns with leaves near the eye; a specimen birch; emergent heads
-// in the rock-foot belt; the cliff-foot shrubs seated; the mown lawn's broad waves taken out (web/src/waverley-city-trees.ts,
+// in the rock-foot belt; the mown lawn's broad waves taken out (web/src/waverley-city-trees.ts,
 // waverley-city-ground.ts).
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -40,7 +40,7 @@ test('W19 C3: a castle-side tree\'s crown is open clumps, each lit on top, its u
  assert.ok(fs.includes('normal = normalize( mix( normal, normalize( vLeafN0 ), leafNear ) )'),'the near clumps untilted');
  assert.ok(fs.includes(`vLeafW / ${f(K.leaf.world[0])}`)&&K.leaf.world[0]<=.5,'world-space leaves');
  assert.ok(K.fray.amp>0&&K.fray.amp<=.3&&K.fray.amp+K.ragged*.6<1-.12,'a fray at the rim, never a hole (the cut stays inside the edge band)');
- assert.ok(K.ragged>0&&K.ragged<1&&fs.includes(`mix( 1.0, ${f(K.ragged)}, vLeafCastle *`),'a shallower rim on the near castle-side clumps');
+ assert.ok(K.ragged>0&&K.ragged<1&&fs.includes(`leafCut = 0.5 + ( leafCut - 0.5 ) * mix( 1.0, ${f(K.ragged)}, leafCastleNear )`)&&fs.includes(`leafR -= leafCastleNear * ${f(K.fray.amp)} *`),'a shallower rim on the near castle-side clumps');
  assert.ok(K.leaf.detailPx[0]>=6);
 });
 
@@ -79,12 +79,6 @@ test('W19 C3: some rock-foot belt crowns are emergent heads, grown upward',()=>{
  assert.ok(trees.filter(t=>!belt.includes(t)).every(t=>rockFootLift(t)===1));
 });
 
-test('W19 C3: the rock-foot shrub bank is seated: each shrub sunk below the lowest ground under its crown',()=>{
- const B=ROCK_FOOT.bank,bank=trees.filter(t=>t.tone===B.tone);assert.ok(bank.length>=60,`${bank.length}`);
- for(const t of bank){let low=Infinity;for(let i=0;i<8;i++){const a=i*Math.PI/4;low=Math.min(low,T.heightAt(t.x+Math.cos(a)*t.crown*B.seat,t.z+Math.sin(a)*t.crown*B.seat));}
-  assert.ok(t.y<=Math.min(low,T.heightAt(t.x,t.z))-B.drop*t.height+1e-6,`shrub at ${t.x.toFixed(1)}, ${t.z.toFixed(1)} sits ${(t.y-low).toFixed(2)} m over its lowest ground`);}
- assert.ok(B.seat>=B.sink&&B.drop>0&&B.drop<.5,'sunk, never buried');
-});
 
 test('W19 C3: a mown lawn near the eye loses its broad tone waves, the stripes kept; the path edge crisper',()=>{
  const cover=scene.group.getObjectByName('waverley-ground-cover') as THREE.Mesh,fs=program(cover.material as THREE.Material).fragmentShader,L=LAWN_FLAT;

@@ -230,7 +230,7 @@ export const BIRCH_BARK=.6,BIRCH={height:16,radius:.55,tone:[.58,.56,.5]} as con
  *  the species spread off the bank's lawn ring). Species sizes (the fabric test): the shrubs gorse-sized, 2.2-2.8 m; the paths kept open;
  *  in mapped scrub from `scrubMinSlope` (SCRUB_TREE_MIN_SLOPE_DEG: a tree in scrub stands only on a steep face). Own capture (p8): the
  *  belt hid the lawn strip at its foot (x 560-760, y 590-640; R-wv3-a has lawn in front of the trees): none on ground under `bottom` m. */
-export const ROCK_FOOT={box:[-760,-545,228,335] as const,step:4,gaps:.06,top:48,ragged:14,raggedCell:18,cap:60,minSlope:14,scrubMinSlope:28,maxSlope:74,bottom:8,wall:{slope:52,top:34},size:[9,16] as [number,number],spread:.5,shrub:.12,bank:{from:6,to:20,step:3.2,gaps:.14,sink:.8,seat:1.15,drop:.3,tone:[.045,.09,.03] as const},shrubTop:25,shrubSize:[2.2,2.8] as [number,number],leanFrom:45,lean:.75} as const;
+export const ROCK_FOOT={box:[-760,-545,228,335] as const,step:4,gaps:.06,top:48,ragged:14,raggedCell:18,cap:60,minSlope:14,scrubMinSlope:28,maxSlope:74,bottom:8,wall:{slope:52,top:34},size:[9,16] as [number,number],spread:.5,shrub:.12,bank:{from:6,to:20,step:3.2,gaps:.14,sink:.8,tone:[.045,.09,.03] as const},shrubTop:25,shrubSize:[2.2,2.8] as [number,number],leanFrom:45,lean:.75} as const;
 /** W16 C3: West Princes Street Gardens and the rock-foot belt are broadleaf (R-wv3-a: lime, sycamore, beech, birch and the rhododendron
  *  bank; no conifer in the frame), so their mapped and garden trees take no species conifer (crownShape's `e` seed lifted past
  *  SPECIES.conifer.share, as the castle side's massed trees since W14). ASSUMED from R-wv3-a. */
@@ -420,10 +420,9 @@ export function placeTrees(ground:Pick<Terrain,'heightAt'>,footprints:Footprints
     const on=bank.some(rs=>pip(x,z,rs[0])),k=out.length;take(x,z,'scrub',on?SHRUB_BAND.size:[TREE_SIZE.scrub[1]-.6,TREE_SIZE.scrub[1]],on?SHRUB_BAND.spread:CROWN_SPREAD.scrub,0,false);if(out.length===k)return;
     // pass 3 (landing scorer: detached leaf specks over the slope, castle view x 970-1060, y 565-610): a shrub's foot is the lowest ground
     // within `bank.sink` of its radius, so it sits on the downhill ground, not hung over it
-    // W19 C3 (wave-18 landing scorer: dark dabs at the cliff foot, castle view x 765-910, y 558-580, floating against the shadow; MEASURED,
-    // Node projection: these shrubs, x -660 to -627, z 262-273): the foot is the lowest ground within `seat` of the radius (was `sink`) and the
-    // shrub sunk `drop` of its height into it, so its round underside is under the slope, not a dab hung over it. ASSUMED
-    const t=out[k];t.tone=B.tone;for(let i=0;i<8;i++){const a=i*Math.PI/4;t.y=Math.min(t.y,ground.heightAt(x+Math.cos(a)*t.crown*B.seat,z+Math.sin(a)*t.crown*B.seat));}t.y-=B.drop*t.height;});
+    // (W19 C3 sank these deeper for the cliff-foot dabs, castle view x 765-910, y 558-580; the scorers saw no change and it broke W14's
+    // pinned foot, ROCK_FOOT.bank.from - 4 m: withdrawn)
+    const t=out[k];t.tone=B.tone;for(let i=0;i<8;i++){const a=i*Math.PI/4;t.y=Math.min(t.y,ground.heightAt(x+Math.cos(a)*t.crown*B.sink,z+Math.sin(a)*t.crown*B.sink));}});
    for(let i=n;i<out.length;i++){out[i].full=true;out[i].hung=true;}}
   // W18 C3: the rhododendron bank along the tree foot (GARDEN_FOOT.band)
   {const F=GARDEN_FOOT,B=F.band,[fx0,fx1,fz0,fz1]=F.box,n=out.length;
