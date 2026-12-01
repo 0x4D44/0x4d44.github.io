@@ -886,10 +886,12 @@ export function scottFaces(b:Batch,parts:readonly {ring:readonly Pt[];minHeight:
     continue;}
    const k=Math.max(2,Math.min(F.shafts,Math.round(2*half/F.pitch))),w=2*half*F.span,ss=Array.from({length:k},(_,i)=>-w/2+i*w/(k-1));
    // W15: a block from s0 to s1 along the face, o0 to o1 out, y0 to y1 up: its front, its two sides and (with `cap`) its top; no back
-   const block=(bt:Batch,s0:number,s1:number,o0:number,o1:number,ya:number,yb:number,col:[number,number,number],cap:boolean)=>{
+   // (W18 p6: `endsAsFace`, a string course's two ends shaded as the face it runs on: an end turned from the sun and the sky, on the
+   // base's left edge from wv-scott-monument, x 574-579 y 537-541, rendered a black dash, 9-11, where BASE's wall there is 15-50)
+   const block=(bt:Batch,s0:number,s1:number,o0:number,o1:number,ya:number,yb:number,col:[number,number,number],cap:boolean,endsAsFace=false)=>{
     const V=(s:number,o:number,y:number):V3=>{const r=at(s,o);return [r[0],y,r[1]];};
     bt.poly([V(s0,o1,ya),V(s1,o1,ya),V(s1,o1,yb),V(s0,o1,yb)],[[s0,ya],[s1,ya],[s1,yb],[s0,yb]],{facing:[n[0],0,n[1]],color:col});
-    for(const [sa,f] of [[s0,-1],[s1,1]] as const)bt.poly([V(sa,o0,ya),V(sa,o1,ya),V(sa,o1,yb),V(sa,o0,yb)],[[o0,ya],[o1,ya],[o1,yb],[o0,yb]],{facing:[ax[0]*f,0,ax[1]*f],color:col});
+    for(const [sa,f] of [[s0,-1],[s1,1]] as const)bt.poly([V(sa,o0,ya),V(sa,o1,ya),V(sa,o1,yb),V(sa,o0,yb)],[[o0,ya],[o1,ya],[o1,yb],[o0,yb]],{facing:[ax[0]*f,0,ax[1]*f],normal:endsAsFace?[n[0],0,n[1]]:undefined,color:col});
     if(cap)bt.poly([V(s0,o0,yb),V(s1,o0,yb),V(s1,o1,yb),V(s0,o1,yb)],[[s0,o0],[s1,o0],[s1,o1],[s0,o1]],{facing:[0,1,0],color:col});};
    const lit:[number,number,number]=[F.lit,F.lit,F.lit];
    // W16: the face's stone behind its shafts, `back` m inside the plan rectangle's face: hidden in the part where the OSM ring fills
@@ -904,7 +906,7 @@ export function scottFaces(b:Batch,parts:readonly {ring:readonly Pt[];minHeight:
    // W18: the string courses across the face, in front of its shafts, and the crockets up its two arrises (each arris once)
    const body:[number,number,number]=[1,1,1];
    for(const sh of F.courses){const yc=y0+(y1-y0)*sh,V=(s:number,o:number):V3=>{const r=at(s,o);return [r[0],yc-F.course,r[1]];};
-    block(b,-half,half,off-.02,off+F.courseOut,yc-F.course,yc,lit,true);
+    block(b,-half,half,off-.02,off+F.courseOut,yc-F.course,yc,lit,true,true);
     // (pass 2: its soffit, seen from the gardens below; open, the course read as a black line; pass 3: in the stone's tone the
     // soffit, lit by the ground's bounce alone, still rendered a near-black bar, 0-20, on the piers, and its tone barely moved it: it is
     // shaded as the face it projects from, its normal the face's, so it reads as the moulding's lower edge, not a slot)

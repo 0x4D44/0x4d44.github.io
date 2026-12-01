@@ -37,6 +37,10 @@ test('W18 C2: each outward face carries string courses over its shafts (with the
  for(const [x,z]of [[1,-1],[-1,1],[-1,-1]])assert.equal(apex(x,z),0,`none on corner ${x},${z}`);
  // each course's soffit, under it at the face (shaded as the face: pass 3, a downward normal rendered it a black bar)
  for(const sh of F.courses){const yb:number=y0+(y1-y0)*sh-F.course!;let k=0;for(let i=0;i<P.length;i+=3)if(Math.abs(P[i+1]-yb)<1e-6&&N[i]>.99&&Math.abs(P[i]-11.18)<1e-6)k++;assert.ok(k>=2,`soffit at ${yb.toFixed(2)}: ${k}`);}
+ // p6: each course's two ends (at z = +-1.2 on the +x face) shaded as the face, not turned from the sun (a black dash on the base's
+ // left edge): no vertex of the course band out past the face takes a sideways (z) normal
+ for(const sh of F.courses){const yc=y0+(y1-y0)*sh;let side=0,ends=0;for(let i=0;i<P.length;i+=3)if(P[i]>11.2&&P[i]<11.2+F.courseOut!+1e-6&&P[i+1]>=yc-F.course!-1e-6&&P[i+1]<=yc+1e-6&&Math.abs(Math.abs(P[i+2])-1.2)<1e-6){ends++;if(Math.abs(N[i+2])>.5)side++;}
+  assert.ok(ends>=8&&side===0,`course at ${yc.toFixed(2)}: ${side} of ${ends} end vertices turned sideways`);}
  // and none drawn on the face turned to the middle (-z): no course over that face
  let inner=0;for(let i=0;i<P.length;i+=3)if(P[i+2]<-1.2-.05&&Math.abs(P[i]-10)<1.1&&N[i+1]>.99)inner++;
  assert.equal(inner,0,'no course on the inner face');
