@@ -87,6 +87,23 @@ function box(batch:Batch,c:Pt,u:Pt,a:number,b:number,y0:number,y1:number,color:R
  if(top)batch.poly([P(-1,-1,y1),P(1,-1,y1),P(1,1,y1),P(-1,1,y1)],undefined,{facing:[0,1,0],color});
 }
 
+/** W21 C6 (both city scorers, 8987e54d, and the w20 fabric scorer: the burial ground's wall top "stair-stepped" above the Calton slope,
+ *  wv-calton-hill-panorama x 380-530, y 545-575): each BURIAL.wall.step m piece stood level at its centre's ground, so on the slope its cope
+ *  broke in 0.5-1 m steps. With `sloped`, a piece's foot and cope run from its one end's ground to the other's, so neighbouring pieces meet
+ *  at one height and the cope follows the ground as one clean line. Same faces, same triangles. ASSUMED (a coped rubble wall raked to the
+ *  slope). */
+export const BURIAL_COPE={sloped:true,sink:.4} as const;
+/** One wall piece from `p0` (ground `g0`) to `p1` (ground `g1`), BURIAL.wall thick and high over its own ground at each end: both faces, the cope, and the end faces asked for. */
+function slopedWall(batch:Batch,p0:Pt,p1:Pt,u:Pt,g0:number,g1:number,color:Rgb,start:boolean,end:boolean):void{
+ const W=BURIAL.wall,b=W.thick/2,v:Pt=[-u[1],u[0]],len=Math.hypot(p1[0]-p0[0],p1[1]-p0[1]),e=.02,q0:Pt=[p0[0]-u[0]*e,p0[1]-u[1]*e],q1:Pt=[p1[0]+u[0]*e,p1[1]+u[1]*e];
+ const P=(p:Pt,s:number,y:number):V3=>[p[0]+v[0]*b*s,y,p[1]+v[1]*b*s],lo0=g0-BURIAL_COPE.sink,lo1=g1-BURIAL_COPE.sink,hi0=g0+W.height,hi1=g1+W.height;
+ for(const s of [-1,1] as const){const f:V3=[v[0]*s,0,v[1]*s],quad=[P(q0,s,lo0),P(q1,s,lo1),P(q1,s,hi1),P(q0,s,hi0)];
+  batch.poly(s<0?quad:[quad[1],quad[0],quad[3],quad[2]],s<0?[[0,0],[len,0],[len,hi1-lo1],[0,hi0-lo0]]:[[len,0],[0,0],[0,hi0-lo0],[len,hi1-lo1]],{facing:f,color});}
+ batch.poly([P(q0,-1,hi0),P(q1,-1,hi1),P(q1,1,hi1),P(q0,1,hi0)],undefined,{facing:[0,1,0],color});
+ if(start)batch.poly([P(q0,1,lo0),P(q0,-1,lo0),P(q0,-1,hi0),P(q0,1,hi0)],[[0,0],[2*b,0],[2*b,hi0-lo0],[0,hi0-lo0]],{facing:[-u[0],0,-u[1]],color});
+ if(end)batch.poly([P(q1,-1,lo1),P(q1,1,lo1),P(q1,1,hi1),P(q1,-1,hi1)],[[0,0],[2*b,0],[2*b,hi1-lo1],[0,hi1-lo1]],{facing:[u[0],0,u[1]],color});
+}
+
 /** The burial ground: walls and stones into `stone` (plain ashlar, coloured), the grass into its own batch. `blocks`: drawn outlines to keep clear of. */
 export function buildBurialGround(stone:Batch,heightAt:(x:number,z:number)=>number,blocks:readonly (readonly Pt[])[],color:Rgb):{grass:Batch;stones:number}{
  // own capture (pass 2 p4): at 0.2 m the grass lay under the ground cover (0.25 m over the terrain), showing in strips; over a 3 m cell the cover stands up to 0.75 m over the plane (MEASURED), so 0.8
@@ -103,7 +120,9 @@ export function buildBurialGround(stone:Batch,heightAt:(x:number,z:number)=>numb
  // the walls: each run cut every wall.step m; outer faces both sides and the cope
  const W=BURIAL.wall;
  for(const line of BURIAL_WALLS)for(let i=0;i+1<line.length;i++){const a=line[i],b=line[i+1],len=Math.hypot(b[0]-a[0],b[1]-a[1]);if(len<.1)continue;const n=Math.max(1,Math.ceil(len/W.step)),u:Pt=[(b[0]-a[0])/len,(b[1]-a[1])/len];
-  for(let k=0;k<n;k++){const c:Pt=[a[0]+(b[0]-a[0])*(k+.5)/n,a[1]+(b[1]-a[1])*(k+.5)/n],g=heightAt(...c);box(stone,c,u,len/n/2+.02,W.thick/2,g-.4,g+W.height,color,k===0||k===n-1);}} // a run's inner joints are shut in by the next piece
+  for(let k=0;k<n;k++){const p0:Pt=[a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n],p1:Pt=[a[0]+(b[0]-a[0])*(k+1)/n,a[1]+(b[1]-a[1])*(k+1)/n];
+   if(!BURIAL_COPE.sloped){const c:Pt=[(p0[0]+p1[0])/2,(p0[1]+p1[1])/2],g=heightAt(...c);box(stone,c,u,len/n/2+.02,W.thick/2,g-.4,g+W.height,color,k===0||k===n-1);continue;} // a run's inner joints are shut in by the next piece
+   slopedWall(stone,p0,p1,u,heightAt(...p0),heightAt(...p1),color,k===0,k===n-1);}}
  // the stones
  let stones=0;const S=BURIAL.spacing;
  for(const [pi,plot] of BURIAL_PLOTS.entries()){const xs=plot.map(p=>p[0]),zs=plot.map(p=>p[1]);

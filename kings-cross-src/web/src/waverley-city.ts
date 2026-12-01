@@ -373,9 +373,17 @@ export function flooredBand(stone:readonly number[],band:readonly [number,number
  *  y 400-500, where R-wv3-c3's fabric measures about 112,105,100: the gap is hue, not light), so a block reads weathered buff-grey, not
  *  cream or pink. The blocks keep their own luminance below the cap, so the city still varies block by block. Not the modern, Calton Road
  *  or sliver stones (their own remedies). MEASURED reference tone; ASSUMED cap and share. */
+/** W21 C5 (both city scorers, 8987e54d, C5 gap 2, and the w20 fabric scorer: the cream and buff blocks still left, panorama x 120-170,
+ *  y 430-470, wall (113,107,91), and wv-north-bridge-west x 640-740, y 210-300, (114,108,88); R-wv3-c2, -c3: weathered grey-brown, about
+ *  (112,105,100), the gap mostly the blue): MEASURED (Node raycast) both are way/70955020, the Market Street block; the panorama's
+ *  right-hand buff mass (x 1030-1280, y 390-500, (109,100,84)) is way/762653926. These `ids` are held to `cap` and keep `chroma` of
+ *  their colour (the city's 1 and 0.5), so they read grey-brown beside their neighbours. Only these: a change to every wall's rule moves
+ *  every view. ASSUMED cap and share. */
+export const WEATHERED_NAMED={ids:['way/70955020','way/762653926'],cap:.82,chroma:.2} as const;
 export const WEATHERED_STONE={cap:1,chroma:.5} as const;
-export function weatheredStone(c:readonly number[]):[number,number,number]{
- const l=lumOf(c),k=l>WEATHERED_STONE.cap?WEATHERED_STONE.cap/l:1,L=l*k,W=WEATHERED_STONE.chroma;
+export function weatheredStone(c:readonly number[],id?:string):[number,number,number]{
+ const named=id!==undefined&&(WEATHERED_NAMED.ids as readonly string[]).includes(id),cap=named?WEATHERED_NAMED.cap:WEATHERED_STONE.cap;
+ const l=lumOf(c),k=l>cap?cap/l:1,L=l*k,W=named?WEATHERED_NAMED.chroma:WEATHERED_STONE.chroma;
  return [L+(c[0]*k-L)*W,L+(c[1]*k-L)*W,L+(c[2]*k-L)*W];
 }
 /** W11 C4: the modern offices and the New Waverley (Caltongate) blocks are faced in pale new sandstone and render (R-wv3-d2: the
@@ -411,7 +419,23 @@ export const MODERN_STONE={rgb:[1.62,1.54,1.34] as const, // pass 2: 1.3 still r
 // W20 pass 2 (landing scorer, p1 on c65fb595: "slightly over-orange tan", d2 x 0-145, y 290-420; R-wv3-d2 grey-brown): the same value,
 // less saturated: 1.29,.92,.64 (wall (80, 67, 53)) to 1.15,.92,.87, aimed at (76, 68, 61)
 export const CALTON_ROAD_BLOCK={id:'way/119743867',stone:[1.15,.92,.87] as const,at:[239.3,-122.0] as Pt,r:2.4,sides:16,over:3.2,cap:4.2,windowed:3.6,blind:[.8,.84,.88] as const} as const;
-export const modernBlock=(b:{id:string;tags:Record<string,string|undefined>}):boolean=>(b.tags.building==='office'&&b.id!==EAST_STATION_OFFICE&&b.id!==WEST_STATION_OFFICE)||(MODERN_STONE.ids as readonly string[]).includes(b.id);
+/** W21 C5 (city scorer s2 and the w20 fabric scorer, 8987e54d: a cream block in the panorama, x ~977-987, y ~410, (131,127,113) on its walls):
+ *  MEASURED (Node raycast, .scratch/pick.mts) it is way/289545765, an OSM building=office in the New Town's Georgian blocks west of St
+ *  Andrew Square (x -96), so MODERN_STONE's rule by kind gave it new cream sandstone. The rule by kind holds only east of `fromX` (the
+ *  station's east end and beyond, where the modern offices stand); a New Town office west of it keeps the city's weathered stone. ASSUMED. */
+export const MODERN_OFFICES={fromX:0} as const;
+export const modernBlock=(b:{id:string;outer?:readonly Pt[];tags:Record<string,string|undefined>}):boolean=>(b.tags.building==='office'&&b.id!==EAST_STATION_OFFICE&&b.id!==WEST_STATION_OFFICE&&(!b.outer||centre([...b.outer])[0]>=MODERN_OFFICES.fromX))||(MODERN_STONE.ids as readonly string[]).includes(b.id)||(MODERN_GLASS.ids as readonly string[]).includes(b.id);
+/** W21 C5 (both city scorers, 8987e54d, C5 gap 4, and the w20 fabric scorer: wv-calton-hill-d2's right-hand blocks, x 645-1280, y
+ *  360-450, carry the tenement window grid where R-wv3-d2 shows modern glass-and-stone offices): MEASURED (Node raycast from the d2 eye)
+ *  those walls are the offices way/986884030 and way/295363471 (East Market Street, x 470-495), and way/239888882, way/239888886,
+ *  relation/3235287 and the hotel way/402060030 (x 380-420, z -8 to 75; SOURCED general knowledge: the 2000s-2010s hotels and offices of
+ *  East Market Street and New Street). `ids` (and the New Waverley blocks, MODERN_STONE.ids) are modern: MODERN_STONE's pale stone, and
+ *  each face's window (FACADE_WINDOWS' remap) widened `width` times and raised `height` times, so the glass runs as near-continuous
+ *  horizontal bands between thin stone mullions and spandrels, toned `glass` (catching the sky), as a ribbon-glazed office. Beyond
+ *  FACADE_WINDOWS.near only (the remap's own distance gate), so no near wall changes. ASSUMED ratios: `width` keeps the remapped window
+ *  inside its bay (FACADE_WINDOWS.block's half-width 0.22 of the bay at most 2.27 times), `height` its storey (at most 1.08 times). */
+export const MODERN_GLASS={ids:['way/986884030','way/295363471','way/702218800','way/702218801','way/239888882','way/239888886','relation/3235287','way/402060030'],width:2.05,height:1.05,glass:1.3} as const;
+const modernGlass=(id:string):boolean=>(MODERN_GLASS.ids as readonly string[]).includes(id)||(MODERN_STONE.ids as readonly string[]).includes(id);
 /** Whether a block takes a CITY_BANDS tone: windowed fabric only (not plain: elevated, small or a PLAIN_KINDS kind), not an OSM
  *  building:part, not in the Castle's box. */
 export function cityToned(b:{id:string;outer:readonly Pt[];minHeight:number;tags:Record<string,string|undefined>}):boolean{
@@ -928,7 +952,7 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
   // W5 C5: the block's own tone (CITY_BANDS), whole (cityToned)
   const hashedBand=cityBandTone(b.id,!style&&cityToned(b)),band0=oldTownBand(b.id,hashedBand,oldTown&&!castle),bs=hashedBand.map(v=>1+(v-1)*CITY_BANDS.slate); // W17: OLD_TOWN_SOOT re-tones the stone, not the slates
   // W11: the wall's stone and band lifted to STONE_FLOOR, or a modern block's pale stone (MODERN_STONE)
-  const modern=!!stone&&modernBlock(b),band=stone?flooredBand(stone,band0):band0,sb:readonly number[]=stone?(modern?MODERN_STONE.rgb:b.id===CALTON_ROAD_BLOCK.id?CALTON_ROAD_BLOCK.stone:sliverBlock(b,h)?SLIVER.stone:weatheredStone([stone[0]*band[0],stone[1]*band[1],stone[2]*band[2]])):[1,1,1];
+  const modern=!!stone&&modernBlock(b),band=stone?flooredBand(stone,band0):band0,sb:readonly number[]=stone?(modern?MODERN_STONE.rgb:b.id===CALTON_ROAD_BLOCK.id?CALTON_ROAD_BLOCK.stone:sliverBlock(b,h)?SLIVER.stone:weatheredStone([stone[0]*band[0],stone[1]*band[1],stone[2]*band[2]],b.id)):[1,1,1];
   const R=CASTLE_RUBBLE.walls,color:Rgb=castle&&stone?[blockColor[0]*R[0],blockColor[1]*R[1],blockColor[2]*R[2]]:stone?[blockColor[0]*sb[0]*tone[0]*lift,blockColor[1]*sb[1]*tone[1]*lift,blockColor[2]*sb[2]*tone[2]*lift]:blockColor;
   const slates:Rgb=castle?[roofColor[0]*CASTLE_TONE.roof[0],roofColor[1]*CASTLE_TONE.roof[1],roofColor[2]*CASTLE_TONE.roof[2]]:[roofColor[0]*bs[0],roofColor[1]*bs[1],roofColor[2]*bs[2]];
   // One foundation plane, ASSUMED 0.15m rendering sink. Elevated OSM parts keep their real
@@ -960,6 +984,7 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
    // but cannot make one row stone, and seen from below the roof in front hides the row it lifted. Each face keeps its ground anchor
    const anchor=shop?ground+SHOP_BAND.height:ground,g=faceGrid(top-anchor,r.v);
    let c=faceCols(len,r.u); // W15 pass 2 (FACE_COLS): whole bays across the face, stone at its corners
+   if(modern&&modernGlass(b.id)){const G=MODERN_GLASS;for(let q=0;q<4;q++){lots[(k-lotFrom+q)*3]=G.width;lots[(k-lotFrom+q)*3+1]=G.height;lots[(k-lotFrom+q)*3+2]=G.glass;}} // W21 C5 (MODERN_GLASS)
    if(!modern&&!castle&&!(turret&&i>=turretBand)){const [fw,fh,fg]=facadeWindows(modern||!face?b.id:`${b.id}#${face}`,oldTown),narrow=len<FACADE_RHYTHM.map[0]/r.u*FACE_COLS.narrow;
     for(let q=0;q<4;q++){lots[(k-lotFrom+q)*3]=narrow?Math.min(1,fw):fw;lots[(k-lotFrom+q)*3+1]=fh;lots[(k-lotFrom+q)*3+2]=fg;}}
    // W18 C5 (OLD_TOWN_FACES): an Old Town face's own brightness
