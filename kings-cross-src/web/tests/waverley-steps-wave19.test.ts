@@ -7,6 +7,7 @@ import {rgb} from '../src/materials.ts';
 import {FASCIA_DEPTH,FASCIA_LIP,STEPS_COLOURS,STEPS_ROOF,TREE_FITTINGS,WAVERLEY_STEPS} from '../src/waverley-frontage-steps.ts';
 import {stepsPoolGain} from '../src/waverley-night.ts';
 import {buildWaverleyScene} from '../src/waverley-scene.ts';
+import cams from '../../tools/tests/frozen-waverley-cameras.json' with {type:'json'};
 
 let real:ReturnType<typeof buildWaverleyScene>|undefined;
 const scene=()=>real??=buildWaverleyScene({lighting:false});
@@ -55,8 +56,22 @@ test('wave 19 F5 items 3-4 (R-wv1-d2): a deep sign box over the mall entrance; t
  const sp=W.getAttribute('stepsPool'),y0=(st.treads as {y:number}[])[0].y;let under=0,ug=0,low=Infinity,fg=0;
  for(let i=0;i<C.count;i++){const h=P.getY(i)-y0,g=stepsPoolGain(sp.getX(i),sp.getY(i));if(same(C,i,STEPS_COLOURS.lightBox)){low=Math.min(low,h);fg=Math.max(fg,g);}
   if(same(C,i,STEPS_COLOURS.trim)&&Math.abs(h-2.55)<1e-3){under++;ug=Math.max(ug,g);}}
- assert.ok(under>=4,`${under} pink underside vertices`);assert.ok(low<=2.55-.3+FASCIA_LIP+.2,'the face comes down near the lip');
- assert.ok(ug>=.45*fg&&ug<=.75*fg,`underside gain ${ug.toFixed(2)} against the face's ${fg.toFixed(2)}`);
+ // steps2 pass 2: corrections to this test, which failed from p8 on (no full suite reached it): the lip bound read 2.55-.3+lip+.2,
+ // taking the band's 0.3 off twice (the soffit is at 2.55, so the face's foot is the soffit plus the lip), and the underside's gain
+ // was held to the face's brightest, its top middle, not to its foot beside the underside, which is the pair the scorer reads
+ let foot=0;for(let i=0;i<C.count;i++)if(same(C,i,STEPS_COLOURS.lightBox)&&Math.abs(P.getY(i)-y0-low)<1e-3)foot=Math.max(foot,stepsPoolGain(sp.getX(i),sp.getY(i)));
+ assert.ok(under>=4,`${under} pink underside vertices`);assert.ok(low<=2.55+FASCIA_LIP+.01,`the face comes down to the lip, its foot ${low.toFixed(2)} m up`);
+ assert.ok(fg>foot&&ug>=.45*foot&&ug<=.75*foot,`underside gain ${ug.toFixed(2)} against the face's foot ${foot.toFixed(2)}`);
  assert.ok(FASCIA_LIP<=.15,'a short pink lip');
  for(const h of [STEPS_COLOURS.shopFrame,STEPS_COLOURS.signBand]){const c=hsl(h);assert.ok(c.h>=.05&&c.h<=.1&&c.s>=.6&&c.l>=.4,`orange ${h.toString(16)}`);}
+});
+
+test('wave 19 steps2 pass 2 (the scorer on c4dde6f5): the deep box meets the door and sidelight jambs on one straight edge, no notch',()=>{
+ // wv-waverley-steps, x 1064-1100 (MEASURED c4dde6f5: the edge fell 24 -> 18 px over 4 px where the jambs' faces stepped): the first
+ // pixel below the box's soffit in each column, read by a ray, lies within 1 px of the line through the run's ends
+ const c=(cams as any)['wv-waverley-steps'],k=new THREE.PerspectiveCamera(c.fov,1.6,.1,9000);k.position.set(...(c.pos as [number,number,number]));k.lookAt(...(c.target as [number,number,number]));k.updateMatrixWorld();
+ const m=mesh('waverley-steps-wall');m.updateMatrixWorld(true);const rc=new THREE.Raycaster(),edge:number[]=[];
+ for(let x=1064;x<=1100;x+=4){let first=-1;for(let y=0;y<70&&first<0;y++){rc.setFromCamera(new THREE.Vector2(x/640-1,1-y/400),k);const h=rc.intersectObject(m,false)[0];
+  if(h&&h.face!.normal.y>-.5)first=y;}edge.push(first);}
+ const n=edge.length-1;edge.forEach((e,i)=>assert.ok(Math.abs(e-(edge[0]+(edge[n]-edge[0])*i/n))<=1,`column ${1064+4*i}: edge ${e}, ${edge.join(',')}`));
 });

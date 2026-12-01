@@ -871,7 +871,10 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
    // wave 5: a glazed sidelight between the doors and the sign column, in a steel frame, so the storey keeps glass beside its door from
    // Princes Street too (ASSUMED)
    const ga=sb+.12,gb=c-.28;if(gb-ga>.3){lobby(ga,gb,y+.1,y+DH);
-    for(const s of [ga-.03,gb+.03])obox(wb,q(s,o(s,.05),y+DH/2+.05),along,up,inward,[.04,DH/2+.05,.05],steel);
+    // wave 19 steps2 pass 2 (the scorer on c4dde6f5: where the deep box meets this jamb and the door's, x 1075-1095, y 10-35, its
+    // soffit's edge stepped between them, down the 0.03 m gap and over the jambs' two faces): the near jamb reaches the door jamb and
+    // stands flush with it, 0.12 m out, so the two read as one pillar and the edge runs straight
+    for(const [a,b,d] of [[sb+.02,ga+.01,.06],[gb-.01,gb+.07,.05]]){const s=(a+b)/2;obox(wb,q(s,o(s,d),y+DH/2+.05),along,up,inward,[(b-a)/2,DH/2+.05,d],steel);}
     obox(wb,q((ga+gb)/2,o((ga+gb)/2,.05),y+DH+.06),along,up,inward,[(gb-ga)/2+.07,.06,.05],steel);sidelight=gb-ga;}}
    entrance={s0:sa,s1:sb,y,doorHeight:DH,sidelight};}
   // the canopy lamps: a fitting on the wall under the eave midway between knots, whose pools the night draws on the wall (waverley-night.ts)
