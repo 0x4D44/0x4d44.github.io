@@ -153,8 +153,10 @@ ${balmoralPaintSoot('step(vPaintStone.x,-0.5)',P,'step(1.5,vPaintStone.y)')}
  const facadeMap=tex(balmoralFacadeTexture()),towerMap=tex(balmoralTowerTexture(2*half[0]));
  const facadeMat=own(new THREE.MeshLambertMaterial({map:facadeMap,color:facadeMap?0xffffff:BALMORAL_COLOURS.stone}));
  // wave 8 fix (F6): the soot varied per bay, in the day program too (waverley-frontage-balmoral.ts balmoralWeathering)
- facadeMat.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>'+balmoralWeathering());};
- facadeMat.customProgramCacheKey=()=>'waverley-balmoral-weathering';
+ // wave 19: after dark (the night module's threshold, as rearNight) the program keeps wave 18's text exactly, without the day-only
+ // wave-19 terms, so the night's per-bay hashes compile as on main (balmoralWeathering's w19 flag)
+ facadeMat.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>'+balmoralWeathering(!rearNight()));};
+ facadeMat.customProgramCacheKey=()=>'waverley-balmoral-weathering'+(rearNight()?'+w18':'');
  const towerMat=own(new THREE.MeshLambertMaterial({map:towerMap,color:towerMap?0xffffff:BALMORAL_COLOURS.stone}));
  // wave 15 pass 2 (the p1 LAND score: the tower's shaft and clock stage lighter and greyer than the body's tinted street fronts): the
  // street fronts' day tint on the tower's walls too (balmoralStreetTint; by day only, so its night stone is unchanged)

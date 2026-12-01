@@ -77,3 +77,11 @@ test('wave 19 F6: the Waverley Bridge parapet\'s red sits just over its green (R
   assert.ok(hue>=38&&hue<=56,`0x${h.toString(16)} hue ${hue.toFixed(1)}`);
  }
 });
+
+test('wave 19 F6 night: the facade\'s night program text carries none of wave 19 (the per-bay hashes compile as on main)',()=>{
+ const night=balmoralWeathering(false),day=balmoralWeathering();
+ for(const t of ['wNb','wE','wFull','wRec','wBayTone','wSt ','bW'])assert.ok(!new RegExp(`\\b${t.trim()}\\b`).test(night),`${t} at night`);
+ assert.ok(night.includes('wSoot = max(wSoot,(0.08+0.24*fract(sin(wBay*12.99+fi*78.23)*43758.55))*(i == 5 ? 2.6 : 1.0)*exp(-d/deep));'));
+ assert.ok(night.includes('(0.95+0.1*fract(sin(wBay*91.7)*15731.7));'));
+ assert.ok(day.includes('wNb')&&day.length>night.length);
+});

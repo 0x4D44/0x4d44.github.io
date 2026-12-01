@@ -270,7 +270,10 @@ export const BALMORAL_W19_FEATHER=.2;
  *  the texture's) read as recess, and how much darker the recesses go. ASSUMED, aimed at R-wv2-b's saturation 0.16. */
 export const BALMORAL_W19_WEST={sat:1.1,lift:1.07,dark:[.1,.2] as const,recess:.3} as const;
 export const BALMORAL_W18_SOOT={soot:2,cap:.6,course:.1,ret:.35,patch:.3} as const;
-export function balmoralWeathering():string{
+/** The facade's weathering GLSL. `w19` false (the night programs, waverley-frontage.ts) emits wave 18's text exactly: the per-bay
+ *  fract(sin()) hashes flip with any change in how the GPU compiles the program around them (MEASURED, wave 19: 3115 px of night course
+ *  blocks moved with every wave-19 term weighted to zero), so the night program keeps main's bytes and pixels. */
+export function balmoralWeathering(w19=true):string{
  const L=BALMORAL_LEVELS,W=BALMORAL_W14_TONE,C=BALMORAL_W16_COURSE,S=BALMORAL_W18_SOOT,WV=BALMORAL_W19_WEST,f=(v:number)=>v.toFixed(3);
  // wave 9 (F6, the frontage baseline 06b3b692, wv-balmoral-east-end x 300-940 y 380-700: the soot still read as evenly spaced stripes,
  // repeating per storey): every weight is now keyed on the bay and the storey together, and scaled by a broad patch field, a smooth
@@ -282,7 +285,7 @@ export function balmoralWeathering():string{
 // balmoral-weathering-begin
 {
  float wBay = floor(vMapUv.x), wU = fract(vMapUv.x), wH = vMapUv.y*${f(L.below+L.cornice)}-${f(L.below)};
- // wave 19 (F6, the w18 weathering p1 score: soot patches with hard rectangular edges, wv-balmoral-east-end x 620-700 y 400-470): every
+${w19?` // wave 19 (F6, the w18 weathering p1 score: soot patches with hard rectangular edges, wv-balmoral-east-end x 620-700 y 400-470): every
  // per-bay weight is feathered into its neighbour's over the last ${f(BALMORAL_W19_FEATHER*100)}% of the bay each side (half and half at the joint), so
  // a band, a course tone or a storey tone changes along the wall over about 1.5 m, not at a hard vertical edge; it still follows the coursing
  float wNb = wBay+(wU < 0.5 ? -1.0 : 1.0);
@@ -291,7 +294,7 @@ export function balmoralWeathering():string{
 #if NUM_HEMI_LIGHTS > 0
  wE = 0.5*(1.0-smoothstep(0.0,${f(BALMORAL_W19_FEATHER)},min(wU,1.0-wU)))*smoothstep(0.3,0.45,dot(hemisphereLights[0].skyColor,vec3(0.2126,0.7152,0.0722)));
 #endif
- vec2 wP = vec2(vMapUv.x/2.6,wH/5.5), wI = floor(wP), wF = fract(wP);
+`:''} vec2 wP = vec2(vMapUv.x/2.6,wH/5.5), wI = floor(wP), wF = fract(wP);
  wF = wF*wF*(3.0-2.0*wF);
  float wPatch = mix(mix(fract(sin(dot(wI,vec2(12.99,78.23)))*43758.55),fract(sin(dot(wI+vec2(1.0,0.0),vec2(12.99,78.23)))*43758.55),wF.x),
   mix(fract(sin(dot(wI+vec2(0.0,1.0),vec2(12.99,78.23)))*43758.55),fract(sin(dot(wI+vec2(1.0,1.0),vec2(12.99,78.23)))*43758.55),wF.x),wF.y);
@@ -303,12 +306,12 @@ export function balmoralWeathering():string{
   if (d < 0.0 || d > 4.5) continue;
   float fi = float(i);
   float deep = 0.4+1.6*fract(sin(wBay*7.13+fi*31.7)*27183.1);
-  float bW = 0.08+0.24*fract(sin(wBay*12.99+fi*78.23)*43758.55);
-  if (wE > 0.0) {// wave 19: feathered into the neighbour bay's (by day; the night's hashes untouched)
+${w19?`  float bW = 0.08+0.24*fract(sin(wBay*12.99+fi*78.23)*43758.55);
+  if (wE > 0.0) {// wave 19: feathered into the neighbour bay's (by day)
    deep = mix(deep,0.4+1.6*fract(sin(wNb*7.13+fi*31.7)*27183.1),wE);
    bW = mix(bW,0.08+0.24*fract(sin(wNb*12.99+fi*78.23)*43758.55),wE);
   }
-  wSoot = max(wSoot,bW*(i == 5 ? 2.6 : 1.0)*exp(-d/deep));
+  wSoot = max(wSoot,bW*(i == 5 ? 2.6 : 1.0)*exp(-d/deep));`:`  wSoot = max(wSoot,(0.08+0.24*fract(sin(wBay*12.99+fi*78.23)*43758.55))*(i == 5 ? 2.6 : 1.0)*exp(-d/deep));`}
   for (int k = 0; k < 2; k++) {
    float s = wBay*3.71+fi*11.3+float(k)*5.17;
    float on = step(0.35,fract(sin(s*1.3)*24634.6));
@@ -352,10 +355,10 @@ export function balmoralWeathering():string{
  tF = tF*tF*(3.0-2.0*tF);
  float tN = mix(mix(fract(sin(dot(tI,vec2(41.3,17.9)))*29871.3),fract(sin(dot(tI+vec2(1.0,0.0),vec2(41.3,17.9)))*29871.3),tF.x),
   mix(fract(sin(dot(tI+vec2(0.0,1.0),vec2(41.3,17.9)))*29871.3),fract(sin(dot(tI+vec2(1.0,1.0),vec2(41.3,17.9)))*29871.3),tF.x),tF.y);
- float wBayTone = fract(sin(wBay*91.7)*15731.7);
+${w19?` float wBayTone = fract(sin(wBay*91.7)*15731.7);
  if (wE > 0.0) wBayTone = mix(wBayTone,fract(sin(wNb*91.7)*15731.7),wE);
- vec3 wTone = mix(vec3(1.07,1.06,0.99),vec3(0.84,0.73,0.69),smoothstep(0.2,0.8,tN));
- diffuseColor.rgb *= wTone*(1.0-wSoot*(1.0-0.75*wPale))*(0.95+0.1*wBayTone);
+`:''} vec3 wTone = mix(vec3(1.07,1.06,0.99),vec3(0.84,0.73,0.69),smoothstep(0.2,0.8,tN));
+ diffuseColor.rgb *= wTone*(1.0-wSoot*(1.0-0.75*wPale))*(0.95+0.1*${w19?'wBayTone':'fract(sin(wBay*91.7)*15731.7)'});
  // wave 12 (F6, the frontage baseline 90b121cd: the honey is flat, without R-wv2-b's and R-wv1-a's grey weathering): a third value noise
  // (about 3 bays by 7 m, offset from the other two) draws whole patches toward a weathered grey-buff, the sandstone's own luma with a
  // little warmth kept (pass 2: a cool grey read lavender in the Mound's sky-lit shade), up to 0.45 of the way (ASSUMED weights)
@@ -368,9 +371,9 @@ export function balmoralWeathering():string{
  // wave 14 (F6, both frontage baselines 7f37b527: one flat light fawn; R-wv2-a2: the stone varies storey by storey and bay by bay): each
  // storey of each bay its own tone, +/-${f(W.storey*100)}% (ASSUMED); the storeys split at the band courses
  float wStorey = wH < 4.3 ? 0.0 : wH < 8.2 ? 1.0 : wH < 12.0 ? 2.0 : wH < 15.6 ? 3.0 : wH < 19.2 ? 4.0 : 5.0;
- float wSt = fract(sin(wBay*19.31+wStorey*47.7)*24157.3);
+${w19?` float wSt = fract(sin(wBay*19.31+wStorey*47.7)*24157.3);
  if (wE > 0.0) wSt = mix(wSt,fract(sin(wNb*19.31+wStorey*47.7)*24157.3),wE);
- diffuseColor.rgb *= 1.0+${f(W.storey)}*(2.0*wSt-1.0);
+ diffuseColor.rgb *= 1.0+${f(W.storey)}*(2.0*wSt-1.0);`:` diffuseColor.rgb *= 1.0+${f(W.storey)}*(2.0*fract(sin(wBay*19.31+wStorey*47.7)*24157.3)-1.0);`}
  // wave 14 (F6): by day, the shaded west face to the Mound warmed toward R-wv2-b's honey (x 40-520 y 180-340 of wv-waverley-bridge-mound
  // read a grey-brown (59,55,53) against the photo's (138,124,103), MEASURED; pass 1's tint (83,75,64)); the south face, the one the
  // Mound sees sunlit, and the street fronts keep their tone. The
@@ -382,24 +385,24 @@ export function balmoralWeathering():string{
   vec3 wN = normalize((vec4(vNormal,0.0)*viewMatrix).xyz);
   float wWest = smoothstep(0.45,0.8,-wN.x)*smoothstep(-1.0,1.0,wH)*wDay;
   diffuseColor.rgb *= mix(vec3(1.0),vec3(${W.west.map(f).join(',')}),wWest);
-  // wave 19 (F6, the w18 weathering p1 score: from the Mound the hotel flatter than R-wv2-b's bright honey faces against dark recesses;
+${w19?`  // wave 19 (F6, the w18 weathering p1 score: from the Mound the hotel flatter than R-wv2-b's bright honey faces against dark recesses;
   // x 150-165 y 300-312 MEASURED saturation 0.12 against the photo's 0.16): on the west face by day its lit stone ${f(WV.sat)} times as
   // saturated and ${f(WV.lift)} as light, and the texture's dark recesses (heads, reveals, the frieze: luma under ${f(WV.dark[1])}) ${f(WV.recess)} darker
   float wFull = smoothstep(0.3,0.45,dot(hemisphereLights[0].skyColor,vec3(0.2126,0.7152,0.0722)));// none under sky luma 0.3
   float wRec = 1.0-smoothstep(${f(WV.dark[0])},${f(WV.dark[1])},dot(sampledDiffuseColor.rgb,vec3(0.2126,0.7152,0.0722)));
   vec3 wY = vec3(dot(diffuseColor.rgb,vec3(0.2126,0.7152,0.0722)));
   diffuseColor.rgb = mix(diffuseColor.rgb,mix(wY,diffuseColor.rgb,${f(WV.sat)})*${f(WV.lift)},wWest*wFull*(1.0-wRec))*(1.0-${f(WV.recess)}*wRec*wWest*wFull);
-  // wave 16 (F6, both frontage baselines 1e96ba5b: from the east end the street fronts are one even tint; R-wv2-a2 varies course by course
+`:''}  // wave 16 (F6, both frontage baselines 1e96ba5b: from the east end the street fronts are one even tint; R-wv2-a2 varies course by course
   // and bay by bay): on the street fronts each 0.45 m course of each bay its own tone, +/-${f(C.tone*100)}% (wave 18: by day ${f(S.course*100)}%), and up to ${f(C.grey)} of the way to a
   // sooted grey-brown (the stone's own luma, a little warm), so stones and whole bays part in value and hue (ASSUMED weights)
   float wCourse = floor((wH+${f(L.below)})/${f(C.course)});
   float wStreet = max(smoothstep(0.45,0.8,-wN.z),smoothstep(0.45,0.8,wN.x));
   float wC = fract(sin(wBay*37.17+wCourse*11.71)*19731.3), wG = fract(sin(wBay*53.91+floor(wCourse/3.0)*7.31)*27449.1);
-  if (wE > 0.0) {// wave 19: feathered (by day only, after the original hashes, so the night program's own are untouched)
+${w19?`  if (wE > 0.0) {// wave 19: feathered (by day only, after the original hashes, so the night program's own are untouched)
    wC = mix(wC,fract(sin(wNb*37.17+wCourse*11.71)*19731.3),wE);
    wG = mix(wG,fract(sin(wNb*53.91+floor(wCourse/3.0)*7.31)*27449.1),wE);
   }
-  diffuseColor.rgb = mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(0.2126,0.7152,0.0722)))*vec3(1.03,0.99,0.94),${f(C.grey)}*wG*wStreet);
+`:''}  diffuseColor.rgb = mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(0.2126,0.7152,0.0722)))*vec3(1.03,0.99,0.94),${f(C.grey)}*wG*wStreet);
   diffuseColor.rgb *= 1.0+mix(${f(C.tone)},${f(S.course)},wDay)*(2.0*wC-1.0)*wStreet;// wave 18: the day's at S.course, the night's kept
   // wave 18 (F6): the street fronts' soot taken further by day, the pale dressings taking less; the bows' shoulders sooted (BALMORAL_W18_SOOT)
   float wRet = smoothstep(0.1,0.45,-wN.y);
