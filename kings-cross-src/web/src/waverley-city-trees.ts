@@ -80,17 +80,21 @@ export function leafColour(r:number,s:number,col:THREE.Color,copper=true):THREE.
  *  measure 88 and 0.51): a castle-side crown (West Princes Street Gardens and the rock-foot belt, waverley-city-ground.ts) takes its leaf
  *  colour (linear) `desat` of the way to its own grey, then `lift` times brighter by a seed (a shaded holly or yew at the low end, a sunlit lime at
  *  the high), and leans by a second seed up to `hue` toward a yellow lime or a cooler blue-green: species and light, tree by tree. ASSUMED. */
-export const CASTLE_CANOPY={desat:.32,lift:[1.6,3.4],hue:.18} as const; // linear: lift 2.5 is about 1.5 in sRGB
+export const CASTLE_CANOPY={desat:.22,lift:[1.5,2.7],hue:.1} as const; // linear: lift 2 is about 1.37 in sRGB. Own capture (p1): .32, 1.6-3.4 and .18 drew chalky pale-yellow and mint crowns
 export function castleCanopyTone(col:THREE.Color,r:number,s:number):THREE.Color{
  const C=CASTLE_CANOPY,l=col.r*.2126+col.g*.7152+col.b*.0722,k=C.lift[0]+r*(C.lift[1]-C.lift[0]),h=(s*2-1)*C.hue;
  col.setRGB(col.r+(l-col.r)*C.desat,col.g+(l-col.g)*C.desat,col.b+(l-col.b)*C.desat).multiplyScalar(k);
  // toward yellow (h > 0: more red, less blue) or toward blue-green (h < 0), the green held
  return col.setRGB(col.r*(1+h),col.g,col.b*(1-h*1.5));
 }
+/** Own capture (p1, night): the lifted crowns glowed pale teal over Princes Street after dark, where R-wv3-a's light is the sun's. After dark
+ *  (materials.ts windowNight, 0 by day, so the day's look is unchanged) a castle-side crown (CANOPY_OPEN.box, at least `tree` m deep: not
+ *  the shrubs, which keep their own tones) is drawn at 1 / the lift's middle, back near the night tone it had. ASSUMED. */
+export const CANOPY_NIGHT={tree:2.5} as const;
 /** W18 C3 (the same scorers: R-wv3-a's canopies are loose, with light gaps): a castle-side crown (instance origin inside `box`, [x0, x1, z0,
  *  z1], the castle-side trees' MEASURED extent) at least `from` m across its radius draws its leaf clumps `open` (a seed per tree, the low
  *  end the most open) of their size, so sky and light show between the clumps of the looser crowns. ASSUMED. */
-export const CANOPY_OPEN={box:[-800,-430,180,480] as const,open:[.68,1],from:2.5} as const;
+export const CANOPY_OPEN={box:[-800,-430,180,480] as const,open:[.74,1],from:7} as const; // own capture (p1): from 2.5 opened the rock-foot belt too, its rock showing between floating clumps; the big garden crowns only
 /** The crown's shape per tree, from seeds in [0, 1): its two horizontal radii 0.82-1 of the placed crown (never wider: the placed crown
  *  is what clears the walls), its depth 0.85-1.3 of the placed depth, and a lean of up to CROWN_LEAN radians. One tree in TALL_NARROW.share
  *  (round 1 score: R-wv3-a has birch and poplar shapes among the round crowns) is a tall narrow crown instead: TALL_NARROW.width of the
@@ -249,7 +253,7 @@ export function leafSprites<M extends THREE.Material>(m:M):M{
  leafBreakup(m);
  const before=m.onBeforeCompile,key=m.customProgramCacheKey(),C=LEAF_CLUMP,f=(v:number)=>v.toFixed(3);
  m.onBeforeCompile=(sh,r)=>{before.call(m,sh,r);
-  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 leafCorner;\nvarying vec2 vLeafUV;\nvarying float vLeafSeed;\nvarying float vLeafInner;')
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 leafCorner;\nvarying vec2 vLeafUV;\nvarying float vLeafSeed;\nvarying float vLeafInner;\nvarying float vLeafCastle;')
    .replace('#include <normal_vertex>',`transformedNormal = normalize( normalize( transformedNormal ) + vec3( leafCorner.xy * ${f(C.tilt)}, 0.15 ) );
 #include <normal_vertex>`)
    .replace('#include <morphtarget_vertex>',`#include <morphtarget_vertex>
@@ -263,13 +267,19 @@ export function leafSprites<M extends THREE.Material>(m:M):M{
   float leafK = max( leafConeW, ${f(CONE.size)} );
   // W18 C3: a castle-side crown's clumps opened by a seed per tree (CANOPY_OPEN)
   { vec3 leafO = leafMI[ 3 ].xyz;
-   float leafIn = step( ${f(CANOPY_OPEN.box[0])}, leafO.x ) * step( leafO.x, ${f(CANOPY_OPEN.box[1])} ) * step( ${f(CANOPY_OPEN.box[2])}, leafO.z ) * step( leafO.z, ${f(CANOPY_OPEN.box[3])} ) * step( ${f(CANOPY_OPEN.from)}, leafS );
-   leafK *= mix( 1.0, mix( ${f(CANOPY_OPEN.open[0])}, ${f(CANOPY_OPEN.open[1])}, leafHashV( floor( leafO ) + 0.5 ) ), leafIn ); }
+   float leafBox = step( ${f(CANOPY_OPEN.box[0])}, leafO.x ) * step( leafO.x, ${f(CANOPY_OPEN.box[1])} ) * step( ${f(CANOPY_OPEN.box[2])}, leafO.z ) * step( leafO.z, ${f(CANOPY_OPEN.box[3])} ), leafIn = leafBox * step( ${f(CANOPY_OPEN.from)}, leafS );
+   leafK *= mix( 1.0, mix( ${f(CANOPY_OPEN.open[0])}, ${f(CANOPY_OPEN.open[1])}, leafHashV( floor( leafO ) + 0.5 ) ), leafIn );
+   // W18 night (CANOPY_NIGHT): a castle-side tree, not a shrub
+   vLeafCastle = leafBox * step( ${f(CANOPY_NIGHT.tree)}, length( leafMI[ 1 ].xyz ) ); }
   vec3 leafP = leafC + leafRight * leafCorner.x * leafCorner.z * leafS * leafK + leafUpV * leafCorner.y * leafCorner.z * leafSy * leafK;
   transformed = ( inverse( leafMI ) * vec4( leafP, 1.0 ) ).xyz;
   vLeafW = leafP; vLeafUV = leafCorner.xy; vLeafSeed = fract( dot( leafC, vec3( 0.1373, 0.2711, 0.4193 ) ) );
   vLeafInner = clamp( length( position ) / ${f(LEAF_SPRITES.reach)}, 0.0, 1.0 ); }`);
-  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 vLeafUV;\nvarying float vLeafSeed;\nvarying float vLeafInner;')
+  sh.uniforms.uLeafNight=windowNight;
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 vLeafUV;\nvarying float vLeafSeed;\nvarying float vLeafInner;\nvarying float vLeafCastle;\nuniform float uLeafNight;')
+   .replace('#include <color_fragment>',`#include <color_fragment>
+ // W18 night: a castle-side tree's lifted leaf colour (castleCanopyTone) back toward its night tone (CANOPY_NIGHT)
+ diffuseColor.rgb *= mix( 1.0, ${f(2/(CASTLE_CANOPY.lift[0]+CASTLE_CANOPY.lift[1]))}, vLeafCastle * clamp( uLeafNight, 0.0, 1.0 ) );`)
    .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
  // W8 C3: a clump's leaves, its rim broken into smaller clumps where it is big enough on screen to show them (LEAF_CLUMP)
  { float leafR = length( vLeafUV ), leafPx = max( fwidth( leafR ), 1e-5 );

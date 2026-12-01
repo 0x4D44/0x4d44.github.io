@@ -405,7 +405,7 @@ export function placeTrees(ground:Pick<Terrain,'heightAt'>,footprints:Footprints
     const k=out.length;take(x,z,'scrub',B.size,B.spread,0,false);if(out.length===k)return;
     // its foot on the lowest ground under it (ROCK_FOOT.bank.sink), so it sits on the slope, not hung over it
     const t=out[k];t.tone=B.tone;for(let i=0;i<8;i++){const a=i*Math.PI/4;t.y=Math.min(t.y,ground.heightAt(x+Math.cos(a)*t.crown*ROCK_FOOT.bank.sink,z+Math.sin(a)*t.crown*ROCK_FOOT.bank.sink));}});
-   for(let i=n;i<out.length;i++){out[i].full=true;out[i].hung=true;}}
+   for(let i=n;i<out.length;i++)out[i].full=true;}
   // W6 C3: the shrub band on the uphill side of the bank's paths (SHRUB_BAND)
   const B=SHRUB_BAND;for(const [a,b]of segs){const len=Math.hypot(b[0]-a[0],b[1]-a[1]);if(len<1||Math.abs(ground.heightAt(...b)-ground.heightAt(...a))>B.level*len)continue;const ux=(b[0]-a[0])/len,uz=(b[1]-a[1])/len;
    for(let d=B.step/2;d<len;d+=B.step){const px=a[0]+ux*d,pz=a[1]+uz*d,py=ground.heightAt(px,pz);
@@ -523,7 +523,8 @@ export const GRASS_TUFT={cells:[.12,.35,1.2],mix:[.4,.35,.25],amp:.26,tussock:[.
  *  terrain's undulations lit facet by facet, the sunward folds pale yellow-green and the others dark. On a mown lawn (the fragment's
  *  grassiness past the stripes' 0.9) near the eye (GROUND_CRISP.near), the cover's program bends the shading normal `even` of the way to
  *  the vertical, so a lawn is lit as one even sheet while its paths, slopes' outline and stripes stay; the light patches are `patch` (sRGB),
- *  a green. ASSUMED. */
+ *  a green, and so are the light stripes (own capture, p1: the banding is chiefly the 4 m mown stripes, their light band a pale yellow).
+ *  ASSUMED. */
 export const LAWN_EVEN={even:.65,patch:[150,195,85] as const} as const;
 export const STREET_NEAR={near:[50,80],bare:.25,edge:[.015,.05],crisp:.85,cells:[.07,.22,1.4],mix:[.4,.35,.25],amp:.16,fade:[.03,.15],patchCell:6,patch:[.62,.78],patchTone:.88} as const;
 export function groundCrisp<M extends THREE.MeshLambertMaterial>(m:M):M{
@@ -656,7 +657,7 @@ function paintGround(ground:Pick<Terrain,'normalAt'|'heightAt'>,slopeAt:(x:numbe
   if(L)for(let gx=ax;gx<bx;gx+=L.patch)for(let gz=az;gz<bz;gz+=L.patch){const k=hash(gx,gz,61),cx=(gx+hash(gx,gz,62)*L.patch-x0)*s,cz=(gz+hash(gx,gz,63)*L.patch-z0)*s,r=L.patch*(.6+.6*hash(gx,gz,64))*s;
    const gr=g.createRadialGradient(cx,cz,0,cx,cz,r);gr.addColorStop(0,k<.5?`rgba(20,40,5,${L.grade})`:`rgba(${LAWN_EVEN.patch.join(',')},${L.grade*.8})`);gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(cx-r,cz-r,2*r,2*r);}
   const w=L?L.stripe:3;
-  for(let t=(along?az:ax),i=0;t<(along?bz:bx);t+=w,i++){if(!L&&i%2)continue;g.fillStyle=i%2?`rgba(15,35,5,${L!.dark})`:L?`rgba(235,255,190,${L.light})`:'rgba(235,255,190,0.07)';
+  for(let t=(along?az:ax),i=0;t<(along?bz:bx);t+=w,i++){if(!L&&i%2)continue;g.fillStyle=i%2?`rgba(15,35,5,${L!.dark})`:L?`rgba(${LAWN_EVEN.patch.join(',')},${L.light})`:'rgba(235,255,190,0.07)';
    if(along)g.fillRect((ax-x0)*s,(t-z0)*s,(bx-ax)*s,w*s);else g.fillRect((t-x0)*s,(az-z0)*s,w*s,(bz-az)*s);}
   if(L){g.fillStyle=`rgba(10,22,4,${L.shadow})`;for(const t of trees){if(t.kind==='scrub'||t.x<ax-t.crown||t.x>bx+t.crown||t.z<az-t.height||t.z>bz+t.crown)continue;
    const lift=t.height-crownDepth(t.kind)*t.height;g.beginPath();g.ellipse((t.x-x0)*s,(t.z-lift*L.cast-z0)*s,t.crown*s,t.crown*1.25*s,0,0,Math.PI*2);g.fill();}}
