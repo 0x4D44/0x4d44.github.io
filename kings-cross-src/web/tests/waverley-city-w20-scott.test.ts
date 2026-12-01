@@ -31,7 +31,7 @@ test('W20 C2: a short buttress stage carries a canopied niche with a figure on e
  assert.ok(set>=4,`${set} set-off vertices over the block's top`);
 });
 
-test('W20 C2: a canopied statue niche stands in each outward arch gable; the buttress bases stand in lit steps',()=>{
+test('W20 C2: a canopied statue niche stands in each outward arch gable; the buttress bases stand in pale steps',()=>{
  const N=niche(),W=(City as unknown as {SCOTT_W20?:{steps:number[][];baseHeight:number;baseMax:number}}).SCOTT_W20;assert.ok(W,'SCOTT_W20');
  const built=buildWaverleyCityLandmarks(flat);
  try{
@@ -40,7 +40,7 @@ test('W20 C2: a canopied statue niche stands in each outward arch gable; the but
   let backs=0;for(let i=0;i<p.count;i++){const y=p.getY(i);if(y>13&&y<20&&(Math.abs(c.getX(i)-N.back)<1e-6||Math.abs(c.getX(i)-N.backShade)<1e-6))backs++;}
   assert.ok(backs>=4*5,`${backs} gable-niche back vertices`);
   // each base's step tops: lit corners at each step's height, out past the base's plan rectangle
-  const lit=Mon.SCOTT_FACES.lit,bases=cityData.scott.parts.filter(q=>!q.minHeight&&q.height===W.baseHeight).map(q=>q.ring.map(r=>[r[0],r[1]] as Pt)).filter(r=>{const R=rectangleOf(r);return 4*R.L*R.W<W.baseMax;});
+  const lit=(W as unknown as {stepTone:number}).stepTone,bases=cityData.scott.parts.filter(q=>!q.minHeight&&q.height===W.baseHeight).map(q=>q.ring.map(r=>[r[0],r[1]] as Pt)).filter(r=>{const R=rectangleOf(r);return 4*R.L*R.W<W.baseMax;});
   assert.equal(bases.length,4);
   for(const r of bases){const R=rectangleOf(r);for(const [o,h]of W.steps){let n=0;
    for(let i=0;i<p.count;i++)if(Math.abs(p.getY(i)-h)<1e-4&&Math.abs(c.getX(i)-lit)<1e-6){const dx=p.getX(i)-R.c[0],dz=p.getZ(i)-R.c[1],a=Math.abs(dx*R.u[0]+dz*R.u[1]),b2=Math.abs(-dx*R.u[1]+dz*R.u[0]);

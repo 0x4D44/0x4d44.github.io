@@ -959,9 +959,9 @@ export const SCOTT_TIP={scale:.22,collars:[[2,.95,.3],[1.1,.6,.22]] as readonly 
  *  the slim shafts' pinnacles carry `shaftKnob` m crockets at `shaftAt` (W16 took their 0.34 m knobs off, body-toned at two shares: one
  *  share, smaller, in the lit stone); the lesser corner pinnacles on each ledge are crocketed pinnacles (`lesserKnob` at `lesserAt`) on a
  *  0.5 m shaft, not plain pyramids; each buttress base (the `baseHeight` m OSM blocks under `baseMax` m2) stands in `steps`, each
- *  [out past its plan rectangle, height] in m, in the lit stone. And SCOTT_TIP.scale 0.3 to 0.22 (the needle over the last gallery
+ *  [out past its plan rectangle, height] in m, in `stepTone` of the stone (the lit stone, 1.15, left them a dark stepped mass from below). And SCOTT_TIP.scale 0.3 to 0.22 (the needle over the last gallery
  *  "short and stubby": a slimmer pyramid to the same OSM top). ASSUMED, by eye off R-wv3-b. */
-export const SCOTT_W20={shaftKnob:.2,shaftAt:[.5],lesserKnob:.22,lesserAt:[.5],baseHeight:3,baseMax:30,steps:[[.75,.9],[.5,1.6],[.25,2.3]]};
+export const SCOTT_W20={shaftKnob:.2,shaftAt:[.5],lesserKnob:.22,lesserAt:[.5],baseHeight:3,baseMax:30,stepTone:1.3,steps:[[.75,.9],[.5,1.6],[.25,2.3]]};
 export const SCOTT_GABLET={width:.3,pitch:2,minRise:1,maxRise:3,depth:.35,finial:.16,spireCrockets:[.15,.3,.45,.6,.75],crocket:.3,rake:[.3,.65],rakeCrocket:.26} as const;
 /** W8 C2 (absolute scorer, waves 6-7: the gallery openings solid where R-wv3-b shows sky through every stage's arcade): each SCOTT_TIERS
  *  stage is built open: four walls `wall` m thick on its plan rectangle, each pierced by SCOTT_GALLERY's lancets, here `width` of the
@@ -1139,7 +1139,7 @@ export function buildWaverleyCityLandmarks(ground:Pick<Terrain,'rangeUnder'|'hei
   if(wallTop>p.minHeight)stoneShell(scott,r,sb+p.minHeight,sb+wallTop);
   // W20: each buttress's base (the 3 m OSM blocks round the platform) on a stepped plinth (SCOTT_W20.steps)
   if(!p.minHeight&&p.height===SCOTT_W20.baseHeight&&areaOfRing(r)<SCOTT_W20.baseMax){const R=rectangleOf(r),v:Pt=[-R.u[1],R.u[0]];
-   for(const [o,h]of SCOTT_W20.steps){const L=R.L+o,Wd=R.W+o;stoneShell(scott,[[1,1],[1,-1],[-1,-1],[-1,1]].map(([a,b2])=>[R.c[0]+R.u[0]*a*L+v[0]*b2*Wd,R.c[1]+R.u[1]*a*L+v[1]*b2*Wd] as Pt),sb,sb+h,LIT);}}
+   for(const [o,h]of SCOTT_W20.steps){const L=R.L+o,Wd=R.W+o;stoneShell(scott,[[1,1],[1,-1],[-1,-1],[-1,1]].map(([a,b2])=>[R.c[0]+R.u[0]*a*L+v[0]*b2*Wd,R.c[1]+R.u[1]*a*L+v[1]*b2*Wd] as Pt),sb,sb+h,[SCOTT_W20.stepTone,SCOTT_W20.stepTone,SCOTT_W20.stepTone]);}}
   // the slim shafts clustered round each buttress (OSM skillion parts of under 1 m2) each end in a crocketed pinnacle
   if(p.roofShape==='skillion'){const c=centre(r),e=Math.sqrt(areaOfRing(r))*P.shaftSide/2;crocketedPinnacle(scott,[[c[0]-e,c[1]-e],[c[0]+e,c[1]-e],[c[0]+e,c[1]+e],[c[0]-e,c[1]+e]],sb+p.height,0,P.shaftSpire,SCOTT_W20.shaftKnob,SCOTT_W20.shaftAt,LIT);continue;}
   if(!pitched)continue;

@@ -885,9 +885,9 @@ export const SCOTT_ARCH={inset:.32,recess:.3,hood:.22,hoodOut:.14,gableSpan:3,ra
  *  a canopy gablet standing `proud` m past the jambs in the lit stone (SCOTT_FACES.lit), rising `canopy` of the width over the point to a finial. In
  *  an arch's gable field from `over` m over the hood's crown to `margin` m inside the rakes, where `minTall` m or more; and on each
  *  outward face of the buttresses' short stages (`short`: exposed height under 2.5 m, the 6 and 9 m OSM blocks) `shortW` of the face,
- *  under a set-off `setoff` m deep along the stage's top. ASSUMED, by eye off R-wv3-b. */
+ *  under a set-off `setoff` m deep along the stage's top over a drip course (`drip`, `dripOut`). ASSUMED, by eye off R-wv3-b. */
 export const SCOTT_NICHE={width:.7,deep:.3,back:.42,backShade:.9,reveal:.6,figure:.5,figureH:.92,proud:.1,jamb:.12,canopy:.55,point:.55,over:.3,margin:.25,minTall:1.2,
- short:1.6,shortW:.5,shortMax:1.1,setoff:.35} as const;
+ short:1.6,shortW:.5,shortMax:1.1,setoff:.35,drip:.18,dripOut:.08} as const;
 /** A canopied niche (SCOTT_NICHE) on a face: `Q(s,o,y)` the face's frame (s along it, o out of it, y up), `n` its outward normal and
  *  `ax` its along direction in plan; the opening from s-w/2 to s+w/2, its sill y0, its springing ysp, its point yt. */
 export function canopiedNiche(b:Batch,Q:(s:number,o:number,y:number)=>V3,n:Pt,ax:Pt,s:number,w:number,y0:number,ysp:number,yt:number):void{
@@ -947,10 +947,13 @@ export function scottFaces(b:Batch,parts:readonly {ring:readonly Pt[];minHeight:
    // set-off along its top (SCOTT_NICHE), where it read as a plain prism
    if(short){const N=SCOTT_NICHE,w=Math.min(N.shortMax,2*half*N.shortW),Q=(s:number,o:number,y:number):V3=>{const r=at(s,off+o);return [r[0],y,r[1]];},yt=y1-w*N.canopy,ysp=yt-w*N.point,yT=base+p.top,so=N.setoff,lit:[number,number,number]=[F.lit,F.lit,F.lit];
     if(ysp-y0>=N.minTall*.6)canopiedNiche(b,Q,n,ax,0,w,y0,ysp,yt);
-    b.poly([Q(-half,.15,yT-.25),Q(half,.15,yT-.25),Q(half,.15,yT),Q(-half,.15,yT)],undefined,{facing:[n[0],0,n[1]],color:lit});
-    b.poly([Q(-half,-.02,yT-.25),Q(-half,.15,yT-.25),Q(half,.15,yT-.25),Q(half,-.02,yT-.25)],undefined,{facing:[0,-1,0],normal:[n[0],0,n[1]]});
-    b.poly([Q(-half,.15,yT),Q(half,.15,yT),Q(half,-so,yT+so),Q(-half,-so,yT+so)],undefined,{facing:[n[0]*so,so+.15,n[1]*so],color:lit});
-    for(const sd of [-1,1])b.poly([Q(sd*half,.15,yT-.25),Q(sd*half,-.02,yT-.25),Q(sd*half,-so,yT+so),Q(sd*half,.15,yT)],undefined,{facing:[ax[0]*sd,0,ax[1]*sd],color:lit});
+    // (pass 2: a drip course `dripOut` m proud and `drip` m deep, inside the face's ends: at 0.15 m proud across the whole face its
+    // ends stood past the block's corners as notches against the sky, and from the gardens it read as a broad shelf)
+    const o2=N.dripOut,hd=N.drip,ea=half-o2;
+    b.poly([Q(-ea,o2,yT-hd),Q(ea,o2,yT-hd),Q(ea,o2,yT),Q(-ea,o2,yT)],undefined,{facing:[n[0],0,n[1]],color:lit});
+    b.poly([Q(-ea,-.02,yT-hd),Q(-ea,o2,yT-hd),Q(ea,o2,yT-hd),Q(ea,-.02,yT-hd)],undefined,{facing:[0,-1,0],normal:[n[0],0,n[1]]});
+    b.poly([Q(-ea,o2,yT),Q(ea,o2,yT),Q(ea,-so,yT+so),Q(-ea,-so,yT+so)],undefined,{facing:[n[0]*so,so+o2,n[1]*so],color:lit});
+    for(const sd of [-1,1])b.poly([Q(sd*ea,o2,yT-hd),Q(sd*ea,-.02,yT-hd),Q(sd*ea,-so,yT+so),Q(sd*ea,o2,yT)],undefined,{facing:[ax[0]*sd,0,ax[1]*sd],color:lit});
     continue;}
    const k=Math.max(2,Math.min(F.shafts,Math.round(2*half/F.pitch))),w=2*half*F.span,ss=Array.from({length:k},(_,i)=>-w/2+i*w/(k-1));
    // W15: a block from s0 to s1 along the face, o0 to o1 out, y0 to y1 up: its front, its two sides and (with `cap`) its top; no back
