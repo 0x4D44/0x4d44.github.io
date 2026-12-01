@@ -70,8 +70,11 @@ test('W13 C4 pass 2: no shoulder tree stands in the panorama eye\'s sight line t
 test('W13 C4: the Calton Road block is cleaned sandstone with a round turret capped in slate at its corner',()=>{
  const walls=scene.group.getObjectByName('waverley-building-walls') as THREE.Mesh,P=walls.geometry.getAttribute('position'),C=walls.geometry.getAttribute('color'),T0=CALTON_ROAD_BLOCK;
  // lit: its stone at least twice the cleaned band on the city stone (0.68, 0.61, 0.49 before), warm
- const cleaned=CITY_BANDS.tones.find(t=>t.name==='cleaned')!.rgb,was=.5*cleaned[0];assert.ok(T0.stone[0]>=2*was&&T0.stone[0]>T0.stone[1]&&T0.stone[1]>T0.stone[2]);
- let ring=0,top=-Infinity,lit=0;for(let i=0;i<P.count;i++){const r=Math.hypot(P.getX(i)-T0.at[0],P.getZ(i)-T0.at[1]);if(Math.abs(r-T0.r)<1e-3){ring++;top=Math.max(top,P.getY(i));if(C.getX(i)>1.5)lit++;}}
+ // re-pinned W20 (deliberate): city scorer 2 (318381d5) found the walls "pale cream" against R-wv3-d2's dark brownish stone, so the
+ // stone is a sooted grey-brown (CALTON_ROAD_BLOCK.stone 1.33, 1.16, 1.07): still lifted over the hash's band (at least 1.6 times, was
+ // 2) so the face is not the dim 58,56,49 W13 named, and still warm
+ const cleaned=CITY_BANDS.tones.find(t=>t.name==='cleaned')!.rgb,was=.5*cleaned[0];assert.ok(T0.stone[0]>=1.6*was&&T0.stone[0]>T0.stone[1]&&T0.stone[1]>T0.stone[2]);
+ let ring=0,top=-Infinity,lit=0;for(let i=0;i<P.count;i++){const r=Math.hypot(P.getX(i)-T0.at[0],P.getZ(i)-T0.at[1]);if(Math.abs(r-T0.r)<1e-3){ring++;top=Math.max(top,P.getY(i));if(C.getX(i)>1.2)lit++;/* re-pinned W20 with the stone above: 1.5 to 1.2 */}}
  assert.equal(lit,ring,'the turret in the block\'s lit stone');
  assert.ok(ring>=T0.sides*4,`${ring} turret wall vertices`);
  const tops=scene.group.getObjectByName('waverley-building-tops') as THREE.Mesh,Q=tops.geometry.getAttribute('position');let apex=false;

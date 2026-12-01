@@ -51,8 +51,10 @@ test('the Governor’s House is battlemented, with a round tower over its north-
  const house=data.buildings.find(b=>b.id==='way/239888878')!;assert.ok(house);
  const b=new Batch({colored:true});governorsHouse(b,house,17,flat);
  const P=b.positions;let towerTop=0,merlonTops=0;
- for(let i=0;i<P.length;i+=3){const r=Math.hypot(P[i]-327,P[i+2]+134.8);if(Math.abs(P[i+1]-20.5)<1e-6&&r<5)towerTop++;if(Math.abs(P[i+1]-17.8)<1e-6)merlonTops++;}
- assert.ok(towerTop>=16,`the tower's top at 17 + 3.5 m (${towerTop} points)`);
+ // re-pinned W20 (same count and tolerance): city scorer 1 (318381d5) found the towers under-detailed; the round tower now rises
+ // GOVERNORS_HOUSE.towerRise 5 m (was 3.5) over the 17 m roof, a storey clear of the house as in R-wv3-d2
+ for(let i=0;i<P.length;i+=3){const r=Math.hypot(P[i]-327,P[i+2]+134.8);if(Math.abs(P[i+1]-22)<1e-6&&r<5)towerTop++;if(Math.abs(P[i+1]-17.8)<1e-6)merlonTops++;}
+ assert.ok(towerTop>=16,`the tower's top at 17 + 5 m (${towerTop} points)`);
  // re-pinned wave 4: the highest merlons are now the square tower's (GOVERNORS_HOUSE.square, 17 + 5.5 + 0.8 m, beside the round one in
  // R-wv3-d2); the round tower keeps its ring of merlon tops 0.8 m over its 20.5 m top, same tolerance
  assert.ok(Math.abs(Math.max(...P.filter((_,i)=>i%3===1))-23.3)<1e-6,'the square tower\'s merlons the highest');

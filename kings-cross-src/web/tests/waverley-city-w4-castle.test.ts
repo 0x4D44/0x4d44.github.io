@@ -33,7 +33,9 @@ test('Nelson is a sooted telescope: its stone at NELSON_FORM.tone, its fifth sta
   let pale=0,n=0,crown=0;for(let i=0;i<P.count;i++)if(Math.hypot(P.getX(i)-c[0],P.getZ(i)-c[1])<3.5*NELSON_FORM.stout&&P.getY(i)>drum.minHeight+.5){const y=P.getY(i);
    if(y>drum.height-1e-6&&y<=crownY)continue;n++;const want=y>crownY?NELSON_FORM.crown:NELSON_FORM.tone;if(y>crownY)crown++;if(Math.abs(C.getX(i)-want)>1e-6)pale++;}
   assert.ok(n>100&&pale===0&&crown>20,`${pale} of ${n} Nelson points not at the sooted tone (${crown} in the crown)`);
-  assert.ok(NELSON_FORM.tone<=.55,'darker than the pale Calton stone');
+  // re-pinned W20 (same form of bound): city scorer 2 (318381d5) found Nelson "very dark against the photo's broader stone tower";
+  // its tone .4 to .75, a weathered grey, still darker than the pale Calton stone's 1
+  assert.ok(NELSON_FORM.tone<=.75,'darker than the pale Calton stone');
  }finally{built.dispose();}
 });
 

@@ -49,7 +49,9 @@ test('W15 C4: Nelson slimmer than wave 7 and stepping in like a telescope, each 
  // each stage's shaft radius just over its foot
  const r=[0,1,2,3,4].map(i=>{const y=ground+drum.minHeight+i*stage+.01;let best=Infinity;for(let k=0;k<P.count;k++)if(Math.abs(P.getY(k)-y)<.02){const d=Math.hypot(P.getX(k)-c[0],P.getZ(k)-c[1]);if(d<10)best=Math.min(best,d);}return best;});
  for(let i=1;i<5;i++)assert.ok(r[i-1]-r[i]>=.3-1e-6,`stage ${i+1} ${r[i].toFixed(2)} m under stage ${i} ${r[i-1].toFixed(2)} m`);
- assert.ok(NELSON_FORM.stout<=1.2,'slimmer than the obelisk (R-wv3-d2)');
+ // re-pinned W20 (same form of bound): city scorer 2 (318381d5) found Nelson "a little slender" beside R-wv3-d2's broader tower;
+ // stout 1.15 to 1.3 (about 0.85 of the obelisk's width), still under wave 7's 1.4, which drew it as wide as the obelisk
+ assert.ok(NELSON_FORM.stout<=1.35,'slimmer than the obelisk (R-wv3-d2)');
 });
 
 test('W15 C4: the Calton Road turret is round (16 sides) and its axis stands outside the block\'s outline',()=>{
