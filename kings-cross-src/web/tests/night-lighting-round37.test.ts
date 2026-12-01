@@ -151,9 +151,11 @@ test('Balmoral top facade has the graded night falloff and cornice spill across 
     // to the cornice instead of brightening into a cornice band)
     // re-pinned (Waverley wave 16 material, F6 night: the body uplight in the shaft's buff-brown, not a saturated orange; the same
     // smooth falloff to the cornice)
-    [[131,102,76],[127,99,74],[124,97,72],[119,94,70],[116,91,67]],
-    [[132,102,76],[128,99,74],[124,97,72],[120,94,70],[116,91,67]],
-    [[131,102,76],[127,98,73],[123,96,72],[119,93,70],[116,91,67]],
+    // re-pinned (Waverley wave 17 material pass 3, the w17 p2 HOLD score: the greyed walls pushed toward the trim's orange at night; the
+    // same smooth falloff to the cornice; was [131,102,76] ... [116,91,67])
+    [[134,101,72],[130,98,69],[126,96,68],[122,93,66],[118,91,64]],
+    [[135,102,72],[130,99,70],[127,96,68],[122,93,66],[118,91,64]],
+    [[133,101,71],[129,98,69],[126,96,68],[121,93,66],[118,90,64]],
   ]);
 });
 
@@ -177,7 +179,9 @@ test('Balmoral balcony lighting is sharp at the slab and falls off up the storey
   assert.ok(bottom! > core! && core! > top! && above! > midWall[0]! && midWall[0]! > midWall[1]! && midWall[1]! > midWall[2]!);
   assert.ok(midWall.every(value => value < .75*bottom!));
   // re-pinned (Waverley wave 16 material, F6 night: the body uplight buff-brown; the mid wall falls off as before)
-  assert.deepEqual(readings.slice(-3).map(round), [[152,118,88], [142,111,83], [135,105,78]]);
+  // re-pinned (Waverley wave 17 material pass 3: the walls pushed toward the trim's orange at night; the mid wall falls off as before;
+  // was [152,118,88], [142,111,83], [135,105,78])
+  assert.deepEqual(readings.slice(-3).map(round), [[155,117,82], [145,110,78], [137,104,73]]);
   assert.ok(readings[2]![0]! - readings[2]![1]! > 48);
 });
 
@@ -226,5 +230,24 @@ test('Balmoral changes activate only at night and restore the exact day and Pert
   assert.deepEqual(materials.map(material => material.customProgramCacheKey()), keys);
   for (const state of ['clear', 'rain', 'fog', 'snow'] as const) {
     assert.equal(sha(JSON.stringify(remoteWeatherSnapshot('pt', state, true))), receipts[`pt/${state}`]);
+  }
+});
+
+// Waverley wave 17 material pass 3 (the w17 material p2 HOLD score: by night the greyed street-front walls read grey-taupe, saturation
+// 0.50-0.55, under the trim's orange at 0.62-0.67): the facade's graded washes pushed from their luma, so a greyed wall albedo comes out
+// clearly more saturated than without the push, the same hue and about the same brightness
+test('wave 17: the greyed wall stone at night takes the trim\'s saturation, not a grey-taupe', () => {
+  glow.setLevel(1);
+  const source = shader(materials[0]!).fragmentShader;
+  const from = source.indexOf('vec3 stoneLit = stoneWash*balmoralStoneGrade;'), to = source.indexOf('(1.0-balconyBand);', from);
+  const push = from >= 0 && to > from ? source.slice(from, to + '(1.0-balconyBand);'.length) : '';
+  assert.ok(push.length > 40, 'the push is in the facade night program');
+  const withPush = stone(source), without = stone(source.replace(push, ''));
+  const hsv = ([r,g,b]: number[]) => { const hi = Math.max(r!,g!,b!), lo = Math.min(r!,g!,b!); return [(hi-lo)/hi, hi]; };
+  for (const h of [4, 14.2, 17.8, 21.3]) {
+    const a = without(h, 58, -132, [.30,.26,.22]), b = withPush(h, 58, -132, [.30,.26,.22]);
+    assert.ok(hsv(b)[0]! > hsv(a)[0]! + .03, `more saturated at ${h} m: ${a} -> ${b}`);
+    assert.ok(Math.abs(hsv(b)[1]! - hsv(a)[1]!) < 25, `about as bright at ${h} m`);
+    assert.ok(b[0]! > b[1]! && b[1]! > b[2]!, 'still an orange-brown');
   }
 });
