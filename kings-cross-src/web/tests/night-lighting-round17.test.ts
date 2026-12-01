@@ -140,9 +140,13 @@ test('Calton city windows are small, dim and irregularly occupied, with both war
     const readings = windowReadings(windowSampler(f.walls), [.125,.273,.531,.781], 0, 320);
     console.log('Calton model windows', readings);
     assert.ok(readings.medianAreaM2 >= .4 && readings.medianAreaM2 < 1.7, 'glowing panes have a plausible distant area in square metres');
-    assert.ok(readings.share >= .20 && readings.share <= .30, 'about a quarter of the context windows glow');
+    // re-pinned W20 C5 (waverley-night.ts WAVERLEY_HOME_WINDOWS: both city scorers, 318381d5, "very few lit windows for 22:00"; the
+    // homes' share 0.21-0.31 to 0.31-0.43): the band moved up by the share's step, the same 0.10 wide
+    assert.ok(readings.share >= .30 && readings.share <= .40, 'about a third of the context windows glow');
     assert.ok(readings.meanLuma >= .045 && readings.meanLuma < .24, 'panes stay visible while yielding to facade floodlights');
-    assert.ok(readings.cool / readings.lit >= .22 && readings.cool / readings.lit <= .52, 'mixed warm and cool rooms');
+    // re-pinned W20 C5 (WAVERLEY_HOME_WINDOWS.cool 0.36 to 0.12: the right-hand blocks' lit windows one cool blue-white, panorama
+    // x 1090-1230): the band moved down by the cool share's step, the same 0.30 wide
+    assert.ok(readings.cool / readings.lit >= .03 && readings.cool / readings.lit <= .33 && readings.cool > 0, 'mostly warm rooms, a few cool');
   } finally { f.dispose(); }
 });
 
