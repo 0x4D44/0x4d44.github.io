@@ -279,8 +279,9 @@ export const LEAF_SPRITES_KEY='waverley-leaf-sprites';
  *  (x 1095-1165, y 450-475), the canopy edge below scalloped: a far crown (past `near.within`) keeps its clumps where they were (spread
  *  and size 1, BASE's mass), only its shading changes; (2) a ~4 px blocky dither in the tall near crown: the leaf noise `leaf.scale`
  *  6.5 to 3.5 cells a clump, its shade .72-1.12; (3) the tall near crown read as stacked paddles, not joined to its trunk: a tall
- *  narrow near crown spreads only `tall.spread` and keeps `tall.size` of its clumps, so they overlap into one tree with gaps. */
-export const CANOPY_CLUMPS={spread:1,size:1,tall:{spread:1.12,size:.85},self:.62,under:[.66,-.3,.35],leaf:{scale:3.5,shade:[.72,1.12],detailPx:[8,22]},rim:[.55,.8],gain:1.3,nearGain:1.15,hole:{scale:2.6,cut:.3,inner:.55},bump:.2,near:{within:90,spread:1.5,size:.6}} as const;
+ *  narrow near crown spreads only `tall.spread` and keeps `tall.size` of its clumps, so they overlap into one tree with gaps (own capture
+ *  p2: at 1.12 / .85 it closed back to one soft mass, sky in its box 34.9% against p1's 40.8%: 1.22 / .78). */
+export const CANOPY_CLUMPS={spread:1,size:1,tall:{spread:1.22,size:.78},self:.62,under:[.66,-.3,.35],leaf:{scale:3.5,shade:[.72,1.12],detailPx:[8,22]},rim:[.55,.8],gain:1.3,nearGain:1.15,hole:{scale:2.6,cut:.3,inner:.55},bump:.2,near:{within:90,spread:1.5,size:.6}} as const;
 /** leafBreakup, for spriteCrownGeometry's clouds: each clump's quad turned to face the eye in world space (and mapped back through the
  *  instance, so every later chunk sees an ordinary vertex), its normal tilted out at its corners, its outline cut to leaf clumps. */
 export function leafSprites<M extends THREE.Material>(m:M):M{
