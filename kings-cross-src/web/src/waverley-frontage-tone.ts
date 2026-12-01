@@ -52,3 +52,108 @@ export function balmoralTone21(gate:string,P:number,tower='0.0'):string{
 #endif
 // balmoral-tone-21-end`;
 }
+/** Wave 22 (F1, F3, F6; both frontage baselines d2579a64, R-wv2-a2, R-wv2-b, R-wv1-a). Day-only, like balmoralTone21: compiled into the
+ *  day programs alone (waverley-frontage.ts), so the night programs keep main's shader bytes. ASSUMED weights, tuned from captures.
+ *  - `slate` (F1, both scorers: east end x 300-560 y 210-350, the mansard planes flat uniform dark cut-outs): the hotel's slate (the
+ *    mansard's and the bows' vertex colours) graded up the roof, `foot` times at the cornice's coping (m over P, `from`) to `top` times at
+ *    the upper stage's ridge (`to`), so each pitch reads darker at its gutter and catches the sky toward its top; faces tipped further up
+ *    (world normal.y over `tilt[0]`) take up to `tilt[1]` more sky. Within `pad` m of the hotel's plan box only.
+ *  - `attic` (F6, s1: Mound x 20-530 y 140-230, s2: one flat tone; R-wv2-a2 and R-wv2-b: darker attic gables and stacks): the hotel's own
+ *    stone in the paint (gables, dormers, stacks, bows' heads; not the tower) darkened with height from `from` to `to` m over P, to at
+ *    most `dark` of its tone, on every face. One smooth function of height, so a stack and the gable it stands on part at no seam.
+ *  - `pier` (F3/F6, both scorers: north-bridge-west x 410-490 y 325-395 and x 895-930 y 280-370, warm brown brick-like blockwork; R-wv1-a:
+ *    dark grey sooted rusticated ashlar): North Bridge's pier shafts (their paint coursing, NORTH_PIER.fine) taken `grey` of the way to
+ *    their own luma, then `tone` (linear); the proud courses' lit tops (world normal.y over 0.5) a further `tops`, so the pale lines
+ *    between courses go; a soot that deepens toward the foot (`foot` at the ground, none from `clean` m under the cap) and streaks hashed
+ *    every `streak` m along the face; the dressed caps and courses (the dressing colour) `dressing`. */
+export const BALMORAL_W22={slate:{from:26.1,to:36.6,foot:.72,top:1.55,tilt:[.35,.25] as const,pad:2},
+ attic:{from:26.5,to:37.5,dark:.62},
+ pier:{grey:.85,tone:[.8,.8,.83] as const,tops:.6,foot:.62,clean:6,streak:.9,dressing:.8}} as const;
+/** BALMORAL_W22 for the shared paint's day program (after balmoralTone21): `P` the hotel's street level, `box` the hotel's plan box
+ *  [x0,z0,x1,z1], `slates` the slate vertex colours (linear), `pierCourse` the pier shafts' paintStone course (NORTH_PIER.fine),
+ *  `dressing` the piers' dressing colour (linear). Needs vColor, vPaintStone, vNormal, vViewPosition and the hemisphere light. */
+export function frontagePaint22(P:number,box:readonly [number,number,number,number],slates:readonly (readonly number[])[],pierCourse:number,dressing:readonly number[]):string{
+ const S=BALMORAL_W22.slate,A=BALMORAL_W22.attic,R=BALMORAL_W22.pier,f=(v:number)=>v.toFixed(3),v3=(a:readonly number[])=>`vec3(${a.map(v=>v.toFixed(4)).join(',')})`;
+ return `
+// frontage-22-begin
+#if NUM_HEMI_LIGHTS > 0
+#ifdef USE_COLOR
+ {
+  float xFull = smoothstep(0.3,0.45,dot(hemisphereLights[0].skyColor,vec3(0.2126,0.7152,0.0722)));
+  vec3 xW = cameraPosition - vViewPosition*mat3(viewMatrix);
+  vec3 xN = normalize((vec4(vNormal,0.0)*viewMatrix).xyz);
+  float xH = xW.y-${f(P)};
+  float xIn = step(${f(box[0]-S.pad)},xW.x)*step(xW.x,${f(box[2]+S.pad)})*step(${f(box[1]-S.pad)},xW.z)*step(xW.z,${f(box[3]+S.pad)});
+  // wave 22 (BALMORAL_W22.slate): the slate graded up the roof
+  float xSlate = 0.0;${slates.map(c=>`
+  xSlate = max(xSlate,1.0-step(0.004,length(vColor.rgb-${v3(c)})));`).join('')}
+  xSlate *= xIn*step(${f(S.from-1)},xH);
+  float xG = mix(${f(S.foot)},${f(S.top)},smoothstep(${f(S.from)},${f(S.to)},xH))*(1.0+${f(S.tilt[1])}*smoothstep(${f(S.tilt[0])},1.0,xN.y));
+  diffuseColor.rgb *= mix(1.0,xG,xSlate*xFull);
+  // wave 22 (BALMORAL_W22.attic): the hotel's own stone darker with height over the cornice (not the tower's)
+  float xHotel = step(vPaintStone.x,-0.5)*(1.0-step(1.5,vPaintStone.y));
+  diffuseColor.rgb *= 1.0-(1.0-${f(A.dark)})*smoothstep(${f(A.from)},${f(A.to)},xH)*xHotel*xFull;
+  // wave 22 (BALMORAL_W22.pier): North Bridge's pier shafts a dark sooted grey, their dressings sooted
+  float xPier = 1.0-step(0.005,abs(vPaintStone.x-${f(pierCourse)}));
+  if (xPier > 0.0) {
+   float xY = xW.y-vPaintStone.y;
+   vec3 xC = mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(0.2126,0.7152,0.0722))),${f(R.grey)})*${v3(R.tone)};
+   float xA = dot(xW.xz,normalize(vec2(-xN.z,xN.x)+vec2(0.00001,0.0)));
+   float xS = fract(sin(floor(xA/${f(R.streak)})*12.9898)*43758.55);
+   xC *= mix(${f(R.foot)},1.0,smoothstep(0.0,${f(R.clean)},xY))*(1.0-0.18*step(0.55,xS)*(0.5+0.5*fract(xS*7.0)));
+   xC *= mix(1.0,${f(R.tops)},smoothstep(0.5,0.8,xN.y));
+   diffuseColor.rgb = mix(diffuseColor.rgb,xC,xFull);
+  }
+  diffuseColor.rgb *= mix(1.0,${f(R.dressing)},(1.0-step(0.004,length(vColor.rgb-${v3(dressing)})))*(1.0-xIn)*xFull);
+ }
+#endif
+#endif
+// frontage-22-end`;
+}
+/** Wave 22 (F6, F1; both frontage baselines d2579a64: the soot uniform per block, and the string courses, heads and balcony flat-shaded
+ *  in the street fronts' shade, east end x 300-940 y 380-620; R-wv2-a2, R-wv2-b: graded staining under the cornices and string courses,
+ *  deep shadow under every projecting head). On the facade by day only:
+ *  - `stain`: under the main cornice's frieze (`cornice`: weight, depth m) and under each band course (`course`: weight, depth m, at
+ *    `bands`, m over P) a stain that fades downward, its weight and depth following a broad value noise along the wall (`along` bays a
+ *    cell), so whole stretches run dirtier and the stain is graded, not a hard band; the pale dressings take `pale` of it.
+ *  - `relief`: a contact shadow under every paler (projecting) dressing in the facade texture: where the texel `reach` m above is paler
+ *    by more than `edge` (texture luma), the wall is darkened up to `shade`, falling off over the reach, as a projecting course, sill or
+ *    head shades the stone under it in sky light. Read from the texture itself, so it follows every course and head as drawn.
+ *  ASSUMED weights, tuned from captures. */
+export const BALMORAL_W22_FACADE={stain:{cornice:[.3,2.4] as const,course:[.16,1.1] as const,bands:[4.3,8.2,12.0,15.6,19.2] as const,along:2.2,pale:.5},
+ relief:{reach:[.08,.2,.34] as const,edge:[.015,.07] as const,shade:.42}} as const;
+/** BALMORAL_W22_FACADE as GLSL for the facade's day program, after the map step: `below` and `cornice` the facade texture's span (m under
+ *  and over P), `texH` its height in texels. Needs `map`, `vMapUv` and the hemisphere light. */
+export function balmoralFacade22(below:number,cornice:number):string{
+ const F=BALMORAL_W22_FACADE,S=F.stain,R=F.relief,f=(v:number)=>v.toFixed(4),span=below+cornice;
+ const noise=(x:string,k:number)=>`mix(fract(sin(floor(${x})*${f(k)})*43758.55),fract(sin((floor(${x})+1.0)*${f(k)})*43758.55),smoothstep(0.0,1.0,fract(${x})))`;
+ return `
+#ifdef USE_MAP
+// balmoral-facade-22-begin
+#if NUM_HEMI_LIGHTS > 0
+ {
+  float yFull = smoothstep(0.3,0.45,dot(hemisphereLights[0].skyColor,vec3(0.2126,0.7152,0.0722)));
+  float yH = vMapUv.y*${f(span)}-${f(below)};
+  float yL = dot(texture2D(map,vMapUv).rgb,vec3(0.2126,0.7152,0.0722));
+  // wave 22 (BALMORAL_W22_FACADE.relief): the contact shadow under paler, projecting dressings
+  float yUp = 0.0;${R.reach.map(r=>`
+  yUp = max(yUp,(dot(texture2D(map,vMapUv+vec2(0.0,${f(r/span)})).rgb,vec3(0.2126,0.7152,0.0722))-yL)*${f(1-.5*r/R.reach.at(-1)!)});`).join('')}
+  float yRelief = ${f(R.shade)}*smoothstep(${f(R.edge[0])},${f(R.edge[1])},yUp);
+  // wave 22 (BALMORAL_W22_FACADE.stain): graded stains under the cornice and the band courses
+  float yN = ${noise(`vMapUv.x/${f(S.along)}`,17.17)};
+  float yM = ${noise(`vMapUv.x/${f(S.along*.6)}+0.37`,29.31)};
+  float yStain = 0.0;
+  float yD = ${f(cornice-1.6)}-yH;
+  if (yD > 0.0) yStain = ${f(S.cornice[0])}*(0.55+0.9*yN)*exp(-yD/(${f(S.cornice[1])}*(0.6+0.8*yM)));
+  const float yBands[${S.bands.length}] = float[${S.bands.length}](${S.bands.map(b=>b.toFixed(1)).join(',')});
+  for (int i = 0; i < ${S.bands.length}; i++) {
+   float d = yBands[i]-yH;
+   if (d > 0.0 && d < 4.0) yStain = max(yStain,${f(S.course[0])}*(0.4+1.2*yM)*exp(-d/(${f(S.course[1])}*(0.5+yN))));
+  }
+  float yPale = smoothstep(0.37,0.42,yL);
+  diffuseColor.rgb *= (1.0-yRelief*yFull)*(1.0-min(yStain,0.6)*(1.0-${f(S.pale)}*yPale)*yFull);
+ }
+#endif
+// balmoral-facade-22-end
+#endif`;
+}

@@ -66,8 +66,11 @@ export const NORTH_PIER={springCourse:0xa29f95,springDepth:.42,stone:[0x625d59,0
   *  `blocking` (ASSUMED, R-wv1-a). Wave 7 (F3, frontage baseline 8965d8d0, two waves running: the pier tops rose as square posts over the
   *  parapet, x 410-490 and 1030-1080 in wv-north-bridge-west; R-wv1-a shows them stopping at about parapet height under a modest cap):
   *  the shaft stops 0.36 m under the parapet's top, so the crown stands 0.06 m over it, level with the parapet (was 0.84; pass 1's 0.25
-  *  still read as a post from the frozen view; ASSUMED, photo-scaled). */
- shaft:-.36,cornice:.24,blocking:.18,
+  *  still read as a post from the frozen view; ASSUMED, photo-scaled).
+  *  Wave 22 (F3, both frontage baselines d2579a64: R-wv1-a shows a heavier cap, a deep cornice and blocking): the shaft stops 0.5 m under
+  *  the parapet's top, the cornice 0.42 m deep (was 0.24) and the blocking 0.24 m (was 0.18), so the cap is near twice as deep and its
+  *  crown 0.16 m over the parapet (was 0.06), still inside wave 7's 0.42 m bound (ASSUMED, photo-scaled). */
+ shaft:-.5,cornice:.42,blocking:.24,
  /** wave 7 (F3, R-wv1-a: rusticated masonry, read as plain dark blocks from the frozen view): a dark sunk joint under every course and
   *  perpends `block` m apart, staggered half a block a course, `joint` m wide, laid on each outward face (ASSUMED, photo-scaled) */
  joint:.07,block:1.25,jointColour:0x34302d,

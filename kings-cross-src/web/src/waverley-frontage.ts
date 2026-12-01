@@ -6,14 +6,14 @@
 import * as THREE from 'three';
 import type {Pt} from '../../core/geo.ts';
 import type {Terrain} from '../../core/terrain.ts';
-import {Batch,material} from './materials.ts';
+import {Batch,material,rgb} from './materials.ts';
 import {shell} from './waverley-mesh.ts';
 import {balmoralTime} from './clocks.ts';
 import type {ClockDial} from './clocks.ts';
-import {BALMORAL_DIAL_OFFSET,BALMORAL_DIAL_SKY,BALMORAL_COLOURS,BALMORAL_LEVELS,balmoralBody,balmoralPaintSoot,balmoralPaintWest,balmoralStreetTint,balmoralWeathering,balmoralFacadeTexture,balmoralTower,balmoralTowerTexture,towerFrame} from './waverley-frontage-balmoral.ts';
-import {BRIDGE_DECK_TONE,WAVERLEY_BRIDGE_DECK_POOL,WAVERLEY_BRIDGE_LAMPS,WAVERLEY_BRIDGE_SHADE,WAVERLEY_REAR_COLUMN_NIGHT,abutmentDayLift,bridgeSunAttribute,rearColumnAttribute,paintStoneAttribute,PAINT_MASONRY,northBridge,northBridgeSouthFacades,waverleyBridge,waverleyBridgeDeckRule,waverleyBridgeGarden,waverleyBridgeShade} from './waverley-frontage-bridges.ts';
+import {BALMORAL_BOW_SLATE,BALMORAL_DIAL_OFFSET,BALMORAL_DIAL_SKY,BALMORAL_COLOURS,BALMORAL_LEVELS,balmoralBody,balmoralPaintSoot,balmoralPaintWest,balmoralStreetTint,balmoralWeathering,balmoralFacadeTexture,balmoralTower,balmoralTowerTexture,towerFrame} from './waverley-frontage-balmoral.ts';
+import {BRIDGE_DECK_TONE,WAVERLEY_BRIDGE_DECK_POOL,WAVERLEY_BRIDGE_LAMPS,WAVERLEY_BRIDGE_SHADE,WAVERLEY_REAR_COLUMN_NIGHT,abutmentDayLift,bridgeSunAttribute,NORTH_PIER,rearColumnAttribute,paintStoneAttribute,PAINT_MASONRY,northBridge,northBridgeSouthFacades,waverleyBridge,waverleyBridgeDeckRule,waverleyBridgeGarden,waverleyBridgeShade} from './waverley-frontage-bridges.ts';
 import {princesMall} from './waverley-frontage-mall.ts';
-import {balmoralTone21} from './waverley-frontage-tone.ts';
+import {balmoralFacade22,balmoralTone21,frontagePaint22} from './waverley-frontage-tone.ts';
 import {waverleySteps,waverleyStepsPlan} from './waverley-frontage-steps.ts';
 import type {StepsPlan} from './waverley-frontage-steps.ts';
 import data from './data/waverley-frontage.json' with {type:'json'};
@@ -107,6 +107,10 @@ totalEmissiveRadiance += uWbDeckNight*vec3(${D.colour.join(',')})*diffuseColor.r
 // wb-deck-pool-end`);};
   deckMat.customProgramCacheKey=()=>'waverley-bridge-decks'+(night()?'+wb-deck-pool':'');}
  const paintMat=own(new THREE.MeshLambertMaterial({vertexColors:true}));
+ // wave 22 (waverley-frontage-tone.ts BALMORAL_W22): by day the hotel's slate graded up the roof, its attic stone darker with height, and
+ // North Bridge's pier shafts a sooted grey; the hotel's plan box bounds the slate rule
+ const bodyBox=[Math.min(...body.map(p=>p[0])),Math.min(...body.map(p=>p[1])),Math.max(...body.map(p=>p[0])),Math.max(...body.map(p=>p[1]))] as const;
+ const paint22=frontagePaint22(P,bodyBox,[rgb(BALMORAL_COLOURS.slate),rgb(BALMORAL_BOW_SLATE.colour)],NORTH_PIER.fine,rgb(NORTH_PIER.dressing));
  // wave 5 (F4): Waverley Bridge's outward faces take extra sun as if leaned up by `bridgeSun` (waverley-frontage-bridges.ts lean), from the
  // key light only while it is the warm sun; the moon (the key after dark, cool 0x7f95c8: atmosphere.ts) and the sky light them as plain faces
  // wave 7: after dark (the night module's threshold, level > 0.003) the rear columns darken (WAVERLEY_REAR_COLUMN_NIGHT); by day none of
@@ -139,7 +143,7 @@ ${balmoralPaintSoot('step(vPaintStone.x,-0.5)',P,'step(1.5,vPaintStone.y)')}
   shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nattribute float bridgeSun;\nvarying float vBridgeSun;\nattribute vec2 paintStone;\nvarying vec2 vPaintStone;'+(rear?'\nattribute float rearColumn;\nvarying float vRearColumn;':''))
    .replace('#include <begin_vertex>','#include <begin_vertex>\nvBridgeSun=bridgeSun;vPaintStone=paintStone;'+(rear?'vRearColumn=rearColumn;':''));
   shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying float vBridgeSun;\nvarying vec2 vPaintStone;'+(rear?'\nvarying float vRearColumn;\nuniform float uRearColumnNight;':''))
-   .replace('#include <color_fragment>','#include <color_fragment>'+paintStone+(rear?'':balmoralPaintWest('step(vPaintStone.x,-0.5)*(1.0-step(1.5,vPaintStone.y))')+balmoralTone21('step(vPaintStone.x,-0.5)',P,'step(1.5,vPaintStone.y)')+abutmentDayLift()));// wave 20: by day only (wave 21: the stone's tone by face, waverley-frontage-tone.ts)
+   .replace('#include <color_fragment>','#include <color_fragment>'+paintStone+(rear?'':balmoralPaintWest('step(vPaintStone.x,-0.5)*(1.0-step(1.5,vPaintStone.y))')+balmoralTone21('step(vPaintStone.x,-0.5)',P,'step(1.5,vPaintStone.y)')+abutmentDayLift()+paint22));// wave 20: by day only (wave 21: the stone's tone by face, waverley-frontage-tone.ts)
   if(rear)shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>\n if(vRearColumn>1.5)discard;// wave 10: North Bridge's arcade backs, not drawn after dark (NORTH_ARCADE_BACK_FLAG)\n diffuseColor.rgb*=mix(1.0,${WAVERLEY_REAR_COLUMN_NIGHT.dark.toFixed(3)},vRearColumn*uRearColumnNight);`);
   shader.fragmentShader=shader.fragmentShader
    .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
@@ -156,7 +160,7 @@ ${balmoralPaintSoot('step(vPaintStone.x,-0.5)',P,'step(1.5,vPaintStone.y)')}
  // wave 8 fix (F6): the soot varied per bay, in the day program too (waverley-frontage-balmoral.ts balmoralWeathering)
  // wave 19: after dark (the night module's threshold, as rearNight) the program keeps wave 18's text exactly, without the day-only
  // wave-19 terms, so the night's per-bay hashes compile as on main (balmoralWeathering's w19 flag)
- facadeMat.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>'+balmoralWeathering(!rearNight())+(rearNight()?'':balmoralTone21('1.0',P,'0.0')));};// wave 21: by day only
+ facadeMat.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>'+balmoralWeathering(!rearNight())+(rearNight()?'':balmoralTone21('1.0',P,'0.0')+balmoralFacade22(BALMORAL_LEVELS.below,BALMORAL_LEVELS.cornice)));};// wave 21: by day only (wave 22: the graded stains and contact shadows, balmoralFacade22)
  facadeMat.customProgramCacheKey=()=>'waverley-balmoral-weathering'+(rearNight()?'+w18':'');
  const towerMat=own(new THREE.MeshLambertMaterial({map:towerMap,color:towerMap?0xffffff:BALMORAL_COLOURS.stone}));
  // wave 15 pass 2 (the p1 LAND score: the tower's shaft and clock stage lighter and greyer than the body's tinted street fronts): the

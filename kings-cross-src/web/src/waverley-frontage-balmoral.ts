@@ -484,6 +484,12 @@ export const BALMORAL_W20={ridge:36.6,domeRise:.85,stack:{hw:.5,deep:.6,off:.85,
  *    By day the west face's dressings (the vertex colour BALMORAL_W20.westHead) take this further linear tint, so they read a pale
  *    stone over the wall (balmoralPaintWest); the night program is unchanged. */
 export const BALMORAL_W21={mansard:{top:34.0,inset:2.6},dormer:{lower:1.0,upper:1.9},westHead:[2.2,1.98,1.6] as const} as const;
+/** Wave 22 (F1, both frontage baselines d2579a64: east end x 300-560 y 210-350, the stacks fewer and shorter than R-wv2-a2's dense row
+ *  of tall stacks): on the street fronts each stack's cope rises to P+`cope` less `step` by bay (k mod 3), so with its cans it ends
+ *  under the night roofline rule's P+39.4 (waverley-night.ts BALMORAL_ROOFLINE); a single stack becomes a slender pair of shafts `hw` m
+ *  in half width, `off` m either side, `deep` m in half depth, on a shared base. Not in the east end's or Waverley Bridge's column to the
+ *  tower (towerColumn), and still under the Mound's sight line (roofCap). ASSUMED sizes, read off R-wv2-a2. */
+export const BALMORAL_W22_STACK={cope:38.3,step:[.9,0,.45] as readonly number[],hw:.55,off:.9,deep:.6} as const;
 /** Wave 20 (BALMORAL_W20.westPaint): by full day the hotel's own stone in the paint (gables, dormers, stacks, heads, courses; not the
  *  tower's) on the west face, lifted with the walls (BALMORAL_W20_WEST), so the attic and the dressings do not stand dark over the
  *  lighter walls from the Mound. `gate` (a GLSL float) limits it; the day program only (waverley-frontage.ts), so the night's paint
@@ -1184,12 +1190,17 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
     // pass 2 (the w20 p1 score: from wv-waverley-bridge-east, x 553-562 y 250-275, the raised west-face pair crossed the west dial): none
     // raised in that view's column to the tower (WBE_EYE, as roofCap's for the Mound)
     const raise=slim&&!towerColumn(WBE_EYE,s0[0],s0[1]);
-    const ch=Math.min(behind?P+L.gable+2.4:P+L.chimney+.8+(k%3===2?[.9,.2,1.3][Math.floor(k/3)%3]!:[0,.5,.9][k%3]!)+(raise?S20.lift:0),roofCap(...s0)-1.05);
+    // wave 22 (BALMORAL_W22_STACK): on the street fronts, outside the east end's and Waverley Bridge's columns to the tower, the stacks
+    // rise to the roofline rule's ceiling, a step lower by turn, and a single becomes a slender pair
+    const tall=street&&!towerColumn(EAST_END_EYE,s0[0],s0[1])&&!towerColumn(WBE_EYE,s0[0],s0[1]),W22=BALMORAL_W22_STACK;
+    const ch=Math.min(tall?P+W22.cope-W22.step[k%3]!:behind?P+L.gable+2.4:P+L.chimney+.8+(k%3===2?[.9,.2,1.3][Math.floor(k/3)%3]!:[0,.5,.9][k%3]!)+(raise?S20.lift:0),roofCap(...s0)-1.05);
     // wave 9 (F1, R-wv2-b, R-wv2-a2: massive paired stacks): every third stack is a pair of shafts 1.4 m wide, 0.7 m apart on a shared
     // base, each with its own cope and three cans (ASSUMED sizes); the others stay single
     // wave 12: the shafts 0.9 m deep in half (were 0.75) and the single ones 1.7 m wide in half (were 1.5), heavier (ASSUMED)
-    const shafts:[number,number,number[]][]=slim?[[-S20.off,S20.hw,[-.3,.3]],[S20.off,S20.hw,[-.3,.3]]]:pair?[[-1.05,.7,[-.5,0,.5]],[1.05,.7,[-.5,0,.5]]]:[[0,1.7,[-1.2,-.4,.4,1.2]]];
-    const st0=b.paint.count,dp=slim?S20.deep:.9;
+    const thin=tall&&!pair&&!behind;
+    const shafts:[number,number,number[]][]=slim?[[-S20.off,S20.hw,[-.3,.3]],[S20.off,S20.hw,[-.3,.3]]]:thin?[[-W22.off,W22.hw,[-.3,.3]],[W22.off,W22.hw,[-.3,.3]]]:pair?[[-1.05,.7,[-.5,0,.5]],[1.05,.7,[-.5,0,.5]]]:[[0,1.7,[-1.2,-.4,.4,1.2]]];
+    const st0=b.paint.count,dp=slim?S20.deep:thin?W22.deep:.9;
+    if(thin)obox(b.paint,[s0[0],(y2-1+ch-1.8)/2,s0[1]],along,[0,1,0],n,[W22.off+W22.hw+.05,(ch-1.8-y2+1)/2,dp],stone);
     if(pair)obox(b.paint,[s0[0],(y2-1+ch-1.6)/2,s0[1]],along,[0,1,0],n,[slim?S20.off+S20.hw+.05:1.75,(ch-1.6-y2+1)/2,dp],stone);
     for(const [o,hw,cans] of shafts){const sx=s0[0]+along[0]*o,sz=s0[1]+along[2]*o;
      obox(b.paint,[sx,(y2-1+ch)/2,sz],along,[0,1,0],n,[hw,(ch-y2+1)/2,dp],stone);
