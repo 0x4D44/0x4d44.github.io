@@ -135,7 +135,7 @@ export const STEPS_COLOURS={stone:0x8c8a86,nosing:0xd9b21a,escalator:0x3b3d40,st
  ashlar:0xcbb994,ashlarJoint:0xb2a283,shopGlass:0x2f3639,
  /** wave 5 pass 2 (R-wv1-d2): the lit shop interiors behind the glass, warm orange low, paler high (ASSUMED) */shopLit:[0xdc8a45,0xf2c486] as const,/** (wave 21, F5 item 3, both frontage scorers on 8987e54d: x 300-560,
   *  y 350-470, the lower walk's shopfronts only hinted; R-wv1-d2 shows a clear lit gallery: a brighter interior, was 0xc9783a, 0xe0a565) *//** wave 19 (F5 item 3, s2 on 7a84404b: x 300-560, y 350-470 of wv-waverley-steps, the
-  *  shopfronts only hinted; R-wv1-d2's are framed in bright orange): a brighter orange (was 0xa8602e). ASSUMED tone. */shopFrame:0xcf7428,window:0x3a3f42,
+  *  shopfronts only hinted; R-wv1-d2's are framed in bright orange): a brighter orange (was 0xa8602e). ASSUMED tone. Wave 22 (F5 item 4): darker and more saturated (was 0xcf7428), apart from the lit panes' orange. */shopFrame:0xd0600f,window:0x3a3f42,
  /** wave 4 (R-wv1-d2): the mall entrance at the head, a dark doorway under a pale lit fascia with a deep pink trim (ASSUMED; no lettering) */
  door:0x262d2f,/** wave 10 (frontage baseline 9ae434f3, defect: the doorway a flat black void at x 1060-1280 of wv-waverley-steps; R-wv2-b3 shows
   *  the mall's lit lobby through its glass doors, a dark mat, a pale tiled floor and pale lit walls): seen through the glass, bottom up,
@@ -200,6 +200,8 @@ export const NEWEL_PLINTH=.16;// wave 6: bars every 0.5 m along (was 1 m; R-wv1-
 export const SHOP_LIT_TIP=.55;
 /** wave 21: the lowest lining window of a column, its sill within this many m of the run's foot are lit shop windows (the lower walk's gallery; ASSUMED) */
 export const GALLERY_LIT=3.5;
+/** wave 22: the share of a lit shop pane's height, from its top, drawn as dark reflecting glass (ASSUMED) */
+export const SHOP_HEAD=.22;
 /** wave 15: the steps roof's panes, drawn this many times 2 cm apart (pass 1's two still showed the station roof through; four cost the panorama 0.5k triangles over the allocation; ASSUMED) */
 export const ROOF_LAYERS=3;
 /** wave 5: the level run at the head of each escalator before it drops (two 0.3 m steps; ASSUMED) */
@@ -517,6 +519,11 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
  const shopLitNormal=(n:V3)=>unit([n[0],SHOP_LIT_TIP,n[2]]);
  const lining={top:treads[0].y-.3,shopfronts:0,area:0,signs:0,coping:0,lit:0,low:0,gallery:0};
  {const T=.97,east=(s:number)=>unit([f.at(s,0)[0]-f.at(s,1)[0],0,f.at(s,0)[1]-f.at(s,1)[1]]),tt=(s:number,k:number)=>T-k/f.width(s),q=(s:number,k:number,y:number):V3=>{const p=f.at(s,tt(s,k));return [p[0],y,p[1]];};
+  // wave 22 (F5 item 4, the w21 steps p2 scorer and the s2 frontage scorer on d2579a64: x 300-560, y 350-470 of wv-waverley-steps, the
+  // shop panes and their frames nearly one orange, so the gallery read only hinted): over each lit pane, its top SHOP_HEAD of the glass a
+  // dark reflecting head (STEPS_COLOURS.shopGlass, the wall's own normal, not lit at night), so the warm interior reads behind glass and
+  // the orange frame (now more saturated) stands apart from it
+  const shopHead=(a:number,b:number,ya:number,yb:number,k:number,n:V3)=>wallBatch.poly([q(a,k,ya),q(b,k,ya),q(b,k,yb),q(a,k,yb)],undefined,{normal:n,color:C(STEPS_COLOURS.shopGlass)});
   const quad=(sa:number,sb:number,ya:number,yb:number,k:number,col:number)=>{const n=east((sa+sb)/2);paint.poly([q(sa,k,ya),q(sb,k,ya),q(sb,k,yb),q(sa,k,yb)],undefined,{normal:n,color:C(col)});};
   // the runs: each flight (its pitch line) and each landing below the head
   const runs:{s0:number;s1:number;b0:number;b1:number;landing:boolean}[]=[];
@@ -540,8 +547,8 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
    if(r.landing&&L>=1.8&&top-base>=1.6&&top-base<3.6){const sa=r.s0+.25,sb=r.s1-.25,gt=top-.75,n=east((sa+sb)/2),g0=wallBatch.count;
     quad(sa,sb,base-.1,top-.3,.012,STEPS_COLOURS.shopFrame);
     for(const [ya,yb,col] of [[base,(base+gt)/2,STEPS_COLOURS.shopLit[0]],[(base+gt)/2,gt,STEPS_COLOURS.shopLit[0]]] as [number,number,number][])// (wave 21 pass 2: one warm pane, was pale over orange)
-     wallBatch.poly([q(sa+.08,.016,ya),q(sb-.08,.016,ya),q(sb-.08,.016,yb),q(sa+.08,.016,yb)],undefined,{normal:shopLitNormal(n),color:C(col)});
-    glowVerts.push([g0,wallBatch.count]);lining.lit++;
+     wallBatch.poly([q(sa+.08,.016,ya),q(sb-.08,.016,ya),q(sb-.08,.016,Math.min(yb,gt-SHOP_HEAD*(gt-base))),q(sa+.08,.016,Math.min(yb,gt-SHOP_HEAD*(gt-base)))],undefined,{normal:shopLitNormal(n),color:C(col)});
+    glowVerts.push([g0,wallBatch.count]);lining.lit++;shopHead(sa+.08,sb-.08,gt-SHOP_HEAD*(gt-base),gt,.016,n);
     quad(sa+.06,sb-.06,gt+.08,top-.36,.02,STEPS_COLOURS.signBand);quad(sa+.35,sb-.35,gt+.14,top-.42,.024,STEPS_COLOURS.signPanel);
     for(const s of [sa,(sa+sb)/2,sb])quad(s-.05,s+.05,base,gt,.02,STEPS_COLOURS.shopFrame);lining.shopfronts++;lining.signs++;lining.low++;}
    if(r.landing&&L>=1.8&&top-base>=3.6){const sa=r.s0+.25,sb=r.s1-.25;
@@ -550,8 +557,8 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
     // doorways); it goes in the wall's mesh so the night lights it whole (ASSUMED tones; no goods, sign or brand)
     {const n=east((sa+sb)/2),g0=wallBatch.count,mid=base+1.45;
      for(const [ya,yb,col] of [[base+.35,mid,STEPS_COLOURS.shopLit[0]],[mid,base+2.55,STEPS_COLOURS.shopLit[0]]] as [number,number,number][])// (wave 21 pass 2: one warm pane, was pale over orange)
-      wallBatch.poly([q(sa+.08,.012,ya),q(sb-.08,.012,ya),q(sb-.08,.012,yb),q(sa+.08,.012,yb)],undefined,{normal:shopLitNormal(n),color:C(col)});
-     glowVerts.push([g0,wallBatch.count]);lining.lit++;}
+      wallBatch.poly([q(sa+.08,.012,ya),q(sb-.08,.012,ya),q(sb-.08,.012,Math.min(yb,base+2.55-SHOP_HEAD*2.2)),q(sa+.08,.012,Math.min(yb,base+2.55-SHOP_HEAD*2.2))],undefined,{normal:shopLitNormal(n),color:C(col)});
+     glowVerts.push([g0,wallBatch.count]);lining.lit++;shopHead(sa+.08,sb-.08,base+2.55-SHOP_HEAD*2.2,base+2.55,.012,n);}
     // wave 5 (R-wv1-d2): over the glass a sign band, a dark band carrying a blank pale panel (no lettering, no brand)
     quad(sa,sb,base+2.55,base+3.15,.012,STEPS_COLOURS.signBand);quad(sa+.35,sb-.35,base+2.65,base+3.05,.016,STEPS_COLOURS.signPanel);
     for(const s of [sa,(sa+sb)/2,sb])quad(s-.05,s+.05,base+.35,base+2.55,.016,STEPS_COLOURS.shopFrame);
@@ -564,8 +571,8 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
    for(let s=r.s0+1.5;s<=r.s1-.6;s+=3)for(let y=Math.max(base,foot(s))+1,row=0;y+1.8<top-.5;y+=3.6,row++)if(y-1>=foot(s-.55)&&y-1>=foot(s+.55)){
     if(row===0&&y-foot(s)<=GALLERY_LIT){const n=east(s),g0=wallBatch.count;quad(s-.63,s+.63,y-.08,y+1.88,.01,STEPS_COLOURS.shopFrame);
      // (pass 2, the w21 steps p1 scorer: one warm pane per window, no pale-over-orange split)
-     wallBatch.poly([q(s-.55,.014,y),q(s+.55,.014,y),q(s+.55,.014,y+1.8),q(s-.55,.014,y+1.8)],undefined,{normal:shopLitNormal(n),color:C(STEPS_COLOURS.shopLit[0])});
-     glowVerts.push([g0,wallBatch.count]);lining.gallery++;}
+     wallBatch.poly([q(s-.55,.014,y),q(s+.55,.014,y),q(s+.55,.014,y+1.8*(1-SHOP_HEAD)),q(s-.55,.014,y+1.8*(1-SHOP_HEAD))],undefined,{normal:shopLitNormal(n),color:C(STEPS_COLOURS.shopLit[0])});
+     glowVerts.push([g0,wallBatch.count]);lining.gallery++;shopHead(s-.55,s+.55,y+1.8*(1-SHOP_HEAD),y+1.8,.014,n);}
     else quad(s-.55,s+.55,y,y+1.8,.012,STEPS_COLOURS.window);}}}
  // the plinths: along either edge band, wherever the ground stands above the tread, a stone plinth 5 cm over it
  const plinths:{s0:number;s1:number;t0:number;t1:number;y:number}[]=[];
