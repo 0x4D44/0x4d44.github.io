@@ -12,7 +12,7 @@ import {southWallBatches} from '../src/waverley-south-wall.ts';
 import {WAVERLEY_FOOTBRIDGE_FOOTPRINTS,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_STATION_ROOF_ID,waverleyStationRoof} from '../src/waverley-station.ts';
 import {waverleyRailPieces,waverleyStationPlan,waverleyStructureBatches,WAVERLEY_EDGE_BANDS,WAVERLEY_STRUCTURE,WAVERLEY_W7_IRON_GLOW,WAVERLEY_W7_MEMBERS,WAVERLEY_W8_BRACE,WAVERLEY_PAINT} from '../src/waverley-station-structure.ts';
 import {roofHeight,WAVERLEY_ROOF_PROFILE} from '../src/waverley-roof.ts';
-import {WAVERLEY_STATION_TEXTURES,WAVERLEY_W7_ARCADE,WAVERLEY_W20_ARCADE,WAVERLEY_W7_GLAZING,WAVERLEY_W7_PAVING,WAVERLEY_W13_DECK} from '../src/waverley-station-textures.ts';
+import {WAVERLEY_STATION_TEXTURES,WAVERLEY_W7_ARCADE,WAVERLEY_W7_GLAZING,WAVERLEY_W7_PAVING,WAVERLEY_W13_DECK} from '../src/waverley-station-textures.ts';
 import type {StationTextureName} from '../src/waverley-station-textures.ts';
 
 type Call={f:string;a:unknown[];style:Record<string,unknown>};
@@ -69,9 +69,7 @@ test('W7 S2: the south wall carries two blind arches a bay, below its lowest top
  let top=-Infinity;for(let i=1;i<wall.positions.length;i+=3)top=Math.max(top,wall.positions[i]);
  assert.ok(top<T.tile[1]-.2,`the wall's top ${top.toFixed(1)} m stays under one tile (${T.tile[1]} m): the arches never repeat up it`);
  const calls=await paintCalls('ashlar');
- // Re-pinned wave 20 (S3, station baselines 318381d5 s2 item 3: "a few large round-headed panels; b2 shows a dense run of narrow tall
- // arches with pilasters"): the bay now holds WAVERLEY_W20_ARCADE.bays narrow arches (waverley-w20-steel.test.ts), not two; same exact count rule.
- assert.equal(calls.filter(c=>c.f==='arc').length,WAVERLEY_W20_ARCADE.bays*3,'three round heads a bay (the ring, its shade and the recess)');
+ assert.equal(calls.filter(c=>c.f==='arc').length,2*3,'two round heads a bay (the ring, its shade and the recess)');
  const stone=new THREE.Color(`rgb(${A.stone.join(',')})`),hsl={h:0,s:0,l:0};stone.getHSL(hsl,THREE.SRGBColorSpace);
  assert.ok(hsl.h>=30/360&&hsl.h<=50/360&&hsl.l>=.65&&hsl.s<=.35,'a pale buff sandstone');
 });
