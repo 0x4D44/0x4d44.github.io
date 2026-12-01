@@ -68,8 +68,13 @@ test('W18 S5 3: the plinth courses the dressed stone in shade, warmer than the s
  const courses=concoursePlinthCourses(),olive=rgb(WAVERLEY_BLOCK_PAINT.plinth);
  for(const c of courses){assert.ok(c[0]/c[1]>dressed[0]/dressed[1]&&c[2]/c[1]<dressed[2]/dressed[1],`a course ${c.map(v=>v.toFixed(3))} no warmer than the stone`);
   assert.ok(c[1]<dressed[1]*.7,'in shade: well under the lit stone');}
+ // Wave 19 (re-pin, deliberate; was: each course exactly its colour): the w18 block p2 cmp score ("what still blocks S5" 2) asks a tone
+ // step between neighbouring bays in the wall stone, so each course is cut at the piers and each piece takes its bay's tone (1 +- vary):
+ // a course is found as its colour times a bay tone, told apart by its face's height (the low course from -0.1 m to plinthSteps[0][0], the upper on to plinthSteps[1][0]).
  for(const area of areas){const {trim}=concourseUnitBatches([area],()=>0);let found=[0,0],paint=0;
-  for(let q=0;q+3<trim.count;q+=4){const c=trim.colors.slice(q*3,q*3+3);courses.forEach((r,i)=>{if(r.every((v,j)=>Math.abs(v-c[j]!)<1e-9))found[i]!++;});if(olive.every((v,j)=>Math.abs(v-c[j]!)<1e-9))paint++;}
+  for(let q=0;q+3<trim.count;q+=4){const c=trim.colors.slice(q*3,q*3+3),ys=[0,1,2,3].map(k=>trim.positions[(q+k)*3+1]!),hy=Math.max(...ys)-Math.min(...ys),i=hy<1e-9?-1:Math.abs(hy-(U.plinthSteps[0][0]+.1))<1e-6?0:Math.abs(hy-(U.plinthSteps[1][0]-U.plinthSteps[0][0]))<1e-6?1:-1;
+   if(i>=0){const r=(courses as readonly (readonly number[])[])[i]!,f=c[0]!/r[0]!;if(f>=1-U.carved.vary-1e-9&&f<=1+U.carved.vary+1e-9&&r.every((v,j)=>Math.abs(v*f-c[j]!)<1e-9))found[i]!++;}
+   if(olive.every((v,j)=>Math.abs(v-c[j]!)<1e-9))paint++;}
   assert.ok(found[0]!>0&&found[1]!>0&&paint===0,`${area.id}: courses ${found}, ${paint} in the olive paint`);
  }
 });

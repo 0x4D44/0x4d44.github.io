@@ -271,10 +271,10 @@ export const WAVERLEY_CONCOURSE_UNIT={height:3.5,bay:3.2,
   *  corona's depth at the top to the pier's face at its foot, its sides on the carving map's scroll (a volute at the head, a smaller
   *  one at the foot), for no more triangles than the box. ASSUMED.
   *  Wave 19 (w18 block p2 cmp score, "what still blocks S5" 1: "the near console is about 15 px tall; b3 shows a deep scroll about as
-  *  tall as the fascia, with the rosette spanning most of the console side"): 0.75 m tall (was 0.5), from under the corona down past the
-  *  fascia's foot to the lintel's top, so it spans the whole fascia; its side the scroll map's S-roll curling into a volute at the head
+  *  tall as the fascia, with the rosette spanning most of the console side"): 0.74 m tall (was 0.5), from under the corona down past the
+  *  fascia's foot to 1 cm over the glass's head (not level with the glass's soffit), so it spans the whole fascia; its side the scroll map's S-roll curling into a volute at the head
   *  and round a rosette at the foot. Still two quads a side and one front. ASSUMED (R-wv1-b3). */
- capital:[.2,.75,.26] as const,
+ capital:[.2,.74,.26] as const,
  /** A balustrade on the cornice in front of the girder band, where there is one (R-wv1-b3: the screen's buff balustrade between its piers):
   *  0.45 m high, its face 0.29 m out (clear of the girder's 0.25 m), a pier over every pilaster and the balusters between painted on its
   *  map (concourseBalustradeTexture), one bay to the tile. ASSUMED sizes. */
@@ -386,9 +386,13 @@ export function concourseUnitBatches(areas:readonly Pick<WaverleyArea,'outer'|'t
     // Wave 16: on the untextured trim, in runs between the doors, each run's ends at a door returned to the wall.
     const runs:[number,number,number,number][]=[];let from=s0,fromW=0;
     for(const [d0,d1]of doors){runs.push([from,d0,fromW,d0]);from=d1;fromW=d1;}runs.push([from,s1,fromW,len]);
+    // Wave 19 (w18 block p2 cmp score, "what still blocks S5" 2: "a visible tone step between neighbouring bays in the wall stone
+    // itself"): each run cut at the piers, each piece in its bay's tone (the bay's jambs' and fascia's), so the plinth steps with them.
     for(const [r0,r1,w0,w1]of runs){if(r1-r0<.05)continue;
-     trim.poly([at(r0,o,ya),at(r1,o,ya),at(r1,o,top),at(r0,o,top)],undefined,{facing,normal:j?undefined:[out[0]*U.plinthTilt[0],U.plinthTilt[1],out[1]*U.plinthTilt[0]],color:c});
-     trim.poly([at(r0,o,top),at(r1,o,top),at(w1,0,top),at(w0,0,top)],undefined,{facing:[0,1,0],color:c});
+     const cuts=[r0];for(let k=1;k<n;k++)if(k*w>r0+.05&&k*w<r1-.05)cuts.push(k*w);cuts.push(r1);
+     for(let q=0;q+1<cuts.length;q++){const a0=cuts[q]!,a1=cuts[q+1]!,b0=q?a0:w0,b1=q+2<cuts.length?a1:w1,cc=shadeBy(c,len>=2?tone(Math.min(n-1,Math.max(0,Math.floor((a0+a1)/2/w)))+1):1);
+      trim.poly([at(a0,o,ya),at(a1,o,ya),at(a1,o,top),at(a0,o,top)],undefined,{facing,normal:j?undefined:[out[0]*U.plinthTilt[0],U.plinthTilt[1],out[1]*U.plinthTilt[0]],color:cc});
+      trim.poly([at(a0,o,top),at(a1,o,top),at(b1,0,top),at(b0,0,top)],undefined,{facing:[0,1,0],color:cc});}
      if(j){const [jy,jh]=U.plinthJoint;rect(trim,r0,r1,jy-jh/2,jy+jh/2,o+.004,channel);}}
     // (Pass 1c: the returns in the doorway's shade, the plinth's tone x U.cast: own blk2 capture, wv-north-bridge-side x 985-1140,
     // y 425-440, the sun-facing returns lit as a row of pale grey stubs.)
@@ -592,7 +596,7 @@ export function concourseCarvingTexture():THREE.CanvasTexture|null{
  // volute under the head, a small one at the foot, joined by a lit roll along the front edge, so the side reads as an S-scroll.
  // Wave 19 (w18 block p2 cmp score, S5 1: "a deep scroll ... the volute part of the scroll, the rosette spanning most of the console
  // side"; wave 18's lit discs read as pasted on): the side's shade, and a lit roll that runs down the front edge and winds, as one band,
- // into a volute under the head and round a large rosette at the foot, a soot line under it. The console is 0.75 m tall on this cell's
+ // into a volute under the head and round a large rosette at the foot, a soot line under it. The console is 0.74 m tall on this cell's
  // 246 px and 0.58 m deep on its 248 px, so the curls are drawn squashed to SY up the cell to stand round on the stone.
  {g.fillStyle=hex(C.side);g.fillRect(128,256,256,256);
   const edge=(y:number):number=>269+(380-269)*(507-y)/(507-261),SY=(246/WAVERLEY_CONCOURSE_UNIT.capital[1])/(248/.58);
@@ -602,14 +606,15 @@ export function concourseCarvingTexture():THREE.CanvasTexture|null{
   // The foot's rosette: a soot ground, eight lit petals, a dark heart and a lit boss (R-wv1-b3).
   const [fx,fy,fr]=[edge(440)-80,440,64],[hx,hy,hr]=[edge(304)-50,304,36];
   g.fillStyle=hex(C.soot);g.beginPath();g.ellipse(fx,fy,fr*.82,fr*.82*SY,0,0,Math.PI*2);g.fill();
-  g.fillStyle=hex(C.stone);for(let k=0;k<8;k++){const a=k*Math.PI/4;g.beginPath();g.ellipse(fx+Math.cos(a)*fr*.42,fy+Math.sin(a)*fr*.42*SY,fr*.3,fr*.13,a,0,Math.PI*2);g.fill();}
+  g.fillStyle=hex(C.light);for(let k=0;k<8;k++){const a=k*Math.PI/4;g.beginPath();g.ellipse(fx+Math.cos(a)*fr*.44,fy+Math.sin(a)*fr*.44*SY,fr*.34,fr*.16,a,0,Math.PI*2);g.fill();}
   g.fillStyle=hex(C.recess);g.beginPath();g.ellipse(fx,fy,fr*.2,fr*.2*SY,0,0,Math.PI*2);g.fill();g.fillStyle=hex(C.light);g.beginPath();g.ellipse(fx-2,fy-2,fr*.11,fr*.11*SY,0,0,Math.PI*2);g.fill();
   // The roll: out of the head's volute (inner turn first), down the front edge in an S, and round the foot's rosette (one path, one band).
   const head=spiral(hx,hy,hr*.22,hr,Math.PI*.3-3*Math.PI,1.5,1),foot=spiral(fx,fy,fr,fr*.86,-Math.PI*.3,1,1);
   const [p0,p2]=[head[head.length-1]!,foot[0]!],my=(p0[1]+p2[1])/2,p1:[number,number]=[edge(my)-6,my],run:[number,number][]=[];
   for(let i=1;i<12;i++){const t=i/12,u=1-t;run.push([u*u*p0[0]+2*u*t*p1[0]+t*t*p2[0],u*u*p0[1]+2*u*t*p1[1]+t*t*p2[1]]);}
   const roll=[...head,...run,...foot];
-  stroke(roll,hex(C.soot),15,3,3);stroke(roll,hex(C.stone),13);stroke(roll,hex(C.light),5,-2,-2);
+  // (Pass 2, own hall1 capture: at 13 px the roll drew as a thin pale chain at wv-platform-11-east's near corner; 22 px, the rosette lit.)
+  stroke(roll,hex(C.soot),24,4,4);stroke(roll,hex(C.stone),22);stroke(roll,hex(C.light),8,-3,-3);
   g.fillStyle=hex(C.light);g.fillRect(128,256,256,10);}
  // The string course (x 384-512, y 0-256), top to bottom.
  {const X=384,W=128,bands:[number,number][]=[[0,C.light],[30,C.lit],[70,C.recess],[100,C.soot],[118,C.stone],[226,C.shade],[256,0]];

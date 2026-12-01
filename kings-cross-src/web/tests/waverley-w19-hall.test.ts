@@ -6,7 +6,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {rgb} from '../src/materials.ts';
 import {bookingHallFriezeParts,WAVERLEY_HALL} from '../src/waverley-booking-hall.ts';
-import {CONCOURSE_PLINTH,concoursePlinthCourses,WAVERLEY_CONCOURSE_UNIT} from '../src/waverley-station-block.ts';
+import {CONCOURSE_PLINTH,concoursePlinthCourses,concourseUnitBatches,WAVERLEY_CONCOURSE_UNIT,WAVERLEY_CONCOURSE_UNIT_IDS} from '../src/waverley-station-block.ts';
+import {unpackWaverleyScene} from '../../core/waverley-data.ts';
+import dataFile from '../src/data/waverley-scene.json' with {type:'json'};
 
 const H=WAVERLEY_HALL,U=WAVERLEY_CONCOURSE_UNIT;
 
@@ -37,4 +39,14 @@ test('W19 S5 2-3: neighbouring bays part by about 18% as seen; the plinth lifted
  assert.ok(CONCOURSE_PLINTH.low>=.5&&up[1]>=dressed[1]*.55,'both courses lighter than wave 18\'s 0.42 and 0.46');
  // Same hue as wave 18's: the ratios between channels unchanged (a lift, not a recolour).
  for(const c of [low,up])assert.ok(Math.abs(c[0]/c[1]-dressed[0]/dressed[1]*CONCOURSE_PLINTH.warm[0])<1e-9&&Math.abs(c[2]/c[1]-dressed[2]/dressed[1]*CONCOURSE_PLINTH.warm[2])<1e-9,'warmth kept');
+});
+
+test('W19 S5 2: the plinth steps in tone with its bays: neighbouring pieces of the upper course part by 0.44 x or more',()=>{
+ const data=unpackWaverleyScene(dataFile as never),up=concoursePlinthCourses()[1],U=WAVERLEY_CONCOURSE_UNIT,hy=U.plinthSteps[1][0]-U.plinthSteps[0][0];
+ let steps=0;
+ for(const id of WAVERLEY_CONCOURSE_UNIT_IDS){const {trim}=concourseUnitBatches([data.buildings.find(b=>b.id===id)!],()=>0),fs:number[]=[];
+  for(let q=0;q+3<trim.count;q+=4){const ys=[0,1,2,3].map(k=>trim.positions[(q+k)*3+1]!),c=trim.colors.slice(q*3,q*3+3),f=c[0]!/up[0];
+   if(Math.abs(Math.max(...ys)-Math.min(...ys)-hy)<1e-6&&up.every((v,j)=>Math.abs(v*f-c[j]!)<1e-9))fs.push(f);}
+  for(let k=1;k<fs.length;k++)if(Math.abs(fs[k]!-fs[k-1]!)>=2*U.carved.vary*U.carved.varyFloor-1e-6)steps++;}
+ assert.ok(steps>=20,`${steps} tone steps along the plinth`);
 });
