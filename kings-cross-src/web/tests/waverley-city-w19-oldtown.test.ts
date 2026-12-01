@@ -2,7 +2,7 @@
 // block's own walls (web/src/waverley-city.ts OLD_TOWN_GABLETS, NEAR_DORMERS, OLD_TOWN_TIERS; waverley-city-roofs.ts gablet).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {oldTownTiers,oldTownGablets,OLD_TOWN_GABLETS,NEAR_DORMERS,waverleyHeight,roofVariety,inOldTown,buildWaverleyCity} from '../src/waverley-city.ts';
+import {oldTownTiers,oldTownGablets,headStack,OLD_TOWN_GABLETS,NEAR_DORMERS,waverleyHeight,roofVariety,inOldTown,buildWaverleyCity} from '../src/waverley-city.ts';
 import {roofPlan,withCreases,rectangleOf,gablet,dormer,ROOF_ASSUMED,CHIMNEY} from '../src/waverley-city-roofs.ts';
 import {Batch} from '../src/materials.ts';
 import {createTerrain} from '../../core/terrain.ts';
@@ -93,4 +93,13 @@ test('W19 p4: a gable in front of a stack (from a frozen eye) carries a stack wi
    // landing scorer, w19 oldtown3 p1: no chimney tower; the stack and its pots within OLD_TOWN_GABLETS.stack.above and a pot over the apex
    assert.ok(top<=g.y+g.height+g.gable+OLD_TOWN_GABLETS.stack.above+.6,`head stack at ${g.x.toFixed(0)},${g.z.toFixed(0)} ${(top-g.y-g.height-g.gable).toFixed(2)} m over the apex`);}
  }finally{part.dispose();}
+});
+
+test('W19 c3: a head stack is broad and low, its pots apart',()=>{
+ // landing scorer, w19 oldtown-c p2: head stacks ~4 m tall stood as chimney towers (wv-north-bridge-west x 823-850, y 53-108)
+ const {b,plan,outer}=planOf('way/294344731'),carry=oldTownGablets(b.id,plan,outer,b.holes,undefined).filter(g=>g.stack);
+ assert.ok(carry.length>=1,'a head stack');
+ for(const g of carry){const h=headStack(g);
+  assert.ok(h.top-h.foot<=2.2+1e-9,`stack ${(h.top-h.foot).toFixed(2)} m from its foot`);assert.ok(h.across>=1.4*Math.min(g.hw,1.2),`stack ${h.across.toFixed(2)} m across`);
+  assert.ok(h.pots.length>=3&&h.pots.length<=6,`${h.pots.length} pots`);for(let i=1;i<h.pots.length;i++)assert.ok(h.pots[i]-h.pots[i-1]-.25>=.3,'pots apart');}
 });
