@@ -94,8 +94,9 @@ export const WAVERLEY_HALL={
   *  strip", c2): under each pilaster a corbel on the lower cornice - a block `block` [width, depth proud of the cornice] carved with a
   *  saltire on its face, over a bracket `bracket` [width at its head, at its foot, depth, height] - and the band between them in mid oak
   *  so its rosettes read carved into it. ASSUMED sizes, from R-wv1-c2. (Pass 2, own hall2 capture: a bracket hung 0.16 m below the
-  *  cornice showed past the far side's lower edge as dark notches over the dome's glass; the whole corbel now stands within the band.) */
- corbel:{block:[.26,.12] as const,bracket:[.2,.1,.1,.09] as const},
+  *  cornice showed past the far side's lower edge as dark notches over the dome's glass; the whole corbel now stands within the band.
+  *  Pass 2b, own hall3 capture: at 0.12 m proud the blocks still notched that edge by about 5 px; 0.06 m, the bracket 0.05 m.) */
+ corbel:{block:[.26,.06] as const,bracket:[.2,.1,.05,.09] as const},
  /** Wave 11: the ceiling ornament's relief, a pale copy offset towards the dome and a dark copy away from it, `relief` metres. ASSUMED. */
  spandrelRelief:.02,
  spandrel:{fillet:[4.66,4.71] as const,chain:4.81,lozenges:96,lozenge:[.17,.13] as const,square:[4.9,4.95] as const,patera:[4.15,.55] as const},
