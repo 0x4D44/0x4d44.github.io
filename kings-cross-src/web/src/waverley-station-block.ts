@@ -430,14 +430,16 @@ export function concourseUnitBatches(areas:readonly Pick<WaverleyArea,'outer'|'t
     const face=(q:readonly [number,number][],color:Rgb):void=>stone.poly(q.map(([s,yy])=>at(s,fd,yy)),q.map(([s,yy])=>[s,yy] as [number,number]),{facing,color});
     for(let k=0;k<n;k++){const a0=k?k*w:f0,a1=k<n-1?(k+1)*w:f1,t=tone(k+1),c0=pierAt(k)+reach,c1=pierAt(k+1)-reach,e=U.wedgeRun;
      const deep=shadeBy(dressed,t*U.wedge),light=shadeBy(dressed,t*U.fasciaLit);
-     rect(stone,a0,a1,U.fascia[0],yW,fd,shadeBy(sunlit,t));rect(stone,a0,a1,yT,U.fascia[1],fd,deep);
-     if(c1-c0<2*e+.2){rect(stone,a0,a1,yW,yT,fd,light);continue;}
+     rect(stone,a0,a1,U.fascia[0],yW,fd,shadeBy(sunlit,t));
+     if(c1-c0<2*e+.2){rect(stone,a0,a1,yT,U.fascia[1],fd,deep);rect(stone,a0,a1,yW,yT,fd,light);continue;}
      // (Pass 2, w18 block p1 cmp score's night defect: where a corner shows the fascia under a console, the slot between two consoles,
      // it read near black at the wedge's depth: wv-platform-11-east x 49-70, y 438-447, luma 4-7 against BASE's 12-13. Under the console
      // itself the face stays at U.cast, as before; the wedge proper starts at the console's edge, a quad with its foot one corner.)
      const cast=shadeBy(dressed,U.cast);// (BASE's flat band, untoned)
-     rect(stone,a0,c0,yW,yT,fd,cast);face([[c0,yW],[c0,yW],[c0+e,yT],[c0,yT]],deep);face([[c0,yW],[c1,yW],[c1-e,yT],[c0+e,yT]],light);
-     face([[c1,yW],[c1,yW],[c1,yT],[c1-e,yT]],deep);rect(stone,c1,a1,yW,yT,fd,cast);}}
+     // (Pass 2c, own blk4 capture: at a corner the line under the corona showed between the two corner consoles at the wedge's depth, a
+     // 2 px line at luma 6-9 against BASE's 13, wv-platform-11-east x 55-61, y 442-443: under the consoles it is BASE's cast shade too.)
+     rect(stone,c0,c1,yT,U.fascia[1],fd,deep);rect(stone,a0,c0,yW,U.fascia[1],fd,cast);face([[c0,yW],[c0,yW],[c0+e,yT],[c0,yT]],deep);face([[c0,yW],[c1,yW],[c1-e,yT],[c0+e,yT]],light);
+     face([[c1,yW],[c1,yW],[c1,yT],[c1-e,yT]],deep);rect(stone,c1,a1,yW,U.fascia[1],fd,cast);}}
    const bare:[number,number,number,number][]=h>U.height?[[0,len,U.fascia[1],h]]:[];
    // Pilasters (wave 13: their back, top and bottom faces, never seen, left out to pay for the capitals), each with a capital and a sunk
    // panel on its face.
