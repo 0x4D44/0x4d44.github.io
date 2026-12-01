@@ -159,9 +159,10 @@ export const FRIEZE_PUTTI=[.22,.78] as const;
 export function bookingHallFriezeParts():BookingHallFriezePart[]{
  const parts:BookingHallFriezePart[]=[],put=(kind:BookingHallFriezePart['kind'])=>(pts:[number,number][]):void=>{parts.push({pts,layer:kind.endsWith('Light')?'light':'relief',kind});};
  // A band along a polyline, one quad a segment (every part a convex polygon: the room's faces are fans), w(i) its half-width at point i.
- const band=(kind:BookingHallFriezePart['kind'],line:readonly [number,number][],w:(i:number)=>number):void=>{
+ // Wave 19: `map` takes each quad from the frame it is drawn in to the panel (a putto's frame, squeezed), so widths stay in metres.
+ const band=(kind:BookingHallFriezePart['kind'],line:readonly (readonly [number,number])[],w:(i:number)=>number,map:(q:[number,number][])=>[number,number][]=q=>q):void=>{
   for(let i=0;i+1<line.length;i++){const p=line[i]!,q=line[i+1]!,l=Math.hypot(q[0]-p[0],q[1]-p[1]),nx=-(q[1]-p[1])/l,ny=(q[0]-p[0])/l,a=w(i),b=w(i+1);
-   put(kind)([[p[0]-nx*a,p[1]-ny*a],[q[0]-nx*b,q[1]-ny*b],[q[0]+nx*b,q[1]+ny*b],[p[0]+nx*a,p[1]+ny*a]]);}};
+   put(kind)(map([[p[0]-nx*a,p[1]-ny*a],[q[0]-nx*b,q[1]-ny*b],[q[0]+nx*b,q[1]+ny*b],[p[0]+nx*a,p[1]+ny*a]]));}};
  const ell=(cf:number,co:number,rf:number,ro:number,n:number):[number,number][]=>Array.from({length:n},(_,k)=>{const a=Math.PI/2-k/n*Math.PI*2;return [cf+rf*Math.cos(a),co+ro*Math.sin(a)];});
  // Wave 9 (station baseline 06b3b692, S5 item 1: "the putti and garland are flat gilt silhouettes ... c2 shows modelled figures in relief
  // with ribbon tails and a fruit garland"; wave 8's arms-up figures read as gingerbread men holding a V): each putto now stands as c2's
@@ -185,7 +186,7 @@ export function bookingHallFriezeParts():BookingHallFriezePart[]{
  for(const c of FRIEZE_PUTTI){
   // Drawn 0.028 up (dz) so every part's shade copy, H.relief down, stays on the panel (o 0.3 or more).
   const s=c<.5?-1:1,dz=.028,K=FRIEZE_SQUEEZE,L=(pts:readonly (readonly [number,number])[]):[number,number][]=>pts.map(([x,o])=>[c+s*K*x,o+dz]);// s: the outer side
-  const lband=(kind:BookingHallFriezePart['kind'],line:readonly (readonly [number,number])[],w:readonly number[]):void=>band(kind,L(line),i=>w[i]!);
+  const lband=(kind:BookingHallFriezePart['kind'],line:readonly (readonly [number,number])[],w:readonly number[]):void=>band(kind,line,i=>w[i]!,L);
   // The weight leg (inner): straight, from the hip to a flat foot; the thigh swells, the knee narrows, the calf swells.
   lband('leg',[[-.028,.335],[-.032,.4],[-.036,.465],[-.04,.53],[-.038,.6]],[.016,.027,.021,.04,.042]);
   put('leg')(L([[-.07,.318],[-.012,.318],[-.014,.342],[-.05,.342]]));
@@ -209,9 +210,9 @@ export function bookingHallFriezeParts():BookingHallFriezePart[]{
   lband('ribbon',[[.072,.99],[.062,1.04],[.025,1.075],[-.025,1.09],[-.07,1.068],[-.11,1.085],[-.15,1.06]],[.011,.009,.011,.009,.011,.009,.007]);
   // From the garland's end at the inner hand, a ribbon rising in fine folds to a bow over the head's height, its tail fluttering down
   // towards the panel's middle.
-  const k=-s,rib:[number,number][]=([[0,.67],[.02,.75],[.012,.83],[.035,.91],[.06,.98],[.09,1.03],[.12,1.0],[.115,.94],[.14,.89]] as const).map(([d,o]):[number,number]=>[c-s*K*.1+k*K*d,o+dz]);
-  band('ribbon',rib,i=>i%2?.005:.008);
-  const [bx,by]=rib[5]!;put('ribbon')([[bx,by],[bx-.035*K,by+.025],[bx-.032*K,by-.016]]);put('ribbon')([[bx,by],[bx+.035*K,by+.025],[bx+.032*K,by-.016]]);
+  const rib:[number,number][]=([[0,.67],[.02,.75],[.012,.83],[.035,.91],[.06,.98],[.09,1.03],[.12,1.0],[.115,.94],[.14,.89]] as const).map(([d,o]):[number,number]=>[-.1-d,o]);
+  band('ribbon',rib,i=>i%2?.005:.008,L);
+  const [bx,by]=L([rib[5]!])[0]!;put('ribbon')([[bx,by],[bx-.035*K,by+.025],[bx-.032*K,by-.016]]);put('ribbon')([[bx,by],[bx+.035*K,by+.025],[bx+.032*K,by-.016]]);
  }
  // The garland: fourteen segments, its lower edge swelling over each fruit (bookingHallSwag).
  const SW=14,sw=Array.from({length:SW+1},(_,i)=>bookingHallSwag(i/SW));

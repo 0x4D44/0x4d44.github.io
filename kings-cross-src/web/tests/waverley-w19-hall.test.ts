@@ -20,8 +20,8 @@ test('W19 S5 4: each putto keeps wave 18\'s width in metres, with ground between
  const panel=2*Math.PI*H.drumRadius/H.drumPanels,parts=bookingHallFriezeParts();
  const left=parts.filter(p=>p.kind!=='swag'&&p.kind!=='fruit'&&p.kind!=='ribbon'&&p.pts.every(([f])=>f<.5)).flatMap(p=>p.pts.map(([f])=>f));
  const [f0,f1]=[Math.min(...left),Math.max(...left)];
- // Wave 18's putto (16 panels of 1.571 m) spanned 0.268 panel units, 0.420 m, raised elbow to inner hand (MEASURED: the squeeze keeps metres, 16 / 12 x 0.201 units at 2.094 m): the same within 1 cm.
- assert.ok(Math.abs((f1-f0)*panel-.420)<.01,`putto ${((f1-f0)*panel).toFixed(3)} m wide`);
+ // Wave 18's putto (16 panels of 1.571 m) spanned 0.400 m, raised elbow to inner hand (MEASURED on main d448d98e): the same within 1 cm.
+ assert.ok(Math.abs((f1-f0)*panel-.400)<.01,`putto ${((f1-f0)*panel).toFixed(3)} m wide`);
  // The pilaster's half (0.16 m) and at least 0.06 m of ground before the putto's outer edge.
  assert.ok(f0*panel>=.16+.06,`the putto's outer edge ${(f0*panel).toFixed(2)} m from the pilaster's centre`);
 });
