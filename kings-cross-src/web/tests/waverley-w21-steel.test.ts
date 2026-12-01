@@ -84,7 +84,7 @@ test('W21 S3: the paving takes coarser worn patches of several flags and grime b
  // pass 2 (w21 steel p1 cmp score: the flag groups read as hard-edged rectangles): soft patches on world noise larger than a flag
  // group, no flag-index hash in them, faded with distance; the per-flag tone held mild (3-5%)
  const patch=code.split('WAVERLEY_W21_SLAB_WEAR.patch')[1]!.split('}')[0]!;
- assert.match(patch,/flagWearNoise\(wp \/ 3\.6000/,'world noise');assert.doesNotMatch(patch,/slabCol|slabRow|floor\(|step\(/,'no block edges');
+ assert.match(patch,/flagWearNoise\(wp \/ 3\.6000/,'world noise');assert.doesNotMatch(patch,/slabCol|slabRow|floor\(|\bstep\(/,'no block edges');
  assert.match(patch,/smoothstep\(0\.0800, 0\.2500, wearPx\)/,'faded with distance');
  assert.ok(P.patch.size>2.4&&P.patch.to-P.patch.from>=.25,'bigger than a 2.4 x 1.2 m group, soft');
  assert.ok(P.flagTone.dark<=.05&&P.flagTone.light<=.05&&P.flagTone.dark<WAVERLEY_W20_SLAB_WEAR.dark,'mild per-flag tone');
