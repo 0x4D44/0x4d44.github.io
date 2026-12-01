@@ -243,7 +243,7 @@ export const WAVERLEY_CONCOURSE_UNIT={height:3.5,bay:3.2,
   *  a dark joint `plinthJoint` (height, depth) across the upper course, so it reads coursed. It stops at each door's opening (w15 block
   *  p3 cmp score, its one defect: the door "stops about 0.35-0.4 m above the deck, on top of the dark plinth"), its ends returned there,
   *  and the door leaf runs down to the deck. ASSUMED. */
- plinthTilt:[.8,.6] as const,plinthSteps:[[.16,.4],[.6,.34]] as const,plinthTone:.58,plinthJoint:[.38,.025] as const,
+ plinthTilt:[.8,.6] as const,plinthSteps:[[.16,.4],[.6,.34]] as const,plinthTone:.65,plinthJoint:[.38,.025] as const,
  /** Wave 15 pass 2 (S5 2: "the fascia over the windows is two flat stripes; give it a projecting fascia and a dark shadow line under the
   *  cornice"): the fascia a stone band `fasciaDepth` m proud (was a 0.1 m painted green board), its face graded to `cast` x its tone up
   *  under the cornice (the cornice's cast shadow), its soffit dark; the sign a sunk panel in it. Pass 2 (S5 1: "neither the consoles nor
@@ -309,9 +309,9 @@ export const WAVERLEY_CONCOURSE_UNIT={height:3.5,bay:3.2,
  *  the dressed stone at `plinthLow` (the low course, was the block's grey-olive plinth paint) and `plinthTone` x, warmed by `plinthWarm`
  *  (linear r, g, b), so they read as the same buff stone in shade. ASSUMED. Returns [low course, upper course]. */
 /** Wave 19 (w18 block p2 cmp score, "what still blocks S5" 3: "lift the plinth in shade towards buff: lighter at the same hue, from
- *  about (136,110,67)"): the low course 0.5 (was 0.42), and WAVERLEY_CONCOURSE_UNIT.plinthTone 0.58 (was 0.46), about 1.1x as seen at
+ *  about (136,110,67)"): the low course 0.56 (was 0.42), and WAVERLEY_CONCOURSE_UNIT.plinthTone 0.65 (was 0.46; pass 2b: 0.58 left a dark bay at 137,109,63 once the bays toned it), about 1.17x as seen at
  *  the same warmth. ASSUMED. */
-export const CONCOURSE_PLINTH={low:.5,warm:[1.12,1,.8] as const};
+export const CONCOURSE_PLINTH={low:.56,warm:[1.12,1,.8] as const};
 export function concoursePlinthCourses():[Rgb,Rgb]{const d=rgb(WAVERLEY_CONCOURSE_UNIT.carved.stone),W=CONCOURSE_PLINTH.warm;
  return [CONCOURSE_PLINTH.low,WAVERLEY_CONCOURSE_UNIT.plinthTone].map(f=>[0,1,2].map(i=>d[i]!*f*W[i]!) as Rgb) as [Rgb,Rgb];}
 /** Wave 18 pass 2 (w18 block p1 cmp score, its one defect, night only: in wv-platform-11-east the near consoles' volutes read as pale

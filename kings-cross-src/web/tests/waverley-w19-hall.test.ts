@@ -36,7 +36,7 @@ test('W19 S5 1: the console spans the fascia, from under the corona to the fasci
 test('W19 S5 2-3: neighbouring bays part by about 18% as seen; the plinth lifted towards buff at the stone\'s warmth',()=>{
  assert.ok(2*U.carved.vary*U.carved.varyFloor>=.44,'neighbours part by 0.44 linear or more');
  const dressed=rgb(U.carved.stone),[low,up]=concoursePlinthCourses();
- assert.ok(CONCOURSE_PLINTH.low>=.5&&up[1]>=dressed[1]*.55,'both courses lighter than wave 18\'s 0.42 and 0.46');
+ assert.ok(CONCOURSE_PLINTH.low>=.55&&up[1]>=dressed[1]*.6,'both courses lighter than wave 18\'s 0.42 and 0.46');
  // Same hue as wave 18's: the ratios between channels unchanged (a lift, not a recolour).
  for(const c of [low,up])assert.ok(Math.abs(c[0]/c[1]-dressed[0]/dressed[1]*CONCOURSE_PLINTH.warm[0])<1e-9&&Math.abs(c[2]/c[1]-dressed[2]/dressed[1]*CONCOURSE_PLINTH.warm[2])<1e-9,'warmth kept');
 });
