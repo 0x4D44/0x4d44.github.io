@@ -1074,7 +1074,7 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
    b.paint.poly([[A.w[0],y1,A.w[1]],[Z.w[0],y1,Z.w[1]],[Z.s[0],yM,Z.s[1]],[A.s[0],yM,A.s[1]]],undefined,{facing:unit([n[0]*k,1,n[2]*k]),color:slate});
    b.paint.poly([[A.s[0],yM,A.s[1]],[Z.s[0],yM,Z.s[1]],[Z.d[0],yM,Z.d[1]],[A.d[0],yM,A.d[1]]],undefined,{facing:[0,1,0],color:slate});
    // an end where the span stops short, or the next edge's mansard is not the same steep one
-   const same=(e:typeof st)=>!!e&&Math.abs(e.top-yM)<1e-6;
+   const same=(e:typeof steep[number])=>!!e&&Math.abs(e.top-yM)<1e-6;
    if(st.t0>0||!same(steep[(i+roof.length-1)%roof.length]))b.paint.poly([[A.w[0],y1,A.w[1]],[A.s[0],yM,A.s[1]],[A.d[0],yM,A.d[1]],[A.n[0],y2,A.n[1]]],undefined,{normal:tipUp([-along[0],0,-along[2]]),color:slate});
    if(st.t1<1||!same(steep[j]))b.paint.poly([[Z.w[0],y1,Z.w[1]],[Z.s[0],yM,Z.s[1]],[Z.d[0],yM,Z.d[1]],[Z.n[0],y2,Z.n[1]]],undefined,{normal:tipUp(along),color:slate});
    if(st.t0>0)old(0,st.t0);if(st.t1<1)old(st.t1,1);
