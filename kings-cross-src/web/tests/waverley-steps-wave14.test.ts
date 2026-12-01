@@ -51,11 +51,13 @@ test('wave 14 F5 item 1 night: the trees\' steel in the wall\'s mesh, lit by the
 });
 
 test('wave 14 F5 item 2 (R-wv1-d2): each newel glass on a low plinth, its black rail looping to its foot; no steel above the plinth at the newel',()=>{
- const st=steps(),f=st.frame,S=mesh('waverley-frontage-structure').geometry,P=S.getAttribute('position'),C=S.getAttribute('color');
+ // (re-pinned wave 21, deliberate: the rail moved to the wall's mesh, lit with the decking at night, so the loop is looked for there;
+ // the newel steel stays in the structure, so both meshes are searched, same bounds)
+ const st=steps(),f=st.frame,MS=['waverley-frontage-structure','waverley-steps-wall'].map(n=>mesh(n).geometry);
  const G=mesh('waverley-steps-canopy').geometry.getAttribute('position');
  for(const fl of st.flights as {s0:number;y0:number}[])for(const t of ESC_BALUSTRADES){const c=f.at(fl.s0-ESC_HEAD-.45,t);let steelHigh=0,glass=0,railLow=0;
-  for(let i=0;i<P.count;i++){const d=Math.hypot(P.getX(i)-c[0],P.getZ(i)-c[1]),h=P.getY(i)-fl.y0;if(d>.3)continue;
-   if(same(C,i,STEPS_COLOURS.newel)&&h>NEWEL_PLINTH+.01&&h<.95)steelHigh++;if(same(C,i,STEPS_COLOURS.handrail)&&h<1-2*.18+.05)railLow++;}
+  for(const S of MS){const P=S.getAttribute('position'),C=S.getAttribute('color');for(let i=0;i<P.count;i++){const d=Math.hypot(P.getX(i)-c[0],P.getZ(i)-c[1]),h=P.getY(i)-fl.y0;if(d>.3)continue;
+   if(same(C,i,STEPS_COLOURS.newel)&&h>NEWEL_PLINTH+.01&&h<.95)steelHigh++;if(same(C,i,STEPS_COLOURS.handrail)&&h<1-2*.18+.05)railLow++;}}
   for(let i=0;i<G.count;i++)if(Math.hypot(G.getX(i)-c[0],G.getZ(i)-c[1])<.3&&G.getY(i)-fl.y0>NEWEL_PLINTH-.01)glass++;
   assert.equal(steelHigh,0,`no steel newel or pedestal over the plinth at s ${fl.s0.toFixed(1)}, t ${t.toFixed(2)}`);
   assert.ok(glass>=8,'a glass newel');assert.ok(railLow>=8,'the rail loops down round it');}

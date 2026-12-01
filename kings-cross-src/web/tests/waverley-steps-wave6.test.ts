@@ -75,7 +75,9 @@ test('wave 6 (F6, R-wv1-d2): the hotel\'s face down the steps is pale buff rusti
 test('wave 6: the escalator handrail is dark grey, not black; downlight pools on the walkway floor at night',()=>{
  // (wave 19: pass 1 re-pinned this to silver, 0.55-0.75; pass 2 restores the original 0.2-0.4 band, deliberately: the w19 steps p1
  // scorer read R-wv1-d2's loops as black rubber over stainless decking, so the silver loops were the materials the wrong way round)
- const c=hsl(STEPS_COLOURS.handrail);assert.ok(c.l>=.2&&c.l<=.4,`handrail l ${c.l.toFixed(2)}`);
+ // (re-pinned wave 21, deliberate: both 8987e54d frontage scorers named the dark loops heavy against R-wv1-d2's slim stainless rails;
+ // the rail is a satin stainless, BALUSTRADE, same width of band, 0.55-0.75)
+ const c=hsl(STEPS_COLOURS.handrail);assert.ok(c.l>=.55&&c.l<=.75,`handrail l ${c.l.toFixed(2)}`);
  const st=frontage().steps,pools=st.floorPools as {v0:number;v1:number;x:number;z:number;r:number}[];
  assert.ok(pools.length>=8,`${pools.length} floor pools`);
  // (re-pinned, wave 14 pass 2: the head's discs are cut on the slabs' joints, so a cut vertex inside the rim takes the fan's interpolated
