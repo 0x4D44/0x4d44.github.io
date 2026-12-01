@@ -234,9 +234,9 @@ export const CASTLE_BROADLEAF=true;
  *  below Princes Street's edge, out of sight. The castle bank's fill trees there (GARDEN_BANK, 14-21 m crowns on ground 0.6-2 m) stood on
  *  that lawn. Inside `box` ([x0, x1, z0, z1]) no bank fill tree stands on ground under `lawnTop` m, so the lawn shows; and along the tree
  *  foot, on ground `band.from`-`band.to` m in the bank's lawn ring or the rock-foot box, a rhododendron and laurel bank on a `band.step` m
- *  jittered lattice (`band.gaps` open, off the paths by SHRUB_BAND.off): shrubs `band.size` m high, crowns `band.spread` of the height, in
- *  the dark glossy `band.tone` (linear), foliage to the ground. ASSUMED sizes and tone (R-wv3-a). */
-export const GARDEN_FOOT={box:[-760,-430,185,300] as const,lawnTop:6.5,band:{from:5,to:9,step:3,gaps:.06,size:[2.6,3.4] as [number,number],spread:.85,tone:[.035,.075,.03] as const}} as const;
+ *  jittered lattice (`band.gaps` open, off the paths by SHRUB_BAND.off): shrubs `band.size` m high, crowns `band.spread` of the height (the
+ *  bank's shrub band's species limits; gorse-sized off the lawn ring), in the dark glossy `band.tone` (linear), foliage to the ground. ASSUMED sizes and tone (R-wv3-a). */
+export const GARDEN_FOOT={box:[-760,-430,185,300] as const,lawnTop:6.5,band:{from:5,to:9,step:3,gaps:.06,size:[2.6,3.4] as [number,number],spread:.75,tone:[.035,.075,.03] as const}} as const;
 export const SHRUB_BAND={step:3.6,off:3.2,rise:.2,level:.05,gaps:.15,size:[2.4,3.4] as [number,number],spread:.75} as const;
 export const crownDepth=(kind:'tree'|'wood'|'scrub')=>kind==='tree'?.42:.4;
 /** Ground slope in degrees from central differences over 2 m. */
@@ -402,9 +402,10 @@ export function placeTrees(ground:Pick<Terrain,'heightAt'>,footprints:Footprints
   // W18 C3: the rhododendron bank along the tree foot (GARDEN_FOOT.band)
   {const F=GARDEN_FOOT,B=F.band,[fx0,fx1,fz0,fz1]=F.box,n=out.length;
    fill([[[[fx0,fz0],[fx1,fz0],[fx1,fz1],[fx0,fz1]]]],B.step,B.gaps,(x,z)=>{const y=ground.heightAt(x,z);if(y<B.from||y>B.to||!(bank.some(rs=>pip(x,z,rs[0]))||inBox({x,z},ROCK_FOOT.box))||segs.some(([p,q])=>segDist(x,z,p,q)<SHRUB_BAND.off))return;
-    const k=out.length;take(x,z,'scrub',B.size,B.spread,0,false);if(out.length===k)return;
-    // its foot on the lowest ground under it (ROCK_FOOT.bank.sink), so it sits on the slope, not hung over it
-    const t=out[k];t.tone=B.tone;for(let i=0;i<8;i++){const a=i*Math.PI/4;t.y=Math.min(t.y,ground.heightAt(x+Math.cos(a)*t.crown*ROCK_FOOT.bank.sink,z+Math.sin(a)*t.crown*ROCK_FOOT.bank.sink));}});
+    // seated like every other tree (off the crag, no ground rising into the crown: these are not the hung belt); off the bank's lawn ring
+    // held to the scrub's species size, as the rock-foot bank (the fabric test)
+    const on=bank.some(rs=>pip(x,z,rs[0])),k=out.length;take(x,z,'scrub',on?B.size:[TREE_SIZE.scrub[1]-.6,TREE_SIZE.scrub[1]],on?B.spread:CROWN_SPREAD.scrub);if(out.length===k)return;
+    out[k].tone=B.tone;});
    for(let i=n;i<out.length;i++)out[i].full=true;}
   // W6 C3: the shrub band on the uphill side of the bank's paths (SHRUB_BAND)
   const B=SHRUB_BAND;for(const [a,b]of segs){const len=Math.hypot(b[0]-a[0],b[1]-a[1]);if(len<1||Math.abs(ground.heightAt(...b)-ground.heightAt(...a))>B.level*len)continue;const ux=(b[0]-a[0])/len,uz=(b[1]-a[1])/len;

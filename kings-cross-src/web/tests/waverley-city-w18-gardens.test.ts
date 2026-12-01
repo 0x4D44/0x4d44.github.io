@@ -62,7 +62,7 @@ test('W18 C3: the lawn at the castle bank\'s foot is open, a rhododendron bank a
  const band=trees.filter(t=>t.tone===F.band.tone);
  assert.ok(band.length>=60,`${band.length} shrubs in the bank`);
  for(const t of band){assert.ok(t.kind==='scrub'&&t.full,'a shrub, foliage to the ground');assert.ok(inBox(t,F.box));
-  assert.ok(t.height>=F.band.size[0]-1e-6&&t.height<=F.band.size[1]+1e-6,'rhododendron height');}
+  assert.ok(t.height>=2.2-1e-6&&t.height<=F.band.size[1]+1e-6,'rhododendron height (gorse-sized off the lawn ring)');}
  // a band, not scattered: most have a neighbour within two steps
  const near=band.filter(s=>band.some(o=>o!==s&&Math.hypot(o.x-s.x,o.z-s.z)<2*F.band.step)).length;assert.ok(near/band.length>.85,`${near} of ${band.length}`);
 });
