@@ -645,12 +645,40 @@ export const LAWN_FLAT={reach:.25,flat:.75,wide:6,clamp:[.8,1.25] as const,soft:
  *  the eye the stripes shade into each other as a mown lawn's do; far off the pixel's span (fwidth) is the wider ramp, as before. ASSUMED. */
 export const LAWN_MOWN={box:[-940,-60,-80,490] as const,width:5,soft:.3,amp:.12,fade:[.2,.45] as const,turf:{cells:[.9,2.7] as const,amp:.07,fade:[.6,1.6] as const}} as const;
 export const STREET_NEAR={near:[50,80],bare:.25,edge:[.015,.05],crisp:.85,cells:[.07,.22,1.4],mix:[.4,.35,.25],amp:.16,fade:[.03,.15],patchCell:6,patch:[.62,.78],patchTone:.88} as const;
+/** W22 C3 (city scorer s1, d2579a64: wv-scott-monument x 0-1000, y 590-760, the paths wide grey bands with wavy, terrain-draped edges;
+ *  R-wv3-b shows crisp, narrow, dark tarmac). The map's 1 m texel draws a path's edge as the bilinear field's half-way line, which wanders
+ *  a texel either way and is metres wide on screen near the eye. In East Princes Street Gardens (`box`, [x0, x1, z0, z1], MEASURED from the
+ *  mapped paths' extent), a path of the default mapped width (`width`, ASSUMED by the land-use import) lying wholly inside it is not painted
+ *  on the map: the cover's program draws it from its mapped line, `half` m either side, its edge antialiased over a pixel, in `tone`
+ *  (sRGB, a dark grey tarmac) grained `grain.amp` on `grain.cell` m cells near the eye. ASSUMED width and tone. */
+export const GARDEN_PATHS={box:[-330,-60,-80,160] as const,width:2.5,half:1.15,tone:[.33,.33,.345] as const,grain:{cell:.45,amp:.07}} as const;
+/** Whether a mapped path is one the cover's program draws (GARDEN_PATHS). */
+export const gardenPath=(p:{width:number;line:readonly Pt[]}):boolean=>{const [x0,x1,z0,z1]=GARDEN_PATHS.box;return p.width===GARDEN_PATHS.width&&p.line.every(([x,z])=>x>x0&&x<x1&&z>z0&&z<z1);};
+/** The segments ([ax, az, bx, bz]) of the paths GARDEN_PATHS draws. */
+export const gardenPathSegments=(L:Landuse=WAVERLEY_LANDUSE):[number,number,number,number][]=>L.paths.filter(gardenPath).flatMap(p=>p.line.slice(1).map((b,i)=>[p.line[i][0],p.line[i][1],b[0],b[1]] as [number,number,number,number]).filter(([ax,az,bx,bz])=>Math.hypot(bx-ax,bz-az)>.01));
 export function groundCrisp<M extends THREE.MeshLambertMaterial>(m:M):M{
  const before=m.onBeforeCompile,key=m.customProgramCacheKey(),C=GROUND_CRISP,T=GRASS_TUFT,S=STREET_NEAR,D=BANK_UNDERGROWTH.detail,f=(v:number)=>v.toFixed(3);
- m.onBeforeCompile=(sh,r)=>{before.call(m,sh,r);
+ const P=GARDEN_PATHS,segs=gardenPathSegments(),gardenPaths=segs.map(([ax,az,bx,bz])=>new THREE.Vector4(ax,az,bx,bz));
+ m.onBeforeCompile=(sh,r)=>{before.call(m,sh,r);sh.uniforms.uGardenPaths={value:gardenPaths};
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vCrispW;').replace('#include <begin_vertex>','#include <begin_vertex>\nvCrispW = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
-  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vCrispW;\nfloat crispLawn = 0.0;\nfloat crispGreen( vec3 c ) { return ( c.g - 0.5 * ( c.r + c.b ) ) / ( dot( c, vec3( 0.2126, 0.7152, 0.0722 ) ) + 0.02 ); }\nfloat tuftHash( vec2 p ) { p = fract( p * vec2( 0.3183099, 0.3678794 ) + 0.1 ); p *= 17.0; return fract( p.x * p.y * ( p.x + p.y ) ); }\nfloat tuftNoise( vec2 x ) { vec2 i = floor( x ), f = fract( x ); f = f * f * ( 3.0 - 2.0 * f ); return mix( mix( tuftHash( i ), tuftHash( i + vec2( 1, 0 ) ), f.x ), mix( tuftHash( i + vec2( 0, 1 ) ), tuftHash( i + vec2( 1, 1 ) ), f.x ), f.y ); }')
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>\nuniform vec4 uGardenPaths[ ${segs.length} ];`+'\nvarying vec3 vCrispW;\nfloat crispLawn = 0.0;\nfloat crispGreen( vec3 c ) { return ( c.g - 0.5 * ( c.r + c.b ) ) / ( dot( c, vec3( 0.2126, 0.7152, 0.0722 ) ) + 0.02 ); }\nfloat tuftHash( vec2 p ) { p = fract( p * vec2( 0.3183099, 0.3678794 ) + 0.1 ); p *= 17.0; return fract( p.x * p.y * ( p.x + p.y ) ); }\nfloat tuftNoise( vec2 x ) { vec2 i = floor( x ), f = fract( x ); f = f * f * ( 3.0 - 2.0 * f ); return mix( mix( tuftHash( i ), tuftHash( i + vec2( 1, 0 ) ), f.x ), mix( tuftHash( i + vec2( 0, 1 ) ), tuftHash( i + vec2( 1, 1 ) ), f.x ), f.y ); }')
    .replace('#include <map_fragment>',`#include <map_fragment>
+ // W22 C3: the East gardens' paths drawn from their mapped lines (GARDEN_PATHS)
+ float gpOn = 0.0;
+ vec3 gpTone = vec3( 0.0 );
+ {
+  float gpD = 1e4;
+  for ( int i = 0; i < ${segs.length}; i ++ ) {
+   vec4 gpS = uGardenPaths[ i ];
+   vec2 gpAB = gpS.zw - gpS.xy;
+   float gpT = clamp( dot( vCrispW.xz - gpS.xy, gpAB ) / dot( gpAB, gpAB ), 0.0, 1.0 );
+   gpD = min( gpD, length( vCrispW.xz - gpS.xy - gpAB * gpT ) );
+  }
+  float gpW = max( fwidth( gpD ), 1e-3 );
+  gpOn = 1.0 - smoothstep( ${f(P.half)} - gpW, ${f(P.half)} + gpW, gpD );
+  float gpPx = fwidth( vCrispW.x ) + fwidth( vCrispW.z );
+  gpTone = vec3( ${P.tone.map(c=>f(Math.pow(c,2.2))).join(', ')} ) * ( 1.0 + ${f(P.grain.amp)} * ( 2.0 * tuftNoise( vCrispW.xz / ${f(P.grain.cell)} + 13.1 ) - 1.0 ) * ( 1.0 - smoothstep( 0.03, 0.15, gpPx ) ) );
+ }
 #ifdef USE_MAP
  { float crispNear = 1.0 - smoothstep( ${f(C.near)}, ${f(C.far)}, length( vCrispW - cameraPosition ) );
   if ( crispNear > 0.0 ) {
@@ -694,6 +722,7 @@ export function groundCrisp<M extends THREE.MeshLambertMaterial>(m:M):M{
    // W19 C3 (landing scorer p1: the Scott lawn's long bands not visibly fewer): the even light and flat tone reach the lawn out to where
    // the crisp fade is a quarter in (about 225 m, LAWN_FLAT.reach), not fading from 120 m: the bands lie on the far part of the slope
    crispLawn = smoothstep( 0.0, ${f(LAWN_FLAT.reach)}, crispNear ) * smoothstep( 0.9, 1.0, k0 ) * ( 1.0 - span );
+   crispLawn *= 1.0 - gpOn; // W22 C3: no lawn stripes or even light on a drawn path (GARDEN_PATHS)
    // W19 C3: the lawn's broad tone waves taken out (LAWN_FLAT)
    { vec3 lawnY = vec3( 0.2126, 0.7152, 0.0722 );
     float lawnLocal = dot( c0, lawnY ), lawnWide = dot( textureLod( map, vMapUv, ${f(LAWN_FLAT.wide)} ).rgb, lawnY );
@@ -706,6 +735,7 @@ export function groundCrisp<M extends THREE.MeshLambertMaterial>(m:M):M{
     float turfPx = fwidth( vCrispW.x ) + fwidth( vCrispW.z ), turfN = 0.5 * tuftNoise( vCrispW.xz / ${f(LAWN_MOWN.turf.cells[0])} + 21.7 ) + 0.5 * tuftNoise( vCrispW.xz / ${f(LAWN_MOWN.turf.cells[1])} + 5.3 );
     diffuseColor.rgb *= 1.0 + ${f(LAWN_MOWN.turf.amp)} * ( 2.0 * turfN - 1.0 ) * ( 1.0 - smoothstep( ${f(LAWN_MOWN.turf.fade[0])}, ${f(LAWN_MOWN.turf.fade[1])}, turfPx ) ) * mownIn; }
   } }
+ diffuseColor.rgb = mix( diffuseColor.rgb, gpTone, gpOn ); // W22 C3 (GARDEN_PATHS)
 #endif`).replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
  // W21 C3 pass 2: the rock-foot bank's undergrowth broken into shrub masses and dappled leaves (BANK_UNDERGROWTH.detail)
  { vec3 ugN = inverseTransformDirection( normal, viewMatrix );
@@ -854,7 +884,7 @@ function paintGround(ground:Pick<Terrain,'normalAt'|'heightAt'>,slopeAt:(x:numbe
  g.lineCap='round';g.lineJoin='round';
  // OSM cliff lines: a broken, half-strength 2.5 m edge, not a painted stripe (the slope cells above already carry the rock)
  g.strokeStyle=GROUND_COLOURS.cliff;g.lineWidth=2.5*s;g.globalAlpha=.55;g.setLineDash([6*s,4*s]);for(const l of LANDUSE.cliffs){line(l);g.stroke();}g.setLineDash([]);g.globalAlpha=1;
- g.strokeStyle=GROUND_COLOURS.path;for(const p of LANDUSE.paths){g.lineWidth=p.width*s;if(wvStreets&&steepPath(p.line,slope,LANDUSE)){paintSteepPath(g,p.line,slope,px);continue;}line(p.line);g.stroke();}
+ g.strokeStyle=GROUND_COLOURS.path;for(const p of LANDUSE.paths){if(wvStreets&&gardenPath(p))continue; /* W22 C3: drawn by the cover's program (GARDEN_PATHS) */g.lineWidth=p.width*s;if(wvStreets&&steepPath(p.line,slope,LANDUSE)){paintSteepPath(g,p.line,slope,px);continue;}line(p.line);g.stroke();}
  // W21 C3: the rock-foot bank's slope is undergrowth, not bare rock (BANK_UNDERGROWTH); after the paths, so the faded steep path and its
  // verge (castle view x 730-880, y 560-600, own capture p1: the smeared band) are under it too
  // W22 C3 (both city scorers, d2579a64: a faint checker grid in the undergrowth, castle view x 660-707, y 577-610; MEASURED, Node: the

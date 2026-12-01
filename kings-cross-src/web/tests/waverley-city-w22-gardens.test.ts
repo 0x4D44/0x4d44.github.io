@@ -59,3 +59,18 @@ test('W22 C1 check: the Castle part that hung over its carrier is left out, and 
   return carriers.length>0&&carriers.every(q=>T.rangeUnder(q.outer,4).min+q.height<foot-5);}).map(b=>b.id);
  assert.deepEqual(floating,[...ids]);
 });
+
+test('W22 C3: the East gardens\' paths are drawn from their mapped lines, narrow and dark, in the cover\'s program',()=>{
+ const P=(G as unknown as {GARDEN_PATHS?:typeof G.GARDEN_PATHS}).GARDEN_PATHS;assert.ok(P,'GARDEN_PATHS');
+ const segs=G.gardenPathSegments();
+ // MEASURED (Node raycast from the Scott eye): the near band, x 0-1000, y 640-770, is the mapped path from (-308, 22) to (-204, -4)
+ assert.ok(segs.some(([ax,az,bx,bz])=>ax===-308&&az===22&&bx===-204&&bz===-4),'the near path');
+ assert.ok(segs.length>=30&&segs.length<=64,`${segs.length} segments`);
+ assert.ok(2*P.half<P.width,'narrower than the painted band');
+ const path=new THREE.Color(G.GROUND_COLOURS.path);assert.ok(lum(P.tone)<lum([path.r,path.g,path.b])-.03,'darker than the painted path');
+ const cover=scene.group.getObjectByName('waverley-ground-cover') as THREE.Mesh,m=cover.material as THREE.Material;
+ const {vertexShader,fragmentShader}=THREE.ShaderLib.lambert!,sh={vertexShader,fragmentShader,uniforms:{} as Record<string,{value:unknown}>};m.onBeforeCompile(sh as never,undefined as never);
+ assert.ok(sh.fragmentShader.includes(`uniform vec4 uGardenPaths[ ${segs.length} ];`)&&(sh.uniforms.uGardenPaths?.value as unknown[]).length===segs.length,'the segments in the program');
+ assert.ok(sh.fragmentShader.includes(`smoothstep( ${P.half.toFixed(3)} - gpW, ${P.half.toFixed(3)} + gpW, gpD )`),'the edge a pixel wide');
+ assert.ok(sh.fragmentShader.includes('crispLawn *= 1.0 - gpOn;'),'no lawn stripes on the path');
+});
