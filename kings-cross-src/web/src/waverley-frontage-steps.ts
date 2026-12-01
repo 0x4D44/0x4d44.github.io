@@ -195,6 +195,9 @@ export const LOBBY_BANDS=[.3,.85,2.3] as const;
  *  horizontal sign box over the mall entrance): the light-box stands this far out from the wall, m (was 0.16), its pink underside and
  *  ends closing it, so from below it reads as a box. ASSUMED, read off the photo. */
 export const FASCIA_DEPTH=.5;
+/** wave 19 pass 4: the box, its sign column and the sidelight's far edge stand this far nearer Princes Street, m (ASSUMED): at full
+ *  length the deep box's far end showed through the fan's bay glass from wv-balmoral-east-end as a pink stripe, x 1006-1010, y 660-668 */
+export const FASCIA_BACK=.3;
 export const FASCIA_GRADE={cols:8,spread:.6,top:3.2,fall:.9,trim:4.6,/** pass 2 (w10s1 night: the pink band under the panel still flat in the
  *  scorer's box, which sees only its near end): the band's depth grows by `trimFall` from its top to its foot (ASSUMED) */trimFall:3} as const;
 /** the pool coordinates (along, depth) of a fascia vertex at u (0-1 along the panel) and height y between its foot F0 and top F1 */
@@ -815,7 +818,7 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
    for(const s of [sa+.04,sb-.04])obox(wb,q(s,o(s,.06),y+DH/2+.04),along,up,inward,[.06,DH/2+.04,.06],steel);
    obox(wb,q(sm,o(sm,.04),y+DH/2),along,up,inward,[.03,DH/2,.03],steel);
    obox(wb,q(sm,o(sm,.06),y+DH+.06),along,up,inward,[(sb-sa)/2+.02,.08,.06],steel);
-   const fa=Math.max(w0,.2),fb=Math.min(EN+1.4,w1),F0=y+2.85,F1=y+3.85,lit:V3=unit([inward[0],.35,inward[2]]);
+   const fa=Math.max(w0,.2),fb=Math.min(EN+1.4,w1)-FASCIA_BACK,F0=y+2.85,F1=y+3.85,lit:V3=unit([inward[0],.35,inward[2]]);
    // wave 7 pass 2 (R-wv1-d2, the coordinator): a large pale light-box (no lettering) in a deep pink frame, a pink band under it, over a
    // dark recessed doorway
    // wave 10 (frontage baseline 9ae434f3, night: the fascia "stays flat and bright"): the light-box in FASCIA_GRADE.cols columns by two
@@ -826,11 +829,10 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
 
    // the underside and top, both pale: the underside's normal faces out of the panel more than down, so it takes the light
    // (wave 19 pass 2: the deep box's underside lit as the band's face, `lit`; tipped down it read 63,10,37 from the head eye)
-   wb.poly([q(fa,o(fa,0),F0-.3),q(fb,o(fb,0),F0-.3),q(fb,o(fb,FASCIA_DEPTH),F0-.3),q(fa,o(fa,FASCIA_DEPTH),F0-.3)],undefined,{normal:lit,color:C(STEPS_COLOURS.trim)});
+   // (pass 4: faced down, so the eye below sees it, shaded with `lit`'s normals; pass 2's plain `lit` normal turned it up and culled it)
+   wb.poly([q(fa,o(fa,0),F0-.3),q(fb,o(fb,0),F0-.3),q(fb,o(fb,FASCIA_DEPTH),F0-.3),q(fa,o(fa,FASCIA_DEPTH),F0-.3)],undefined,{facing:[0,-1,0],normals:[lit,lit,lit,lit],color:C(STEPS_COLOURS.trim)});
    wb.poly([q(fa,o(fa,0),F1),q(fb,o(fb,0),F1),q(fb,o(fb,FASCIA_DEPTH),F1),q(fa,o(fa,FASCIA_DEPTH),F1)],undefined,{facing:[0,1,0],color:C(STEPS_COLOURS.trim)});
-   // (wave 19 pass 3: the far end, down the run, in the portal's grey: the 0.5 m end in pink showed as a stripe through the fan's glass
-   // from wv-balmoral-east-end, x 1006-1010, y 660-668; the head eye looks away from it)
-   for(const se of [fa,fb])wb.poly([q(se,o(se,0),F0-.3),q(se,o(se,FASCIA_DEPTH),F0-.3),q(se,o(se,FASCIA_DEPTH),F1),q(se,o(se,0),F1)],undefined,{normal:se===fa?[-along[0],0,-along[2]]:along,color:C(se===fb?STEPS_COLOURS.portalTones[0]:STEPS_COLOURS.trim)});
+   for(const se of [fa,fb])wb.poly([q(se,o(se,0),F0-.3),q(se,o(se,FASCIA_DEPTH),F0-.3),q(se,o(se,FASCIA_DEPTH),F1),q(se,o(se,0),F1)],undefined,{normal:se===fa?[-along[0],0,-along[2]]:along,color:C(STEPS_COLOURS.trim)});
    fasciaGrade={box:[fv0,fv1],end:wb.count,origin:f.at(fa,0),along,length:fb-fa,F0,F1};
    // the sign column under the fascia's far end
    {const c=fb-.35;signBody[0]=wb.count;obox(wb,q(c,o(c,.07),y+1.55),along,up,inward,[.18,1.25,.07],C(STEPS_COLOURS.fascia));signBody[1]=wb.count;
