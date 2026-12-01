@@ -10,8 +10,8 @@
 //             varied in tone, fine darker joints, no stains (R-wv1-b, R-wv1-b2: long flags along the edge; sizes ASSUMED from them). Round 5
 //             took out the round stain blobs, which repeated down the platform.
 //  ashlar     the station's south retaining wall (waverley-south-wall.ts): buff sandstone in 0.45 m courses of 1.2 m blocks, staggered
-//             (wave 7: two blind arches a bay, WAVERLEY_W7_ARCADE, on a 28.8 m tall tile),
-//             fine darker joints and a little tone in each block, and a 0.8 m pilaster every 7.2 m, painted with a lit and a shaded
+//             (wave 20: three narrow blind arches a 7.2 m bay, WAVERLEY_W20_ARCADE, on a 28.8 m tall tile),
+//             fine darker joints and a little tone in each block, and a slender pilaster every 2.4 m, painted with a lit and a shaded
 //             edge (R-wv1-b2, b3: the buff coursed walls divided into bays). Sizes ASSUMED from R-wv1-b2.
 //  coursing   the platform wall under the coper: weathered grey-brown sandstone (wave 6: was dark grey brick-like courses) in 0.36 m
 //             courses of 0.9-1.5 m blocks, sooted towards the ballast, with the coper's shadow line along the top (R-wv1-b: the coursed
@@ -68,6 +68,13 @@ export const WAVERLEY_W7_GLAZING={pane:.76,bar:1.108,lattice:1.08,barWidth:.05,t
  *  under the 20:10 ruling's sandstone wall): two blind arches a 7.2 m bay, `span` m wide, from a plinth at `sill` to the springing at
  *  `spring` m above the wall's foot level (world y; the ground is -0.2), round heads, an arch ring `ring` m wide, and the strip between
  *  them carried to `top`; the stone (sRGB, before light) a shade paler than wave 6's 176,168,152. ASSUMED, read off R-wv1-b2. */
+/** Wave 20, S3 (station baselines 318381d5 s2 item 3: "Platform 10's wall in wv-roof-underside (x 620-1280, y 100-640) has a few large
+ *  round-headed panels. b2 shows a dense run of narrow tall arches with pilasters"): `bays` blind arches a 7.2 m tile (one every 2.4 m),
+ *  each `span` m wide from the plinth course at `sill` to the springing at `spring` (heights above the wall's foot level), an arch ring
+ *  `ring` m wide; a pilaster `pilaster` m wide between every two, its capital `cap` m deep at the springing; a string course at `string`
+ *  over the heads; the recess's shade (lighter than wave 7's: b2's arches are shallow, the stone shows through). ASSUMED sizes, read off
+ *  R-wv1-b2 (form only). Map only: no triangles. */
+export const WAVERLEY_W20_ARCADE={bays:3,span:1.4,sill:1,spring:6.1,ring:.2,pilaster:.44,cap:.24,string:7.4,recessShade:[70,58,44,.24] as const} as const;
 export const WAVERLEY_W7_ARCADE={span:2.2,sill:.6,spring:5.2,ring:.28,top:7.2,stone:[214,202,178] as const,ringTone:'#d3c9b2',recessShade:[70,58,44,.32] as const} as const;
 /** Wave 9, S1: the gable infills' outward face, seen from above (waverley-roof.ts addGableFaces): one plain near-white `plain` (sRGB) in
  *  place of the ribbed map, which only the face toward the station keeps. `out` is the ruled gable edge's outward normal in plan (x, z),
@@ -125,40 +132,43 @@ const PAINT:Record<StationTextureName,(g:Ctx,w:number,h:number)=>void>={
   for(let j=0;j<nv;j++)for(let i=0;i<=nu;i++){const x=i*su+((j%3)*su/3);g.beginPath();g.moveTo(x,j*sv);g.lineTo(x,(j+1)*sv);g.stroke();}
  },
  ashlar(g,w,h){
-  // Six 1.2 m blocks a course across the 7.2 m tile in 0.45 m courses; then the pilaster, 0.8 m, on the tile's left edge. Wave 7 (S2 item
-  // 3, the station baseline: "a flat buff south wall with no arcade, where b2 shows a tall wall of blind arches"): the tile is 28.8 m tall
-  // (taller than the wall anywhere) so its v (world height, from the ground at -0.2) runs once from the foot, and each 7.2 m bay holds two
-  // tall round-headed blind arches (WAVERLEY_W7_ARCADE) between the pilasters, a plinth and an impost band; the stone a shade paler (the
-  // north-facing wall rendered ~80 against b2's ~144). R-wv1-b2. ASSUMED sizes and tones, read off that photo.
-  const A=WAVERLEY_W7_ARCADE,random=rng(7310),m=w/WAVERLEY_STATION_TEXTURES.ashlar.tile[0],Y=(v:number):number=>h-v*m;// canvas row of height v (flipY)
-  const ch=.45*m,cw=1.2*m,pw=.8*m,rows=Math.ceil(h/ch);
+  // Six 1.2 m blocks a course across the 7.2 m tile in 0.45 m courses. Wave 7 (S2 item 3, the station baseline: "a flat buff south wall
+  // with no arcade, where b2 shows a tall wall of blind arches"): the tile is 28.8 m tall (taller than the wall anywhere) so its v (world
+  // height, from the ground at -0.2) runs once from the foot; the stone a shade paler (the north-facing wall rendered ~80 against b2's
+  // ~144). Wave 20 (WAVERLEY_W20_ARCADE, S3: "a few large round-headed panels; b2 shows a dense run of narrow tall arches with
+  // pilasters"): three narrow, tall blind arches a 7.2 m bay, a slender pilaster between every two with a capital at the springing, a
+  // plinth course under them and a string course over the heads. R-wv1-b2. ASSUMED sizes and tones, read off that photo.
+  const A=WAVERLEY_W7_ARCADE,N=WAVERLEY_W20_ARCADE,random=rng(7310),m=w/WAVERLEY_STATION_TEXTURES.ashlar.tile[0],Y=(v:number):number=>h-v*m;// canvas row of height v (flipY)
+  const ch=.45*m,cw=1.2*m,rows=Math.ceil(h/ch),bay=w/N.bays;
   g.fillStyle='#9d9482';g.fillRect(0,0,w,h);
   for(let r=0;r<rows;r++)for(let c=-1;c<=6;c++){const x=c*cw+(r%2?cw/2:0),y=h-(r+1)*ch,t=random()*14-7;
    g.fillStyle=`rgb(${Math.round(A.stone[0]+t)},${Math.round(A.stone[1]+t)},${Math.round(A.stone[2]+t)})`;g.fillRect(x+1,y+1,cw-2,ch-2);
    g.fillStyle='rgba(120,110,95,0.10)';g.fillRect(x+1,y+ch*.6,cw-2,ch*.4-1);}
-  // The blind arches: a recess in shade (its head and left jamb darkest, under the arch ring and the light from the right), a pale
-  // arch ring of voussoirs round it, the plinth and the impost band across the bay.
-  const field=(7.2-.8)/2;
-  for(const k of [0,1]){
-   const cx=(.8+field*(k+.5))*m,a=A.span/2*m,y0=Y(A.sill),ys=Y(A.spring),ring=A.ring*m;
+  // The blind arches: a shallow recess in shade (its head and left jamb darkest, under the arch ring and the light from the right), a
+  // pale arch ring of voussoirs round it.
+  for(let k=0;k<N.bays;k++){
+   const cx=bay*(k+.5),a=N.span/2*m,y0=Y(N.sill),ys=Y(N.spring),ring=N.ring*m;
    const recess=(grow:number):void=>{g.beginPath();g.moveTo(cx-a-grow,y0);g.lineTo(cx-a-grow,ys);g.arc(cx,ys,a+grow,Math.PI,0);g.lineTo(cx+a+grow,y0);g.closePath();};
    g.fillStyle=A.ringTone;recess(ring);g.fill();
    g.fillStyle='rgba(70,58,42,0.30)';recess(ring);g.save();g.clip();g.fillRect(cx+a,0,ring,h);g.restore();// the ring's shaded right flank
    g.save();recess(0);g.clip();
-   g.fillStyle=`rgba(${A.recessShade.join(',')})`;g.fillRect(0,0,w,h);
-   const lip=g.createLinearGradient(0,Y(A.spring+A.span/2),0,Y(A.spring-1.2));lip.addColorStop(0,'rgba(40,32,24,0.45)');lip.addColorStop(1,'rgba(40,32,24,0)');
-   g.fillStyle=lip;g.fillRect(0,0,w,h);g.fillStyle='rgba(40,32,24,0.28)';g.fillRect(cx-a,0,.18*m,h);
+   g.fillStyle=`rgba(${N.recessShade.join(',')})`;g.fillRect(0,0,w,h);
+   const lip=g.createLinearGradient(0,Y(N.spring+N.span/2),0,Y(N.spring-1));lip.addColorStop(0,'rgba(40,32,24,0.40)');lip.addColorStop(1,'rgba(40,32,24,0)');
+   g.fillStyle=lip;g.fillRect(0,0,w,h);g.fillStyle='rgba(40,32,24,0.24)';g.fillRect(cx-a,0,.12*m,h);
    g.restore();
-   // voussoir joints radiating round the head
-   g.strokeStyle='rgba(110,98,80,0.55)';g.lineWidth=1;for(let i=1;i<9;i++){const t=Math.PI+Math.PI*i/9,c=Math.cos(t),s=Math.sin(t);g.beginPath();g.moveTo(cx+c*a,ys+s*a);g.lineTo(cx+c*(a+ring),ys+s*(a+ring));g.stroke();}
+   g.strokeStyle='rgba(110,98,80,0.55)';g.lineWidth=1;for(let i=1;i<7;i++){const t=Math.PI+Math.PI*i/7,c=Math.cos(t),s=Math.sin(t);g.beginPath();g.moveTo(cx+c*a,ys+s*a);g.lineTo(cx+c*(a+ring),ys+s*(a+ring));g.stroke();}
   }
-  // The strip between the two arches, the plinth and the impost band (a lit top edge, a shadow under it).
-  const mid=(.8+field)*m;g.fillStyle='#c9bfa8';g.fillRect(mid-.2*m,Y(A.top),.4*m,Y(0)-Y(A.top));g.fillStyle='rgba(70,58,42,0.35)';g.fillRect(mid+.2*m-3,Y(A.top),3,Y(0)-Y(A.top));
-  for(const [v,d]of [[A.sill,.25],[A.spring,.18]] as const){g.fillStyle=A.ringTone;g.fillRect(0,Y(v),w,d*m);g.fillStyle='rgba(255,248,232,0.35)';g.fillRect(0,Y(v),w,2);g.fillStyle='rgba(50,42,30,0.40)';g.fillRect(0,Y(v)+d*m,w,3);}
-  // The pilaster, full height.
-  g.fillStyle='#c4baa3';g.fillRect(0,0,pw,h);g.fillStyle='#d8cfba';g.fillRect(0,0,3,h);g.fillStyle='#7a705f';g.fillRect(pw-4,0,4,h);
-  g.fillStyle='rgba(60,52,40,0.35)';g.fillRect(pw,0,6,h);
-  g.fillStyle='#a59c89';for(let r=0;r<=rows;r++)g.fillRect(0,h-r*ch-1,pw,2);
+  // The plinth course under the arches and the string course over their heads, each a lit top edge over a shadow line.
+  for(const [v,d]of [[N.sill,.25],[N.string,.2]] as const){g.fillStyle=A.ringTone;g.fillRect(0,Y(v),w,d*m);g.fillStyle='rgba(255,248,232,0.35)';g.fillRect(0,Y(v),w,2);g.fillStyle='rgba(50,42,30,0.40)';g.fillRect(0,Y(v)+d*m,w,3);}
+  // The pilasters, one between every two arches (half at each tile edge), from the foot to the string course: a lit left arris, a shaded
+  // right flank and its shadow on the wall (full height, as b2's rise to the wall head), and a capital at the springing a little wider than the shaft.
+  const pw=N.pilaster*m;
+  for(let k=0;k<=N.bays;k++){const x=bay*k-pw/2;
+   g.fillStyle='#c4baa3';g.fillRect(x,0,pw,h);g.fillStyle='#d8cfba';g.fillRect(x,0,2,h);
+   g.fillStyle='#7a705f';g.fillRect(x+pw-3,0,3,h);g.fillStyle='rgba(60,52,40,0.32)';g.fillRect(x+pw,0,4,h);
+   g.fillStyle='#a59c89';for(let r=0;r<=rows;r++)g.fillRect(x,h-r*ch-1,pw,2);
+   const cap=N.cap*m,cx0=x-.06*m;g.fillStyle=A.ringTone;g.fillRect(cx0,Y(N.spring)-cap,pw+.12*m,cap);g.fillStyle='rgba(255,248,232,0.4)';g.fillRect(cx0,Y(N.spring)-cap,pw+.12*m,2);
+   g.fillStyle='rgba(50,42,30,0.45)';g.fillRect(cx0,Y(N.spring),pw+.12*m,3);}
  },
  arcade(g,w,h){
   // Wave 7: the masonry wall under the roof's gable edge (R-wv1-a2, form only: buff ashlar, a blind arcade along its upper part, a plain

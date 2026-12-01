@@ -410,11 +410,11 @@ export function latticeGirder(batch:Batch,a:Pt,b:Pt,top:number,depth:number,colo
  // The flats are thin plates: their two broad faces only (their 0.08 m edges are left out, which halves the lattice's triangles).
  // Wave 13 roof B (WAVERLEY_W11_WEB_RIVETS): a flat's u counts whole metres end to end (its length rounded, at least 1), so its rivet groups
  // fall on its two ends, the gussets.
- const flatU=Math.max(1,Math.round(Math.hypot(len/n,yi-yo)));
- for(let i=0;i<n;i++){const s0=i/n,s1=(i+1)/n;bar(batch,p(s0,yo),p(s1,yi),S.latticeWidth,S.latticeDepth,color,['up','down'],'flat',flatU);bar(batch,p(s0,yi),p(s1,yo),S.latticeWidth*.8,S.latticeDepth,color,['up','down'],'flat',flatU);}
+ const flatU=Math.max(1,Math.round(Math.hypot(len/n,yi-yo))),flat=batch===shaded?WAVERLEY_W20_STEEL.flat:S.latticeDepth;// wave 20: broader flats in the Waverley detail
+ for(let i=0;i<n;i++){const s0=i/n,s1=(i+1)/n;bar(batch,p(s0,yo),p(s1,yi),S.latticeWidth,flat,color,['up','down'],'flat',flatU);bar(batch,p(s0,yi),p(s1,yo),S.latticeWidth*.8,flat,color,['up','down'],'flat',flatU);}
  // (The second set is narrower, so where the two cross no faces share a plane.)
  const rotY=Math.atan2(-(b[1]-a[1]),b[0]-a[0]);
- for(let i=1;i<n;i++){const c=p(i/n,(yi+yo)/2);batch.box(c,[S.latticeDepth,yi-yo,S.latticeWidth*.9],{rotY,color,skip:['+y','-y','+x','-x']});}
+ for(let i=1;i<n;i++){const c=p(i/n,(yi+yo)/2);batch.box(c,[flat,yi-yo,S.latticeWidth*.9],{rotY,color,skip:['+y','-y','+x','-x']});}
 }
 /** Wave 16, S2 item 1 (station baselines 1e96ba5b s1 and s2: "b shows a deep, dark blue-grey plate girder across the platforms behind the
  *  column heads; no interior view has one"): with `detail` the platform girders, column to column along each platform, are riveted plate
@@ -443,6 +443,18 @@ export function plateGirder(batch:Batch,a:Pt,b:Pt,top:number,depth:number,color:
    const U=WAVERLEY_W8_IRON_UV,v0=U.flange,v1=U.flange+U.span;// a flange-classed plate (its arrises shaded), so the glow scaling reaches it
    batch.poly([q(-h,top-.02),q(h,top-.02),q(h,top-depth+.02),q(-h,top-depth+.02)],batch.textured?[[0,v0],[1,v0],[1,v1],[0,v1]]:undefined,{facing:[nx*k,0,nz*k],color:lit});}}
 }
+/** Wave 20, S2 (station baselines 318381d5 s1 items 1-3: "the lattice and purlins are flat-shaded square bars; b3 shows riveted plate
+ *  chords and gussets, which read heavier"; "b3 shows a continuous transverse gutter at the foot of each fold. No platform view shows
+ *  one"; "one girder's diagonals visibly thinner and paler than its neighbours'", wv-roof-underside x 40-260, y 250-370).
+ *  `flat`: in the Waverley detail the gutter girders' lattice flats and verticals are this wide in the girder's plane (m; were
+ *  WAVERLEY_STRUCTURE.latticeDepth, 0.08 m, which Perth keeps): b3's lattice is broad riveted flat bar. No triangles.
+ *  `warrenWeb`: the Warren girders' diagonals (WAVERLEY_W18_ROOF, were 0.16 m) as broad again, so no girder reads thin beside the
+ *  gutter girders' broader doubled lattice. No triangles.
+ *  `gutter`: a box valley gutter along every gutter girder (the foot of each fold), `width` m across and `depth` m deep, its top `gap` m
+ *  under the glazing at the furrow, in the ironwork (riveted, sectioned as the girders) in the white iron paint, only in the detail
+ *  (the W1 rules on the plain batch hold); its own length the girder's, so it stays inside whatever the girder clears. Its sides and
+ *  underside only (its top faces the glass). ASSUMED sizes, read off R-wv1-b3; no published section. */
+export const WAVERLEY_W20_STEEL={flat:.13,warrenWeb:.22,gutter:{width:.62,depth:.3,gap:.02}} as const;
 /** Wave 17, S2 item 1 (the w16 station p1 score, "what still blocks 9" 1: "HEAD puts [a dark plate girder] on every column line. In wv1-b,
  *  the right-hand column line (x 1440-1500) carries only pale members, and wv1-b3 has no dark girder at all"): the dark plate girder stays
  *  on one line, `refs`, and the other platform girders are pale lattice again. R-wv1-b looks west along platform 20 (SOURCED: its title):
@@ -497,7 +509,7 @@ export const WAVERLEY_W17_WARREN={panel:1.25} as const;
 // girder's flange plates are withdrawn. The scorer read the gutter as a doubled purlin and could not see the flanges, and they broke
 // W1 (the gutter's 0.7 m corners inside a bridge outline), W4 and W5 (secondary steel above the ties; "no dark gutter trough") and W16
 // (plate corners outside the girder's envelope).
-export const WAVERLEY_W18_ROOF={warrenWeb:.16} as const;
+export const WAVERLEY_W18_ROOF={warrenWeb:WAVERLEY_W20_STEEL.warrenWeb} as const;
 export function warrenGirder(batch:Batch,a:Pt,b:Pt,top:number,depth:number,color:Rgb):void{
  const S=WAVERLEY_STRUCTURE,len=Math.hypot(b[0]-a[0],b[1]-a[1]);if(len<.5)return;
  const yt=top-S.chordDepth/2,yb=top-depth+S.chordDepth/2,p=(s:number,y:number):V3=>[a[0]+(b[0]-a[0])*s,y,a[1]+(b[1]-a[1])*s];
@@ -823,6 +835,8 @@ function structureBatches(plan:WaverleyStationPlan,detail:boolean):WaverleyStruc
  const secondary=new Batch({colored:true,uv:detail}),fittings=new Batch({colored:true,uv:false}),edges=new Batch({colored:true,uv:false}),faces=new Batch(),tactile=new Batch({colored:true}),guide=new Batch({colored:true}),lip=new Batch({colored:true,uv:false}),ramps=new Batch();
  const deck=WAVERLEY_LEVELS.platform,underGirder=S.platformGirderTop-S.platformGirderDepth;
  for(const [x,z0,z1]of plan.gutters)latticeGirder(ironwork,[x,z0],[x,z1],S.gutterGirderTop,S.gutterGirderDepth,C.iron);
+ // wave 20 (WAVERLEY_W20_STEEL.gutter): the valley gutter over each gutter girder, the foot of the fold
+ if(detail){const G=WAVERLEY_W20_STEEL.gutter;for(const [x,z0,z1]of plan.gutters){const y=roofHeight(x)-G.gap-G.depth/2;bar(ironwork,[x,y,z0],[x,y,z1],G.width,G.depth,C.iron,['up'],'rivet',Math.max(1,Math.round(Math.abs(z1-z0)/S.purlinSpacing)));}}
  // wave 16: plate girders (WAVERLEY_W16_PLATE_GIRDER); wave 17: only on the platform lines WAVERLEY_W17_GIRDER_LINES names, a light
  // Warren lattice (warrenGirder) on the rest
  for(const [a,b]of [...plan.spans,...plan.bridged]){
@@ -1305,8 +1319,16 @@ export function guideTexture():THREE.DataTexture{
  *  so they are gone), the mottle faded out where a pixel covers more than `fade` m, so at distance only the broad stains show. By day and
  *  night alike (a surface's own colour). ASSUMED, R-wv1-b, R-wv1-b2. */
 export const WAVERLEY_W11_FLAG_WEAR={broad:4.5,stain:.24,mottle:1.1,mottleDepth:.05,fade:[.03,.09] as const} as const;
+/** Wave 20, S3 (station baselines 318381d5, both scorers: "the flags are uniformly clean ... b and b2 show patchy, worn slabs"): each
+ *  flag of the paving map (WAVERLEY_STATION_TEXTURES.flags: four 1.2 m flags along by twelve 0.4 m across a 4.8 m tile, each row shifted
+ *  a third of a flag) takes its own tone from a hash of its index: `worn` of them up to `dark` darker and a shade warmer (worn, stained
+ *  stone), `fresh` of them up to `light` paler (relaid flags), the rest as painted. Whole flags only, so it reads as slabs, not noise;
+ *  faded out to the flags' mean where a flag's short side covers fewer than about 1/fade[1] .. 1/fade[0] pixels, so at distance the
+ *  paving stays even. Wave 7's pinned spread of the painted flags (WAVERLEY_W7_PAVING.flagSpread) is unchanged. ASSUMED shares and
+ *  tones, read off R-wv1-b, R-wv1-b2. Shader only (the map's UV), day and night alike; no triangles. */
+export const WAVERLEY_W20_SLAB_WEAR={worn:.3,dark:.11,fresh:.15,light:.05,warm:.03,fade:[.12,.3] as const} as const;
 export function addFlagWear(material:THREE.MeshLambertMaterial):void{
- const before=material.onBeforeCompile,key=material.customProgramCacheKey(),W=WAVERLEY_W11_FLAG_WEAR,f=(x:number)=>x.toFixed(4);
+ const before=material.onBeforeCompile,key=material.customProgramCacheKey(),W=WAVERLEY_W11_FLAG_WEAR,f=(x:number)=>x.toFixed(4),SW=WAVERLEY_W20_SLAB_WEAR;
  material.onBeforeCompile=(shader,renderer)=>{
   before.call(material,shader,renderer);
   shader.fragmentShader=shader.fragmentShader.replace('#include <common>',`#include <common>
@@ -1327,6 +1349,22 @@ float flagWearNoise(vec2 p){vec2 i=floor(p),q=fract(p);q=q*q*(3.0-2.0*q);
  float mottle = (flagWearNoise(wp / ${f(W.mottle)} + 31.7) - 0.5) * 2.0;
  float wear = ${f(W.stain)} * stain + fine * ${f(W.mottleDepth)} * mottle;
  diffuseColor.rgb *= clamp(1.0 - wear, 0.0, 1.0) * mix(vec3(1.0), vec3(1.0, 0.985, 0.95), stain);
+#ifdef USE_MAP
+ // wave 20 (WAVERLEY_W20_SLAB_WEAR): a tone a flag, keyed on the flag's index in the map
+ {
+  vec2 slabUv = vMapUv * vec2(4.0, 12.0);
+  float slabRow = floor(slabUv.y);
+  float slabShift = mod(11.0 - mod(slabRow, 12.0), 3.0) / 3.0;
+  float slabCol = floor(slabUv.x - slabShift);
+  float slabH = flagWearHash(vec2(slabCol, slabRow) + vec2(53.1, 19.7));
+  float slabPx = max(length(fwidth(slabUv.x)), length(fwidth(slabUv.y)));
+  float slabNear = 1.0 - smoothstep(${f(SW.fade[0])}, ${f(SW.fade[1])}, slabPx);
+  float slabWorn = step(${f(1-SW.worn)}, slabH) * (0.45 + 0.55 * fract(slabH * 37.0));
+  float slabFresh = (1.0 - step(${f(SW.fresh)}, slabH)) * (0.5 + 0.5 * fract(slabH * 53.0));
+  float slabK = 1.0 - ${f(SW.dark)} * slabWorn + ${f(SW.light)} * slabFresh;
+  diffuseColor.rgb *= mix(vec3(1.0), slabK * mix(vec3(1.0), vec3(1.0 + ${f(SW.warm)}, 1.0, 1.0 - ${f(SW.warm)}), slabWorn), slabNear);
+ }
+#endif
 }
 // waverley-flag-wear-end`);
  };
