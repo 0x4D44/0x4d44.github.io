@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import {buildWaverleyCity,facadeWindows,FACADE_WINDOWS,FACADE_WINDOWS_GLSL,facadeWindowMaterial,weatheredStone,WEATHERED_STONE,WAVERLEY_SANDSTONE,CITY_BANDS,WAVERLEY_CITY_OMIT_IDS} from '../src/waverley-city.ts';
+import {buildWaverleyCity,MODERN_GLASS,facadeWindows,FACADE_WINDOWS,FACADE_WINDOWS_GLSL,facadeWindowMaterial,weatheredStone,WEATHERED_STONE,WAVERLEY_SANDSTONE,CITY_BANDS,WAVERLEY_CITY_OMIT_IDS} from '../src/waverley-city.ts';
 import {WAVERLEY_WALL_WINDOWS,WAVERLEY_HOME_WINDOWS} from '../src/waverley-night.ts';
 import {createTerrain} from '../../core/terrain.ts';
 import type {TerrainFile} from '../../core/terrain.ts';
@@ -46,6 +46,9 @@ test('W20 C5: the walls carry each face\'s window size, varied face to face, the
   const sizes=new Set<string>();let varied=0;
   assert.equal(lot.itemSize,3);const tones=new Set<string>();
   for(let i=0;i<lot.count;i++){const w=lot.getX(i),h=lot.getY(i),g=lot.getZ(i);tones.add(g.toFixed(2));
+   // W21 C5 re-pin (MODERN_GLASS): a modern office's face carries exactly the ribbon glazing's (width, height, glass), past the town ranges
+   // by design (its window widened to a band); every other face keeps these bounds at the same tolerance
+   if(Math.abs(w-MODERN_GLASS.width)<1e-6&&Math.abs(h-MODERN_GLASS.height)<1e-6&&Math.abs(g-MODERN_GLASS.glass)<1e-6)continue;
    assert.ok(g>=FACADE_WINDOWS.glass[0]-1e-6&&g<=FACADE_WINDOWS.glass[1]+1e-6,`glass ${g}`);
    assert.ok(w>=FACADE_WINDOWS.old.width[0]-1e-6&&w<=FACADE_WINDOWS.new.width[1]+1e-6&&h>=FACADE_WINDOWS.old.height[0]-1e-6&&h<=1+1e-6,`${w},${h}`);
    sizes.add(`${w.toFixed(2)},${h.toFixed(2)}`);if(Math.abs(w-1)>.05||Math.abs(h-1)>.05)varied++;}
