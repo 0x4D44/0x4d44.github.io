@@ -31,6 +31,9 @@ test('wave 19 F6: above the main cornice the paint stone is banded and streaked 
  // under the cornice wave 18's flat share; south faces and night untouched
  assert.ok(Math.abs(at(3,10,0)-BALMORAL_W18_PAINT_SOOT)<1e-6);
  assert.ok(Math.abs(at(3,30,0,[0,0,1])-1)<1e-9&&Math.abs(at(3,30,0,[0,0,-1],.05)-1)<1e-9);
+ // at a dim sky (luma 0.25, under the full-day gate) the stone over the cornice keeps wave 18's share exactly
+ const d18=1-(1-BALMORAL_W18_PAINT_SOOT)*((t:number)=>t*t*(3-2*t))((.25-.15)/.3);
+ for(const x of [1,4,9])assert.ok(Math.abs(at(x,31,0,[0,0,-1],.25)-d18)<1e-6&&Math.abs(at(x,40,1,[0,0,-1],.25)-d18)<1e-6,'dim sky: wave 18');
 });
 
 test('wave 19 F6: the facade\'s per-bay weights meet at the bay joint, no hard vertical edge',()=>{
@@ -48,8 +51,8 @@ test('wave 19 F6: the facade\'s per-bay weights meet at the bay joint, no hard v
 });
 
 test('wave 19 F6: by day the west face\'s lit stone is more saturated and its recesses deeper; other faces keep their tone',()=>{
- const w=balmoralWeathering(),code=w.split('\n').filter(l=>/float wRec = |vec3 wY = |\*\(1\.0-wRec\)\)/.test(l)).join('\n');
- const run=(col:number[],sampled:number[],wWest:number)=>{const vars:Record<string,Value>={diffuseColor:[...col,1],sampledDiffuseColor:[...sampled,1],wWest};glsl.run(code,{vars});return (vars.diffuseColor as number[]).slice(0,3);};
+ const w=balmoralWeathering(),code=w.split('\n').filter(l=>/float wFull = |float wRec = |vec3 wY = |\*\(1\.0-wRec\)\)/.test(l)).join('\n').replaceAll('hemisphereLights[0].skyColor','sky');
+ const run=(col:number[],sampled:number[],wWest:number)=>{const vars:Record<string,Value>={diffuseColor:[...col,1],sampledDiffuseColor:[...sampled,1],wWest,sky:[.7,.7,.7]};glsl.run(code,{vars});return (vars.diffuseColor as number[]).slice(0,3);};
  const stone=[.16,.13,.095],lit=run(stone,[.42,.33,.2],1),rec=run(stone,[.03,.03,.03],1);
  assert.ok(hsl(lit)>hsl(stone)*1.08,`sat ${hsl(stone).toFixed(3)} -> ${hsl(lit).toFixed(3)}`);
  assert.ok(luma(lit)>=luma(stone),'lit stone not darker');

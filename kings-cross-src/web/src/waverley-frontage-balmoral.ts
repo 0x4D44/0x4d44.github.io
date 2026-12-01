@@ -196,7 +196,7 @@ export const BALMORAL_W18_PAINT_SOOT=.8;
  *  it whose weight and depth follow a smooth noise along the wall, and streaks run down from it at hashed places in 0.7 m cells, soft
  *  edged; a broad patch noise scales the soot; each 0.45 m course takes its own tone, feathered along the course. `base` is the clean
  *  stone's share (`baseTower` on the tower, whose ledges stand further apart), the soot `soot` further to at most `cap`. ASSUMED weights and ledge heights (BALMORAL_LEVELS, the gable tiers). */
-export const BALMORAL_W19_PAINT={base:.95,baseTower:.88,course:.13,soot:1.7,cap:.6,
+export const BALMORAL_W19_PAINT={base:.92,baseTower:.88,course:.13,soot:1.7,cap:.6,
  hotel:[29.1,30.6,31.9,33.4,35.2,36.3],tower:[26.4,31.4,32.6,38.7,39.55,47.6]} as const;
 /** BALMORAL_W18_PAINT_SOOT as GLSL, after balmoralStreetTint; `gate` (a GLSL float) limits it to the hotel's stone. Wave 19: above the
  *  main cornice (P, the hotel's street level, m) the soot is banded and streaked (BALMORAL_W19_PAINT); `tower` (a GLSL float, 1 on the
@@ -246,7 +246,8 @@ export function balmoralPaintSoot(gate:string,P=0,tower='0.0'):string{
     mix(${hash('dot(pI+vec2(0.0,1.0),vec2(1.0,57.0))',1.0)},${hash('dot(pI+vec2(1.0,1.0),vec2(1.0,57.0))',1.0)},pF.x),pF.y);
    float pCourse = mix(${hash('floor(pA/2.2)+floor(pH/0.45)*7.31',19.73)},${hash('floor(pA/2.2)+1.0+floor(pH/0.45)*7.31',19.73)},smoothstep(0.0,1.0,fract(pA/2.2)));
    float pBanded = mix(${f(S.base)},${f(S.baseTower)},pTower)*(1.0+${f(S.course)}*(2.0*pCourse-1.0))*(1.0-min(${f(S.soot)}*pSoot*pPatch,${f(S.cap)}));
-   pMul = mix(pMul,pBanded,max(step(${f(BALMORAL_LEVELS.cornice)},pH),pTower));
+   // by full day only (none under sky luma 0.3), so the night keeps wave 18's stone exactly
+   pMul = mix(pMul,pBanded,max(step(${f(BALMORAL_LEVELS.cornice)},pH),pTower)*smoothstep(0.3,0.45,dot(hemisphereLights[0].skyColor,vec3(0.2126,0.7152,0.0722))));
   }
   diffuseColor.rgb *= mix(1.0,pMul,pStreet);
  }
@@ -287,7 +288,7 @@ export function balmoralWeathering():string{
  float wNb = wBay+(wU < 0.5 ? -1.0 : 1.0);
  float wE = 0.5*(1.0-smoothstep(0.0,${f(BALMORAL_W19_FEATHER)},min(wU,1.0-wU)));
 #if NUM_HEMI_LIGHTS > 0
- wE *= smoothstep(0.15,0.45,dot(hemisphereLights[0].skyColor,vec3(0.2126,0.7152,0.0722)));// by day only: the night's facade kept
+ wE *= smoothstep(0.3,0.45,dot(hemisphereLights[0].skyColor,vec3(0.2126,0.7152,0.0722)));// by full day only (none under sky luma 0.3): the night's facade kept
 #endif
  vec2 wP = vec2(vMapUv.x/2.6,wH/5.5), wI = floor(wP), wF = fract(wP);
  wF = wF*wF*(3.0-2.0*wF);
@@ -374,9 +375,10 @@ export function balmoralWeathering():string{
   // wave 19 (F6, the w18 weathering p1 score: from the Mound the hotel flatter than R-wv2-b's bright honey faces against dark recesses;
   // x 150-165 y 300-312 MEASURED saturation 0.12 against the photo's 0.16): on the west face by day its lit stone ${f(WV.sat)} times as
   // saturated and ${f(WV.lift)} as light, and the texture's dark recesses (heads, reveals, the frieze: luma under ${f(WV.dark[1])}) ${f(WV.recess)} darker
+  float wFull = smoothstep(0.3,0.45,dot(hemisphereLights[0].skyColor,vec3(0.2126,0.7152,0.0722)));// none under sky luma 0.3
   float wRec = 1.0-smoothstep(${f(WV.dark[0])},${f(WV.dark[1])},dot(sampledDiffuseColor.rgb,vec3(0.2126,0.7152,0.0722)));
   vec3 wY = vec3(dot(diffuseColor.rgb,vec3(0.2126,0.7152,0.0722)));
-  diffuseColor.rgb = mix(diffuseColor.rgb,mix(wY,diffuseColor.rgb,${f(WV.sat)})*${f(WV.lift)},wWest*(1.0-wRec))*(1.0-${f(WV.recess)}*wRec*wWest);
+  diffuseColor.rgb = mix(diffuseColor.rgb,mix(wY,diffuseColor.rgb,${f(WV.sat)})*${f(WV.lift)},wWest*wFull*(1.0-wRec))*(1.0-${f(WV.recess)}*wRec*wWest*wFull);
   // wave 16 (F6, both frontage baselines 1e96ba5b: from the east end the street fronts are one even tint; R-wv2-a2 varies course by course
   // and bay by bay): on the street fronts each 0.45 m course of each bay its own tone, +/-${f(C.tone*100)}% (wave 18: by day ${f(S.course*100)}%), and up to ${f(C.grey)} of the way to a
   // sooted grey-brown (the stone's own luma, a little warm), so stones and whole bays part in value and hue (ASSUMED weights)
