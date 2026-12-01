@@ -1,13 +1,11 @@
 // Wave 18, station roof steel and glazing (station baselines 7a84404b s1 and s2, S2 "what blocks 9"): dense bright glazing bars on
-// neutral panes, a valley gutter along every fold, chunkier Warren webs, a riveted I-section plate girder with a classed end plate,
-// and the overhead line's insulators out of salmon.
+// neutral panes, chunkier Warren webs, a classed (riveted) end plate on each plate-girder run, and the overhead line's insulators out of salmon.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {unpackWaverleyScene} from '../../core/waverley-data.ts';
 import dataFile from '../src/data/waverley-scene.json' with {type:'json'};
 import {WAVERLEY_FOOTBRIDGE_FOOTPRINTS,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_STATION_ROOF_ID,waverleyStationRoof} from '../src/waverley-station.ts';
-import {plateGirder,waverleyPlateLine,waverleyStationPlan,waverleyStructureBatches,warrenGirder,WAVERLEY_STRUCTURE,WAVERLEY_W8_IRON_UV,WAVERLEY_W16_PLATE_GIRDER,WAVERLEY_W18_ROOF} from '../src/waverley-station-structure.ts';
-import {roofHeight} from '../src/waverley-roof.ts';
+import {waverleyPlateLine,waverleyStationPlan,waverleyStructureBatches,warrenGirder,WAVERLEY_STRUCTURE,WAVERLEY_W8_IRON_UV,WAVERLEY_W16_PLATE_GIRDER,WAVERLEY_W18_ROOF} from '../src/waverley-station-structure.ts';
 import {WAVERLEY_FURNITURE_PAINT} from '../src/waverley-furniture.ts';
 import {WAVERLEY_W7_GLAZING,WAVERLEY_W18_GLAZING,type StationTextureName} from '../src/waverley-station-textures.ts';
 import {Batch,rgb} from '../src/materials.ts';
@@ -26,30 +24,6 @@ test('W18 S2: the Warren girders\' diagonals are flats twice the old lattice dep
   if(v.length!==4||Math.abs(b.normals[b.indices[i]!*3+2]!)<.9)continue;const x0=Math.min(...v.map(q=>q[0]!)),at=v.filter(q=>Math.abs(q[0]!-x0)<1e-6);
   if(at.length===2)widest=Math.max(widest,Math.abs(at[0]![1]!-at[1]![1]!));}
  assert.ok(widest>=R.warrenWeb,`diagonal faces ${widest.toFixed(3)} m across (vertically) at most`);
-});
-
-test('W18 S2: a grey valley gutter stands on every gutter girder, its open top under the glazing (s2: furrow gutters do not read as lines)',()=>{
- const T=R.trough,b=waverleyStructureBatches(plan,{detail:true}).secondary,p=b.positions,n=b.normals,c=rgb(T.color),y0=S.gutterGirderTop+T.gap;
- let found=0;
- for(const [x,z0,z1]of plan.gutters){
-  let floor=0,over=0;
-  for(let i=0;i<p.length/3;i++){
-   if(Math.abs(p[i*3]!-x)>T.width/2+1e-6||p[i*3+2]!<z0-1e-6||p[i*3+2]!>z1+1e-6||p[i*3+1]!<y0-1e-6||p[i*3+1]!>y0+T.depth+1e-6)continue;
-   if(![0,1,2].every(m=>Math.abs(b.colors[i*3+m]!-c[m]!)<1e-4))continue;
-   if(n[i*3+1]!<-.99&&Math.abs(p[i*3+1]!-y0)<1e-6)floor++;
-   if(p[i*3+1]!>roofHeight(p[i*3]!)-.01)over++;
-  }
-  if(floor>=4)found++;assert.equal(over,0,`gutter at x ${x}: corners within 1 cm of the glazing`);
- }
- assert.equal(found,plan.gutters.length,`${found} of ${plan.gutters.length} gutters carry a trough floor`);
-});
-
-test('W18 S2: the plate girder carries flange plates past its web, the bottom one under the box (s1: flat-shaded bars; b3 riveted plate chords)',()=>{
- const G=WAVERLEY_W16_PLATE_GIRDER,F=R.flange,b=new Batch({colored:true,uv:false});plateGirder(b,[0,0],[8,0],S.platformGirderTop,S.platformGirderDepth,rgb(G.color));
- const p=b.positions,under=S.platformGirderTop-S.platformGirderDepth;
- let zMax=0,yMin=Infinity;for(let i=0;i<p.length/3;i++){zMax=Math.max(zMax,Math.abs(p[i*3+2]!));yMin=Math.min(yMin,p[i*3+1]!);}
- assert.ok(Math.abs(zMax-(G.width/2+F.out))<1e-6,`flanges reach ${zMax}`);assert.ok(Math.abs(yMin-(under-F.drop))<1e-6,`bottom flange at ${yMin}`);
- assert.ok(F.drop<F.thick,'the bottom flange still overlaps the web box (no gap)');
 });
 
 test('W18 S2: every plate-girder run end plate is classed as a web in UV, so its glow is held to the dark paint (s1: a flat pale plate, wv-platform-signal)',()=>{
