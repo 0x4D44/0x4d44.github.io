@@ -262,8 +262,11 @@ export const LEAF_SPRITES_KEY='waverley-leaf-sprites';
  *  sky shows between the outer clumps and the inner ones read as depth (a tall narrow crown, the birch and poplar, `tall` of that again);
  *  each clump shaded from `self` at its foot to full at its top (a leaf mass lit from above); the crown's underside to `under[0]` below
  *  unit height `under[1]`, full from `under[2]`; and, where a clump spans `leaf.detailPx` px of radius or more (the near trees), its
- *  leaves: a noise `leaf.scale` cells to the clump's radius shading `leaf.shade` dark to light, and the outer clumps (past `hole.inner`
- *  of the crown's reach) holed where a coarser noise (`hole.scale`) falls under `hole.cut`: sky through the canopy's edge. ASSUMED. */
+ *  leaves: a noise `leaf.scale` cells to the clump's radius shading `leaf.shade` dark to light. ASSUMED.
+ *  Landing scorer (p2, 7bffda2d): the holes once cut in the near outer clumps read as dark painted dabs (tall crown x 195-208, y 358-372;
+ *  big crown x ~542, y 555) and left thin pale shards at the tall crown's top (x 197-250, y 263-312): no holes (the sky shows between
+ *  the spread clumps), and a near castle-side clump's rim is cut only `ragged` of LEAF_CLUMP.ragged deep, so its edge holds no
+ *  sub-clump flecks. */
 /** Own capture (p1): the near big crown (x 416-570) stayed one smooth mass, its clumps overlapping and its world-space mottle
  *  (LEAF_BREAKUP.clump, 0.6 m) a smear at 37 m; the far heads' top clumps stood off alone as dots. So a crown within `near.within` m of
  *  the eye (fading in from 0.7 of it) spreads `near.spread` and shrinks to `near.size`, its world mottle taken back out where its leaves
@@ -281,7 +284,7 @@ export const LEAF_SPRITES_KEY='waverley-leaf-sprites';
  *  6.5 to 3.5 cells a clump, its shade .72-1.12; (3) the tall near crown read as stacked paddles, not joined to its trunk: a tall
  *  narrow near crown spreads only `tall.spread` and keeps `tall.size` of its clumps, so they overlap into one tree with gaps (own capture
  *  p2: at 1.12 / .85 it closed back to one soft mass, sky in its box 34.9% against p1's 40.8%: 1.22 / .78). */
-export const CANOPY_CLUMPS={spread:1,size:1,tall:{spread:1.22,size:.78},self:.62,under:[.66,-.3,.35],leaf:{scale:3.5,shade:[.72,1.12],detailPx:[8,22]},rim:[.55,.8],gain:1.3,nearGain:1.15,hole:{scale:2.6,cut:.3,inner:.55},bump:.2,near:{within:90,spread:1.5,size:.6}} as const;
+export const CANOPY_CLUMPS={spread:1,size:1,tall:{spread:1.22,size:.78},self:.62,under:[.66,-.3,.35],leaf:{scale:3.5,shade:[.72,1.12],detailPx:[8,22]},rim:[.55,.8],gain:1.3,nearGain:1.15,ragged:.4,bump:.2,near:{within:90,spread:1.5,size:.6}} as const;
 /** leafBreakup, for spriteCrownGeometry's clouds: each clump's quad turned to face the eye in world space (and mapped back through the
  *  instance, so every later chunk sees an ordinary vertex), its normal tilted out at its corners, its outline cut to leaf clumps. */
 export function leafSprites<M extends THREE.Material>(m:M):M{
@@ -331,14 +334,13 @@ export function leafSprites<M extends THREE.Material>(m:M):M{
   float leafCut = 0.75 * leafNoise( leafQ ) + 0.25 * leafNoise( leafQ * 2.7 + 5.1 );
   float leafFine = 1.0 - smoothstep( 1.0 / ${f(C.leaf.detailPx[1])}, 1.0 / ${f(C.leaf.detailPx[0])}, leafPx );
   float leafLeaf = leafNoise( leafQ * ${f(C.leaf.scale/C.scale)} + 3.7 );
-  if ( 1.0 - leafR + leafDetail * ${f(C.ragged)} * ( leafCut - 0.5 ) < ${f(C.edge)} ) discard;
+  if ( 1.0 - leafR + leafDetail * ${f(C.ragged)} * mix( 1.0, ${f(CANOPY_CLUMPS.ragged)}, vLeafCastle * ( 1.0 - smoothstep( 1.0 / ${f(CANOPY_CLUMPS.leaf.detailPx[1])}, 1.0 / ${f(CANOPY_CLUMPS.leaf.detailPx[0])}, leafPx ) ) ) * ( leafCut - 0.5 ) < ${f(C.edge)} ) discard; // W19 p3: a near castle-side clump's rim cut shallower (CANOPY_CLUMPS.ragged)
   diffuseColor.rgb *= mix( 1.0, mix( ${f(C.leaf.shade[0])}, ${f(C.leaf.shade[1])}, leafLeaf ), leafFine );
   diffuseColor.rgb *= mix( ${f(C.inner)}, 1.0, vLeafInner );
-  // W19 C3: a castle-side tree's clumps lit on top, its underside shaded, the near trees' leaves and holes (CANOPY_CLUMPS)
+  // W19 C3: a castle-side tree's clumps lit on top, its underside shaded, the near trees' leaves (CANOPY_CLUMPS)
   if ( vLeafCastle > 0.5 ) {
    diffuseColor.rgb *= mix( ${f(K.gain)}, 1.0, clamp( uLeafNight, 0.0, 1.0 ) ) * mix( ${f(K.self)}, 1.0, smoothstep( -0.9, 0.7, vLeafUV.y ) ) * mix( ${f(K.under[0])}, 1.0, smoothstep( ${f(K.under[1])}, ${f(K.under[2])}, vLeafUp ) );
    float leafNear = 1.0 - smoothstep( 1.0 / ${f(K.leaf.detailPx[1])}, 1.0 / ${f(K.leaf.detailPx[0])}, leafPx );
-   if ( leafNear * step( ${f(K.hole.inner)}, vLeafInner ) * step( leafNoise( vec3( vLeafUV * ${f(K.hole.scale)}, vLeafSeed * 53.0 + 2.1 ) ), ${f(K.hole.cut)} ) > 0.5 ) discard;
    diffuseColor.rgb *= mix( 1.0, mix( ${f(K.leaf.shade[0])}, ${f(K.leaf.shade[1])}, leafNoise( vec3( vLeafUV * ${f(K.leaf.scale)}, vLeafSeed * 41.0 + 6.3 ) ) ), leafNear );
    leafBumpK = mix( 1.0, ${f(K.bump)}, leafNear );
    diffuseColor.rgb *= mix( 1.0, ${f(K.nearGain)}, leafNear * ( 1.0 - clamp( uLeafNight, 0.0, 1.0 ) ) ); // the gains by day only (W18 night tone)

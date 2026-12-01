@@ -16,7 +16,7 @@ const trees=placeTrees(T,new Footprints([...data.buildings,...data.roofs].map(b=
 const program=(m:THREE.Material)=>{const {vertexShader,fragmentShader}=THREE.ShaderLib.lambert!,sh={vertexShader,fragmentShader,uniforms:{}};m.onBeforeCompile(sh as never,undefined as never);return sh;};
 const f=(v:number)=>v.toFixed(3);
 
-test('W19 C3: a castle-side tree\'s crown is open clumps, each lit on top, its underside shaded, the near ones leaved and holed',()=>{
+test('W19 C3: a castle-side tree\'s crown is open clumps, each lit on top, its underside shaded, the near ones leaved',()=>{
  const g=scene.group.getObjectByName('waverley-garden-crowns') as THREE.Mesh,{vertexShader:vs,fragmentShader:fs}=program(g.material as THREE.Material);
  const K=CANOPY_CLUMPS;
  assert.ok(vs.includes('W19 C3: a castle-side tree\'s clumps spread'),'in the program');
@@ -31,12 +31,13 @@ test('W19 C3: a castle-side tree\'s crown is open clumps, each lit on top, its u
  assert.ok(fs.indexOf('leafBumpK = mix(')<fs.indexOf('* leafBumpK * ('),'set before the bump reads it');
  assert.ok(fs.includes('the world mottle (leafBreakup\'s LEAF_BREAKUP.shade) out again'),'no smear where the leaves show');
  assert.ok(fs.includes('W19 C3: a castle-side tree\'s clumps lit on top'));
- for(const v of [...K.rim,K.gain,K.nearGain,K.self,...K.under,K.leaf.scale,...K.leaf.shade,K.hole.scale,K.hole.cut,K.hole.inner])assert.ok(fs.includes(f(v)),`${v}`);
+ for(const v of [...K.rim,K.gain,K.nearGain,K.self,...K.under,K.leaf.scale,...K.leaf.shade,K.ragged])assert.ok(fs.includes(f(v)),`${v}`);
  // castle-side trees only (the same gate as the W18 night tone), never the Scott view's East Gardens
  assert.match(fs,/if \( vLeafCastle > 0\.5 \) \{/);assert.ok(CANOPY_OPEN.box[1]<-300);
- // the holes only in the near trees' outer clumps, never more than about a third of a clump (p1b, deliberate: .25 to .32, own capture p1
- // showed too few gaps through the near big crown)
- assert.ok(K.hole.cut<=.32&&K.hole.inner>=.5&&K.leaf.detailPx[0]>=6);
+ // landing scorer (p2, deliberate): the holes read as painted dabs and left pale shards, so none is cut; the near rim is cut shallower
+ assert.ok(!fs.includes('vLeafSeed * 53.0'),'no holes in the clumps');
+ assert.ok(K.ragged>0&&K.ragged<1&&fs.includes(`mix( 1.0, ${f(K.ragged)}, vLeafCastle *`),'a shallower rim on the near castle-side clumps');
+ assert.ok(K.leaf.detailPx[0]>=6);
 });
 
 test('W19 C3: a specimen birch on the near lawn terrace: tall and narrow, pale-trunked, its top under the Castle',()=>{
