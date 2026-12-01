@@ -1021,9 +1021,17 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
   return {t0,t1,yr};};
  // wave 21 (BALMORAL_W21.mansard): the street edges carrying the steep mansard, its top ring and the deck's inner ring (where the upper
  // stage's front slope reaches the mansard's top)
- const W21=BALMORAL_W21.mansard,yM=P+W21.top,steepR=insetRing(roof,W21.inset),deckR=insetRing(roof,L.mansardInset+U.run*(W21.top-L.mansard)/(BALMORAL_W20.ridge-L.mansard));
- const steep=roof.map((_,i)=>{const s=upperSpan(i),j=(i+1)%roof.length;if(!s||s.t0>0||s.t1<1||s.yr<P+BALMORAL_W20.ridge-1e-6)return false;
-  return [0,.5,1].every(t=>{const q=lerp(steepR[i]!,steepR[j]!,t);return Math.min(roofCap(q[0],q[1]),domeCap(q[0],q[1]))>=yM+.2;});});
+ // wave 21 (BALMORAL_W21.mansard): per street edge the steep mansard's span (the upper stage's, t0..t1), its top (under the sight-line
+ // caps over its top ring, 0.3 m under the upper stage's ridge) and its deck's inner ring (where the upper stage's front slope reaches
+ // that top), or null where it would not stand 0.5 m over the old mansard's top
+ const W21=BALMORAL_W21.mansard,steepR=insetRing(roof,W21.inset);
+ const steep=roof.map((_,i)=>{const s=upperSpan(i),j=(i+1)%roof.length;if(!s)return null;
+  const cap=(t0:number,t1:number)=>Math.min(...[0,.25,.5,.75,1].map(t=>{const q=lerp(steepR[i]!,steepR[j]!,t0+(t1-t0)*t);return Math.min(roofCap(q[0],q[1]),domeCap(q[0],q[1]))-.2;}));
+  // a span cut short by the west dome draws back from it, 2% of the edge at a time, until its caps clear the full top
+  let {t0,t1}=s;while(t0>0&&t0<.5&&cap(t0,t1)<P+W21.top)t0+=.02;while(t1<1&&t1>.5&&cap(t0,t1)<P+W21.top)t1-=.02;
+  const top=Math.min(P+W21.top,s.yr-.3,cap(t0,t1));
+  if(top<y2+.5)return null;
+  return {t0,t1,top,deck:insetRing(roof,L.mansardInset+U.run*(top-y2)/(s.yr-y2))};});
  // wave 13: a single stack on the attic at s0 (y ignored) to its cope ch: a shaft of half width hw from under the mansard top, a necking and a
  // corbelled cope, a row of cans (as wave 6-12's single stacks; ASSUMED sizes)
  // wave 16 (the w16 material p1 LAND score): each stack's paint vertex range, so the night's tower-foot flood can take the stacks round the
@@ -1057,13 +1065,19 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
   wallBox(b.paint,[a[0]+n[0]*.1,a[1]+n[2]*.1],[c[0]+n[0]*.1,c[1]+n[2]*.1],top-1.6,top-.5,.2,frieze,.2);// the frieze under it
   for(let s=.5;s<=len-.4;s+=L.bay/4)obox(b.paint,[a[0]+along[0]*s+n[0]*.32,top-1.05,a[1]+along[2]*s+n[2]*.32],along,[0,1,0],n,[.14,.55,.23],cornice);
   const ia=inner[i],ic=inner[(i+1)%roof.length];
-  if(steep[i]){// wave 21 (BALMORAL_W21.mansard): the steep slope from the wall line, the deck to the upper stage, an upright end by an old slope
-   const j=(i+1)%roof.length,sa=steepR[i]!,sc=steepR[j]!,da=deckR[i]!,dc=deckR[j]!,k=(yM-y1)/W21.inset;
-   b.paint.poly([[a[0],y1,a[1]],[c[0],y1,c[1]],[sc[0],yM,sc[1]],[sa[0],yM,sa[1]]],undefined,{facing:unit([n[0]*k,1,n[2]*k]),color:slate});
-   b.paint.poly([[sa[0],yM,sa[1]],[sc[0],yM,sc[1]],[dc[0],yM,dc[1]],[da[0],yM,da[1]]],undefined,{facing:[0,1,0],color:slate});
-   if(!steep[(i+roof.length-1)%roof.length])b.paint.poly([[a[0],y1,a[1]],[sa[0],yM,sa[1]],[da[0],yM,da[1]],[ia[0],y2,ia[1]]],undefined,{normal:tipUp([-along[0],0,-along[2]]),color:slate});
-   if(!steep[j])b.paint.poly([[c[0],y1,c[1]],[sc[0],yM,sc[1]],[dc[0],yM,dc[1]],[ic[0],y2,ic[1]]],undefined,{normal:tipUp(along),color:slate});
-  }else b.paint.poly([[a[0],y1,a[1]],[c[0],y1,c[1]],[ic[0],y2,ic[1]],[ia[0],y2,ia[1]]],undefined,{facing:unit([n[0],.5,n[2]]),color:slate});// mansard
+  const st=steep[i],old=(t0:number,t1:number)=>{const a0=lerp(a,c,t0),c0=lerp(a,c,t1),i0=lerp(ia,ic,t0),i1=lerp(ia,ic,t1);
+   b.paint.poly([[a0[0],y1,a0[1]],[c0[0],y1,c0[1]],[i1[0],y2,i1[1]],[i0[0],y2,i0[1]]],undefined,{facing:unit([n[0],.5,n[2]]),color:slate});};// mansard
+  if(st){// wave 21 (BALMORAL_W21.mansard): the steep slope from the wall line over the upper stage's span, the deck to it, upright ends
+   const j=(i+1)%roof.length,yM=st.top,k=(yM-y1)/W21.inset,at=(t:number)=>({w:lerp(a,c,t),s:lerp(steepR[i]!,steepR[j]!,t),d:lerp(st.deck[i]!,st.deck[j]!,t),n:lerp(ia,ic,t)});
+   const A=at(st.t0),Z=at(st.t1);
+   b.paint.poly([[A.w[0],y1,A.w[1]],[Z.w[0],y1,Z.w[1]],[Z.s[0],yM,Z.s[1]],[A.s[0],yM,A.s[1]]],undefined,{facing:unit([n[0]*k,1,n[2]*k]),color:slate});
+   b.paint.poly([[A.s[0],yM,A.s[1]],[Z.s[0],yM,Z.s[1]],[Z.d[0],yM,Z.d[1]],[A.d[0],yM,A.d[1]]],undefined,{facing:[0,1,0],color:slate});
+   // an end where the span stops short, or the next edge's mansard is not the same steep one
+   const same=(e:typeof st)=>!!e&&Math.abs(e.top-yM)<1e-6;
+   if(st.t0>0||!same(steep[(i+roof.length-1)%roof.length]))b.paint.poly([[A.w[0],y1,A.w[1]],[A.s[0],yM,A.s[1]],[A.d[0],yM,A.d[1]],[A.n[0],y2,A.n[1]]],undefined,{normal:tipUp([-along[0],0,-along[2]]),color:slate});
+   if(st.t1<1||!same(steep[j]))b.paint.poly([[Z.w[0],y1,Z.w[1]],[Z.s[0],yM,Z.s[1]],[Z.d[0],yM,Z.d[1]],[Z.n[0],y2,Z.n[1]]],undefined,{normal:tipUp(along),color:slate});
+   if(st.t0>0)old(0,st.t0);if(st.t1<1)old(st.t1,1);
+  }else old(0,1);
   // every edge of 3.5 m or more carries its bays, the pattern counted round the whole roofline (R-wv2-a: gables and stacks along the front)
   if(len<3.5)continue;
   const bays=Math.max(1,Math.floor(len/L.bay));
@@ -1110,7 +1124,7 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
     // wave 12 (the frontage baselines 90b121cd: a slate sliver in the valley beside the Princes Street bay gable, wv-balmoral-east-end x
     // 838-860 y 370-410, MEASURED by picking: the mansard at P+30.9 between this dormer and the bay gable): the dormer is drawn once the
     // bays are placed, its upper dormer on the side toward a bay gable within 7 m, so it fills that gap
-    const st=steep[i];
+    const st=!!steep[i];
     dormerDraws.push([toward=>{
     // wave 21 (BALMORAL_W21.dormer): on a steep mansard the dormers stand forward with the slate
     const c0:V3=[m[0]-n[0]*(st?BALMORAL_W21.dormer.lower:1.3),0,m[1]-n[2]*(st?BALMORAL_W21.dormer.lower:1.3)];
