@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {oldTownTiers,oldTownGablets,OLD_TOWN_GABLETS,NEAR_DORMERS,waverleyHeight,roofVariety,inOldTown,buildWaverleyCity} from '../src/waverley-city.ts';
-import {roofPlan,withCreases,rectangleOf,gablet,ROOF_ASSUMED,CHIMNEY} from '../src/waverley-city-roofs.ts';
+import {roofPlan,withCreases,rectangleOf,gablet,dormer,ROOF_ASSUMED,CHIMNEY} from '../src/waverley-city-roofs.ts';
 import {Batch} from '../src/materials.ts';
 import {createTerrain} from '../../core/terrain.ts';
 import type {TerrainFile} from '../../core/terrain.ts';
@@ -62,4 +62,14 @@ test('W19 C5: a tiered block is cut along one of its own axes, not square to the
   const [down,up]=t!,cut=down.outer.filter(p=>up.outer.some(q=>Math.hypot(q[0]-p[0],q[1]-p[1])<1e-6));assert.equal(cut.length,2,id);
   const R=rectangleOf(b.outer),l=Math.hypot(cut[1][0]-cut[0][0],cut[1][1]-cut[0][1]),d=[(cut[1][0]-cut[0][0])/l,(cut[1][1]-cut[0][1])/l];
   assert.ok(Math.max(Math.abs(d[0]*R.u[0]+d[1]*R.u[1]),Math.abs(-d[0]*R.u[1]+d[1]*R.u[0]))>.999,`${id}: the cut along an axis`);}
+});
+
+test('W19 p2: a windowed dormer\'s roof and a gable\'s cheeks and copes carry their map in metres, not one texel',()=>{
+ // landing scorer, w19 oldtown2 p1: near dormers as flat near-black slabs; gable copes as flat grey humps
+ const spread=(b:Batch)=>{let lo=Infinity,hi=-Infinity;for(let i=0;i<b.uvs.length;i++){lo=Math.min(lo,b.uvs[i]);hi=Math.max(hi,b.uvs[i]);}return hi-lo;};
+ const at=(x:number,z:number)=>10+Math.max(0,.8*(5-Math.abs(z))),d={x:0,z:4.1,y:at(0,4.1),n:[0,1] as [number,number]};
+ const f=new Batch({colored:true}),r=new Batch({colored:true});dormer(f,r,d,at,[1,1,1],true);assert.ok(spread(r)>.5,'windowed dormer roof mapped');
+ const f2=new Batch({colored:true}),r2=new Batch({colored:true});dormer(f2,r2,d,at,[1,1,1],false);assert.equal(spread(r2),0,'other dormers as before');
+ const {b,plan,outer}=planOf('way/294344731'),g=oldTownGablets(b.id,plan,outer,b.holes,undefined)[0],gf=new Batch({colored:true}),gr=new Batch({colored:true});
+ gablet(gf,gr,g,plan.at,[1,1,1],[1,1,1]);assert.ok(spread(gr)>.5,'copes mapped');
 });

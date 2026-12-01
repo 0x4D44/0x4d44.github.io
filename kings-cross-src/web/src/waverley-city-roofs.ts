@@ -167,7 +167,9 @@ export function dormer(front:Batch,roof:Batch,d:{x:number;z:number;y:number;n:Pt
   // W17 (own capture p2: a near dormer's cheek in the slates drew near black, panorama x 830-848, y 459-483, (4,5,6), where the shaded
   // roof beside it is (37,40,41)): a windowed dormer's cheeks are its front's stone
   (pane?front:roof).poly([P(sa*hw,0,Y(sa*hw,0)),P(sa*hw,0,top),P(sa*hw,kt,top)],undefined,pane?{facing:side,color}:{facing:side});
-  roof.poly([P(sa*hw,0,top),P(0,0,ridge),P(0,kr,ridge),P(sa*hw,kt,top)],undefined,{facing:[t[0]*sa,1,t[1]*sa]});}
+  // W19 (landing scorer, w19 oldtown2 p1: the near dormers, panorama x 745-770, y 528-535, flat near-black slabs): a windowed dormer's
+  // roof takes the slates' map in plan metres, as roofSurface's do, not one texel
+  const rq=[P(sa*hw,0,top),P(0,0,ridge),P(0,kr,ridge),P(sa*hw,kt,top)];roof.poly(rq,pane?rq.map(q=>[q[0],q[2]] as [number,number]):undefined,{facing:[t[0]*sa,1,t[1]*sa]});}
 }
 
 /** Insert the points where each crease crosses the ring's edges, so a wall's top follows the roof exactly. */
@@ -234,7 +236,7 @@ export function gablet(front:Batch,roof:Batch,g:Gablet,at:(x:number,z:number)=>n
  const P=(a:number,k:number,y:number):V3=>[g.x+t[0]*a-n[0]*k,y,g.z+t[1]*a-n[1]*k];
  const facing:V3=[n[0],0,n[1]],behind:V3=[-n[0],0,-n[1]],dark:Rgb=[color[0]*.8,color[1]*.8,color[2]*.8];
  // the gable's head at the plane k: a triangle, or `steps` crow steps a side (each standing over the roof line at its outer edge)
- const head=(k:number,face:V3,c:Rgb)=>{if(!g.steps){front.poly([P(-hw,k,top),P(hw,k,top),P(0,k,ridge)],undefined,{facing:face,color:c});return;}
+ const head=(k:number,face:V3,c:Rgb)=>{if(!g.steps){front.poly([P(-hw,k,top),P(hw,k,top),P(0,k,ridge)],[[0,0],[2*hw,0],[hw,g.gable]],{facing:face,color:c});return;}
   const s=hw/g.steps,r=g.gable/g.steps;for(let i=0;i<g.steps;i++){const a=hw-i*s,y0=top+i*r,y1=y0+r;front.poly([P(-a,k,y0),P(a,k,y0),P(a,k,y1),P(-a,k,y1)],[[0,0],[2*a,0],[2*a,r],[0,r]],{facing:face,color:c});
    if(k===0)front.poly([P(-a,k,y0),P(a,k,y0),P(a,k,y1),P(-a,k,y1)],[[0,0],[2*a,0],[2*a,r],[0,r]],{facing:behind,color:dark});}};
  front.poly([P(-hw,0,g.y),P(hw,0,g.y),P(hw,0,top),P(-hw,0,top)],[[0,0],[2*hw,0],[2*hw,g.height],[0,g.height]],{facing,color});head(0,facing,color);
@@ -243,13 +245,16 @@ export function gablet(front:Batch,roof:Batch,g:Gablet,at:(x:number,z:number)=>n
   front.poly([P(-pw,-.03,y0),P(pw,-.03,y0),P(pw,-.03,y1),P(-pw,-.03,y1)],[[0,0],[2*pw,0],[2*pw,y1-y0],[0,y1-y0]],{facing,color:pane});}
  const reach=Math.max(g.depth,30),kt=reachUp(at,g.x,g.z,n,top,reach),kr=reachUp(at,g.x,g.z,n,ridge,reach);
  for(const sa of [-1,1]){const side:V3=[t[0]*sa,0,t[1]*sa],a=sa*hw;
-  if(!g.depth){front.poly([P(a,0,g.y),P(a,0,top),P(a,kt,top)],undefined,{facing:side,color});
-   roof.poly([P(a,0,top),P(0,0,ridge),P(0,kr,ridge),P(a,kt,top)],undefined,{facing:[t[0]*sa,1,t[1]*sa],color:slates});continue;}
+  // W19 p2 (landing scorer, w19 oldtown2 p1: grey humps at panorama x 147-187, y 397-404): cheeks and copes take the ashlar's map in
+  // metres (one texel read flat grey)
+  const kU=(q:V3[]):[number,number][]=>q.map(v=>[(v[0]-g.x)*-n[0]+(v[2]-g.z)*-n[1],v[1]]),pU=(q:V3[]):[number,number][]=>q.map(v=>[v[0],v[2]]);
+  if(!g.depth){const ch=[P(a,0,g.y),P(a,0,top),P(a,kt,top)],rf=[P(a,0,top),P(0,0,ridge),P(0,kr,ridge),P(a,kt,top)];front.poly(ch,kU(ch),{facing:side,color});
+   roof.poly(rf,pU(rf),{facing:[t[0]*sa,1,t[1]*sa],color:slates});continue;}
   // over a platform: the cheek closes down onto the slope (from the wall head to where it meets the platform) and the platform
   const kp=reachUp(at,g.x,g.z,n,at(g.x-n[0]*g.depth,g.z-n[1]*g.depth)-.01,g.depth),yb=at(g.x+t[0]*a-n[0]*g.depth,g.z+t[1]*a-n[1]*g.depth);
   const cheek=[P(a,0,g.y),P(a,0,top),P(a,g.depth,top),P(a,g.depth,yb)];if(kp>.05)cheek.push(P(a,kp,at(g.x+t[0]*a-n[0]*kp,g.z+t[1]*a-n[1]*kp)));
-  front.poly(cheek,undefined,{facing:side,color});
-  roof.poly([P(a,0,top),P(0,0,ridge),P(0,g.depth,ridge),P(a,g.depth,top)],undefined,{facing:[t[0]*sa,1,t[1]*sa],color:slates});}
- if(g.depth){const yb=at(g.x-n[0]*g.depth,g.z-n[1]*g.depth);front.poly([P(-hw,g.depth,yb),P(hw,g.depth,yb),P(hw,g.depth,top),P(-hw,g.depth,top)],undefined,{facing:behind,color:dark});head(g.depth,behind,dark);}
+  front.poly(cheek,kU(cheek),{facing:side,color});
+  const rf=[P(a,0,top),P(0,0,ridge),P(0,g.depth,ridge),P(a,g.depth,top)];roof.poly(rf,pU(rf),{facing:[t[0]*sa,1,t[1]*sa],color:slates});}
+ if(g.depth){const yb=at(g.x-n[0]*g.depth,g.z-n[1]*g.depth);front.poly([P(-hw,g.depth,yb),P(hw,g.depth,yb),P(hw,g.depth,top),P(-hw,g.depth,top)],[[0,0],[2*hw,0],[2*hw,top-yb],[0,top-yb]],{facing:behind,color:dark});head(g.depth,behind,dark);}
  return front.triangles+roof.triangles-t0;
 }
