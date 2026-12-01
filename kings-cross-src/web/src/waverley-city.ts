@@ -496,17 +496,6 @@ export const OLD_TOWN_FACES={tone:.14,gable:.6,gableLen:12} as const;
  *  dark slabs at x 740-820, y 515-545, so it keeps its plain roof. */
 export const NEAR_DORMERS={ids:['way/320807243','way/82407381','way/320807242'],dormer:{minRise:2.4,spacing:3.2,clear:1.2}} as const;
 const nearDormers=(id:string):RoofVariety|undefined=>(NEAR_DORMERS.ids as readonly string[]).includes(id)?{pitchDeg:ROOF_ASSUMED.pitchDeg,maxRise:ROOF_ASSUMED.maxRise,chimneySpacing:CHIMNEY.spacing,stack:CHIMNEY,dormer:NEAR_DORMERS.dormer}:undefined;
-/** W18 C5 (city scorer 1, 7a84404b, C5 gap 3: the panorama's near roofs, x 640-1280, y 430-560, "almost no dormers and few gables;
- *  wv3-c2 shows many dormers and crow-stepped gables"): MEASURED (Node raycast from the panorama eye) the pitched roofs there past
- *  NEAR_DORMERS' houses are these `ids`, 90-200 m off on the slope under Regent Road (Calton Road's tenements and the hotel). Each takes a row
- *  of DORMER_PANE-windowed dormers on the slopes that look toward the panorama's eye `eye` (within `cos`), one every `spacing` m (by a hash
- *  of the block), under NEAR_DORMERS' attic rise, and crow-stepped gables (CROW_STEP) on its gable ends. Only these: a rule by kind or by
- *  radius would reach roofs no frozen view needs. ASSUMED layout, after R-wv3-c2. */
-export const NEAR_ROOFS={ids:['way/320807245','way/320807237','way/166369324','way/166369319','way/320807235'],eye:[365,-301] as Pt,cos:.3,spacing:[4.5,6.5]} as const;
-const nearRoof=(b:{id:string;outer:readonly Pt[]}):RoofVariety|undefined=>{if(!(NEAR_ROOFS.ids as readonly string[]).includes(b.id))return undefined;
- const c=centre([...b.outer]),dx=NEAR_ROOFS.eye[0]-c[0],dz=NEAR_ROOFS.eye[1]-c[1],l=Math.hypot(dx,dz)||1,f=((mixedHash(`${b.id}#near`)>>>5)%1000)/1000;
- return {pitchDeg:ROOF_ASSUMED.pitchDeg,maxRise:ROOF_ASSUMED.maxRise,chimneySpacing:CHIMNEY.spacing,stack:CHIMNEY,dormer:NEAR_DORMERS.dormer,
-  platformDormers:{toward:[dx/l,dz/l],cos:NEAR_ROOFS.cos,spacing:NEAR_ROOFS.spacing[0]+(NEAR_ROOFS.spacing[1]-NEAR_ROOFS.spacing[0])*f}};};
 export function oldTownBand(id:string,band:readonly [number,number,number],old:boolean):readonly [number,number,number]{
  const cleaned=CITY_BANDS.tones.find(t=>t.name==='cleaned')!.rgb,greyBrown=CITY_BANDS.tones.find(t=>t.name==='grey-brown')!.rgb;
  return old&&band===cleaned&&((mixedHash(`${id}#soot`)>>>3)%1000)/1000>=OLD_TOWN_SOOT.keep?greyBrown:band;
@@ -722,7 +711,7 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
   const h=!style&&caltonTomb(b)&&b.id!==CALTON_TOMBS.hume?(()=>{const r=ground.rangeUnder(b.outer,1);return {...h0,height:h0.height+r.max-r.min};})():!style&&castleSeated(centre([...b.outer]))?castleSeat(h0,ground.rangeUnder(b.outer,4)):h0; // wave 17 C1 (castleSeat)
   const pavilion=!style&&gardenPavilion(b,h.height),tomb=!style&&caltonTomb(b),ruin=!style&&(roofless(b)||tomb);
   const oldTown=!style&&inOldTown(centre([...b.outer]))&&!pavilion,variety=oldTown?roofVariety(b.id):undefined;
-  const base=ground.rangeUnder(b.outer,caltonTomb(b)?1:4).min,plan=roofPlan({...b,height:h.height,tags:ruin?{...b.tags,'roof:shape':'flat'}:b.tags},base,variety??(style?undefined:nearDormers(b.id)??nearRoof(b))); // W18 (NEAR_ROOFS)
+  const base=ground.rangeUnder(b.outer,caltonTomb(b)?1:4).min,plan=roofPlan({...b,height:h.height,tags:ruin?{...b.tags,'roof:shape':'flat'}:b.tags},base,variety??(style?undefined:nearDormers(b.id)));
   const {color:blockColor,roofColor}=cityBlockColours(b.id),stone=style?undefined:waverleySandstone(b.id);
   const castle=!style&&inCastle(centre([...b.outer])),tone=castle?CASTLE_TONE.walls:ruin&&!tomb?RUIN.tone:[1,1,1];
   const lift=oldTown?OLD_TOWN_ROOF.tone[0]+(OLD_TOWN_ROOF.tone[1]-OLD_TOWN_ROOF.tone[0])*((mixedHash(b.id)>>>4)%11)/10:1;
@@ -813,11 +802,8 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
    const size={along:base.along,across:base.across*(STACKS.across[0]+(STACKS.across[1]-STACKS.across[0])*f(10)),above:base.above*(STACKS.above[0]+(STACKS.above[1]-STACKS.above[0])*f(20))};
    const sh=(f(5)-.5)*2*STACKS.shift,at={x:c.x+plan.u[0]*sh,z:c.z+plan.u[1]*sh,y:c.y};chimney(plainWalls,at,plan.u,plan.eave,color,size);
    if(f(15)<(variety?OLD_TOWN_STACKS.pots:STACKS.pots)){const P=STACKS.pot;chimney(plainWalls,{x:at.x,z:at.z,y:at.y+size.above},plan.u,at.y+size.above-.05,[color[0]*P.tone[0],color[1]*P.tone[1],color[2]*P.tone[2]],{along:P.side,across:size.across*P.row,above:P.height});}}
-  // W18 (NEAR_ROOFS): crow steps on every near roof's gable ends, NEAR_DORMERS' houses' too (own capture p1: NEAR_ROOFS' own roofs stand
-  // mostly behind the trees and the houses, MEASURED raycast: the near box's pitched roofs in view are NEAR_DORMERS' and way/320807245's)
-  const near=!style&&(!!nearRoof(b)||!!nearDormers(b.id));
-  if((near||variety&&((mixedHash(b.id)>>>23)%100)/100<CROW_SHARE)&&plan.chimneys.length&&!plain)crowSteps(plainWalls,plan,b.outer,color);
-  if(style?.dormers!==false)for(const d of plan.dormers??[])dormer(plainWalls,buildingTops,d,plan.at,color,near);
+  if(variety&&plan.chimneys.length&&!plain&&((mixedHash(b.id)>>>23)%100)/100<CROW_SHARE)crowSteps(plainWalls,plan,b.outer,color);
+  if(style?.dormers!==false)for(const d of plan.dormers??[])dormer(plainWalls,buildingTops,d,plan.at,color,!style&&!!nearDormers(b.id));
   // Per-block snow depth follows the existing deterministic slate palette.
   // Height above the eave lets the fragment shader keep a narrow exposed edge;
   // flat roofs have no pitched eave band. No vertices or draws are added.

@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import {buildWaverleyCity,oldTownTiers,OLD_TOWN_TIERS,OLD_TOWN_FACES,SLIVER_PARTS,sliverBlock,plainBlock,waverleyHeight,NEAR_ROOFS} from '../src/waverley-city.ts';
+import {buildWaverleyCity,oldTownTiers,OLD_TOWN_TIERS,OLD_TOWN_FACES,SLIVER_PARTS,sliverBlock,plainBlock,waverleyHeight} from '../src/waverley-city.ts';
 import {LIDAR_HEIGHTS,cityHeight} from '../src/waverley-city-heights.ts';
 import {buildBurialGround,BURIAL_STONES} from '../src/waverley-city-burial.ts';
 import {Batch} from '../src/materials.ts';
@@ -76,13 +76,3 @@ test('W18 C5: the burial ground\'s stones vary in kind and run darker than W14\'
  assert.ok(tall>=10,`${tall} obelisk vertices`);
 });
 
-test('W18 C5: the panorama\'s near roofs carry windowed dormers toward the eye and crow-stepped gables',()=>{
- const tris=(p:ReturnType<typeof buildWaverleyCity>,name:string)=>{const m=p.group.getObjectByName(name) as THREE.Mesh|undefined;return m?m.geometry.index!.count/3:0;};
- const near=NEAR_ROOFS.ids.map(block),plain=near.map(b=>({...b,id:`${b.id}-plain`}));
- const a=buildWaverleyCity({buildings:near},T),b=buildWaverleyCity({buildings:plain},T);
- try{const extra=tris(a,'waverley-building-ashlar')-tris(b,'waverley-building-ashlar');
-  // a windowed dormer: its front, gable, pane and cheeks (7 triangles) in the ashlar; a crow step a stack's (up to 10)
-  assert.ok(extra>=60,`${extra} more ashlar triangles on the near roofs`);
-  assert.ok(tris(a,'waverley-building-tops')>tris(b,'waverley-building-tops'),'the dormers\' roofs in the slates');
- }finally{a.dispose();b.dispose();}
-});
