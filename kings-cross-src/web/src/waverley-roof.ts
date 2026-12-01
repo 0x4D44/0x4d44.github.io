@@ -115,6 +115,20 @@ export const WAVERLEY_ROOF_GANTRIES={width:.8,lift:.35,stringer:.22,rail:1,bar:.
  *  a furrow at plan [x, z], `size` [x, y, z] (m), sitting on the gutter; any not wholly over the roof is left out. ASSUMED places, size and
  *  tone (no source; read off that photo). */
 export const WAVERLEY_ROOF_PLANT={size:[1.5,1.9,2.8],boxes:[[36,10],[60,-46],[204,-56],[252,-30],[-36,2],[12,-52]],tone:grey(.6)} as const;
+/** Wave 22, S1 item 3 (station baseline d2579a64, both scorers: "no gantries or plant cabins on the slopes; wv1-a shows ridge access
+ *  gantries and a plant cabin"): in the near rows of wv-roof-from-north-bridge, where the wave 5 kit (above) does not reach,
+ *  - `gantry`: an open-railed access walkway along plan z `z`, from x `x[0]` to `x[1]`, climbing over the ridges between (its deck `lift`
+ *    over the glazing, following its profile): a dark grated deck `width` wide with a toe board `toe` deep each side, a knee rail and a
+ *    handrail (`bar` deep, tops at `knee` and `handrail` over the deck) on posts at most `post` m apart, the rails pale aluminium. Open,
+ *    not panelled: thin pale lines over the dark deck, as R-wv1-a's railed walkways (the wave 7 panels read as gables);
+ *  - `cabin`: a plant cabin standing in the furrow at plan `at`, `size` [x, y, z] m, pale grey sheet, its door [w, h] and a louvre [w, h]
+ *    on the east face in `doorTone`, under an overhanging lid `lid` m thick.
+ *  Places and sizes ASSUMED (no source places them; real scale for a walkway and a small plant room, read off R-wv1-a); the cabin sits on
+ *  the furrow at 96, whose foot the ridge at 102 hides from North Bridge, so its upper 1.7 m shows. */
+export const WAVERLEY_W22_ROOF_KIT={
+ gantry:{z:10,x:[84,105] as const,width:.8,lift:.3,toe:.12,knee:.5,handrail:1.05,bar:.045,post:1.5,deck:grey(.12),rail:grey(.66)},
+ cabin:{at:[96,17] as const,size:[2.4,2.7,3.2] as const,tone:grey(.48),door:[.9,2] as const,louvre:[.9,.5] as const,doorTone:grey(.2),lid:.12,lidTone:grey(.36)},
+} as const;
 /** The roof's height (y) at east coordinate x: gutter at each furrow, ridge midway, straight slopes. */
 export function roofHeight(x:number,profile:RidgeRoofProfile=WAVERLEY_ROOF_PROFILE):number{
  const half=profile.pitch/2,t=((x-profile.phase)%profile.pitch+profile.pitch)%profile.pitch;return profile.gutter+profile.rise*(1-Math.abs(t-half)/half);
@@ -327,6 +341,30 @@ export function roofFurnitureBatch(outer:readonly Pt[],holes:readonly (readonly 
  }
  const Pl=WAVERLEY_ROOF_PLANT,[sx,sy,sz]=Pl.size;
  for(const [x,z]of Pl.boxes)if(over(x-sx/2,z-sz/2,z+sz/2)&&over(x+sx/2,z-sz/2,z+sz/2))rails.box([x,profile.gutter+sy/2,z],[sx,sy,sz],{skip:['-y'],color:Pl.tone});
+ // Wave 22 (WAVERLEY_W22_ROOF_KIT): an open-railed access gantry over the near ridges and a plant cabin in a near furrow.
+ const K=WAVERLEY_W22_ROOF_KIT,Kg=K.gantry,kz=[Kg.z-Kg.width/2,Kg.z+Kg.width/2] as const;
+ for(let k=Math.floor((Kg.x[0]-profile.phase)/half);profile.phase+k*half<Kg.x[1];k++){
+  const xa=Math.max(Kg.x[0],profile.phase+k*half),xb=Math.min(Kg.x[1],profile.phase+(k+1)*half);
+  if(xb-xa<.5||!over(xa,kz[0],kz[1])||!over(xb,kz[0],kz[1]))continue;
+  const ya=height(xa)+Kg.lift,yb=height(xb)+Kg.lift,y=(x:number)=>ya+(yb-ya)*(x-xa)/(xb-xa);
+  rails.poly([[xa,ya,kz[0]],[xb,yb,kz[0]],[xb,yb,kz[1]],[xa,ya,kz[1]]],undefined,{facing:[0,1,0],color:Kg.deck});
+  for(const [i,zz]of kz.entries()){
+   const out:V3=[0,0,i?1:-1],band=(lo:number,hi:number,color:Rgb):void=>rails.poly([[xa,ya+lo,zz],[xb,yb+lo,zz],[xb,yb+hi,zz],[xa,ya+hi,zz]],undefined,{facing:out,color});
+   band(-Kg.toe/2,Kg.toe/2,Kg.deck);band(Kg.knee-Kg.bar,Kg.knee,Kg.rail);band(Kg.handrail-Kg.bar,Kg.handrail,Kg.rail);
+   const n=Math.max(1,Math.round((xb-xa)/Kg.post));
+   for(let j=0;j<n;j++){const x=xa+(xb-xa)*j/n,yy=y(x);rails.poly([[x-Kg.bar/2,yy-Kg.toe/2,zz],[x+Kg.bar/2,yy-Kg.toe/2,zz],[x+Kg.bar/2,yy+Kg.handrail,zz],[x-Kg.bar/2,yy+Kg.handrail,zz]],undefined,{facing:out,color:Kg.rail});}
+  }
+ }
+ {const Kc=K.cabin,[cx,cz]=Kc.at,[ex,ey,ez]=Kc.size;
+  if(over(cx-ex/2,cz-ez/2,cz+ez/2)&&over(cx+ex/2,cz-ez/2,cz+ez/2)){
+   rails.box([cx,profile.gutter+ey/2,cz],[ex,ey,ez],{skip:['-y'],color:Kc.tone});
+   // its door and louvre on the east face (toward North Bridge), a hair proud
+   const fx=cx+ex/2+.01,quad=(z0:number,z1:number,y0:number,y1:number,color:Rgb)=>rails.poly([[fx,y0,z0],[fx,y0,z1],[fx,y1,z1],[fx,y1,z0]],undefined,{facing:[1,0,0],color});
+   quad(cz-Kc.door[0]/2-.5,cz+Kc.door[0]/2-.5,profile.gutter,profile.gutter+Kc.door[1],Kc.doorTone);
+   quad(cz+.55,cz+.55+Kc.louvre[0],profile.gutter+ey-.35-Kc.louvre[1],profile.gutter+ey-.35,Kc.doorTone);
+   // a lid slab, a shade darker, overhanging
+   rails.box([cx,profile.gutter+ey+Kc.lid/2,cz],[ex+.2,Kc.lid,ez+.2],{skip:['-y'],color:Kc.lidTone});
+  }}
  return rails;
 }
 /** S1 from above (R-wv1-a, R-wv1-a3): the cassettes read silver, not matte charcoal. `color` (sRGB) lifts the panes' diffuse response; the glass
@@ -413,6 +451,27 @@ const WAVERLEY_TRANSOM_TILE=WAVERLEY_STATION_TEXTURES.cassettes.tile[0];
 // main's capture); gain and cap a quarter of wave 12's (p1 at a half: the nearest line still +34 at y 559), so a line sits about +20
 // over the pane. ASSUMED.
 export const WAVERLEY_ROOF_TRANSOM_GLINT={width:.025,spacing:1.2,power:6,gain:.15,cap:.0225,nearFade:[.008,.04],nearFloor:.3} as const;
+/** Wave 22, S1 item 2 (station baseline d2579a64, both scorers: "the near gables (x 490-720, y 460-605 of wv-roof-from-north-bridge) are
+ *  plain white; wv1-a shows ribbed cladding with a frame"): on the outward face only (the plain one, addGableFaces), vertical ribs every
+ *  `rib` m along the gable, each a shaded edge `shade` m wide at `shadeTone` and a lit edge `lit` m wide at `litTone` beside it (the
+ *  profiled sheet's standing ribs in sun), and a frame: a flashing `frame` m deep under the rake (the roof's own height at that x,
+ *  WAVERLEY_ROOF_PROFILE) and over the foot at `foot` m, at `frameTone`. Box-filtered pulses, so far gables average to a tone. Day and
+ *  night alike (it is the sheet's form). ASSUMED sizes and tones, read off R-wv1-a; no published section. */
+export const WAVERLEY_W22_GABLE_RIBS={rib:.3,shade:.06,shadeTone:.74,lit:.05,litTone:1.04,frame:.22,foot:8.05,frameTone:.7} as const;
+function w22GableRibChunk():string{
+ const R=WAVERLEY_W22_GABLE_RIBS,F=WAVERLEY_GABLE_FACE,P=WAVERLEY_ROOF_PROFILE,f=(v:number)=>v.toFixed(4);
+ return `// waverley-gable-w22-ribs-begin
+{
+  float w22RibU = dot( vGableWorld.xz, vec2( ${f(F.out[1])}, ${f(-F.out[0])} ) )/${f(R.rib)};
+  float w22RibShade = waverleyGablePulse( w22RibU, ${f(R.shade/R.rib)} );
+  float w22RibLit = waverleyGablePulse( w22RibU-${f(R.shade/R.rib)}, ${f(R.lit/R.rib)} );
+  float w22Rake = ${f(P.gutter)}+${f(P.rise)}*( 1.0-2.0*abs( fract( ( vGableWorld.x-${f(P.phase)} )/${f(P.pitch)} )-0.5 ) );
+  float w22Frame = max( step( w22Rake-${f(R.frame)}, vGableWorld.y ), step( vGableWorld.y, ${f(R.foot+R.frame)} ) );
+  float w22Rib = mix( 1.0+${f(R.shadeTone-1)}*w22RibShade+${f(R.litTone-1)}*w22RibLit, ${f(R.frameTone)}, w22Frame );
+  diffuseColor.rgb *= mix( 1.0, w22Rib, gableOut );
+}
+// waverley-gable-w22-ribs-end`;
+}
 /** Wave 9 fix (w9 fixes p1 score, item 1): the gable infills' material: its map (the ribbed stone-grey) on the face toward the station,
  *  and on the outward face (the world normal along WAVERLEY_GABLE_FACE.out) a plain near-white, so from above the gables read opaque
  *  white (S1) and from below the slope keeps its seams and tone (S2). The infills' two faces are separate triangles, so each is one or
@@ -426,6 +485,7 @@ vec3 gableWorldN = ( vec4( normal, 0.0 ) * viewMatrix ).xyz;
 float gableOut = step( 0.0, gableWorldN.x * ${F.out[0].toFixed(4)} + gableWorldN.z * ${F.out[1].toFixed(4)} );
 diffuseColor.rgb = mix( diffuseColor.rgb, vec3( ${c.r.toFixed(4)}, ${c.g.toFixed(4)}, ${c.b.toFixed(4)} ), gableOut );
 // waverley-gable-face-end
+${w22GableRibChunk()}
 // waverley-gable-glazing-begin
 float gableIn = 1.0-gableOut;
 float gableAlong = dot( vGableWorld.xz, vec2( ${F.out[1].toFixed(4)}, ${(-F.out[0]).toFixed(4)} ) );
@@ -479,6 +539,42 @@ reflectedLight.indirectDiffuse += WAVERLEY_GABLE_GLASS_NIGHT*gableGlass;
  *  averages to a tone, not speckle. The outward face (from above, S1) stays plain white. ASSUMED sizes and tones (the 0.6 / 2.4 m module
  *  of the cassettes, waverley-station-textures.ts), read off R-wv1-b2 and R-wv1-b3; no published section. */
 export const WAVERLEY_GABLE_GLAZING={sky:.5,grey:.45,glass:.12,bar:.78,mullion:.6,transom:1.2,barWidth:.06,lattice:2.4,latticeWidth:.09,latticeTone:.62} as const;
+/** Wave 22, S1 item 1 (station baseline d2579a64, both scorers' first S1 gap: "the slopes at x 570-1260, y 470-600 of
+ *  wv-roof-from-north-bridge are one flat grey-blue with a faint grid; wv1-a shows silvery cassettes with sheen, close bright glazing bars
+ *  and clear light and dark between the two faces of each fold"; MEASURED on main, x 760-1000 / y 490-535: mean 133 sRGB, sd 12). By day
+ *  only (faded with WAVERLEY_SHEEN_DAY, so the night program's output at full night is unchanged), after the wave 12 bars:
+ *  - `fold`: each slope's light graded from `fold[0]` at its furrow to `fold[1]` at its ridge (plan x on WAVERLEY_ROOF_PROFILE), so each
+ *    row reads as a fold, dark at its foot and silver at its crest, and two faces seen together differ;
+ *  - `cell`: each cassette (plan x up the slope by z across it, m) its own reflection, `spread` either side, faded out where a cassette
+ *    spans under a few pixels (`cellNear`, fwidth of the cell coordinate), so far rows do not speckle;
+ *  - `mullion`: a bright aluminium bar along the fall line every `mullion` m across the slope (the cassettes' long edges), `width` wide,
+ *    `lift` over the pane, box-filtered over the pixel and faded out by `mullionNear` as the bars close to under ~3 px;
+ *  - `silver`: the panes' blue-grey shifted toward neutral aluminium (linear multipliers).
+ *  ASSUMED values, read off R-wv1-a (no published section); the 0.6 m module is the cassettes' (waverley-station-textures.ts). */
+export const WAVERLEY_W22_CASSETTE={fold:[.8,1.16] as const,cell:[1.2,.6] as const,spread:.14,cellNear:[.15,.4] as const,
+ mullion:.6,width:.045,lift:1.3,mullionNear:[.12,.3] as const,silver:[1.05,1.02,.93] as const} as const;
+function w22CassetteChunk():string{
+ const C=WAVERLEY_W22_CASSETTE,P=WAVERLEY_ROOF_PROFILE,f=(v:number)=>v.toFixed(4);
+ return `// waverley-roof-w22-cassette-begin
+#ifdef USE_MAP
+{
+  vec2 w22Plan = vMapUv*vec2(${WAVERLEY_STATION_TEXTURES.cassettes.tile.map(v=>v.toFixed(3)).join(',')});
+  float w22Fold = 1.0-2.0*abs(fract((w22Plan.x-${f(P.phase)})/${f(P.pitch)})-0.5);
+  vec2 w22CellUv = w22Plan/vec2(${f(C.cell[0])},${f(C.cell[1])});
+  float w22CellPx = max(fwidth(w22CellUv.x),fwidth(w22CellUv.y));
+  float w22Hash = fract(sin(dot(floor(w22CellUv),vec2(12.9898,78.233)))*43758.5453);
+  float w22Cell = 1.0+${f(2*C.spread)}*(w22Hash-0.5)*(1.0-smoothstep(${f(C.cellNear[0])},${f(C.cellNear[1])},w22CellPx));
+  float w22MullionU = w22Plan.y/${f(C.mullion)};
+  float w22MullionNear = 1.0-smoothstep(${f(C.mullionNear[0])},${f(C.mullionNear[1])},fwidth(w22MullionU));
+  float w22Mullion = 1.0+${f(C.lift)}*waverleyRoofBar(w22MullionU,${f(C.width/C.mullion)})*w22MullionNear;
+  vec3 w22K = vec3(${C.silver.map(f).join(',')})*mix(${f(C.fold[0])},${f(C.fold[1])},w22Fold)*w22Cell*w22Mullion;
+  w22K = mix(vec3(1.0),w22K,WAVERLEY_SHEEN_DAY);
+  reflectedLight.directDiffuse *= w22K;
+  reflectedLight.indirectDiffuse *= w22K;
+}
+#endif
+// waverley-roof-w22-cassette-end`;
+}
 /** Add the sky sheen to the top cassettes' Lambert program, after the lights (and the roof shade) are summed. */
 export function addRoofSheen(material:THREE.MeshLambertMaterial):void{
  const before=material.onBeforeCompile,key=material.customProgramCacheKey(),S=WAVERLEY_ROOF_SHEEN,G=WAVERLEY_ROOF_GLARE,T=WAVERLEY_ROOF_TRANSOM_GLINT,V=WAVERLEY_ROOF_SILVER,W=WAVERLEY_ROOF_W10_GLASS,B=WAVERLEY_W12_CASSETTE_BARS;
@@ -556,6 +652,7 @@ float waverleyRoofBar( float u, float w ) {
 }
 #endif
 // waverley-roof-bar-lines-end
+${w22CassetteChunk()}
 // waverley-roof-transom-begin
 #if NUM_DIR_LIGHTS > 0 && defined(USE_MAP)
 {

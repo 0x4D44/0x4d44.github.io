@@ -23,6 +23,7 @@ import { WAVERLEY_W7_IRON_NIGHT ,WAVERLEY_W8_GUIDE_MESH} from './waverley-statio
 import { WAVERLEY_TRAY_NIGHT } from './waverley-furniture.ts';
 import { concourseCarvingNight } from './waverley-station-block.ts';
 import { bookingHallFrame, bookingHallLamps, bookingHallPendants, WAVERLEY_HALL } from './waverley-booking-hall.ts';
+import { WAVERLEY_ROOF_PROFILE } from './waverley-roof.ts';
 
 /** The share of the roof underside's daylight glow left at full night (waverley-underside-night). ASSUMED: dark glass, a trace of sky. */
 export const WAVERLEY_UNDERSIDE_NIGHT_GLOW = .1;
@@ -238,6 +239,41 @@ export const WAVERLEY_ROOF_BAY_HOLD = { cut: .75, tail: 20, feather: 6 } as cons
  *  (half the 12 m pitch, so ridge to gutter on both sides), from the map before this step, so nothing cascades from bay to bay and a bay
  *  with no lamp row stays dark. Night program's map only. ASSUMED level (rendered about 85-90 sRGB where the ridge reads ~100). */
 export const WAVERLEY_ROOF_BAY_ACROSS = { reach: 6, level: .85 } as const;
+/** Wave 22, S1 night (station baseline d2579a64, both scorers: in wv-roof-from-north-bridge at 22:00 "the two near glazed bays are a flat
+ *  tan wash, the bay behind drops hard to navy at y ~470, x 740-1000, y 440-470 at luma 21.8"): MEASURED by projecting the frozen camera,
+ *  that bay is the slope rising to the ridge at x 90, beyond the last lamp-lit bays (pendant rows at x ~102), so the across step (reach 6)
+ *  left it unlit. Under the roof every cell now takes at least `level` x the lit map within `reach` m across the bays (world x), weighted
+ *  (1 - (d/reach)^2)^2, so the light falls smoothly over the next bays instead of stopping at a bay line, and at least `floor` everywhere
+ *  under the roof (the concourse's light through the far glazing; the farthest bays glow faintly, not navy). The map feeds only the night
+ *  program. ASSUMED reach, level and floor. */
+export const WAVERLEY_W22_ROOF_SPILL = { reach: 20, level: .8, floor: .14 } as const;
+/** Wave 22, S1 night (same scorers: "a flat tan wash"; "make the night roof read as lit from below with gradients"): through the glazing
+ *  seen from above, each slope's light graded from `fold[0]` at its furrow to `fold[1]` at its ridge (the pendant rows hang under the
+ *  ridges), and each cassette (`cell`, plan x by z, m) its own `spread` either side, faded out where a cassette spans under a few pixels.
+ *  Night program only. ASSUMED. */
+export const WAVERLEY_W22_ROOF_NIGHT_GRADE = { fold: [.72, 1.12] as const, cell: [1.2, .6] as const, spread: .12, near: [.15, .4] as const } as const;
+/** Wave 22, S1 night (both scorers: "the gables glow with no visible source", x 540-720, y 460-605, mean luma 64): after dark the gables'
+ *  plain outward face (waverley-roof.ts addGableFaces) takes this factor on its diffuse and glow, so it sits with the dark roof round it
+ *  rather than reading lit. Night program only. ASSUMED. */
+export const WAVERLEY_W22_GABLE_NIGHT = .42;
+/** Wave 22, S1 night (station baseline d2579a64, both scorers: "in wv-platform-5-west and wv-platform-11-east stars show through the lit
+ *  roof glazing as white dots, e.g. at (133,43), (403,93), (228,160), (590,200)"): the stars are transparent points that write no depth,
+ *  and the underside glazing wrote none either, so a star sorted after it was drawn over it at full strength. After dark the glazing is
+ *  fully opaque (its 0.97 let 3% through) and writes depth (createWaverleyGlow setLevel), so no star shows through it. Night program
+ *  only. */
+const W22_UNDERSIDE_NIGHT = `
+// waverley-underside-w22-begin
+diffuseColor.a = mix(diffuseColor.a,1.0,uStationLampLevel);
+// waverley-underside-w22-end`;
+function w22RoofNightGrade(): string {
+  const G = WAVERLEY_W22_ROOF_NIGHT_GRADE, P = WAVERLEY_ROOF_PROFILE;
+  return `  // wave 22: graded up each slope and varied by cassette (WAVERLEY_W22_ROOF_NIGHT_GRADE)
+  float w22NightFold = 1.0-2.0*abs(fract((vStationLampWorld.x-${glsl(P.phase)})/${glsl(P.pitch)})-0.5);
+  vec2 w22NightCellUv = vStationLampWorld.xz/vec2(${glsl(G.cell[0])},${glsl(G.cell[1])});
+  float w22NightCellPx = max(fwidth(w22NightCellUv.x),fwidth(w22NightCellUv.y));
+  float w22NightHash = fract(sin(dot(floor(w22NightCellUv),vec2(12.9898,78.233)))*43758.5453);
+  paneLight *= mix(${glsl(G.fold[0])},${glsl(G.fold[1])},w22NightFold)*(1.0+${glsl(2*G.spread)}*(w22NightHash-0.5)*(1.0-smoothstep(${glsl(G.near[0])},${glsl(G.near[1])},w22NightCellPx)));`;
+}
 const inRing = (x: number, z: number, r: readonly (readonly [number, number])[]) => {
   let yes = false;
   for (let i = 0, j = r.length-1; i < r.length; j = i++) if ((r[i]![1] > z) !== (r[j]![1] > z) && x < (r[j]![0]-r[i]![0])*(z-r[i]![1])/(r[j]![1]-r[i]![1])+r[i]![0]) yes = !yes;
@@ -301,6 +337,18 @@ function roofLightMap(heads: readonly number[], footprint?: RoofFootprint) {
       for (let d = -across.reach; d <= across.reach; d++) if (x+d >= 0 && x+d < width) near = Math.max(near,before[z*width+x+d]!);
       const lifted = Math.round(across.level*near), i = z*width+x;
       if (lifted > cells[i]! && underRoof(x,z)) cells[i] = lifted;
+    }
+    // Wave 22 (WAVERLEY_W22_ROOF_SPILL): the lit bays' light spills on across the next bays, falling smoothly, over a dim floor.
+    const spill = WAVERLEY_W22_ROOF_SPILL, lit = cells.slice();
+    for (let z = 0; z < depth; z++) for (let x = 0; x < width; x++) {
+      if (!underRoof(x,z)) continue;
+      let near = 0;
+      for (let d = -spill.reach; d <= spill.reach; d++) if (x+d >= 0 && x+d < width) {
+        const t = Math.abs(d)/spill.reach, w = (1-t*t)*(1-t*t);
+        near = Math.max(near,lit[z*width+x+d]!*w);
+      }
+      const i = z*width+x;
+      cells[i] = Math.max(cells[i]!,Math.round(spill.level*near),Math.round(255*spill.floor));
     }
   }
   const map = new THREE.DataTexture(cells,width,depth,THREE.RedFormat);
@@ -584,6 +632,8 @@ reflectedLight.directDiffuse *= mix(1.0,0.45,uStationLampLevel);
     m.needsUpdate=true;
     undo.push(()=>{m.onBeforeCompile=before;m.customProgramCacheKey=key;m.needsUpdate=true;});
   };
+  const underside = (scene.getObjectByName('waverley-roof-underside') as THREE.Mesh | undefined)?.material as THREE.Material | undefined;
+  if (underside) { underside.userData.w22DepthWrite = underside.depthWrite; undo.push(() => { underside.depthWrite = underside.userData.w22DepthWrite; }); }
   const roof = scene.getObjectByName('waverley-roof');
   const heads = roof?.userData.platformLampHeads as number[] | undefined;
   const roofLight = heads?.length ? roofLightMap(heads, roof?.userData.roofFootprint as RoofFootprint | undefined) : undefined;
@@ -619,6 +669,7 @@ ${[-1,1].map(sg=>{const t=[1,2,3].map(k=>`${(WAVERLEY_ROOF_BAY_TAPER**(k-1)).toF
   interiorLight = max(interiorLight,min(roofBayBack,roofBayAhead));
   float pendantGlint = 0.08*smoothstep(0.57,0.92,interiorLight); // wave 7: 0.20 -> 0.08, no hot cream core over each pendant
   vec3 paneLight = vec3(0.93,0.99,1.0)*(0.022+0.32*interiorLight+pendantGlint);
+${w22RoofNightGrade()}
   // Warm the slopes over the pendant rows. Midtones have more headroom
   // than the already bright centres. Distant and intervening panes stay cool.
   vec3 roofEye = cameraPosition-vStationLampWorld;
@@ -651,16 +702,16 @@ if (abs(vStationLampNormal.x) > 0.10) {
   });
   // From below the glass is dark at night: its daylight glow (the milky pane, waverley-station.ts) fades with the lamps coming on, so the
   // roof never reads brighter than the lit floor; only lamplit steel and a faint sky stay.
-  patch('waverley-roof-underside',[.02,.025,.035],'1.0',false,`
+  patch('waverley-roof-underside',[.02,.025,.035],'1.0',false,lit=>`
 // waverley-underside-night-begin
 totalEmissiveRadiance *= mix(1.0,${WAVERLEY_UNDERSIDE_NIGHT_GLOW},uStationLampLevel);
 // At night the milky glass hides what is behind it (wave 3: the Balmoral crown's violet wash showed through as a blob in wv-platform-5-west).
 diffuseColor.a = mix(diffuseColor.a,${WAVERLEY_UNDERSIDE_NIGHT_OPACITY},uStationLampLevel);
-// waverley-underside-night-end`);
+// waverley-underside-night-end`+(lit?W22_UNDERSIDE_NIGHT:''));
   // Wave 10 roof fix (w10 roof p2 score, defect 2: at night the gable screens' glass read a flat cool lavender, 35,38,51, beside the main
   // glazing's 32,35,44 in wv-roof-underside): after dark their sky light fades with the lamps, as the main glazing's milky glow does, and
   // they take that glazing's own night tone (WAVERLEY_GABLE_GLASS_NIGHT), so both read as one glass. Night variant only.
-  patch('waverley-gable-cladding',[.02,.025,.035],'1.0',false,`
+  patch('waverley-gable-cladding',[.02,.025,.035],'1.0',false,lit=>`
 #define WAVERLEY_GABLE_SKY_DAY (1.0-uStationLampLevel)
 #define WAVERLEY_GABLE_GLASS_NIGHT (uStationLampLevel*vec3(${WAVERLEY_GABLE_GLASS_NIGHT.map(glsl).join(',')})*vec3(${WAVERLEY_GABLE_NIGHT_TONE.map(glsl).join(',')}))
 // fix p2: the paint's daylight glow (emissive 0x2a2c2e) fades on the glass as the main glazing's does (WAVERLEY_UNDERSIDE_NIGHT_GLOW)
@@ -669,7 +720,11 @@ totalEmissiveRadiance *= mix(1.0,${WAVERLEY_UNDERSIDE_NIGHT_GLOW},uStationLampLe
 // after this) and its glow, the glass light added later scaled with them.
 vec3 gableNightTone = mix(vec3(1.0),vec3(${WAVERLEY_GABLE_NIGHT_TONE.map(glsl).join(',')}),uStationLampLevel*gableIn);
 diffuseColor.rgb *= gableNightTone;
-totalEmissiveRadiance *= gableNightTone;`);
+totalEmissiveRadiance *= gableNightTone;`+(lit?`
+// wave 22: the plain outward face falls back with the dark roof after dark (WAVERLEY_W22_GABLE_NIGHT)
+float w22GableNight = mix(1.0,${glsl(WAVERLEY_W22_GABLE_NIGHT)},uStationLampLevel*gableOut);
+diffuseColor.rgb *= w22GableNight;
+totalEmissiveRadiance *= w22GableNight;`:''));
   // Wave 7 (structure): the roof ironwork's daylight glow (waverley-station-structure.ts WAVERLEY_W7_IRON_GLOW) falls back at night.
   patch('waverley-roof-ironwork',[0,0,0],'1.0',false,`
 // waverley-iron-night-begin
@@ -1222,6 +1277,8 @@ vWaverleyRoofAirWorld = (modelMatrix*roofAirPosition).xyz;`);
       // These Waverley-owned materials keep their day programs and sort IDs.
       // Select the alternate program only when this layer is lit.
       if (hasNight() !== wasNight) for (const material of nightPrograms) material.needsUpdate = true;
+      // Wave 22 (W22_UNDERSIDE_NIGHT): the underside glazing writes depth after dark, so the stars behind it are not drawn over it.
+      if (underside) underside.depthWrite = underside.userData.w22DepthWrite || hasNight();
       const hadRoofAir = roofAir.value > .003;
       roofAir.value = roof?.visible ? level.value * (1-surfaceUniforms.snowCover.value)
         * THREE.MathUtils.smoothstep(surfaceUniforms.fog.value,.65,.90) : 0;
