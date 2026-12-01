@@ -256,8 +256,9 @@ export const CASTLE_BROADLEAF=true;
  *  Inside `box` (ROCK_FOOT's), on ground `from` to `to` m (the top edge lowered by up to `ragged` m in `raggedCell` m cells, so the crag
  *  shows above in a broken line), a cell steeper than `slope[0]` degrees (fully from `slope[1]`) is painted as undergrowth: 2 m patches,
  *  `paint` opaque, in the shrub bank's dark greens (`tones`, drawn below `mix[0]`, `mix[1]` and above), so the shrubs stand in a
- *  bank of their own leaves, not on bare rock. ASSUMED tones. */
-export const BANK_UNDERGROWTH={from:6,to:24,ragged:6,raggedCell:12,slope:[30,38] as const,paint:.92,mix:[.4,.75] as const,tones:['#3c5430','#2d4120','#25381a'] as const} as const; // own capture (p1): the olive scrub paint read apart from the shrubs' green (12,34,6 against 29,37,17): the bank tone (ROCK_FOOT.bank.tone in sRGB), the wood paint and a darker leaf green
+ *  bank of their own leaves, not on bare rock. ASSUMED tones. Own capture (p1b): to 24 m left the shrubs on ground 17-21 m (x 853-967,
+ *  y 550-580) on rock: to 30 m, above the bank's highest shrub (ROCK_FOOT.shrubTop 25). */
+export const BANK_UNDERGROWTH={from:6,to:30,ragged:6,raggedCell:12,slope:[30,38] as const,paint:.92,mix:[.4,.75] as const,tones:['#3c5430','#2d4120','#25381a'] as const} as const; // own capture (p1): the olive scrub paint read apart from the shrubs' green (12,34,6 against 29,37,17): the bank tone (ROCK_FOOT.bank.tone in sRGB), the wood paint and a darker leaf green
 /** The undergrowth paint's opacity (0 none) at (x, z), ground `y` m, slope `deg` degrees (BANK_UNDERGROWTH). */
 export function bankUndergrowth(x:number,z:number,y:number,deg:number):number{
  const U=BANK_UNDERGROWTH;
