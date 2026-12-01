@@ -8,7 +8,7 @@ import {unpackWaverleyScene} from '../../core/waverley-data.ts';
 import dataFile from '../src/data/waverley-scene.json' with {type:'json'};
 import {rgb} from '../src/materials.ts';
 import type {Rgb} from '../src/materials.ts';
-import {CONCOURSE_CARVING_CELLS,concourseUnitBatches,WAVERLEY_CONCOURSE_UNIT,WAVERLEY_CONCOURSE_UNIT_IDS} from '../src/waverley-station-block.ts';
+import {CONCOURSE_CARVING_CELLS,concoursePlinthCourses,concourseUnitBatches,WAVERLEY_CONCOURSE_UNIT,WAVERLEY_CONCOURSE_UNIT_IDS} from '../src/waverley-station-block.ts';
 import {bookingHallBatches,WAVERLEY_HALL_GLASS,WAVERLEY_HALL_PAINT} from '../src/waverley-booking-hall.ts';
 import {shopfrontNight,WAVERLEY_HALL_NIGHT} from '../src/waverley-night.ts';
 import {Glsl} from './glsl.ts';
@@ -89,7 +89,8 @@ test('W14 p3 S5: the returns lit as a mid shade, never below the plinth, and the
   // returned to the wall there (the w15 block p3 defect: the plinth ran across the doors). The same checks on it: every upright face a
   // long run, except a door's two returns, each as deep as its course is proud; and the low course's faces lit from above.
   for(let q=0;q<trim.count;q+=4){const c=[0,1,2].map(i=>trim.colors[q*3+i]!),ys=[0,1,2,3].map(k=>trim.positions[(q+k)*3+1]!),lo=Math.min(...ys),hi=Math.max(...ys),ny=trim.normals[q*3+1]!;
-   const is=(r:Rgb)=>c.every((v,i)=>Math.abs(v-r[i]!)<1e-6),course=is(plinth)||is(dressed.map(v=>v*U.plinthTone) as Rgb);
+   // Wave 18 (re-pin, deliberate; S5 3, the plinth olive-dark): both courses now concoursePlinthCourses()'s warmed stone.
+   const is=(r:Rgb)=>c.every((v,i)=>Math.abs(v-r[i]!)<1e-6),course=concoursePlinthCourses().some(is);
    if(course&&hi<=U.plinthSteps[1][0]+1e-6&&Math.abs(ny)<1e-6){
     const xs=[0,1,2,3].map(k=>[trim.positions[(q+k)*3]!,trim.positions[(q+k)*3+2]!]),run=Math.max(...xs.map(a=>Math.max(...xs.map(b=>Math.hypot(a[0]!-b[0]!,a[1]!-b[1]!)))));
     assert.ok(run>.5||U.plinthSteps.some(([t,o])=>Math.abs(hi-t)<1e-6&&Math.abs(run-o)<1e-6),`${id}: a ${run.toFixed(2)} m plinth face (an end face)`);}

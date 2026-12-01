@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import {unpackWaverleyScene} from '../../core/waverley-data.ts';
 import dataFile from '../src/data/waverley-scene.json' with {type:'json'};
 import {rgb} from '../src/materials.ts';
-import {concourseUnitBatches,WAVERLEY_BLOCK_PAINT,WAVERLEY_CONCOURSE_UNIT,WAVERLEY_CONCOURSE_UNIT_IDS} from '../src/waverley-station-block.ts';
+import {concoursePlinthCourses,concourseUnitBatches,WAVERLEY_BLOCK_PAINT,WAVERLEY_CONCOURSE_UNIT,WAVERLEY_CONCOURSE_UNIT_IDS} from '../src/waverley-station-block.ts';
 import {BOOKING_HALL_WINDOW_UV,bookingHallBatches,WAVERLEY_HALL_GLASS} from '../src/waverley-booking-hall.ts';
 
 const data=unpackWaverleyScene(dataFile as never),U=WAVERLEY_CONCOURSE_UNIT;
@@ -55,7 +55,9 @@ test('W14 S5: a heavy cornice drip (corona 0.45 m or more out) over a shadow ban
    if(same(c,shade)&&Math.abs(lo-U.plinth)<1e-6&&Math.abs(hi-(h-U.cornice-U.capital[1]))<1e-6)piers++;
    if(same(c,plinth)&&Math.abs(hi-t0)<1e-6)course++;}
   // Wave 16 (re-pin, deliberate): the plinth's courses moved to the untextured trim batch (w16 block: an even-toned course).
-  {const {trim}=concourseUnitBatches([area],()=>0);for(let q=0;q<trim.count;q+=4){const ys=[0,1,2,3].map(k=>trim.positions[(q+k)*3+1]!);if(same(trim.colors.slice(q*3,q*3+3),plinth)&&Math.abs(Math.max(...ys)-t0)<1e-6)course++;}}
+  // Wave 18 (re-pin, deliberate; station baselines 7a84404b S5 3: "the plinth is olive-dark rather than buff in shade"): the low course
+  // now the dressed stone warmed in shade (concoursePlinthCourses), not the block's grey-olive plinth paint.
+  {const {trim}=concourseUnitBatches([area],()=>0);for(let q=0;q<trim.count;q+=4){const ys=[0,1,2,3].map(k=>trim.positions[(q+k)*3+1]!);if(same(trim.colors.slice(q*3,q*3+3),concoursePlinthCourses()[0])&&Math.abs(Math.max(...ys)-t0)<1e-6)course++;}}
   assert.ok(h-.3-Math.max(U.fascia[1],h-.3-U.dripShadow)<=.25+1e-9,'the band no deeper than 0.25 m');
   assert.ok(band>=1&&frieze>=1&&course>=1,`${id}: ${band} shadow bands, ${frieze} shaded friezes, ${course} plinth course faces`);
   assert.ok(piers>=2*pools.length,`${id}: ${piers} shaded pier sides for ${pools.length} bays`);

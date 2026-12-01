@@ -7,7 +7,7 @@ import {unpackWaverleyScene} from '../../core/waverley-data.ts';
 import dataFile from '../src/data/waverley-scene.json' with {type:'json'};
 import {rgb} from '../src/materials.ts';
 import type {Rgb} from '../src/materials.ts';
-import {CONCOURSE_CARVING_CELLS,concourseUnitBatches,WAVERLEY_BLOCK_PAINT,WAVERLEY_CONCOURSE_UNIT,WAVERLEY_CONCOURSE_UNIT_IDS} from '../src/waverley-station-block.ts';
+import {CONCOURSE_CARVING_CELLS,concoursePlinthCourses,concourseUnitBatches,WAVERLEY_BLOCK_PAINT,WAVERLEY_CONCOURSE_UNIT,WAVERLEY_CONCOURSE_UNIT_IDS} from '../src/waverley-station-block.ts';
 
 const data=unpackWaverleyScene(dataFile as never),U=WAVERLEY_CONCOURSE_UNIT,K=CONCOURSE_CARVING_CELLS;
 const areas=WAVERLEY_CONCOURSE_UNIT_IDS.map(id=>data.buildings.find(b=>b.id===id)!);
@@ -17,7 +17,8 @@ const quad=(b:Batchish,q:number)=>({p:[0,1,2,3].map(k=>[0,1,2].map(i=>b.position
 
 test('W16 S5: every door leaf reaches the deck and no plinth course runs across it; the plinth stands in front of the piers',()=>{
  assert.ok(U.plinthSteps[1][1]>U.pilasterDepth&&U.plinthSteps[0][1]>U.plinthSteps[1][1],'both courses proud of the piers');
- const door=rgb(U.paint.door),courses:Rgb[]=[rgb(WAVERLEY_BLOCK_PAINT.plinth),rgb(U.carved.stone).map(v=>v*U.plinthTone) as Rgb];
+ // Wave 18 (re-pin, deliberate; S5 3, the plinth olive-dark): the courses are concoursePlinthCourses()'s warmed stone.
+ const door=rgb(U.paint.door),courses:Rgb[]=concoursePlinthCourses();
  for(const area of areas){const {trim}=concourseUnitBatches([area],()=>0);let doors=0,faces=0;
   const leaves:ReturnType<typeof quad>[]=[],plinths:ReturnType<typeof quad>[]=[];
   for(let q=0;q+3<trim.count;q+=4){const Q=quad(trim,q),ys=Q.p.map(p=>p[1]!);if(Math.abs(Q.n[1]!)>.9)continue;
@@ -58,16 +59,21 @@ test('W16 S5: the plinth coursed and even-toned: untextured, each upper course w
 });
 
 test('W16 S5: a crisp cast-shadow band 0.3-0.5 m under the cornice on the fascia and under each console on the pier head, about 35% darker',()=>{
- assert.ok(U.castDepth>=.3&&U.castDepth<=.5&&U.consoleShadow>=.3&&U.consoleShadow<=.5,'0.3-0.5 m deep');
+ // Wave 18 (re-pin, deliberate; station baselines 7a84404b S5 1: the flat band read as "one even band; b3 shows short deep wedges under
+ // each console and pier head with a lighter fascia between"): the shade under the cornice, lip to corona, still 0.3-0.5 m deep, now
+ // deep wedges (at most U.cast x) under the consoles (waverley-w18-block.test.ts pins their shape); the pier head's shade still
+ // U.consoleShadow deep, its top U.headDeep flat at U.wedge x (deeper than U.cast) over a grade down into the lit die.
+ const zone=U.fascia[1]-U.fascia[0]-U.fasciaLip;
+ assert.ok(zone>=.3&&zone<=.5&&U.consoleShadow>=.3&&U.consoleShadow<=.5,'0.3-0.5 m deep');
  assert.ok(Math.abs(U.cast**(1/2.2)-.65)<.05,'about 35% darker as seen (the factor scales linear colour)');
- const dressed=rgb(U.carved.stone),band=dressed.map(v=>v*U.cast);
+ const dressed=rgb(U.carved.stone),k=(c:ArrayLike<number>)=>c[0]!/dressed[0];
  for(const area of areas){const {stone,carved,pools}=concourseUnitBatches([area],()=>0);let fascia=0,heads=0;
   for(let q=0;q+3<stone.count;q+=4){const Q=quad(stone,q),ys=Q.p.map(p=>p[1]!);
-   if(same(Q.c,band)&&same(Q.c2,band)&&Math.abs(Math.max(...ys)-U.fascia[1])<1e-6&&Math.abs(Math.min(...ys)-(U.fascia[1]-U.castDepth))<1e-6)fascia++;}
-  // A pier head: a quad on the pier cell, flat (no grade) at its die's tone x U.cast, U.consoleShadow deep, under the console's foot.
+   if([0,1,2].every(i=>Math.abs(Q.c[i]!/dressed[i]!-k(Q.c))<1e-6)&&same(Q.c,Q.c2)&&k(Q.c)<=U.cast*(1+U.carved.vary)&&Math.abs(Math.max(...ys)-(U.fascia[1]-U.coronaLine))<1e-6&&Math.abs(Math.min(...ys)-(U.fascia[0]+U.fasciaLip))<1e-6)fascia++;}
   const levels=Number(area.tags['building:levels']),yc=(levels>0?3*levels:U.height)-U.cornice-U.capital[1];
-  for(let q=0;q+3<carved.count;q+=4){const Q=quad(carved,q),ys=Q.p.map(p=>p[1]!);
-   if(Q.uv.every(([u])=>u!>=K.pier[0]-1e-9&&u!<=K.pier[1]+1e-9)&&Math.abs(Math.max(...ys)-yc)<1e-6&&Math.abs(Math.min(...ys)-(yc-U.consoleShadow))<1e-6&&Math.abs(Q.c[0]!-Q.c2[0]!)<1e-9)heads++;}
+  for(let q=0;q+3<carved.count;q+=4){const Q=quad(carved,q),ys=Q.p.map(p=>p[1]!);if(!Q.uv.every(([u])=>u!>=K.pier[0]-1e-9&&u!<=K.pier[1]+1e-9))continue;
+   if(Math.abs(Math.max(...ys)-yc)<1e-6&&Math.abs(Math.min(...ys)-(yc-U.headDeep))<1e-6&&Math.abs(Q.c[0]!-Q.c2[0]!)<1e-9)heads++;
+   if(Math.abs(Math.max(...ys)-(yc-U.headDeep))<1e-6&&Math.abs(Math.min(...ys)-(yc-U.consoleShadow))<1e-6)assert.ok(Q.c2[0]!<Q.c[0]!*U.cast*1.001,`${area.id}: a pier head's shade not graded`);}
   assert.ok(fascia>=1,`${area.id}: ${fascia} fascia shadow bands`);assert.ok(heads>pools.length,`${area.id}: ${heads} flat-shaded pier heads for ${pools.length} bays`);
  }
 });

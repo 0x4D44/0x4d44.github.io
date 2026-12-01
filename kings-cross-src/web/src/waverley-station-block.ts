@@ -250,17 +250,17 @@ export const WAVERLEY_CONCOURSE_UNIT={height:3.5,bay:3.2,
   *  the cornice throws a shadow"): the top `consoleShadow` m of each pier's face graded to `cast` x its tone under the console. ASSUMED. */
  fasciaDepth:.26,cast:.4,consoleShadow:.4,
  /** Wave 16 (station baselines 1e96ba5b, S5 1: "the wall under the cornice and consoles is lit evenly; b3 has deep shade under every
-  *  projection"): the cornice's cast shadow a crisp band `castDepth` m down the fascia's face (the corona stands 0.3 m beyond it, so a
-  *  sun about 45 degrees up shades about that much) and the console's on the pier head (U.consoleShadow), both flat at `cast` (about
+  *  projection"): the cornice's cast shadow a crisp band 0.3 m down the fascia's face (wave 18: now the wedges below) and the console's
+  *  on the pier head (U.consoleShadow), both flat at `cast` (about
   *  0.66x as seen) where pass 2 graded them up from the lit stone; the fascia's lit lip under the band, the cornice's lit faces and the
   *  surrounds' `sun` x (1.25 linear, about 1.1x as seen: S5 4, sun-and-shade structure). ASSUMED. */
- castDepth:.3,sun:1.25,
+ sun:1.25,
  /** Wave 18 (station baselines 7a84404b, S5 1: "one even band; b3 shows short deep wedges under each console and pier head with a
   *  lighter fascia between"): the fascia's lit lip `fasciaLip` m, a dark line `coronaLine` m under the corona, and between them a deep
   *  wedge (`wedge` x the stone, linear: about 0.53x as seen) under each console, from the console's edge at its foot to `wedgeRun` m
   *  along at its head, the fascia between at `fasciaLit` x (about 0.9x as seen) and its sunk sign panel at `signPanel` x; the pier
   *  head's top `headDeep` m at `wedge` x, graded from `cast` x into the lit die under it. ASSUMED, after R-wv1-b3. */
- fasciaLip:.1,coronaLine:.06,wedge:.25,wedgeRun:.4,fasciaLit:.8,signPanel:.6,headDeep:.18,
+ fasciaLip:.1,coronaLine:.05,wedge:.25,wedgeRun:.4,fasciaLit:.8,signPanel:.6,headDeep:.18,
  /** A capital on every pilaster's head: 0.2 m wider and 0.12 m prouder than its shaft (pass 2 of wave 13: at 0.12 / 0.06 it did not read
   *  from wv-platform-11-east). Wave 14 pass 2 (block p1 cmp score, "blocks S5" 1: "no carving; consoles or brackets at the pier tops"):
   *  0.45 m high (was 0.18), its face a console scroll on the carving map (concourseCarvingTexture), and the shaft's face the map's
@@ -320,7 +320,7 @@ export interface ConcourseUnitBatches {stone:Batch;trim:Batch;
 export function concourseUnitBatches(areas:readonly Pick<WaverleyArea,'outer'|'tags'>[],base:(a:Pick<WaverleyArea,'outer'>)=>number):ConcourseUnitBatches{
  const U=WAVERLEY_CONCOURSE_UNIT,stone=new Batch({colored:true}),trim=new Batch({colored:true,uv:false}),balustrade=new Batch(),carved=new Batch({colored:true}),pools:V3[]=[];
  const P=Object.fromEntries(Object.entries(U.paint).map(([k,v])=>[k,rgb(v)])) as Record<keyof typeof U.paint,Rgb>;
- const wall=rgb(WAVERLEY_BLOCK_PAINT.wall),plinth=rgb(WAVERLEY_BLOCK_PAINT.plinth),dressing=rgb(WAVERLEY_BLOCK_PAINT.dressing),channel=rgb(WAVERLEY_BLOCK_PAINT.channel);
+ const wall=rgb(WAVERLEY_BLOCK_PAINT.wall),dressing=rgb(WAVERLEY_BLOCK_PAINT.dressing),channel=rgb(WAVERLEY_BLOCK_PAINT.channel);
  for(const area of areas){
   const y0=base(area),r=cleanRing(area.outer),levels=Number(area.tags['building:levels']),h=levels>0?3*levels:U.height;
   let signed=0;for(let i=0;i<r.length;i++){const p=r[i],q=r[(i+1)%r.length];signed+=p[0]*q[1]-q[0]*p[1];}
@@ -343,7 +343,7 @@ export function concourseUnitBatches(areas:readonly Pick<WaverleyArea,'outer'|'t
     carved.poly([at(s0,off,ya),at(s1,off,ya),at(s1,off,yb),at(s0,off,yb)],[[c[0]!,c[2]!],[c[1]!,c[2]!],[c[1]!,c[3]!],[c[0]!,c[3]!]],{facing,colors:[f,f,t,t]});};
    // Each bay's stone a shade lighter or darker than the next (U.carved.vary, a fixed hash of wall and bay), as weathered ashlar is.
    // Wave 16: alternately lighter and darker, by a hashed half to whole of U.carved.vary, so neighbours always part.
-   const k0=bays,tone=(k:number):number=>1+U.carved.vary*((k+k0)%2?1:-1)*(U.carved.varyFloor+(1-U.carved.varyFloor)*(((i*7+k*13+3)*2654435761>>>0)%1000/1000));
+   const k0=bays,tone=(k:number):number=>1+U.carved.vary*((k+k0)%2?1:-1)*(U.carved.varyFloor+(1-U.carved.varyFloor)*(((h=>(h^h>>>15)>>>0)(Math.imul(i*7+k*13+3,2654435761)))%1000/1000));// (wave 18: mixed, so the swing varies bay to bay; the plain product crept by 0.003 a bay)
    const shadeBy=(c:Rgb,f:number):Rgb=>[c[0]*f,c[1]*f,c[2]*f];
    const band=(bt:Batch,ya:number,yb:number,depth:number,color:Rgb):void=>bt.box(at(len/2,depth/2-.02,(ya+yb)/2),[len+.02,yb-ya,depth+.04],{rotY,color,skip:['-y']});
    const dressed=rgb(U.carved.stone),sunlit=shadeBy(dressed,U.sun),soffit=rgb(U.carved.soffit),drip=rgb(U.carved.drip),sideShade=rgb(U.carved.side);
@@ -407,7 +407,6 @@ export function concourseUnitBatches(areas:readonly Pick<WaverleyArea,'outer'|'t
     for(let k=1,m=Math.floor(len/ge);k<m+1&&len>=2;k++){const s=k*len/(m+1);rect(trim,s-gw/2,s+gw/2,h+.04,h+gd-.04,gt+.01,P.stiffener);}}
    if(len<2)continue;
    // Wave 15 pass 2: the stone fascia, its face darkening up into the cornice's shadow, a dark soffit under it.
-   // Wave 16: a lit lip under a crisp band of the cornice's shadow (U.castDepth), flat at U.cast, where pass 2 graded the whole face.
    // Wave 18 (station baselines 7a84404b, S5 1: "one even band; b3 shows short deep wedges under each console and pier head with a
    // lighter fascia between"): bay by bay, in that bay's tone, a lit lip, then the face under the corona split three ways - a deep wedge
    // (U.wedge) under each console, its foot at the console's edge and its head U.wedgeRun further along, and the lighter fascia
