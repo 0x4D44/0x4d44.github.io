@@ -68,14 +68,19 @@ test('W20 S3: inside, platform 10\'s wall is a dense run of narrow tall lights, 
   code({vars:vars as never,fns:{texture2D:()=>[...stone,1]}});return (vars.diffuseColor as number[])[0]!;};
  const lc=(N.mullion+A.half)/2,lh=(A.half-N.mullion)/2;
  assert.ok(2*lh<=1&&(N.spring+lh-N.low)/(2*lh)>=5,`lights ${(2*lh).toFixed(2)} m wide, ${(N.spring+lh-N.low).toFixed(2)} m tall`);
- // a light each side of the mullion, down to the low sill (below the old 4.1 m sill), at the infill's tone
- for(const x of [A.centre-lc,A.centre+lc])for(const y of [N.low+.3,3,5])assert.ok(Math.abs(run(x,y)-stone[0]!*A.fillTone)<1e-9,`a light at ${x.toFixed(2)}, ${y}`);
+ // a light each side of the mullion, down to the low sill (below the old 4.1 m sill), recessed: darker than the wall's infill
+ assert.ok(N.fill<A.fillTone&&N.shade<N.fill&&N.lit>N.fill);
+ for(const x of [A.centre-lc,A.centre+lc])for(const y of [N.low+.3,3,5])assert.ok(Math.abs(run(x,y)-stone[0]!*N.fill)<1e-9,`a light at ${x.toFixed(2)}, ${y}`);
+ // its reveal: shaded on the left jamb, lit on the right
+ assert.ok(Math.abs(run(A.centre+lc-lh+.05,3)-stone[0]!*N.shade)<1e-9,'left jamb in shade');
+ assert.ok(Math.abs(run(A.centre+lc+lh-.05,3)-stone[0]!*N.lit)<1e-9,'right jamb lit');
+ assert.ok(Math.abs(run(A.centre-lc+lh-.05,3)-stone[0]!*N.lit)<1e-9,'and on the left light');
  // the mullion pier between them, lit, its right edge shaded; above the lights' heads the tympanum keeps wave 12's fill
  assert.ok(Math.abs(run(A.centre-.05,3)-stone[0]!*N.pier)<1e-9,'the mullion pier');
  assert.ok(Math.abs(run(A.centre+N.mullion-.02,3)-stone[0]!*N.pierShade)<1e-9,'its shaded flank');
  assert.ok(Math.abs(run(A.centre,N.spring+lh+.3)-stone[0]!*A.fillTone)<1e-9,'the tympanum');
  // a reveal round each light's head; the wall below the low sill, the bay-edge pier and the outer face untouched
- assert.ok(Math.abs(run(A.centre+lc,N.spring+lh-.05)-stone[0]!*A.revealTone)<1e-9,'the head reveal');
+ assert.ok(Math.abs(run(A.centre+lc,N.spring+lh-.05)-stone[0]!*N.shade)<1e-9,'the head reveal');
  for(const [x,y]of [[A.centre,N.low-.3],[.1,3]])assert.equal(run(x,y),.1,`untouched at ${x}, ${y}`);
  assert.equal(run(A.centre+lc,3,false),.1,'the outer face keeps its map');
 });

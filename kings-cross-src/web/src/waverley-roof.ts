@@ -686,12 +686,13 @@ export const WAVERLEY_W12_ARCADE_INNER={bay:3,height:8.4,centre:1.5,half:1.05,si
  *  round-headed panels. b2 shows a dense run of narrow tall arches with pilasters"): on the face toward the station only (the outer face,
  *  S1's ruled a2 arcade, keeps its map), each stone-filled opening (WAVERLEY_W12_ARCADE_INNER) runs down to `low` m and is parted by a
  *  mullion pier `mullion` m either side of the bay's middle (lit at `pier`, its right `shadeBand` m at `pierShade`) into two lights, each
- *  round-headed from `spring` m under the opening's own head (the part between them, the tympanum, keeps wave 12's fill and reveal), a `reveal` m shaded
- *  band round each light; the painted string and sill courses round `string` m are skipped `stringSkip` m either side where the lights cross them (the stone taken
+ *  round-headed from `spring` m under the opening's own head (the part between them, the tympanum, keeps wave 12's fill and reveal); each
+ *  light recessed, its face at `fill`, a `reveal` m band round it at `shade` on its head and left jamb and `lit` on its right (light from
+ *  the right, as the wall's painted arches); the painted string and sill courses round `string` m are skipped `stringSkip` m either side where the lights cross them (the stone taken
  *  `stringShift` m lower). So
  *  the wall reads as a light every 1.5 m between piers, each about 0.9 m wide and 5 m tall. ASSUMED sizes and tones (R-wv1-b2, form
  *  only). Shader only, no triangles. */
-export const WAVERLEY_W20_INNER_ARCADE={low:1.1,mullion:.16,spring:5.4,reveal:.1,pier:1,pierShade:.8,shadeBand:.05,string:3.92,stringSkip:.28,stringShift:.6} as const;
+export const WAVERLEY_W20_INNER_ARCADE={low:1.1,mullion:.16,spring:5.4,reveal:.13,fill:.85,shade:.68,lit:.98,pier:1,pierShade:.8,shadeBand:.05,string:3.92,stringSkip:.28,stringShift:.6} as const;
 export function addArcadeInnerFill(material:THREE.MeshLambertMaterial):void{
  const before=material.onBeforeCompile,key=material.customProgramCacheKey(),A=WAVERLEY_W12_ARCADE_INNER,F=WAVERLEY_GABLE_FACE,f=(x:number)=>x.toFixed(4);
  const N=WAVERLEY_W20_INNER_ARCADE,lc=(N.mullion+A.half)/2,lh=(A.half-N.mullion)/2;// a light's centre off the bay's middle, and its half-width
@@ -722,7 +723,9 @@ export function addArcadeInnerFill(material:THREE.MeshLambertMaterial):void{
   float twinEdge = min( ${f(lh)}-twinX, arcadeY < ${f(N.spring)} ? 1.0 : ${f(lh)}-length( vec2( twinX, arcadeY-${f(N.spring)} ) ) );
   float twinSampleY = arcadeY-${f(A.course)}*step( abs( arcadeY-${f(A.spring+.07)} ), ${f(A.skip)} )-${f(N.stringShift)}*step( abs( arcadeY-${f(N.string)} ), ${f(N.stringSkip)} );
   vec3 twinStone = texture2D( map, vec2( floor( vMapUv.x )+${f(A.sample/A.bay)}, twinSampleY/${f(A.height)} ) ).rgb;
-  float twinShade = twinIn > 0.5 ? mix( ${f(A.revealTone)}, ${f(A.fillTone)}, step( ${f(N.reveal)}, twinEdge ) )
+  // a light: recessed (its face at the fill tone), the reveal round its head and down its left jamb in shade, its right jamb catching the light
+  float twinRight = step( 0.0, abs( arcadeX )-${f(lc)} )*step( arcadeY, ${f(N.spring)} )*( arcadeX > 0.0 ? 1.0 : 0.0 ) + step( abs( arcadeX )-${f(lc)}, 0.0 )*step( arcadeY, ${f(N.spring)} )*( arcadeX < 0.0 ? 1.0 : 0.0 );
+  float twinShade = twinIn > 0.5 ? mix( mix( ${f(N.shade)}, ${f(N.lit)}, twinRight ), ${f(N.fill)}, step( ${f(N.reveal)}, twinEdge ) )
     : ( abs( arcadeX ) < ${f(N.mullion)} && arcadeY < ${f(N.spring)} ? mix( ${f(N.pier)}, ${f(N.pierShade)}, step( ${f(N.mullion-N.shadeBand)}, arcadeX ) ) : arcadeShade );
   diffuseColor.rgb = mix( diffuseColor.rgb, twinStone*twinShade, arcadeIn*twinOpen );
 }

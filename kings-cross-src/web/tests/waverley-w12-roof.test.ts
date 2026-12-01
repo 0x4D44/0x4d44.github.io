@@ -84,14 +84,14 @@ test('W12 S2: inside the station the gable wall\'s arches are filled with its as
   let sampled:number[]=[];code({vars:vars as never,fns:{texture2D:(_m,uv)=>{sampled=uv as number[];return [...stone,1];}}});
   return {c:(vars.diffuseColor as number[])[0]!,sampled};};
  // the middle of an arch, inside: the ashlar from 0.3 m into the same bay at the same height, at the infill's tone
- // Re-pinned wave 20 (WAVERLEY_W20_INNER_ARCADE, S3: b2's dense narrow arches): the bay's middle is now a mullion pier, so the infill is
- // checked in the middle of one of the two lights; the jamb reveal 0.05 m (was 0.1) inside the jamb, inside the light's narrower reveal;
- // "below the sill" is now below the lights' low sill. Same exact tolerances.
- const lc=(WAVERLEY_W20_INNER_ARCADE.mullion+A.half)/2,mid=run(A.centre+lc,5.2,true);
+ // Re-pinned wave 20 (WAVERLEY_W20_INNER_ARCADE, S3: b2's dense narrow arches): under 5.85 m the opening is now two lights and a mullion
+ // (pinned in waverley-w20-steel.test.ts), so wave 12's infill and jamb reveal are checked in the tympanum over the lights (6.6 m, and
+ // 0.05 m inside the jamb at 6.0 m), where they still hold; "below the sill" is now below the lights' low sill. Same exact tolerances.
+ const mid=run(A.centre,6.6,true);
  assert.ok(Math.abs(mid.c-stone[0]!*A.fillTone)<1e-9,`infill ${mid.c}`);
- assert.ok(Math.abs(mid.sampled[0]!-(2+A.sample/A.bay))<1e-9&&Math.abs(mid.sampled[1]!-5.2/A.height)<1e-9,'sampled beside the arch');
+ assert.ok(Math.abs(mid.sampled[0]!-(2+A.sample/A.bay))<1e-9&&Math.abs(mid.sampled[1]!-6.6/A.height)<1e-9,'sampled beside the arch');
  // the reveal: just inside a jamb, and just under the head, darker than the infill
- assert.ok(Math.abs(run(A.centre-A.half+.05,5.2,true).c-stone[0]!*A.revealTone)<1e-9,'jamb reveal');
+ assert.ok(Math.abs(run(A.centre-A.half+.05,6,true).c-stone[0]!*A.revealTone)<1e-9,'jamb reveal');
  assert.ok(Math.abs(run(A.centre,A.spring+A.half-.1,true).c-stone[0]!*A.revealTone)<1e-9,'head reveal');
  // the pilaster, the wall below the sill and above the head untouched; the outer face (S1) untouched everywhere
  for(const [x,y]of [[.1,5.2],[A.centre,WAVERLEY_W20_INNER_ARCADE.low-.3],[A.centre,A.spring+A.half+.1]])assert.equal(run(x,y,true).c,.1,`untouched at ${x}, ${y}`);
