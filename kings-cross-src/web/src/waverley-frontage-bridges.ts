@@ -214,8 +214,9 @@ export const WAVERLEY_GIRDER_PLATE={drop:1.05,out:.06,colour:0x6b6157} as const;
 /** Wave 21 (F4/F6, both frontage baselines 8987e54d: the abutment's fine coursing reads as brick, Mound x 175-222 y 425-560, MEASURED
  *  mean sRGB 63,60,49 with the trees; R-wv2-b: larger blond stone, partly screened by trees): `course` 0.6 m (was 0.35, so each
  *  block is 2.6 courses, about 1.6 m, long) and the stone a lighter blond (were 0x655d53, 0x61594f; still under wave 13's bound of 0.85
- *  of wave 12's luma). ASSUMED, read off R-wv2-b. */
-export const WAVERLEY_BRIDGE_ABUTMENT={gap:1.5,length:3,course:.6,batter:.7,plinth:[.9,.15] as readonly number[],string:[.35,.25,.12] as readonly number[],
+ *  of wave 12's luma). Pass 2 (the p1 capture: the face the Mound sees is the shaded one toward the bridge's end, still 6 px brown
+ *  courses): `course` 0.75 m and its shade tones `underTones` a blond in shade (were 0x4d463d, 0x524a41, 0x4a433a). ASSUMED, read off R-wv2-b. */
+export const WAVERLEY_BRIDGE_ABUTMENT={gap:1.5,length:3,course:.75,batter:.7,plinth:[.9,.15] as readonly number[],string:[.35,.25,.12] as readonly number[],
  stone:[0x7a6d59,0x766956] as readonly number[],plinthColour:0x514a42,road:0x56585b,
  /** wave 13: the face toward the bridge's end, over the track under the lintel, in the deck's shade (the scene casts no shadows; from
   *  the Mound it read sunlit through the veil's feathered end, MEASURED about sRGB 108,97,82 at x 190-222): this tone, no extra sun (ASSUMED) */
@@ -226,7 +227,7 @@ export const WAVERLEY_BRIDGE_ABUTMENT={gap:1.5,length:3,course:.6,batter:.7,plin
  /** Wave 15 (F4, frontage baseline 55ec11cb s2: the horizontal brown bands read as stripes, Mound x 170-225 y 425-565): the shade tones
   *  closer together (were 0x4d463d, 0x5a5247, 0x443d35) and the whole abutment coursed in blocks in the paint material
   *  (PAINT_MASONRY, at `course`), so each block, not each course, takes its own tone (ASSUMED) */
- underTones:[0x4d463d,0x524a41,0x4a433a] as readonly number[],rim:0x7d7466,rimWidth:.4,rimProud:.08} as const;
+ underTones:[0x6b6150,0x706553,0x675d4d] as readonly number[],rim:0x7d7466,rimWidth:.4,rimProud:.08} as const;
 /** Wave 11 (F4, frontage baseline 50760dd3: the end pier at x 188-205 of the Mound view a plain tan box): coursed stone, `course` m courses
  *  alternating `stone` and `stone2` (was one tan 0x857862), each bed marked by a dark `joint` m line on the outward face; the cap `cap`
  *  `capDepth` m deep and `capProud` m past the pier's face with a `capShadow` m shadow line under its lip (ASSUMED, photo-scaled). */

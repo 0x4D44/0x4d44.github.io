@@ -48,7 +48,7 @@ test('wave 12 pass 2 F4: the abutment reads as stone into the bank: battered, a 
  assert.equal(all(WAVERLEY_BRIDGE_END.jointColour).filter(i=>near(i)&&west(i)).length,0,'no joint lines on the abutment\'s west face');
  // wave 21 re-pin (F4, both frontage baselines 8987e54d: the 0.35 m courses read as brick from the Mound; R-wv2-b shows larger blond stone):
  // the course band moved up, the same 0.1 m width (was 0.3-0.4)
- assert.ok(A.course>=.55&&A.course<=.65,'0.55-0.65 m courses');
+ assert.ok(A.course>=.7&&A.course<=.8,'0.7-0.8 m courses');
  const [a,c]=A.stone.map(rgb);assert.ok(a!.every((v,j)=>Math.abs(v-c![j]!)<.03),'two near tones');
  const st=A.stone.flatMap(h=>all(h)).filter(near),ab=wb.abutment as {foot:number;top:number};
  const reachAt=(lo:number,hi:number)=>Math.max(...st.filter(i=>P.getY(i)>=lo&&P.getY(i)<=hi).map(k));
