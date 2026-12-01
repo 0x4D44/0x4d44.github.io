@@ -55,9 +55,11 @@ export const BURIAL={wall:{height:2.4,thick:.6,step:4},spacing:5.4,clear:1.6,mon
  *  ground, `table.height` m high; a headstone W14's, `lean` rad off upright on a `share.lean` share (a box tipped back). ASSUMED.
  *  Own capture p1: shafts 0.22-0.36 m across read as hairlines from Calton Hill; 0.5-0.8 m (a Georgian obelisk's base).
  *  Landing scorer (w18 oldtown p1: about 5 upright markers in panorama x 230-450, y 480-535, where W14 showed about 16; the ground read
- *  empty): a monument (obelisk, table tomb or pedestal) on `monument` of the stones (W14's 0.3), so the upright markers come back in the dark tones. */
+ *  empty): a monument (obelisk, table tomb or pedestal) on `monument` of the stones (W14's 0.3), so the upright markers come back in the dark tones.
+ *  Full suite (w18 p5): an obelisk to 4.6 m plus its cap stood over a 5 m Calton vault's top (waverley-city-w14-oldtown's tomb test builds the
+ *  ground beside the vault on flat ground); the shaft to 3.8 m, so a monument with its cap stays under 4.5 m, as W14's did. */
 export const BURIAL_STONES={tone:[.34,.78],tint:[[.78,.76,.76],[.86,.92,.8],[1.08,1,.88],[1,1,1]] as readonly (readonly [number,number,number])[],
- monument:.6,share:{obelisk:.4,table:.3,lean:.3},obelisk:{side:[.5,.8],tall:[2.6,4.6],cap:.6},table:{size:[[.9,1.1],[1.8,2.2]],height:[.6,.95]},lean:.12} as const;
+ monument:.6,share:{obelisk:.4,table:.3,lean:.3},obelisk:{side:[.5,.8],tall:[2.6,3.8],cap:.6},table:{size:[[.9,1.1],[1.8,2.2]],height:[.6,.95]},lean:.12} as const;
 const pip=(x:number,z:number,p:readonly Pt[]):boolean=>{let y=false;for(let i=0,j=p.length-1;i<p.length;j=i++)if((p[i][1]>z)!==(p[j][1]>z)&&x<(p[j][0]-p[i][0])*(z-p[i][1])/(p[j][1]-p[i][1])+p[i][0])y=!y;return y;};
 const segDist=(x:number,z:number,r:readonly Pt[]):number=>Math.min(...r.map((a,i)=>{const b=r[(i+1)%r.length],dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1)));return Math.hypot(x-a[0]-t*dx,z-a[1]-t*dz);}));
 const hash=(a:number,b:number,k:number)=>{let h=Math.imul((a*73856093)^(b*19349663)^(k*83492791),0x9e3779b1)>>>0;h^=h>>>15;h=Math.imul(h,0x85ebca6b)>>>0;h^=h>>>13;return (h>>>0)/4294967296;};
