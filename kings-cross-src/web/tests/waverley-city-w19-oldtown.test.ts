@@ -82,11 +82,13 @@ test('W19 p3: a gable\'s roof runs back only to where it meets the slope, never 
     for(let i=0;i<f.positions.length;i+=3)assert.ok(Math.hypot(f.positions[i]-g.x,f.positions[i+2]-g.z)<=Math.hypot(g.hw,Math.max(g.depth,(g.height+g.gable)/.6))+.5,`${id} gable at ${g.x.toFixed(0)},${g.z.toFixed(0)}`);}}}
 });
 
-test('W19 p3: a stack behind a gable rises clear of its head, so its pots still show',()=>{
- // landing scorer, w19 oldtown2 p2: wv-north-bridge-side x 180-202, y 200-215, the Market Street block's stack hidden by a new gable
- const {b,plan,outer}=planOf('way/294344731'),gs=oldTownGablets(b.id,plan,outer,b.holes,undefined),head=Math.max(...gs.map(g=>g.y+g.height+g.gable));
+test('W19 p4: a gable in front of a stack (from a frozen eye) carries a stack with pots on its head; the stack behind stays',()=>{
+ // landing scorer, w19 oldtown2 p2, p3: BASE stacks hidden by new gables (wv-north-bridge-side x 195-202; panorama x 147-170, y 398-407)
+ const {b,plan,outer}=planOf('way/294344731'),gs=oldTownGablets(b.id,plan,outer,b.holes,undefined),carry=gs.filter(g=>g.stack);
+ assert.ok(carry.length>=1,'a head stack');
  const part=buildWaverleyCity({buildings:[b]},T);
- try{const m=part.group.getObjectByName('waverley-building-ashlar') as unknown as {geometry:{getAttribute(n:string):{count:number;getY(i:number):number}}},p=m.geometry.getAttribute('position');
-  let top=-Infinity;for(let i=0;i<p.count;i++)top=Math.max(top,p.getY(i));
-  assert.ok(top>=head+OLD_TOWN_GABLETS.stack.clear-1e-6,`stacks top ${top.toFixed(2)} under the heads ${head.toFixed(2)}`);}finally{part.dispose();}
+ try{const m=part.group.getObjectByName('waverley-building-ashlar') as unknown as {geometry:{getAttribute(n:string):{count:number;getY(i:number):number;getX(i:number):number;getZ(i:number):number}}},p=m.geometry.getAttribute('position');
+  // over a carrying gable's head, within its half-width, stands stone at least half a metre higher
+  for(const g of carry){let top=-Infinity;for(let i=0;i<p.count;i++)if(Math.hypot(p.getX(i)-g.x,p.getZ(i)-g.z)<g.hw+.5)top=Math.max(top,p.getY(i));assert.ok(top>=g.y+g.height+g.gable+.5,`head stack at ${g.x.toFixed(0)},${g.z.toFixed(0)}`);}
+ }finally{part.dispose();}
 });

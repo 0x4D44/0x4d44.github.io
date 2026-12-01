@@ -151,7 +151,7 @@ export function crowSteps(batch:Batch,plan:RoofPlan,ring:readonly Pt[],color:Rgb
 export const DORMER_PANE={width:.8,height:.95,sill:.3,out:.03,tone:[.22,.24,.28]} as const;
 /** A dormer: its front (in `front`, the walls' batch) from the roof up DORMER.height, its cheeks and its little gabled roof (in `roof`,
  *  the slates), the cheeks and roof running back up the slope until they meet the roof plane; with `pane`, a DORMER_PANE window. */
-export function dormer(front:Batch,roof:Batch,d:{x:number;z:number;y:number;n:Pt},at:(x:number,z:number)=>number,color:Rgb,pane=false):void{
+export function dormer(front:Batch,roof:Batch,d:{x:number;z:number;y:number;n:Pt},at:(x:number,z:number)=>number,color:Rgb,pane=false,mapped=pane):void{
  const n=d.n,t:Pt=[-n[1],n[0]],hw=DORMER.width/2,top=d.y+DORMER.height,ridge=top+DORMER.gable;
  // how far back up the slope the roof reaches the dormer's eave and its ridge (the slope is one plane there: below the roof's ridge)
  const grade=at(d.x-n[0],d.z-n[1])-d.y,backTo=(y:number)=>(y-d.y)/grade;
@@ -169,7 +169,7 @@ export function dormer(front:Batch,roof:Batch,d:{x:number;z:number;y:number;n:Pt
   (pane?front:roof).poly([P(sa*hw,0,Y(sa*hw,0)),P(sa*hw,0,top),P(sa*hw,kt,top)],undefined,pane?{facing:side,color}:{facing:side});
   // W19 (landing scorer, w19 oldtown2 p1: the near dormers, panorama x 745-770, y 528-535, flat near-black slabs): a windowed dormer's
   // roof takes the slates' map in plan metres, as roofSurface's do, not one texel
-  const rq=[P(sa*hw,0,top),P(0,0,ridge),P(0,kr,ridge),P(sa*hw,kt,top)];roof.poly(rq,pane?rq.map(q=>[q[0],q[2]] as [number,number]):undefined,{facing:[t[0]*sa,1,t[1]*sa]});}
+  const rq=[P(sa*hw,0,top),P(0,0,ridge),P(0,kr,ridge),P(sa*hw,kt,top)];roof.poly(rq,mapped?rq.map(q=>[q[0],q[2]] as [number,number]):undefined,{facing:[t[0]*sa,1,t[1]*sa]});}
 }
 
 /** Insert the points where each crease crosses the ring's edges, so a wall's top follows the roof exactly. */
@@ -227,7 +227,7 @@ export function chimney(batch:Batch,at:{x:number;z:number;y:number},u:Pt,eave:nu
  *  to a back gable standing on the roof there, its cheeks closing down onto the roof below. No window (landing scorer, w19 oldtown2
  *  p2: a gable's one dark pane read as a spot, wv-balmoral-east-end x 94-98, y 587-595, wv-north-bridge-west x 844-855, y 94-102). ASSUMED. */
 export const GABLET_CHEEK=1.2;
-export interface Gablet {x:number;z:number;y:number;n:Pt;hw:number;height:number;gable:number;steps:number;depth:number}
+export interface Gablet {x:number;z:number;y:number;n:Pt;hw:number;height:number;gable:number;steps:number;depth:number;/** W19: it carries a stack on its head (waverley-city.ts OLD_TOWN_GABLETS.stack) */stack?:boolean}
 /** How far along the plan direction -n from (x, z) the roof `at` first reaches `y` (bisection over `reach` m), or `reach`. */
 // W19 p3 (landing scorer, w19 oldtown2 p2: a 30 m stone fin across a slate slope, wv-overview x 636-643, y 490-524): testing only the
 // reach's far end, which can lie past the ridge on the falling slope, gave up and ran the gable's roof the whole reach; march in to the
