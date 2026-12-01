@@ -882,14 +882,15 @@ export const SCOTT_ARCH={inset:.32,recess:.3,hood:.22,hoodOut:.14,gableSpan:3,ra
  *  stone on a face turned toward the noon sun (`backShade` on a shaded one, where darker tones rendered black holes in waves 15-16), its
  *  reveals in the shaded stone (`reveal`), a figure in the
  *  pale stone (`statue`; pass 2, w20 p1 landing scorer: in SCOTT_FACES.figure the statues read a faint grey, about 36 by day in the
- *  shaded recess against walls of 15) `figure` of the opening's width standing to `figureH` of its springing, and over its pointed head
+ *  shaded recess against walls of 15; its front shaded as if turned `statueUp` toward the sky, the rounded figure's head and
+ *  shoulders catching the high sun, so it reads pale in a shaded recess) `figure` of the opening's width standing to `figureH` of its springing, and over its pointed head
  *  a canopy gablet standing `proud` m past the jambs in the lit stone (SCOTT_FACES.lit), rising `canopy` of the width over the point to a finial. In
  *  an arch's gable field from `over` m over the hood's crown to `margin` m inside the rakes, where `minTall` m or more; and on each
  *  outward face of the buttresses' short stages (`short`: exposed height under 2.5 m, the 6 and 9 m OSM blocks) `shortW` of the face, all its depths `shortDepth` of the gable niche's (pass 2, same scorer: a
  *  niche on a face seen edge-on stood 1-2 px past the right buttress's outline, x 735-737 y 590-605),
  * . ASSUMED, by eye off R-wv3-b. */
 export const SCOTT_NICHE={width:.7,deep:.3,back:.42,backShade:.9,reveal:.6,figure:.5,figureH:.92,proud:.1,jamb:.12,canopy:.55,point:.55,over:.3,margin:.25,minTall:1.2,
- short:1.6,shortW:.5,shortMax:1.1,shortDepth:.2,statue:[2.1,1.97,1.74]} as const;
+ short:1.6,shortW:.5,shortMax:1.1,shortDepth:.2,statue:[2.1,1.97,1.74],statueUp:1.2} as const;
 /** A canopied niche (SCOTT_NICHE) on a face: `Q(s,o,y)` the face's frame (s along it, o out of it, y up), `n` its outward normal and
  *  `ax` its along direction in plan; the opening from s-w/2 to s+w/2, its sill y0, its springing ysp, its point yt. */
 export function canopiedNiche(b:Batch,Q:(s:number,o:number,y:number)=>V3,n:Pt,ax:Pt,s:number,w:number,y0:number,ysp:number,yt:number,dp=1):void{
@@ -904,8 +905,9 @@ export function canopiedNiche(b:Batch,Q:(s:number,o:number,y:number)=>V3,n:Pt,ax
   b.poly([Q(e-sd*j,ob,y0),Q(e-sd*j,of,y0),Q(e-sd*j,of,ysp),Q(e-sd*j,ob,ysp)],undefined,{facing:[-ax[0]*sd,0,-ax[1]*sd]});
   b.poly([Q(Math.min(e,e-sd*j),of,y0),Q(Math.max(e,e-sd*j),of,y0),Q(Math.max(e,e-sd*j),of,ysp),Q(Math.min(e,e-sd*j),of,ysp)],undefined,{facing:fn});}
  // the figure, standing on the sill against the back: a robe, a torso and a head
+ const ul=Math.hypot(n[0],N.statueUp,n[1]),up:V3=[n[0]/ul,N.statueUp/ul,n[1]/ul];
  const fw=w*N.figure/2,fh=(ysp-y0)*N.figureH,col=[...N.statue] as [number,number,number],box=(h:number,ya:number,yb:number,dd:number)=>{
-  b.poly([Q(s-h,ob+dd,ya),Q(s+h,ob+dd,ya),Q(s+h,ob+dd,yb),Q(s-h,ob+dd,yb)],undefined,{facing:fn,color:col});
+  b.poly([Q(s-h,ob+dd,ya),Q(s+h,ob+dd,ya),Q(s+h,ob+dd,yb),Q(s-h,ob+dd,yb)],undefined,{facing:fn,normal:up,color:col});
   for(const sd of [-1,1])b.poly([Q(s+sd*h,ob,ya),Q(s+sd*h,ob+dd,ya),Q(s+sd*h,ob+dd,yb),Q(s+sd*h,ob,yb)],undefined,{facing:[ax[0]*sd,0,ax[1]*sd],color:col});
   b.poly([Q(s-h,ob,yb),Q(s+h,ob,yb),Q(s+h,ob+dd,yb),Q(s-h,ob+dd,yb)],undefined,{facing:[0,1,0],color:col});};
  box(fw,y0,y0+fh*.55,.22*dp);box(fw*.8,y0+fh*.55,y0+fh*.84,.2*dp);box(fw*.5,y0+fh*.84,y0+fh,.17*dp);

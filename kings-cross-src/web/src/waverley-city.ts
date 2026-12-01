@@ -959,7 +959,7 @@ export const SCOTT_TIP={scale:.22,collars:[[2,.95,.3],[1.1,.6,.22]] as readonly 
  *  (pass 2: the slim shafts' and lesser pinnacles' crockets withdrawn, invisible from the frozen view, the w20 p1 landing scorer) each buttress base (the `baseHeight` m OSM blocks under `baseMax` m2) stands in `steps`, each
  *  [out past its plan rectangle, height] in m, in `stepTone` of the stone (the lit stone, 1.15, left them a dark stepped mass from below). And SCOTT_TIP.scale 0.3 to 0.22 (the needle over the last gallery
  *  "short and stubby": a slimmer pyramid to the same OSM top). ASSUMED, by eye off R-wv3-b. */
-export const SCOTT_W20={baseHeight:3,baseMax:30,stepTone:1.6,nosing:.15,nosingTone:2.6,steps:[[.6,.9],[.4,1.6],[.2,2.3]]};
+export const SCOTT_W20={baseHeight:3,baseMax:30,stepTone:2.1,nosing:.15,nosingTone:3,steps:[[.6,.9],[.4,1.6],[.2,2.3]]};
 export const SCOTT_GABLET={width:.3,pitch:2,minRise:1,maxRise:3,depth:.35,finial:.16,spireCrockets:[.15,.3,.45,.6,.75],crocket:.3,rake:[.3,.65],rakeCrocket:.26} as const;
 /** W8 C2 (absolute scorer, waves 6-7: the gallery openings solid where R-wv3-b shows sky through every stage's arcade): each SCOTT_TIERS
  *  stage is built open: four walls `wall` m thick on its plan rectangle, each pierced by SCOTT_GALLERY's lancets, here `width` of the

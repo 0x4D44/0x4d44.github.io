@@ -26,7 +26,8 @@ test('W20 C2: a short buttress stage carries a canopied niche with a figure on e
  const P=b.positions,Nn=b.normals,C=b.colors;let back=0,fig=0,set=0;
  for(let i=0;i<P.length;i+=3){
   if(Nn[i+2]>.99&&Math.abs(P[i+2]-1.52)<1e-6&&(Math.abs(C[i]-N.back)<1e-6||Math.abs(C[i]-N.backShade)<1e-6)&&P[i+1]>3&&P[i+1]<6)back++;
-  if(Nn[i+2]>.99&&P[i+2]>1.52&&P[i+2]<1.52+N.deep*N.shortDepth&&Math.abs(C[i]-N.statue[0])<1e-6)fig++;
+  // (pass 2b: the figure's front shaded turned up toward the sky)
+  if(Nn[i+2]>.5&&Nn[i+1]>.5&&P[i+2]>1.52&&P[i+2]<1.52+N.deep*N.shortDepth&&Math.abs(C[i]-N.statue[0])<1e-6)fig++;
   if(Nn[i+2]>.99&&Math.abs(P[i+2]-(1.52+(N.deep+N.proud)*N.shortDepth))<1e-6&&Math.abs(C[i]-F.lit)<1e-6&&P[i+1]>3&&P[i+1]<6)set++;}
  assert.ok(back>=5,`${back} niche-back vertices on the block's outward face`);
  assert.ok(fig>=4,`${fig} figure vertices`);
