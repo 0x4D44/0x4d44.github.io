@@ -16,8 +16,9 @@ const paint:V[]=[];{const v=new THREE.Vector3();for(let i=0;i<pos.count;i++){v.f
 const is=(q:V,hex:number)=>{const c=rgb(hex);return q.c.every((v,i)=>Math.abs(v-c[i]!)<1e-3);};
 const hotel=frontage.hotel as {bayGables:{x:number;z:number;canted:boolean}[];features:{kind:string;x:number;z:number}[]};
 
-test('wave 19 F1: every street bow is roofed in slate over a blocking course, dark at night (normal.y under 0.6), rising to its gable',()=>{
- const bays=hotel.bayGables.filter(b=>!b.canted);assert.ok(bays.length>=4);
+test('wave 19 F1: every Princes Street bow is roofed in slate over a blocking course, dark at night (normal.y under 0.6), rising to its gable',()=>{
+ // pass 2: the Princes Street bays only (the North Bridge bows, seen edge-on from the east end, read as a strip): x under 70 m, west of the North Bridge front
+ const bays=hotel.bayGables.filter(b=>!b.canted&&b.x<70);assert.ok(bays.length>=3,`${bays.length} Princes Street bays`);
  for(const g of bays){
   const roof=paint.filter(q=>is(q,BALMORAL_COLOURS.slate)&&Math.hypot(q.x-g.x,q.z-g.z)<4.5&&q.y>=y1-1e-3&&q.y<=y1+BALMORAL_W19.bow.rise+1e-3&&q.n[1]>.2&&q.n[1]<.6);
   assert.ok(roof.length>=12,`bay at ${g.x.toFixed(1)},${g.z.toFixed(1)}: ${roof.length} slate roof vertices`);
@@ -34,9 +35,11 @@ test('wave 19 F1: the street fronts carry an upper slate stage over the mansard 
  assert.ok(ridge.every(q=>Math.hypot(q.x-dome[0],q.z-dome[1])>=U.dome-.6),'none inside the west dome\'s drum');
 });
 
-test('wave 19 F1: off the street fronts each sill course is 0.5 m tall under a lit weathered top',()=>{
+test('wave 19 F1: off the street fronts each sill course is 0.5 m tall under a weathered top, pale only on the highest course',()=>{
  for(const y of BALMORAL_SILL_COURSES){
-  const wash=paint.filter(q=>is(q,0xd2c3a6)&&q.y>=P+y+.22-1e-3&&q.y<=P+y+.22+BALMORAL_W19.course.wash+1e-3&&q.n[1]>.6&&q.n[1]<.8);
+  const colour=y===BALMORAL_SILL_COURSES[2]?BALMORAL_W19.course.pale:BALMORAL_COLOURS.stone;
+  assert.equal(paint.some(q=>is(q,BALMORAL_W19.course.pale)&&q.y>P+y+.22+1e-3&&q.y<=P+y+.22+BALMORAL_W19.course.wash+1e-3),y===BALMORAL_SILL_COURSES[2],`pale top at P+${y}`);
+  const wash=paint.filter(q=>is(q,colour)&&q.y>=P+y+.22-1e-3&&q.y<=P+y+.22+BALMORAL_W19.course.wash+1e-3&&q.n[1]>.6&&q.n[1]<.8);
   assert.ok(wash.length>=8,`a weathered top on the course at P+${y}`);
   const soffit=paint.filter(q=>is(q,BALMORAL_COLOURS.headShade)&&Math.abs(q.y-(P+y+.22-BALMORAL_W19.course.h-.01))<1e-3&&q.n[1]<-.99);
   assert.ok(soffit.length>=8,`the course's soffit at its dropped foot, P+${(y+.22-BALMORAL_W19.course.h).toFixed(2)}`);
