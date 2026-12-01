@@ -34,14 +34,15 @@ test('W20 C4: the Calton crag\'s ground ramp is mostly scrub over softer-jointed
  assert.ok(CALTON_ROCK_FACE.contrast<=.4,'the joint map\'s streaks softer');
  assert.ok(fs.includes(CALTON_SCRUB.dark.map(v=>v.toFixed(4)).join(','))&&CALTON_SCRUB.at[0]<=.45&&CALTON_SCRUB.share>=.9,'scrub over most of the ramp');
  const [sr,sg,sb]=CALTON_SCRUB.light;assert.ok(sg>sr&&sr>sb,'a green scrub');
- assert.ok(fs.includes(`smoothstep(${(CALTON_LAWN.box[0]-CALTON_LAWN.edge).toFixed(1)},${CALTON_LAWN.box[0].toFixed(1)},vCaltonRockW.x)`)&&CALTON_LAWN.edge>=20&&CALTON_LAWN.sat<1&&CALTON_LAWN.amp>0,'the lawn desaturated and varied in its box');
+ assert.ok(fs.includes(`smoothstep(${(CALTON_LAWN.box[0]-CALTON_LAWN.edge).toFixed(1)},${CALTON_LAWN.box[0].toFixed(1)},vCaltonRockW.x)`)&&CALTON_LAWN.edge>=20&&fs.includes('length(vCaltonRockW-cameraPosition)')&&CALTON_LAWN.farSat>CALTON_LAWN.sat&&CALTON_LAWN.sat<1&&CALTON_LAWN.amp>0,'the lawn desaturated and varied in its box');
  // the box is Calton Hill's: it holds the summit by the panorama's eye (365, -301) and keeps clear of Princes Street Gardens (x < 0)
  const [x0,x1,z0,z1]=CALTON_LAWN.box;assert.ok(x0<=365&&x1>=365&&z0<=-301&&z1>=-301&&x0>0);
 });
 
-test('W20 C4: Nelson broader and lighter than the obelisk\'s sooted stone, its crown still darker',()=>{
+test('W20 C4: Nelson broader and in the obelisk\'s sooted stone, its crown still darker',()=>{
  assert.ok(NELSON_FORM.stout>=1.3,'about 0.85 of the obelisk\'s width (R-wv3-d2)');
- assert.ok(NELSON_FORM.tone>OBELISK_FORM.tone,'lighter than the obelisk');
+ // pass 2 (landing scorer: .75 read lighter than the obelisk; R-wv3-d2 shows both dark): the obelisk's own tone
+ assert.ok(Math.abs(NELSON_FORM.tone-OBELISK_FORM.tone)<1e-9,'the obelisk\'s tone');
  assert.ok(NELSON_FORM.crown>.3&&NELSON_FORM.crown<NELSON_FORM.tone*.7);
  const m=scene.group.getObjectByName('waverley-city-monuments') as THREE.Mesh,P=m.geometry.getAttribute('position');
  const drum=data.buildings.find(b=>b.id===NELSON.drum)!,c=drum.outer.reduce((a,v)=>[a[0]+v[0]/drum.outer.length,a[1]+v[1]/drum.outer.length],[0,0]);
@@ -54,7 +55,7 @@ test('W20 C4: Nelson broader and lighter than the obelisk\'s sooted stone, its c
 test('W20 C4: the Calton Road block is a dark brownish stone, no longer a lit cream',()=>{
  const [r,g,b]=CALTON_ROAD_BLOCK.stone,l=.2126*r+.7152*g+.0722*b;
  assert.ok(l<=1.1,`its stone-and-band luminance ${l.toFixed(2)} (1.48 before)`);
- assert.ok(r>g&&g>b&&r/g<1.5,'a brown, not a cream (1.7, 1.48, 1.1 before) nor a pink brick (red half again over green)');
+ assert.ok(r>g&&g>b&&r/b<1.4,'a brown, not a cream (1.7, 1.48, 1.1 before) nor a pink brick (red half again over green)');
 });
 
 test('W20 C4: the Governor\'s House towers carry dark openings, the round tower a storey over the parapet',()=>{

@@ -258,8 +258,11 @@ export const CALTON_SCRUB={cells:[5,2],mix:[.6,.4],at:[.34,.46],toneCell:1.8,dar
 // pass 2 (own capture p1: the panorama's foreground unchanged, pixel for pixel: Calton's olive rough grass sits under 0.42 on this
 // measure of grassiness): `grass` .42-.6 to .18-.32; pass 3 (own capture p2: the change faint, std 4.4): `sat` .72 to .6, `amp` .1 to
 // .16, `straw` .45 to .55. Pass 4 (own capture p3, wv-overview: the summit read grey and straw-mottled from above, its box's edge a
-// line against the green outside): `sat` .68, `amp` .14, `straw` .4, and the box eased in over `edge` m
-export const CALTON_LAWN={box:[200,720,-560,-140] as const,flat:.8,grass:[.18,.32],sat:.68,amp:.14,cell:7,strawCell:26,strawAt:[.55,.72],straw:.4,edge:30,strawTint:[1.25,1.1,.55]} as const;
+// line against the green outside): `sat` .68, `amp` .14, `straw` .4, and the box eased in over `edge` m.
+// W20 pass 2 (landing scorer, p1 on c65fb595: wv-overview's summit grass, x 845-1280, y 130-400, "dull grey-olive from above"): from
+// `far[0]` to `far[1]` m from the eye the desaturation eases to `farSat` and the straw to `farStraw` of itself, so the near lawn (the
+// panorama's foreground, about 80/88/56) keeps its tone and the far grass keeps its green
+export const CALTON_LAWN={box:[200,720,-560,-140] as const,flat:.8,grass:[.18,.32],sat:.68,amp:.14,cell:7,strawCell:26,strawAt:[.55,.72],straw:.4,edge:30,far:[60,220],farSat:.92,farStraw:.3,strawTint:[1.25,1.1,.55]} as const;
 export function caltonRockFace<M extends THREE.Material>(m:M):M{
  const before=m.onBeforeCompile,key=m.customProgramCacheKey(),[x0,x1,z0,z1]=CALTON_CRAG.box.map(v=>v.toFixed(1)),F=CALTON_ROCK_FACE;
  const lin=(c:number)=>Math.pow(c/255,2.2),tone=CALTON_CRAG.tones.map(h=>{const v=parseInt(h.slice(1),16);return [lin((v>>16)&255),lin((v>>8)&255),lin(v&255)];}).reduce((a,c)=>a.map((x,i)=>x+c[i]/CALTON_CRAG.tones.length),[0,0,0]).map(v=>v*F.tone);
@@ -292,8 +295,9 @@ export function caltonRockFace<M extends THREE.Material>(m:M):M{
  if (lawnZone > 0.0) {
   vec3 c = diffuseColor.rgb; float l = dot(c, vec3(0.2126,0.7152,0.0722));
   float green = smoothstep(${L.grass[0].toFixed(2)},${L.grass[1].toFixed(2)},(c.g-0.5*(c.r+c.b))/(l+0.02));
-  vec3 lawn = mix(vec3(l), c, ${L.sat.toFixed(3)});
-  lawn = mix(lawn, l*vec3(${L.strawTint.map(v=>(v/(.2126*L.strawTint[0]+.7152*L.strawTint[1]+.0722*L.strawTint[2])).toFixed(4)).join(',')}), ${L.straw.toFixed(3)}*smoothstep(${L.strawAt[0].toFixed(3)},${L.strawAt[1].toFixed(3)},caltonNoise(vec3(vCaltonRockW.x,0.0,vCaltonRockW.z)/${L.strawCell.toFixed(2)}+9.1)));
+  float lawnFar = smoothstep(${L.far[0].toFixed(1)},${L.far[1].toFixed(1)},length(vCaltonRockW-cameraPosition));
+  vec3 lawn = mix(vec3(l), c, mix(${L.sat.toFixed(3)},${L.farSat.toFixed(3)},lawnFar));
+  lawn = mix(lawn, l*vec3(${L.strawTint.map(v=>(v/(.2126*L.strawTint[0]+.7152*L.strawTint[1]+.0722*L.strawTint[2])).toFixed(4)).join(',')}), ${L.straw.toFixed(3)}*mix(1.0,${L.farStraw.toFixed(3)},lawnFar)*smoothstep(${L.strawAt[0].toFixed(3)},${L.strawAt[1].toFixed(3)},caltonNoise(vec3(vCaltonRockW.x,0.0,vCaltonRockW.z)/${L.strawCell.toFixed(2)}+9.1)));
   lawn *= 1.0 + ${L.amp.toFixed(3)}*(2.0*caltonNoise(vec3(vCaltonRockW.x,0.0,vCaltonRockW.z)/${L.cell.toFixed(2)}+2.3)-1.0);
   diffuseColor.rgb = mix(c, lawn, green*lawnZone);
  }
@@ -389,7 +393,9 @@ export const MODERN_STONE={rgb:[1.62,1.54,1.34] as const, // pass 2: 1.3 still r
  *  sooted red-brown sandstone, each channel scaled in linear light to land the wall near (84, 72, 64). ASSUMED, after R-wv3-d2. */
 // pass 2 (own capture p1: 1.16,.82,.75 read a pink brick, (79, 65, 58)): a browner grey, aimed at (84, 76, 68)
 // pass 3 (own capture p2: 1.33,1.16,1.07 read a neutral grey, (83, 80, 78)): browner, aimed at (82, 72, 62)
-export const CALTON_ROAD_BLOCK={id:'way/119743867',stone:[1.29,.92,.64] as const,at:[239.3,-122.0] as Pt,r:2.4,sides:16,over:3.2,cap:4.2,windowed:3.6,blind:[.8,.84,.88] as const} as const;
+// W20 pass 2 (landing scorer, p1 on c65fb595: "slightly over-orange tan", d2 x 0-145, y 290-420; R-wv3-d2 grey-brown): the same value,
+// less saturated: 1.29,.92,.64 (wall (80, 67, 53)) to 1.15,.92,.87, aimed at (76, 68, 61)
+export const CALTON_ROAD_BLOCK={id:'way/119743867',stone:[1.15,.92,.87] as const,at:[239.3,-122.0] as Pt,r:2.4,sides:16,over:3.2,cap:4.2,windowed:3.6,blind:[.8,.84,.88] as const} as const;
 export const modernBlock=(b:{id:string;tags:Record<string,string|undefined>}):boolean=>(b.tags.building==='office'&&b.id!==EAST_STATION_OFFICE&&b.id!==WEST_STATION_OFFICE)||(MODERN_STONE.ids as readonly string[]).includes(b.id);
 /** Whether a block takes a CITY_BANDS tone: windowed fabric only (not plain: elevated, small or a PLAIN_KINDS kind), not an OSM
  *  building:part, not in the Castle's box. */

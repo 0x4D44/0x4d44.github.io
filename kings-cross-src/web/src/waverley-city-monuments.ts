@@ -16,7 +16,7 @@ export const NELSON={tower:'way/465938528',drum:'way/465938538',base:'way/151865
 /** Wave 4 (scorer: "a smooth pale cylinder", where R-wv3-d2 shows a darker, battlemented, stepped telescope tower): the stone sooted to
  *  `tone` like the obelisk beside it; each of the five stages `step` narrower than the one below; string courses `course` m proud and
  *  `courseH` m tall, so the steps read at 400 m. ASSUMED, after R-wv3-d2. */
-export const NELSON_FORM={tone:.75,step:.12,course:.35,courseH:.5,
+export const NELSON_FORM={tone:.55,step:.12,course:.35,courseH:.5,
  /** wave 6 (city baseline, C4 1st gap: Nelson "a plain tube" at 400 m in wv-calton-hill-d2, where R-wv3-d2 shows a stepped, battlemented
   *  telescope tower with a dark crown): the fifth stage and the sixth each end in a corbelled parapet, a band `parapetH` m tall standing
   *  `proud` (fifth) and `proud6` (sixth) m out over a corbel course `corbelH` m tall, carrying merlons `battlement` (BATTLEMENT's 0.7 m
@@ -34,7 +34,9 @@ export const NELSON_FORM={tone:.75,step:.12,course:.35,courseH:.5,
   *  photo's broader stone tower"; MEASURED on the 318381d5 capture: 15 px wide beside the obelisk's 20, mean (55, 61, 70), where
   *  R-wv3-d2's is about 0.85 of the obelisk's width): `stout` 1.15 to 1.3, `tone` .4 to the obelisk's .55 (OBELISK_FORM.tone) and the
   *  crown .25 to .38, still darker than the drum (under 0.7 of it). Pass 2 (own capture p1: at .55 it read (59, 62, 68), hardly
-  *  lighter): `tone` .75, a weathered grey sandstone, still under the pale Calton stone's 1. ASSUMED, after R-wv3-d2. */
+  *  lighter): `tone` .75, a weathered grey sandstone, still under the pale Calton stone's 1. W20 pass 2 (landing scorer, p1 on c65fb595:
+  *  Nelson "noticeably lighter than the obelisk", R-wv3-d2 shows both dark): back to the obelisk's sooted .55 (OBELISK_FORM.tone), the
+  *  stouter form and the .38 crown kept. ASSUMED, after R-wv3-d2. */
  stout:1.3} as const;
 /** The National Monument's 12 columns (OSM building:parts, 3 to 13 m on the stylobate): 8 across the west front, 2 returns each side. */
 export const NATIONAL_COLUMNS=['way/465938541','way/465938545','way/465938548','way/465938551','way/465938555','way/465938558','way/465938562','way/465938565','way/465938568','way/465938572','way/465938575','way/465938582'] as const;

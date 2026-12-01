@@ -58,8 +58,9 @@ test('the curtains stand 11 m over their inner ground, and Nelson is slimmer tha
   let r=Infinity;for(let i=0;i<P.count;i++)if(Math.abs(P.getY(i)-(drum.minHeight+1))<1.01&&P.getY(i)>drum.minHeight+.01){const d=Math.hypot(P.getX(i)-c[0],P.getZ(i)-c[1]);if(d<10)r=Math.min(r,d);}
   assert.ok(r>=1.35*osm,`the first stage ${r.toFixed(2)} m against OSM's ${osm.toFixed(2)} m`);
   // re-pinned W20 (same form of bound): city scorer 2 (318381d5) found Nelson "very dark against the photo's broader stone tower";
-  // its tone .4 to .75, a weathered grey under the pale Calton stone (wave 4's bound, waverley-city-w4-castle, re-pinned with it)
-  assert.ok(NELSON_FORM.stout<1.4&&NELSON_FORM.tone<=.75,'slimmer than wave 7, and sooted');
+  // its tone .4 to the obelisk's sooted .55 (wave 4's bound, waverley-city-w4-castle; the landing scorer held .75 lighter than the
+  // obelisk, where R-wv3-d2 shows both dark)
+  assert.ok(NELSON_FORM.stout<1.4&&NELSON_FORM.tone<=.55,'slimmer than wave 7, and sooted');
  }finally{built.dispose();}
 });
 
