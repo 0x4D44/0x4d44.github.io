@@ -451,12 +451,13 @@ export function plateGirder(batch:Batch,a:Pt,b:Pt,top:number,depth:number,color:
  *  `warrenWeb`: the Warren girders' diagonals (WAVERLEY_W18_ROOF, were 0.16 m) as broad again, so no girder reads thin beside the
  *  gutter girders' broader doubled lattice. No triangles. `sunFlat`: a lattice flat whose broad face looks north or south (world normal
  *  along z: the Warren webs, along the platforms) is shaded to this in the ironwork's profile, as they caught the sun full on and read
- *  paler than their neighbours (the vertex paint, pinned by W17, is unchanged). Shader only. ASSUMED tone.
+ *  paler than their neighbours (the vertex paint, pinned by W17, is unchanged; the paint's glow is not scaled, so the step is strong:
+ *  p2 capture, .86 moved a web only 199 -> 192 in wv-roof-underside x 77, y 277, MEASURED). Shader only. ASSUMED tone.
  *  `gutter`: a box valley gutter along every gutter girder (the foot of each fold), `width` m across and `depth` m deep, its top `gap` m
  *  under the glazing at the furrow, in the ironwork (riveted, sectioned as the girders) in the white iron paint, only in the detail
  *  (the W1 rules on the plain batch hold); its own length the girder's, so it stays inside whatever the girder clears. Its sides and
  *  underside only (its top faces the glass). ASSUMED sizes, read off R-wv1-b3; no published section. */
-export const WAVERLEY_W20_STEEL={flat:.13,warrenWeb:.22,sunFlat:.86,gutter:{width:.62,depth:.3,gap:.02}} as const;
+export const WAVERLEY_W20_STEEL={flat:.13,warrenWeb:.22,sunFlat:.72,gutter:{width:.62,depth:.3,gap:.02}} as const;
 /** Wave 17, S2 item 1 (the w16 station p1 score, "what still blocks 9" 1: "HEAD puts [a dark plate girder] on every column line. In wv1-b,
  *  the right-hand column line (x 1440-1500) carries only pale members, and wv1-b3 has no dark girder at all"): the dark plate girder stays
  *  on one line, `refs`, and the other platform girders are pale lattice again. R-wv1-b looks west along platform 20 (SOURCED: its title):

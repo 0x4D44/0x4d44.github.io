@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import {unpackWaverleyScene} from '../../core/waverley-data.ts';
 import dataFile from '../src/data/waverley-scene.json' with {type:'json'};
 import {WAVERLEY_FOOTBRIDGE_FOOTPRINTS,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_STATION_ROOF_ID,waverleyStationRoof} from '../src/waverley-station.ts';
-import {addFlagWear,latticeGirder,waverleyStationPlan,waverleyStructureBatches,WAVERLEY_PAINT,WAVERLEY_STRUCTURE,WAVERLEY_W18_ROOF,WAVERLEY_W20_SLAB_WEAR,WAVERLEY_W20_STEEL} from '../src/waverley-station-structure.ts';
+import {addFlagWear,addIronProfile,latticeGirder,waverleyStationPlan,waverleyStructureBatches,WAVERLEY_PAINT,WAVERLEY_STRUCTURE,WAVERLEY_W18_ROOF,WAVERLEY_W20_SLAB_WEAR,WAVERLEY_W20_STEEL} from '../src/waverley-station-structure.ts';
 import {roofHeight} from '../src/waverley-roof.ts';
 import {WAVERLEY_GABLE_FACE} from '../src/waverley-station-textures.ts';
 import {addArcadeInnerFill,WAVERLEY_W12_ARCADE_INNER,WAVERLEY_W20_INNER_ARCADE} from '../src/waverley-roof.ts';
@@ -58,6 +58,13 @@ test('W20 S2: a valley gutter runs the length of every gutter girder in the deta
 
 const compile=(m:THREE.Material)=>{const t={vertexShader:THREE.ShaderLib.lambert.vertexShader,fragmentShader:THREE.ShaderLib.lambert.fragmentShader,uniforms:{}} as unknown as THREE.WebGLProgramParametersWithUniforms;
  m.onBeforeCompile(t,{} as THREE.WebGLRenderer);return t;};
+
+test('W20 S2: a lattice flat facing north or south (the Warren webs, in the sun) is shaded in the ironwork, guarded where there is no vNormal (s1 item 3)',()=>{
+ const m=new THREE.MeshLambertMaterial();addIronProfile(m);
+ const block=compile(m).fragmentShader.split('// waverley-iron-profile-begin')[1]!.split('// waverley-iron-profile-end')[0]!;
+ assert.match(block,/#ifndef FLAT_SHADED\s*\n[^#]*vNormal[^#]*#endif/,'the vNormal line guarded');
+ assert.ok(block.includes(`${T.sunFlat.toFixed(4)}`)&&T.sunFlat<.8&&T.sunFlat>.6,'a clear step darker, not black');
+});
 
 test('W20 S3: inside, platform 10\'s wall is a dense run of narrow tall lights, a pier every 1.5 m; the outer face keeps its arcade (s2 item 3, R-wv1-b2)',()=>{
  const A=WAVERLEY_W12_ARCADE_INNER,N=WAVERLEY_W20_INNER_ARCADE,F=WAVERLEY_GABLE_FACE,m=new THREE.MeshLambertMaterial();addArcadeInnerFill(m);
