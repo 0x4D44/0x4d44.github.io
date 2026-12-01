@@ -34,7 +34,7 @@ test('W19 C5: only the measured crest blocks take gables; an Old Town pitched bl
  assert.ok(off);const {b,plan,outer}=planOf(off!.id);assert.deepEqual(oldTownGablets(b.id,plan,outer,b.holes,undefined),[]);
 });
 
-test('W19 C5: a gable is drawn from its wall head up, its roof in the slates batch',()=>{
+test('W19 C5: a gable is drawn from its wall head up, its roof in the batch given',()=>{
  const {b,plan,outer}=planOf('way/294344731'),gs=oldTownGablets(b.id,plan,outer,b.holes,undefined);
  for(const g of gs){const f=new Batch({colored:true}),r=new Batch({colored:true}),n=gablet(f,r,g,plan.at,[1,1,1],[.5,.5,.5]);
   assert.equal(n,f.triangles+r.triangles);assert.ok(r.triangles>=4&&f.triangles>=5);
