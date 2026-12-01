@@ -13,6 +13,7 @@ import type {ClockDial} from './clocks.ts';
 import {BALMORAL_DIAL_OFFSET,BALMORAL_DIAL_SKY,BALMORAL_COLOURS,BALMORAL_LEVELS,balmoralBody,balmoralPaintSoot,balmoralPaintWest,balmoralStreetTint,balmoralWeathering,balmoralFacadeTexture,balmoralTower,balmoralTowerTexture,towerFrame} from './waverley-frontage-balmoral.ts';
 import {BRIDGE_DECK_TONE,WAVERLEY_BRIDGE_DECK_POOL,WAVERLEY_BRIDGE_LAMPS,WAVERLEY_BRIDGE_SHADE,WAVERLEY_REAR_COLUMN_NIGHT,bridgeSunAttribute,rearColumnAttribute,paintStoneAttribute,PAINT_MASONRY,northBridge,northBridgeSouthFacades,waverleyBridge,waverleyBridgeDeckRule,waverleyBridgeGarden,waverleyBridgeShade} from './waverley-frontage-bridges.ts';
 import {princesMall} from './waverley-frontage-mall.ts';
+import {balmoralTone21} from './waverley-frontage-tone.ts';
 import {waverleySteps,waverleyStepsPlan} from './waverley-frontage-steps.ts';
 import type {StepsPlan} from './waverley-frontage-steps.ts';
 import data from './data/waverley-frontage.json' with {type:'json'};
@@ -138,7 +139,7 @@ ${balmoralPaintSoot('step(vPaintStone.x,-0.5)',P,'step(1.5,vPaintStone.y)')}
   shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nattribute float bridgeSun;\nvarying float vBridgeSun;\nattribute vec2 paintStone;\nvarying vec2 vPaintStone;'+(rear?'\nattribute float rearColumn;\nvarying float vRearColumn;':''))
    .replace('#include <begin_vertex>','#include <begin_vertex>\nvBridgeSun=bridgeSun;vPaintStone=paintStone;'+(rear?'vRearColumn=rearColumn;':''));
   shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying float vBridgeSun;\nvarying vec2 vPaintStone;'+(rear?'\nvarying float vRearColumn;\nuniform float uRearColumnNight;':''))
-   .replace('#include <color_fragment>','#include <color_fragment>'+paintStone+(rear?'':balmoralPaintWest('step(vPaintStone.x,-0.5)*(1.0-step(1.5,vPaintStone.y))')));// wave 20: by day only
+   .replace('#include <color_fragment>','#include <color_fragment>'+paintStone+(rear?'':balmoralPaintWest('step(vPaintStone.x,-0.5)*(1.0-step(1.5,vPaintStone.y))')+balmoralTone21('step(vPaintStone.x,-0.5)',P)));// wave 20: by day only (wave 21: the stone's tone by face, waverley-frontage-tone.ts)
   if(rear)shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>\n if(vRearColumn>1.5)discard;// wave 10: North Bridge's arcade backs, not drawn after dark (NORTH_ARCADE_BACK_FLAG)\n diffuseColor.rgb*=mix(1.0,${WAVERLEY_REAR_COLUMN_NIGHT.dark.toFixed(3)},vRearColumn*uRearColumnNight);`);
   shader.fragmentShader=shader.fragmentShader
    .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
@@ -155,13 +156,13 @@ ${balmoralPaintSoot('step(vPaintStone.x,-0.5)',P,'step(1.5,vPaintStone.y)')}
  // wave 8 fix (F6): the soot varied per bay, in the day program too (waverley-frontage-balmoral.ts balmoralWeathering)
  // wave 19: after dark (the night module's threshold, as rearNight) the program keeps wave 18's text exactly, without the day-only
  // wave-19 terms, so the night's per-bay hashes compile as on main (balmoralWeathering's w19 flag)
- facadeMat.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>'+balmoralWeathering(!rearNight()));};
+ facadeMat.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>'+balmoralWeathering(!rearNight())+(rearNight()?'':balmoralTone21('1.0',P)));};// wave 21: by day only
  facadeMat.customProgramCacheKey=()=>'waverley-balmoral-weathering'+(rearNight()?'+w18':'');
  const towerMat=own(new THREE.MeshLambertMaterial({map:towerMap,color:towerMap?0xffffff:BALMORAL_COLOURS.stone}));
  // wave 15 pass 2 (the p1 LAND score: the tower's shaft and clock stage lighter and greyer than the body's tinted street fronts): the
  // street fronts' day tint on the tower's walls too (balmoralStreetTint; by day only, so its night stone is unchanged)
- towerMat.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>'+balmoralStreetTint()+balmoralPaintSoot('1.0',P,'1.0'));};// wave 18 p3: the shaft takes the paint's soot too (wave 19: banded under its ledges)
- towerMat.customProgramCacheKey=()=>'waverley-balmoral-tower-street';
+ towerMat.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>'+balmoralStreetTint()+balmoralPaintSoot('1.0',P,'1.0')+(rearNight()?'':balmoralTone21('1.0',P)));};// wave 18 p3: the shaft takes the paint's soot too (wave 19: banded under its ledges)
+ towerMat.customProgramCacheKey=()=>'waverley-balmoral-tower-street'+(rearNight()?'':'+w21');// wave 21: the day program takes the stone's tone by face (balmoralTone21); the night's is main's
  const dialMat=own((material('concrete') as THREE.MeshLambertMaterial).clone());dialMat.color.setHex(0xeee8d1);
  // wave 9 (F2 dial): drawn over the wall it stands 0.06 m proud of (depth precision at the Mound's range), and a pale floor in shade, the dial's own colour times BALMORAL_DIAL_SKY (waverley-frontage-balmoral.ts)
  dialMat.emissive.copy(dialMat.color).multiplyScalar(BALMORAL_DIAL_SKY);

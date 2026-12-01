@@ -55,7 +55,13 @@ const C=(h:number):Rgb=>rgb(h);
  *  each shaft finely coursed in the paint material at `fine` m (PAINT_MASONRY), and a `bed` mould under the cap's cornice ([depth,
  *  reach] m). The far piers' tops, seen from the west over the east parapet, turn their deck-side faces to the camera in shade: those
  *  faces take the same `lean` (ASSUMED, tuned from captures). */
-export const NORTH_PIER={springCourse:0xa29f95,springDepth:.42,stone:[0x6e6863,0x67625d,0x6b6661,0x64605b],dressing:0x8e8b83,fine:.32,bed:[.14,.86] as readonly number[],core:[0x54524e,0x4d4b47,0x5a5753,0x474542],
+/** Wave 21 (F3/F6, both frontage baselines 8987e54d: the piers light and finely coursed like brick, x 415-490 y 325-390 and x 900-935
+ *  y 290-370 of wv-north-bridge-west, MEASURED mean sRGB 75,70,65 and 67,63,58; R-wv1-a: dark, sooted, larger rusticated ashlar): the
+ *  shaft's paint coursing `fine` at the rustication's own 0.64 m courses (was 0.32, so its bed joints fall on the geometry's and each
+ *  block is 2.6 courses, about 1.7 m, long), the courses darker, still grey and near wave 12's floor of 0x60 a channel (were
+ *  0x6e6863, 0x67625d, 0x6b6661, 0x64605b), the joints darker (was 0x4a4642) and `lean` 0.5 (was 0.6, wave 12's floor). ASSUMED, tuned
+ *  from captures. */
+export const NORTH_PIER={springCourse:0xa29f95,springDepth:.42,stone:[0x625d59,0x605b57,0x635e5a,0x615c58],dressing:0x8e8b83,fine:.64,bed:[.14,.86] as readonly number[],core:[0x54524e,0x4d4b47,0x5a5753,0x474542],
  /** the crown over the parapet: the shaft to `shaft` from the parapet's top, a projecting cornice `cornice` deep, a low blocking course
   *  `blocking` (ASSUMED, R-wv1-a). Wave 7 (F3, frontage baseline 8965d8d0, two waves running: the pier tops rose as square posts over the
   *  parapet, x 410-490 and 1030-1080 in wv-north-bridge-west; R-wv1-a shows them stopping at about parapet height under a modest cap):
@@ -64,9 +70,9 @@ export const NORTH_PIER={springCourse:0xa29f95,springDepth:.42,stone:[0x6e6863,0
  shaft:-.36,cornice:.24,blocking:.18,
  /** wave 7 (F3, R-wv1-a: rusticated masonry, read as plain dark blocks from the frozen view): a dark sunk joint under every course and
   *  perpends `block` m apart, staggered half a block a course, `joint` m wide, laid on each outward face (ASSUMED, photo-scaled) */
- joint:.07,block:1.25,jointColour:0x4a4642,
+ joint:.07,block:1.25,jointColour:0x34302d,
  /** pass 3b: the extra sun (bridgeSun) on the piers' outward faces, tuned from captures (ASSUMED) */
- lean:.6} as const;// wave 12 (F3, frontage baseline 90b121cd, both scorers: the piers near-black, MEASURED sRGB 45,43,44 at x 415-490, y 335-385 of wv-north-bridge-west, where R-wv1-a shows weathered grey-brown stone about 80-90): 0.75, and the courses a little lighter up to wave 7's sooty bound of 0x80 a channel (were 0x76716b, 0x645f5b, 0x7e7873, 0x5a5552; p1's 0.42 alone MEASURED 66,62,59; ASSUMED, tuned from captures). Wave 7 defect fix: no extra sun (0.12 read pale with the lighter pass-3 stone; br8: 0.3 MEASURED sRGB 69,65,60); wave 11: 0.1
+ lean:.5} as const;// wave 12 (F3, frontage baseline 90b121cd, both scorers: the piers near-black, MEASURED sRGB 45,43,44 at x 415-490, y 335-385 of wv-north-bridge-west, where R-wv1-a shows weathered grey-brown stone about 80-90): 0.75, and the courses a little lighter up to wave 7's sooty bound of 0x80 a channel (were 0x76716b, 0x645f5b, 0x7e7873, 0x5a5552; p1's 0.42 alone MEASURED 66,62,59; ASSUMED, tuned from captures). Wave 7 defect fix: no extra sun (0.12 read pale with the lighter pass-3 stone; br8: 0.3 MEASURED sRGB 69,65,60); wave 11: 0.1
 /** Wave 7 pass 3 (F3, R-wv1-a: ornamental ironwork in the fascia over the spandrel arcade): a dark band from `low` to `high` m under the
  *  deck on the fascia's face, with two cream lozenges a bay, each `lozenge` of the bay wide (ASSUMED, photo-scaled; tones ASSUMED). */
 /** Wave 8 (F3, frontage baseline 8b85c035: the frieze read as a bright uniform cream-on-teal diamond strip; R-wv1-a has dark panels with
@@ -205,8 +211,12 @@ export const WAVERLEY_GIRDER_PLATE={drop:1.05,out:.06,colour:0x6b6157} as const;
 /** Wave 13 (F4, frontage baseline 30f13284, both scorers: still a pale block, MEASURED sRGB 108,97,82 at Mound x 190-222 y 470-560,
  *  where R-wv2-b shows mostly greenery over weathered stone in the gardens' shade): the stone a weathered darker grey-brown (were
  *  0x857b6e, 0x81786b, plinth 0x6f675c; ASSUMED, aimed at about sRGB 75-85 there), shrubs at its foot (WAVERLEY_BRIDGE_GARDEN.shrubs). */
-export const WAVERLEY_BRIDGE_ABUTMENT={gap:1.5,length:3,course:.35,batter:.7,plinth:[.9,.15] as readonly number[],string:[.35,.25,.12] as readonly number[],
- stone:[0x655d53,0x61594f] as readonly number[],plinthColour:0x514a42,road:0x56585b,
+/** Wave 21 (F4/F6, both frontage baselines 8987e54d: the abutment's fine coursing reads as brick, Mound x 175-222 y 425-560, MEASURED
+ *  mean sRGB 63,60,49 with the trees; R-wv2-b: larger blond stone, partly screened by trees): `course` 0.6 m (was 0.35, so each
+ *  block is 2.6 courses, about 1.6 m, long) and the stone a lighter blond (were 0x655d53, 0x61594f; still under wave 13's bound of 0.85
+ *  of wave 12's luma). ASSUMED, read off R-wv2-b. */
+export const WAVERLEY_BRIDGE_ABUTMENT={gap:1.5,length:3,course:.6,batter:.7,plinth:[.9,.15] as readonly number[],string:[.35,.25,.12] as readonly number[],
+ stone:[0x7a6d59,0x766956] as readonly number[],plinthColour:0x514a42,road:0x56585b,
  /** wave 13: the face toward the bridge's end, over the track under the lintel, in the deck's shade (the scene casts no shadows; from
   *  the Mound it read sunlit through the veil's feathered end, MEASURED about sRGB 108,97,82 at x 190-222): this tone, no extra sun (ASSUMED) */
  underDeck:0x4d463d,
