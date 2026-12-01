@@ -50,7 +50,13 @@ export type StationTextureName=keyof typeof WAVERLEY_STATION_TEXTURES;
  *  shadow line; each pane `paneSpread` either side of its tone, and a grey grime (`grime`, sRGB) drifting `drift` m up from the foot of
  *  every transom at `grimeAlpha`. ASSUMED, read off R-wv1-b3. Map only: no shader text and no triangles. */
 export const WAVERLEY_W13_DECK={barWidth:.025,bar:1.06,paneSpread:.05,drift:.12,grime:'96,98,96',grimeAlpha:.22} as const;
-export const WAVERLEY_W7_GLAZING={pane:.95,bar:1.108,lattice:1.08,barWidth:.05,transomWidth:.04,latticeWidth:.07,gain:2.8,sky:1.08,edge:.62} as const;
+/** Wave 18, S2 item 1 (station baseline 7a84404b s2: "the glazing bars read sparse and blue-grey, where b and b3 show dense, bright
+ *  cassette bars dominating the glazed field", wv-platform-5-west y 0-150, wv-roof-underside y 0-120): the panes neutral (`sky` 1.08 -> 1,
+ *  no blue cast) and darker against the bars (`pane` .95 -> .82, the bars at the tint's cap, so bar over pane 1.17 -> 1.35), the glow
+ *  raised to keep the panes' own light (`gain` 2.8 -> 3.25, about .95/.82), and a fine bar (`quarter` m) between every two, so a bar every
+ *  0.15 m across the slope and a transom every 0.3 m up it. ASSUMED, read off R-wv1-b, b3. Map and one constant: no shader text, no triangles. */
+export const WAVERLEY_W18_GLAZING={quarter:.022} as const;
+export const WAVERLEY_W7_GLAZING={pane:.82,bar:1.108,lattice:1.08,barWidth:.05,transomWidth:.04,latticeWidth:.07,gain:3.25,sky:1,edge:.62} as const;
 /** Wave 7, S3 (station baseline 8965d8d0): the flags near uniform in tone with faint joints (item 1, R-wv1-b2: "not a patchwork"), a
  *  muted ochre warning strip (item 2: b2's is ~198,189,171 against the model's saturated 205,184,93), and the face's coursing holding at
  *  distance under a crisp coper shadow (item 3): pale mortar beds ~3 cm. `flagSpread` is +- levels per flag; `joint` how many levels
@@ -259,6 +265,10 @@ const PAINT:Record<StationTextureName,(g:Ctx,w:number,h:number)=>void>={
   const D=WAVERLEY_W13_DECK,random=rng(1313),thin=Math.max(2,Math.round(D.barWidth*mv)),thinTr=Math.max(2,Math.round(D.barWidth*mu));
   for(let k=0;k<4;k++){const y=Math.round((k+.5)*h/4);g.fillStyle=tint(D.bar);g.fillRect(0,y,w,thin);g.fillStyle=tint(W7.edge);g.fillRect(0,y+thin,w,1);}
   for(let k=0;k<2;k++){const x=Math.round((k+.5)*w/2);g.fillStyle=tint(D.bar);g.fillRect(x,0,thinTr,h);g.fillStyle=tint(W7.edge);g.fillRect(x+thinTr,0,1,h);}
+  // Wave 18 (WAVERLEY_W18_GLAZING): a fine bar between every two bars and every two transoms, light, with no shadow line.
+  {const q=Math.max(2,Math.round(WAVERLEY_W18_GLAZING.quarter*mv)),qt=Math.max(2,Math.round(WAVERLEY_W18_GLAZING.quarter*mu));g.fillStyle=tint(D.bar);
+   for(let k=0;k<8;k++)g.fillRect(0,Math.round((k+.5)*h/8),w,q);
+   for(let k=0;k<4;k++)g.fillRect(Math.round((k+.5)*w/4),0,qt,h);}
   for(let i=0;i<4;i++)for(let j=0;j<8;j++){const t=(random()*2-1)*D.paneSpread;g.fillStyle=t<0?`rgba(70,74,78,${-t})`:`rgba(255,255,255,${t})`;g.fillRect(i*w/4,j*h/8,w/4,h/8);}
   for(let i=0;i<4;i++){const x=Math.round(i*w/4),grime=g.createLinearGradient(x,0,x+D.drift*mu,0);grime.addColorStop(0,`rgba(${D.grime},${D.grimeAlpha})`);grime.addColorStop(1,`rgba(${D.grime},0)`);
    g.fillStyle=grime;g.fillRect(x,0,D.drift*mu,h);}

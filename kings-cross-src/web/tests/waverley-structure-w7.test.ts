@@ -45,7 +45,9 @@ test('W7 S2: from below the glazing bars and a criss-cross of light members are 
  // Pass 4: only a 2 px shaded edge along each bar is darker than the pane (wave 6 drew the whole bar dark); the bars themselves are light.
  const pane=fills[0],dark=rects.filter((c,i)=>fills[i]<pane-1e-9);
  assert.ok(dark.length===12&&dark.every(c=>Math.min(c.a[2] as number,c.a[3] as number)<=2),`${dark.length} darker fills, each a 2 px edge line`);
- assert.ok(G.sky>1&&G.edge<G.pane,'a sky cast in the panes and a shaded edge on each bar');
+ // Re-pinned wave 18 roof (deliberately; station baseline 7a84404b s2, S2 item 1: "sparse bars on blue-grey panes"; WAVERLEY_W18_GLAZING):
+ // the panes' sky cast is gone (sky 1.08 -> 1, neutral panes), the shaded edge on each bar kept; same edge assertion.
+ assert.ok(G.sky===1&&G.edge<G.pane,'neutral panes and a shaded edge on each bar');
  assert.ok(fills.filter(l=>l>pane+15).length>=6,'four long bars and two transoms a tile, light');
  // The criss-cross: both diagonals across the tile, light, continuous from tile to tile (copies drawn either side).
  const [w,h]=WAVERLEY_STATION_TEXTURES.glazing.px,strokes=calls.filter(c=>c.f==='stroke');

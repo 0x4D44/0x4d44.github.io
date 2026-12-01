@@ -437,6 +437,9 @@ export function plateGirder(batch:Batch,a:Pt,b:Pt,top:number,depth:number,color:
  const G=WAVERLEY_W16_PLATE_GIRDER,len=Math.hypot(b[0]-a[0],b[1]-a[1]);if(len<.5)return;
  const n=Math.max(1,Math.ceil(len/G.stiffener)),ym=top-depth/2,p=(s:number,y:number):V3=>[a[0]+(b[0]-a[0])*s,y,a[1]+(b[1]-a[1])*s];
  bar(batch,p(0,ym),p(1,ym),G.width,depth,color,[],'rivet',n);
+ // Wave 18 (WAVERLEY_W18_ROOF.flange): the flanges, the top one's upper face left out (it faces the glass).
+ const F=WAVERLEY_W18_ROOF.flange,fy=top-depth-F.drop+F.thick/2;
+ bar(batch,p(0,top-F.thick/2),p(1,top-F.thick/2),G.width+2*F.out,F.thick,color,['up'],'I',n);bar(batch,p(0,fy),p(1,fy),G.width+2*F.out,F.thick,color,[],'rivet',n);
  const dx=(b[0]-a[0])/len,dz=(b[1]-a[1])/len,nx=-dz,nz=dx,lit:Rgb=[Math.min(1,color[0]*G.stiffTone),Math.min(1,color[1]*G.stiffTone),Math.min(1,color[2]*G.stiffTone)];
  for(let i=1;i<n;i++){const c=p(i/n,0),h=G.stiffWidth/2;
   for(const k of [-1,1]){const o=k*(G.width/2+G.stiffOut),q=(s:number,y:number):V3=>[c[0]+nx*o+dx*s,y,c[2]+nz*o+dz*s];
@@ -470,9 +473,14 @@ function plateGirderEnds(batch:Batch,spans:readonly (readonly [Pt,Pt])[],top:num
  for(const [a,b]of spans)for(const [p,q]of [[a,b],[b,a]] as [Pt,Pt][]){
   if(count.get(key(p))!==1)continue;
   const len=Math.hypot(q[0]-p[0],q[1]-p[1]);if(len<.5)continue;
-  const dx=(q[0]-p[0])/len,dz=(q[1]-p[1])/len,rotY=Math.atan2(-dz,dx),w=G.width+2*E.endOut;
-  // the plate: its outer face flush with the girder's end, the plate reaching endThick into it
-  batch.box([p[0]+dx*E.endThick/2,top-depth/2,p[1]+dz*E.endThick/2],[E.endThick,depth,w],{rotY,color:lit,skip:['-y']});
+  const dx=(q[0]-p[0])/len,dz=(q[1]-p[1])/len,w=G.width+2*E.endOut;
+  // the plate: its outer face flush with the girder's end, the plate reaching endThick into it. Wave 18 (WAVERLEY_W18_ROOF): drawn as a
+  // short bar across the end, so its outer face is classed a web (the rivet row and the flange-edge arrises, and the dark-paint glow
+  // scaling, addIronProfile) and its edges flanges; it was a plain box, whose unclassed faces took the full glow and read flat and pale.
+  const m:V3=[p[0]+dx*E.endThick/2,top-depth/2,p[1]+dz*E.endThick/2],nx=-dz,nz=dx;
+  // bar() shades a web face to WAVERLEY_W7_MEMBERS.side of its colour in the ironwork batch, so the face is given lit / side and keeps the stiffeners' paint.
+  const k=batch===shaded?1/WAVERLEY_W7_MEMBERS.side:1;
+  bar(batch,[m[0]-nx*w/2,m[1],m[2]-nz*w/2],[m[0]+nx*w/2,m[1],m[2]+nz*w/2],E.endThick,depth,[lit[0]*k,lit[1]*k,lit[2]*k],['up','down'],'I',2);
  }
 }
 /** Wave 17, S2 (the w16 p1 score, item 3: "the steel is still denser and more uniform than b3, which shows lighter members"): the pale
@@ -481,13 +489,27 @@ function plateGirderEnds(batch:Batch,spans:readonly (readonly [Pt,Pt])[],top:num
  *  girders' doubled lattice, and within the triangles the plate girders freed (16 + 4 a panel, against the plate's 8 + 4 a stiffener face):
  *  the lattice it replaces would cost about 120 more a span (MEASURED, 156 against 36 on a 12 m span). ASSUMED sizes, R-wv1-b3. */
 export const WAVERLEY_W17_WARREN={panel:1.25} as const;
+/** Wave 18, S2 (station baselines 7a84404b, s1 items 1-3, s2 items 2-3: "the lattice and purlins are flat-shaded bars; b3 shows riveted plate
+ *  chords and gussets"; "a thin-webbed girder in wv-roof-underside x 40-260, y 250-370, lighter than its neighbours"; "furrow gutters do not
+ *  read as lines"; "the dark girder ends in a square box with a flat pale plate").
+ *  `warrenWeb`: the Warren girders' diagonals are flat bars this wide in the girder's plane (m; were WAVERLEY_STRUCTURE.latticeDepth, 0.08 m,
+ *  which read as a wire zig-zag beside the gutter girders' doubled lattice). No triangles.
+ *  `trough`: the valley gutter along every furrow, a galvanised box gutter `width` m wide and `depth` deep standing `gap` m on the gutter
+ *  girder's top chord, its open top under the glazing (at the trough's lip the slope is 0.4 x width/2 over the 8 m gutter line, so the
+ *  0.15 m sides stay under it), in `color`, a mid grey that draws a line along each fold against the white chord (R-wv1-b3). Three faces a
+ *  gutter run, in the secondary steel's batch.
+ *  `flange`: the plate girder's top and bottom flange plates, `out` m past the web box each side and `thick` m thick, the bottom one
+ *  `drop` m under the box's underside (no shared plane), so the box reads as a riveted I-girder; the run's end plates carry the web's
+ *  section classes (their rivet row, the glow held to the dark paint), not a plain pale face. ASSUMED sizes, read off R-wv1-b, R-wv1-b3;
+ *  no published section. */
+export const WAVERLEY_W18_ROOF={warrenWeb:.16,trough:{width:.7,depth:.15,gap:.01,color:0x9aa1a7},flange:{out:.07,thick:.04,drop:.025}} as const;
 export function warrenGirder(batch:Batch,a:Pt,b:Pt,top:number,depth:number,color:Rgb):void{
  const S=WAVERLEY_STRUCTURE,len=Math.hypot(b[0]-a[0],b[1]-a[1]);if(len<.5)return;
  const yt=top-S.chordDepth/2,yb=top-depth+S.chordDepth/2,p=(s:number,y:number):V3=>[a[0]+(b[0]-a[0])*s,y,a[1]+(b[1]-a[1])*s];
  const n=Math.max(1,Math.round(len/WAVERLEY_W17_WARREN.panel)),yi=yt-S.chordDepth/2,yo=yb+S.chordDepth/2;
  bar(batch,p(0,yt),p(1,yt),S.chordWidth,S.chordDepth,color,['up'],'rivet',n);bar(batch,p(0,yb),p(1,yb),S.chordWidth,S.chordDepth,color,['up'],'rivet',n);
  const flatU=Math.max(1,Math.round(Math.hypot(len/n,yi-yo)));
- for(let i=0;i<n;i++){const s0=i/n,s1=(i+1)/n,[y0,y1]=i%2?[yi,yo]:[yo,yi];bar(batch,p(s0,y0),p(s1,y1),S.latticeWidth,S.latticeDepth,color,['up','down'],'flat',flatU);}
+ for(let i=0;i<n;i++){const s0=i/n,s1=(i+1)/n,[y0,y1]=i%2?[yi,yo]:[yo,yi];bar(batch,p(s0,y0),p(s1,y1),S.latticeWidth,WAVERLEY_W18_ROOF.warrenWeb,color,['up','down'],'flat',flatU);}
 }
 /** A vertical frustum: `sides` flat faces from radius r0 at y0 to r1 at y1, with a top cap. */
 function frustum(b:Batch,x:number,z:number,r0:number,r1:number,y0:number,y1:number,sides:number,color:Rgb,capTop=true):void{
@@ -806,6 +828,8 @@ function structureBatches(plan:WaverleyStationPlan,detail:boolean):WaverleyStruc
  const secondary=new Batch({colored:true,uv:detail}),fittings=new Batch({colored:true,uv:false}),edges=new Batch({colored:true,uv:false}),faces=new Batch(),tactile=new Batch({colored:true}),guide=new Batch({colored:true}),lip=new Batch({colored:true,uv:false}),ramps=new Batch();
  const deck=WAVERLEY_LEVELS.platform,underGirder=S.platformGirderTop-S.platformGirderDepth;
  for(const [x,z0,z1]of plan.gutters)latticeGirder(ironwork,[x,z0],[x,z1],S.gutterGirderTop,S.gutterGirderDepth,C.iron);
+ // Wave 18 (WAVERLEY_W18_ROOF.trough): the valley gutter on each gutter girder, its open top under the glazing.
+ if(detail){const T=WAVERLEY_W18_ROOF.trough,y=S.gutterGirderTop+T.gap+T.depth/2;for(const [x,z0,z1]of plan.gutters)bar(secondary,[x,y,z0],[x,y,z1],T.width,T.depth,rgb(T.color),['up']);}
  // wave 16: plate girders (WAVERLEY_W16_PLATE_GIRDER); wave 17: only on the platform lines WAVERLEY_W17_GIRDER_LINES names, a light
  // Warren lattice (warrenGirder) on the rest
  for(const [a,b]of [...plan.spans,...plan.bridged]){
