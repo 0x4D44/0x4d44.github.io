@@ -526,7 +526,7 @@ const nearDormers=(id:string):RoofVariety|undefined=>{const F=NEAR_DORMERS.facin
  *  heights. Never on a party wall (a neighbour's outline just outside), never within `clear` m of a dormer (which gives way) or a stack.
  *  No storeys are added: the walls stay at LiDAR's heights, a gable is a wall head. ASSUMED layout. */
 export const OLD_TOWN_GABLETS={ids:['relation/1013995','way/294344731','way/289728726','way/42261851','way/5352479','way/694033136','way/70955020','way/70881211','way/70870585','way/289766257','way/827355660','way/70836441','way/70881208','way/69907228','way/934420643','way/42967867','way/288924177','way/70870591','way/289766259','way/288813516','way/69907224','way/69907227','way/289728725','way/1576188744','way/288813522','way/289940593','way/294018002','way/70881220'],
- eye:[365,-301] as Pt,cos:.3,lot:[7,12],share:.85,width:[.42,.6],hw:[1.3,3.2],pitch:1,crow:.5,steps:3,margin:.3,front:3.5,over:[1.2,2.6],roof:.9,warm:[1.1,1,.84],depth:[1.8,3],height:[1.5,2.4],clear:1.2} as const;
+ eye:[365,-301] as Pt,cos:.3,lot:[7,12],share:.85,width:[.42,.6],hw:[1.3,3.2],pitch:1,crow:.5,steps:3,margin:.3,front:3.5,over:[1.2,2.6],roof:.9,warm:[1.1,1,.84],stack:[1.4,4],depth:[1.8,3],height:[1.5,2.4],clear:1.2} as const;
 export function oldTownGablets(id:string,plan:RoofPlan,ring:readonly Pt[],holes:readonly (readonly Pt[])[],party:PartyWalls|undefined):Gablet[]{
  const f=plan.frame,G=OLD_TOWN_GABLETS,out:Gablet[]=[];if(plan.shape!=='planes'||!f||!(G.ids as readonly string[]).includes(id))return out;
  const c0=centre([...ring]),el=Math.hypot(G.eye[0]-c0[0],G.eye[1]-c0[1]),toward:Pt=[(G.eye[0]-c0[0])/el,(G.eye[1]-c0[1])/el];
@@ -553,6 +553,10 @@ export function oldTownGablets(id:string,plan:RoofPlan,ring:readonly Pt[],holes:
    if(!depth&&[P(-hw,back/2),P(hw,back/2)].some(q=>Math.abs(plan.at(q[0],q[1])-plan.at(x-o[0]*back/2,z-o[1]*back/2))>.05))continue;
    if(party&&party.shelter(id,[[x,z]],[x+o[0]*.5,z+o[1]*.5])>-Infinity)continue;
    if(plan.chimneys.some(c=>Math.hypot(c.x-x+o[0]*back,c.z-z+o[1]*back)<hw+G.clear+1.5))continue;
+   // landing scorer (w19 oldtown2 p2: wv-north-bridge-side x 180-202, y 200-215, a stack with its pot hidden behind a new gable): never in
+   // front of a stack close behind it (within its roof's reach and `stack[1]` m more), its offset along the wall within the gable's
+   // half-width and `stack[0]` m (a stack's half-length across its ridge)
+   if(plan.chimneys.some(c=>Math.abs((c.x-x)*o[1]-(c.z-z)*o[0])<hw+G.stack[0]&&-((c.x-x)*o[0]+(c.z-z)*o[1])<back+G.stack[1]))continue;
    out.push(g);}}
  return out;
 }

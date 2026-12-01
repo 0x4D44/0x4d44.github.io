@@ -73,3 +73,11 @@ test('W19 p2: a windowed dormer\'s roof and a gable\'s cheeks and copes carry th
  const {b,plan,outer}=planOf('way/294344731'),g=oldTownGablets(b.id,plan,outer,b.holes,undefined)[0],gf=new Batch({colored:true}),gr=new Batch({colored:true});
  gablet(gf,gr,g,plan.at,[1,1,1],[1,1,1]);assert.ok(spread(gr)>.5,'copes mapped');
 });
+
+test('W19 p3: a gable\'s roof runs back only to where it meets the slope, never across the ridge (no fin)',()=>{
+ // landing scorer, w19 oldtown2 p2: a 30 m stone fin across a slate slope, wv-overview x 636-643, y 490-524 (way/288813516's tiers)
+ for(const id of ['way/288813516','way/289728726']){const b=block(id),seat=T.rangeUnder(b.outer,4).min;
+  for(const t of oldTownTiers(b,seat,(x,z)=>T.heightAt(x,z))!){const q={...b,outer:t.outer,holes:[]},base=T.rangeUnder(q.outer,4).min,plan=roofPlan({...q,height:t.top-base},base,roofVariety(id));
+   for(const g of oldTownGablets(id,plan,withCreases(q.outer,plan.creases),[],undefined)){const f=new Batch({colored:true});gablet(f,f,g,plan.at,[1,1,1],[1,1,1]);
+    for(let i=0;i<f.positions.length;i+=3)assert.ok(Math.hypot(f.positions[i]-g.x,f.positions[i+2]-g.z)<=Math.hypot(g.hw,Math.max(g.depth,(g.height+g.gable)/.6))+.5,`${id} gable at ${g.x.toFixed(0)},${g.z.toFixed(0)}`);}}}
+});
