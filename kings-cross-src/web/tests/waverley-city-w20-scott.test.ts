@@ -13,10 +13,10 @@ import type {Pt} from '../../core/geo.ts';
 import cityData from '../src/data/waverley-city.json' with {type:'json'};
 
 const flat={heightAt:()=>0,rangeUnder:()=>({min:0,max:0,mean:0})};
-type Niche={width:number;back:number;backShade:number;deep:number;short:number;setoff:number};
+type Niche={width:number;back:number;backShade:number;deep:number;short:number;proud:number};
 const niche=()=>{const N=(Mon as unknown as {SCOTT_NICHE?:Niche}).SCOTT_NICHE;assert.ok(N,'SCOTT_NICHE');return N;};
 
-test('W20 C2: a short buttress stage carries a canopied niche with a figure on each outward face, and a set-off along its top',()=>{
+test('W20 C2: a short buttress stage carries a canopied niche with a figure on each outward face, under a lit canopy',()=>{
  const N=niche(),F=Mon.SCOTT_FACES;
  // a 3 m base and a 6 m block standing in it (as OSM's), the monument's middle to the -z side: the block's +z face is outward
  const base:Pt[]=[[-2,-2],[2,-2],[2,2],[-2,2]],blk:Pt[]=[[-1.5,-1.5],[1.5,-1.5],[1.5,1.5],[-1.5,1.5]],b=new Batch({colored:true});
@@ -25,10 +25,10 @@ test('W20 C2: a short buttress stage carries a canopied niche with a figure on e
  for(let i=0;i<P.length;i+=3){
   if(Nn[i+2]>.99&&Math.abs(P[i+2]-1.52)<1e-6&&(Math.abs(C[i]-N.back)<1e-6||Math.abs(C[i]-N.backShade)<1e-6)&&P[i+1]>3&&P[i+1]<6)back++;
   if(Nn[i+2]>.99&&P[i+2]>1.52&&P[i+2]<1.52+N.deep&&Math.abs(C[i]-F.figure[0])<1e-6)fig++;
-  if(Nn[i+1]>.3&&Nn[i+2]>.3&&Math.abs(C[i]-F.lit)<1e-6&&P[i+1]>=6-1e-6&&P[i+1]<=6+N.setoff+1e-6)set++;}
+  if(Nn[i+2]>.99&&Math.abs(P[i+2]-(1.52+N.deep+N.proud))<1e-6&&Math.abs(C[i]-F.lit)<1e-6&&P[i+1]>3&&P[i+1]<6)set++;}
  assert.ok(back>=5,`${back} niche-back vertices on the block's outward face`);
  assert.ok(fig>=4,`${fig} figure vertices`);
- assert.ok(set>=4,`${set} set-off vertices over the block's top`);
+ assert.ok(set>=3,`${set} canopy-front vertices`);
 });
 
 test('W20 C2: a canopied statue niche stands in each outward arch gable; the buttress bases stand in pale steps',()=>{
