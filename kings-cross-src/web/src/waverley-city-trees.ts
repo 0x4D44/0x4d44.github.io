@@ -201,13 +201,14 @@ export function leafBreakup<M extends THREE.Material>(m:M):M{
 varying vec3 vLeafW;
 varying float vLeafUp;
 varying float vLeafTall;
+float leafBumpK = 1.0;
 float leafHash( vec3 p ) { p = fract( p * 0.3183099 + 0.1 ); p *= 17.0; return fract( p.x * p.y * p.z * ( p.x + p.y + p.z ) ); }
 float leafNoise( vec3 x ) { vec3 i = floor( x ), f = fract( x ); f = f * f * ( 3.0 - 2.0 * f );
  return mix( mix( mix( leafHash( i ), leafHash( i + vec3( 1, 0, 0 ) ), f.x ), mix( leafHash( i + vec3( 0, 1, 0 ) ), leafHash( i + vec3( 1, 1, 0 ) ), f.x ), f.y ),
   mix( mix( leafHash( i + vec3( 0, 0, 1 ) ), leafHash( i + vec3( 1, 0, 1 ) ), f.x ), mix( leafHash( i + vec3( 0, 1, 1 ) ), leafHash( i + vec3( 1, 1, 1 ) ), f.x ), f.y ), f.z ); }`)
    .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
  { float leafN = 0.6 * leafNoise( vLeafW / ${f(B.clump)} ) + 0.4 * leafNoise( vLeafW / ${f(B.clump*.42)} + 7.3 );
-  normal = normalize( normal + ${f(B.bump)} * ( vec3( leafNoise( vLeafW / ${f(B.clump*.7)} + 1.7 ), leafNoise( vLeafW / ${f(B.clump*.7)} + 4.1 ), leafNoise( vLeafW / ${f(B.clump*.7)} + 9.3 ) ) - 0.5 ) );
+  normal = normalize( normal + ${f(B.bump)} * leafBumpK * ( vec3( leafNoise( vLeafW / ${f(B.clump*.7)} + 1.7 ), leafNoise( vLeafW / ${f(B.clump*.7)} + 4.1 ), leafNoise( vLeafW / ${f(B.clump*.7)} + 9.3 ) ) - 0.5 ) );
   diffuseColor.rgb *= mix( ${f(B.shade[0])}, ${f(B.shade[1])}, leafN ) * mix( ${f(B.under)}, 1.0, smoothstep( -0.9, 0.6, vLeafUp ) );
   // a tall crown's leaves toward their own grey (TAPER.desat)
   diffuseColor.rgb = mix( diffuseColor.rgb, vec3( dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ) ), ${f(TAPER.desat)} * vLeafTall ); }`)
@@ -268,8 +269,9 @@ export const LEAF_SPRITES_KEY='waverley-leaf-sprites';
  *  the eye (fading in from 0.7 of it) spreads `near.spread` and shrinks to `near.size`, its world mottle taken back out where its leaves
  *  show; the far ones spread 1.25. Own capture (p1b): the near big crown's clumps still blended into one mass where they overlap, so a
  *  near clump's rim (from `rim[0]` of its radius out) darkens to `rim[1]`, and its leaves shade `leaf.shade` .5-1.15: each leaf mass
- *  reads against the one behind it. */
-export const CANOPY_CLUMPS={spread:1.25,size:.76,tall:.85,self:.52,under:[.58,-.3,.35],leaf:{scale:6.5,shade:[.5,1.15],detailPx:[8,22]},rim:[.55,.7],hole:{scale:2.6,cut:.3,inner:.55},near:{within:90,spread:1.5,size:.6}} as const;
+ *  reads against the one behind it. Own capture (p1c): the smear is chiefly light, not colour: leafBreakup's clump bump (0.42 m
+ *  in world space) blotches the shade at 37 m, so where a near castle-side clump's leaves show, the bump is `bump` of its own. */
+export const CANOPY_CLUMPS={spread:1.25,size:.76,tall:.85,self:.52,under:[.58,-.3,.35],leaf:{scale:6.5,shade:[.5,1.15],detailPx:[8,22]},rim:[.55,.7],hole:{scale:2.6,cut:.3,inner:.55},bump:.2,near:{within:90,spread:1.5,size:.6}} as const;
 /** leafBreakup, for spriteCrownGeometry's clouds: each clump's quad turned to face the eye in world space (and mapped back through the
  *  instance, so every later chunk sees an ordinary vertex), its normal tilted out at its corners, its outline cut to leaf clumps. */
 export function leafSprites<M extends THREE.Material>(m:M):M{
@@ -326,6 +328,7 @@ export function leafSprites<M extends THREE.Material>(m:M):M{
    float leafNear = 1.0 - smoothstep( 1.0 / ${f(K.leaf.detailPx[1])}, 1.0 / ${f(K.leaf.detailPx[0])}, leafPx );
    if ( leafNear * step( ${f(K.hole.inner)}, vLeafInner ) * step( leafNoise( vec3( vLeafUV * ${f(K.hole.scale)}, vLeafSeed * 53.0 + 2.1 ) ), ${f(K.hole.cut)} ) > 0.5 ) discard;
    diffuseColor.rgb *= mix( 1.0, mix( ${f(K.leaf.shade[0])}, ${f(K.leaf.shade[1])}, leafNoise( vec3( vLeafUV * ${f(K.leaf.scale)}, vLeafSeed * 41.0 + 6.3 ) ) ), leafNear );
+   leafBumpK = mix( 1.0, ${f(K.bump)}, leafNear );
    diffuseColor.rgb *= mix( 1.0, ${f(K.rim[1])}, smoothstep( ${f(K.rim[0])}, 1.0, leafR ) * leafNear );
    // own capture (p1): the world mottle (leafBreakup's LEAF_BREAKUP.shade) out again where the leaves show: no smear
    { float leafM = 0.6 * leafNoise( vLeafW / ${f(LEAF_BREAKUP.clump)} ) + 0.4 * leafNoise( vLeafW / ${f(LEAF_BREAKUP.clump*.42)} + 7.3 );
