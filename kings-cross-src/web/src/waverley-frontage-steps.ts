@@ -211,9 +211,10 @@ export const DECK_NIGHT=8;
 /** Item carried over (the w19 steps p3 scorer: the left skirt still near flat at night, about a 4% grade; its visible chevron spans only
  *  about 0.3 m of height): the depth also grows `along` per metre down the run from the unit's head, and `fall` is per metre under the
  *  unit's head level (each flight's own), so a piece is about 30-45% darker at its foot and far end than at its head. ASSUMED. */
-/** (p9b: the pool term alone moved the skirt's pixels little, the wall's share of the scene's light being the same on every vertex; the
- *  piece also keeps 1 - `fill` x (depth's growth / max) of that share, as the trees do, stepsTreeAlong) */
-export const DECK_FALL={fall:6,along:1.5,max:4,fill:.6} as const;
+/** (p9b: the pool term alone moved the skirt's pixels little, the wall's share of the scene's light being the same on every vertex.
+ *  p9c: every piece keeps `fill` of that share, one value for all, as the trees do, stepsTreeAlong, so the pool's gradient carries the
+ *  shading; p9b varied it per vertex, and the encoded `along` interpolated across a face striped it) */
+export const DECK_FALL={fall:6,along:1.5,max:4,fill:.4} as const;
 /** wave 19 pass 3 (the w19 steps p2 scorer: at night the box's underside lit as brightly as its face, one cream slab; R-wv1-d2: pink
  *  under the lit face): the underside in the frame's pink, at this pool depth at night (gain about 0.6 of the face's). ASSUMED. Night only. */
 export const FASCIA_UNDER_NIGHT=6;
@@ -1018,7 +1019,7 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
    // wave 14 (F5 night): the fittings glow; the head's screen glass and its mullions dim (the east end saw a pale rim at night); the
    // hotel's face in the run's pools, falling off faster down the wall (SKIN_NIGHT; it took the entrance's scallops near the head)
    {const dk=deckVerts.find(([a,b])=>v>=a&&v<b);if(dk){const u=Math.min(DECK_FALL.max,DECK_FALL.fall*Math.max(0,dk[3]+.25-y)+DECK_FALL.along*Math.max(0,s-dk[2]));
-    pool[2*v]=stepsTreeAlong(2,1-DECK_FALL.fill*u/DECK_FALL.max);pool[2*v+1]=DECK_NIGHT+u;continue;}}
+    pool[2*v]=stepsTreeAlong(2,DECK_FALL.fill);pool[2*v+1]=DECK_NIGHT+u;continue;}}
    if(fittingVerts.some(([a,b])=>v>=a&&v<b)){pool[2*v]=2;pool[2*v+1]=s<FITTING_HEAD_NIGHT.to?FITTING_HEAD_NIGHT.depth:FITTING_NIGHT;continue;}
    if(dimCols.some(c=>Math.abs(wb.colors[3*v]-c[0])<1e-6&&Math.abs(wb.colors[3*v+1]-c[1])<1e-6&&Math.abs(wb.colors[3*v+2]-c[2])<1e-6)&&s<glassTo+1){pool[2*v]=2;pool[2*v+1]=SCREEN_NIGHT;continue;}
    if(v>=skinV0&&v<skinV1&&!glowVerts.some(([a,b])=>v>=a&&v<b)){pool[2*v]=s;pool[2*v+1]=SKIN_NIGHT[0]+Math.max(0,eave(s)-y)*SKIN_NIGHT[1];continue;}
