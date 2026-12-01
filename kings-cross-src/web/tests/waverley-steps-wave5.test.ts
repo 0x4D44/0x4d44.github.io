@@ -102,7 +102,9 @@ test('wave 5 steps, scorer pass 1: discrete downlight pools on the near wall at 
  const st=steps(),flights=st.flights as {s0:number;y0:number}[],f=st.frame;
  assert.equal(st.escalator.indicators,2*flights.length);
  // a newel-steel pedestal stands on the floor under each of the three newels at every head (the newels sit 0.45 m back from the flight)
- const ped=where('waverley-frontage-structure',[STEPS_COLOURS.newel]);
+ // (re-pinned, wave 19 pass 2: the pedestals moved to the wall's mesh with the decking, so at night they read warm under the lamps, not
+ // navy (the w19 steps p1 scorer); same match)
+ const ped=where('waverley-steps-wall',[STEPS_COLOURS.newel]);
  for(const fl of flights){const feet=new Set<number>();
   // re-pinned wave 10 (deliberate, F5 item 2): four newels, one either side of each unit (ESC_BALUSTRADES; were three at t 0.32, 0.5,
   // 0.68 round the middle pair); same 0.35 m match

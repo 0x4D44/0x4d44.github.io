@@ -589,7 +589,9 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
    const unitOf=S.escalator.findIndex(u=>{const W=escWell(u);return Math.abs(t-W.left)<1e-9||Math.abs(t-W.right)<1e-9;}),isLeft=Math.abs(t-escWell(S.escalator[unitOf]).left)<1e-9;
    const outer=isLeft?-1:1,lampCol=unitOf!==0?null:isLeft?STEPS_COLOURS.lampStop:STEPS_COLOURS.lampGo;
    {const e:V3=[hb[0]-dd[0]*R,0,hb[1]-dd[2]*R],L=Math.hypot(h0[0]-e[0],h0[1]-e[2]),ph=NEWEL_PLINTH;// (wave 14: the low plinth, was the pedestal to the newel's foot, cy - R + 0.02)
-    obox(paint,[(e[0]+h0[0])/2,fl.y0+ph/2,(e[2]+h0[1])/2],dd,up,sd,[L/2,ph/2,.045],C(STEPS_COLOURS.newel));
+    // (wave 19 pass 2b: in the wall's mesh with the decking, DECK_NIGHT, so the stainless at a unit's head is one tone at night; left in
+    // the structure it read navy beside the warm-lit decking)
+    {const v=wallBatch.count;obox(wallBatch,[(e[0]+h0[0])/2,fl.y0+ph/2,(e[2]+h0[1])/2],dd,up,sd,[L/2,ph/2,.045],C(STEPS_COLOURS.newel));deckVerts.push([v,wallBatch.count]);}
     // wave 5 pass 2c: the indicator is a lamp set in the pedestal's top just behind the newel, where the balustrade glass starts, facing
     // up (with the heads 1 m up the landing a lamp at the pedestal's foot fell below the frozen eye's frame, and the middle newel's end
     // lies outside it to the left; ASSUMED). The lamp goes in the wall's mesh, so the night lights it whole (its pool set below)
