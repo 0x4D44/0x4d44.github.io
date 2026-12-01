@@ -486,7 +486,12 @@ export function oldTownTiers(b:{id:string;outer:readonly Pt[];holes:readonly (re
  *  taken for a gable): a gable end is blind only up to `gableLen` m long (a tenement's gable), never on a tiered block (OLD_TOWN_TIERS). (Pass 2 drew a
  *  blind face in the plain ashlar; the landing scorer, w18 p1, saw a flat untextured triangle there: a 12 m gable keeps the squeezed map,
  *  which reads as the wall's coursing.) */
-export const OLD_TOWN_FACES={tone:.14,gable:.6,gableLen:12} as const;
+/** Landing scorer (w18 oldtown p2, ade513b0): (1) a 10-12 m gable many storeys tall, windowed in BASE, read as a pale blank wall in
+ *  wv-overview (x 136-196, y 612-638): a gable is blind only up to `gableLen` 8 m wide and `gableTall` m from its sill anchor to its eave
+ *  (a tenement's narrow end, not a frontage seen whole from above); (2) a blind gable's squeezed map read flat at 1x (panorama x 355-375,
+ *  y 383-405, pixel spread 4.0 against BASE's 6.1): its top corners take `soot` of its tone, the weathering run down from the skews, so the
+ *  face grades from its foot to its peak. ASSUMED. */
+export const OLD_TOWN_FACES={tone:.14,gable:.6,gableLen:8,gableTall:14,soot:.7} as const;
 /** W17 C5 (city scorer 1, 1e96ba5b, gap 3: the panorama's near roofs, x 640-1280, y 430-560, have "no dormers, gables or crow-steps;
  *  wv3-c2 has many"): MEASURED (Node raycast from the panorama eye) the nearest roofs there are the houses on the slope under the Dugald
  *  Stewart Monument, 48-68 m off, OSM gabled with an attic storey (roof:levels 1, so a 2.5 m rise, under DORMER.minRise). These `ids`
@@ -761,10 +766,11 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
     const fh=mixedHash(`${b.id}#edge${j}.${along}`),gh=mixedHash(`${b.id}#gable${j}`),F=OLD_TOWN_FACES,t=1+((fh%1000)/1000-.5)*2*F.tone;
     for(let q=k*3;q<k*3+12;q++)buildings.colors[q]*=t;
     const f=plan.frame;
-    const gable=!tier&&len<=OLD_TOWN_FACES.gableLen&&!!f&&!f.hipped&&len<=2*f.W+.5&&Math.abs((ends[1][0]-ends[0][0])*f.u[0]+(ends[1][1]-ends[0][1])*f.u[1])<.3*len&&(gh%1000)/1000<F.gable;
+    const gable=!tier&&len<=OLD_TOWN_FACES.gableLen&&plan.eave-(b.minHeight?wallFoot:Math.max(base,...(foot?ends.map(foot):[base])))<=OLD_TOWN_FACES.gableTall&&!!f&&!f.hipped&&len<=2*f.W+.5&&Math.abs((ends[1][0]-ends[0][0])*f.u[0]+(ends[1][1]-ends[0][1])*f.u[1])<.3*len&&(gh%1000)/1000<F.gable;
     // landing scorer (w18 oldtown p1, panorama x 355-375, y 383-405: a blind gable in the plain ashlar read as a flat untextured triangle):
     // a blind gable stays in the windowed walls, its map squeezed into the stone between two windows, so it keeps the wall's coursing
-    if(gable){const M=FACADE_RHYTHM.map[0],pier=M-(FACADE_GLASS.stone[1]-FACADE_GLASS.stone[0])*M-2*FACE_COLS.frame,u=Math.min(r.u,pier/Math.max(len,1e-3));c={u,shift:-len*u/2};}}
+    if(gable){const M=FACADE_RHYTHM.map[0],pier=M-(FACADE_GLASS.stone[1]-FACADE_GLASS.stone[0])*M-2*FACE_COLS.frame,u=Math.min(r.u,pier/Math.max(len,1e-3));c={u,shift:-len*u/2};
+     for(const q of [2,3])for(let ch=0;ch<3;ch++)buildings.colors[(k+q)*3+ch]*=OLD_TOWN_FACES.soot;}}
    if(turret&&i>=turretBand){const M=FACADE_RHYTHM.map,T=CALTON_ROAD_BLOCK,cut=top-T.windowed,st=T.windowed/(1+EAVE_HEAD.at),f=(i-turretBand)/8,half=f%2;
     // W16 (ROOF_JUNCTION; landing scorer, w15 oldtown p3: the turret's left window ran into its block's roof, wv-calton-hill-from-north-bridge
     // x 647-653, y 490-510, d2 x 137-143, y 391-411): its top storey is one row, its facets taken in pairs, each pair one bay with its window

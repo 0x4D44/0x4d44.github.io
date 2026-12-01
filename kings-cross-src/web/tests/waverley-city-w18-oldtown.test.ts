@@ -48,12 +48,12 @@ test('W18 C5: the Lawnmarket\'s two 25 m towers are slivers with windows, the Tr
  const tron=block('way/796447101');assert.ok(plainBlock(tron,waverleyHeight(tron)),'the Tron steeple part');
 });
 
-test('W18 C5: an Old Town block\'s faces take their own tones, and a gable end of 12 m or less may be blind (its map squeezed into the stone between windows)',()=>{
+test('W18 C5: an Old Town block\'s faces take their own tones, and a gable end of 8 m or less, 14 m or less to its eave, may be blind (its map squeezed into the stone between windows)',()=>{
  const a=block('way/289728726'),flat={rangeUnder:()=>({min:0,max:0}),heightAt:()=>0} as never;
  // a row of gabled tenements, 10 m gables (x) under ridges running z; a gable end is blind on OLD_TOWN_FACES.gable of them (by hash)
  let blindGables=0,windowedGables=0,toned=0;const M=FACADE_RHYTHM.map[0],pier=M-(FACADE_GLASS.stone[1]-FACADE_GLASS.stone[0])*M-2*FACE_COLS.frame;
- for(let n=0;n<16;n++){const x0=n*40,ring:[number,number][]=[[x0,200],[x0+10,200],[x0+10,230],[x0,230]];
-  const b={...a,id:`w18-test-${n}`,outer:ring,holes:[],height:18,heightBasis:'OSM',tags:{building:'yes'}},part=buildWaverleyCity({buildings:[b]},flat);
+ for(let n=0;n<16;n++){const x0=n*40,ring:[number,number][]=[[x0,200],[x0+8,200],[x0+8,230],[x0,230]];
+  const b={...a,id:`w18-test-${n}`,outer:ring,holes:[],height:16,heightBasis:'OSM',tags:{building:'yes'}},part=buildWaverleyCity({buildings:[b]},flat);
   try{const mesh=(m:string)=>part.group.getObjectByName(m) as THREE.Mesh,walls=mesh('waverley-building-walls'),ashlar=mesh('waverley-building-ashlar');
    // the gable's faces (z 200) in the windowed walls: blind when their map spans no more than the stone between two windows
    const p=walls.geometry.getAttribute('position'),uv=walls.geometry.getAttribute('uv'),us:number[]=[];
@@ -64,7 +64,7 @@ test('W18 C5: an Old Town block\'s faces take their own tones, and a gable end o
   }finally{part.dispose();}}
  assert.ok(blindGables>=3&&windowedGables>=3,`${blindGables} blind and ${windowedGables} windowed gables of 16`);
  assert.ok(toned>=12,`${toned} of 16 blocks with faces in more than one tone`);
- assert.ok(OLD_TOWN_FACES.tone>0&&OLD_TOWN_FACES.tone<=.2&&OLD_TOWN_FACES.gableLen<=12);
+ assert.ok(OLD_TOWN_FACES.tone>0&&OLD_TOWN_FACES.tone<=.2&&OLD_TOWN_FACES.gableLen<=8&&OLD_TOWN_FACES.gableTall<=14&&OLD_TOWN_FACES.soot<1);
 });
 
 test('W18 C5: the burial ground\'s stones vary in kind and run darker than W14\'s',()=>{
@@ -79,3 +79,11 @@ test('W18 C5: the burial ground\'s stones vary in kind and run darker than W14\'
  assert.ok(tall>=10,`${tall} obelisk vertices`);
 });
 
+
+test('W18 C5 p7: a gable taller than OLD_TOWN_FACES.gableTall keeps its windows',()=>{
+ const a=block('way/289728726'),flat={rangeUnder:()=>({min:0,max:0}),heightAt:()=>0} as never;const M=FACADE_RHYTHM.map[0],pier=M-(FACADE_GLASS.stone[1]-FACADE_GLASS.stone[0])*M-2*FACE_COLS.frame;
+ for(let n=0;n<16;n++){const x0=n*40,b={...a,id:`w18-test-${n}`,outer:[[x0,200],[x0+8,200],[x0+8,230],[x0,230]] as [number,number][],holes:[],height:30,heightBasis:'OSM',tags:{building:'yes'}},part=buildWaverleyCity({buildings:[b]},flat);
+  try{const w=part.group.getObjectByName('waverley-building-walls') as THREE.Mesh,p=w.geometry.getAttribute('position'),uv=w.geometry.getAttribute('uv');
+   for(let q=0;q+3<p.count;q+=4)if([0,1,2,3].every(k=>Math.abs(p.getZ(q+k)-200)<1e-6)){const f=[0,1,2,3].map(k=>uv.getX(q+k)),len=Math.abs(p.getX(q+1)-p.getX(q));if(len>=2.5)assert.ok(Math.max(...f)-Math.min(...f)>pier,`block ${n}: a tall gable kept its windows`);}
+  }finally{part.dispose();}}
+});
