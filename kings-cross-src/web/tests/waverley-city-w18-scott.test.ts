@@ -35,8 +35,8 @@ test('W18 C2: each outward face carries string courses over its shafts (with the
  const per=Math.floor((y1-y0-.3-F.crocketPitch*.5)/F.crocketPitch)+1;
  assert.ok(apex(1,1)>=per*3,`outermost corner: ${apex(1,1)} crocket vertices out past it`);
  for(const [x,z]of [[1,-1],[-1,1],[-1,-1]])assert.equal(apex(x,z),0,`none on corner ${x},${z}`);
- // each course's soffit, facing down, across the face
- for(const sh of F.courses){const yb:number=y0+(y1-y0)*sh-F.course!;let k=0;for(let i=0;i<P.length;i+=3)if(Math.abs(P[i+1]-yb)<1e-6&&N[i+1]<-.99&&P[i]>11.2)k++;assert.ok(k>=4,`soffit at ${yb.toFixed(2)}: ${k}`);}
+ // each course's soffit, under it at the face (shaded as the face: pass 3, a downward normal rendered it a black bar)
+ for(const sh of F.courses){const yb:number=y0+(y1-y0)*sh-F.course!;let k=0;for(let i=0;i<P.length;i+=3)if(Math.abs(P[i+1]-yb)<1e-6&&N[i]>.99&&Math.abs(P[i]-11.18)<1e-6)k++;assert.ok(k>=2,`soffit at ${yb.toFixed(2)}: ${k}`);}
  // and none drawn on the face turned to the middle (-z): no course over that face
  let inner=0;for(let i=0;i<P.length;i+=3)if(P[i+2]<-1.2-.05&&Math.abs(P[i]-10)<1.1&&N[i+1]>.99)inner++;
  assert.equal(inner,0,'no course on the inner face');

@@ -849,7 +849,7 @@ export function scottArches(b:Batch,supports:{a:readonly Pt[];b:readonly Pt[]}[]
  *  exposed height (the lower under the niches' sills, the upper over their heads), so each face reads as panelled tracery rather than
  *  unbroken stripes. ASSUMED, by eye off R-wv3-b. */
 export const SCOTT_FACES={shafts:3,pitch:.75,shaft:.22,proud:.2,span:.82,foot:.3,head:.35,cap:1.1,knob:.2,nicheMin:.5,niche:[.42,.78],nicheTall:5,tone:.75,clear:.5,back:.03,shade:1.5,sunward:.5,
- lit:1.15,crocketPitch:1.5,crocket:.28,courses:[.42,.8],course:.3,courseOut:.26,soffit:2.4,figure:[1.45,1.36,1.2],figureW:.62,figureMax:.6,figureD:.24,figureH:.82,head2:.16,headW:.55,base:.12,robe:.5,torso:.8,marble:[4.4,4.0,3.3]} as const;
+ lit:1.15,crocketPitch:1.5,crocket:.28,courses:[.42,.8],course:.3,courseOut:.26,figure:[1.45,1.36,1.2],figureW:.62,figureMax:.6,figureD:.24,figureH:.82,head2:.16,headW:.55,base:.12,robe:.5,torso:.8,marble:[4.4,4.0,3.3]} as const;
 /** W12 C2 (both scorers: the ground-stage arches read "a solid dark mass" where R-wv3-b shows open pointed arches with depth): each arch
  *  is moulded in two orders, the inner set `inset` m in from the outer and `recess` m back from each face, with its own jambs to the
  *  ground; a hood mould `hood` m square `hoodOut` m out runs round the outer order's head on both faces; and over each arch of more than
@@ -906,9 +906,9 @@ export function scottFaces(b:Batch,parts:readonly {ring:readonly Pt[];minHeight:
    for(const sh of F.courses){const yc=y0+(y1-y0)*sh,V=(s:number,o:number):V3=>{const r=at(s,o);return [r[0],yc-F.course,r[1]];};
     block(b,-half,half,off-.02,off+F.courseOut,yc-F.course,yc,lit,true);
     // (pass 2: its soffit, seen from the gardens below; open, the course read as a black line; pass 3: in the stone's tone the
-    // soffit, lit by the ground's bounce alone, still rendered a near-black bar on the shaded west faces, so `soffit` times it)
-    const sf:[number,number,number]=[F.soffit,F.soffit,F.soffit];
-    b.poly([V(-half,off-.02),V(-half,off+F.courseOut),V(half,off+F.courseOut),V(half,off-.02)],undefined,{facing:[0,-1,0],color:sf});}
+    // soffit, lit by the ground's bounce alone, still rendered a near-black bar, 0-20, on the piers, and its tone barely moved it: it is
+    // shaded as the face it projects from, its normal the face's, so it reads as the moulding's lower edge, not a slot)
+    b.poly([V(-half,off-.02),V(-half,off+F.courseOut),V(half,off+F.courseOut),V(half,off-.02)],undefined,{facing:[0,-1,0],normal:[n[0],0,n[1]],color:body});}
    // (pass 2: on the part's outermost arris only, the one on its outline; on the others the knobs' shaded sides read as dark flecks
    // over the lit faces)
    for(const sd of [-1,1]){const q=at(sd*half,off),key=`${q[0].toFixed(2)},${q[1].toFixed(2)}`;if(arris.has(key)||Math.hypot(q[0]-mid[0],q[1]-mid[1])<far-.01)continue;arris.add(key);
