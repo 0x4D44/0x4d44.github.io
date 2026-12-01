@@ -10,7 +10,7 @@ import {Batch,material} from './materials.ts';
 import {shell} from './waverley-mesh.ts';
 import {balmoralTime} from './clocks.ts';
 import type {ClockDial} from './clocks.ts';
-import {BALMORAL_DIAL_OFFSET,BALMORAL_DIAL_SKY,BALMORAL_COLOURS,BALMORAL_LEVELS,balmoralBody,balmoralStreetTint,balmoralWeathering,balmoralFacadeTexture,balmoralTower,balmoralTowerTexture,towerFrame} from './waverley-frontage-balmoral.ts';
+import {BALMORAL_DIAL_OFFSET,BALMORAL_DIAL_SKY,BALMORAL_COLOURS,BALMORAL_LEVELS,balmoralBody,balmoralPaintSoot,balmoralStreetTint,balmoralWeathering,balmoralFacadeTexture,balmoralTower,balmoralTowerTexture,towerFrame} from './waverley-frontage-balmoral.ts';
 import {BRIDGE_DECK_TONE,WAVERLEY_BRIDGE_DECK_POOL,WAVERLEY_BRIDGE_LAMPS,WAVERLEY_BRIDGE_SHADE,WAVERLEY_REAR_COLUMN_NIGHT,bridgeSunAttribute,rearColumnAttribute,paintStoneAttribute,PAINT_MASONRY,northBridge,northBridgeSouthFacades,waverleyBridge,waverleyBridgeDeckRule,waverleyBridgeGarden,waverleyBridgeShade} from './waverley-frontage-bridges.ts';
 import {princesMall} from './waverley-frontage-mall.ts';
 import {waverleySteps,waverleyStepsPlan} from './waverley-frontage-steps.ts';
@@ -130,6 +130,7 @@ if (vPaintStone.x > 0.0) {
  }
 }
 ${balmoralStreetTint('step(vPaintStone.x,-0.5)')}
+${balmoralPaintSoot('step(vPaintStone.x,-0.5)')}
 // paint-stone-end`;
  paintMat.onBeforeCompile=shader=>{
   const rear=rearNight();
@@ -157,7 +158,7 @@ ${balmoralStreetTint('step(vPaintStone.x,-0.5)')}
  const towerMat=own(new THREE.MeshLambertMaterial({map:towerMap,color:towerMap?0xffffff:BALMORAL_COLOURS.stone}));
  // wave 15 pass 2 (the p1 LAND score: the tower's shaft and clock stage lighter and greyer than the body's tinted street fronts): the
  // street fronts' day tint on the tower's walls too (balmoralStreetTint; by day only, so its night stone is unchanged)
- towerMat.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>'+balmoralStreetTint());};
+ towerMat.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>'+balmoralStreetTint()+balmoralPaintSoot('1.0'));};// wave 18 p3: the shaft takes the paint's soot too
  towerMat.customProgramCacheKey=()=>'waverley-balmoral-tower-street';
  const dialMat=own((material('concrete') as THREE.MeshLambertMaterial).clone());dialMat.color.setHex(0xeee8d1);
  // wave 9 (F2 dial): drawn over the wall it stands 0.06 m proud of (depth precision at the Mound's range), and a pale floor in shade, the dial's own colour times BALMORAL_DIAL_SKY (waverley-frontage-balmoral.ts)

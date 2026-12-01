@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import test,{after} from 'node:test';
 import * as THREE from 'three';
-import {BALMORAL_COLOURS,BALMORAL_LEAD_NIGHT,BALMORAL_LEVELS,BALMORAL_W16_COURSE,BALMORAL_W18_SOOT,balmoralStreetTint,balmoralWeathering} from '../src/waverley-frontage-balmoral.ts';
+import {BALMORAL_COLOURS,BALMORAL_LEAD_NIGHT,BALMORAL_W18_PAINT_SOOT,balmoralPaintSoot,BALMORAL_LEVELS,BALMORAL_W16_COURSE,BALMORAL_W18_SOOT,balmoralStreetTint,balmoralWeathering} from '../src/waverley-frontage-balmoral.ts';
 import {BRIDGE_COLOURS,WAVERLEY_PARAPET,WAVERLEY_PARAPET_SKIN} from '../src/waverley-frontage-bridges.ts';
 import {rgb} from '../src/materials.ts';
 import {lightWaverleyNight} from '../src/station-weather.ts';
@@ -77,3 +77,17 @@ test('wave 18 F6 night: the crown flood on the tower\'s lead is darker than on i
   assert.ok(BALMORAL_LEAD_NIGHT>.2&&BALMORAL_LEAD_NIGHT<.7);
  }finally{glow.setLevel(0);glow.dispose();undo();}
 });
+
+test('wave 18 p3 F6: by day the hotel\'s paint stone on the street fronts takes the walls\' mean soot; south faces and night keep their tone',()=>{
+ const code=block(balmoralPaintSoot('1.0'),'balmoral-paint-soot').replaceAll('hemisphereLights[0].skyColor','sky');
+ const I=new Mat(4,[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]),stone=[.3,.2,.1];
+ const run=(normal:number[],sky:number)=>{const vars:Record<string,Value>={diffuseColor:[...stone,1],vNormal:normal,viewMatrix:I,sky:[sky,sky,sky]};glsl.run(code,{vars});return (vars.diffuseColor as number[]).slice(0,3);};
+ assert.ok(Math.abs(luma(run([0,0,-1],.7))-BALMORAL_W18_PAINT_SOOT*luma(stone))<1e-6,'north front sooted');
+ assert.deepEqual(run([0,0,1],.7),stone,'south face kept');
+ assert.deepEqual(run([0,0,-1],.05),stone,'night kept');
+ const paint=shaderOf('waverley-frontage-structure'),tower=shaderOf('waverley-balmoral-tower');
+ assert.ok(paint.includes("pDay*(step(vPaintStone.x,-0.5))"),'the paint gated to the hotel\'s stone');
+ assert.ok(tower.includes('balmoral-paint-soot-begin'),'the tower shaft too');
+});
+const shaderOf=(name:string)=>{const m=built.group.getObjectByName(name) as THREE.Mesh;const s={vertexShader:THREE.ShaderLib.lambert.vertexShader,fragmentShader:THREE.ShaderLib.lambert.fragmentShader,uniforms:{} as Record<string,THREE.IUniform>};
+ (m.material as THREE.Material).onBeforeCompile(s as never,undefined as never);return s.fragmentShader;};

@@ -185,6 +185,24 @@ export function balmoralStreetTint(gate='1.0'):string{
 #endif
 // balmoral-street-tint-end`;
 }
+/** Wave 18 p3 (F6): by day the hotel's own stone in the paint (gables, stacks, turrets, the tower's shaft) on the street fronts takes the
+ *  facade's mean soot, `paint` (linear), so the sooted walls (p2 MEASURED wall median (60,52,42) from (70,61,49)) do not stand under clean
+ *  gables at the cornice. ASSUMED, the walls' mean drop. */
+export const BALMORAL_W18_PAINT_SOOT=.8;
+/** BALMORAL_W18_PAINT_SOOT as GLSL, after balmoralStreetTint; `gate` (a GLSL float) limits it to the hotel's stone. */
+export function balmoralPaintSoot(gate:string):string{
+ return `
+// balmoral-paint-soot-begin
+#if NUM_HEMI_LIGHTS > 0
+ {
+  float pDay = smoothstep(0.15,0.45,dot(hemisphereLights[0].skyColor,vec3(0.2126,0.7152,0.0722)));
+  vec3 pN = normalize((vec4(vNormal,0.0)*viewMatrix).xyz);
+  float pStreet = max(smoothstep(0.45,0.8,-pN.z),smoothstep(0.45,0.8,pN.x))*pDay*(${gate});
+  diffuseColor.rgb *= mix(1.0,${BALMORAL_W18_PAINT_SOOT.toFixed(3)},pStreet);
+ }
+#endif
+// balmoral-paint-soot-end`;
+}
 /** Wave 16 (F6): the street fronts' course-by-course tone (+/- share) on the facade's 0.45 m courses, and the greying share by bay and
  *  three-course lift (ASSUMED, R-wv2-a2). */
 export const BALMORAL_W16_COURSE={course:.45,tone:.07,grey:.3} as const;
