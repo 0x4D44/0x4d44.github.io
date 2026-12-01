@@ -1,0 +1,65 @@
+// Wave 19 city (C5): wall-head gables on the panorama's crest blocks, the near slope's dormers facing the eye, and tier cuts along a
+// block's own walls (web/src/waverley-city.ts OLD_TOWN_GABLETS, NEAR_DORMERS, OLD_TOWN_TIERS; waverley-city-roofs.ts gablet).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {oldTownTiers,oldTownGablets,OLD_TOWN_GABLETS,NEAR_DORMERS,waverleyHeight,roofVariety,inOldTown,buildWaverleyCity} from '../src/waverley-city.ts';
+import {roofPlan,withCreases,rectangleOf,gablet,ROOF_ASSUMED,CHIMNEY} from '../src/waverley-city-roofs.ts';
+import {Batch} from '../src/materials.ts';
+import {createTerrain} from '../../core/terrain.ts';
+import type {TerrainFile} from '../../core/terrain.ts';
+import terrainFile from '../src/data/waverley-terrain.json' with {type:'json'};
+import {unpackWaverleyScene} from '../../core/waverley-data.ts';
+import sceneFile from '../src/data/waverley-scene.json' with {type:'json'};
+
+const data=unpackWaverleyScene(sceneFile),T=createTerrain(terrainFile as unknown as TerrainFile);
+const block=(id:string)=>{const b=data.buildings.find(q=>q.id===id);assert.ok(b,id);return b!;};
+const centreOf=(r:readonly [number,number][])=>[r.reduce((s,p)=>s+p[0],0)/r.length,r.reduce((s,p)=>s+p[1],0)/r.length] as [number,number];
+const planOf=(id:string)=>{const b=block(id),base=T.rangeUnder(b.outer,4).min,plan=roofPlan({...b,height:waverleyHeight(b).height},base,roofVariety(id));
+ return {b,plan,outer:plan.shape==='planes'?withCreases(b.outer,plan.creases):b.outer};};
+
+test('W19 C5: the Market Street block carries wall-head gables, each on a wall head looking toward the panorama eye',()=>{
+ const {b,plan,outer}=planOf('way/294344731'),gs=oldTownGablets(b.id,plan,outer,b.holes,undefined);
+ assert.ok(gs.length>=3,`gables ${gs.length}`);
+ const c=centreOf(b.outer),E=OLD_TOWN_GABLETS.eye,l=Math.hypot(E[0]-c[0],E[1]-c[1]);
+ for(const g of gs){assert.ok(g.n[0]*(E[0]-c[0])/l+g.n[1]*(E[1]-c[1])/l>=OLD_TOWN_GABLETS.cos,'faces the eye');
+  // over a lead platform the gable breaks the skyline, its front no taller than the platform's height over the wall head plus `over`
+  if(g.depth){assert.ok(g.y+g.height>plan.top,'rises past the platform');assert.ok(g.y+g.height<=plan.top+OLD_TOWN_GABLETS.over[1]+1e-9);}
+  else assert.ok(g.y+g.height+g.gable<=plan.top-OLD_TOWN_GABLETS.margin+1e-9,'stays under the roof');}
+ // the bays stand at different heights
+ assert.ok(new Set(gs.map(g=>(g.y+g.height+g.gable).toFixed(1))).size>=3,'stepped heads');
+});
+
+test('W19 C5: only the measured crest blocks take gables; an Old Town pitched block off the list takes none',()=>{
+ const off=data.buildings.find(b=>!(OLD_TOWN_GABLETS.ids as readonly string[]).includes(b.id)&&!b.minHeight&&inOldTown(centreOf(b.outer))&&planOf(b.id).plan.frame?.w);
+ assert.ok(off);const {b,plan,outer}=planOf(off!.id);assert.deepEqual(oldTownGablets(b.id,plan,outer,b.holes,undefined),[]);
+});
+
+test('W19 C5: a gable is drawn from its wall head up, its roof in the slates batch',()=>{
+ const {b,plan,outer}=planOf('way/294344731'),gs=oldTownGablets(b.id,plan,outer,b.holes,undefined);
+ for(const g of gs){const f=new Batch({colored:true}),r=new Batch({colored:true}),n=gablet(f,r,g,plan.at,[1,1,1],[.5,.5,.5]);
+  assert.equal(n,f.triangles+r.triangles);assert.ok(r.triangles>=4&&f.triangles>=5);
+  for(let i=1;i<f.positions.length;i+=3)assert.ok(f.positions[i]>=g.y-1e-6&&f.positions[i]<=g.y+g.height+g.gable+1e-6);}
+});
+
+test('W19 C5: the gables stay within the wave-19 budget',()=>{
+ let tris=0;const f=new Batch({colored:true}),r=new Batch({colored:true});
+ for(const id of OLD_TOWN_GABLETS.ids){const b=data.buildings.find(q=>q.id===id);if(!b)continue;const {plan,outer}=planOf(id);
+  for(const g of oldTownGablets(id,plan,outer,b.holes,undefined))tris+=gablet(f,r,g,plan.at,[1,1,1],[1,1,1]);}
+ assert.ok(tris>0&&tris<=1500,`${tris}`);
+});
+
+test('W19 C5: way/320807239 carries dormers on its eye-facing slope only',()=>{
+ const b=block('way/320807239'),F=NEAR_DORMERS.facing,base=T.rangeUnder(b.outer,4).min;
+ const plan=roofPlan({...b,height:waverleyHeight(b).height},base,{pitchDeg:ROOF_ASSUMED.pitchDeg,maxRise:ROOF_ASSUMED.maxRise,chimneySpacing:CHIMNEY.spacing,stack:CHIMNEY,dormer:{...NEAR_DORMERS.dormer,toward:F.toward,cos:F.cos}});
+ assert.ok((plan.dormers??[]).length>=2,'dormers');
+ for(const d of plan.dormers!)assert.ok(d.n[0]*F.toward[0]+d.n[1]*F.toward[1]>=F.cos,'eye-facing slope');
+ // drawn in the fabric (the block on its own)
+ const part=buildWaverleyCity({buildings:[b]},T);try{assert.deepEqual(part.buildingIds,[b.id]);}finally{part.dispose();}
+});
+
+test('W19 C5: a tiered block is cut along one of its own axes, not square to the fall',()=>{
+ for(const id of ['way/289728726','way/288813516','way/827355660']){const b=block(id),t=oldTownTiers(b,T.rangeUnder(b.outer,4).min,(x,z)=>T.heightAt(x,z));assert.ok(t,id);
+  const [down,up]=t!,cut=down.outer.filter(p=>up.outer.some(q=>Math.hypot(q[0]-p[0],q[1]-p[1])<1e-6));assert.equal(cut.length,2,id);
+  const R=rectangleOf(b.outer),l=Math.hypot(cut[1][0]-cut[0][0],cut[1][1]-cut[0][1]),d=[(cut[1][0]-cut[0][0])/l,(cut[1][1]-cut[0][1])/l];
+  assert.ok(Math.max(Math.abs(d[0]*R.u[0]+d[1]*R.u[1]),Math.abs(-d[0]*R.u[1]+d[1]*R.u[0]))>.999,`${id}: the cut along an axis`);}
+});
