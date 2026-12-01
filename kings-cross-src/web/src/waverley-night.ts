@@ -964,7 +964,9 @@ totalEmissiveRadiance -= stoneWash*(1.0-balmoralStoneGrade);
 vec3 stoneLit = stoneWash*balmoralStoneGrade;
 float stonePeak = max(stoneLit.r,max(stoneLit.g,stoneLit.b));
 float stonePush = 0.2*(1.0-smoothstep(0.8,0.95,(stonePeak-min(stoneLit.r,min(stoneLit.g,stoneLit.b)))/max(stonePeak,1e-4)));
-totalEmissiveRadiance += (max(stoneLit+(stoneLit-vec3(dot(stoneLit,vec3(0.2126,0.7152,0.0722))))*stonePush,vec3(0.0))-stoneLit)*masonry;
+// pass 3c (the 3b capture: the balustrade unchanged at saturation 0.86): the balcony band's own wash (balconyWash below) replaces the
+// graded wash there, so the push is left out of the band
+totalEmissiveRadiance += (max(stoneLit+(stoneLit-vec3(dot(stoneLit,vec3(0.2126,0.7152,0.0722))))*stonePush,vec3(0.0))-stoneLit)*masonry*(1.0-balconyBand);
 vec3 balconyWash = diffuseColor.rgb*vec3(0.64,0.23,0.028)*balconyBand*exp(-max(0.0,hotelHeight-8.6)/1.4);
 totalEmissiveRadiance += (balconyWash-stoneWash*balmoralStoneGrade*balconyBand)*uStationLampLevel*masonry;
 // balmoral-stone-grade-end`,
