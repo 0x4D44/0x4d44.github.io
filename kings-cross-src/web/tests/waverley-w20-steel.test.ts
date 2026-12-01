@@ -30,9 +30,9 @@ function flatWidths(b:Batch,keep:(p:readonly number[])=>boolean=()=>true):number
 test('W20 S2: the Waverley gutter girders\' lattice flats and the Warren webs are broad flat bar; the plain (Perth) lattice keeps its 0.08 m (s1 items 1, 3)',()=>{
  assert.ok(T.flat>=1.5*S.latticeDepth&&T.warrenWeb>=T.flat,`flats ${T.flat} m, Warren webs ${T.warrenWeb} m`);
  assert.equal(WAVERLEY_W18_ROOF.warrenWeb,T.warrenWeb,'the Warren webs follow');
- const {ironwork}=waverleyStructureBatches(plan,{detail:true}),[x]=plan.gutters[0]!;
+ const {ironwork}=waverleyStructureBatches(plan,{detail:true}),[x]=[...plan.gutters].sort((a,b)=>Math.abs(b[2]-b[1])-Math.abs(a[2]-a[1]))[0]!;// the longest
  const w=flatWidths(ironwork,q=>Math.abs(q[0]!-x)<.2&&q[1]!>S.gutterGirderTop-S.gutterGirderDepth-.01);
- assert.ok(w.length>=10&&w.every(v=>Math.abs(v-T.flat)<1e-4||Math.abs(v-S.latticeWidth*.9)<1e-4),`${w.length} flats on the first gutter girder, ${[...new Set(w.map(v=>v.toFixed(3)))]}`);
+ assert.ok(w.length>=10&&w.every(v=>Math.abs(v-T.flat)<1e-4||Math.abs(v-S.latticeWidth*.9)<1e-4),`${w.length} flats on the longest gutter girder, ${[...new Set(w.map(v=>v.toFixed(3)))]}`);
  assert.ok(w.some(v=>Math.abs(v-T.flat)<1e-4),'broad');
  // a plain lattice (no detail ironwork being built) keeps the old depth
  const plain=new Batch({colored:true,uv:false});latticeGirder(plain,[0,0],[10,0],S.gutterGirderTop,S.gutterGirderDepth,[1,1,1]);
@@ -56,7 +56,8 @@ const compile=(m:THREE.Material)=>{const t={vertexShader:THREE.ShaderLib.lambert
 
 test('W20 S2: a lattice flat facing north or south (the Warren webs, in the sun) is shaded in the ironwork, guarded where there is no vNormal (s1 item 3)',()=>{
  const m=new THREE.MeshLambertMaterial();addIronProfile(m);
- const block=compile(m).fragmentShader.split('// waverley-iron-profile-begin')[1]!.split('// waverley-iron-profile-end')[0]!;
+ const fs=compile(m).fragmentShader,block=fs.split('// waverley-iron-profile-end')[1]!.split('// waverley-iron-grime-begin')[0]!;
+ assert.doesNotMatch(fs.split('// waverley-iron-profile-begin')[1]!.split('// waverley-iron-profile-end')[0]!,/vNormal/,'outside the profile block (Node tests evaluate it)');
  assert.match(block,/#ifndef FLAT_SHADED\s*\n[^#]*vNormal[^#]*#endif/,'the vNormal line guarded');
  assert.ok(block.includes(`${T.sunFlat.toFixed(4)}`)&&T.sunFlat<.8&&T.sunFlat>.6,'a clear step darker, not black');
 });
