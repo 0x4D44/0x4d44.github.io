@@ -48,22 +48,21 @@ test('W18 C5: the Lawnmarket\'s two 25 m towers are slivers with windows, the Tr
  const tron=block('way/796447101');assert.ok(plainBlock(tron,waverleyHeight(tron)),'the Tron steeple part');
 });
 
-test('W18 C5: an Old Town block\'s faces take their own tones, and a party wall over a lower neighbour is blind',()=>{
- // two Old Town blocks sharing a wall, the taller one's party wall standing over the lower's roof
- const a=block('way/289728726');
- const ring:[number,number][]=[[0,200],[12,200],[12,215],[0,215]],ring2:[number,number][]=[[12,200],[24,200],[24,215],[12,215]];
- const tall={...a,id:'w18-test-tall',outer:ring,holes:[],height:20,heightBasis:'OSM',tags:{building:'yes'}},low={...a,id:'w18-test-low',outer:ring2,holes:[],height:9,heightBasis:'OSM',tags:{building:'yes'}};
- const flat={rangeUnder:()=>({min:0,max:0}),heightAt:()=>0} as never,part=buildWaverleyCity({buildings:[tall,low]},flat);
- try{const mesh=(n:string)=>part.group.getObjectByName(n) as THREE.Mesh,walls=mesh('waverley-building-walls'),ashlar=mesh('waverley-building-ashlar');
-  // the windowed walls draw no triangle on the shared wall over the low block's roof; the plain ashlar does (a blind party wall)
-  const onParty=(m:THREE.Mesh)=>{const p=m.geometry.getAttribute('position'),ix=m.geometry.index!;let n=0;
-   for(let t=0;t<ix.count;t+=3){const v=[0,1,2].map(k=>ix.getX(t+k));if(v.every(k=>Math.abs(p.getX(k)-12)<1e-6)&&Math.max(...v.map(k=>p.getY(k)))>9.5)n++;}return n;};
-  assert.equal(onParty(walls),0,'no windowed party wall');assert.ok(onParty(ashlar)>=2,'the party wall drawn blind');
-  const col=walls.geometry.getAttribute('color'),p=walls.geometry.getAttribute('position'),tones=new Set<string>();
-  for(let i=0;i<p.count;i++)if(p.getX(i)<12-1e-6)tones.add(col.getX(i).toFixed(4));
-  assert.ok(tones.size>=2,`the tall block's faces take ${tones.size} tones`);
-  assert.ok(OLD_TOWN_FACES.tone>0&&OLD_TOWN_FACES.tone<=.2);
- }finally{part.dispose();}
+test('W18 C5: an Old Town block\'s faces take their own tones, and a gable end of 12 m or less may be blind (in the plain ashlar)',()=>{
+ const a=block('way/289728726'),flat={rangeUnder:()=>({min:0,max:0}),heightAt:()=>0} as never;
+ // a row of gabled tenements, 10 m gables (x) under ridges running z; a gable end is blind on OLD_TOWN_FACES.gable of them (by hash)
+ let blindGables=0,windowedGables=0,toned=0;
+ for(let n=0;n<16;n++){const x0=n*40,ring:[number,number][]=[[x0,200],[x0+10,200],[x0+10,230],[x0,230]];
+  const b={...a,id:`w18-test-${n}`,outer:ring,holes:[],height:18,heightBasis:'OSM',tags:{building:'yes'}},part=buildWaverleyCity({buildings:[b]},flat);
+  try{const mesh=(m:string)=>part.group.getObjectByName(m) as THREE.Mesh,walls=mesh('waverley-building-walls'),ashlar=mesh('waverley-building-ashlar');
+   const onGable=(m:THREE.Mesh)=>{const p=m.geometry.getAttribute('position'),ix=m.geometry.index!;let k=0;
+    for(let t=0;t<ix.count;t+=3){const v=[0,1,2].map(q=>ix.getX(t+q));if(v.every(q=>Math.abs(p.getZ(q)-200)<1e-6)&&v.some(q=>p.getY(q)<5))k++;}return k;};
+   if(onGable(ashlar)>=2&&onGable(walls)===0)blindGables++;else if(onGable(walls)>=2)windowedGables++;
+   const col=walls.geometry.getAttribute('color'),tones=new Set<string>();for(let i=0;i<col.count;i++)tones.add(col.getX(i).toFixed(4));if(tones.size>=2)toned++;
+  }finally{part.dispose();}}
+ assert.ok(blindGables>=3&&windowedGables>=3,`${blindGables} blind and ${windowedGables} windowed gables of 16`);
+ assert.ok(toned>=12,`${toned} of 16 blocks with faces in more than one tone`);
+ assert.ok(OLD_TOWN_FACES.tone>0&&OLD_TOWN_FACES.tone<=.2&&OLD_TOWN_FACES.gableLen<=12);
 });
 
 test('W18 C5: the burial ground\'s stones vary in kind and run darker than W14\'s',()=>{

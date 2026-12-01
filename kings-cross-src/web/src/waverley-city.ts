@@ -477,9 +477,10 @@ export function oldTownTiers(b:{id:string;outer:readonly Pt[];holes:readonly (re
 /** W18 C5 (both city scorers, 7a84404b, C5 gap 2: the window grids identical block to block, panorama x 0-650, y 380-470 and x 1030-1280,
  *  y 390-500; "vary bays, offsets and blank gables"; R-wv3-c3: the ridge's tenements each their own stone, many gables blind): on an Old
  *  Town windowed block (not modern, not the Castle's) each wall face (a FACADE_LOTS lot or an edge) takes its own brightness, up to `tone`
- *  either way of the block's (by a hash of the block and the face: a lot is a tenement); a face standing on a neighbour's outline (a party
- *  wall left standing over a lower neighbour's roof, PARTY_WALL) is blind, as party walls are; and a gable end (a face across a pitched
- *  roof's ridge no longer than its span) is blind on a `gable` share. A blind face's map is squeezed into the stone between two windows
+ *  either way of the block's (by a hash of the block and the face: a lot is a tenement); and a gable end (a face across a pitched roof's
+ *  ridge no longer than its span) is blind on a `gable` share. Own capture p2: party walls (faces on a neighbour's outline) drawn blind
+ *  put whole-height blank panels on the Scotsman in the panorama (x 320-380, y 410-440) and wv-north-bridge-west (x 1150-1280), the
+ *  blank boxes C5 gap 3 names, where a shared OSM edge is often a street frontage: withdrawn. A blind face's map is squeezed into the stone between two windows
  *  (FACE_COLS' narrowest face), so it is stone by day and unlit by night. ASSUMED shares.
  *  Own capture p1: the squeezed map read as a streaked blank in wv-north-bridge-west (x 1150-1280, y 40-270, the Scotsman's 30 m riser
  *  taken for a gable): a blind face is drawn in the plain ashlar (the stacks' stone, toned by CALTON_ROAD_BLOCK.blind to the windowed
@@ -765,14 +766,14 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
    // W18 C5 (OLD_TOWN_FACES): an Old Town face's own brightness, and a party wall or (a share of) gable ends blind
    // keyed by the mapped outline's edge the face stands on, and on an edge of FACADE_LOTS.min or more by 12 m along it, so a crease's
    // cut never splits one wall's tone or blindness at the ridge line
-   if(oldTown&&!castle&&!modern&&!turret){const N=buildings.normals,nl=Math.hypot(N[k*3],N[k*3+2])||1,R0=b.outer;let j=0,bd=Infinity,along=0;
+   if(oldTown&&!castle&&!modern&&!turret){const R0=b.outer;let j=0,bd=Infinity,along=0;
     for(let e=0;e<R0.length;e++){const p0=R0[e],p1=R0[(e+1)%R0.length],dx=p1[0]-p0[0],dz=p1[1]-p0[1],L2=dx*dx+dz*dz||1,tt=Math.max(0,Math.min(1,((mid[0]-p0[0])*dx+(mid[1]-p0[1])*dz)/L2)),d=Math.hypot(mid[0]-p0[0]-tt*dx,mid[1]-p0[1]-tt*dz);
      if(d<bd){bd=d;j=e;along=Math.sqrt(L2)>=FACADE_LOTS.min?Math.floor(tt*Math.sqrt(L2)/12):0;}}
     const fh=mixedHash(`${b.id}#edge${j}.${along}`),gh=mixedHash(`${b.id}#gable${j}`),F=OLD_TOWN_FACES,t=1+((fh%1000)/1000-.5)*2*F.tone;
     for(let q=k*3;q<k*3+12;q++)buildings.colors[q]*=t;
-    const party0=!!party&&party.shelter(b.id,[ends[0],ends[1],mid],[mid[0]+N[k*3]/nl*.3,mid[1]+N[k*3+2]/nl*.3])>-Infinity,f=plan.frame;
+    const f=plan.frame;
     const gable=!tier&&len<=OLD_TOWN_FACES.gableLen&&!!f&&!f.hipped&&len<=2*f.W+.5&&Math.abs((ends[1][0]-ends[0][0])*f.u[0]+(ends[1][1]-ends[0][1])*f.u[1])<.3*len&&(gh%1000)/1000<F.gable;
-    if(party0||gable)blind.add(k);}
+    if(gable)blind.add(k);}
    if(turret&&i>=turretBand){const M=FACADE_RHYTHM.map,T=CALTON_ROAD_BLOCK,cut=top-T.windowed,st=T.windowed/(1+EAVE_HEAD.at),f=(i-turretBand)/8,half=f%2;
     // W16 (ROOF_JUNCTION; landing scorer, w15 oldtown p3: the turret's left window ran into its block's roof, wv-calton-hill-from-north-bridge
     // x 647-653, y 490-510, d2 x 137-143, y 391-411): its top storey is one row, its facets taken in pairs, each pair one bay with its window
