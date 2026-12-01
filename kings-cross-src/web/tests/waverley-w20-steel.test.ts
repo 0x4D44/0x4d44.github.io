@@ -1,5 +1,5 @@
 // Wave 20, station steel and platforms (station baselines 318381d5 s1 and s2, S2 and S3 "what blocks 9"): broader lattice flats and
-// Warren webs, a valley gutter at the foot of every fold, narrow tall lights on platform 10's wall (its inner face), and a tone a flag on the paving.
+// Warren webs, a valley gutter at the foot of every fold, and a tone a flag on the paving.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
@@ -8,9 +8,6 @@ import dataFile from '../src/data/waverley-scene.json' with {type:'json'};
 import {WAVERLEY_FOOTBRIDGE_FOOTPRINTS,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_STATION_ROOF_ID,waverleyStationRoof} from '../src/waverley-station.ts';
 import {addFlagWear,addIronProfile,latticeGirder,waverleyStationPlan,waverleyStructureBatches,WAVERLEY_PAINT,WAVERLEY_W11_WEB_RIVETS,WAVERLEY_STRUCTURE,WAVERLEY_W18_ROOF,WAVERLEY_W20_SLAB_WEAR,WAVERLEY_W20_STEEL} from '../src/waverley-station-structure.ts';
 import {roofHeight} from '../src/waverley-roof.ts';
-import {WAVERLEY_GABLE_FACE} from '../src/waverley-station-textures.ts';
-import {addArcadeInnerFill,WAVERLEY_W12_ARCADE_INNER,WAVERLEY_W20_INNER_ARCADE} from '../src/waverley-roof.ts';
-import {Glsl,Mat,Sampler} from './glsl.ts';
 import {Batch} from '../src/materials.ts';
 
 const data=unpackWaverleyScene(dataFile as never),roof=waverleyStationRoof(data.roofs.find(r=>r.id===WAVERLEY_STATION_ROOF_ID));
@@ -61,32 +58,6 @@ test('W20 S2: a lattice flat facing north or south (the Warren webs, in the sun)
  assert.doesNotMatch(fs.split('// waverley-iron-profile-begin')[1]!.split('// waverley-iron-profile-end')[0]!,/vNormal/,'outside the profile block (Node tests evaluate it)');
  assert.match(block,/#ifndef FLAT_SHADED\s*\n[^#]*vNormal[^#]*#endif/,'the vNormal line guarded');
  assert.ok(block.includes(`${T.sunFlat.toFixed(4)}`)&&T.sunFlat<.8&&T.sunFlat>.6,'a clear step darker, not black');
-});
-
-test('W20 S3: inside, platform 10\'s wall is a dense run of narrow tall lights, a pier every 1.5 m; the outer face keeps its arcade (s2 item 3, R-wv1-b2)',()=>{
- const A=WAVERLEY_W12_ARCADE_INNER,N=WAVERLEY_W20_INNER_ARCADE,F=WAVERLEY_GABLE_FACE,m=new THREE.MeshLambertMaterial();addArcadeInnerFill(m);
- const block=compile(m).fragmentShader.split('// waverley-arcade-inner-begin')[1]!.split('// waverley-arcade-inner-end')[0]!.replace(/^\s*#.*$/gm,'');
- const code=new Glsl('').snippet(block),V=new Mat(4,[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]),stone=[.5,.45,.35];
- const run=(bayX:number,y:number,inward=true)=>{const n=inward?[-F.out[0],0,-F.out[1]]:[F.out[0],0,F.out[1]];
-  const vars:Record<string,unknown>={normal:n,viewMatrix:V,vMapUv:[2+bayX/A.bay,y/A.height],diffuseColor:[.1,.1,.1,1],map:new Sampler(null)};
-  code({vars:vars as never,fns:{texture2D:()=>[...stone,1]}});return (vars.diffuseColor as number[])[0]!;};
- const lc=(N.mullion+A.half)/2,lh=(A.half-N.mullion)/2;
- assert.ok(2*lh<=1&&(N.spring+lh-N.low)/(2*lh)>=5,`lights ${(2*lh).toFixed(2)} m wide, ${(N.spring+lh-N.low).toFixed(2)} m tall`);
- // a light each side of the mullion, down to the low sill (below the old 4.1 m sill), recessed: darker than the wall's infill
- assert.ok(N.fill<A.fillTone&&N.shade<N.fill&&N.lit>N.fill);
- for(const x of [A.centre-lc,A.centre+lc])for(const y of [N.low+.3,3,5])assert.ok(Math.abs(run(x,y)-stone[0]!*N.fill)<1e-9,`a light at ${x.toFixed(2)}, ${y}`);
- // its reveal: shaded on the left jamb, lit on the right
- assert.ok(Math.abs(run(A.centre+lc-lh+.05,3)-stone[0]!*N.shade)<1e-9,'left jamb in shade');
- assert.ok(Math.abs(run(A.centre+lc+lh-.05,3)-stone[0]!*N.lit)<1e-9,'right jamb lit');
- assert.ok(Math.abs(run(A.centre-lc+lh-.05,3)-stone[0]!*N.lit)<1e-9,'and on the left light');
- // the mullion pier between them, lit, its right edge shaded; above the lights' heads the tympanum keeps wave 12's fill
- assert.ok(Math.abs(run(A.centre-.05,3)-stone[0]!*N.pier)<1e-9,'the mullion pier');
- assert.ok(Math.abs(run(A.centre+N.mullion-.02,3)-stone[0]!*N.pierShade)<1e-9,'its shaded flank');
- assert.ok(Math.abs(run(A.centre,N.spring+lh+.3)-stone[0]!*A.fillTone)<1e-9,'the tympanum');
- // a reveal round each light's head; the wall below the low sill, the bay-edge pier and the outer face untouched
- assert.ok(Math.abs(run(A.centre+lc,N.spring+lh-.05)-stone[0]!*N.shade)<1e-9,'the head reveal');
- for(const [x,y]of [[A.centre,N.low-.3],[.1,3]])assert.equal(run(x,y),.1,`untouched at ${x}, ${y}`);
- assert.equal(run(A.centre+lc,3,false),.1,'the outer face keeps its map');
 });
 
 test('W20 S3: each flag of the paving map takes its own worn or fresh tone, whole flags only, faded at distance (s1/s2 paving, R-wv1-b, b2)',()=>{

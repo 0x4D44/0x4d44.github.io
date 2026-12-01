@@ -9,7 +9,7 @@ import {unpackWaverleyScene} from '../../core/waverley-data.ts';
 import {WAVERLEY_ROOF_CUTOUTS,WAVERLEY_STATION_ROOF_ID,waverleyStationRoof} from '../src/waverley-station.ts';
 import {addIronProfile,waverleyRailPieces,waverleyStationPlan,waverleyStructureBatches,WAVERLEY_W8_IRON_UV,WAVERLEY_W12_PALE_GABLES,WAVERLEY_W12_RIVETS} from '../src/waverley-station-structure.ts';
 import {WAVERLEY_FOOTBRIDGE_FOOTPRINTS} from '../src/waverley-station.ts';
-import {addArcadeInnerFill,addRoofSheen,gableWallBatches,WAVERLEY_ROOF_GANTRIES,WAVERLEY_W11_ARCADE_RELIEF,WAVERLEY_W12_ARCADE_INNER,WAVERLEY_W12_CASSETTE_BARS,WAVERLEY_W20_INNER_ARCADE} from '../src/waverley-roof.ts';
+import {addArcadeInnerFill,addRoofSheen,gableWallBatches,WAVERLEY_ROOF_GANTRIES,WAVERLEY_W11_ARCADE_RELIEF,WAVERLEY_W12_ARCADE_INNER,WAVERLEY_W12_CASSETTE_BARS} from '../src/waverley-roof.ts';
 import {WAVERLEY_GABLE_FACE} from '../src/waverley-station-textures.ts';
 import * as night from '../src/waverley-night.ts';
 
@@ -84,17 +84,14 @@ test('W12 S2: inside the station the gable wall\'s arches are filled with its as
   let sampled:number[]=[];code({vars:vars as never,fns:{texture2D:(_m,uv)=>{sampled=uv as number[];return [...stone,1];}}});
   return {c:(vars.diffuseColor as number[])[0]!,sampled};};
  // the middle of an arch, inside: the ashlar from 0.3 m into the same bay at the same height, at the infill's tone
- // Re-pinned wave 20 (WAVERLEY_W20_INNER_ARCADE, S3: b2's dense narrow arches): under 5.85 m the opening is now two lights and a mullion
- // (pinned in waverley-w20-steel.test.ts), so wave 12's infill and jamb reveal are checked in the tympanum over the lights (6.6 m, and
- // 0.05 m inside the jamb at 6.0 m), where they still hold; "below the sill" is now below the lights' low sill. Same exact tolerances.
- const mid=run(A.centre,6.6,true);
+ const mid=run(A.centre,5.2,true);
  assert.ok(Math.abs(mid.c-stone[0]!*A.fillTone)<1e-9,`infill ${mid.c}`);
- assert.ok(Math.abs(mid.sampled[0]!-(2+A.sample/A.bay))<1e-9&&Math.abs(mid.sampled[1]!-6.6/A.height)<1e-9,'sampled beside the arch');
+ assert.ok(Math.abs(mid.sampled[0]!-(2+A.sample/A.bay))<1e-9&&Math.abs(mid.sampled[1]!-5.2/A.height)<1e-9,'sampled beside the arch');
  // the reveal: just inside a jamb, and just under the head, darker than the infill
- assert.ok(Math.abs(run(A.centre-A.half+.05,6,true).c-stone[0]!*A.revealTone)<1e-9,'jamb reveal');
+ assert.ok(Math.abs(run(A.centre-A.half+.1,5.2,true).c-stone[0]!*A.revealTone)<1e-9,'jamb reveal');
  assert.ok(Math.abs(run(A.centre,A.spring+A.half-.1,true).c-stone[0]!*A.revealTone)<1e-9,'head reveal');
  // the pilaster, the wall below the sill and above the head untouched; the outer face (S1) untouched everywhere
- for(const [x,y]of [[.1,5.2],[A.centre,WAVERLEY_W20_INNER_ARCADE.low-.3],[A.centre,A.spring+A.half+.1]])assert.equal(run(x,y,true).c,.1,`untouched at ${x}, ${y}`);
+ for(const [x,y]of [[.1,5.2],[A.centre,3.5],[A.centre,A.spring+A.half+.1]])assert.equal(run(x,y,true).c,.1,`untouched at ${x}, ${y}`);
  assert.equal(run(A.centre,5.2,false).c,.1,'the outer face keeps the painted arch');
  assert.ok(A.reveal>=.2&&A.reveal<=.3,'a shallow 0.2-0.3 m reveal');
 });
