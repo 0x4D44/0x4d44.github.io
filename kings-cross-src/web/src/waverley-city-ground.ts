@@ -552,11 +552,13 @@ export const GRASS_TUFT={cells:[.12,.35,1.2],mix:[.4,.35,.25],amp:.26,tussock:[.
 // own capture (p2): even .65 and the near stripe push at .06 (GROUND_CRISP.stripe, now .03) left the Scott lawn's bands at luminance std 27.9 (base 32.0)
 export const LAWN_EVEN={even:.85,patch:[150,195,85] as const} as const;
 /** W19 C3 (wave-18 landing scorer: the Scott view's lawn, x 0-1050, y 470-800, still carries faint broad tone waves; R-wv3-b: a flat mown
- *  green with only subtle stripes): on a mown lawn near the eye (LAWN_EVEN's mask) the cover's program takes out the paint's tone between
- *  the mown stripes' scale and the lawn's: the fragment is scaled by the luminance of the map's mip `wide` (2^wide texels, about 64 m) over
- *  that of mip `local` (about 8 m, two stripes: the stripes stay), `flat` of the way, the ratio held in `clamp` so a lawn's edge by a dark
- *  wood is not lifted. And the path edge's band (GROUND_CRISP.soft) is narrowed to `soft`. ASSUMED. */
-export const LAWN_FLAT={flat:.8,local:3,wide:6,clamp:[.8,1.25] as const,soft:.9} as const;
+ *  green with only subtle stripes): on a mown lawn near the eye (LAWN_EVEN's mask) the cover's program takes out most of the paint's tone
+ *  variation: the fragment is scaled by the luminance of the map's mip `wide` (2^wide texels, about 64 m) over its own sample's, `flat`
+ *  of the way, the ratio held in `clamp` so a lawn's edge by a dark wood is not lifted. Own capture (p1): over a mip-3 mean (stripes
+ *  kept) the lawn's luminance spread fell only 22.7 to 21.2; at the Scott eye's grazing angle the 4 m stripes themselves draw the long
+ *  bands, so they keep only 1 - `flat` of their contrast (subtle). The near grass's tufts (GRASS_TUFT) are the program's, not the map's,
+ *  and stay. And the path edge's band (GROUND_CRISP.soft) is narrowed to `soft`. ASSUMED. */
+export const LAWN_FLAT={flat:.75,wide:6,clamp:[.8,1.25] as const,soft:.9} as const;
 export const STREET_NEAR={near:[50,80],bare:.25,edge:[.015,.05],crisp:.85,cells:[.07,.22,1.4],mix:[.4,.35,.25],amp:.16,fade:[.03,.15],patchCell:6,patch:[.62,.78],patchTone:.88} as const;
 export function groundCrisp<M extends THREE.MeshLambertMaterial>(m:M):M{
  const before=m.onBeforeCompile,key=m.customProgramCacheKey(),C=GROUND_CRISP,T=GRASS_TUFT,S=STREET_NEAR,f=(v:number)=>v.toFixed(3);
@@ -607,7 +609,7 @@ export function groundCrisp<M extends THREE.MeshLambertMaterial>(m:M):M{
    crispLawn = crispNear * smoothstep( 0.9, 1.0, k0 ) * ( 1.0 - span );
    // W19 C3: the lawn's broad tone waves taken out (LAWN_FLAT)
    { vec3 lawnY = vec3( 0.2126, 0.7152, 0.0722 );
-    float lawnLocal = dot( textureLod( map, vMapUv, ${f(LAWN_FLAT.local)} ).rgb, lawnY ), lawnWide = dot( textureLod( map, vMapUv, ${f(LAWN_FLAT.wide)} ).rgb, lawnY );
+    float lawnLocal = dot( c0, lawnY ), lawnWide = dot( textureLod( map, vMapUv, ${f(LAWN_FLAT.wide)} ).rgb, lawnY );
     diffuseColor.rgb *= mix( 1.0, clamp( lawnWide / max( lawnLocal, 1e-4 ), ${f(LAWN_FLAT.clamp[0])}, ${f(LAWN_FLAT.clamp[1])} ), ${f(LAWN_FLAT.flat)} * crispLawn ); }
   } }
 #endif`).replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>

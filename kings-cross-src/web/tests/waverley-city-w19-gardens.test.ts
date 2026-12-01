@@ -22,13 +22,17 @@ test('W19 C3: a castle-side tree\'s crown is open clumps, each lit on top, its u
  assert.ok(vs.includes('W19 C3: a castle-side tree\'s clumps spread'),'in the program');
  assert.ok(vs.includes(`( leafC - leafO ) * mix( 1.0, ${f(K.spread)}, leafOpenC )`)&&vs.includes(`${f(K.size)} * mix( 1.0, ${f(K.tall)}, vLeafTall )`));
  // spread out, each clump smaller, the crown no wider than before: (reach x spread + size x clump) within 10% of (reach + clump)
- assert.ok(K.spread>1&&K.size<1&&K.tall<=1);assert.ok(.52*K.spread+.58*K.size<=1.1*(.52+.58),'no wider than the placed crown');
+ assert.ok(K.spread>1&&K.size<1&&K.tall<=1&&K.near.spread>=K.spread&&K.near.size<=K.size);
+ for(const [sp,sz] of [[K.spread,K.size],[K.near.spread,K.near.size]])assert.ok(.52*sp+.58*sz<=1.1*(.52+.58),'no wider than the placed crown');
+ assert.ok(vs.includes(`smoothstep( ${f(K.near.within*.7)}, ${f(K.near.within)}, length( leafO - cameraPosition ) )`),'the near crowns opened most');
+ assert.ok(fs.includes('the world mottle (leafBreakup\'s LEAF_BREAKUP.shade) out again'),'no smear where the leaves show');
  assert.ok(fs.includes('W19 C3: a castle-side tree\'s clumps lit on top'));
  for(const v of [K.self,...K.under,K.leaf.scale,...K.leaf.shade,K.hole.scale,K.hole.cut,K.hole.inner])assert.ok(fs.includes(f(v)),`${v}`);
  // castle-side trees only (the same gate as the W18 night tone), never the Scott view's East Gardens
  assert.match(fs,/if \( vLeafCastle > 0\.5 \) \{/);assert.ok(CANOPY_OPEN.box[1]<-300);
- // the holes only in the near trees' outer clumps, never more than a quarter of a clump
- assert.ok(K.hole.cut<=.25&&K.hole.inner>=.5&&K.leaf.detailPx[0]>=6);
+ // the holes only in the near trees' outer clumps, never more than about a third of a clump (p1b, deliberate: .25 to .32, own capture p1
+ // showed too few gaps through the near big crown)
+ assert.ok(K.hole.cut<=.32&&K.hole.inner>=.5&&K.leaf.detailPx[0]>=6);
 });
 
 test('W19 C3: a specimen birch on the near lawn terrace: tall and narrow, pale-trunked, its top under the Castle',()=>{
@@ -68,10 +72,10 @@ test('W19 C3: the rock-foot shrub bank is seated: each shrub sunk below the lowe
 test('W19 C3: a mown lawn near the eye loses its broad tone waves, the stripes kept; the path edge crisper',()=>{
  const cover=scene.group.getObjectByName('waverley-ground-cover') as THREE.Mesh,fs=program(cover.material as THREE.Material).fragmentShader,L=LAWN_FLAT;
  assert.ok(fs.includes('W19 C3: the lawn\'s broad tone waves taken out'));
- assert.ok(fs.includes(`textureLod( map, vMapUv, ${f(L.local)} )`)&&fs.includes(`textureLod( map, vMapUv, ${f(L.wide)} )`));
+ assert.ok(fs.includes('lawnLocal = dot( c0, lawnY )')&&fs.includes(`textureLod( map, vMapUv, ${f(L.wide)} )`));
  assert.ok(fs.includes(`${f(L.flat)} * crispLawn`),'only on the mown lawn near the eye');
- // the local mip spans two 4 m stripes (LAWN.stripe) at a texel a metre, so the stripes survive; the wide one spans the broad patches
- assert.ok(2**L.local>=8&&2**L.wide>=36,'stripes kept, patches averaged');
+ // the wide mip spans the broad patches (LAWN.patch 18 m, up to 1.2 x across); the stripes keep a subtle share of their contrast
+ assert.ok(2**L.wide>=36,'patches averaged');assert.ok(L.flat>=.5,'stripes subtle');
  assert.ok(L.clamp[0]>=.75&&L.clamp[1]<=1.3&&L.flat<1);
  assert.ok(fs.includes(`w = max( fwidth( k0 ), 1e-3 ) * ${f(L.soft)}`)&&L.soft<1.5,'a narrower edge band than GROUND_CRISP.soft');
 });
