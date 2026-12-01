@@ -220,7 +220,8 @@ export function fitBody(T, rest, h = 1.75) {
   const rad = (y, a) => { const r = Math.min(rows - 1, Math.max(0, Math.floor((y - y0) / DY))), c = ((Math.floor((a + Math.PI) / (2 * Math.PI) * NA) % NA) + NA) % NA; let m = 0; for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) { const rr = r + dr; if (rr < 0 || rr >= rows) continue; m = Math.max(m, R[rr * NA + (c + dc + NA) % NA]); } return m; };
   const S = new Shape(), strap = new T.Color('#1b1c20'), yEnd = shY - 0.2 * size.s, xs = Math.min(0.7 * sw, size.W / 2 - 0.03); let made = 0;
   for (const sd of [-1, 1]) {
-    let tol = BAGS.col, col = []; for (let k = 0; k < 3 && col.length < 14; k++, tol *= 1.7) col = torso.filter((p) => Math.abs(p[0] - sd * xs) < tol).map((p) => [p[2], p[1]]);
+    const over = (c) => c.filter((p) => p[1] >= yEnd && p[0] > fB - 0.03).length;   // (points over the shoulder: on the far model's sparse mesh 42 in the band left 3 there, and the strap was not made - man_kilt_casual)
+    let tol = BAGS.col, col = []; for (let k = 0; k < 4 && (col.length < 14 || over(col) < 6); k++, tol *= 1.7) col = torso.filter((p) => Math.abs(p[0] - sd * xs) < tol).map((p) => [p[2], p[1]]);
     const line = overShoulder(col, [fB - 0.03, top - 0.03 * size.s], yEnd); if (!line) continue;
     const pts = [], nrm = [], L = line.length;
     for (let i = 0; i < L; i++) {   // lifted off the body along the outline's own normal

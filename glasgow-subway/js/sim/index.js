@@ -26,6 +26,7 @@ import { peopleVariants } from './kit.js';
 // Explore-mode shuttle timing (shared by both circles; the platform indicator boards and the HUD count down to the same clock)
 const ARRIVE_S = 31;    // seconds from a train appearing 220 m out to standing in the platform (measured: 30.7-31.3 s at every station)
 const CLEAR_TAIL = 130;  // a departed train keeps running until its tail is this far (m) past the station centre and only then is recycled. The fog (FogExp2 0.026) decides the figure: at 70 m the tail was ~50 m from someone at the platform end, where 18 % of it still shows, and it was seen to vanish; at 130 m it is over 100 m away (under 0.1 %)
+const OUTSIDE_X = 1.0;   // m from the car's centre line: a boarder further out than this when their walk ends is still outside the car (the side wall is at 1.085)
 const HOV_REACH = 0.35; // m: a boarder handed over further than this from the place they were given is made where they stand and steps there (eased across, the feet floated - review 62)
 
 export function simAvailable() {
@@ -360,6 +361,7 @@ class Sim {
       const c = this._crowdToCar(car, p.x, p.z, p.yaw), unpend = () => { const i = pend.indexOf(q.char); if (i >= 0) pend.splice(i, 1); }, free = (why) => { unpend(); if (seat && seat.p === q) seat.p = null; T.lost++; if (T.why.length < 12) T.why.push(`${p.char.id} ${why} x=${c.x.toFixed(2)} z=${c.z.toFixed(2)} reached=${reached} legs=${p.path ? p.path.length : '-'} stuck=${(p.stuckT || 0).toFixed(1)}`); };
       if (!p.rail) { unpend(); if (seat && seat.p === q) seat.p = null; return 'keep'; }   // (and no longer counts toward the car's mix: review 18 had five pass the check and two arrive)   // still on the platform: no way through, they stay there
       if (!spot) return free('no place');   // never got past the doorway (or there was nowhere for them): gone, as before
+      if (Math.abs(c.x) > OUTSIDE_X) { unpend(); if (seat && seat.p === q) seat.p = null; return 'keep'; }   /* (timed out still outside the car, on the platform side of the doorway: they stay on the platform. Handed over, the body was slid 0.7 - 1.3 m into the car, feet 0.4 m up and the boots trailing over the platform - review 79, St Enoch) */
       if (seat && spot.feet && Math.hypot(c.x - spot.x, c.z - spot.z) > 0.5) {   // held up short of their seat: a free seat by where they are, or they stand there (a child, who may not stand alone, still goes to theirs)
         let best = null, bd = 0.3; for (const s2 of tv.seatMap) { if (s2.ci !== ci || (s2.p && s2.p !== q) || footOn(s2) || !sc._canSit(q.char, s2)) continue; const f = sc.seatFeet(q.char, s2); if (!f) continue; const d = Math.hypot(c.x - f.x, c.z - f.z); if (d < bd) { bd = d; best = { s2, f }; } }
         if (best) { if (seat.p === q) seat.p = null; seat = best.s2; seat.p = q; spot = { x: Math.sign(seat.x) * Math.max(0.14, Math.abs(best.f.x)), z: best.f.z, feet: true }; }
