@@ -327,6 +327,14 @@ float carvingNight = ${CONCOURSE_CARVING_NIGHT.flatten.toFixed(2)}*uStationLampL
 if (vMapUv.x < ${((K.pier[1]+K.console[0])/2).toFixed(3)}) { diffuseColor.rgb = mix(diffuseColor.rgb,${v(C.stone)}*${CONCOURSE_CARVING_NIGHT.pier.toFixed(2)},carvingNight); }
 else if (vMapUv.x < ${((K.scroll[1]+K.string[0])/2).toFixed(3)} && vMapUv.y < ${((K.scroll[3]+K.console[2])/2).toFixed(3)}) { diffuseColor.rgb = mix(diffuseColor.rgb,${v(C.side)},carvingNight); }
 // concourse-carving-night-end`;}
+/** Wave 20 (station baselines 318381d5 S5 4): the cornice strips (indices into WAVERLEY_CONCOURSE_UNIT.moulding's steps) drawn bay by
+ *  bay in each bay's tone: the corona's lit face (its top, unseen from the concourse, stays one strip). */
+export const CONCOURSE_CORONA_TONED:readonly number[]=[4];
+/** Wave 20 (station baselines 318381d5 S5 3): a console's rolled edge on its front, shaded across its width as a cylinder lit from the
+ *  upper left - stops (0 at the roll's left edge, 1 at its right) in the carved palette's tones, lit to shade, with no pale line at either
+ *  edge - and the roll's width on the 256 px front cell (R_W, about 0.11 m of the 0.6 m face). ASSUMED. */
+export const CONCOURSE_CONSOLE_ROLL:readonly (readonly [number,'light'|'lit'|'shade'|'soot'])[]=[[0,'shade'],[.2,'light'],[.5,'lit'],[.82,'shade'],[1,'soot']];
+const R_W=48;
 /** Wave 14 pass 2: the carving map's cells (u0, u1, v0, v1): a pier's panelled die, a console, the string course over the lintels. */
 /** Wave 16: `scroll`, a console's side in profile (u along its depth from the wall, v up its height). */
 export const CONCOURSE_CARVING_CELLS={pier:[.008,.242,0,1],console:[.258,.742,.5,1],string:[.86,.89,.5,1],scroll:[.258,.742,.01,.49]} as const;
@@ -418,6 +426,11 @@ export function concourseUnitBatches(areas:readonly Pick<WaverleyArea,'outer'|'t
    for(let j=0;j+1<U.moulding.length;j++){const [o1,d1]=U.moulding[j],[o2,d2]=U.moulding[j+1],y1=h-d1,y2=h-d2,dy=y2-y1,dof=o2-o1;
     // Wave 14 pass 2: the frieze graded, darkest up under the corona's soffit (the cast shadow), the drip colour at its foot.
     const c=dof>0&&dy<=.05?(dy===0&&o2>.3?soffit:channel):dof===0&&j===1?drip:sunlit,c2=dof===0&&j===1?soffit:c;
+    // Wave 20 (station baselines 318381d5 S5 4: "between x 120 and 340 the upper wall is nearly one tone from bay to bay; the plinth
+    // carries the variation"): the corona's lit face cut at the piers (under the consoles), each bay's piece in
+    // that bay's tone, as its fascia and jambs are, so the whole upper wall steps with the bay. CONCOURSE_CORONA_TONED names the strips.
+    if(CONCOURSE_CORONA_TONED.includes(j)&&len>=2){for(let k=0;k<n;k++){const sa=(o:number):number=>k?k*w:-o*tS,sb=(o:number):number=>k<n-1?(k+1)*w:len+o*tE,t=tone(k+1),ct=shadeBy(c,t),ct2=shadeBy(c2,t);
+     stone.poly([at(sa(o1),o1,y1),at(sb(o1),o1,y1),at(sb(o2),o2,y2),at(sa(o2),o2,y2)],[[sa(o1),y1],[sb(o1),y1],[sb(o2),y2],[sa(o2),y2]],{facing:[out[0]*dy,-dof,out[1]*dy],colors:[ct,ct,ct2,ct2]});}continue;}
     stone.poly([at(-o1*tS,o1,y1),at(len+o1*tE,o1,y1),at(len+o2*tE,o2,y2),at(-o2*tS,o2,y2)],[[-o1*tS,y1],[len+o1*tE,y1],[len+o2*tE,y2],[-o2*tS,y2]],{facing:[out[0]*dy,-dof,out[1]*dy],colors:[c,c,c2,c2]});}
    // Wave 14: the drip's cast shadow on the wall under the cornice's foot, U.dripShadow deep, never lower than the fascia's top (p3: on
    // the two-storey unit p1-p2 ran it down over the whole upper storey).
@@ -584,13 +597,20 @@ export function concourseCarvingTexture():THREE.CanvasTexture|null{
   g.fillStyle='rgba(40,32,22,0.5)';g.fillRect(0,27,4,bot-27);}
  // The console's sloping front (x 128-384, y 0-256; wave 16, was a trapezoid bracket on the soffit's dark): an abacus, then the
  // bracket's face the whole width, its rolled edges shaded either side of an acanthus leaf, and the foot's roll with its two eyes.
- {const X=128,W=256,H=256;g.fillStyle=hex(C.lit);g.fillRect(X,0,W,H);
-  g.fillStyle=hex(C.light);g.fillRect(X,0,W,34);g.fillStyle=hex(C.recess);g.fillRect(X,34,W,8);
-  for(const x of [X,X+W-40]){g.fillStyle=hex(C.shade);g.fillRect(x,42,40,H-42);g.fillStyle=hex(C.light);g.fillRect(x+(x===X?30:4),42,6,H-42);}
-  g.fillStyle=hex(C.shade);g.beginPath();g.moveTo(X+W/2,52);g.quadraticCurveTo(X+W/2+46,120,X+W/2,196);g.quadraticCurveTo(X+W/2-46,120,X+W/2,52);g.fill();
-  g.strokeStyle=hex(C.light);g.lineWidth=4;g.beginPath();g.moveTo(X+W/2-3,58);g.lineTo(X+W/2-3,190);g.stroke();
-  g.fillStyle=hex(C.recess);g.fillRect(X,206,W,50);g.fillStyle=hex(C.lit);g.fillRect(X,212,W,18);
-  for(const x of [X+22,X+W-22]){g.fillStyle=hex(C.light);g.beginPath();g.arc(x,231,20,0,Math.PI*2);g.fill();g.fillStyle=hex(C.soot);g.beginPath();g.arc(x+2,233,8,0,Math.PI*2);g.fill();}}
+ // Wave 20 (station baselines 318381d5 S5 3: "each console reads as a light outline on a dark face, not as a carved scroll with depth"):
+ // the face modelled in graded light, not drawn in lines - each edge a rolled cylinder lit on its upper-left and turning into shade on
+ // the side away from the light (CONCOURSE_CONSOLE_ROLL), a soot groove where it meets the sunk middle, the middle's acanthus leaf a
+ // raised swell lit left and shaded right, and the foot's roll and its two eyes shaded as balls. No pale strokes.
+ {const X=128,W=256,H=256,R=CONCOURSE_CONSOLE_ROLL;g.fillStyle=hex(C.recess);g.fillRect(X,0,W,H);
+  g.fillStyle=hex(C.light);g.fillRect(X,0,W,34);g.fillStyle=hex(C.soot);g.fillRect(X,34,W,8);
+  const roll=(x0:number,x1:number,y0:number,y1:number):void=>{const gr=g.createLinearGradient(x0,0,x1,0);for(const [t,c]of R)gr.addColorStop(t,hex(C[c]));g.fillStyle=gr;g.fillRect(x0,y0,x1-x0,y1-y0);};
+  roll(X,X+R_W,42,206);roll(X+W-R_W,X+W,42,206);
+  g.fillStyle=hex(C.soot);g.fillRect(X+R_W,42,5,164);g.fillRect(X+W-R_W-5,42,5,164);
+  const leaf=g.createLinearGradient(X+W/2-44,0,X+W/2+44,0);leaf.addColorStop(0,hex(C.light));leaf.addColorStop(.5,hex(C.lit));leaf.addColorStop(1,hex(C.shade));
+  g.fillStyle=hex(C.soot);g.beginPath();g.moveTo(X+W/2+3,54);g.quadraticCurveTo(X+W/2+51,122,X+W/2+3,198);g.quadraticCurveTo(X+W/2-43,122,X+W/2+3,54);g.fill();
+  g.fillStyle=leaf;g.beginPath();g.moveTo(X+W/2,50);g.quadraticCurveTo(X+W/2+46,120,X+W/2,194);g.quadraticCurveTo(X+W/2-46,120,X+W/2,50);g.fill();
+  const foot=g.createLinearGradient(0,206,0,256);foot.addColorStop(0,hex(C.light));foot.addColorStop(.45,hex(C.lit));foot.addColorStop(1,hex(C.soot));g.fillStyle=foot;g.fillRect(X,206,W,50);
+  for(const x of [X+26,X+W-26]){const b=g.createRadialGradient(x-7,224,3,x,231,22);b.addColorStop(0,hex(C.light));b.addColorStop(.55,hex(C.lit));b.addColorStop(1,hex(C.soot));g.fillStyle=b;g.beginPath();g.arc(x,231,22,0,Math.PI*2);g.fill();}}
  // Wave 16: the console's side in profile (x 132-380, y 261-507: u along its depth from the wall, v up; CONCOURSE_CARVING_CELLS.scroll):
  // its shade, the front edge running from the pier's face at the foot (x 269) to the corona's depth at the head (x 380); a large lit
  // volute under the head, a small one at the foot, joined by a lit roll along the front edge, so the side reads as an S-scroll.
@@ -598,7 +618,9 @@ export function concourseCarvingTexture():THREE.CanvasTexture|null{
  // side"; wave 18's lit discs read as pasted on): the side's shade, and a lit roll that runs down the front edge and winds, as one band,
  // into a volute under the head and round a large rosette at the foot, a soot line under it. The console is 0.74 m tall on this cell's
  // 246 px and 0.58 m deep on its 248 px, so the curls are drawn squashed to SY up the cell to stand round on the stone.
- {g.fillStyle=hex(C.side);g.fillRect(128,256,256,256);
+ // Wave 20 (S5 3, as the front): the side graded, its stone lit where it swells out to the front edge and in shade back at the wall,
+ // so the profile reads as a mass; the roll a cylinder in four strokes (cast shadow, shade, stone, a lit crest), not a pale line.
+ {const sg=g.createLinearGradient(132,0,380,0);sg.addColorStop(0,hex(C.soot));sg.addColorStop(.55,hex(C.side));sg.addColorStop(1,hex(C.shade));g.fillStyle=sg;g.fillRect(128,256,256,256);
   const edge=(y:number):number=>269+(380-269)*(507-y)/(507-261),SY=(246/WAVERLEY_CONCOURSE_UNIT.capital[1])/(248/.58);
   const spiral=(cx:number,cy:number,r0:number,r1:number,a0:number,turns:number,dir:number):[number,number][]=>{const pts:[number,number][]=[];
    for(let i=0,n=Math.round(turns*36);i<=n;i++){const t=i/n,a=a0+dir*t*turns*Math.PI*2,r=r0+(r1-r0)*t;pts.push([cx+Math.cos(a)*r,cy+Math.sin(a)*r*SY]);}return pts;};
@@ -614,7 +636,7 @@ export function concourseCarvingTexture():THREE.CanvasTexture|null{
   for(let i=1;i<12;i++){const t=i/12,u=1-t;run.push([u*u*p0[0]+2*u*t*p1[0]+t*t*p2[0],u*u*p0[1]+2*u*t*p1[1]+t*t*p2[1]]);}
   const roll=[...head,...run,...foot];
   // (Pass 2, own hall1 capture: at 13 px the roll drew as a thin pale chain at wv-platform-11-east's near corner; 22 px, the rosette lit.)
-  stroke(roll,hex(C.soot),24,4,4);stroke(roll,hex(C.stone),22);stroke(roll,hex(C.light),8,-3,-3);
+  stroke(roll,hex(C.soot),26,5,5);stroke(roll,hex(C.shade),24);stroke(roll,hex(C.stone),16,-3,-3);stroke(roll,hex(C.light),6,-6,-6);
   g.fillStyle=hex(C.light);g.fillRect(128,256,256,10);}
  // The string course (x 384-512, y 0-256), top to bottom.
  {const X=384,W=128,bands:[number,number][]=[[0,C.light],[30,C.lit],[70,C.recess],[100,C.soot],[118,C.stone],[226,C.shade],[256,0]];

@@ -12,20 +12,27 @@ import dataFile from '../src/data/waverley-scene.json' with {type:'json'};
 
 const H=WAVERLEY_HALL,U=WAVERLEY_CONCOURSE_UNIT;
 
-test('W19 S5 4: the frieze\'s panels broad as c2\'s, at least 1.6 times as wide as the frieze is tall, the ribs still 16',()=>{
+// Wave 20 (re-pin, deliberate; was: a panel at least 1.6 times as wide as the frieze is tall, on 12 panels): the station baselines
+// 318381d5 (s1 S5 2) and the w19 hall p1 cmp score (section 4, 1) ask the panels to match the 16 ribs ("12 do not divide evenly";
+// wv1-c about 16-18), with the panels kept broad "by narrowing the pilasters rather than the panels". On the 8 m drum 16 panels are
+// 1.57 m, so the pin is now the ground between the pilasters: at least 1.05 times the frieze's height (0.32 m pilasters gave 1.0).
+test('W19 S5 4 (re-pinned w20): one panel to each rib bay, the ground between the pilasters broad, at least 1.05 times the frieze\'s height',()=>{
  const panel=2*Math.PI*H.drumRadius/H.drumPanels,frieze=H.drumHeight-2*H.drumCornice;
- assert.ok(panel/frieze>=1.6,`a panel ${panel.toFixed(2)} m wide on a ${frieze.toFixed(2)} m frieze`);
+ assert.equal(H.drumPanels,H.domeRibs);
+ assert.ok((panel-H.drumPilaster)/frieze>=1.05,`ground ${(panel-H.drumPilaster).toFixed(2)} m wide on a ${frieze.toFixed(2)} m frieze`);
  assert.equal(H.domeRibs,16);
 });
 
-test('W19 S5 4: each putto keeps wave 18\'s width in metres, with ground between it and its pilaster',()=>{
- const panel=2*Math.PI*H.drumRadius/H.drumPanels,parts=bookingHallFriezeParts();
- const left=parts.filter(p=>p.kind!=='swag'&&p.kind!=='fruit'&&p.kind!=='ribbon'&&p.pts.every(([f])=>f<.5)).flatMap(p=>p.pts.map(([f])=>f));
- const [f0,f1]=[Math.min(...left),Math.max(...left)];
- // Wave 18's putto (16 panels of 1.571 m) spanned 0.400 m, raised elbow to inner hand (MEASURED on main d448d98e): the same within 1 cm.
- assert.ok(Math.abs((f1-f0)*panel-.400)<.01,`putto ${((f1-f0)*panel).toFixed(3)} m wide`);
- // The pilaster's half (0.16 m) and at least 0.06 m of ground before the putto's outer edge.
- assert.ok(f0*panel>=.16+.06,`the putto's outer edge ${(f0*panel).toFixed(2)} m from the pilaster's centre`);
+// Wave 20 (re-pin, deliberate; was: the left putto 0.400 m wide within 1 cm, wave 18's raised elbow to inner hand, and 0.06 m of ground
+// past a 0.32 m pilaster): the station baselines 318381d5 (S5 1) read both raised arms as stiff, so the left putto's outer arm now hangs at
+// its side and the figure is narrower; both putti are asked here, each no wider than wave 18's 0.40 m and at least 0.30 m, with 0.06 m of
+// ground between it and its (now 0.24 m) pilaster.
+test('W19 S5 4 (re-pinned w20): each putto wave 18\'s size or less in metres, with ground between it and its pilaster',()=>{
+ const panel=2*Math.PI*H.drumRadius/H.drumPanels,parts=bookingHallFriezeParts(),fig=parts.filter(p=>p.kind!=='swag'&&p.kind!=='fruit'&&p.kind!=='ribbon');
+ for(const side of [-1,1]){const fs=fig.filter(p=>p.pts.every(([f])=>side<0?f<.5:f>.5)).flatMap(p=>p.pts.map(([f])=>f)),[f0,f1]=[Math.min(...fs),Math.max(...fs)];
+  assert.ok((f1-f0)*panel<=.4+1e-9&&(f1-f0)*panel>=.3,`putto ${((f1-f0)*panel).toFixed(3)} m wide`);
+  const outer=side<0?f0:1-f1;
+  assert.ok(outer*panel>=H.drumPilaster/2+.06,`the putto's outer edge ${(outer*panel).toFixed(2)} m from the pilaster's centre`);}
 });
 
 test('W19 S5 1: the console spans the fascia, from under the corona to the fascia\'s foot or lower',()=>{

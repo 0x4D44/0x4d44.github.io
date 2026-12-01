@@ -48,7 +48,9 @@ test('S5 nine compartments: eight laylights round a central dome of about 8 m on
  assert.ok(bookingHallDomeY(0)-bookingHallDomeY(domeR)>1.5,'the dome rises over its drum');
  // Wave 19 (re-pin, deliberate; was 16 panels): the station baselines 7a84404b (s2 S5 4) and the w18 block p2 cmp score read the
  // frieze as packed too densely against R-wv1-c2's broad panels, so the drum carries 12 broader panels; the dome keeps its 16 ribs.
- assert.equal(H.drumPanels,12);assert.equal(H.domeRibs,16);
+ // Wave 20 (re-pin, deliberate; was 12): the station baselines 318381d5 (s1 S5 2) read 12 panels under 16 ribs as not dividing evenly,
+ // wv1-c suggesting about 16-18, so the drum carries 16 panels again, one to each rib bay, kept broad by narrower pilasters.
+ assert.equal(H.drumPanels,16);assert.equal(H.domeRibs,16);
 });
 
 test('S5 the hall is a room: from the frozen standpoint every way round meets its walls, and the view up meets the dome',()=>{

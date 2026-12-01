@@ -41,8 +41,11 @@ export const WAVERLEY_HALL={
   *  two putti and one garland between wooden pilasters; the model's frieze packs the figures more densely"): the drum's frieze in 12
   *  panels (was 16), each 2.09 m pilaster to pilaster (was 1.57), so a panel stands about 1.7 times as wide as its frieze is tall
   *  (c2's about 2.4, MEASURED in memory; c's front half shows six to eight panels). The dome keeps its 16 ribs (`domeRibs`, R-wv1-c).
-  *  ASSUMED count. */
- drumRadius:4,drumHeight:1.75,drumPanels:12,domeRibs:16,domeRise:1.6,drumCornice:.25,cupolaRadius:.65,cupolaHeight:.6,segments:32,
+  *  ASSUMED count.
+  *  Wave 20 (station baselines 318381d5 s1 S5 2: "12 panels; wv1-c suggests about 16-18; the 16 ribs do not divide evenly"): 16 panels
+  *  again, one to each of the dome's rib bays, so every pilaster stands under a rib; each panel kept broad by narrower pilasters
+  *  (`drumPilaster` 0.24 m, was 0.32), the putti nearer them and the garland between their inner hands. ASSUMED count, from R-wv1-c. */
+ drumRadius:4,drumHeight:1.75,drumPanels:16,domeRibs:16,domeRise:1.6,drumCornice:.25,cupolaRadius:.65,cupolaHeight:.6,segments:32,
  /** The dome's cast-iron meridians 0.05 m wide and the ring round the eye 0.08 m: fine and pale against the glass, as R-wv1-c (wave 4:
   *  0.12 m black ribs read heavy). The eye's own glazing (a ring of radial panes round a fine lace) is painted in the atlas; wave 5
   *  pass 1's upright mullions read as thick bars over a plain white disc (w5 hall p1 score). ASSUMED sizes.
@@ -85,6 +88,13 @@ export const WAVERLEY_HALL={
  /** Wave 11: the modillion over each drum pilaster, [width, height, depth] in metres: the block under the cornice, the console under it
   *  (down to the pilaster's head). ASSUMED, c2. */
  modillion:{block:[.3,.28,.2] as const,console:[.2,.14] as const},
+ /** Wave 20: each drum pilaster's width (was 0.32 m). ASSUMED, c2: the pilasters about a sixth of a bay. */
+ drumPilaster:.24,
+ /** Wave 20 (station baselines 318381d5 S5 1-2: "a rosette band with bracket corbels below ... the lower band reads as a flat dotted
+  *  strip", c2): under each pilaster a corbel on the lower cornice - a block `block` [width, depth proud of the cornice] carved with a
+  *  saltire on its face, over a bracket `bracket` [width at its head, at its foot, depth, drop below the cornice] - and the band between
+  *  them in mid oak so its rosettes read carved into it. ASSUMED sizes, from R-wv1-c2. */
+ corbel:{block:[.26,.12] as const,bracket:[.2,.1,.1,.16] as const},
  /** Wave 11: the ceiling ornament's relief, a pale copy offset towards the dome and a dark copy away from it, `relief` metres. ASSUMED. */
  spandrelRelief:.02,
  spandrel:{fillet:[4.66,4.71] as const,chain:4.81,lozenges:96,lozenge:[.17,.13] as const,square:[4.9,4.95] as const,patera:[4.15,.55] as const},
@@ -150,12 +160,15 @@ export interface BookingHallFriezePart {pts:[number,number][];layer:'relief'|'li
  *  between the putti's inner hands, its sag about two putti's waists below them (R-wv1-c2). Wave 10: the hands higher (0.7) for the taller
  *  putti, the sag 0.2 and the garland fuller. ASSUMED shape. */
 // Wave 11 (S5 item 1: "the garland should hang lower in a deeper swag", c2): the hands at the hips (0.698), the sag 0.22.
-export function bookingHallSwag(t:number):[number,number,number]{const sag=Math.sin(Math.PI*t);return [.3+.4*t,.698-.22*sag,.026+.034*sag];}
+// Wave 20 (station baselines 318381d5 S5 1: "a heavy fruit swag", c2): between the putti's inner hands on the 16-panel drum (0.35 to
+// 0.65), and fuller, 0.03 deep at the hands to 0.07 at the sag (was 0.026 to 0.06).
+export function bookingHallSwag(t:number):[number,number,number]{const sag=Math.sin(Math.PI*t);return [.35+.3*t,.698-.22*sag,.03+.04*sag];}
 /** Wave 19: the putti's squeeze across the panel, drumPanels / 16 (1 on wave 8-18's 16-panel drum). */
 export const FRIEZE_SQUEEZE=WAVERLEY_HALL.drumPanels/16;
 /** Wave 19: each putto's centre across its panel (was 0.2 and 0.8), so about 7 cm of ground shows between its raised elbow and the
  *  pilaster (c2) and its inner hand still meets the garland's end (bookingHallSwag, from 0.3). ASSUMED. */
-export const FRIEZE_PUTTI=[.22,.78] as const;
+// Wave 20: at 0.25 and 0.75 on the 16-panel drum (FRIEZE_SQUEEZE 1), so each inner hand meets the garland's end at 0.35 / 0.65.
+export const FRIEZE_PUTTI=[.25,.75] as const;
 export function bookingHallFriezeParts():BookingHallFriezePart[]{
  const parts:BookingHallFriezePart[]=[],put=(kind:BookingHallFriezePart['kind'])=>(pts:[number,number][]):void=>{parts.push({pts,layer:kind.endsWith('Light')?'light':'relief',kind});};
  // A band along a polyline, one quad a segment (every part a convex polygon: the room's faces are fans), w(i) its half-width at point i.
@@ -197,8 +210,13 @@ export function bookingHallFriezeParts():BookingHallFriezePart[]{
   const hx=-.012;
   put('head')(L(ell(hx,.93,.068,.088,8)));                                                  // the head, tipped towards the weight side
   for(let k=0;k<5;k++){const a=Math.PI*(.12+.19*k);put('curl')(L(ell(hx+.07*Math.cos(a),.93+.09*Math.sin(a),.022,.022,6)));}
-  lband('arm',[[.062,.8],[.118,.872],[.078,.975]],[.025,.02,.017]);                         // the outer arm, raised to the head
-  put('arm')(L(ell(.072,.99,.022,.022,6)));                                                 // its hand, holding the ribbon
+  // Wave 20 (station baselines 318381d5 S5 1: "stiff silhouettes with both arms raised; c2 shows relaxed figures holding ribbons"):
+  // the left putto's outer arm hangs easy at its side, the hand at the thigh holding a ribbon's end (c2's left figure); the right one
+  // rests its hand on its curls, the elbow out (c2's right figure).
+  if(s<0){lband('arm',[[.06,.8],[.088,.72],[.08,.645]],[.025,.021,.018]);put('arm')(L(ell(.08,.632,.021,.021,6)));
+   lband('ribbon',[[.08,.625],[.1,.575],[.088,.52],[.104,.47]],[.009,.006,.009,.005]);}
+  else{lband('arm',[[.062,.8],[.11,.872],[.074,.975]],[.025,.02,.017]);put('arm')(L(ell(.066,.99,.022,.022,6)));
+   lband('ribbon',[[.06,1.0],[.1,.97],[.112,.9],[.1,.83],[.116,.76]],[.009,.006,.009,.006,.005]);}
   lband('arm',[[-.06,.79],[-.094,.725],[-.1,.67]],[.025,.021,.018]);                        // the inner arm, down to the garland at the hip
   lband('drape',[[-.082,.625],[-.02,.607],[.04,.588],[.082,.57]],[.024,.026,.026,.022]);      // the drape across the hips, high over the weight leg
   put('drape')(L([[.05,.585],[.098,.57],[.092,.505],[.062,.528]]));                          // its fold falling over the free hip
@@ -206,21 +224,23 @@ export function bookingHallFriezeParts():BookingHallFriezePart[]{
   // The lit middle of the belly, tapered at both ends, and a lozenge on the head.
   put('bodyLight')(L([[.012,.6],[.044,.645],[.044,.77],[.012,.818],[-.024,.77],[-.024,.645]]));
   put('headLight')(L([[hx+.026,.89],[hx+.052,.93],[hx+.026,.975],[hx,.93]]));
-  // The ribbon from the raised hand, streaming up over the head towards the panel's middle.
-  lband('ribbon',[[.072,.99],[.062,1.04],[.025,1.075],[-.025,1.09],[-.07,1.068],[-.11,1.085],[-.15,1.06]],[.011,.009,.011,.009,.011,.009,.007]);
-  // From the garland's end at the inner hand, a ribbon rising in fine folds to a bow over the head's height, its tail fluttering down
-  // towards the panel's middle.
-  const rib:[number,number][]=([[0,.67],[.02,.75],[.012,.83],[.035,.91],[.06,.98],[.09,1.03],[.12,1.0],[.115,.94],[.14,.89]] as const).map(([d,o]):[number,number]=>[-.1-d,o]);
-  band('ribbon',rib,i=>i%2?.005:.008,L);
-  const [bx,by]=L([rib[5]!])[0]!;put('ribbon')([[bx,by],[bx-.035*K,by+.025],[bx-.032*K,by-.016]]);put('ribbon')([[bx,by],[bx+.035*K,by+.025],[bx+.032*K,by-.016]]);
+  // Wave 20: from the garland's end at the inner hand a ribbon rises in twisting folds away from the body, up over the garland to the
+  // bow at the panel's top middle (c2), not straight up beside the head, where waves 9-19's read as a second raised arm.
+  lband('ribbon',[[-.1,.69],[-.135,.745],[-.165,.8],[-.19,.865],[-.215,.93],[-.235,.99],[-.25,1.03]],[.008,.005,.009,.005,.009,.005,.007]);
  }
+ // Wave 20: the bow where the two ribbons meet, at the panel's top middle: two loops, a knot and two short tails (c2).
+ {const B=(pts:readonly (readonly [number,number])[]):[number,number][]=>pts.map(([f,o])=>[f,o+.028]);
+  put('ribbon')(B([[.5,1.03],[.455,1.065],[.462,1.01]]));put('ribbon')(B([[.5,1.03],[.538,1.01],[.545,1.065]]));
+  band('ribbon',[[.494,1.025],[.478,.985],[.488,.945]],i=>i%2?.005:.007,B);band('ribbon',[[.506,1.025],[.522,.985],[.512,.945]],i=>i%2?.005:.007,B);
+  put('ribbon')(B(ell(.5,1.03,.012,.012,6)));}
  // The garland: fourteen segments, its lower edge swelling over each fruit (bookingHallSwag).
- const SW=14,sw=Array.from({length:SW+1},(_,i)=>bookingHallSwag(i/SW));
+ const SW=12,sw=Array.from({length:SW+1},(_,i)=>bookingHallSwag(i/SW));
  for(let i=0;i<SW;i++){const [fa,oa,ha]=sw[i]!,[fb,ob,hb]=sw[i+1]!,ba=ha*(1+.3*(i%2)),bb=hb*(1+.3*((i+1)%2));put('swag')([[fa,oa-ba],[fb,ob-bb],[fb,ob+hb*.8],[fa,oa+ha*.8]]);}
  // The fruit in three clusters (c2): a pair near each hand and three round the sag, each fruit proud of the swag (six-sided).
- for(const [t,dr,r]of [[.17,.2,.032],[.27,-.5,.03],[.73,-.5,.03],[.83,.2,.032],[.4,-.7,.034],[.5,-.35,.042],[.6,-.7,.034]] as const){const [f,o,h]=bookingHallSwag(t);put('fruit')(ell(f,o+h*dr,r,r*1.07,6));}
+ // Wave 20 (c2's fruit-heavy swag): two more round the sag and each a little larger.
+ for(const [t,dr,r]of [[.17,.2,.035],[.27,-.5,.033],[.73,-.5,.033],[.83,.2,.035],[.4,-.7,.037],[.5,-.35,.046],[.6,-.7,.037],[.33,.3,.03],[.67,.3,.03]] as const){const [f,o,h]=bookingHallSwag(t);put('fruit')(ell(f,o+h*dr,r,r*1.07,6));}
  // A large bunch of grapes hanging under the sag, to just above the base line.
- {const [,o,h]=bookingHallSwag(.5),y=o-h*1.1;put('fruit')([[.464,y],[.536,y],[.526,y-.036],[.5,y-.06],[.474,y-.036]]);}// wave 11: 0.06 deep (was 0.085), clear of the plinth
+ {const [,o,h]=bookingHallSwag(.5),y=o-h*1.05;put('fruit')([[.458,y],[.542,y],[.53,y-.04],[.5,y-.066],[.47,y-.04]]);}// wave 11: 0.06 deep (was 0.085), clear of the plinth
  return parts;
 }
 /** The dome's glass height over the hall floor at plan radius r from its axis (a spherical cap on the drum). */
@@ -407,7 +427,9 @@ export function bookingHallBatches(base:number,roof:number):BookingHallBatches{
   // The drum: a projecting lower cornice, the frieze, a projecting upper cornice that the dome springs from.
   const band=(r:number,y0:number,y1:number,color:Rgb):void=>face(interior,[Q(r,a,y0),Q(r,b,y0),Q(r,b,y1),Q(r,a,y1)],toAxis((a+b)/2),color);
   const ring=(r0:number,r1:number,y:number,color:Rgb,f:V3):void=>face(interior,[Q(r0,a,y),Q(r0,b,y),Q(r1,b,y),Q(r1,a,y)],f,color);
-  band(Rd-.12,Y,f0,C.entablature);ring(Rd-.12,Rd,Y,C.entablature,down);
+  // Wave 20 (S5 1-2: the lower band "a flat dotted strip"): the rosette band in mid oak (was the entablature's near-black), so its
+  // carved rosettes read as relief in the wood, as c2's; its soffit stays dark.
+  band(Rd-.12,Y,f0,C.panel);ring(Rd-.12,Rd,Y,C.entablature,down);
   band(Rd-.2,f1,Y+H.drumHeight,C.beam);ring(Rd-.2,Rd,f1,C.beam,down);
  }
  // The frieze's ground, panel by panel (wave 19: 12 panels do not divide the ring's 64 segments), `n` quads to a panel, each mapped
@@ -419,7 +441,7 @@ export function bookingHallBatches(base:number,roof:number):BookingHallBatches{
  const PN=H.drumPanels,rotAt=(th:number):number=>{const t=D(-Math.sin(th),Math.cos(th));return Math.atan2(-t[2],t[0]);};
  for(let k=0;k<PN;k++){
   const a=k/PN*Math.PI*2,b=(k+1)/PN*Math.PI*2,r=Rd-.03,lerp=(f:number)=>a+(b-a)*f;
-  interior.box(Q(Rd-.07,a,(fy(.3)+fy(1.03))/2),[.32,fy(1.03)-fy(.3),.14],{rotY:rotAt(a),color:C.pilaster});
+  interior.box(Q(Rd-.07,a,(fy(.3)+fy(1.03))/2),[H.drumPilaster,fy(1.03)-fy(.3),.14],{rotY:rotAt(a),color:C.pilaster});
   for(const [y0,y1]of [[fy(.38),fy(.66)],[fy(.72),fy(.98)]]){face(interior,[Q(Rd-.15,a-.024,y0),Q(Rd-.15,a+.024,y0),Q(Rd-.15,a+.024,y1),Q(Rd-.15,a-.024,y1)],toAxis(a),C.panel);
    // Wave 8 (S5 item 4, c2: the drum's pilasters panelled): a sunk field inside each panel's moulding, 3 cm in.
    face(interior,[Q(Rd-.158,a-.016,y0+.03),Q(Rd-.158,a+.016,y0+.03),Q(Rd-.158,a+.016,y1-.03),Q(Rd-.158,a-.016,y1-.03)],toAxis(a),C.wallPanel);}
@@ -464,6 +486,23 @@ export function bookingHallBatches(base:number,roof:number):BookingHallBatches{
  // warm oak over its own shadow (a dark copy dropped 1.2 cm, as the frieze's relief), a dark sunk heart and a pale oak boss. ASSUMED.
  for(let k=0,n=Math.round(Math.PI*2*Rd/.27);k<n;k++){const th=k/n*Math.PI*2,rr=Rd-.127,disc=(r:number,m:number,d:number,color:Rgb,dy=0):void=>{const w=r/rr;face(interior,Array.from({length:m},(_,j)=>{const a=j/m*Math.PI*2;return Q(rr-d,th+w*Math.sin(a),Y+.126+dy+r*Math.cos(a));}),toAxis(th),color);};
   disc(H.rosette,12,-.003,C.flute,-.012);disc(H.rosette,12,0,C.capital);disc(.028,6,.003,C.flute);disc(.012,6,.006,C.frame);}
+ // Wave 20 (station baselines 318381d5 S5 1-2: "a rosette band with bracket corbels below", c2): under each pilaster a corbel on the
+ // lower cornice (H.corbel): an oak block standing proud of the rosette band, its face carved with a saltire in a sunk field, its sides
+ // in shade; under it a bracket narrowing as it drops below the cornice, its front oak, its sides and foot dark. Faces only where a
+ // camera under the dome sees them (the front, both sides, the underside). ASSUMED sizes.
+ for(let k=0;k<PN;k++){const a=k/PN*Math.PI*2,{block:[bw,bd],bracket:[hw,fw,kd,drop]}=H.corbel,r0=Rd-.12,r1=r0-bd,y0=Y+.005,y1=f0-.005;
+  const T=(r:number,w:number):number=>w/2/r,at=(r:number,w:number,y:number,e:number):V3=>Q(r,a+e*T(r,w),y),side=(e:number):V3=>{const t=D(-Math.sin(a),Math.cos(a));return [t[0]*e,0,t[2]*e];};
+  face(interior,[at(r1,bw,y0,-1),at(r1,bw,y0,1),at(r1,bw,y1,1),at(r1,bw,y1,-1)],toAxis(a),C.frame);
+  face(interior,[at(r1-.004,bw-.06,y0+.03,-1),at(r1-.004,bw-.06,y0+.03,1),at(r1-.004,bw-.06,y1-.03,1),at(r1-.004,bw-.06,y1-.03,-1)],toAxis(a),C.panel);
+  for(const e of [-1,1]){const w=bw-.09,yA=y0+.045,yB=y1-.045,q=.03;
+   // A bar of the saltire, from one foot corner of the field to the opposite head corner (a parallelogram, 3 cm wide along the band).
+   face(interior,[at(r1-.008,w,yA,-e),at(r1-.008,w-2*q,yA,-e),at(r1-.008,w,yB,e),at(r1-.008,w-2*q,yB,e)],toAxis(a),C.flute);
+   face(interior,[at(r0,bw,y0,e),at(r1,bw,y0,e),at(r1,bw,y1,e),at(r0,bw,y1,e)],side(e),C.entablature);}
+  face(interior,[at(r0,bw,y0,-1),at(r0,bw,y0,1),at(r1,bw,y0,1),at(r1,bw,y0,-1)],down,C.flute);
+  const yb=Y-drop,rb=r0-kd*.45;
+  face(interior,[at(r0-kd,hw,Y,-1),at(r0-kd,hw,Y,1),at(rb,fw,yb,1),at(rb,fw,yb,-1)],toAxis(a,.4),C.frame);
+  for(const e of [-1,1])face(interior,[at(r0,hw,Y,e),at(r0-kd,hw,Y,e),at(rb,fw,yb,e),at(r0,fw,yb,e)],side(e),C.entablature);
+  face(interior,[at(r0,fw,yb,-1),at(r0,fw,yb,1),at(rb,fw,yb,1),at(rb,fw,yb,-1)],down,C.flute);}
  // The dome: glass rings from the drum's cornice to the eye, facing down into the hall. The atlas's first cell is a strip from the rim
  // (v 0) to the eye (v 1), a quarter of it to each ring, so the glass brightens and its tracery thins towards the eye (R-wv1-c).
  const rings=[Rd-.2,3.1,2.3,1.5,H.cupolaRadius],yDome=(r:number)=>bookingHallDomeY(r);
