@@ -270,8 +270,12 @@ export const LEAF_SPRITES_KEY='waverley-leaf-sprites';
  *  show; the far ones spread 1.25. Own capture (p1b): the near big crown's clumps still blended into one mass where they overlap, so a
  *  near clump's rim (from `rim[0]` of its radius out) darkens to `rim[1]`, and its leaves shade `leaf.shade` .5-1.15: each leaf mass
  *  reads against the one behind it. Own capture (p1c): the smear is chiefly light, not colour: leafBreakup's clump bump (0.42 m
- *  in world space) blotches the shade at 37 m, so where a near castle-side clump's leaves show, the bump is `bump` of its own. */
-export const CANOPY_CLUMPS={spread:1.25,size:.76,tall:.85,self:.52,under:[.58,-.3,.35],leaf:{scale:6.5,shade:[.5,1.15],detailPx:[8,22]},rim:[.55,.7],hole:{scale:2.6,cut:.3,inner:.55},bump:.2,near:{within:90,spread:1.5,size:.6}} as const;
+ *  in world space) blotches the shade at 37 m, so where a near castle-side clump's leaves show, the bump is `bump` of its own.
+ *  Own capture (p1d, MEASURED on the castle view's green pixels, mean sRGB luminance): the shading terms darkened the canopy 66.9 to 51.1
+ *  (the big crown 80.9 to 50.5), undoing W18's lift toward R-wv3-a's sunlit limes. So the terms are eased (self .52 to .62, under .58
+ *  to .66, rim .7 to .8, leaf .5-1.15 to .6-1.2) and a castle-side crown is drawn `gain` times brighter, its near trees `nearGain` more:
+ *  the structure stays, the canopy's mean tone is W18's. By day only: after dark (windowNight) the gains give way to 1 (CANOPY_NIGHT). */
+export const CANOPY_CLUMPS={spread:1.25,size:.76,tall:.85,self:.62,under:[.66,-.3,.35],leaf:{scale:6.5,shade:[.6,1.2],detailPx:[8,22]},rim:[.55,.8],gain:1.3,nearGain:1.15,hole:{scale:2.6,cut:.3,inner:.55},bump:.2,near:{within:90,spread:1.5,size:.6}} as const;
 /** leafBreakup, for spriteCrownGeometry's clouds: each clump's quad turned to face the eye in world space (and mapped back through the
  *  instance, so every later chunk sees an ordinary vertex), its normal tilted out at its corners, its outline cut to leaf clumps. */
 export function leafSprites<M extends THREE.Material>(m:M):M{
@@ -324,11 +328,12 @@ export function leafSprites<M extends THREE.Material>(m:M):M{
   diffuseColor.rgb *= mix( ${f(C.inner)}, 1.0, vLeafInner );
   // W19 C3: a castle-side tree's clumps lit on top, its underside shaded, the near trees' leaves and holes (CANOPY_CLUMPS)
   if ( vLeafCastle > 0.5 ) {
-   diffuseColor.rgb *= mix( ${f(K.self)}, 1.0, smoothstep( -0.9, 0.7, vLeafUV.y ) ) * mix( ${f(K.under[0])}, 1.0, smoothstep( ${f(K.under[1])}, ${f(K.under[2])}, vLeafUp ) );
+   diffuseColor.rgb *= mix( ${f(K.gain)}, 1.0, clamp( uLeafNight, 0.0, 1.0 ) ) * mix( ${f(K.self)}, 1.0, smoothstep( -0.9, 0.7, vLeafUV.y ) ) * mix( ${f(K.under[0])}, 1.0, smoothstep( ${f(K.under[1])}, ${f(K.under[2])}, vLeafUp ) );
    float leafNear = 1.0 - smoothstep( 1.0 / ${f(K.leaf.detailPx[1])}, 1.0 / ${f(K.leaf.detailPx[0])}, leafPx );
    if ( leafNear * step( ${f(K.hole.inner)}, vLeafInner ) * step( leafNoise( vec3( vLeafUV * ${f(K.hole.scale)}, vLeafSeed * 53.0 + 2.1 ) ), ${f(K.hole.cut)} ) > 0.5 ) discard;
    diffuseColor.rgb *= mix( 1.0, mix( ${f(K.leaf.shade[0])}, ${f(K.leaf.shade[1])}, leafNoise( vec3( vLeafUV * ${f(K.leaf.scale)}, vLeafSeed * 41.0 + 6.3 ) ) ), leafNear );
    leafBumpK = mix( 1.0, ${f(K.bump)}, leafNear );
+   diffuseColor.rgb *= mix( 1.0, ${f(K.nearGain)}, leafNear * ( 1.0 - clamp( uLeafNight, 0.0, 1.0 ) ) ); // the gains by day only (W18 night tone)
    diffuseColor.rgb *= mix( 1.0, ${f(K.rim[1])}, smoothstep( ${f(K.rim[0])}, 1.0, leafR ) * leafNear );
    // own capture (p1): the world mottle (leafBreakup's LEAF_BREAKUP.shade) out again where the leaves show: no smear
    { float leafM = 0.6 * leafNoise( vLeafW / ${f(LEAF_BREAKUP.clump)} ) + 0.4 * leafNoise( vLeafW / ${f(LEAF_BREAKUP.clump*.42)} + 7.3 );

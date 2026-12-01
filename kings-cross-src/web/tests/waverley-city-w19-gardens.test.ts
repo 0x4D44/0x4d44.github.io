@@ -25,11 +25,12 @@ test('W19 C3: a castle-side tree\'s crown is open clumps, each lit on top, its u
  assert.ok(K.spread>1&&K.size<1&&K.tall<=1&&K.near.spread>=K.spread&&K.near.size<=K.size);
  for(const [sp,sz] of [[K.spread,K.size],[K.near.spread,K.near.size]])assert.ok(.52*sp+.58*sz<=1.1*(.52+.58),'no wider than the placed crown');
  assert.ok(vs.includes(`smoothstep( ${f(K.near.within*.7)}, ${f(K.near.within)}, length( leafO - cameraPosition ) )`),'the near crowns opened most');
+ assert.ok(fs.includes(`mix( ${f(K.gain)}, 1.0, clamp( uLeafNight, 0.0, 1.0 ) )`)&&fs.includes(`mix( 1.0, ${f(K.nearGain)}, leafNear * ( 1.0 - clamp( uLeafNight, 0.0, 1.0 ) ) )`),'the gains by day only');
  assert.ok(fs.includes(`leafBumpK = mix( 1.0, ${f(K.bump)}, leafNear )`)&&fs.includes('* leafBumpK * ('),'the near clumps\' bump eased');
  assert.ok(fs.indexOf('leafBumpK = mix(')<fs.indexOf('* leafBumpK * ('),'set before the bump reads it');
  assert.ok(fs.includes('the world mottle (leafBreakup\'s LEAF_BREAKUP.shade) out again'),'no smear where the leaves show');
  assert.ok(fs.includes('W19 C3: a castle-side tree\'s clumps lit on top'));
- for(const v of [...K.rim,K.self,...K.under,K.leaf.scale,...K.leaf.shade,K.hole.scale,K.hole.cut,K.hole.inner])assert.ok(fs.includes(f(v)),`${v}`);
+ for(const v of [...K.rim,K.gain,K.nearGain,K.self,...K.under,K.leaf.scale,...K.leaf.shade,K.hole.scale,K.hole.cut,K.hole.inner])assert.ok(fs.includes(f(v)),`${v}`);
  // castle-side trees only (the same gate as the W18 night tone), never the Scott view's East Gardens
  assert.match(fs,/if \( vLeafCastle > 0\.5 \) \{/);assert.ok(CANOPY_OPEN.box[1]<-300);
  // the holes only in the near trees' outer clumps, never more than about a third of a clump (p1b, deliberate: .25 to .32, own capture p1
