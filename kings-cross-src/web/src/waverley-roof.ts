@@ -466,7 +466,7 @@ function w22GableRibChunk():string{
   float w22RibShade = waverleyGablePulse( w22RibU, ${f(R.shade/R.rib)} );
   float w22RibLit = waverleyGablePulse( w22RibU-${f(R.shade/R.rib)}, ${f(R.lit/R.rib)} );
   float w22Rake = ${f(P.gutter)}+${f(P.rise)}*( 1.0-2.0*abs( fract( ( vGableWorld.x-${f(P.phase)} )/${f(P.pitch)} )-0.5 ) );
-  float w22Frame = max( step( w22Rake-${f(R.frame)}, vGableWorld.y ), step( vGableWorld.y, ${f(R.foot+R.frame)} ) );
+  float w22Frame = max( step( w22Rake-${f(R.frame)}, vGableWorld.y )*step( vGableWorld.y, w22Rake ), step( vGableWorld.y, ${f(R.foot+R.frame)} ) );
   float w22Rib = mix( 1.0+${f(R.shadeTone-1)}*w22RibShade+${f(R.litTone-1)}*w22RibLit, ${f(R.frameTone)}, w22Frame );
   diffuseColor.rgb *= mix( 1.0, w22Rib, gableOut );
 }

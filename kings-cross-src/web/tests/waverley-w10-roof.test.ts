@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import {unpackWaverleyScene} from '../../core/waverley-data.ts';
 import {WAVERLEY_FOOTBRIDGE_FOOTPRINTS,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_STATION_ROOF_ID,waverleyStationRoof} from '../src/waverley-station.ts';
 import {addIronProfile,waverleyStationPlan,waverleyStructureBatches,WAVERLEY_W8_IRON_UV,WAVERLEY_W10_BRACE,WAVERLEY_W10_RIVETS,WAVERLEY_W12_RIVETS} from '../src/waverley-station-structure.ts';
-import {addGableFaces,addRoofSheen,roofHeight,WAVERLEY_GABLE_GLAZING,WAVERLEY_ROOF_PROFILE,WAVERLEY_ROOF_W10_GLASS} from '../src/waverley-roof.ts';
+import {addGableFaces,addRoofSheen,roofHeight,WAVERLEY_GABLE_GLAZING,WAVERLEY_ROOF_PROFILE,WAVERLEY_ROOF_W10_GLASS,WAVERLEY_W22_GABLE_RIBS} from '../src/waverley-roof.ts';
 import {WAVERLEY_GABLE_FACE} from '../src/waverley-station-textures.ts';
 import * as night from '../src/waverley-night.ts';
 import {DERIVATIVES,Glsl,Mat,Sampler} from './glsl.ts';
@@ -33,7 +33,11 @@ test('W10 S2: the gable infills\' face toward the station is a glazed screen (da
  const Gl=WAVERLEY_GABLE_GLAZING,pane=run(true,.3,8.6),mullion=run(true,1.2,8.6),out=run(false,.3,8.6);
  assert.ok(Math.abs(pane-.8*Gl.glass)<1e-6,`a pane takes the glass's low diffuse: ${pane}`);
  assert.ok(mullion>.8*Gl.glass*3,`a mullion is pale steel: ${mullion}`);
- assert.ok(Math.abs(out-new THREE.Color(WAVERLEY_GABLE_FACE.plain).r)<1e-3,'the outward face stays plain');
+ // Re-pinned wave 22 roof (deliberately; station baseline d2579a64, both scorers, S1: "the near gables are plain white; wv1-a shows ribbed
+ // cladding with a frame"): the outward face is still no glazed screen (no glass, no lattice) but the plain tone under the wave 22 ribs and
+ // frame (WAVERLEY_W22_GABLE_RIBS), between its frame tone and its lit rib tone; was exactly the plain tone. Same 1e-3 tolerance.
+ const plain=new THREE.Color(WAVERLEY_GABLE_FACE.plain).r,R22=WAVERLEY_W22_GABLE_RIBS;
+ assert.ok(out>=plain*R22.frameTone-1e-3&&out<=plain*R22.litTone+1e-3,'the outward face is the plain sheet, ribbed');
  assert.match(block,/gableGlass = gableIn\*/,'no glass (no sky light) on the outward face');
  // far off, the pulses average: the screen is mostly glass, not speckle
  DERIVATIVES.width=5;try{const far=run(true,.3,8.6);assert.ok(far>pane*1.2&&far<mullion*.8,`far mean ${far}`);}finally{DERIVATIVES.width=.002;}

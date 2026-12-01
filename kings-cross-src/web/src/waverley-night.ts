@@ -243,15 +243,17 @@ export const WAVERLEY_ROOF_BAY_ACROSS = { reach: 6, level: .85 } as const;
  *  tan wash, the bay behind drops hard to navy at y ~470, x 740-1000, y 440-470 at luma 21.8"): MEASURED by projecting the frozen camera,
  *  that bay is the slope rising to the ridge at x 90, beyond the last lamp-lit bays (pendant rows at x ~102), so the across step (reach 6)
  *  left it unlit. Under the roof every cell now takes at least `level` x the lit map within `reach` m across the bays (world x), weighted
- *  (1 - (d/reach)^2)^2, so the light falls smoothly over the next bays instead of stopping at a bay line, and at least `floor` everywhere
- *  under the roof (the concourse's light through the far glazing; the farthest bays glow faintly, not navy). The map feeds only the night
- *  program. ASSUMED reach, level and floor. */
-export const WAVERLEY_W22_ROOF_SPILL = { reach: 20, level: .8, floor: .14 } as const;
+ *  (1 - (d/reach)^2)^2, so the light falls smoothly over the next bays instead of stopping at a bay line,
+ *  over the near rows of that view only, plan x within `x` (the bays from the North Bridge deck back to the furrow at 60; elsewhere
+ *  the roof keeps its pools on dark glass, which the far views and the round 21-22 night pins hold: a floor under the whole roof was tried
+ *  and withdrawn, as it lit round 21's dark Calton probe and warmed round 22's dark glass between pools). The map feeds only the night
+ *  program. ASSUMED reach, level and extent. */
+export const WAVERLEY_W22_ROOF_SPILL = { reach: 20, level: .8, x: [60, 125] as const } as const;
 /** Wave 22, S1 night (same scorers: "a flat tan wash"; "make the night roof read as lit from below with gradients"): through the glazing
  *  seen from above, each slope's light graded from `fold[0]` at its furrow to `fold[1]` at its ridge (the pendant rows hang under the
- *  ridges), and each cassette (`cell`, plan x by z, m) its own `spread` either side, faded out where a cassette spans under a few pixels.
- *  Night program only. ASSUMED. */
-export const WAVERLEY_W22_ROOF_NIGHT_GRADE = { fold: [.72, 1.12] as const, cell: [1.2, .6] as const, spread: .12, near: [.15, .4] as const } as const;
+ *  ridges). Night program only. ASSUMED. (A per-cassette variation was tried and withdrawn: the round 28, wave 4-5 and W10 night pins hold
+ *  the North Bridge panes to one level with no core.) */
+export const WAVERLEY_W22_ROOF_NIGHT_GRADE = { fold: [.72, 1.12] as const } as const;
 /** Wave 22, S1 night (both scorers: "the gables glow with no visible source", x 540-720, y 460-605, mean luma 64): after dark the gables'
  *  plain outward face (waverley-roof.ts addGableFaces) takes this factor on its diffuse and glow, so it sits with the dark roof round it
  *  rather than reading lit. Night program only. ASSUMED. */
@@ -267,12 +269,9 @@ diffuseColor.a = mix(diffuseColor.a,1.0,uStationLampLevel);
 // waverley-underside-w22-end`;
 function w22RoofNightGrade(): string {
   const G = WAVERLEY_W22_ROOF_NIGHT_GRADE, P = WAVERLEY_ROOF_PROFILE;
-  return `  // wave 22: graded up each slope and varied by cassette (WAVERLEY_W22_ROOF_NIGHT_GRADE)
+  return `  // wave 22: graded up each slope (WAVERLEY_W22_ROOF_NIGHT_GRADE)
   float w22NightFold = 1.0-2.0*abs(fract((vStationLampWorld.x-${glsl(P.phase)})/${glsl(P.pitch)})-0.5);
-  vec2 w22NightCellUv = vStationLampWorld.xz/vec2(${glsl(G.cell[0])},${glsl(G.cell[1])});
-  float w22NightCellPx = max(fwidth(w22NightCellUv.x),fwidth(w22NightCellUv.y));
-  float w22NightHash = fract(sin(dot(floor(w22NightCellUv),vec2(12.9898,78.233)))*43758.5453);
-  paneLight *= mix(${glsl(G.fold[0])},${glsl(G.fold[1])},w22NightFold)*(1.0+${glsl(2*G.spread)}*(w22NightHash-0.5)*(1.0-smoothstep(${glsl(G.near[0])},${glsl(G.near[1])},w22NightCellPx)));`;
+  paneLight *= mix(${glsl(G.fold[0])},${glsl(G.fold[1])},w22NightFold);`;
 }
 const inRing = (x: number, z: number, r: readonly (readonly [number, number])[]) => {
   let yes = false;
@@ -338,17 +337,17 @@ function roofLightMap(heads: readonly number[], footprint?: RoofFootprint) {
       const lifted = Math.round(across.level*near), i = z*width+x;
       if (lifted > cells[i]! && underRoof(x,z)) cells[i] = lifted;
     }
-    // Wave 22 (WAVERLEY_W22_ROOF_SPILL): the lit bays' light spills on across the next bays, falling smoothly, over a dim floor.
+    // Wave 22 (WAVERLEY_W22_ROOF_SPILL): the lit bays' light spills on across the next bays, falling smoothly, in the near rows.
     const spill = WAVERLEY_W22_ROOF_SPILL, lit = cells.slice();
     for (let z = 0; z < depth; z++) for (let x = 0; x < width; x++) {
-      if (!underRoof(x,z)) continue;
+      if (!underRoof(x,z) || x0+x+.5 < spill.x[0] || x0+x+.5 > spill.x[1]) continue;
       let near = 0;
       for (let d = -spill.reach; d <= spill.reach; d++) if (x+d >= 0 && x+d < width) {
         const t = Math.abs(d)/spill.reach, w = (1-t*t)*(1-t*t);
         near = Math.max(near,lit[z*width+x+d]!*w);
       }
       const i = z*width+x;
-      cells[i] = Math.max(cells[i]!,Math.round(spill.level*near),Math.round(255*spill.floor));
+      cells[i] = Math.max(cells[i]!,Math.round(spill.level*near));
     }
   }
   const map = new THREE.DataTexture(cells,width,depth,THREE.RedFormat);
