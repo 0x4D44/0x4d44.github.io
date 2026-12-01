@@ -41,7 +41,8 @@ test('W18 C2: each outward face carries string courses over its shafts (with the
  // of the lit stone; on the east (+x) and south (+z) faces the lit stone
  const Fs=F as F18&{courseShade?:number;courseWest?:number};assert.ok((Fs.courseShade??0)>1.5&&(Fs.courseWest??0)>.9,`courseShade ${Fs.courseShade}, courseWest ${Fs.courseWest}`);
  const w=new Batch({colored:true});Mon.scottFaces(w,[{ring:sq,minHeight:0,top:20}],0,[20,0]);
- const front=(B:Batch,nx:number,nz:number,yc:number,at:(i:number)=>boolean)=>{const P2=B.positions,N2=B.normals,C2=B.colors,t=new Set<string>();for(let i=0;i<P2.length;i+=3)if(N2[i]*nx+N2[i+2]*nz>.99&&P2[i+1]>=yc-F.course!-1e-6&&P2[i+1]<=yc+1e-6&&at(i))t.add(C2[i].toFixed(4));return [...t];};
+ // (its top edge, at yc: the soffit below, in the stone and shaded as the face, shares the front's lower edge)
+ const front=(B:Batch,nx:number,nz:number,yc:number,at:(i:number)=>boolean)=>{const P2=B.positions,N2=B.normals,C2=B.colors,t=new Set<string>();for(let i=0;i<P2.length;i+=3)if(N2[i]*nx+N2[i+2]*nz>.99&&Math.abs(P2[i+1]-yc)<1e-6&&at(i))t.add(C2[i].toFixed(4));return [...t];};
  for(const sh of F.courses){const yc=y0+(y1-y0)*sh;
   // (p9: the lower course alone, its front alone: the upper course on that face stands in the sun)
   assert.deepEqual(front(w,-1,0,yc,i=>Math.abs(w.positions[i]-(8.8-F.courseOut!))<1e-6),[(sh===F.courses[0]?F.lit*Fs.courseShade!:F.lit).toFixed(4)],`west course at ${yc.toFixed(2)}`);
