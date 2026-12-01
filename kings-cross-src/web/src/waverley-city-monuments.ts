@@ -841,8 +841,15 @@ export function scottArches(b:Batch,supports:{a:readonly Pt[];b:readonly Pt[]}[]
 /** W16 C2 (landing scorer, w15 p3): `back`, the face's stone behind its shafts (scottFaces); niches on a face whose normal is turned
  *  under `sunward` toward the south (the noon sun) take `shade` of the stone, not `tone`: the gardens' bounce in the shade (pass 2: 1.1 to 1.5, the p1 capture's west niche head
  *  median 8, main's stone there 10) (ASSUMED). */
+/** W18 C2 (7a84404b baseline, both city scorers: the pier and buttress shafts smooth prisms where R-wv3-b shows crockets on every
+ *  edge; the base-stage buttresses a repetitive vertical striping; the pale shafts and crockets beige against the soot): `lit` 1.3 to
+ *  1.15, the highlights drawn toward the body's sooted tone; a crocket `crocket` m square every `crocketPitch` m up each outer arris of
+ *  the part (a corner where a face turned out from the monument's middle ends), standing out of the corner, in the body's stone; and
+ *  string courses `course` m deep, `courseOut` m proud (over the shafts), across each outward face at the shares `courses` of its
+ *  exposed height (the lower under the niches' sills, the upper over their heads), so each face reads as panelled tracery rather than
+ *  unbroken stripes. ASSUMED, by eye off R-wv3-b. */
 export const SCOTT_FACES={shafts:3,pitch:.75,shaft:.22,proud:.2,span:.82,foot:.3,head:.35,cap:1.1,knob:.2,nicheMin:.5,niche:[.42,.78],nicheTall:5,tone:.75,clear:.5,back:.03,shade:1.5,sunward:.5,
- lit:1.3,figure:[1.45,1.36,1.2],figureW:.62,figureMax:.6,figureD:.24,figureH:.82,head2:.16,headW:.55,base:.12,robe:.5,torso:.8,marble:[4.4,4.0,3.3]} as const;
+ lit:1.15,crocketPitch:1.5,crocket:.28,courses:[.42,.8],course:.2,courseOut:.26,figure:[1.45,1.36,1.2],figureW:.62,figureMax:.6,figureD:.24,figureH:.82,head2:.16,headW:.55,base:.12,robe:.5,torso:.8,marble:[4.4,4.0,3.3]} as const;
 /** W12 C2 (both scorers: the ground-stage arches read "a solid dark mass" where R-wv3-b shows open pointed arches with depth): each arch
  *  is moulded in two orders, the inner set `inset` m in from the outer and `recess` m back from each face, with its own jambs to the
  *  ground; a hood mould `hood` m square `hoodOut` m out runs round the outer order's head on both faces; and over each arch of more than
@@ -858,7 +865,7 @@ export const SCOTT_ARCH={inset:.32,recess:.3,hood:.22,hoodOut:.14,gableSpan:3,ra
  *  rectangle, from the top of the tallest larger part it stands in (or its own foot) to `top`. */
 export function scottFaces(b:Batch,parts:readonly {ring:readonly Pt[];minHeight:number;top:number;lining?:number}[],base:number,mid:Pt,figures?:Batch):void{
  const F=SCOTT_FACES,inRing=(x:number,z:number,p:readonly Pt[])=>{let yes=false;for(let i=0,j=p.length-1;i<p.length;j=i++)if((p[i][1]>z)!==(p[j][1]>z)&&x<(p[j][0]-p[i][0])*(z-p[i][1])/(p[j][1]-p[i][1])+p[i][0])yes=!yes;return yes;};
- for(const p of parts){const c=centroid(p.ring),a=areaOf(p.ring);
+ for(const p of parts){const c=centroid(p.ring),a=areaOf(p.ring),arris=new Set<string>();
   const foot=Math.max(p.minHeight,...parts.filter(q=>q!==p&&areaOf(q.ring)>a&&q.minHeight<=p.minHeight&&inRing(c[0],c[1],q.ring)).map(q=>q.top));
   const y0=base+foot+F.foot,y1=base+p.top-F.head;if(y1-y0<2.5)continue;
   const R=rectangleOf(p.ring),v:Pt=[-R.u[1],R.u[0]];
@@ -892,6 +899,12 @@ export function scottFaces(b:Batch,parts:readonly {ring:readonly Pt[];minHeight:
     // a crocket each side of the cap, half way up
     for(const sd of [-1,1]){const kq=at(s+sd*(e+F.knob/2),off+F.proud/2),h=F.knob/2,y=y1+F.cap*.45;
      stonePyramid(b,[[kq[0]-h,kq[1]-h],[kq[0]+h,kq[1]-h],[kq[0]+h,kq[1]+h],[kq[0]-h,kq[1]+h]],y-.05,y+F.knob*1.6,lit);}}
+   // W18: the string courses across the face, in front of its shafts, and the crockets up its two arrises (each arris once)
+   const body:[number,number,number]=[1,1,1];
+   for(const sh of F.courses){const yc=y0+(y1-y0)*sh;block(b,-half,half,off-.02,off+F.courseOut,yc-F.course,yc,body,true);}
+   for(const sd of [-1,1]){const q=at(sd*half,off),key=`${q[0].toFixed(2)},${q[1].toFixed(2)}`;if(arris.has(key))continue;arris.add(key);
+    const h=F.crocket/2,k0=at(sd*(half+h*.6),off+h*.6);
+    for(let y=y0+F.crocketPitch*.5;y<y1-.3;y+=F.crocketPitch)stonePyramid(b,[[k0[0]-h,k0[1]-h],[k0[0]+h,k0[1]-h],[k0[0]+h,k0[1]+h],[k0[0]-h,k0[1]+h]],y-.05,y+F.crocket*1.6,body);}
    if(y1-y0<F.nicheTall)continue;
    const ya=y0+(y1-y0)*F.niche[0],yb=y0+(y1-y0)*F.niche[1];
    for(let i=0;i+1<k;i++){const gap=ss[i+1]-ss[i]-F.shaft;if(gap<F.nicheMin)continue;

@@ -909,14 +909,22 @@ export const SCOTT_STONE=0x8c92a9,MONUMENT_STONE=0xccd9ff;
 /** W15 C2 (both city scorers, 55ec11cb: the upper stages crush to near-black slots, where R-wv3-b's dark stone shows mid-tone sunlit
  *  faces): `sun` 1.45 to 2.1, the sunlit faces lifted; and by day the sky's light on the stone `sky` times as strong (it falls to 1
  *  with the night level, as `lift`): pass 2, restored (the p1c capture: the upper-stage box median 39 to 42, the arch 21 to 25). ASSUMED. */
-export const SCOTT_SOOT={cell:.9,streak:6,patch:7,contrast:.38,mid:.57,dark:[.38,.355,.34],warm:[1.55,1.42,1.2],sun:2.1,lift:1.15,sky:1.5} as const,SCOTT_SOOT_KEY='scott-soot';
+/** W18 C2 (7a84404b baseline, s1: the body an even mid grey-brown, lighter than R-wv3-b's sooted stone; s2 the upper median (64,56,51),
+ *  dark): MEASURED on wv-scott-monument at 7a84404b the stone's median (x 575-735 y 150-600, sky out) 64, R-wv3-b's monument about 65-75 by
+ *  value but against a cloud sky of about 180 where ours stands on a blue of about 145, so it reads a step lighter in the frame: the day
+ *  `lift` 1.15 to 1.0 (the floodlit monument unchanged: the lift falls to 1 with the night level). ASSUMED, measured against R-wv3-b. */
+export const SCOTT_SOOT={cell:.9,streak:6,patch:7,contrast:.38,mid:.57,dark:[.38,.355,.34],warm:[1.55,1.42,1.2],sun:2.1,lift:1,sky:1.5} as const,SCOTT_SOOT_KEY='scott-soot';
 /** W7 C2 (scorer, wave 6: the spire tapers as a smooth cone; R-wv3-b shows each stage ending in a gallery round the spire, a pierced
  *  balustrade between corner pinnacles): at the top of the canopy stage and of each SCOTT_TIERS stage but the last, a narrow walk set into
  *  the shaft, `out` m out from the stage's faces and `floor` m thick on a corbel course `corbelOut` m out and `corbel` m deep; round its edge
  *  a balustrade `parapet` m high and `wall` m thick, pierced along each face by `openings` dark openings a share `open` of its length, from
  *  `sill` m over the floor to `head` m under its rail; and a crocketed pinnacle `pinnacle` m square and `spire` m tall at each corner.
  *  Pass 2 (blind scorer: pass 1's 0.55-0.7 m full-width plates read as shelves): narrower, pierced, with the corner pinnacles. ASSUMED. */
-export const SCOTT_GALLERY_WALK={out:.32,floor:.25,corbel:.5,corbelOut:.15,parapet:.95,wall:.14,openings:7,open:.55,sill:.15,head:.22,pinnacle:.36,spire:2.2} as const;
+/** W18 C2 (7a84404b baseline, both city scorers: the gallery parapets thick flat slabs with square black holes; R-wv3-b's lighter,
+ *  pierced Gothic balustrades): `openings` 7 to 9 a face, each a pointed light (its head rising `point` of its width), `open` 0.55 to
+ *  0.62 of the cell, from `sill` 0.15 to 0.1 m to `head` 0.22 to 0.14 m under the rail; and seen through, not black: `through`, the
+ *  shaded stage wall a short way behind (was SCOTT_GALLERY.tone, 0.07). ASSUMED, by eye off R-wv3-b. */
+export const SCOTT_GALLERY_WALK={out:.32,floor:.25,corbel:.5,corbelOut:.15,parapet:.95,wall:.14,openings:9,open:.62,sill:.1,head:.14,point:.6,through:.4,pinnacle:.36,spire:2.2} as const;
 /** W16 C2 (both city scorers on 1e96ba5b and the w15 landing scorer: the upper stages, x 590-680 y 140-450, a stone median 15 where
  *  R-wv3-b's sunlit faces read mid-tone): by day the stone over the canopy (`upper`'s world heights, from the canopy's top to the
  *  last tier's) grows `up` times as light, smoothly (pass 2: from the vault's springing, full by the second tier's top, 1.9 not 1.7: the
@@ -1091,13 +1099,14 @@ export function buildWaverleyCityLandmarks(ground:Pick<Terrain,'rangeUnder'|'hei
   const walk=(ring:readonly Pt[],yt:number)=>{const G=SCOTT_GALLERY_WALK,R=rectangleOf(ring),v:Pt=[-R.u[1],R.u[0]];
    const rect=(o:number):Pt[]=>[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>[R.c[0]+R.u[0]*a*(R.L+o)+v[0]*b*(R.W+o),R.c[1]+R.u[1]*a*(R.L+o)+v[1]*b*(R.W+o)] as Pt);
    stoneShell(scott,rect(G.corbelOut),yt-G.floor-G.corbel,yt-G.floor);stoneShell(scott,rect(G.out),yt-G.floor,yt);
-   const o=rect(G.out),i=rect(G.out-G.wall),dark=SCOTT_GALLERY.tone;
+   const o=rect(G.out),i=rect(G.out-G.wall),dark=G.through;
    for(let k=0;k<4;k++){const a=o[k],b=o[(k+1)%4],c=i[(k+1)%4],d=i[k];stoneShell(scott,[a,b,c,d],yt,yt+G.parapet);
-    // the balustrade's piercings: dark openings 2 cm proud of its outer face
+    // the balustrade's piercings: pointed lights (W18: seen through to the stage, `through`) 2 cm proud of its outer face
     const len=Math.hypot(b[0]-a[0],b[1]-a[1]),t:Pt=[(b[0]-a[0])/len,(b[1]-a[1])/len],nrm:Pt=[t[1],-t[0]],m:Pt=[(a[0]+b[0])/2,(a[1]+b[1])/2],sgn=Math.sign((m[0]-R.c[0])*nrm[0]+(m[1]-R.c[1])*nrm[1])||1,n:Pt=[nrm[0]*sgn,nrm[1]*sgn];
     const cell=len/G.openings,w=cell*G.open;
     for(let j=0;j<G.openings;j++){const s0=j*cell+(cell-w)/2,P=(s:number,y:number):[number,number,number]=>[a[0]+t[0]*s+n[0]*.02,y,a[1]+t[1]*s+n[1]*.02];
-     scott.poly([P(s0,yt+G.sill),P(s0+w,yt+G.sill),P(s0+w,yt+G.parapet-G.head),P(s0,yt+G.parapet-G.head)],undefined,{facing:[n[0],0,n[1]],color:[dark,dark,dark]});}}
+     const top=yt+G.parapet-G.head,spring=Math.max(yt+G.sill,top-w*G.point);
+     scott.poly([P(s0,yt+G.sill),P(s0+w,yt+G.sill),P(s0+w,spring),P(s0+w/2,top),P(s0,spring)],undefined,{facing:[n[0],0,n[1]],color:[dark,dark,dark]});}}
    const e=G.pinnacle/2;for(const q of o){const cx=q[0]+(R.c[0]-q[0])*(e/Math.hypot(R.c[0]-q[0],R.c[1]-q[1])),cz=q[1]+(R.c[1]-q[1])*(e/Math.hypot(R.c[0]-q[0],R.c[1]-q[1]));
     crocketedPinnacle(scott,[[cx-e,cz-e],[cx+e,cz-e],[cx+e,cz+e],[cx-e,cz+e]],yt,G.parapet+.15,G.spire,SCOTT_PINNACLES.ledgeKnob,[.45],LIT);}};
   walk(r,sb+wallTop);
