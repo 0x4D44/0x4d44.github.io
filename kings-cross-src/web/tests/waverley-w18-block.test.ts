@@ -7,7 +7,7 @@ import {unpackWaverleyScene} from '../../core/waverley-data.ts';
 import dataFile from '../src/data/waverley-scene.json' with {type:'json'};
 import {rgb} from '../src/materials.ts';
 import {Glsl,type Value} from './glsl.ts';
-import {CONCOURSE_CARVING_CELLS,concourseCarvingNight,concoursePlinthCourses,concourseUnitBatches,WAVERLEY_BLOCK_PAINT,WAVERLEY_CONCOURSE_UNIT,WAVERLEY_CONCOURSE_UNIT_IDS} from '../src/waverley-station-block.ts';
+import {CONCOURSE_CARVING_CELLS,CONCOURSE_CARVING_NIGHT,concourseCarvingNight,concoursePlinthCourses,concourseUnitBatches,WAVERLEY_BLOCK_PAINT,WAVERLEY_CONCOURSE_UNIT,WAVERLEY_CONCOURSE_UNIT_IDS} from '../src/waverley-station-block.ts';
 
 const data=unpackWaverleyScene(dataFile as never),U=WAVERLEY_CONCOURSE_UNIT,K=CONCOURSE_CARVING_CELLS;
 const areas=WAVERLEY_CONCOURSE_UNIT_IDS.map(id=>data.buildings.find(b=>b.id===id)!);
@@ -88,6 +88,6 @@ test('W18 p2 S5: after dark the carving map\'s relief flattens - a volute\'s lig
  const vol:[number,number]=[(K.scroll[0]+K.scroll[1])/2,(K.scroll[2]+K.scroll[3])/2],die:[number,number]=[(K.pier[0]+K.pier[1])/2,.5],front:[number,number]=[(K.console[0]+K.console[1])/2,.75];
  assert.deepEqual(run(vol,light,0),light,'day: the volute as painted');
  assert.ok(L(run(vol,light,1))<=1.5*L(side),`night: the volute ${L(run(vol,light,1)).toFixed(3)} near the side's shade ${L(side).toFixed(3)}`);
- assert.ok(Math.abs(L(run(die,light,1))-L(stone))<=.15*L(stone)&&Math.abs(L(run(die,field,1))-L(stone))<=.15*L(stone),'night: the boss and the field within 15% of the stone');
+ const pier=L(stone)*CONCOURSE_CARVING_NIGHT.pier;assert.ok(Math.abs(L(run(die,light,1))-pier)<=.15*pier&&Math.abs(L(run(die,field,1))-pier)<=.15*pier,'night: the boss and the field within 15% of each other, at the die\'s night tone');
  assert.deepEqual(run(front,light,1),light,'the console\'s front not touched');
 });

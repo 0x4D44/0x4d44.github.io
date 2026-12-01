@@ -309,11 +309,13 @@ export function concoursePlinthCourses():[Rgb,Rgb]{const d=rgb(WAVERLEY_CONCOURS
  *  rings, "eyes", luma 50-61 against the console's 26-30, and the dies' bosses as grey dots on the darker panel field): after dark the
  *  carving map's relief flattened by `flatten` x the night level - a pier's face toward the plain stone, a console's side toward its
  *  shade - so lamplight shows the masses, not the painted detail. Night program only (waverley-night.ts); the day's text is main's. ASSUMED. */
-export const CONCOURSE_CARVING_NIGHT={flatten:.9} as const;
+/** Pass 2b (own blk3 capture: at the plain stone the pier faces round the bosses rendered at luma 42-45 against BASE's 34-36): a pier's
+ *  face toward `pier` x the stone (about 0.82x as seen), BASE's panelled die's average. ASSUMED. */
+export const CONCOURSE_CARVING_NIGHT={flatten:.9,pier:.65} as const;
 export function concourseCarvingNight():string{const C=WAVERLEY_CONCOURSE_UNIT.carved,K=CONCOURSE_CARVING_CELLS,v=(n:number)=>`vec3(${rgb(n).map(x=>x.toFixed(4)).join(',')})`;
  return `// concourse-carving-night-begin
 float carvingNight = ${CONCOURSE_CARVING_NIGHT.flatten.toFixed(2)}*uStationLampLevel;
-if (vMapUv.x < ${((K.pier[1]+K.console[0])/2).toFixed(3)}) { diffuseColor.rgb = mix(diffuseColor.rgb,${v(C.stone)},carvingNight); }
+if (vMapUv.x < ${((K.pier[1]+K.console[0])/2).toFixed(3)}) { diffuseColor.rgb = mix(diffuseColor.rgb,${v(C.stone)}*${CONCOURSE_CARVING_NIGHT.pier.toFixed(2)},carvingNight); }
 else if (vMapUv.x < ${((K.scroll[1]+K.string[0])/2).toFixed(3)} && vMapUv.y < ${((K.scroll[3]+K.console[2])/2).toFixed(3)}) { diffuseColor.rgb = mix(diffuseColor.rgb,${v(C.side)},carvingNight); }
 // concourse-carving-night-end`;}
 /** Wave 14 pass 2: the carving map's cells (u0, u1, v0, v1): a pier's panelled die, a console, the string course over the lintels. */
