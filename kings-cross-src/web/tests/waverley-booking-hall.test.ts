@@ -33,7 +33,7 @@ test('S5 the hall stands where OSM maps it, inside the central block, and its we
  assert.ok(H.drumRadius<H.centralBay/2-H.beamWidth/2,'the drum clears the central bay\'s beams');
 });
 
-test('S5 nine compartments: eight laylights round a central dome of about 8 m on a 16-panel drum',()=>{
+test('S5 nine compartments: eight laylights round a central dome of about 8 m on a 12-panel drum with 16 ribs',()=>{
  const {glass}=bookingHallBatches(0,WAVERLEY_BLOCK_HEIGHT),H=WAVERLEY_HALL,F=bookingHallFrame(),[cx,cz]=F.centre;
  const laylightY=H.height+H.laylightRecess;let laylight=0,domeR=0;
  for(let i=0;i<glass.indices.length;i+=3){
@@ -46,7 +46,9 @@ test('S5 nine compartments: eight laylights round a central dome of about 8 m on
  assert.equal(laylight,8*2,'one laylight (two triangles) in each outer compartment');
  assert.ok(domeR>3.5&&domeR<=4,`dome glass radius ${domeR.toFixed(2)} m (MEASURED ~8 m across)`);
  assert.ok(bookingHallDomeY(0)-bookingHallDomeY(domeR)>1.5,'the dome rises over its drum');
- assert.equal(H.drumPanels,16);
+ // Wave 19 (re-pin, deliberate; was 16 panels): the station baselines 7a84404b (s2 S5 4) and the w18 block p2 cmp score read the
+ // frieze as packed too densely against R-wv1-c2's broad panels, so the drum carries 12 broader panels; the dome keeps its 16 ribs.
+ assert.equal(H.drumPanels,12);assert.equal(H.domeRibs,16);
 });
 
 test('S5 the hall is a room: from the frozen standpoint every way round meets its walls, and the view up meets the dome',()=>{

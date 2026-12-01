@@ -243,7 +243,7 @@ export const WAVERLEY_CONCOURSE_UNIT={height:3.5,bay:3.2,
   *  a dark joint `plinthJoint` (height, depth) across the upper course, so it reads coursed. It stops at each door's opening (w15 block
   *  p3 cmp score, its one defect: the door "stops about 0.35-0.4 m above the deck, on top of the dark plinth"), its ends returned there,
   *  and the door leaf runs down to the deck. ASSUMED. */
- plinthTilt:[.8,.6] as const,plinthSteps:[[.16,.4],[.6,.34]] as const,plinthTone:.46,plinthJoint:[.38,.025] as const,
+ plinthTilt:[.8,.6] as const,plinthSteps:[[.16,.4],[.6,.34]] as const,plinthTone:.58,plinthJoint:[.38,.025] as const,
  /** Wave 15 pass 2 (S5 2: "the fascia over the windows is two flat stripes; give it a projecting fascia and a dark shadow line under the
   *  cornice"): the fascia a stone band `fasciaDepth` m proud (was a 0.1 m painted green board), its face graded to `cast` x its tone up
   *  under the cornice (the cornice's cast shadow), its soffit dark; the sign a sunk panel in it. Pass 2 (S5 1: "neither the consoles nor
@@ -269,8 +269,12 @@ export const WAVERLEY_CONCOURSE_UNIT={height:3.5,bay:3.2,
   *  0.5 m high (was 0.45), so the console stands out as a block with a dark underside, flush with the corona. ASSUMED (brief: 0.2-0.3 m).
   *  Wave 16 (S5 3: "the consoles are flat trapezoids; b3's are scrolled"): a scrolled bracket in profile - its front sloping from the
   *  corona's depth at the top to the pier's face at its foot, its sides on the carving map's scroll (a volute at the head, a smaller
-  *  one at the foot), for no more triangles than the box. ASSUMED. */
- capital:[.2,.5,.26] as const,
+  *  one at the foot), for no more triangles than the box. ASSUMED.
+  *  Wave 19 (w18 block p2 cmp score, "what still blocks S5" 1: "the near console is about 15 px tall; b3 shows a deep scroll about as
+  *  tall as the fascia, with the rosette spanning most of the console side"): 0.75 m tall (was 0.5), from under the corona down past the
+  *  fascia's foot to the lintel's top, so it spans the whole fascia; its side the scroll map's S-roll curling into a volute at the head
+  *  and round a rosette at the foot. Still two quads a side and one front. ASSUMED (R-wv1-b3). */
+ capital:[.2,.75,.26] as const,
  /** A balustrade on the cornice in front of the girder band, where there is one (R-wv1-b3: the screen's buff balustrade between its piers):
   *  0.45 m high, its face 0.29 m out (clear of the girder's 0.25 m), a pier over every pilaster and the balusters between painted on its
   *  map (concourseBalustradeTexture), one bay to the tile. ASSUMED sizes. */
@@ -298,11 +302,16 @@ export const WAVERLEY_CONCOURSE_UNIT={height:3.5,bay:3.2,
    *  about +-5-10% as seen), so no two adjacent bays share a tone; a hash alone let runs of near-equal bays through. ASSUMED. */
     /** Wave 18 (S5 3: "the far bays (x 120-340) are one tone"): each bay's swing at least `varyFloor` of `vary` (was a half), and its
    *  fascia, sign panel, surround and string course all in its tone, so a whole bay parts from the next (about +-8-10 luma). ASSUMED. */
-  light:0xe2cfa4,soot:0x5c5040,panel:0xbca680,panelField:0x9a825c,vary:.22,varyFloor:.75,foot:.75,pier:1.2}} as const;
+  /** Wave 19 (w18 block p2 cmp score, "what still blocks S5" 2: "give neighbouring bays a visible tone step in the wall stone itself"):
+   *  `vary` 0.3 (was 0.22): neighbours now part by at least 0.45 linear, about 18% as seen. ASSUMED. */
+  light:0xe2cfa4,soot:0x5c5040,panel:0xbca680,panelField:0x9a825c,vary:.3,varyFloor:.75,foot:.75,pier:1.2}} as const;
 /** Wave 18 (station baselines 7a84404b, S5 3: "the plinth is olive-dark rather than buff in shade"): the units' two plinth courses in
  *  the dressed stone at `plinthLow` (the low course, was the block's grey-olive plinth paint) and `plinthTone` x, warmed by `plinthWarm`
  *  (linear r, g, b), so they read as the same buff stone in shade. ASSUMED. Returns [low course, upper course]. */
-export const CONCOURSE_PLINTH={low:.42,warm:[1.12,1,.8] as const};
+/** Wave 19 (w18 block p2 cmp score, "what still blocks S5" 3: "lift the plinth in shade towards buff: lighter at the same hue, from
+ *  about (136,110,67)"): the low course 0.5 (was 0.42), and WAVERLEY_CONCOURSE_UNIT.plinthTone 0.58 (was 0.46), about 1.1x as seen at
+ *  the same warmth. ASSUMED. */
+export const CONCOURSE_PLINTH={low:.5,warm:[1.12,1,.8] as const};
 export function concoursePlinthCourses():[Rgb,Rgb]{const d=rgb(WAVERLEY_CONCOURSE_UNIT.carved.stone),W=CONCOURSE_PLINTH.warm;
  return [CONCOURSE_PLINTH.low,WAVERLEY_CONCOURSE_UNIT.plinthTone].map(f=>[0,1,2].map(i=>d[i]!*f*W[i]!) as Rgb) as [Rgb,Rgb];}
 /** Wave 18 pass 2 (w18 block p1 cmp score, its one defect, night only: in wv-platform-11-east the near consoles' volutes read as pale
@@ -581,15 +590,26 @@ export function concourseCarvingTexture():THREE.CanvasTexture|null{
  // Wave 16: the console's side in profile (x 132-380, y 261-507: u along its depth from the wall, v up; CONCOURSE_CARVING_CELLS.scroll):
  // its shade, the front edge running from the pier's face at the foot (x 269) to the corona's depth at the head (x 380); a large lit
  // volute under the head, a small one at the foot, joined by a lit roll along the front edge, so the side reads as an S-scroll.
+ // Wave 19 (w18 block p2 cmp score, S5 1: "a deep scroll ... the volute part of the scroll, the rosette spanning most of the console
+ // side"; wave 18's lit discs read as pasted on): the side's shade, and a lit roll that runs down the front edge and winds, as one band,
+ // into a volute under the head and round a large rosette at the foot, a soot line under it. The console is 0.75 m tall on this cell's
+ // 246 px and 0.58 m deep on its 248 px, so the curls are drawn squashed to SY up the cell to stand round on the stone.
  {g.fillStyle=hex(C.side);g.fillRect(128,256,256,256);
-  const edge=(y:number):number=>269+(380-269)*(507-y)/(507-261);
-  g.strokeStyle=hex(C.stone);g.lineWidth=12;g.beginPath();g.moveTo(edge(300)-34,300);g.quadraticCurveTo(edge(400)-4,400,edge(470)-22,470);g.stroke();
-  const vol=(cx:number,cy:number,r:number):void=>{g.fillStyle=hex(C.light);g.beginPath();g.arc(cx,cy,r,0,Math.PI*2);g.fill();
-   g.strokeStyle=hex(C.soot);g.lineWidth=Math.max(3,r*.16);g.beginPath();for(let a=0;a<=Math.PI*4;a+=.2){const rr=r*.85*(1-a/(Math.PI*4.6)),px=cx+Math.cos(a)*rr,py=cy+Math.sin(a)*rr;a?g.lineTo(px,py):g.moveTo(px,py);}g.stroke();
-   g.fillStyle=hex(C.light);g.beginPath();g.arc(cx-r*.15,cy-r*.15,r*.18,0,Math.PI*2);g.fill();};
-  // Wave 18 (S5 2: the consoles "do not read as scrolls"; w16 block p2 score: "make the volute big enough ... to read as a curl at about
-  // 8-12 px"): the head's volute 60 px (was 40) and the foot's 34 (was 20), in the light stone, so the curl spans half the side.
-  vol(edge(330)-62,330,60);vol(edge(470)-36,470,34);
+  const edge=(y:number):number=>269+(380-269)*(507-y)/(507-261),SY=(246/WAVERLEY_CONCOURSE_UNIT.capital[1])/(248/.58);
+  const spiral=(cx:number,cy:number,r0:number,r1:number,a0:number,turns:number,dir:number):[number,number][]=>{const pts:[number,number][]=[];
+   for(let i=0,n=Math.round(turns*36);i<=n;i++){const t=i/n,a=a0+dir*t*turns*Math.PI*2,r=r0+(r1-r0)*t;pts.push([cx+Math.cos(a)*r,cy+Math.sin(a)*r*SY]);}return pts;};
+  const stroke=(pts:readonly [number,number][],color:string,w:number,dx=0,dy=0):void=>{g.strokeStyle=color;g.lineWidth=w;g.lineCap='round';g.lineJoin='round';g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x+dx,y+dy):g.moveTo(x+dx,y+dy));g.stroke();};
+  // The foot's rosette: a soot ground, eight lit petals, a dark heart and a lit boss (R-wv1-b3).
+  const [fx,fy,fr]=[edge(440)-80,440,64],[hx,hy,hr]=[edge(304)-50,304,36];
+  g.fillStyle=hex(C.soot);g.beginPath();g.ellipse(fx,fy,fr*.82,fr*.82*SY,0,0,Math.PI*2);g.fill();
+  g.fillStyle=hex(C.stone);for(let k=0;k<8;k++){const a=k*Math.PI/4;g.beginPath();g.ellipse(fx+Math.cos(a)*fr*.42,fy+Math.sin(a)*fr*.42*SY,fr*.3,fr*.13,a,0,Math.PI*2);g.fill();}
+  g.fillStyle=hex(C.recess);g.beginPath();g.ellipse(fx,fy,fr*.2,fr*.2*SY,0,0,Math.PI*2);g.fill();g.fillStyle=hex(C.light);g.beginPath();g.ellipse(fx-2,fy-2,fr*.11,fr*.11*SY,0,0,Math.PI*2);g.fill();
+  // The roll: out of the head's volute (inner turn first), down the front edge in an S, and round the foot's rosette (one path, one band).
+  const head=spiral(hx,hy,hr*.22,hr,Math.PI*.3-3*Math.PI,1.5,1),foot=spiral(fx,fy,fr,fr*.86,-Math.PI*.3,1,1);
+  const [p0,p2]=[head[head.length-1]!,foot[0]!],my=(p0[1]+p2[1])/2,p1:[number,number]=[edge(my)-6,my],run:[number,number][]=[];
+  for(let i=1;i<12;i++){const t=i/12,u=1-t;run.push([u*u*p0[0]+2*u*t*p1[0]+t*t*p2[0],u*u*p0[1]+2*u*t*p1[1]+t*t*p2[1]]);}
+  const roll=[...head,...run,...foot];
+  stroke(roll,hex(C.soot),15,3,3);stroke(roll,hex(C.stone),13);stroke(roll,hex(C.light),5,-2,-2);
   g.fillStyle=hex(C.light);g.fillRect(128,256,256,10);}
  // The string course (x 384-512, y 0-256), top to bottom.
  {const X=384,W=128,bands:[number,number][]=[[0,C.light],[30,C.lit],[70,C.recess],[100,C.soot],[118,C.stone],[226,C.shade],[256,0]];

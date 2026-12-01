@@ -63,7 +63,8 @@ test('S5 wave 6: the dome\'s ribs and the eye\'s ring are glass faces on their s
  // Pass 2 (w6 hall p1 score: the eye at 226 sat level with the dome at 225): the eye's glass is its own batch, drawn at a raised gain.
  assert.ok(eyeGlass.count>=H.segments*7,`${eyeGlass.count} eye vertices`);assert.ok(BOOKING_HALL_EYE_GAIN>=1.8,'the eye drawn brighter');
  for(let v=0;v<eyeGlass.count;v++)assert.ok(Math.hypot(eyeGlass.positions[v*3]!-cx,eyeGlass.positions[v*3+2]!-cz)<=H.cupolaRadius+1e-6,'only the eye');
- assert.ok(ribs>=H.drumPanels*4*2,`${ribs} rib vertices`);assert.ok(eye>=H.segments*4,`${eye} eye-ring vertices`);
+ // Wave 19: the ribs counted by their own number (H.domeRibs, 16 as before); the frieze went to 12 panels.
+ assert.ok(ribs>=H.domeRibs*4*2,`${ribs} rib vertices`);assert.ok(eye>=H.segments*4,`${eye} eye-ring vertices`);
  // Nothing in the old rib colour is left in the room over the drum.
  const rib=rgb(WAVERLEY_HALL_PAINT.rib);let dark=0;
  for(let v=0;v<interior.count;v++)if(interior.positions[v*3+1]!>H.height+H.drumHeight&&same(interior.colors.slice(v*3,v*3+3),rib))dark++;

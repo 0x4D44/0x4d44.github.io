@@ -78,7 +78,8 @@ test('S5 wave 4: the dome\'s ribs are fine and pale, and its eye rises as a glaz
   if(Math.hypot(p[0]!-cx,p[2]!-cz)<H.drumRadius-.1&&p[1]!>H.height+H.drumHeight&&uv[0]===BOOKING_HALL_RIB_UV[0]&&uv[1]===BOOKING_HALL_RIB_UV[1])ribs++;
  }
  assert.equal(black,0,'no black iron in the dome');
- assert.ok(ribs>=H.drumPanels*4*2,`${ribs} pale rib triangles`);
+ // Wave 19: the ribs counted by their own number (H.domeRibs, 16 as before); the frieze went to 12 panels.
+ assert.ok(ribs>=H.domeRibs*4*2,`${ribs} pale rib triangles`);
  // Re-pinned in wave 12 (was domeRib <= 0.06): the station baseline 90b121cd read the 0.05 m ribs as lost in the lattice (S5 item 2), so
  // they are 0.08 m; still under wave 4's heavy 0.12 m.
  assert.ok(H.domeRib<=.1&&H.eyeRing<=.1,'fine ribs');

@@ -37,7 +37,12 @@ export const WAVERLEY_HALL={
   *  cornices 0.25 m each, leaving a 1.25 m frieze (was 0.85 m). ASSUMED; c2's panels look about as tall as two putti's height. The eye is a short glazed lantern 0.6 m high (R-wv1-c: a small, bright, ringed eye about a
   *  fifth of the dome's width, MEASURED rough; wave 4's 1.7 m x 1.1 m lantern read as a large flat-white drum, w4 hall score). ASSUMED
   *  height. */
- drumRadius:4,drumHeight:1.75,drumPanels:16,domeRise:1.6,drumCornice:.25,cupolaRadius:.65,cupolaHeight:.6,segments:32,
+ /** Wave 19 (station baselines 7a84404b s2 S5 4 and w18 block p2 cmp score, "what still blocks" 4: "c2 shows broad panels, each with
+  *  two putti and one garland between wooden pilasters; the model's frieze packs the figures more densely"): the drum's frieze in 12
+  *  panels (was 16), each 2.09 m pilaster to pilaster (was 1.57), so a panel stands about 1.7 times as wide as its frieze is tall
+  *  (c2's about 2.4, MEASURED in memory; c's front half shows six to eight panels). The dome keeps its 16 ribs (`domeRibs`, R-wv1-c).
+  *  ASSUMED count. */
+ drumRadius:4,drumHeight:1.75,drumPanels:12,domeRibs:16,domeRise:1.6,drumCornice:.25,cupolaRadius:.65,cupolaHeight:.6,segments:32,
  /** The dome's cast-iron meridians 0.05 m wide and the ring round the eye 0.08 m: fine and pale against the glass, as R-wv1-c (wave 4:
   *  0.12 m black ribs read heavy). The eye's own glazing (a ring of radial panes round a fine lace) is painted in the atlas; wave 5
   *  pass 1's upright mullions read as thick bars over a plain white disc (w5 hall p1 score). ASSUMED sizes.
@@ -146,6 +151,11 @@ export interface BookingHallFriezePart {pts:[number,number][];layer:'relief'|'li
  *  putti, the sag 0.2 and the garland fuller. ASSUMED shape. */
 // Wave 11 (S5 item 1: "the garland should hang lower in a deeper swag", c2): the hands at the hips (0.698), the sag 0.22.
 export function bookingHallSwag(t:number):[number,number,number]{const sag=Math.sin(Math.PI*t);return [.3+.4*t,.698-.22*sag,.026+.034*sag];}
+/** Wave 19: the putti's squeeze across the panel, drumPanels / 16 (1 on wave 8-18's 16-panel drum). */
+export const FRIEZE_SQUEEZE=WAVERLEY_HALL.drumPanels/16;
+/** Wave 19: each putto's centre across its panel (was 0.2 and 0.8), so about 7 cm of ground shows between its raised elbow and the
+ *  pilaster (c2) and its inner hand still meets the garland's end (bookingHallSwag, from 0.3). ASSUMED. */
+export const FRIEZE_PUTTI=[.22,.78] as const;
 export function bookingHallFriezeParts():BookingHallFriezePart[]{
  const parts:BookingHallFriezePart[]=[],put=(kind:BookingHallFriezePart['kind'])=>(pts:[number,number][]):void=>{parts.push({pts,layer:kind.endsWith('Light')?'light':'relief',kind});};
  // A band along a polyline, one quad a segment (every part a convex polygon: the room's faces are fans), w(i) its half-width at point i.
@@ -170,9 +180,11 @@ export function bookingHallFriezeParts():BookingHallFriezePart[]{
  // garland; a drape across the hips falling in a fold over the free hip; chubby thighs and a round belly. Drawn in the putto's own frame
  // (x out towards the pilaster, o up) and mirrored for the right-hand putto, so the pair is symmetric about the panel's middle. ASSUMED.
  const tilt=(cx:number,co:number,rx:number,ro:number,th:number,n:number):[number,number][]=>Array.from({length:n},(_,k)=>{const a=Math.PI/2-k/n*Math.PI*2,x=rx*Math.cos(a),y=ro*Math.sin(a);return [cx+x*Math.cos(th)-y*Math.sin(th),co+x*Math.sin(th)+y*Math.cos(th)];});
- for(const c of [.2,.8]){
+ // Wave 19: the figures drawn for wave 8-11's 16-panel drum, squeezed across by FRIEZE_SQUEEZE so each keeps its size in metres on the
+ // wider panels; the putti a little in from their pilasters (FRIEZE_PUTTI), so blue ground shows between each and its pilaster (c2).
+ for(const c of FRIEZE_PUTTI){
   // Drawn 0.028 up (dz) so every part's shade copy, H.relief down, stays on the panel (o 0.3 or more).
-  const s=c<.5?-1:1,dz=.028,L=(pts:readonly (readonly [number,number])[]):[number,number][]=>pts.map(([x,o])=>[c+s*x,o+dz]);// s: the outer side
+  const s=c<.5?-1:1,dz=.028,K=FRIEZE_SQUEEZE,L=(pts:readonly (readonly [number,number])[]):[number,number][]=>pts.map(([x,o])=>[c+s*K*x,o+dz]);// s: the outer side
   const lband=(kind:BookingHallFriezePart['kind'],line:readonly (readonly [number,number])[],w:readonly number[]):void=>band(kind,L(line),i=>w[i]!);
   // The weight leg (inner): straight, from the hip to a flat foot; the thigh swells, the knee narrows, the calf swells.
   lband('leg',[[-.028,.335],[-.032,.4],[-.036,.465],[-.04,.53],[-.038,.6]],[.016,.027,.021,.04,.042]);
@@ -197,9 +209,9 @@ export function bookingHallFriezeParts():BookingHallFriezePart[]{
   lband('ribbon',[[.072,.99],[.062,1.04],[.025,1.075],[-.025,1.09],[-.07,1.068],[-.11,1.085],[-.15,1.06]],[.011,.009,.011,.009,.011,.009,.007]);
   // From the garland's end at the inner hand, a ribbon rising in fine folds to a bow over the head's height, its tail fluttering down
   // towards the panel's middle.
-  const k=-s,rib:[number,number][]=([[0,.67],[.02,.75],[.012,.83],[.035,.91],[.06,.98],[.09,1.03],[.12,1.0],[.115,.94],[.14,.89]] as const).map(([d,o]):[number,number]=>[c-s*.1+k*d,o+dz]);
+  const k=-s,rib:[number,number][]=([[0,.67],[.02,.75],[.012,.83],[.035,.91],[.06,.98],[.09,1.03],[.12,1.0],[.115,.94],[.14,.89]] as const).map(([d,o]):[number,number]=>[c-s*K*.1+k*K*d,o+dz]);
   band('ribbon',rib,i=>i%2?.005:.008);
-  const [bx,by]=rib[5]!;put('ribbon')([[bx,by],[bx-.035,by+.025],[bx-.032,by-.016]]);put('ribbon')([[bx,by],[bx+.035,by+.025],[bx+.032,by-.016]]);
+  const [bx,by]=rib[5]!;put('ribbon')([[bx,by],[bx-.035*K,by+.025],[bx-.032*K,by-.016]]);put('ribbon')([[bx,by],[bx+.035*K,by+.025],[bx+.032*K,by-.016]]);
  }
  // The garland: fourteen segments, its lower edge swelling over each fruit (bookingHallSwag).
  const SW=14,sw=Array.from({length:SW+1},(_,i)=>bookingHallSwag(i/SW));
@@ -395,14 +407,17 @@ export function bookingHallBatches(base:number,roof:number):BookingHallBatches{
   const band=(r:number,y0:number,y1:number,color:Rgb):void=>face(interior,[Q(r,a,y0),Q(r,b,y0),Q(r,b,y1),Q(r,a,y1)],toAxis((a+b)/2),color);
   const ring=(r0:number,r1:number,y:number,color:Rgb,f:V3):void=>face(interior,[Q(r0,a,y),Q(r0,b,y),Q(r1,b,y),Q(r1,a,y)],f,color);
   band(Rd-.12,Y,f0,C.entablature);ring(Rd-.12,Rd,Y,C.entablature,down);
-  {const q=k%(NR/H.drumPanels),n=NR/H.drumPanels;onMap(()=>face(interior,[Q(Rd,a,f0),Q(Rd,b,f0),Q(Rd,b,f1),Q(Rd,a,f1)],toAxis((a+b)/2),C.drumFrieze,[friezeUV(q/n,.3),friezeUV((q+1)/n,.3),friezeUV((q+1)/n,1.15),friezeUV(q/n,1.15)]));}
   band(Rd-.2,f1,Y+H.drumHeight,C.beam);ring(Rd-.2,Rd,f1,C.beam,down);
  }
+ // The frieze's ground, panel by panel (wave 19: 12 panels do not divide the ring's 64 segments), `n` quads to a panel, each mapped
+ // across its share of the panel's map.
+ for(let k=0,n=Math.ceil(H.ringSegments/H.drumPanels),NP=H.drumPanels*n;k<NP;k++){const a=k/NP*Math.PI*2,b=(k+1)/NP*Math.PI*2,q=k%n;
+  onMap(()=>face(interior,[Q(Rd,a,f0),Q(Rd,b,f0),Q(Rd,b,f1),Q(Rd,a,f1)],toAxis((a+b)/2),C.drumFrieze,[friezeUV(q/n,.3),friezeUV((q+1)/n,.3),friezeUV((q+1)/n,1.15),friezeUV(q/n,1.15)]));}
  // 16 panels (R-wv1-c2): panelled wooden pilasters between pale blue-green panels, each with a gilt garland swag hung from ribbons
  // between two putti; a dentil course under the upper cornice and a band of gilt rosettes on the lower one.
- const P16=H.drumPanels,rotAt=(th:number):number=>{const t=D(-Math.sin(th),Math.cos(th));return Math.atan2(-t[2],t[0]);};
- for(let k=0;k<P16;k++){
-  const a=k/P16*Math.PI*2,b=(k+1)/P16*Math.PI*2,r=Rd-.03,lerp=(f:number)=>a+(b-a)*f;
+ const PN=H.drumPanels,rotAt=(th:number):number=>{const t=D(-Math.sin(th),Math.cos(th));return Math.atan2(-t[2],t[0]);};
+ for(let k=0;k<PN;k++){
+  const a=k/PN*Math.PI*2,b=(k+1)/PN*Math.PI*2,r=Rd-.03,lerp=(f:number)=>a+(b-a)*f;
   interior.box(Q(Rd-.07,a,(fy(.3)+fy(1.03))/2),[.32,fy(1.03)-fy(.3),.14],{rotY:rotAt(a),color:C.pilaster});
   for(const [y0,y1]of [[fy(.38),fy(.66)],[fy(.72),fy(.98)]]){face(interior,[Q(Rd-.15,a-.024,y0),Q(Rd-.15,a+.024,y0),Q(Rd-.15,a+.024,y1),Q(Rd-.15,a-.024,y1)],toAxis(a),C.panel);
    // Wave 8 (S5 item 4, c2: the drum's pilasters panelled): a sunk field inside each panel's moulding, 3 cm in.
@@ -434,7 +449,7 @@ export function bookingHallBatches(base:number,roof:number):BookingHallBatches{
  // standing proud of the pilaster's head. ASSUMED sizes, from c2.
  for(let k=0,n=Math.round(Math.PI*2*Rd/.2);k<n;k++){const th=k/n*Math.PI*2;interior.box(Q(Rd-.115,th,f1-.05),[.13,.1,.22],{rotY:rotAt(th),color:C.frame,skip:['+y']});}
  for(let k=0,NR=H.ringSegments;k<NR;k++){const a=k/NR*Math.PI*2,b=(k+1)/NR*Math.PI*2;face(interior,[Q(Rd-.006,a,f1-.1),Q(Rd-.006,b,f1-.1),Q(Rd-.006,b,f1),Q(Rd-.006,a,f1)],toAxis((a+b)/2),C.flute);}
- for(let k=0;k<P16;k++){const a=k/P16*Math.PI*2,M=H.modillion,y0=f1-M.block[1],yb=fy(.9);
+ for(let k=0;k<PN;k++){const a=k/PN*Math.PI*2,M=H.modillion,y0=f1-M.block[1],yb=fy(.9);
   interior.box(Q(Rd-.02-M.block[2]/2,a,(y0+f1)/2),[M.block[0],f1-y0,M.block[2]],{rotY:rotAt(a),color:C.frame,skip:['+y']});
   interior.box(Q(Rd-.02-M.console[1]/2,a,(yb+y0)/2),[M.console[0],y0-yb,M.console[1]],{rotY:rotAt(a),color:C.frame,skip:['+y']});
   {const yf=fy(.84);interior.box(Q(Rd-.02-M.console[1]/2+.03,a,(yf+yb)/2),[M.console[0]*.6,yb-yf,M.console[1]-.06],{rotY:rotAt(a),color:C.capital,skip:['+y']});}
@@ -459,8 +474,8 @@ export function bookingHallBatches(base:number,roof:number):BookingHallBatches{
  // near-black, 19/15/10, as the room's downward faces get almost no light, where R-wv1-c's ribs are pale against the glass): they are
  // glass-batch faces mapped to the atlas's painted rib swatch, so the well's daylight lights them as it does the glass they carry.
  const rib=(pts:V3[]):void=>face(glass,pts,down,undefined,pts.map(()=>BOOKING_HALL_RIB_UV));
- for(let k=0;k<P16;k++){
-  const th=k/P16*Math.PI*2,hw=H.domeRib/2;
+ for(let k=0;k<H.domeRibs;k++){
+  const th=k/H.domeRibs*Math.PI*2,hw=H.domeRib/2;
   for(let i=0;i+1<rings.length;i++){
    // The last run stops on the eye's ring, outside the eye's glass. Pass 3 (w12 hall p1 cmp score: the lower ribs stopped 8-12 px short
    // of the drum's glass edge): the first run starts on the glass's edge at the rim (was 1 cm over it, so the glass hid its foot), the
@@ -721,7 +736,7 @@ export function bookingHallFriezeTexture():THREE.CanvasTexture|null{
  // The putti in shade lines (c2): folds in the hip drape, curls on the crown, and (wave 11, S5 item 1: "a defined belly and thighs") the
  // crease under the chest, the navel, and the line where each thigh meets the belly. In each putto's frame (x out, o up), as the parts.
  g.strokeStyle=Z.rim;g.lineCap='round';
- for(const c of [.2,.8]){const s=c<.5?-1:1,x=(lx:number)=>X(c+s*lx),y=(o:number)=>Yc(o+.028),line=(w:number,pts:readonly (readonly [number,number])[]):void=>{g.lineWidth=w;g.beginPath();pts.forEach(([lx,o],i)=>i?g.lineTo(x(lx),y(o)):g.moveTo(x(lx),y(o)));g.stroke();};
+ for(const c of FRIEZE_PUTTI){const s=c<.5?-1:1,x=(lx:number)=>X(c+s*FRIEZE_SQUEEZE*lx),y=(o:number)=>Yc(o+.028),line=(w:number,pts:readonly (readonly [number,number])[]):void=>{g.lineWidth=w;g.beginPath();pts.forEach(([lx,o],i)=>i?g.lineTo(x(lx),y(o)):g.moveTo(x(lx),y(o)));g.stroke();};
   for(const d of [-.045,0,.045])line(4,[[d-.004,.632-.45*(d+.045)*.4],[d+.012,.585-.45*(d+.045)*.4]]);
   line(4,[[.064,.565],[.08,.52]]);
   line(4,[[-.05,.79],[.0,.776],[.05,.79]]);
