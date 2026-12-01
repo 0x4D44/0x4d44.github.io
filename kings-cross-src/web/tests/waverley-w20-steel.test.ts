@@ -22,6 +22,7 @@ function flatWidths(b:Batch,keep:(p:readonly number[])=>boolean=()=>true):number
  const p=b.positions,out:number[]=[],cls=WAVERLEY_W11_WEB_RIVETS.cls;
  for(let i=0;i+3<p.length/3;i+=4){if(b.uvs.length&&Math.floor(b.uvs[i*2+1]!)!==cls)continue;
   const v=[0,1,2,3].map(k=>new THREE.Vector3(p[(i+k)*3]!,p[(i+k)*3+1]!,p[(i+k)*3+2]!));if(!v.every(q=>keep([q.x,q.y,q.z])))continue;
+  if(Math.max(...v.map(q=>q.y))-Math.min(...v.map(q=>q.y))<.5)continue;// web members only, not the chords' faces
   const area=new THREE.Vector3().subVectors(v[1]!,v[0]!).cross(new THREE.Vector3().subVectors(v[3]!,v[0]!)).length();
   const long=Math.max(v[0]!.distanceTo(v[1]!),v[0]!.distanceTo(v[3]!));out.push(area/long);}
  return out;
