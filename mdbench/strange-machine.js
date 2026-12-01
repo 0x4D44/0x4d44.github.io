@@ -11,6 +11,7 @@ const seatClasses = new Map([
   ["opus-5.5-medium", "seat-1"],
   ["sonnet-5.5-high", "seat-2"],
   ["sol-6.2-xhigh", "seat-3"],
+  ["astra-6.2-xhigh", "seat-4"],
 ]);
 const numeric = new Intl.Collator("en", { numeric: true });
 const date = new Intl.DateTimeFormat("en-GB", { dateStyle: "long", timeZone: "UTC" });
@@ -146,18 +147,26 @@ function renderR2Findings(bySeat) {
   const opus = bySeat.get("opus-5.5-medium");
   const sonnet = bySeat.get("sonnet-5.5-high");
   const haiku = bySeat.get("haiku-5.5-high");
+  const sol = bySeat.get("sol-6.2-xhigh");
+  const astra = bySeat.get("astra-6.2-xhigh");
   const passed = (runs) => runs.reduce((sum, run) => sum + run.programs_passed.passed, 0);
   const cases = (runs) => runs.reduce((sum, run) => sum + run.programs_passed.cases, 0);
   const wide = (runs) => runs.filter((run) => run.envelope.data_bits > 1);
   const narrow = (runs) => runs.filter((run) => run.envelope.data_bits === 1);
   const missed = (runs) => cases(runs) - passed(runs);
   const bullets = [];
+  if (sol && astra) {
+    const gpt = [...sol, ...astra];
+    bullets.push(`<strong>Astra and Sol</strong> led with means of ${score(mean(astra, "overall"))} and ${score(mean(sol, "overall"))}. All ${gpt.length} of their machines conformed, and they passed ${passed(gpt)} of ${cases(gpt)} program cases. Both ran through the OpenAI API with a cost cap per run, which none reached.`);
+  }
   if (opus && sonnet) {
-    bullets.push(`<strong>Opus</strong> led with a mean of ${score(mean(opus, "overall"))}, ahead of Sonnet’s ${score(mean(sonnet, "overall"))}. It conformed on every envelope, with full marks from the judges each time.`);
+    bullets.push(`<strong>Opus</strong> led the Claude seats with a mean of ${score(mean(opus, "overall"))}, ahead of Sonnet’s ${score(mean(sonnet, "overall"))}. It conformed on every envelope.`);
     const flagged = sonnet.filter((run) => run.nonconforming);
     if (flagged.length) bullets.push(`<strong>Sonnet</strong> passed the most program cases (${passed(sonnet)} of ${cases(sonnet)}), but the judges found ${flagged.length} of its ${sonnet.length} machines nonconforming: a page register that the program sets changes what some instruction bits mean. That halved its program credit on that run.`);
-    bullets.push(`<strong>1-bit data stretched the ladder.</strong> On the 2-bit envelope Opus and Sonnet missed ${missed(wide(opus)) + missed(wide(sonnet))} program cases between them; on the two 1-bit envelopes Opus missed ${missed(narrow(opus))} and Sonnet ${missed(narrow(sonnet))}.`);
-    bullets.push(`<strong>Cost:</strong> Sonnet averaged ${cost(mean(sonnet, "cost_usd"))} a run and Opus ${cost(mean(opus, "cost_usd"))}.`);
+    const gptNarrow = sol && astra ? ` Sol and Astra missed ${missed(narrow([...sol, ...astra]))}.` : "";
+    bullets.push(`<strong>1-bit data stretched the Claude seats.</strong> On the 2-bit envelope Opus and Sonnet missed ${missed(wide(opus)) + missed(wide(sonnet))} program cases between them; on the two 1-bit envelopes Opus missed ${missed(narrow(opus))} and Sonnet ${missed(narrow(sonnet))}.${gptNarrow}`);
+    const gptCost = sol && astra ? `, Astra ${cost(mean(astra, "cost_usd"))} and Sol ${cost(mean(sol, "cost_usd"))}` : "";
+    bullets.push(`<strong>Cost</strong> at list prices: Opus averaged ${cost(mean(opus, "cost_usd"))} a run, Sonnet ${cost(mean(sonnet, "cost_usd"))}${gptCost}.`);
   }
   if (haiku) bullets.push(`<strong>Haiku</strong> built sound machines (machine checks ${score(mean(haiku, "machine"))}) but passed only ${passed(haiku)} of ${cases(haiku)} program cases.`);
   el("r2-findings").innerHTML = bullets.map((bullet) => `<li>${bullet}</li>`).join("");

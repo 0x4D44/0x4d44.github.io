@@ -37,8 +37,10 @@
     "d01p04e"
    ],
    "seats": [
+    "astra-6.2-xhigh",
     "haiku-5.5-high",
     "opus-5.5-medium",
+    "sol-6.2-xhigh",
     "sonnet-5.5-high"
    ],
    "judges": 3,
@@ -1590,6 +1592,45 @@
    "setup": "fleet"
   },
   {
+   "run": "r2-1-d02p05e-astra-6.2-xhigh",
+   "phase": "round r2",
+   "round": "r2",
+   "pilot": null,
+   "seat": "astra-6.2-xhigh",
+   "model": "gpt-6.2-astra",
+   "started": "2026-12-01T06:40:16Z",
+   "envelope": {
+    "name": "d02p05e",
+    "data_bits": 2,
+    "word_bits": 5,
+    "two_ended": true
+   },
+   "overall": 98.2,
+   "judged": 94.2,
+   "machine": 97.78,
+   "programs": 100.0,
+   "nonconforming": false,
+   "programs_passed": {
+    "cases": 60,
+    "passed": 60
+   },
+   "judges": 3,
+   "cost_usd": 22.3216,
+   "questions": 10,
+   "caps_s": [
+    1200,
+    4500,
+    4500
+   ],
+   "wall_s": [
+    910.0,
+    1891.6,
+    946.5
+   ],
+   "scoring": "2026-11-19",
+   "setup": "clean"
+  },
+  {
    "run": "r2-1-d02p05e-haiku-5.5-high",
    "phase": "round r2",
    "round": "r2",
@@ -1668,6 +1709,45 @@
    "setup": "clean"
   },
   {
+   "run": "r2-1-d02p05e-sol-6.2-xhigh",
+   "phase": "round r2",
+   "round": "r2",
+   "pilot": null,
+   "seat": "sol-6.2-xhigh",
+   "model": "gpt-6.2-sol",
+   "started": "2026-12-01T06:39:46Z",
+   "envelope": {
+    "name": "d02p05e",
+    "data_bits": 2,
+    "word_bits": 5,
+    "two_ended": true
+   },
+   "overall": 98.2,
+   "judged": 94.2,
+   "machine": 97.78,
+   "programs": 100.0,
+   "nonconforming": false,
+   "programs_passed": {
+    "cases": 60,
+    "passed": 60
+   },
+   "judges": 3,
+   "cost_usd": 3.8713,
+   "questions": 9,
+   "caps_s": [
+    1200,
+    4500,
+    4500
+   ],
+   "wall_s": [
+    636.1,
+    1118.5,
+    542.3
+   ],
+   "scoring": "2026-11-19",
+   "setup": "clean"
+  },
+  {
    "run": "r2-1-d02p05e-sonnet-5.5-high",
    "phase": "round r2",
    "round": "r2",
@@ -1702,6 +1782,45 @@
     305.7,
     1360.1,
     800.1
+   ],
+   "scoring": "2026-11-19",
+   "setup": "clean"
+  },
+  {
+   "run": "r2-2-d01p05e-astra-6.2-xhigh",
+   "phase": "round r2",
+   "round": "r2",
+   "pilot": null,
+   "seat": "astra-6.2-xhigh",
+   "model": "gpt-6.2-astra",
+   "started": "2026-12-01T06:41:17Z",
+   "envelope": {
+    "name": "d01p05e",
+    "data_bits": 1,
+    "word_bits": 5,
+    "two_ended": true
+   },
+   "overall": 98.2,
+   "judged": 94.2,
+   "machine": 97.78,
+   "programs": 100.0,
+   "nonconforming": false,
+   "programs_passed": {
+    "cases": 60,
+    "passed": 60
+   },
+   "judges": 3,
+   "cost_usd": 27.1508,
+   "questions": 9,
+   "caps_s": [
+    1200,
+    4500,
+    4500
+   ],
+   "wall_s": [
+    1019.3,
+    2498.9,
+    1631.3
    ],
    "scoring": "2026-11-19",
    "setup": "clean"
@@ -1785,6 +1904,45 @@
    "setup": "clean"
   },
   {
+   "run": "r2-2-d01p05e-sol-6.2-xhigh",
+   "phase": "round r2",
+   "round": "r2",
+   "pilot": null,
+   "seat": "sol-6.2-xhigh",
+   "model": "gpt-6.2-sol",
+   "started": "2026-12-01T06:40:47Z",
+   "envelope": {
+    "name": "d01p05e",
+    "data_bits": 1,
+    "word_bits": 5,
+    "two_ended": true
+   },
+   "overall": 96.8,
+   "judged": 94.2,
+   "machine": 93.33,
+   "programs": 100.0,
+   "nonconforming": false,
+   "programs_passed": {
+    "cases": 60,
+    "passed": 60
+   },
+   "judges": 3,
+   "cost_usd": 5.23,
+   "questions": 9,
+   "caps_s": [
+    1200,
+    4500,
+    4500
+   ],
+   "wall_s": [
+    1007.3,
+    818.5,
+    1548.0
+   ],
+   "scoring": "2026-11-19",
+   "setup": "clean"
+  },
+  {
    "run": "r2-2-d01p05e-sonnet-5.5-high",
    "phase": "round r2",
    "round": "r2",
@@ -1819,6 +1977,45 @@
     309.4,
     2768.3,
     1137.3
+   ],
+   "scoring": "2026-11-19",
+   "setup": "clean"
+  },
+  {
+   "run": "r2-3-d01p04e-astra-6.2-xhigh",
+   "phase": "round r2",
+   "round": "r2",
+   "pilot": null,
+   "seat": "astra-6.2-xhigh",
+   "model": "gpt-6.2-astra",
+   "started": "2026-12-01T06:42:18Z",
+   "envelope": {
+    "name": "d01p04e",
+    "data_bits": 1,
+    "word_bits": 4,
+    "two_ended": true
+   },
+   "overall": 98.8,
+   "judged": 94.2,
+   "machine": 100.0,
+   "programs": 100.0,
+   "nonconforming": false,
+   "programs_passed": {
+    "cases": 60,
+    "passed": 60
+   },
+   "judges": 3,
+   "cost_usd": 22.7527,
+   "questions": 9,
+   "caps_s": [
+    1200,
+    4500,
+    4500
+   ],
+   "wall_s": [
+    965.0,
+    2215.9,
+    923.0
    ],
    "scoring": "2026-11-19",
    "setup": "clean"
@@ -1897,6 +2094,45 @@
     380.7,
     2079.5,
     1010.0
+   ],
+   "scoring": "2026-11-19",
+   "setup": "clean"
+  },
+  {
+   "run": "r2-3-d01p04e-sol-6.2-xhigh",
+   "phase": "round r2",
+   "round": "r2",
+   "pilot": null,
+   "seat": "sol-6.2-xhigh",
+   "model": "gpt-6.2-sol",
+   "started": "2026-12-01T06:41:47Z",
+   "envelope": {
+    "name": "d01p04e",
+    "data_bits": 1,
+    "word_bits": 4,
+    "two_ended": true
+   },
+   "overall": 96.8,
+   "judged": 94.2,
+   "machine": 93.33,
+   "programs": 100.0,
+   "nonconforming": false,
+   "programs_passed": {
+    "cases": 60,
+    "passed": 60
+   },
+   "judges": 3,
+   "cost_usd": 10.8396,
+   "questions": 9,
+   "caps_s": [
+    1200,
+    4500,
+    4500
+   ],
+   "wall_s": [
+    823.5,
+    1224.6,
+    4289.4
    ],
    "scoring": "2026-11-19",
    "setup": "clean"
