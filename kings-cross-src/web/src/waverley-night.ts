@@ -959,8 +959,12 @@ totalEmissiveRadiance -= stoneWash*(1.0-balmoralStoneGrade);
 // stones; the waves 15-16 day stone rules leave the facade's albedo greyer than the trim's): at night the facade's graded stone washes
 // pushed a fifth further from their own luma, on the masonry only, so the walls take the trim's hue and saturation and differ in
 // brightness only (ASSUMED share, tuned from captures). The facade's night program only; the trim light, the stacks and the day untouched
+// pass 3b (the pass 3 capture: the balustrade, already orange, went (162,103,52) -> (165,102,23), saturation 0.86): the push fades out on
+// stone whose wash is already saturated (its chroma over 0.8 of its peak), so only the greyed walls move
 vec3 stoneLit = stoneWash*balmoralStoneGrade;
-totalEmissiveRadiance += (max(stoneLit+(stoneLit-vec3(dot(stoneLit,vec3(0.2126,0.7152,0.0722))))*0.2,vec3(0.0))-stoneLit)*masonry;
+float stonePeak = max(stoneLit.r,max(stoneLit.g,stoneLit.b));
+float stonePush = 0.2*(1.0-smoothstep(0.8,0.95,(stonePeak-min(stoneLit.r,min(stoneLit.g,stoneLit.b)))/max(stonePeak,1e-4)));
+totalEmissiveRadiance += (max(stoneLit+(stoneLit-vec3(dot(stoneLit,vec3(0.2126,0.7152,0.0722))))*stonePush,vec3(0.0))-stoneLit)*masonry;
 vec3 balconyWash = diffuseColor.rgb*vec3(0.64,0.23,0.028)*balconyBand*exp(-max(0.0,hotelHeight-8.6)/1.4);
 totalEmissiveRadiance += (balconyWash-stoneWash*balmoralStoneGrade*balconyBand)*uStationLampLevel*masonry;
 // balmoral-stone-grade-end`,
