@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import {unpackWaverleyScene} from '../../core/waverley-data.ts';
 import dataFile from '../src/data/waverley-scene.json' with {type:'json'};
 import {WAVERLEY_FOOTBRIDGE_FOOTPRINTS,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_STATION_ROOF_ID,waverleyStationRoof} from '../src/waverley-station.ts';
-import {addFlagWear,addIronProfile,latticeGirder,waverleyStationPlan,waverleyStructureBatches,WAVERLEY_PAINT,WAVERLEY_W11_WEB_RIVETS,WAVERLEY_STRUCTURE,WAVERLEY_W18_ROOF,WAVERLEY_W20_SLAB_WEAR,WAVERLEY_W20_STEEL} from '../src/waverley-station-structure.ts';
+import {addFlagWear,addIronProfile,latticeGirder,waverleyStationPlan,waverleyStructureBatches,WAVERLEY_PAINT,WAVERLEY_W11_WEB_RIVETS,WAVERLEY_STRUCTURE,WAVERLEY_W18_ROOF,WAVERLEY_W20_SLAB_WEAR,WAVERLEY_W20_STEEL,WAVERLEY_W21_STEEL} from '../src/waverley-station-structure.ts';
 import {roofHeight} from '../src/waverley-roof.ts';
 import {Batch} from '../src/materials.ts';
 
@@ -39,7 +39,10 @@ test('W20 S2: the Waverley gutter girders\' lattice flats and the Warren webs ar
 });
 
 test('W20 S2: a valley gutter runs along every gutter girder in the detail, under the glazing, in the white iron, clear of the bridges (s1 item 2, R-wv1-b3)',()=>{
- const G=T.gutter,iron=new THREE.Color(WAVERLEY_PAINT.iron),{secondary}=waverleyStructureBatches(plan,{detail:true}),plain=waverleyStructureBatches(plan).secondary;
+ // Re-pinned wave 21 (deliberately; station baselines 8987e54d S2 item 1, both scorers: the box gutter read as a wider plate on the girder,
+ // so it is now a trough with sloped sides and a rolled lip, WAVERLEY_W21_STEEL.gutter): its outer edge is the lip's, top/2 + lip from the
+ // furrow line, where the box's was width/2; the same run, glazing, paint and cut-out checks at the same tolerances.
+ const G={width:2*(WAVERLEY_W21_STEEL.gutter.top/2+WAVERLEY_W21_STEEL.gutter.lip),gap:WAVERLEY_W21_STEEL.gutter.gap},iron=new THREE.Color(WAVERLEY_PAINT.iron),{secondary}=waverleyStructureBatches(plan,{detail:true}),plain=waverleyStructureBatches(plan).secondary;
  const p=secondary.positions,c=secondary.colors,on=(b:Batch,x:number)=>{let k=0,lo=Infinity,hi=-Infinity;for(let i=0;i<b.positions.length;i+=3)if(Math.abs(Math.abs(b.positions[i]!-x)-G.width/2)<1e-6){k++;lo=Math.min(lo,b.positions[i+2]!);hi=Math.max(hi,b.positions[i+2]!);}return {k,len:hi-lo};};
  let drawn=0,run=0,girder=0;
  for(const [x,z0,z1]of plan.gutters){const g=on(secondary,x);if(g.k>=8){drawn++;run+=g.len;}girder+=Math.abs(z1-z0);assert.equal(on(plain,x).k,0,'not in the plain batch');}
