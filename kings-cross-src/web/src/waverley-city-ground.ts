@@ -381,7 +381,8 @@ export const CALTON_LIP={box:[270,304,-154,-134] as const,step:2.2,gaps:.2,minSl
  *  R-wv3-c2, -c3: grass and scrub to the road edges). Inside `box` ([x0, x1, z0, z1]) the unmapped ground is painted grass, under the
  *  footways, land use, paths and streets, so the lane reads as a lane between grass verges (GROUND_CRISP sharpens a grass edge at this
  *  range) and CALTON_LAWN tones it as the hill's rough grass. ASSUMED box. */
-export const CALTON_VERGE={box:[303,346,-240,-176] as const} as const;
+// own capture p1: the city's lawn green read (101,115,64), brighter and greener than the hill in front, (85,93,61): `paint` an olive aimed there
+export const CALTON_VERGE={box:[303,346,-240,-176] as const,paint:'#445a26'} as const;
 export const CALTON_SHOULDER_PAINT={boxes:[CALTON_SHOULDER.box,CALTON_CREST.box],paint:.88,mix:[.45,.8] as const} as const;
 /** Whether (x, z) lies in the panorama's sight-line wedge (CALTON_SHOULDER.clear). */
 export function inPanoramaWedge(x:number,z:number):boolean{const C=CALTON_SHOULDER.clear,a=Math.atan2(z-C.eye[1],x-C.eye[0])*180/Math.PI;return a>=C.az[0]&&a<=C.az[1];}
@@ -767,7 +768,7 @@ function paintGround(ground:Pick<Terrain,'normalAt'|'heightAt'>,slopeAt:(x:numbe
  for(let x=x0;x<x1;x+=cell)for(let z=z0;z<z1;z+=cell)if(slope(x,z)>UNMAPPED_ROCK_DEG){g.fillStyle=TONES[Math.floor(hash(x,z,11)*TONES.length)];g.fillRect((x-x0)*s,(z-z0)*s,cell*s+.5,cell*s+.5);}
  const wvStreets=LANDUSE===WAVERLEY_LANDUSE;
  // W21 C6 (CALTON_VERGE): the unmapped bank by the Calton lane is rough grass, under the footways, the land use and the streets
- if(wvStreets){const [vx0,vx1,vz0,vz1]=CALTON_VERGE.box;g.fillStyle=GROUND_COLOURS.grass;g.fillRect((vx0-x0)*s,(vz0-z0)*s,(vx1-vx0)*s,(vz1-vz0)*s);}
+ if(wvStreets){const [vx0,vx1,vz0,vz1]=CALTON_VERGE.box;g.fillStyle=CALTON_VERGE.paint;g.fillRect((vx0-x0)*s,(vz0-z0)*s,(vx1-vx0)*s,(vz1-vz0)*s);}
  // the footways (STREET_EDGE) under the land use, so a garden beside the street paints over its own side
  if(wvStreets){g.lineCap='round';g.lineJoin='round';g.strokeStyle=STREET_PAINT.footway;for(const r of LANDUSE.roads){const e=streetEdges(r.width);if(!e)continue;g.lineWidth=e.footway*s;line(r.line);g.stroke();}g.lineCap='butt';g.lineJoin='miter';}
  const A=LANDUSE.areas;

@@ -89,8 +89,8 @@ export function waverleySandstone(id:string):Rgb{
  *  whose roofs and stacks the frozen North Bridge camera's Market Street wet-road checks see past): an ASSUMED pitch of 34-52 degrees, a platform rise of
  *  3.5-6.5 m, and the tenement stacks every 9-13 m, 2.6-3.8 m long, 1.6-2.4 m over the ridge (R-wv3-c2, -c3: dense, long stacks). */
 export function roofVariety(id:string):RoofVariety{
- const h=mixedHash(id),f=(k:number,n:number)=>((h>>>k)%n)/(n-1);
- return {pitchDeg:34+18*f(3,10),maxRise:OLD_TOWN_ROOF.rise[0]+(OLD_TOWN_ROOF.rise[1]-OLD_TOWN_ROOF.rise[0])*f(7,7),chimneySpacing:OLD_TOWN_ROOF.spacing[0]+(OLD_TOWN_ROOF.spacing[1]-OLD_TOWN_ROOF.spacing[0])*f(11,5),
+ const h=mixedHash(id),f=(k:number,n:number)=>((h>>>k)%n)/(n-1),sp=(OLD_TOWN_GABLETS.ids as readonly string[]).includes(id)?CREST_STACKS.spacing:OLD_TOWN_ROOF.spacing; // W21 (CREST_STACKS)
+ return {pitchDeg:34+18*f(3,10),maxRise:OLD_TOWN_ROOF.rise[0]+(OLD_TOWN_ROOF.rise[1]-OLD_TOWN_ROOF.rise[0])*f(7,7),chimneySpacing:sp[0]+(sp[1]-sp[0])*f(11,5),
   stack:{along:.9,across:2.6+1.2*f(15,4),above:OLD_TOWN_ROOF.above[0]+(OLD_TOWN_ROOF.above[1]-OLD_TOWN_ROOF.above[0])*f(19,5)},maxArea:OLD_TOWN_ROOF.maxArea,maxHeight:OLD_TOWN_ROOF.maxHeight,
   platformDormers:{toward:OLD_TOWN_DORMERS.toward,cos:OLD_TOWN_DORMERS.cos,spacing:OLD_TOWN_DORMERS.spacing[0]+(OLD_TOWN_DORMERS.spacing[1]-OLD_TOWN_DORMERS.spacing[0])*f(25,5)}};
 }
@@ -108,6 +108,11 @@ export const OLD_TOWN_DORMERS={toward:[0,-1] as Pt,cos:.35,spacing:[5.5,8]} as c
  *  blocks are tenements and public buildings under pitched slate (R-wv3-c2, -c3), measured 30-45 m tall from the low side of the ridge
  *  (LiDAR), where ROOF_ASSUMED flattened every block over 30 m or 3,000 m2 as modern. An unshaped, unflat-kind Old Town block stays
  *  pitched to `maxHeight` m and `maxArea` m2 (its rise still capped, so a deep plan keeps its platform). ASSUMED. */
+/** W21 C5 (city scorer 1, 8987e54d, C5 gap 3, and scorer 2's gap 3: the Old Town crest, panorama x 150-650, y 360-420, "a flat wall of grey
+ *  blocks" where R-wv3-c2 shows tall tenements "with dense stacks"): the crest's blocks (OLD_TOWN_GABLETS.ids, the Old Town blocks with
+ *  the panorama's roofline) carry their stacks every `spacing` m (OLD_TOWN_ROOF.spacing elsewhere), about one at each tenement's party
+ *  wall. ASSUMED. */
+export const CREST_STACKS={spacing:[4.5,6.5]} as const;
 export const OLD_TOWN_ROOF={rise:[3,10],spacing:[6.5,10],above:[2.2,3.4],tone:[.72,1.18],maxHeight:48,maxArea:4500} as const;
 /** W3 C1: the Castle's buildings are dark grey-brown stone, a dark crowning mass on the ridge from Calton Hill (R-wv3-c3) and Princes
  *  Street (R-wv3-a), where the city's sandstone tones read as a pale smudge in the haze. Blocks whose centre lies in the Castle's box
