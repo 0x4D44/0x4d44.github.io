@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import type {Pt} from '../../core/geo.ts';
 import type {Terrain} from '../../core/terrain.ts';
 import type {WaverleyScene as WaverleyData} from '../../core/waverley-data.ts';
-import {Batch,material,cityMaterial,windowNight,FACADE_GLASS} from './materials.ts';
+import {Batch,material,cityMaterial,windowNight,FACADE_GLASS,CITY_TEXTURES} from './materials.ts';
 import type {Rgb,MaterialName} from './materials.ts';
 import {centre,fillSurface,meshAdder,walls} from './waverley-mesh.ts';
 import {cityHeight,tinyBlock,LIDAR_HEIGHTS} from './waverley-city-heights.ts';
@@ -362,6 +362,17 @@ const lumOf=(c:readonly number[])=>.2126*c[0]+.7152*c[1]+.0722*c[2];
 /** The band tone `band` lifted so that the block's `stone` times it is at least STONE_FLOOR.floor in luminance (unchanged when it is). */
 export function flooredBand(stone:readonly number[],band:readonly [number,number,number]):readonly [number,number,number]{
  const l=lumOf([stone[0]*band[0],stone[1]*band[1],stone[2]*band[2]]);if(l>=STONE_FLOOR.floor)return band;const k=STONE_FLOOR.floor/l;return [band[0]*k,band[1]*k,band[2]*k];
+}
+/** W20 C5 (both city scorers, 318381d5, C5 gap 2: "too pale and clean buff/cream", panorama x 120-300, y 400-480 and x 1100-1280,
+ *  y 400-500; R-wv3-c2, -c3: the fabric a darker, weathered grey-brown, block by block): a windowed block's stone-and-band product (after
+ *  STONE_FLOOR) is held to `cap` in linear luminance (the pale cleaned honey, cream and buff blocks, up to 1.43, fall to it; the as-built
+ *  grey, about 1.04, barely moves), and a block so held keeps only `chroma` of its colour's departure from its grey, so a cleaned block
+ *  reads weathered buff-grey, not cream. The darker blocks keep their own tones below the cap, so the city still varies block by block. Not the modern,
+ *  Calton Road or sliver stones (their own remedies). ASSUMED. */
+export const WEATHERED_STONE={cap:1,chroma:.62} as const;
+export function weatheredStone(c:readonly number[]):[number,number,number]{
+ const l=lumOf(c);if(l<=WEATHERED_STONE.cap)return [c[0],c[1],c[2]];const k=WEATHERED_STONE.cap/l,L=l*k,W=WEATHERED_STONE.chroma;
+ return [L+(c[0]*k-L)*W,L+(c[1]*k-L)*W,L+(c[2]*k-L)*W];
 }
 /** W11 C4: the modern offices and the New Waverley (Caltongate) blocks are faced in pale new sandstone and render (R-wv3-d2: the
  *  buildings beyond the station's east end, right of the roof, pale buff stone and grey glazing; general knowledge: New Waverley built
@@ -728,6 +739,45 @@ export function facadeRhythm(id:string,oldTown:boolean):{u:number;v:number;shift
  const bay=R.bay[0]+(R.bay[1]-R.bay[0])*f(0),storey=R.storey[0]+(R.storey[1]-R.storey[0])*f(10);
  return {u:FACADE_RHYTHM.map[0]/bay,v:FACADE_RHYTHM.map[1]/storey,shift:f(20)*FACADE_RHYTHM.map[0]};
 }
+/** W20 C5 (both city scorers, 318381d5, C5 gap 1: "one repeated grid on every block", panorama x 900-1280, y 390-500 and the left half;
+ *  R-wv3-c2: lot by lot the windows differ in size, small Old Town sashes beside tall Georgian ones): each windowed face (the
+ *  FACADE_RHYTHM key: a lot or an edge) takes its own window size. Its window and surround (`block`, shares of the map's bay and
+ *  storey: the glass FACADE_GLASS.stone with citySash's surround, 11 px each side, the cill 13 px under, the hood 19 px over, of the
+ *  stone map's 300 x 360 px) are drawn `width` times as wide about the bay's centre and `height` times as tall from the cill up, the
+ *  stone between stretched or squeezed to fill the bay (a continuous remap of the map's UV in the walls' program, so the bay's edges and
+ *  the mip level stay; the night's lit panes read the same UV, so they follow). The Old Town's from `old`, the New Town's from `new`, by
+ *  a hash of the face's key; a face narrower than FACE_COLS.narrow of a bay (one narrowed window, or a pier) is never widened, so its
+ *  window keeps its stone at the corners. A modern block, the Castle's and the Calton turret keep the map's (1, 1). ASSUMED ranges. */
+export const FACADE_WINDOWS={old:{width:[.72,1.12],height:[.74,1]},new:{width:[.86,1.36],height:[.8,1]},
+ block:(()=>{const g=FACADE_GLASS.stone,[w,h]=CITY_TEXTURES.stone.px;return {x:[g[0]-11/w,g[1]+11/w],y:[g[2]-13/h,g[3]+19/h]};})()} as const;
+export function facadeWindows(key:string,oldTown:boolean):[number,number]{
+ const h=mixedHash(`${key}#windows`),f=(sh:number)=>((h>>>sh)%1000)/1000,R=oldTown?FACADE_WINDOWS.old:FACADE_WINDOWS.new;
+ return [R.width[0]+(R.width[1]-R.width[0])*f(3),R.height[0]+(R.height[1]-R.height[0])*f(14)];
+}
+/** The walls' map UV remapped bay by bay (FACADE_WINDOWS): `vFabricLot` the face's (width, height). Piecewise linear in each axis, so
+ *  the bay's edges (0 and 1) stay where they are and the remap is continuous across them. Then `vMapUv` names the remapped UV for every
+ *  chunk after it (the map, the glass's day variation and the night's lit panes). */
+export const FACADE_WINDOWS_GLSL=(()=>{const B=FACADE_WINDOWS.block,v=(a:number,b:number)=>`vec2( ${a.toFixed(4)}, ${b.toFixed(4)} )`;
+ return `
+#ifdef FABRIC_LOT
+ vec2 fabCell = floor( vMapUv ), fabF = vMapUv - fabCell;
+ vec2 fabA = ${v(B.x[0],B.y[0])}, fabB = ${v(B.x[1],B.y[1])};
+ vec2 fabC = vec2( 0.5 - ( 0.5 - fabA.x ) * vFabricLot.x, fabA.y ), fabD = vec2( 0.5 + ( fabB.x - 0.5 ) * vFabricLot.x, fabA.y + ( fabB.y - fabA.y ) * vFabricLot.y );
+ vec2 fabLo = fabF * fabA / fabC, fabMid = fabA + ( fabF - fabC ) * ( fabB - fabA ) / ( fabD - fabC ), fabHi = fabB + ( fabF - fabD ) * ( 1.0 - fabB ) / ( 1.0 - fabD );
+ vec2 fabUv = fabCell + mix( mix( fabLo, fabMid, step( fabC, fabF ) ), fabHi, step( fabD, fabF ) );
+#define vMapUv fabUv
+#endif
+`;})();
+/** Patch the walls' material with FACADE_WINDOWS: the `fabricLot` attribute (each vertex its face's width and height) remaps the map's UV. */
+export function facadeWindowMaterial<M extends THREE.Material>(m:M):M{
+ const before=m.onBeforeCompile,key=m.customProgramCacheKey();
+ m.defines={...m.defines,FABRIC_LOT:''};
+ m.onBeforeCompile=(sh,r)=>{before.call(m,sh,r);
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec2 fabricLot;\nvarying vec2 vFabricLot;').replace('#include <begin_vertex>','#include <begin_vertex>\n vFabricLot = fabricLot;');
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 vFabricLot;').replace('#include <map_fragment>',`${FACADE_WINDOWS_GLSL}#include <map_fragment>`);};
+ m.customProgramCacheKey=()=>`${key}+waverley-facade-windows`;
+ return m;
+}
 /** The ring's edges with each one's outward plan normal (either winding). */
 function outwardEdges(ring:readonly Pt[]):{a:Pt;p:Pt;o:Pt}[]{
  const r=[...ring];let signed=0;for(let i=0;i<r.length;i++){const p=r[i],q=r[(i+1)%r.length];signed+=p[0]*q[1]-q[0]*p[1];}
@@ -811,11 +861,12 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
  // a tall window and surround to each 3.0 x 3.6 m bay, materials.ts CITY_TEXTURES.stone), toned to Edinburgh's grey-buff sandstone
  // (R-wv3-c, -c3); the shades and the per-block variation are ASSUMED, not a facade survey.
  const style=options.style;
- const sandstone=cityMaterial('stone').clone() as THREE.MeshLambertMaterial;sandstone.color.setHex(style?.stone??WAVERLEY_CITY_STONE);sandstone.vertexColors=true;if(!style)fabricBounce(castleAir(sandstone,'fabric'));
+ const sandstone=cityMaterial('stone').clone() as THREE.MeshLambertMaterial;sandstone.color.setHex(style?.stone??WAVERLEY_CITY_STONE);sandstone.vertexColors=true;if(!style)facadeWindowMaterial(fabricBounce(castleAir(sandstone,'fabric')));
  const slate=material('slate').clone() as THREE.MeshLambertMaterial;slate.color.multiply(new THREE.Color(0xada99f));slate.vertexColors=true;if(!style)castleAir(slate,'fabric');
  slate.userData.snowRoof=true;
  const snowRoof:number[]=[];
  const wallWindowData:number[]=[];
+ const fabricLot:number[]=[];
  const buildings=new Batch({colored:true}),plainWalls=new Batch({colored:true}),buildingTops=new Batch({colored:true}),shops=new Batch(),streets=options.style?.streets??new Streets();
  const foot=ground.heightAt?(p:Pt)=>ground.heightAt!(p[0],p[1]):undefined;
  const ashlar=material('stone').clone() as THREE.MeshLambertMaterial;ashlar.color.setHex(style?.ashlar??WAVERLEY_CITY_ASHLAR);ashlar.vertexColors=true;if(!style)fabricBounce(castleAir(ashlar,'fabric'));
@@ -846,7 +897,7 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
   // W5 C5: the block's own tone (CITY_BANDS), whole (cityToned)
   const hashedBand=cityBandTone(b.id,!style&&cityToned(b)),band0=oldTownBand(b.id,hashedBand,oldTown&&!castle),bs=hashedBand.map(v=>1+(v-1)*CITY_BANDS.slate); // W17: OLD_TOWN_SOOT re-tones the stone, not the slates
   // W11: the wall's stone and band lifted to STONE_FLOOR, or a modern block's pale stone (MODERN_STONE)
-  const modern=!!stone&&modernBlock(b),band=stone?flooredBand(stone,band0):band0,sb:readonly number[]=stone?(modern?MODERN_STONE.rgb:b.id===CALTON_ROAD_BLOCK.id?CALTON_ROAD_BLOCK.stone:sliverBlock(b,h)?SLIVER.stone:[stone[0]*band[0],stone[1]*band[1],stone[2]*band[2]]):[1,1,1];
+  const modern=!!stone&&modernBlock(b),band=stone?flooredBand(stone,band0):band0,sb:readonly number[]=stone?(modern?MODERN_STONE.rgb:b.id===CALTON_ROAD_BLOCK.id?CALTON_ROAD_BLOCK.stone:sliverBlock(b,h)?SLIVER.stone:weatheredStone([stone[0]*band[0],stone[1]*band[1],stone[2]*band[2]])):[1,1,1];
   const R=CASTLE_RUBBLE.walls,color:Rgb=castle&&stone?[blockColor[0]*R[0],blockColor[1]*R[1],blockColor[2]*R[2]]:stone?[blockColor[0]*sb[0]*tone[0]*lift,blockColor[1]*sb[1]*tone[1]*lift,blockColor[2]*sb[2]*tone[2]*lift]:blockColor;
   const slates:Rgb=castle?[roofColor[0]*CASTLE_TONE.roof[0],roofColor[1]*CASTLE_TONE.roof[1],roofColor[2]*CASTLE_TONE.roof[2]]:[roofColor[0]*bs[0],roofColor[1]*bs[1],roofColor[2]*bs[2]];
   // One foundation plane, ASSUMED 0.15m rendering sink. Elevated OSM parts keep their real
@@ -863,6 +914,7 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
   // W12 C5: each wall face its own rhythm (FACADE_LOTS), four vertices (eight UV numbers) a face; a modern block keeps one
   // W14 pass 3: each face's grid fitted between its sill anchor (the ground at the face, or a shopfront's top) and its eave (FACE_GRID)
   const wallFoot=b.minHeight?base+b.minHeight:base-.15,shopBlock=plan.eave-base>=SHOP_BAND.minWall;
+  const lotFrom=wallFrom/3,lots:number[]=new Array(Math.max(0,buildings.positions.length/3-lotFrom)*2).fill(1); // W20 C5 (FACADE_WINDOWS): each vertex its face's window size
   if(!style&&!plain)for(let i0=wallFrom/3*2,i=i0;i<buildings.uvs.length;i+=8){const face=Math.floor((i-i0)/8),r=facadeRhythm(modern||!face?b.id:`${b.id}#${face}`,oldTown),k=i/2,P=buildings.positions;
    const ends:Pt[]=[[P[k*3],P[k*3+2]],[P[k*3+3],P[k*3+5]]],mid:Pt=[(ends[0][0]+ends[1][0])/2,(ends[0][1]+ends[1][1])/2];
    const ground=b.minHeight?wallFoot:Math.max(base,...(foot?ends.map(foot):[base]));
@@ -877,6 +929,8 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
    // but cannot make one row stone, and seen from below the roof in front hides the row it lifted. Each face keeps its ground anchor
    const anchor=shop?ground+SHOP_BAND.height:ground,g=faceGrid(top-anchor,r.v);
    let c=faceCols(len,r.u); // W15 pass 2 (FACE_COLS): whole bays across the face, stone at its corners
+   if(!modern&&!castle&&!(turret&&i>=turretBand)){const [fw,fh]=facadeWindows(modern||!face?b.id:`${b.id}#${face}`,oldTown),narrow=len<FACADE_RHYTHM.map[0]/r.u*FACE_COLS.narrow;
+    for(let q=0;q<4;q++){lots[(k-lotFrom+q)*2]=narrow?Math.min(1,fw):fw;lots[(k-lotFrom+q)*2+1]=fh;}}
    // W18 C5 (OLD_TOWN_FACES): an Old Town face's own brightness
    // keyed by the mapped outline's edge the face stands on, and on an edge of FACADE_LOTS.min or more by 12 m along it, so a crease's
    // cut never splits one wall's tone at the ridge line
@@ -900,6 +954,7 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
    const phase=cityBlockHash(b.id)*0.61803398875, seed=phase-Math.floor(phase);
    const windowProfile=b.id===EAST_STATION_OFFICE?2:Number(b.id===WEST_STATION_OFFICE);
    for(let i=wallFrom;i<buildings.positions.length;i+=3)wallWindowData.push(seed,windowProfile);
+   fabricLot.push(...lots);
   }
   const roofFrom=buildingTops.colors.length;
   if(ruin&&!tomb){const k0=plainWalls.colors.length;fillSurface(plainWalls,b.outer,b.holes,()=>plan.eave);for(let i=k0;i<plainWalls.colors.length;i+=3)plainWalls.colors.splice(i,3,...color);} // W12: a ruin's top is its stone, not slates
@@ -951,6 +1006,7 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
  if(!style){
   const walls=group.getObjectByName('waverley-building-walls') as THREE.Mesh|undefined;
   walls?.geometry.setAttribute('wallWindowData',new THREE.Float32BufferAttribute(wallWindowData,2));
+  walls?.geometry.setAttribute('fabricLot',new THREE.Float32BufferAttribute(fabricLot,2));
  }
  const tops=group.getObjectByName(style?.names.tops??'waverley-building-tops') as THREE.Mesh|undefined;
  tops?.geometry.setAttribute('snowRoof',new THREE.Float32BufferAttribute(snowRoof,2));

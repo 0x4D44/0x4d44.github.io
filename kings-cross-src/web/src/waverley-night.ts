@@ -48,6 +48,13 @@ export const WAVERLEY_UNDERSIDE_NIGHT_OPACITY = .97;
 export const WAVERLEY_WALL_TILE = [3, 3.6] as const;
 /** Wave 6: a city window this near the eye (m) dims from 1 at `to` to `floor` at `from` (waverleyWindowLight). ASSUMED. */
 export const WAVERLEY_NEAR_WINDOW = {from:3, to:12, floor:.1} as const;
+/** W20 C5 (both city scorers, 318381d5: at night the panorama's Old Town, x 0-500, y 380-480, shows very few lit windows for 22:00,
+ *  and the right-hand blocks' lit windows, x 1090-1230, are one cool blue-white): a home's (not an office's) windows are lit on
+ *  `share` (the fewest, then the range a block's seed spreads over: 0.31-0.43, was 0.21-0.31), of which `cool` are cool white (0.12,
+ *  was 0.36: most rooms tungsten or warm white, each its own warmth and brightness, winLight); and a far wall's pane keeps more of its
+ *  size, `far` half-width and half-height of the bay (was 0.085, 0.13), and its gain falls by `fall` (was 0.24), so a far ridge reads
+ *  as many small lit rooms. Offices and the station's slit frontage are unchanged. ASSUMED shares. */
+export const WAVERLEY_HOME_WINDOWS = {share: [.31, .12], cool: .12, far: [.11, .18], fall: .13} as const;
 export const WAVERLEY_WALL_WINDOWS = {
   cell: WAVERLEY_WALL_TILE,
   profile: {
@@ -62,20 +69,20 @@ vec3 waverleyWindowLight( vec2 uv, vec2 span, vec2 building, float distanceM, fl
   float slitBlock = step(1.5, building.y);
   float farWall = smoothstep( 140.0, 460.0, distanceM );
   float floorUse = winHash( vec2( 0.0, cell.y ), seed, 2.0 );
-  float homeShare = 0.21 + 0.10 * fract( seed * 3.71 + 0.29 );
+  float homeShare = ${WAVERLEY_HOME_WINDOWS.share[0].toFixed(2)} + ${WAVERLEY_HOME_WINDOWS.share[1].toFixed(2)} * fract( seed * 3.71 + 0.29 );
   // Occupied office floors are mostly on, with rooms still out on every floor.
   float share = mix( homeShare, mix( 0.22, 0.83, step( 0.38, floorUse ) ), office );
-  float cool = mix( 0.36, 0.83, office );
+  float cool = mix( ${WAVERLEY_HOME_WINDOWS.cool.toFixed(2)}, 0.83, office );
   // Rooms in the east frontage switch independently, with only a weak floor bias.
   share = mix(share, 0.38 + 0.14 * floorUse, slitBlock);
   cool = mix(cool, 0.58, slitBlock);
   vec4 h = vec4( winHash( cell, seed, 1.0 ), 1.0, winHash( cell, seed, 3.0 ), winHash( cell, seed, 4.0 ) );
   float size = winHash( cell, seed, 5.0 );
-  vec2 halfSize = mix( vec2( 0.15, 0.27 ), vec2( 0.085, 0.13 ), farWall ) * mix( 0.75, 1.06, size );
+  vec2 halfSize = mix( vec2( 0.15, 0.27 ), vec2( ${WAVERLEY_HOME_WINDOWS.far.map(v=>v.toFixed(3)).join(', ')} ), farWall ) * mix( 0.75, 1.06, size );
   halfSize *= mix( 1.0, 0.90, office );
   halfSize.y *= mix(1.0, 0.72 + 0.28 * size, slitBlock);
   vec4 rect = vec4( 0.5 - halfSize.x, 0.5 + halfSize.x, 0.56 - halfSize.y, 0.56 + halfSize.y );
-  float gain = mix( 0.51 - 0.24 * farWall, 0.55 - 0.22 * farWall, office );
+  float gain = mix( 0.51 - ${WAVERLEY_HOME_WINDOWS.fall.toFixed(2)} * farWall, 0.55 - 0.22 * farWall, office );
   gain *= mix(1.0, 0.56 + 0.36 * h.w, slitBlock);
   float farPixel = smoothstep( 0.28, 0.64, max( span.x, span.y ) );
   vec3 pane = winLight( h, night, share, 0.0, cool ) * winPane( f, rect, span * 0.5 ) * winRoom( f.y, rect );

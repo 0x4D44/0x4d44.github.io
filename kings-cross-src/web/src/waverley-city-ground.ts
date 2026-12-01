@@ -564,8 +564,15 @@ export const LAWN_EVEN={even:.95,patch:[150,195,85] as const} as const;
  *  and stay. And the path edge's band (GROUND_CRISP.soft) is narrowed to `soft`. ASSUMED. */
 export const LAWN_FLAT={reach:.25,flat:.75,wide:6,clamp:[.8,1.25] as const,soft:.9} as const;
 export const STREET_NEAR={near:[50,80],bare:.25,edge:[.015,.05],crisp:.85,cells:[.07,.22,1.4],mix:[.4,.35,.25],amp:.16,fade:[.03,.15],patchCell:6,patch:[.62,.78],patchTone:.88} as const;
+/** W20 C6 (both city scorers, 318381d5: a stretched grey-tan smear on the slope under the burial ground's wall, wv-calton-hill-panorama
+ *  day x 310-520, y 555-640): MEASURED (Node raycast from the panorama eye, .scratch/probe.ts) it is the ground cover in `box` (world x0,
+ *  x1, z0, z1: Regent Road and its footway under the Old Calton Burial Ground's east wall, 90-130 m from the eye), on near-level ground
+ *  (normals 0.93-1.0 up): the cover's 1 m texels spread over 8-20 px there, past STREET_NEAR's 80 m, so the road, its footway and the
+ *  wall's foot blur into one gradient. In `box` the near street's crisp edges and wear patches (STREET_NEAR) reach out to `far` m from the
+ *  eye. Only this box: no other view's street changes. ASSUMED reach. */
+export const REGENT_ROAD={box:[278,330,-242,-192] as const,far:[135,170] as const} as const;
 export function groundCrisp<M extends THREE.MeshLambertMaterial>(m:M):M{
- const before=m.onBeforeCompile,key=m.customProgramCacheKey(),C=GROUND_CRISP,T=GRASS_TUFT,S=STREET_NEAR,f=(v:number)=>v.toFixed(3);
+ const before=m.onBeforeCompile,key=m.customProgramCacheKey(),C=GROUND_CRISP,T=GRASS_TUFT,S=STREET_NEAR,RR=REGENT_ROAD,f=(v:number)=>v.toFixed(3);
  m.onBeforeCompile=(sh,r)=>{before.call(m,sh,r);
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vCrispW;').replace('#include <begin_vertex>','#include <begin_vertex>\nvCrispW = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vCrispW;\nfloat crispLawn = 0.0;\nfloat crispGreen( vec3 c ) { return ( c.g - 0.5 * ( c.r + c.b ) ) / ( dot( c, vec3( 0.2126, 0.7152, 0.0722 ) ) + 0.02 ); }\nfloat tuftHash( vec2 p ) { p = fract( p * vec2( 0.3183099, 0.3678794 ) + 0.1 ); p *= 17.0; return fract( p.x * p.y * ( p.x + p.y ) ); }\nfloat tuftNoise( vec2 x ) { vec2 i = floor( x ), f = fract( x ); f = f * f * ( 3.0 - 2.0 * f ); return mix( mix( tuftHash( i ), tuftHash( i + vec2( 1, 0 ) ), f.x ), mix( tuftHash( i + vec2( 0, 1 ) ), tuftHash( i + vec2( 1, 1 ) ), f.x ), f.y ); }')
@@ -596,6 +603,9 @@ export function groundCrisp<M extends THREE.MeshLambertMaterial>(m:M):M{
     crisp *= mix( 1.0, ( 1.0 + ${f(T.amp)} * ( 2.0 * tuft - 1.0 ) ) * mix( 1.0, ${f(T.tussockDark)}, tuss ), tuftOn ); }
    // W16 C6: the street near the eye (STREET_NEAR): its kerb and carriageway edges crisp, its surface grained and patched
    { float stOn = ( 1.0 - smoothstep( ${f(S.near[0])}, ${f(S.near[1])}, length( vCrispW - cameraPosition ) ) ) * ( 1.0 - smoothstep( ${f(S.bare)}, 0.5, kg ) );
+    // W20 C6 (REGENT_ROAD): the street under the burial ground's wall takes the near street's edges and patches out to REGENT_ROAD.far
+    stOn = max( stOn, step( ${f(RR.box[0])}, vCrispW.x ) * step( vCrispW.x, ${f(RR.box[1])} ) * step( ${f(RR.box[2])}, vCrispW.z ) * step( vCrispW.z, ${f(RR.box[3])} )
+     * ( 1.0 - smoothstep( ${f(RR.far[0])}, ${f(RR.far[1])}, length( vCrispW - cameraPosition ) ) ) * ( 1.0 - smoothstep( ${f(S.bare)}, 0.5, kg ) ) );
     {
      vec3 stY = vec3( 0.2126, 0.7152, 0.0722 );
      float L0 = dot( c0, stY ), L1 = dot( c1, stY ), L2 = dot( c2, stY ), L3 = dot( c3, stY ), L4 = dot( c4, stY );
