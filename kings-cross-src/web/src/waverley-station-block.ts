@@ -598,9 +598,18 @@ export function concourseCarvingTexture():THREE.CanvasTexture|null{
   const roll=(x0:number,x1:number,y0:number,y1:number):void=>{const gr=g.createLinearGradient(x0,0,x1,0);for(const [t,c]of R)gr.addColorStop(t,hex(C[c]));g.fillStyle=gr;g.fillRect(x0,y0,x1-x0,y1-y0);};
   roll(X,X+R_W,42,206);roll(X+W-R_W,X+W,42,206);
   g.fillStyle=hex(C.soot);g.fillRect(X+R_W,42,5,164);g.fillRect(X+W-R_W-5,42,5,164);
-  const leaf=g.createLinearGradient(X+W/2-44,0,X+W/2+44,0);leaf.addColorStop(0,hex(C.light));leaf.addColorStop(.5,hex(C.lit));leaf.addColorStop(1,hex(C.shade));
-  g.fillStyle=hex(C.soot);g.beginPath();g.moveTo(X+W/2+3,54);g.quadraticCurveTo(X+W/2+51,122,X+W/2+3,198);g.quadraticCurveTo(X+W/2-43,122,X+W/2+3,54);g.fill();
-  g.fillStyle=leaf;g.beginPath();g.moveTo(X+W/2,50);g.quadraticCurveTo(X+W/2+46,120,X+W/2,194);g.quadraticCurveTo(X+W/2-46,120,X+W/2,50);g.fill();
+  // Wave 21 (station baselines 8987e54d s1/s2 S5 5: "still small grooves; b3 shows a large scroll with a rosette"): the middle of the
+  // face, between the rolled edges, one large volute - a soot groove with a lit lip winding 1.75 turns in to an eye 0.6 of the face's
+  // width across - and a rosette in its eye (eight lit petals on soot, a dark heart, a lit boss), in place of wave 20's acanthus swell,
+  // so the face reads as b3's carved scroll. The face is 0.6 m by 0.74 m on 256 x 164 px, so the curls are squashed (FY) to stand round.
+  // No new triangles; the night flattening (concourseCarvingNight) covers the pier and side cells, not this face. ASSUMED, after R-wv1-b3.
+  {const cx=X+W/2,cy=122,FY=(164/WAVERLEY_CONCOURSE_UNIT.capital[1])/(W/(WAVERLEY_CONCOURSE_UNIT.pilaster+WAVERLEY_CONCOURSE_UNIT.capital[0])),R0=74,turns=1.75;
+   const vol:[number,number][]=[];for(let i=0,n=96;i<=n;i++){const t=i/n,a=-Math.PI/2+t*turns*Math.PI*2,r=R0*(1-.62*t);vol.push([cx+Math.cos(a)*r,cy+Math.sin(a)*r*FY]);}
+   const line=(color:string,w:number,dx:number,dy:number):void=>{g.strokeStyle=color;g.lineWidth=w;g.lineCap='round';g.lineJoin='round';g.beginPath();vol.forEach(([x,y],i)=>i?g.lineTo(x+dx,y+dy):g.moveTo(x+dx,y+dy));g.stroke();};
+   line(hex(C.soot),16,2,2);line(hex(C.light),6,-6,-6);
+   const er=30;g.fillStyle=hex(C.soot);g.beginPath();g.ellipse(cx,cy,er,er*FY,0,0,Math.PI*2);g.fill();
+   g.fillStyle=hex(C.light);for(let k=0;k<8;k++){const a=k*Math.PI/4;g.beginPath();g.ellipse(cx+Math.cos(a)*er*.5,cy+Math.sin(a)*er*.5*FY,er*.36,er*.17,a,0,Math.PI*2);g.fill();}
+   g.fillStyle=hex(C.recess);g.beginPath();g.ellipse(cx,cy,er*.24,er*.24*FY,0,0,Math.PI*2);g.fill();g.fillStyle=hex(C.lit);g.beginPath();g.ellipse(cx-1,cy-1,er*.12,er*.12*FY,0,0,Math.PI*2);g.fill();}
   const foot=g.createLinearGradient(0,206,0,256);foot.addColorStop(0,hex(C.light));foot.addColorStop(.45,hex(C.lit));foot.addColorStop(1,hex(C.soot));g.fillStyle=foot;g.fillRect(X,206,W,50);
   for(const x of [X+26,X+W-26]){const b=g.createRadialGradient(x-7,224,3,x,231,22);b.addColorStop(0,hex(C.light));b.addColorStop(.55,hex(C.lit));b.addColorStop(1,hex(C.soot));g.fillStyle=b;g.beginPath();g.arc(x,231,22,0,Math.PI*2);g.fill();}}
  // Wave 16: the console's side in profile (x 132-380, y 261-507: u along its depth from the wall, v up; CONCOURSE_CARVING_CELLS.scroll):

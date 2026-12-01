@@ -168,7 +168,11 @@ export interface BookingHallFriezePart {pts:[number,number][];layer:'relief'|'li
 // Pass 2 (w20 hall p1 cmp score: "the garland a short V across about 40%; c2's swag sweeps across about 58%"): between the smaller putti's
 // inner hands (FRIEZE_PUTTI, FRIEZE_PUTTO_SCALE), from 0.256 to 0.744, about half the panel, as a shallow U: a flat bottom (the sine's
 // 0.6 power) 0.13 under the hands. ASSUMED.
-export function bookingHallSwag(t:number):[number,number,number]{const sag=Math.sin(Math.PI*t),u=Math.pow(sag,.6);return [.256+.488*t,.609-.13*u,.03+.04*sag];}
+// Wave 21 (station baselines 8987e54d S5 4: "the swag is shallow, with no centre; c2's sags nearly to the base with a hanging fruit
+// cluster at its centre"): from the left putto's inner hand to the right one's inner hip (FRIEZE_SWAG_ENDS, under its raised elbow, as
+// c2's), a deep U whose middle line falls 0.19 to o 0.5, its lower edge about 0.41, so with the pendant (bookingHallFriezeParts) it
+// hangs to just over the plinth line. ASSUMED, from R-wv1-c2.
+export function bookingHallSwag(t:number):[number,number,number]{const sag=Math.sin(Math.PI*t),u=Math.pow(sag,.75),[f0,f1]=FRIEZE_SWAG_ENDS;return [f0+(f1-f0)*t,FRIEZE_SWAG_HANG-(FRIEZE_SWAG_HANG-.5)*u,.03+.04*sag];}
 /** Wave 19: the putti's squeeze across the panel, drumPanels / 16 (1 on wave 8-18's 16-panel drum). */
 export const FRIEZE_SQUEEZE=WAVERLEY_HALL.drumPanels/16;
 /** Wave 19: each putto's centre across its panel (was 0.2 and 0.8), so about 7 cm of ground shows between its raised elbow and the
@@ -176,14 +180,26 @@ export const FRIEZE_SQUEEZE=WAVERLEY_HALL.drumPanels/16;
 // Wave 20 p1 stood them at 0.25 and 0.75 on the 16-panel drum (FRIEZE_SQUEEZE 1).
 // Pass 2 (w20 hall p1 cmp score: "the putti nearly touch the pilasters and each other ... stand them at the outer quarter"): at 0.18 and
 // 0.82, each drawn FRIEZE_PUTTO_SCALE of wave 18's size about its feet.
-export const FRIEZE_PUTTI=[.18,.82] as const;
+// Wave 21 (station baselines 8987e54d S5 1-2: the putti at full height, the right one's inner elbow raised): at 0.195 and 0.805, so
+// each figure's outer edge keeps 0.04 m or more of ground from its pilaster.
+export const FRIEZE_PUTTI=[.195,.805] as const;
 /** Wave 20 pass 2 (w20 hall p1 cmp score, "scale the putti down about 20-25%"): each putto 0.76 of wave 18's size, about its feet, so
  *  blue ground shows above the swag and between each figure and its pilaster (R-wv1-c2). ASSUMED. */
-export const FRIEZE_PUTTO_SCALE=.76;
+// Wave 21 (station baselines 8987e54d s1/s2 S5 1: "the putti fill about 70% of the blue ground's height; in c2 about 90%, heads just
+// under the dentils"): 1.0 (was 0.76) up the frieze, the curls' top at o 1.07, just under the dentils' foot (o 1.08), so the figure fills
+// about 0.9 of the ground (o 0.3-1.15). ASSUMED, R-wv1-c2.
+export const FRIEZE_PUTTO_SCALE=1;
+/** Wave 21: each putto's scale across the panel (FRIEZE_PUTTO_SCALE is up it): 0.9, a little slimmer than its height asks, so two
+ *  full-height figures and the swag between them still fit the 1.57 m panel with ground at the pilasters. ASSUMED. */
+export const FRIEZE_PUTTO_WIDTH=.9;
+/** Wave 21: the swag's ends across the panel - the left putto's inner hand (its frame's x -0.1) and the right one's inner hip (x -0.1,
+ *  under its raised elbow) - and the height they hang from (o, the hands' height on the full-size figure). ASSUMED. */
+export const FRIEZE_SWAG_ENDS=[FRIEZE_PUTTI[0]+.1*FRIEZE_PUTTO_WIDTH,FRIEZE_PUTTI[1]-.08*FRIEZE_PUTTO_WIDTH] as const;
+export const FRIEZE_SWAG_HANG=.69;
 /** A point of a putto drawn in its own frame (x out towards its pilaster, o up wave 5's frieze) on the panel: mirrored for the right
  *  putto, scaled by FRIEZE_PUTTO_SCALE about the plinth (o 0.3) and drawn 0.028 up so its shade copy stays on the panel. The frieze's
  *  geometry and its map both place the figures through this. */
-export function friezePuttoAt(c:number,x:number,o:number):[number,number]{const s=c<.5?-1:1,k=FRIEZE_PUTTO_SCALE;return [c+s*FRIEZE_SQUEEZE*k*x,.328+(o-.3)*k];}
+export function friezePuttoAt(c:number,x:number,o:number):[number,number]{const s=c<.5?-1:1,k=FRIEZE_PUTTO_SCALE;return [c+s*FRIEZE_SQUEEZE*FRIEZE_PUTTO_WIDTH*x,.328+(o-.3)*k];}
 export function bookingHallFriezeParts():BookingHallFriezePart[]{
  const parts:BookingHallFriezePart[]=[],put=(kind:BookingHallFriezePart['kind'])=>(pts:[number,number][]):void=>{parts.push({pts,layer:kind.endsWith('Light')?'light':'relief',kind});};
  // A band along a polyline, one quad a segment (every part a convex polygon: the room's faces are fans), w(i) its half-width at point i.
@@ -228,33 +244,33 @@ export function bookingHallFriezeParts():BookingHallFriezePart[]{
   // Wave 20 (station baselines 318381d5 S5 1: "stiff silhouettes with both arms raised; c2 shows relaxed figures holding ribbons"):
   // the left putto's outer arm hangs easy at its side, the hand at the thigh holding a ribbon's end (c2's left figure); the right one
   // rests its hand on its curls, the elbow out (c2's right figure).
-  if(s<0){lband('arm',[[.06,.8],[.088,.72],[.08,.645]],[.025,.021,.018]);put('arm')(L(ell(.08,.632,.021,.021,6)));
-   lband('ribbon',[[.08,.625],[.1,.575],[.088,.52],[.104,.47]],[.009,.006,.009,.005]);}
-  // (Pass 2: the elbow tucked in, 0.092 out, was 0.11, so the smaller figure stays clear of its pilaster.)
-  else{lband('arm',[[.06,.8],[.092,.875],[.068,.975]],[.025,.02,.017]);put('arm')(L(ell(.062,.99,.022,.022,6)));
-   lband('ribbon',[[.06,1.0],[.09,.97],[.1,.9],[.088,.83],[.1,.76]],[.009,.006,.009,.006,.005]);}
-  lband('arm',[[-.06,.79],[-.094,.725],[-.1,.67]],[.025,.021,.018]);                        // the inner arm, down to the garland at the hip
+  // Wave 21 (station baselines 8987e54d S5 2: "the arm raised to the head does not read at native size; it needs a clear raised-elbow
+  // silhouette"): as c2's right figure, the right putto raises its INNER arm, the elbow well out at the head's height (0.18 from its
+  // middle) and the hand on its curls, so blue ground shows in the crook between arm and head; its outer arm hangs holding a ribbon's end
+  // as the left one's does. The swag's right end at its hip under the elbow (FRIEZE_SWAG_ENDS).
+  lband('arm',[[.06,.8],[.088,.72],[.08,.645]],[.025,.021,.018]);put('arm')(L(ell(.08,.632,.021,.021,6)));
+  lband('ribbon',[[.08,.625],[.1,.575],[.088,.52],[.104,.47]],[.009,.006,.009,.005]);
+  if(s<0)lband('arm',[[-.06,.79],[-.094,.725],[-.1,.67]],[.025,.021,.018]);                 // the inner arm, down to the garland at the hip
+  else{lband('arm',[[-.055,.8],[-.18,.97]],[.025,.021]);put('arm')(L(ell(-.18,.97,.021,.021,6)));
+   lband('arm',[[-.18,.97],[-.05,1.035]],[.019,.017]);put('arm')(L(ell(-.045,1.035,.021,.021,6)));}
   lband('drape',[[-.082,.625],[-.02,.607],[.04,.588],[.082,.57]],[.024,.026,.026,.022]);      // the drape across the hips, high over the weight leg
   put('drape')(L([[.05,.585],[.098,.57],[.092,.505],[.062,.528]]));                          // its fold falling over the free hip
   put('plinth')(L([[-.11,.3],[.11,.3],[.11,.322],[-.11,.322]]));                          // the base line under its feet
   // The lit middle of the belly, tapered at both ends, and a lozenge on the head.
   put('bodyLight')(L([[.012,.6],[.044,.645],[.044,.77],[.012,.818],[-.024,.77],[-.024,.645]]));
   put('headLight')(L([[hx+.026,.89],[hx+.052,.93],[hx+.026,.975],[hx,.93]]));
-  // Wave 20: from the garland's end at the inner hand a ribbon rises in twisting folds away from the body, up over the garland to the
-  // bow at the panel's top middle (c2), not straight up beside the head, where waves 9-19's read as a second raised arm.
-  // (Pass 2, own hall1 capture: a straight run read as a V of rods over the garland; now a loose S, c2's ribbons wave.)
-  // (Pass 2: drawn on the panel from the hand to the bow, so it still reaches the middle from the smaller, outer figures.)
-  // (Pass 2b, own hall5 capture: at 0.008-0.009 the two ribbons read as bold rods in an inverted V over the swag; finer, 0.005-0.006
-  // with 0.003 twists, waving 0.035 either side, so they read as ribbons.)
-  {const [h0,h1]=L([[-.1,.69]])[0]!,e:[number,number]=[.5+s*.012,1.0],line:[number,number][]=Array.from({length:7},(_,k)=>{const t=k/6;return [h0+(e[0]-h0)*t+s*.035*Math.sin(2*Math.PI*t),h1+(e[1]-h1)*t];});
-   band('ribbon',line,i=>[.005,.003,.006,.003,.006,.003,.005][i]!);}
  }
- // Wave 20: the bow where the two ribbons meet, at the panel's top middle: two loops, a knot and two short tails (c2).
- {const B=(pts:readonly (readonly [number,number])[]):[number,number][]=>pts.map(([f,o])=>[f,o+.028]);
-  // (Pass 2: 0.06 lower, over the smaller figures.)
-  put('ribbon')(B([[.5,.97],[.455,1.005],[.462,.95]]));put('ribbon')(B([[.5,.97],[.538,.95],[.545,1.005]]));
-  band('ribbon',[[.494,.965],[.478,.925],[.488,.885]],i=>i%2?.005:.007,B);band('ribbon',[[.506,.965],[.522,.925],[.512,.885]],i=>i%2?.005:.007,B);
-  put('ribbon')(B(ell(.5,.97,.012,.012,6)));}
+ // Wave 21 (station baselines 8987e54d S5 3: "the ribbons meet at a single bow at top centre; c2 has two separate S-shaped ribbons, each
+ // with its own bow and free ends"): over each half of the swag a ribbon in an S - the left one from behind its putto's head, the right
+ // one from its putto's raised elbow - to its own bow (two loops and a knot), from which two tails fall free in folds; the panel's middle
+ // stays open ground. Panel units, the halves drawn apart, not mirrored (c2's are not). ASSUMED shapes, from R-wv1-c2.
+ for(const [run,bow,tails]of [
+  [[[.29,1.045],[.31,1.062],[.34,1.035],[.37,1.0],[.395,1.012],[.415,1.0]],[.415,1.0],[[[.413,.993],[.4,.95],[.414,.905],[.4,.86],[.41,.82]],[[.42,.993],[.44,.955],[.432,.91],[.448,.87]]]],
+  [[[.625,1.0],[.612,1.036],[.6,1.045],[.583,1.015],[.57,.998]],[.565,.995],[[[.567,.988],[.582,.945],[.568,.9],[.582,.855],[.572,.815]],[[.56,.988],[.54,.95],[.548,.905],[.533,.865]]]]] as const){
+  band('ribbon',run,i=>i%2?.0045:.007);
+  const [bf,bo]=bow;put('ribbon')([[bf,bo],[bf-.042,bo+.03],[bf-.036,bo-.012]]);put('ribbon')([[bf,bo],[bf+.036,bo-.012],[bf+.042,bo+.03]]);
+  for(const t of tails)band('ribbon',t,i=>i%2?.0045:.0065);
+  put('ribbon')(ell(bf,bo,.012,.012,6));}
  // The garland: fourteen segments, its lower edge swelling over each fruit (bookingHallSwag).
  const SW=12,sw=Array.from({length:SW+1},(_,i)=>bookingHallSwag(i/SW));
  for(let i=0;i<SW;i++){const [fa,oa,ha]=sw[i]!,[fb,ob,hb]=sw[i+1]!,ba=ha*(1+.3*(i%2)),bb=hb*(1+.3*((i+1)%2));put('swag')([[fa,oa-ba],[fb,ob-bb],[fb,ob+hb*.8],[fa,oa+ha*.8]]);}
@@ -262,7 +278,10 @@ export function bookingHallFriezeParts():BookingHallFriezePart[]{
  // Wave 20 (c2's fruit-heavy swag): two more round the sag and each a little larger.
  for(const [t,dr,r]of [[.17,.2,.035],[.27,-.5,.033],[.73,-.5,.033],[.83,.2,.035],[.4,-.7,.037],[.5,-.35,.046],[.6,-.7,.037],[.33,.3,.03],[.67,.3,.03]] as const){const [f,o,h]=bookingHallSwag(t);put('fruit')(ell(f,o+h*dr,r,r*1.07,6));}
  // A large bunch of grapes hanging under the sag, to just above the base line.
- {const [,o,h]=bookingHallSwag(.5),y=o-h*1.05;put('fruit')([[.458,y],[.542,y],[.53,y-.04],[.5,y-.066],[.47,y-.04]]);}// wave 11: 0.06 deep (was 0.085), clear of the plinth
+ // Wave 21 (S5 4: "a hanging fruit cluster (pendant) at its centre", c2): the bunch larger, 0.09 across and down to o 0.34, with three
+ // grapes proud of it, so it reads as a pendant under the sag, clear of the plinth line.
+ {const [f,o,h]=bookingHallSwag(.5),y=o-h*1.05;put('fruit')([[f-.045,y],[f+.045,y],[f+.035,y-.04],[f,y-.064],[f-.035,y-.04]]);
+  for(const [df,dy]of [[-.022,-.012],[.022,-.012],[0,-.04]] as const)put('fruit')(ell(f+df,y+dy,.017,.018,6));}
  return parts;
 }
 /** The dome's glass height over the hall floor at plan radius r from its axis (a spherical cap on the drum). */
