@@ -327,9 +327,6 @@ float carvingNight = ${CONCOURSE_CARVING_NIGHT.flatten.toFixed(2)}*uStationLampL
 if (vMapUv.x < ${((K.pier[1]+K.console[0])/2).toFixed(3)}) { diffuseColor.rgb = mix(diffuseColor.rgb,${v(C.stone)}*${CONCOURSE_CARVING_NIGHT.pier.toFixed(2)},carvingNight); }
 else if (vMapUv.x < ${((K.scroll[1]+K.string[0])/2).toFixed(3)} && vMapUv.y < ${((K.scroll[3]+K.console[2])/2).toFixed(3)}) { diffuseColor.rgb = mix(diffuseColor.rgb,${v(C.side)},carvingNight); }
 // concourse-carving-night-end`;}
-/** Wave 20 (station baselines 318381d5 S5 4): the cornice strips (indices into WAVERLEY_CONCOURSE_UNIT.moulding's steps) drawn bay by
- *  bay in each bay's tone: the corona's lit face (its top, unseen from the concourse, stays one strip). */
-export const CONCOURSE_CORONA_TONED:readonly number[]=[4];
 /** Wave 20 (station baselines 318381d5 S5 3): a console's rolled edge on its front, shaded across its width as a cylinder lit from the
  *  upper left - stops (0 at the roll's left edge, 1 at its right) in the carved palette's tones, lit to shade, with no pale line at either
  *  edge - and the roll's width on the 256 px front cell (R_W, about 0.11 m of the 0.6 m face). ASSUMED. */
@@ -426,11 +423,6 @@ export function concourseUnitBatches(areas:readonly Pick<WaverleyArea,'outer'|'t
    for(let j=0;j+1<U.moulding.length;j++){const [o1,d1]=U.moulding[j],[o2,d2]=U.moulding[j+1],y1=h-d1,y2=h-d2,dy=y2-y1,dof=o2-o1;
     // Wave 14 pass 2: the frieze graded, darkest up under the corona's soffit (the cast shadow), the drip colour at its foot.
     const c=dof>0&&dy<=.05?(dy===0&&o2>.3?soffit:channel):dof===0&&j===1?drip:sunlit,c2=dof===0&&j===1?soffit:c;
-    // Wave 20 (station baselines 318381d5 S5 4: "between x 120 and 340 the upper wall is nearly one tone from bay to bay; the plinth
-    // carries the variation"): the corona's lit face cut at the piers (under the consoles), each bay's piece in
-    // that bay's tone, as its fascia and jambs are, so the whole upper wall steps with the bay. CONCOURSE_CORONA_TONED names the strips.
-    if(CONCOURSE_CORONA_TONED.includes(j)&&len>=2){for(let k=0;k<n;k++){const sa=(o:number):number=>k?k*w:-o*tS,sb=(o:number):number=>k<n-1?(k+1)*w:len+o*tE,t=tone(k+1),ct=shadeBy(c,t),ct2=shadeBy(c2,t);
-     stone.poly([at(sa(o1),o1,y1),at(sb(o1),o1,y1),at(sb(o2),o2,y2),at(sa(o2),o2,y2)],[[sa(o1),y1],[sb(o1),y1],[sb(o2),y2],[sa(o2),y2]],{facing:[out[0]*dy,-dof,out[1]*dy],colors:[ct,ct,ct2,ct2]});}continue;}
     stone.poly([at(-o1*tS,o1,y1),at(len+o1*tE,o1,y1),at(len+o2*tE,o2,y2),at(-o2*tS,o2,y2)],[[-o1*tS,y1],[len+o1*tE,y1],[len+o2*tE,y2],[-o2*tS,y2]],{facing:[out[0]*dy,-dof,out[1]*dy],colors:[c,c,c2,c2]});}
    // Wave 14: the drip's cast shadow on the wall under the cornice's foot, U.dripShadow deep, never lower than the fascia's top (p3: on
    // the two-storey unit p1-p2 ran it down over the whole upper storey).

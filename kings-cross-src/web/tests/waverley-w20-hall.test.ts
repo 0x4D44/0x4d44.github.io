@@ -1,14 +1,13 @@
 // Wave 20, the booking hall's drum and the concourse units (station baselines 318381d5 s1/s2, S5 1-4; w19 hall p1 cmp score section 4):
 // one frieze panel to each of the dome's 16 rib bays; relaxed putti whose ribbons rise from the garland's ends to a bow at the panel's top
 // middle, not beside their heads; a heavier fruit swag; a corbel under each pilaster on a mid-oak rosette band (R-wv1-c, c2); the units'
-// consoles modelled in graded light; the corona's lit face toned bay by bay (R-wv1-b3).
+// consoles modelled in graded light (R-wv1-b3). (Pass 2: the corona's per-bay tone, not visible at wv-platform-11-east's scale in the
+// w20 hall p1 cmp score, withdrawn.)
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {rgb} from '../src/materials.ts';
-import {bookingHallBatches,bookingHallFrame,bookingHallFriezeParts,bookingHallSwag,WAVERLEY_HALL,WAVERLEY_HALL_PAINT} from '../src/waverley-booking-hall.ts';
-import {CONCOURSE_CONSOLE_ROLL,CONCOURSE_CORONA_TONED,concourseUnitBatches,WAVERLEY_CONCOURSE_UNIT,WAVERLEY_CONCOURSE_UNIT_IDS} from '../src/waverley-station-block.ts';
-import {unpackWaverleyScene} from '../../core/waverley-data.ts';
-import dataFile from '../src/data/waverley-scene.json' with {type:'json'};
+import {bookingHallBatches,bookingHallFrame,bookingHallFriezeParts,bookingHallSwag,FRIEZE_PUTTI,friezePuttoAt,WAVERLEY_HALL,WAVERLEY_HALL_PAINT} from '../src/waverley-booking-hall.ts';
+import {CONCOURSE_CONSOLE_ROLL,WAVERLEY_CONCOURSE_UNIT} from '../src/waverley-station-block.ts';
 
 const H=WAVERLEY_HALL;
 const lum=(c:readonly number[]):number=>.2126*c[0]!+.7152*c[1]!+.0722*c[2]!;
@@ -20,18 +19,34 @@ test('W20 S5 2: the drum\'s panels match the dome\'s ribs, every pilaster under 
 
 test('W20 S5 1: the left putto\'s outer arm hangs at its side; no ribbon rises beside a putto\'s head',()=>{
  const parts=bookingHallFriezeParts(),arms=parts.filter(p=>p.kind==='arm');
- // The left putto's outer side is toward f 0: its outermost arm point is below the shoulder (o 0.8), the hand at the thigh.
- const leftOuter=arms.flatMap(p=>p.pts).filter(([f])=>f<.25);
- assert.ok(leftOuter.length>0&&Math.max(...leftOuter.map(([,o])=>o))<=.87,'the left putto\'s outer arm no higher than its shoulder (0.8, drawn 0.028 up, its width)');
- // Over the head's height (o 0.85 up), a ribbon may stand only clear of each putto's head (0.1 or more across from its centre) or at
- // the panel's middle bow.
- for(const p of parts.filter(q=>q.kind==='ribbon'))for(const [f,o]of p.pts)if(o>=.85&&o<=1.0){
-  for(const c of [.25,.75]){const hc=c+(c<.5?1:-1)*.012;if(Math.abs(f-hc)<.1&&Math.abs(f-.5)>.06){
-   // The right putto's hand rests on its curls (c2), its ribbon falling on the outer side: allowed only outward of its head.
-   assert.ok((c>.5&&f>hc+.06),`a ribbon at f ${f.toFixed(3)}, o ${o.toFixed(3)} beside the putto at ${c}`);}}}
- // The inner ribbons meet at the bow at the panel's top middle.
- const top=parts.filter(q=>q.kind==='ribbon').flatMap(p=>p.pts).filter(([,o])=>o>1.02);
+ // Each putto's own frame (friezePuttoAt): its shoulders at o 0.8, its head's centre at x -0.012, o 0.93 (pass 2: the figures 0.76 size).
+ const [cl]=FRIEZE_PUTTI,shoulder=friezePuttoAt(cl,0,.8)[1];
+ // The left putto's outer side is toward f 0: its outermost arm points no higher than its shoulder (plus the arm's width), the hand low.
+ const leftOuter=arms.flatMap(p=>p.pts).filter(([f])=>f<cl);
+ assert.ok(leftOuter.length>0&&Math.max(...leftOuter.map(([,o])=>o))<=shoulder+.05,'the left putto\'s outer arm no higher than its shoulder');
+ // Between the shoulders' height and the head's top, a ribbon stands only clear of each putto's head (0.075 or more across from its
+ // centre), except the right putto's, falling on its outer side from the hand on its curls (c2), or at the panel's middle bow.
+ const [,oTop]=friezePuttoAt(cl,0,1.07);
+ for(const p of parts.filter(q=>q.kind==='ribbon'))for(const [f,o]of p.pts)if(o>=shoulder&&o<=oTop){
+  for(const c of FRIEZE_PUTTI){const hc=friezePuttoAt(c,-.012,0)[0];if(Math.abs(f-hc)<.075&&Math.abs(f-.5)>.06)
+   assert.ok((c>.5&&f>hc+.04),`a ribbon at f ${f.toFixed(3)}, o ${o.toFixed(3)} beside the putto at ${c}`);}}
+ // The inner ribbons meet at the bow at the panel's top middle, over the heads.
+ const top=parts.filter(q=>q.kind==='ribbon').flatMap(p=>p.pts).filter(([,o])=>o>oTop);
  assert.ok(top.some(([f])=>Math.abs(f-.5)<.02),'a bow at the panel\'s top middle');
+});
+
+// Pass 2 (w20 hall p1 cmp score: "the panels read crowded ... putti about 20-25% smaller at the outer quarter, the swag across about
+// 55-60% as a shallow U, blue ground above it and beside the pilasters"): the composition asked in panel units.
+test('W20 S5 1-2: each panel composed as c2\'s - small outer putti, a wide shallow swag, open ground above',()=>{
+ const parts=bookingHallFriezeParts(),fig=parts.filter(p=>!['swag','fruit','ribbon'].includes(p.kind)).flatMap(p=>p.pts);
+ const sw=parts.filter(p=>p.kind==='swag'||p.kind==='fruit').flatMap(p=>p.pts),fs=sw.map(([f])=>f);
+ assert.ok(Math.max(...fs)-Math.min(...fs)>=.48,`swag across ${(Math.max(...fs)-Math.min(...fs)).toFixed(2)} of the panel`);
+ // A shallow U: its middle third within 0.04 of its lowest point (flat-bottomed), and the sag no deeper than 0.15 under the hands.
+ const [,oh]=bookingHallSwag(0),[,om]=bookingHallSwag(.5),[,o3]=bookingHallSwag(1/3);
+ assert.ok(oh-om<=.15&&o3-om<=.04,`sag ${(oh-om).toFixed(3)}, a third along ${(o3-om).toFixed(3)} above the bottom`);
+ // The figures stand under 0.92 of the frieze (wave 5's o 0.3-1.15), so blue ground shows above their heads; each centred in its outer quarter.
+ assert.ok(Math.max(...fig.map(([,o])=>o))<=.92,'ground above the figures');
+ for(const c of FRIEZE_PUTTI)assert.ok(Math.min(c,1-c)>=.125&&Math.min(c,1-c)<=.25,`a putto at ${c}`);
 });
 
 test('W20 S5 1: a heavier fruit swag - fuller, with nine fruit and the grapes',()=>{
@@ -49,7 +64,7 @@ test('W20 S5 1-2: a corbel under every pilaster, standing proud of a mid-oak ros
  const F=bookingHallFrame(),turns=fronts.map(v=>{const dx=v.p[0]!-cx,dz=v.p[2]!-cz;return Math.atan2(dx*F.n[0]+dz*F.n[1],dx*F.u[0]+dz*F.u[1])/(Math.PI*2)*H.drumPanels;}),az=new Set(turns.map(t=>(Math.round(t)+H.drumPanels)%H.drumPanels));
  assert.equal(az.size,H.drumPanels,`${az.size} corbel faces`);
  assert.ok(turns.every(t=>Math.abs(t-Math.round(t))*2*Math.PI*r1/H.drumPanels<=bw/2+1e-6),'each centred on its pilaster');
- assert.ok(bw<=H.drumPilaster+.05,'about the pilaster\'s width');
+ assert.ok(bw<=H.drumPilaster+.03,'about the pilaster\'s width');
  // The brackets' oak fronts in the band's foot, under the blocks; nothing hangs below the cornice (wave 20 pass 2: hung brackets showed
  // past the far side's edge over the dome's glass).
  const feet=vs.filter(v=>same(v.c,frame)&&rad(v.p)<H.drumRadius-.12-1e-3&&rad(v.p)>r1+.01&&v.p[1]!<H.height+bh-1e-6);
@@ -70,18 +85,4 @@ test('W20 S5 3: the console\'s rolled edges shaded as a cylinder: lit near the l
  assert.ok(R[crest]![0]<=.34,'the lit crest towards the light');
  assert.ok(tones[0]!<tones[crest]!&&tones[tones.length-1]!<tones[crest]!,'darker edges either side of the crest');
  for(let i=crest+1;i<tones.length;i++)assert.ok(tones[i]!<=tones[i-1]!,'into shade, away from the light');
-});
-
-test('W20 S5 4: the corona\'s lit face steps in tone with its bays',()=>{
- const data=unpackWaverleyScene(dataFile as never),U=WAVERLEY_CONCOURSE_UNIT;
- assert.ok(CONCOURSE_CORONA_TONED.length>0);
- const [o1,d1]=U.moulding[CONCOURSE_CORONA_TONED[0]!]!,[,d2]=U.moulding[CONCOURSE_CORONA_TONED[0]!+1]!,face=d1-d2;
- let steps=0;
- for(const id of WAVERLEY_CONCOURSE_UNIT_IDS){const b=data.buildings.find(x=>x.id===id)!,{stone}=concourseUnitBatches([b],()=>0);
-  const h=Number(b.tags['building:levels'])>0?3*Number(b.tags['building:levels']):U.height,tones:number[]=[];
-  for(let q=0;q+3<stone.count;q+=4){const ys=[0,1,2,3].map(k=>stone.positions[(q+k)*3+1]!);
-   if(Math.abs(Math.max(...ys)-(h-d2))<1e-6&&Math.abs(Math.min(...ys)-(h-d1))<1e-6&&Math.abs(Math.max(...ys)-Math.min(...ys)-face)<1e-6)tones.push(stone.colors[q*3+1]!);}
-  for(let k=1;k<tones.length;k++)if(Math.abs(tones[k]!/tones[k-1]!-1)>=.2)steps++;}
- assert.ok(o1>0);
- assert.ok(steps>=20,`${steps} tone steps along the corona`);
 });

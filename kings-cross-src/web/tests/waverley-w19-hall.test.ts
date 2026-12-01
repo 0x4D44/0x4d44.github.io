@@ -24,15 +24,15 @@ test('W19 S5 4 (re-pinned w20): one panel to each rib bay, the ground between th
 });
 
 // Wave 20 (re-pin, deliberate; was: the left putto 0.400 m wide within 1 cm, wave 18's raised elbow to inner hand, and 0.06 m of ground
-// past a 0.32 m pilaster): the station baselines 318381d5 (S5 1) read both raised arms as stiff, so the left putto's outer arm now hangs at
-// its side and the figure is narrower; both putti are asked here, each no wider than wave 18's 0.40 m and at least 0.30 m, with 0.06 m of
-// ground between it and its (now 0.24 m) pilaster.
-test('W19 S5 4 (re-pinned w20): each putto wave 18\'s size or less in metres, with ground between it and its pilaster',()=>{
+// past a 0.32 m pilaster): the station baselines 318381d5 (S5 1) read both raised arms as stiff, and the w20 hall p1 cmp score read the
+// 16 panels as crowded ("scale the putti down about 20-25% and stand them at the outer quarter, clear of the pilasters"), so each putto is
+// now 0.76 of wave 18's size: asked here, each 0.25-0.32 m wide, with at least 0.04 m of ground between it and its (now 0.2 m) pilaster.
+test('W19 S5 4 (re-pinned w20): each putto about three quarters of wave 18\'s size, with ground between it and its pilaster',()=>{
  const panel=2*Math.PI*H.drumRadius/H.drumPanels,parts=bookingHallFriezeParts(),fig=parts.filter(p=>p.kind!=='swag'&&p.kind!=='fruit'&&p.kind!=='ribbon');
  for(const side of [-1,1]){const fs=fig.filter(p=>p.pts.every(([f])=>side<0?f<.5:f>.5)).flatMap(p=>p.pts.map(([f])=>f)),[f0,f1]=[Math.min(...fs),Math.max(...fs)];
-  assert.ok((f1-f0)*panel<=.4+1e-9&&(f1-f0)*panel>=.3,`putto ${((f1-f0)*panel).toFixed(3)} m wide`);
+  assert.ok((f1-f0)*panel<=.32&&(f1-f0)*panel>=.25,`putto ${((f1-f0)*panel).toFixed(3)} m wide`);
   const outer=side<0?f0:1-f1;
-  assert.ok(outer*panel>=H.drumPilaster/2+.06,`the putto's outer edge ${(outer*panel).toFixed(2)} m from the pilaster's centre`);}
+  assert.ok(outer*panel>=H.drumPilaster/2+.04,`the putto's outer edge ${(outer*panel).toFixed(2)} m from the pilaster's centre`);}
 });
 
 test('W19 S5 1: the console spans the fascia, from under the corona to the fascia\'s foot or lower',()=>{
