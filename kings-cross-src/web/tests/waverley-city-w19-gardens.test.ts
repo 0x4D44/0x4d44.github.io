@@ -20,10 +20,11 @@ test('W19 C3: a castle-side tree\'s crown is open clumps, each lit on top, its u
  const g=scene.group.getObjectByName('waverley-garden-crowns') as THREE.Mesh,{vertexShader:vs,fragmentShader:fs}=program(g.material as THREE.Material);
  const K=CANOPY_CLUMPS;
  assert.ok(vs.includes('W19 C3: a castle-side tree\'s clumps spread'),'in the program');
- assert.ok(vs.includes(`( leafC - leafO ) * mix( 1.0, ${f(K.spread)}, leafOpenC )`)&&vs.includes(`${f(K.size)} * mix( 1.0, ${f(K.tall)}, vLeafTall )`));
+ assert.ok(vs.includes('( leafC - leafO ) * mix( 1.0, leafSpreadC, leafOpenC )')&&vs.includes(`${f(K.tall.spread)}, vLeafTall )`)&&vs.includes(`${f(K.tall.size)}, vLeafTall )`));
  // spread out, each clump smaller, the crown no wider than before: (reach x spread + size x clump) within 10% of (reach + clump)
- assert.ok(K.spread>1&&K.size<1&&K.tall<=1&&K.near.spread>=K.spread&&K.near.size<=K.size);
- for(const [sp,sz] of [[K.spread,K.size],[K.near.spread,K.near.size]])assert.ok(.52*sp+.58*sz<=1.1*(.52+.58),'no wider than the placed crown');
+ // landing scorer (p1): far crowns keep BASE's clump layout (loose clumps floated over the cliff), a tall crown overlaps its clumps
+ assert.equal(K.spread,1);assert.equal(K.size,1);assert.ok(K.near.spread>1&&K.near.size<1&&K.tall.spread<K.near.spread&&K.tall.size>K.near.size);
+ for(const [sp,sz] of [[K.near.spread,K.near.size],[K.tall.spread,K.tall.size]])assert.ok(.52*sp+.58*sz<=1.1*(.52+.58),'no wider than the placed crown');
  assert.ok(vs.includes(`smoothstep( ${f(K.near.within*.7)}, ${f(K.near.within)}, length( leafO - cameraPosition ) )`),'the near crowns opened most');
  assert.ok(fs.includes(`mix( ${f(K.gain)}, 1.0, clamp( uLeafNight, 0.0, 1.0 ) )`)&&fs.includes(`mix( 1.0, ${f(K.nearGain)}, leafNear * ( 1.0 - clamp( uLeafNight, 0.0, 1.0 ) ) )`),'the gains by day only');
  assert.ok(fs.includes(`leafBumpK = mix( 1.0, ${f(K.bump)}, leafNear )`)&&fs.includes('* leafBumpK * ('),'the near clumps\' bump eased');
@@ -61,6 +62,7 @@ test('W19 C3: some rock-foot belt crowns are emergent heads, grown upward',()=>{
  assert.ok(belt.length>40,`${belt.length} belt trees`);
  assert.ok(lifted.length>=.12*belt.length&&lifted.length<=.35*belt.length,`${lifted.length} of ${belt.length} emergent`);
  for(const t of lifted){const k=rockFootLift(t);assert.ok(k>=ROCK_FOOT_EMERGENT.lift[0]&&k<=ROCK_FOOT_EMERGENT.lift[1]);}
+ assert.ok(ROCK_FOOT_EMERGENT.lift[1]<=1.3&&ROCK_FOOT_EMERGENT.aspect<=1.3,'heads that stay one mass on the rock (landing scorer p1)');
  // nothing else lifts: not the gardens, not the shrubs
  assert.ok(trees.filter(t=>!belt.includes(t)).every(t=>rockFootLift(t)===1));
 });
@@ -77,6 +79,7 @@ test('W19 C3: a mown lawn near the eye loses its broad tone waves, the stripes k
  assert.ok(fs.includes('W19 C3: the lawn\'s broad tone waves taken out'));
  assert.ok(fs.includes('lawnLocal = dot( c0, lawnY )')&&fs.includes(`textureLod( map, vMapUv, ${f(L.wide)} )`));
  assert.ok(fs.includes(`${f(L.flat)} * crispLawn`),'only on the mown lawn near the eye');
+ assert.ok(fs.includes(`crispLawn = smoothstep( 0.0, ${f(L.reach)}, crispNear )`)&&L.reach>0&&L.reach<=.5,'out to the far part of the near lawn, inside the crisp range');
  // the wide mip spans the broad patches (LAWN.patch 18 m, up to 1.2 x across); the stripes keep a subtle share of their contrast
  assert.ok(2**L.wide>=36,'patches averaged');assert.ok(L.flat>=.5,'stripes subtle');
  // the lawn lit nearer one even sheet (own capture p1e: the facets' light the rest of the bands), still under 1 (W18)

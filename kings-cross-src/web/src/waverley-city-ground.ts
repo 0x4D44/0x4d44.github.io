@@ -238,7 +238,9 @@ export const CASTLE_BROADLEAF=true;
  *  few taller trees stand out of the canopy): `share` of the rock-foot belt's woodland trees (a seed per tree) on ground under `below` m
  *  draw their crown `lift` times deeper (a seed between), grown upward from where its foot was, so emergent heads break the tiers. Drawing
  *  only: the placed trees (and their seating) are unchanged. ASSUMED share and size. */
-export const ROCK_FOOT_EMERGENT={share:.22,lift:[1.3,1.55] as [number,number],below:30} as const;
+// landing scorer (p1, efe6df37): the emergent heads climbed the lit rock (x 1090-1180, y 450-540) and their stretched clump clouds let top
+// clumps stand off loose: lift 1.3-1.55 to 1.15-1.3, and a crown no taller than `aspect` times its width (its clumps stay one mass)
+export const ROCK_FOOT_EMERGENT={share:.22,lift:[1.15,1.3] as [number,number],below:30,aspect:1.25} as const;
 export const rockFootLift=(t:{x:number;z:number;y:number;kind:string;hung?:true}):number=>t.kind==='wood'&&t.hung&&t.y<ROCK_FOOT_EMERGENT.below&&inBox(t,ROCK_FOOT.box)&&hash(t.x,t.z,91)<ROCK_FOOT_EMERGENT.share?lerp(ROCK_FOOT_EMERGENT.lift,hash(t.x,t.z,92)):1;
 /** W18 C3 (both city scorers, 7a84404b: wv-castle-from-princes-st's foreground, y 590-640, "lawn and path only a sliver; no shrub bank",
  *  where R-wv3-a has an open lawn, a path edge and a rhododendron bank at the tree foot). MEASURED, Node raycast from the frozen eye: the
@@ -560,7 +562,7 @@ export const LAWN_EVEN={even:.95,patch:[150,195,85] as const} as const;
  *  kept) the lawn's luminance spread fell only 22.7 to 21.2; at the Scott eye's grazing angle the 4 m stripes themselves draw the long
  *  bands, so they keep only 1 - `flat` of their contrast (subtle). The near grass's tufts (GRASS_TUFT) are the program's, not the map's,
  *  and stay. And the path edge's band (GROUND_CRISP.soft) is narrowed to `soft`. ASSUMED. */
-export const LAWN_FLAT={flat:.75,wide:6,clamp:[.8,1.25] as const,soft:.9} as const;
+export const LAWN_FLAT={reach:.25,flat:.75,wide:6,clamp:[.8,1.25] as const,soft:.9} as const;
 export const STREET_NEAR={near:[50,80],bare:.25,edge:[.015,.05],crisp:.85,cells:[.07,.22,1.4],mix:[.4,.35,.25],amp:.16,fade:[.03,.15],patchCell:6,patch:[.62,.78],patchTone:.88} as const;
 export function groundCrisp<M extends THREE.MeshLambertMaterial>(m:M):M{
  const before=m.onBeforeCompile,key=m.customProgramCacheKey(),C=GROUND_CRISP,T=GRASS_TUFT,S=STREET_NEAR,f=(v:number)=>v.toFixed(3);
@@ -608,7 +610,9 @@ export function groundCrisp<M extends THREE.MeshLambertMaterial>(m:M):M{
     } }
    diffuseColor.rgb = mix( c0, crisp, crispNear );
    // W18 C3: a mown lawn lit as one even sheet (LAWN_EVEN)
-   crispLawn = crispNear * smoothstep( 0.9, 1.0, k0 ) * ( 1.0 - span );
+   // W19 C3 (landing scorer p1: the Scott lawn's long bands not visibly fewer): the even light and flat tone reach the lawn out to where
+   // the crisp fade is a quarter in (about 225 m, LAWN_FLAT.reach), not fading from 120 m: the bands lie on the far part of the slope
+   crispLawn = smoothstep( 0.0, ${f(LAWN_FLAT.reach)}, crispNear ) * smoothstep( 0.9, 1.0, k0 ) * ( 1.0 - span );
    // W19 C3: the lawn's broad tone waves taken out (LAWN_FLAT)
    { vec3 lawnY = vec3( 0.2126, 0.7152, 0.0722 );
     float lawnLocal = dot( c0, lawnY ), lawnWide = dot( textureLod( map, vMapUv, ${f(LAWN_FLAT.wide)} ).rgb, lawnY );
@@ -831,7 +835,7 @@ export function buildWaverleyCityGround(ground:Terrain,footprints:Footprints,LAN
     let form:string|undefined;
     if(wv){const f=formOf(t);form=f.form;q.setFromEuler(new THREE.Euler(f.lean.x,r*6.283,f.lean.z));
      // a conifer no slimmer than CONIFER.aspect: shortened, never widened (height 2 ch sy over a foot 2 crown min(sx,sz))
-     const sy=f.form==='conifer'?Math.min(f.sy,CONIFER.aspect*t.crown*Math.min(f.sx,f.sz)/ch):t.birch?Math.min(f.sy,BIRCH_SPECIMEN.depth*t.height/2/ch):f.sy,lift=rockFootLift(t); // W19 C3: an emergent head (ROCK_FOOT_EMERGENT), its underside where it was
+     const sy=f.form==='conifer'?Math.min(f.sy,CONIFER.aspect*t.crown*Math.min(f.sx,f.sz)/ch):t.birch?Math.min(f.sy,BIRCH_SPECIMEN.depth*t.height/2/ch):f.sy,lift=Math.max(1,Math.min(rockFootLift(t),ROCK_FOOT_EMERGENT.aspect*t.crown*Math.min(f.sx,f.sz)/(ch*sy))); // W19 C3: an emergent head (ROCK_FOOT_EMERGENT), its underside where it was
      m.compose(new THREE.Vector3(t.x,t.birch?t.y+t.height-ch*sy:t.y+t.height-ch+ch*Math.max(0,sy-1)*.7+ch*sy*(lift-1),t.z),q,new THREE.Vector3(t.crown*f.sx*(f.form==='conifer'?-1:1),ch*sy*lift,t.crown*f.sz));} // W12: a conifer mirrored (CONE) // a deeper crown grows upward, clear of the ground
     else m.compose(new THREE.Vector3(t.x,bare?t.y+ch:t.y+t.height-ch,t.z),q,new THREE.Vector3(t.crown,ch,t.crown));crowns.setMatrixAt(i,m);
     // ASSUMED leaf greens (R-wv3-a: fresh lime-greens in sun, darker conifers and holly between)

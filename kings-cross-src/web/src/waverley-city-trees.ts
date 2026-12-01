@@ -275,7 +275,12 @@ export const LEAF_SPRITES_KEY='waverley-leaf-sprites';
  *  (the big crown 80.9 to 50.5), undoing W18's lift toward R-wv3-a's sunlit limes. So the terms are eased (self .52 to .62, under .58
  *  to .66, rim .7 to .8, leaf .5-1.15 to .6-1.2) and a castle-side crown is drawn `gain` times brighter, its near trees `nearGain` more:
  *  the structure stays, the canopy's mean tone is W18's. By day only: after dark (windowNight) the gains give way to 1 (CANOPY_NIGHT). */
-export const CANOPY_CLUMPS={spread:1.25,size:.76,tall:.85,self:.62,under:[.66,-.3,.35],leaf:{scale:6.5,shade:[.6,1.2],detailPx:[8,22]},rim:[.55,.8],gain:1.3,nearGain:1.15,hole:{scale:2.6,cut:.3,inner:.55},bump:.2,near:{within:90,spread:1.5,size:.6}} as const;
+/** Landing scorer (p1, efe6df37): (1) loose clumps floated above the right-cliff canopy, black discs on the floodlit rock at night
+ *  (x 1095-1165, y 450-475), the canopy edge below scalloped: a far crown (past `near.within`) keeps its clumps where they were (spread
+ *  and size 1, BASE's mass), only its shading changes; (2) a ~4 px blocky dither in the tall near crown: the leaf noise `leaf.scale`
+ *  6.5 to 3.5 cells a clump, its shade .72-1.12; (3) the tall near crown read as stacked paddles, not joined to its trunk: a tall
+ *  narrow near crown spreads only `tall.spread` and keeps `tall.size` of its clumps, so they overlap into one tree with gaps. */
+export const CANOPY_CLUMPS={spread:1,size:1,tall:{spread:1.12,size:.85},self:.62,under:[.66,-.3,.35],leaf:{scale:3.5,shade:[.72,1.12],detailPx:[8,22]},rim:[.55,.8],gain:1.3,nearGain:1.15,hole:{scale:2.6,cut:.3,inner:.55},bump:.2,near:{within:90,spread:1.5,size:.6}} as const;
 /** leafBreakup, for spriteCrownGeometry's clouds: each clump's quad turned to face the eye in world space (and mapped back through the
  *  instance, so every later chunk sees an ordinary vertex), its normal tilted out at its corners, its outline cut to leaf clumps. */
 export function leafSprites<M extends THREE.Material>(m:M):M{
@@ -304,8 +309,10 @@ export function leafSprites<M extends THREE.Material>(m:M):M{
    // W19 C3: a castle-side tree's clumps spread and shrunk, sky between them (CANOPY_CLUMPS)
    leafOpenC = vLeafCastle;
    float leafNearC = 1.0 - smoothstep( ${f(CANOPY_CLUMPS.near.within*.7)}, ${f(CANOPY_CLUMPS.near.within)}, length( leafO - cameraPosition ) );
-   leafC = leafO + ( leafC - leafO ) * mix( 1.0, mix( ${f(CANOPY_CLUMPS.spread)}, ${f(CANOPY_CLUMPS.near.spread)}, leafNearC ), leafOpenC );
-   leafK *= mix( 1.0, mix( ${f(CANOPY_CLUMPS.size)}, ${f(CANOPY_CLUMPS.near.size)}, leafNearC ) * mix( 1.0, ${f(CANOPY_CLUMPS.tall)}, vLeafTall ), leafOpenC ); }
+   float leafSpreadC = mix( ${f(CANOPY_CLUMPS.spread)}, mix( ${f(CANOPY_CLUMPS.near.spread)}, ${f(CANOPY_CLUMPS.tall.spread)}, vLeafTall ), leafNearC );
+   float leafSizeC = mix( ${f(CANOPY_CLUMPS.size)}, mix( ${f(CANOPY_CLUMPS.near.size)}, ${f(CANOPY_CLUMPS.tall.size)}, vLeafTall ), leafNearC );
+   leafC = leafO + ( leafC - leafO ) * mix( 1.0, leafSpreadC, leafOpenC );
+   leafK *= mix( 1.0, leafSizeC, leafOpenC ); }
   vec3 leafP = leafC + leafRight * leafCorner.x * leafCorner.z * leafS * leafK + leafUpV * leafCorner.y * leafCorner.z * leafSy * leafK;
   transformed = ( inverse( leafMI ) * vec4( leafP, 1.0 ) ).xyz;
   vLeafW = leafP; vLeafUV = leafCorner.xy; vLeafSeed = fract( dot( leafC, vec3( 0.1373, 0.2711, 0.4193 ) ) );
