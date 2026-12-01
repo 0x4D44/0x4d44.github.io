@@ -27,6 +27,7 @@ const CLIP_WALK = typeof location !== 'undefined' && /[?&]gait=clip(&|$)/.test(l
 const NO_BAGS = typeof location !== 'undefined' && /[?&]bags=0(&|$)/.test(location.search || '');
 const NO_PHONES = typeof location !== 'undefined' && /[?&]phones=0(&|$)/.test(location.search || '');
 const STEP_TURN = 1.6;   // rad/s: the turn on the spot of a rider stepping round (to sit, after standing up, at a new spot)
+const RISE_STEP_V = 0.55;   /* m/s: the fastest a standing rider is carried to a new spot by steps (handed over in the door vestibule, moved 0.54 m in 0.6 s, the gait fell behind and both feet floated 25 cm - review 79) */
 const FLOOR_BONE = 0.025;   // m: the lowest a foot or ball-of-foot bone may be above the floor while sitting down or getting up (standing, they are at 2.5 - 4.5 cm)
 const HOLD_IN = 0.9, HOLD_OUT = 0.75;   // (0.55 and 0.5 raised a phone to the ear at a peak 3 - 3.6 m/s, review 69: a reach to the ear takes nearer a second) s: the arms come up to the phone over HOLD_IN, and go back down over HOLD_OUT
 const PHONE_USE = 0.25, PHONE_CALL = 0.28;   // the share of a standing grown-up's idle bouts spent on a phone, and of those the share that are a call (the rest are typing / reading)
@@ -1267,7 +1268,7 @@ export class AnimCrowd {
     const stepIt = p.state !== 'sit' && this._canStepTurn(p);   // (a standing rider moved to a new spot - room made, a pole taken: the gait steps them there; glided, the feet slid 30 - 50 cm - review 47)
     p.mode = to.mode || 'stand'; p.seatY = null; this._enter(p, p.mode, to.plain ? dur : 0.5);   // (plain - straight up where the feet are: the pose blends over the whole rise, the body moving in step; stood in 0.5 s and moved on for 0.9, the feet slid 8 cm)
     p.tween = { lin: !!to.plain, x0: p.x, z0: p.z, a0: p.yaw, x1: to.x, z1: to.z, a1: to.yaw, t: 0, dur, then };
-    if (stepIt) { p.static = false; p.settleGait = true; p.yawT = p.yaw; p.tween.a1 = p.yaw; p.tween.then = (q) => this._stepTurn(q, to.yaw, then); }   // (moved facing as they were, then turned by steps: the yaw tweened over feet the gait had pinned twisted the legs 85 - 133 degrees - review 48)
+    if (stepIt) { p.tween.dur = Math.max(dur, Math.hypot(to.x - p.x, to.z - p.z) / RISE_STEP_V); p.tween.step = Math.hypot(to.x - p.x, to.z - p.z) > 0.2; p.static = false; p.settleGait = true; p.yawT = p.yaw; p.tween.a1 = p.yaw; p.tween.then = (q) => this._stepTurn(q, to.yaw, then); }   // (moved facing as they were, then turned by steps: the yaw tweened over feet the gait had pinned twisted the legs 85 - 133 degrees - review 48)
   }
   /** a standing rider sits down on `seat` {x,z,yaw,seatY} */
   /** where a seated person's feet will be (car frame): the seat (the hips) plus the plain sit clip's feet-from-hips, turned to the seat's facing. A boarder walks to here, turns
@@ -1485,7 +1486,7 @@ export class AnimCrowd {
   _rootOffNow(p) { if (!(p.rootOff && p.poseFrom)) return [0, 0]; const u = Math.min(1, p.poseT / POSE_FADE), w = 1 - u * u * (3 - 2 * u); return [p.rootOff.x * w, p.rootOff.z * w]; }
   _gaitStep(p, dt) {
     const ro = this._rootOffNow(p), X = p.x + ro[0], Z = p.z + ro[1];   // (where the body is DRAWN: handed over, it is drawn where the old body stood and eased across - told the gait it was already at its new spot, the planted feet jumped 0.12 m and glid back - review 61)
-    const walking = (p.state === 'walk' || p.state === 'go') && !p.paused, standing = (p.state === 'stand' || p.state === 'pole' || !!p.paused || (p.settleGait && p.state !== 'sit')) && !p.gaitRelease; let gs = p.gait;   // (gaitRelease: turned to sit down, the legs go back to the clip before the sit starts)
+    const walking = ((p.state === 'walk' || p.state === 'go') && !p.paused) || !!(p.tween && p.tween.step && p.settleGait && p.state !== 'sit'), standing = (p.state === 'stand' || p.state === 'pole' || !!p.paused || (p.settleGait && p.state !== 'sit')) && !p.gaitRelease; let gs = p.gait;   // (gaitRelease: turned to sit down, the legs go back to the clip before the sit starts)
     if (!gs) {
       if (!walking && !standing) return;   // (anyone standing has the gait on the legs: their feet stay planted while the clip sways the body)   // nobody who has neither walked nor is about to pivot needs it; one who pivots on the spot does (the idle clip's feet turn with the body)
       const gb = this._gaitBody(p.char, p.lod); if (!gb) return;
