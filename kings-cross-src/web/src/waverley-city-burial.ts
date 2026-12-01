@@ -52,9 +52,10 @@ export const BURIAL={wall:{height:2.4,thick:.6,step:4},spacing:5.4,clear:1.6,mon
  *  sandstone). A stone's tone is `tone` of the stone (W14's 0.55-1.05 read pale against the dark lawn) times a `tint` picked by hash (soot,
  *  lichen green, buff, plain grey); a monument is an obelisk on a `share.obelisk`, a table tomb on `share.table`, else W14's pedestal: an
  *  obelisk a shaft `obelisk.side` m square, `obelisk.tall` m, under a cap `obelisk.cap` m; a table tomb a slab `table.size` m on its
- *  ground, `table.height` m high; a headstone W14's, `lean` rad off upright on a `share.lean` share (a box tipped back). ASSUMED. */
+ *  ground, `table.height` m high; a headstone W14's, `lean` rad off upright on a `share.lean` share (a box tipped back). ASSUMED.
+ *  Own capture p1: shafts 0.22-0.36 m across read as hairlines from Calton Hill; 0.5-0.8 m (a Georgian obelisk's base). */
 export const BURIAL_STONES={tone:[.34,.78],tint:[[.78,.76,.76],[.86,.92,.8],[1.08,1,.88],[1,1,1]] as readonly (readonly [number,number,number])[],
- share:{obelisk:.35,table:.35,lean:.3},obelisk:{side:[.22,.36],tall:[2.6,4.6],cap:.5},table:{size:[[.9,1.1],[1.8,2.2]],height:[.6,.95]},lean:.12} as const;
+ share:{obelisk:.35,table:.35,lean:.3},obelisk:{side:[.5,.8],tall:[2.6,4.6],cap:.6},table:{size:[[.9,1.1],[1.8,2.2]],height:[.6,.95]},lean:.12} as const;
 const pip=(x:number,z:number,p:readonly Pt[]):boolean=>{let y=false;for(let i=0,j=p.length-1;i<p.length;j=i++)if((p[i][1]>z)!==(p[j][1]>z)&&x<(p[j][0]-p[i][0])*(z-p[i][1])/(p[j][1]-p[i][1])+p[i][0])y=!y;return y;};
 const segDist=(x:number,z:number,r:readonly Pt[]):number=>Math.min(...r.map((a,i)=>{const b=r[(i+1)%r.length],dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1)));return Math.hypot(x-a[0]-t*dx,z-a[1]-t*dz);}));
 const hash=(a:number,b:number,k:number)=>{let h=Math.imul((a*73856093)^(b*19349663)^(k*83492791),0x9e3779b1)>>>0;h^=h>>>15;h=Math.imul(h,0x85ebca6b)>>>0;h^=h>>>13;return (h>>>0)/4294967296;};

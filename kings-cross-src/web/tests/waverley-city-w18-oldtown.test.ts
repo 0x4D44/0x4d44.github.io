@@ -4,10 +4,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import {buildWaverleyCity,oldTownTiers,OLD_TOWN_TIERS,OLD_TOWN_FACES,SLIVER_PARTS,sliverBlock,plainBlock,waverleyHeight,FACADE_RHYTHM,FACE_COLS,NEAR_ROOFS} from '../src/waverley-city.ts';
-import {LIDAR_HEIGHTS} from '../src/waverley-city-heights.ts';
+import {buildWaverleyCity,oldTownTiers,OLD_TOWN_TIERS,OLD_TOWN_FACES,SLIVER_PARTS,sliverBlock,plainBlock,waverleyHeight,NEAR_ROOFS} from '../src/waverley-city.ts';
+import {LIDAR_HEIGHTS,cityHeight} from '../src/waverley-city-heights.ts';
 import {buildBurialGround,BURIAL_STONES} from '../src/waverley-city-burial.ts';
-import {Batch,FACADE_GLASS} from '../src/materials.ts';
+import {Batch} from '../src/materials.ts';
 import {createTerrain} from '../../core/terrain.ts';
 import type {TerrainFile} from '../../core/terrain.ts';
 import terrainFile from '../src/data/waverley-terrain.json' with {type:'json'};
@@ -18,13 +18,13 @@ const data=unpackWaverleyScene(sceneFile),T=createTerrain(terrainFile as unknown
 const block=(id:string)=>{const b=data.buildings.find(q=>q.id===id);assert.ok(b,id);return b!;};
 const heightAt=(x:number,z:number)=>T.heightAt(x,z);
 
-test('W18 C5: a ridge slope block with a LiDAR p90 over its median stands in two tiers, downhill at the median, uphill at the p90',()=>{
+test('W18 C5: a ridge slope block with a LiDAR p90 over its median stands in two tiers, downhill at the median, uphill at its drawn height',()=>{
  for(const id of ['way/289728726','way/288813516','way/827355660']){const b=block(id),l=LIDAR_HEIGHTS.get(id)!,seat=T.rangeUnder(b.outer,4).min;
   assert.ok(l.height-l.median>=OLD_TOWN_TIERS.gap,id);
   const t=oldTownTiers(b,seat,heightAt);assert.ok(t&&t.length===2,`${id} tiered`);
   const [down,up]=t!,mean=(r:readonly [number,number][])=>r.reduce((a,p)=>a+heightAt(p[0],p[1]),0)/r.length;
   assert.ok(mean(up.outer)>mean(down.outer)+2,`${id}: the uphill tier on higher ground`);
-  assert.equal(down.top,seat+l.median);assert.equal(up.top,seat+l.height);}
+  assert.equal(down.top,seat+l.median);assert.equal(up.top,seat+cityHeight(b).height);assert.ok(up.top<=seat+l.height,'no roof over the LiDAR p90');}
  // a block whose LiDAR roof is one level (p90 = median) keeps one roof
  const flatTop=block('way/294344731');assert.equal(oldTownTiers(flatTop,T.rangeUnder(flatTop.outer,4).min,heightAt),undefined);
 });
@@ -38,8 +38,8 @@ test('W18 C5: the tiered block is drawn once in the ids and the height count, it
   const [a0,a1]=cut,side=(x:number,z:number)=>((a1[0]-a0[0])*(z-a0[1])-(a1[1]-a0[1])*(x-a0[0]))/Math.hypot(a1[0]-a0[0],a1[1]-a0[1]);
   const sDown=Math.sign(down.outer.map(p=>side(...p)).find(v=>Math.abs(v)>.5)!);let topDown=-Infinity,topUp=-Infinity;
   for(let i=0;i<p.count;i++){const d=side(p.getX(i),p.getZ(i))*sDown,y=p.getY(i);if(d>.5)topDown=Math.max(topDown,y);else if(d<-.5)topUp=Math.max(topUp,y);}
-  assert.ok(topUp>topDown+3,`the uphill tier's walls ${topUp.toFixed(1)} over the downhill's ${topDown.toFixed(1)}`);
-  assert.ok(topUp<=seat+l.height+1e-6&&topDown<=seat+l.median+1e-6);
+  assert.ok(topUp>topDown+1.5,`the uphill tier's walls ${topUp.toFixed(1)} over the downhill's ${topDown.toFixed(1)}`);
+  assert.ok(topUp<=seat+cityHeight(b).height+1e-6&&topDown<=seat+l.median+1e-6);
  }finally{part.dispose();}
 });
 
@@ -54,12 +54,14 @@ test('W18 C5: an Old Town block\'s faces take their own tones, and a party wall 
  const ring:[number,number][]=[[0,200],[12,200],[12,215],[0,215]],ring2:[number,number][]=[[12,200],[24,200],[24,215],[12,215]];
  const tall={...a,id:'w18-test-tall',outer:ring,holes:[],height:20,heightBasis:'OSM',tags:{building:'yes'}},low={...a,id:'w18-test-low',outer:ring2,holes:[],height:9,heightBasis:'OSM',tags:{building:'yes'}};
  const flat={rangeUnder:()=>({min:0,max:0}),heightAt:()=>0} as never,part=buildWaverleyCity({buildings:[tall,low]},flat);
- try{const walls=part.group.getObjectByName('waverley-building-walls') as THREE.Mesh,p=walls.geometry.getAttribute('position'),uv=walls.geometry.getAttribute('uv'),col=walls.geometry.getAttribute('color');
-  const M=FACADE_RHYTHM.map[0],pier=M-(FACADE_GLASS.stone[1]-FACADE_GLASS.stone[0])*M-2*FACE_COLS.frame;let party=0;const tones=new Set<string>();
-  for(let i=0;i+3<p.count;i+=4){const xs=[0,1,2,3].map(k=>p.getX(i+k)),us=[0,1,2,3].map(k=>uv.getX(i+k));
-   if(xs.every(x=>Math.abs(x-12)<1e-6)&&Math.max(...[0,1,2,3].map(k=>p.getY(i+k)))>9){party++;assert.ok(Math.max(...us)-Math.min(...us)<=pier+1e-6,'the party wall maps inside the stone between two windows');}
-   if(xs.every(x=>x<=12+1e-6))tones.add(col.getX(i).toFixed(4));}
-  assert.ok(party>=1,'the tall block\'s party wall is drawn');assert.ok(tones.size>=2,`the tall block's faces take ${tones.size} tones`);
+ try{const mesh=(n:string)=>part.group.getObjectByName(n) as THREE.Mesh,walls=mesh('waverley-building-walls'),ashlar=mesh('waverley-building-ashlar');
+  // the windowed walls draw no triangle on the shared wall over the low block's roof; the plain ashlar does (a blind party wall)
+  const onParty=(m:THREE.Mesh)=>{const p=m.geometry.getAttribute('position'),ix=m.geometry.index!;let n=0;
+   for(let t=0;t<ix.count;t+=3){const v=[0,1,2].map(k=>ix.getX(t+k));if(v.every(k=>Math.abs(p.getX(k)-12)<1e-6)&&Math.max(...v.map(k=>p.getY(k)))>9.5)n++;}return n;};
+  assert.equal(onParty(walls),0,'no windowed party wall');assert.ok(onParty(ashlar)>=2,'the party wall drawn blind');
+  const col=walls.geometry.getAttribute('color'),p=walls.geometry.getAttribute('position'),tones=new Set<string>();
+  for(let i=0;i<p.count;i++)if(p.getX(i)<12-1e-6)tones.add(col.getX(i).toFixed(4));
+  assert.ok(tones.size>=2,`the tall block's faces take ${tones.size} tones`);
   assert.ok(OLD_TOWN_FACES.tone>0&&OLD_TOWN_FACES.tone<=.2);
  }finally{part.dispose();}
 });
