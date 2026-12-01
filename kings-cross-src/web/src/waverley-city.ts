@@ -750,8 +750,11 @@ export function facadeRhythm(id:string,oldTown:boolean):{u:number;v:number;shift
  *  windows a size change alone barely read; a lot's panes darker or catching more sky tell the lots apart) (a continuous remap of the map's UV in the walls' program, so the bay's edges and
  *  the mip level stay; the night's lit panes read the same UV, so they follow). The Old Town's from `old`, the New Town's from `new`, by
  *  a hash of the face's key; a face narrower than FACE_COLS.narrow of a bay (one narrowed window, or a pier) is never widened, so its
- *  window keeps its stone at the corners. A modern block, the Castle's and the Calton turret keep the map's (1, 1). ASSUMED ranges. */
-export const FACADE_WINDOWS={old:{width:[.6,1.15],height:[.66,1]},new:{width:[.72,1.45],height:[.7,1]},glass:[.7,1.35],
+ *  window keeps its stone at the corners. Own capture p2: a long face (way/762653926's 33 m frontage, panorama x 1100-1280)
+ *  still read as one grid, so the program cuts each face into lots of `lot.bays` bays (3-5, by the face's tone) and each lot shrinks its
+ *  windows to `lot.width` and `lot.height` (never wider: a narrow face stays inside its stone; a (1, 1, 1) face is left as the map) and tones its glass by `lot.glass`, by a
+ *  hash of the lot. A modern block, the Castle's and the Calton turret keep the map's (1, 1). ASSUMED ranges. */
+export const FACADE_WINDOWS={old:{width:[.6,1.15],height:[.66,1]},new:{width:[.72,1.45],height:[.7,1]},glass:[.7,1.35],lot:{bays:[3,5],width:[.8],height:[.84],glass:[.85,1.15]},
  block:(()=>{const g=FACADE_GLASS.stone,[w,h]=CITY_TEXTURES.stone.px;return {x:[g[0]-11/w,g[1]+11/w],y:[g[2]-13/h,g[3]+19/h]};})()} as const;
 export function facadeWindows(key:string,oldTown:boolean):[number,number,number]{
  const h=mixedHash(`${key}#windows`),f=(sh:number)=>((h>>>sh)%1000)/1000,R=oldTown?FACADE_WINDOWS.old:FACADE_WINDOWS.new;
@@ -760,12 +763,16 @@ export function facadeWindows(key:string,oldTown:boolean):[number,number,number]
 /** The walls' map UV remapped bay by bay (FACADE_WINDOWS): `vFabricLot` the face's (width, height, glass). Piecewise linear in each axis, so
  *  the bay's edges (0 and 1) stay where they are and the remap is continuous across them. Then `vMapUv` names the remapped UV for every
  *  chunk after it (the map, the glass's day variation and the night's lit panes). */
-export const FACADE_WINDOWS_GLSL=(()=>{const B=FACADE_WINDOWS.block,v=(a:number,b:number)=>`vec2( ${a.toFixed(4)}, ${b.toFixed(4)} )`;
+export const FACADE_WINDOWS_GLSL=(()=>{const B=FACADE_WINDOWS.block,L=FACADE_WINDOWS.lot,v=(a:number,b:number)=>`vec2( ${a.toFixed(4)}, ${b.toFixed(4)} )`;
  return `
 #ifdef FABRIC_LOT
  vec2 fabCell = floor( vMapUv ), fabF = vMapUv - fabCell;
  vec2 fabA = ${v(B.x[0],B.y[0])}, fabB = ${v(B.x[1],B.y[1])};
- vec2 fabC = vec2( 0.5 - ( 0.5 - fabA.x ) * vFabricLot.x, fabA.y ), fabD = vec2( 0.5 + ( fabB.x - 0.5 ) * vFabricLot.x, fabA.y + ( fabB.y - fabA.y ) * vFabricLot.y );
+ float fabLot = floor( fabCell.x / ( ${L.bays[0].toFixed(1)} + floor( ${(L.bays[1]-L.bays[0]+1).toFixed(1)} * fract( vFabricLot.z * 13.1 ) ) ) );
+ float fabH = fract( sin( fabLot * 12.9898 + vFabricLot.z * 78.233 ) * 43758.5453 );
+ float fabOn = step( 0.001, dot( abs( vFabricLot - 1.0 ), vec3( 1.0 ) ) ); // (1, 1, 1): a face that keeps the map's
+ vec3 fabS = vFabricLot * mix( vec3( 1.0 ), vec3( mix( ${L.width[0].toFixed(3)}, 1.0, fabH ), mix( ${L.height[0].toFixed(3)}, 1.0, fract( fabH * 7.13 ) ), mix( ${L.glass[0].toFixed(3)}, ${L.glass[1].toFixed(3)}, fract( fabH * 3.71 ) ) ), fabOn );
+ vec2 fabC = vec2( 0.5 - ( 0.5 - fabA.x ) * fabS.x, fabA.y ), fabD = vec2( 0.5 + ( fabB.x - 0.5 ) * fabS.x, fabA.y + ( fabB.y - fabA.y ) * fabS.y );
  vec2 fabLo = fabF * fabA / fabC, fabMid = fabA + ( fabF - fabC ) * ( fabB - fabA ) / ( fabD - fabC ), fabHi = fabB + ( fabF - fabD ) * ( 1.0 - fabB ) / ( 1.0 - fabD );
  vec2 fabUv = fabCell + mix( mix( fabLo, fabMid, step( fabC, fabF ) ), fabHi, step( fabD, fabF ) );
 #define vMapUv fabUv
@@ -777,7 +784,7 @@ export const FACADE_GLASS_TONE_GLSL=(()=>{const g=FACADE_GLASS.stone,share=(g[1]
 #ifdef FABRIC_LOT
  { vec2 fabG = fract( vMapUv ), fabW = fwidth( vMapUv );
   float fabIn = step( ${g[0].toFixed(4)}, fabG.x ) * step( fabG.x, ${g[1].toFixed(4)} ) * step( ${g[2].toFixed(4)}, fabG.y ) * step( fabG.y, ${g[3].toFixed(4)} );
-  diffuseColor.rgb *= mix( 1.0, vFabricLot.z, mix( fabIn, ${share.toFixed(4)}, smoothstep( 0.12, 0.3, max( fabW.x, fabW.y ) ) ) ); }
+  diffuseColor.rgb *= mix( 1.0, fabS.z, mix( fabIn, ${share.toFixed(4)}, smoothstep( 0.12, 0.3, max( fabW.x, fabW.y ) ) ) ); }
 #endif
 `;})();
 /** Patch the walls' material with FACADE_WINDOWS: the `fabricLot` attribute (each vertex its face's width, height and glass tone) remaps the map's UV and tones its glass. */

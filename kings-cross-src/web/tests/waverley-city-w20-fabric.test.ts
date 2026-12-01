@@ -19,8 +19,8 @@ const lum=(c:readonly number[])=>.2126*c[0]+.7152*c[1]+.0722*c[2];
 const compile=(m:THREE.Material)=>{const sh={vertexShader:'#include <common>\n#include <begin_vertex>',fragmentShader:'#include <common>\n#include <map_fragment>',uniforms:{}} as unknown as THREE.WebGLProgramParametersWithUniforms;m.onBeforeCompile(sh,{} as THREE.WebGLRenderer);return sh;};
 
 // The remap's body as a function of the bay UV and the face's (width, height), for the interpreter
-const remap=new Glsl(`vec2 remap( vec2 vMapUv, vec2 vFabricLot ) {${FACADE_WINDOWS_GLSL.replace(/#.*\n/g,'')} return fabUv; }`);
-const at=(u:number,v:number,w:number,h:number)=>remap.call('remap',[[u,v],[w,h]],{vars:{}}) as number[];
+const remap=new Glsl(`vec2 remap( vec2 vMapUv, vec3 vFabricLot ) {${FACADE_WINDOWS_GLSL.replace(/#.*\n/g,'')} return fabUv; }`);
+const at=(u:number,v:number,w:number,h:number,g=w===1&&h===1?1:1.1)=>remap.call('remap',[[u,v],[w,h,g]],{vars:{}}) as number[];
 
 test('W20 C5: the window remap keeps each bay\'s edges, is continuous, and draws the window block at the face\'s size',()=>{
  const B=FACADE_WINDOWS.block;
@@ -29,12 +29,13 @@ test('W20 C5: the window remap keeps each bay\'s edges, is continuous, and draws
   for(const e of [0,1]){const p=at(4+e,7+e,w,h);assert.ok(Math.abs(p[0]-(4+e))<1e-9&&Math.abs(p[1]-(7+e))<1e-9,`edge ${e} at ${w},${h}: ${p}`);}
   // continuous and increasing across the bay
   let last=at(4,7,w,h);for(let i=1;i<=200;i++){const p=at(4+i/200,7+i/200,w,h);assert.ok(p[0]>last[0]&&p[1]>last[1]&&p[0]-last[0]<.02&&p[1]-last[1]<.02,`step ${i}`);last=p;}
-  // the block's edges on screen land on the map's block edges
-  const x0=.5-(.5-B.x[0])*w,x1=.5+(B.x[1]-.5)*w,y1=B.y[0]+(B.y[1]-B.y[0])*h;
-  assert.ok(Math.abs(at(4+x0,7.5,w,h)[0]-4-B.x[0])<1e-9&&Math.abs(at(4+x1,7.5,w,h)[0]-4-B.x[1])<1e-9);
-  assert.ok(Math.abs(at(4.5,7+B.y[0],w,h)[1]-7-B.y[0])<1e-9&&Math.abs(at(4.5,7+y1,w,h)[1]-7-B.y[1])<1e-9);}
- // (1, 1) leaves the map as it was
- for(const [u,v] of [[.1,.1],[.37,.6],[.9,.95]])assert.deepEqual(at(u,v,1,1).map(x=>+x.toFixed(9)),[u,v]);
+  // the block on screen is the face's size, shrunk by its lot by no more than FACADE_WINDOWS.lot (searched along the bay's middle)
+  const L=FACADE_WINDOWS.lot;let lo=1,hi=0;for(let i=0;i<=400;i++){const x=at(4+i/400,7.5,w,h)[0]-4;if(x>=B.x[0]&&x<=B.x[1]){lo=Math.min(lo,i/400);hi=Math.max(hi,i/400);}}
+  const half=(hi-lo)/2/(.5-B.x[0]);assert.ok(half<=w+.01&&half>=w*L.width[0]-.01,`width ${half} for ${w}`);}
+ // (1, 1, 1), a face that keeps the map, leaves it as it was, in every lot
+ for(const [u,v] of [[.1,.1],[.37,.6],[.9,.95],[7.37,2.6],[13.6,4.3]])assert.deepEqual(at(u,v,1,1).map(x=>+x.toFixed(9)),[u,v]);
+ // lots along a long face differ
+ assert.ok(new Set(Array.from({length:12},(_,k)=>at(k*4+.33,7.6,1.1,.9)[0].toFixed(4))).size>=3,'lots differ along a face');
 });
 
 test('W20 C5: the walls carry each face\'s window size, varied face to face, the Old Town\'s smaller; the walls\' program remaps by it',()=>{
@@ -52,7 +53,7 @@ test('W20 C5: the walls carry each face\'s window size, varied face to face, the
   assert.ok(varied/lot.count>.7,`share of wall vertices with their own window size ${varied/lot.count}`);
   const sh=compile(walls.material as THREE.Material);
   assert.match(sh.vertexShader,/attribute vec3 fabricLot;[\s\S]*vFabricLot = fabricLot;/);
-  assert.ok(sh.fragmentShader.indexOf('diffuseColor.rgb *= mix( 1.0, vFabricLot.z')>sh.fragmentShader.indexOf('#include <map_fragment>'),'the glass toned after the map');
+  assert.ok(sh.fragmentShader.indexOf('diffuseColor.rgb *= mix( 1.0, fabS.z')>sh.fragmentShader.indexOf('#include <map_fragment>'),'the glass toned after the map');
   assert.ok(sh.fragmentShader.indexOf('#define vMapUv fabUv')<sh.fragmentShader.indexOf('#include <map_fragment>'),'the remap stands before the map is read');
   assert.ok('FABRIC_LOT' in ((walls.material as THREE.Material).defines??{}));
  }finally{city.dispose();}
