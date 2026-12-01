@@ -255,7 +255,7 @@ class GroupedSplit(unittest.TestCase):
                     f.write("\n".join(json.dumps(r) for r in gen if r["set"] == kind) + "\n")
             for r in gen:
                 put(D.gen_id(r), True)
-            with open(os.path.join(d, "embeddings", "stories.json"), "w") as f:
+            with open(os.path.join(d, "embeddings", "canon.json"), "w") as f:
                 json.dump(emb, f)
 
             out = D.build(data_dir=d)
@@ -295,7 +295,7 @@ class GroupedSplit(unittest.TestCase):
                 f.write("\n".join(json.dumps(r) for r in hw) + "\n")
             for r in hw:
                 put(r["id"], False)
-            with open(os.path.join(d, "embeddings", "stories.json"), "w") as f:
+            with open(os.path.join(d, "embeddings", "canon.json"), "w") as f:
                 json.dump(emb, f)
             hb = D.build(data_dir=d)
             self.assertEqual(hb["better"]["holdout"]["wiki"]["n"], 4)
@@ -319,7 +319,7 @@ class GroupedSplit(unittest.TestCase):
                          "set": "wp", "human": True, "ok": True, "text": "Tidied %d." % i}
                     f.write(json.dumps(r) + "\n")
                     pe[r["id"]] = (rng.normal(size=8) + 1.5).tolist()      # the edit makes it read as a model's
-            with open(os.path.join(d, "embeddings", "probe.json"), "w") as f:
+            with open(os.path.join(d, "embeddings", "canon-probe.json"), "w") as f:
                 json.dump(pe, f)
             pb = D.build(data_dir=d)
             self.assertNotIn("tidied", json.dumps(pb).lower())
@@ -330,7 +330,7 @@ class GroupedSplit(unittest.TestCase):
             self.assertEqual(row["before"], 0.0)
             self.assertGreater(row["after"], row["before"])
             self.assertNotIn("lengths", pb)
-            with open(os.path.join(d, "embeddings", "length.json"), "w") as f:
+            with open(os.path.join(d, "embeddings", "canon-length.json"), "w") as f:
                 json.dump({"%s@%d" % (i, k): v for i, v in emb.items() for k in D.LENGTHS}, f)
             ln = D.build(data_dir=d)["lengths"]
             self.assertEqual([r["words"] for r in ln[:-1]], list(D.LENGTHS))
@@ -341,7 +341,7 @@ class GroupedSplit(unittest.TestCase):
                 for i in range(3):
                     f.write(json.dumps({"kind": "toefl", "id": "bias-toefl-%d" % i, "text": "Exam essay %d." % i}) + "\n")
                     le["bias-toefl-%d@%d" % (i, D.BIAS_WORDS)] = (rng.normal(size=8) - 1.5).tolist()
-            with open(os.path.join(d, "embeddings", "length.json"), "w") as f:
+            with open(os.path.join(d, "embeddings", "canon-length.json"), "w") as f:
                 json.dump(le, f)
             bo = D.build(data_dir=d)
             self.assertEqual(bo["bias"]["toefl"]["n"], 3)
@@ -354,6 +354,10 @@ class GroupedSplit(unittest.TestCase):
             self.assertEqual(set(b["fixed"]), {"two", "raw", "three"})
             self.assertGreater(min(g["auc_raw"] for g in b["genres"]), 0.9)    # low score reads as model
 
+    def test_canon_types_both_sides_alike(self):
+        self.assertEqual(D.canon("“Well,” she said - it’s *late*.\n\nNext -- para."), D.canon('"Well," she said — it\'s late. Next — para.'))
+        self.assertEqual(D.canon("A well-known co-op."), "A well-known co-op.")     # a hyphen inside a word stays
+
     def test_every_style_count_has_a_name(self):
         self.assertEqual(len(D.STYLE_NAMES), len(D.style_vec("One. Two.")))
 
@@ -361,6 +365,9 @@ class GroupedSplit(unittest.TestCase):
         a = D.style_vec("“Well,” she said -- it's late. *Very* late.")
         b = D.style_vec('"Well," she said — it’s late. Very late.')
         self.assertEqual(a, b)
+        dash = D.MARKS.index("—")
+        self.assertEqual(D.style_vec("It rained - we stayed.")[dash], D.style_vec("It rained — we stayed.")[dash])
+        self.assertEqual(D.style_vec("A [the essay's title] B.")[D.MARKS.index("(")], 0)
         semi = D.MARKS.index(";")
         self.assertGreater(D.style_vec("We ate; we left; we slept.")[semi], D.style_vec("We ate. We left. We slept.")[semi])
 
@@ -442,7 +449,7 @@ class Books(unittest.TestCase):
                         for s in range(6):
                             f.write(json.dumps({"group": "Saki", "id": "pg-%d" % s, "text": "y"}) + "\n")
                             emb["pg-%d" % s] = (rng.normal(size=8) - 2).tolist()
-                    with open(os.path.join(d, "embeddings", "stories.json"), "w") as f:
+                    with open(os.path.join(d, "embeddings", "canon.json"), "w") as f:
                         json.dump(emb, f)
                     out = BK.build(b, data_dir=d)
             finally:

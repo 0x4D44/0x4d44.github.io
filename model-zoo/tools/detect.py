@@ -213,6 +213,22 @@ def gen():
     print(f"done; spent USD {acc['spent']:.2f}", flush=True)
 
 
+def canon(text):
+    """One typesetting for both sides, applied before anything is embedded or counted: no markdown or title mark,
+    straight quotes, every dash (em, en, double or spaced hyphen) one em dash, one space between words.
+    The human sources straighten quotes and type dashes as spaced hyphens; the models do neither, so without
+    this the detector partly learned the typesetting (audit.py)."""
+    t = (text or "").replace(TITLE_MARK, "")
+    t = re.sub(r"[*_#]", "", t).replace("\u201c", '"').replace("\u201d", '"').replace("\u2018", "'").replace("\u2019", "'")
+    t = re.sub(r"\s*(?:--|\u2014|\s\u2013\s|\s-\s)\s*", " \u2014 ", " %s " % t)
+    return " ".join(t.split())
+
+
+def cut_words(text, k):
+    """The first k words of a text's canonical form."""
+    return first_words(canon(text), k)
+
+
 def prose(text):
     """The text as embedded: a leading markdown heading (one model titles everything) is dropped,
     as the human passages carry no titles."""
@@ -265,22 +281,30 @@ def first_words(text, k):
     return " ".join(text.split()[:k])
 
 
+EMB = {"whole": "canon.json", "cuts": "canon-length.json", "probes": "canon-probe.json", "large": "canon-large.json"}
+
+
+def emb_path(kind, data_dir=None):
+    """Every detector embedding is of the canonical text (canon), in its own files under these names."""
+    return os.path.join(data_dir or DATA, "embeddings", EMB[kind])
+
+
 def embed():
-    embed_into(os.path.join(DATA, "embeddings", "detect.json"),
-               [(gen_id(r), prose(r["text"])) for r in gen_rows()], "detect")
-    items, _ = load()
-    embed_into(os.path.join(DATA, "embeddings", "length.json"),
-               [(f"{it['id']}@{k}", first_words(it["text"], k)) for k in LENGTHS for it in items], "length")
+    import probe
+    items, _ = load(need_emb=False)
+    fr = [r for name in ("holdout-wiki.jsonl", "holdout-news.jsonl") if os.path.exists(os.path.join(DATA, "human", name))
+          for r in jl(os.path.join(DATA, "human", name))]
+    embed_into(emb_path("whole"), [(it["id"], it["text"]) for it in items] + [(r["id"], canon(r["text"])) for r in fr], "detect")
+    cuts = [(f"{it['id']}@{k}", cut_words(it["text"], k)) for k in LENGTHS for it in items]
     bp = os.path.join(DATA, "human", "bias.jsonl")
     if os.path.exists(bp):
-        embed_into(os.path.join(DATA, "embeddings", "length.json"),
-                   [(f"{r['id']}@{BIAS_WORDS}", first_words(r["text"], BIAS_WORDS)) for r in jl(bp)], "bias")
+        cuts += [(f"{r['id']}@{BIAS_WORDS}", cut_words(r["text"], BIAS_WORDS)) for r in jl(bp)]
     ap = os.path.join(DATA, "bias-abstracts.jsonl")
     if os.path.exists(ap):
-        embed_into(os.path.join(DATA, "embeddings", "length.json"),
-                   [(f"abs:{r['model']}:{r['topic']}@{BIAS_WORDS}", first_words(r["text"], BIAS_WORDS)) for r in jl(ap) if r.get("ok")], "academic")
-    embed_into(os.path.join(DATA, "embeddings", "large.json"), [(it["id"], it["text"]) for it in items], "large",
-               "text-embedding-3-large", 0.13, 1536)
+        cuts += [(f"abs:{r['model']}:{r['topic']}@{BIAS_WORDS}", cut_words(r["text"], BIAS_WORDS)) for r in jl(ap) if r.get("ok")]
+    embed_into(emb_path("cuts"), cuts, "length")
+    embed_into(emb_path("probes"), [(r["id"], canon(r["text"])) for r in probe.rows()], "probe")
+    embed_into(emb_path("large"), [(it["id"], it["text"]) for it in items], "large", "text-embedding-3-large", 0.13, 1536)
 
 
 # ---- the detector ---------------------------------------------------------------
@@ -420,8 +444,7 @@ def style_vec(text):
     """How a passage is written, whatever it is about: per-1,000-word rates of punctuation and function words,
     sentence length and its spread, word length and vocabulary range. Quotes and dashes are normalised first
     so a typesetting convention does not count as style."""
-    t = stories.norm(re.sub(r"[*_#]", "", text or "")).replace("“", '"').replace("”", '"')
-    t = re.sub(r"\s*(?:--|—|\s–\s)\s*", " — ", t).replace("...", "…")
+    t = stories.norm(canon(text)).replace("“", '"').replace("”", '"').replace("...", "…")
     toks = stories.tokenize(t)
     n = max(len(toks), 1)
     per = 1000.0 / n
@@ -443,21 +466,19 @@ def cos_dist(a, b):
 
 # ---- the build ------------------------------------------------------------------
 
-def load(data_dir=None):
+def load(data_dir=None, need_emb=True):
     d = data_dir or DATA
     meta = {}
     mp = os.path.join(d, "_models.json")
     if os.path.exists(mp):
         meta = read_json(mp)
-    emb = {}
-    for name in ("stories.json", "detect.json"):
-        p = os.path.join(d, "embeddings", name)
-        if os.path.exists(p):
-            emb.update(read_json(p))
+    p = emb_path("whole", d)
+    emb = read_json(p) if os.path.exists(p) else {}
     items = []
 
     def add(**it):
-        if it["id"] in emb:
+        if it["id"] in emb or not need_emb:
+            it["text"] = canon(it["text"])
             items.append(it)
     for r in jl(os.path.join(d, "q33-story.jsonl")):
         if r.get("ok") and (r.get("text") or "").strip():
@@ -479,7 +500,7 @@ def load(data_dir=None):
     for it in items:
         if it["topic"] not in used:
             it["topic"] = None
-    return items, np.array([emb[it["id"]] for it in items], dtype=float)
+    return items, (np.array([emb[it["id"]] for it in items], dtype=float) if need_emb else None)
 
 
 def build(data_dir=None):
@@ -612,7 +633,7 @@ def better_views(items, views):
 def fresh(data_dir=None):
     """The fresh human texts (corpus.py holdout): [(kind, row)], their embeddings and their style rows."""
     d = data_dir or DATA
-    ep = os.path.join(d, "embeddings", "stories.json")
+    ep = emb_path("whole", d)
     emb = read_json(ep) if os.path.exists(ep) else {}
     rows = [(kind, r) for name, kind in (("holdout-wiki.jsonl", "wiki"), ("holdout-news.jsonl", "news"))
             if os.path.exists(os.path.join(d, "human", name)) for r in jl(os.path.join(d, "human", name)) if r["id"] in emb]
@@ -703,7 +724,7 @@ def aging(items, x, st, s_both, data_dir=None):
 def larger_embedding(items, st, s_both, data_dir=None):
     """The same detector on text-embedding-3-large (cut to the same 1,536 numbers by its API; detect.py embed), against the
     small model's: AUC and the catch at the FALSE_ALARMS line."""
-    p = os.path.join(data_dir or DATA, "embeddings", "large.json")
+    p = emb_path("large", data_dir)
     emb = read_json(p) if os.path.exists(p) else {}
     if not items or any(it["id"] not in emb for it in items):
         return None
@@ -734,7 +755,7 @@ def lengths(items, x, st, data_dir=None):
     """How much text it needs: every text cut to its first LENGTHS words, re-embedded (embed), re-counted and
     scored the same way as the whole texts. AUC, and the share of model texts above each length's own
     FALSE_ALARMS line."""
-    p = os.path.join(data_dir or DATA, "embeddings", "length.json")
+    p = emb_path("cuts", data_dir)
     emb = read_json(p) if os.path.exists(p) else {}
     if not items or any(f"{it['id']}@{k}" not in emb for k in LENGTHS for it in items):
         return None
@@ -749,7 +770,7 @@ def lengths(items, x, st, data_dir=None):
     out, scores = [], {}
     for k in LENGTHS:
         r, scores[k] = curve(np.array([emb[f"{it['id']}@{k}"] for it in items], dtype=float),
-                             np.array([style_vec(first_words(it["text"], k)) for it in items], dtype=float), k)
+                             np.array([style_vec(cut_words(it["text"], k)) for it in items], dtype=float), k)
         out.append(r)
     out.append(curve(x, st, int(np.median([len(it["text"].split()) for it in items])))[0])
     return out, scores
@@ -765,16 +786,16 @@ def bias(items, s_cut, data_dir=None):
     detector is the one trained on those cuts, at its own FALSE_ALARMS line (s_cut, its held-out scores)."""
     d = data_dir or DATA
     p = os.path.join(d, "human", "bias.jsonl")
-    ep = os.path.join(d, "embeddings", "length.json")
+    ep = emb_path("cuts", d)
     emb = read_json(ep) if os.path.exists(ep) else {}
     rows = [r for r in jl(p) if f"{r['id']}@{BIAS_WORDS}" in emb] if os.path.exists(p) else []
     if not rows or s_cut is None:
         return None
     y = np.array([it["y"] for it in items], dtype=float)
     f = fit_detector(np.array([emb[f"{it['id']}@{BIAS_WORDS}"] for it in items], dtype=float),
-                     np.array([style_vec(first_words(it["text"], BIAS_WORDS)) for it in items], dtype=float), y)
+                     np.array([style_vec(cut_words(it["text"], BIAS_WORDS)) for it in items], dtype=float), y)
     s = f(np.array([emb[f"{r['id']}@{BIAS_WORDS}"] for r in rows], dtype=float),
-          np.array([style_vec(first_words(r["text"], BIAS_WORDS)) for r in rows], dtype=float))
+          np.array([style_vec(cut_words(r["text"], BIAS_WORDS)) for r in rows], dtype=float))
     t = line(items, s_cut)
     out = {"words": BIAS_WORDS, "line": stories.r4(t)}
     for kind in ("toefl", "college", "abstract", "toefl_polished"):
@@ -804,7 +825,7 @@ def bias(items, s_cut, data_dir=None):
 
     def cut(its, key=lambda it: it["id"]):
         return (np.array([emb[f"{key(it)}@{BIAS_WORDS}"] for it in its], dtype=float),
-                np.array([style_vec(first_words(it["text"], BIAS_WORDS)) for it in its], dtype=float))
+                np.array([style_vec(cut_words(it["text"], BIAS_WORDS)) for it in its], dtype=float))
     xe, xs = cut(ext)
     ye = np.array([it["y"] for it in ext], dtype=float)
     se = blend(cross_scores(ext, xe, list(range(len(ext)))), cross_scores(ext, xs, list(range(len(ext)))))
@@ -834,7 +855,7 @@ def probes(items, x, st, s_both, data_dir=None):
     per probe, level and side, the share above the FALSE_ALARMS line before and after, by set and overall."""
     import probe
     d = data_dir or DATA
-    ep = os.path.join(d, "embeddings", "probe.json")
+    ep = emb_path("probes", d)
     emb = read_json(ep) if os.path.exists(ep) else {}
     idx = {it["id"]: i for i, it in enumerate(items)}
     pr = [r for r in probe.rows(d) if r["id"] in emb and r["src"] in idx]

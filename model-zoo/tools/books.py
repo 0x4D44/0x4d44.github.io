@@ -134,7 +134,7 @@ def sample(docs):
 
 
 def embed(pas):
-    path = os.path.join(DATA, "embeddings", "books.json")
+    path = os.path.join(DATA, "embeddings", "books-canon.json")   # of the canonical text, as the detector's are
     have = detect.read_json(path) if os.path.exists(path) else {}
     todo = [p for p in pas if p["id"] not in have]
     if todo:
@@ -143,7 +143,7 @@ def embed(pas):
             ch = todo[k:k + 100]
             for attempt in range(6):
                 code, d = run.http("POST", "/embeddings", {"model": "text-embedding-3-small",
-                                                           "input": [p["text"] for p in ch]})
+                                                           "input": [detect.canon(p["text"]) for p in ch]})
                 if code not in (0, 429, 500, 502, 503):
                     break
                 run.time.sleep(5 * (attempt + 1))

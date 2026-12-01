@@ -32,12 +32,7 @@ def genre(it):
     return {"base": "stories", "wp": "stories", "essay": "essays", "nf": "nf", "news": "news"}[it["set"]]
 
 
-def canon(text):
-    """One typesetting for everyone: no markdown, no title mark, straight quotes, one dash, single spaces."""
-    t = (text or "").replace(detect.TITLE_MARK, "")
-    t = re.sub(r"[*_#]", "", t).replace("“", '"').replace("”", '"').replace("‘", "'").replace("’", "'")
-    t = re.sub(r"\s*(?:--|—|\s–\s)\s*", " — ", t)
-    return " ".join(t.split())
+canon = detect.canon
 
 
 def mid_cut(text):
