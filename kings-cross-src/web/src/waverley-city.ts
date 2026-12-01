@@ -10,8 +10,8 @@ import {Batch,material,cityMaterial,windowNight,FACADE_GLASS} from './materials.
 import type {Rgb,MaterialName} from './materials.ts';
 import {centre,fillSurface,meshAdder,walls} from './waverley-mesh.ts';
 import {cityHeight,tinyBlock,LIDAR_HEIGHTS} from './waverley-city-heights.ts';
-import {roofPlan,roofSurface,roofPeak,withCreases,chimney,CHIMNEY,dormer,rectangleOf,crowSteps,ROOF_ASSUMED} from './waverley-city-roofs.ts';
-import type {RoofVariety} from './waverley-city-roofs.ts';
+import {roofPlan,roofSurface,roofPeak,withCreases,chimney,CHIMNEY,dormer,rectangleOf,crowSteps,ROOF_ASSUMED,gablet,DORMER} from './waverley-city-roofs.ts';
+import type {RoofVariety,RoofPlan,Gablet} from './waverley-city-roofs.ts';
 import {buildWaverleyCityGround,Footprints,LANDUSE,slopeOf,CITY_HAZE_GLSL,ROCK_TONES,inWestGardens,cragCrowns} from './waverley-city-ground.ts';
 import type {GroundCover} from './waverley-city-ground.ts';
 export {CITY_HAZE,cityHazeGrade} from './waverley-city-ground.ts';
@@ -453,7 +453,11 @@ export const OLD_TOWN_SOOT={keep:.4} as const;
  *  wv-roof-from-north-bridge (x 107-133, y 255-265): every such block's p90 is past LIDAR_TOWER, read as a tower on part of the plan, so
  *  the uphill tier keeps the block's drawn height (cityHeight: the median plus LIDAR_TOWER_RISE) and only the downhill tier steps down,
  *  to the median. No roof rises. */
-export const OLD_TOWN_TIERS={gap:3,rise:6} as const;
+/** W19 C5 (landing scorer, w19 oldtown p1: wv-overview x 95-200, y 478-500, the tier cut a diagonal crease across one roof, a thin wedge
+ *  of the lower tier, not a step along a building line): with `axis`, the cut runs through the centre along whichever of the block's own
+ *  axes (its minimum-area rectangle's) lies nearest square to the ground's fall, so each tier is a run of whole frontage, parallel to the
+ *  walls, as a terrace stepping down a slope. ASSUMED. */
+export const OLD_TOWN_TIERS={gap:3,rise:6,axis:true} as const;
 const ringArea=(r:readonly Pt[])=>{let a=0;for(let i=0;i<r.length;i++){const p=r[i],q=r[(i+1)%r.length];a+=p[0]*q[1]-q[0]*p[1];}return a/2;};
 const clipHalf=(r:readonly Pt[],n:Pt,o:number):Pt[]=>{const out:Pt[]=[],sd=(p:Pt)=>p[0]*n[0]+p[1]*n[1]-o;
  r.forEach((p,i)=>{const q=r[(i+1)%r.length],a=sd(p),b=sd(q);if(a>=0)out.push(p);if(a*b<0){const t=a/(a-b);out.push([p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t]);}});
@@ -469,7 +473,8 @@ export function oldTownTiers(b:{id:string;outer:readonly Pt[];holes:readonly (re
   n0++;sx+=X;sz+=Z;sh+=h;sxx+=X*X;szz+=Z*Z;sxz+=X*Z;sxh+=X*h;szh+=Z*h;}
  if(n0<6)return undefined;const cxx=sxx-sx*sx/n0,czz=szz-sz*sz/n0,cxz=sxz-sx*sz/n0,cxh=sxh-sx*sh/n0,czh=szh-sz*sh/n0,det=cxx*czz-cxz*cxz;
  if(!det)return undefined;const gx=(cxh*czz-czh*cxz)/det,gz=(czh*cxx-cxh*cxz)/det,k=Math.hypot(gx,gz);if(!k)return undefined;
- const n:Pt=[gx/k,gz/k],o=n[0]*c[0]+n[1]*c[1];
+ // W19 C5 (OLD_TOWN_TIERS.axis): the cut runs along the block's own walls, not square to the fall
+ const R=rectangleOf(b.outer),fall:Pt=[gx/k,gz/k],n:Pt=OLD_TOWN_TIERS.axis?[R.u,[-R.u[1],R.u[0]] as Pt].map(a=>{const s=a[0]*fall[0]+a[1]*fall[1];return {a:[a[0]*Math.sign(s||1),a[1]*Math.sign(s||1)] as Pt,s:Math.abs(s)};}).sort((p,q)=>q.s-p.s)[0].a:fall,o=n[0]*c[0]+n[1]*c[1];
  const up=clipHalf(b.outer,n,o),down=clipHalf(b.outer,[-n[0],-n[1]],-o);
  if(up.length<3||down.length<3||Math.abs(ringArea(up))<PLAIN_AREA||Math.abs(ringArea(down))<PLAIN_AREA)return undefined;
  return [{outer:down,top:seat+l.median},{outer:up,top:seat+cityHeight(b).height}];
@@ -498,8 +503,53 @@ export const OLD_TOWN_FACES={tone:.14} as const;
  *  by radius would reach roofs no frozen view needs. ASSUMED dormer layout.
  *  Own capture p3: way/320807239, its ridge end-on to the eye, showed both slopes' three dormers each, their long low backs a jumble of
  *  dark slabs at x 740-820, y 515-545, so it keeps its plain roof. */
-export const NEAR_DORMERS={ids:['way/320807243','way/82407381','way/320807242'],dormer:{minRise:2.4,spacing:3.2,clear:1.2}} as const;
-const nearDormers=(id:string):RoofVariety|undefined=>(NEAR_DORMERS.ids as readonly string[]).includes(id)?{pitchDeg:ROOF_ASSUMED.pitchDeg,maxRise:ROOF_ASSUMED.maxRise,chimneySpacing:CHIMNEY.spacing,stack:CHIMNEY,dormer:NEAR_DORMERS.dormer}:undefined;
+/** W19 C5 (landing scorer, w19 oldtown p1, C5 gap 1: the near roofs, panorama x 640-1280, y 430-560, still want dormers; wave 17's were
+ *  mostly behind the trees): MEASURED (a software depth buffer from the panorama eye, .scratch/zbuf.ts, masked by the BASE capture's tree
+ *  pixels) the largest near pitched roof the eye sees clear of the trees is way/320807239's, x 698-824, y 516-562, 53 m off. Its `facing`
+ *  slope, the one looking toward the eye (`toward`, within `cos`), takes the NEAR_DORMERS dormers; its far slope none (own capture w17 p3:
+ *  the far slope's dormer backs over its low ridge read as a jumble of dark slabs). ASSUMED layout. */
+export const NEAR_DORMERS={ids:['way/320807243','way/82407381','way/320807242'],dormer:{minRise:2.4,spacing:3.2,clear:1.2},facing:{ids:['way/320807239'],toward:[.9,-.43] as Pt,cos:.3}} as const;
+const nearDormers=(id:string):RoofVariety|undefined=>{const F=NEAR_DORMERS.facing,facing=(F.ids as readonly string[]).includes(id);
+ return (NEAR_DORMERS.ids as readonly string[]).includes(id)||facing?{pitchDeg:ROOF_ASSUMED.pitchDeg,maxRise:ROOF_ASSUMED.maxRise,chimneySpacing:CHIMNEY.spacing,stack:CHIMNEY,dormer:facing?{...NEAR_DORMERS.dormer,toward:F.toward,cos:F.cos}:NEAR_DORMERS.dormer}:undefined;};
+/** W19 C5 (landing scorer, w19 oldtown p1, C5 gaps 2 and 3: the Market Street block, panorama x 134-254, y 408-470, "one tall wall",
+ *  wants bays with stepped rooflines; the ridge's crest wants R-wv3-c3's "jagged varied crest of crow-stepped and gabled heads" where the
+ *  platform roofs draw a flat line): an Old Town pitched block (not the Castle's, not modern or plain) carries wall-head gables
+ *  (waverley-city-roofs.ts gablet) on its walls that look toward the frozen views north and east of the ridge (`toward`, within `cos`).
+ *  Each such wall head (an eave along the ridge, or a gable end's top across a lead platform) is cut into lots `lot` m long (a tenement's
+ *  frontage), and `share` of the lots take a gable `width` of the lot wide (half-width within `hw`), plain or (`crow` of them) of `steps`
+ *  crow steps, at a `pitch` (rise over half-width). Under a sharp ridge the gable stays `margin` m under it and its roof meets the slope;
+ *  over a lead platform its front rises `over` m past the platform and its roof runs back `depth` m past the platform's edge, so it breaks
+ *  the flat skyline, the bays standing at different heights. Never on a party wall (a neighbour's outline just outside), never within
+ *  `clear` m of a dormer (which gives way) or a stack. No storeys are added: the heights stay LiDAR's, a gable is a wall head. ASSUMED. */
+export const OLD_TOWN_GABLETS={toward:[.45,-.89] as Pt,cos:.3,lot:[7,12],share:.5,width:[.42,.6],hw:[1.3,3.2],pitch:1,crow:.5,steps:3,margin:.3,over:[.5,1.6],depth:[1.8,3],height:[1.5,2.4],clear:1.2} as const;
+export function oldTownGablets(id:string,plan:RoofPlan,ring:readonly Pt[],holes:readonly (readonly Pt[])[],party:PartyWalls|undefined):Gablet[]{
+ const f=plan.frame,G=OLD_TOWN_GABLETS,out:Gablet[]=[];if(plan.shape!=='planes'||!f)return out;
+ const r=[...ring];let signed=0;for(let i=0;i<r.length;i++){const p=r[i],q=r[(i+1)%r.length];signed+=p[0]*q[1]-q[0]*p[1];}
+ const sg=signed>0?1:-1,on=(q:Pt)=>inside(q,ring)&&!holes.some(h=>inside(q,h)),platform=f.w>.01;
+ for(let e=0;e<r.length;e++){const a=r[e],b=r[(e+1)%r.length],len=Math.hypot(b[0]-a[0],b[1]-a[1]);if(len<4)continue;
+  const d:Pt=[(b[0]-a[0])/len,(b[1]-a[1])/len],o:Pt=[sg*d[1],-sg*d[0]];if(o[0]*G.toward[0]+o[1]*G.toward[1]<G.cos)continue;
+  const inAt=(q:Pt,k:number)=>plan.at(q[0]-o[0]*k,q[1]-o[1]*k),ya=inAt(a,.05),yb=inAt(b,.05);if(Math.abs(ya-yb)>.05)continue;
+  const eave=Math.abs(d[0]*f.u[0]+d[1]*f.u[1])>.97&&inAt([(a[0]+b[0])/2,(a[1]+b[1])/2],1)-ya>.3,end=platform&&Math.abs(ya-plan.top)<.05;
+  if(!eave&&!end)continue;
+  for(let s=0,k=0;s<len-2;k++){const h=mixedHash(`${id}#gablet${e}.${k}`),F=(sh:number)=>((h>>>sh)%1000)/1000,lot=Math.min(len-s,G.lot[0]+(G.lot[1]-G.lot[0])*F(0)),s0=s;s+=lot;
+   if(F(10)>=G.share)continue;let hw=Math.max(G.hw[0],Math.min(G.hw[1],lot*(G.width[0]+(G.width[1]-G.width[0])*F(20))/2));if(2*hw+1>lot)continue;
+   const m=s0+lot/2,x=a[0]+d[0]*m,z=a[1]+d[1]*m,y=ya,steps=F(5)<G.crow?G.steps:0;
+   let height=G.height[0]+(G.height[1]-G.height[0])*F(15),gable=hw*G.pitch,depth=0;
+   // a platform roof's gable stands over the platform; a sharp ridge's (or a slope's that reaches it within the gable) stays under the roof
+   if(platform&&(end||F(25)<.7)){const over=G.over[0]+(G.over[1]-G.over[0])*F(25);height=plan.top+over-y;
+    const kp=end?0:(plan.top-y)/Math.max(.01,inAt([x,z],1)-y);depth=kp+G.depth[0]+(G.depth[1]-G.depth[0])*F(28);}
+   else{const room=plan.top-G.margin-y;if(height+gable>room){height=room-gable;if(height<1.1){gable=room-1.1;hw=gable/G.pitch;height=1.1;}}if(hw<1||gable<.9)continue;}
+   const g:Gablet={x,z,y,n:o,hw,height,gable,steps,depth},t:Pt=[-o[1],o[0]],P=(u:number,kk:number):Pt=>[x+t[0]*u-o[0]*kk,z+t[1]*u-o[1]*kk];
+   const back=depth||(plan.top-G.margin-y)/Math.max(.01,inAt([x,z],1)-y);
+   if(![P(-hw,.05),P(hw,.05),P(-hw,back+.1),P(hw,back+.1)].every(on))continue;
+   // the gable's roof stays on the one plane it stands over (no hip or crease under it), or on the platform behind
+   if(depth&&[P(-hw,depth),P(hw,depth),P(0,depth)].some(q=>Math.abs(plan.at(q[0],q[1])-plan.top)>.02))continue;
+   if(!depth&&[P(-hw,back/2),P(hw,back/2)].some(q=>Math.abs(plan.at(q[0],q[1])-plan.at(x-o[0]*back/2,z-o[1]*back/2))>.05))continue;
+   if(party&&party.shelter(id,[[x,z]],[x+o[0]*.5,z+o[1]*.5])>-Infinity)continue;
+   if(plan.chimneys.some(c=>Math.hypot(c.x-x+o[0]*back,c.z-z+o[1]*back)<hw+G.clear+1.5))continue;
+   out.push(g);}}
+ return out;
+}
 export function oldTownBand(id:string,band:readonly [number,number,number],old:boolean):readonly [number,number,number]{
  const cleaned=CITY_BANDS.tones.find(t=>t.name==='cleaned')!.rgb,greyBrown=CITY_BANDS.tones.find(t=>t.name==='grey-brown')!.rgb;
  return old&&band===cleaned&&((mixedHash(`${id}#soot`)>>>3)%1000)/1000>=OLD_TOWN_SOOT.keep?greyBrown:band;
@@ -798,7 +848,10 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
    if(f(15)<(variety?OLD_TOWN_STACKS.pots:STACKS.pots)){const P=STACKS.pot;chimney(plainWalls,{x:at.x,z:at.z,y:at.y+size.above},plan.u,at.y+size.above-.05,[color[0]*P.tone[0],color[1]*P.tone[1],color[2]*P.tone[2]],{along:P.side,across:size.across*P.row,above:P.height});}}
   // W18 (NEAR_DORMERS): the near houses' gable ends crow-stepped too (R-wv3-c2; own capture p3: visible at panorama x 760-790, y 450-470)
   if((variety&&((mixedHash(b.id)>>>23)%100)/100<CROW_SHARE||!style&&!!nearDormers(b.id))&&plan.chimneys.length&&!plain)crowSteps(plainWalls,plan,b.outer,color);
-  if(style?.dormers!==false)for(const d of plan.dormers??[])dormer(plainWalls,buildingTops,d,plan.at,color,!style&&!!nearDormers(b.id));
+  // W19 C5 (OLD_TOWN_GABLETS): wall-head gables; a dormer within reach of one gives way
+  const gablets=oldTown&&!castle&&!modern&&!plain&&!ruin&&!b.minHeight?oldTownGablets(b.id,plan,outer,holes,party):[];
+  for(const g of gablets)gablet(plainWalls,buildingTops,g,plan.at,color,slates);
+  if(style?.dormers!==false)for(const d of plan.dormers??[]){if(gablets.some(g=>Math.abs((d.x-g.x)*g.n[1]-(d.z-g.z)*g.n[0])<g.hw+DORMER.width/2+OLD_TOWN_GABLETS.clear&&Math.abs((d.x-g.x)*g.n[0]+(d.z-g.z)*g.n[1])<(g.depth||4)+1))continue;dormer(plainWalls,buildingTops,d,plan.at,color,!style&&!!nearDormers(b.id));}
   // Per-block snow depth follows the existing deterministic slate palette.
   // Height above the eave lets the fragment shader keep a narrow exposed edge;
   // flat roofs have no pitched eave band. No vertices or draws are added.
