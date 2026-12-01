@@ -1139,7 +1139,10 @@ export function buildWaverleyCityLandmarks(ground:Pick<Terrain,'rangeUnder'|'hei
   if(!p.minHeight&&p.height===SCOTT_W20.baseHeight&&areaOfRing(r)<SCOTT_W20.baseMax){const R=rectangleOf(r),v:Pt=[-R.u[1],R.u[0]];
    // (pass 2, w20 p1 landing scorer: by day the steps read dark, no paler than the base: each riser in `stepTone`, its top `nosing` m,
    // the edge the noon sun catches, in `nosingTone`)
-   for(const [o,h]of SCOTT_W20.steps){const L=R.L+o,Wd=R.W+o,ring=[[1,1],[1,-1],[-1,-1],[-1,1]].map(([a,b2])=>[R.c[0]+R.u[0]*a*L+v[0]*b2*Wd,R.c[1]+R.u[1]*a*L+v[1]*b2*Wd] as Pt),t=SCOTT_W20.stepTone,k=SCOTT_W20.nosingTone;
+   // (pass 2c: out on the sides turned away from the monument's middle only: on its inward side the south base's steps covered the
+   // platform's sunlit face, x 695-718 y 612-630, with a shaded one)
+   const away=(k:Pt)=>(R.c[0]-ctr[0])*k[0]+(R.c[1]-ctr[1])*k[1]>0?1:0,ua=away(R.u),ub=away([-R.u[0],-R.u[1]]),va=away(v),vb=away([-v[0],-v[1]]);
+   for(const [o,h]of SCOTT_W20.steps){const ring=[[R.L+o*ua,R.W+o*va],[R.L+o*ua,-R.W-o*vb],[-R.L-o*ub,-R.W-o*vb],[-R.L-o*ub,R.W+o*va]].map(([a,b2])=>[R.c[0]+R.u[0]*a+v[0]*b2,R.c[1]+R.u[1]*a+v[1]*b2] as Pt),t=SCOTT_W20.stepTone,k=SCOTT_W20.nosingTone;
     stoneShell(scott,ring,sb,sb+h-SCOTT_W20.nosing,[t,t,t]);stoneShell(scott,ring,sb+h-SCOTT_W20.nosing,sb+h,[k,k,k]);}}
   // the slim shafts clustered round each buttress (OSM skillion parts of under 1 m2) each end in a crocketed pinnacle
   if(p.roofShape==='skillion'){const c=centre(r),e=Math.sqrt(areaOfRing(r))*P.shaftSide/2;crocketedPinnacle(scott,[[c[0]-e,c[1]-e],[c[0]+e,c[1]-e],[c[0]+e,c[1]+e],[c[0]-e,c[1]+e]],sb+p.height,0,P.shaftSpire,0,[]);continue;}

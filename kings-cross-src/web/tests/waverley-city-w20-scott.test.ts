@@ -48,7 +48,8 @@ test('W20 C2: a canopied statue niche stands in each outward arch gable; the but
   assert.equal(bases.length,4);
   for(const r of bases){const R=rectangleOf(r);for(const [o,h]of W.steps){let n=0;
    for(let i=0;i<p.count;i++)if(Math.abs(p.getY(i)-h)<1e-4&&Math.abs(c.getX(i)-lit)<1e-6){const dx=p.getX(i)-R.c[0],dz=p.getZ(i)-R.c[1],a=Math.abs(dx*R.u[0]+dz*R.u[1]),b2=Math.abs(-dx*R.u[1]+dz*R.u[0]);
-    if(Math.abs(a-(R.L+o))<1e-3&&Math.abs(b2-(R.W+o))<1e-3)n++;}
+    if((Math.abs(a-(R.L+o))<1e-3||Math.abs(a-R.L)<1e-3)&&(Math.abs(b2-(R.W+o))<1e-3||Math.abs(b2-R.W)<1e-3)&&(Math.abs(a-(R.L+o))<1e-3||Math.abs(b2-(R.W+o))<1e-3))n++;}
+   // (pass 2c: out on the outward sides only; at least one corner out past both)
    assert.ok(n>=4,`step ${o} m out at ${h} m: ${n} corners`);}}
  }finally{built.dispose();}
 });
