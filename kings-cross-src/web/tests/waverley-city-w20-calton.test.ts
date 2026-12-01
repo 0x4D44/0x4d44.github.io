@@ -53,8 +53,8 @@ test('W20 C4: Nelson broader and lighter than the obelisk\'s sooted stone, its c
 
 test('W20 C4: the Calton Road block is a dark brownish stone, no longer a lit cream',()=>{
  const [r,g,b]=CALTON_ROAD_BLOCK.stone,l=.2126*r+.7152*g+.0722*b;
- assert.ok(l<=1.25,`its stone-and-band luminance ${l.toFixed(2)} (1.48 before)`);
- assert.ok(r>g&&g>b&&r/b<1.4,'a grey-brown, not a cream (1.7 over 1.1 before) nor a pink brick');
+ assert.ok(l<=1.1,`its stone-and-band luminance ${l.toFixed(2)} (1.48 before)`);
+ assert.ok(r>g&&g>b&&r/g<1.5,'a brown, not a cream (1.7, 1.48, 1.1 before) nor a pink brick (red half again over green)');
 });
 
 test('W20 C4: the Governor\'s House towers carry dark openings, the round tower a storey over the parapet',()=>{
