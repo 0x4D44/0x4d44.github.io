@@ -244,8 +244,10 @@ export function bookingHallFriezeParts():BookingHallFriezePart[]{
   // bow at the panel's top middle (c2), not straight up beside the head, where waves 9-19's read as a second raised arm.
   // (Pass 2, own hall1 capture: a straight run read as a V of rods over the garland; now a loose S, c2's ribbons wave.)
   // (Pass 2: drawn on the panel from the hand to the bow, so it still reaches the middle from the smaller, outer figures.)
-  {const [h0,h1]=L([[-.1,.69]])[0]!,e:[number,number]=[.5+s*.012,1.0],line:[number,number][]=Array.from({length:7},(_,k)=>{const t=k/6;return [h0+(e[0]-h0)*t+s*.022*Math.sin(2*Math.PI*t),h1+(e[1]-h1)*t];});
-   band('ribbon',line,i=>[.008,.005,.009,.005,.009,.005,.007][i]!);}
+  // (Pass 2b, own hall5 capture: at 0.008-0.009 the two ribbons read as bold rods in an inverted V over the swag; finer, 0.005-0.006
+  // with 0.003 twists, waving 0.035 either side, so they read as ribbons.)
+  {const [h0,h1]=L([[-.1,.69]])[0]!,e:[number,number]=[.5+s*.012,1.0],line:[number,number][]=Array.from({length:7},(_,k)=>{const t=k/6;return [h0+(e[0]-h0)*t+s*.035*Math.sin(2*Math.PI*t),h1+(e[1]-h1)*t];});
+   band('ribbon',line,i=>[.005,.003,.006,.003,.006,.003,.005][i]!);}
  }
  // Wave 20: the bow where the two ribbons meet, at the panel's top middle: two loops, a knot and two short tails (c2).
  {const B=(pts:readonly (readonly [number,number])[]):[number,number][]=>pts.map(([f,o])=>[f,o+.028]);
