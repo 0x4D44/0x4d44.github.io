@@ -75,3 +75,13 @@ test('W19 C2: each open stage\'s foot is shaded behind its walk\'s parapet; a bu
  assert.ok(front(true)>=2,`inward tower face: ${front(true)} course-front vertices`);
  assert.equal(front(false),0,'a pier or base: none on its inward face');
 });
+
+test('W19 C2 p4: no extra crockets from a face turned due west (dark flecks down the south-west pier at night)',()=>{
+ const F=Mon.SCOTT_FACES as unknown as {head:number};
+ const sq:Pt[]=[[8.8,-1.2],[11.2,-1.2],[11.2,1.2],[8.8,1.2]],b=new Batch({colored:true});Mon.scottFaces(b,[{ring:sq,minHeight:0,top:20}],0,[20,-5]);
+ const P=b.positions,y1=20-F.head;
+ // outward faces -x (west) and +z; the outermost corner (-x, +z); the west face's other corner (-x, -z) none, the south face's (+x, +z) some
+ const apex=(x:number,z:number)=>{let n=0;for(let i=0;i<P.length;i+=3)if(P[i+1]<y1&&Math.sign(P[i]-10)===x&&Math.sign(P[i+2])===z&&Math.abs(P[i]-10)>1.2&&Math.abs(P[i+2])>1.2)n++;return n;};
+ assert.ok(apex(-1,1)>0&&apex(1,1)>0,`outermost ${apex(-1,1)}, south face's ${apex(1,1)}`);
+ assert.equal(apex(-1,-1),0,'none from the west face short of the outermost');
+});

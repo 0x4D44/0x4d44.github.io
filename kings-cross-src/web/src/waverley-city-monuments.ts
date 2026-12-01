@@ -941,11 +941,12 @@ export function scottFaces(b:Batch,parts:readonly {ring:readonly Pt[];minHeight:
    // (from 0.6 of a pitch over the foot, so no knob sits on the stepped arch floors' heights the r7 test keeps clear)
    // (pass 2: on the part's outermost arris only, the one on its outline; on the others the knobs' shaded sides read as dark flecks
    // over the lit faces)
-   for(const sd of [-1,1]){const q=at(sd*half,off),key=`${q[0].toFixed(2)},${q[1].toFixed(2)}`;if(arris.has(key)||Math.hypot(q[0]-mid[0],q[1]-mid[1])<far-SCOTT_SET.arrisReach)continue;arris.add(key);
+   for(const sd of [-1,1]){const q=at(sd*half,off),key=`${q[0].toFixed(2)},${q[1].toFixed(2)}`;const outer=Math.hypot(q[0]-mid[0],q[1]-mid[1])>=far-.01;if(arris.has(key)||Math.hypot(q[0]-mid[0],q[1]-mid[1])<far-SCOTT_SET.arrisReach||(!outer&&n[0]<=-F.courseWest))continue;arris.add(key);
     const h=F.crocket/2,k0=at(sd*(half+h*.6),off+h*.6);
-    // (W19: on an arris short of the outermost, in SCOTT_SET.knob's tone: in the body's the p1 capture showed them a row of dark flecks
-    // down the south-west pier's shaded west arris, worst under the night flood)
-    const kt:[number,number,number]=Math.hypot(q[0]-mid[0],q[1]-mid[1])<far-.01?[SCOTT_SET.knob,SCOTT_SET.knob,SCOTT_SET.knob]:body;
+    // (W19: on an arris short of the outermost, in SCOTT_SET.knob's tone; none from a face turned due west (as the courses'
+    // courseWest): the p1 and p3 captures showed them a row of dark flecks down the south-west pier's shaded west face, worst under
+    // the night flood, in either tone)
+    const kt:[number,number,number]=outer?body:[SCOTT_SET.knob,SCOTT_SET.knob,SCOTT_SET.knob];
     for(let y=y0+F.crocketPitch*.6;y<y1-.3;y+=F.crocketPitch)stonePyramid(b,[[k0[0]-h,k0[1]-h],[k0[0]+h,k0[1]-h],[k0[0]+h,k0[1]+h],[k0[0]-h,k0[1]+h]],y-.05,y+F.crocket*1.6,kt);}
    if(y1-y0<F.nicheTall)continue;
    const ya=y0+(y1-y0)*F.niche[0],yb=y0+(y1-y0)*F.niche[1];
