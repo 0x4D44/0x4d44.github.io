@@ -90,9 +90,10 @@ const besideUnits=():[number,number][]=>{const out:[number,number][]=[];let t=.0
 /** wave 10: the balustrades' places across the strip (t), west to east, one either side of each unit */
 export const ESC_BALUSTRADES=[...new Set(WAVERLEY_STEPS.escalator.flatMap(u=>{const W=escWell(u);return [W.left,W.right].map(v=>+v.toFixed(6));}))];
 export const STEPS_COLOURS={stone:0x8c8a86,nosing:0xd9b21a,escalator:0x3b3d40,steel:0xb9bec2,/** wave 6: the escalator handrail a dark grey rubber with a sheen, round (the scorer: the near rail read as a black band; R-wv1-d2's
-  *  rails read dark grey; ASSUMED tone). Wave 19 (F5 item 2, both frontage scorers on 7a84404b: x 410-770, y 350-500 of wv-waverley-steps,
-  *  the rails read as black loops; R-wv1-d2 shows silver rails over glass balustrades): brushed stainless, a step under the stair rails'
-  *  `steel` (was 0x4b4f53, kept as `escRiser` for the units' step risers). ASSUMED tone. */handrail:0xa3a9ad,escRiser:0x4b4f53,tree:0xdfe2e2,mullion:0xc9cdcf,
+  *  rails read dark grey; ASSUMED tone). Wave 19 pass 2 (the w19 steps p1 scorer: R-wv1-d2's loops are black rubber over stainless
+  *  cladding and decking; pass 1's silver loops had the materials the wrong way round): black rubber again, a shade darker than wave 6's
+  *  0x4b4f53 (kept as `escRiser`, the units' step risers); the stainless is the decking and the units' skirts, lit warm at night
+  *  (DECK_NIGHT). ASSUMED tone. */handrail:0x3a3d40,escRiser:0x4b4f53,tree:0xdfe2e2,mullion:0xc9cdcf,
  /** the mall's side (R-wv1-d2): warm timber panels of varying tone with dark vertical joints, a grey coping, a pale glazed band (a dark
   *  one read as a black stripe the photo does not show); tones ASSUMED */
  cladding:[0xb98a5e,0xa97c54,0xc4966a,0xb28259] as const,joint:0x4a3628,coping:0xa7a9a5,glazing:0x9fb3b2,
@@ -195,6 +196,14 @@ export const LOBBY_BANDS=[.3,.85,2.3] as const;
  *  horizontal sign box over the mall entrance): the light-box stands this far out from the wall, m (was 0.16), its pink underside and
  *  ends closing it, so from below it reads as a box. ASSUMED, read off the photo. */
 export const FASCIA_DEPTH=.5;
+/** wave 19 pass 2 (the w19 steps p1 scorer: the box one flat pink mass, BASE's white face gone): the pink lip under the white face, m
+ *  (was 0.38 of pink band); the face's foot comes down to it, so from the head eye the face shows over the lip toward the box's far end.
+ *  ASSUMED. */
+export const FASCIA_LIP=.12;
+/** wave 19 pass 2 (the w19 steps p1 scorer: at night the stainless rails read saturated navy beside the warm cream trees): the units'
+ *  stainless decking and skirts in the wall's mesh, lit by the canopy lamps at this pool depth (gain about 0.25, as the trees' arms).
+ *  ASSUMED. Night only. */
+export const DECK_NIGHT=8;
 /** wave 19 pass 4: the box ends this far nearer Princes Street, m (ASSUMED): at full length the deep box's far end showed through the
  *  fan's bay glass from wv-balmoral-east-end as a pink stripe, x 1006-1010, y 660-668. Pass 5: the sign column and the sidelight stay
  *  where they were (moved with the box, the column bared a course joint of the portal); the column stops under the box. */
@@ -356,7 +365,7 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
   obox(paint,[c[0],(y0+y1)/2,c[1]],ax,up,az,[(s1-s0)/2,(y1-y0)/2,(t1-t0)*w/2],col);
  };
  const flights:{s0:number;s1:number;y0:number;y1:number}[]=[];
- /** wall-batch vertex ranges the night lights whole (the indicators, the shopfront glass) */const glowVerts:[number,number][]=[],fittingVerts:[number,number][]=[],lampVerts:[number,number][]=[],lobbyVerts:[number,number][]=[],lobbyInner:[number,number][]=[],lobbyStrip:[number,number][]=[],lobbyLow:[number,number][]=[],signBody:[number,number]=[0,0];let lobbyFloor=0;
+ /** wall-batch vertex ranges the night lights whole (the indicators, the shopfront glass) */const glowVerts:[number,number][]=[],fittingVerts:[number,number][]=[],lampVerts:[number,number][]=[],lobbyVerts:[number,number][]=[],lobbyInner:[number,number][]=[],lobbyStrip:[number,number][]=[],lobbyLow:[number,number][]=[],deckVerts:[number,number][]=[],signBody:[number,number]=[0,0];let lobbyFloor=0;
  for(const [i,tr] of treads.entries()){
   const foot=low(tr.s0,tr.s1)-.3,stone=C(STEPS_COLOURS.stone);
   if(tr.flight){
@@ -413,7 +422,7 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
    if(wells.includes(u)){paint.poly([q(sa,W.a,ya),q(sa,W.b,ya),q(sb,W.b,yb),q(sb,W.a,yb)],undefined,{facing:[0,1,0],color:dk});
     for(const [t,sd] of [[W.a,-1],[W.b,1]] as [number,number][])paint.poly([q(sa,t,ya),q(sb,t,yb),q(sb,t,yb-.9),q(sa,t,ya-.9)],undefined,{normal:[n[0]*sd,0,n[2]*sd],color:dk});}
    for(const [t,sd] of [[t0,-1],[t1,1]] as [number,number][])
-    paint.poly([q(sa,t,line(sa)+.25),q(sb,t,line(sb)+.25),q(sb,t,line(sb)-.5),q(sa,t,line(sa)-.5)],undefined,{normal:[n[0]*sd,0,n[2]*sd],color:C(STEPS_COLOURS.steel)});}
+    {const v=wallBatch.count;wallBatch.poly([q(sa,t,line(sa)+.25),q(sb,t,line(sb)+.25),q(sb,t,line(sb)-.5),q(sa,t,line(sa)-.5)],undefined,{normal:[n[0]*sd,0,n[2]*sd],color:C(STEPS_COLOURS.steel)});deckVerts.push([v,wallBatch.count]);}}
  }
  // the mall's wall: the s range where the strip's west edge lies on the mall's outline (within 0.5 m)
  let w0=Infinity,w1=-Infinity;
@@ -547,9 +556,10 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
    // units' balustrades read steel-clad below the glass; was a 6 cm strip; pass 1's 0.24 m pale band read as white beams; ASSUMED)
    // (wave 14, F5 item 4, s1 on 7f37b527: at the left unit's head, x 450-480, y 455-480, a dark sawtooth where the flat box and the
    // pitched one overlapped at the bend: a strip on the knots, its two sides and top, no ends, so the bends close)
-   {const nc=C(STEPS_COLOURS.newel),Y=(v:Pt,y:number,o:number):V3=>[v[0]+side[0]*o,y,v[1]+side[2]*o],ya=y0-.98,yb=y1-.98;
-    for(const o of [-.05,.05])paint.poly([Y(p,ya,o),Y(q,yb,o),Y(q,yb+.14,o),Y(p,ya+.14,o)],undefined,{normal:[side[0]*Math.sign(o),0,side[2]*Math.sign(o)],color:nc});
-    paint.poly([Y(p,ya+.14,-.05),Y(q,yb+.14,-.05),Y(q,yb+.14,.05),Y(p,ya+.14,.05)],undefined,{facing:[0,1,0],color:nc});}}
+   // (wave 19 pass 2: in the wall's mesh, DECK_NIGHT, so at night it reads warm grey under the lamps, not the structure's navy)
+   {const nc=C(STEPS_COLOURS.newel),Y=(v:Pt,y:number,o:number):V3=>[v[0]+side[0]*o,y,v[1]+side[2]*o],ya=y0-.98,yb=y1-.98,v0=wallBatch.count;
+    for(const o of [-.05,.05])wallBatch.poly([Y(p,ya,o),Y(q,yb,o),Y(q,yb+.14,o),Y(p,ya+.14,o)],undefined,{normal:[side[0]*Math.sign(o),0,side[2]*Math.sign(o)],color:nc});
+    wallBatch.poly([Y(p,ya+.14,-.05),Y(q,yb+.14,-.05),Y(q,yb+.14,.05),Y(p,ya+.14,.05)],undefined,{facing:[0,1,0],color:nc});deckVerts.push([v0,wallBatch.count]);}}
   // the handrail runs on flat over the head of the flight and round the top of its newel, so it reads as one continuous rail
   {const h0=f.at(sE,t),hb=f.at(Math.max(0,sE-.45),t),dd=unit([h0[0]-hb[0],0,h0[1]-hb[1]]),sd=unit([-dd[2],0,dd[0]]);
    obox(paint,[(h0[0]+hb[0])/2,fl.y0+1.03,(h0[1]+hb[1])/2],dd,up,sd,[Math.hypot(h0[0]-hb[0],h0[1]-hb[1])/2+.03,.035,.035],C(STEPS_COLOURS.handrail));
@@ -824,14 +834,15 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
    // dark recessed doorway
    // wave 10 (frontage baseline 9ae434f3, night: the fascia "stays flat and bright"): the light-box in FASCIA_GRADE.cols columns by two
    // rows, so the night can grade it per vertex (fasciaGrade, below), brightest at the top middle, the pink frame dimmer
-   const fv0=wb.count,FG=FASCIA_GRADE;for(let k=0;k<FG.cols;k++)for(const [ya,yb] of [[F0,(F0+F1)/2],[(F0+F1)/2,F1]])face(fa+(fb-fa)*k/FG.cols,fa+(fb-fa)*(k+1)/FG.cols,FASCIA_DEPTH,ya,yb,STEPS_COLOURS.lightBox,lit);
+   const fv0=wb.count,FG=FASCIA_GRADE,FL=F0-.3+FASCIA_LIP;for(let k=0;k<FG.cols;k++)for(const [ya,yb] of [[FL,(F0+F1)/2],[(F0+F1)/2,F1]])face(fa+(fb-fa)*k/FG.cols,fa+(fb-fa)*(k+1)/FG.cols,FASCIA_DEPTH,ya,yb,STEPS_COLOURS.lightBox,lit);
+   // wave 19 pass 2: the box's underside a pale diffuser, shaded flatter than the face (normal level, the face's tipped up), so the two read
+   // apart; in the box's range, so at night it glows with the face (the grade's foot depth)
+   wb.poly([q(fa,o(fa,0),F0-.3),q(fb,o(fb,0),F0-.3),q(fb,o(fb,FASCIA_DEPTH+.005),F0-.3),q(fa,o(fa,FASCIA_DEPTH+.005),F0-.3)],undefined,{facing:[0,-1,0],normals:Array(4).fill(inward),color:C(STEPS_COLOURS.lightBox)});
    const fv1=wb.count;
-   for(const [a,b,ya,yb] of [[fa,fb,F0-.3,F0+.08],[fa,fb,F1-.12,F1],[fa,fa+.14,F0,F1],[fb-.14,fb,F0,F1]] as [number,number,number,number][])face(a,b,FASCIA_DEPTH+.005,ya,yb,STEPS_COLOURS.trim,lit);
+   for(const [a,b,ya,yb] of [[fa,fb,F0-.3,FL],[fa,fb,F1-.12,F1],[fa,fa+.14,FL,F1],[fb-.14,fb,FL,F1]] as [number,number,number,number][])face(a,b,FASCIA_DEPTH+.005,ya,yb,STEPS_COLOURS.trim,lit);
 
    // the underside and top, both pale: the underside's normal faces out of the panel more than down, so it takes the light
    // (wave 19 pass 2: the deep box's underside lit as the band's face, `lit`; tipped down it read 63,10,37 from the head eye)
-   // (pass 4: faced down, so the eye below sees it, shaded with `lit`'s normals; pass 2's plain `lit` normal turned it up and culled it)
-   wb.poly([q(fa,o(fa,0),F0-.3),q(fb,o(fb,0),F0-.3),q(fb,o(fb,FASCIA_DEPTH+.005),F0-.3),q(fa,o(fa,FASCIA_DEPTH+.005),F0-.3)],undefined,{facing:[0,-1,0],normals:[lit,lit,lit,lit],color:C(STEPS_COLOURS.trim)});
    wb.poly([q(fa,o(fa,0),F1),q(fb,o(fb,0),F1),q(fb,o(fb,FASCIA_DEPTH),F1),q(fa,o(fa,FASCIA_DEPTH),F1)],undefined,{facing:[0,1,0],color:C(STEPS_COLOURS.trim)});
    for(const se of [fa,fb])wb.poly([q(se,o(se,0),F0-.3),q(se,o(se,FASCIA_DEPTH),F0-.3),q(se,o(se,FASCIA_DEPTH),F1),q(se,o(se,0),F1)],undefined,{normal:se===fa?[-along[0],0,-along[2]]:along,color:C(STEPS_COLOURS.trim)});
    fasciaGrade={box:[fv0,fv1],end:wb.count,origin:f.at(fa,0),along,length:fb-fa,F0,F1};
@@ -991,6 +1002,7 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
    if(input.glow?.some(([a,b])=>v>=a&&v<b)){pool[2*v]=2;pool[2*v+1]=0;continue;}
    // wave 14 (F5 night): the fittings glow; the head's screen glass and its mullions dim (the east end saw a pale rim at night); the
    // hotel's face in the run's pools, falling off faster down the wall (SKIN_NIGHT; it took the entrance's scallops near the head)
+   if(deckVerts.some(([a,b])=>v>=a&&v<b)){pool[2*v]=2;pool[2*v+1]=DECK_NIGHT;continue;}
    if(fittingVerts.some(([a,b])=>v>=a&&v<b)){pool[2*v]=2;pool[2*v+1]=s<FITTING_HEAD_NIGHT.to?FITTING_HEAD_NIGHT.depth:FITTING_NIGHT;continue;}
    if(dimCols.some(c=>Math.abs(wb.colors[3*v]-c[0])<1e-6&&Math.abs(wb.colors[3*v+1]-c[1])<1e-6&&Math.abs(wb.colors[3*v+2]-c[2])<1e-6)&&s<glassTo+1){pool[2*v]=2;pool[2*v+1]=SCREEN_NIGHT;continue;}
    if(v>=skinV0&&v<skinV1&&!glowVerts.some(([a,b])=>v>=a&&v<b)){pool[2*v]=s;pool[2*v+1]=SKIN_NIGHT[0]+Math.max(0,eave(s)-y)*SKIN_NIGHT[1];continue;}

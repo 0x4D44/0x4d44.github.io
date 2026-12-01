@@ -79,7 +79,9 @@ test('wave 14 F5 item 3 (R-wv1-d2): the head landing lighter, in four slab tones
 });
 
 test('wave 14 F5 item 4: the escalators\' decking follows the unit\'s line with no box ends at its bends; the head cheek face has no lone course joint',()=>{
- const st=steps(),f=st.frame,fl=(st.flights as {s0:number;s1:number;y0:number;y1:number}[])[0],S=mesh('waverley-frontage-structure').geometry,P=S.getAttribute('position'),C=S.getAttribute('color');
+ // (re-pinned, wave 19 pass 2: the decking moved to the wall's mesh, so at night it reads warm under the lamps, not navy (the w19
+ // steps p1 scorer); this reads that mesh, was the structure's; same 0.02-0.16 m band and count)
+ const st=steps(),f=st.frame,fl=(st.flights as {s0:number;s1:number;y0:number;y1:number}[])[0],S=mesh('waverley-steps-wall').geometry,P=S.getAttribute('position'),C=S.getAttribute('color');
  // every newel-steel vertex along the first unit's left balustrade, past its head, lies 0.02-0.16 m over the unit's line
  const t=ESC_BALUSTRADES[0]!,sE=fl.s0-ESC_HEAD;let n=0;
  for(let s=sE+.2;s<fl.s0+2;s+=.05){const c=f.at(s,t);for(let i=0;i<P.count;i++)if(same(C,i,STEPS_COLOURS.newel)&&Math.hypot(P.getX(i)-c[0],P.getZ(i)-c[1])<.06){const h=P.getY(i)-escLine(fl,s);n++;

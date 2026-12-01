@@ -4,7 +4,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {rgb} from '../src/materials.ts';
-import {FASCIA_DEPTH,STEPS_COLOURS,STEPS_ROOF,TREE_FITTINGS,WAVERLEY_STEPS} from '../src/waverley-frontage-steps.ts';
+import {FASCIA_DEPTH,FASCIA_LIP,STEPS_COLOURS,STEPS_ROOF,TREE_FITTINGS,WAVERLEY_STEPS} from '../src/waverley-frontage-steps.ts';
+import {stepsPoolGain} from '../src/waverley-night.ts';
 import {buildWaverleyScene} from '../src/waverley-scene.ts';
 
 let real:ReturnType<typeof buildWaverleyScene>|undefined;
@@ -28,12 +29,16 @@ test('wave 19 F5 item 1 (R-wv1-d2): slender trunks forking high, a cluster of fi
  assert.ok(hsl(TREE_FITTINGS.lens).l<.3&&hsl(TREE_FITTINGS.colour).l>.6,'pale cans, dark lenses');
 });
 
-test('wave 19 F5 item 2 (R-wv1-d2): the escalator rails silver, the units\' step risers still dark',()=>{
- assert.ok(hsl(STEPS_COLOURS.handrail).l>=.55&&hsl(STEPS_COLOURS.handrail).s<=.1,'brushed stainless rails');
- assert.ok(hsl(STEPS_COLOURS.escRiser).l<=.35,'dark risers');
- const C=mesh('waverley-frontage-structure').geometry.getAttribute('color');let rail=0,riser=0;
- for(let i=0;i<C.count;i++){if(same(C,i,STEPS_COLOURS.handrail))rail++;if(same(C,i,STEPS_COLOURS.escRiser))riser++;}
- assert.ok(rail>=200&&riser>=40,`${rail} rail and ${riser} riser vertices`);
+test('wave 19 F5 item 2 (R-wv1-d2, pass 2): black rubber loops over stainless decking and skirts, which the lamps light warm at night',()=>{
+ assert.ok(hsl(STEPS_COLOURS.handrail).l<=.3,'black rubber rails');
+ const st=steps(),W=mesh('waverley-steps-wall').geometry,C=W.getAttribute('color'),sp=W.getAttribute('stepsPool'),flights=(st.flights as unknown[]).length;
+ let deck=0,skirt=0,lo=Infinity,hi=0;
+ // (down the flights only: the head's door frames are steel in this mesh too)
+ const P=W.getAttribute('position'),yh=(st.treads as {y:number}[])[0].y-.5;
+ for(let i=0;i<C.count;i++){const d=same(C,i,STEPS_COLOURS.newel),k=same(C,i,STEPS_COLOURS.steel);if(!d&&!k||P.getY(i)>yh)continue;if(d)deck++;else skirt++;
+  const g=stepsPoolGain(sp.getX(i),sp.getY(i));lo=Math.min(lo,g);hi=Math.max(hi,g);}
+ assert.ok(deck>=flights*20&&skirt>=flights*20,`${deck} decking and ${skirt} skirt vertices in the wall's mesh`);
+ assert.ok(lo>=.2&&hi<=.35,`deck gain ${lo.toFixed(2)}-${hi.toFixed(2)}`);
 });
 
 test('wave 19 F5 items 3-4 (R-wv1-d2): a deep sign box over the mall entrance; the lower shopfronts in orange',()=>{
@@ -44,5 +49,9 @@ test('wave 19 F5 items 3-4 (R-wv1-d2): a deep sign box over the mall entrance; t
   for(let s=0;s<=6;s+=.05)for(let t=0;t<=.2;t+=.002){const p=f.at(s,t),d=Math.hypot(p[0]-x,p[1]-z);if(d<best){best=d;tb=t;}}
   far=Math.max(far,(tb-.03)*f.width(1));}
  assert.ok(far>=FASCIA_DEPTH-.05,`light-box face ${far.toFixed(2)} m off the wall`);
+ // pass 2 (the w19 steps p1 scorer: one flat pink mass): the underside a pale light-box, the white face down to a short pink lip
+ let under=0,low=Infinity;const y0=(st.treads as {y:number}[])[0].y;for(let i=0;i<C.count;i++)if(same(C,i,STEPS_COLOURS.lightBox)){low=Math.min(low,P.getY(i)-y0);if(Math.abs(P.getY(i)-y0-2.55)<1e-3)under++;}
+ assert.ok(under>=4,`${under} pale underside vertices`);assert.ok(low<=2.55+1e-3,'the face and underside reach the box\'s foot');
+ assert.ok(FASCIA_LIP<=.15,'a short pink lip');
  for(const h of [STEPS_COLOURS.shopFrame,STEPS_COLOURS.signBand]){const c=hsl(h);assert.ok(c.h>=.05&&c.h<=.1&&c.s>=.6&&c.l>=.4,`orange ${h.toString(16)}`);}
 });
