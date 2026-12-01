@@ -123,7 +123,7 @@ structure.ironwork.append(fitted.overhead);structure.ironwork.append(fitted.ole)
  if(courseMap){courseMap.repeat.y=-1/WAVERLEY_STATION_TEXTURES.coursing.tile[1];courseMap.offset.y=WAVERLEY_LEVELS.platform/WAVERLEY_STATION_TEXTURES.coursing.tile[1];faceStone.map=courseMap;faceStone.color.setHex(0xffffff);}else faceStone.color.multiply(new THREE.Color(0x7a6e60));
  // Paving: 0.6 m flags (waverley-station-textures.ts `flags`) where there is a document; the KX slab texture otherwise.
  const flagMap=stationTexture('flags'),paving=own(material('concourseFloor').clone() as THREE.MeshLambertMaterial);if(flagMap){paving.map=flagMap;paving.color.setHex(0xffffff);}
- addFlagWear(paving);// wave 11 S3: wear and staining (waverley-station-structure.ts)
+ addFlagWear(paving,plan.frames.flatMap(f=>f.edges.filter(e=>e.kind==='track'&&e.length>1e-6).map(e=>[e.a,e.b] as const)));// wave 11 S3: wear and staining; wave 21: grime behind the coper (waverley-station-structure.ts)
  // The concourse units (waverley-station-block.ts).
  const units=concourseUnitBatches(data.buildings.filter(b=>WAVERLEY_CONCOURSE_UNIT_IDS.includes(b.id)),u=>ground.rangeUnder(u.outer,4).min);
  const openPoolMap=lightOpenPlatformPaving(paving,openPlatformLamps),clusterPoolMap=lightClusterPools(paving,[...fit.clusters,...westCanopyLamps(westCanopies)]);// wave 11: and the west canopies' lamps (waverley-furniture.ts)

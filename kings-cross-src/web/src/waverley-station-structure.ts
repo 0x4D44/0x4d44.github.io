@@ -417,7 +417,7 @@ export function latticeGirder(batch:Batch,a:Pt,b:Pt,top:number,depth:number,colo
  if(batch!==shaded||!batch.textured){for(let i=1;i<n;i++){const c=p(i/n,(yi+yo)/2);batch.box(c,[flat,yi-yo,S.latticeWidth*.9],{rotY,color,skip:['+y','-y','+x','-x']});}return;}
  // Wave 21 (WAVERLEY_W21_STEEL.gusset): each vertical a plate gusset.width along the girder, both faces, the shader cutting it to a bar
  // with a gusset plate at each chord (u: metres along the girder from the panel point; v: the class plus the fraction up the vertical).
- const K=WAVERLEY_W21_STEEL.gusset,U=WAVERLEY_W8_IRON_UV,dx=(b[0]-a[0])/len,dz=(b[1]-a[1])/len,h=S.latticeWidth*.9/2,v0=K.cls,v1=K.cls+U.span;
+ const K=WAVERLEY_W21_STEEL.gusset,U=WAVERLEY_W8_IRON_UV,dx=(b[0]-a[0])/len,dz=(b[1]-a[1])/len,h=S.latticeWidth/2+K.out,v0=K.cls,v1=K.cls+U.span;
  for(let i=1;i<n;i++){const c=p(i/n,0);
   for(const k of [-1,1]){const q=(s:number,y:number):V3=>[c[0]-dz*k*h+dx*s,y,c[2]+dx*k*h+dz*s],w=K.width/2;
    batch.poly([q(-w,yo),q(w,yo),q(w,yi),q(-w,yi)],[[-w,v0],[w,v0],[w,v1],[-w,v1]],{facing:[-dz*k,0,dx*k],color});}}
@@ -476,13 +476,14 @@ export const WAVERLEY_W20_STEEL={flat:.13,warrenWeb:.17,sunFlat:.72,gutter:{widt
  *  sole, lip underside, lip face) at `tones` x the paint, the same factor on the paint's glow, or the shade would not show from below.
  *  `gusset`: at every panel point of a lattice girder in the detail (the verticals, latticeGirder), the vertical flat is drawn as a
  *  plate `width` m along the girder whose outline the shader cuts to a vertical bar flaring into a gusset plate at each chord, `height`
- *  of the vertical's length deep (UV class `cls`; outside the outline it is discarded), its edge `edge` m at `edgeTone`. The same two
+ *  of the vertical's length deep (UV class `cls`; outside the outline it is discarded), its edge `edge` m at `edgeTone`, its faces `out` m
+ *  outside the outer diagonals' (riveted over them, so the plate shows in front of the lattice). The same two
  *  quads the vertical was: no triangles. `bevel`: a lattice flat's face (WAVERLEY_W11_WEB_RIVETS) is shaded across its width as a rolled
  *  bar, its lower `bevel[0]` of the width at `bevel[1]`, its upper edge at `bevel[2]`. ASSUMED sizes and tones, read off R-wv1-b3; no
  *  published section. */
 export const WAVERLEY_W21_STEEL={
- gutter:{top:.74,bottom:.4,depth:.34,lip:.06,lipDrop:.06,gap:.04,clear:.05,step:.05,cls:[14,16,18,20] as const,tones:{shadow:.55,shadowBand:.16,wall:.9,crease:.74,sole:1,soleEdge:.78,lipUnder:.5,lipFace:1.18}},
- gusset:{width:.62,height:.26,edge:.025,edgeTone:.72,cls:12},
+ gutter:{top:.74,bottom:.4,depth:.34,lip:.07,lipDrop:.08,gap:.04,clear:.05,step:.05,cls:[14,16,18,20] as const,tones:{shadow:.55,shadowBand:.16,wall:.9,crease:.74,sole:1,soleEdge:.78,lipUnder:.5,lipFace:1.25}},
+ gusset:{width:.62,height:.26,edge:.03,edgeTone:.62,out:.006,cls:12},
  bevel:[.2,.78,1.12] as const,
 } as const;
 /** Wave 17, S2 item 1 (the w16 station p1 score, "what still blocks 9" 1: "HEAD puts [a dark plate girder] on every column line. In wv1-b,
@@ -1402,11 +1403,23 @@ export const WAVERLEY_W11_FLAG_WEAR={broad:4.5,stain:.24,mottle:1.1,mottleDepth:
  *  paving stays even. Wave 7's pinned spread of the painted flags (WAVERLEY_W7_PAVING.flagSpread) is unchanged. ASSUMED shares and
  *  tones, read off R-wv1-b, R-wv1-b2. Shader only (the map's UV), day and night alike; no triangles. */
 export const WAVERLEY_W20_SLAB_WEAR={worn:.3,dark:.11,fresh:.15,light:.05,warm:.03,fade:[.12,.3] as const} as const;
-export function addFlagWear(material:THREE.MeshLambertMaterial):void{
- const before=material.onBeforeCompile,key=material.customProgramCacheKey(),W=WAVERLEY_W11_FLAG_WEAR,f=(x:number)=>x.toFixed(4),SW=WAVERLEY_W20_SLAB_WEAR;
+/** Wave 21, S3 item 2 (station baselines 8987e54d, both scorers: "the per-flag tone is gentle; b2 shows coarser dark patches and grime
+ *  near the coper"; the w20 p2 cmp score: "12 or less per channel"). `patch`: flags in groups of `group` (along, across) take one more
+ *  tone from a hash of the group's index, `share` of the groups up to `dark` darker and a shade warmer, so worn patches span several
+ *  flags (whole flags, staggered as the rows are) and read at native size; faded as the flags' tone is, at the group's coarser scale.
+ *  `grime`: within `near` m of a platform's track edge (the coper's face; `edges`, from the station plan) the paving is darkened up to
+ *  `dark`, falling off softly to nothing at `far` m, broken along the edge by value noise `streak` m across (from `low` to full), with
+ *  `warm` of a brown tint: the trodden, brake-dusted strip behind the coper (R-wv1-b2). Day and night alike (the surface's own colour).
+ *  ASSUMED tones and sizes, read off R-wv1-b, R-wv1-b2. Shader only; no triangles. */
+export const WAVERLEY_W21_SLAB_WEAR={patch:{group:[2,3] as const,share:.35,dark:.16,warm:.04},grime:{near:.5,far:1.9,dark:.24,streak:2.6,low:.45,warm:.05},maxEdges:160} as const;
+export function addFlagWear(material:THREE.MeshLambertMaterial,edges:readonly (readonly [Pt,Pt])[]=[]):void{
+ const before=material.onBeforeCompile,key=material.customProgramCacheKey(),W=WAVERLEY_W11_FLAG_WEAR,f=(x:number)=>x.toFixed(4),SW=WAVERLEY_W20_SLAB_WEAR,W21=WAVERLEY_W21_SLAB_WEAR;
+ const segs=edges.slice(0,W21.maxEdges).map(([a,b])=>new THREE.Vector4(a[0],a[1],b[0],b[1])),G=W21.grime,P=W21.patch;
  material.onBeforeCompile=(shader,renderer)=>{
   before.call(material,shader,renderer);
+  if(segs.length)shader.uniforms.uWaverleyCoperEdges={value:segs};
   shader.fragmentShader=shader.fragmentShader.replace('#include <common>',`#include <common>
+${segs.length?`uniform vec4 uWaverleyCoperEdges[${segs.length}];`:''}
 // waverley-flag-wear-functions-begin
 float flagWearHash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float flagWearNoise(vec2 p){vec2 i=floor(p),q=fract(p);q=q*q*(3.0-2.0*q);
@@ -1424,7 +1437,19 @@ float flagWearNoise(vec2 p){vec2 i=floor(p),q=fract(p);q=q*q*(3.0-2.0*q);
  float mottle = (flagWearNoise(wp / ${f(W.mottle)} + 31.7) - 0.5) * 2.0;
  float wear = ${f(W.stain)} * stain + fine * ${f(W.mottleDepth)} * mottle;
  diffuseColor.rgb *= clamp(1.0 - wear, 0.0, 1.0) * mix(vec3(1.0), vec3(1.0, 0.985, 0.95), stain);
-#ifdef USE_MAP
+${segs.length?` // wave 21 (WAVERLEY_W21_SLAB_WEAR.grime): grime behind the coper, by distance to the nearest track edge
+ {
+  float coperD = 1e9;
+  for (int i = 0; i < ${segs.length}; i++) {
+   vec4 e = uWaverleyCoperEdges[i];
+   vec2 ab = e.zw - e.xy;
+   float t = clamp(dot(wp - e.xy, ab) / max(dot(ab, ab), 1e-6), 0.0, 1.0);
+   coperD = min(coperD, length(wp - e.xy - ab * t));
+  }
+  float grime = (1.0 - smoothstep(${f(G.near)}, ${f(G.far)}, coperD)) * mix(${f(G.low)}, 1.0, flagWearNoise(wp / ${f(G.streak)} + 63.1));
+  diffuseColor.rgb *= (1.0 - ${f(G.dark)} * grime) * mix(vec3(1.0), vec3(1.0 + ${f(G.warm)}, 1.0, 1.0 - ${f(G.warm)}), grime);
+ }
+`:''}#ifdef USE_MAP
  // wave 20 (WAVERLEY_W20_SLAB_WEAR): a tone a flag, keyed on the flag's index in the map
  {
   vec2 slabUv = vMapUv * vec2(4.0, 12.0);
@@ -1438,10 +1463,15 @@ float flagWearNoise(vec2 p){vec2 i=floor(p),q=fract(p);q=q*q*(3.0-2.0*q);
   float slabFresh = (1.0 - step(${f(SW.fresh)}, slabH)) * (0.5 + 0.5 * fract(slabH * 53.0));
   float slabK = 1.0 - ${f(SW.dark)} * slabWorn + ${f(SW.light)} * slabFresh;
   diffuseColor.rgb *= mix(vec3(1.0), slabK * mix(vec3(1.0), vec3(1.0 + ${f(SW.warm)}, 1.0, 1.0 - ${f(SW.warm)}), slabWorn), slabNear);
+  // wave 21 (WAVERLEY_W21_SLAB_WEAR.patch): worn patches of several flags, faded at the groups' scale
+  float patchH = flagWearHash(vec2(floor(slabCol / ${f(P.group[0])}), floor(slabRow / ${f(P.group[1])})) + vec2(11.3, 71.9));
+  float patchWorn = step(${f(1-P.share)}, patchH) * (0.55 + 0.45 * fract(patchH * 29.0));
+  float patchNear = 1.0 - smoothstep(${f(SW.fade[0]*2)}, ${f(SW.fade[1]*2)}, slabPx);
+  diffuseColor.rgb *= mix(vec3(1.0), (1.0 - ${f(P.dark)} * patchWorn) * mix(vec3(1.0), vec3(1.0 + ${f(P.warm)}, 1.0, 1.0 - ${f(P.warm)}), patchWorn), patchNear);
  }
 #endif
 }
 // waverley-flag-wear-end`);
  };
- material.customProgramCacheKey=()=>key+'+waverley-flag-wear';
+ material.customProgramCacheKey=()=>key+'+waverley-flag-wear'+(segs.length?'-coper'+segs.length:'');
 }
