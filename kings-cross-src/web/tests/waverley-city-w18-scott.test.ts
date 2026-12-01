@@ -1,0 +1,60 @@
+// Wave 18 city (C2): the 7a84404b baseline scorers' ranked gaps on wv-scott-monument: the sooted stone a step darker by day, the
+// pale highlights toward the body, crockets up the piers' and buttresses' outer arrises, string courses across their faces (tracery
+// panels, not stripes), and the gallery parapets pierced by pointed lights seen through, not black holes. Written against names that
+// may not exist before the change (read through the module namespace), so it runs (and fails) there.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import * as City from '../src/waverley-city.ts';
+import * as Mon from '../src/waverley-city-monuments.ts';
+import {buildWaverleyCityLandmarks,SCOTT_TIERS,SCOTT_GALLERY} from '../src/waverley-city.ts';
+import {Batch} from '../src/materials.ts';
+import type {Pt} from '../../core/geo.ts';
+
+const flat={heightAt:()=>0,rangeUnder:()=>({min:0,max:0,mean:0})};
+const sq:Pt[]=[[8.8,-1.2],[11.2,-1.2],[11.2,1.2],[8.8,1.2]];
+type F18={lit:number;crocket?:number;crocketPitch?:number;courses?:readonly number[];course?:number;courseOut?:number;foot:number;head:number};
+
+test('W18 C2: the day stone a step darker (the floodlit stone unchanged), the lit highlights nearer the body',()=>{
+ const S=City.SCOTT_SOOT,F=Mon.SCOTT_FACES as unknown as F18;
+ assert.ok(S.lift<=.95&&S.lift>=.85,`day lift ${S.lift}`);
+ assert.ok(F.lit>1.1&&F.lit<=1.2,`lit ${F.lit}`);
+});
+
+test('W18 C2: each outward face carries string courses over its shafts (with their soffits), and crockets climb the part\'s outermost arris alone',()=>{
+ const F=Mon.SCOTT_FACES as unknown as F18;assert.ok(F.crocket&&F.crocketPitch&&F.courses&&F.course&&F.courseOut,'SCOTT_FACES crockets and courses');
+ const b=new Batch({colored:true});Mon.scottFaces(b,[{ring:sq,minHeight:0,top:20}],0,[0,-10]);
+ const P=b.positions,N=b.normals,y0=F.foot,y1=20-F.head;
+ // courses: an upward face at each share's height, out to courseOut past the +x face (x 11.2), spanning the face's whole width
+ for(const sh of F.courses){const yc=y0+(y1-y0)*sh;let lo=Infinity,hi=-Infinity,out=0;
+  for(let i=0;i<P.length;i+=3)if(Math.abs(P[i+1]-yc)<1e-6&&N[i+1]>.99&&P[i]>11.2){lo=Math.min(lo,P[i+2]);hi=Math.max(hi,P[i+2]);out=Math.max(out,P[i]-11.2);}
+  assert.ok(lo<=-1.2+1e-6&&hi>=1.2-1e-6&&Math.abs(out-F.courseOut)<1e-6,`course at ${yc.toFixed(2)}: z ${lo} to ${hi}, out ${out}`);}
+ // crockets: apexes standing out past a corner of the plan, diagonally; the middle is at z -10, so the middle is at (0, -10), so the plan's
+ // corner farthest from it is (+x, +z): its arris alone carries them (pass 2: on the others they read as dark flecks over lit faces)
+ const apex=(x:number,z:number)=>{let n=0;for(let i=0;i<P.length;i+=3)if(Math.sign(P[i]-10)===x&&Math.sign(P[i+2])===z&&Math.abs(P[i]-10)>1.2&&Math.abs(P[i+2])>1.2)n++;return n;};
+ const per=Math.floor((y1-y0-.3-F.crocketPitch*.5)/F.crocketPitch)+1;
+ assert.ok(apex(1,1)>=per*3,`outermost corner: ${apex(1,1)} crocket vertices out past it`);
+ for(const [x,z]of [[1,-1],[-1,1],[-1,-1]])assert.equal(apex(x,z),0,`none on corner ${x},${z}`);
+ // each course's soffit, facing down, across the face
+ for(const sh of F.courses){const yb:number=y0+(y1-y0)*sh-F.course!;let k=0;for(let i=0;i<P.length;i+=3)if(Math.abs(P[i+1]-yb)<1e-6&&N[i+1]<-.99&&P[i]>11.2)k++;assert.ok(k>=4,`soffit at ${yb.toFixed(2)}: ${k}`);}
+ // and none drawn on the face turned to the middle (-z): no course over that face
+ let inner=0;for(let i=0;i<P.length;i+=3)if(P[i+2]<-1.2-.05&&Math.abs(P[i]-10)<1.1&&N[i+1]>.99)inner++;
+ assert.equal(inner,0,'no course on the inner face');
+});
+
+test('W18 C2: the gallery parapets are pierced by pointed lights in a seen-through tone, not black slots',()=>{
+ const W=City.SCOTT_GALLERY_WALK as typeof City.SCOTT_GALLERY_WALK&{through?:number;point?:number};
+ assert.ok(W.through!==undefined&&W.through>=SCOTT_GALLERY.tone*4&&W.through<.6,`through ${W.through}`);
+ assert.ok(W.openings>=8&&(W.point??0)>0,`openings ${W.openings}, point ${W.point}`);
+ const built=buildWaverleyCityLandmarks(flat);
+ try{
+  const m=built.group.getObjectByName('waverley-scott-monument') as THREE.Mesh,p=m.geometry.getAttribute('position'),c=m.geometry.getAttribute('color');
+  // each walk (the canopy's top and every tier's but the last) has its lights in the through tone; a pointed light has three heights
+  // (sill, springing, apex) where a square slot had two
+  const ys=new Set<string>();let n=0;
+  for(let i=0;i<p.count;i++)if(Math.abs(c.getX(i)-W.through!)<1e-6){ys.add(p.getY(i).toFixed(3));n++;}
+  const walks=SCOTT_TIERS.length;// the canopy's walk and the first three tiers'
+  assert.ok(ys.size>=3*walks,`${ys.size} light heights over ${walks} walks`);
+  assert.ok(n>=walks*4*W.openings*5,`${n} through-toned vertices`);
+ }finally{built.dispose();}
+});

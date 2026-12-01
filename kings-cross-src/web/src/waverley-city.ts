@@ -912,8 +912,8 @@ export const SCOTT_STONE=0x8c92a9,MONUMENT_STONE=0xccd9ff;
 /** W18 C2 (7a84404b baseline, s1: the body an even mid grey-brown, lighter than R-wv3-b's sooted stone; s2 the upper median (64,56,51),
  *  dark): MEASURED on wv-scott-monument at 7a84404b the stone's median (x 575-735 y 150-600, sky out) 64, R-wv3-b's monument about 65-75 by
  *  value but against a cloud sky of about 180 where ours stands on a blue of about 145, so it reads a step lighter in the frame: the day
- *  `lift` 1.15 to 1.0 (the floodlit monument unchanged: the lift falls to 1 with the night level). ASSUMED, measured against R-wv3-b. */
-export const SCOTT_SOOT={cell:.9,streak:6,patch:7,contrast:.38,mid:.57,dark:[.38,.355,.34],warm:[1.55,1.42,1.2],sun:2.1,lift:1,sky:1.5} as const,SCOTT_SOOT_KEY='scott-soot';
+ *  `lift` 1.15 to 0.9 (pass 2: 1.0 took that median only to 58) (the floodlit monument unchanged: the lift falls to 1 with the night level). ASSUMED, measured against R-wv3-b. */
+export const SCOTT_SOOT={cell:.9,streak:6,patch:7,contrast:.38,mid:.57,dark:[.38,.355,.34],warm:[1.55,1.42,1.2],sun:2.1,lift:.9,sky:1.5} as const,SCOTT_SOOT_KEY='scott-soot';
 /** W7 C2 (scorer, wave 6: the spire tapers as a smooth cone; R-wv3-b shows each stage ending in a gallery round the spire, a pierced
  *  balustrade between corner pinnacles): at the top of the canopy stage and of each SCOTT_TIERS stage but the last, a narrow walk set into
  *  the shaft, `out` m out from the stage's faces and `floor` m thick on a corbel course `corbelOut` m out and `corbel` m deep; round its edge
