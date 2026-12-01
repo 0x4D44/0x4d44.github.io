@@ -302,8 +302,13 @@ export function balmoralWeathering():string{
   float d = wBands[i]-wH;
   if (d < 0.0 || d > 4.5) continue;
   float fi = float(i);
-  float deep = 0.4+1.6*mix(fract(sin(wBay*7.13+fi*31.7)*27183.1),fract(sin(wNb*7.13+fi*31.7)*27183.1),wE);
-  wSoot = max(wSoot,(0.08+0.24*mix(fract(sin(wBay*12.99+fi*78.23)*43758.55),fract(sin(wNb*12.99+fi*78.23)*43758.55),wE))*(i == 5 ? 2.6 : 1.0)*exp(-d/deep));
+  float deep = 0.4+1.6*fract(sin(wBay*7.13+fi*31.7)*27183.1);
+  float bW = 0.08+0.24*fract(sin(wBay*12.99+fi*78.23)*43758.55);
+  if (wE > 0.0) {// wave 19: feathered into the neighbour bay's (by day; the night's hashes untouched)
+   deep = mix(deep,0.4+1.6*fract(sin(wNb*7.13+fi*31.7)*27183.1),wE);
+   bW = mix(bW,0.08+0.24*fract(sin(wNb*12.99+fi*78.23)*43758.55),wE);
+  }
+  wSoot = max(wSoot,bW*(i == 5 ? 2.6 : 1.0)*exp(-d/deep));
   for (int k = 0; k < 2; k++) {
    float s = wBay*3.71+fi*11.3+float(k)*5.17;
    float on = step(0.35,fract(sin(s*1.3)*24634.6));
@@ -347,8 +352,10 @@ export function balmoralWeathering():string{
  tF = tF*tF*(3.0-2.0*tF);
  float tN = mix(mix(fract(sin(dot(tI,vec2(41.3,17.9)))*29871.3),fract(sin(dot(tI+vec2(1.0,0.0),vec2(41.3,17.9)))*29871.3),tF.x),
   mix(fract(sin(dot(tI+vec2(0.0,1.0),vec2(41.3,17.9)))*29871.3),fract(sin(dot(tI+vec2(1.0,1.0),vec2(41.3,17.9)))*29871.3),tF.x),tF.y);
+ float wBayTone = fract(sin(wBay*91.7)*15731.7);
+ if (wE > 0.0) wBayTone = mix(wBayTone,fract(sin(wNb*91.7)*15731.7),wE);
  vec3 wTone = mix(vec3(1.07,1.06,0.99),vec3(0.84,0.73,0.69),smoothstep(0.2,0.8,tN));
- diffuseColor.rgb *= wTone*(1.0-wSoot*(1.0-0.75*wPale))*(0.95+0.1*mix(fract(sin(wBay*91.7)*15731.7),fract(sin(wNb*91.7)*15731.7),wE));
+ diffuseColor.rgb *= wTone*(1.0-wSoot*(1.0-0.75*wPale))*(0.95+0.1*wBayTone);
  // wave 12 (F6, the frontage baseline 90b121cd: the honey is flat, without R-wv2-b's and R-wv1-a's grey weathering): a third value noise
  // (about 3 bays by 7 m, offset from the other two) draws whole patches toward a weathered grey-buff, the sandstone's own luma with a
  // little warmth kept (pass 2: a cool grey read lavender in the Mound's sky-lit shade), up to 0.45 of the way (ASSUMED weights)
@@ -361,7 +368,9 @@ export function balmoralWeathering():string{
  // wave 14 (F6, both frontage baselines 7f37b527: one flat light fawn; R-wv2-a2: the stone varies storey by storey and bay by bay): each
  // storey of each bay its own tone, +/-${f(W.storey*100)}% (ASSUMED); the storeys split at the band courses
  float wStorey = wH < 4.3 ? 0.0 : wH < 8.2 ? 1.0 : wH < 12.0 ? 2.0 : wH < 15.6 ? 3.0 : wH < 19.2 ? 4.0 : 5.0;
- diffuseColor.rgb *= 1.0+${f(W.storey)}*(2.0*mix(fract(sin(wBay*19.31+wStorey*47.7)*24157.3),fract(sin(wNb*19.31+wStorey*47.7)*24157.3),wE)-1.0);
+ float wSt = fract(sin(wBay*19.31+wStorey*47.7)*24157.3);
+ if (wE > 0.0) wSt = mix(wSt,fract(sin(wNb*19.31+wStorey*47.7)*24157.3),wE);
+ diffuseColor.rgb *= 1.0+${f(W.storey)}*(2.0*wSt-1.0);
  // wave 14 (F6): by day, the shaded west face to the Mound warmed toward R-wv2-b's honey (x 40-520 y 180-340 of wv-waverley-bridge-mound
  // read a grey-brown (59,55,53) against the photo's (138,124,103), MEASURED; pass 1's tint (83,75,64)); the south face, the one the
  // Mound sees sunlit, and the street fronts keep their tone. The
@@ -385,8 +394,11 @@ export function balmoralWeathering():string{
   // sooted grey-brown (the stone's own luma, a little warm), so stones and whole bays part in value and hue (ASSUMED weights)
   float wCourse = floor((wH+${f(L.below)})/${f(C.course)});
   float wStreet = max(smoothstep(0.45,0.8,-wN.z),smoothstep(0.45,0.8,wN.x));
-  float wC = mix(fract(sin(wBay*37.17+wCourse*11.71)*19731.3),fract(sin(wNb*37.17+wCourse*11.71)*19731.3),wE);
-  float wG = mix(fract(sin(wBay*53.91+floor(wCourse/3.0)*7.31)*27449.1),fract(sin(wNb*53.91+floor(wCourse/3.0)*7.31)*27449.1),wE);// wave 19: feathered
+  float wC = fract(sin(wBay*37.17+wCourse*11.71)*19731.3), wG = fract(sin(wBay*53.91+floor(wCourse/3.0)*7.31)*27449.1);
+  if (wE > 0.0) {// wave 19: feathered (by day only, after the original hashes, so the night program's own are untouched)
+   wC = mix(wC,fract(sin(wNb*37.17+wCourse*11.71)*19731.3),wE);
+   wG = mix(wG,fract(sin(wNb*53.91+floor(wCourse/3.0)*7.31)*27449.1),wE);
+  }
   diffuseColor.rgb = mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(0.2126,0.7152,0.0722)))*vec3(1.03,0.99,0.94),${f(C.grey)}*wG*wStreet);
   diffuseColor.rgb *= 1.0+mix(${f(C.tone)},${f(S.course)},wDay)*(2.0*wC-1.0)*wStreet;// wave 18: the day's at S.course, the night's kept
   // wave 18 (F6): the street fronts' soot taken further by day, the pale dressings taking less; the bows' shoulders sooted (BALMORAL_W18_SOOT)

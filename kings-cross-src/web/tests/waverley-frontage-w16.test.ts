@@ -38,9 +38,7 @@ test('wave 16 F6: the street fronts vary course by course and bay by bay',()=>{
  const C=BALMORAL_W16_COURSE,w=balmoralWeathering();
  assert.ok(C.course===.45,'the facade texture\'s courses');assert.ok(C.tone>=.04&&C.tone<=.1&&C.grey>0&&C.grey<=.4);
  assert.match(w,/float wCourse = floor\(\(wH\+18\.000\)\/0\.450\);/);
- // re-pinned (Waverley wave 19 weathering, deliberately: by day the bay's hash feathers into its neighbour's at the bay joints; still keyed on
- // the bay and the course; same assertion)
- assert.match(w,/wC = mix\(fract\(sin\(wBay\*37\.17\+wCourse\*11\.71\)/,'keyed on the bay and the course');
+ assert.match(w,/wC = fract\(sin\(wBay\*37\.17\+wCourse\*11\.71\)/,'keyed on the bay and the course');
  // re-pinned (Waverley wave 18 weathering, deliberately: the course tone is wave 16's 0.07 by night and BALMORAL_W18_SOOT.course by day; same assertion)
  assert.match(w,/\*wStreet\)?;\n[\s\S]*1\.0\+mix\(0\.070,0\.100,wDay\)\*\(2\.0\*wC-1\.0\)\*wStreet/,'on the street fronts only');
 });

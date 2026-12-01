@@ -38,7 +38,11 @@ test('wave 19 F6: above the main cornice the paint stone is banded and streaked 
 
 test('wave 19 F6: the facade\'s per-bay weights meet at the bay joint, no hard vertical edge',()=>{
  const w=balmoralWeathering(),lines=w.split('\n'),pick=(re:RegExp)=>lines.filter(l=>re.test(l)).join('\n');
- const code=pick(/float wNb = |float wE = | wE = 0\.5|float wC = |float wG = /).replaceAll('hemisphereLights[0].skyColor','sky');
+ // the feather's lines: wNb, wE, the course hashes (their one declaration split for the test interpreter) and the day feather after them
+ const feather=(day:boolean)=>{const i=lines.findIndex(l=>l.includes('float wC = fract('));
+  const tail=lines.slice(i+1,i+5).join('\n');assert.ok(tail.includes('if (wE > 0.0)')&&tail.trim().endsWith('}'));
+  return pick(day?/float wNb = |float wE = | wE = 0\.5/:/float wNb = |float wE = /).replaceAll('hemisphereLights[0].skyColor','sky')+'\n'+lines[i]!.replace(', wG = ',';\n float wG = ')+'\n'+tail;};
+ const code=feather(true);
  const run=(bay:number,u:number)=>{const vars:Record<string,Value>={wBay:bay,wU:u,wCourse:7,oC:0,oG:0,sky:[.7,.7,.7]};glsl.run(code+'\noC = wC;\noG = wG;',{vars});return [vars.oC as number,vars.oG as number];};
  for(const bay of [3,8,11]){
   const [c0,g0]=run(bay,1-1e-6),[c1,g1]=run(bay+1,1e-6);
@@ -48,10 +52,13 @@ test('wave 19 F6: the facade\'s per-bay weights meet at the bay joint, no hard v
  }
  assert.ok(BALMORAL_W19_FEATHER>0&&BALMORAL_W19_FEATHER<=.25);
  // the night programs (no hemisphere light: the #if block drops out) keep each bay's own hash at the joint
- {const night=pick(/float wNb = |float wE = |float wC = |float wG = /);const vars:Record<string,Value>={wBay:3,wU:1-1e-6,wCourse:7,oC:0};glsl.run(night+'\noC = wC;',{vars});
+ {const night=feather(false);const vars:Record<string,Value>={wBay:3,wU:1-1e-6,wCourse:7,oC:0};glsl.run(night+'\noC = wC;',{vars});
   assert.ok(Math.abs((vars.oC as number)-((Math.sin(3*37.17+7*11.71)*19731.3)%1+1)%1)<1e-3,'night: own bay');
   assert.ok(/float wE = 0\.0;\n#if NUM_HEMI_LIGHTS > 0\n wE = 0\.5/.test(w),'the feather only inside the hemisphere block');}
- for(const re of [/wBay\*7\.13/,/wBay\*12\.99\+fi/,/wBay\*91\.7/,/wBay\*19\.31/])assert.ok(lines.some(l=>re.test(l)&&l.includes('wNb')),`${re} feathered`);
+ // the night program's own hash statements are wave 18's, verbatim (a GPU's fract(sin()) hash flips with any change in how it is compiled)
+ assert.ok(w.includes('float wC = fract(sin(wBay*37.17+wCourse*11.71)*19731.3), wG = fract(sin(wBay*53.91+floor(wCourse/3.0)*7.31)*27449.1);'));
+ assert.ok(w.includes('float deep = 0.4+1.6*fract(sin(wBay*7.13+fi*31.7)*27183.1);'));
+ for(const re of [/wNb\*7\.13/,/wNb\*12\.99\+fi/,/wNb\*91\.7/,/wNb\*19\.31/])assert.ok(lines.some(l=>re.test(l)&&l.includes('mix(')&&l.includes('wE')),`${re} feathered`);
 });
 
 test('wave 19 F6: by day the west face\'s lit stone is more saturated and its recesses deeper; other faces keep their tone',()=>{
