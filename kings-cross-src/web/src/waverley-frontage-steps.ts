@@ -60,7 +60,8 @@ export const STEPS_ROOF={tie:.36,strips:8,arm:.72,armSides:8,fork:.62,splay:[.4,
  *  R-wv1-d2's, its branch ends plain): the near tree's own trunk radius `r` m (was WAVERLEY_STEPS.tree, 0.25; the photo's near trunk
  *  about 0.75 of ours across the frame), and its junction fittings `fit` times TREE_FITTINGS' size, so each arm's end carries a
  *  readable cluster of cans and a camera from the head eye. ASSUMED, read off the photo. */
-export const NEAR_TREE={s:4.85,t:.78,reach:[[.6,.96],[.66,.95]] as const,r:.19,fit:1.35} as const;
+/** Wave 22 (F5 item 3, the s2 frontage scorer on d2579a64: still thicker than R-wv1-d2's): `r` 0.15 m (was 0.19). ASSUMED, read off the photo. */
+export const NEAR_TREE={s:4.85,t:.78,reach:[[.6,.96],[.66,.95]] as const,r:.15,fit:1.35} as const;
 /** Wave 21 (F5 item 1, both frontage scorers on 8987e54d: x 410-770, y 350-500 of wv-waverley-steps, heavy black loops; R-wv1-d2
  *  shows slim rails over glass panels): the escalator handrail `rail` m in radius on the runs and round the newel (was 0.035 and
  *  0.03), black rubber (STEPS_COLOURS.handrail; pass 2: p1's satin stainless was wave 19's reversal), in the wall's mesh with the decking, and each balustrade pane drawn
@@ -69,6 +70,13 @@ export const BALUSTRADE={rail:.02,layers:3} as const;
 /** wave 14 pass 3: the near tree's facets turned into the covered run and toward the hotel's wall in shade: `w` (across toward the hotel,
  *  along down the run), linear colour factor `dark` (see waverleySteps). ASSUMED. */
 export const NEAR_SHADE={w:[.55,.83] as const,from:-.3,to:0,dark:.4} as const;
+/** Wave 22 (F5 item 3, the s2 frontage scorer on d2579a64: the near trunk's shaded side read lavender, MEASURED about 95,104,124 at
+ *  x 180-215, y 200-480 of wv-waverley-steps, where R-wv1-d2's shaded trunk reads a neutral grey, about 110,112,110): facet by facet
+ *  (each quad one tone, from its centre normal), a facet turned toward `w` (world x, z: away from the late-morning sun, the side the head
+ *  eye sees on its right; a side facet, its normal within 30 deg of level) takes green and blue down to `tint` (linear factors at full turn, ramped from `from` to `to` along w), as
+ *  the warm sandstone hotel face 2 m off bounces into it, so the sky's blue fill reads a neutral silver. ASSUMED, set from those two
+ *  readings. */
+export const NEAR_WARM={w:[-.96,.27] as const,from:0,to:.8,tint:[.92,.7] as const} as const;
 /** Wave 14 (F5 night, s1 on 7f37b527: the steel trees navy and unlit): the trees' white steel in the wall's mesh, its pool depth `top`
  *  at the arms' tops (gain about 0.27; pass 2, 0.37 read cream) to `foot` at the floor (about 0.17), as lit by the canopy lamps. ASSUMED. Night only. */
 /** Pass 2 (the w14 steps p1 scorer: every tree the same cream near to far, washed rather than lit; the near tree at the mall gap the
@@ -103,7 +111,8 @@ export const STEPS_COLOURS={stone:0x8c8a86,nosing:0xd9b21a,escalator:0x3b3d40,st
   *  cladding and decking; pass 1's silver loops had the materials the wrong way round): black rubber again, a shade darker than wave 6's
   *  0x4b4f53 (kept as `escRiser`, the units' step risers); the stainless is the decking and the units' skirts, lit warm at night
   *  (DECK_NIGHT). ASSUMED tone. *//** Wave 21 (F5 item 1, BALUSTRADE): slim (0.02 m), the same
-  *  black rubber (pass 2, the w21 steps p1 scorer: R-wv1-d2's loops are black rubber; p1's stainless was wave 19's reversal again) */handrail:0x3a3d40,escRiser:0x4b4f53,tree:0xdfe2e2,mullion:0xc9cdcf,
+  *  black rubber (pass 2, the w21 steps p1 scorer: R-wv1-d2's loops are black rubber; p1's stainless was wave 19's reversal again) */handrail:0x3a3d40,escRiser:0x4b4f53,/** wave 22 (F5 item 3, the s2 frontage scorer on d2579a64: x 100-240, y 0-530 of wv-waverley-steps, the near trunk lavender-grey where
+  *  R-wv1-d2's are white-silver): a shade brighter and warmer (was 0xdfe2e2; with NEAR_WARM on the near trunk) (ASSUMED) */tree:0xe6e5e0,mullion:0xc9cdcf,
  /** the mall's side (R-wv1-d2): warm timber panels of varying tone with dark vertical joints, a grey coping, a pale glazed band (a dark
   *  one read as a black stripe the photo does not show); tones ASSUMED */
  cladding:[0xb98a5e,0xa97c54,0xc4966a,0xb28259] as const,joint:0x4a3628,coping:0xa7a9a5,glazing:0x9fb3b2,
@@ -163,7 +172,9 @@ export const STEPS_COLOURS={stone:0x8c8a86,nosing:0xd9b21a,escalator:0x3b3d40,st
   *  to 105,109,116), still a step under the mullions'
   *  near-white (`mullion`) so the fan's glass keeps a frame to read against from the east end. ASSUMED tone. */headSteel:0xb4babe,
  /** wave 7 (R-wv2-b3): the fan's blades, pale aqua glass in two tones, their thick edges green, and the portal's grey stone (ASSUMED) */
- /** wave 10: teal, R-wv2-b3's glass from below reads about 105,152,154 (MEASURED in memory); the pale 0xc9efe7/0xa8ddd2 read as a white lattice from the east end */fanGlass:[0x7fbab8,0x5b9597] as const,fanEdge:0x4f9486,/** wave 10 (F5 item 1: from the east end the piers read as the legs of a steel frame): pale stone with the fascia (was 0x8f8c86; ASSUMED) */portalStone:0x6f7376,/** wave 12: dark stainless-cased (was pale stone 0xbdb9b0; FAN) */portalTones:[0x77736c] as const/** (wave 21, F5 item 4: darker, was 0x96938c) */,portalBand:0x2e3236,lightBox:0xeeebe2,/** wave 7 pass 2 (R-wv1-d2): the far end's green-tinted glazed screen (ASSUMED tones) */endScreen:[0x86ab9c,0x9fc2b4] as const,
+ /** wave 10: teal, R-wv2-b3's glass from below reads about 105,152,154 (MEASURED in memory); the pale 0xc9efe7/0xa8ddd2 read as a white lattice from the east end */fanGlass:[0x7fbab8,0x5b9597] as const,fanEdge:0x4f9486,/** wave 10 (F5 item 1: from the east end the piers read as the legs of a steel frame): pale stone with the fascia (was 0x8f8c86; ASSUMED) */portalStone:0x6f7376,/** wave 12: dark stainless-cased (was pale stone 0xbdb9b0; FAN) */portalTones:[0x77736c] as const/** (wave 21, F5 item 4: darker, was 0x96938c) */,portalBand:0x2e3236,lightBox:0xeeebe2,/** wave 22: the sign box's backlit underside panel, a shade under the face so the two read apart (ASSUMED) */lightSoffit:0xe6e2d8,/** wave 7 pass 2 (R-wv1-d2): the far end's green-tinted glazed screen (ASSUMED tones) *//** wave 22 (F5 item 2, the s2 frontage scorer on d2579a64: R-wv1-d2's green-glazed lower screen reads pale, about 139,150,142 high and
+  *  84,97,87 low; ours MEASURED 100,124,113 and 77,105,92 at x 640-665, y 430-470 of wv-waverley-steps): paler and greyer (was
+  *  0x86ab9c, 0x9fc2b4; ASSUMED) */endScreen:[0xa3bfb1,0xcfe2d8] as const,
  /** wave 6 (R-wv1-d2, F6): the hotel's face down the steps under the canopy, pale buff rusticated ashlar with deep channelled joints,
   *  tall windows in pale surrounds (ASSUMED tones; the photo's stone reads about 200,190,165 in sun) */
  /** wave 10 (frontage baseline 9ae434f3, F6 item 2: the wall read pale cream, rendered median 181,172,150 at x 0-520, y 0-500 of
@@ -213,6 +224,8 @@ export const LOBBY_BANDS=[.3,.85,2.3] as const;
  *  horizontal sign box over the mall entrance): the light-box stands this far out from the wall, m (was 0.16), its pink underside and
  *  ends closing it, so from below it reads as a box. ASSUMED, read off the photo. */
 export const FASCIA_DEPTH=.5;
+/** wave 22: the sign box's underside rim, m: at the outer edge, at each end, at the wall (ASSUMED) */
+export const UNDER_RIM=[.1,.14,.05] as const;
 /** wave 19 pass 2 (the w19 steps p1 scorer: the box one flat pink mass, BASE's white face gone): the pink lip under the white face, m
  *  (was 0.38 of pink band); the face's foot comes down to it, so from the head eye the face shows over the lip toward the box's far end.
  *  ASSUMED. */
@@ -798,7 +811,9 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
   const sg=Math.sign((dn[0]-up0[0])*al[0]+(dn[1]-up0[1])*al[2])||1,[wa,wl]=NEAR_SHADE.w,w=unit([ac[0]*wa+al[0]*wl*sg,0,ac[2]*wa+al[2]*wl*sg]);
   for(let v=tr.v0;v+3<tr.v1;v+=4){let white=true,d=0;for(let q=v;q<v+4;q++){if(Math.abs(tb.colors[3*q]-wc[0])>1e-6||Math.abs(tb.colors[3*q+2]-wc[2])>1e-6)white=false;d+=(tb.normals[3*q]*w[0]+tb.normals[3*q+2]*w[2])/4;}
    if(!white)continue;const u=Math.max(0,Math.min(1,(d-NEAR_SHADE.from)/(NEAR_SHADE.to-NEAR_SHADE.from))),k=1-(1-NEAR_SHADE.dark)*u*u*(3-2*u);
-   for(let q=v;q<v+4;q++)for(let c=0;c<3;c++)tb.colors[3*q+c]*=k;}}
+   let e=0,ny=0;for(let q=v;q<v+4;q++){e+=(tb.normals[3*q]*NEAR_WARM.w[0]+tb.normals[3*q+2]*NEAR_WARM.w[1])/4;ny+=Math.abs(tb.normals[3*q+1])/4;}if(ny>=.5)e=0;// (the sides only: no crown top or clamp face)
+   const z=Math.max(0,Math.min(1,(e-NEAR_WARM.from)/(NEAR_WARM.to-NEAR_WARM.from))),zz=z*z*(3-2*z),tg=[1,1-(1-NEAR_WARM.tint[0])*zz,1-(1-NEAR_WARM.tint[1])*zz];// (wave 22)
+   for(let q=v;q<v+4;q++)for(let c=0;c<3;c++)tb.colors[3*q+c]*=k*tg[c]!;}}
  // the mall's wall on the west edge, panel by panel from under the treads up to the canopy's eave; its inner face toward the steps, its
  // outer face toward the mall's terrace. The timber stops at the terrace (the mall's roof, Princes Street level): above it, at the head,
  // glass closes the canopy's west side (R-wv2-b3), so no timber box stands up out of the street
@@ -883,7 +898,13 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
    const fv0=wb.count,FG=FASCIA_GRADE,FL=F0-.3+FASCIA_LIP;for(let k=0;k<FG.cols;k++)for(const [ya,yb] of [[FL,(F0+F1)/2],[(F0+F1)/2,F1]])face(fa+(fb-fa)*k/FG.cols,fa+(fb-fa)*(k+1)/FG.cols,FASCIA_DEPTH,ya,yb,STEPS_COLOURS.lightBox,lit);
    // wave 19 pass 2: the box's underside, shaded flatter than the face (normal level, the face's tipped up), so the two read apart.
    // Pass 3: in the frame's pink, carried round from the lip (R-wv1-d2), and at night dimmer than the face (FASCIA_UNDER_NIGHT)
-   fasciaUnder[0]=wb.count;wb.poly([q(fa,o(fa,0),F0-.3),q(fb,o(fb,0),F0-.3),q(fb,o(fb,FASCIA_DEPTH+.005),F0-.3),q(fa,o(fa,FASCIA_DEPTH+.005),F0-.3)],undefined,{facing:[0,-1,0],normals:Array(4).fill(inward),color:C(STEPS_COLOURS.trim)});fasciaUnder[1]=wb.count;
+   // wave 22 (F5 item 5, the s1 frontage scorer on d2579a64: x 880-1130, y 0-95 of wv-waverley-steps, a solid magenta box; R-wv1-d2
+   // shows a pink frame round a large backlit panel): from the head eye, 1.3 m under it, the underside is most of what shows, so it is
+   // drawn as the photo's panel: a pale backlit soffit (STEPS_COLOURS.lightSoffit, shaded as the face) inside a pink rim, UNDER_RIM m
+   // wide at the outer edge and the ends, a slimmer strip at the wall (ASSUMED). No lettering.
+   fasciaUnder[0]=wb.count;{const D=FASCIA_DEPTH+.005,[rO,rE,rW]=UNDER_RIM,u=(a:number,b:number,k0:number,k1:number,col:number,n:V3)=>wb.poly([q(a,o(a,k0),F0-.3),q(b,o(b,k0),F0-.3),q(b,o(b,k1),F0-.3),q(a,o(a,k1),F0-.3)],undefined,{facing:[0,-1,0],normals:Array(4).fill(n),color:C(col)});
+    u(fa,fb,D-rO,D,STEPS_COLOURS.trim,inward);u(fa,fb,0,rW,STEPS_COLOURS.trim,inward);u(fa,fa+rE,rW,D-rO,STEPS_COLOURS.trim,inward);u(fb-rE,fb,rW,D-rO,STEPS_COLOURS.trim,inward);
+    u(fa+rE,fb-rE,rW,D-rO,STEPS_COLOURS.lightSoffit,lit);}fasciaUnder[1]=wb.count;
    const fv1=wb.count;
    for(const [a,b,ya,yb] of [[fa,fb,F0-.3,FL],[fa,fb,F1-.12,F1],[fa,fa+.14,FL,F1],[fb-.14,fb,FL,F1]] as [number,number,number,number][])face(a,b,FASCIA_DEPTH+.005,ya,yb,STEPS_COLOURS.trim,lit);
 
@@ -1112,6 +1133,8 @@ export const FAN={/** wave 14 pass 2 (the w14 steps p1 scorer: at native size th
  /** wave 10 (F5 item 1, R-wv2-b3: the blades hang from a curved steel spine): a stainless tube on the centreline over the glass, its
   *  radius `spine[0]`, arching `spine[1]` m over the blades at mid-length in `spine[2]` pieces, a bracket down to the glass at each joint (ASSUMED) */
  spine:[.09,.8,6] as const,
+ /** wave 22: each rib's soffit plate, m under the glass: the fin's foot (its centre 0.07 m under, 0.06 m half-depth), so the fixings sit
+  *  above it (ASSUMED) */ribPlate:.13,
  /** wave 15: the fan's own ridge over the bay's eave at its back, m (the roof behind it 0.3 m, WAVERLEY_STEPS.barrel; ASSUMED) */back:1.6} as const;
 function fanCanopy(paint:Batch,glass:Batch,f:ReturnType<typeof bridgeFrame>,s0:number,s1:number,y0:number,y1:number,arch:(t:number)=>number,floor:number):{ribs:number;fixings:number;s1:number;front:number[];spine:number}{
  const R=FAN.ribs,up:V3=[0,1,0],row=(s:number,t:number,y:number):V3=>{const p=f.at(s,t);return [p[0],y,p[1]];};
@@ -1140,7 +1163,14 @@ function fanCanopy(paint:Batch,glass:Batch,f:ReturnType<typeof bridgeFrame>,s0:n
   // the rib: a stainless fin 0.12 m deep under the glass
   // (wave 7 pass 2: the fin 0.1 m wide, the fixings 0.2 m spiders, so both read at native size from the street)
   obox(paint,[(a[0]+b[0])/2-nu[0]*.07,(a[1]+b[1])/2-nu[1]*.07,(a[2]+b[2])/2-nu[2]*.07],d,nu,side,[L/2,.06,.05],steel);
-  for(let x=.35;x<L-.2;x+=FAN.fixing){const c:V3=[a[0]+d[0]*x-nu[0]*.02,a[1]+d[1]*x-nu[1]*.02,a[2]+d[2]*x-nu[2]*.02];obox(paint,c,d,nu,side,[.1,.03,.1],fix);fixings++;}}
+  for(let x=.35;x<L-.2;x+=FAN.fixing){const c:V3=[a[0]+d[0]*x-nu[0]*.02,a[1]+d[1]*x-nu[1]*.02,a[2]+d[2]*x-nu[2]*.02];obox(paint,c,d,nu,side,[.1,.03,.1],fix);fixings++;}
+  // wave 22 (F5 item 1, both frontage scorers on d2579a64: from wv-balmoral-east-end, x 957-1045, y 633-668, about 78 m off, the fan a
+  // streaky, aliased teal ribbon; R-wv2-b3 shows a clean glass fan on ribs): the sky through the slots either side of the 0.1 m fin, and
+  // the fin and fixings, were each a pixel or less there. Under each rib a soffit plate, the fin's colour, closes the whole slot gap at
+  // the fin's foot (FAN.ribPlate m under the glass), so from below each rib reads as one clean band tapering with the gather (about
+  // 3 px at the front, 1.3 px at the back). Shaded as lit through the glass (normal up), as the blades are. ASSUMED.
+  {const ka=Math.max(0,j-FAN.slot),kb=Math.min(R,j+FAN.slot),dn=(p:V3):V3=>{const q=at(j,0),r=at(j,1),dd=unit([r[0]-q[0],r[1]-q[1],r[2]-q[2]]),sd=unit([-dd[2],0,dd[0]]),n0=unit([sd[1]*dd[2]-sd[2]*dd[1],sd[2]*dd[0]-sd[0]*dd[2],sd[0]*dd[1]-sd[1]*dd[0]]),nn=n0[1]<0?[-n0[0],-n0[1],-n0[2]]:n0;return [p[0]-nn[0]*FAN.ribPlate,p[1]-nn[1]*FAN.ribPlate,p[2]-nn[2]*FAN.ribPlate];};
+   paint.poly([dn(at(ka,0)),dn(at(kb,0)),dn(at(kb,1)),dn(at(ka,1))],undefined,{facing:[0,-1,0],normals:[[0,1,0],[0,1,0],[0,1,0],[0,1,0]],color:steel});}}
  // wave 10: the curved spine over the middle blade line, from the bay's back to the front edge, on brackets down to the glass
  const [sr,sH,sn]=FAN.spine,mid=R/2,sp=(u:number):V3=>{const p=at(mid,u);return [p[0],p[1]+.15+sH*Math.sin(Math.PI*u),p[2]];};let spine=0;
  for(let k=0;k<sn;k++){tube(paint,sp(k/sn),sp((k+1)/sn),sr,8,steel);spine++;if(k>0){const p=sp(k/sn),g=at(mid,k/sn);tube(paint,p,[g[0],g[1]+.02,g[2]],sr*.4,6,steel);}}
