@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import test,{after} from 'node:test';
 import * as THREE from 'three';
-import {BALMORAL_COLOURS,BALMORAL_LEVELS,BALMORAL_SILL_COURSES,MANSARD_CHEEK,NE_TURRET,PAIR_BACK,RELIEF_W18,STACK_DEEP} from '../src/waverley-frontage-balmoral.ts';
+import {BALMORAL_COLOURS,BALMORAL_LEVELS,BALMORAL_SILL_COURSES,MANSARD_CHEEK,NE_TURRET,PAIR_BACK,RELIEF_W18,STACK_DEEP,BALMORAL_W19} from '../src/waverley-frontage-balmoral.ts';
 import {rgb} from '../src/materials.ts';
 import {buildWaverleyScene} from '../src/waverley-scene.ts';
 import {createWaverleyGlow} from '../src/waverley-night.ts';
@@ -52,7 +52,8 @@ test('wave 18 F1: the North Bridge corner turret is windowed at the fourth floor
 test('wave 18 F1: off the street fronts the sill courses stand deeper over sooted soffits',()=>{
  for(const y of BALMORAL_SILL_COURSES){
   // the west face (normal -x): a downward headShade soffit under the course, reaching the course's depth out
-  const soffit=paint.filter(q=>is(q,BALMORAL_COLOURS.headShade)&&Math.abs(q.y-(P+y-.01))<1e-3&&q.n[1]<-.99);
+  // wave 19 re-pin (deliberate, same 1 mm tolerance): BALMORAL_W19.course drops the course's foot to P+y+0.22-h, the soffit with it
+  const soffit=paint.filter(q=>is(q,BALMORAL_COLOURS.headShade)&&Math.abs(q.y-(P+y+.22-BALMORAL_W19.course.h-.01))<1e-3&&q.n[1]<-.99);
   assert.ok(soffit.length>=8,`soffits under the course at P+${y}`);
  }
  assert.ok(RELIEF_W18.course>.3&&RELIEF_W18.shade>.14,'deeper than the street fronts\' 0.3 m course and the texture\'s 0.14 m line');
