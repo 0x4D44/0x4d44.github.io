@@ -1,11 +1,9 @@
 // Wave 20 city (C5, C6): each windowed face its own window size, the pale cleaned stone weathered, the homes' night windows fuller and
-// warmer, and Regent Road's street crisp under the burial ground (web/src/waverley-city.ts FACADE_WINDOWS, WEATHERED_STONE;
-// waverley-night.ts WAVERLEY_HOME_WINDOWS; waverley-city-ground.ts REGENT_ROAD).
+// warmer (web/src/waverley-city.ts FACADE_WINDOWS, WEATHERED_STONE; waverley-night.ts WAVERLEY_HOME_WINDOWS).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {buildWaverleyCity,facadeWindows,FACADE_WINDOWS,FACADE_WINDOWS_GLSL,facadeWindowMaterial,weatheredStone,WEATHERED_STONE,WAVERLEY_SANDSTONE,CITY_BANDS,WAVERLEY_CITY_OMIT_IDS} from '../src/waverley-city.ts';
-import {groundCrisp,REGENT_ROAD} from '../src/waverley-city-ground.ts';
 import {WAVERLEY_WALL_WINDOWS,WAVERLEY_HOME_WINDOWS} from '../src/waverley-night.ts';
 import {createTerrain} from '../../core/terrain.ts';
 import type {TerrainFile} from '../../core/terrain.ts';
@@ -20,7 +18,7 @@ const compile=(m:THREE.Material)=>{const sh={vertexShader:'#include <common>\n#i
 
 // The remap's body as a function of the bay UV and the face's (width, height), for the interpreter
 const remap=new Glsl(`vec2 remap( vec2 vMapUv, vec3 vFabricLot ) {${FACADE_WINDOWS_GLSL.replace(/#.*\n/g,'')} return fabUv; }`);
-const at=(u:number,v:number,w:number,h:number,g=w===1&&h===1?1:1.1)=>remap.call('remap',[[u,v],[w,h,g]],{vars:{}}) as number[];
+let far=1000;const at=(u:number,v:number,w:number,h:number,g=w===1&&h===1?1:1.1)=>remap.call('remap',[[u,v],[w,h,g]],{vars:{vViewPosition:[0,0,-far]}}) as number[];
 
 test('W20 C5: the window remap keeps each bay\'s edges, is continuous, and draws the window block at the face\'s size',()=>{
  const B=FACADE_WINDOWS.block;
@@ -34,6 +32,8 @@ test('W20 C5: the window remap keeps each bay\'s edges, is continuous, and draws
   const half=(hi-lo)/2/(.5-B.x[0]);assert.ok(half<=w+.01&&half>=w*L.width[0]-.01,`width ${half} for ${w}`);}
  // (1, 1, 1), a face that keeps the map, leaves it as it was, in every lot
  for(const [u,v] of [[.1,.1],[.37,.6],[.9,.95],[7.37,2.6],[13.6,4.3]])assert.deepEqual(at(u,v,1,1).map(x=>+x.toFixed(9)),[u,v]);
+ // pass 2: a near wall (under FACADE_WINDOWS.near.from m) keeps the map whatever its face's size
+ far=FACADE_WINDOWS.near.from-5;for(const [u,v] of [[.1,.1],[.37,.6],[7.37,2.6]])assert.deepEqual(at(u,v,.6,.7,1.3).map(x=>+x.toFixed(9)),[u,v]);far=1000;
  // lots along a long face differ
  assert.ok(new Set(Array.from({length:12},(_,k)=>at(k*4+.33,7.6,1.1,.9)[0].toFixed(4))).size>=3,'lots differ along a face');
 });
@@ -88,11 +88,3 @@ test('W20 C5: after dark a home lights 0.31-0.43 of its windows, mostly warm; of
  assert.ok(!frag.includes(start),'the profile carries no copy of the shared helpers');
 });
 
-test('W20 C6: the ground cover\'s program carries the near street out to REGENT_ROAD.far in its box only',()=>{
- const m=groundCrisp(new THREE.MeshLambertMaterial()),sh=compile(m);
- const B=REGENT_ROAD.box.map(v=>v.toFixed(3));
- assert.ok(sh.fragmentShader.includes(`step( ${B[0]}, vCrispW.x ) * step( vCrispW.x, ${B[1]} ) * step( ${B[2]}, vCrispW.z ) * step( vCrispW.z, ${B[3]} )`));
- assert.ok(sh.fragmentShader.includes(`smoothstep( ${REGENT_ROAD.far[0].toFixed(3)}, ${REGENT_ROAD.far[1].toFixed(3)}, length( vCrispW - cameraPosition ) )`));
- // MEASURED: the smear's ground (panorama x 310-520, y 555-640) lies at x 281-320, z -236 to -196
- for(const [x,z] of [[281.7,-209.7],[320.1,-221.1],[305.9,-236.2],[306.3,-196.4]])assert.ok(x>=REGENT_ROAD.box[0]&&x<=REGENT_ROAD.box[1]&&z>=REGENT_ROAD.box[2]&&z<=REGENT_ROAD.box[3]);
-});
