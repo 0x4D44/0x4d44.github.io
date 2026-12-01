@@ -31,7 +31,10 @@ test('wave 9 F1: the Dutch gables stand only on the street fronts; elsewhere the
  const f=frontage.hotel.features as {kind:string;x:number;z:number;n:[number,number]}[];
  const gables=f.filter(q=>q.kind==='gable');
  assert.ok(gables.length>=3,`${gables.length} gables`);
- for(const g of gables)assert.ok(g.n[1]<-.8||g.n[0]>.8,`a gable facing ${g.n.map(v=>v.toFixed(2))}, off the street fronts`);
+ // Re-pinned (wave 20, F1, both frontage baselines 318381d5: from the Mound the south front's attic, x 420-530 y 170-230, read as a
+ // mechanical row of identical dormers; R-wv2-b: a varied run of gables and stacks): the south front carries gables too; the west face
+ // still none (same assertion otherwise)
+ for(const g of gables)assert.ok(g.n[1]<-.8||g.n[0]>.8||g.n[1]>.8,`a gable facing ${g.n.map(v=>v.toFixed(2))}, off the street fronts and the south front`);
  // the Mound sees the west and south faces: there the roofline is dormers and stacks
  assert.ok(f.filter(q=>q.kind==='dormer'&&(q.n[0]<-.8||q.n[1]>.8)).length>=6,'dormers on the west and south faces');
 });

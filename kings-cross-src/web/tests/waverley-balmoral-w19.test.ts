@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import test,{after} from 'node:test';
 import * as THREE from 'three';
-import {BALMORAL_BOW_SLATE,BALMORAL_COLOURS,BALMORAL_LEVELS,BALMORAL_SILL_COURSES,BALMORAL_W19} from '../src/waverley-frontage-balmoral.ts';
+import {BALMORAL_BOW_SLATE,BALMORAL_COLOURS,BALMORAL_LEVELS,BALMORAL_SILL_COURSES,BALMORAL_W19,BALMORAL_W20} from '../src/waverley-frontage-balmoral.ts';
 import {rgb} from '../src/materials.ts';
 import {buildWaverleyScene} from '../src/waverley-scene.ts';
 
@@ -30,7 +30,9 @@ test('wave 19 F1: every Princes Street bow is roofed in slate over a blocking co
 });
 
 test('wave 19 F1: the street fronts carry an upper slate stage over the mansard top, under 0.6 normal.y, clear of the west dome',()=>{
- const U=BALMORAL_W19.upper,ridge=paint.filter(q=>is(q,BALMORAL_COLOURS.slate)&&Math.abs(q.y-(P+U.ridge))<.01&&q.n[1]<.6);
+ // Re-pinned (wave 20, F1, both frontage baselines 318381d5: R-wv2-a2's slate mansards stand between and behind the gables): the
+ // stage's ridge at BALMORAL_W20.ridge (was U.ridge, 35.2); same count and tolerance
+ const U=BALMORAL_W19.upper,ridge=paint.filter(q=>is(q,BALMORAL_COLOURS.slate)&&Math.abs(q.y-(P+BALMORAL_W20.ridge))<.01&&q.n[1]<.6);
  assert.ok(ridge.length>=8,`${ridge.length} slate vertices on the upper ridge`);
  const dome=frontage.hotel.corners.west as [number,number];
  assert.ok(ridge.every(q=>Math.hypot(q.x-dome[0],q.z-dome[1])>=U.dome-.6),'none inside the west dome\'s drum');
