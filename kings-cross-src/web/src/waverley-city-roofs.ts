@@ -226,6 +226,7 @@ export function chimney(batch:Batch,at:{x:number;z:number;y:number},u:Pt,eave:nu
  *  meet it, as a dormer's do; with a `depth`, its front stands over a platform roof and its roof runs back level `depth` m from the wall
  *  to a back gable standing on the roof there, its cheeks closing down onto the roof below. No window (landing scorer, w19 oldtown2
  *  p2: a gable's one dark pane read as a spot, wv-balmoral-east-end x 94-98, y 587-595, wv-north-bridge-west x 844-855, y 94-102). ASSUMED. */
+export const GABLET_CHEEK=1.2;
 export interface Gablet {x:number;z:number;y:number;n:Pt;hw:number;height:number;gable:number;steps:number;depth:number}
 /** How far along the plan direction -n from (x, z) the roof `at` first reaches `y` (bisection over `reach` m), or `reach`. */
 // W19 p3 (landing scorer, w19 oldtown2 p2: a 30 m stone fin across a slate slope, wv-overview x 636-643, y 490-524): testing only the
@@ -238,6 +239,9 @@ export function gablet(front:Batch,roof:Batch,g:Gablet,at:(x:number,z:number)=>n
  const n=g.n,t:Pt=[-n[1],n[0]],hw=g.hw,top=g.y+g.height,ridge=top+g.gable,t0=front.triangles+roof.triangles;
  const P=(a:number,k:number,y:number):V3=>[g.x+t[0]*a-n[0]*k,y,g.z+t[1]*a-n[1]*k];
  const facing:V3=[n[0],0,n[1]],behind:V3=[-n[0],0,-n[1]],dark:Rgb=[color[0]*.8,color[1]*.8,color[2]*.8];
+ // landing scorer (w19 oldtown2 p2: a dark spot by a gable, wv-north-bridge-west x 844-855, y 94-102, (69,65,58) beside its front's
+ // (86,80,68); wv-balmoral-east-end x 94-98, y 587-595): the cheeks, turned from the sun, at GABLET_CHEEK of the stone, so one head reads one tone
+ const side0:Rgb=[color[0]*GABLET_CHEEK,color[1]*GABLET_CHEEK,color[2]*GABLET_CHEEK];
  // the gable's head at the plane k: a triangle, or `steps` crow steps a side (each standing over the roof line at its outer edge)
  const head=(k:number,face:V3,c:Rgb)=>{if(!g.steps){front.poly([P(-hw,k,top),P(hw,k,top),P(0,k,ridge)],[[0,0],[2*hw,0],[hw,g.gable]],{facing:face,color:c});return;}
   const s=hw/g.steps,r=g.gable/g.steps;for(let i=0;i<g.steps;i++){const a=hw-i*s,y0=top+i*r,y1=y0+r;front.poly([P(-a,k,y0),P(a,k,y0),P(a,k,y1),P(-a,k,y1)],[[0,0],[2*a,0],[2*a,r],[0,r]],{facing:face,color:c});
@@ -248,12 +252,12 @@ export function gablet(front:Batch,roof:Batch,g:Gablet,at:(x:number,z:number)=>n
   // W19 p2 (landing scorer, w19 oldtown2 p1: grey humps at panorama x 147-187, y 397-404): cheeks and copes take the ashlar's map in
   // metres (one texel read flat grey)
   const kU=(q:V3[]):[number,number][]=>q.map(v=>[(v[0]-g.x)*-n[0]+(v[2]-g.z)*-n[1],v[1]]),pU=(q:V3[]):[number,number][]=>q.map(v=>[v[0],v[2]]);
-  if(!g.depth){const ch=[P(a,0,g.y),P(a,0,top),P(a,kt,top)],rf=[P(a,0,top),P(0,0,ridge),P(0,kr,ridge),P(a,kt,top)];front.poly(ch,kU(ch),{facing:side,color});
+  if(!g.depth){const ch=[P(a,0,g.y),P(a,0,top),P(a,kt,top)],rf=[P(a,0,top),P(0,0,ridge),P(0,kr,ridge),P(a,kt,top)];front.poly(ch,kU(ch),{facing:side,color:side0});
    roof.poly(rf,pU(rf),{facing:[t[0]*sa,1,t[1]*sa],color:slates});continue;}
   // over a platform: the cheek closes down onto the slope (from the wall head to where it meets the platform) and the platform
   const kp=reachUp(at,g.x,g.z,n,at(g.x-n[0]*g.depth,g.z-n[1]*g.depth)-.01,g.depth),yb=at(g.x+t[0]*a-n[0]*g.depth,g.z+t[1]*a-n[1]*g.depth);
   const cheek=[P(a,0,g.y),P(a,0,top),P(a,g.depth,top),P(a,g.depth,yb)];if(kp>.05)cheek.push(P(a,kp,at(g.x+t[0]*a-n[0]*kp,g.z+t[1]*a-n[1]*kp)));
-  front.poly(cheek,kU(cheek),{facing:side,color});
+  front.poly(cheek,kU(cheek),{facing:side,color:side0});
   const rf=[P(a,0,top),P(0,0,ridge),P(0,g.depth,ridge),P(a,g.depth,top)];roof.poly(rf,pU(rf),{facing:[t[0]*sa,1,t[1]*sa],color:slates});}
  if(g.depth){const yb=at(g.x-n[0]*g.depth,g.z-n[1]*g.depth);front.poly([P(-hw,g.depth,yb),P(hw,g.depth,yb),P(hw,g.depth,top),P(-hw,g.depth,top)],[[0,0],[2*hw,0],[2*hw,top-yb],[0,top-yb]],{facing:behind,color:dark});head(g.depth,behind,dark);}
  return front.triangles+roof.triangles-t0;

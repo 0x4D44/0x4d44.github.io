@@ -526,7 +526,7 @@ const nearDormers=(id:string):RoofVariety|undefined=>{const F=NEAR_DORMERS.facin
  *  heights. Never on a party wall (a neighbour's outline just outside), never within `clear` m of a dormer (which gives way) or a stack.
  *  No storeys are added: the walls stay at LiDAR's heights, a gable is a wall head. ASSUMED layout. */
 export const OLD_TOWN_GABLETS={ids:['relation/1013995','way/294344731','way/289728726','way/42261851','way/5352479','way/694033136','way/70955020','way/70881211','way/70870585','way/289766257','way/827355660','way/70836441','way/70881208','way/69907228','way/934420643','way/42967867','way/288924177','way/70870591','way/289766259','way/288813516','way/69907224','way/69907227','way/289728725','way/1576188744','way/288813522','way/289940593','way/294018002','way/70881220'],
- eye:[365,-301] as Pt,cos:.3,lot:[7,12],share:.85,width:[.42,.6],hw:[1.3,3.2],pitch:1,crow:.5,steps:3,margin:.3,front:3.5,over:[1.2,2.6],roof:.9,warm:[1.1,1,.84],stack:[1.4,4],depth:[1.8,3],height:[1.5,2.4],clear:1.2} as const;
+ eye:[365,-301] as Pt,cos:.3,lot:[7,12],share:.85,width:[.42,.6],hw:[1.3,3.2],pitch:1,crow:.5,steps:3,margin:.3,front:3.5,over:[1.2,2.6],roof:.9,warm:[1.1,1,.84],stack:{reach:1.4,clear:.6},depth:[1.8,3],height:[1.5,2.4],clear:1.2} as const;
 export function oldTownGablets(id:string,plan:RoofPlan,ring:readonly Pt[],holes:readonly (readonly Pt[])[],party:PartyWalls|undefined):Gablet[]{
  const f=plan.frame,G=OLD_TOWN_GABLETS,out:Gablet[]=[];if(plan.shape!=='planes'||!f||!(G.ids as readonly string[]).includes(id))return out;
  const c0=centre([...ring]),el=Math.hypot(G.eye[0]-c0[0],G.eye[1]-c0[1]),toward:Pt=[(G.eye[0]-c0[0])/el,(G.eye[1]-c0[1])/el];
@@ -553,10 +553,6 @@ export function oldTownGablets(id:string,plan:RoofPlan,ring:readonly Pt[],holes:
    if(!depth&&[P(-hw,back/2),P(hw,back/2)].some(q=>Math.abs(plan.at(q[0],q[1])-plan.at(x-o[0]*back/2,z-o[1]*back/2))>.05))continue;
    if(party&&party.shelter(id,[[x,z]],[x+o[0]*.5,z+o[1]*.5])>-Infinity)continue;
    if(plan.chimneys.some(c=>Math.hypot(c.x-x+o[0]*back,c.z-z+o[1]*back)<hw+G.clear+1.5))continue;
-   // landing scorer (w19 oldtown2 p2: wv-north-bridge-side x 180-202, y 200-215, a stack with its pot hidden behind a new gable): never in
-   // front of a stack close behind it (within its roof's reach and `stack[1]` m more), its offset along the wall within the gable's
-   // half-width and `stack[0]` m (a stack's half-length across its ridge)
-   if(plan.chimneys.some(c=>Math.abs((c.x-x)*o[1]-(c.z-z)*o[0])<hw+G.stack[0]&&-((c.x-x)*o[0]+(c.z-z)*o[1])<back+G.stack[1]))continue;
    out.push(g);}}
  return out;
 }
@@ -849,17 +845,22 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
   // slates vary a little block to block (ASSUMED, R-wv3-c: weathered grey slate, some darker, some bluer)
   const flatTone=!style&&!castle&&plan.shape==='flat'?FLAT_ROOF.tone:1; // W12 C5: flat roofs paler than slate (FLAT_ROOF)
   for(let i=roofFrom;i<buildingTops.colors.length;i+=3){buildingTops.colors[i]*=slates[0]*flatTone;buildingTops.colors[i+1]*=slates[1]*flatTone;buildingTops.colors[i+2]*=slates[2]*flatTone;}
+  const gablets=oldTown&&!castle&&!modern&&!plain&&!ruin&&!b.minHeight?oldTownGablets(b.id,plan,outer,holes,party):[]; // W19 (OLD_TOWN_GABLETS)
   if(!pavilion&&!ruin)for(const [k,c]of plan.chimneys.entries()){ // stacks are plain ashlar, not windowed fabric
    if(style){chimney(plainWalls,c,plan.u,plan.eave,color,variety?.stack);continue;}
    // W7 C5 (STACKS): each stack its own length, height and place along the ridge, some left out, some with a row of pots
    const h=mixedHash(`${b.id}#${k}`),f=(sh:number)=>((h>>>sh)%1000)/1000,base=variety?.stack??CHIMNEY;if(f(0)<(variety?OLD_TOWN_STACKS.skip:STACKS.skip))continue;
    const size={along:base.along,across:base.across*(STACKS.across[0]+(STACKS.across[1]-STACKS.across[0])*f(10)),above:base.above*(STACKS.above[0]+(STACKS.above[1]-STACKS.above[0])*f(20))};
-   const sh=(f(5)-.5)*2*STACKS.shift,at={x:c.x+plan.u[0]*sh,z:c.z+plan.u[1]*sh,y:c.y};chimney(plainWalls,at,plan.u,plan.eave,color,size);
+   const sh=(f(5)-.5)*2*STACKS.shift,at={x:c.x+plan.u[0]*sh,z:c.z+plan.u[1]*sh,y:c.y};
+   // landing scorer (w19 oldtown2 p2: wv-north-bridge-side x 180-202, y 200-215, the Market Street block's stack and pot hidden behind a
+   // new gable): a stack behind a gable (its offset along the gable's wall within the gable's half-width and OLD_TOWN_GABLETS.stack.reach
+   // m) rises until its top stands `clear` m over the gable's head, so its pots still show over it
+   {const S=OLD_TOWN_GABLETS.stack;for(const g of gablets)if(Math.abs((at.x-g.x)*g.n[1]-(at.z-g.z)*g.n[0])<g.hw+S.reach)size.above=Math.max(size.above,g.y+g.height+g.gable+S.clear-at.y);}
+   chimney(plainWalls,at,plan.u,plan.eave,color,size);
    if(f(15)<(variety?OLD_TOWN_STACKS.pots:STACKS.pots)){const P=STACKS.pot;chimney(plainWalls,{x:at.x,z:at.z,y:at.y+size.above},plan.u,at.y+size.above-.05,[color[0]*P.tone[0],color[1]*P.tone[1],color[2]*P.tone[2]],{along:P.side,across:size.across*P.row,above:P.height});}}
   // W18 (NEAR_DORMERS): the near houses' gable ends crow-stepped too (R-wv3-c2; own capture p3: visible at panorama x 760-790, y 450-470)
   if((variety&&((mixedHash(b.id)>>>23)%100)/100<CROW_SHARE||!style&&!!nearDormers(b.id))&&plan.chimneys.length&&!plain)crowSteps(plainWalls,plan,b.outer,color);
   // W19 C5 (OLD_TOWN_GABLETS): wall-head gables; a dormer within reach of one gives way
-  const gablets=oldTown&&!castle&&!modern&&!plain&&!ruin&&!b.minHeight?oldTownGablets(b.id,plan,outer,holes,party):[];
   // own capture p1b (panorama x 147-187, y 400-404): a gable's little roof in the slates read as black slashes between the heads, seen
   // near edge-on: it is drawn in the ashlar at OLD_TOWN_GABLETS.roof of the stone, a stone-capped head (own capture p2: toned stone on the
   // slates' dark map still read black, panorama x 147-187, y 400-404, wv-north-bridge-west x 826-855, y 128-150)

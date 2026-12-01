@@ -81,3 +81,12 @@ test('W19 p3: a gable\'s roof runs back only to where it meets the slope, never 
    for(const g of oldTownGablets(id,plan,withCreases(q.outer,plan.creases),[],undefined)){const f=new Batch({colored:true});gablet(f,f,g,plan.at,[1,1,1],[1,1,1]);
     for(let i=0;i<f.positions.length;i+=3)assert.ok(Math.hypot(f.positions[i]-g.x,f.positions[i+2]-g.z)<=Math.hypot(g.hw,Math.max(g.depth,(g.height+g.gable)/.6))+.5,`${id} gable at ${g.x.toFixed(0)},${g.z.toFixed(0)}`);}}}
 });
+
+test('W19 p3: a stack behind a gable rises clear of its head, so its pots still show',()=>{
+ // landing scorer, w19 oldtown2 p2: wv-north-bridge-side x 180-202, y 200-215, the Market Street block's stack hidden by a new gable
+ const {b,plan,outer}=planOf('way/294344731'),gs=oldTownGablets(b.id,plan,outer,b.holes,undefined),head=Math.max(...gs.map(g=>g.y+g.height+g.gable));
+ const part=buildWaverleyCity({buildings:[b]},T);
+ try{const m=part.group.getObjectByName('waverley-building-ashlar') as unknown as {geometry:{getAttribute(n:string):{count:number;getY(i:number):number}}},p=m.geometry.getAttribute('position');
+  let top=-Infinity;for(let i=0;i<p.count;i++)top=Math.max(top,p.getY(i));
+  assert.ok(top>=head+OLD_TOWN_GABLETS.stack.clear-1e-6,`stacks top ${top.toFixed(2)} under the heads ${head.toFixed(2)}`);}finally{part.dispose();}
+});
