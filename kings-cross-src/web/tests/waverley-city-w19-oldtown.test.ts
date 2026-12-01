@@ -89,6 +89,8 @@ test('W19 p4: a gable in front of a stack (from a frozen eye) carries a stack wi
  const part=buildWaverleyCity({buildings:[b]},T);
  try{const m=part.group.getObjectByName('waverley-building-ashlar') as unknown as {geometry:{getAttribute(n:string):{count:number;getY(i:number):number;getX(i:number):number;getZ(i:number):number}}},p=m.geometry.getAttribute('position');
   // over a carrying gable's head, within its half-width, stands stone at least half a metre higher
-  for(const g of carry){let top=-Infinity;for(let i=0;i<p.count;i++)if(Math.hypot(p.getX(i)-g.x,p.getZ(i)-g.z)<g.hw+.5)top=Math.max(top,p.getY(i));assert.ok(top>=g.y+g.height+g.gable+.5,`head stack at ${g.x.toFixed(0)},${g.z.toFixed(0)}`);}
+  for(const g of carry){let top=-Infinity;for(let i=0;i<p.count;i++)if(Math.hypot(p.getX(i)-g.x,p.getZ(i)-g.z)<g.hw+.5)top=Math.max(top,p.getY(i));assert.ok(top>=g.y+g.height+g.gable+.5,`head stack at ${g.x.toFixed(0)},${g.z.toFixed(0)}`);
+   // landing scorer, w19 oldtown3 p1: no chimney tower; the stack and its pots within OLD_TOWN_GABLETS.stack.above and a pot over the apex
+   assert.ok(top<=g.y+g.height+g.gable+OLD_TOWN_GABLETS.stack.above+.6,`head stack at ${g.x.toFixed(0)},${g.z.toFixed(0)} ${(top-g.y-g.height-g.gable).toFixed(2)} m over the apex`);}
  }finally{part.dispose();}
 });
