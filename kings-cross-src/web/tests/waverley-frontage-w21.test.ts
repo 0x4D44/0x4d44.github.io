@@ -78,7 +78,7 @@ test('wave 21 F3/F4: the piers coursed at the rustication\'s 0.64 m and darker; 
  const A=WAVERLEY_BRIDGE_ABUTMENT;assert.ok(A.course>=.7,'larger courses than wave 15\'s 0.35 m');
  // pass 3: the vertex colours (and so the night) stay wave 15's; the blond is the day program's lift
  assert.deepEqual([...A.stone,...A.underTones],[0x655d53,0x61594f,0x4d463d,0x524a41,0x4a433a],'wave 15\'s colours, so the night keeps BASE\'s look');
- const L=WAVERLEY_ABUTMENT_DAY.lift;assert.ok(L[0]!>=L[1]!&&Math.min(...L)>3,'a warm lift');
+ const L=WAVERLEY_ABUTMENT_DAY.lift;assert.ok(L[0]!>=L[1]!&&Math.min(...L)>2,'a warm lift');
 });
 
 test('wave 21 pass 3 F4: the abutment, its rim and the end pier\'s courses take the day lift; the end pier\'s cap and the night do not',()=>{

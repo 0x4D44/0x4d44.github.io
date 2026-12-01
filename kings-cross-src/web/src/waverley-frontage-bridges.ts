@@ -241,7 +241,8 @@ export const WAVERLEY_BRIDGE_ABUTMENT={gap:1.5,length:3,course:.75,batter:.7,pli
  *  in paintStone's second component, the first 0) take `lift` (linear), so both read as one blond stone in the deck's shade; their
  *  vertex colours, and so the night, stay wave 15's. MEASURED from BASE: the shaded face (59,50,39), the end pier (59,52,44); `lift`
  *  aims both at the photo's tone. ASSUMED, tuned from captures. */
-export const WAVERLEY_ABUTMENT_DAY={lift:[7.4,7,7.6] as readonly number[],flag:3} as const;
+// p3b's 7.4,7,7.6 MEASURED (185,169,155) on the shaded face and (190,175,167) on the end pier, too light: scaled back to the photo's tone
+export const WAVERLEY_ABUTMENT_DAY={lift:[4.3,3.4,2.8] as readonly number[],flag:3} as const;
 /** WAVERLEY_ABUTMENT_DAY as GLSL for the paint's day program (waverley-frontage.ts): needs `vPaintStone` and the hemisphere light. */
 export function abutmentDayLift():string{
  const D=WAVERLEY_ABUTMENT_DAY,f=(v:number)=>v.toFixed(3);

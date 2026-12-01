@@ -15,11 +15,12 @@
  *  Pass 3 (the tone3 score: the south return a touch light and grey, wall L 0.624 against the photo's 0.604; the ground floor of the
  *  east end a slight pink-brown, x 300-940 y 600-700; the tower in the Mound view L 0.39 against the body's 0.59, where R-wv2-b shows
  *  them about equally light): the south lift 1.24 and share 0.2 (were 1.34, 0.3); the street fronts' tint neutral at the foot, rising
- *  to `streetTint` up the wall with the lift, the low share 0.15 (was 0.3 toward `streetTint`), so the ground floor greys about 0.05;
+ *  to `streetTint` up the wall with the lift, the low share 0.4 (was 0.3 toward `streetTint`; p3b's 0.15 MEASURED only 0.02 greyer), so
+ *  the ground floor greys about 0.05;
  *  and the tower's west and south faces lifted `tower` times more (its crown untouched: the crown is not in the gate).
  *  ASSUMED values, tuned from captures against the photos' boxes. */
 export const BALMORAL_W21_TONE={tint:[1.14,.97,.9] as const,west:{lift:1.26,k:.15},south:{lift:1.24,k:.2},tower:1.6,
- streetTint:[1.3,.94,.82] as const,street:{low:{lift:1.22,k:.15},high:{lift:1.38,k:.45},fade:[5,12] as const}} as const;
+ streetTint:[1.3,.94,.82] as const,street:{low:{lift:1.22,k:.4},high:{lift:1.38,k:.45},fade:[5,12] as const}} as const;
 /** BALMORAL_W21_TONE as GLSL for a Lambert fragment program after its colour or map step: needs `vNormal`, `vViewPosition` and the
  *  hemisphere light. `gate` (a GLSL float) limits it to the hotel's stone; `P` is the hotel's street level (m). By full day only (none
  *  under sky luma 0.3); west and south above the street only (the steps' walls below keep their tone). `tower` (a GLSL float) is 1 on the
