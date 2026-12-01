@@ -489,15 +489,16 @@ export const WAVERLEY_W21_STEEL={
 /** Wave 22, S2 and S3 (station baselines d2579a64 s1 and s2; brief wv-r22 steel items 1, 2 and 5).
  *  `under` (S2 item 1, s2: "pale members sit on equally pale glazing; wv1-b3 shows the members darker than the sky-lit glass, with
  *  shadowed undersides"): every face of the roof ironwork's draw is shaded by how far its world normal looks down, from 1 where it looks
- *  sideways (`from`) to `k` where it looks straight down (`to`), on its paint and its glow alike: the shade under a member lit from above
+ *  sideways (`from`) to `k` where it looks straight down (`to`), and a face that looks sideways `side` (pass 2: the lattice flats' broad
+ *  faces stayed as pale as the glass), on its paint and its glow alike: the shade under a member lit from above
  *  through the glass. Shading only, the paint stays the white iron (W5). By day and night alike (the light from above is the glass's).
  *  `splice` (S2 item 2, both: "the bolt grid is uniform and heavy; it reads as perforated plate"): the trough's bolt rows only within
  *  `half` m of a splice every `pitch` m along it (a gutter's u is metres from its end), the plate plain between.
  *  `coperEdge` (S3 items 2-3, both: "the track-edge grime is barely visible ... b2 shows a darker, browner band next to the coper"; "the
  *  coper is a uniform clean white with no lip or shadow line"): the coper's track edge in brake-dusted brown, shading to its own grey at
  *  its back edge (the nosing's top stays pale, W5) (vertex colours, no triangles); `grime` the paving's grime behind it, darker and
- *  browner (WAVERLEY_W21_SLAB_WEAR.grime was .24 / .05). ASSUMED tones and sizes, read off R-wv1-b, R-wv1-b2, R-wv1-b3. No triangles. */
-export const WAVERLEY_W22_STEEL={under:{k:.58,from:.15,to:.85},splice:{pitch:2.4,half:.3},coperEdge:[.7,.62,.52] as const,grime:{dark:.33,warm:.1},head:{half:.35,out:.006}} as const;
+ *  browner and less broken along the edge (WAVERLEY_W21_SLAB_WEAR.grime was .24 / .05 / low .45). ASSUMED tones and sizes, read off R-wv1-b, R-wv1-b2, R-wv1-b3. No triangles. */
+export const WAVERLEY_W22_STEEL={under:{k:.58,side:.86,from:.15,to:.85},splice:{pitch:2.4,half:.3},coperEdge:[.6,.52,.42] as const,grime:{dark:.36,warm:.1,low:.8},head:{half:.35,out:.006}} as const;
 /** Wave 22, S2 item 3 (both: "there are no column-head brackets or deep chords like those in wv1-b and b3"): over each column on a
  *  Warren line (warrenGirder) a solid riveted plate fills the girder's depth `half` m either side of the column, `out` m proud of the
  *  chords' sides, both faces: the column carried up through the girder as R-wv1-b3 shows. Classed as a web (WAVERLEY_W8_IRON_UV: lit
@@ -1368,7 +1369,7 @@ if (vIronUv.y > 1.5 && abs(floor(vIronUv.y)-${f(WAVERLEY_W11_WEB_RIVETS.cls)}) <
 // wave 22 (WAVERLEY_W22_STEEL.under): a face that looks down is in the shade of the member, paint and glow alike
 float waverleyUnderK = 1.0;
 #ifndef FLAT_SHADED
-waverleyUnderK = mix( 1.0, ${f(WAVERLEY_W22_STEEL.under.k)}, smoothstep( ${f(WAVERLEY_W22_STEEL.under.from)}, ${f(WAVERLEY_W22_STEEL.under.to)}, -( vec4( vNormal, 0.0 )*viewMatrix ).y ) );
+waverleyUnderK = mix( mix( 1.0, ${f(WAVERLEY_W22_STEEL.under.side)}, 1.0-smoothstep( 0.0, ${f(WAVERLEY_W22_STEEL.under.from)}, ( vec4( vNormal, 0.0 )*viewMatrix ).y ) ), ${f(WAVERLEY_W22_STEEL.under.k)}, smoothstep( ${f(WAVERLEY_W22_STEEL.under.from)}, ${f(WAVERLEY_W22_STEEL.under.to)}, -( vec4( vNormal, 0.0 )*viewMatrix ).y ) );
 #endif
 diffuseColor.rgb *= waverleyUnderK;
 // waverley-iron-grime-begin (wave 15, WAVERLEY_W15_GRIME)
@@ -1504,7 +1505,7 @@ ${segs.length?` // wave 21 (WAVERLEY_W21_SLAB_WEAR.grime): grime behind the cope
    float t = clamp(dot(wp - e.xy, ab) / max(dot(ab, ab), 1e-6), 0.0, 1.0);
    coperD = min(coperD, length(wp - e.xy - ab * t));
   }
-  float grime = (1.0 - smoothstep(${f(G.near)}, ${f(G.far)}, coperD)) * mix(${f(G.low)}, 1.0, flagWearNoise(wp / ${f(G.streak)} + 63.1));
+  float grime = (1.0 - smoothstep(${f(G.near)}, ${f(G.far)}, coperD)) * mix(${f(WAVERLEY_W22_STEEL.grime.low)}, 1.0, flagWearNoise(wp / ${f(G.streak)} + 63.1)); // wave 22: less broken (WAVERLEY_W22_STEEL.grime.low; was .45)
   diffuseColor.rgb *= (1.0 - ${f(WAVERLEY_W22_STEEL.grime.dark)} * grime) * mix(vec3(1.0), vec3(1.0 + ${f(WAVERLEY_W22_STEEL.grime.warm)}, 1.0, 1.0 - ${f(WAVERLEY_W22_STEEL.grime.warm)}), grime); // wave 22: darker, browner (WAVERLEY_W22_STEEL.grime)
  }
 `:''}#ifdef USE_MAP

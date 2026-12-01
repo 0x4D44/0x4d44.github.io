@@ -21,13 +21,15 @@ test('W22 S2: a face of the ironwork that looks down is shaded, paint and glow a
  const line=fs.split('float waverleyUnderK = 1.0;')[1]?.split('diffuseColor.rgb *= waverleyUnderK;')[0];
  assert.ok(line,'the shade is declared and applied');
  assert.match(line!,/smoothstep\( 0\.1500, 0\.8500, -\( vec4\( vNormal, 0\.0 \)\*viewMatrix \)\.y \)/,'by the world normal\'s downward part');
+ assert.ok(U.side>U.k&&U.side<.95,'a sideways face a little shaded (the lattice flats), less than an underside');assert.match(line!,/mix\( 1\.0, 0\.8600, 1\.0-smoothstep\( 0\.0, 0\.1500,/);
  assert.match(fs.split('#include <emissivemap_fragment>')[1]!,/totalEmissiveRadiance \*= waverleyUnderK;/,'the glow too, or the underside would not read from below');
  // the shade is lighting: the members' vertex colour is still the white iron
  const {ironwork}=waverleyStructureBatches(plan,{detail:true}),iron=new THREE.Color(WAVERLEY_PAINT.iron);
  let white=0;for(let i=0;i<ironwork.colors.length/3;i++)if(Math.abs(ironwork.colors[i*3]!-iron.r)<1e-6)white++;assert.ok(white>1000,`${white} white-iron vertices`);
  // the shade as written, evaluated: sideways 1, straight down k
- const shade=(ny:number)=>{const e=(x:number)=>Math.min(1,Math.max(0,(x-U.from)/(U.to-U.from))),t=e(-ny);return 1+(U.k-1)*t*t*(3-2*t);};
- assert.equal(shade(0),1);assert.ok(Math.abs(shade(-1)-U.k)<1e-9);assert.equal(shade(1),1);
+ const ss=(a:number,b:number,x:number)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};
+ const shade=(ny:number)=>{const s0=1+(U.side-1)*(1-ss(0,U.from,ny));return s0+(U.k-s0)*ss(U.from,U.to,-ny);};
+ assert.ok(Math.abs(shade(0)-U.side)<1e-9);assert.ok(Math.abs(shade(-1)-U.k)<1e-9);assert.equal(shade(1),1);
 });
 
 test('W22 S2: the trough\'s bolts only at its splices, the plate plain between',()=>{
@@ -46,7 +48,7 @@ test('W22 S2: the trough\'s bolts only at its splices, the plate plain between',
 
 test('W22 S3: the coper\'s track edge brake-dusted brown, and the grime behind the coper darker and browner',()=>{
  const C=WAVERLEY_W22_STEEL.coperEdge,coper=new THREE.Color(WAVERLEY_W7_MEMBERS.coper);
- assert.ok(C[0]>C[1]&&C[1]>C[2]&&C[0]<.8,'brown, and darker');
+ assert.ok(C[0]>C[1]&&C[1]>C[2]&&C[0]<.7,'brown, and darker');
  const {edges,lip}=waverleyStructureBatches(plan,{detail:true}),near=(b:THREE.Color|number[],r:number,g:number,bl:number)=>Math.abs(r-(b as number[])[0]!)<1e-6&&Math.abs(g-(b as number[])[1]!)<1e-6&&Math.abs(bl-(b as number[])[2]!)<1e-6;
  const dust=[coper.r*C[0],coper.g*C[1],coper.b*C[2]];
  let dusted=0,clean=0;for(let i=0;i<edges.colors.length/3;i++){const r=edges.colors[i*3]!,g=edges.colors[i*3+1]!,b=edges.colors[i*3+2]!;if(near(dust,r,g,b))dusted++;else if(near([coper.r,coper.g,coper.b],r,g,b))clean++;}
@@ -59,7 +61,8 @@ test('W22 S3: the coper\'s track edge brake-dusted brown, and the grime behind t
  // the paving's grime
  const G=WAVERLEY_W22_STEEL.grime;assert.ok(G.dark>WAVERLEY_W21_SLAB_WEAR.grime.dark+.05&&G.dark<.4&&G.warm>WAVERLEY_W21_SLAB_WEAR.grime.warm,'darker and browner, not black');
  const m=new THREE.MeshLambertMaterial();addFlagWear(m,[[[0,0],[10,0]]]);
- assert.match(compile(m).fragmentShader,/\(1\.0 - 0\.3300 \* grime\) \* mix\(vec3\(1\.0\), vec3\(1\.0 \+ 0\.1000, 1\.0, 1\.0 - 0\.1000\), grime\)/);
+ assert.match(compile(m).fragmentShader,/mix\(0\.8000, 1\.0, flagWearNoise\(wp \/ 2\.6000/);
+ assert.match(compile(m).fragmentShader,/\(1\.0 - 0\.3600 \* grime\) \* mix\(vec3\(1\.0\), vec3\(1\.0 \+ 0\.1000, 1\.0, 1\.0 - 0\.1000\), grime\)/);
 });
 
 test('W22 S2: over each column on a Warren line a riveted plate fills the girder\'s depth, both faces, inside its envelope, white iron',()=>{
