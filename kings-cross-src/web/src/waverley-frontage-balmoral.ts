@@ -468,6 +468,21 @@ export const BALMORAL_W19={upper:{run:1.4,ridge:35.2,dome:4.2},bow:{gable:.65,ru
  *    west paint lift `westPaint` 1.6 (was 1.5) with the walls' `lift` 1.85 (was 1.7; the score MEASURED HSL lightness 0.41 against ~0.48).
  *  - `southEnd`: no south-front gable within this many metres of the front's ends (pass 2: the end one read as a pinnacle edge-on). */
 export const BALMORAL_W20={ridge:36.6,domeRise:.85,stack:{hw:.5,deep:.6,off:.85,lift:1.2},westHead:0xd6c6a4,westPaint:1.6,southEnd:6} as const;
+/** Wave 21 (F1, both frontage baselines 8987e54d and the w20 p2 score; R-wv2-a2, R-wv2-b). ASSUMED sizes and tones, read off the photos.
+ *  - `mansard`: from wv-balmoral-east-end the North Bridge front is seen nearly edge-on (the eye 7.5 m outside its plane, MEASURED), so
+ *    wave 20's raised upper stage, 4.3 m in, stood behind the gables on the wall line and the skyline at x 300-560 y 210-350 read as stone
+ *    gables and stacks. On a street-front edge whose upper stage stands whole (no sight-line cap, clear of the west dome) the mansard's
+ *    lower slope rises from the cornice on the wall line to P+`top` `inset` m in (normal.y ~0.32, under the night rule's 0.6 dark-roof
+ *    test), so a steep slate face stands up between the gables to their shoulders, as R-wv2-a2's, and runs on behind the bows' slate
+ *    roofs as one band; a flat slate deck at P+`top` meets the upper stage, and where the next edge keeps the old slope an upright slate
+ *    end closes the step.
+ *  - `dormer`: on those edges the street dormers stand forward with the steeper slate: the lower one's face on the wall line (`lower` m
+ *    from its centre, was 1.3), the upper one's centre `upper` m in (was 2.15), its sill on the slope.
+ *  - `westHead`: from the Mound (x 40-520 y 215-420) the west face's pediments, hoods and pilasters read grey, MEASURED (132,129,121)
+ *    against the wall's (161-175,143-155,109-113): the wall takes the west tint (BALMORAL_W14_TONE.west) by day and the paint did not.
+ *    By day the west face's dressings (the vertex colour BALMORAL_W20.westHead) take this further linear tint, so they read a pale
+ *    stone over the wall (balmoralPaintWest); the night program is unchanged. */
+export const BALMORAL_W21={mansard:{top:32.6,inset:2.2},dormer:{lower:1.0,upper:1.9},westHead:[2.2,1.98,1.6] as const} as const;
 /** Wave 20 (BALMORAL_W20.westPaint): by full day the hotel's own stone in the paint (gables, dormers, stacks, heads, courses; not the
  *  tower's) on the west face, lifted with the walls (BALMORAL_W20_WEST), so the attic and the dressings do not stand dark over the
  *  lighter walls from the Mound. `gate` (a GLSL float) limits it; the day program only (waverley-frontage.ts), so the night's paint
@@ -480,6 +495,10 @@ export function balmoralPaintWest(gate:string):string{
   vec3 qN = normalize((vec4(vNormal,0.0)*viewMatrix).xyz);
   float qWest = smoothstep(0.45,0.8,-qN.x)*smoothstep(0.3,0.45,dot(hemisphereLights[0].skyColor,vec3(0.2126,0.7152,0.0722)))*(${gate});
   diffuseColor.rgb *= mix(1.0,${BALMORAL_W20.westPaint.toFixed(3)},qWest);
+#ifdef USE_COLOR
+  // wave 21 (BALMORAL_W21.westHead): the west face's dressings, picked by their vertex colour, a pale stone over the tinted wall
+  diffuseColor.rgb *= mix(vec3(1.0),vec3(${BALMORAL_W21.westHead.map(v=>v.toFixed(3)).join(',')}),qWest*(1.0-step(0.004,length(vColor.rgb-vec3(${rgb(BALMORAL_W20.westHead).map(v=>v.toFixed(4)).join(',')})))));
+#endif
  }
 #endif
 // balmoral-paint-west-end`;
@@ -746,7 +765,9 @@ function reliefHeads(b:BalmoralBatches,P:number,m:Pt,along:V3,n:V3,o:number,sx:n
  // wave 6 (F1, R-wv2-a2: aedicule surrounds on the main storeys): a pilaster strip 0.12 m proud each side of the first- and second-
  // floor windows, from the sill to the head's pediment, so each window is framed in relief, not only painted (ASSUMED sizes)
  // wave 7: 0.3 m proud (were 0.24), to stand out under the deeper heads
- for(const sd of [-1,1]){obox(b.paint,q(.15,P+10.55,sd*1.02*sx),along,up,n,[.12,1.45,.15*k],cornice);obox(b.paint,q(.15,P+14.3,sd*1.0*sx),along,up,n,[.12,1.35,.15*k],cornice);}
+ // wave 21 (BALMORAL_W21.westHead): on the west face the pilasters in the heads' pale dressing too
+ const pil=headHex===BALMORAL_W20.westHead?head:cornice;
+ for(const sd of [-1,1]){obox(b.paint,q(.15,P+10.55,sd*1.02*sx),along,up,n,[.12,1.45,.15*k],pil);obox(b.paint,q(.15,P+14.3,sd*1.0*sx),along,up,n,[.12,1.35,.15*k],pil);}
  slab(b.paint,[[-1.35*sx,P+15.62],[1.35*sx,P+15.62],[.95*sx,P+16.1],[0,P+16.35],[-.95*sx,P+16.1]],q(.75,0),along,n,.75*k,head);obox(b.paint,q(.4,P+15.55),along,up,n,[1.4*sx,.08,.4*k],head);
  // the third-floor hood heavier, and a keystone over each fourth-floor arch (wave 9, R-wv2-a2; ASSUMED sizes); the upper sills are now
  // the sill courses (BALMORAL_SILL_COURSES), so only the first floor keeps its own
@@ -986,6 +1007,23 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
  const domeCap=(x:number,z:number)=>{const [ex,ey,ez]=EAST_END_EYE,dg=Math.hypot(x-ex,z-ez),dd=Math.hypot(domeAxis[0]-ex,domeAxis[1]-ez);
   if(Math.hypot(x-domeAxis[0],z-domeAxis[1])>DOME_CLEAR_RADIUS||dg>=dd)return Infinity;
   return ey+(P+L.westDome+.35-ey)*dg/dd-DOME_CLEAR_MARGIN+.4;};// +0.4: the callers draw the apex 0.4 m under the cap
+ // wave 19 (BALMORAL_W19.upper): the street fronts' upper slate stage's span on edge i (t0..t1 of the inner edge, clear of the west dome)
+ // and its ridge, or null where none is drawn (wave 21: shared by the steep mansard, BALMORAL_W21)
+ const U=BALMORAL_W19.upper,mid=insetRing(roof,L.mansardInset+U.run),back=insetRing(roof,L.mansardInset+2*U.run);
+ const streetEdge=(i:number)=>{const a=roof[i]!,c=roof[(i+1)%roof.length]!,len=Math.hypot(c[0]-a[0],c[1]-a[1]);if(len<.5)return false;const nx=(c[1]-a[1])/len,nz=-(c[0]-a[0])/len;return nz<-.8||nx>.8;};
+ const lerp=(p:Pt,q:Pt,t:number):Pt=>[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t];
+ const upperSpan=(i:number)=>{if(!streetEdge(i))return null;const j=(i+1)%roof.length;
+  // the part of the edge clear of the west dome (its drum 3.6 m round the axis), as a span t0..t1 of the inner edge
+  const ia=inner[i]!,ic=inner[j]!,L2=Math.hypot(ic[0]-ia[0],ic[1]-ia[1]);if(L2<.2)return null;
+  let t0=0,t1=1;{const ux=(ic[0]-ia[0])/L2,uz=(ic[1]-ia[1])/L2,s=(domeAxis[0]-ia[0])*ux+(domeAxis[1]-ia[1])*uz,off=Math.abs((domeAxis[0]-ia[0])*uz-(domeAxis[1]-ia[1])*ux);
+   if(off<U.dome){const h=Math.sqrt(U.dome*U.dome-off*off),a0=(s-h)/L2,a1=(s+h)/L2;if(a0<=0&&a1>=1)return null;if(a0<=0)t0=Math.max(t0,a1);else if(a1>=1)t1=Math.min(t1,a0);}}
+  const yr=Math.min(P+BALMORAL_W20.ridge,...[0,.25,.5,.75,1].map(t=>{const q=lerp(mid[i]!,mid[j]!,t);return Math.min(roofCap(q[0],q[1]),domeCap(q[0],q[1]))-.2;}));if(yr<y2+.8)return null;
+  return {t0,t1,yr};};
+ // wave 21 (BALMORAL_W21.mansard): the street edges carrying the steep mansard, its top ring and the deck's inner ring (where the upper
+ // stage's front slope reaches the mansard's top)
+ const W21=BALMORAL_W21.mansard,yM=P+W21.top,steepR=insetRing(roof,W21.inset),deckR=insetRing(roof,L.mansardInset+U.run*(W21.top-L.mansard)/(BALMORAL_W20.ridge-L.mansard));
+ const steep=roof.map((_,i)=>{const s=upperSpan(i),j=(i+1)%roof.length;if(!s||s.t0>0||s.t1<1||s.yr<P+BALMORAL_W20.ridge-1e-6)return false;
+  return [0,.5,1].every(t=>{const q=lerp(steepR[i]!,steepR[j]!,t);return Math.min(roofCap(q[0],q[1]),domeCap(q[0],q[1]))>=yM+.2;});});
  // wave 13: a single stack on the attic at s0 (y ignored) to its cope ch: a shaft of half width hw from under the mansard top, a necking and a
  // corbelled cope, a row of cans (as wave 6-12's single stacks; ASSUMED sizes)
  // wave 16 (the w16 material p1 LAND score): each stack's paint vertex range, so the night's tower-foot flood can take the stacks round the
@@ -1019,7 +1057,13 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
   wallBox(b.paint,[a[0]+n[0]*.1,a[1]+n[2]*.1],[c[0]+n[0]*.1,c[1]+n[2]*.1],top-1.6,top-.5,.2,frieze,.2);// the frieze under it
   for(let s=.5;s<=len-.4;s+=L.bay/4)obox(b.paint,[a[0]+along[0]*s+n[0]*.32,top-1.05,a[1]+along[2]*s+n[2]*.32],along,[0,1,0],n,[.14,.55,.23],cornice);
   const ia=inner[i],ic=inner[(i+1)%roof.length];
-  b.paint.poly([[a[0],y1,a[1]],[c[0],y1,c[1]],[ic[0],y2,ic[1]],[ia[0],y2,ia[1]]],undefined,{facing:unit([n[0],.5,n[2]]),color:slate});// mansard
+  if(steep[i]){// wave 21 (BALMORAL_W21.mansard): the steep slope from the wall line, the deck to the upper stage, an upright end by an old slope
+   const j=(i+1)%roof.length,sa=steepR[i]!,sc=steepR[j]!,da=deckR[i]!,dc=deckR[j]!,k=(yM-y1)/W21.inset;
+   b.paint.poly([[a[0],y1,a[1]],[c[0],y1,c[1]],[sc[0],yM,sc[1]],[sa[0],yM,sa[1]]],undefined,{facing:unit([n[0]*k,1,n[2]*k]),color:slate});
+   b.paint.poly([[sa[0],yM,sa[1]],[sc[0],yM,sc[1]],[dc[0],yM,dc[1]],[da[0],yM,da[1]]],undefined,{facing:[0,1,0],color:slate});
+   if(!steep[(i+roof.length-1)%roof.length])b.paint.poly([[a[0],y1,a[1]],[sa[0],yM,sa[1]],[da[0],yM,da[1]],[ia[0],y2,ia[1]]],undefined,{normal:tipUp([-along[0],0,-along[2]]),color:slate});
+   if(!steep[j])b.paint.poly([[c[0],y1,c[1]],[sc[0],yM,sc[1]],[dc[0],yM,dc[1]],[ic[0],y2,ic[1]]],undefined,{normal:tipUp(along),color:slate});
+  }else b.paint.poly([[a[0],y1,a[1]],[c[0],y1,c[1]],[ic[0],y2,ic[1]],[ia[0],y2,ia[1]]],undefined,{facing:unit([n[0],.5,n[2]]),color:slate});// mansard
   // every edge of 3.5 m or more carries its bays, the pattern counted round the whole roofline (R-wv2-a: gables and stacks along the front)
   if(len<3.5)continue;
   const bays=Math.max(1,Math.floor(len/L.bay));
@@ -1066,8 +1110,10 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
     // wave 12 (the frontage baselines 90b121cd: a slate sliver in the valley beside the Princes Street bay gable, wv-balmoral-east-end x
     // 838-860 y 370-410, MEASURED by picking: the mansard at P+30.9 between this dormer and the bay gable): the dormer is drawn once the
     // bays are placed, its upper dormer on the side toward a bay gable within 7 m, so it fills that gap
+    const st=steep[i];
     dormerDraws.push([toward=>{
-    const c0:V3=[m[0]-n[0]*1.3,0,m[1]-n[2]*1.3];
+    // wave 21 (BALMORAL_W21.dormer): on a steep mansard the dormers stand forward with the slate
+    const c0:V3=[m[0]-n[0]*(st?BALMORAL_W21.dormer.lower:1.3),0,m[1]-n[2]*(st?BALMORAL_W21.dormer.lower:1.3)];
     // wave 7 (F1, R-wv2-a2: a band of large dormers, not a row of small ones): 2.4 m wide and 3 m tall (were 2 and 2.6), the window
     // with them, the roof and pediment over it raised to suit (ASSUMED sizes; the top at P+30.1, under the upper dormer's foot)
     // wave 18 (F1, both frontage baselines 7a84404b, east end x 300-940 y 210-440: the dormers' stone cheeks between the gables read as more
@@ -1087,7 +1133,7 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
     for(const sd of [-1,1])obox(b.paint,[c0[0]+along[0]*sd*.98+n[0]*1.06,y1+1.45,c0[2]+along[2]*sd*.98+n[2]*1.06],along,[0,1,0],n,[.13,1.05,.06],cornice);
     // pass 3 (F1, R-wv2-a2, R-wv2-b): a second, smaller dormer high on the steep slate over the first, beside it, so the slate band is
     // broken in two rows (ASSUMED sizes; its foot on the slate 1.65 m in, its back buried in it)
-    const side=toward||(k%2?1:-1),c1:V3=[m[0]-n[0]*2.15+along[0]*side*.9,0,m[1]-n[2]*2.15+along[2]*side*.9],yu=y1+4.7;
+    const side=toward||(k%2?1:-1),cu=st?BALMORAL_W21.dormer.upper:2.15,c1:V3=[m[0]-n[0]*cu+along[0]*side*.9,0,m[1]-n[2]*cu+along[2]*side*.9],yu=y1+4.7;
     // wave 7: 1.2 m wide (was 1), its window with it (ASSUMED)
     if(street){b.paint.poly([dq(c1,.5)(-.6,0,yu-.6),dq(c1,.5)(.6,0,yu-.6),dq(c1,.5)(.6,0,yu+.6),dq(c1,.5)(-.6,0,yu+.6)],undefined,{normal:n,color:stone});
      mansardCheeks(b,dq(c1,.5),.6,0,1.0,yu-.6,yu+.6,n,along);}
@@ -1141,15 +1187,7 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
  }
  cap(b.paint,inner,()=>y2);
  // wave 19 (BALMORAL_W19.upper): the street fronts' upper slate stage, a ridge over the mansard's top, run by run of street edges
- {const U=BALMORAL_W19.upper,mid=insetRing(roof,L.mansardInset+U.run),back=insetRing(roof,L.mansardInset+2*U.run);
-  const streetEdge=(i:number)=>{const a=roof[i]!,c=roof[(i+1)%roof.length]!,len=Math.hypot(c[0]-a[0],c[1]-a[1]);if(len<.5)return false;const nx=(c[1]-a[1])/len,nz=-(c[0]-a[0])/len;return nz<-.8||nx>.8;};
-  const lerp=(p:Pt,q:Pt,t:number):Pt=>[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t];
-  for(let i=0;i<roof.length;i++){if(!streetEdge(i))continue;const j=(i+1)%roof.length;
-   // the part of the edge clear of the west dome (its drum 3.6 m round the axis), as a span t0..t1 of the inner edge
-   const ia=inner[i]!,ic=inner[j]!,L2=Math.hypot(ic[0]-ia[0],ic[1]-ia[1]);if(L2<.2)continue;
-   let t0=0,t1=1;{const ux=(ic[0]-ia[0])/L2,uz=(ic[1]-ia[1])/L2,s=(domeAxis[0]-ia[0])*ux+(domeAxis[1]-ia[1])*uz,off=Math.abs((domeAxis[0]-ia[0])*uz-(domeAxis[1]-ia[1])*ux);
-    if(off<U.dome){const h=Math.sqrt(U.dome*U.dome-off*off),a0=(s-h)/L2,a1=(s+h)/L2;if(a0<=0&&a1>=1)continue;if(a0<=0)t0=Math.max(t0,a1);else if(a1>=1)t1=Math.min(t1,a0);}}
-   const yr=Math.min(P+BALMORAL_W20.ridge,...[0,.25,.5,.75,1].map(t=>{const q=lerp(mid[i]!,mid[j]!,t);return Math.min(roofCap(q[0],q[1]),domeCap(q[0],q[1]))-.2;}));if(yr<y2+.8)continue;
+ {for(let i=0;i<roof.length;i++){const span=upperSpan(i);if(!span)continue;const j=(i+1)%roof.length,ia=inner[i]!,ic=inner[j]!,{t0,t1,yr}=span;
    const I0=lerp(ia,ic,t0),I1=lerp(ia,ic,t1),M0=lerp(mid[i]!,mid[j]!,t0),M1=lerp(mid[i]!,mid[j]!,t1),B0=lerp(back[i]!,back[j]!,t0),B1=lerp(back[i]!,back[j]!,t1);
    const len=Math.hypot(roof[j]![0]-roof[i]![0],roof[j]![1]-roof[i]![1]),n:V3=[(roof[j]![1]-roof[i]![1])/len,0,-(roof[j]![0]-roof[i]![0])/len],al:V3=[-n[2],0,n[0]];
    const k=(yr-y2)/U.run,f=(h:V3)=>unit([h[0],1/k,h[2]]);
