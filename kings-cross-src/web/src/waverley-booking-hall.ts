@@ -279,11 +279,15 @@ export function bookingHallFriezeParts():BookingHallFriezePart[]{
  // make each a 2-3 px band that visibly runs from the putto's shoulder in an S-curve to its bow, with tails about 0.15 of the panel"):
  // each ribbon 0.032 wide (0.022 at its twists), from its putto's inner shoulder - the right one under the raised arm - in an S to a
  // bow over the swag, its loops 0.09 across and two tails about 0.14 long. (My test's open middle is now 0.03 either side of it.)
+ // Pass 3 (w21 hall p2 cmp score: "the right ribbon leaves the shoulder just under the raised arm, so the arm, ribbon and bow merge
+ // into one knot"): the right ribbon comes from behind its putto's back at the hip, runs inward low and rises to a bow at o 0.82, so
+ // 0.03 or more of blue (2 px or more at the front panels) parts it from the elbow and the upper arm.
  for(const [run,bow,tails]of [
   [[[.252,.83],[.283,.875],[.31,.925],[.34,.945],[.365,.92],[.39,.935],[.415,.972]],[.415,.975],[[[.41,.965],[.395,.92],[.41,.875],[.395,.83]],[[.425,.965],[.45,.925],[.44,.88],[.46,.84]]]],
-  [[[.745,.79],[.71,.79],[.68,.77],[.645,.79],[.615,.81],[.59,.865],[.562,.945]],[.56,.95],[[[.555,.94],[.535,.9],[.548,.86],[.53,.82]],[[.565,.94],[.575,.9],[.565,.86],[.578,.82]]]]] as const){
+  [[[.735,.75],[.7,.765],[.665,.745],[.635,.77],[.605,.775],[.578,.8],[.552,.818]],[.55,.82],[[[.545,.81],[.528,.775],[.54,.74],[.525,.715]],[[.555,.81],[.57,.775],[.56,.745],[.574,.72]]]]] as const){
   band('ribbon',run,i=>i%2?.011:.016);
-  const [bf,bo]=bow;put('ribbon')([[bf,bo],[bf-.045,bo+.04],[bf-.04,bo-.018]]);put('ribbon')([[bf,bo],[bf+.04,bo-.018],[bf+.045,bo+.04]]);
+  // (Pass 3: the right bow's loops a little smaller, 0.035 by 0.03, and the bow at o 0.82, so the loop toward the elbow keeps 0.04 clear.)
+  const [bf,bo]=bow,lw=bf>.5?.035:.045,lh=bf>.5?.03:.04;put('ribbon')([[bf,bo],[bf-lw,bo+lh],[bf-lw+.005,bo-.018]]);put('ribbon')([[bf,bo],[bf+lw-.005,bo-.018],[bf+lw,bo+lh]]);
   for(const t of tails)band('ribbon',t,i=>i%2?.009:.013);
   put('ribbon')(ell(bf,bo,.015,.015,6));}
  // The garland: fourteen segments, its lower edge swelling over each fruit (bookingHallSwag).

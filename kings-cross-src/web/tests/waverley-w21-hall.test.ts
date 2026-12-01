@@ -34,6 +34,12 @@ test('W21 S5 2: the right putto raises its inner arm, the elbow out at the head\
 
 test('W21 S5 3: two separate S-ribbons, each with its own bow and tails hanging free, the panel\'s middle open',()=>{
  const rib=parts.filter(p=>p.kind==='ribbon'),pts=rib.flatMap(p=>p.pts);
+ // Pass 3 (w21 hall p2 cmp score: "the arm, ribbon and bow merge into one knot"): the right ribbon keeps 0.03 or more (2 px or more at
+ // the front panels) from the raised arm away from the body (its points inside f 0.72).
+ const raised=parts.filter(p=>p.kind==='arm'&&p.pts.every(([f])=>f>.5)&&p.pts.some(([,o])=>o>.85)).flatMap(p=>p.pts).filter(([f])=>f<.72);
+ const rightRib=rib.filter(p=>p.pts.every(([f,o])=>f>.5&&f<.76&&o>.6)).flatMap(p=>p.pts);
+ const gap=Math.min(...raised.flatMap(([af,ao])=>rightRib.map(([rf,ro])=>Math.hypot(af-rf,ao-ro))));
+ assert.ok(rightRib.length>0&&gap>=.03,`the right ribbon ${gap.toFixed(3)} from the raised arm`);
  assert.ok(pts.every(([f])=>Math.abs(f-.5)>=.03),'no ribbon at the panel\'s middle (no shared bow)');
  for(const side of [-1,1]){
   const mine=rib.filter(p=>p.pts.every(([f,o])=>(side<0?f<.5:f>.5)&&o>.75));
