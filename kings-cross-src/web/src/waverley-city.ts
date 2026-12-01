@@ -913,7 +913,11 @@ export const SCOTT_STONE=0x8c92a9,MONUMENT_STONE=0xccd9ff;
  *  dark): MEASURED on wv-scott-monument at 7a84404b the stone's median (x 575-735 y 150-600, sky out) 64, R-wv3-b's monument about 65-75 by
  *  value but against a cloud sky of about 180 where ours stands on a blue of about 145, so it reads a step lighter in the frame: the day
  *  `lift` 1.15 to 0.9 (pass 2: 1.0 took that median only to 58) (the floodlit monument unchanged: the lift falls to 1 with the night level). ASSUMED, measured against R-wv3-b. */
-export const SCOTT_SOOT={cell:.9,streak:6,patch:7,contrast:.38,mid:.57,dark:[.38,.355,.34],warm:[1.55,1.42,1.2],sun:2.1,lift:.9,sky:1.5} as const,SCOTT_SOOT_KEY='scott-soot';
+/** W19 C2 (w18 p2 landing scorer: from wv-scott-monument the lit faces of the body still luma 90-110, where R-wv3-b's sooted stone is
+ *  near-black, lit faces about 55-70, shaded 15-25): by day the sun's direct light on the stone is `sunDay` times, not `sun` (MEASURED
+ *  on d448d98e, box x 575-735 y 150-600, sky out: p75 80, p90 108); after dark it climbs back to `sun` with the night level, so the
+ *  floodlit monument (the flood lamps are direct light too) is as before. ASSUMED, measured against R-wv3-b. */
+export const SCOTT_SOOT={cell:.9,streak:6,patch:7,contrast:.38,mid:.57,dark:[.38,.355,.34],warm:[1.55,1.42,1.2],sun:2.1,sunDay:.75,lift:.9,sky:1.5} as const,SCOTT_SOOT_KEY='scott-soot';
 /** W7 C2 (scorer, wave 6: the spire tapers as a smooth cone; R-wv3-b shows each stage ending in a gallery round the spire, a pierced
  *  balustrade between corner pinnacles): at the top of the canopy stage and of each SCOTT_TIERS stage but the last, a narrow walk set into
  *  the shaft, `out` m out from the stage's faces and `floor` m thick on a corbel course `corbelOut` m out and `corbel` m deep; round its edge
@@ -924,7 +928,10 @@ export const SCOTT_SOOT={cell:.9,streak:6,patch:7,contrast:.38,mid:.57,dark:[.38
  *  pierced Gothic balustrades): `openings` 7 to 9 a face, each a pointed light (its head rising `point` of its width), `open` 0.55 to
  *  0.62 of the cell, from `sill` 0.15 to 0.1 m to `head` 0.22 to 0.14 m under the rail; and seen through, not black: `through`, the
  *  shaded stage wall a short way behind (was SCOTT_GALLERY.tone, 0.07). ASSUMED, by eye off R-wv3-b. */
-export const SCOTT_GALLERY_WALK={out:.32,floor:.25,corbel:.5,corbelOut:.15,parapet:.95,wall:.14,openings:9,open:.62,sill:.1,head:.14,point:.6,through:.4,pinnacle:.36,spire:2.2} as const;
+/** W19 C2 (w18 p2 landing scorer: the lights still dark cut-outs in a slab, no sky through; R-wv3-b's balustrades are open fretwork
+ *  under a coping): the lights are open through the parapet (`through` now the tone of their jambs and heads in the wall's thickness),
+ *  and a coping `copeH` m deep stands `cope` m proud of both faces along its top. ASSUMED, by eye off R-wv3-b. */
+export const SCOTT_GALLERY_WALK={out:.32,floor:.25,corbel:.5,corbelOut:.15,parapet:.95,wall:.14,openings:9,open:.62,sill:.1,head:.14,point:.6,through:.4,pinnacle:.36,spire:2.2,cope:.05,copeH:.1} as const;
 /** W16 C2 (both city scorers on 1e96ba5b and the w15 landing scorer: the upper stages, x 590-680 y 140-450, a stone median 15 where
  *  R-wv3-b's sunlit faces read mid-tone): by day the stone over the canopy (`upper`'s world heights, from the canopy's top to the
  *  last tier's) grows `up` times as light, smoothly (pass 2: from the vault's springing, full by the second tier's top, 1.9 not 1.7: the
@@ -1002,7 +1009,7 @@ ${facing.foot!==undefined&&facing.tip!==undefined?`float scottLift = mix( 1.0, m
 `:''}${facing.foot!==undefined&&facing.tip!==undefined?`float scottUp = scottDay * clamp( 1.0 - scottN.x, 0.0, 1.0 ) * ( 1.0 - clamp( scottN.y, 0.0, 1.0 ) );
 diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( ${F.even.map(f).join(', ')} ) * ( ${f(S.lift)} * scottLift ) / max( scottSoot( vScottW ), vec3( 0.01 ) ), ${f(F.evenness)} * scottUp );
 `:''}vec3 scottSky = mix( vec3( 1.0 ), vec3( ${F.bounce.map(v=>f(v*F.west)).join(', ')} )${facing.foot!==undefined&&facing.tip!==undefined?` * ( ${f(SCOTT_UPPER.up)} / scottLift )`:''}, scottDay * clamp( 1.0 - scottN.x, 0.0, 1.0 ) * ( 1.0 - clamp( scottN.y, 0.0, 1.0 ) ) );`:''))
-   .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>\nreflectedLight.directDiffuse *= ${f(S.sun)};\nreflectedLight.indirectDiffuse *= mix( ${f(S.sky)}, 1.0, clamp( uScottNight, 0.0, 1.0 ) );${facing?'\nreflectedLight.indirectDiffuse *= scottSky;':''}`);};
+   .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>\nreflectedLight.directDiffuse *= mix( ${f(S.sunDay)}, ${f(S.sun)}, clamp( uScottNight, 0.0, 1.0 ) );\nreflectedLight.indirectDiffuse *= mix( ${f(S.sky)}, 1.0, clamp( uScottNight, 0.0, 1.0 ) );${facing?'\nreflectedLight.indirectDiffuse *= scottSky;':''}`);};
  m.customProgramCacheKey=()=>`${key}+${SCOTT_SOOT_KEY}`;
  return m;
 }
@@ -1099,14 +1106,25 @@ export function buildWaverleyCityLandmarks(ground:Pick<Terrain,'rangeUnder'|'hei
   const walk=(ring:readonly Pt[],yt:number)=>{const G=SCOTT_GALLERY_WALK,R=rectangleOf(ring),v:Pt=[-R.u[1],R.u[0]];
    const rect=(o:number):Pt[]=>[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>[R.c[0]+R.u[0]*a*(R.L+o)+v[0]*b*(R.W+o),R.c[1]+R.u[1]*a*(R.L+o)+v[1]*b*(R.W+o)] as Pt);
    stoneShell(scott,rect(G.corbelOut),yt-G.floor-G.corbel,yt-G.floor);stoneShell(scott,rect(G.out),yt-G.floor,yt);
-   const o=rect(G.out),i=rect(G.out-G.wall),dark=G.through;
-   for(let k=0;k<4;k++){const a=o[k],b=o[(k+1)%4],c=i[(k+1)%4],d=i[k];stoneShell(scott,[a,b,c,d],yt,yt+G.parapet);
-    // the balustrade's piercings: pointed lights (W18: seen through to the stage, `through`) 2 cm proud of its outer face
+   const o=rect(G.out),dark=G.through;
+   // W19: the balustrade fretted, not a slab: each side's outer and inner faces built round its pointed lights, which stand open to
+   // the walk and the stage behind (their jambs and heads in `through`, the shade in the wall's thickness), under a coping `cope` m
+   // proud of both faces and `copeH` m deep
+   const oo=rect(G.out+G.cope),ii=rect(G.out-G.wall-G.cope),top=yt+G.parapet-G.head,ys=yt+G.sill,band=yt+G.parapet-G.copeH,dk:[number,number,number]=[dark,dark,dark];
+   for(let k=0;k<4;k++){const a=o[k],b=o[(k+1)%4];stoneShell(scott,[oo[k],oo[(k+1)%4],ii[(k+1)%4],ii[k]],band,yt+G.parapet);
     const len=Math.hypot(b[0]-a[0],b[1]-a[1]),t:Pt=[(b[0]-a[0])/len,(b[1]-a[1])/len],nrm:Pt=[t[1],-t[0]],m:Pt=[(a[0]+b[0])/2,(a[1]+b[1])/2],sgn=Math.sign((m[0]-R.c[0])*nrm[0]+(m[1]-R.c[1])*nrm[1])||1,n:Pt=[nrm[0]*sgn,nrm[1]*sgn];
-    const cell=len/G.openings,w=cell*G.open;
-    for(let j=0;j<G.openings;j++){const s0=j*cell+(cell-w)/2,P=(s:number,y:number):[number,number,number]=>[a[0]+t[0]*s+n[0]*.02,y,a[1]+t[1]*s+n[1]*.02];
-     const top=yt+G.parapet-G.head,spring=Math.max(yt+G.sill,top-w*G.point);
-     scott.poly([P(s0,yt+G.sill),P(s0+w,yt+G.sill),P(s0+w,spring),P(s0+w/2,top),P(s0,spring)],undefined,{facing:[n[0],0,n[1]],color:[dark,dark,dark]});}}
+    const cell=len/G.openings,w=cell*G.open,P=(s:number,y:number,o2=0):[number,number,number]=>[a[0]+t[0]*s-n[0]*o2,y,a[1]+t[1]*s-n[1]*o2];
+    const ops=Array.from({length:G.openings},(_,j)=>j*cell+(cell-w)/2),spring=Math.max(ys,top-w*G.point),W2=G.wall;
+    const face=(o2:number,s0:number,s1:number,pointed:boolean)=>{const out=o2===0,f:[number,number,number]=out?[n[0],0,n[1]]:[-n[0],0,-n[1]];
+     const q=(pts:[number,number][])=>scott.poly((out?pts:[...pts].reverse()).map(([u,y])=>P(u,y,o2)),undefined,{facing:f});
+     q([[s0,yt],[s1,yt],[s1,ys],[s0,ys]]);q([[s0,top],[s1,top],[s1,band],[s0,band]]);
+     const edges=[s0,...ops.flatMap(x=>[x,x+w]),s1];for(let j=0;j<edges.length;j+=2)if(edges[j+1]>edges[j])q([[edges[j],ys],[edges[j+1],ys],[edges[j+1],top],[edges[j],top]]);
+     if(pointed)for(const x of ops){q([[x,spring],[x+w/2,top],[x,top]]);q([[x+w,spring],[x+w,top],[x+w/2,top]]);}};
+    face(0,0,len,true);face(W2,W2,len-W2,false);
+    // the lights' jambs and pointed heads through the wall's thickness, facing into each light
+    for(const x of ops){const r=(u0:number,y0:number,u1:number,y1:number,f:[number,number,number])=>scott.poly([P(u0,y0),P(u1,y1),P(u1,y1,W2),P(u0,y0,W2)],undefined,{facing:f,color:dk});
+     r(x,ys,x,spring,[t[0],0,t[1]]);r(x+w,spring,x+w,ys,[-t[0],0,-t[1]]);
+     r(x,spring,x+w/2,top,[t[0]*(top-spring),-w/2,t[1]*(top-spring)]);r(x+w/2,top,x+w,spring,[-t[0]*(top-spring),-w/2,-t[1]*(top-spring)]);}}
    const e=G.pinnacle/2;for(const q of o){const cx=q[0]+(R.c[0]-q[0])*(e/Math.hypot(R.c[0]-q[0],R.c[1]-q[1])),cz=q[1]+(R.c[1]-q[1])*(e/Math.hypot(R.c[0]-q[0],R.c[1]-q[1]));
     crocketedPinnacle(scott,[[cx-e,cz-e],[cx+e,cz-e],[cx+e,cz+e],[cx-e,cz+e]],yt,G.parapet+.15,G.spire,SCOTT_PINNACLES.ledgeKnob,[.45],LIT);}};
   walk(r,sb+wallTop);
