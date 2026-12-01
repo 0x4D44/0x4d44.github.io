@@ -1274,11 +1274,13 @@ if (vIronUv.y > 1.5) {
     // wave 21 (WAVERLEY_W21_STEEL): the gusset plates and the valley trough
     if (ironCls < ${f(K.gusset.cls+.5)}) {
       // a vertical flat flaring into a gusset plate at each chord: u metres along the girder, ironF the fraction up the vertical
-      float gs = abs(vIronUv.x), gEnd = min(ironF, 1.0-ironF);
+      float gs = abs(vIronUv.x);
+      float gEnd = min(ironF, 1.0-ironF);
       float gHalf = ${f(WAVERLEY_W20_STEEL.flat/2)} + max(0.0, 1.0-gEnd/${f(K.gusset.height)})*${f(K.gusset.width/2-WAVERLEY_W20_STEEL.flat/2)};
       waverleyIronCut = step(gHalf, gs); // outside the outline: discarded after this block (the Node evaluator has no discard)
       float gPx = max(fwidth(vIronUv.x), 1e-4);
-      float gIn = gHalf-gs, gOn = step(${f(WAVERLEY_W20_STEEL.flat/2+.005)}, gHalf);
+      float gIn = gHalf-gs;
+      float gOn = step(${f(WAVERLEY_W20_STEEL.flat/2+.005)}, gHalf);
       ironK = mix(1.0, ${f(K.gusset.edgeTone)}, (1.0-smoothstep(${f(K.gusset.edge)}-gPx, ${f(K.gusset.edge)}+gPx, gIn))*gOn);
       ironK = mix(ironK, ${f(K.gusset.rimTone)}, smoothstep(${f(K.gusset.edge)}-gPx, ${f(K.gusset.edge)}+gPx, gIn)*(1.0-smoothstep(${f(2*K.gusset.edge)}-gPx, ${f(2*K.gusset.edge)}+gPx, gIn))*gOn); // p2: a lit rim inside the edge line, so the plate reads as a plate
     } else if (ironCls < ${f(K.gutter.cls[0]+.5)}) {
