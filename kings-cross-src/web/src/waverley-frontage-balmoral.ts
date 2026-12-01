@@ -286,9 +286,10 @@ export function balmoralWeathering():string{
  // per-bay weight is feathered into its neighbour's over the last ${f(BALMORAL_W19_FEATHER*100)}% of the bay each side (half and half at the joint), so
  // a band, a course tone or a storey tone changes along the wall over about 1.5 m, not at a hard vertical edge; it still follows the coursing
  float wNb = wBay+(wU < 0.5 ? -1.0 : 1.0);
- float wE = 0.5*(1.0-smoothstep(0.0,${f(BALMORAL_W19_FEATHER)},min(wU,1.0-wU)));
+ // by full day only (none under sky luma 0.3, none without the hemisphere light, as in the night programs): the night's facade kept
+ float wE = 0.0;
 #if NUM_HEMI_LIGHTS > 0
- wE *= smoothstep(0.3,0.45,dot(hemisphereLights[0].skyColor,vec3(0.2126,0.7152,0.0722)));// by full day only (none under sky luma 0.3): the night's facade kept
+ wE = 0.5*(1.0-smoothstep(0.0,${f(BALMORAL_W19_FEATHER)},min(wU,1.0-wU)))*smoothstep(0.3,0.45,dot(hemisphereLights[0].skyColor,vec3(0.2126,0.7152,0.0722)));
 #endif
  vec2 wP = vec2(vMapUv.x/2.6,wH/5.5), wI = floor(wP), wF = fract(wP);
  wF = wF*wF*(3.0-2.0*wF);

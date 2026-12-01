@@ -38,8 +38,8 @@ test('wave 19 F6: above the main cornice the paint stone is banded and streaked 
 
 test('wave 19 F6: the facade\'s per-bay weights meet at the bay joint, no hard vertical edge',()=>{
  const w=balmoralWeathering(),lines=w.split('\n'),pick=(re:RegExp)=>lines.filter(l=>re.test(l)).join('\n');
- const code=pick(/float wNb = |float wE = |float wC = |float wG = /);
- const run=(bay:number,u:number)=>{const vars:Record<string,Value>={wBay:bay,wU:u,wCourse:7,oC:0,oG:0};glsl.run(code+'\noC = wC;\noG = wG;',{vars});return [vars.oC as number,vars.oG as number];};
+ const code=pick(/float wNb = |float wE = | wE = 0\.5|float wC = |float wG = /).replaceAll('hemisphereLights[0].skyColor','sky');
+ const run=(bay:number,u:number)=>{const vars:Record<string,Value>={wBay:bay,wU:u,wCourse:7,oC:0,oG:0,sky:[.7,.7,.7]};glsl.run(code+'\noC = wC;\noG = wG;',{vars});return [vars.oC as number,vars.oG as number];};
  for(const bay of [3,8,11]){
   const [c0,g0]=run(bay,1-1e-6),[c1,g1]=run(bay+1,1e-6);
   assert.ok(Math.abs(c0-c1)<1e-4&&Math.abs(g0-g1)<1e-4,`bay ${bay}: course ${c0.toFixed(3)}/${c1.toFixed(3)} grey ${g0.toFixed(3)}/${g1.toFixed(3)}`);
@@ -47,6 +47,10 @@ test('wave 19 F6: the facade\'s per-bay weights meet at the bay joint, no hard v
   const [cm]=run(bay,.5);assert.ok(Math.abs(cm-((Math.sin(bay*37.17+7*11.71)*19731.3)%1+1)%1)<1e-3);
  }
  assert.ok(BALMORAL_W19_FEATHER>0&&BALMORAL_W19_FEATHER<=.25);
+ // the night programs (no hemisphere light: the #if block drops out) keep each bay's own hash at the joint
+ {const night=pick(/float wNb = |float wE = |float wC = |float wG = /);const vars:Record<string,Value>={wBay:3,wU:1-1e-6,wCourse:7,oC:0};glsl.run(night+'\noC = wC;',{vars});
+  assert.ok(Math.abs((vars.oC as number)-((Math.sin(3*37.17+7*11.71)*19731.3)%1+1)%1)<1e-3,'night: own bay');
+  assert.ok(/float wE = 0\.0;\n#if NUM_HEMI_LIGHTS > 0\n wE = 0\.5/.test(w),'the feather only inside the hemisphere block');}
  for(const re of [/wBay\*7\.13/,/wBay\*12\.99\+fi/,/wBay\*91\.7/,/wBay\*19\.31/])assert.ok(lines.some(l=>re.test(l)&&l.includes('wNb')),`${re} feathered`);
 });
 
