@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import test, {after} from 'node:test';
 import * as THREE from 'three';
 import {BALMORAL_W21_TONE,balmoralTone21} from '../src/waverley-frontage-tone.ts';
-import {NORTH_PIER,WAVERLEY_BRIDGE_ABUTMENT,WAVERLEY_REAR_COLUMN_NIGHT} from '../src/waverley-frontage-bridges.ts';
+import {NORTH_PIER,WAVERLEY_ABUTMENT_DAY,WAVERLEY_BRIDGE_ABUTMENT,WAVERLEY_BRIDGE_END,WAVERLEY_REAR_COLUMN_NIGHT,abutmentDayLift} from '../src/waverley-frontage-bridges.ts';
 import {rgb} from '../src/materials.ts';
 import {buildWaverleyScene} from '../src/waverley-scene.ts';
 import {Glsl,Mat,type Value} from './glsl.ts';
@@ -69,14 +69,41 @@ test('wave 21 F6: the rule is one block in the facade, paint and tower day progr
  }
 });
 
-test('wave 21 F3/F4: the piers coursed at the rustication\'s 0.64 m and darker; the abutment in larger, lighter blond stone',()=>{
+test('wave 21 F3/F4: the piers coursed at the rustication\'s 0.64 m and darker; the abutment in larger courses, blond by day only',()=>{
  assert.equal(NORTH_PIER.fine,.64,'the paint\'s courses on the rustication\'s');
  const luma=(h:number)=>{const [r,g,b]=rgb(h);return .2126*r!+.7152*g!+.0722*b!;};
  const mean=(a:readonly number[])=>a.reduce((s,h)=>s+luma(h),0)/a.length;
  assert.ok(mean(NORTH_PIER.stone)<luma(0x6a655f)*.85,'darker than wave 15\'s courses');
  assert.ok(luma(NORTH_PIER.jointColour)<luma(0x4a4642),'the joints darker');
  const A=WAVERLEY_BRIDGE_ABUTMENT;assert.ok(A.course>=.7,'larger courses than wave 15\'s 0.35 m');
- assert.ok(mean(A.underTones)>luma(0x4d463d)*1.4,'its shaded face, the one the Mound sees, a blond in shade');
- assert.ok(mean(A.stone)>luma(0x635b51)*1.3,'lighter than wave 13\'s stone');
- for(const h of A.stone){const [r,g,b]=rgb(h);assert.ok(r!>g!&&g!>b!&&r!-b!>.04,`${h.toString(16)} warm blond, not grey`);}
+ // pass 3: the vertex colours (and so the night) stay wave 15's; the blond is the day program's lift
+ assert.deepEqual([...A.stone,...A.underTones],[0x655d53,0x61594f,0x4d463d,0x524a41,0x4a433a],'wave 15\'s colours, so the night keeps BASE\'s look');
+ const L=WAVERLEY_ABUTMENT_DAY.lift;assert.ok(L[0]!>=L[1]!&&Math.min(...L)>3,'a warm lift');
+});
+
+test('wave 21 pass 3 F4: the abutment, its rim and the end pier\'s courses take the day lift; the end pier\'s cap and the night do not',()=>{
+ built??=buildWaverleyScene({lighting:false});
+ const mesh=built.group.getObjectByName('waverley-frontage-structure') as THREE.Mesh,g=mesh.geometry,ST=g.getAttribute('paintStone'),COL=g.getAttribute('color');
+ const is=(i:number,h:number)=>rgb(h).every((v,k)=>Math.abs(COL.getComponent(i,k)-v)<1e-4);
+ const D=WAVERLEY_ABUTMENT_DAY,E=WAVERLEY_BRIDGE_END,A=WAVERLEY_BRIDGE_ABUTMENT;
+ let flagged=0,capFlagged=0,coursed=0;
+ for(let i=0;i<ST.count;i++){const x=ST.getX(i),y=ST.getY(i);
+  if(x===0&&y===D.flag){flagged++;if(is(i,E.cap))capFlagged++;}
+  if(Math.abs(x-A.course)<1e-6)coursed++;}
+ assert.ok(flagged>=24,`${flagged} end pier and rim vertices flagged`);assert.equal(capFlagged,0,'not the pale cap');
+ assert.ok(coursed>=100,`${coursed} abutment vertices coursed`);
+ const compile=(level:number)=>{WAVERLEY_REAR_COLUMN_NIGHT.level.value=level;
+  const sh={uniforms:{},vertexShader:THREE.ShaderLib.lambert!.vertexShader,fragmentShader:THREE.ShaderLib.lambert!.fragmentShader};
+  (mesh.material as THREE.Material).onBeforeCompile(sh as never,undefined as never);WAVERLEY_REAR_COLUMN_NIGHT.level.value=0;return sh.fragmentShader;};
+ assert.equal(block(compile(0),'waverley-abutment-day'),block(abutmentDayLift(),'waverley-abutment-day'),'in the day program');
+ assert.ok(!compile(.5).includes('waverley-abutment-day'),'not in the night program');
+});
+
+test('wave 21 pass 3 F6: the tower\'s west and south faces lifted further than the body\'s, its street faces not',()=>{
+ const P=10,c=S(89,84,77);
+ const run=(n:number[],tower:string)=>{const code=block(balmoralTone21('1.0',P,tower),'balmoral-tone-21').replace(/^\s*#.*$/gm,'').replaceAll('hemisphereLights[0].skyColor','sky');
+  const vars:Record<string,Value>={diffuseColor:[...c,1],vNormal:n,viewMatrix:new Mat(4,[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]),cameraPosition:[0,P+30,0],vViewPosition:[0,0,0],sky:[.7,.7,.7]};
+  glsl.run(code,{vars});return (vars.diffuseColor as number[]).slice(0,3);};
+ for(const n of [[-1,0,0],[0,0,1]])assert.ok(run(n,'1.0')[1]!>1.4*run(n,'0.0')[1]!,'the tower lifted toward the body');
+ assert.deepEqual(run([0,0,-1],'1.0'),run([0,0,-1],'0.0'),'the street fronts alike');
 });

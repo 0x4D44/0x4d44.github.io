@@ -12,13 +12,19 @@
  *    R-wv2-a2 keeps a reddish warmth up the wall): `low` under `fade[0]` m over the street (P), lifted a little and its wave-20 orange
  *    tamed, `high` from `fade[1]` m up, lifted and redder, kept short of wave 16's terracotta (hue 26, saturation 0.53): aim hue 22-28,
  *    saturation (HSV) under 0.3, in `streetTint`.
+ *  Pass 3 (the tone3 score: the south return a touch light and grey, wall L 0.624 against the photo's 0.604; the ground floor of the
+ *  east end a slight pink-brown, x 300-940 y 600-700; the tower in the Mound view L 0.39 against the body's 0.59, where R-wv2-b shows
+ *  them about equally light): the south lift 1.24 and share 0.2 (were 1.34, 0.3); the street fronts' tint neutral at the foot, rising
+ *  to `streetTint` up the wall with the lift, the low share 0.15 (was 0.3 toward `streetTint`), so the ground floor greys about 0.05;
+ *  and the tower's west and south faces lifted `tower` times more (its crown untouched: the crown is not in the gate).
  *  ASSUMED values, tuned from captures against the photos' boxes. */
-export const BALMORAL_W21_TONE={tint:[1.14,.97,.9] as const,west:{lift:1.26,k:.15},south:{lift:1.34,k:.3},
- streetTint:[1.3,.94,.82] as const,street:{low:{lift:1.22,k:.3},high:{lift:1.38,k:.45},fade:[5,12] as const}} as const;
+export const BALMORAL_W21_TONE={tint:[1.14,.97,.9] as const,west:{lift:1.26,k:.15},south:{lift:1.24,k:.2},tower:1.6,
+ streetTint:[1.3,.94,.82] as const,street:{low:{lift:1.22,k:.15},high:{lift:1.38,k:.45},fade:[5,12] as const}} as const;
 /** BALMORAL_W21_TONE as GLSL for a Lambert fragment program after its colour or map step: needs `vNormal`, `vViewPosition` and the
  *  hemisphere light. `gate` (a GLSL float) limits it to the hotel's stone; `P` is the hotel's street level (m). By full day only (none
- *  under sky luma 0.3); west and south above the street only (the steps' walls below keep their tone). */
-export function balmoralTone21(gate:string,P:number):string{
+ *  under sky luma 0.3); west and south above the street only (the steps' walls below keep their tone). `tower` (a GLSL float) is 1 on the
+ *  tower's stone. */
+export function balmoralTone21(gate:string,P:number,tower='0.0'):string{
  const T=BALMORAL_W21_TONE,f=(v:number)=>v.toFixed(3),v3=(a:readonly number[])=>`vec3(${a.map(f).join(',')})`;
  // one face's step: lifted, then toward its own luma in the tint, weighted by the face's share w
  const face=(lift:string,k:string,tint:string,w:string)=>`
@@ -35,7 +41,8 @@ export function balmoralTone21(gate:string,P:number):string{
   float tAbove = smoothstep(-1.0,1.0,tH);
   float tStreet = max(smoothstep(0.45,0.8,-tN.z),smoothstep(0.45,0.8,tN.x));
   vec3 tC = diffuseColor.rgb;
-  vec3 tL = tC;${face(f(T.west.lift),f(T.west.k),v3(T.tint),'smoothstep(0.45,0.8,-tN.x)*tAbove')}${face(f(T.south.lift),f(T.south.k),v3(T.tint),'smoothstep(0.45,0.8,tN.z)*tAbove')}${face(`mix(${f(S.low.lift)},${f(S.high.lift)},${ramp})`,`mix(${f(S.low.k)},${f(S.high.k)},${ramp})`,v3(T.streetTint),'tStreet')}
+  vec3 tL = tC;
+  float tTower = mix(1.0,${f(T.tower)},${tower});${face(`${f(T.west.lift)}*tTower`,f(T.west.k),v3(T.tint),'smoothstep(0.45,0.8,-tN.x)*tAbove')}${face(`${f(T.south.lift)}*tTower`,f(T.south.k),v3(T.tint),'smoothstep(0.45,0.8,tN.z)*tAbove')}${face(`mix(${f(S.low.lift)},${f(S.high.lift)},${ramp})`,`mix(${f(S.low.k)},${f(S.high.k)},${ramp})`,`mix(vec3(1.0),${v3(T.streetTint)},${ramp})`,'tStreet')}
   diffuseColor.rgb = mix(diffuseColor.rgb,tC,tFull);
  }
 #endif

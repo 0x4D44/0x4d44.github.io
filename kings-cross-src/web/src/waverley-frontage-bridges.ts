@@ -215,9 +215,10 @@ export const WAVERLEY_GIRDER_PLATE={drop:1.05,out:.06,colour:0x6b6157} as const;
  *  mean sRGB 63,60,49 with the trees; R-wv2-b: larger blond stone, partly screened by trees): `course` 0.6 m (was 0.35, so each
  *  block is 2.6 courses, about 1.6 m, long) and the stone a lighter blond (were 0x655d53, 0x61594f; still under wave 13's bound of 0.85
  *  of wave 12's luma). Pass 2 (the p1 capture: the face the Mound sees is the shaded one toward the bridge's end, still 6 px brown
- *  courses): `course` 0.75 m and its shade tones `underTones` a blond in shade (were 0x4d463d, 0x524a41, 0x4a433a). ASSUMED, read off R-wv2-b. */
+ *  courses): `course` 0.75 m. Pass 3 (the tone3 score: at night the lighter vertex colours lost BASE's faint warm glow, Mound night
+ *  x 175-222 y 480-560): the stone's colours back to wave 15's, and the blond comes by day only (WAVERLEY_ABUTMENT_DAY). ASSUMED. */
 export const WAVERLEY_BRIDGE_ABUTMENT={gap:1.5,length:3,course:.75,batter:.7,plinth:[.9,.15] as readonly number[],string:[.35,.25,.12] as readonly number[],
- stone:[0x7a6d59,0x766956] as readonly number[],plinthColour:0x514a42,road:0x56585b,
+ stone:[0x655d53,0x61594f] as readonly number[],plinthColour:0x514a42,road:0x56585b,
  /** wave 13: the face toward the bridge's end, over the track under the lintel, in the deck's shade (the scene casts no shadows; from
   *  the Mound it read sunlit through the veil's feathered end, MEASURED about sRGB 108,97,82 at x 190-222): this tone, no extra sun (ASSUMED) */
  underDeck:0x4d463d,
@@ -227,13 +228,33 @@ export const WAVERLEY_BRIDGE_ABUTMENT={gap:1.5,length:3,course:.75,batter:.7,pli
  /** Wave 15 (F4, frontage baseline 55ec11cb s2: the horizontal brown bands read as stripes, Mound x 170-225 y 425-565): the shade tones
   *  closer together (were 0x4d463d, 0x5a5247, 0x443d35) and the whole abutment coursed in blocks in the paint material
   *  (PAINT_MASONRY, at `course`), so each block, not each course, takes its own tone (ASSUMED) */
- underTones:[0x6b6150,0x706553,0x675d4d] as readonly number[],rim:0x7d7466,rimWidth:.4,rimProud:.08} as const;
+ underTones:[0x4d463d,0x524a41,0x4a433a] as readonly number[],rim:0x7d7466,rimWidth:.4,rimProud:.08} as const;
 /** Wave 11 (F4, frontage baseline 50760dd3: the end pier at x 188-205 of the Mound view a plain tan box): coursed stone, `course` m courses
  *  alternating `stone` and `stone2` (was one tan 0x857862), each bed marked by a dark `joint` m line on the outward face; the cap `cap`
  *  `capDepth` m deep and `capProud` m past the pier's face with a `capShadow` m shadow line under its lip (ASSUMED, photo-scaled). */
 /** Wave 13 (F4, frontage baseline 30f13284, both scorers: the end cap at Mound x 188-204, y 426-472 read as 6 px alternating light and
  *  dark stripes): coursed as the abutment it stands on, `course` m courses in its two near tones (were 0.45 m in 0x8b8173 and 0x766d61)
  *  and no bed-joint lines; the cap and its shadow line stay (ASSUMED). */
+/** Wave 21 pass 3 (F4/F6, the tone3 score: the abutment L 0.29 at Mound x 175-222 y 425-560, where R-wv2-b's stone reads about sRGB
+ *  147,123,101; the end pier over it a darker brown strip, x 188-205 y 425-470, MEASURED (59,52,44) on BASE): by full day only the
+ *  abutment's coursed walls (its paint course, WAVERLEY_BRIDGE_ABUTMENT.course), its rim and the end pier's coursed stone (marked `flag`
+ *  in paintStone's second component, the first 0) take `lift` (linear), so both read as one blond stone in the deck's shade; their
+ *  vertex colours, and so the night, stay wave 15's. MEASURED from BASE: the shaded face (59,50,39), the end pier (59,52,44); `lift`
+ *  aims both at the photo's tone. ASSUMED, tuned from captures. */
+export const WAVERLEY_ABUTMENT_DAY={lift:[7.4,7,7.6] as readonly number[],flag:3} as const;
+/** WAVERLEY_ABUTMENT_DAY as GLSL for the paint's day program (waverley-frontage.ts): needs `vPaintStone` and the hemisphere light. */
+export function abutmentDayLift():string{
+ const D=WAVERLEY_ABUTMENT_DAY,f=(v:number)=>v.toFixed(3);
+ return `
+// waverley-abutment-day-begin
+#if NUM_HEMI_LIGHTS > 0
+ {
+  float aOn = max(1.0-step(0.001,abs(vPaintStone.x-${f(WAVERLEY_BRIDGE_ABUTMENT.course)})),step(${f(D.flag-.5)},vPaintStone.y)*(1.0-step(0.001,abs(vPaintStone.x))));
+  diffuseColor.rgb *= mix(vec3(1.0),vec3(${D.lift.map(f).join(',')}),aOn*smoothstep(0.3,0.45,dot(hemisphereLights[0].skyColor,vec3(0.2126,0.7152,0.0722))));
+ }
+#endif
+// waverley-abutment-day-end`;
+}
 export const WAVERLEY_BRIDGE_END={along:1.3,proud:.32,/** wave 12: down past the girder plate (WAVERLEY_GIRDER_PLATE, was 0.35) */below:1.1,over:0,stone:WAVERLEY_BRIDGE_ABUTMENT.stone[0]!,stone2:WAVERLEY_BRIDGE_ABUTMENT.stone[1]!,cap:0xcfc6b0,course:WAVERLEY_BRIDGE_ABUTMENT.course,joint:.05,jointColour:0x3e372f,capDepth:.26,capProud:.1,capShadow:.08} as const;
 /** Wave 12 (F4, frontage baseline 90b121cd, both scorers: the parapet read as a thin strip with faint sunk panels at Mound x 190-1280,
  *  y 428-447; R-wv2-b and R-wv2-b2 show a chest-high parapet of bold raised square panels between pilasters, each in a shadowed recess):
@@ -296,13 +317,18 @@ export function bridgeSunAttribute(b:Batch):Float32Array{
  *  blurred over it (fwidth) and fades out once a pixel covers `fade` m, so it never shimmers. ASSUMED against R-wv1-a and R-wv2-b. */
 export const PAINT_MASONRY={joint:.04,shade:.5,blockTone:.09,block:2.6,fade:[.12,.24]} as const;
 const MASONRY=new WeakMap<Batch,[number,number,number,number][]>();
+const DAY_LIFT=new WeakMap<Batch,[number,number][]>();
+/** Mark the vertices from `from` to `to` for the abutment's day lift (WAVERLEY_ABUTMENT_DAY), where they carry no course of their own. */
+function dayLift(b:Batch,from:number,to=b.count):void{let r=DAY_LIFT.get(b);if(!r)DAY_LIFT.set(b,r=[]);r.push([from,to]);}
 /** Mark the vertices from `from` to `to` (default: the batch's end) as coursed stone, `course` m courses counted from height `base`. */
 function masonry(b:Batch,from:number,course:number,base:number,to=b.count):void{
  let r=MASONRY.get(b);if(!r)MASONRY.set(b,r=[]);r.push([from,to,course,base]);
 }
 /** The batch's per-vertex `paintStone` pairs (course, base; 0 where unmarked), for waverley-frontage.ts's material. */
 export function paintStoneAttribute(b:Batch):Float32Array{
- const a=new Float32Array(2*b.count);for(const [f,t,c,y] of MASONRY.get(b)??[])for(let i=f;i<t;i++){a[2*i]=c;a[2*i+1]=y;}return a;
+ const a=new Float32Array(2*b.count);for(const [f,t,c,y] of MASONRY.get(b)??[])for(let i=f;i<t;i++){a[2*i]=c;a[2*i+1]=y;}
+ for(const [f,t] of DAY_LIFT.get(b)??[])for(let i=f;i<t;i++)if(a[2*i]===0)a[2*i+1]=WAVERLEY_ABUTMENT_DAY.flag;
+ return a;
 }
 /** A bridge's outward horizontal direction on side 0 (west) or 1 (east), at mid-length. */
 const outwardOf=(f:{length:number;at(s:number,t:number):Pt},side:number):V3=>{const a=f.at(f.length/2,0),c=f.at(f.length/2,1);return side?unit([c[0]-a[0],0,c[1]-a[1]]):unit([a[0]-c[0],0,a[1]-c[1]]);};
@@ -444,6 +470,7 @@ function northEnd(b:Batch,f:Frame,deck:Deck):{low:number;high:number}{
   // wave 11: coursed, alternate courses a darker stone, up to the cap
   const capLow=(p:Pt)=>top(p)-E.capDepth,ring=bridgeBand(f,0,E.along,side,-sign*1,sign*(.24+E.proud));
   for(let y=low,i=0;y<y0Cap(f,deck,E);y+=E.course,i++){const y1=Math.min(y+E.course,y0Cap(f,deck,E));bridgePrism(b,ring,()=>y,p=>y1>=y0Cap(f,deck,E)?capLow(p):y1,i%2?C(E.stone2):stone);}
+  dayLift(b,from);// wave 21 pass 3: the coursed stone, not the cap
   bridgePrism(b,bridgeBand(f,0,E.along+E.capProud,side,-sign*(1+E.capProud),sign*(.24+E.proud+E.capProud)),capLow,top,cap);
   leanOut(b,from,outwardOf(f,side),W.lean.stone);
   // the cap's shadow line on the outward face, 6 mm proud (wave 13: no bed joints)
@@ -860,7 +887,7 @@ function northAbutment(b:Batch,f:Frame,deck:Deck,ground:(x:number,z:number)=>num
    for(const k of face){b.colors.splice(3*k,3,...c);m?.delete(k);}}
   const e=(y:number)=>A.batter*Math.max(0,Math.min(1,(string-y)/(string-foot))),west=(y:number)=>-w/2-reach-e(y);
   const P=(off:number,y:number):V3=>{const s=s1+A.rimProud,[x,z]=f.at(s,.5+off/f.width(s));return [x,y,z];},yt=string-A.string[1]!,yb=foot+A.plinth[0]!;
-  b.poly([P(west(yb),yb),P(west(yb)+A.rimWidth,yb),P(west(yt)+A.rimWidth,yt),P(west(yt),yt)],undefined,{facing:south,color:C(A.rim)});}
+  {const r=b.count;b.poly([P(west(yb),yb),P(west(yb)+A.rimWidth,yb),P(west(yt)+A.rimWidth,yt),P(west(yt),yt)],undefined,{facing:south,color:C(A.rim)});dayLift(b,r);}}
  return {lintel:[s1,0] as const,abutment:[s2,s1] as const,foot,top:y0};
 }
 
