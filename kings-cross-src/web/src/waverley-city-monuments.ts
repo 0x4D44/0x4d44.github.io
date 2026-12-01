@@ -814,7 +814,10 @@ export function scottArches(b:Batch,supports:{a:readonly Pt[];b:readonly Pt[]}[]
    for(const fs of feet){const a=P(fs,out,ys),z=P(mid,out,apex);beam(b,a,z,A.rake);
     for(let k=1;k<=A.crockets;k++){const t=k/(A.crockets+1),x=a[0]+(z[0]-a[0])*t,y=a[1]+(z[1]-a[1])*t,zz=a[2]+(z[2]-a[2])*t,h=A.knob/2;
      stonePyramid(b,[[x-h,zz-h],[x+h,zz-h],[x+h,zz+h],[x-h,zz+h]],y+A.rake/2-.05,y+A.rake/2+A.knob*1.6);}}
-   const z=P(mid,out,apex),h=A.knob*.7;stoneShell(b,[[z[0]-h,z[2]-h],[z[0]+h,z[2]-h],[z[0]+h,z[2]+h],[z[0]-h,z[2]+h]],apex-.1,apex+.25);stonePyramid(b,[[z[0]-h,z[2]-h],[z[0]+h,z[2]-h],[z[0]+h,z[2]+h],[z[0]-h,z[2]+h]],apex+.25,apex+1.1);}}
+   const z=P(mid,out,apex),h=A.knob*.7;stoneShell(b,[[z[0]-h,z[2]-h],[z[0]+h,z[2]-h],[z[0]+h,z[2]+h],[z[0]-h,z[2]+h]],apex-.1,apex+.25);stonePyramid(b,[[z[0]-h,z[2]-h],[z[0]+h,z[2]-h],[z[0]+h,z[2]+h],[z[0]-h,z[2]+h]],apex+.25,apex+1.1);
+   // W20: a canopied statue niche in the gable's field, over the hood's crown (SCOTT_NICHE)
+   {const N=SCOTT_NICHE,nw=N.width,hs=(mid-feet[0])/(apex-ys),y0=crown+hd+N.over,yt=apex-(nw/2+N.margin)/hs,ysp=yt-nw*N.point;
+    if(ysp-y0>=N.minTall)canopiedNiche(b,(s,o,y)=>P(s,d+f*o,y),[v[0]*f,v[1]*f],u,mid,nw,y0,ysp,yt);}}}
  return used;
 }
 
@@ -873,13 +876,51 @@ export const SCOTT_SET={weather:.3,gableMin:.3,gablePitch:1.4,gableMax:1.4,finia
  *  `reveal` (a step darker than the face), the canopy's walls `inner` at their foot darkening to `crown` at the vault's springing, and
  *  the arches' inner faces, the vault's crown, `crown`; all under half the sunlit face's tone, warm so the floodlight keeps them warm. ASSUMED, by eye off R-wv3-b. */
 export const SCOTT_ARCH={inset:.32,recess:.3,hood:.22,hoodOut:.14,gableSpan:3,rake:.24,gableTop:.4,crockets:4,knob:.2,reveal:.8,inner:[.5,.44,.36],crown:[.26,.23,.19]} as const;
+/** W20 C2 (318381d5 baselines, both city scorers: from wv-scott-monument the lower stage's faces, x 575-735 y 300-610, flat panels where
+ *  R-wv3-b shows statue niches under canopies and deep shadowed recesses on every stage; the buttresses' lower blocks plain prisms): a
+ *  canopied niche `width` m wide, framed out from the solid face by jambs `jamb` m wide and `deep` m deep, its back in `back` of the
+ *  stone on a face turned toward the noon sun (`backShade` on a shaded one, where darker tones rendered black holes in waves 15-16), its
+ *  reveals in the shaded stone (`reveal`), a figure in the
+ *  pale stone (SCOTT_FACES.figure) `figure` of the opening's width standing to `figureH` of its springing, and over its pointed head
+ *  a canopy gablet standing `proud` m past the jambs in the lit stone (SCOTT_FACES.lit), rising `canopy` of the width over the point to a finial. In
+ *  an arch's gable field from `over` m over the hood's crown to `margin` m inside the rakes, where `minTall` m or more; and on each
+ *  outward face of the buttresses' short stages (`short`: exposed height under 2.5 m, the 6 and 9 m OSM blocks) `shortW` of the face,
+ *  under a set-off `setoff` m deep along the stage's top. ASSUMED, by eye off R-wv3-b. */
+export const SCOTT_NICHE={width:1.1,deep:.3,back:.42,backShade:.9,reveal:.6,figure:.5,figureH:.92,proud:.1,jamb:.12,canopy:.55,point:.55,over:.35,margin:.35,minTall:1.2,
+ short:1.6,shortW:.5,shortMax:1.1,setoff:.35} as const;
+/** A canopied niche (SCOTT_NICHE) on a face: `Q(s,o,y)` the face's frame (s along it, o out of it, y up), `n` its outward normal and
+ *  `ax` its along direction in plan; the opening from s-w/2 to s+w/2, its sill y0, its springing ysp, its point yt. */
+export function canopiedNiche(b:Batch,Q:(s:number,o:number,y:number)=>V3,n:Pt,ax:Pt,s:number,w:number,y0:number,ysp:number,yt:number):void{
+ const N=SCOTT_NICHE,F=SCOTT_FACES,a0=s-w/2,a1=s+w/2,bk=n[1]>=F.sunward?N.back:N.backShade,back:[number,number,number]=[bk,bk,bk],rv:[number,number,number]=[N.reveal,N.reveal,N.reveal],lit:[number,number,number]=[F.lit,F.lit,F.lit],fn:V3=[n[0],0,n[1]];
+ // the face is solid, so the niche is framed out from it: the back on the face, the jambs `deep` m out, their reveals into the opening
+ // in the shaded stone and their outer sides and fronts in the face's own
+ const ob=.02,of=ob+N.deep,j=N.jamb;
+ b.poly([Q(a0,ob,y0),Q(a1,ob,y0),Q(a1,ob,ysp),Q(s,ob,yt),Q(a0,ob,ysp)],undefined,{facing:fn,color:back});
+ for(const [e,sd]of [[a0,1],[a1,-1]] as const){
+  b.poly([Q(e,ob,y0),Q(e,of,y0),Q(e,of,ysp),Q(e,ob,ysp)],undefined,{facing:[ax[0]*sd,0,ax[1]*sd],color:rv});
+  b.poly([Q(e,ob,ysp),Q(e,of,ysp),Q(s,of,yt),Q(s,ob,yt)],undefined,{facing:[ax[0]*sd,-1,ax[1]*sd],color:rv});
+  b.poly([Q(e-sd*j,ob,y0),Q(e-sd*j,of,y0),Q(e-sd*j,of,ysp),Q(e-sd*j,ob,ysp)],undefined,{facing:[-ax[0]*sd,0,-ax[1]*sd]});
+  b.poly([Q(Math.min(e,e-sd*j),of,y0),Q(Math.max(e,e-sd*j),of,y0),Q(Math.max(e,e-sd*j),of,ysp),Q(Math.min(e,e-sd*j),of,ysp)],undefined,{facing:fn});}
+ // the figure, standing on the sill against the back: a robe, a torso and a head
+ const fw=w*N.figure/2,fh=(ysp-y0)*N.figureH,col=[...F.figure] as [number,number,number],box=(h:number,ya:number,yb:number,dd:number)=>{
+  b.poly([Q(s-h,ob+dd,ya),Q(s+h,ob+dd,ya),Q(s+h,ob+dd,yb),Q(s-h,ob+dd,yb)],undefined,{facing:fn,color:col});
+  for(const sd of [-1,1])b.poly([Q(s+sd*h,ob,ya),Q(s+sd*h,ob+dd,ya),Q(s+sd*h,ob+dd,yb),Q(s+sd*h,ob,yb)],undefined,{facing:[ax[0]*sd,0,ax[1]*sd],color:col});
+  b.poly([Q(s-h,ob,yb),Q(s+h,ob,yb),Q(s+h,ob+dd,yb),Q(s-h,ob+dd,yb)],undefined,{facing:[0,1,0],color:col});};
+ box(fw,y0,y0+fh*.55,.22);box(fw*.8,y0+fh*.55,y0+fh*.84,.2);box(fw*.5,y0+fh*.84,y0+fh,.17);
+ // the canopy: a gablet over the head, proud of the jambs, its rakes' tops, and a finial
+ const ga=a0-j,gb=a1+j,gt=yt+w*N.canopy,gy=ysp+(yt-ysp)*.3,oc=of+N.proud;
+ b.poly([Q(ga,oc,gy),Q(gb,oc,gy),Q(s,oc,gt)],undefined,{facing:fn,color:lit});
+ for(const [e,sd]of [[ga,-1],[gb,1]] as const)b.poly([Q(e,oc,gy),Q(s,oc,gt),Q(s,ob,gt),Q(e,ob,gy)],undefined,{facing:[ax[0]*sd*(gt-gy),Math.abs(s-e),ax[1]*sd*(gt-gy)],color:lit});
+ b.poly([Q(ga,ob,gy),Q(gb,ob,gy),Q(gb,oc,gy),Q(ga,oc,gy)],undefined,{facing:[0,-1,0],normal:fn});
+ const fq=Q(s,(ob+oc)/2,gt),fe=.07;stonePyramid(b,[[fq[0]-fe,fq[2]-fe],[fq[0]+fe,fq[2]-fe],[fq[0]+fe,fq[2]+fe],[fq[0]-fe,fq[2]+fe]],gt-.05,gt+.45,lit);
+}
 /** The attached shafts, crockets and niches (SCOTT_FACES) on the Scott Monument's piers, buttress towers and bases: each part's plan
  *  rectangle, from the top of the tallest larger part it stands in (or its own foot) to `top`. */
 export function scottFaces(b:Batch,parts:readonly {ring:readonly Pt[];minHeight:number;top:number;lining?:number;inward?:boolean}[],base:number,mid:Pt,figures?:Batch):void{
  const F=SCOTT_FACES,inRing=(x:number,z:number,p:readonly Pt[])=>{let yes=false;for(let i=0,j=p.length-1;i<p.length;j=i++)if((p[i][1]>z)!==(p[j][1]>z)&&x<(p[j][0]-p[i][0])*(z-p[i][1])/(p[j][1]-p[i][1])+p[i][0])yes=!yes;return yes;};
  for(const p of parts){const c=centroid(p.ring),a=areaOf(p.ring),arris=new Set<string>();
   const foot=Math.max(p.minHeight,...parts.filter(q=>q!==p&&areaOf(q.ring)>a&&q.minHeight<=p.minHeight&&inRing(c[0],c[1],q.ring)).map(q=>q.top));
-  const y0=base+foot+F.foot,y1=base+p.top-F.head;if(y1-y0<2.5)continue;
+  const y0=base+foot+F.foot,y1=base+p.top-F.head,short=y1-y0<2.5&&foot>p.minHeight;if(y1-y0<(short?SCOTT_NICHE.short:2.5))continue;
   const R=rectangleOf(p.ring),v:Pt=[-R.u[1],R.u[0]];
   // W18: the plan rectangle's corner farthest from the monument's middle (its outermost arris)
   const far=Math.max(...[[1,1],[1,-1],[-1,1],[-1,-1]].map(([a,b2])=>Math.hypot(R.c[0]+R.u[0]*a*R.L+v[0]*b2*R.W-mid[0],R.c[1]+R.u[1]*a*R.L+v[1]*b2*R.W-mid[1])));
@@ -901,6 +942,15 @@ export function scottFaces(b:Batch,parts:readonly {ring:readonly Pt[];minHeight:
      b.poly([W(-half,o1,yc-F.course),W(half,o1,yc-F.course),W(half,o1,yc),W(-half,o1,yc)],undefined,{facing:[n[0],0,n[1]],color:lt});
      b.poly([W(-half,o1,yc),W(half,o1,yc),W(half,off-.02,yw),W(-half,off-.02,yw)],undefined,{facing:[n[0]*T.weather,F.courseOut,n[1]*T.weather],color:lt});
      b.poly([W(-half,off-.02,yc-F.course),W(-half,o1,yc-F.course),W(half,o1,yc-F.course),W(half,off-.02,yc-F.course)],undefined,{facing:[0,-1,0],normal:[n[0],0,n[1]],color:[1,1,1]});}
+    continue;}
+   // W20: a short stage of a buttress (the 6 and 9 m OSM blocks, under its shafts): a canopied niche on each outward face and a
+   // set-off along its top (SCOTT_NICHE), where it read as a plain prism
+   if(short){const N=SCOTT_NICHE,w=Math.min(N.shortMax,2*half*N.shortW),Q=(s:number,o:number,y:number):V3=>{const r=at(s,off+o);return [r[0],y,r[1]];},yt=y1-w*N.canopy,ysp=yt-w*N.point,yT=base+p.top,so=N.setoff,lit:[number,number,number]=[F.lit,F.lit,F.lit];
+    if(ysp-y0>=N.minTall*.6)canopiedNiche(b,Q,n,ax,0,w,y0,ysp,yt);
+    b.poly([Q(-half,.15,yT-.25),Q(half,.15,yT-.25),Q(half,.15,yT),Q(-half,.15,yT)],undefined,{facing:[n[0],0,n[1]],color:lit});
+    b.poly([Q(-half,-.02,yT-.25),Q(-half,.15,yT-.25),Q(half,.15,yT-.25),Q(half,-.02,yT-.25)],undefined,{facing:[0,-1,0],normal:[n[0],0,n[1]]});
+    b.poly([Q(-half,.15,yT),Q(half,.15,yT),Q(half,-so,yT+so),Q(-half,-so,yT+so)],undefined,{facing:[n[0]*so,so+.15,n[1]*so],color:lit});
+    for(const sd of [-1,1])b.poly([Q(sd*half,.15,yT-.25),Q(sd*half,-.02,yT-.25),Q(sd*half,-so,yT+so),Q(sd*half,.15,yT)],undefined,{facing:[ax[0]*sd,0,ax[1]*sd],color:lit});
     continue;}
    const k=Math.max(2,Math.min(F.shafts,Math.round(2*half/F.pitch))),w=2*half*F.span,ss=Array.from({length:k},(_,i)=>-w/2+i*w/(k-1));
    // W15: a block from s0 to s1 along the face, o0 to o1 out, y0 to y1 up: its front, its two sides and (with `cap`) its top; no back
