@@ -55,9 +55,9 @@ test('wave 21 F5 items 3-4 (R-wv1-d2): a brighter lit gallery; a dark doorway in
  for(const h of STEPS_COLOURS.shopLit)assert.ok(hsl(h).l>=.55,`${h.toString(16)} a bright lit interior`);
  assert.ok(hsl(STEPS_COLOURS.doorFrame).l<=.35,'dark frames');
  const lin=steps().lining as {gallery:number;lit:number};assert.ok(lin.gallery>=2,`${lin.gallery} lit gallery windows on the lower walk`);
- // pass 2 (the w21 steps p1 scorer): each gallery window one warm pane, so the pale upper tone is only on the shopfronts (4 vertices each)
+ // pass 2 (the w21 steps p1 scorer: x 500-550, y 370-460, a pale-upper, orange-lower split): every shop window and shopfront one warm pane
  {const W=mesh('waverley-steps-wall').geometry.getAttribute('color');let pale=0,warm=0;for(let i=0;i<W.count;i++){if(same(W,i,STEPS_COLOURS.shopLit[1]))pale++;if(same(W,i,STEPS_COLOURS.shopLit[0]))warm++;}
-  assert.equal(pale,4*lin.lit,'no pale band on the gallery windows');assert.equal(warm,4*lin.lit+4*lin.gallery,'one warm pane per gallery window');}
+  assert.equal(pale,0,'no pale band on any shop glass');assert.equal(warm,8*lin.lit+4*lin.gallery,'one warm tone over each shopfront\'s two bands and each gallery window');}
  assert.ok(Math.max(...STEPS_COLOURS.lobby.map(h=>hsl(h).l))<=.5,'a dim lobby');
  assert.ok(hsl(STEPS_COLOURS.signGreen).l>=.85&&hsl(STEPS_COLOURS.signEdge).l<hsl(STEPS_COLOURS.signGreen).l-.05,'a lit column, brightest down its middle');
  const st=steps(),e=st.entrance as {s0:number;s1:number;y:number},W=mesh('waverley-steps-wall').geometry,P=W.getAttribute('position'),C=W.getAttribute('color'),N=W.getAttribute('normal');

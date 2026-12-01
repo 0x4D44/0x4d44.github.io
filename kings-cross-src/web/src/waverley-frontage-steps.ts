@@ -526,7 +526,7 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
    // landing below the head, 1.9 m under the street), a low shopfront fills it: the same frame, glass and band, squeezed (ASSUMED)
    if(r.landing&&L>=1.8&&top-base>=1.6&&top-base<3.6){const sa=r.s0+.25,sb=r.s1-.25,gt=top-.75,n=east((sa+sb)/2),g0=wallBatch.count;
     quad(sa,sb,base-.1,top-.3,.012,STEPS_COLOURS.shopFrame);
-    for(const [ya,yb,col] of [[base,(base+gt)/2,STEPS_COLOURS.shopLit[0]],[(base+gt)/2,gt,STEPS_COLOURS.shopLit[1]]] as [number,number,number][])
+    for(const [ya,yb,col] of [[base,(base+gt)/2,STEPS_COLOURS.shopLit[0]],[(base+gt)/2,gt,STEPS_COLOURS.shopLit[0]]] as [number,number,number][])// (wave 21 pass 2: one warm pane, was pale over orange)
      wallBatch.poly([q(sa+.08,.016,ya),q(sb-.08,.016,ya),q(sb-.08,.016,yb),q(sa+.08,.016,yb)],undefined,{normal:shopLitNormal(n),color:C(col)});
     glowVerts.push([g0,wallBatch.count]);lining.lit++;
     quad(sa+.06,sb-.06,gt+.08,top-.36,.02,STEPS_COLOURS.signBand);quad(sa+.35,sb-.35,gt+.14,top-.42,.024,STEPS_COLOURS.signPanel);
@@ -536,7 +536,7 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
     // wave 5 pass 2 (R-wv1-d2): the glass shows a warm lit interior, orange low and paler under the sign band (was dark, read as open
     // doorways); it goes in the wall's mesh so the night lights it whole (ASSUMED tones; no goods, sign or brand)
     {const n=east((sa+sb)/2),g0=wallBatch.count,mid=base+1.45;
-     for(const [ya,yb,col] of [[base+.35,mid,STEPS_COLOURS.shopLit[0]],[mid,base+2.55,STEPS_COLOURS.shopLit[1]]] as [number,number,number][])
+     for(const [ya,yb,col] of [[base+.35,mid,STEPS_COLOURS.shopLit[0]],[mid,base+2.55,STEPS_COLOURS.shopLit[0]]] as [number,number,number][])// (wave 21 pass 2: one warm pane, was pale over orange)
       wallBatch.poly([q(sa+.08,.012,ya),q(sb-.08,.012,ya),q(sb-.08,.012,yb),q(sa+.08,.012,yb)],undefined,{normal:shopLitNormal(n),color:C(col)});
      glowVerts.push([g0,wallBatch.count]);lining.lit++;}
     // wave 5 (R-wv1-d2): over the glass a sign band, a dark band carrying a blank pale panel (no lettering, no brand)
