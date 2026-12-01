@@ -56,8 +56,10 @@ test('W21 S5 3: two separate S-ribbons, each with its own bow and tails hanging 
   assert.ok(top-low>=.12,`tails fall ${(top-low).toFixed(2)} from the bow`);
   // The tails end in open ground, above the swag beneath them.
   const tailEnd=mine.flatMap(p=>p.pts).reduce((a,b)=>b[1]<a[1]?b:a),[f0,f1]=[bookingHallSwag(0)[0],bookingHallSwag(1)[0]],t=(tailEnd[0]-f0)/(f1-f0);
+  // (Pass 3 fix, lead's go: measured from the swag's drawn top edge, its middle plus 0.8 of its half-depth as bookingHallFriezeParts
+  // draws it, was middle plus the whole half-depth; the margin stays 0.1. Since pass 3 the right tails end at o 0.71, 0.11 over that edge.)
   const [,so,sh]=bookingHallSwag(Math.min(1,Math.max(0,t)));
-  assert.ok(tailEnd[1]>so+sh+.1,`a tail ends at o ${tailEnd[1].toFixed(2)}, clear of the swag`);}
+  assert.ok(tailEnd[1]>so+.8*sh+.1,`a tail ends at o ${tailEnd[1].toFixed(2)}, clear of the swag`);}
 });
 
 test('W21 S5 4: the swag sags nearly to the base, a grape pendant hanging under its middle, clear of the plinth',()=>{
