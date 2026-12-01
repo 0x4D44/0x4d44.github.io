@@ -585,8 +585,6 @@ function cantedBand(b:BalmoralBatches,pt:(x:number,o:number,y:number)=>V3,w:numb
  *  turn round to the wall; `facets` facets to each of its three lights; `tip` the downward tip (share of the horizontal) of a facet's
  *  normal turned toward the wall, as wave 13's splays (ASSUMED shape, read off R-wv2-a2). */
 export const BAY_BOW={p:2.5,facets:3,tip:.8} as const;
-/** Wave 18 (F1): a street bow's parapet over its cornice: `out` m proud of the bow, `h` m tall to its coping's top (ASSUMED). */
-export const BOW_PARAPET={out:.2,h:1.0} as const;
 const smooth=(a:number,c:number,x:number)=>{const t=Math.max(0,Math.min(1,(x-a)/(c-a)));return t*t*(3-2*t);};
 /** The bow of a street bay of half width w and depth d: its girth A each side of the crown, the facet corners (x along the wall, o out of
  *  it) at equal girth from wall to wall, each facet's outward plan normal fn(j) ([along, out]), the corners offset g m outward on their
@@ -684,7 +682,7 @@ function gableFinials(b:BalmoralBatches,half:readonly [number,number][],ledges:r
 export const GABLE_WING={wall:.6,ny:.58,clear:.15,ridge:1.0} as const;
 /** The wing behind a gable whose right and left half outlines ([x, absolute y], from (x0, foot) to (0, apex)) stand on
  *  the plane through `origin` facing n, and returns the ridge's height and the slopes' pitch (rise over run); returns null (drawing nothing) where the outline is too low for a roof over the eaves. */
-function gableWing(b:BalmoralBatches,right:readonly [number,number][],left:readonly [number,number][],origin:V3,along:V3,n:V3){
+function gableWing(b:BalmoralBatches,right:readonly [number,number][],left:readonly [number,number][],origin:V3,along:V3,n:V3,hung=true){
  const G=GABLE_WING,x0=right[0]![0],foot=right[0]![1],k=Math.sqrt(1-G.ny*G.ny)/G.ny;
  // the ridge: the highest line of slope k from the axis that stays `clear` under every outline point inboard of the cheeks
  const yr=Math.min(...[...right,...left].filter(([x])=>x<x0-1e-6).map(([x,y])=>y-G.clear+k*x)),ye=yr-k*x0;
@@ -695,7 +693,10 @@ function gableWing(b:BalmoralBatches,right:readonly [number,number][],left:reado
  // wave 18 (F1, both frontage baselines 7a84404b: from wv-balmoral-east-end, x 300-940 y 210-440, the wings' stone cheeks read as stepped
  // gable slabs; R-wv2-a2: slate mansards between the gables): the wing's cheeks and back are hung in slate, the mansard's lower slope
  // behind the gable wall, shaded as that steep slope (MANSARD_CHEEK; the faces stay upright, so no eave overhangs them)
- mansardCheeks(b,q,x0,a,De,foot,ye,n,along);
+ // pass 2 (the p1 capture: a body gable drawn down beside a bay gable (nearBay) bared a 5x6 px slate fleck in the valley, east end x 842-846
+ // y 400-405): those keep main's stone cheeks
+ if(hung)mansardCheeks(b,q,x0,a,De,foot,ye,n,along);
+ else obox(b.paint,q(0,(a+De)/2,(foot+ye)/2),along,up,n,[x0,(ye-foot)/2,(De-a)/2],stone);
  for(const sd of [-1,1])b.paint.poly([q(sd*x0,a,ye),q(sd*x0,De,ye),q(0,De-x0,yr),q(0,a,yr)],undefined,{normal:unit([along[0]*sd*k,1,along[2]*sd*k]),color:slate});
  b.paint.poly([q(x0,De,ye),q(-x0,De,ye),q(0,De-x0,yr)],undefined,{normal:unit([-n[0]*k,1,-n[2]*k]),color:slate});
  return {yr,k};
@@ -848,7 +849,7 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
      :[[2.8,L.cornice],[2.8,L.cornice+4.6],[2.4,L.cornice+4.8],[2.4,L.gable-1.5],[2.7,L.gable-1.3],[2.1,L.gable-.55],[1.1,L.gable-.12],[0,L.gable]].map(([x,y])=>[x!,y!>L.cornice+4.5?y!+lift:y!])) as [number,number][];
     const g=fit(g0,roofCap(m[0],m[1])),ga=g.map(([x,y])=>[x,P+y] as [number,number]),go:V3=[m[0]+n[0]*.05,0,m[1]+n[2]*.05];
     // wave 17 (GABLE_WING): a thin gable wall over a slate-roofed wing, where the outline leaves room for the roof
-    if(!gableWing(b,ga,ga,go,along,n))slab(b.paint,[...ga,...ga.slice(0,-1).reverse().map(([x,y])=>[-x,y] as [number,number])],go,along,n,3.2,stone);
+    if(!gableWing(b,ga,ga,go,along,n,!nearBay))slab(b.paint,[...ga,...ga.slice(0,-1).reverse().map(([x,y])=>[-x,y] as [number,number])],go,along,n,3.2,stone);
     if(dg)gableFinials(b,g,dg.ledges,m,along,n,P,.3);
     else if(type<2)for(const sd of [-1,1]){const [x,y]=g[2]!,q:Pt=[m[0]+along[0]*sd*(x-.25)-n[0]*.3,m[1]+along[2]*sd*(x-.25)-n[2]*.3];
      prism(b.paint,q[0],q[1],.2,P+y,P+y+.25,4,cornice,Math.PI/4,false);prism(b.paint,q[0],q[1],.14,P+y+.25,P+y+1.0,4,cornice,Math.PI/4);}
@@ -1092,10 +1093,6 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
    for(let i=0;i+1<q.length;i++){const p0=q[i]!,p1=q[i+1]!,f:V3=unit([p1[2]-p0[2],0,-(p1[0]-p0[0])]),o=f[0]*n[0]+f[2]*n[2]<0?[-f[0],0,-f[2]] as V3:f;
     b.paint.poly([[p0[0],ya,p0[2]],[p1[0],ya,p1[2]],[p1[0],yb,p1[2]],[p0[0],yb,p0[2]]],undefined,{normal:o,color:colour});}};
   bowBand(.32,top-.75,top-.1,cornice);bowBand(.06,top-1.0,top-.75,headShade);
-  // wave 18 (F1, both frontage baselines 7a84404b: the bow tops, east end x 300-560 and 780-940 y 330-400, stop flat at the cornice;
-  // R-wv2-a2: the bows rise past it): the bow carries on over its cornice as a bowed parapet in the walling, BOW_PARAPET, under a coping
-  // in the dressing stone, standing before the gable's foot (ASSUMED sizes)
-  bowBand(BOW_PARAPET.out,top-.1,top+BOW_PARAPET.h-.15,stone);bowBand(BOW_PARAPET.out+.08,top+BOW_PARAPET.h-.15,top+BOW_PARAPET.h,cornice);
   for(const y of BALMORAL_SILL_COURSES)bowBand(.12,P+y,P+y+.22,cornice);
   const cs=.8,wf=w-cs,kc=Math.tan(Math.atan2(d,cs)/2),band=cantedBand(b,pt,w,wf,d,n,kc);
   // wave 14 (F1, the brief's item 6; both frontage baselines 7f37b527 and the w13 p1/p2 scores: R-wv2-a2's bays carry balustraded balconies

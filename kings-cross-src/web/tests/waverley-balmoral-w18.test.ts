@@ -4,9 +4,12 @@
 import assert from 'node:assert/strict';
 import test,{after} from 'node:test';
 import * as THREE from 'three';
-import {BALMORAL_COLOURS,BALMORAL_LEVELS,BALMORAL_SILL_COURSES,BOW_PARAPET,MANSARD_CHEEK,NE_TURRET,RELIEF_W18,STACK_DEEP} from '../src/waverley-frontage-balmoral.ts';
+import {BALMORAL_COLOURS,BALMORAL_LEVELS,BALMORAL_SILL_COURSES,MANSARD_CHEEK,NE_TURRET,RELIEF_W18,STACK_DEEP} from '../src/waverley-frontage-balmoral.ts';
 import {rgb} from '../src/materials.ts';
 import {buildWaverleyScene} from '../src/waverley-scene.ts';
+import {createWaverleyGlow} from '../src/waverley-night.ts';
+import {Glsl,type Value} from './glsl.ts';
+const glsl=new Glsl('');
 
 const built=buildWaverleyScene({lighting:false});
 after(()=>built.dispose());
@@ -19,11 +22,12 @@ const is=(q:V,hex:number)=>{const c=rgb(hex);return q.c.every((v,i)=>Math.abs(v-
 const hotel=frontage.hotel as {features:{kind:string;x:number;z:number;n:[number,number]}[];bayGables:{x:number;z:number;canted:boolean}[];corners:{ne:[number,number]}};
 const cheek=paint.filter(q=>is(q,BALMORAL_COLOURS.slate)&&Math.abs(q.n[1]-MANSARD_CHEEK.ny)<1e-3);
 
-test('wave 18 F1: the street gables\' wings are slate-hung behind their stone walls (steep-slope shading), not stone cheeks',()=>{
+test('wave 18 F1: the street bay gables\' wings are slate-hung behind their stone walls (steep-slope shading), not stone cheeks',()=>{
  assert.ok(MANSARD_CHEEK.ny<.6,'under the night rule\'s dark-roof test');
- const gables=hotel.features.filter(f=>f.kind==='gable'),bays=hotel.bayGables.filter(b=>!b.canted);
- const hung=[...gables,...bays].filter(g=>cheek.some(q=>Math.hypot(q.x-g.x,q.z-g.z)<6&&q.y>top+.5)).length;
- assert.ok(hung>=(gables.length+bays.length)*.75,`${hung} of ${gables.length+bays.length} street gables with slate-hung wings`);
+ // a hung cheek is upright: within 3 m of the bay's axis in plan, both hung faces of its wing (the bay's gable 2.4-4 m across)
+ const bays=hotel.bayGables.filter(b=>!b.canted);
+ const hung=bays.filter(g=>cheek.filter(q=>Math.hypot(q.x-g.x,q.z-g.z)<4.5&&q.y>top+.5&&Math.abs(q.n[1]-MANSARD_CHEEK.ny)<1e-3).length>=8).length;
+ assert.ok(hung>=bays.length*.75,`${hung} of ${bays.length} street bay gables with slate-hung wings`);
 });
 
 test('wave 18 F1: the mansard dormers keep a stone face, their cheeks slate-hung',()=>{
@@ -45,15 +49,6 @@ test('wave 18 F1: the North Bridge corner turret is windowed at the fourth floor
  assert.ok(wide<=2.16,`the cap ${wide.toFixed(2)} m from the axis, inside the night rule's turret envelope`);
 });
 
-test('wave 18 F1: every street bow rises over its cornice as a parapet under a dressed coping',()=>{
- const bays=hotel.bayGables.filter(b=>!b.canted);
- for(const b of bays){
-  const near=(q:V)=>Math.hypot(q.x-b.x,q.z-b.z)<5.5;
-  assert.ok(paint.some(q=>near(q)&&is(q,BALMORAL_COLOURS.stone)&&Math.abs(q.y-(top+BOW_PARAPET.h-.15))<1e-3),`a parapet on the bay at ${b.x.toFixed(1)},${b.z.toFixed(1)}`);
-  assert.ok(paint.some(q=>near(q)&&is(q,BALMORAL_COLOURS.cornice)&&Math.abs(q.y-(top+BOW_PARAPET.h))<1e-3),'its coping');
- }
-});
-
 test('wave 18 F1: off the street fronts the sill courses stand deeper over sooted soffits',()=>{
  for(const y of BALMORAL_SILL_COURSES){
   // the west face (normal -x): a downward headShade soffit under the course, reaching the course's depth out
@@ -72,4 +67,24 @@ test('wave 18 F1: the stacks are slender across their run of flues (no 2 m-deep 
   let thin=Infinity;for(let k=0;k<180;k+=2){const t=k*Math.PI/180,d=pts.map(([x,z])=>x*Math.cos(t)+z*Math.sin(t));thin=Math.min(thin,Math.max(...d)-Math.min(...d));}
   assert.ok(thin<=1.4&&STACK_DEEP<=.55,`a stack ${thin.toFixed(2)} m deep (the copes 0.15 m proud; wave 6-17 stacks were 2.1 m)`);
  }
+});
+
+test('wave 18 F1 night: the corner turret\'s ogee cap is the west dome\'s neutral dark lead with a warm spill low on it, not navy',()=>{
+ const glow=createWaverleyGlow(built.group);glow.setLevel(1);
+ try{
+  const m=built.group.getObjectByName('waverley-frontage-structure') as THREE.Mesh,src={vertexShader:THREE.ShaderLib.lambert.vertexShader,fragmentShader:THREE.ShaderLib.lambert.fragmentShader,uniforms:{} as Record<string,THREE.IUniform>};
+  (m.material as THREE.Material).onBeforeCompile(src as never,undefined as never);
+  const cut=(tag:string)=>{const a=src.fragmentShader.indexOf(`// ${tag}-begin`);assert.ok(a>=0,tag);return src.fragmentShader.slice(src.fragmentShader.indexOf('\n',a),src.fragmentShader.indexOf(`// ${tag}-end`,a));};
+  const [cx,cz]=hotel.corners.ne,lead=rgb(BALMORAL_COLOURS.lead),luma=(c:readonly number[])=>.2126*c[0]!+.7152*c[1]!+.0722*c[2]!;
+  const at=(h:number,c:readonly number[]=lead)=>{const vars:Record<string,Value>={vStationLampWorld:[cx+1.2,P+h,cz],vColor:[...c],trimHeight:h,trimRadiance:[.2,.08,.02],
+   reflectedLight_directDiffuse:[.01,.02,.05],reflectedLight_indirectDiffuse:[.02,.03,.08]};
+   glsl.run((cut('balmoral-west-dome')+cut('balmoral-west-dome-diffuse')).replaceAll('reflectedLight.','reflectedLight_'),{vars});return vars;};
+  const tr=(v:Record<string,Value>)=>v.trimRadiance as number[],ind=(v:Record<string,Value>)=>v.reflectedLight_indirectDiffuse as number[];
+  const low=at(L.cornice+2.2),high=at(L.cornice+6);
+  assert.ok(tr(low)[0]!>tr(low)[1]!&&tr(low)[1]!>tr(low)[2]!,`warm spill low ${tr(low)}`);
+  assert.ok(luma(tr(high))<.3*luma(tr(low)),'fading upward');
+  const f=ind(high);assert.ok(Math.abs(f[2]!-f[0]!)<1e-6,`the night fill on it is grey, not blue ${f}`);
+  // the turret's stone shaft keeps its floodlight
+  assert.deepEqual(tr(at(L.cornice+1,rgb(BALMORAL_COLOURS.stone))),[.2,.08,.02]);
+ }finally{glow.setLevel(0);glow.dispose();}
 });

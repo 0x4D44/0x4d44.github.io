@@ -1058,7 +1058,14 @@ float westDome = 0.0;
 if (length(vStationLampWorld.xz-vec2(${corners.west.join(',')})) < 4.1 && trimHeight > ${(BALMORAL_LEVELS.westDome-0.05).toFixed(2)})
   westDome = (1.0-smoothstep(3.7,4.1,length(vStationLampWorld.xz-vec2(${corners.west.join(',')}))))
     *(1.0-step(0.003,length(vColor.rgb-vec3(${rgb(BALMORAL_COLOURS.lead).join(',')}))));
-trimRadiance = mix(trimRadiance,vec3(0.010,0.0098,0.0094)+vec3(0.05,0.028,0.011)*exp(-max(0.0,trimHeight-${BALMORAL_LEVELS.westDome.toFixed(2)})/0.9),westDome);
+float domeFoot = ${BALMORAL_LEVELS.westDome.toFixed(2)};
+// Wave 18 (F1): the North Bridge corner turret's taller ogee cap (waverley-frontage-balmoral NE_TURRET) read navy in the same way; its lead
+// takes the west dome's neutral dark grey and warm spill, from its own foot at the cornice + 2 m
+if (length(vStationLampWorld.xz-vec2(${corners.ne.join(',')})) < 2.4 && trimHeight > ${(BALMORAL_LEVELS.cornice+1.95).toFixed(2)}) {
+  westDome = 1.0-step(0.003,length(vColor.rgb-vec3(${rgb(BALMORAL_COLOURS.lead).join(',')})));
+  domeFoot = ${(BALMORAL_LEVELS.cornice+2).toFixed(2)};
+}
+trimRadiance = mix(trimRadiance,vec3(0.010,0.0098,0.0094)+vec3(0.05,0.028,0.011)*exp(-max(0.0,trimHeight-domeFoot)/0.9),westDome);
 // balmoral-west-dome-end
 ` : ''}${towerBox.isEmpty() ? '' : `// balmoral-tower-foot-begin
 // Wave 16 (F2/F6 night, the frontage baseline 1e96ba5b s2, wv-balmoral-east-end: the stack at the tower's foot, x 558-603 y 278-333, and
