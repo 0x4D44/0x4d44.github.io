@@ -135,7 +135,7 @@ export const STEPS_COLOURS={stone:0x8c8a86,nosing:0xd9b21a,escalator:0x3b3d40,st
   *  dimmer, so the doorway reads dark beside the lit column; was 0x3e3c3a, 0xbdb6a8, 0xd2cfc6, 0x6a6660) *//** pass 2 (w10s1 capture: the bands read as a beige wall): an inner doorway in the back wall, a light strip at the ceiling line (ASSUMED) */lobbyInner:0x837f77,lobbyLight:0xf2eee4,
  entranceClad:0xb3b5b1,/** Wave 21 (F5 item 4, both frontage scorers on 8987e54d: x 900-1280, y 90-700 of wv-waverley-steps,
   *  pale grey door frames; R-wv1-d2 shows a dark doorway beside a lit sign column): the entrance's jambs, heads, bars and kick plates in
-  *  a dark bronze (were STEPS_COLOURS.steel). ASSUMED tone. */doorFrame:0x3b3631,entranceTones:[0xa6a7a2,0xbdb9b0] as const,
+  *  a dark bronze (were STEPS_COLOURS.steel). ASSUMED tone. */doorFrame:0x5e5248,/* (pass 2: 0x3b3631 read as heavy black slabs) */entranceTones:[0xa6a7a2,0xbdb9b0] as const,
  /** wave 5 (R-wv1-d2): the slabs darker (they rendered 120,117,113; the photo's slabs read about 87,91,92; MEASURED in memory) */
  /** wave 14 (F5 item 3, both scorers on 7f37b527: the landing a flat dark field, 79,80,79 at y 480-800 of wv-waverley-steps; R-wv1-d2's
   *  near slabs read 87,91,93, MEASURED in memory): a shade lighter and cooler (was 0x4a4c4d), and the head landing's slabs in four
@@ -187,6 +187,8 @@ const NEWEL_R=.18,PANE=.5;
 export const NEWEL_PLINTH=.16;// wave 6: bars every 0.5 m along (was 1 m; R-wv1-d2's grid is dense)
 /** wave 15: the lining's lit shop glass, its normal's upward tip (the skin's, see waverleySteps) */
 export const SHOP_LIT_TIP=.55;
+/** wave 21: the lowest lining window of a column, its sill within this many m of the run's foot are lit shop windows (the lower walk's gallery; ASSUMED) */
+export const GALLERY_LIT=3.5;
 /** wave 15: the steps roof's panes, drawn this many times 2 cm apart (pass 1's two still showed the station roof through; four cost the panorama 0.5k triangles over the allocation; ASSUMED) */
 export const ROOF_LAYERS=3;
 /** wave 5: the level run at the head of each escalator before it drops (two 0.3 m steps; ASSUMED) */
@@ -500,7 +502,7 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
  // lower walk; the lit interiors read dull brown in the cutting's shade by day): their glass's normal tipped up toward the sky light as
  // the skin's (by night they glow whole, as before). ASSUMED.
  const shopLitNormal=(n:V3)=>unit([n[0],SHOP_LIT_TIP,n[2]]);
- const lining={top:treads[0].y-.3,shopfronts:0,area:0,signs:0,coping:0,lit:0,low:0};
+ const lining={top:treads[0].y-.3,shopfronts:0,area:0,signs:0,coping:0,lit:0,low:0,gallery:0};
  {const T=.97,east=(s:number)=>unit([f.at(s,0)[0]-f.at(s,1)[0],0,f.at(s,0)[1]-f.at(s,1)[1]]),tt=(s:number,k:number)=>T-k/f.width(s),q=(s:number,k:number,y:number):V3=>{const p=f.at(s,tt(s,k));return [p[0],y,p[1]];};
   const quad=(sa:number,sb:number,ya:number,yb:number,k:number,col:number)=>{const n=east((sa+sb)/2);paint.poly([q(sa,k,ya),q(sb,k,ya),q(sb,k,yb),q(sa,k,yb)],undefined,{normal:n,color:C(col)});};
   // the runs: each flight (its pitch line) and each landing below the head
@@ -543,7 +545,15 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
     lining.shopfronts++;lining.signs++;base+=3.2;}
    // windows in rows every 3.6 m above, wherever the whole window clears the run's foot by 1 m and the street by 0.5 m
    const foot=(s:number)=>r.b0+(r.b1-r.b0)*(s-r.s0)/L+.2;
-   for(let s=r.s0+1.5;s<=r.s1-.6;s+=3)for(let y=Math.max(base,foot(s))+1;y+1.8<top-.5;y+=3.6)if(y-1>=foot(s-.55)&&y-1>=foot(s+.55))quad(s-.55,s+.55,y,y+1.8,.012,STEPS_COLOURS.window);}}
+   // wave 21 (F5 item 3, both frontage scorers on 8987e54d: x 300-560, y 350-470 of wv-waverley-steps, the lower walk only hinted;
+   // R-wv1-d2 shows a lit gallery of shopfronts along it): the lowest window of a column, its sill within GALLERY_LIT m of the run's foot, is a lit
+   // shop window in an orange frame, its glass lit as the shopfronts' (by night whole); higher windows stay dark. ASSUMED.
+   for(let s=r.s0+1.5;s<=r.s1-.6;s+=3)for(let y=Math.max(base,foot(s))+1,row=0;y+1.8<top-.5;y+=3.6,row++)if(y-1>=foot(s-.55)&&y-1>=foot(s+.55)){
+    if(row===0&&y-foot(s)<=GALLERY_LIT){const n=east(s),g0=wallBatch.count;quad(s-.63,s+.63,y-.08,y+1.88,.01,STEPS_COLOURS.shopFrame);
+     for(const [ya,yb,col] of [[y,y+.9,STEPS_COLOURS.shopLit[0]],[y+.9,y+1.8,STEPS_COLOURS.shopLit[1]]] as [number,number,number][])
+      wallBatch.poly([q(s-.55,.014,ya),q(s+.55,.014,ya),q(s+.55,.014,yb),q(s-.55,.014,yb)],undefined,{normal:shopLitNormal(n),color:C(col)});
+     glowVerts.push([g0,wallBatch.count]);lining.gallery++;}
+    else quad(s-.55,s+.55,y,y+1.8,.012,STEPS_COLOURS.window);}}}
  // the plinths: along either edge band, wherever the ground stands above the tread, a stone plinth 5 cm over it
  const plinths:{s0:number;s1:number;t0:number;t1:number;y:number}[]=[];
  for(const tr of treads)for(const [t0,t1] of [[STEPS_WALL.share,.2],[.8,.97]] as [number,number][]){let gy=-Infinity;

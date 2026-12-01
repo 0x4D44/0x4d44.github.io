@@ -46,7 +46,8 @@ test('wave 21 F5 item 2 (R-wv1-d2): the near trunk slimmer than the run\'s, its 
 
 test('wave 21 F5 items 3-4 (R-wv1-d2): a brighter lit gallery; a dark doorway in dark frames beside a near-white lit sign column',()=>{
  for(const h of STEPS_COLOURS.shopLit)assert.ok(hsl(h).l>=.55,`${h.toString(16)} a bright lit interior`);
- assert.ok(hsl(STEPS_COLOURS.doorFrame).l<=.25,'dark frames');
+ assert.ok(hsl(STEPS_COLOURS.doorFrame).l<=.35,'dark frames');
+ const lin=steps().lining as {gallery:number};assert.ok(lin.gallery>=2,`${lin.gallery} lit gallery windows on the lower walk`);
  assert.ok(Math.max(...STEPS_COLOURS.lobby.map(h=>hsl(h).l))<=.5,'a dim lobby');
  assert.ok(hsl(STEPS_COLOURS.signGreen).l>=.85,'a near-white lit column');
  const st=steps(),e=st.entrance as {s0:number;s1:number;y:number},W=mesh('waverley-steps-wall').geometry,P=W.getAttribute('position'),C=W.getAttribute('color'),N=W.getAttribute('normal');
