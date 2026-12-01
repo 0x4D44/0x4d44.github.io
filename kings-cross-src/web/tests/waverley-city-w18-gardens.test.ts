@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {buildWaverleyScene} from '../src/waverley-scene.ts';
-import {placeTrees,Footprints,inWestGardens,ROCK_FOOT,GARDEN_BANK,GARDEN_FOOT,LAWN_EVEN} from '../src/waverley-city-ground.ts';
+import {placeTrees,Footprints,inWestGardens,ROCK_FOOT,GARDEN_BANK,GARDEN_FOOT,LAWN_EVEN,LANDUSE} from '../src/waverley-city-ground.ts';
 import {castleCanopyTone,CASTLE_CANOPY,CANOPY_OPEN} from '../src/waverley-city-trees.ts';
 import {unpackWaverleyScene} from '../../core/waverley-data.ts';
 import sceneFile from '../src/data/waverley-scene.json' with {type:'json'};
@@ -53,8 +53,11 @@ test('W18 C3: a castle-side crown\'s leaf clumps open by a seed per tree, in the
 
 test('W18 C3: the lawn at the castle bank\'s foot is open, a rhododendron bank along the tree foot',()=>{
  const F=GARDEN_FOOT;
- // no bank fill tree (the woodland-sized trees GARDEN_BANK places) on the low lawn in the box
- const low=trees.filter(t=>t.kind==='wood'&&!t.full&&inBox(t,F.box)&&T.heightAt(t.x,t.z)<F.lawnTop&&t.height>=GARDEN_BANK.size[0]);
+ // no bank fill tree (the woodland-sized trees GARDEN_BANK places) on the low lawn in the box; the OSM-mapped wood there keeps its
+ // trees (SOURCED: 8 of them, x -627 to -585, z 214-239, MEASURED)
+ const pip=(x:number,z:number,p:readonly (readonly number[])[])=>{let y=false;for(let i=0,j=p.length-1;i<p.length;j=i++)if((p[i][1]>z)!==(p[j][1]>z)&&x<(p[j][0]-p[i][0])*(z-p[i][1])/(p[j][1]-p[i][1])+p[i][0])y=!y;return y;};
+ const mappedWood=(x:number,z:number)=>LANDUSE.areas.wood.some(rs=>pip(x,z,rs[0])&&!rs.slice(1).some(h=>pip(x,z,h)));
+ const low=trees.filter(t=>t.kind==='wood'&&!t.full&&inBox(t,F.box)&&T.heightAt(t.x,t.z)<F.lawnTop&&t.height>=GARDEN_BANK.size[0]&&!mappedWood(t.x,t.z));
  assert.equal(low.length,0,`${low.length} bank trees on the lawn`);
  const band=trees.filter(t=>t.tone===F.band.tone);
  assert.ok(band.length>=60,`${band.length} shrubs in the bank`);
