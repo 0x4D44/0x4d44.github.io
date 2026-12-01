@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import {unpackWaverleyScene} from '../../core/waverley-data.ts';
 import dataFile from '../src/data/waverley-scene.json' with {type:'json'};
 import {WAVERLEY_FOOTBRIDGE_FOOTPRINTS,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_STATION_ROOF_ID,waverleyStationRoof} from '../src/waverley-station.ts';
-import {addIronProfile,latticeGirder,waverleyStationPlan,waverleyStructureBatches,WAVERLEY_PAINT,WAVERLEY_STRUCTURE,WAVERLEY_W8_IRON_UV,WAVERLEY_W11_WEB_RIVETS,WAVERLEY_W20_STEEL,WAVERLEY_W21_STEEL} from '../src/waverley-station-structure.ts';
+import {addFlagWear,addIronProfile,latticeGirder,waverleyStationPlan,waverleyStructureBatches,WAVERLEY_PAINT,WAVERLEY_STRUCTURE,WAVERLEY_W8_IRON_UV,WAVERLEY_W11_WEB_RIVETS,WAVERLEY_W20_STEEL,WAVERLEY_W20_SLAB_WEAR,WAVERLEY_W21_SLAB_WEAR,WAVERLEY_W21_STEEL} from '../src/waverley-station-structure.ts';
 import {roofHeight} from '../src/waverley-roof.ts';
 import {Batch} from '../src/materials.ts';
 import {DERIVATIVES,Glsl} from './glsl.ts';
@@ -67,4 +67,18 @@ test('W21 S2: the program shades the trough (a dark line under a lit lip, the so
  const fl=(f:number)=>run(.5,at(WAVERLEY_W11_WEB_RIVETS.cls,f)).k;assert.ok(fl(.02)<fl(.5)-.15&&fl(.98)>fl(.5)+.08,`flat ${fl(.02)} ${fl(.5)} ${fl(.98)}`);
  // untouched elsewhere
  assert.equal(run(1,0).k,1);assert.ok(WAVERLEY_W20_STEEL.flat<K.gusset.width/3);
+});
+
+test('W21 S3: the paving takes coarser worn patches of several flags and grime behind the coper, by distance to the track edges (R-wv1-b2)',()=>{
+ const P=WAVERLEY_W21_SLAB_WEAR,edges=plan.frames.flatMap(f=>f.edges.filter(e=>e.kind==='track'&&e.length>1e-6).map(e=>[e.a,e.b] as const));
+ assert.ok(edges.length>50&&edges.length<=P.maxEdges,`${edges.length} track edges`);
+ const m=new THREE.MeshLambertMaterial();addFlagWear(m,edges);const t=compile(m),code=t.fragmentShader.split('// waverley-flag-wear-begin')[1]!.split('// waverley-flag-wear-end')[0]!;
+ assert.equal(((t.uniforms as Record<string,THREE.IUniform>).uWaverleyCoperEdges!.value as THREE.Vector4[]).length,edges.length,'every track edge');
+ assert.match(t.fragmentShader,new RegExp(`uniform vec4 uWaverleyCoperEdges\\[${edges.length}\\];`));
+ assert.match(code,/smoothstep\(0\.5000, 1\.9000, coperD\)/,'grime falls off from the coper');
+ assert.match(code,/floor\(slabCol \/ 2\.0000\), floor\(slabRow \/ 3\.0000\)/,'whole groups of flags');
+ // coarser than wave 20's per-flag tone, and darker together; the plain call (no edges) has no grime
+ assert.ok(P.patch.dark>WAVERLEY_W20_SLAB_WEAR.dark&&P.grime.dark>=.2&&P.grime.dark<.35,'darker, not black');
+ const plain=new THREE.MeshLambertMaterial();addFlagWear(plain);assert.doesNotMatch(compile(plain).fragmentShader,/uWaverleyCoperEdges/);
+ assert.notEqual(m.customProgramCacheKey(),plain.customProgramCacheKey(),'its own program');
 });
