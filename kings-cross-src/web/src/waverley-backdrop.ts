@@ -79,6 +79,14 @@ export const CRAG_FACE={face:[.158,.124,.074],ledge:[16,2.4],ledgeAt:[.64,.76],l
  *  the slope rather than sit on it. ASSUMED. */
 /** W15 C6 (as PARK_RELIEF above: R-wv3-d2's dark crag bands across the gold face, where the d2 face's slope, 15-30 degrees, passed
  *  under `steep`'s ramp): the bands from |n.y| .97 (14 degrees) to full at .86 (31 degrees), was .94 to .8. ASSUMED. */
+/** W20 C4/C6 (both city scorers, 318381d5: Arthur's Seat in wv-calton-hill-d2, x 690-1280, y 300-390, "one flat saturated mustard";
+ *  R-wv3-d2: gorse in patches on the crag slope, the lower slope green, rock between): inside the gorse (the vertices under GORSE_AIR's
+ *  cap) the backdrop's program lays grass back over `patch` m patches where a two-octave noise passes `greenAt` (soft over `soft`), and
+ *  over the lower slope, under `low` m (y, eased up to low[1]); and outcrops of CRAG_FACE's rock where a `rockCell` m noise passes
+ *  `rockAt`, `rockMix` of the way. In the program only (the vertex cover and its tests are unchanged). At night the gorse veils fully to
+ *  the park's dark target (`night`: the night term's weight on it; scorer 2, d2 night x 700-1280, y 315-385: a faint ochre cast): zero by
+ *  day (airNight 1), so the day picture is the patches alone. ASSUMED shares and sizes. */
+export const GORSE_PATCH={patch:42,greenAt:[.5,.62],grassMix:.88,low:[78,92],rockCell:16,rockAt:[.66,.76],rockMix:.75,night:4} as const;
 export const BACKDROP_BREAKUP={bush:[.06,.1,.04],bushCell:22,bushAt:.66,gorseAt:.6,gorseLift:1.22,steep:[.97,.86],band:[55,3.5],bandAt:[.5,.74],farPatch:240,farTone:[.84,1.1],farWood:110,farWoodAt:.68,soft:.22,bushMix:.72,woodMix:.55} as const;
 export const PARK_AIR={depth:.6,cap:.38,shade:.85} as const, // W16 C6: cap .45 to .38 (the d2 ridge at the right a blue-grey olive, 116,132,137; R-wv3-d2: darker green)
  FAR_AIR={depth:.3,cap:.55,shade:.85} as const,FOG_RELAX=[1200,2000] as const;
@@ -237,7 +245,7 @@ export function buildWaverleyBackdrop(ground:Pick<Terrain,'heightAt'|'extent'|'d
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 air;\nvarying vec2 vAir;\nvarying vec3 vCragW;')
    .replace('#include <begin_vertex>','#include <begin_vertex>\n// the far hills sink as the camera climbs out of the haze (FAR_SINK)\ntransformed.y = mix( transformed.y, -1.0, air.w * smoothstep( '+FAR_SINK[0].toFixed(1)+', '+FAR_SINK[1].toFixed(1)+', cameraPosition.y ) );')
    .replace('#include <fog_vertex>','#include <fog_vertex>\n#ifdef USE_FOG\n vFogDepth *= air.x;\n#endif\nvAir = air.yz;\nvCragW = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
-  const C=CRAG_FACE,B=BACKDROP_BREAKUP,f=(v:number)=>v.toFixed(3);
+  const C=CRAG_FACE,B=BACKDROP_BREAKUP,GP=GORSE_PATCH,f=(v:number)=>v.toFixed(3);
   sh.uniforms.horizonSky=horizonSky;
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
 uniform vec3 horizonSky;
@@ -264,6 +272,12 @@ float cragNoise( vec3 x ) { vec3 i = floor( x ), f = fract( x ); f = f * f * ( 3
   diffuseColor.rgb *= mix( 1.0, mix( 1.0, ${f(B.gorseLift)}, smoothstep( 0.5, 0.3, bkBush ) ), gorseOn );
   diffuseColor.rgb = mix( diffuseColor.rgb, vec3( ${B.bush.map(f).join(', ')} ), parkOn * smoothstep( mix( ${f(B.bushAt)}, ${f(B.gorseAt)}, gorseOn ) - ${f(B.soft/3)}, mix( ${f(B.bushAt)}, ${f(B.gorseAt)}, gorseOn ) + ${f(B.soft)}, bkBush ) * ${f(B.bushMix)} );
   diffuseColor.rgb = mix( diffuseColor.rgb, vec3( ${C.face.map(v=>f(v*.8)).join(', ')} ), parkOn * bkBand * 0.9 );
+  // W20 C4/C6: the gorse broken by grass patches and the green lower slope, with rock outcrops (GORSE_PATCH)
+  { float gpN = 0.7 * cragNoise( vec3( vCragW.x, 0.0, vCragW.z ) / ${f(GP.patch)} + 7.7 ) + 0.3 * cragNoise( vCragW / ${f(GP.patch*.4)} + 1.3 );
+   float gpGreen = max( smoothstep( ${f(GP.greenAt[0])}, ${f(GP.greenAt[1])}, gpN ), 1.0 - smoothstep( ${f(GP.low[0])}, ${f(GP.low[1])}, vCragW.y ) );
+   diffuseColor.rgb = mix( diffuseColor.rgb, vec3( ${COLOURS.grass.map(f).join(', ')} ), gorseOn * gpGreen * ${f(GP.grassMix)} );
+   float gpRock = smoothstep( ${f(GP.rockAt[0])}, ${f(GP.rockAt[1])}, cragNoise( vCragW / ${f(GP.rockCell)} + 4.4 ) );
+   diffuseColor.rgb = mix( diffuseColor.rgb, vec3( ${C.face.map(f).join(', ')} ), gorseOn * gpRock * ${f(GP.rockMix)} ); }
   float bkFar = cragNoise( vec3( vCragW.x, 0.0, vCragW.z ) / ${f(B.farPatch)} ), bkWood = cragNoise( vec3( vCragW.x, 0.0, vCragW.z ) / ${f(B.farWood)} + 5.3 );
   diffuseColor.rgb *= mix( 1.0, mix( ${f(B.farTone[0])}, ${f(B.farTone[1])}, bkFar ), farOn );
   diffuseColor.rgb = mix( diffuseColor.rgb, vec3( ${COLOURS.farWood.map(f).join(', ')} ), farOn * smoothstep( ${f(B.farWoodAt-B.soft/3)}, ${f(B.farWoodAt+B.soft)}, bkWood ) * ${f(B.woodMix)} ); }`)
@@ -279,6 +293,8 @@ float cragNoise( vec3 x ) { vec3 i = floor( x ), f = fract( x ); f = f * f * ( 3
  float airShaded = airCap < 1.0 ? 1.0 : 0.0;
  // at night (airNight under 1) a capped part veils fully to its dark target: a silhouette, never lit above the sky
  float airAmount = mix( min( airFog, airCap ), 1.0, airShaded * ( 1.0 - airNight ) / ${(1-NIGHT_AIR.dark).toFixed(3)} );
+ // W20 C6: at night the gorse (GORSE_AIR's cap) veils fully, no ochre cast (GORSE_PATCH.night; zero by day, airNight 1)
+ airAmount = mix( airAmount, 1.0, airShaded * step( ${(CRAG_AIR.cap+.03).toFixed(3)}, vAir.x ) * ( 1.0 - smoothstep( ${(GORSE_AIR.cap+.02).toFixed(3)}, ${(GORSE_AIR.cap+.06).toFixed(3)}, vAir.x ) ) * clamp( ( 1.0 - airNight ) * ${GORSE_PATCH.night.toFixed(1)}, 0.0, 1.0 ) );
  // W11 C6 pass 2: by day the plain's horizon share (its shade over LAND_AIR's, HORIZON_AIR) veils toward the sky's own horizon colour
  // (the scene background, which the atmosphere paints as the dome's horizon), not the bluer fog colour: no hue line at the edge
  float airHorizon = clamp( ( vAir.y - ${LAND_AIR.shade.toFixed(3)} ) / ${(HORIZON_AIR.shade-LAND_AIR.shade).toFixed(3)}, 0.0, 1.0 ) * ( airNight - ${NIGHT_AIR.dark.toFixed(3)} ) / ${(1-NIGHT_AIR.dark).toFixed(3)};

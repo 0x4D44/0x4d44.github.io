@@ -240,15 +240,28 @@ export function castleRockFace<M extends THREE.Material>(m:M):M{
  *  (castleRockFace) on the Calton crag's box, eased out over `edge` m, the ground leaning past `from` (normal y) to `to` taking the
  *  jointed-rock map (CRAG_JOINTS) on its vertical plane at `contrast`, in the crag's own red-brown (CALTON_CRAG.tones, mean) at `tone`,
  *  so the ramp reads as the crag's jointed rock with its ledges, not a texture smeared down the fall line. ASSUMED. */
-export const CALTON_ROCK_FACE={from:.82,to:.6,edge:12,contrast:.6,tone:.95} as const;
+/** W20 C4 (both city scorers, 318381d5: the crag, d2 x 190-420, y 350-470, "banded brown facets with streaks", where R-wv3-d2 shows it
+ *  mostly vegetated, red-brown rock ledges between): the jointed map's `contrast` .6 to .4 (the streaks), and CALTON_SCRUB over it. */
+export const CALTON_ROCK_FACE={from:.82,to:.6,edge:12,contrast:.4,tone:.95} as const;
+/** W20 C4: the Calton crag's ground ramp (the CALTON_ROCK_FACE zone, its steep share) mostly under scrub: where a two-octave noise on
+ *  `cells` m (weighted `mix`, in world space) passes `at` (soft between), the cover's program lays a scrub between `dark` and `light`
+ *  (linear, by a third noise on `toneCell` m), `share` of the way; the rest stays the red-brown rock with its joints, so the rock shows
+ *  as ledges and breaks between the bushes. The crag's own stepped blocks (CALTON_CRAG) stay rock. ASSUMED tones and share. */
+export const CALTON_SCRUB={cells:[5,2],mix:[.6,.4],at:[.4,.52],toneCell:11,dark:[.032,.046,.016],light:[.066,.078,.026],share:.92} as const;
+/** W20 C6 (city scorer 2, 318381d5: the Calton Hill grass, wv-calton-hill-panorama x 0-900, y 580-800, "uniform saturated green fills"):
+ *  inside `box` ([x0, x1, z0, z1], Calton Hill's summit, the burial ground and its west shoulder) on ground no steeper than `flat`
+ *  (normal y), the grass (the fragment's grassiness past `grass`) is desaturated to `sat` of its colour about its own luminance, shaded
+ *  `amp` either way by a `cell` m noise, and drawn `straw` of the way toward a dry olive-straw of the same luminance (`strawTint`) where
+ *  a `strawCell` m noise passes `strawAt`. Rough hill grass, not a mown lawn. ASSUMED. */
+export const CALTON_LAWN={box:[200,720,-560,-140] as const,flat:.8,grass:[.42,.6],sat:.72,amp:.1,cell:7,strawCell:26,strawAt:[.55,.72],straw:.45,strawTint:[1.25,1.1,.55]} as const;
 export function caltonRockFace<M extends THREE.Material>(m:M):M{
  const before=m.onBeforeCompile,key=m.customProgramCacheKey(),[x0,x1,z0,z1]=CALTON_CRAG.box.map(v=>v.toFixed(1)),F=CALTON_ROCK_FACE;
  const lin=(c:number)=>Math.pow(c/255,2.2),tone=CALTON_CRAG.tones.map(h=>{const v=parseInt(h.slice(1),16);return [lin((v>>16)&255),lin((v>>8)&255),lin(v&255)];}).reduce((a,c)=>a.map((x,i)=>x+c[i]/CALTON_CRAG.tones.length),[0,0,0]).map(v=>v*F.tone);
- const rock=cragJointTexture(),size=(1/CRAG_JOINTS.size).toFixed(5),e=F.edge.toFixed(1);
+ const rock=cragJointTexture(),size=(1/CRAG_JOINTS.size).toFixed(5),e=F.edge.toFixed(1),SC=CALTON_SCRUB,L=CALTON_LAWN;
  m.onBeforeCompile=(sh,r)=>{before.call(m,sh,r);sh.uniforms.caltonRockMap={value:rock};
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vCaltonRockW;\nvarying vec3 vCaltonRockN;')
    .replace('#include <project_vertex>','#include <project_vertex>\nvCaltonRockW = (modelMatrix * vec4(transformed,1.0)).xyz;\nvCaltonRockN = normalize(mat3(modelMatrix)*objectNormal);');
-  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D caltonRockMap;\nvarying vec3 vCaltonRockW;\nvarying vec3 vCaltonRockN;')
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D caltonRockMap;\nvarying vec3 vCaltonRockW;\nvarying vec3 vCaltonRockN;\nfloat caltonHash( vec3 p ) { p = fract( p * 0.3183099 + 0.1 ); p *= 17.0; return fract( p.x * p.y * p.z * ( p.x + p.y + p.z ) ); }\nfloat caltonNoise( vec3 x ) { vec3 i = floor( x ), f = fract( x ); f = f * f * ( 3.0 - 2.0 * f );\n return mix( mix( mix( caltonHash( i ), caltonHash( i + vec3( 1, 0, 0 ) ), f.x ), mix( caltonHash( i + vec3( 0, 1, 0 ) ), caltonHash( i + vec3( 1, 1, 0 ) ), f.x ), f.y ),\n  mix( mix( caltonHash( i + vec3( 0, 0, 1 ) ), caltonHash( i + vec3( 1, 0, 1 ) ), f.x ), mix( caltonHash( i + vec3( 0, 1, 1 ) ), caltonHash( i + vec3( 1, 1, 1 ) ), f.x ), f.y ), f.z ); }')
    .replace('#include <map_fragment>',`#include <map_fragment>
 // calton-rock-face-begin
 { vec3 n = normalize(vCaltonRockN);
@@ -259,7 +272,27 @@ export function caltonRockFace<M extends THREE.Material>(m:M):M{
   vec3 rockTex = mix(vec3(1.0), texture2D(caltonRockMap, ruv*${size}).rgb*${(cragMapScale).toFixed(4)}, ${F.contrast.toFixed(2)});
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(${tone.map(v=>v.toFixed(4)).join(',')})*rockTex, steep);
  } }
-// calton-rock-face-end`);};
+// calton-rock-face-end`).replace('#include <color_fragment>',`#include <color_fragment>
+// calton-scrub-lawn-begin (W20 C4/C6: CALTON_SCRUB, CALTON_LAWN)
+{ vec3 n = normalize(vCaltonRockN);
+ float zone = smoothstep(${x0}-${e},${x0},vCaltonRockW.x)*(1.0-smoothstep(${x1},${x1}+${e},vCaltonRockW.x))*smoothstep(${z0}-${e},${z0},vCaltonRockW.z)*(1.0-smoothstep(${z1},${z1}+${e},vCaltonRockW.z));
+ float steep = zone*(1.0-smoothstep(${F.to.toFixed(2)},${F.from.toFixed(2)},abs(n.y)));
+ if (steep > 0.0) {
+  float sn = ${SC.mix[0].toFixed(3)}*caltonNoise(vCaltonRockW/${SC.cells[0].toFixed(2)}) + ${SC.mix[1].toFixed(3)}*caltonNoise(vCaltonRockW/${SC.cells[1].toFixed(2)}+3.1);
+  vec3 scrub = mix(vec3(${SC.dark.map(v=>v.toFixed(4)).join(',')}), vec3(${SC.light.map(v=>v.toFixed(4)).join(',')}), caltonNoise(vCaltonRockW/${SC.toneCell.toFixed(2)}+5.0));
+  diffuseColor.rgb = mix(diffuseColor.rgb, scrub, steep*smoothstep(${SC.at[0].toFixed(3)},${SC.at[1].toFixed(3)},sn)*${SC.share.toFixed(3)});
+ }
+ float lawnZone = step(${L.box[0].toFixed(1)},vCaltonRockW.x)*step(vCaltonRockW.x,${L.box[1].toFixed(1)})*step(${L.box[2].toFixed(1)},vCaltonRockW.z)*step(vCaltonRockW.z,${L.box[3].toFixed(1)})*step(${L.flat.toFixed(2)},n.y);
+ if (lawnZone > 0.0) {
+  vec3 c = diffuseColor.rgb; float l = dot(c, vec3(0.2126,0.7152,0.0722));
+  float green = smoothstep(${L.grass[0].toFixed(2)},${L.grass[1].toFixed(2)},(c.g-0.5*(c.r+c.b))/(l+0.02));
+  vec3 lawn = mix(vec3(l), c, ${L.sat.toFixed(3)});
+  lawn = mix(lawn, l*vec3(${L.strawTint.map(v=>(v/(.2126*L.strawTint[0]+.7152*L.strawTint[1]+.0722*L.strawTint[2])).toFixed(4)).join(',')}), ${L.straw.toFixed(3)}*smoothstep(${L.strawAt[0].toFixed(3)},${L.strawAt[1].toFixed(3)},caltonNoise(vec3(vCaltonRockW.x,0.0,vCaltonRockW.z)/${L.strawCell.toFixed(2)}+9.1)));
+  lawn *= 1.0 + ${L.amp.toFixed(3)}*(2.0*caltonNoise(vec3(vCaltonRockW.x,0.0,vCaltonRockW.z)/${L.cell.toFixed(2)}+2.3)-1.0);
+  diffuseColor.rgb = mix(c, lawn, green);
+ }
+}
+// calton-scrub-lawn-end`);};
  m.customProgramCacheKey=()=>`${key}+calton-rock-face`;
  return m;
 }
@@ -345,7 +378,10 @@ export const MODERN_STONE={rgb:[1.62,1.54,1.34] as const, // pass 2: 1.3 still r
  *  wall's (110,101,79); north-bridge x 655-685, y 500-560, (124,112,89) against (108,100,79); R-wv3-d2 one stone): the ashlar material
  *  is paler than the windowed sandstone, so the shaft's colour takes `blind`, MEASURED: p2's ratio (linear .72-.74) left the shaft (105,95,72) against the wall's
  *  (110,101,79) in pass 3's own capture, so each channel lifted by that ratio's own gap. */
-export const CALTON_ROAD_BLOCK={id:'way/119743867',stone:[1.7,1.48,1.1] as const,at:[239.3,-122.0] as Pt,r:2.4,sides:16,over:3.2,cap:4.2,windowed:3.6,blind:[.8,.84,.88] as const} as const;
+/** W20 C4 (city scorer 2, 318381d5: the block's walls, d2 x 0-190, y 375-510, "pale cream" where R-wv3-d2 shows dark brownish
+ *  stone; MEASURED on the 318381d5 capture, wall between windows x 0-140, y 400-500: (100, 94, 76)): `stone` 1.7,1.48,1.1 to a
+ *  sooted red-brown sandstone, each channel scaled in linear light to land the wall near (84, 72, 64). ASSUMED, after R-wv3-d2. */
+export const CALTON_ROAD_BLOCK={id:'way/119743867',stone:[1.16,.82,.75] as const,at:[239.3,-122.0] as Pt,r:2.4,sides:16,over:3.2,cap:4.2,windowed:3.6,blind:[.8,.84,.88] as const} as const;
 export const modernBlock=(b:{id:string;tags:Record<string,string|undefined>}):boolean=>(b.tags.building==='office'&&b.id!==EAST_STATION_OFFICE&&b.id!==WEST_STATION_OFFICE)||(MODERN_STONE.ids as readonly string[]).includes(b.id);
 /** Whether a block takes a CITY_BANDS tone: windowed fabric only (not plain: elevated, small or a PLAIN_KINDS kind), not an OSM
  *  building:part, not in the Castle's box. */

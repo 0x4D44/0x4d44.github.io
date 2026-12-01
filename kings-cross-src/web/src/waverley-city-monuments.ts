@@ -16,12 +16,12 @@ export const NELSON={tower:'way/465938528',drum:'way/465938538',base:'way/151865
 /** Wave 4 (scorer: "a smooth pale cylinder", where R-wv3-d2 shows a darker, battlemented, stepped telescope tower): the stone sooted to
  *  `tone` like the obelisk beside it; each of the five stages `step` narrower than the one below; string courses `course` m proud and
  *  `courseH` m tall, so the steps read at 400 m. ASSUMED, after R-wv3-d2. */
-export const NELSON_FORM={tone:.4,step:.12,course:.35,courseH:.5,
+export const NELSON_FORM={tone:.55,step:.12,course:.35,courseH:.5,
  /** wave 6 (city baseline, C4 1st gap: Nelson "a plain tube" at 400 m in wv-calton-hill-d2, where R-wv3-d2 shows a stepped, battlemented
   *  telescope tower with a dark crown): the fifth stage and the sixth each end in a corbelled parapet, a band `parapetH` m tall standing
   *  `proud` (fifth) and `proud6` (sixth) m out over a corbel course `corbelH` m tall, carrying merlons `battlement` (BATTLEMENT's 0.7 m
   *  merlons are under a pixel there); the sixth stage, its parapet and the mast in the darker `crown` tone. ASSUMED, after R-wv3-d2. */
- proud:1.1,proud6:.7,parapetH:1.1,corbelH:.6,battlement:{merlon:1.3,gap:1,height:1.3,depth:.6},crown:.25,
+ proud:1.1,proud6:.7,parapetH:1.1,corbelH:.6,battlement:{merlon:1.3,gap:1,height:1.3,depth:.6},crown:.38,
  /** wave 7 (city baseline, C4 3rd gap: Nelson "too slim", "reads like a lighthouse", where R-wv3-d2 shows a stout tower about as wide
   *  as the obelisk in front of it): every stage's radius `stout` times the OSM part's (OSM's drum, 23 m2, draws a 5.4 m tower; the photo's
   *  is about as wide as the obelisk's 3.2 m shaft some 200 m nearer, so about 7.5 m); the stone `tone` .5 to .4, the sooted dark grey
@@ -30,7 +30,11 @@ export const NELSON_FORM={tone:.4,step:.12,course:.35,courseH:.5,
   *  R-wv3-d2 shows a slimmer tower stepping in like a telescope, about 0.8 of the obelisk's width there): wave 7's `stout` 1.4 drew it as
   *  wide as the obelisk, its 0.06 steps under a pixel: `stout` 1.4 to 1.15 and `step` .06 to .12 of the first stage's radius (0.37 m a
   *  side at 3.1 m, about a pixel at 400 m; p1's .1 read as faint ticks), so the stages read as a telescope's draws, the fifth 0.52 of the first. ASSUMED, after R-wv3-d2. */
- stout:1.15} as const;
+ /** W20 C4 (city scorer 2, 318381d5: Nelson in wv-calton-hill-d2, x 135-155, y 190-260, "a little slender and very dark against the
+  *  photo's broader stone tower"; MEASURED on the 318381d5 capture: 15 px wide beside the obelisk's 20, mean (55, 61, 70), where
+  *  R-wv3-d2's is about 0.85 of the obelisk's width): `stout` 1.15 to 1.3, `tone` .4 to the obelisk's .55 (OBELISK_FORM.tone) and the
+  *  crown .25 to .38, still darker than the drum (under 0.7 of it). ASSUMED, after R-wv3-d2. */
+ stout:1.3} as const;
 /** The National Monument's 12 columns (OSM building:parts, 3 to 13 m on the stylobate): 8 across the west front, 2 returns each side. */
 export const NATIONAL_COLUMNS=['way/465938541','way/465938545','way/465938548','way/465938551','way/465938555','way/465938558','way/465938562','way/465938565','way/465938568','way/465938572','way/465938575','way/465938582'] as const;
 /** Wave 5 (scorer: the National Monument "a thin pergola" at distance, where LB27820 is a Greek Doric colonnade): its OSM architrave
@@ -63,7 +67,12 @@ export const ST_GILES_TONE=.58;
  *  shows it battlemented, with a round tower over its north-west corner. The tower stands on the round bay the OSM outline maps there
  *  (a run of outline points on one circle, `roundBays`), ASSUMED `towerRise` m over the parapet, and both tops carry BATTLEMENT
  *  merlons. Its sooted stone at ASSUMED `tone`. The fabric still draws the block itself. */
-export const GOVERNORS_HOUSE={id:'way/239888878',towerRise:3.5,tone:.7,
+/** W20 C4 (city scorer 1, 318381d5: "Governor's House and the turreted block are dark flat boxes with few openings, and their towers
+ *  are under-detailed"; R-wv3-d2: the round tower rises a storey clear of the house, both towers pierced by tall windows): the round
+ *  tower rises `towerRise` 3.5 to 5 m (still under the square tower's 5.5); each tower carries `windows`: on every face of the square
+ *  tower and at four points round the round one, a dark opening `w` m wide and `h` m tall, its sill `sill` m over the parapet, `proud`
+ *  m off the wall, in `tone` (linear, the stone's vertex tone scale). ASSUMED sizes, after R-wv3-d2. */
+export const GOVERNORS_HOUSE={id:'way/239888878',towerRise:5,tone:.7,windows:{w:.9,h:2.1,sill:1.3,proud:.04,tone:.12,round:4},
  /** wave 4 (scorer: R-wv3-d2 shows a square crenellated tower beside the round one; only the round one read): a square tower `side` m on
   *  plan, centred at `at` inside the outline's south-west corner (the corner left of the round bay from the station roof), `rise` m over
   *  the parapet, battlemented. Position, size and rise ASSUMED, after R-wv3-d2 (it stands a little over the round tower there). */
@@ -348,6 +357,12 @@ export function governorsHouse(b:Batch,house:{outer:Pt[]}|undefined,height:numbe
   merlons(b,circle(bay.c,bay.r-BATTLEMENT.depth/2,12),()=>top,true,m=>{const dx=m[0]-bay.c[0],dz=m[1]-bay.c[1],l=Math.hypot(dx,dz)||1;return [dx/l,dz/l];});}
  // the batch is toned for the pale Calton stone: this house is the sooted city stone
  for(let i=start*3;i<b.colors.length;i+=3)b.colors.splice(i,3,...col);
+ // W20 C4: the towers' openings (GOVERNORS_HOUSE.windows), each a dark quad standing just off its wall
+ const W=G.windows,dark:[number,number,number]=[W.tone,W.tone,W.tone],ya=roof+W.sill,yb=ya+W.h;
+ const opening=(m:Pt,o:Pt)=>{const t:Pt=[-o[1],o[0]],h=W.w/2,p=(s:number,y:number):V3=>[m[0]+o[0]*W.proud+t[0]*s,y,m[1]+o[1]*W.proud+t[1]*s];
+  b.poly([p(-h,ya),p(h,ya),p(h,yb),p(-h,yb)],[[0,0],[W.w,0],[W.w,W.h],[0,W.h]],{facing:[o[0],0,o[1]],color:dark});};
+ {const {at:[x,z],side}=G.square,h=side/2;for(const o of [[1,0],[-1,0],[0,1],[0,-1]] as Pt[])opening([x+o[0]*h,z+o[1]*h],o);}
+ if(bay)for(let k=0;k<W.round;k++){const a=(k+.5)/W.round*Math.PI*2,o:Pt=[Math.cos(a),Math.sin(a)];opening([bay.c[0]+o[0]*bay.r,bay.c[1]+o[1]*bay.r],o);}
 }
 /** The Nelson Monument: star base with a battlemented top; five stages stepping in, each with a string course, the fifth battlemented;
  *  the narrower sixth stage, battlemented, to the OSM 32 m; the mast and time ball above (HES). */
