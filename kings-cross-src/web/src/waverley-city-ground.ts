@@ -213,7 +213,8 @@ export function inWestGardens(x:number,z:number,L:Landuse=WAVERLEY_LANDUSE):bool
  *  its radius (a narrow head) and `depth` of its height deep (the pale trunk below it), drawn with the tall narrow form (crownShape) and the birch bark. MEASURED, Node projection from the frozen
  *  eye: castle view x about 680, its crown y 460-600, its top under the Castle's walls (y 440-450 against y 350-415); 5.9 m off the nearest path, no crown
  *  within 3 m. Place and size ASSUMED (R-wv3-a). */
-export const BIRCH_SPECIMEN={at:[-601,72] as Pt,height:10,crown:2.4,depth:.62} as const;
+// landing scorer (p3): its trunk a flat mid-grey post: its own paler bark `bark` (sRGB), mottled in the trunks' program (BIRCH_MOTTLE)
+export const BIRCH_SPECIMEN={at:[-601,72] as Pt,height:10,crown:2.4,depth:.62,bark:[.82,.8,.75] as const} as const;
 export const BIRCH_BARK=.6,BIRCH={height:16,radius:.55,tone:[.58,.56,.5]} as const; // pass 3: the bark a weathered light grey, not BARK_PALETTE's white (own capture: the nearest birch, 37 m out, a white post) // a birch is a smaller, slimmer tree (a 21 m bank tree's trunk drew a pale column, own capture)
 /** W14 C3 (both city scorers, 7f37b527: the rock-foot band of wv-castle-from-princes-st, x 560-1000, y 480-640, "isolated small saplings
  *  on bare slope"; R-wv3-a: a dense continuous canopy and shrub banks screen the lower rock, the crag bare only near the wall foot). OSM
@@ -861,7 +862,7 @@ export function buildWaverleyCityGround(ground:Terrain,footprints:Footprints,LAN
     // W12 C3: a tall narrow crown is a birch on BIRCH_BARK of them, its white bark with it; a conifer's bark is the darkest; the white bark
     // only on a tree a birch's size (own capture: a 21 m tree's white trunk drew a pale column)
     const birch=wv&&t.height<=BIRCH.height&&formOf(t).form==='tall'&&(!!t.birch||hash(t.x,t.z,49)<BIRCH_BARK);if(birch){m.compose(new THREE.Vector3(t.x,t.y-.4+th/2,t.z),q,new THREE.Vector3(tr*BIRCH.radius,th,tr*BIRCH.radius));trunks.setMatrixAt(i,m);}
-    if(wv){const f=formOf(t).form;if(birch){const [a,b,c]=BIRCH.tone;col.setRGB(a,b,c,THREE.SRGBColorSpace);}else if(f==='conifer'){const [a,b,c]=BARK_PALETTE[0].rgb;col.setRGB(a,b,c,THREE.SRGBColorSpace);}else barkColour(hash(t.x,t.z,47)*(t.height<=BIRCH.height?1:1-BARK_PALETTE[2].share),col);trunks.setColorAt(i,col);}});
+    if(wv){const f=formOf(t).form;if(birch){const [a,b,c]=t.birch?BIRCH_SPECIMEN.bark:BIRCH.tone;col.setRGB(a,b,c,THREE.SRGBColorSpace);}else if(f==='conifer'){const [a,b,c]=BARK_PALETTE[0].rgb;col.setRGB(a,b,c,THREE.SRGBColorSpace);}else barkColour(hash(t.x,t.z,47)*(t.height<=BIRCH.height?1:1-BARK_PALETTE[2].share),col);trunks.setColorAt(i,col);}});
    if(trunks.instanceColor)trunks.instanceColor.needsUpdate=true;
    trunks.instanceMatrix.needsUpdate=true;trunks.name='waverley-tree-trunks';trunks.computeBoundingSphere();group.add(trunks);stats.triangles+=trunked.length*(trunkG.index?trunkG.index.count:trunkG.getAttribute('position').count)/3;stats.drawCalls++;}
  }

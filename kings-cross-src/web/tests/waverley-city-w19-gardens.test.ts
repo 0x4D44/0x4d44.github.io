@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {buildWaverleyScene} from '../src/waverley-scene.ts';
 import {placeTrees,Footprints,inWestGardens,ROCK_FOOT,BIRCH,BIRCH_SPECIMEN,ROCK_FOOT_EMERGENT,rockFootLift,LAWN_FLAT,LAWN_EVEN} from '../src/waverley-city-ground.ts';
-import {CANOPY_CLUMPS,CANOPY_OPEN} from '../src/waverley-city-trees.ts';
+import {CANOPY_CLUMPS,CANOPY_OPEN,BIRCH_MOTTLE,BARK_PALETTE} from '../src/waverley-city-trees.ts';
 import {unpackWaverleyScene} from '../../core/waverley-data.ts';
 import sceneFile from '../src/data/waverley-scene.json' with {type:'json'};
 
@@ -31,11 +31,15 @@ test('W19 C3: a castle-side tree\'s crown is open clumps, each lit on top, its u
  assert.ok(fs.indexOf('leafBumpK = mix(')<fs.indexOf('* leafBumpK * ('),'set before the bump reads it');
  assert.ok(fs.includes('the world mottle (leafBreakup\'s LEAF_BREAKUP.shade) out again'),'no smear where the leaves show');
  assert.ok(fs.includes('W19 C3: a castle-side tree\'s clumps lit on top'));
- for(const v of [...K.rim,K.gain,K.nearGain,K.self,...K.under,K.leaf.scale,...K.leaf.shade,K.ragged])assert.ok(fs.includes(f(v)),`${v}`);
+ for(const v of [K.gain,K.nearGain,K.self,...K.under,...K.leaf.world,...K.leaf.shade,K.ragged,K.fray.amp,K.fray.scale])assert.ok(fs.includes(f(v)),`${v}`);
  // castle-side trees only (the same gate as the W18 night tone), never the Scott view's East Gardens
  assert.match(fs,/if \( vLeafCastle > 0\.5 \) \{/);assert.ok(CANOPY_OPEN.box[1]<-300);
  // landing scorer (p2, deliberate): the holes read as painted dabs and left pale shards, so none is cut; the near rim is cut shallower
  assert.ok(!fs.includes('vLeafSeed * 53.0'),'no holes in the clumps');
+ // landing scorer (p3): no crease (the corner tilt out), no dark rim, leaves running across clumps, a fine fray a few px deep
+ assert.ok(fs.includes('normal = normalize( normal - leafNear * vec3( vLeafUV *'),'the near clumps untilted');
+ assert.ok(fs.includes(`vLeafW / ${f(K.leaf.world[0])}`)&&K.leaf.world[0]<=.5,'world-space leaves');
+ assert.ok(K.fray.amp>0&&K.fray.amp<=.2,'a fray, never a hole');
  assert.ok(K.ragged>0&&K.ragged<1&&fs.includes(`mix( 1.0, ${f(K.ragged)}, vLeafCastle *`),'a shallower rim on the near castle-side clumps');
  assert.ok(K.leaf.detailPx[0]>=6);
 });
@@ -55,6 +59,13 @@ test('W19 C3: a specimen birch on the near lawn terrace: tall and narrow, pale-t
   const top=new THREE.Vector3(p.x,p.y+s.y,p.z).project(cam),y=(1-top.y)*400,x=(top.x+1)*640;
   assert.ok(y>430,`top at y ${y.toFixed(0)}`);assert.ok(x>600&&x<720,`at x ${x.toFixed(0)}`);}
  assert.ok(found,'drawn with the garden crowns');
+ // landing scorer (p3): the trunk a flat mid-grey post: its own paler bark, mottled in the trunks' program, and only it
+ const lin=(c:number)=>((c+.055)/1.055)**2.4,lum=(r:readonly number[])=>.2126*lin(r[0])+.7152*lin(r[1])+.0722*lin(r[2]);
+ assert.ok(lum(BIRCH_SPECIMEN.bark)>BIRCH_MOTTLE.from&&BARK_PALETTE.every(b=>lum(b.rgb)<BIRCH_MOTTLE.from)&&lum(BIRCH.tone)<BIRCH_MOTTLE.from,'only the specimen mottled');
+ const trunks=scene.group.getObjectByName('waverley-tree-trunks') as THREE.InstancedMesh,tfs=program(trunks.material as THREE.Material).fragmentShader,c=new THREE.Color();
+ assert.ok(tfs.includes('W19 C3: the specimen birch')&&tfs.includes(`step( ${BIRCH_MOTTLE.from.toFixed(3)},`));
+ let pale=0;for(let i=0;i<trunks.count;i++){trunks.getMatrixAt(i,m);m.decompose(p,q,s);trunks.getColorAt(i,c);if(Math.hypot(p.x-BIRCH_SPECIMEN.at[0],p.z-BIRCH_SPECIMEN.at[1])<.01){pale++;assert.ok(.2126*c.r+.7152*c.g+.0722*c.b>BIRCH_MOTTLE.from,'its trunk the pale bark');}}
+ assert.equal(pale,1);
 });
 
 test('W19 C3: some rock-foot belt crowns are emergent heads, grown upward',()=>{
