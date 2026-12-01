@@ -550,7 +550,9 @@ export const GRASS_TUFT={cells:[.12,.35,1.2],mix:[.4,.35,.25],amp:.26,tussock:[.
  *  a green, and so are the light stripes (own capture, p1: the banding is chiefly the 4 m mown stripes, their light band a pale yellow).
  *  ASSUMED. */
 // own capture (p2): even .65 and the near stripe push at .06 (GROUND_CRISP.stripe, now .03) left the Scott lawn's bands at luminance std 27.9 (base 32.0)
-export const LAWN_EVEN={even:.85,patch:[150,195,85] as const} as const;
+// W19 C3 (own capture p1e: with the paint flattened, the Scott lawn's near band, y 560-800, kept a luminance spread of 17.4 (BASE 19.2),
+// the rest the 16 m terrain's facets lit): even .85 to .95, still under 1 so the slope reads (W18's bound)
+export const LAWN_EVEN={even:.95,patch:[150,195,85] as const} as const;
 /** W19 C3 (wave-18 landing scorer: the Scott view's lawn, x 0-1050, y 470-800, still carries faint broad tone waves; R-wv3-b: a flat mown
  *  green with only subtle stripes): on a mown lawn near the eye (LAWN_EVEN's mask) the cover's program takes out most of the paint's tone
  *  variation: the fragment is scaled by the luminance of the map's mip `wide` (2^wide texels, about 64 m) over its own sample's, `flat`

@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {buildWaverleyScene} from '../src/waverley-scene.ts';
-import {placeTrees,Footprints,inWestGardens,ROCK_FOOT,BIRCH,BIRCH_SPECIMEN,ROCK_FOOT_EMERGENT,rockFootLift,LAWN_FLAT} from '../src/waverley-city-ground.ts';
+import {placeTrees,Footprints,inWestGardens,ROCK_FOOT,BIRCH,BIRCH_SPECIMEN,ROCK_FOOT_EMERGENT,rockFootLift,LAWN_FLAT,LAWN_EVEN} from '../src/waverley-city-ground.ts';
 import {CANOPY_CLUMPS,CANOPY_OPEN} from '../src/waverley-city-trees.ts';
 import {unpackWaverleyScene} from '../../core/waverley-data.ts';
 import sceneFile from '../src/data/waverley-scene.json' with {type:'json'};
@@ -79,6 +79,8 @@ test('W19 C3: a mown lawn near the eye loses its broad tone waves, the stripes k
  assert.ok(fs.includes(`${f(L.flat)} * crispLawn`),'only on the mown lawn near the eye');
  // the wide mip spans the broad patches (LAWN.patch 18 m, up to 1.2 x across); the stripes keep a subtle share of their contrast
  assert.ok(2**L.wide>=36,'patches averaged');assert.ok(L.flat>=.5,'stripes subtle');
+ // the lawn lit nearer one even sheet (own capture p1e: the facets' light the rest of the bands), still under 1 (W18)
+ assert.ok(LAWN_EVEN.even>=.9&&LAWN_EVEN.even<1);
  assert.ok(L.clamp[0]>=.75&&L.clamp[1]<=1.3&&L.flat<1);
  assert.ok(fs.includes(`w = max( fwidth( k0 ), 1e-3 ) * ${f(L.soft)}`)&&L.soft<1.5,'a narrower edge band than GROUND_CRISP.soft');
 });
