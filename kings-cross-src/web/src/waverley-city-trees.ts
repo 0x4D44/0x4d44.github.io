@@ -95,7 +95,8 @@ export const CANOPY_NIGHT={tree:2.5} as const;
 /** W18 C3 (the same scorers: R-wv3-a's canopies are loose, with light gaps): a castle-side crown (instance origin inside `box`, [x0, x1, z0,
  *  z1], the castle-side trees' MEASURED extent) at least `from` m across its radius draws its leaf clumps `open` (a seed per tree, the low
  *  end the most open) of their size, so sky and light show between the clumps of the looser crowns. ASSUMED. */
-export const CANOPY_OPEN={box:[-800,-430,180,480] as const,open:[.74,1],from:7} as const; // own capture (p1): from 2.5 opened the rock-foot belt too, its rock showing between floating clumps; the big garden crowns only
+// own capture (p3): the box first drawn ([-800, -430, 180, 480]) missed the near garden trees (z 14-180), one glowing grey-teal at night
+export const CANOPY_OPEN={box:[-910,-340,10,485] as const,open:[.74,1],from:7} as const; // own capture (p1): from 2.5 opened the rock-foot belt too, its rock showing between floating clumps; the big garden crowns only
 /** The crown's shape per tree, from seeds in [0, 1): its two horizontal radii 0.82-1 of the placed crown (never wider: the placed crown
  *  is what clears the walls), its depth 0.85-1.3 of the placed depth, and a lean of up to CROWN_LEAN radians. One tree in TALL_NARROW.share
  *  (round 1 score: R-wv3-a has birch and poplar shapes among the round crowns) is a tall narrow crown instead: TALL_NARROW.width of the
