@@ -36,7 +36,9 @@ test('wave 13 F5 item 2 (R-wv1-d2): a roof on horizontal ties; each tree four he
  for(const tr of st.trees as {arms:number;twigs:number;armTops:{s:number;y:number}[];ties:number[];y0:number}[]){
   assert.equal(tr.arms,4);assert.equal(tr.twigs,0);
   for(const a of tr.armTops){assert.ok(tr.ties.some(s=>Math.abs(s-a.s)<1e-6),`arm at s ${a.s.toFixed(2)} meets a tie`);assert.ok(a.y>tr.y0+3,'up at the roof');}}
- assert.ok(STEPS_ROOF.arm*WAVERLEY_STEPS.tree>=.2,'heavy arms, at least 0.2 m');
+ // (re-pinned, wave 19: both frontage scorers on 7a84404b named the trees thick tubes against R-wv1-d2's slender trunks, so the arms
+ // are 0.18 m; the floor 0.17 m, was 0.2, still well over the 0.11 m twigs wave 13 removed)
+ assert.ok(STEPS_ROOF.arm*WAVERLEY_STEPS.tree>=.17,'heavy arms, at least 0.17 m');
  // a level tie: structure vertices at the same height at both edges of the strip mid-bay
  const f=st.frame,cp=st.canopy as {s:number;y:number}[],k=cp[3],m=(k.s+cp[4].s)/2,P=mesh('waverley-frontage-structure').geometry.getAttribute('position');
  const ys=(t:number)=>{const p=f.at(m,t),o:number[]=[];for(let i=0;i<P.count;i++)if(Math.hypot(P.getX(i)-p[0],P.getZ(i)-p[1])<.25)o.push(+P.getY(i).toFixed(3));return o;};

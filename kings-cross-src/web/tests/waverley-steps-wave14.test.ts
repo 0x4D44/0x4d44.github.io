@@ -24,7 +24,9 @@ const px=(k:THREE.Camera,x:number,y:number,z:number)=>{const v=new THREE.Vector3
 
 test('wave 14 F5 item 1 (R-wv1-d2): thick trunks, four arms apart (two splays), and a near tree at the head landing\'s hotel side, off the eye\'s line down the units',()=>{
  const st=steps(),f=st.frame;
- assert.ok(WAVERLEY_STEPS.tree>=.3&&STEPS_ROOF.arm*WAVERLEY_STEPS.tree>=.25,'heavy trunks and arms');
+ // (re-pinned, wave 19: both frontage scorers on 7a84404b named the 0.32 m trunks thick tubes against R-wv1-d2's slender ones; the
+ // floors 0.24 m and 0.17 m, were 0.3 and 0.25, still over wave 13's thin 0.22 m forks)
+ assert.ok(WAVERLEY_STEPS.tree>=.24&&STEPS_ROOF.arm*WAVERLEY_STEPS.tree>=.17,'heavy trunks and arms');
  assert.ok(STEPS_ROOF.splay[0]-STEPS_ROOF.splay[1]>=.15,'the pair behind splays wider than the pair ahead');
  const nt=st.nearTree as {x:number;z:number;y0:number;arms:number;armTops:{s:number;y:number}[];ties:number[];t:number};
  assert.ok(nt,'a near tree');assert.equal(nt.y0,st.treads[0].y,'on the head landing');assert.equal(nt.arms,4);

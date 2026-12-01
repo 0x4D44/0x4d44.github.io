@@ -234,8 +234,9 @@ export const TREE_CLAMP={w:.34,h:.22,d:.24,lap:.06} as const;
  *  cameras on short brackets under the beams): at each arm's top, `cans` floodlight cans (radius `r`, length `len`, on a stem `stem` m
  *  long, splayed `splay` m out along the tie either side, aimed down and out) and one camera (`cam`: half-width, half-height,
  *  half-length) on a stem off the clamp's side, in a pale grey a step under the trees' white, the lenses dark (ASSUMED sizes and tones).
+ *  (Pass 2: the cans 0.1 x 0.34 m, were 0.075 x 0.26, and the camera a third larger: at native size pass 1's read as specks.)
  *  On the near tree and the first `trees` trees down the run only: farther down they fall under a few pixels and read as noise. */
-export const TREE_FITTINGS={cans:2,r:.075,len:.26,stem:.12,splay:.32,cam:[.06,.06,.15] as const,camDrop:.2,trees:3,colour:0xc4c8ca,lens:0x3a3e42} as const;
+export const TREE_FITTINGS={cans:2,r:.1,len:.34,stem:.12,splay:.34,cam:[.08,.08,.19] as const,camDrop:.2,trees:3,colour:0xc4c8ca,lens:0x3a3e42} as const;
 /** wave 14 pass 2: the trunk's rounded shoulder over the fork, rings of [height over the trunk's top, radius], in the trunk's radius (ASSUMED) */
 export const TREE_CROWN=[[0,1],[.45,.88],[.8,.55],[.95,.15]] as const;
 /** The escalator's line down a flight: level for ESC_FLAT m from its head (ESC_HEAD m before the flight), then down at ESC_PITCH to
@@ -824,9 +825,12 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
    for(const [a,b,ya,yb] of [[fa,fb,F0-.3,F0+.08],[fa,fb,F1-.12,F1],[fa,fa+.14,F0,F1],[fb-.14,fb,F0,F1]] as [number,number,number,number][])face(a,b,FASCIA_DEPTH+.005,ya,yb,STEPS_COLOURS.trim,lit);
 
    // the underside and top, both pale: the underside's normal faces out of the panel more than down, so it takes the light
-   wb.poly([q(fa,o(fa,0),F0-.3),q(fb,o(fb,0),F0-.3),q(fb,o(fb,FASCIA_DEPTH),F0-.3),q(fa,o(fa,FASCIA_DEPTH),F0-.3)],undefined,{normal:unit([inward[0],-.25,inward[2]]),color:C(STEPS_COLOURS.trim)});
+   // (wave 19 pass 2: the deep box's underside lit as the band's face, `lit`; tipped down it read 63,10,37 from the head eye)
+   wb.poly([q(fa,o(fa,0),F0-.3),q(fb,o(fb,0),F0-.3),q(fb,o(fb,FASCIA_DEPTH),F0-.3),q(fa,o(fa,FASCIA_DEPTH),F0-.3)],undefined,{normal:lit,color:C(STEPS_COLOURS.trim)});
    wb.poly([q(fa,o(fa,0),F1),q(fb,o(fb,0),F1),q(fb,o(fb,FASCIA_DEPTH),F1),q(fa,o(fa,FASCIA_DEPTH),F1)],undefined,{facing:[0,1,0],color:C(STEPS_COLOURS.trim)});
-   for(const se of [fa,fb])wb.poly([q(se,o(se,0),F0-.3),q(se,o(se,FASCIA_DEPTH),F0-.3),q(se,o(se,FASCIA_DEPTH),F1),q(se,o(se,0),F1)],undefined,{normal:se===fa?[-along[0],0,-along[2]]:along,color:C(STEPS_COLOURS.trim)});
+   // (wave 19 pass 2: the near end, toward Princes Street, in the portal's grey: in pink it showed as a stripe beside the fan's fascia from
+   // wv-balmoral-east-end, x 970-975, y 655-670; the head eye sees it edge-on)
+   for(const se of [fa,fb])wb.poly([q(se,o(se,0),F0-.3),q(se,o(se,FASCIA_DEPTH),F0-.3),q(se,o(se,FASCIA_DEPTH),F1),q(se,o(se,0),F1)],undefined,{normal:se===fa?[-along[0],0,-along[2]]:along,color:C(se===fa?STEPS_COLOURS.portalTones[0]:STEPS_COLOURS.trim)});
    fasciaGrade={box:[fv0,fv1],end:wb.count,origin:f.at(fa,0),along,length:fb-fa,F0,F1};
    // the sign column under the fascia's far end
    {const c=fb-.35;signBody[0]=wb.count;obox(wb,q(c,o(c,.07),y+1.55),along,up,inward,[.18,1.25,.07],C(STEPS_COLOURS.fascia));signBody[1]=wb.count;
