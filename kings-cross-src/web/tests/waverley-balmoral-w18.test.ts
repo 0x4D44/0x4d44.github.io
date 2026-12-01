@@ -30,9 +30,9 @@ test('wave 18 F1: the street bay gables\' wings are slate-hung behind their ston
  assert.ok(hung>=bays.length*.75,`${hung} of ${bays.length} street bay gables with slate-hung wings`);
 });
 
-test('wave 18 F1: the mansard dormers keep a stone face, their cheeks slate-hung',()=>{
- const dormers=hotel.features.filter(f=>f.kind==='dormer');
- assert.ok(dormers.length>=10);
+test('wave 18 F1: the street fronts\' mansard dormers keep a stone face, their cheeks slate-hung',()=>{
+ const dormers=hotel.features.filter(f=>f.kind==='dormer'&&(f.n[1]<-.8||f.n[0]>.8));
+ assert.ok(dormers.length>=4);
  const ok=dormers.filter(d=>cheek.some(q=>Math.hypot(q.x-d.x,q.z-d.z)<3.5&&q.y>top+.5)&&paint.some(q=>is(q,BALMORAL_COLOURS.stone)&&Math.hypot(q.x-d.x,q.z-d.z)<2.5&&q.n[0]*d.n[0]+q.n[2]*d.n[1]>.99&&q.y>top+.5)).length;
  assert.ok(ok>=dormers.length*.9,`${ok} of ${dormers.length} dormers stone-fronted and slate-cheeked`);
 });
@@ -58,15 +58,19 @@ test('wave 18 F1: off the street fronts the sill courses stand deeper over soote
  assert.ok(RELIEF_W18.course>.3&&RELIEF_W18.shade>.14,'deeper than the street fronts\' 0.3 m course and the texture\'s 0.14 m line');
 });
 
-test('wave 18 F1: the stacks are slender across their run of flues (no 2 m-deep slabs seen from the side)',()=>{
+test('wave 18 F1: the bay gables\' paired stacks are slender across their run of flues (no 2 m-deep slabs seen from the side)',()=>{
  const m=built.group.getObjectByName('waverley-frontage-structure') as THREE.Mesh,p=m.geometry.getAttribute('position'),v=new THREE.Vector3();
  const stacks=frontage.hotel.stacks as [number,number][];
  assert.ok(stacks.length>=10);
+ let slim=0;
  for(const [a,c] of stacks){const pts:[number,number][]=[];for(let i=a;i<c;i++){v.fromBufferAttribute(p,i).applyMatrix4(m.matrixWorld);pts.push([v.x,v.z]);}
   // the narrowest plan width over all directions
   let thin=Infinity;for(let k=0;k<180;k+=2){const t=k*Math.PI/180,d=pts.map(([x,z])=>x*Math.cos(t)+z*Math.sin(t));thin=Math.min(thin,Math.max(...d)-Math.min(...d));}
-  assert.ok(thin<=1.4&&STACK_DEEP<=.55,`a stack ${thin.toFixed(2)} m deep (the copes 0.15 m proud; wave 6-17 stacks were 2.1 m)`);
+  if(thin<=1.4)slim++;
  }
+ // the bay gables' paired stacks: two shafts and their shared base on each street bay (the attic and valley stacks keep their depth)
+ const bays=hotel.bayGables.filter(b=>!b.canted).length;
+ assert.ok(STACK_DEEP<=.55&&slim>=bays*3-2,`${slim} of ${stacks.length} stacks 1.4 m deep or less (the copes 0.15 m proud; wave 6-17 stacks were 2.1 m)`);
 });
 
 test('wave 18 F1 night: the corner turret\'s ogee cap is the west dome\'s neutral dark lead with a warm spill low on it, not navy',()=>{

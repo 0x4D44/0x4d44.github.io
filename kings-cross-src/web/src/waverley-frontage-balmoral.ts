@@ -743,7 +743,9 @@ function neTurretWindows(b:BalmoralBatches,c:Pt,P:number,ring:readonly Pt[]){
 }
 /** Wave 18 (F1, both frontage baselines 7a84404b: from wv-balmoral-east-end, x 380-560 y 210-330, the stacks on the North Bridge gables,
  *  1.8-2 m deep and seen from the side, read as stepped stone slabs (MEASURED by raycasting the frozen view: the stone there is the stacks'
- *  side faces); R-wv2-a2: slender multi-flue stacks): every stack's half depth across its run of flues, 0.5 m (was 0.9; ASSUMED). */
+ *  side faces); R-wv2-a2: slender multi-flue stacks): the bay gables' paired stacks' half depth across their run of flues, 0.5 m (was 0.9;
+ *  ASSUMED). Pass 3 (the p2 capture: thinned, an attic stack bared the mansard in the valley at east end x 842-846 y 400-405): the stacks
+ *  on the attic and in the valleys keep 0.9 m, as their fronts close the slate behind them. */
 export const STACK_DEEP=.5;
 /** Whether plan point p lies inside ring r (even-odd). */
 const inside=(r:readonly Pt[],p:Pt)=>{let c=false;for(let i=0,j=r.length-1;i<r.length;j=i++){const a=r[i]!,b=r[j]!;if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])c=!c;}return c;};
@@ -789,11 +791,11 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
  // wave 16 (the w16 material p1 LAND score): each stack's paint vertex range, so the night's tower-foot flood can take the stacks round the
  // tower without the gables beside them (waverley-frontage.ts marks them in paintStone.y)
  const stacks:[number,number][]=[];
- const chimney=(s0:V3,along:V3,n:V3,ch:number,hw:number,cans:readonly number[],from=y2-1)=>{
+ const chimney=(s0:V3,along:V3,n:V3,ch:number,hw:number,cans:readonly number[],from=y2-1,deep=STACK_DEEP)=>{
   const s0n=b.paint.count;
-  obox(b.paint,[s0[0],(from+ch)/2,s0[2]],along,[0,1,0],n,[hw,(ch-from)/2,STACK_DEEP],stone);
-  obox(b.paint,[s0[0],ch-.45,s0[2]],along,[0,1,0],n,[hw+.08,.08,STACK_DEEP+.08],cornice);
-  obox(b.paint,[s0[0],ch+.12,s0[2]],along,[0,1,0],n,[hw+.16,.15,STACK_DEEP+.15],cornice);
+  obox(b.paint,[s0[0],(from+ch)/2,s0[2]],along,[0,1,0],n,[hw,(ch-from)/2,deep],stone);
+  obox(b.paint,[s0[0],ch-.45,s0[2]],along,[0,1,0],n,[hw+.08,.08,deep+.08],cornice);
+  obox(b.paint,[s0[0],ch+.12,s0[2]],along,[0,1,0],n,[hw+.16,.15,deep+.15],cornice);
   for(const d of cans)prism(b.paint,s0[0]+along[0]*d,s0[2]+along[2]*d,.17,ch+.27,ch+1.05,6,C(0x7a6a5c),0,true);
   stacks.push([s0n,b.paint.count]);};
  for(let i=0;i<roof.length;i++){
@@ -868,8 +870,11 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
     // wave 18 (F1, both frontage baselines 7a84404b, east end x 300-940 y 210-440: the dormers' stone cheeks between the gables read as more
     // stone slabs; R-wv2-a2: stone-fronted dormers in slate): the dormer's face stays stone, its cheeks slate-hung (mansardCheeks)
     const dq=(c:V3,o:number)=>(x:number,dep:number,y:number):V3=>[c[0]+along[0]*x+n[0]*(o-dep),y,c[2]+along[2]*x+n[2]*(o-dep)];
-    b.paint.poly([dq(c0,1.0)(-1.2,0,y1),dq(c0,1.0)(1.2,0,y1),dq(c0,1.0)(1.2,0,y1+3.0),dq(c0,1.0)(-1.2,0,y1+3.0)],undefined,{normal:n,color:stone});
-    mansardCheeks(b,dq(c0,1.0),1.2,0,2.0,y1,y1+3.0,n,along);
+    // pass 3 (the p2 capture: a west-face dormer's slate cheek showed through the valley by the west dome, east end x 842-846 y 400-405):
+    // on the street fronts only; the faces the Mound sees keep main's stone dormers
+    if(street){b.paint.poly([dq(c0,1.0)(-1.2,0,y1),dq(c0,1.0)(1.2,0,y1),dq(c0,1.0)(1.2,0,y1+3.0),dq(c0,1.0)(-1.2,0,y1+3.0)],undefined,{normal:n,color:stone});
+     mansardCheeks(b,dq(c0,1.0),1.2,0,2.0,y1,y1+3.0,n,along);}
+    else obox(b.paint,[c0[0],y1+1.5,c0[2]],along,[0,1,0],n,[1.2,1.5,1.0],stone);
     obox(b.paint,[c0[0]+n[0]*1.01,y1+1.45,c0[2]+n[2]*1.01],along,[0,1,0],n,[.75,1.0,.01],pane);
     for(const side of [-1,1])b.paint.poly([[c0[0]+along[0]*side*1.35+n[0]*1.05,y1+3.0,c0[2]+along[2]*side*1.35+n[2]*1.05],[c0[0]+n[0]*1.05,y1+3.9,c0[2]+n[2]*1.05],[c0[0]-n[0]*1.0,y1+3.9,c0[2]-n[2]*1.0],[c0[0]+along[0]*side*1.35-n[0]*1.0,y1+3.0,c0[2]+along[2]*side*1.35-n[2]*1.0]],undefined,{facing:[along[0]*side,1,along[2]*side],color:slate});
     // a stone pediment over the dormer face (R-wv2-a2: pedimented dormers), a little wider than the cheeks and proud of them
@@ -881,8 +886,9 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
     // broken in two rows (ASSUMED sizes; its foot on the slate 1.65 m in, its back buried in it)
     const side=toward||(k%2?1:-1),c1:V3=[m[0]-n[0]*2.15+along[0]*side*.9,0,m[1]-n[2]*2.15+along[2]*side*.9],yu=y1+4.7;
     // wave 7: 1.2 m wide (was 1), its window with it (ASSUMED)
-    b.paint.poly([dq(c1,.5)(-.6,0,yu-.6),dq(c1,.5)(.6,0,yu-.6),dq(c1,.5)(.6,0,yu+.6),dq(c1,.5)(-.6,0,yu+.6)],undefined,{normal:n,color:stone});
-    mansardCheeks(b,dq(c1,.5),.6,0,1.0,yu-.6,yu+.6,n,along);
+    if(street){b.paint.poly([dq(c1,.5)(-.6,0,yu-.6),dq(c1,.5)(.6,0,yu-.6),dq(c1,.5)(.6,0,yu+.6),dq(c1,.5)(-.6,0,yu+.6)],undefined,{normal:n,color:stone});
+     mansardCheeks(b,dq(c1,.5),.6,0,1.0,yu-.6,yu+.6,n,along);}
+    else obox(b.paint,[c1[0],yu,c1[2]],along,[0,1,0],n,[.6,.6,.5],stone);
     obox(b.paint,[c1[0]+n[0]*.51,yu-.05,c1[2]+n[2]*.51],along,[0,1,0],n,[.36,.42,.01],pane);
     for(const side of [-1,1])b.paint.poly([[c1[0]+along[0]*side*.7+n[0]*.55,yu+.6,c1[2]+along[2]*side*.7+n[2]*.55],[c1[0]+n[0]*.55,yu+1.15,c1[2]+n[2]*.55],[c1[0]-n[0]*.5,yu+1.15,c1[2]-n[2]*.5],[c1[0]+along[0]*side*.7-n[0]*.5,yu+.6,c1[2]+along[2]*side*.7-n[2]*.5]],undefined,{facing:[along[0]*side,1,along[2]*side],color:slate});
     b.paint.poly(segHead(.72,.5).map(([x,y])=>[c1[0]+along[0]*x+n[0]*.56,yu+.6+y,c1[2]+along[2]*x+n[2]*.56] as V3),undefined,{normal:n,color:cornice});
@@ -914,11 +920,11 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
     // wave 12: the shafts 0.9 m deep in half (were 0.75) and the single ones 1.7 m wide in half (were 1.5), heavier (ASSUMED)
     const shafts:[number,number,number[]][]=pair?[[-1.05,.7,[-.5,0,.5]],[1.05,.7,[-.5,0,.5]]]:[[0,1.7,[-1.2,-.4,.4,1.2]]];
     const st0=b.paint.count;
-    if(pair)obox(b.paint,[s0[0],(y2-1+ch-1.6)/2,s0[1]],along,[0,1,0],n,[1.75,(ch-1.6-y2+1)/2,STACK_DEEP],stone);
+    if(pair)obox(b.paint,[s0[0],(y2-1+ch-1.6)/2,s0[1]],along,[0,1,0],n,[1.75,(ch-1.6-y2+1)/2,.9],stone);
     for(const [o,hw,cans] of shafts){const sx=s0[0]+along[0]*o,sz=s0[1]+along[2]*o;
-     obox(b.paint,[sx,(y2-1+ch)/2,sz],along,[0,1,0],n,[hw,(ch-y2+1)/2,STACK_DEEP],stone);
-     obox(b.paint,[sx,ch-.45,sz],along,[0,1,0],n,[hw+.08,.08,STACK_DEEP+.08],cornice);
-     obox(b.paint,[sx,ch+.12,sz],along,[0,1,0],n,[hw+.16,.15,STACK_DEEP+.15],cornice);
+     obox(b.paint,[sx,(y2-1+ch)/2,sz],along,[0,1,0],n,[hw,(ch-y2+1)/2,.9],stone);
+     obox(b.paint,[sx,ch-.45,sz],along,[0,1,0],n,[hw+.08,.08,.98],cornice);
+     obox(b.paint,[sx,ch+.12,sz],along,[0,1,0],n,[hw+.16,.15,1.05],cornice);
      for(const d of cans)prism(b.paint,sx+along[0]*d,sz+along[2]*d,.17,ch+.27,ch+1.05,6,C(0x7a6a5c),0,true);}
     stacks.push([st0,b.paint.count]);
    }
@@ -1016,7 +1022,9 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
   if(near.some(e=>e.off>1)&&near.some(e=>e.off<-1)){
    const gap=Math.min(...near.map(e=>Math.abs(e.off)-(e.q.w-.3))),n:V3=[al[2],0,-al[0]],s0:V3=[dx-n[0]*1.8,0,dz-n[2]*1.8];
    const ch=Math.min(P+L.gable+1.6+1.5,roofCap(s0[0],s0[2])-1.05);
-   if(gap-.5>=.5&&ch>=y2+2)chimney(s0,al,n,ch,Math.min(1.2,gap-.5),[-.4,.4],y1);
+   // wave 18 pass 3 (the p2 capture: thinned, it bared the mansard behind it, east end x 842-846 y 400-405): a valley stack keeps its
+   // 0.9 m half depth, as it fills the valley it stands in
+   if(gap-.5>=.5&&ch>=y2+2)chimney(s0,al,n,ch,Math.min(1.2,gap-.5),[-.4,.4],y1,.9);
    features.splice(features.findIndex(f=>f.kind==='dormer'&&f.x===dx&&f.z===dz),1);continue;}
   draw(q?Math.sign((q.x-dx)*al[0]+(q.z-dz)*al[2]):0);}
  const dot=(p:V3,q:V3)=>p[0]*q[0]+p[2]*q[2];
