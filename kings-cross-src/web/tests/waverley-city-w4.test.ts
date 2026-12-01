@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {buildWaverleyScene} from '../src/waverley-scene.ts';
 import {LEAF_PALETTE,LEAF_BREAKUP_KEY,LEAF_BREAKUP,fogCapT} from '../src/waverley-city-trees.ts';
+import * as Trees from '../src/waverley-city-trees.ts';
 import {streetEdges,STREET_EDGE,STREET_PAINT,GROUND_COLOURS} from '../src/waverley-city-ground.ts';
 import {CRAG_AIR,PARK_AIR} from '../src/waverley-backdrop.ts';
 import {SCOTT_TIERS,SCOTT_GABLET,SCOTT_SOOT_KEY,WAVERLEY_SANDSTONE,CITY_HAZE,cityHazeGrade,HOLYROOD_AIR} from '../src/waverley-city.ts';
@@ -12,6 +13,19 @@ import {WAVERLEY_HAZE} from '../src/station-weather.ts';
 
 const scene=buildWaverleyScene({lighting:false});
 test.after(()=>scene.dispose());
+const rim=(fs:string,m:THREE.Material)=>{ // W20 C3 re-pin (deliberate; lead ruling re-ruling W4 pass 3 for this rim, after G/scores/waverley-w20-gardens-p1-cmp-score.md
+  // found no band, wedge or dot pattern in the panorama at 2-6x and credited the soft rim): the one cut is the leaf clump's rim, now a
+  // coverage ramp at most LEAF_SOFT.px (about 2 px) wide, only on clumps LEAF_SOFT.radiusPx[0] px across or more; a far, small clump keeps the
+  // hard cut (its ramp floored at 1e-3 px: coverage 0 or 1, no alpha); the alpha written is that ramp's and nothing else
+  const L=(Trees as unknown as {LEAF_SOFT:{px:number;radiusPx:readonly [number,number]}}).LEAF_SOFT,f=(v:number)=>v.toFixed(3);
+  assert.ok(L.px>0&&L.px<=2.5&&L.radiusPx[0]>=3&&L.radiusPx[1]>L.radiusPx[0],'a bounded rim, near clumps only');
+  assert.match(fs,/float leafE = 1\.0 - leafR \+ leafDetail \* [0-9.]+ \* \( leafCut - 0\.5 \) - [0-9.]+;/);
+  assert.ok(fs.includes(`leafAlpha = clamp( 0.5 + leafE / ( max( ${f(L.px)} * smoothstep( ${f(L.radiusPx[0])}, ${f(L.radiusPx[1])}, 1.0 / leafPx ), 1e-3 ) * leafPx ), 0.0, 1.0 );`),'the bounded ramp');
+  assert.equal(fs.match(/discard;/g)?.length??0,1);assert.ok(fs.includes('if ( leafAlpha <= 0.0 ) discard;'));
+  assert.equal(fs.match(/diffuseColor\.a \*=/g)?.length??0,1);assert.ok(fs.includes('diffuseColor.a *= leafAlpha;'),'the only alpha write is the rim ramp');
+  assert.equal(fs.match(/leafAlpha = /g)?.length??0,2,'leafAlpha set only at its declaration (1.0) and by the ramp');
+  assert.ok(m.alphaToCoverage&&m.blending===THREE.CustomBlending&&m.blendSrcAlpha===THREE.ZeroFactor&&m.blendDstAlpha===THREE.OneFactor,'coverage through the rim only; the frame alpha kept');
+ };
 /** The program text a material compiles to: its onBeforeCompile over three's own shader for its type. */
 const compiled=(m:THREE.Material,lib:keyof typeof THREE.ShaderLib)=>{const sh={vertexShader:THREE.ShaderLib[lib].vertexShader,fragmentShader:THREE.ShaderLib[lib].fragmentShader,uniforms:{}} as unknown as THREE.WebGLProgramParametersWithUniforms;m.onBeforeCompile(sh,{} as THREE.WebGLRenderer);return sh;};
 
@@ -25,7 +39,7 @@ test('W4 C3: the Waverley crowns are broken up per fragment, clumped tones and a
   // W8 C3 re-pin (deliberate; the wave 8 brief asks for the outline broken by shader alpha): the one cut is the leaf clump's rim
   // (leafSprites), and it fades to a clean disc as the clump shrinks on screen (leafDetail), so no far crown speckles: the pass 3
   // failure (a coverage dot grid, slivers) cannot come back
-  assert.equal(sh.fragmentShader.match(/discard;/g)?.length??0,1);assert.match(sh.fragmentShader,/leafDetail \* [0-9.]+ \* \( leafCut - 0\.5 \) < [0-9.]+ \) discard;/);
+  rim(sh.fragmentShader,m); // W20 C3 re-pin (see rim): the cut's same terms, now the bounded coverage ramp
   assert.match(sh.vertexShader,/instanceMatrix \* leafW/);
  }
  // the copper beech no longer a red that pulls the eye (panorama x 935-1095): red at most 1.25 of green
@@ -94,7 +108,9 @@ test('W4 pass 2-3: the crowns have no outline cut or coverage write (pass 3), an
   const m=(scene.parts.buildings.getObjectByName(name) as THREE.InstancedMesh).material as THREE.MeshLambertMaterial,sh=compiled(m,'lambert');
   // pass 3: the outline cut is gone (lead: its soft edge still left a floating chevron and a coverage dot grid), so the crowns write
   // no coverage and no alpha; the underside shade and the haze cap below are unchanged
-  assert.ok(!m.alphaToCoverage,`${name}: no coverage write`);assert.doesNotMatch(sh.fragmentShader,/diffuseColor\.a \*=/);
+  // W20 C3 re-pin (deliberate; lead re-ruling of this pass-3 ruling for the bounded rim, G/scores/waverley-w20-gardens-p1-cmp-score.md):
+  // coverage and alpha only through the LEAF_SOFT rim ramp, far small clumps hard-cut
+  rim(sh.fragmentShader,m);
   assert.match(sh.fragmentShader,/smoothstep\( -0\.9, 0\.6, vLeafUp \)/,'the darker underside');
   const v=sh.vertexShader.slice(sh.vertexShader.indexOf('#include <fog_vertex>'));assert.match(v,/vFogDepth = min\( vFogDepth/);assert.doesNotMatch(v,/cityHazeGrade/);
  }

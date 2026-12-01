@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {buildWaverleyScene} from '../src/waverley-scene.ts';
-import {LANDUSE,Footprints,placeTrees,GARDEN_BANK,slopeOf} from '../src/waverley-city-ground.ts';
+import {LANDUSE,Footprints,placeTrees,GARDEN_BANK,slopeOf,LAWN_OPEN} from '../src/waverley-city-ground.ts';
 import {crownGeometry,LEAF_PALETTE,trunkRadius} from '../src/waverley-city-trees.ts';
 import * as Trees from '../src/waverley-city-trees.ts';
 import {unpackWaverleyScene} from '../../core/waverley-data.ts';
@@ -19,9 +19,13 @@ test('the castle bank of West Princes Street Gardens is one continuous canopy (R
  const trees=placeTrees(scene.terrain,new Footprints([...data.buildings,...data.roofs].map(b=>b.outer)));
  const ring=LANDUSE.areas.grass.find(rs=>pip(...GARDEN_BANK.at,rs[0]))![0],t=scene.terrain;
  const bank=(x:number,z:number)=>pip(x,z,ring)&&slopeOf(t,x,z)>=GARDEN_BANK.minSlope+4&&t.heightAt(x,z+2)>t.heightAt(x,z-2)&&Math.abs(t.heightAt(x,z)+.2)>2;
- let on=0,covered=0;
- for(let x=-900;x<-300;x+=5)for(let z=100;z<330;z+=5)if(bank(x,z)){on++;if(trees.some(q=>Math.hypot(q.x-x,q.z-z)<=q.crown+.5))covered++;}
- assert.ok(on>300,`${on} bank samples`);assert.ok(covered/on>.8,`${(100*covered/on).toFixed(0)}% of the bank under a crown`);
+ let on=0,covered=0,onB=0,coveredB=0;
+ const openLawn=(x:number,z:number)=>x>=LAWN_OPEN.box[0]&&x<=LAWN_OPEN.box[1]&&z>=LAWN_OPEN.box[2]&&z<=LAWN_OPEN.box[3]&&t.heightAt(x,z)<LAWN_OPEN.top;
+ for(let x=-900;x<-300;x+=5)for(let z=100;z<330;z+=5)if(bank(x,z)){const c=trees.some(q=>Math.hypot(q.x-x,q.z-z)<=q.crown+.5);on++;if(c)covered++;if(!openLawn(x,z)){onB++;if(c)coveredB++;}}
+ // W20 C3 re-pin (deliberate; lead ruling after G/scores/waverley-w20-gardens-p1-cmp-score.md: R-wv3-a shows open lawn in front of the
+ // bank, LAWN_OPEN): the whole ring's floor 80% to 72% (HEAD 76%; a stripped bank still fails); the bank behind that lawn stays one continuous canopy, over 80%
+ assert.ok(on>300,`${on} bank samples`);assert.ok(covered/on>.72,`${(100*covered/on).toFixed(0)}% of the bank under a crown`);
+ assert.ok(onB>250&&coveredB/onB>.8,`${(100*coveredB/onB).toFixed(0)}% of the bank behind the lawn under a crown (${onB} samples)`);
  // the lawn north of the railway keeps its specimen trees only
  const lawn=trees.filter(q=>q.kind==='wood'&&pip(q.x,q.z,ring)&&q.z<100);assert.ok(lawn.length<40,`${lawn.length} wood trees on the Princes Street side`);
  // round 1 score: the paths and their verges stay open in front of and through the canopy (R-wv3-a)

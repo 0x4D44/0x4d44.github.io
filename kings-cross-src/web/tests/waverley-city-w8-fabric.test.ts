@@ -16,6 +16,19 @@ const scene=buildWaverleyScene({lighting:false}),data=unpackWaverleyScene(sceneF
 test.after(()=>scene.dispose());
 const T=Trees as Record<string,unknown>,C=City as Record<string,unknown>,G=Ground as Record<string,unknown>;
 const program=(m:THREE.Material)=>{const {vertexShader,fragmentShader}=THREE.ShaderLib.lambert!,sh={vertexShader,fragmentShader,uniforms:{}};m.onBeforeCompile(sh as never,undefined as never);return sh;};
+const rim=(fs:string,m:THREE.Material)=>{ // W20 C3 re-pin (deliberate; lead ruling re-ruling W4 pass 3 for this rim, after G/scores/waverley-w20-gardens-p1-cmp-score.md
+  // found no band, wedge or dot pattern in the panorama at 2-6x and credited the soft rim): the one cut is the leaf clump's rim, now a
+  // coverage ramp at most LEAF_SOFT.px (about 2 px) wide, only on clumps LEAF_SOFT.radiusPx[0] px across or more; a far, small clump keeps the
+  // hard cut (its ramp floored at 1e-3 px: coverage 0 or 1, no alpha); the alpha written is that ramp's and nothing else
+  const L=(T as unknown as {LEAF_SOFT:{px:number;radiusPx:readonly [number,number]}}).LEAF_SOFT,f=(v:number)=>v.toFixed(3);
+  assert.ok(L.px>0&&L.px<=2.5&&L.radiusPx[0]>=3&&L.radiusPx[1]>L.radiusPx[0],'a bounded rim, near clumps only');
+  assert.match(fs,/float leafE = 1\.0 - leafR \+ leafDetail \* [0-9.]+ \* \( leafCut - 0\.5 \) - [0-9.]+;/);
+  assert.ok(fs.includes(`leafAlpha = clamp( 0.5 + leafE / ( max( ${f(L.px)} * smoothstep( ${f(L.radiusPx[0])}, ${f(L.radiusPx[1])}, 1.0 / leafPx ), 1e-3 ) * leafPx ), 0.0, 1.0 );`),'the bounded ramp');
+  assert.equal(fs.match(/discard;/g)?.length??0,1);assert.ok(fs.includes('if ( leafAlpha <= 0.0 ) discard;'));
+  assert.equal(fs.match(/diffuseColor\.a \*=/g)?.length??0,1);assert.ok(fs.includes('diffuseColor.a *= leafAlpha;'),'the only alpha write is the rim ramp');
+  assert.equal(fs.match(/leafAlpha = /g)?.length??0,2,'leafAlpha set only at its declaration (1.0) and by the ramp');
+  assert.ok(m.alphaToCoverage&&m.blending===THREE.CustomBlending&&m.blendSrcAlpha===THREE.ZeroFactor&&m.blendDstAlpha===THREE.OneFactor,'coverage through the rim only; the frame alpha kept');
+ };
 const flat={heightAt:()=>0,rangeUnder:()=>({min:0,max:0,mean:0})};
 
 test('W8 C3: every Waverley crown is a cloud of leaf clumps turned to the eye, two faces a clump, its outline cut only where it is big on screen',()=>{
@@ -29,8 +42,7 @@ test('W8 C3: every Waverley crown is a cloud of leaf clumps turned to the eye, t
   const sh=program(m.material as THREE.Material);
   assert.match(sh.vertexShader,/inverse\( leafMI \)/);assert.match(sh.vertexShader,/viewMatrix\[ 0 \]\[ 0 \]/);
   // the cut fades with the clump's size on screen (fwidth), so a far crown is a clean disc: no speckle
-  assert.match(sh.fragmentShader,/leafDetail = 1\.0 - smoothstep/);assert.match(sh.fragmentShader,/leafDetail \* [0-9.]+ \* \( leafCut - 0\.5 \) < [0-9.]+ \) discard;/);
-  assert.ok(!(m.material as THREE.Material).alphaToCoverage,'no coverage write');
+  assert.match(sh.fragmentShader,/leafDetail = 1\.0 - smoothstep/);rim(sh.fragmentShader,m.material as THREE.Material); // W20 C3 re-pin (see rim): the cut is the bounded coverage ramp
  }
  // fewer faces than the lobed crowns (60 / 20 / 80 a crown before)
  assert.ok(S.tree*2<60&&S.wood*2<20&&S.garden*2<80);
