@@ -239,8 +239,10 @@ export const CASTLE_BROADLEAF=true;
 // landing scorer (p1, cb599ec6): the rock-foot bank's dark shrubs (x -620 to -640, z 258-273) hovered against the shadow, castle view
 // x 760-830, y 560-600. MEASURED (Node): the same crowns stand there as on BASE; the path shrubs beside them (SHRUB_BAND, z 258) had taken
 // castleCanopyTone's lift, so the dark ones stood out. Shrubs keep their own tone (castleCanopyTone is for trees), and the box stops at
-// x -615 (castle view x ~720), where the lawn is
-export const GARDEN_FOOT={box:[-615,-430,185,300] as const,lawnTop:6.5,band:{from:5,to:9,step:3,gaps:.06,size:[2.6,3.4] as [number,number],spread:.75,tone:[.035,.075,.03] as const}} as const;
+// x -615 (castle view x ~720), where the lawn is. Landing scorer (p2, 748af4b4): the rock-foot bank's shrubs at x 695-755, y 585-608
+// were uncovered where two BASE bank crowns had stood (MEASURED, Node: x -606, z 240 and x -614, z 248, 7 m crowns on 0.2-2.8 m ground):
+// the box stops at x -600, so they stand again
+export const GARDEN_FOOT={box:[-600,-430,185,300] as const,lawnTop:6.5,band:{from:5,to:9,step:3,gaps:.06,size:[2.6,3.4] as [number,number],spread:.75,tone:[.035,.075,.03] as const}} as const;
 export const SHRUB_BAND={step:3.6,off:3.2,rise:.2,level:.05,gaps:.15,size:[2.4,3.4] as [number,number],spread:.75} as const;
 export const crownDepth=(kind:'tree'|'wood'|'scrub')=>kind==='tree'?.42:.4;
 /** Ground slope in degrees from central differences over 2 m. */
