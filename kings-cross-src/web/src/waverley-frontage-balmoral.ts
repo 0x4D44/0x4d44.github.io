@@ -1217,7 +1217,8 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
    // sill line, so the bay reads as a projecting mass (ASSUMED sizes; the 1.4 m reach itself is the outline test's limit)
    const band=cantedBand(b,pt,w,wf,d,n,.41);
    band(.32,top-.75,top-.1,cornice);band(.06,top-1.0,top-.75,headShade);
-   for(const y of BALMORAL_SILL_COURSES)band(.12,P+y,P+y+.22,cornice);
+   // wave 19: the Mound face's bays carry the walls' taller course (BALMORAL_W19.course), so the courses run on across them
+   for(const y of BALMORAL_SILL_COURSES)band(.12,P+y+.22-BALMORAL_W19.course.h,P+y+.22,cornice);
    // wave 12 (F1, both frontage baseline scorers on 90b121cd: from the Mound, x 60-530 y 140-215, these dormers' plain triangular
    // pediments are where R-wv2-b shows curved Dutch gables with finials and aedicule dormers): the east front's stepped, scrolled outline
    // (dutchGable) of three tiers, an entablature across the first tier's top, finials on every step and the apex, and an aedicule round the

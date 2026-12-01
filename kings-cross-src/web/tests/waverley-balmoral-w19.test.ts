@@ -1,0 +1,44 @@
+// Wave 19 Balmoral roofscape (F1; the w18 balmoral p1 score's gaps, wv-balmoral-east-end against R-wv2-a2, wv-waverley-bridge-mound
+// against R-wv2-b): slate bow roofs under set-back gables, an upper slate stage on the street fronts, lit courses off them.
+import assert from 'node:assert/strict';
+import test,{after} from 'node:test';
+import * as THREE from 'three';
+import {BALMORAL_COLOURS,BALMORAL_LEVELS,BALMORAL_SILL_COURSES,BALMORAL_W19} from '../src/waverley-frontage-balmoral.ts';
+import {rgb} from '../src/materials.ts';
+import {buildWaverleyScene} from '../src/waverley-scene.ts';
+
+const built=buildWaverleyScene({lighting:false});
+after(()=>built.dispose());
+const frontage=built.group.getObjectByName('waverley-frontage')!.userData.frontage,P=frontage.P as number,L=BALMORAL_LEVELS,top=P+L.cornice,y1=top+.6;
+type V={x:number;y:number;z:number;n:number[];c:number[]};
+const m=built.group.getObjectByName('waverley-frontage-structure') as THREE.Mesh,pos=m.geometry.getAttribute('position'),nrm=m.geometry.getAttribute('normal'),col=m.geometry.getAttribute('color');
+const paint:V[]=[];{const v=new THREE.Vector3();for(let i=0;i<pos.count;i++){v.fromBufferAttribute(pos,i).applyMatrix4(m.matrixWorld);paint.push({x:v.x,y:v.y,z:v.z,n:[nrm.getX(i),nrm.getY(i),nrm.getZ(i)],c:[col.getX(i),col.getY(i),col.getZ(i)]});}}
+const is=(q:V,hex:number)=>{const c=rgb(hex);return q.c.every((v,i)=>Math.abs(v-c[i]!)<1e-3);};
+const hotel=frontage.hotel as {bayGables:{x:number;z:number;canted:boolean}[];features:{kind:string;x:number;z:number}[]};
+
+test('wave 19 F1: every street bow is roofed in slate over a blocking course, dark at night (normal.y under 0.6), rising to its gable',()=>{
+ const bays=hotel.bayGables.filter(b=>!b.canted);assert.ok(bays.length>=4);
+ for(const g of bays){
+  const roof=paint.filter(q=>is(q,BALMORAL_COLOURS.slate)&&Math.hypot(q.x-g.x,q.z-g.z)<4.5&&q.y>=y1-1e-3&&q.y<=y1+BALMORAL_W19.bow.rise+1e-3&&q.n[1]>.2&&q.n[1]<.6);
+  assert.ok(roof.length>=12,`bay at ${g.x.toFixed(1)},${g.z.toFixed(1)}: ${roof.length} slate roof vertices`);
+  const rise=Math.max(...roof.map(q=>q.y))-y1;
+  assert.ok(rise>=BALMORAL_W19.bow.rise-.05,`its roof rises ${rise.toFixed(2)} m`);
+  assert.ok(y1>P+26.05,'over the night roofline rule\'s foot');
+ }
+});
+
+test('wave 19 F1: the street fronts carry an upper slate stage over the mansard top, under 0.6 normal.y, clear of the west dome',()=>{
+ const U=BALMORAL_W19.upper,ridge=paint.filter(q=>is(q,BALMORAL_COLOURS.slate)&&Math.abs(q.y-(P+U.ridge))<.01&&q.n[1]<.6);
+ assert.ok(ridge.length>=8,`${ridge.length} slate vertices on the upper ridge`);
+ const dome=frontage.hotel.corners.west as [number,number];
+ assert.ok(ridge.every(q=>Math.hypot(q.x-dome[0],q.z-dome[1])>=U.dome-.6),'none inside the west dome\'s drum');
+});
+
+test('wave 19 F1: off the street fronts each sill course is 0.5 m tall under a lit weathered top',()=>{
+ for(const y of BALMORAL_SILL_COURSES){
+  const wash=paint.filter(q=>is(q,0xd2c3a6)&&q.y>=P+y+.22-1e-3&&q.y<=P+y+.22+BALMORAL_W19.course.wash+1e-3&&q.n[1]>.6&&q.n[1]<.8);
+  assert.ok(wash.length>=8,`a weathered top on the course at P+${y}`);
+  const soffit=paint.filter(q=>is(q,BALMORAL_COLOURS.headShade)&&Math.abs(q.y-(P+y+.22-BALMORAL_W19.course.h-.01))<1e-3&&q.n[1]<-.99);
+  assert.ok(soffit.length>=8,`the course's soffit at its dropped foot, P+${(y+.22-BALMORAL_W19.course.h).toFixed(2)}`);
+ }
+});
