@@ -37,12 +37,15 @@ test('W18 C2: each outward face carries string courses over its shafts (with the
  for(const [x,z]of [[1,-1],[-1,1],[-1,-1]])assert.equal(apex(x,z),0,`none on corner ${x},${z}`);
  // each course's soffit, under it at the face (shaded as the face: pass 3, a downward normal rendered it a black bar)
  for(const sh of F.courses){const yb:number=y0+(y1-y0)*sh-F.course!;let k=0;for(let i=0;i<P.length;i+=3)if(Math.abs(P[i+1]-yb)<1e-6&&N[i]>.99&&Math.abs(P[i]-11.18)<1e-6)k++;assert.ok(k>=2,`soffit at ${yb.toFixed(2)}: ${k}`);}
- // p6 (a black dash on the base's left edge: the course on a west face, in the shade): on a face turned from the noon sun (+x here,
- // east) the course's front takes courseShade of the lit stone; on the south face (+z) the lit stone
- const Fs=F as F18&{courseShade?:number;sunward:number};assert.ok((Fs.courseShade??0)>1.5,`courseShade ${Fs.courseShade}`);const C=b.colors;
- for(const sh of F.courses){const yc=y0+(y1-y0)*sh,front=(nx:number,nz:number,at:(i:number)=>boolean)=>{const t=new Set<string>();for(let i=0;i<P.length;i+=3)if(N[i]*nx+N[i+2]*nz>.99&&P[i+1]>=yc-F.course!-1e-6&&P[i+1]<=yc+1e-6&&at(i))t.add(C[i].toFixed(4));return [...t];};
-  assert.deepEqual(front(1,0,i=>Math.abs(P[i]-(11.2+F.courseOut!))<1e-6),[(F.lit*Fs.courseShade!).toFixed(4)],`east course at ${yc.toFixed(2)}`);
-  assert.deepEqual(front(0,1,i=>Math.abs(P[i+2]-(1.2+F.courseOut!))<1e-6),[F.lit.toFixed(4)],`south course at ${yc.toFixed(2)}`);}
+ // p6 (a black dash on the base's left edge: the course on a due-west face, in the shade): there the course's front takes courseShade
+ // of the lit stone; on the east (+x) and south (+z) faces the lit stone
+ const Fs=F as F18&{courseShade?:number;courseWest?:number};assert.ok((Fs.courseShade??0)>1.5&&(Fs.courseWest??0)>.9,`courseShade ${Fs.courseShade}, courseWest ${Fs.courseWest}`);
+ const w=new Batch({colored:true});Mon.scottFaces(w,[{ring:sq,minHeight:0,top:20}],0,[20,0]);
+ const front=(B:Batch,nx:number,nz:number,yc:number,at:(i:number)=>boolean)=>{const P2=B.positions,N2=B.normals,C2=B.colors,t=new Set<string>();for(let i=0;i<P2.length;i+=3)if(N2[i]*nx+N2[i+2]*nz>.99&&P2[i+1]>=yc-F.course!-1e-6&&P2[i+1]<=yc+1e-6&&at(i))t.add(C2[i].toFixed(4));return [...t];};
+ for(const sh of F.courses){const yc=y0+(y1-y0)*sh;
+  assert.deepEqual(front(w,-1,0,yc,i=>Math.abs(w.positions[i]-(8.8-F.courseOut!))<1e-6),[(F.lit*Fs.courseShade!).toFixed(4)],`west course at ${yc.toFixed(2)}`);
+  assert.deepEqual(front(b,1,0,yc,i=>Math.abs(P[i]-(11.2+F.courseOut!))<1e-6),[F.lit.toFixed(4)],`east course at ${yc.toFixed(2)}`);
+  assert.deepEqual(front(b,0,1,yc,i=>Math.abs(P[i+2]-(1.2+F.courseOut!))<1e-6),[F.lit.toFixed(4)],`south course at ${yc.toFixed(2)}`);}
  // and none drawn on the face turned to the middle (-z): no course over that face
  let inner=0;for(let i=0;i<P.length;i+=3)if(P[i+2]<-1.2-.05&&Math.abs(P[i]-10)<1.1&&N[i+1]>.99)inner++;
  assert.equal(inner,0,'no course on the inner face');

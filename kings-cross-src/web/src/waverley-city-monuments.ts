@@ -849,10 +849,11 @@ export function scottArches(b:Batch,supports:{a:readonly Pt[];b:readonly Pt[]}[]
  *  exposed height (the lower under the niches' sills, the upper over their heads), so each face reads as panelled tracery rather than
  *  unbroken stripes. ASSUMED, by eye off R-wv3-b.
  *  Pass 6 (w18 p1 landing scorer: from wv-scott-monument x 574-579 y 537-541 a black dash, 9-11, where BASE's wall is 15-50: the
- *  lower course on a west face, in the shade): on a face turned from the noon sun (as the niches' `sunward` rule) the course is
- *  `courseShade` times the lit stone, the gardens' bounce, so it reads no darker than the shaded wall it runs across. ASSUMED. */
+ *  lower course on a west face, in the shade): on a face turned due west (its normal's x under -`courseWest`) the course is
+ *  `courseShade` times the lit stone, so it reads no darker than the shaded wall it runs across. (p7 took every face turned from the
+ *  noon sun: it lit courses on the south-west faces into pale bars; from the frozen view the dash is the only due-west course seen.) ASSUMED. */
 export const SCOTT_FACES={shafts:3,pitch:.75,shaft:.22,proud:.2,span:.82,foot:.3,head:.35,cap:1.1,knob:.2,nicheMin:.5,niche:[.42,.78],nicheTall:5,tone:.75,clear:.5,back:.03,shade:1.5,sunward:.5,
- lit:1.15,crocketPitch:1.5,crocket:.28,courses:[.42,.8],course:.3,courseOut:.26,courseShade:2.5,figure:[1.45,1.36,1.2],figureW:.62,figureMax:.6,figureD:.24,figureH:.82,head2:.16,headW:.55,base:.12,robe:.5,torso:.8,marble:[4.4,4.0,3.3]} as const;
+ lit:1.15,crocketPitch:1.5,crocket:.28,courses:[.42,.8],course:.3,courseOut:.26,courseShade:2.5,courseWest:.97,figure:[1.45,1.36,1.2],figureW:.62,figureMax:.6,figureD:.24,figureH:.82,head2:.16,headW:.55,base:.12,robe:.5,torso:.8,marble:[4.4,4.0,3.3]} as const;
 /** W12 C2 (both scorers: the ground-stage arches read "a solid dark mass" where R-wv3-b shows open pointed arches with depth): each arch
  *  is moulded in two orders, the inner set `inset` m in from the outer and `recess` m back from each face, with its own jambs to the
  *  ground; a hood mould `hood` m square `hoodOut` m out runs round the outer order's head on both faces; and over each arch of more than
@@ -907,7 +908,7 @@ export function scottFaces(b:Batch,parts:readonly {ring:readonly Pt[];minHeight:
    // W18: the string courses across the face, in front of its shafts, and the crockets up its two arrises (each arris once)
    const body:[number,number,number]=[1,1,1],shadeCourse:[number,number,number]=[F.lit*F.courseShade,F.lit*F.courseShade,F.lit*F.courseShade];
    for(const sh of F.courses){const yc=y0+(y1-y0)*sh,V=(s:number,o:number):V3=>{const r=at(s,o);return [r[0],yc-F.course,r[1]];};
-    block(b,-half,half,off-.02,off+F.courseOut,yc-F.course,yc,n[1]>=F.sunward?lit:shadeCourse,true);
+    block(b,-half,half,off-.02,off+F.courseOut,yc-F.course,yc,n[0]>-F.courseWest?lit:shadeCourse,true);
     // (pass 2: its soffit, seen from the gardens below; open, the course read as a black line; pass 3: in the stone's tone the
     // soffit, lit by the ground's bounce alone, still rendered a near-black bar, 0-20, on the piers, and its tone barely moved it: it is
     // shaded as the face it projects from, its normal the face's, so it reads as the moulding's lower edge, not a slot)
