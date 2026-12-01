@@ -50,9 +50,9 @@ test('wave 18 F6: by day the street fronts\' soot is deeper and the bows\' shoul
 
 test('wave 18 F4/F6: the Waverley Bridge parapet stones are a pale grey-green, not a warm cream',()=>{
  for(const h of [BRIDGE_COLOURS.balustrade,BRIDGE_COLOURS.panel,WAVERLEY_PARAPET.panel,WAVERLEY_PARAPET.lit,WAVERLEY_PARAPET_SKIN.stone,WAVERLEY_PARAPET_SKIN.panel,WAVERLEY_PARAPET_SKIN.lit,WAVERLEY_PARAPET_SKIN.shade]){
-  const [r,g,b]=rgb(h);
-  assert.ok(g!>=r!&&b!<g!,`0x${h.toString(16)}: green at least red, blue under`);
-  assert.ok((g!-b!)/g!<.2,'pale and grey');
+  const [r,g,b]=[(h>>16)&255,(h>>8)&255,h&255];// sRGB bytes
+  assert.ok(g>=r&&b<g,`0x${h.toString(16)}: green at least red, blue under`);
+  assert.ok((g-b)/g<.15,'pale and grey');
  }
  assert.equal(WAVERLEY_PARAPET_SKIN.stone,BRIDGE_COLOURS.balustrade,'the skin in the abutment parapets\' stone');
  assert.ok(luma(rgb(WAVERLEY_PARAPET_SKIN.panel))>.65,'still pale');
