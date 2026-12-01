@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { surfaceUniforms } from './atmosphere.ts';
 import { rgb, type WallGrid } from './materials.ts';
 import type { NightLayer } from './night.ts';
-import { BALMORAL_COLOURS, BALMORAL_LEVELS } from './waverley-frontage-balmoral.ts';
+import { BALMORAL_COLOURS, BALMORAL_LEAD_NIGHT, BALMORAL_LEVELS } from './waverley-frontage-balmoral.ts';
 import { NORTH_BRIDGE, WAVERLEY_BRIDGE_LAMPS, WAVERLEY_BRIDGE_SHADE, WAVERLEY_REAR_COLUMN_NIGHT } from './waverley-frontage-bridges.ts';
 /** Wave 6: the warm patch each Waverley Bridge deck lamp lays on the parapet's outward face at night (ASSUMED). */
 // wave 10 (F4 night, frontage baseline 9ae434f3: from the Mound the deck edge read a flat grey-lavender wash, no lamp pools, y 425-470):
@@ -1104,7 +1104,10 @@ ${stageFlood('trimHeight',bounds(towerBox,2))}` : ''}
 // balmoral-crown-begin
 float crown = (${within})*smoothstep(${(base+(lit ? BALMORAL_LEVELS.tower.stage : 49.2)).toFixed(3)},${(base+(lit ? BALMORAL_LEVELS.tower.stage+1.25 : 51.0)).toFixed(3)},vStationLampWorld.y);
 ${lit ? `float crownHeight = vStationLampWorld.y-${base.toFixed(3)};
-totalEmissiveRadiance = mix(totalEmissiveRadiance,${crownFlood},uStationLampLevel*crown);`
+// Wave 18 (F6 night, frontage baseline 7a84404b s1, wv-balmoral-east-end x 600-730 y 140-200: the pinnacle caps and the crown's lead lit
+// the stone's cream): the crown flood on the lead (its vertex colour) at BALMORAL_LEAD_NIGHT of the stone's, so the caps read dark lead
+float crownLead = 1.0-step(0.003,length(vColor.rgb-vec3(${rgb(BALMORAL_COLOURS.lead).join(',')})));
+totalEmissiveRadiance = mix(totalEmissiveRadiance,${crownFlood}*mix(1.0,${BALMORAL_LEAD_NIGHT.toFixed(3)},crownLead),uStationLampLevel*crown);`
   : 'totalEmissiveRadiance += uStationLampLevel*vec3(0.62,0.07,0.38)*crown;'}
 // balmoral-crown-end
 // north-bridge-wash-begin

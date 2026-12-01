@@ -97,6 +97,9 @@ export const BALMORAL_DIAL_SKY=.38;
 // wave 16 (F2/F6, both frontage baselines 1e96ba5b: the crown, the corner-turret caps and the west dome read pale grey, east end x 565-730
 // y 140-250 and Mound x 30-80 y 120-160; R-wv2-a and R-wv2-b show dark weathered lead): the lead a dark neutral grey, 0x62666a (was the
 // wave-5 light 0x8e9193; wave 4's 0x6f7880 was bluer). ASSUMED, read off the photos
+/** Wave 18 (F6 night): the clock tower's crown flood on its lead (the pinnacle caps, the roof, the bell and lantern) as a share of the
+ *  stone's, so lead reads darker than the lit stone (waverley-night.ts balmoral-crown). ASSUMED. */
+export const BALMORAL_LEAD_NIGHT=.45;
 export const BALMORAL_COLOURS={stone:0xae9a7c,cornice:0xc0ad8f,slate:0x4a4e53,lead:0x62666a,pane:0x262b32,surround:0xcfc4ae,headShade:0x2e2721,frieze:0x6e604e,ledge:0x6a5d4c} as const;
 
 /** The tower's own frame: corners of OSM way/313744197 (a rectangle to 0.1 m), `along` Princes Street, `back` into the hotel. */
@@ -148,7 +151,9 @@ export const EAST_END_EYE=[70,17.86,-185] as const,DOME_CLEAR_RADIUS=8,DOME_CLEA
  *  bays' stone, a seam at the cornice from the east end). ASSUMED, set against R-wv2-b and R-wv2-a2 on the frozen views. */
 /** Wave 15 (F6, both frontage baselines 55ec11cb: from the east end, x 300-940 y 200-700, one clean light fawn, its lit stone MEASURED
  *  median sRGB 116,100,80; R-wv2-a2 and R-wv1-a: darker, redder sandstone): the storey tone stays +/-6% (wave 14's pin). */
-export const BALMORAL_W14_TONE={storey:.06,west:[2.3,2.05,1.45] as const} as const;
+// wave 18 (F6, frontage baseline 7a84404b s2: the Mound's west face (113,100,82) at x 150-165 y 300-312 darker than R-wv2-b's (165,140,117)):
+// the west tint a tenth lighter and a little redder (was 2.3,2.05,1.45; ASSUMED)
+export const BALMORAL_W14_TONE={storey:.06,west:[2.55,2.24,1.58] as const} as const;
 /** Wave 15 (F6): by day the street fronts (north to Princes Street, east to North Bridge) a darker, redder sandstone, `tint` (linear
  *  multipliers; aimed at R-wv2-a2's wall, about sRGB 99,77,56, MEASURED in wave 14). Wave 14 pass 2 dropped this tint because it was on the
  *  facade alone and parted the walls from the gables, stacks and bay stone at the cornice: now one rule (balmoralStreetTint) is applied to
@@ -160,7 +165,10 @@ export const BALMORAL_W14_TONE={storey:.06,west:[2.3,2.05,1.45] as const} as con
  *  is 0.24): the street fronts first go `grey` of the way to their own luma, then take `tint` (linear), so they stay darker and a
  *  little redder than wave 14's fawn (94,76,59) but in the photos' saturation (ASSUMED, tuned from captures; was tint .82,.68,.58 alone). */
 // pass 2: pass 1's grey .45 and tint .77,.67,.66 MEASURED (84,69,62), hue 19, saturation 0.26 on the lit stone, a mauve-brown: warmer (blue down)
-export const BALMORAL_STREET={grey:.5,tint:[.77,.67,.61] as const} as const;
+// wave 18 (F6, both frontage baselines 7a84404b: from the east end the street fronts read rosy taupe, MEASURED (67,53,46) hue 20, while the
+// Mound's west face reads honey (113,100,82) hue 36 and R-wv2-b's stone (149,132,110) hue 34): the tint's green up and blue down, so the
+// street fronts take the Mound's honey hue in their own shade (was .77,.67,.61; ASSUMED, aimed at hue about 30 on the lit wall)
+export const BALMORAL_STREET={grey:.5,tint:[.82,.77,.64] as const} as const;
 /** The street fronts' day tint (BALMORAL_STREET) as GLSL: needs `vNormal` and the hemisphere light; `gate` (a GLSL float) limits it. */
 export function balmoralStreetTint(gate='1.0'):string{
  const f=(v:number)=>v.toFixed(3);
@@ -180,8 +188,14 @@ export function balmoralStreetTint(gate='1.0'):string{
 /** Wave 16 (F6): the street fronts' course-by-course tone (+/- share) on the facade's 0.45 m courses, and the greying share by bay and
  *  three-course lift (ASSUMED, R-wv2-a2). */
 export const BALMORAL_W16_COURSE={course:.45,tone:.07,grey:.3} as const;
+/** Wave 18 (F6, both frontage baselines 7a84404b, wv-balmoral-east-end x 300-940 y 380-700: one even tint; R-wv2-a2: soot varying course
+ *  by course, dark bands under the cornices and sills, darker bay returns): by day on the street fronts the facade's soot (the bands under
+ *  each course, the sill washes, the cornice shadow and their streaks) taken `soot` further, to at most `cap`; the course tone at `course`
+ *  (wave 16's 0.07 per 0.45 m course was not seen at the frozen view's 4-5 px a course); and the bows' shoulders (the facets tipped down,
+ *  BAY_BOW.tip) a sooted `ret` darker where they turn back to the wall. Day only (the sky light's weight). ASSUMED weights. */
+export const BALMORAL_W18_SOOT={soot:1.1,cap:.55,course:.1,ret:.35} as const;
 export function balmoralWeathering():string{
- const L=BALMORAL_LEVELS,W=BALMORAL_W14_TONE,C=BALMORAL_W16_COURSE,f=(v:number)=>v.toFixed(3);
+ const L=BALMORAL_LEVELS,W=BALMORAL_W14_TONE,C=BALMORAL_W16_COURSE,S=BALMORAL_W18_SOOT,f=(v:number)=>v.toFixed(3);
  // wave 9 (F6, the frontage baseline 06b3b692, wv-balmoral-east-end x 300-940 y 380-700: the soot still read as evenly spaced stripes,
  // repeating per storey): every weight is now keyed on the bay and the storey together, and scaled by a broad patch field, a smooth
  // value noise over about 2.6 bays by 5.5 m, so whole stretches of the facade run cleaner or dirtier (0.25-1.75 of the mean); the film
@@ -275,13 +289,16 @@ export function balmoralWeathering():string{
   float wWest = smoothstep(0.45,0.8,-wN.x)*smoothstep(-1.0,1.0,wH)*wDay;
   diffuseColor.rgb *= mix(vec3(1.0),vec3(${W.west.map(f).join(',')}),wWest);
   // wave 16 (F6, both frontage baselines 1e96ba5b: from the east end the street fronts are one even tint; R-wv2-a2 varies course by course
-  // and bay by bay): on the street fronts each 0.45 m course of each bay its own tone, +/-${f(C.tone*100)}%, and up to ${f(C.grey)} of the way to a
+  // and bay by bay): on the street fronts each 0.45 m course of each bay its own tone, +/-${f(C.tone*100)}% (wave 18: by day ${f(S.course*100)}%), and up to ${f(C.grey)} of the way to a
   // sooted grey-brown (the stone's own luma, a little warm), so stones and whole bays part in value and hue (ASSUMED weights)
   float wCourse = floor((wH+${f(L.below)})/${f(C.course)});
   float wStreet = max(smoothstep(0.45,0.8,-wN.z),smoothstep(0.45,0.8,wN.x));
   float wC = fract(sin(wBay*37.17+wCourse*11.71)*19731.3), wG = fract(sin(wBay*53.91+floor(wCourse/3.0)*7.31)*27449.1);
   diffuseColor.rgb = mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(0.2126,0.7152,0.0722)))*vec3(1.03,0.99,0.94),${f(C.grey)}*wG*wStreet);
-  diffuseColor.rgb *= 1.0+${f(C.tone)}*(2.0*wC-1.0)*wStreet;
+  diffuseColor.rgb *= 1.0+mix(${f(C.tone)},${f(S.course)},wDay)*(2.0*wC-1.0)*wStreet;// wave 18: the day's at S.course, the night's kept
+  // wave 18 (F6): the street fronts' soot taken further by day, the pale dressings taking less; the bows' shoulders sooted (BALMORAL_W18_SOOT)
+  float wRet = smoothstep(0.1,0.45,-wN.y);
+  diffuseColor.rgb *= (1.0-min(${f(S.soot)}*wSoot*(1.0-0.6*wPale),${f(S.cap)})*wStreet*wDay)*(1.0-${f(S.ret)}*wRet*wDay);
  }
 #endif
 ${balmoralStreetTint()}
