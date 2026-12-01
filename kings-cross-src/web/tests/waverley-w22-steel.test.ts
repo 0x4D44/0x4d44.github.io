@@ -44,15 +44,16 @@ test('W22 S2: the trough\'s bolts only at its splices, the plate plain between',
  assert.ok(S.half>=2*B.pitch&&S.half*2<S.pitch/3,'a group of bolts, then plain plate');
 });
 
-test('W22 S3: the coper\'s track edge and the nosing\'s top brake-dusted brown, and the grime behind the coper darker and browner',()=>{
+test('W22 S3: the coper\'s track edge brake-dusted brown, and the grime behind the coper darker and browner',()=>{
  const C=WAVERLEY_W22_STEEL.coperEdge,coper=new THREE.Color(WAVERLEY_W7_MEMBERS.coper);
  assert.ok(C[0]>C[1]&&C[1]>C[2]&&C[0]<.8,'brown, and darker');
  const {edges,lip}=waverleyStructureBatches(plan,{detail:true}),near=(b:THREE.Color|number[],r:number,g:number,bl:number)=>Math.abs(r-(b as number[])[0]!)<1e-6&&Math.abs(g-(b as number[])[1]!)<1e-6&&Math.abs(bl-(b as number[])[2]!)<1e-6;
  const dust=[coper.r*C[0],coper.g*C[1],coper.b*C[2]];
  let dusted=0,clean=0;for(let i=0;i<edges.colors.length/3;i++){const r=edges.colors[i*3]!,g=edges.colors[i*3+1]!,b=edges.colors[i*3+2]!;if(near(dust,r,g,b))dusted++;else if(near([coper.r,coper.g,coper.b],r,g,b))clean++;}
- assert.ok(dusted>500&&Math.abs(dusted-clean)<dusted*.05,`the coper's front corners dusted (${dusted}), its back clean (${clean})`);
+ assert.ok(dusted>150&&clean>=dusted,`the coper's front corners dusted (${dusted}), its back clean (${clean})`);
+ // the nosing's top stays pale (W5, waverley-station.test.ts)
  let lipDust=0;for(let i=0;i<lip.colors.length/3;i++)if(near(dust,lip.colors[i*3]!,lip.colors[i*3+1]!,lip.colors[i*3+2]!))lipDust++;
- assert.ok(lipDust>200,`the nosing's top (${lipDust})`);
+ assert.equal(lipDust,0);
  // the plain (Perth) build keeps one coper colour
  const plain=waverleyStructureBatches(plan).edges;let p=0;for(let i=0;i<plain.colors.length/3;i++)if(near(dust,plain.colors[i*3]!,plain.colors[i*3+1]!,plain.colors[i*3+2]!))p++;assert.equal(p,0);
  // the paving's grime

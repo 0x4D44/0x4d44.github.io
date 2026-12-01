@@ -494,10 +494,24 @@ export const WAVERLEY_W21_STEEL={
  *  `splice` (S2 item 2, both: "the bolt grid is uniform and heavy; it reads as perforated plate"): the trough's bolt rows only within
  *  `half` m of a splice every `pitch` m along it (a gutter's u is metres from its end), the plate plain between.
  *  `coperEdge` (S3 items 2-3, both: "the track-edge grime is barely visible ... b2 shows a darker, browner band next to the coper"; "the
- *  coper is a uniform clean white with no lip or shadow line"): the coper's track edge and the nosing's top in brake-dusted brown,
- *  shading to the coper's own grey at its back edge (vertex colours, no triangles); `grime` the paving's grime behind it, darker and
+ *  coper is a uniform clean white with no lip or shadow line"): the coper's track edge in brake-dusted brown, shading to its own grey at
+ *  its back edge (the nosing's top stays pale, W5) (vertex colours, no triangles); `grime` the paving's grime behind it, darker and
  *  browner (WAVERLEY_W21_SLAB_WEAR.grime was .24 / .05). ASSUMED tones and sizes, read off R-wv1-b, R-wv1-b2, R-wv1-b3. No triangles. */
-export const WAVERLEY_W22_STEEL={under:{k:.58,from:.15,to:.85},splice:{pitch:2.4,half:.3},coperEdge:[.7,.62,.52] as const,grime:{dark:.33,warm:.1}} as const;
+export const WAVERLEY_W22_STEEL={under:{k:.58,from:.15,to:.85},splice:{pitch:2.4,half:.3},coperEdge:[.7,.62,.52] as const,grime:{dark:.33,warm:.1},head:{half:.35,out:.006}} as const;
+/** Wave 22, S2 item 3 (both: "there are no column-head brackets or deep chords like those in wv1-b and b3"): over each column on a
+ *  Warren line (warrenGirder) a solid riveted plate fills the girder's depth `half` m either side of the column, `out` m proud of the
+ *  chords' sides, both faces: the column carried up through the girder as R-wv1-b3 shows. Classed as a web (WAVERLEY_W8_IRON_UV: lit
+ *  bottom flange, shaded web, its rivet rows grouped at the column's line, u metres from it), in the white iron (W5) with the webs' side
+ *  tone. Inside the girder's envelope. ASSUMED sizes, read off R-wv1-b3. Two quads a span end. */
+export function columnHeadPlates(batch:Batch,a:Pt,b:Pt,top:number,depth:number,color:Rgb):void{
+ const S=WAVERLEY_STRUCTURE,H=WAVERLEY_W22_STEEL.head,U=WAVERLEY_W8_IRON_UV,len=Math.hypot(b[0]-a[0],b[1]-a[1]);if(len<4*H.half)return;
+ const dx=(b[0]-a[0])/len,dz=(b[1]-a[1])/len,o=S.chordWidth/2+H.out,y0=top-depth,uvOn=shaded!==null&&batch.textured;
+ const c:Rgb=batch===shaded?[color[0]*WAVERLEY_W7_MEMBERS.side,color[1]*WAVERLEY_W7_MEMBERS.side,color[2]*WAVERLEY_W7_MEMBERS.side]:color;
+ for(const [e,sg]of [[a,1],[b,-1]] as [Pt,number][])for(const k of [-1,1]){
+  const p=(t:number,y:number):V3=>[e[0]+dx*sg*t-dz*k*o,y,e[1]+dz*sg*t+dx*k*o];
+  batch.poly([p(0,y0),p(H.half,y0),p(H.half,top),p(0,top)],uvOn?[[0,U.web],[H.half,U.web],[H.half,U.web+U.span],[0,U.web+U.span]]:undefined,{facing:[-dz*k,0,dx*k],color:c});
+ }
+}
 /** Wave 17, S2 item 1 (the w16 station p1 score, "what still blocks 9" 1: "HEAD puts [a dark plate girder] on every column line. In wv1-b,
  *  the right-hand column line (x 1440-1500) carries only pale members, and wv1-b3 has no dark girder at all"): the dark plate girder stays
  *  on one line, `refs`, and the other platform girders are pale lattice again. R-wv1-b looks west along platform 20 (SOURCED: its title):
@@ -902,7 +916,7 @@ function structureBatches(plan:WaverleyStationPlan,detail:boolean):WaverleyStruc
  for(const [a,b]of [...plan.spans,...plan.bridged]){
   if(!detail){latticeGirder(ironwork,a,b,S.platformGirderTop,S.platformGirderDepth,C.iron);continue;}
   if(waverleyPlateLine(plan,a))plateGirder(ironwork,a,b,S.platformGirderTop,S.platformGirderDepth,rgb(WAVERLEY_W16_PLATE_GIRDER.color));
-  else warrenGirder(ironwork,a,b,S.platformGirderTop,S.platformGirderDepth,C.iron);
+  else{warrenGirder(ironwork,a,b,S.platformGirderTop,S.platformGirderDepth,C.iron);columnHeadPlates(ironwork,a,b,S.platformGirderTop,S.platformGirderDepth,C.iron);} // wave 22: the column heads
  }
  if(detail)plateGirderEnds(ironwork,[...plan.spans,...plan.bridged].filter(([a])=>waverleyPlateLine(plan,a)),S.platformGirderTop,S.platformGirderDepth,rgb(WAVERLEY_W16_PLATE_GIRDER.color));
  for(const l of plan.lamps){
@@ -1095,9 +1109,7 @@ function structureBatches(plan:WaverleyStationPlan,detail:boolean):WaverleyStruc
     const nose=detail?rgb(WAVERLEY_W5_COLOURS.nosing):cl;
     lip.poly([[e.a[0]+o[0],bot,e.a[1]+o[1]],[e.b[0]+o[0],bot,e.b[1]+o[1]],[e.b[0]+o[0],top,e.b[1]+o[1]],[e.a[0]+o[0],top,e.a[1]+o[1]]],undefined,{facing:[-e.inward[0],0,-e.inward[1]],color:nose});
     lip.poly([[e.a[0],bot,e.a[1]],[e.b[0],bot,e.b[1]],[e.b[0]+o[0],bot,e.b[1]+o[1]],[e.a[0]+o[0],bot,e.a[1]+o[1]]],undefined,{facing:[0,-1,0],color:nose});
-    // wave 22 (WAVERLEY_W22_STEEL.coperEdge): the nosing's top in the coper edge's brake-dusted brown, in the detail
-    const lipTop:Rgb=detail?(c=>[c[0]*WAVERLEY_W22_STEEL.coperEdge[0],c[1]*WAVERLEY_W22_STEEL.coperEdge[1],c[2]*WAVERLEY_W22_STEEL.coperEdge[2]] as Rgb)(rgb(WAVERLEY_W7_MEMBERS.coper)):cl;
-    lip.poly([[e.a[0],top,e.a[1]],[e.b[0],top,e.b[1]],[e.b[0]+o[0],top,e.b[1]+o[1]],[e.a[0]+o[0],top,e.a[1]+o[1]]],undefined,{facing:[0,1,0],color:lipTop});
+    lip.poly([[e.a[0],top,e.a[1]],[e.b[0],top,e.b[1]],[e.b[0]+o[0],top,e.b[1]+o[1]],[e.a[0]+o[0],top,e.a[1]+o[1]]],undefined,{facing:[0,1,0],color:cl});
    }
    if(e.kind!=='shared'&&e.length>1e-6){
     const g=WAVERLEY_LEVELS.ground;
