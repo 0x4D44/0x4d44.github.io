@@ -502,7 +502,8 @@ export const WAVERLEY_W17_WARREN={panel:1.25} as const;
  *  `drop` m under the box's underside (no shared plane), so the box reads as a riveted I-girder; the run's end plates carry the web's
  *  section classes (their rivet row, the glow held to the dark paint), not a plain pale face. ASSUMED sizes, read off R-wv1-b, R-wv1-b3;
  *  no published section. */
-export const WAVERLEY_W18_ROOF={warrenWeb:.16,trough:{width:.7,depth:.15,gap:.01,color:0x9aa1a7},flange:{out:.07,thick:.04,drop:.025}} as const;
+// Pass 2 (p1 capture: the trough's down-facing floor rendered a dark band, wv-roof-underside y 60-100): 0x9aa1a7 -> 0xbcc3ca, a step under the white iron.
+export const WAVERLEY_W18_ROOF={warrenWeb:.16,trough:{width:.7,depth:.15,gap:.01,color:0xbcc3ca},flange:{out:.07,thick:.04,drop:.025}} as const;
 export function warrenGirder(batch:Batch,a:Pt,b:Pt,top:number,depth:number,color:Rgb):void{
  const S=WAVERLEY_STRUCTURE,len=Math.hypot(b[0]-a[0],b[1]-a[1]);if(len<.5)return;
  const yt=top-S.chordDepth/2,yb=top-depth+S.chordDepth/2,p=(s:number,y:number):V3=>[a[0]+(b[0]-a[0])*s,y,a[1]+(b[1]-a[1])*s];

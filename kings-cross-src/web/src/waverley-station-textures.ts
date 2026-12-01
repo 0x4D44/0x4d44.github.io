@@ -52,11 +52,13 @@ export type StationTextureName=keyof typeof WAVERLEY_STATION_TEXTURES;
 export const WAVERLEY_W13_DECK={barWidth:.025,bar:1.06,paneSpread:.05,drift:.12,grime:'96,98,96',grimeAlpha:.22} as const;
 /** Wave 18, S2 item 1 (station baseline 7a84404b s2: "the glazing bars read sparse and blue-grey, where b and b3 show dense, bright
  *  cassette bars dominating the glazed field", wv-platform-5-west y 0-150, wv-roof-underside y 0-120): the panes neutral (`sky` 1.08 -> 1,
- *  no blue cast) and darker against the bars (`pane` .95 -> .82, the bars at the tint's cap, so bar over pane 1.17 -> 1.35), the glow
- *  raised to keep the panes' own light (`gain` 2.8 -> 3.25, about .95/.82), and a fine bar (`quarter` m) between every two, so a bar every
+ *  no blue cast) and darker against the bars (`pane` .95 -> .76, the bars at the tint's cap, so bar over pane 1.17 -> 1.46), the glow
+ *  raised to keep the panes' own light (`gain` 2.8 -> 3.5, about .95/.76), and a fine bar (`quarter` m) between every two, so a bar every
  *  0.15 m across the slope and a transom every 0.3 m up it. ASSUMED, read off R-wv1-b, b3. Map and one constant: no shader text, no triangles. */
-export const WAVERLEY_W18_GLAZING={quarter:.022} as const;
-export const WAVERLEY_W7_GLAZING={pane:.82,bar:1.108,lattice:1.08,barWidth:.05,transomWidth:.04,latticeWidth:.07,gain:3.25,sky:1,edge:.62} as const;
+// Pass 2 (p1 capture, wv-platform-5-west x 300-620, y 0-130 at 3x: the added bars read, but the bars only just stood off the panes at
+// native size): pane .82 -> .76, glow 3.25 -> 3.5 (the product kept, 2.66), the fine bars .022 -> .028 m.
+export const WAVERLEY_W18_GLAZING={quarter:.028} as const;
+export const WAVERLEY_W7_GLAZING={pane:.76,bar:1.108,lattice:1.08,barWidth:.05,transomWidth:.04,latticeWidth:.07,gain:3.5,sky:1,edge:.62} as const;
 /** Wave 7, S3 (station baseline 8965d8d0): the flags near uniform in tone with faint joints (item 1, R-wv1-b2: "not a patchwork"), a
  *  muted ochre warning strip (item 2: b2's is ~198,189,171 against the model's saturated 205,184,93), and the face's coursing holding at
  *  distance under a crisp coper shadow (item 3): pale mortar beds ~3 cm. `flagSpread` is +- levels per flag; `joint` how many levels
