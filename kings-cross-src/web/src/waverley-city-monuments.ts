@@ -886,7 +886,7 @@ export const SCOTT_ARCH={inset:.32,recess:.3,hood:.22,hoodOut:.14,gableSpan:3,ra
  *  an arch's gable field from `over` m over the hood's crown to `margin` m inside the rakes, where `minTall` m or more; and on each
  *  outward face of the buttresses' short stages (`short`: exposed height under 2.5 m, the 6 and 9 m OSM blocks) `shortW` of the face,
  *  under a set-off `setoff` m deep along the stage's top. ASSUMED, by eye off R-wv3-b. */
-export const SCOTT_NICHE={width:1.1,deep:.3,back:.42,backShade:.9,reveal:.6,figure:.5,figureH:.92,proud:.1,jamb:.12,canopy:.55,point:.55,over:.35,margin:.35,minTall:1.2,
+export const SCOTT_NICHE={width:.7,deep:.3,back:.42,backShade:.9,reveal:.6,figure:.5,figureH:.92,proud:.1,jamb:.12,canopy:.55,point:.55,over:.3,margin:.25,minTall:1.2,
  short:1.6,shortW:.5,shortMax:1.1,setoff:.35} as const;
 /** A canopied niche (SCOTT_NICHE) on a face: `Q(s,o,y)` the face's frame (s along it, o out of it, y up), `n` its outward normal and
  *  `ax` its along direction in plan; the opening from s-w/2 to s+w/2, its sill y0, its springing ysp, its point yt. */
