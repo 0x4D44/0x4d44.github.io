@@ -205,9 +205,10 @@ export const FASCIA_LIP=.12;
  *  ASSUMED. Night only. */
 export const DECK_NIGHT=8;
 /** wave 19 pass 3 (the w19 steps p2 scorer: at night the left unit's skirt a flat pale chevron): the decking's pool depth grows
- *  `fall` per metre under the head landing's level, by at most `max` (gain about 0.25 at the head's top edge to 0.16 at the most),
- *  so each piece shades down its height and the units fall off down the run. ASSUMED. Night only. */
-export const DECK_FALL={fall:2,max:3} as const;
+ *  `fall` per metre under the head landing's level, by at most `max` (gain about 0.25 at the head's top edge to 0.14 at the most),
+ *  so each piece shades down its height and the units fall off down the run (p8b: 5 and 4, were 2 and 3, whose skirt still read flat,
+ *  tone spread 5.9 in x 410-490, y 460-520). ASSUMED. Night only. */
+export const DECK_FALL={fall:5,max:4} as const;
 /** wave 19 pass 3 (the w19 steps p2 scorer: at night the box's underside lit as brightly as its face, one cream slab; R-wv1-d2: pink
  *  under the lit face): the underside in the frame's pink, at this pool depth at night (gain about 0.6 of the face's). ASSUMED. Night only. */
 export const FASCIA_UNDER_NIGHT=6;
