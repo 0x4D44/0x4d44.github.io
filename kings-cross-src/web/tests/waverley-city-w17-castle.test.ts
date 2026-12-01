@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {buildWaverleyScene} from '../src/waverley-scene.ts';
 import {CASTLE_BATTERY,CASTLE_WALL,CRAG_SLAB} from '../src/waverley-city-monuments.ts';
-import {CASTLE_RUBBLE,CASTLE_RUBBLE_FACE} from '../src/waverley-city.ts';
+import {CASTLE_RUBBLE,CASTLE_RUBBLE_FACE,castleSeated} from '../src/waverley-city.ts';
 import {CASTLE_NIGHT_WALLS} from '../src/waverley-night.ts';
 import {unpackWaverleyScene} from '../../core/waverley-data.ts';
 import sceneFile from '../src/data/waverley-scene.json' with {type:'json'};
@@ -46,6 +46,13 @@ test('a Castle range stands its height over the highest ground under it, its wal
  // its gable ends rise to the ridge: 12 m over the high ground (main 67bd8e23: 75.5 m, 12 m over the low)
  assert.ok(top>=hi+12-.5,`its ridge at ${top.toFixed(1)}, the ground ${lo.toFixed(1)} to ${hi.toFixed(1)}`);
  assert.ok(foot<=lo+.5,`its walls down to ${foot.toFixed(1)} (low ground ${lo.toFixed(1)})`);
+});
+
+test('a hut on the battery’s lip is not seated high: only the ranges on the terrace behind it (pass 2, the gable under the bartizan)',()=>{
+ const centre=(id:string)=>{const b=unpackWaverleyScene(sceneFile as never).buildings.find(b=>b.id===id)!;return b.outer.reduce((a,p)=>[a[0]+p[0]/b.outer.length,a[1]+p[1]/b.outer.length],[0,0]) as [number,number];};
+ // way/761574427 (2.5 m, 2.5 m behind the line) stood 10.8 m and showed through under the bartizan at x 754-769; way/41299981 likewise
+ assert.ok(!castleSeated(centre('way/761574427'))&&!castleSeated(centre('way/41299981')),'the lip’s huts keep their seat');
+ assert.ok(castleSeated(centre('way/41299980'))&&castleSeated(centre('way/934778553')),'the terrace’s ranges are seated high');
 });
 
 test('the Castle’s monuments are laid in rubble courses inside its box, darker and warmer than the wave 16 curtain',()=>{

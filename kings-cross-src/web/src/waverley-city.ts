@@ -17,7 +17,7 @@ import type {GroundCover} from './waverley-city-ground.ts';
 export {CITY_HAZE,cityHazeGrade} from './waverley-city-ground.ts';
 import {Streets,shopBand,shopTexture,SHOP_BAND} from './waverley-city-shops.ts';
 import {buildBurialGround,burialGrassMaterial} from './waverley-city-burial.ts';
-import {CRAG_JOINTS,caltonCrag,nelsonMonument,nationalColumns,castleWalls,castleBattery,obelisk,stGilesCrown,governorsHouse,stoneShell,stonePyramid,crocketedPinnacle,scottArches,scottFaces,scottStatue,SCOTT_FACES,MONUMENT_OMIT_IDS,GOVERNORS_HOUSE,CASTLE_CRAG,CALTON_CRAG,NATIONAL_FORM,cragJointTexture,cragMapScale} from './waverley-city-monuments.ts';
+import {CRAG_JOINTS,caltonCrag,nelsonMonument,nationalColumns,castleWalls,castleBattery,CASTLE_BATTERY,obelisk,stGilesCrown,governorsHouse,stoneShell,stonePyramid,crocketedPinnacle,scottArches,scottFaces,scottStatue,SCOTT_FACES,MONUMENT_OMIT_IDS,GOVERNORS_HOUSE,CASTLE_CRAG,CALTON_CRAG,NATIONAL_FORM,cragJointTexture,cragMapScale} from './waverley-city-monuments.ts';
 import type {CragClump} from './waverley-city-monuments.ts';
 import {unpackWaverleyScene} from '../../core/waverley-data.ts';
 import {PARK_AIR} from './waverley-backdrop.ts';
@@ -138,8 +138,13 @@ export const CASTLE_RUBBLE={walls:[1.72,1.78,1.78],curtain:[1.12,1.12,1.1]} as c
  *  barracks' outline). The ranges' heights are OSM's; only their seat changes. Only the ranges on the north terrace behind the
  *  battery, their centres in `box` (x0 x1 z0 z1: pass 1 seated every Castle block so, and the gatehouse by the summit curtain stood
  *  as a tall blank slab over the Half Moon Battery's tower). ASSUMED. */
-export const CASTLE_SEAT={box:[-705,-615,295,372] as readonly number[]} as const;
-export const castleSeated=([x,z]:Pt):boolean=>{const [x0,x1,z0,z1]=CASTLE_SEAT.box;return x>=x0&&x<=x1&&z>=z0&&z<=z1;};
+/** Pass 2 (landing scorer, w17 castle p1: a windowed gable showing through under the bartizan at x 754-769, y 397-405, and a windowed
+ *  face under the rock at x 752-770, y 419-428): way/761574427, a 2.5 m hut on the cliff's lip 2.5 m behind the battery's line, seated so
+ *  stood 10.8 m. Only a range at least `behind` m (plan, centre) behind the battery's line (CASTLE_BATTERY.line) is seated high: one on
+ *  the terrace, not on its lip. ASSUMED. */
+export const CASTLE_SEAT={box:[-705,-615,295,372] as readonly number[],behind:6} as const;
+const batteryDistance=([x,z]:Pt):number=>{const L=CASTLE_BATTERY.line;let d=Infinity;for(let i=1;i<L.length;i++){const a=L[i-1],q=L[i],dx=q[0]-a[0],dz=q[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz)));d=Math.min(d,Math.hypot(a[0]+dx*t-x,a[1]+dz*t-z));}return d;};
+export const castleSeated=(p:Pt):boolean=>{const [x0,x1,z0,z1]=CASTLE_SEAT.box,[x,z]=p;return x>=x0&&x<=x1&&z>=z0&&z<=z1&&batteryDistance(p)>=CASTLE_SEAT.behind;};
 export const castleSeat=<H extends {height:number}>(h:H,under:{min:number;max:number}):H=>({...h,height:h.height+under.max-under.min});
 /** Wave 17 C1 (city scorer, w16 castle p1, wv-castle-from-princes-st x 693-921, y 362-405: the battery "one smooth cool-grey plane"
  *  (99,106,116), where R-wv3-a's curtains are darker, warmer grey-brown rubble). On the monuments' faces inside the Castle's box (eased
