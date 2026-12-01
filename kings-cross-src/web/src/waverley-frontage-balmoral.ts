@@ -435,8 +435,8 @@ export const RELIEF_W18={course:.5,shade:.22,frieze:.6} as const;
 /** Wave 19 pass 3 (the w19 p2 score, night: the bow roofs read (13,13,23) against the sky's (7,13,25), so the lit gables looked cut out
  *  over dark notches): the bow roofs' slate, a vertex colour 2/255 off the mansard's (the same slate by day), which the night program's
  *  roofline rule lifts to a faint cool sky glow `night` (linear radiance) in place of the mansard's near-black, so the roof masses read
- *  against the sky (ASSUMED, tuned from the frozen east-end capture). */
-export const BALMORAL_BOW_SLATE={colour:0x4c5055,night:[.022,.024,.032] as const} as const;
+ *  against the sky (ASSUMED; pass 3b: half the first try, which read (53,58,75), lighter than the slate around it). */
+export const BALMORAL_BOW_SLATE={colour:0x4c5055,night:[.011,.012,.016] as const} as const;
 export const BALMORAL_W19={upper:{run:1.4,ridge:35.2,dome:4.2},bow:{gable:.65,run:.95,rise:2.4,window:4.0,oculus:6.4},course:{h:.5,wash:.25,pale:0xd2c3a6,lower:0xb7a385}} as const;
 /** Wave 9: the sill courses' feet over P (m), under the second-, third- and fourth-floor windows (at 13.0, 16.7, 20.3). ASSUMED. */
 export const BALMORAL_SILL_COURSES=[12.78,16.48,20.08] as const;
