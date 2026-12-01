@@ -204,6 +204,13 @@ export const FASCIA_LIP=.12;
  *  stainless decking and skirts in the wall's mesh, lit by the canopy lamps at this pool depth (gain about 0.25, as the trees' arms).
  *  ASSUMED. Night only. */
 export const DECK_NIGHT=8;
+/** wave 19 pass 3 (the w19 steps p2 scorer: at night the left unit's skirt a flat pale chevron): the decking's pool depth grows
+ *  `fall` per metre under the head landing's level, by at most `max` (gain about 0.25 at the head's top edge to 0.16 at the most),
+ *  so each piece shades down its height and the units fall off down the run. ASSUMED. Night only. */
+export const DECK_FALL={fall:2,max:3} as const;
+/** wave 19 pass 3 (the w19 steps p2 scorer: at night the box's underside lit as brightly as its face, one cream slab; R-wv1-d2: pink
+ *  under the lit face): the underside in the frame's pink, at this pool depth at night (gain about 0.6 of the face's). ASSUMED. Night only. */
+export const FASCIA_UNDER_NIGHT=6;
 /** wave 19 pass 4: the box ends this far nearer Princes Street, m (ASSUMED): at full length the deep box's far end showed through the
  *  fan's bay glass from wv-balmoral-east-end as a pink stripe, x 1006-1010, y 660-668. Pass 5: the sign column and the sidelight stay
  *  where they were (moved with the box, the column bared a course joint of the portal); the column stops under the box. */
@@ -365,7 +372,7 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
   obox(paint,[c[0],(y0+y1)/2,c[1]],ax,up,az,[(s1-s0)/2,(y1-y0)/2,(t1-t0)*w/2],col);
  };
  const flights:{s0:number;s1:number;y0:number;y1:number}[]=[];
- /** wall-batch vertex ranges the night lights whole (the indicators, the shopfront glass) */const glowVerts:[number,number][]=[],fittingVerts:[number,number][]=[],lampVerts:[number,number][]=[],lobbyVerts:[number,number][]=[],lobbyInner:[number,number][]=[],lobbyStrip:[number,number][]=[],lobbyLow:[number,number][]=[],deckVerts:[number,number][]=[],signBody:[number,number]=[0,0];let lobbyFloor=0;
+ /** wall-batch vertex ranges the night lights whole (the indicators, the shopfront glass) */const glowVerts:[number,number][]=[],fittingVerts:[number,number][]=[],lampVerts:[number,number][]=[],lobbyVerts:[number,number][]=[],lobbyInner:[number,number][]=[],lobbyStrip:[number,number][]=[],lobbyLow:[number,number][]=[],deckVerts:[number,number][]=[],signBody:[number,number]=[0,0],fasciaUnder:[number,number]=[0,0];let lobbyFloor=0;
  for(const [i,tr] of treads.entries()){
   const foot=low(tr.s0,tr.s1)-.3,stone=C(STEPS_COLOURS.stone);
   if(tr.flight){
@@ -837,9 +844,9 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
    // wave 10 (frontage baseline 9ae434f3, night: the fascia "stays flat and bright"): the light-box in FASCIA_GRADE.cols columns by two
    // rows, so the night can grade it per vertex (fasciaGrade, below), brightest at the top middle, the pink frame dimmer
    const fv0=wb.count,FG=FASCIA_GRADE,FL=F0-.3+FASCIA_LIP;for(let k=0;k<FG.cols;k++)for(const [ya,yb] of [[FL,(F0+F1)/2],[(F0+F1)/2,F1]])face(fa+(fb-fa)*k/FG.cols,fa+(fb-fa)*(k+1)/FG.cols,FASCIA_DEPTH,ya,yb,STEPS_COLOURS.lightBox,lit);
-   // wave 19 pass 2: the box's underside a pale diffuser, shaded flatter than the face (normal level, the face's tipped up), so the two read
-   // apart; in the box's range, so at night it glows with the face (the grade's foot depth)
-   wb.poly([q(fa,o(fa,0),F0-.3),q(fb,o(fb,0),F0-.3),q(fb,o(fb,FASCIA_DEPTH+.005),F0-.3),q(fa,o(fa,FASCIA_DEPTH+.005),F0-.3)],undefined,{facing:[0,-1,0],normals:Array(4).fill(inward),color:C(STEPS_COLOURS.lightBox)});
+   // wave 19 pass 2: the box's underside, shaded flatter than the face (normal level, the face's tipped up), so the two read apart.
+   // Pass 3: in the frame's pink, carried round from the lip (R-wv1-d2), and at night dimmer than the face (FASCIA_UNDER_NIGHT)
+   fasciaUnder[0]=wb.count;wb.poly([q(fa,o(fa,0),F0-.3),q(fb,o(fb,0),F0-.3),q(fb,o(fb,FASCIA_DEPTH+.005),F0-.3),q(fa,o(fa,FASCIA_DEPTH+.005),F0-.3)],undefined,{facing:[0,-1,0],normals:Array(4).fill(inward),color:C(STEPS_COLOURS.trim)});fasciaUnder[1]=wb.count;
    const fv1=wb.count;
    for(const [a,b,ya,yb] of [[fa,fb,F0-.3,FL],[fa,fb,F1-.12,F1],[fa,fa+.14,FL,F1],[fb-.14,fb,FL,F1]] as [number,number,number,number][])face(a,b,FASCIA_DEPTH+.005,ya,yb,STEPS_COLOURS.trim,lit);
 
@@ -1004,7 +1011,7 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
    if(input.glow?.some(([a,b])=>v>=a&&v<b)){pool[2*v]=2;pool[2*v+1]=0;continue;}
    // wave 14 (F5 night): the fittings glow; the head's screen glass and its mullions dim (the east end saw a pale rim at night); the
    // hotel's face in the run's pools, falling off faster down the wall (SKIN_NIGHT; it took the entrance's scallops near the head)
-   if(deckVerts.some(([a,b])=>v>=a&&v<b)){pool[2*v]=2;pool[2*v+1]=DECK_NIGHT;continue;}
+   if(deckVerts.some(([a,b])=>v>=a&&v<b)){pool[2*v]=2;pool[2*v+1]=DECK_NIGHT+Math.min(DECK_FALL.max,DECK_FALL.fall*Math.max(0,treads[0].y+.25-y));continue;}
    if(fittingVerts.some(([a,b])=>v>=a&&v<b)){pool[2*v]=2;pool[2*v+1]=s<FITTING_HEAD_NIGHT.to?FITTING_HEAD_NIGHT.depth:FITTING_NIGHT;continue;}
    if(dimCols.some(c=>Math.abs(wb.colors[3*v]-c[0])<1e-6&&Math.abs(wb.colors[3*v+1]-c[1])<1e-6&&Math.abs(wb.colors[3*v+2]-c[2])<1e-6)&&s<glassTo+1){pool[2*v]=2;pool[2*v+1]=SCREEN_NIGHT;continue;}
    if(v>=skinV0&&v<skinV1&&!glowVerts.some(([a,b])=>v>=a&&v<b)){pool[2*v]=s;pool[2*v+1]=SKIN_NIGHT[0]+Math.max(0,eave(s)-y)*SKIN_NIGHT[1];continue;}
@@ -1015,7 +1022,7 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
     pool[2*v]=stepsTreeAlong(2+TREE_NIGHT.turn*(1-Math.min(1,Math.abs(n[0]*ac[0]+n[1]*ac[2])/Math.max(1e-6,Math.hypot(n[0],n[1])))),F0+(F1-F0)*Math.min(1,far/TREE_NIGHT.fade));
     pool[2*v+1]=TREE_NIGHT.top+(TREE_NIGHT.foot-TREE_NIGHT.top)*Math.max(0,Math.min(1,(tr.y1-y)/(tr.y1-tr.y0)))+TREE_NIGHT.deeper*far;continue;}}
    if(fasciaGrade&&v>=fasciaGrade.box[0]&&v<fasciaGrade.end){const G=fasciaGrade,u=Math.max(0,Math.min(1,((x-G.origin[0])*G.along[0]+(z-G.origin[1])*G.along[2])/G.length));
-    [pool[2*v],pool[2*v+1]]=fasciaGrade_(u,y,G.F0,G.F1,v<G.box[1]);continue;}
+    [pool[2*v],pool[2*v+1]]=fasciaGrade_(u,y,G.F0,G.F1,v<G.box[1]);if(v>=fasciaUnder[0]&&v<fasciaUnder[1])pool[2*v+1]=FASCIA_UNDER_NIGHT;continue;}
    if(v>=signBody[0]&&v<signBody[1]){pool[2*v]=3*s;pool[2*v+1]=Math.max(0,fascia.F0-y)*4+ENTRANCE_POOL;continue;}
    if(lobbyStrip.some(([a,b])=>v>=a&&v<b)){pool[2*v]=2;pool[2*v+1]=LOBBY_STRIP_DEPTH;continue;}
    if(v>=fascia.v0&&v<fascia.v1||glowVerts.some(([a,b])=>v>=a&&v<b)){pool[2*v]=2;pool[2*v+1]=lampVerts.some(([a,b])=>v>=a&&v<b)?INDICATOR_DEPTH:lobbyVerts.some(([a,b])=>v>=a&&v<b)?lobbyNightDepth(y-lobbyFloor,lobbyInner.some(([a,b])=>v>=a&&v<b)):3.2;
