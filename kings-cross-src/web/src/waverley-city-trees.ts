@@ -253,11 +253,22 @@ export const LEAF_CLUMP={edge:.12,scale:3.2,ragged:.6,detailPx:[4,16],inner:.78,
 /** LEAF_CLUMP.leaf: in a crown near enough that a clump spans `detailPx` px or more of radius, the leaves themselves: a noise `scale`
  *  times the clump's own shades them `shade` dark to light (no holes cut: pass 1's pin-holes read as speckle). ASSUMED. */
 export const LEAF_SPRITES_KEY='waverley-leaf-sprites';
+/** W19 C3 (wave-18 landing scorer: wv-castle-from-princes-st's crowns still single smooth silhouettes, e.g. the tall crown x 150-270,
+ *  y 215-480 and the big crown x 416-570, y 420-640, no sky or light gaps; the near crowns smeary low-detail blobs; the right-cliff crowns,
+ *  x 780-1230, y 360-560, with no shaded undersides. R-wv3-a: broken, open canopies of separate leaf masses, each lit on top and shaded
+ *  beneath, the leaves showing in the near trees). A castle-side tree's crown (CANOPY_OPEN.box, CANOPY_NIGHT.tree: not the shrubs), in the
+ *  crowns' program: its clumps' centres pushed `spread` times further out from the crown's centre and each clump `size` of its size, so
+ *  sky shows between the outer clumps and the inner ones read as depth (a tall narrow crown, the birch and poplar, `tall` of that again);
+ *  each clump shaded from `self` at its foot to full at its top (a leaf mass lit from above); the crown's underside to `under[0]` below
+ *  unit height `under[1]`, full from `under[2]`; and, where a clump spans `leaf.detailPx` px of radius or more (the near trees), its
+ *  leaves: a noise `leaf.scale` cells to the clump's radius shading `leaf.shade` dark to light, and the outer clumps (past `hole.inner`
+ *  of the crown's reach) holed where a coarser noise (`hole.scale`) falls under `hole.cut`: sky through the canopy's edge. ASSUMED. */
+export const CANOPY_CLUMPS={spread:1.32,size:.74,tall:.85,self:.6,under:[.58,-.3,.35],leaf:{scale:5.5,shade:[.62,1.12],detailPx:[8,22]},hole:{scale:2.6,cut:.22,inner:.55}} as const;
 /** leafBreakup, for spriteCrownGeometry's clouds: each clump's quad turned to face the eye in world space (and mapped back through the
  *  instance, so every later chunk sees an ordinary vertex), its normal tilted out at its corners, its outline cut to leaf clumps. */
 export function leafSprites<M extends THREE.Material>(m:M):M{
  leafBreakup(m);
- const before=m.onBeforeCompile,key=m.customProgramCacheKey(),C=LEAF_CLUMP,f=(v:number)=>v.toFixed(3);
+ const before=m.onBeforeCompile,key=m.customProgramCacheKey(),C=LEAF_CLUMP,K=CANOPY_CLUMPS,f=(v:number)=>v.toFixed(3);
  m.onBeforeCompile=(sh,r)=>{before.call(m,sh,r);
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 leafCorner;\nvarying vec2 vLeafUV;\nvarying float vLeafSeed;\nvarying float vLeafInner;\nvarying float vLeafCastle;')
    .replace('#include <normal_vertex>',`transformedNormal = normalize( normalize( transformedNormal ) + vec3( leafCorner.xy * ${f(C.tilt)}, 0.15 ) );
@@ -269,6 +280,7 @@ export function leafSprites<M extends THREE.Material>(m:M):M{
  #endif
   vec3 leafC = ( leafMI * vec4( transformed, 1.0 ) ).xyz;
   float leafS = 0.5 * ( length( leafMI[ 0 ].xyz ) + length( leafMI[ 2 ].xyz ) ), leafSy = clamp( length( leafMI[ 1 ].xyz ), 0.8 * leafS, 1.6 * leafS );
+  float leafOpenC = 0.0;
   vec3 leafRight = vec3( viewMatrix[ 0 ][ 0 ], viewMatrix[ 1 ][ 0 ], viewMatrix[ 2 ][ 0 ] ), leafUpV = vec3( viewMatrix[ 0 ][ 1 ], viewMatrix[ 1 ][ 1 ], viewMatrix[ 2 ][ 1 ] );
   float leafK = max( leafConeW, ${f(CONE.size)} );
   // W18 C3: a castle-side crown's clumps opened by a seed per tree (CANOPY_OPEN)
@@ -276,7 +288,11 @@ export function leafSprites<M extends THREE.Material>(m:M):M{
    float leafBox = step( ${f(CANOPY_OPEN.box[0])}, leafO.x ) * step( leafO.x, ${f(CANOPY_OPEN.box[1])} ) * step( ${f(CANOPY_OPEN.box[2])}, leafO.z ) * step( leafO.z, ${f(CANOPY_OPEN.box[3])} ), leafIn = leafBox * step( ${f(CANOPY_OPEN.from)}, leafS );
    leafK *= mix( 1.0, mix( ${f(CANOPY_OPEN.open[0])}, ${f(CANOPY_OPEN.open[1])}, leafHashV( floor( leafO ) + 0.5 ) ), leafIn );
    // W18 night (CANOPY_NIGHT): a castle-side tree, not a shrub
-   vLeafCastle = leafBox * step( ${f(CANOPY_NIGHT.tree)}, length( leafMI[ 1 ].xyz ) ); }
+   vLeafCastle = leafBox * step( ${f(CANOPY_NIGHT.tree)}, length( leafMI[ 1 ].xyz ) );
+   // W19 C3: a castle-side tree's clumps spread and shrunk, sky between them (CANOPY_CLUMPS)
+   leafOpenC = vLeafCastle;
+   leafC = leafO + ( leafC - leafO ) * mix( 1.0, ${f(CANOPY_CLUMPS.spread)}, leafOpenC );
+   leafK *= mix( 1.0, ${f(CANOPY_CLUMPS.size)} * mix( 1.0, ${f(CANOPY_CLUMPS.tall)}, vLeafTall ), leafOpenC ); }
   vec3 leafP = leafC + leafRight * leafCorner.x * leafCorner.z * leafS * leafK + leafUpV * leafCorner.y * leafCorner.z * leafSy * leafK;
   transformed = ( inverse( leafMI ) * vec4( leafP, 1.0 ) ).xyz;
   vLeafW = leafP; vLeafUV = leafCorner.xy; vLeafSeed = fract( dot( leafC, vec3( 0.1373, 0.2711, 0.4193 ) ) );
@@ -296,7 +312,14 @@ export function leafSprites<M extends THREE.Material>(m:M):M{
   float leafLeaf = leafNoise( leafQ * ${f(C.leaf.scale/C.scale)} + 3.7 );
   if ( 1.0 - leafR + leafDetail * ${f(C.ragged)} * ( leafCut - 0.5 ) < ${f(C.edge)} ) discard;
   diffuseColor.rgb *= mix( 1.0, mix( ${f(C.leaf.shade[0])}, ${f(C.leaf.shade[1])}, leafLeaf ), leafFine );
-  diffuseColor.rgb *= mix( ${f(C.inner)}, 1.0, vLeafInner ); }`);};
+  diffuseColor.rgb *= mix( ${f(C.inner)}, 1.0, vLeafInner );
+  // W19 C3: a castle-side tree's clumps lit on top, its underside shaded, the near trees' leaves and holes (CANOPY_CLUMPS)
+  if ( vLeafCastle > 0.5 ) {
+   diffuseColor.rgb *= mix( ${f(K.self)}, 1.0, smoothstep( -0.9, 0.7, vLeafUV.y ) ) * mix( ${f(K.under[0])}, 1.0, smoothstep( ${f(K.under[1])}, ${f(K.under[2])}, vLeafUp ) );
+   float leafNear = 1.0 - smoothstep( 1.0 / ${f(K.leaf.detailPx[1])}, 1.0 / ${f(K.leaf.detailPx[0])}, leafPx );
+   if ( leafNear * step( ${f(K.hole.inner)}, vLeafInner ) * step( leafNoise( vec3( vLeafUV * ${f(K.hole.scale)}, vLeafSeed * 53.0 + 2.1 ) ), ${f(K.hole.cut)} ) > 0.5 ) discard;
+   diffuseColor.rgb *= mix( 1.0, mix( ${f(K.leaf.shade[0])}, ${f(K.leaf.shade[1])}, leafNoise( vec3( vLeafUV * ${f(K.leaf.scale)}, vLeafSeed * 41.0 + 6.3 ) ) ), leafNear );
+  } }`);};
  m.customProgramCacheKey=()=>`${key}+${LEAF_SPRITES_KEY}`;
  return m;
 }

@@ -208,6 +208,12 @@ export function inWestGardens(x:number,z:number,L:Landuse=WAVERLEY_LANDUSE):bool
  return L.areas.grass.some(rs=>pip(...GARDEN_BANK.at,rs[0])&&pip(x,z,rs[0])&&!rs.slice(1).some(h=>pip(x,z,h)));
 }
 /** W12 C3: the share of tall narrow crowns that are birches, with white bark (R-wv3-a: the birch at its centre). ASSUMED. */
+/** W19 C3 (wave-18 landing scorer: no birch form in wv-castle-from-princes-st; R-wv3-a has a slender birch with a pale trunk before the
+ *  crag): a specimen birch on the near lawn terrace of West Princes Street Gardens at `at` (x, z), `height` m, its crown `crown` m across
+ *  its radius (a narrow head) and `depth` of its height deep (the pale trunk below it), drawn with the tall narrow form (crownShape) and the birch bark. MEASURED, Node projection from the frozen
+ *  eye: castle view x about 680, its crown y 460-600, its top under the Castle's walls (y 440-450 against y 350-415); 5.9 m off the nearest path, no crown
+ *  within 3 m. Place and size ASSUMED (R-wv3-a). */
+export const BIRCH_SPECIMEN={at:[-601,72] as Pt,height:10,crown:2.4,depth:.62} as const;
 export const BIRCH_BARK=.6,BIRCH={height:16,radius:.55,tone:[.58,.56,.5]} as const; // pass 3: the bark a weathered light grey, not BARK_PALETTE's white (own capture: the nearest birch, 37 m out, a white post) // a birch is a smaller, slimmer tree (a 21 m bank tree's trunk drew a pale column, own capture)
 /** W14 C3 (both city scorers, 7f37b527: the rock-foot band of wv-castle-from-princes-st, x 560-1000, y 480-640, "isolated small saplings
  *  on bare slope"; R-wv3-a: a dense continuous canopy and shrub banks screen the lower rock, the crag bare only near the wall foot). OSM
@@ -223,11 +229,17 @@ export const BIRCH_BARK=.6,BIRCH={height:16,radius:.55,tone:[.58,.56,.5]} as con
  *  the species spread off the bank's lawn ring). Species sizes (the fabric test): the shrubs gorse-sized, 2.2-2.8 m; the paths kept open;
  *  in mapped scrub from `scrubMinSlope` (SCRUB_TREE_MIN_SLOPE_DEG: a tree in scrub stands only on a steep face). Own capture (p8): the
  *  belt hid the lawn strip at its foot (x 560-760, y 590-640; R-wv3-a has lawn in front of the trees): none on ground under `bottom` m. */
-export const ROCK_FOOT={box:[-760,-545,228,335] as const,step:4,gaps:.06,top:48,ragged:14,raggedCell:18,cap:60,minSlope:14,scrubMinSlope:28,maxSlope:74,bottom:8,wall:{slope:52,top:34},size:[9,16] as [number,number],spread:.5,shrub:.12,bank:{from:6,to:20,step:3.2,gaps:.14,sink:.8,tone:[.045,.09,.03] as const},shrubTop:25,shrubSize:[2.2,2.8] as [number,number],leanFrom:45,lean:.75} as const;
+export const ROCK_FOOT={box:[-760,-545,228,335] as const,step:4,gaps:.06,top:48,ragged:14,raggedCell:18,cap:60,minSlope:14,scrubMinSlope:28,maxSlope:74,bottom:8,wall:{slope:52,top:34},size:[9,16] as [number,number],spread:.5,shrub:.12,bank:{from:6,to:20,step:3.2,gaps:.14,sink:.8,seat:1.15,drop:.3,tone:[.045,.09,.03] as const},shrubTop:25,shrubSize:[2.2,2.8] as [number,number],leanFrom:45,lean:.75} as const;
 /** W16 C3: West Princes Street Gardens and the rock-foot belt are broadleaf (R-wv3-a: lime, sycamore, beech, birch and the rhododendron
  *  bank; no conifer in the frame), so their mapped and garden trees take no species conifer (crownShape's `e` seed lifted past
  *  SPECIES.conifer.share, as the castle side's massed trees since W14). ASSUMED from R-wv3-a. */
 export const CASTLE_BROADLEAF=true;
+/** W19 C3 (wave-18 landing scorer: the right-cliff crowns, castle view x 780-1230, y 360-560, one size and stacked in tiers; R-wv3-a: a
+ *  few taller trees stand out of the canopy): `share` of the rock-foot belt's woodland trees (a seed per tree) on ground under `below` m
+ *  draw their crown `lift` times deeper (a seed between), grown upward from where its foot was, so emergent heads break the tiers. Drawing
+ *  only: the placed trees (and their seating) are unchanged. ASSUMED share and size. */
+export const ROCK_FOOT_EMERGENT={share:.22,lift:[1.3,1.55] as [number,number],below:30} as const;
+export const rockFootLift=(t:{x:number;z:number;y:number;kind:string;hung?:true}):number=>t.kind==='wood'&&t.hung&&t.y<ROCK_FOOT_EMERGENT.below&&inBox(t,ROCK_FOOT.box)&&hash(t.x,t.z,91)<ROCK_FOOT_EMERGENT.share?lerp(ROCK_FOOT_EMERGENT.lift,hash(t.x,t.z,92)):1;
 /** W18 C3 (both city scorers, 7a84404b: wv-castle-from-princes-st's foreground, y 590-640, "lawn and path only a sliver; no shrub bank",
  *  where R-wv3-a has an open lawn, a path edge and a rhododendron bank at the tree foot). MEASURED, Node raycast from the frozen eye: the
  *  ground that view sees below the canopy, y 600-645, is the bank's foot at z 200-275, 2-10 m up; the gardens' floor nearer (z 60-200) lies
@@ -247,7 +259,7 @@ export const SHRUB_BAND={step:3.6,off:3.2,rise:.2,level:.05,gaps:.15,size:[2.4,3
 export const crownDepth=(kind:'tree'|'wood'|'scrub')=>kind==='tree'?.42:.4;
 /** Ground slope in degrees from central differences over 2 m. */
 export const slopeOf=(ground:Pick<Terrain,'heightAt'>,x:number,z:number)=>{const dx=(ground.heightAt(x+2,z)-ground.heightAt(x-2,z))/4,dz=(ground.heightAt(x,z+2)-ground.heightAt(x,z-2))/4;return Math.atan(Math.hypot(dx,dz))*180/Math.PI;};
-export interface Tree {x:number;z:number;y:number;height:number;crown:number;kind:'tree'|'wood'|'scrub';/** W13: foliage to the ground (CALTON_CREST.depth), no trunk */full?:true;/** W13: a crag clump in its own linear colour (CragClump), drawn as a leaf-clump crown */tone?:readonly [number,number,number];/** W12: OSM leaf_type=needleleaved */needle?:true;/** W7: drawn with the rounded garden crowns (GARDEN_CROWN) */garden?:true;/** a hanging-wood tree (round 6: with its trunk, so the crown stands on the slope, not floats over it) */hanging?:true;/** W14: planted unseated on a crag face (ROCK_FOOT, CALTON_LIP) */hung?:true}
+export interface Tree {x:number;z:number;y:number;height:number;crown:number;kind:'tree'|'wood'|'scrub';/** W13: foliage to the ground (CALTON_CREST.depth), no trunk */full?:true;/** W13: a crag clump in its own linear colour (CragClump), drawn as a leaf-clump crown */tone?:readonly [number,number,number];/** W12: OSM leaf_type=needleleaved */needle?:true;/** W7: drawn with the rounded garden crowns (GARDEN_CROWN) */garden?:true;/** a hanging-wood tree (round 6: with its trunk, so the crown stands on the slope, not floats over it) */hanging?:true;/** W14: planted unseated on a crag face (ROCK_FOOT, CALTON_LIP) */hung?:true;/** W19: a birch (BIRCH_SPECIMEN): the tall narrow form and the birch bark */birch?:true}
 /** A scene's own woodland (Perth's Kinnoull Hill; Waverley passes none): a height factor per massed tree (`size`), a veto on a placed
  *  massed tree (`keep`: clumps and gaps, open sightlines), its leaf colour (`tone`), and scrub placed at given points (`gorse`). */
 export interface Woodland {size?(x:number,z:number,kind:'wood'|'scrub'):number;keep?(t:Tree):boolean;tone?(t:Tree,col:THREE.Color):void;gorse?:readonly Pt[]}
@@ -344,6 +356,8 @@ export function placeTrees(ground:Pick<Terrain,'heightAt'>,footprints:Footprints
  // W7 C3: a mapped tree in West Princes Street Gardens (GARDEN_BANK's lawn ring) is a mature park lime or sycamore (GARDEN_TREE)
  const garden=LANDUSE===WAVERLEY_LANDUSE?LANDUSE.areas.grass.filter(rs=>pip(...GARDEN_BANK.at,rs[0])):[];
  LANDUSE.trees.forEach(([x,z],i)=>{const tag=LANDUSE.treeTags.get(i),inGarden=!tag?.needle&&garden.some(rs=>pip(x,z,rs[0]));const n=out.length;take(x,z,'tree',inGarden?GARDEN_TREE:TREE_SIZE.tree,tag?.needle?TREE_SIZE.needleSpread:CROWN_SPREAD.tree,tag?.height);if(inGarden&&out.length>n)out[n].garden=true;if(tag?.needle&&out.length>n)out[n].needle=true;});
+ // W19 C3: the specimen birch (BIRCH_SPECIMEN)
+ if(LANDUSE===WAVERLEY_LANDUSE){const [bx,bz]=BIRCH_SPECIMEN.at;out.push({x:bx,z:bz,y:ground.heightAt(bx,bz),height:BIRCH_SPECIMEN.height,crown:BIRCH_SPECIMEN.crown,kind:'tree',garden:true,birch:true});}
  // woods and scrub: a jittered lattice with gaps (a quarter of the cells left open), so a bank reads as clumps, not a grid of dots
  const fill=(rings:Ring[][],step:number,gaps:number,put:(x:number,z:number)=>void)=>{for(const rs of rings){const [o,...holes]=rs;let ax=Infinity,bx=-Infinity,az=Infinity,bz=-Infinity;for(const [x,z]of o){ax=Math.min(ax,x);bx=Math.max(bx,x);az=Math.min(az,z);bz=Math.max(bz,z);}
   for(let gx=Math.ceil(ax/step)*step;gx<bx;gx+=step)for(let gz=Math.ceil(az/step)*step;gz<bz;gz+=step){if(hash(gx,gz,9)<gaps)continue;const x=gx+(hash(gx,gz,2)-.5)*step*.9,z=gz+(hash(gx,gz,3)-.5)*step*.9;if(pip(x,z,o)&&!holes.some(h=>pip(x,z,h)))put(x,z);}}};
@@ -403,7 +417,10 @@ export function placeTrees(ground:Pick<Terrain,'heightAt'>,footprints:Footprints
     const on=bank.some(rs=>pip(x,z,rs[0])),k=out.length;take(x,z,'scrub',on?SHRUB_BAND.size:[TREE_SIZE.scrub[1]-.6,TREE_SIZE.scrub[1]],on?SHRUB_BAND.spread:CROWN_SPREAD.scrub,0,false);if(out.length===k)return;
     // pass 3 (landing scorer: detached leaf specks over the slope, castle view x 970-1060, y 565-610): a shrub's foot is the lowest ground
     // within `bank.sink` of its radius, so it sits on the downhill ground, not hung over it
-    const t=out[k];t.tone=B.tone;for(let i=0;i<8;i++){const a=i*Math.PI/4;t.y=Math.min(t.y,ground.heightAt(x+Math.cos(a)*t.crown*B.sink,z+Math.sin(a)*t.crown*B.sink));}});
+    // W19 C3 (wave-18 landing scorer: dark dabs at the cliff foot, castle view x 765-910, y 558-580, floating against the shadow; MEASURED,
+    // Node projection: these shrubs, x -660 to -627, z 262-273): the foot is the lowest ground within `seat` of the radius (was `sink`) and the
+    // shrub sunk `drop` of its height into it, so its round underside is under the slope, not a dab hung over it. ASSUMED
+    const t=out[k];t.tone=B.tone;for(let i=0;i<8;i++){const a=i*Math.PI/4;t.y=Math.min(t.y,ground.heightAt(x+Math.cos(a)*t.crown*B.seat,z+Math.sin(a)*t.crown*B.seat));}t.y-=B.drop*t.height;});
    for(let i=n;i<out.length;i++){out[i].full=true;out[i].hung=true;}}
   // W18 C3: the rhododendron bank along the tree foot (GARDEN_FOOT.band)
   {const F=GARDEN_FOOT,B=F.band,[fx0,fx1,fz0,fz1]=F.box,n=out.length;
@@ -534,6 +551,12 @@ export const GRASS_TUFT={cells:[.12,.35,1.2],mix:[.4,.35,.25],amp:.26,tussock:[.
  *  ASSUMED. */
 // own capture (p2): even .65 and the near stripe push at .06 (GROUND_CRISP.stripe, now .03) left the Scott lawn's bands at luminance std 27.9 (base 32.0)
 export const LAWN_EVEN={even:.85,patch:[150,195,85] as const} as const;
+/** W19 C3 (wave-18 landing scorer: the Scott view's lawn, x 0-1050, y 470-800, still carries faint broad tone waves; R-wv3-b: a flat mown
+ *  green with only subtle stripes): on a mown lawn near the eye (LAWN_EVEN's mask) the cover's program takes out the paint's tone between
+ *  the mown stripes' scale and the lawn's: the fragment is scaled by the luminance of the map's mip `wide` (2^wide texels, about 64 m) over
+ *  that of mip `local` (about 8 m, two stripes: the stripes stay), `flat` of the way, the ratio held in `clamp` so a lawn's edge by a dark
+ *  wood is not lifted. And the path edge's band (GROUND_CRISP.soft) is narrowed to `soft`. ASSUMED. */
+export const LAWN_FLAT={flat:.8,local:3,wide:6,clamp:[.8,1.25] as const,soft:.9} as const;
 export const STREET_NEAR={near:[50,80],bare:.25,edge:[.015,.05],crisp:.85,cells:[.07,.22,1.4],mix:[.4,.35,.25],amp:.16,fade:[.03,.15],patchCell:6,patch:[.62,.78],patchTone:.88} as const;
 export function groundCrisp<M extends THREE.MeshLambertMaterial>(m:M):M{
  const before=m.onBeforeCompile,key=m.customProgramCacheKey(),C=GROUND_CRISP,T=GRASS_TUFT,S=STREET_NEAR,f=(v:number)=>v.toFixed(3);
@@ -554,7 +577,7 @@ export function groundCrisp<M extends THREE.MeshLambertMaterial>(m:M):M{
    float k0 = smoothstep( ${f(C.bare)}, ${f(C.lawn)}, g0 ), k1 = smoothstep( ${f(C.bare)}, ${f(C.lawn)}, g1 ), k2 = smoothstep( ${f(C.bare)}, ${f(C.lawn)}, g2 ), k3 = smoothstep( ${f(C.bare)}, ${f(C.lawn)}, g3 ), k4 = smoothstep( ${f(C.bare)}, ${f(C.lawn)}, g4 );
    float kg = k0 + k1 + k2 + k3 + k4, kb = 5.0 - kg;
    vec3 grass = ( c0 * k0 + c1 * k1 + c2 * k2 + c3 * k3 + c4 * k4 ) / max( kg, 1e-3 ), bare = ( c0 * ( 1.0 - k0 ) + c1 * ( 1.0 - k1 ) + c2 * ( 1.0 - k2 ) + c3 * ( 1.0 - k3 ) + c4 * ( 1.0 - k4 ) ) / max( kb, 1e-3 );
-   float span = smoothstep( 0.5, 1.5, min( kg, kb ) ), w = max( fwidth( k0 ), 1e-3 ) * ${f(C.soft)};
+   float span = smoothstep( 0.5, 1.5, min( kg, kb ) ), w = max( fwidth( k0 ), 1e-3 ) * ${f(LAWN_FLAT.soft)}; // W19 C3: the path edge crisper (LAWN_FLAT.soft, was GROUND_CRISP.soft)
    vec3 crisp = mix( c0, mix( bare, grass, smoothstep( 0.5 - w, 0.5 + w, k0 ) ), span );
    {
     float l0 = dot( c0, vec3( 0.2126, 0.7152, 0.0722 ) ), la = dot( c1 + c2 + c3 + c4, vec3( 0.2126, 0.7152, 0.0722 ) ) * 0.25;
@@ -582,6 +605,10 @@ export function groundCrisp<M extends THREE.MeshLambertMaterial>(m:M):M{
    diffuseColor.rgb = mix( c0, crisp, crispNear );
    // W18 C3: a mown lawn lit as one even sheet (LAWN_EVEN)
    crispLawn = crispNear * smoothstep( 0.9, 1.0, k0 ) * ( 1.0 - span );
+   // W19 C3: the lawn's broad tone waves taken out (LAWN_FLAT)
+   { vec3 lawnY = vec3( 0.2126, 0.7152, 0.0722 );
+    float lawnLocal = dot( textureLod( map, vMapUv, ${f(LAWN_FLAT.local)} ).rgb, lawnY ), lawnWide = dot( textureLod( map, vMapUv, ${f(LAWN_FLAT.wide)} ).rgb, lawnY );
+    diffuseColor.rgb *= mix( 1.0, clamp( lawnWide / max( lawnLocal, 1e-4 ), ${f(LAWN_FLAT.clamp[0])}, ${f(LAWN_FLAT.clamp[1])} ), ${f(LAWN_FLAT.flat)} * crispLawn ); }
   } }
 #endif`).replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
  normal = normalize( mix( normal, normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz ), ${f(LAWN_EVEN.even)} * crispLawn ) );`);};
@@ -791,7 +818,7 @@ export function buildWaverleyCityGround(ground:Terrain,footprints:Footprints,LAN
   // shows broadleaf only): a mapped or garden tree in West Princes Street Gardens or the rock-foot belt (CASTLE_BROADLEAF) draws no
   // species conifer; an OSM needleleaved tree there is still one (SOURCED)
   const broadleafOnly=(t:Tree)=>wv&&CASTLE_BROADLEAF&&(inBox(t,ROCK_FOOT.box)||inWestGardens(t.x,t.z,LANDUSE));
-  const formOf=(t:Tree)=>crownShape(hash(t.x,t.z,41),hash(t.x,t.z,42),hash(t.x,t.z,43),hash(t.x,t.z,44),t.kind==='tree'||t.garden?(broadleafOnly(t)?SPECIES.conifer.share+hash(t.x,t.z,48)*(1-SPECIES.conifer.share):hash(t.x,t.z,48)):castleSide(t)?SPECIES.conifer.share+hash(t.x,t.z,48)*(1-SPECIES.conifer.share):undefined,!!t.needle);
+  const formOf=(t:Tree)=>t.birch?crownShape(hash(t.x,t.z,41),hash(t.x,t.z,42),.93,.5,SPECIES.conifer.share+SPECIES.broad.share):crownShape(hash(t.x,t.z,41),hash(t.x,t.z,42),hash(t.x,t.z,43),hash(t.x,t.z,44),t.kind==='tree'||t.garden?(broadleafOnly(t)?SPECIES.conifer.share+hash(t.x,t.z,48)*(1-SPECIES.conifer.share):hash(t.x,t.z,48)):castleSide(t)?SPECIES.conifer.share+hash(t.x,t.z,48)*(1-SPECIES.conifer.share):undefined,!!t.needle);
   const crownsOf=(list:Tree[],geo:THREE.BufferGeometry,name:string,mat:THREE.Material=leaf)=>{
    const crowns=new THREE.InstancedMesh(geo,mat,list.length);
    list.forEach((t,i)=>{const r=hash(t.x,t.z,7),ch=t.height*(t.full?CALTON_CREST.depth:crownDepth(t.kind));q.setFromAxisAngle(up,r*6.283);
@@ -800,13 +827,14 @@ export function buildWaverleyCityGround(ground:Terrain,footprints:Footprints,LAN
     let form:string|undefined;
     if(wv){const f=formOf(t);form=f.form;q.setFromEuler(new THREE.Euler(f.lean.x,r*6.283,f.lean.z));
      // a conifer no slimmer than CONIFER.aspect: shortened, never widened (height 2 ch sy over a foot 2 crown min(sx,sz))
-     const sy=f.form==='conifer'?Math.min(f.sy,CONIFER.aspect*t.crown*Math.min(f.sx,f.sz)/ch):f.sy;
-     m.compose(new THREE.Vector3(t.x,t.y+t.height-ch+ch*Math.max(0,sy-1)*.7,t.z),q,new THREE.Vector3(t.crown*f.sx*(f.form==='conifer'?-1:1),ch*sy,t.crown*f.sz));} // W12: a conifer mirrored (CONE) // a deeper crown grows upward, clear of the ground
+     const sy=f.form==='conifer'?Math.min(f.sy,CONIFER.aspect*t.crown*Math.min(f.sx,f.sz)/ch):t.birch?Math.min(f.sy,BIRCH_SPECIMEN.depth*t.height/2/ch):f.sy,lift=rockFootLift(t); // W19 C3: an emergent head (ROCK_FOOT_EMERGENT), its underside where it was
+     m.compose(new THREE.Vector3(t.x,t.birch?t.y+t.height-ch*sy:t.y+t.height-ch+ch*Math.max(0,sy-1)*.7+ch*sy*(lift-1),t.z),q,new THREE.Vector3(t.crown*f.sx*(f.form==='conifer'?-1:1),ch*sy*lift,t.crown*f.sz));} // W12: a conifer mirrored (CONE) // a deeper crown grows upward, clear of the ground
     else m.compose(new THREE.Vector3(t.x,bare?t.y+ch:t.y+t.height-ch,t.z),q,new THREE.Vector3(t.crown,ch,t.crown));crowns.setMatrixAt(i,m);
     // ASSUMED leaf greens (R-wv3-a: fresh lime-greens in sun, darker conifers and holly between)
     if(wv&&form==='conifer'){const [a,b,c]=SPECIES.conifer.leaf,k=.88+hash(t.x,t.z,46)*.24;col.setRGB(a*k,b*k,c*k,THREE.SRGBColorSpace);}
     else if(t.tone)col.setRGB(t.tone[0],t.tone[1],t.tone[2]);
-    else if(wv){leafColour(hash(t.x,t.z,45),hash(t.x,t.z,46),col,t.kind==='tree'&&onLawn(t));if(broadleafOnly(t)&&t.kind!=='scrub')castleCanopyTone(col,hash(t.x,t.z,81),hash(t.x,t.z,82),form==='tall');}else col.setRGB(.24+r*.1,.36+r*.12,.14+r*.05,THREE.SRGBColorSpace);if(t.kind!=='tree')col.multiplyScalar(.85);if(t.kind!=='tree'&&options.woodland?.tone)options.woodland.tone(t,col);crowns.setColorAt(i,col);});
+    else if(wv){const b=!!t.birch; // W19: the birch a fresh light green (the lime palette entry, lifted high, toward yellow)
+     leafColour(b?.1:hash(t.x,t.z,45),b?.6:hash(t.x,t.z,46),col,t.kind==='tree'&&onLawn(t));if(broadleafOnly(t)&&t.kind!=='scrub')castleCanopyTone(col,b?.85:hash(t.x,t.z,81),b?.7:hash(t.x,t.z,82),form==='tall');}else col.setRGB(.24+r*.1,.36+r*.12,.14+r*.05,THREE.SRGBColorSpace);if(t.kind!=='tree')col.multiplyScalar(.85);if(t.kind!=='tree'&&options.woodland?.tone)options.woodland.tone(t,col);crowns.setColorAt(i,col);});
    crowns.instanceMatrix.needsUpdate=true;if(crowns.instanceColor)crowns.instanceColor.needsUpdate=true;crowns.name=name;crowns.computeBoundingSphere();
    group.add(crowns);stats.triangles+=list.length*(geo.index?geo.index.count:geo.getAttribute('position').count)/3;stats.drawCalls++;
   };
@@ -824,7 +852,7 @@ export function buildWaverleyCityGround(ground:Terrain,footprints:Footprints,LAN
     const tr=wv?trunkRadius(t.height):.15+t.height*.012;m.compose(new THREE.Vector3(t.x,t.y-.4+th/2,t.z),q,new THREE.Vector3(tr,th,tr));trunks.setMatrixAt(i,m);
     // W12 C3: a tall narrow crown is a birch on BIRCH_BARK of them, its white bark with it; a conifer's bark is the darkest; the white bark
     // only on a tree a birch's size (own capture: a 21 m tree's white trunk drew a pale column)
-    const birch=wv&&t.height<=BIRCH.height&&formOf(t).form==='tall'&&hash(t.x,t.z,49)<BIRCH_BARK;if(birch){m.compose(new THREE.Vector3(t.x,t.y-.4+th/2,t.z),q,new THREE.Vector3(tr*BIRCH.radius,th,tr*BIRCH.radius));trunks.setMatrixAt(i,m);}
+    const birch=wv&&t.height<=BIRCH.height&&formOf(t).form==='tall'&&(!!t.birch||hash(t.x,t.z,49)<BIRCH_BARK);if(birch){m.compose(new THREE.Vector3(t.x,t.y-.4+th/2,t.z),q,new THREE.Vector3(tr*BIRCH.radius,th,tr*BIRCH.radius));trunks.setMatrixAt(i,m);}
     if(wv){const f=formOf(t).form;if(birch){const [a,b,c]=BIRCH.tone;col.setRGB(a,b,c,THREE.SRGBColorSpace);}else if(f==='conifer'){const [a,b,c]=BARK_PALETTE[0].rgb;col.setRGB(a,b,c,THREE.SRGBColorSpace);}else barkColour(hash(t.x,t.z,47)*(t.height<=BIRCH.height?1:1-BARK_PALETTE[2].share),col);trunks.setColorAt(i,col);}});
    if(trunks.instanceColor)trunks.instanceColor.needsUpdate=true;
    trunks.instanceMatrix.needsUpdate=true;trunks.name='waverley-tree-trunks';trunks.computeBoundingSphere();group.add(trunks);stats.triangles+=trunked.length*(trunkG.index?trunkG.index.count:trunkG.getAttribute('position').count)/3;stats.drawCalls++;}

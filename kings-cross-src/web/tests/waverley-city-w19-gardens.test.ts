@@ -1,0 +1,77 @@
+// Wave 19 city C3 (Princes Street Gardens): open, clumped castle-side crowns with leaves near the eye; a specimen birch; emergent heads
+// in the rock-foot belt; the cliff-foot shrubs seated; the mown lawn's broad waves taken out (web/src/waverley-city-trees.ts,
+// waverley-city-ground.ts).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import {buildWaverleyScene} from '../src/waverley-scene.ts';
+import {placeTrees,Footprints,inWestGardens,ROCK_FOOT,BIRCH,BIRCH_SPECIMEN,ROCK_FOOT_EMERGENT,rockFootLift,LAWN_FLAT} from '../src/waverley-city-ground.ts';
+import {CANOPY_CLUMPS,CANOPY_OPEN} from '../src/waverley-city-trees.ts';
+import {unpackWaverleyScene} from '../../core/waverley-data.ts';
+import sceneFile from '../src/data/waverley-scene.json' with {type:'json'};
+
+const scene=buildWaverleyScene({lighting:false}),data=unpackWaverleyScene(sceneFile),T=scene.terrain;
+test.after(()=>scene.dispose());
+const trees=placeTrees(T,new Footprints([...data.buildings,...data.roofs].map(b=>b.outer)));
+const program=(m:THREE.Material)=>{const {vertexShader,fragmentShader}=THREE.ShaderLib.lambert!,sh={vertexShader,fragmentShader,uniforms:{}};m.onBeforeCompile(sh as never,undefined as never);return sh;};
+const f=(v:number)=>v.toFixed(3);
+
+test('W19 C3: a castle-side tree\'s crown is open clumps, each lit on top, its underside shaded, the near ones leaved and holed',()=>{
+ const g=scene.group.getObjectByName('waverley-garden-crowns') as THREE.Mesh,{vertexShader:vs,fragmentShader:fs}=program(g.material as THREE.Material);
+ const K=CANOPY_CLUMPS;
+ assert.ok(vs.includes('W19 C3: a castle-side tree\'s clumps spread'),'in the program');
+ assert.ok(vs.includes(`( leafC - leafO ) * mix( 1.0, ${f(K.spread)}, leafOpenC )`)&&vs.includes(`${f(K.size)} * mix( 1.0, ${f(K.tall)}, vLeafTall )`));
+ // spread out, each clump smaller, the crown no wider than before: (reach x spread + size x clump) within 10% of (reach + clump)
+ assert.ok(K.spread>1&&K.size<1&&K.tall<=1);assert.ok(.52*K.spread+.58*K.size<=1.1*(.52+.58),'no wider than the placed crown');
+ assert.ok(fs.includes('W19 C3: a castle-side tree\'s clumps lit on top'));
+ for(const v of [K.self,...K.under,K.leaf.scale,...K.leaf.shade,K.hole.scale,K.hole.cut,K.hole.inner])assert.ok(fs.includes(f(v)),`${v}`);
+ // castle-side trees only (the same gate as the W18 night tone), never the Scott view's East Gardens
+ assert.match(fs,/if \( vLeafCastle > 0\.5 \) \{/);assert.ok(CANOPY_OPEN.box[1]<-300);
+ // the holes only in the near trees' outer clumps, never more than a quarter of a clump
+ assert.ok(K.hole.cut<=.25&&K.hole.inner>=.5&&K.leaf.detailPx[0]>=6);
+});
+
+test('W19 C3: a specimen birch on the near lawn terrace: tall and narrow, pale-trunked, its top under the Castle',()=>{
+ const b=trees.filter(t=>t.birch);assert.equal(b.length,1);const t=b[0];
+ assert.ok(t.garden&&t.kind==='tree'&&inWestGardens(t.x,t.z),'a garden tree in West Princes Street Gardens');
+ assert.ok(t.height<=BIRCH.height,'a birch\'s size, so the birch bark');
+ const crowns=scene.group.getObjectByName('waverley-garden-crowns') as THREE.InstancedMesh,m=new THREE.Matrix4(),p=new THREE.Vector3(),q=new THREE.Quaternion(),s=new THREE.Vector3();
+ let found=false;
+ for(let i=0;i<crowns.count;i++){crowns.getMatrixAt(i,m);m.decompose(p,q,s);if(Math.hypot(p.x-BIRCH_SPECIMEN.at[0],p.z-BIRCH_SPECIMEN.at[1])>.01)continue;found=true;
+  assert.ok(s.y/Math.abs(s.x)>=1.8,'the tall narrow form (TAPER.aspect)');
+  assert.ok(Math.abs(p.y+s.y-(t.y+t.height))<1e-3,'its crown\'s top the tree\'s top');
+  assert.ok(p.y-s.y>=t.y+(1-BIRCH_SPECIMEN.depth)*t.height-1e-3,'a bare pale trunk below the crown');
+  // MEASURED from the frozen castle eye: the crown's top projects below the Castle's walls (y 350-415)
+  const cam=new THREE.PerspectiveCamera(45,1280/800,.1,1e5);cam.position.set(-600,12.4,30);cam.lookAt(-595,80,372);cam.updateMatrixWorld();
+  const top=new THREE.Vector3(p.x,p.y+s.y,p.z).project(cam),y=(1-top.y)*400,x=(top.x+1)*640;
+  assert.ok(y>430,`top at y ${y.toFixed(0)}`);assert.ok(x>600&&x<720,`at x ${x.toFixed(0)}`);}
+ assert.ok(found,'drawn with the garden crowns');
+});
+
+test('W19 C3: some rock-foot belt crowns are emergent heads, grown upward',()=>{
+ const belt=trees.filter(t=>t.kind==='wood'&&t.hung&&t.y<ROCK_FOOT_EMERGENT.below&&t.x>=ROCK_FOOT.box[0]&&t.x<=ROCK_FOOT.box[1]&&t.z>=ROCK_FOOT.box[2]&&t.z<=ROCK_FOOT.box[3]);
+ const lifted=belt.filter(t=>rockFootLift(t)>1);
+ assert.ok(belt.length>40,`${belt.length} belt trees`);
+ assert.ok(lifted.length>=.12*belt.length&&lifted.length<=.35*belt.length,`${lifted.length} of ${belt.length} emergent`);
+ for(const t of lifted){const k=rockFootLift(t);assert.ok(k>=ROCK_FOOT_EMERGENT.lift[0]&&k<=ROCK_FOOT_EMERGENT.lift[1]);}
+ // nothing else lifts: not the gardens, not the shrubs
+ assert.ok(trees.filter(t=>!belt.includes(t)).every(t=>rockFootLift(t)===1));
+});
+
+test('W19 C3: the rock-foot shrub bank is seated: each shrub sunk below the lowest ground under its crown',()=>{
+ const B=ROCK_FOOT.bank,bank=trees.filter(t=>t.tone===B.tone);assert.ok(bank.length>=60,`${bank.length}`);
+ for(const t of bank){let low=Infinity;for(let i=0;i<8;i++){const a=i*Math.PI/4;low=Math.min(low,T.heightAt(t.x+Math.cos(a)*t.crown*B.seat,t.z+Math.sin(a)*t.crown*B.seat));}
+  assert.ok(t.y<=Math.min(low,T.heightAt(t.x,t.z))-B.drop*t.height+1e-6,`shrub at ${t.x.toFixed(1)}, ${t.z.toFixed(1)} sits ${(t.y-low).toFixed(2)} m over its lowest ground`);}
+ assert.ok(B.seat>=B.sink&&B.drop>0&&B.drop<.5,'sunk, never buried');
+});
+
+test('W19 C3: a mown lawn near the eye loses its broad tone waves, the stripes kept; the path edge crisper',()=>{
+ const cover=scene.group.getObjectByName('waverley-ground-cover') as THREE.Mesh,fs=program(cover.material as THREE.Material).fragmentShader,L=LAWN_FLAT;
+ assert.ok(fs.includes('W19 C3: the lawn\'s broad tone waves taken out'));
+ assert.ok(fs.includes(`textureLod( map, vMapUv, ${f(L.local)} )`)&&fs.includes(`textureLod( map, vMapUv, ${f(L.wide)} )`));
+ assert.ok(fs.includes(`${f(L.flat)} * crispLawn`),'only on the mown lawn near the eye');
+ // the local mip spans two 4 m stripes (LAWN.stripe) at a texel a metre, so the stripes survive; the wide one spans the broad patches
+ assert.ok(2**L.local>=8&&2**L.wide>=36,'stripes kept, patches averaged');
+ assert.ok(L.clamp[0]>=.75&&L.clamp[1]<=1.3&&L.flat<1);
+ assert.ok(fs.includes(`w = max( fwidth( k0 ), 1e-3 ) * ${f(L.soft)}`)&&L.soft<1.5,'a narrower edge band than GROUND_CRISP.soft');
+});
