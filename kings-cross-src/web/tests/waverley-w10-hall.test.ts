@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {rgb} from '../src/materials.ts';
 import {WAVERLEY_BLOCK_HEIGHT} from '../src/waverley-station-block.ts';
-import {bookingHallBatches,bookingHallFrame,bookingHallFriezeParts,bookingHallLamps,WAVERLEY_HALL,WAVERLEY_HALL_PAINT} from '../src/waverley-booking-hall.ts';
+import {FRIEZE_PUTTO_SCALE,bookingHallBatches,bookingHallFrame,bookingHallFriezeParts,bookingHallLamps,WAVERLEY_HALL,WAVERLEY_HALL_PAINT} from '../src/waverley-booking-hall.ts';
 
 const same=(a:ArrayLike<number>,b:ArrayLike<number>)=>[0,1,2].every(i=>Math.abs(a[i]!-b[i]!)<1e-6);
 const hall=bookingHallBatches(0,WAVERLEY_BLOCK_HEIGHT).interior;
@@ -15,7 +15,10 @@ test('W10 S5: each putto stands most of the frieze tall, curls round its head, w
  const parts=bookingHallFriezeParts(),o=(k:string)=>parts.filter(p=>p.kind===k).flatMap(p=>p.pts.map(([,y])=>y));
  const feet=Math.min(...o('leg')),crown=Math.max(...o('head'),...o('curl'));
  // Wave 9: feet 0.37 to crown 0.93 (0.56 of the panel, about 0.82 m); c2's putti fill most of the frieze.
- assert.ok(crown-feet>=.62,`putto ${(crown-feet).toFixed(2)} panel units tall`);
+ // Wave 20 pass 2 (re-pin, deliberate, same form; the w20 hall p1 cmp score read the 16 panels as crowded and asked "the putti about 20-25%
+ // smaller ... the swag a shallow U"): the figures FRIEZE_PUTTO_SCALE (0.76) of
+ // this size, so the floor is 0.62 x that (was 0.62).
+ assert.ok(crown-feet>=.62*FRIEZE_PUTTO_SCALE,`putto ${(crown-feet).toFixed(2)} panel units tall`);
  assert.equal(parts.filter(p=>p.kind==='curl').length,2*5,'five curls round each head');
  assert.ok(parts.filter(p=>p.kind==='leg').length>=2*2*3,'foot, calf and thigh to each leg');
  assert.ok(parts.filter(p=>p.kind==='fruit').length>=8,'three clusters of fruit and the grapes');

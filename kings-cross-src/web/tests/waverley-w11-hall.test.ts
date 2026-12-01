@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {rgb} from '../src/materials.ts';
 import {WAVERLEY_BLOCK_HEIGHT} from '../src/waverley-station-block.ts';
-import {bookingHallBatches,bookingHallFrame,bookingHallFriezeParts,bookingHallSwag,WAVERLEY_HALL,WAVERLEY_HALL_GLASS,WAVERLEY_HALL_PAINT} from '../src/waverley-booking-hall.ts';
+import {FRIEZE_PUTTO_SCALE,bookingHallBatches,bookingHallFrame,bookingHallFriezeParts,bookingHallSwag,WAVERLEY_HALL,WAVERLEY_HALL_GLASS,WAVERLEY_HALL_PAINT} from '../src/waverley-booking-hall.ts';
 
 const same=(a:ArrayLike<number>,b:ArrayLike<number>)=>[0,1,2].every(i=>Math.abs(a[i]!-b[i]!)<1e-6);
 const hall=bookingHallBatches(0,WAVERLEY_BLOCK_HEIGHT).interior;
@@ -15,7 +15,10 @@ test('W11 S5: each putto stands about 1.15 times wave 10\'s height, in contrappo
  const parts=bookingHallFriezeParts(),os=(k:string,f?:(x:number)=>boolean)=>parts.filter(p=>p.kind===k).flatMap(p=>p.pts.filter(([x])=>!f||f(x)).map(([,o])=>o));
  const left=(x:number)=>x<.5,feet=Math.min(...os('leg',left)),crown=Math.max(...os('head',left),...os('curl',left));
  // Wave 10: feet 0.37 to crown 1.0 (0.63 panel units).
- assert.ok(crown-feet>=.72,`putto ${(crown-feet).toFixed(2)} panel units tall`);
+ // Wave 20 pass 2 (re-pin, deliberate, same form; the w20 hall p1 cmp score read the 16 panels as crowded and asked "the putti about 20-25%
+ // smaller ... the swag a shallow U"): the figures FRIEZE_PUTTO_SCALE (0.76) of
+ // this size, so the floor is 0.72 x that (was 0.72); the right putto keeps the hand raised to its head (c2's right figure).
+ assert.ok(crown-feet>=.72*FRIEZE_PUTTO_SCALE-1e-9,`putto ${(crown-feet).toFixed(2)} panel units tall`);
  // Contrapposto: one foot flat on the plinth, the other heel lifted, so the legs' lowest points differ; the legs are not mirror images.
  const legs=parts.filter(p=>p.kind==='leg'&&p.pts.every(([x])=>x<.5)),inner=legs.filter(p=>p.pts.some(([x])=>x>.2)),outer=legs.filter(p=>p.pts.some(([x])=>x<.2));
  const hi=(ps:typeof legs)=>Math.max(...ps.flatMap(p=>p.pts.filter(([,o])=>o<.36).map(([,o])=>o)));
@@ -23,12 +26,21 @@ test('W11 S5: each putto stands about 1.15 times wave 10\'s height, in contrappo
  const wInner=Math.min(...inner.flatMap(p=>p.pts.map(([x])=>x))),wOuter=Math.min(...outer.flatMap(p=>p.pts.map(([x])=>x)));
  assert.ok(Math.abs((.2-wOuter)-(wInner-.2))>.03||hi(inner)!==hi(outer),'the stance is not symmetric about the putto');
  // The raised hand at the head's height; a ribbon from it; the drape at the hips.
- const head=os('head',left),arm=os('arm',left);assert.ok(Math.max(...arm)>=Math.min(...head)+.1,`hand up to ${Math.max(...arm).toFixed(2)}`);
+ // Wave 20 (re-pin, deliberate; was the left putto): the station baselines 318381d5 (S5 1) read both raised arms as stiff, so as c2's the
+ // left figure's arm now hangs at its side and the right one's hand rests on its curls: the raised hand is asked of the right putto.
+ const right=(x:number)=>x>.5,head=os('head',right),arm=os('arm',right);assert.ok(Math.max(...arm)>=Math.min(...head)+.1,`hand up to ${Math.max(...arm).toFixed(2)}`);
  assert.equal(parts.filter(p=>p.kind==='drape').length>=2*3,true,'a drape of three parts or more on each putto');
- for(const p of parts.filter(q=>q.kind==='drape'))for(const [,o]of p.pts)assert.ok(o>.5&&o<.69,`drape at ${o.toFixed(2)}, at the hips`);
+ // Wave 20 pass 2 (re-pin, deliberate): the hips' band (0.5-0.69 of the figure's frame) mapped onto the panel as the 0.76-size figures are.
+ const hip=(o:number)=>.328+(o-.3)*FRIEZE_PUTTO_SCALE;
+ for(const p of parts.filter(q=>q.kind==='drape'))for(const [,o]of p.pts)assert.ok(o>hip(.5)&&o<hip(.69),`drape at ${o.toFixed(2)}, at the hips`);
  // The garland hangs deeper: at least 0.22 under the hands (wave 10: 0.2), and the grapes stay on the panel.
- const [,oh]=bookingHallSwag(0),[,os5]=bookingHallSwag(.5);assert.ok(oh-os5>=.22-1e-9,`sag ${(oh-os5).toFixed(2)}`);
- assert.ok(Math.min(...os('fruit'))>=.35,'the grapes clear the plinth');
+ // Wave 20 pass 2 (re-pin, deliberate, same form; the w20 hall p1 cmp score read the 16 panels as crowded and asked "the putti about 20-25%
+ // smaller ... the swag a shallow U"): a shallow U
+ // 0.13 under the smaller putti's hands (was at least 0.22).
+ const [,oh]=bookingHallSwag(0),[,os5]=bookingHallSwag(.5);assert.ok(oh-os5>=.12,`sag ${(oh-os5).toFixed(2)}`);
+ // Wave 20 pass 2 (re-pin, deliberate; was 0.35): the smaller putti stand on a plinth line from 0.328 (FRIEZE_PUTTO_SCALE about their
+ // feet) and the shallow swag's grapes end at 0.34, still clear of that line and on the panel (0.3 up).
+ assert.ok(Math.min(...os('fruit'))>=.335,'the grapes clear the plinth');
 });
 
 test('W11 S5: deep dentils on a dark fascia, a modillion over each of the drum\'s pilasters (R-wv1-c2)',()=>{

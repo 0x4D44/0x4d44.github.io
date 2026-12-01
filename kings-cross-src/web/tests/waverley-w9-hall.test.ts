@@ -27,7 +27,10 @@ test('W9 S5: the putti stand as c2\'s, an arm up behind the head, and hold a dee
  assert.ok(top('arm')>=headLow+.05,`an arm up to ${top('arm').toFixed(2)}, the head from ${headLow.toFixed(2)}`);
  // The garland sags well below the hands that hold it (wave 8's swag sagged 0.3 from hands at 0.9 to a V's point).
  const [,oHand]=bookingHallSwag(0),[,oSag]=bookingHallSwag(.5);
- assert.ok(oHand-oSag>=.15,`the sag ${(oHand-oSag).toFixed(2)} under the hands`);
+ // Wave 20 pass 2 (re-pin, deliberate, same form; the w20 hall p1 cmp score read the 16 panels as crowded and asked "the putti about 20-25%
+ // smaller ... the swag a shallow U"): a shallow U
+ // 0.13 under the hands (was at least 0.15).
+ assert.ok(oHand-oSag>=.12,`the sag ${(oHand-oSag).toFixed(2)} under the hands`);
  const swagLow=Math.min(...parts.filter(p=>p.kind==='swag').flatMap(p=>p.pts.map(([,o])=>o)));
  assert.ok(swagLow<oSag-.05,'the swag has depth under its middle line');
  // Ribbons rise over the heads to bows; fruit hangs under the sag.
