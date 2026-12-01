@@ -4,7 +4,8 @@
 /** Wave 21 (F6, both frontage baselines 8987e54d; R-wv2-b, R-wv2-a2). Per face (world normal) the stone is lifted `lift` times
  *  (linear), then taken `k` of the way to its own luma times a warm grey `tint`, so honey stone greys toward pink while grey stone
  *  (gables, stacks) only warms a little (pass 1's per-channel multipliers, blue up the most, turned the grey gables lavender, MEASURED hue
- *  352 at Mound x 200-260 y 150-185):
+ *  352 at Mound x 200-260 y 150-185; pass 2's shares, west 0.4, south 0.55, street 0.6, read washed grey, MEASURED wall saturation 0.08
+ *  against the photo's 0.15):
  *  - `west` (wv-waverley-bridge-mound x 50-280 y 220-400: HSL lightness 0.44 hue 33, honey; R-wv2-b about 0.49): lighter, less honey.
  *  - `south` (the Mound view's south return, x 390-520 y 220-400: 0.48 hue 36; R-wv2-b about 0.55 hue 30): lighter again, greyer-pink.
  *  - `street` (the North Bridge and Princes Street fronts, wv-balmoral-east-end: upper wall MEASURED (58,51,42), hue 34, a dark taupe;
@@ -12,8 +13,8 @@
  *    tamed, `high` from `fade[1]` m up, lifted and redder, kept short of wave 16's terracotta (hue 26, saturation 0.53): aim hue 22-28,
  *    saturation (HSV) under 0.3, in `streetTint`.
  *  ASSUMED values, tuned from captures against the photos' boxes. */
-export const BALMORAL_W21_TONE={tint:[1.14,.97,.9] as const,west:{lift:1.26,k:.4},south:{lift:1.34,k:.55},
- streetTint:[1.3,.94,.82] as const,street:{low:{lift:1.22,k:.3},high:{lift:1.38,k:.6},fade:[5,12] as const}} as const;
+export const BALMORAL_W21_TONE={tint:[1.14,.97,.9] as const,west:{lift:1.26,k:.15},south:{lift:1.34,k:.3},
+ streetTint:[1.3,.94,.82] as const,street:{low:{lift:1.22,k:.3},high:{lift:1.38,k:.45},fade:[5,12] as const}} as const;
 /** BALMORAL_W21_TONE as GLSL for a Lambert fragment program after its colour or map step: needs `vNormal`, `vViewPosition` and the
  *  hemisphere light. `gate` (a GLSL float) limits it to the hotel's stone; `P` is the hotel's street level (m). By full day only (none
  *  under sky luma 0.3); west and south above the street only (the steps' walls below keep their tone). */

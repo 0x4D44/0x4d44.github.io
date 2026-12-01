@@ -29,7 +29,7 @@ test('wave 21 F6: by day the Mound\'s west face and south return lighter and les
  const [w0,w,s0,s]=[west0,west,south0,south].map(hsl);
  assert.ok(w.l-w0!.l>=.03&&w.l-w0!.l<=.08,`west lightness +${(w.l-w0!.l).toFixed(3)}`);
  assert.ok(s.l-s0!.l>=.05&&s.l-s0!.l<=.1,`south lightness +${(s.l-s0!.l).toFixed(3)}`);
- assert.ok(w.h<w0!.h&&s.h<s0!.h&&s.h>=24&&s.h<=32,`hue toward grey-pink (west ${w.h.toFixed(0)}, south ${s.h.toFixed(0)})`);
+ assert.ok(w.h<w0!.h&&s.h<s0!.h&&s.h>=24&&s.h<=34,`hue toward grey-pink (west ${w.h.toFixed(0)}, south ${s.h.toFixed(0)})`);
  const hsv=(c:readonly number[])=>{const x=c.map(srgb);return (Math.max(...x)-Math.min(...x))/Math.max(...x);};
  assert.ok(hsv(south)<hsv(south0),'the south greyer');
  // pass 2: the attic's grey paint stone (MEASURED (112,108,103) at Mound x 200-260 y 150-185) stays warm, not lavender (pass 1: hue 352)
