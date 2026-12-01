@@ -505,7 +505,7 @@ export const CITY_HAZE_GLSL=`float cityHazeGrade( float d ) { return 1.0 + ${CIT
  *  across half way, over a band `soft` pixels wide (fwidth): one smooth edge where the blur was, every term continuous (pass 1's pick
  *  of the greenest and least green sample tore the edge into stepped shards). On even grass its stripe, the luminance over the four
  *  samples' mean, is pushed up to `stripe` lighter or darker, in full once it departs by `swing` of the mean. ASSUMED. */
-export const GROUND_CRISP={near:120,far:260,reach:3,bare:.15,lawn:.4,stripe:.06,swing:.12,soft:1.5} as const;
+export const GROUND_CRISP={near:120,far:260,reach:3,bare:.15,lawn:.4,stripe:.03,swing:.12,soft:1.5} as const;
 /** W12 C6 (scorer, 90b121cd: the panorama's foreground lawn, x 0-900, y 560-800, flat olive with no texture): near the eye the grass
  *  takes its tufts, a value noise over the ground on `cells` m lattices (weighted `mix`) shading it `amp` darker to lighter, and darker
  *  tussocks where a coarse noise passes `tussock`; all of it fades out as a pixel spans more than `fade` m of ground (no shimmer far off),
@@ -525,7 +525,8 @@ export const GRASS_TUFT={cells:[.12,.35,1.2],mix:[.4,.35,.25],amp:.26,tussock:[.
  *  the vertical, so a lawn is lit as one even sheet while its paths, slopes' outline and stripes stay; the light patches are `patch` (sRGB),
  *  a green, and so are the light stripes (own capture, p1: the banding is chiefly the 4 m mown stripes, their light band a pale yellow).
  *  ASSUMED. */
-export const LAWN_EVEN={even:.65,patch:[150,195,85] as const} as const;
+// own capture (p2): even .65 and the near stripe push at .06 (GROUND_CRISP.stripe, now .03) left the Scott lawn's bands at luminance std 27.9 (base 32.0)
+export const LAWN_EVEN={even:.85,patch:[150,195,85] as const} as const;
 export const STREET_NEAR={near:[50,80],bare:.25,edge:[.015,.05],crisp:.85,cells:[.07,.22,1.4],mix:[.4,.35,.25],amp:.16,fade:[.03,.15],patchCell:6,patch:[.62,.78],patchTone:.88} as const;
 export function groundCrisp<M extends THREE.MeshLambertMaterial>(m:M):M{
  const before=m.onBeforeCompile,key=m.customProgramCacheKey(),C=GROUND_CRISP,T=GRASS_TUFT,S=STREET_NEAR,f=(v:number)=>v.toFixed(3);

@@ -89,7 +89,8 @@ export function castleCanopyTone(col:THREE.Color,r:number,s:number):THREE.Color{
 }
 /** Own capture (p1, night): the lifted crowns glowed pale teal over Princes Street after dark, where R-wv3-a's light is the sun's. After dark
  *  (materials.ts windowNight, 0 by day, so the day's look is unchanged) a castle-side crown (CANOPY_OPEN.box, at least `tree` m deep: not
- *  the shrubs, which keep their own tones) is drawn at 1 / the lift's middle, back near the night tone it had. ASSUMED. */
+ *  the shrubs, which keep their own tones) is drawn at 1 / the lift's top, no brighter than the night tone it had (own capture, p2: at 1 /
+ *  the middle the tall near crown, x 120-280, still glowed grey-teal). ASSUMED. */
 export const CANOPY_NIGHT={tree:2.5} as const;
 /** W18 C3 (the same scorers: R-wv3-a's canopies are loose, with light gaps): a castle-side crown (instance origin inside `box`, [x0, x1, z0,
  *  z1], the castle-side trees' MEASURED extent) at least `from` m across its radius draws its leaf clumps `open` (a seed per tree, the low
@@ -279,7 +280,7 @@ export function leafSprites<M extends THREE.Material>(m:M):M{
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 vLeafUV;\nvarying float vLeafSeed;\nvarying float vLeafInner;\nvarying float vLeafCastle;\nuniform float uLeafNight;')
    .replace('#include <color_fragment>',`#include <color_fragment>
  // W18 night: a castle-side tree's lifted leaf colour (castleCanopyTone) back toward its night tone (CANOPY_NIGHT)
- diffuseColor.rgb *= mix( 1.0, ${f(2/(CASTLE_CANOPY.lift[0]+CASTLE_CANOPY.lift[1]))}, vLeafCastle * clamp( uLeafNight, 0.0, 1.0 ) );`)
+ diffuseColor.rgb *= mix( 1.0, ${f(1/CASTLE_CANOPY.lift[1])}, vLeafCastle * clamp( uLeafNight, 0.0, 1.0 ) );`)
    .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
  // W8 C3: a clump's leaves, its rim broken into smaller clumps where it is big enough on screen to show them (LEAF_CLUMP)
  { float leafR = length( vLeafUV ), leafPx = max( fwidth( leafR ), 1e-5 );
