@@ -486,6 +486,18 @@ export const WAVERLEY_W21_STEEL={
  gusset:{width:.62,height:.26,edge:.03,edgeTone:.62,rimTone:1.14,out:.006,cls:12},
  bevel:[.2,.78,1.12] as const,
 } as const;
+/** Wave 22, S2 and S3 (station baselines d2579a64 s1 and s2; brief wv-r22 steel items 1, 2 and 5).
+ *  `under` (S2 item 1, s2: "pale members sit on equally pale glazing; wv1-b3 shows the members darker than the sky-lit glass, with
+ *  shadowed undersides"): every face of the roof ironwork's draw is shaded by how far its world normal looks down, from 1 where it looks
+ *  sideways (`from`) to `k` where it looks straight down (`to`), on its paint and its glow alike: the shade under a member lit from above
+ *  through the glass. Shading only, the paint stays the white iron (W5). By day and night alike (the light from above is the glass's).
+ *  `splice` (S2 item 2, both: "the bolt grid is uniform and heavy; it reads as perforated plate"): the trough's bolt rows only within
+ *  `half` m of a splice every `pitch` m along it (a gutter's u is metres from its end), the plate plain between.
+ *  `coperEdge` (S3 items 2-3, both: "the track-edge grime is barely visible ... b2 shows a darker, browner band next to the coper"; "the
+ *  coper is a uniform clean white with no lip or shadow line"): the coper's track edge and the nosing's top in brake-dusted brown,
+ *  shading to the coper's own grey at its back edge (vertex colours, no triangles); `grime` the paving's grime behind it, darker and
+ *  browner (WAVERLEY_W21_SLAB_WEAR.grime was .24 / .05). ASSUMED tones and sizes, read off R-wv1-b, R-wv1-b2, R-wv1-b3. No triangles. */
+export const WAVERLEY_W22_STEEL={under:{k:.58,from:.15,to:.85},splice:{pitch:2.4,half:.3},coperEdge:[.7,.62,.52] as const,grime:{dark:.33,warm:.1}} as const;
 /** Wave 17, S2 item 1 (the w16 station p1 score, "what still blocks 9" 1: "HEAD puts [a dark plate girder] on every column line. In wv1-b,
  *  the right-hand column line (x 1440-1500) carries only pale members, and wv1-b3 has no dark girder at all"): the dark plate girder stays
  *  on one line, `refs`, and the other platform girders are pale lattice again. R-wv1-b looks west along platform 20 (SOURCED: its title):
@@ -732,7 +744,9 @@ function edgeStrip(b:Batch,tactile:Batch,chain:StripChain,detail=false,guideRoom
   if(cap<G.band[1])guideShift=G.band[1]-cap;}
  let along=0;
  for(let k=0;k+1<chain.outer.length;k++){
-  b.poly([at(k,coper.from),at(k+1,coper.from),at(k+1,coper.to),at(k,coper.to)],undefined,{normal:[0,1,0],facing:[0,1,0],color});
+  // wave 22 (WAVERLEY_W22_STEEL.coperEdge): in the detail the coper's track edge brake-dusted brown, shading to its own grey at the back
+  const dust:Rgb=[color[0]*WAVERLEY_W22_STEEL.coperEdge[0],color[1]*WAVERLEY_W22_STEEL.coperEdge[1],color[2]*WAVERLEY_W22_STEEL.coperEdge[2]];
+  b.poly([at(k,coper.from),at(k+1,coper.from),at(k+1,coper.to),at(k,coper.to)],undefined,{normal:[0,1,0],facing:[0,1,0],color,...(detail?{colors:[dust,dust,color,color]}:{})});
   if(detail&&guideRoom){
    // Wave 8 (S3 item 1): b2's guidance strip, set back on the platform as a mid-grey band with dark ribs along it, laid along every edge
    // (w8 hall p1 score: dropping it where a platform narrowed broke the line in three views). At each corner it sits at `band`, or nearer
@@ -1081,7 +1095,9 @@ function structureBatches(plan:WaverleyStationPlan,detail:boolean):WaverleyStruc
     const nose=detail?rgb(WAVERLEY_W5_COLOURS.nosing):cl;
     lip.poly([[e.a[0]+o[0],bot,e.a[1]+o[1]],[e.b[0]+o[0],bot,e.b[1]+o[1]],[e.b[0]+o[0],top,e.b[1]+o[1]],[e.a[0]+o[0],top,e.a[1]+o[1]]],undefined,{facing:[-e.inward[0],0,-e.inward[1]],color:nose});
     lip.poly([[e.a[0],bot,e.a[1]],[e.b[0],bot,e.b[1]],[e.b[0]+o[0],bot,e.b[1]+o[1]],[e.a[0]+o[0],bot,e.a[1]+o[1]]],undefined,{facing:[0,-1,0],color:nose});
-    lip.poly([[e.a[0],top,e.a[1]],[e.b[0],top,e.b[1]],[e.b[0]+o[0],top,e.b[1]+o[1]],[e.a[0]+o[0],top,e.a[1]+o[1]]],undefined,{facing:[0,1,0],color:cl});
+    // wave 22 (WAVERLEY_W22_STEEL.coperEdge): the nosing's top in the coper edge's brake-dusted brown, in the detail
+    const lipTop:Rgb=detail?(c=>[c[0]*WAVERLEY_W22_STEEL.coperEdge[0],c[1]*WAVERLEY_W22_STEEL.coperEdge[1],c[2]*WAVERLEY_W22_STEEL.coperEdge[2]] as Rgb)(rgb(WAVERLEY_W7_MEMBERS.coper)):cl;
+    lip.poly([[e.a[0],top,e.a[1]],[e.b[0],top,e.b[1]],[e.b[0]+o[0],top,e.b[1]+o[1]],[e.a[0]+o[0],top,e.a[1]+o[1]]],undefined,{facing:[0,1,0],color:lipTop});
    }
    if(e.kind!=='shared'&&e.length>1e-6){
     const g=WAVERLEY_LEVELS.ground;
@@ -1290,11 +1306,13 @@ if (vIronUv.y > 1.5) {
       ironK = mix(mix(${f(K.gutter.tones.wall)}, ${f(K.gutter.tones.shadow)}, sh), ${f(K.gutter.tones.crease)}, cr);
       float trWallAcross = min(abs(ironF-${f(K.gutter.bolts.wall[0])}),abs(ironF-${f(K.gutter.bolts.wall[1])}))*${f(K.gutter.bolts.wallWidth)}; // wave 21 p2: the trough's bolt rows
       ${rivet('trWallAcross','trWallK',K.gutter.bolts.pitch,K.gutter.bolts.dot,K.gutter.bolts.lit,false)}
+      trWallK = mix(1.0, trWallK, 1.0-step(${f(WAVERLEY_W22_STEEL.splice.half)}, abs(fract(vIronUv.x/${f(WAVERLEY_W22_STEEL.splice.pitch)}+0.5)-0.5)*${f(WAVERLEY_W22_STEEL.splice.pitch)})); // wave 22: bolts only at the splices (WAVERLEY_W22_STEEL.splice)
       ironK *= trWallK;
     } else if (ironCls < ${f(K.gutter.cls[1]+.5)}) {
       ironK = mix(${f(K.gutter.tones.soleEdge)}, ${f(K.gutter.tones.sole)}, smoothstep(${f(U.arris)}-ironW, ${f(U.arris)}+ironW, min(ironF, 1.0-ironF)));
       float trSoleAcross = min(abs(ironF-${f(K.gutter.bolts.sole[0])}),abs(ironF-${f(K.gutter.bolts.sole[1])}))*${f(K.gutter.bottom)};
       ${rivet('trSoleAcross','trSoleK',K.gutter.bolts.pitch,K.gutter.bolts.dot,K.gutter.bolts.lit,false)}
+      trSoleK = mix(1.0, trSoleK, 1.0-step(${f(WAVERLEY_W22_STEEL.splice.half)}, abs(fract(vIronUv.x/${f(WAVERLEY_W22_STEEL.splice.pitch)}+0.5)-0.5)*${f(WAVERLEY_W22_STEEL.splice.pitch)})); // wave 22: bolts only at the splices (WAVERLEY_W22_STEEL.splice)
       ironK *= trSoleK;
     } else if (ironCls < ${f(K.gutter.cls[2]+.5)}) {
       ironK = ${f(K.gutter.tones.lipUnder)};
@@ -1335,6 +1353,12 @@ if (waverleyIronCut > 0.5) discard; // wave 21: the gusset plate's outline (WAVE
 // platforms) takes the sun full on and read paler than the gutter girders' flats beside it, which face east and west
 if (vIronUv.y > 1.5 && abs(floor(vIronUv.y)-${f(WAVERLEY_W11_WEB_RIVETS.cls)}) < 0.5) diffuseColor.rgb *= mix( 1.0, ${f(WAVERLEY_W20_STEEL.sunFlat)}, step( 0.9, abs( ( vec4( vNormal, 0.0 )*viewMatrix ).z ) ) );
 #endif
+// wave 22 (WAVERLEY_W22_STEEL.under): a face that looks down is in the shade of the member, paint and glow alike
+float waverleyUnderK = 1.0;
+#ifndef FLAT_SHADED
+waverleyUnderK = mix( 1.0, ${f(WAVERLEY_W22_STEEL.under.k)}, smoothstep( ${f(WAVERLEY_W22_STEEL.under.from)}, ${f(WAVERLEY_W22_STEEL.under.to)}, -( vec4( vNormal, 0.0 )*viewMatrix ).y ) );
+#endif
+diffuseColor.rgb *= waverleyUnderK;
 // waverley-iron-grime-begin (wave 15, WAVERLEY_W15_GRIME)
 float waverleyGrimeK = 1.0;
 {
@@ -1352,6 +1376,7 @@ float waverleyGrimeK = 1.0;
 // waverley-iron-grime-end`)
    .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>\ntotalEmissiveRadiance *= waverleyGrimeK; // wave 15: the soot dims the paint's glow too (WAVERLEY_W15_GRIME)
 totalEmissiveRadiance *= waverleyIronGlowK; // wave 21: the trough's shade dims its glow too (WAVERLEY_W21_STEEL), where wave 21 first applied it
+totalEmissiveRadiance *= waverleyUnderK; // wave 22: the underside's shade dims its glow too (WAVERLEY_W22_STEEL.under)
 #if defined( USE_COLOR ) || defined( USE_COLOR_ALPHA )
 if (vIronUv.y > 1.5) totalEmissiveRadiance *= mix(${f(WAVERLEY_W16_PLATE_GIRDER.glow)},1.0,smoothstep(${f(WAVERLEY_W16_PLATE_GIRDER.dark[0])},${f(WAVERLEY_W16_PLATE_GIRDER.dark[1])},max(vColor.r,max(vColor.g,vColor.b)))); // wave 16: a dark roof member glows as little (WAVERLEY_W16_PLATE_GIRDER; only the classed members, not the fittings sharing the draw)
 #endif`);
@@ -1468,7 +1493,7 @@ ${segs.length?` // wave 21 (WAVERLEY_W21_SLAB_WEAR.grime): grime behind the cope
    coperD = min(coperD, length(wp - e.xy - ab * t));
   }
   float grime = (1.0 - smoothstep(${f(G.near)}, ${f(G.far)}, coperD)) * mix(${f(G.low)}, 1.0, flagWearNoise(wp / ${f(G.streak)} + 63.1));
-  diffuseColor.rgb *= (1.0 - ${f(G.dark)} * grime) * mix(vec3(1.0), vec3(1.0 + ${f(G.warm)}, 1.0, 1.0 - ${f(G.warm)}), grime);
+  diffuseColor.rgb *= (1.0 - ${f(WAVERLEY_W22_STEEL.grime.dark)} * grime) * mix(vec3(1.0), vec3(1.0 + ${f(WAVERLEY_W22_STEEL.grime.warm)}, 1.0, 1.0 - ${f(WAVERLEY_W22_STEEL.grime.warm)}), grime); // wave 22: darker, browner (WAVERLEY_W22_STEEL.grime)
  }
 `:''}#ifdef USE_MAP
  // wave 20 (WAVERLEY_W20_SLAB_WEAR): a tone a flag, keyed on the flag's index in the map
