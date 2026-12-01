@@ -448,16 +448,17 @@ export function plateGirder(batch:Batch,a:Pt,b:Pt,top:number,depth:number,color:
  *  one"; "one girder's diagonals visibly thinner and paler than its neighbours'", wv-roof-underside x 40-260, y 250-370).
  *  `flat`: in the Waverley detail the gutter girders' lattice flats and verticals are this wide in the girder's plane (m; were
  *  WAVERLEY_STRUCTURE.latticeDepth, 0.08 m, which Perth keeps): b3's lattice is broad riveted flat bar. No triangles.
- *  `warrenWeb`: the Warren girders' diagonals (WAVERLEY_W18_ROOF, were 0.16 m) as broad again, so no girder reads thin beside the
- *  gutter girders' broader doubled lattice. No triangles. `sunFlat`: a lattice flat whose broad face looks north or south (world normal
+ *  `warrenWeb`: the Warren girders' diagonals (WAVERLEY_W18_ROOF, were 0.16 m) broader (0.18 m, the chords' depth: W18's test measures
+ *  the girder-plane faces' height against it), so no girder reads thin beside the gutter girders' broader doubled lattice. No triangles. `sunFlat`: a lattice flat whose broad face looks north or south (world normal
  *  along z: the Warren webs, along the platforms) is shaded to this in the ironwork's profile, as they caught the sun full on and read
  *  paler than their neighbours (the vertex paint, pinned by W17, is unchanged; the paint's glow is not scaled, so the step is strong:
  *  p2 capture, .86 moved a web only 199 -> 192 in wv-roof-underside x 77, y 277, MEASURED). Shader only. ASSUMED tone.
  *  `gutter`: a box valley gutter along every gutter girder (the foot of each fold), `width` m across and `depth` m deep, its top `gap` m
- *  under the glazing at the furrow, in the ironwork (riveted, sectioned as the girders) in the white iron paint, only in the detail
- *  (the W1 rules on the plain batch hold); its own length the girder's, so it stays inside whatever the girder clears. Its sides and
+ *  under the glazing at the furrow (under the rafters' gap there too), in the secondary steel (riveted, sectioned; all white iron, and
+ *  outside the ironwork's W17 allocation), only in the detail (the W1 rules on the plain batch hold); the girder's length, each end drawn
+ *  back in `step` m until both its corners stand `clear` m off every hole and bridge cut-out. Its sides and
  *  underside only (its top faces the glass). ASSUMED sizes, read off R-wv1-b3; no published section. */
-export const WAVERLEY_W20_STEEL={flat:.13,warrenWeb:.22,sunFlat:.72,gutter:{width:.62,depth:.3,gap:.02}} as const;
+export const WAVERLEY_W20_STEEL={flat:.13,warrenWeb:.18,sunFlat:.72,gutter:{width:.62,depth:.3,gap:.04,clear:.05,step:.05}} as const;
 /** Wave 17, S2 item 1 (the w16 station p1 score, "what still blocks 9" 1: "HEAD puts [a dark plate girder] on every column line. In wv1-b,
  *  the right-hand column line (x 1440-1500) carries only pale members, and wv1-b3 has no dark girder at all"): the dark plate girder stays
  *  on one line, `refs`, and the other platform girders are pale lattice again. R-wv1-b looks west along platform 20 (SOURCED: its title):
@@ -839,7 +840,12 @@ function structureBatches(plan:WaverleyStationPlan,detail:boolean):WaverleyStruc
  const deck=WAVERLEY_LEVELS.platform,underGirder=S.platformGirderTop-S.platformGirderDepth;
  for(const [x,z0,z1]of plan.gutters)latticeGirder(ironwork,[x,z0],[x,z1],S.gutterGirderTop,S.gutterGirderDepth,C.iron);
  // wave 20 (WAVERLEY_W20_STEEL.gutter): the valley gutter over each gutter girder, the foot of the fold
- if(detail){const G=WAVERLEY_W20_STEEL.gutter;for(const [x,z0,z1]of plan.gutters){const y=roofHeight(x)-G.gap-G.depth/2;bar(ironwork,[x,y,z0],[x,y,z1],G.width,G.depth,C.iron,['up'],'rivet',Math.max(1,Math.round(Math.abs(z1-z0)/S.purlinSpacing)));}}
+ // (in the secondary steel: all white iron, its sides not shaded as the girders' webs; each end drawn back from a bridge's cut-out or
+ // the roof's holes until both its corners clear them, as the gutter is wider than the girder whose run ends on that edge)
+ if(detail){const G=WAVERLEY_W20_STEEL.gutter,cuts=[...plan.holes,...plan.cutouts],clear=(x:number,z:number):boolean=>[-1,1].every(k=>{const q:Pt=[x+k*G.width/2,z];return !cuts.some(c=>inRing(q,c)||edgeDistance(q,c)<G.clear);});
+  for(const [x,za,zb]of plan.gutters){const d=Math.sign(zb-za)||1;let z0=za,z1=zb;
+   while(!clear(x,z0)&&(z1-z0)*d>1)z0+=d*G.step;while(!clear(x,z1)&&(z1-z0)*d>1)z1-=d*G.step;if((z1-z0)*d<=1)continue;
+   const y=roofHeight(x)-G.gap-G.depth/2;bar(secondary,[x,y,z0],[x,y,z1],G.width,G.depth,C.iron,['up'],'rivet',Math.max(1,Math.round(Math.abs(z1-z0)/S.purlinSpacing)));}}
  // wave 16: plate girders (WAVERLEY_W16_PLATE_GIRDER); wave 17: only on the platform lines WAVERLEY_W17_GIRDER_LINES names, a light
  // Warren lattice (warrenGirder) on the rest
  for(const [a,b]of [...plan.spans,...plan.bridged]){
@@ -1244,11 +1250,6 @@ if (vIronUv.y > 1.5) {
     float flatAcross = abs(ironF-0.5)*${f(WAVERLEY_W11_WEB_RIVETS.width)};
     ${rivet('flatAcross','flatRivetK',WAVERLEY_W11_WEB_RIVETS.pitch,WAVERLEY_W11_WEB_RIVETS.dot,WAVERLEY_W11_WEB_RIVETS.lit,WAVERLEY_W11_WEB_RIVETS.group)}
     ironK = flatRivetK;
-#ifndef FLAT_SHADED
-    // wave 20 (WAVERLEY_W20_STEEL.sunFlat): a flat whose broad face looks north or south (the Warren girders' webs, along the platforms)
-    // takes the low sun full on and read paler than the gutter girders' flats beside it, which face east and west
-    ironK *= mix( 1.0, ${f(WAVERLEY_W20_STEEL.sunFlat)}, step( 0.9, abs( ( vec4( vNormal, 0.0 )*viewMatrix ).z ) ) );
-#endif
   } else if (ironCls > ${f(U.angle-.5)}) {
     float legLit = 1.0-smoothstep(${f(U.legEdge)}-ironW,${f(U.legEdge)}+ironW,ironF);
     ironK = mix(${f(U.legFace)},1.0,legLit);
@@ -1256,6 +1257,11 @@ if (vIronUv.y > 1.5) {
   diffuseColor.rgb *= ironK;
 }
 // waverley-iron-profile-end
+#ifndef FLAT_SHADED
+// wave 20 (WAVERLEY_W20_STEEL.sunFlat): a lattice flat whose broad face looks north or south (the Warren girders' webs, along the
+// platforms) takes the sun full on and read paler than the gutter girders' flats beside it, which face east and west
+if (vIronUv.y > 1.5 && abs(floor(vIronUv.y)-${f(WAVERLEY_W11_WEB_RIVETS.cls)}) < 0.5) diffuseColor.rgb *= mix( 1.0, ${f(WAVERLEY_W20_STEEL.sunFlat)}, step( 0.9, abs( ( vec4( vNormal, 0.0 )*viewMatrix ).z ) ) );
+#endif
 // waverley-iron-grime-begin (wave 15, WAVERLEY_W15_GRIME)
 float waverleyGrimeK = 1.0;
 {
