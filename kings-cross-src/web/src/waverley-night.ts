@@ -954,6 +954,13 @@ vec3 balmoralStoneGrade = mix(vec3(1.0),mix(stoneShadow,vec3(1.0),bandFill),uSta
 // contributions intact. The full albedo range remains in the dark masonry.
 vec3 stoneWash = balmoralStoneEmission+balmoralBuiltFlood;
 totalEmissiveRadiance -= stoneWash*(1.0-balmoralStoneGrade);
+// Wave 17 material pass 3 (the w17 material p2 HOLD score: by night the wall faces between the windows read grey-taupe, MEASURED (123,90,58)
+// saturation 0.50-0.55, beside the trim's orange on the shared trim light, balustrade (162,103,51) 0.67, cornice 0.65, turret 0.62: two
+// stones; the waves 15-16 day stone rules leave the facade's albedo greyer than the trim's): at night the facade's graded stone washes
+// pushed a fifth further from their own luma, on the masonry only, so the walls take the trim's hue and saturation and differ in
+// brightness only (ASSUMED share, tuned from captures). The facade's night program only; the trim light, the stacks and the day untouched
+vec3 stoneLit = stoneWash*balmoralStoneGrade;
+totalEmissiveRadiance += (max(stoneLit+(stoneLit-vec3(dot(stoneLit,vec3(0.2126,0.7152,0.0722))))*0.2,vec3(0.0))-stoneLit)*masonry;
 vec3 balconyWash = diffuseColor.rgb*vec3(0.64,0.23,0.028)*balconyBand*exp(-max(0.0,hotelHeight-8.6)/1.4);
 totalEmissiveRadiance += (balconyWash-stoneWash*balmoralStoneGrade*balconyBand)*uStationLampLevel*masonry;
 // balmoral-stone-grade-end`,
