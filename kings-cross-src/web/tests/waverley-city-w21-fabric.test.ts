@@ -28,6 +28,18 @@ test('W21 C5: d2\'s East Market Street blocks are modern and ribbon-glazed; the 
  try{const walls=city.group.getObjectByName('waverley-building-walls') as THREE.Mesh,lot=walls.geometry.getAttribute('fabricLot');let n=0;
   for(let i=0;i<lot.count;i++)if(Math.abs(lot.getX(i)-MODERN_GLASS.width)<1e-6&&Math.abs(lot.getY(i)-MODERN_GLASS.height)<1e-6&&Math.abs(lot.getZ(i)-MODERN_GLASS.glass)<1e-6)n++;
   assert.ok(n>=200,`ribbon-glazed wall vertices ${n}`);
+  // pass 2: a pitched-roofed modern block (the hotel, under slate) keeps the city's windows; a flat-roofed office has the ribbons;
+  // pass 2 (WEATHERED_NAMED): the named Leith Street block's runs change its light only, so every wall vertex keeps one hue
+  const pos=walls.geometry.getAttribute('position'),col=walls.geometry.getAttribute('color'),pip=(x:number,z:number,r:readonly (readonly number[])[])=>{let y=false;for(let i=0,j=r.length-1;i<r.length;j=i++)if((r[i][1]>z)!==(r[j][1]>z)&&x<(r[j][0]-r[i][0])*(z-r[i][1])/(r[j][1]-r[i][1])+r[i][0])y=!y;return y;};
+  const centreOf=(id:string)=>{const o=block(id).outer;return (i:number)=>{const x=pos.getX(i),z=pos.getZ(i);let best=Infinity;for(let k=0;k<o.length;k++){const a=o[k],b=o[(k+1)%o.length],dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1)));best=Math.min(best,Math.hypot(x-a[0]-t*dx,z-a[1]-t*dz));}return best<.05||pip(x,z,o);};};
+  const ribbon=(i:number)=>Math.abs(lot.getX(i)-MODERN_GLASS.width)<1e-6;
+  const onHotel=centreOf('way/402060030'),onOffice=centreOf('way/986884030');let hotel=0,office=0;
+  for(let i=0;i<lot.count;i++){if(onHotel(i)&&ribbon(i))hotel++;if(onOffice(i)&&ribbon(i))office++;}
+  assert.equal(hotel,0,'the slate-roofed hotel has no ribbon glazing');assert.ok(office>20,`office ribbon vertices ${office}`);
+  const onLeith=centreOf('way/762653926'),hues=new Map<string,number>();let all=0;
+  for(let i=0;i<col.count;i++)if(onLeith(i)&&!onHotel(i)){const r=col.getX(i),b=col.getZ(i);if(b>1e-4){const k=(r/b).toFixed(3);hues.set(k,(hues.get(k)??0)+1);all++;}}
+  // (a few corner vertices sit on a neighbour's shared outline and carry its hue)
+  const top=Math.max(...hues.values());assert.ok(all>30&&top/all>=.75,`hues on the named block ${JSON.stringify([...hues])}`);
  }finally{city.dispose();}
 });
 
@@ -43,7 +55,7 @@ test('W21 C6: the bank by the Calton lane is in the verge box, clear of the buri
  // MEASURED (Node raycast from the panorama eye): the tan and the wedge
  for(const p of [[312.2,-211.4],[308.5,-209.4],[313.4,-213.4],[308.2,-215.2]])assert.ok(inBox(p),`${p}`);
  // west of it the burial ground's west plot: its lawn is its own mesh, and the box starts at the east wall
- assert.ok(x0>=303&&BURIAL_PLOTS[0].filter(p=>p[1]<-185).every(p=>p[0]<=305.5+1e-9));
+ assert.ok(CALTON_VERGE.mottle>0&&CALTON_VERGE.cell<=2,'the verge mottled finer than the facets');assert.ok(x0>=303&&BURIAL_PLOTS[0].filter(p=>p[1]<-185).every(p=>p[0]<=305.5+1e-9));
 });
 
 test('W21 C6: the burial ground\'s wall cope follows the ground as one line, no steps',()=>{

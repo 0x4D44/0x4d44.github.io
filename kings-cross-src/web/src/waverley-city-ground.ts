@@ -382,7 +382,9 @@ export const CALTON_LIP={box:[270,304,-154,-134] as const,step:2.2,gaps:.2,minSl
  *  footways, land use, paths and streets, so the lane reads as a lane between grass verges (GROUND_CRISP sharpens a grass edge at this
  *  range) and CALTON_LAWN tones it as the hill's rough grass. ASSUMED box. */
 // own capture p1: the city's lawn green read (101,115,64), brighter and greener than the hill in front, (85,93,61): `paint` an olive aimed there
-export const CALTON_VERGE={box:[303,346,-240,-176] as const,paint:'#445a26'} as const;
+// pass 2 (landing scorer, w21 fabric p1: faint diagonal facet bands on the even olive, panorama x 330-390, y 575-600): the paint mottled
+// cell by cell, `cell` m, `mottle` either way in light and a little in hue (ASSUMED), as the hill's rough grass reads
+export const CALTON_VERGE={box:[303,346,-240,-176] as const,paint:'#445a26',cell:1.5,mottle:.14} as const;
 export const CALTON_SHOULDER_PAINT={boxes:[CALTON_SHOULDER.box,CALTON_CREST.box],paint:.88,mix:[.45,.8] as const} as const;
 /** Whether (x, z) lies in the panorama's sight-line wedge (CALTON_SHOULDER.clear). */
 export function inPanoramaWedge(x:number,z:number):boolean{const C=CALTON_SHOULDER.clear,a=Math.atan2(z-C.eye[1],x-C.eye[0])*180/Math.PI;return a>=C.az[0]&&a<=C.az[1];}
@@ -768,7 +770,11 @@ function paintGround(ground:Pick<Terrain,'normalAt'|'heightAt'>,slopeAt:(x:numbe
  for(let x=x0;x<x1;x+=cell)for(let z=z0;z<z1;z+=cell)if(slope(x,z)>UNMAPPED_ROCK_DEG){g.fillStyle=TONES[Math.floor(hash(x,z,11)*TONES.length)];g.fillRect((x-x0)*s,(z-z0)*s,cell*s+.5,cell*s+.5);}
  const wvStreets=LANDUSE===WAVERLEY_LANDUSE;
  // W21 C6 (CALTON_VERGE): the unmapped bank by the Calton lane is rough grass, under the footways, the land use and the streets
- if(wvStreets){const [vx0,vx1,vz0,vz1]=CALTON_VERGE.box;g.fillStyle=CALTON_VERGE.paint;g.fillRect((vx0-x0)*s,(vz0-z0)*s,(vx1-vx0)*s,(vz1-vz0)*s);}
+ if(wvStreets){const [vx0,vx1,vz0,vz1]=CALTON_VERGE.box;g.fillStyle=CALTON_VERGE.paint;g.fillRect((vx0-x0)*s,(vz0-z0)*s,(vx1-vx0)*s,(vz1-vz0)*s);
+  // pass 2: mottled per CALTON_VERGE.cell m, each cell `mottle` either way of the paint
+  const [pr,pg,pb]=[1,3,5].map(i=>parseInt(CALTON_VERGE.paint.slice(i,i+2),16)),M=CALTON_VERGE;
+  for(let x=vx0;x<vx1;x+=M.cell)for(let z=vz0;z<vz1;z+=M.cell){const k=1+(hash(x,z,77)-.5)*2*M.mottle,o=(hash(x,z,78)-.5)*M.mottle*40;
+   g.fillStyle=`rgb(${Math.round(pr*k+o)},${Math.round(pg*k)},${Math.round(pb*k-o*.5)})`;g.fillRect((x-x0)*s,(z-z0)*s,M.cell*s+.5,M.cell*s+.5);}}
  // the footways (STREET_EDGE) under the land use, so a garden beside the street paints over its own side
  if(wvStreets){g.lineCap='round';g.lineJoin='round';g.strokeStyle=STREET_PAINT.footway;for(const r of LANDUSE.roads){const e=streetEdges(r.width);if(!e)continue;g.lineWidth=e.footway*s;line(r.line);g.stroke();}g.lineCap='butt';g.lineJoin='miter';}
  const A=LANDUSE.areas;

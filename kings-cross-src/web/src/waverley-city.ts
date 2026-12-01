@@ -383,7 +383,9 @@ export function flooredBand(stone:readonly number[],band:readonly [number,number
  *  (112,105,100), the gap mostly the blue): MEASURED (Node raycast) both are way/70955020, the Market Street block; the panorama's
  *  right-hand buff mass (x 1030-1280, y 390-500, (109,100,84)) is way/762653926. These `ids` are held to `cap` and keep `chroma` of
  *  their colour (the city's 1 and 0.5), so they read grey-brown beside their neighbours. Only these: a change to every wall's rule moves
- *  every view. ASSUMED cap and share. */
+ *  every view. ASSUMED cap and share.
+ *  Pass 2 (landing scorer, w21 fabric p1: way/762653926 still yellow, panorama x 1030-1280, y 390-500): its FRONTAGE_RUNS tones re-warmed
+ *  each run by the run band's hue; on a named block a run keeps only its band's change of light (luminance), not its hue. */
 export const WEATHERED_NAMED={ids:['way/70955020','way/762653926'],cap:.82,chroma:.2} as const;
 export const WEATHERED_STONE={cap:1,chroma:.5} as const;
 export function weatheredStone(c:readonly number[],id?:string):[number,number,number]{
@@ -437,7 +439,9 @@ export const modernBlock=(b:{id:string;outer?:readonly Pt[];tags:Record<string,s
  *  East Market Street and New Street). `ids` (and the New Waverley blocks, MODERN_STONE.ids) are modern: MODERN_STONE's pale stone, and
  *  each face's window (FACADE_WINDOWS' remap) widened `width` times and raised `height` times, so the glass runs as near-continuous
  *  horizontal bands between thin stone mullions and spandrels, toned `glass` (catching the sky), as a ribbon-glazed office. Beyond
- *  FACADE_WINDOWS.near only (the remap's own distance gate), so no near wall changes. ASSUMED ratios: `width` keeps the remapped window
+ *  FACADE_WINDOWS.near only (the remap's own distance gate), so no near wall changes.
+ *  Pass 2 (landing scorer, w21 fabric p1: the hotel way/402060030's pitched slate roof over the office panes, wv-north-bridge-west x
+ *  133-190, y 262-300): a block whose roof is not flat keeps the city's windows; the ribbons are a flat-roofed office's. ASSUMED ratios: `width` keeps the remapped window
  *  inside its bay (FACADE_WINDOWS.block's half-width 0.22 of the bay at most 2.27 times), `height` its storey (at most 1.08 times). */
 export const MODERN_GLASS={ids:['way/986884030','way/295363471','way/702218800','way/702218801','way/239888882','way/239888886','relation/3235287','way/402060030'],width:2.05,height:1.05,glass:1.3} as const;
 const modernGlass=(id:string):boolean=>(MODERN_GLASS.ids as readonly string[]).includes(id)||(MODERN_STONE.ids as readonly string[]).includes(id);
@@ -461,14 +465,14 @@ export function frontageRunOf(ring:readonly Pt[]):number[]{
 /** Recolour the wall vertices of one block from vertex `from` on: each vertex by the run of the outline edge it stands on (the nearest edge
  *  facing its way), its block tone `band` swapped for that run's. */
 function frontageRuns(batch:Batch,from:number,id:string,ring:readonly Pt[],band:readonly [number,number,number],stone:readonly number[],old=false):void{
- const runs=frontageRunOf(ring),tones=runs.map(r=>flooredBand(stone,oldTownBand(`${id}#${r}`,cityBandTone(`${id}#${r}`),old))),done=new Set<number>(),P=batch.positions;
+ const named=(WEATHERED_NAMED.ids as readonly string[]).includes(id),runs=frontageRunOf(ring),tones=runs.map(r=>flooredBand(stone,oldTownBand(`${id}#${r}`,cityBandTone(`${id}#${r}`),old))),done=new Set<number>(),P=batch.positions;
  // by triangle: a wall quad's centroid lies inside one edge's span (its corners sit on two edges at once); its vertices are its own,
  // each recoloured once (a quad's second triangle has one vertex of its own)
  for(let t=0;t<batch.indices.length;t+=3){const v=[batch.indices[t],batch.indices[t+1],batch.indices[t+2]];if(v.some(k=>k<from)||v.every(k=>done.has(k)))continue;
   const x=(P[v[0]*3]+P[v[1]*3]+P[v[2]*3])/3,z=(P[v[0]*3+2]+P[v[1]*3+2]+P[v[2]*3+2])/3;
   let best=-1,bd=Infinity;for(let i=0;i<ring.length;i++){const a=ring[i],c=ring[(i+1)%ring.length],dx=c[0]-a[0],dz=c[1]-a[1],L2=dx*dx+dz*dz||1;
    const u=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/L2)),d=Math.hypot(x-a[0]-u*dx,z-a[1]-u*dz);if(d<bd){bd=d;best=i;}}
-  if(best<0||bd>.5)continue;const tone=tones[best];for(const k of v){if(done.has(k))continue;done.add(k);for(let q=0;q<3;q++)batch.colors[k*3+q]*=tone[q]/band[q];}}
+  if(best<0||bd>.5)continue;const tone=tones[best],grey=lumOf(tone)/lumOf(band);for(const k of v){if(done.has(k))continue;done.add(k);for(let q=0;q<3;q++)batch.colors[k*3+q]*=named?grey:tone[q]/band[q];}}
 }
 /** W7 C5 pass 2 (blind scorer: the roofline's stacks an even crenellation, panorama x 0-560, y 370-395; R-wv3-c2: irregular stacks, many
  *  with pots): on Waverley's fabric each stack, by a hash of its block and its place, is left out on a `skip` share; its length across the
@@ -989,7 +993,7 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
    // but cannot make one row stone, and seen from below the roof in front hides the row it lifted. Each face keeps its ground anchor
    const anchor=shop?ground+SHOP_BAND.height:ground,g=faceGrid(top-anchor,r.v);
    let c=faceCols(len,r.u); // W15 pass 2 (FACE_COLS): whole bays across the face, stone at its corners
-   if(modern&&modernGlass(b.id)){const G=MODERN_GLASS;for(let q=0;q<4;q++){lots[(k-lotFrom+q)*3]=G.width;lots[(k-lotFrom+q)*3+1]=G.height;lots[(k-lotFrom+q)*3+2]=G.glass;}} // W21 C5 (MODERN_GLASS)
+   if(modern&&modernGlass(b.id)&&plan.shape==='flat'){const G=MODERN_GLASS;for(let q=0;q<4;q++){lots[(k-lotFrom+q)*3]=G.width;lots[(k-lotFrom+q)*3+1]=G.height;lots[(k-lotFrom+q)*3+2]=G.glass;}} // W21 C5 (MODERN_GLASS)
    if(!modern&&!castle&&!(turret&&i>=turretBand)){const [fw,fh,fg]=facadeWindows(modern||!face?b.id:`${b.id}#${face}`,oldTown),narrow=len<FACADE_RHYTHM.map[0]/r.u*FACE_COLS.narrow;
     for(let q=0;q<4;q++){lots[(k-lotFrom+q)*3]=narrow?Math.min(1,fw):fw;lots[(k-lotFrom+q)*3+1]=fh;lots[(k-lotFrom+q)*3+2]=fg;}}
    // W18 C5 (OLD_TOWN_FACES): an Old Town face's own brightness
