@@ -60,7 +60,7 @@ test('wave 21 F6: the rule is one block in the facade, paint and tower day progr
  const compile=(m:THREE.Material,level:number)=>{WAVERLEY_REAR_COLUMN_NIGHT.level.value=level;
   const sh={uniforms:{},vertexShader:THREE.ShaderLib.lambert!.vertexShader,fragmentShader:THREE.ShaderLib.lambert!.fragmentShader};
   m.onBeforeCompile(sh as never,undefined as never);const key=m.customProgramCacheKey();WAVERLEY_REAR_COLUMN_NIGHT.level.value=0;return {text:sh.fragmentShader,key};};
- const rule=block(balmoralTone21('1.0',0),'balmoral-tone-21').split('\n').filter(l=>l.includes('tM'));
+ const rule=block(balmoralTone21('1.0',0),'balmoral-tone-21').split('\n').filter(l=>l.includes('tC'));
  for(const n of ['waverley-balmoral-facade','waverley-frontage-structure','waverley-balmoral-tower']){
   const m=get(n).material as THREE.Material,day=compile(m,0),night=compile(m,.5);
   assert.ok(rule.length>=3&&rule.every(l=>block(day.text,'balmoral-tone-21').includes(l)),`${n}: the day program takes the rule`);
