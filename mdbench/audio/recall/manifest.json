@@ -55,6 +55,33 @@
     "tempo": "answer",
     "voices": "samples"
    },
+   "gemini-4-carbon-high": {
+    "mid": "music-bach-prelude-c-bwv846/gemini-4-carbon-high.mid",
+    "opus": "music-bach-prelude-c-bwv846/gemini-4-carbon-high.opus",
+    "secs": 116.7,
+    "status": "ok",
+    "bpm": 72.0,
+    "tempo": "answer",
+    "voices": "samples"
+   },
+   "gemini-4-neon-high": {
+    "mid": "music-bach-prelude-c-bwv846/gemini-4-neon-high.mid",
+    "opus": "music-bach-prelude-c-bwv846/gemini-4-neon-high.opus",
+    "secs": 233.3,
+    "status": "ok",
+    "bpm": 72.0,
+    "tempo": "answer",
+    "voices": "samples"
+   },
+   "gpt-4.1": {
+    "mid": "music-bach-prelude-c-bwv846/gpt-4.1.mid",
+    "opus": "music-bach-prelude-c-bwv846/gpt-4.1.opus",
+    "secs": 152.5,
+    "status": "ok",
+    "bpm": 60.0,
+    "tempo": "answer",
+    "voices": "samples"
+   },
    "gpt-4o-2024-08": {
     "mid": null,
     "opus": null,
@@ -68,6 +95,54 @@
     "secs": null,
     "status": "empty",
     "why": "no notes (every bar a rest)"
+   },
+   "gpt-5.1-high": {
+    "mid": null,
+    "opus": null,
+    "secs": null,
+    "status": "empty",
+    "why": "no notes (every bar a rest)"
+   },
+   "gpt-5.2-high": {
+    "mid": null,
+    "opus": null,
+    "secs": null,
+    "status": "empty",
+    "why": "no notes (every bar a rest)"
+   },
+   "gpt-5.3-codex-high": {
+    "mid": null,
+    "opus": null,
+    "secs": null,
+    "status": "empty",
+    "why": "no notes (every bar a rest)"
+   },
+   "gpt-5.4-high": {
+    "mid": "music-bach-prelude-c-bwv846/gpt-5.4-high.mid",
+    "opus": "music-bach-prelude-c-bwv846/gpt-5.4-high.opus",
+    "secs": 116.7,
+    "status": "ok",
+    "bpm": 72.0,
+    "tempo": "answer",
+    "voices": "samples"
+   },
+   "gpt-5.5-high": {
+    "mid": "music-bach-prelude-c-bwv846/gpt-5.5-high.mid",
+    "opus": "music-bach-prelude-c-bwv846/gpt-5.5-high.opus",
+    "secs": 116.7,
+    "status": "ok",
+    "bpm": 72.0,
+    "tempo": "answer",
+    "voices": "samples"
+   },
+   "gpt-5.6-sol-high": {
+    "mid": "music-bach-prelude-c-bwv846/gpt-5.6-sol-high.mid",
+    "opus": "music-bach-prelude-c-bwv846/gpt-5.6-sol-high.opus",
+    "secs": 106.7,
+    "status": "ok",
+    "bpm": 72.0,
+    "tempo": "answer",
+    "voices": "samples"
    },
    "haiku-5.5-high": {
     "mid": "music-bach-prelude-c-bwv846/haiku-5.5-high.mid",
@@ -236,6 +311,31 @@
     "tempo": "answer",
     "voices": "samples"
    },
+   "gemini-4-carbon-high": {
+    "mid": null,
+    "opus": null,
+    "secs": null,
+    "status": "empty",
+    "why": "blank answer"
+   },
+   "gemini-4-neon-high": {
+    "mid": "music-beethoven-9-ode-to-joy/gemini-4-neon-high.mid",
+    "opus": "music-beethoven-9-ode-to-joy/gemini-4-neon-high.opus",
+    "secs": 108.0,
+    "status": "ok",
+    "bpm": 160.0,
+    "tempo": "answer",
+    "voices": "samples"
+   },
+   "gpt-4.1": {
+    "mid": "music-beethoven-9-ode-to-joy/gpt-4.1.mid",
+    "opus": "music-beethoven-9-ode-to-joy/gpt-4.1.opus",
+    "secs": 1449.0,
+    "status": "ok",
+    "bpm": 80.0,
+    "tempo": "answer",
+    "voices": "samples"
+   },
    "gpt-4o-2024-08": {
     "mid": null,
     "opus": null,
@@ -249,6 +349,58 @@
     "secs": 60.0,
     "status": "ok",
     "bpm": 80.0,
+    "tempo": "answer",
+    "voices": "samples"
+   },
+   "gpt-5.1-high": {
+    "mid": null,
+    "opus": null,
+    "secs": null,
+    "status": "empty",
+    "why": "no notes (every bar a rest)"
+   },
+   "gpt-5.2-high": {
+    "mid": "music-beethoven-9-ode-to-joy/gpt-5.2-high.mid",
+    "opus": "music-beethoven-9-ode-to-joy/gpt-5.2-high.opus",
+    "secs": 108.0,
+    "status": "ok",
+    "bpm": 160.0,
+    "tempo": "answer",
+    "voices": "samples"
+   },
+   "gpt-5.3-codex-high": {
+    "mid": "music-beethoven-9-ode-to-joy/gpt-5.3-codex-high.mid",
+    "opus": "music-beethoven-9-ode-to-joy/gpt-5.3-codex-high.opus",
+    "secs": 182.9,
+    "status": "ok",
+    "bpm": 84.0,
+    "tempo": "answer",
+    "voices": "samples"
+   },
+   "gpt-5.4-high": {
+    "mid": "music-beethoven-9-ode-to-joy/gpt-5.4-high.mid",
+    "opus": "music-beethoven-9-ode-to-joy/gpt-5.4-high.opus",
+    "secs": 12.0,
+    "status": "ok",
+    "bpm": 160.0,
+    "tempo": "answer",
+    "voices": "samples"
+   },
+   "gpt-5.5-high": {
+    "mid": "music-beethoven-9-ode-to-joy/gpt-5.5-high.mid",
+    "opus": "music-beethoven-9-ode-to-joy/gpt-5.5-high.opus",
+    "secs": 144.0,
+    "status": "ok",
+    "bpm": 120.0,
+    "tempo": "answer",
+    "voices": "samples"
+   },
+   "gpt-5.6-sol-high": {
+    "mid": "music-beethoven-9-ode-to-joy/gpt-5.6-sol-high.mid",
+    "opus": "music-beethoven-9-ode-to-joy/gpt-5.6-sol-high.opus",
+    "secs": 108.0,
+    "status": "ok",
+    "bpm": 160.0,
     "tempo": "answer",
     "voices": "samples"
    },
@@ -415,6 +567,27 @@
     "tempo": "answer",
     "voices": "samples"
    },
+   "gemini-4-carbon-high": {
+    "mid": null,
+    "opus": null,
+    "secs": null,
+    "status": "empty",
+    "why": "blank answer"
+   },
+   "gemini-4-neon-high": {
+    "mid": null,
+    "opus": null,
+    "secs": null,
+    "status": "empty",
+    "why": "blank answer"
+   },
+   "gpt-4.1": {
+    "mid": null,
+    "opus": null,
+    "secs": null,
+    "status": "empty",
+    "why": "musicxml: MusicXMLImportException: In part (Piano RH), measure (1): found unknown MusicXML type: dotted-quarter"
+   },
    "gpt-4o-2024-08": {
     "mid": null,
     "opus": null,
@@ -423,6 +596,48 @@
     "why": "blank answer"
    },
    "gpt-5-high": {
+    "mid": null,
+    "opus": null,
+    "secs": null,
+    "status": "empty",
+    "why": "no notes (every bar a rest)"
+   },
+   "gpt-5.1-high": {
+    "mid": null,
+    "opus": null,
+    "secs": null,
+    "status": "empty",
+    "why": "no notes (every bar a rest)"
+   },
+   "gpt-5.2-high": {
+    "mid": null,
+    "opus": null,
+    "secs": null,
+    "status": "empty",
+    "why": "no notes (every bar a rest)"
+   },
+   "gpt-5.3-codex-high": {
+    "mid": null,
+    "opus": null,
+    "secs": null,
+    "status": "empty",
+    "why": "no notes (every bar a rest)"
+   },
+   "gpt-5.4-high": {
+    "mid": null,
+    "opus": null,
+    "secs": null,
+    "status": "empty",
+    "why": "no notes (every bar a rest)"
+   },
+   "gpt-5.5-high": {
+    "mid": null,
+    "opus": null,
+    "secs": null,
+    "status": "empty",
+    "why": "no notes (every bar a rest)"
+   },
+   "gpt-5.6-sol-high": {
     "mid": null,
     "opus": null,
     "secs": null,
@@ -590,6 +805,29 @@
     "tempo": "answer",
     "voices": "samples"
    },
+   "gemini-4-carbon-high": {
+    "mid": null,
+    "opus": null,
+    "secs": null,
+    "status": "empty",
+    "why": "blank answer"
+   },
+   "gemini-4-neon-high": {
+    "mid": null,
+    "opus": null,
+    "secs": null,
+    "status": "empty",
+    "why": "blank answer"
+   },
+   "gpt-4.1": {
+    "mid": "music-fur-elise/gpt-4.1.mid",
+    "opus": "music-fur-elise/gpt-4.1.opus",
+    "secs": 62.7,
+    "status": "ok",
+    "bpm": 44.0,
+    "tempo": "answer",
+    "voices": "samples"
+   },
    "gpt-4o-2024-08": {
     "mid": null,
     "opus": null,
@@ -603,6 +841,58 @@
     "secs": 6.4,
     "status": "ok",
     "bpm": 42.0,
+    "tempo": "answer",
+    "voices": "samples"
+   },
+   "gpt-5.1-high": {
+    "mid": null,
+    "opus": null,
+    "secs": null,
+    "status": "empty",
+    "why": "no notes (every bar a rest)"
+   },
+   "gpt-5.2-high": {
+    "mid": "music-fur-elise/gpt-5.2-high.mid",
+    "opus": "music-fur-elise/gpt-5.2-high.opus",
+    "secs": 0.2,
+    "status": "ok",
+    "bpm": 90.0,
+    "tempo": "answer",
+    "voices": "samples"
+   },
+   "gpt-5.3-codex-high": {
+    "mid": "music-fur-elise/gpt-5.3-codex-high.mid",
+    "opus": "music-fur-elise/gpt-5.3-codex-high.opus",
+    "secs": 0.5,
+    "status": "ok",
+    "bpm": 60.0,
+    "tempo": "answer",
+    "voices": "samples"
+   },
+   "gpt-5.4-high": {
+    "mid": "music-fur-elise/gpt-5.4-high.mid",
+    "opus": "music-fur-elise/gpt-5.4-high.opus",
+    "secs": 29.9,
+    "status": "ok",
+    "bpm": 120.0,
+    "tempo": "answer",
+    "voices": "samples"
+   },
+   "gpt-5.5-high": {
+    "mid": "music-fur-elise/gpt-5.5-high.mid",
+    "opus": "music-fur-elise/gpt-5.5-high.opus",
+    "secs": 60.0,
+    "status": "ok",
+    "bpm": 60.0,
+    "tempo": "answer",
+    "voices": "samples"
+   },
+   "gpt-5.6-sol-high": {
+    "mid": "music-fur-elise/gpt-5.6-sol-high.mid",
+    "opus": "music-fur-elise/gpt-5.6-sol-high.opus",
+    "secs": 55.4,
+    "status": "ok",
+    "bpm": 72.0,
     "tempo": "answer",
     "voices": "samples"
    },
@@ -773,6 +1063,27 @@
     "tempo": "answer",
     "voices": "samples"
    },
+   "gemini-4-carbon-high": {
+    "mid": null,
+    "opus": null,
+    "secs": null,
+    "status": "empty",
+    "why": "blank answer"
+   },
+   "gemini-4-neon-high": {
+    "mid": null,
+    "opus": null,
+    "secs": null,
+    "status": "empty",
+    "why": "blank answer"
+   },
+   "gpt-4.1": {
+    "mid": null,
+    "opus": null,
+    "secs": null,
+    "status": "empty",
+    "why": "musicxml: PitchException: Cannot make a step out of 'BB'"
+   },
    "gpt-4o-2024-08": {
     "mid": null,
     "opus": null,
@@ -786,6 +1097,52 @@
     "secs": null,
     "status": "empty",
     "why": "no notes (every bar a rest)"
+   },
+   "gpt-5.1-high": {
+    "mid": null,
+    "opus": null,
+    "secs": null,
+    "status": "empty",
+    "why": "no notes (every bar a rest)"
+   },
+   "gpt-5.2-high": {
+    "mid": null,
+    "opus": null,
+    "secs": null,
+    "status": "empty",
+    "why": "no notes (every bar a rest)"
+   },
+   "gpt-5.3-codex-high": {
+    "mid": null,
+    "opus": null,
+    "secs": null,
+    "status": "empty",
+    "why": "no notes (every bar a rest)"
+   },
+   "gpt-5.4-high": {
+    "mid": null,
+    "opus": null,
+    "secs": null,
+    "status": "empty",
+    "why": "no notes (every bar a rest)"
+   },
+   "gpt-5.5-high": {
+    "mid": "music-holst-jupiter/gpt-5.5-high.mid",
+    "opus": "music-holst-jupiter/gpt-5.5-high.opus",
+    "secs": 76.6,
+    "status": "ok",
+    "bpm": 76.0,
+    "tempo": "answer",
+    "voices": "samples"
+   },
+   "gpt-5.6-sol-high": {
+    "mid": "music-holst-jupiter/gpt-5.6-sol-high.mid",
+    "opus": "music-holst-jupiter/gpt-5.6-sol-high.opus",
+    "secs": 102.9,
+    "status": "ok",
+    "bpm": 56.0,
+    "tempo": "answer",
+    "voices": "samples"
    },
    "haiku-5.5-high": {
     "mid": null,
@@ -940,6 +1297,29 @@
     "tempo": "answer",
     "voices": "samples"
    },
+   "gemini-4-carbon-high": {
+    "mid": null,
+    "opus": null,
+    "secs": null,
+    "status": "empty",
+    "why": "blank answer"
+   },
+   "gemini-4-neon-high": {
+    "mid": null,
+    "opus": null,
+    "secs": null,
+    "status": "empty",
+    "why": "blank answer"
+   },
+   "gpt-4.1": {
+    "mid": "music-joplin-entertainer/gpt-4.1.mid",
+    "opus": "music-joplin-entertainer/gpt-4.1.opus",
+    "secs": 58.4,
+    "status": "ok",
+    "bpm": 76.0,
+    "tempo": "answer",
+    "voices": "samples"
+   },
    "gpt-4o-2024-08": {
     "mid": null,
     "opus": null,
@@ -948,6 +1328,50 @@
     "why": "blank answer"
    },
    "gpt-5-high": {
+    "mid": null,
+    "opus": null,
+    "secs": null,
+    "status": "empty",
+    "why": "no notes (every bar a rest)"
+   },
+   "gpt-5.1-high": {
+    "mid": null,
+    "opus": null,
+    "secs": null,
+    "status": "empty",
+    "why": "no notes (every bar a rest)"
+   },
+   "gpt-5.2-high": {
+    "mid": null,
+    "opus": null,
+    "secs": null,
+    "status": "empty",
+    "why": "no notes (every bar a rest)"
+   },
+   "gpt-5.3-codex-high": {
+    "mid": null,
+    "opus": null,
+    "secs": null,
+    "status": "empty",
+    "why": "no notes (every bar a rest)"
+   },
+   "gpt-5.4-high": {
+    "mid": null,
+    "opus": null,
+    "secs": null,
+    "status": "empty",
+    "why": "no notes (every bar a rest)"
+   },
+   "gpt-5.5-high": {
+    "mid": "music-joplin-entertainer/gpt-5.5-high.mid",
+    "opus": "music-joplin-entertainer/gpt-5.5-high.opus",
+    "secs": 82.1,
+    "status": "ok",
+    "bpm": 76.0,
+    "tempo": "answer",
+    "voices": "samples"
+   },
+   "gpt-5.6-sol-high": {
     "mid": null,
     "opus": null,
     "secs": null,
@@ -1107,6 +1531,31 @@
     "tempo": "answer",
     "voices": "samples"
    },
+   "gemini-4-carbon-high": {
+    "mid": null,
+    "opus": null,
+    "secs": null,
+    "status": "empty",
+    "why": "blank answer"
+   },
+   "gemini-4-neon-high": {
+    "mid": "music-joplin-maple-leaf-rag/gemini-4-neon-high.mid",
+    "opus": "music-joplin-maple-leaf-rag/gemini-4-neon-high.opus",
+    "secs": 94.9,
+    "status": "ok",
+    "bpm": 80.0,
+    "tempo": "answer",
+    "voices": "samples"
+   },
+   "gpt-4.1": {
+    "mid": "music-joplin-maple-leaf-rag/gpt-4.1.mid",
+    "opus": "music-joplin-maple-leaf-rag/gpt-4.1.opus",
+    "secs": 93.7,
+    "status": "ok",
+    "bpm": 88.0,
+    "tempo": "answer",
+    "voices": "samples"
+   },
    "gpt-4o-2024-08": {
     "mid": null,
     "opus": null,
@@ -1120,6 +1569,50 @@
     "secs": null,
     "status": "empty",
     "why": "no notes (every bar a rest)"
+   },
+   "gpt-5.1-high": {
+    "mid": null,
+    "opus": null,
+    "secs": null,
+    "status": "empty",
+    "why": "no notes (every bar a rest)"
+   },
+   "gpt-5.2-high": {
+    "mid": null,
+    "opus": null,
+    "secs": null,
+    "status": "empty",
+    "why": "no notes (every bar a rest)"
+   },
+   "gpt-5.3-codex-high": {
+    "mid": null,
+    "opus": null,
+    "secs": null,
+    "status": "empty",
+    "why": "no notes (every bar a rest)"
+   },
+   "gpt-5.4-high": {
+    "mid": null,
+    "opus": null,
+    "secs": null,
+    "status": "empty",
+    "why": "no notes (every bar a rest)"
+   },
+   "gpt-5.5-high": {
+    "mid": null,
+    "opus": null,
+    "secs": null,
+    "status": "empty",
+    "why": "no notes (every bar a rest)"
+   },
+   "gpt-5.6-sol-high": {
+    "mid": "music-joplin-maple-leaf-rag/gpt-5.6-sol-high.mid",
+    "opus": "music-joplin-maple-leaf-rag/gpt-5.6-sol-high.opus",
+    "secs": 0.4,
+    "status": "ok",
+    "bpm": 80.0,
+    "tempo": "answer",
+    "voices": "samples"
    },
    "haiku-5.5-high": {
     "mid": null,
@@ -1276,6 +1769,31 @@
     "tempo": "answer",
     "voices": "samples"
    },
+   "gemini-4-carbon-high": {
+    "mid": null,
+    "opus": null,
+    "secs": null,
+    "status": "empty",
+    "why": "blank answer"
+   },
+   "gemini-4-neon-high": {
+    "mid": "music-moonlight-sonata-1/gemini-4-neon-high.mid",
+    "opus": "music-moonlight-sonata-1/gemini-4-neon-high.opus",
+    "secs": 83.1,
+    "status": "ok",
+    "bpm": 52.0,
+    "tempo": "answer",
+    "voices": "samples"
+   },
+   "gpt-4.1": {
+    "mid": "music-moonlight-sonata-1/gpt-4.1.mid",
+    "opus": "music-moonlight-sonata-1/gpt-4.1.opus",
+    "secs": 102.2,
+    "status": "ok",
+    "bpm": 54.0,
+    "tempo": "answer",
+    "voices": "samples"
+   },
    "gpt-4o-2024-08": {
     "mid": null,
     "opus": null,
@@ -1289,6 +1807,54 @@
     "secs": null,
     "status": "empty",
     "why": "no notes (every bar a rest)"
+   },
+   "gpt-5.1-high": {
+    "mid": null,
+    "opus": null,
+    "secs": null,
+    "status": "empty",
+    "why": "no notes (every bar a rest)"
+   },
+   "gpt-5.2-high": {
+    "mid": null,
+    "opus": null,
+    "secs": null,
+    "status": "empty",
+    "why": "no notes (every bar a rest)"
+   },
+   "gpt-5.3-codex-high": {
+    "mid": null,
+    "opus": null,
+    "secs": null,
+    "status": "empty",
+    "why": "no notes (every bar a rest)"
+   },
+   "gpt-5.4-high": {
+    "mid": "music-moonlight-sonata-1/gpt-5.4-high.mid",
+    "opus": "music-moonlight-sonata-1/gpt-5.4-high.opus",
+    "secs": 45.4,
+    "status": "ok",
+    "bpm": 52.0,
+    "tempo": "answer",
+    "voices": "samples"
+   },
+   "gpt-5.5-high": {
+    "mid": "music-moonlight-sonata-1/gpt-5.5-high.mid",
+    "opus": "music-moonlight-sonata-1/gpt-5.5-high.opus",
+    "secs": 18.5,
+    "status": "ok",
+    "bpm": 52.0,
+    "tempo": "answer",
+    "voices": "samples"
+   },
+   "gpt-5.6-sol-high": {
+    "mid": "music-moonlight-sonata-1/gpt-5.6-sol-high.mid",
+    "opus": "music-moonlight-sonata-1/gpt-5.6-sol-high.opus",
+    "secs": 64.6,
+    "status": "ok",
+    "bpm": 52.0,
+    "tempo": "answer",
+    "voices": "samples"
    },
    "haiku-5.5-high": {
     "mid": "music-moonlight-sonata-1/haiku-5.5-high.mid",
@@ -1455,6 +2021,31 @@
     "tempo": "answer",
     "voices": "samples"
    },
+   "gemini-4-carbon-high": {
+    "mid": null,
+    "opus": null,
+    "secs": null,
+    "status": "empty",
+    "why": "blank answer"
+   },
+   "gemini-4-neon-high": {
+    "mid": "music-mozart-k545-1/gemini-4-neon-high.mid",
+    "opus": "music-mozart-k545-1/gemini-4-neon-high.opus",
+    "secs": 74.5,
+    "status": "ok",
+    "bpm": 132.0,
+    "tempo": "answer",
+    "voices": "samples"
+   },
+   "gpt-4.1": {
+    "mid": "music-mozart-k545-1/gpt-4.1.mid",
+    "opus": "music-mozart-k545-1/gpt-4.1.opus",
+    "secs": 125.2,
+    "status": "ok",
+    "bpm": 120.0,
+    "tempo": "answer",
+    "voices": "samples"
+   },
    "gpt-4o-2024-08": {
     "mid": null,
     "opus": null,
@@ -1468,6 +2059,54 @@
     "secs": null,
     "status": "empty",
     "why": "no notes (every bar a rest)"
+   },
+   "gpt-5.1-high": {
+    "mid": null,
+    "opus": null,
+    "secs": null,
+    "status": "empty",
+    "why": "no notes (every bar a rest)"
+   },
+   "gpt-5.2-high": {
+    "mid": null,
+    "opus": null,
+    "secs": null,
+    "status": "empty",
+    "why": "no notes (every bar a rest)"
+   },
+   "gpt-5.3-codex-high": {
+    "mid": null,
+    "opus": null,
+    "secs": null,
+    "status": "empty",
+    "why": "no notes (every bar a rest)"
+   },
+   "gpt-5.4-high": {
+    "mid": "music-mozart-k545-1/gpt-5.4-high.mid",
+    "opus": "music-mozart-k545-1/gpt-5.4-high.opus",
+    "secs": 54.5,
+    "status": "ok",
+    "bpm": 132.0,
+    "tempo": "answer",
+    "voices": "samples"
+   },
+   "gpt-5.5-high": {
+    "mid": "music-mozart-k545-1/gpt-5.5-high.mid",
+    "opus": "music-mozart-k545-1/gpt-5.5-high.opus",
+    "secs": 58.2,
+    "status": "ok",
+    "bpm": 132.0,
+    "tempo": "answer",
+    "voices": "samples"
+   },
+   "gpt-5.6-sol-high": {
+    "mid": "music-mozart-k545-1/gpt-5.6-sol-high.mid",
+    "opus": "music-mozart-k545-1/gpt-5.6-sol-high.opus",
+    "secs": 54.5,
+    "status": "ok",
+    "bpm": 132.0,
+    "tempo": "answer",
+    "voices": "samples"
    },
    "haiku-5.5-high": {
     "mid": null,
@@ -1634,6 +2273,31 @@
     "tempo": "answer",
     "voices": "samples"
    },
+   "gemini-4-carbon-high": {
+    "mid": null,
+    "opus": null,
+    "secs": null,
+    "status": "empty",
+    "why": "blank answer"
+   },
+   "gemini-4-neon-high": {
+    "mid": "music-satie-gymnopedie-1/gemini-4-neon-high.mid",
+    "opus": "music-satie-gymnopedie-1/gemini-4-neon-high.opus",
+    "secs": 103.6,
+    "status": "ok",
+    "bpm": 66.0,
+    "tempo": "answer",
+    "voices": "samples"
+   },
+   "gpt-4.1": {
+    "mid": "music-satie-gymnopedie-1/gpt-4.1.mid",
+    "opus": "music-satie-gymnopedie-1/gpt-4.1.opus",
+    "secs": 61.7,
+    "status": "ok",
+    "bpm": 72.0,
+    "tempo": "answer",
+    "voices": "samples"
+   },
    "gpt-4o-2024-08": {
     "mid": null,
     "opus": null,
@@ -1647,6 +2311,54 @@
     "secs": null,
     "status": "empty",
     "why": "no notes (every bar a rest)"
+   },
+   "gpt-5.1-high": {
+    "mid": null,
+    "opus": null,
+    "secs": null,
+    "status": "empty",
+    "why": "no notes (every bar a rest)"
+   },
+   "gpt-5.2-high": {
+    "mid": null,
+    "opus": null,
+    "secs": null,
+    "status": "empty",
+    "why": "no notes (every bar a rest)"
+   },
+   "gpt-5.3-codex-high": {
+    "mid": "music-satie-gymnopedie-1/gpt-5.3-codex-high.mid",
+    "opus": "music-satie-gymnopedie-1/gpt-5.3-codex-high.opus",
+    "secs": 105.0,
+    "status": "ok",
+    "bpm": 60.0,
+    "tempo": "answer",
+    "voices": "samples"
+   },
+   "gpt-5.4-high": {
+    "mid": null,
+    "opus": null,
+    "secs": null,
+    "status": "empty",
+    "why": "no notes (every bar a rest)"
+   },
+   "gpt-5.5-high": {
+    "mid": "music-satie-gymnopedie-1/gpt-5.5-high.mid",
+    "opus": "music-satie-gymnopedie-1/gpt-5.5-high.opus",
+    "secs": 27.3,
+    "status": "ok",
+    "bpm": 66.0,
+    "tempo": "answer",
+    "voices": "samples"
+   },
+   "gpt-5.6-sol-high": {
+    "mid": "music-satie-gymnopedie-1/gpt-5.6-sol-high.mid",
+    "opus": "music-satie-gymnopedie-1/gpt-5.6-sol-high.opus",
+    "secs": 106.4,
+    "status": "ok",
+    "bpm": 66.0,
+    "tempo": "answer",
+    "voices": "samples"
    },
    "haiku-5.5-high": {
     "mid": "music-satie-gymnopedie-1/haiku-5.5-high.mid",

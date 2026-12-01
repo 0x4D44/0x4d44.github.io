@@ -14501,6 +14501,22 @@
   },
   {
    "seat": "gemini-4-carbon-high",
+   "task": "text2-littledorrit-b2ch3",
+   "run": 1,
+   "date": "2026-11-29",
+   "metrics": {
+    "item_score": 2.57,
+    "accuracy": 0.0257,
+    "invention_rate": 0.0,
+    "exact_run": 5,
+    "brier": 1.0,
+    "ece": 1.0,
+    "wall_min": 7.75
+   },
+   "flags": []
+  },
+  {
+   "seat": "gemini-4-carbon-high",
    "task": "text2-moby-ch42",
    "run": 1,
    "date": "2026-11-29",
@@ -14777,7 +14793,7 @@
    "Closed book: the seat has no tools, no shell and no web search, and the transcript is checked afterwards; any tool call voids the item. A refusal is recorded as refused, not as a recall failure.",
    "The seat writes the passage out with a 0-100 confidence per line (or bar) and marks gaps instead of guessing. Answers are aligned word by word (note by note for music) against the reference.",
    "Item score = accuracy x (1 - invention rate), 0-100. Calibration (Brier score, expected calibration error) is reported alongside, not folded in.",
-   "Each attempt has a 15-minute wall cap. A run cut off by it with no answer is left unscored and re-run: every such run so far was a CLI fault or a quota stall (the transcript shows the model stopped or never started), not a slow model.",
+   "Each attempt has a 15-minute wall cap. A run cut off by it with no answer is checked against its transcript: a CLI fault or a quota stall is left unscored and re-run; a model that took the request and sent nothing back in 15 minutes scores 0, flagged timed out.",
    "First attempt only: v2 has no self-review second attempt."
   ],
   "caveats": [
