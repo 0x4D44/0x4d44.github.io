@@ -559,8 +559,9 @@ export const WAVERLEY_GABLE_GLAZING={sky:.5,grey:.45,glass:.12,bar:.78,mullion:.
 // (WAVERLEY_W12_CASSETTE_BARS: a transom every 0.6 m, a faint mullion every 0.4 m) are divided back out here and replaced by `joint`, a
 // cross-joint every `joint.every` m (four bar spacings), `joint.lift` (dimmer than the bars); the per-cassette tone a third (spread .14 ->
 // .05) and faded out from nearer (`cellNear`).
+// Pass 2b (own pass 2 capture: wv-north-bridge-west's near slope, x 0-640 / y 560-800, still bolder than BASE's faint grid): the bars' lift 1.3 -> 0.9.
 export const WAVERLEY_W22_CASSETTE={fold:[.8,1.16] as const,cell:[1.2,.6] as const,spread:.05,cellNear:[.06,.2] as const,
- mullion:.3,width:.025,lift:1.3,mullionNear:[.12,.3] as const,silver:[1.05,1.02,.93] as const,joint:{every:1.2,width:.03,lift:.35},
+ mullion:.3,width:.025,lift:.9,mullionNear:[.12,.3] as const,silver:[1.05,1.02,.93] as const,joint:{every:1.2,width:.03,lift:.35},
  /** Pass 3 (p1 capture: in wv-waverley-bridge-east the nearest glass, 5-15 m off, a bar every 40-140 px, read as broad white stripes):
   *  the lift falls to `closeFloor` of itself where a bar period spans more than ~1/`close[0]` px, full again by ~1/`close[1]` px (S1's
   *  rows, 10-15 px a period, keep it). ASSUMED. */
