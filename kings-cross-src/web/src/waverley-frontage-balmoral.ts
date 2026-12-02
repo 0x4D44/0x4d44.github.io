@@ -987,6 +987,8 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
  // wave 20 pass 2: whether plan point (x, z) stands between eye and the tower's axis, within MOUND_TOWER_RADIUS of the line
  const towerColumn=(eye:readonly number[],x:number,z:number)=>{const dx=x-eye[0]!,dz=z-eye[2]!,tx=tower.centre[0]-eye[0]!,tz=tower.centre[1]-eye[2]!,dt=Math.hypot(tx,tz);
   return Math.hypot(dx,dz)<dt&&Math.abs(dx*tz-dz*tx)/dt<=MOUND_TOWER_RADIUS;};
+ // wave 22: whether plan point (x, z) lies within 15 m of the Mound eye's line through the tower's axis, before or behind it
+ const moundLine=(x:number,z:number)=>{const [ex,,ez]=MOUND_EYE,tx=tower.centre[0]-ex,tz=tower.centre[1]-ez;return Math.abs((x-ex)*tz-(z-ez)*tx)/Math.hypot(tx,tz)<15;};
  const roofCap=(x:number,z:number)=>{const T=L.tower,[ex,ey,ez]=MOUND_EYE,dx=x-ex,dz=z-ez,d=Math.hypot(dx,dz),tx=tower.centre[0]-ex,tz=tower.centre[1]-ez,dt=Math.hypot(tx,tz);
   if(d>=dt||Math.abs(dx*tz-dz*tx)/dt>MOUND_TOWER_RADIUS)return Infinity;
   return ey+(P+T.corbel-MOUND_SHAFT_CLEAR*(T.stage-T.corbel)-ey)*d/dt;};
@@ -1193,7 +1195,8 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
     // wave 22 (BALMORAL_W22_STACK): on the street fronts, outside the east end's and Waverley Bridge's columns to the tower, the stacks
     // rise to the roofline rule's ceiling, a step lower by turn, and a single becomes a slender pair. Pass 2 (the p1 capture: a raised
     // stack's cope crossed the west dome's bell from the east end, x 850-870 y 345-355): none under the east end's sight line to that dome
-    const tall=street&&!towerColumn(EAST_END_EYE,s0[0],s0[1])&&!towerColumn(WBE_EYE,s0[0],s0[1])&&domeCap(...s0)===Infinity,W22=BALMORAL_W22_STACK;
+    // and none within 15 m of the Mound's line through the tower, before or behind it (waverley-balmoral-w7 holds that whole column)
+    const tall=street&&!towerColumn(EAST_END_EYE,s0[0],s0[1])&&!towerColumn(WBE_EYE,s0[0],s0[1])&&domeCap(...s0)===Infinity&&!moundLine(s0[0],s0[1]),W22=BALMORAL_W22_STACK;
     const ch=Math.min(tall?P+W22.cope-W22.step[k%3]!:behind?P+L.gable+2.4:P+L.chimney+.8+(k%3===2?[.9,.2,1.3][Math.floor(k/3)%3]!:[0,.5,.9][k%3]!)+(raise?S20.lift:0),roofCap(...s0)-1.05);
     // wave 9 (F1, R-wv2-b, R-wv2-a2: massive paired stacks): every third stack is a pair of shafts 1.4 m wide, 0.7 m apart on a shared
     // base, each with its own cope and three cans (ASSUMED sizes); the others stay single
