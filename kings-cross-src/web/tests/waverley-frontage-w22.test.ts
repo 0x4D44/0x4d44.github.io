@@ -47,7 +47,8 @@ test('wave 22 F3: by day North Bridge\'s pier shafts a darker, greyer stone, the
  for(const h of NORTH_PIER.stone){const c=rgb(h),face=paint(c,[NORTH_PIER.fine,0],[1,0,0],[200,12,20],.7),top=paint(c,[NORTH_PIER.fine,0],[0,1,0],[200,12,20],.7);
   assert.ok(luma(face)<.85*luma(c),`face darker (${luma(c).toFixed(4)} -> ${luma(face).toFixed(4)})`);
   assert.ok(sat(face)<.5*sat(c),`face greyer (saturation ${sat(c).toFixed(3)} -> ${sat(face).toFixed(3)})`);
-  assert.ok(luma(top)<.7*luma(face),'a proud course\'s top darker than its face');
+  // the face may take a hashed soot streak (up to 0.18) the top's run along the wall does not, so the bound allows tops/0.82
+  assert.ok(luma(top)<.75*luma(face),`a proud course's top darker than its face (${(luma(top)/luma(face)).toFixed(3)})`);
   assert.deepEqual(paint(c,[NORTH_PIER.fine,0],[1,0,0],[200,12,20],.05),c,'after dark the pier keeps its stone');}
  const d=paint(dressing,[0,0],[1,0,0],[200,12,20],.7);assert.ok(luma(d)<luma(dressing)*.85,'the dressed cap and courses sooted');
  // the Waverley Bridge abutment's coursing (another course height) is not the piers'
