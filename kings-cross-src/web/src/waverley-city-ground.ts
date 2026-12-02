@@ -675,8 +675,9 @@ export const CALTON_LANE={box:[270,345,-245,-170] as const,dark:[.05,.1] as cons
  *  ASSUMED. */
 // pass 2 (own capture p1: the lawn barely changed at native size): sat .78 to .68, amp .12 to .16, the grain reaching the mid-ground (fade .05-.35 to .08-.6)
 // pass 3 (landing scorer, waverley-w22-fabric-p1-cmp-score.md: the grain stretched into horizontal streaks along the slope): it fades by the
-// pixel's longer ground footprint (at the Scott eye's grazing angle the footprint up the screen is many times the one across), over .06-.3 m
-export const LAWN_TONE={box:[-330,-60,-80,490] as const,sat:.68,cells:[.22,.6,1.5] as const,mix:[.35,.35,.3] as const,amp:.16,fade:[.06,.3] as const} as const;
+// pixel's longer ground footprint (at the Scott eye's grazing angle the footprint up the screen is many times the one across), over .02-.06 m
+// (own capture p3: at .06-.3 the 10-degree view still drew the cells 5:1 as streaks past 12 m; the grain is kept only where the cells stay round)
+export const LAWN_TONE={box:[-330,-60,-80,490] as const,sat:.68,cells:[.22,.6,1.5] as const,mix:[.35,.35,.3] as const,amp:.16,fade:[.02,.06] as const} as const;
 export const STREET_NEAR={near:[50,80],bare:.25,edge:[.015,.05],crisp:.85,cells:[.07,.22,1.4],mix:[.4,.35,.25],amp:.16,fade:[.03,.15],patchCell:6,patch:[.62,.78],patchTone:.88} as const;
 /** W22 C3 (city scorer s1, d2579a64: wv-scott-monument x 0-1000, y 590-760, the paths wide grey bands with wavy, terrain-draped edges;
  *  R-wv3-b shows crisp, narrow, dark tarmac). The map's 1 m texel draws a path's edge as the bilinear field's half-way line, which wanders
