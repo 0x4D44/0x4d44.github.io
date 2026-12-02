@@ -34,8 +34,12 @@ test('W22 S1: by day each slope grades from a darker furrow to a silver ridge, t
  const mean=(x:number)=>{let s=0;for(let k=0;k<40;k++)s+=at(x,z+k*C.mullion,1,.5);return s/40;};
  assert.ok(mean(ridge-.2)>1.3*mean(furrow+.2),`ridge ${mean(ridge-.2)} against furrow ${mean(furrow+.2)}`);
  // near: a mullion is bright over the pane beside it; far (bars under a few px), it fades so the slope does not wash out
- const on=at(ridge-1,0+C.width/2,1,.002),off=at(ridge-1,.3,1,.002);
- assert.ok(on>1.8*off,`mullion ${on} over the pane ${off}`);
+ // at S1's rows (a 0.6 m period over 10-15 px: fwidth ~.08)
+ const on=at(ridge-1,0+C.width/2,1,.08),off=at(ridge-1,.3,1,.08);
+ assert.ok(on>1.2*off,`mullion ${on} over the pane ${off}`);
+ // very close (a period over ~200 px: wv-waverley-bridge-east's nearest glass) the lift falls back, no broad white stripes
+ const closeOn=at(ridge-1,0+C.width/2,1,.005),closeOff=at(ridge-1,.3,1,.005);
+ assert.ok(closeOn<1.5*closeOff&&closeOn>closeOff,`close mullion ${closeOn} over ${closeOff}`);
  const farOn=at(ridge-1,0+C.width/2,1,.5),farOff=at(ridge-1,.3,1,.5);
  assert.ok(farOn<1.05*farOff,`far: ${farOn} against ${farOff}`);
  // near cassettes differ from each other; far, they do not

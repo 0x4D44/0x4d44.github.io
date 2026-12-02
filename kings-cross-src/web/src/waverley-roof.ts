@@ -553,7 +553,11 @@ export const WAVERLEY_GABLE_GLAZING={sky:.5,grey:.45,glass:.12,bar:.78,mullion:.
  *  - `silver`: the panes' blue-grey shifted toward neutral aluminium (linear multipliers).
  *  ASSUMED values, read off R-wv1-a (no published section); the 0.6 m module is the cassettes' (waverley-station-textures.ts). */
 export const WAVERLEY_W22_CASSETTE={fold:[.8,1.16] as const,cell:[1.2,.6] as const,spread:.14,cellNear:[.15,.4] as const,
- mullion:.6,width:.045,lift:1.3,mullionNear:[.12,.3] as const,silver:[1.05,1.02,.93] as const} as const;
+ mullion:.6,width:.045,lift:1.3,mullionNear:[.12,.3] as const,silver:[1.05,1.02,.93] as const,
+ /** Pass 3 (p1 capture: in wv-waverley-bridge-east the nearest glass, 5-15 m off, a bar every 40-140 px, read as broad white stripes):
+  *  the lift falls to `closeFloor` of itself where a bar period spans more than ~1/`close[0]` px, full again by ~1/`close[1]` px (S1's
+  *  rows, 10-15 px a period, keep it). ASSUMED. */
+ close:[.012,.04] as const,closeFloor:.3} as const;
 function w22CassetteChunk():string{
  const C=WAVERLEY_W22_CASSETTE,P=WAVERLEY_ROOF_PROFILE,f=(v:number)=>v.toFixed(4);
  return `// waverley-roof-w22-cassette-begin
@@ -567,6 +571,7 @@ function w22CassetteChunk():string{
   float w22Cell = 1.0+${f(2*C.spread)}*(w22Hash-0.5)*(1.0-smoothstep(${f(C.cellNear[0])},${f(C.cellNear[1])},w22CellPx));
   float w22MullionU = w22Plan.y/${f(C.mullion)};
   float w22MullionNear = 1.0-smoothstep(${f(C.mullionNear[0])},${f(C.mullionNear[1])},fwidth(w22MullionU));
+  w22MullionNear *= mix(${f(C.closeFloor)},1.0,smoothstep(${f(C.close[0])},${f(C.close[1])},fwidth(w22MullionU)));
   float w22Mullion = 1.0+${f(C.lift)}*waverleyRoofBar(w22MullionU,${f(C.width/C.mullion)})*w22MullionNear;
   vec3 w22K = vec3(${C.silver.map(f).join(',')})*mix(${f(C.fold[0])},${f(C.fold[1])},w22Fold)*w22Cell*w22Mullion;
   w22K = mix(vec3(1.0),w22K,WAVERLEY_SHEEN_DAY);
