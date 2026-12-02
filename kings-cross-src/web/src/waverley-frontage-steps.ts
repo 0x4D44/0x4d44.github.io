@@ -1164,13 +1164,13 @@ function fanCanopy(paint:Batch,glass:Batch,f:ReturnType<typeof bridgeFrame>,s0:n
   for(const [x0,x1] of [[a,a+w],[b-w,b]] as [number,number][]){const r=[at(x0,0),at(x1,0),at(x1,1),at(x0,1)].map(lift);paint.poly(r,undefined,{facing:[0,1,0],color:bright});}}
  // the side gores, from the outer ribs to the bay's back corners at the walls
  glass.poly([F(0),B(0),row(s1,.02,y1+arch(.02))],undefined,{facing:[0,1,0]});glass.poly([F(R),row(s1,.98,y1+arch(.98)),B(R)],undefined,{facing:[0,1,0]});
- let fixings=0;const steel=C(STEPS_COLOURS.fin),fix=C(STEPS_COLOURS.fixing);
+ let fixings=0;const steel=C(STEPS_COLOURS.fin);
  for(let j=0;j<=R;j++){const a=F(j),b=B(j),d=unit([b[0]-a[0],b[1]-a[1],b[2]-a[2]]),side=unit([-d[2],0,d[0]]),L=Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]);
   const n=unit([side[1]*d[2]-side[2]*d[1],side[2]*d[0]-side[0]*d[2],side[0]*d[1]-side[1]*d[0]]),nu:V3=n[1]<0?[-n[0],-n[1],-n[2]]:n;
   // the rib: a stainless fin 0.12 m deep under the glass
   // (wave 7 pass 2: the fin 0.1 m wide, the fixings 0.2 m spiders, so both read at native size from the street)
   obox(paint,[(a[0]+b[0])/2-nu[0]*.07,(a[1]+b[1])/2-nu[1]*.07,(a[2]+b[2])/2-nu[2]*.07],d,nu,side,[L/2,.06,.05],steel);
-  for(let x=.35;x<L-.2;x+=FAN.fixing){const c:V3=[a[0]+d[0]*x-nu[0]*.02,a[1]+d[1]*x-nu[1]*.02,a[2]+d[2]*x-nu[2]*.02];obox(paint,c,d,nu,side,[.1,.03,.1],fix);fixings++;}
+  for(let x=.35;x<L-.2;x+=FAN.fixing){const c:V3=[a[0]+d[0]*x-nu[0]*.02,a[1]+d[1]*x-nu[1]*.02,a[2]+d[2]*x-nu[2]*.02];obox(paint,c,d,nu,side,[.1,.03,.1],steel);fixings++;}// (wave 22 pass 2: the rib's glass-green, was STEPS_COLOURS.fixing: from wv-balmoral-east-end, 1-3 deg under the fan, the pale spiders were the ribbon's white speckle)
   // wave 22 (F5 item 1, both frontage scorers on d2579a64: from wv-balmoral-east-end, x 957-1045, y 633-668, about 78 m off, the fan a
   // streaky, aliased teal ribbon; R-wv2-b3 shows a clean glass fan on ribs): the sky through the slots either side of the 0.1 m fin, and
   // the fin and fixings, were each a pixel or less there. Under each rib a soffit plate, the fin's colour, closes the whole slot gap at
