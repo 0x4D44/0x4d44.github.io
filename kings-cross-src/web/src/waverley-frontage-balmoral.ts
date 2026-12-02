@@ -1191,8 +1191,9 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
     // raised in that view's column to the tower (WBE_EYE, as roofCap's for the Mound)
     const raise=slim&&!towerColumn(WBE_EYE,s0[0],s0[1]);
     // wave 22 (BALMORAL_W22_STACK): on the street fronts, outside the east end's and Waverley Bridge's columns to the tower, the stacks
-    // rise to the roofline rule's ceiling, a step lower by turn, and a single becomes a slender pair
-    const tall=street&&!towerColumn(EAST_END_EYE,s0[0],s0[1])&&!towerColumn(WBE_EYE,s0[0],s0[1]),W22=BALMORAL_W22_STACK;
+    // rise to the roofline rule's ceiling, a step lower by turn, and a single becomes a slender pair. Pass 2 (the p1 capture: a raised
+    // stack's cope crossed the west dome's bell from the east end, x 850-870 y 345-355): none under the east end's sight line to that dome
+    const tall=street&&!towerColumn(EAST_END_EYE,s0[0],s0[1])&&!towerColumn(WBE_EYE,s0[0],s0[1])&&domeCap(...s0)===Infinity,W22=BALMORAL_W22_STACK;
     const ch=Math.min(tall?P+W22.cope-W22.step[k%3]!:behind?P+L.gable+2.4:P+L.chimney+.8+(k%3===2?[.9,.2,1.3][Math.floor(k/3)%3]!:[0,.5,.9][k%3]!)+(raise?S20.lift:0),roofCap(...s0)-1.05);
     // wave 9 (F1, R-wv2-b, R-wv2-a2: massive paired stacks): every third stack is a pair of shafts 1.4 m wide, 0.7 m apart on a shared
     // base, each with its own cope and three cans (ASSUMED sizes); the others stay single

@@ -65,10 +65,12 @@ export function balmoralTone21(gate:string,P:number,tower='0.0'):string{
  *    dark grey sooted rusticated ashlar): North Bridge's pier shafts (their paint coursing, NORTH_PIER.fine) taken `grey` of the way to
  *    their own luma, then `tone` (linear); the proud courses' lit tops (world normal.y over 0.5) a further `tops`, so the pale lines
  *    between courses go; a soot that deepens toward the foot (`foot` at the ground, none from `clean` m under the cap) and streaks hashed
- *    every `streak` m along the face; the dressed caps and courses (the dressing colour) `dressing`. */
-export const BALMORAL_W22={slate:{from:26.1,to:36.6,foot:.72,top:1.55,tilt:[.35,.25] as const,pad:2},
- attic:{from:26.5,to:37.5,dark:.62},
- pier:{grey:.85,tone:[.8,.8,.83] as const,tops:.6,foot:.62,clean:6,streak:.9,dressing:.8}} as const;
+ *    every `streak` m along the face; the dressed caps and courses (the dressing colour) `dressing`.
+ *  Pass 2 (the p1 capture): the slate's grade wider (foot .72 and top 1.55 read faint), the attic darker (was .62), the pier tone
+ *  neutral (p1's .8,.8,.83 MEASURED hue 280 on the far pier, x 900-935 y 290-370). */
+export const BALMORAL_W22={slate:{from:26.1,to:36.6,foot:.6,top:1.9,tilt:[.35,.25] as const,pad:2},
+ attic:{from:26.5,to:37.5,dark:.55},
+ pier:{grey:.85,tone:[.82,.81,.8] as const,tops:.6,foot:.62,clean:6,streak:.9,dressing:.8}} as const;
 /** BALMORAL_W22 for the shared paint's day program (after balmoralTone21): `P` the hotel's street level, `box` the hotel's plan box
  *  [x0,z0,x1,z1], `slates` the slate vertex colours (linear), `pierCourse` the pier shafts' paintStone course (NORTH_PIER.fine),
  *  `dressing` the piers' dressing colour (linear). Needs vColor, vPaintStone, vNormal, vViewPosition and the hemisphere light. */
@@ -119,9 +121,11 @@ export function frontagePaint22(P:number,box:readonly [number,number,number,numb
  *  - `relief`: a contact shadow under every paler (projecting) dressing in the facade texture: where the texel `reach` m above is paler
  *    by more than `edge` (texture luma), the wall is darkened up to `shade`, falling off over the reach, as a projecting course, sill or
  *    head shades the stone under it in sky light. Read from the texture itself, so it follows every course and head as drawn.
+ *  Pass 2 (the p1 capture: east end x 300-940 y 380-620 MEASURED median L 0.345 -> 0.339, barely moved): the stains and the shadow
+ *  heavier (were cornice .3, course .16, shade .42, edge .015-.07).
  *  ASSUMED weights, tuned from captures. */
-export const BALMORAL_W22_FACADE={stain:{cornice:[.3,2.4] as const,course:[.16,1.1] as const,bands:[4.3,8.2,12.0,15.6,19.2] as const,along:2.2,pale:.5},
- relief:{reach:[.08,.2,.34] as const,edge:[.015,.07] as const,shade:.42}} as const;
+export const BALMORAL_W22_FACADE={stain:{cornice:[.42,2.4] as const,course:[.26,1.1] as const,bands:[4.3,8.2,12.0,15.6,19.2] as const,along:2.2,pale:.5},
+ relief:{reach:[.08,.2,.34] as const,edge:[.012,.06] as const,shade:.55}} as const;
 /** BALMORAL_W22_FACADE as GLSL for the facade's day program, after the map step: `below` and `cornice` the facade texture's span (m under
  *  and over P), `texH` its height in texels. Needs `map`, `vMapUv` and the hemisphere light. */
 export function balmoralFacade22(below:number,cornice:number):string{
