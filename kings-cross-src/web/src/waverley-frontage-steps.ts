@@ -76,7 +76,7 @@ export const NEAR_SHADE={w:[.55,.83] as const,from:-.3,to:0,dark:.4} as const;
  *  eye's left) of `k`, smoothly by vertex as it faces the head eye (`face` the ramp of the normal along the eye's way up the run), so
  *  the side the head eye sees reads the lit side's pale silver (about 160-165 neutral, MEASURED on BASE) and its shaded side, which
  *  only the east end sees, keeps NEAR_SHADE. ASSUMED. */
-export const NEAR_FILL={lit:[.96,-.27] as const,k:1.6,face:[-.7,.4] as const} as const;// (pass 2b: the ramp from -0.7, was -0.2: the silhouette's facets on the eye's right kept a dark blue rim)
+export const NEAR_FILL={lit:[.96,-.27] as const,k:.8,face:[-.7,.4] as const} as const;// (pass 2c: the ramp from -0.7, was -0.2: the silhouette's facets on the eye's right kept a dark blue rim; each normal now eases toward one fixed normal, the eye's way plus `k` of `lit`, so no facet turns past the lit side into a bright rim)
 /** Wave 14 (F5 night, s1 on 7f37b527: the steel trees navy and unlit): the trees' white steel in the wall's mesh, its pool depth `top`
  *  at the arms' tops (gain about 0.27; pass 2, 0.37 read cream) to `foot` at the floor (about 0.17), as lit by the canopy lamps. ASSUMED. Night only. */
 /** Pass 2 (the w14 steps p1 scorer: every tree the same cream near to far, washed rather than lit; the near tree at the mall gap the
@@ -825,7 +825,7 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
    for(let q=v;q<v+4;q++)for(let c=0;c<3;c++)tb.colors[3*q+c]*=k;}
   // wave 22 pass 2: the near trunk's fill (NEAR_FILL), vertex by vertex, foot and shaft alike
   {const eye=unit([up0[0]-dn[0],0,up0[1]-dn[1]]),[fa,fb]=NEAR_FILL.face;for(let q=tr.trunk[0];q<tr.trunk[1];q++){const nx=tb.normals[3*q],ny=tb.normals[3*q+1],nz=tb.normals[3*q+2];
-   const x=Math.max(0,Math.min(1,((nx*eye[0]+nz*eye[2])-fa)/(fb-fa))),w=x*x*(3-2*x)*NEAR_FILL.k,m=unit([nx+NEAR_FILL.lit[0]*w,ny,nz+NEAR_FILL.lit[1]*w]);
+   const x=Math.max(0,Math.min(1,((nx*eye[0]+nz*eye[2])-fa)/(fb-fa))),w=x*x*(3-2*x),T=unit([eye[0]+NEAR_FILL.lit[0]*NEAR_FILL.k,0,eye[2]+NEAR_FILL.lit[1]*NEAR_FILL.k]),m=unit([nx+(T[0]-nx)*w,ny*(1-w),nz+(T[2]-nz)*w]);
    tb.normals[3*q]=m[0];tb.normals[3*q+1]=m[1];tb.normals[3*q+2]=m[2];}}}
  // the mall's wall on the west edge, panel by panel from under the treads up to the canopy's eave; its inner face toward the steps, its
  // outer face toward the mall's terrace. The timber stops at the terrace (the mall's roof, Princes Street level): above it, at the head,
