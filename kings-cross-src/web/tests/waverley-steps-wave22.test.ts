@@ -1,11 +1,11 @@
 // Wave 22, the Waverley Steps (F5, frontage baselines d2579a64, both scorers) against R-wv1-d2
 // (the fan's edits withdrawn in pass 2: the canopy box is the roof bays behind it), the sign box's front panel in a slimmer pink frame over a
-// pink soffit, a slimmer near trunk filled to silver toward the head eye, dark glass heads over the lit shop panes, a paler lower screen.
+// pink soffit, a slimmer near trunk shaded round, dark glass heads over the lit shop panes, a paler lower screen.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {rgb} from '../src/materials.ts';
-import {FASCIA_FRAME,FASCIA_LIP,NEAR_FILL,NEAR_TREE,SHOP_HEAD,STEPS_COLOURS} from '../src/waverley-frontage-steps.ts';
+import {FASCIA_FRAME,FASCIA_LIP,NEAR_TREE,SHOP_HEAD,STEPS_COLOURS} from '../src/waverley-frontage-steps.ts';
 import {buildWaverleyScene} from '../src/waverley-scene.ts';
 
 let real:ReturnType<typeof buildWaverleyScene>|undefined;
@@ -23,15 +23,16 @@ test('wave 22 F5 item 5 (R-wv1-d2): the sign box\'s front panel in a slim pink f
  assert.ok(low<=2.55+.06,`the panel down to ${low.toFixed(2)} m`);assert.ok(soffit>=4,'a pink soffit');
 });
 
-test('wave 22 F5 item 3 (R-wv1-d2): a slimmer near trunk, one material foot to fork, filled toward the lit side where the head eye sees it',()=>{
- assert.ok(NEAR_TREE.r<=.16&&NEAR_FILL.k>0,'slim');
+test('wave 22 F5 item 3 (R-wv1-d2): a slimmer near trunk, one material foot to fork, shaded round as the far columns',()=>{
+ assert.ok(NEAR_TREE.r<=.16,'slim');
  const nt=steps().nearTree as {x:number;z:number;y0:number},W=mesh('waverley-steps-wall').geometry,P=W.getAttribute('position'),C=W.getAttribute('color'),N=W.getAttribute('normal');
- const [r,g,b]=rgb(STEPS_COLOURS.tree);let bent=0,away=0,odd=0;
- for(let i=0;i<P.count;i++){if(P.getY(i)<nt.y0+.05||P.getY(i)>nt.y0+3||Math.hypot(P.getX(i)-nt.x,P.getZ(i)-nt.z)>NEAR_TREE.r+.01)continue;
-  // one material: no vertex of the foot or shaft tinted off the trees' white (NEAR_SHADE only scales it)
+ const [r,g,b]=rgb(STEPS_COLOURS.tree);let n=0,odd=0;const dirs=new Set<number>();
+ for(let i=0;i<P.count;i++){if(P.getY(i)<nt.y0+.05||P.getY(i)>nt.y0+3||Math.hypot(P.getX(i)-nt.x,P.getZ(i)-nt.z)>NEAR_TREE.r+.01)continue;n++;
+  // one material: no vertex of the foot or shaft tinted off the trees' white (NEAR_SHADE and the foot shade only scale it)
   const k=C.getX(i)/r;if(Math.abs(C.getY(i)-g*k)>2e-3||Math.abs(C.getZ(i)-b*k)>2e-3)odd++;
-  const d=N.getX(i)*NEAR_FILL.lit[0]+N.getZ(i)*NEAR_FILL.lit[1];if(d>.3)bent++;if(d<-.3)away++;}
- assert.equal(odd,0,'no tinted facet');assert.ok(bent>=away+8,`${bent} vertices turned toward the lit side, ${away} away (a round shaft has as many each way)`);
+  // round: each vertex's normal radial (pass 2's fill bent them all one way, a flat strip)
+  const rx=P.getX(i)-nt.x,rz=P.getZ(i)-nt.z,l=Math.hypot(rx,rz),nl=Math.hypot(N.getX(i),N.getZ(i));if(l>1e-3&&nl>1e-3&&(rx*N.getX(i)+rz*N.getZ(i))/(l*nl)>.99)dirs.add(Math.round(Math.atan2(rz,rx)*4));}
+ assert.ok(n>=20,`${n} trunk vertices`);assert.equal(odd,0,'no tinted facet');assert.ok(dirs.size>=8,`${dirs.size} radial normal directions round the shaft`);
 });
 
 test('wave 22 F5 item 2 (R-wv1-d2): the lower end screen pale green-grey glass',()=>{

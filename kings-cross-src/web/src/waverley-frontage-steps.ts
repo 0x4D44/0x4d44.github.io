@@ -70,13 +70,9 @@ export const BALUSTRADE={rail:.02,layers:3} as const;
 /** wave 14 pass 3: the near tree's facets turned into the covered run and toward the hotel's wall in shade: `w` (across toward the hotel,
  *  along down the run), linear colour factor `dark` (see waverleySteps). ASSUMED. */
 export const NEAR_SHADE={w:[.55,.83] as const,from:-.3,to:0,dark:.4} as const;
-/** Wave 22 pass 2 (F5 item 3; the s2 frontage scorer on d2579a64: the near trunk read lavender-grey, R-wv1-d2's pale silver; the w22
- *  steps p1 scorer: p1's facet-by-facet warm tint left a khaki shaft over a lavender foot and a hard band, x 185-215, y 250-528): the
- *  near trunk, its foot and shaft as one, takes a fill toward `lit` (world x, z: the side the late-morning sun lights, toward the head
- *  eye's left) of `k`, smoothly by vertex as it faces the head eye (`face` the ramp of the normal along the eye's way up the run), so
- *  the side the head eye sees reads the lit side's pale silver (about 160-165 neutral, MEASURED on BASE) and its shaded side, which
- *  only the east end sees, keeps NEAR_SHADE. ASSUMED. */
-export const NEAR_FILL={lit:[.96,-.27] as const,k:.8,face:[-.7,.4] as const} as const;// (pass 2c: the ramp from -0.7, was -0.2: the silhouette's facets on the eye's right kept a dark blue rim; each normal now eases toward one fixed normal, the eye's way plus `k` of `lit`, so no facet turns past the lit side into a bright rim)
+/** Wave 22 pass 3 (F5 item 3; the w22 steps p2 scorer: pass 2's fill made the near trunk one flat value across its width, a cut-out
+ *  strip beside the shaded far columns): no fill and no tint; the near trunk is the trees' one white, shaded round as the far columns
+ *  are (about 160,160,164 lit to 100,108,125 shaded by day, MEASURED on BASE), its foot and shaft one tube material. */
 /** Wave 14 (F5 night, s1 on 7f37b527: the steel trees navy and unlit): the trees' white steel in the wall's mesh, its pool depth `top`
  *  at the arms' tops (gain about 0.27; pass 2, 0.37 read cream) to `foot` at the floor (about 0.17), as lit by the canopy lamps. ASSUMED. Night only. */
 /** Pass 2 (the w14 steps p1 scorer: every tree the same cream near to far, washed rather than lit; the near tree at the mall gap the
@@ -112,7 +108,7 @@ export const STEPS_COLOURS={stone:0x8c8a86,nosing:0xd9b21a,escalator:0x3b3d40,st
   *  0x4b4f53 (kept as `escRiser`, the units' step risers); the stainless is the decking and the units' skirts, lit warm at night
   *  (DECK_NIGHT). ASSUMED tone. *//** Wave 21 (F5 item 1, BALUSTRADE): slim (0.02 m), the same
   *  black rubber (pass 2, the w21 steps p1 scorer: R-wv1-d2's loops are black rubber; p1's stainless was wave 19's reversal again) */handrail:0x3a3d40,escRiser:0x4b4f53,/** wave 22 (F5 item 3, the s2 frontage scorer on d2579a64: x 100-240, y 0-530 of wv-waverley-steps, the near trunk lavender-grey where
-  *  R-wv1-d2's are white-silver): pass 2: kept, 0xdfe2e2 (p1's warmer 0xe6e5e0 withdrawn); the near trunk's NEAR_FILL instead */tree:0xdfe2e2,mullion:0xc9cdcf,
+  *  R-wv1-d2's are white-silver): pass 2: kept, 0xdfe2e2 (p1's warmer 0xe6e5e0 withdrawn) */tree:0xdfe2e2,mullion:0xc9cdcf,
  /** the mall's side (R-wv1-d2): warm timber panels of varying tone with dark vertical joints, a grey coping, a pale glazed band (a dark
   *  one read as a black stripe the photo does not show); tones ASSUMED */
  cladding:[0xb98a5e,0xa97c54,0xc4966a,0xb28259] as const,joint:0x4a3628,coping:0xa7a9a5,glazing:0x9fb3b2,
@@ -756,7 +752,7 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
    paint.poly(q,undefined,{normal:nb,color:C(col)});paint.poly([...q].reverse(),undefined,{normal:[-nb[0],0,-nb[2]],color:C(col)});}
   const m=Math.round(f.width(L)*.94/1.2);for(let k=1;k<m;k++){const t=.03+.94*k/m,a=f.at(L-.08,t);paint.poly([[a[0],yf,a[1]],[a[0],ye,a[1]],[a[0]+nb[0]*.001,ye,a[1]+nb[2]*.001]].length?[row(L-.08,t-.006,yf),row(L-.08,t+.006,yf),row(L-.08,t+.006,ye),row(L-.08,t-.006,ye)]:[],undefined,{normal:nb,color:C(STEPS_COLOURS.headSteel)});}}
  // wave 14 (F5 night): the trunks and arms in the wall's mesh, so after dark the canopy lamps light them (TREE_NIGHT); the bases stay stone
- const tb=wallBatch,treeVerts:{trunk:[number,number];v0:number;v1:number;y0:number;y1:number;across:V3;s:number}[]=[];
+ const tb=wallBatch,treeVerts:{v0:number;v1:number;y0:number;y1:number;across:V3;s:number}[]=[];
  const tree=(s:number,t:number,y0:number,arms:{s:number;t:number}[],shadeFoot=false,fitted=true,RT:number=S.tree,fs=1)=>{const c=f.at(s,t),yc=eave(s),fork=y0+(yc-y0)*STEPS_ROOF.fork,v0=tb.count;let fittings=0;// (wave 21: RT, the trunk's radius; fs, the fittings' scale)
   // wave 15 (F5 item 3, s1 on 55ec11cb: x 120-270, y 455-540 and x 545-585, y 460-478 of wv-waverley-steps, grey collar plinths;
   // R-wv1-d2's trunks run straight into the floor): the trunk from 5 cm under the floor, no stone base (was TREE_BASE, wave 5)
@@ -764,9 +760,8 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
   // high, darkens to FOOT_SHADE.dark at the floor, as shaded by the floor and the trunk itself (ASSUMED)
   // (the near tree only: the others' feet stand far down the run)
   const yF=shadeFoot?y0+FOOT_SHADE.h:y0-.05;
-  const trunk0=tb.count;
   if(shadeFoot){const v=tb.count;tube(tb,[c[0],y0-.05,c[1]],[c[0],yF,c[1]],RT,TS,white);for(let q=v;q<tb.count;q++)if(tb.positions[3*q+1]<y0)for(let k=0;k<3;k++)tb.colors[3*q+k]*=FOOT_SHADE.dark;}
-  tube(tb,[c[0],yF,c[1]],[c[0],fork+RT,c[1]],RT,TS,white);const trunkEnd=tb.count;
+  tube(tb,[c[0],yF,c[1]],[c[0],fork+RT,c[1]],RT,TS,white);
   // pass 2 (the w14 steps p1 scorer: the near trunk ended in a hard faceted ring where the arms branch, x 105-205, y 180-190): the
   // trunk's top rounds over in a smooth-shaded shoulder (TREE_CROWN: height and radius of each ring, of the trunk's radius) among the
   // arms' roots, so it closes into the fork (ASSUMED shape)
@@ -796,7 +791,7 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
     tb.poly(Array.from({length:4},(_,i)=>{const an=-i*Math.PI/2;return [p1[0]+(u[0]*Math.cos(an)+w[0]*Math.sin(an))*FT.r*.9,p1[1]+(u[1]*Math.cos(an)+w[1]*Math.sin(an))*FT.r*.9,p1[2]+(u[2]*Math.cos(an)+w[2]*Math.sin(an))*FT.r*.9] as V3;}),undefined,{normal:dir,color:lc});fittings++;}
    {const c0:V3=[e[0]+alg[0]*(K.d/2+.08)*out,yk,e[1]+alg[2]*(K.d/2+.08)*out],c1:V3=[c0[0],yk-FT.camDrop,c0[2]];tube(tb,c0,c1,.018,4,fc);
     const cd=unit([alg[0]*out,-.35,alg[2]*out]);obox(tb,[c1[0]+cd[0]*.05,c1[1]-FT.cam[1],c1[2]+cd[2]*.05],cd,unit([-cd[0]*cd[1],1-cd[1]*cd[1],-cd[2]*cd[1]]),acr,[FT.cam[2],FT.cam[1],FT.cam[0]],fc);fittings++;}}}
-  treeVerts.push({trunk:[trunk0,trunkEnd],v0,v1:tb.count,y0,y1:Math.max(...tops.map(q=>q.y)),across:unit([f.at(s,1)[0]-f.at(s,0)[0],0,f.at(s,1)[1]-f.at(s,0)[1]]),s});
+  treeVerts.push({v0,v1:tb.count,y0,y1:Math.max(...tops.map(q=>q.y)),across:unit([f.at(s,1)[0]-f.at(s,0)[0],0,f.at(s,1)[1]-f.at(s,0)[1]]),s});
   return {x:c[0],z:c[1],y0,y1:yc,arms:arms.length,base:0,clamps:arms.length,fittings,reach:Math.max(...arms.map(a=>Math.abs(a.t-t)))*f.width(s),armTops:tops};};
  const ties=knots.slice(0,-1).map((k,i)=>(k+knots[i+1])/2).filter(m=>m>knots[1]-1e-6);
  treads.filter(t=>!t.flight&&t.s0>0&&t.s1-t.s0>=S.landing-1e-6).forEach((tr,k)=>{
@@ -822,11 +817,7 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
   const sg=Math.sign((dn[0]-up0[0])*al[0]+(dn[1]-up0[1])*al[2])||1,[wa,wl]=NEAR_SHADE.w,w=unit([ac[0]*wa+al[0]*wl*sg,0,ac[2]*wa+al[2]*wl*sg]);
   for(let v=tr.v0;v+3<tr.v1;v+=4){let white=true,d=0;for(let q=v;q<v+4;q++){if(Math.abs(tb.colors[3*q]-wc[0])>1e-6||Math.abs(tb.colors[3*q+2]-wc[2])>1e-6)white=false;d+=(tb.normals[3*q]*w[0]+tb.normals[3*q+2]*w[2])/4;}
    if(!white)continue;const u=Math.max(0,Math.min(1,(d-NEAR_SHADE.from)/(NEAR_SHADE.to-NEAR_SHADE.from))),k=1-(1-NEAR_SHADE.dark)*u*u*(3-2*u);
-   for(let q=v;q<v+4;q++)for(let c=0;c<3;c++)tb.colors[3*q+c]*=k;}
-  // wave 22 pass 2: the near trunk's fill (NEAR_FILL), vertex by vertex, foot and shaft alike
-  {const eye=unit([up0[0]-dn[0],0,up0[1]-dn[1]]),[fa,fb]=NEAR_FILL.face;for(let q=tr.trunk[0];q<tr.trunk[1];q++){const nx=tb.normals[3*q],ny=tb.normals[3*q+1],nz=tb.normals[3*q+2];
-   const x=Math.max(0,Math.min(1,((nx*eye[0]+nz*eye[2])-fa)/(fb-fa))),w=x*x*(3-2*x),T=unit([eye[0]+NEAR_FILL.lit[0]*NEAR_FILL.k,0,eye[2]+NEAR_FILL.lit[1]*NEAR_FILL.k]),m=unit([nx+(T[0]-nx)*w,ny*(1-w),nz+(T[2]-nz)*w]);
-   tb.normals[3*q]=m[0];tb.normals[3*q+1]=m[1];tb.normals[3*q+2]=m[2];}}}
+   for(let q=v;q<v+4;q++)for(let c=0;c<3;c++)tb.colors[3*q+c]*=k;}}
  // the mall's wall on the west edge, panel by panel from under the treads up to the canopy's eave; its inner face toward the steps, its
  // outer face toward the mall's terrace. The timber stops at the terrace (the mall's roof, Princes Street level): above it, at the head,
  // glass closes the canopy's west side (R-wv2-b3), so no timber box stands up out of the street
