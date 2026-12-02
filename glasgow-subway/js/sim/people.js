@@ -27,6 +27,7 @@ const CLIP_WALK = typeof location !== 'undefined' && /[?&]gait=clip(&|$)/.test(l
 const NO_BAGS = typeof location !== 'undefined' && /[?&]bags=0(&|$)/.test(location.search || '');
 const NO_PHONES = typeof location !== 'undefined' && /[?&]phones=0(&|$)/.test(location.search || '');
 const STEP_TURN = 1.6;   // rad/s: the turn on the spot of a rider stepping round (to sit, after standing up, at a new spot)
+const trap = (t, T, a) => { if (t >= T) return 1; const v = 1 / (T - a); return t < a ? 0.5 * v * t * t / a : t < T - a ? v * (t - a / 2) : 1 - 0.5 * v * (T - t) ** 2 / a; };   // fraction of a move done at t of T, a s spent getting up to speed and as long slowing
 const RISE_STEP_V = 0.55;   /* m/s: the fastest a standing rider is carried to a new spot by steps (handed over in the door vestibule, moved 0.54 m in 0.6 s, the gait fell behind and both feet floated 25 cm - review 79) */
 const FLOOR_BONE = 0.025;   // m: the lowest a foot or ball-of-foot bone may be above the floor while sitting down or getting up (standing, they are at 2.5 - 4.5 cm)
 const HOLD_IN = 0.9, HOLD_OUT = 0.75;   // (0.55 and 0.5 raised a phone to the ear at a peak 3 - 3.6 m/s, review 69: a reach to the ear takes nearer a second) s: the arms come up to the phone over HOLD_IN, and go back down over HOLD_OUT
@@ -1252,6 +1253,7 @@ export class AnimCrowd {
     if (q.hidden || !q.obj) { const i = this.people.indexOf(q); if (i >= 0) { this._drop(q); this.people.splice(i, 1); } return; }
     const any = this.people.find((o) => o.rect); q.rect = q.rect || (any && any.rect); if (!q.rect) { const f = this.floor && this.floor[0]; q.rect = f ? { x0: f.x0 + 0.4, x1: f.x1 - 0.4, z0: f.z0 + 0.4, z1: f.z1 - 0.4 } : { x0: q.x - 2, x1: q.x + 2, z0: q.z - 2, z1: q.z + 2 }; }
     q.mode = 'stand'; q.routed = false; q.arriving = false; q.yAt = null; q.onArrive = null; q.path = null; q.rail = false; q.legR = 0; q.delay = 0; q.tx = null; q.stopHere = false; q.wait = 0; q.sp = 0; q.stuckT = 0; q.speed = 0.9 + this.rng() * 0.35; q.restT = 40 + this.rng() * 160; q.yawT = this._faceTrack(); this._enter(q, 'stand');
+    if (this.floor && this.floor.length && !q.stair && !this._onFloor(q.x, q.z, 0)) { const f = this._toFloor(q.x, q.z, 0.35); q.bayOut = true; q.mode = 'walk'; q.revert = 'stand'; q.tx = f.x; q.tz = f.z; q.stopHere = true; q.bestD = 1e9; this._enter(q, 'walk'); }   /* (a boarder kept on the platform after the doors began to close was left standing where their walk ended, 7 cm out over the edge, for 82 s - review 80) */
   }
   /** end a routed passenger's walk now, wherever they are (the doors are closing on someone already in the doorway) */
   finish(q) { const i = this.people.indexOf(q); if (i < 0) return; if (q.onArrive && q.onArrive(q, false) === 'keep') return this.release(q); this._drop(q); this.people.splice(i, 1); }
@@ -1268,7 +1270,7 @@ export class AnimCrowd {
     const stepIt = p.state !== 'sit' && this._canStepTurn(p);   // (a standing rider moved to a new spot - room made, a pole taken: the gait steps them there; glided, the feet slid 30 - 50 cm - review 47)
     p.mode = to.mode || 'stand'; p.seatY = null; this._enter(p, p.mode, to.plain ? dur : 0.5);   // (plain - straight up where the feet are: the pose blends over the whole rise, the body moving in step; stood in 0.5 s and moved on for 0.9, the feet slid 8 cm)
     p.tween = { lin: !!to.plain, x0: p.x, z0: p.z, a0: p.yaw, x1: to.x, z1: to.z, a1: to.yaw, t: 0, dur, then };
-    if (stepIt) { p.tween.dur = Math.max(dur, Math.hypot(to.x - p.x, to.z - p.z) / RISE_STEP_V); p.tween.step = Math.hypot(to.x - p.x, to.z - p.z) > 0.2; p.static = false; p.settleGait = true; p.yawT = p.yaw; p.tween.a1 = p.yaw; p.tween.then = (q) => this._stepTurn(q, to.yaw, then); }   // (moved facing as they were, then turned by steps: the yaw tweened over feet the gait had pinned twisted the legs 85 - 133 degrees - review 48)
+    if (stepIt) { p.tween.dur = Math.max(dur, Math.hypot(to.x - p.x, to.z - p.z) / RISE_STEP_V); p.tween.step = Math.hypot(to.x - p.x, to.z - p.z) > 0.2; if (p.tween.step) p.tween.dur += 0.3; p.static = false; p.settleGait = true; p.yawT = p.yaw; p.tween.a1 = p.yaw; p.tween.then = (q) => this._stepTurn(q, to.yaw, then); }   // (moved facing as they were, then turned by steps: the yaw tweened over feet the gait had pinned twisted the legs 85 - 133 degrees - review 48)
   }
   /** a standing rider sits down on `seat` {x,z,yaw,seatY} */
   /** where a seated person's feet will be (car frame): the seat (the hips) plus the plain sit clip's feet-from-hips, turned to the seat's facing. A boarder walks to here, turns
@@ -1319,7 +1321,7 @@ export class AnimCrowd {
     if (w.rel && (!p.gait || (p.gait.wL <= 0 && p.gait.wU <= 0) || w.t > 9)) {   /* (the failsafe after the gait has had time to let go: at 4 s, a turn of 140 degrees or more snapped the legs back to the clip in one frame - review 49) */ p.settleTurn = null; p.gaitRelease = false; p.settleGait = false; p.static = true; p.yawT = null; p.yaw += angDiff(p.yaw, w.yaw);   /* (by the short way: set outright, a turn across +-180 degrees made the facing jump a whole turn and the gait spun both feet round in 0.17 s - review 51) */ if (w.cb) w.cb(p); }   // ...then on (sitting down: with the gait still on the legs as the hips went back, the feet slid 13 - 22 cm)
   }
   _tweenStep(p, dt) {
-    const w = p.tween; w.t += dt; const u = Math.min(1, w.t / w.dur), k = w.lin ? u : u * u * (3 - 2 * u);
+    const w = p.tween; w.t += dt; const u = Math.min(1, w.t / w.dur), k = w.lin ? u : w.step ? trap(w.t, w.dur, Math.min(0.3, w.dur / 3)) : u * u * (3 - 2 * u);   /* (a stepped move: 0.3 s up to speed, then steady - eased all the way, it peaked at 0.83 m/s for a 0.55 average - review 80) */
     p.x = w.x0 + (w.x1 - w.x0) * k; p.z = w.z0 + (w.z1 - w.z0) * k; p.yaw = w.a0 + angDiff(w.a0, w.a1) * k; p.dirty = true;
     if (w.pivot) { const [X, Z, fx, fz] = w.pivot, c = Math.cos(p.yaw), sn = Math.sin(p.yaw); p.x = X - (c * fx + sn * fz); p.z = Z - (-sn * fx + c * fz); }   // (a turn on the spot turns about the feet, not the root)
     if (u >= 1) { p.tween = null; if (w.then) w.then(p); }
@@ -1330,7 +1332,9 @@ export class AnimCrowd {
     if (this.enabled === false) return;
     const cam = camWorld || null, v = this._v; this._clock += dt; let swaps = 0;
     // LOD0 (~8k tris) only for the nearest few people within ~11 m; everyone else uses the ~2.2k-tri LOD1 model
-    let hiSet = null; if (cam) { const arr = []; for (const q of this.people) { if (!q.obj || q.hidden) continue; q.obj.getWorldPosition(v); arr.push([v.distanceTo(cam) - (q.lod ? 0 : 2) - (LOD_POOR.has(q.char.id) ? 8 : 0), q]); } arr.sort((a, b) => a[0] - b[0]); hiSet = new Set(); for (const [d, q] of arr) { if ((hiSet.size >= this.maxHi && d > 6) || d > (this.quality === 'low' ? 11 : 18)) break; hiSet.add(q); } }   // (everyone within 6 m is on the full model whatever the budget: review 4 still saw up to 10 far models within 6 m beside a train) (and at high quality the full model to 18 m, budget allowing: the far model's baked faces split and smear mouths at 11 - 15 m - review 65, and were still seen at 13.9 m - review 79)
+    let hiSet = null, swapOk = null; if (cam) { const arr = []; for (const q of this.people) { if (!q.obj || q.hidden) continue; q.obj.getWorldPosition(v); arr.push([v.distanceTo(cam) - (q.lod ? 0 : 2) - (LOD_POOR.has(q.char.id) ? 8 : 0), q]); } arr.sort((a, b) => a[0] - b[0]); hiSet = new Set(); for (const [d, q] of arr) { if ((hiSet.size >= this.maxHi && d > 6) || d > (this.quality === 'low' ? 11 : 18)) break; hiSet.add(q); }
+      const ok = (q) => q.char.lodNode && q.char.node, up = arr.filter(([, q]) => ok(q) && q.lod && hiSet.has(q)), down = arr.filter(([, q]) => ok(q) && !q.lod && !hiSet.has(q)).reverse(); swapOk = new Set();   /* (4 swaps a frame, the nearest up and the farthest down first: taken in list order, a full train pulling in left 10 - 13 riders within 18 m on the far model, the nearest 7.4 m away - review 80) */
+      for (let i = 0; swapOk.size < 4 && (i < up.length || i < down.length); i++) { if (i < up.length) swapOk.add(up[i][1]); if (i < down.length && swapOk.size < 4) swapOk.add(down[i][1]); } }   // (everyone within 6 m is on the full model whatever the budget: review 4 still saw up to 10 far models within 6 m beside a train) (and at high quality the full model to 18 m, budget allowing: the far model's baked faces split and smear mouths at 11 - 15 m - review 65, and were still seen at 13.9 m - review 79)
     this._goNow = false; this._exitNow = false; this._separate(dt);
     for (let i = this.people.length - 1; i >= 0; i--) {
       const p = this.people[i]; if (!p.obj) continue;
@@ -1399,7 +1403,7 @@ export class AnimCrowd {
       this._pace(p, dt);
       this._place(p, false);
       let dist = 0; if (cam) { p.obj.getWorldPosition(v); dist = v.distanceTo(cam); }
-      if (cam && hiSet && p.char.lodNode && p.char.node && (swaps < 4 || (p.lod && dist < 6.5)) && !p.hidden) {   /* (in the middle of sitting down or getting up too: the blend is carried across - review 44's boarder who sat on air was the clip restarted at full weight; held back to the end of the blend, the far model stayed in use at 6-7 m - review 45) */ const wantLod = !hiSet.has(p); if (wantLod !== !!p.lod) { this._swapLod(p, wantLod); swaps++; } }   // (anyone within 6.5 m on the far model swaps at once: review 3 saw everyone near on it for half a second after boarding)
+      if (cam && hiSet && p.char.lodNode && p.char.node && (swapOk.has(p) || (p.lod && dist < 6.5)) && !p.hidden) {   /* (in the middle of sitting down or getting up too: the blend is carried across - review 44's boarder who sat on air was the clip restarted at full weight; held back to the end of the blend, the far model stayed in use at 6-7 m - review 45) */ const wantLod = !hiSet.has(p); if (wantLod !== !!p.lod) { this._swapLod(p, wantLod); swaps++; } }   // (anyone within 6.5 m on the far model swaps at once: review 3 saw everyone near on it for half a second after boarding)
       if (!p.hidden) p.obj.visible = dist < this.rVis;
       const gw = p.gait && p.gait.g, animate = (dist < this.rAnim || p.v > 0.2 || ((p.state === 'walk' || p.state === 'go') && !p.paused) || (gw && (gw.walking || gw.wk > 0 || p.gait.wU > 0)) || (p.fadeEnd && this._clock < p.fadeEnd + 1)) && p.obj.visible, upd = animate || p.dirty, hold = p.hold;
       if (upd && p.look) p.look.restore();
