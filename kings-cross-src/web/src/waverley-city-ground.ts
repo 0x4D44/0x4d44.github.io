@@ -664,7 +664,9 @@ export const LAWN_MOWN={box:[-940,-60,-80,490] as const,width:5,soft:.3,amp:.12,
  *  luminance; the asphalt, not the footways) is lifted `lift` times, a worn grey asphalt in daylight, so the carriageway no longer reads
  *  as a black wedge. ASSUMED. */
 // pass 2 (own capture p1: the asphalt (56,57,58) to (79,80,82), still a dark wedge beside the footways' (115,111,105)): lift 1.55 to 1.85, dark .09 to .1
-export const CALTON_LANE={box:[270,345,-245,-170] as const,near:[115,135] as const,dark:[.05,.1] as const,lift:1.85} as const;
+// pass 3 (landing scorer, waverley-w22-fabric-p1-cmp-score.md: a new wavy pale rim on the asphalt's edge, panorama x 445-500, y 590-610,
+// the crisp edge stepping along the 1 m texels at 100 m): the street rule's reach is withdrawn (`near` gone); only the lift stays
+export const CALTON_LANE={box:[270,345,-245,-170] as const,dark:[.05,.1] as const,lift:1.85} as const;
 /** W22 C6 (both city scorers, d2579a64: wv-scott-monument's lawn, x 0-1000, y 470-800, "broad shading facets and smooth saturated
  *  fills"; MEASURED on BASE, (90,128,40) to (97,138,39) at x 100-900; R-wv3-b's lawn a bright but less acid green with a fine sward): on a
  *  mown lawn near the eye (LAWN_EVEN's mask) inside `box` (East Princes Street Gardens, x from LAWN_MOWN's East extent, -326 to -72;
@@ -672,7 +674,9 @@ export const CALTON_LANE={box:[270,345,-245,-170] as const,near:[115,135] as con
  *  is grained `amp` darker to lighter by a noise on `cells` m lattices (weighted `mix`), faded out as a pixel spans more than `fade` m.
  *  ASSUMED. */
 // pass 2 (own capture p1: the lawn barely changed at native size): sat .78 to .68, amp .12 to .16, the grain reaching the mid-ground (fade .05-.35 to .08-.6)
-export const LAWN_TONE={box:[-330,-60,-80,490] as const,sat:.68,cells:[.22,.6,1.5] as const,mix:[.35,.35,.3] as const,amp:.16,fade:[.08,.6] as const} as const;
+// pass 3 (landing scorer, waverley-w22-fabric-p1-cmp-score.md: the grain stretched into horizontal streaks along the slope): it fades by the
+// pixel's longer ground footprint (at the Scott eye's grazing angle the footprint up the screen is many times the one across), over .06-.3 m
+export const LAWN_TONE={box:[-330,-60,-80,490] as const,sat:.68,cells:[.22,.6,1.5] as const,mix:[.35,.35,.3] as const,amp:.16,fade:[.06,.3] as const} as const;
 export const STREET_NEAR={near:[50,80],bare:.25,edge:[.015,.05],crisp:.85,cells:[.07,.22,1.4],mix:[.4,.35,.25],amp:.16,fade:[.03,.15],patchCell:6,patch:[.62,.78],patchTone:.88} as const;
 /** W22 C3 (city scorer s1, d2579a64: wv-scott-monument x 0-1000, y 590-760, the paths wide grey bands with wavy, terrain-draped edges;
  *  R-wv3-b shows crisp, narrow, dark tarmac). The map's 1 m texel draws a path's edge as the bilinear field's half-way line, which wanders
@@ -735,9 +739,9 @@ export function groundCrisp<M extends THREE.MeshLambertMaterial>(m:M):M{
     float tuss = smoothstep( ${f(T.tussock[0])}, ${f(T.tussock[1])}, tuftNoise( vCrispW.xz / ${f(T.cells[2]*.6)} + 3.7 ) );
     crisp *= mix( 1.0, ( 1.0 + ${f(T.amp)} * ( 2.0 * tuft - 1.0 ) ) * mix( 1.0, ${f(T.tussockDark)}, tuss ), tuftOn ); }
    // W16 C6: the street near the eye (STREET_NEAR): its kerb and carriageway edges crisp, its surface grained and patched
-   // W22 C6: in the Calton lane's box the street rule reaches the panorama's 95-106 m (CALTON_LANE)
+   // W22 C6: the Calton lane's box (CALTON_LANE): its asphalt lifted
    float laneIn = step( ${f(CALTON_LANE.box[0])}, vCrispW.x ) * step( vCrispW.x, ${f(CALTON_LANE.box[1])} ) * step( ${f(CALTON_LANE.box[2])}, vCrispW.z ) * step( vCrispW.z, ${f(CALTON_LANE.box[3])} );
-   { float stOn = ( 1.0 - smoothstep( mix( ${f(S.near[0])}, ${f(CALTON_LANE.near[0])}, laneIn ), mix( ${f(S.near[1])}, ${f(CALTON_LANE.near[1])}, laneIn ), length( vCrispW - cameraPosition ) ) ) * ( 1.0 - smoothstep( ${f(S.bare)}, 0.5, kg ) );
+   { float stOn = ( 1.0 - smoothstep( ${f(S.near[0])}, ${f(S.near[1])}, length( vCrispW - cameraPosition ) ) ) * ( 1.0 - smoothstep( ${f(S.bare)}, 0.5, kg ) );
     {
      vec3 stY = vec3( 0.2126, 0.7152, 0.0722 );
      float L0 = dot( c0, stY ), L1 = dot( c1, stY ), L2 = dot( c2, stY ), L3 = dot( c3, stY ), L4 = dot( c4, stY );
@@ -749,7 +753,7 @@ export function groundCrisp<M extends THREE.MeshLambertMaterial>(m:M):M{
      float grain = ${S.cells.map((c,i)=>`${f(S.mix[i])} * tuftNoise( vCrispW.xz / ${f(c)} + ${f(11.3+i*5.1)} )`).join(' + ')};
      float patchy = smoothstep( ${f(S.patch[0])}, ${f(S.patch[1])}, tuftNoise( vCrispW.xz / ${f(S.patchCell)} + 2.9 ) );
      crisp *= mix( 1.0, ( 1.0 + ${f(S.amp)} * ( 2.0 * grain - 1.0 ) * stFine ) * mix( 1.0, ${f(S.patchTone)}, patchy ), stOn );
-     crisp *= mix( 1.0, ${f(CALTON_LANE.lift)}, laneIn * stOn * ( 1.0 - smoothstep( ${f(CALTON_LANE.dark[0])}, ${f(CALTON_LANE.dark[1])}, dot( crisp, stY ) ) ) );
+     crisp *= mix( 1.0, ${f(CALTON_LANE.lift)}, laneIn * ( 1.0 - smoothstep( ${f(S.bare)}, 0.5, kg ) ) * ( 1.0 - smoothstep( ${f(CALTON_LANE.dark[0])}, ${f(CALTON_LANE.dark[1])}, dot( crisp, stY ) ) ) );
     } }
    diffuseColor.rgb = mix( c0, crisp, crispNear );
    // W18 C3: a mown lawn lit as one even sheet (LAWN_EVEN)
@@ -770,7 +774,7 @@ export function groundCrisp<M extends THREE.MeshLambertMaterial>(m:M):M{
     diffuseColor.rgb *= 1.0 + ${f(LAWN_MOWN.turf.amp)} * ( 2.0 * turfN - 1.0 ) * ( 1.0 - smoothstep( ${f(LAWN_MOWN.turf.fade[0])}, ${f(LAWN_MOWN.turf.fade[1])}, turfPx ) ) * mownIn; }
    // W22 C6: East Princes Street Gardens' lawn less saturated, its sward grained (LAWN_TONE)
    { float ltIn = step( ${f(LAWN_TONE.box[0])}, vCrispW.x ) * step( vCrispW.x, ${f(LAWN_TONE.box[1])} ) * step( ${f(LAWN_TONE.box[2])}, vCrispW.z ) * step( vCrispW.z, ${f(LAWN_TONE.box[3])} ) * crispLawn;
-    float ltPx = fwidth( vCrispW.x ) + fwidth( vCrispW.z );
+    float ltPx = max( length( dFdx( vCrispW.xz ) ), length( dFdy( vCrispW.xz ) ) ); // pass 3: the pixel's longer footprint, so the grain fades before it stretches
     float ltN = ${LAWN_TONE.cells.map((c,i)=>`${f(LAWN_TONE.mix[i])} * tuftNoise( vCrispW.xz / ${f(c)} + ${f(31.7+i*4.3)} )`).join(' + ')};
     diffuseColor.rgb *= 1.0 + ${f(LAWN_TONE.amp)} * ( 2.0 * ltN - 1.0 ) * ( 1.0 - smoothstep( ${f(LAWN_TONE.fade[0])}, ${f(LAWN_TONE.fade[1])}, ltPx ) ) * ltIn;
     diffuseColor.rgb = mix( diffuseColor.rgb, vec3( dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ) ), ${f(1-LAWN_TONE.sat)} * ltIn ); }

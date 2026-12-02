@@ -17,7 +17,7 @@ import {Glsl} from './glsl.ts';
 const data=unpackWaverleyScene(sceneFile),T=createTerrain(terrainFile as unknown as TerrainFile);
 const lum=(c:readonly number[])=>.2126*c[0]+.7152*c[1]+.0722*c[2];
 const remap=new Glsl(`vec2 remap( vec2 vMapUv, vec3 vFabricLot ) {${FACADE_WINDOWS_GLSL.replace(/#.*\n/g,'')} return fabUv; }`);
-let far=1000;const at=(u:number,v:number,g:number)=>remap.call('remap',[[u,v],[1.1,.9,g]],{vars:{vViewPosition:[0,0,-far]}}) as number[];
+let far=1000,faceFar=1;const at=(u:number,v:number,g:number)=>remap.call('remap',[[u,v],[1.1,.9,g]],{vars:{vViewPosition:[0,0,-far],vFabricFar:faceFar}}) as number[];
 // the window block's span across bay `k` on map row `v` (undefined: a blind bay)
 const span=(k:number,v:number,g:number)=>{const B=FACADE_WINDOWS.block;let lo=2,hi=-1;for(let i=0;i<=200;i++){const x=at(k+i/200,v,g)[0]-k;if(x>=B.x[0]&&x<=B.x[1]){lo=Math.min(lo,i/200);hi=Math.max(hi,i/200);}}return hi<0?undefined:[lo,hi];};
 const tall=(k:number,row:number,g:number,c:number)=>{const B=FACADE_WINDOWS.block;let lo=2,hi=-1;for(let i=0;i<=200;i++){const y=at(k+c,row+i/200,g)[1]-row;if(y>=B.y[0]&&y<=B.y[1]){lo=Math.min(lo,i/200);hi=Math.max(hi,i/200);}}return hi-lo;};
@@ -29,7 +29,7 @@ test('W22 C5: far lots vary: some bays blind, some lots paired, some with a tall
   // paired: consecutive bays' windows slide toward each other (bay 2k right, 2k+1 left)
   for(let k=0;k+1<12;k+=2)if(centres[k]>.02&&centres[k+1]<-.02)paired++;
   const s0=span(0,1.5,g);if(s0){const c=(s0[0]+s0[1])/2,t1=tall(0,1,g,c),t3=tall(0,3,g,c);if(t1>t3*1.2)tallFirst++;}}
- assert.ok(blind/bays>.05&&blind/bays<.35,`blind share ${blind}/${bays}`);
+ assert.ok(blind/bays>.03&&blind/bays<.2,`blind share ${blind}/${bays}`);
  assert.ok(paired>=20,`paired bay pairs ${paired}`);assert.ok(tallFirst>=5,`lots with a tall principal floor ${tallFirst}`);
  // the bay's edges stay put in every lot, blind or not
  for(let j=0;j<60;j++){const g=.7+j*.011;for(const k of [0,3,7]){const p=at(k,7,g);assert.ok(Math.abs(p[0]-k)<1e-9&&Math.abs(p[1]-7)<1e-9);}}
@@ -71,8 +71,17 @@ test('W22 C6: the ground program carries the Calton lane box and the East garden
 });
 
 test('W22 C5 pass 2: a ribbon-glazed face keeps its bands unbroken: no blind, paired or shrunk bay',()=>{
- const rib=(u:number,v:number,g:number)=>remap.call('remap',[[u,v],[2.05,1.06,g]],{vars:{vViewPosition:[0,0,-1000]}}) as number[];
+ const rib=(u:number,v:number,g:number)=>remap.call('remap',[[u,v],[2.05,1.06,g]],{vars:{vViewPosition:[0,0,-1000],vFabricFar:1}}) as number[];
  const B=FACADE_WINDOWS.block;
  for(let j=0;j<40;j++){const g=.7+j*.02;for(let k=0;k<10;k++){let lo=2,hi=-1;for(let i=0;i<=200;i++){const x=rib(k+i/200,7.5,g)[0]-k;if(x>=B.x[0]&&x<=B.x[1]){lo=Math.min(lo,i/200);hi=Math.max(hi,i/200);}}
   assert.ok(hi>0&&Math.abs((lo+hi)/2-.5)<.01&&(hi-lo)/2>(.5-B.x[0])*2.05-.02,`ribbon bay ${k} lot ${g}: ${lo}-${hi}`);}}
+});
+
+test('W22 C5 pass 3: a face nearer than FACADE_WINDOWS.far keeps the base lot exactly; a far blind lot blinds one whole bay; the far hash holds across a face',()=>{
+ const call=(u:number,v:number,g:number,ff:number)=>remap.call('remap',[[u,v],[1.1,.9,g]],{vars:{vViewPosition:[0,0,-1000],vFabricFar:ff}}) as number[];
+ // near: no bay blind or slid (the base lot only shrinks windows about the bay's centre)
+ for(let j=0;j<60;j++){const g=.7+j*.011;for(let k=0;k<12;k++){const B=FACADE_WINDOWS.block;let lo=2,hi=-1;for(let i=0;i<=100;i++){const x=call(k+i/100,7.5,g,0)[0]-k;if(x>=B.x[0]&&x<=B.x[1]){lo=Math.min(lo,i/100);hi=Math.max(hi,i/100);}}assert.ok(hi>0&&Math.abs((lo+hi)/2-.5)<.015,`near bay ${k} lot ${g}`);}}
+ // far: a bay is blind or windowed whole: its window's span is the same at every storey, and the glass tone a hair off (interpolation) gives the same bay
+ for(let j=0;j<60;j++){const g=.7+j*.011;for(let k=0;k<12;k++){const s1=span(k,3.5,g),s2=span(k,7.5,g),s3=span(k,7.5,g+2e-7);
+  assert.equal(!!s1,!!s2,`bay ${k} lot ${g} blind on one storey only`);assert.deepEqual(s2,s3,`bay ${k} lot ${g} unstable under a 2e-7 tone change`);}}
 });

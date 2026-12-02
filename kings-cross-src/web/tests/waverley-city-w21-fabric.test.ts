@@ -38,6 +38,7 @@ test('W21 C5: d2\'s East Market Street blocks are modern and ribbon-glazed; the 
   // W22 C5 re-pin (city scorer s2, d2579a64, C5 gap 3: the hotel, wv-calton-hill-d2 x 1105-1280, still read as a tenement): the hotel
   // is MODERN_GLASS.flat, so it no longer stands under slate and takes the ribbons like the offices beside it (same tolerance as the
   // office's); the rule this pinned, a pitched-roofed modern block keeps the city's windows, is unchanged in waverley-city.ts. Was: hotel === 0.
+  // Ruled by the lead on the landing scorer's finding (waverley-w22-fabric-p1-cmp-score.md: wv1-a and wv3-d2 show these blocks flat-roofed with ribbon glazing).
   assert.ok((MODERN_GLASS.flat as readonly string[]).includes('way/402060030'));assert.ok(hotel>20,`hotel ribbon vertices ${hotel}`);assert.ok(office>20,`office ribbon vertices ${office}`);
   const onLeith=centreOf('way/762653926'),hues=new Map<string,number>();let all=0;
   for(let i=0;i<col.count;i++)if(onLeith(i)&&!onHotel(i)){const r=col.getX(i),b=col.getZ(i);if(b>1e-4){const k=(r/b).toFixed(3);hues.set(k,(hues.get(k)??0)+1);all++;}}

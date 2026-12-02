@@ -612,8 +612,11 @@ function frontageRuns(batch:Batch,from:number,id:string,ring:readonly Pt[],band:
  *  capped with a stone cope `out` m proud of its faces and `height` m thick, `cope.tone` of its stone (a weathered, darker cope), and its
  *  pots are a row of separate cans `can` m square, `gap` m apart at least, in `tone` of the stone (sooty fireclay; pass 2, own capture p1: at .88,.66,.54 the row seen end-on still read as a salmon block; their tops, the
  *  chimney's 0.6, read as dark open cans). Far stacks keep the slab (a 2-3 px row). ASSUMED sizes and tones (R-wv3-c2: copes and cans). */
-export const NEAR_POTS={reach:65,can:.3,gap:.22,tone:[.6,.48,.42],cope:{out:.08,height:.16,tone:.78}} as const;
-export const nearPots=(p:{x:number;z:number}):boolean=>OLD_TOWN_GABLETS.eyes.some(e=>Math.hypot(e[0]-p.x,e[2]-p.z)<=NEAR_POTS.reach);
+/** Pass 3 (landing scorer, waverley-w22-fabric-p1-cmp-score.md: a second salmon stack top, panorama x 1123-1145, y 477-487, MEASURED the
+ *  stack of way/320807242 70 m from the eye, just past `reach`): a stack within `stone` m of a frozen eye but past `reach` keeps its one
+ *  slab (no new triangles) in the cope's stone (`cope.tone`), not the pots' fireclay. ASSUMED. */
+export const NEAR_POTS={stone:110,reach:65,can:.3,gap:.22,tone:[.6,.48,.42],cope:{out:.08,height:.16,tone:.78}} as const;
+export const nearPots=(p:{x:number;z:number},reach:number=NEAR_POTS.reach):boolean=>OLD_TOWN_GABLETS.eyes.some(e=>Math.hypot(e[0]-p.x,e[2]-p.z)<=reach);
 export const STACKS={skip:.3,across:[.6,1.5],above:[.55,1.4],shift:1.2,pots:.45,pot:{side:.45,row:.8,height:.7,tone:[1.05,.72,.55]}} as const;
 /** W7 (scorer, the castle view's near-black glassy wall, x 0-280, y 0-800, by night a flat tan panel x 0-90): the frozen eye of
  *  wv-castle-from-princes-st stands 0.6 m inside way/311099112's outline, so what it saw was way/311099155's party wall on their shared edge,
@@ -937,11 +940,20 @@ export function facadeRhythm(id:string,oldTown:boolean):{u:number;v:number;shift
  *  same cells (never past 0.03 of the bay's edge). `lot.width` 0.8 to 0.66 and `lot.glass` 0.85-1.15 to 0.72-1.28, so lots read apart at
  *  the panorama's 3-6 px windows. ASSUMED shares.
  *  Pass 2 (own capture p1: at the left half's 2 px windows the lots still read close): `lot.width` .58, `lot.height` .84 to .72, `lot.glass`
- *  .6-1.4, blind lots .55 with .45 of their bays, attic .62, pair shift .13. A ribbon-glazed office's face (MODERN_GLASS, its width
+ *  .6-1.4, blind lots .55 with .45 of their bays, attic .62, pair shift .13.
+ *  Pass 3 (landing scorer, waverley-w22-fabric-p1-cmp-score.md, HOLD: windows cut to 1-2 px slivers and full-height seams, pale stripes at
+ *  night, and blocks 160-235 m off losing most windows, wv-north-bridge-side x 20-150, wv-waverley-bridge-east x 150-230, panorama x 0-120
+ *  and 520-680): the lot's hash read the interpolated glass tone through fract(sin(...) * 43758), which a float's last bits flip pixel to
+ *  pixel, so one bay split; and the blind share scaled by the per-pixel distance gate. Now (a) every change but the base lot (`lot`, as
+ *  BASE) is `far`'s: only on a face whose midpoint (the `fabricMid` attribute, one value for the whole face) is `far.from` m or more from
+ *  the eye, decided per face in the vertex program, so a face is all far or all near; (b) the far lot's hash reads the glass tone rounded
+ *  to 1/1000, so a whole lot takes one value; (c) a blind lot (`far.blind.lots`) blinds one whole bay, its middle, never part of one; a paired
+ *  or tall-floored lot changes every bay alike. Near and mid faces (under 300 m) keep BASE's lots exactly.
+ *  A ribbon-glazed office's face (MODERN_GLASS, its width
  *  past FACADE_WINDOWS.new's) takes none of the lot's changes but its glass tone (own capture p1: the lots broke d2's ribbons into blind
  *  and paired windows), so its bands run unbroken. */
-export const FACADE_WINDOWS={old:{width:[.6,1.15],height:[.66,1]},new:{width:[.72,1.45],height:[.7,1]},glass:[.7,1.35],lot:{bays:[3,5],width:[.58],height:[.72],glass:[.6,1.4]},near:{from:110,to:170},
- blind:{lots:.55,share:.45},rows:{lots:.45,attic:.62},pairs:{lots:.55,shift:.13},
+export const FACADE_WINDOWS={old:{width:[.6,1.15],height:[.66,1]},new:{width:[.72,1.45],height:[.7,1]},glass:[.7,1.35],lot:{bays:[3,5],width:[.8],height:[.84],glass:[.85,1.15]},near:{from:110,to:170},
+ far:{from:300,width:[.58],height:[.72],glass:[.6,1.4],blind:{lots:.5},rows:{lots:.45,attic:.62},pairs:{lots:.55,shift:.13}},
  block:(()=>{const g=FACADE_GLASS.stone,[w,h]=CITY_TEXTURES.stone.px;return {x:[g[0]-11/w,g[1]+11/w],y:[g[2]-13/h,g[3]+19/h]};})()} as const;
 export function facadeWindows(key:string,oldTown:boolean):[number,number,number]{
  const h=mixedHash(`${key}#windows`),f=(sh:number)=>((h>>>sh)%1000)/1000,R=oldTown?FACADE_WINDOWS.old:FACADE_WINDOWS.new;
@@ -950,7 +962,7 @@ export function facadeWindows(key:string,oldTown:boolean):[number,number,number]
 /** The walls' map UV remapped bay by bay (FACADE_WINDOWS): `vFabricLot` the face's (width, height, glass). Piecewise linear in each axis, so
  *  the bay's edges (0 and 1) stay where they are and the remap is continuous across them. Then `vMapUv` names the remapped UV for every
  *  chunk after it (the map, the glass's day variation and the night's lit panes). */
-export const FACADE_WINDOWS_GLSL=(()=>{const B=FACADE_WINDOWS.block,L=FACADE_WINDOWS.lot,N=FACADE_WINDOWS.near,R=FACADE_WINDOWS.rows,P=FACADE_WINDOWS.pairs,BL=FACADE_WINDOWS.blind,v=(a:number,b:number)=>`vec2( ${a.toFixed(4)}, ${b.toFixed(4)} )`;
+export const FACADE_WINDOWS_GLSL=(()=>{const B=FACADE_WINDOWS.block,L=FACADE_WINDOWS.lot,N=FACADE_WINDOWS.near,F=FACADE_WINDOWS.far,R=F.rows,P=F.pairs,BL=F.blind,v=(a:number,b:number)=>`vec2( ${a.toFixed(4)}, ${b.toFixed(4)} )`;
  return `
 #ifdef FABRIC_LOT
  vec2 fabCell = floor( vMapUv );
@@ -959,11 +971,13 @@ export const FACADE_WINDOWS_GLSL=(()=>{const B=FACADE_WINDOWS.block,L=FACADE_WIN
  vec2 fabA = ${v(B.x[0],B.y[0])};
  vec2 fabB = ${v(B.x[1],B.y[1])};
  float fabLot = floor( fabCell.x / ( ${L.bays[0].toFixed(1)} + floor( ${(L.bays[1]-L.bays[0]+1).toFixed(1)} * fract( vFabricLot.z * 13.1 ) ) ) );
- float fabH = fract( sin( fabLot * 12.9898 + vFabricLot.z * 78.233 ) * 43758.5453 );
+ float fabFar = vFabricFar;
+ float fabQ = floor( vFabricLot.z * 1000.0 + 0.5 );
+ float fabH = mix( fract( sin( fabLot * 12.9898 + vFabricLot.z * 78.233 ) * 43758.5453 ), fract( sin( fabLot * 12.9898 + fabQ * 0.07823 ) * 43758.5453 ), fabFar );
  float fabOn = step( 0.001, dot( abs( vFabricLot - 1.0 ), vec3( 1.0 ) ) );
  float fabRib = step( ${(FACADE_WINDOWS.new.width[1]+.05).toFixed(3)}, vFabricLot.x );
- vec3 fabS = mix( vec3( 1.0 ), vFabricLot * mix( vec3( 1.0 ), vec3( mix( mix( ${L.width[0].toFixed(3)}, 1.0, fabH ), 1.0, fabRib ), mix( mix( ${L.height[0].toFixed(3)}, 1.0, fract( fabH * 7.13 ) ), 1.0, fabRib ), mix( ${L.glass[0].toFixed(3)}, ${L.glass[1].toFixed(3)}, fract( fabH * 3.71 ) ) ), fabOn ), fabGate );
- float fabVary = fabOn * fabGate * ( 1.0 - fabRib );
+ vec3 fabS = mix( vec3( 1.0 ), vFabricLot * mix( vec3( 1.0 ), vec3( mix( mix( mix( ${L.width[0].toFixed(3)}, ${F.width[0].toFixed(3)}, fabFar ), 1.0, fabH ), 1.0, fabRib ), mix( mix( mix( ${L.height[0].toFixed(3)}, ${F.height[0].toFixed(3)}, fabFar ), 1.0, fract( fabH * 7.13 ) ), 1.0, fabRib ), mix( mix( ${L.glass[0].toFixed(3)}, ${F.glass[0].toFixed(3)}, fabFar ), mix( ${L.glass[1].toFixed(3)}, ${F.glass[1].toFixed(3)}, fabFar ), fract( fabH * 3.71 ) ) ), fabOn ), fabGate );
+ float fabVary = fabOn * fabFar * step( 0.5, fabGate ) * ( 1.0 - fabRib );
  fabS.y *= mix( 1.0, mix( ${R.attic.toFixed(3)}, 1.0, 1.0 - step( 0.5, abs( fabCell.y - 1.0 ) ) ), fabVary * step( ${(1-R.lots).toFixed(3)}, fract( fabH * 9.41 ) ) );
  float fabPair = fabVary * step( ${(1-P.lots).toFixed(3)}, fract( fabH * 3.17 ) ) * ( 1.0 - 2.0 * ( fabCell.x - 2.0 * floor( fabCell.x * 0.5 ) ) );
  float fabShift = fabPair * min( ${P.shift.toFixed(3)}, 0.47 - ( 0.5 - fabA.x ) * fabS.x );
@@ -973,8 +987,8 @@ export const FACADE_WINDOWS_GLSL=(()=>{const B=FACADE_WINDOWS.block,L=FACADE_WIN
  vec2 fabMid = fabA + ( fabF - fabC ) * ( fabB - fabA ) / ( fabD - fabC );
  vec2 fabHi = fabB + ( fabF - fabD ) * ( 1.0 - fabB ) / ( 1.0 - fabD );
  vec2 fabUv = fabCell + mix( mix( fabLo, fabMid, step( fabC, fabF ) ), fabHi, step( fabD, fabF ) );
- float fabBay = fract( sin( fabCell.x * 7.31 + vFabricLot.z * 41.7 ) * 24634.6345 );
- float fabBlind = fabVary * ( 1.0 - step( ${BL.share.toFixed(3)} * step( ${(1-BL.lots).toFixed(3)}, fract( fabH * 5.27 ) ) * fabGate, fabBay ) );
+ float fabN = ${L.bays[0].toFixed(1)} + floor( ${(L.bays[1]-L.bays[0]+1).toFixed(1)} * fract( vFabricLot.z * 13.1 ) );
+ float fabBlind = fabVary * step( ${(1-BL.lots).toFixed(3)}, fract( fabH * 5.27 ) ) * ( 1.0 - step( 0.5, abs( fabCell.x - fabLot * fabN - floor( fabN * 0.5 ) ) ) );
  fabUv.x = mix( fabUv.x, fabCell.x + fabF.x * fabA.x, fabBlind );
 #define vMapUv fabUv
 #endif
@@ -994,8 +1008,8 @@ export function facadeWindowMaterial<M extends THREE.Material>(m:M):M{
  const before=m.onBeforeCompile,key=m.customProgramCacheKey();
  m.defines={...m.defines,FABRIC_LOT:''};
  m.onBeforeCompile=(sh,r)=>{before.call(m,sh,r);
-  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 fabricLot;\nvarying vec3 vFabricLot;').replace('#include <begin_vertex>','#include <begin_vertex>\n vFabricLot = fabricLot;');
-  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vFabricLot;').replace('#include <map_fragment>',`${FACADE_WINDOWS_GLSL}#include <map_fragment>${FACADE_GLASS_TONE_GLSL}`);};
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 fabricLot;\nvarying vec3 vFabricLot;\nattribute vec3 fabricMid;\nvarying float vFabricFar;').replace('#include <begin_vertex>',`#include <begin_vertex>\n vFabricLot = fabricLot;\n vFabricFar = step( ${FACADE_WINDOWS.far.from.toFixed(1)}, distance( ( modelMatrix * vec4( fabricMid, 1.0 ) ).xyz, cameraPosition ) );`);
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vFabricLot;\nvarying float vFabricFar;').replace('#include <map_fragment>',`${FACADE_WINDOWS_GLSL}#include <map_fragment>${FACADE_GLASS_TONE_GLSL}`);};
  m.customProgramCacheKey=()=>`${key}+waverley-facade-windows`;
  return m;
 }
@@ -1087,7 +1101,7 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
  slate.userData.snowRoof=true;
  const snowRoof:number[]=[];
  const wallWindowData:number[]=[];
- const fabricLot:number[]=[];
+ const fabricLot:number[]=[],fabricMid:number[]=[];
  const buildings=new Batch({colored:true}),plainWalls=new Batch({colored:true}),buildingTops=new Batch({colored:true}),shops=new Batch(),streets=options.style?.streets??new Streets();
  const foot=ground.heightAt?(p:Pt)=>ground.heightAt!(p[0],p[1]):undefined;
  const ashlar=material('stone').clone() as THREE.MeshLambertMaterial;ashlar.color.setHex(style?.ashlar??WAVERLEY_CITY_ASHLAR);ashlar.vertexColors=true;if(!style)fabricBounce(castleAir(ashlar,'fabric'));
@@ -1135,7 +1149,7 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
   // W12 C5: each wall face its own rhythm (FACADE_LOTS), four vertices (eight UV numbers) a face; a modern block keeps one
   // W14 pass 3: each face's grid fitted between its sill anchor (the ground at the face, or a shopfront's top) and its eave (FACE_GRID)
   const wallFoot=b.minHeight?base+b.minHeight:base-.15,shopBlock=plan.eave-base>=SHOP_BAND.minWall;
-  const lotFrom=wallFrom/3,lots:number[]=new Array(Math.max(0,buildings.positions.length/3-lotFrom)*3).fill(1); // W20 C5 (FACADE_WINDOWS): each vertex its face's window size
+  const lotFrom=wallFrom/3,lots:number[]=new Array(Math.max(0,buildings.positions.length/3-lotFrom)*3).fill(1),mids:number[]=buildings.positions.slice(wallFrom); // W22 p3: each face's midpoint (FACADE_WINDOWS.far) // W20 C5 (FACADE_WINDOWS): each vertex its face's window size
   if(!style&&!plain)for(let i0=wallFrom/3*2,i=i0;i<buildings.uvs.length;i+=8){const face=Math.floor((i-i0)/8),r=facadeRhythm(modern||!face?b.id:`${b.id}#${face}`,oldTown),k=i/2,P=buildings.positions;
    const ends:Pt[]=[[P[k*3],P[k*3+2]],[P[k*3+3],P[k*3+5]]],mid:Pt=[(ends[0][0]+ends[1][0])/2,(ends[0][1]+ends[1][1])/2];
    const ground=b.minHeight?wallFoot:Math.max(base,...(foot?ends.map(foot):[base]));
@@ -1150,6 +1164,7 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
    // but cannot make one row stone, and seen from below the roof in front hides the row it lifted. Each face keeps its ground anchor
    const anchor=shop?ground+SHOP_BAND.height:ground,g=faceGrid(top-anchor,r.v);
    let c=faceCols(len,r.u); // W15 pass 2 (FACE_COLS): whole bays across the face, stone at its corners
+   {const P=buildings.positions,m=[0,1,2].map(a=>(P[k*3+a]+P[k*3+3+a]+P[k*3+6+a]+P[k*3+9+a])/4);for(let q=0;q<4;q++)for(let a=0;a<3;a++)mids[(k-lotFrom+q)*3+a]=m[a];}
    if(modern&&modernGlass(b.id)&&plan.shape==='flat'){const G=MODERN_GLASS;for(let q=0;q<4;q++){lots[(k-lotFrom+q)*3]=G.width;lots[(k-lotFrom+q)*3+1]=G.height;lots[(k-lotFrom+q)*3+2]=G.glass;}} // W21 C5 (MODERN_GLASS)
    if(!modern&&!castle&&!(turret&&i>=turretBand)){const [fw,fh,fg]=facadeWindows(modern||!face?b.id:`${b.id}#${face}`,oldTown),narrow=len<FACADE_RHYTHM.map[0]/r.u*FACE_COLS.narrow;
     for(let q=0;q<4;q++){lots[(k-lotFrom+q)*3]=narrow?Math.min(1,fw):fw;lots[(k-lotFrom+q)*3+1]=fh;lots[(k-lotFrom+q)*3+2]=fg;}}
@@ -1176,7 +1191,7 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
    const phase=cityBlockHash(b.id)*0.61803398875, seed=phase-Math.floor(phase);
    const windowProfile=b.id===EAST_STATION_OFFICE?2:Number(b.id===WEST_STATION_OFFICE);
    for(let i=wallFrom;i<buildings.positions.length;i+=3)wallWindowData.push(seed,windowProfile);
-   fabricLot.push(...lots);
+   fabricLot.push(...lots);fabricMid.push(...mids);
   }
   const roofFrom=buildingTops.colors.length;
   if(ruin&&!tomb){const k0=plainWalls.colors.length;fillSurface(plainWalls,b.outer,b.holes,()=>plan.eave);for(let i=k0;i<plainWalls.colors.length;i+=3)plainWalls.colors.splice(i,3,...color);} // W12: a ruin's top is its stone, not slates
@@ -1201,7 +1216,7 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
      // W22 (NEAR_POTS): a stone cope over the stack's head, then a row of separate cans
      chimney(plainWalls,{x:at.x,z:at.z,y:top+N.cope.height},plan.u,top-.05,[color[0]*N.cope.tone,color[1]*N.cope.tone,color[2]*N.cope.tone],{along:size.along+2*N.cope.out,across:size.across+2*N.cope.out,above:0});
      for(let i=0;i<n;i++){const a=size.across*P.row*((i+.5)/n-.5);chimney(plainWalls,{x:at.x+v[0]*a,z:at.z+v[1]*a,y:top+N.cope.height},plan.u,top+N.cope.height-.05,pc,{along:N.can,across:N.can,above:P.height});}}
-    else chimney(plainWalls,{x:at.x,z:at.z,y:top},plan.u,top-.05,[color[0]*P.tone[0],color[1]*P.tone[1],color[2]*P.tone[2]],{along:P.side,across:size.across*P.row,above:P.height});}}
+    else{const st=nearPots(at,NEAR_POTS.stone),tn=st?[NEAR_POTS.cope.tone,NEAR_POTS.cope.tone,NEAR_POTS.cope.tone]:P.tone;chimney(plainWalls,{x:at.x,z:at.z,y:top},plan.u,top-.05,[color[0]*tn[0],color[1]*tn[1],color[2]*tn[2]],{along:P.side,across:size.across*P.row,above:P.height});}}}
   // W18 (NEAR_DORMERS): the near houses' gable ends crow-stepped too (R-wv3-c2; own capture p3: visible at panorama x 760-790, y 450-470)
   if((variety&&((mixedHash(b.id)>>>23)%100)/100<CROW_SHARE||!style&&!!nearDormers(b.id))&&plan.chimneys.length&&!plain)crowSteps(plainWalls,plan,b.outer,color);
   // W19 C5 (OLD_TOWN_GABLETS): wall-head gables; a dormer within reach of one gives way
@@ -1234,6 +1249,7 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
   const walls=group.getObjectByName('waverley-building-walls') as THREE.Mesh|undefined;
   walls?.geometry.setAttribute('wallWindowData',new THREE.Float32BufferAttribute(wallWindowData,2));
   walls?.geometry.setAttribute('fabricLot',new THREE.Float32BufferAttribute(fabricLot,3));
+  walls?.geometry.setAttribute('fabricMid',new THREE.Float32BufferAttribute(fabricMid,3));
  }
  const tops=group.getObjectByName(style?.names.tops??'waverley-building-tops') as THREE.Mesh|undefined;
  tops?.geometry.setAttribute('snowRoof',new THREE.Float32BufferAttribute(snowRoof,2));
