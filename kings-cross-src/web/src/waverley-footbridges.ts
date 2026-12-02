@@ -716,6 +716,9 @@ export function addWaverleyFootbridges(parent:THREE.Group,add:(g:THREE.Group,b:B
  add(g,balustrade,own(balustradeMaterial()),'waverley-footbridge-balustrade');
  // wave 23: the lift cases' glass, the paint's own by day, lit from inside after dark
  add(g,caseGlass,own(caseGlassMaterial()),'waverley-footbridge-case-glass');
+ // pass 3: drawn before the ironwork, as it was inside the ironwork's draw (its faces came first), so where the frame and the glass
+ // fall within a depth step of each other far off the frame still wins (pass 1's day anti-aliasing diffs along the cases' outlines)
+ g.getObjectByName('waverley-footbridge-case-glass')!.renderOrder=-1;
  g.userData.footbridges=plan;
  return plan;
 }
