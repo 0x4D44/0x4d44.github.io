@@ -250,8 +250,9 @@ export function bookingHallFriezeParts():BookingHallFriezePart[]{
   // units differing), still 8 sides (about 10 px across at the hall camera, where a 14-gon differs by under half a pixel); five larger curls (0.03, was 0.022) ringing the crown so its outline is bumped. ASSUMED, R-wv1-c2.
   put('body')(L(tilt(.002,.69,.078,.152,-.07,16).map(([x,o]):[number,number]=>{const k=o>.69?1-.28*Math.min(1,(o-.69)/.12):1+.06*Math.min(1,(.69-o)/.12);return [.002+(x-.002)*k,o];})));// the belly and chest, leaning back over the weight leg
   const hx=-.012;
-  put('head')(L(ell(hx,.93,.08,.085,8)));                                                  // the head, tipped towards the weight side
-  for(let k=0;k<5;k++){const a=Math.PI*(.12+.19*k);put('curl')(L(ell(hx+.075*Math.cos(a),.93+.082*Math.sin(a),.03,.03,6)));}
+  // Wave 23 (S5 1, c2's chubby, large-headed figures): the head and its ring of curls 1.1 times wave 22's.
+  put('head')(L(ell(hx,.93,.088,.0935,8)));                                                // the head, tipped towards the weight side
+  for(let k=0;k<5;k++){const a=Math.PI*(.12+.19*k);put('curl')(L(ell(hx+.0825*Math.cos(a),.93+.09*Math.sin(a),.03,.03,6)));}
   // Wave 20 (station baselines 318381d5 S5 1: "stiff silhouettes with both arms raised; c2 shows relaxed figures holding ribbons"):
   // the left putto's outer arm hangs easy at its side, the hand at the thigh holding a ribbon's end (c2's left figure); the right one
   // rests its hand on its curls, the elbow out (c2's right figure).
@@ -346,7 +347,7 @@ export const WAVERLEY_W23_FRIEZE={carrier:0xdccdc6,inset:.012,rows:[576,1000] as
 export function w23CarrierV(o:number):number{const [r0,r1]=WAVERLEY_W23_FRIEZE.rows,H=WAVERLEY_W23_FRIEZE.mapHeight;return 1-(r1+(r0-r1)*(o-.3)/.85)/H;}
 /** Wave 23: the painted streamers, in panel units, as quads along each run (one a segment, half-width w) and each bow's two loops (a
  *  teardrop each, 0.07 across, about 4-5 px at the front panels) and knot: over each half of the panel a bow tied on the upper streamer's
- *  inner end, its two tails fluttering down to about o 0.8, well over the swag; and from each putto's swag hand a tail running behind the
+ *  inner end, its tail fluttering down in an S to about o 0.79, well over the swag; and from each putto's swag hand a tail running behind the
  *  swag and out under it, down in an S to the plinth (c2's tails by the swag's ends). The left half drawn; the right is its mirror. Every
  *  part clear of the panel's middle by 0.03 or more (two ribbons, never one bow). ASSUMED shapes, from R-wv1-c2. */
 export function bookingHallStreamers():BookingHallFriezePart[]{
@@ -366,10 +367,10 @@ export function bookingHallStreamers():BookingHallFriezePart[]{
  for(const mir of [false,true]){
   const [kf,ko]=WAVERLEY_W23_STREAMERS.bow;
   // The tails first, so the bow lies over them.
-  run(WAVERLEY_W23_STREAMERS.tailA,t=>.016-.006*t,mir);
-  run(WAVERLEY_W23_STREAMERS.tailB,t=>.015-.006*t,mir);
-  loop(kf,ko,Math.PI*.86,.075,.05,mir);loop(kf,ko,Math.PI*.14,.068,.046,mir);
-  {const pts=Array.from({length:6},(_,i):[number,number]=>{const a=Math.PI/2-i/6*Math.PI*2,f=kf+.013*Math.cos(a);return [mir?1-f:f,ko+.014*Math.sin(a)];});put(mir?pts.reverse():pts);}
+  // (One tail, in an S: two tails under the loops read as legs, the bow as a little figure, in my own drawing at 1x.)
+  run(WAVERLEY_W23_STREAMERS.tailA,t=>.018-.008*t,mir);
+  // (No knot disc: a round knot over two loops and two tails read as a little figure in my own drawing at 1x.)
+  loop(kf,ko,Math.PI*.92,.078,.056,mir);loop(kf,ko,Math.PI*.08,.07,.05,mir);
   // The plinth tail: from the swag's hand, behind the swag, out under it and down in an S to the plinth.
   run(WAVERLEY_W23_STREAMERS.plinthTail,t=>.017-.005*t,mir);
  }
@@ -378,9 +379,8 @@ export function bookingHallStreamers():BookingHallFriezePart[]{
 /** Wave 23: the painted streamers' control points (the left half; panel f, o). ASSUMED, R-wv1-c2. */
 export const WAVERLEY_W23_STREAMERS={
  bow:[.4,.955] as const,
- tailA:[[.4,.95],[.388,.915],[.398,.88],[.384,.845],[.39,.81]] as const,
- tailB:[[.407,.948],[.426,.915],[.417,.882],[.432,.85],[.425,.822]] as const,
- plinthTail:[[.215,.70],[.25,.62],[.282,.55],[.296,.49],[.282,.43],[.298,.375],[.29,.33]] as const,
+ tailA:[[.4,.95],[.392,.915],[.41,.88],[.398,.845],[.418,.81],[.41,.785]] as const,
+ plinthTail:[[.215,.70],[.26,.63],[.30,.56],[.322,.50],[.308,.44],[.33,.385],[.318,.33]] as const,
 } as const;
 /** The dome's glass height over the hall floor at plan radius r from its axis (a spherical cap on the drum). */
 export function bookingHallDomeY(r:number):number{
