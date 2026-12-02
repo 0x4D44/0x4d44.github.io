@@ -26,13 +26,13 @@ test('wave 22 F5 item 5 (R-wv1-d2): the sign box\'s front panel in a slim pink f
 test('wave 22 F5 item 3 (R-wv1-d2): a slimmer near trunk, one material foot to fork, shaded round as the far columns',()=>{
  assert.ok(NEAR_TREE.r<=.16,'slim');
  const nt=steps().nearTree as {x:number;z:number;y0:number},W=mesh('waverley-steps-wall').geometry,P=W.getAttribute('position'),C=W.getAttribute('color'),N=W.getAttribute('normal');
- const [r,g,b]=rgb(STEPS_COLOURS.tree);let n=0,odd=0;const dirs=new Set<number>();
- for(let i=0;i<P.count;i++){if(P.getY(i)<nt.y0+.05||P.getY(i)>nt.y0+3||Math.hypot(P.getX(i)-nt.x,P.getZ(i)-nt.z)>NEAR_TREE.r+.01)continue;n++;
+ const [r,g,b]=rgb(STEPS_COLOURS.tree);let n=0,odd=0,bent=0;const dirs=new Set<number>();
+ for(let i=0;i<P.count;i++){if(P.getY(i)<nt.y0+.05||P.getY(i)>nt.y0+2||Math.hypot(P.getX(i)-nt.x,P.getZ(i)-nt.z)>NEAR_TREE.r+.01)continue;n++;
   // one material: no vertex of the foot or shaft tinted off the trees' white (NEAR_SHADE and the foot shade only scale it)
   const k=C.getX(i)/r;if(Math.abs(C.getY(i)-g*k)>2e-3||Math.abs(C.getZ(i)-b*k)>2e-3)odd++;
   // round: each vertex's normal radial (pass 2's fill bent them all one way, a flat strip)
-  const rx=P.getX(i)-nt.x,rz=P.getZ(i)-nt.z,l=Math.hypot(rx,rz),nl=Math.hypot(N.getX(i),N.getZ(i));if(l>1e-3&&nl>1e-3&&(rx*N.getX(i)+rz*N.getZ(i))/(l*nl)>.99)dirs.add(Math.round(Math.atan2(rz,rx)*4));}
- assert.ok(n>=20,`${n} trunk vertices`);assert.equal(odd,0,'no tinted facet');assert.ok(dirs.size>=8,`${dirs.size} radial normal directions round the shaft`);
+  const rx=P.getX(i)-nt.x,rz=P.getZ(i)-nt.z,l=Math.hypot(rx,rz),nl=Math.hypot(N.getX(i),N.getZ(i));const cos=l>1e-3&&nl>1e-3?(rx*N.getX(i)+rz*N.getZ(i))/(l*nl):1;if(cos>.99)dirs.add(Math.round(Math.atan2(rz,rx)*4));else bent++;}
+ assert.ok(n>=20,`${n} trunk vertices`);assert.equal(odd,0,'no tinted facet');assert.ok(dirs.size>=8,`${dirs.size} radial normal directions round the shaft`);assert.equal(bent,0,'every shaft normal radial');
 });
 
 test('wave 22 F5 item 2 (R-wv1-d2): the lower end screen pale green-grey glass',()=>{
