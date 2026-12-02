@@ -643,9 +643,9 @@ export function lanternMaterial():THREE.MeshLambertMaterial{
 }
 /** Wave 23 (station baselines d752f33c s2, wv-footbridge-p11: "the lift or kiosk glass at x 100-330, y 320-580 is an unlit mid blue-grey
  *  with no interior light"): the lift cases' glass lit from inside after dark, emissive added at full night, linear: a soft warm white, as a
- *  lift car's lamps through glass. By day uWinNight is 0 and the glass is the paint's own (paintMaterial, vertex colour P.caseGlass).
+ *  lift car's lamps through glass (pass 2: 0.085, 0.075, 0.055 MEASURED a neutral grey 125, 124, 122 in wv-footbridge-p11 at (250,350)-(300,440); warmer, as the shed's lamps). By day uWinNight is 0 and the glass is the paint's own (paintMaterial, vertex colour P.caseGlass).
  *  ASSUMED: no photo shows a Waverley lift case after dark; set below the soffit's 0.11 that read a pale beige (WAVERLEY_BRIDGE_NIGHT). */
-export const WAVERLEY_CASE_GLASS_NIGHT=[.085,.075,.055] as const;
+export const WAVERLEY_CASE_GLASS_NIGHT=[.08,.064,.034] as const;
 export function caseGlassMaterial():THREE.MeshLambertMaterial{
  const m=paintMaterial(material('whiteSteel')),before=m.onBeforeCompile,key=m.customProgramCacheKey();
  m.onBeforeCompile=(shader,renderer)=>{

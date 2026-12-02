@@ -173,7 +173,7 @@ test('S6 wave 23: the lift cases\' glass is its own draw, lit from inside after 
  try{
   const sh={uniforms:{} as Record<string,unknown>,fragmentShader:'#include <common>\n#include <emissivemap_fragment>\n#include <lights_fragment_end>',vertexShader:'#include <common>'};
   m.onBeforeCompile(sh as never,undefined as never);
-  assert.match(sh.fragmentShader,/totalEmissiveRadiance \+= vec3\( 0\.085, 0\.075, 0\.055 \) \* uWinNight;/);
+  assert.match(sh.fragmentShader,/totalEmissiveRadiance \+= vec3\( 0\.080, 0\.064, 0\.034 \) \* uWinNight;/);
   assert.equal(sh.uniforms.uWinNight,windowNight,'gated on the night level: by day uWinNight is 0');
   const [r,g,b]=WAVERLEY_CASE_GLASS_NIGHT;assert.ok(r>=g&&g>=b&&r<.11,'a soft warm white, under the 0.11 that read pale beige');
   assert.notEqual(m.customProgramCacheKey(),caseGlassMaterial().customProgramCacheKey()+'x');
