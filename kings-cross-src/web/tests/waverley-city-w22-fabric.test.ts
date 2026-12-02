@@ -1,12 +1,12 @@
 // Wave 22 city (C5, C6), re-landed in wave 23: the far-face window variation withdrawn (every face's lots as BASE); the named cream block cooled to grey-brown;
 // near stacks with copes and separate cans; the hotel flat-roofed and ribbon-glazed; denser Old Town dormers; the Calton lane's edges
-// withdrawn (pass 4); East Princes Street Gardens' lawn grained and less saturated (web/src/waverley-city.ts FACADE_WINDOWS,
-// WEATHERED_NAMED_COOL, NEAR_POTS, MODERN_GLASS, OLD_TOWN_DORMERS; waverley-city-ground.ts LAWN_TONE).
+// withdrawn (pass 4); East Princes Street Gardens' lawn tone withdrawn (w23 pass 2), as BASE (web/src/waverley-city.ts FACADE_WINDOWS,
+// WEATHERED_NAMED_COOL, NEAR_POTS, MODERN_GLASS, OLD_TOWN_DORMERS).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {buildWaverleyCity,FACADE_WINDOWS,FACADE_WINDOWS_GLSL,WEATHERED_NAMED,WEATHERED_NAMED_COOL,namedCool,NEAR_POTS,nearPots,OLD_TOWN_DORMERS,WAVERLEY_CITY_OMIT_IDS} from '../src/waverley-city.ts';
-import {LAWN_TONE,groundCrisp} from '../src/waverley-city-ground.ts';
+import {groundCrisp} from '../src/waverley-city-ground.ts';
 import {createTerrain} from '../../core/terrain.ts';
 import type {TerrainFile} from '../../core/terrain.ts';
 import terrainFile from '../src/data/waverley-terrain.json' with {type:'json'};
@@ -62,14 +62,13 @@ test('W22 C5: a stack near a frozen eye carries a cope and separate cans; the ho
  }finally{city.dispose();}
 });
 
-test('W22 C6: the ground program carries the East gardens lawn tone, and no Calton lane lift (withdrawn, pass 4)',()=>{
+test('W23 C6: the ground program carries neither the Calton lane lift (withdrawn, w22 pass 4) nor the East gardens lawn tone (withdrawn, w23 pass 2)',()=>{
+ // replaces the W22 lawn-tone assertions, deliberately: waverley-w23-fabric-p1-cmp-score.md HOLD, the desaturated Scott lawn (sat 0.44)
+ // moved away from R-wv3-b (0.69; BASE 0.70), so the lawn is BASE's again
  const m=groundCrisp(new THREE.MeshLambertMaterial({map:new THREE.Texture()}));
  const sh={vertexShader:'#include <common>\n#include <begin_vertex>',fragmentShader:'#include <common>\n#include <map_fragment>\n#include <normal_fragment_maps>',uniforms:{}} as unknown as THREE.WebGLProgramParametersWithUniforms;
  m.onBeforeCompile(sh,{} as THREE.WebGLRenderer);
- assert.match(sh.fragmentShader,new RegExp(`mix\\( diffuseColor\\.rgb, vec3\\( dot\\( diffuseColor\\.rgb, vec3\\( 0\\.2126, 0\\.7152, 0\\.0722 \\) \\) \\), ${(1-LAWN_TONE.sat).toFixed(3)} \\* ltIn \\)`));
- // the boxes: the lane's measured points inside, the castle view's West lawn outside the lawn box
- assert.doesNotMatch(sh.fragmentShader,/laneIn/);
- assert.ok(LAWN_TONE.box[0]>-344&&LAWN_TONE.box[0]<=-326,'West Princes Street Gardens (to -344) untouched');
+ assert.doesNotMatch(sh.fragmentShader,/laneIn/);assert.doesNotMatch(sh.fragmentShader,/\bltIn\b|ltPx|ltN/);
 });
 
 test('W22 C5 pass 2: a ribbon-glazed face keeps its bands unbroken: no blind, paired or shrunk bay',()=>{

@@ -656,17 +656,6 @@ export const LAWN_FLAT={reach:.25,flat:.75,wide:6,clamp:[.8,1.25] as const,soft:
  *  raycast, the band edge at x -235 seen 20 m off along the slope): a band's edge ramps over at least `soft` of a band (1.5 m at 5 m), so near
  *  the eye the stripes shade into each other as a mown lawn's do; far off the pixel's span (fwidth) is the wider ramp, as before. ASSUMED. */
 export const LAWN_MOWN={box:[-940,-60,-80,490] as const,width:5,soft:.3,amp:.12,fade:[.2,.45] as const,turf:{cells:[.9,2.7] as const,amp:.07,fade:[.6,1.6] as const}} as const;
-/** W22 C6 (both city scorers, d2579a64: wv-scott-monument's lawn, x 0-1000, y 470-800, "broad shading facets and smooth saturated
- *  fills"; MEASURED on BASE, (90,128,40) to (97,138,39) at x 100-900; R-wv3-b's lawn a bright but less acid green with a fine sward): on a
- *  mown lawn near the eye (LAWN_EVEN's mask) inside `box` (East Princes Street Gardens, x from LAWN_MOWN's East extent, -326 to -72;
- *  the castle view's West lawn is not touched) the colour keeps `sat` of its saturation (linear, about its luminance), and the sward
- *  is grained `amp` darker to lighter by a noise on `cells` m lattices (weighted `mix`), faded out as a pixel spans more than `fade` m.
- *  ASSUMED. */
-// pass 2 (own capture p1: the lawn barely changed at native size): sat .78 to .68, amp .12 to .16, the grain reaching the mid-ground (fade .05-.35 to .08-.6)
-// pass 3 (landing scorer, waverley-w22-fabric-p1-cmp-score.md: the grain stretched into horizontal streaks along the slope): it fades by the
-// pixel's longer ground footprint (at the Scott eye's grazing angle the footprint up the screen is many times the one across), over .02-.06 m
-// (own capture p3: at .06-.3 the 10-degree view still drew the cells 5:1 as streaks past 12 m; the grain is kept only where the cells stay round)
-export const LAWN_TONE={box:[-330,-60,-80,490] as const,sat:.68,cells:[.22,.6,1.5] as const,mix:[.35,.35,.3] as const,amp:.16,fade:[.02,.06] as const} as const;
 export const STREET_NEAR={near:[50,80],bare:.25,edge:[.015,.05],crisp:.85,cells:[.07,.22,1.4],mix:[.4,.35,.25],amp:.16,fade:[.03,.15],patchCell:6,patch:[.62,.78],patchTone:.88} as const;
 /** W22 C3 (city scorer s1, d2579a64: wv-scott-monument x 0-1000, y 590-760, the paths wide grey bands with wavy, terrain-draped edges;
  *  R-wv3-b shows crisp, narrow, dark tarmac). The map's 1 m texel draws a path's edge as the bilinear field's half-way line, which wanders
@@ -759,12 +748,6 @@ export function groundCrisp<M extends THREE.MeshLambertMaterial>(m:M):M{
     diffuseColor.rgb *= 1.0 + ${f(LAWN_MOWN.amp)} * ( 2.0 * mownSq - 1.0 ) * ( 1.0 - smoothstep( ${f(LAWN_MOWN.fade[0])}, ${f(LAWN_MOWN.fade[1])}, mownW ) ) * mownIn;
     float turfPx = fwidth( vCrispW.x ) + fwidth( vCrispW.z ), turfN = 0.5 * tuftNoise( vCrispW.xz / ${f(LAWN_MOWN.turf.cells[0])} + 21.7 ) + 0.5 * tuftNoise( vCrispW.xz / ${f(LAWN_MOWN.turf.cells[1])} + 5.3 );
     diffuseColor.rgb *= 1.0 + ${f(LAWN_MOWN.turf.amp)} * ( 2.0 * turfN - 1.0 ) * ( 1.0 - smoothstep( ${f(LAWN_MOWN.turf.fade[0])}, ${f(LAWN_MOWN.turf.fade[1])}, turfPx ) ) * mownIn; }
-   // W22 C6: East Princes Street Gardens' lawn less saturated, its sward grained (LAWN_TONE)
-   { float ltIn = step( ${f(LAWN_TONE.box[0])}, vCrispW.x ) * step( vCrispW.x, ${f(LAWN_TONE.box[1])} ) * step( ${f(LAWN_TONE.box[2])}, vCrispW.z ) * step( vCrispW.z, ${f(LAWN_TONE.box[3])} ) * crispLawn;
-    float ltPx = max( length( dFdx( vCrispW.xz ) ), length( dFdy( vCrispW.xz ) ) ); // pass 3: the pixel's longer footprint, so the grain fades before it stretches
-    float ltN = ${LAWN_TONE.cells.map((c,i)=>`${f(LAWN_TONE.mix[i])} * tuftNoise( vCrispW.xz / ${f(c)} + ${f(31.7+i*4.3)} )`).join(' + ')};
-    diffuseColor.rgb *= 1.0 + ${f(LAWN_TONE.amp)} * ( 2.0 * ltN - 1.0 ) * ( 1.0 - smoothstep( ${f(LAWN_TONE.fade[0])}, ${f(LAWN_TONE.fade[1])}, ltPx ) ) * ltIn;
-    diffuseColor.rgb = mix( diffuseColor.rgb, vec3( dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ) ), ${f(1-LAWN_TONE.sat)} * ltIn ); }
   } }
  diffuseColor.rgb = mix( diffuseColor.rgb, gpTone, gpOn ); // W22 C3 (GARDEN_PATHS)
 #endif`).replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
