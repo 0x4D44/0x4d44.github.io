@@ -126,7 +126,7 @@ export const WAVERLEY_ROOF_PLANT={size:[1.5,1.9,2.8],boxes:[[36,10],[60,-46],[20
  *  Places and sizes ASSUMED (no source places them; real scale for a walkway and a small plant room, read off R-wv1-a); the cabin sits on
  *  the furrow at 96, whose foot the ridge at 102 hides from North Bridge, so its upper 1.7 m shows. */
 export const WAVERLEY_W22_ROOF_KIT={
- gantry:{z:10,x:[84,105] as const,width:.8,lift:.3,toe:.12,knee:.5,handrail:1.05,bar:.045,post:1.5,deck:grey(.2),rail:grey(.66)},
+ gantry:{z:10,x:[84,105] as const,width:.8,lift:.15,toe:.12,skirt:grey(.36),knee:.5,handrail:1.05,bar:.045,post:1.5,deck:grey(.2),rail:grey(.66)},
  cabin:{at:[96,17] as const,size:[2.4,2.7,3.2] as const,tone:grey(.48),door:[.9,2] as const,louvre:[.9,.5] as const,doorTone:grey(.2),lid:.12,lidTone:grey(.36)},
 } as const;
 /** The roof's height (y) at east coordinate x: gutter at each furrow, ridge midway, straight slopes. */
@@ -350,7 +350,8 @@ export function roofFurnitureBatch(outer:readonly Pt[],holes:readonly (readonly 
   rails.poly([[xa,ya,kz[0]],[xb,yb,kz[0]],[xb,yb,kz[1]],[xa,ya,kz[1]]],undefined,{facing:[0,1,0],color:Kg.deck});
   for(const [i,zz]of kz.entries()){
    const out:V3=[0,0,i?1:-1],band=(lo:number,hi:number,color:Rgb):void=>rails.poly([[xa,ya+lo,zz],[xb,yb+lo,zz],[xb,yb+hi,zz],[xa,ya+hi,zz]],undefined,{facing:out,color});
-   band(-Kg.toe/2,Kg.toe/2,Kg.deck);band(Kg.knee-Kg.bar,Kg.knee,Kg.rail);band(Kg.handrail-Kg.bar,Kg.handrail,Kg.rail);
+   // pass 2 (w22 roof p1 score: black wedges under the deck where it meets the slope): a skirt from the glazing up to the deck, no gap below
+   band(-Kg.lift,0,Kg.skirt);band(-Kg.toe/2,Kg.toe/2,Kg.deck);band(Kg.knee-Kg.bar,Kg.knee,Kg.rail);band(Kg.handrail-Kg.bar,Kg.handrail,Kg.rail);
    const n=Math.max(1,Math.round((xb-xa)/Kg.post));
    for(let j=0;j<n;j++){const x=xa+(xb-xa)*j/n,yy=y(x);rails.poly([[x-Kg.bar/2,yy-Kg.toe/2,zz],[x+Kg.bar/2,yy-Kg.toe/2,zz],[x+Kg.bar/2,yy+Kg.handrail,zz],[x-Kg.bar/2,yy+Kg.handrail,zz]],undefined,{facing:out,color:Kg.rail});}
   }
@@ -552,14 +553,20 @@ export const WAVERLEY_GABLE_GLAZING={sky:.5,grey:.45,glass:.12,bar:.78,mullion:.
  *    `lift` over the pane, box-filtered over the pixel and faded out by `mullionNear` as the bars close to under ~3 px;
  *  - `silver`: the panes' blue-grey shifted toward neutral aluminium (linear multipliers).
  *  ASSUMED values, read off R-wv1-a (no published section); the 0.6 m module is the cassettes' (waverley-station-textures.ts). */
-export const WAVERLEY_W22_CASSETTE={fold:[.8,1.16] as const,cell:[1.2,.6] as const,spread:.14,cellNear:[.15,.4] as const,
- mullion:.6,width:.045,lift:1.3,mullionNear:[.12,.3] as const,silver:[1.05,1.02,.93] as const,
+// Pass 2 (w22 roof p1 score, HOLD: in wv-calton-hill-d2, x 0-1280 / y 450-800, and wv-north-bridge-west, x 0-640 / y 560-800, "a bold white
+// tile grid": down-slope bars ~16 px apart with the wave 12 cross-bars at the same spacing, so square cells, and each cassette its own tone, a
+// checkerboard; wv1-a reads as fine silver stripes): the down-slope bars twice as close (0.3 m) and thinner; by day the wave 12 lines
+// (WAVERLEY_W12_CASSETTE_BARS: a transom every 0.6 m, a faint mullion every 0.4 m) are divided back out here and replaced by `joint`, a
+// cross-joint every `joint.every` m (four bar spacings), `joint.lift` (dimmer than the bars); the per-cassette tone a third (spread .14 ->
+// .05) and faded out from nearer (`cellNear`).
+export const WAVERLEY_W22_CASSETTE={fold:[.8,1.16] as const,cell:[1.2,.6] as const,spread:.05,cellNear:[.06,.2] as const,
+ mullion:.3,width:.025,lift:1.3,mullionNear:[.12,.3] as const,silver:[1.05,1.02,.93] as const,joint:{every:1.2,width:.03,lift:.35},
  /** Pass 3 (p1 capture: in wv-waverley-bridge-east the nearest glass, 5-15 m off, a bar every 40-140 px, read as broad white stripes):
   *  the lift falls to `closeFloor` of itself where a bar period spans more than ~1/`close[0]` px, full again by ~1/`close[1]` px (S1's
   *  rows, 10-15 px a period, keep it). ASSUMED. */
  close:[.012,.04] as const,closeFloor:.3} as const;
 function w22CassetteChunk():string{
- const C=WAVERLEY_W22_CASSETTE,P=WAVERLEY_ROOF_PROFILE,f=(v:number)=>v.toFixed(4);
+ const C=WAVERLEY_W22_CASSETTE,P=WAVERLEY_ROOF_PROFILE,B=WAVERLEY_W12_CASSETTE_BARS,f=(v:number)=>v.toFixed(4);
  return `// waverley-roof-w22-cassette-begin
 #ifdef USE_MAP
 {
@@ -573,7 +580,11 @@ function w22CassetteChunk():string{
   float w22MullionNear = 1.0-smoothstep(${f(C.mullionNear[0])},${f(C.mullionNear[1])},fwidth(w22MullionU));
   w22MullionNear *= mix(${f(C.closeFloor)},1.0,smoothstep(${f(C.close[0])},${f(C.close[1])},fwidth(w22MullionU)));
   float w22Mullion = 1.0+${f(C.lift)}*waverleyRoofBar(w22MullionU,${f(C.width/C.mullion)})*w22MullionNear;
-  vec3 w22K = vec3(${C.silver.map(f).join(',')})*mix(${f(C.fold[0])},${f(C.fold[1])},w22Fold)*w22Cell*w22Mullion;
+  // pass 2: the wave 12 lines divided back out (the same filtered pulses as roof-bar-lines), the sparser, dimmer cross-joints in their place
+  float w22W12 = 1.0+${f(B.lift)}*waverleyRoofBar(w22Plan.x/${f(B.transom)},${f(B.width/B.transom)})+${f(B.mullionLift)}*waverleyRoofBar(w22Plan.y/${f(B.mullion)},${f(B.width/B.mullion)});
+  float w22JointU = w22Plan.x/${f(C.joint.every)};
+  float w22Joint = 1.0+${f(C.joint.lift)}*waverleyRoofBar(w22JointU,${f(C.joint.width/C.joint.every)})*(1.0-smoothstep(${f(C.mullionNear[0])},${f(C.mullionNear[1])},fwidth(w22JointU)));
+  vec3 w22K = vec3(${C.silver.map(f).join(',')})*mix(${f(C.fold[0])},${f(C.fold[1])},w22Fold)*w22Cell*w22Mullion*w22Joint/w22W12;
   w22K = mix(vec3(1.0),w22K,WAVERLEY_SHEEN_DAY);
   reflectedLight.directDiffuse *= w22K;
   reflectedLight.indirectDiffuse *= w22K;

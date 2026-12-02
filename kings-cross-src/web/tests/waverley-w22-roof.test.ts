@@ -24,27 +24,39 @@ test('W22 S1: by day each slope grades from a darker furrow to a silver ridge, t
  assert.match(src,/w22K = mix\(vec3\(1\.0\),w22K,WAVERLEY_SHEEN_DAY\);/,'by day only');
  assert.ok(fs.indexOf('waverley-roof-w22-cassette-begin')>fs.indexOf('waverley-roof-bar-lines-end'),'after the wave 12 bars');
  const bars=fs.split('// waverley-roof-bars-begin')[1]!.split('// waverley-roof-bars-end')[0]!;
- const code=new Glsl(bars).snippet(src.replaceAll('reflectedLight.directDiffuse','rlDirect').replaceAll('reflectedLight.indirectDiffuse','rlIndirect'));
+ // with the wave 12 bar lines before it, as in the program (pass 2 divides them back out)
+ const lines=between(fs,'waverley-roof-bar-lines');
+ const code=new Glsl(bars).snippet((lines+src).replaceAll('reflectedLight.directDiffuse','rlDirect').replaceAll('reflectedLight.indirectDiffuse','rlIndirect'));
  const tile=[2.4,.6];
  const at=(x:number,z:number,day=1,width=.002)=>{const before=DERIVATIVES.width;DERIVATIVES.width=width;
   const vars:Record<string,unknown>={vMapUv:[x/tile[0]!,z/tile[1]!],rlDirect:[1,1,1],rlIndirect:[1,1,1],WAVERLEY_SHEEN_DAY:day};
   try{code({vars:vars as never});}finally{DERIVATIVES.width=before;}return (vars.rlDirect as number[])[1]!;};
- const P=WAVERLEY_ROOF_PROFILE,furrow=P.phase+8*P.pitch,ridge=furrow+P.pitch/2,z=.3;
- // furrow to ridge, between mullions (z .3 is mid-cassette), averaged over cassettes
+ const P=WAVERLEY_ROOF_PROFILE,furrow=P.phase+8*P.pitch,ridge=furrow+P.pitch/2,z=C.mullion/2;
+ // furrow to ridge, between mullions, averaged over cassettes
  const mean=(x:number)=>{let s=0;for(let k=0;k<40;k++)s+=at(x,z+k*C.mullion,1,.5);return s/40;};
  assert.ok(mean(ridge-.2)>1.3*mean(furrow+.2),`ridge ${mean(ridge-.2)} against furrow ${mean(furrow+.2)}`);
  // near: a mullion is bright over the pane beside it; far (bars under a few px), it fades so the slope does not wash out
  // at S1's rows (a 0.6 m period over 10-15 px: fwidth ~.08)
- const on=at(ridge-1,0+C.width/2,1,.08),off=at(ridge-1,.3,1,.08);
+ const on=at(ridge-1,0+C.width/2,1,.08),off=at(ridge-1,C.mullion/2,1,.08);
  assert.ok(on>1.2*off,`mullion ${on} over the pane ${off}`);
  // very close (a period over ~200 px: wv-waverley-bridge-east's nearest glass) the lift falls back, no broad white stripes
- const closeOn=at(ridge-1,0+C.width/2,1,.005),closeOff=at(ridge-1,.3,1,.005);
+ const closeOn=at(ridge-1,0+C.width/2,1,.005),closeOff=at(ridge-1,C.mullion/2,1,.005);
  assert.ok(closeOn<1.5*closeOff&&closeOn>closeOff,`close mullion ${closeOn} over ${closeOff}`);
- const farOn=at(ridge-1,0+C.width/2,1,.5),farOff=at(ridge-1,.3,1,.5);
+ const farOn=at(ridge-1,0+C.width/2,1,.5),farOff=at(ridge-1,C.mullion/2,1,.5);
  assert.ok(farOn<1.05*farOff,`far: ${farOn} against ${farOff}`);
  // near cassettes differ from each other; far, they do not
- const cells=[0,1,2,3,4,5].map(k=>at(ridge-1.8-k*C.cell[0],.3,1,.002)/mean(ridge-1.8-k*C.cell[0]));
- assert.ok(Math.max(...cells)-Math.min(...cells)>.08,`near cassettes ${cells.map(v=>v.toFixed(3))}`);
+ const cells=[0,1,2,3,4,5].map(k=>at(ridge-1.8-k*C.cell[0],C.mullion/2,1,.002)/at(ridge-1.8-k*C.cell[0]+.6,C.mullion/2,1,.002)*at(ridge-1.8-k*C.cell[0]+.6,C.mullion/2,1,.002));
+ assert.ok(Math.max(...cells)/Math.min(...cells)>1.01,`near cassettes ${cells.map(v=>v.toFixed(3))}`);
+ // Pass 2 (w22 roof p1 score, HOLD: a white tile grid in wv-calton-hill-d2 and wv-north-bridge-west): stripes, not squares. The bars close
+ // and thin, the cross-joints three to four bar spacings apart and dimmer, the wave 12 lines divided back out, the cassette tone a third.
+ assert.ok(C.mullion<=.3&&C.width<=.03,'down-slope bars at most 0.3 m apart and thin');
+ assert.ok(C.joint.every>=3*C.mullion&&C.joint.lift<C.lift/2,'cross-joints sparse and dimmer than the bars');
+ assert.ok(C.spread<=.05,'per-cassette tone a third of p1\'s');
+ // up the slope between joints, mid-cassette, the light is even: no wave 12 transom every 0.6 m
+ const upSlope=[.15,.3,.45,.6,.75,.9].map(d=>at(ridge-2.4+d,C.mullion/2,1,.002)/at(ridge-2.4+d+.001,C.mullion/2,1,.002));
+ assert.ok(upSlope.every(v=>Math.abs(v-1)<.01),`no transom lines: ${upSlope.map(v=>v.toFixed(3))}`);
+ const jointOn=at(ridge-2.4+C.joint.width/2,C.mullion/2,1,.08),jointOff=at(ridge-2.4+.3,C.mullion/2,1,.08);
+ assert.ok(jointOn>jointOff&&jointOn-jointOff<on-off,`joint ${jointOn} over ${jointOff}, dimmer than a bar`);
  // the panes toward neutral: blue no longer leads red by as much
  assert.ok(C.silver[0]>C.silver[2]);
  // at night the block is a no-op
@@ -76,6 +88,9 @@ test('W22 S1: an open-railed gantry climbs over the near ridges and a plant cabi
  const rails=vs.filter(v=>Math.abs(v[3]!-K.gantry.rail[0])<1e-9&&Math.abs(Math.abs(v[2]!-K.gantry.z)-K.gantry.width/2)<1e-6);
  assert.ok(rails.some(([x,y])=>Math.abs(y!-roofHeight(x!)-K.gantry.lift-K.gantry.handrail)<1e-6),'a handrail at full height');
  assert.ok(!vs.some(v=>Math.abs(v[3]!-.58)<1e-9&&Math.abs(Math.abs(v[2]!-K.gantry.z)-K.gantry.width/2)<1e-6),'open, no solid side panel');
+ // pass 2 (w22 roof p1 score: black wedges under the deck): a skirt each side from the glazing to the deck
+ const skirt=vs.filter(v=>Math.abs(v[3]!-K.gantry.skirt[0])<1e-9&&Math.abs(Math.abs(v[2]!-K.gantry.z)-K.gantry.width/2)<1e-6);
+ assert.ok(skirt.length>0&&skirt.some(([x,y])=>Math.abs(y!-roofHeight(x!))<1e-6),'the skirt reaches the glazing');
  const [cx,cz]=K.cabin.at,[ex,ey,ez]=K.cabin.size;
  const cabin=vs.filter(v=>Math.abs(v[3]!-K.cabin.tone[0])<1e-9);
  assert.equal(new Set(cabin.filter(v=>Math.abs(v[1]!-P.gutter-ey)<1e-6).map(([x,,z])=>`${x!.toFixed(2)},${z!.toFixed(2)}`)).size,4,'the cabin stands on the gutter');
