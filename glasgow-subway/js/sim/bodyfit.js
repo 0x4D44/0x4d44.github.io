@@ -748,6 +748,7 @@ export function fitScalp(THREE, root, o = {}) {
     look: for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let e = -1; e <= 1; e++) { const A = dirs.get(key(ux + a * cell, uy + b * cell, uz + e * cell)); if (!A) continue;
       for (let j = 0; j < A.length; j += 4) if (A[j + 3] > r - S.under * d && A[j + 3] < r + S.near * d && (A[j] - ux) ** 2 + (A[j + 1] - uy) ** 2 + (A[j + 2] - uz) ** 2 < cell * cell) { cov[i] = 1; ncov++; break look; } }
   }
+  if (S.crown != null) for (let i = 0; i < n; i++) if (cand[i] && !cov[i] && (P.getY(i) - ey) / d > S.crown) { cov[i] = 1; ncov++; }   /* (crown: the top of the head counts as covered - a parting the strands leave open showed skin at the crown, review 82; the shader still cuts the front hairline) */
   if (!ncov) return null;
   // close the small holes: grow the cover by a little, then shrink it back by as much
   const R = S.close * d, gc = R, gk = (x, y, z) => (Math.floor(x / gc) + 512) * 1048576 + (Math.floor(y / gc) + 512) * 1024 + (Math.floor(z / gc) + 512), grid = new Map();
@@ -778,7 +779,7 @@ export function fitScalp(THREE, root, o = {}) {
   // the cap: the same vertices, its own triangles, the colour of the hair
   const cg = new T.BufferGeometry(); for (const a of ['position', 'normal', 'skinIndex', 'skinWeight']) if (g.attributes[a]) cg.setAttribute(a, g.attributes[a]);
   cg.setIndex(out); if (g.boundingSphere) cg.boundingSphere = g.boundingSphere.clone(); if (g.boundingBox) cg.boundingBox = g.boundingBox.clone();
-  const hm = hair[0].material, col = hairColour(T, hm).multiplyScalar(S.dim || 1);   /* (dim: the texture's mean under a light dyed tint reads lighter and flatter than the shaded strands - a wedge at the parting, review 81) */
+  const hm = hair[0].material, col = S.col ? new T.Color(S.col) : hairColour(T, hm).multiplyScalar(S.dim || 1);   /* (col: sRGB, read off the lit strands where the texture's mean is far darker than they render - review 82) */   /* (dim: the texture's mean under a light dyed tint reads lighter and flatter than the shaded strands - a wedge at the parting, review 81) */
   const mat = new T.MeshStandardMaterial({ color: col, roughness: Math.max(0.92, hm.roughness != null ? hm.roughness : 0), metalness: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); mat.name = 'scalp_' + (hm.name || '');
   if (!sparse) {   // the edge of the cap is cut across its outermost triangles, half way between a covered vertex and a bare one, so the hairline is a smooth line and not the saw-teeth of the mesh
     // ...and at the front it stops at a rounded hairline set back from the brow and curving down to the ears (people review 2: the hair's see-through wisps at the

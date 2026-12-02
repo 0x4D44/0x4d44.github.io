@@ -401,7 +401,9 @@ try {
   // people: real skinned-vertex audit (soles on the floor / seat, heads under the curved ceiling, inside the walls, no overlaps) + scale + eye height
   const au1 = await ev(p, () => { __sim.render(); __sim.render(); return __sim.peopleAudit(); });
   ok('saloon people: feet on floor/seat, heads below the ceiling profile, inside the walls, no overlaps', au1.checked >= 5 && au1.bad.length === 0, JSON.stringify(au1));
-  const pi = await ev(p, () => { const w = __sim.walker(); w.sit = false; w.sitK = 0; w.place(0, w.z, 0); return __sim.peopleInfo(); });
+  // (on the full model: the far model's simplified hair stands ~1 cm taller - adult_camo_cap 1.896 m against 1.884 - and this ran before or after people.glb arrived by chance, review 82)
+  const pi = await ev(p, async () => { const c = __sim.sim.crowd; for (let i = 0; i < 600 && c && !c.chars.every((x) => x.node); i++) await new Promise((r) => setTimeout(r, 200));
+    const w = __sim.walker(); w.sit = false; w.sitK = 0; w.place(0, w.z, 0); return __sim.peopleInfo(); });
   // (2026-11-15: 1.80 -> 1.86 m. People review 1 found nobody over 1.80 m; tall people are real, and in the low Glasgow car they only stand where the ceiling
   //  profile clears every vertex of their clips (AnimCrowd._fitsStandAt) - the saloon audit above checks the heads.)
   ok('people scale: every character <= 1.86 m (+3 cm for hair/arms), clips shared (idle/walk/sit/phone/talk/pole)', pi.maxH <= 1.89 && pi.chars >= 10 && ['idle', 'walk', 'sit', 'phone', 'talk', 'pole'].every((k) => pi.clips.includes(k)), JSON.stringify(pi));
