@@ -1606,6 +1606,12 @@ export class AnimCrowd {
    *  lvl 0: normal wanderer / queuer (slab inset 0.22); 1: passenger going for a door / the stairs (inset 0.12, still walks round people); 2: boxed-in passenger (floor, and no
    *  closer than 0.36 m to anyone it is closing on - 0.3 m let one brush past another at 0.19 m pelvis to pelvis, review 76).
    *  Returns false when there is no way forward (the person then faces the goal and stands still - never a random shuffle). */
+  /** the player, ahead on the way a walker faces: brake for the 0.86 m _freeStep keeps them off, from far enough out to do it at a walking pace. Without it the picked heading veered round
+   *  the player, the way they faced did not yet, the step failed and they braked at 3.9 m/s2 from 1.1 m/s - in the first five seconds of every St Enoch visit, 1.8 m from the eye (review 82) */
+  _walkerCap(p, hx, hz) { const w = this.walker; if (!w) return Infinity; const ex = w.x - p.x, ez = w.z - p.z, dd = Math.hypot(p.tx - p.x, p.tz - p.z) || 1; let cap = Infinity;   /* (along the way they face and the heading _step picked - not the line to the target, which stopped a piper dead before the player with 9 m to go, though a veer round was clear: a line that keeps out of the 0.86 m circle is not braked for - someone walking past is not stopped alongside) */
+    for (const [ux, uz] of [[-Math.sin(p.yaw), -Math.cos(p.yaw)], [hx, hz]]) { const proj = ex * ux + ez * uz, L = Math.abs(ex * uz - ez * ux); if (proj <= 0 || L >= 0.88) continue;   /* (stop where the 0.4 m look-ahead of _step would enter the circle: there every heading fails, and that brake is 3.9 m/s2) */
+      cap = Math.min(cap, Math.sqrt(2 * 1.2 * Math.max(0, proj - Math.sqrt(0.88 * 0.88 - L * L) - Math.min(dd, 0.4) - 0.02))); }
+    return cap; }
   _step(p, dt, sp, lvl = 0) {
     sp *= this._paceK(p); sp = Math.min(sp, (p.char ? p.char.walkSpeed : 1.3) * 1.3);   // never faster than the walk cycle can plausibly cover (stride matching handles the rest)
     const dx = p.tx - p.x, dz = p.tz - p.z, d = Math.hypot(dx, dz); if (d < 1e-4) return true;
@@ -1628,7 +1634,7 @@ export class AnimCrowd {
       p.yawT = Math.atan2(-dx, -dz); return false; }
     if (pick.off * side < 0) { p.side = -side; p.sideT = 1.0; } else if (pick.off !== 0) p.sideT = Math.max(p.sideT || 0, 0.8);
     // a veer round something is a heading to follow, but it must not shorten the planned stop: the distance to brake into is still the distance to the target
-    const move = steerStep(p, dt, { hT: Math.atan2(-pick.ux, -pick.uz), want: Math.min(sp, this._followCap(p, dx / d, dz / d), this._followCap(p, pick.ux, pick.uz, 0.35, true), lvl === 2 ? Infinity : this._followCap(p, pick.ux, pick.uz, 0.35), this._ttcCap(p, pick.ux, pick.uz)), d, stop: !!p.stopHere });
+    const move = steerStep(p, dt, { hT: Math.atan2(-pick.ux, -pick.uz), want: Math.min(sp, this._followCap(p, dx / d, dz / d), this._followCap(p, pick.ux, pick.uz, 0.35, true), lvl === 2 ? Infinity : this._followCap(p, pick.ux, pick.uz, 0.35), this._ttcCap(p, pick.ux, pick.uz), this._walkerCap(p, pick.ux, pick.uz)), d, stop: !!p.stopHere });
     p.steered = true; p.yawT = p.yaw;
     let sx = -Math.sin(p.yaw) * move, sz = -Math.cos(p.yaw) * move;
     if (!ok(p.x + sx, p.z + sz)) {   // not facing the checked way yet and the way it faces is blocked: hold, turn, then go
