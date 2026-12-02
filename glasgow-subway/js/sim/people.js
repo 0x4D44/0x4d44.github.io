@@ -192,9 +192,13 @@ const GARMENT_TINT = { teen_tee: [[/^alpha_hair_/i, 0.13, 0.065, 0.03]], woman_s
   woman_midi: [[/^alpha_brows/, 0.16, 0.1, 0.07], [/^skin_/, 1.1, 1.0, 0.9]],
   adult_leggings_knit: [[/^(alpha_|scalp_alpha_)hair/, 0.3, 0.12, 0.05], [/knitted_sweater/i, 0.42, 0.36, 0.26, 'flat'], [/^skin_/, 0.95, 0.86, 0.76]],   // (review 69: woman_midi's twin - one face, one black bob, one red jumper. Auburn now, in oatmeal, a shade darker)
   ya_tube_heels: [[/^alpha_brows/, 0.16, 0.1, 0.07]],
+  // review 79/80 #7: man_hoodie read as man_student (one haircut, both near-black) - he is ash brown with blue eyes; of the trio ya_smile_halter / ya_tattoo_tank / sum_crop_bike,
+  // the tattooed one has dyed copper-auburn hair and the cyclist a warm chestnut, so the three no longer share one colouring
+  man_hoodie: [[/^(alpha_|scalp_alpha_)hair/, 0.2, 0.13, 0.075], [/^alpha_brows/, 0.1, 0.065, 0.04], [/^eye_/, 1, 1, 1, { swap: 'eye_blue' }]],
+  ya_tattoo_tank: [[/^(alpha_|scalp_alpha_)hair/, 0.34, 0.085, 0.03]],
   // the one young woman's face (skin_young_asian_female) on four ids: each her own colouring, so they are four people and not one twice (review 70)
   woman_student: [[/^(alpha_|scalp_alpha_)hair/, 0.34, 0.22, 0.15], [/^skin_/, 1.06, 0.97, 0.95]], adult_baggy_knit: [[/^(alpha_|scalp_alpha_)hair/, 0.16, 0.13, 0.12], [/^skin_/, 0.84, 0.71, 0.6]],
-  teen_tee: [[/^(alpha_|scalp_alpha_)hair/, 0.75, 0.4, 0.26], [/^skin_/, 1.1, 1.03, 1.0]], sum_crop_bike: [[/^skin_/, 0.93, 0.8, 0.67]],
+  teen_tee: [[/^(alpha_|scalp_alpha_)hair/, 0.75, 0.4, 0.26], [/^skin_/, 1.1, 1.03, 1.0]], sum_crop_bike: [[/^skin_/, 0.93, 0.8, 0.67], [/^(alpha_|scalp_alpha_)hair/, 0.15, 0.075, 0.04]],
   // (review 75: adult_vneck and adult_smile_blouse were one blonde, blue-eyed woman twice - adult_vneck is dark brown, warmer-skinned, darker-eyed)
   ya_ginger_braid: [[/^eye_/, 1, 1, 1, { swap: 'eye_bluegreen' }]],   // (review 76: her face is adult_smile_blouse's under the same plaited cut - the green-grey eyes of a redhead tell them apart)
   adult_vneck: [[/^(alpha_|scalp_alpha_)hair/, 0.2, 0.12, 0.07], [/^alpha_brows/, 0.12, 0.08, 0.05], [/^skin_/, 1.0, 0.88, 0.78], [/^eye_/, 1.5, 1.36, 1.24, { swap: 'eye_brown' }]],   // (lifted: as painted, her brown read near-black and the whites grey-blue - review 77)
