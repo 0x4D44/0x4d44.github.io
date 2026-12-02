@@ -1044,7 +1044,7 @@ export class AnimCrowd {
    *  Without them boarders stopped and vanished on the platform edge and alighters appeared there. When the doors close, anyone still in a doorway is aboard and is removed. */
   setBays(bays) {
     const had = this.bays && this.bays.length, old = this.bays; this.bays = bays || [];
-    if (this.bays.length) { this._exitBays = null; for (const q of this.people) q.bayOut = null; } else if (had) this._exitBays = old;   // (the doorways of a train that has shut its doors stay floor for anyone still in one, until they have walked off: see below)
+    if (this.bays.length) { this._exitBays = null; for (const q of this.people) if (!q.bayOut || !this._offSlab(q.x, q.z)) q.bayOut = null; }   /* (kept while still off the slabs: the other face of an island platform opening its doors cleared it, and one 0.25 m out stood over the track - review 81 follow-up) */ else if (had) this._exitBays = old;   // (the doorways of a train that has shut its doors stay floor for anyone still in one, until they have walked off: see below)
     if (had && !this.bays.length && this.floor && this.floor.length) for (let i = this.people.length - 1; i >= 0; i--) { const q = this.people[i]; if (q.static || !q.obj || q.stair) continue; this._goNow = false; this._exitNow = false; if (!this._onFloor(q.x, q.z, 0)) {
       // a boarder is aboard (their onArrive puts them in the car); anyone else - someone getting off - steps back on to the platform edge and goes on from there,
       // rather than vanish in the doorway as it shuts (review 22: 4 a run removed in view)
@@ -1357,7 +1357,7 @@ export class AnimCrowd {
       if (p.lids) { let c = 0; if (cam && !p.hidden) { p.obj.getWorldPosition(v); if (v.distanceTo(cam) < BLINK.range) c = blinkStep(p.blink, dt, this.rng, { sit: p.state === 'sit', phone: !!p.hold }); } if (p.face) c = Math.max(c, 0.2 * p.face.morphTargetInfluences[0]); if (c !== p.lids.c) p.lids.set(c); }   // a real smile narrows the eyes (the cheeks push the lower lids up): without it review 6 read the smiles as faint smirks
       p.stateT += dt; this._goNow = p.mode === 'go'; this._exitNow = false; if (p.bayOut && !this._offSlab(p.x, p.z)) p.bayOut = null; this._exitNow = !!p.bayOut;
       /* (still off the platform and standing - their walk off it was held up and gave up: walk off again a second later. Nothing retried, and 4 in 10 visits left someone stood over the empty track for the rest of the visit - review 81) */
-      if (p.bayOut && p.mode === 'stand' && !p.static && !p.stair && !p.hidden) { if ((p.bayT = (p.bayT || 0) + dt) > 1.0) { p.bayT = 0; const f = this._slab(p.x, p.z, 0.35); p.mode = 'walk'; p.revert = 'stand'; p.tx = f.x; p.tz = f.z; p.stopHere = true; p.wait = 0; p.stuckT = 0; p.bestD = 1e9; this._enter(p, 'walk'); } } else p.bayT = 0;
+      if (p.bayOut && p.mode !== 'walk' && p.mode !== 'go' && !p.onArrive && !p.static && !p.stair && !p.hidden) { if ((p.bayT = (p.bayT || 0) + dt) > 1.0) { p.bayT = 0; const f = this._slab(p.x, p.z, 0.35); p.mode = 'walk'; p.revert = 'stand'; p.tx = f.x; p.tz = f.z; p.stopHere = true; p.wait = 0; p.stuckT = 0; p.bestD = 1e9; this._enter(p, 'walk'); } } else p.bayT = 0;
       if (!p.static) {
         if (p.mode === 'walk') {
           if (p.wait > 0) { p.wait -= dt; p.sp = 0; if (p.wait <= 0) this._enter(p, 'walk'); }
