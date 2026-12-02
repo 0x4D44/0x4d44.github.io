@@ -1140,8 +1140,6 @@ export const FAN={/** wave 14 pass 2 (the w14 steps p1 scorer: at native size th
  /** wave 10 (F5 item 1, R-wv2-b3: the blades hang from a curved steel spine): a stainless tube on the centreline over the glass, its
   *  radius `spine[0]`, arching `spine[1]` m over the blades at mid-length in `spine[2]` pieces, a bracket down to the glass at each joint (ASSUMED) */
  spine:[.09,.8,6] as const,
- /** wave 22: each rib's soffit plate, m under the glass: the fin's foot (its centre 0.07 m under, 0.06 m half-depth), so the fixings sit
-  *  above it (ASSUMED) */ribPlate:.13,/** wave 22 pass 2: one rib in this many in the green steel, the rest in the glass's pale (ASSUMED) */ribEvery:2,
  /** wave 15: the fan's own ridge over the bay's eave at its back, m (the roof behind it 0.3 m, WAVERLEY_STEPS.barrel; ASSUMED) */back:1.6} as const;
 function fanCanopy(paint:Batch,glass:Batch,f:ReturnType<typeof bridgeFrame>,s0:number,s1:number,y0:number,y1:number,arch:(t:number)=>number,floor:number):{ribs:number;fixings:number;s1:number;front:number[];spine:number}{
  const R=FAN.ribs,up:V3=[0,1,0],row=(s:number,t:number,y:number):V3=>{const p=f.at(s,t);return [p[0],y,p[1]];};
@@ -1156,10 +1154,7 @@ function fanCanopy(paint:Batch,glass:Batch,f:ReturnType<typeof bridgeFrame>,s0:n
  // the blades: a pane between each pair of ribs, a slot either side; its top faces the sky, its underside (seen from the street) takes
  // a normal tipped toward the sky so it reads as lit glass, not a dark soffit
  for(let j=0;j<R;j++){const a=j+FAN.slot,b=j+1-FAN.slot,q=[at(a,0),at(b,0),at(b,1),at(a,1)],col=j%2?deep:pale;
-  paint.poly(q,undefined,{facing:[0,1,0],color:col});paint.poly([...q].reverse(),undefined,{normal:[0,1,0],color:pale});// (pass 4: lit as the top face; tipped, it read grey from the east end)
-  // (wave 22 pass 3, F5 item 1: the underside one tone, `pale`: from wv-balmoral-east-end, 1-3 deg under it at 78 m, the alternating
-  // blades crossed the pixel rows as a teal jumble; seen from under, the glass reads the one sky-lit tone between the rib bands. The
-  // tops keep the two tones for the views from above)
+  paint.poly(q,undefined,{facing:[0,1,0],color:col});paint.poly([...q].reverse(),undefined,{normal:[0,1,0],color:col});// (pass 4: lit as the top face; tipped, it read grey from the east end)
   // the blade's thick front edge, a green glass band
   const e0=at(a,0),e1=at(b,0);paint.poly([e0,e1,[e1[0],e1[1]-.07,e1[2]],[e0[0],e0[1]-.07,e0[2]]],undefined,{normal:north,color:edge});
   // (pass 2: its long edges catch the light, a polished band each side, 1 cm over the glass)
@@ -1167,24 +1162,13 @@ function fanCanopy(paint:Batch,glass:Batch,f:ReturnType<typeof bridgeFrame>,s0:n
   for(const [x0,x1] of [[a,a+w],[b-w,b]] as [number,number][]){const r=[at(x0,0),at(x1,0),at(x1,1),at(x0,1)].map(lift);paint.poly(r,undefined,{facing:[0,1,0],color:bright});}}
  // the side gores, from the outer ribs to the bay's back corners at the walls
  glass.poly([F(0),B(0),row(s1,.02,y1+arch(.02))],undefined,{facing:[0,1,0]});glass.poly([F(R),row(s1,.98,y1+arch(.98)),B(R)],undefined,{facing:[0,1,0]});
- let fixings=0;const steel=C(STEPS_COLOURS.fin);
+ let fixings=0;const steel=C(STEPS_COLOURS.fin),fix=C(STEPS_COLOURS.fixing);
  for(let j=0;j<=R;j++){const a=F(j),b=B(j),d=unit([b[0]-a[0],b[1]-a[1],b[2]-a[2]]),side=unit([-d[2],0,d[0]]),L=Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]);
   const n=unit([side[1]*d[2]-side[2]*d[1],side[2]*d[0]-side[0]*d[2],side[0]*d[1]-side[1]*d[0]]),nu:V3=n[1]<0?[-n[0],-n[1],-n[2]]:n;
   // the rib: a stainless fin 0.12 m deep under the glass
   // (wave 7 pass 2: the fin 0.1 m wide, the fixings 0.2 m spiders, so both read at native size from the street)
-  // (wave 22 pass 2, the w22 steps p1 scorer: the canopy box's statistics unchanged, still alternating streaks; wv2-b3: one smooth
-  // fan on a few ribs): every second rib (FAN.ribEvery) carries the green steel; the others, fin, fixings and plate, take the
-  // underside's pale glass, so from below the fan reads one smooth teal on five ribs (ASSUMED)
-  const rc=j%FAN.ribEvery===0?steel:pale;
-  obox(paint,[(a[0]+b[0])/2-nu[0]*.07,(a[1]+b[1])/2-nu[1]*.07,(a[2]+b[2])/2-nu[2]*.07],d,nu,side,[L/2,.06,.05],rc);
-  for(let x=.35;x<L-.2;x+=FAN.fixing){const c:V3=[a[0]+d[0]*x-nu[0]*.02,a[1]+d[1]*x-nu[1]*.02,a[2]+d[2]*x-nu[2]*.02];obox(paint,c,d,nu,side,[.1,.03,.1],rc);fixings++;}// (wave 22 pass 2: the rib's glass-green, was STEPS_COLOURS.fixing: from wv-balmoral-east-end, 1-3 deg under the fan, the pale spiders were the ribbon's white speckle)
-  // wave 22 (F5 item 1, both frontage scorers on d2579a64: from wv-balmoral-east-end, x 957-1045, y 633-668, about 78 m off, the fan a
-  // streaky, aliased teal ribbon; R-wv2-b3 shows a clean glass fan on ribs): the sky through the slots either side of the 0.1 m fin, and
-  // the fin and fixings, were each a pixel or less there. Under each rib a soffit plate, the fin's colour, closes the whole slot gap at
-  // the fin's foot (FAN.ribPlate m under the glass), so from below each rib reads as one clean band tapering with the gather (about
-  // 3 px at the front, 1.3 px at the back). Shaded as lit through the glass (normal up), as the blades are. ASSUMED.
-  {const ka=Math.max(0,j-FAN.slot),kb=Math.min(R,j+FAN.slot),dn=(p:V3):V3=>{const q=at(j,0),r=at(j,1),dd=unit([r[0]-q[0],r[1]-q[1],r[2]-q[2]]),sd=unit([-dd[2],0,dd[0]]),n0=unit([sd[1]*dd[2]-sd[2]*dd[1],sd[2]*dd[0]-sd[0]*dd[2],sd[0]*dd[1]-sd[1]*dd[0]]),nn=n0[1]<0?[-n0[0],-n0[1],-n0[2]]:n0;return [p[0]-nn[0]*FAN.ribPlate,p[1]-nn[1]*FAN.ribPlate,p[2]-nn[2]*FAN.ribPlate];};
-   paint.poly([dn(at(ka,0)),dn(at(kb,0)),dn(at(kb,1)),dn(at(ka,1))],undefined,{facing:[0,-1,0],normals:[[0,1,0],[0,1,0],[0,1,0],[0,1,0]],color:rc});}}
+  obox(paint,[(a[0]+b[0])/2-nu[0]*.07,(a[1]+b[1])/2-nu[1]*.07,(a[2]+b[2])/2-nu[2]*.07],d,nu,side,[L/2,.06,.05],steel);
+  for(let x=.35;x<L-.2;x+=FAN.fixing){const c:V3=[a[0]+d[0]*x-nu[0]*.02,a[1]+d[1]*x-nu[1]*.02,a[2]+d[2]*x-nu[2]*.02];obox(paint,c,d,nu,side,[.1,.03,.1],fix);fixings++;}}
  // wave 10: the curved spine over the middle blade line, from the bay's back to the front edge, on brackets down to the glass
  const [sr,sH,sn]=FAN.spine,mid=R/2,sp=(u:number):V3=>{const p=at(mid,u);return [p[0],p[1]+.15+sH*Math.sin(Math.PI*u),p[2]];};let spine=0;
  for(let k=0;k<sn;k++){tube(paint,sp(k/sn),sp((k+1)/sn),sr,8,steel);spine++;if(k>0){const p=sp(k/sn),g=at(mid,k/sn);tube(paint,p,[g[0],g[1]+.02,g[2]],sr*.4,6,steel);}}

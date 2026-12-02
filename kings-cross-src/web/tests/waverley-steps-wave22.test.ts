@@ -1,11 +1,11 @@
-// Wave 22, the Waverley Steps (F5, frontage baselines d2579a64, both scorers) against R-wv1-d2 and R-wv2-b3: the head fan's ribs as
-// clean soffit bands on every second rib (the others in the glass's pale), the sign box's front panel in a slimmer pink frame over a
+// Wave 22, the Waverley Steps (F5, frontage baselines d2579a64, both scorers) against R-wv1-d2
+// (the fan's edits withdrawn in pass 2: the canopy box is the roof bays behind it), the sign box's front panel in a slimmer pink frame over a
 // pink soffit, a slimmer near trunk filled to silver toward the head eye, dark glass heads over the lit shop panes, a paler lower screen.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {rgb} from '../src/materials.ts';
-import {FAN,FASCIA_FRAME,FASCIA_LIP,NEAR_FILL,NEAR_TREE,SHOP_HEAD,STEPS_COLOURS} from '../src/waverley-frontage-steps.ts';
+import {FASCIA_FRAME,FASCIA_LIP,NEAR_FILL,NEAR_TREE,SHOP_HEAD,STEPS_COLOURS} from '../src/waverley-frontage-steps.ts';
 import {buildWaverleyScene} from '../src/waverley-scene.ts';
 
 let real:ReturnType<typeof buildWaverleyScene>|undefined;
@@ -15,21 +15,6 @@ const mesh=(name:string)=>scene().parts.buildings.getObjectByName(name) as THREE
 test.after(()=>real?.dispose());
 const hsl=(h:number)=>{const o={h:0,s:0,l:0};new THREE.Color(h).getHSL(o,THREE.SRGBColorSpace);return o;};
 const same=(c:THREE.BufferAttribute|THREE.InterleavedBufferAttribute,i:number,h:number)=>{const [r,g,b]=rgb(h);return Math.abs(c.getX(i)-r)<1e-3&&Math.abs(c.getY(i)-g)<1e-3&&Math.abs(c.getZ(i)-b)<1e-3;};
-
-test('wave 22 F5 item 1 (R-wv2-b3): one smooth fan on a few ribs: a sky-lit soffit plate under every rib, the green steel on every second',()=>{
- const st=steps(),fan=st.fan as {ribs:number},g=mesh('waverley-frontage-structure').geometry,P=g.getAttribute('position'),C=g.getAttribute('color'),N=g.getAttribute('normal');
- const head=st.frame.at(0,.5),near=(i:number)=>Math.hypot(P.getX(i)-head[0],P.getZ(i)-head[1])<8;let green=0,pale=0;const pts:THREE.Vector3[]=[];
- for(let i=0;i<P.count;i++){if(N.getY(i)<.9999||!near(i))continue;
-  if(same(C,i,STEPS_COLOURS.fin)){green++;pts.push(new THREE.Vector3(P.getX(i),P.getY(i),P.getZ(i)));}}
- // the pale plates: up-normal quads in the blades' pale, under the fins' line (the undersides' pale quads are the blades themselves)
- const steel=Math.ceil(fan.ribs/FAN.ribEvery);assert.ok(FAN.ribEvery>=2,'a few ribs');
- assert.ok(green>=4*steel&&green<4*fan.ribs,`${green} green rib plate vertices for ${steel} of ${fan.ribs} ribs`);
- for(let i=0;i<P.count;i++)if(near(i)&&N.getY(i)>.9999&&same(C,i,STEPS_COLOURS.fanGlass[0]))pale++;
- assert.ok(pale>=4*(fan.ribs-steel)+4*FAN.ribs,`${pale} pale up-lit vertices: the undersides and the other ribs' plates`);
- // no deep tone seen from under: every up-lit underside the pale
- let wide=0;for(let a=0;a<pts.length;a++)for(let b=a+1;b<pts.length;b++)if(Math.abs(pts[a]!.y-pts[b]!.y)<.05)wide=Math.max(wide,Math.min(pts[a]!.distanceTo(pts[b]!),.6));
- assert.ok(FAN.ribPlate>=.12&&wide>=.25,`plate ${wide.toFixed(2)} m across`);
-});
 
 test('wave 22 F5 item 5 (R-wv1-d2): the sign box\'s front panel in a slim pink frame, its soffit pink',()=>{
  assert.ok(FASCIA_LIP<=.06&&FASCIA_FRAME.every(w=>w>0&&w<=.08),'a slim frame');
