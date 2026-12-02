@@ -1156,7 +1156,10 @@ function fanCanopy(paint:Batch,glass:Batch,f:ReturnType<typeof bridgeFrame>,s0:n
  // the blades: a pane between each pair of ribs, a slot either side; its top faces the sky, its underside (seen from the street) takes
  // a normal tipped toward the sky so it reads as lit glass, not a dark soffit
  for(let j=0;j<R;j++){const a=j+FAN.slot,b=j+1-FAN.slot,q=[at(a,0),at(b,0),at(b,1),at(a,1)],col=j%2?deep:pale;
-  paint.poly(q,undefined,{facing:[0,1,0],color:col});paint.poly([...q].reverse(),undefined,{normal:[0,1,0],color:col});// (pass 4: lit as the top face; tipped, it read grey from the east end)
+  paint.poly(q,undefined,{facing:[0,1,0],color:col});paint.poly([...q].reverse(),undefined,{normal:[0,1,0],color:pale});// (pass 4: lit as the top face; tipped, it read grey from the east end)
+  // (wave 22 pass 3, F5 item 1: the underside one tone, `pale`: from wv-balmoral-east-end, 1-3 deg under it at 78 m, the alternating
+  // blades crossed the pixel rows as a teal jumble; seen from under, the glass reads the one sky-lit tone between the rib bands. The
+  // tops keep the two tones for the views from above)
   // the blade's thick front edge, a green glass band
   const e0=at(a,0),e1=at(b,0);paint.poly([e0,e1,[e1[0],e1[1]-.07,e1[2]],[e0[0],e0[1]-.07,e0[2]]],undefined,{normal:north,color:edge});
   // (pass 2: its long edges catch the light, a polished band each side, 1 cm over the glass)
