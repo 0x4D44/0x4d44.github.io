@@ -76,7 +76,7 @@ export const NEAR_SHADE={w:[.55,.83] as const,from:-.3,to:0,dark:.4} as const;
  *  eye's left) of `k`, smoothly by vertex as it faces the head eye (`face` the ramp of the normal along the eye's way up the run), so
  *  the side the head eye sees reads the lit side's pale silver (about 160-165 neutral, MEASURED on BASE) and its shaded side, which
  *  only the east end sees, keeps NEAR_SHADE. ASSUMED. */
-export const NEAR_FILL={lit:[.96,-.27] as const,k:1.6,face:[-.2,.7] as const} as const;
+export const NEAR_FILL={lit:[.96,-.27] as const,k:1.6,face:[-.7,.4] as const} as const;// (pass 2b: the ramp from -0.7, was -0.2: the silhouette's facets on the eye's right kept a dark blue rim)
 /** Wave 14 (F5 night, s1 on 7f37b527: the steel trees navy and unlit): the trees' white steel in the wall's mesh, its pool depth `top`
  *  at the arms' tops (gain about 0.27; pass 2, 0.37 read cream) to `foot` at the floor (about 0.17), as lit by the canopy lamps. ASSUMED. Night only. */
 /** Pass 2 (the w14 steps p1 scorer: every tree the same cream near to far, washed rather than lit; the near tree at the mall gap the
