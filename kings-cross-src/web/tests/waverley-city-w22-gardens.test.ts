@@ -24,7 +24,7 @@ test('W22 C3: no path-band shrubs hang over the rock-foot bank (castle view x 73
  const row=band.filter(t=>{const [sx,sy]=px(cam,t.x,t.y+t.height/2,t.z);return sx>=735&&sx<=880&&sy>=585&&sy<=605;});
  assert.equal(row.length,0,`${row.length} path shrubs in the box`);
  const pip=(x:number,z:number,p:readonly (readonly number[])[])=>{let y=false;for(let i=0,j=p.length-1;i<p.length;j=i++)if((p[i][1]>z)!==(p[j][1]>z)&&x<(p[j][0]-p[i][0])*(z-p[i][1])/(p[j][1]-p[i][1])+p[i][0])y=!y;return y;};
- const ring=G.LANDUSE.areas.grass.find(rs=>pip(...G.GARDEN_BANK.at,rs[0]))![0],onBank=band.filter(t=>pip(t.x,t.z,ring)&&t.height>=G.SHRUB_BAND.size[0]);
+ const ring=G.LANDUSE.areas.grass.find(rs=>pip(...G.GARDEN_BANK.at,rs[0]))![0],onBank=band.filter(t=>pip(t.x,t.z,ring)&&t.height>=G.SHRUB_BAND.size[0]&&t.crown>t.height*(G.SHRUB_BAND.spread+G.CROWN_SPREAD.scrub)/2); // the band's broad shrubs (SHRUB_BAND.spread), not the bank's gorse fill
  assert.ok(onBank.length>=20,`${onBank.length} band shrubs kept on the bank`);assert.ok(onBank.every(t=>t.full),'every one full to the ground');
 });
 
@@ -72,7 +72,7 @@ test('W22 C3: the East gardens\' paths are drawn from their mapped lines, narrow
  assert.ok(segs.some(([ax,az,bx,bz])=>ax===-308&&az===22&&bx===-204&&bz===-4),'the near path');
  assert.ok(segs.length>=30&&segs.length<=64,`${segs.length} segments`);
  assert.ok(2*P.half<P.width,'narrower than the painted band');
- const path=new THREE.Color(G.GROUND_COLOURS.path);assert.ok(lum(P.tone)<lum([path.r,path.g,path.b])-.03,'darker than the painted path');
+ const path=new THREE.Color(G.GROUND_COLOURS.path).convertLinearToSRGB();assert.ok(lum(P.tone)<lum([path.r,path.g,path.b])-.03,'darker than the painted path (both sRGB)');
  const cover=scene.group.getObjectByName('waverley-ground-cover') as THREE.Mesh,m=cover.material as THREE.Material;
  const {vertexShader,fragmentShader}=THREE.ShaderLib.lambert!,sh={vertexShader,fragmentShader,uniforms:{} as Record<string,{value:unknown}>};m.onBeforeCompile(sh as never,undefined as never);
  assert.ok(sh.fragmentShader.includes(`uniform vec4 uGardenPaths[ ${segs.length} ];`)&&(sh.uniforms.uGardenPaths?.value as unknown[]).length===segs.length,'the segments in the program');
