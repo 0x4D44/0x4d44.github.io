@@ -8,12 +8,19 @@
 // no roof of its own under the train shed) and R-wv1-b (the same lattice in dark grey under the roof). Each figure is labelled SOURCED,
 // MEASURED (from those photos or from OSM) or ASSUMED.
 //
-// COUNT AND SPANS (the dimensioned source: OSM geometry, lengths MEASURED along the ways here; the form from HES LB30270; listed in
-// "2026.11.28 - WV - S5 S6 sources.md"). Two high-level footbridges: the main bridge, way 233937572 (covered, level 1, ~170 m, Waverley
-// Steps to the Market Street side), with its lift spurs (ways 380552926-380552930, 38873217) and the enclosed span, way 226874677
-// (~32.0 x 9.8 m, bearing ~75 deg, over platforms 8w/9w); and the east bridge, ways 323457477 (33 m, open) + 226878991 (19 m, covered).
-// Two vehicle ramps (HES: mirror-image, either side of the parcels office): north, ways 7836760 (~100 m on bridge) + 69971483 (~41 m
-// covered); south, ways 69971477 (~99 m) + 683506966 (~44 m). The test 'S6 footbridges: the OSM count and spans' holds each figure.
+// COUNT AND SPANS (owner ruling 2026-12-02 20:11: inferred from the reference photos together with OSM, each figure ASSUMED with the photo
+// it was read from; WAVERLEY_FOOTBRIDGE_COUNT below holds the table, the test 'S6 wave 23' holds it). Plan lines and lengths from OSM
+// geometry; the form from HES LB30270. Two high-level footbridges and two carriage ramps:
+// - the main bridge, way 233937572 (~170 m, covered, level 1, Waverley Steps to the Market Street side) with its lift spurs (ways
+//   380552926-380552930, 38873217): ASSUMED from R-wv1-d (its lattice span over platforms 11 and 10, geotag 55.95176, -3.18901) and R-wv1-b
+//   (the same lattice crossing the tracks at the west end beyond platform 19, geotag 55.95219, -3.19110), both on this way's line;
+// - its enclosed span, way 226874677 (~32.0 x 9.8 m, bearing ~75 deg, over platforms 8w/9w): ASSUMED from OSM alone (no photo shows it);
+// - the east bridge, ways 323457477 (33 m, open) + 226878991 (19 m, covered): ASSUMED from OSM alone (no photo shows it; no frozen view
+//   sees it);
+// - the ramps (HES: mirror-image, either side of the parcels office): north, ways 7836760 (~100 m on bridge) + 69971483 (~41 m covered);
+//   south, ways 69971477 (~99 m) + 683506966 (~44 m): ASSUMED from R-wv2-b (both ramps falling from Waverley Bridge, the Mound view) and
+//   R-wv1-b3 (the carved stone parapet of, probably, a ramp's covered end at the cab road; the spot is not stated).
+// No photo contradicts an OSM line: none shows a third high-level bridge, and the ones they show stand where OSM maps them.
 //
 // LEVELS. Rails are at y = 0 (WAVERLEY_LEVELS). The footbridges' soffit is 4.8 m above rail (MEASURED, R-wv1-d), so a train (1.7 m either
 // side of a centre line, up to 4.8 m) passes under; the lattice is held to 6.4 m so it clears the roof's gutter girders (their undersides
@@ -88,6 +95,15 @@ export const WAVERLEY_FOOTBRIDGE={
   *  the balustrade's top (the wave-3 test holds them there) and the chord hiding their tops is that camera's lower eye. */
  lampDrop:.08,
 } as const;
+/** Wave 23 (owner ruling 2026-12-02 20:11, S6 gate 2 met by inference): the count and spans, each ASSUMED from OSM with the reference
+ *  photo it was read from ('' where no photo shows it: OSM alone). Lengths in metres along the OSM ways (ASSUMED, OSM geometry). */
+export const WAVERLEY_FOOTBRIDGE_COUNT:readonly {what:string;ways:readonly string[];span:number;photos:readonly string[]}[]=[
+ {what:'main bridge',ways:['way/233937572'],span:170,photos:['R-wv1-d','R-wv1-b']},
+ {what:'enclosed span',ways:['way/226874677'],span:32,photos:[]},
+ {what:'east bridge',ways:['way/323457477','way/226878991'],span:52,photos:[]},
+ {what:'north ramp',ways:['way/7836760','way/69971483'],span:141,photos:['R-wv2-b','R-wv1-b3']},
+ {what:'south ramp',ways:['way/69971477','way/683506966'],span:143,photos:['R-wv2-b','R-wv1-b3']},
+];
 export const WAVERLEY_RAMP={
  /** Carriageway 7 m (ASSUMED in the sources file: not published), ashlar walls 0.6 m thick (ASSUMED), parapet 1.05 m above the deck (ASSUMED). */
  carriageway:7,wall:.6,parapet:1.05,
@@ -207,11 +223,12 @@ function doric(b:Batch,x:number,z:number,y0:number,y1:number,color:Rgb):void{
  * projecting cornice; a band where the case passes the deck (`deck`); a green door in the face furthest from the tracks (`away` scores a
  * face's outward direction). Under the open sky (`open`) a slated pyramid cap and a finial. Sizes and colours ASSUMED.
  */
-function shaftCase(b:Batch,at:Pt,y0:number,y1:number,deck:number|undefined,away:(n:Pt)=>number,open:boolean):void{
+function shaftCase(b:Batch,glassB:Batch,at:Pt,y0:number,y1:number,deck:number|undefined,away:(n:Pt)=>number,open:boolean):void{
  const h=F.shaftHalf,X:V3=[1,0,0],Y:V3=[0,1,0],Z:V3=[0,0,1],green=C(P.caseGreen),gilt=C(P.gilt),glass=C(P.caseGlass),roofC=C(P.roof);
  const box=(y:number,hy:number,hx:number,col:Rgb,dx=0,dz=0,hz=hx)=>obox(b,[at[0]+dx,y,at[1]+dz],X,Y,Z,[hx,hy,hz],col);
  const dado=y0+1.1,frieze=y1-.5;
- box((y0+y1)/2,(y1-y0)/2,h-.06,glass);
+ // wave 23: the glass in its own batch (caseGlassMaterial), lit from inside after dark
+ obox(glassB,[at[0],(y0+y1)/2,at[1]],X,Y,Z,[h-.06,(y1-y0)/2,h-.06],glass);
  box(y0+.55,.55,h,green);box(dado+.04,.04,h+.04,gilt);box(y0+.06,.06,h+.06,green);
  box(frieze-.04,.04,h+.03,gilt);box(frieze+.2,.2,h+.02,green);box(y1-.07,.07,h+.16,green);
  if(deck!==undefined&&y1-deck>1.2)box(deck+.06,.08,h+.05,green);
@@ -317,12 +334,12 @@ export interface WaverleyFootbridgeInput {
  /** The station roof's outline and hole (the ramps keep inside its slots; lamps stand only under the sky), and its columns. */
  roofOuter?:readonly Pt[];roofHoles?:readonly (readonly Pt[])[];roofColumns?:readonly WaverleyColumn[];
 }
-export function waverleyFootbridges(input:WaverleyFootbridgeInput):{plan:WaverleyFootbridgePlan;paint:Batch;soffit:Batch;stone:Batch;asphalt:Batch;lanterns:Batch;balustrade:Batch}{
+export function waverleyFootbridges(input:WaverleyFootbridgeInput):{plan:WaverleyFootbridgePlan;paint:Batch;soffit:Batch;stone:Batch;asphalt:Batch;lanterns:Batch;balustrade:Batch;caseGlass:Batch}{
  const {data,ground}=input,tracks=waverleyRailPieces(data),platforms=data.platforms.map(p=>cleanRing(p.path));
  const trackDist=(p:Pt):number=>{let d=Infinity;for(const [a,b]of tracks)d=Math.min(d,segDist(p,a,b));return d;};
  const floorAt=(p:Pt):number=>platforms.some(r=>inRing(p,r))?WAVERLEY_LEVELS.platform:ground.rangeUnder([[p[0]-.3,p[1]-.3],[p[0]+.3,p[1]-.3],[p[0]+.3,p[1]+.3],[p[0]-.3,p[1]+.3]],.3).min;
  const blocked=[WAVERLEY_BRIDGE_RING,NORTH_BRIDGE_RING,...data.buildings.filter(b=>b.id==='way/225997712').map(b=>cleanRing(b.outer))];
- const paint=new Batch({colored:true,uv:false}),soffit=new Batch({colored:true,uv:false}),stone=new Batch({colored:true}),asphalt=new Batch(),lanterns=new Batch({uv:false}),balustrade=new Batch();
+ const paint=new Batch({colored:true,uv:false}),soffit=new Batch({colored:true,uv:false}),stone=new Batch({colored:true}),asphalt=new Batch(),lanterns=new Batch({uv:false}),balustrade=new Batch(),caseGlass=new Batch({colored:true,uv:false});
  const plan:WaverleyFootbridgePlan={columns:[],shafts:[],ramps:[],lamps:[],deckLamps:[],footprints:[],kerbs:[]};
  const roof=input.roofOuter,holes=input.roofHoles??[];
  const underRoof=(p:Pt)=>!!roof&&inRing(p,roof)&&!holes.some(h=>inRing(p,h));
@@ -335,7 +352,7 @@ export function waverleyFootbridges(input:WaverleyFootbridgeInput):{plan:Waverle
   const y0=Math.min(...corners.map(floorAt)),inSpan=inRing(s.at,WAVERLEY_ENCLOSED_SPAN.ring),y1=inSpan?F.soffit:top;
   plan.shafts.push({id:s.id,at:s.at,y0,y1});
   const sky=!!roof&&[[-1,-1],[1,-1],[1,1],[-1,1]].every(([x,z])=>{const q:Pt=[s.at[0]+x*(F.shaftHalf+.5),s.at[1]+z*(F.shaftHalf+.5)];return !underRoof(q)&&ringDist(q,roof)>.5;});
-  shaftCase(paint,s.at,y0,y1,inSpan?undefined:deckTop,([nx,nz])=>trackDist([s.at[0]+nx*3,s.at[1]+nz*3]),sky);
+  shaftCase(paint,caseGlass,s.at,y0,y1,inSpan?undefined:deckTop,([nx,nz])=>trackDist([s.at[0]+nx*3,s.at[1]+nz*3]),sky);
  }
  const column=(p:Pt):void=>{
   if(trackDist(p)<F.trackClear||blocked.some(r=>inRing(p,r))||!shaftFree(p))return;
@@ -517,7 +534,7 @@ export function waverleyFootbridges(input:WaverleyFootbridgeInput):{plan:Waverle
    const [kl,kr]=offsets(ramp.covered,R.carriageway/2+R.kerbWidth/2);
    for(const k of [kl,kr]){plan.kerbs.push([k[i-1],k[i]]);stoneBox(stone,k[i-1],k[i],floor-.05,floor+R.kerb,R.kerbWidth/2,ASHLAR.coping);}}
  }
- return {plan,paint,soffit,stone,asphalt,lanterns,balustrade};
+ return {plan,paint,soffit,stone,asphalt,lanterns,balustrade,caseGlass};
 }
 /** The lanterns' glow at full night, linear. Wave 5 (fit-out p1 score: the deck lamps read cold white against wv1-d's warm globes): the
  *  wave-4 (3.0, 2.16, 1.26) clipped every channel through the filmic map to white (MEASURED sRGB 253, 251, 248 in wv-footbridge-p11
@@ -624,10 +641,26 @@ export function lanternMaterial():THREE.MeshLambertMaterial{
  m.customProgramCacheKey=()=>'waverley-ramp-lantern-night';
  return m;
 }
-/** Builds the footbridges and ramps into `parent` (a child group 'waverley-footbridges'): six draws (wave 5: the soffit its own). */
+/** Wave 23 (station baselines d752f33c s2, wv-footbridge-p11: "the lift or kiosk glass at x 100-330, y 320-580 is an unlit mid blue-grey
+ *  with no interior light"): the lift cases' glass lit from inside after dark, emissive added at full night, linear: a soft warm white, as a
+ *  lift car's lamps through glass. By day uWinNight is 0 and the glass is the paint's own (paintMaterial, vertex colour P.caseGlass).
+ *  ASSUMED: no photo shows a Waverley lift case after dark; set below the soffit's 0.11 that read a pale beige (WAVERLEY_BRIDGE_NIGHT). */
+export const WAVERLEY_CASE_GLASS_NIGHT=[.085,.075,.055] as const;
+export function caseGlassMaterial():THREE.MeshLambertMaterial{
+ const m=paintMaterial(material('whiteSteel')),before=m.onBeforeCompile,key=m.customProgramCacheKey();
+ m.onBeforeCompile=(shader,renderer)=>{
+  before.call(m,shader,renderer);
+  shader.uniforms.uWinNight=windowNight;
+  shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nuniform float uWinNight;').replace('#include <emissivemap_fragment>',
+   `#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3( ${WAVERLEY_CASE_GLASS_NIGHT.map(v=>v.toFixed(3)).join(', ')} ) * uWinNight;`);
+ };
+ m.customProgramCacheKey=()=>key+'+waverley-footbridge-case-glass-night';
+ return m;
+}
+/** Builds the footbridges and ramps into `parent` (a child group 'waverley-footbridges'): seven draws (wave 5: the soffit its own; wave 23: the lift cases' glass). */
 export function addWaverleyFootbridges(parent:THREE.Group,add:(g:THREE.Group,b:Batch,m:THREE.Material,name:string)=>void,own:<T extends THREE.Material>(m:T)=>T,input:WaverleyFootbridgeInput):WaverleyFootbridgePlan{
  const g=new THREE.Group();g.name='waverley-footbridges';parent.add(g);
- const {plan,paint,soffit,stone,asphalt,lanterns,balustrade}=waverleyFootbridges(input);
+ const {plan,paint,soffit,stone,asphalt,lanterns,balustrade,caseGlass}=waverleyFootbridges(input);
  // the roof steel's own paint (waverley-station-structure.ts paintMaterial): vertex colours and the small emissive floor that keeps
  // ironwork in the shed's shade from going black, so the bridges take the scene's light as the roof girders do
  add(g,paint,own(paintMaterial(material('whiteSteel'))),'waverley-footbridge-ironwork');
@@ -638,6 +671,8 @@ export function addWaverleyFootbridges(parent:THREE.Group,add:(g:THREE.Group,b:B
  add(g,lanterns,own(lanternMaterial()),'waverley-ramp-lanterns');
  // the cast-iron balustrade: the cut-out pattern on dark iron, seen from both sides, with the paint's emissive floor so it keeps its shape in the shade
  add(g,balustrade,own(balustradeMaterial()),'waverley-footbridge-balustrade');
+ // wave 23: the lift cases' glass, the paint's own by day, lit from inside after dark
+ add(g,caseGlass,own(caseGlassMaterial()),'waverley-footbridge-case-glass');
  g.userData.footbridges=plan;
  return plan;
 }

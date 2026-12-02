@@ -11,7 +11,7 @@ import frontage from '../src/data/waverley-frontage.json' with {type:'json'};
 import {buildWaverleyStation,waverleyStationRoof,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_STATION_ROOF_ID} from '../src/waverley-station.ts';
 import {waverleyGround} from '../src/waverley-scene.ts';
 import {waverleyRailPieces,waverleyStationPlan,WAVERLEY_STRUCTURE} from '../src/waverley-station-structure.ts';
-import {lanternMaterial,WAVERLEY_LANTERN_DAY,waverleyBalustradeTexture,waverleyBridgeDeck,WAVERLEY_FOOTBRIDGE_PAINT,WAVERLEY_FOOTBRIDGE_SHAFTS,WAVERLEY_ENCLOSED_SPAN,WAVERLEY_FOOTBRIDGE,WAVERLEY_FOOTBRIDGE_DECKS,WAVERLEY_RAMP,WAVERLEY_RAMPS} from '../src/waverley-footbridges.ts';
+import {caseGlassMaterial,WAVERLEY_CASE_GLASS_NIGHT,WAVERLEY_FOOTBRIDGE_COUNT,lanternMaterial,WAVERLEY_LANTERN_DAY,waverleyBalustradeTexture,waverleyBridgeDeck,WAVERLEY_FOOTBRIDGE_PAINT,WAVERLEY_FOOTBRIDGE_SHAFTS,WAVERLEY_ENCLOSED_SPAN,WAVERLEY_FOOTBRIDGE,WAVERLEY_FOOTBRIDGE_DECKS,WAVERLEY_RAMP,WAVERLEY_RAMPS} from '../src/waverley-footbridges.ts';
 import type {WaverleyFootbridgePlan} from '../src/waverley-footbridges.ts';
 import {windowNight} from '../src/materials.ts';
 
@@ -47,10 +47,12 @@ test('S6 footbridges: the OSM count and spans (main ~170 m, the 32 x 9.8 m enclo
 });
 
 // Wave 3 re-pin: four batches -> five, the cast-iron balustrade's cut-out material (alphaTest) is its own draw.
-test('S6 footbridges and ramps are drawn in six batches, counted, under the Waverley caps',()=>{
+test('S6 footbridges and ramps are drawn in seven batches, counted, under the Waverley caps',()=>{
+ // Re-pinned wave 23: six -> seven, the lift cases' glass in its own night-lit material (station baseline d752f33c s2: the lift glass
+ // in wv-footbridge-p11 an unlit mid blue-grey after dark).
  // Re-pinned wave 5: five -> six, the deck soffit in its own night-lit material (fit-out p1 score: a near-black soffit at night).
  const names=group.children.map(c=>c.name).sort();
- assert.deepEqual(names,['waverley-footbridge-balustrade','waverley-footbridge-ironwork','waverley-footbridge-soffit','waverley-ramp-decks','waverley-ramp-lanterns','waverley-ramp-walls']);
+ assert.deepEqual(names,['waverley-footbridge-balustrade','waverley-footbridge-case-glass','waverley-footbridge-ironwork','waverley-footbridge-soffit','waverley-ramp-decks','waverley-ramp-lanterns','waverley-ramp-walls']);
  let tris=0;group.traverse(o=>{if(o instanceof THREE.Mesh)tris+=o.geometry.index!.count/3;});
  assert.ok(tris>5000&&tris<60000,`${tris} triangles`);
  assert.ok(plan.columns.length>=20,`${plan.columns.length} columns`);
@@ -141,4 +143,39 @@ test('S6 wave 3: an ornate cast-iron balustrade behind the lattice, globe lamps 
  for(const s of plan.shafts){let n=0;for(let i=0;i<pp.count;i++)if(Math.abs(pp.getX(i)-s.at[0])<F.shaftHalf+.3&&Math.abs(pp.getZ(i)-s.at[1])<F.shaftHalf+.3&&Math.abs(col.getX(i)-gilt.r)<.02&&Math.abs(col.getY(i)-gilt.g)<.02&&Math.abs(col.getZ(i)-gilt.b)<.02)n++;
   assert.ok(n>=4*24,`${s.id}: ${n} gilt vertices`);}
  assert.ok(WAVERLEY_FOOTBRIDGE_SHAFTS.length>=plan.shafts.length);
+});
+
+test('S6 wave 23: the count and spans, each from OSM with the photo it was read from (owner ruling 2026-12-02 20:11)',()=>{
+ const C=WAVERLEY_FOOTBRIDGE_COUNT,ids=new Set(C.flatMap(c=>c.ways));
+ // two high-level bridges (the main one with its enclosed span) and two ramps; every deck and ramp drawn is in the table
+ assert.deepEqual(C.map(c=>c.what),['main bridge','enclosed span','east bridge','north ramp','south ramp']);
+ for(const d of WAVERLEY_FOOTBRIDGE_DECKS.filter(d=>d.width!==WAVERLEY_FOOTBRIDGE.spur))assert.ok(ids.has(d.id),`${d.id} in the table`);
+ for(const r of WAVERLEY_RAMPS)for(const w of r.ways.split('+'))assert.ok(ids.has(w),`${w} in the table`);
+ assert.ok(ids.has(WAVERLEY_ENCLOSED_SPAN.id));
+ // the spans are the drawn ones
+ const deckLen=(id:string)=>lengthOf(WAVERLEY_FOOTBRIDGE_DECKS.find(d=>d.id===id)!.path);
+ const span=(what:string)=>C.find(c=>c.what===what)!.span;
+ assert.ok(Math.abs(deckLen('way/233937572')-span('main bridge'))<2);
+ assert.ok(Math.abs(deckLen('way/323457477')+deckLen('way/226878991')-span('east bridge'))<1.5);
+ for(const r of WAVERLEY_RAMPS)assert.ok(Math.abs(lengthOf(r.slope)+lengthOf(r.covered)-span(`${r.name} ramp`))<2,`${r.name} ramp`);
+ // the main bridge and both ramps are read from reference photos (R-wv1-d is S6's view); the rest are OSM alone
+ for(const what of ['main bridge','north ramp','south ramp'])assert.ok(C.find(c=>c.what===what)!.photos.length>0,what);
+ assert.ok(C.find(c=>c.what==='main bridge')!.photos.includes('R-wv1-d'));
+});
+
+test('S6 wave 23: the lift cases\' glass is its own draw, lit from inside after dark only',()=>{
+ const mesh=group.getObjectByName('waverley-footbridge-case-glass') as THREE.Mesh;
+ assert.ok(mesh&&mesh.geometry.index!.count/3>=12*plan.shafts.length,'a glass box in every lift case');
+ const col=mesh.geometry.getAttribute('color'),c=new THREE.Color(WAVERLEY_FOOTBRIDGE_PAINT.caseGlass);
+ // vertex colours are linear; the glass keeps its pale blue-grey paint by day
+ assert.ok(Math.abs(col.getX(0)-c.r)<.02&&Math.abs(col.getZ(0)-c.b)<.02,'the case glass colour');
+ const m=caseGlassMaterial();
+ try{
+  const sh={uniforms:{} as Record<string,unknown>,fragmentShader:'#include <common>\n#include <emissivemap_fragment>\n#include <lights_fragment_end>',vertexShader:'#include <common>'};
+  m.onBeforeCompile(sh as never,undefined as never);
+  assert.match(sh.fragmentShader,/totalEmissiveRadiance \+= vec3\( 0\.085, 0\.075, 0\.055 \) \* uWinNight;/);
+  assert.equal(sh.uniforms.uWinNight,windowNight,'gated on the night level: by day uWinNight is 0');
+  const [r,g,b]=WAVERLEY_CASE_GLASS_NIGHT;assert.ok(r>=g&&g>=b&&r<.11,'a soft warm white, under the 0.11 that read pale beige');
+  assert.notEqual(m.customProgramCacheKey(),caseGlassMaterial().customProgramCacheKey()+'x');
+ }finally{m.dispose();}
 });
