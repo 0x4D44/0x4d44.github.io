@@ -1056,9 +1056,14 @@ export class AnimCrowd {
   /** off the platform slabs themselves, whatever doorways are open (release() asked _onFloor during the boarder's own update, which counts the doorways, so the walk off never fired - review 81) */
   _offSlab(x, z) { if (!this.floor || !this.floor.length) return false; for (const f of this.floor) if (x >= f.x0 && x <= f.x1 && z >= f.z0 && z <= f.z1) return false; return true; }
   /** how far (x, z) is from the platform slabs (0 on them) */
-  _slabD(x, z) { let bd = 1e9; for (const f of this.floor || []) bd = Math.min(bd, Math.hypot(Math.max(f.x0 - x, 0, x - f.x1), Math.max(f.z0 - z, 0, z - f.z1))); return bd; }
+  _slabD(x, z, p) { let bd = 1e9; for (const f of this._slabOf(p)) bd = Math.min(bd, Math.hypot(Math.max(f.x0 - x, 0, x - f.x1), Math.max(f.z0 - z, 0, z - f.z1))); return bd; }
   /** the nearest point on the platform slabs (inset m), never in a doorway */
-  _slab(x, z, m) { let best = { x, z }, bd = 1e9; for (const f of this.floor) { const cx = Math.min(f.x1 - m, Math.max(f.x0 + m, x)), cz = Math.min(f.z1 - m, Math.max(f.z0 + m, z)), d = (cx - x) ** 2 + (cz - z) ** 2; if (d < bd) { bd = d; best = { x: cx, z: cz }; } } return best; }
+  _slab(x, z, m, p) { const S = this._slabOf(p); if (p && p.slabP && S.length === 1) { x = p.slabP.x; z = p.slabP.z; } /* aim across from the doorway: straight for the slab went into the wall between doors (review 81 follow-up) */ let best = { x, z }, bd = 1e9; for (const f of S) { const cx = Math.min(f.x1 - m, Math.max(f.x0 + m, x)), cz = Math.min(f.z1 - m, Math.max(f.z0 + m, z)), d = (cx - x) ** 2 + (cz - z) ** 2; if (d < bd) { bd = d; best = { x: cx, z: cz }; } } return best; }
+  /** the slab a person off the platform goes back to: the one beside the doorway nearest them (remembered), not merely the nearest - at Buchanan Street the far face is walled, and a boarder
+   *  released mid-car went for it and stood against the wall over the track - review 81 follow-up */
+  _slabOf(p) { const F = this.floor || []; if (!p || F.length < 2) return F; if (p.slabF && F.includes(p.slabF)) return [p.slabF]; const B = this.bays && this.bays.length ? this.bays : this._exitBays; if (!B || !B.length) return F;
+    const dR = (r, x, z) => Math.hypot(Math.max(r.x0 - x, 0, x - r.x1), Math.max(r.z0 - z, 0, z - r.z1)); let bb = B[0]; for (const b of B) if (dR(b, p.x, p.z) < dR(bb, p.x, p.z)) bb = b;
+    const cx = (bb.x0 + bb.x1) / 2, cz = (bb.z0 + bb.z1) / 2; let ff = F[0]; for (const f of F) if (dR(f, cx, cz) < dR(ff, cx, cz)) ff = f; p.slabF = ff; p.slabP = { x: cx, z: cz }; return [ff]; }
   _onFloor(x, z, m = 0.22) {
     const F = this.floor && this._floors(); if (!F || !F.length) return true;
     let ok = false; for (const f of F) if (x >= f.x0 + m && x <= f.x1 - m && z >= f.z0 + m && z <= f.z1 - m) { ok = true; break; }
@@ -1263,7 +1268,7 @@ export class AnimCrowd {
     if (q.hidden || !q.obj) { const i = this.people.indexOf(q); if (i >= 0) { this._drop(q); this.people.splice(i, 1); } return; }
     const any = this.people.find((o) => o.rect); q.rect = q.rect || (any && any.rect); if (!q.rect) { const f = this.floor && this.floor[0]; q.rect = f ? { x0: f.x0 + 0.4, x1: f.x1 - 0.4, z0: f.z0 + 0.4, z1: f.z1 - 0.4 } : { x0: q.x - 2, x1: q.x + 2, z0: q.z - 2, z1: q.z + 2 }; }
     q.mode = 'stand'; q.routed = false; q.arriving = false; q.yAt = null; q.onArrive = null; q.path = null; q.rail = false; q.legR = 0; q.delay = 0; q.tx = null; q.stopHere = false; q.wait = 0; q.sp = 0; q.stuckT = 0; q.speed = 0.9 + this.rng() * 0.35; q.restT = 40 + this.rng() * 160; q.yawT = this._faceTrack(); this._enter(q, 'stand');
-    if (this.floor && this.floor.length && !q.stair && this._offSlab(q.x, q.z)) { const f = this._slab(q.x, q.z, 0.35); q.bayOut = true; q.mode = 'walk'; q.revert = 'stand'; q.tx = f.x; q.tz = f.z; q.stopHere = true; q.bestD = 1e9; this._enter(q, 'walk'); }   /* (a boarder kept on the platform after the doors began to close was left standing where their walk ended, 7 cm out over the edge, for 82 s - review 80) */
+    if (this.floor && this.floor.length && !q.stair && this._offSlab(q.x, q.z)) { q.slabF = null; q.slabP = null; const f = this._slab(q.x, q.z, 0.35, q); q.bayOut = true; q.mode = 'walk'; q.revert = 'stand'; q.tx = f.x; q.tz = f.z; q.stopHere = true; q.bestD = 1e9; this._enter(q, 'walk'); }   /* (a boarder kept on the platform after the doors began to close was left standing where their walk ended, 7 cm out over the edge, for 82 s - review 80) */
   }
   /** end a routed passenger's walk now, wherever they are (the doors are closing on someone already in the doorway) */
   finish(q) { const i = this.people.indexOf(q); if (i < 0) return; if (q.onArrive && q.onArrive(q, false) === 'keep') return this.release(q); this._drop(q); this.people.splice(i, 1); }
@@ -1357,7 +1362,7 @@ export class AnimCrowd {
       if (p.lids) { let c = 0; if (cam && !p.hidden) { p.obj.getWorldPosition(v); if (v.distanceTo(cam) < BLINK.range) c = blinkStep(p.blink, dt, this.rng, { sit: p.state === 'sit', phone: !!p.hold }); } if (p.face) c = Math.max(c, 0.2 * p.face.morphTargetInfluences[0]); if (c !== p.lids.c) p.lids.set(c); }   // a real smile narrows the eyes (the cheeks push the lower lids up): without it review 6 read the smiles as faint smirks
       p.stateT += dt; this._goNow = p.mode === 'go'; this._exitNow = false; if (p.bayOut && !this._offSlab(p.x, p.z)) p.bayOut = null; this._exitNow = !!p.bayOut;
       /* (still off the platform and standing - their walk off it was held up and gave up: walk off again a second later. Nothing retried, and 4 in 10 visits left someone stood over the empty track for the rest of the visit - review 81) */
-      if (p.bayOut && p.mode !== 'walk' && p.mode !== 'go' && !p.onArrive && !p.static && !p.stair && !p.hidden) { if ((p.bayT = (p.bayT || 0) + dt) > 1.0) { p.bayT = 0; const f = this._slab(p.x, p.z, 0.35); p.mode = 'walk'; p.revert = 'stand'; p.tx = f.x; p.tz = f.z; p.stopHere = true; p.wait = 0; p.stuckT = 0; p.bestD = 1e9; this._enter(p, 'walk'); } } else p.bayT = 0;
+      if (p.bayOut && p.mode !== 'walk' && p.mode !== 'go' && !p.onArrive && !p.static && !p.stair && !p.hidden) { if ((p.bayT = (p.bayT || 0) + dt) > 1.0) { p.bayT = 0; const f = this._slab(p.x, p.z, 0.35, p); p.mode = 'walk'; p.revert = 'stand'; p.tx = f.x; p.tz = f.z; p.stopHere = true; p.wait = 0; p.stuckT = 0; p.bestD = 1e9; this._enter(p, 'walk'); } } else p.bayT = 0;
       if (!p.static) {
         if (p.mode === 'walk') {
           if (p.wait > 0) { p.wait -= dt; p.sp = 0; if (p.wait <= 0) this._enter(p, 'walk'); }
@@ -1578,7 +1583,7 @@ export class AnimCrowd {
    *  and a walker it left outside stopped dead from 0.73 m/s in one frame at 2.5 m (review 77, woman_elder; 4 of the 4 one-frame stops traced at St Enoch) */
   _coastFloor(p, x, z) { return this._onFloor(x, z, 0.12) || !this._onFloor(p.x, p.z, 0.12); }
   _freeStep(p, nx, nz, m = 0.22) {
-    if (!this._onFloor(nx, nz, m) && !(p.bayOut && this._slabD(nx, nz) < this._slabD(p.x, p.z) - 1e-4)) return false;   /* (one left off the platform between the doorways may step anywhere nearer it: every step failed the floor test, and they stood over the track - review 81) */
+    if (!this._onFloor(nx, nz, m) && !(p.bayOut && this._slabD(nx, nz, p) < this._slabD(p.x, p.z, p) - 1e-4)) return false;   /* (one left off the platform between the doorways may step anywhere nearer it: every step failed the floor test, and they stood over the track - review 81) */
     const w = this.walker; if (w) { const dn = Math.hypot(nx - w.x, nz - w.z); if (dn < 0.86 && dn < Math.hypot(p.x - w.x, p.z - w.z)) return false; }
     for (const a of this.avoid) if (nx > a.x0 - 0.22 && nx < a.x1 + 0.22 && nz > a.z0 - 0.22 && nz < a.z1 + 0.22) return false;
     for (const q of this.people) {
@@ -1599,7 +1604,7 @@ export class AnimCrowd {
   _step(p, dt, sp, lvl = 0) {
     sp *= this._paceK(p); sp = Math.min(sp, (p.char ? p.char.walkSpeed : 1.3) * 1.3);   // never faster than the walk cycle can plausibly cover (stride matching handles the rest)
     const dx = p.tx - p.x, dz = p.tz - p.z, d = Math.hypot(dx, dz); if (d < 1e-4) return true;
-    const ok = (x, z) => (lvl === 2 ? (this._onFloor(x, z, 0.12) || (p.bayOut && this._slabD(x, z) < this._slabD(p.x, p.z) - 1e-4)) && this._core(p, x, z, 0.36) : this._freeStep(p, x, z, lvl === 1 ? 0.12 : 0.22));
+    const ok = (x, z) => (lvl === 2 ? (this._onFloor(x, z, 0.12) || (p.bayOut && this._slabD(x, z, p) < this._slabD(p.x, p.z, p) - 1e-4)) && this._core(p, x, z, 0.36) : this._freeStep(p, x, z, lvl === 1 ? 0.12 : 0.22));
     const h0 = Math.atan2(dz, dx), side = p.side || 1, near = Math.min(d, 0.4), far = Math.min(d, 0.85);
     if (p.sideT > 0) p.sideT -= dt;
     // pick a heading: straight on if it is clear well ahead, else the smallest veer that is (preferred side first, and once a side is chosen the person COMMITS to it for a
