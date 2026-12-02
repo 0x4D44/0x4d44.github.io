@@ -116,7 +116,10 @@ test('Waverley night programs restore the original day materials and KX and Pert
     // re-pinned W20 city (C5): the walls' day program gains FACADE_WINDOWS (waverley-city.ts facadeWindowMaterial: each far face's
     // window size, lots and glass tone, a UV remap past 110-170 m), a deliberate daylight change; the ashlar, slates and monuments are
     // unchanged; same assertion; before it, walls bb14a738
-    'd0400bfc14ae3e3a93f42852f5e15515b99dcf72ab18699b3bdc17b313c723fe',
+    // re-pinned W22 city (C5): the walls' day program's FACADE_WINDOWS remap adds a lot's blind bays, paired windows and tall principal
+    // floor, and exempts a ribbon-glazed face from the lot's changes (waverley-city.ts FACADE_WINDOWS.blind/rows/pairs), a deliberate
+    // daylight change past 110-170 m; the ashlar, slates and monuments are unchanged; same assertion; before it, walls d0400bfc
+    '2f235a2e04e006dfa0b777d010c178fa33a34ffd56f23cb40b7c96f26603a0a5',
     'c34d314359e38f16abd94d0744345d012765e6f8c14970708a26001635120a06',
     '87df558b65554ec28c5d96906b513ae6b3a17b39ef225bc5ca3987f7b3e04036',
     // re-pinned (Waverley wave 17 Castle, C1: the monuments' day program adds the Castle's rubble courses (waverley-city.ts castleRubble),
