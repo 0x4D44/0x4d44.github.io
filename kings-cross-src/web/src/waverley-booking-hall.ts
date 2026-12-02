@@ -380,7 +380,7 @@ export function bookingHallStreamers():BookingHallFriezePart[]{
 /** Wave 23: the painted streamers' control points (the left half; panel f, o). ASSUMED, R-wv1-c2. */
 export const WAVERLEY_W23_STREAMERS={
  bow:[.39,.955] as const,
- tailA:[[.43,.958],[.455,.966],[.468,.95],[.47,.918],[.455,.888],[.465,.853],[.451,.815]] as const,
+ tailA:[[.43,.958],[.445,.962],[.45,.945],[.448,.915],[.436,.885],[.446,.85],[.433,.815]] as const,// (0.03 or more off the middle, with its width)
  plinthTail:[[.215,.70],[.26,.63],[.30,.56],[.322,.50],[.308,.44],[.33,.385],[.318,.33]] as const,
 } as const;
 /** The dome's glass height over the hall floor at plan radius r from its axis (a spherical cap on the drum). */
