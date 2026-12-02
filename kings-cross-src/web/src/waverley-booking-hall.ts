@@ -347,7 +347,7 @@ export const WAVERLEY_W23_FRIEZE={carrier:0xdccdc6,inset:.012,rows:[576,1000] as
 export function w23CarrierV(o:number):number{const [r0,r1]=WAVERLEY_W23_FRIEZE.rows,H=WAVERLEY_W23_FRIEZE.mapHeight;return 1-(r1+(r0-r1)*(o-.3)/.85)/H;}
 /** Wave 23: the painted streamers, in panel units, as quads along each run (one a segment, half-width w) and each bow's two loops (a
  *  teardrop each, 0.07 across, about 4-5 px at the front panels) and knot: over each half of the panel a bow tied on the upper streamer's
- *  inner end, its tail fluttering down in an S to about o 0.79, well over the swag; and from each putto's swag hand a tail running behind the
+ *  inner run, the band's end carried on and down in an S to about o 0.8, well over the swag; and from each putto's swag hand a tail running behind the
  *  swag and out under it, down in an S to the plinth (c2's tails by the swag's ends). The left half drawn; the right is its mirror. Every
  *  part clear of the panel's middle by 0.03 or more (two ribbons, never one bow). ASSUMED shapes, from R-wv1-c2. */
 export function bookingHallStreamers():BookingHallFriezePart[]{
@@ -367,10 +367,11 @@ export function bookingHallStreamers():BookingHallFriezePart[]{
  for(const mir of [false,true]){
   const [kf,ko]=WAVERLEY_W23_STREAMERS.bow;
   // The tails first, so the bow lies over them.
-  // (One tail, in an S: two tails under the loops read as legs, the bow as a little figure, in my own drawing at 1x.)
-  run(WAVERLEY_W23_STREAMERS.tailA,t=>.018-.008*t,mir);
-  // (No knot disc: a round knot over two loops and two tails read as a little figure in my own drawing at 1x.)
-  loop(kf,ko,Math.PI*.92,.078,.056,mir);loop(kf,ko,Math.PI*.08,.07,.05,mir);
+  // The tail: the streamer's own end, carried on past the built band and down in an S. (Own hall1/hall2 captures: a knot disc with two
+  // tails under the loops read as a little figure, and one tail straight down from flat loops as a "T"; so the loops rise as a V on
+  // the band, and the falling tail is the band's end, not a stroke hung from the bow.)
+  run(WAVERLEY_W23_STREAMERS.tailA,t=>.018-.009*t,mir);
+  loop(kf,ko,Math.PI*.72,.075,.052,mir);loop(kf,ko,Math.PI*.3,.068,.048,mir);
   // The plinth tail: from the swag's hand, behind the swag, out under it and down in an S to the plinth.
   run(WAVERLEY_W23_STREAMERS.plinthTail,t=>.017-.005*t,mir);
  }
@@ -379,7 +380,7 @@ export function bookingHallStreamers():BookingHallFriezePart[]{
 /** Wave 23: the painted streamers' control points (the left half; panel f, o). ASSUMED, R-wv1-c2. */
 export const WAVERLEY_W23_STREAMERS={
  bow:[.39,.955] as const,
- tailA:[[.39,.95],[.382,.915],[.4,.88],[.388,.845],[.408,.81],[.4,.785]] as const,
+ tailA:[[.43,.958],[.455,.966],[.468,.95],[.47,.918],[.455,.888],[.465,.853],[.451,.815]] as const,
  plinthTail:[[.215,.70],[.26,.63],[.30,.56],[.322,.50],[.308,.44],[.33,.385],[.318,.33]] as const,
 } as const;
 /** The dome's glass height over the hall floor at plan radius r from its axis (a spherical cap on the drum). */
