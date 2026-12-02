@@ -103,7 +103,9 @@ export function roofVariety(id:string):RoofVariety{
  *  (waverley-city-roofs.ts PLATFORM_DORMER) on the slopes that look north, toward Princes Street and Calton Hill, where every frozen view of
  *  the ridge stands (within `cos` of `toward`, the plan unit vector north; +z is south), one every `spacing` m (by a hash of the block).
  *  The slopes looking south carry none (only the overview, 400 m up, sees them, where a dormer is under a pixel). ASSUMED. */
-export const OLD_TOWN_DORMERS={toward:[0,-1] as Pt,cos:.35,spacing:[5.5,8]} as const;
+/** W22 C5 (city scorer s1, d2579a64, C5 gap 4: "few dormers" on the roofline; R-wv3-c2: the Old Town's slopes thick with dormers):
+ *  `spacing` 5.5-8 to 4.2-6 m. ASSUMED; +227 triangles (Node scene count). */
+export const OLD_TOWN_DORMERS={toward:[0,-1] as Pt,cos:.35,spacing:[4.2,6]} as const;
 
 /** W3 C5 (the Old Town read as one flat-faced wall from Calton Hill, R-wv3-c3): taller roofs, so more of them close to a sharp ridge
  *  under a gable (and take dormers), a stack at about every tenement's party wall, standing higher. ASSUMED: platform rise 3-10 m
@@ -499,7 +501,14 @@ export function flooredBand(stone:readonly number[],band:readonly [number,number
  *  Pass 2 (landing scorer, w21 fabric p1: way/762653926 still yellow, panorama x 1030-1280, y 390-500): its FRONTAGE_RUNS tones re-warmed
  *  each run by the run band's hue; on a named block a run keeps only its band's change of light (luminance), not its hue. */
 export const WEATHERED_NAMED={ids:['way/70955020','way/762653926'],cap:.82,chroma:.2} as const;
+/** W22 C5 (both city scorers, d2579a64, C5 gap 2 / 4: way/762653926, panorama x 1030-1280, y 390-500, still "clean yellow-cream"; MEASURED
+ *  on BASE's capture, wall between windows (127,120,105), (108,102,88), (91,88,79) left to right, against R-wv3-c2/-c3's grey-brown
+ *  (112,105,100)): the stone map itself is cream (CITY_TEXTURES.stone's average 0xa99a7c), so a grey stone multiplier still renders
+ *  yellow. The named blocks' stone is multiplied by `cool` (linear), its luminance 1, which takes the map's blue deficit out. ASSUMED,
+ *  aimed at the reference's blue. */
+export const WEATHERED_NAMED_COOL=(()=>{const c=[.94,.97,1.24],l=.2126*c[0]+.7152*c[1]+.0722*c[2];return c.map(x=>x/l) as unknown as readonly [number,number,number];})();
 export const WEATHERED_STONE={cap:1,chroma:.5} as const;
+export const namedCool=(c:readonly number[],id:string):[number,number,number]=>(WEATHERED_NAMED.ids as readonly string[]).includes(id)?[c[0]*WEATHERED_NAMED_COOL[0],c[1]*WEATHERED_NAMED_COOL[1],c[2]*WEATHERED_NAMED_COOL[2]]:[c[0],c[1],c[2]];
 export function weatheredStone(c:readonly number[],id?:string):[number,number,number]{
  const named=id!==undefined&&(WEATHERED_NAMED.ids as readonly string[]).includes(id),cap=named?WEATHERED_NAMED.cap:WEATHERED_STONE.cap;
  const l=lumOf(c),k=l>cap?cap/l:1,L=l*k,W=named?WEATHERED_NAMED.chroma:WEATHERED_STONE.chroma;
@@ -555,7 +564,13 @@ export const modernBlock=(b:{id:string;outer?:readonly Pt[];tags:Record<string,s
  *  Pass 2 (landing scorer, w21 fabric p1: the hotel way/402060030's pitched slate roof over the office panes, wv-north-bridge-west x
  *  133-190, y 262-300): a block whose roof is not flat keeps the city's windows; the ribbons are a flat-roofed office's. ASSUMED ratios: `width` keeps the remapped window
  *  inside its bay (FACADE_WINDOWS.block's half-width 0.22 of the bay at most 2.27 times), `height` its storey (at most 1.08 times). */
-export const MODERN_GLASS={ids:['way/986884030','way/295363471','way/702218800','way/702218801','way/239888882','way/239888886','relation/3235287','way/402060030'],width:2.05,height:1.05,glass:1.3} as const;
+/** W22 C5 (city scorer s2, d2579a64, C5 gap 3: wv-calton-hill-d2's right-hand blocks, x 645-1280, y 365-445, still tenement texture where
+ *  R-wv3-d2 shows glass-and-stone offices): MEASURED (Node raycast from the d2 eye, .scratch/pick.mts) x 1105-1280 is the hotel
+ *  way/402060030, whose assumed pitched roof kept the city's windows (pass 2 above), and x 950 is way/239888889, a part of the East Market
+ *  Street office block not in `ids`. It joins `ids`, and the blocks in `flat` (no OSM roof:shape; ASSUMED, a 2000s hotel is flat-roofed
+ *  as the offices beside it) take a flat roof, so their faces take the ribbons. The ribbons' glass `glass` 1.3 to 1.45 and `height` 1.05
+ *  to 1.06 (under the storey's limit above, 1.066), so the bands read as glass at d2's 300 m. ASSUMED. */
+export const MODERN_GLASS={ids:['way/986884030','way/295363471','way/702218800','way/702218801','way/239888882','way/239888886','relation/3235287','way/402060030','way/239888889'],flat:['way/402060030'],width:2.05,height:1.06,glass:1.45} as const;
 const modernGlass=(id:string):boolean=>(MODERN_GLASS.ids as readonly string[]).includes(id)||(MODERN_STONE.ids as readonly string[]).includes(id);
 /** Whether a block takes a CITY_BANDS tone: windowed fabric only (not plain: elevated, small or a PLAIN_KINDS kind), not an OSM
  *  building:part, not in the Castle's box. */
@@ -591,6 +606,14 @@ function frontageRuns(batch:Batch,from:number,id:string,ring:readonly Pt[],band:
  *  ridge `across` of the roof's, its height over the ridge `above` of it, slid up to `shift` m along the ridge; and a `pots` share carries a
  *  row of pots on top, `pot.side` m square, `pot.row` of the stack's length, `pot.height` m tall, in `pot.tone` of the stone (the buff-red of
  *  fireclay pots). ASSUMED. Leaving stacks out pays for the pots. */
+/** W22 C5 (city scorer s1, d2579a64, C5 gap 2: the stack tops in the panorama, x 1037-1067, y 457-468, "flat salmon-coloured boxes"; MEASURED
+ *  (Node raycast, .scratch/pick.mts) the stack of way/320807243, 60 m from the panorama's eye, whose row of pots STACKS draws as one
+ *  0.45 m slab, read from above as a salmon plate (112,82,57)): a stack within `reach` m of a frozen eye (OLD_TOWN_GABLETS.eyes) is
+ *  capped with a stone cope `out` m proud of its faces and `height` m thick, `cope.tone` of its stone (a weathered, darker cope), and its
+ *  pots are a row of separate cans `can` m square, `gap` m apart at least, in `tone` of the stone (sooty buff fireclay; their tops, the
+ *  chimney's 0.6, read as dark open cans). Far stacks keep the slab (a 2-3 px row). ASSUMED sizes and tones (R-wv3-c2: copes and cans). */
+export const NEAR_POTS={reach:65,can:.3,gap:.22,tone:[.88,.66,.54],cope:{out:.08,height:.16,tone:.78}} as const;
+export const nearPots=(p:{x:number;z:number}):boolean=>OLD_TOWN_GABLETS.eyes.some(e=>Math.hypot(e[0]-p.x,e[2]-p.z)<=NEAR_POTS.reach);
 export const STACKS={skip:.3,across:[.6,1.5],above:[.55,1.4],shift:1.2,pots:.45,pot:{side:.45,row:.8,height:.7,tone:[1.05,.72,.55]}} as const;
 /** W7 (scorer, the castle view's near-black glassy wall, x 0-280, y 0-800, by night a flat tan panel x 0-90): the frozen eye of
  *  wv-castle-from-princes-st stands 0.6 m inside way/311099112's outline, so what it saw was way/311099155's party wall on their shared edge,
@@ -904,7 +927,17 @@ export function facadeRhythm(id:string,oldTown:boolean):{u:number;v:number;shift
  *  lot seams, wv-calton-hill-from-north-bridge x 0-400, y 0-640, wv-north-bridge-west x 0-350, y 390-660): all of it fades in from
  *  `near.from` to `near.to` m from the eye, so a near wall keeps the map as on BASE and only the panorama's mid and far blocks (190 m
  *  and more) vary. A modern block, the Castle's and the Calton turret keep the map's (1, 1). ASSUMED ranges. */
-export const FACADE_WINDOWS={old:{width:[.6,1.15],height:[.66,1]},new:{width:[.72,1.45],height:[.7,1]},glass:[.7,1.35],lot:{bays:[3,5],width:[.8],height:[.84],glass:[.85,1.15]},near:{from:110,to:170},
+/** W22 C5 (both city scorers, d2579a64, C5 gap 1: still "one uniform window grid" on every block, panorama x 0-500, y 380-480, and the
+ *  context block; R-wv3-c2: frontage to frontage the bays, storeys and windows differ, some bays blind): past FACADE_WINDOWS.near only
+ *  (the remap's own gate), by a hash of the lot, (a) `blind`: a `lots` share of lots carries blind bays, each of its bays blind (the
+ *  whole column stone, the map's stone margin stretched across the bay, so no lit pane at night either) under `share`; (b) `rows`: a
+ *  `lots` share of lots draws its principal floor (the second map storey over the face's sill anchor) at full height and every other
+ *  storey's windows `attic` times as tall, a Georgian front's tall first floor; (c) `pairs`: a `lots` share of lots slides each bay's
+ *  window `shift` of a bay toward its pair's (bays 2k and 2k+1), so the piers alternate wide and narrow, a different bay rhythm on the
+ *  same cells (never past 0.03 of the bay's edge). `lot.width` 0.8 to 0.66 and `lot.glass` 0.85-1.15 to 0.72-1.28, so lots read apart at
+ *  the panorama's 3-6 px windows. ASSUMED shares. */
+export const FACADE_WINDOWS={old:{width:[.6,1.15],height:[.66,1]},new:{width:[.72,1.45],height:[.7,1]},glass:[.7,1.35],lot:{bays:[3,5],width:[.66],height:[.84],glass:[.72,1.28]},near:{from:110,to:170},
+ blind:{lots:.5,share:.35},rows:{lots:.45,attic:.7},pairs:{lots:.55,shift:.1},
  block:(()=>{const g=FACADE_GLASS.stone,[w,h]=CITY_TEXTURES.stone.px;return {x:[g[0]-11/w,g[1]+11/w],y:[g[2]-13/h,g[3]+19/h]};})()} as const;
 export function facadeWindows(key:string,oldTown:boolean):[number,number,number]{
  const h=mixedHash(`${key}#windows`),f=(sh:number)=>((h>>>sh)%1000)/1000,R=oldTown?FACADE_WINDOWS.old:FACADE_WINDOWS.new;
@@ -913,7 +946,7 @@ export function facadeWindows(key:string,oldTown:boolean):[number,number,number]
 /** The walls' map UV remapped bay by bay (FACADE_WINDOWS): `vFabricLot` the face's (width, height, glass). Piecewise linear in each axis, so
  *  the bay's edges (0 and 1) stay where they are and the remap is continuous across them. Then `vMapUv` names the remapped UV for every
  *  chunk after it (the map, the glass's day variation and the night's lit panes). */
-export const FACADE_WINDOWS_GLSL=(()=>{const B=FACADE_WINDOWS.block,L=FACADE_WINDOWS.lot,N=FACADE_WINDOWS.near,v=(a:number,b:number)=>`vec2( ${a.toFixed(4)}, ${b.toFixed(4)} )`;
+export const FACADE_WINDOWS_GLSL=(()=>{const B=FACADE_WINDOWS.block,L=FACADE_WINDOWS.lot,N=FACADE_WINDOWS.near,R=FACADE_WINDOWS.rows,P=FACADE_WINDOWS.pairs,BL=FACADE_WINDOWS.blind,v=(a:number,b:number)=>`vec2( ${a.toFixed(4)}, ${b.toFixed(4)} )`;
  return `
 #ifdef FABRIC_LOT
  vec2 fabCell = floor( vMapUv );
@@ -925,12 +958,19 @@ export const FACADE_WINDOWS_GLSL=(()=>{const B=FACADE_WINDOWS.block,L=FACADE_WIN
  float fabH = fract( sin( fabLot * 12.9898 + vFabricLot.z * 78.233 ) * 43758.5453 );
  float fabOn = step( 0.001, dot( abs( vFabricLot - 1.0 ), vec3( 1.0 ) ) );
  vec3 fabS = mix( vec3( 1.0 ), vFabricLot * mix( vec3( 1.0 ), vec3( mix( ${L.width[0].toFixed(3)}, 1.0, fabH ), mix( ${L.height[0].toFixed(3)}, 1.0, fract( fabH * 7.13 ) ), mix( ${L.glass[0].toFixed(3)}, ${L.glass[1].toFixed(3)}, fract( fabH * 3.71 ) ) ), fabOn ), fabGate );
- vec2 fabC = vec2( 0.5 - ( 0.5 - fabA.x ) * fabS.x, fabA.y );
- vec2 fabD = vec2( 0.5 + ( fabB.x - 0.5 ) * fabS.x, fabA.y + ( fabB.y - fabA.y ) * fabS.y );
+ float fabVary = fabOn * fabGate;
+ fabS.y *= mix( 1.0, mix( ${R.attic.toFixed(3)}, 1.0, 1.0 - step( 0.5, abs( fabCell.y - 1.0 ) ) ), fabVary * step( ${(1-R.lots).toFixed(3)}, fract( fabH * 9.41 ) ) );
+ float fabPair = fabVary * step( ${(1-P.lots).toFixed(3)}, fract( fabH * 3.17 ) ) * ( 1.0 - 2.0 * ( fabCell.x - 2.0 * floor( fabCell.x * 0.5 ) ) );
+ float fabShift = fabPair * min( ${P.shift.toFixed(3)}, 0.47 - ( 0.5 - fabA.x ) * fabS.x );
+ vec2 fabC = vec2( 0.5 + fabShift - ( 0.5 - fabA.x ) * fabS.x, fabA.y );
+ vec2 fabD = vec2( 0.5 + fabShift + ( fabB.x - 0.5 ) * fabS.x, fabA.y + ( fabB.y - fabA.y ) * fabS.y );
  vec2 fabLo = fabF * fabA / fabC;
  vec2 fabMid = fabA + ( fabF - fabC ) * ( fabB - fabA ) / ( fabD - fabC );
  vec2 fabHi = fabB + ( fabF - fabD ) * ( 1.0 - fabB ) / ( 1.0 - fabD );
  vec2 fabUv = fabCell + mix( mix( fabLo, fabMid, step( fabC, fabF ) ), fabHi, step( fabD, fabF ) );
+ float fabBay = fract( sin( fabCell.x * 7.31 + vFabricLot.z * 41.7 ) * 24634.6345 );
+ float fabBlind = fabVary * ( 1.0 - step( ${BL.share.toFixed(3)} * step( ${(1-BL.lots).toFixed(3)}, fract( fabH * 5.27 ) ) * fabGate, fabBay ) );
+ fabUv.x = mix( fabUv.x, fabCell.x + fabF.x * fabA.x, fabBlind );
 #define vMapUv fabUv
 #endif
 `;})();
@@ -1064,7 +1104,7 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
   const h=!style&&caltonTomb(b)&&b.id!==CALTON_TOMBS.hume?(()=>{const r=ground.rangeUnder(b.outer,1);return {...h0,height:h0.height+r.max-r.min};})():!style&&castleSeated(centre([...b.outer]))?castleSeat(h0,ground.rangeUnder(b.outer,4)):h0; // wave 17 C1 (castleSeat)
   const pavilion=!style&&gardenPavilion(b,h.height),tomb=!style&&caltonTomb(b),ruin=!style&&(roofless(b)||tomb);
   const oldTown=!style&&inOldTown(centre([...b.outer]))&&!pavilion,variety=oldTown?roofVariety(b.id):undefined;
-  const base=ground.rangeUnder(b.outer,caltonTomb(b)?1:4).min,plan=roofPlan({...b,height:h.height,tags:ruin?{...b.tags,'roof:shape':'flat'}:b.tags},base,variety??(style?undefined:nearDormers(b.id)));
+  const base=ground.rangeUnder(b.outer,caltonTomb(b)?1:4).min,plan=roofPlan({...b,height:h.height,tags:ruin||(!style&&(MODERN_GLASS.flat as readonly string[]).includes(b.id))?{...b.tags,'roof:shape':'flat'}:b.tags},base,variety??(style?undefined:nearDormers(b.id)));
   const {color:blockColor,roofColor}=cityBlockColours(b.id),stone=style?undefined:waverleySandstone(b.id);
   const castle=!style&&inCastle(centre([...b.outer])),tone=castle?CASTLE_TONE.walls:ruin&&!tomb?RUIN.tone:[1,1,1];
   const lift=oldTown?OLD_TOWN_ROOF.tone[0]+(OLD_TOWN_ROOF.tone[1]-OLD_TOWN_ROOF.tone[0])*((mixedHash(b.id)>>>4)%11)/10:1;
@@ -1073,7 +1113,7 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
   // W5 C5: the block's own tone (CITY_BANDS), whole (cityToned)
   const hashedBand=cityBandTone(b.id,!style&&cityToned(b)),band0=oldTownBand(b.id,hashedBand,oldTown&&!castle),bs=hashedBand.map(v=>1+(v-1)*CITY_BANDS.slate); // W17: OLD_TOWN_SOOT re-tones the stone, not the slates
   // W11: the wall's stone and band lifted to STONE_FLOOR, or a modern block's pale stone (MODERN_STONE)
-  const modern=!!stone&&modernBlock(b),band=stone?flooredBand(stone,band0):band0,sb:readonly number[]=stone?(modern?MODERN_STONE.rgb:b.id===CALTON_ROAD_BLOCK.id?CALTON_ROAD_BLOCK.stone:sliverBlock(b,h)?SLIVER.stone:weatheredStone([stone[0]*band[0],stone[1]*band[1],stone[2]*band[2]],b.id)):[1,1,1];
+  const modern=!!stone&&modernBlock(b),band=stone?flooredBand(stone,band0):band0,sb:readonly number[]=stone?(modern?MODERN_STONE.rgb:b.id===CALTON_ROAD_BLOCK.id?CALTON_ROAD_BLOCK.stone:sliverBlock(b,h)?SLIVER.stone:namedCool(weatheredStone([stone[0]*band[0],stone[1]*band[1],stone[2]*band[2]],b.id),b.id)):[1,1,1];
   const R=CASTLE_RUBBLE.walls,color:Rgb=castle&&stone?[blockColor[0]*R[0],blockColor[1]*R[1],blockColor[2]*R[2]]:stone?[blockColor[0]*sb[0]*tone[0]*lift,blockColor[1]*sb[1]*tone[1]*lift,blockColor[2]*sb[2]*tone[2]*lift]:blockColor;
   const slates:Rgb=castle?[roofColor[0]*CASTLE_TONE.roof[0],roofColor[1]*CASTLE_TONE.roof[1],roofColor[2]*CASTLE_TONE.roof[2]]:[roofColor[0]*bs[0],roofColor[1]*bs[1],roofColor[2]*bs[2]];
   // One foundation plane, ASSUMED 0.15m rendering sink. Elevated OSM parts keep their real
@@ -1151,7 +1191,12 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
    const size={along:base.along,across:base.across*(STACKS.across[0]+(STACKS.across[1]-STACKS.across[0])*f(10)),above:base.above*(STACKS.above[0]+(STACKS.above[1]-STACKS.above[0])*f(20))};
    const sh=(f(5)-.5)*2*STACKS.shift,at={x:c.x+plan.u[0]*sh,z:c.z+plan.u[1]*sh,y:c.y};
    chimney(plainWalls,at,plan.u,plan.eave,color,size);
-   if(f(15)<(variety?OLD_TOWN_STACKS.pots:STACKS.pots)){const P=STACKS.pot;chimney(plainWalls,{x:at.x,z:at.z,y:at.y+size.above},plan.u,at.y+size.above-.05,[color[0]*P.tone[0],color[1]*P.tone[1],color[2]*P.tone[2]],{along:P.side,across:size.across*P.row,above:P.height});}}
+   if(f(15)<(variety?OLD_TOWN_STACKS.pots:STACKS.pots)){const P=STACKS.pot,top=at.y+size.above;
+    if(nearPots(at)){const N=NEAR_POTS,v:Pt=[-plan.u[1],plan.u[0]],pc:Rgb=[color[0]*N.tone[0],color[1]*N.tone[1],color[2]*N.tone[2]],n=Math.max(2,Math.floor(size.across*P.row/(N.can+N.gap)));
+     // W22 (NEAR_POTS): a stone cope over the stack's head, then a row of separate cans
+     chimney(plainWalls,{x:at.x,z:at.z,y:top+N.cope.height},plan.u,top-.05,[color[0]*N.cope.tone,color[1]*N.cope.tone,color[2]*N.cope.tone],{along:size.along+2*N.cope.out,across:size.across+2*N.cope.out,above:0});
+     for(let i=0;i<n;i++){const a=size.across*P.row*((i+.5)/n-.5);chimney(plainWalls,{x:at.x+v[0]*a,z:at.z+v[1]*a,y:top+N.cope.height},plan.u,top+N.cope.height-.05,pc,{along:N.can,across:N.can,above:P.height});}}
+    else chimney(plainWalls,{x:at.x,z:at.z,y:top},plan.u,top-.05,[color[0]*P.tone[0],color[1]*P.tone[1],color[2]*P.tone[2]],{along:P.side,across:size.across*P.row,above:P.height});}}
   // W18 (NEAR_DORMERS): the near houses' gable ends crow-stepped too (R-wv3-c2; own capture p3: visible at panorama x 760-790, y 450-470)
   if((variety&&((mixedHash(b.id)>>>23)%100)/100<CROW_SHARE||!style&&!!nearDormers(b.id))&&plan.chimneys.length&&!plain)crowSteps(plainWalls,plan,b.outer,color);
   // W19 C5 (OLD_TOWN_GABLETS): wall-head gables; a dormer within reach of one gives way
