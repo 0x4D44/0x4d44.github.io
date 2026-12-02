@@ -295,10 +295,10 @@ export function bookingHallFriezeParts():BookingHallFriezePart[]{
  // an S to a bow near the middle - the left one from its putto's inner shoulder, under the jaw, rising over the swag to a crest at o 0.98
  // and down to its bow at f 0.45; the right one from just past its putto's raised elbow (0.03 or more of blue between them), dipping
  // and rising to a crest by the middle and down to its bow at f 0.54. Each reaches 0.3 of the panel from its putto's middle. ASSUMED
- // shapes, from R-wv1-c2.
+ // shapes, from R-wv1-c2. (Pass 1 own hall1 capture: tails hung straight down read as letters, "M I"; they splay out and down.)
  for(const [run,bow,tails]of [
-  [[[.25,.85],[.28,.9],[.305,.95],[.335,.985],[.365,.97],[.39,.93],[.415,.915],[.435,.935],[.45,.955]],[.45,.955],[[[.447,.945],[.432,.9],[.445,.855],[.43,.81]],[[.455,.945],[.47,.9],[.462,.86],[.474,.82]]]],
-  [[[.582,.955],[.566,.938],[.556,.944],[.55,.962],[.542,.975],[.535,.962],[.535,.937],[.542,.915]],[.546,.9],[[[.542,.89],[.53,.86],[.54,.83],[.531,.8]],[[.55,.89],[.564,.86],[.556,.83],[.568,.805]]]]] as const){
+  [[[.25,.85],[.28,.9],[.305,.95],[.335,.985],[.365,.97],[.39,.93],[.415,.915],[.435,.935],[.45,.955]],[.45,.955],[[[.444,.945],[.425,.915],[.415,.88],[.395,.855]],[[.455,.945],[.468,.91],[.462,.875],[.476,.845]]]],
+  [[[.582,.955],[.566,.938],[.556,.944],[.55,.962],[.542,.975],[.535,.962],[.535,.937],[.542,.915]],[.546,.9],[[[.542,.89],[.53,.862],[.536,.835],[.524,.812]],[[.552,.89],[.57,.872],[.58,.848],[.598,.835]]]]] as const){
   band('ribbon',run,i=>i%2?.02:.011);
   // (Pass 3: the right bow's loops a little smaller, 0.035 by 0.03, and the bow at o 0.82, so the loop toward the elbow keeps 0.04 clear.)
   // (Wave 22: both bows' loops 0.035 by 0.03 and 0.028 by 0.028, so neither reaches the panel's middle.)
