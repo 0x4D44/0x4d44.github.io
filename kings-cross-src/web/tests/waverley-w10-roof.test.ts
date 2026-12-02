@@ -36,7 +36,8 @@ test('W10 S2: the gable infills\' face toward the station is a glazed screen (da
  // Re-pinned wave 22 roof (deliberately; station baseline d2579a64, both scorers, S1: "the near gables are plain white; wv1-a shows ribbed
  // cladding with a frame"): the outward face is still no glazed screen (no glass, no lattice) but the plain tone under the wave 22 ribs and
  // frame (WAVERLEY_W22_GABLE_RIBS), between its frame tone and its lit rib tone; was exactly the plain tone. Same 1e-3 tolerance. Approved
- // by the lead on the w22 roof p1 score (G/scores/waverley-w22-roof-p1-cmp-score.md: the scorer finds the ribs a gain).
+ // by the lead on the w22 roof p1 score (G/scores/waverley-w22-roof-p1-cmp-score.md: the scorer finds the ribs a gain) and landed on
+ // the p2 score (G/scores/waverley-w22-roof-p2-cmp-score.md: LAND, no regressions).
  const plain=new THREE.Color(WAVERLEY_GABLE_FACE.plain).r,R22=WAVERLEY_W22_GABLE_RIBS;
  assert.ok(out>=plain*R22.frameTone-1e-3&&out<=plain*R22.litTone+1e-3,'the outward face is the plain sheet, ribbed');
  assert.match(block,/gableGlass = gableIn\*/,'no glass (no sky light) on the outward face');
