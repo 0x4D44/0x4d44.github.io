@@ -656,17 +656,6 @@ export const LAWN_FLAT={reach:.25,flat:.75,wide:6,clamp:[.8,1.25] as const,soft:
  *  raycast, the band edge at x -235 seen 20 m off along the slope): a band's edge ramps over at least `soft` of a band (1.5 m at 5 m), so near
  *  the eye the stripes shade into each other as a mown lawn's do; far off the pixel's span (fwidth) is the wider ramp, as before. ASSUMED. */
 export const LAWN_MOWN={box:[-940,-60,-80,490] as const,width:5,soft:.3,amp:.12,fade:[.2,.45] as const,turf:{cells:[.9,2.7] as const,amp:.07,fade:[.6,1.6] as const}} as const;
-/** W22 C6 (both city scorers, d2579a64: wv-calton-hill-panorama's lane, x 310-513, y 585-640, "a blurred grey-tan sheet with a dark wedge
- *  and soft road edges"; MEASURED, Node raycast: the 4.5 m lane down from Calton Hill, x 312-314, z -178 to -232, and Regent Road's 11 m
- *  carriageway with its footways, 95-106 m from the panorama's eye, past STREET_NEAR's 80 m, so their edges were the 1 m texel's blur;
- *  the wedge is Regent Road's asphalt paint, (56,57,58) between footways at (115,111,105)): inside `box` ([x0, x1, z0, z1], around the
- *  lane and the road's end in that view) the street rule's edges and grain reach `near` m, and bare ground darker than `dark` (linear
- *  luminance; the asphalt, not the footways) is lifted `lift` times, a worn grey asphalt in daylight, so the carriageway no longer reads
- *  as a black wedge. ASSUMED. */
-// pass 2 (own capture p1: the asphalt (56,57,58) to (79,80,82), still a dark wedge beside the footways' (115,111,105)): lift 1.55 to 1.85, dark .09 to .1
-// pass 3 (landing scorer, waverley-w22-fabric-p1-cmp-score.md: a new wavy pale rim on the asphalt's edge, panorama x 445-500, y 590-610,
-// the crisp edge stepping along the 1 m texels at 100 m): the street rule's reach is withdrawn (`near` gone); only the lift stays
-export const CALTON_LANE={box:[270,345,-245,-170] as const,dark:[.05,.1] as const,lift:1.85} as const;
 /** W22 C6 (both city scorers, d2579a64: wv-scott-monument's lawn, x 0-1000, y 470-800, "broad shading facets and smooth saturated
  *  fills"; MEASURED on BASE, (90,128,40) to (97,138,39) at x 100-900; R-wv3-b's lawn a bright but less acid green with a fine sward): on a
  *  mown lawn near the eye (LAWN_EVEN's mask) inside `box` (East Princes Street Gardens, x from LAWN_MOWN's East extent, -326 to -72;
@@ -740,8 +729,6 @@ export function groundCrisp<M extends THREE.MeshLambertMaterial>(m:M):M{
     float tuss = smoothstep( ${f(T.tussock[0])}, ${f(T.tussock[1])}, tuftNoise( vCrispW.xz / ${f(T.cells[2]*.6)} + 3.7 ) );
     crisp *= mix( 1.0, ( 1.0 + ${f(T.amp)} * ( 2.0 * tuft - 1.0 ) ) * mix( 1.0, ${f(T.tussockDark)}, tuss ), tuftOn ); }
    // W16 C6: the street near the eye (STREET_NEAR): its kerb and carriageway edges crisp, its surface grained and patched
-   // W22 C6: the Calton lane's box (CALTON_LANE): its asphalt lifted
-   float laneIn = step( ${f(CALTON_LANE.box[0])}, vCrispW.x ) * step( vCrispW.x, ${f(CALTON_LANE.box[1])} ) * step( ${f(CALTON_LANE.box[2])}, vCrispW.z ) * step( vCrispW.z, ${f(CALTON_LANE.box[3])} );
    { float stOn = ( 1.0 - smoothstep( ${f(S.near[0])}, ${f(S.near[1])}, length( vCrispW - cameraPosition ) ) ) * ( 1.0 - smoothstep( ${f(S.bare)}, 0.5, kg ) );
     {
      vec3 stY = vec3( 0.2126, 0.7152, 0.0722 );
@@ -754,7 +741,6 @@ export function groundCrisp<M extends THREE.MeshLambertMaterial>(m:M):M{
      float grain = ${S.cells.map((c,i)=>`${f(S.mix[i])} * tuftNoise( vCrispW.xz / ${f(c)} + ${f(11.3+i*5.1)} )`).join(' + ')};
      float patchy = smoothstep( ${f(S.patch[0])}, ${f(S.patch[1])}, tuftNoise( vCrispW.xz / ${f(S.patchCell)} + 2.9 ) );
      crisp *= mix( 1.0, ( 1.0 + ${f(S.amp)} * ( 2.0 * grain - 1.0 ) * stFine ) * mix( 1.0, ${f(S.patchTone)}, patchy ), stOn );
-     crisp *= mix( 1.0, ${f(CALTON_LANE.lift)}, laneIn * ( 1.0 - smoothstep( ${f(S.bare)}, 0.5, kg ) ) * ( 1.0 - smoothstep( ${f(CALTON_LANE.dark[0])}, ${f(CALTON_LANE.dark[1])}, dot( crisp, stY ) ) ) );
     } }
    diffuseColor.rgb = mix( c0, crisp, crispNear );
    // W18 C3: a mown lawn lit as one even sheet (LAWN_EVEN)

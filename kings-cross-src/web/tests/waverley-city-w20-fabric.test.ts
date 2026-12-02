@@ -19,7 +19,7 @@ const compile=(m:THREE.Material)=>{const sh={vertexShader:'#include <common>\n#i
 // The remap's body as a function of the bay UV and the face's (width, height), for the interpreter
 const remap=new Glsl(`vec2 remap( vec2 vMapUv, vec3 vFabricLot ) {${FACADE_WINDOWS_GLSL.replace(/#.*\n/g,'')} return fabUv; }`);
 // W22 p3: the remap reads vFabricFar (a face 300 m or more from the eye, FACADE_WINDOWS.far); these W20 assertions are the base lot's, a face nearer than that (0)
-let far=1000;const at=(u:number,v:number,w:number,h:number,g=w===1&&h===1?1:1.1)=>remap.call('remap',[[u,v],[w,h,g]],{vars:{vViewPosition:[0,0,-far],vFabricFar:0}}) as number[];
+let far=1000;const at=(u:number,v:number,w:number,h:number,g=w===1&&h===1?1:1.1)=>remap.call('remap',[[u,v],[w,h,g]],{vars:{vViewPosition:[0,0,-far],vFabricFar:0,vFabricBays:12}}) as number[];
 
 test('W20 C5: the window remap keeps each bay\'s edges, is continuous, and draws the window block at the face\'s size',()=>{
  const B=FACADE_WINDOWS.block;
