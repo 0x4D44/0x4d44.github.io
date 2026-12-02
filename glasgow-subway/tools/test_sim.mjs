@@ -632,6 +632,16 @@ try {
       if (r) r.mesh.traverse((o) => { if (o.isMesh) out.parts++; }); c._bagSet(q, was); return out; });
     ok('luggage from models/luggage.glb: two wheeled cases with their pull handles, a holdall, handbag, shopper, satchel and two rucksacks; a case stands on the floor by its owner',
       ba && ba.luggage.length === 10 && ['trolley_cabin', 'trolley_cabin_handle', 'trolley_large', 'holdall', 'handbag', 'shopper', 'satchel', 'ruck_day', 'ruck_hike'].every((n) => ba.luggage.includes(n)) && lg && lg.ok && lg.where === 'floor' && lg.y >= 0 && lg.y < 0.1 && lg.parts >= 6 && lg.handle != null, JSON.stringify({ luggage: ba && ba.luggage, lg }));
+    // the full model streams in after the crowd is built (attachFull): it must get the same material fixes as the far model - the colourings that tell look-alikes apart,
+    // feathered hair cards, blended brows (review 82: none of them reached it, in every build)
+    const mf = await ev(p, async () => { const c = __sim.sim.crowd; for (let i = 0; i < 600 && !c.chars.every((x) => x.node); i++) await new Promise((r) => setTimeout(r, 200));
+      const o = { full: c.chars.every((x) => x.node), untinted: [], hard: 0, brows: 0, hair: 0 };
+      for (const x of c.chars) { if (!x.node) continue; let t = 0; x.node.traverse((m) => { const mt = m.isMesh && m.material; if (!mt) return; if (mt.userData.tintOf === x.id) t++;
+        if (/^alpha_hair/.test(mt.name || '') && mt.alphaTest > 0) { o.hair++; if (!mt.alphaToCoverage) o.hard++; } if (/^alpha_(brows|lashes)/.test(mt.name || '')) { o.brows++; if (!mt.userData.soft) o.hard++; } });
+        let tl = 0; if (x.lodNode) x.lodNode.traverse((m) => { if (m.isMesh && m.material && m.material.userData.tintOf === x.id) tl++; }); if (tl && !t) o.untinted.push(x.id); }
+      return o; });
+    ok('the streamed full model wears the far model\'s material fixes: every tinted character tinted, hair cards feathered, brows and lashes blended',
+      mf && mf.full && mf.untinted.length === 0 && mf.hard === 0 && mf.hair > 50 && mf.brows > 50, JSON.stringify(mf));
     const sa = await ev(p, () => __sim.smileAudit());
     ok('people can smile: every full-detail character has the smile fitted to its own mouth, and whoever the player walks up to smiles (or laughs)',
       wa && wa.near && wa.near.smiled > 0.25 && sa && (sa.chars === 0 || (sa.rigs === sa.chars && sa.minMoved > 40 && sa.found >= 0.7 * sa.chars && sa.yMin > 0.95 && sa.yMax < 1.5)) && (!wa.near.face || wa.near.faceW > 0.2), JSON.stringify({ sa, near: wa.near }));
