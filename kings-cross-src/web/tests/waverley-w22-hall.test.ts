@@ -45,3 +45,17 @@ test('W22 S5 3: a fuller swag from hand to hand, heavy at its ends, with fruit o
  // The putti stand a little further out (0.185 or less from their pilasters' centres), so more of the swag shows on the ground.
  assert.ok(FRIEZE_PUTTI[0]<=.185&&FRIEZE_PUTTI[1]>=.815,`putti at ${FRIEZE_PUTTI.join(', ')}`);
 });
+
+// Pass 2 (w22 hall p1 cmp score: "the right streamer reads as a detached letter 'r' ... a gap of about 3 px before the raised elbow;
+// join it to the hand at the elbow with no gap"): the right streamer starts on the raised forearm - a ribbon point inside the arm - and
+// runs from there as one band into the upper middle.
+test('W22 S5 1 p2: the right streamer is joined to the raised forearm, no gap, and runs on into the upper middle',()=>{
+ type P=[number,number];
+ const inside=([x,y]:P,pts:readonly P[]):boolean=>{let c=false;for(let i=0,j=pts.length-1;i<pts.length;j=i++){const [xi,yi]=pts[i]!,[xj,yj]=pts[j]!;if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c;}return c;};
+ const raised=parts.filter(p=>p.kind==='arm'&&p.pts.every(([f])=>f>.5)&&p.pts.some(([,o])=>o>.85));
+ const rib=parts.filter(p=>p.kind==='ribbon'&&p.pts.every(([f,o])=>f>.5&&o>.8));
+ const joined=rib.filter(p=>p.pts.length===4&&p.pts.some(q=>raised.some(a=>inside(q,a.pts))));
+ assert.ok(joined.length>0,'a streamer quad starts inside the raised arm');
+ // The band runs on from the join to within 0.05 of the panel's middle (one band, not a stroke beside the arm).
+ assert.ok(Math.min(...rib.flatMap(p=>p.pts.map(([f])=>f)))<=.55,'the right streamer reaches the middle');
+});

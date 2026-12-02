@@ -302,7 +302,10 @@ export function bookingHallFriezeParts():BookingHallFriezePart[]{
  // and a knot, is tied where it leaves the putto - the left at the shoulder, the right just past the elbow.)
  for(const [run,bow]of [
   [[[.25,.85],[.28,.9],[.305,.95],[.335,.985],[.365,.975],[.39,.945],[.415,.932],[.44,.945],[.455,.938],[.463,.915],[.459,.885],[.448,.862],[.452,.835]],[.255,.86]],
-  [[[.582,.955],[.566,.938],[.556,.944],[.55,.962],[.542,.975],[.532,.96],[.528,.932],[.536,.905],[.548,.88],[.54,.855],[.548,.828]],[.578,.957]]] as const){
+  // (Pass 2, w22 hall p1 cmp score: the right streamer "a detached letter 'r' ... a gap of about 3 px before the raised elbow; join it
+  // to the hand at the elbow with no gap": it now starts on the raised forearm, tied there in its bow, and arcs over the elbow - 0.03 or
+  // more clear of the elbow itself, as wave 21 asks - into the upper middle, then falls in its curl at f 0.54.)
+  [[[.70,.971],[.672,.99],[.642,.996],[.612,.982],[.588,.958],[.567,.944],[.55,.952],[.538,.972],[.531,.952],[.531,.922],[.54,.895],[.549,.87],[.542,.845],[.55,.82]],[.70,.975]]] as const){
   band('ribbon',run,i=>i%2?.02:.011);
   const [bf,bo]=bow,lw=.02,lh=.022;put('ribbon')([[bf,bo],[bf-lw,bo+lh],[bf-lw+.004,bo-.014]]);put('ribbon')([[bf,bo],[bf+lw-.004,bo-.014],[bf+lw,bo+lh]]);
   put('ribbon')(ell(bf,bo,.012,.012,6));}
