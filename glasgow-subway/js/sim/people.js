@@ -1663,15 +1663,6 @@ export class AnimCrowd {
       cap = Math.min(cap, Math.max(0.3, v * Math.min(1, t / 0.8))); }
     return cap;
   }
-  /** walking past: brake (1.2 m/s2) for the point where the step check below (0.36 m, centre to centre) would hold them, so the walker eases to a stop beside the one in the way and edges round them; held at full pace,
-   *  they stopped dead in a frame (hard brakes 5.6 a run against 3.5 once the 0.35 m/s pass cap was reverted - review 82 item 4). Someone moving away along the way counts at the pace they are going */
-  _coreCap(p, ux, uz) {
-    let cap = Infinity; const sx = -uz, sz = ux;
-    for (const q of this.people) { if (q === p || q.hidden || !q.obj || q.static) continue; const ex = q.x - p.x, ez = q.z - p.z, proj = ex * ux + ez * uz, L = Math.abs(ex * sx + ez * sz); if (proj <= 0 || proj > 2 || L >= 0.36) continue;
-      const vq = (q.mode === 'go' || q.mode === 'walk') ? Math.max(0, (q.v || 0) * (-Math.sin(q.yaw) * ux - Math.cos(q.yaw) * uz)) : 0;
-      cap = Math.min(cap, Math.sqrt(vq * vq + 2 * 1.2 * Math.max(0, proj - Math.sqrt(0.36 * 0.36 - L * L) - 0.03))); }
-    return cap;
-  }
   _followCap(p, ux, uz, any = false, only = false) {
     let cap = Infinity; const sx = -uz, sz = ux;
     for (const q of this.people) { if (q === p || q.hidden || !q.obj || q.static) continue; const walking = q.mode === 'go' || q.mode === 'walk'; if (!walking && !any) continue;
@@ -1705,7 +1696,7 @@ export class AnimCrowd {
         const v0 = p.sp || 0, bk = Math.min(2 * STEER.BMAX, Math.max(STEER.BMAX, v0 * v0 / (2 * Math.max(0.03, e - 0.36))));   // (the braking it needs to stop 0.36 m short, between BMAX and twice it: always 2x BMAX, holds-up were 4x the control's hard brakes - review 78)
         p.sp = Math.max(0, v0 - bk * dt); const cm = p.sp * dt, cx = p.x - Math.sin(p.yaw) * cm, cz = p.z - Math.cos(p.yaw) * cm; if (cm > 1e-4 && this._core(p, cx, cz, COAST_R)) { p.x = cx; p.z = cz; p.steered = true; } else p.sp = 0;
         p.yawT = Math.atan2(-dx, -dz); return false; } }
-    const move = steerStep(p, dt, { hT: Math.atan2(-ux, -uz), want: Math.min(sp, (p.char ? p.char.walkSpeed : 1.3) * 1.3, this._followCap(p, ux, uz, !pass), pass ? this._coreCap(p, ux, uz) : this._ttcCap(p, ux, uz)), d, stop: !!p.stopHere });
+    const move = steerStep(p, dt, { hT: Math.atan2(-ux, -uz), want: Math.min(sp, (p.char ? p.char.walkSpeed : 1.3) * 1.3, this._followCap(p, ux, uz, !pass), pass ? Infinity : this._ttcCap(p, ux, uz)), d, stop: !!p.stopHere });
     /* (walking past is not capped: eased to 0.35 m/s for the one in the way, a door queue crept, was stopped again and stuttered - halts 17 against 12 a run, review 81) */
     p.steered = true; p.yawT = p.yaw;
     // even walking past, a step never ends inside another body (0.32 m, centre to centre) unless it moves away from them: the walker edges sideways round them instead
