@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {WAVERLEY_BLOCK_HEIGHT} from '../src/waverley-station-block.ts';
 import {bookingHallBatches,bookingHallFriezeParts,bookingHallStreamers,bookingHallSwag,FRIEZE_PUTTI,friezePuttoAt,w23CarrierV,WAVERLEY_HALL,
- WAVERLEY_HALL_GLASS,WAVERLEY_HALL_PAINT,WAVERLEY_W23_DOME,WAVERLEY_W23_FRIEZE,WAVERLEY_W23_STREAMERS} from '../src/waverley-booking-hall.ts';
+ WAVERLEY_HALL_GLASS,WAVERLEY_HALL_PAINT,WAVERLEY_W23_DOME,WAVERLEY_W23_FRIEZE,WAVERLEY_W23_ROUND,WAVERLEY_W23_STREAMERS} from '../src/waverley-booking-hall.ts';
 
 type Call={f:string;a:unknown[];style:Record<string,unknown>};
 /** Draws a canvas texture against a recording 2D context (no canvas in Node). */
@@ -64,28 +64,44 @@ test('W23 S5 2: the carrier is a skin just in front of the ground, behind the fi
  assert.ok(col.r<.75,`carrier red ${col.r.toFixed(3)}`);
 });
 
-test('W23 S5 2: long streamers - a bow of two loops 4 px or more on each, tails well over the swag, and a tail from each swag hand to the plinth',()=>{
- const st=bookingHallStreamers(),pts=st.flatMap(p=>p.pts),panelPx=65;// a front panel is about 65 px across at the hall camera
- // Two ribbons, never one bow: every part on one side of the middle, 0.03 or more from it.
- assert.ok(pts.every(([f])=>Math.abs(f-.5)>=.03),'clear of the middle');
+// Pass 2 (w23 hall p1 cmp score): smooth bands with no corners, round bows about a putto's head across.
+test('W23 S5 2: smooth streamers under the built ones, a round two-loop bow on each, the two apart across the middle, tails over the swag',()=>{
+ const st=bookingHallStreamers(),S=WAVERLEY_W23_STREAMERS,panelPx=65;// a front panel is about 65 px across at the hall camera
+ // Two ribbons, never one bow: every part on one side of the middle, the two sides 0.03 or more (about 2 px) apart.
  assert.ok(st.every(p=>p.pts.every(([f])=>f<.5)||p.pts.every(([f])=>f>.5)),'no part crosses the middle');
- // Under the dentils (o 1.08).
- assert.ok(pts.every(([,o])=>o<1.07),'under the dentils');
- for(const side of [-1,1]){const mine=st.filter(p=>p.pts.every(([f])=>side<0?f<.5:f>.5));
-  // The bow: two teardrop loops, each 0.065 or more long (4 px at a front panel) and 0.03 or more wide (2 px).
-  const loops=mine.filter(p=>p.pts.length===10);assert.equal(loops.length,2,'two loops to a bow');
-  for(const l of loops){const fs=l.pts.map(([f])=>f),os=l.pts.map(([,o])=>o),len=Math.hypot(Math.max(...fs)-Math.min(...fs),Math.max(...os)-Math.min(...os));
-   assert.ok(len*panelPx>=4,`a loop ${(len*panelPx).toFixed(1)} px`);}
-  // The bow's tails end in open ground, 0.1 or more over the swag's top edge beneath them.
-  const [bf]=WAVERLEY_W23_STREAMERS.bow,bowF=side<0?bf:1-bf,upper=mine.filter(p=>p.pts.length===4&&p.pts.every(([f,o])=>o>.7&&Math.abs(f-bowF)<.08));
-  const low=upper.flatMap(p=>p.pts).reduce((a,b)=>b[1]<a[1]?b:a),[f0,f1]=[bookingHallSwag(0)[0],bookingHallSwag(1)[0]],[,so,sh]=bookingHallSwag((low[0]-f0)/(f1-f0));
-  assert.ok(low[1]>so+.8*sh+.1,`a bow's tail ends at o ${low[1].toFixed(2)}, clear of the swag`);
-  assert.ok(upper.flatMap(p=>p.pts).some(([,o])=>o<=.85),'the tails fall 0.1 or more under the bow');
-  // The plinth tail: from the putto's swag hand down to the plinth (o 0.34 or lower), out in the open between the inner leg and the swag's end.
-  const c=side<0?FRIEZE_PUTTI[0]:FRIEZE_PUTTI[1],hand=bookingHallSwag(side<0?0:1),tail=mine.filter(p=>p.pts.length===4&&p.pts.every(([,o])=>o<.72)&&p.pts.some(([,o])=>o<.45));
-  assert.ok(tail.length>0,'a tail to the plinth');const tp=tail.flatMap(p=>p.pts);
-  assert.ok(Math.min(...tp.map(([,o])=>o))<=.34,'it reaches the plinth');
-  const leg=friezePuttoAt(c,-.07,0)[0];// the weight leg's inner edge, about
-  assert.ok(tp.filter(([,o])=>o<.45).every(([f])=>side<0?f>leg:f<leg),'clear of the inner leg at the foot');
-  assert.ok(Math.abs(Math.max(...tp.map(([,o])=>o))-hand[1])<.04,'from the swag hand\'s height');}
+ const L=st.filter(p=>p.pts.every(([f])=>f<.5)).flatMap(p=>p.pts.map(([f])=>f)),R=st.filter(p=>p.pts.every(([f])=>f>.5)).flatMap(p=>p.pts.map(([f])=>f));
+ assert.ok(Math.min(...R)-Math.max(...L)>=.03,`the two ribbons ${(Math.min(...R)-Math.max(...L)).toFixed(3)} apart`);
+ // Under the bed moulding (the carrier's top, o about 1.07).
+ assert.ok(st.every(p=>p.pts.every(([,o])=>o<1.06)),'under the bed moulding');
+ // No corners: along each run the band turns by under 30 degrees from one quad to the next.
+ const quads=st.filter(p=>p.pts.length===4),dir=(p:{pts:[number,number][]})=>Math.atan2(p.pts[1]![1]-p.pts[0]![1],p.pts[1]![0]-p.pts[0]![0]);
+ for(let i=1;i<quads.length;i++){const q0=quads[i-1]!,q1=quads[i]!;if(Math.hypot(q1.pts[0]![0]-q0.pts[1]![0],q1.pts[0]![1]-q0.pts[1]![1])>1e-6)continue;// a new run
+  let d=Math.abs(dir(q1)-dir(q0));if(d>Math.PI)d=2*Math.PI-d;assert.ok(d<Math.PI/6,`a corner of ${(d*180/Math.PI).toFixed(0)} degrees`);}
+ // Each bow: two round loops (12-sided), each 3 px or more across and up, the bow about a putto's head across (5-8 px).
+ const loops=st.filter(p=>p.pts.length===12);assert.equal(loops.length,2*S.bows.length,'two loops to a bow');
+ for(const l of loops){const fs=l.pts.map(([f])=>f),os=l.pts.map(([,o])=>o);
+  assert.ok((Math.max(...fs)-Math.min(...fs))*panelPx>=3&&(Math.max(...os)-Math.min(...os))*panelPx>=3,'a round loop 3 px or more');}
+ for(const [kf]of S.bows){const fs=loops.filter(l=>Math.abs(l.pts[0]![0]-kf)<.06).flatMap(l=>l.pts.map(([f])=>f)),w=(Math.max(...fs)-Math.min(...fs))*panelPx;
+  assert.ok(w>=5&&w<=8,`a bow ${w.toFixed(1)} px across`);}
+ // The left streamer's tail falls to o 0.85 or lower and ends 0.1 or more over the swag's top edge beneath it.
+ const low=st.filter(p=>p.pts.length===4&&p.pts.every(([f])=>f<.5)).flatMap(p=>p.pts).reduce((a,b)=>b[1]<a[1]?b:a);
+ const [f0,f1]=[bookingHallSwag(0)[0],bookingHallSwag(1)[0]],[,so,sh]=bookingHallSwag((low[0]-f0)/(f1-f0));
+ assert.ok(low[1]<=.85&&low[1]>so+.8*sh+.1,`the tail ends at o ${low[1].toFixed(2)}`);
+});
+
+// Pass 2 (w23 hall p1 cmp score: "pale blue shows through the dentil course all round the frieze ... the dark backing behind the dentils
+// is gone"): the carrier stops under the dark fascia behind the dentils (0.1 m under the frieze's top), inside the bed moulding.
+test('W23 S5 pass 2: the carrier stops under the dentils\' dark fascia, which shows between them as before',()=>{
+ const {interior}=bookingHallBatches(0,WAVERLEY_BLOCK_HEIGHT),col=new THREE.Color(WAVERLEY_W23_FRIEZE.carrier),gr=new THREE.Color(WAVERLEY_HALL_PAINT.drumFrieze);
+ const ys=(c:THREE.Color)=>Array.from({length:interior.count},(_,v)=>v).filter(v=>[c.r,c.g,c.b].every((x,i)=>Math.abs(interior.colors[v*3+i]!-x)<1e-6)).map(v=>interior.positions[v*3+1]!);
+ const top=Math.max(...ys(gr));assert.ok(Math.max(...ys(col))<=top-.1-1e-9,`the carrier ${(top-Math.max(...ys(col))).toFixed(3)} m under the frieze's top`);
+});
+
+// Pass 2 (w23 hall p1 cmp score: "heads clearly larger ... torsos and limbs with a visible light-to-dark shade").
+test('W23 S5 pass 2: larger heads, and a deep shaded edge on the heads, torsos and limbs',()=>{
+ const parts=bookingHallFriezeParts(),head=parts.find(p=>p.kind==='head')!,os=head.pts.map(([,o])=>o);
+ assert.ok(Math.max(...os)-Math.min(...os)>=.195,`a head ${(Math.max(...os)-Math.min(...os)).toFixed(3)} tall (wave 22: 0.17)`);
+ const lum=(css:string)=>{const n=parseInt(css.slice(1),16);return .2126*(n>>16)+.7152*(n>>8&255)+.0722*(n&255);};
+ assert.ok(lum(WAVERLEY_W23_ROUND.rim)<.8*lum('#b8ac9a'),'a deeper edge than wave 8\'s rim');
+ assert.ok(WAVERLEY_W23_ROUND.limbs.includes('arm')&&WAVERLEY_W23_ROUND.limbs.includes('leg'),'the limbs shaded as the head and torso');
 });

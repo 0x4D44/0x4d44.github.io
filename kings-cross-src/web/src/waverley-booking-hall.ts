@@ -251,8 +251,10 @@ export function bookingHallFriezeParts():BookingHallFriezePart[]{
   put('body')(L(tilt(.002,.69,.078,.152,-.07,16).map(([x,o]):[number,number]=>{const k=o>.69?1-.28*Math.min(1,(o-.69)/.12):1+.06*Math.min(1,(.69-o)/.12);return [.002+(x-.002)*k,o];})));// the belly and chest, leaning back over the weight leg
   const hx=-.012;
   // Wave 23 (S5 1, c2's chubby, large-headed figures): the head and its ring of curls 1.1 times wave 22's.
-  put('head')(L(ell(hx,.93,.088,.0935,8)));                                                // the head, tipped towards the weight side
-  for(let k=0;k<5;k++){const a=Math.PI*(.12+.19*k);put('curl')(L(ell(hx+.0825*Math.cos(a),.93+.09*Math.sin(a),.03,.03,6)));}
+  // (Pass 2, w23 hall p1 cmp score: "heads clearly larger, about a third of the figure's height": 0.1 up, 0.094 across, as large as
+  // waverley-s5-wave6.test.ts's head rule lets it stand, 0.3 m tall at most; about 0.26 of the figure.)
+  put('head')(L(ell(hx,.93,.094,.1,8)));                                                   // the head, tipped towards the weight side
+  for(let k=0;k<5;k++){const a=Math.PI*(.12+.19*k);put('curl')(L(ell(hx+.088*Math.cos(a),.93+.096*Math.sin(a),.03,.03,6)));}
   // Wave 20 (station baselines 318381d5 S5 1: "stiff silhouettes with both arms raised; c2 shows relaxed figures holding ribbons"):
   // the left putto's outer arm hangs easy at its side, the hand at the thigh holding a ribbon's end (c2's left figure); the right one
   // rests its hand on its curls, the elbow out (c2's right figure).
@@ -342,14 +344,12 @@ export function bookingHallFriezeParts():BookingHallFriezePart[]{
  *  painted round them so the filter never reaches the white). Its vertex colour `carrier` is the brighter of the ground and the gilt in
  *  each channel (red under the night's 0.75 globe test), so the map paints the ground and the gilt under it as multipliers at most 1.
  *  Painted, not built: no triangles but the carrier's own 128. ASSUMED, R-wv1-c2. */
-export const WAVERLEY_W23_FRIEZE={carrier:0xdccdc6,inset:.012,rows:[576,1000] as const,pad:[528,1020] as const,mapHeight:2048} as const;
+export const WAVERLEY_W23_FRIEZE={carrier:0xdccdc6,inset:.012,top:.12,rows:[576,1000] as const,pad:[528,1020] as const,mapHeight:2048} as const;
 /** The carrier's map v at height o on the panel (o 0.3 at canvas row 1000, o 1.15 at row 576). */
 export function w23CarrierV(o:number):number{const [r0,r1]=WAVERLEY_W23_FRIEZE.rows,H=WAVERLEY_W23_FRIEZE.mapHeight;return 1-(r1+(r0-r1)*(o-.3)/.85)/H;}
-/** Wave 23: the painted streamers, in panel units, as quads along each run (one a segment, half-width w) and each bow's two loops (a
- *  teardrop each, 0.07 across, about 4-5 px at the front panels) and knot: over each half of the panel a bow tied on the upper streamer's
- *  inner run, the band's end carried on and down in an S to about o 0.8, well over the swag; and from each putto's swag hand a tail running behind the
- *  swag and out under it, down in an S to the plinth (c2's tails by the swag's ends). The left half drawn; the right is its mirror. Every
- *  part clear of the panel's middle by 0.03 or more (two ribbons, never one bow). ASSUMED shapes, from R-wv1-c2. */
+/** Wave 23: the painted streamers, in panel units: smooth bands (quads along a Catmull-Rom run, half-width w) laid under the built
+ *  streamers, and on each a bow of two round loops and a knot (WAVERLEY_W23_STREAMERS). The two never meet: 0.03 or more apart across
+ *  the panel's middle. ASSUMED shapes, from R-wv1-c2. */
 export function bookingHallStreamers():BookingHallFriezePart[]{
  const out:BookingHallFriezePart[]=[],put=(pts:[number,number][]):void=>{out.push({pts,layer:'relief',kind:'ribbon'});};
  // A smooth run through the control points (Catmull-Rom, `k` samples a span), as quads of half-width w(t), t 0..1 along the run.
@@ -360,28 +360,28 @@ export function bookingHallStreamers():BookingHallFriezePart[]{
   pts.push(P[P.length-1]!);
   for(let i=0;i+1<pts.length;i++){const p=pts[i]!,q=pts[i+1]!,l=Math.hypot(q[0]-p[0],q[1]-p[1])||1,nx=-(q[1]-p[1])/l,ny=(q[0]-p[0])/l,a=w(i/(pts.length-1)),b=w((i+1)/(pts.length-1));
    put([[p[0]-nx*a,p[1]-ny*a],[q[0]-nx*b,q[1]-ny*b],[q[0]+nx*b,q[1]+ny*b],[p[0]+nx*a,p[1]+ny*a]]);}};
- // A bow's loop: a teardrop from the knot (kf, ko) to its round end at angle th, `len` long and `wid` wide.
- const loop=(kf:number,ko:number,th:number,len:number,wid:number,mir:boolean):void=>{const n=10,pts:[number,number][]=[];
-  for(let i=0;i<n;i++){const a=i/n*Math.PI*2,x=len*(1-Math.cos(a))/2,y=wid*Math.sin(a)*Math.pow(Math.sin(a/2),.6)/2,f=kf+x*Math.cos(th)-y*Math.sin(th),o=ko+x*Math.sin(th)+y*Math.cos(th);pts.push([mir?1-f:f,o]);}
-  put(mir?pts.reverse():pts);};
- for(const mir of [false,true]){
-  const [kf,ko]=WAVERLEY_W23_STREAMERS.bow;
-  // The tails first, so the bow lies over them.
-  // The tail: the streamer's own end, carried on past the built band and down in an S. (Own hall1/hall2 captures: a knot disc with two
-  // tails under the loops read as a little figure, and one tail straight down from flat loops as a "T"; so the loops rise as a V on
-  // the band, and the falling tail is the band's end, not a stroke hung from the bow.)
-  run(WAVERLEY_W23_STREAMERS.tailA,t=>.018-.009*t,mir);
-  loop(kf,ko,Math.PI*.72,.075,.052,mir);loop(kf,ko,Math.PI*.3,.068,.048,mir);
-  // The plinth tail: from the swag's hand, behind the swag, out under it and down in an S to the plinth.
-  run(WAVERLEY_W23_STREAMERS.plinthTail,t=>.017-.005*t,mir);
- }
+ // A round loop of ribbon, an ellipse (rf across, ro up) of 12 sides.
+ const oval=(cf:number,co:number,rf:number,ro:number,n=12):void=>{put(Array.from({length:n},(_,i):[number,number]=>{const t=Math.PI/2-i/n*Math.PI*2;return [cf+rf*Math.cos(t),co+ro*Math.sin(t)];}));};
+ // Pass 2 (w23 hall p1 cmp score: "straight segments joined at corners read as letter strokes ('~7', 'Z'); bows about a putto-head in
+ // size with soft round loops; no corners"): each streamer is now one smooth band laid under the built one along its own line (a little
+ // wider, so the built band's corners are rounded out), the left one carried on round a soft turn and down in an S; and on each a bow
+ // of two round loops either side of a small knot, together about a putto's head across. Not mirrored (c2's two ribbons differ). The
+ // pass 1 plinth tails are gone: they hung behind the swag and the legs and never showed (own hall3-5 captures).
+ const S=WAVERLEY_W23_STREAMERS;
+ run(S.left,t=>t<.62?S.width:S.width-(S.width-.009)*(t-.62)/.38,false,6);
+ run(S.right,()=>S.width,false,6);
+ for(const [kf,ko]of S.bows){for(const sd of [-1,1])oval(kf+sd*S.loop[2],ko+S.loop[3],S.loop[0],S.loop[1]);oval(kf,ko,.011,.013,8);}
  return out;
 }
-/** Wave 23: the painted streamers' control points (the left half; panel f, o). ASSUMED, R-wv1-c2. */
+/** Wave 23: the painted streamers (panel f, o): each smooth band's control points - the left along the built streamer, round a soft
+ *  turn and down in an S to o 0.83; the right along its built one - their half-width, and the bows: knots, and each loop's half-sizes
+ *  and offset from its knot (loop: rf, ro, df, do). ASSUMED, R-wv1-c2. */
 export const WAVERLEY_W23_STREAMERS={
- bow:[.39,.955] as const,
- tailA:[[.43,.958],[.445,.962],[.45,.945],[.448,.915],[.436,.885],[.446,.85],[.433,.815]] as const,// (0.03 or more off the middle, with its width)
- plinthTail:[[.215,.70],[.26,.63],[.30,.56],[.322,.50],[.308,.44],[.33,.385],[.318,.33]] as const,
+ left:[[.25,.85],[.28,.9],[.305,.95],[.335,.985],[.368,.975],[.4,.952],[.43,.958],[.448,.957],[.457,.938],[.452,.912],[.44,.885],[.448,.857],[.438,.83]] as const,
+ right:[[.716,.988],[.698,1.024],[.67,1.036],[.643,1.016],[.615,.99],[.59,.963],[.566,.93],[.548,.91],[.537,.918],[.533,.94]] as const,
+ width:.019,
+ bows:[[.39,.955],[.6,.976]] as const,
+ loop:[.026,.03,.03,.016] as const,
 } as const;
 /** The dome's glass height over the hall floor at plan radius r from its axis (a spherical cap on the drum). */
 export function bookingHallDomeY(r:number):number{
@@ -580,8 +580,10 @@ export function bookingHallBatches(base:number,roof:number):BookingHallBatches{
   onMap(()=>face(interior,[Q(Rd,a,f0),Q(Rd,b,f0),Q(Rd,b,f1),Q(Rd,a,f1)],toAxis((a+b)/2),C.drumFrieze,[friezeUV(q/n,.3),friezeUV((q+1)/n,.3),friezeUV((q+1)/n,1.15),friezeUV(q/n,1.15)]));
   // Wave 23: the streamers' carrier, a second skin just in front of the ground and behind every figure part, painted with the ground,
   // the cast shadows and the long streamers (bookingHallStreamers) on its own rows of the map.
-  const K=WAVERLEY_W23_FRIEZE,kv=(o:number):number=>w23CarrierV(o),ri=Rd-K.inset;
-  onMap(()=>face(interior,[Q(ri,a,f0),Q(ri,b,f0),Q(ri,b,f1),Q(ri,a,f1)],toAxis((a+b)/2),rgb(K.carrier),[[q/n,kv(.3)],[(q+1)/n,kv(.3)],[(q+1)/n,kv(1.15)],[q/n,kv(1.15)]]));}
+  // (Pass 2, w23 hall p1 cmp score: carried up to the cornice, the carrier stood in front of the dark fascia behind the dentils (Rd -
+  // 0.006 m, f1 - 0.1 to f1) and the blue showed between them. It stops inside the bed moulding under the fascia, `top` under f1.)
+  const K=WAVERLEY_W23_FRIEZE,kv=(o:number):number=>w23CarrierV(o),ri=Rd-K.inset,ft=f1-K.top,ot=.3+(ft-f0)*.85/(f1-f0);
+  onMap(()=>face(interior,[Q(ri,a,f0),Q(ri,b,f0),Q(ri,b,ft),Q(ri,a,ft)],toAxis((a+b)/2),rgb(K.carrier),[[q/n,kv(.3)],[(q+1)/n,kv(.3)],[(q+1)/n,kv(ot)],[q/n,kv(ot)]]));}
  // 16 panels (R-wv1-c2): panelled wooden pilasters between pale blue-green panels, each with a gilt garland swag hung from ribbons
  // between two putti; a dentil course under the upper cornice and a band of gilt rosettes on the lower one.
  const PN=H.drumPanels,rotAt=(th:number):number=>{const t=D(-Math.sin(th),Math.cos(th));return Math.atan2(-t[2],t[0]);};
@@ -902,7 +904,9 @@ export const WAVERLEY_W8_FRIEZE={size:1024,rim:'#b8ac9a',lit:'#ffffff',mid:'#f8f
  *  between `min` and `max`; the map's 1024 px span one 1.57 m panel, about 60 px at the hall camera, so 16 px is about a screen pixel). */
 /** Wave 23: the head's and torso's round shading - the ellipse inside the part's box (`inset` of its half-sizes), the light's place in
  *  it (up and to the lit side), and the stops: the mid tone out to `mid`, turning (`turnTone`) at `turn`, the rim at its edge. ASSUMED. */
-export const WAVERLEY_W23_ROUND={inset:.96,light:[.3,-.38] as const,mid:.5,turn:.8,turnTone:'#ddd4c6'} as const;
+// (Pass 2, w23 hall p1 cmp score: "the rounding does not show at 15-20 px; it must read as tone, a visible light-to-dark radial shade":
+// the turn sooner and darker, and the edge `rim` a deep shade, on the head, torso and limbs alike.)
+export const WAVERLEY_W23_ROUND={inset:.96,light:[.3,-.38] as const,mid:.38,turn:.7,turnTone:'#c9bca6',rim:'#857865',limbs:['arm','leg'] as readonly string[]} as const;
 export const WAVERLEY_W20_FRIEZE_RIM={kinds:['head','arm','leg','curl','body'] as readonly string[],share:.35,min:6,max:18} as const;
 let friezeMap:THREE.CanvasTexture|null|undefined;
 export function bookingHallFriezeTexture():THREE.CanvasTexture|null{
@@ -933,16 +937,16 @@ export function bookingHallFriezeTexture():THREE.CanvasTexture|null{
   // holds (WAVERLEY_W23_ROUND), the polygon's corners outside it in the rim's shade, and the lit edge a crescent of that ellipse, not
   // the polygon's straight sides - so the 8- and 16-sided outlines read round. Shading only: no new triangles.
   if(p.kind==='head'||p.kind==='body'){const E=WAVERLEY_W23_ROUND,ex=w/2*E.inset,ey=h/2*E.inset,d=Math.max(WAVERLEY_W20_FRIEZE_RIM.min,Math.min(WAVERLEY_W20_FRIEZE_RIM.max,R*WAVERLEY_W20_FRIEZE_RIM.share));
-   g.save();path(p.pts);g.fillStyle=Z.rim;g.fill();g.clip();g.translate(cx,cy);g.scale(ex,ey);
+   g.save();path(p.pts);g.fillStyle=E.rim;g.fill();g.clip();g.translate(cx,cy);g.scale(ex,ey);
    g.beginPath();g.arc(0,0,1,0,Math.PI*2);g.fillStyle=Z.lit;g.fill();
-   const e=g.createRadialGradient(E.light[0],E.light[1],.05,0,0,1);e.addColorStop(0,Z.lit);e.addColorStop(E.mid,Z.mid);e.addColorStop(E.turn,E.turnTone);e.addColorStop(1,Z.rim);
+   const e=g.createRadialGradient(E.light[0],E.light[1],.05,0,0,1);e.addColorStop(0,Z.lit);e.addColorStop(E.mid,Z.mid);e.addColorStop(E.turn,E.turnTone);e.addColorStop(1,E.rim);
    g.translate(d/ex,d/ey);g.beginPath();g.arc(0,0,1,0,Math.PI*2);g.fillStyle=e;g.fill();g.restore();
    g.fillStyle=Z.rim;g.save();g.globalCompositeOperation='multiply';path(p.pts,-rf,-ro);g.fill();g.restore();continue;}
   let fill:CanvasGradient;
   if(p.kind==='curl'||p.kind==='fruit'){fill=g.createRadialGradient(cx+.25*w,cy-.25*h,R*.1,cx,cy,R*1.05);fill.addColorStop(0,Z.lit);fill.addColorStop(.6,Z.mid);fill.addColorStop(1,Z.rim);}
   else{// across the part: from its shaded side (-f, -o) to its lit side
    const [a,b]=[p.pts[0]!,p.pts[1]!],len=Math.hypot(X(b[0])-X(a[0]),Yc(b[1])-Yc(a[1]))||1,nx=-(Yc(b[1])-Yc(a[1]))/len,ny=(X(b[0])-X(a[0]))/len,sg=nx-ny>=0?1:-1,half=Math.min(w,h,R)/2+2;
-   fill=g.createLinearGradient(cx-sg*nx*half,cy-sg*ny*half,cx+sg*nx*half,cy+sg*ny*half);fill.addColorStop(0,Z.rim);fill.addColorStop(.55,Z.mid);fill.addColorStop(1,Z.lit);}
+   fill=g.createLinearGradient(cx-sg*nx*half,cy-sg*ny*half,cx+sg*nx*half,cy+sg*ny*half);const limb=WAVERLEY_W23_ROUND.limbs.includes(p.kind);fill.addColorStop(0,limb?WAVERLEY_W23_ROUND.rim:Z.rim);if(limb)fill.addColorStop(.3,WAVERLEY_W23_ROUND.turnTone);fill.addColorStop(.55,Z.mid);fill.addColorStop(1,Z.lit);}
   g.fillStyle=fill;path(p.pts);g.fill();
   // Wave 20 pass 2 (w20 hall p1 cmp score: "a lighter rim on the putti heads and limbs, so the face and hand read at 1280 px, not a
   // blob"): the figure's parts lit along their upper-left edge - the part filled lit, then its own modelling laid back over it shifted
