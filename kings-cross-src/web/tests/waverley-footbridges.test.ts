@@ -11,7 +11,7 @@ import frontage from '../src/data/waverley-frontage.json' with {type:'json'};
 import {buildWaverleyStation,waverleyStationRoof,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_STATION_ROOF_ID} from '../src/waverley-station.ts';
 import {waverleyGround} from '../src/waverley-scene.ts';
 import {waverleyRailPieces,waverleyStationPlan,WAVERLEY_STRUCTURE} from '../src/waverley-station-structure.ts';
-import {caseGlassMaterial,WAVERLEY_CASE_GLASS_NIGHT,WAVERLEY_FOOTBRIDGE_COUNT,lanternMaterial,WAVERLEY_LANTERN_DAY,waverleyBalustradeTexture,waverleyBridgeDeck,WAVERLEY_FOOTBRIDGE_PAINT,WAVERLEY_FOOTBRIDGE_SHAFTS,WAVERLEY_ENCLOSED_SPAN,WAVERLEY_FOOTBRIDGE,WAVERLEY_FOOTBRIDGE_DECKS,WAVERLEY_RAMP,WAVERLEY_RAMPS} from '../src/waverley-footbridges.ts';
+import {caseGlassMaterial,waverleyCaseSpill,WAVERLEY_CASE_INTERIOR,WAVERLEY_CASE_GLASS_NIGHT,WAVERLEY_FOOTBRIDGE_COUNT,lanternMaterial,WAVERLEY_LANTERN_DAY,waverleyBalustradeTexture,waverleyBridgeDeck,WAVERLEY_FOOTBRIDGE_PAINT,WAVERLEY_FOOTBRIDGE_SHAFTS,WAVERLEY_ENCLOSED_SPAN,WAVERLEY_FOOTBRIDGE,WAVERLEY_FOOTBRIDGE_DECKS,WAVERLEY_RAMP,WAVERLEY_RAMPS} from '../src/waverley-footbridges.ts';
 import type {WaverleyFootbridgePlan} from '../src/waverley-footbridges.ts';
 import {windowNight} from '../src/materials.ts';
 
@@ -164,18 +164,35 @@ test('S6 wave 23: the count and spans, each from OSM with the photo it was read 
 });
 
 test('S6 wave 23: the lift cases\' glass is its own draw, lit from inside after dark only',()=>{
+ // re-pinned wave 23 pass 3 (w23 footbridge p1 cmp score: "a flat emissive card"): the glass is four faces a case whose UVs carry the
+ // case (u: 4 x height in dm + face + across, v: metres up) for the interior drawn in caseGlassMaterial; no top (it z-fought the cornice)
  const mesh=group.getObjectByName('waverley-footbridge-case-glass') as THREE.Mesh;
- assert.ok(mesh&&mesh.geometry.index!.count/3>=12*plan.shafts.length,'a glass box in every lift case');
- const col=mesh.geometry.getAttribute('color'),c=new THREE.Color(WAVERLEY_FOOTBRIDGE_PAINT.caseGlass);
+ assert.equal(mesh.geometry.index!.count/3,8*plan.shafts.length,'four glass faces in every lift case');
+ const col=mesh.geometry.getAttribute('color'),c=new THREE.Color(WAVERLEY_FOOTBRIDGE_PAINT.caseGlass),uv=mesh.geometry.getAttribute('uv'),pos=mesh.geometry.getAttribute('position');
  // vertex colours are linear; the glass keeps its pale blue-grey paint by day
  assert.ok(Math.abs(col.getX(0)-c.r)<.02&&Math.abs(col.getZ(0)-c.b)<.02,'the case glass colour');
+ for(let i=0;i<uv.count;i++){
+  const s=plan.shafts.find(s=>Math.hypot(s.at[0]-pos.getX(i),s.at[1]-pos.getZ(i))<2)!,H=s.y1-s.y0;
+  assert.ok(Math.abs(Math.floor(uv.getX(i)/4)/10-H)<.06,'u carries the case height');
+  assert.ok(Math.abs(uv.getY(i)-(pos.getY(i)-s.y0))<1e-3,'v is the height above the case floor');
+ }
  const m=caseGlassMaterial();
  try{
-  const sh={uniforms:{} as Record<string,unknown>,fragmentShader:'#include <common>\n#include <emissivemap_fragment>\n#include <lights_fragment_end>',vertexShader:'#include <common>'};
+  const sh={uniforms:{} as Record<string,unknown>,fragmentShader:'#include <common>\n#include <emissivemap_fragment>\n#include <lights_fragment_end>',vertexShader:'#include <common>\n#include <uv_vertex>'};
   m.onBeforeCompile(sh as never,undefined as never);
-  assert.match(sh.fragmentShader,/totalEmissiveRadiance \+= vec3\( 0\.080, 0\.064, 0\.034 \) \* uWinNight;/);
+  assert.match(sh.vertexShader,/vCaseUv = uv;/);
+  assert.match(sh.fragmentShader,/if \( uWinNight > 0\.003 \) \{[\s\S]*totalEmissiveRadiance \+= vec3\( 0\.200, 0\.088, 0\.022 \) \* caseLight \* uWinNight;\n\}/);
   assert.equal(sh.uniforms.uWinNight,windowNight,'gated on the night level: by day uWinNight is 0');
-  const [r,g,b]=WAVERLEY_CASE_GLASS_NIGHT;assert.ok(r>=g&&g>=b&&r<.11,'a soft warm white, under the 0.11 that read pale beige');
-  assert.notEqual(m.customProgramCacheKey(),caseGlassMaterial().customProgramCacheKey()+'x');
+  const I=WAVERLEY_CASE_INTERIOR,[r,g,b]=WAVERLEY_CASE_GLASS_NIGHT;
+  assert.ok(r>=2*g&&g>=3*b,'warm and saturated, in the balustrade\'s family (pass 2 read a flat beige)');
+  assert.ok(I.cabTop<.6&&I.shaftGlow<I.cabTop,'brightest low in the cab, darker to its roof, darker still in the shaft above');
+  assert.ok(I.cab<I.transom&&I.paneVary>0&&I.railDark>0&&I.mullionDark>0,'rails, the mullion\'s shadow and the panes vary');
  }finally{m.dispose();}
+});
+
+test('S6 wave 23: the lift cases spill a little light on the floor, inside the pendants\' pool extent only',()=>{
+ const spill=waverleyCaseSpill(plan.shafts,[60,-80,100,60]);
+ assert.deepEqual(spill.map(s=>[s.x,s.z]),plan.shafts.filter(s=>s.at[0]>=60&&s.at[0]<=100&&s.at[1]>=-80&&s.at[1]<=60).map(s=>s.at));
+ for(const s of spill){assert.equal(s.heads.length,4);for(const [x,z]of s.heads)assert.ok(Math.hypot(x-s.x,z-s.z)<WAVERLEY_FOOTBRIDGE.shaftHalf,'heads inside the case: the pool falls off from the glass');}
+ assert.equal(waverleyCaseSpill(plan.shafts,[0,0,1,1]).length,0);
 });

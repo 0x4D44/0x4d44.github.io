@@ -16,7 +16,7 @@ import {boardMaterial,cageMaterial,catenaryLines,globeMaterial,lightClusterPools
 import {lightOpenPlatformPaving} from './station-lamps.ts';
 import {centralBlockBatches,concourseBalustradeTexture,concourseCarvingTexture,concourseUnitBatches,shopfrontPools,WAVERLEY_BLOCK_HEIGHT,WAVERLEY_CENTRAL_BLOCK_ID,WAVERLEY_CONCOURSE_UNIT,WAVERLEY_CONCOURSE_UNIT_IDS} from './waverley-station-block.ts';
 import {BOOKING_HALL_EYE_GAIN,bookingHallBatches,bookingHallFriezeTexture,bookingHallGlassTexture,bookingHallWell} from './waverley-booking-hall.ts';
-import {addWaverleyFootbridges,waverleyBridgeDeck,WAVERLEY_ENCLOSED_SPAN,WAVERLEY_FOOTBRIDGE,WAVERLEY_FOOTBRIDGE_DECKS,WAVERLEY_FOOTBRIDGE_SHAFTS,WAVERLEY_FOOTBRIDGE_STAIR} from './waverley-footbridges.ts';
+import {addWaverleyFootbridges,waverleyCaseSpill,waverleyBridgeDeck,WAVERLEY_ENCLOSED_SPAN,WAVERLEY_FOOTBRIDGE,WAVERLEY_FOOTBRIDGE_DECKS,WAVERLEY_FOOTBRIDGE_SHAFTS,WAVERLEY_FOOTBRIDGE_STAIR} from './waverley-footbridges.ts';
 import {southWallBatches} from './waverley-south-wall.ts';
 
 /** The mapped Waverley station roof (OSM relation/240040): drawn as the ridge-and-furrow shed, and flattened under by waverley-scene.ts. */
@@ -126,7 +126,7 @@ structure.ironwork.append(fitted.overhead);structure.ironwork.append(fitted.ole)
  addFlagWear(paving,plan.frames.flatMap(f=>f.edges.filter(e=>e.kind==='track'&&e.length>1e-6).map(e=>[e.a,e.b] as const)));// wave 11 S3: wear and staining; wave 21: grime behind the coper (waverley-station-structure.ts)
  // The concourse units (waverley-station-block.ts).
  const units=concourseUnitBatches(data.buildings.filter(b=>WAVERLEY_CONCOURSE_UNIT_IDS.includes(b.id)),u=>ground.rangeUnder(u.outer,4).min);
- const openPoolMap=lightOpenPlatformPaving(paving,openPlatformLamps),clusterPoolMap=lightClusterPools(paving,[...fit.clusters,...westCanopyLamps(westCanopies)]);// wave 11: and the west canopies' lamps (waverley-furniture.ts)
+ const openPoolMap=lightOpenPlatformPaving(paving,openPlatformLamps);// wave 23: the cluster pools are baked after the footbridges, which add the lift cases' spill (below)
  const blister=own(material('platformEdgeStrip').clone() as THREE.MeshLambertMaterial),blisterMap=stationTexture('blister');blister.map=blisterMap;blister.color.setHex(blisterMap?0xffffff:0xcfae3a);blister.vertexColors=true;// wave 8: tinted under open sky (WAVERLEY_W8_OPEN_TACTILE)
  add(platforms,platformTops,paving,'waverley-platform-surfaces');add(platforms,structure.faces,faceStone,'waverley-platform-faces');
  structure.edges.append(structure.lip);add(platforms,structure.edges,own(paintMaterial(material('platformEdgeStrip'))),'waverley-platform-edges');
@@ -182,7 +182,10 @@ structure.ironwork.append(fitted.overhead);structure.ironwork.append(fitted.ole)
  {const map=concourseCarvingTexture();add(platforms,units.carved,own(new THREE.MeshLambertMaterial({map,vertexColors:true,color:map?0xffffff:WAVERLEY_CONCOURSE_UNIT.carved.stone})),'waverley-concourse-carving');}
  {const pools=shopfrontPools(units.pools);add(platforms,pools.batch,own(pools.material),'waverley-shop-pools');}
  // S6: the footbridges and the ramps (waverley-footbridges.ts).
- addWaverleyFootbridges(platforms,add,own,{data,ground,bridgeDeck:context&&waverleyBridgeDeck(context),roofOuter:stationRoof?.outer,roofHoles:stationRoof?.holes,roofColumns:plan.columns.filter(c=>!c.ghost)});
+ const bridges=addWaverleyFootbridges(platforms,add,own,{data,ground,bridgeDeck:context&&waverleyBridgeDeck(context),roofOuter:stationRoof?.outer,roofHoles:stationRoof?.holes,roofColumns:plan.columns.filter(c=>!c.ghost)});
+ // wave 11: the pendants' and the west canopies' lamps (waverley-furniture.ts); wave 23: and the lit lift cases' spill, kept inside the pendants' extent
+ const poolLamps=[...fit.clusters,...westCanopyLamps(westCanopies)],poolHeads=poolLamps.flatMap(c=>c.heads);
+ const clusterPoolMap=lightClusterPools(paving,[...poolLamps,...waverleyCaseSpill(bridges.shafts,[Math.min(...poolHeads.map(h=>h[0])),Math.min(...poolHeads.map(h=>h[1])),Math.max(...poolHeads.map(h=>h[0])),Math.max(...poolHeads.map(h=>h[1]))])]);
  const roof=new Batch(),roofRunners=new Batch(),roofStrips=new Batch({colored:true}),roofRails=new Batch({colored:true});
  for(const r of data.roofs){
   if(r.id===WAVERLEY_STATION_ROOF_ID){

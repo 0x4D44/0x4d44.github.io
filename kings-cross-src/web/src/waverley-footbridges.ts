@@ -228,7 +228,11 @@ function shaftCase(b:Batch,glassB:Batch,at:Pt,y0:number,y1:number,deck:number|un
  const box=(y:number,hy:number,hx:number,col:Rgb,dx=0,dz=0,hz=hx)=>obox(b,[at[0]+dx,y,at[1]+dz],X,Y,Z,[hx,hy,hz],col);
  const dado=y0+1.1,frieze=y1-.5;
  // wave 23: the glass in its own batch (caseGlassMaterial), lit from inside after dark
- obox(glassB,[at[0],(y0+y1)/2,at[1]],X,Y,Z,[h-.06,(y1-y0)/2,h-.06],glass);
+ // wave 23 pass 3: four faces, no top or bottom (the top lay in the cornice's top face and z-fought it, the pass-1 day AA diffs), each face's UV packing the case for caseGlassMaterial's interior: u = 4 x the case's height in
+ // decimetres + the face's index + its 0..1 across, v the height above the case's floor in metres (WAVERLEY_CASE_INTERIOR)
+ {const gh=h-.06,H=y1-y0,code=4*Math.round(H*10),c=(n:Pt,s:number,y:number):V3=>[at[0]+n[0]*gh-n[1]*gh*s,y,at[1]+n[1]*gh+n[0]*gh*s];
+  ([[1,0],[0,1],[-1,0],[0,-1]] as Pt[]).forEach((n,f)=>glassB.poly([c(n,-1,y0),c(n,1,y0),c(n,1,y1),c(n,-1,y1)],[[code+f,0],[code+f+.999,0],[code+f+.999,H],[code+f,H]],{facing:[n[0],0,n[1]],color:glass}));
+ }
  box(y0+.55,.55,h,green);box(dado+.04,.04,h+.04,gilt);box(y0+.06,.06,h+.06,green);
  box(frieze-.04,.04,h+.03,gilt);box(frieze+.2,.2,h+.02,green);box(y1-.07,.07,h+.16,green);
  if(deck!==undefined&&y1-deck>1.2)box(deck+.06,.08,h+.05,green);
@@ -339,7 +343,7 @@ export function waverleyFootbridges(input:WaverleyFootbridgeInput):{plan:Waverle
  const trackDist=(p:Pt):number=>{let d=Infinity;for(const [a,b]of tracks)d=Math.min(d,segDist(p,a,b));return d;};
  const floorAt=(p:Pt):number=>platforms.some(r=>inRing(p,r))?WAVERLEY_LEVELS.platform:ground.rangeUnder([[p[0]-.3,p[1]-.3],[p[0]+.3,p[1]-.3],[p[0]+.3,p[1]+.3],[p[0]-.3,p[1]+.3]],.3).min;
  const blocked=[WAVERLEY_BRIDGE_RING,NORTH_BRIDGE_RING,...data.buildings.filter(b=>b.id==='way/225997712').map(b=>cleanRing(b.outer))];
- const paint=new Batch({colored:true,uv:false}),soffit=new Batch({colored:true,uv:false}),stone=new Batch({colored:true}),asphalt=new Batch(),lanterns=new Batch({uv:false}),balustrade=new Batch(),caseGlass=new Batch({colored:true,uv:false});
+ const paint=new Batch({colored:true,uv:false}),soffit=new Batch({colored:true,uv:false}),stone=new Batch({colored:true}),asphalt=new Batch(),lanterns=new Batch({uv:false}),balustrade=new Batch(),caseGlass=new Batch({colored:true});
  const plan:WaverleyFootbridgePlan={columns:[],shafts:[],ramps:[],lamps:[],deckLamps:[],footprints:[],kerbs:[]};
  const roof=input.roofOuter,holes=input.roofHoles??[];
  const underRoof=(p:Pt)=>!!roof&&inRing(p,roof)&&!holes.some(h=>inRing(p,h));
@@ -642,20 +646,59 @@ export function lanternMaterial():THREE.MeshLambertMaterial{
  return m;
 }
 /** Wave 23 (station baselines d752f33c s2, wv-footbridge-p11: "the lift or kiosk glass at x 100-330, y 320-580 is an unlit mid blue-grey
- *  with no interior light"): the lift cases' glass lit from inside after dark, emissive added at full night, linear: a soft warm white, as a
- *  lift car's lamps through glass (pass 2: 0.085, 0.075, 0.055 MEASURED a neutral grey 125, 124, 122 in wv-footbridge-p11 at (250,350)-(300,440); warmer, as the shed's lamps). By day uWinNight is 0 and the glass is the paint's own (paintMaterial, vertex colour P.caseGlass).
- *  ASSUMED: no photo shows a Waverley lift case after dark; set below the soffit's 0.11 that read a pale beige (WAVERLEY_BRIDGE_NIGHT). */
-export const WAVERLEY_CASE_GLASS_NIGHT=[.08,.064,.034] as const;
+ *  with no interior light"): the lift cases' glass lit from inside after dark, emissive added at full night (windowNight), linear. By day
+ *  uWinNight is 0 and the glass is the paint's own (paintMaterial, vertex colour P.caseGlass).
+ *  Pass 3 (w23 footbridge p1 cmp score: "a flat emissive card", one RGB a face): the light is drawn as an interior seen through the glass,
+ *  per pixel from the faces' UVs (shaftCase): a lit cab `cab` m tall, brightest at its floor and falling to `cabTop` of that at its roof,
+ *  then a dark cab roof band and the shaft above it, lit only by a little spill falling off at `shaftFall` a metre; two guide rails at
+ *  `rails` across each face, `railWidth`, darkening by `railDark`; the centre mullion's shadow cast inside at `mullionShadow` across,
+ *  darkening by `mullionDark`; each pane (a face's half, below or above the transom `transom` m up) its own strength within `paneVary`.
+ *  `glow` is the cab floor's colour at full night, in the balustrade's warm family (WAVERLEY_BRIDGE_NIGHT.balustrade, R-wv1-d), more
+ *  saturated than pass 2's 0.08, 0.064, 0.034 (MEASURED a flat beige 140, 132, 115). ASSUMED: no photo shows a Waverley lift case after dark. */
+export const WAVERLEY_CASE_INTERIOR={glow:[.2,.088,.022] as readonly number[],cab:2.4,cabTop:.45,roofBand:.18,shaftGlow:.12,shaftFall:1.1,
+ rails:[.17,.83] as readonly number[],railWidth:.025,railDark:.55,mullionShadow:.57,mullionDark:.45,transom:3.1,paneVary:.3} as const;
+export const WAVERLEY_CASE_GLASS_NIGHT=WAVERLEY_CASE_INTERIOR.glow;
 export function caseGlassMaterial():THREE.MeshLambertMaterial{
- const m=paintMaterial(material('whiteSteel')),before=m.onBeforeCompile,key=m.customProgramCacheKey();
+ const m=paintMaterial(material('whiteSteel')),before=m.onBeforeCompile,key=m.customProgramCacheKey(),I=WAVERLEY_CASE_INTERIOR,f=(v:number)=>v.toFixed(3);
  m.onBeforeCompile=(shader,renderer)=>{
   before.call(m,shader,renderer);
   shader.uniforms.uWinNight=windowNight;
-  shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nuniform float uWinNight;').replace('#include <emissivemap_fragment>',
-   `#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3( ${WAVERLEY_CASE_GLASS_NIGHT.map(v=>v.toFixed(3)).join(', ')} ) * uWinNight;`);
+  shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vCaseUv;').replace('#include <uv_vertex>','#include <uv_vertex>\nvCaseUv = uv;');
+  shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nuniform float uWinNight;\nvarying vec2 vCaseUv;').replace('#include <emissivemap_fragment>',
+   `#include <emissivemap_fragment>
+// waverley-case-interior-begin
+if ( uWinNight > 0.003 ) {
+  float caseFace = mod( floor( vCaseUv.x ), 4.0 );
+  float caseH = floor( vCaseUv.x / 4.0 ) / 10.0;
+  float caseT = fract( vCaseUv.x );
+  float caseY = vCaseUv.y;
+  float inCab = 1.0 - smoothstep( ${f(I.cab-.05)}, ${f(I.cab+.05)}, caseY );
+  float cabLight = mix( 1.0, ${f(I.cabTop)}, clamp( ( caseY - 1.0 ) / ${f(I.cab-1)}, 0.0, 1.0 ) );
+  float roofBand = smoothstep( ${f(I.cab)}, ${f(I.cab+.04)}, caseY ) * ( 1.0 - smoothstep( ${f(I.cab+I.roofBand-.04)}, ${f(I.cab+I.roofBand)}, caseY ) );
+  float shaftLight = ${f(I.shaftGlow)} * exp( - max( caseY - ${f(I.cab+I.roofBand)}, 0.0 ) * ${f(I.shaftFall)} ) * ( 1.0 - roofBand );
+  float caseLight = inCab * cabLight + ( 1.0 - inCab ) * shaftLight;
+  float rail = max( 1.0 - smoothstep( ${f(I.railWidth*.5)}, ${f(I.railWidth)}, abs( caseT - ${f(I.rails[0])} ) ), 1.0 - smoothstep( ${f(I.railWidth*.5)}, ${f(I.railWidth)}, abs( caseT - ${f(I.rails[1])} ) ) );
+  caseLight *= 1.0 - ${f(I.railDark)} * rail;
+  caseLight *= 1.0 - ${f(I.mullionDark)} * ( 1.0 - smoothstep( 0.02, 0.05, abs( caseT - ${f(I.mullionShadow)} ) ) );
+  float casePane = caseFace * 4.0 + step( 0.5, caseT ) + 2.0 * step( ${f(I.transom)}, caseY );
+  caseLight *= ${f(1-I.paneVary/2)} + ${f(I.paneVary)} * fract( sin( casePane * 12.9898 + caseH * 78.233 ) * 43758.5453 );
+  caseLight *= step( caseY, caseH - 0.01 );
+  totalEmissiveRadiance += vec3( ${I.glow.map(f).join(', ')} ) * caseLight * uWinNight;
+}
+// waverley-case-interior-end`);
  };
- m.customProgramCacheKey=()=>key+'+waverley-footbridge-case-glass-night';
+ m.customProgramCacheKey=()=>key+'+waverley-footbridge-case-interior';
  return m;
+}
+/** Wave 23 pass 3 (w23 footbridge p1 cmp score: "no spill onto the floor"): the lit cases' spill, as the platform pendants' pools
+ *  (waverley-furniture.ts lightClusterPools: baked, night only, soft, on the platform paving): a pool head `spillIn` m in from each
+ *  face's middle, so the light falls off from the glass outward. Only cases inside `within` (the pendants' own extent: x0, z0, x1, z1),
+ *  so the baked map's extent and every existing pool stay as they were. ASSUMED. */
+export const WAVERLEY_CASE_SPILL={spillIn:1} as const;
+export function waverleyCaseSpill(shafts:readonly {at:Pt}[],within:readonly [number,number,number,number]):{x:number;z:number;rotY:number;ref:string;heads:Pt[]}[]{
+ const o=F.shaftHalf-WAVERLEY_CASE_SPILL.spillIn;
+ return shafts.filter(({at:[x,z]})=>x>=within[0]&&x<=within[2]&&z>=within[1]&&z<=within[3])
+  .map(({at:[x,z]})=>({x,z,rotY:0,ref:'lift-case-spill',heads:[[x+o,z],[x-o,z],[x,z+o],[x,z-o]] as Pt[]}));
 }
 /** Builds the footbridges and ramps into `parent` (a child group 'waverley-footbridges'): seven draws (wave 5: the soffit its own; wave 23: the lift cases' glass). */
 export function addWaverleyFootbridges(parent:THREE.Group,add:(g:THREE.Group,b:Batch,m:THREE.Material,name:string)=>void,own:<T extends THREE.Material>(m:T)=>T,input:WaverleyFootbridgeInput):WaverleyFootbridgePlan{
