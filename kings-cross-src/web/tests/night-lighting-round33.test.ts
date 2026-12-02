@@ -121,7 +121,9 @@ test('Waverley night programs restore the original day materials and KX and Pert
     // daylight change past 110-170 m; the ashlar, slates and monuments are unchanged; same assertion; before it, walls d0400bfc
     // W22 pass 3 (landing scorer HOLD, waverley-w22-fabric-p1-cmp-score.md): those changes only on a face 300 m or more off (the
     // fabricMid attribute, vFabricFar), a stable far hash and one whole blind bay; same assertion; pass 1-2 value 2f235a2e
-    '0a41b3e41d97752e054178ff73916c9ce37db546f2c59fc81b0c463aab9c7e40',
+    // W22 pass 4 (landing scorer HOLD, waverley-w22-fabric-p2-cmp-score.md): a far face blinds a bay only with 3 or more whole bays
+    // (vFabricBays), milder far shrink; same assertion; pass 3 value 0a41b3e4
+    '57ed590686fd940f3f3db0a93ce7467d5604224afae39597065a800ddfc794d1',
     'c34d314359e38f16abd94d0744345d012765e6f8c14970708a26001635120a06',
     '87df558b65554ec28c5d96906b513ae6b3a17b39ef225bc5ca3987f7b3e04036',
     // re-pinned (Waverley wave 17 Castle, C1: the monuments' day program adds the Castle's rubble courses (waverley-city.ts castleRubble),
