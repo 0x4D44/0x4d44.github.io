@@ -10,6 +10,7 @@ import {unpackWaverleyScene} from '../../core/waverley-data.ts';
 import {WAVERLEY_ROOF_CUTOUTS,WAVERLEY_STATION_ROOF_ID,waverleyStationRoof} from '../src/waverley-station.ts';
 import {addGableFaces,addRoofSheen,roofFurnitureBatch,roofHeight,WAVERLEY_ROOF_PROFILE,WAVERLEY_W22_CASSETTE,WAVERLEY_W22_GABLE_RIBS,WAVERLEY_W22_ROOF_KIT} from '../src/waverley-roof.ts';
 import * as night from '../src/waverley-night.ts';
+import {WAVERLEY_STATION_SOLID} from '../src/waverley-roof.ts';
 import {buildWaverleyScene} from '../src/waverley-scene.ts';
 
 const data=unpackWaverleyScene(JSON.parse(readFileSync(new URL('../src/data/waverley-scene.json',import.meta.url),'utf8')));
@@ -135,4 +136,26 @@ test('W22 S1 night: under the lit shed the underside glazing is opaque and write
  }finally{glow.dispose();}
  assert.equal(m.depthWrite,false,'restored on dispose');
  void Sampler;
+});
+
+test('W22 S1 night: the sheeted slopes glow from the lit glass across their furrow, most at the furrow, by night only',()=>{
+ const scene=new THREE.Scene(),group=new THREE.Group();group.name='waverley-roof';group.userData.platformLampHeads=[90,7,0];scene.add(group);
+ const top=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshLambertMaterial());top.name='waverley-mapped-roofs';group.add(top);
+ const sm=new THREE.MeshLambertMaterial({vertexColors:true}),strips=new THREE.Mesh(new THREE.BufferGeometry(),sm);strips.name='waverley-roof-strips';group.add(strips);
+ const dayText=compile(sm).fragmentShader,glow=night.createWaverleyGlow(scene);
+ try{
+  assert.equal(compile(sm).fragmentShader,dayText,'the day program is untouched');
+  glow.setLevel(1);const t=compile(sm),src=between(t.fragmentShader,'waverley-roof-w22-valley');
+  const u=t.uniforms as Record<string,THREE.IUniform>,map=u.uW22ValleyLight!.value as THREE.DataTexture,rect=u.uW22ValleyRect!.value as THREE.Vector4;
+  const {width,height,data:cells}=map.image as {width:number;height:number;data:Uint8Array};
+  const code=new Glsl('').snippet(src.replace('#ifdef USE_COLOR',''));
+  const S=WAVERLEY_STATION_SOLID;
+  const at=(x:number,tone:number=S.tone[0])=>{const vars:Record<string,unknown>={vColor:[tone,tone,tone],vW22ValleyN:[.37,.93,0],vW22ValleyWorld:[x,9,0],uW22ValleyRect:rect.toArray(),
+   uW22ValleyLight:new Sampler(null),uW22ValleyLevel:1,totalEmissiveRadiance:[0,0,0]};
+   code({vars:vars as never,fns:{texture2D:(_s,uv)=>{const [a,b]=uv as number[];const i=Math.max(0,Math.min(width-1,Math.floor(a!*width))),j=Math.max(0,Math.min(height-1,Math.floor(b!*height)));return [cells[j*width+i]!/255,0,0,1];}}});
+   return (vars.totalEmissiveRadiance as number[])[0]!;};
+  // the sheet 78-84 faces the glass 84-90 across the furrow at 84, lit by the pendant at 90
+  assert.ok(at(83.5)>0&&at(83.5)>2*at(78.5),`furrow ${at(83.5)} against ridge ${at(78.5)}`);
+  assert.equal(at(83.5,.6),0,'other strips (not the sheet or its seams) do not glow');
+ }finally{glow.dispose();}
 });

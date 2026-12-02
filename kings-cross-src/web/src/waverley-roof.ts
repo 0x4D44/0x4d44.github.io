@@ -126,7 +126,7 @@ export const WAVERLEY_ROOF_PLANT={size:[1.5,1.9,2.8],boxes:[[36,10],[60,-46],[20
  *  Places and sizes ASSUMED (no source places them; real scale for a walkway and a small plant room, read off R-wv1-a); the cabin sits on
  *  the furrow at 96, whose foot the ridge at 102 hides from North Bridge, so its upper 1.7 m shows. */
 export const WAVERLEY_W22_ROOF_KIT={
- gantry:{z:10,x:[84,105] as const,width:.8,lift:.3,toe:.12,knee:.5,handrail:1.05,bar:.045,post:1.5,deck:grey(.12),rail:grey(.66)},
+ gantry:{z:10,x:[84,105] as const,width:.8,lift:.3,toe:.12,knee:.5,handrail:1.05,bar:.045,post:1.5,deck:grey(.2),rail:grey(.66)},
  cabin:{at:[96,17] as const,size:[2.4,2.7,3.2] as const,tone:grey(.48),door:[.9,2] as const,louvre:[.9,.5] as const,doorTone:grey(.2),lid:.12,lidTone:grey(.36)},
 } as const;
 /** The roof's height (y) at east coordinate x: gutter at each furrow, ridge midway, straight slopes. */
@@ -457,7 +457,8 @@ export const WAVERLEY_ROOF_TRANSOM_GLINT={width:.025,spacing:1.2,power:6,gain:.1
  *  profiled sheet's standing ribs in sun), and a frame: a flashing `frame` m deep under the rake (the roof's own height at that x,
  *  WAVERLEY_ROOF_PROFILE) and over the foot at `foot` m, at `frameTone`. Box-filtered pulses, so far gables average to a tone. Day and
  *  night alike (it is the sheet's form). ASSUMED sizes and tones, read off R-wv1-a; no published section. */
-export const WAVERLEY_W22_GABLE_RIBS={rib:.3,shade:.06,shadeTone:.74,lit:.05,litTone:1.04,frame:.22,foot:8.05,frameTone:.7} as const;
+// Pass 2 (p1 capture: at 0.3 m / 0.74 / a 0.22 m frame at 0.7 the ribs read only at 4x and the frame not at all): deeper ribs, a wider, darker frame.
+export const WAVERLEY_W22_GABLE_RIBS={rib:.35,shade:.1,shadeTone:.6,lit:.05,litTone:1.06,frame:.32,foot:8.05,frameTone:.58} as const;
 function w22GableRibChunk():string{
  const R=WAVERLEY_W22_GABLE_RIBS,F=WAVERLEY_GABLE_FACE,P=WAVERLEY_ROOF_PROFILE,f=(v:number)=>v.toFixed(4);
  return `// waverley-gable-w22-ribs-begin

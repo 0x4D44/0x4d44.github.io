@@ -23,7 +23,7 @@ import { WAVERLEY_W7_IRON_NIGHT ,WAVERLEY_W8_GUIDE_MESH} from './waverley-statio
 import { WAVERLEY_TRAY_NIGHT } from './waverley-furniture.ts';
 import { concourseCarvingNight } from './waverley-station-block.ts';
 import { bookingHallFrame, bookingHallLamps, bookingHallPendants, WAVERLEY_HALL } from './waverley-booking-hall.ts';
-import { WAVERLEY_ROOF_PROFILE } from './waverley-roof.ts';
+import { WAVERLEY_ROOF_PROFILE, WAVERLEY_STATION_SOLID } from './waverley-roof.ts';
 
 /** The share of the roof underside's daylight glow left at full night (waverley-underside-night). ASSUMED: dark glass, a trace of sky. */
 export const WAVERLEY_UNDERSIDE_NIGHT_GLOW = .1;
@@ -258,6 +258,14 @@ export const WAVERLEY_W22_ROOF_NIGHT_GRADE = { fold: [.72, 1.12] as const } as c
  *  plain outward face (waverley-roof.ts addGableFaces) takes this factor on its diffuse and glow, so it sits with the dark roof round it
  *  rather than reading lit. Night program only. ASSUMED. */
 export const WAVERLEY_W22_GABLE_NIGHT = .42;
+/** Wave 22, S1 night (both scorers: "the bay behind drops hard to navy at y ~470"; MEASURED on the w22 roof p1 capture by projecting the
+ *  frozen camera: that band, x 740-1000, y 440-470, is the sheeted slope from the ridge at 78 down to the furrow at 84,
+ *  waverley-roof.ts WAVERLEY_STATION_ROOF_LOOK solidSlopes, so no light comes through it). In a ridge-and-furrow valley the two slopes face
+ *  each other: the lit glass across the furrow lights the sheet, most at the furrow and nothing at its ridge. After dark the sheeted
+ *  slopes (and their seams, picked by their vertex tones) glow `gain` x the pools' warm white x the roof light map at the mirror point
+ *  across the furrow x (1 - fold), fold 0 at the furrow and 1 at the ridge. Night program only: the day program of the strips' material
+ *  is untouched (its cache key and text change only while lit). ASSUMED gain. */
+export const WAVERLEY_W22_VALLEY_GLOW = { gain: .1 } as const;
 /** Wave 22, S1 night (station baseline d2579a64, both scorers: "in wv-platform-5-west and wv-platform-11-east stars show through the lit
  *  roof glazing as white dots, e.g. at (133,43), (403,93), (228,160), (590,200)"): the stars are transparent points that write no depth,
  *  and the underside glazing wrote none either, so a star sorted after it was drawn over it at full strength. After dark the glazing is
@@ -637,6 +645,37 @@ reflectedLight.directDiffuse *= mix(1.0,0.45,uStationLampLevel);
   const heads = roof?.userData.platformLampHeads as number[] | undefined;
   const roofLight = heads?.length ? roofLightMap(heads, roof?.userData.roofFootprint as RoofFootprint | undefined) : undefined;
   if (roofLight) undo.push(() => roofLight.map.dispose());
+  // Wave 22 (WAVERLEY_W22_VALLEY_GLOW): the sheeted slopes lit across the valley by the glass facing them, after dark only.
+  const strips = (scene.getObjectByName('waverley-roof-strips') as THREE.Mesh | undefined)?.material as THREE.MeshLambertMaterial | undefined;
+  if (strips?.isMeshLambertMaterial && roofLight) {
+    const before = strips.onBeforeCompile, key = strips.customProgramCacheKey, P = WAVERLEY_ROOF_PROFILE, S = WAVERLEY_STATION_SOLID;
+    const tones = [S.tone[0], S.seams.light, S.seams.dark];
+    strips.onBeforeCompile = (shader, renderer) => {
+      before.call(strips, shader, renderer);
+      if (!hasNight()) return;
+      Object.assign(shader.uniforms, { uW22ValleyLight: { value: roofLight.map }, uW22ValleyRect: { value: roofLight.rect }, uW22ValleyLevel: level });
+      shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW22ValleyWorld;\nvarying vec3 vW22ValleyN;')
+        .replace('#include <project_vertex>', '#include <project_vertex>\nvW22ValleyWorld = (modelMatrix*vec4(transformed,1.0)).xyz;\nvW22ValleyN = normalize(mat3(modelMatrix)*objectNormal);');
+      shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vW22ValleyWorld;\nvarying vec3 vW22ValleyN;\nuniform sampler2D uW22ValleyLight;\nuniform vec4 uW22ValleyRect;\nuniform float uW22ValleyLevel;')
+        .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+// waverley-roof-w22-valley-begin
+#ifdef USE_COLOR
+{
+  float w22Sheet = ${tones.map(t => `step(abs(vColor.r-${glsl(t)}),0.004)`).join('+')};
+  w22Sheet *= step(0.1,abs(vW22ValleyN.x))*step(0.5,vW22ValleyN.y);
+  float w22ValleyFold = 1.0-2.0*abs(fract((vW22ValleyWorld.x-${glsl(P.phase)})/${glsl(P.pitch)})-0.5);
+  float w22Furrow = ${glsl(P.phase)}+${glsl(P.pitch)}*floor((vW22ValleyWorld.x-${glsl(P.phase)})/${glsl(P.pitch)}+0.5);
+  float w22Across = texture2D(uW22ValleyLight,(vec2(2.0*w22Furrow-vW22ValleyWorld.x,vW22ValleyWorld.z)-uW22ValleyRect.xy)*uW22ValleyRect.zw).r;
+  totalEmissiveRadiance += uW22ValleyLevel*min(w22Sheet,1.0)*vec3(${WAVERLEY_ROOF_POOL_WHITE.map(glsl).join(',')})*${glsl(WAVERLEY_W22_VALLEY_GLOW.gain)}*w22Across*(1.0-w22ValleyFold);
+}
+#endif
+// waverley-roof-w22-valley-end`);
+    };
+    strips.customProgramCacheKey = () => key.call(strips) + (hasNight() ? '-w22-valley' : '');
+    nightPrograms.push(strips);
+    strips.needsUpdate = true;
+    undo.push(() => { strips.onBeforeCompile = before; strips.customProgramCacheKey = key; strips.needsUpdate = true; });
+  }
   // The top cassettes use the same geometry and map in both programs. Only
   // the glazed slopes above the interior acquire the transmitted light.
   // Wave 3: the panes' diffuse colour is lighter by day (waverley-roof.ts WAVERLEY_ROOF_SHEEN), so the night's flat lift on it is cut to keep
