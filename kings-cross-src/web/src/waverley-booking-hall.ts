@@ -295,16 +295,16 @@ export function bookingHallFriezeParts():BookingHallFriezePart[]{
  // an S to a bow near the middle - the left one from its putto's inner shoulder, under the jaw, rising over the swag to a crest at o 0.98
  // and down to its bow at f 0.45; the right one from just past its putto's raised elbow (0.03 or more of blue between them), dipping
  // and rising to a crest by the middle and down to its bow at f 0.54. Each reaches 0.3 of the panel from its putto's middle. ASSUMED
- // shapes, from R-wv1-c2. (Pass 1 own hall1 capture: tails hung straight down read as letters, "M I"; they splay out and down.)
- for(const [run,bow,tails]of [
-  [[[.25,.85],[.28,.9],[.305,.95],[.335,.985],[.365,.97],[.39,.93],[.415,.915],[.435,.935],[.45,.955]],[.45,.955],[[[.444,.945],[.425,.915],[.415,.88],[.395,.855]],[[.455,.945],[.468,.91],[.462,.875],[.476,.845]]]],
-  [[[.582,.955],[.566,.938],[.556,.944],[.55,.962],[.542,.975],[.535,.962],[.535,.937],[.542,.915]],[.546,.9],[[[.542,.89],[.53,.862],[.536,.835],[.524,.812]],[[.552,.89],[.57,.872],[.58,.848],[.598,.835]]]]] as const){
+ // shapes, from R-wv1-c2.
+ // (Own hall1/hall2 captures: a bow and two tails at the inner end, hung straight or splayed, read as letters, "M I" and "MK", at native
+ // size. Now each streamer is one continuous band that crests and falls into a hanging curl, its free tail; its bow, two small loops
+ // and a knot, is tied where it leaves the putto - the left at the shoulder, the right just past the elbow.)
+ for(const [run,bow]of [
+  [[[.25,.85],[.28,.9],[.305,.95],[.335,.985],[.365,.975],[.39,.945],[.415,.932],[.44,.945],[.455,.938],[.463,.915],[.459,.885],[.448,.862],[.452,.835]],[.255,.86]],
+  [[[.582,.955],[.566,.938],[.556,.944],[.55,.962],[.542,.975],[.532,.96],[.528,.932],[.536,.905],[.548,.88],[.54,.855],[.548,.828]],[.578,.957]]] as const){
   band('ribbon',run,i=>i%2?.02:.011);
-  // (Pass 3: the right bow's loops a little smaller, 0.035 by 0.03, and the bow at o 0.82, so the loop toward the elbow keeps 0.04 clear.)
-  // (Wave 22: both bows' loops 0.035 by 0.03 and 0.028 by 0.028, so neither reaches the panel's middle.)
-  const [bf,bo]=bow,lw=bf>.5?.028:.035,lh=bf>.5?.028:.03;put('ribbon')([[bf,bo],[bf-lw,bo+lh],[bf-lw+.005,bo-.018]]);put('ribbon')([[bf,bo],[bf+lw-.005,bo-.018],[bf+lw,bo+lh]]);
-  for(const t of tails)band('ribbon',t,i=>i%2?.009:.013);
-  put('ribbon')(ell(bf,bo,.015,.015,6));}
+  const [bf,bo]=bow,lw=.02,lh=.022;put('ribbon')([[bf,bo],[bf-lw,bo+lh],[bf-lw+.004,bo-.014]]);put('ribbon')([[bf,bo],[bf+lw-.004,bo-.014],[bf+lw,bo+lh]]);
+  put('ribbon')(ell(bf,bo,.012,.012,6));}
  // The garland: fourteen segments, its lower edge swelling over each fruit (bookingHallSwag).
  const SW=12,sw=Array.from({length:SW+1},(_,i)=>bookingHallSwag(i/SW));
  for(let i=0;i<SW;i++){const [fa,oa,ha]=sw[i]!,[fb,ob,hb]=sw[i+1]!,ba=ha*(1+.3*(i%2)),bb=hb*(1+.3*((i+1)%2));put('swag')([[fa,oa-ba],[fb,ob-bb],[fb,ob+hb*.8],[fa,oa+ha*.8]]);}
