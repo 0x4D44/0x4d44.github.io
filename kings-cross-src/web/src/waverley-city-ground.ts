@@ -226,7 +226,7 @@ export function inWestGardens(x:number,z:number,L:Landuse=WAVERLEY_LANDUSE):bool
 // the bank's sunlit crowns of the same green, its foot clumps 10 px over the trunk's top): moved 1.6 m west, so its crown stands against
 // the dark crag (castle view x 700-735, y 450-530, MEASURED on the 8987e54d capture), and `depth` .62 to .7, the crown down to the trunk
 export const BIRCH_SPECIMEN={at:[-602.6,72] as Pt,height:10,crown:2.4,depth:.7,bark:[.82,.8,.75] as const} as const;
-export const BIRCH_BARK=.6,BIRCH={height:16,radius:.55,tone:[.58,.56,.5]} as const; // pass 3: the bark a weathered light grey, not BARK_PALETTE's white (own capture: the nearest birch, 37 m out, a white post) // a birch is a smaller, slimmer tree (a 21 m bank tree's trunk drew a pale column, own capture)
+export const BIRCH_BARK=.6,BIRCH={height:16,radius:.55,tone:[.46,.44,.4]} as const; // W22 C3 (city scorer, d2579a64: the near trunk at castle view x 185-205, a birch, a pale grey-violet column; R-wv3-a's park trunks darker): a darker weathered grey (was .58,.56,.5) ASSUMED // pass 3: the bark a weathered light grey, not BARK_PALETTE's white (own capture: the nearest birch, 37 m out, a white post) // a birch is a smaller, slimmer tree (a 21 m bank tree's trunk drew a pale column, own capture)
 /** W14 C3 (both city scorers, 7f37b527: the rock-foot band of wv-castle-from-princes-st, x 560-1000, y 480-640, "isolated small saplings
  *  on bare slope"; R-wv3-a: a dense continuous canopy and shrub banks screen the lower rock, the crag bare only near the wall foot). OSM
  *  maps that slope as scrub and the bank's grass (MEASURED, Node raycast from the frozen eye: x -720 to -545, z 240-330, ground 3-50 m,
@@ -266,7 +266,11 @@ export const CASTLE_BROADLEAF=true;
  *  (normal y under .85) cover pixel inside ROCK_FOOT.box into shrub masses (`detail.mass` m world noise, shading `detail.shade`) and
  *  dappled leaves (`detail.leaf` m, `detail.leafShade`, faded out as a leaf cell nears a pixel, `detail.fade`), and castleRockFace leaves a
  *  green cover pixel to its paint. ASSUMED sizes and shades. */
-export const BANK_UNDERGROWTH={cell:1,from:6,to:30,ragged:6,raggedCell:12,slope:[30,38] as const,paint:.92,mix:[.4,.75] as const,tones:['#34492a','#2f4524','#2b3f20'] as const,detail:{mass:1.8,leaf:.8,shade:[.5,1.35] as const,leafShade:[.8,1.15] as const,fade:[.35,1.1] as const}} as const; // pass 2 (landing scorer: the paint a flat, blurred wash, and a faint block grid at x 660-700, y 585-610 from the patches' alpha and tone steps): the patches one even alpha in near tones; the detail is the ground's own program's (BANK_UNDERGROWTH.detail) // own capture (p1): the olive scrub paint read apart from the shrubs' green (12,34,6 against 29,37,17): the bank tone (ROCK_FOOT.bank.tone in sRGB), the wood paint and a darker leaf green
+// W22 C3 (both city scorers, d2579a64: the undergrowth at castle view x 650-990, y 540-615 a soft blur, not R-wv3-a's shrub masses;
+// MEASURED, Node: the bank there is 34-36 degrees, its normal's y 0.81-0.83, where the masses' old gate (normal y 0.6-0.85) let in a
+// tenth of them): the masses in full up to `detail.gate[0]` (38 degrees), none past `detail.gate[1]` (26, the lawn), and their light and
+// shade wider. ASSUMED.
+export const BANK_UNDERGROWTH={cell:1,from:6,to:30,ragged:6,raggedCell:12,slope:[30,38] as const,paint:.92,mix:[.4,.75] as const,tones:['#34492a','#2f4524','#2b3f20'] as const,detail:{gate:[.78,.9] as const,mass:1.8,leaf:.8,shade:[.42,1.45] as const,leafShade:[.8,1.15] as const,fade:[.35,1.1] as const}} as const; // pass 2 (landing scorer: the paint a flat, blurred wash, and a faint block grid at x 660-700, y 585-610 from the patches' alpha and tone steps): the patches one even alpha in near tones; the detail is the ground's own program's (BANK_UNDERGROWTH.detail) // own capture (p1): the olive scrub paint read apart from the shrubs' green (12,34,6 against 29,37,17): the bank tone (ROCK_FOOT.bank.tone in sRGB), the wood paint and a darker leaf green
 /** The undergrowth paint's opacity (0 none) at (x, z), ground `y` m, slope `deg` degrees (BANK_UNDERGROWTH). */
 export function bankUndergrowth(x:number,z:number,y:number,deg:number):number{
  const U=BANK_UNDERGROWTH;
@@ -299,13 +303,15 @@ export const LAWN_OPEN={box:[-640,-430,185,300] as const,top:11.5} as const;
 /** W22 C3 (both city scorers, d2579a64: wv-castle-from-princes-st x 735-880, y 555-605, a row of small dark-green clumps hangs over the
  *  bank with no ground contact). MEASURED, Node projection from the frozen eye: they are this band's shrubs on the path at z 258 (ground
  *  7.9-8.8 m), drawn as scrub crowns over the lower fifth of their height, which is bare; the band's shrubs are foliage to the ground (`full`),
- *  as the rhododendron bank (GARDEN_FOOT.band) is. */
+ *  as the rhododendron bank (GARDEN_FOOT.band) is.
+ *  Own capture (p1): grounded, the eight on the rock-foot bank's path still read as a row of dots against its dark undergrowth, which
+ *  is the shrub mass there: none stands inside ROCK_FOOT.box. */
 export const SHRUB_BAND={step:3.6,off:3.2,rise:.2,level:.05,gaps:.15,size:[2.4,3.4] as [number,number],spread:.75} as const;
 /** W22 C3 (both city scorers, d2579a64: wv-castle-from-princes-st x 470-1280, y 380-640, a wall of near-identical crowns; R-wv3-a has a
  *  few large, varied trees). MEASURED, Node projection: 188 of the belt's (ROCK_FOOT) trees in that box, most 16 m with a 6.7 m crown, the
  *  species cap the leaned crowns grow to. `share` of the belt's trees are left out, and the rest drawn at `vary` of their size (per tree,
  *  hashed with `seed`), so the crowns differ and the bank shows between them. ASSUMED share and range. */
-export const ROCK_FOOT_THIN={share:.35,vary:[.66,1] as [number,number],seed:131} as const;
+export const ROCK_FOOT_THIN={share:.45,vary:[.66,1] as [number,number],seed:131} as const;
 export const crownDepth=(kind:'tree'|'wood'|'scrub')=>kind==='tree'?.42:.4;
 /** Ground slope in degrees from central differences over 2 m. */
 export const slopeOf=(ground:Pick<Terrain,'heightAt'>,x:number,z:number)=>{const dx=(ground.heightAt(x+2,z)-ground.heightAt(x-2,z))/4,dz=(ground.heightAt(x,z+2)-ground.heightAt(x,z-2))/4;return Math.atan(Math.hypot(dx,dz))*180/Math.PI;};
@@ -501,6 +507,7 @@ export function placeTrees(ground:Pick<Terrain,'heightAt'>,footprints:Footprints
    for(let d=B.step/2;d<len;d+=B.step){const px=a[0]+ux*d,pz=a[1]+uz*d,py=ground.heightAt(px,pz);
     for(const side of [1,-1]){const x=px-uz*side*B.off,z=pz+ux*side*B.off;
      if(ground.heightAt(x,z)<py+B.rise||hash(x,z,51)<B.gaps||!bank.some(rs=>pip(x,z,rs[0]))||segs.some(([p,q])=>segDist(x,z,p,q)<B.off-.05))continue;
+     if(inBox({x,z},ROCK_FOOT.box))continue; // W22 C3: not on the rock-foot bank, where they hung as dots over its undergrowth (SHRUB_BAND)
      const k=out.length;take(x,z,'scrub',B.size,B.spread);if(out.length>k)out[k].full=true;}}}} // W22 C3: foliage to the ground (SHRUB_BAND)
  // scrub: gorse on the gentler ground, the hanging wood on the steep faces
  fill(LANDUSE.areas.scrub,step.scrub,.25,(x,z)=>{if(!steep(x,z))take(x,z,'scrub');});
@@ -651,7 +658,7 @@ export const STREET_NEAR={near:[50,80],bare:.25,edge:[.015,.05],crisp:.85,cells:
  *  mapped paths' extent), a path of the default mapped width (`width`, ASSUMED by the land-use import) lying wholly inside it is not painted
  *  on the map: the cover's program draws it from its mapped line, `half` m either side, its edge antialiased over a pixel, in `tone`
  *  (sRGB, a dark grey tarmac) grained `grain.amp` on `grain.cell` m cells near the eye. ASSUMED width and tone. */
-export const GARDEN_PATHS={box:[-330,-60,-80,160] as const,width:2.5,half:1.15,tone:[.33,.33,.345] as const,grain:{cell:.45,amp:.07}} as const;
+export const GARDEN_PATHS={box:[-330,-60,-80,160] as const,width:2.5,half:1.15,tone:[.27,.27,.285] as const,grain:{cell:.45,amp:.07}} as const;
 /** Whether a mapped path is one the cover's program draws (GARDEN_PATHS). */
 export const gardenPath=(p:{width:number;line:readonly Pt[]}):boolean=>{const [x0,x1,z0,z1]=GARDEN_PATHS.box;return p.width===GARDEN_PATHS.width&&p.line.every(([x,z])=>x>x0&&x<x1&&z>z0&&z<z1);};
 /** The segments ([ax, az, bx, bz]) of the paths GARDEN_PATHS draws. */
@@ -740,7 +747,7 @@ export function groundCrisp<M extends THREE.MeshLambertMaterial>(m:M):M{
  // W21 C3 pass 2: the rock-foot bank's undergrowth broken into shrub masses and dappled leaves (BANK_UNDERGROWTH.detail)
  { vec3 ugN = inverseTransformDirection( normal, viewMatrix );
   float ugG = ( diffuseColor.g - max( diffuseColor.r, diffuseColor.b ) ) / max( diffuseColor.g, 1e-3 );
-  float ugIn = step( ${f(ROCK_FOOT.box[0])}, vCrispW.x ) * step( vCrispW.x, ${f(ROCK_FOOT.box[1])} ) * step( ${f(ROCK_FOOT.box[2])}, vCrispW.z ) * step( vCrispW.z, ${f(ROCK_FOOT.box[3])} ) * smoothstep( 0.15, 0.35, ugG ) * ( 1.0 - smoothstep( 0.6, 0.85, ugN.y ) );
+  float ugIn = step( ${f(ROCK_FOOT.box[0])}, vCrispW.x ) * step( vCrispW.x, ${f(ROCK_FOOT.box[1])} ) * step( ${f(ROCK_FOOT.box[2])}, vCrispW.z ) * step( vCrispW.z, ${f(ROCK_FOOT.box[3])} ) * smoothstep( 0.15, 0.35, ugG ) * ( 1.0 - smoothstep( ${f(D.gate[0])}, ${f(D.gate[1])}, ugN.y ) );
   if ( ugIn > 0.0 ) {
    vec2 ugP = vec2( vCrispW.x, vCrispW.y * 0.8 + vCrispW.z * 0.6 );
    float ugPx = fwidth( ugP.x ) + fwidth( ugP.y );

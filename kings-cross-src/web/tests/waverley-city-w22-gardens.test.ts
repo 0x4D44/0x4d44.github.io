@@ -18,18 +18,21 @@ const castle=()=>{const c=new THREE.PerspectiveCamera(45,1280/800,.1,5000);c.pos
 const px=(c:THREE.Camera,x:number,y:number,z:number)=>{const v=new THREE.Vector3(x,y,z).project(c);return [(v.x+1)*640,(1-v.y)*400];};
 const lum=(c:readonly number[])=>.2126*c[0]+.7152*c[1]+.0722*c[2];
 
-test('W22 C3: the shrubs that hung over the bank (castle view x 735-880, y 585-605) are foliage to the ground',()=>{
- const cam=castle(),row=trees.filter(t=>t.kind==='scrub'&&!t.hung&&!t.tone).filter(t=>{const [sx,sy]=px(cam,t.x,t.y+t.height/2,t.z);return sx>=735&&sx<=880&&sy>=585&&sy<=605;});
- // MEASURED on d2579a64: eight path-band shrubs (SHRUB_BAND) on ground 7.9-8.8 m at z 258
- assert.ok(row.length>=6,`${row.length} path shrubs in the box`);
- assert.ok(row.every(t=>t.full),'every one full to the ground');
+test('W22 C3: no path-band shrubs hang over the rock-foot bank (castle view x 735-880, y 585-605); the rest are foliage to the ground',()=>{
+ const cam=castle(),band=trees.filter(t=>t.kind==='scrub'&&!t.hung&&!t.tone);
+ // MEASURED on d2579a64: eight path-band shrubs (SHRUB_BAND) on ground 7.9-8.8 m at z 258 stood in this box
+ const row=band.filter(t=>{const [sx,sy]=px(cam,t.x,t.y+t.height/2,t.z);return sx>=735&&sx<=880&&sy>=585&&sy<=605;});
+ assert.equal(row.length,0,`${row.length} path shrubs in the box`);
+ const pip=(x:number,z:number,p:readonly (readonly number[])[])=>{let y=false;for(let i=0,j=p.length-1;i<p.length;j=i++)if((p[i][1]>z)!==(p[j][1]>z)&&x<(p[j][0]-p[i][0])*(z-p[i][1])/(p[j][1]-p[i][1])+p[i][0])y=!y;return y;};
+ const ring=G.LANDUSE.areas.grass.find(rs=>pip(...G.GARDEN_BANK.at,rs[0]))![0],onBank=band.filter(t=>pip(t.x,t.z,ring)&&t.height>=G.SHRUB_BAND.size[0]);
+ assert.ok(onBank.length>=20,`${onBank.length} band shrubs kept on the bank`);assert.ok(onBank.every(t=>t.full),'every one full to the ground');
 });
 
 test('W22 C3: the belt in the castle frame is thinner and its crowns differ',()=>{
  const H=(G as unknown as {ROCK_FOOT_THIN?:typeof G.ROCK_FOOT_THIN}).ROCK_FOOT_THIN;assert.ok(H,'ROCK_FOOT_THIN');
  const cam=castle(),belt=trees.filter(t=>t.kind==='wood'&&t.hung&&inBox(t,G.ROCK_FOOT.box)).filter(t=>{const [sx,sy]=px(cam,t.x,t.y+t.height*.6,t.z);return sx>=470&&sx<=1280&&sy>=380&&sy<=640;});
  // MEASURED on d2579a64: 188 belt trees in the box, most at the 16 m cap with a 6.7 m crown
- assert.ok(belt.length>=100&&belt.length<=140,`${belt.length} belt trees in the box`);
+ assert.ok(belt.length>=80&&belt.length<=125,`${belt.length} belt trees in the box`);
  const capped=belt.filter(t=>t.height>15.9).length;assert.ok(capped/belt.length<.3,`${capped} of ${belt.length} at the cap`);
  const hs=belt.map(t=>t.height),mean=hs.reduce((s,h)=>s+h,0)/hs.length,sd=Math.sqrt(hs.reduce((s,h)=>s+(h-mean)**2,0)/hs.length);
  assert.ok(sd>=2,`height spread ${sd.toFixed(2)} m`);
@@ -46,6 +49,8 @@ test('W22 C3: the undergrowth paint is a texel a patch, so no 2 m grid',()=>{
  const U=G.BANK_UNDERGROWTH as unknown as {cell?:number};
  const ext=G.LANDUSE.extent,texel=(ext.x1-ext.x0)/G.CANVAS_WIDTH;
  assert.ok(U.cell&&U.cell<=texel*1.05,`${U.cell} m patch on a ${texel.toFixed(3)} m texel`);
+ // and the shrub masses in full on the bank's 34-36 degrees (normal y 0.81-0.83), none on the lawn under 26
+ const D=G.BANK_UNDERGROWTH.detail as unknown as {gate?:readonly number[]};assert.ok(D.gate&&D.gate[0]<=Math.cos(38*Math.PI/180)+.01&&D.gate[1]<=Math.cos(26*Math.PI/180)+.01&&D.gate[1]>D.gate[0],'the gate');
 });
 
 test('W22 C1 check: the Castle part that hung over its carrier is left out, and only it',()=>{
