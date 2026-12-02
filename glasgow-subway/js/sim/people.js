@@ -194,7 +194,7 @@ const GARMENT_TINT = { teen_tee: [[/^alpha_hair_/i, 0.13, 0.065, 0.03]], woman_s
   ya_tube_heels: [[/^alpha_brows/, 0.16, 0.1, 0.07]],
   // review 79/80 #7: man_hoodie read as man_student (one haircut, both near-black) - he is ash brown with blue eyes; of the trio ya_smile_halter / ya_tattoo_tank / sum_crop_bike,
   // the tattooed one has dyed copper-auburn hair and the cyclist a warm chestnut, so the three no longer share one colouring
-  man_hoodie: [[/^(alpha_|scalp_alpha_)hair/, 0.2, 0.13, 0.075], [/^alpha_brows/, 0.1, 0.065, 0.04], [/^eye_/, 1, 1, 1, { swap: 'eye_blue' }]],
+  man_hoodie: [[/^(alpha_|scalp_alpha_)hair/, 0.7, 0.46, 0.26], [/^alpha_brows/, 0.1, 0.065, 0.04], [/^eye_/, 1, 1, 1, { swap: 'eye_blue' }]],
   ya_tattoo_tank: [[/^(alpha_|scalp_alpha_)hair/, 0.34, 0.085, 0.03]],
   // the one young woman's face (skin_young_asian_female) on four ids: each her own colouring, so they are four people and not one twice (review 70)
   woman_student: [[/^(alpha_|scalp_alpha_)hair/, 0.34, 0.22, 0.15], [/^skin_/, 1.06, 0.97, 0.95]], adult_baggy_knit: [[/^(alpha_|scalp_alpha_)hair/, 0.16, 0.13, 0.12], [/^skin_/, 0.84, 0.71, 0.6]],
