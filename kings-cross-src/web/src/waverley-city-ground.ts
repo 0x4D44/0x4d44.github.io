@@ -663,9 +663,9 @@ export const STREET_NEAR={near:[50,80],bare:.25,edge:[.015,.05],crisp:.85,cells:
  *  mapped paths' extent), a path of the default mapped width (`width`, ASSUMED by the land-use import) lying wholly inside it is not painted
  *  on the map: the cover's program draws it from its mapped line, `half` m either side, its edge antialiased over a pixel, in `tone`
  *  (sRGB, a dark grey tarmac) grained `grain.amp` on `grain.cell` m cells near the eye. ASSUMED width and tone.
- *  Pass 2 (landing scorer, p1: the near path one flat colour, (75,72,75), a slight violet cast): the tone a touch warm so the sky's light
- *  leaves it neutral, and worn patches `wear.amp` lighter and darker on `wear.cell` m cells. ASSUMED. */
-export const GARDEN_PATHS={box:[-330,-60,-80,160] as const,width:2.5,half:1.15,tone:[.28,.275,.265] as const,grain:{cell:.45,amp:.07},wear:{cell:3.5,amp:.1}} as const;
+ *  Pass 2 (landing scorer, p1: the near path one flat colour, (75,72,75), a slight violet cast): the tone set so the lit path reads neutral
+ *  (own capture p3: .28,.275,.265 drew (83,80,67), too warm; MEASURED, a step of .02 in blue moves the lit pixel about 6), and worn patches `wear.amp` lighter and darker on `wear.cell` m cells. ASSUMED. */
+export const GARDEN_PATHS={box:[-330,-60,-80,160] as const,width:2.5,half:1.15,tone:[.275,.278,.305] as const,grain:{cell:.45,amp:.07},wear:{cell:3.5,amp:.1}} as const;
 /** Whether a mapped path is one the cover's program draws (GARDEN_PATHS). */
 export const gardenPath=(p:{width:number;line:readonly Pt[]}):boolean=>{const [x0,x1,z0,z1]=GARDEN_PATHS.box;return p.width===GARDEN_PATHS.width&&p.line.every(([x,z])=>x>x0&&x<x1&&z>z0&&z<z1);};
 /** The segments ([ax, az, bx, bz]) of the paths GARDEN_PATHS draws. */
