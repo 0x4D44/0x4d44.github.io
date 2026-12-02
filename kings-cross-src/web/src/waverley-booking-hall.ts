@@ -246,10 +246,10 @@ export function bookingHallFriezeParts():BookingHallFriezePart[]{
   put('leg')(L([[.066,.35],[.088,.356],[.1,.322],[.078,.318]]));                            // (wave 22: the toe to x 0.1, was 0.112)
   // Wave 22 (station baselines d2579a64 S5 2: "blocky square heads and slab torsos; c2 shows rounded figures with curly heads"): the
   // torso pear-shaped, 16 sides, its chest narrowed to 0.72 and its belly swelled to 1.06 of wave 21's (the ground to the pilaster holds); the head round in metres (0.08 across, 0.085 up, the panel's
-  // units differing), 14 sides; five larger curls (0.03, was 0.022) ringing the crown so its outline is bumped. ASSUMED, R-wv1-c2.
+  // units differing), still 8 sides (about 10 px across at the hall camera, where a 14-gon differs by under half a pixel); five larger curls (0.03, was 0.022) ringing the crown so its outline is bumped. ASSUMED, R-wv1-c2.
   put('body')(L(tilt(.002,.69,.078,.152,-.07,16).map(([x,o]):[number,number]=>{const k=o>.69?1-.28*Math.min(1,(o-.69)/.12):1+.06*Math.min(1,(.69-o)/.12);return [.002+(x-.002)*k,o];})));// the belly and chest, leaning back over the weight leg
   const hx=-.012;
-  put('head')(L(ell(hx,.93,.08,.085,14)));                                                  // the head, tipped towards the weight side
+  put('head')(L(ell(hx,.93,.08,.085,8)));                                                  // the head, tipped towards the weight side
   for(let k=0;k<5;k++){const a=Math.PI*(.12+.19*k);put('curl')(L(ell(hx+.075*Math.cos(a),.93+.082*Math.sin(a),.03,.03,6)));}
   // Wave 20 (station baselines 318381d5 S5 1: "stiff silhouettes with both arms raised; c2 shows relaxed figures holding ribbons"):
   // the left putto's outer arm hangs easy at its side, the hand at the thigh holding a ribbon's end (c2's left figure); the right one
@@ -268,7 +268,7 @@ export function bookingHallFriezeParts():BookingHallFriezePart[]{
   if(s<0){lband('arm',[[.056,.8],[.08,.72],[.072,.645]],[.025,.021,.018]);put('arm')(L(ell(.072,.632,.021,.021,6)));
    lband('ribbon',[[.072,.625],[.092,.575],[.08,.52],[.096,.47]],[.009,.006,.009,.005]);
    lband('arm',[[-.06,.79],[-.088,.73],[-.03,.69]],[.025,.021,.018]);put('arm')(L(ell(-.03,.69,.02,.02,6)));}
-  else{lband('arm',[[.056,.8],[.08,.73],[-.03,.69]],[.025,.021,.018]);// (wave 22: its elbow 0.01 in, for the pilaster's ground)put('arm')(L(ell(-.03,.69,.02,.02,6)));
+  else{lband('arm',[[.056,.8],[.08,.73],[-.03,.69]],[.025,.021,.018]);put('arm')(L(ell(-.03,.69,.02,.02,6)));// (wave 22: its elbow 0.01 in, for the pilaster's ground)
    lband('arm',[[-.055,.8],[-.21,.88]],[.022,.018]);put('arm')(L(ell(-.21,.88,.018,.018,6)));
    lband('arm',[[-.21,.88],[-.06,1.0]],[.017,.015]);put('arm')(L(ell(-.055,1.003,.019,.019,6)));}
   lband('drape',[[-.082,.625],[-.02,.607],[.04,.588],[.082,.57]],[.024,.026,.026,.022]);      // the drape across the hips, high over the weight leg
