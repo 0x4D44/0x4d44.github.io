@@ -372,8 +372,6 @@ export class AnimCrowd {
     });
     return k;
   }
-  /** people.glb has arrived (after a crowd was built from people_lod.glb alone): fit it and let the nearest people swap up to it, a couple a frame, in update().
-   *  Measurements so far came from the simplified model; they are dropped so that from now on they come from the full one, as they would have. */
   /** the material fixes, on whichever models are loaded: rerunnable (each pass marks what it has done), so attachFull() runs it again for the full model */
   _materialPasses() {
       // brows and lashes: the texture's hairs are mostly half-transparent, and the export's cut-off at 0.5 kept only their cores - brows of a few black dashes (reviews 31 - 36,
@@ -386,6 +384,8 @@ export class AnimCrowd {
       const byName = [new Map(), new Map()]; for (const c of this.chars) [c.node, c.lodNode].forEach((r, k) => { if (r) r.traverse((m) => { const mt = m.isMesh && m.material; if (mt && mt.name && !mt.userData.tintOf && !byName[k].has(mt.name)) byName[k].set(mt.name, mt); }); });
       for (const c of this.chars) { const T = GARMENT_TINT[c.id]; if (T) [c.node, c.lodNode].forEach((r, k) => { if (r) r.traverse((m) => { if (!m.isMesh || !m.material || m.material.userData.tintOf === c.id) return; const t = T.find((x) => x[0].test(m.material.name || '')); if (!t) return; if (t[4] && t[4].swap) { const w = byName[k].get(t[4].swap); if (w) { m.material = w; if (t[1] !== 1 || t[2] !== 1 || t[3] !== 1) { m.material = w.clone(); m.material.color.setRGB(t[1], t[2], t[3]); m.material.userData.tintOf = c.id; } } return; } m.material = m.material.clone(); m.material.color.setRGB(t[1], t[2], t[3]); if (t[4] === 'flat') { m.material.map = null; m.material.needsUpdate = true; } else if (t[4] && t[4].region) regionTint(m.material, t[4]); m.material.userData.tintOf = c.id; }); }); }   // ('flat': the picture goes and the colour stands alone - a texture whose light parts stretch into wedges)   // (a clone: one material can be shared by several characters in the file)
   }
+  /** people.glb has arrived (after a crowd was built from people_lod.glb alone): fit it and let the nearest people swap up to it, a couple a frame, in update().
+   *  Measurements so far came from the simplified model; they are dropped so that from now on they come from the full one, as they would have. */
   attachFull(gltf) {
     if (!gltf || this.chars.every((c) => c.node)) return 0;
     const holder = gltf.scene.getObjectByName('people') || gltf.scene; let n = 0;
@@ -1367,7 +1367,9 @@ export class AnimCrowd {
       if (p.lids) { let c = 0; if (cam && !p.hidden) { p.obj.getWorldPosition(v); if (v.distanceTo(cam) < BLINK.range) c = blinkStep(p.blink, dt, this.rng, { sit: p.state === 'sit', phone: !!p.hold }); } if (p.face) c = Math.max(c, 0.2 * p.face.morphTargetInfluences[0]); if (c !== p.lids.c) p.lids.set(c); }   // a real smile narrows the eyes (the cheeks push the lower lids up): without it review 6 read the smiles as faint smirks
       p.stateT += dt; this._goNow = p.mode === 'go'; this._exitNow = false; if (p.bayOut && !this._offSlab(p.x, p.z)) { p.bayOut = null; p.bayN = 0; } this._exitNow = !!p.bayOut;
       /* (still off the platform and standing - their walk off it was held up and gave up: walk off again a second later. Nothing retried, and 4 in 10 visits left someone stood over the empty track for the rest of the visit - review 81) */
-      if (p.bayOut && p.mode !== 'walk' && p.mode !== 'go' && !p.onArrive && !p.static && !p.stair && !p.hidden) { if ((p.bayT = (p.bayT || 0) + dt) > 1.0 + Math.min(2, 0.5 * (p.bayN || 0))) { p.bayT = 0; p.bayN = (p.bayN || 0) + 1; const f = this._slab(p.x, p.z, 0.35, p), S = this._slabOf(p)[0]; let tz = f.z; if (p.bayN > 2 && S) { const k = p.bayN - 2, o = (k & 1 ? 1 : -1) * Math.min(2.4, 0.6 * Math.ceil(k / 2)); tz = Math.min(S.z1 - 0.35, Math.max(S.z0 + 0.35, f.z + o)); } if (p.bayN >= 2) for (const q of this.people) if (q !== p && !q.bayOut && q.mode === 'stand' && !q.onArrive && !q.static && !q.stair && !q.hidden && Math.hypot(q.x - p.x, q.z - p.z) < 1.0) { this.standBack(q); break; } p.mode = 'walk'; p.revert = 'stand'; p.tx = f.x; p.tz = tz; p.stopHere = true; p.wait = 0; p.stuckT = 0; p.bestD = 1e9; this._enter(p, 'walk'); } } else p.bayT = 0;
+      if (p.bayOut && p.mode !== 'walk' && p.mode !== 'go' && !p.onArrive && !p.static && !p.stair && !p.hidden) { if ((p.bayT = (p.bayT || 0) + dt) > 1.0 + Math.min(2, 0.5 * (p.bayN || 0))) { p.bayT = 0; p.bayN = (p.bayN || 0) + 1; const f = this._slab(p.x, p.z, 0.35, p), S = this._slabOf(p)[0]; let tz = f.z; if (p.bayN > 2 && S) { const k = p.bayN - 2, o = (k & 1 ? 1 : -1) * Math.min(2.4, 0.6 * Math.ceil(k / 2)); tz = Math.min(S.z1 - 0.35, Math.max(S.z0 + 0.35, f.z + o)); } if (p.bayN >= 2) { let qb = null, eb = 1.0; for (const q of this.people) if (q !== p && !q.bayOut && q.mode === 'stand' && !q.onArrive && !q.static && !q.stair && !q.hidden) { const e = Math.hypot(q.x - p.x, q.z - p.z); if (e < eb) { eb = e; qb = q; } } if (qb) this.standBack(qb); }   /* (the nearest stander, not the first found - review 83) */
+        const w = this.walker; if (p.bayN >= 5 && w && ((p.x - w.x) * -Math.sin(w.yaw) + (p.z - w.z) * -Math.cos(w.yaw) < -1 || Math.hypot(p.x - w.x, p.z - w.z) > 16)) { p.x = f.x; p.z = tz; }   /* (still held off the edge after five tries, and behind the player or far off: put on the slab - ya_knit looped walk/stand 30 s 0.3 m off it, review 83) */
+        p.mode = 'walk'; p.revert = 'stand'; p.tx = f.x; p.tz = tz; p.stopHere = true; p.wait = 0; p.stuckT = 0; p.bestD = 1e9; this._enter(p, 'walk'); } } else p.bayT = 0;
       if (!p.static) {
         if (p.mode === 'walk') {
           if (p.wait > 0) { p.wait -= dt; p.sp = 0; if (p.wait <= 0) this._enter(p, 'walk'); }
@@ -1611,7 +1613,7 @@ export class AnimCrowd {
   _walkerCap(p, hx, hz) { const w = this.walker; if (!w) return Infinity; const ex = w.x - p.x, ez = w.z - p.z, dd = Math.hypot(p.tx - p.x, p.tz - p.z) || 1; let cap = Infinity;   /* (along the way they face and the heading _step picked - not the line to the target, which stopped a piper dead before the player with 9 m to go, though a veer round was clear: a line that keeps out of the 0.86 m circle is not braked for - someone walking past is not stopped alongside) */
     for (const [ux, uz] of [[-Math.sin(p.yaw), -Math.cos(p.yaw)], [hx, hz]]) { const proj = ex * ux + ez * uz, L = Math.abs(ex * uz - ez * ux); if (proj <= 0 || L >= 0.88) continue;   /* (stop where the 0.4 m look-ahead of _step would enter the circle: there every heading fails, and that brake is 3.9 m/s2) */
       cap = Math.min(cap, Math.sqrt(2 * 1.2 * Math.max(0, proj - Math.sqrt(0.88 * 0.88 - L * L) - Math.min(dd, 0.4) - 0.02))); }
-    return cap; }
+    return Math.max(0.3, cap); }   /* (never below 0.3 m/s: one who starts inside the stopping distance was capped to 0 and stood frozen mid-walk 11-70 s, 1.8 m from the eye - review 83. The 0.86 m step check still keeps them out of the circle, and from 0.3 m/s that stop is not a hard brake) */
   _step(p, dt, sp, lvl = 0) {
     sp *= this._paceK(p); sp = Math.min(sp, (p.char ? p.char.walkSpeed : 1.3) * 1.3);   // never faster than the walk cycle can plausibly cover (stride matching handles the rest)
     const dx = p.tx - p.x, dz = p.tz - p.z, d = Math.hypot(dx, dz); if (d < 1e-4) return true;

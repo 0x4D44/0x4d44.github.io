@@ -793,7 +793,7 @@ void main() {
 \tif (vScCov < 0.5) discard;
 \tvec2 scq = vScRest.xz - uScC.xz; float scf = dot(scq, uScF), scs = abs(dot(scq, vec2(uScF.y, -uScF.x))), sct = atan(scs, scf);
 \tif (sct < 1.6 && (vScRest.y - uScC.y) / uScD < mix(${(S.brow + 1.3).toFixed(3)}, ${S.ear.toFixed(3)}, smoothstep(1.0, 1.8, sct))) discard;`); };
-    mat.customProgramCacheKey = () => 'scalpedge3';
+    mat.customProgramCacheKey = () => 'scalpedge3:' + S.brow.toFixed(3) + ':' + S.ear.toFixed(3);   /* (the numbers are in the shader text: under one key every cap drew with the first one compiled, and sum_crop_bike's brow never reached the GPU - review 83) */
   }
 
   if (sparse) {   // the hairline, in the head's own (bind) space: high over the brow, down past the temple to just over the ear, down again to the nape behind it
@@ -805,7 +805,7 @@ void main() {
 \tvec2 scq = vScRest.xz - uScC.xz; float scf = dot(scq, uScF), scs = abs(dot(scq, vec2(uScF.y, -uScF.x))), sct = atan(scs, scf);
 \tfloat scl = mix(${(S.brow - 0.1).toFixed(3)}, ${S.ear.toFixed(3)}, smoothstep(0.85, 1.5, sct)); scl = mix(scl, ${(-S.nape + 0.1).toFixed(3)}, smoothstep(2.0, 2.5, sct));
 \tif ((vScRest.y - uScC.y) / uScD < scl) discard;`); };
-    mat.customProgramCacheKey = () => 'scalpline1';
+    mat.customProgramCacheKey = () => 'scalpline1:' + S.brow.toFixed(3) + ':' + S.ear.toFixed(3) + ':' + S.nape.toFixed(3);
   }
   const cap = new T.SkinnedMesh(cg, mat); cap.name = 'scalp_cap'; cap.position.copy(skin.position); cap.quaternion.copy(skin.quaternion); cap.scale.copy(skin.scale);
   cap.frustumCulled = skin.frustumCulled; cap.castShadow = false; cap.receiveShadow = skin.receiveShadow; cap.renderOrder = skin.renderOrder;
