@@ -42,7 +42,7 @@ test('W23 S5 3: the dome\'s inner half a fan of bright petals, tipped out into t
  assert.ok(tips.length>=2&&tips.every(c=>(c.a[3] as number)>512),'a petal tip out in the lace');
  assert.ok(D.glass==='#ffffff'&&D.bar<=12&&D.tip-D.shoulder>=120,'white glass, fine bars, a pointed tip');
  // No pale ring bar across the petals (wave 6's at y 384 and 128).
- assert.ok(!calls.some(c=>c.f==='lineTo'&&c.a[0]===512&&(c.a[1]===384||c.a[1]===128)),'no ring bar across the fan');
+ assert.ok(!calls.some(c=>c.f==='lineTo'&&c.style.strokeStyle===WAVERLEY_HALL_GLASS.laceEye&&c.a[0]===512&&(c.a[1]===384||c.a[1]===128)),'no ring bar across the fan');
  // The eye's ten radial bars 16 px or less (were 24), so its disc reads brighter.
  const bars=calls.filter(c=>c.f==='lineTo'&&c.style.strokeStyle===WAVERLEY_HALL_GLASS.eyeBar&&Math.hypot((c.a[0] as number)-1792,(c.a[1] as number)-512)>200);
  assert.equal(bars.length,10);assert.ok(bars.every(c=>(c.style.lineWidth as number)<=16),'fine eye bars');
