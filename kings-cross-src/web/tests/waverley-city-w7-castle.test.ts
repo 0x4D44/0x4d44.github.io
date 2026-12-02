@@ -78,7 +78,9 @@ test('pass 2: the ground cover’s steep faces in the Castle box wear the crag m
  const m=mesh('waverley-ground-cover');assert.ok(m,'the ground cover');
  const sh={vertexShader:THREE.ShaderLib.lambert.vertexShader,fragmentShader:THREE.ShaderLib.lambert.fragmentShader,uniforms:{} as Record<string,THREE.IUniform>};
  m.material.onBeforeCompile(sh as never,undefined as never);
- assert.ok(sh.fragmentShader.includes('// castle-rock-face-begin')&&sh.fragmentShader.includes('vCastleRockW.zy'),'the rock-face projection');
+ // re-pinned W23 (owner's ruling 2026-12-02 20:11, the crag rebuilt to R-wv3-a): the projection moved into the shared basalt
+ // (CASTLE_BASALT), which lays the rock on the face's strike, the world's two vertical planes blended (u), with the height (v)
+ assert.ok(sh.fragmentShader.includes('// castle-rock-face-begin')&&sh.fragmentShader.includes('castleBasalt(vCastleRockW, n)')&&sh.fragmentShader.includes('castleBasaltCols( q.z, q.y, steepK )*wx'),'the rock-face projection');
  assert.equal((sh.uniforms.castleRockMap?.value as THREE.Texture|undefined)?.name,'waverley-crag-joints');
 });
 

@@ -222,27 +222,134 @@ export const HOLYROOD_AIR={x0:860,z0:380,edge:60,depth:PARK_AIR.depth} as const;
  *  the lattice reading as masonry): the tone the ground's own dark grey-brown rock paint (ROCK_TONES, mean) at `tone`, the map at
  *  `contrast` .3. */
 export const CASTLE_ROCK_FACE={from:.75,to:.5,edge:30,contrast:.3,tone:.75} as const;
+/** W23 C1/C6 (owner's ruling 2026-12-02 20:11: the crag rebuilt to R-wv3-a; both city scorers, d752f33c: the crag (30,34,32) at
+ *  castle view x 1000-1150, y 420-480 and (48,59,33) at x 690-760, y 430-500, black facet plates at its crest, a brown texture stretched
+ *  down the steep faces, a green band at the wall foot, a smeared floodlit band at night). One basalt for the drawn crag
+ *  (waverley-castle-crag) and the ground's steep faces in the Castle's box (castleRockFace), so they read as one rock. ASSUMED forms
+ *  and tones, after R-wv3-a, unless MEASURED below.
+ *  - Form, on the face's strike (each vertical plane's own pattern, blended by how far the face turns to it; v the height, so nothing
+ *    is stretched down the fall line), the world point warped up to `warp` m: columns `col` m wide, their widths varied by
+ *    `colVary` of a noise, each +-`columnAmp` in tone; the joints between them `joint` of a column wide, broken along their height
+ *    (a `jointRun` m noise passing `jointBreak`) and darkened to `cleft` (the deep clefts); per column a shelf every `shelf` m (by
+ *    hash), alternate columns offset half a band, a lit lip (+`lip`) over a shadowed undercut (-`undercut`), graded `grade` down the
+ *    band, strongest on steep ground; a broad `patch` m mottle of +-`patchAmp`. Columns and shelves fade to their mean as they fall
+ *    under a few pixels (screen derivatives), so the far rock does not shimmer into moire.
+ *  - Scrub: soft clumps (a `scrubCell` m noise passing `scrubAt`, soft between) between `scrubDark` and `scrubLight` (linear), only
+ *    on the shelves' tops and the gentler crest, never on an open face. The drawn crag's own vertex scrub cells are not used.
+ *  - Light: the Castle's north face stands in shade under Waverley's noon sun, where R-wv3-a shows it in sun: `fill` of the sun's
+ *    colour lights the rock from the sun's direction mirrored about the vertical (wrap `wrap`), `lit[0]` of itself in shade and
+ *    `lit[1]` on the lit faces (patch and column noise passing `litAt`), less in the clefts; it scales with the sun (gone at night,
+ *    where the unchanged floodlight lights the albedo) and fades out from `far[0]` to `far[1]` m from the eye, so from Calton Hill
+ *    and North Bridge the Castle stays the dark mass R-wv3-c3 shows. The sun's direct light on up-facing rock is cut by up to
+ *    `topDim` (the left crest's flat planes glared), and the drawn crag's normals have their up-down tilt eased to `flatten`.
+ *  - The wall foot: on the ground in the Castle's box above `crest` m (world y: the curtains' feet stand at 58-80 m, the rock-foot
+ *    bank's undergrowth under 30 m), ground steeper than `crestFlat` (normal y), grass or the top-down paint, is the rock too.
+ *  - Tone: `tone` (sRGB), a warm grey-brown; pass 2 (landing scorer, w23-crag-p1: the lit rock chalky olive at (109,111,95), 20-40
+ *    levels over the walls at (89,81,76), a blue cast on the right face, a regular joint grid, drape not ledges, hard olive scrub
+ *    patches) asked for lit rock about (75-90,68-80,58-68), at or just under the walls, the clefts near (30-40,28-34,24-28). */
+export const CASTLE_BASALT={tone:[84,77,69] as const,warp:1.2,col:4,colVary:1.4,joint:.14,jointBreak:[.42,.62] as [number,number],jointRun:7,cleft:.36,shelf:[4,9] as [number,number],lip:.3,undercut:.45,grade:.15,columnAmp:.1,patch:9,patchAmp:.15,scrubAt:[.6,.8] as [number,number],scrubCell:4.5,scrubDark:[.012,.024,.008] as const,scrubLight:[.03,.05,.016] as const,lit:[.7,1.5] as [number,number],litAt:[.4,.65] as [number,number],fill:.8,topDim:.45,far:[450,800] as [number,number],wrap:.5,flatten:.4,crest:45,crestFlat:.97} as const;
+const castleBasaltTone=()=>CASTLE_BASALT.tone.map(c=>Math.pow(c/255,2.2));
+/** The GLSL helpers both crag materials share (CASTLE_BASALT): a value noise and the basalt colour at a world point and normal. */
+function castleBasaltGlsl(map:string):string{
+ const B=CASTLE_BASALT,t=castleBasaltTone().map(v=>v.toFixed(4)).join(',');
+ return `uniform sampler2D ${map};
+float castleBasaltHash( vec3 p ) { p = fract( p * 0.3183099 + 0.1 ); p *= 17.0; return fract( p.x * p.y * p.z * ( p.x + p.y + p.z ) ); }
+float castleBasaltNoise( vec3 x ) { vec3 i = floor( x ), f = fract( x ); f = f * f * ( 3.0 - 2.0 * f );
+ return mix( mix( mix( castleBasaltHash( i ), castleBasaltHash( i + vec3( 1, 0, 0 ) ), f.x ), mix( castleBasaltHash( i + vec3( 0, 1, 0 ) ), castleBasaltHash( i + vec3( 1, 1, 0 ) ), f.x ), f.y ),
+  mix( mix( castleBasaltHash( i + vec3( 0, 0, 1 ) ), castleBasaltHash( i + vec3( 1, 0, 1 ) ), f.x ), mix( castleBasaltHash( i + vec3( 0, 1, 1 ) ), castleBasaltHash( i + vec3( 1, 1, 1 ) ), f.x ), f.y ), f.z ); }
+float castleBasaltLit = 0.0;
+// one vertical plane's columns and shelves at strike u m and height y m: (shade, cleft, shelf top, column hash), each faded to its
+// mean as it falls under a few pixels (no moire at distance)
+vec4 castleBasaltCols( float u, float y, float steepK ) {
+ float uu = u/${B.col.toFixed(2)} + ${B.colVary.toFixed(2)}*castleBasaltNoise( vec3( u/7.0, y/23.0, 1.3 ) );
+ float ci = floor( uu ), cf = fract( uu ), ch = castleBasaltHash( vec3( ci, 3.1, 7.7 ) );
+ float aaU = 1.0 - smoothstep( 0.15, 0.45, fwidth( uu ) ), aaY = 1.0 - smoothstep( 0.08, 0.3, fwidth( y/${B.shelf[0].toFixed(2)} ) );
+ // each joint broken along its height and only some of them deep, so the columns do not read as a ruled fence
+ float jStr = smoothstep( ${B.jointBreak[0].toFixed(2)}, ${B.jointBreak[1].toFixed(2)}, castleBasaltNoise( vec3( floor( uu + 0.5 )*1.7, y/${B.jointRun.toFixed(1)}, 4.1 ) ) );
+ float joint = aaU*jStr*( 1.0 - smoothstep( 0.0, ${B.joint.toFixed(3)}*( 0.6 + 0.8*ch ), min( cf, 1.0 - cf ) ) );
+ float hb = mix( ${B.shelf[0].toFixed(2)}, ${B.shelf[1].toFixed(2)}, castleBasaltHash( vec3( ci, 5.3, 1.1 ) ) );
+ float lf = fract( y/hb + 0.5*ch + 0.5*mod( ci, 2.0 ) );
+ float lip = smoothstep( 0.84, 0.92, lf ), under = smoothstep( 0.6, 0.78, lf )*( 1.0 - smoothstep( 0.82, 0.88, lf ) );
+ float shelf = 1.0 + aaY*steepK*( ${B.lip.toFixed(2)}*lip - ${B.undercut.toFixed(2)}*under - ${B.grade.toFixed(2)}*( 0.5 - lf ) );
+ return vec4( shelf*( 1.0 + aaU*${B.columnAmp.toFixed(3)}*( 2.0*ch - 1.0 ) ), joint, aaY*steepK*smoothstep( 0.78, 0.95, lf ), mix( 0.5, ch, aaU ) );
+}
+vec3 castleBasalt( vec3 w, vec3 n ) {
+ vec3 q = w + ${B.warp.toFixed(2)}*vec3( castleBasaltNoise( w/5.0 ) - 0.5, 0.5*( castleBasaltNoise( w/5.0 + 2.3 ) - 0.5 ), castleBasaltNoise( w/5.0 + 7.1 ) - 0.5 );
+ float wx = pow( abs( n.x ), 4.0 ), wz = pow( abs( n.z ), 4.0 ), ws = max( wx + wz, 1e-4 );
+ float steepK = 1.0 - smoothstep( 0.6, 0.9, abs( n.y ) );
+ // the face's strike: each vertical plane's own pattern, blended by how far the face turns to it
+ vec4 c = ( castleBasaltCols( q.z, q.y, steepK )*wx + castleBasaltCols( q.x + 61.7, q.y, steepK )*wz )/ws;
+ float p = 0.65*castleBasaltNoise( q/${B.patch.toFixed(2)} ) + 0.35*castleBasaltNoise( q/${(B.patch/2.7).toFixed(2)} + 4.7 );
+ vec3 rock = vec3( ${t} )*c.x*( 1.0 + ${B.patchAmp.toFixed(3)}*( 2.0*p - 1.0 ) );
+ rock *= mix( 1.0, ${B.cleft.toFixed(2)}, c.y );
+ castleBasaltLit = smoothstep( ${B.litAt[0].toFixed(2)}, ${B.litAt[1].toFixed(2)}, 0.5*p + 0.5*c.w )*( 1.0 - 0.7*c.y );
+ // scrub: soft clumps in the clefts and on the shelves' tops only (and on the gentler crest), never on an open face
+ float seat = max( c.z, smoothstep( 0.6, 0.85, abs( n.y ) ) );
+ float clump = smoothstep( ${B.scrubAt[0].toFixed(2)}, ${B.scrubAt[1].toFixed(2)}, castleBasaltNoise( q/${B.scrubCell.toFixed(2)} + 9.3 ) );
+ vec3 scrub = mix( vec3( ${B.scrubDark.map(v=>v.toFixed(3)).join(', ')} ), vec3( ${B.scrubLight.map(v=>v.toFixed(3)).join(', ')} ), castleBasaltNoise( q/1.3 + 2.0 ) );
+ return mix( rock, scrub, clump*seat );
+}`;
+}
+/** The day fill (CASTLE_BASALT.fill) on the rock: `weight` the share of the fragment that is rock. */
+const castleBasaltFill=(weight:string,world:string)=>`#if NUM_DIR_LIGHTS > 0
+ { vec3 sunW = ( vec4( directionalLights[ 0 ].direction, 0.0 ) * viewMatrix ).xyz;
+  vec3 fillV = normalize( ( viewMatrix * vec4( -sunW.x, sunW.y, -sunW.z, 0.0 ) ).xyz );
+  float fillK = clamp( ( dot( normal, fillV ) + ${CASTLE_BASALT.wrap.toFixed(2)} ) / ${(1+CASTLE_BASALT.wrap).toFixed(2)}, 0.0, 1.0 );
+  fillK *= 1.0 - smoothstep( ${CASTLE_BASALT.far[0].toFixed(1)}, ${CASTLE_BASALT.far[1].toFixed(1)}, length( ${world} - cameraPosition ) );
+  reflectedLight.directDiffuse *= 1.0 - ${weight} * ${CASTLE_BASALT.topDim.toFixed(2)} * smoothstep( 0.55, 0.9, ( vec4( normal, 0.0 ) * viewMatrix ).y );
+  reflectedLight.indirectDiffuse += ${weight} * fillK * mix( ${CASTLE_BASALT.lit[0].toFixed(2)}, ${CASTLE_BASALT.lit[1].toFixed(2)}, castleBasaltLit ) * ${CASTLE_BASALT.fill.toFixed(3)} * directionalLights[ 0 ].color * BRDF_Lambert( diffuseColor.rgb ); }
+#endif`;
+/** W23 C1: the drawn Castle crag (waverley-castle-crag) in the basalt (CASTLE_BASALT), its scrub kept, its normals' tilt eased. */
+export function castleCragBasalt<M extends THREE.Material>(m:M):M{
+ const before=m.onBeforeCompile,key=m.customProgramCacheKey(),rock=cragJointTexture(),B=CASTLE_BASALT;
+ m.onBeforeCompile=(sh,r)=>{before.call(m,sh,r);sh.uniforms.castleBasaltMap={value:rock};
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vCastleBasaltW;\nvarying vec3 vCastleBasaltN;')
+   .replace('#include <project_vertex>','#include <project_vertex>\nvCastleBasaltW = (modelMatrix * vec4(transformed,1.0)).xyz;\nvCastleBasaltN = normalize(mat3(modelMatrix)*objectNormal);');
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>\nvarying vec3 vCastleBasaltW;\nvarying vec3 vCastleBasaltN;\n${castleBasaltGlsl('castleBasaltMap')}`)
+   .replace('#include <color_fragment>',`#include <color_fragment>
+// castle-basalt-begin
+{ vec3 n = normalize(vCastleBasaltN);
+ diffuseColor.rgb = castleBasalt(vCastleBasaltW, n); }
+// castle-basalt-end`)
+   .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+// castle-basalt-normal-begin
+{ vec3 nw = ( vec4( normal, 0.0 ) * viewMatrix ).xyz;
+ normal = normalize( ( viewMatrix * vec4( normalize( vec3( nw.x, nw.y*${B.flatten.toFixed(2)}, nw.z ) ), 0.0 ) ).xyz ); }
+// castle-basalt-normal-end`)
+   .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
+// castle-basalt-fill-begin
+${castleBasaltFill('1.0','vCastleBasaltW')}
+// castle-basalt-fill-end`);};
+ m.customProgramCacheKey=()=>`${key}+castle-basalt`;
+ return m;
+}
 export function castleRockFace<M extends THREE.Material>(m:M):M{
- const before=m.onBeforeCompile,key=m.customProgramCacheKey(),[x0,x1,z0,z1]=CASTLE_CRAG.box.map(v=>v.toFixed(1)),F=CASTLE_ROCK_FACE;
- const lin=(c:number)=>Math.pow(c/255,2.2),tone=ROCK_TONES.map(h=>{const v=parseInt(h.slice(1),16);return [lin((v>>16)&255),lin((v>>8)&255),lin(v&255)];}).reduce((a,c)=>a.map((x,i)=>x+c[i]/ROCK_TONES.length),[0,0,0]).map(v=>v*CASTLE_ROCK_FACE.tone);
- const rock=cragJointTexture(),size=(1/CRAG_JOINTS.size).toFixed(5);
+ const before=m.onBeforeCompile,key=m.customProgramCacheKey(),[x0,x1,z0,z1]=CASTLE_CRAG.box.map(v=>v.toFixed(1)),F=CASTLE_ROCK_FACE,B=CASTLE_BASALT;
+ const rock=cragJointTexture();
  m.onBeforeCompile=(sh,r)=>{before.call(m,sh,r);sh.uniforms.castleRockMap={value:rock};
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vCastleRockW;\nvarying vec3 vCastleRockN;')
    .replace('#include <project_vertex>','#include <project_vertex>\nvCastleRockW = (modelMatrix * vec4(transformed,1.0)).xyz;\nvCastleRockN = normalize(mat3(modelMatrix)*objectNormal);');
-  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D castleRockMap;\nvarying vec3 vCastleRockW;\nvarying vec3 vCastleRockN;')
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>\nvarying vec3 vCastleRockW;\nvarying vec3 vCastleRockN;\nfloat castleRockSteep = 0.0;\n${castleBasaltGlsl('castleRockMap')}`)
    .replace('#include <map_fragment>',`#include <map_fragment>
 // castle-rock-face-begin
 { vec3 n = normalize(vCastleRockN);
  float zone = smoothstep(${x0}-${F.edge.toFixed(1)},${x0},vCastleRockW.x)*(1.0-smoothstep(${x1},${x1}+${F.edge.toFixed(1)},vCastleRockW.x))*smoothstep(${z0}-${F.edge.toFixed(1)},${z0},vCastleRockW.z)*(1.0-smoothstep(${z1},${z1}+${F.edge.toFixed(1)},vCastleRockW.z));
  float steep = zone*(1.0-smoothstep(${F.to.toFixed(2)},${F.from.toFixed(2)},abs(n.y)));
+ float green = smoothstep(0.15,0.35,(diffuseColor.g-max(diffuseColor.r,diffuseColor.b))/max(diffuseColor.g,1e-3));
  // W21 C3: a green cover pixel (the rock-foot bank's undergrowth, waverley-city-ground.ts BANK_UNDERGROWTH) keeps its paint
  steep *= 1.0-smoothstep(0.15,0.35,(diffuseColor.g-max(diffuseColor.r,diffuseColor.b))/max(diffuseColor.g,1e-3));
+ // W23 C1: above the crest line (CASTLE_BASALT.crest) the sloping ground between the rock and the wall foot (grass or the top-down paint) is the rock, under scrub mottle
+ float crest = zone*smoothstep(${(B.crest-4).toFixed(1)},${B.crest.toFixed(1)},vCastleRockW.y)*(1.0-step(${B.crestFlat.toFixed(2)},n.y));
+ steep = max(steep, crest);
  if (steep > 0.0) {
-  vec2 ruv = abs(n.x) > abs(n.z) ? vCastleRockW.zy : vCastleRockW.xy;
-  vec3 rockTex = mix(vec3(1.0), texture2D(castleRockMap, ruv*${size}).rgb*${(cragMapScale).toFixed(4)}, ${F.contrast.toFixed(2)});
-  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(${tone.map(v=>v.toFixed(4)).join(',')})*rockTex, steep);
- } }
-// castle-rock-face-end`);};
+  diffuseColor.rgb = mix(diffuseColor.rgb, castleBasalt(vCastleRockW, n), steep);
+ }
+ castleRockSteep = steep; }
+// castle-rock-face-end`)
+   .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
+// castle-basalt-fill-begin
+${castleBasaltFill('castleRockSteep','vCastleRockW')}
+// castle-basalt-fill-end`);};
  m.customProgramCacheKey=()=>`${key}+castle-rock-face`;
  return m;
 }
@@ -1467,7 +1574,9 @@ gablets(ring,sb+t.top);pinnacles(below,y,ring);if(k<SCOTT_TIERS.length-1)walk(ri
  add(group,monuments,pale,'waverley-city-monuments');
  // the Castle's crag (CASTLE_CRAG): bare dolerite, smooth-shaded, its tones in the vertex colours
  // wave 6: over a jointed-rock map (CRAG_JOINTS), stored as a share of its brightest texel and scaled back by the colour
- const rockMap=cragJointTexture(),rock=castleAir(new THREE.MeshLambertMaterial({vertexColors:true,map:rockMap}));rock.color.setScalar(cragMapScale);add(group,crag,rock,'waverley-castle-crag');
+ const rockMap=cragJointTexture(),rock=castleAir(new THREE.MeshLambertMaterial({vertexColors:true,map:rockMap}));rock.color.setScalar(cragMapScale);
+ // W23 C1: the Castle's crag in its own basalt material (CASTLE_BASALT); the Calton crag keeps the shared one
+ const basalt=castleCragBasalt(castleAir(new THREE.MeshLambertMaterial({vertexColors:true,map:rockMap})));add(group,crag,basalt,'waverley-castle-crag');
  // W13 C4: the Calton crag's clumps leave the domes for the trees' leaf-clump crowns (CragClump, cragCrowns)
  const caltonClumps:CragClump[]=[];{const calton=new Batch({colored:true});caltonCrag(calton,ground,caltonClumps);add(group,calton,rock,'waverley-calton-crag');}
  const bush=castleAir(new THREE.MeshLambertMaterial({vertexColors:true}));if(cragScrub.count)add(group,cragScrub,bush,'waverley-crag-scrub');
@@ -1484,5 +1593,5 @@ gablets(ring,sb+t.top);pinnacles(below,y,ring);if(k<SCOTT_TIERS.length-1)walk(ri
   const covered=cover.group.getObjectByName('waverley-ground-cover') as THREE.Mesh|undefined;if(covered)caltonRockFace(castleRockFace(castleAir(covered.material as THREE.Material)));
  }
  let disposed=false;
- return {group,stats,omitBuildingIds:[...WAVERLEY_CITY_OMIT_IDS],dispose(){if(disposed)return;disposed=true;cover?.dispose();group.removeFromParent();for(const g of geometries)g.dispose();stone.dispose();pale.dispose();rock.dispose();bush.dispose();group.clear();}};
+ return {group,stats,omitBuildingIds:[...WAVERLEY_CITY_OMIT_IDS],dispose(){if(disposed)return;disposed=true;cover?.dispose();group.removeFromParent();for(const g of geometries)g.dispose();stone.dispose();pale.dispose();rock.dispose();basalt.dispose();bush.dispose();group.clear();}};
 }
