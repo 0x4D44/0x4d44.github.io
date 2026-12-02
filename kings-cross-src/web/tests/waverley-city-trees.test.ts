@@ -24,7 +24,10 @@ test('the castle bank of West Princes Street Gardens is one continuous canopy (R
  for(let x=-900;x<-300;x+=5)for(let z=100;z<330;z+=5)if(bank(x,z)){const c=trees.some(q=>Math.hypot(q.x-x,q.z-z)<=q.crown+.5);on++;if(c)covered++;if(!openLawn(x,z)){onB++;if(c)coveredB++;}}
  // W20 C3 re-pin (deliberate; lead ruling after G/scores/waverley-w20-gardens-p1-cmp-score.md: R-wv3-a shows open lawn in front of the
  // bank, LAWN_OPEN): the whole ring's floor 80% to 72% (HEAD 76%; a stripped bank still fails); the bank behind that lawn stays one continuous canopy, over 80%
- assert.ok(on>300,`${on} bank samples`);assert.ok(covered/on>.72,`${(100*covered/on).toFixed(0)}% of the bank under a crown`);
+ // W22 C3 re-pin (deliberate, same form; lead ruling after G/scores/waverley-w22-gardens-p1-cmp-score.md and -p2-cmp-score.md: the scorers
+ // asked for the belt thinned on the left and in the foreground and the path shrubs off the rock-foot bank, ROCK_FOOT_THIN, SHRUB_BAND):
+ // the ring's floor 72% to 70% (HEAD 71.4%, BASE 72.9%; the bank behind the lawn still over 80%)
+ assert.ok(on>300,`${on} bank samples`);assert.ok(covered/on>.70,`${(100*covered/on).toFixed(0)}% of the bank under a crown`);
  assert.ok(onB>250&&coveredB/onB>.8,`${(100*coveredB/onB).toFixed(0)}% of the bank behind the lawn under a crown (${onB} samples)`);
  // the lawn north of the railway keeps its specimen trees only
  const lawn=trees.filter(q=>q.kind==='wood'&&pip(q.x,q.z,ring)&&q.z<100);assert.ok(lawn.length<40,`${lawn.length} wood trees on the Princes Street side`);
