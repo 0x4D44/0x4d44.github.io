@@ -663,14 +663,16 @@ export const LAWN_MOWN={box:[-940,-60,-80,490] as const,width:5,soft:.3,amp:.12,
  *  lane and the road's end in that view) the street rule's edges and grain reach `near` m, and bare ground darker than `dark` (linear
  *  luminance; the asphalt, not the footways) is lifted `lift` times, a worn grey asphalt in daylight, so the carriageway no longer reads
  *  as a black wedge. ASSUMED. */
-export const CALTON_LANE={box:[270,345,-245,-170] as const,near:[115,135] as const,dark:[.05,.09] as const,lift:1.55} as const;
+// pass 2 (own capture p1: the asphalt (56,57,58) to (79,80,82), still a dark wedge beside the footways' (115,111,105)): lift 1.55 to 1.85, dark .09 to .1
+export const CALTON_LANE={box:[270,345,-245,-170] as const,near:[115,135] as const,dark:[.05,.1] as const,lift:1.85} as const;
 /** W22 C6 (both city scorers, d2579a64: wv-scott-monument's lawn, x 0-1000, y 470-800, "broad shading facets and smooth saturated
  *  fills"; MEASURED on BASE, (90,128,40) to (97,138,39) at x 100-900; R-wv3-b's lawn a bright but less acid green with a fine sward): on a
  *  mown lawn near the eye (LAWN_EVEN's mask) inside `box` (East Princes Street Gardens, x from LAWN_MOWN's East extent, -326 to -72;
  *  the castle view's West lawn is not touched) the colour keeps `sat` of its saturation (linear, about its luminance), and the sward
  *  is grained `amp` darker to lighter by a noise on `cells` m lattices (weighted `mix`), faded out as a pixel spans more than `fade` m.
  *  ASSUMED. */
-export const LAWN_TONE={box:[-330,-60,-80,490] as const,sat:.78,cells:[.22,.6,1.5] as const,mix:[.35,.35,.3] as const,amp:.12,fade:[.05,.35] as const} as const;
+// pass 2 (own capture p1: the lawn barely changed at native size): sat .78 to .68, amp .12 to .16, the grain reaching the mid-ground (fade .05-.35 to .08-.6)
+export const LAWN_TONE={box:[-330,-60,-80,490] as const,sat:.68,cells:[.22,.6,1.5] as const,mix:[.35,.35,.3] as const,amp:.16,fade:[.08,.6] as const} as const;
 export const STREET_NEAR={near:[50,80],bare:.25,edge:[.015,.05],crisp:.85,cells:[.07,.22,1.4],mix:[.4,.35,.25],amp:.16,fade:[.03,.15],patchCell:6,patch:[.62,.78],patchTone:.88} as const;
 /** W22 C3 (city scorer s1, d2579a64: wv-scott-monument x 0-1000, y 590-760, the paths wide grey bands with wavy, terrain-draped edges;
  *  R-wv3-b shows crisp, narrow, dark tarmac). The map's 1 m texel draws a path's edge as the bilinear field's half-way line, which wanders

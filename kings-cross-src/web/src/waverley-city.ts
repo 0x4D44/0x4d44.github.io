@@ -500,15 +500,15 @@ export function flooredBand(stone:readonly number[],band:readonly [number,number
  *  every view. ASSUMED cap and share.
  *  Pass 2 (landing scorer, w21 fabric p1: way/762653926 still yellow, panorama x 1030-1280, y 390-500): its FRONTAGE_RUNS tones re-warmed
  *  each run by the run band's hue; on a named block a run keeps only its band's change of light (luminance), not its hue. */
-export const WEATHERED_NAMED={ids:['way/70955020','way/762653926'],cap:.82,chroma:.2} as const;
+export const WEATHERED_NAMED={ids:['way/70955020','way/762653926'],cap:.74,chroma:.2} as const; // W22 pass 2 (own capture p1: cooled at .82 the blocks read pale lilac-grey, (124,119,119) on the Leith block's left run): cap .82 to .74
 /** W22 C5 (both city scorers, d2579a64, C5 gap 2 / 4: way/762653926, panorama x 1030-1280, y 390-500, still "clean yellow-cream"; MEASURED
  *  on BASE's capture, wall between windows (127,120,105), (108,102,88), (91,88,79) left to right, against R-wv3-c2/-c3's grey-brown
  *  (112,105,100)): the stone map itself is cream (CITY_TEXTURES.stone's average 0xa99a7c), so a grey stone multiplier still renders
  *  yellow. The named blocks' stone is multiplied by `cool` (linear), its luminance 1, which takes the map's blue deficit out. ASSUMED,
- *  aimed at the reference's blue. */
-export const WEATHERED_NAMED_COOL=(()=>{const c=[.94,.97,1.24],l=.2126*c[0]+.7152*c[1]+.0722*c[2];return c.map(x=>x/l) as unknown as readonly [number,number,number];})();
+ *  aimed at the reference's blue. Pass 2 (own capture p1: (124,119,119), a lilac grey): cool .94,.97,1.24 to .96,.98,1.12. */
+export const WEATHERED_NAMED_COOL=(()=>{const c=[.96,.98,1.12],l=.2126*c[0]+.7152*c[1]+.0722*c[2];return c.map(x=>x/l) as unknown as readonly [number,number,number];})();
 export const WEATHERED_STONE={cap:1,chroma:.5} as const;
-export const namedCool=(c:readonly number[],id:string):[number,number,number]=>(WEATHERED_NAMED.ids as readonly string[]).includes(id)?[c[0]*WEATHERED_NAMED_COOL[0],c[1]*WEATHERED_NAMED_COOL[1],c[2]*WEATHERED_NAMED_COOL[2]]:[c[0],c[1],c[2]];
+export const namedCool=(c:readonly number[],id:string):[number,number,number]=>{if(!(WEATHERED_NAMED.ids as readonly string[]).includes(id))return [c[0],c[1],c[2]];const k=WEATHERED_NAMED_COOL,o=[c[0]*k[0],c[1]*k[1],c[2]*k[2]],r=lumOf(c)/(lumOf(o)||1);return [o[0]*r,o[1]*r,o[2]*r];}; // its luminance kept exactly
 export function weatheredStone(c:readonly number[],id?:string):[number,number,number]{
  const named=id!==undefined&&(WEATHERED_NAMED.ids as readonly string[]).includes(id),cap=named?WEATHERED_NAMED.cap:WEATHERED_STONE.cap;
  const l=lumOf(c),k=l>cap?cap/l:1,L=l*k,W=named?WEATHERED_NAMED.chroma:WEATHERED_STONE.chroma;
@@ -610,9 +610,9 @@ function frontageRuns(batch:Batch,from:number,id:string,ring:readonly Pt[],band:
  *  (Node raycast, .scratch/pick.mts) the stack of way/320807243, 60 m from the panorama's eye, whose row of pots STACKS draws as one
  *  0.45 m slab, read from above as a salmon plate (112,82,57)): a stack within `reach` m of a frozen eye (OLD_TOWN_GABLETS.eyes) is
  *  capped with a stone cope `out` m proud of its faces and `height` m thick, `cope.tone` of its stone (a weathered, darker cope), and its
- *  pots are a row of separate cans `can` m square, `gap` m apart at least, in `tone` of the stone (sooty buff fireclay; their tops, the
+ *  pots are a row of separate cans `can` m square, `gap` m apart at least, in `tone` of the stone (sooty fireclay; pass 2, own capture p1: at .88,.66,.54 the row seen end-on still read as a salmon block; their tops, the
  *  chimney's 0.6, read as dark open cans). Far stacks keep the slab (a 2-3 px row). ASSUMED sizes and tones (R-wv3-c2: copes and cans). */
-export const NEAR_POTS={reach:65,can:.3,gap:.22,tone:[.88,.66,.54],cope:{out:.08,height:.16,tone:.78}} as const;
+export const NEAR_POTS={reach:65,can:.3,gap:.22,tone:[.6,.48,.42],cope:{out:.08,height:.16,tone:.78}} as const;
 export const nearPots=(p:{x:number;z:number}):boolean=>OLD_TOWN_GABLETS.eyes.some(e=>Math.hypot(e[0]-p.x,e[2]-p.z)<=NEAR_POTS.reach);
 export const STACKS={skip:.3,across:[.6,1.5],above:[.55,1.4],shift:1.2,pots:.45,pot:{side:.45,row:.8,height:.7,tone:[1.05,.72,.55]}} as const;
 /** W7 (scorer, the castle view's near-black glassy wall, x 0-280, y 0-800, by night a flat tan panel x 0-90): the frozen eye of
@@ -935,9 +935,13 @@ export function facadeRhythm(id:string,oldTown:boolean):{u:number;v:number;shift
  *  storey's windows `attic` times as tall, a Georgian front's tall first floor; (c) `pairs`: a `lots` share of lots slides each bay's
  *  window `shift` of a bay toward its pair's (bays 2k and 2k+1), so the piers alternate wide and narrow, a different bay rhythm on the
  *  same cells (never past 0.03 of the bay's edge). `lot.width` 0.8 to 0.66 and `lot.glass` 0.85-1.15 to 0.72-1.28, so lots read apart at
- *  the panorama's 3-6 px windows. ASSUMED shares. */
-export const FACADE_WINDOWS={old:{width:[.6,1.15],height:[.66,1]},new:{width:[.72,1.45],height:[.7,1]},glass:[.7,1.35],lot:{bays:[3,5],width:[.66],height:[.84],glass:[.72,1.28]},near:{from:110,to:170},
- blind:{lots:.5,share:.35},rows:{lots:.45,attic:.7},pairs:{lots:.55,shift:.1},
+ *  the panorama's 3-6 px windows. ASSUMED shares.
+ *  Pass 2 (own capture p1: at the left half's 2 px windows the lots still read close): `lot.width` .58, `lot.height` .84 to .72, `lot.glass`
+ *  .6-1.4, blind lots .55 with .45 of their bays, attic .62, pair shift .13. A ribbon-glazed office's face (MODERN_GLASS, its width
+ *  past FACADE_WINDOWS.new's) takes none of the lot's changes but its glass tone (own capture p1: the lots broke d2's ribbons into blind
+ *  and paired windows), so its bands run unbroken. */
+export const FACADE_WINDOWS={old:{width:[.6,1.15],height:[.66,1]},new:{width:[.72,1.45],height:[.7,1]},glass:[.7,1.35],lot:{bays:[3,5],width:[.58],height:[.72],glass:[.6,1.4]},near:{from:110,to:170},
+ blind:{lots:.55,share:.45},rows:{lots:.45,attic:.62},pairs:{lots:.55,shift:.13},
  block:(()=>{const g=FACADE_GLASS.stone,[w,h]=CITY_TEXTURES.stone.px;return {x:[g[0]-11/w,g[1]+11/w],y:[g[2]-13/h,g[3]+19/h]};})()} as const;
 export function facadeWindows(key:string,oldTown:boolean):[number,number,number]{
  const h=mixedHash(`${key}#windows`),f=(sh:number)=>((h>>>sh)%1000)/1000,R=oldTown?FACADE_WINDOWS.old:FACADE_WINDOWS.new;
@@ -957,8 +961,9 @@ export const FACADE_WINDOWS_GLSL=(()=>{const B=FACADE_WINDOWS.block,L=FACADE_WIN
  float fabLot = floor( fabCell.x / ( ${L.bays[0].toFixed(1)} + floor( ${(L.bays[1]-L.bays[0]+1).toFixed(1)} * fract( vFabricLot.z * 13.1 ) ) ) );
  float fabH = fract( sin( fabLot * 12.9898 + vFabricLot.z * 78.233 ) * 43758.5453 );
  float fabOn = step( 0.001, dot( abs( vFabricLot - 1.0 ), vec3( 1.0 ) ) );
- vec3 fabS = mix( vec3( 1.0 ), vFabricLot * mix( vec3( 1.0 ), vec3( mix( ${L.width[0].toFixed(3)}, 1.0, fabH ), mix( ${L.height[0].toFixed(3)}, 1.0, fract( fabH * 7.13 ) ), mix( ${L.glass[0].toFixed(3)}, ${L.glass[1].toFixed(3)}, fract( fabH * 3.71 ) ) ), fabOn ), fabGate );
- float fabVary = fabOn * fabGate;
+ float fabRib = step( ${(FACADE_WINDOWS.new.width[1]+.05).toFixed(3)}, vFabricLot.x );
+ vec3 fabS = mix( vec3( 1.0 ), vFabricLot * mix( vec3( 1.0 ), vec3( mix( mix( ${L.width[0].toFixed(3)}, 1.0, fabH ), 1.0, fabRib ), mix( mix( ${L.height[0].toFixed(3)}, 1.0, fract( fabH * 7.13 ) ), 1.0, fabRib ), mix( ${L.glass[0].toFixed(3)}, ${L.glass[1].toFixed(3)}, fract( fabH * 3.71 ) ) ), fabOn ), fabGate );
+ float fabVary = fabOn * fabGate * ( 1.0 - fabRib );
  fabS.y *= mix( 1.0, mix( ${R.attic.toFixed(3)}, 1.0, 1.0 - step( 0.5, abs( fabCell.y - 1.0 ) ) ), fabVary * step( ${(1-R.lots).toFixed(3)}, fract( fabH * 9.41 ) ) );
  float fabPair = fabVary * step( ${(1-P.lots).toFixed(3)}, fract( fabH * 3.17 ) ) * ( 1.0 - 2.0 * ( fabCell.x - 2.0 * floor( fabCell.x * 0.5 ) ) );
  float fabShift = fabPair * min( ${P.shift.toFixed(3)}, 0.47 - ( 0.5 - fabA.x ) * fabS.x );

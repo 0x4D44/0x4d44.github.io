@@ -38,8 +38,8 @@ test('W22 C5: far lots vary: some bays blind, some lots paired, some with a tall
 });
 
 test('W22 C5: the named cream blocks are cooled at their luminance; other blocks untouched',()=>{
- assert.ok(Math.abs(lum(WEATHERED_NAMED_COOL)-1)<1e-9&&WEATHERED_NAMED_COOL[2]>1.15&&WEATHERED_NAMED_COOL[0]<1);
- const c=[.9,.82,.7];for(const id of WEATHERED_NAMED.ids){const w=namedCool(c,id);assert.ok(Math.abs(lum(w)-lum(c))<1e-9&&w[2]/w[0]>c[2]/c[0]*1.2,id);}
+ assert.ok(Math.abs(lum(WEATHERED_NAMED_COOL)-1)<1e-9&&WEATHERED_NAMED_COOL[2]>1.08&&WEATHERED_NAMED_COOL[0]<1);
+ const c=[.9,.82,.7];for(const id of WEATHERED_NAMED.ids){const w=namedCool(c,id);assert.ok(Math.abs(lum(w)-lum(c))<1e-9&&w[2]/w[0]>c[2]/c[0]*1.1,id);}
  assert.deepEqual(namedCool(c,'way/1'),c);
 });
 
@@ -68,4 +68,11 @@ test('W22 C6: the ground program carries the Calton lane box and the East garden
  // the boxes: the lane's measured points inside, the castle view's West lawn outside the lawn box
  for(const [x,z] of [[312.2,-211.4],[302.8,-226.4],[304.4,-231.5]])assert.ok(x>=CALTON_LANE.box[0]&&x<=CALTON_LANE.box[1]&&z>=CALTON_LANE.box[2]&&z<=CALTON_LANE.box[3]);
  assert.ok(LAWN_TONE.box[0]>-344&&LAWN_TONE.box[0]<=-326,'West Princes Street Gardens (to -344) untouched');
+});
+
+test('W22 C5 pass 2: a ribbon-glazed face keeps its bands unbroken: no blind, paired or shrunk bay',()=>{
+ const rib=(u:number,v:number,g:number)=>remap.call('remap',[[u,v],[2.05,1.06,g]],{vars:{vViewPosition:[0,0,-1000]}}) as number[];
+ const B=FACADE_WINDOWS.block;
+ for(let j=0;j<40;j++){const g=.7+j*.02;for(let k=0;k<10;k++){let lo=2,hi=-1;for(let i=0;i<=200;i++){const x=rib(k+i/200,7.5,g)[0]-k;if(x>=B.x[0]&&x<=B.x[1]){lo=Math.min(lo,i/200);hi=Math.max(hi,i/200);}}
+  assert.ok(hi>0&&Math.abs((lo+hi)/2-.5)<.01&&(hi-lo)/2>(.5-B.x[0])*2.05-.02,`ribbon bay ${k} lot ${g}: ${lo}-${hi}`);}}
 });
