@@ -301,11 +301,16 @@ export function bookingHallFriezeParts():BookingHallFriezePart[]{
  // size. Now each streamer is one continuous band that crests and falls into a hanging curl, its free tail; its bow, two small loops
  // and a knot, is tied where it leaves the putto - the left at the shoulder, the right just past the elbow.)
  for(const [run,bow]of [
-  [[[.25,.85],[.28,.9],[.305,.95],[.335,.985],[.365,.975],[.39,.945],[.415,.932],[.44,.945],[.455,.938],[.463,.915],[.459,.885],[.448,.862],[.452,.835]],[.255,.86]],
+  [[[.25,.85],[.28,.9],[.305,.95],[.335,.985],[.368,.975],[.4,.952],[.43,.958],[.455,.968],[.476,.958]],[.255,.86]],
   // (Pass 2, w22 hall p1 cmp score: the right streamer "a detached letter 'r' ... a gap of about 3 px before the raised elbow; join it
   // to the hand at the elbow with no gap": it now starts on the raised forearm, tied there in its bow, and arcs over the elbow - 0.03 or
   // more clear of the elbow itself, as wave 21 asks - into the upper middle, then falls in its curl at f 0.54.)
-  [[[.70,.971],[.672,.99],[.642,.996],[.612,.982],[.588,.958],[.567,.944],[.55,.952],[.538,.972],[.531,.952],[.531,.922],[.54,.895],[.549,.87],[.542,.845],[.55,.82]],[.70,.975]]] as const){
+  // (Pass 3, w22 hall p2 cmp score: the panels read "~mr<" - "the right streamer drops a free vertical stem ... the left has two
+  // down-stems ... the joined top runs parallel to the raised-arm wedge as a doubled stroke": each streamer is one continuous wavy band
+  // with no loose downward end; the right one leaves the forearm at the wrist, f 0.716 - as near the hand as wave 20's rule lets a ribbon
+  // stand beside the head (0.075 or more across from its middle) - rising up and away from the arm before its wave to the middle. Its
+  // bow sits on the band at f 0.69, clear of the head.)
+  [[[.716,.988],[.698,1.024],[.67,1.036],[.643,1.016],[.615,.99],[.59,.963],[.566,.93],[.548,.91],[.534,.92],[.53,.944]],[.69,1.032]]] as const){
   band('ribbon',run,i=>i%2?.02:.011);
   const [bf,bo]=bow,lw=.02,lh=.022;put('ribbon')([[bf,bo],[bf-lw,bo+lh],[bf-lw+.004,bo-.014]]);put('ribbon')([[bf,bo],[bf+lw-.004,bo-.014],[bf+lw,bo+lh]]);
   put('ribbon')(ell(bf,bo,.012,.012,6));}
