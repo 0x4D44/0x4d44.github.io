@@ -1,4 +1,4 @@
-// Wave 22 city (C5, C6): lots with blind bays, paired windows and a tall principal floor; the named cream block cooled to grey-brown;
+// Wave 22 city (C5, C6), re-landed in wave 23: the far-face window variation withdrawn (every face's lots as BASE); the named cream block cooled to grey-brown;
 // near stacks with copes and separate cans; the hotel flat-roofed and ribbon-glazed; denser Old Town dormers; the Calton lane's edges
 // withdrawn (pass 4); East Princes Street Gardens' lawn grained and less saturated (web/src/waverley-city.ts FACADE_WINDOWS,
 // WEATHERED_NAMED_COOL, NEAR_POTS, MODERN_GLASS, OLD_TOWN_DORMERS; waverley-city-ground.ts LAWN_TONE).
@@ -17,26 +17,29 @@ import {Glsl} from './glsl.ts';
 const data=unpackWaverleyScene(sceneFile),T=createTerrain(terrainFile as unknown as TerrainFile);
 const lum=(c:readonly number[])=>.2126*c[0]+.7152*c[1]+.0722*c[2];
 const remap=new Glsl(`vec2 remap( vec2 vMapUv, vec3 vFabricLot ) {${FACADE_WINDOWS_GLSL.replace(/#.*\n/g,'')} return fabUv; }`);
-let far=1000,faceFar=1,faceBays=12;const at=(u:number,v:number,g:number)=>remap.call('remap',[[u,v],[1.1,.9,g]],{vars:{vViewPosition:[0,0,-far],vFabricFar:faceFar,vFabricBays:faceBays}}) as number[];
+const at=(u:number,v:number,g:number,far=1000)=>remap.call('remap',[[u,v],[1.1,.9,g]],{vars:{vViewPosition:[0,0,-far]}}) as number[];
 // the window block's span across bay `k` on map row `v` (undefined: a blind bay)
 const span=(k:number,v:number,g:number)=>{const B=FACADE_WINDOWS.block;let lo=2,hi=-1;for(let i=0;i<=200;i++){const x=at(k+i/200,v,g)[0]-k;if(x>=B.x[0]&&x<=B.x[1]){lo=Math.min(lo,i/200);hi=Math.max(hi,i/200);}}return hi<0?undefined:[lo,hi];};
-const tall=(k:number,row:number,g:number,c:number)=>{const B=FACADE_WINDOWS.block;let lo=2,hi=-1;for(let i=0;i<=200;i++){const y=at(k+c,row+i/200,g)[1]-row;if(y>=B.y[0]&&y<=B.y[1]){lo=Math.min(lo,i/200);hi=Math.max(hi,i/200);}}return hi-lo;};
 
-test('W22 C5: far lots vary: some bays blind, some lots paired, some with a tall principal floor; near walls keep the map',()=>{
- let bays=0,blind=0,paired=0,tallFirst=0;
- for(let j=0;j<60;j++){const g=.7+j*.011;const centres:number[]=[];
-  for(let k=0;k<12;k++){bays++;const s=span(k,7.5,g);if(!s){blind++;centres.push(NaN);continue;}centres.push((s[0]+s[1])/2-.5);}
-  // paired: consecutive bays' windows slide toward each other (bay 2k right, 2k+1 left)
-  for(let k=0;k+1<12;k+=2)if(centres[k]>.02&&centres[k+1]<-.02)paired++;
-  const s0=span(0,1.5,g);if(s0){const c=(s0[0]+s0[1])/2,t1=tall(0,1,g,c),t3=tall(0,3,g,c);if(t1>t3*1.2)tallFirst++;}}
- assert.ok(blind/bays>.03&&blind/bays<.2,`blind share ${blind}/${bays}`);
- assert.ok(paired>=20,`paired bay pairs ${paired}`);assert.ok(tallFirst>=5,`lots with a tall principal floor ${tallFirst}`);
- // the bay's edges stay put in every lot, blind or not
- for(let j=0;j<60;j++){const g=.7+j*.011;for(const k of [0,3,7]){const p=at(k,7,g);assert.ok(Math.abs(p[0]-k)<1e-9&&Math.abs(p[1]-7)<1e-9);}}
- // near (under FACADE_WINDOWS.near.from) none of it: every bay windowed and centred
- far=FACADE_WINDOWS.near.from-5;for(let j=0;j<60;j++){const g=.7+j*.011;for(let k=0;k<12;k++){const s=span(k,7.5,g);assert.ok(s&&Math.abs((s[0]+s[1])/2-.5)<.01,`near bay ${k} lot ${g}`);}}far=1000;
+// BASE's remap (main d752f33c, FACADE_WINDOWS_GLSL before wave 22), written out: lots of 3-5 bays, each shrinking its window about the
+// bay's centre to lot.width/lot.height by its hash, faded in over FACADE_WINDOWS.near (the block's corners as the shader writes them, 4 dp)
+const fract=(x:number)=>x-Math.floor(x),smooth=(a:number,b:number,x:number)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};
+const baseRemap=(u:number,v:number,lot:readonly number[],far:number)=>{const W=FACADE_WINDOWS,B=W.block,L=W.lot,cell=[Math.floor(u),Math.floor(v)],F=[u-cell[0],v-cell[1]];
+ const gate=smooth(W.near.from,W.near.to,far),n=L.bays[0]+Math.floor((L.bays[1]-L.bays[0]+1)*fract(lot[2]*13.1)),k=Math.floor(cell[0]/n),H=fract(Math.sin(k*12.9898+lot[2]*78.233)*43758.5453);
+ const on=Math.abs(lot[0]-1)+Math.abs(lot[1]-1)+Math.abs(lot[2]-1)>=.001?1:0,m=(a:number,b:number,t:number)=>a+(b-a)*t;
+ const S=[m(1,lot[0]*m(1,m(L.width[0],1,H),on),gate),m(1,lot[1]*m(1,m(L.height[0],1,fract(H*7.13)),on),gate)];
+ const r4=(x:number)=>+x.toFixed(4),A=[r4(B.x[0]),r4(B.y[0])],Bb=[r4(B.x[1]),r4(B.y[1])],C=[.5-(.5-A[0])*S[0],A[1]],D=[.5+(Bb[0]-.5)*S[0],A[1]+(Bb[1]-A[1])*S[1]];
+ return [0,1].map(a=>cell[a]+(F[a]<C[a]?F[a]*A[a]/C[a]:F[a]<D[a]?A[a]+(F[a]-C[a])*(Bb[a]-A[a])/(D[a]-C[a]):Bb[a]+(F[a]-D[a])*(1-Bb[a])/(1-D[a])));};
+
+test('W23 C5: the far-face variation is withdrawn: every non-ribbon face, near, mid and far, remaps exactly as BASE',()=>{
+ // replaces wave 22's "far lots vary" (blind, paired, tall-floor) test and its pass 3/4 far-face tests, deliberately: the wave 23 brief
+ // withdraws the variation (waverley-w22-fabric-p3-cmp-s2-score.md HOLD, the pale block at panorama x 276-297, y 400-465)
+ for(const far of [60,FACADE_WINDOWS.near.from,140,FACADE_WINDOWS.near.to,300,420,1000])for(const lot of [[1.1,.9,.83],[.7,.72,1.2],[1.2,1,.95],[1,1,1]])
+  for(let i=0;i<=240;i++){const u=i*12/240+.0013,v=1+i*7/240+.0007,r=remap.call('remap',[[u,v],lot],{vars:{vViewPosition:[0,0,-far]}}) as number[],b=baseRemap(u,v,lot,far);
+   assert.ok(Math.abs(r[0]-b[0])<1e-9&&Math.abs(r[1]-b[1])<1e-9,`lot ${lot} at ${far} m, uv ${u},${v}: ${r} vs BASE ${b}`);}
+ // so no far bay is blind: every bay on a far face keeps its window, centred
+ for(let j=0;j<60;j++){const g=.7+j*.011;for(let k=0;k<12;k++){const s=span(k,7.5,g);assert.ok(s&&Math.abs((s[0]+s[1])/2-.5)<.01,`far bay ${k} lot ${g}`);}}
 });
-
 test('W22 C5: the named cream blocks are cooled at their luminance; other blocks untouched',()=>{
  assert.ok(Math.abs(lum(WEATHERED_NAMED_COOL)-1)<1e-9&&WEATHERED_NAMED_COOL[2]>1.08&&WEATHERED_NAMED_COOL[0]<1);
  const c=[.9,.82,.7];for(const id of WEATHERED_NAMED.ids){const w=namedCool(c,id);assert.ok(Math.abs(lum(w)-lum(c))<1e-9&&w[2]/w[0]>c[2]/c[0]*1.1,id);}
@@ -70,25 +73,8 @@ test('W22 C6: the ground program carries the East gardens lawn tone, and no Calt
 });
 
 test('W22 C5 pass 2: a ribbon-glazed face keeps its bands unbroken: no blind, paired or shrunk bay',()=>{
- const rib=(u:number,v:number,g:number)=>remap.call('remap',[[u,v],[2.05,1.06,g]],{vars:{vViewPosition:[0,0,-1000],vFabricFar:1,vFabricBays:12}}) as number[];
+ const rib=(u:number,v:number,g:number)=>remap.call('remap',[[u,v],[2.05,1.06,g]],{vars:{vViewPosition:[0,0,-1000]}}) as number[];
  const B=FACADE_WINDOWS.block;
  for(let j=0;j<40;j++){const g=.7+j*.02;for(let k=0;k<10;k++){let lo=2,hi=-1;for(let i=0;i<=200;i++){const x=rib(k+i/200,7.5,g)[0]-k;if(x>=B.x[0]&&x<=B.x[1]){lo=Math.min(lo,i/200);hi=Math.max(hi,i/200);}}
   assert.ok(hi>0&&Math.abs((lo+hi)/2-.5)<.01&&(hi-lo)/2>(.5-B.x[0])*2.05-.02,`ribbon bay ${k} lot ${g}: ${lo}-${hi}`);}}
-});
-
-test('W22 C5 pass 3: a face nearer than FACADE_WINDOWS.far keeps the base lot exactly; a far blind lot blinds one whole bay; the far hash holds across a face',()=>{
- const call=(u:number,v:number,g:number,ff:number)=>remap.call('remap',[[u,v],[1.1,.9,g]],{vars:{vViewPosition:[0,0,-1000],vFabricFar:ff,vFabricBays:12}}) as number[];
- // near: no bay blind or slid (the base lot only shrinks windows about the bay's centre)
- for(let j=0;j<60;j++){const g=.7+j*.011;for(let k=0;k<12;k++){const B=FACADE_WINDOWS.block;let lo=2,hi=-1;for(let i=0;i<=100;i++){const x=call(k+i/100,7.5,g,0)[0]-k;if(x>=B.x[0]&&x<=B.x[1]){lo=Math.min(lo,i/100);hi=Math.max(hi,i/100);}}assert.ok(hi>0&&Math.abs((lo+hi)/2-.5)<.015,`near bay ${k} lot ${g}`);}}
- // far: a bay is blind or windowed whole: its window's span is the same at every storey, and the glass tone a hair off (interpolation) gives the same bay
- for(let j=0;j<60;j++){const g=.7+j*.011;for(let k=0;k<12;k++){const s1=span(k,3.5,g),s2=span(k,7.5,g),s3=span(k,7.5,g+2e-7);
-  assert.equal(!!s1,!!s2,`bay ${k} lot ${g} blind on one storey only`);assert.deepEqual(s2,s3,`bay ${k} lot ${g} unstable under a 2e-7 tone change`);}}
-});
-
-test('W22 C5 pass 4: a far face never goes blind: under FACADE_WINDOWS.far.blind.minBays whole bays none, and never past a lot the face holds; at most a third',()=>{
- for(const bays of [1,2,3,4,5,7,12]){faceBays=bays;
-  for(let j=0;j<80;j++){const g=.7+j*.008;let blind=0;for(let k=0;k<bays;k++)if(!span(k,7.5,g))blind++;
-   if(bays<FACADE_WINDOWS.far.blind.minBays)assert.equal(blind,0,`${bays}-bay face lot ${g}`);
-   assert.ok(blind<=Math.floor(bays/3),`${bays}-bay face lot ${g}: ${blind} blind`);}}
- faceBays=12;
 });
