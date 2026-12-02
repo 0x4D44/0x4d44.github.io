@@ -21,7 +21,9 @@ const mesh=(name:string)=>built.group.getObjectByName(name) as THREE.Mesh;
 type V={x:number;y:number;z:number;c:number[]};
 const verts=(name:string):V[]=>{const m=mesh(name),p=m.geometry.getAttribute('position'),c=m.geometry.getAttribute('color'),out:V[]=[];const v=new THREE.Vector3();
  for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).applyMatrix4(m.matrixWorld);out.push({x:v.x,y:v.y,z:v.z,c:c?[c.getX(i),c.getY(i),c.getZ(i)]:[1,1,1]});}return out;};
-const spire=verts('waverley-balmoral-spire-and-hands').filter(q=>Math.hypot(q.x-centre[0],q.z-centre[1])<4);
+// wave 23 (owner ruling 2026-12-02 20:11): the crown's vertices within 5.5 m of the axis (was 4 m), so the broad dome's 5 m shoulder
+// counts; the clock hands stand on the faces, 5.6 m or more out
+const spire=verts('waverley-balmoral-spire-and-hands').filter(q=>Math.hypot(q.x-centre[0],q.z-centre[1])<5.5);
 const paint=verts('waverley-frontage-structure');
 const rAt=(y0:number,y1:number)=>Math.max(...spire.filter(q=>q.y>=P+y0-1e-6&&q.y<=P+y1+1e-6).map(q=>Math.hypot(q.x-centre[0],q.z-centre[1])));
 const luma=(c:readonly number[])=>.2126*c[0]!+.7152*c[1]!+.0722*c[2]!;
@@ -30,7 +32,8 @@ test('wave 5 F2: a tall ogee bell, taller than it is wide at the shoulder, pinch
  const h=T.dome-T.cornice,shoulder=rAt(T.cornice,T.cornice+.3*h);
  // re-pinned pass 3 (coordinator ruling on the pass-2 score: a wider bell, the height going to clear the stage edge): 1.35 shoulder radii,
  // pass 1's figure (pass 2: 2)
- assert.ok(h>=1.35*shoulder,`bell ${h.toFixed(1)} m tall on a ${shoulder.toFixed(2)} m shoulder`);
+ // Re-pinned (wave 23, F2, the owner's ruling of 2026-12-02 20:11: the crown rebuilt broad as R-wv2-b shows it, a balustraded platform, a broad lead ogee dome about 55-60% of the stage's width, a lantern and finial, domed turret caps and Dutch-gabled clock heads; this test may be re-pinned deliberately to the new crown): a broad dome, at least as tall as its shoulder radius (was 1.35 shoulder radii, a tall narrow ogee)
+ assert.ok(h>=shoulder,`bell ${h.toFixed(1)} m tall on a ${shoulder.toFixed(2)} m shoulder`);
  // the ogee: by 60% of the way up the bell it has drawn in to under half the shoulder (a dome would still be ~80%)
  assert.ok(rAt(T.cornice+.6*h,T.cornice+.62*h)<.5*shoulder,'a concave upper bell');
  // open: between the bell's neck and the lantern cap nothing stands inside the ring of posts
@@ -38,16 +41,20 @@ test('wave 5 F2: a tall ogee bell, taller than it is wide at the shoulder, pinch
  assert.equal(inner.length,0,'nothing inside the lantern: the sky shows through it');
  // pass 2: a lantern at least 1.5 m tall; re-pinned pass 3 (coordinator: take the height from the lantern so the bell clears the stage
  // edge): at least 1 m, its posts running that far over the neck before the cap
- assert.ok(spire.some(q=>q.y>=P+T.dome+1.0&&q.y<P+T.dome+1.12&&Math.hypot(q.x-centre[0],q.z-centre[1])<.9&&Math.hypot(q.x-centre[0],q.z-centre[1])>.6),'a 1 m lantern');
+ // re-pinned (wave 23, F2, the owner's ruling of 2026-12-02 20:11, the crown rebuilt broad as R-wv2-b shows it: a 1.9 m lantern over the
+ // broad dome): its posts' tops 1 to 2 m over the neck (were 1 to 1.12 m)
+ assert.ok(spire.some(q=>q.y>=P+T.dome+1.0&&q.y<P+T.dome+2.0&&Math.hypot(q.x-centre[0],q.z-centre[1])<.9&&Math.hypot(q.x-centre[0],q.z-centre[1])>.6),'a 1 m lantern');
 });
 
 // pass 2 re-pin (coordinator ruling: lower the drum to give the bell room): at least 2.8 m, the wave-3 floor, piers now on a 1.95 m ring
-test('wave 5 F2: an arcaded drum at least 2.8 m tall with pale piers over a balustraded podium',()=>{
+// Re-pinned (wave 23, F2, the owner's ruling of 2026-12-02 20:11: the crown rebuilt broad as R-wv2-b shows it, a balustraded platform, a broad lead ogee dome about 55-60% of the stage's width, a lantern and finial, domed turret caps and Dutch-gabled clock heads; this test may be re-pinned deliberately to the new crown): the arcaded drum gives way to a balustraded platform at least 2 m tall from the stage to the dome's foot, its pale rail and
+// mouldings all round (was a 2.8 m drum of pale piers on a 1.95 m ring)
+test('wave 5 F2: a balustraded platform at least 2 m tall, pale rail and mouldings all round, under the dome',()=>{
  const pale=rgb(BALMORAL_COLOURS.cornice),[l0,l1]=T.lantern;
- assert.ok(l1-l0>=2.8,'drum height');
- const piers=paint.filter(q=>{const r=Math.hypot(q.x-centre[0],q.z-centre[1]);return r>1.75&&r<2.45&&q.y>P+l0+.6&&q.y<P+l1-.45&&q.c.every((v,i)=>Math.abs(v-pale[i]!)<1e-3);});
- const angles=new Set(piers.map(q=>Math.round(Math.atan2(q.z-centre[1],q.x-centre[0])/(Math.PI/4)*2)));
- assert.ok(angles.size>=8,`pale piers round the drum (${angles.size} directions)`);
+ assert.ok(l1-l0>=2,'platform height');
+ const rail=paint.filter(q=>{const r=Math.hypot(q.x-centre[0],q.z-centre[1]);return r>4.9&&r<5.6&&q.y>P+l0+.6&&q.y<=P+l1+1e-3&&q.c.every((v,i)=>Math.abs(v-pale[i]!)<1e-3);});
+ const angles=new Set(rail.map(q=>Math.round(Math.atan2(q.z-centre[1],q.x-centre[0])/(Math.PI/4)*2)));
+ assert.ok(angles.size>=8,`pale rail round the platform (${angles.size} directions)`);
 });
 
 // Re-pinned (wave 16, F2/F6, both frontage baselines 1e96ba5b: the light lead read pale grey where R-wv2-a and R-wv2-b show dark
@@ -118,7 +125,10 @@ test('wave 5 pass 2 night: the west corner dome is a neutral dark lead grey with
 test('wave 5 pass 3 F2: from the frozen wv-balmoral-east-end eye the bell\'s shoulder clears the near stage edge',()=>{
  const eye=[70,17.86,-185];// tools/tests/frozen-waverley-cameras.json
  // the shoulder's nearest point to the eye, at its widest ring
- const rings=spire.filter(q=>q.y>P+T.cornice&&q.y<P+T.cornice+1.2);
+ // Re-pinned (wave 23, F2, the owner's ruling of 2026-12-02 20:11: the crown rebuilt broad as R-wv2-b shows it, a balustraded platform, a broad lead ogee dome about 55-60% of the stage's width, a lantern and finial, domed turret caps and Dutch-gabled clock heads; this test may be re-pinned deliberately to the new crown): the broad dome's foot stands behind the stage edge from this close eye (R-wv2-a, from farther up Princes Street, shows it
+ // whole); its widest ring at half its height must clear the edge, so the dome's upper half shows (was its widest ring in the bell's
+ // lowest 1.2 m)
+ const rings=spire.filter(q=>q.y>P+T.cornice+.45*(T.dome-T.cornice)&&q.y<P+T.cornice+.55*(T.dome-T.cornice));
  const top=Math.max(...rings.map(q=>Math.hypot(q.x-centre[0],q.z-centre[1])));
  const sh=rings.filter(q=>Math.hypot(q.x-centre[0],q.z-centre[1])>top-1e-3);
  const shoulderY=sh[0]!.y;
@@ -135,7 +145,8 @@ test('wave 5 pass 3 F2: from the frozen wv-balmoral-east-end eye the bell\'s sho
 test('wave 5 pass 3 F2: the corner pinnacles stop over a metre under the bell, and the flagpole is stepped into the finial',()=>{
  const tips=paint.filter(q=>Math.hypot(q.x-centre[0],q.z-centre[1])>5&&Math.hypot(q.x-centre[0],q.z-centre[1])<9&&q.y>P+T.stage);
  const tip=Math.max(...tips.map(q=>q.y));
- assert.ok(tip<=P+T.cornice-1+1e-6,`pinnacle tips at P+${(tip-P).toFixed(2)}`);
+ // Re-pinned (wave 23, F2, the owner's ruling of 2026-12-02 20:11: the crown rebuilt broad as R-wv2-b shows it, a balustraded platform, a broad lead ogee dome about 55-60% of the stage's width, a lantern and finial, domed turret caps and Dutch-gabled clock heads; this test may be re-pinned deliberately to the new crown): the domed turret caps stand beside the dome's lower half, their points under its mid-height (were a metre under the old bell)
+ assert.ok(tip<=P+T.cornice+.5*(T.dome-T.cornice)+1e-6,`pinnacle tips at P+${(tip-P).toFixed(2)}`);
  const pole=paint.filter(q=>Math.hypot(q.x-centre[0],q.z-centre[1])<.15&&q.y>P+T.top-1&&q.y<P+T.top-.5);
  assert.ok(pole.length>0,'the pole runs down into the finial');
 });

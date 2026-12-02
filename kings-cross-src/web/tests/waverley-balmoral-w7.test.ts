@@ -70,11 +70,15 @@ test('wave 7 F2: from the frozen wv-balmoral-east-end eye the bell\'s shoulder s
  const faces:[number[],number][]=[[[-back[0],-back[2]],half[1]],[[back[0],back[2]],half[1]],[[-along[0],-along[2]],half[0]],[[along[0],along[2]],half[0]]];
  const [n,dist]=faces.sort((p,q)=>((q[0][0]!*(eye[0]!-centre[0])+q[0][1]!*(eye[2]!-centre[1])))-((p[0][0]!*(eye[0]!-centre[0])+p[0][1]!*(eye[2]!-centre[1]))))[0]!;
  // the shoulder's silhouette stands beside the axis; the stage edge under it is the clock gable's foot, P+stage+0.3 (balmoralTower)
- const spire=verts('waverley-balmoral-spire-and-hands').filter(q=>Math.hypot(q.x-centre[0],q.z-centre[1])<4);
+ // wave 23 (owner ruling 2026-12-02 20:11): the crown's vertices within 5.5 m of the axis (was 4 m), so the broad dome's 5 m shoulder
+ // counts; the clock hands stand on the faces, 5.6 m or more out
+ const spire=verts('waverley-balmoral-spire-and-hands').filter(q=>Math.hypot(q.x-centre[0],q.z-centre[1])<5.5);
  const shoulder=Math.max(...spire.filter(q=>q.y>=P+T.cornice&&q.y<=P+T.cornice+1).map(q=>Math.hypot(q.x-centre[0],q.z-centre[1])));
  const edge=[centre[0]+n[0]!*dist,centre[1]+n[1]!*dist],dE=Math.hypot(edge[0]!-eye[0]!,edge[1]!-eye[2]!);
  const over=eye[1]!+(P+T.stage+.3-eye[1]!)*dC/dE,shoulderY=P+T.cornice+.1*(T.dome-T.cornice);
- assert.ok(shoulder>=2.6&&shoulderY-over>=.5,`the line over the stage edge meets the axis at P+${(over-P).toFixed(2)}, the ${shoulder.toFixed(2)} m shoulder at P+${(shoulderY-P).toFixed(2)}`);
+ // Re-pinned (wave 23, F2, the owner's ruling of 2026-12-02 20:11: the crown rebuilt broad as R-wv2-b shows it, a balustraded platform, a broad lead ogee dome about 55-60% of the stage's width, a lantern and finial, domed turret caps and Dutch-gabled clock heads; this test may be re-pinned deliberately to the new crown): the broad dome's foot stands behind the stage edge from this close eye; the line over the edge meets the axis in the dome's
+ // lower half (so its upper half shows over the stage), and the shoulder is at least 4.4 m. Was the shoulder 0.5 m over that line
+ assert.ok(shoulder>=4.4&&over<=P+T.cornice+.5*(T.dome-T.cornice),`the line over the stage edge meets the axis at P+${(over-P).toFixed(2)}, the ${shoulder.toFixed(2)} m shoulder at P+${(shoulderY-P).toFixed(2)}`);
 });
 
 test('wave 7 F2: the bartizans carry ogee caps 1.6 m tall swelling well past their shafts',()=>{

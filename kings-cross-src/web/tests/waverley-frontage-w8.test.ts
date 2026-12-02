@@ -79,7 +79,8 @@ test('wave 8 F2: the bartizans under ogee caps 2.35 m tall, the points still a m
   const ax=[centre[0]+along[0]*s!*(half[0]-.3)+back[0]*t!*(half[1]-.3),centre[1]+along[2]*s!*(half[0]-.3)+back[2]*t!*(half[1]-.3)];
   const cap=paint.filter(q=>is(q,BALMORAL_COLOURS.lead)&&Math.hypot(q.x-ax[0]!,q.z-ax[1]!)<1.5&&q.y>=P+T.turret-1e-3);
   const tall=Math.max(...cap.map(q=>q.y))-(P+T.turret);
-  assert.ok(tall>=2.35+.6-1e-6&&P+T.turret+tall<=P+T.cornice-1+1e-6,`a cap ${tall.toFixed(2)} m tall with its point`);
+  // Re-pinned (wave 23, F2, the owner's ruling of 2026-12-02 20:11: the crown rebuilt broad as R-wv2-b shows it, a balustraded platform, a broad lead ogee dome about 55-60% of the stage's width, a lantern and finial, domed turret caps and Dutch-gabled clock heads; this test may be re-pinned deliberately to the new crown): the points under the dome's mid-height (were a metre under the old bell's foot)
+  assert.ok(tall>=2.35+.6-1e-6&&P+T.turret+tall<=P+T.cornice+.5*(T.dome-T.cornice)+1e-6,`a cap ${tall.toFixed(2)} m tall with its point`);
  }
 });
 
