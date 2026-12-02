@@ -28,14 +28,20 @@ test('W22 C3: no path-band shrubs hang over the rock-foot bank (castle view x 73
  assert.ok(onBank.length>=20,`${onBank.length} band shrubs kept on the bank`);assert.ok(onBank.every(t=>t.full),'every one full to the ground');
 });
 
-test('W22 C3: the belt in the castle frame is thinner and its crowns differ',()=>{
+test('W22 C3: the belt thinner and varied on the left and in the foreground; before the crag it keeps its cover',()=>{
  const H=(G as unknown as {ROCK_FOOT_THIN?:typeof G.ROCK_FOOT_THIN}).ROCK_FOOT_THIN;assert.ok(H,'ROCK_FOOT_THIN');
- const cam=castle(),belt=trees.filter(t=>t.kind==='wood'&&t.hung&&inBox(t,G.ROCK_FOOT.box)).filter(t=>{const [sx,sy]=px(cam,t.x,t.y+t.height*.6,t.z);return sx>=470&&sx<=1280&&sy>=380&&sy<=640;});
- // MEASURED on d2579a64: 188 belt trees in the box, most at the 16 m cap with a 6.7 m crown
- assert.ok(belt.length>=80&&belt.length<=125,`${belt.length} belt trees in the box`);
- const capped=belt.filter(t=>t.height>15.9).length;assert.ok(capped/belt.length<.3,`${capped} of ${belt.length} at the cap`);
- const hs=belt.map(t=>t.height),mean=hs.reduce((s,h)=>s+h,0)/hs.length,sd=Math.sqrt(hs.reduce((s,h)=>s+(h-mean)**2,0)/hs.length);
+ const belt=trees.filter(t=>t.kind==='wood'&&t.hung&&inBox(t,G.ROCK_FOOT.box)),open=belt.filter(t=>t.x>H.west||t.y<H.low);
+ // MEASURED (Node) with the thinning off: 198 belt trees, 93 of them on the left or the low ground
+ assert.ok(open.length>=40&&open.length<=62,`${open.length} belt trees left on the left and low ground`);
+ const hs=open.map(t=>t.height),mean=hs.reduce((s,h)=>s+h,0)/hs.length,sd=Math.sqrt(hs.reduce((s,h)=>s+(h-mean)**2,0)/hs.length);
  assert.ok(sd>=2,`height spread ${sd.toFixed(2)} m`);
+ // pass 2 (landing scorer, G/scores/waverley-w22-gardens-p1-cmp-score.md: the thinning bared the crag, C1 and C6 down): the crowns'
+ // share of the scorer's boxes, sight lines from the castle eye, at BASE's or over (MEASURED on d2579a64: 0.58, 0.42, 0.62)
+ const depth=(t:G.Tree)=>(t.full?G.CALTON_CREST.depth:G.crownDepth(t.kind))*t.height,near=trees.filter(t=>t.x>-780&&t.x<-500&&t.z>150&&t.z<360),cam=castle();cam.updateProjectionMatrix();
+ const screened=(box:readonly number[])=>{let hit=0,n=0;for(let y=box[2];y<=box[3];y+=10)for(let x=box[0];x<=box[1];x+=10){const d=new THREE.Vector3(x/640-1,1-y/400,.5).unproject(cam).sub(cam.position).normalize();
+  let ground=false,met=false;for(let s=150;s<400;s+=.5){const q=cam.position.clone().addScaledVector(d,s);if(T.heightAt(q.x,q.z)>q.y){ground=true;break;}if(near.some(t=>{const ch=depth(t),cy=t.y+t.height-ch;return ((q.x-t.x)/(.8*t.crown))**2+((q.z-t.z)/(.8*t.crown))**2+((q.y-cy)/(.8*ch))**2<1;})){met=true;break;}}
+  if(ground||met){n++;if(met)hit++;}}return hit/n;};
+ for(const [box,base] of [[[960,1180,460,545],.58],[[600,1000,420,520],.42],[[860,1000,460,540],.62]] as const){const s=screened(box);assert.ok(s>=base-.015,`${s.toFixed(2)} of x ${box[0]}-${box[1]}, y ${box[2]}-${box[3]} screened`);}
 });
 
 test('W22 C3: the trunks slimmer and darker',()=>{

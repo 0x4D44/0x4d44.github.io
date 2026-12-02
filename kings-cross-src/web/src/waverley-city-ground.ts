@@ -311,7 +311,12 @@ export const SHRUB_BAND={step:3.6,off:3.2,rise:.2,level:.05,gaps:.15,size:[2.4,3
  *  few large, varied trees). MEASURED, Node projection: 188 of the belt's (ROCK_FOOT) trees in that box, most 16 m with a 6.7 m crown, the
  *  species cap the leaned crowns grow to. `share` of the belt's trees are left out, and the rest drawn at `vary` of their size (per tree,
  *  hashed with `seed`), so the crowns differ and the bank shows between them. ASSUMED share and range. */
-export const ROCK_FOOT_THIN={share:.45,vary:[.66,1] as [number,number],seed:131} as const;
+/** Pass 2 (landing scorer, G/scores/waverley-w22-gardens-p1-cmp-score.md: the thinning bared the crag's dark plates, rock-toned share
+ *  x 960-1180, y 460-545 42% to 69%, x 600-1000, y 420-520 55% to 69%, C1 and C6 down within their step): thinned and varied only on the
+ *  left (x over `west`, castle view x under ~640) and in the foreground (ground under `low` m); before the crag the belt keeps its cover,
+ *  its crowns at their size (`crag`). MEASURED, Node sight lines from the castle eye (the W14 screening): the crowns' share of
+ *  those boxes back to BASE's (0.58, 0.42 and 0.62 at x 860-1000, y 460-540). ASSUMED west and low. */
+export const ROCK_FOOT_THIN={share:.45,vary:[.66,1] as [number,number],crag:[1,1] as [number,number],west:-580,low:10,seed:131} as const;
 export const crownDepth=(kind:'tree'|'wood'|'scrub')=>kind==='tree'?.42:.4;
 /** Ground slope in degrees from central differences over 2 m. */
 export const slopeOf=(ground:Pick<Terrain,'heightAt'>,x:number,z:number)=>{const dx=(ground.heightAt(x+2,z)-ground.heightAt(x-2,z))/4,dz=(ground.heightAt(x,z+2)-ground.heightAt(x,z-2))/4;return Math.atan(Math.hypot(dx,dz))*180/Math.PI;};
@@ -491,8 +496,8 @@ export function placeTrees(ground:Pick<Terrain,'heightAt'>,footprints:Footprints
     const t=out[k];t.tone=B.tone;for(let i=0;i<8;i++){const a=i*Math.PI/4;t.y=Math.min(t.y,ground.heightAt(x+Math.cos(a)*t.crown*B.sink,z+Math.sin(a)*t.crown*B.sink));}});
    for(let i=n;i<out.length;i++){out[i].full=true;out[i].hung=true;}
    // W22 C3: fewer, more varied belt crowns (ROCK_FOOT_THIN)
-   {const H=ROCK_FOOT_THIN,keep=out.slice(n).filter(t=>t.kind!=='wood'||hash(t.x,t.z,H.seed)>=H.share);
-    for(const t of keep)if(t.kind==='wood'){const k=lerp(H.vary,hash(t.x,t.z,H.seed+1));t.height*=k;t.crown*=k;}
+   {const H=ROCK_FOOT_THIN,open=(t:Tree)=>t.x>H.west||t.y<H.low,keep=out.slice(n).filter(t=>t.kind!=='wood'||!open(t)||hash(t.x,t.z,H.seed)>=H.share);
+    for(const t of keep)if(t.kind==='wood'){const k=lerp(open(t)?H.vary:H.crag,hash(t.x,t.z,H.seed+1));t.height*=k;t.crown*=k;}
     out.length=n;out.push(...keep);}}
   // W18 C3: the rhododendron bank along the tree foot (GARDEN_FOOT.band)
   {const F=GARDEN_FOOT,B=F.band,[fx0,fx1,fz0,fz1]=F.box,n=out.length;
@@ -657,8 +662,10 @@ export const STREET_NEAR={near:[50,80],bare:.25,edge:[.015,.05],crisp:.85,cells:
  *  a texel either way and is metres wide on screen near the eye. In East Princes Street Gardens (`box`, [x0, x1, z0, z1], MEASURED from the
  *  mapped paths' extent), a path of the default mapped width (`width`, ASSUMED by the land-use import) lying wholly inside it is not painted
  *  on the map: the cover's program draws it from its mapped line, `half` m either side, its edge antialiased over a pixel, in `tone`
- *  (sRGB, a dark grey tarmac) grained `grain.amp` on `grain.cell` m cells near the eye. ASSUMED width and tone. */
-export const GARDEN_PATHS={box:[-330,-60,-80,160] as const,width:2.5,half:1.15,tone:[.27,.27,.285] as const,grain:{cell:.45,amp:.07}} as const;
+ *  (sRGB, a dark grey tarmac) grained `grain.amp` on `grain.cell` m cells near the eye. ASSUMED width and tone.
+ *  Pass 2 (landing scorer, p1: the near path one flat colour, (75,72,75), a slight violet cast): the tone a touch warm so the sky's light
+ *  leaves it neutral, and worn patches `wear.amp` lighter and darker on `wear.cell` m cells. ASSUMED. */
+export const GARDEN_PATHS={box:[-330,-60,-80,160] as const,width:2.5,half:1.15,tone:[.28,.275,.265] as const,grain:{cell:.45,amp:.07},wear:{cell:3.5,amp:.1}} as const;
 /** Whether a mapped path is one the cover's program draws (GARDEN_PATHS). */
 export const gardenPath=(p:{width:number;line:readonly Pt[]}):boolean=>{const [x0,x1,z0,z1]=GARDEN_PATHS.box;return p.width===GARDEN_PATHS.width&&p.line.every(([x,z])=>x>x0&&x<x1&&z>z0&&z<z1);};
 /** The segments ([ax, az, bx, bz]) of the paths GARDEN_PATHS draws. */
@@ -684,7 +691,7 @@ export function groundCrisp<M extends THREE.MeshLambertMaterial>(m:M):M{
   float gpW = max( fwidth( gpD ), 1e-3 );
   gpOn = 1.0 - smoothstep( ${f(P.half)} - gpW, ${f(P.half)} + gpW, gpD );
   float gpPx = fwidth( vCrispW.x ) + fwidth( vCrispW.z );
-  gpTone = vec3( ${P.tone.map(c=>f(Math.pow(c,2.2))).join(', ')} ) * ( 1.0 + ${f(P.grain.amp)} * ( 2.0 * tuftNoise( vCrispW.xz / ${f(P.grain.cell)} + 13.1 ) - 1.0 ) * ( 1.0 - smoothstep( 0.03, 0.15, gpPx ) ) );
+  gpTone = vec3( ${P.tone.map(c=>f(Math.pow(c,2.2))).join(', ')} ) * ( 1.0 + ${f(P.grain.amp)} * ( 2.0 * tuftNoise( vCrispW.xz / ${f(P.grain.cell)} + 13.1 ) - 1.0 ) * ( 1.0 - smoothstep( 0.03, 0.15, gpPx ) ) ) * ( 1.0 + ${f(P.wear.amp)} * ( 2.0 * tuftNoise( vCrispW.xz / ${f(P.wear.cell)} + 4.7 ) - 1.0 ) * ( 1.0 - smoothstep( 0.4, 1.5, gpPx ) ) );
  }
 #ifdef USE_MAP
  { float crispNear = 1.0 - smoothstep( ${f(C.near)}, ${f(C.far)}, length( vCrispW - cameraPosition ) );
