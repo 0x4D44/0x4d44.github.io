@@ -194,16 +194,16 @@ const GARMENT_TINT = { teen_tee: [[/^alpha_hair_/i, 0.13, 0.065, 0.03]], woman_s
   ya_tube_heels: [[/^alpha_brows/, 0.16, 0.1, 0.07]],
   // review 79/80 #7: man_hoodie read as man_student (one haircut, both near-black) - he is ash brown with blue eyes; of the trio ya_smile_halter / ya_tattoo_tank / sum_crop_bike,
   // the tattooed one has dyed copper-auburn hair and the cyclist a warm chestnut, so the three no longer share one colouring
-  man_hoodie: [[/^(alpha_|scalp_alpha_)hair/, 0.7, 0.46, 0.26], [/^alpha_brows/, 0.1, 0.065, 0.04], [/^eye_/, 1, 1, 1, { swap: 'eye_blue' }]],
-  ya_tattoo_tank: [[/^(alpha_|scalp_alpha_)hair/, 0.34, 0.085, 0.03]],
+  man_hoodie: [[/^alpha_hair/, 0.7, 0.46, 0.26], [/^alpha_brows/, 0.1, 0.065, 0.04], [/^eye_/, 1, 1, 1, { swap: 'eye_blue' }]],
+  ya_tattoo_tank: [[/^alpha_hair/, 0.34, 0.085, 0.03]],   /* (their scalp caps are made after this, from the tinted hair: SCALP_OPT dims them) */
   // the one young woman's face (skin_young_asian_female) on four ids: each her own colouring, so they are four people and not one twice (review 70)
   woman_student: [[/^(alpha_|scalp_alpha_)hair/, 0.34, 0.22, 0.15], [/^skin_/, 1.06, 0.97, 0.95]], adult_baggy_knit: [[/^(alpha_|scalp_alpha_)hair/, 0.16, 0.13, 0.12], [/^skin_/, 0.84, 0.71, 0.6]],
-  teen_tee: [[/^(alpha_|scalp_alpha_)hair/, 0.75, 0.4, 0.26], [/^skin_/, 1.1, 1.03, 1.0]], sum_crop_bike: [[/^skin_/, 0.93, 0.8, 0.67], [/^(alpha_|scalp_alpha_)hair/, 0.15, 0.075, 0.04]],
+  teen_tee: [[/^(alpha_|scalp_alpha_)hair/, 0.75, 0.4, 0.26], [/^skin_/, 1.1, 1.03, 1.0]], sum_crop_bike: [[/^skin_/, 0.93, 0.8, 0.67], [/^alpha_hair/, 0.15, 0.075, 0.04]],
   // (review 75: adult_vneck and adult_smile_blouse were one blonde, blue-eyed woman twice - adult_vneck is dark brown, warmer-skinned, darker-eyed)
   ya_ginger_braid: [[/^eye_/, 1, 1, 1, { swap: 'eye_bluegreen' }]],   // (review 76: her face is adult_smile_blouse's under the same plaited cut - the green-grey eyes of a redhead tell them apart)
   adult_vneck: [[/^(alpha_|scalp_alpha_)hair/, 0.2, 0.12, 0.07], [/^alpha_brows/, 0.12, 0.08, 0.05], [/^skin_/, 1.0, 0.88, 0.78], [/^eye_/, 1.5, 1.36, 1.24, { swap: 'eye_brown' }]],   // (lifted: as painted, her brown read near-black and the whites grey-blue - review 77)
   girl_ginger: [[/casualsuit/i, 0.82, 0.88, 1.0, { region: [0, 0.44, 0.72, 1], rgb: [0.9, 1.25, 2.1] }]] };   // (her jeans' rust smear, calmed)   // (review 68: near-black brows read as a frown - a soft dark brown)   // (review 67: man_elder's skin grey and grimy, man_longcoat's orange - warmed and cooled)   // (review 13: the one maze-striped coat on two women - now a plain camel coat and a plain navy one; the tartan mini on two girls - teen_tube's now plain blue)   // (review 13: the boots' white texture parts stretched into white wedges at the boot tops - now the boot's own colour throughout)   // (review 11: man_beard's red jumper on man_kilt_casual too - now a dark burgundy; teen_skater's white trainers on sum_loose_shorts_w's template - now black)
-const SCALP_OPT = { teen_girl: { sparse: 1.01, brow: 1.25 } };   // (review 75: teen_girl's crown showed pale specks where her centre parting left scalp uncovered - the whole scalp is hair-coloured, the hairline held up at 1.25 eye-widths so it is not a straight cut)
+const SCALP_OPT = { teen_girl: { sparse: 1.01, brow: 1.25 }, ya_tattoo_tank: { dim: 0.55 }, sum_crop_bike: { dim: 0.55 }, man_hoodie: { dim: 0.6 } };   // (review 75: teen_girl's crown showed pale specks where her centre parting left scalp uncovered - the whole scalp is hair-coloured, the hairline held up at 1.25 eye-widths so it is not a straight cut)
 /** a face whose resting set reads as a scowl wears this much of the smile at rest (review 69: woman_midi - the brows are under her fringe, the frown is in the mouth) */
 const REST_SMILE = { woman_midi: 0.3 };
 /** the four garment groups the crowd keeps any one of under half of the people near by (_pick) */
@@ -1052,7 +1052,13 @@ export class AnimCrowd {
         q.bayOut = true; if (q.tx == null || q.mode === 'stand') { q.mode = 'walk'; q.revert = 'stand'; q.tx = bx; q.tz = bz; q.stopHere = true; q.wait = 0; q.sp = 0; q.stuckT = 0; q.bestD = 1e9; this._enter(q, 'walk'); } continue; }   // (they walk off it: put there in one frame, review 34 saw a woman jump 0.82 m)
       if (q.onArrive) q.onArrive(q, false); this._drop(q); this.people.splice(i, 1); } }
   }
-  _floors() { return this._goNow && this.bays && this.bays.length ? this.floor.concat(this.bays) : this._exitNow && this._exitBays ? this.floor.concat(this._exitBays) : this.floor; }
+  _floors() { return this._goNow && this.bays && this.bays.length ? this.floor.concat(this.bays) : this._exitNow && (this._exitBays || (this.bays && this.bays.length)) ? this.floor.concat(this._exitBays || this.bays) : this.floor; }   /* (one walking off a doorway may use it while the doors are still open, too: a boarder kept there during the dwell - review 81) */
+  /** off the platform slabs themselves, whatever doorways are open (release() asked _onFloor during the boarder's own update, which counts the doorways, so the walk off never fired - review 81) */
+  _offSlab(x, z) { if (!this.floor || !this.floor.length) return false; for (const f of this.floor) if (x >= f.x0 && x <= f.x1 && z >= f.z0 && z <= f.z1) return false; return true; }
+  /** how far (x, z) is from the platform slabs (0 on them) */
+  _slabD(x, z) { let bd = 1e9; for (const f of this.floor || []) bd = Math.min(bd, Math.hypot(Math.max(f.x0 - x, 0, x - f.x1), Math.max(f.z0 - z, 0, z - f.z1))); return bd; }
+  /** the nearest point on the platform slabs (inset m), never in a doorway */
+  _slab(x, z, m) { let best = { x, z }, bd = 1e9; for (const f of this.floor) { const cx = Math.min(f.x1 - m, Math.max(f.x0 + m, x)), cz = Math.min(f.z1 - m, Math.max(f.z0 + m, z)), d = (cx - x) ** 2 + (cz - z) ** 2; if (d < bd) { bd = d; best = { x: cx, z: cz }; } } return best; }
   _onFloor(x, z, m = 0.22) {
     const F = this.floor && this._floors(); if (!F || !F.length) return true;
     let ok = false; for (const f of F) if (x >= f.x0 + m && x <= f.x1 - m && z >= f.z0 + m && z <= f.z1 - m) { ok = true; break; }
@@ -1257,7 +1263,7 @@ export class AnimCrowd {
     if (q.hidden || !q.obj) { const i = this.people.indexOf(q); if (i >= 0) { this._drop(q); this.people.splice(i, 1); } return; }
     const any = this.people.find((o) => o.rect); q.rect = q.rect || (any && any.rect); if (!q.rect) { const f = this.floor && this.floor[0]; q.rect = f ? { x0: f.x0 + 0.4, x1: f.x1 - 0.4, z0: f.z0 + 0.4, z1: f.z1 - 0.4 } : { x0: q.x - 2, x1: q.x + 2, z0: q.z - 2, z1: q.z + 2 }; }
     q.mode = 'stand'; q.routed = false; q.arriving = false; q.yAt = null; q.onArrive = null; q.path = null; q.rail = false; q.legR = 0; q.delay = 0; q.tx = null; q.stopHere = false; q.wait = 0; q.sp = 0; q.stuckT = 0; q.speed = 0.9 + this.rng() * 0.35; q.restT = 40 + this.rng() * 160; q.yawT = this._faceTrack(); this._enter(q, 'stand');
-    if (this.floor && this.floor.length && !q.stair && !this._onFloor(q.x, q.z, 0)) { const f = this._toFloor(q.x, q.z, 0.35); q.bayOut = true; q.mode = 'walk'; q.revert = 'stand'; q.tx = f.x; q.tz = f.z; q.stopHere = true; q.bestD = 1e9; this._enter(q, 'walk'); }   /* (a boarder kept on the platform after the doors began to close was left standing where their walk ended, 7 cm out over the edge, for 82 s - review 80) */
+    if (this.floor && this.floor.length && !q.stair && this._offSlab(q.x, q.z)) { const f = this._slab(q.x, q.z, 0.35); q.bayOut = true; q.mode = 'walk'; q.revert = 'stand'; q.tx = f.x; q.tz = f.z; q.stopHere = true; q.bestD = 1e9; this._enter(q, 'walk'); }   /* (a boarder kept on the platform after the doors began to close was left standing where their walk ended, 7 cm out over the edge, for 82 s - review 80) */
   }
   /** end a routed passenger's walk now, wherever they are (the doors are closing on someone already in the doorway) */
   finish(q) { const i = this.people.indexOf(q); if (i < 0) return; if (q.onArrive && q.onArrive(q, false) === 'keep') return this.release(q); this._drop(q); this.people.splice(i, 1); }
@@ -1336,9 +1342,9 @@ export class AnimCrowd {
     if (this.enabled === false) return;
     const cam = camWorld || null, v = this._v; this._clock += dt; let swaps = 0;
     // LOD0 (~8k tris) only for the nearest few people within ~11 m; everyone else uses the ~2.2k-tri LOD1 model
-    let hiSet = null, swapOk = null; if (cam) { const arr = []; for (const q of this.people) { if (!q.obj || q.hidden) continue; q.obj.getWorldPosition(v); arr.push([v.distanceTo(cam) - (q.lod ? 0 : 2) - (LOD_POOR.has(q.char.id) ? 8 : 0), q]); } arr.sort((a, b) => a[0] - b[0]); hiSet = new Set(); for (const [d, q] of arr) { if ((hiSet.size >= this.maxHi && d > 10) || d > (this.quality === 'low' ? 11 : 18)) break; hiSet.add(q); }
+    let hiSet = null, swapOk = null; if (cam) { const arr = []; for (const q of this.people) { if (!q.obj || q.hidden) continue; q.obj.getWorldPosition(v); arr.push([v.distanceTo(cam) - (q.lod ? 0 : 2) - (LOD_POOR.has(q.char.id) ? 8 : 0), q]); } arr.sort((a, b) => a[0] - b[0]); hiSet = new Set(); for (const [d, q] of arr) { if ((hiSet.size >= this.maxHi && d > 8) || d > (this.quality === 'low' ? 11 : 18)) break; hiSet.add(q); }
       const ok = (q) => q.char.lodNode && q.char.node, up = arr.filter(([, q]) => ok(q) && q.lod && hiSet.has(q)), down = arr.filter(([, q]) => ok(q) && !q.lod && !hiSet.has(q)).reverse(); swapOk = new Set();   /* (4 swaps a frame, the nearest up and the farthest down first: taken in list order, a full train pulling in left 10 - 13 riders within 18 m on the far model, the nearest 7.4 m away - review 80) */
-      for (let i = 0; swapOk.size < 4 && (i < up.length || i < down.length); i++) { if (i < up.length) swapOk.add(up[i][1]); if (i < down.length && swapOk.size < 4) swapOk.add(down[i][1]); } }   // (everyone within 10 m is on the full model whatever the budget: review 4 still saw up to 10 far models within 6 m beside a train, review 80 a full arriving train's riders on it at 7.4 m) (and at high quality the full model to 18 m, budget allowing: the far model's baked faces split and smear mouths at 11 - 15 m - review 65, and were still seen at 13.9 m - review 79)
+      for (let i = 0; swapOk.size < 4 && (i < up.length || i < down.length); i++) { if (i < up.length) swapOk.add(up[i][1]); if (i < down.length && swapOk.size < 4) swapOk.add(down[i][1]); } }   // (8 m, not 10: at 10 the riders of an arriving train took the budget and the platform at 12-18 m went to the far model 76% more often - review 81) (everyone within 8 m is on the full model whatever the budget: review 4 still saw up to 10 far models within 6 m beside a train, review 80 a full arriving train's riders on it at 7.4 m) (and at high quality the full model to 18 m, budget allowing: the far model's baked faces split and smear mouths at 11 - 15 m - review 65, and were still seen at 13.9 m - review 79)
     this._goNow = false; this._exitNow = false; this._separate(dt);
     for (let i = this.people.length - 1; i >= 0; i--) {
       const p = this.people[i]; if (!p.obj) continue;
@@ -1349,7 +1355,9 @@ export class AnimCrowd {
       if (p.face) { let w = 0; const r0 = REST_SMILE[p.char.id] || 0; if (cam && !p.hidden && ((p.att && p.att.sm > 0.004) || r0)) { p.obj.getWorldPosition(v); if (v.distanceTo(cam) < BLINK.range) w = Math.max(r0, p.att ? p.att.sm || 0 : 0); } if (Math.abs(w - p.face.morphTargetInfluences[0]) > 0.002 || (!w && p.face.morphTargetInfluences[0])) p.face.morphTargetInfluences[0] = w; }
       if (p.eyes && cam && !p.hidden) { p.obj.getWorldPosition(v); if (v.distanceTo(cam) < BLINK.range) { const a = p.att, g = gazeStep(p.gaze, dt, this.rng, { phone: !!p.hold, want: a && a.tgt && a.tgt !== 'about' ? (a.wy || 0) - (a.yaw || 0) : 0 }); if (Math.abs(g.y - p.eyes.y) + Math.abs(g.p - p.eyes.p) > 0.002) p.eyes.set(g.y, g.p); } }
       if (p.lids) { let c = 0; if (cam && !p.hidden) { p.obj.getWorldPosition(v); if (v.distanceTo(cam) < BLINK.range) c = blinkStep(p.blink, dt, this.rng, { sit: p.state === 'sit', phone: !!p.hold }); } if (p.face) c = Math.max(c, 0.2 * p.face.morphTargetInfluences[0]); if (c !== p.lids.c) p.lids.set(c); }   // a real smile narrows the eyes (the cheeks push the lower lids up): without it review 6 read the smiles as faint smirks
-      p.stateT += dt; this._goNow = p.mode === 'go'; this._exitNow = false; if (p.bayOut && this._onFloor(p.x, p.z, 0)) p.bayOut = null; this._exitNow = !!p.bayOut;
+      p.stateT += dt; this._goNow = p.mode === 'go'; this._exitNow = false; if (p.bayOut && !this._offSlab(p.x, p.z)) p.bayOut = null; this._exitNow = !!p.bayOut;
+      /* (still off the platform and standing - their walk off it was held up and gave up: walk off again a second later. Nothing retried, and 4 in 10 visits left someone stood over the empty track for the rest of the visit - review 81) */
+      if (p.bayOut && p.mode === 'stand' && !p.static && !p.stair && !p.hidden) { if ((p.bayT = (p.bayT || 0) + dt) > 1.0) { p.bayT = 0; const f = this._slab(p.x, p.z, 0.35); p.mode = 'walk'; p.revert = 'stand'; p.tx = f.x; p.tz = f.z; p.stopHere = true; p.wait = 0; p.stuckT = 0; p.bestD = 1e9; this._enter(p, 'walk'); } } else p.bayT = 0;
       if (!p.static) {
         if (p.mode === 'walk') {
           if (p.wait > 0) { p.wait -= dt; p.sp = 0; if (p.wait <= 0) this._enter(p, 'walk'); }
@@ -1570,7 +1578,7 @@ export class AnimCrowd {
    *  and a walker it left outside stopped dead from 0.73 m/s in one frame at 2.5 m (review 77, woman_elder; 4 of the 4 one-frame stops traced at St Enoch) */
   _coastFloor(p, x, z) { return this._onFloor(x, z, 0.12) || !this._onFloor(p.x, p.z, 0.12); }
   _freeStep(p, nx, nz, m = 0.22) {
-    if (!this._onFloor(nx, nz, m)) return false;
+    if (!this._onFloor(nx, nz, m) && !(p.bayOut && this._slabD(nx, nz) < this._slabD(p.x, p.z) - 1e-4)) return false;   /* (one left off the platform between the doorways may step anywhere nearer it: every step failed the floor test, and they stood over the track - review 81) */
     const w = this.walker; if (w) { const dn = Math.hypot(nx - w.x, nz - w.z); if (dn < 0.86 && dn < Math.hypot(p.x - w.x, p.z - w.z)) return false; }
     for (const a of this.avoid) if (nx > a.x0 - 0.22 && nx < a.x1 + 0.22 && nz > a.z0 - 0.22 && nz < a.z1 + 0.22) return false;
     for (const q of this.people) {
@@ -1591,7 +1599,7 @@ export class AnimCrowd {
   _step(p, dt, sp, lvl = 0) {
     sp *= this._paceK(p); sp = Math.min(sp, (p.char ? p.char.walkSpeed : 1.3) * 1.3);   // never faster than the walk cycle can plausibly cover (stride matching handles the rest)
     const dx = p.tx - p.x, dz = p.tz - p.z, d = Math.hypot(dx, dz); if (d < 1e-4) return true;
-    const ok = (x, z) => (lvl === 2 ? this._onFloor(x, z, 0.12) && this._core(p, x, z, 0.36) : this._freeStep(p, x, z, lvl === 1 ? 0.12 : 0.22));
+    const ok = (x, z) => (lvl === 2 ? (this._onFloor(x, z, 0.12) || (p.bayOut && this._slabD(x, z) < this._slabD(p.x, p.z) - 1e-4)) && this._core(p, x, z, 0.36) : this._freeStep(p, x, z, lvl === 1 ? 0.12 : 0.22));
     const h0 = Math.atan2(dz, dx), side = p.side || 1, near = Math.min(d, 0.4), far = Math.min(d, 0.85);
     if (p.sideT > 0) p.sideT -= dt;
     // pick a heading: straight on if it is clear well ahead, else the smallest veer that is (preferred side first, and once a side is chosen the person COMMITS to it for a
@@ -1672,8 +1680,8 @@ export class AnimCrowd {
         const v0 = p.sp || 0, bk = Math.min(2 * STEER.BMAX, Math.max(STEER.BMAX, v0 * v0 / (2 * Math.max(0.03, e - 0.36))));   // (the braking it needs to stop 0.36 m short, between BMAX and twice it: always 2x BMAX, holds-up were 4x the control's hard brakes - review 78)
         p.sp = Math.max(0, v0 - bk * dt); const cm = p.sp * dt, cx = p.x - Math.sin(p.yaw) * cm, cz = p.z - Math.cos(p.yaw) * cm; if (cm > 1e-4 && this._core(p, cx, cz, COAST_R)) { p.x = cx; p.z = cz; p.steered = true; } else p.sp = 0;
         p.yawT = Math.atan2(-dx, -dz); return false; } }
-    const move = steerStep(p, dt, { hT: Math.atan2(-ux, -uz), want: Math.min(sp, (p.char ? p.char.walkSpeed : 1.3) * 1.3, this._followCap(p, ux, uz, pass ? 0.35 : true), pass ? Infinity : this._ttcCap(p, ux, uz)), d, stop: !!p.stopHere });
-    /* (walking past, anyone in the way still eases the pace to 0.35 m/s, not to a stop: with no cap, a walker went by a crosser or a stander at 1.28 m/s until the 0.36 m check stopped them dead - review 80) */
+    const move = steerStep(p, dt, { hT: Math.atan2(-ux, -uz), want: Math.min(sp, (p.char ? p.char.walkSpeed : 1.3) * 1.3, this._followCap(p, ux, uz, !pass), pass ? Infinity : this._ttcCap(p, ux, uz)), d, stop: !!p.stopHere });
+    /* (walking past is not capped: eased to 0.35 m/s for the one in the way, a door queue crept, was stopped again and stuttered - halts 17 against 12 a run, review 81) */
     p.steered = true; p.yawT = p.yaw;
     // even walking past, a step never ends inside another body (0.32 m, centre to centre) unless it moves away from them: the walker edges sideways round them instead
     // (review 8: alighters on door routes passed 0.04-0.25 m apart for up to 1.8 s). Held up 3 s, they may squeeze through (4.5 s let a stair walker stand 8 s - review 10 run), so nobody is stuck for good

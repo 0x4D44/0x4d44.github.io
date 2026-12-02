@@ -778,7 +778,7 @@ export function fitScalp(THREE, root, o = {}) {
   // the cap: the same vertices, its own triangles, the colour of the hair
   const cg = new T.BufferGeometry(); for (const a of ['position', 'normal', 'skinIndex', 'skinWeight']) if (g.attributes[a]) cg.setAttribute(a, g.attributes[a]);
   cg.setIndex(out); if (g.boundingSphere) cg.boundingSphere = g.boundingSphere.clone(); if (g.boundingBox) cg.boundingBox = g.boundingBox.clone();
-  const hm = hair[0].material, col = hairColour(T, hm);
+  const hm = hair[0].material, col = hairColour(T, hm).multiplyScalar(S.dim || 1);   /* (dim: the texture's mean under a light dyed tint reads lighter and flatter than the shaded strands - a wedge at the parting, review 81) */
   const mat = new T.MeshStandardMaterial({ color: col, roughness: Math.max(0.92, hm.roughness != null ? hm.roughness : 0), metalness: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); mat.name = 'scalp_' + (hm.name || '');
   if (!sparse) {   // the edge of the cap is cut across its outermost triangles, half way between a covered vertex and a bare one, so the hairline is a smooth line and not the saw-teeth of the mesh
     // ...and at the front it stops at a rounded hairline set back from the brow and curving down to the ears (people review 2: the hair's see-through wisps at the
