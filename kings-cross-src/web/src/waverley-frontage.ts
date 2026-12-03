@@ -194,7 +194,7 @@ ${balmoralPaintSoot('step(vPaintStone.x,-0.5)',P,'step(1.5,vPaintStone.y)')}
   for(let i=hotelFrom;i<hotelTo;i++)if(warm(i))a[2*i]=-1;
   // wave 23 (F2): and the clock bays' Dutch-gabled heads and the crown's balustraded platform, which now rise over the turrets' tops to
   // the heads' finials, so each head is marked whole, not split at P+turret
-  for(let i=towerFrom;i<towerTo;i++)if(warm(i)&&paint.positions[3*i+1]!<=P+Math.max(BALMORAL_LEVELS.tower.turret,BALMORAL_LEVELS.tower.gable+.6)+.01)a[2*i]=-1;
+  for(let i=towerFrom;i<towerTo;i++)if(warm(i)&&paint.positions[3*i+1]!<=P+Math.max(BALMORAL_LEVELS.tower.turret,BALMORAL_LEVELS.tower.gable+.6,BALMORAL_LEVELS.tower.lantern[1]+.1)+.01)a[2*i]=-1;// wave 24: and up to the platform's rail, now over the lowered heads' finials
   // wave 16 (the w16 material p1 LAND score): the hotel's stacks near the tower marked 1 in the second component (unused on the hotel's
   // stone), for the night's tower-foot flood (waverley-night.ts balmoral-tower-foot). Pass 3 (the p2 HOLD score: one stack lit on its
   // front face and navy on its side, a seam at x 803 of wv-balmoral-east-end): the test is made once per stack, not per fragment: stack

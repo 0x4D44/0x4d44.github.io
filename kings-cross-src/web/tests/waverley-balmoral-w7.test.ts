@@ -78,7 +78,8 @@ test('wave 7 F2: from the frozen wv-balmoral-east-end eye the bell\'s shoulder s
  const over=eye[1]!+(P+T.stage+.3-eye[1]!)*dC/dE,shoulderY=P+T.cornice+.1*(T.dome-T.cornice);
  // Re-pinned (wave 23, F2, the owner's ruling of 2026-12-02 20:11: the crown rebuilt broad as R-wv2-b shows it, a balustraded platform, a broad lead ogee dome about 55-60% of the stage's width, a lantern and finial, domed turret caps and Dutch-gabled clock heads; this test may be re-pinned deliberately to the new crown): the broad dome's foot stands behind the stage edge from this close eye; the line over the edge meets the axis in the dome's
  // lower half (so its upper half shows over the stage), and the shoulder is at least 4.4 m. Was the shoulder 0.5 m over that line
- assert.ok(shoulder>=4.4&&over<=P+T.cornice+.5*(T.dome-T.cornice),`the line over the stage edge meets the axis at P+${(over-P).toFixed(2)}, the ${shoulder.toFixed(2)} m shoulder at P+${(shoulderY-P).toFixed(2)}`);
+ // Re-pinned (Waverley wave 24 crown2, F2, deliberately under the lead ruling of 2026-12-03 03:15, itself under the owner's broad-crown ruling of 2026-12-02 20:11: the clock-gable rise 1.0 m or more, R-wv2-b's heads about P+48.4, ASSUMED; the dome's width measured as 55-60% of the 12.8 m stage face; same tolerances otherwise): the shoulder at least 3.5 m (was 4.4 m)
+ assert.ok(shoulder>=3.5&&over<=P+T.cornice+.5*(T.dome-T.cornice),`the line over the stage edge meets the axis at P+${(over-P).toFixed(2)}, the ${shoulder.toFixed(2)} m shoulder at P+${(shoulderY-P).toFixed(2)}`);
 });
 
 test('wave 7 F2: the bartizans carry ogee caps 1.6 m tall swelling well past their shafts',()=>{
