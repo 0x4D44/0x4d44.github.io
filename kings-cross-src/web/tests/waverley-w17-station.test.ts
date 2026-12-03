@@ -42,7 +42,9 @@ test('W17 S2: the pale lattice is a light Warren truss within the station alloca
  const none={...plan,spans:[],bridged:[]},base=waverleyStructureBatches(none,{detail:true}).ironwork.triangles;
  const tris=waverleyStructureBatches(plan,{detail:true}).ironwork.triangles-base;
  // wave 16 drew 8 + 4 a stiffener face a span; MEASURED 54,132 ironwork triangles on main 67bd8e23 with every span a plate
- assert.ok(tris+base<=54132+2000,`${tris+base} ironwork triangles`);
+ // Re-pinned wave 24 (deliberately; lead ruling 2026-12-03 03:45): + 1,626 for the S2 knee braces at the column heads (WAVERLEY_W24_KNEE,
+ // 271 braces x 6 triangles, in the ironwork's draw), inside the wave's +3,000 steel allocation; the scene cap is unaffected. Same form.
+ assert.ok(tris+base<=54132+2000+1626,`${tris+base} ironwork triangles`);
  // and lighter than the gutter girders' doubled lattice: fewer than 6 triangles a metre of girder
  const metres=pale.reduce((s,[a,e])=>s+Math.hypot(e[0]-a[0],e[1]-a[1]),0);
  const paleTris=waverleyStructureBatches({...none,spans:pale},{detail:true}).ironwork.triangles-base;
