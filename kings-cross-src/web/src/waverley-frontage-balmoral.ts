@@ -500,11 +500,12 @@ export const BALMORAL_W21={mansard:{top:34.0,inset:2.6},dormer:{lower:1.0,upper:
 /** Wave 24 (F1, both frontage baselines 915006f2: from the Mound, x 60-525 y 120-215, identical Dutch gables at a steady pitch; R-wv2-b:
  *  gables of mixed heights, the corner pavilions taller): each bay gable's head lifted (m; its tiers with it, the top tier the most),
  *  still under every sight-line cap (roofCap, domeCap). `canted`: the Mound face's three bays by their order from the south-west
- *  corner (its corner pavilion first, R-wv2-b's tall right-hand block; the north one, by the west dome, under the Mound's sight-line cap); `street`: the street bays by their order round the outline;
+ *  corner (its corner pavilion first, R-wv2-b's tall right-hand block; the middle one +0.8, as +1.0 put its finial 0.4 px into the
+ *  Mound's column to the tower, waverley-balmoral-w7; the north one, by the west dome, under the Mound's sight-line cap); `street`: the street bays by their order round the outline;
  *  `corner`: a further lift for a street bay within `reach` m of the North Bridge corner turret's axis (the North Bridge corner pavilion, R-wv2-a2).
  *  A street lift is at most `max`, so the pair of stacks on the gable (its copes 3.3 m over the apex, held under P+BALMORAL_W22_STACK.cope
  *  so every can stays under the night roofline rule's P+39.4) still stands 1.5 m over the head. ASSUMED, read off R-wv2-b and R-wv2-a2. */
-export const BALMORAL_W24_GABLES={canted:[2.6,1.0,0] as readonly number[],street:[0,1.1,-.6,.6,-.4,1.3] as readonly number[],corner:1.0,reach:12,max:1.6} as const;
+export const BALMORAL_W24_GABLES={canted:[2.6,.8,0] as readonly number[],street:[0,1.1,-.6,.6,-.4,1.3] as readonly number[],corner:1.0,reach:12,max:1.6} as const;
 export const BALMORAL_W22_STACK={cope:38.3,step:[.9,0,.45] as readonly number[],hw:.55,off:.9,deep:.6} as const;
 /** Wave 20 (BALMORAL_W20.westPaint): by full day the hotel's own stone in the paint (gables, dormers, stacks, heads, courses; not the
  *  tower's) on the west face, lifted with the walls (BALMORAL_W20_WEST), so the attic and the dressings do not stand dark over the
