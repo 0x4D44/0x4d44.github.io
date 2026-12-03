@@ -1648,8 +1648,8 @@ gablets(ring,sb+t.top);pinnacles(below,y,ring);if(k<SCOTT_TIERS.length-1)walk(ri
  // wave 7: the scrub clumps on both crags (CASTLE_CRAG.clumps), one mesh
  const cragScrub=new Batch({colored:true});
  const crag=new Batch({colored:true}),wallsFrom=monuments.positions.length;castleWalls(monuments,LANDUSE.castleWalls,ground,crag,castleBuildingAt(),cragScrub);castleBattery(monuments,ground);
- // W24 C1: the rock ridge over the north curtain's foot (CRAG_PLUG)
- cragPlug(crag,ground);
+ // W24 C1: the rock ridge over the north curtain's foot (CRAG_PLUG), only where the Castle's crag is drawn (not over a test stub's ground)
+ if(crag.count)cragPlug(crag,ground);
  for(let i=wallsFrom;i<monuments.positions.length;i+=3)if(inCastle([monuments.positions[i],monuments.positions[i+2]]))for(let k=0;k<3;k++)monuments.colors[i+k]*=CASTLE_TONE.walls[k]*CASTLE_RUBBLE.curtain[k];
  // (the white marble statue under the Scott canopy is drawn with the monument above; W15 C2, both city scorers: the front arch "a
  // solid dark recess", where in R-wv3-b the statue sits under the open canopy: on the canopy's axis (the spire part's centre), not
