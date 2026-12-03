@@ -1,5 +1,5 @@
 // Wave 24 clock tower, second step (F2/F6; both frontage baselines 915006f2): the tower's west face in the body's sandstone, a paler
-// lead within the wave-16 dark-lead limit.
+// lead within the night tower-foot flood's stone gate.
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {BALMORAL_COLOURS} from '../src/waverley-frontage-balmoral.ts';
@@ -23,8 +23,8 @@ test('wave 24 F6: by day the tower\'s west face lifted and less blue against the
  assert.ok(Math.abs(s[1]!/sb[1]!-1.24)<.02,'the sunlit south face as wave 21 left it');
 });
 
-test('wave 24 F6: the lead paler, as far as the wave-16 dark-lead limit, still neutral',()=>{
+test('wave 24 F6: the lead paler, as far as the night tower-foot flood\'s stone gate (luma 0.15) allows, still neutral',()=>{
  const lead=rgb(BALMORAL_COLOURS.lead);
- assert.ok(luma(lead)>.15&&luma(lead)<.16,`lead luma ${luma(lead).toFixed(3)}`);
+ assert.ok(luma(lead)>.145&&luma(lead)<.15,`lead luma ${luma(lead).toFixed(3)}`);
  assert.ok(Math.abs(lead[2]!-lead[0]!)<.03);
 });
