@@ -69,16 +69,14 @@ test('wave 23 F2: the corner turrets carry domed ogee caps: full at mid-height, 
 
 test('wave 23 F2: each dial stands in a framed bay: pilasters each side and a Dutch-gabled head 2.5 m or more over the stage',()=>{
  const faces:[number[],number[],number][]=[[[-back[0],-back[2]],[along[0],along[2]],half[1]],[[back[0],back[2]],[along[0],along[2]],half[1]],[[-along[0],-along[2]],[back[0],back[2]],half[0]],[[along[0],along[2]],[back[0],back[2]],half[0]]];
- // Re-pinned (Waverley wave 24 crown2, F2, deliberately under the lead ruling of 2026-12-03 03:15, itself under the owner's broad-crown ruling of 2026-12-02 20:11: the clock-gable rise 1.0 m or more, R-wv2-b's heads about P+48.4, ASSUMED; the dome's width measured as 55-60% of the 12.8 m stage face; same tolerances otherwise): was 2.5 m or more
- assert.ok(T.gable-T.stage>=1.0,'a head a metre or more over the stage');
+ assert.ok(T.gable-T.stage>=2.5,'a tall head');
  for(const [n,r,dist] of faces){
   const local=(q:V)=>{const dx=q.x-centre[0],dz=q.z-centre[1];return [dx*n[0]!+dz*n[1]!-dist,dx*r[0]!+dz*r[1]!];};
   const head=paint.filter(q=>is(q,BALMORAL_COLOURS.stone)&&q.y>P+T.stage+.5&&Math.abs(local(q)[0]!-.32)<.02);
   assert.ok(head.length>0&&Math.abs(Math.max(...head.map(q=>q.y))-(P+T.gable))<1e-3,'the head\'s front face to its apex');
   // its outline narrows from the shoulders to the neck: the Dutch gable's sweep
   const w=(y:number)=>Math.max(...head.filter(q=>Math.abs(q.y-(P+y))<.02).map(q=>Math.abs(local(q)[1]!)));
-  // Re-pinned (Waverley wave 24 crown2, F2, deliberately under the lead ruling of 2026-12-03 03:15, itself under the owner's broad-crown ruling of 2026-12-02 20:11: the clock-gable rise 1.0 m or more, R-wv2-b's heads about P+48.4, ASSUMED; the dome's width measured as 55-60% of the 12.8 m stage face; same tolerances otherwise): the neck sampled 1.12 m over the stage (was 1.75 m, over the lowered head's apex)
- assert.ok(w(T.stage+.75)>=2.4&&w(T.stage+1.12)<=1.35,'shoulders, then a neck');
+  assert.ok(w(T.stage+.75)>=2.4&&w(T.stage+1.75)<=1.35,'shoulders, then a neck');
   for(const k of [-1,1]){
    const pil=paint.filter(q=>is(q,BALMORAL_COLOURS.stone)&&Math.abs(local(q)[0]!-.34)<.02&&Math.abs(local(q)[1]!-k*2.3)<.25&&q.y<P+T.stage-.3&&q.y>P+T.corbel+1);
    assert.ok(pil.length>0&&Math.max(...pil.map(q=>q.y))-Math.min(...pil.map(q=>q.y))>=4,`a pilaster at ${k} on the face`);

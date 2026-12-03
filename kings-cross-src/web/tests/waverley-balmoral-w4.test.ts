@@ -62,8 +62,7 @@ test('wave 4 F2: a wide ogee bell and open lantern, the bell over 3.3 m in radiu
  assert.ok(r(T.cornice,T.cornice+1.5)>=3.5&&r(T.cornice,T.cornice+1.5)<=3.85,`bell shoulder radius ${r(T.cornice,T.cornice+1.5).toFixed(2)} m`);
  assert.ok(r(T.dome,T.dome+1)>=.7&&r(T.dome+.1,T.dome+.9)<1,'lantern posts on a ring under 1 m');
  // Re-pinned (wave 23, F2, the owner's ruling of 2026-12-02 20:11: the crown rebuilt broad as R-wv2-b shows it, a balustraded platform, a broad lead ogee dome about 55-60% of the stage's width, a lantern and finial, domed turret caps and Dutch-gabled clock heads; this test may be re-pinned deliberately to the new crown): the clock gables are Dutch-gabled heads 2.5-3.2 m over the stage, still under the dome's neck. Was at most 0.6 m
- // Re-pinned (Waverley wave 24 crown2, F2, deliberately under the lead ruling of 2026-12-03 03:15, itself under the owner's broad-crown ruling of 2026-12-02 20:11: the clock-gable rise 1.0 m or more, R-wv2-b's heads about P+48.4, ASSUMED; the dome's width measured as 55-60% of the 12.8 m stage face; same tolerances otherwise): 1.0-3.2 m (was 2.5-3.2)
- assert.ok(T.gable-T.stage>=1.0&&T.gable-T.stage<=3.2&&T.gable<T.dome,'the clock heads stand 1.0-3.2 m over the stage');
+ assert.ok(T.gable-T.stage>=2.5&&T.gable-T.stage<=3.2&&T.gable<T.dome,'the clock heads stand 2.5-3.2 m over the stage');
  assert.ok(Math.max(...v.map(q=>q.y))<=P+58+1e-4);
 });
 
