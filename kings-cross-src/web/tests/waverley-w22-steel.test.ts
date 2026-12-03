@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import {unpackWaverleyScene} from '../../core/waverley-data.ts';
 import dataFile from '../src/data/waverley-scene.json' with {type:'json'};
 import {WAVERLEY_FOOTBRIDGE_FOOTPRINTS,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_STATION_ROOF_ID,waverleyStationRoof} from '../src/waverley-station.ts';
-import {addFlagWear,addIronProfile,waverleyStationPlan,waverleyStructureBatches,WAVERLEY_PAINT,WAVERLEY_W7_MEMBERS,WAVERLEY_W8_IRON_UV,WAVERLEY_W21_SLAB_WEAR,WAVERLEY_W21_STEEL,WAVERLEY_W22_STEEL} from '../src/waverley-station-structure.ts';
+import {addFlagWear,addIronProfile,waverleyStationPlan,waverleyStructureBatches,WAVERLEY_PAINT,WAVERLEY_W8_IRON_UV,WAVERLEY_W21_SLAB_WEAR,WAVERLEY_W21_STEEL,WAVERLEY_W22_STEEL,WAVERLEY_W24_PLATFORM} from '../src/waverley-station-structure.ts';
 import {DERIVATIVES,Glsl} from './glsl.ts';
 
 const data=unpackWaverleyScene(dataFile as never),roof=waverleyStationRoof(data.roofs.find(r=>r.id===WAVERLEY_STATION_ROOF_ID));
@@ -47,12 +47,15 @@ test('W22 S2: the trough\'s bolts only at its splices, the plate plain between',
 });
 
 test('W22 S3: the coper\'s track edge brake-dusted brown, and the grime behind the coper darker and browner',()=>{
- const C=WAVERLEY_W22_STEEL.coperEdge,coper=new THREE.Color(WAVERLEY_W7_MEMBERS.coper);
+ // Re-pinned wave 24 (deliberate: the 915006f2 s1 score, S3 item 2, names this dusted gradient as the defect, "make the coper a crisp
+ // white lip rather than a gradient"): the coper's top is one pale tone (WAVERLEY_W24_PLATFORM.coper), no corner dusted, and the brake
+ // dust is the cess band's (waverley-w24-platform.test.ts). Same colour tolerance (1e-6).
+ const C=WAVERLEY_W22_STEEL.coperEdge,coper=new THREE.Color(WAVERLEY_W24_PLATFORM.coper);
  assert.ok(C[0]>C[1]&&C[1]>C[2]&&C[0]<.7,'brown, and darker');
  const {edges,lip}=waverleyStructureBatches(plan,{detail:true}),near=(b:THREE.Color|number[],r:number,g:number,bl:number)=>Math.abs(r-(b as number[])[0]!)<1e-6&&Math.abs(g-(b as number[])[1]!)<1e-6&&Math.abs(bl-(b as number[])[2]!)<1e-6;
  const dust=[coper.r*C[0],coper.g*C[1],coper.b*C[2]];
  let dusted=0,clean=0;for(let i=0;i<edges.colors.length/3;i++){const r=edges.colors[i*3]!,g=edges.colors[i*3+1]!,b=edges.colors[i*3+2]!;if(near(dust,r,g,b))dusted++;else if(near([coper.r,coper.g,coper.b],r,g,b))clean++;}
- assert.ok(dusted>150&&clean>=dusted,`the coper's front corners dusted (${dusted}), its back clean (${clean})`);
+ assert.ok(dusted===0&&clean>150,`no coper corner dusted (${dusted}), all clean (${clean})`);
  // the nosing's top stays pale (W5, waverley-station.test.ts)
  let lipDust=0;for(let i=0;i<lip.colors.length/3;i++)if(near(dust,lip.colors[i*3]!,lip.colors[i*3+1]!,lip.colors[i*3+2]!))lipDust++;
  assert.equal(lipDust,0);

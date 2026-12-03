@@ -534,6 +534,66 @@ export function waverleyKneeBraces(plan:Pick<WaverleyStationPlan,'columns'|'gutt
   const g=plan.gutters.find(([x,a,b])=>Math.abs(x-c.x)<K.near&&c.z>Math.min(a,b)&&c.z<Math.max(a,b));if(!g)continue;
   const [gx,a,b]=g,lo=Math.min(a,b)+K.margin,hi=Math.max(a,b)-K.margin;
   for(const k of [-1,1]){const z=c.z+k*K.reach;if(z>lo&&z<hi)out.push([[c.x,foot,c.z],[gx,top,z]]);}}
+/** Wave 24, S3 (station baselines 915006f2; brief wv-r24 platforms items 2 and 4).
+ *  `coper` (s1 S3 item 2: "make the coper a crisp white lip rather than a gradient"): the coper's top and the nosing's top one pale tone,
+ *  edge to back (wave 22's brake-dusted front, shading to grey, is withdrawn); the nosing's dark face under it (W5) gives the crisp edge.
+ *  `cess` (s2 S3 item 1: "the track-edge grime is faint (wv-platform-5-west x 250-640, y 440-800); b2 shows a darker, browner band"): the
+ *  trackbed along every platform face, from the face's foot out to `railClear` m short of the nearest rail's gauge line (`gauge` m off the
+ *  track's centre line, 1435 mm: SOURCED, standard gauge), at most `width` m, drawn `lift` m over the ground (over the sleepers' tops at
+ *  -0.10, under the rail heads at 0.0), brake-dust brown, `face` at the wall shading to `out` at the rail; not drawn where it would be
+ *  narrower than `min`; sampled every `sample` m, a piece's outer line within `fit` m of the room.
+ *  `walk` (s2 S3 item 2: "the paving is uniformly clean. b2 shows mottled wear along the walking line"): between `band[1]` and `band[2]` m
+ *  of the track edge (soft from band[0], to nothing at band[3]) the flags take a two-octave mottle (`mottle` m across, cut `cut`),
+ *  up to `dark` darker and `warm` browner; where a pixel covers `fade` m the mottle fades to its mean (half), so at range the walking
+ *  line is an even, slightly darker band, never noise. Shader only, day and night alike (the surface's own colour); no triangles.
+ *  ASSUMED tones and sizes, read off R-wv1-b2 (the dark ballast between the platform and the near rail; the worn flags). */
+export const WAVERLEY_W24_PLATFORM={coper:0xd8d7d1,walk:{band:[.9,1.5,3.4,5] as const,mottle:[.9,.38] as const,cut:[.32,.72] as const,dark:.2,warm:.04,fade:[.03,.1] as const},cess:{gauge:.7175,railClear:.08,width:1.1,min:.15,lift:.13,face:0x3b342d,out:0x564c42,sample:3,fit:.05}} as const;
+/** The cess band along every track face of the plan (WAVERLEY_W24_PLATFORM.cess), vertex-coloured, for the platform edges' draw. */
+export function waverleyCessGrime(plan:Pick<WaverleyStationPlan,'frames'>,tracks:readonly TrackSegment[]):Batch{
+ const C=WAVERLEY_W24_PLATFORM.cess,S=WAVERLEY_STRUCTURE,b=new Batch({colored:true,uv:false}),y=WAVERLEY_LEVELS.ground+C.lift,face=rgb(C.face),out=rgb(C.out);
+ for(const f of plan.frames)for(const e of f.edges){
+  if(e.kind!=='track'||e.length<1e-6)continue;
+  // the room at a point of the edge: to the nearest rail's gauge line on the track side (tracks behind the face do not count)
+  const room=(p:Pt):number=>{let d=Infinity;for(const [a,c]of tracks){const ab:Pt=[c[0]-a[0],c[1]-a[1]],l=ab[0]*ab[0]+ab[1]*ab[1];if(l<1e-9)continue;
+   const t=Math.max(0,Math.min(1,((p[0]-a[0])*ab[0]+(p[1]-a[1])*ab[1])/l)),q:Pt=[a[0]+ab[0]*t,a[1]+ab[1]*t];if((q[0]-p[0])*e.inward[0]+(q[1]-p[1])*e.inward[1]>0)continue;d=Math.min(d,Math.hypot(q[0]-p[0],q[1]-p[1]));}
+   return Math.min(C.width,d-C.gauge-C.railClear);};
+  // sampled every `sample` m; a piece runs on while its straight outer line stays within `fit` m of the room at every sample it spans
+  const n=Math.max(1,Math.ceil(e.length/C.sample)),pt=(t:number):Pt=>[e.a[0]+(e.b[0]-e.a[0])*t,e.a[1]+(e.b[1]-e.a[1])*t],w=Array.from({length:n+1},(_,i)=>room(pt(i/n)));
+  const at=(o:Pt,u:number):V3=>[o[0]+e.inward[0]*u,y,o[1]+e.inward[1]*u];
+  for(let i=0;i<n;){if(w[i]!<C.min||w[i+1]!<C.min){i++;continue;}
+   let j=i+1;while(j<n&&w[j+1]!>=C.min&&w.slice(i+1,j+1).every((v,k)=>Math.abs(v-(w[i]!+(w[j+1]!-w[i]!)*(k+1)/(j+1-i)))<=C.fit))j++;
+   const p=pt(i/n),q=pt(j/n);b.poly([at(p,S.faceSet),at(q,S.faceSet),at(q,-w[j]!),at(p,-w[i]!)],undefined,{facing:[0,1,0],colors:[face,face,out,out]});i=j;}
+ }
+ return b;
+}
+/** Wave 24, S4 (station baselines 915006f2, s1 items 1-2, s2 item 1: "there are no litter bins or help points on any platform. b and b2
+ *  show both"; "use b's slatted bench form rather than generic slabs", wv-platform-5-west x 975-1125, y 490-600).
+ *  `bench`: `seat` slats `slat` m wide across the 0.5 m seat (were four 0.09 m), `back` slats `backPitch` apart from `backFrom` over the
+ *  seat, each `rake` m further back than the one under it, and a centre arm `arm` m high: R-wv1-b's slatted metal bench, R-wv1-b2's
+ *  divided seat. `bin` (R-wv1-b2: a dark green bin by the bench at x 60-75, y 830-860): a `sides`-sided drum `r` m round and `h` m high
+ *  with a `lid` m pale metal lid, `gap` m past one end of every `binEvery`-th bench. `help` (R-wv1-b: a help point pillar on the platform;
+ *  the National Rail help point, a dark pillar with a blue call panel; form ASSUMED): a `w` x `d` x `h` m pillar with a `panel` m blue
+ *  panel centred `panelAt` m up on both faces across the platform, `gap` m past the other end of every `helpEvery`-th bench (offset
+ *  `helpAt` in the count). Each stands only clear of every column's pedestal by `clear` m and `envelope` m (W1, 1.7 m) from every track
+ *  edge. Spacing ASSUMED (photo cited above); sizes and tones ASSUMED. */
+export const WAVERLEY_W24_FURNITURE={
+ bench:{seat:6,slat:.055,back:5,backFrom:.1,backPitch:.085,rake:.018,arm:.2},
+ bin:{r:.22,h:.86,lid:.08,sides:6,body:0x24493a,lidColor:0x9aa0a4,gap:.42,binEvery:2},
+ help:{w:.26,d:.2,h:1.6,panel:.42,panelAt:1.22,post:0x2a2e33,face:0x1f4a96,gap:.42,helpEvery:4,helpAt:1},
+ clear:.15,envelope:1.7,
+} as const;
+/** The bins and help points (WAVERLEY_W24_FURNITURE) beside the benches as drawn (`benches`), clear of columns and the track edges. */
+export function waverleyBinsAndHelpPoints(plan:Pick<WaverleyStationPlan,'frames'|'columns'>,benches:WaverleyStationPlan['benches']):{kind:'bin'|'help';x:number;z:number;rotY:number}[]{
+ const F=WAVERLEY_W24_FURNITURE,S=WAVERLEY_STRUCTURE,L=S.benchLength,tracks=plan.frames.flatMap(f=>f.edges.filter(e=>e.kind==='track'&&e.length>1e-6)),cols=plan.columns.filter(c=>!c.ghost),out:{kind:'bin'|'help';x:number;z:number;rotY:number}[]=[];
+ benches.forEach((b,i)=>{
+  const ax=Math.cos(b.rotY),az=-Math.sin(b.rotY),ux=-az,uz=ax;
+  for(const [kind,on,sg,r]of [['bin',i%F.bin.binEvery===0,1,F.bin.r*1.06],['help',i%F.help.helpEvery===F.help.helpAt,-1,Math.hypot(F.help.w,F.help.d)/2]] as const){
+   if(!on)continue;const u=sg*(L/2+(kind==='bin'?F.bin.gap:F.help.gap)+r),p:Pt=[b.x+ux*u,b.z+uz*u];
+   if(cols.some(c=>Math.hypot(c.x-p[0],c.z-p[1])<S.pedestalRadius+S.plinthOut+r+F.clear))continue;
+   if(!plan.frames.some(f=>inRing(p,f.pts))||tracks.some(e=>segDist(p,e.a,e.b)<F.envelope+r))continue;
+   out.push({kind,x:p[0],z:p[1],rotY:b.rotY});
+  }
+ });
  return out;
 }
 /** Wave 17, S2 item 1 (the w16 station p1 score, "what still blocks 9" 1: "HEAD puts [a dark plate girder] on every column line. In wv1-b,
@@ -768,7 +828,7 @@ function edgeStrip(b:Batch,tactile:Batch,chain:StripChain,detail=false,guideRoom
  // uncapped, a 1.6 m tip threw the band 12 m wide across its pedestals).
  const mitre=(k:number)=>Math.hypot(chain.inner[k][0]-chain.outer[k][0],chain.inner[k][1]-chain.outer[k][1])/w;
  const far=(k:number,u:number):V3=>{const o=chain.outer[k],i=chain.inner[k],f=u/w/Math.max(1,mitre(k)/WAVERLEY_W8_GUIDE.tipMitre);return [o[0]+(i[0]-o[0])*f,y,o[1]+(i[1]-o[1])*f];};
- const [coper,warning]=WAVERLEY_EDGE_BANDS,color=rgb(detail?WAVERLEY_W7_MEMBERS.coper:coper.color),M=WAVERLEY_W7_MEMBERS,guide=rgb(M.guideColor);
+ const [coper,warning]=WAVERLEY_EDGE_BANDS,color=rgb(detail?WAVERLEY_W24_PLATFORM.coper:coper.color),M=WAVERLEY_W7_MEMBERS,guide=rgb(M.guideColor);
  // Wave 11 (station baseline 50760dd3, S3 item 2: the strip runs into the pedestal bases, wv-platform-11-east x 560-640, y 500-800;
  // R-wv1-b2's runs past its columns on the track side): where a pedestal stands on the band's line along this run of edges, the run's
  // whole strip moves toward the edge, one straight set-back for the run, until it passes `pass` m clear of the plinths, never nearer than
@@ -783,8 +843,8 @@ function edgeStrip(b:Batch,tactile:Batch,chain:StripChain,detail=false,guideRoom
  let along=0;
  for(let k=0;k+1<chain.outer.length;k++){
   // wave 22 (WAVERLEY_W22_STEEL.coperEdge): in the detail the coper's track edge brake-dusted brown, shading to its own grey at the back
-  const dust:Rgb=[color[0]*WAVERLEY_W22_STEEL.coperEdge[0],color[1]*WAVERLEY_W22_STEEL.coperEdge[1],color[2]*WAVERLEY_W22_STEEL.coperEdge[2]];
-  b.poly([at(k,coper.from),at(k+1,coper.from),at(k+1,coper.to),at(k,coper.to)],undefined,{normal:[0,1,0],facing:[0,1,0],color,...(detail?{colors:[dust,dust,color,color]}:{})});
+  // wave 24 (WAVERLEY_W24_PLATFORM.coper): withdrawn, the top one crisp pale tone; the brake dust is the cess's (waverleyCessGrime)
+  b.poly([at(k,coper.from),at(k+1,coper.from),at(k+1,coper.to),at(k,coper.to)],undefined,{normal:[0,1,0],facing:[0,1,0],color});
   if(detail&&guideRoom){
    // Wave 8 (S3 item 1): b2's guidance strip, set back on the platform as a mid-grey band with dark ribs along it, laid along every edge
    // (w8 hall p1 score: dropping it where a platform narrowed broke the line in three views). At each corner it sits at `band`, or nearer
@@ -1114,15 +1174,32 @@ function structureBatches(plan:WaverleyStationPlan,detail:boolean):WaverleyStruc
   const ax=Math.cos(s.rotY),az=-Math.sin(s.rotY),ux=-az,uz=ax,along=s.rotY+Math.PI/2,at=(u:number,v:number):[number,number]=>[s.x+ux*u+ax*v,s.z+uz*u+az*v];
   // Wave 7 fit-out pass 2 (fit-out p1 score, S4 item 1: "benches are pale white slats ... b2's benches are dark metal"): slats a dark
   // silver-grey (WAVERLEY_PAINT.bench 0x8f969b -> 0x5b6266) on near-black cast frames (white steel before). ASSUMED, R-wv1-b2.
-  const L=S.benchLength,D=S.benchDepth,sl=S.benchSlat,frame=C.screen;
+  const L=S.benchLength,D=S.benchDepth,sl=S.benchSlat,frame=C.screen,B=WAVERLEY_W24_FURNITURE.bench;
+  if(detail){
+   // Wave 24 (WAVERLEY_W24_FURNITURE.bench): b's slatted form, more and narrower slats with the floor showing between, the back's
+   // slats raking back as they rise, and a centre arm; the slats' ends and undersides left out (unseen), within the old bench's triangles.
+   for(let i=0;i<B.seat;i++){const v=-D/2+B.slat/2+i*(D-B.slat)/(B.seat-1),[x,z]=at(0,v);fittings.box([x,deck+S.benchSeat,z],[L,.03,B.slat],{rotY:along,color:C.bench,skip:['-y','+x','-x']});}
+   for(let i=0;i<B.back;i++){const h=S.benchSeat+B.backFrom+i*B.backPitch,[x,z]=at(0,-D/2-.01-i*B.rake);fittings.box([x,deck+h,z],[L,B.slat,.025],{rotY:along,color:C.bench,skip:['-y','+x','-x']});}
+   {const [x,z]=at(0,-.02);fittings.box([x,deck+S.benchSeat+B.arm/2,z],[.04,B.arm,D*.85],{rotY:along,color:frame,skip:['-y']});}
+  }else{
   for(let i=0;i<4;i++){const v=-D/2+sl/2+i*(D-sl)/3,[x,z]=at(0,v);fittings.box([x,deck+S.benchSeat,z],[L,.035,sl],{rotY:along,color:C.bench});}
   for(let i=0;i<3;i++){const h=S.benchSeat+.12+i*.13,[x,z]=at(0,-D/2-.02-i*.023);fittings.box([x,deck+h,z],[L,sl,.03],{rotY:along,rotZ:0,color:C.bench});}
+  }
   for(const k of [-1,1]){
    const u=k*(L/2-.12);
    for(const v of [-D/2+.05,D/2-.05]){const [x,z]=at(u,v);fittings.box([x,deck+(S.benchSeat-.02)/2,z],[.05,S.benchSeat-.02,.05],{rotY:along,color:frame});}
    const [x,z]=at(u,0);fittings.box([x,deck+S.benchSeat-.04,z],[.05,.05,D],{rotY:along,color:frame});
    const [bx,bz]=at(u,-D/2-.03);fittings.box([bx,deck+(S.benchSeat+S.benchBack)/2,bz],[.05,S.benchBack-S.benchSeat+.05,.05],{rotY:along,color:frame});
   }
+ }
+ if(detail)for(const f of waverleyBinsAndHelpPoints(plan,waverleyBenchesClearOfGuide(plan))){
+  const F=WAVERLEY_W24_FURNITURE;
+  if(f.kind==='bin'){const R=F.bin;frustum(fittings,f.x,f.z,R.r,R.r*.96,deck,deck+R.h,R.sides,rgb(R.body),false);frustum(fittings,f.x,f.z,R.r*1.06,R.r*1.02,deck+R.h,deck+R.h+R.lid,R.sides,rgb(R.lidColor));}
+  else{const H=F.help,n:Pt=[Math.cos(f.rotY),-Math.sin(f.rotY)],ax=-n[1],az=n[0];// n across the platform, (ax, az) along it (the bench loop's axes)
+   fittings.box([f.x,deck+H.h/2,f.z],[H.w,H.h,H.d],{rotY:f.rotY+Math.PI/2,color:rgb(H.post),skip:['-y']});
+   // the panel on both faces across the platform, d/2 + 0.005 m proud
+   for(const sg of [-1,1]){const c:V3=[f.x+n[0]*sg*(H.d/2+.005),deck+H.panelAt,f.z+n[1]*sg*(H.d/2+.005)],hw=H.w*.8/2,hh=H.panel/2;
+    fittings.poly([[c[0]-ax*hw,c[1]-hh,c[2]-az*hw],[c[0]+ax*hw,c[1]-hh,c[2]+az*hw],[c[0]+ax*hw,c[1]+hh,c[2]+az*hw],[c[0]-ax*hw,c[1]+hh,c[2]-az*hw]],undefined,{facing:[n[0]*sg,0,n[1]*sg],color:rgb(H.face)});}}
  }
  // Wave 8: the room for a guidance strip at a point: its distance to the nearest track edge, or -1 off every platform.
  const trackEdges=plan.frames.flatMap(f=>f.edges.filter(e=>e.kind==='track'&&e.length>1e-6));
@@ -1135,7 +1212,7 @@ function structureBatches(plan:WaverleyStationPlan,detail:boolean):WaverleyStruc
   let along=0;
   for(const e of f.edges){
    if(e.kind==='track'&&e.length>1e-6){
-    const o:Pt=[-e.inward[0]*S.coperLip,-e.inward[1]*S.coperLip],top=deck+S.stripLift,bot=deck-S.coperNose,cl=rgb(WAVERLEY_EDGE_BANDS[0].color);
+    const o:Pt=[-e.inward[0]*S.coperLip,-e.inward[1]*S.coperLip],top=deck+S.stripLift,bot=deck-S.coperNose,cl=rgb(detail?WAVERLEY_W24_PLATFORM.coper:WAVERLEY_EDGE_BANDS[0].color);// wave 24: the lip's top the coper's own white
     // Wave 5 (`detail`): the nosing's face and soffit in the darker weathered stone, so the coper reads as a stone band with an edge.
     const nose=detail?rgb(WAVERLEY_W5_COLOURS.nosing):cl;
     lip.poly([[e.a[0]+o[0],bot,e.a[1]+o[1]],[e.b[0]+o[0],bot,e.b[1]+o[1]],[e.b[0]+o[0],top,e.b[1]+o[1]],[e.a[0]+o[0],top,e.a[1]+o[1]]],undefined,{facing:[-e.inward[0],0,-e.inward[1]],color:nose});
@@ -1173,7 +1250,7 @@ function structureBatches(plan:WaverleyStationPlan,detail:boolean):WaverleyStruc
   const len=Math.hypot(b[0]-a[0],b[1]-a[1]),u:Pt=[(b[0]-a[0])/len,(b[1]-a[1])/len],[coper,warning]=WAVERLEY_EDGE_BANDS;
   for(const [p,q,sgn]of [[a,a2,1],[b,b2,-1]] as [Pt,Pt,number][]){
    const at=(o:Pt,y:number,s:number):V3=>[o[0]+u[0]*s*sgn,y+lift,o[1]+u[1]*s*sgn];
-   if(len>=coper.to*2+.2)edges.poly(sgn>0?[at(p,deck,coper.to),at(p,deck,coper.from),at(q,g,coper.from),at(q,g,coper.to)]:[at(p,deck,coper.from),at(p,deck,coper.to),at(q,g,coper.to),at(q,g,coper.from)],undefined,{facing:[0,1,0],color:rgb(WAVERLEY_W7_MEMBERS.coper)});
+   if(len>=coper.to*2+.2)edges.poly(sgn>0?[at(p,deck,coper.to),at(p,deck,coper.from),at(q,g,coper.from),at(q,g,coper.to)]:[at(p,deck,coper.from),at(p,deck,coper.to),at(q,g,coper.to),at(q,g,coper.from)],undefined,{facing:[0,1,0],color:rgb(WAVERLEY_W24_PLATFORM.coper)});
    if(len>=warning.to*2+.2){
     const L=Math.hypot(q[0]-p[0],q[1]-p[1]),wd=warning.to-warning.from,pts=sgn>0?[at(p,deck,warning.to),at(p,deck,warning.from),at(q,g,warning.from),at(q,g,warning.to)]:[at(p,deck,warning.from),at(p,deck,warning.to),at(q,g,warning.to),at(q,g,warning.from)];
     tactile.poly(pts,sgn>0?[[0,wd],[0,0],[L,0],[L,wd]]:[[0,0],[0,wd],[L,wd],[L,0]],{facing:[0,1,0],...(openSky([(p[0]+q[0])/2,(p[1]+q[1])/2])?{color:rgb(WAVERLEY_W8_OPEN_TACTILE)}:{})});
@@ -1503,7 +1580,7 @@ export const WAVERLEY_W20_SLAB_WEAR={worn:.3,dark:.11,fresh:.15,light:.05,warm:.
 export const WAVERLEY_W21_SLAB_WEAR={patch:{size:3.6,from:.5,to:.82,dark:.15,warm:.04,fade:[.08,.25] as const},flagTone:{dark:.05,light:.03},grime:{near:.5,far:1.9,dark:.24,streak:2.6,low:.45,warm:.05},maxEdges:160} as const;
 export function addFlagWear(material:THREE.MeshLambertMaterial,edges:readonly (readonly [Pt,Pt])[]=[]):void{
  const before=material.onBeforeCompile,key=material.customProgramCacheKey(),W=WAVERLEY_W11_FLAG_WEAR,f=(x:number)=>x.toFixed(4),SW=WAVERLEY_W20_SLAB_WEAR,W21=WAVERLEY_W21_SLAB_WEAR;
- const segs=edges.slice(0,W21.maxEdges).map(([a,b])=>new THREE.Vector4(a[0],a[1],b[0],b[1])),G=W21.grime,P=W21.patch;
+ const segs=edges.slice(0,W21.maxEdges).map(([a,b])=>new THREE.Vector4(a[0],a[1],b[0],b[1])),G=W21.grime,P=W21.patch,K=WAVERLEY_W24_PLATFORM.walk;
  material.onBeforeCompile=(shader,renderer)=>{
   before.call(material,shader,renderer);
   if(segs.length)shader.uniforms.uWaverleyCoperEdges={value:segs};
@@ -1544,6 +1621,12 @@ ${segs.length?` // wave 21 (WAVERLEY_W21_SLAB_WEAR.grime): grime behind the cope
   }
   float grime = (1.0 - smoothstep(${f(G.near)}, ${f(G.far)}, coperD)) * mix(${f(WAVERLEY_W22_STEEL.grime.low)}, 1.0, flagWearNoise(wp / ${f(G.streak)} + 63.1)); // wave 22: less broken (WAVERLEY_W22_STEEL.grime.low; was .45)
   diffuseColor.rgb *= (1.0 - ${f(WAVERLEY_W22_STEEL.grime.dark)} * grime) * mix(vec3(1.0), vec3(1.0 + ${f(WAVERLEY_W22_STEEL.grime.warm)}, 1.0, 1.0 - ${f(WAVERLEY_W22_STEEL.grime.warm)}), grime); // wave 22: darker, browner (WAVERLEY_W22_STEEL.grime)
+  // wave 24 (WAVERLEY_W24_PLATFORM.walk): mottled wear along the walking line, its fine mottle faded to its mean with distance
+  float walkBand = smoothstep(${f(K.band[0])}, ${f(K.band[1])}, coperD) * (1.0 - smoothstep(${f(K.band[2])}, ${f(K.band[3])}, coperD));
+  float walkN = 0.55 * flagWearNoise(wp / ${f(K.mottle[0])} + 141.7) + 0.45 * flagWearNoise(wp / ${f(K.mottle[1])} + 17.9);
+  float walkNear = 1.0 - smoothstep(${f(K.fade[0])}, ${f(K.fade[1])}, wearPx);
+  float walkWear = walkBand * mix(0.5, smoothstep(${f(K.cut[0])}, ${f(K.cut[1])}, walkN), walkNear);
+  diffuseColor.rgb *= (1.0 - ${f(K.dark)} * walkWear) * mix(vec3(1.0), vec3(1.0 + ${f(K.warm)}, 1.0, 1.0 - ${f(K.warm)}), walkWear);
  }
 `:''}#ifdef USE_MAP
  // wave 20 (WAVERLEY_W20_SLAB_WEAR): a tone a flag, keyed on the flag's index in the map

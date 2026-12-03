@@ -4,7 +4,9 @@ import assert from 'node:assert/strict';
 import {unpackWaverleyScene} from '../../core/waverley-data.ts';
 import dataFile from '../src/data/waverley-scene.json' with {type:'json'};
 import {WAVERLEY_FOOTBRIDGE_FOOTPRINTS,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_STATION_ROOF_ID,waverleyStationRoof} from '../src/waverley-station.ts';
-import {waverleyStationPlan,waverleyStructureBatches,WAVERLEY_W8_GUIDE} from '../src/waverley-station-structure.ts';
+import * as THREE from 'three';
+import {addFlagWear,waverleyBenchesClearOfGuide,waverleyBinsAndHelpPoints,waverleyCessGrime,waverleyRailPieces,waverleyStationPlan,waverleyStructureBatches,WAVERLEY_STRUCTURE,WAVERLEY_W5_COLOURS,WAVERLEY_W8_GUIDE,WAVERLEY_W24_FURNITURE,WAVERLEY_W24_PLATFORM} from '../src/waverley-station-structure.ts';
+import {WAVERLEY_LEVELS} from '../src/waverley-mesh.ts';
 
 const data=unpackWaverleyScene(dataFile as never),roof=waverleyStationRoof(data.roofs.find(r=>r.id===WAVERLEY_STATION_ROOF_ID));
 const plan=waverleyStationPlan(data,roof,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_FOOTBRIDGE_FOOTPRINTS);
@@ -24,4 +26,57 @@ test('W24 S3: the guidance strip runs on unbroken round a corner of its edge; a 
   for(const s of [-.6,-.3,-.15,-.05,.05,.15,.3,.6]){const base=s<0?b:a;if((s<0)!==(base===b))continue;
    const p:P2=[base[0]+u[0]*s+nn[0]*mid*inward,base[1]+u[1]*s+nn[1]*mid*inward];
    assert.ok(quads.some(q=>inQuad(p,q)),`strip covers ${p.map(v=>v.toFixed(2))} (${s} m from the corner)`);}}
+});
+
+const compile=(m:THREE.Material)=>{const t={vertexShader:THREE.ShaderLib.lambert.vertexShader,fragmentShader:THREE.ShaderLib.lambert.fragmentShader,uniforms:{}} as unknown as THREE.WebGLProgramParametersWithUniforms;
+ m.onBeforeCompile(t,{} as THREE.WebGLRenderer);return t;};
+
+test('W24 S3: the coper\'s top and the nosing\'s top one crisp pale tone; the nosing\'s face stays dark (W5)',()=>{
+ const {edges,lip}=waverleyStructureBatches(plan,{detail:true}),c=new THREE.Color(WAVERLEY_W24_PLATFORM.coper),nose=new THREE.Color(WAVERLEY_W5_COLOURS.nosing);
+ const is=(b:{colors:number[]},i:number,k:THREE.Color)=>Math.abs(b.colors[i*3]!-k.r)<1e-6&&Math.abs(b.colors[i*3+1]!-k.g)<1e-6&&Math.abs(b.colors[i*3+2]!-k.b)<1e-6;
+ let top=0,other=0;for(let i=0;i<edges.colors.length/3;i++)if(is(edges,i,c))top++;else other++;
+ assert.ok(top>400&&other===0,`${top} coper corners all one tone (${other} others)`);
+ let lipTop=0,lipNose=0;for(let i=0;i<lip.colors.length/3;i++){if(is(lip,i,c))lipTop++;else if(is(lip,i,nose))lipNose++;}
+ assert.ok(lipTop>0&&lipNose===2*lipTop,`the lip: ${lipTop} pale top corners, ${lipNose} dark`);
+ assert.ok(c.getHSL({h:0,s:0,l:0}).l>new THREE.Color(0xbebdb7).getHSL({h:0,s:0,l:0}).l,'paler than wave 7\'s grey coper');
+});
+
+test('W24 S3: a brake-dusted cess along every platform face, from the wall\'s foot to short of the near rail, over the sleepers',()=>{
+ const C=WAVERLEY_W24_PLATFORM.cess,tracks=waverleyRailPieces(data),b=waverleyCessGrime(plan,tracks),P=b.positions;
+ assert.ok(b.triangles>100&&b.triangles<600,`${b.triangles} triangles`);
+ const segD=(p:P2,a:P2,c:P2)=>{const dx=c[0]-a[0],dz=c[1]-a[1],l=dx*dx+dz*dz,t=l?Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dz)/l)):0;return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dz);};
+ for(let v=0;v<b.count;v++){assert.ok(Math.abs(P[3*v+1]!-(WAVERLEY_LEVELS.ground+C.lift))<1e-9);assert.ok(P[3*v+1]!>-.1&&P[3*v+1]!<0,'over the sleepers, under the rail heads');}
+ // the outer corners (the quads' third and fourth) keep clear of every rail's gauge line, within the piece fit
+ let worst=Infinity;for(let q=0;q<b.count;q+=4)for(const k of [2,3]){const p:P2=[P[3*(q+k)]!,P[3*(q+k)+2]!];worst=Math.min(worst,Math.min(...tracks.map(([a,c])=>segD(p,a,c)))-C.gauge);}
+ assert.ok(worst>=C.railClear-C.fit-1e-6,`nearest rail ${worst.toFixed(3)} m past the band`);
+ // brown and dark at the wall, lighter at the rail
+ const f=new THREE.Color(C.face),o=new THREE.Color(C.out);assert.ok(f.r>f.b&&o.r>o.b&&f.r<o.r&&o.getHSL({h:0,s:0,l:0}).l<.12,'brown, dark at the wall');
+ // and it is drawn: wv-platform-5-west's near trackbed (x 250-640, y 440-800) at (286.5, -48.8), 0.3 m off the face
+ let hit=false;for(let q=0;q<b.count;q+=4)if(inQuad([286.2,-48.6],[0,1,2,3].map(j=>[P[3*(q+j)]!,P[3*(q+j)+2]!] as P2)))hit=true;assert.ok(hit,'under the coper by the platform-5-west eye');
+});
+
+test('W24 S3: mottled wear along the walking line, its mottle faded to its mean at range (no noise far off)',()=>{
+ const K=WAVERLEY_W24_PLATFORM.walk,m=new THREE.MeshLambertMaterial();addFlagWear(m,[[[0,0],[10,0]]]);const fs=compile(m).fragmentShader;
+ assert.match(fs,/float walkBand = smoothstep\( ?0\.9000, 1\.5000, coperD\) \* \(1\.0 - smoothstep\(3\.4000, 5\.0000, coperD\)\);/);
+ assert.match(fs,/float walkWear = walkBand \* mix\(0\.5, smoothstep\(0\.3200, 0\.7200, walkN\), walkNear\);/);
+ assert.match(fs,/diffuseColor\.rgb \*= \(1\.0 - 0\.2000 \* walkWear\)/);
+ assert.ok(K.dark>=.15&&K.dark<=.25&&K.fade[1]<=.12,'a clear but not black wear; the fine mottle gone by 0.1 m a pixel');
+ // without edges (no coper distance) the wear is not there
+ const n=new THREE.MeshLambertMaterial();addFlagWear(n);assert.ok(!compile(n).fragmentShader.includes('walkWear'));
+});
+
+test('W24 S4: litter bins and help points beside the benches, clear of columns and the train envelope; benches slatted',()=>{
+ const F=WAVERLEY_W24_FURNITURE,S=WAVERLEY_STRUCTURE,benches=waverleyBenchesClearOfGuide(plan),items=waverleyBinsAndHelpPoints(plan,benches);
+ const bins=items.filter(i=>i.kind==='bin'),help=items.filter(i=>i.kind==='help');
+ assert.ok(bins.length>=8&&help.length>=4,`${bins.length} bins, ${help.length} help points`);
+ const tracks=plan.frames.flatMap(f=>f.edges.filter(e=>e.kind==='track'&&e.length>1e-6));
+ const segD=(p:P2,a:P2,c:P2)=>{const dx=c[0]-a[0],dz=c[1]-a[1],l=dx*dx+dz*dz,t=l?Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dz)/l)):0;return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dz);};
+ for(const i of items){const p:P2=[i.x,i.z];assert.ok(Math.min(...tracks.map(e=>segD(p,e.a,e.b)))>=F.envelope,'outside the envelope');
+  assert.ok(plan.columns.filter(c=>!c.ghost).every(c=>Math.hypot(c.x-i.x,c.z-i.z)>=S.pedestalRadius+S.plinthOut+F.clear),'clear of the pedestals');
+  assert.ok(benches.some(b=>Math.hypot(b.x-i.x,b.z-i.z)<S.benchLength/2+1),'by a bench');}
+ // drawn: the bins' green body and the help points' blue panel in the fittings
+ const {fittings}=waverleyStructureBatches(plan,{detail:true}),has=(hex:number)=>{const k=new THREE.Color(hex);let n=0;for(let i=0;i<fittings.colors.length/3;i++)if(Math.abs(fittings.colors[i*3]!-k.r)<1e-6&&Math.abs(fittings.colors[i*3+1]!-k.g)<1e-6&&Math.abs(fittings.colors[i*3+2]!-k.b)<1e-6)n++;return n;};
+ assert.ok(has(F.help.face)>=help.length*8,'help panels');
+ // the bench: six slats or more across the seat with a gap of 3 cm or more between, five back slats raking back
+ const B=F.bench;assert.ok(B.seat>=6&&(S.benchDepth-B.seat*B.slat)/(B.seat-1)>=.03&&B.back>=5&&B.rake>0);
 });
