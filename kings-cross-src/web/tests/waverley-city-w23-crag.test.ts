@@ -16,7 +16,8 @@ const block=(src:string,tag:string)=>{const a=src.indexOf(`// ${tag}-begin`),b=s
 
 test('the drawn Castle crag is the basalt: the joint map on the vertical planes in world metres, not its vertex strips or run UVs',()=>{
  const sh=shader('waverley-castle-crag'),fs=sh.fragmentShader;
- assert.ok(fs.includes('castleBasaltCols( q.z, q.y, steepK )*wx'),'laid on the face\'s strike, the two vertical planes blended');
+ // re-pinned W24 (crag second step, C1/C6 deliberately: each plane's columns also hand back their recessed cells, an out parameter; same check)
+ assert.ok(fs.includes('castleBasaltCols( q.z, q.y, steepK, recX )*wx'),'laid on the face\'s strike, the two vertical planes blended');
  const b=block(fs,'castle-basalt');
  assert.match(b,/diffuseColor\.rgb = castleBasalt\(vCastleBasaltW, n\);/,'the rock colour (its scrub in the clefts and on the shelves) replaces the vertex tones and their hard scrub cells');
  assert.ok(fs.indexOf('// castle-basalt-begin')>fs.indexOf('#include <color_fragment>'),'after the vertex colours');

@@ -441,6 +441,11 @@ export const stepsTreeAlong = (along:number, fill:number) => along-4*(STEPS_TREE
 export const stepsTreeFill = (along:number) => along< -STEPS_TREE_FILL.flag/2?(Math.ceil(-along/4)-STEPS_TREE_FILL.flag/4)/STEPS_TREE_FILL.steps:1;
 export const stepsPoolGain = (along:number, depth:number) => {const drop=Math.max(0,depth-.3),w=STEPS_POOL.spread[0]+STEPS_POOL.spread[1]*drop,a=(((along-2)/4+.5)%1+1)%1*4-2;
  return STEPS_POOL.floor*(along>=STEPS_POOL_DIM.flag-1?STEPS_POOL_DIM.floor:1)*stepsTreeFill(along)+STEPS_POOL.peak*Math.exp(-a*a/(w*w))*Math.exp(-drop/STEPS_POOL.fall);};
+/** W24 C1 (the w23 crag p2 landing scorer and the wave-24 brief: by night the crag floodlit nearly as bright as the walls edge to edge,
+ *  wv-castle-from-princes-st x 470-1180, y 380-520): on the rock's materials (`names`) only, the wash falls from the full at `down[1]`
+ *  m (world y, the crest under the walls) to `foot` of it at `down[0]` m, and across the face it dips by up to `across` in broad pools
+ *  (two sines on world x, `pools` m: the lamps stand apart), so the walls read brighter than the rock. ASSUMED; night only. */
+export const CASTLE_NIGHT_ROCK = {names:['waverley-castle-crag','waverley-crag-scrub','waverley-ground-cover'] as readonly string[], down:[30,60] as const, foot:.2, across:.55, pools:[9,5]} as const;
 export const CASTLE_NIGHT = {colour:[1.0,0.72,0.42], gain:3.3, top:.5, fallFrom:50, fallTo:100, rockFrom:6, rockTo:60, northFrom:215, northTo:290, rock:.6} as const;
 /** Wave 16 C1 (city scorer 1, 1e96ba5b: the floodlit walls "near-white and flat", wv-castle-from-princes-st night x 520-700, y 355-400 and
  *  x 930-1095, y 385-415, the right range (227,216,196); the Castle by night is lit from below, its walls brightest at the foot): on the
@@ -855,7 +860,9 @@ ${lit ? `float castleRockZ = smoothstep(${CASTLE_NIGHT.northFrom.toFixed(1)},${C
 #endif
   ${lit ? `float castleLit = castleX*castleRockZ*smoothstep(${CASTLE_NIGHT.rockFrom.toFixed(1)},${CASTLE_NIGHT.rockTo.toFixed(1)},vStationLampWorld.y);
   ${name in CASTLE_NIGHT_WALLS.gain ? `float castleFall = mix(1.0,${CASTLE_NIGHT_WALLS.top.toFixed(2)},smoothstep(${CASTLE_NIGHT_WALLS.fallFrom.toFixed(1)},${CASTLE_NIGHT_WALLS.fallTo.toFixed(1)},vStationLampWorld.y));`
-  : `float castleFall = mix(1.0,${CASTLE_NIGHT.top.toFixed(2)},smoothstep(${CASTLE_NIGHT.fallFrom.toFixed(1)},${CASTLE_NIGHT.fallTo.toFixed(1)},vStationLampWorld.y));`}
+  : `float castleFall = mix(1.0,${CASTLE_NIGHT.top.toFixed(2)},smoothstep(${CASTLE_NIGHT.fallFrom.toFixed(1)},${CASTLE_NIGHT.fallTo.toFixed(1)},vStationLampWorld.y));`}${CASTLE_NIGHT_ROCK.names.includes(name) ? `
+  // castle-rock-flood (W24 C1): the rock's flood falls off down the face and across it in broad pools, under the walls'
+  castleFall *= mix(${CASTLE_NIGHT_ROCK.foot.toFixed(2)},1.0,smoothstep(${CASTLE_NIGHT_ROCK.down[0].toFixed(1)},${CASTLE_NIGHT_ROCK.down[1].toFixed(1)},vStationLampWorld.y))*(1.0-${CASTLE_NIGHT_ROCK.across.toFixed(2)}*(0.5+0.3*sin(vStationLampWorld.x/${CASTLE_NIGHT_ROCK.pools[0].toFixed(1)}+1.3)+0.2*sin(vStationLampWorld.x/${CASTLE_NIGHT_ROCK.pools[1].toFixed(1)}+vStationLampWorld.z/${CASTLE_NIGHT_ROCK.pools[1].toFixed(1)})));` : ''}
   totalEmissiveRadiance += uStationLampLevel*vec3(${CASTLE_NIGHT.colour.map(c=>c.toFixed(2)).join(",")})*diffuseColor.rgb*(${(CASTLE_NIGHT.gain*(['waverley-castle-crag','waverley-crag-scrub','waverley-ground','waverley-ground-cover'].includes(name)?CASTLE_NIGHT.rock:1)*(name==='waverley-crag-scrub'?.2:name==='waverley-castle-crag'?.65:1)*(CASTLE_NIGHT_WALLS.gain[name as keyof typeof CASTLE_NIGHT_WALLS.gain]??1)).toFixed(2)}*castleLit*castleFall*castleFace*castleAir);`
   : 'totalEmissiveRadiance += uStationLampLevel*vec3(1.0,0.68,0.37)*diffuseColor.rgb*(0.98*castleZone*castleFace*castleAir);'}
 }

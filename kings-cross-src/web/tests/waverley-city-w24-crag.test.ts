@@ -1,0 +1,79 @@
+// Waverley wave 24, city (C1, C6; owner's ruling 2026-12-02 20:11: the Castle crag rebuilt to R-wv3-a), the crag's second step:
+// more range (greyer lit faces, near-black clefts and recesses), broken shelves and columns, soft scrub masses, the wall foot over the
+// crag's top covered (CRAG_PLUG), and a night flood that falls off down and across the rock (web/src/waverley-city.ts CASTLE_BASALT,
+// CRAG_PLUG; web/src/waverley-night.ts CASTLE_NIGHT_ROCK).
+import test,{after} from 'node:test';
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import {buildWaverleyScene} from '../src/waverley-scene.ts';
+import {CASTLE_BASALT,CRAG_PLUG} from '../src/waverley-city.ts';
+import {CASTLE_NIGHT_ROCK,createWaverleyGlow} from '../src/waverley-night.ts';
+import {lightWaverleyNight} from '../src/station-weather.ts';
+
+const scene=buildWaverleyScene({lighting:false});
+after(()=>scene.dispose());
+const compile=(m:THREE.Material)=>{const sh={vertexShader:THREE.ShaderLib.lambert.vertexShader,fragmentShader:THREE.ShaderLib.lambert.fragmentShader,uniforms:{} as Record<string,THREE.IUniform>};
+ m.onBeforeCompile(sh as never,undefined as never);return sh;};
+const mesh=(name:string)=>{const m=scene.group.getObjectByName(name) as THREE.Mesh<THREE.BufferGeometry,THREE.MeshLambertMaterial>;assert.ok(m,name);return m;};
+const block=(src:string,tag:string)=>{const a=src.indexOf(`// ${tag}-begin`),b=src.indexOf(`// ${tag}-end`);assert.ok(a>0&&b>a,tag);return src.slice(a,b);};
+
+test('W24: the basalt has more range - greyer, lighter lit faces, near-black clefts and recessed cells kept out of the fill',()=>{
+ const B=CASTLE_BASALT,[r,g,b]=B.tone,l=.2126*r+.7152*g+.0722*b;
+ assert.ok(l>=85&&r-b<=12,`greyer and lighter than wave 23's (84,77,69): luma ${l.toFixed(0)}, r-b ${r-b}`);
+ assert.ok(B.lit[1]-B.lit[0]>=1.1,'the lit faces spread wider (wave 23: .7 to 1.5)');
+ assert.ok(B.cleft<=.15&&B.recess<=.3&&B.undercut>=.65,'clefts, recesses and undercuts near black');
+ assert.ok(B.cleftFill>=.9,'the fill kept out of the clefts');
+ const fs=compile(mesh('waverley-castle-crag').material).fragmentShader;
+ assert.match(fs,/rock \*= mix\( 1\.0, [\d.]+, rec \);/,'the recessed cells darkened');
+ assert.match(fs,/max\( c\.y, rec \)/,'and unlit');
+ // the recesses and the new scrub masses fade with the fill, so the far Castle stays one clean dark mass (R-wv3-c3)
+ assert.match(fs,new RegExp(`float near = 1\\.0 - smoothstep\\( ${B.far[0].toFixed(1)}, ${B.far[1].toFixed(1)}, length\\( w - cameraPosition \\) \\);`));
+ assert.match(fs,/float rec = near\*/);assert.match(fs,/float ivy = near\*/);
+});
+
+test('W24: the shelves break - tilted, some dropped, of varied thickness, lips fading along the strike; joints dropped so columns vary',()=>{
+ const B=CASTLE_BASALT;
+ assert.ok(B.shelfTilt>=.1&&B.shelfDrop>=.25&&B.shelfThick[1]>=2*B.shelfThick[0]&&B.lipFade>0,'irregular shelves');
+ assert.ok(B.jointDrop>=.25&&B.colSwing>=3,'columns 4 to 12 m wide');
+ const fs=compile(mesh('waverley-castle-crag').material).fragmentShader;
+ assert.match(fs,/float keep = step\( [\d.]+, castleBasaltHash\( vec3\( ci, bi, 6\.6 \) \) \)\*smoothstep\( 0\.3, 0\.6, castleBasaltNoise\(/,'some shelves dropped, the rest fading');
+ assert.match(fs,/float shelf = 1\.0 \+ aaY\*steepK\*keep\*/,'every lip, undercut and grade under the keep');
+ assert.match(fs,/jStr \*= step\(/,'some joints dropped');
+});
+
+test('W24: scrub in larger soft masses - in the clefts and recesses, on the lower face, and as ivy over the face',()=>{
+ const B=CASTLE_BASALT;
+ assert.ok(B.scrubCell>=6&&B.ivyCell>=8,'large clumps, not dashes');
+ assert.ok(B.scrubAt[1]-B.scrubAt[0]>=.15&&B.ivyAt[1]-B.ivyAt[0]>=.1,'soft-edged');
+ assert.ok(Math.max(...B.scrubDark)<.03&&Math.max(...B.scrubLight)<.07,'dark green: at night it stays darker than the lit rock');
+ const fs=compile(mesh('waverley-castle-crag').material).fragmentShader;
+ assert.match(fs,/float seat = max\( max\( c\.z, 0\.8\*c\.y \), max\( smoothstep\( 0\.6, 0\.85, abs\( n\.y \) \), max\( rec, near\*/,'seated in the clefts, the recesses and on the lower face');
+ assert.match(fs,/return mix\( rock, scrub, max\( clump\*seat, ivy \) \);/);
+});
+
+test('W24: the wall foot over the crag\'s top at the castle view x 752-775, y 414-428 is behind rock (CRAG_PLUG), no grey sliver',()=>{
+ const cam=new THREE.PerspectiveCamera(45,1280/800,.5,20000);cam.position.set(-600,12.4,30);cam.lookAt(-595,80,372);cam.updateProjectionMatrix();cam.updateMatrixWorld();
+ scene.group.updateMatrixWorld(true);const rc=new THREE.Raycaster(),crag=mesh('waverley-castle-crag');
+ // MEASURED (raycast, main 915006f2): these pixels met the walls' feet (waverley-building-walls, waverley-city-monuments) over the crag
+ for(const [x,y] of [[756,426],[760,427],[773,418],[775,421],[765,420]]){rc.setFromCamera(new THREE.Vector2(x/640-1,1-y/400),cam);
+  const hit=rc.intersectObjects([crag,mesh('waverley-building-walls'),mesh('waverley-city-monuments')],false)[0];
+  assert.equal(hit?.object.name,'waverley-castle-crag',`pixel ${x},${y}`);}
+ assert.ok(CRAG_PLUG.sections<=8,'a small ridge (budget)');
+});
+
+test('W24: by night the rock\'s flood falls off down the face and across it, under the walls\'; the walls keep theirs',()=>{
+ const N=CASTLE_NIGHT_ROCK;
+ assert.ok(N.foot<=.3&&N.down[1]-N.down[0]>=20&&N.across>=.3,'a real fall, down and across');
+ const local=buildWaverleyScene({lighting:false}),undo=lightWaverleyNight(local.group,.6),glow=createWaverleyGlow(local.group);glow.setLevel(1);
+ try{
+  let n=0;
+  for(const name of N.names){const m=local.group.getObjectByName(name) as THREE.Mesh|undefined;if(!m)continue;n++;
+   const fs=compile(m.material as THREE.Material).fragmentShader;assert.match(block(fs,'castle-wash'),/castle-rock-flood/,`${name} falls off`);}
+  assert.ok(n>=2,'the crag and the ground cover');
+  for(const name of ['waverley-city-monuments','waverley-building-walls']){const m=local.group.getObjectByName(name) as THREE.Mesh;
+   const fs=compile(m.material as THREE.Material).fragmentShader;assert.ok(!block(fs,'castle-wash').includes('castle-rock-flood'),`${name} keeps its wash`);}
+ }finally{glow.dispose?.();undo?.();local.dispose();}
+ // the fall's own numbers (mirrored from the GLSL): at the crag's foot under a third of the crest's, and the pools dip by `across`
+ const down=(y:number)=>{const t=Math.max(0,Math.min(1,(y-N.down[0])/(N.down[1]-N.down[0])));return N.foot+(1-N.foot)*t*t*(3-2*t);};
+ assert.ok(down(32)<=down(60)/3,'darker down the face');
+});

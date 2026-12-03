@@ -224,6 +224,22 @@ export const HOLYROOD_AIR={x0:860,z0:380,edge:60,depth:PARK_AIR.depth} as const;
  *  the lattice reading as masonry): the tone the ground's own dark grey-brown rock paint (ROCK_TONES, mean) at `tone`, the map at
  *  `contrast` .3. */
 export const CASTLE_ROCK_FACE={from:.75,to:.5,edge:30,contrast:.3,tone:.75} as const;
+/** W24 C1 (the w23 crag p2 landing scorer and the wave-24 brief: "sky through a fold" by day at wv-castle-from-princes-st x 752-760,
+ *  y 424-428 and x 772-775, y 414-422, a pale plate by night at x 750-780, y 405-425). MEASURED, Node raycast from that eye: no hole -
+ *  the crag's top under the north curtain stops at z 293-298 (world y about 57.4), and over it the foot of the wall run behind (a
+ *  mapped building's wall at -629.1, 302.0 and the curtain's face and return at -631.9..-634.2, 303-304, world y 58.5-61.6, the
+ *  ground there 58.7-62.3) shows as a grey sliver by day and the floodlit foot by night. A low rock ridge from `from` to `to` (x, z,
+ *  in front of those faces), `depth` m deep, its crest `rise` m over the ground (each section jittered up to `rough` m), its feet
+ *  `sink` m in, in the crag's basalt, covers the wall foot there as the rock does elsewhere. ASSUMED form. */
+export const CRAG_PLUG={from:[-639,300.2] as Pt,to:[-623,300.2] as Pt,depth:3.2,rise:3.4,rough:.6,sink:1,sections:6} as const;
+export function cragPlug(b:Batch,ground:Pick<Terrain,'heightAt'>):void{
+ const P=CRAG_PLUG,h=(x:number,z:number)=>ground.heightAt(x,z),secs:[number,number,number][][]=[];
+ for(let i=0;i<=P.sections;i++){const f=i/P.sections,x=P.from[0]+(P.to[0]-P.from[0])*f,z=P.from[1]+(P.to[1]-P.from[1])*f,end=i===0||i===P.sections?.35:1;
+  const j=(k:number)=>(Math.sin(x*12.9898+k*78.233)*43758.5453%1)*P.rough,top=Math.max(h(x,z),h(x,z+P.depth/2+1))+P.rise*end+j(1);
+  secs.push([[x,h(x,z-P.depth/2)-P.sink,z-P.depth/2],[x,top-.6*end+j(2),z-P.depth/4],[x,top,z+P.depth/8],[x,h(x,z+P.depth/2)-P.sink,z+P.depth/2]]);}
+ for(let i=1;i<secs.length;i++)for(let k=1;k<4;k++)b.poly([secs[i-1][k-1],secs[i][k-1],secs[i][k],secs[i-1][k]],undefined,{facing:[0,.6,-1]});
+ for(const s of [secs[0],secs.at(-1)!])b.poly(s,undefined,{facing:[s===secs[0]?-1:1,.3,0]});
+}
 /** W23 C1/C6 (owner's ruling 2026-12-02 20:11: the crag rebuilt to R-wv3-a; both city scorers, d752f33c: the crag (30,34,32) at
  *  castle view x 1000-1150, y 420-480 and (48,59,33) at x 690-760, y 430-500, black facet plates at its crest, a brown texture stretched
  *  down the steep faces, a green band at the wall foot, a smeared floodlit band at night). One basalt for the drawn crag
@@ -249,7 +265,19 @@ export const CASTLE_ROCK_FACE={from:.75,to:.5,edge:30,contrast:.3,tone:.75} as c
  *  - Tone: `tone` (sRGB), a warm grey-brown; pass 2 (landing scorer, w23-crag-p1: the lit rock chalky olive at (109,111,95), 20-40
  *    levels over the walls at (89,81,76), a blue cast on the right face, a regular joint grid, drape not ledges, hard olive scrub
  *    patches) asked for lit rock about (75-90,68-80,58-68), at or just under the walls, the clefts near (30-40,28-34,24-28). */
-export const CASTLE_BASALT={tone:[84,77,69] as const,warp:1.2,col:4,colVary:1.4,joint:.14,jointBreak:[.42,.62] as [number,number],jointRun:7,cleft:.36,shelf:[4,9] as [number,number],lip:.3,undercut:.45,grade:.15,columnAmp:.1,patch:9,patchAmp:.15,scrubAt:[.6,.8] as [number,number],scrubCell:4.5,scrubDark:[.012,.024,.008] as const,scrubLight:[.03,.05,.016] as const,lit:[.7,1.5] as [number,number],litAt:[.4,.65] as [number,number],fill:.8,topDim:.45,far:[450,800] as [number,number],wrap:.5,flatten:.4,crest:45,crestFlat:.97} as const;
+/** W24 C1/C6 (both city baselines, 915006f2, and the w23 crag p2 landing scorer: the face even, 5th/95th percentile luma 34/107 over
+ *  x 640-1000, y 420-500; the lit rock (85,75,62) warm and dark against R-wv3-a's sunlit (139,143,111); the shelves stacked courses
+ *  at x 900-1180, y 420-500; thin scrub dashes where R-wv3-a has large soft clumps): more range at both ends - the `tone` greyer and
+ *  lighter, `lit` wider, the clefts (`cleft`) and undercuts (`undercut`) near black and the fill kept out of them (`cleftFill`);
+ *  each shelf tilted up to `shelfTilt` (rise per run, by column), `shelfDrop` of them dropped, its lip and undercut `shelfThick`
+ *  (a range) as thick by hash and faded out along the strike over a `lipFade` m noise; `jointDrop` of the joints dropped and the
+ *  strike swung `colSwing` m over a 19 m noise, so the columns run 4 to 12 m wide; `recessShare` of the column-and-shelf cells stand
+ *  back in shadow (`recess` of the tone, darkest under the overhang, unlit by the fill); scrub in two octaves on `scrubCell` m,
+ *  seated in the clefts and recesses too and on the whole face below `scrubLow` (world y, eased between), and ivy masses over the
+ *  face (an `ivyCell` m noise passing `ivyAt`), as soft clumps; the up-facing crest planes' sun cut `topDim` .45 to .6 (the left
+ *  crest's fold edges, x 480-600, y 385-425). The recesses and the new scrub fade out with the fill (`far`). ASSUMED, after R-wv3-a. */
+export const CASTLE_BASALT={tone:[90,88,79] as const,warp:1.2,col:4,colVary:1.4,joint:.14,jointBreak:[.42,.62] as [number,number],jointRun:7,cleft:.12,cleftFill:.95,shelf:[4,9] as [number,number],lip:.3,undercut:.72,grade:.15,columnAmp:.1,patch:9,patchAmp:.15,scrubAt:[.5,.68] as [number,number],scrubCell:7,scrubLow:[34,46] as [number,number],scrubDark:[.012,.024,.008] as const,scrubLight:[.035,.06,.018] as const,lit:[.5,1.7] as [number,number],litAt:[.4,.65] as [number,number],fill:.8,topDim:.6,far:[450,800] as [number,number],wrap:.5,flatten:.4,crest:45,crestFlat:.97,
+ shelfTilt:.2,shelfDrop:.4,shelfThick:[.55,1.5] as [number,number],lipFade:12,jointDrop:.4,colSwing:5,recess:.22,recessShare:.25,ivyCell:11,ivyAt:[.62,.77] as [number,number]} as const;
 const castleBasaltTone=()=>CASTLE_BASALT.tone.map(c=>Math.pow(c/255,2.2));
 /** The GLSL helpers both crag materials share (CASTLE_BASALT): a value noise and the basalt colour at a world point and normal. */
 function castleBasaltGlsl(map:string):string{
@@ -262,34 +290,49 @@ float castleBasaltNoise( vec3 x ) { vec3 i = floor( x ), f = fract( x ); f = f *
 float castleBasaltLit = 0.0;
 // one vertical plane's columns and shelves at strike u m and height y m: (shade, cleft, shelf top, column hash), each faded to its
 // mean as it falls under a few pixels (no moire at distance)
-vec4 castleBasaltCols( float u, float y, float steepK ) {
- float uu = u/${B.col.toFixed(2)} + ${B.colVary.toFixed(2)}*castleBasaltNoise( vec3( u/7.0, y/23.0, 1.3 ) );
+vec4 castleBasaltCols( float u, float y, float steepK, out float rec ) {
+ float uu = ( u + ${(2*B.colSwing).toFixed(2)}*( castleBasaltNoise( vec3( u/19.0, y/31.0, 5.7 ) ) - 0.5 ) )/${B.col.toFixed(2)} + ${B.colVary.toFixed(2)}*castleBasaltNoise( vec3( u/7.0, y/23.0, 1.3 ) );
  float ci = floor( uu ), cf = fract( uu ), ch = castleBasaltHash( vec3( ci, 3.1, 7.7 ) );
  float aaU = 1.0 - smoothstep( 0.15, 0.45, fwidth( uu ) ), aaY = 1.0 - smoothstep( 0.08, 0.3, fwidth( y/${B.shelf[0].toFixed(2)} ) );
- // each joint broken along its height and only some of them deep, so the columns do not read as a ruled fence
+ // each joint broken along its height and only some of them deep, so the columns do not read as a ruled fence; W24: some dropped
  float jStr = smoothstep( ${B.jointBreak[0].toFixed(2)}, ${B.jointBreak[1].toFixed(2)}, castleBasaltNoise( vec3( floor( uu + 0.5 )*1.7, y/${B.jointRun.toFixed(1)}, 4.1 ) ) );
+ jStr *= step( ${B.jointDrop.toFixed(2)}, castleBasaltHash( vec3( floor( uu + 0.5 ), 8.8, 2.2 ) ) );
  float joint = aaU*jStr*( 1.0 - smoothstep( 0.0, ${B.joint.toFixed(3)}*( 0.6 + 0.8*ch ), min( cf, 1.0 - cf ) ) );
  float hb = mix( ${B.shelf[0].toFixed(2)}, ${B.shelf[1].toFixed(2)}, castleBasaltHash( vec3( ci, 5.3, 1.1 ) ) );
- float lf = fract( y/hb + 0.5*ch + 0.5*mod( ci, 2.0 ) );
- float lip = smoothstep( 0.84, 0.92, lf ), under = smoothstep( 0.6, 0.78, lf )*( 1.0 - smoothstep( 0.82, 0.88, lf ) );
- float shelf = 1.0 + aaY*steepK*( ${B.lip.toFixed(2)}*lip - ${B.undercut.toFixed(2)}*under - ${B.grade.toFixed(2)}*( 0.5 - lf ) );
- return vec4( shelf*( 1.0 + aaU*${B.columnAmp.toFixed(3)}*( 2.0*ch - 1.0 ) ), joint, aaY*steepK*smoothstep( 0.78, 0.95, lf ), mix( 0.5, ch, aaU ) );
+ // W24: each column's shelves tilted, some dropped, of varied thickness, their lips fading out along the strike
+ float band = ( y + ${B.shelfTilt.toFixed(2)}*( 2.0*castleBasaltHash( vec3( ci, 9.1, 3.3 ) ) - 1.0 )*u )/hb + 0.5*ch + 0.5*mod( ci, 2.0 );
+ float bi = floor( band ), lf = fract( band ), th = mix( ${B.shelfThick[0].toFixed(2)}, ${B.shelfThick[1].toFixed(2)}, castleBasaltHash( vec3( ci, bi, 4.4 ) ) );
+ float keep = step( ${B.shelfDrop.toFixed(2)}, castleBasaltHash( vec3( ci, bi, 6.6 ) ) )*smoothstep( 0.3, 0.6, castleBasaltNoise( vec3( u/${B.lipFade.toFixed(1)}, bi*1.7, 2.9 ) ) );
+ float lip = smoothstep( 1.0 - 0.16*th, 1.0 - 0.08*th, lf ), under = smoothstep( 0.84 - 0.24*th, 0.84 - 0.06*th, lf )*( 1.0 - smoothstep( 0.82, 0.88, lf ) );
+ float shelf = 1.0 + aaY*steepK*keep*( ${B.lip.toFixed(2)}*lip - ${B.undercut.toFixed(2)}*under - ${B.grade.toFixed(2)}*( 0.5 - lf ) );
+ // W24: some column-and-shelf cells stand back in shadow (darkest under the overhang above, easing down), their sides on the joints
+ float side = smoothstep( 0.0, 0.25, min( cf, 1.0 - cf ) ), rh = castleBasaltHash( vec3( ci, bi, 2.7 ) );
+ rec = aaU*aaY*steepK*side*step( rh, ${B.recessShare.toFixed(2)} )*( 0.6 + 0.4*rh/${B.recessShare.toFixed(2)} )*smoothstep( 0.0, 0.7, lf );
+ return vec4( shelf*( 1.0 + aaU*${B.columnAmp.toFixed(3)}*( 2.0*ch - 1.0 ) ), joint, aaY*steepK*keep*smoothstep( 0.78, 0.95, lf ), mix( 0.5, ch, aaU ) );
 }
 vec3 castleBasalt( vec3 w, vec3 n ) {
  vec3 q = w + ${B.warp.toFixed(2)}*vec3( castleBasaltNoise( w/5.0 ) - 0.5, 0.5*( castleBasaltNoise( w/5.0 + 2.3 ) - 0.5 ), castleBasaltNoise( w/5.0 + 7.1 ) - 0.5 );
  float wx = pow( abs( n.x ), 4.0 ), wz = pow( abs( n.z ), 4.0 ), ws = max( wx + wz, 1e-4 );
  float steepK = 1.0 - smoothstep( 0.6, 0.9, abs( n.y ) );
  // the face's strike: each vertical plane's own pattern, blended by how far the face turns to it
- vec4 c = ( castleBasaltCols( q.z, q.y, steepK )*wx + castleBasaltCols( q.x + 61.7, q.y, steepK )*wz )/ws;
+ float recX, recZ;
+ vec4 c = ( castleBasaltCols( q.z, q.y, steepK, recX )*wx + castleBasaltCols( q.x + 61.7, q.y, steepK, recZ )*wz )/ws;
  float p = 0.65*castleBasaltNoise( q/${B.patch.toFixed(2)} ) + 0.35*castleBasaltNoise( q/${(B.patch/2.7).toFixed(2)} + 4.7 );
  vec3 rock = vec3( ${t} )*c.x*( 1.0 + ${B.patchAmp.toFixed(3)}*( 2.0*p - 1.0 ) );
  rock *= mix( 1.0, ${B.cleft.toFixed(2)}, c.y );
- castleBasaltLit = smoothstep( ${B.litAt[0].toFixed(2)}, ${B.litAt[1].toFixed(2)}, 0.5*p + 0.5*c.w )*( 1.0 - 0.7*c.y );
- // scrub: soft clumps in the clefts and on the shelves' tops only (and on the gentler crest), never on an open face
- float seat = max( c.z, smoothstep( 0.6, 0.85, abs( n.y ) ) );
- float clump = smoothstep( ${B.scrubAt[0].toFixed(2)}, ${B.scrubAt[1].toFixed(2)}, castleBasaltNoise( q/${B.scrubCell.toFixed(2)} + 9.3 ) );
+ // W24: the recessed cells near black and unlit (gone with the fill past the far fade, so the far Castle stays one dark mass)
+ float near = 1.0 - smoothstep( ${B.far[0].toFixed(1)}, ${B.far[1].toFixed(1)}, length( w - cameraPosition ) );
+ float rec = near*( recX*wx + recZ*wz )/ws;
+ rock *= mix( 1.0, ${B.recess.toFixed(2)}, rec );
+ castleBasaltLit = smoothstep( ${B.litAt[0].toFixed(2)}, ${B.litAt[1].toFixed(2)}, 0.7*p + 0.3*c.w )*( 1.0 - ${B.cleftFill.toFixed(2)}*max( c.y, rec ) );
+ // scrub: soft clumps in the clefts and on the shelves' tops (and on the gentler crest, and anywhere on the lower face), never on an
+ // open upper face
+ float seat = max( max( c.z, 0.8*c.y ), max( smoothstep( 0.6, 0.85, abs( n.y ) ), max( rec, near*( 1.0 - smoothstep( ${B.scrubLow[0].toFixed(1)}, ${B.scrubLow[1].toFixed(1)}, w.y ) ) ) ) );
+ float clump = smoothstep( ${B.scrubAt[0].toFixed(2)}, ${B.scrubAt[1].toFixed(2)}, 0.65*castleBasaltNoise( q/${B.scrubCell.toFixed(2)} + 9.3 ) + 0.35*castleBasaltNoise( q/${(B.scrubCell/2.3).toFixed(2)} + 3.7 ) );
  vec3 scrub = mix( vec3( ${B.scrubDark.map(v=>v.toFixed(3)).join(', ')} ), vec3( ${B.scrubLight.map(v=>v.toFixed(3)).join(', ')} ), castleBasaltNoise( q/1.3 + 2.0 ) );
- return mix( rock, scrub, clump*seat );
+ // W24: ivy and scrub in large soft masses over the face too (an ivyCell m noise passing ivyAt), near only
+ float ivy = near*smoothstep( ${B.ivyAt[0].toFixed(2)}, ${B.ivyAt[1].toFixed(2)}, castleBasaltNoise( q/${B.ivyCell.toFixed(1)} + 21.7 ) )*( 0.5 + 0.5*clump );
+ return mix( rock, scrub, max( clump*seat, ivy ) );
 }`;
 }
 /** The day fill (CASTLE_BASALT.fill) on the rock: `weight` the share of the fragment that is rock. */
@@ -1605,6 +1648,8 @@ gablets(ring,sb+t.top);pinnacles(below,y,ring);if(k<SCOTT_TIERS.length-1)walk(ri
  // wave 7: the scrub clumps on both crags (CASTLE_CRAG.clumps), one mesh
  const cragScrub=new Batch({colored:true});
  const crag=new Batch({colored:true}),wallsFrom=monuments.positions.length;castleWalls(monuments,LANDUSE.castleWalls,ground,crag,castleBuildingAt(),cragScrub);castleBattery(monuments,ground);
+ // W24 C1: the rock ridge over the north curtain's foot (CRAG_PLUG)
+ cragPlug(crag,ground);
  for(let i=wallsFrom;i<monuments.positions.length;i+=3)if(inCastle([monuments.positions[i],monuments.positions[i+2]]))for(let k=0;k<3;k++)monuments.colors[i+k]*=CASTLE_TONE.walls[k]*CASTLE_RUBBLE.curtain[k];
  // (the white marble statue under the Scott canopy is drawn with the monument above; W15 C2, both city scorers: the front arch "a
  // solid dark recess", where in R-wv3-b the statue sits under the open canopy: on the canopy's axis (the spire part's centre), not
