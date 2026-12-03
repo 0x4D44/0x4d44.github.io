@@ -534,6 +534,8 @@ export function waverleyKneeBraces(plan:Pick<WaverleyStationPlan,'columns'|'gutt
   const g=plan.gutters.find(([x,a,b])=>Math.abs(x-c.x)<K.near&&c.z>Math.min(a,b)&&c.z<Math.max(a,b));if(!g)continue;
   const [gx,a,b]=g,lo=Math.min(a,b)+K.margin,hi=Math.max(a,b)-K.margin;
   for(const k of [-1,1]){const z=c.z+k*K.reach;if(z>lo&&z<hi)out.push([[c.x,foot,c.z],[gx,top,z]]);}}
+ return out;
+}
 /** Wave 24, S3 (station baselines 915006f2; brief wv-r24 platforms items 2 and 4).
  *  `coper` (s1 S3 item 2: "make the coper a crisp white lip rather than a gradient"): the coper's top in the nosing top's own pale tone
  *  (WAVERLEY_EDGE_BANDS[0], which W5 pins),
