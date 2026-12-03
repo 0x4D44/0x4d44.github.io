@@ -60,8 +60,8 @@ test('W24 S2 item 2: a chord\'s riveted underside reads as a flanged plate near,
 
 test('W24 S2 item 3: the plan diagonals are slighter and paler than BASE\'s',()=>{
  const fs=ironFs(),V=WAVERLEY_W24_STEEL,U=WAVERLEY_W8_IRON_UV;
- assert.ok(V.brace<.14&&V.brace>=.06,'narrower than the 0.14 m braces');
- assert.match(fs,new RegExp(`abs\\(floor\\(vIronUv\\.y\\)-${U.angle.toFixed(4).replace('.','\\.')}\\) < 0\\.5\\) waverleyUnderK = mix\\( waverleyUnderK, 1\\.0, 0\\.4500 \\);`));
+ assert.ok(V.brace<.14&&V.brace>=.06,'narrower than the 0.14 m braces');assert.ok(V.braceLift>.45,'paler');
+ assert.match(fs,new RegExp(`abs\\(floor\\(vIronUv\\.y\\)-${U.angle.toFixed(4).replace('.','\\.')}\\) < 0\\.5\\) waverleyUnderK = mix\\( waverleyUnderK, 1\\.0, 0\\.5500 \\);`));
  // the braces as drawn: every angle-class quad V.brace wide (square to its run, measured on the underside's plan)
  const sec=waverleyStructureBatches(plan,{detail:true}).secondary,p=sec.positions,uv=sec.uvs;let n=0;
  for(let i=0;i+3<p.length/3;i+=4){if(Math.floor(uv[i*2+1]!)!==U.angle)continue;

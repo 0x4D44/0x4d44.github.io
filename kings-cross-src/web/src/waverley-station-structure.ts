@@ -506,7 +506,8 @@ export const WAVERLEY_W22_STEEL={under:{k:.58,side:.86,from:.15,to:.85},splice:{
  *  bottom chord `reach` m from the column's axis (the brace's end buried in the chord's middle). A riveted flat bar `width` m thick and
  *  `depth` m deep, its two broad faces and its underside (the top faces the glass: 6 triangles a brace). Only where the gutter girder runs
  *  on `margin` m past the brace's end. Not along the platform girder: there a brace would cross in front of the gilt capital in the
- *  frozen views that look along the platforms. White iron (the W5 ruling). ASSUMED sizes and placement, read off R-wv1-b, R-wv1-b3. */
+ *  frozen views that look along the platforms. White iron (the W5 ruling), in the ironwork's draw (not the secondary steel: W4 holds
+ *  that between the ties and the glass). ASSUMED sizes and placement, read off R-wv1-b, R-wv1-b3. */
 /** Wave 24, S2 items 2-3 (station baselines 915006f2 s1 and s2).
  *  Item 2 (both: "the chords and diagonals are square grey bars", wv-roof-underside x 0-640, y 100-260; "chord luma about 128 against
  *  about 140 in b"; R-wv1-b3 shows flanged, riveted plate chords in lighter white paint): a riveted underside (the chords', rafters')
@@ -520,8 +521,10 @@ export const WAVERLEY_W22_STEEL={under:{k:.58,side:.86,from:.15,to:.85},splice:{
  *  Item 3 (both: "the plan diagonals dominate wv-platform-5-west at x 300-800, y 0-300"; R-wv1-b3 reads as a rectangular grid of
  *  trusses and purlins): the braces under the rafters (the angle class) are `brace` m wide (were WAVERLEY_W7_MEMBERS.brace, 0.14 m) and
  *  eased `braceLift` of the way out of W22's under-shading, so they sit paler and slighter against the glass and the transverse girders
- *  and purlins lead. No triangles. ASSUMED tones and sizes, read off R-wv1-b, R-wv1-b3. */
-export const WAVERLEY_W24_STEEL={lip:.2,lipTone:1.14,heel:.235,heelTone:.84,fade:[.1,.2] as const,chordLift:.3,webLift:1.25,brace:.09,braceLift:.45} as const;
+ *  and purlins lead. Pass 3 (focused run): 0.09 m took the braces' plan reach under the 2 m waverley-station.test.ts W5 counts a
+ *  brace by, so 0.125 m (0.06 m more reach than that floor needs is not there: 1.90 m of run + 1.69 x half-width), paler instead (0.45 -> 0.55).
+ *  No triangles. ASSUMED tones and sizes, read off R-wv1-b, R-wv1-b3. */
+export const WAVERLEY_W24_STEEL={lip:.2,lipTone:1.14,heel:.235,heelTone:.84,fade:[.1,.2] as const,chordLift:.3,webLift:1.25,brace:.125,braceLift:.55} as const;
 export const WAVERLEY_W24_KNEE={foot:.55,reach:1.25,width:.1,depth:.16,margin:.3,near:.5} as const;
 /** The knee braces (WAVERLEY_W24_KNEE): [foot, end] a brace, world metres, the foot on the column's axis. */
 export function waverleyKneeBraces(plan:Pick<WaverleyStationPlan,'columns'|'gutters'>):[V3,V3][]{
