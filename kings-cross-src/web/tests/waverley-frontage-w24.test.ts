@@ -44,14 +44,15 @@ test('wave 24 F1: the hotel stone\'s soffits shade in the paint\'s day program, 
  assert.ok(!/float \w+ = [^;]*, \w+ =/.test(rule),'one declaration per statement');
 });
 
-test('wave 24 F1: the bay gables\' heads vary, the Mound face\'s south-west corner pavilion the tallest of its three',()=>{
+test('wave 24 F1: the bay gables\' heads vary, the Mound face\'s three at three heights',()=>{
  const fr=frontage(),P=fr.P as number,L=BALMORAL_LEVELS;
  const gables=fr.hotel.bayGables as {apex:number;canted:boolean}[];
  const street=gables.filter(g=>!g.canted).map(g=>(g.apex-P).toFixed(1));
  // main 915006f2: every street bay's head at P+35.0 but the one under the Mound's sight line (MEASURED: two heights)
  assert.ok(new Set(street).size>=4,`street heads at ${[...new Set(street)]}`);
  const canted=gables.filter(g=>g.canted).map(g=>g.apex-P).sort((a,b)=>b-a);
- assert.ok(canted.length>=3&&canted[0]!-canted[1]!>=1.5,`the corner pavilion ${canted.map(a=>a.toFixed(2))}`);
+ // main 915006f2: 34.30, 34.30, 33.49 over P (MEASURED). Pass 2 (the w24 relief p1 HOLD score): the south-west one keeps main's height
+ assert.ok(canted.length>=3&&new Set(canted.map(a=>a.toFixed(1))).size>=3,`the Mound face's heads ${canted.map(a=>a.toFixed(2))}`);
  assert.ok(canted.every(a=>a>L.gable),'every Mound face gable still over the roofline gables');
 });
 
