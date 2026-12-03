@@ -151,7 +151,14 @@ ${balmoralPaintSoot('step(vPaintStone.x,-0.5)',P,'step(1.5,vPaintStone.y)')}
  if(vBridgeSun>0.0){vec3 keyColour=directionalLights[0].color;float warm=clamp(4.0*(keyColour.r-keyColour.b)/max(keyColour.r,1e-3),0.0,1.0);
   vec3 upView=normalize((viewMatrix*vec4(0.0,1.0,0.0,0.0)).xyz);
   reflectedLight.directDiffuse+=vBridgeSun*warm*max(dot(upView,directionalLights[0].direction),0.0)*keyColour*BRDF_Lambert(diffuseColor.rgb);}
-#endif`);
+#endif`+(rear?'':`
+// wave 24 (waverley-frontage-bridges.ts WAVERLEY_PARAPET_INNER): by day the parapet's deck-side faces, marked negative so the night's
+// outward (step 0.25) and deck-side (under 0.001) pools read them as before, take that share of the warm sun too
+#if NUM_DIR_LIGHTS > 0
+ if(vBridgeSun<0.0){vec3 keyColour=directionalLights[0].color;float warm=clamp(4.0*(keyColour.r-keyColour.b)/max(keyColour.r,1e-3),0.0,1.0);
+  vec3 upView=normalize((viewMatrix*vec4(0.0,1.0,0.0,0.0)).xyz);
+  reflectedLight.directDiffuse-=vBridgeSun*warm*max(dot(upView,directionalLights[0].direction),0.0)*keyColour*BRDF_Lambert(diffuseColor.rgb);}
+#endif`));
  };
  paintMat.customProgramCacheKey=()=>'waverley-frontage-bridge-sun'+(rearNight()?'+rear-column-night':'');
  const tex=(t:THREE.CanvasTexture|null)=>{if(t)ownedTextures.push(t);return t;};

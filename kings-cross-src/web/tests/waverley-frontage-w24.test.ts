@@ -70,7 +70,7 @@ test('wave 24 F5: the head fan\'s point fixings in the ribs\' steel, its slots g
 test('wave 24 F6: the Waverley Bridge parapet\'s deck-side panels take the warm sun\'s extra light, its recesses still none',()=>{
  const g=mesh('waverley-frontage-structure').geometry,C=g.getAttribute('color'),S=g.getAttribute('bridgeSun'),W=WAVERLEY_PARAPET;
  const count=Math.round(frontage().waverleyBridge.frame.length/2.2),skin=WAVERLEY_PARAPET_SKIN.panel===W.panel?count*2*4:0;
- let lit=0,recess=0;for(let i=0;i<C.count;i++){if(same(C,i,W.panel)&&S.getX(i)>0)lit++;if(same(C,i,W.recess)&&S.getX(i)>0)recess++;}
+ let lit=0,recess=0;for(let i=0;i<C.count;i++){if(same(C,i,W.panel)&&S.getX(i)!==0)lit++;if(same(C,i,W.recess)&&S.getX(i)!==0)recess++;}
  // main 915006f2: only the outward skin's panels lit (MEASURED); now each raised panel's deck-side face (4 vertices) as well
  assert.ok(lit-skin>=2*W.perBay*count*4-48,`${lit} lit panel vertices, ${skin} of them the skin's`);
  assert.equal(recess,0,'every recess in shade');
