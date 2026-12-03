@@ -80,7 +80,8 @@ test('pass 2: the ground cover’s steep faces in the Castle box wear the crag m
  m.material.onBeforeCompile(sh as never,undefined as never);
  // re-pinned W23 (owner's ruling 2026-12-02 20:11, the crag rebuilt to R-wv3-a): the projection moved into the shared basalt
  // (CASTLE_BASALT), which lays the rock on the face's strike, the world's two vertical planes blended (u), with the height (v)
- assert.ok(sh.fragmentShader.includes('// castle-rock-face-begin')&&sh.fragmentShader.includes('castleBasalt(vCastleRockW, n)')&&sh.fragmentShader.includes('castleBasaltCols( q.z, q.y, steepK )*wx'),'the rock-face projection');
+ // re-pinned W24 (crag second step, C1/C6 deliberately: each plane's columns also hand back their recessed cells, an out parameter; same check)
+ assert.ok(sh.fragmentShader.includes('// castle-rock-face-begin')&&sh.fragmentShader.includes('castleBasalt(vCastleRockW, n)')&&sh.fragmentShader.includes('castleBasaltCols( q.z, q.y, steepK, recX )*wx'),'the rock-face projection');
  assert.equal((sh.uniforms.castleRockMap?.value as THREE.Texture|undefined)?.name,'waverley-crag-joints');
 });
 

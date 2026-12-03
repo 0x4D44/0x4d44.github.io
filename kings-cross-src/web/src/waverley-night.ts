@@ -443,9 +443,10 @@ export const stepsPoolGain = (along:number, depth:number) => {const drop=Math.ma
  return STEPS_POOL.floor*(along>=STEPS_POOL_DIM.flag-1?STEPS_POOL_DIM.floor:1)*stepsTreeFill(along)+STEPS_POOL.peak*Math.exp(-a*a/(w*w))*Math.exp(-drop/STEPS_POOL.fall);};
 /** W24 C1 (the w23 crag p2 landing scorer and the wave-24 brief: by night the crag floodlit nearly as bright as the walls edge to edge,
  *  wv-castle-from-princes-st x 470-1180, y 380-520): on the rock's materials (`names`) only, the wash falls from the full at `down[1]`
- *  m (world y, the crest under the walls) to `foot` of it at `down[0]` m, and across the face it dips by up to `across` in broad pools
+ *  m (world y, the crest under the walls) to `foot` of it at `down[0]` m (pass 1b: .2 from 30 m left the rock's foot at 30 m under
+ *  .2 of the crest's, against the wave-3 ruling that the flood reaches the foot, waverley-city-w3-calton-castle.test.ts), and across the face it dips by up to `across` in broad pools
  *  (two sines on world x, `pools` m: the lamps stand apart), so the walls read brighter than the rock. ASSUMED; night only. */
-export const CASTLE_NIGHT_ROCK = {names:['waverley-castle-crag','waverley-crag-scrub','waverley-ground-cover'] as readonly string[], down:[30,60] as const, foot:.2, across:.55, pools:[9,5]} as const;
+export const CASTLE_NIGHT_ROCK = {names:['waverley-castle-crag','waverley-crag-scrub','waverley-ground-cover'] as readonly string[], down:[24,60] as const, foot:.5, across:.55, pools:[9,5]} as const;
 export const CASTLE_NIGHT = {colour:[1.0,0.72,0.42], gain:3.3, top:.5, fallFrom:50, fallTo:100, rockFrom:6, rockTo:60, northFrom:215, northTo:290, rock:.6} as const;
 /** Wave 16 C1 (city scorer 1, 1e96ba5b: the floodlit walls "near-white and flat", wv-castle-from-princes-st night x 520-700, y 355-400 and
  *  x 930-1095, y 385-415, the right range (227,216,196); the Castle by night is lit from below, its walls brightest at the foot): on the

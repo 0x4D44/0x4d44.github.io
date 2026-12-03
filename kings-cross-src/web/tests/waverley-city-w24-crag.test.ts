@@ -63,7 +63,7 @@ test('W24: the wall foot over the crag\'s top at the castle view x 752-775, y 41
 
 test('W24: by night the rock\'s flood falls off down the face and across it, under the walls\'; the walls keep theirs',()=>{
  const N=CASTLE_NIGHT_ROCK;
- assert.ok(N.foot<=.3&&N.down[1]-N.down[0]>=20&&N.across>=.3,'a real fall, down and across');
+ assert.ok(N.foot<=.55&&N.down[1]-N.down[0]>=20&&N.across>=.3,'a real fall, down and across');
  const local=buildWaverleyScene({lighting:false}),undo=lightWaverleyNight(local.group,.6),glow=createWaverleyGlow(local.group);glow.setLevel(1);
  try{
   let n=0;
@@ -73,7 +73,8 @@ test('W24: by night the rock\'s flood falls off down the face and across it, und
   for(const name of ['waverley-city-monuments','waverley-building-walls']){const m=local.group.getObjectByName(name) as THREE.Mesh;
    const fs=compile(m.material as THREE.Material).fragmentShader;assert.ok(!block(fs,'castle-wash').includes('castle-rock-flood'),`${name} keeps its wash`);}
  }finally{glow.dispose?.();undo?.();local.dispose();}
- // the fall's own numbers (mirrored from the GLSL): at the crag's foot under a third of the crest's, and the pools dip by `across`
+ // the fall's own numbers (mirrored from the GLSL): low on the face well under the crest's (the wave-3 ruling keeps the foot lit:
+ // waverley-city-w3-calton-castle.test.ts)
  const down=(y:number)=>{const t=Math.max(0,Math.min(1,(y-N.down[0])/(N.down[1]-N.down[0])));return N.foot+(1-N.foot)*t*t*(3-2*t);};
- assert.ok(down(32)<=down(60)/3,'darker down the face');
+ assert.ok(down(32)<=.6*down(60),'darker down the face');
 });
