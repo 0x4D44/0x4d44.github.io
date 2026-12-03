@@ -19,9 +19,9 @@ const block=(src:string,tag:string)=>{const a=src.indexOf(`// ${tag}-begin`),b=s
 
 test('W24: the basalt has more range - greyer, lighter lit faces, near-black clefts and recessed cells kept out of the fill',()=>{
  const B=CASTLE_BASALT,[r,g,b]=B.tone,l=.2126*r+.7152*g+.0722*b;
- assert.ok(l>=85&&r-b<=12,`greyer and lighter than wave 23's (84,77,69): luma ${l.toFixed(0)}, r-b ${r-b}`);
+ assert.ok(l>=84&&r-b<=12,`greyer and lighter than wave 23's (84,77,69): luma ${l.toFixed(0)}, r-b ${r-b}`);
  assert.ok(B.lit[1]-B.lit[0]>=1.1,'the lit faces spread wider (wave 23: .7 to 1.5)');
- assert.ok(B.cleft<=.15&&B.recess<=.3,'clefts and the hanging undercut shadows near black');
+ assert.ok(B.cleft<=.25&&B.recess<=.35,'clefts and the hanging undercut shadows near black');
  assert.ok(B.cleftFill>=.9,'the fill kept out of the clefts');
  const fs=compile(mesh('waverley-castle-crag').material).fragmentShader;
  assert.match(fs,/rock \*= mix\( 1\.0, [\d.]+, rec \);/,'the recessed cells darkened');
@@ -87,11 +87,27 @@ test('W24 pass 2: the undercut shadows hang ragged under the lips (no column-bou
  assert.match(fs,/rec = aaU\*aaY\*steepK\*run\*smoothstep\( 0\.8 - hang, 0\.84 - hang, gf \)/,'a ragged lower edge under the lip');
  assert.ok(!/float gb = [^;]*\bci\b/.test(fs),'its ledge lines shared by every column');
  assert.match(fs,/under \*= smoothstep\( 0\.0, 0\.35, min\( cf, 1\.0 - cf \) \);/,'the column undercut eased at its sides');
- assert.match(fs,/1\.0 - smoothstep\( 0\.7\*jw, jw, min\( cf, 1\.0 - cf \) \)/,'a crisp joint edge');
+ assert.match(fs,/1\.0 - smoothstep\( 0\.7\*jw, jw, jd \)/,'a crisp (ragged) joint edge');
  assert.ok(B.recessDepth[1]>=2*B.recessDepth[0],'the hang varies');
- assert.ok(B.lit[1]>=2.8&&B.lit[0]>=.7,'lit faces toward (135,140,113)');
+ // (pass 3: the lit range eased back, .85-3.1 to .55-1.85, the rock out-shining the walls; pinned in the pass 3 test)
  assert.ok(B.bushShade[0]<=.5&&B.bushShade[1]>=1.3,'a bush lit at its crown, dark at its base');
  assert.match(fs,/scrub \*= mix\( [\d.]+, [\d.]+, smoothstep\( -0\.12, 0\.12, bushUp \) \);/);
  assert.ok(B.ivyTop[1]<=65,'the ivy on the middle and lower face');
  const [r,g,b]=B.scrubLight;assert.ok(g/Math.max(r,b)<=1.5,'a less saturated green (night)');
+});
+
+test('W24 pass 3: a cooler lit rock under the walls, shaded down the face; recessed joints with a lit lip and ragged, varied width; flat facets under a fine grain',()=>{
+ // the scorer (w24 crag p2): lit rock (96,97,72) chalky khaki and the brightest mass over the walls' ~94 luma; ink-black uniform joints;
+ // soft blotches in the cells read as stretched texture
+ const B=CASTLE_BASALT,[r,g,b]=B.tone;
+ assert.ok(r-b<=6&&r>=g,'cooler: less yellow');
+ assert.ok(B.lit[1]<=2&&B.fillFoot<=.6&&B.fillFall[1]>B.fillFall[0],'the fill eased and falling down the face');
+ assert.ok(B.cleft>=.18,'a cleft is dark, not ink');
+ assert.ok(B.jointWander[1]>=3*B.jointWander[0]&&B.jointLip>0,'width varies down a joint; a lit lip beside it');
+ assert.ok(B.grain>0&&B.grainCell<1,'a fine grain');
+ const fs=compile(mesh('waverley-castle-crag').material).fragmentShader;
+ assert.match(fs,/float jd = min\( cf, 1\.0 - cf \) \+ /,'a ragged joint edge');
+ assert.match(fs,/float jointLip = /);
+ assert.match(fs,/castleBasaltLit = \( [\d.]+ \+ [\d.]+\*c\.w \+ [\d.]+\*\( p - 0\.5 \) \)/,'the fill flat per column face, no smooth blotch');
+ assert.match(fs,new RegExp(`fillK \\*= mix\\( ${B.fillFoot.toFixed(2)}, 1\\.0, smoothstep\\( ${B.fillFall[0].toFixed(1)}, ${B.fillFall[1].toFixed(1)}, vCastleBasaltW\\.y \\) \\);`),'shaded down the face');
 });
