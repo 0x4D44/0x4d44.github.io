@@ -535,7 +535,8 @@ export function waverleyKneeBraces(plan:Pick<WaverleyStationPlan,'columns'|'gutt
   const [gx,a,b]=g,lo=Math.min(a,b)+K.margin,hi=Math.max(a,b)-K.margin;
   for(const k of [-1,1]){const z=c.z+k*K.reach;if(z>lo&&z<hi)out.push([[c.x,foot,c.z],[gx,top,z]]);}}
 /** Wave 24, S3 (station baselines 915006f2; brief wv-r24 platforms items 2 and 4).
- *  `coper` (s1 S3 item 2: "make the coper a crisp white lip rather than a gradient"): the coper's top and the nosing's top one pale tone,
+ *  `coper` (s1 S3 item 2: "make the coper a crisp white lip rather than a gradient"): the coper's top in the nosing top's own pale tone
+ *  (WAVERLEY_EDGE_BANDS[0], which W5 pins),
  *  edge to back (wave 22's brake-dusted front, shading to grey, is withdrawn); the nosing's dark face under it (W5) gives the crisp edge.
  *  `cess` (s2 S3 item 1: "the track-edge grime is faint (wv-platform-5-west x 250-640, y 440-800); b2 shows a darker, browner band"): the
  *  trackbed along every platform face, from the face's foot out across the near rail into the four-foot, to `inside` m short of the
@@ -549,7 +550,7 @@ export function waverleyKneeBraces(plan:Pick<WaverleyStationPlan,'columns'|'gutt
  *  up to `dark` darker and `warm` browner; where a pixel covers `fade` m the mottle fades to its mean (half), so at range the walking
  *  line is an even, slightly darker band, never noise. Shader only, day and night alike (the surface's own colour); no triangles.
  *  ASSUMED tones and sizes, read off R-wv1-b2 (the dark ballast between the platform and the near rail; the worn flags). */
-export const WAVERLEY_W24_PLATFORM={coper:0xd8d7d1,walk:{band:[.9,1.5,3.4,5] as const,mottle:[.9,.38] as const,cut:[.32,.72] as const,dark:.26,warm:.04,fade:[.03,.1] as const},cess:{inside:.35,width:1.6,min:.15,lift:.13,face:0x342d27,out:0x3f3630,mid:.7,edge:0x5a5148,sample:3,fit:.05}} as const;
+export const WAVERLEY_W24_PLATFORM={coper:0xd9d7d0,walk:{band:[.9,1.5,3.4,5] as const,mottle:[.9,.38] as const,cut:[.32,.72] as const,dark:.26,warm:.04,fade:[.03,.1] as const},cess:{inside:.35,width:1.6,min:.15,lift:.13,face:0x342d27,out:0x3f3630,mid:.7,edge:0x5a5148,sample:3,fit:.05}} as const;
 /** The cess band along every track face of the plan (WAVERLEY_W24_PLATFORM.cess), vertex-coloured, for the platform edges' draw. */
 export function waverleyCessGrime(plan:Pick<WaverleyStationPlan,'frames'>,tracks:readonly TrackSegment[]):Batch{
  const C=WAVERLEY_W24_PLATFORM.cess,S=WAVERLEY_STRUCTURE,b=new Batch({colored:true,uv:false}),y=WAVERLEY_LEVELS.ground+C.lift,face=rgb(C.face),out=rgb(C.out),edge=rgb(C.edge);
@@ -1217,7 +1218,7 @@ function structureBatches(plan:WaverleyStationPlan,detail:boolean):WaverleyStruc
   let along=0;
   for(const e of f.edges){
    if(e.kind==='track'&&e.length>1e-6){
-    const o:Pt=[-e.inward[0]*S.coperLip,-e.inward[1]*S.coperLip],top=deck+S.stripLift,bot=deck-S.coperNose,cl=rgb(detail?WAVERLEY_W24_PLATFORM.coper:WAVERLEY_EDGE_BANDS[0].color);// wave 24: the lip's top the coper's own white
+    const o:Pt=[-e.inward[0]*S.coperLip,-e.inward[1]*S.coperLip],top=deck+S.stripLift,bot=deck-S.coperNose,cl=rgb(WAVERLEY_EDGE_BANDS[0].color);// (wave 24: the coper's top takes this same tone, WAVERLEY_W24_PLATFORM.coper)
     // Wave 5 (`detail`): the nosing's face and soffit in the darker weathered stone, so the coper reads as a stone band with an edge.
     const nose=detail?rgb(WAVERLEY_W5_COLOURS.nosing):cl;
     lip.poly([[e.a[0]+o[0],bot,e.a[1]+o[1]],[e.b[0]+o[0],bot,e.b[1]+o[1]],[e.b[0]+o[0],top,e.b[1]+o[1]],[e.a[0]+o[0],top,e.a[1]+o[1]]],undefined,{facing:[-e.inward[0],0,-e.inward[1]],color:nose});
