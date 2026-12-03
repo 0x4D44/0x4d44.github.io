@@ -499,6 +499,38 @@ export const WAVERLEY_W21_STEEL={
  *  its back edge (the nosing's top stays pale, W5) (vertex colours, no triangles); `grime` the paving's grime behind it, darker and
  *  browner and less broken along the edge (WAVERLEY_W21_SLAB_WEAR.grime was .24 / .05 / low .45). ASSUMED tones and sizes, read off R-wv1-b, R-wv1-b2, R-wv1-b3. No triangles. */
 export const WAVERLEY_W22_STEEL={under:{k:.58,side:.86,from:.15,to:.85},splice:{pitch:2.4,half:.3},coperEdge:[.6,.52,.42] as const,grime:{dark:.36,warm:.1,low:.8}} as const;
+/** Wave 24, S2 item 1 (station baselines 915006f2 s1 and s2, both: "no bracket or knee-brace from the capital to the girder"; in
+ *  wv-roof-underside x 540-620, y 140-175 "the capital ends in a black stub ... with no visible bearing"; R-wv1-b, b3 show deep members
+ *  springing from the capitals): a knee brace each side of every column, in the plane of the gutter girder over it (the transverse lattice
+ *  girder, across the platform), from the shaft `foot` m under the capital's necking (clear under its leaves) up and out to the girder's
+ *  bottom chord `reach` m from the column's axis (the brace's end buried in the chord's middle). A riveted flat bar `width` m thick and
+ *  `depth` m deep, its two broad faces and its underside (the top faces the glass: 6 triangles a brace). Only where the gutter girder runs
+ *  on `margin` m past the brace's end. Not along the platform girder: there a brace would cross in front of the gilt capital in the
+ *  frozen views that look along the platforms. White iron (the W5 ruling). ASSUMED sizes and placement, read off R-wv1-b, R-wv1-b3. */
+/** Wave 24, S2 items 2-3 (station baselines 915006f2 s1 and s2).
+ *  Item 2 (both: "the chords and diagonals are square grey bars", wv-roof-underside x 0-640, y 100-260; "chord luma about 128 against
+ *  about 140 in b"; R-wv1-b3 shows flanged, riveted plate chords in lighter white paint): a riveted underside (the chords', rafters')
+ *  reads as a flanged plate: inside the arris, a lit flange lip out to `lip` of its width from each edge at `lipTone`, then the shadowed
+ *  heel of the angle to `heel` at `heelTone`, the plate between as before (its rivet rows at 0.25 and 0.75 untouched); the bands fade
+ *  out where a pixel spans more than `fade` of the face, so far chords keep BASE's plain face. And such an underside is less in the
+ *  shade (W22's under-shading eased `chordLift` of the way to none, paint and glow alike): the lighter white paint from below (W5: the
+ *  vertex paint stays the white iron). Shader only.
+ *  Item 3 (both: "the plan diagonals dominate wv-platform-5-west at x 300-800, y 0-300"; R-wv1-b3 reads as a rectangular grid of
+ *  trusses and purlins): the braces under the rafters (the angle class) are `brace` m wide (were WAVERLEY_W7_MEMBERS.brace, 0.14 m) and
+ *  eased `braceLift` of the way out of W22's under-shading, so they sit paler and slighter against the glass and the transverse girders
+ *  and purlins lead. No triangles. ASSUMED tones and sizes, read off R-wv1-b, R-wv1-b3. */
+export const WAVERLEY_W24_STEEL={lip:.2,lipTone:1.14,heel:.235,heelTone:.84,fade:[.1,.2] as const,chordLift:.3,brace:.09,braceLift:.45} as const;
+export const WAVERLEY_W24_KNEE={foot:.55,reach:1.25,width:.1,depth:.16,margin:.3,near:.5} as const;
+/** The knee braces (WAVERLEY_W24_KNEE): [foot, end] a brace, world metres, the foot on the column's axis. */
+export function waverleyKneeBraces(plan:Pick<WaverleyStationPlan,'columns'|'gutters'>):[V3,V3][]{
+ const S=WAVERLEY_STRUCTURE,K=WAVERLEY_W24_KNEE,underGirder=S.platformGirderTop-S.platformGirderDepth;
+ const foot=underGirder-S.abacus-S.capitalHeight-K.foot,top=S.gutterGirderTop-S.gutterGirderDepth+S.chordDepth/2,out:[V3,V3][]=[];
+ for(const c of plan.columns){if(c.ghost)continue;
+  const g=plan.gutters.find(([x,a,b])=>Math.abs(x-c.x)<K.near&&c.z>Math.min(a,b)&&c.z<Math.max(a,b));if(!g)continue;
+  const [gx,a,b]=g,lo=Math.min(a,b)+K.margin,hi=Math.max(a,b)-K.margin;
+  for(const k of [-1,1]){const z=c.z+k*K.reach;if(z>lo&&z<hi)out.push([[c.x,foot,c.z],[gx,top,z]]);}}
+ return out;
+}
 /** Wave 17, S2 item 1 (the w16 station p1 score, "what still blocks 9" 1: "HEAD puts [a dark plate girder] on every column line. In wv1-b,
  *  the right-hand column line (x 1440-1500) carries only pale members, and wv1-b3 has no dark girder at all"): the dark plate girder stays
  *  on one line, `refs`, and the other platform girders are pale lattice again. R-wv1-b looks west along platform 20 (SOURCED: its title):
@@ -959,7 +991,7 @@ function structureBatches(plan:WaverleyStationPlan,detail:boolean):WaverleyStruc
     // angles; b3 shows an even, regular lattice"): wave 10's lower layer (split panels, one diagonal each, steeper than this layer's X)
     // is gone, and this layer's X is drawn in each of WAVERLEY_W16_BRACE.split equal panels across the slope instead of one, so every
     // brace runs at one of two mirrored angles and the panels repeat evenly. The same triangles as the two layers drew.
-    const span=WAVERLEY_ROOF_PROFILE.pitch-S.chordWidth,db=WAVERLEY_W8_BRACE.drop/cos,h=WAVERLEY_W7_MEMBERS.brace/2,A=WAVERLEY_W8_IRON_UV,n=WAVERLEY_W16_BRACE.split;
+    const span=WAVERLEY_ROOF_PROFILE.pitch-S.chordWidth,db=WAVERLEY_W8_BRACE.drop/cos,h=WAVERLEY_W24_STEEL.brace/2,A=WAVERLEY_W8_IRON_UV,n=WAVERLEY_W16_BRACE.split;
     for(const flip of [false,true])for(const [g0,g1]of [[S.plateLow,.5-S.purlinStep],[1-S.plateLow,.5+S.purlinStep]])for(let i=0;i<n;i++){
      const f0=g0+(g1-g0)*i/n,f1=g0+(g1-g0)*(i+1)/n;
      const xa=x0+span*f0,xb=x0+span*f1,[za,zb]=flip?[z+S.purlinSpacing,z]:[z,z+S.purlinSpacing],l=Math.hypot(xb-xa,zb-za),nx=-(zb-za)/l*h,nz=(xb-xa)/l*h;
@@ -1040,6 +1072,9 @@ function structureBatches(plan:WaverleyStationPlan,detail:boolean):WaverleyStruc
    const q=Array.from({length:6},(_,i):V3=>{const t=i/6*Math.PI*2;return [cx-sa*r*Math.cos(t),cy+r*Math.sin(t),cz+ca*r*Math.cos(t)];});
    fittings.poly(q,undefined,{color:C.gilt});fittings.poly([...q].reverse(),undefined,{color:C.gilt});}
  }
+ // wave 24 (WAVERLEY_W24_KNEE): a knee brace each side of every column head, up to the gutter girder's bottom chord; its u one unit end
+ // to end, so the flat's rivet groups fall on its two ends
+ if(detail){const K=WAVERLEY_W24_KNEE;for(const [p,q]of waverleyKneeBraces(plan))bar(ironwork,p,q,K.width,K.depth,C.iron,['up'],'flat',1);}
  for(const s of plan.signs){
   // On the column's face, across the platform's axis: its plane faces along the platform, as the sign in R-wv1-b.
   const y=deck+S.signBottom+S.signSize/2;
@@ -1258,7 +1293,7 @@ export const WAVERLEY_W15_GRIME={patch:7,fine:2.3,patchDepth:.3,from:.35,to:.8,n
  *  the noise is under `from` to full where it is over `to`, so neighbouring joints differ and many are clean. Tones ASSUMED, R-wv1-b3. */
 export const WAVERLEY_W16_GRIME={scale:3.1,low:.12,from:.3,to:.75} as const;
 export function addIronProfile(material:THREE.MeshLambertMaterial):void{
- const before=material.onBeforeCompile,key=material.customProgramCacheKey(),U=WAVERLEY_W8_IRON_UV,W=WAVERLEY_W15_GRIME,K=WAVERLEY_W21_STEEL,f=(x:number)=>x.toFixed(4);
+ const before=material.onBeforeCompile,key=material.customProgramCacheKey(),U=WAVERLEY_W8_IRON_UV,V=WAVERLEY_W24_STEEL,W=WAVERLEY_W15_GRIME,K=WAVERLEY_W21_STEEL,f=(x:number)=>x.toFixed(4);
  // wave 10 (WAVERLEY_W10_RIVETS): `out` = a rivet head's tone `across` m off its row: a small bright dot, faded where a pixel is coarse
  const R=WAVERLEY_W10_RIVETS,G=WAVERLEY_W12_RIVETS,rivet=(across:string,out:string,pitch:number=G.pitch,dot:number=R.dot,lit:number=R.lit,group=true)=>`float ${out}Px = fwidth(vIronUv.x);
     float ${out}R = length(vec2(abs(fract(vIronUv.x/${f(pitch)})-0.5)*${f(pitch)},${across}));
@@ -1333,6 +1368,10 @@ if (vIronUv.y > 1.5) {
     float rivetAcross = min(min(abs(ironF-${f(U.rivetRows[0])}),abs(ironF-${f(U.rivetRows[1])})),abs(ironF-${f(WAVERLEY_W13_GUSSET_ROWS.flange)}))*${f(U.rivetWidth)}; // w13 roof B: a third row
     ${rivet('rivetAcross','rivetK')}
     ironK = rivetK*(1.0-${f(1-U.arrisTone)}*(1.0-smoothstep(${f(U.arris)}-ironW,${f(U.arris)}+ironW,min(ironF,1.0-ironF))));
+    float lipF = min(ironF,1.0-ironF); // wave 24 (WAVERLEY_W24_STEEL): a lit flange lip inside the arris, then the angle's shadowed heel
+    float lipK = mix(1.0, ${f(V.lipTone)}, smoothstep(${f(U.arris)}-ironW,${f(U.arris)}+ironW,lipF)*(1.0-smoothstep(${f(V.lip)}-ironW,${f(V.lip)}+ironW,lipF)));
+    lipK = mix(lipK, ${f(V.heelTone)}, smoothstep(${f(V.lip)}-ironW,${f(V.lip)}+ironW,lipF)*(1.0-smoothstep(${f(V.heel)}-ironW,${f(V.heel)}+ironW,lipF)));
+    ironK *= mix(lipK, 1.0, smoothstep(${f(V.fade[0])},${f(V.fade[1])},ironW));
   } else if (ironCls > ${f(WAVERLEY_W11_WEB_RIVETS.cls-.5)}) {
     // wave 11 (WAVERLEY_W11_WEB_RIVETS): a lattice flat's face, one rivet row down its middle
     float flatAcross = abs(ironF-0.5)*${f(WAVERLEY_W11_WEB_RIVETS.width)};
@@ -1357,6 +1396,8 @@ float waverleyUnderK = 1.0;
 #ifndef FLAT_SHADED
 waverleyUnderK = mix( mix( 1.0, ${f(WAVERLEY_W22_STEEL.under.side)}, 1.0-smoothstep( 0.0, ${f(WAVERLEY_W22_STEEL.under.from)}, ( vec4( vNormal, 0.0 )*viewMatrix ).y ) ), ${f(WAVERLEY_W22_STEEL.under.k)}, smoothstep( ${f(WAVERLEY_W22_STEEL.under.from)}, ${f(WAVERLEY_W22_STEEL.under.to)}, -( vec4( vNormal, 0.0 )*viewMatrix ).y ) );
 #endif
+if (vIronUv.y > 1.5 && abs(floor(vIronUv.y)-${f(U.rivet)}) < 0.5) waverleyUnderK = mix( waverleyUnderK, 1.0, ${f(V.chordLift)} ); // wave 24: a chord's underside in less shade (WAVERLEY_W24_STEEL)
+if (vIronUv.y > 1.5 && abs(floor(vIronUv.y)-${f(U.angle)}) < 0.5) waverleyUnderK = mix( waverleyUnderK, 1.0, ${f(V.braceLift)} ); // wave 24: the braces paler against the glass (WAVERLEY_W24_STEEL)
 diffuseColor.rgb *= waverleyUnderK;
 // waverley-iron-grime-begin (wave 15, WAVERLEY_W15_GRIME)
 float waverleyGrimeK = 1.0;
