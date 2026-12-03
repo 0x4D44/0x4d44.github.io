@@ -22,7 +22,11 @@
  *  0.10-0.12, and the west face's saturation 0.10 against R-wv2-b's 0.14): the tint warmer (was 1.14,.97,.9) and the tower's extra lift
  *  per channel (was 1.6 on all three), aimed at hue 22-24, saturation 0.09-0.10, lightness 0.44 on the tower, a little under the body.
  *  ASSUMED values, tuned from captures against the photos' boxes. */
-export const BALMORAL_W21_TONE={tint:[1.3,.95,.8] as const,west:{lift:1.26,k:.15},south:{lift:1.24,k:.2},tower:[1.44,1.24,1.15] as const,
+/*  Wave 24 (F6, both frontage baselines 915006f2: Mound tower x 95-200 y 60-130 MEASURED (123,108,101), b/r 0.82, and its shaded west
+ *  face x 92-125 y 100-170 (98,87,80), mauve beside the body's west wall (132,120,103), b/r 0.78; R-wv2-b shows one sandstone): the
+ *  tower's west face (its shaft, clock-bay gables and turrets) a further `towerWest` (linear), lighter and less blue; its sunlit south
+ *  face, (201,179,152) b/r 0.76, already the body's hue, is left as it was. ASSUMED values, tuned from captures. */
+export const BALMORAL_W21_TONE={tint:[1.3,.95,.8] as const,west:{lift:1.26,k:.15},south:{lift:1.24,k:.2},tower:[1.44,1.24,1.15] as const,towerWest:[1.3,1.36,1.18] as const,
  streetTint:[1.3,.94,.82] as const,street:{low:{lift:1.22,k:.4},high:{lift:1.38,k:.45},fade:[5,12] as const}} as const;
 /** BALMORAL_W21_TONE as GLSL for a Lambert fragment program after its colour or map step: needs `vNormal`, `vViewPosition` and the
  *  hemisphere light. `gate` (a GLSL float) limits it to the hotel's stone; `P` is the hotel's street level (m). By full day only (none
@@ -46,7 +50,8 @@ export function balmoralTone21(gate:string,P:number,tower='0.0'):string{
   float tStreet = max(smoothstep(0.45,0.8,-tN.z),smoothstep(0.45,0.8,tN.x));
   vec3 tC = diffuseColor.rgb;
   vec3 tL = tC;
-  vec3 tTower = mix(vec3(1.0),${v3(T.tower)},${tower});${face(`${f(T.west.lift)}*tTower`,f(T.west.k),v3(T.tint),'smoothstep(0.45,0.8,-tN.x)*tAbove')}${face(`${f(T.south.lift)}*tTower`,f(T.south.k),v3(T.tint),'smoothstep(0.45,0.8,tN.z)*tAbove')}${face(`mix(${f(S.low.lift)},${f(S.high.lift)},${ramp})`,`mix(${f(S.low.k)},${f(S.high.k)},${ramp})`,`mix(vec3(1.0),${v3(T.streetTint)},${ramp})`,'tStreet')}
+  vec3 tTower = mix(vec3(1.0),${v3(T.tower)},${tower});
+  vec3 tTowerWest = mix(vec3(1.0),${v3(T.towerWest)},${tower});${face(`${f(T.west.lift)}*tTower*tTowerWest`,f(T.west.k),v3(T.tint),'smoothstep(0.45,0.8,-tN.x)*tAbove')}${face(`${f(T.south.lift)}*tTower`,f(T.south.k),v3(T.tint),'smoothstep(0.45,0.8,tN.z)*tAbove')}${face(`mix(${f(S.low.lift)},${f(S.high.lift)},${ramp})`,`mix(${f(S.low.k)},${f(S.high.k)},${ramp})`,`mix(vec3(1.0),${v3(T.streetTint)},${ramp})`,'tStreet')}
   diffuseColor.rgb = mix(diffuseColor.rgb,tC,tFull);
  }
 #endif

@@ -108,7 +108,10 @@ export const BALMORAL_DIAL_SKY=.38;
 /** Wave 18 (F6 night): the clock tower's crown flood on its lead (the pinnacle caps, the roof, the bell and lantern) as a share of the
  *  stone's, so lead reads darker than the lit stone (waverley-night.ts balmoral-crown). ASSUMED. */
 export const BALMORAL_LEAD_NIGHT=.3;// p1's .45 MEASURED: the bell darker, the pinnacle caps still near the stone
-export const BALMORAL_COLOURS={stone:0xae9a7c,cornice:0xc0ad8f,slate:0x4a4e53,lead:0x62666a,pane:0x262b32,surround:0xcfc4ae,headShade:0x2e2721,frieze:0x6e604e,ledge:0x6a5d4c} as const;
+// wave 24 (F6, the frontage baseline 915006f2 s2: the crown lead reads dark slate, Mound x 115-185 y 25-60 MEASURED (123,127,131), where
+// R-wv2-b shows a paler grey lead): the lead lifted to 0x6b6f72, linear luma 0.157, as far as the wave-16 dark-lead test allows (luma
+// under 0.16, waverley-frontage-w16); still neutral. ASSUMED
+export const BALMORAL_COLOURS={stone:0xae9a7c,cornice:0xc0ad8f,slate:0x4a4e53,lead:0x6b6f72,pane:0x262b32,surround:0xcfc4ae,headShade:0x2e2721,frieze:0x6e604e,ledge:0x6a5d4c} as const;
 
 /** The tower's own frame: corners of OSM way/313744197 (a rectangle to 0.1 m), `along` Princes Street, `back` into the hotel. */
 export function towerFrame(ring:readonly Pt[]){

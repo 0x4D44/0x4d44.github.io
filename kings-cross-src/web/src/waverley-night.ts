@@ -926,6 +926,9 @@ totalEmissiveRadiance += uStationLampLevel*vec3(1.0,0.68,0.34)*diffuseColor.rgb*
     const towerGrade = (h: string, zone = '1.0', paintedTrim = false) => `
 float towerCourse = max(1.0-smoothstep(0.23,1.05,abs(${h}-26.25)),
   smoothstep(32.04,32.19,${h})*(1.0-smoothstep(32.58,32.74,${h})));
+// Wave 24 (F2 night, the frontage baseline 915006f2 s2: wv-balmoral-east-end x 600-730 y 326-330, the balcony course MEASURED
+// (209,188,161) against (112,83,57) over it, a lit stripe): that course keeps three quarters of its band (round 27 holds its luma step over 45), so it grades with the shaft (ASSUMED)
+towerCourse *= 1.0-0.25*smoothstep(31.5,31.9,${h})*(1.0-smoothstep(33.0,33.4,${h}));
 float corbelLight = smoothstep(39.94,40.11,${h})*(1.0-smoothstep(41.03,41.23,${h}));
 float stageCornice = 1.0-smoothstep(0.25,0.95,abs(${h}-${stageAt(-.22)}));
 float towerBand = max(max(towerCourse,corbelLight),stageCornice);
