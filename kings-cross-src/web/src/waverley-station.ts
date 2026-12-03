@@ -11,7 +11,7 @@ import {stationTexture,WAVERLEY_STATION_TEXTURES,WAVERLEY_W7_GLAZING} from './wa
 import {addArcadeFarHeads,addArcadeInnerFill,addGableFaces,addRoofSheen,addStripGrating,convexHull,gableWallBatches,ridgeRoofBatches,roofFurnitureBatch,WAVERLEY_GLAZING_MILK,WAVERLEY_ROOF_PROFILE,WAVERLEY_ROOF_SHEEN,WAVERLEY_STATION_ROOF_LOOK} from './waverley-roof.ts';
 import frontage from './data/waverley-frontage.json' with {type:'json'};
 import {WAVERLEY_LEVELS,fillSurface,meshAdder} from './waverley-mesh.ts';
-import {addFlagWear,addIronProfile,capitalTexture,deckFootprints,guideTexture,paintMaterial,WAVERLEY_W8_GUIDE_MESH,WAVERLEY_W7_IRON_GLOW,waverleyCapital,waverleyFitClear,waverleyOpenPlatformLamps,waverleyRailPieces,waverleyStationPlan,waverleyStructureBatches,waverleyCessGrime,WAVERLEY_STRUCTURE} from './waverley-station-structure.ts';
+import {addFlagWear,addIronProfile,capitalTexture,deckFootprints,guideTexture,paintMaterial,WAVERLEY_W8_GUIDE_MESH,WAVERLEY_W7_IRON_GLOW,waverleyCapital,waverleyFitClear,waverleyOpenPlatformLamps,waverleyRailPieces,waverleyStationPlan,waverleyStructureBatches,waverleyCessGrime,waverleyCessMaterial,WAVERLEY_STRUCTURE} from './waverley-station-structure.ts';
 import {boardMaterial,cageMaterial,catenaryLines,globeMaterial,lightClusterPools,trayMaterial,waverleyFurnitureBatches,waverleyFurniturePlan,waverleyWestCanopies,westCanopyBatch,westCanopyLamps} from './waverley-furniture.ts';
 import {lightOpenPlatformPaving} from './station-lamps.ts';
 import {centralBlockBatches,concourseBalustradeTexture,concourseCarvingTexture,concourseUnitBatches,shopfrontPools,WAVERLEY_BLOCK_HEIGHT,WAVERLEY_CENTRAL_BLOCK_ID,WAVERLEY_CONCOURSE_UNIT,WAVERLEY_CONCOURSE_UNIT_IDS} from './waverley-station-block.ts';
@@ -129,7 +129,8 @@ structure.ironwork.append(fitted.overhead);structure.ironwork.append(fitted.ole)
  const openPoolMap=lightOpenPlatformPaving(paving,openPlatformLamps);// wave 23: the cluster pools are baked after the footbridges, which add the lift cases' spill (below)
  const blister=own(material('platformEdgeStrip').clone() as THREE.MeshLambertMaterial),blisterMap=stationTexture('blister');blister.map=blisterMap;blister.color.setHex(blisterMap?0xffffff:0xcfae3a);blister.vertexColors=true;// wave 8: tinted under open sky (WAVERLEY_W8_OPEN_TACTILE)
  add(platforms,platformTops,paving,'waverley-platform-surfaces');add(platforms,structure.faces,faceStone,'waverley-platform-faces');
- structure.edges.append(structure.lip);structure.edges.append(waverleyCessGrime(plan,waverleyRailPieces(data)));// wave 24: the brake-dusted cess (waverley-station-structure.ts)
+ structure.edges.append(structure.lip);
+ add(platforms,waverleyCessGrime(plan,waverleyRailPieces(data)),own(waverleyCessMaterial()),'waverley-platform-cess');// wave 24 p2: the brake-dusted cess, a multiply over the trackbed (waverley-station-structure.ts)
  add(platforms,structure.edges,own(paintMaterial(material('platformEdgeStrip'))),'waverley-platform-edges');
  add(platforms,structure.tactile,blister,'waverley-platform-tactile');
  // Wave 8, S3: b2's ribbed guidance strip, its own map (waverley-station-structure.ts guideTexture), the edges' paint glow.

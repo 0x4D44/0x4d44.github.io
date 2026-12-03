@@ -545,13 +545,25 @@ export function waverleyKneeBraces(plan:Pick<WaverleyStationPlan,'columns'|'gutt
  *  to `out` at `mid` of the width, then to `edge`, about the trackbed's own mean, at its outer line (p3 capture: one dark row ended in a
  *  hard line across the sleepers); (p1 capture: stopped short of the near rail, 1.0 m off the edge, it was hidden under the coper from the platform eye); not drawn where it would be
  *  narrower than `min`; sampled every `sample` m, a piece's outer line within `fit` m of the room.
+ *  Pass 2 (w24 p1 cmp score, section 3 item 2: "an opaque flat sheet hides the sleepers ... a straight outer edge ... at night a flat
+ *  neutral that ignores the lighting"): the colours are multiply factors over what is drawn under it (waverleyCessMaterial), so the
+ *  sleepers and ballast show through darkened and browned and it takes the scene's light by day and night; `edge` is white (no change),
+ *  so the outer line has no edge at all.
  *  `walk` (s2 S3 item 2: "the paving is uniformly clean. b2 shows mottled wear along the walking line"): between `band[1]` and `band[2]` m
- *  of the track edge (soft from band[0], to nothing at band[3]) the flags take a two-octave mottle (`mottle` m across, cut `cut`),
- *  up to `dark` darker and `warm` browner; where a pixel covers `fade` m the mottle fades to its mean (half), so at range the walking
- *  line is an even, slightly darker band, never noise. Shader only, day and night alike (the surface's own colour); no triangles.
+ *  of the track edge (soft from band[0], to nothing at band[3]) the flags are `dark` darker, evenly, and the worn flags of wave 20's
+ *  per-flag tone (whole flags, faded with distance as they are) a further `flag` darker and `warm` browner. Pass 2 (w24 p1 cmp score,
+ *  section 3 item 3: "soft, cloud-shaped patches that cross the flag joints"): the p1 world-noise mottle is withdrawn. Shader only, day
+ *  and night alike (the surface's own colour); no triangles.
  *  ASSUMED tones and sizes, read off R-wv1-b2 (the dark ballast between the platform and the near rail; the worn flags). */
-export const WAVERLEY_W24_PLATFORM={coper:0xd9d7d0,walk:{band:[.9,1.5,3.4,5] as const,mottle:[.9,.38] as const,cut:[.32,.72] as const,dark:.26,warm:.04,fade:[.03,.1] as const},cess:{inside:.35,width:1.6,min:.15,lift:.13,face:0x342d27,out:0x3f3630,mid:.7,edge:0x5a5148,sample:3,fit:.05}} as const;
-/** The cess band along every track face of the plan (WAVERLEY_W24_PLATFORM.cess), vertex-coloured, for the platform edges' draw. */
+export const WAVERLEY_W24_PLATFORM={coper:0xd9d7d0,walk:{band:[.9,1.5,3.4,5] as const,dark:.07,flag:.12,warm:.03},cess:{inside:.35,width:1.6,min:.15,lift:.13,face:0x7a6f62,out:0x9c9081,mid:.6,edge:0xffffff,sample:3,fit:.05}} as const;
+/** The cess band's material: its vertex colours multiply the framebuffer (dst x src), unlit, untoned and unfogged (a factor, not a
+ *  colour), drawn after the opaque trackbed without writing depth. Its own draw (wave 24 p2, +1). */
+export function waverleyCessMaterial():THREE.MeshBasicMaterial{
+ const m=new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,fog:false,toneMapped:false});
+ m.blending=THREE.CustomBlending;m.blendEquation=THREE.AddEquation;m.blendSrc=THREE.ZeroFactor;m.blendDst=THREE.SrcColorFactor;
+ m.blendSrcAlpha=THREE.ZeroFactor;m.blendDstAlpha=THREE.OneFactor;return m;
+}
+/** The cess band along every track face of the plan (WAVERLEY_W24_PLATFORM.cess), vertex colours as multiply factors (waverleyCessMaterial). */
 export function waverleyCessGrime(plan:Pick<WaverleyStationPlan,'frames'>,tracks:readonly TrackSegment[]):Batch{
  const C=WAVERLEY_W24_PLATFORM.cess,S=WAVERLEY_STRUCTURE,b=new Batch({colored:true,uv:false}),y=WAVERLEY_LEVELS.ground+C.lift,face=rgb(C.face),out=rgb(C.out),edge=rgb(C.edge);
  for(const f of plan.frames)for(const e of f.edges){
@@ -577,7 +589,7 @@ export function waverleyCessGrime(plan:Pick<WaverleyStationPlan,'frames'>,tracks
  *  `bench`: `seat` slats `slat` m wide across the 0.5 m seat (were four 0.09 m), `back` slats `backPitch` apart from `backFrom` over the
  *  seat, each `rake` m further back than the one under it: R-wv1-b's slatted metal bench (p1 capture: a centre arm read as a box on
  *  the seat, so there is none). `bin` (R-wv1-b2: a dark green bin by the bench at x 60-75, y 830-860): a `sides`-sided drum `r` m round and `h` m high
- *  with a `lid` m pale metal lid, `gap` m past one end of every `binEvery`-th bench. `help` (R-wv1-b: a help point pillar on the platform;
+ *  with a `lid` m pale metal lid, `gap` m past one end of every `binEvery`-th bench (pass 2: 0.42 m read as the seat running into it in wv-footbridge-p11). `help` (R-wv1-b: a help point pillar on the platform;
  *  the National Rail help point, a slim grey steel pillar with a blue call panel; form ASSUMED; p1 capture: a 1.6 m dark pillar read
  *  as a black monolith by the platform-5-west bench): a `w` x `d` x `h` m pillar with a `panel` m blue
  *  panel centred `panelAt` m up on both faces across the platform, `gap` m past the other end of every `helpEvery`-th bench (offset
@@ -585,9 +597,13 @@ export function waverleyCessGrime(plan:Pick<WaverleyStationPlan,'frames'>,tracks
  *  edge. Spacing ASSUMED (photo cited above); sizes and tones ASSUMED. */
 export const WAVERLEY_W24_FURNITURE={
  bench:{seat:6,slat:.055,back:5,backFrom:.1,backPitch:.085,rake:.018},
- bin:{r:.22,h:.86,lid:.08,sides:8,body:0x24493a,lidColor:0x9aa0a4,gap:.42,binEvery:2},
+ bin:{r:.22,h:.86,lid:.08,sides:8,body:0x24493a,lidColor:0x9aa0a4,gap:.9,binEvery:2},
  help:{w:.2,d:.14,h:1.45,panel:.32,panelAt:1.2,post:0x8a9196,face:0x1f4a96,gap:.42,helpEvery:4,helpAt:1},
  clear:.15,envelope:1.7,
+ /** Pass 2 (w24 p1 cmp score, section 3 item 1: a bin's lid filled wv-roof-underside's foreground, x 475-660, y 750-800): no bin or help
+  *  point within `eyeClear` m of a frozen platform-level camera's eye (MEASURED: tools/tests/frozen-waverley-cameras.json, the plan x, z of
+  *  wv-platform-11-east, wv-platform-5-west, wv-roof-underside, wv-north-bridge-side, wv-platform-signal, wv-footbridge-p11). */
+ eyes:[[20,35.3],[290,-51.61],[-30,59.52],[345,-63.48],[119,5],[73.5,21.2]] as readonly (readonly [number,number])[],eyeClear:12,
 } as const;
 /** The bins and help points (WAVERLEY_W24_FURNITURE) beside the benches as drawn (`benches`), clear of columns and the track edges. */
 export function waverleyBinsAndHelpPoints(plan:Pick<WaverleyStationPlan,'frames'|'columns'>,benches:WaverleyStationPlan['benches']):{kind:'bin'|'help';x:number;z:number;rotY:number}[]{
@@ -597,6 +613,7 @@ export function waverleyBinsAndHelpPoints(plan:Pick<WaverleyStationPlan,'frames'
   for(const [kind,on,sg,r]of [['bin',i%F.bin.binEvery===0,-1,F.bin.r*1.06],['help',i%F.help.helpEvery===F.help.helpAt,1,Math.hypot(F.help.w,F.help.d)/2]] as const){// p6 capture: the bin at the +end stood in wv-footbridge-p11's foreground over the bench
    if(!on)continue;const u=sg*(L/2+(kind==='bin'?F.bin.gap:F.help.gap)+r),p:Pt=[b.x+ux*u,b.z+uz*u];
    if(cols.some(c=>Math.hypot(c.x-p[0],c.z-p[1])<S.pedestalRadius+S.plinthOut+r+F.clear))continue;
+   if(F.eyes.some(e=>Math.hypot(e[0]-p[0],e[1]-p[1])<F.eyeClear))continue;
    if(!plan.frames.some(f=>inRing(p,f.pts))||tracks.some(e=>segDist(p,e.a,e.b)<F.envelope+r))continue;
    out.push({kind,x:p[0],z:p[1],rotY:b.rotY});
   }
@@ -1603,6 +1620,7 @@ float flagWearNoise(vec2 p){vec2 i=floor(p),q=fract(p);q=q*q*(3.0-2.0*q);
  vec3 wearWorld = cameraPosition - vViewPosition * mat3(viewMatrix);
  vec2 wp = wearWorld.xz;
  float wearPx = length(fwidth(wp));
+ float waverleyWalk = 0.0; // wave 24 p2: the walking line, set by the coper-distance block where there are edges
  float fine = 1.0 - smoothstep(${f(W.fade[0])}, ${f(W.fade[1])}, wearPx);
  float broad = 0.65 * flagWearNoise(wp / ${f(W.broad)}) + 0.35 * flagWearNoise(wp / ${f(W.broad * .37)} + 7.3);
  float stain = smoothstep(0.36, 0.8, broad);
@@ -1627,11 +1645,10 @@ ${segs.length?` // wave 21 (WAVERLEY_W21_SLAB_WEAR.grime): grime behind the cope
   }
   float grime = (1.0 - smoothstep(${f(G.near)}, ${f(G.far)}, coperD)) * mix(${f(WAVERLEY_W22_STEEL.grime.low)}, 1.0, flagWearNoise(wp / ${f(G.streak)} + 63.1)); // wave 22: less broken (WAVERLEY_W22_STEEL.grime.low; was .45)
   diffuseColor.rgb *= (1.0 - ${f(WAVERLEY_W22_STEEL.grime.dark)} * grime) * mix(vec3(1.0), vec3(1.0 + ${f(WAVERLEY_W22_STEEL.grime.warm)}, 1.0, 1.0 - ${f(WAVERLEY_W22_STEEL.grime.warm)}), grime); // wave 22: darker, browner (WAVERLEY_W22_STEEL.grime)
-  // wave 24 (WAVERLEY_W24_PLATFORM.walk): mottled wear along the walking line, its fine mottle faded to its mean with distance
+  // wave 24 p2 (WAVERLEY_W24_PLATFORM.walk): a soft even darkening along the walking line (no noise; the p1 mottle read as cloud blotches)
   float walkBand = smoothstep(${f(K.band[0])}, ${f(K.band[1])}, coperD) * (1.0 - smoothstep(${f(K.band[2])}, ${f(K.band[3])}, coperD));
-  float walkN = 0.55 * flagWearNoise(wp / ${f(K.mottle[0])} + 141.7) + 0.45 * flagWearNoise(wp / ${f(K.mottle[1])} + 17.9);
-  float walkNear = 1.0 - smoothstep(${f(K.fade[0])}, ${f(K.fade[1])}, wearPx);
-  float walkWear = walkBand * mix(0.5, smoothstep(${f(K.cut[0])}, ${f(K.cut[1])}, walkN), walkNear);
+  waverleyWalk = walkBand;
+  float walkWear = walkBand;
   diffuseColor.rgb *= (1.0 - ${f(K.dark)} * walkWear) * mix(vec3(1.0), vec3(1.0 + ${f(K.warm)}, 1.0, 1.0 - ${f(K.warm)}), walkWear);
  }
 `:''}#ifdef USE_MAP
@@ -1648,6 +1665,7 @@ ${segs.length?` // wave 21 (WAVERLEY_W21_SLAB_WEAR.grime): grime behind the cope
   float slabFresh = (1.0 - step(${f(SW.fresh)}, slabH)) * (0.5 + 0.5 * fract(slabH * 53.0));
   float slabK = 1.0 - ${f(W21.flagTone.dark)} * slabWorn + ${f(W21.flagTone.light)} * slabFresh; // wave 21 p2: milder (WAVERLEY_W21_SLAB_WEAR.flagTone)
   diffuseColor.rgb *= mix(vec3(1.0), slabK * mix(vec3(1.0), vec3(1.0 + ${f(SW.warm)}, 1.0, 1.0 - ${f(SW.warm)}), slabWorn), slabNear);
+  diffuseColor.rgb *= mix(vec3(1.0), vec3(1.0 - ${f(K.flag)} * slabWorn) * vec3(1.0 + ${f(K.warm)}, 1.0, 1.0 - ${f(K.warm)}), slabNear * waverleyWalk); // wave 24 p2: worn flags along the walking line, whole flags only
 
  }
 #endif
