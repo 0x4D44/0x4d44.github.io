@@ -289,7 +289,7 @@ export function cragPlug(b:Batch,ground:Pick<Terrain,'heightAt'>):void{
  *  under a `grain` grain on `grainCell` m; the hanging shadows `recess` .22 to .3, softer-ended along their `recessRun` m runs and fewer
  *  (`recessShare` .45 to .34). */
 export const CASTLE_BASALT={tone:[86,86,81] as const,warp:1.2,col:4,colVary:1.4,joint:.14,jointBreak:[.42,.62] as [number,number],jointRun:7,cleft:.2,cleftFill:.95,shelf:[4,9] as [number,number],lip:.3,undercut:.4,grade:.15,columnAmp:.1,patch:9,patchAmp:.15,scrubAt:[.5,.68] as [number,number],scrubCell:7,scrubLow:[34,46] as [number,number],scrubDark:[.012,.024,.008] as const,scrubLight:[.04,.056,.022] as const,lit:[.55,1.85] as [number,number],litAt:[.4,.65] as [number,number],fill:.8,topDim:.6,far:[450,800] as [number,number],wrap:1.2,flatten:.4,crest:45,crestFlat:.97,
- shelfTilt:.2,shelfDrop:.4,shelfThick:[.55,1.5] as [number,number],lipFade:12,jointDrop:.4,colSwing:5,recess:.3,recessShare:.34,recessRun:6,jointWander:[.5,1.8] as [number,number],jointLip:.22,grain:.1,grainCell:.35,litFlat:[.4,.35,.2] as [number,number,number],fillFoot:.5,fillFall:[34,60] as [number,number],recessDepth:[.12,.5] as [number,number],recessBand:6.5,recessWander:3,ivyCell:11,ivyAt:[.62,.77] as [number,number],ivyTop:[54,62] as [number,number],bushShade:[.45,1.5] as [number,number]} as const;
+ shelfTilt:.2,shelfDrop:.4,shelfThick:[.55,1.5] as [number,number],lipFade:12,jointDrop:.4,colSwing:5,recess:.3,recessShare:.34,recessRun:6,jointWander:[.5,1.8] as [number,number],jointLip:.22,grain:.1,grainCell:.6,litFlat:[.4,.35,.2] as [number,number,number],fillFoot:.5,fillFall:[34,60] as [number,number],recessDepth:[.12,.5] as [number,number],recessBand:6.5,recessWander:3,ivyCell:11,ivyAt:[.62,.77] as [number,number],ivyTop:[54,62] as [number,number],bushShade:[.45,1.5] as [number,number]} as const;
 const castleBasaltTone=()=>CASTLE_BASALT.tone.map(c=>Math.pow(c/255,2.2));
 /** The GLSL helpers both crag materials share (CASTLE_BASALT): a value noise and the basalt colour at a world point and normal. */
 function castleBasaltGlsl(map:string):string{
@@ -350,7 +350,8 @@ vec3 castleBasalt( vec3 w, vec3 n ) {
  float rec = near*( recX*wx + recZ*wz )/ws;
  rock *= mix( 1.0, ${B.recess.toFixed(2)}, rec );
  // pass 3 (scorer: soft blotches inside the cells read as stretched texture): the fill flat per column face, under a fine grain
- rock *= 1.0 + ${B.grain.toFixed(2)}*( castleBasaltHash( floor( q/${B.grainCell.toFixed(2)} ) ) - 0.5 );
+ // (near only, and gone as a grain cell falls under a pixel, so the far rock does not speckle)
+ rock *= 1.0 + near*( 1.0 - smoothstep( 0.3, 1.0, fwidth( q.y )/${B.grainCell.toFixed(2)} ) )*${B.grain.toFixed(2)}*( castleBasaltHash( floor( q/${B.grainCell.toFixed(2)} ) ) - 0.5 );
  castleBasaltLit = ( ${B.litFlat[0].toFixed(2)} + ${B.litFlat[1].toFixed(2)}*c.w + ${B.litFlat[2].toFixed(2)}*( p - 0.5 ) )*( 1.0 - ${B.cleftFill.toFixed(2)}*max( c.y, rec ) );
  // scrub: soft clumps in the clefts and on the shelves' tops (and on the gentler crest, and anywhere on the lower face), never on an
  // open upper face

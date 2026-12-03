@@ -108,6 +108,7 @@ test('W24 pass 3: a cooler lit rock under the walls, shaded down the face; reces
  const fs=compile(mesh('waverley-castle-crag').material).fragmentShader;
  assert.match(fs,/float jd = min\( cf, 1\.0 - cf \) \+ /,'a ragged joint edge');
  assert.match(fs,/float jointLip = /);
+ assert.match(fs,/rock \*= 1\.0 \+ near\*\( 1\.0 - smoothstep\( 0\.3, 1\.0, fwidth\( q\.y \)\/[\d.]+ \) \)\*/,'the grain gone at distance (no far speckle)');
  assert.match(fs,/castleBasaltLit = \( [\d.]+ \+ [\d.]+\*c\.w \+ [\d.]+\*\( p - 0\.5 \) \)/,'the fill flat per column face, no smooth blotch');
  assert.match(fs,new RegExp(`fillK \\*= mix\\( ${B.fillFoot.toFixed(2)}, 1\\.0, smoothstep\\( ${B.fillFall[0].toFixed(1)}, ${B.fillFall[1].toFixed(1)}, vCastleBasaltW\\.y \\) \\);`),'shaded down the face');
 });
