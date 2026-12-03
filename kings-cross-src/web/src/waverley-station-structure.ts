@@ -598,7 +598,7 @@ export function waverleyCessGrime(plan:Pick<WaverleyStationPlan,'frames'>,tracks
 export const WAVERLEY_W24_FURNITURE={
  bench:{seat:6,slat:.055,back:5,backFrom:.1,backPitch:.085,rake:.018},
  bin:{r:.22,h:.86,lid:.08,sides:8,body:0x24493a,lidColor:0x9aa0a4,gap:.9,binEvery:2},
- help:{w:.2,d:.14,h:1.45,panel:.32,panelAt:1.2,post:0x8a9196,face:0x1f4a96,gap:.42,helpEvery:4,helpAt:1},
+ help:{w:.2,d:.14,h:1.45,panel:.32,panelAt:1.2,post:0x8a9196,face:0x1f4a96,gap:.62,helpEvery:4,helpAt:1},
  clear:.15,envelope:1.7,
  /** Pass 2 (w24 p1 cmp score, section 3 item 1: a bin's lid filled wv-roof-underside's foreground, x 475-660, y 750-800): no bin or help
   *  point within `eyeClear` m of a frozen platform-level camera's eye (MEASURED: tools/tests/frozen-waverley-cameras.json, the plan x, z of
@@ -614,6 +614,7 @@ export function waverleyBinsAndHelpPoints(plan:Pick<WaverleyStationPlan,'frames'
    if(!on)continue;const u=sg*(L/2+(kind==='bin'?F.bin.gap:F.help.gap)+r),p:Pt=[b.x+ux*u,b.z+uz*u];
    if(cols.some(c=>Math.hypot(c.x-p[0],c.z-p[1])<S.pedestalRadius+S.plinthOut+r+F.clear))continue;
    if(F.eyes.some(e=>Math.hypot(e[0]-p[0],e[1]-p[1])<F.eyeClear))continue;
+   if(benches.some(o=>Math.hypot(o.x-p[0],o.z-p[1])<L/2+.6))continue;// pass 2: a clear gap to every bench's end, a neighbour's too
    if(!plan.frames.some(f=>inRing(p,f.pts))||tracks.some(e=>segDist(p,e.a,e.b)<F.envelope+r))continue;
    out.push({kind,x:p[0],z:p[1],rotY:b.rotY});
   }
