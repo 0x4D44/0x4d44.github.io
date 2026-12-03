@@ -584,7 +584,7 @@ export function waverleyCessGrime(plan:Pick<WaverleyStationPlan,'frames'>,tracks
  *  edge. Spacing ASSUMED (photo cited above); sizes and tones ASSUMED. */
 export const WAVERLEY_W24_FURNITURE={
  bench:{seat:6,slat:.055,back:5,backFrom:.1,backPitch:.085,rake:.018},
- bin:{r:.22,h:.86,lid:.08,sides:6,body:0x24493a,lidColor:0x9aa0a4,gap:.42,binEvery:2},
+ bin:{r:.22,h:.86,lid:.08,sides:8,body:0x24493a,lidColor:0x9aa0a4,gap:.42,binEvery:2},
  help:{w:.2,d:.14,h:1.45,panel:.32,panelAt:1.2,post:0x8a9196,face:0x1f4a96,gap:.42,helpEvery:4,helpAt:1},
  clear:.15,envelope:1.7,
 } as const;
@@ -593,7 +593,7 @@ export function waverleyBinsAndHelpPoints(plan:Pick<WaverleyStationPlan,'frames'
  const F=WAVERLEY_W24_FURNITURE,S=WAVERLEY_STRUCTURE,L=S.benchLength,tracks=plan.frames.flatMap(f=>f.edges.filter(e=>e.kind==='track'&&e.length>1e-6)),cols=plan.columns.filter(c=>!c.ghost),out:{kind:'bin'|'help';x:number;z:number;rotY:number}[]=[];
  benches.forEach((b,i)=>{
   const ax=Math.cos(b.rotY),az=-Math.sin(b.rotY),ux=-az,uz=ax;
-  for(const [kind,on,sg,r]of [['bin',i%F.bin.binEvery===0,1,F.bin.r*1.06],['help',i%F.help.helpEvery===F.help.helpAt,-1,Math.hypot(F.help.w,F.help.d)/2]] as const){
+  for(const [kind,on,sg,r]of [['bin',i%F.bin.binEvery===0,-1,F.bin.r*1.06],['help',i%F.help.helpEvery===F.help.helpAt,1,Math.hypot(F.help.w,F.help.d)/2]] as const){// p6 capture: the bin at the +end stood in wv-footbridge-p11's foreground over the bench
    if(!on)continue;const u=sg*(L/2+(kind==='bin'?F.bin.gap:F.help.gap)+r),p:Pt=[b.x+ux*u,b.z+uz*u];
    if(cols.some(c=>Math.hypot(c.x-p[0],c.z-p[1])<S.pedestalRadius+S.plinthOut+r+F.clear))continue;
    if(!plan.frames.some(f=>inRing(p,f.pts))||tracks.some(e=>segDist(p,e.a,e.b)<F.envelope+r))continue;
