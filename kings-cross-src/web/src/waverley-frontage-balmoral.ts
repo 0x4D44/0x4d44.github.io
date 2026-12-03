@@ -497,6 +497,13 @@ export const BALMORAL_W21={mansard:{top:34.0,inset:2.6},dormer:{lower:1.0,upper:
  *  under the night roofline rule's P+39.4 (waverley-night.ts BALMORAL_ROOFLINE); a single stack becomes a slender pair of shafts `hw` m
  *  in half width, `off` m either side, `deep` m in half depth, on a shared base. Not in the east end's or Waverley Bridge's column to the
  *  tower (towerColumn), and still under the Mound's sight line (roofCap). ASSUMED sizes, read off R-wv2-a2. */
+/** Wave 24 (F1, both frontage baselines 915006f2: from the Mound, x 60-525 y 120-215, identical Dutch gables at a steady pitch; R-wv2-b:
+ *  gables of mixed heights, the corner pavilions taller): each bay gable's head lifted (m; its tiers with it, the top tier the most),
+ *  still under every sight-line cap (roofCap, domeCap). `canted`: the Mound face's three bays by their order from the south-west
+ *  corner (its corner pavilion first, R-wv2-b's tall right-hand block); `street`: the street bays by their order round the outline;
+ *  `corner`: a further lift for a street bay within `reach` m of the North Bridge corner turret's axis (the North Bridge corner pavilion, R-wv2-a2).
+ *  ASSUMED, read off R-wv2-b and R-wv2-a2. */
+export const BALMORAL_W24_GABLES={canted:[2.2,-.7,0] as readonly number[],street:[0,1.1,-.6,.6,-.4,1.3] as readonly number[],corner:1.0,reach:12} as const;
 export const BALMORAL_W22_STACK={cope:38.3,step:[.9,0,.45] as readonly number[],hw:.55,off:.9,deep:.6} as const;
 /** Wave 20 (BALMORAL_W20.westPaint): by full day the hotel's own stone in the paint (gables, dormers, stacks, heads, courses; not the
  *  tower's) on the west face, lifted with the walls (BALMORAL_W20_WEST), so the attic and the dressings do not stand dark over the
@@ -1348,6 +1355,10 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
    features.splice(features.findIndex(f=>f.kind==='dormer'&&f.x===dx&&f.z===dz),1);continue;}
   draw(q?Math.sign((q.x-dx)*al[0]+(q.z-dz)*al[2]):0);}
  const dot=(p:V3,q:V3)=>p[0]*q[0]+p[2]*q[2];
+ // wave 24 (BALMORAL_W24_GABLES): the Mound face's bays (outward normal west) ranked from the south-west corner (largest z first), and
+ // the street bays counted in the loop's order
+ const W24=BALMORAL_W24_GABLES,cantedZ=bays.filter(([a,c])=>(c[1]-a[1])/Math.hypot(c[0]-a[0],c[1]-a[1])<-.8).map(([a,c,t])=>a[1]+(c[1]-a[1])*t).sort((p,q)=>q-p);
+ let streetBay=0;
  for(const [a,c,t,w,o0] of bays){const len=Math.hypot(c[0]-a[0],c[1]-a[1]);
   const along:V3=[(c[0]-a[0])/len,0,(c[1]-a[1])/len],n:V3=[along[2],0,-along[0]],s=len*t,m:Pt=[a[0]+along[0]*s+along[2]*o0,a[1]+along[2]*s-along[0]*o0];
   if(Math.hypot(m[0]-tower.centre[0],m[1]-tower.centre[1])<12)continue;
@@ -1378,7 +1389,8 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
    // pediments are where R-wv2-b shows curved Dutch gables with finials and aedicule dormers): the east front's stepped, scrolled outline
    // (dutchGable) of three tiers, an entablature across the first tier's top, finials on every step and the apex, and an aedicule round the
    // main attic window: a pilaster each side under a segmental pediment (ASSUMED proportions, read off R-wv2-b)
-   const wg=wf+.6,dgc=dutchGable(L.cornice-.5,[[wg,L.cornice+5.0],[wg-1.0,L.cornice+6.6],[1.4,L.cornice+7.7]],L.cornice+8.8);
+   const dl=W24.canted[cantedZ.findIndex(z=>Math.abs(z-(a[1]+(c[1]-a[1])*t))<1e-6)]??0;// wave 24: this bay's head lift (BALMORAL_W24_GABLES)
+   const wg=wf+.6,dgc=dutchGable(L.cornice-.5,[[wg,L.cornice+5.0+.3*dl],[wg-1.0,L.cornice+6.6+.6*dl],[1.4,L.cornice+7.7+.85*dl]],L.cornice+8.8+dl);
    const gc=fit(dgc.half,roofCap(m[0],m[1])-.4),bg=gc.map(([x,y])=>[x,P+y] as [number,number]);
    const apex=bg[bg.length-1]![1];
    slab(b.paint,[...bg,...bg.slice(0,-1).reverse().map(([x,y])=>[-x,y] as [number,number])],pt(0,d,0),along,n,d+1.2,stone);
@@ -1449,7 +1461,9 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
   // wave 7: under the Mound's sight line to the tower (roofCap) the gable is drawn down, its finial with it
   // wave 10 (F1, R-wv2-a2): a stepped, scrolled Dutch gable of three tiers (dutchGable), same foot and apex, with finials on the steps
   // wave 13: the gable over the canted front, 0.5 m past it each side (was the bay's whole width), between two bartizans (bayTurret)
-  const wg=wf+.5,dgb=dutchGable(L.cornice-.5,[[wg,L.cornice+3.2],[wg-.9,L.cornice+5.6],[1.5,L.cornice+7.6]],L.gable+1.6);
+  // wave 24 (BALMORAL_W24_GABLES): the bay's head lifted by its turn round the outline, more by a corner turret; the tiers with it
+  const dl=W24.street[streetBay++%W24.street.length]!+(Math.hypot(cornerTurrets[1]![0]-m[0],cornerTurrets[1]![1]-m[1])<W24.reach?W24.corner:0);
+  const wg=wf+.5,dgb=dutchGable(L.cornice-.5,[[wg,L.cornice+3.2],[wg-.9,L.cornice+5.6+.5*dl],[1.5,L.cornice+7.6+.85*dl]],L.gable+1.6+dl);
   // wave 10 pass 2 (the LAND score: pale faceted slivers in the valley, wv-balmoral-east-end x 845-880 y 380-415, where the steps' lit
   // top faces showed against the body gable beside the bay): on a side where a body gable stands out past the bay's (its centre over a
   // metre off the bay's axis, within both half-widths and a metre), the bay keeps main's plain shoulder; elsewhere the steps stand to the sky
@@ -1463,7 +1477,7 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
   // flat at the cap instead, so the shoulders, tiers and attic windows keep their heights and only the top tier is cut
   const domed=domeCap(m[0],m[1])<roofCap(m[0],m[1]),gcap=Math.min(roofCap(m[0],m[1]),domeCap(m[0],m[1]));
   const fitG=(g:[number,number][],cap:number)=>domed?g.map(([x,y])=>[x,Math.min(y,cap-P)] as [number,number]):fit(g,cap);
-  const old=fitG(([[wg,L.cornice-.5],[wg,L.cornice+3.2],[wg-.7,L.cornice+3.5],[wg-.7,L.cornice+5.6],[Math.min(2.2,wg-.9),L.cornice+6.0],[1.4,L.gable+.6],[.7,L.gable+1.3],[0,L.gable+1.6]] as [number,number][]),gcap-.4);
+  const old=fitG(([[wg,L.cornice-.5],[wg,L.cornice+3.2],[wg-.7,L.cornice+3.5],[wg-.7,L.cornice+5.6+.5*dl],[Math.min(2.2,wg-.9),L.cornice+6.0+.5*dl],[1.4,L.gable+.6+.85*dl],[.7,L.gable+1.3+.9*dl],[0,L.gable+1.6+dl]] as [number,number][]),gcap-.4);
   const stepped=fitG(dgb.half,gcap-.4),toP=(h:[number,number][])=>h.map(([x,y])=>[x,P+y] as [number,number]);
   const sides=[-1,1].filter(sd=>!plain(sd)),right=toP(plain(1)?old:stepped),left=toP(plain(-1)?old:stepped),bg=right;
   const apex=bg[bg.length-1]![1];

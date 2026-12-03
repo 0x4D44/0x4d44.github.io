@@ -161,3 +161,26 @@ export function balmoralFacade22(below:number,cornice:number):string{
 // balmoral-facade-22-end
 #endif`;
 }
+/** Wave 24 (F1, both frontage baselines 915006f2: east end x 300-940 y 380-620, the cornices, sill pediments and balcony shallow
+ *  flat-shaded boxes; R-wv2-a2: deep cornices with shadowed soffits and strongly modelled bays). Day-only, like BALMORAL_W22: on the
+ *  hotel's own stone in the shared paint (not the tower's), every face turned down (world normal.y from `down[0]` to `down[1]`: the
+ *  soffits of the cornice, the string and sill courses, the window heads' shelves and pediments, the balcony slab and the bays'
+ *  corbelled feet; never the bows' tipped facets, about -0.6) takes `soffit` of its tone, as a soffit stands in the shadow of the
+ *  projection it is the underside of.
+ *  ASSUMED weight. */
+export const BALMORAL_W24_RELIEF={down:[-.75,-.95] as const,soffit:.42} as const;
+/** BALMORAL_W24_RELIEF for the shared paint's day program (after frontagePaint22). Needs vPaintStone, vNormal and the hemisphere light. */
+export function frontageRelief24():string{
+ const R=BALMORAL_W24_RELIEF,f=(v:number)=>v.toFixed(3);
+ return `
+// frontage-relief-24-begin
+#if NUM_HEMI_LIGHTS > 0
+ {
+  float rFull = smoothstep(0.3,0.45,dot(hemisphereLights[0].skyColor,vec3(0.2126,0.7152,0.0722)));
+  float rHotel = step(vPaintStone.x,-0.5)*(1.0-step(1.5,vPaintStone.y));
+  float rDown = smoothstep(${f(-R.down[0])},${f(-R.down[1])},-normalize((vec4(vNormal,0.0)*viewMatrix).xyz).y);
+  diffuseColor.rgb *= 1.0-(1.0-${f(R.soffit)})*rDown*rHotel*rFull;
+ }
+#endif
+// frontage-relief-24-end`;
+}

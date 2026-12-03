@@ -13,7 +13,7 @@ import type {ClockDial} from './clocks.ts';
 import {BALMORAL_BOW_SLATE,BALMORAL_DIAL_OFFSET,BALMORAL_DIAL_SKY,BALMORAL_COLOURS,BALMORAL_LEVELS,balmoralBody,balmoralPaintSoot,balmoralPaintWest,balmoralStreetTint,balmoralWeathering,balmoralFacadeTexture,balmoralTower,balmoralTowerTexture,towerFrame} from './waverley-frontage-balmoral.ts';
 import {BRIDGE_DECK_TONE,WAVERLEY_BRIDGE_DECK_POOL,WAVERLEY_BRIDGE_LAMPS,WAVERLEY_BRIDGE_SHADE,WAVERLEY_REAR_COLUMN_NIGHT,abutmentDayLift,bridgeSunAttribute,NORTH_PIER,rearColumnAttribute,paintStoneAttribute,PAINT_MASONRY,northBridge,northBridgeSouthFacades,waverleyBridge,waverleyBridgeDeckRule,waverleyBridgeGarden,waverleyBridgeShade} from './waverley-frontage-bridges.ts';
 import {princesMall} from './waverley-frontage-mall.ts';
-import {balmoralFacade22,balmoralTone21,frontagePaint22} from './waverley-frontage-tone.ts';
+import {balmoralFacade22,balmoralTone21,frontagePaint22,frontageRelief24} from './waverley-frontage-tone.ts';
 import {waverleySteps,waverleyStepsPlan} from './waverley-frontage-steps.ts';
 import type {StepsPlan} from './waverley-frontage-steps.ts';
 import data from './data/waverley-frontage.json' with {type:'json'};
@@ -143,7 +143,7 @@ ${balmoralPaintSoot('step(vPaintStone.x,-0.5)',P,'step(1.5,vPaintStone.y)')}
   shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nattribute float bridgeSun;\nvarying float vBridgeSun;\nattribute vec2 paintStone;\nvarying vec2 vPaintStone;'+(rear?'\nattribute float rearColumn;\nvarying float vRearColumn;':''))
    .replace('#include <begin_vertex>','#include <begin_vertex>\nvBridgeSun=bridgeSun;vPaintStone=paintStone;'+(rear?'vRearColumn=rearColumn;':''));
   shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying float vBridgeSun;\nvarying vec2 vPaintStone;'+(rear?'\nvarying float vRearColumn;\nuniform float uRearColumnNight;':''))
-   .replace('#include <color_fragment>','#include <color_fragment>'+paintStone+(rear?'':balmoralPaintWest('step(vPaintStone.x,-0.5)*(1.0-step(1.5,vPaintStone.y))')+balmoralTone21('step(vPaintStone.x,-0.5)',P,'step(1.5,vPaintStone.y)')+abutmentDayLift()+paint22));// wave 20: by day only (wave 21: the stone's tone by face, waverley-frontage-tone.ts)
+   .replace('#include <color_fragment>','#include <color_fragment>'+paintStone+(rear?'':balmoralPaintWest('step(vPaintStone.x,-0.5)*(1.0-step(1.5,vPaintStone.y))')+balmoralTone21('step(vPaintStone.x,-0.5)',P,'step(1.5,vPaintStone.y)')+abutmentDayLift()+paint22+frontageRelief24()));// wave 20: by day only (wave 21: the stone's tone by face, waverley-frontage-tone.ts)
   if(rear)shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>\n if(vRearColumn>1.5)discard;// wave 10: North Bridge's arcade backs, not drawn after dark (NORTH_ARCADE_BACK_FLAG)\n diffuseColor.rgb*=mix(1.0,${WAVERLEY_REAR_COLUMN_NIGHT.dark.toFixed(3)},vRearColumn*uRearColumnNight);`);
   shader.fragmentShader=shader.fragmentShader
    .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>

@@ -161,14 +161,17 @@ export const STEPS_COLOURS={stone:0x8c8a86,nosing:0xd9b21a,escalator:0x3b3d40,st
   *  reads about 101,84,69 against the grey tile it replaces; this face sits in shade, where pass 1's 0x8a735e rendered 82,61,46, too
   *  dark and red; ASSUMED tones), a glazed sidelight beside the door. (Wave 6 keeps it: R-wv2-b3's stone and stainless portal is the
   *  fan canopy's fascia and piers at the head's front, fanCanopy) */
- headTimber:[0xa8937c,0x9c8873,0xb09b83,0xa18c76] as const,headJoint:0x4a3a2e,
+ /** wave 24 (F5, frontage baseline 915006f2 s1: wv-waverley-steps x 750-940 y 100-450 darker brown than R-wv1-d2's orange-tan panels,
+  *  MEASURED median 119,99,80 there): warmer and lighter orange-tan (were 0xa8937c, 0x9c8873, 0xb09b83, 0xa18c76), still under wave 5's
+  *  lightness bound (0.62; ASSUMED tones) */
+ headTimber:[0xcf9a66,0xc28d5e,0xcd9664,0xc5905f] as const,headJoint:0x4a3a2e,
  /** wave 6 (R-wv2-b3): the head canopy's fanned glass ribs and point fixings (stainless) and its wavy stone fascia (ASSUMED tones) */
  fin:0x86a3a2,/** wave 12 (FAN): the ribs a glass-green steel (was pale 0xb4babd), so the fan reads as teal blades, not a pale lattice (ASSUMED) */fixing:0xd6dadc,/** wave 7 pass 2: grey stone, not buff. Wave 10 (F5 item 1: from the east end the fan read as a wavy steel frame): pale smooth stone, as R-wv2-b3's fascia (was 0xa9a69f, which read as steel; ASSUMED) */fanFascia:0xc9c5bc,/** wave 9 (frontage baseline 06b3b692, F5 item 2: the steps roof steel near-black, median 92,99,103 at x 230-800, y 0-130 of
   *  wv-waverley-steps, MEASURED; R-wv1-d2 shows it pale grey): the bays behind the fan a pale grey (pass 1's 0xa2a8ac lifted it only
   *  to 105,109,116), still a step under the mullions'
   *  near-white (`mullion`) so the fan's glass keeps a frame to read against from the east end. ASSUMED tone. */headSteel:0xb4babe,
  /** wave 7 (R-wv2-b3): the fan's blades, pale aqua glass in two tones, their thick edges green, and the portal's grey stone (ASSUMED) */
- /** wave 10: teal, R-wv2-b3's glass from below reads about 105,152,154 (MEASURED in memory); the pale 0xc9efe7/0xa8ddd2 read as a white lattice from the east end */fanGlass:[0x7fbab8,0x5b9597] as const,fanEdge:0x4f9486,/** wave 10 (F5 item 1: from the east end the piers read as the legs of a steel frame): pale stone with the fascia (was 0x8f8c86; ASSUMED) */portalStone:0x6f7376,/** wave 12: dark stainless-cased (was pale stone 0xbdb9b0; FAN) */portalTones:[0x77736c] as const/** (wave 21, F5 item 4: darker, was 0x96938c) */,portalBand:0x2e3236,lightBox:0xeeebe2,/** wave 7 pass 2 (R-wv1-d2): the far end's green-tinted glazed screen (ASSUMED tones) *//** wave 22 (F5 item 2, the s2 frontage scorer on d2579a64: R-wv1-d2's green-glazed lower screen reads pale, about 139,150,142 high and
+ /** wave 10: teal, R-wv2-b3's glass from below reads about 105,152,154 (MEASURED in memory); the pale 0xc9efe7/0xa8ddd2 read as a white lattice from the east end */fanGlass:[0x7fbab8,0x68a4a5] as const,fanEdge:0x4f9486,/** wave 10 (F5 item 1: from the east end the piers read as the legs of a steel frame): pale stone with the fascia (was 0x8f8c86; ASSUMED) */portalStone:0x6f7376,/** wave 12: dark stainless-cased (was pale stone 0xbdb9b0; FAN) */portalTones:[0x77736c] as const/** (wave 21, F5 item 4: darker, was 0x96938c) */,portalBand:0x2e3236,lightBox:0xeeebe2,/** wave 7 pass 2 (R-wv1-d2): the far end's green-tinted glazed screen (ASSUMED tones) *//** wave 22 (F5 item 2, the s2 frontage scorer on d2579a64: R-wv1-d2's green-glazed lower screen reads pale, about 139,150,142 high and
   *  84,97,87 low; ours MEASURED 100,124,113 and 77,105,92 at x 640-665, y 430-470 of wv-waverley-steps): paler and greyer (was
   *  0x86ab9c, 0x9fc2b4; ASSUMED) */endScreen:[0xa3bfb1,0xcfe2d8] as const,
  /** wave 6 (R-wv1-d2, F6): the hotel's face down the steps under the canopy, pale buff rusticated ashlar with deep channelled joints,
@@ -1125,9 +1128,15 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
 /** Wave 14 (F5 item 5, both scorers on 7f37b527: from wv-balmoral-east-end, x 955-1060, y 630-707, the fan one teal sheet; R-wv2-b3
  *  shows separate glass blades): the slot either side of a blade `slot` of the rib spacing (was 0.08), so the gaps show between them,
  *  and the blades' two tones further apart (STEPS_COLOURS.fanGlass, was 0x74aeae and 0x629c9e). ASSUMED. */
+/** Wave 24 (F5, both frontage baselines 915006f2: from wv-balmoral-east-end, x 955-1060 y 630-700, the fan streaky, aliased cyan-teal
+ *  strips; R-wv2-b3: clean swept glass on a fan of thin ribs): the blades' polished edge bands gone (FAN.edge 0, was 0.1), the slots
+ *  between the blades glazed in the canopy's clear glass (the steps-canopy mesh), the two blade tones closer (STEPS_COLOURS.fanGlass,
+ *  the deep one 0x68a4a5, was 0x5b9597; still the 0.08 lightness apart wave 14 pins), and the point fixings in the ribs' own steel, so
+ *  pale dots no longer speckle the glass (`fixingOnFin`; they were STEPS_COLOURS.fixing). ASSUMED. */
+export const FAN_W24={fixingOnFin:true} as const;
 export const FAN={/** wave 14 pass 2 (the w14 steps p1 scorer: at native size the blades still read as one sheet from wv-balmoral-east-end, x 960-1060,
  *  y 637-660; R-wv2-b3: 6-10 blades): 8 blades (was 12), slots 0.25 of the spacing (was 0.2), each blade's long edges a bright band
- *  `edge` of its width (ASSUMED) */ribs:8,edge:.1,gather:.4,wave:.3,front:3.6,soffit:2.45,fixing:.9,fascia:.75,waves:1.5,reach:0,slot:.25,
+ *  `edge` of its width (ASSUMED) */ribs:8,edge:0,gather:.4,wave:.3,front:3.6,soffit:2.45,fixing:.9,fascia:.75,waves:1.5,reach:0,slot:.25,
  /** wave 10 (F5 item 1, R-wv2-b3: the blades hang from a curved steel spine): a stainless tube on the centreline over the glass, its
   *  radius `spine[0]`, arching `spine[1]` m over the blades at mid-length in `spine[2]` pieces, a bracket down to the glass at each joint (ASSUMED) */
  spine:[.09,.8,6] as const,
@@ -1149,8 +1158,11 @@ function fanCanopy(paint:Batch,glass:Batch,f:ReturnType<typeof bridgeFrame>,s0:n
   // the blade's thick front edge, a green glass band
   const e0=at(a,0),e1=at(b,0);paint.poly([e0,e1,[e1[0],e1[1]-.07,e1[2]],[e0[0],e0[1]-.07,e0[2]]],undefined,{normal:north,color:edge});
   // (pass 2: its long edges catch the light, a polished band each side, 1 cm over the glass)
-  const w=(b-a)*FAN.edge,lift=(p:V3):V3=>[p[0],p[1]+.01,p[2]];
-  for(const [x0,x1] of [[a,a+w],[b-w,b]] as [number,number][]){const r=[at(x0,0),at(x1,0),at(x1,1),at(x0,1)].map(lift);paint.poly(r,undefined,{facing:[0,1,0],color:bright});}}
+  // (wave 24: no polished bands; FAN_W24)
+  if(FAN.edge>0){const w=(b-a)*FAN.edge,lift=(p:V3):V3=>[p[0],p[1]+.01,p[2]];
+   for(const [x0,x1] of [[a,a+w],[b-w,b]] as [number,number][]){const r=[at(x0,0),at(x1,0),at(x1,1),at(x0,1)].map(lift);paint.poly(r,undefined,{facing:[0,1,0],color:bright});}}}
+ // wave 24 (FAN_W24): the slots glazed in the clear canopy glass, so the fan reads as one swept sheet ribbed by the fins
+ for(let j=0;j<=R;j++){const a=Math.max(0,j-FAN.slot),b=Math.min(R,j+FAN.slot);glass.poly([at(a,0),at(b,0),at(b,1),at(a,1)],undefined,{facing:[0,1,0]});}
  // the side gores, from the outer ribs to the bay's back corners at the walls
  glass.poly([F(0),B(0),row(s1,.02,y1+arch(.02))],undefined,{facing:[0,1,0]});glass.poly([F(R),row(s1,.98,y1+arch(.98)),B(R)],undefined,{facing:[0,1,0]});
  let fixings=0;const steel=C(STEPS_COLOURS.fin),fix=C(STEPS_COLOURS.fixing);
@@ -1159,7 +1171,7 @@ function fanCanopy(paint:Batch,glass:Batch,f:ReturnType<typeof bridgeFrame>,s0:n
   // the rib: a stainless fin 0.12 m deep under the glass
   // (wave 7 pass 2: the fin 0.1 m wide, the fixings 0.2 m spiders, so both read at native size from the street)
   obox(paint,[(a[0]+b[0])/2-nu[0]*.07,(a[1]+b[1])/2-nu[1]*.07,(a[2]+b[2])/2-nu[2]*.07],d,nu,side,[L/2,.06,.05],steel);
-  for(let x=.35;x<L-.2;x+=FAN.fixing){const c:V3=[a[0]+d[0]*x-nu[0]*.02,a[1]+d[1]*x-nu[1]*.02,a[2]+d[2]*x-nu[2]*.02];obox(paint,c,d,nu,side,[.1,.03,.1],fix);fixings++;}}
+  for(let x=.35;x<L-.2;x+=FAN.fixing){const c:V3=[a[0]+d[0]*x-nu[0]*.02,a[1]+d[1]*x-nu[1]*.02,a[2]+d[2]*x-nu[2]*.02];obox(paint,c,d,nu,side,[.1,.03,.1],FAN_W24.fixingOnFin?steel:fix);fixings++;}}
  // wave 10: the curved spine over the middle blade line, from the bay's back to the front edge, on brackets down to the glass
  const [sr,sH,sn]=FAN.spine,mid=R/2,sp=(u:number):V3=>{const p=at(mid,u);return [p[0],p[1]+.15+sH*Math.sin(Math.PI*u),p[2]];};let spine=0;
  for(let k=0;k<sn;k++){tube(paint,sp(k/sn),sp((k+1)/sn),sr,8,steel);spine++;if(k>0){const p=sp(k/sn),g=at(mid,k/sn);tube(paint,p,[g[0],g[1]+.02,g[2]],sr*.4,6,steel);}}
