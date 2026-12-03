@@ -291,9 +291,9 @@ export const WAVERLEY_PARAPET={perBay:2,pilaster:.2,margin:.1,plinth:.2,rail:.08
  *  over green (were balustrade 0xe6e8d9, panel 0xd9dccb, recess 0xb2b29c, lit 0xeff1e4, panel 0xdcdfce, shade 0x9d9d8a). ASSUMED. */
 /** Wave 24 (F6, frontage baseline 915006f2 s1: from wv-waverley-bridge-east, x 0-600 y 440-800, the near parapet's panel recesses mid-grey,
  *  MEASURED median 96,96,95, against its coping's 181,184,190; R-wv2-b2: low-contrast cream panels): the parapet's deck-side faces (the
- *  panels, recesses, rails, plinth and pilasters facing the deck) take this much of the warm sun's extra light (bridgeSun, as the outward
- *  faces' lean), so the shaded face lifts toward its coping. Unseen from the Mound, whose eye is under the deck. ASSUMED. */
-export const WAVERLEY_PARAPET_INNER=.45;
+ *  raised panels, rails, plinth and pilasters facing the deck; not the recesses, which wave 12 keeps in shade as the outline round each
+ *  panel) take this much of the warm sun's extra light (bridgeSun, as the outward faces' lean), so the shaded face lifts toward its coping. Unseen from the Mound, whose eye is under the deck. ASSUMED. */
+export const WAVERLEY_PARAPET_INNER=.25;
 export const WAVERLEY_PARAPET_SKIN={split:.05,upper:0,out:.27,pilaster:.3,rail:.86,base:.14,litMargin:.1,shadeMargin:.16,stone:0xe6e1d3,panel:0xdcd8c8,lit:0xefeade,shade:0x9d9785} as const;
 const SUN=new WeakMap<Batch,Map<number,number>>();
 /** Mark the outward faces (vertices from `from` on, whose normal points along `out`) to take `k` of extra sun (WAVERLEY_BRIDGE.lean). */
@@ -413,9 +413,9 @@ function parapets(b:Batch,f:Frame,deck:Deck):void{
   leanOut(b,from,outwardOf(f,side),WAVERLEY_BRIDGE.lean.stone);
   // the recesses stay in shade: no extra sun on their faces (the leanOut above marks them; unmark by colour)
   {const m=SUN.get(b),rc=C(P.recess);if(m)for(let v=from;v<b.count;v++)if(Math.abs(b.colors[3*v]!-rc[0])<1e-6&&Math.abs(b.colors[3*v+1]!-rc[1])<1e-6&&Math.abs(b.colors[3*v+2]!-rc[2])<1e-6)m.delete(v);}
-  // wave 24 (WAVERLEY_PARAPET_INNER): the deck-side faces, recesses included, take extra sun
-  {const o=outwardOf(f,side);let m=SUN.get(b);if(!m)SUN.set(b,m=new Map());
-   for(let v=from;v<b.count;v++)if(-(b.normals[3*v]!*o[0]+b.normals[3*v+2]!*o[2])>=.5)m.set(v,WAVERLEY_PARAPET_INNER);}
+  // wave 24 (WAVERLEY_PARAPET_INNER): the deck-side faces take extra sun, the recesses still none (wave 12's shaded recess)
+  {const o=outwardOf(f,side),rc=C(P.recess);let m=SUN.get(b);if(!m)SUN.set(b,m=new Map());
+   for(let v=from;v<b.count;v++)if(-(b.normals[3*v]!*o[0]+b.normals[3*v+2]!*o[2])>=.5&&!(Math.abs(b.colors[3*v]!-rc[0])<1e-6&&Math.abs(b.colors[3*v+1]!-rc[1])<1e-6&&Math.abs(b.colors[3*v+2]!-rc[2])<1e-6))m.set(v,WAVERLEY_PARAPET_INNER);}
   parapetSkin(b,f,deck,side,count,step);
  }
 }

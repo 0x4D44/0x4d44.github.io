@@ -500,10 +500,11 @@ export const BALMORAL_W21={mansard:{top:34.0,inset:2.6},dormer:{lower:1.0,upper:
 /** Wave 24 (F1, both frontage baselines 915006f2: from the Mound, x 60-525 y 120-215, identical Dutch gables at a steady pitch; R-wv2-b:
  *  gables of mixed heights, the corner pavilions taller): each bay gable's head lifted (m; its tiers with it, the top tier the most),
  *  still under every sight-line cap (roofCap, domeCap). `canted`: the Mound face's three bays by their order from the south-west
- *  corner (its corner pavilion first, R-wv2-b's tall right-hand block); `street`: the street bays by their order round the outline;
+ *  corner (its corner pavilion first, R-wv2-b's tall right-hand block; the north one, by the west dome, under the Mound's sight-line cap); `street`: the street bays by their order round the outline;
  *  `corner`: a further lift for a street bay within `reach` m of the North Bridge corner turret's axis (the North Bridge corner pavilion, R-wv2-a2).
- *  ASSUMED, read off R-wv2-b and R-wv2-a2. */
-export const BALMORAL_W24_GABLES={canted:[2.2,-.7,0] as readonly number[],street:[0,1.1,-.6,.6,-.4,1.3] as readonly number[],corner:1.0,reach:12} as const;
+ *  A street lift is at most `max`, so the pair of stacks on the gable (its copes 3.3 m over the apex, held under P+BALMORAL_W22_STACK.cope
+ *  so every can stays under the night roofline rule's P+39.4) still stands 1.5 m over the head. ASSUMED, read off R-wv2-b and R-wv2-a2. */
+export const BALMORAL_W24_GABLES={canted:[2.6,1.0,0] as readonly number[],street:[0,1.1,-.6,.6,-.4,1.3] as readonly number[],corner:1.0,reach:12,max:1.6} as const;
 export const BALMORAL_W22_STACK={cope:38.3,step:[.9,0,.45] as readonly number[],hw:.55,off:.9,deep:.6} as const;
 /** Wave 20 (BALMORAL_W20.westPaint): by full day the hotel's own stone in the paint (gables, dormers, stacks, heads, courses; not the
  *  tower's) on the west face, lifted with the walls (BALMORAL_W20_WEST), so the attic and the dressings do not stand dark over the
@@ -1461,8 +1462,9 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
   // wave 7: under the Mound's sight line to the tower (roofCap) the gable is drawn down, its finial with it
   // wave 10 (F1, R-wv2-a2): a stepped, scrolled Dutch gable of three tiers (dutchGable), same foot and apex, with finials on the steps
   // wave 13: the gable over the canted front, 0.5 m past it each side (was the bay's whole width), between two bartizans (bayTurret)
-  // wave 24 (BALMORAL_W24_GABLES): the bay's head lifted by its turn round the outline, more by a corner turret; the tiers with it
-  const dl=W24.street[streetBay++%W24.street.length]!+(Math.hypot(cornerTurrets[1]![0]-m[0],cornerTurrets[1]![1]-m[1])<W24.reach?W24.corner:0);
+  // wave 24 (BALMORAL_W24_GABLES): the bay's head lifted by its turn round the outline, more by a corner turret; the tiers with it; none
+  // raised within 15 m of the Mound's line through the tower (moundLine: its stacks would rise into the tower's column, waverley-balmoral-w7)
+  const dl0=Math.min(W24.max,W24.street[streetBay++%W24.street.length]!+(Math.hypot(cornerTurrets[1]![0]-m[0],cornerTurrets[1]![1]-m[1])<W24.reach?W24.corner:0)),dl=moundLine(m[0],m[1])?Math.min(0,dl0):dl0;
   const wg=wf+.5,dgb=dutchGable(L.cornice-.5,[[wg,L.cornice+3.2],[wg-.9,L.cornice+5.6+.5*dl],[1.5,L.cornice+7.6+.85*dl]],L.gable+1.6+dl);
   // wave 10 pass 2 (the LAND score: pale faceted slivers in the valley, wv-balmoral-east-end x 845-880 y 380-415, where the steps' lit
   // top faces showed against the body gable beside the bay): on a side where a body gable stands out past the bay's (its centre over a
@@ -1520,7 +1522,7 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
   // (the Mound's sight-line cap is taken at both ends of the pair, not only its axis: on the gable the pair's west shaft came into the
   // tower's column from the Mound, waverley-balmoral-w7)
   {const xz=(p:V3):[number,number]=>[p[0],p[2]],s0=pt(0,d-PAIR_BACK,0),[ex,,ez]=MOUND_EYE,tx=tower.centre[0]-ex,tz=tower.centre[1]-ez,dt=Math.hypot(tx,tz),dx=s0[0]-ex,dz=s0[2]-ez;
-   const nearLine=Math.abs(dx*tz-dz*tx)/dt<15,ch=Math.min(apex+(nearLine?2.4:3.3),...[-1.7,0,1.7].map(o=>roofCap(...xz(pt(o,d-PAIR_BACK,0)))-1.05)),y=Math.min(apex-2.5,wing?wing.yr-wing.k*1.45-.2:Infinity);
+   const nearLine=Math.abs(dx*tz-dz*tx)/dt<15,ch=Math.min(apex+(nearLine?2.4:3.3),P+BALMORAL_W22_STACK.cope,...[-1.7,0,1.7].map(o=>roofCap(...xz(pt(o,d-PAIR_BACK,0)))-1.05)),y=Math.min(apex-2.5,wing?wing.yr-wing.k*1.45-.2:Infinity);
    if(ch>=apex+1.5){
     const sb=b.paint.count;
     obox(b.paint,[s0[0],(y+ch-1.8)/2,s0[2]],along,[0,1,0],n,[1.45,(ch-1.8-y)/2,STACK_DEEP+.05],stone);

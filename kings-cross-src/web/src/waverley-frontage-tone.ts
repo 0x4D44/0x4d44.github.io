@@ -168,7 +168,33 @@ export function balmoralFacade22(below:number,cornice:number):string{
  *  corbelled feet; never the bows' tipped facets, about -0.6) takes `soffit` of its tone, as a soffit stands in the shadow of the
  *  projection it is the underside of.
  *  ASSUMED weight. */
-export const BALMORAL_W24_RELIEF={down:[-.75,-.95] as const,soffit:.42} as const;
+export const BALMORAL_W24_RELIEF={down:[-.75,-.95] as const,soffit:.3} as const;
+/** Wave 24 (F1, as BALMORAL_W24_RELIEF; R-wv2-a2: under every cornice, course and head a shadow band on the wall): on the street fronts
+ *  (world normal north or east, balmoralTone21's tStreet) by day, a cast shadow under every paler (projecting) dressing in the facade
+ *  texture, reaching further than wave 22's contact shadow: where the texel `reach` m above is paler by more than `edge`, the wall is
+ *  darkened up to `shade`, falling off over the reach. Not on the Mound's west face or the south return, whose tone the earlier tone work
+ *  matched. ASSUMED weights. */
+export const BALMORAL_W24_CAST={reach:[.2,.4,.6] as const,edge:[.012,.06] as const,shade:.4} as const;
+/** BALMORAL_W24_CAST as GLSL for the facade's day program, after balmoralFacade22: `below` and `cornice` the texture's span (m). */
+export function balmoralFacade24(below:number,cornice:number):string{
+ const R=BALMORAL_W24_CAST,f=(v:number)=>v.toFixed(4),span=below+cornice;
+ return `
+#ifdef USE_MAP
+// balmoral-facade-24-begin
+#if NUM_HEMI_LIGHTS > 0
+ {
+  float cFull = smoothstep(0.3,0.45,dot(hemisphereLights[0].skyColor,vec3(0.2126,0.7152,0.0722)));
+  vec3 cN = normalize((vec4(vNormal,0.0)*viewMatrix).xyz);
+  float cStreet = max(smoothstep(0.45,0.8,-cN.z),smoothstep(0.45,0.8,cN.x));
+  float cL = dot(texture2D(map,vMapUv).rgb,vec3(0.2126,0.7152,0.0722));
+  float cUp = 0.0;${R.reach.map(r=>`
+  cUp = max(cUp,(dot(texture2D(map,vMapUv+vec2(0.0,${f(r/span)})).rgb,vec3(0.2126,0.7152,0.0722))-cL)*${f(1-.6*r/R.reach.at(-1)!)});`).join('')}
+  diffuseColor.rgb *= 1.0-${f(R.shade)}*smoothstep(${f(R.edge[0])},${f(R.edge[1])},cUp)*cStreet*cFull;
+ }
+#endif
+// balmoral-facade-24-end
+#endif`;
+}
 /** BALMORAL_W24_RELIEF for the shared paint's day program (after frontagePaint22). Needs vPaintStone, vNormal and the hemisphere light. */
 export function frontageRelief24():string{
  const R=BALMORAL_W24_RELIEF,f=(v:number)=>v.toFixed(3);
