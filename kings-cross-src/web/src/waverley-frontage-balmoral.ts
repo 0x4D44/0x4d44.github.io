@@ -750,7 +750,7 @@ export function balmoralTower(b:BalmoralBatches,input:BalmoralInput,dialRadius:n
  revolve(b.paint,centre[0],centre[1],[[4.95,P+l1-.15],[5.35,P+l1-.15],[5.35,P+l1],[4.95,P+l1]],8,pale,Math.PI/8);
  const c=P+T.cornice,d=P+T.dome,lh=1.5;// wave 24: 1.5 m (was 1.9) under the 58 m top
  revolve(b.spire,centre[0],centre[1],[[.95,d],[.95,d+.12],[.7,d+.12]],8,pale,Math.PI/8);// wave 24: a pale sill ring at the lantern's foot over the neck, open in the middle (ASSUMED)
- revolve(b.paint,centre[0],centre[1],[[3.2,P+l0+1.2],[3.5,P+l0+1.2],[3.5,c+.05],[3.3,c+.05]],8,pale,Math.PI/8);// the dome's foot ring, down to the plinth so no sky shows through the balusters (wave 24: 3.5 m round, under the narrower dome; a walk inside the rail)
+ revolve(b.paint,centre[0],centre[1],[[3.2,P+l0+1.2],[4.65,P+l0+1.2],[4.65,c+.05],[3.3,c+.05]],8,pale,Math.PI/8);// the dome's foot ring, down to the plinth so no sky shows through the balusters (wave 24 pass 2b: still 4.65 m round, a pale deck at the rail's height round the narrower dome; at 3.5 m round the p2 capture showed dark sky specks through the balusters, wv-north-bridge-side night x 1160-1195 y 175-185)
  // wave 24: a taller ogee, a full belly to 2.3 m up, then a concave sweep to a 0.8 m neck (ASSUMED profile, R-wv2-b)
  revolve(b.spire,centre[0],centre[1],[[3.25,c],[3.45,c+.35],[3.58,c+.8],[3.6,c+1.3],[3.5,c+1.8],[3.2,c+2.3],[2.65,c+2.7],[1.75,c+3.1],[1.35,c+3.55],[1.1,c+4.0],[.95,c+4.5],[.85,c+5.0],[.8,d],[0,d]],8,lead,Math.PI/8);
  for(let i=0;i<8;i++){const a=(i+.5)*Math.PI/4,x=centre[0]+.85*Math.cos(a),z=centre[1]+.85*Math.sin(a);prism(b.spire,x,z,.12,d,d+lh,4,stone,0,false);}// the lantern's posts (wave 23: 1.9 m tall on a 0.85 m ring, were 1 m on 0.72, under a 1.05 m cap, was 0.9, to suit the broad dome)
