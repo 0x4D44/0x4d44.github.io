@@ -53,6 +53,9 @@ test('W24 S2 item 2: a chord\'s riveted underside reads as a flanged plate near,
  assert.match(fs,/if \(vIronUv\.y > 1\.5 && abs\(floor\(vIronUv\.y\)-6\.0000\) < 0\.5\) waverleyUnderK = mix\( waverleyUnderK, 1\.0, 0\.3000 \);/);
  assert.ok(fs.indexOf('waverleyUnderK = mix( waverleyUnderK, 1.0, 0.3000 )')<fs.indexOf('diffuseColor.rgb *= waverleyUnderK;'),'before the shade is applied');
  assert.ok(V.chordLift>0&&V.chordLift<.5,'still a shade under the chord, less of it');
+ // pass 2: a web lighter by webLift, its flange edge still well over it (W8)
+ const web=run(1.5,at(.5)-U.rivet+U.web),edge=run(1.5,at(.05)-U.rivet+U.web);
+ assert.ok(Math.abs(web-U.webTone*V.webLift)<.02&&edge>web+.4,`web ${web}, edge ${edge}`);
 });
 
 test('W24 S2 item 3: the plan diagonals are slighter and paler than BASE\'s',()=>{

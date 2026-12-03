@@ -514,12 +514,14 @@ export const WAVERLEY_W22_STEEL={under:{k:.58,side:.86,from:.15,to:.85},splice:{
  *  heel of the angle to `heel` at `heelTone`, the plate between as before (its rivet rows at 0.25 and 0.75 untouched); the bands fade
  *  out where a pixel spans more than `fade` of the face, so far chords keep BASE's plain face. And such an underside is less in the
  *  shade (W22's under-shading eased `chordLift` of the way to none, paint and glow alike): the lighter white paint from below (W5: the
- *  vertex paint stays the white iron). Shader only.
+ *  vertex paint stays the white iron). Pass 2 (p1 capture: the gutter girder's bottom-chord web in wv-roof-underside x 150-350,
+ *  y 185-195 read 101 luma, its underside 74 -> 86, MEASURED): every web face (the side of a chord, rafter or purlin) `webLift` x its
+ *  section tone, its flange bands lifted with it. Shader only.
  *  Item 3 (both: "the plan diagonals dominate wv-platform-5-west at x 300-800, y 0-300"; R-wv1-b3 reads as a rectangular grid of
  *  trusses and purlins): the braces under the rafters (the angle class) are `brace` m wide (were WAVERLEY_W7_MEMBERS.brace, 0.14 m) and
  *  eased `braceLift` of the way out of W22's under-shading, so they sit paler and slighter against the glass and the transverse girders
  *  and purlins lead. No triangles. ASSUMED tones and sizes, read off R-wv1-b, R-wv1-b3. */
-export const WAVERLEY_W24_STEEL={lip:.2,lipTone:1.14,heel:.235,heelTone:.84,fade:[.1,.2] as const,chordLift:.3,brace:.09,braceLift:.45} as const;
+export const WAVERLEY_W24_STEEL={lip:.2,lipTone:1.14,heel:.235,heelTone:.84,fade:[.1,.2] as const,chordLift:.3,webLift:1.25,brace:.09,braceLift:.45} as const;
 export const WAVERLEY_W24_KNEE={foot:.55,reach:1.25,width:.1,depth:.16,margin:.3,near:.5} as const;
 /** The knee braces (WAVERLEY_W24_KNEE): [foot, end] a brace, world metres, the foot on the column's axis. */
 export function waverleyKneeBraces(plan:Pick<WaverleyStationPlan,'columns'|'gutters'>):[V3,V3][]{
@@ -1362,6 +1364,7 @@ if (vIronUv.y > 1.5) {
     float webAcross = min(abs(ironF-${f(U.flangeBottom/2)}),abs(ironF-${f(WAVERLEY_W13_GUSSET_ROWS.web)}))*${f(U.rivetWidth)}; // w13 roof B: a second row in the gusset
     ${rivet('webAcross','webRivetK')}
     ironK *= webRivetK; // wave 10: the web's rivet row
+    ironK *= ${f(V.webLift)}; // wave 24: the webs in the lighter white paint (WAVERLEY_W24_STEEL)
   } else if (ironCls < ${f(U.flange+.5)}) {
     ironK = 1.0-${f(1-U.arrisTone)}*(1.0-smoothstep(${f(U.arris)}-ironW,${f(U.arris)}+ironW,min(ironF,1.0-ironF)));
   } else if (ironCls > ${f(U.rivet-.5)} && ironCls < ${f(U.rivet+.5)}) {
