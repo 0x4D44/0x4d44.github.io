@@ -820,7 +820,11 @@ function edgeStrip(b:Batch,tactile:Batch,chain:StripChain,detail=false,guideRoom
      const bt=Math.max(0,Math.min(1,t)),C=mid(bt),[lo,hi]=band(bt),pa=base(bt,lo),pb=base(bt,hi),e=Math.max(0,Math.abs((ox-C[0])*sz-(oz-C[2])*sx)/sl-Math.hypot(pb[0]-pa[0],pb[2]-pa[2])/2),R=WAVERLEY_STRUCTURE.pedestalRadius+G.gap;
      // The break's ends are square to the edge, not to the strip, so it widens by how far the band's sides run askew of its middle
      // (and by the column's slip along it from the middle's foot at t: the band's t is not linear in length where it narrows).
-     if(e>=R)continue;const skew=Math.max(...[pa,pb].map(q=>Math.abs((q[0]-C[0])*sx+(q[2]-C[2])*sz)/sl))+Math.abs((ox-C[0])*sx+(oz-C[2])*sz)/sl,h=(Math.sqrt(R*R-e*e)+skew)/sl;gaps.push([t-h,t+h]);for(const g of [t-h,t+h])if(g>0&&g<1)ts.add(g);}
+     if(e>=R)continue;
+     // Wave 24 (the 915006f2 s2 score: wv-platform-5-west x 752-822, y 718-748, a break and a jog at a corner): a column past the piece's
+     // end is measured to the end itself, not to the line run on; one 23 m down the line cut 0.27 m off the end where the next edge bends away.
+     if((t<0||t>1)&&segDist([ox,oz],[pa[0],pa[2]],[pb[0],pb[2]])>=R)continue;
+     const skew=Math.max(...[pa,pb].map(q=>Math.abs((q[0]-C[0])*sx+(q[2]-C[2])*sz)/sl))+Math.abs((ox-C[0])*sx+(oz-C[2])*sz)/sl,h=(Math.sqrt(R*R-e*e)+skew)/sl;gaps.push([t-h,t+h]);for(const g of [t-h,t+h])if(g>0&&g<1)ts.add(g);}
     const T=[...ts].sort((p,q)=>p-q),P=(t:number,f:number):V3=>{const [lo,hi]=band(t);return base(t,lo+(hi-lo)*f);};
     // One quad a piece, its ribs in the map (guideTexture: u across the band), in its own batch (`strip`).
     const u0=2/(G.stripes+2);
