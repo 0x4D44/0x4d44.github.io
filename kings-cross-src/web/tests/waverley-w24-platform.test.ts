@@ -43,14 +43,14 @@ test('W24 S3: the coper\'s top and the nosing\'s top one crisp pale tone; the no
 
 test('W24 S3: a brake-dusted cess along every platform face, from the wall\'s foot across the near rail, over the sleepers',()=>{
  const C=WAVERLEY_W24_PLATFORM.cess,tracks=waverleyRailPieces(data),b=waverleyCessGrime(plan,tracks),P=b.positions;
- assert.ok(b.triangles>100&&b.triangles<700,`${b.triangles} triangles`);
+ assert.ok(b.triangles>200&&b.triangles<900,`${b.triangles} triangles`);
  const segD=(p:P2,a:P2,c:P2)=>{const dx=c[0]-a[0],dz=c[1]-a[1],l=dx*dx+dz*dz,t=l?Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dz)/l)):0;return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dz);};
  for(let v=0;v<b.count;v++){assert.ok(Math.abs(P[3*v+1]!-(WAVERLEY_LEVELS.ground+C.lift))<1e-9);assert.ok(P[3*v+1]!>-.1&&P[3*v+1]!<0,'over the sleepers, under the rail heads');}
  // the outer corners (the quads' third and fourth) stop `inside` short of every track's centre line, within the piece fit
- let worst=Infinity;for(let q=0;q<b.count;q+=4)for(const k of [2,3]){const p:P2=[P[3*(q+k)]!,P[3*(q+k)+2]!];worst=Math.min(worst,Math.min(...tracks.map(([a,c])=>segD(p,a,c))));}
+ let worst=Infinity;for(let q=0;q<b.count;q+=8)for(const k of [6,7]){const p:P2=[P[3*(q+k)]!,P[3*(q+k)+2]!];worst=Math.min(worst,Math.min(...tracks.map(([a,c])=>segD(p,a,c))));}
  assert.ok(worst>=C.inside-C.fit-1e-6,`nearest track centre ${worst.toFixed(3)} m from the band`);
  // brown and dark at the wall, lighter at the rail
- const f=new THREE.Color(C.face),o=new THREE.Color(C.out);assert.ok(f.r>f.b&&o.r>o.b&&f.r<o.r&&o.getHSL({h:0,s:0,l:0}).l<.12,'brown, dark at the wall');
+ const f=new THREE.Color(C.face),o=new THREE.Color(C.out),g=new THREE.Color(C.edge),l=(c:THREE.Color)=>c.getHSL({h:0,s:0,l:0}).l;assert.ok(f.r>f.b&&o.r>o.b&&l(f)<l(o)&&l(o)<.12&&l(g)>l(o)&&C.mid>.3&&C.mid<.8,'brown, dark at the wall, fading out to the trackbed');
  // and it is drawn: wv-platform-5-west's near trackbed (x 250-640, y 440-800) at (286.5, -48.8), 0.3 m off the face
  let hit=false;for(let q=0;q<b.count;q+=4)if(inQuad([286.2,-48.6],[0,1,2,3].map(j=>[P[3*(q+j)]!,P[3*(q+j)+2]!] as P2)))hit=true;assert.ok(hit,'under the coper by the platform-5-west eye');
 });
@@ -59,8 +59,8 @@ test('W24 S3: mottled wear along the walking line, its mottle faded to its mean 
  const K=WAVERLEY_W24_PLATFORM.walk,m=new THREE.MeshLambertMaterial();addFlagWear(m,[[[0,0],[10,0]]]);const fs=compile(m).fragmentShader;
  assert.match(fs,/float walkBand = smoothstep\( ?0\.9000, 1\.5000, coperD\) \* \(1\.0 - smoothstep\(3\.4000, 5\.0000, coperD\)\);/);
  assert.match(fs,/float walkWear = walkBand \* mix\(0\.5, smoothstep\(0\.3200, 0\.7200, walkN\), walkNear\);/);
- assert.match(fs,/diffuseColor\.rgb \*= \(1\.0 - 0\.2000 \* walkWear\)/);
- assert.ok(K.dark>=.15&&K.dark<=.25&&K.fade[1]<=.12,'a clear but not black wear; the fine mottle gone by 0.1 m a pixel');
+ assert.match(fs,/diffuseColor\.rgb \*= \(1\.0 - 0\.2600 \* walkWear\)/);
+ assert.ok(K.dark>=.15&&K.dark<=.3&&K.fade[1]<=.12,'a clear but not black wear; the fine mottle gone by 0.1 m a pixel');
  // without edges (no coper distance) the wear is not there
  const n=new THREE.MeshLambertMaterial();addFlagWear(n);assert.ok(!compile(n).fragmentShader.includes('walkWear'));
 });

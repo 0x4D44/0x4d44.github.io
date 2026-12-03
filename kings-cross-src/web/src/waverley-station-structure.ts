@@ -541,17 +541,18 @@ export function waverleyKneeBraces(plan:Pick<WaverleyStationPlan,'columns'|'gutt
  *  trackbed along every platform face, from the face's foot out across the near rail into the four-foot, to `inside` m short of the
  *  nearest track's centre line (tracks behind the face do not count), at most `width` m, drawn `lift` m over the ground (over the
  *  sleepers' tops at -0.10, under the rail heads at 0.0, so the rail runs on over it), brake-dust brown, `face` at the wall shading
- *  to `out`; (p1 capture: stopped short of the near rail, 1.0 m off the edge, it was hidden under the coper from the platform eye); not drawn where it would be
+ *  to `out` at `mid` of the width, then to `edge`, about the trackbed's own mean, at its outer line (p3 capture: one dark row ended in a
+ *  hard line across the sleepers); (p1 capture: stopped short of the near rail, 1.0 m off the edge, it was hidden under the coper from the platform eye); not drawn where it would be
  *  narrower than `min`; sampled every `sample` m, a piece's outer line within `fit` m of the room.
  *  `walk` (s2 S3 item 2: "the paving is uniformly clean. b2 shows mottled wear along the walking line"): between `band[1]` and `band[2]` m
  *  of the track edge (soft from band[0], to nothing at band[3]) the flags take a two-octave mottle (`mottle` m across, cut `cut`),
  *  up to `dark` darker and `warm` browner; where a pixel covers `fade` m the mottle fades to its mean (half), so at range the walking
  *  line is an even, slightly darker band, never noise. Shader only, day and night alike (the surface's own colour); no triangles.
  *  ASSUMED tones and sizes, read off R-wv1-b2 (the dark ballast between the platform and the near rail; the worn flags). */
-export const WAVERLEY_W24_PLATFORM={coper:0xd8d7d1,walk:{band:[.9,1.5,3.4,5] as const,mottle:[.9,.38] as const,cut:[.32,.72] as const,dark:.2,warm:.04,fade:[.03,.1] as const},cess:{inside:.35,width:1.6,min:.15,lift:.13,face:0x3b342d,out:0x564c42,sample:3,fit:.05}} as const;
+export const WAVERLEY_W24_PLATFORM={coper:0xd8d7d1,walk:{band:[.9,1.5,3.4,5] as const,mottle:[.9,.38] as const,cut:[.32,.72] as const,dark:.26,warm:.04,fade:[.03,.1] as const},cess:{inside:.35,width:1.6,min:.15,lift:.13,face:0x3b342d,out:0x4c433a,mid:.6,edge:0x8a8274,sample:3,fit:.05}} as const;
 /** The cess band along every track face of the plan (WAVERLEY_W24_PLATFORM.cess), vertex-coloured, for the platform edges' draw. */
 export function waverleyCessGrime(plan:Pick<WaverleyStationPlan,'frames'>,tracks:readonly TrackSegment[]):Batch{
- const C=WAVERLEY_W24_PLATFORM.cess,S=WAVERLEY_STRUCTURE,b=new Batch({colored:true,uv:false}),y=WAVERLEY_LEVELS.ground+C.lift,face=rgb(C.face),out=rgb(C.out);
+ const C=WAVERLEY_W24_PLATFORM.cess,S=WAVERLEY_STRUCTURE,b=new Batch({colored:true,uv:false}),y=WAVERLEY_LEVELS.ground+C.lift,face=rgb(C.face),out=rgb(C.out),edge=rgb(C.edge);
  for(const f of plan.frames)for(const e of f.edges){
   if(e.kind!=='track'||e.length<1e-6)continue;
   // the room at a point of the edge: to the nearest rail's gauge line on the track side (tracks behind the face do not count)
@@ -563,7 +564,10 @@ export function waverleyCessGrime(plan:Pick<WaverleyStationPlan,'frames'>,tracks
   const at=(o:Pt,u:number):V3=>[o[0]+e.inward[0]*u,y,o[1]+e.inward[1]*u];
   for(let i=0;i<n;){if(w[i]!<C.min||w[i+1]!<C.min){i++;continue;}
    let j=i+1;while(j<n&&w[j+1]!>=C.min&&w.slice(i+1,j+1).every((v,k)=>Math.abs(v-(w[i]!+(w[j+1]!-w[i]!)*(k+1)/(j+1-i)))<=C.fit))j++;
-   const p=pt(i/n),q=pt(j/n);b.poly([at(p,S.faceSet),at(q,S.faceSet),at(q,-w[j]!),at(p,-w[i]!)],undefined,{facing:[0,1,0],colors:[face,face,out,out]});i=j;}
+   // two rows: the wall's foot to `mid` of the width (face to dust), then on out to the edge in the trackbed's own mean tone (`edge`), so the band fades into the ballast
+   const p=pt(i/n),q=pt(j/n),mp=-w[i]!*C.mid,mq=-w[j]!*C.mid;
+   b.poly([at(p,S.faceSet),at(q,S.faceSet),at(q,mq),at(p,mp)],undefined,{facing:[0,1,0],colors:[face,face,out,out]});
+   b.poly([at(p,mp),at(q,mq),at(q,-w[j]!),at(p,-w[i]!)],undefined,{facing:[0,1,0],colors:[out,out,edge,edge]});i=j;}
  }
  return b;
 }
