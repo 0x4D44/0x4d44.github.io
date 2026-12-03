@@ -549,7 +549,7 @@ export function waverleyKneeBraces(plan:Pick<WaverleyStationPlan,'columns'|'gutt
  *  up to `dark` darker and `warm` browner; where a pixel covers `fade` m the mottle fades to its mean (half), so at range the walking
  *  line is an even, slightly darker band, never noise. Shader only, day and night alike (the surface's own colour); no triangles.
  *  ASSUMED tones and sizes, read off R-wv1-b2 (the dark ballast between the platform and the near rail; the worn flags). */
-export const WAVERLEY_W24_PLATFORM={coper:0xd8d7d1,walk:{band:[.9,1.5,3.4,5] as const,mottle:[.9,.38] as const,cut:[.32,.72] as const,dark:.26,warm:.04,fade:[.03,.1] as const},cess:{inside:.35,width:1.6,min:.15,lift:.13,face:0x3b342d,out:0x4c433a,mid:.6,edge:0x8a8274,sample:3,fit:.05}} as const;
+export const WAVERLEY_W24_PLATFORM={coper:0xd8d7d1,walk:{band:[.9,1.5,3.4,5] as const,mottle:[.9,.38] as const,cut:[.32,.72] as const,dark:.26,warm:.04,fade:[.03,.1] as const},cess:{inside:.35,width:1.6,min:.15,lift:.13,face:0x3b342d,out:0x4c433a,mid:.7,edge:0x6b6257,sample:3,fit:.05}} as const;
 /** The cess band along every track face of the plan (WAVERLEY_W24_PLATFORM.cess), vertex-coloured, for the platform edges' draw. */
 export function waverleyCessGrime(plan:Pick<WaverleyStationPlan,'frames'>,tracks:readonly TrackSegment[]):Batch{
  const C=WAVERLEY_W24_PLATFORM.cess,S=WAVERLEY_STRUCTURE,b=new Batch({colored:true,uv:false}),y=WAVERLEY_LEVELS.ground+C.lift,face=rgb(C.face),out=rgb(C.out),edge=rgb(C.edge);
