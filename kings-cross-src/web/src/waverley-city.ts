@@ -275,9 +275,14 @@ export function cragPlug(b:Batch,ground:Pick<Terrain,'heightAt'>):void{
  *  back in shadow (`recess` of the tone, darkest under the overhang, unlit by the fill); scrub in two octaves on `scrubCell` m,
  *  seated in the clefts and recesses too and on the whole face below `scrubLow` (world y, eased between), and ivy masses over the
  *  face (an `ivyCell` m noise passing `ivyAt`), as soft clumps; the up-facing crest planes' sun cut `topDim` .45 to .6 (the left
- *  crest's fold edges, x 480-600, y 385-425). The recesses and the new scrub fade out with the fill (`far`). ASSUMED, after R-wv3-a. */
-export const CASTLE_BASALT={tone:[90,89,79] as const,warp:1.2,col:4,colVary:1.4,joint:.14,jointBreak:[.42,.62] as [number,number],jointRun:7,cleft:.12,cleftFill:.95,shelf:[4,9] as [number,number],lip:.3,undercut:.72,grade:.15,columnAmp:.1,patch:9,patchAmp:.15,scrubAt:[.5,.68] as [number,number],scrubCell:7,scrubLow:[34,46] as [number,number],scrubDark:[.012,.024,.008] as const,scrubLight:[.035,.06,.018] as const,lit:[.5,2] as [number,number],litAt:[.4,.65] as [number,number],fill:.8,topDim:.6,far:[450,800] as [number,number],wrap:.5,flatten:.4,crest:45,crestFlat:.97,
- shelfTilt:.2,shelfDrop:.4,shelfThick:[.55,1.5] as [number,number],lipFade:12,jointDrop:.4,colSwing:5,recess:.22,recessShare:.25,ivyCell:11,ivyAt:[.62,.77] as [number,number]} as const;
+ *  crest's fold edges, x 480-600, y 385-425). The recesses and the new scrub fade out with the fill (`far`). ASSUMED, after R-wv3-a.
+ *  Pass 2 (landing scorer, w24 crag p1: the set-back cells rectangular dark boxes, soft vertical smears in the columns, lit rock about
+ *  80 luma where R-wv3-a's is about (135,140,113), scrub green stains): the recesses are now shadows hanging under the shelves' lips,
+ *  on their own `recessBand` m ledge lines (wandering `recessWander` m, shared by every column), `recessDepth` (a range, of the band) deep along a 2 m noise and broken along the strike by a 6 m noise passing 1 - `recessShare`,
+ *  not by column; the column undercut (`undercut` .72 to .4) eased at the column's sides; the joints crisp; `lit` .5-2 to .85-3.1;
+ *  each bush `bushShade` (dark base to lit crown) and the ivy under `ivyTop` (world y, the middle and lower face). */
+export const CASTLE_BASALT={tone:[90,89,79] as const,warp:1.2,col:4,colVary:1.4,joint:.14,jointBreak:[.42,.62] as [number,number],jointRun:7,cleft:.12,cleftFill:.95,shelf:[4,9] as [number,number],lip:.3,undercut:.4,grade:.15,columnAmp:.1,patch:9,patchAmp:.15,scrubAt:[.5,.68] as [number,number],scrubCell:7,scrubLow:[34,46] as [number,number],scrubDark:[.012,.024,.008] as const,scrubLight:[.04,.056,.022] as const,lit:[.85,3.1] as [number,number],litAt:[.4,.65] as [number,number],fill:.8,topDim:.6,far:[450,800] as [number,number],wrap:1.2,flatten:.4,crest:45,crestFlat:.97,
+ shelfTilt:.2,shelfDrop:.4,shelfThick:[.55,1.5] as [number,number],lipFade:12,jointDrop:.4,colSwing:5,recess:.22,recessShare:.45,recessDepth:[.12,.5] as [number,number],recessBand:6.5,recessWander:3,ivyCell:11,ivyAt:[.62,.77] as [number,number],ivyTop:[54,62] as [number,number],bushShade:[.45,1.5] as [number,number]} as const;
 const castleBasaltTone=()=>CASTLE_BASALT.tone.map(c=>Math.pow(c/255,2.2));
 /** The GLSL helpers both crag materials share (CASTLE_BASALT): a value noise and the basalt colour at a world point and normal. */
 function castleBasaltGlsl(map:string):string{
@@ -297,18 +302,27 @@ vec4 castleBasaltCols( float u, float y, float steepK, out float rec ) {
  // each joint broken along its height and only some of them deep, so the columns do not read as a ruled fence; W24: some dropped
  float jStr = smoothstep( ${B.jointBreak[0].toFixed(2)}, ${B.jointBreak[1].toFixed(2)}, castleBasaltNoise( vec3( floor( uu + 0.5 )*1.7, y/${B.jointRun.toFixed(1)}, 4.1 ) ) );
  jStr *= step( ${B.jointDrop.toFixed(2)}, castleBasaltHash( vec3( floor( uu + 0.5 ), 8.8, 2.2 ) ) );
- float joint = aaU*jStr*( 1.0 - smoothstep( 0.0, ${B.joint.toFixed(3)}*( 0.6 + 0.8*ch ), min( cf, 1.0 - cf ) ) );
+ float jw = ${B.joint.toFixed(3)}*( 0.6 + 0.8*ch );
+ // pass 2 (scorer, w24 crag p1: soft vertical smears in the columns): a crisp joint edge, not a gradient across the column
+ float joint = aaU*jStr*( 1.0 - smoothstep( 0.7*jw, jw, min( cf, 1.0 - cf ) ) );
  float hb = mix( ${B.shelf[0].toFixed(2)}, ${B.shelf[1].toFixed(2)}, castleBasaltHash( vec3( ci, 5.3, 1.1 ) ) );
  // W24: each column's shelves tilted, some dropped, of varied thickness, their lips fading out along the strike
  float band = ( y + ${B.shelfTilt.toFixed(2)}*( 2.0*castleBasaltHash( vec3( ci, 9.1, 3.3 ) ) - 1.0 )*u )/hb + 0.5*ch + 0.5*mod( ci, 2.0 );
  float bi = floor( band ), lf = fract( band ), th = mix( ${B.shelfThick[0].toFixed(2)}, ${B.shelfThick[1].toFixed(2)}, castleBasaltHash( vec3( ci, bi, 4.4 ) ) );
  float keep = step( ${B.shelfDrop.toFixed(2)}, castleBasaltHash( vec3( ci, bi, 6.6 ) ) )*smoothstep( 0.3, 0.6, castleBasaltNoise( vec3( u/${B.lipFade.toFixed(1)}, bi*1.7, 2.9 ) ) );
  float lip = smoothstep( 1.0 - 0.16*th, 1.0 - 0.08*th, lf ), under = smoothstep( 0.84 - 0.24*th, 0.84 - 0.06*th, lf )*( 1.0 - smoothstep( 0.82, 0.88, lf ) );
+ // pass 2: the undercut and the shelf top (the scrub's seat) eased toward the column's sides, so a column-bounded band does not read as a box (the hanging shadow, rec, is the dark)
+ under *= smoothstep( 0.0, 0.35, min( cf, 1.0 - cf ) );
  float shelf = 1.0 + aaY*steepK*keep*( ${B.lip.toFixed(2)}*lip - ${B.undercut.toFixed(2)}*under - ${B.grade.toFixed(2)}*( 0.5 - lf ) );
  // W24: some column-and-shelf cells stand back in shadow (darkest under the overhang above, easing down), their sides on the joints
- float side = smoothstep( 0.0, 0.25, min( cf, 1.0 - cf ) ), rh = castleBasaltHash( vec3( ci, bi, 2.7 ) );
- rec = aaU*aaY*steepK*side*step( rh, ${B.recessShare.toFixed(2)} )*( 0.6 + 0.4*rh/${B.recessShare.toFixed(2)} )*smoothstep( 0.0, 0.7, lf );
- return vec4( shelf*( 1.0 + aaU*${B.columnAmp.toFixed(3)}*( 2.0*ch - 1.0 ) ), joint, aaY*steepK*keep*smoothstep( 0.78, 0.95, lf ), mix( 0.5, ch, aaU ) );
+ // pass 2 (scorer, w24 crag p1: the set-back cells read as rectangular dark boxes): an undercut shadow hanging under the shelf's lip,
+ // its lower edge ragged (a 2 m noise along the strike) and its run broken along the strike by a 6 m noise, not bounded by the columns
+ // on its own ledge lines, wandering over a 9 m noise and shared by every column (a column's own shelves would clip it to a box)
+ float gb = ( y + ${B.recessWander.toFixed(1)}*castleBasaltNoise( vec3( u/9.0, 0.7, 5.1 ) ) )/${B.recessBand.toFixed(1)}, gi = floor( gb ), gf = fract( gb );
+ float hang = mix( ${B.recessDepth[0].toFixed(2)}, ${B.recessDepth[1].toFixed(2)}, castleBasaltNoise( vec3( u/2.1, gi*1.9, 3.1 ) ) );
+ float run = smoothstep( ${(1-B.recessShare).toFixed(2)}, ${(1-B.recessShare+.12).toFixed(2)}, castleBasaltNoise( vec3( u/6.0, gi*2.3, 7.7 ) ) );
+ rec = aaU*aaY*steepK*run*smoothstep( 0.8 - hang, 0.84 - hang, gf )*( 1.0 - smoothstep( 0.82, 0.86, gf ) );
+ return vec4( shelf*( 1.0 + aaU*${B.columnAmp.toFixed(3)}*( 2.0*ch - 1.0 ) ), joint, aaY*steepK*keep*smoothstep( 0.78, 0.95, lf )*smoothstep( 0.0, 0.35, min( cf, 1.0 - cf ) ), mix( 0.5, ch, aaU ) );
 }
 vec3 castleBasalt( vec3 w, vec3 n ) {
  vec3 q = w + ${B.warp.toFixed(2)}*vec3( castleBasaltNoise( w/5.0 ) - 0.5, 0.5*( castleBasaltNoise( w/5.0 + 2.3 ) - 0.5 ), castleBasaltNoise( w/5.0 + 7.1 ) - 0.5 );
@@ -330,8 +344,11 @@ vec3 castleBasalt( vec3 w, vec3 n ) {
  float seat = max( max( c.z, 0.8*c.y ), max( smoothstep( 0.6, 0.85, abs( n.y ) ), max( rec, near*( 1.0 - smoothstep( ${B.scrubLow[0].toFixed(1)}, ${B.scrubLow[1].toFixed(1)}, w.y ) ) ) ) );
  float clump = smoothstep( ${B.scrubAt[0].toFixed(2)}, ${B.scrubAt[1].toFixed(2)}, 0.65*castleBasaltNoise( q/${B.scrubCell.toFixed(2)} + 9.3 ) + 0.35*castleBasaltNoise( q/${(B.scrubCell/2.3).toFixed(2)} + 3.7 ) );
  vec3 scrub = mix( vec3( ${B.scrubDark.map(v=>v.toFixed(3)).join(', ')} ), vec3( ${B.scrubLight.map(v=>v.toFixed(3)).join(', ')} ), castleBasaltNoise( q/1.3 + 2.0 ) );
+ // pass 2 (scorer: green stains): each bush lit at its top and dark at its base - where its field falls off upward it is the crown
+ float bushUp = castleBasaltNoise( q/1.3 + 2.0 ) - castleBasaltNoise( ( q + vec3( 0.0, 0.9, 0.0 ) )/1.3 + 2.0 );
+ scrub *= mix( ${B.bushShade[0].toFixed(2)}, ${B.bushShade[1].toFixed(2)}, smoothstep( -0.12, 0.12, bushUp ) );
  // W24: ivy and scrub in large soft masses over the face too (an ivyCell m noise passing ivyAt), near only
- float ivy = near*smoothstep( ${B.ivyAt[0].toFixed(2)}, ${B.ivyAt[1].toFixed(2)}, castleBasaltNoise( q/${B.ivyCell.toFixed(1)} + 21.7 ) )*( 0.5 + 0.5*clump );
+ float ivy = near*( 1.0 - smoothstep( ${B.ivyTop[0].toFixed(1)}, ${B.ivyTop[1].toFixed(1)}, w.y ) )*smoothstep( ${B.ivyAt[0].toFixed(2)}, ${B.ivyAt[1].toFixed(2)}, castleBasaltNoise( q/${B.ivyCell.toFixed(1)} + 21.7 ) )*( 0.5 + 0.5*clump );
  return mix( rock, scrub, max( clump*seat, ivy ) );
 }`;
 }

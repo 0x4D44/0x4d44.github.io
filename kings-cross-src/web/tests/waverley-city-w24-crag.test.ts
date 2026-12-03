@@ -21,7 +21,7 @@ test('W24: the basalt has more range - greyer, lighter lit faces, near-black cle
  const B=CASTLE_BASALT,[r,g,b]=B.tone,l=.2126*r+.7152*g+.0722*b;
  assert.ok(l>=85&&r-b<=12,`greyer and lighter than wave 23's (84,77,69): luma ${l.toFixed(0)}, r-b ${r-b}`);
  assert.ok(B.lit[1]-B.lit[0]>=1.1,'the lit faces spread wider (wave 23: .7 to 1.5)');
- assert.ok(B.cleft<=.15&&B.recess<=.3&&B.undercut>=.65,'clefts, recesses and undercuts near black');
+ assert.ok(B.cleft<=.15&&B.recess<=.3,'clefts and the hanging undercut shadows near black');
  assert.ok(B.cleftFill>=.9,'the fill kept out of the clefts');
  const fs=compile(mesh('waverley-castle-crag').material).fragmentShader;
  assert.match(fs,/rock \*= mix\( 1\.0, [\d.]+, rec \);/,'the recessed cells darkened');
@@ -77,4 +77,21 @@ test('W24: by night the rock\'s flood falls off down the face and across it, und
  // waverley-city-w3-calton-castle.test.ts)
  const down=(y:number)=>{const t=Math.max(0,Math.min(1,(y-N.down[0])/(N.down[1]-N.down[0])));return N.foot+(1-N.foot)*t*t*(3-2*t);};
  assert.ok(down(32)<=.6*down(60),'darker down the face');
+});
+
+test('W24 pass 2: the undercut shadows hang ragged under the lips (no column-bounded boxes), crisp joints, lit rock near R-wv3-a, bushes lit on top',()=>{
+ const B=CASTLE_BASALT,fs=compile(mesh('waverley-castle-crag').material).fragmentShader;
+ // the scorer (w24 crag p1): set-back column cells read as rectangular dark boxes; soft vertical smears; lit rock ~80 luma against ~130
+ assert.ok(!fs.includes('vec3( ci, bi, 2.7 )'),'no per-column set-back cell');
+ assert.match(fs,/float run = smoothstep\( [\d.]+, [\d.]+, castleBasaltNoise\( vec3\( u\/6\.0, gi\*2\.3, 7\.7 \) \) \);/,'broken along the strike, not by column');
+ assert.match(fs,/rec = aaU\*aaY\*steepK\*run\*smoothstep\( 0\.8 - hang, 0\.84 - hang, gf \)/,'a ragged lower edge under the lip');
+ assert.ok(!/float gb = [^;]*\bci\b/.test(fs),'its ledge lines shared by every column');
+ assert.match(fs,/under \*= smoothstep\( 0\.0, 0\.35, min\( cf, 1\.0 - cf \) \);/,'the column undercut eased at its sides');
+ assert.match(fs,/1\.0 - smoothstep\( 0\.7\*jw, jw, min\( cf, 1\.0 - cf \) \)/,'a crisp joint edge');
+ assert.ok(B.recessDepth[1]>=2*B.recessDepth[0],'the hang varies');
+ assert.ok(B.lit[1]>=2.8&&B.lit[0]>=.7,'lit faces toward (135,140,113)');
+ assert.ok(B.bushShade[0]<=.5&&B.bushShade[1]>=1.3,'a bush lit at its crown, dark at its base');
+ assert.match(fs,/scrub \*= mix\( [\d.]+, [\d.]+, smoothstep\( -0\.12, 0\.12, bushUp \) \);/);
+ assert.ok(B.ivyTop[1]<=65,'the ivy on the middle and lower face');
+ const [r,g,b]=B.scrubLight;assert.ok(g/Math.max(r,b)<=1.5,'a less saturated green (night)');
 });
