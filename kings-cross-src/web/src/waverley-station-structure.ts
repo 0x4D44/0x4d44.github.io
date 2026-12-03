@@ -538,16 +538,17 @@ export function waverleyKneeBraces(plan:Pick<WaverleyStationPlan,'columns'|'gutt
  *  `coper` (s1 S3 item 2: "make the coper a crisp white lip rather than a gradient"): the coper's top and the nosing's top one pale tone,
  *  edge to back (wave 22's brake-dusted front, shading to grey, is withdrawn); the nosing's dark face under it (W5) gives the crisp edge.
  *  `cess` (s2 S3 item 1: "the track-edge grime is faint (wv-platform-5-west x 250-640, y 440-800); b2 shows a darker, browner band"): the
- *  trackbed along every platform face, from the face's foot out to `railClear` m short of the nearest rail's gauge line (`gauge` m off the
- *  track's centre line, 1435 mm: SOURCED, standard gauge), at most `width` m, drawn `lift` m over the ground (over the sleepers' tops at
- *  -0.10, under the rail heads at 0.0), brake-dust brown, `face` at the wall shading to `out` at the rail; not drawn where it would be
+ *  trackbed along every platform face, from the face's foot out across the near rail into the four-foot, to `inside` m short of the
+ *  nearest track's centre line (tracks behind the face do not count), at most `width` m, drawn `lift` m over the ground (over the
+ *  sleepers' tops at -0.10, under the rail heads at 0.0, so the rail runs on over it), brake-dust brown, `face` at the wall shading
+ *  to `out`; (p1 capture: stopped short of the near rail, 1.0 m off the edge, it was hidden under the coper from the platform eye); not drawn where it would be
  *  narrower than `min`; sampled every `sample` m, a piece's outer line within `fit` m of the room.
  *  `walk` (s2 S3 item 2: "the paving is uniformly clean. b2 shows mottled wear along the walking line"): between `band[1]` and `band[2]` m
  *  of the track edge (soft from band[0], to nothing at band[3]) the flags take a two-octave mottle (`mottle` m across, cut `cut`),
  *  up to `dark` darker and `warm` browner; where a pixel covers `fade` m the mottle fades to its mean (half), so at range the walking
  *  line is an even, slightly darker band, never noise. Shader only, day and night alike (the surface's own colour); no triangles.
  *  ASSUMED tones and sizes, read off R-wv1-b2 (the dark ballast between the platform and the near rail; the worn flags). */
-export const WAVERLEY_W24_PLATFORM={coper:0xd8d7d1,walk:{band:[.9,1.5,3.4,5] as const,mottle:[.9,.38] as const,cut:[.32,.72] as const,dark:.2,warm:.04,fade:[.03,.1] as const},cess:{gauge:.7175,railClear:.08,width:1.1,min:.15,lift:.13,face:0x3b342d,out:0x564c42,sample:3,fit:.05}} as const;
+export const WAVERLEY_W24_PLATFORM={coper:0xd8d7d1,walk:{band:[.9,1.5,3.4,5] as const,mottle:[.9,.38] as const,cut:[.32,.72] as const,dark:.2,warm:.04,fade:[.03,.1] as const},cess:{inside:.35,width:1.6,min:.15,lift:.13,face:0x3b342d,out:0x564c42,sample:3,fit:.05}} as const;
 /** The cess band along every track face of the plan (WAVERLEY_W24_PLATFORM.cess), vertex-coloured, for the platform edges' draw. */
 export function waverleyCessGrime(plan:Pick<WaverleyStationPlan,'frames'>,tracks:readonly TrackSegment[]):Batch{
  const C=WAVERLEY_W24_PLATFORM.cess,S=WAVERLEY_STRUCTURE,b=new Batch({colored:true,uv:false}),y=WAVERLEY_LEVELS.ground+C.lift,face=rgb(C.face),out=rgb(C.out);
@@ -556,7 +557,7 @@ export function waverleyCessGrime(plan:Pick<WaverleyStationPlan,'frames'>,tracks
   // the room at a point of the edge: to the nearest rail's gauge line on the track side (tracks behind the face do not count)
   const room=(p:Pt):number=>{let d=Infinity;for(const [a,c]of tracks){const ab:Pt=[c[0]-a[0],c[1]-a[1]],l=ab[0]*ab[0]+ab[1]*ab[1];if(l<1e-9)continue;
    const t=Math.max(0,Math.min(1,((p[0]-a[0])*ab[0]+(p[1]-a[1])*ab[1])/l)),q:Pt=[a[0]+ab[0]*t,a[1]+ab[1]*t];if((q[0]-p[0])*e.inward[0]+(q[1]-p[1])*e.inward[1]>0)continue;d=Math.min(d,Math.hypot(q[0]-p[0],q[1]-p[1]));}
-   return Math.min(C.width,d-C.gauge-C.railClear);};
+   return Math.min(C.width,d-C.inside);};
   // sampled every `sample` m; a piece runs on while its straight outer line stays within `fit` m of the room at every sample it spans
   const n=Math.max(1,Math.ceil(e.length/C.sample)),pt=(t:number):Pt=>[e.a[0]+(e.b[0]-e.a[0])*t,e.a[1]+(e.b[1]-e.a[1])*t],w=Array.from({length:n+1},(_,i)=>room(pt(i/n)));
   const at=(o:Pt,u:number):V3=>[o[0]+e.inward[0]*u,y,o[1]+e.inward[1]*u];
@@ -569,17 +570,18 @@ export function waverleyCessGrime(plan:Pick<WaverleyStationPlan,'frames'>,tracks
 /** Wave 24, S4 (station baselines 915006f2, s1 items 1-2, s2 item 1: "there are no litter bins or help points on any platform. b and b2
  *  show both"; "use b's slatted bench form rather than generic slabs", wv-platform-5-west x 975-1125, y 490-600).
  *  `bench`: `seat` slats `slat` m wide across the 0.5 m seat (were four 0.09 m), `back` slats `backPitch` apart from `backFrom` over the
- *  seat, each `rake` m further back than the one under it, and a centre arm `arm` m high: R-wv1-b's slatted metal bench, R-wv1-b2's
- *  divided seat. `bin` (R-wv1-b2: a dark green bin by the bench at x 60-75, y 830-860): a `sides`-sided drum `r` m round and `h` m high
+ *  seat, each `rake` m further back than the one under it: R-wv1-b's slatted metal bench (p1 capture: a centre arm read as a box on
+ *  the seat, so there is none). `bin` (R-wv1-b2: a dark green bin by the bench at x 60-75, y 830-860): a `sides`-sided drum `r` m round and `h` m high
  *  with a `lid` m pale metal lid, `gap` m past one end of every `binEvery`-th bench. `help` (R-wv1-b: a help point pillar on the platform;
- *  the National Rail help point, a dark pillar with a blue call panel; form ASSUMED): a `w` x `d` x `h` m pillar with a `panel` m blue
+ *  the National Rail help point, a slim grey steel pillar with a blue call panel; form ASSUMED; p1 capture: a 1.6 m dark pillar read
+ *  as a black monolith by the platform-5-west bench): a `w` x `d` x `h` m pillar with a `panel` m blue
  *  panel centred `panelAt` m up on both faces across the platform, `gap` m past the other end of every `helpEvery`-th bench (offset
  *  `helpAt` in the count). Each stands only clear of every column's pedestal by `clear` m and `envelope` m (W1, 1.7 m) from every track
  *  edge. Spacing ASSUMED (photo cited above); sizes and tones ASSUMED. */
 export const WAVERLEY_W24_FURNITURE={
- bench:{seat:6,slat:.055,back:5,backFrom:.1,backPitch:.085,rake:.018,arm:.2},
+ bench:{seat:6,slat:.055,back:5,backFrom:.1,backPitch:.085,rake:.018},
  bin:{r:.22,h:.86,lid:.08,sides:6,body:0x24493a,lidColor:0x9aa0a4,gap:.42,binEvery:2},
- help:{w:.26,d:.2,h:1.6,panel:.42,panelAt:1.22,post:0x2a2e33,face:0x1f4a96,gap:.42,helpEvery:4,helpAt:1},
+ help:{w:.2,d:.14,h:1.45,panel:.32,panelAt:1.2,post:0x8a9196,face:0x1f4a96,gap:.42,helpEvery:4,helpAt:1},
  clear:.15,envelope:1.7,
 } as const;
 /** The bins and help points (WAVERLEY_W24_FURNITURE) beside the benches as drawn (`benches`), clear of columns and the track edges. */
@@ -1177,10 +1179,9 @@ function structureBatches(plan:WaverleyStationPlan,detail:boolean):WaverleyStruc
   const L=S.benchLength,D=S.benchDepth,sl=S.benchSlat,frame=C.screen,B=WAVERLEY_W24_FURNITURE.bench;
   if(detail){
    // Wave 24 (WAVERLEY_W24_FURNITURE.bench): b's slatted form, more and narrower slats with the floor showing between, the back's
-   // slats raking back as they rise, and a centre arm; the slats' ends and undersides left out (unseen), within the old bench's triangles.
+   // slats raking back as they rise; the slats' ends and undersides left out (unseen), within the old bench's triangles.
    for(let i=0;i<B.seat;i++){const v=-D/2+B.slat/2+i*(D-B.slat)/(B.seat-1),[x,z]=at(0,v);fittings.box([x,deck+S.benchSeat,z],[L,.03,B.slat],{rotY:along,color:C.bench,skip:['-y','+x','-x']});}
    for(let i=0;i<B.back;i++){const h=S.benchSeat+B.backFrom+i*B.backPitch,[x,z]=at(0,-D/2-.01-i*B.rake);fittings.box([x,deck+h,z],[L,B.slat,.025],{rotY:along,color:C.bench,skip:['-y','+x','-x']});}
-   {const [x,z]=at(0,-.02);fittings.box([x,deck+S.benchSeat+B.arm/2,z],[.04,B.arm,D*.85],{rotY:along,color:frame,skip:['-y']});}
   }else{
   for(let i=0;i<4;i++){const v=-D/2+sl/2+i*(D-sl)/3,[x,z]=at(0,v);fittings.box([x,deck+S.benchSeat,z],[L,.035,sl],{rotY:along,color:C.bench});}
   for(let i=0;i<3;i++){const h=S.benchSeat+.12+i*.13,[x,z]=at(0,-D/2-.02-i*.023);fittings.box([x,deck+h,z],[L,sl,.03],{rotY:along,rotZ:0,color:C.bench});}

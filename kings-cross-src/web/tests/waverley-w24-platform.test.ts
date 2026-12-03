@@ -41,14 +41,14 @@ test('W24 S3: the coper\'s top and the nosing\'s top one crisp pale tone; the no
  assert.ok(c.getHSL({h:0,s:0,l:0}).l>new THREE.Color(0xbebdb7).getHSL({h:0,s:0,l:0}).l,'paler than wave 7\'s grey coper');
 });
 
-test('W24 S3: a brake-dusted cess along every platform face, from the wall\'s foot to short of the near rail, over the sleepers',()=>{
+test('W24 S3: a brake-dusted cess along every platform face, from the wall\'s foot across the near rail, over the sleepers',()=>{
  const C=WAVERLEY_W24_PLATFORM.cess,tracks=waverleyRailPieces(data),b=waverleyCessGrime(plan,tracks),P=b.positions;
- assert.ok(b.triangles>100&&b.triangles<600,`${b.triangles} triangles`);
+ assert.ok(b.triangles>100&&b.triangles<700,`${b.triangles} triangles`);
  const segD=(p:P2,a:P2,c:P2)=>{const dx=c[0]-a[0],dz=c[1]-a[1],l=dx*dx+dz*dz,t=l?Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dz)/l)):0;return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dz);};
  for(let v=0;v<b.count;v++){assert.ok(Math.abs(P[3*v+1]!-(WAVERLEY_LEVELS.ground+C.lift))<1e-9);assert.ok(P[3*v+1]!>-.1&&P[3*v+1]!<0,'over the sleepers, under the rail heads');}
- // the outer corners (the quads' third and fourth) keep clear of every rail's gauge line, within the piece fit
- let worst=Infinity;for(let q=0;q<b.count;q+=4)for(const k of [2,3]){const p:P2=[P[3*(q+k)]!,P[3*(q+k)+2]!];worst=Math.min(worst,Math.min(...tracks.map(([a,c])=>segD(p,a,c)))-C.gauge);}
- assert.ok(worst>=C.railClear-C.fit-1e-6,`nearest rail ${worst.toFixed(3)} m past the band`);
+ // the outer corners (the quads' third and fourth) stop `inside` short of every track's centre line, within the piece fit
+ let worst=Infinity;for(let q=0;q<b.count;q+=4)for(const k of [2,3]){const p:P2=[P[3*(q+k)]!,P[3*(q+k)+2]!];worst=Math.min(worst,Math.min(...tracks.map(([a,c])=>segD(p,a,c))));}
+ assert.ok(worst>=C.inside-C.fit-1e-6,`nearest track centre ${worst.toFixed(3)} m from the band`);
  // brown and dark at the wall, lighter at the rail
  const f=new THREE.Color(C.face),o=new THREE.Color(C.out);assert.ok(f.r>f.b&&o.r>o.b&&f.r<o.r&&o.getHSL({h:0,s:0,l:0}).l<.12,'brown, dark at the wall');
  // and it is drawn: wv-platform-5-west's near trackbed (x 250-640, y 440-800) at (286.5, -48.8), 0.3 m off the face
