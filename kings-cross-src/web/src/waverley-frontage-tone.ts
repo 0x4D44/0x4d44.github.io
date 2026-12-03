@@ -173,8 +173,8 @@ export const BALMORAL_W24_RELIEF={down:[-.75,-.95] as const,soffit:.3} as const;
  *  (world normal north or east, balmoralTone21's tStreet) by day, a cast shadow under every paler (projecting) dressing in the facade
  *  texture, reaching further than wave 22's contact shadow: where the texel `reach` m above is paler by more than `edge`, the wall is
  *  darkened up to `shade`, falling off over the reach. Not on the Mound's west face or the south return, whose tone the earlier tone work
- *  matched. ASSUMED weights. */
-export const BALMORAL_W24_CAST={reach:[.2,.4,.6] as const,edge:[.012,.06] as const,shade:.4} as const;
+ *  matched. Pass 1b (the r2 capture: the bands read, a little faint at native size): shade 0.5 (was 0.4). ASSUMED weights. */
+export const BALMORAL_W24_CAST={reach:[.2,.4,.6] as const,edge:[.012,.06] as const,shade:.5} as const;
 /** BALMORAL_W24_CAST as GLSL for the facade's day program, after balmoralFacade22: `below` and `cornice` the texture's span (m). */
 export function balmoralFacade24(below:number,cornice:number):string{
  const R=BALMORAL_W24_CAST,f=(v:number)=>v.toFixed(4),span=below+cornice;
