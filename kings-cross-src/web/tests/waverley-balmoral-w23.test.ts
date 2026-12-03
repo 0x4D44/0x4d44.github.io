@@ -83,3 +83,10 @@ test('wave 23 F2: each dial stands in a framed bay: pilasters each side and a Du
   }
  }
 });
+
+// Waverley wave 24 crown p1 HOLD pass 2: the narrower dome must still show the east end as much lead as wave 23's broad one did beside the
+// clock heads. MEASURED at the frozen wv-balmoral-east-end, lead pixels in x 600-720 y 140-215: wave 23 751, a 3.6 m shoulder 697
+test('wave 24 F2: the dome\'s shoulder full enough (3.8 m or more) that the east end sees at least wave 23\'s lead beside the clock heads',()=>{
+ const shoulder=rAt(T.cornice,T.cornice+1.6);
+ assert.ok(shoulder>=3.8,`the shoulder ${shoulder.toFixed(2)} m round`);
+});

@@ -749,8 +749,8 @@ export function balmoralTower(b:BalmoralBatches,input:BalmoralInput,dialRadius:n
  const c=P+T.cornice,d=P+T.dome,lh=1.4;// wave 24: 1.4 m (was 1.9) under the 58 m top
  revolve(b.spire,centre[0],centre[1],[[.95,d],[.95,d+.12],[.7,d+.12]],8,pale,Math.PI/8);// wave 24: a pale sill ring at the lantern's foot over the neck, open in the middle (ASSUMED)
  revolve(b.paint,centre[0],centre[1],[[3.2,P+l0+1.7],[4.65,P+l0+1.7],[4.65,c+.05],[3.3,c+.05]],8,pale,Math.PI/8);// the dome's foot ring, down to the plinth so no sky shows through the balusters (wave 24 pass 2b: still 4.65 m round, a pale deck at the rail's height round the narrower dome; at 3.5 m round the p2 capture showed dark sky specks through the balusters, wv-north-bridge-side night x 1160-1195 y 175-185)
- // wave 24: a taller ogee, a full belly to 2.1 m up, then a concave sweep to a 0.8 m neck (ASSUMED profile, R-wv2-b)
- revolve(b.spire,centre[0],centre[1],[[3.25,c],[3.45,c+.32],[3.58,c+.75],[3.6,c+1.2],[3.5,c+1.67],[3.2,c+2.13],[2.65,c+2.5],[1.75,c+2.87],[1.35,c+3.29],[1.1,c+3.7],[.95,c+4.17],[.85,c+4.6],[.8,d],[0,d]],8,lead,Math.PI/8);
+ // wave 24: a taller ogee, a full belly to 2.1 m up, 3.84 m round at the shoulder so the east end shows at least wave 23's lead beside the clock heads (p1 HOLD pass 2), then a concave sweep to a 0.8 m neck (ASSUMED profile, R-wv2-b)
+ revolve(b.spire,centre[0],centre[1],[[3.45,c],[3.65,c+.32],[3.79,c+.75],[3.84,c+1.2],[3.78,c+1.67],[3.55,c+2.13],[3.1,c+2.5],[2.25,c+2.87],[1.5,c+3.29],[1.1,c+3.7],[.95,c+4.17],[.85,c+4.6],[.8,d],[0,d]],8,lead,Math.PI/8);
  for(let i=0;i<8;i++){const a=(i+.5)*Math.PI/4,x=centre[0]+.85*Math.cos(a),z=centre[1]+.85*Math.sin(a);prism(b.spire,x,z,.12,d,d+lh,4,stone,0,false);}// the lantern's posts (wave 23: 1.9 m tall on a 0.85 m ring, were 1 m on 0.72, under a 1.05 m cap, was 0.9, to suit the broad dome)
  revolve(b.spire,centre[0],centre[1],[[0,d+lh],[1.05,d+lh],[.95,d+lh+.12],[.5,d+lh+.25],[.2,d+lh+.4],[.11,d+lh+.5],[.17,d+lh+.56],[.05,P+T.top-.08],[0,P+T.top]],8,lead);
  // the flagpole (R-wv2-a, R-wv2-b), in the painted batch: HES's 58 m is the tower's, not the pole's. Pass 3: mounted on the finial, a
