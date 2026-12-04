@@ -62,4 +62,5 @@ test('W25 C6: the panorama\'s near grass has straw patches, tussocks and metre s
  assert.ok(fs.indexOf('float lnPx = fwidth(')<fs.indexOf('if (lawnZone > 0.0)'),'the pixel span in uniform flow');
  const LN=(G as unknown as {LANE_NEAR?:{far:readonly number[]}}).LANE_NEAR;assert.ok(LN&&LN.far[0]>=125,'the lane 100-125 m off');
  assert.match(fs,/W25 C6: the Calton lane's own grain/);
+ assert.ok(!/float stLane = step\(/.test(fs),'the lane zone eased in, no hard box corner');
 });

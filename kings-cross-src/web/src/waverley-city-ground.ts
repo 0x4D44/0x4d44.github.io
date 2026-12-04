@@ -670,7 +670,8 @@ export const LAWN_NIGHT={dark:.75,sat:.6} as const; // own capture p1: .55/.45 s
  *  street's crisp edge there cut a hard dark peak into the ramp at x 335-350, y 600-615, so the edge is left as it was). ASSUMED. */
 // own capture p1: STREET_NEAR's grain is gone by 0.15 m a pixel and the lane is 100-125 m off at a grazing angle, so the lane takes its own
 // `grain.amp` grain on `grain.cells` m (faded by `grain.fade` of a cell a pixel) and is toned `tone` (the pale ramp toward tarmac)
-export const LANE_NEAR={far:[140,175] as const,grain:{cells:[.9,2.6] as const,amp:.16,fade:[.5,1.2] as const},tone:.84} as const;
+// own capture p1c: the box's hard corner drew a dark peak across the ramp (x 335-350, y 600-615): the box padded `pad` m, eased over `ease` m
+export const LANE_NEAR={far:[140,175] as const,pad:14,ease:12,grain:{cells:[.9,2.6] as const,amp:.16,fade:[.5,1.2] as const},tone:.84} as const;
 export const STREET_NEAR={near:[50,80],bare:.25,edge:[.015,.05],crisp:.85,cells:[.07,.22,1.4],mix:[.4,.35,.25],amp:.16,fade:[.03,.15],patchCell:6,patch:[.62,.78],patchTone:.88} as const;
 /** W22 C3 (city scorer s1, d2579a64: wv-scott-monument x 0-1000, y 590-760, the paths wide grey bands with wavy, terrain-draped edges;
  *  R-wv3-b shows crisp, narrow, dark tarmac). The map's 1 m texel draws a path's edge as the bilinear field's half-way line, which wanders
@@ -733,7 +734,7 @@ export function groundCrisp<M extends THREE.MeshLambertMaterial>(m:M):M{
     float tuss = smoothstep( ${f(T.tussock[0])}, ${f(T.tussock[1])}, tuftNoise( vCrispW.xz / ${f(T.cells[2]*.6)} + 3.7 ) );
     crisp *= mix( 1.0, ( 1.0 + ${f(T.amp)} * ( 2.0 * tuft - 1.0 ) ) * mix( 1.0, ${f(T.tussockDark)}, tuss ), tuftOn ); }
    // W16 C6: the street near the eye (STREET_NEAR): its kerb and carriageway edges crisp, its surface grained and patched
-   { float stLane = step( ${f(CALTON_VERGE.box[0])}, vCrispW.x ) * step( vCrispW.x, ${f(CALTON_VERGE.box[1])} ) * step( ${f(CALTON_VERGE.box[2])}, vCrispW.z ) * step( vCrispW.z, ${f(CALTON_VERGE.box[3])} ) * ( 1.0 - smoothstep( ${f(LANE_NEAR.far[0])}, ${f(LANE_NEAR.far[1])}, length( vCrispW - cameraPosition ) ) ); // W25 C6: the Calton lane (LANE_NEAR)
+   { float stLane = smoothstep( ${f(CALTON_VERGE.box[0]-LANE_NEAR.pad)}, ${f(CALTON_VERGE.box[0]-LANE_NEAR.pad+LANE_NEAR.ease)}, vCrispW.x ) * ( 1.0 - smoothstep( ${f(CALTON_VERGE.box[1]+LANE_NEAR.pad-LANE_NEAR.ease)}, ${f(CALTON_VERGE.box[1]+LANE_NEAR.pad)}, vCrispW.x ) ) * smoothstep( ${f(CALTON_VERGE.box[2]-LANE_NEAR.pad)}, ${f(CALTON_VERGE.box[2]-LANE_NEAR.pad+LANE_NEAR.ease)}, vCrispW.z ) * ( 1.0 - smoothstep( ${f(CALTON_VERGE.box[3]+LANE_NEAR.pad-LANE_NEAR.ease)}, ${f(CALTON_VERGE.box[3]+LANE_NEAR.pad)}, vCrispW.z ) ) * ( 1.0 - smoothstep( ${f(LANE_NEAR.far[0])}, ${f(LANE_NEAR.far[1])}, length( vCrispW - cameraPosition ) ) ); // W25 C6: the Calton lane (LANE_NEAR)
     float stOn = ( 1.0 - smoothstep( ${f(S.near[0])}, ${f(S.near[1])}, length( vCrispW - cameraPosition ) ) ) * ( 1.0 - smoothstep( ${f(S.bare)}, 0.5, kg ) );
     {
      vec3 stY = vec3( 0.2126, 0.7152, 0.0722 );
