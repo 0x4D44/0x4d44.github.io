@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { surfaceUniforms } from './atmosphere.ts';
 import { rgb, type WallGrid } from './materials.ts';
 import type { NightLayer } from './night.ts';
-import { BALMORAL_BOW_SLATE, BALMORAL_COLOURS, BALMORAL_LEAD_NIGHT, BALMORAL_LEVELS } from './waverley-frontage-balmoral.ts';
+import { BALMORAL_BOW_SLATE, BALMORAL_COLOURS, BALMORAL_LEAD_GREY, BALMORAL_LEAD_NIGHT, BALMORAL_LEVELS } from './waverley-frontage-balmoral.ts';
 import { NORTH_BRIDGE, WAVERLEY_BRIDGE_LAMPS, WAVERLEY_BRIDGE_SHADE, WAVERLEY_REAR_COLUMN_NIGHT } from './waverley-frontage-bridges.ts';
 /** Wave 6: the warm patch each Waverley Bridge deck lamp lays on the parapet's outward face at night (ASSUMED). */
 // wave 10 (F4 night, frontage baseline 9ae434f3: from the Mound the deck edge read a flat grey-lavender wash, no lamp pools, y 425-470):
@@ -942,6 +942,12 @@ float towerCourse = max(1.0-smoothstep(0.23,1.05,abs(${h}-26.25)),
 float corbelLight = smoothstep(39.94,40.11,${h})*(1.0-smoothstep(41.03,41.23,${h}));
 float stageCornice = 1.0-smoothstep(0.25,0.95,abs(${h}-${stageAt(-.22)}));
 float towerBand = max(max(towerCourse,corbelLight),stageCornice);
+// Wave 25 (both frontage baselines 023634bf night, wv-balmoral-east-end x 605-730 y 320-326: the string course between the shaft's window
+// pairs a near-white lit stripe, MEASURED (210,189,162) on a shaft of (112,83,58)): there the course's pale dressing (the tower texture's
+// LIGHT, linear luma about 0.45, over the shaft's 0.30) took the band's ungraded flood on top of its own paler albedo, so the stripe was
+// both. Where that course's texel is the pale dressing it keeps a tenth of its band and stands over the wall by its albedo and the spill
+// (ASSUMED); stone of the shaft's albedo keeps the band, so rounds 26-27's course steps on that stone hold
+towerBand *= 1.0-0.9*smoothstep(31.7,32.0,${h})*(1.0-smoothstep(32.8,33.1,${h}))*smoothstep(0.38,0.44,dot(diffuseColor.rgb,vec3(0.2126,0.7152,0.0722)));
 float towerStageFlood = ${paintedTrim ? `smoothstep(${BALMORAL_LEVELS.tower.corbel.toFixed(1)},41.20,${h})` : `smoothstep(40.95,41.15,${h})`};
 vec3 towerStoneGrade = mix(vec3(1.0),vec3(0.31,0.22,0.21),(1.0-towerBand)*(${zone})*uStationLampLevel);
 towerStoneGrade = mix(towerStoneGrade,vec3(0.075),towerStageFlood*(${zone})*uStationLampLevel);`;
@@ -1252,6 +1258,15 @@ if (crown > 0.0) {
   totalEmissiveRadiance *= mix(1.0,${BALMORAL_LEAD_NIGHT.toFixed(3)},crownLead*uStationLampLevel*crown);
 }
 // balmoral-crown-lead-end
+// balmoral-lead-grey-begin
+// Wave 25 (frontage baseline 023634bf s2 night, wv-balmoral-east-end x 615-725 y 150-200: the dome and turret caps glow the floodlit
+// stone's cream, MEASURED (128,98,61), so the lead reads as pale stone): inside the crown the lead's flood takes its own luma in a cool
+// lead grey, \`BALMORAL_LEAD_GREY\` (ASSUMED tint), so it reads as lead under the floodlight. Night program only
+if (crown > 0.0) {
+  float crownLeadGrey = (1.0-step(0.003,length(vColor.rgb-vec3(${rgb(BALMORAL_COLOURS.lead).join(',')}))))*uStationLampLevel*crown;
+  totalEmissiveRadiance = mix(totalEmissiveRadiance,dot(totalEmissiveRadiance,vec3(0.2126,0.7152,0.0722))*vec3(${BALMORAL_LEAD_GREY.join(',')}),crownLeadGrey);
+}
+// balmoral-lead-grey-end
 // waverley-bridge-parapet-begin
 // Wave 6 (F4 night): Waverley Bridge's outward parapet and cornice stone (bridgeSun's stone lean, waverley-frontage-bridges.ts) faintly
 // lit warm in patches round its deck lamps (WAVERLEY_BRIDGE_LAMPS), nothing between them (p1 score: an even 0.09 wash read mauve-pink

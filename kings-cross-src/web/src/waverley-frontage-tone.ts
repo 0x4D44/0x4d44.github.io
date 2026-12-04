@@ -173,13 +173,17 @@ export function balmoralFacade22(below:number,cornice:number):string{
  *  corbelled feet; never the bows' tipped facets, about -0.6) takes `soffit` of its tone, as a soffit stands in the shadow of the
  *  projection it is the underside of.
  *  ASSUMED weight. */
-export const BALMORAL_W24_RELIEF={down:[-.75,-.95] as const,soffit:.3} as const;
+// wave 25 (F1, both frontage baselines 023634bf: east end x 300-940 y 380-620, the cornices, heads and balcony still shallow; R-wv2-a2:
+// deep cornices with shadowed soffits): the soffits darker, 0.18 (was 0.3). ASSUMED.
+export const BALMORAL_W24_RELIEF={down:[-.75,-.95] as const,soffit:.18} as const;
 /** Wave 24 (F1, as BALMORAL_W24_RELIEF; R-wv2-a2: under every cornice, course and head a shadow band on the wall): on the street fronts
  *  (world normal north or east, balmoralTone21's tStreet) by day, a cast shadow under every paler (projecting) dressing in the facade
  *  texture, reaching further than wave 22's contact shadow: where the texel `reach` m above is paler by more than `edge`, the wall is
  *  darkened up to `shade`, falling off over the reach. Not on the Mound's west face or the south return, whose tone the earlier tone work
  *  matched. Pass 1b (the r2 capture: the bands read, a little faint at native size): shade 0.5 (was 0.4). ASSUMED weights. */
-export const BALMORAL_W24_CAST={reach:[.2,.4,.6] as const,edge:[.012,.06] as const,shade:.5} as const;
+// wave 25 (F1, as BALMORAL_W24_RELIEF): the cast shadows deeper and longer under every projection, shade 0.7 (was 0.5) reaching 1.1 m
+// (was 0.6). ASSUMED.
+export const BALMORAL_W24_CAST={reach:[.3,.65,1.1] as const,edge:[.012,.06] as const,shade:.7} as const;
 /** BALMORAL_W24_CAST as GLSL for the facade's day program, after balmoralFacade22: `below` and `cornice` the texture's span (m). */
 export function balmoralFacade24(below:number,cornice:number):string{
  const R=BALMORAL_W24_CAST,f=(v:number)=>v.toFixed(4),span=below+cornice;
@@ -214,4 +218,110 @@ export function frontageRelief24():string{
  }
 #endif
 // frontage-relief-24-end`;
+}
+/** Wave 25 (F6, both frontage baselines 023634bf; R-wv2-b, R-wv2-a, R-wv2-a2). Day-only, like BALMORAL_W22: compiled into the day programs
+ *  alone (waverley-frontage.ts), so the night programs keep their bytes. ASSUMED values, tuned from captures against the photos' boxes.
+ *  - `lead` (both scorers: the crown's dome and the turret caps near-black slate, wv-waverley-bridge-mound x 130-170 y 45-55 MEASURED
+ *    (48,53,61), against about (123,132,149) in R-wv2-b): the lead's vertex colour (BALMORAL_COLOURS.lead) stays the night's key (its
+ *    luma is held under the tower-foot flood's 0.15, waverley-frontage-w16), and it was dark by day because most of the dome faces away
+ *    from the sun and sees only the sky (MEASURED irradiance about 0.21-0.28 of white on its shaded facets). By full day the lead takes a
+ *    pale weathered lead, `pale` (linear), and a sky sheen `sheen` of it, as the oxidised lead's matt surface takes the overcast sky.
+ *    Pass 2 (the p1 capture: the shaded dome MEASURED (153,160,174), near white, the east end's caps white): `pale` (.21,.25,.335), from
+ *    p1's (.34,.38,.47), which MEASURED (120,133,151) on the dome; pass 3 a touch less blue (the p2 east end's sunlit cap (122,133,155)).
+ *    Pass 4 (the w25 lead p1 HOLD score: matched to the photo's absolute colour the lead read icy, as bright as this capture's darker,
+ *    bluer sky, the crown's silhouette lost in wv-scott-monument and wv-waverley-bridge-east, the east end's onion 1.6x its stone; R-wv2-b's
+ *    lead sits at about 0.58 of its sky and under the lit stone): picked by contrast, `pale` (.1,.115,.148), about 0.47 of pass 3's, for a
+ *    sunlit lead of about (85-100,92-108,112-125) in these captures, at or under the stone, the shaded side darker.
+ *  - `gable` (both scorers: from the Mound the gable heads (104,95,89) at x 205-235 and x 330-350, y 150-195, darker and greyer than
+ *    the walls (149,133,115); R-wv2-b shows them the same stone): on the Mound's faces (west, south) the hotel's own stone over the
+ *    cornice (`from`, m over P, faded in over a metre) takes `lift` (linear), so the heads meet the walls; the street fronts keep theirs. */
+export const BALMORAL_W25={lead:{pale:[.1,.115,.148] as const,sheen:.36},
+ gable:{from:26.0,lift:[1.62,1.6,1.42] as const}} as const;
+/** BALMORAL_W25 for the shared paint's day program (after frontageRelief24): `P` the hotel's street level, `lead` the lead's vertex colour
+ *  (linear). Needs vColor, vPaintStone, vNormal, vViewPosition and the hemisphere light. */
+export function frontagePaint25(P:number,lead:readonly number[]):string{
+ const W=BALMORAL_W25,f=(v:number)=>v.toFixed(3),v3=(a:readonly number[])=>`vec3(${a.map(v=>v.toFixed(4)).join(',')})`;
+ return `
+// frontage-25-begin
+#if NUM_HEMI_LIGHTS > 0
+#ifdef USE_COLOR
+ {
+  float eFull = smoothstep(0.3,0.45,dot(hemisphereLights[0].skyColor,vec3(0.2126,0.7152,0.0722)));
+  // wave 25 (BALMORAL_W25.lead): the lead a pale weathered grey with a sky sheen
+  float eLead = (1.0-step(0.004,length(vColor.rgb-${v3(lead)})))*eFull;
+  diffuseColor.rgb = mix(diffuseColor.rgb,${v3(W.lead.pale)},eLead);
+  totalEmissiveRadiance += ${v3(W.lead.pale)}*${f(W.lead.sheen)}*eLead;
+  // wave 25 (BALMORAL_W25.gable): the Mound faces' attic stone (gables, dormers, stacks) lifted to the walls' stone
+  vec3 eN = normalize((vec4(vNormal,0.0)*viewMatrix).xyz);
+  float eH = (cameraPosition - vViewPosition*mat3(viewMatrix)).y-${f(P)};
+  float eHotel = step(vPaintStone.x,-0.5)*(1.0-step(1.5,vPaintStone.y));
+  float eMound = max(smoothstep(0.45,0.8,-eN.x),smoothstep(0.45,0.8,eN.z));
+  diffuseColor.rgb *= mix(vec3(1.0),${v3(W.gable.lift)},eHotel*eMound*smoothstep(${f(W.gable.from)},${f(W.gable.from+1)},eH)*eFull);
+ }
+#endif
+#endif
+// frontage-25-end`;
+}
+/** Wave 25 (F6, F1; both frontage baselines 023634bf). The facade's day program, after balmoralFacade24. ASSUMED weights, tuned from captures.
+ *  - `soot` (both scorers: the Mound walls, x 40-520 y 230-415, one even tone; R-wv2-b and R-wv2-a2: graded soot under the cornices and
+ *    string courses, darker upper storeys, dirtier stretches): on the Mound's faces (west, south) a broad darkening over the top storeys
+ *    toward the cornice (`top`: weight, from m over P), a stain under each sill course and the balcony (`course`: weight, depth m, at
+ *    `bands`), and soot streaks (`streaks`, weight) hanging from them in `streak` m cells, all weighted by a value noise along the wall (`along` m a cell) so
+ *    whole stretches run dirtier; the clean stone lifted `lift` (linear) so the walls' median stays near
+ *    (149,133,115), which matches the photo. Pass 2 (the p1 and p2 captures: the soot faint at native size, the
+ *    walls' median down, MEASURED (130,115,98) from (134,124,105) at Mound x 40-520 y 230-415): heavier (top .55, course .5, streaks .45;
+ *    p1's .3, .26, .22), and the lift 1.16 at every height (p1's 1.08 under the sooted storeys only). Every term is a metre or more across: about 7 px at the Mound's range, no fine pattern.
+ *  - `reveal` (F1, both scorers: east end x 300-940 y 380-620, the window glass flush; R-wv2-a2: glass set well back in deep reveals):
+ *    on the street fronts the top `head` m and the right `jamb` m of every window opening in the facade texture (`windows`: centre u in
+ *    the bay, foot, width, height, m) in the reveal's shadow, `shade` of its tone, the sash frame included, so the glass reads set back. Pass 2 (p1: faint): shade .2, head
+ *    .55, jamb .32 (were .35, .45, .28). */
+export const BALMORAL_W25_FACADE={soot:{top:[.55,13.5] as const,course:[.5,1.6] as const,streaks:.45,bands:[8.2,12.78,16.48,20.08,23.6] as const,streak:.8,along:5,lift:1.16},
+ reveal:{head:.55,jamb:.32,shade:.2,windows:[[5.3,1.5,1.9],[9.2,1.5,2.6],[13.0,1.45,2.4],[16.7,1.4,2.2],[20.3,1.35,2.0]] as readonly (readonly [number,number,number])[]}} as const;
+/** BALMORAL_W25_FACADE as GLSL for the facade's day program: `below` and `cornice` the texture's span (m), `bay` its width (m). */
+export function balmoralFacade25(below:number,cornice:number,bay:number):string{
+ const F=BALMORAL_W25_FACADE,S=F.soot,R=F.reveal,f=(v:number)=>v.toFixed(4),span=below+cornice;
+ const hash=(x:string,k:number)=>`fract(sin((${x})*${f(k)})*43758.55)`;
+ const noise=(x:string,k:number)=>`mix(${hash(`floor(${x})`,k)},${hash(`floor(${x})+1.0`,k)},smoothstep(0.0,1.0,fract(${x})))`;
+ return `
+#ifdef USE_MAP
+// balmoral-facade-25-begin
+#if NUM_HEMI_LIGHTS > 0
+ {
+  float gFull = smoothstep(0.3,0.45,dot(hemisphereLights[0].skyColor,vec3(0.2126,0.7152,0.0722)));
+  vec3 gN = normalize((vec4(vNormal,0.0)*viewMatrix).xyz);
+  float gMound = max(smoothstep(0.45,0.8,-gN.x),smoothstep(0.45,0.8,gN.z))*gFull;
+  float gStreet = max(smoothstep(0.45,0.8,-gN.z),smoothstep(0.45,0.8,gN.x))*gFull;
+  float gH = vMapUv.y*${f(span)}-${f(below)};
+  float gA = vMapUv.x*${f(bay)};
+  // wave 25 (BALMORAL_W25_FACADE.soot): the Mound faces' graded soot
+  float gN1 = ${noise(`gA/${f(S.along)}`,23.17)};
+  float gN2 = ${noise(`gA/${f(S.along*.45)}+0.61`,41.53)};
+  float gSoot = ${f(S.top[0])}*(0.5+gN1)*smoothstep(${f(S.top[1])},${f(cornice-1.2)},gH);
+  const float gBands[${S.bands.length}] = float[${S.bands.length}](${S.bands.map(b=>b.toFixed(2)).join(',')});
+  float gCell = floor(gA/${f(S.streak)});
+  float gStreakOn = step(0.55,${hash('gCell',3.71)});
+  float gStreakLen = 0.8+2.6*${hash('gCell',7.13)};
+  for (int i = 0; i < ${S.bands.length}; i++) {
+   float d = gBands[i]-gH;
+   if (d > 0.0 && d < 4.5) {
+    gSoot = max(gSoot,${f(S.course[0])}*(0.35+1.1*gN2)*exp(-d/${f(S.course[1])}));
+    gSoot = max(gSoot,${f(S.streaks)}*gStreakOn*(0.4+gN1)*clamp(1.0-d/gStreakLen,0.0,1.0));
+   }
+  }
+  diffuseColor.rgb *= mix(1.0,${f(S.lift)}*(1.0-min(gSoot,0.6)),gMound*step(0.0,gH));
+  // wave 25 (BALMORAL_W25_FACADE.reveal): the street fronts' windows set back in shadowed reveals
+  float gU = fract(vMapUv.x)*${f(bay)};
+  float gRev = 0.0;
+  const vec3 gWin[${R.windows.length}] = vec3[${R.windows.length}](${R.windows.map(w=>`vec3(${w.map(f).join(',')})`).join(',')});
+  for (int i = 0; i < ${R.windows.length}; i++) {
+   vec3 w = gWin[i];
+   float x0 = ${f(bay/2)}-0.5*w.y;
+   float inside = step(x0,gU)*step(gU,x0+w.y)*step(w.x,gH)*step(gH,w.x+w.z);
+   gRev = max(gRev,inside*max(smoothstep(w.x+w.z-${f(R.head)},w.x+w.z-${f(R.head*.4)},gH),smoothstep(x0+w.y-${f(R.jamb)},x0+w.y-${f(R.jamb*.4)},gU)));
+  }
+  diffuseColor.rgb *= 1.0-(1.0-${f(R.shade)})*gRev*gStreet;
+ }
+#endif
+// balmoral-facade-25-end
+#endif`;
 }

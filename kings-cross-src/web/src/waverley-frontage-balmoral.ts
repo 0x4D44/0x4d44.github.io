@@ -113,6 +113,8 @@ export const BALMORAL_DIAL_SKY=.38;
 // wave-5 light 0x8e9193; wave 4's 0x6f7880 was bluer). ASSUMED, read off the photos
 /** Wave 18 (F6 night): the clock tower's crown flood on its lead (the pinnacle caps, the roof, the bell and lantern) as a share of the
  *  stone's, so lead reads darker than the lit stone (waverley-night.ts balmoral-crown). ASSUMED. */
+/** Wave 25 (F6 night): the crown lead's flood in a cool lead grey (linear multipliers of its luma; waverley-night.ts balmoral-lead-grey). ASSUMED. */
+export const BALMORAL_LEAD_GREY=[.82,.9,1.08] as const;
 export const BALMORAL_LEAD_NIGHT=.3;// p1's .45 MEASURED: the bell darker, the pinnacle caps still near the stone
 // wave 24 (F6, the frontage baseline 915006f2 s2: the crown lead reads dark slate, Mound x 115-185 y 25-60 MEASURED (123,127,131), where
 // R-wv2-b shows a paler grey lead): the lead lifted to 0x686c70, linear luma 0.149, as far as the night tower-foot flood allows (it
@@ -929,12 +931,18 @@ export function dutchGable(y0:number,tiers:readonly [number,number][],apex:numbe
 }
 /** A gable's finials (wave 10, F1, R-wv2-a2): an obelisk on each tier's outer top corner, both sides, and a ball and point on the apex; in
  *  the dressing stone, `back` m behind the face. ASSUMED sizes. */
+/** Wave 25 (F1, both frontage baselines 023634bf: from the Mound, x 50-525 y 120-215, the gable heads plain flat cut-outs with no finials;
+ *  R-wv2-b: obelisk finials on every step and a ball on the apex): the finials at a scale that reads at the frozen views' 7-8 px/m (wave
+ *  10's 0.26 m obelisks drew 2 px): each step's obelisk on a `base` [half width, height] block, `obelisk` [foot and neck half widths,
+ *  height over the step, wave 10's, so no sight line moves] tapering to a point; the apex's pedestal `pedestal` m round (to 0.35 m up) under a ball `ball` ([radius, m over
+ *  the apex]), its top still at the apex + 0.9 m (wave 10's needle), so no sight line moves. ASSUMED sizes, read off R-wv2-b. */
+export const GABLE_FINIALS_W25={base:[.3,.35] as const,obelisk:[.22,.16,1.0] as const,pedestal:.3,ball:[[0,.35],[.24,.43],[.28,.57],[.22,.7],[.07,.78],[0,.9]] as readonly (readonly [number,number])[]} as const;
 function gableFinials(b:BalmoralBatches,half:readonly [number,number][],ledges:readonly number[],m:Pt,along:V3,n:V3,P:number,back:number,sides:readonly number[]=[-1,1]){
- const cornice=C(BALMORAL_COLOURS.cornice),at=(x:number):Pt=>[m[0]+along[0]*x-n[0]*back,m[1]+along[2]*x-n[2]*back];
+ const G=GABLE_FINIALS_W25,cornice=C(BALMORAL_COLOURS.cornice),at=(x:number):Pt=>[m[0]+along[0]*x-n[0]*back,m[1]+along[2]*x-n[2]*back];
  for(const i of ledges)for(const sd of sides){const [x,y]=half[i]!,q=at(sd*(x-.18));
-  prism(b.paint,q[0],q[1],.2,P+y,P+y+.25,4,cornice,Math.PI/4,false);prism(b.paint,q[0],q[1],.13,P+y+.25,P+y+1.0,4,cornice,Math.PI/4);}
+  prism(b.paint,q[0],q[1],G.base[0],P+y,P+y+G.base[1],4,cornice,Math.PI/4,false);revolve(b.paint,q[0],q[1],[[G.obelisk[0],P+y+G.base[1]],[G.obelisk[1],P+y+G.obelisk[2]-.25],[0,P+y+G.obelisk[2]]],4,cornice,Math.PI/4);}
  const apex=half[half.length-1]![1],q=at(0);
- prism(b.paint,q[0],q[1],.2,P+apex-.05,P+apex+.35,6,cornice,0,false);prism(b.paint,q[0],q[1],.08,P+apex+.35,P+apex+.9,4,cornice,Math.PI/4);
+ prism(b.paint,q[0],q[1],G.pedestal,P+apex-.05,P+apex+.35,6,cornice,0,false);revolve(b.paint,q[0],q[1],G.ball.map(([r,y])=>[r,P+apex+y] as [number,number]),6,cornice);
 }
 /** Wave 17 (F1, both frontage baselines 1e96ba5b: from wv-balmoral-east-end, x 300-940 y 210-440, the gables read as stepped stone slabs,
  *  3.2 m (body) and 2.6 m (bay) of solid stone behind every step; R-wv2-a2: thin shaped gable walls fronting steep slate roofs): a street
