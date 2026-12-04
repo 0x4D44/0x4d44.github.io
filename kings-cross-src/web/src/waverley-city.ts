@@ -1376,12 +1376,14 @@ export const SCOTT_TIP={scale:.16,collars:[[2,.95,.3],[1.1,.6,.22]] as readonly 
  *  the lancets' points to `shade` (0.44 to 0.62) under the canopy; `tint.upper` (0.84,0.88,0.97) to (0.68,0.77,0.89), darker and
  *  near neutral (MEASURED p1: the upper box (42,38,36)). Pass 2b (the p2 capture: the last stage's lancets, 1.8 m tall in its 4 m
  *  under the walk's parapet, near gone from the gardens, x 605-665 y 195-232): on the last stage only, the lancets' `last` sill and
- *  head (SCOTT_GALLERY's 1 and 1.2 m), so they run 2.9 m. Pass 2c (the 2b capture: still only their heads, behind the ledge's three
+ *  head (SCOTT_GALLERY's 1 and 1.2 m), so they run 2.4 m (pass 2d: the sill back to 1 m, as the other stages': under the walk's
+ *  0.95 m parapet the lower 0.5 m was hidden from the gardens, and the mullions' feet left the band waverley-city-w16-scott.test.ts
+ *  reads the lit tracery in). Pass 2c (the 2b capture: still only their heads, behind the ledge's three
  *  side pinnacles a face, SCOTT_PINNACLES.along, 3.6 m tall in front of them): no side pinnacles on that ledge (its corner clusters kept).
  *  ASSUMED sizes and tones, by eye off R-wv3-b. */
 type V3=[number,number,number];
 export const SCOTT_W25={hood:{rake:.22,out:.45,jamb:.12,soffit:1,shade:.62,under:.8,crockets:[.25,.5,.75],knob:.26,finial:.18},
- pier:{side:.45,out:.3,set:.15,drop:3.2,top:.25,corbel:.5,pitch:.8,knob:.24},last:{sill:.5,head:.6},tint:{body:[.95,.96,1],upper:[.68,.77,.89]}} as const;
+ pier:{side:.45,out:.3,set:.15,drop:3.2,top:.25,corbel:.5,pitch:.8,knob:.24},last:{sill:1,head:.6},tint:{body:[.95,.96,1],upper:[.68,.77,.89]}} as const;
 /** W20 C2 (318381d5 baselines, both city scorers: from wv-scott-monument the buttresses end in plain prisms and thin spikes, the plinth,
  *  x 635-690 y 595-625, a plain dark box; R-wv3-b's buttresses rise off a stepped platform, every pinnacle crocketed and finialled):
  *  (pass 2: the slim shafts' and lesser pinnacles' crockets withdrawn, invisible from the frozen view, the w20 p1 landing scorer) each buttress base (the `baseHeight` m OSM blocks under `baseMax` m2) stands in `steps`, each
