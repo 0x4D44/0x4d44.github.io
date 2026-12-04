@@ -32,4 +32,8 @@ test('wave 25 F3: North Bridge\'s piers carry no geometry joint quads, and their
   for(const c of pier.caps){const proud=c.crown-c.deck-NORTH_BRIDGE.parapet;assert.ok(proud>=.35&&proud<.42,`crown ${proud.toFixed(2)} m over the parapet`);}
  }
  assert.ok(NORTH_PIER.cornice>=.5&&NORTH_PIER.capReach-.7>=.2,'a deep cornice overhanging the rustication');
+ // pass 2: the cornice's outward faces lit as the shaft's, so the cap reads as a dressed band under the blocking
+ for(const pier of frontage.northBridge.piers as {vertices:readonly [number,number];caps:{deck:number;crown:number}[]}[]){let lit=0;
+  for(let i=pier.vertices[0];i<pier.vertices[1];i++)if(is(i,NORTH_PIER.dressing)&&SUN.getX(i)===Math.fround(NORTH_PIER.lean)&&pier.caps.some(c=>Math.abs(P.getY(i)-(c.crown-NORTH_PIER.blocking))<.01))lit++;
+  assert.ok(lit>=4,`${lit} lit cornice vertices`);}
 });

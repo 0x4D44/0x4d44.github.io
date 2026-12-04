@@ -692,7 +692,8 @@ function northPier(b:Batch,f:Frame,deck:Deck,s0:number,s1:number,bottom:number){
     b.poly([at(s0,y1-I.depth),at(s1,y1-I.depth),at(s1,y1-I.depth+I.shadow),at(s0,y1-I.depth+I.shadow)],undefined,{facing:outwardOf(f,side),color:C(I.shadowColour)});}}
   // wave 6 (F3, R-wv1-a: a modest cap, not a square post): a projecting dressed cornice and a low blocking course over it
   const K=NORTH_PIER;
-  bridgePrism(b,bridgeBand(f,s0,s1,side,-sign*.92,sign*K.capReach),()=>cap,()=>cap+K.cornice,P.dressing);// wave 25: past the footprint's reach
+  // wave 25: past the footprint's reach, its outward face lit as the shaft's (pass 1 capture: unlit, the cap read as one dark slab)
+  {const from=b.count;bridgePrism(b,bridgeBand(f,s0,s1,side,-sign*.92,sign*K.capReach),()=>cap,()=>cap+K.cornice,P.dressing);leanOut(b,from,outwardOf(f,side),K.lean);}
   bridgePrism(b,bridgeBand(f,s0+.16,s1-.16,side,-sign*.63,sign*K.blockReach),()=>cap+K.cornice,()=>cap+K.cornice+K.blocking,P.stone[3]);
   // wave 15 (NORTH_PIER.bed): a bed mould under the cornice, between the shaft's face and the cornice's reach, so the cap reads moulded
   // (its 4 cm underside over the shaft is not drawn: a vertical `hidden` drops the bottom face only)
