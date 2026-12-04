@@ -84,6 +84,9 @@ export const NORTH_PIER={springCourse:0xa29f95,springDepth:.42,stone:[0x625d59,0
   *  y 330-390 of wv-north-bridge-west; R-wv1-a shows clear horizontal banding): a dark bed joint `bedJoint` m deep at every course, about
   *  2 px at the near pier, on each outward face; pass 3: wave 7's perpends back with it. ASSUMED, photo-scaled. */
  bedJoint:.11,
+ /** pass 3: the extra sun on the cap's cornice and blocking (the shaft's 0.5 MEASURED the cap at luminance 69 by day, x 420-490 y 324-339
+  *  of wv-north-bridge-west, over the shaft's 51 and the 40-55 asked); ASSUMED, scaled from that capture */
+ capLean:.3,
  /** wave 7 (F3, R-wv1-a: rusticated masonry, read as plain dark blocks from the frozen view): a dark sunk joint under every course and
   *  perpends `block` m apart, staggered half a block a course, `joint` m wide, laid on each outward face (ASSUMED, photo-scaled)
   *  Wave 25: the perpends only (pass 3); the bed joints are `bedJoint` deep. */
@@ -711,7 +714,7 @@ function northPier(b:Batch,f:Frame,deck:Deck,s0:number,s1:number,bottom:number){
   const K=NORTH_PIER;
   // wave 25: past the footprint's reach; pass 2: in the body's sooty stone (NORTH_PIER.capStone); pass 3: it and the blocking lit as the shaft
   {const from=b.count;bridgePrism(b,bridgeBand(f,s0,s1,side,-sign*.92,sign*K.capReach),()=>cap,()=>cap+K.cornice,C(K.capStone));
-  bridgePrism(b,bridgeBand(f,s0+.16,s1-.16,side,-sign*.63,sign*K.blockReach),()=>cap+K.cornice,()=>cap+K.cornice+K.blocking,P.stone[3]);leanOut(b,from,outwardOf(f,side),K.lean);}
+  bridgePrism(b,bridgeBand(f,s0+.16,s1-.16,side,-sign*.63,sign*K.blockReach),()=>cap+K.cornice,()=>cap+K.cornice+K.blocking,P.stone[3]);leanOut(b,from,outwardOf(f,side),K.capLean);}
   // wave 15 (NORTH_PIER.bed): a bed mould under the cornice, between the shaft's face and the cornice's reach, so the cap reads moulded
   // (its 4 cm underside over the shaft is not drawn: a vertical `hidden` drops the bottom face only)
   {const from=b.count;bridgePrism(b,bridgeBand(f,s0+.08,s1-.08,side,-sign*K.bed[1]!,sign*K.bedReach),()=>cap-K.bed[0]!,()=>cap,P.dressing,[0,1,0]);leanOut(b,from,outwardOf(f,side),K.lean);}

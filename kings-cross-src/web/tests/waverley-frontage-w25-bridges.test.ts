@@ -38,9 +38,10 @@ test('wave 25 F3: North Bridge\'s piers carry a dark bed joint every course and 
   assert.ok(NORTH_PIER.bedJoint>=.1,'about 2 px at the near pier');
   for(const c of pier.caps){const proud=c.crown-c.deck-NORTH_BRIDGE.parapet;assert.ok(proud>=.35&&proud<.42,`crown ${proud.toFixed(2)} m over the parapet`);}
   // pass 3 (the p2 HOLD score: the unlit cap a near-black slab): the cornice in the shaft's tone, its outward faces lit as the shaft's
-  let cornice=0,lit=0;for(let i=pier.vertices[0];i<pier.vertices[1];i++)if(is(i,NORTH_PIER.capStone)){cornice++;if(SUN.getX(i)===Math.fround(NORTH_PIER.lean))lit++;}
+  let cornice=0,lit=0;for(let i=pier.vertices[0];i<pier.vertices[1];i++)if(is(i,NORTH_PIER.capStone)){cornice++;if(SUN.getX(i)===Math.fround(NORTH_PIER.capLean))lit++;}
   assert.ok(cornice>=16&&lit>=8,`${cornice} cornice vertices, ${lit} lit`);
  }
+ assert.ok(NORTH_PIER.capLean>0&&NORTH_PIER.capLean<NORTH_PIER.lean,'lit, a little less than the shaft');
  assert.ok(luma(NORTH_PIER.capStone)>=Math.min(...NORTH_PIER.stone.map(luma))&&luma(NORTH_PIER.capStone)<=1.1*Math.max(...NORTH_PIER.stone.map(luma)),'the shaft\'s tone, not darker');
  assert.ok(NORTH_PIER.cornice>=.5&&NORTH_PIER.capReach-.7>=.2,'a deep cornice overhanging the rustication');
 });
