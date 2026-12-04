@@ -225,7 +225,7 @@
    "title": "Kernel demand paging",
    "description": "Design paged and non-paged memory for a hobby operating-system kernel, starting from what the code can support today.",
    "tags": [],
-   "note": "The top four seats score within 3 points of each other; their order is within judge noise. The four seats added on 19 Nov ran this exercise on the Windows host; every other seat, the anchors included, ran it on the Mac. The four seats added on 19 Nov (GPT-6.2 Astra xhigh, GPT-6.2 Sol ultra, Opus 4.8 high and GPT-5 high) were judged in a separate panel with four of the published seats as anchors; their scores sit on the same scale (anchors moved by at most 1.8 points) but they have no panel rank. In the separate panel, GPT-6.2 Astra xhigh and GPT-6.2 Sol ultra score within 3 points of each other; their order is within judge noise. The three seats added on 25 Nov (GPT-5.6 Sol high, GPT-5.3-Codex high and GPT-4.1) were judged in a separate panel with four of the published seats as anchors; their scores sit on the same scale (anchors moved by at most 0.8 points) but they have no panel rank. In the separate panel these seats score within 3 points of the next, so their order is within judge noise: Opus 4.5 high, o3 high and GPT-4.1. The one seat added on 1 Dec (Gemini 4 Neon high) was judged in a separate panel with four of the published seats as anchors; its score sits on the same scale (anchors moved by at most 1.6 points) but it has no panel rank."
+   "note": "The top four seats score within 3 points of each other; their order is within judge noise. The four seats added on 19 Nov ran this exercise on the Windows host; every other seat, the anchors included, ran it on the Mac. The four seats added on 19 Nov (GPT-6.2 Astra xhigh, GPT-6.2 Sol ultra, Opus 4.8 high and GPT-5 high) were judged in a separate panel with four of the published seats as anchors; their scores sit on the same scale (anchors moved by at most 1.8 points) but they have no panel rank. In the separate panel, GPT-6.2 Astra xhigh and GPT-6.2 Sol ultra score within 3 points of each other; their order is within judge noise. The three seats added on 25 Nov (GPT-5.6 Sol high, GPT-5.3-Codex high and GPT-4.1) were judged in a separate panel with four of the published seats as anchors; their scores sit on the same scale (anchors moved by at most 0.8 points) but they have no panel rank. In the separate panel these seats score within 3 points of the next, so their order is within judge noise: Opus 4.5 high, o3 high and GPT-4.1. The one seat added on 1 Dec (Gemini 4 Neon high) was judged in a separate panel with four of the published seats as anchors; its score sits on the same scale (anchors moved by at most 1.6 points) but it has no panel rank. The one seat added on 4 Dec (Gemini 4 Carbon high) was judged in a separate panel with four of the published seats as anchors; its score sits on the same scale (anchors moved by at most 1.5 points) but it has no panel rank."
   },
   {
    "id": "COD-01",
@@ -1297,6 +1297,26 @@
     "gates_ok": true
    },
    "flags": [
+    "separate_panel"
+   ]
+  },
+  {
+   "seat": "gemini-4-carbon-high",
+   "task": "DES-02",
+   "run": 1,
+   "date": "2026-12-03",
+   "metrics": {
+    "score": 55.5,
+    "rubric": 57.0,
+    "score_claude": 56.0,
+    "score_gpt": 55.0,
+    "judge_sd": 1.1,
+    "bonus": 0.7,
+    "wall_min": 45.9,
+    "gates_ok": true
+   },
+   "flags": [
+    "resumed",
     "separate_panel"
    ]
   },
