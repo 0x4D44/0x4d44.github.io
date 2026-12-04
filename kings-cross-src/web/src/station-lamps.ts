@@ -139,11 +139,7 @@ if (uOpenPlatformNight > 0.003 && uOpenPlatformWet > 0.45 && uOpenPlatformSnow <
  *  legacy halo's 0xcfe4ff; nearly the same luma. The registry keeps the heads LED-4000. ASSUMED. Wave 6 pass 3 (w6 fit-out p1 score: a hard
  *  clipped white crescent at the lower edge of the globe over each head, wv-footbridge-p11 555-595, 110-130): the pendants draw no lens
  *  core; the lit globe (waverley-furniture.ts globeMaterial) is the source the eye sees. The open platform lamps keep theirs. */
-// Wave 25 (station baselines 023634bf, s2 section 4: "wv-platform-5-west night: grey halo discs around the pendants", x 1000-1060, y 140-195,
-// MEASURED there: a ring about 65-80 luma round the dark shade over the roof's 35-45, its edge hard where the girders clip it): the same
-// warm white at 0.55 of it in sRGB (about a quarter of the light), so the halo is a faint soft glow round the globe, not a disc. ASSUMED.
-// Was 0xffe0b8.
-export const WV_PENDANT_HALO = 0x8c7b65;
+export const WV_PENDANT_HALO = 0xffe0b8;
 /** Wave 6 pass 3: the pendants' halos drawn this far (m) toward the eye, past the 0.17 m globe round the head, which cut a hard clipped
  *  crescent out of the halo's peak (the lens core's removal left it). ASSUMED. */
 export const WV_PENDANT_HALO_EYE = .45;
@@ -154,6 +150,11 @@ export const WV_PENDANT_HALO_HOLE = .4;
  *  + WAVERLEY_GLOBE.equator 0.19), and the off-centre hole of pass 3c left the globe's top blown out. Pass 3d: the hole 0.11 -> 0.4 of the
  *  drawn halo (MEASURED in the pass-3c capture: 0.11 opened only about 0.08 m), so the halo is nil out past the globe's limb. */
 export const WV_PENDANT_HALO_LIFT = .11;
+/** Wave 25 (station baselines 023634bf, s2 section 4: "wv-platform-5-west night: grey halo discs around the pendants", x 1000-1060,
+ *  y 140-195, MEASURED there: a ring of about 65-80 luma round the dark shade over the roof's 35-45, its edge hard where the girders
+ *  clip it): in clear air the platform lamps' halos are drawn at this share of their strength, so each reads as a faint soft glow round
+ *  its globe, not a disc. The fog halo (a separate material, night-lighting round 13's widened scatter) is untouched. ASSUMED. */
+export const WV_HALO_CLEAR_GAIN = .3;
 
 /** The KX decals' ceiling: SHED_POOL.tint's red is full, so at 0.2 its peak would land a Float32 step over the 0.2 bound. */
 const KX_POOL_CEILING = .199;
@@ -178,7 +179,7 @@ export function createPlatformLamps(heads: readonly number[], rings: readonly (r
   const layer = createStreetLights([...spots,...open], {posts:false,headAt:s=>[s.x,s.y+s.height,s.z],fog:true,
     sourceCores: station === 'kx' ? 'kx-platform' : 'wv-platform',
     analyticPool:true,poolCeiling:station==='kx'?KX_POOL_CEILING:.20,poolTint:station==='kx'?SHED_POOL.tint:undefined,poolAt:(_s,i)=>i<spots.length,poolGainAt:poolGain.length?(_s,i)=>poolGain[i]??1:undefined,poolFloor:floor,poolLiftAt:()=>.004,poolRadiusAt:(_s,i)=>radii[i]!,
-    poolWeather:true,weatherEffects:true,enhancedFog:true,softFog:fogAir,boundedFog:fogAir?station:undefined,lightFog:station==='kx',suppressSnow:true,fogHaloSpread:station==='wv'?9:undefined,haloColorAt:station==='wv'?s=>spots.includes(s)?WV_PENDANT_HALO:undefined:undefined,sourceCoreAt:station==='wv'?s=>!spots.includes(s):undefined,haloTowardEye:station==='wv'?WV_PENDANT_HALO_EYE:undefined,haloHole:station==='wv'?WV_PENDANT_HALO_HOLE:undefined,haloLift:station==='wv'?WV_PENDANT_HALO_LIFT:undefined,haloSize:3.2,coreSize:1.5,reflectionReach:8,poolFocus:station==='kx'?1.4:undefined});
+    poolWeather:true,weatherEffects:true,enhancedFog:true,softFog:fogAir,boundedFog:fogAir?station:undefined,lightFog:station==='kx',suppressSnow:true,fogHaloSpread:station==='wv'?9:undefined,haloColorAt:station==='wv'?s=>spots.includes(s)?WV_PENDANT_HALO:undefined:undefined,sourceCoreAt:station==='wv'?s=>!spots.includes(s):undefined,haloTowardEye:station==='wv'?WV_PENDANT_HALO_EYE:undefined,haloHole:station==='wv'?WV_PENDANT_HALO_HOLE:undefined,haloLift:station==='wv'?WV_PENDANT_HALO_LIFT:undefined,haloClearGain:station==='wv'?WV_HALO_CLEAR_GAIN:undefined,haloSize:3.2,coreSize:1.5,reflectionReach:8,poolFocus:station==='kx'?1.4:undefined});
   layer.group.name='station-platform-lamps';
   const sources = station === 'wv' ? [
     ...spots.map((s, i) => downlight('wv', 'pendant', i, [s.x, s.y + s.height, s.z], s.y, 'led-4000', 4000, 60, radii[i]!, 'under-roof')),
