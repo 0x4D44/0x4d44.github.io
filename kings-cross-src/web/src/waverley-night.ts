@@ -275,6 +275,16 @@ const W22_UNDERSIDE_NIGHT = `
 // waverley-underside-w22-begin
 diffuseColor.a = mix(diffuseColor.a,1.0,uStationLampLevel);
 // waverley-underside-w22-end`;
+/** Wave 25, S3 night (station baselines 023634bf: "the underside glazing at night reads as a warm tan lit ceiling", wv-roof-underside
+ *  night x 0-900, y 0-80, MEASURED there: panes about 26,24,21 and bars 51,49,44 sRGB; "it should read as dark glass under a night
+ *  sky"): after dark the glazing's diffuse takes `tone` (linear, per channel) as the lamps come up, so the lamplit milky glass goes dark
+ *  and cool, the panes about 14,16,22 and the bars about 31,35,45 (ASSUMED from the linear factors, not yet measured). Night program
+ *  only, the day program unchanged. ASSUMED tone. */
+export const WAVERLEY_W25_UNDERSIDE_NIGHT = { tone: [.45, .57, 1] } as const;
+const w25UndersideNight = (): string => `
+// waverley-underside-w25-begin
+diffuseColor.rgb *= mix(vec3(1.0),vec3(${WAVERLEY_W25_UNDERSIDE_NIGHT.tone.map(glsl).join(',')}),uStationLampLevel);
+// waverley-underside-w25-end`;
 function w22RoofNightGrade(): string {
   const G = WAVERLEY_W22_ROOF_NIGHT_GRADE, P = WAVERLEY_ROOF_PROFILE;
   return `  // wave 22: graded up each slope (WAVERLEY_W22_ROOF_NIGHT_GRADE)
@@ -751,7 +761,7 @@ if (abs(vStationLampNormal.x) > 0.10) {
 totalEmissiveRadiance *= mix(1.0,${WAVERLEY_UNDERSIDE_NIGHT_GLOW},uStationLampLevel);
 // At night the milky glass hides what is behind it (wave 3: the Balmoral crown's violet wash showed through as a blob in wv-platform-5-west).
 diffuseColor.a = mix(diffuseColor.a,${WAVERLEY_UNDERSIDE_NIGHT_OPACITY},uStationLampLevel);
-// waverley-underside-night-end`+(lit?W22_UNDERSIDE_NIGHT:''));
+// waverley-underside-night-end`+(lit?W22_UNDERSIDE_NIGHT+w25UndersideNight():''));
   // Wave 10 roof fix (w10 roof p2 score, defect 2: at night the gable screens' glass read a flat cool lavender, 35,38,51, beside the main
   // glazing's 32,35,44 in wv-roof-underside): after dark their sky light fades with the lamps, as the main glazing's milky glow does, and
   // they take that glazing's own night tone (WAVERLEY_GABLE_GLASS_NIGHT), so both read as one glass. Night variant only.

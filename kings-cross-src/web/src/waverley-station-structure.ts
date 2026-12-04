@@ -632,6 +632,23 @@ export function waverleyBinsAndHelpPoints(plan:Pick<WaverleyStationPlan,'frames'
  *  p11-east x 560-610) and every line in wv-platform-5-west go pale. Which line b's girder is, of the real station's, is an inference from
  *  the photograph, not a drawing. A span's line is its first column's platform ref. */
 export const WAVERLEY_W17_GIRDER_LINES={refs:['10'] as readonly string[]} as const;
+/** Wave 25, S2 / section 4 (station baselines 023634bf, both scorers: "wv-roof-underside x 545-620, y 140-155: a black block between the
+ *  capital and the girder. It reads as an unsupported bearing"; R-wv1-b, b3 show white ironwork bearing on the capital): the block is the
+ *  dark plate girder's soffit (WAVERLEY_W17_GIRDER_LINES), seen from under it between the cable tray and the capital (MEASURED by a ray
+ *  cast from that view: y 6.55, the girder's underside, at the column on platform 10's line at about x -24). On every column the plate
+ *  girder bears on, a white iron bearing wraps the girder's foot: `half` m along the girder each side of the column's axis (past the
+ *  0.37 m abacus, so it is what the eye sees between the capital and the tray), `out` m proud of the girder's sides, from `drop` m under
+ *  the girder's soffit (its foot bedded in the abacus) to `rise` m up its web, its ends closed by plates `end` m thick. 14 triangles a
+ *  column. ASSUMED sizes, read off R-wv1-b, R-wv1-b3. */
+export const WAVERLEY_W25_BEARING={half:.65,out:.04,drop:.03,rise:.3,end:.02} as const;
+/** The plate girders' bearings (WAVERLEY_W25_BEARING): [from, to] in plan, along the girder, one a column the plate line touches. */
+export function waverleyPlateBearings(plan:Pick<WaverleyStationPlan,'columns'|'spans'|'bridged'>):[Pt,Pt][]{
+ const H=WAVERLEY_W25_BEARING,seen=new Set<string>(),out:[Pt,Pt][]=[];
+ for(const [a,b]of [...plan.spans,...plan.bridged]){if(!waverleyPlateLine(plan,a))continue;
+  const L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<2*H.half)continue;const dx=(b[0]-a[0])/L,dz=(b[1]-a[1])/L;
+  for(const c of [a,b]){const k=`${c[0].toFixed(3)},${c[1].toFixed(3)}`;if(seen.has(k))continue;seen.add(k);out.push([[c[0]-dx*H.half,c[1]-dz*H.half],[c[0]+dx*H.half,c[1]+dz*H.half]]);}}
+ return out;
+}
 /** Does the platform girder starting at column `a` take the wave-16 plate (WAVERLEY_W17_GIRDER_LINES)? */
 export function waverleyPlateLine(plan:Pick<WaverleyStationPlan,'columns'>,a:Pt):boolean{
  const c=plan.columns.find(q=>Math.abs(q.x-a[0])<1e-6&&Math.abs(q.z-a[1])<1e-6);
@@ -847,14 +864,44 @@ export interface WaverleyStructureBatches {
 export const WAVERLEY_EDGE_BANDS=[{from:0,to:.3,color:0xd9d7d0},{from:.6,to:1.0,color:0xd8b324}] as const;
 /** The bands along one run of track edges, between the run's outer line and its mitred inner line (stripChains, 1.6 m in): the coper
  *  coloured, the warning strip textured (u along the edge, v across it, metres). */
+/** Wave 25, S3 item 3 (station baselines 023634bf, both scorers: "the dark guidance strip kinks sideways mid-platform", wv-north-bridge-side
+ *  x 715-745, y 540-565; R-wv1-b2's runs straight): the strip followed every corner of the platform's edge, and platform 5's edge bends
+ *  2.4 degrees at (334.8, -59.2) (MEASURED in the plan), which at the eye's grazing angle read as a kink. At a corner that turns less
+ *  than `turn` degrees the guide's run eases round on a curve instead (a quadratic through the corner, `steps` pieces, from `reach` m
+ *  before it to `reach` m after it, at most `share` of either edge), so the bend spreads over 2 x `reach` m and the strip reads straight;
+ *  it sets back at most about reach x sin(turn / 2) / 2 (0.16 m at 2.4 degrees) more than its band (WAVERLEY_W8_GUIDE). Only between
+ *  two edges `run` m or longer (a bend reads as a kink only down a long straight run; and each eased corner costs `steps` more pieces);
+ *  sharper corners keep their mitre. ASSUMED. */
+export const WAVERLEY_W25_GUIDE={turn:5,reach:15,share:.45,steps:3,run:20} as const;
+/** The guide's own chain (WAVERLEY_W25_GUIDE): the run's corners, the slight bends eased round. */
+export function waverleyGuideChain(chain:Pick<StripChain,'outer'|'inner'>):Pick<StripChain,'outer'|'inner'>{
+ const G=WAVERLEY_W25_GUIDE,o=chain.outer,n=o.length;if(n<3)return chain;
+ const outer:Pt[]=[o[0]!],inner:Pt[]=[chain.inner[0]!];let eased=false;
+ for(let i=1;i<n;i++){
+  const a=o[i-1]!,v=o[i]!,c=o[i+1];
+  if(c){const l1=Math.hypot(v[0]-a[0],v[1]-a[1]),l2=Math.hypot(c[0]-v[0],c[1]-v[1]),d1:Pt=[(v[0]-a[0])/l1,(v[1]-a[1])/l1],d2:Pt=[(c[0]-v[0])/l2,(c[1]-v[1])/l2];
+   const turn=Math.acos(Math.max(-1,Math.min(1,d1[0]*d2[0]+d1[1]*d2[1])))*180/Math.PI,r=Math.min(G.reach,G.share*l1,G.share*l2);
+   if(Math.min(l1,l2)>=G.run&&turn>1e-3&&turn<G.turn){
+    const iv=chain.inner[i]!,m=Math.hypot(iv[0]-v[0],iv[1]-v[1]),P0:Pt=[v[0]-d1[0]*r,v[1]-d1[1]*r],P2:Pt=[v[0]+d2[0]*r,v[1]+d2[1]*r];
+    for(let k=0;k<=G.steps;k++){const t=k/G.steps,q=1-t,p:Pt=[q*q*P0[0]+2*q*t*v[0]+t*t*P2[0],q*q*P0[1]+2*q*t*v[1]+t*t*P2[1]];
+     const tx=q*(v[0]-P0[0])+t*(P2[0]-v[0]),tz=q*(v[1]-P0[1])+t*(P2[1]-v[1]),tl=Math.hypot(tx,tz)||1;let nx=-tz/tl,nz=tx/tl;
+     if(nx*(iv[0]-v[0])+nz*(iv[1]-v[1])<0){nx=-nx;nz=-nz;}
+     outer.push(p);inner.push([p[0]+nx*m,p[1]+nz*m]);}
+    eased=true;continue;}}
+  outer.push(v);inner.push(chain.inner[i]!);
+ }
+ return eased?{outer,inner}:chain;
+}
 function edgeStrip(b:Batch,tactile:Batch,chain:StripChain,detail=false,guideRoom?:(p:Pt)=>number,open?:(p:Pt)=>boolean,obstacles?:readonly Pt[],strip?:Batch):void{
  const y=WAVERLEY_LEVELS.platform+WAVERLEY_STRUCTURE.stripLift,w=FIGURES.stripWidth;
  const at=(k:number,u:number):V3=>{const o=chain.outer[k],i=chain.inner[k],f=Math.min(1,u/w);return [o[0]+(i[0]-o[0])*f,y,o[1]+(i[1]-o[1])*f];};
  // Wave 8: past the strip's inner line, on along the same mitred direction (the guidance strip, WAVERLEY_W8_GUIDE).
  // At a sharp tip the mitre runs far out (1/sin of half the angle), so it is capped at `tipMitre` times the strip's width (w8 hall p5:
  // uncapped, a 1.6 m tip threw the band 12 m wide across its pedestals).
- const mitre=(k:number)=>Math.hypot(chain.inner[k][0]-chain.outer[k][0],chain.inner[k][1]-chain.outer[k][1])/w;
- const far=(k:number,u:number):V3=>{const o=chain.outer[k],i=chain.inner[k],f=u/w/Math.max(1,mitre(k)/WAVERLEY_W8_GUIDE.tipMitre);return [o[0]+(i[0]-o[0])*f,y,o[1]+(i[1]-o[1])*f];};
+ // Wave 25 (WAVERLEY_W25_GUIDE): the guidance strip follows the run's corners only where they turn; a slight bend is run straight through.
+ const gc=detail&&guideRoom?waverleyGuideChain(chain):chain;
+ const mitre=(k:number)=>Math.hypot(gc.inner[k][0]-gc.outer[k][0],gc.inner[k][1]-gc.outer[k][1])/w;
+ const far=(k:number,u:number):V3=>{const o=gc.outer[k],i=gc.inner[k],f=u/w/Math.max(1,mitre(k)/WAVERLEY_W8_GUIDE.tipMitre);return [o[0]+(i[0]-o[0])*f,y,o[1]+(i[1]-o[1])*f];};
  const [coper,warning]=WAVERLEY_EDGE_BANDS,color=rgb(detail?WAVERLEY_W24_PLATFORM.coper:coper.color),M=WAVERLEY_W7_MEMBERS,guide=rgb(M.guideColor);
  // Wave 11 (station baseline 50760dd3, S3 item 2: the strip runs into the pedestal bases, wv-platform-11-east x 560-640, y 500-800;
  // R-wv1-b2's runs past its columns on the track side): where a pedestal stands on the band's line along this run of edges, the run's
@@ -863,7 +910,7 @@ function edgeStrip(b:Batch,tactile:Batch,chain:StripChain,detail=false,guideRoom
  // flags between); a pedestal it still cannot pass breaks it as before.
  let guideShift=0;
  if(detail&&guideRoom){const G=WAVERLEY_W8_GUIDE,width=G.band[1]-G.band[0],R=WAVERLEY_STRUCTURE.pedestalRadius+WAVERLEY_STRUCTURE.plinthOut+G.pass;let cap=Infinity;
-  for(let k=0;k+1<chain.outer.length;k++){const o0=chain.outer[k],o1=chain.outer[k+1],L1=Math.hypot(o1[0]-o0[0],o1[1]-o0[1]);if(L1<1e-6)continue;
+  for(let k=0;k+1<gc.outer.length;k++){const o0=gc.outer[k],o1=gc.outer[k+1],L1=Math.hypot(o1[0]-o0[0],o1[1]-o0[1]);if(L1<1e-6)continue;
    for(const [ox,oz]of obstacles??[]){const t=((ox-o0[0])*(o1[0]-o0[0])+(oz-o0[1])*(o1[1]-o0[1]))/(L1*L1);if(t<0||t>1)continue;
     const d=Math.abs((ox-o0[0])*(o1[1]-o0[1])-(oz-o0[1])*(o1[0]-o0[0]))/L1;if(d-R<G.band[1]&&d+R>G.band[0]&&d-R-width>=G.passMin)cap=Math.min(cap,d-R);}}
   if(cap<G.band[1])guideShift=G.band[1]-cap;}
@@ -872,15 +919,20 @@ function edgeStrip(b:Batch,tactile:Batch,chain:StripChain,detail=false,guideRoom
   // wave 22 (WAVERLEY_W22_STEEL.coperEdge): in the detail the coper's track edge brake-dusted brown, shading to its own grey at the back
   // wave 24 (WAVERLEY_W24_PLATFORM.coper): withdrawn, the top one crisp pale tone; the brake dust is the cess's (waverleyCessGrime)
   b.poly([at(k,coper.from),at(k+1,coper.from),at(k+1,coper.to),at(k,coper.to)],undefined,{normal:[0,1,0],facing:[0,1,0],color});
-  if(detail&&guideRoom){
+  if(!(detail&&guideRoom)&&detail)b.poly([at(k,M.guide[0]),at(k+1,M.guide[0]),at(k+1,M.guide[1]),at(k,M.guide[1])],undefined,{normal:[0,1,0],facing:[0,1,0],color:guide});
+  const s0=along,s1=along+Math.hypot(chain.outer[k+1][0]-chain.outer[k][0],chain.outer[k+1][1]-chain.outer[k][1]);along=s1;
+  const m0=at(k,warning.from),m1=at(k+1,warning.to),tint=detail&&open?.([(m0[0]+m1[0])/2,(m0[2]+m1[2])/2])?rgb(WAVERLEY_W8_OPEN_TACTILE):undefined;
+  tactile.poly([at(k,warning.from),at(k+1,warning.from),at(k+1,warning.to),at(k,warning.to)],[[s0,0],[s1,0],[s1,warning.to-warning.from],[s0,warning.to-warning.from]],{normal:[0,1,0],facing:[0,1,0],...(tint?{color:tint}:{})});
+ }
+ if(detail&&guideRoom)for(let k=0;k+1<gc.outer.length;k++){
    // Wave 8 (S3 item 1): b2's guidance strip, set back on the platform as a mid-grey band with dark ribs along it, laid along every edge
    // (w8 hall p1 score: dropping it where a platform narrowed broke the line in three views). At each corner it sits at `band`, or nearer
    // the edge where the platform's middle comes first (bandAt), never nearer than `min`; where a column stands on it, it breaks cleanly (gaps).
-   const G=WAVERLEY_W8_GUIDE,width=G.band[1]-G.band[0],half=width/2,o0=chain.outer[k],o1=chain.outer[k+1];
+   const G=WAVERLEY_W8_GUIDE,width=G.band[1]-G.band[0],half=width/2,o0=gc.outer[k],o1=gc.outer[k+1];
    // At a corner whose mitre runs out past `tipMitre` (a sharp tip, or a chain ending against a near-collinear open edge, w8 hall p6) the
    // band starts square off this edge instead of along the mitre, which there points nearly along the edge.
-   const L0=Math.hypot(o1[0]-o0[0],o1[1]-o0[1])||1,kw=mitre(k)<=mitre(k+1)?k:k+1,s0=Math.sign((chain.inner[kw][0]-chain.outer[kw][0])*-(o1[1]-o0[1])+(chain.inner[kw][1]-chain.outer[kw][1])*(o1[0]-o0[0]))||1,nq:Pt=[-(o1[1]-o0[1])/L0*s0,(o1[0]-o0[0])/L0*s0];
-   const end=(kk:number,u:number):V3=>{if(mitre(kk)<=G.tipMitre)return far(kk,u);const o=chain.outer[kk];return [o[0]+nq[0]*u,y,o[1]+nq[1]*u];};
+   const L0=Math.hypot(o1[0]-o0[0],o1[1]-o0[1])||1,kw=mitre(k)<=mitre(k+1)?k:k+1,s0=Math.sign((gc.inner[kw][0]-gc.outer[kw][0])*-(o1[1]-o0[1])+(gc.inner[kw][1]-gc.outer[kw][1])*(o1[0]-o0[0]))||1,nq:Pt=[-(o1[1]-o0[1])/L0*s0,(o1[0]-o0[0])/L0*s0];
+   const end=(kk:number,u:number):V3=>{if(mitre(kk)<=G.tipMitre)return far(kk,u);const o=gc.outer[kk];return [o[0]+nq[0]*u,y,o[1]+nq[1]*u];};
    const base=(t:number,u:number):V3=>{const p=end(k,u),q=end(k+1,u);return [p[0]+(q[0]-p[0])*t,y,p[2]+(q[2]-p[2])*t];};
    // The band across the platform at t: at `band` where there is room, else nearer the edge or centred on the platform's middle line (the furthest point
    // still nearer this edge than any other), narrowing to nothing as the middle line nears the edge at a tip (w8 hall p5).
@@ -917,10 +969,6 @@ function edgeStrip(b:Batch,tactile:Batch,chain:StripChain,detail=false,guideRoom
     const u0=2/(G.stripes+2);
     if(strip)for(let j=0;j+1<T.length;j++){const ta=T[j]!,tb=T[j+1]!,tm=(ta+tb)/2;if(gaps.some(([g0,g1])=>tm>g0&&tm<g1))continue;strip.poly([P(ta,0),P(tb,0),P(tb,1),P(ta,1)],[[u0,0],[u0,1],[1,1],[1,0]],{normal:[0,1,0],facing:[0,1,0]});}
    }
-    }else if(detail)b.poly([at(k,M.guide[0]),at(k+1,M.guide[0]),at(k+1,M.guide[1]),at(k,M.guide[1])],undefined,{normal:[0,1,0],facing:[0,1,0],color:guide});
-  const s0=along,s1=along+Math.hypot(chain.outer[k+1][0]-chain.outer[k][0],chain.outer[k+1][1]-chain.outer[k][1]);along=s1;
-  const m0=at(k,warning.from),m1=at(k+1,warning.to),tint=detail&&open?.([(m0[0]+m1[0])/2,(m0[2]+m1[2])/2])?rgb(WAVERLEY_W8_OPEN_TACTILE):undefined;
-  tactile.poly([at(k,warning.from),at(k+1,warning.from),at(k+1,warning.to),at(k,warning.to)],[[s0,0],[s1,0],[s1,warning.to-warning.from],[s0,warning.to-warning.from]],{normal:[0,1,0],facing:[0,1,0],...(tint?{color:tint}:{})});
  }
 }
 /** Vertical pieces of `piece` metres along a-b from `bottom` up to the glazing, both faces (gable cladding, the valance). Each piece is cut
@@ -1034,6 +1082,12 @@ function structureBatches(plan:WaverleyStationPlan,detail:boolean):WaverleyStruc
   else warrenGirder(ironwork,a,b,S.platformGirderTop,S.platformGirderDepth,C.iron);
  }
  if(detail)plateGirderEnds(ironwork,[...plan.spans,...plan.bridged].filter(([a])=>waverleyPlateLine(plan,a)),S.platformGirderTop,S.platformGirderDepth,rgb(WAVERLEY_W16_PLATE_GIRDER.color));
+ // wave 25 (WAVERLEY_W25_BEARING): a white iron bearing round the plate girder's foot on each of its columns
+ if(detail)for(const [p,q]of waverleyPlateBearings(plan)){const B=WAVERLEY_W25_BEARING,yb=underGirder-B.drop,yt=underGirder+B.rise,ym=(yb+yt)/2,h=yt-yb,w=WAVERLEY_W16_PLATE_GIRDER.width+2*B.out;
+  const L=Math.hypot(q[0]-p[0],q[1]-p[1]),dx=(q[0]-p[0])/L,dz=(q[1]-p[1])/L,nx=-dz,nz=dx;
+  bar(ironwork,[p[0],ym,p[1]],[q[0],ym,q[1]],w,h,C.iron,['up']);
+  // its two ends closed (a box's ends are left open, bar()): a thin plate across each, flush with the end, faces only
+  for(const [e,k]of [[p,1],[q,-1]] as [Pt,number][]){const m:V3=[e[0]+dx*k*B.end/2,ym,e[1]+dz*k*B.end/2];bar(ironwork,[m[0]-nx*w/2,ym,m[2]-nz*w/2],[m[0]+nx*w/2,ym,m[2]+nz*w/2],B.end,h,C.iron,['up','down']);}}
  for(const l of plan.lamps){
   const rim=deck+S.lampRim;
   ironwork.box([l.x,(rim+S.lampShade+underGirder)/2,l.z],[.04,underGirder-rim-S.lampShade,.04],{color:C.iron});
@@ -1604,6 +1658,16 @@ export const WAVERLEY_W20_SLAB_WEAR={worn:.3,dark:.11,fresh:.15,light:.05,warm:.
  *  `warm` of a brown tint: the trodden, brake-dusted strip behind the coper (R-wv1-b2). Day and night alike (the surface's own colour).
  *  ASSUMED tones and sizes, read off R-wv1-b, R-wv1-b2. Shader only; no triangles. */
 export const WAVERLEY_W21_SLAB_WEAR={patch:{size:3.6,from:.5,to:.82,dark:.15,warm:.04,fade:[.08,.25] as const},flagTone:{dark:.05,light:.03},grime:{near:.5,far:1.9,dark:.24,streak:2.6,low:.45,warm:.05},maxEdges:160} as const;
+/** Wave 25, S3 items 1 and 4 (station baselines 023634bf, both scorers: "the paving is warm beige-pink ... b and b2 show cool light-grey
+ *  concrete flags or asphalt with stains. Cool and darken it", wv-platform-5-west x 400-1280, y 520-800, MEASURED there 159,152,140;
+ *  s1 section 4: "cloudy pale blotches on the open west platform's paving", wv-roof-from-north-bridge x 330-420, y 420-520).
+ *  `tint`: the paving material's colour (linear factors over the flags' map), cooler and darker, so the sunlit flags render about
+ *  139,139,142 against R-wv1-b2's 156,158,161 near and 132,138,143 further off (MEASURED on the photograph; the tint ASSUMED). The
+ *  map's own tones (WAVERLEY_W12_FLAGS) are left as pinned: the lighting under the roof warms them, so the cooling is the material's.
+ *  `far`: wave 11's broad stains and wave 21's worn patches fade out where a pixel covers more than `far` m, so a platform seen from far
+ *  off (the open west platform from North Bridge) carries no cloud-shaped blotches; near the eye they stay. Day and night alike (the
+ *  surface's own colour). No triangles. ASSUMED. */
+export const WAVERLEY_W25_PAVING={tint:[.75,.83,1.03] as const,far:[.06,.12] as const} as const;
 export function addFlagWear(material:THREE.MeshLambertMaterial,edges:readonly (readonly [Pt,Pt])[]=[]):void{
  const before=material.onBeforeCompile,key=material.customProgramCacheKey(),W=WAVERLEY_W11_FLAG_WEAR,f=(x:number)=>x.toFixed(4),SW=WAVERLEY_W20_SLAB_WEAR,W21=WAVERLEY_W21_SLAB_WEAR;
  const segs=edges.slice(0,W21.maxEdges).map(([a,b])=>new THREE.Vector4(a[0],a[1],b[0],b[1])),G=W21.grime,P=W21.patch,K=WAVERLEY_W24_PLATFORM.walk;
@@ -1627,6 +1691,8 @@ float flagWearNoise(vec2 p){vec2 i=floor(p),q=fract(p);q=q*q*(3.0-2.0*q);
  float fine = 1.0 - smoothstep(${f(W.fade[0])}, ${f(W.fade[1])}, wearPx);
  float broad = 0.65 * flagWearNoise(wp / ${f(W.broad)}) + 0.35 * flagWearNoise(wp / ${f(W.broad * .37)} + 7.3);
  float stain = smoothstep(0.36, 0.8, broad);
+ float waverleyFar = 1.0 - smoothstep(${f(WAVERLEY_W25_PAVING.far[0])}, ${f(WAVERLEY_W25_PAVING.far[1])}, wearPx); // wave 25 (WAVERLEY_W25_PAVING.far)
+ stain *= waverleyFar;
  float mottle = (flagWearNoise(wp / ${f(W.mottle)} + 31.7) - 0.5) * 2.0;
  float wear = ${f(W.stain)} * stain + fine * ${f(W.mottleDepth)} * mottle;
  diffuseColor.rgb *= clamp(1.0 - wear, 0.0, 1.0) * mix(vec3(1.0), vec3(1.0, 0.985, 0.95), stain);
@@ -1635,6 +1701,7 @@ float flagWearNoise(vec2 p){vec2 i=floor(p),q=fract(p);q=q*q*(3.0-2.0*q);
   float patchN = 0.6 * flagWearNoise(wp / ${f(P.size)} + 23.7) + 0.4 * flagWearNoise(wp / ${f(P.size*.45)} + 91.3);
   float patchWorn = smoothstep(${f(P.from)}, ${f(P.to)}, patchN);
   float patchNear = 1.0 - smoothstep(${f(P.fade[0])}, ${f(P.fade[1])}, wearPx);
+  patchNear *= waverleyFar;
   diffuseColor.rgb *= mix(vec3(1.0), (1.0 - ${f(P.dark)} * patchWorn) * mix(vec3(1.0), vec3(1.0 + ${f(P.warm)}, 1.0, 1.0 - ${f(P.warm)}), patchWorn), patchNear);
  }
 ${segs.length?` // wave 21 (WAVERLEY_W21_SLAB_WEAR.grime): grime behind the coper, by distance to the nearest track edge

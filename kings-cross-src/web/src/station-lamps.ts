@@ -139,7 +139,11 @@ if (uOpenPlatformNight > 0.003 && uOpenPlatformWet > 0.45 && uOpenPlatformSnow <
  *  legacy halo's 0xcfe4ff; nearly the same luma. The registry keeps the heads LED-4000. ASSUMED. Wave 6 pass 3 (w6 fit-out p1 score: a hard
  *  clipped white crescent at the lower edge of the globe over each head, wv-footbridge-p11 555-595, 110-130): the pendants draw no lens
  *  core; the lit globe (waverley-furniture.ts globeMaterial) is the source the eye sees. The open platform lamps keep theirs. */
-export const WV_PENDANT_HALO = 0xffe0b8;
+// Wave 25 (station baselines 023634bf, s2 section 4: "wv-platform-5-west night: grey halo discs around the pendants", x 1000-1060, y 140-195,
+// MEASURED there: a ring about 65-80 luma round the dark shade over the roof's 35-45, its edge hard where the girders clip it): the same
+// warm white at 0.55 of it in sRGB (about a quarter of the light), so the halo is a faint soft glow round the globe, not a disc. ASSUMED.
+// Was 0xffe0b8.
+export const WV_PENDANT_HALO = 0x8c7b65;
 /** Wave 6 pass 3: the pendants' halos drawn this far (m) toward the eye, past the 0.17 m globe round the head, which cut a hard clipped
  *  crescent out of the halo's peak (the lens core's removal left it). ASSUMED. */
 export const WV_PENDANT_HALO_EYE = .45;

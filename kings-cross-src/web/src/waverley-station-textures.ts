@@ -83,7 +83,9 @@ export const WAVERLEY_W8_ARCADE={pilaster:.36,sill:4.1,course:.14,ring:.16,ringW
  *  the flags' mean level 132 -> `base`, and the channel skew (R-6, B+6 before) to `red`, `blue`, so they render paler and a shade warm
  *  (wave 6's R+5, B-7 rendered tan: this stays inside it). ASSUMED, read off R-wv1-b and R-wv1-b2. */
 export const WAVERLEY_W12_FLAGS={base:150,red:-4,blue:4} as const;
-export const WAVERLEY_W7_PAVING={flagSpread:2,joint:10,blister:['#ada27f','#c0b693','#837a5d'] as const,bed:.03,coperShadow:.21} as const;
+// Wave 25 (station baselines 023634bf, s2 S3 item 2: "the flags are still evenly jointed and clean at distance"): `joint` 10 -> 7 levels,
+// inside wave 7's pinned 6-12, so the joints' grid fades sooner into the flags at distance. ASSUMED.
+export const WAVERLEY_W7_PAVING={flagSpread:2,joint:7,blister:['#ada27f','#c0b693','#837a5d'] as const,bed:.03,coperShadow:.21} as const;
 type Ctx=CanvasRenderingContext2D;
 const PAINT:Record<StationTextureName,(g:Ctx,w:number,h:number)=>void>={
  cassettes(g,w,h){
