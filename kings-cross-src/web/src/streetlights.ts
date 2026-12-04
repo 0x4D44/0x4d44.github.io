@@ -227,7 +227,7 @@ export interface StreetLightOptions {
   haloHole?: number;
   /** With haloTowardEye: the halo drawn this far (m) above its head (Waverley: at its globe's centre, 0.11 m over the pool head). */
   haloLift?: number;
-  /** With haloTowardEye: the clear-air halo's alpha times this (the fog halo, a separate material, is untouched). Waverley wave 25. */
+  /** In clear air the halos' opacity times this (the fog halo keeps the full opacity, streetlight-weather.ts). Waverley wave 25. */
   haloClearGain?: number;
   /** Relative head diameter, e.g. the forecourt's blazing LED strips. */
   haloScaleAt?: (spot:LampSpot)=>number;
@@ -308,17 +308,16 @@ export function createStreetLights(spots: readonly LampSpot[], options: StreetLi
   halos.raycast = (): void => {};
   if (options.fog) fadeLightInFog(haloMaterial,false,false,!!(options.kxOptics || options.lightFog),!!options.softFog);
   if (options.haloTowardEye) {
-    const before=haloMaterial.onBeforeCompile,key=haloMaterial.customProgramCacheKey(),k=options.haloTowardEye.toFixed(3),h=options.haloHole?.toFixed(3),lift=options.haloLift?.toFixed(3),gain=options.haloClearGain?.toFixed(3);
+    const before=haloMaterial.onBeforeCompile,key=haloMaterial.customProgramCacheKey(),k=options.haloTowardEye.toFixed(3),h=options.haloHole?.toFixed(3),lift=options.haloLift?.toFixed(3);
     haloMaterial.onBeforeCompile=(shader,renderer)=>{
       before.call(haloMaterial,shader,renderer);
       shader.vertexShader=shader.vertexShader.replace('#include <project_vertex>',`${lift?`transformed.y += ${lift};\n`:''}#include <project_vertex>
 mvPosition.xyz -= normalize( mvPosition.xyz ) * ${k};
 gl_Position = projectionMatrix * mvPosition;`);
       if(h)shader.fragmentShader=shader.fragmentShader.replace('#include <map_particle_fragment>',`#include <map_particle_fragment>
-diffuseColor.a *= smoothstep( ${(Number(h)*.55).toFixed(3)}, ${(Number(h)*1.3).toFixed(3)}, length( gl_PointCoord - 0.5 ) * 2.0 );${gain?`
-diffuseColor.a *= ${gain};`:''}`);
+diffuseColor.a *= smoothstep( ${(Number(h)*.55).toFixed(3)}, ${(Number(h)*1.3).toFixed(3)}, length( gl_PointCoord - 0.5 ) * 2.0 );`);
     };
-    haloMaterial.customProgramCacheKey=()=>`${key}+halo-toward-eye-${k}-${h}-${lift}${gain?`-${gain}`:''}`;
+    haloMaterial.customProgramCacheKey=()=>`${key}+halo-toward-eye-${k}-${h}-${lift}`;
   }
   if (options.haloScaleAt) {
     haloGeometry.setAttribute('lampHaloScale',new THREE.Float32BufferAttribute(haloScales,1));
@@ -623,7 +622,8 @@ gl_FragColor.a *= ( 1.0 - 0.38 * uPoolWet * poolOpen ) * ( 1.0 - 0.55 * uPoolFog
     setReceiverPools(active) { receiverActive = !!receiverPools && active; drawPools(); },
     setLevel(level) {
       const l = Math.min(1, Math.max(0, level));
-      haloMaterial.opacity = l * 0.9;
+      haloMaterial.opacity = l * 0.9 * (options.haloClearGain ?? 1);
+      haloMaterial.userData.haloFullOpacity = l * 0.9;
       poolMaterial.opacity = l;
       halos.visible = l > 0.01;
       drawPools();

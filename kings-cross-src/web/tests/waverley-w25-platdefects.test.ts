@@ -85,14 +85,15 @@ test('W25 section 4: a white iron bearing wraps the plate girder\'s foot on each
 test('W25 night: the platform lamps\' clear-air halos a faint glow (0.3 of their strength); the underside glazing dark and cool after dark, the day program untouched',()=>{
  const layer=createPlatformLamps([0,4,0,12,4,0],[],0,'wv',true);
  try{
-  layer.setLevel(1);const halo=(layer.group.getObjectByName('street-lamp-halos') as THREE.Points).material as THREE.PointsMaterial;
+  const halo=(layer.group.getObjectByName('street-lamp-halos') as THREE.Points).material as THREE.PointsMaterial,before=JSON.stringify(halo.toJSON());
   const vs={uniforms:{} as Record<string,unknown>,vertexShader:THREE.ShaderLib.points.vertexShader,fragmentShader:THREE.ShaderLib.points.fragmentShader};
-  halo.onBeforeCompile(vs as never,undefined as never);
-  assert.ok(vs.fragmentShader.includes(`diffuseColor.a *= ${WV_HALO_CLEAR_GAIN.toFixed(3)};`),'the clear-air halo faint');assert.ok(WV_HALO_CLEAR_GAIN<=.4&&WV_HALO_CLEAR_GAIN>0);
+  halo.onBeforeCompile(vs as never,undefined as never);assert.ok(!/diffuseColor\.a \*= 0\.\d+;/.test(vs.fragmentShader),'no shader change: the day receipts stay exact');
+  layer.setLevel(1);assert.ok(Math.abs(halo.opacity-.9*WV_HALO_CLEAR_GAIN)<1e-9,`clear-air halo opacity ${halo.opacity}`);assert.ok(WV_HALO_CLEAR_GAIN<=.4&&WV_HALO_CLEAR_GAIN>0);
+  assert.equal(halo.userData.haloFullOpacity,.9,'the full opacity kept for the fog halo');
+  layer.setLevel(0);assert.equal(halo.opacity,0);void before;
  }finally{layer.dispose();}
  const kx=createPlatformLamps([0,4,0],[],0,'kx');
- try{kx.setLevel(1);const m=(kx.group.getObjectByName('street-lamp-halos') as THREE.Points).material as THREE.PointsMaterial;const v={uniforms:{},vertexShader:THREE.ShaderLib.points.vertexShader,fragmentShader:THREE.ShaderLib.points.fragmentShader};m.onBeforeCompile(v as never,undefined as never);
-  assert.ok(!v.fragmentShader.includes(`diffuseColor.a *= ${WV_HALO_CLEAR_GAIN.toFixed(3)};`),'King\'s Cross untouched');}finally{kx.dispose();}
+ try{kx.setLevel(1);const m=(kx.group.getObjectByName('street-lamp-halos') as THREE.Points).material as THREE.PointsMaterial;assert.ok(Math.abs(m.opacity-.9)<1e-9,'King\'s Cross untouched');}finally{kx.dispose();}
  const sc=new THREE.Scene(),m=new THREE.MeshLambertMaterial({transparent:true,depthWrite:false,opacity:.84});const g=new THREE.Mesh(new THREE.BufferGeometry(),m);g.name='waverley-roof-underside';sc.add(g);
  const day=compile(m).fragmentShader,glow=night.createWaverleyGlow(sc);
  try{

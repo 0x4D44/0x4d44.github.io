@@ -153,7 +153,8 @@ export const WV_PENDANT_HALO_LIFT = .11;
 /** Wave 25 (station baselines 023634bf, s2 section 4: "wv-platform-5-west night: grey halo discs around the pendants", x 1000-1060,
  *  y 140-195, MEASURED there: a ring of about 65-80 luma round the dark shade over the roof's 35-45, its edge hard where the girders
  *  clip it): in clear air the platform lamps' halos are drawn at this share of their strength, so each reads as a faint soft glow round
- *  its globe, not a disc. The fog halo (a separate material, night-lighting round 13's widened scatter) is untouched. ASSUMED. */
+ *  its globe, not a disc: the halos' opacity, set with the lamp level, so the shader text (and the day receipts) is unchanged. The fog
+ *  halo (a separate material, night-lighting round 13's widened scatter) keeps the full opacity. ASSUMED. */
 export const WV_HALO_CLEAR_GAIN = .3;
 
 /** The KX decals' ceiling: SHED_POOL.tint's red is full, so at 0.2 its peak would land a Float32 step over the 0.2 bound. */

@@ -554,6 +554,6 @@ gl_FragColor.a *= 1.0-0.42*vLampFogHaze*smoothstep(0.12,0.30,capsuleCentre);
   }
   return {group,triangles:indices.length*geometry.index!.count/3,draws:Number(indices.length>0),
     setLevel(level:number){material.opacity=level;reflections.visible=level>.01&&surfaceUniforms.wet.value>.45&&(!optics.suppressSnow||surfaceUniforms.snowCover.value<.20);
-      if(fogHaloMaterial){fogHaloMaterial.opacity=clearHaloMaterial.opacity;halos.material=level>.01&&surfaceUniforms.fog.value>.65?fogHaloMaterial:clearHaloMaterial;}},
+      if(fogHaloMaterial){fogHaloMaterial.opacity=clearHaloMaterial.userData.haloFullOpacity??clearHaloMaterial.opacity;halos.material=level>.01&&surfaceUniforms.fog.value>.65?fogHaloMaterial:clearHaloMaterial;}},
     dispose(){halos.material=clearHaloMaterial;fogHaloMaterial?.dispose();reflections.dispose();geometry.dispose();material.dispose();group.removeFromParent();}};
 }
