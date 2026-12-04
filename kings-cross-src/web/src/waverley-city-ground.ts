@@ -655,7 +655,19 @@ export const LAWN_FLAT={reach:.25,flat:.75,wide:6,clamp:[.8,1.25] as const,soft:
 /** W21 C3 (city scorer s1, 8987e54d: in wv-scott-monument the bands start along a hard diagonal, x 130-330, y 510-560: MEASURED, Node
  *  raycast, the band edge at x -235 seen 20 m off along the slope): a band's edge ramps over at least `soft` of a band (1.5 m at 5 m), so near
  *  the eye the stripes shade into each other as a mown lawn's do; far off the pixel's span (fwidth) is the wider ramp, as before. ASSUMED. */
-export const LAWN_MOWN={box:[-940,-60,-80,490] as const,width:5,soft:.3,amp:.12,fade:[.2,.45] as const,turf:{cells:[.9,2.7] as const,amp:.07,fade:[.6,1.6] as const}} as const;
+/** W25 C3/C6 (both city baselines, 023634bf: wv-scott-monument's lawn, x 0-1050, y 470-800, a flat saturated green; R-wv3-b shows strong
+ *  mowing stripes in a less saturated green): in East Princes Street Gardens (vCrispW.x past `east.x`, eased over `east.ease` m; the
+ *  Scott view's lawn) the bands are `east.amp` lighter and darker (the West gardens keep `amp`: R-wv3-a's lawn shows the trees'
+ *  shadows, not stripes) and the turf is desaturated to `east.sat` of its colour about its luminance. ASSUMED. */
+export const LAWN_MOWN={box:[-940,-60,-80,490] as const,width:5,soft:.3,amp:.12,fade:[.2,.45] as const,turf:{cells:[.9,2.7] as const,amp:.07,fade:[.6,1.6] as const},east:{x:-330,ease:10,amp:.22,sat:.78}} as const;
+/** W25 C3 (both city baselines, 023634bf: at night the Scott lawn stays bright green): after dark a mown lawn near the eye (the cover's
+ *  crispLawn mask) keeps `dark` of its albedo, desaturated to `sat` about its luminance, by the night level. ASSUMED; night only
+ *  (waverley-night.ts adds it to the night program; the day program only defines WAVERLEY_CRISP_LAWN). */
+export const LAWN_NIGHT={dark:.55,sat:.45} as const;
+/** W25 C6 (both city baselines, 023634bf: the Calton lane, panorama x 310-510, y 555-640, a stretched grey ramp, 100-125 m off and past
+ *  STREET_NEAR's reach; MEASURED, Node raycast from the panorama eye): inside CALTON_VERGE's box the street's crisp edges, grain and worn
+ *  patches (STREET_NEAR) reach out to `far` m (eased between), so the lane reads as a surfaced lane, not a blurred ramp. ASSUMED. */
+export const LANE_NEAR={far:[140,175] as const} as const;
 export const STREET_NEAR={near:[50,80],bare:.25,edge:[.015,.05],crisp:.85,cells:[.07,.22,1.4],mix:[.4,.35,.25],amp:.16,fade:[.03,.15],patchCell:6,patch:[.62,.78],patchTone:.88} as const;
 /** W22 C3 (city scorer s1, d2579a64: wv-scott-monument x 0-1000, y 590-760, the paths wide grey bands with wavy, terrain-draped edges;
  *  R-wv3-b shows crisp, narrow, dark tarmac). The map's 1 m texel draws a path's edge as the bilinear field's half-way line, which wanders
@@ -675,7 +687,7 @@ export function groundCrisp<M extends THREE.MeshLambertMaterial>(m:M):M{
  const P=GARDEN_PATHS,segs=gardenPathSegments(),gardenPaths=segs.map(([ax,az,bx,bz])=>new THREE.Vector4(ax,az,bx,bz));
  m.onBeforeCompile=(sh,r)=>{before.call(m,sh,r);sh.uniforms.uGardenPaths={value:gardenPaths};
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vCrispW;').replace('#include <begin_vertex>','#include <begin_vertex>\nvCrispW = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
-  sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>\nuniform vec4 uGardenPaths[ ${segs.length} ];`+'\nvarying vec3 vCrispW;\nfloat crispLawn = 0.0;\nfloat crispGreen( vec3 c ) { return ( c.g - 0.5 * ( c.r + c.b ) ) / ( dot( c, vec3( 0.2126, 0.7152, 0.0722 ) ) + 0.02 ); }\nfloat tuftHash( vec2 p ) { p = fract( p * vec2( 0.3183099, 0.3678794 ) + 0.1 ); p *= 17.0; return fract( p.x * p.y * ( p.x + p.y ) ); }\nfloat tuftNoise( vec2 x ) { vec2 i = floor( x ), f = fract( x ); f = f * f * ( 3.0 - 2.0 * f ); return mix( mix( tuftHash( i ), tuftHash( i + vec2( 1, 0 ) ), f.x ), mix( tuftHash( i + vec2( 0, 1 ) ), tuftHash( i + vec2( 1, 1 ) ), f.x ), f.y ); }')
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>\nuniform vec4 uGardenPaths[ ${segs.length} ];`+'\n#define WAVERLEY_CRISP_LAWN\nvarying vec3 vCrispW;\nfloat crispLawn = 0.0;\nfloat crispGreen( vec3 c ) { return ( c.g - 0.5 * ( c.r + c.b ) ) / ( dot( c, vec3( 0.2126, 0.7152, 0.0722 ) ) + 0.02 ); }\nfloat tuftHash( vec2 p ) { p = fract( p * vec2( 0.3183099, 0.3678794 ) + 0.1 ); p *= 17.0; return fract( p.x * p.y * ( p.x + p.y ) ); }\nfloat tuftNoise( vec2 x ) { vec2 i = floor( x ), f = fract( x ); f = f * f * ( 3.0 - 2.0 * f ); return mix( mix( tuftHash( i ), tuftHash( i + vec2( 1, 0 ) ), f.x ), mix( tuftHash( i + vec2( 0, 1 ) ), tuftHash( i + vec2( 1, 1 ) ), f.x ), f.y ); }')
    .replace('#include <map_fragment>',`#include <map_fragment>
  // W22 C3: the East gardens' paths drawn from their mapped lines (GARDEN_PATHS)
  float gpOn = 0.0;
@@ -718,7 +730,8 @@ export function groundCrisp<M extends THREE.MeshLambertMaterial>(m:M):M{
     float tuss = smoothstep( ${f(T.tussock[0])}, ${f(T.tussock[1])}, tuftNoise( vCrispW.xz / ${f(T.cells[2]*.6)} + 3.7 ) );
     crisp *= mix( 1.0, ( 1.0 + ${f(T.amp)} * ( 2.0 * tuft - 1.0 ) ) * mix( 1.0, ${f(T.tussockDark)}, tuss ), tuftOn ); }
    // W16 C6: the street near the eye (STREET_NEAR): its kerb and carriageway edges crisp, its surface grained and patched
-   { float stOn = ( 1.0 - smoothstep( ${f(S.near[0])}, ${f(S.near[1])}, length( vCrispW - cameraPosition ) ) ) * ( 1.0 - smoothstep( ${f(S.bare)}, 0.5, kg ) );
+   { float stLane = step( ${f(CALTON_VERGE.box[0])}, vCrispW.x ) * step( vCrispW.x, ${f(CALTON_VERGE.box[1])} ) * step( ${f(CALTON_VERGE.box[2])}, vCrispW.z ) * step( vCrispW.z, ${f(CALTON_VERGE.box[3])} ) * ( 1.0 - smoothstep( ${f(LANE_NEAR.far[0])}, ${f(LANE_NEAR.far[1])}, length( vCrispW - cameraPosition ) ) ); // W25 C6: the Calton lane (LANE_NEAR)
+    float stOn = max( 1.0 - smoothstep( ${f(S.near[0])}, ${f(S.near[1])}, length( vCrispW - cameraPosition ) ), stLane ) * ( 1.0 - smoothstep( ${f(S.bare)}, 0.5, kg ) );
     {
      vec3 stY = vec3( 0.2126, 0.7152, 0.0722 );
      float L0 = dot( c0, stY ), L1 = dot( c1, stY ), L2 = dot( c2, stY ), L3 = dot( c3, stY ), L4 = dot( c4, stY );
@@ -745,7 +758,9 @@ export function groundCrisp<M extends THREE.MeshLambertMaterial>(m:M):M{
    { float mownU = vCrispW.x / ${f(LAWN_MOWN.width)}, mownW = max( fwidth( mownU ), 1e-4 );
     float mownSq = clamp( 0.5 + sin( mownU * 3.14159265 ) / ( 3.14159265 * max( mownW, ${f(LAWN_MOWN.soft)} ) ), 0.0, 1.0 ); // W21 C3: a soft edge near the eye (LAWN_MOWN.soft)
     float mownIn = step( ${f(LAWN_MOWN.box[0])}, vCrispW.x ) * step( vCrispW.x, ${f(LAWN_MOWN.box[1])} ) * step( ${f(LAWN_MOWN.box[2])}, vCrispW.z ) * step( vCrispW.z, ${f(LAWN_MOWN.box[3])} ) * crispLawn;
-    diffuseColor.rgb *= 1.0 + ${f(LAWN_MOWN.amp)} * ( 2.0 * mownSq - 1.0 ) * ( 1.0 - smoothstep( ${f(LAWN_MOWN.fade[0])}, ${f(LAWN_MOWN.fade[1])}, mownW ) ) * mownIn;
+    float mownEast = smoothstep( ${f(LAWN_MOWN.east.x-LAWN_MOWN.east.ease)}, ${f(LAWN_MOWN.east.x+LAWN_MOWN.east.ease)}, vCrispW.x ); // W25 C3: the East gardens' stronger bands (LAWN_MOWN.east)
+    diffuseColor.rgb *= 1.0 + mix( ${f(LAWN_MOWN.amp)}, ${f(LAWN_MOWN.east.amp)}, mownEast ) * ( 2.0 * mownSq - 1.0 ) * ( 1.0 - smoothstep( ${f(LAWN_MOWN.fade[0])}, ${f(LAWN_MOWN.fade[1])}, mownW ) ) * mownIn;
+    diffuseColor.rgb = mix( vec3( dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ) ), diffuseColor.rgb, mix( 1.0, ${f(LAWN_MOWN.east.sat)}, mownEast * mownIn ) );
     float turfPx = fwidth( vCrispW.x ) + fwidth( vCrispW.z ), turfN = 0.5 * tuftNoise( vCrispW.xz / ${f(LAWN_MOWN.turf.cells[0])} + 21.7 ) + 0.5 * tuftNoise( vCrispW.xz / ${f(LAWN_MOWN.turf.cells[1])} + 5.3 );
     diffuseColor.rgb *= 1.0 + ${f(LAWN_MOWN.turf.amp)} * ( 2.0 * turfN - 1.0 ) * ( 1.0 - smoothstep( ${f(LAWN_MOWN.turf.fade[0])}, ${f(LAWN_MOWN.turf.fade[1])}, turfPx ) ) * mownIn; }
   } }

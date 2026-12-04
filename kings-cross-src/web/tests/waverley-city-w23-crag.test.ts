@@ -47,6 +47,11 @@ test('the basalt is R-wv3-a\'s warm grey-brown: columns of varying width with de
  assert.ok(B.cleft<=.45,'deep clefts');
  assert.ok(B.colVary>=1&&B.shelf[1]>=1.5*B.shelf[0],'columns and shelves vary, not a grid');
  assert.ok(B.lip>0&&B.undercut>B.lip,'a lit lip over a shadowed undercut');
- assert.ok(B.scrubAt[1]-B.scrubAt[0]>=.15,'soft-edged scrub');
+ // re-pinned W25 (both city baselines, 023634bf, deliberately: the basalt's soft scrub read as blotches and a stretched smear at the
+ // castle view x 730-840, y 413-457): no soft scrub in the rock; the crag's drawn scrub clumps (waverley-crag-scrub) are the bushes
+ const fs=shader('waverley-castle-crag').fragmentShader;
+ const body=fs.slice(fs.indexOf('vec3 castleBasalt( vec3 w, vec3 n )'));
+ assert.ok(!/\bscrub\b|\bivy\b/.test(body.slice(0,body.indexOf('\n}\n')).split('\n').filter(l=>!l.trim().startsWith('//')).join('\n')),'no soft scrub or ivy painted on the rock');
+ assert.ok(scene.group.getObjectByName('waverley-crag-scrub'),'the drawn scrub clumps stand');
  assert.ok(B.patchAmp>=.1,'a broad mottle, not one tone');
 });

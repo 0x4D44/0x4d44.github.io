@@ -21,14 +21,16 @@ test('W24: the basalt has more range - greyer, lighter lit faces, near-black cle
  const B=CASTLE_BASALT,[r,g,b]=B.tone,l=.2126*r+.7152*g+.0722*b;
  assert.ok(l>=84&&r-b<=12,`greyer and lighter than wave 23's (84,77,69): luma ${l.toFixed(0)}, r-b ${r-b}`);
  assert.ok(B.lit[1]-B.lit[0]>=1.1,'the lit faces spread wider (wave 23: .7 to 1.5)');
- assert.ok(B.cleft<=.25&&B.recess<=.35,'clefts and the hanging undercut shadows near black');
- assert.ok(B.cleftFill>=.9,'the fill kept out of the clefts');
+ // re-pinned W25 (both city baselines, 023634bf, deliberately: the near-black joint cores, p10 luma 11, read as ink slashes; the scorer
+ // asks for cores about luma 30-40 with a lit lip): the clefts and recesses dark but not black, the fill only partly kept out of them
+ assert.ok(B.cleft<=.45&&B.recess<=.5,'clefts and the hanging undercut shadows dark');
+ assert.ok(B.cleftFill>=.4,'the fill partly kept out of the clefts');
  const fs=compile(mesh('waverley-castle-crag').material).fragmentShader;
  assert.match(fs,/rock \*= mix\( 1\.0, [\d.]+, rec \);/,'the recessed cells darkened');
  assert.match(fs,/max\( c\.y, rec \)/,'and unlit');
  // the recesses and the new scrub masses fade with the fill, so the far Castle stays one clean dark mass (R-wv3-c3)
  assert.match(fs,new RegExp(`float near = 1\\.0 - smoothstep\\( ${B.far[0].toFixed(1)}, ${B.far[1].toFixed(1)}, length\\( w - cameraPosition \\) \\);`));
- assert.match(fs,/float rec = near\*/);assert.match(fs,/float ivy = near\*/);
+ assert.match(fs,/float rec = near\*/); // (re-pinned W25: the ivy masses withdrawn, see the scrub test)
 });
 
 test('W24: the shelves break - tilted, some dropped, of varied thickness, lips fading along the strike; joints dropped so columns vary',()=>{
@@ -41,14 +43,13 @@ test('W24: the shelves break - tilted, some dropped, of varied thickness, lips f
  assert.match(fs,/jStr \*= step\(/,'some joints dropped');
 });
 
-test('W24: scrub in larger soft masses - in the clefts and recesses, on the lower face, and as ivy over the face',()=>{
- const B=CASTLE_BASALT;
- assert.ok(B.scrubCell>=6&&B.ivyCell>=8,'large clumps, not dashes');
- assert.ok(B.scrubAt[1]-B.scrubAt[0]>=.15&&B.ivyAt[1]-B.ivyAt[0]>=.1,'soft-edged');
- assert.ok(Math.max(...B.scrubDark)<.03&&Math.max(...B.scrubLight)<.07,'dark green: at night it stays darker than the lit rock');
- const fs=compile(mesh('waverley-castle-crag').material).fragmentShader;
- assert.match(fs,/float seat = max\( max\( c\.z, 0\.8\*c\.y \), max\( smoothstep\( 0\.6, 0\.85, abs\( n\.y \) \), max\( rec, near\*/,'seated in the clefts, the recesses and on the lower face');
- assert.match(fs,/return mix\( rock, scrub, max\( clump\*seat, ivy \) \);/);
+// re-pinned W25 (both city baselines, 023634bf, deliberately: the soft scrub masses and ivy read as soft dark blotches, x 817-840,
+// y 447-457 and x 730-750, y 424-439, and a stretched horizontal smear on the ledge tops, x 792-838, y 413-422): withdrawn from the rock
+test('W24 (re-pinned W25): no soft scrub masses or ivy in the basalt - the crag\'s drawn clumps are its bushes',()=>{
+ const fs=compile(mesh('waverley-castle-crag').material).fragmentShader,body=fs.slice(fs.indexOf('vec3 castleBasalt( vec3 w, vec3 n )'));
+ assert.ok(!/float seat =|float clump =|float ivy =/.test(body),'no scrub seat, clump or ivy field');
+ assert.match(body,/ return rock;\n\}/,'the rock alone');
+ assert.ok(mesh('waverley-crag-scrub'),'the drawn scrub clumps stand');
 });
 
 test('W24: the wall foot over the crag\'s top at the castle view x 752-775, y 414-428 is behind rock (CRAG_PLUG), no grey sliver',()=>{
@@ -90,10 +91,8 @@ test('W24 pass 2: the undercut shadows hang ragged under the lips (no column-bou
  assert.match(fs,/1\.0 - smoothstep\( 0\.7\*jw, jw, jd \)/,'a crisp (ragged) joint edge');
  assert.ok(B.recessDepth[1]>=2*B.recessDepth[0],'the hang varies');
  // (pass 3: the lit range eased back, .85-3.1 to .55-1.85, the rock out-shining the walls; pinned in the pass 3 test)
- assert.ok(B.bushShade[0]<=.5&&B.bushShade[1]>=1.3,'a bush lit at its crown, dark at its base');
- assert.match(fs,/scrub \*= mix\( [\d.]+, [\d.]+, smoothstep\( -0\.12, 0\.12, bushUp \) \);/);
- assert.ok(B.ivyTop[1]<=65,'the ivy on the middle and lower face');
- const [r,g,b]=B.scrubLight;assert.ok(g/Math.max(r,b)<=1.5,'a less saturated green (night)');
+ // (re-pinned W25: the painted bushes, their crown shade and the ivy withdrawn with the soft scrub; see the scrub test)
+ assert.ok(!fs.includes('bushUp'),'no painted bush shade');
 });
 
 test('W24 pass 3: a cooler lit rock under the walls, shaded down the face; recessed joints with a lit lip and ragged, varied width; flat facets under a fine grain',()=>{

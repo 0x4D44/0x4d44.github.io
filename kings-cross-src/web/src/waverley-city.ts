@@ -288,8 +288,20 @@ export function cragPlug(b:Batch,ground:Pick<Terrain,'heightAt'>):void{
  *  column face (`litFlat`: a base, a share by the column's hash, a share by the broad mottle, so no column stands out as a stripe)
  *  under a `grain` grain on `grainCell` m; the hanging shadows `recess` .22 to .3, softer-ended along their `recessRun` m runs and fewer
  *  (`recessShare` .45 to .34). */
-export const CASTLE_BASALT={tone:[86,86,81] as const,warp:1.2,col:4,colVary:1.4,joint:.14,jointBreak:[.42,.62] as [number,number],jointRun:7,cleft:.2,cleftFill:.95,shelf:[4,9] as [number,number],lip:.3,undercut:.4,grade:.15,columnAmp:.1,patch:9,patchAmp:.15,scrubAt:[.5,.68] as [number,number],scrubCell:7,scrubLow:[34,46] as [number,number],scrubDark:[.012,.024,.008] as const,scrubLight:[.04,.056,.022] as const,lit:[.55,1.85] as [number,number],litAt:[.4,.65] as [number,number],fill:.8,topDim:.6,far:[450,800] as [number,number],wrap:1.2,flatten:.4,crest:45,crestFlat:.97,
- shelfTilt:.2,shelfDrop:.4,shelfThick:[.55,1.5] as [number,number],lipFade:12,jointDrop:.4,colSwing:5,recess:.3,recessShare:.34,recessRun:6,jointWander:[.5,1.8] as [number,number],jointLip:.22,grain:.1,grainCell:.6,litFlat:[.4,.35,.2] as [number,number,number],fillFoot:.5,fillFall:[34,60] as [number,number],recessDepth:[.12,.5] as [number,number],recessBand:6.5,recessWander:3,ivyCell:11,ivyAt:[.62,.77] as [number,number],ivyTop:[54,62] as [number,number],bushShade:[.45,1.5] as [number,number]} as const;
+/** W25 C1/C6 (both city baselines, 023634bf, and the w24 crag p3 scorers: ink-black joints with no lit lip at x 700-704, y 405-450 and
+ *  x 752-760, y 425-455; soft dark blotches at x 817-840, y 447-457 and x 730-750, y 424-439, and a horizontal scrub smear at x 792-838,
+ *  y 413-422 (MEASURED, Node raycast from the frozen eye: the blotches lie on the drawn crag at world y 47-59, under the ivy's reach, the
+ *  smear on its near-flat ledge tops at y 58-62, n.y .89, the scrub's seat, seen at a grazing angle; ASSUMED, the ivy and scrub); the rock lit about evenly with the walls, khaki
+ *  (83,86,67) where R-wv3-a's lit rock is about (125,130,112) and its middle, lower and west faces in shade; the left crest pale and
+ *  flat): the soft scrub and ivy taken out of the basalt (the crag's drawn scrub clumps, waverley-crag-scrub, stay the bushes); the joints
+ *  shallower (`cleft` .2 to .42, the fill kept out of them `cleftFill` .95 to .5, so a core reads about luma 30-40, not ink) with a wider
+ *  lit lip (`jointLip` .22 to .5, over `lipBand` joint widths); the recesses `recess` .3 to .45; the albedo `tone` a touch lighter and
+ *  more neutral; the fill `fill` .8 to 1.1 but cooler (`fillTint`, the shade's sky bounce: the rock read yellow), falling to `fillFoot`
+ *  .3 of itself below `fillFall` 46-63 m (world y: the crest lit, the face under it in shade), and `west` of itself on faces turned west
+ *  (world normal x, eased over `westEase`); the up-facing crest planes' sun cut `topDim` .6 to .7; the broad mottle `patchAmp` .15 to .1.
+ *  ASSUMED, after R-wv3-a. */
+export const CASTLE_BASALT={tone:[90,89,86] as const,warp:1.2,col:4,colVary:1.4,joint:.14,jointBreak:[.42,.62] as [number,number],jointRun:7,cleft:.42,cleftFill:.5,shelf:[4,9] as [number,number],lip:.3,undercut:.4,grade:.15,columnAmp:.1,patch:9,patchAmp:.1,lit:[.55,1.85] as [number,number],litAt:[.4,.65] as [number,number],fill:1.1,fillTint:[.93,.98,1.12] as const,west:.45,westEase:[-.7,.2] as [number,number],topDim:.7,far:[450,800] as [number,number],wrap:1.2,flatten:.4,crest:45,crestFlat:.97,
+ shelfTilt:.2,shelfDrop:.4,shelfThick:[.55,1.5] as [number,number],lipFade:12,jointDrop:.4,colSwing:5,recess:.45,recessShare:.34,recessRun:6,jointWander:[.5,1.8] as [number,number],jointLip:.5,lipBand:[1.15,2.6] as [number,number],grain:.1,grainCell:.6,litFlat:[.4,.35,.2] as [number,number,number],fillFoot:.3,fillFall:[46,63] as [number,number],recessDepth:[.12,.5] as [number,number],recessBand:6.5,recessWander:3} as const;
 const castleBasaltTone=()=>CASTLE_BASALT.tone.map(c=>Math.pow(c/255,2.2));
 /** The GLSL helpers both crag materials share (CASTLE_BASALT): a value noise and the basalt colour at a world point and normal. */
 function castleBasaltGlsl(map:string):string{
@@ -315,7 +327,8 @@ vec4 castleBasaltCols( float u, float y, float steepK, out float rec ) {
  float jd = min( cf, 1.0 - cf ) + 0.25*jw*( castleBasaltNoise( vec3( u/0.6, y/0.6, 1.9 ) ) - 0.5 );
  // pass 2 (scorer, w24 crag p1: soft vertical smears in the columns): a crisp joint edge, not a gradient across the column
  float joint = aaU*jStr*( 1.0 - smoothstep( 0.7*jw, jw, jd ) );
- float jointLip = aaU*jStr*step( 0.5, cf )*smoothstep( jw, 1.3*jw, jd )*( 1.0 - smoothstep( 1.6*jw, 2.4*jw, jd ) );
+ // W25 (scorers, 023634bf: the joints ink slashes with no lit lip): the lip over lipBand joint widths, a pixel or two at the castle view
+ float jointLip = aaU*jStr*step( 0.5, cf )*smoothstep( jw, ${B.lipBand[0].toFixed(2)}*jw, jd )*( 1.0 - smoothstep( ${(B.lipBand[1]*.75).toFixed(2)}*jw, ${B.lipBand[1].toFixed(2)}*jw, jd ) );
  float hb = mix( ${B.shelf[0].toFixed(2)}, ${B.shelf[1].toFixed(2)}, castleBasaltHash( vec3( ci, 5.3, 1.1 ) ) );
  // W24: each column's shelves tilted, some dropped, of varied thickness, their lips fading out along the strike
  float band = ( y + ${B.shelfTilt.toFixed(2)}*( 2.0*castleBasaltHash( vec3( ci, 9.1, 3.3 ) ) - 1.0 )*u )/hb + 0.5*ch + 0.5*mod( ci, 2.0 );
@@ -353,17 +366,8 @@ vec3 castleBasalt( vec3 w, vec3 n ) {
  // (near only, and gone as a grain cell falls under a pixel, so the far rock does not speckle)
  rock *= 1.0 + near*( 1.0 - smoothstep( 0.3, 1.0, fwidth( q.y )/${B.grainCell.toFixed(2)} ) )*${B.grain.toFixed(2)}*( castleBasaltHash( floor( q/${B.grainCell.toFixed(2)} ) ) - 0.5 );
  castleBasaltLit = ( ${B.litFlat[0].toFixed(2)} + ${B.litFlat[1].toFixed(2)}*c.w + ${B.litFlat[2].toFixed(2)}*( p - 0.5 ) )*( 1.0 - ${B.cleftFill.toFixed(2)}*max( c.y, rec ) );
- // scrub: soft clumps in the clefts and on the shelves' tops (and on the gentler crest, and anywhere on the lower face), never on an
- // open upper face
- float seat = max( max( c.z, 0.8*c.y ), max( smoothstep( 0.6, 0.85, abs( n.y ) ), max( rec, near*( 1.0 - smoothstep( ${B.scrubLow[0].toFixed(1)}, ${B.scrubLow[1].toFixed(1)}, w.y ) ) ) ) );
- float clump = smoothstep( ${B.scrubAt[0].toFixed(2)}, ${B.scrubAt[1].toFixed(2)}, 0.65*castleBasaltNoise( q/${B.scrubCell.toFixed(2)} + 9.3 ) + 0.35*castleBasaltNoise( q/${(B.scrubCell/2.3).toFixed(2)} + 3.7 ) );
- vec3 scrub = mix( vec3( ${B.scrubDark.map(v=>v.toFixed(3)).join(', ')} ), vec3( ${B.scrubLight.map(v=>v.toFixed(3)).join(', ')} ), castleBasaltNoise( q/1.3 + 2.0 ) );
- // pass 2 (scorer: green stains): each bush lit at its top and dark at its base - where its field falls off upward it is the crown
- float bushUp = castleBasaltNoise( q/1.3 + 2.0 ) - castleBasaltNoise( ( q + vec3( 0.0, 0.9, 0.0 ) )/1.3 + 2.0 );
- scrub *= mix( ${B.bushShade[0].toFixed(2)}, ${B.bushShade[1].toFixed(2)}, smoothstep( -0.12, 0.12, bushUp ) );
- // W24: ivy and scrub in large soft masses over the face too (an ivyCell m noise passing ivyAt), near only
- float ivy = near*( 1.0 - smoothstep( ${B.ivyTop[0].toFixed(1)}, ${B.ivyTop[1].toFixed(1)}, w.y ) )*smoothstep( ${B.ivyAt[0].toFixed(2)}, ${B.ivyAt[1].toFixed(2)}, castleBasaltNoise( q/${B.ivyCell.toFixed(1)} + 21.7 ) )*( 0.5 + 0.5*clump );
- return mix( rock, scrub, max( clump*seat, ivy ) );
+ // W25 (scorers, 023634bf: soft dark blotches and a stretched scrub smear): no soft scrub or ivy in the rock; the drawn clumps are the bushes
+ return rock;
 }`;
 }
 /** The day fill (CASTLE_BASALT.fill) on the rock: `weight` the share of the fragment that is rock. */
@@ -374,8 +378,10 @@ const castleBasaltFill=(weight:string,world:string)=>`#if NUM_DIR_LIGHTS > 0
   fillK *= 1.0 - smoothstep( ${CASTLE_BASALT.far[0].toFixed(1)}, ${CASTLE_BASALT.far[1].toFixed(1)}, length( ${world} - cameraPosition ) );
   // pass 3 (scorer, w24 crag p2: the lit rock out-shone the walls): the middle and lower face fall into shade
   fillK *= mix( ${CASTLE_BASALT.fillFoot.toFixed(2)}, 1.0, smoothstep( ${CASTLE_BASALT.fillFall[0].toFixed(1)}, ${CASTLE_BASALT.fillFall[1].toFixed(1)}, ${world}.y ) );
+  // W25 (scorers, 023634bf: R-wv3-a's west faces in shade): the faces turned west keep CASTLE_BASALT.west of the fill
+  fillK *= mix( ${CASTLE_BASALT.west.toFixed(2)}, 1.0, smoothstep( ${CASTLE_BASALT.westEase[0].toFixed(2)}, ${CASTLE_BASALT.westEase[1].toFixed(2)}, ( vec4( normal, 0.0 ) * viewMatrix ).x ) );
   reflectedLight.directDiffuse *= 1.0 - ${weight} * ${CASTLE_BASALT.topDim.toFixed(2)} * smoothstep( 0.55, 0.9, ( vec4( normal, 0.0 ) * viewMatrix ).y );
-  reflectedLight.indirectDiffuse += ${weight} * fillK * mix( ${CASTLE_BASALT.lit[0].toFixed(2)}, ${CASTLE_BASALT.lit[1].toFixed(2)}, castleBasaltLit ) * ${CASTLE_BASALT.fill.toFixed(3)} * directionalLights[ 0 ].color * BRDF_Lambert( diffuseColor.rgb ); }
+  reflectedLight.indirectDiffuse += ${weight} * fillK * mix( ${CASTLE_BASALT.lit[0].toFixed(2)}, ${CASTLE_BASALT.lit[1].toFixed(2)}, castleBasaltLit ) * ${CASTLE_BASALT.fill.toFixed(3)} * directionalLights[ 0 ].color * vec3( ${CASTLE_BASALT.fillTint.map(v=>v.toFixed(2)).join(', ')} ) * BRDF_Lambert( diffuseColor.rgb ); }
 #endif`;
 /** W23 C1: the drawn Castle crag (waverley-castle-crag) in the basalt (CASTLE_BASALT), its scrub kept, its normals' tilt eased. */
 export function castleCragBasalt<M extends THREE.Material>(m:M):M{
@@ -459,7 +465,13 @@ export const CALTON_SCRUB={cells:[5,2],mix:[.6,.4],at:[.34,.46],toneCell:1.8,dar
 // W20 pass 2 (landing scorer, p1 on c65fb595: wv-overview's summit grass, x 845-1280, y 130-400, "dull grey-olive from above"): from
 // `far[0]` to `far[1]` m from the eye the desaturation eases to `farSat` and the straw to `farStraw` of itself, so the near lawn (the
 // panorama's foreground, about 80/88/56) keeps its tone and the far grass keeps its green
-export const CALTON_LAWN={box:[200,720,-560,-140] as const,flat:.8,grass:[.18,.32],sat:.68,amp:.14,cell:7,strawCell:26,strawAt:[.55,.72],straw:.4,edge:30,far:[60,220],farSat:.92,farStraw:.3,strawTint:[1.25,1.1,.55]} as const;
+/** W25 C6 (both city baselines, 023634bf: the panorama's foreground, x 0-1000, y 600-800, a flat olive sheet): within `near` m of the eye
+ *  (eased out to near[1]) the rough grass takes metre-scale structure the 7 m shading cannot give: dry straw patches where a
+ *  `patch.cell` m noise passes `patch.at` (`patch.straw` toward the straw tint), dark tussocks where a two-octave noise on `tussock.cells`
+ *  m passes `tussock.at` (`tussock.dark` of the tone), and a `mid.amp` shading on `mid.cell` m; each fades out as a pixel spans more than
+ *  `fade` of its cell (no shimmer at the grazing far edge). ASSUMED, after R-wv3-c2/-c: rough hill grass in clumps and dry patches. */
+export const CALTON_LAWN={box:[200,720,-560,-140] as const,flat:.8,grass:[.18,.32],sat:.68,amp:.14,cell:7,strawCell:26,strawAt:[.55,.72],straw:.4,edge:30,far:[60,220],farSat:.92,farStraw:.3,strawTint:[1.25,1.1,.55],
+ near:[35,70] as [number,number],fade:[.25,.6] as [number,number],patch:{cell:3.2,at:[.56,.64] as [number,number],straw:.55},tussock:{cells:[.8,2.1] as [number,number],at:[.6,.66] as [number,number],dark:.68},mid:{cell:1.6,amp:.16}} as const;
 export function caltonRockFace<M extends THREE.Material>(m:M):M{
  const before=m.onBeforeCompile,key=m.customProgramCacheKey(),[x0,x1,z0,z1]=CALTON_CRAG.box.map(v=>v.toFixed(1)),F=CALTON_ROCK_FACE;
  const lin=(c:number)=>Math.pow(c/255,2.2),tone=CALTON_CRAG.tones.map(h=>{const v=parseInt(h.slice(1),16);return [lin((v>>16)&255),lin((v>>8)&255),lin(v&255)];}).reduce((a,c)=>a.map((x,i)=>x+c[i]/CALTON_CRAG.tones.length),[0,0,0]).map(v=>v*F.tone);
@@ -488,6 +500,7 @@ export function caltonRockFace<M extends THREE.Material>(m:M):M{
   vec3 scrub = mix(vec3(${SC.dark.map(v=>v.toFixed(4)).join(',')}), vec3(${SC.light.map(v=>v.toFixed(4)).join(',')}), caltonNoise(vCaltonRockW/${SC.toneCell.toFixed(2)}+5.0));
   diffuseColor.rgb = mix(diffuseColor.rgb, scrub, steep*smoothstep(${SC.at[0].toFixed(3)},${SC.at[1].toFixed(3)},sn)*${SC.share.toFixed(3)});
  }
+ float lnPx = fwidth(vCaltonRockW.x)+fwidth(vCaltonRockW.z); // W25 C6: the pixel's span, taken in uniform flow
  float lawnZone = smoothstep(${(L.box[0]-L.edge).toFixed(1)},${L.box[0].toFixed(1)},vCaltonRockW.x)*(1.0-smoothstep(${L.box[1].toFixed(1)},${(L.box[1]+L.edge).toFixed(1)},vCaltonRockW.x))*smoothstep(${(L.box[2]-L.edge).toFixed(1)},${L.box[2].toFixed(1)},vCaltonRockW.z)*(1.0-smoothstep(${L.box[3].toFixed(1)},${(L.box[3]+L.edge).toFixed(1)},vCaltonRockW.z))*step(${L.flat.toFixed(2)},n.y);
  if (lawnZone > 0.0) {
   vec3 c = diffuseColor.rgb; float l = dot(c, vec3(0.2126,0.7152,0.0722));
@@ -496,6 +509,17 @@ export function caltonRockFace<M extends THREE.Material>(m:M):M{
   vec3 lawn = mix(vec3(l), c, mix(${L.sat.toFixed(3)},${L.farSat.toFixed(3)},lawnFar));
   lawn = mix(lawn, l*vec3(${L.strawTint.map(v=>(v/(.2126*L.strawTint[0]+.7152*L.strawTint[1]+.0722*L.strawTint[2])).toFixed(4)).join(',')}), ${L.straw.toFixed(3)}*mix(1.0,${L.farStraw.toFixed(3)},lawnFar)*smoothstep(${L.strawAt[0].toFixed(3)},${L.strawAt[1].toFixed(3)},caltonNoise(vec3(vCaltonRockW.x,0.0,vCaltonRockW.z)/${L.strawCell.toFixed(2)}+9.1)));
   lawn *= 1.0 + ${L.amp.toFixed(3)}*(2.0*caltonNoise(vec3(vCaltonRockW.x,0.0,vCaltonRockW.z)/${L.cell.toFixed(2)}+2.3)-1.0);
+  // W25 C6: the near grass's straw patches, tussocks and metre shading (CALTON_LAWN.near)
+  { float lnNear = 1.0-smoothstep(${L.near[0].toFixed(1)},${L.near[1].toFixed(1)},length(vCaltonRockW-cameraPosition));
+   if (lnNear > 0.0) {
+    vec3 lnP = vec3(vCaltonRockW.x,0.0,vCaltonRockW.z);
+    float lnL = dot(lawn, vec3(0.2126,0.7152,0.0722));
+    float lnStraw = smoothstep(${L.patch.at[0].toFixed(2)},${L.patch.at[1].toFixed(2)},caltonNoise(lnP/${L.patch.cell.toFixed(2)}+17.3))*(1.0-smoothstep(${L.fade[0].toFixed(2)}*${L.patch.cell.toFixed(2)},${L.fade[1].toFixed(2)}*${L.patch.cell.toFixed(2)},lnPx));
+    lawn = mix(lawn, lnL*vec3(${L.strawTint.map(v=>(v/(.2126*L.strawTint[0]+.7152*L.strawTint[1]+.0722*L.strawTint[2])).toFixed(4)).join(',')}), ${L.patch.straw.toFixed(2)}*lnStraw*lnNear);
+    float lnT = 0.6*caltonNoise(lnP/${L.tussock.cells[0].toFixed(2)}+31.7)+0.4*caltonNoise(lnP/${L.tussock.cells[1].toFixed(2)}+7.9);
+    lawn *= mix(1.0, ${L.tussock.dark.toFixed(2)}, smoothstep(${L.tussock.at[0].toFixed(2)},${L.tussock.at[1].toFixed(2)},lnT)*(1.0-smoothstep(${L.fade[0].toFixed(2)}*${L.tussock.cells[0].toFixed(2)},${L.fade[1].toFixed(2)}*${L.tussock.cells[0].toFixed(2)},lnPx))*lnNear);
+    lawn *= 1.0 + ${L.mid.amp.toFixed(2)}*(2.0*caltonNoise(lnP/${L.mid.cell.toFixed(2)}+4.4)-1.0)*(1.0-smoothstep(${L.fade[0].toFixed(2)}*${L.mid.cell.toFixed(2)},${L.fade[1].toFixed(2)}*${L.mid.cell.toFixed(2)},lnPx))*lnNear;
+   } }
   diffuseColor.rgb = mix(c, lawn, green*lawnZone);
  }
 }

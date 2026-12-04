@@ -57,10 +57,13 @@ test('W20 C3: no hanging-wood sapling on the face the rock-foot belt clothes',()
 test('W20 C3: near mown lawns carry crisp world-space bands, faded out far off',()=>{
  const M=(G as unknown as {LAWN_MOWN?:{box:readonly number[];width:number;amp:number;fade:readonly [number,number];turf:{cells:readonly number[];amp:number;fade:readonly [number,number]}}}).LAWN_MOWN;assert.ok(M,'LAWN_MOWN');
  const cover=scene.group.getObjectByName('waverley-ground-cover') as THREE.Mesh,fs=program(cover.material as THREE.Material).fragmentShader;
- assert.ok(fs.includes(`float mownU = vCrispW.x / ${f(M.width)}`)&&fs.includes(`${f(M.amp)} * ( 2.0 * mownSq - 1.0 )`)&&fs.includes('* mownIn; }')&&fs.includes(`step( ${f(M.box[0])}, vCrispW.x )`),'on the mown lawn mask, in the gardens');
+ // re-pinned W25 (both city baselines, 023634bf, deliberately: the Scott lawn reads flat with no mowing stripes; R-wv3-b's are strong):
+ // the West gardens keep M.amp, the East gardens (the Scott view) take LAWN_MOWN.east.amp; same checks otherwise
+ assert.ok(fs.includes(`float mownU = vCrispW.x / ${f(M.width)}`)&&fs.includes(`mix( ${f(M.amp)}, ${f(G.LAWN_MOWN.east.amp)}, mownEast ) * ( 2.0 * mownSq - 1.0 )`)&&fs.includes('* mownIn; }')&&fs.includes(`step( ${f(M.box[0])}, vCrispW.x )`),'on the mown lawn mask, in the gardens');
  // own capture (p1c): not on Calton Hill (the panorama's foreground grass, x 300 and east), the gardens only
  assert.ok(M.box[1]<0&&M.box[0]<=-930&&M.box[3]>=480,'Princes Street Gardens, West and East');
  assert.ok(fs.includes(`smoothstep( ${f(M.fade[0])}, ${f(M.fade[1])}, mownW )`),'faded by the pixel\'s span of a band');
  assert.ok(fs.includes(`${f(M.turf.amp)} * ( 2.0 * turfN - 1.0 )`)&&fs.includes(`smoothstep( ${f(M.turf.fade[0])}, ${f(M.turf.fade[1])}, turfPx )`),'the turf mottle, faded far off');
- assert.ok(M.width>=3&&M.width<=6&&M.amp>0&&M.amp<=.12,'broad, subtle-but-visible mower bands');
+ assert.ok(M.width>=3&&M.width<=6&&M.amp>0&&M.amp<=.12,'broad, subtle-but-visible mower bands (the West gardens)');
+ assert.ok(G.LAWN_MOWN.east.amp>M.amp&&G.LAWN_MOWN.east.amp<=.25,'re-pinned W25: strong bands in the East gardens (R-wv3-b)');
 });

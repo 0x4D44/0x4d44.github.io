@@ -44,7 +44,7 @@ export const BURIAL_WALLS:readonly (readonly Pt[])[]=[
  *  (102,141,69) toned toward the hill grass in front (78,92,44)), each cell up to `patch` lighter or darker; the lawn clipped to each plot
  *  inset `inset` m, inside the walls' inner face (0.3 m). */
 export const BURIAL={wall:{height:2.4,thick:.6,step:4},spacing:5.4,clear:1.6,monument:.3,pedestal:[1,1.6],tall:[2,3.6],cap:.9,
- stone:{width:[.7,1.1],depth:.25,height:[1,1.7]},turn:.35,tone:[.55,1.05],grass:[.5,.44,.34],patch:.14,inset:.45,lift:.8} as const; // W16 C4: grass .6,.52,.42 to .5,.44,.34 (both city scorers, 1e96ba5b: bright crest lawn in wv-calton-hill-d2, x 0-240, y 330-400; R-wv3-d2: dark rough cover to the cliff edge). ASSUMED
+ stone:{width:[.7,1.1],depth:.25,height:[1,1.7]},turn:.35,tone:[.55,1.05],grass:[.5,.44,.34],patch:.1,patchCell:15,inset:.45,lift:.8} as const; // W16 C4: grass .6,.52,.42 to .5,.44,.34 (both city scorers, 1e96ba5b: bright crest lawn in wv-calton-hill-d2, x 0-240, y 330-400; R-wv3-d2: dark rough cover to the cliff edge). ASSUMED
 
 /** W18 C5 (city scorer 1, 7a84404b, gap 4, and the w17 panorama scorer: the burial ground's stones "identical pale blocks", panorama x
  *  230-450, y 480-535, d2 x 0-85, y 300-335; every monument a square pedestal under a pyramid, a pale hut): R-wv3-c2 and general
@@ -105,13 +105,20 @@ function slopedWall(batch:Batch,p0:Pt,p1:Pt,u:Pt,g0:number,g1:number,color:Rgb,s
 }
 
 /** The burial ground: walls and stones into `stone` (plain ashlar, coloured), the grass into its own batch. `blocks`: drawn outlines to keep clear of. */
+/** W25 C6 (both city baselines, 023634bf: checker tiling in the burial-ground grass, panorama x 170-500, y 480-570: each 3 m cell took
+ *  its own hashed tone): the tone is a smooth value noise on a `patchCell` m lattice, sampled at the cell's centre, so neighbouring cells
+ *  differ by a few percent at most and the patches read as broad shading, not squares; `patch` .14 to .1. ASSUMED. */
+export function burialPatch(x:number,z:number):number{
+ const S=BURIAL.patchCell,gx=Math.floor(x/S),gz=Math.floor(z/S),fx=x/S-gx,fz=z/S-gz,sx=fx*fx*(3-2*fx),sz=fz*fz*(3-2*fz),h=(a:number,b:number)=>hash(a,b,23);
+ return (h(gx,gz)*(1-sx)+h(gx+1,gz)*sx)*(1-sz)+(h(gx,gz+1)*(1-sx)+h(gx+1,gz+1)*sx)*sz;
+}
 export function buildBurialGround(stone:Batch,heightAt:(x:number,z:number)=>number,blocks:readonly (readonly Pt[])[],color:Rgb):{grass:Batch;stones:number}{
  // own capture (pass 2 p4): at 0.2 m the grass lay under the ground cover (0.25 m over the terrain), showing in strips; over a 3 m cell the cover stands up to 0.75 m over the plane (MEASURED), so 0.8
  const grass=new Batch({colored:true}),cell=3,lift=BURIAL.lift;
  // the grass: the plots' cells of `cell` m whose centre is on a plot, each draped on the ground
  for(const [pi,plot0] of BURIAL_PLOTS.entries()){const plot=inset(plot0,BURIAL.inset),xs=plot.map(p=>p[0]),zs=plot.map(p=>p[1]);
   for(let x=Math.floor(Math.min(...xs)/cell)*cell;x<Math.max(...xs);x+=cell)for(let z=Math.floor(Math.min(...zs)/cell)*cell;z<Math.max(...zs);z+=cell){
-   const y=(px:number,pz:number)=>heightAt(px,pz)+lift,k=1+(hash(x,z,pi+11)-.5)*2*BURIAL.patch,col:Rgb=[BURIAL.grass[0]*k,BURIAL.grass[1]*k,BURIAL.grass[2]*k];
+   const y=(px:number,pz:number)=>heightAt(px,pz)+lift,k=1+(burialPatch(x+cell/2,z+cell/2)-.5)*2*BURIAL.patch,col:Rgb=[BURIAL.grass[0]*k,BURIAL.grass[1]*k,BURIAL.grass[2]*k];
    const corners:Pt[]=[[x,z],[x+cell,z],[x+cell,z+cell],[x,z+cell]];
    if(corners.every(c=>pip(c[0],c[1],plot))&&segDist(x+cell/2,z+cell/2,plot)>cell){grass.poly(corners.map(([a,b]):V3=>[a,y(a,b),b]),corners,{facing:[0,1,0],color:col});continue;}
    // a cell on the plot's edge: the inset plot clipped to the cell, triangulated

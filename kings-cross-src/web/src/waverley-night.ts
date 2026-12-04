@@ -21,6 +21,7 @@ import { NORTH_BRIDGE, WAVERLEY_BRIDGE_LAMPS, WAVERLEY_BRIDGE_SHADE, WAVERLEY_RE
 export const WAVERLEY_BRIDGE_PARAPET = { reach: 3.2, gain: 0.16, colour: [1.0, 0.5, 0.15], inner: [-0.25, 1.15], innerReach: 6, moon: 0.5 } as const;// p1 fix pass 2: br6 patches peaked at 127,109,108 (base 51,62,85), too bright and pink
 import { WAVERLEY_W7_IRON_NIGHT ,WAVERLEY_W8_GUIDE_MESH} from './waverley-station-structure.ts';
 import { WAVERLEY_TRAY_NIGHT } from './waverley-furniture.ts';
+import { LAWN_NIGHT } from './waverley-city-ground.ts';
 import { concourseCarvingNight } from './waverley-station-block.ts';
 import { bookingHallFrame, bookingHallLamps, bookingHallPendants, WAVERLEY_HALL } from './waverley-booking-hall.ts';
 import { WAVERLEY_ROOF_PROFILE, WAVERLEY_STATION_SOLID } from './waverley-roof.ts';
@@ -459,7 +460,18 @@ export const stepsPoolGain = (along:number, depth:number) => {const drop=Math.ma
  *  m (world y, the crest under the walls) to `foot` of it at `down[0]` m (pass 1b: .2 from 30 m left the rock's foot at 30 m under
  *  .2 of the crest's, against the wave-3 ruling that the flood reaches the foot, waverley-city-w3-calton-castle.test.ts), and across the face it dips by up to `across` in broad pools
  *  (two sines on world x, `pools` m: the lamps stand apart), so the walls read brighter than the rock. ASSUMED; night only. */
-export const CASTLE_NIGHT_ROCK = {names:['waverley-castle-crag','waverley-crag-scrub','waverley-ground-cover'] as readonly string[], down:[24,60] as const, foot:.5, across:.55, pools:[9,5]} as const;
+/** W25 C6 (both city baselines, 023634bf, and the wave-25 brief: the crag still lit nearly edge to edge, x 470-1180, y 385-520): the
+ *  fall down the face starts higher, `down` [24,60] to [30,64] (the foot .5 to .45: the wave-3 ruling's grading at 30 and 43 m holds,
+ *  waverley-city-w3-calton-castle.test.ts), and the pools across it are deeper, `across` .55 to .8, so whole stretches of rock fall dark
+ *  between the lamps. ASSUMED; night only. */
+/** W25 C3 (LAWN_NIGHT, waverley-city-ground.ts): after dark the near mown lawns darken and grey, by the night level. Night program only. */
+const LAWN_NIGHT_GLSL = `
+// lawn-night-begin
+#ifdef WAVERLEY_CRISP_LAWN
+diffuseColor.rgb = mix( diffuseColor.rgb, ${LAWN_NIGHT.dark.toFixed(2)}*mix( vec3( dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ) ), diffuseColor.rgb, ${LAWN_NIGHT.sat.toFixed(2)} ), crispLawn*uStationLampLevel );
+#endif
+// lawn-night-end`;
+export const CASTLE_NIGHT_ROCK = {names:['waverley-castle-crag','waverley-crag-scrub','waverley-ground-cover'] as readonly string[], down:[30,64] as const, foot:.45, across:.8, pools:[9,5]} as const;
 export const CASTLE_NIGHT = {colour:[1.0,0.72,0.42], gain:3.3, top:.5, fallFrom:50, fallTo:100, rockFrom:6, rockTo:60, northFrom:215, northTo:290, rock:.6} as const;
 /** Wave 16 C1 (city scorer 1, 1e96ba5b: the floodlit walls "near-white and flat", wv-castle-from-princes-st night x 520-700, y 355-400 and
  *  x 930-1095, y 385-415, the right range (227,216,196); the Castle by night is lit from below, its walls brightest at the foot): on the
@@ -880,7 +892,7 @@ ${lit ? `float castleRockZ = smoothstep(${CASTLE_NIGHT.northFrom.toFixed(1)},${C
   totalEmissiveRadiance += uStationLampLevel*vec3(${CASTLE_NIGHT.colour.map(c=>c.toFixed(2)).join(",")})*diffuseColor.rgb*(${(CASTLE_NIGHT.gain*(['waverley-castle-crag','waverley-crag-scrub','waverley-ground','waverley-ground-cover'].includes(name)?CASTLE_NIGHT.rock:1)*(name==='waverley-crag-scrub'?.2:name==='waverley-castle-crag'?.65:1)*(CASTLE_NIGHT_WALLS.gain[name as keyof typeof CASTLE_NIGHT_WALLS.gain]??1)).toFixed(2)}*castleLit*castleFall*castleFace*castleAir);`
   : 'totalEmissiveRadiance += uStationLampLevel*vec3(1.0,0.68,0.37)*diffuseColor.rgb*(0.98*castleZone*castleFace*castleAir);'}
 }
-// castle-wash-end${lit && name === 'waverley-city-monuments' ? CALTON_FLOOD : ''}`,false,undefined,{fog:`
+// castle-wash-end${lit && name === 'waverley-city-monuments' ? CALTON_FLOOD : ''}${lit && name === 'waverley-ground-cover' ? LAWN_NIGHT_GLSL : ''}`,false,undefined,{fog:`
 // castle-fog-colour-begin
 // At the dense-fog limit the lit masonry meets the fog colour. The rest of
 // the ridge can keep its silhouette from the skyline fog hook.
