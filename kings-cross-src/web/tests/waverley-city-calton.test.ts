@@ -87,12 +87,13 @@ test('each Scott tier corner is a cluster of pinnacles: a 5.75 m head and two 3.
   const pos=(built.group.getObjectByName('waverley-scott-monument') as THREE.Mesh).geometry.getAttribute('position');
   const apexes=(y:number)=>{const s=new Set<string>();for(let i=0;i<pos.count;i++)if(Math.abs(pos.getY(i)-y)<1e-6)s.add(`${pos.getX(i).toFixed(3)},${pos.getZ(i).toFixed(3)}`);return s.size;};
   // the head pinnacles on the spire part's wall top (21.11 m) and every tier top; the lesser ones on each ledge below a tier above
-  for(const y of [21.11,29,38,46,52])assert.equal(apexes(y+5.75),4,`head pinnacles over ${y} m`);
+  // W25 C2 re-pin (deliberate, same exact heights): the last stage's top 52 to 50 m, the needle over it longer (SCOTT_TIERS)
+  for(const y of [21.11,29,38,46,50])assert.equal(apexes(y+5.75),4,`head pinnacles over ${y} m`);
   const spire=cityData.scott.parts.find(p=>p.id==='way/445166834')!.ring as Pt[],c=spire.reduce((a,p)=>[a[0]+p[0]/spire.length,a[1]+p[1]/spire.length],[0,0]),scaled=(k:number)=>spire.map(p=>[c[0]+(p[0]-c[0])*k,c[1]+(p[1]-c[1])*k] as Pt);
   // tier plan scales .86, .7, .55, .42 on the OSM spire part (SCOTT_TIERS)
   [[21.11,1,.86],[29,.86,.7],[38,.7,.55],[46,.55,.42]].forEach(([y,lower,upper])=>{assert.equal(apexes(y+3.75),8,`lesser pinnacles over ${y} m`);
    for(let i=0;i<pos.count;i++)if(Math.abs(pos.getY(i)-y-3.75)<1e-6)assert.ok(pip(pos.getX(i),pos.getZ(i),scaled(lower))&&!pip(pos.getX(i),pos.getZ(i),scaled(upper)),`a lesser pinnacle over ${y} m stands on its ledge`);});
-  assert.equal(apexes(52+3.75),0,'no ledge round the last tier, under the spire');
+  assert.equal(apexes(50+3.75),0,'no ledge round the last tier, under the spire');
  }finally{built.dispose();}
 });
 

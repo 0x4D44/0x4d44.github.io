@@ -19,7 +19,8 @@ test('each Scott head pinnacle is crocketed and finialled: 8 crockets up its fou
  try{
   const pos=(built.group.getObjectByName('waverley-scott-monument') as THREE.Mesh).geometry.getAttribute('position');
   const at=(y:number)=>{const s=new Map<string,[number,number]>();for(let i=0;i<pos.count;i++)if(Math.abs(pos.getY(i)-y)<1e-4)s.set(`${pos.getX(i).toFixed(3)},${pos.getZ(i).toFixed(3)}`,[pos.getX(i),pos.getZ(i)]);return [...s.values()];};
-  for(const y of [21.11,29,38,46,52]){
+  // W25 C2 re-pin (deliberate, same exact heights): the last stage's top 52 to 50 m (SCOTT_TIERS)
+  for(const y of [21.11,29,38,46,50]){
    const heads=at(y+5.75),finials=at(y+6.25);assert.equal(heads.length,4,`head pinnacles over ${y} m`);
    // the finial's tip is over its pinnacle's
    assert.equal(finials.length,4,`finials over ${y} m`);for(const f of finials)assert.ok(heads.some(h=>Math.hypot(h[0]-f[0],h[1]-f[1])<1e-3),`a finial over ${y} m stands on a pinnacle's tip`);
