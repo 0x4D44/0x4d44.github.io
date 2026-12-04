@@ -872,9 +872,10 @@ export const WAVERLEY_EDGE_BANDS=[{from:0,to:.3,color:0xd9d7d0},{from:.6,to:1.0,
  *  before it to `reach` m after it, at most `share` of either edge), so the bend spreads over 2 x `reach` m and the strip reads straight;
  *  it sets back at most about reach x sin(turn / 2) / 2 (0.07 m at 2.4 degrees) more than its band (WAVERLEY_W8_GUIDE), so it stays
  *  on the band's line round the corner (W24's corner test); 15 m (0.16 m) left it off the band at the corner (focused run). Only between
- *  two edges `run` m or longer (a bend reads as a kink only down a long straight run; and each eased corner costs `steps` more pieces);
+ *  two edges `run` m or longer (a bend reads as a kink only down a long straight run; and each eased corner costs `steps` more pieces:
+ *  at 20 m the item went over its triangle allocation, and 2 steps left W24's corner test off the band);
  *  sharper corners keep their mitre. ASSUMED. */
-export const WAVERLEY_W25_GUIDE={turn:5,reach:7,share:.45,steps:3,run:20} as const;
+export const WAVERLEY_W25_GUIDE={turn:5,reach:7,share:.45,steps:3,run:30} as const;
 /** How much nearer the edge an eased piece's band may find the track than its own chord before it counts as past the platform's middle:
  *  wave 8's 0.05 m plus the most the chord lies inside the edge (reach x sin(turn / 2) / 2); first capture (reach 15 m): at 0.05 every eased piece
  *  narrowed to nothing, a gap in the strip (wv-platform-5-west). */
