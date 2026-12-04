@@ -302,10 +302,12 @@ export function cragPlug(b:Batch,ground:Pick<Terrain,'heightAt'>):void{
  *  fill lit the rock edge to edge over the flood's pools), and `west` of itself on faces turned west
  *  (world normal x, eased over `westEase`); the up-facing crest planes' sun cut `topDim` .6 to .7; the broad mottle `patchAmp` .15 to .1.
  *  Pass 2 (landing scorer, w25 crag p1): `topDim` back to .6; the joints broken into shorter runs (`jointRun` 7 to 3.5 m), cores lifted
- *  (`cleft` .45, `cleftFill` .4); `scrub` back in the clefts and on the ledges under the wall foot (see castleBasalt). ASSUMED, after R-wv3-a. */
+ *  (`cleft` .45, `cleftFill` .4); `scrub` back in the clefts and on the ledges under the wall foot (see castleBasalt). Own capture p2a:
+ *  the plate (MEASURED, Node raycast: the drawn crag at x -649, y 55-60, n (.63,.67,-.39), under the wall's shadow) sloped past the
+ *  near-flat seat, so the ledge seat starts at n.y .5 and the clumps cover more. ASSUMED, after R-wv3-a. */
 export const CASTLE_BASALT={tone:[90,89,86] as const,warp:1.2,col:4,colVary:1.4,joint:.14,jointBreak:[.42,.62] as [number,number],jointRun:3.5,cleft:.45,cleftFill:.4,shelf:[4,9] as [number,number],lip:.3,undercut:.4,grade:.15,columnAmp:.1,patch:9,patchAmp:.1,lit:[.55,1.85] as [number,number],litAt:[.4,.65] as [number,number],fill:.85,sunGate:[.5,1.5] as [number,number],fillTint:[.93,.98,1.12] as const,west:.45,westEase:[-.7,.2] as [number,number],topDim:.6,far:[450,800] as [number,number],wrap:1.2,flatten:.4,crest:45,crestFlat:.97,
  shelfTilt:.2,shelfDrop:.4,shelfThick:[.55,1.5] as [number,number],lipFade:12,jointDrop:.4,colSwing:5,recess:.45,recessShare:.34,recessRun:6,jointWander:[.5,1.8] as [number,number],jointLip:.5,lipBand:[1.15,2.6] as [number,number],grain:.1,grainCell:.6,litFlat:[.4,.35,.2] as [number,number,number],fillFoot:.3,fillFall:[52,68] as [number,number],recessDepth:[.12,.5] as [number,number],recessBand:6.5,recessWander:3,
- scrub:{halo:2.6,cleftCell:[2.5,1.2] as [number,number],cleftAt:[.42,.52] as [number,number],ledge:[.72,.86] as [number,number],ledgeY:[52,57] as [number,number],ledgeCell:2.2,ledgeAt:[.42,.5] as [number,number],tone:.9,dark:[.018,.032,.011] as const,light:[.05,.07,.026] as const}} as const;
+ scrub:{halo:2.6,cleftCell:[2.5,1.2] as [number,number],cleftAt:[.42,.52] as [number,number],ledge:[.5,.64] as [number,number],ledgeY:[52,56] as [number,number],ledgeCell:2.2,ledgeAt:[.34,.44] as [number,number],tone:.9,dark:[.018,.032,.011] as const,light:[.05,.07,.026] as const}} as const;
 const castleBasaltTone=()=>CASTLE_BASALT.tone.map(c=>Math.pow(c/255,2.2));
 /** The GLSL helpers both crag materials share (CASTLE_BASALT): a value noise and the basalt colour at a world point and normal. */
 function castleBasaltGlsl(map:string):string{
