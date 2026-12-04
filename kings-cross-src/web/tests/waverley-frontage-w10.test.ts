@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import test,{after} from 'node:test';
 import * as THREE from 'three';
-import {NORTH_ARCADE_BACK,NORTH_ARCADE_BACK_FLAG,WAVERLEY_REAR_COLUMN_NIGHT,NORTH_BRIDGE,NORTH_IMPOST,NORTH_PARAPET,WAVERLEY_BRIDGE,WAVERLEY_BRIDGE_END,WAVERLEY_BRIDGE_GARDEN,WAVERLEY_GIRDER_SHADOW} from '../src/waverley-frontage-bridges.ts';
+import {NORTH_ARCADE_BACK,NORTH_ARCADE_BACK_FLAG,WAVERLEY_REAR_COLUMN_NIGHT,NORTH_BRIDGE,NORTH_IMPOST,NORTH_PARAPET,WAVERLEY_BRIDGE,WAVERLEY_BRIDGE_END,WAVERLEY_BRIDGE_GARDEN,WAVERLEY_GIRDER_PLATE,WAVERLEY_GIRDER_SHADOW} from '../src/waverley-frontage-bridges.ts';
 import {rgb} from '../src/materials.ts';
 import {buildWaverleyScene,waverleyTrackSegments} from '../src/waverley-scene.ts';
 import {unpackWaverleyScene} from '../../core/waverley-data.ts';
@@ -67,7 +67,10 @@ test('wave 10 F4: Waverley Bridge\'s girder face carries solid shadow bands unde
  const out=v.map(i=>side(P.getX(i),P.getZ(i)));
  assert.ok(out.every(d=>d>.1-1e-3)&&out.filter(d=>d>.2).length>=v.length/2-1,'front faces 0.1 m before the web face (0.11 m out)');
  // the flange line sits on the web just over the flange
- const over=v.map(i=>P.getY(i)-deck([P.getX(i),P.getZ(i)])+WAVERLEY_BRIDGE.girder);
+ // re-pinned wave 25 pass 2 (deliberate, same tolerance; the w25 bridges p1 HOLD score: the line read as a 3 px dark seam across the middle
+ // of the deepened girder face, Mound y 460-462): it now sits over the plate's foot (WAVERLEY_GIRDER_PLATE.drop under the girder's), was
+ // over the girder's own foot
+ const over=v.map(i=>P.getY(i)-deck([P.getX(i),P.getZ(i)])+WAVERLEY_BRIDGE.girder+WAVERLEY_GIRDER_PLATE.drop);
  assert.ok(over.some(h=>Math.abs(h-WAVERLEY_BRIDGE.flange)<.05)&&over.every(h=>h>WAVERLEY_BRIDGE.flange-.05),'over the flange');
 });
 
