@@ -49,7 +49,8 @@ test('W25 C2: each open stage face carries a gabled canopy, a lit front off the 
    assert.ok(soffit>=4*2*4,`stage ${k}: ${soffit} soffit corners out ${W.hood.out} m`);
    // (pass 2: graded, the stone at the lancets' points to `shade` under the canopy: two corners a face in the shade's tone)
    assert.equal(down,0,`stage ${k}: ${down} canopy corners turned down`);
-   assert.ok(shade>=4*2,`stage ${k}: ${shade} shadow corners`);
+   // (pass 2b: the last stage's head, 0.6 m, leaves no room under its canopy for a shade band)
+   if(k<SCOTT_TIERS.length-1)assert.ok(shade>=4*2,`stage ${k}: ${shade} shadow corners`);
    assert.ok(front>=4*2*4,`stage ${k}: ${front} lit canopy-front corners`);
    // the angle buttresses' outer top corners, `out` proud of a face and set back from the arris: two each, two buttresses at each of
    // the four corners of a stage with a walk over it
@@ -74,4 +75,10 @@ test('W25 C2 (s2 gap 2): the arches\' outer order is cut deeper and its reveals 
 
 test('W25 C2 pass 2: no unlit ink on the canopies: the soffit in the stone, shaded with the face\'s normal; the shade under them not near-black',()=>{
  const W=w25();assert.ok(W.hood.soffit>=.9&&W.hood.shade>=.6,`soffit ${W.hood.soffit}, shade ${W.hood.shade}`);
+});
+
+test('W25 C2 pass 2b: the last stage\'s lancets run 2.5 m or more under the needle (a shorter sill and head there only)',()=>{
+ const L=(City as unknown as {SCOTT_W25?:{last?:{sill:number;head:number}}}).SCOTT_W25?.last;assert.ok(L,'SCOTT_W25.last');
+ const T=SCOTT_TIERS,h=T.at(-1)!.top-T.at(-2)!.top-L.sill-L.head;assert.ok(h>=2.5,`${h.toFixed(2)} m of lancet`);
+ assert.ok(City.SCOTT_GALLERY.sill===1&&City.SCOTT_GALLERY.head===1.2,'the other stages keep theirs');
 });
