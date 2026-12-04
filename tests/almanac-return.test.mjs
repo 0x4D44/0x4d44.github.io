@@ -60,9 +60,15 @@ const chrome = spawn(chromeBin, [
   "--disable-background-networking", "--force-prefers-reduced-motion", "about:blank",
 ], { detached: process.platform !== "win32", stdio: "ignore", windowsHide: true });
 
+let quitBrowser = null; // set once the CDP socket is up
 const cleanup = async () => {
-  if (process.platform === "win32") spawnSync("taskkill", ["/PID", String(chrome.pid), "/T", "/F"], { stdio: "ignore", windowsHide: true });
-  else try { process.kill(-chrome.pid, "SIGKILL"); } catch { /* already gone */ }
+  // Ask Chrome to close over CDP first. Killed outright (SIGKILL, or even SIGTERM), macOS Chrome leaves its
+  // multi-GB code_sign_clone behind in /private/var/folders/.../X; Browser.close removes it.
+  const exited = chrome.exitCode !== null || chrome.signalCode !== null ? Promise.resolve() : new Promise((r) => chrome.once("exit", r));
+  quitBrowser?.().catch(() => { /* the socket closes as Chrome exits */ });
+  const clean = quitBrowser && await Promise.race([exited.then(() => true), delay(5000).then(() => false)]);
+  if (!clean && process.platform === "win32") spawnSync("taskkill", ["/PID", String(chrome.pid), "/T", "/F"], { stdio: "ignore", windowsHide: true });
+  else if (!clean) try { process.kill(-chrome.pid, "SIGKILL"); } catch { /* already gone */ }
   server.close();
   await rm(profile, { recursive: true, force: true }).catch(() => {});
 };
@@ -90,6 +96,8 @@ const send = (method, params = {}, sessionId) => new Promise((res, rej) => {
   pending.set(id, { res, rej });
   sock.send(JSON.stringify({ id, method, params, sessionId }));
 });
+
+quitBrowser = () => send("Browser.close");
 
 const { targetId } = await send("Target.createTarget", { url: "about:blank" });
 const { sessionId } = await send("Target.attachToTarget", { targetId, flatten: true });

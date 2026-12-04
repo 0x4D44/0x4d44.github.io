@@ -1200,8 +1200,8 @@ async function waverleyMain(options, site = REMOTE_CAPTURE_SITES.waverley) {
     }
   } catch (error) { report.failures.push(`fatal: ${error.message}`); }
   finally {
+    await quitChrome(chrome, cdp);
     cdp?.close();
-    if (chrome?.pid) { const exited = new Promise(r => chrome.once('exit', r)); try { process.kill(-chrome.pid, 'SIGKILL'); } catch {} await Promise.race([exited, sleep(1000)]); }
     await serverControl?.close();
     if (profile) await rm(profile, { recursive: true, force: true });
   }
@@ -1434,6 +1434,18 @@ export function cdpPipe(child, onEvent = () => {}) {
   }); }, close() { fail(new Error('CDP closed')); } };
 }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+// Close Chrome over CDP before any kill. Killed outright (SIGKILL, or even SIGTERM), macOS Chrome leaves its multi-GB
+// code_sign_clone behind in /private/var/folders/.../X; Browser.close removes it. Only a browser that will not close is killed.
+export async function quitChrome(child, cdp, graceMs = 5000) {
+  if (!child?.pid) return;
+  const exited = child.exitCode !== null || child.signalCode !== null ? Promise.resolve() : new Promise(r => child.once('exit', r));
+  if (cdp) {
+    cdp.send('Browser.close', {}, undefined, graceMs).catch(() => {}); // the pipe closes as Chrome exits
+    if (await Promise.race([exited.then(() => true), sleep(graceMs).then(() => false)])) return;
+  }
+  try { process.kill(-child.pid, 'SIGKILL'); } catch {}
+  await Promise.race([exited, sleep(1000)]);
+}
 const walk = async dir => { const result = []; for (const entry of await readdir(dir, { withFileTypes: true })) { const f = path.join(dir, entry.name); if (entry.isDirectory()) result.push(...await walk(f)); else { if(entry.isSymbolicLink()) throw new Error('evidence trees must not contain symlinks'); result.push(f); } } return result; };
 const activeChecks = new Set();
 export async function commandResult(command, args, cwd, destination, timeoutMs = 300000) {
@@ -1538,8 +1550,8 @@ The page draws its own overlays (station switcher, status and attribution panels
   let server, serverControl, chrome, profile, cdp, cleanupPromise, currentScenario = 'startup';
   const setProxy = enabled => serverControl.setProxy(enabled);
   const cleanup = () => cleanupPromise ??= (async () => {
+    await quitChrome(chrome, cdp);
     cdp?.close();
-    if (chrome?.pid) { const exited = new Promise(r => chrome.once('exit', r)); try { process.kill(-chrome.pid, 'SIGKILL'); } catch {} await Promise.race([exited, sleep(1000)]); }
     await serverControl?.close();
     if (profile) await rm(profile, { recursive: true, force: true });
   })();
