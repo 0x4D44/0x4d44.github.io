@@ -525,6 +525,29 @@ export const WAVERLEY_W22_STEEL={under:{k:.58,side:.86,from:.15,to:.85},splice:{
  *  brace by, so 0.125 m (0.06 m more reach than that floor needs is not there: 1.90 m of run + 1.69 x half-width), paler instead (0.45 -> 0.55).
  *  No triangles. ASSUMED tones and sizes, read off R-wv1-b, R-wv1-b3. */
 export const WAVERLEY_W24_STEEL={lip:.2,lipTone:1.14,heel:.235,heelTone:.84,fade:[.1,.2] as const,chordLift:.3,webLift:1.25,brace:.125,braceLift:.55} as const;
+/** Wave 25, S2 items 4-5 (station baselines 023634bf s1 and s2). Item 4 (s2: "the far roof dissolves into a grey moire",
+ *  wv-roof-underside x 380-600, y 420-500, wv-platform-5-west x 300-700, y 330-420; R-wv1-b keeps a readable recession of girders): the
+ *  passes 1-3 eased the fine members toward the glass far off and withdrew it (pass 4, below); `far` now only bounds the rafters' paling. Item 5 (s1: "the
+ *  plan diagonals are still strong in wv-platform-5-west, x 0-1280, y 0-150; in b the transverse lattice girders lead"): the braces
+ *  `brace` x their tone at any distance, paler again against the glass (wave 24 eased their shade by 0.55; this is on top). Shader only,
+ *  no triangles. ASSUMED distances and tones, read off R-wv1-b and R-wv1-b3. */
+// Item 3 (both: "chords and diagonals read as plain heavy square bars", wv-roof-underside x 0-1230, y 60-200; R-wv1-b3: slender riveted
+// angle and plate sections): a riveted underside (the girders' chords, the rafters) shows the dark open seam between its two back-to-back
+// angles down its middle, `seam.half` of its width either side of the centre at `seam.tone`, faded out far off as wave 24's flange
+// bands (WAVERLEY_W24_STEEL.fade), so a near chord reads as two slender flanged angles, not one square bar. Shader only. ASSUMED.
+// Pass 2 (own p1 capture: the braces moved only 135 -> 137 in wv-platform-5-west and are the thin X; the members that lead there, x 0-1280,
+// y 0-150, are the rafters, running along the platforms and so converging on the view's vanishing point as diagonals, their undersides
+// ~70 luma against the glass's ~160, MEASURED at x 782, y 80): `along`, a white-painted member (brightest vertex channel over `paint`, so
+// W16's dark plate girders keep their paint) whose axis runs along world x (the share of x in its screen-derived axis from `x[0]` to
+// `x[1]`: the rafters at ~0.93 and the ties at 1, not the braces at ~0.6 or anything along z) takes `near` x its tone, rising to `far`
+// with the far fade, so the transverse girders lead and the receding rafters average into the glass. Shader only. ASSUMED.
+// Pass 3 (own p2 capture: the far lifts made the far roof busier, luma sd 36.5 -> 39.9 in wv-roof-underside x 380-600, y 420-500 and
+// 39.9 -> 44.0 in wv-platform-5-west x 300-700, y 330-420, MEASURED: the lifted flanges, braces and rafters went whiter than the glass
+// round them): only the webs, the darkest far lines, keep the far lift; the braces and the rafters take their pale tone at every distance.
+// Pass 4 (own p3 capture: still sd 39.3 and 43.4 there, and pass 1's far lifts alone 37.5 and 42.3: any far lift on white steel against
+// the milky glass adds speckle): no far lift at all; the rafters' paling fades out from `far[0]` to `far[1]` m, so far off every member is
+// BASE's. Item 4 is not closed by this item.
+export const WAVERLEY_W25_STEEL={far:[28,70] as const,brace:1.14,seam:{half:.07,tone:.55},along:{paint:.5,x:[.75,.9] as const,k:1.45}} as const;
 export const WAVERLEY_W24_KNEE={foot:.55,reach:1.25,width:.1,depth:.16,margin:.3,near:.5} as const;
 /** The knee braces (WAVERLEY_W24_KNEE): [foot, end] a brace, world metres, the foot on the column's axis. */
 export function waverleyKneeBraces(plan:Pick<WaverleyStationPlan,'columns'|'gutters'>):[V3,V3][]{
@@ -1578,6 +1601,36 @@ waverleyUnderK = mix( mix( 1.0, ${f(WAVERLEY_W22_STEEL.under.side)}, 1.0-smooths
 if (vIronUv.y > 1.5 && abs(floor(vIronUv.y)-${f(U.rivet)}) < 0.5) waverleyUnderK = mix( waverleyUnderK, 1.0, ${f(V.chordLift)} ); // wave 24: a chord's underside in less shade (WAVERLEY_W24_STEEL)
 if (vIronUv.y > 1.5 && abs(floor(vIronUv.y)-${f(U.angle)}) < 0.5) waverleyUnderK = mix( waverleyUnderK, 1.0, ${f(V.braceLift)} ); // wave 24: the braces paler against the glass (WAVERLEY_W24_STEEL)
 diffuseColor.rgb *= waverleyUnderK;
+// waverley-iron-w25-begin (wave 25, WAVERLEY_W25_STEEL)
+float waverleyW25K = 1.0;
+if (vIronUv.y > 1.5) {
+  float w25Cls = floor(vIronUv.y);
+  float w25Far = smoothstep( ${f(WAVERLEY_W25_STEEL.far[0])}, ${f(WAVERLEY_W25_STEEL.far[1])}, length( cameraPosition-vIronWorld ) );
+  if (abs(w25Cls-${f(U.angle)}) < 0.5) waverleyW25K = ${f(WAVERLEY_W25_STEEL.brace)};
+  else if (abs(w25Cls-${f(U.rivet)}) < 0.5) {
+    // a riveted underside's open seam between its two angles (WAVERLEY_W25_STEEL.seam), near only
+    float w25F = fract(vIronUv.y)/${f(U.span)};
+    float w25W = max(fwidth(w25F),1e-4);
+    float w25Seam = 1.0-smoothstep( ${f(WAVERLEY_W25_STEEL.seam.half)}-w25W, ${f(WAVERLEY_W25_STEEL.seam.half)}+w25W, abs(w25F-0.5) );
+    waverleyW25K = 1.0-${f(1-WAVERLEY_W25_STEEL.seam.tone)}*w25Seam*(1.0-smoothstep( ${f(WAVERLEY_W24_STEEL.fade[0])}, ${f(WAVERLEY_W24_STEEL.fade[1])}, w25W ));
+  }
+#if defined( USE_COLOR ) || defined( USE_COLOR_ALPHA )
+  // pass 2: a white member running along the platforms (world x: the rafters, the ties) paler near (WAVERLEY_W25_STEEL.along)
+  if (max(vColor.r,max(vColor.g,vColor.b)) > ${f(WAVERLEY_W25_STEEL.along.paint)}) {
+    // the member's axis: the world direction along which u grows, solved in the face's plane from the screen derivatives
+    vec3 w25Px = dFdx(vIronWorld);
+    vec3 w25Py = dFdy(vIronWorld);
+    float w25Ux = dFdx(vIronUv.x);
+    float w25Uy = dFdy(vIronUv.x);
+    float w25Gxy = dot(w25Px,w25Py);
+    vec3 w25Axis = (dot(w25Py,w25Py)*w25Ux-w25Gxy*w25Uy)*w25Px+(dot(w25Px,w25Px)*w25Uy-w25Gxy*w25Ux)*w25Py;
+    float w25AlongX = smoothstep( ${f(WAVERLEY_W25_STEEL.along.x[0])}, ${f(WAVERLEY_W25_STEEL.along.x[1])}, abs(w25Axis.x)/max(length(w25Axis),1e-30) );
+    waverleyW25K *= mix( 1.0, mix( ${f(WAVERLEY_W25_STEEL.along.k)}, 1.0, w25Far ), w25AlongX );
+  }
+#endif
+}
+diffuseColor.rgb *= waverleyW25K;
+// waverley-iron-w25-end
 // waverley-iron-grime-begin (wave 15, WAVERLEY_W15_GRIME)
 float waverleyGrimeK = 1.0;
 {
@@ -1596,6 +1649,7 @@ float waverleyGrimeK = 1.0;
    .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>\ntotalEmissiveRadiance *= waverleyGrimeK; // wave 15: the soot dims the paint's glow too (WAVERLEY_W15_GRIME)
 totalEmissiveRadiance *= waverleyIronGlowK; // wave 21: the trough's shade dims its glow too (WAVERLEY_W21_STEEL), where wave 21 first applied it
 totalEmissiveRadiance *= waverleyUnderK; // wave 22: the underside's shade dims its glow too (WAVERLEY_W22_STEEL.under)
+totalEmissiveRadiance *= waverleyW25K; // wave 25: the fine members' far fade and the paler braces, glow alike (WAVERLEY_W25_STEEL)
 #if defined( USE_COLOR ) || defined( USE_COLOR_ALPHA )
 if (vIronUv.y > 1.5) totalEmissiveRadiance *= mix(${f(WAVERLEY_W16_PLATE_GIRDER.glow)},1.0,smoothstep(${f(WAVERLEY_W16_PLATE_GIRDER.dark[0])},${f(WAVERLEY_W16_PLATE_GIRDER.dark[1])},max(vColor.r,max(vColor.g,vColor.b)))); // wave 16: a dark roof member glows as little (WAVERLEY_W16_PLATE_GIRDER; only the classed members, not the fittings sharing the draw)
 #endif`);

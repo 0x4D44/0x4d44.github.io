@@ -81,7 +81,14 @@ export const WAVERLEY_ROOF_LOOK:RidgeRoofLook={ridgeStrips:WAVERLEY_ROOF_RIDGE_S
 /** Wave 6 pass 3 (w6 roof score, defect 1: from wv-waverley-bridge-east the near ridge's dark strip read as a flat untextured slab): the
  *  dark strip as a grating of eight 0.06 m slats along the ridge, alternately 0.05 and 0.095 (mean 0.0725, the pass 2 tone), as
  *  R-wv1-a's dark strips show fine longitudinal lines. ASSUMED slat width and tones. */
-const WAVERLEY_RIDGE_GRATING:[number,number,Rgb][]=Array.from({length:8},(_,i):[number,number,Rgb]=>[.12+i*.06,.18+i*.06,grey(i%2?.095:.05)]);
+/** Wave 25, S1 item 2 (station baselines 023634bf s1 and s2: "the ridge vent strips are a uniform dark dotted band; in wv1-a they are
+ *  fine louvres, lighter than the glass"): the eight slats alternately `louvre[0]` and `louvre[1]` (linear; mean 0.47, over the
+ *  cassettes' rendered glass and under the 0.75 capping), so the vent reads as a fine pale louvred strip along each ridge, not a dark
+ *  band. Both tones are over WAVERLEY_ROOF_GRATE.below, so the grating's cross-bar dots no longer fall on it, and clear of the sheet
+ *  tones the night's valley glow picks (waverley-night.ts). ASSUMED tones, read off R-wv1-a. */
+// Pass 2 (own p1 capture: in wv-waverley-bridge-east the nearest vent, 5-15 m off, read as broad grey and white stripes): the slats closer in tone.
+export const WAVERLEY_W25_RIDGE_LOUVRE={louvre:[.54,.42] as const} as const;
+const WAVERLEY_RIDGE_GRATING:[number,number,Rgb][]=Array.from({length:8},(_,i):[number,number,Rgb]=>[.12+i*.06,.18+i*.06,grey(WAVERLEY_W25_RIDGE_LOUVRE.louvre[i%2])]);
 /** Wave 7, S1 item 3 (station baseline 8965d8d0, listed three waves running: "wv1-a's standing-seam slopes are paler, matte and tightly
  *  seamed; in this view I cannot tell them from the glazing"): the sheeted slopes a paler sheet (`solidTone`, was WAVERLEY_ROOF_TONES.solid
  *  0.34) with seams half as far apart and wider (0.08 m strips, about a pixel there), still within 0.15 of the sheet, so they read as
@@ -593,6 +600,43 @@ function w22CassetteChunk():string{
 #endif
 // waverley-roof-w22-cassette-end`;
 }
+/** Wave 25, S1 item 1 (station baselines 023634bf s1 and s2, both: "the glazed slopes are one flat grey", wv-roof-from-north-bridge
+ *  x 560-1280, y 430-620, MEASURED there on BASE 113-145 sRGB up each slope; "wv1-a shows sun-facing slopes bright silver with fine dark
+ *  bars, shaded slopes darker blue-grey, strongly alternating"). By day only (faded with WAVERLEY_SHEEN_DAY, so the night program's output
+ *  at full night is unchanged), after wave 22's cassette chunk: each slope is sorted by its orientation to the sun, `sun` the smoothstep
+ *  of N.L between the two faces of a fold (at the captures' midsummer noon N.L is ~0.87 on the east faces and ~0.65 on the west, the
+ *  wave 6 test's sun):
+ *  - a sun face takes `silver` (linear), graded from `fold[0]` at its furrow to `fold[1]` at its crest (on top of wave 22's own fold),
+ *    so each sunlit row reads silver toward its ridge, and its glazing bars (wave 22's mullions, the same filtered pulse and near fades)
+ *    turn from a lift into a dark line, `bar` darker than the pane: R-wv1-a's bright cassettes between fine dark bars;
+ *  - a face turned from the sun takes `shade`, a darker blue-grey (R-wv1-a's shaded slopes).
+ *  Every factor is a smooth function of the slope's own normal and plan position, so a face is one tone family whole and far rows
+ *  average (no moire). ASSUMED values, read off R-wv1-a; no published reflectance. */
+// Pass 2 (own p1 capture, wv-roof-from-north-bridge x 760-840: the sun faces read 173 at the crest to 125 at the furrow, all neutral grey):
+// the furrow darker (`fold[0]` .95 -> .8) and blue-grey (`furrow`, linear), the crest silver, so each row alternates silver and blue-grey.
+export const WAVERLEY_W25_SUN_FACE={sun:[.7,.82] as const,silver:[1.04,1.03,1] as const,furrow:[.9,.95,1.06] as const,fold:[.8,1.7] as const,bar:.38,shade:[.74,.8,.92] as const} as const;
+function w25SunFaceChunk():string{
+ const S=WAVERLEY_W25_SUN_FACE,C=WAVERLEY_W22_CASSETTE,P=WAVERLEY_ROOF_PROFILE,f=(v:number)=>v.toFixed(4);
+ return `// waverley-roof-w25-sun-begin
+#if NUM_DIR_LIGHTS > 0 && defined(USE_MAP)
+{
+  vec2 w25Plan = vMapUv*vec2(${WAVERLEY_STATION_TEXTURES.cassettes.tile.map(v=>v.toFixed(3)).join(',')});
+  float w25Fold = 1.0-2.0*abs(fract((w25Plan.x-${f(P.phase)})/${f(P.pitch)})-0.5);
+  float w25Sun = smoothstep(${f(S.sun[0])},${f(S.sun[1])},dot(normalize(normal),directionalLights[0].direction));
+  float w25MullionU = w25Plan.y/${f(C.mullion)};
+  float w25Fw = fwidth(w25MullionU);
+  float w25Near = (1.0-smoothstep(${f(C.mullionNear[0])},${f(C.mullionNear[1])},w25Fw))*mix(${f(C.closeFloor)},1.0,smoothstep(${f(C.close[0])},${f(C.close[1])},w25Fw));
+  float w25Bar = waverleyRoofBar(w25MullionU,${f(C.width/C.mullion)})*w25Near;
+  float w25Bars = (1.0-${f(S.bar)}*w25Bar)/(1.0+${f(C.lift)}*w25Bar);
+  vec3 w25SunK = mix(vec3(${S.furrow.map(f).join(',')}),vec3(${S.silver.map(f).join(',')}),w25Fold)*mix(${f(S.fold[0])},${f(S.fold[1])},w25Fold)*w25Bars;
+  vec3 w25K = mix(vec3(${S.shade.map(f).join(',')}),w25SunK,w25Sun);
+  w25K = mix(vec3(1.0),w25K,WAVERLEY_SHEEN_DAY);
+  reflectedLight.directDiffuse *= w25K;
+  reflectedLight.indirectDiffuse *= w25K;
+}
+#endif
+// waverley-roof-w25-sun-end`;
+}
 /** Add the sky sheen to the top cassettes' Lambert program, after the lights (and the roof shade) are summed. */
 export function addRoofSheen(material:THREE.MeshLambertMaterial):void{
  const before=material.onBeforeCompile,key=material.customProgramCacheKey(),S=WAVERLEY_ROOF_SHEEN,G=WAVERLEY_ROOF_GLARE,T=WAVERLEY_ROOF_TRANSOM_GLINT,V=WAVERLEY_ROOF_SILVER,W=WAVERLEY_ROOF_W10_GLASS,B=WAVERLEY_W12_CASSETTE_BARS;
@@ -671,6 +715,7 @@ float waverleyRoofBar( float u, float w ) {
 #endif
 // waverley-roof-bar-lines-end
 ${w22CassetteChunk()}
+${w25SunFaceChunk()}
 // waverley-roof-transom-begin
 #if NUM_DIR_LIGHTS > 0 && defined(USE_MAP)
 {

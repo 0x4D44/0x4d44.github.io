@@ -211,8 +211,12 @@ test('Waverley roof wave 6 (S1): thin bright ridges over a dark flashing, a thir
  // From the ridge line: the bright capping to 0.12 m, then a flashing at most a fifth of the walkway's mean tone x 2 (dark, ~60-80 sRGB by day).
  const cap=f.filter(q=>near(q.x)<.12),flash=f.filter(q=>near(q.x)>.12&&near(q.x)<.6);
  assert.ok(cap.length>0&&cap.every(q=>q.c===T.ridge[0]),'a thin bright capping on every ridge');
- assert.ok(flash.length>0&&flash.every(q=>q.c<=.1)&&new Set(flash.map(q=>q.c)).size>=2,`a dark flashing beside it: ${[...new Set(flash.map(q=>q.c))]}`);
- assert.ok(T.ridge[0]>7*Math.max(...flash.map(q=>q.c)),'the capping reads as a line against its flashing');
+ // Re-pinned wave 25 roof (deliberately; station baselines 023634bf s1 and s2, S1 item 2: "the ridge vent strips are a uniform dark dotted
+ // band; in wv1-a they are fine louvres, lighter than the glass"): was every slat at most 0.1 and the capping over 7x the darkest-but-one;
+ // now the slats are waverley-roof.ts WAVERLEY_W25_RIDGE_LOUVRE's two pale tones (still at least two, so the strip reads as fine lines)
+ // and the capping is still the brightest line beside them.
+ assert.ok(flash.length>0&&flash.every(q=>roof.WAVERLEY_W25_RIDGE_LOUVRE.louvre.includes(q.c as never))&&new Set(flash.map(q=>q.c)).size>=2,`a louvred vent beside it: ${[...new Set(flash.map(q=>q.c))]}`);
+ assert.ok(T.ridge[0]>Math.max(...flash.map(q=>q.c)),'the capping reads as a line against its vent');
  // Both furrows' east-facing slopes [42, 48] and [54, 60] are sheeted whole, between the gutter and ridge flashings.
  for(const [a,b]of [[42,48],[54,60]]){const cov=f.filter(q=>q.x>a&&q.x<b).reduce((s,q)=>s+q.area,0);assert.ok(Math.abs(cov-6*24)<1e-6,`slope [${a}, ${b}] sheeted: ${cov} m2`);}
  assert.ok(L.solidSlopes.includes(60)&&L.solidSlopes.includes(84)&&L.solidSlopes.includes(48));
