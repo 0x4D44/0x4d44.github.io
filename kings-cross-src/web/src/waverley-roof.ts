@@ -87,7 +87,13 @@ export const WAVERLEY_ROOF_LOOK:RidgeRoofLook={ridgeStrips:WAVERLEY_ROOF_RIDGE_S
  *  band. Both tones are over WAVERLEY_ROOF_GRATE.below, so the grating's cross-bar dots no longer fall on it, and clear of the sheet
  *  tones the night's valley glow picks (waverley-night.ts). ASSUMED tones, read off R-wv1-a. */
 // Pass 2 (own p1 capture: in wv-waverley-bridge-east the nearest vent, 5-15 m off, read as broad grey and white stripes): the slats closer in tone.
-export const WAVERLEY_W25_RIDGE_LOUVRE={louvre:[.54,.42] as const} as const;
+// Pass 3 (w25 roof p1 score, HOLD: "the near ridge vent in wv-waverley-bridge-east, x 250-1280, y 410-500, and wv-north-bridge-west, x 0-640,
+// y 600-700, is now a flat pale band; give near vents cross-rib louvres darker than the sunlit glass, as in wv1-a's near strip"; and the
+// far rows washed out, the vents part of it): across the strip (world z) a louvre blade every `rib.every` m, its shadowed face at
+// `rib.dark` x the slat tone and its lit edge, `rib.lit` of the pitch, at `rib.edge`, box-filtered, so near the vent reads as dark
+// cross-ribbed louvres (mean ~0.4 x the slats, under the sunlit glass) and far it averages to that mid tone, not a pale band. The slat
+// tones stay as the vertex paint the night's valley glow is kept clear of. ASSUMED, read off R-wv1-a.
+export const WAVERLEY_W25_RIDGE_LOUVRE={louvre:[.54,.42] as const,rib:{every:.15,lit:.3,dark:.2,edge:.85}} as const;
 const WAVERLEY_RIDGE_GRATING:[number,number,Rgb][]=Array.from({length:8},(_,i):[number,number,Rgb]=>[.12+i*.06,.18+i*.06,grey(WAVERLEY_W25_RIDGE_LOUVRE.louvre[i%2])]);
 /** Wave 7, S1 item 3 (station baseline 8965d8d0, listed three waves running: "wv1-a's standing-seam slopes are paler, matte and tightly
  *  seamed; in this view I cannot tell them from the glazing"): the sheeted slopes a paler sheet (`solidTone`, was WAVERLEY_ROOF_TONES.solid
@@ -614,7 +620,12 @@ function w22CassetteChunk():string{
  *  average (no moire). ASSUMED values, read off R-wv1-a; no published reflectance. */
 // Pass 2 (own p1 capture, wv-roof-from-north-bridge x 760-840: the sun faces read 173 at the crest to 125 at the furrow, all neutral grey):
 // the furrow darker (`fold[0]` .95 -> .8) and blue-grey (`furrow`, linear), the crest silver, so each row alternates silver and blue-grey.
-export const WAVERLEY_W25_SUN_FACE={sun:[.7,.82] as const,silver:[1.04,1.03,1] as const,furrow:[.9,.95,1.06] as const,fold:[.8,1.7] as const,bar:.38,shade:[.74,.8,.92] as const} as const;
+// Pass 3 (w25 roof p1 score, HOLD: the brighter glass lost R-wv1-a2's white gables on darker glass: mid-field slopes 132-134 -> 156-160
+// against gables ~188-195, and the far rows, x 520-700, y 385-400, glass 190 against gables 185; "~55+ levels gable to glass in the mid
+// field, far rows clearly darker than their gables"): the fold's light capped (`fold` 0.8-1.7 -> 0.6-1.15, so a sun face averages under
+// BASE's), and past `far[0]` m the whole term fades by `far[1]` m to `farK`, a darker blue-grey, so the far rows sit under their gables.
+export const WAVERLEY_W25_SUN_FACE={sun:[.7,.82] as const,silver:[1.04,1.03,1] as const,furrow:[.9,.95,1.06] as const,fold:[.6,1.15] as const,bar:.38,shade:[.74,.8,.92] as const,
+ far:[90,220] as const,farK:[.72,.76,.86] as const} as const;
 function w25SunFaceChunk():string{
  const S=WAVERLEY_W25_SUN_FACE,C=WAVERLEY_W22_CASSETTE,P=WAVERLEY_ROOF_PROFILE,f=(v:number)=>v.toFixed(4);
  return `// waverley-roof-w25-sun-begin
@@ -630,6 +641,7 @@ function w25SunFaceChunk():string{
   float w25Bars = (1.0-${f(S.bar)}*w25Bar)/(1.0+${f(C.lift)}*w25Bar);
   vec3 w25SunK = mix(vec3(${S.furrow.map(f).join(',')}),vec3(${S.silver.map(f).join(',')}),w25Fold)*mix(${f(S.fold[0])},${f(S.fold[1])},w25Fold)*w25Bars;
   vec3 w25K = mix(vec3(${S.shade.map(f).join(',')}),w25SunK,w25Sun);
+  w25K = mix(w25K,vec3(${S.farK.map(f).join(',')}),smoothstep(${f(S.far[0])},${f(S.far[1])},length(vViewPosition)));
   w25K = mix(vec3(1.0),w25K,WAVERLEY_SHEEN_DAY);
   reflectedLight.directDiffuse *= w25K;
   reflectedLight.indirectDiffuse *= w25K;
@@ -757,7 +769,7 @@ ${w25SunFaceChunk()}
 export const WAVERLEY_ROOF_GRATE={below:.115,spacing:.2,width:.035,gain:3.2,seam:.3,seamWidth:.03,seamGain:2.5} as const;
 /** Add the grating's cross-bars (WAVERLEY_ROOF_GRATE) to the roof strips' vertex-coloured Lambert program. */
 export function addStripGrating(material:THREE.MeshLambertMaterial):void{
- const before=material.onBeforeCompile,key=material.customProgramCacheKey(),G=WAVERLEY_ROOF_GRATE;
+ const before=material.onBeforeCompile,key=material.customProgramCacheKey(),G=WAVERLEY_ROOF_GRATE,L=WAVERLEY_W25_RIDGE_LOUVRE;
  material.onBeforeCompile=(shader,renderer)=>{
   before.call(material,shader,renderer);
   shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying float vRoofGrateZ;\nvarying float vRoofGrateX;')
@@ -782,6 +794,16 @@ if (dot(vColor.rgb,vec3(1.0/3.0)) < ${G.below.toFixed(3)}) {
   float seamZ = seamU+0.5*seamW;
   float seamCover = clamp(((floor(seamZ)*seamB+min(fract(seamZ),seamB))-(floor(seamA)*seamB+min(fract(seamA),seamB)))/seamW,0.0,1.0);
   diffuseColor.rgb *= 1.0+${(G.seamGain-1).toFixed(3)}*seamCover;
+}
+// wave 25 pass 3 (WAVERLEY_W25_RIDGE_LOUVRE.rib): the vent's louvre blades across the strip, dark with a lit edge, box-filtered
+if (min(abs(vColor.r-${L.louvre[0].toFixed(3)}),abs(vColor.r-${L.louvre[1].toFixed(3)})) < 0.004) {
+  float ribU = vRoofGrateZ/${L.rib.every.toFixed(3)};
+  float ribW = max(fwidth(ribU),1e-4);
+  float ribB = ${(L.rib.lit).toFixed(4)};
+  float ribA = ribU-0.5*ribW;
+  float ribZ = ribU+0.5*ribW;
+  float ribCover = clamp(((floor(ribZ)*ribB+min(fract(ribZ),ribB))-(floor(ribA)*ribB+min(fract(ribA),ribB)))/ribW,0.0,1.0);
+  diffuseColor.rgb *= mix(${L.rib.dark.toFixed(3)},${L.rib.edge.toFixed(3)},ribCover);
 }
 #endif
 // waverley-roof-grate-end`);
