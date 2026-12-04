@@ -1376,7 +1376,8 @@ export const SCOTT_TIP={scale:.16,collars:[[2,.95,.3],[1.1,.6,.22]] as readonly 
  *  the lancets' points to `shade` (0.44 to 0.62) under the canopy; `tint.upper` (0.84,0.88,0.97) to (0.68,0.77,0.89), darker and
  *  near neutral (MEASURED p1: the upper box (42,38,36)). Pass 2b (the p2 capture: the last stage's lancets, 1.8 m tall in its 4 m
  *  under the walk's parapet, near gone from the gardens, x 605-665 y 195-232): on the last stage only, the lancets' `last` sill and
- *  head (SCOTT_GALLERY's 1 and 1.2 m), so they run 2.9 m.
+ *  head (SCOTT_GALLERY's 1 and 1.2 m), so they run 2.9 m. Pass 2c (the 2b capture: still only their heads, behind the ledge's three
+ *  side pinnacles a face, SCOTT_PINNACLES.along, 3.6 m tall in front of them): no side pinnacles on that ledge (its corner clusters kept).
  *  ASSUMED sizes and tones, by eye off R-wv3-b. */
 type V3=[number,number,number];
 export const SCOTT_W25={hood:{rake:.22,out:.45,jamb:.12,soffit:1,shade:.62,under:.8,crockets:[.25,.5,.75],knob:.26,finial:.18},
@@ -1585,7 +1586,7 @@ export function buildWaverleyCityLandmarks(ground:Pick<Terrain,'rangeUnder'|'hei
   const c=centre(r),at=(k:number)=>r.map(q=>[c[0]+(q[0]-c[0])*k,c[1]+(q[1]-c[1])*k] as [number,number]);
   // each tier steps in from the one below; its pinnacles stand on the ledge so left, at the lower tier's four outermost corners
   const inRing=(x:number,z:number,p:readonly [number,number][])=>{let yes=false;for(let i=0,j=p.length-1;i<p.length;j=i++)if((p[i][1]>z)!==(p[j][1]>z)&&x<(p[j][0]-p[i][0])*(z-p[i][1])/(p[j][1]-p[i][1])+p[i][0])yes=!yes;return yes;};
-  const pinnacles=(ring:[number,number][],y:number,upper?:[number,number][])=>{const h=SCOTT_PINNACLE.side/2;
+  const pinnacles=(ring:[number,number][],y:number,upper?:[number,number][],along=true)=>{const h=SCOTT_PINNACLE.side/2;
    for(const [sx,sz]of [[1,1],[1,-1],[-1,1],[-1,-1]]){const q=ring.reduce((m,v)=>(v[0]-c[0])*sx+(v[1]-c[1])*sz>(m[0]-c[0])*sx+(m[1]-c[1])*sz?v:m),d=Math.hypot(q[0]-c[0],q[1]-c[1])||1,o=[q[0]-(q[0]-c[0])/d*h*1.5,q[1]-(q[1]-c[1])/d*h*1.5];
     const sq:[number,number][]=[[o[0]-h,o[1]-h],[o[0]+h,o[1]-h],[o[0]+h,o[1]+h],[o[0]-h,o[1]+h]];stoneShell(scott,sq,sb+y-.1,sb+y+.6);stonePyramid(scott,sq,sb+y+.6,sb+y+SCOTT_PINNACLE.height);
     // the crockets up its four arrises and the finial at its tip
@@ -1607,7 +1608,8 @@ export function buildWaverleyCityLandmarks(ground:Pick<Terrain,'rangeUnder'|'hei
     const e=[e0,e0*.7].find(e=>[at2(a-e,b-e),at2(a+e,b-e),at2(a+e,b+e),at2(a-e,b+e)].every(q=>inRing(q[0],q[1],ring)&&!inRing(q[0],q[1],upper)));if(e===undefined)continue;
     const lq=[at2(a-e,b-e),at2(a+e,b-e),at2(a+e,b+e),at2(a-e,b+e)];stoneShell(scott,lq,sb+y-.1,sb+y+.4);stonePyramid(scott,lq,sb+y+.4,sb+y+lh);break;}
    // and pinnacles along each side of the ledge between the clusters (SCOTT_PINNACLES.along), where the ledge holds one
-   for(const [sx,sz]of [[1,0],[-1,0],[0,1],[0,-1]])for(const f of P.along){const a=sx?sx*(R.L+U.L)/2:f*R.L,b2=sz?sz*(R.W+U.W)/2:f*R.W,e=Math.min(P.alongSide,.8*(sx?R.L-U.L:R.W-U.W))/2;
+   // (W25 pass 2c: none on the ledge at the last stage's foot, where they stood in front of its lancets, SCOTT_W25.last)
+   if(along)for(const [sx,sz]of [[1,0],[-1,0],[0,1],[0,-1]])for(const f of P.along){const a=sx?sx*(R.L+U.L)/2:f*R.L,b2=sz?sz*(R.W+U.W)/2:f*R.W,e=Math.min(P.alongSide,.8*(sx?R.L-U.L:R.W-U.W))/2;
     if(e<=.05)continue;const lq=[at2(a-e,b2-e),at2(a+e,b2-e),at2(a+e,b2+e),at2(a-e,b2+e)];if(!lq.every(q=>inRing(q[0],q[1],ring)&&!inRing(q[0],q[1],upper)))continue;
     crocketedPinnacle(scott,lq,sb+y-.1,.4,P.alongSpire,P.ledgeKnob,[.4],LIT);}};
   let y=wallTop,below=r;
@@ -1719,7 +1721,7 @@ export function buildWaverleyCityLandmarks(ground:Pick<Terrain,'rangeUnder'|'hei
   for(const [k,t]of SCOTT_TIERS.entries()){const ring=at(t.scale);if(!openStage(ring,t.scale,sb+y,sb+t.top,k===SCOTT_TIERS.length-1)){stoneShell(scott,ring,sb+y,sb+t.top);gallery(ring,sb+y,sb+t.top);}
    else{stoneShell(scott,ring,sb+t.top-.02,sb+t.top); // the stage's top, as the closed tier's (its cap under the walk and the tier above)
     canopies(ring,sb+t.top,k<SCOTT_TIERS.length-1);}
-gablets(ring,sb+t.top);pinnacles(below,y,ring);if(k<SCOTT_TIERS.length-1)walk(ring,sb+t.top);below=ring;y=t.top;}
+gablets(ring,sb+t.top);pinnacles(below,y,ring,k<SCOTT_TIERS.length-1);if(k<SCOTT_TIERS.length-1)walk(ring,sb+t.top);below=ring;y=t.top;}
   // W17: the spire off a ledge on the last tier's top (SCOTT_TIP.scale of the plan), the ledge's side pinnacles round its
   // foot, and the finial's collars near its tip
   const T=SCOTT_TIP;pinnacles(below,y,at(T.scale));

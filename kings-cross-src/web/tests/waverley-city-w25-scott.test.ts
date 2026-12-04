@@ -82,3 +82,13 @@ test('W25 C2 pass 2b: the last stage\'s lancets run 2.5 m or more under the need
  const T=SCOTT_TIERS,h=T.at(-1)!.top-T.at(-2)!.top-L.sill-L.head;assert.ok(h>=2.5,`${h.toFixed(2)} m of lancet`);
  assert.ok(City.SCOTT_GALLERY.sill===1&&City.SCOTT_GALLERY.head===1.2,'the other stages keep theirs');
 });
+
+test('W25 C2 pass 2c: no side pinnacles on the ledge at the last stage\'s foot, in front of its lancets; the lower ledges keep theirs',()=>{
+ const built=buildWaverleyCityLandmarks(flat);
+ try{const p=(built.group.getObjectByName('waverley-scott-monument') as THREE.Mesh).geometry.getAttribute('position');
+  // a side pinnacle's shaft top, 0.3 m over its ledge (crocketedPinnacle from 0.1 m under it, a 0.4 m shaft)
+  const at=(y:number)=>{let n=0;for(let i=0;i<p.count;i++)if(Math.abs(p.getY(i)-y)<1e-4)n++;return n;};
+  assert.equal(at(SCOTT_TIERS.at(-2)!.top+.3),0,'the last stage\'s foot');
+  for(const t of SCOTT_TIERS.slice(0,-2))assert.ok(at(t.top+.3)>=12,`the ledge at ${t.top} m`);
+ }finally{built.dispose();}
+});
