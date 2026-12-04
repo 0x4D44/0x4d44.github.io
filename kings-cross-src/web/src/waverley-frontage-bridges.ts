@@ -69,10 +69,16 @@ export const NORTH_PIER={springCourse:0xa29f95,springDepth:.42,stone:[0x625d59,0
   *  still read as a post from the frozen view; ASSUMED, photo-scaled).
   *  Wave 22 (F3, both frontage baselines d2579a64: R-wv1-a shows a heavier cap, a deep cornice and blocking): the shaft stops 0.5 m under
   *  the parapet's top, the cornice 0.42 m deep (was 0.24) and the blocking 0.24 m (was 0.18), so the cap is near twice as deep and its
-  *  crown 0.16 m over the parapet (was 0.06), still inside wave 7's 0.42 m bound (ASSUMED, photo-scaled). */
- shaft:-.5,cornice:.42,blocking:.24,
+  *  crown 0.16 m over the parapet (was 0.06), still inside wave 7's 0.42 m bound (ASSUMED, photo-scaled).
+  *  Wave 25 (F3, both frontage baselines 023634bf: the piers' caps thin, x 410-490 y 320-395 of wv-north-bridge-west; R-wv1-a and R-wv2-c2
+  *  show a heavy projecting cap standing above the parapet): the shaft stops 0.44 m under the parapet's top, the cornice 0.5 m deep (was
+  *  0.42) and the blocking 0.34 m (was 0.24), so the crown stands 0.4 m over the parapet (was 0.16), still inside wave 7's 0.42 m bound;
+  *  the cornice reaches `capReach` m past the deck edge (was 0.8, so it overhangs the shaft's 0.7 m rustication by about 0.25 m), its bed
+  *  mould `bedReach` (was 0.74) and the blocking `blockReach` (was the shaft's 0.65). ASSUMED, photo-scaled. */
+ shaft:-.44,cornice:.5,blocking:.34,capReach:.95,bedReach:.85,blockReach:.78,
  /** wave 7 (F3, R-wv1-a: rusticated masonry, read as plain dark blocks from the frozen view): a dark sunk joint under every course and
-  *  perpends `block` m apart, staggered half a block a course, `joint` m wide, laid on each outward face (ASSUMED, photo-scaled) */
+  *  perpends `block` m apart, staggered half a block a course, `joint` m wide, laid on each outward face (ASSUMED, photo-scaled)
+  *  Wave 25: no longer drawn (northPier); the paint's joints carry the coursing. */
  joint:.07,block:1.25,jointColour:0x34302d,
  /** pass 3b: the extra sun (bridgeSun) on the piers' outward faces, tuned from captures (ASSUMED) */
  lean:.5} as const;// wave 12 (F3, frontage baseline 90b121cd, both scorers: the piers near-black, MEASURED sRGB 45,43,44 at x 415-490, y 335-385 of wv-north-bridge-west, where R-wv1-a shows weathered grey-brown stone about 80-90): 0.75, and the courses a little lighter up to wave 7's sooty bound of 0x80 a channel (were 0x76716b, 0x645f5b, 0x7e7873, 0x5a5552; p1's 0.42 alone MEASURED 66,62,59; ASSUMED, tuned from captures). Wave 7 defect fix: no extra sun (0.12 read pale with the lighter pass-3 stone; br8: 0.3 MEASURED sRGB 69,65,60); wave 11: 0.1
@@ -193,7 +199,11 @@ export const WAVERLEY_GIRDER_SHADOW={top:.16,flange:.14,colour:0x4a3c31} as cons
  *  shows a solid plate-girder face in shade over the black under the deck): a plate `drop` m deep under each edge girder's bottom flange,
  *  its face `out` m past the deck edge (the web's), in a shaded `colour` with no extra sun (ASSUMED depth and tone, photo-scaled). It clears
  *  the trains: at the south end the deck is 8.7 m over the rails, so its foot stands 5.9 m over them. */
-export const WAVERLEY_GIRDER_PLATE={drop:1.05,out:.06,colour:0x6b6157} as const;
+/** Wave 25 (F4, both frontage baselines 023634bf: the fascia a thin dark band, Mound y about 455-478 along x 205-1280; R-wv2-b shows a
+ *  deeper, lighter plate-girder face under the parapet): the plate is the girder's lower web, lit as the web is (WAVERLEY_BRIDGE.lean.girder)
+ *  in a tan a step under the web's (the lower web further under the deck's overhang; was 0x6b6157 in shade), and the web's stiffeners run
+ *  down it to its foot, so the girder face reads about 2.4 m deep, the parapet's depth or more as the photo shows. ASSUMED tone. */
+export const WAVERLEY_GIRDER_PLATE={drop:1.05,out:.06,colour:0xc8b9a2} as const;
 /** Wave 10 (F4: the bridge's north end stopped in the air, x 0-200 in the Mound view): a dressed-stone end pier casing the girder ends,
  *  `along` m of the deck from its north end on each side, `proud` m past the parapet's face, from `below` m under the girders up to the
  *  coping's height (`over` 0: nothing stands above the coping, the wave-3 rule), with a pale cap; the end face closed in stone. No pier to the ground: the mapped tracks pass 1.8-2.4 m from the end
@@ -461,13 +471,15 @@ function fascia(b:Batch,f:Frame,deck:Deck,stiffener:number):void{
    wallBox(b,o(a,.06),o(c,.06),y-W.girder,y-.02,.05,web,.005);
    wallBox(b,o(a,.1),o(c,.1),y-W.girder,y-W.girder+W.flange,.1,flange,.005);
    // pass 3 (p1 score: the stiffeners ran up through the stone cornice band): from the flange to the cornice's underside only
-   obox(b,[o(a,.14)[0],y-(W.girder+W.cornice+.07)/2,o(a,.14)[1]],dir(a,c),[0,1,0],out,[W.stiffener.half,(W.girder-W.cornice-.07)/2-.02,W.stiffener.proud],C(W.colour.stiffener));
+   // wave 25: down the plate (WAVERLEY_GIRDER_PLATE) to its foot
+   {const lo=y-W.girder-WAVERLEY_GIRDER_PLATE.drop+.02,hi=y-W.cornice-.09;
+    obox(b,[o(a,.14)[0],(lo+hi)/2,o(a,.14)[1]],dir(a,c),[0,1,0],out,[W.stiffener.half,(hi-lo)/2,W.stiffener.proud],C(W.colour.stiffener));}
   }
-  leanOut(b,from,outwardOf(f,side),W.lean[part]);
-  // wave 12 (WAVERLEY_GIRDER_PLATE): the plate in shade under the girder, after the lean so it takes none
+  // wave 12 (WAVERLEY_GIRDER_PLATE): the plate under the girder; wave 25: lit as the web (before the lean, was after it, in shade)
   if(part==='girder'){const G=WAVERLEY_GIRDER_PLATE;
    for(let s=0;s+.2<f.length;s+=stiffener){const s1=Math.min(f.length,s+stiffener),a=f.at(s,side),c=f.at(s1,side),y=deck(f.at((s+s1)/2,side)),out:V3=side?dir(f.at(s,0),f.at(s,1)):dir(f.at(s,1),f.at(s,0));
     const o=(p:Pt,k:number):Pt=>[p[0]+out[0]*k,p[1]+out[2]*k];wallBox(b,o(a,G.out),o(c,G.out),y-W.girder-G.drop,y-W.girder,.05,C(G.colour),.005);}}
+  leanOut(b,from,outwardOf(f,side),W.lean[part]);
  }
 }
 /**
@@ -651,7 +663,6 @@ function northPier(b:Batch,f:Frame,deck:Deck,s0:number,s1:number,bottom:number){
  }
  for(const side of [0,1]){
   const sign=side===0?-1:1;
-  const end=bridgeBand(f,s0+.16,s1-.16,side,-sign*.63,sign*.65);
   // Wave 3 (R-wv1-a, R-wv2-c): a rusticated shaft from the ground, 0.64 m courses every other one 5 cm proud (ASSUMED from the photos),
   // a capital at the arch springing, the cornice at the deck and a cap about 1 m proud of the parapet, not a storey.
   const base=deck(f.at(sm,side)),cap=base+NORTH_BRIDGE.parapet+NORTH_PIER.shaft,litFrom=b.count,sideFrom=b.count;
@@ -661,12 +672,9 @@ function northPier(b:Batch,f:Frame,deck:Deck,s0:number,s1:number,bottom:number){
    const h=Math.floor(Math.abs(Math.sin((i+1)*12.9898+side*78.233+s0*.37)*43758.5453)*4)%4;
    bridgePrism(b,course,()=>y,()=>Math.min(y+.64,cap),P.stone[i%2?(h%2?3:1):h]);
   }
-  // wave 7 (F3): the rustication's joints on the outward face, 6 mm proud of the course they mark (NORTH_PIER.joint)
-  {const K=NORTH_PIER,out=outwardOf(f,side),jc=C(K.jointColour),face=(s:number,o:number,y:number):V3=>{const [x,z]=f.at(s,side+sign*o/f.width(s));return [x,y,z];};
-   const quad=(sa:number,sb:number,o:number,y0:number,y1:number)=>b.poly([face(sa,o,y0),face(sb,o,y0),face(sb,o,y1),face(sa,o,y1)],undefined,{facing:out,color:jc});
-   for(let y=bottom,i=0;y<cap;y+=.64,i++){const e=i%2?0:.05,top=Math.min(y+.64,cap);
-    if(i>0)quad(s0+.11,s1-.11,.706,y-K.joint/2,y+K.joint/2);
-    for(let s=s0+.16+K.block*(1+.5*(i%2));s<s1-.16-.3;s+=K.block)quad(s-K.joint/2,s+K.joint/2,.656+e,y,top);}}
+  // wave 25 (F3, both frontage baselines 023634bf: coarse coursing, x 410-490 y 320-395 and x 1040-1110 y 290-370 of wv-north-bridge-west;
+  // R-wv1-a: fine joints): wave 7's 7 cm geometry joints (dark quads every course and every 1.25 m) are gone, so the shaft's joints are
+  // the paint's antialiased ones alone (PAINT_MASONRY, at the rustication's courses), finer and on one block rhythm
   // pass 3b (p1 score: the piers MEASURED sRGB 28-33 from wv-north-bridge-west against R-wv1-a's 45-50): the outward face takes the
   // arcade's extra sun (bridgeSun), as the fill and fascia beside it do
   leanOut(b,litFrom,outwardOf(f,side),NORTH_PIER.lean);
@@ -684,11 +692,11 @@ function northPier(b:Batch,f:Frame,deck:Deck,s0:number,s1:number,bottom:number){
     b.poly([at(s0,y1-I.depth),at(s1,y1-I.depth),at(s1,y1-I.depth+I.shadow),at(s0,y1-I.depth+I.shadow)],undefined,{facing:outwardOf(f,side),color:C(I.shadowColour)});}}
   // wave 6 (F3, R-wv1-a: a modest cap, not a square post): a projecting dressed cornice and a low blocking course over it
   const K=NORTH_PIER;
-  bridgePrism(b,bridgeBand(f,s0,s1,side,-sign*.92,sign*.8),()=>cap,()=>cap+K.cornice,P.dressing);// to the footprint's reach
-  bridgePrism(b,end,()=>cap+K.cornice,()=>cap+K.cornice+K.blocking,P.stone[3]);
+  bridgePrism(b,bridgeBand(f,s0,s1,side,-sign*.92,sign*K.capReach),()=>cap,()=>cap+K.cornice,P.dressing);// wave 25: past the footprint's reach
+  bridgePrism(b,bridgeBand(f,s0+.16,s1-.16,side,-sign*.63,sign*K.blockReach),()=>cap+K.cornice,()=>cap+K.cornice+K.blocking,P.stone[3]);
   // wave 15 (NORTH_PIER.bed): a bed mould under the cornice, between the shaft's face and the cornice's reach, so the cap reads moulded
   // (its 4 cm underside over the shaft is not drawn: a vertical `hidden` drops the bottom face only)
-  {const from=b.count;bridgePrism(b,bridgeBand(f,s0+.08,s1-.08,side,-sign*K.bed[1]!,sign*.74),()=>cap-K.bed[0]!,()=>cap,P.dressing,[0,1,0]);leanOut(b,from,outwardOf(f,side),K.lean);}
+  {const from=b.count;bridgePrism(b,bridgeBand(f,s0+.08,s1-.08,side,-sign*K.bed[1]!,sign*K.bedReach),()=>cap-K.bed[0]!,()=>cap,P.dressing,[0,1,0]);leanOut(b,from,outwardOf(f,side),K.lean);}
   // wave 15: the east pier's deck-side faces, which the west views see over the parapet, take the outward faces' lean
   if(side===1)leanOut(b,sideFrom,outwardOf(f,0),K.lean);
   caps.push({deck:base,crown:cap+K.cornice+K.blocking,spring});

@@ -75,11 +75,14 @@ test('wave 12 F4: the parapet is taller, two raised panels a bay standing proud 
  assert.ok(luma(W.lit)>luma(W.panel),'the lit margin brighter than the panel');
 });
 
-test('wave 12 F4: a solid shaded plate under each edge girder, unlit, its foot clear of the trains',()=>{
+test('wave 12 F4: a solid plate under each edge girder, its foot clear of the trains',()=>{
  const G=WAVERLEY_GIRDER_PLATE,wb=frontage.waverleyBridge,v=all(G.colour);
  const count=Math.round(wb.frame.length/2.2);
  assert.ok(v.length>=2*24*(count-1),`${v.length} plate vertices`);
- assert.ok(v.every(i=>SUN.getX(i)===0),'no extra sun');
+ // re-pinned wave 25 (deliberate; F4, both frontage baselines 023634bf: the plate read as a thin dark band under the girder, Mound y 455-478,
+ // where R-wv2-b shows a deeper, lighter plate-girder face): the plate is now the girder's lower web, its outward faces lit as the web's
+ // (was: no extra sun on any face); the rest of the box still takes none
+ assert.ok(v.some(i=>SUN.getX(i)===Math.fround(WAVERLEY_BRIDGE.lean.girder))&&v.every(i=>SUN.getX(i)===0||SUN.getX(i)===Math.fround(WAVERLEY_BRIDGE.lean.girder)),'lit as the web');
  const drop=v.map(i=>wb.deck([P.getX(i),P.getZ(i)])-P.getY(i));
  // (the plate is drawn level per 2.2 m bay while the deck grades about 0.012 m a metre, so 0.03 m of slack)
  assert.ok(Math.min(...drop)>=WAVERLEY_BRIDGE.girder-.03&&Math.max(...drop)<=WAVERLEY_BRIDGE.girder+G.drop+.03,'from the girder\'s foot down drop m');
