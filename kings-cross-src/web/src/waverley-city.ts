@@ -307,7 +307,7 @@ export function cragPlug(b:Batch,ground:Pick<Terrain,'heightAt'>):void{
  *  near-flat seat, so the ledge seat starts at n.y .5 and the clumps cover more. ASSUMED, after R-wv3-a. */
 export const CASTLE_BASALT={tone:[90,89,86] as const,warp:1.2,col:4,colVary:1.4,joint:.14,jointBreak:[.42,.62] as [number,number],jointRun:3.5,cleft:.45,cleftFill:.4,shelf:[4,9] as [number,number],lip:.3,undercut:.4,grade:.15,columnAmp:.1,patch:9,patchAmp:.1,lit:[.55,1.85] as [number,number],litAt:[.4,.65] as [number,number],fill:.85,sunGate:[.5,1.5] as [number,number],fillTint:[.93,.98,1.12] as const,west:.45,westEase:[-.7,.2] as [number,number],topDim:.6,far:[450,800] as [number,number],wrap:1.2,flatten:.4,crest:45,crestFlat:.97,
  shelfTilt:.2,shelfDrop:.4,shelfThick:[.55,1.5] as [number,number],lipFade:12,jointDrop:.4,colSwing:5,recess:.45,recessShare:.34,recessRun:6,jointWander:[.5,1.8] as [number,number],jointLip:.5,lipBand:[1.15,2.6] as [number,number],grain:.1,grainCell:.6,litFlat:[.4,.35,.2] as [number,number,number],fillFoot:.3,fillFall:[52,68] as [number,number],recessDepth:[.12,.5] as [number,number],recessBand:6.5,recessWander:3,
- scrub:{halo:2.6,cleftCell:[2.5,1.2] as [number,number],cleftAt:[.42,.52] as [number,number],ledge:[.5,.64] as [number,number],ledgeY:[52,56] as [number,number],ledgeCell:2.2,ledgeAt:[.34,.44] as [number,number],tone:.9,dark:[.018,.032,.011] as const,light:[.05,.07,.026] as const}} as const;
+ scrub:{halo:2.6,cleftCell:[2.5,1.2] as [number,number],cleftAt:[.42,.52] as [number,number],ledgeBias:.3,ledgeMid:.55,ledgeY:[52,56] as [number,number],ledgeCell:2.2,ledgeAt:[.34,.44] as [number,number],tone:.9,dark:[.018,.032,.011] as const,light:[.05,.07,.026] as const}} as const;
 const castleBasaltTone=()=>CASTLE_BASALT.tone.map(c=>Math.pow(c/255,2.2));
 /** The GLSL helpers both crag materials share (CASTLE_BASALT): a value noise and the basalt colour at a world point and normal. */
 function castleBasaltGlsl(map:string):string{
@@ -377,8 +377,12 @@ vec3 castleBasalt( vec3 w, vec3 n ) {
  // Pass 2 (landing scorer, w25 crag p1: the face bare where the owner's ruling and R-wv3-a put scrub in the clefts; a dark facet plate
  // exposed on the ledge under the wall foot, x 825-857, y 411-428): dark-green scrub in runs along some clefts and their halo (a noise
  // drawn out down the cleft), and on the near-flat ledges just under the wall foot, in clumps (ledgeCell m), as BASE's green ledges
- float scC = c.z*smoothstep( ${B.scrub.cleftAt[0].toFixed(2)}, ${B.scrub.cleftAt[1].toFixed(2)}, castleBasaltNoise( vec3( q.x/${B.scrub.cleftCell[0].toFixed(2)}, q.y/${B.scrub.cleftCell[1].toFixed(2)}, q.z/${B.scrub.cleftCell[0].toFixed(2)} ) + 9.3 ) );
- float scL = near*smoothstep( ${B.scrub.ledge[0].toFixed(2)}, ${B.scrub.ledge[1].toFixed(2)}, n.y )*smoothstep( ${B.scrub.ledgeY[0].toFixed(1)}, ${B.scrub.ledgeY[1].toFixed(1)}, w.y )*smoothstep( ${B.scrub.ledgeAt[0].toFixed(2)}, ${B.scrub.ledgeAt[1].toFixed(2)}, castleBasaltNoise( q/${B.scrub.ledgeCell.toFixed(2)} + 4.1 ) );
+ // pass 3 (landing scorer, w25 crag p2: a regular ladder of green dashes on the gentle west ramp, x 612-700, y 378-395, the columns'
+ // joints repeating there): cleft scrub on the steep faces only (steepK)
+ float scC = steepK*c.z*smoothstep( ${B.scrub.cleftAt[0].toFixed(2)}, ${B.scrub.cleftAt[1].toFixed(2)}, castleBasaltNoise( vec3( q.x/${B.scrub.cleftCell[0].toFixed(2)}, q.y/${B.scrub.cleftCell[1].toFixed(2)}, q.z/${B.scrub.cleftCell[0].toFixed(2)} ) + 9.3 ) );
+ // pass 3 (landing scorer, w25 crag p2: scrub cut to triangles on the left crest, x 470-560, y 395-430: the n.y gate stepped at each
+ // facet's edge): the normal only biases the world noise's threshold (ledgeBias about ledgeMid), so a clump's edge follows the noise
+ float scL = near*smoothstep( ${B.scrub.ledgeY[0].toFixed(1)}, ${B.scrub.ledgeY[1].toFixed(1)}, w.y )*smoothstep( ${B.scrub.ledgeAt[0].toFixed(2)}, ${B.scrub.ledgeAt[1].toFixed(2)}, castleBasaltNoise( q/${B.scrub.ledgeCell.toFixed(2)} + 4.1 ) + ${B.scrub.ledgeBias.toFixed(2)}*( n.y - ${B.scrub.ledgeMid.toFixed(2)} ) );
  vec3 scrub = ${B.scrub.tone.toFixed(2)}*mix( vec3( ${B.scrub.dark.map(v=>v.toFixed(3)).join(', ')} ), vec3( ${B.scrub.light.map(v=>v.toFixed(3)).join(', ')} ), castleBasaltNoise( q/0.9 + 2.0 ) );
  return mix( rock, scrub, max( scC, scL ) );
 }`;
