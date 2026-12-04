@@ -8,12 +8,12 @@ import * as THREE from 'three';
 import * as City from '../src/waverley-city.ts';
 import {buildWaverleyCityLandmarks,SCOTT_TIERS,SCOTT_SPIRE,scottSoot} from '../src/waverley-city.ts';
 import {rectangleOf} from '../src/waverley-city-roofs.ts';
-import {SCOTT_FACES} from '../src/waverley-city-monuments.ts';
+import {SCOTT_FACES,SCOTT_ARCH} from '../src/waverley-city-monuments.ts';
 import type {Pt} from '../../core/geo.ts';
 import cityData from '../src/data/waverley-city.json' with {type:'json'};
 
 const flat={heightAt:()=>0,rangeUnder:()=>({min:0,max:0,mean:0})};
-type W25={hood:{out:number;soffit:number;shade:number;crockets:readonly number[]};pier:{side:number;out:number;drop:number;over:number};tint:{body:readonly number[];upper:readonly number[]}};
+type W25={hood:{out:number;soffit:number;shade:number;crockets:readonly number[]};pier:{side:number;out:number;set:number;drop:number;top:number};tint:{body:readonly number[];upper:readonly number[]}};
 const w25=()=>{const W=(City as unknown as {SCOTT_W25?:W25}).SCOTT_W25;assert.ok(W,'SCOTT_W25');return W;};
 const spire=()=>cityData.scott.parts.find(p=>p.id===SCOTT_SPIRE)!;
 const scaled=(k:number):Pt[]=>{const r=spire().ring as Pt[],c=r.reduce((a,q)=>[a[0]+q[0]/r.length,a[1]+q[1]/r.length],[0,0]);return r.map(q=>[c[0]+(q[0]-c[0])*k,c[1]+(q[1]-c[1])*k] as Pt);};
@@ -39,13 +39,14 @@ test('W25 C2: each open stage face carries a gabled canopy, a lit front off the 
     if(grey(i,W.hood.soffit)&&out>W.hood.out-.01&&out<W.hood.out+.01)soffit++;
     if(grey(i,W.hood.shade)&&y<t.top&&Math.abs(out-.03)<1e-3)shade++;
     if(grey(i,SCOTT_FACES.lit)&&Math.abs(out-W.hood.out)<1e-3)front++;
-    if(Math.abs(y-(t.top+W.pier.over))<1e-4&&Math.abs(a-W.pier.out)<1e-3&&Math.abs(b-W.pier.out)<1e-3)pier++;}
+    if(Math.abs(y-(t.top-W.pier.top))<1e-4&&Math.max(a,b)>W.pier.out-1e-3&&Math.max(a,b)<W.pier.out+1e-3&&Math.min(a,b)<=-W.pier.set+1e-3&&Math.min(a,b)>=-W.pier.set-W.pier.side-1e-3)pier++;}
    // the soffit's outer edge and its end: 4 faces x 2 rakes x (2 + 2) corners; the shadow, 4 corners on each of 4 faces; the fronts
    assert.ok(soffit>=4*2*4,`stage ${k}: ${soffit} soffit corners out ${W.hood.out} m`);
    assert.ok(shade>=4*4,`stage ${k}: ${shade} shadow corners`);
    assert.ok(front>=4*2*4,`stage ${k}: ${front} lit canopy-front corners`);
-   // a corner pier's outer arris top, out past both faces, at each of the four corners of a stage with a walk over it
-   if(k<SCOTT_TIERS.length-1)assert.ok(pier>=4,`stage ${k}: ${pier} corner pier tops`);else assert.equal(pier,0,'the last stage, under the needle, keeps its slim outline');}
+   // the angle buttresses' outer top corners, `out` proud of a face and set back from the arris: two each, two buttresses at each of
+   // the four corners of a stage with a walk over it
+   if(k<SCOTT_TIERS.length-1)assert.ok(pier>=4*2*2,`stage ${k}: ${pier} angle buttress tops`);else assert.equal(pier,0,'the last stage, under the needle, keeps its slim outline');}
  }finally{built.dispose();}
 });
 
@@ -58,4 +59,8 @@ test('W25 C2: by day the stone is cooler and darker up the spire, graded from th
  const plain={vertexShader:THREE.ShaderLib.lambert.vertexShader,fragmentShader:THREE.ShaderLib.lambert.fragmentShader,uniforms:{}};
  scottSoot(new THREE.MeshLambertMaterial()).onBeforeCompile(plain as never,undefined as never);
  assert.ok(!plain.fragmentShader.includes('vec3( 1.0 ), clamp( uScottNight'),'only the monument\'s own stone (with its height range) takes it');
+});
+
+test('W25 C2 (s2 gap 2): the arches\' outer order is cut deeper and its reveals in deeper shade',()=>{
+ const A=SCOTT_ARCH as {recess:number;reveal:number};assert.ok(A.recess>=.4&&A.reveal<=.6,`recess ${A.recess}, reveal ${A.reveal}`);
 });

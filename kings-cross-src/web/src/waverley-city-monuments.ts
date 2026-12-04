@@ -893,7 +893,9 @@ export const SCOTT_SET={weather:.3,gableMin:.3,gablePitch:1.4,gableMax:1.4,finia
  *  brighter by day than the sunlit outer stone, cooler than the floodlit stone at night): a shadowed vault in warm sandstone, the reveals
  *  `reveal` (a step darker than the face), the canopy's walls `inner` at their foot darkening to `crown` at the vault's springing, and
  *  the arches' inner faces, the vault's crown, `crown`; all under half the sunlit face's tone, warm so the floodlight keeps them warm. ASSUMED, by eye off R-wv3-b. */
-export const SCOTT_ARCH={inset:.32,recess:.3,hood:.22,hoodOut:.14,gableSpan:3,rake:.24,gableTop:.4,crockets:4,knob:.2,reveal:.8,inner:[.5,.44,.36],crown:[.26,.23,.19]} as const;
+/** W25 C2 (023634bf city baseline s2, gap 2: the main-stage faces, x 560-735 y 420-600, little carved depth round the arches): the
+ *  outer order `recess` 0.3 to 0.42 m deep and its reveals and soffits `reveal` 0.8 to 0.6, so the orders read as cut back in shade. ASSUMED. */
+export const SCOTT_ARCH={inset:.32,recess:.42,hood:.22,hoodOut:.14,gableSpan:3,rake:.24,gableTop:.4,crockets:4,knob:.2,reveal:.6,inner:[.5,.44,.36],crown:[.26,.23,.19]} as const;
 /** W20 C2 (318381d5 baselines, both city scorers: from wv-scott-monument the lower stage's faces, x 575-735 y 300-610, flat panels where
  *  R-wv3-b shows statue niches under canopies and deep shadowed recesses on every stage; the buttresses' lower blocks plain prisms): a
  *  canopied niche `width` m wide, framed out from the solid face by jambs `jamb` m wide and `deep` m deep, its back in `back` of the
