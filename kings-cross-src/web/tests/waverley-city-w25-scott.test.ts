@@ -13,7 +13,7 @@ import type {Pt} from '../../core/geo.ts';
 import cityData from '../src/data/waverley-city.json' with {type:'json'};
 
 const flat={heightAt:()=>0,rangeUnder:()=>({min:0,max:0,mean:0})};
-type W25={hood:{out:number;soffit:number;shade:number;crockets:readonly number[]};pier:{side:number;out:number;set:number;drop:number;top:number};tint:{body:readonly number[];upper:readonly number[]}};
+type W25={hood:{rake:number;out:number;soffit:number;shade:number;crockets:readonly number[]};pier:{side:number;out:number;set:number;drop:number;top:number};tint:{body:readonly number[];upper:readonly number[]}};
 const w25=()=>{const W=(City as unknown as {SCOTT_W25?:W25}).SCOTT_W25;assert.ok(W,'SCOTT_W25');return W;};
 const spire=()=>cityData.scott.parts.find(p=>p.id===SCOTT_SPIRE)!;
 const scaled=(k:number):Pt[]=>{const r=spire().ring as Pt[],c=r.reduce((a,q)=>[a[0]+q[0]/r.length,a[1]+q[1]/r.length],[0,0]);return r.map(q=>[c[0]+(q[0]-c[0])*k,c[1]+(q[1]-c[1])*k] as Pt);};
@@ -34,15 +34,22 @@ test('W25 C2: each open stage face carries a gabled canopy, a lit front off the 
   let lo=spire().height-spire().roofHeight;
   for(const [k,t]of SCOTT_TIERS.entries()){const R=rectangleOf(scaled(t.scale)),v:Pt=[-R.u[1],R.u[0]],y0=lo,y1=t.top+3.5;lo=t.top;
    const off=(i:number)=>{const dx=p.getX(i)-R.c[0],dz=p.getZ(i)-R.c[1];return [Math.abs(dx*R.u[0]+dz*R.u[1])-R.L,Math.abs(dx*v[0]+dz*v[1])-R.W];};
-   let soffit=0,shade=0,front=0,pier=0;
+   let soffit=0,shade=0,front=0,pier=0,down=0;const nm=m.geometry.getAttribute('normal');
    for(let i=0;i<p.count;i++){const y=p.getY(i);if(y<y0||y>y1)continue;const [a,b]=off(i),out=Math.max(a,b);
     if(grey(i,W.hood.soffit)&&out>W.hood.out-.01&&out<W.hood.out+.01)soffit++;
+    // pass 2: the canopy's outer soffit corners (out `out` m, over the lancets' heads) never face the ground alone (black by day)
+    if(Math.abs(out-W.hood.out)<1e-3&&y>t.top-City.SCOTT_GALLERY.head-1e-4&&y<t.top&&nm.getY(i)<-.5)down++;
     if(grey(i,W.hood.shade)&&y<t.top&&Math.abs(out-.03)<1e-3)shade++;
-    if(grey(i,SCOTT_FACES.lit)&&Math.abs(out-W.hood.out)<1e-3)front++;
+    if(grey(i,SCOTT_FACES.lit)&&Math.abs(out-W.hood.out)<1e-3){front++;
+     // pass 2 (w25 p1 landing scorer: the gable covered the top stage's lancets): the canopy springs at the lancets' points (its
+     // coping's lower edge a rake's width under them, outside the outer lancet), not 0.5-0.9 m down at their springing as in pass 1
+     if(Math.min(a,b)<-.6&&y<t.top)assert.ok(y>=t.top-City.SCOTT_GALLERY.head-W.hood.rake-1e-4,`stage ${k}: a canopy front corner at ${y.toFixed(2)} m, down over the lancets`);}
     if(Math.abs(y-(t.top-W.pier.top))<1e-4&&Math.max(a,b)>W.pier.out-1e-3&&Math.max(a,b)<W.pier.out+1e-3&&Math.min(a,b)<=-W.pier.set+1e-3&&Math.min(a,b)>=-W.pier.set-W.pier.side-1e-3)pier++;}
    // the soffit's outer edge and its end: 4 faces x 2 rakes x (2 + 2) corners; the shadow, 4 corners on each of 4 faces; the fronts
    assert.ok(soffit>=4*2*4,`stage ${k}: ${soffit} soffit corners out ${W.hood.out} m`);
-   assert.ok(shade>=4*4,`stage ${k}: ${shade} shadow corners`);
+   // (pass 2: graded, the stone at the lancets' points to `shade` under the canopy: two corners a face in the shade's tone)
+   assert.equal(down,0,`stage ${k}: ${down} canopy corners turned down`);
+   assert.ok(shade>=4*2,`stage ${k}: ${shade} shadow corners`);
    assert.ok(front>=4*2*4,`stage ${k}: ${front} lit canopy-front corners`);
    // the angle buttresses' outer top corners, `out` proud of a face and set back from the arris: two each, two buttresses at each of
    // the four corners of a stage with a walk over it
@@ -63,4 +70,8 @@ test('W25 C2: by day the stone is cooler and darker up the spire, graded from th
 
 test('W25 C2 (s2 gap 2): the arches\' outer order is cut deeper and its reveals in deeper shade',()=>{
  const A=SCOTT_ARCH as {recess:number;reveal:number};assert.ok(A.recess>=.4&&A.reveal<=.6,`recess ${A.recess}, reveal ${A.reveal}`);
+});
+
+test('W25 C2 pass 2: no unlit ink on the canopies: the soffit in the stone, shaded with the face\'s normal; the shade under them not near-black',()=>{
+ const W=w25();assert.ok(W.hood.soffit>=.9&&W.hood.shade>=.6,`soffit ${W.hood.soffit}, shade ${W.hood.shade}`);
 });
