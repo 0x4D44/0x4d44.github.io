@@ -663,11 +663,13 @@ export const LAWN_MOWN={box:[-940,-60,-80,490] as const,width:5,soft:.3,amp:.12,
 /** W25 C3 (both city baselines, 023634bf: at night the Scott lawn stays bright green): after dark a mown lawn near the eye (the cover's
  *  crispLawn mask) keeps `dark` of its albedo, desaturated to `sat` about its luminance, by the night level. ASSUMED; night only
  *  (waverley-night.ts adds it to the night program; the day program only defines WAVERLEY_CRISP_LAWN). */
-export const LAWN_NIGHT={dark:.55,sat:.45} as const;
+export const LAWN_NIGHT={dark:.75,sat:.6} as const; // own capture p1: .55/.45 sank the lawn into the paths' tone
 /** W25 C6 (both city baselines, 023634bf: the Calton lane, panorama x 310-510, y 555-640, a stretched grey ramp, 100-125 m off and past
  *  STREET_NEAR's reach; MEASURED, Node raycast from the panorama eye): inside CALTON_VERGE's box the street's crisp edges, grain and worn
  *  patches (STREET_NEAR) reach out to `far` m (eased between), so the lane reads as a surfaced lane, not a blurred ramp. ASSUMED. */
-export const LANE_NEAR={far:[140,175] as const} as const;
+// own capture p1: STREET_NEAR's grain is gone by 0.15 m a pixel and the lane is 100-125 m off at a grazing angle, so the lane takes its own
+// `grain.amp` grain on `grain.cells` m (faded by `grain.fade` of a cell a pixel) and is toned `tone` (the pale ramp toward tarmac)
+export const LANE_NEAR={far:[140,175] as const,grain:{cells:[.9,2.6] as const,amp:.16,fade:[.5,1.2] as const},tone:.84} as const;
 export const STREET_NEAR={near:[50,80],bare:.25,edge:[.015,.05],crisp:.85,cells:[.07,.22,1.4],mix:[.4,.35,.25],amp:.16,fade:[.03,.15],patchCell:6,patch:[.62,.78],patchTone:.88} as const;
 /** W22 C3 (city scorer s1, d2579a64: wv-scott-monument x 0-1000, y 590-760, the paths wide grey bands with wavy, terrain-draped edges;
  *  R-wv3-b shows crisp, narrow, dark tarmac). The map's 1 m texel draws a path's edge as the bilinear field's half-way line, which wanders
@@ -743,6 +745,9 @@ export function groundCrisp<M extends THREE.MeshLambertMaterial>(m:M):M{
      float grain = ${S.cells.map((c,i)=>`${f(S.mix[i])} * tuftNoise( vCrispW.xz / ${f(c)} + ${f(11.3+i*5.1)} )`).join(' + ')};
      float patchy = smoothstep( ${f(S.patch[0])}, ${f(S.patch[1])}, tuftNoise( vCrispW.xz / ${f(S.patchCell)} + 2.9 ) );
      crisp *= mix( 1.0, ( 1.0 + ${f(S.amp)} * ( 2.0 * grain - 1.0 ) * stFine ) * mix( 1.0, ${f(S.patchTone)}, patchy ), stOn );
+     // W25 C6: the Calton lane's own grain at its range, and its tone (LANE_NEAR)
+     float lnG = 0.6 * tuftNoise( vCrispW.xz / ${f(LANE_NEAR.grain.cells[0])} + 8.1 ) + 0.4 * tuftNoise( vCrispW.xz / ${f(LANE_NEAR.grain.cells[1])} + 2.2 );
+     crisp *= mix( 1.0, ${f(LANE_NEAR.tone)} * ( 1.0 + ${f(LANE_NEAR.grain.amp)} * ( 2.0 * lnG - 1.0 ) * ( 1.0 - smoothstep( ${f(LANE_NEAR.grain.fade[0]*LANE_NEAR.grain.cells[0])}, ${f(LANE_NEAR.grain.fade[1]*LANE_NEAR.grain.cells[0])}, stPx ) ) ), stLane * ( 1.0 - smoothstep( ${f(S.bare)}, 0.5, kg ) ) );
     } }
    diffuseColor.rgb = mix( c0, crisp, crispNear );
    // W18 C3: a mown lawn lit as one even sheet (LAWN_EVEN)

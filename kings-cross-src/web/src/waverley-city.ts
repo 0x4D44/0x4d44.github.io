@@ -296,12 +296,14 @@ export function cragPlug(b:Batch,ground:Pick<Terrain,'heightAt'>):void{
  *  flat): the soft scrub and ivy taken out of the basalt (the crag's drawn scrub clumps, waverley-crag-scrub, stay the bushes); the joints
  *  shallower (`cleft` .2 to .42, the fill kept out of them `cleftFill` .95 to .5, so a core reads about luma 30-40, not ink) with a wider
  *  lit lip (`jointLip` .22 to .5, over `lipBand` joint widths); the recesses `recess` .3 to .45; the albedo `tone` a touch lighter and
- *  more neutral; the fill `fill` .8 to 1.1 but cooler (`fillTint`, the shade's sky bounce: the rock read yellow), falling to `fillFoot`
- *  .3 of itself below `fillFall` 46-63 m (world y: the crest lit, the face under it in shade), and `west` of itself on faces turned west
+ *  more neutral; the fill `fill` .8 to .85 but cooler (`fillTint`, the shade's sky bounce: the rock read yellow), falling to `fillFoot`
+ *  .3 of itself below `fillFall` 52-68 m (world y: the crest lit, the face under it in shade; own capture p1: at 1.1 over 46-63 m the
+ *  crest band out-shone the walls, 107 against 87 luma), gone with the sun (`sunGate`, the first light's mean colour: by night the moon's
+ *  fill lit the rock edge to edge over the flood's pools), and `west` of itself on faces turned west
  *  (world normal x, eased over `westEase`); the up-facing crest planes' sun cut `topDim` .6 to .7; the broad mottle `patchAmp` .15 to .1.
  *  ASSUMED, after R-wv3-a. */
-export const CASTLE_BASALT={tone:[90,89,86] as const,warp:1.2,col:4,colVary:1.4,joint:.14,jointBreak:[.42,.62] as [number,number],jointRun:7,cleft:.42,cleftFill:.5,shelf:[4,9] as [number,number],lip:.3,undercut:.4,grade:.15,columnAmp:.1,patch:9,patchAmp:.1,lit:[.55,1.85] as [number,number],litAt:[.4,.65] as [number,number],fill:1.1,fillTint:[.93,.98,1.12] as const,west:.45,westEase:[-.7,.2] as [number,number],topDim:.7,far:[450,800] as [number,number],wrap:1.2,flatten:.4,crest:45,crestFlat:.97,
- shelfTilt:.2,shelfDrop:.4,shelfThick:[.55,1.5] as [number,number],lipFade:12,jointDrop:.4,colSwing:5,recess:.45,recessShare:.34,recessRun:6,jointWander:[.5,1.8] as [number,number],jointLip:.5,lipBand:[1.15,2.6] as [number,number],grain:.1,grainCell:.6,litFlat:[.4,.35,.2] as [number,number,number],fillFoot:.3,fillFall:[46,63] as [number,number],recessDepth:[.12,.5] as [number,number],recessBand:6.5,recessWander:3} as const;
+export const CASTLE_BASALT={tone:[90,89,86] as const,warp:1.2,col:4,colVary:1.4,joint:.14,jointBreak:[.42,.62] as [number,number],jointRun:7,cleft:.42,cleftFill:.5,shelf:[4,9] as [number,number],lip:.3,undercut:.4,grade:.15,columnAmp:.1,patch:9,patchAmp:.1,lit:[.55,1.85] as [number,number],litAt:[.4,.65] as [number,number],fill:.85,sunGate:[.5,1.5] as [number,number],fillTint:[.93,.98,1.12] as const,west:.45,westEase:[-.7,.2] as [number,number],topDim:.7,far:[450,800] as [number,number],wrap:1.2,flatten:.4,crest:45,crestFlat:.97,
+ shelfTilt:.2,shelfDrop:.4,shelfThick:[.55,1.5] as [number,number],lipFade:12,jointDrop:.4,colSwing:5,recess:.45,recessShare:.34,recessRun:6,jointWander:[.5,1.8] as [number,number],jointLip:.5,lipBand:[1.15,2.6] as [number,number],grain:.1,grainCell:.6,litFlat:[.4,.35,.2] as [number,number,number],fillFoot:.3,fillFall:[52,68] as [number,number],recessDepth:[.12,.5] as [number,number],recessBand:6.5,recessWander:3} as const;
 const castleBasaltTone=()=>CASTLE_BASALT.tone.map(c=>Math.pow(c/255,2.2));
 /** The GLSL helpers both crag materials share (CASTLE_BASALT): a value noise and the basalt colour at a world point and normal. */
 function castleBasaltGlsl(map:string):string{
@@ -378,6 +380,8 @@ const castleBasaltFill=(weight:string,world:string)=>`#if NUM_DIR_LIGHTS > 0
   fillK *= 1.0 - smoothstep( ${CASTLE_BASALT.far[0].toFixed(1)}, ${CASTLE_BASALT.far[1].toFixed(1)}, length( ${world} - cameraPosition ) );
   // pass 3 (scorer, w24 crag p2: the lit rock out-shone the walls): the middle and lower face fall into shade
   fillK *= mix( ${CASTLE_BASALT.fillFoot.toFixed(2)}, 1.0, smoothstep( ${CASTLE_BASALT.fillFall[0].toFixed(1)}, ${CASTLE_BASALT.fillFall[1].toFixed(1)}, ${world}.y ) );
+  // W25 (own capture p1: by night the moon's fill lit the rock edge to edge): the fill only under the sun (CASTLE_BASALT.sunGate)
+  fillK *= smoothstep( ${CASTLE_BASALT.sunGate[0].toFixed(2)}, ${CASTLE_BASALT.sunGate[1].toFixed(2)}, dot( directionalLights[ 0 ].color, vec3( 0.3333 ) ) );
   // W25 (scorers, 023634bf: R-wv3-a's west faces in shade): the faces turned west keep CASTLE_BASALT.west of the fill
   fillK *= mix( ${CASTLE_BASALT.west.toFixed(2)}, 1.0, smoothstep( ${CASTLE_BASALT.westEase[0].toFixed(2)}, ${CASTLE_BASALT.westEase[1].toFixed(2)}, ( vec4( normal, 0.0 ) * viewMatrix ).x ) );
   reflectedLight.directDiffuse *= 1.0 - ${weight} * ${CASTLE_BASALT.topDim.toFixed(2)} * smoothstep( 0.55, 0.9, ( vec4( normal, 0.0 ) * viewMatrix ).y );
@@ -471,7 +475,7 @@ export const CALTON_SCRUB={cells:[5,2],mix:[.6,.4],at:[.34,.46],toneCell:1.8,dar
  *  m passes `tussock.at` (`tussock.dark` of the tone), and a `mid.amp` shading on `mid.cell` m; each fades out as a pixel spans more than
  *  `fade` of its cell (no shimmer at the grazing far edge). ASSUMED, after R-wv3-c2/-c: rough hill grass in clumps and dry patches. */
 export const CALTON_LAWN={box:[200,720,-560,-140] as const,flat:.8,grass:[.18,.32],sat:.68,amp:.14,cell:7,strawCell:26,strawAt:[.55,.72],straw:.4,edge:30,far:[60,220],farSat:.92,farStraw:.3,strawTint:[1.25,1.1,.55],
- near:[35,70] as [number,number],fade:[.25,.6] as [number,number],patch:{cell:3.2,at:[.56,.64] as [number,number],straw:.55},tussock:{cells:[.8,2.1] as [number,number],at:[.6,.66] as [number,number],dark:.68},mid:{cell:1.6,amp:.16}} as const;
+ near:[35,70] as [number,number],fade:[.25,.6] as [number,number],patch:{cell:3.2,at:[.56,.64] as [number,number],straw:.55},tussock:{cells:[.5,1.3] as [number,number],at:[.62,.68] as [number,number],dark:.8},mid:{cell:1.6,amp:.16}} as const;
 export function caltonRockFace<M extends THREE.Material>(m:M):M{
  const before=m.onBeforeCompile,key=m.customProgramCacheKey(),[x0,x1,z0,z1]=CALTON_CRAG.box.map(v=>v.toFixed(1)),F=CALTON_ROCK_FACE;
  const lin=(c:number)=>Math.pow(c/255,2.2),tone=CALTON_CRAG.tones.map(h=>{const v=parseInt(h.slice(1),16);return [lin((v>>16)&255),lin((v>>8)&255),lin(v&255)];}).reduce((a,c)=>a.map((x,i)=>x+c[i]/CALTON_CRAG.tones.length),[0,0,0]).map(v=>v*F.tone);

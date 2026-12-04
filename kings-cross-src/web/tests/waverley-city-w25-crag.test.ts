@@ -30,6 +30,7 @@ test('W25 C1/C6: the joints shallow with a lit lip; the rock cooler, lit at the 
  const fs=fsOf(scene.group,'waverley-castle-crag');
  assert.match(fs,/fillK \*= mix\( [\d.]+, 1\.0, smoothstep\( -0\.70, 0\.20, \( vec4\( normal, 0\.0 \) \* viewMatrix \)\.x \) \);/,'the west cut on the world normal');
  assert.match(fs,/directionalLights\[ 0 \]\.color \* vec3\( [\d.]+, [\d.]+, [\d.]+ \) \* BRDF_Lambert/,'the tinted fill');
+ assert.match(fs,/fillK \*= smoothstep\( [\d.]+, [\d.]+, dot\( directionalLights\[ 0 \]\.color, vec3\( 0\.3333 \) \) \);/,'the fill gone with the sun (the moon lit the rock edge to edge)');
 });
 
 test('W25 C6: by night the crag falls dark between the flood\'s pools, its crest lit',()=>{
@@ -41,7 +42,7 @@ test('W25 C3: the Scott lawn (East gardens) carries strong stripes in a less sat
  const day=fsOf(scene.group,'waverley-ground-cover');
  assert.ok(day.includes('mownEast * mownIn'),'desaturated on the East lawn');
  assert.ok(!day.includes('lawn-night'),'the day program has no night lawn');
- const L=(G as unknown as {LAWN_NIGHT?:{dark:number;sat:number}}).LAWN_NIGHT;assert.ok(L&&L.dark<=.6&&L.sat<=.5,'LAWN_NIGHT');
+ const L=(G as unknown as {LAWN_NIGHT?:{dark:number;sat:number}}).LAWN_NIGHT;assert.ok(L&&L.dark<=.8&&L.sat<=.65,'LAWN_NIGHT');
  const local=buildWaverleyScene({lighting:false}),undo=lightWaverleyNight(local.group,.6),glow=N.createWaverleyGlow(local.group);glow.setLevel(1);
  try{const night=fsOf(local.group,'waverley-ground-cover');assert.match(night,/\/\/ lawn-night-begin\n#ifdef WAVERLEY_CRISP_LAWN\n[^\n]*crispLawn\*uStationLampLevel/,'the night lawn by the night level');
   assert.ok(night.indexOf('float crispLawn = 0.0;')>0&&night.indexOf('float crispLawn = 0.0;')<night.indexOf('lawn-night-begin'),'after the lawn mask is declared');}
@@ -61,4 +62,5 @@ test('W25 C6: the panorama\'s near grass has straw patches, tussocks and metre s
  assert.ok(fs.indexOf('float lnPx = fwidth(')<fs.indexOf('if (lawnZone > 0.0)'),'the pixel span in uniform flow');
  const LN=(G as unknown as {LANE_NEAR?:{far:readonly number[]}}).LANE_NEAR;assert.ok(LN&&LN.far[0]>=125,'the lane 100-125 m off');
  assert.match(fs,/float stOn = max\( 1\.0 - smoothstep\([^;]*\), stLane \)/);
+ assert.match(fs,/W25 C6: the Calton lane's own grain/);
 });
