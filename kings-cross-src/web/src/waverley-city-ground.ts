@@ -665,8 +665,9 @@ export const LAWN_MOWN={box:[-940,-60,-80,490] as const,width:5,soft:.3,amp:.12,
  *  (waverley-night.ts adds it to the night program; the day program only defines WAVERLEY_CRISP_LAWN). */
 export const LAWN_NIGHT={dark:.75,sat:.6} as const; // own capture p1: .55/.45 sank the lawn into the paths' tone
 /** W25 C6 (both city baselines, 023634bf: the Calton lane, panorama x 310-510, y 555-640, a stretched grey ramp, 100-125 m off and past
- *  STREET_NEAR's reach; MEASURED, Node raycast from the panorama eye): inside CALTON_VERGE's box the street's crisp edges, grain and worn
- *  patches (STREET_NEAR) reach out to `far` m (eased between), so the lane reads as a surfaced lane, not a blurred ramp. ASSUMED. */
+ *  STREET_NEAR's reach; MEASURED, Node raycast from the panorama eye): inside CALTON_VERGE's box, out to `far` m (eased between), the bare
+ *  ground takes a grain at the lane's range and a darker tone, so it reads as a surfaced lane, not a blurred ramp (own capture p1b: the
+ *  street's crisp edge there cut a hard dark peak into the ramp at x 335-350, y 600-615, so the edge is left as it was). ASSUMED. */
 // own capture p1: STREET_NEAR's grain is gone by 0.15 m a pixel and the lane is 100-125 m off at a grazing angle, so the lane takes its own
 // `grain.amp` grain on `grain.cells` m (faded by `grain.fade` of a cell a pixel) and is toned `tone` (the pale ramp toward tarmac)
 export const LANE_NEAR={far:[140,175] as const,grain:{cells:[.9,2.6] as const,amp:.16,fade:[.5,1.2] as const},tone:.84} as const;
@@ -733,7 +734,7 @@ export function groundCrisp<M extends THREE.MeshLambertMaterial>(m:M):M{
     crisp *= mix( 1.0, ( 1.0 + ${f(T.amp)} * ( 2.0 * tuft - 1.0 ) ) * mix( 1.0, ${f(T.tussockDark)}, tuss ), tuftOn ); }
    // W16 C6: the street near the eye (STREET_NEAR): its kerb and carriageway edges crisp, its surface grained and patched
    { float stLane = step( ${f(CALTON_VERGE.box[0])}, vCrispW.x ) * step( vCrispW.x, ${f(CALTON_VERGE.box[1])} ) * step( ${f(CALTON_VERGE.box[2])}, vCrispW.z ) * step( vCrispW.z, ${f(CALTON_VERGE.box[3])} ) * ( 1.0 - smoothstep( ${f(LANE_NEAR.far[0])}, ${f(LANE_NEAR.far[1])}, length( vCrispW - cameraPosition ) ) ); // W25 C6: the Calton lane (LANE_NEAR)
-    float stOn = max( 1.0 - smoothstep( ${f(S.near[0])}, ${f(S.near[1])}, length( vCrispW - cameraPosition ) ), stLane ) * ( 1.0 - smoothstep( ${f(S.bare)}, 0.5, kg ) );
+    float stOn = ( 1.0 - smoothstep( ${f(S.near[0])}, ${f(S.near[1])}, length( vCrispW - cameraPosition ) ) ) * ( 1.0 - smoothstep( ${f(S.bare)}, 0.5, kg ) );
     {
      vec3 stY = vec3( 0.2126, 0.7152, 0.0722 );
      float L0 = dot( c0, stY ), L1 = dot( c1, stY ), L2 = dot( c2, stY ), L3 = dot( c3, stY ), L4 = dot( c4, stY );

@@ -55,12 +55,11 @@ test('W25 C6: the burial-ground grass tone is smooth across its 3 m cells (no ch
  assert.ok(2*Bu.BURIAL.patch*worst<=.05,`neighbouring cells within 5% (${(2*Bu.BURIAL.patch*worst).toFixed(3)})`);
 });
 
-test('W25 C6: the panorama\'s near grass has straw patches, tussocks and metre shading; the Calton lane is grained and crisp out to its range',()=>{
+test('W25 C6: the panorama\'s near grass has straw patches, tussocks and metre shading; the Calton lane is grained and toned out to its range',()=>{
  const L=C.CALTON_LAWN as unknown as {near?:readonly number[]};assert.ok(L.near&&L.near[1]<=80,'near the eye only (no d2 or overview change)');
  const fs=fsOf(scene.group,'waverley-ground-cover');
  assert.match(fs,/W25 C6: the near grass's straw patches/);
  assert.ok(fs.indexOf('float lnPx = fwidth(')<fs.indexOf('if (lawnZone > 0.0)'),'the pixel span in uniform flow');
  const LN=(G as unknown as {LANE_NEAR?:{far:readonly number[]}}).LANE_NEAR;assert.ok(LN&&LN.far[0]>=125,'the lane 100-125 m off');
- assert.match(fs,/float stOn = max\( 1\.0 - smoothstep\([^;]*\), stLane \)/);
  assert.match(fs,/W25 C6: the Calton lane's own grain/);
 });
