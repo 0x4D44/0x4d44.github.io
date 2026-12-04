@@ -60,7 +60,8 @@ test('W25 S1 item 2: the ridge vents are pale louvres, lighter than the glass, d
   try{code({vars:vars as never});return (vars.diffuseColor as number[])[0]!;}finally{DERIVATIVES.width=b;}};
  const t=V.louvre[0];
  assert.ok(Math.abs(run(t,3+.5*R.lit*R.every)-R.edge)<1e-6&&Math.abs(run(t,3+.7*R.every)-R.dark)<1e-6,'a lit blade edge, a dark blade face');
- const far=run(t,3.01,5);assert.ok(Math.abs(far-(R.dark*(1-R.lit)+R.edge*R.lit))<.02&&far<.5,`far average ${far}`);
+ // pass 4 (p2 HOLD: pale hatching and stipple far off): under ~3 pixels a blade the vent fades to BASE's dark tone
+ const far=run(t,3.01,5);assert.ok(Math.abs(far-R.far)<1e-6&&t*far<.095,`far ${far}`);
  assert.equal(run(.75,3.1),1,'the capping is not ribbed');
 });
 
