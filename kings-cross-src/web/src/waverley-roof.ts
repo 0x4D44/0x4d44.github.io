@@ -94,9 +94,9 @@ export const WAVERLEY_ROOF_LOOK:RidgeRoofLook={ridgeStrips:WAVERLEY_ROOF_RIDGE_S
 // cross-ribbed louvres (mean ~0.4 x the slats, under the sunlit glass) and far it averages to that mid tone, not a pale band. The slat
 // tones stay as the vertex paint the night's valley glow is kept clear of. ASSUMED, read off R-wv1-a.
 // Pass 4 (p2 HOLD: in wv-calton-hill-d2 the vents' ~0.4 average read as pale comb-tooth hatching and far stipple): once a blade spans
-// under ~3 pixels (`fade`, in blades per pixel, so far off and at grazing angles alike) the ribs give way to `far` x the slats, BASE's
-// dark vent (~0.075 albedo), so every ridge keeps a dark line.
-export const WAVERLEY_W25_RIDGE_LOUVRE={louvre:[.54,.42] as const,rib:{every:.15,lit:.3,dark:.2,edge:.85,fade:[.3,.9] as const,far:.15}} as const;
+// under ~8 pixels (`fade`, in blades per pixel, so far off and at grazing angles alike; gone under ~3) the ribs give way to `far` x the
+// slats, BASE's dark vent (~0.075 albedo), so every ridge keeps a dark line; the lit edge 0.85 -> 0.5, so even near ribs sit under the glass.
+export const WAVERLEY_W25_RIDGE_LOUVRE={louvre:[.54,.42] as const,rib:{every:.15,lit:.3,dark:.2,edge:.5,fade:[.12,.35] as const,far:.15}} as const;
 const WAVERLEY_RIDGE_GRATING:[number,number,Rgb][]=Array.from({length:8},(_,i):[number,number,Rgb]=>[.12+i*.06,.18+i*.06,grey(WAVERLEY_W25_RIDGE_LOUVRE.louvre[i%2])]);
 /** Wave 7, S1 item 3 (station baseline 8965d8d0, listed three waves running: "wv1-a's standing-seam slopes are paler, matte and tightly
  *  seamed; in this view I cannot tell them from the glazing"): the sheeted slopes a paler sheet (`solidTone`, was WAVERLEY_ROOF_TONES.solid
