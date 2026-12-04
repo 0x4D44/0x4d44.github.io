@@ -307,7 +307,7 @@ export function cragPlug(b:Batch,ground:Pick<Terrain,'heightAt'>):void{
  *  near-flat seat, so the ledge seat starts at n.y .5 and the clumps cover more. ASSUMED, after R-wv3-a. */
 export const CASTLE_BASALT={tone:[90,89,86] as const,warp:1.2,col:4,colVary:1.4,joint:.14,jointBreak:[.42,.62] as [number,number],jointRun:3.5,cleft:.45,cleftFill:.4,shelf:[4,9] as [number,number],lip:.3,undercut:.4,grade:.15,columnAmp:.1,patch:9,patchAmp:.1,lit:[.55,1.85] as [number,number],litAt:[.4,.65] as [number,number],fill:.85,sunGate:[.5,1.5] as [number,number],fillTint:[.93,.98,1.12] as const,west:.45,westEase:[-.7,.2] as [number,number],topDim:.6,far:[450,800] as [number,number],wrap:1.2,flatten:.4,crest:45,crestFlat:.97,
  shelfTilt:.2,shelfDrop:.4,shelfThick:[.55,1.5] as [number,number],lipFade:12,jointDrop:.4,colSwing:5,recess:.45,recessShare:.34,recessRun:6,jointWander:[.5,1.8] as [number,number],jointLip:.5,lipBand:[1.15,2.6] as [number,number],grain:.1,grainCell:.6,litFlat:[.4,.35,.2] as [number,number,number],fillFoot:.3,fillFall:[52,68] as [number,number],recessDepth:[.12,.5] as [number,number],recessBand:6.5,recessWander:3,
- scrub:{halo:2.6,cleftCell:[2.5,1.2] as [number,number],cleftAt:[.42,.52] as [number,number],ledgeBias:.3,ledgeMid:.55,ledgeY:[52,56] as [number,number],ledgeCell:2.2,ledgeAt:[.34,.44] as [number,number],tone:.9,dark:[.018,.032,.011] as const,light:[.05,.07,.026] as const}} as const;
+ scrub:{halo:2.6,cleftCell:[2.5,1.2] as [number,number],cleftAt:[.42,.52] as [number,number],ledgeBias:.8,ledgeMid:.62,ledgeY:[52,56] as [number,number],ledgeCell:2.2,ledgeAt:[.34,.44] as [number,number],tone:.9,dark:[.018,.032,.011] as const,light:[.05,.07,.026] as const}} as const;
 const castleBasaltTone=()=>CASTLE_BASALT.tone.map(c=>Math.pow(c/255,2.2));
 /** The GLSL helpers both crag materials share (CASTLE_BASALT): a value noise and the basalt colour at a world point and normal. */
 function castleBasaltGlsl(map:string):string{
@@ -332,9 +332,10 @@ vec4 castleBasaltCols( float u, float y, float steepK, out float rec ) {
  float jw = ${B.joint.toFixed(3)}*( 0.6 + 0.8*ch )*mix( ${B.jointWander[0].toFixed(2)}, ${B.jointWander[1].toFixed(2)}, castleBasaltNoise( vec3( floor( uu + 0.5 )*3.1, y/2.3, 6.2 ) ) );
  float jd = min( cf, 1.0 - cf ) + 0.25*jw*( castleBasaltNoise( vec3( u/0.6, y/0.6, 1.9 ) ) - 0.5 );
  // pass 2 (scorer, w24 crag p1: soft vertical smears in the columns): a crisp joint edge, not a gradient across the column
- float joint = aaU*jStr*( 1.0 - smoothstep( 0.7*jw, jw, jd ) );
+ float joint = steepK*aaU*jStr*( 1.0 - smoothstep( 0.7*jw, jw, jd ) );
  // W25 (scorers, 023634bf: the joints ink slashes with no lit lip): the lip over lipBand joint widths, a pixel or two at the castle view
- float jointLip = aaU*jStr*step( 0.5, cf )*smoothstep( jw, ${B.lipBand[0].toFixed(2)}*jw, jd )*( 1.0 - smoothstep( ${(B.lipBand[1]*.75).toFixed(2)}*jw, ${B.lipBand[1].toFixed(2)}*jw, jd ) );
+// pass 3 (landing scorer, w25 crag p2: a ladder of lit dashes on the gentle west ramp): the joint and its lip on the steep faces only
+ float jointLip = steepK*aaU*jStr*step( 0.5, cf )*smoothstep( jw, ${B.lipBand[0].toFixed(2)}*jw, jd )*( 1.0 - smoothstep( ${(B.lipBand[1]*.75).toFixed(2)}*jw, ${B.lipBand[1].toFixed(2)}*jw, jd ) );
  float hb = mix( ${B.shelf[0].toFixed(2)}, ${B.shelf[1].toFixed(2)}, castleBasaltHash( vec3( ci, 5.3, 1.1 ) ) );
  // W24: each column's shelves tilted, some dropped, of varied thickness, their lips fading out along the strike
  float band = ( y + ${B.shelfTilt.toFixed(2)}*( 2.0*castleBasaltHash( vec3( ci, 9.1, 3.3 ) ) - 1.0 )*u )/hb + 0.5*ch + 0.5*mod( ci, 2.0 );

@@ -38,6 +38,7 @@ test('W25 C1/C6: the joints shallow with a lit lip; the rock cooler, lit at the 
  assert.match(fs,/float scC = steepK\*c\.z\*smoothstep\(/,'seated on the cleft halo');
  assert.match(fs,/float scL = near\*smoothstep\( [\d.]+, [\d.]+, w\.y \)\*smoothstep\( [\d.]+, [\d.]+, castleBasaltNoise\( q\/[\d.]+ \+ 4\.1 \) \+ [\d.]+\*\( n\.y - [\d.]+ \) \);/,'and the ledges under the wall foot, the normal only biasing a world noise (pass 3: no facet-cut triangles)');
  assert.match(fs,/float scC = steepK\*c\.z\*/,'cleft scrub on the steep faces only (pass 3: no ladder on the gentle ramp)');
+ assert.match(fs,/float joint = steepK\*aaU\*jStr\*/,'the joints and their lips on the steep faces only (pass 3)');assert.match(fs,/float jointLip = steepK\*/);
  assert.match(fs,/fillK \*= smoothstep\( [\d.]+, [\d.]+, dot\( directionalLights\[ 0 \]\.color, vec3\( 0\.3333 \) \) \);/,'the fill gone with the sun (the moon lit the rock edge to edge)');
 });
 
