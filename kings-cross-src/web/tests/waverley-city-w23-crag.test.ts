@@ -51,7 +51,10 @@ test('the basalt is R-wv3-a\'s warm grey-brown: columns of varying width with de
  // castle view x 730-840, y 413-457): no soft scrub in the rock; the crag's drawn scrub clumps (waverley-crag-scrub) are the bushes
  const fs=shader('waverley-castle-crag').fragmentShader;
  const body=fs.slice(fs.indexOf('vec3 castleBasalt( vec3 w, vec3 n )'));
- assert.ok(!/\bscrub\b|\bivy\b/.test(body.slice(0,body.indexOf('\n}\n')).split('\n').filter(l=>!l.trim().startsWith('//')).join('\n')),'no soft scrub or ivy painted on the rock');
+ // (W25 pass 2, landing scorer w25 crag p1: scrub back, but only in the clefts and on the ledges under the wall foot, see the w25 test)
+ const code=body.slice(0,body.indexOf('\n}\n')).split('\n').filter(l=>!l.trim().startsWith('//')).join('\n');
+ assert.ok(!/\bivy\b|float seat =/.test(code),'no ivy or open-face scrub seat painted on the rock');
+ assert.match(code,/return mix\( rock, scrub, max\( scC, scL \) \);/,'scrub only in the clefts and on the wall-foot ledges');
  assert.ok(scene.group.getObjectByName('waverley-crag-scrub'),'the drawn scrub clumps stand');
  assert.ok(B.patchAmp>=.1,'a broad mottle, not one tone');
 });

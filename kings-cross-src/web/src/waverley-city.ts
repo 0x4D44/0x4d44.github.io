@@ -301,9 +301,11 @@ export function cragPlug(b:Batch,ground:Pick<Terrain,'heightAt'>):void{
  *  crest band out-shone the walls, 107 against 87 luma), gone with the sun (`sunGate`, the first light's mean colour: by night the moon's
  *  fill lit the rock edge to edge over the flood's pools), and `west` of itself on faces turned west
  *  (world normal x, eased over `westEase`); the up-facing crest planes' sun cut `topDim` .6 to .7; the broad mottle `patchAmp` .15 to .1.
- *  ASSUMED, after R-wv3-a. */
-export const CASTLE_BASALT={tone:[90,89,86] as const,warp:1.2,col:4,colVary:1.4,joint:.14,jointBreak:[.42,.62] as [number,number],jointRun:7,cleft:.42,cleftFill:.5,shelf:[4,9] as [number,number],lip:.3,undercut:.4,grade:.15,columnAmp:.1,patch:9,patchAmp:.1,lit:[.55,1.85] as [number,number],litAt:[.4,.65] as [number,number],fill:.85,sunGate:[.5,1.5] as [number,number],fillTint:[.93,.98,1.12] as const,west:.45,westEase:[-.7,.2] as [number,number],topDim:.7,far:[450,800] as [number,number],wrap:1.2,flatten:.4,crest:45,crestFlat:.97,
- shelfTilt:.2,shelfDrop:.4,shelfThick:[.55,1.5] as [number,number],lipFade:12,jointDrop:.4,colSwing:5,recess:.45,recessShare:.34,recessRun:6,jointWander:[.5,1.8] as [number,number],jointLip:.5,lipBand:[1.15,2.6] as [number,number],grain:.1,grainCell:.6,litFlat:[.4,.35,.2] as [number,number,number],fillFoot:.3,fillFall:[52,68] as [number,number],recessDepth:[.12,.5] as [number,number],recessBand:6.5,recessWander:3} as const;
+ *  Pass 2 (landing scorer, w25 crag p1): `topDim` back to .6; the joints broken into shorter runs (`jointRun` 7 to 3.5 m), cores lifted
+ *  (`cleft` .45, `cleftFill` .4); `scrub` back in the clefts and on the ledges under the wall foot (see castleBasalt). ASSUMED, after R-wv3-a. */
+export const CASTLE_BASALT={tone:[90,89,86] as const,warp:1.2,col:4,colVary:1.4,joint:.14,jointBreak:[.42,.62] as [number,number],jointRun:3.5,cleft:.45,cleftFill:.4,shelf:[4,9] as [number,number],lip:.3,undercut:.4,grade:.15,columnAmp:.1,patch:9,patchAmp:.1,lit:[.55,1.85] as [number,number],litAt:[.4,.65] as [number,number],fill:.85,sunGate:[.5,1.5] as [number,number],fillTint:[.93,.98,1.12] as const,west:.45,westEase:[-.7,.2] as [number,number],topDim:.6,far:[450,800] as [number,number],wrap:1.2,flatten:.4,crest:45,crestFlat:.97,
+ shelfTilt:.2,shelfDrop:.4,shelfThick:[.55,1.5] as [number,number],lipFade:12,jointDrop:.4,colSwing:5,recess:.45,recessShare:.34,recessRun:6,jointWander:[.5,1.8] as [number,number],jointLip:.5,lipBand:[1.15,2.6] as [number,number],grain:.1,grainCell:.6,litFlat:[.4,.35,.2] as [number,number,number],fillFoot:.3,fillFall:[52,68] as [number,number],recessDepth:[.12,.5] as [number,number],recessBand:6.5,recessWander:3,
+ scrub:{halo:2.6,cleftCell:[2.5,1.2] as [number,number],cleftAt:[.42,.52] as [number,number],ledge:[.72,.86] as [number,number],ledgeY:[52,57] as [number,number],ledgeCell:2.2,ledgeAt:[.42,.5] as [number,number],tone:.9,dark:[.018,.032,.011] as const,light:[.05,.07,.026] as const}} as const;
 const castleBasaltTone=()=>CASTLE_BASALT.tone.map(c=>Math.pow(c/255,2.2));
 /** The GLSL helpers both crag materials share (CASTLE_BASALT): a value noise and the basalt colour at a world point and normal. */
 function castleBasaltGlsl(map:string):string{
@@ -348,7 +350,8 @@ vec4 castleBasaltCols( float u, float y, float steepK, out float rec ) {
  float hang = mix( ${B.recessDepth[0].toFixed(2)}, ${B.recessDepth[1].toFixed(2)}, castleBasaltNoise( vec3( u/2.1, gi*1.9, 3.1 ) ) );
  float run = smoothstep( ${(1-B.recessShare).toFixed(2)}, ${(1-B.recessShare+.25).toFixed(2)}, castleBasaltNoise( vec3( u/${B.recessRun.toFixed(1)}, gi*2.3, 7.7 ) ) );
  rec = aaU*aaY*steepK*run*smoothstep( 0.8 - hang, 0.84 - hang, gf )*( 1.0 - smoothstep( 0.82, 0.86, gf ) );
- return vec4( shelf*( 1.0 + ${B.jointLip.toFixed(2)}*jointLip )*( 1.0 + aaU*${B.columnAmp.toFixed(3)}*( 2.0*ch - 1.0 ) ), joint, aaY*steepK*keep*smoothstep( 0.78, 0.95, lf )*smoothstep( 0.0, 0.35, min( cf, 1.0 - cf ) ), mix( 0.5, ch, aaU ) );
+ // W25 pass 2: z, the cleft and its halo (the scrub's seat in the clefts)
+ return vec4( shelf*( 1.0 + ${B.jointLip.toFixed(2)}*jointLip )*( 1.0 + aaU*${B.columnAmp.toFixed(3)}*( 2.0*ch - 1.0 ) ), joint, aaU*jStr*( 1.0 - smoothstep( jw, ${B.scrub.halo.toFixed(2)}*jw, jd ) ), mix( 0.5, ch, aaU ) );
 }
 vec3 castleBasalt( vec3 w, vec3 n ) {
  vec3 q = w + ${B.warp.toFixed(2)}*vec3( castleBasaltNoise( w/5.0 ) - 0.5, 0.5*( castleBasaltNoise( w/5.0 + 2.3 ) - 0.5 ), castleBasaltNoise( w/5.0 + 7.1 ) - 0.5 );
@@ -368,8 +371,14 @@ vec3 castleBasalt( vec3 w, vec3 n ) {
  // (near only, and gone as a grain cell falls under a pixel, so the far rock does not speckle)
  rock *= 1.0 + near*( 1.0 - smoothstep( 0.3, 1.0, fwidth( q.y )/${B.grainCell.toFixed(2)} ) )*${B.grain.toFixed(2)}*( castleBasaltHash( floor( q/${B.grainCell.toFixed(2)} ) ) - 0.5 );
  castleBasaltLit = ( ${B.litFlat[0].toFixed(2)} + ${B.litFlat[1].toFixed(2)}*c.w + ${B.litFlat[2].toFixed(2)}*( p - 0.5 ) )*( 1.0 - ${B.cleftFill.toFixed(2)}*max( c.y, rec ) );
- // W25 (scorers, 023634bf: soft dark blotches and a stretched scrub smear): no soft scrub or ivy in the rock; the drawn clumps are the bushes
- return rock;
+ // W25 (scorers, 023634bf: soft dark blotches and a stretched scrub smear): no soft scrub masses or ivy over the open face.
+ // Pass 2 (landing scorer, w25 crag p1: the face bare where the owner's ruling and R-wv3-a put scrub in the clefts; a dark facet plate
+ // exposed on the ledge under the wall foot, x 825-857, y 411-428): dark-green scrub in runs along some clefts and their halo (a noise
+ // drawn out down the cleft), and on the near-flat ledges just under the wall foot, in clumps (ledgeCell m), as BASE's green ledges
+ float scC = c.z*smoothstep( ${B.scrub.cleftAt[0].toFixed(2)}, ${B.scrub.cleftAt[1].toFixed(2)}, castleBasaltNoise( vec3( q.x/${B.scrub.cleftCell[0].toFixed(2)}, q.y/${B.scrub.cleftCell[1].toFixed(2)}, q.z/${B.scrub.cleftCell[0].toFixed(2)} ) + 9.3 ) );
+ float scL = near*smoothstep( ${B.scrub.ledge[0].toFixed(2)}, ${B.scrub.ledge[1].toFixed(2)}, n.y )*smoothstep( ${B.scrub.ledgeY[0].toFixed(1)}, ${B.scrub.ledgeY[1].toFixed(1)}, w.y )*smoothstep( ${B.scrub.ledgeAt[0].toFixed(2)}, ${B.scrub.ledgeAt[1].toFixed(2)}, castleBasaltNoise( q/${B.scrub.ledgeCell.toFixed(2)} + 4.1 ) );
+ vec3 scrub = ${B.scrub.tone.toFixed(2)}*mix( vec3( ${B.scrub.dark.map(v=>v.toFixed(3)).join(', ')} ), vec3( ${B.scrub.light.map(v=>v.toFixed(3)).join(', ')} ), castleBasaltNoise( q/0.9 + 2.0 ) );
+ return mix( rock, scrub, max( scC, scL ) );
 }`;
 }
 /** The day fill (CASTLE_BASALT.fill) on the rock: `weight` the share of the fragment that is rock. */

@@ -404,7 +404,7 @@ export const CALTON_LIP={box:[270,304,-154,-134] as const,step:2.2,gaps:.2,minSl
 // own capture p1: the city's lawn green read (101,115,64), brighter and greener than the hill in front, (85,93,61): `paint` an olive aimed there
 // pass 2 (landing scorer, w21 fabric p1: faint diagonal facet bands on the even olive, panorama x 330-390, y 575-600): the paint mottled
 // cell by cell, `cell` m, `mottle` either way in light and a little in hue (ASSUMED), as the hill's rough grass reads
-export const CALTON_VERGE={box:[303,346,-240,-176] as const,paint:'#445a26',cell:1.5,mottle:.14} as const;
+export const CALTON_VERGE={box:[303,346,-240,-176] as const,paint:'#445a26',cell:1.5,mottle:.04} as const; // W25 pass 2 (landing scorer, w25 crag p1: square tiling on the verge, panorama x 320-410, y 555-620): mottle .14 to .04
 export const CALTON_SHOULDER_PAINT={boxes:[CALTON_SHOULDER.box,CALTON_CREST.box],paint:.88,mix:[.45,.8] as const} as const;
 /** Whether (x, z) lies in the panorama's sight-line wedge (CALTON_SHOULDER.clear). */
 export function inPanoramaWedge(x:number,z:number):boolean{const C=CALTON_SHOULDER.clear,a=Math.atan2(z-C.eye[1],x-C.eye[0])*180/Math.PI;return a>=C.az[0]&&a<=C.az[1];}
@@ -663,7 +663,7 @@ export const LAWN_MOWN={box:[-940,-60,-80,490] as const,width:5,soft:.3,amp:.12,
 /** W25 C3 (both city baselines, 023634bf: at night the Scott lawn stays bright green): after dark a mown lawn near the eye (the cover's
  *  crispLawn mask) keeps `dark` of its albedo, desaturated to `sat` about its luminance, by the night level. ASSUMED; night only
  *  (waverley-night.ts adds it to the night program; the day program only defines WAVERLEY_CRISP_LAWN). */
-export const LAWN_NIGHT={dark:.75,sat:.6} as const; // own capture p1: .55/.45 sank the lawn into the paths' tone
+export const LAWN_NIGHT={dark:.7,sat:.9} as const; // pass 2 (landing scorer, w25 crag p1: lawn and path close in tone by night): the lawn keeps its green, so the blue-grey path reads against it // own capture p1: .55/.45 sank the lawn into the paths' tone
 /** W25 C6 (both city baselines, 023634bf: the Calton lane, panorama x 310-510, y 555-640, a stretched grey ramp, 100-125 m off and past
  *  STREET_NEAR's reach; MEASURED, Node raycast from the panorama eye): inside CALTON_VERGE's box, out to `far` m (eased between), the bare
  *  ground takes a grain at the lane's range and a darker tone, so it reads as a surfaced lane, not a blurred ramp (own capture p1b: the
@@ -671,7 +671,7 @@ export const LAWN_NIGHT={dark:.75,sat:.6} as const; // own capture p1: .55/.45 s
 // own capture p1: STREET_NEAR's grain is gone by 0.15 m a pixel and the lane is 100-125 m off at a grazing angle, so the lane takes its own
 // `grain.amp` grain on `grain.cells` m (faded by `grain.fade` of a cell a pixel) and is toned `tone` (the pale ramp toward tarmac)
 // own capture p1c: the box's hard corner drew a dark peak across the ramp (x 335-350, y 600-615): the box padded `pad` m, eased over `ease` m
-export const LANE_NEAR={far:[140,175] as const,pad:14,ease:12,grain:{cells:[.9,2.6] as const,amp:.16,fade:[.5,1.2] as const},tone:.84} as const;
+export const LANE_NEAR={far:[140,175] as const,pad:14,ease:12,grain:{cells:[.9,2.6] as const,amp:.16,fade:[.5,1.2] as const},tone:1} as const; // pass 2 (landing scorer, w25 crag p1: the darker tone drew the 1 m map's stepped grass edge, x 448-500, y 598-606): grain only
 export const STREET_NEAR={near:[50,80],bare:.25,edge:[.015,.05],crisp:.85,cells:[.07,.22,1.4],mix:[.4,.35,.25],amp:.16,fade:[.03,.15],patchCell:6,patch:[.62,.78],patchTone:.88} as const;
 /** W22 C3 (city scorer s1, d2579a64: wv-scott-monument x 0-1000, y 590-760, the paths wide grey bands with wavy, terrain-draped edges;
  *  R-wv3-b shows crisp, narrow, dark tarmac). The map's 1 m texel draws a path's edge as the bilinear field's half-way line, which wanders

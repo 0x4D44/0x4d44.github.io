@@ -47,8 +47,9 @@ test('W24: the shelves break - tilted, some dropped, of varied thickness, lips f
 // y 447-457 and x 730-750, y 424-439, and a stretched horizontal smear on the ledge tops, x 792-838, y 413-422): withdrawn from the rock
 test('W24 (re-pinned W25): no soft scrub masses or ivy in the basalt - the crag\'s drawn clumps are its bushes',()=>{
  const fs=compile(mesh('waverley-castle-crag').material).fragmentShader,body=fs.slice(fs.indexOf('vec3 castleBasalt( vec3 w, vec3 n )'));
- assert.ok(!/float seat =|float clump =|float ivy =/.test(body),'no scrub seat, clump or ivy field');
- assert.match(body,/ return rock;\n\}/,'the rock alone');
+ assert.ok(!/float seat =|float clump =|float ivy =/.test(body),'no open-face scrub seat, clump or ivy field');
+ // (W25 pass 2: scrub back only in the clefts' runs and on the wall-foot ledges; pinned in the w25 test)
+ assert.match(body,/ return mix\( rock, scrub, max\( scC, scL \) \);\n\}/,'the rock, with scrub only in the clefts and on the ledges');
  assert.ok(mesh('waverley-crag-scrub'),'the drawn scrub clumps stand');
 });
 
