@@ -8,7 +8,7 @@ import {Glsl} from './glsl.ts';
 import {unpackWaverleyScene} from '../../core/waverley-data.ts';
 import dataFile from '../src/data/waverley-scene.json' with {type:'json'};
 import {WAVERLEY_FOOTBRIDGE_FOOTPRINTS,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_STATION_ROOF_ID,waverleyStationRoof} from '../src/waverley-station.ts';
-import {addFlagWear,waverleyGuideChain,waverleyPlateBearings,waverleyPlateLine,waverleyStationPlan,WAVERLEY_W16_PLATE_GIRDER,WAVERLEY_W25_BEARING,WAVERLEY_W25_GUIDE,WAVERLEY_W25_PAVING,WAVERLEY_PAINT} from '../src/waverley-station-structure.ts';
+import {addFlagWear,guideTexture,WAVERLEY_W7_MEMBERS,WAVERLEY_W8_GUIDE,waverleyGuideChain,waverleyPlateBearings,waverleyPlateLine,waverleyStationPlan,WAVERLEY_W16_PLATE_GIRDER,WAVERLEY_W25_BEARING,WAVERLEY_W25_GUIDE,WAVERLEY_W25_PAVING,WAVERLEY_PAINT} from '../src/waverley-station-structure.ts';
 import {stripChains} from '../src/furniture.ts';
 import {buildWaverleyScene} from '../src/waverley-scene.ts';
 import {material} from '../src/materials.ts';
@@ -29,6 +29,17 @@ test('W25 S3 1: the platform paving is cooler and darker than the map it carries
  const mesh=scene().group.getObjectByName('waverley-platform-surfaces') as THREE.Mesh,m=mesh.material as THREE.MeshLambertMaterial;
  const want=(material('concourseFloor') as THREE.MeshLambertMaterial).color.clone().multiply(new THREE.Color().setRGB(...T));
  assert.ok(Math.abs(m.color.r-want.r)<1e-6&&Math.abs(m.color.g-want.g)<1e-6&&Math.abs(m.color.b-want.b)<1e-6,`the platform surfaces carry the tint (${m.color.toArray()})`);
+});
+
+test('W25 S3 1: the guidance strip darkened and cooled with the paving, so it keeps its contrast; the soffits\' white texel untouched',()=>{
+ const t=guideTexture(),d=t.image.data as Uint8Array,K=WAVERLEY_W25_PAVING.guide;
+ try{
+  assert.deepEqual([...d.slice(0,4)],[255,255,255,255]);
+  const rib=WAVERLEY_W7_MEMBERS.guideColor,band=WAVERLEY_W8_GUIDE.bandColor;
+  assert.deepEqual([...d.slice(4,7)],[(rib>>16)&255,(rib>>8)&255,rib&255].map((v,i)=>Math.round(v*K[i]!)),'a rib');
+  assert.deepEqual([...d.slice(12,15)],[(band>>16)&255,(band>>8)&255,band&255].map((v,i)=>Math.round(v*K[i]!)),'the band between');
+  assert.ok(K[0]<K[1]&&K[1]<K[2]&&K[2]<1,'darker and cooler');
+ }finally{t.dispose();}
 });
 
 test('W25 section 4: the broad stains and worn patches fade out at distance, so a far platform carries no cloud-shaped blotches',()=>{
@@ -67,7 +78,8 @@ test('W25 section 4: a white iron bearing wraps the plate girder\'s foot on each
   rc.setFromCamera(new THREE.Vector2(x/640-1,1-y/400),cam);const h=rc.intersectObject(scene().group,true)[0]!;
   assert.equal(h.object.name,'waverley-columns-and-furniture',`(${x}, ${y})`);
   const col=(h.object as THREE.Mesh).geometry.getAttribute('color'),c=new THREE.Color(col.getX(h.face!.a),col.getY(h.face!.a),col.getZ(h.face!.a));
-  assert.ok(c.r>plate.r*1.5&&Math.abs(c.r-iron.r)<.25,`(${x}, ${y}) white iron, not the plate girder's paint (${c.toArray().map(v=>v.toFixed(2))})`);}
+  const k=WAVERLEY_W25_BEARING.soffit;assert.ok(Math.abs(c.r-iron.r*k)<1e-3&&Math.abs(c.b-iron.b*k)<1e-3&&c.r>plate.r*1.5,`(${x}, ${y}) the white iron soffit, lifted, not the plate girder's paint (${c.toArray().map(v=>v.toFixed(2))})`);}
+ assert.ok(WAVERLEY_W25_BEARING.soffit>1&&WAVERLEY_W25_BEARING.soffit<4);
 });
 
 test('W25 night: the platform lamps\' clear-air halos a faint glow (0.3 of their strength); the underside glazing dark and cool after dark, the day program untouched',()=>{

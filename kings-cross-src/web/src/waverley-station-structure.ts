@@ -638,9 +638,10 @@ export const WAVERLEY_W17_GIRDER_LINES={refs:['10'] as readonly string[]} as con
  *  cast from that view: y 6.55, the girder's underside, at the column on platform 10's line at about x -24). On every column the plate
  *  girder bears on, a white iron bearing wraps the girder's foot: `half` m along the girder each side of the column's axis (past the
  *  0.37 m abacus, so it is what the eye sees between the capital and the tray), `out` m proud of the girder's sides, from `drop` m under
- *  the girder's soffit (its foot bedded in the abacus) to `rise` m up its web, its ends closed by plates `end` m thick. 14 triangles a
+ *  the girder's soffit (its foot bedded in the abacus) to `rise` m up its web, its ends closed by plates `end` m thick, its soffit's
+ *  paint lifted `soffit` x (linear; the platform's bounce: a downward face takes almost no light in the scene). 14 triangles a
  *  column, in the columns' and fittings' draw. ASSUMED sizes, read off R-wv1-b, R-wv1-b3. */
-export const WAVERLEY_W25_BEARING={half:.65,out:.04,drop:.03,rise:.3,end:.02} as const;
+export const WAVERLEY_W25_BEARING={half:.65,out:.04,drop:.03,rise:.3,end:.02,soffit:3.2} as const;
 /** The plate girders' bearings (WAVERLEY_W25_BEARING): [from, to] in plan, along the girder, one a column the plate line touches. */
 export function waverleyPlateBearings(plan:Pick<WaverleyStationPlan,'columns'|'spans'|'bridged'>):[Pt,Pt][]{
  const H=WAVERLEY_W25_BEARING,seen=new Set<string>(),out:[Pt,Pt][]=[];
@@ -1092,7 +1093,10 @@ function structureBatches(plan:WaverleyStationPlan,detail:boolean):WaverleyStruc
  // ironwork's under-shading left its soffit at 71 luma against the chords' undersides' 102 in wv-roof-underside, pass 1 capture, MEASURED)
  if(detail)for(const [p,q]of waverleyPlateBearings(plan)){const B=WAVERLEY_W25_BEARING,yb=underGirder-B.drop,yt=underGirder+B.rise,ym=(yb+yt)/2,h=yt-yb,w=WAVERLEY_W16_PLATE_GIRDER.width+2*B.out;
   const L=Math.hypot(q[0]-p[0],q[1]-p[1]),dx=(q[0]-p[0])/L,dz=(q[1]-p[1])/L,nx=-dz,nz=dx;
-  bar(fittings,[p[0],ym,p[1]],[q[0],ym,q[1]],w,h,C.iron,['up']);
+  bar(fittings,[p[0],ym,p[1]],[q[0],ym,q[1]],w,h,C.iron,['up','down']);
+  // its soffit, the face the eye sees from the platform, in the paint lifted by `soffit` (the platform's pale bounce, which the scene's
+  // hemisphere light does not give a downward face: pass 2 capture, at the plain paint it read 67 luma against the chords' 102, MEASURED)
+  const sw=w/2,k=B.soffit;fittings.poly([[p[0]-nx*sw,yb,p[1]-nz*sw],[q[0]-nx*sw,yb,q[1]-nz*sw],[q[0]+nx*sw,yb,q[1]+nz*sw],[p[0]+nx*sw,yb,p[1]+nz*sw]],undefined,{facing:[0,-1,0],color:[C.iron[0]*k,C.iron[1]*k,C.iron[2]*k]});
   // its two ends closed (a box's ends are left open, bar()): a thin plate across each, flush with the end, faces only
   for(const [e,k]of [[p,1],[q,-1]] as [Pt,number][]){const m:V3=[e[0]+dx*k*B.end/2,ym,e[1]+dz*k*B.end/2];bar(fittings,[m[0]-nx*w/2,ym,m[2]-nz*w/2],[m[0]+nx*w/2,ym,m[2]+nz*w/2],B.end,h,C.iron,['up','down']);}}
  for(const l of plan.lamps){
@@ -1637,7 +1641,9 @@ export function guideTexture():THREE.DataTexture{
  // Texel 0 white (the soffits), texel 1 a rib again as padding: the linear minifying filter blends a band's edge with its neighbour
  // texel, and against the white it showed as a white fringe (w8 hall p5 capture). The band maps from texel 2 (u 2/(n+2)) to 1.
  data.set([255,255,255,255],0);
- for(let i=-1;i<n;i++){const c=i>=0&&i%2?g:r;data.set([(c>>16)&255,(c>>8)&255,c&255,255],(i+2)*4);}
+ // wave 25 (WAVERLEY_W25_PAVING.guide): the strip's texels darkened and cooled with the paving round it (texel 0, the soffits', untouched)
+ const K=WAVERLEY_W25_PAVING.guide;
+ for(let i=-1;i<n;i++){const c=i>=0&&i%2?g:r;data.set([((c>>16)&255)*K[0],((c>>8)&255)*K[1],(c&255)*K[2],255].map(Math.round),(i+2)*4);}
  const t=new THREE.DataTexture(data,n+2,1);t.colorSpace=THREE.SRGBColorSpace;t.magFilter=THREE.NearestFilter;t.minFilter=THREE.LinearFilter;t.generateMipmaps=false;t.needsUpdate=true;return t;
 }
 /** Wave 11 (station baseline 50760dd3, S3 item 1: "all platform views show clean uniform flags; b and b2 show wear and staining"): the
@@ -1669,14 +1675,17 @@ export const WAVERLEY_W21_SLAB_WEAR={patch:{size:3.6,from:.5,to:.82,dark:.15,war
  *  concrete flags or asphalt with stains. Cool and darken it", wv-platform-5-west x 400-1280, y 520-800, MEASURED there 159,152,140;
  *  s1 section 4: "cloudy pale blotches on the open west platform's paving", wv-roof-from-north-bridge x 330-420, y 420-520).
  *  `tint`: the paving material's colour (linear factors over the flags' map), cooler and darker, so the sunlit flags render about
- *  139,138,139 against R-wv1-b2's 156,158,161 near and 132,138,143 further off (MEASURED on the photograph; the tint ASSUMED). Pass 1
- *  (.75,.83,1.03) measured 139,139,141 there but 162,166,174 on the open west platform in wv-roof-from-north-bridge, lavender in the sun
- *  (MEASURED), so the blue a shade less. The
+ *  139,138,136 against R-wv1-b2's 156,158,161 near and 132,138,143 further off (MEASURED on the photograph; the tint ASSUMED). The
+ *  light differs by view, so one tint lands each a little apart: pass 1 (.75,.83,1.03) measured 139,139,141 there but 162,166,174 on the
+ *  open west platform in wv-roof-from-north-bridge, lavender in the sun; pass 2 (.75,.82,.99) 139,138,138 there, 142,143,151 in
+ *  wv-north-bridge-side and still 132,129,122 in wv-footbridge-p11 (all MEASURED), so the blue a shade less again. The
  *  map's own tones (WAVERLEY_W12_FLAGS) are left as pinned: the lighting under the roof warms them, so the cooling is the material's.
  *  `far`: wave 11's broad stains and wave 21's worn patches fade out where a pixel covers more than `far` m, so a platform seen from far
  *  off (the open west platform from North Bridge) carries no cloud-shaped blotches; near the eye they stay. Day and night alike (the
- *  surface's own colour). No triangles. ASSUMED. */
-export const WAVERLEY_W25_PAVING={tint:[.75,.82,.99] as const,far:[.06,.12] as const} as const;
+ *  surface's own colour). `guide`: the guidance strip's map (guideTexture) scaled by these sRGB factors, so the strip keeps its contrast
+ *  with the darker paving and goes grey, not khaki (pass 2 capture, wv-platform-5-west y 650-750: the strip 130 luma against the flags'
+ *  142, was against 155, MEASURED). No triangles. ASSUMED. */
+export const WAVERLEY_W25_PAVING={tint:[.75,.82,.96] as const,far:[.06,.12] as const,guide:[.8,.84,.88] as const} as const;
 export function addFlagWear(material:THREE.MeshLambertMaterial,edges:readonly (readonly [Pt,Pt])[]=[]):void{
  const before=material.onBeforeCompile,key=material.customProgramCacheKey(),W=WAVERLEY_W11_FLAG_WEAR,f=(x:number)=>x.toFixed(4),SW=WAVERLEY_W20_SLAB_WEAR,W21=WAVERLEY_W21_SLAB_WEAR;
  const segs=edges.slice(0,W21.maxEdges).map(([a,b])=>new THREE.Vector4(a[0],a[1],b[0],b[1])),G=W21.grime,P=W21.patch,K=WAVERLEY_W24_PLATFORM.walk;
