@@ -91,6 +91,11 @@ export function fixHallSigns(tpl, info) {
       for (let i = 0; i < pos.count; i++) pos.setX(i, pos.getX(i) - s * MURAL_LIFT); pos.needsUpdate = true;
       m.material.polygonOffset = true; m.material.polygonOffsetFactor = -2; m.material.polygonOffsetUnits = -8; m.material.needsUpdate = true;
     }
+    else if (/^(stencil_|tactile_|livery_white)/.test(mn)) {   // painted on, or laid on: the DANGER / LIVE RAIL stencil and the tactile strip lie in the faces they are
+      // painted on, and the platform screen doors' white sill (Ibrox, Govan, Partick: material livery_white) lies in the floor, the edge and the tactile strip -
+      // 208 + 208 + 192 coplanar overlapping triangles at Ibrox. They flickered through each other as the camera panned (user report, Ibrox). The paint and the sill win.
+      m.material.polygonOffset = true; const lv = /^livery/.test(mn); m.material.polygonOffsetFactor = lv ? -4 : -2; m.material.polygonOffsetUnits = lv ? -16 : -8; /* (the sill over the tactile strip it overlaps) */ m.material.needsUpdate = true;
+    }
     else if (mn === 'advert_atlas') {   // each poster is a separate quad: find them as connected vertex groups, stand each one in the poster zone
       for (const vs of quadGroups(m.geometry)) {
         let y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9; for (const i of vs) { const y = pos.getY(i), z = pos.getZ(i); y0 = Math.min(y0, y); y1 = Math.max(y1, y); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }

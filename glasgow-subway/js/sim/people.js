@@ -11,8 +11,9 @@ import { VARIANTS as PHONE_VARIANTS } from './phone.js';
 import { pickBag, fitBody, wearBag, stepBag, dropBag } from './bags.js';
 import { makeHaggis, followStep, poseHaggis, poseLead } from './haggis.js';
 import { BLINK, blinkStep, eyeRig, gazeStep, makeEyes, makeLids } from './blink.js';
-import { buildSmile, smileMesh } from './smile.js';
-import { PROX, chooseSpot, newAttention, attend } from './waiting.js';
+import { buildSmile, smileMesh, mouthParts } from './smile.js';
+import { EXPR, moodStep, chatStep } from './expr.js';
+import { PROX, LOOK, chooseSpot, newAttention, attend } from './waiting.js';
 import { LookRig } from './look_three.js';
 export const PET_OWNER = 'adult_string_vest';   // the man in the string vest walks a haggis (haggis.js)
 import { dressTee, undressTee, takePrint, releasePrint, printAtlas, teeColour, TEE } from './tees.js';
@@ -203,7 +204,7 @@ const GARMENT_TINT = { teen_tee: [[/^alpha_hair_/i, 0.13, 0.065, 0.03]], woman_s
   ya_ginger_braid: [[/^eye_/, 1, 1, 1, { swap: 'eye_bluegreen' }]],   // (review 76: her face is adult_smile_blouse's under the same plaited cut - the green-grey eyes of a redhead tell them apart)
   adult_vneck: [[/^(alpha_|scalp_alpha_)hair/, 0.2, 0.12, 0.07], [/^alpha_brows/, 0.12, 0.08, 0.05], [/^skin_/, 1.0, 0.88, 0.78], [/^eye_/, 1.5, 1.36, 1.24, { swap: 'eye_brown' }]],   // (lifted: as painted, her brown read near-black and the whites grey-blue - review 77)
   girl_ginger: [[/casualsuit/i, 0.82, 0.88, 1.0, { region: [0, 0.44, 0.72, 1], rgb: [0.9, 1.25, 2.1] }]] };   // (her jeans' rust smear, calmed)   // (review 68: near-black brows read as a frown - a soft dark brown)   // (review 67: man_elder's skin grey and grimy, man_longcoat's orange - warmed and cooled)   // (review 13: the one maze-striped coat on two women - now a plain camel coat and a plain navy one; the tartan mini on two girls - teen_tube's now plain blue)   // (review 13: the boots' white texture parts stretched into white wedges at the boot tops - now the boot's own colour throughout)   // (review 11: man_beard's red jumper on man_kilt_casual too - now a dark burgundy; teen_skater's white trainers on sum_loose_shorts_w's template - now black)
-const SCALP_OPT = { teen_girl: { sparse: 1.01, brow: 1.25 }, ya_tattoo_tank: { dim: 0.55 }, sum_crop_bike: { col: '#4a2414', crown: 1.2, brow: -0.1 }, man_hoodie: { dim: 0.6 } };   // (review 75: teen_girl's crown showed pale specks where her centre parting left scalp uncovered - the whole scalp is hair-coloured, the hairline held up at 1.25 eye-widths so it is not a straight cut)
+const SCALP_OPT = { teen_girl: { sparse: 1.01, brow: 1.25 }, ya_tattoo_tank: { dim: 0.55 }, sum_crop_bike: { col: '#4a2414', crown: 1.2, brow: -0.1, lineUp: 1.3 }, man_hoodie: { dim: 0.6 } };   // (review 75: teen_girl's crown showed pale specks where her centre parting left scalp uncovered - the whole scalp is hair-coloured, the hairline held up at 1.25 eye-widths so it is not a straight cut)
 /** a face whose resting set reads as a scowl wears this much of the smile at rest (review 69: woman_midi - the brows are under her fringe, the frown is in the mouth) */
 const REST_SMILE = { woman_midi: 0.3 };
 /** the four garment groups the crowd keeps any one of under half of the people near by (_pick) */
@@ -271,7 +272,7 @@ export class AnimCrowd {
    *  thighs getting up (review 42). The morph's normals are full floats: written into the model's Int8 normals they rounded to nothing and the seated skirt drew black. */
   _seatMorph(p, dt) {
     const on = p.state === 'sit' ? 1 : 0;   // (from the moment they start to sit: held back until the settle had ended, the body wore the standing skirt on the seat for half a second - review 43)
-    if (p.seatObj !== p.obj) { p.seatObj = p.obj; p.seatMeshes = []; if (p.obj) p.obj.traverse((m) => { if (!m.isSkinnedMesh) return; const g = m.userData.standGeo || m.geometry, sa = g.attributes._seat; if (!sa) return;
+    if (p.seatObj !== p.obj) { p.seatObj = p.obj; p.seatMeshes = []; if (p.obj) p.obj.traverse((m) => { if (!m.isSkinnedMesh || /boot|shoe/i.test((m.material && m.material.name) || '')) return; const g = m.userData.standGeo || m.geometry, sa = g.attributes._seat; if (!sa) return;   /* (not a boot: the cloth solver folded the shaft in under the knee - _bootShaft) */
       let mg = g.userData.morphGeo;   // (a geometry of its own, shared only by those who have morph influences: on the shared one, a clone without them broke the render - e2e)
       if (!mg) { mg = g.userData.morphGeo = g.clone();
         const d = new this.THREE.Float32BufferAttribute(sa.count * 3, 3); for (let i = 0; i < sa.count; i++) d.setXYZ(i, sa.getX(i), sa.getY(i), sa.getZ(i));
@@ -294,6 +295,9 @@ export class AnimCrowd {
       if (!m.material.userData.onTop) { m.material = m.material.clone(); m.material.userData.onTop = true; m.material.polygonOffset = true; m.material.polygonOffsetFactor = -2; m.material.polygonOffsetUnits = -8; } });
   }
   _skirted(c) { return /kilt|skirt|highland|dress/.test(c.outfit) && !/trews/.test(c.outfit); }
+  /** does this person's legwear take the seated skin weights (_skirtSit)? skirts and kilts; and shorts, whose front panel, left on the pelvis while the thigh rose, folded into the
+   *  hip crease and opened V-shaped holes over the seat (user report: adult_cap_shorts on a bench) */
+  _sitCloth(c) { return !c.pet; }
   /** the bodyfit.js fits of the full-detail model (people.glb) */
   _fitFull(c) {
     const T = this.THREE, n = c.node, f = this.fit[c.id], sk = this._skirted(c);
@@ -306,10 +310,12 @@ export class AnimCrowd {
     f.trim = sk ? trimUnderSkirt(T, n, c.id === 'woman_midi' ? { skirtTo: 0.012 } : {}) : null;   // tops: nothing drawn under the skirt's waist edge
     if (c.id === 'woman_midi') this._jumperOnTop(n);
     f.cuffs = !sk && /trousers|trews|leggings/.test(c.outfit) ? this._extendCuffs(n) : 0;
+    f.waist = !sk ? this._closeWaist(n) : 0;   // a top that stopped a hand short of the waistband, let down to it
     f.underTop = !sk && /trousers|shorts|trews|leggings/.test(c.outfit) ? trimUnderTop(T, n) : null;
     f.under = !sk && /trousers|shorts|trews|leggings/.test(c.outfit) ? trimUnderTrousers(T, n) : null;   // no skin left under trousers to come through the seat
     f.web = trimWebbing(T, n);
     f.skinHid = SKIN_UNDER[c.id] ? this._hideSkinUnder(n, SKIN_UNDER[c.id].re || SKIN_UNDER[c.id], SKIN_UNDER[c.id].back) : 0;
+    f.shoeTop = this._pushOut(n, /shoe|sneaker|boot|flats/i, 0.007);   // the sock or boot top held just off the shin, so the calf does not come through it in teeth
     f.shoes = fitShoes(T, n);   // a stiff shoe that bends at the ball of the foot (the full-detail model only: the simplified one's few big faces gain nothing from it, and it is seen from beyond ~11 m)
   }
   /** the fits of the simplified model (people_lod.glb). Its cloth is made of far bigger flat faces, so its hidden skin gives way more; its own skin is too coarse to
@@ -326,6 +332,7 @@ export class AnimCrowd {
     f.trimLod = sk ? trimUnderSkirt(T, n, c.id === 'woman_midi' ? { skirtTo: 0.012 } : {}) : null;
     if (c.id === 'woman_midi') this._jumperOnTop(n);
     f.cuffsLod = !sk && /trousers|trews|leggings/.test(c.outfit) ? this._extendCuffs(n) : 0;
+    f.waistLod = !sk ? this._closeWaist(n) : 0;   // a top that stopped a hand short of the waistband, let down to it
     f.underTopLod = !sk && /trousers|shorts|trews|leggings/.test(c.outfit) ? trimUnderTop(T, n) : null;
     f.underLod = !sk && /trousers|shorts|trews|leggings/.test(c.outfit) ? trimUnderTrousers(T, n) : null;
     f.webLod = trimWebbing(T, n);
@@ -379,6 +386,9 @@ export class AnimCrowd {
       for (const c of this.chars) for (const r of [c.node, c.lodNode]) if (r) r.traverse((m) => { const mt = m.isMesh && m.material; if (!mt || !/^alpha_(brows|lashes)/.test(mt.name || '') || mt.userData.soft) return; mt.userData.soft = true; mt.transparent = true; mt.alphaTest = 0.04; mt.depthWrite = false; mt.needsUpdate = true; });
       // hair cards: cut off hard at the export's 0.5, their tips are jagged shards and slabs across the face (reviews 67, 68); with multisampling on, alpha to coverage feathers the cut
       for (const c of this.chars) for (const r of [c.node, c.lodNode]) if (r) r.traverse((m) => { const mt = m.isMesh && m.material; if (!mt || !/^alpha_hair/.test(mt.name || '') || mt.alphaToCoverage || !(mt.alphaTest > 0)) return; mt.alphaToCoverage = true; mt.needsUpdate = true; });
+      // hair cards: matte. At the export's roughness the car's strip lights ran down the hair as hard white lines, brightest along the seams where two cards' normals
+      // part (user report: a young man's short black curls on the train). Hair scatters light; it does not mirror it
+      for (const c of this.chars) for (const r of [c.node, c.lodNode]) if (r) r.traverse((m) => { const mt = m.isMesh && m.material; if (!mt || !/^alpha_hair/.test(mt.name || '') || mt.userData.matte || mt.roughness == null) return; mt.userData.matte = true; mt.roughness = Math.max(0.8, mt.roughness); mt.metalness = 0; if (mt.specularIntensity != null) mt.specularIntensity = Math.min(mt.specularIntensity, 0.35); if (mt.envMapIntensity != null) mt.envMapIntensity = Math.min(mt.envMapIntensity, 0.4); mt.needsUpdate = true; });
       // { swap: name }: wear another character's material from the same file, untouched (an iris tinted by multiplying stays the hue it was painted, only darker - adult_vneck's
       // 'darker eyes' still read blue, review 76). Looked up before any tint runs, so the material lent is the file's own.
       const byName = [new Map(), new Map()]; for (const c of this.chars) [c.node, c.lodNode].forEach((r, k) => { if (r) r.traverse((m) => { const mt = m.isMesh && m.material; if (mt && mt.name && !mt.userData.tintOf && !byName[k].has(mt.name)) byName[k].set(mt.name, mt); }); });
@@ -440,6 +450,49 @@ export class AnimCrowd {
       const keep = []; for (let t = 0; t < idx.count; t += 3) { const a = idx.getX(t), b = idx.getX(t + 1), c = idx.getX(t + 2); if (!(cov[a] && cov[b] && cov[c])) keep.push(a, b, c); }
       g.userData.skinHid = (idx.count - keep.length) / 3; n += g.userData.skinHid; if (keep.length < idx.count) g.setIndex(new this.THREE.BufferAttribute(P.count > 65535 ? new Uint32Array(keep) : new Uint16Array(keep), 1)); }
     return n;
+  }
+  /** A short top over low trousers or shorts left a band of bare waist between them all the way round - adult_cap_shorts' tee over her denim shorts (user report),
+   *  and from above and behind on others (tools/people_gaps.mjs). Where, round the body, the top's hem stops less than 8 cm above the legwear's waistband, the
+   *  bottom 10 cm of the top is let down to 2.5 cm over the waistband, and held out just past it (a hip is wider than a waist). A wider band is meant (a crop top's
+   *  midriff) and is left. In 16 sectors round the body, blended between them. Returns the number of vertices moved. */
+  _closeWaist(n) {
+    const T = this.THREE, tops = [], legs = [], canon = (nm) => nm.replace(/_\d+$/, '');   // (this.canon is not made yet when the fits run)
+     let hipY = null, cx = 0, cz = 0;
+    n.traverse((m) => {
+      if (!m.isSkinnedMesh || !m.material || !m.geometry.attributes.skinIndex || !/^cloth_/i.test(m.material.name || '') || /shoe|boot|flats|sock|hose|bag|hat|cap|fedora|beret/i.test(m.material.name)) return;
+      if (hipY == null) {
+        const ti = m.skeleton.bones.findIndex((b) => canon(b.name) === 'thigh_l'), tr = m.skeleton.bones.findIndex((b) => canon(b.name) === 'thigh_r'); if (ti < 0 || tr < 0) return;
+        const a = new T.Vector3().setFromMatrixPosition(m.skeleton.boneInverses[ti].clone().invert()), b = new T.Vector3().setFromMatrixPosition(m.skeleton.boneInverses[tr].clone().invert());
+        hipY = (a.y + b.y) / 2; cx = (a.x + b.x) / 2; cz = (a.z + b.z) / 2;
+      }
+      const P = m.geometry.attributes.position, ys = new Float32Array(P.count); for (let i = 0; i < P.count; i++) ys[i] = P.getY(i); ys.sort();
+      const hi = ys[Math.floor((P.count - 1) * 0.98)], lo = ys[Math.floor((P.count - 1) * 0.02)];
+      if (hi < hipY + 0.3 && lo < hipY - 0.12) legs.push(m); else if (hi > hipY + 0.3 && lo > hipY - 0.15) tops.push(m);
+    });
+    if (hipY == null || !tops.length || !legs.length) return 0;
+    const S = 16, sec = (x, z) => ((Math.round(Math.atan2(x - cx, z - cz) / (2 * Math.PI) * S) % S) + S) % S, legTop = new Array(S).fill(-1e9), legR = new Array(S).fill(0), hem = new Array(S).fill(1e9);
+    for (const m of legs) { const P = m.geometry.attributes.position; for (let i = 0; i < P.count; i++) { const y = P.getY(i); if (y < hipY - 0.05) continue; const k = sec(P.getX(i), P.getZ(i)); if (y > legTop[k]) legTop[k] = y; } }
+    for (const m of legs) { const P = m.geometry.attributes.position; for (let i = 0; i < P.count; i++) { const x = P.getX(i), z = P.getZ(i), k = sec(x, z); if (P.getY(i) > legTop[k] - 0.04) legR[k] = Math.max(legR[k], Math.hypot(x - cx, z - cz)); } }
+    const sleeve = (m) => {
+      const names = m.skeleton.bones.map((b) => canon(b.name)), SI = m.geometry.attributes.skinIndex, SW = m.geometry.attributes.skinWeight;
+      return (i) => { let a = 0; for (let c = 0; c < 4; c++) if (/arm|hand|clavicle/.test(names[SI.getComponent(i, c)] || '')) a += SW.getComponent(i, c); return a > 0.3; };
+    };
+    for (const m of tops) { const P = m.geometry.attributes.position, sl = sleeve(m); for (let i = 0; i < P.count; i++) { if (sl(i)) continue; const k = sec(P.getX(i), P.getZ(i)); hem[k] = Math.min(hem[k], P.getY(i)); } }
+    const drop = hem.map((h, k) => { const g = h - legTop[k]; return legTop[k] > -1e8 && h < 1e8 && g > -0.025 && g < 0.08 ? g + 0.025 : 0; });
+    if (!drop.some((d) => d > 0)) return 0;
+    let moved = 0;
+    for (const m of tops) {
+      const P = m.geometry.attributes.position, sl = sleeve(m); let any = false;
+      for (let i = 0; i < P.count; i++) {
+        if (sl(i)) continue;
+        const x = P.getX(i), y = P.getY(i), z = P.getZ(i), a = Math.atan2(x - cx, z - cz) / (2 * Math.PI) * S, k0 = ((Math.floor(a) % S) + S) % S, k1 = (k0 + 1) % S, fr = a - Math.floor(a);
+        const d = drop[k0] * (1 - fr) + drop[k1] * fr, h = Math.min(hem[k0], hem[k1]); if (d <= 0 || y > h + 0.1) continue;
+        const w = Math.max(0, 1 - (y - h) / 0.1), ny = y - d * w, R = Math.hypot(x - cx, z - cz), lr = legR[k0] * (1 - fr) + legR[k1] * fr + 0.006, nr = R + Math.max(0, lr - R) * w;
+        P.setXYZ(i, cx + (x - cx) * nr / (R || 1), ny, cz + (z - cz) * nr / (R || 1)); moved++; any = true;
+      }
+      if (any) { P.needsUpdate = true; m.geometry.computeBoundingSphere(); }
+    }
+    return moved;
   }
   /** Full-length trousers: each ankle cuff is carried a few cm down into the shoe. The decimated cuff is a ragged loop and the ankle skin showed between it
    *  and the shoe as jagged skin-coloured teeth (people review 1: 'ragged hems'). Returns the number of cuffs extended. */
@@ -765,18 +818,112 @@ export class AnimCrowd {
    *  handed over to the thigh on its own side, from nothing at the hip to all of it at the knee, so the cloth lies along the thighs and falls from the knees. */
   _skirtSit(p, on) {
     p.skirtSit = on; p.skirtObj = p.obj; if (!p.obj) return;
+    const sk = this._skirted(p.char); let body = null;
+    p.obj.traverse((m) => { if (!body && m.isSkinnedMesh && m.material && /^skin_/i.test(m.material.name || '')) body = m; });
     p.obj.traverse((m) => {
-      if (!m.isSkinnedMesh || !m.material || !/^cloth_/i.test(m.material.name || '') || /shoe|boot|flats|sock|hose|camisole|top|blouse|shirt|sweater|jacket/i.test(m.material.name)) return;
+      if (!m.isSkinnedMesh || !m.material || !/^cloth_/i.test(m.material.name || '') || /shoe|flats|sock|hose/i.test(m.material.name)) return;
+      const boot = /boot/i.test(m.material.name), skirt = sk && !boot && !/camisole|top|blouse|shirt|sweater|jacket/i.test(m.material.name);
       const g0 = m.userData.standGeo || m.geometry; m.userData.standGeo = g0;
-      if (g0.attributes._seat) return;   // (a garment draped on the seat follows its morph instead: _seatMorph)
+      if (g0.attributes._seat && !boot) return;   // (a garment draped on the seat follows its morph instead: _seatMorph)
       if (!on) { m.geometry = g0; return; }
       let gs = g0.userData.sitGeo;
-      if (gs === undefined) { gs = g0.userData.sitGeo = this._sitWeights(m, g0) || null; }
+      if (gs === undefined) { const leg = this._legwear(m, g0);
+        if (boot) gs = this._bootShaft(m, g0, body);   // (a boot's shaft goes with the calf; the foot keeps the stiff shoe's weights)
+        else if (skirt) gs = this._sitWeights(m, g0);
+        else { gs = this._bodyWeights(m, g0, body, leg); if (!leg) gs = this._sitWeights(m, gs || g0, true) || gs; }   // (a top's hem then lies over the lap: below)
+        g0.userData.sitGeo = gs = gs || null; }
       if (gs) m.geometry = gs;
     });
   }
-  _sitWeights(m, g0) {
-    const T = this.THREE, sk = m.skeleton, names = sk.bones.map((b) => this.canon(b.name)), ix = (n) => names.indexOf(n);
+  /** Seated, the rest of the clothes take their skin weights from the body under them. The garments' own weights were made for standing: where the thigh rose to the
+   *  seat, a pair of shorts folded into the hip crease and opened V-shaped holes over the seat, and the body's hips came through a jumper over leggings (user reports,
+   *  adult_cap_shorts and a jumper on leggings). The usual remedy (a weight transfer, as Blender's Data Transfer does): each cloth vertex takes the blend of its four
+   *  nearest body vertices' weights, by inverse distance, so the cloth bends as the skin under it does. Arm and hand skin is left out of the search (a hand by the
+   *  thigh). A top takes them only below the waist (higher up, its sleeves and sides must keep their own arm weights), blended in over 8 cm; legwear everywhere, and stands
+   *  1 cm further off the skin (its four nearest skin vertices can lie across the hip crease, which a thigh flexed to the seat brings through a thin cloth). */
+  /** is this garment legwear - nothing of it more than 30 cm above the hips (bind pose)? (by its shape, not its name: a 'Lusekofta', a 'Giraffe', a suit) */
+  _legwear(m, g0) {
+    const sk = m.skeleton, ti = sk ? sk.bones.findIndex((b) => this.canon(b.name) === 'thigh_l') : -1; if (ti < 0) return false;
+    const hipY = new this.THREE.Vector3().setFromMatrixPosition(sk.boneInverses[ti].clone().invert()).y, P = g0.attributes.position, ys = new Float32Array(P.count);
+    for (let i = 0; i < P.count; i++) ys[i] = P.getY(i); ys.sort(); return ys[Math.floor((P.count - 1) * 0.98)] < hipY + 0.3;
+  }
+  /** A garment's surface that lies in or on the skin it covers is drawn through by that skin in a ragged line wherever the two cross: a sock or boot top round the
+   *  shin was a row of skin-coloured teeth, standing or sitting (tools/people_gaps.mjs). Each of the garment's outward-facing vertices within 4 cm of the body's skin
+   *  is moved out along the nearest skin vertex's normal until it is at least gap off it. Bind pose; once per model. Returns the number of vertices moved. */
+  _pushOut(n, re, gap) {
+    const T = this.THREE; let body = null; n.traverse((m) => { if (!body && m.isSkinnedMesh && m.material && /^skin_/i.test(m.material.name || '')) body = m; }); if (!body) return 0;
+    const BP = body.geometry.attributes.position, BN = body.geometry.attributes.normal; if (!BN) return 0;
+    const bm = body.bindMatrix, nm = new T.Matrix3().getNormalMatrix(bm), v = new T.Vector3(), G = 0.04, grid = new Map(), key = (a, b, c) => a + ',' + b + ',' + c, bx = new Float32Array(BP.count * 3), bn = new Float32Array(BP.count * 3);
+    for (let i = 0; i < BP.count; i++) { v.fromBufferAttribute(BP, i).applyMatrix4(bm); bx.set([v.x, v.y, v.z], i * 3); v.fromBufferAttribute(BN, i).applyMatrix3(nm).normalize(); bn.set([v.x, v.y, v.z], i * 3);
+      const k = key(Math.floor(bx[i * 3] / G), Math.floor(bx[i * 3 + 1] / G), Math.floor(bx[i * 3 + 2] / G)); let a = grid.get(k); if (!a) grid.set(k, a = []); a.push(i); }
+    let moved = 0;
+    n.traverse((m) => {
+      if (!m.isSkinnedMesh || !m.material || !/^cloth_/i.test(m.material.name || '') || !re.test(m.material.name) || m.geometry.userData.pushed) return;
+      const g = m.geometry, P = g.attributes.position, N = g.attributes.normal; if (!N) return; g.userData.pushed = true;
+      const cm = m.bindMatrix, ci = cm.clone().invert(), cn = new T.Matrix3().getNormalMatrix(cm), w = new T.Vector3(); let any = false;
+      for (let i = 0; i < P.count; i++) {
+        v.fromBufferAttribute(P, i).applyMatrix4(cm); w.fromBufferAttribute(N, i).applyMatrix3(cn).normalize();
+        const gx = Math.floor(v.x / G), gy = Math.floor(v.y / G), gz = Math.floor(v.z / G); let best = -1, bd = 0.04 * 0.04;
+        for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++) { const L = grid.get(key(gx + a, gy + b, gz + c)); if (L) for (const j of L) { const d2 = (bx[j * 3] - v.x) ** 2 + (bx[j * 3 + 1] - v.y) ** 2 + (bx[j * 3 + 2] - v.z) ** 2; if (d2 < bd) { bd = d2; best = j; } } }
+        if (best < 0) continue; const nx = bn[best * 3], ny = bn[best * 3 + 1], nz = bn[best * 3 + 2]; if (w.x * nx + w.y * ny + w.z * nz < 0.3) continue;   // (a lining, facing in: left)
+        const d = (v.x - bx[best * 3]) * nx + (v.y - bx[best * 3 + 1]) * ny + (v.z - bx[best * 3 + 2]) * nz; if (d >= gap) continue;
+        v.set(v.x + nx * (gap - d), v.y + ny * (gap - d), v.z + nz * (gap - d)).applyMatrix4(ci); P.setXYZ(i, v.x, v.y, v.z); moved++; any = true;
+      }
+      if (any) { P.needsUpdate = true; g.computeBoundingSphere(); }
+    });
+    return moved;
+  }
+  /** A boot's shaft, seated: the body's weights (_bodyWeights) from 10 cm above the ankle up, blended in over 6 cm, the foot below as it was. With the knee bent the
+   *  shaft of a riding boot, on its own weights, folded in under the knee and let the calf through in triangles (adult_beret, tools/people_gaps.mjs). null when the
+   *  boot does not reach that high (an ankle boot) or there is no body. */
+  _bootShaft(m, g0, body) {
+    const T = this.THREE, sk = m.skeleton, fi = sk ? sk.bones.findIndex((b) => this.canon(b.name) === 'foot_l') : -1; if (fi < 0) return null;
+    const ank = new T.Vector3().setFromMatrixPosition(sk.boneInverses[fi].clone().invert()).y, y0 = ank + 0.1, P = g0.attributes.position; let hi = 0; for (let i = 0; i < P.count; i++) if (P.getY(i) > y0 + 0.03) hi++; if (hi < 8) return null;
+    const g = this._bodyWeights(m, g0, body, true); if (!g) return null;
+    const SI = g.attributes.skinIndex, SW = g.attributes.skinWeight, CI = g0.attributes.skinIndex, CW = g0.attributes.skinWeight, Q = g.attributes.position;
+    for (let i = 0; i < P.count; i++) { const f = Math.min(1, Math.max(0, (P.getY(i) - y0) / 0.06)); if (f >= 1) continue;
+      if (f <= 0) { for (let c = 0; c < 4; c++) { SI.setComponent(i, c, CI.getComponent(i, c)); SW.setComponent(i, c, CW.getComponent(i, c)); } Q.setXYZ(i, P.getX(i), P.getY(i), P.getZ(i)); continue; }
+      const acc = new Map(); for (let c = 0; c < 4; c++) { acc.set(SI.getComponent(i, c), (acc.get(SI.getComponent(i, c)) || 0) + SW.getComponent(i, c) * f); acc.set(CI.getComponent(i, c), (acc.get(CI.getComponent(i, c)) || 0) + CW.getComponent(i, c) * (1 - f)); }
+      const top = [...acc].sort((a, b) => b[1] - a[1]).slice(0, 4), sum = top.reduce((s, e) => s + e[1], 0) || 1; for (let c = 0; c < 4; c++) { SI.setComponent(i, c, top[c] ? top[c][0] : 0); SW.setComponent(i, c, top[c] ? top[c][1] / sum : 0); }
+      Q.setXYZ(i, P.getX(i) + (Q.getX(i) - P.getX(i)) * f, P.getY(i) + (Q.getY(i) - P.getY(i)) * f, P.getZ(i) + (Q.getZ(i) - P.getZ(i)) * f); }
+    return g;
+  }
+  _bodyWeights(m, g0, body, legwear) {
+    const T = this.THREE; if (!body || !body.geometry || !body.skeleton || !m.skeleton) return null;
+    const bg = body.geometry, BP = bg.attributes.position, BI = bg.attributes.skinIndex, BW = bg.attributes.skinWeight, CI = g0.attributes.skinIndex; if (!BP || !BI || !BW || !CI) return null;
+    const bn = body.skeleton.bones.map((b) => b.name), cn = m.skeleton.bones.map((b) => b.name), map = bn.map((n) => cn.indexOf(n)), arm = bn.map((n) => /arm|hand|thumb|index|middle|ring|pinky|finger/i.test(n));
+    const bm = body.bindMatrix, cm = m.bindMatrix, v = new T.Vector3(), G = 0.06, grid = new Map(), key = (a, b, c) => a + ',' + b + ',' + c, bx = new Float32Array(BP.count * 3);
+    for (let i = 0; i < BP.count; i++) {
+      let army = false; for (let c = 0; c < 4; c++) if (BW.getComponent(i, c) > 0.05 && arm[BI.getComponent(i, c)]) army = true; if (army) continue;
+      v.fromBufferAttribute(BP, i).applyMatrix4(bm); bx[i * 3] = v.x; bx[i * 3 + 1] = v.y; bx[i * 3 + 2] = v.z;
+      const k = key(Math.floor(v.x / G), Math.floor(v.y / G), Math.floor(v.z / G)); let a = grid.get(k); if (!a) grid.set(k, a = []); a.push(i);
+    }
+    const P = g0.attributes.position, n = P.count, si = new Float32Array(n * 4), sw = new Float32Array(n * 4), CW = g0.attributes.skinWeight, ff = new Float32Array(n);
+    const ti = cn.indexOf(cn.find((nm) => this.canon(nm) === 'thigh_l')), waist = ti >= 0 ? new T.Vector3().setFromMatrixPosition(m.skeleton.boneInverses[ti].clone().invert()).y + 0.1 : -1e9;
+    for (let i = 0; i < n; i++) {
+      v.fromBufferAttribute(P, i).applyMatrix4(cm);
+      let sleeve = false; if (!legwear) for (let c = 0; c < 4; c++) if (CW.getComponent(i, c) > 0.05 && /arm|hand|thumb|index|middle|ring|pinky|finger|clavicle/i.test(cn[CI.getComponent(i, c)] || '')) sleeve = true;
+      const f = legwear ? 1 : sleeve ? 0 : Math.min(1, Math.max(0, (waist + 0.08 - v.y) / 0.08)); ff[i] = f;
+      if (f <= 0) { for (let c = 0; c < 4; c++) { si[i * 4 + c] = CI.getComponent(i, c); sw[i * 4 + c] = CW.getComponent(i, c); } continue; } const gx = Math.floor(v.x / G), gy = Math.floor(v.y / G), gz = Math.floor(v.z / G), near = [];
+      for (let r = 1; r <= 3 && near.length < 4; r++) { near.length = 0;
+        for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) for (let c = -r; c <= r; c++) { const L = grid.get(key(gx + a, gy + b, gz + c)); if (L) for (const j of L) near.push([(bx[j * 3] - v.x) ** 2 + (bx[j * 3 + 1] - v.y) ** 2 + (bx[j * 3 + 2] - v.z) ** 2, j]); } }
+      if (near.length < 1) { for (let c = 0; c < 4; c++) { si[i * 4 + c] = CI.getComponent(i, c); sw[i * 4 + c] = CW.getComponent(i, c); } continue; }
+      near.sort((a, b) => a[0] - b[0]); const acc = new Map(), q = near.slice(0, 4); let wsum = 0; for (const [d2] of q) wsum += 1 / (Math.sqrt(d2) + 0.005);
+      for (const [d2, j] of q) { const wt = f / (Math.sqrt(d2) + 0.005) / wsum; for (let c = 0; c < 4; c++) { const w = BW.getComponent(j, c), b = map[BI.getComponent(j, c)]; if (w > 0 && b >= 0) acc.set(b, (acc.get(b) || 0) + w * wt); } }
+      if (f < 1) for (let c = 0; c < 4; c++) { const w = CW.getComponent(i, c) * (1 - f), b = CI.getComponent(i, c); if (w > 0) acc.set(b, (acc.get(b) || 0) + w); }
+      const top = [...acc].sort((a, b) => b[1] - a[1]).slice(0, 4), sum = top.reduce((s, e) => s + e[1], 0) || 1;
+      for (let c = 0; c < 4; c++) { si[i * 4 + c] = top[c] ? top[c][0] : 0; sw[i * 4 + c] = top[c] ? top[c][1] / sum : 0; }
+    }
+    const g = g0.clone(); g.setAttribute('skinIndex', new T.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new T.BufferAttribute(sw, 4));
+    const N = g.attributes.normal; if (N) { const Q = g.attributes.position.clone();   // (and a top's skirt below the waist 2 cm off, so it stays over the legwear it is worn over)
+      for (let i = 0; i < n; i++) { const o = legwear ? 0.01 : 0.02 * ff[i]; if (o > 0) Q.setXYZ(i, Q.getX(i) + o * N.getX(i), Q.getY(i) + o * N.getY(i), Q.getZ(i) + o * N.getZ(i)); }
+      g.setAttribute('position', Q); }
+    return g;
+  }
+  /** (top: the part of a jumper or shirt below the hips, which hung down between the thighs of a seated wearer like the leg of a leotard (user report: a jumper on leggings),
+   *  is handed to the thighs from 6 cm above the hip joints to 4 cm below them instead, so the hem lies across the lap; the sleeves - any vertex with arm weight - are left alone) */
+  _sitWeights(m, g0, top = false) {
+    const T = this.THREE, sk = m.skeleton, names = sk.bones.map((b) => this.canon(b.name)), ix = (n) => names.indexOf(n), armB = names.map((n) => /arm|hand|thumb|index|middle|ring|pinky|finger|clavicle/i.test(n));
     const tl = ix('thigh_l'), tr = ix('thigh_r'), cl = ix('calf_l'), cr = ix('calf_r'); if (tl < 0 || tr < 0 || cl < 0 || cr < 0) return null;
     const bindPos = (i) => new T.Vector3().setFromMatrixPosition(sk.boneInverses[i].clone().invert());   // the joint in the mesh's bind space
     const hl = bindPos(tl), hr = bindPos(tr), kl = bindPos(cl), kr = bindPos(cr), hipY = (hl.y + hr.y) / 2, kneeY = (kl.y + kr.y) / 2, midX = (hl.x + hr.x) / 2, sl = Math.sign(hl.x - midX) || 1;
@@ -784,12 +931,14 @@ export class AnimCrowd {
     const g = g0.clone(), P = g.attributes.position, SI = g.attributes.skinIndex, SW = g.attributes.skinWeight; if (!SI || !SW) return null;
     const si = new Float32Array(SI.count * 4), sw = new Float32Array(SW.count * 4);
     // the hand-over is complete at this garment's own hem (a mini ends mid-thigh: ramped to the knee it was half the hips' still, and stood out as a hoop - review 11)
-    let hemY = Infinity; for (let i = 0; i < P.count; i++) hemY = Math.min(hemY, P.getY(i)); const endY = Math.max(kneeY, hemY + 0.03);
+    let hemY = Infinity; for (let i = 0; i < P.count; i++) hemY = Math.min(hemY, P.getY(i)); const endY = top ? hipY - 0.04 : Math.max(kneeY, hemY + 0.03);
     const give = (idx, w, b, amt) => { let at = idx.indexOf(b); if (at < 0) { at = w.indexOf(Math.min(...w)); idx[at] = b; w[at] = 0; } w[at] += amt; };
     for (let i = 0; i < P.count; i++) {
-      const y = P.getY(i), x = P.getX(i), u = (hipY - 0.02 - y) / Math.max(0.05, hipY - 0.02 - endY), t = u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u);
+      const y = P.getY(i), x = P.getX(i), y0 = top ? hipY + 0.06 : hipY - 0.02, u = (y0 - y) / Math.max(0.05, y0 - endY), t = u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u);
       const idx = [SI.getX(i), SI.getY(i), SI.getZ(i), SI.getW(i)], w = [SW.getX(i), SW.getY(i), SW.getZ(i), SW.getW(i)];
-      if (t > 0) {
+      let arm = false; if (top) for (let k = 0; k < 4; k++) if ((w[k] > 0.05 && armB[idx[k]]) || (w[k] > 0.6 && (idx[k] === tl || idx[k] === tr || idx[k] === cl || idx[k] === cr))) arm = true;   // (sleeves; and a suit's trouser leg, already on its own thigh)
+      if (top && !arm && y < hipY + 0.02) { const c = Math.min(1, Math.max(0, 1.5 - Math.abs(x - midX) / 0.1)); if (c > 0) P.setY(i, y + (hipY + 0.02 - y) * c); }   // (the middle of the hem, between the thighs, folded up on to the lap)
+      if (t > 0 && !arm) {
         // near the middle the cloth spans both thighs, shared by how far it lies to each side: split at the middle line it opened between the legs (review 11)
         const bl = Math.min(1, Math.max(0, 0.5 + (x - midX) * sl / 0.09));
         for (let k = 0; k < 4; k++) w[k] *= 1 - t;
@@ -863,10 +1012,11 @@ export class AnimCrowd {
   _smileSet(p, w) { if (p.face) p.face.morphTargetInfluences[0] = w; return !!p.face; }
   /** eyelids (blink.js) for a full-detail clone; the far model has none. Where the eyes are is read once per character. */
   _lids(p, obj) {
-    p.lids = null; p.eyes = null; p.face = null; const ch = p.char; if (p.lod || !ch.node) return;
+    p.lids = null; p.eyes = null; p.face = null; p.mouth = null; const ch = p.char; if (p.lod || !ch.node) return;
     // the smile (smile.js): one morph target on the character's skin, made once; this clone's skin then carries its own amount of it
     if (ch.smileRig === undefined) { try { ch.smileRig = buildSmile(this.THREE, this._clone(ch, false)) || null; } catch (e) { ch.smileRig = null; } }
     p.face = smileMesh(obj, ch.smileRig);
+    p.mouth = p.face ? (obj.userData.mouth !== undefined ? obj.userData.mouth : (obj.userData.mouth = mouthParts(this.THREE, obj, ch.smileRig))) : null;   // (the inside of the mouth, seen when it opens)
     if (this.blinks === false) return;
     if (ch.eyeRig === undefined) { try { ch.eyeRig = eyeRig(this.THREE, this._clone(ch, false)); } catch (e) { ch.eyeRig = null; } }
     p.lids = makeLids(this.THREE, obj, ch.eyeRig); if (!p.blink) p.blink = {};
@@ -1355,14 +1505,20 @@ export class AnimCrowd {
     let hiSet = null, swapOk = null; if (cam) { const arr = []; for (const q of this.people) { if (!q.obj || q.hidden) continue; q.obj.getWorldPosition(v); arr.push([v.distanceTo(cam) - (q.lod ? 0 : 2) - (LOD_POOR.has(q.char.id) ? 8 : 0), q]); } arr.sort((a, b) => a[0] - b[0]); hiSet = new Set(); for (const [d, q] of arr) { if ((hiSet.size >= this.maxHi && d > 8) || d > (this.quality === 'low' ? 11 : 18)) break; hiSet.add(q); }
       const ok = (q) => q.char.lodNode && q.char.node, up = arr.filter(([, q]) => ok(q) && q.lod && hiSet.has(q)), down = arr.filter(([, q]) => ok(q) && !q.lod && !hiSet.has(q)).reverse(); swapOk = new Set();   /* (4 swaps a frame, the nearest up and the farthest down first: taken in list order, a full train pulling in left 10 - 13 riders within 18 m on the far model, the nearest 7.4 m away - review 80) */
       for (let i = 0; swapOk.size < 4 && (i < up.length || i < down.length); i++) { if (i < up.length) swapOk.add(up[i][1]); if (i < down.length && swapOk.size < 4) swapOk.add(down[i][1]); } }   // (8 m, not 10: at 10 the riders of an arriving train took the budget and the platform at 12-18 m went to the far model 76% more often - review 81) (everyone within 8 m is on the full model whatever the budget: review 4 still saw up to 10 far models within 6 m beside a train, review 80 a full arriving train's riders on it at 7.4 m) (and at high quality the full model to 18 m, budget allowing: the far model's baked faces split and smear mouths at 11 - 15 m - review 65, and were still seen at 13.9 m - review 79)
-    this._goNow = false; this._exitNow = false; this._separate(dt);
+    this._goNow = false; this._exitNow = false; this._separate(dt); this._chats(dt, cam);
     for (let i = this.people.length - 1; i >= 0; i--) {
       const p = this.people[i]; if (!p.obj) continue;
       if (p.pet) this._petStep(p, dt);
-      if (((p.state === 'sit') !== !!p.skirtSit || (p.skirtSit && p.skirtObj !== p.obj)) && this._skirted(p.char)) this._skirtSit(p, p.state === 'sit');
+      if (((p.state === 'sit') !== !!p.skirtSit || (p.skirtSit && p.skirtObj !== p.obj)) && this._sitCloth(p.char)) this._skirtSit(p, p.state === 'sit');
       if (this._skirted(p.char) && this._seatDraped(p.char)) this._seatMorph(p, dt);   // (and again on a new model: swapped between the near and far model, a seated skirt kept its standing weights - review 37's dresses)
       if (p.bagRig && p.obj.visible && (p.bagRig.kind !== 'ruck' || p.state === 'sit' || p.bagRig.where !== 'back')) { if (p.leaving) p.obj.updateMatrixWorld(true); stepBag(p.bagRig, p.state === 'sit', p.state === 'pole', !!(p.lod && p.state === 'sit'), this._bagHow(p)); if (p.bagRig.carry) this._bagEase(p.bagRig, dt); }   // (a far-model rider is not animated every frame: its bones' world matrices can still be the standing bind pose's, which put the lap bag at the chin - review 8. fresh = read them after an update. And for one getting off, whose case is held by the hand at the door: a rider not animated every frame has the hand's world matrix from where the train was, up to 1 km back, and the case was handed over there and flew in to the walker - review 62's fix, caught by its own probe. Only the matrices: stepBag's fresh also sets the tow at once, and the case jumped to the hand in one frame - review 63)
-      if (p.face) { let w = 0; const r0 = REST_SMILE[p.char.id] || 0; if (cam && !p.hidden && ((p.att && p.att.sm > 0.004) || r0)) { p.obj.getWorldPosition(v); if (v.distanceTo(cam) < BLINK.range) w = Math.max(r0, p.att ? p.att.sm || 0 : 0); } if (Math.abs(w - p.face.morphTargetInfluences[0]) > 0.002 || (!w && p.face.morphTargetInfluences[0])) p.face.morphTargetInfluences[0] = w; }
+      if (p.face) { let w = 0, open = 0, frown = 0; const r0 = REST_SMILE[p.char.id] || 0, I = p.face.morphTargetInfluences;
+        if (cam && !p.hidden) { p.obj.getWorldPosition(v); if (v.distanceTo(cam) < BLINK.range) { const a = p.att; w = Math.max(r0, a ? a.sm || 0 : 0);
+          // talking, laughing and frowning (expr.js): the mouth and brows, from what they are doing
+          const e = moodStep(p.mood || (p.mood = {}), dt, this.rng, { talking: !!(p.chat && p.chat.talk[p.chat.a === p ? 0 : 1]), laughing: a && a.laugh > 0 ? 1 - a.laugh / LOOK.laughDur : 0, smile: w, press: !!(a && a.press > 0), phone: !!(p.hold && p.hold.target > 0), busy: p.state === 'walk' || p.state === 'go' });
+          open = e.open; frown = e.frown; } }
+        if (Math.abs(w - I[0]) > 0.002 || (!w && I[0])) I[0] = w; if (I.length > 2) { if (Math.abs(open - I[1]) > 0.002 || (!open && I[1])) I[1] = open; if (Math.abs(frown - I[2]) > 0.002 || (!frown && I[2])) I[2] = frown; }
+        const br = p.face.userData.brow; if (br && br.morphTargetInfluences) br.morphTargetInfluences[0] = frown; if (p.mouth) p.mouth.set(open); }
       if (p.eyes && cam && !p.hidden) { p.obj.getWorldPosition(v); if (v.distanceTo(cam) < BLINK.range) { const a = p.att, g = gazeStep(p.gaze, dt, this.rng, { phone: !!p.hold, want: a && a.tgt && a.tgt !== 'about' ? (a.wy || 0) - (a.yaw || 0) : 0 }); if (Math.abs(g.y - p.eyes.y) + Math.abs(g.p - p.eyes.p) > 0.002) p.eyes.set(g.y, g.p); } }
       if (p.lids) { let c = 0; if (cam && !p.hidden) { p.obj.getWorldPosition(v); if (v.distanceTo(cam) < BLINK.range) c = blinkStep(p.blink, dt, this.rng, { sit: p.state === 'sit', phone: !!p.hold }); } if (p.face) c = Math.max(c, 0.2 * p.face.morphTargetInfluences[0]); if (c !== p.lids.c) p.lids.set(c); }   // a real smile narrows the eyes (the cheeks push the lower lids up): without it review 6 read the smiles as faint smirks
       p.stateT += dt; this._goNow = p.mode === 'go'; this._exitNow = false; if (p.bayOut && !this._offSlab(p.x, p.z)) { p.bayOut = null; p.bayN = 0; } this._exitNow = !!p.bayOut;
@@ -1614,6 +1770,8 @@ export class AnimCrowd {
    *  Returns false when there is no way forward (the person then faces the goal and stands still - never a random shuffle). */
   /** the player, ahead on the way a walker faces: brake for the 0.86 m _freeStep keeps them off, from far enough out to do it at a walking pace. Without it the picked heading veered round
    *  the player, the way they faced did not yet, the step failed and they braked at 3.9 m/s2 from 1.1 m/s - in the first five seconds of every St Enoch visit, 1.8 m from the eye (review 82) */
+  /** does the way (ux, uz) enter the player's circle (0.88 m) within the distance d to the target, or the next 1.2 m of it? */
+  _intoWalker(p, ux, uz, d) { const w = this.walker; if (!w) return false; const ex = w.x - p.x, ez = w.z - p.z, proj = ex * ux + ez * uz, L = Math.abs(ex * uz - ez * ux); if (proj <= 0 || L >= 0.88) return false; return proj - Math.sqrt(0.88 * 0.88 - L * L) < Math.min(d, 1.2); }
   _walkerCap(p, hx, hz) { const w = this.walker; if (!w) return Infinity; const ex = w.x - p.x, ez = w.z - p.z, dd = Math.hypot(p.tx - p.x, p.tz - p.z) || 1; let cap = Infinity;   /* (along the way they face and the heading _step picked - not the line to the target, which stopped a piper dead before the player with 9 m to go, though a veer round was clear: a line that keeps out of the 0.86 m circle is not braked for - someone walking past is not stopped alongside) */
     for (const [ux, uz, lo] of [[-Math.sin(p.yaw), -Math.cos(p.yaw), 0.3], [hx, hz, 0]]) { const proj = ex * ux + ez * uz, L = Math.abs(ex * uz - ez * ux); if (proj <= 0 || L >= 0.88) continue;   /* (stop where the 0.4 m look-ahead of _step would enter the circle: there every heading fails, and that brake is 3.9 m/s2) */
       cap = Math.min(cap, Math.max(lo, Math.sqrt(2 * 1.2 * Math.max(0, proj - Math.sqrt(0.88 * 0.88 - L * L) - Math.min(dd, 0.4) - 0.02)))); }
@@ -1632,6 +1790,7 @@ export class AnimCrowd {
       const h = h0 + off * side, ux = Math.cos(h), uz = Math.sin(h);
       if (!ok(p.x + ux * near, p.z + uz * near)) continue;
       if (pass === 0 && !ok(p.x + ux * far, p.z + uz * far)) continue;
+      if (pass < 2 && this._intoWalker(p, ux, uz, d)) continue;   /* (a heading that runs into the player's 0.86 m circle short of the target is not "clear": kept, the player brake held them at 0 until the stuck timer ended the walk where they stood - St Enoch's opening walkers on every visit, review 85) */
       pick = { ux, uz, off }; break;
     }
     if (!pick) {   // no way on: brake to a stop, coasting on the way it faces while 0.42 m stays clear - set to 0 outright, walkers stopped from 1.1 m/s in one frame (review 75: 84 in 520 s)
@@ -1732,6 +1891,27 @@ export class AnimCrowd {
     if (g) { const F = g.feet, m = F[0].psi + angDiff(F[0].psi, F[1].psi) / 2; tgt = m + Math.max(-1.0, Math.min(1.0, angDiff(m, p.yawT))); g.stoppedAt = g.t; }   // (stepped round: the body faces no more than 46 degrees past its feet and waits for them; the steps follow on as a walk's closing steps do, not an idle re-plant's)
     turnToward(p, tgt, dt, p.settleTurn ? STEP_TURN : STEER.PIVOT);   // (a rider's stepped turn: at the platform's 126 deg/s the body led a planted foot by 90 - 140 degrees before it stepped - review 48)
   }
+  /** Conversations (expr.js): two people standing or sitting together, near enough the camera for their faces to be drawn, may talk - taking turns, the
+   *  listener nodding, now and then a laugh between them - and look at each other while they do. Paired up afresh a few times a second; a pair breaks up when
+   *  one of them moves off, and after a while falls quiet for a spell (user report: "people chatting/talking, laughing"). */
+  _chats(dt, cam) {
+    const L = this.chats || (this.chats = []), ok = (p) => p.obj && !p.hidden && !p.pet && !p.lod && p.face && (p.state === 'stand' || p.state === 'sit' || p.state === 'idle' || p.state === 'pole') && p.mode !== 'go' && !p.leaving;
+    for (let k = L.length - 1; k >= 0; k--) { const c = L[k], a = c.a, b = c.b, gone = !this.people.includes(a) || !this.people.includes(b) || !ok(a) || !ok(b) || Math.hypot(a.x - b.x, a.z - b.z) > 2.2;
+      const o = gone ? { over: true } : chatStep(c.st, dt, this.rng);
+      if (o.over) { a.chat = null; b.chat = null; a.chatQuiet = b.chatQuiet = this._clock + EXPR.lullMin + this.rng() * (EXPR.lullMax - EXPR.lullMin); L.splice(k, 1); continue; }
+      c.talk = o.talk;
+      if (o.laugh) for (const q of [a, b]) if (q.att && !(q.att.laugh > 0)) q.att.laugh = LOOK.laughDur * (0.8 + 0.5 * this.rng());
+      o.nod.forEach((n, i) => { const q = i ? b : a; if (n && q.att && !(q.att.laugh > 0) && !(q.att.nod > 0)) q.att.nod = LOOK.nodDur; }); }
+    if ((this._chatT = (this._chatT || 0) - dt) > 0 || !cam) return; this._chatT = 0.4;
+    const v = this._v, near = []; for (const p of this.people) { if (p.chat || !ok(p) || (p.chatQuiet || 0) > this._clock) continue; p.obj.getWorldPosition(v); if (v.distanceTo(cam) < BLINK.range + 2) near.push(p); }
+    for (let i = 0; i < near.length; i++) { const p = near[i]; if (p.chat) continue; let best = null, bd = 1e9;
+      for (let j = i + 1; j < near.length; j++) { const q = near[j]; if (q.chat || (q.state === 'sit') !== (p.state === 'sit') || Math.abs(q.y - p.y) > 0.4) continue; const d = Math.hypot(q.x - p.x, q.z - p.z); if (d < (p.state === 'sit' ? 1.0 : 1.7) && d < bd) { bd = d; best = q; } }
+      if (!best) continue;
+      // (the same two people either are the talking kind of pair or are not: decided from who they are, so that the pair does not flip each time it is looked at)
+      const uid = (q) => q.uid || (q.uid = (this._uid = (this._uid || 0) + 1)), key = [uid(p), uid(best)].sort((x, y) => x - y).join('|'); let h = 2166136261; for (let k = 0; k < key.length; k++) h = Math.imul(h ^ key.charCodeAt(k), 16777619) >>> 0;
+      if ((h % 1000) / 1000 >= EXPR.chatShare) { p.chatQuiet = best.chatQuiet = this._clock + 6; continue; }
+      const c = { a: p, b: best, st: {}, talk: [false, false] }; p.chat = c; best.chat = c; L.push(c); }
+  }
   /** What a person on the platform is looking at, and what they do about the player (waiting.js). Nobody walks off when the player comes close: they stay where they are,
    *  look, turn toward the player if they must, and laugh or nod. Only someone the player keeps pressing into (inside 0.45 m) steps back. */
   _attend(p, dt) {
@@ -1744,6 +1924,7 @@ export class AnimCrowd {
       const tz = s.trainZ != null ? s.trainZ : s.fromZ ? s.fromZ * 60 : null; if (tz != null && Math.abs(tz - p.z) > 6) ctx.train = { yaw: rel(s.edgeX - s.S * 1.4, tz) };
       if (s.board) { const bz = s.board.zs ? s.board.zs.reduce((b, z) => (Math.abs(z - p.z) < Math.abs(b - p.z) ? z : b), s.board.zs[0]) : s.board.z, bd = Math.hypot(s.board.x - p.x, bz - p.z); if (bd > 1.5 && bd < 14) { const y = rel(s.board.x, bz); if (Math.abs(y) < 1.3) ctx.board = { yaw: y, pitch: Math.atan2(s.board.y - eye, bd) }; } }
     }
+    if (p.chat) { const q = p.chat.a === p ? p.chat.b : p.chat.a; const qe = q.y + (q.char.metaH || 1.7) * 0.93; ctx.mate = { yaw: rel(q.x, q.z), pitch: Math.atan2(qe - eye, Math.max(0.3, Math.hypot(q.x - p.x, q.z - p.z))), talking: !!p.chat.talk[p.chat.a === p ? 1 : 0] }; }
     const o = attend(a, dt, this.rng, ctx);
     if (busy || p.mode === 'go' || p.static) { p.homeYaw = null; return; }   // (a rider or anyone placed by hand keeps their place: the face and eyes only)
     if (o.turn != null) { if (p.homeYaw == null) p.homeYaw = p.yawT ?? p.yaw; p.yawT = p.yaw + o.turn; }

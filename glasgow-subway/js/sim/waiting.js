@@ -70,6 +70,7 @@ function newAttention0(rng) { return { tgt: 'rest', t: between(rng, 0.5, 8), yaw
  *   train:  null | { yaw }            - the same for the train running in (or the tunnel mouth it comes from)
  *   board:  null | { yaw, pitch }     - the next-train indicator
  *   due: 0..1 (how soon the train is), phone: on a phone (eyes stay down unless spoken to, as it were), busy: walking / boarding (no looking about)
+ *   mate:   null | { yaw, pitch, talking } - someone they are talking with (expr.js): looked at most of the time, more while the other one talks
  *  Sets a.sm (the smile, 0..1), a.yaw / a.pitch (head, off the body's facing), a.bob (the shake of a laugh or the dip of a nod, rad), and returns { turn: null | rad } - how far the BODY should
  *  turn - and { yield: true } once someone has pressed into them for LOOK.press. */
 export function attend(a, dt, rng, ctx) {
@@ -94,7 +95,9 @@ export function attend(a, dt, rng, ctx) {
     const social = pl && pl.d < PROX.social && Math.abs(pl.yaw) < 1.4;
     if (social && a.seen <= 0 && a.tgt !== 'glance' && !ctx.phone) { a.tgt = 'glance'; a.t = between(rng, LOOK.glanceMin, LOOK.glanceMax); a.seen = LOOK.ignore + a.t; }   // one look, then civil inattention
     if (a.t <= 0) {
-      if (a.tgt !== 'rest') { a.tgt = 'rest'; a.t = between(rng, LOOK.restMin, LOOK.restMax) * (ctx.phone ? 2.5 : 1) * (1 - 0.6 * (ctx.due || 0)); }
+      if (ctx.mate && (a.tgt !== 'mate' || rng() < (ctx.mate.talking ? 0.8 : 0.55))) { a.tgt = 'mate'; a.t = between(rng, 1.5, ctx.mate.talking ? 5 : 3.5); }
+      else if (ctx.mate) { a.tgt = 'about'; a.t = between(rng, 0.6, 1.6); a.ay = between(rng, -0.6, 0.6); a.ap = between(rng, -0.2, 0.05); }
+      else if (a.tgt !== 'rest') { a.tgt = 'rest'; a.t = between(rng, LOOK.restMin, LOOK.restMax) * (ctx.phone ? 2.5 : 1) * (1 - 0.6 * (ctx.due || 0)); }
       else {
         const x = rng(), due = ctx.due || 0;
         if (ctx.train && x < 0.35 + 0.5 * due) { a.tgt = 'train'; a.t = between(rng, 1, 2.6 + 3 * due); }
@@ -102,7 +105,9 @@ export function attend(a, dt, rng, ctx) {
         else { a.tgt = 'about'; a.t = between(rng, 0.8, 2.2); a.ay = between(rng, -0.7, 0.7); a.ap = between(rng, -0.15, 0.1); }
       }
     }
+    if (a.tgt === 'mate' && !ctx.mate) a.t = 0;
     if (a.tgt === 'glance' && pl) { a.wy = pl.yaw; a.wp = pl.pitch; }
+    else if (a.tgt === 'mate' && ctx.mate) { a.wy = ctx.mate.yaw; a.wp = ctx.mate.pitch; if (Math.abs(ctx.mate.yaw) > LOOK.turnAt) out.turn = ctx.mate.yaw - Math.sign(ctx.mate.yaw) * LOOK.turnTo; }
     else if (a.tgt === 'train' && ctx.train) { a.wy = ctx.train.yaw; a.wp = 0; }
     else if (a.tgt === 'board' && ctx.board) { a.wy = ctx.board.yaw; a.wp = ctx.board.pitch; }
     else if (a.tgt === 'about') { a.wy = a.ay; a.wp = a.ap; }

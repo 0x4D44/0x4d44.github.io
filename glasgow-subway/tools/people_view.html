@@ -35,6 +35,8 @@ const L = new GLTFLoader(), load = (u) => new Promise((ok, no) => L.load(u, ok, 
     if (q.get('luggage') !== '0') { try { setLuggage(await load('../models/luggage.glb')); } catch (e) { console.warn('no luggage.glb'); } }
     const pm = await (await fetch('../models/people_meta.json')).json(); gltf.meta = {}; for (const p of pm.people) gltf.meta[p.id] = p;
     if (lod) lod.meta = gltf.meta;
+    // the skins' own triangles, before the fits drop those under the clothes (tools/people_gaps.mjs draws them, shrunk, as a backstop that shows through a hole)
+    for (const g of [gltf, lod]) if (g) g.scene.traverse((m) => { if (m.isSkinnedMesh && m.geometry.index && /^skin_/.test(m.material.name || '')) m.geometry.userData.origIndex = m.geometry.index.clone(); });
     const crowd = q.get('lodfirst') === '1' && lod ? new AnimCrowd(THREE, SU, null, 60, 'high', lod) : new AnimCrowd(THREE, SU, gltf, 60, 'high', lod);
     if (q.get('lodfirst') === '1' && lod) crowd.attachFull(gltf);   // the game's order: built from people_lod.glb alone, then people.glb attached
     crowd.group = new THREE.Group(); scene.add(crowd.group);
@@ -68,7 +70,7 @@ const L = new GLTFLoader(), load = (u) => new Promise((ok, no) => L.load(u, ok, 
     window.__clip = (id, cat, frac, yaw, which) => {
       crowd.clear(); const ch = crowd.chars.find((c) => c.id === id); if (!ch) return null;
       crowd.rng = seeded(id + ':clip');
-      const p = crowd.add({ char: ch, x: 0, z: 0, y: 0, yaw: yaw || 0, mode: cat === 'sitphone' || cat === 'sit' ? 'sit' : 'stand', static: q.get('forcelod') !== '1', speed: 1.2, wait: 0 }, crowd.group);
+      const p = crowd.add({ char: ch, x: 0, z: 0, y: 0, yaw: yaw || 0, mode: /^sit/.test(cat) ? 'sit' : 'stand', static: q.get('forcelod') !== '1', speed: 1.2, wait: 0 }, crowd.group);
       if (!p.obj) return null;
       const list = ch.pools[cat] || []; if (!list.length) return { err: 'no clips in ' + cat };
       crowd._play(p, list[(which || 0) % list.length], 0, 1);

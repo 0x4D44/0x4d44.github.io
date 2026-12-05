@@ -710,7 +710,7 @@ export function armProbe(THREE, obj) {
 // the hair, as a thin cap on the skin: a gap in the hair now shows hair-coloured roots. The cap uses the skin's own vertices (no new geometry, same bones).
 // Which skin is "under the hair": seen from the middle of the head, some hair lies in that direction, near the skin. Small holes in that cover are closed up
 // (they are the very patches this is for); the face, the ears and the neck are never included.
-const SCALP = { near: 0.6, under: 0.07, ang: 0.07, close: 0.34, sparse: 0.6, brow: 0.92, ear: 0.2, front: 0.3, back: 0.7, nape: 1.0, minTris: 12, smooth: 3 };   // lengths in eye-to-eye distances
+const SCALP = { topUp: 1.5, topFw: 1.0, lineUp: 0.35, near: 0.6, under: 0.07, ang: 0.07, close: 0.34, sparse: 0.6, brow: 0.92, ear: 0.2, front: 0.3, back: 0.7, nape: 1.0, minTris: 12, smooth: 3 };   // lengths in eye-to-eye distances
 
 /** Give a character a hair-coloured scalp under its hair. root: the character's node (bind pose). Returns { tris, verts, covered, filled, color } or null
  *  (no hair, no eyes, no head, or nothing of the scalp is under hair). Runs once per skin geometry; a second call returns the first result. */
@@ -748,6 +748,9 @@ export function fitScalp(THREE, root, o = {}) {
     look: for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let e = -1; e <= 1; e++) { const A = dirs.get(key(ux + a * cell, uy + b * cell, uz + e * cell)); if (!A) continue;
       for (let j = 0; j < A.length; j += 4) if (A[j + 3] > r - S.under * d && A[j + 3] < r + S.near * d && (A[j] - ux) ** 2 + (A[j + 1] - uy) ** 2 + (A[j + 2] - uz) ** 2 < cell * cell) { cov[i] = 1; ncov++; break look; } }
   }
+  // the top of the skull, behind the forehead, is hair wherever there is hair at all: strands drawn back tight over it (a ponytail, a bun) lie in the skin, or above
+  // it further than the test allows, and left it bare skin between them in patches (user report: missing patches of hair at the crown; tools/people_gaps.mjs)
+  if (S.topUp != null) for (let i = 0; i < n; i++) if (cand[i] && !cov[i]) { const up = (P.getY(i) - ey) / d, fw = ((P.getX(i) - cx) * fx + (P.getZ(i) - cz) * fz) / d; if (up > S.topUp && fw < S.topFw) { cov[i] = 1; ncov++; } }
   if (S.crown != null) for (let i = 0; i < n; i++) if (cand[i] && !cov[i] && (P.getY(i) - ey) / d > S.crown) { cov[i] = 1; ncov++; }   /* (crown: the top of the head counts as covered - a parting the strands leave open showed skin at the crown, review 82; the shader still cuts the front hairline) */
   if (!ncov) return null;
   // close the small holes: grow the cover by a little, then shrink it back by as much
@@ -792,8 +795,8 @@ export function fitScalp(THREE, root, o = {}) {
 void main() {
 \tif (vScCov < 0.5) discard;
 \tvec2 scq = vScRest.xz - uScC.xz; float scf = dot(scq, uScF), scs = abs(dot(scq, vec2(uScF.y, -uScF.x))), sct = atan(scs, scf);
-\tif (sct < 1.6 && (vScRest.y - uScC.y) / uScD < mix(${(S.brow + 1.3).toFixed(3)}, ${S.ear.toFixed(3)}, smoothstep(1.0, 1.8, sct))) discard;`); };
-    mat.customProgramCacheKey = () => 'scalpedge3:' + S.brow.toFixed(3) + ':' + S.ear.toFixed(3);   /* (the numbers are in the shader text: under one key every cap drew with the first one compiled, and sum_crop_bike's brow never reached the GPU - review 83) */
+\tif (sct < 1.6 && (vScRest.y - uScC.y) / uScD < mix(${(S.brow + S.lineUp).toFixed(3)}, ${S.ear.toFixed(3)}, smoothstep(1.0, 1.8, sct))) discard;`); };
+    mat.customProgramCacheKey = () => 'scalpedge4:' + (S.brow + S.lineUp).toFixed(3) + ':' + S.ear.toFixed(3);   /* (the numbers are in the shader text: under one key every cap drew with the first one compiled, and sum_crop_bike's brow never reached the GPU - review 83) */
   }
 
   if (sparse) {   // the hairline, in the head's own (bind) space: high over the brow, down past the temple to just over the ear, down again to the nape behind it
