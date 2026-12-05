@@ -49,7 +49,7 @@ try {
     window.__idOn = (p) => {
       p.obj.traverse((o) => {
         if (!o.isMesh || !o.visible) return; const m0 = o.material; if (Array.isArray(m0)) return; o.userData.realMat = m0;
-        const k = cls(m0.name || ''), alpha = m0.alphaTest > 0 || m0.transparent;
+        const k = cls(m0.name || ''), alpha = (m0.alphaTest > 0 || m0.transparent) && !/^alpha_stringvest/i.test(m0.name || '');   // (a string vest is a net: the skin through it is meant, so it is drawn solid)
         const mb = new THREE.MeshBasicMaterial({ side: m0.side, map: alpha ? m0.map : null, alphaTest: alpha ? Math.max(0.5, m0.alphaTest || 0) : 0, toneMapped: false });
         if (k === 'skin' && o.isSkinnedMesh && !/^alpha_tattoo/i.test(m0.name)) { o.geometry.setAttribute('color', skinCol(o)); mb.vertexColors = true; mb.color.set(0xffffff); }
         else { const c = k === 'skin' ? C.body : C[k]; mb.color.setRGB(c[0] / 255, c[1] / 255, c[2] / 255, THREE.LinearSRGBColorSpace); }

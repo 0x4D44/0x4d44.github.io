@@ -15,6 +15,8 @@ import { buildSmile, smileMesh, mouthParts } from './smile.js';
 import { EXPR, moodStep, chatStep } from './expr.js';
 import { PROX, LOOK, chooseSpot, newAttention, attend } from './waiting.js';
 import { LookRig } from './look_three.js';
+export const SKIN_SSS = { wrap: 0.45, col: [0.55, 0.22, 0.14], sheen: 0.22 };   // the skin's subsurface approximation (_skinShader)
+export const EYE_WET = 0.9;   // how strongly the eyes mirror their small room (_eyeRoom)
 export const PET_OWNER = 'adult_string_vest';   // the man in the string vest walks a haggis (haggis.js)
 import { dressTee, undressTee, takePrint, releasePrint, printAtlas, teeColour, TEE } from './tees.js';
 // ?gait=clip: the captured clip walk the game had before the procedural gait (to compare, and the baseline of research/people-motion-rubric.md)
@@ -382,6 +384,28 @@ export class AnimCrowd {
     });
     return k;
   }
+  /** the skin's subsurface approximation (see _materialPasses): wrap lighting, the part past the terminator tinted SKIN_SSS.col, and a faint sheen */
+  _skinShader(mt) {
+    const T = this.THREE, S = SKIN_SSS, prev = mt.onBeforeCompile, pk = mt.customProgramCacheKey;
+    if (mt.isMeshPhysicalMaterial) { mt.sheen = S.sheen; mt.sheenRoughness = 0.55; mt.sheenColor = new T.Color(1, 0.82, 0.74); }
+    const chunk = T.ShaderChunk.lights_physical_pars_fragment, a = 'float dotNL = saturate( dot( geometryNormal, directLight.direction ) );', b = 'reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );';
+    if (!chunk.includes(a) || !chunk.includes(b)) return;   // (another three.js: left as it was)
+    const col = 'vec3(' + S.col.map((x) => x.toFixed(3)).join(', ') + ')', w = S.wrap.toFixed(3);
+    const patched = chunk.replace(a, 'float rawNL = dot( geometryNormal, directLight.direction ); float dotNL = saturate( rawNL ); vec3 sssIrr = directLight.color * ' + col + ' * ( saturate( ( rawNL + ' + w + ' ) / ( 1.0 + ' + w + ' ) ) - dotNL );')
+      .replace(b, 'reflectedLight.directDiffuse += ( irradiance + sssIrr ) * BRDF_Lambert( material.diffuseColor );');
+    mt.onBeforeCompile = function (sh, r) { if (prev) prev.call(this, sh, r); sh.fragmentShader = sh.fragmentShader.replace('#include <lights_physical_pars_fragment>', patched); };
+    mt.customProgramCacheKey = function () { return (pk ? pk.call(this) : '') + '|sss1'; };
+    mt.needsUpdate = true;
+  }
+  /** a small room for the eyes to mirror: dim walls, a pale floor, and two soft bright panels above and in front (a window, a strip light) - the catchlights */
+  _eyeRoom() {
+    if (this._eyeEnv !== undefined) return this._eyeEnv; this._eyeEnv = null;
+    if (typeof document === 'undefined') return null;
+    const T = this.THREE, W = 128, H = 64, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d'); if (!g) return null;
+    const grd = g.createLinearGradient(0, 0, 0, H); grd.addColorStop(0, '#5a5650'); grd.addColorStop(0.5, '#2c2a28'); grd.addColorStop(1, '#3a3632'); g.fillStyle = grd; g.fillRect(0, 0, W, H);
+    g.filter = 'blur(1.5px)'; g.fillStyle = '#fffaf0'; g.fillRect(W * 0.40, H * 0.20, W * 0.09, H * 0.12); g.fillStyle = '#e8eef8'; g.fillRect(W * 0.58, H * 0.12, W * 0.05, H * 0.08);
+    const t = new T.CanvasTexture(cv); t.mapping = T.EquirectangularReflectionMapping; t.colorSpace = T.SRGBColorSpace; this._eyeEnv = t; return t;
+  }
   /** the material fixes, on whichever models are loaded: rerunnable (each pass marks what it has done), so attachFull() runs it again for the full model */
   _materialPasses() {
       // brows and lashes: the texture's hairs are mostly half-transparent, and the export's cut-off at 0.5 kept only their cores - brows of a few black dashes (reviews 31 - 36,
@@ -396,6 +420,13 @@ export class AnimCrowd {
       // 'darker eyes' still read blue, review 76). Looked up before any tint runs, so the material lent is the file's own.
       const byName = [new Map(), new Map()]; for (const c of this.chars) [c.node, c.lodNode].forEach((r, k) => { if (r) r.traverse((m) => { const mt = m.isMesh && m.material; if (mt && mt.name && !mt.userData.tintOf && !byName[k].has(mt.name)) byName[k].set(mt.name, mt); }); });
       for (const c of this.chars) { const T = GARMENT_TINT[c.id]; if (T) [c.node, c.lodNode].forEach((r, k) => { if (r) r.traverse((m) => { if (!m.isMesh || !m.material || m.material.userData.tintOf === c.id) return; const t = T.find((x) => x[0].test(m.material.name || '')); if (!t) return; if (t[4] && t[4].swap) { const w = byName[k].get(t[4].swap); if (w) { m.material = w; if (t[1] !== 1 || t[2] !== 1 || t[3] !== 1) { m.material = w.clone(); m.material.color.setRGB(t[1], t[2], t[3]); m.material.userData.tintOf = c.id; } } return; } m.material = m.material.clone(); m.material.color.setRGB(t[1], t[2], t[3]); if (t[4] === 'flat') { m.material.map = null; m.material.needsUpdate = true; } else if (t[4] && t[4].region) regionTint(m.material, t[4]); m.material.userData.tintOf = c.id; }); }); }   // ('flat': the picture goes and the colour stands alone - a texture whose light parts stretch into wedges)   // (a clone: one material can be shared by several characters in the file)
+      // (last: the tints above clone materials, and a clone does not keep a shader hook)
+      // skin: light goes into it and comes out again a little way off, reddened (subsurface scattering) - a face lit as a hard surface reads as clay or plastic, and
+      // on these low-poly heads every facet of the jaw and the nose shows (user report: "faces don't look very natural"). The standard cheap approximation (GPU Gems 1,
+      // ch. 16): the direct light wrapped round past the terminator, the wrapped part tinted the colour of blood under skin; and a faint sheen (the down on skin).
+      for (const c of this.chars) for (const r of [c.node, c.lodNode]) if (r) r.traverse((m) => { const mt = m.isMesh && m.material; if (!mt || !/^(skin_|legs_skin_)/.test(mt.name || '')) return; const done = this._sssDone || (this._sssDone = new WeakSet()); if (done.has(mt)) return; done.add(mt); this._skinShader(mt); });   /* (a WeakSet, not userData: a material cloned later - the faces' own copies - carries userData over but not the shader hook) */
+      // eyes: wet, so they mirror the room - without anything to mirror they were dull painted marbles with no catchlight. A small made-up room (eyeRoom) for them alone
+      for (const c of this.chars) for (const r of [c.node, c.lodNode]) if (r) r.traverse((m) => { const mt = m.isMesh && m.material; if (!mt || !/^eye_/.test(mt.name || '') || mt.userData.wet) return; mt.userData.wet = true; mt.envMap = this._eyeRoom(); mt.envMapIntensity = EYE_WET; mt.roughness = 0.06; mt.needsUpdate = true; });
   }
   /** people.glb has arrived (after a crowd was built from people_lod.glb alone): fit it and let the nearest people swap up to it, a couple a frame, in update().
    *  Measurements so far came from the simplified model; they are dropped so that from now on they come from the full one, as they would have. */
