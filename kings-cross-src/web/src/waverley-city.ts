@@ -1227,7 +1227,7 @@ ${pick}
   float ageBlind = step( 1.0 - ${n(A.blind.share)}, fract( ageWin * 3.17 ) ) * step( 1.0 - ( ${n(A.blind.drop[0])} + ${n(A.blind.drop[1]-A.blind.drop[0])} * fract( ageWin * 17.3 ) ), ageG.y );
   float ageGl = mix( mix( ${n(A.glass[0])}, ${n(A.glass[1])}, fract( ageWin * 5.7 ) ), ${n(A.blind.tone)}, ageBlind );
   diffuseColor.rgb *= mix( 1.0, ageGl, ageOn * ageIn * ( 1.0 - ageFar ) );
-  diffuseColor.rgb *= 1.0 - ${n(A.glassSoot)} * ageA * ageIn;
+  diffuseColor.rgb *= 1.0 - ${n(A.glassSoot)} * ageA * ageIn * ( 1.0 - ageRep );
   float ageBlank = step( fract( sin( ageC.x * 3.77 + vFabricAge.z * 61.3 ) * 43758.5453 ), ${n(A.blank)} ) * step( 0.5, ageC.x - 2.0 * floor( ageC.x * 0.5 ) );
   diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( ${new THREE.Color(CITY_TEXTURES.stone.average).toArray().map(n).join(', ')} ) / max( sampledDiffuseColor.rgb, vec3( 0.02 ) ), ageOn * ageIn * ageBlank * ageFar );
   float ageTop = vFabricAge.x - ageU.y;
