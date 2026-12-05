@@ -46,8 +46,10 @@ test('W25 C6: by night the crag falls dark between the flood\'s pools, its crest
  const R=N.CASTLE_NIGHT_ROCK;assert.ok(R.across>=.75&&R.down[0]>=30,'deeper pools across, the fall starting higher');
 });
 
-test('W25 C3: the Scott lawn (East gardens) carries strong stripes in a less saturated green; at night it darkens and greys (night only)',()=>{
- const M=(G as unknown as {LAWN_MOWN:{east?:{amp:number;sat:number}}}).LAWN_MOWN;assert.ok(M.east&&M.east.amp>=.2&&M.east.sat<.85,'LAWN_MOWN.east');
+test('W25 C3: the Scott lawn (East gardens) carries strong stripes (W26: no longer desaturated); at night it darkens and greys (night only)',()=>{
+ const M=(G as unknown as {LAWN_MOWN:{east?:{amp:number;sat:number}}}).LAWN_MOWN;// re-pinned W26 (deliberately; the wave-26 brief and both city baselines on f3184577: the lawn "olive and flat", (90,117,58) against
+ // R-wv3-b's saturated (118,144,48)): no longer desaturated (sat 1, was < .85); the saturation is pinned by the W26 gardens test
+ assert.ok(M.east&&M.east.amp>=.2&&M.east.sat>=1,'LAWN_MOWN.east');
  const day=fsOf(scene.group,'waverley-ground-cover');
  assert.ok(day.includes('mownEast * mownIn'),'desaturated on the East lawn');
  assert.ok(!day.includes('lawn-night'),'the day program has no night lawn');

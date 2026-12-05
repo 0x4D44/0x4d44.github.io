@@ -317,7 +317,13 @@ export const SHRUB_BAND={step:3.6,off:3.2,rise:.2,level:.05,gaps:.15,size:[2.4,3
  *  left (x over `west`, castle view x under ~640) and in the foreground (ground under `low` m); before the crag the belt keeps its cover,
  *  its crowns at their size (`crag`). MEASURED, Node sight lines from the castle eye (the W14 screening): the crowns' share of
  *  those boxes back to BASE's (0.58, 0.42 and 0.62 at x 860-1000, y 460-540). ASSUMED west and low. */
-export const ROCK_FOOT_THIN={share:.45,vary:[.66,1] as [number,number],crag:[1,1] as [number,number],west:-580,low:10,seed:131} as const;
+/** W26 C3 (both city baselines, f3184577: the castle view's trees, x 0-1280, y 420-640, "a wall of same-scale cut-out clumps"; R-wv3-a
+ *  shows a few large distinct trees with deep shade between them): before the crag too, `cragShare` of the belt's trees are left out
+ *  and the rest drawn at `crag` of their size (per tree, hashed with `seed`; height held under the species top, the crown with it and clear
+ *  of every wall; the W14 test keeps 150 belt crowns), so fewer,
+ *  larger and more varied crowns stand there, the undergrowth's shade showing between them; the crowns' share of the W22 sight-line boxes
+ *  stays at BASE's or over (the W22 gardens test). ASSUMED share and range. */
+export const ROCK_FOOT_THIN={share:.45,vary:[.66,1] as [number,number],crag:[1.1,1.55] as [number,number],cragShare:.1,west:-580,low:10,seed:131} as const;
 export const crownDepth=(kind:'tree'|'wood'|'scrub')=>kind==='tree'?.42:.4;
 /** Ground slope in degrees from central differences over 2 m. */
 export const slopeOf=(ground:Pick<Terrain,'heightAt'>,x:number,z:number)=>{const dx=(ground.heightAt(x+2,z)-ground.heightAt(x-2,z))/4,dz=(ground.heightAt(x,z+2)-ground.heightAt(x,z-2))/4;return Math.atan(Math.hypot(dx,dz))*180/Math.PI;};
@@ -497,8 +503,11 @@ export function placeTrees(ground:Pick<Terrain,'heightAt'>,footprints:Footprints
     const t=out[k];t.tone=B.tone;for(let i=0;i<8;i++){const a=i*Math.PI/4;t.y=Math.min(t.y,ground.heightAt(x+Math.cos(a)*t.crown*B.sink,z+Math.sin(a)*t.crown*B.sink));}});
    for(let i=n;i<out.length;i++){out[i].full=true;out[i].hung=true;}
    // W22 C3: fewer, more varied belt crowns (ROCK_FOOT_THIN)
-   {const H=ROCK_FOOT_THIN,open=(t:Tree)=>t.x>H.west||t.y<H.low,keep=out.slice(n).filter(t=>t.kind!=='wood'||!open(t)||hash(t.x,t.z,H.seed)>=H.share);
-    for(const t of keep)if(t.kind==='wood'){const k=lerp(open(t)?H.vary:H.crag,hash(t.x,t.z,H.seed+1));t.height*=k;t.crown*=k;}
+   {const H=ROCK_FOOT_THIN,open=(t:Tree)=>t.x>H.west||t.y<H.low,keep=out.slice(n).filter(t=>t.kind!=='wood'||hash(t.x,t.z,H.seed)>=(open(t)?H.share:H.cragShare));
+    for(const t of keep)if(t.kind==='wood'){const k=lerp(open(t)?H.vary:H.crag,hash(t.x,t.z,H.seed+1));
+     if(open(t)){t.height*=k;t.crown*=k;continue;}
+     // W26 C3: before the crag fewer and larger, height and crown alike (the species spread), the height under its species top and the crown clear of every wall
+     const top=bank.some(rs=>pip(t.x,t.z,rs[0]))?GARDEN_BANK.size[1]:TREE_SIZE.wood[1],h=Math.min(top,Math.max(t.height,t.height*k));t.crown=Math.min(t.crown*h/t.height,footprints.clearance(t.x,t.z,t.crown*h/t.height));t.height=h;}
     out.length=n;out.push(...keep);}}
   // W18 C3: the rhododendron bank along the tree foot (GARDEN_FOOT.band)
   {const F=GARDEN_FOOT,B=F.band,[fx0,fx1,fz0,fz1]=F.box,n=out.length;
@@ -662,7 +671,13 @@ export const LAWN_FLAT={reach:.25,flat:.75,wide:6,clamp:[.8,1.25] as const,soft:
  *  mowing stripes in a less saturated green): in East Princes Street Gardens (vCrispW.x past `east.x`, eased over `east.ease` m; the
  *  Scott view's lawn) the bands are `east.amp` lighter and darker (the West gardens keep `amp`: R-wv3-a's lawn shows the trees'
  *  shadows, not stripes) and the turf is desaturated to `east.sat` of its colour about its luminance. ASSUMED. */
-export const LAWN_MOWN={box:[-940,-60,-80,490] as const,width:5,soft:.3,amp:.12,fade:[.2,.45] as const,turf:{cells:[.9,2.7] as const,amp:.07,fade:[.6,1.6] as const},east:{x:-330,ease:10,amp:.22,sat:.78}} as const;
+/** W26 C3 (both city baselines, f3184577: the Scott lawn "olive and flat", (90,117,58), against R-wv3-b's saturated (118,144,48);
+ *  the lead's correction: match the photo's ratios to the neighbours, not its numbers). MEASURED in R-wv3-b: lawn (115,138,46), luma
+ *  126, against the trees' 73 and the shaded path's 51 (lawn/trees 1.73, lawn/path 2.5); on f3184577 the capture reads lawn 107,
+ *  trees 64, path 79 (1.67, 1.35). So the lawn keeps about its value and takes the photo's hue: `east.sat` .78 to 1 (no
+ *  desaturation) and `east.gain` (linear) toward (100,121,40); the bands `east.amp` .22 to .25; and the gardens' path darker
+ *  (GARDEN_PATHS.tone), so lawn/path rises toward the photo's. ASSUMED gain and tone. */
+export const LAWN_MOWN={box:[-940,-60,-80,490] as const,width:5,soft:.3,amp:.12,fade:[.2,.45] as const,turf:{cells:[.9,2.7] as const,amp:.07,fade:[.6,1.6] as const},east:{x:-330,ease:10,amp:.25,sat:1,gain:[1.24,.98,.95] as const}} as const;
 /** W25 C3 (both city baselines, 023634bf: at night the Scott lawn stays bright green): after dark a mown lawn near the eye (the cover's
  *  crispLawn mask) keeps `dark` of its albedo, desaturated to `sat` about its luminance, by the night level. ASSUMED; night only
  *  (waverley-night.ts adds it to the night program; the day program only defines WAVERLEY_CRISP_LAWN). */
@@ -674,7 +689,7 @@ export const LAWN_NIGHT={dark:.7,sat:.9} as const; // pass 2 (landing scorer, w2
 // own capture p1: STREET_NEAR's grain is gone by 0.15 m a pixel and the lane is 100-125 m off at a grazing angle, so the lane takes its own
 // `grain.amp` grain on `grain.cells` m (faded by `grain.fade` of a cell a pixel) and is toned `tone` (the pale ramp toward tarmac)
 // own capture p1c: the box's hard corner drew a dark peak across the ramp (x 335-350, y 600-615): the box padded `pad` m, eased over `ease` m
-export const LANE_NEAR={far:[140,175] as const,pad:14,ease:12,grain:{cells:[.9,2.6] as const,amp:.16,fade:[.5,1.2] as const},tone:1} as const; // pass 2 (landing scorer, w25 crag p1: the darker tone drew the 1 m map's stepped grass edge, x 448-500, y 598-606): grain only
+export const LANE_NEAR={far:[140,175] as const,pad:14,ease:12,grain:{cells:[.9,2.6] as const,amp:.16,fade:[.5,1.2] as const},tone:1,level:.105,even:.85} as const; // W26 C6: the bare lane levelled `even` of the way to `level` (linear luminance), so the paint's dark stain goes. ASSUMED // pass 2 (landing scorer, w25 crag p1: the darker tone drew the 1 m map's stepped grass edge, x 448-500, y 598-606): grain only
 export const STREET_NEAR={near:[50,80],bare:.25,edge:[.015,.05],crisp:.85,cells:[.07,.22,1.4],mix:[.4,.35,.25],amp:.16,fade:[.03,.15],patchCell:6,patch:[.62,.78],patchTone:.88} as const;
 /** W22 C3 (city scorer s1, d2579a64: wv-scott-monument x 0-1000, y 590-760, the paths wide grey bands with wavy, terrain-draped edges;
  *  R-wv3-b shows crisp, narrow, dark tarmac). The map's 1 m texel draws a path's edge as the bilinear field's half-way line, which wanders
@@ -684,7 +699,8 @@ export const STREET_NEAR={near:[50,80],bare:.25,edge:[.015,.05],crisp:.85,cells:
  *  (sRGB, a dark grey tarmac) grained `grain.amp` on `grain.cell` m cells near the eye. ASSUMED width and tone.
  *  Pass 2 (landing scorer, p1: the near path one flat colour, (75,72,75), a slight violet cast): the tone set so the lit path reads neutral
  *  (own capture p3: .28,.275,.265 drew (83,80,67), too warm; MEASURED, a step of .02 in blue moves the lit pixel about 6), and worn patches `wear.amp` lighter and darker on `wear.cell` m cells. ASSUMED. */
-export const GARDEN_PATHS={box:[-330,-60,-80,160] as const,width:2.5,half:1.15,tone:[.275,.278,.305] as const,grain:{cell:.45,amp:.07},wear:{cell:3.5,amp:.1}} as const;
+/** W26 C3: `tone` .275,.278,.305 to .22,.222,.244 (sRGB; own capture f: .2 read the path near black by night, luma 2; the Scott view's lawn/path 1.35 against R-wv3-b's 2.5, see LAWN_MOWN.east). */
+export const GARDEN_PATHS={box:[-330,-60,-80,160] as const,width:2.5,half:1.15,tone:[.22,.222,.244] as const,grain:{cell:.45,amp:.07},wear:{cell:3.5,amp:.1}} as const;
 /** Whether a mapped path is one the cover's program draws (GARDEN_PATHS). */
 export const gardenPath=(p:{width:number;line:readonly Pt[]}):boolean=>{const [x0,x1,z0,z1]=GARDEN_PATHS.box;return p.width===GARDEN_PATHS.width&&p.line.every(([x,z])=>x>x0&&x<x1&&z>z0&&z<z1);};
 /** The segments ([ax, az, bx, bz]) of the paths GARDEN_PATHS draws. */
@@ -753,6 +769,9 @@ export function groundCrisp<M extends THREE.MeshLambertMaterial>(m:M):M{
      // W25 C6: the Calton lane's own grain at its range, and its tone (LANE_NEAR)
      float lnG = 0.6 * tuftNoise( vCrispW.xz / ${f(LANE_NEAR.grain.cells[0])} + 8.1 ) + 0.4 * tuftNoise( vCrispW.xz / ${f(LANE_NEAR.grain.cells[1])} + 2.2 );
      crisp *= mix( 1.0, ${f(LANE_NEAR.tone)} * ( 1.0 + ${f(LANE_NEAR.grain.amp)} * ( 2.0 * lnG - 1.0 ) * ( 1.0 - smoothstep( ${f(LANE_NEAR.grain.fade[0]*LANE_NEAR.grain.cells[0])}, ${f(LANE_NEAR.grain.fade[1]*LANE_NEAR.grain.cells[0])}, stPx ) ) ), stLane * ( 1.0 - smoothstep( ${f(S.bare)}, 0.5, kg ) ) );
+     // W26 C6 (city scorer s1, f3184577: a smeared lane with a blurred dark stain, panorama x 400-530, y 560-630; MEASURED, the stain is in
+     // the cover map's paint, (57,58,59) by day and 0.47 of the lane by night): the lane's bare ground levelled toward one surface tone (LANE_NEAR.even)
+     crisp *= mix( 1.0, pow( ${f(LANE_NEAR.level)} / max( L0, 1e-4 ), ${f(LANE_NEAR.even)} ), stLane * ( 1.0 - smoothstep( ${f(S.bare)}, 0.5, kg ) ) );
     } }
    diffuseColor.rgb = mix( c0, crisp, crispNear );
    // W18 C3: a mown lawn lit as one even sheet (LAWN_EVEN)
@@ -771,6 +790,7 @@ export function groundCrisp<M extends THREE.MeshLambertMaterial>(m:M):M{
     float mownEast = smoothstep( ${f(LAWN_MOWN.east.x-LAWN_MOWN.east.ease)}, ${f(LAWN_MOWN.east.x+LAWN_MOWN.east.ease)}, vCrispW.x ); // W25 C3: the East gardens' stronger bands (LAWN_MOWN.east)
     diffuseColor.rgb *= 1.0 + mix( ${f(LAWN_MOWN.amp)}, ${f(LAWN_MOWN.east.amp)}, mownEast ) * ( 2.0 * mownSq - 1.0 ) * ( 1.0 - smoothstep( ${f(LAWN_MOWN.fade[0])}, ${f(LAWN_MOWN.fade[1])}, mownW ) ) * mownIn;
     diffuseColor.rgb = mix( vec3( dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ) ), diffuseColor.rgb, mix( 1.0, ${f(LAWN_MOWN.east.sat)}, mownEast * mownIn ) );
+    diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( ${LAWN_MOWN.east.gain.map(f).join(', ')} ), mownEast * mownIn ); // W26 C3: the East lawn's gain (LAWN_MOWN.east.gain)
     float turfPx = fwidth( vCrispW.x ) + fwidth( vCrispW.z ), turfN = 0.5 * tuftNoise( vCrispW.xz / ${f(LAWN_MOWN.turf.cells[0])} + 21.7 ) + 0.5 * tuftNoise( vCrispW.xz / ${f(LAWN_MOWN.turf.cells[1])} + 5.3 );
     diffuseColor.rgb *= 1.0 + ${f(LAWN_MOWN.turf.amp)} * ( 2.0 * turfN - 1.0 ) * ( 1.0 - smoothstep( ${f(LAWN_MOWN.turf.fade[0])}, ${f(LAWN_MOWN.turf.fade[1])}, turfPx ) ) * mownIn; }
   } }
