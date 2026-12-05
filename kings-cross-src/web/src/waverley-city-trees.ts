@@ -302,7 +302,9 @@ export const EAST_OPEN={box:[-340,-60,-80,160] as const,weight:.45} as const;
  *  half: the screen-plane side of the crown toward the sun (the clump's own normal from the crown's centre against the first
  *  directional light, eased over `at`, the cosine) is drawn `lit` times brighter and toward `tint` (yellow-green: red and green up,
  *  blue down), the far side `shade` of it. Mean tone about kept ((lit + shade) / 2 about 1). ASSUMED. */
-export const CROWN_HALVES={lit:1.2,shade:.78,tint:[1.06,1.08,.72] as const,at:[-.35,.45] as const} as const;
+/** W28 C3 (both city baselines, b415d3d0: the castle-side crowns "flat cut-outs", the lit/shaded halves "only faintly"): `lit` 1.2 to
+ *  1.3 and `shade` .78 to .66, so a canopy's sun side and its shaded side read at native size. ASSUMED. */
+export const CROWN_HALVES={lit:1.3,shade:.66,tint:[1.06,1.08,.72] as const,at:[-.35,.45] as const} as const;
 export const CANOPY_CLUMPS={spread:1,size:1,tall:{spread:1.22,size:.78},self:.62,under:[.66,-.3,.35],leaf:{world:[.35,.14],shade:[.74,1.12],detailPx:[8,22]},fray:{amp:.26,scale:7},gain:1.3,nearGain:1.15,ragged:.4,bump:.2,near:{within:90,spread:1.5,size:.6}} as const;
 /** W20 C3 (both city scorers, 318381d5: the crowns in wv-castle-from-princes-st and wv-scott-monument flat cut-outs with jagged pixel
  *  fringes): a clump's rim is no longer a hard discard but a coverage ramp `px` pixels wide across the old cut, which the material's

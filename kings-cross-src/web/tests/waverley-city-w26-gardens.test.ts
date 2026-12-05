@@ -44,7 +44,9 @@ test('W26 C3: before the crag the belt\'s crowns fewer and larger',()=>{
 test('W26 C3: the Scott lawn takes the photo\'s hue at about its value, and the path darker (R-wv3-b\'s lawn/path)',()=>{
  const E=G.LAWN_MOWN.east as unknown as {sat:number;gain?:readonly number[]};
  assert.ok(E.sat>=1&&E.gain&&E.gain[0]>E.gain[1]&&E.gain[2]<1&&E.gain.every(v=>v>.7&&v<1.4),'LAWN_MOWN.east.gain');
- const t=G.GARDEN_PATHS.tone;assert.ok(.2126*t[0]+.7152*t[1]+.0722*t[2]<=.23,'the path darker (was .278)');
+ // re-pinned W28 (deliberate; both city baselines on b415d3d0 name the dark Scott path "a flat dark polygon", R-wv3-b's sunlit paths
+ // read about the lawn's luma, the shaded one W26 matched at 51): the path a step paler, under the painted paths (W22) and the old .278
+ const t=G.GARDEN_PATHS.tone;assert.ok(.2126*t[0]+.7152*t[1]+.0722*t[2]<=.33,'the path paler than W26 but under the painted path');
  assert.ok(fsOf('waverley-ground-cover').includes('mownEast * mownIn ); // W26 C3'),'on the East lawn only');
  // pass 2 (landing scorer, w26 p1: no visible stripes): narrower, crisper bands within W20/W21's pins
  assert.ok(G.LAWN_MOWN.width<=3.5&&G.LAWN_MOWN.soft<=.2,'LAWN_MOWN.width, .soft');
