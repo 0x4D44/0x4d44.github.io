@@ -103,8 +103,14 @@ export function roofVariety(id:string):RoofVariety{
  const h=mixedHash(id),f=(k:number,n:number)=>((h>>>k)%n)/(n-1),sp=(OLD_TOWN_GABLETS.ids as readonly string[]).includes(id)?CREST_STACKS.spacing:OLD_TOWN_ROOF.spacing; // W21 (CREST_STACKS)
  return {pitchDeg:34+18*f(3,10),maxRise:OLD_TOWN_ROOF.rise[0]+(OLD_TOWN_ROOF.rise[1]-OLD_TOWN_ROOF.rise[0])*f(7,7),chimneySpacing:sp[0]+(sp[1]-sp[0])*f(11,5),
   stack:{along:.9,across:2.6+1.2*f(15,4),above:OLD_TOWN_ROOF.above[0]+(OLD_TOWN_ROOF.above[1]-OLD_TOWN_ROOF.above[0])*f(19,5)},maxArea:OLD_TOWN_ROOF.maxArea,maxHeight:OLD_TOWN_ROOF.maxHeight,
-  platformDormers:{toward:OLD_TOWN_DORMERS.toward,cos:OLD_TOWN_DORMERS.cos,spacing:OLD_TOWN_DORMERS.spacing[0]+(OLD_TOWN_DORMERS.spacing[1]-OLD_TOWN_DORMERS.spacing[0])*f(25,5)}};
+  platformDormers:{toward:OLD_TOWN_DORMERS.toward,cos:OLD_TOWN_DORMERS.cos,spacing:OLD_TOWN_DORMERS.spacing[0]+(OLD_TOWN_DORMERS.spacing[1]-OLD_TOWN_DORMERS.spacing[0])*f(25,5)},
+  ...(OLD_TOWN_GABLETS.ids as readonly string[]).includes(id)?{dormer:{...CREST_DORMERS.dormer}}:{}}; // W27 pass 4 (CREST_DORMERS)
 }
+/** W27 pass 4 (landing scorer, w27 fabric p2, C5 gap 2: "dormered top storeys" on the ridge, panorama x 0-640): a crest block's
+ *  (OLD_TOWN_GABLETS.ids) sharp-ridged roof carries dormers under `dormer` (DORMER's minRise 3.2, spacing 6 and clear 2.5 m elsewhere),
+ *  only on a slope looking toward the panorama's eye (`toward`, the plan direction from the ridge, about (100, 150), to the eye at
+ *  (365, -301); within `cos`): rows of attic dormers about 4 px wide at the panorama's 450-500 m. ASSUMED layout. */
+export const CREST_DORMERS={dormer:{minRise:2.8,spacing:3.6,clear:1.6,toward:[.5,-.86] as Pt,cos:.3}} as const;
 /** W14 C5 (both city scorers, 7f37b527: no dormers on the Old Town ridge; R-wv3-c3): an Old Town platform roof carries dormers
  *  (waverley-city-roofs.ts PLATFORM_DORMER) on the slopes that look north, toward Princes Street and Calton Hill, where every frozen view of
  *  the ridge stands (within `cos` of `toward`, the plan unit vector north; +z is south), one every `spacing` m (by a hash of the block).
@@ -125,7 +131,7 @@ export const OLD_TOWN_DORMERS={toward:[0,-1] as Pt,cos:.35,spacing:[4.2,6]} as c
  *  blocks" where R-wv3-c2 shows tall tenements "with dense stacks"): the crest's blocks (OLD_TOWN_GABLETS.ids, the Old Town blocks with
  *  the panorama's roofline) carry their stacks every `spacing` m (OLD_TOWN_ROOF.spacing elsewhere), about one at each tenement's party
  *  wall. ASSUMED. */
-export const CREST_STACKS={spacing:[4.5,6.5]} as const;
+export const CREST_STACKS={spacing:[3.8,5.4]} as const;
 export const OLD_TOWN_ROOF={rise:[3,10],spacing:[6.5,10],above:[2.2,3.4],tone:[.72,1.18],maxHeight:48,maxArea:4500} as const;
 /** W3 C1: the Castle's buildings are dark grey-brown stone, a dark crowning mass on the ridge from Calton Hill (R-wv3-c3) and Princes
  *  Street (R-wv3-a), where the city's sandstone tones read as a pale smudge in the haze. Blocks whose centre lies in the Castle's box
@@ -1361,13 +1367,30 @@ ${STRING_COURSES_GLSL}
   diffuseColor.rgb = mix( diffuseColor.rgb, vec3( ageL ), ${n(A.grey)} * max( ageD, 0.0 ) ) * ( 1.0 - ageD ); }
 #endif
 `;})();
+/** W27 pass 4 (landing scorer, w27 fabric p2, C5 gap 2: "one window grid per block at panorama distance", the right group x 1030-1280,
+ *  y 395-500, and the mid ridge; "some blocks with paired or tripled windows"): a fabric block (one with fabricAge) groups its bays by
+ *  its dressing draw (fract(id * STRING_COURSES.pick), shared by its faces): `pair` of the blocks in twos, the next `triple` in threes,
+ *  the rest single. In a group each bay's window slides `shift` of a bay toward the group's middle, so the windows stand in pairs or
+ *  threes with broad piers between, by sliding the map's UV along the storey (the stone's courses stay level). Only where the far
+ *  remap is (FACADE_WINDOWS.near's 110-170 m fade), so a near wall keeps its map. ASSUMED shares. */
+export const WINDOW_GROUPS={pair:.3,triple:.2,shift:.14,draw:7.7} as const;
+export const WINDOW_GROUPS_GLSL=(()=>{const G=WINDOW_GROUPS,n=(x:number)=>x.toFixed(4);return `
+#ifdef FABRIC_LOT
+ { float grpD = fract( fract( vFabricAge.z * ${n(STRING_COURSES.pick)} ) * ${n(G.draw)} );
+  float grpOn = step( 0.001, vFabricAge.y );
+  float grpN = 1.0 + step( grpD, ${n(G.pair+G.triple)} ) + step( ${n(G.pair)}, grpD ) * step( grpD, ${n(G.pair+G.triple)} );
+  float grpK = fabCell.x - grpN * floor( fabCell.x / grpN );
+  float grpSh = mix( 0.0, mix( 1.0 - 2.0 * grpK, 1.0 - grpK, step( 2.5, grpN ) ), step( 1.5, grpN ) );
+  fabUv.x -= ${n(G.shift)} * grpSh * grpOn * fabGate; }
+#endif
+`;})();
 /** Patch the walls' material with FACADE_WINDOWS: the `fabricLot` attribute (each vertex its face's width, height and glass tone) remaps the map's UV and tones its glass. */
 export function facadeWindowMaterial<M extends THREE.Material>(m:M):M{
  const before=m.onBeforeCompile,key=m.customProgramCacheKey();
  m.defines={...m.defines,FABRIC_LOT:''};
  m.onBeforeCompile=(sh,r)=>{before.call(m,sh,r);
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 fabricLot;\nvarying vec3 vFabricLot;\nattribute vec3 fabricAge;\nvarying vec3 vFabricAge;').replace('#include <begin_vertex>','#include <begin_vertex>\n vFabricLot = fabricLot;\n vFabricAge = fabricAge;');
-  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vFabricLot;\nvarying vec3 vFabricAge;').replace('#include <map_fragment>',`${FACADE_WINDOWS_GLSL}#include <map_fragment>${FACADE_GLASS_TONE_GLSL}${FACADE_AGE_GLSL}`);};
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vFabricLot;\nvarying vec3 vFabricAge;').replace('#include <map_fragment>',`${FACADE_WINDOWS_GLSL}${WINDOW_GROUPS_GLSL}#include <map_fragment>${FACADE_GLASS_TONE_GLSL}${FACADE_AGE_GLSL}`);};
  m.customProgramCacheKey=()=>`${key}+waverley-facade-windows`;
  return m;
 }

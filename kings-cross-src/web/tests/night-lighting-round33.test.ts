@@ -125,8 +125,8 @@ test('Waverley night programs restore the original day materials and KX and Pert
     // unchanged; same assertion; before it, walls 7390a338 (pass 1: 5d2110d9; pass 2 adds the far blocked bays and lifts the near glass, bf350f61; pass 2b lifts it again, 8da66ff5; pass 3 darkens the glass on sooty faces and softens the blinds, 190758e3; pass 3b keeps that off the near drawn sashes)
     // re-pinned W27 city fabric (C5): the walls' day program gains STRING_COURSES (cill courses, a ground-floor band over channelled
     // ashlar, a lit cornice; waverley-city.ts STRING_COURSES_GLSL), a deliberate daylight change, the night code untouched; same
-    // assertion; before it, walls beba5376 (pass 1: 0db562a1; pass 2 broadens and brightens the bands and dresses every face, 72799eb8; pass 3 picks the dressing per block and makes the lintel course a light stone over the heads, 4b812598; pass 3b thins and lightens the course shadows)
-    'a32dbb6b0b081e1fb0775d250daea0a0638c05948158305904499acb6d7f2178',
+    // assertion; before it, walls beba5376 (pass 1: 0db562a1; pass 2 broadens and brightens the bands and dresses every face, 72799eb8; pass 3 picks the dressing per block and makes the lintel course a light stone over the heads, 4b812598; pass 3b thins and lightens the course shadows, a32dbb6b; pass 4 adds WINDOW_GROUPS, far-off windows set in pairs or threes per block)
+    'dfd5ecf88f6c0b460e2afc65504915282e1a959d980fae0441f542b4315e735c',
     'c34d314359e38f16abd94d0744345d012765e6f8c14970708a26001635120a06',
     '87df558b65554ec28c5d96906b513ae6b3a17b39ef225bc5ca3987f7b3e04036',
     // re-pinned (Waverley wave 17 Castle, C1: the monuments' day program adds the Castle's rubble courses (waverley-city.ts castleRubble),

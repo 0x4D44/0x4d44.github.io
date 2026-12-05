@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import {facadeAge,buildWaverleyCity,FACADE_AGE_GLSL,STRING_COURSES,OLD_TOWN_GRIME,oldTownGrime,oldTownRoofTone,OLD_TOWN_ROOF_TONES,oldTownGablets,OLD_TOWN_GABLETS,waverleyHeight,roofVariety,CREST_CROW} from '../src/waverley-city.ts';
+import {FACADE_WINDOWS_GLSL,WINDOW_GROUPS_GLSL,WINDOW_GROUPS,CREST_DORMERS,facadeAge,buildWaverleyCity,FACADE_AGE_GLSL,STRING_COURSES,OLD_TOWN_GRIME,oldTownGrime,oldTownRoofTone,OLD_TOWN_ROOF_TONES,oldTownGablets,OLD_TOWN_GABLETS,waverleyHeight,roofVariety,CREST_CROW} from '../src/waverley-city.ts';
 import {roofPlan,withCreases,gablet,DUTCH_HEAD} from '../src/waverley-city-roofs.ts';
 import {Batch} from '../src/materials.ts';
 import {createTerrain} from '../../core/terrain.ts';
@@ -85,4 +85,26 @@ test('W27 pass 3: a block\'s faces share one dressing, so its courses run round 
   for(const z of zs)assert.ok(z>=0&&z<1);assert.equal(new Set(zs.map(pick)).size,1,`way/${b} one dressing`);seen.add(pick(zs[0]));
   assert.ok(new Set(zs.map(z=>z.toFixed(4))).size>=2,'face ids still differ within a block');}
  assert.equal(seen.size,3,'blocks differ');
+});
+
+// pass 4: the window groups (WINDOW_GROUPS) after the far remap
+const grp=new Glsl(`vec2 grp( vec2 vMapUv, vec3 vFabricLot, vec3 vFabricAge ) {${(FACADE_WINDOWS_GLSL+WINDOW_GROUPS_GLSL).replace(/#.*\n/g,'')} return fabUv; }`);
+const gAt=(u:number,z:number,far:number,y=.5)=>(grp.call('grp',[[u,3.5],[1,1,1],[8,y,z]],{vars:{vViewPosition:[0,0,-far]}}) as number[])[0];
+test('W27 pass 4: far off, some blocks set their windows in pairs or threes (WINDOW_GROUPS); near walls and unaged faces keep the map',()=>{
+ const kind=new Map<number,number>();
+ for(let b=0;b<80;b++){const z=facadeAge(`way/${b}`,`way/${b}#1`,6)[2];
+  // the window's centre in each of six bays: where the displayed glass's middle maps back to the map's bay middle (u .5)
+  const centres=Array.from({length:6},(_,c)=>{let best=0,d=9;for(let i=0;i<=200;i++){const x=c+i/200,m=gAt(x,z,1000);const e=Math.abs(m-(Math.floor(m)+.5));if(e<d&&Math.floor(m)===c){d=e;best=i/200;}}return best;});
+  const gaps=centres.slice(1).map((x,i)=>x+1-centres[i]).map(g=>+g.toFixed(2));kind.set(new Set(gaps).size,(kind.get(new Set(gaps).size)??0)+1);
+  for(const u of [.1,2.4,5.7])assert.equal(gAt(u,z,50),u,'a near wall keeps the map');
+  assert.equal(gAt(2.4,z,1000,0),2.4,'an unaged face keeps the map');}
+ // single blocks: one gap; paired or tripled: two (a narrow gap in the group, a broad pier between groups)
+ assert.ok((kind.get(1)??0)>=20&&(kind.get(2)??0)>=20,`blocks by gap count ${[...kind]}`);
+ assert.ok(WINDOW_GROUPS.shift<=.15,'the window stays within its bay');
+});
+test('W27 pass 4: the crest blocks carry attic dormers on the slope toward the panorama (CREST_DORMERS)',()=>{
+ const data=unpackWaverleyScene(sceneFile);let n=0;
+ for(const id of OLD_TOWN_GABLETS.ids){const b=data.buildings.find(q=>q.id===id);if(!b)continue;const p=roofPlan({...b,height:waverleyHeight(b).height},0,roofVariety(id));
+  for(const d of p.frame&&p.frame.w<=.01?p.dormers??[]:[]){n++;const t=CREST_DORMERS.dormer.toward;assert.ok(d.n[0]*t[0]+d.n[1]*t[1]>=CREST_DORMERS.dormer.cos);}}
+ assert.ok(n>=8,`${n} crest dormers on sharp ridges`);
 });
