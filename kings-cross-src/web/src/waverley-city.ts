@@ -348,8 +348,8 @@ export function cragPlug(b:Batch,ground:Pick<Terrain,'heightAt'>):void{
  *  on (not turned from the sun, `away`, nor west, `west`) take `sunFace` of the fill, so the lit faces rise and the turned faces keep
  *  their shade (contrast between faces, not a paler crag). And the gentle ramp under the west curtain (castle view x 600-695, y 378-392,
  *  over `scrub.top`), a smooth slab both landing scorers named, breaks into the cliff's jointed blocks: a `ramp.cell` m cell pattern on the
- *  upright plane the castle eye looks at (its height drawn `ramp.rise` times; own capture g1: laid on the ground plane, the grazing ramp
- *  spanned a cell a pixel and the pattern faded out; the columns' strike stretches on a gentle face, W25's ladder), each block `ramp.amp` lighter or darker, its joints
+ *  upright plane the castle eye looks at (its height drawn `ramp.rise` times; own captures g1, g2: laid on the ground plane, or leaning with depth, the
+ *  grazing ramp spanned a cell a pixel and the pattern faded out; its fade eased to .6-1.2 cells a pixel; the columns' strike stretches on a gentle face, W25's ladder), each block `ramp.amp` lighter or darker, its joints
  *  `ramp.joint` dark over `ramp.width` of a cell, faded as a cell falls under a few pixels. ASSUMED. */
 export const CASTLE_BASALT={sunFace:1.3,ramp:{cell:2.6,rise:1.6,amp:.22,joint:.4,width:.12},tone:[110,107,104] as const,warp:1.2,col:4,colVary:1.4,joint:.14,jointBreak:[.42,.62] as [number,number],jointRun:3.5,cleft:.45,cleftFill:.4,shelf:[4,9] as [number,number],lip:.3,undercut:.4,grade:.15,columnAmp:.1,patch:9,patchAmp:.1,lit:[.55,1.85] as [number,number],litAt:[.4,.65] as [number,number],fill:.9,sunGate:[.5,1.5] as [number,number],fillTint:[.93,.98,1.12] as const,west:.5,crestTone:.6,crestBand:[51,57] as [number,number],crestWest:[-644,-636] as [number,number],westEase:[-.7,.2] as [number,number],topDim:.6,far:[450,800] as [number,number],wrap:1.2,flatten:.4,crest:45,crestFlat:.97,
  shelfTilt:.2,shelfDrop:.4,shelfThick:[.55,1.5] as [number,number],lipFade:12,jointDrop:.4,colSwing:5,recess:.45,recessShare:.34,recessRun:6,jointWander:[.5,1.8] as [number,number],jointLip:.5,lipBand:[1.15,2.6] as [number,number],grain:.1,grainCell:.6,litFlat:[.4,.35,.2] as [number,number,number],fillFoot:.22,fillFall:[52,68] as [number,number],away:{k:.55,ease:[-.95,-.45] as [number,number],cool:[.9,.97,1.1] as const},recessDepth:[.12,.5] as [number,number],recessBand:6.5,recessWander:3,
@@ -447,11 +447,11 @@ vec3 castleBasalt( vec3 w, vec3 n ) {
  // and the rock there in the wall's shade (own captures g1, g2: bared and lit from above, the ramp read 104, then 96 at .7, against the walls' 78-87)
  rock *= mix( 1.0, ${B.scrub.topRock.toFixed(2)}, smoothstep( ${B.scrub.top[0].toFixed(1)}, ${B.scrub.top[1].toFixed(1)}, w.y ) );
  // W28 C6: the ramp there broken into jointed blocks seen from above (CASTLE_BASALT.ramp)
- { vec2 rp = vec2( w.x, ${B.ramp.rise.toFixed(2)}*w.y + 0.35*w.z )/${B.ramp.cell.toFixed(2)} + 0.6*vec2( castleBasaltNoise( w/3.1 + 1.7 ), castleBasaltNoise( w/3.1 + 8.3 ) );
+ { vec2 rp = vec2( w.x, ${B.ramp.rise.toFixed(2)}*w.y )/${B.ramp.cell.toFixed(2)} + 0.6*vec2( castleBasaltNoise( w/3.1 + 1.7 ), castleBasaltNoise( w/3.1 + 8.3 ) );
   vec2 ri = floor( rp ), rf = fract( rp ); float d1 = 8.0, d2 = 8.0, rh = 0.0;
   for ( int j = -1; j <= 1; j ++ ) for ( int i = -1; i <= 1; i ++ ) { vec2 o = vec2( float( i ), float( j ) ), c = o + 0.15 + 0.7*vec2( castleBasaltHash( vec3( ri + o, 2.3 ) ), castleBasaltHash( vec3( ri + o, 6.1 ) ) );
    float d = length( c - rf ); if ( d < d1 ) { d2 = d1; d1 = d; rh = castleBasaltHash( vec3( ri + o, 4.4 ) ); } else if ( d < d2 ) d2 = d; }
-  float rAa = near*( 1.0 - smoothstep( 0.25, 0.6, fwidth( rp.x ) + fwidth( rp.y ) ) )*( 1.0 - steepK )*smoothstep( ${B.scrub.top[0].toFixed(1)}, ${B.scrub.top[1].toFixed(1)}, w.y );
+  float rAa = near*( 1.0 - smoothstep( 0.6, 1.2, fwidth( rp.x ) + fwidth( rp.y ) ) )*( 1.0 - steepK )*smoothstep( ${B.scrub.top[0].toFixed(1)}, ${B.scrub.top[1].toFixed(1)}, w.y );
   float rJ = 1.0 - smoothstep( ${B.ramp.width.toFixed(2)}, ${(2*B.ramp.width).toFixed(2)}, d2 - d1 );
   rock *= mix( 1.0, ( 1.0 + ${B.ramp.amp.toFixed(2)}*( 2.0*rh - 1.0 ) )*mix( 1.0, ${B.ramp.joint.toFixed(2)}, rJ ), rAa ); }
  vec3 scrub = ${B.scrub.tone.toFixed(2)}*mix( vec3( ${B.scrub.dark.map(v=>v.toFixed(3)).join(', ')} ), vec3( ${B.scrub.light.map(v=>v.toFixed(3)).join(', ')} ), castleBasaltNoise( q/0.9 + 2.0 ) );
@@ -577,7 +577,7 @@ export const CALTON_SCRUB={cells:[5,2],mix:[.6,.4],at:[.34,.46],toneCell:1.8,dar
  *  isotropic noise on `turf.cells` m (10-60 px at the eye's 5-15 m), `turf.amp` lighter and darker, each octave faded as a pixel spans
  *  more than `fade` of its own cell. ASSUMED. */
 export const CALTON_LAWN={box:[200,720,-560,-140] as const,flat:.8,grass:[.18,.32],sat:.68,amp:.14,cell:7,strawCell:26,strawAt:[.55,.72],straw:.4,edge:30,far:[60,220],farSat:.92,farStraw:.3,strawTint:[1.25,1.1,.55],
- near:[35,70] as [number,number],fade:[.25,.6] as [number,number],patch:{cell:3.2,at:[.56,.64] as [number,number],straw:.25},tussock:{cells:[.25,.6] as [number,number],at:[.6,.7] as [number,number],dark:.84},mid:{cell:1.6,amp:.12},blade:{across:.14,along:.5,amp:.08,eye:[6,9.5] as [number,number]},turf:{cells:[.12,.32] as [number,number],amp:.25}} as const;
+ near:[35,70] as [number,number],fade:[.25,.6] as [number,number],patch:{cell:3.2,at:[.56,.64] as [number,number],straw:.25},tussock:{cells:[.25,.6] as [number,number],at:[.6,.7] as [number,number],dark:.84},mid:{cell:1.6,amp:.12},blade:{across:.14,along:.5,amp:.08,eye:[6,9.5] as [number,number]},turf:{cells:[.12,.32] as [number,number],amp:.3}} as const;
 export function caltonRockFace<M extends THREE.Material>(m:M):M{
  const before=m.onBeforeCompile,key=m.customProgramCacheKey(),[x0,x1,z0,z1]=CALTON_CRAG.box.map(v=>v.toFixed(1)),F=CALTON_ROCK_FACE;
  const lin=(c:number)=>Math.pow(c/255,2.2),tone=CALTON_CRAG.tones.map(h=>{const v=parseInt(h.slice(1),16);return [lin((v>>16)&255),lin((v>>8)&255),lin(v&255)];}).reduce((a,c)=>a.map((x,i)=>x+c[i]/CALTON_CRAG.tones.length),[0,0,0]).map(v=>v*F.tone);
