@@ -117,9 +117,10 @@ export const BALMORAL_DIAL_SKY=.38;
 export const BALMORAL_LEAD_GREY=[.82,.9,1.08] as const;
 /** Wave 26 night (waverley-night.ts balmoral-night-26): `lead` the least emissive light (linear) of the lead outside the crown, about the
  *  crown's floodlit lead (70,77,98) less the night fill; `spill` a cool fill (linear, added) on the unlit stack shafts, aimed at about
- *  (50,48,55), at least 15 luma under the floodlit gable heads (pass 2, the w26 frontage p1 HOLD: p1's warm spill on all the stone over
- *  the cornice, of its albedo, matched the stacks to the gables). ASSUMED, tuned from captures. */
-export const BALMORAL_NIGHT_26={lead:[.027,.032,.048],spill:[.007,.006,.006]} as const;
+ *  (50,48,55) but held at least 15 luma under the floodlit gable heads, which wins (pass 2, the w26 frontage p1 HOLD: p1's warm spill on
+ *  all the stone over the cornice, of its albedo, matched the stacks to the gables). MEASURED at Mound x 440-500 y 120-180: heads p90 luma
+ *  58, stacks 43 unfilled, 54 at a fill of (.007,.006,.006), so the room is a few luma. ASSUMED, tuned from captures. */
+export const BALMORAL_NIGHT_26={lead:[.027,.032,.048],spill:[.0005,.0006,.0011]} as const;
 export const BALMORAL_LEAD_NIGHT=.3;// p1's .45 MEASURED: the bell darker, the pinnacle caps still near the stone
 // wave 24 (F6, the frontage baseline 915006f2 s2: the crown lead reads dark slate, Mound x 115-185 y 25-60 MEASURED (123,127,131), where
 // R-wv2-b shows a paler grey lead): the lead lifted to 0x686c70, linear luma 0.149, as far as the night tower-foot flood allows (it
