@@ -137,7 +137,7 @@ export function lightWaverleyNight(scene: THREE.Object3D,hotelWindowShare:number
  * sky about (210,244,254) overhead and (226,249,250) low, a pale cyan-white. ASSUMED: the tint (a pale blue-white about the colour's own
  * mean), the shares and the sun band. Perth keeps the rig's sky (PERTH_HAZE sets none).
  */
-export const WAVERLEY_SKY_HAZE = { tint: [1.12, 1.2, 1.26], horizon: .62, zenith: .3, fog: .5, day: [2, 12] } as const;
+export const WAVERLEY_SKY_HAZE = { tint: [1.14, 1.2, 1.24], horizon: .78, zenith: .4, fog: .75, day: [2, 12] } as const; // own capture g1: .62/.3/.5 left the sky (125,158,201) overhead and the mid-city haze faint
 export const WAVERLEY_HAZE = { far: 2200, fade: [100, 300], sky: WAVERLEY_SKY_HAZE } as const;
 
 /**

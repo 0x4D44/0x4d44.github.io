@@ -793,7 +793,12 @@ export const gardenPath=(p:{width:number;line:readonly Pt[]}):boolean=>{const [x
  *  Pass 2 (landing scorer, w27 p1: the corner at the Scott view's x 1035-1070, y 740-770 still angular: MEASURED, projected, the joint at
  *  (-136, -26), 110 m out): `reach` 75 to 115 and `steps` 2 to 3 (60 to 84 segments; the loop now runs only inside the segments' own
  *  box, GARDEN_PATHS' program).  */
-export const GARDEN_PATH_CURVE={radius:9,share:.45,turn:[3,80] as const,steps:3,eye:[-240,10] as Pt,reach:115} as const;
+/** W29 C3 (both city baselines, 47e0174d: the Scott path "a flat grey polygon with a hard kinked end", x 1035-1070, y 730-773). MEASURED,
+ *  projected from the Scott eye: the near path from the west ends 2 m short of the north-south path at (-112, -36), 136 m out, so its
+ *  square end and the other path's edge drew a stepped corner. A path that ends (`join`) within `snap` m of another drawn path, within
+ *  `reach` m of the eye, is cut back `radius` m (at most `share` of its last segment) and joined to the other path in a quadratic curve
+ *  through the nearest point on it, ending `radius` m along it in the direction it was heading, so the two meet in one smooth fork. ASSUMED. */
+export const GARDEN_PATH_CURVE={radius:9,share:.45,turn:[3,80] as const,steps:3,eye:[-240,10] as Pt,reach:115,join:{snap:4,reach:145,radius:10,steps:3}} as const;
 export const gardenPathSegments=(L:Landuse=WAVERLEY_LANDUSE):[number,number,number,number][]=>{
  const raw=L.paths.filter(gardenPath).flatMap(p=>p.line.slice(1).map((b,i)=>[p.line[i][0],p.line[i][1],b[0],b[1]] as [number,number,number,number]).filter(([ax,az,bx,bz])=>Math.hypot(bx-ax,bz-az)>.01));
  const C=GARDEN_PATH_CURVE,key=(x:number,z:number)=>`${x.toFixed(2)},${z.toFixed(2)}`,at=new Map<string,[number,0|1][]>();
@@ -807,6 +812,19 @@ export const gardenPathSegments=(L:Landuse=WAVERLEY_LANDUSE):[number,number,numb
   out[i][e*2]=pa[0];out[i][e*2+1]=pa[1];out[j][f*2]=pb[0];out[j][f*2+1]=pb[1];
   const q=(t:number)=>[(1-t)*(1-t)*pa[0]+2*(1-t)*t*P[0]+t*t*pb[0],(1-t)*(1-t)*pa[1]+2*(1-t)*t*P[1]+t*t*pb[1]];
   for(let k=0;k<C.steps;k++){const a=q(k/C.steps),b=q((k+1)/C.steps);extra.push([a[0],a[1],b[0],b[1]]);}}
+ // W29 C3: a dead end near another path joined to it in a curve (GARDEN_PATH_CURVE.join)
+ const J=C.join;
+ for(const [k,ends] of at){if(ends.length!==1)continue;const [[i,e]]=ends;const [kx,kz]=k.split(',').map(Number);if(Math.hypot(kx-C.eye[0],kz-C.eye[1])>J.reach)continue;
+  let best:{j:number;t:number;q:number[];v:number[];len:number;d:number}|undefined;
+  for(let j=0;j<raw.length;j++){if(j===i)continue;const [ax,az,bx,bz]=raw[j],dx=bx-ax,dz=bz-az,len=Math.hypot(dx,dz),t=Math.max(0,Math.min(1,((kx-ax)*dx+(kz-az)*dz)/(len*len))),q=[ax+dx*t,az+dz*t],d=Math.hypot(kx-q[0],kz-q[1]);
+   if(d>1e-6&&d<J.snap&&(!best||d<best.d))best={j,t,q,v:[dx/len,dz/len],len,d};}
+  if(!best)continue;
+  const P=[kx,kz],A=[raw[i][(1-e)*2],raw[i][(1-e)*2+1]],la=Math.hypot(P[0]-A[0],P[1]-A[1]),ua=[(P[0]-A[0])/la,(P[1]-A[1])/la];
+  const sg=ua[0]*best.v[0]+ua[1]*best.v[1]>=0?1:-1,v=[best.v[0]*sg,best.v[1]*sg],r=Math.min(J.radius,C.share*la),rb=Math.min(J.radius,(sg>0?1-best.t:best.t)*best.len);
+  const pa=[P[0]-ua[0]*r,P[1]-ua[1]*r],pb=[best.q[0]+v[0]*rb,best.q[1]+v[1]*rb],c=best.q;
+  out[i][e*2]=pa[0];out[i][e*2+1]=pa[1];
+  const q=(t:number)=>[(1-t)*(1-t)*pa[0]+2*(1-t)*t*c[0]+t*t*pb[0],(1-t)*(1-t)*pa[1]+2*(1-t)*t*c[1]+t*t*pb[1]];
+  for(let s=0;s<J.steps;s++){const a=q(s/J.steps),b=q((s+1)/J.steps);extra.push([a[0],a[1],b[0],b[1]]);}}
  return [...out,...extra];
 };
 export function groundCrisp<M extends THREE.MeshLambertMaterial>(m:M):M{

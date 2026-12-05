@@ -616,7 +616,13 @@ export const CALTON_SCRUB={cells:[5,2],mix:[.6,.4],at:[.34,.46],toneCell:1.8,dar
  *  isotropic noise on `turf.cells` m (10-60 px at the eye's 5-15 m), `turf.amp` lighter and darker, each octave faded as a pixel spans
  *  more than `fade` of its own cell. ASSUMED. */
 export const CALTON_LAWN={box:[200,720,-560,-140] as const,flat:.8,grass:[.18,.32],sat:.68,amp:.14,cell:7,strawCell:26,strawAt:[.55,.72],straw:.4,edge:30,far:[60,220],farSat:.92,farStraw:.3,strawTint:[1.25,1.1,.55],
- near:[35,70] as [number,number],fade:[.25,.6] as [number,number],patch:{cell:3.2,at:[.56,.64] as [number,number],straw:.25},tussock:{cells:[.25,.6] as [number,number],at:[.6,.7] as [number,number],dark:.84},mid:{cell:1.6,amp:.12},blade:{across:.14,along:.5,amp:.08,eye:[6,9.5] as [number,number]},turf:{cells:[.12,.32] as [number,number],amp:.3}} as const;
+ near:[35,70] as [number,number],fade:[.25,.6] as [number,number],patch:{cell:3.2,at:[.56,.64] as [number,number],straw:.25},tussock:{cells:[.25,.6] as [number,number],at:[.6,.7] as [number,number],dark:.84},mid:{cell:1.6,amp:.12},blade:{across:.14,along:.5,amp:.08,eye:[6,9.5] as [number,number]},turf:{cells:[.12,.32] as [number,number],amp:.3},
+ tuft:{across:.05,up:.12,coarse:2.6,amp:.3,straw:.3,fade:[.3,.9] as [number,number]}} as const;
+/** W29 C6 (both city baselines, 47e0174d: the panorama's foreground, x 0-750, y 570-800, "a blurred, low-resolution olive sheet"): the near
+ *  grass's noises all lie on the ground's plan, so at the eye's grazing 5-20 m each cell is drawn out sideways into a streak. Standing grass
+ *  reads in upright tufts: within CALTON_LAWN.near a two-octave noise on the plane facing the eye (`tuft.across` m across the line of sight,
+ *  `tuft.up` m up; the second octave `coarse` times larger), `tuft.amp` lighter and darker, its coarse tufts `straw` of the way to the straw
+ *  tint where they pass .62, faded as a pixel spans more than `fade` of a tuft across. ASSUMED sizes and amounts. */
 export function caltonRockFace<M extends THREE.Material>(m:M):M{
  const before=m.onBeforeCompile,key=m.customProgramCacheKey(),[x0,x1,z0,z1]=CALTON_CRAG.box.map(v=>v.toFixed(1)),F=CALTON_ROCK_FACE;
  const lin=(c:number)=>Math.pow(c/255,2.2),tone=CALTON_CRAG.tones.map(h=>{const v=parseInt(h.slice(1),16);return [lin((v>>16)&255),lin((v>>8)&255),lin(v&255)];}).reduce((a,c)=>a.map((x,i)=>x+c[i]/CALTON_CRAG.tones.length),[0,0,0]).map(v=>v*F.tone);
@@ -652,6 +658,7 @@ export function caltonRockFace<M extends THREE.Material>(m:M):M{
   diffuseColor.rgb = mix(cbNear, cbTint, smoothstep(${CALTON_BUSH.far[0].toFixed(3)},${CALTON_BUSH.far[1].toFixed(3)},cbPx));
  }
  float lnPx = fwidth(vCaltonRockW.x)+fwidth(vCaltonRockW.z); // W25 C6: the pixel's span, taken in uniform flow
+ vec2 tfD = normalize( vCaltonRockW.xz - cameraPosition.xz + vec2( 1e-4, 0.0 ) ); float tfU = dot( vCaltonRockW.xz, vec2( -tfD.y, tfD.x ) ); float tfPx = fwidth( tfU ); // W29 C6: across the line of sight (CALTON_LAWN.tuft)
  float lawnZone = smoothstep(${(L.box[0]-L.edge).toFixed(1)},${L.box[0].toFixed(1)},vCaltonRockW.x)*(1.0-smoothstep(${L.box[1].toFixed(1)},${(L.box[1]+L.edge).toFixed(1)},vCaltonRockW.x))*smoothstep(${(L.box[2]-L.edge).toFixed(1)},${L.box[2].toFixed(1)},vCaltonRockW.z)*(1.0-smoothstep(${L.box[3].toFixed(1)},${(L.box[3]+L.edge).toFixed(1)},vCaltonRockW.z))*step(${L.flat.toFixed(2)},n.y);
  if (lawnZone > 0.0) {
   vec3 c = diffuseColor.rgb; float l = dot(c, vec3(0.2126,0.7152,0.0722));
@@ -680,6 +687,12 @@ export function caltonRockFace<M extends THREE.Material>(m:M):M{
     float lnTf = 0.55*( caltonNoise( lnP/${L.turf.cells[0].toFixed(2)} + 23.3 ) - 0.5 )*( 1.0 - smoothstep( ${L.fade[0].toFixed(2)}*${L.turf.cells[0].toFixed(2)}, ${L.fade[1].toFixed(2)}*${L.turf.cells[0].toFixed(2)}, lnPx ) )
      + 0.45*( caltonNoise( lnP/${L.turf.cells[1].toFixed(2)} + 3.7 ) - 0.5 )*( 1.0 - smoothstep( ${L.fade[0].toFixed(2)}*${L.turf.cells[1].toFixed(2)}, ${L.fade[1].toFixed(2)}*${L.turf.cells[1].toFixed(2)}, lnPx ) );
     lawn *= 1.0 + ${(2*L.turf.amp).toFixed(2)}*lnTf*lnNear;
+    // W29 C6: upright tufts on the plane facing the eye (CALTON_LAWN.tuft)
+    float lnTu = caltonNoise( vec3( tfU/${L.tuft.across.toFixed(3)}, vCaltonRockW.y/${L.tuft.up.toFixed(3)}, 41.3 ) );
+    float lnTc = caltonNoise( vec3( tfU/${(L.tuft.across*L.tuft.coarse).toFixed(3)}, vCaltonRockW.y/${(L.tuft.up*L.tuft.coarse).toFixed(3)}, 8.7 ) );
+    float lnTk = ( 1.0 - smoothstep( ${(L.tuft.fade[0]*L.tuft.across).toFixed(4)}, ${(L.tuft.fade[1]*L.tuft.across).toFixed(4)}, tfPx ) )*lnNear;
+    lawn = mix( lawn, lnL*vec3(${L.strawTint.map(v=>(v/(.2126*L.strawTint[0]+.7152*L.strawTint[1]+.0722*L.strawTint[2])).toFixed(4)).join(',')}), ${L.tuft.straw.toFixed(2)}*smoothstep( 0.62, 0.8, lnTc )*lnTk );
+    lawn *= 1.0 + ${L.tuft.amp.toFixed(2)}*( 2.0*( 0.6*lnTu + 0.4*lnTc ) - 1.0 )*lnTk;
    } }
   diffuseColor.rgb = mix(c, lawn, green*lawnZone);
  }
@@ -719,7 +732,9 @@ export function fabricBounce<M extends THREE.Material>(m:M):M{
  *  so the lead's ratio rule (the lit rock at or below the walls, waverley-city-w23/w26/w28 tests) holds as it was. Green paint (the scrub
  *  mottle, the bank's undergrowth: green past `green` on the cover's own measure) keeps its light, so the scrub reads as shade on lit rock.
  *  Gated on the key light's strength as CASTLE_BASALT.sunGate, so the moonlit and floodlit night is unchanged. ASSUMED k, y and green. */
-export const CASTLE_DAY_LIFT={k:2,y:[34,44] as [number,number],green:[.15,.35] as [number,number]} as const;
+// own capture g1: k 2 drew the lit crag 125 (over the 105-115 asked) and a cold pale grey, and the unlifted scrub near-black blotches on it:
+// `k` 1.8 with a warm `tint` (R-wv3-a's grey-brown rock), and green paint takes `greenKeep` of the lift
+export const CASTLE_DAY_LIFT={k:1.8,tint:[1.05,1,.9] as const,y:[34,44] as [number,number],green:[.15,.35] as [number,number],greenKeep:.5} as const;
 export function castleAir<M extends THREE.Material>(m:M,kind:'ground'|'fabric'='ground'):M{
  const before=m.onBeforeCompile,key=m.customProgramCacheKey(),[x0,x1,z0,z1]=CASTLE_CRAG.box.map(v=>v.toFixed(1)),e=CASTLE_AIR.edge.toFixed(1),H=HOLYROOD_AIR;
  const outside=kind==='fabric'?'cityHazeGrade( vFogDepth )':`mix( 1.0, ${H.depth.toFixed(3)}, smoothstep( ${(H.x0-H.edge).toFixed(1)}, ${H.x0.toFixed(1)}, castleAirW.x ) * smoothstep( ${(H.z0-H.edge).toFixed(1)}, ${H.z0.toFixed(1)}, castleAirW.z ) )`;
@@ -731,9 +746,9 @@ export function castleAir<M extends THREE.Material>(m:M,kind:'ground'|'fabric'='
 #if NUM_DIR_LIGHTS > 0
  { float liftZone = smoothstep( ${x0}-${e}, ${x0}, vCastleLiftW.x ) * ( 1.0 - smoothstep( ${x1}, ${x1}+${e}, vCastleLiftW.x ) ) * smoothstep( ${z0}-${e}, ${z0}, vCastleLiftW.z ) * ( 1.0 - smoothstep( ${z1}, ${z1}+${e}, vCastleLiftW.z ) );
   liftZone *= smoothstep( ${L.y[0].toFixed(1)}, ${L.y[1].toFixed(1)}, vCastleLiftW.y );
-  liftZone *= 1.0 - smoothstep( ${L.green[0].toFixed(2)}, ${L.green[1].toFixed(2)}, ( diffuseColor.g - max( diffuseColor.r, diffuseColor.b ) ) / max( diffuseColor.g, 1e-3 ) );
+  liftZone *= 1.0 - ${(1-L.greenKeep).toFixed(2)} * smoothstep( ${L.green[0].toFixed(2)}, ${L.green[1].toFixed(2)}, ( diffuseColor.g - max( diffuseColor.r, diffuseColor.b ) ) / max( diffuseColor.g, 1e-3 ) );
   liftZone *= smoothstep( ${B.sunGate[0].toFixed(2)}, ${B.sunGate[1].toFixed(2)}, dot( directionalLights[ 0 ].color, vec3( 0.3333 ) ) );
-  float liftK = 1.0 + ${(L.k-1).toFixed(3)} * liftZone;
+  vec3 liftK = 1.0 + ( ${(L.k-1).toFixed(3)} * vec3( ${L.tint.map(v=>v.toFixed(2)).join(', ')} ) + vec3( ${L.tint.map(v=>(v-1).toFixed(2)).join(', ')} ) ) * liftZone;
   reflectedLight.directDiffuse *= liftK;
   reflectedLight.indirectDiffuse *= liftK; }
 #endif
