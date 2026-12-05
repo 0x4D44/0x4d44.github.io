@@ -1158,9 +1158,10 @@ export const FACADE_GLASS_TONE_GLSL=(()=>{const g=FACADE_GLASS.stone,share=(g[1]
  *    out over `under` storeys, `drip` streaks down from the head over `run` storeys in `streak` columns a bay, `cill` streaks under the
  *    windows, a broad `patch` noise `patchScale` storeys across, and `grey` of the darkening pulled to grey (soot is neutral). Streaks fade
  *    to their mean where a pixel spans `far` of a bay; the patches and the band are broad, so they hold at any distance. ASSUMED values,
- *    after R-wv3-c2/-c3; the darkening is capped at `cap` so a sooted head never reads black (wave-25 lesson). */
-export const FACADE_AGE={amount:[.35,1],jitter:.15,cornice:.3,under:.65,drip:.18,run:1.8,streak:4,cill:.14,patch:.14,patchScale:[3,2.2],grey:.35,cap:.42,
- panes:[[2,3],[2,1],[1,1],[2,2],[3,3],[3,2]],near:[.03,.075],far:[.12,.3],glass:[.78,1.2],blind:{share:.3,drop:[.25,.6],tone:1.55},off:[1e4,0,0]} as const;
+ *    after R-wv3-c2/-c3 (own capture p1: at cornice .3 over .65 storeys, patch .14, the soot did not read in the panorama, and the
+ *    procedural sashes reached the panorama's right block, lightening its windows: stronger soot, `near` from .03-.075 to .015-.04); the darkening is capped at `cap` so a sooted head never reads black (wave-25 lesson). */
+export const FACADE_AGE={amount:[.35,1],jitter:.15,cornice:.4,under:1,drip:.25,run:2.2,streak:4,cill:.16,patch:.2,patchScale:[3,2.2],grade:.14,grey:.35,cap:.45,
+ panes:[[2,3],[2,1],[1,1],[2,2],[3,3],[3,2]],near:[.015,.04],far:[.12,.3],glass:[.78,1.2],blind:{share:.3,drop:[.25,.6],tone:1.55},off:[1e4,0,0]} as const;
 /** A face's fabricAge: [top in storeys, soot amount, face id 0-1]. */
 export function facadeAge(blockId:string,key:string,top:number):[number,number,number]{
  const A=FACADE_AGE,hb=mixedHash(`${blockId}#age`),hf=mixedHash(`${key}#age`),u=(h:number,sh:number)=>((h>>>sh)%1000)/1000;
@@ -1193,7 +1194,7 @@ ${pick}
   float ageBar = max( 1.0 - smoothstep( 0.011, 0.011 + ageGw.x, ageQd.x ), 1.0 - smoothstep( 0.006, 0.006 + ageGw.y, ageQd.y ) );
   float ageRail = 1.0 - smoothstep( 0.012, 0.012 + ageGw.y, abs( ageG.y - 0.5 ) );
   float ageEdge = step( 0.03, ageG.x ) * step( ageG.x, 0.97 ) * step( 0.015, ageG.y ) * step( ageG.y, 0.985 );
-  vec3 ageSky = mix( mix( vec3( 0.028, 0.044, 0.065 ), vec3( 0.11, 0.19, 0.28 ), smoothstep( 0.0, 0.55, ageG.y ) ), vec3( 0.29, 0.42, 0.55 ), smoothstep( 0.55, 1.0, ageG.y ) );
+  vec3 ageSky = mix( mix( vec3( 0.045, 0.06, 0.08 ), vec3( 0.11, 0.19, 0.28 ), smoothstep( 0.0, 0.55, ageG.y ) ), vec3( 0.29, 0.42, 0.55 ), smoothstep( 0.55, 1.0, ageG.y ) );
   vec2 agePane = floor( vec2( ageG.x * agePn.x, ageG.y * 2.0 * agePn.y ) );
   float agePh = fract( sin( dot( agePane, vec2( 7.13, 3.71 ) ) + ageWin * 19.3 ) * 43758.5453 );
   ageSky *= 0.82 + 0.36 * agePh;
@@ -1219,7 +1220,7 @@ ${pick}
   float ageN01 = fract( sin( dot( agePi + vec2( 0.0, 1.0 ), vec2( 12.9898, 78.233 ) ) ) * 43758.5453 );
   float ageN11 = fract( sin( dot( agePi + vec2( 1.0, 1.0 ), vec2( 12.9898, 78.233 ) ) ) * 43758.5453 );
   float ageNz = mix( mix( ageN00, ageN10, agePf.x ), mix( ageN01, ageN11, agePf.x ), agePf.y );
-  float ageD = clamp( ageA * ( ${n(A.cornice)} * ageCor + ${n(A.drip)} * ageDrip + ${n(A.cill)} * ageCill + ${n(A.patch)} * ( 2.0 * ageNz - 1.0 ) ), -${n(A.patch)}, ${n(A.cap)} );
+  float ageD = clamp( ageA * ( ${n(A.grade)} * clamp( ageU.y / max( vFabricAge.x, 1.0 ), 0.0, 1.0 ) + ${n(A.cornice)} * ageCor + ${n(A.drip)} * ageDrip + ${n(A.cill)} * ageCill + ${n(A.patch)} * ( 2.0 * ageNz - 1.0 ) ), -${n(A.patch)}, ${n(A.cap)} );
   float ageL = dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) );
   diffuseColor.rgb = mix( diffuseColor.rgb, vec3( ageL ), ${n(A.grey)} * max( ageD, 0.0 ) ) * ( 1.0 - ageD ); }
 #endif
