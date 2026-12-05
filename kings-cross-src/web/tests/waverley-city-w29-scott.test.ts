@@ -43,7 +43,7 @@ test('W29 C2 lower stage: the faces in shade under the canopy take the bounce, e
  const s=frag({...full,base:2});
  assert.ok(s.includes(`smoothstep( ${f(2+W.low[0])}, ${f(2+W.low[1])}, vScottW.y )`),'under the canopy, over the base');
  assert.ok(s.includes(`smoothstep( ${f(W.shadeShare[0])}, ${f(W.shadeShare[1])}, qdl / max( qdl + qil, 0.00001 ) )`),'in shade only (by its direct light\'s share)');
- assert.ok(W.fill>0&&W.fill<=.3&&s.includes(`reflectedLight.indirectDiffuse += ${f(W.fill)} * vec3( ${City.SCOTT_FACING.bounce.map(f).join(', ')} ) * diffuseColor.rgb * qlo * qday;`),`a warm floor of the stone's own colour, ${W.fill}`);
+ assert.ok(W.fill>0&&W.fill<=.3&&s.includes(`reflectedLight.indirectDiffuse += ${f(W.fill)} * vec3( ${City.SCOTT_FACING.bounce.map(f).join(', ')} ) * diffuseColor.rgb * max( qlo, qin ) * qday;`),`a warm floor of the stone's own colour, ${W.fill}`);
  assert.ok(s.indexOf('float qdl')<s.indexOf('reflectedLight.indirectDiffuse *= mix( vec3( 1.0 ), mix('),'the share read before the lift');
 });
 
