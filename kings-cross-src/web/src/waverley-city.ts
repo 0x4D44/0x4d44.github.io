@@ -1852,7 +1852,8 @@ export const SCOTT_W27={reveal:.75,back:.6,ceiling:2,pierFoot:1.1,panel:.8,
  *  the front pier they read as pale flecks inside the shaded face, x 645-668 y 350-420; against the sky the outline is the same);
  *  the arcade drawn in whole tiers only (the band's top cut the last tier's panels to a row of dark slots, x 575-645 y 445); and
  *  clipped out of each arch gablet's field (SCOTT_GABLES, within `gable` m of its plane, `gableMargin` m round its rakes, from
- *  `below` of its rise under its feet), and off any plain face narrower than `minWidth` m (its colour set to `marker`, 1 to the eye).
+ *  `below` of its rise under its feet), and off any plain face narrower than `minWidth` m (its colour set to `marker`, 1 to the eye; a face is all its coplanar
+ *  triangles, pass 2b: by triangle, the OSM rings' collinear short edges marked nearly every wall narrow and the arcade vanished).
  *  ASSUMED sizes and tones, by eye off R-wv3-b; the triangles inside the wave's +400 allocation. */
 export const SCOTT_W28={sun:1.9,weather:[.84,1.16],cell:2.2,stretch:2.5,pierKnob:.46,pierPitch:1.1,pierOut:.6,rakeCrocket:.38,hoodKnob:.34,
  relief:{from:3.2,to:19.5,bay:.95,open:.6,tier:2.6,recess:.62,edge:1.3,fade:[.22,.4] as const,minWidth:1.5,gable:.8,gableMargin:.35,below:.15,marker:.9995},
@@ -1986,10 +1987,15 @@ export const SCOTT_FACING={below:6,course:.8,reach:[6.4,7.2],walk:[2.5,4.5],even
 /** W28 pass 2: the plain stone faces narrower than SCOTT_W28.relief.minWidth m in the arcade's band (a pier's or shaft's side)
  *  take its `marker` colour, 1 to the eye, so the arcade (drawn on colour 1 only) leaves them plain. */
 function scottNarrowFaces(b:Batch,base:number):void{const R=SCOTT_W28.relief,P=b.positions,N=b.normals,C=b.colors,I=b.indices;
+ // a face is all its coplanar plain triangles (an OSM ring's collinear short edges split one wall into strips): its width the
+ // extent of the plane's triangles along it
+ const planes=new Map<string,{tris:number[];lo:number;hi:number}>();
  for(let t=0;t<I.length;t+=3){const v=[I[t],I[t+1],I[t+2]];if(!v.every(i=>C[3*i]===1&&C[3*i+1]===1&&C[3*i+2]===1))continue;
   const nx=N[3*v[0]],ny=N[3*v[0]+1],nz=N[3*v[0]+2];if(Math.abs(ny)>=.3)continue;const l=Math.hypot(nx,nz)||1,tx=-nz/l,tz=nx/l;
-  const ys=v.map(i=>P[3*i+1]-base),ss=v.map(i=>P[3*i]*tx+P[3*i+2]*tz);if(Math.max(...ys)<R.from||Math.min(...ys)>R.to)continue;
-  if(Math.max(...ss)-Math.min(...ss)<R.minWidth)for(const i of v)C[3*i]=C[3*i+1]=C[3*i+2]=R.marker;}
+  const ys=v.map(i=>P[3*i+1]-base);if(Math.max(...ys)<R.from||Math.min(...ys)>R.to)continue;
+  const ss=v.map(i=>P[3*i]*tx+P[3*i+2]*tz),d=(P[3*v[0]]*nx+P[3*v[0]+2]*nz)/l,k=`${Math.round(Math.atan2(nz,nx)*100)},${Math.round(d*10)}`;
+  const g=planes.get(k)??{tris:[],lo:Infinity,hi:-Infinity};g.tris.push(t);g.lo=Math.min(g.lo,...ss);g.hi=Math.max(g.hi,...ss);planes.set(k,g);}
+ for(const g of planes.values())if(g.hi-g.lo<R.minWidth)for(const t of g.tris)for(const i of [I[t],I[t+1],I[t+2]])C[3*i]=C[3*i+1]=C[3*i+2]=R.marker;
 }
 /** W28 pass 2: inside an arch gablet's field (SCOTT_GABLES), no arcade. */
 function scottGableClip(g:{a:readonly number[];b:readonly number[];z:readonly number[];n:readonly number[]}):string{const R=SCOTT_W28.relief,f=(v:number)=>v.toFixed(3);
