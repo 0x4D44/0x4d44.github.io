@@ -8,9 +8,9 @@ import type {Terrain} from '../../core/terrain.ts';
 import type {WaverleyScene as WaverleyData} from '../../core/waverley-data.ts';
 import {Batch,material,cityMaterial,windowNight,FACADE_GLASS,CITY_TEXTURES} from './materials.ts';
 import type {Rgb,MaterialName} from './materials.ts';
-import {centre,fillSurface,meshAdder,walls} from './waverley-mesh.ts';
+import {centre,cleanRing,fillSurface,meshAdder,walls} from './waverley-mesh.ts';
 import {cityHeight,tinyBlock,LIDAR_HEIGHTS} from './waverley-city-heights.ts';
-import {roofPlan,roofSurface,roofPeak,withCreases,chimney,CHIMNEY,dormer,rectangleOf,crowSteps,ROOF_ASSUMED,gablet,DORMER} from './waverley-city-roofs.ts';
+import {roofPlan,roofSurface,roofPeak,withCreases,chimney,CHIMNEY,dormer,rectangleOf,crowSteps,ROOF_ASSUMED,gablet,DORMER,ringInset,ringRoof} from './waverley-city-roofs.ts';
 import type {RoofVariety,RoofPlan,Gablet} from './waverley-city-roofs.ts';
 import {buildWaverleyCityGround,Footprints,LANDUSE,slopeOf,CITY_HAZE_GLSL,ROCK_TONES,inWestGardens,cragCrowns} from './waverley-city-ground.ts';
 import type {GroundCover} from './waverley-city-ground.ts';
@@ -133,6 +133,21 @@ export const OLD_TOWN_DORMERS={toward:[0,-1] as Pt,cos:.35,spacing:[4.2,6]} as c
  *  wall. ASSUMED. */
 export const CREST_STACKS={spacing:[3.8,5.4]} as const;
 export const OLD_TOWN_ROOF={rise:[3,10],spacing:[6.5,10],above:[2.2,3.4],tone:[.72,1.18],maxHeight:48,maxArea:4500} as const;
+/** W28 C5 (both b415d3d0 city baselines, s2 gap 1: the panorama's right group, x 940-1280, y 390-500, "big uniform pale blocks with
+ *  flat tops"; R-wv3-c2's foreground there is slate pitches, ranks of stacks and dormers): these blocks have no roof:shape and were
+ *  flattened only as a kind (retail) or by height (over ROOF_ASSUMED's 30 m), yet each stands a roof storey or more over its mapped
+ *  walls (LiDAR height less building:levels x `storey`, at least `storey` m; MEASURED from the OSM levels and LiDAR heights). Each takes
+ *  a pitched slate roof of `pitchDeg` rising `rise` m (a platform on the deep plans), a rank of stacks every `spacing` m standing
+ *  `above` m over the ridge, and a row of dormers every `dormers` m on the slope that looks toward the panorama's eye (`toward`, within
+ *  `cos`). A block mapped flat (roof:shape) or with no roof storey stays flat. ASSUMED pitch, rise and spacings. */
+export const ROOF_STOREY={ids:['way/762653926','way/73088677'],storey:3.6,pitchDeg:50,rise:4.2,stacks:{spacing:12,across:2.4,along:.8,above:[1.4,2.2]},dormers:{spacing:9,setback:1.1,eye:[365,-301] as Pt,reach:300},toward:[1,0] as Pt,cos:.5} as const;
+export const roofStorey=(id:string):boolean=>(ROOF_STOREY.ids as readonly string[]).includes(id);
+/** ROOF_STOREY's height field: the wall head plus the slope's rise at a point's distance in from the outline, up to the platform. */
+/** +1 where a ring's outward normal is (t.z, -t.x) along its edges (its signed (x,z) area positive), -1 otherwise. */
+export const ringSide=(r:readonly Pt[]):number=>{let s=0;for(let i=0;i<r.length;i++){const a=r[i],b=r[(i+1)%r.length];s+=a[0]*b[1]-b[0]*a[1];}return s>0?1:-1;};
+export const storeyRoofAt=(ring:readonly Pt[],eave:number):(x:number,z:number)=>number=>{const R=ROOF_STOREY,s=Math.tan(R.pitchDeg*Math.PI/180);return (x,z)=>{let d=Infinity;
+ for(let i=0;i<ring.length;i++){const a=ring[i],b=ring[(i+1)%ring.length],dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1)));d=Math.min(d,Math.hypot(a[0]+dx*t-x,a[1]+dz*t-z));}
+ return eave+Math.min(R.rise,s*d);};};
 /** W3 C1: the Castle's buildings are dark grey-brown stone, a dark crowning mass on the ridge from Calton Hill (R-wv3-c3) and Princes
  *  Street (R-wv3-a), where the city's sandstone tones read as a pale smudge in the haze. Blocks whose centre lies in the Castle's box
  *  (CASTLE_CRAG.box, the night wash's) take CASTLE_TONE over their walls, stacks and slates. ASSUMED.
@@ -1555,7 +1570,7 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
  const heightOf=(b:WaverleyData['buildings'][number]):ReturnType<typeof cityHeight>=>{const t=tierOf.get(b);return t?{height:t.top-ground.rangeUnder(b.outer,4).min,basis:'LiDAR'}:waverleyHeight(b);};
  // W7 (PARTY_WALL): each drawn block's outline and eave, so a wall on a neighbour's outline that rises no higher than its eave is left out
  const party=style?undefined:new PartyWalls(blocks.filter(b=>!omitted.has(b.id)).map(b=>{const base=ground.rangeUnder(b.outer,4).min,h0=heightOf(b),h=!style&&castleSeated(centre([...b.outer]))?castleSeat(h0,ground.rangeUnder(b.outer,4)):h0,old=inOldTown(centre([...b.outer]))&&!gardenPavilion(b,h.height);
-  return {id:b.id,ring:b.outer,eave:b.minHeight>0?-Infinity:roofPlan({...b,height:h.height},base,old?roofVariety(b.id):undefined).eave};}));
+  return {id:b.id,ring:b.outer,eave:b.minHeight>0?-Infinity:(r=>roofStorey(b.id)&&r.shape==='flat'&&ringInset(b.outer,ROOF_STOREY.rise/Math.tan(ROOF_STOREY.pitchDeg*Math.PI/180))?r.top-ROOF_STOREY.rise:r.eave)(roofPlan({...b,height:h.height},base,old?roofVariety(b.id):undefined))};})); // W28 (ROOF_STOREY)
  for(const b of blocks){
   if(omitted.has(b.id))continue;
   const tier=tierOf.get(b);if(!tier||tier.first)buildingIds.push(b.id);
@@ -1566,6 +1581,9 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
   const pavilion=!style&&gardenPavilion(b,h.height),tomb=!style&&caltonTomb(b),ruin=!style&&(roofless(b)||tomb);
   const oldTown=!style&&inOldTown(centre([...b.outer]))&&!pavilion,variety=oldTown?roofVariety(b.id):undefined;
   const base=ground.rangeUnder(b.outer,caltonTomb(b)?1:4).min,plan=roofPlan({...b,height:h.height,tags:ruin||(!style&&(MODERN_GLASS.flat as readonly string[]).includes(b.id))?{...b.tags,'roof:shape':'flat'}:b.tags},base,variety??(style?undefined:nearDormers(b.id)));
+  // W28 C5 (ROOF_STOREY): a flattened block with a roof storey takes a slate slope from every wall head up to a lead platform
+  const storeyIn=!style&&roofStorey(b.id)&&plan.shape==='flat'?ringInset(b.outer,ROOF_STOREY.rise/Math.tan(ROOF_STOREY.pitchDeg*Math.PI/180)):undefined;
+  if(storeyIn){plan.eave=plan.top-ROOF_STOREY.rise;plan.at=storeyRoofAt(cleanRing(b.outer),plan.eave);}
   const {color:blockColor,roofColor}=cityBlockColours(b.id),stone=style?undefined:waverleySandstone(b.id);
   const castle=!style&&inCastle(centre([...b.outer])),tone=castle?CASTLE_TONE.walls:ruin&&!tomb?RUIN.tone:[1,1,1];
   const lift=oldTown?OLD_TOWN_ROOF.tone[0]+(OLD_TOWN_ROOF.tone[1]-OLD_TOWN_ROOF.tone[0])*((mixedHash(b.id)>>>4)%11)/10:1;
@@ -1647,6 +1665,7 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
   const roofFrom=buildingTops.colors.length;
   if(ruin&&!tomb){const k0=plainWalls.colors.length;fillSurface(plainWalls,b.outer,b.holes,()=>plan.eave);for(let i=k0;i<plainWalls.colors.length;i+=3)plainWalls.colors.splice(i,3,...color);} // W12: a ruin's top is its stone, not slates
   else if(tomb)tombEntablature(plainWalls,b.outer,plan.eave,color); // W14 C5 (CALTON_TOMBS): its cornice is its top
+  else if(storeyIn)ringRoof(buildingTops,b.outer,storeyIn,plan.eave,plan.top); // W28 (ROOF_STOREY)
   else if(planes)roofSurface(buildingTops,b.outer,b.holes,plan);
   else{fillSurface(buildingTops,b.outer,b.holes,()=>plan.eave);if(plan.shape!=='flat')roofPeak(buildingTops,b.outer,plan);}
   if(oldTown&&!castle&&!ruin&&plan.shape==='flat'&&!b.minHeight&&area>=PARAPET.minArea)parapet(plainWalls,b.outer,plan.eave,color,party,b.id); // W14 C5 (PARAPET)
@@ -1655,7 +1674,7 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
    // W27: the cone's eave stands `flare` m out of the shaft; its soffit closes it from below
    for(let k=0;k<turret.length;k++){const j=(k+1)%turret.length;buildingTops.quadUV([turret[k][0],e,turret[k][1]],[turret[j][0],e,turret[j][1]],[cone[j][0],e,cone[j][1]],[cone[k][0],e,cone[k][1]],undefined,[0,-1,0]);}}
   // slates vary a little block to block (ASSUMED, R-wv3-c: weathered grey slate, some darker, some bluer)
-  const flatTone=!style&&!castle&&plan.shape==='flat'?FLAT_ROOF.tone:1; // W12 C5: flat roofs paler than slate (FLAT_ROOF)
+  const flatTone=!style&&!castle&&plan.shape==='flat'&&!storeyIn?FLAT_ROOF.tone:1; // W12 C5: flat roofs paler than slate (FLAT_ROOF)
   const roofKind=oldTown&&!castle?oldTownRoofTone(b.id):1;if(roofKind!==1)for(let c=0;c<3;c++)slates[c]*=roofKind*OLD_TOWN_ROOF_TONES.neutral[c]; // W27 C5 (OLD_TOWN_ROOF_TONES)
   for(let i=roofFrom;i<buildingTops.colors.length;i+=3){const lead=oldTown&&!castle&&planes&&buildingTops.normals[i+1]>OLD_TOWN_ROOF_TONES.level?OLD_TOWN_ROOF_TONES.lead:[1,1,1];
    buildingTops.colors[i]*=slates[0]*flatTone*lead[0];buildingTops.colors[i+1]*=slates[1]*flatTone*lead[1];buildingTops.colors[i+2]*=slates[2]*flatTone*lead[2];}
@@ -1695,10 +1714,22 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
     const ht=headStackTone(g);chimney(plainWalls,at,g.n,h.foot,[color[0]*ht,color[1]*ht,color[2]*ht],{along,across:h.across,above:1});const t:Pt=[-g.n[1],g.n[0]],pc:Rgb=[color[0]*P.tone[0],color[1]*P.tone[1],color[2]*P.tone[2]];
     for(const a of h.pots)chimney(plainWalls,{x:at.x+t[0]*a,z:at.z+t[1]*a,y:h.top},g.n,h.top-.05,pc,{along:.25,across:.25,above:P.height*.8});}}
   if(style?.dormers!==false)for(const d of plan.dormers??[]){if(gablets.some(g=>Math.abs((d.x-g.x)*g.n[1]-(d.z-g.z)*g.n[0])<g.hw+DORMER.width/2+OLD_TOWN_GABLETS.clear&&Math.abs((d.x-g.x)*g.n[0]+(d.z-g.z)*g.n[1])<(g.depth||4)+1))continue;dormer(plainWalls,buildingTops,d,plan.at,color,!style&&!!nearDormers(b.id),!style&&(!!nearDormers(b.id)||gablets.length>0));} // W19 (landing scorer, w19 oldtown2 p3: a dormer roof by a gable read as a dark dot, wv-overview x 644, y 486): a gabled block's dormer roofs take the slates' map
+  if(storeyIn){const R=ROOF_STOREY,r=cleanRing(b.outer),inw=ringSide(r),sl=Math.tan(R.pitchDeg*Math.PI/180),back=DORMER.height/sl,hw=DORMER.width/2;
+   // a rank of stacks along the platform's edge, every `stacks.spacing` m round it, on the edges that look toward the eye
+   let run=R.stacks.spacing/2;for(let i=0;i<storeyIn.length;i++){const a=storeyIn[i],c=storeyIn[(i+1)%storeyIn.length],l=Math.hypot(c[0]-a[0],c[1]-a[1]),t:Pt=[(c[0]-a[0])/(l||1),(c[1]-a[1])/(l||1)],o:Pt=[t[1]*inw,-t[0]*inw];
+    for(;run<l;run+=R.stacks.spacing){if(o[0]*R.toward[0]+o[1]*R.toward[1]<0)continue;const k=mixedHash(`${b.id}#storey${i}.${Math.round(run)}`),above=R.stacks.above[0]+(R.stacks.above[1]-R.stacks.above[0])*((k>>>5)%1000)/999;
+     chimney(plainWalls,{x:a[0]+t[0]*run,z:a[1]+t[1]*run,y:plan.top},t,plan.eave,color,{along:R.stacks.along,across:R.stacks.across,above},[-o[0],-o[1]]);} // its platform side, never seen, left open
+    run-=l;}
+   // a row of dormers on each wall's slope that looks toward the eye, every `dormers.spacing` m, wholly on that one slope
+   for(let i=0;i<r.length;i++){const a=r[i],c=r[(i+1)%r.length],l=Math.hypot(c[0]-a[0],c[1]-a[1]),t:Pt=[(c[0]-a[0])/(l||1),(c[1]-a[1])/(l||1)],o:Pt=[t[1]*inw,-t[0]*inw];if(o[0]*R.toward[0]+o[1]*R.toward[1]<R.cos||Math.hypot(a[0]-R.dormers.eye[0],a[1]-R.dormers.eye[1])>R.dormers.reach)continue;
+    const n=Math.floor((l-2*R.dormers.setback-DORMER.width)/R.dormers.spacing);
+    for(let q=0;q<=n&&n>=0;q++){const e=l/2+(q-n/2)*R.dormers.spacing,x=a[0]+t[0]*e-o[0]*R.dormers.setback,z=a[1]+t[1]*e-o[1]*R.dormers.setback,y=plan.at(x,z);
+     const ok=[-hw,hw].every(w=>[0,back].every(k=>Math.abs(plan.at(x+t[0]*w-o[0]*k,z+t[1]*w-o[1]*k)-(plan.eave+sl*(R.dormers.setback+k)))<.05));
+     if(ok)dormer(plainWalls,buildingTops,{x,z,y,n:o},plan.at,color);}}}
   // Per-block snow depth follows the existing deterministic slate palette.
   // Height above the eave lets the fragment shader keep a narrow exposed edge;
   // flat roofs have no pitched eave band. No vertices or draws are added.
-  for(let i=roofFrom;i<buildingTops.positions.length;i+=3)snowRoof.push(plan.shape==='flat'?10:Math.max(0,buildingTops.positions[i+1]-plan.eave),.8+.2*(roofColor[0]-.82)/.24);
+  for(let i=roofFrom;i<buildingTops.positions.length;i+=3)snowRoof.push(plan.shape==='flat'&&!storeyIn?10:Math.max(0,buildingTops.positions[i+1]-plan.eave),.8+.2*(roofColor[0]-.82)/.24);
   if(!plain&&!b.minHeight)shopBand(shops,b.outer,base,plan.eave,streets,foot);
  }
  // W14 pass 2: the Old Calton Burial Ground's grass, walls and stones (waverley-city-burial.ts)

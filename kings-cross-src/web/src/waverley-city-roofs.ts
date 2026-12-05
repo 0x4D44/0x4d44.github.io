@@ -272,3 +272,28 @@ export function gablet(front:Batch,roof:Batch,g:Gablet,at:(x:number,z:number)=>n
  if(g.depth){const yb=at(g.x-n[0]*g.depth,g.z-n[1]*g.depth);front.poly([P(-hw,g.depth,yb),P(hw,g.depth,yb),P(hw,g.depth,top),P(-hw,g.depth,top)],[[0,0],[2*hw,0],[2*hw,top-yb],[0,top-yb]],{facing:behind,color:dark});head(g.depth,behind,dark);}
  return front.triangles+roof.triangles-t0;
 }
+/** W28 C5 (waverley-city.ts ROOF_STOREY): a roof storey along a block's own outline, for a plan no rectangle fits (a curved street
+ *  frontage): from every wall head a slate slope rises `rise` m inward to the edge of a level lead platform, the outline inset by
+ *  rise / tan(pitch) (each edge offset inward, corners mitred). Returns the inset ring, or undefined where the inset is not a clean
+ *  copy of the outline (an edge reversed or crossing another; the block then keeps its flat roof). */
+export function ringInset(ring:readonly Pt[],inset:number):Pt[]|undefined{
+ const r=cleanRing(ring),n=r.length;if(n<3)return undefined;
+ let s=0;for(let i=0;i<n;i++){const a=r[i],b=r[(i+1)%n];s+=a[0]*b[1]-b[0]*a[1];}const k=s>0?1:-1; // inward is the left normal of a counter-clockwise (x,z) ring
+ const lines=r.map((a,i)=>{const b=r[(i+1)%n],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,t:Pt=[(b[0]-a[0])/l,(b[1]-a[1])/l],m:Pt=[-t[1]*k,t[0]*k];return {p:[a[0]+m[0]*inset,a[1]+m[1]*inset] as Pt,t};});
+ const out:Pt[]=[];
+ for(let i=0;i<n;i++){const A=lines[(i+n-1)%n],B=lines[i],den=A.t[0]*B.t[1]-A.t[1]*B.t[0];
+  if(Math.abs(den)<1e-6){out.push(B.p);continue;}
+  const q=((B.p[0]-A.p[0])*B.t[1]-(B.p[1]-A.p[1])*B.t[0])/den,p:Pt=[A.p[0]+A.t[0]*q,A.p[1]+A.t[1]*q];
+  if(Math.hypot(p[0]-r[i][0],p[1]-r[i][1])>inset*4)return undefined;out.push(p);}
+ for(let i=0;i<n;i++){const a=out[i],b=out[(i+1)%n],t=lines[i].t;if((b[0]-a[0])*t[0]+(b[1]-a[1])*t[1]<=0)return undefined;}
+ const cross=(a:Pt,b:Pt,c:Pt,d:Pt)=>{const o=(p:Pt,q:Pt,x:Pt)=>(q[0]-p[0])*(x[1]-p[1])-(q[1]-p[1])*(x[0]-p[0]);return o(a,b,c)*o(a,b,d)<0&&o(c,d,a)*o(c,d,b)<0;};
+ for(let i=0;i<n;i++)for(let j=i+2;j<n;j++){if(i===0&&j===n-1)continue;if(cross(out[i],out[(i+1)%n],out[j],out[(j+1)%n]))return undefined;}
+ return out;
+}
+/** The ring roof's surface (ringInset): one slope quad a wall, the platform filled. */
+export function ringRoof(batch:Batch,ring:readonly Pt[],inner:readonly Pt[],eave:number,top:number):void{
+ const r=cleanRing(ring);
+ for(let i=0;i<r.length;i++){const j=(i+1)%r.length,a=r[i],b=r[j],c=inner[j],d=inner[i];
+  batch.poly([[a[0],eave,a[1]],[b[0],eave,b[1]],[c[0],top,c[1]],[d[0],top,d[1]]],[a,b,c,d],{facing:[0,1,0]});}
+ for(const f of THREE.ShapeUtils.triangulateShape(inner.map(p=>new THREE.Vector2(...p)),[])){const p=f.map(i=>inner[i]);batch.tri(...p.map(q=>[q[0],top,q[1]] as V3) as [V3,V3,V3],p as [Pt,Pt,Pt],[0,1,0]);}
+}
