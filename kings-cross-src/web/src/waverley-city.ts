@@ -1490,21 +1490,22 @@ export const WINDOW_GROUPS_GLSL=(()=>{const G=WINDOW_GROUPS,n=(x:number)=>x.toFi
 `;})();
 /** W29 C5 (both 47e0174d city baselines, C5 gap 1: the mid and far ridge, panorama x 300-640, y 360-470, "an even comb of similar
  *  blocks on one window grid"; R-wv3-c2/-c3: the tenements' heads end at different lines, many under a slate attic storey with dormers):
- *  on `share` of the Old Town's windowed blocks (by a hash of the block, so every face of a block agrees), each level-headed face at
- *  least `minStoreys` storeys tall wears its top storey as a slate attic: the storey's stone and windows painted slate (`slate` of the
+ *  on `share` of the Old Town's windowed blocks (by a hash of the block, so every face of a block agrees), each face at least `minStoreys`
+ *  storeys tall whose head rises under `level` of its length (an eave following the street's fall, not a gable's rake) wears its top storey as a slate attic: the storey's stone and windows painted slate (`slate` of the
  *  map's mean stone, `tint` toward the slates' blue-grey, the block's own brightness kept and its sandstone hue taken out), but for
  *  dormers, the window and its surround kept on `dormer` of the bays (by a hash of the bay). So about half the blocks' stone heads stop a
  *  storey lower, each under its own dark band, and the ridge's eaves lines break block by block. No geometry: a shader band over the
- *  walls' own top storey (the `fabricAttic` attribute: 1 on a chosen face). Only past `far` m from the eye (faded in over the range), so
+ *  walls' own top storey (the `fabricAttic` attribute: 1 on a chosen face; the face's top, fabricAge.x, is in the walls' UV, the map's
+ *  tile, CITY_TEXTURES.stone, of metres, so over its 3.6 m it is in storeys). Only past `far` m from the eye (faded in over the range), so
  *  a near wall keeps its windows. The band's windows are not lit at night (its emissive is cut), the dormers' are. ASSUMED shares, after
  *  R-wv3-c2. */
-export const ATTIC={share:.45,minStoreys:3.5,level:.05,dormer:.55,slate:.42,tint:[.9,.98,1.14],far:[250,320]} as const;
+export const ATTIC={share:.45,minStoreys:3.5,level:.3,dormer:.55,slate:.42,tint:[.9,.98,1.14],far:[250,320]} as const;
 export const atticBlock=(id:string):boolean=>((mixedHash(`${id}#attic`)>>>6)%1000)/1000<ATTIC.share;
 export const ATTIC_GLSL=(()=>{const A=ATTIC,n=(x:number)=>x.toFixed(4),B=FACADE_WINDOWS.block,avg=new THREE.Color(CITY_TEXTURES.stone.average).toArray();return `
 #ifdef FABRIC_LOT
  float fabAtticSlate = 0.0;
  { float atOn = step( 0.5, vFabricAttic ) * smoothstep( ${n(A.far[0])}, ${n(A.far[1])}, length( vViewPosition ) );
-  float atRow = floor( vFabricAge.x - 0.02 ) - 1.0;
+  float atRow = floor( vFabricAge.x / ${n(CITY_TEXTURES.stone.tile[1])} - 0.02 ) - 1.0;
   float atBand = step( atRow, fabCell.y );
   vec2 atF = fract( vMapUv );
   float atDormer = step( fract( sin( fabCell.x * 7.31 + vFabricAge.z * 41.7 ) * 43758.5453 ), ${n(A.dormer)} ) * step( atRow, fabCell.y ) * step( fabCell.y, atRow + 0.5 ) * step( ${n(B.x[0])}, atF.x ) * step( atF.x, ${n(B.x[1])} ) * step( ${n(B.y[0])}, atF.y );
@@ -1714,7 +1715,7 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
     // soot follow a raked head along its slope, not the face's highest corner
     for(let q=0;q<4;q++){const vq=k+q;let top=tv;for(let r=0;r<4;r++){const vr=k+r;if(r!==q&&vr*2+1<buildings.uvs.length&&Math.abs(P[vq*3]-P[vr*3])+Math.abs(P[vq*3+2]-P[vr*3+2])<1e-6){top=Math.max(buildings.uvs[vq*2+1],buildings.uvs[vr*2+1]);break;}}
      ages.splice((k-lotFrom+q)*3,3,top,a[1],a[2]);}
-    if(attic&&tv>=ATTIC.minStoreys&&Math.abs(P[k*3+7]-P[k*3+10])<ATTIC.level)for(let q=0;q<4;q++)attics[k-lotFrom+q]=1;}}
+    if(attic&&tv>=ATTIC.minStoreys*CITY_TEXTURES.stone.tile[1]&&Math.abs(P[k*3+7]-P[k*3+10])<ATTIC.level*len)for(let q=0;q<4;q++)attics[k-lotFrom+q]=1;}}
   if(!style&&!plain&&!modern&&cityToned(b)&&area>=FRONTAGE_RUNS.area)frontageRuns(buildings,wallFrom/3,b.id,b.outer,band,stone!,oldTown&&!castle); // the mapped outline: a crease never starts a run
   if(!style&&!plain){
    const phase=cityBlockHash(b.id)*0.61803398875, seed=phase-Math.floor(phase);

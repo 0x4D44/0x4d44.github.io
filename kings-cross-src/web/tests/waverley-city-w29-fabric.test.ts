@@ -30,9 +30,10 @@ test('W29 C5: a chosen tall Old Town block\'s level faces carry fabricAttic; an 
  assert.equal(marks(off),0,'unchosen blocks are not');
 });
 
-// the band, run: [slate share, r, g, b] of the pixel
+// the band, run: [slate share, r, g, b] of the pixel; the face's top (fabricAge.x) in the walls' UV, metres over the map's 3.6 m tile,
+// the map's UV (vMapUv) in tiles, as in the browser (own capture f1: a top read as storeys put the band above every face, and nothing changed)
 const atc=new Glsl(`vec4 atc( vec2 vMapUv, vec3 vFabricLot, vec3 vFabricAge, float vFabricAttic ) { vec4 diffuseColor = vec4( 0.6, 0.55, 0.45, 1.0 );${(FACADE_WINDOWS_GLSL+ATTIC_GLSL).replace(/#.*\n/g,'')} return vec4( fabAtticSlate, diffuseColor.rgb ); }`);
-const at=(u:number,v:number,far:number,on=1,z=.37)=>atc.call('atc',[[u,v],[1,1,1],[6.1,.5,z],on],{vars:{vViewPosition:[0,0,-far],diffuse:[.3,.32,.38],vColor:[.9,.8,.6]}}) as number[];
+const at=(u:number,v:number,far:number,on=1,z=.37)=>atc.call('atc',[[u,v],[1,1,1],[6.1*3.6,.5,z],on],{vars:{vViewPosition:[0,0,-far],diffuse:[.3,.32,.38],vColor:[.9,.8,.6]}}) as number[];
 test('W29 C5: far off a marked face\'s top storey is slate but for its dormers; below it, near the eye or unmarked, nothing changes',()=>{
  assert.equal(at(.02,5.5,1000)[0],1,'the top storey\'s stone is slate');
  assert.equal(at(.02,6.05,1000)[0],1,'and the head over it');
