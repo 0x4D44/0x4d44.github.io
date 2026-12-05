@@ -30,16 +30,24 @@ test('W28 C5: the right group\'s flattened blocks with a roof storey take a slat
    for(let i=0;i<n.count;i++){top=Math.max(top,p.getY(i));if(n.getY(i)>.999)level++;else if(n.getY(i)>.5&&n.getY(i)<.75)slope++;}
    assert.ok(slope>=12&&level>=3,`${id}: ${slope} slope and ${level} platform vertices`);
    assert.ok(Math.abs(top-h)<1e-3,`${id}: the platform at the block's height`);
-   const wp=walls.geometry.getAttribute('position');let wall=-Infinity;for(let i=0;i<wp.count;i++)wall=Math.max(wall,wp.getY(i));
+   // pass 2: the walls stop at the eave but for the dormers' fronts (drawn in the windowed walls), which look toward the eye
+   const wp=walls.geometry.getAttribute('position'),wn=walls.geometry.getAttribute('normal');let wall=-Infinity;
+   for(let i=0;i<wp.count;i++){if(wp.getY(i)>h-ROOF_STOREY.rise+1e-3){assert.ok(wn.getX(i)*ROOF_STOREY.toward[0]+wn.getZ(i)*ROOF_STOREY.toward[1]>ROOF_STOREY.cos&&wp.getY(i)<h-.5,`${id}: a wall over the eave`);continue;}wall=Math.max(wall,wp.getY(i));}
    assert.ok(Math.abs(wall-(h-ROOF_STOREY.rise))<1e-3,`${id}: walls stop at the eave ${wall}`);
    const ash=one.group.getObjectByName('waverley-building-ashlar') as THREE.Mesh,ap=ash.geometry.getAttribute('position');let stacks=0;
    for(let i=0;i<ap.count;i++)if(ap.getY(i)>h+ROOF_STOREY.stacks.above[0]-1e-3)stacks++;
    assert.ok(stacks>=8,`${id}: stack heads ${stacks}`);}finally{one.dispose();}}
- // the near Leith block carries dormers on the slope toward the panorama's eye: the ashlar's front faces looking that way
+ // the near Leith block carries dormers on the slope toward the panorama's eye. Pass 2 (landing scorer, w28 f2: blank stone fronts,
+ // near-black cheeks): each front is one whole bay of the windowed walls' map (a sash in its surround), its cheeks and roof the slates'
+ // map in plan metres, toned as the slates (not white on one texel)
  const b=data.buildings.find(q=>q.id==='way/762653926')!,one=buildWaverleyCity({buildings:[b]},flat);
- try{const a=one.group.getObjectByName('waverley-building-ashlar') as THREE.Mesh,n=a.geometry.getAttribute('normal'),p=a.geometry.getAttribute('position'),h=waverleyHeight(b).height;let fronts=0;
-  for(let i=0;i<n.count;i+=1)if(Math.abs(n.getY(i))<.01&&n.getX(i)*ROOF_STOREY.toward[0]+n.getZ(i)*ROOF_STOREY.toward[1]>ROOF_STOREY.cos&&p.getY(i)<h-.5&&p.getY(i)>h-ROOF_STOREY.rise)fronts++;
-  assert.ok(fronts>=12,`dormer front vertices ${fronts}`);}finally{one.dispose();}
+ try{const w=one.group.getObjectByName('waverley-building-walls') as THREE.Mesh,n=w.geometry.getAttribute('normal'),p=w.geometry.getAttribute('position'),uv=w.geometry.getAttribute('uv'),h=waverleyHeight(b).height;let fronts=0;
+  for(let i=0;i<n.count;i++)if(p.getY(i)>h-ROOF_STOREY.rise+1e-3){fronts++;assert.ok(uv.getX(i)>-1e-3&&uv.getX(i)<1+1e-3&&uv.getY(i)>-1e-3&&uv.getY(i)<1+1e-3,'one bay of the map');}
+  assert.ok(fronts>=48,`dormer front vertices ${fronts}`);
+  for(const k of ['wallWindowData','fabricLot','fabricAge'])assert.equal(w.geometry.getAttribute(k).count,p.count,`${k} per vertex`);
+  const t=one.group.getObjectByName('waverley-building-tops') as THREE.Mesh,tc=t.geometry.getAttribute('color'),tu=t.geometry.getAttribute('uv'),tn=t.geometry.getAttribute('normal');let cheeks=0;
+  for(let i=0;i<tc.count;i++){assert.ok(tc.getX(i)<.99,'every top toned as the slates');if(Math.abs(tn.getY(i))<.01){cheeks++;assert.ok(Math.abs(tu.getX(i))+Math.abs(tu.getY(i))>1,'a cheek on the slates\' map');}}
+  assert.ok(cheeks>=48,`cheek vertices ${cheeks}`);}finally{one.dispose();}
  // a block outside the list keeps its flat top (the Leith block's neighbour part, way/991714253)
  const q=data.buildings.find(x=>x.id==='way/991714253')!,other=buildWaverleyCity({buildings:[q]},flat);
  try{const n=(other.group.getObjectByName('waverley-building-tops') as THREE.Mesh).geometry.getAttribute('normal');for(let i=0;i<n.count;i++)assert.ok(n.getY(i)>.999);}finally{other.dispose();}
