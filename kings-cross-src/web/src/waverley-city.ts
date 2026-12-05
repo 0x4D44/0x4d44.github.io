@@ -711,11 +711,34 @@ export function fabricBounce<M extends THREE.Material>(m:M):M{
  m.customProgramCacheKey=()=>`${key}+waverley-fabric-bounce`;
  return m;
 }
+/** Waverley wave 29 (C6, both city baselines, 47e0174d: the castle view's lit crag about 76-79 luma and its walls about 89-95, where
+ *  R-wv3-a has lit rock about 115-125 and lit walls about 160; the capture renders at about 0.63 of the photo, so the photo's ratios to its
+ *  lawn and sky ask for rock about 105-115 and walls about 125-140 here). MEASURED, the BASE capture (cap-w28done, 47e0174d): crag x 870-
+ *  1000 y 420-470 80.8, curtain x 720-910 y 385-405 88.6. By day, on every castleAir material, a fragment in the Castle's box (eased over
+ *  CASTLE_AIR.edge m) and above the rock's foot (`y` m, eased) has its diffuse light scaled by `k`: one exposure for rock and walls alike,
+ *  so the lead's ratio rule (the lit rock at or below the walls, waverley-city-w23/w26/w28 tests) holds as it was. Green paint (the scrub
+ *  mottle, the bank's undergrowth: green past `green` on the cover's own measure) keeps its light, so the scrub reads as shade on lit rock.
+ *  Gated on the key light's strength as CASTLE_BASALT.sunGate, so the moonlit and floodlit night is unchanged. ASSUMED k, y and green. */
+export const CASTLE_DAY_LIFT={k:2,y:[34,44] as [number,number],green:[.15,.35] as [number,number]} as const;
 export function castleAir<M extends THREE.Material>(m:M,kind:'ground'|'fabric'='ground'):M{
  const before=m.onBeforeCompile,key=m.customProgramCacheKey(),[x0,x1,z0,z1]=CASTLE_CRAG.box.map(v=>v.toFixed(1)),e=CASTLE_AIR.edge.toFixed(1),H=HOLYROOD_AIR;
  const outside=kind==='fabric'?'cityHazeGrade( vFogDepth )':`mix( 1.0, ${H.depth.toFixed(3)}, smoothstep( ${(H.x0-H.edge).toFixed(1)}, ${H.x0.toFixed(1)}, castleAirW.x ) * smoothstep( ${(H.z0-H.edge).toFixed(1)}, ${H.z0.toFixed(1)}, castleAirW.z ) )`;
  m.onBeforeCompile=(sh,r)=>{before.call(m,sh,r);
-  sh.vertexShader=sh.vertexShader.replace('#include <common>',`#include <common>\n${CITY_HAZE_GLSL}`).replace('#include <fog_vertex>',`#include <fog_vertex>
+  const L=CASTLE_DAY_LIFT,B=CASTLE_BASALT;
+  sh.vertexShader=sh.vertexShader.replace('#include <common>',`#include <common>\n${CITY_HAZE_GLSL}\nvarying vec3 vCastleLiftW;`).replace('#include <project_vertex>','#include <project_vertex>\nvCastleLiftW = (modelMatrix * vec4(transformed,1.0)).xyz;');
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vCastleLiftW;').replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
+// castle-day-lift-begin (W29 C6: CASTLE_DAY_LIFT)
+#if NUM_DIR_LIGHTS > 0
+ { float liftZone = smoothstep( ${x0}-${e}, ${x0}, vCastleLiftW.x ) * ( 1.0 - smoothstep( ${x1}, ${x1}+${e}, vCastleLiftW.x ) ) * smoothstep( ${z0}-${e}, ${z0}, vCastleLiftW.z ) * ( 1.0 - smoothstep( ${z1}, ${z1}+${e}, vCastleLiftW.z ) );
+  liftZone *= smoothstep( ${L.y[0].toFixed(1)}, ${L.y[1].toFixed(1)}, vCastleLiftW.y );
+  liftZone *= 1.0 - smoothstep( ${L.green[0].toFixed(2)}, ${L.green[1].toFixed(2)}, ( diffuseColor.g - max( diffuseColor.r, diffuseColor.b ) ) / max( diffuseColor.g, 1e-3 ) );
+  liftZone *= smoothstep( ${B.sunGate[0].toFixed(2)}, ${B.sunGate[1].toFixed(2)}, dot( directionalLights[ 0 ].color, vec3( 0.3333 ) ) );
+  float liftK = 1.0 + ${(L.k-1).toFixed(3)} * liftZone;
+  reflectedLight.directDiffuse *= liftK;
+  reflectedLight.indirectDiffuse *= liftK; }
+#endif
+// castle-day-lift-end`);
+  sh.vertexShader=sh.vertexShader.replace('#include <fog_vertex>',`#include <fog_vertex>
 #ifdef USE_FOG
  { vec4 castleAirW = modelMatrix * vec4( transformed, 1.0 );
  float castleAirZone = smoothstep( ${x0}-${e}, ${x0}, castleAirW.x ) * ( 1.0 - smoothstep( ${x1}, ${x1}+${e}, castleAirW.x ) ) * smoothstep( ${z0}-${e}, ${z0}, castleAirW.z ) * ( 1.0 - smoothstep( ${z1}, ${z1}+${e}, castleAirW.z ) );

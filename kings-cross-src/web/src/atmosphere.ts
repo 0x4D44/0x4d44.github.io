@@ -353,6 +353,12 @@ export interface Haze {
   weatherFar?: number;
   /** Optional dense-fog start for a scene with close canopy depth cues. */
   fogNear?: number;
+  /**
+   * Optional daylight veil (Waverley wave 29, C6): the dome's horizon, its zenith and the fog colour each drawn `horizon`, `zenith` and
+   * `fog` of the way toward a pale haze, `tint` times the colour's own mean channel, as the sun rises through `day` (degrees) and the
+   * cloud thins; under the sun only, so the night sky and fog keep theirs exactly. Omitted, the sky is the rig's own.
+   */
+  sky?: { tint: readonly [number, number, number]; horizon: number; zenith: number; fog: number; day: readonly [number, number] };
 }
 
 /** The range with a scene's own clear air (`Haze.clear`): its far plane eased from the page's to the scene's as the visibility goes from
@@ -754,6 +760,16 @@ if (uWaverleySkylineFog > 0.0 && vFogDepth > 550.0) {
             const fogLight = cityFogTint[i]! * 1.10 * (c === rig.dome.zenith ? .94 : 1);
             const rainLight = cityFogTint[i]! * .55;
             c[i] = c[i]! + (fogLight-c[i]!) * cityFog + (rainLight-c[i]!) * rainCloud;
+          }
+        }
+        if (haze?.sky) {
+          // Waverley wave 29 (C6): the daylight veil (Haze.sky), paler toward the horizon and over the far city
+          const s = haze.sky, d = smoothstep(s.day[0], s.day[1], sunPos.elevationDeg) * (1 - w.cloud);
+          if (d > 0) {
+            const veil = (c: Rgb, k: number): Rgb => { const m = (c[0] + c[1] + c[2]) / 3; return [c[0] + (s.tint[0] * m - c[0]) * k * d, c[1] + (s.tint[1] * m - c[1]) * k * d, c[2] + (s.tint[2] * m - c[2]) * k * d]; };
+            rig.dome.horizon = veil(rig.dome.horizon, s.horizon);
+            rig.dome.zenith = veil(rig.dome.zenith, s.zenith);
+            rig.fog = veil(rig.fog, s.fog);
           }
         }
         if (lampSunGate) rig.lampLevel *= 1 - smoothstep(...lampSunGate, sunPos.elevationDeg);

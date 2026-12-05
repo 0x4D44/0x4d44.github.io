@@ -131,7 +131,14 @@ export function lightWaverleyNight(scene: THREE.Object3D,hotelWindowShare:number
  * photographs of Calton Hill over Waverley (wv3-c-from-nelson-monument-over-waverley-2009.jpg: the Castle at 1.3 km keeps its stone and its shaded faces, a little veiled): at 1800 m the Castle went
  * to a pale blue ghost, at 2200 m it is veiled and still stone, and at the page's 2600 m it stood out almost as sharply as the near roofs.
  */
-export const WAVERLEY_HAZE = { far: 2200, fade: [100, 300] } as const;
+/**
+ * Waverley wave 29 (C6, both city baselines, 47e0174d: "an even, saturated blue (105,147,205) in every day view"; R-wv3-a/-b/-c2 show a
+ * pale sky, palest toward the horizon, and haze over the mid-city): the daylight veil (atmosphere.ts `Haze.sky`). MEASURED, R-wv3-a: the
+ * sky about (210,244,254) overhead and (226,249,250) low, a pale cyan-white. ASSUMED: the tint (a pale blue-white about the colour's own
+ * mean), the shares and the sun band. Perth keeps the rig's sky (PERTH_HAZE sets none).
+ */
+export const WAVERLEY_SKY_HAZE = { tint: [1.12, 1.2, 1.26], horizon: .62, zenith: .3, fog: .5, day: [2, 12] } as const;
+export const WAVERLEY_HAZE = { far: 2200, fade: [100, 300], sky: WAVERLEY_SKY_HAZE } as const;
 
 /**
  * The Scottish scene's street lamps (waverley-lamps.ts, a lazy chunk of its own: London's page never loads it). They arrive a moment after the scene, are lit with the sky's lamp level (`setLevel`,
@@ -199,7 +206,7 @@ export function createWaverleyWeather(view: WaverleyView, weather: WeatherFeedOp
  * grey band (round-8 score, C2). The fade stays Waverley's, so mist and rain keep their own range. ASSUMED, judged by eye against 155.
  */
 export const PERTH_CLEAR_AIR = 24_000;
-export const PERTH_HAZE = { ...WAVERLEY_HAZE, clear: PERTH_CLEAR_AIR, weatherFar: PERTH_CLEAR_AIR, fogNear:20 } as const;
+export const PERTH_HAZE = { ...WAVERLEY_HAZE, sky: undefined, clear: PERTH_CLEAR_AIR, weatherFar: PERTH_CLEAR_AIR, fogNear:20 } as const;
 /** Perth's cloned city materials retain their facade maps but not the palette's
  * compile hooks. Use the existing lit-window grid on those exact textured bays. */
 export function lightPerthNight(scene: THREE.Object3D): () => void {
