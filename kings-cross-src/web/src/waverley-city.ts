@@ -912,8 +912,16 @@ export const OLD_TOWN_GABLETS={ids:['relation/1013995','way/294344731','way/2897
  *  where it meets the head (on a crow gable, on the shoulders of the step under the top one, so it stands one step plus `above` clear;
  *  on a plain one, on the rake under its ends, no more than 1.2 m under the apex), with pots at the offsets `pots`, each 0.25 m wide, at least 0.3 m apart. Landing scorer,
  *  w19 oldtown-c p2: a stack from the head's upper shoulders stood ~4 m, a tower; cap 1.5-2 m over the head, broad, 3-6 separate pots. ASSUMED */
+/** W26 C5 (city scorer s1, f3184577, C5 gap 1, the far ridge's "uniform skyline comb", panorama x 0-640, y 330-400; MEASURED: the comb
+ *  at x 88-150 is way/70881208's head stacks, every top within 0.15 m, ridge + OLD_TOWN_GABLETS.stack.above): each head stack stands its
+ *  own `above` m over its apex (by a hash of its place, never over the w19 cap of stack.above) and takes `tone` either way of the stone.
+ *  ASSUMED. */
+export const HEAD_STACK_RHYTHM={above:[.2,1],tone:.1} as const;
+const headHash=(g:Pick<Gablet,'x'|'z'>)=>mixedHash(`${g.x.toFixed(1)},${g.z.toFixed(1)}#head`);
+export const headStackAbove=(g:Pick<Gablet,'x'|'z'>):number=>{const A=HEAD_STACK_RHYTHM.above;return Math.min(OLD_TOWN_GABLETS.stack.above,A[0]+(A[1]-A[0])*((headHash(g)>>>4)%1000)/999);};
+export const headStackTone=(g:Pick<Gablet,'x'|'z'>):number=>1+(((headHash(g)>>>14)%1000)/999-.5)*2*HEAD_STACK_RHYTHM.tone;
 export function headStack(g:Gablet):{across:number;top:number;foot:number;pots:number[]}{
- const S=OLD_TOWN_GABLETS.stack,ridge=g.y+g.height+g.gable,top=ridge+S.above;
+ const S=OLD_TOWN_GABLETS.stack,ridge=g.y+g.height+g.gable,top=ridge+headStackAbove(g); // W26 (HEAD_STACK_RHYTHM): was ridge+S.above
  const across=g.steps?Math.min(S.across[1],Math.max(S.across[0],2*g.hw*(g.steps-1)/g.steps)):Math.min(S.across[1],2.4*g.hw/g.gable,Math.max(S.across[0],1.4*g.hw)),foot=g.steps?ridge-g.gable/g.steps:ridge-across/2*g.gable/g.hw;
  const n=Math.max(S.pots[0],Math.min(S.pots[1],Math.floor(across/S.pot)));return {across,top,foot,pots:Array.from({length:n},(_,i)=>across*((i+.5)/n-.5))};
 }
@@ -960,6 +968,19 @@ export function oldTownBand(id:string,band:readonly [number,number,number],old:b
 /** W12 C5 (both scorers, 90b121cd: the Old Town roofscape, panorama x 0-650, y 370-470, wants dense stacks with pots, R-wv3-c2): an Old
  *  Town block's stacks are left out on `skip` of them (STACKS.skip elsewhere) and carry pots on `pots` (STACKS.pots). ASSUMED. */
 export const OLD_TOWN_STACKS={skip:.12,pots:.75} as const;
+/** W26 C5 (city scorer s1, f3184577, C5 gap 1: the far ridge "a uniform skyline comb", panorama x 0-640, y 330-400; MEASURED (Node raycast
+ *  from the panorama eye) the comb at x 88-150 is way/70881208's and way/70881211's crest stacks, ~500 m off, near-equal pale columns;
+ *  R-wv3-c2: stacks of mixed heights and widths at uneven spacing): an Old Town stack stands `tiers` of its block's height (a stub, a
+ *  common stack, a tall one; `wobble` either way), `across` of its block's length, an inner stack (not a ridge end) moves up to `shift` of
+ *  the block's spacing either way along the ridge, and its stone is `tone` either way of the block's. The roofs and walls are unchanged
+ *  (no crest height tiers). ASSUMED. */
+export const STACK_RHYTHM={tiers:[.42,.8,1.3],wobble:.12,across:[.45,1.6],shift:.33,tone:.1} as const;
+/** An Old Town stack's STACK_RHYTHM, by a hash of its block and its place: its height and width over its block's, its shift along the
+ *  ridge in the block's spacings, its stone's tone. */
+export function stackRhythm(id:string,k:number):{above:number;across:number;shift:number;tone:number}{
+ const R=STACK_RHYTHM,h=mixedHash(`${id}#${k}#rhythm`),g=(sh:number)=>((h>>>sh)%1000)/1000;
+ return {above:R.tiers[Math.min(R.tiers.length-1,Math.floor(g(2)*R.tiers.length))]*(1-R.wobble+2*R.wobble*g(12)),across:R.across[0]+(R.across[1]-R.across[0])*g(7),shift:(g(20)-.5)*2*R.shift,tone:1+(g(16)-.5)*2*R.tone};
+}
 /** W12 C5 (both scorers: the panorama's central mass, x 650-770, y 415-470, mean 52, mostly flat roofs in slate-dark; R-wv3-c2 and -c3
  *  show the flat roofs of the offices and deep blocks pale grey, felt, asphalt and lead, lighter than the slates): a flat roof on
  *  Waverley's fabric (not the Castle's) takes `tone` times its slates. ASSUMED. */
@@ -1123,13 +1144,93 @@ export const FACADE_GLASS_TONE_GLSL=(()=>{const g=FACADE_GLASS.stone,share=(g[1]
   diffuseColor.rgb *= mix( 1.0, fabS.z, mix( fabIn, ${share.toFixed(4)}, smoothstep( 0.12, 0.3, max( fabW.x, fabW.y ) ) ) ); }
 #endif
 `;})();
+/** W26 C5 (both city scorers, f3184577, C5: "one punched window grid on every block", panorama x 1030-1280, y 400-500, the near block in
+ *  wv-north-bridge-west x 0-510; "clean, even sandstone with no soot or weathering variation"; R-wv3-c2: varied sash proportions and pane
+ *  rhythms, soot-dark heads under the cornices, streaked stone): each windowed Old or New Town face (not modern, not the Castle's, not
+ *  the Calton turret) carries `fabricAge` (its top in map storeys, its soot `amount` and a face id), and the walls' program, after the
+ *  map is read:
+ *  - glazes each face's sashes in its own pattern near the eye (`panes`: columns by rows a sash, the map's 2 x 3 among them), where a
+ *    pixel spans under `near` of a bay; past that the map's own panes stand, as on BASE;
+ *  - gives each window its own glass (`glass`, about 1) and drawn blinds on `blind.share` of them (their top `blind.drop` of the glass,
+ *    `blind.tone` the glass), fading to the map's glass where a pixel spans `far` of a bay, so far faces keep BASE's window contrast and
+ *    every window stays a window (wave-22 lesson);
+ *  - sootens the stone by the face's amount (the block's `amount`, `jitter` either way by face): `cornice` under the face's top fading
+ *    out over `under` storeys, `drip` streaks down from the head over `run` storeys in `streak` columns a bay, `cill` streaks under the
+ *    windows, a broad `patch` noise `patchScale` storeys across, and `grey` of the darkening pulled to grey (soot is neutral). Streaks fade
+ *    to their mean where a pixel spans `far` of a bay; the patches and the band are broad, so they hold at any distance. ASSUMED values,
+ *    after R-wv3-c2/-c3; the darkening is capped at `cap` so a sooted head never reads black (wave-25 lesson). */
+export const FACADE_AGE={amount:[.35,1],jitter:.15,cornice:.3,under:.65,drip:.18,run:1.8,streak:4,cill:.14,patch:.14,patchScale:[3,2.2],grey:.35,cap:.42,
+ panes:[[2,3],[2,1],[1,1],[2,2],[3,3],[3,2]],near:[.03,.075],far:[.12,.3],glass:[.78,1.2],blind:{share:.3,drop:[.25,.6],tone:1.55},off:[1e4,0,0]} as const;
+/** A face's fabricAge: [top in storeys, soot amount, face id 0-1]. */
+export function facadeAge(blockId:string,key:string,top:number):[number,number,number]{
+ const A=FACADE_AGE,hb=mixedHash(`${blockId}#age`),hf=mixedHash(`${key}#age`),u=(h:number,sh:number)=>((h>>>sh)%1000)/1000;
+ const amount=Math.min(1,Math.max(.25,A.amount[0]+(A.amount[1]-A.amount[0])*u(hb,3)+(u(hf,5)-.5)*2*A.jitter));
+ return [top,amount,u(hf,15)];
+}
+export const FACADE_AGE_GLSL=(()=>{const g=FACADE_GLASS.stone,A=FACADE_AGE,n=(x:number)=>x.toFixed(4),P=A.panes;
+ const pick=P.map((p,k)=>`  if ( agePk == ${k}.0 ) agePn = vec2( ${p[0].toFixed(1)}, ${p[1].toFixed(1)} );`).join('\n');
+ return `
+#ifdef FABRIC_LOT
+ { float ageA = vFabricAge.y;
+  vec2 ageU = vMapUv;
+  vec2 ageF = fract( ageU );
+  vec2 ageC = floor( ageU );
+  vec2 ageW = fwidth( ageU );
+  float ageWm = max( ageW.x, ageW.y );
+  float ageFar = smoothstep( ${n(A.far[0])}, ${n(A.far[1])}, ageWm );
+  float ageNear = 1.0 - smoothstep( ${n(A.near[0])}, ${n(A.near[1])}, ageWm );
+  float ageOn = step( 0.001, ageA );
+  float ageWin = fract( sin( dot( ageC, vec2( 12.9898, 78.233 ) ) + vFabricAge.z * 91.7 ) * 43758.5453 );
+  float ageIn = step( ${n(g[0])}, ageF.x ) * step( ageF.x, ${n(g[1])} ) * step( ${n(g[2])}, ageF.y ) * step( ageF.y, ${n(g[3])} );
+  vec2 ageG = ( ageF - vec2( ${n(g[0])}, ${n(g[2])} ) ) / vec2( ${n(g[1]-g[0])}, ${n(g[3]-g[2])} );
+  float agePk = floor( fract( vFabricAge.z * 7.31 ) * ${P.length.toFixed(1)} );
+  vec2 agePn = vec2( 2.0, 3.0 );
+${pick}
+  vec2 ageGw = max( fwidth( ageG ), vec2( 0.0005 ) );
+  float ageSy = fract( ageG.y * 2.0 );
+  vec2 ageQ = vec2( fract( ageG.x * agePn.x ), fract( ageSy * agePn.y ) );
+  vec2 ageQd = min( ageQ, 1.0 - ageQ ) / vec2( agePn.x, 2.0 * agePn.y );
+  float ageBar = max( 1.0 - smoothstep( 0.011, 0.011 + ageGw.x, ageQd.x ), 1.0 - smoothstep( 0.006, 0.006 + ageGw.y, ageQd.y ) );
+  float ageRail = 1.0 - smoothstep( 0.012, 0.012 + ageGw.y, abs( ageG.y - 0.5 ) );
+  float ageEdge = step( 0.03, ageG.x ) * step( ageG.x, 0.97 ) * step( 0.015, ageG.y ) * step( ageG.y, 0.985 );
+  vec3 ageSky = mix( mix( vec3( 0.028, 0.044, 0.065 ), vec3( 0.11, 0.19, 0.28 ), smoothstep( 0.0, 0.55, ageG.y ) ), vec3( 0.29, 0.42, 0.55 ), smoothstep( 0.55, 1.0, ageG.y ) );
+  vec2 agePane = floor( vec2( ageG.x * agePn.x, ageG.y * 2.0 * agePn.y ) );
+  float agePh = fract( sin( dot( agePane, vec2( 7.13, 3.71 ) ) + ageWin * 19.3 ) * 43758.5453 );
+  ageSky *= 0.82 + 0.36 * agePh;
+  ageSky *= 1.0 - 0.3 * ( 1.0 - smoothstep( 0.0, 0.05, ageG.x ) ) - 0.3 * ( 1.0 - smoothstep( 0.0, 0.025, 1.0 - ageG.y ) );
+  vec3 ageTex = mix( ageSky, vec3( 0.88, 0.85, 0.78 ), max( ageBar, ageRail ) );
+  float ageRep = ageOn * ageIn * ageEdge * ageNear;
+  diffuseColor.rgb *= mix( vec3( 1.0 ), ageTex / max( sampledDiffuseColor.rgb, vec3( 0.02 ) ), ageRep );
+  float ageBlind = step( 1.0 - ${n(A.blind.share)}, fract( ageWin * 3.17 ) ) * step( 1.0 - ( ${n(A.blind.drop[0])} + ${n(A.blind.drop[1]-A.blind.drop[0])} * fract( ageWin * 17.3 ) ), ageG.y );
+  float ageGl = mix( mix( ${n(A.glass[0])}, ${n(A.glass[1])}, fract( ageWin * 5.7 ) ), ${n(A.blind.tone)}, ageBlind );
+  diffuseColor.rgb *= mix( 1.0, ageGl, ageOn * ageIn * ( 1.0 - ageFar ) );
+  float ageTop = vFabricAge.x - ageU.y;
+  float ageCor = 1.0 - smoothstep( 0.0, ${n(A.under)}, ageTop );
+  float ageS = fract( sin( floor( ageU.x * ${A.streak.toFixed(1)} ) * 17.17 + vFabricAge.z * 53.1 ) * 43758.5453 );
+  float ageDrip = mix( smoothstep( 0.5, 1.0, ageS ) * ( 1.0 - smoothstep( 0.0, ${n(A.run)}, ageTop ) ), 0.08 * ( 1.0 - smoothstep( 0.0, ${n(A.run)}, ageTop ) ), ageFar );
+  float ageCx = 1.0 - smoothstep( 0.0, ${n((g[1]-g[0])/2)}, abs( ageF.x - ${n((g[0]+g[1])/2)} ) );
+  float ageCill = mix( step( 0.5, fract( ageWin * 11.1 ) ) * ageCx * smoothstep( ${n(g[2]-.3)}, ${n(g[2]-.04)}, ageF.y ) * step( ageF.y, ${n(g[2]-.04)} ), 0.06, ageFar );
+  vec2 ageP = ageU / vec2( ${n(A.patchScale[0])}, ${n(A.patchScale[1])} ) + vFabricAge.z * 37.0;
+  vec2 agePi = floor( ageP );
+  vec2 agePf = fract( ageP );
+  agePf = agePf * agePf * ( 3.0 - 2.0 * agePf );
+  float ageN00 = fract( sin( dot( agePi, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 );
+  float ageN10 = fract( sin( dot( agePi + vec2( 1.0, 0.0 ), vec2( 12.9898, 78.233 ) ) ) * 43758.5453 );
+  float ageN01 = fract( sin( dot( agePi + vec2( 0.0, 1.0 ), vec2( 12.9898, 78.233 ) ) ) * 43758.5453 );
+  float ageN11 = fract( sin( dot( agePi + vec2( 1.0, 1.0 ), vec2( 12.9898, 78.233 ) ) ) * 43758.5453 );
+  float ageNz = mix( mix( ageN00, ageN10, agePf.x ), mix( ageN01, ageN11, agePf.x ), agePf.y );
+  float ageD = clamp( ageA * ( ${n(A.cornice)} * ageCor + ${n(A.drip)} * ageDrip + ${n(A.cill)} * ageCill + ${n(A.patch)} * ( 2.0 * ageNz - 1.0 ) ), -${n(A.patch)}, ${n(A.cap)} );
+  float ageL = dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) );
+  diffuseColor.rgb = mix( diffuseColor.rgb, vec3( ageL ), ${n(A.grey)} * max( ageD, 0.0 ) ) * ( 1.0 - ageD ); }
+#endif
+`;})();
 /** Patch the walls' material with FACADE_WINDOWS: the `fabricLot` attribute (each vertex its face's width, height and glass tone) remaps the map's UV and tones its glass. */
 export function facadeWindowMaterial<M extends THREE.Material>(m:M):M{
  const before=m.onBeforeCompile,key=m.customProgramCacheKey();
  m.defines={...m.defines,FABRIC_LOT:''};
  m.onBeforeCompile=(sh,r)=>{before.call(m,sh,r);
-  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 fabricLot;\nvarying vec3 vFabricLot;').replace('#include <begin_vertex>','#include <begin_vertex>\n vFabricLot = fabricLot;');
-  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vFabricLot;').replace('#include <map_fragment>',`${FACADE_WINDOWS_GLSL}#include <map_fragment>${FACADE_GLASS_TONE_GLSL}`);};
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 fabricLot;\nvarying vec3 vFabricLot;\nattribute vec3 fabricAge;\nvarying vec3 vFabricAge;').replace('#include <begin_vertex>','#include <begin_vertex>\n vFabricLot = fabricLot;\n vFabricAge = fabricAge;');
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vFabricLot;\nvarying vec3 vFabricAge;').replace('#include <map_fragment>',`${FACADE_WINDOWS_GLSL}#include <map_fragment>${FACADE_GLASS_TONE_GLSL}${FACADE_AGE_GLSL}`);};
  m.customProgramCacheKey=()=>`${key}+waverley-facade-windows`;
  return m;
 }
@@ -1222,6 +1323,7 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
  const snowRoof:number[]=[];
  const wallWindowData:number[]=[];
  const fabricLot:number[]=[];
+ const fabricAge:number[]=[]; // W26 C5 (FACADE_AGE)
  const buildings=new Batch({colored:true}),plainWalls=new Batch({colored:true}),buildingTops=new Batch({colored:true}),shops=new Batch(),streets=options.style?.streets??new Streets();
  const foot=ground.heightAt?(p:Pt)=>ground.heightAt!(p[0],p[1]):undefined;
  const ashlar=material('stone').clone() as THREE.MeshLambertMaterial;ashlar.color.setHex(style?.ashlar??WAVERLEY_CITY_ASHLAR);ashlar.vertexColors=true;if(!style)fabricBounce(castleAir(ashlar,'fabric'));
@@ -1269,7 +1371,8 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
   // W12 C5: each wall face its own rhythm (FACADE_LOTS), four vertices (eight UV numbers) a face; a modern block keeps one
   // W14 pass 3: each face's grid fitted between its sill anchor (the ground at the face, or a shopfront's top) and its eave (FACE_GRID)
   const wallFoot=b.minHeight?base+b.minHeight:base-.15,shopBlock=plan.eave-base>=SHOP_BAND.minWall;
-  const lotFrom=wallFrom/3,lots:number[]=new Array(Math.max(0,buildings.positions.length/3-lotFrom)*3).fill(1); // W20 C5 (FACADE_WINDOWS): each vertex its face's window size
+  const lotFrom=wallFrom/3,lots:number[]=new Array(Math.max(0,buildings.positions.length/3-lotFrom)*3).fill(1);
+  const ages:number[]=Array.from({length:Math.max(0,buildings.positions.length/3-lotFrom)*3},(_,q)=>FACADE_AGE.off[q%3]); // W26 C5 (FACADE_AGE): each vertex its face's top, soot and id // W20 C5 (FACADE_WINDOWS): each vertex its face's window size
   if(!style&&!plain)for(let i0=wallFrom/3*2,i=i0;i<buildings.uvs.length;i+=8){const face=Math.floor((i-i0)/8),r=facadeRhythm(modern||!face?b.id:`${b.id}#${face}`,oldTown),k=i/2,P=buildings.positions;
    const ends:Pt[]=[[P[k*3],P[k*3+2]],[P[k*3+3],P[k*3+5]]],mid:Pt=[(ends[0][0]+ends[1][0])/2,(ends[0][1]+ends[1][1])/2];
    const ground=b.minHeight?wallFoot:Math.max(base,...(foot?ends.map(foot):[base]));
@@ -1304,13 +1407,15 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
     const sill=cut+(FACADE_GLASS.stone[2]*st)-FACE_COLS.frame,tg=(():Pt=>{const dx=ctr[0]-T.at[0],dz=ctr[1]-T.at[1],l=Math.hypot(dx,dz)||1;return [-dz/l,dx/l];})(),pts=ROOF_JUNCTION.along.flatMap(d=>ROOF_JUNCTION.reach.map(e=>out([ctr[0]+tg[0]*d,ctr[1]+tg[1]*d],e))).filter(q=>inside(q,b.outer)),roof=Math.max(-Infinity,...pts.map(q=>plan.at(q[0],q[1])));
     const pier=M[0]-(FACADE_GLASS.stone[1]-FACADE_GLASS.stone[0])*M[0]-2*FACE_COLS.frame,ru=facadeRhythm(b.id,oldTown).u,cu=roof<sill?faceCols(2*len,ru):{u:Math.min(ru,pier/(2*len)),shift:-len*Math.min(ru,pier/(2*len))};
     for(let j=i;j<i+8&&j<buildings.uvs.length;j+=2){buildings.uvs[j]=buildings.uvs[j]*cu.u+cu.shift+half*len*cu.u;buildings.uvs[j+1]=buildings.uvs[j+1]*M[1]/st;}continue;}
-   for(let j=i;j<i+8&&j<buildings.uvs.length;j+=2){buildings.uvs[j]=buildings.uvs[j]*c.u+c.shift;buildings.uvs[j+1]=(buildings.uvs[j+1]-(anchor-wallFoot))*g.v+g.shift;}}
+   for(let j=i;j<i+8&&j<buildings.uvs.length;j+=2){buildings.uvs[j]=buildings.uvs[j]*c.u+c.shift;buildings.uvs[j+1]=(buildings.uvs[j+1]-(anchor-wallFoot))*g.v+g.shift;}
+   if(!modern&&!castle){let tv=-Infinity;for(let j=i+1;j<i+8&&j<buildings.uvs.length;j+=2)tv=Math.max(tv,buildings.uvs[j]);const a=facadeAge(b.id,!face?b.id:`${b.id}#${face}`,tv);for(let q=0;q<4;q++)ages.splice((k-lotFrom+q)*3,3,...a);}}
   if(!style&&!plain&&!modern&&cityToned(b)&&area>=FRONTAGE_RUNS.area)frontageRuns(buildings,wallFrom/3,b.id,b.outer,band,stone!,oldTown&&!castle); // the mapped outline: a crease never starts a run
   if(!style&&!plain){
    const phase=cityBlockHash(b.id)*0.61803398875, seed=phase-Math.floor(phase);
    const windowProfile=b.id===EAST_STATION_OFFICE?2:Number(b.id===WEST_STATION_OFFICE);
    for(let i=wallFrom;i<buildings.positions.length;i+=3)wallWindowData.push(seed,windowProfile);
    fabricLot.push(...lots);
+   fabricAge.push(...ages);
   }
   const roofFrom=buildingTops.colors.length;
   if(ruin&&!tomb){const k0=plainWalls.colors.length;fillSurface(plainWalls,b.outer,b.holes,()=>plan.eave);for(let i=k0;i<plainWalls.colors.length;i+=3)plainWalls.colors.splice(i,3,...color);} // W12: a ruin's top is its stone, not slates
@@ -1327,9 +1432,11 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
    if(style){chimney(plainWalls,c,plan.u,plan.eave,color,variety?.stack);continue;}
    // W7 C5 (STACKS): each stack its own length, height and place along the ridge, some left out, some with a row of pots
    const h=mixedHash(`${b.id}#${k}`),f=(sh:number)=>((h>>>sh)%1000)/1000,base=variety?.stack??CHIMNEY;if(f(0)<(variety?OLD_TOWN_STACKS.skip:STACKS.skip))continue;
-   const size={along:base.along,across:base.across*(STACKS.across[0]+(STACKS.across[1]-STACKS.across[0])*f(10)),above:base.above*(STACKS.above[0]+(STACKS.above[1]-STACKS.above[0])*f(20))};
-   const sh=(f(5)-.5)*2*STACKS.shift,at={x:c.x+plan.u[0]*sh,z:c.z+plan.u[1]*sh,y:c.y};
-   chimney(plainWalls,at,plan.u,plan.eave,color,size);
+   const inner=k>0&&k<plan.chimneys.length-1,sr=stackRhythm(b.id,k); // W26 C5 (STACK_RHYTHM): an Old Town stack's height in tiers, its width, place and stone its own
+   const size={along:base.along,across:base.across*(variety?sr.across:STACKS.across[0]+(STACKS.across[1]-STACKS.across[0])*f(10)),above:base.above*(variety?sr.above:STACKS.above[0]+(STACKS.above[1]-STACKS.above[0])*f(20))};
+   const sh=variety&&inner?sr.shift*variety.chimneySpacing:(f(5)-.5)*2*STACKS.shift,at={x:c.x+plan.u[0]*sh,z:c.z+plan.u[1]*sh,y:c.y};
+   const st=variety?sr.tone:1;
+   chimney(plainWalls,at,plan.u,plan.eave,variety?[color[0]*st,color[1]*st,color[2]*st]:color,size);
    if(f(15)<(variety?OLD_TOWN_STACKS.pots:STACKS.pots)){const P=STACKS.pot,top=at.y+size.above;
     if(nearPots(at)){const N=NEAR_POTS,v:Pt=[-plan.u[1],plan.u[0]],pc:Rgb=[color[0]*N.tone[0],color[1]*N.tone[1],color[2]*N.tone[2]],n=Math.max(2,Math.floor(size.across*P.row/(N.can+N.gap)));
      // W22 (NEAR_POTS): a stone cope over the stack's head, then a row of separate cans
@@ -1349,7 +1456,7 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
    // wv-north-bridge-west x 823-850, y 53-108), its foot at the gable's rake under its ends, 5 cm behind the front, with a row of `pots`
    // separate pots (R-wv3-c2: a broad stack with a row of 3-6 cans). ASSUMED
    if(g.stack){const h=headStack(g),P=STACKS.pot,along=.9,at={x:g.x-g.n[0]*(along/2+.05),z:g.z-g.n[1]*(along/2+.05),y:h.top-1};
-    chimney(plainWalls,at,g.n,h.foot,color,{along,across:h.across,above:1});const t:Pt=[-g.n[1],g.n[0]],pc:Rgb=[color[0]*P.tone[0],color[1]*P.tone[1],color[2]*P.tone[2]];
+    const ht=headStackTone(g);chimney(plainWalls,at,g.n,h.foot,[color[0]*ht,color[1]*ht,color[2]*ht],{along,across:h.across,above:1});const t:Pt=[-g.n[1],g.n[0]],pc:Rgb=[color[0]*P.tone[0],color[1]*P.tone[1],color[2]*P.tone[2]];
     for(const a of h.pots)chimney(plainWalls,{x:at.x+t[0]*a,z:at.z+t[1]*a,y:h.top},g.n,h.top-.05,pc,{along:.25,across:.25,above:P.height*.8});}}
   if(style?.dormers!==false)for(const d of plan.dormers??[]){if(gablets.some(g=>Math.abs((d.x-g.x)*g.n[1]-(d.z-g.z)*g.n[0])<g.hw+DORMER.width/2+OLD_TOWN_GABLETS.clear&&Math.abs((d.x-g.x)*g.n[0]+(d.z-g.z)*g.n[1])<(g.depth||4)+1))continue;dormer(plainWalls,buildingTops,d,plan.at,color,!style&&!!nearDormers(b.id),!style&&(!!nearDormers(b.id)||gablets.length>0));} // W19 (landing scorer, w19 oldtown2 p3: a dormer roof by a gable read as a dark dot, wv-overview x 644, y 486): a gabled block's dormer roofs take the slates' map
   // Per-block snow depth follows the existing deterministic slate palette.
@@ -1368,6 +1475,7 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
   const walls=group.getObjectByName('waverley-building-walls') as THREE.Mesh|undefined;
   walls?.geometry.setAttribute('wallWindowData',new THREE.Float32BufferAttribute(wallWindowData,2));
   walls?.geometry.setAttribute('fabricLot',new THREE.Float32BufferAttribute(fabricLot,3));
+  walls?.geometry.setAttribute('fabricAge',new THREE.Float32BufferAttribute(fabricAge,3));
   
  }
  const tops=group.getObjectByName(style?.names.tops??'waverley-building-tops') as THREE.Mesh|undefined;
