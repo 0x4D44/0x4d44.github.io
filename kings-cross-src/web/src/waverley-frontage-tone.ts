@@ -542,8 +542,9 @@ ${O.courses.map(y=>`
   diffuseColor.rgb *= mix(vec3(1.0),qG,qFull);${volute?`
 #ifdef USE_COLOR
   // pass 4b: the Mound faces' volutes (their own dressing colour, not the hotel's stone) to the gables' tone, so no pale flecks
+  // (every face but the street fronts': the canted bays' gables face between west and north, under qMound's gate; p4b Mound (200,161))
   float qVol = (1.0-step(0.002,length(vColor.rgb-vec3(${volute.map(v=>v.toFixed(5)).join(',')}))))*smoothstep(0.3,0.45,dot(hemisphereLights[0].skyColor,vec3(0.2126,0.7152,0.0722)));
-  diffuseColor.rgb *= mix(vec3(1.0),mix(vec3(1.0),${v3(W.gable)},qMound),qVol);
+  diffuseColor.rgb *= mix(vec3(1.0),mix(vec3(1.0),${v3(W.gable)},1.0-max(smoothstep(0.45,0.8,-qN.z),smoothstep(0.45,0.8,qN.x))),qVol);
 #endif`:''}`}
   diffuseColor.rgb *= mix(1.0,qK,qFull);
  }
