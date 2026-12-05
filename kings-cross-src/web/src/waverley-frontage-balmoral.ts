@@ -1004,7 +1004,10 @@ export const DORMER_PEDIMENT_W27={head:[1.6,1.2] as const,finial:[.2,.8] as cons
 // across at the east end's 9 px/m, and the upper turn (`lit`) in the pale surround stone, its normal tipped `tip` up toward the sky.
 // pass 4 (the p3 score: the pale surround stone read as white flecks far off from the Mound, about (66,180), (200,161), (240,161), and at
 // night): the upper turn in the dressing stone, lit by its tipped normal alone.
-export const GABLE_SCROLL_W27={proud:.16,share:.8,r:[.34,.5] as const,seat:.03,curl:{edges:[165,75,-15,-105] as const,band:[.45,.55,.62,.7] as const,eye:.3},lit:{tip:.8}} as const;
+// pass 4b: the curls in their own dressing colour (`colour`, BALMORAL_COLOURS.cornice's sRGB less 3 in blue, the same stone to the eye),
+// so the day paint program (balmoralStone28) can take them, on the Mound's faces, to the gables' tone: in the dressing's own colour they
+// stood pale on the darkened gables, as white flecks from the Mound.
+export const GABLE_SCROLL_W27={proud:.16,share:.8,r:[.34,.5] as const,seat:.03,curl:{edges:[165,75,-15,-105] as const,band:[.45,.55,.62,.7] as const,eye:.3},lit:{tip:.8},colour:0xc0ad8c} as const;
 /** The volutes of a stepped outline (dutchGable's half and ledges, relative heights): [centre across, centre height, radius] each, at
  *  the foot of each scroll, none where a sight-line cap has cut the tier above. */
 function scrollsOf(half:readonly [number,number][],ledges:readonly number[]):[number,number,number][]{
@@ -1022,7 +1025,7 @@ function scrollsOnSteps(half:readonly [number,number][],steps:readonly (readonly
  return out;
 }
 function gableScrolls(b:BalmoralBatches,scrolls:readonly [number,number,number][],face:(x:number,o:number,y:number)=>V3,n:V3,P:number,sides:readonly number[]=[-1,1]){
- const G=GABLE_SCROLL_W27,dress=C(BALMORAL_COLOURS.cornice),shade=C(BALMORAL_COLOURS.headShade),d=Math.PI/180;
+ const G=GABLE_SCROLL_W27,dress=C(G.colour),shade=C(BALMORAL_COLOURS.headShade),d=Math.PI/180;
  for(const [cx,y,rs] of scrolls){const cy=P+y;
   for(const sd of sides){const at=(a:number,rr:number,o:number)=>face(sd*(cx+rr*Math.cos(a*d)),o,cy+rr*Math.sin(a*d));
    // pass 2: three quads of band, the eye, and the underside of its lowest turn (normal 60 degrees down); open inboard and under

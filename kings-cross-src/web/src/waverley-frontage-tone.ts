@@ -496,7 +496,8 @@ export const BALMORAL_W28={gable:[.58,.57,.63] as const,gableFrom:26.0,
 /** BALMORAL_W28 as GLSL for a Lambert fragment program after balmoralStone27: `gate` (a GLSL float) limits it to the hotel's stone (not
  *  the tower's); `P` the hotel's street level; `facade` true in the facade's program (the bays and soffits run on its texture: `cornice`
  *  the facade's top, m over P, `bay` its tile's width, m). Needs vNormal, vViewPosition and the hemisphere light (and vMapUv in the facade's program). */
-export function balmoralStone28(gate:string,P:number,facade:false|{cornice:number;bay:number}):string{
+/** `volute` (the paint's program only): the gable volutes' vertex colour (linear), taken to the gables' tone on the Mound's faces. */
+export function balmoralStone28(gate:string,P:number,facade:false|{cornice:number;bay:number},volute?:readonly number[]):string{
  const W=BALMORAL_W28,S=W.streak,B=W.bays,O=W.soffit,f=(v:number)=>v.toFixed(4),v3=(a:readonly number[])=>`vec3(${a.map(f).join(',')})`;
  const h=(x:string,k:number)=>`fract(sin((${x})*${f(k)})*43758.55)`;
  return `
@@ -538,7 +539,12 @@ ${O.courses.map(y=>`
   qK *= mix(1.0,${f(W.lift)},qMound);`:`
   // wave 28 (BALMORAL_W28.gable): the Mound faces' gables, dormer cheeks and stacks darker than the walls, a warm grey
   vec3 qG = mix(vec3(1.0),${v3(W.gable)},smoothstep(${f(W.gableFrom)},${f(W.gableFrom+1)},qH)*qMound);
-  diffuseColor.rgb *= mix(vec3(1.0),qG,qFull);`}
+  diffuseColor.rgb *= mix(vec3(1.0),qG,qFull);${volute?`
+#ifdef USE_COLOR
+  // pass 4b: the Mound faces' volutes (their own dressing colour, not the hotel's stone) to the gables' tone, so no pale flecks
+  float qVol = (1.0-step(0.002,length(vColor.rgb-vec3(${volute.map(v=>v.toFixed(5)).join(',')}))))*smoothstep(0.3,0.45,dot(hemisphereLights[0].skyColor,vec3(0.2126,0.7152,0.0722)));
+  diffuseColor.rgb *= mix(vec3(1.0),mix(vec3(1.0),${v3(W.gable)},qMound),qVol);
+#endif`:''}`}
   diffuseColor.rgb *= mix(1.0,qK,qFull);
  }
 #endif

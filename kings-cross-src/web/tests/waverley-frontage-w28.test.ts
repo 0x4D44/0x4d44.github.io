@@ -70,9 +70,19 @@ test('wave 28 F1: the facade\'s Mound bays alternately set back with a cast shad
 
 test('wave 28 F1: volutes 6-8 px across at the east end\'s 9 px/m, the upper turn lit',()=>{
  const G=GABLE_SCROLL_W27;assert.ok(2*G.r[0]*9>=6&&2*G.r[1]*9<=9.5,'diameter 6-9 px');
- const g=(scene().group.getObjectByName('waverley-frontage-structure') as THREE.Mesh).geometry,c=g.getAttribute('color'),nn=g.getAttribute('normal'),k=rgb(BALMORAL_COLOURS.cornice);// pass 4: the dressing stone, lit by its tipped normal (the pale surround read as white flecks far off)
+ const g=(scene().group.getObjectByName('waverley-frontage-structure') as THREE.Mesh).geometry,c=g.getAttribute('color'),nn=g.getAttribute('normal'),k=rgb(GABLE_SCROLL_W27.colour);// pass 4: the dressing stone, lit by its tipped normal (the pale surround read as white flecks far off)
  let lit=0;for(let i=0;i<c.count;i++)if(Math.abs(c.getX(i)-k[0]!)<1e-3&&Math.abs(c.getY(i)-k[1]!)<1e-3&&Math.abs(c.getZ(i)-k[2]!)<1e-3&&nn.getY(i)>.5)lit++;
  assert.ok(lit/4>=20,`${lit/4} lit upper curls`);
+});
+
+test('wave 28 pass 4b: by day the Mound faces\' volutes take the gables\' tone; the street fronts\' and the night kept',()=>{
+ // p3: the curls in the dressing colour stood pale on the darkened gables, white flecks from the Mound (about (200,161), (240,161))
+ const v=rgb(GABLE_SCROLL_W27.colour),go=(n:number[],sky=.7)=>{const vars:Record<string,Value>={diffuseColor:[...v,1],vColor:[...v],vNormal:n,viewMatrix:I4(),cameraPosition:[0,P+30,0],vViewPosition:[0,0,0],sky:[sky,sky,sky]};
+  glsl.run(block(balmoralStone28('0.0',P,false,v),'balmoral-stone-28').replaceAll('hemisphereLights[0].skyColor','sky'),{vars});return (vars.diffuseColor as number[]).slice(0,3);};
+ const m=go(W);assert.ok(luma(m)<.7*luma(v),`Mound volute ${(luma(m)/luma(v)).toFixed(3)} of its dressing`);
+ for(let k=0;k<3;k++)assert.ok(Math.abs(m[k]!/v[k]!-BALMORAL_W28.gable[k]!)<.03,'the gables\' tint');
+ assert.ok(Math.abs(luma(go(S))-luma(v))<1e-6,'street fronts kept');
+ assert.ok(Math.abs(luma(go(W,.05))-luma(v))<1e-6,'night kept');
 });
 
 test('wave 28: in the day programs only',()=>{
