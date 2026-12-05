@@ -589,9 +589,9 @@ export function cageTexture():THREE.DataTexture{
  *  lit lamps, day and night (R-wv1-b2: they read bright red under the roof): the shader adds their own red as emission. */
 export function cageMaterial():THREE.MeshLambertMaterial{
  const m=new THREE.MeshLambertMaterial({vertexColors:true,map:cageTexture(),alphaTest:.02,transparent:true,side:THREE.DoubleSide,emissive:0x2a2d30});
- m.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>',
-  '#include <emissivemap_fragment>\nif (vColor.r > 0.5 && vColor.g < 0.3) totalEmissiveRadiance += vec3(1.25, 0.03, 0.02);');};
- m.customProgramCacheKey=()=>'waverley-signal-cages';// wave 26 (WAVERLEY_FURNITURE.signalHead): the glow 1.6, 0.12, 0.08 -> 1.25, 0.03, 0.02, deep red
+ m.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\nif (vColor.b > 0.6) diffuseColor.rgb = vec3(1.0); // wave 26: the signal plate white (its vertex colour, next), off the map\'s dark frame texel').replace('#include <emissivemap_fragment>',
+  '#include <emissivemap_fragment>\nif (vColor.r > 0.5 && vColor.g < 0.3) totalEmissiveRadiance += vec3(0.6, 0.006, 0.004);');};
+ m.customProgramCacheKey=()=>'waverley-signal-cages';// wave 26 (WAVERLEY_FURNITURE.signalHead): the glow 1.6, 0.12, 0.08 -> 0.6, 0.006, 0.004, deep red (tone mapping turned the hot red salmon); the plate (blue > 0.6, the only such paint here) takes its own white, not the frame texel's dark
  return m;
 }
 /** The pendant clusters' centres as night lamp heads (x, y, z flat): one a cluster, at the globes' height. */

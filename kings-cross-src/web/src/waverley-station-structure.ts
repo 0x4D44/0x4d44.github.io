@@ -754,11 +754,12 @@ export const WAVERLEY_W14_PEDESTAL={
  *  (`p` the pedestal's green, `g` the gilt) from its own point to the next, a flat octagon over the top, and four roundels on the die. */
 export function waverleyPedestal(b:Batch,x:number,z:number,deck:number,green:Rgb,gilt:Rgb):void{
  const P=WAVERLEY_W14_PEDESTAL.profile,sides=8,H=P[P.length-1]![0],R=WAVERLEY_W26_PEDESTAL; // wave 26: v = height / the pedestal's, u across each face
- for(let i=0;i+1<P.length;i++){const [y0,r0,k]=P[i]!,[y1,r1]=P[i+1]!,dy=y1-y0,dr=r1-r0,l=Math.hypot(dy,dr),nr=dy/l,ny=-dr/l,color=k==='g'?gilt:green;
+ const lifted:Rgb=[green[0]*R.lift,green[1]*R.lift,green[2]*R.lift]; // wave 26 pass 2: under the relief map's darker green factors
+ for(let i=0;i+1<P.length;i++){const [y0,r0,k]=P[i]!,[y1,r1]=P[i+1]!,dy=y1-y0,dr=r1-r0,l=Math.hypot(dy,dr),nr=dy/l,ny=-dr/l,color=k==='g'?gilt:lifted;
   for(let j=0;j<sides;j++){const a0=j/sides*Math.PI*2,a1=(j+1)/sides*Math.PI*2,n=(a:number):V3=>[Math.cos(a)*nr,ny,Math.sin(a)*nr];
    b.poly([[x+r0*Math.cos(a0),deck+y0,z+r0*Math.sin(a0)],[x+r0*Math.cos(a1),deck+y0,z+r0*Math.sin(a1)],[x+r1*Math.cos(a1),deck+y1,z+r1*Math.sin(a1)],[x+r1*Math.cos(a0),deck+y1,z+r1*Math.sin(a0)]],
     [[0,y0/H],[1,y0/H],[1,y1/H],[0,y1/H]],{color,normals:[n(a0),n(a1),n(a1),n(a0)]});}}
- const [yt,rt]=P[P.length-1]!,flat=(v:number,k:number)=>Array.from({length:k},():V2=>[.5,v]);b.poly(Array.from({length:sides},(_,j):V3=>{const a=j/sides*Math.PI*2;return [x+rt*Math.cos(a),deck+yt,z+rt*Math.sin(a)];}),flat(R.top,sides),{facing:[0,1,0],color:green});
+ const [yt,rt]=P[P.length-1]!,flat=(v:number,k:number)=>Array.from({length:k},():V2=>[.5,v]);b.poly(Array.from({length:sides},(_,j):V3=>{const a=j/sides*Math.PI*2;return [x+rt*Math.cos(a),deck+yt,z+rt*Math.sin(a)];}),flat(R.top,sides),{facing:[0,1,0],color:lifted});
  // the roundels: on the die's faces, whose centre is the apothem in at the die's radius there
  const B=WAVERLEY_W14_PEDESTAL,die=P.findIndex(p=>p[2]==='g'&&p[0]>.5)-1,[ya,ra]=P[die]!,[yb,rb]=P[die+1]!,rd=ra+(rb-ra)*(B.at-ya)/(yb-ya);
  for(let k=0;k<sides;k+=2){const a=(k+.5)/sides*Math.PI*2,ca=Math.cos(a),sa=Math.sin(a),ap=rd*Math.cos(Math.PI/sides)+B.proud,cx=x+ca*ap,cz=z+sa*ap,h=B.boss/2/Math.cos(Math.PI/6);
@@ -771,10 +772,12 @@ export function waverleyPedestal(b:Batch,x:number,z:number,deck:number,green:Rgb
  *  left]), its bottom and right lit, a raised fillet round it (`fillet`); a bead down each arris (`bead`); the stiles and rails `face`.
  *  The gilt torus, collar and lip shade as rounds (`round` [edge, middle]); the cove over the torus darkens downward (`cove` [foot,
  *  head]); the neck under the cornice in its shadow (`neck`); the cornice in steps, each a dark line under a lit one at `steps` (fractions
- *  up it); the plinth a sunk joint `plinthJoint` m up. `top`, `boss`: the v the top octagon and the roundels sample (a plain texel, the
+ *  up it); the plinth a sunk joint `plinthJoint` m up. Pass 2 (own capture: on the dark green a factor under 1 alone barely read): the
+ *  green pieces' paint `lift` times brighter in this draw and the green factors scaled down to match, so the face keeps its tone (0.62 x
+ *  1.6) and the lit reveals, fillet and beads can rise above it. `top`, `boss`: the v the top octagon and the roundels sample (a plain texel, the
  *  collar's lit middle). Map `size` [u, v] texels, mipmapped. No triangles; one draw. ASSUMED, read off R-wv1-b. */
-export const WAVERLEY_W26_PEDESTAL={size:[32,128] as const,panel:[.18,.82,.43,.75] as const,floor:.8,reveal:[.5,.66] as const,lit:1,fillet:.995,face:.93,
- bead:[.05,.09] as const,round:[.7,1] as const,cove:[.72,.95] as const,neck:.62,steps:[.3,.64] as const,plinthJoint:.1,top:.06,boss:.86/1.2} as const;
+export const WAVERLEY_W26_PEDESTAL={size:[32,128] as const,lift:1.6,panel:[.18,.82,.43,.75] as const,floor:.44,reveal:[.22,.34] as const,lit:1,fillet:.86,face:.62,
+ bead:[.05,.09] as const,round:[.7,1] as const,cove:[.42,.6] as const,neck:.36,steps:[.3,.64] as const,plinthJoint:.1,top:.06,boss:.86/1.2} as const;
 export const WAVERLEY_W26_PEDESTAL_MESH='waverley-column-pedestals';
 /** The pedestal's shading map (WAVERLEY_W26_PEDESTAL), linear, a DataTexture so it is built in Node too. Cached. */
 let pedestalMap:THREE.DataTexture|undefined;
@@ -784,8 +787,8 @@ export function waverleyPedestalTexture():THREE.DataTexture{
  const k=(u:number,y:number):number=>{
   const i=Math.max(0,P.findIndex((q,j)=>j+1<P.length&&y>=q[0]&&y<P[j+1]![0])),[y0,,kind]=P[i]!,y1=P[i+1]![0],t=(y-y0)/(y1-y0);
   if(kind==='g')return R.round[0]+(R.round[1]-R.round[0])*Math.sin(Math.PI*t);
-  const edge=Math.min(u,1-u),bead=edge<R.bead[0]?R.lit:edge<R.bead[1]?R.reveal[1]:1;
-  if(i===0)return Math.abs(y-R.plinthJoint)<dy?R.reveal[0]:Math.abs(y-R.plinthJoint+dy)<dy?R.lit:R.face*bead;
+  const edge=Math.min(u,1-u),stile=edge<R.bead[0]?R.fillet:edge<R.bead[1]?R.reveal[1]:R.face; // a lit bead down the arris, a shadowed quirk beside it
+  if(i===0)return Math.abs(y-R.plinthJoint)<dy?R.reveal[0]:Math.abs(y-R.plinthJoint+dy)<dy?R.lit:stile;
   if(i===2)return R.cove[0]+(R.cove[1]-R.cove[0])*t;
   if(i===5)return R.neck;
   if(i===6){for(const f of R.steps){if(Math.abs(t-f)*(y1-y0)<dy)return R.reveal[0];if(Math.abs(t-f-dy/(y1-y0))*(y1-y0)<dy)return R.lit;}return R.face;}
@@ -793,7 +796,7 @@ export function waverleyPedestalTexture():THREE.DataTexture{
   const [u0,u1,p0,p1]=R.panel;
   if(u>=u0&&u<=u1&&y>=p0&&y<=p1){if(y>p1-1.5*dy)return R.reveal[0];if(u<u0+1.5*du)return R.reveal[1];if(y<p0+1.5*dy||u>u1-1.5*du)return R.lit;return R.floor;}
   if(u>=u0-1.5*du&&u<=u1+1.5*du&&y>=p0-1.5*dy&&y<=p1+1.5*dy)return R.fillet;
-  return R.face*bead;
+  return stile;
  };
  for(let j=0;j<h;j++)for(let i=0;i<w;i++){const v=Math.round(255*Math.min(1,k((i+.5)/w,(j+.5)*dy)));data.set([v,v,v,255],4*(j*w+i));}
  const t=new THREE.DataTexture(data,w,h);t.colorSpace=THREE.NoColorSpace;t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;t.magFilter=THREE.LinearFilter;
@@ -1787,8 +1790,9 @@ export const WAVERLEY_W25_PAVING={tint:[.75,.82,.96] as const,far:[.06,.12] as c
  *  line, `dark` darker between band[1] and band[2] m of the track edge (soft from band[0], to nothing at band[3]): the tactile strip
  *  ends 1.0 m from the edge, so the line runs 1-2 m in from it, over and round wave 8's guidance strip (2.17-2.37 m), the trodden route;
  *  `warm` of a brown tint; `flag` 0: wave 24's worn whole flags there are withdrawn (no whole-flag blocks). Shader only, day and night alike; no triangles. ASSUMED
- *  tones and sizes, read off R-wv1-b2. */
-export const WAVERLEY_W26_PAVING={flagTone:{dark:.012,light:.008,warm:.006},walk:{band:[1.6,2.0,3.0,3.5] as const,dark:.1,warm:.02,flag:0}} as const;
+ *  tones and sizes, read off R-wv1-b2. Pass 2 (own capture plat1: without the worn flags' warmth the paving went bluer, wv-platform-5-west
+ *  x 400-1280, y 520-800 140,137,131 -> 140,141,137, MEASURED): `tone`, linear factors on all of it, so wave 25's mean tone holds. */
+export const WAVERLEY_W26_PAVING={tone:[1,.955,.925] as const,flagTone:{dark:.012,light:.008,warm:.006},walk:{band:[1.6,2.0,3.0,3.5] as const,dark:.1,warm:.02,flag:0}} as const;
 export function addFlagWear(material:THREE.MeshLambertMaterial,edges:readonly (readonly [Pt,Pt])[]=[]):void{
  const before=material.onBeforeCompile,key=material.customProgramCacheKey(),W=WAVERLEY_W11_FLAG_WEAR,f=(x:number)=>x.toFixed(4),SW=WAVERLEY_W20_SLAB_WEAR,W21=WAVERLEY_W21_SLAB_WEAR;
  const segs=edges.slice(0,W21.maxEdges).map(([a,b])=>new THREE.Vector4(a[0],a[1],b[0],b[1])),G=W21.grime,P=W21.patch,K=WAVERLEY_W26_PAVING.walk,T=WAVERLEY_W26_PAVING.flagTone;
@@ -1854,6 +1858,7 @@ ${segs.length?` // wave 21 (WAVERLEY_W21_SLAB_WEAR.grime): grime behind the cope
   float slabNear = 1.0 - smoothstep(${f(SW.fade[0])}, ${f(SW.fade[1])}, slabPx);
   float slabWorn = step(${f(1-SW.worn)}, slabH) * (0.45 + 0.55 * fract(slabH * 37.0));
   float slabFresh = (1.0 - step(${f(SW.fresh)}, slabH)) * (0.5 + 0.5 * fract(slabH * 53.0));
+  diffuseColor.rgb *= vec3(${WAVERLEY_W26_PAVING.tone.map(f).join(', ')}); // wave 26 pass 2: wave 25's mean tone kept (WAVERLEY_W26_PAVING.tone)
   float slabK = 1.0 - ${f(T.dark)} * slabWorn + ${f(T.light)} * slabFresh; // wave 26: near even (WAVERLEY_W26_PAVING.flagTone; wave 21 p2's .05 / .03)
   diffuseColor.rgb *= mix(vec3(1.0), slabK * mix(vec3(1.0), vec3(1.0 + ${f(T.warm)}, 1.0, 1.0 - ${f(T.warm)}), slabWorn), slabNear);
   // (wave 24 p2's worn whole flags along the walking line withdrawn in wave 26: they read as the patchwork; WAVERLEY_W26_PAVING.walk.flag 0)

@@ -6,7 +6,7 @@ import {unpackWaverleyScene} from '../../core/waverley-data.ts';
 import dataFile from '../src/data/waverley-scene.json' with {type:'json'};
 import {buildWaverleyStation,WAVERLEY_FOOTBRIDGE_FOOTPRINTS,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_STATION_ROOF_ID,waverleyStationRoof} from '../src/waverley-station.ts';
 import {addFlagWear,waverleyFitClear,waverleyPedestalTexture,waverleyRailPieces,waverleyStationPlan,waverleyStructureBatches,WAVERLEY_STRUCTURE,WAVERLEY_W14_PEDESTAL,WAVERLEY_W26_PAVING,WAVERLEY_W26_PEDESTAL,WAVERLEY_W26_PEDESTAL_MESH} from '../src/waverley-station-structure.ts';
-import {waverleyFurnitureBatches,waverleyFurniturePlan,WAVERLEY_FURNITURE,WAVERLEY_FURNITURE_PAINT} from '../src/waverley-furniture.ts';
+import {cageMaterial,waverleyFurnitureBatches,waverleyFurniturePlan,WAVERLEY_FURNITURE,WAVERLEY_FURNITURE_PAINT} from '../src/waverley-furniture.ts';
 import {WAVERLEY_LEVELS} from '../src/waverley-mesh.ts';
 
 const data=unpackWaverleyScene(dataFile as never),roof=waverleyStationRoof(data.roofs.find(r=>r.id===WAVERLEY_STATION_ROOF_ID));
@@ -22,6 +22,7 @@ test('W26 S3: the flags near even (no whole-flag blocks), and one soft worn line
  assert.doesNotMatch(fs,/\* slabWorn\)[^\n]*waverleyWalk/,'no worn whole flags along the walking line');
  // the tactile strip ends 1.0 m from the edge (0.6 + 0.4 m): the line's full darkness lies 1-2 m in from it, soft both sides
  assert.ok(K.band[1]>=2&&K.band[2]<=3&&K.band[0]<K.band[1]&&K.band[2]<K.band[3]&&K.dark>=.08&&K.dark<=.12);
+ assert.match(fs,/diffuseColor\.rgb \*= vec3\(1\.0000, 0\.9550, 0\.9250\);/,'pass 2: wave 25\'s mean tone kept');
  assert.match(fs,/float walkBand = smoothstep\(1\.6000, 2\.0000, coperD\) \* \(1\.0 - smoothstep\(3\.0000, 3\.5000, coperD\)\);/);
 });
 
@@ -35,6 +36,10 @@ test('W26 S4: a black signal head hung under every cage, two red lamps over a wh
  const col=(hex:number)=>{const c=new THREE.Color(hex);let n=0;for(let i=0;i<b.colors.length;i+=3)if(Math.abs(b.colors[i]!-c.r)<1e-6&&Math.abs(b.colors[i+1]!-c.g)<1e-6&&Math.abs(b.colors[i+2]!-c.b)<1e-6)n++;return n;};
  assert.equal(col(WAVERLEY_FURNITURE_PAINT.plate),fp.cages.length*8,'a plate on each face');
  assert.equal(col(WAVERLEY_FURNITURE_PAINT.aspect),fp.cages.length*16,'two lamps on each face');
+ // pass 2: the plate takes its own white, not the frame texel's dark; the lamps' glow deep red (no green or blue to go salmon)
+ const fs=compile(cageMaterial()).fragmentShader;assert.match(fs,/if \(vColor\.b > 0\.6\) diffuseColor\.rgb = vec3\(1\.0\);/);
+ assert.match(fs,/totalEmissiveRadiance \+= vec3\(0\.6, 0\.006, 0\.004\)/);
+ const blue=[WAVERLEY_FURNITURE_PAINT.cage,WAVERLEY_FURNITURE_PAINT.head,WAVERLEY_FURNITURE_PAINT.aspect].map(h=>new THREE.Color(h).b);assert.ok(blue.every(b=>b<.6)&&new THREE.Color(WAVERLEY_FURNITURE_PAINT.plate).b>.6,'only the plate keyed');
 });
 
 test('W26 S4: the pedestals in their own draw under a relief map: a sunk die panel with shadowed and lit reveals, round gilt mouldings',()=>{
