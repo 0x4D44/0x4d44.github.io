@@ -678,7 +678,9 @@ export const WAVERLEY_SHOP_FITOUT = {grade:[.08,.3] as const, ceiling:.22, shelf
  *  are about x -40, the ramp's east foot). `rails`: the distant rails' night colour (wave 27's 0x474d55 read as wires over the darker
  *  ground), a step down. Night program only. The paving fill p1-p7 carried here is withdrawn (same score: it flattened the pools
  *  between them, 3.4x to 1.7x). ASSUMED, set from captures. */
-export const WAVERLEY_W28_NIGHT={trackbed:[.05,.04,.03] as const,spill:[.06,.035,.015] as const,spillAt:[-75,-42] as const,rails:0x30343a} as const;
+/* Pass 9 (w28 p8 cmp score: the night Mound trackbed 22 luma against BASE's 27, x 0-1280 y 650-800 MEASURED 26,21,26, the sleepers
+ * hard to read): the fill nearly doubled for BASE's luma, warm, and the sleepers' share `sleepers` times it so they stand off the ballast. */
+export const WAVERLEY_W28_NIGHT={trackbed:[.095,.076,.057] as const,spill:[.1,.06,.025] as const,spillAt:[-75,-42] as const,sleepers:1.6,rails:0x30343a} as const;
 export const WAVERLEY_W27_NIGHT={fill:[.026,.024,.022] as const,rails:0x474d55,fall:[.3,9] as const} as const;
 /* Pass 4 (w27 platforms p1 cmp score: the open platform away from pools, wv-north-bridge-side x 500-800, y 600-800, 15 -> 25 "plausible,
  * but flat"): `fall`: the fill scaled from fall[0] to full by soft world noise fall[1] m across (the paving's own flagWearNoise), so it
@@ -770,7 +772,7 @@ reflectedLight.directDiffuse *= mix(1.0,0.45,uStationLampLevel);
   vec3 tbnWorld = cameraPosition - vViewPosition * mat3(viewMatrix);
   float tbnWest = (1.0-smoothstep(${glsl(T.west[1])},${glsl(T.west[0])},tbnWorld.x))${band};
   float tbnSpill = smoothstep(${glsl(N.spillAt[0])},${glsl(N.spillAt[1])},tbnWorld.x);
-  totalEmissiveRadiance += uW28TrackbedLevel*tbnWest*diffuseColor.rgb*(vec3(${N.trackbed.map(glsl).join(',')})+tbnSpill*vec3(${N.spill.map(glsl).join(',')}));
+  totalEmissiveRadiance += uW28TrackbedLevel*tbnWest*${glsl(part === 'sleepers' ? N.sleepers : 1)}*diffuseColor.rgb*(vec3(${N.trackbed.map(glsl).join(',')})+tbnSpill*vec3(${N.spill.map(glsl).join(',')}));
 }
 // waverley-w28-trackbed-night-end`);
     };

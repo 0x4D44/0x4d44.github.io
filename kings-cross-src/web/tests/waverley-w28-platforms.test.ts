@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import {unpackWaverleyScene} from '../../core/waverley-data.ts';
 import dataFile from '../src/data/waverley-scene.json' with {type:'json'};
 import {WAVERLEY_FOOTBRIDGE_FOOTPRINTS,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_STATION_ROOF_ID,waverleyStationRoof} from '../src/waverley-station.ts';
-import {addFlagWear,addGuideWear,addTrackbedWarm,waverleyStructureBatches,waverleyStationPlan,WAVERLEY_W27_PAVING,WAVERLEY_W28_PLATFORMS,WAVERLEY_W28_TRACKBED} from '../src/waverley-station-structure.ts';
+import {addFlagWear,addGuideWear,addTrackbedWarm,WAVERLEY_W8_GUIDE,waverleyStructureBatches,waverleyStationPlan,WAVERLEY_W27_PAVING,WAVERLEY_W28_PLATFORMS,WAVERLEY_W28_TRACKBED} from '../src/waverley-station-structure.ts';
 import {waverleyWestCanopies,westCanopyBatch,westCanopyLamps,WAVERLEY_W28_CANOPY_LAMPS,WAVERLEY_W8_CANOPY} from '../src/waverley-furniture.ts';
 import {Batch,rgb} from '../src/materials.ts';
 import {WAVERLEY_LEVELS} from '../src/waverley-mesh.ts';
@@ -26,6 +26,9 @@ test('W28 S3 1: the guidance strip a narrow dark core, its edges lifted to the w
  assert.ok(body.includes('discard;')&&body.includes('geNear'),'the edge bitten, faded with distance');
  // the core: at most 1 - core of the band dark at the noise's low, at least core - coreAmp... a narrow line, never the whole band
  assert.ok(E.core>=.2&&E.core+E.coreAmp<=.7&&E.bite<=.3,'a narrow core, the outer part lifted');
+ // pass 9 (p8 score: the strip snaked): the edges straight and even, only grained; the dark half-band is (1 - u1) of half the 0.2 m band
+ const half=(WAVERLEY_W8_GUIDE.band[1]-WAVERLEY_W8_GUIDE.band[0])/2*(1-2/(WAVERLEY_W8_GUIDE.stripes+2));
+ assert.ok(E.size<=.03,'the edge noise a grain, no low-frequency wander');assert.ok(E.coreAmp*half<=.005&&E.bite*half<=.005,'the edges move 5 mm at most (1-2 px near)');
  // the lift takes the strip (MEASURED 106,109,105) to about the worn flags beside it (128-131): sRGB x 1.15-1.25 on each channel
  for(const k of E.lift){const s=Math.pow(k,1/2.2);assert.ok(s>1.08&&s<1.25,`lift ${k} -> sRGB x ${s.toFixed(3)}`);}
  assert.ok(E.lift[1]<E.lift[0]&&E.lift[1]<E.lift[2],'the green lifted least (the strip reads a touch green)');
@@ -96,7 +99,9 @@ test('W28 night: the paving fill withdrawn (pools kept); the west trackbed lifte
  }
  glow.setLevel(0);
  const N=WAVERLEY_W28_NIGHT,l=(c:readonly number[])=>.2126*c[0]!+.7152*c[1]!+.0722*c[2]!;
- assert.ok(N.trackbed[0]>N.trackbed[2]&&N.spill[0]>N.spill[2],'warm');assert.ok(l(N.trackbed)<=.06&&l(N.spill)<=.06,'a fill, not a wash');
+ // pass 9: raised for BASE's night luma (p8 22 against 27); the sleepers a larger share, to read off the ballast
+ assert.ok(N.trackbed[0]>N.trackbed[2]&&N.spill[0]>N.spill[2],'warm');assert.ok(l(N.trackbed)<=.1&&l(N.spill)<=.1,'a fill, not a wash');
+ assert.ok(N.sleepers>1&&N.sleepers<=2,'the sleepers lifted a little more');
  assert.ok(N.spillAt[1]>N.spillAt[0]&&N.spillAt[1]<=WAVERLEY_W28_TRACKBED.west[0],'the spill full at the platform ends, east of the ramp');
  const s=(h:number)=>{const c=new THREE.Color(h).convertLinearToSRGB();return l([c.r,c.g,c.b]);};
  assert.ok(s(N.rails)<s(0x474d55),'the rails under wave 27\'s');

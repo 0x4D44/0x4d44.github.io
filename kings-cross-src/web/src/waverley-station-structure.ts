@@ -1940,8 +1940,13 @@ export const WAVERLEY_W27_ENDS={ramp:{dark:.2,warm:.04,tilt:[.0008,.002] as cons
  *  and `warm` browner, full on the strip's line (`centre` m from the edge) and gone `reach` m either side, the reach wandering along the
  *  line (noise `size` m across) and its strength broken from `low`. `joint`: wave 27's joint darkening (.14, pinned) lifted back by
  *  `lift` (noise `size` m across picks the share), so the joints are 1-6% under the flags, not 14%. ASSUMED, read off R-wv1-b2.
+ *  Pass 9 (w28 p8 cmp score: "the guidance strip snakes and kinks", the edge wandering 749 -> 742 -> 760 px in wv-platform-5-west
+ *  x 740-770, y 720-770): the core's noise was 0.45 m across at up to .35 of the dark half-band (2.5 cm), so each edge wandered on its
+ *  own over metres. Now the core sits at `core` .45 (about the old mean), its noise `size` 0.02 m across (a grain, not a wander) at
+ *  `coreAmp` .05 and the bite `bite` .04 of the 0.07 m dark half-band, 3-4 mm: 1-2 px at the nearest views, so the line runs straight
+ *  and even, its edges only grained. ASSUMED.
  *  Shader only, day and night alike; no triangles. */
-export const WAVERLEY_W28_PLATFORMS={edge:{core:.3,coreAmp:.35,size:.45,soft:.08,lift:[1.4,1.31,1.37] as const,sun:.35,openMark:.996,cut:.5,core3:[1.02,.97,1] as const,bite:.22,fade:[.02,.06] as const},
+export const WAVERLEY_W28_PLATFORMS={edge:{core:.45,coreAmp:.05,size:.02,soft:.08,lift:[1.4,1.31,1.37] as const,sun:.35,openMark:.996,cut:.5,core3:[1.02,.97,1] as const,bite:.04,fade:[.02,.06] as const},
  halo:{centre:2.27,reach:[.55,1.35] as const,size:2.6,low:.35,dark:.09,warm:.03},joint:{lift:[.09,.15] as const,size:1.9}} as const;
 export function addFlagWear(material:THREE.MeshLambertMaterial,edges:readonly (readonly [Pt,Pt])[]=[]):void{
  const before=material.onBeforeCompile,key=material.customProgramCacheKey(),W=WAVERLEY_W11_FLAG_WEAR,f=(x:number)=>x.toFixed(4),SW=WAVERLEY_W20_SLAB_WEAR,W21=WAVERLEY_W21_SLAB_WEAR;
