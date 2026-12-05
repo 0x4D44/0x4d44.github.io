@@ -66,7 +66,7 @@ export const BURIAL_STONES={tone:[.34,.78],tint:[[.78,.76,.76],[.86,.92,.8],[1.0
  *  `cap` times the top's half-width high; W18's pedestal-and-pyramid kind (the "hut") is gone: on `drumShare` of them a round mausoleum drum
  *  (`drum`: `sides` sided, radius `r`, `tall` m, a cone `cap` m), else a wall tablet (`tablet`: `width` by `depth`, `tall` m, under a
  *  `pediment` m gable). Every kind stays under 4.5 m with its cap (the W18 vault rule). ASSUMED sizes. */
-export const BURIAL_MONUMENTS={obelisk:{plinth:1.7,plinthH:.6,taper:.6,cap:1.6},drumShare:.4,drum:{sides:6,r:[.9,1.3] as const,tall:[2.2,3] as const,cap:.6},
+export const BURIAL_MONUMENTS={obelisk:{plinth:1.7,plinthH:.6,taper:.6,cap:1.6},drumShare:.4,drum:{sides:6,r:[.9,1.3] as const,tall:[2.2,3] as const,cap:.2}, // W28 (own capture c4: the 0.6 m cone on a 2 m drum read as a shed's roof at d2 x 30-42, y 286-293): a low cap
  tablet:{width:[1.4,2.1] as const,depth:.45,tall:[1.6,2.5] as const,pediment:.35}} as const;
 /** W28 C4 (both city baselines, b415d3d0, and the w27 calton landing scorer: "one gable-topped tablet box still reads like a shed", d2 x
  *  30-42, y 286-293): a wall tablet is a slab, not a gabled box: `depth` m thick, `tall` m, flat-topped, no pediment. ASSUMED. */

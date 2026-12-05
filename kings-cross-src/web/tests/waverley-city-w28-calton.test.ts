@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import {buildWaverleyScene} from '../src/waverley-scene.ts';
 import {CALTON_BUSH} from '../src/waverley-city-monuments.ts';
 import {CALTON_ROAD_BLOCK,TURRET_SHADE,TURRET_SHAFT_SHADE,TURRET_CONE} from '../src/waverley-city.ts';
-import {buildBurialGround,BURIAL_TABLET} from '../src/waverley-city-burial.ts';
+import {buildBurialGround,BURIAL_TABLET,BURIAL_MONUMENTS} from '../src/waverley-city-burial.ts';
 import {Batch} from '../src/materials.ts';
 import {unpackWaverleyScene} from '../../core/waverley-data.ts';
 import sceneFile from '../src/data/waverley-scene.json' with {type:'json'};
@@ -51,9 +51,11 @@ test('W28 C4: the turret\'s cone shades round: each eave vertex takes the smooth
  assert.ok(TURRET_CONE.lift>1.5&&TURRET_CONE.lift<3);
 });
 
-test('W28 C4: the burial ground\'s wall tablets are flat-topped slabs: no gable end anywhere among its stones',()=>{
+test('W28 C4: the burial ground\'s wall tablets are flat-topped slabs (no gable end anywhere among its stones), its drums low-capped',()=>{
  const stone=new Batch({colored:true}),{kinds}=buildBurialGround(stone,()=>0,[],[1,1,1]);assert.ok((kinds.tablet??0)>=5,JSON.stringify(kinds));
  assert.ok(BURIAL_TABLET.depth<=.25);
+ // and a mausoleum drum under a low cap, not a 0.6 m cone (a shed's roof from d2)
+ assert.ok(BURIAL_MONUMENTS.drum.cap<=.25);
  // a gable end is a lone triangle (its three vertices used by no other) facing sideways; the pyramids and cones face up
  const use=new Map<number,number>();for(const i of stone.indices)use.set(i,(use.get(i)??0)+1);let gables=0;
  for(let t=0;t<stone.indices.length;t+=3){const v=[0,1,2].map(k=>stone.indices[t+k]);if(v.some(i=>use.get(i)!==1))continue;if(Math.abs(stone.normals[v[0]*3+1])<.05)gables++;}
