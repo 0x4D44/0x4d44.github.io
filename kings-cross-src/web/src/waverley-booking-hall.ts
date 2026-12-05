@@ -139,8 +139,9 @@ export const WAVERLEY_HALL_PAINT={
  *  1 : 0.85 : 0.55 red to blue, and about a fifth to a third of its frieze's luma; the hall's walls about 44, 33, 20 on screen, a third
  *  of the frieze's); the light in the hall is warm, so the paint sits nearer neutral than the screen colour. Each a lit moulding
  *  (`panel`) round a sunk groove round a field a little lighter than the wall, so the panels still read. Pass 2 (own hall1 capture:
- *  0x5b523b and its kin read olive beside the drum's red-brown): a step redder, about 52, 36, 22 on screen. ASSUMED. */
-export const WAVERLEY_W27_WALLS={wall:0x624c37,wallPanel:0x6e563e,panel:0x8c6c4c,pilaster:0x5f4b36,dado:0x40301f,
+ *  0x5b523b and its kin read olive beside the drum's red-brown): a step redder, about 52, 36, 22 on screen. Wave 27 pass 3 (w27 hall
+ *  p1 cmp score, optional): a touch lighter and redder again. ASSUMED. */
+export const WAVERLEY_W27_WALLS={wall:0x684e37,wallPanel:0x755840,panel:0x926e4c,pilaster:0x654c35,dado:0x44311f,
  /** The dim window's glazing: four panes across and three up each sash (was three by two), twelve over twelve, bars a little lighter
   *  (14, were 18) so the glass keeps its share. R-wv1-c's lower windows are many small panes. ASSUMED. */
  cols:[.25,.5,.75] as readonly number[],rows:[1/6,1/3,2/3,5/6] as readonly number[],bars:14} as const;
@@ -796,7 +797,7 @@ export const WAVERLEY_W23_DOME={shoulder:470,tip:650,curve:40,glass:'#ffffff',ed
 // Wave 27 (station baselines 1abe832f s1/s2 S5 2 and the w26 hall p2 cmp score: "in c the ring of clear ribbed panels between the rim
 // lace and the lantern is the brightest part of the hall, close to blown out; here only slightly brighter than the rim", x 470-820,
 // y 180-400; "raise the middle-band glass toward 230-240 day luma, with the lace there thinner or absent"): the rim a step deeper
-// (was '#9db1bb'), and the band's white near opaque across the middle of the radius (peak 0.88, was 0.55), so its lace is only a trace
+// (was '#9db1bb'), and the band's white near opaque across the middle of the radius (peak 0.88, was 0.55; 0.9 at pass 3, w27 hall p1 cmp score), so its lace is only a trace
 // under the radiating bars and ribs; it still fades to nothing at the crown (the lace round the lantern) and out past the petals' tips
 // (the rim's lace); pass 2 (own hall1 capture: the band's edge, out on the petals' tips, drew a white star): it falls off before the
 // petals' shoulders (canvas y 470), so its edge is a soft ring. R-wv1-c, MEASURED in memory: the middle ring about 1.9 times the rim lace's mean. ASSUMED stops.
@@ -804,20 +805,31 @@ export const WAVERLEY_W26_DOME={rim:'#8ea3ae',mid:'#d0dde3',midAt:.5,innerLace:[
  /** Pass 2 (w26 hall p1 cmp score: "R-wv1-c has dense lace in the outer ring, a brighter band of ribbed panels in the middle, and lace
   *  again round the lantern"): over the even `veil`, a second white veil down the petals, strongest (`band`) across the middle of the
   *  radius and fading to nothing at the crown (canvas y 0) and out past ring 3 (the petals' tips): stops [y, alpha]. */
- band:[[0,0],[80,.3],[170,.82],[340,.88],[470,.84],[540,.45],[600,.12],[650,0]] as readonly (readonly [number,number])[]} as const;
+ band:[[0,0],[80,.3],[170,.82],[340,.9],[470,.84],[540,.45],[600,.12],[650,0]] as readonly (readonly [number,number])[]} as const;
 /** Wave 26: the eye's two tiers - the lower drum's share of the eye's height, the upper drum's radius (m), and how far in the ledge
  *  between them maps the oculus (its rim at 1; 0.8 takes its dark frame band, 212-256 of 256 px, and the radial panes). ASSUMED, R-wv1-c. */
 export const WAVERLEY_W26_LANTERN={lower:.6,upperRadius:.4,ledgeIn:.8} as const;
 let atlas:THREE.CanvasTexture|null|undefined;
-export function bookingHallGlassTexture():THREE.CanvasTexture|null{
- if(atlas!==undefined)return atlas;atlas=null;
- if(typeof document==='undefined')return atlas;
- const c=document.createElement('canvas');c.width=2048;c.height=1024;const g=c.getContext('2d');if(!g)return atlas;
+/** Wave 27 pass 2 (w27 hall p1 cmp score, the HOLD: at night the day band's whitened glass read as a flat lit annulus with no lace,
+ *  band 45-47 against the rim's 20-22): after dark the dome samples its own strip instead (bookingHallNightDomeTexture, swapped in by
+ *  waverley-night.ts in the night program only): no bright band, the lace at full strength everywhere, and the glass a little darker
+ *  toward the eye (`rim` to `mid` to `eye`), against the night glow's own rise toward the axis (WAVERLEY_HALL_NIGHT.dome, 0.03 over
+ *  0.022), so the dome reads as even dark glass with its lace in silhouette and only the lantern lit. ASSUMED. */
+export const WAVERLEY_W27_DOME_NIGHT={rim:'#9db1bb',mid:'#8a9ea8',eye:'#7e929c'} as const;
+let nightDome:THREE.CanvasTexture|null|undefined;
+/** Wave 27: the dome strip for the night program, 512 x 1024, the atlas's u 0-0.25 (WAVERLEY_W27_DOME_NIGHT). Null in Node. */
+export function bookingHallNightDomeTexture():THREE.CanvasTexture|null{
+ if(nightDome!==undefined)return nightDome;nightDome=null;
+ if(typeof document==='undefined')return nightDome;
+ const c=document.createElement('canvas');c.width=512;c.height=1024;const g=c.getContext('2d');if(!g)return nightDome;
+ drawHallDomeStrip(g,{...WAVERLEY_W27_DOME_NIGHT,band:null});
+ const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;nightDome=t;return t;
+}
+/** The dome strip (canvas x 0-512, y 0-1024, the eye at y 0) of the hall's glass, on `g`: the glass shaded rim, mid, eye; the lace;
+ *  the petals' veil and (if `band`) their bright band; the petals' bars. Wave 27: one drawing for the day atlas and the night strip. */
+function drawHallDomeStrip(g:CanvasRenderingContext2D,look:{rim:string;mid:string;eye:string;band:readonly (readonly [number,number])[]|null}):void{
  const GL=WAVERLEY_HALL_GLASS;
- // 1. The dome strip.
- // Wave 26 (station baselines f3184577 s1/s2 S5 2: "the dome reads almost flat"): the glass shaded by height, from a deeper rim
- // (WAVERLEY_W26_DOME.rim, the old domeRim kept for the windows' rule) through `mid` to the white eye, so the rise reads as tone.
- const W26=WAVERLEY_W26_DOME,sky=g.createLinearGradient(0,1024,0,0);sky.addColorStop(0,W26.rim);sky.addColorStop(W26.midAt,W26.mid);sky.addColorStop(1,GL.domeEye);
+ const W26=WAVERLEY_W26_DOME,sky=g.createLinearGradient(0,1024,0,0);sky.addColorStop(0,look.rim);sky.addColorStop(W26.midAt,look.mid);sky.addColorStop(1,look.eye);
  g.fillStyle=sky;g.fillRect(0,0,512,1024);
  g.strokeStyle=GL.lace;g.lineCap='round';
  // A lace motif in a 256-unit square: frame, lozenge, diagonals, a centre roundel and quarter-roundels at the corners.
@@ -850,10 +862,20 @@ export function bookingHallGlassTexture():THREE.CanvasTexture|null{
  {const D=WAVERLEY_W23_DOME,sh=D.shoulder,tp=D.tip,pet=(close:boolean):void=>{g.beginPath();g.moveTo(0,0);g.lineTo(0,sh);g.quadraticCurveTo(D.curve,sh+.8*(tp-sh),256,tp);g.quadraticCurveTo(512-D.curve,sh+.8*(tp-sh),512,sh);g.lineTo(512,0);if(close)g.closePath();};
   const pg=g.createLinearGradient(0,0,512,0);pg.addColorStop(0,D.edge);pg.addColorStop(.5,D.glass);pg.addColorStop(1,D.edge);
   pet(true);g.save();g.globalAlpha=W26.veil;g.fillStyle=pg;g.fill();g.restore();
-  {const bg=g.createLinearGradient(0,0,0,D.tip);for(const [y,a]of W26.band)bg.addColorStop(y/D.tip,`rgba(255,255,255,${a})`);pet(true);g.fillStyle=bg;g.fill();}
+  if(look.band){const bg=g.createLinearGradient(0,0,0,D.tip);for(const [y,a]of look.band)bg.addColorStop(y/D.tip,`rgba(255,255,255,${a})`);pet(true);g.fillStyle=bg;g.fill();}
   g.strokeStyle=GL.lace;g.lineWidth=D.bar;pet(false);g.stroke();
   g.strokeStyle=GL.laceEye;g.lineWidth=D.midBar;g.beginPath();g.moveTo(256,0);g.lineTo(256,D.midBarTo);g.stroke();}
  g.restore();
+}
+export function bookingHallGlassTexture():THREE.CanvasTexture|null{
+ if(atlas!==undefined)return atlas;atlas=null;
+ if(typeof document==='undefined')return atlas;
+ const c=document.createElement('canvas');c.width=2048;c.height=1024;const g=c.getContext('2d');if(!g)return atlas;
+ const GL=WAVERLEY_HALL_GLASS;
+ // 1. The dome strip.
+ // Wave 26 (station baselines f3184577 s1/s2 S5 2: "the dome reads almost flat"): the glass shaded by height, from a deeper rim
+ // (WAVERLEY_W26_DOME.rim, the old domeRim kept for the windows' rule) through `mid` to the white eye, so the rise reads as tone.
+ drawHallDomeStrip(g,{rim:WAVERLEY_W26_DOME.rim,mid:WAVERLEY_W26_DOME.mid,eye:GL.domeEye,band:WAVERLEY_W26_DOME.band});
  // 2. The laylight.
  const lx=512,m=512/6,h=m/2;
  g.save();g.translate(lx,0);g.scale(1,2);g.beginPath();g.rect(0,0,512,512);g.clip();

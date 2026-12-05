@@ -58,3 +58,13 @@ test('W27 S6 night: the cab\'s light fades under its roof and each pane shades f
   assert.match(gate,/float casePaneT = [^\n]*\n  diffuseColor\.rgb \*= mix\( 1\.0, mix\( 1\.300, 0\.820, casePaneT \), uWinNight \);\n  totalEmissiveRadiance/);
  }finally{m.dispose();}
 });
+
+test('W27 S5 night (pass 2, w27 hall p1 cmp score): after dark the dome samples its own strip - no bright band, the lace whole, the glass no brighter toward the eye',async()=>{
+ const {W27_HALL_DOME_NIGHT}=await import('../src/waverley-night.ts');
+ const {WAVERLEY_W27_DOME_NIGHT:N}=await import('../src/waverley-booking-hall.ts');
+ const l=(css:string)=>lum(parseInt(css.slice(1),16));
+ // Darker toward the eye, against the night glow's rise toward the axis (0.03 over 0.022, about 1.36 in linear light).
+ assert.ok(l(N.mid)<l(N.rim)&&l(N.eye)<=l(N.mid)&&l(N.eye)>=.7*l(N.rim),`rim ${N.rim}, mid ${N.mid}, eye ${N.eye}`);
+ // Only the dome strip (atlas u 0-0.25), only with a map, and faded in with the lamps' level, so at level 0 it is the day's colour.
+ assert.match(W27_HALL_DOME_NIGHT,/#ifdef USE_MAP\nif \( vMapUv\.x < 0\.25 \) diffuseColor\.rgb = mix\( diffuseColor\.rgb, texture2D\( uHallNightDome, vec2\( vMapUv\.x \* 4\.0, vMapUv\.y \) \)\.rgb, uStationLampLevel \);\n#endif/);
+});

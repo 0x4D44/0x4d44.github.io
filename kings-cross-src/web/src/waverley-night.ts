@@ -23,7 +23,7 @@ import { WAVERLEY_W7_IRON_NIGHT ,WAVERLEY_W8_GUIDE_MESH} from './waverley-statio
 import { WAVERLEY_TRAY_NIGHT } from './waverley-furniture.ts';
 import { LAWN_NIGHT } from './waverley-city-ground.ts';
 import { concourseCarvingNight } from './waverley-station-block.ts';
-import { bookingHallFrame, bookingHallLamps, bookingHallPendants, WAVERLEY_HALL } from './waverley-booking-hall.ts';
+import { bookingHallFrame, bookingHallLamps, bookingHallNightDomeTexture, bookingHallPendants, WAVERLEY_HALL } from './waverley-booking-hall.ts';
 import { WAVERLEY_ROOF_PROFILE, WAVERLEY_STATION_SOLID } from './waverley-roof.ts';
 
 /** The share of the roof underside's daylight glow left at full night (waverley-underside-night). ASSUMED: dark glass, a trace of sky. */
@@ -533,6 +533,13 @@ export const WAVERLEY_HALL_NIGHT = {colour:[.95,.66,.36], dome:[.03,.022], domeR
 // Parenthesised: a negative number after a minus would read as GLSL's `--` (the e99bccb0 floors are below zero).
 const glsl = (n:number):string => `(${n.toFixed(3)})`;
 const vec2 = (p:readonly number[]):string => `vec2(${glsl(p[0]!)},${glsl(p[1]!)})`;
+/** Wave 27 pass 2: the dome strip's night look (waverley-booking-hall.ts bookingHallNightDomeTexture) in place of the day atlas's. */
+export const W27_HALL_DOME_NIGHT = `
+// booking-hall-dome-night-begin
+#ifdef USE_MAP
+if ( vMapUv.x < 0.25 ) diffuseColor.rgb = mix( diffuseColor.rgb, texture2D( uHallNightDome, vec2( vMapUv.x * 4.0, vMapUv.y ) ).rgb, uStationLampLevel );
+#endif
+// booking-hall-dome-night-end`;
 /** The hall glass's night emission (waverley-booking-hall-glass): the dome is the glass within 4.4 m of the hall's axis, a window the
  *  upright glass outside it, a laylight the rest. */
 export function bookingHallGlassNight(w9=true):string {
@@ -803,7 +810,11 @@ totalEmissiveRadiance *= mix(1.0,${WAVERLEY_W7_IRON_NIGHT.toFixed(2)},uStationLa
   // The booking hall (waverley-booking-hall.ts): its glass turns from the well's daylight to the pendants' warm light, the room a little
   // warmer, and the roof lantern glows from inside for views from above.
   // Wave 9: the hall's additions in the night program only (lit), the day program main's text (bookingHallGlassNight(false)).
-  patch('waverley-booking-hall-glass',[0,0,0],'1.0',false,lit=>bookingHallGlassNight(lit));
+  // Wave 27 pass 2 (w27 hall p1 cmp score: the day band lit as a flat annulus at night): the night program samples the dome's own night
+  // strip (bookingHallNightDomeTexture) over the atlas's dome strip (u 0-0.25), before the glow reads diffuseColor. Night program only.
+  {const nightDome=bookingHallNightDomeTexture();
+   patch('waverley-booking-hall-glass',[0,0,0],'1.0',false,lit=>(lit&&nightDome?W27_HALL_DOME_NIGHT:'')+bookingHallGlassNight(lit),false,undefined,
+    nightDome?{declarations:'uniform sampler2D uHallNightDome;',uniforms:{uHallNightDome:{value:nightDome}}}:undefined);}
   patch('waverley-booking-hall-eye',[0,0,0],'1.0',false,lit=>bookingHallGlassNight(lit));   // wave 6: the eye's glass, split off for its day gain
   const hallRoom = scene.getObjectByName('waverley-booking-hall');
   const hallFloor = hallRoom?new THREE.Box3().setFromObject(hallRoom).min.y:0;
