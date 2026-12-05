@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
 """Can the detector's features tell the models apart, not just from people?
 
-The topic-matched set has 180 texts from each of eight models on the same prompts. Two more models write the same
-180, Claude Haiku 5.5 and Claude Sonnet 5.5, so two pairs differ by generation within one tier (Haiku 4.5 and 5.5;
-Sonnet 4.6 and 5.5). Opus 4.5 and Sonnet 4.5 were retired before this ran. The new texts only serve this test: they never train the detector.
+The topic-matched set has 180 texts from each of eight models on the same prompts. Five more models write the same
+180: Claude Haiku 5.5 and Sonnet 5.5, so two pairs differ by generation within one tier (Haiku 4.5 and 5.5; Sonnet 4.6
+and 5.5), Claude Opus 4.6, 4.7 and 4.8, which with Opus 5.5 make a run of one tier's releases, and Google's Gemini 4 Neon
+and Gemini 3.8 Flash (through OpenRouter), a third maker with two models. Opus 4.5 and
+Sonnet 4.5 were retired before this ran. The new texts only serve this test: they never train the detector.
 
 Every text is classified by a model that never saw its topic (five topic folds, as detect.splits): one-vs-rest
 logistic regressions on the embedding and on the style counts, blended as the detector blends them.
 
-    attrib.py gen      the two models' texts (resumable; hard cap ATTRIB_BUDGET, USD 4)
+    attrib.py gen      the new models' texts (resumable; hard cap ATTRIB_BUDGET, USD 13)
     attrib.py embed    embed them (canonical text, text-embedding-3-small)
     attrib.py          score, and write ../site/attrib.json
 """
@@ -22,12 +24,53 @@ import numpy as np
 import detect
 import stories
 
-NEW = ["claude-haiku-5-5", "claude-sonnet-5-5"]
+NEW = ["claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-4-6", "claude-opus-4-7", "claude-opus-4-8", "gemini-4-neon", "gemini-3.8-flash"]
+OPUS_RUN = ["claude-opus-4-6", "claude-opus-4-7", "claude-opus-4-8", "claude-opus-5-5"]
 PAIRS = [("claude-haiku-4-5-20251001", "claude-haiku-5-5"), ("claude-sonnet-4-6", "claude-sonnet-5-5"),
+         ("claude-opus-4-6", "claude-opus-4-7"), ("claude-opus-4-7", "claude-opus-4-8"), ("claude-opus-4-8", "claude-opus-5-5"),
+         ("claude-opus-4-6", "claude-opus-5-5"),
          ("claude-opus-5-5", "claude-fable-5-2"), ("claude-sonnet-4-6", "claude-opus-5-5"),
-         ("gpt-5", "gpt-6.2-sol"), ("gpt-4o-mini", "gpt-4.1")]
-BUDGET = float(os.environ.get("ATTRIB_BUDGET", "4.0"))
+         ("gpt-5", "gpt-6.2-sol"), ("gpt-4o-mini", "gpt-4.1"), ("gemini-3.8-flash", "gemini-4-neon")]
+BUDGET = float(os.environ.get("ATTRIB_BUDGET", "13.0"))
 BOOT = 1000
+
+
+def maker(m):
+    return "google" if m.startswith("gemini") else "openai" if m.startswith("gpt") else "anthropic"
+
+
+def openrouter(model, prompt):
+    """One Gemini call through the OpenRouter proxy, shaped like run.call's result; cost is OpenRouter's own."""
+    import subprocess
+    import time
+    import urllib.error
+    import urllib.request
+    if not _OR:
+        d = json.loads(subprocess.run(["deltic", "api", "proxy", "openrouter", "connect", "--app", "model-zoo"],
+                                      capture_output=True, text=True, check=True).stdout.strip().splitlines()[-1])
+        _OR.append((d["base_url"].rstrip("/"), d["token"]))
+    base, tok = _OR[0]
+    body = json.dumps({"model": "google/" + model, "messages": [{"role": "user", "content": prompt}],
+                       "max_tokens": 2 * detect.MAX_TOKENS, "usage": {"include": True}}).encode()
+    t = time.time()
+    for attempt in range(6):
+        try:
+            req = urllib.request.Request(base + "/chat/completions", body, {"Authorization": "Bearer " + tok, "Content-Type": "application/json"})
+            d = json.load(urllib.request.urlopen(req, timeout=600))
+            break
+        except (urllib.error.URLError, OSError) as e:
+            d = {"error": {"message": str(e)[:200]}}
+            time.sleep(5 * (attempt + 1))
+    ch = (d.get("choices") or [{}])[0]
+    text = (ch.get("message") or {}).get("content") or ""
+    u = d.get("usage") or {}
+    ok = bool(text.strip()) and ch.get("finish_reason") in ("stop", "STOP", None)
+    return {"ok": ok, "text": text, "status": ch.get("finish_reason"), "secs": round(time.time() - t, 2),
+            "usage": {"in": u.get("prompt_tokens", 0), "out": u.get("completion_tokens", 0)}, "or_cost": float(u.get("cost") or 0),
+            **({} if ok else {"error": json.dumps(d.get("error") or ch.get("finish_reason"))[:200]})}
+
+
+_OR = []
 
 
 def out_path(d=None):
@@ -46,7 +89,7 @@ def gen():
     from concurrent.futures import ThreadPoolExecutor
     import corpus
     import run
-    live = run.live_models()
+    live = {**run.live_models(), **{m: "openrouter" for m in NEW if maker(m) == "google"}}
     titles = {r["id"]: detect.essay_title(r["article"]) for r in detect.jl(os.path.join(detect.DATA, "human", "author.jsonl"))}
     have = {(r["model"], r["set"], r["topic"], r["sample"]) for r in rows()}
     todo = [(m, j) for m in NEW for j in detect.jobs() if (m, j[0], j[1], j[2]) not in have]
@@ -58,12 +101,12 @@ def gen():
         m, (kind, topic, sample, prompt) = job
         if acc["spent"] > BUDGET:
             return "budget"
-        r = run.call_retry(m, live[m], prompt, detect.MAX_TOKENS)
+        r = openrouter(m, prompt) if maker(m) == "google" else run.call_retry(m, live[m], prompt, detect.MAX_TOKENS)
         if kind == "essay" and r.get("text"):
             r["text"] = detect.scrub(r["text"], titles.get(topic))
         if kind == "news" and r.get("text"):
             r["text"] = corpus.unbrand(r["text"])
-        c = run.cost(m, r.get("usage", {})) if r["ok"] else 0.0
+        c = r.pop("or_cost", 0.0) if maker(m) == "google" else run.cost(m, r.get("usage", {})) if r["ok"] else 0.0
         with lock:
             acc["spent"] += c
             with open(out_path(), "a") as f:
@@ -124,30 +167,34 @@ def score():
     fold = np.array([detect.topic_fold(tp) for tp in topics])
     x = np.array([r[3] for r in t], dtype=float)
     s = np.array([r[4] for r in t], dtype=float)
-    fam = np.array([0 if m.startswith("gpt") else 1 for m in models])
+    makers = sorted({maker(m) for m in models})
+    fam = np.array([makers.index(maker(m)) for m in models])
     rng = np.random.default_rng(detect.SEED)
     pred = held_out(x, s, lab, fold, len(models)).argmax(1)
     hit = pred == lab
     cm = np.zeros((len(models), len(models)), int)
     for a, b in zip(lab, pred):
         cm[a, b] += 1
-    out = {"models": models, "n": len(t), "per_model": int(np.bincount(lab).min()),
+    out = {"models": models, "n": len(t), "per_model": int(np.bincount(lab).max()),
            "chance": stories.r4(1 / len(models)), "right": stories.r4(float(hit.mean())), "right_range": topic_range(topics, hit, rng),
            "family_right": stories.r4(float(np.mean(fam[pred] == fam[lab]))),
            "by_set": {k: stories.r4(float(hit[sets == k].mean())) for k in sorted(set(sets))},
            "confusion": cm.tolist()}
-    # The family of a model it never saw: train gpt-vs-claude without that model, then classify its texts.
+    # The maker of a model it never saw: one-vs-rest over the makers, trained without that model.
     fy = fam[lab]
     unseen = {}
     for j, m in enumerate(models):
-        p = np.zeros(int((lab == j).sum()))
-        te_all = lab == j
+        keep = lab != j
+        if not np.any(fy[keep] == fam[j]):
+            continue                          # its maker has no other model here
+        p = np.zeros((len(lab), len(makers)))
         for f in sorted(set(fold)):
-            tr, te = (lab != j) & (fold != f), te_all & (fold == f)
-            if te.any():
-                p[(fold[te_all] == f)] = detect.blend(detect.fit_logreg(x[tr], fy[tr].astype(float))(x[te]),
-                                                      detect.fit_logreg(s[tr], fy[tr].astype(float))(s[te]))
-        unseen[m] = stories.r4(float(np.mean((p > 0.5) == bool(fam[j]))))
+            tr, te = keep & (fold != f), (lab == j) & (fold == f)
+            for k in range(len(makers)):
+                yk = (fy[tr] == k).astype(float)
+                p[te, k] = detect.blend(detect.fit_logreg(x[tr], yk)(x[te]), detect.fit_logreg(s[tr], yk)(s[te]))
+        unseen[m] = stories.r4(float(np.mean(p[lab == j].argmax(1) == fam[j])))
+    out["makers"] = makers
     out["family_unseen"] = unseen
     pairs = []
     for a, b in PAIRS:

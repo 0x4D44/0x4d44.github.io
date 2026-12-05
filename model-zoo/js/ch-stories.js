@@ -399,15 +399,21 @@ Zoo.chapter("stories", ["stories", "detect", "books", "audit", "facts", "attrib"
     }
     var AT = data.attrib;
     if (AT && AT.pairs && AT.family_unseen) {
-      var pr = function (r) { return nmp(r.a) + " and " + nmp(r.b) + " (" + p100(r.right) + ")"; };
-      var close = AT.pairs.filter(function (r) { return r.right < 0.75; }), apart = AT.pairs.filter(function (r) { return r.right >= 0.75; });
+      var pair = function (a, b) { return AT.pairs.filter(function (r) { return r.a === a && r.b === b; })[0]; };
+      var pr = function (r) { return nmp(r.a) + " and " + nmp(r.b).replace(/^(Claude|GPT-|Gemini) ?/, "") + " (" + p100(r.right) + ")"; };
+      var gens = [pair("claude-haiku-4-5-20251001", "claude-haiku-5-5"), pair("claude-sonnet-4-6", "claude-sonnet-5-5"), pair("gpt-5", "gpt-6.2-sol")].filter(Boolean);
+      var gem = pair("gemini-3.8-flash", "gemini-4-neon");
+      var run = [pair("claude-opus-4-6", "claude-opus-4-7"), pair("claude-opus-4-7", "claude-opus-4-8"), pair("claude-opus-4-8", "claude-opus-5-5")].filter(Boolean);
+      var twin = pair("claude-opus-5-5", "claude-fable-5-2");
       var un = Object.keys(AT.family_unseen).map(function (m) { return [m, AT.family_unseen[m]]; }).sort(function (a, b) { return a[1] - b[1]; });
       var unMean = un.reduce(function (s, r) { return s + r[1]; }, 0) / un.length;
-      el.appendChild(h("p", { class: "note", text: "Can the same features tell the models apart, not just from people? " + AT.models.length + " models wrote the same " + AT.per_model +
-        " texts (two of them, Claude Haiku 5.5 and Sonnet 5.5, only for this test), and each text was put to a regression that never saw its topic. It names the right model of the " +
+      el.appendChild(h("p", { class: "note", text: "Can the same features tell the models apart, not just from people? " + AT.models.length + " models from " + AT.makers.length +
+        " makers wrote on the same " + AT.per_model + " prompts, and each text was put to a regression that never saw its topic. It names the right model of the " +
         AT.models.length + " for " + p100(AT.right) + " of texts, where guessing would manage " + p100(AT.chance) + ", and the right maker for " + p100(AT.family_right) + ". " +
-        "Two models at a time, it tells apart " + apart.map(pr).join(", ") +
-        (close.length ? ", but hardly " + close.map(pr).join(", ") + ", little better than a coin" : "") + ". " +
+        "Two models at a time, a generation apart in one tier is easy: " + gens.map(pr).join(", ") + ". " +
+        (gem ? "Google’s two, a smaller and a larger model, less so (" + p100(gem.right) + "). " : "") +
+        (run.length === 3 ? "Opus releases a few months apart blur more: 4.6 and 4.7 " + p100(run[0].right) + ", 4.7 and 4.8 " + p100(run[1].right) + ", 4.8 and 5.5 " + p100(run[2].right) + ". " : "") +
+        (twin ? "Opus 5.5 and Fable 5.2 it can hardly tell apart (" + p100(twin.right) + ", where a coin manages 50%). " : "") +
         "What it cannot do is name the maker of a model it has never seen. Shown every other model, it gives the right maker for " + p100(unMean) + " of an unseen model’s texts on average, " +
         "from " + p100(un[un.length - 1][1]) + " for " + nmp(un[un.length - 1][0]) + " down to " + p100(un[0][1]) + " for " + nmp(un[0][0]) +
         ". Each model has a voice of its own; a house style shared across a maker’s models is too faint to lean on." }));
@@ -499,7 +505,8 @@ Zoo.chapter("stories", ["stories", "detect", "books", "audit", "facts", "attrib"
   function nmp(m) {
     return { "gpt-4o-mini": "GPT-4o mini", "gpt-4.1": "GPT-4.1", "gpt-5": "GPT-5", "gpt-6.2-sol": "GPT-6.2 Sol", "claude-haiku-4-5-20251001": "Claude Haiku 4.5",
       "claude-haiku-5-5": "Claude Haiku 5.5", "claude-sonnet-4-6": "Claude Sonnet 4.6", "claude-sonnet-5-5": "Claude Sonnet 5.5", "claude-opus-5-5": "Claude Opus 5.5",
-      "claude-fable-5-2": "Claude Fable 5.2" }[m] || m;
+      "claude-fable-5-2": "Claude Fable 5.2", "claude-opus-4-6": "Claude Opus 4.6", "claude-opus-4-7": "Claude Opus 4.7",
+      "claude-opus-4-8": "Claude Opus 4.8", "gemini-4-neon": "Gemini 4 Neon", "gemini-3.8-flash": "Gemini 3.8 Flash" }[m] || m;
   }
 
   function better(D) {
