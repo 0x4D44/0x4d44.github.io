@@ -10,7 +10,7 @@ import * as THREE from 'three';
 import type {Pt} from '../../core/geo.ts';
 import {buildWaverleyStation,WAVERLEY_FOOTBRIDGE_FOOTPRINTS,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_STATION_ROOF_ID,waverleyStationRoof} from '../src/waverley-station.ts';
 import {waverleyFitClear,waverleyRailPieces,waverleyStationPlan,waverleyStructureBatches,WAVERLEY_STRUCTURE} from '../src/waverley-station-structure.ts';
-import {clusterPoolAt,lightClusterPools,waverleyFurnitureBatches,waverleyFurniturePlan,WAVERLEY_CLUSTER_POOL,WAVERLEY_FURNITURE,WAVERLEY_GLOBE} from '../src/waverley-furniture.ts';
+import {clusterPoolAt,lightClusterPools,waverleyFurnitureBatches,waverleyFurniturePlan,WAVERLEY_CLUSTER_POOL,WAVERLEY_FURNITURE,WAVERLEY_GLOBE,WAVERLEY_W28_PENDANT} from '../src/waverley-furniture.ts';
 import {boardAtlasUV,WAVERLEY_STATION_TEXTURES} from '../src/waverley-station-textures.ts';
 import {WAVERLEY_LEVELS} from '../src/waverley-mesh.ts';
 import {SHED_POOL} from '../src/kx-shed-pools.ts';
@@ -166,13 +166,16 @@ test('S4 wave 3: each pendant hangs on its own drop rod as an opal lantern, no h
   // .test.ts), so the drawn sphere is checked, not the box's corners: `ball` inside the pendant's clearance, its top at the rod's foot and
   // its widest (the centre) more than 0.1 m under it; the box no higher than the sphere's top, its corners only a margin past the sphere.
   const Gb=WAVERLEY_GLOBE,cy=deck+F.globeBottom+Gb.equator;assert.ok(Gb.ball<=F.shadeRadius&&Gb.ball>=F.globeRadius&&top-cy>.1&&Math.abs(cy+Gb.ball-top)<1e-9);
+  // Re-pinned wave 28 platforms (deliberate, same tolerance): a cluster by a footbridge (c.high) keeps the old height, WAVERLEY_W28_PENDANT
+  // .drop over the others' globeBottom, so its box is checked against its own globe's top.
+  const raise=c.high?WAVERLEY_W28_PENDANT.drop:0;
   let maxR=0,yTop=-Infinity;for(let i=0;i<G.length;i+=3){const r=Math.hypot(G[i]-hx,G[i+2]-hz);if(r>.3)continue;maxR=Math.max(maxR,r);yTop=Math.max(yTop,G[i+1]);}
-  assert.ok(maxR<=Gb.ball*Gb.proxy*Math.SQRT2+1e-9&&yTop<=top+Gb.ball*(Gb.proxy-1)+1e-9,`box ${maxR.toFixed(3)} m out, its top ${(yTop-top).toFixed(3)} m over the globe's`);
+  assert.ok(maxR<=Gb.ball*Gb.proxy*Math.SQRT2+1e-9&&yTop<=top+raise+Gb.ball*(Gb.proxy-1)+1e-9,`box ${maxR.toFixed(3)} m out, its top ${(yTop-top-raise).toFixed(3)} m over the globe's`);
  }
  // The overhead part is only the rods (and, when asked, the trays): nothing there wider than a rod. Re-pinned wave 7 (S4 item 1, "a metal
  // cap", R-wv1-b2): except each globe's dark cap, narrower than the globe, between just under its top and just over it.
  const Gb=WAVERLEY_GLOBE,gTop=deck+F.globeBottom+Gb.equator+Gb.ball;assert.ok(Gb.capRim<Gb.ball);
- for(let i=0;i<P.length;i+=3){const r=Math.min(...fp.clusters.flatMap(c=>c.heads.map(h=>Math.hypot(P[i]-h[0],P[i+2]-h[1])))),cap=P[i+1]>=gTop-Gb.capDrop-1e-9&&P[i+1]<=gTop+Gb.capRise+1e-9;
+ for(let i=0;i<P.length;i+=3){const r=Math.min(...fp.clusters.flatMap(c=>c.heads.map(h=>Math.hypot(P[i]-h[0],P[i+2]-h[1])))),cap=[0,WAVERLEY_W28_PENDANT.drop].some(k=>P[i+1]>=gTop+k-Gb.capDrop-1e-9&&P[i+1]<=gTop+k+Gb.capRise+1e-9); // re-pinned wave 28 (same tolerance): the footbridge clusters' caps at the old height, the rest WAVERLEY_W28_PENDANT.drop lower
   assert.ok(r<.05||(cap&&r<=Gb.capRim+1e-9),`overhead vertex ${r.toFixed(2)} m from any rod`);}
 });
 

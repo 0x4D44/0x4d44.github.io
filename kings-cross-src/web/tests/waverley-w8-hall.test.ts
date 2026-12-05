@@ -9,7 +9,7 @@ import dataFile from '../src/data/waverley-scene.json' with {type:'json'};
 import {Batch,rgb} from '../src/materials.ts';
 import {WAVERLEY_FOOTBRIDGE_FOOTPRINTS,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_STATION_ROOF_ID,waverleyStationRoof} from '../src/waverley-station.ts';
 import {waverleyBenchesClearOfGuide,waverleyFitClear,waverleyRailPieces,waverleyStationPlan,waverleyStructureBatches,WAVERLEY_STRUCTURE,WAVERLEY_W7_MEMBERS,WAVERLEY_W8_GUIDE,WAVERLEY_W8_OPEN_TACTILE,guideTexture} from '../src/waverley-station-structure.ts';
-import {waverleyFurniturePlan,waverleyWestCanopies,westCanopyBatch,WAVERLEY_W8_CANOPY} from '../src/waverley-furniture.ts';
+import {waverleyFurniturePlan,waverleyWestCanopies,westCanopyBatch,westCanopyLamps,WAVERLEY_W8_CANOPY,WAVERLEY_W28_CANOPY_LAMPS} from '../src/waverley-furniture.ts';
 import {WAVERLEY_BLOCK_HEIGHT} from '../src/waverley-station-block.ts';
 import {BOOKING_HALL_FRIEZE_WHITE_UV,bookingHallBatches,bookingHallFriezeParts,bookingHallFrame,WAVERLEY_HALL,WAVERLEY_HALL_PAINT} from '../src/waverley-booking-hall.ts';
 import {WAVERLEY_LEVELS} from '../src/waverley-mesh.ts';
@@ -37,7 +37,9 @@ test('W8 S4: hipped, valanced canopies over the islands west of Waverley Bridge 
  const has=(hex:number)=>{const c=rgb(hex);for(let i=0;i<b.colors.length;i+=3)if(same(b.colors.slice(i,i+3),c))return true;return false;};
  assert.ok(has(C.roof)&&has(C.valanceOut)&&has(C.postColor),'roof, valance and posts');
  const ys=b.positions.filter((_,i)=>i%3===1);assert.ok(Math.abs(Math.max(...ys)-(WAVERLEY_LEVELS.platform+C.eaves+C.rise+.01))<.02,'the ridge over the eaves');
- assert.ok(b.triangles<=160*list.length,`${b.triangles} triangles`);
+ // Re-pinned wave 28 platforms (deliberate, same 160 a canopy): plus the lanterns under them, 4 triangles each (WAVERLEY_W28_CANOPY_LAMPS).
+ const K=WAVERLEY_W28_CANOPY_LAMPS,lanterns=westCanopyLamps(list).reduce((n,c)=>n+c.heads.filter((_,i)=>i%K.every===K.at).length,0);
+ assert.ok(b.triangles<=160*list.length+4*lanterns,`${b.triangles} triangles`);
 });
 
 test('W8 S3: the warning strip under open sky is tinted yellow-buff; under the roof it keeps the plain map (R-wv2-b, R-wv1-b2)',()=>{
