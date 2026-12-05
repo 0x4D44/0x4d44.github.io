@@ -1853,10 +1853,12 @@ export const SCOTT_W27={reveal:.75,back:.6,ceiling:2,pierFoot:1.1,panel:.8,
  *  the arcade drawn in whole tiers only (the band's top cut the last tier's panels to a row of dark slots, x 575-645 y 445); and
  *  clipped out of each arch gablet's field (SCOTT_GABLES, within `gable` m of its plane, `gableMargin` m round its rakes, from
  *  `below` of its rise under its feet), and off any plain face narrower than `minWidth` m (its colour set to `marker`, 1 to the eye; a face is all its coplanar
- *  triangles, pass 2b: by triangle, the OSM rings' collinear short edges marked nearly every wall narrow and the arcade vanished).
+ *  triangles, pass 2b: by triangle, the OSM rings' collinear short edges marked nearly every wall narrow and the arcade vanished;
+ *  pass 2c, `minWidth` 1.5 to 1 m: at 1.5 the buttress towers' 1-1.5 m faces, which hold one panel, went plain too, 1,823 m2 of
+ *  the band's 3,560 m2 marked, 1,415 at 1 m).
  *  ASSUMED sizes and tones, by eye off R-wv3-b; the triangles inside the wave's +400 allocation. */
 export const SCOTT_W28={sun:1.9,weather:[.84,1.16],cell:2.2,stretch:2.5,pierKnob:.46,pierPitch:1.1,pierOut:.6,rakeCrocket:.38,hoodKnob:.34,
- relief:{from:3.2,to:19.5,bay:.95,open:.6,tier:2.6,recess:.62,edge:1.3,fade:[.22,.4] as const,minWidth:1.5,gable:.8,gableMargin:.35,below:.15,marker:.9995},
+ relief:{from:3.2,to:19.5,bay:.95,open:.6,tier:2.6,recess:.62,edge:1.3,fade:[.22,.4] as const,minWidth:1,gable:.8,gableMargin:.35,below:.15,marker:.9995},
  flyerBand:.25,flyerEdge:3.2,pierTone:.85} as const;
 /** W20 C2 (318381d5 baselines, both city scorers: from wv-scott-monument the buttresses end in plain prisms and thin spikes, the plinth,
  *  x 635-690 y 595-625, a plain dark box; R-wv3-b's buttresses rise off a stepped platform, every pinnacle crocketed and finialled):
