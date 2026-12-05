@@ -28,6 +28,10 @@ test('W26 S5 2: the dome\'s lace runs evenly to the crown under a veiled fan, it
  // The petals' white only veils the lace: filled at an alpha well under 1.
  const petal=calls.find(c=>c.f==='fill'&&typeof c.style.globalAlpha==='number'&&c.style.globalAlpha<1);
  assert.ok(petal&&D.veil<=.5,'the fan laid over the lace at a veil, not opaque');
+ // Pass 2 (w26 hall p1 cmp score, R-wv1-c's zones): a brighter band across the middle of the radius, the lace clear at the crown and the rim.
+ const peak=Math.max(...D.band.map(([,a])=>a)),at=D.band.find(([,a])=>a===peak)![0];
+ assert.ok(peak>D.veil&&D.band[0]![1]===0&&D.band[D.band.length-1]![1]===0&&at>128&&at<512,'the veil strongest mid-radius, nothing extra at crown or rim');
+ assert.ok(D.veil+peak<=.8,'the lace still shows through the band');
  // Shaded by height: the rim at least 25 under the old rim and 60 under the eye.
  assert.ok(lum(D.rim)<=lum(WAVERLEY_HALL_GLASS.domeRim)-25&&lum(D.rim)<=lum(WAVERLEY_HALL_GLASS.domeEye)-60,`rim ${D.rim}`);
  assert.ok(calls.some(c=>c.f==='stop'&&c.a[1]===D.rim)&&calls.some(c=>c.f==='stop'&&c.a[1]===D.mid),'the strip runs rim, mid, eye');
@@ -67,11 +71,12 @@ test('W26 S5 1: chubbier limbs, even streamers, the heads and torsos pale to the
 
 test('W26 S6 night: the lift glass dark above the lit cab after dark - no warm fade up the shaft; by day its paint',()=>{
  assert.ok(WAVERLEY_CASE_INTERIOR.shaftGlow<=.03,'the shaft glow cut to a trace');
- assert.ok(WAVERLEY_W26_CASE_NIGHT.glass<=.25,'the glass\'s own colour falls to a quarter or less at full night');
+ // Pass 2 (w26 hall p1 cmp score: at 0.18 the upper glass was a near-black slab with its bars lost): dimmed and greyed, not blacked out.
+ assert.ok(WAVERLEY_W26_CASE_NIGHT.glass>=.6&&WAVERLEY_W26_CASE_NIGHT.glass<1&&WAVERLEY_W26_CASE_NIGHT.grey>0&&WAVERLEY_W26_CASE_NIGHT.grey<1,'a dim neutral blue-grey');
  const m=caseGlassMaterial();
  try{const sh={uniforms:{} as Record<string,unknown>,fragmentShader:'#include <common>\n#include <emissivemap_fragment>\n#include <lights_fragment_end>',vertexShader:'#include <common>\n#include <uv_vertex>'};
   m.onBeforeCompile(sh as never,undefined as never);
   // Inside the night gate, before the lights read diffuseColor; at uWinNight 0 the factor is 1.
-  assert.match(sh.fragmentShader,/if \( uWinNight > 0\.003 \) \{[\s\S]*diffuseColor\.rgb \*= mix\( 1\.0, 0\.180, uWinNight \);[\s\S]*\n\}/);
+  assert.match(sh.fragmentShader,/if \( uWinNight > 0\.003 \) \{[\s\S]*diffuseColor\.rgb = mix\( diffuseColor\.rgb, vec3\( dot\([^;]*0\.400 \* uWinNight \);\n  diffuseColor\.rgb \*= mix\( 1\.0, 0\.800, uWinNight \);[\s\S]*\n\}/);
  }finally{m.dispose();}
 });

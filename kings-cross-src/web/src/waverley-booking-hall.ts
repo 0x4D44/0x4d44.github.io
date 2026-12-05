@@ -771,7 +771,11 @@ export const BOOKING_HALL_WINDOW_UV=[.5+.25*BOOKING_HALL_WINDOW_GUARD/512,.75-.2
 export const WAVERLEY_W23_DOME={shoulder:470,tip:650,curve:40,glass:'#ffffff',edge:'#e3eaec',bar:12,midBar:5,midBarTo:400} as const;
 /** Wave 26: the dome glass's shading by height (rim, mid at `midAt` of the strip, the eye white), the inner rings' lace (px, ring 3 then
  *  ring 4) and the petals' white laid over it (`veil`, its alpha). ASSUMED, R-wv1-c. */
-export const WAVERLEY_W26_DOME={rim:'#9db1bb',mid:'#d0dde3',midAt:.5,innerLace:[10,9] as readonly number[],veil:.4} as const;
+export const WAVERLEY_W26_DOME={rim:'#9db1bb',mid:'#d0dde3',midAt:.5,innerLace:[10,9] as readonly number[],veil:.2,
+ /** Pass 2 (w26 hall p1 cmp score: "R-wv1-c has dense lace in the outer ring, a brighter band of ribbed panels in the middle, and lace
+  *  again round the lantern"): over the even `veil`, a second white veil down the petals, strongest (`band`) across the middle of the
+  *  radius and fading to nothing at the crown (canvas y 0) and out past ring 3 (the petals' tips): stops [y, alpha]. */
+ band:[[0,0],[200,.4],[340,.55],[512,.35],[650,0]] as readonly (readonly [number,number])[]} as const;
 /** Wave 26: the eye's two tiers - the lower drum's share of the eye's height, the upper drum's radius (m), and how far in the ledge
  *  between them maps the oculus (its rim at 1; 0.8 takes its dark frame band, 212-256 of 256 px, and the radial panes). ASSUMED, R-wv1-c. */
 export const WAVERLEY_W26_LANTERN={lower:.6,upperRadius:.4,ledgeIn:.8} as const;
@@ -817,6 +821,7 @@ export function bookingHallGlassTexture():THREE.CanvasTexture|null{
  {const D=WAVERLEY_W23_DOME,sh=D.shoulder,tp=D.tip,pet=(close:boolean):void=>{g.beginPath();g.moveTo(0,0);g.lineTo(0,sh);g.quadraticCurveTo(D.curve,sh+.8*(tp-sh),256,tp);g.quadraticCurveTo(512-D.curve,sh+.8*(tp-sh),512,sh);g.lineTo(512,0);if(close)g.closePath();};
   const pg=g.createLinearGradient(0,0,512,0);pg.addColorStop(0,D.edge);pg.addColorStop(.5,D.glass);pg.addColorStop(1,D.edge);
   pet(true);g.save();g.globalAlpha=W26.veil;g.fillStyle=pg;g.fill();g.restore();
+  {const bg=g.createLinearGradient(0,0,0,D.tip);for(const [y,a]of W26.band)bg.addColorStop(y/D.tip,`rgba(255,255,255,${a})`);pet(true);g.fillStyle=bg;g.fill();}
   g.strokeStyle=GL.lace;g.lineWidth=D.bar;pet(false);g.stroke();
   g.strokeStyle=GL.laceEye;g.lineWidth=D.midBar;g.beginPath();g.moveTo(256,0);g.lineTo(256,D.midBarTo);g.stroke();}
  g.restore();

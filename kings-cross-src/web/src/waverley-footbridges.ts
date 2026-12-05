@@ -661,9 +661,11 @@ export function lanternMaterial():THREE.MeshLambertMaterial{
 export const WAVERLEY_CASE_INTERIOR={glow:[.2,.088,.022] as readonly number[],cab:2.4,cabTop:.45,roofBand:.18,shaftGlow:.03,shaftFall:1.1,
  rails:[.17,.83] as readonly number[],railWidth:.025,railDark:.55,mullionShadow:.57,mullionDark:.45,transom:3.1,paneVary:.3} as const;
 export const WAVERLEY_CASE_GLASS_NIGHT=WAVERLEY_CASE_INTERIOR.glow;
-/** Wave 26: after dark the glass's own (diffuse) colour falls to `glass` of its pale blue-grey paint at full night, so above the lit cab
- *  it reads as dark glass in a dark shed, not a pale sky-blue pane; gated on uWinNight, so by day nothing changes. ASSUMED. */
-export const WAVERLEY_W26_CASE_NIGHT={glass:.18} as const;
+/** Wave 26: after dark the glass's own (diffuse) colour is drawn `grey` of the way to its own luminance and falls to `glass` of it at full
+ *  night, so above the lit cab it reads as a dim neutral blue-grey pane, not a pale sky-blue one; gated on uWinNight, so by day nothing
+ *  changes. Pass 2 (w26 hall p1 cmp score: at 0.18 the upper glass was a near-black slab, luma 23-28 against bars of 20-22): 0.8, for
+ *  luma about 38-48 by the backdrop's 48 and 15 or more over the bars. ASSUMED. */
+export const WAVERLEY_W26_CASE_NIGHT={glass:.8,grey:.4} as const;
 export function caseGlassMaterial():THREE.MeshLambertMaterial{
  const m=paintMaterial(material('whiteSteel')),before=m.onBeforeCompile,key=m.customProgramCacheKey(),I=WAVERLEY_CASE_INTERIOR,f=(v:number)=>v.toFixed(3);
  m.onBeforeCompile=(shader,renderer)=>{
@@ -689,6 +691,7 @@ if ( uWinNight > 0.003 ) {
   float casePane = caseFace * 4.0 + step( 0.5, caseT ) + 2.0 * step( ${f(I.transom)}, caseY );
   caseLight *= ${f(1-I.paneVary/2)} + ${f(I.paneVary)} * fract( sin( casePane * 12.9898 + caseH * 78.233 ) * 43758.5453 );
   caseLight *= step( caseY, caseH - 0.01 );
+  diffuseColor.rgb = mix( diffuseColor.rgb, vec3( dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ) ), ${f(WAVERLEY_W26_CASE_NIGHT.grey)} * uWinNight );
   diffuseColor.rgb *= mix( 1.0, ${f(WAVERLEY_W26_CASE_NIGHT.glass)}, uWinNight );
   totalEmissiveRadiance += vec3( ${I.glow.map(f).join(', ')} ) * caseLight * uWinNight;
 }
