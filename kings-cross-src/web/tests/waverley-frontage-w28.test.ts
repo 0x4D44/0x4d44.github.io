@@ -62,6 +62,9 @@ test('wave 28 F1: the facade\'s Mound bays alternately set back with a cast shad
  assert.ok(back<fwd*.95,`set-back group darker (${(back/fwd).toFixed(3)})`);
  assert.ok(edge<back*.8,`the forward group's shadow at its edge (${(edge/back).toFixed(3)})`);
  assert.ok(Math.abs(at(.5,6,S)-at(B.group+1.5,6,S))<1e-6,'the street fronts not banded');
+ // pass 4d (p3: wv-overview x 590-670 banded by the bays, a dark line at x ~598): far off (a pixel over half a metre) no bays
+ const far=(u:number)=>{DERIVATIVES.width=.6;try{return luma(run(true,W,[x,6,0],{u,fw:.6}));}finally{DERIVATIVES.width=.002;}};
+ assert.ok(Math.abs(far(.5)-far(B.group+.01))<1e-6,'no bays far off');
  const C=BALMORAL_LEVELS.cornice,O=BALMORAL_W28.soffit;
  assert.ok(at(.5,C-.1,S)<at(.5,C-1.5,S)*.6,'under the cornice a deep shadow on the street fronts');
  assert.ok(at(.5,O.courses[2]-.1,S)<at(.5,O.courses[2]-.8,S)*.75,'under a string course too');

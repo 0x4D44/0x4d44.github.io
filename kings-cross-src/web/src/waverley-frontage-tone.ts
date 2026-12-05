@@ -491,7 +491,7 @@ export function frontageSlate27(slates:readonly (readonly number[])[]):string{
 // so the streaks fall unevenly, each tapered across its whole width (width .5-.95 of a cell); faded out where a column falls under `fade` px (was 4-7), so far views take none.
 export const BALMORAL_W28={gable:[.58,.57,.63] as const,gableFrom:26.0,
  streak:{sources:[8.2,12.78,16.48,20.08,23.6,25.5,29.0,32.5] as const,cells:[1.6,2.7] as const,on:[.4,.35] as const,skip:.4,width:[.5,.95] as const,len:[1.4,4.6] as const,dark:.48,fade:[6,10] as const},
- bays:{group:3,back:.85,shadow:[1.0,.5] as const,side:1},
+ bays:{group:3,back:.85,shadow:[1.0,.5] as const,side:1,far:[.22,.4] as const},
  soffit:{cornice:[.9,.5] as const,mound:.6,courses:[4.3,8.2,12.0,15.6,19.2] as const,course:[.5,.55] as const},lift:1.22} as const;
 /** BALMORAL_W28 as GLSL for a Lambert fragment program after balmoralStone27: `gate` (a GLSL float) limits it to the hotel's stone (not
  *  the tower's); `P` the hotel's street level; `facade` true in the facade's program (the bays and soffits run on its texture: `cornice`
@@ -529,7 +529,10 @@ export function balmoralStone28(gate:string,P:number,facade:false|{cornice:numbe
   float qU = vMapUv.x/${f(B.group)};
   float qBack = floor(qU)-2.0*floor(0.5*qU);
   float qE = ${B.side>0?'fract(qU)':'1.0-fract(qU)'}*${f(B.group*facade.bay)};
-  qK *= mix(1.0,${f(B.back)}*(1.0-${f(B.shadow[1])}*(1.0-smoothstep(0.0,${f(B.shadow[0])},qE))),qBack*qMound);
+  // pass 4d (the p3 score: wv-overview x 590-670 y 290-340 banded, a dark line at x ~598: these bays, not the streaks): faded out where
+  // the shadow strip falls under a few pixels (BALMORAL_W28.bays.far, m a pixel), so only the near views (the Mound's ~7 px/m) take them
+  float qNearB = 1.0-smoothstep(${f(B.far[0])},${f(B.far[1])},fwidth(qE));
+  qK *= mix(1.0,${f(B.back)}*(1.0-${f(B.shadow[1])}*(1.0-smoothstep(0.0,${f(B.shadow[0])},qE))),qBack*qMound*qNearB);
   // wave 28 (BALMORAL_W28.soffit): a hard-topped shadow under the main cornice and each string course
   float qC = ${f(facade.cornice)}-qH;
   float qSoff = (1.0-${f(O.cornice[1])})*step(0.0,qC)*(1.0-smoothstep(${f(O.cornice[0]*.55)},${f(O.cornice[0])},qC));
