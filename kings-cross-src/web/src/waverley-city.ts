@@ -1670,24 +1670,25 @@ export const SCOTT_W25={hood:{rake:.22,out:.45,jamb:.12,soffit:1,shade:.62,under
  *  - the ground arches' roll mouldings and darker reveals: SCOTT_ARCH_ROLL (waverley-city-monuments.ts).
  *  - taper: SCOTT_TIERS' scales .86/.7/.55/.42 to .84/.65/.5/.37, each stage stepped in at its gallery (R-wv3-b), the needle as it was.
  *  ASSUMED sizes and tones, by eye off R-wv3-b. */
-export const SCOTT_W26={day:{body:[.98,1.01,.88],upper:[.95,.86,.79],tip:[.78,.77,.72],sky:1.6},cornice:1.1,coping:1.17,arris:1.5, // arris 1.13 to 1.5 in W27 (SCOTT_W27)
+export const SCOTT_W26={day:{body:[.98,1.01,.88],upper:[.95,.86,.79],tip:[.78,.77,.72],sky:1.6},cornice:1.1,coping:1.17,arris:1.7, // arris 1.13 to 1.7 in W27 (SCOTT_W27)
  transom:{h:.14,at:.5,tone:1.12,under:.5}} as const;
 /** W27 C2 (1abe832f city baselines, both scorers, and the w26 p2 landing scorer, on wv-scott-monument against R-wv3-b):
- *  - gap 1, the stage openings (x 590-680 y 200-440) near-black voids, 5th percentile about 1 (R-wv3-b: lit inner reveals, depth
+ *  - gap 1, the stage openings (x 590-680 y 200-440) near-black voids, 5th percentile about 1 (pass 1b: 17 at 0.52/0.45/1.3; R-wv3-b: lit inner reveals, depth
  *    through them): each open stage's lancet reveals (jambs, sill, pointed head) in `reveal` (was SCOTT_GALLERY.tone, 0.07), the
  *    walls' inner faces seen through the far openings in `back` (was SCOTT_OPEN.inside), the stage's ceiling, lit only by the floor's
  *    bounce, in `ceiling`; the stair core and the floor keep SCOTT_OPEN.inside, the depth behind the lit reveals.
  *  - gap 2, the faces between canopies flat (x 590-680 y 180-430): the corner piers (SCOTT_W25.pier) run the stage's height down to
- *    `pierFoot` m over the walk below (were the top 3.2 m), in SCOTT_W26.arris (1.13 to 1.5): lit arrises the stage's height; the stone
+ *    `pierFoot` m over the walk below (were the top 3.2 m), in SCOTT_W26.arris (1.13 to 1.7): lit arrises the stage's height; the stone
  *    beside and over the lancets in `panel`, a recessed panel in shade between the piers and the lit tracery.
  *  - gap 3, the silhouette (R-wv3-b densely crocketed and pinnacled at every stage, flying buttresses from the corner towers): from each
- *    buttress tower's slender spire at `flyer.foot` m a flying buttress `w` m wide and `h` m deep rises to the first open stage's corner
+ *    buttress tower's slender spire at `flyer.foot` m a flying buttress `w` m wide and `h` m deep (foot, head; pass 1b: 0.55 m read as a
+ *    pole crossing the lancets) in `side` and `under` of the stone (lit by the sun's bounce, never a dark rod) rises to the first open stage's corner
  *    pier at `flyer.head` m, `flyer.crockets` knobs `knob` m up the lower half of its back (clear of the stage under the walk: waverley-city-w7.test.ts); the canopies' finials `finial` m square rising `finialH` m (were
  *    0.18 and 0.54: sub-pixel); the walks' corner pinnacles `walkSpire` m (were SCOTT_GALLERY_WALK.spire, 2.2) with crockets at `walkAt`.
  *  - gap 4, the arch surrounds shallow (x 575-735 y 430-600): SCOTT_ARCH and SCOTT_ARCH_ROLL deeper (waverley-city-monuments.ts).
  *  ASSUMED sizes and tones, by eye off R-wv3-b; the triangles inside the wave's +600 allocation. */
-export const SCOTT_W27={reveal:.52,back:.45,ceiling:1.3,pierFoot:1.1,panel:.8,
- flyer:{foot:23,head:27.5,w:.45,h:.55,crockets:[.12,.3,.48],knob:.3},finial:.3,finialH:1.6,walkSpire:3,walkAt:[.3,.65]} as const;
+export const SCOTT_W27={reveal:.75,back:.6,ceiling:2,pierFoot:1.1,panel:.8,
+ flyer:{foot:25.5,head:28.2,w:.5,h:[1.2,1.1],side:1.25,under:1.3,crockets:[.1,.25],knob:.3},finial:.3,finialH:1.6,walkSpire:3,walkAt:[.3,.65]} as const;
 /** W20 C2 (318381d5 baselines, both city scorers: from wv-scott-monument the buttresses end in plain prisms and thin spikes, the plinth,
  *  x 635-690 y 595-625, a plain dark box; R-wv3-b's buttresses rise off a stepped platform, every pinnacle crocketed and finialled):
  *  (pass 2: the slim shafts' and lesser pinnacles' crockets withdrawn, invisible from the frozen view, the w20 p1 landing scorer) each buttress base (the `baseHeight` m OSM blocks under `baseMax` m2) stands in `steps`, each
@@ -2050,8 +2051,9 @@ gablets(ring,sb+t.top);pinnacles(below,y,ring,k<SCOTT_TIERS.length-1);if(k<SCOTT
     const q=r0.reduce((m,v)=>(v[0]-c[0])*-d[0]+(v[1]-c[1])*-d[1]>(m[0]-c[0])*-d[0]+(m[1]-c[1])*-d[1]?v:m),a:Pt=[ct[0]+d[0]*.3,ct[1]+d[1]*.3],ya=sb+Fl.foot,yb=sb+Fl.head;
     const Q=(p:Pt,k:number,y:number):V3=>[p[0]+sd[0]*k*Fl.w/2,y,p[1]+sd[1]*k*Fl.w/2],L=Math.hypot(q[0]-a[0],q[1]-a[1]),up:V3=[-d[0]*(yb-ya),L,-d[1]*(yb-ya)];
     scott.poly([Q(a,-1,ya),Q(a,1,ya),Q(q,1,yb),Q(q,-1,yb)],undefined,{facing:up,color:LIT});
-    scott.poly([Q(a,1,ya-Fl.h),Q(a,-1,ya-Fl.h),Q(q,-1,yb-Fl.h),Q(q,1,yb-Fl.h)],undefined,{facing:[-up[0],-up[1],-up[2]]});
-    for(const k of [-1,1])scott.poly([Q(a,k,ya-Fl.h),Q(q,k,yb-Fl.h),Q(q,k,yb),Q(a,k,ya)].map((p,i,all)=>k>0?all[3-i]:p),undefined,{facing:[sd[0]*k,0,sd[1]*k]});
+    const [ha,hb]=Fl.h,sideC:[number,number,number]=[Fl.side,Fl.side,Fl.side],underC:[number,number,number]=[Fl.under,Fl.under,Fl.under];
+    scott.poly([Q(a,1,ya-ha),Q(a,-1,ya-ha),Q(q,-1,yb-hb),Q(q,1,yb-hb)],undefined,{facing:[-up[0],-up[1],-up[2]],color:underC});
+    for(const k of [-1,1])scott.poly([Q(a,k,ya-ha),Q(q,k,yb-hb),Q(q,k,yb),Q(a,k,ya)],undefined,{facing:[sd[0]*k,0,sd[1]*k],color:sideC});
     for(const f of Fl.crockets){const x=a[0]+(q[0]-a[0])*f,z=a[1]+(q[1]-a[1])*f,yy=ya+(yb-ya)*f,e=Fl.knob/2;
      stonePyramid(scott,[[x-e,z-e],[x+e,z-e],[x+e,z+e],[x-e,z+e]],yy-.05,yy+Fl.knob*1.6,LIT);}}}
  }

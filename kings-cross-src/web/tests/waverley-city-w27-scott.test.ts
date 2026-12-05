@@ -8,7 +8,7 @@ import * as City from '../src/waverley-city.ts';
 import * as Mon from '../src/waverley-city-monuments.ts';
 import {buildWaverleyCityLandmarks,SCOTT_TIERS} from '../src/waverley-city.ts';
 
-type W27={reveal:number;back:number;ceiling:number;pierFoot:number;panel:number;flyer:{foot:number;head:number;w:number;h:number;crockets:readonly number[];knob:number};finial:number;finialH:number;walkSpire:number;walkAt:readonly number[]};
+type W27={reveal:number;back:number;ceiling:number;pierFoot:number;panel:number;flyer:{foot:number;head:number;w:number;h:readonly [number,number];side:number;under:number;crockets:readonly number[];knob:number};finial:number;finialH:number;walkSpire:number;walkAt:readonly number[]};
 const w27=()=>{const W=(City as unknown as {SCOTT_W27?:W27}).SCOTT_W27;assert.ok(W,'SCOTT_W27');return W;};
 const flat={heightAt:()=>0,rangeUnder:()=>({min:0,max:0,mean:0})};
 const mesh=<T>(fn:(p:THREE.BufferAttribute,c:THREE.BufferAttribute,n:THREE.BufferAttribute)=>T):T=>{const built=buildWaverleyCityLandmarks(flat);
@@ -38,14 +38,16 @@ test('W27 C2 gap 2: the corner piers run the stage\'s height in the lit arris; t
 
 test('W27 C2 gap 3: a flying buttress from each corner tower to the first stage; finials and walk pinnacles at native size',()=>{
  const W=w27(),F=W.flyer;
- assert.ok(F.head>F.foot+3&&F.foot>20&&F.head<SCOTT_TIERS[0].top,`flyer ${F.foot} to ${F.head} m`);
+ assert.ok(F.head>F.foot+2&&F.foot>20&&F.head<SCOTT_TIERS[0].top,`flyer ${F.foot} to ${F.head} m`);
  assert.ok(F.w>=.35&&F.knob>=.25,'about 3 px or more at the frozen view (wave-26: sub-pixel members bead)');
+ // pass 1b: 0.55 m deep in the stone's own tone read as a dark pole across the lancets: a deep slab, its sides and underside lit
+ assert.ok(F.h.every(h=>h>=1)&&F.side>1&&F.under>1,`flyer ${F.h.join('/')} m deep, side ${F.side}, under ${F.under}`);
  assert.ok(W.finial>=.25&&W.finialH>=1.2,`finial ${W.finial}x${W.finialH}`);
  assert.ok(W.walkSpire>City.SCOTT_GALLERY_WALK.spire&&W.walkAt.length>=2,'taller, more crocketed walk pinnacles');
  // sloped faces between the flyer's foot and head: its top (lit) and its underside, one of each for each of the four towers
  mesh((p,c,n)=>{let top=0,under=0;for(let i=0;i<p.count;i++){const y=p.getY(i),ny=n.getY(i),h=Math.hypot(n.getX(i),n.getZ(i));
-   if(y<F.foot-F.h-.01||y>F.head+.01||h<.3||Math.abs(ny)<.3)continue;
-   if(ny>0&&grey(c,i,Mon.SCOTT_FACES.lit))top++;else if(ny<0&&grey(c,i,1))under++;}
+   if(y<F.foot-F.h[0]-.01||y>F.head+.01||h<.3||Math.abs(ny)<.3)continue;
+   if(ny>0&&grey(c,i,Mon.SCOTT_FACES.lit))top++;else if(ny<0&&grey(c,i,F.under))under++;}
   assert.ok(top>=4*4&&under>=4*4,`${top} flyer top, ${under} underside corners`);});
 });
 
