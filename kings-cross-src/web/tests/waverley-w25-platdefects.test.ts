@@ -8,7 +8,7 @@ import {Glsl} from './glsl.ts';
 import {unpackWaverleyScene} from '../../core/waverley-data.ts';
 import dataFile from '../src/data/waverley-scene.json' with {type:'json'};
 import {WAVERLEY_FOOTBRIDGE_FOOTPRINTS,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_STATION_ROOF_ID,waverleyStationRoof} from '../src/waverley-station.ts';
-import {addFlagWear,guideTexture,WAVERLEY_W7_MEMBERS,WAVERLEY_W8_GUIDE,waverleyGuideChain,waverleyPlateBearings,waverleyPlateLine,waverleyStationPlan,WAVERLEY_W16_PLATE_GIRDER,WAVERLEY_W25_BEARING,WAVERLEY_W25_GUIDE,WAVERLEY_W25_PAVING,WAVERLEY_PAINT} from '../src/waverley-station-structure.ts';
+import {addFlagWear,guideTexture,WAVERLEY_W7_MEMBERS,WAVERLEY_W8_GUIDE,waverleyGuideChain,waverleyPlateBearings,waverleyPlateLine,waverleyStationPlan,WAVERLEY_W16_PLATE_GIRDER,WAVERLEY_W25_BEARING,WAVERLEY_W25_GUIDE,WAVERLEY_W25_PAVING,WAVERLEY_W27_PAVING,WAVERLEY_PAINT} from '../src/waverley-station-structure.ts';
 import {stripChains} from '../src/furniture.ts';
 import {buildWaverleyScene} from '../src/waverley-scene.ts';
 import {material} from '../src/materials.ts';
@@ -32,13 +32,15 @@ test('W25 S3 1: the platform paving is cooler and darker than the map it carries
 });
 
 test('W25 S3 1: the guidance strip darkened and cooled with the paving, so it keeps its contrast; the soffits\' white texel untouched',()=>{
- const t=guideTexture(),d=t.image.data as Uint8Array,K=WAVERLEY_W25_PAVING.guide;
+ // Re-pinned wave 27 (deliberately; station baselines 1abe832f, S3 item 1: the strip "a hard-edged painted stripe"): the texels are
+ // wave 25's factors times WAVERLEY_W27_PAVING.guide, which lifts the strip into the worn line; the product still darker and cooler than the map.
+ const t=guideTexture(),d=t.image.data as Uint8Array,K=WAVERLEY_W25_PAVING.guide.map((k,i)=>k*WAVERLEY_W27_PAVING.guide[i]!);
  try{
   assert.deepEqual([...d.slice(0,4)],[255,255,255,255]);
   const rib=WAVERLEY_W7_MEMBERS.guideColor,band=WAVERLEY_W8_GUIDE.bandColor;
   assert.deepEqual([...d.slice(4,7)],[(rib>>16)&255,(rib>>8)&255,rib&255].map((v,i)=>Math.round(v*K[i]!)),'a rib');
   assert.deepEqual([...d.slice(12,15)],[(band>>16)&255,(band>>8)&255,band&255].map((v,i)=>Math.round(v*K[i]!)),'the band between');
-  assert.ok(K[0]<K[1]&&K[1]<K[2]&&K[2]<1,'darker and cooler');
+  assert.ok(K[0]!<K[1]!&&K[1]!<K[2]!&&K[2]!<1,'darker and cooler');
  }finally{t.dispose();}
 });
 

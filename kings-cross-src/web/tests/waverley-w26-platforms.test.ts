@@ -27,7 +27,9 @@ test('W26 S3: the flags near even (no whole-flag blocks), and one soft worn line
  // pass 3 (w26 p1 cmp score: blue-grey clouds that do not follow the flags): the broad stains and soft patches at a quarter strength
  assert.ok(WAVERLEY_W26_PAVING.clouds<=.3);assert.match(fs,/float wear = 0\.0600 \* stain/);assert.match(fs,/\(1\.0 - 0\.0375 \* patchWorn\)/);
  assert.match(fs,/diffuseColor\.rgb \*= vec3\(0\.9650, 0\.9200, 0\.8800\);/,'pass 2: wave 25\'s mean tone kept');
- assert.match(fs,/float walkBand = smoothstep\(1\.9000, 2\.4000, coperD\) \* \(1\.0 - smoothstep\(3\.0000, 3\.5000, coperD\)\);/);
+ // Re-pinned wave 27 (deliberately; station baselines 1abe832f, S3 item 1: "a hard-edged painted stripe with pale streaks beside it"):
+ // the line moved onto the guidance strip and broken along it (WAVERLEY_W27_PAVING.walk, waverley-w27-platforms.test.ts); still soft both sides.
+ assert.match(fs,/float walkBand = smoothstep\(1\.7000, 2\.1000, walkD\) \* \(1\.0 - smoothstep\(2\.5000, 3\.0000, walkD\)\);/);
 });
 
 test('W26 S4: a black signal head hung under every cage, two red lamps over a white plate on each face, above the train envelope',()=>{

@@ -155,7 +155,13 @@ export const WAVERLEY_GLOBE={ball:.17,equator:.19,neck:.06,foot:.12,gallery:0x8a
   *  the same 12-triangle box serves. The shade is `shade` grey outside, `reflector` white inside; only the bowl glows full, the reflector
   *  by `innerGlow` of it (lit by the lamp it hangs over), the shade's outside by day only (`shadeDay` of the bowl's day light, R-wv1-b's
   *  pale shades under the white roof). Light positions and pools unchanged. Sizes and shades ASSUMED from R-wv1-b, b2, b3. */
- shadeCut:-.02,bowl:.09,bowlDrop:.07,shade:0x9da2a5,reflector:0xeeebe2,innerGlow:.45,shadeDay:.45,
+ /** Wave 27, S4 item 6 (station baselines 1abe832f s1: "b2 shows a row of bowl pendants on long drops; the model has short dome lamps"):
+  *  the opal bowl the lamp's main form, `bowl` .09 -> .125 m round a centre `bowlDrop` .07 -> .04 m under the shade's, so it fills the
+  *  mouth and hangs as far out of it (its foot .165 m under the centre, was .16), and the shade an exact hemisphere (`shadeCut` -.02 -> 0,
+  *  wave 9's limit), a shallower cap over it. The fitting's height, its rod to the tray (about 1.2 m) and the night heads and pools are
+  *  unchanged (a lower globe moves the pinned halo and pool heights, station-lamps.ts). Inside the 12-triangle box; no triangles.
+  *  ASSUMED, R-wv1-b2. */
+ shadeCut:0,bowl:.125,bowlDrop:.04,shade:0x9da2a5,reflector:0xeeebe2,innerGlow:.45,shadeDay:.45,
  /** Wave 9 fix (w9 fixes p1 score, item 2: in wv-platform-5-west, about (1030,170) and (920,250), the far shades low in contrast against the
   *  pale lattice and the far shade's lip ragged): the shade a step darker (0xb4b9bc -> 0x9da2a5, its day share .55 -> .45), and its lip
   *  widened with distance: the cut drops `lip` m per metre from the eye (about a pixel at the capture's 60-degree, 800-pixel view), so a
@@ -518,7 +524,7 @@ export function waverleyFurnitureBatches(fp:WaverleyFurniturePlan):WaverleyFurni
   const P=(u:number,v:number,y:number):V3=>[c.x+n[0]*u+d[0]*v,y,c.z+n[1]*u+d[1]*v],hu=F.cageAcross/2,hv=F.cageAlong/2;
   const corners:[number,number][]=[[-hu,-hv],[hu,-hv],[hu,hv],[-hu,hv]];
   for(let i=0;i<4;i++){const [u0,v0]=corners[i],[u1,v1]=corners[(i+1)%4];cages.poly([P(u0,v0,bot),P(u1,v1,bot),P(u1,v1,top),P(u0,v0,top)],[[0,0],[1,0],[1,1],[0,1]],{color:C.cage});}
-  cages.poly(corners.map(([u,v])=>P(u,v,bot)),[[0,0],[1,0],[1,1],[0,1]],{facing:[0,-1,0],color:C.cage});
+  if(WAVERLEY_W27_CAGE.floor)cages.poly(corners.map(([u,v])=>P(u,v,bot)),[[0,0],[1,0],[1,1],[0,1]],{facing:[0,-1,0],color:C.cage}); // wave 27: no floor (WAVERLEY_W27_CAGE)
   const hy=bot-F.headHeight/2,uv=(k:number)=>Array.from({length:k},()=>solid) as [number,number][];
   // wave 26 (F.signalHead): the head's ends open, two bigger lamps and a white plate on each face
   const H=F.signalHead,k0=cages.count;cages.box([c.x,hy,c.z],[F.headWidth,F.headHeight,F.headDepth],{rotY:c.rotY,color:C.head,skip:['+y','+x','-x']});
@@ -569,15 +575,22 @@ export const WAVERLEY_CAGE_FRAME_SHADE=60;
  *  R-wv1-b2 shows mesh): the far tint 0.4 -> 0.48, and between the drawn wires a `veil` of the wire's grey (the mesh too fine to resolve
  *  between the wires the map draws), so a face reads as a grey wire screen with the roof seen dimly through it, not an empty frame. ASSUMED. */
 export const WAVERLEY_CAGE_FAR={tint:.48,farShade:110,veil:.22} as const;
+/** Wave 27, S4 item 5 (station baselines 1abe832f s2: "the signal cages are compact solid-looking grid boxes", wv-platform-11-east
+ *  x 268-310 and x 722-900, y 265-345; R-wv1-b2: tall open mesh cages, the roof seen through them): the wires `pitch` px apart (12
+ *  before, about 0.16 m on the 1.0 m face), so at the near cages' 40-50 px a face is about a third wire, not over half; the veil between
+ *  them `veil` (wave 6's floor; .22 before) and the far tint `tint` (.48), so a far cage stays a grey wire box (wave 6's ruling) but
+ *  lighter; and the floor face left out (`floor` false), so from the platform a cage is seen through, not as a box over its head
+ *  (2 triangles a cage fewer). Wire width and the frame unchanged (no thinner members: the wave-26 beading lesson). ASSUMED, R-wv1-b2. */
+export const WAVERLEY_W27_CAGE={pitch:20,veil:.15,tint:.42,floor:false} as const;
 let cageMap:THREE.DataTexture|undefined;
 export function cageTexture():THREE.DataTexture{
  if(cageMap)return cageMap;
- const n=128,pitch=12,frameShade=WAVERLEY_CAGE_FRAME_SHADE,mips:{data:Uint8Array;width:number;height:number}[]=[];
+ const n=128,pitch=WAVERLEY_W27_CAGE.pitch,frameShade=WAVERLEY_CAGE_FRAME_SHADE,mips:{data:Uint8Array;width:number;height:number}[]=[];
  for(let w=n,k=0;w>=1;w/=2,k++){
   const d=new Uint8Array(w*w*4),fine=pitch/2**k>=3,f=fine?WAVERLEY_FURNITURE.cageFrame/2**k:1,p=pitch/2**k,wire=Math.max(1,2/2**k);
   for(let j=0;j<w;j++)for(let i=0;i<w;i++){
    const q=4*(j*w+i),frame=i<f||j<f||i>=w-f||j>=w-f||w<=2,mesh=fine&&((i%p)<wire||(j%p)<wire);
-   d[q]=d[q+1]=d[q+2]=frame?(fine?frameShade:WAVERLEY_CAGE_FAR.farShade):255;d[q+3]=frame||mesh?255:Math.round(255*(fine?WAVERLEY_CAGE_FAR.veil:WAVERLEY_CAGE_FAR.tint));
+   d[q]=d[q+1]=d[q+2]=frame?(fine?frameShade:WAVERLEY_CAGE_FAR.farShade):255;d[q+3]=frame||mesh?255:Math.round(255*(fine?WAVERLEY_W27_CAGE.veil:WAVERLEY_W27_CAGE.tint)) // wave 27: lighter (WAVERLEY_W27_CAGE);
   }
   mips.push({data:d,width:w,height:w});
  }

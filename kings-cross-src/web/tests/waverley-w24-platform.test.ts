@@ -65,8 +65,11 @@ test('W24 S3 p2: wear along the walking line as an even darkening plus worn whol
  // dark"; R-wv1-b2: a darker worn line 1-2 m in from the tactile strip): the walking line is WAVERLEY_W26_PAVING.walk, one narrower,
  // darker even band (1.9-3.5 m, .2 since w26 pass 5: "a clear darker band") and the worn whole flags in it are withdrawn (waverley-w26-platforms.test.ts pins both); same tolerances.
  const W26=WAVERLEY_W26_PAVING.walk;
- assert.match(fs,/float walkBand = smoothstep\( ?1\.9000, 2\.4000, coperD\) \* \(1\.0 - smoothstep\(3\.0000, 3\.5000, coperD\)\);/);
- assert.match(fs,/diffuseColor\.rgb \*= \(1\.0 - 0\.2000 \* walkWear\)/);
+ // Re-pinned wave 27 (deliberately; station baselines 1abe832f, S3 item 1: the band beside the guidance strip "a hard-edged painted
+ // stripe with pale streaks beside it"; R-wv1-b2: a soft, narrow, irregular scuff): the line is WAVERLEY_W27_PAVING.walk, centred on
+ // the strip and broken along it (waverley-w27-platforms.test.ts pins it); the even soft band and its darkness bound kept, same tolerance.
+ assert.match(fs,/float walkBand = smoothstep\(1\.7000, 2\.1000, walkD\) \* \(1\.0 - smoothstep\(2\.5000, 3\.0000, walkD\)\);/);
+ assert.match(fs,/diffuseColor\.rgb \*= \(1\.0 - 0\.1800 \* walkWear\)/);
  assert.ok(!/walkN\b|141\.7/.test(fs),'the p1 mottle noise is gone');
  assert.doesNotMatch(fs,/\* slabWorn\)[^\n]*slabNear \* waverleyWalk\);/,'no worn whole flags (wave 26)');
  assert.ok(K.dark<=.1&&K.flag<=.15&&W26.dark<=.22&&W26.flag===0);

@@ -632,6 +632,11 @@ totalEmissiveRadiance += uStationLampLevel*shopGlass*shopGrade*vec3(${N.shopColo
  *  `stockVary` darker. ASSUMED. */
 export const WAVERLEY_SHOP_FITOUT = {grade:[.08,.3] as const, ceiling:.22, shelf:.07, shelfPitch:.42, shelfDark:.7, post:.08, postPitch:.9, postDark:.6, stock:.3, stockVary:.45} as const;
 
+/** Wave 27 night (station baselines 1abe832f): `fill`, linear, of the paving's own colour added after dark between the pendants' pools
+ *  (p11-east x 0-450, y 600-800 near black, MEASURED 3,6,17), for about 15-20 sRGB there; `rails`, the distant rails' line colour at
+ *  full night (sRGB; by day 0xc3c8cc): a dim steel line a little over the night ballast, not a white glow. Pass 2 (own capture p1: the
+ *  fill lifted 3-6 to 15-23 there but cool, the rails at 0x3a3f46 near lost in the Mound's throat): the fill a shade warm, the rails a step up. ASSUMED, set from captures. */
+export const WAVERLEY_W27_NIGHT={fill:[.026,.024,.022] as const,rails:0x474d55} as const;
 export function createWaverleyGlow(scene: THREE.Object3D, sky?: THREE.Mesh): NightLayer & {dispose():void} {
   const level = {value:0}, undo: (()=>void)[] = [];
   const nightPrograms: THREE.Material[] = [];
@@ -932,7 +937,13 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb,fogColor,castleVeil);
   }
   // Only this platform's sky contribution falls at night. Pendants, train
   // headlamps and daytime materials retain their own light, with no rig change.
-  patch('waverley-platform-surfaces',[0,0,0],'1.0',false,'',true);
+  // Wave 27 (station baseline 1abe832f s2, section 3: "long stretches between pools are near-black, p11-east x 0-450, y 600-800",
+  // MEASURED 3,6,17 on BASE): a little lamp fill on the paving between the pools (WAVERLEY_W27_NIGHT.fill). Night program only: the day
+  // text is main's ('' at level 0).
+  patch('waverley-platform-surfaces',[0,0,0],'1.0',false,lit=>lit?`
+// waverley-w27-paving-fill-begin
+totalEmissiveRadiance += uStationLampLevel*diffuseColor.rgb*vec3(${WAVERLEY_W27_NIGHT.fill.map(glsl).join(',')});
+// waverley-w27-paving-fill-end`:'',true);
   if (!box.isEmpty()) {
     // The hotel cornices share a batch with bridges. Restrict the hotel wash
     // to the hotel's own bounds and upper storeys.
@@ -1361,6 +1372,12 @@ reflectedLight.indirectDiffuse = mix(reflectedLight.indirectDiffuse,vec3(dot(ref
   // Wave 14 (furniture): the cable trays' colour toward WAVERLEY_TRAY_NIGHT after dark (a uniform; white, the day's, at level 0)
   const trays = (scene.getObjectByName('waverley-cable-trays') as THREE.Mesh | undefined)?.material as THREE.MeshLambertMaterial | undefined;
   if (trays) undo.push(() => trays.color.setRGB(1,1,1));
+  // Wave 27 (station baseline 1abe832f s1, section 3: "the rails read as bright white lines across the throat", wv-waverley-bridge-mound
+  // night y 560-800): the distant rails' lines (waverley-scene.ts, unlit display colour) toward WAVERLEY_W27_NIGHT.rails after dark, a dim
+  // steel sheen, not a glow. A colour, not a program: the day colour is kept at level 0 and restored on dispose.
+  const distantRails = (scene.getObjectByName('waverley-distant-rails') as THREE.LineSegments | undefined)?.material as THREE.LineBasicMaterial | undefined;
+  const railsDay = distantRails?.color.clone(), railsNight = new THREE.Color(WAVERLEY_W27_NIGHT.rails);
+  if (distantRails && railsDay) undo.push(() => distantRails.color.copy(railsDay));
   // wave 11 fix: the bridge decks' night program (Waverley Bridge's deck pools, waverley-frontage.ts) recompiles at the night switch
   {const deck = (scene.getObjectByName('waverley-bridge-decks') as THREE.Mesh | undefined)?.material as THREE.Material | undefined;
    // the weather layer freezes the deck's cache key when it wraps the material, so the night variant is keyed here (created after it)
@@ -1409,6 +1426,7 @@ vWaverleyRoofAirWorld = (modelMatrix*roofAirPosition).xyz;`);
       WAVERLEY_REAR_COLUMN_NIGHT.level.value = level.value; // wave 7: the rear columns darken after dark
       if (bridgeShade) bridgeShade.color.setRGB(...WAVERLEY_BRIDGE_SHADE.glow.map(v=>v*level.value) as [number,number,number]);
       if (trays) trays.color.setRGB(...WAVERLEY_TRAY_NIGHT.map(v=>1+(v-1)*level.value) as [number,number,number]);
+      if (distantRails && railsDay) distantRails.color.copy(railsDay).lerp(railsNight, level.value); // wave 27 (WAVERLEY_W27_NIGHT.rails)
       // These Waverley-owned materials keep their day programs and sort IDs.
       // Select the alternate program only when this layer is lit.
       if (hasNight() !== wasNight) for (const material of nightPrograms) material.needsUpdate = true;
