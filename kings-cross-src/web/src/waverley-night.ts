@@ -22,9 +22,10 @@ import { NORTH_BRIDGE, WAVERLEY_BRIDGE_LAMPS, WAVERLEY_BRIDGE_SHADE, WAVERLEY_RE
 // wash, 67,68,84, with no lamp pool): the deck-side pool `innerGain` times as strong (its core held at the old peak by the pool's cap), so
 // it reads from the lamp behind the eye and falls off along the parapet, still nothing between lamps (ASSUMED, tuned from captures)
 // wave 29 (F4/F6 night, frontage baseline 47e0174d s1: that near parapet, x 0-500 y 500-800, still a flat lavender-grey 84,76,84 with no
-// pool gradient): the deck-side pool reaches `innerReach` 8 m (was 6), so the warm falls off along the parapet away from the lamp
-// behind the eye, and the moon's share falls with it (ASSUMED, tuned from captures)
-export const WAVERLEY_BRIDGE_PARAPET = { reach: 3.2, gain: 0.16, colour: [1.0, 0.5, 0.15], inner: [-0.25, 1.15], innerReach: 8, moon: 0.5, innerGain: 2 } as const;// p1 fix pass 2: br6 patches peaked at 127,109,108 (base 51,62,85), too bright and pink
+// pool gradient): the deck-side pool reaches `innerReach` 6.4 m (was 6; the most that still leaves nothing half way to the next lamp,
+// the wave-11 rule) at `innerGain` 2.5 (was 2), so the warm falls off along the parapet away from the lamp behind the eye over about
+// 11 m, and the moon's share falls with it (own p1 at 8 m read the gradient but lit the parapet between lamps; ASSUMED, tuned)
+export const WAVERLEY_BRIDGE_PARAPET = { reach: 3.2, gain: 0.16, colour: [1.0, 0.5, 0.15], inner: [-0.25, 1.15], innerReach: 6.4, moon: 0.5, innerGain: 2.5 } as const;// p1 fix pass 2: br6 patches peaked at 127,109,108 (base 51,62,85), too bright and pink
 import { WAVERLEY_W7_IRON_NIGHT ,WAVERLEY_W8_GUIDE_MESH, WAVERLEY_W28_TRACKBED} from './waverley-station-structure.ts';
 import { WAVERLEY_TRAY_NIGHT } from './waverley-furniture.ts';
 import { WAVERLEY_LEVELS } from './waverley-mesh.ts';

@@ -13,9 +13,9 @@ import { unit } from './waverley-frontage-mesh.ts';
 // Own capture (p1): at night the darker top hid the lamplit platforms under the deck (wv-waverley-bridge-mound night): by day only, the
 // share taken from the veil's own opacity, which the night thins (WAVERLEY_BRIDGE_SHADE.night): whole at the day's, none at full night.
 // Wave 29 (F4, frontage baseline 47e0174d s1 gap 2: the void uniformly near-black, Mound x 220-1280 y 485-540; R-wv2-b: darkest just
-// under the deck, lifting toward the canopies and columns below): the dark falls off from just under the girders (grade 0.1-0.6, was
-// 0.45-0.85), so the void grades down toward the platforms. ASSUMED, tuned from captures.
-export const WAVERLEY_VOID_W28 = { top: 0.95, grade: [0.1, 0.6] as readonly number[] } as const;
+// under the deck, lifting toward the canopies and columns below): the dark falls off from just under the girders (grade 0.1-0.7, was
+// 0.45-0.85; own p1's 0.6 lifted the far wall to ~40), so the void grades down toward the platforms. ASSUMED, tuned from captures.
+export const WAVERLEY_VOID_W28 = { top: 0.95, grade: [0.1, 0.7] as readonly number[] } as const;
 export const waverleyVoidGlsl = (): string => {
   const day = WAVERLEY_BRIDGE_SHADE.opacity, night = day * (1 - WAVERLEY_BRIDGE_SHADE.night);
   return `diffuseColor.a=max(diffuseColor.a,${WAVERLEY_VOID_W28.top.toFixed(3)}*vShadeAlpha*(1.0-smoothstep(${WAVERLEY_VOID_W28.grade.map((v) => v.toFixed(3)).join(',')},vColor.r))*clamp((opacity-${night.toFixed(4)})/${(day - night).toFixed(4)},0.0,1.0));`;

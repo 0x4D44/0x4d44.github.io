@@ -7,10 +7,10 @@ import type { Batch, V3 } from './materials.ts';
 /** Wave 29 (F3, frontage baseline 47e0174d s2 gap 2: the right span's arch ribs plain grey bands, wv-north-bridge-west x 930-1120
  *  y 305-370, with no plate or rivet detail; R-wv1-a: a riveted plate rib, its web in plates butted at cover-plate joints): each outer
  *  rib's west (the F3 eye's) web is laid in plates `segments` of the rib's 24 segments long (about 4.5 m), every other plate a step
- *  `alt` darker, and a cover plate `half` m either side of each joint and `proud` m proud of the web, between the flanges, in `strap`
+ *  `alt` darker (own p1's 0xd3cab1 and 0xaba391 read only at 4x), and a cover plate `half` m either side of each joint and `proud` m proud of the web, between the flanges, in `strap`
  *  (a shade, so the joint line reads at the right span's ~9 px a metre: 0.3 m, about 3 px). The east webs keep their plain web (unseen
  *  from F3). ASSUMED sizes and tones (photo-scaled off R-wv1-a). */
-export const NORTH_RIB_PLATES = { segments: 2, alt: 0xd3cab1, strap: 0xaba391, half: 0.15, proud: 0.04 } as const;
+export const NORTH_RIB_PLATES = { segments: 2, alt: 0xcbc2a8, strap: 0x9c9483, half: 0.15, proud: 0.04 } as const;
 
 /** Lay the plates on one outer rib whose faces were drawn from vertex `from` (12 four-vertex faces a segment, the web at profile edge
  *  `face`), its cross-sections `sections` (12 profile points each). West webs only (profile edge 9). */
