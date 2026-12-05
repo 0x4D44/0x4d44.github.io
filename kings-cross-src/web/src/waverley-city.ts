@@ -697,10 +697,15 @@ export const MODERN_STONE={rgb:[1.62,1.54,1.34] as const, // pass 2: 1.3 still r
  *  shades round, and the cone's eave stands `flare` m out of the shaft (a lit slate rim over a shadowed soffit), as a turret's roof does.
  *  ASSUMED flare. */
 export const CALTON_ROAD_BLOCK={id:'way/119743867',stone:[1.15,.92,.87] as const,at:[239.3,-122.0] as Pt,r:2.4,sides:16,over:3.2,cap:4.2,windowed:3.6,blind:[.8,.84,.88] as const,flare:.35} as const;
-/** The turret's shaft vertices (those on its circle, from position index `from` on) given the radial normal (CALTON_ROAD_BLOCK, W27). */
+/** Pass 2 (own capture p1: the radial normals moved the shaft's luma by 2-6 at most, d2 y 470, the bounce filling its turned side): the
+ *  shaft's colour graded round it too, `shade[0]` plus `shade[1]` times the normal's south share (z: the sunlit side, screen right in d2),
+ *  so it darkens toward its north limb as R-wv3-d2's turret does. ASSUMED. */
+export const TURRET_SHADE=[1.06,.13] as const; // the north limb .93, so the windowed band's stone stays over 1 (the W13/W20 lit-stone rule)
+/** The turret's shaft vertices (those on its circle, from position index `from` on) given the radial normal and TURRET_SHADE (W27). */
 function roundTurret(b:Batch,from:number):void{
- const T=CALTON_ROAD_BLOCK,P=b.positions,N=b.normals;
- for(let i=from;i<P.length;i+=3){const dx=P[i]-T.at[0],dz=P[i+2]-T.at[1],l=Math.hypot(dx,dz);if(Math.abs(l-T.r)<1e-3){N[i]=dx/l;N[i+1]=0;N[i+2]=dz/l;}}
+ const T=CALTON_ROAD_BLOCK,P=b.positions,N=b.normals,C=b.colors;
+ for(let i=from;i<P.length;i+=3){const dx=P[i]-T.at[0],dz=P[i+2]-T.at[1],l=Math.hypot(dx,dz);if(Math.abs(l-T.r)<1e-3){N[i]=dx/l;N[i+1]=0;N[i+2]=dz/l;
+  if(b.colored){const k=TURRET_SHADE[0]+TURRET_SHADE[1]*dz/l;C[i]*=k;C[i+1]*=k;C[i+2]*=k;}}}
 }
 /** W21 C5 (city scorer s2 and the w20 fabric scorer, 8987e54d: a cream block in the panorama, x ~977-987, y ~410, (131,127,113) on its walls):
  *  MEASURED (Node raycast, .scratch/pick.mts) it is way/289545765, an OSM building=office in the New Town's Georgian blocks west of St

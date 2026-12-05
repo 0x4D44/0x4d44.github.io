@@ -9,7 +9,7 @@ import {buildWaverleyScene} from '../src/waverley-scene.ts';
 import {caltonCrag} from '../src/waverley-city-monuments.ts';
 import {SALISBURY_BAND} from '../src/waverley-salisbury.ts';
 import {buildBurialGround,BURIAL_STONES} from '../src/waverley-city-burial.ts';
-import {CALTON_ROAD_BLOCK} from '../src/waverley-city.ts';
+import {CALTON_ROAD_BLOCK,TURRET_SHADE} from '../src/waverley-city.ts';
 import {Batch} from '../src/materials.ts';
 
 const scene=buildWaverleyScene({lighting:false});
@@ -43,6 +43,10 @@ test('W27 C4: the Calton Road turret shades round (radial normals on its shaft) 
  for(const name of ['waverley-building-walls','waverley-building-ashlar']){const m=scene.group.getObjectByName(name) as THREE.Mesh,P=m.geometry.getAttribute('position'),N=m.geometry.getAttribute('normal');
   for(let i=0;i<P.count;i++){const dx=P.getX(i)-T.at[0],dz=P.getZ(i)-T.at[1],l=Math.hypot(dx,dz);if(Math.abs(l-T.r)>1e-3)continue;shaft++;if(Math.abs(N.getX(i)*dx/l+N.getZ(i)*dz/l-1)<1e-3)radial++;}}
  assert.ok(shaft>=64,`${shaft} shaft vertices`);assert.equal(radial,shaft,'every shaft vertex takes its radial normal');
+ // and graded round: the south limb's stone lighter than the north limb's (pass 2)
+ {const m=scene.group.getObjectByName('waverley-building-ashlar') as THREE.Mesh,P=m.geometry.getAttribute('position'),C=m.geometry.getAttribute('color');let s=0,n=0;
+  for(let i=0;i<P.count;i++){const dx=P.getX(i)-T.at[0],dz=P.getZ(i)-T.at[1];if(Math.abs(Math.hypot(dx,dz)-T.r)>1e-3)continue;if(dz>.9*T.r)s=Math.max(s,C.getY(i));if(dz<-.9*T.r)n=Math.max(n,C.getY(i));}
+  assert.ok(TURRET_SHADE[1]>0&&s>=1.2*n,`south ${s.toFixed(3)} against north ${n.toFixed(3)}`);}
  const m=scene.group.getObjectByName('waverley-building-tops') as THREE.Mesh,P=m.geometry.getAttribute('position');let rim=0;
  for(let i=0;i<P.count;i++)if(Math.abs(Math.hypot(P.getX(i)-T.at[0],P.getZ(i)-T.at[1])-(T.r+T.flare))<1e-3)rim++;
  assert.ok(T.flare>=.25&&rim>=2*T.sides,`${rim} cone eave vertices at the flare`);

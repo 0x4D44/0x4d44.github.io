@@ -288,16 +288,19 @@ export const CALTON_CRAG={...CASTLE_CRAG,box:[262,356,-160,-100],
  clumpTones:['#2e4220','#4f6a2a','#2a3a1e','#67792f','#3d5424','#5a5e2c','#22301a'] as const,from:264,to:354,step:3,north:-160,
  /** W27 C4 (both city baselines, 1abe832f: the crag under the Governor's House, d2 x 230-420, y 350-470, "a grassy incline with flat
   *  facet slabs"; R-wv3-d2: a steep rock face from the House's foot to the road): the face stands where the ground has fallen `height`
-  *  (12 to 22 m, plus up to `jitter` 7 to 6) under the crest, out to `reach` (24 to 30 m), so the cliff drops to near the road (the 16 m DTM
+  *  (12 to 20 m, plus up to `jitter` 7 to 2) under the crest, out to `reach` (24 to 30 m), so the cliff drops to near the road (the 16 m DTM
   *  falls about 28 m there, MEASURED) instead of stopping half way and leaving the DTM's 50 degree ramp as a grassy slope under it. ASSUMED. */
- height:22,jitter:6,reach:30,floor:2,ledgeFall:.4,
+ /** Pass 2 (own capture p1: an olive shelf over the cliff, d2 x 187-287, y 357-390; the deeper face's foot zig-zagged 3.9 m section to
+  *  section against the wave-4 rule's 3.5): `height` 20, `jitter` 2 (the foot steadier, worst step 2.6 m, MEASURED) and `ledgeFall` .4 to
+  *  .3, so the top shelf lies flatter and hides above the d2 eye (y 19) behind the face's rim. */
+ height:20,jitter:2,reach:30,floor:2,ledgeFall:.3,
  /** W26 C4 (both city scorers, f3184577: the crag in wv-calton-hill-d2, x 190-420, y 350-460, "flat brown facet slabs"; R-wv3-d2: a
   *  dark red-brown weathered rock face): the tones darker and redder, about 15% under the old ('#4a3d34','#52443a','#3f352e','#574a3e',
   *  '#463b33'); the ground ramp's rock (CALTON_ROCK_FACE) takes their mean too. ASSUMED. */
  /** W27 C4 (both city baselines, 1abe832f: "flat red-brown facet slabs", d2 x 235-350, y 360-430, MEASURED there (37,19,12), near black
   *  and red; R-wv3-d2: dark weathered grey-brown rock, MEASURED in the photo at about 0.9 of the Governor's House walls' value, with no red
   *  cast): grey-brown, red at most 8 over green, about 1.7 times the W26 tones' value, so the face in shade lands near 45-50 luma. ASSUMED. */
- tones:['#5a5650','#625d55','#4e4b46','#686259','#57534c'] as const,smooth:3,lift:-.25,rough:.4,fall:0,band:1,face:.9,
+ tones:['#5c5650','#655d55','#504a45','#6a6259','#59524c'] as const,smooth:3,lift:-.25,rough:.4,fall:0,band:1,face:.9,
  /** wave 4 (scorer: a faint brown zig-zag stripe along the crag in wv-overview): the face height swings over a 48 m wave, not from one 3 m
   *  section to the next, so the face's foot (where the ground has fallen that far) no longer zig-zags across the slope. ASSUMED. */
  jitterWave:48,
@@ -1104,7 +1107,7 @@ export function scottStatue(b:Batch,c:Pt,plinth:number,white:[number,number,numb
  *  and lays scrub over it where a two-octave noise on `cells` m passes `at` (soft between), `share` opaque, in CALTON_SCRUB-like greens
  *  between `dark` and `light` (linear) by a `toneCell` m noise, more on up-facing ground (`up`, normal y from up[0] to up[1] lifting the
  *  mask from `ledge` to 1). Zero triangles. ASSUMED shares and tones, after R-wv3-d2. */
-export const CALTON_CRAG_BREAKUP={patch:2.4,fine:.8,tone:[.7,1.18] as const,fade:[260,520] as const,cells:[5.5,2] as const,mix:[.6,.4] as const,at:[.42,.52] as const, // own capture p1: at .5-.6 the scrub hid under a third; p2: the steep central slab still bare, so `ledge` .55 to .85
+export const CALTON_CRAG_BREAKUP={patch:2.4,fine:.8,tone:[.7,1.18] as const,fade:[260,520] as const,cells:[5.5,2] as const,mix:[.6,.4] as const,at:[.46,.56] as const, // W27 pass 2 (own capture: olive over most of the deeper cliff): .42-.52 to .46-.56; own capture p1: at .5-.6 the scrub hid under a third; p2: the steep central slab still bare, so `ledge` .55 to .85
  
  share:.9,dark:[.016,.024,.009] as const,light:[.05,.062,.02] as const,toneCell:1.6,up:[.25,.65] as const,ledge:.85} as const;
 export function caltonCragBreakup<M extends THREE.Material>(m:M):M{
