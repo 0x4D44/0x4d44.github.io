@@ -8,7 +8,7 @@ import {Glsl} from './glsl.ts';
 import {unpackWaverleyScene} from '../../core/waverley-data.ts';
 import dataFile from '../src/data/waverley-scene.json' with {type:'json'};
 import {WAVERLEY_FOOTBRIDGE_FOOTPRINTS,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_STATION_ROOF_ID,waverleyStationRoof} from '../src/waverley-station.ts';
-import {addFlagWear,guideTexture,WAVERLEY_W7_MEMBERS,WAVERLEY_W8_GUIDE,waverleyGuideChain,waverleyPlateBearings,waverleyPlateLine,waverleyStationPlan,WAVERLEY_W16_PLATE_GIRDER,WAVERLEY_W25_BEARING,WAVERLEY_W25_GUIDE,WAVERLEY_W25_PAVING,WAVERLEY_W27_PAVING,WAVERLEY_PAINT} from '../src/waverley-station-structure.ts';
+import {addFlagWear,guideTexture,WAVERLEY_W7_MEMBERS,WAVERLEY_W8_GUIDE,waverleyGuideChain,waverleyPlateBearings,waverleyPlateLine,waverleyStationPlan,WAVERLEY_W16_PLATE_GIRDER,WAVERLEY_W25_BEARING,WAVERLEY_W26_BEARING,waverleyW26BearingSoffit,WAVERLEY_W25_GUIDE,WAVERLEY_W25_PAVING,WAVERLEY_W27_PAVING,WAVERLEY_PAINT} from '../src/waverley-station-structure.ts';
 import {stripChains} from '../src/furniture.ts';
 import {buildWaverleyScene} from '../src/waverley-scene.ts';
 import {material} from '../src/materials.ts';
@@ -80,7 +80,10 @@ test('W25 section 4: a white iron bearing wraps the plate girder\'s foot on each
   rc.setFromCamera(new THREE.Vector2(x/640-1,1-y/400),cam);const h=rc.intersectObject(scene().group,true)[0]!;
   assert.equal(h.object.name,'waverley-columns-and-furniture',`(${x}, ${y})`);
   const col=(h.object as THREE.Mesh).geometry.getAttribute('color'),c=new THREE.Color(col.getX(h.face!.a),col.getY(h.face!.a),col.getZ(h.face!.a));
-  const k=WAVERLEY_W25_BEARING.soffit;assert.ok(Math.abs(c.r-iron.r*k)<1e-3&&Math.abs(c.b-iron.b*k)<1e-3&&c.r>plate.r*1.5,`(${x}, ${y}) the white iron soffit, lifted, not the plate girder's paint (${c.toArray().map(v=>v.toFixed(2))})`);}
+  // re-pinned (Waverley wave 26 roof, S2 item 2 deliberately: both f3184577 scorers named this soffit "a plain tan-grey box"; it now takes
+  // the bounce's warmth divided out, WAVERLEY_W26_BEARING, on the moulded seat's panel or its rim; same rays, same tolerance; was iron x k)
+  const k=WAVERLEY_W25_BEARING.soffit,want=[1,WAVERLEY_W26_BEARING.rim].map(t=>waverleyW26BearingSoffit([iron.r,iron.g,iron.b],t,k));
+  assert.ok(want.some(w=>Math.abs(c.r-w[0])<1e-3&&Math.abs(c.b-w[2])<1e-3)&&c.r>plate.r*1.5,`(${x}, ${y}) the white iron soffit, lifted, not the plate girder's paint (${c.toArray().map(v=>v.toFixed(2))})`);}
  assert.ok(WAVERLEY_W25_BEARING.soffit>1&&WAVERLEY_W25_BEARING.soffit<4);
 });
 

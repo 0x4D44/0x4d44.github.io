@@ -673,6 +673,17 @@ export const WAVERLEY_W17_GIRDER_LINES={refs:['10'] as readonly string[]} as con
  *  paint lifted `soffit` x (linear; the platform's bounce: a downward face takes almost no light in the scene). 14 triangles a
  *  column, in the columns' and fittings' draw. ASSUMED sizes, read off R-wv1-b, R-wv1-b3. */
 export const WAVERLEY_W25_BEARING={half:.65,out:.04,drop:.03,rise:.3,end:.02,soffit:3.2} as const;
+/** Wave 26, S2 item 2 (station baselines f3184577 s1 and s2, both: "the bearing on the capital, wv-roof-underside x 562-605, y 140-153, is
+ *  a plain tan-grey box; b3 shows white ironwork seated on the capital"; MEASURED on BASE there 108,98,82: a downward face takes only the
+ *  platform's warm bounce, a third as much blue as red). The soffit's paint is wave 25's `soffit` lift times `white` per channel (linear),
+ *  the bounce's warmth divided back out (MEASURED light per unit paint there .068, .050, .029 r, g, b), so it reads the white of the
+ *  shaft; and it is moulded: a raised panel `drop` m under the soffit, `inset` m in from its outline all round, with its four edges in
+ *  the plain paint at `edge` (they face sideways, so they catch the sky and draw the moulding's line), the rim round it at `rim` of the
+ *  panel's white, so the seat reads as a stepped iron bearing, not a box. 10 triangles a bearing, in the columns' and fittings' draw.
+ *  ASSUMED sizes, read off R-wv1-b, R-wv1-b3. */
+export const WAVERLEY_W26_BEARING={white:[2.4,3.1,4.1] as const,drop:.035,inset:.07,edge:1.1,rim:.82} as const;
+/** The bearing's soffit paint (WAVERLEY_W26_BEARING): the iron, wave 25's lift `k`, the bounce divided out, at `tone`. */
+export function waverleyW26BearingSoffit(iron:Rgb,tone:number,k:number):Rgb{const W=WAVERLEY_W26_BEARING.white;return [iron[0]*k*W[0]*tone,iron[1]*k*W[1]*tone,iron[2]*k*W[2]*tone];}
 /** The plate girders' bearings (WAVERLEY_W25_BEARING): [from, to] in plan, along the girder, one a column the plate line touches. */
 export function waverleyPlateBearings(plan:Pick<WaverleyStationPlan,'columns'|'spans'|'bridged'>):[Pt,Pt][]{
  const H=WAVERLEY_W25_BEARING,seen=new Set<string>(),out:[Pt,Pt][]=[];
@@ -1169,7 +1180,13 @@ function structureBatches(plan:WaverleyStationPlan,detail:boolean):WaverleyStruc
   bar(fittings,[p[0],ym,p[1]],[q[0],ym,q[1]],w,h,C.iron,['up','down']);
   // its soffit, the face the eye sees from the platform, in the paint lifted by `soffit` (the platform's pale bounce, which the scene's
   // hemisphere light does not give a downward face: pass 2 capture, at the plain paint it read 67 luma against the chords' 102, MEASURED)
-  const sw=w/2,k=B.soffit;fittings.poly([[p[0]-nx*sw,yb,p[1]-nz*sw],[q[0]-nx*sw,yb,q[1]-nz*sw],[q[0]+nx*sw,yb,q[1]+nz*sw],[p[0]+nx*sw,yb,p[1]+nz*sw]],undefined,{facing:[0,-1,0],color:[C.iron[0]*k,C.iron[1]*k,C.iron[2]*k]});
+  const sw=w/2,k=B.soffit;fittings.poly([[p[0]-nx*sw,yb,p[1]-nz*sw],[q[0]-nx*sw,yb,q[1]-nz*sw],[q[0]+nx*sw,yb,q[1]+nz*sw],[p[0]+nx*sw,yb,p[1]+nz*sw]],undefined,{facing:[0,-1,0],color:waverleyW26BearingSoffit(C.iron,WAVERLEY_W26_BEARING.rim,k)});
+  // wave 26 (WAVERLEY_W26_BEARING): the moulded seat, a raised panel under the soffit with its four edges
+  {const M=WAVERLEY_W26_BEARING,y0=yb-M.drop,i=M.inset,ai=sw-i,P=(e:Pt,s:number,a:number,y:number):V3=>[e[0]+dx*s+nx*a,y,e[1]+dz*s+nz*a];
+   fittings.poly([P(p,i,-ai,y0),P(q,-i,-ai,y0),P(q,-i,ai,y0),P(p,i,ai,y0)],undefined,{facing:[0,-1,0],color:waverleyW26BearingSoffit(C.iron,1,k)});
+   const edge=M.edge,ec:Rgb=[C.iron[0]*edge,C.iron[1]*edge,C.iron[2]*edge];
+   for(const [e0,s0,a0,e1,s1,a1,f]of [[p,i,-ai,q,-i,-ai,[-nx,0,-nz]],[q,-i,ai,p,i,ai,[nx,0,nz]],[p,i,ai,p,i,-ai,[-dx,0,-dz]],[q,-i,-ai,q,-i,ai,[dx,0,dz]]] as [Pt,number,number,Pt,number,number,V3][])
+    fittings.poly([P(e0,s0,a0,y0),P(e1,s1,a1,y0),P(e1,s1,a1,yb),P(e0,s0,a0,yb)],undefined,{facing:f,color:ec});}
   // its two ends closed (a box's ends are left open, bar()): a thin plate across each, flush with the end, faces only
   for(const [e,k]of [[p,1],[q,-1]] as [Pt,number][]){const m:V3=[e[0]+dx*k*B.end/2,ym,e[1]+dz*k*B.end/2];bar(fittings,[m[0]-nx*w/2,ym,m[2]-nz*w/2],[m[0]+nx*w/2,ym,m[2]+nz*w/2],B.end,h,C.iron,['up','down']);}}
  for(const l of plan.lamps){
@@ -1547,8 +1564,72 @@ export const WAVERLEY_W15_GRIME={patch:7,fine:2.3,patchDepth:.3,from:.35,to:.8,n
  *  and each node's soot (WAVERLEY_W15_GRIME nodeDepth) is scaled by value noise on world plan position `scale` m across, from `low` where
  *  the noise is under `from` to full where it is over `to`, so neighbouring joints differ and many are clean. Tones ASSUMED, R-wv1-b3. */
 export const WAVERLEY_W16_GRIME={scale:3.1,low:.12,from:.3,to:.75} as const;
+/** Wave 26, S2 items 1 and 3 (station baselines f3184577 s1 and s2, both: "chords and diagonals are plain square bars, wv-roof-underside
+ *  x 0-1230, y 60-200; R-wv1-b3 shows slender riveted angle and flange sections with an open web"; "the plan diagonals still dominate the
+ *  far roof in wv-platform-5-west y 0-150; in R-wv1-b the transverse lattice girders lead"). In the ironwork's section shading, near only
+ *  (pass 6: where the kept strip spans at least `px[1]` px, below; far members keep BASE's width and do not shimmer):
+ *  - a lattice flat (the gutter girders' diagonals, the Warren webs) is cut to the middle `flat` of its width (the shader discards the
+ *    rest, as wave 21's gusset outline), so the web opens (pass 6: what is left is one solid face);
+ *  - a gusset vertical's bar narrows by the same share (its gusset plates at the chords keep their flare);
+ *  - a side face (a chord's, rafter's or purlin's web) carries the dark shadow line of the angles' toes, `toe[1]` of its depth just above
+ *    the bottom flange's edge band and under the top flange's, at `toeTone`, so the chord reads as flanged angles, not a bar;
+ *  - a plan brace (the angle class) is cut to the middle `brace` of its width, and `braceTone` x its tone, so it sits slighter and paler
+ *    than the transverse girders.
+ *  Shader only, no triangles. ASSUMED proportions and tones, read off R-wv1-b, R-wv1-b3 (no published section). */
+// Pass 6 (scorer, roof p1: "the thinned plan braces and gusset verticals render as beaded, stair-stepped chains flecked with light pixels",
+// wv-platform-5-west x 450-680, y 0-120 and three more views): the cut was gated on the face's on-screen width, so a brace a few px wide
+// kept a sub-2-px strip, and the angle's lit-toe sub-strip was thinner still. Now each cut is gated on what it KEEPS: in full where the
+// kept strip spans at least `px[0]` px, none where it would span `px[1]` px or less (so the strip never drops under ~`px[1]`/keep px),
+// and the kept flat is one solid face (no leg or toe sub-strips). Far braces keep their width; braceTone carries the subduing there.
+// Wave 27 (w26 roof p3 HOLD, dotted seams on the cut braces and webs, wv-roof-underside x 1120-1200 y 0-80): the gate read fwidth of the
+// face's fract()-wrapped coordinate, which spikes on the quads along a face's outer edge, so the cut switched off there and left a dotted
+// sliver of the full-width outline; the gate now reads the unwrapped coordinate's span, and each cut is a one-pixel coverage ramp
+// (alphaToCoverage, addIronProfile), not a hard discard.
+/** Wave 27, S2 item 3 (station baselines 1abe832f s1 and s2, both: "the gutter or valley lines have no separate member or shading; in
+ *  R-wv1-b3 they read as dark longitudinal lines", wv-platform-11-east y 0-250): the valley trough's sloped walls and sole (UV classes
+ *  WAVERLEY_W21_STEEL.gutter.cls[0] and [1]) are shaded `1 - trough` darker (an offset, so wave 21's steps between the shadow line, the
+ *  wall, the sole and its edges keep their size: W21 S2's test), the inside of a U-section open only to the glass,
+ *  while its rolled lip keeps its lit face, so each gutter reads from the platform as a dark line edged by a pale lip. Shading only, the
+ *  paint stays the white iron. Wave 26's toe lines (WAVERLEY_W26_SECTION.toe) also no longer fade out along a receding chord: where they
+ *  would go under a pixel the web takes their mean tone instead. ASSUMED tone, read off R-wv1-b, R-wv1-b3. No triangles. */
+// Pass 4 (w27 roof p1 score: "a faint staircase along the cut edges at 4-6x", wv-footbridge-p11 x 482-503 y 10-32 and x 937-995 y 1-20,
+// wv-roof-underside x 1129-1175 y 45-57, wv-platform-5-west x 920-960 y 40-80): the WAVERLEY_W26_SECTION cuts' coverage ramp is `ramp`
+// px wide, not 1, so the frame's MSAA samples step more finely across it.
+export const WAVERLEY_W27_GUTTER={trough:.68,ramp:1.5} as const;
+export const WAVERLEY_W26_SECTION={px:[6,3] as const,flat:.55,toe:[.14,.12] as const,toeTone:.5,toeNear:[.15,.35] as const,brace:.5,braceTone:1.1} as const;
+function w26SectionChunk():string{
+ const S=WAVERLEY_W26_SECTION,U=WAVERLEY_W8_IRON_UV,K=WAVERLEY_W21_STEEL,F=WAVERLEY_W20_STEEL.flat,f=(x:number)=>x.toFixed(4);
+ const open=(keep:number,w:string)=>`(1.0-smoothstep(${f(keep/S.px[0])},${f(keep/S.px[1])},${w}))`;
+ return `  // waverley-iron-w26-begin (wave 26, WAVERLEY_W26_SECTION)
+  float w26W = max(fwidth(vIronUv.y)/${f(U.span)},1e-4);
+  if (abs(ironCls-${f(WAVERLEY_W11_WEB_RIVETS.cls)}) < 0.5) {
+    float w26Keep = mix(1.0,${f(S.flat)},${open(S.flat,'w26W')});
+    waverleyIronCover = min(waverleyIronCover,clamp(0.5+(0.5*w26Keep-abs(ironF-0.5))/(${f(WAVERLEY_W27_GUTTER.ramp)}*w26W),0.0,1.0));
+  } else if (abs(ironCls-${f(K.gusset.cls)}) < 0.5) {
+    float w26GEnd = min(ironF,1.0-ironF);
+    float w26GPx = max(fwidth(vIronUv.x),1e-4);
+    float w26GHalf = ${f(F/2)}*mix(1.0,${f(S.flat)},${open(F*S.flat,'w26GPx')})+max(0.0,1.0-w26GEnd/${f(K.gusset.height)})*${f(K.gusset.width/2-F/2)};
+    waverleyIronCover = min(waverleyIronCover,clamp(0.5+(w26GHalf-abs(vIronUv.x))/(${f(WAVERLEY_W27_GUTTER.ramp)}*w26GPx),0.0,1.0));
+  } else if (abs(ironCls-${f(U.web)}) < 0.5) {
+    float w26ToeNear = 1.0-smoothstep(${f(S.toeNear[0])},${f(S.toeNear[1])},ironW);
+    float w26Lo = smoothstep(${f(U.flangeBottom)}-ironW,${f(U.flangeBottom)}+ironW,ironF)*(1.0-smoothstep(${f(U.flangeBottom+S.toe[0])}-ironW,${f(U.flangeBottom+S.toe[0])}+ironW,ironF));
+    float w26Hi = smoothstep(${f(1-U.flangeTop-S.toe[1])}-ironW,${f(1-U.flangeTop-S.toe[1])}+ironW,ironF)*(1.0-smoothstep(${f(1-U.flangeTop)}-ironW,${f(1-U.flangeTop)}+ironW,ironF));
+    ironK *= 1.0-${f(1-S.toeTone)}*mix(${f(S.toe[0]+S.toe[1])},max(w26Lo,w26Hi),w26ToeNear); // wave 27: far, the toe lines' mean tone (no line ends partway)
+  } else if (abs(ironCls-${f(U.angle)}) < 0.5) {
+    waverleyIronCover = min(waverleyIronCover,clamp(0.5+(0.5*mix(1.0,${f(S.brace)},${open(S.brace,'w26W')})-abs(ironF-0.5))/(${f(WAVERLEY_W27_GUTTER.ramp)}*w26W),0.0,1.0));
+    ironK *= ${f(S.braceTone)};
+  } else if (ironCls > ${f(WAVERLEY_W21_STEEL.gutter.cls[0]-.5)} && ironCls < ${f(WAVERLEY_W21_STEEL.gutter.cls[1]+.5)}) {
+    ironK = max(ironK-${f(1-WAVERLEY_W27_GUTTER.trough)},0.05); // wave 27: the trough's walls and sole in its own shade (WAVERLEY_W27_GUTTER)
+  }
+  waverleyIronCut = max(waverleyIronCut,1.0-step(1e-3,waverleyIronCover));
+  // waverley-iron-w26-end`;
+}
 export function addIronProfile(material:THREE.MeshLambertMaterial):void{
  const before=material.onBeforeCompile,key=material.customProgramCacheKey(),U=WAVERLEY_W8_IRON_UV,V=WAVERLEY_W24_STEEL,W=WAVERLEY_W15_GRIME,K=WAVERLEY_W21_STEEL,f=(x:number)=>x.toFixed(4);
+ // wave 27 (w26 roof p3 HOLD: the cut flats and braces' edges beaded into dotted seams): the WAVERLEY_W26_SECTION cuts are a coverage
+ // ramp a pixel wide, which alphaToCoverage turns into the frame's MSAA samples (as the trees' LEAF_SOFT rim); the colour overwrites as an
+ // opaque draw would and the frame's alpha is kept, so a partly covered edge does not show the page through it
+ material.alphaToCoverage=true;material.blending=THREE.CustomBlending;material.blendEquation=THREE.AddEquation;material.blendSrc=THREE.OneFactor;material.blendDst=THREE.ZeroFactor;material.blendSrcAlpha=THREE.ZeroFactor;material.blendDstAlpha=THREE.OneFactor;
  // wave 10 (WAVERLEY_W10_RIVETS): `out` = a rivet head's tone `across` m off its row: a small bright dot, faded where a pixel is coarse
  const R=WAVERLEY_W10_RIVETS,G=WAVERLEY_W12_RIVETS,rivet=(across:string,out:string,pitch:number=G.pitch,dot:number=R.dot,lit:number=R.lit,group=true)=>`float ${out}Px = fwidth(vIronUv.x);
     float ${out}R = length(vec2(abs(fract(vIronUv.x/${f(pitch)})-0.5)*${f(pitch)},${across}));
@@ -1570,6 +1651,7 @@ float waverleyIronNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);
 // waverley-iron-profile-begin
 float waverleyIronGlowK = 1.0;
 float waverleyIronCut = 0.0;
+float waverleyIronCover = 1.0; // wave 27 (WAVERLEY_W26_SECTION): the cut's coverage, alphaToCoverage
 if (vIronUv.y > 1.5) {
   float ironCls = floor(vIronUv.y);
   float ironF = fract(vIronUv.y)/${f(U.span)};
@@ -1638,10 +1720,12 @@ if (vIronUv.y > 1.5) {
     float legLit = 1.0-smoothstep(${f(U.legEdge)}-ironW,${f(U.legEdge)}+ironW,ironF);
     ironK = mix(${f(U.legFace)},1.0,legLit);
   }
+${w26SectionChunk()}
   diffuseColor.rgb *= ironK;
 }
 // waverley-iron-profile-end
 if (waverleyIronCut > 0.5) discard; // wave 21: the gusset plate's outline (WAVERLEY_W21_STEEL.gusset)
+diffuseColor.a *= waverleyIronCover; // wave 27: the w26 cuts antialiased (alphaToCoverage), not a discard's stair-step
 #ifndef FLAT_SHADED
 // wave 20 (WAVERLEY_W20_STEEL.sunFlat): a lattice flat whose broad face looks north or south (the Warren girders' webs, along the
 // platforms) takes the sun full on and read paler than the gutter girders' flats beside it, which face east and west

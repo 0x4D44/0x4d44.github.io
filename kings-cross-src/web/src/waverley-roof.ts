@@ -653,6 +653,88 @@ function w25SunFaceChunk():string{
 #endif
 // waverley-roof-w25-sun-end`;
 }
+/** Wave 26, S1 item 2 (station baselines f3184577 s1 and s2, both: "the near slopes, wv-roof-from-north-bridge x 560-1240, y 440-620,
+ *  read as a fine-ribbed grey sheet / a faint pane grid; wv1-a shows dark reflective glass crossed by bright, heavy aluminium cassette
+ *  bars"; w25 roof p3: the bars step about 2 against the glass, wv1-a about 6 or more). By day only (faded with WAVERLEY_SHEEN_DAY, so
+ *  the night program's output at full night is unchanged), after wave 25's chunk, and only where a bar period is large on screen: a
+ *  0.3 m mullion period (WAVERLEY_W22_CASSETTE.mullion) spans `near[1]` px or more (S1's near rows, 10-15 px a period; pass 2: the cabin's
+ *  slope too, at 5 m - 10 m was the nearest slope alone in the p1 capture) at full strength,
+ *  none by `near[0]` px, so the mid and far rows keep BASE's glass and gable contrast and nothing turns to a tile grid or comb (wave 22,
+ *  w25 p2); and fading again where a period spans more than about 1/`close[0]` px (WAVERLEY_W22_CASSETTE.close: the nearest glass of
+ *  wv-waverley-bridge-east, 40-140 px a period, read as broad white stripes). There the mullions (the cassettes' long edges, down the fall
+ *  line) are bright aluminium `width` m wide, `lift` over the pane, in place of wave 22's faint lift and wave 25's dark line (both divided
+ *  back out), and the glass between `pane` x, a darker reflective glass. Pass 3 (own p2 capture: in wv-calton-hill-d2's near rows the
+ *  brightened cross joints with the bars drew a white cell grid, wave 22's held defect): the cross joints stay wave 22's, so the near
+ *  slopes read as bright stripes down the fall line, as R-wv1-a. ASSUMED sizes and tones, read off R-wv1-a; no published section. */
+// Pass 4 (own p3 capture: in wv-waverley-bridge-east the nearest glass, 25-80 px a period, took 7-20 px white stripes, wave 22 pass 3's
+// defect): the bars fade out again where a period spans more than 1/`close[1]` px, gone by 1/`close[0]` px (S1's rows stay in).
+// Pass 6 (scorer, roof p1: "the far slope is brightest and reads as white stripes", wv-waverley-bridge-east x 320-600, y 430-510; "the bars
+// stop partway along one slope", wv-roof-from-north-bridge x 690-720, y 490-540; "thinner and denser, a fine rhythm as R-wv3-d2"; the
+// near slopes of wv-north-bridge-west and wv-calton-hill-d2 bold and even): each bar at most `maxPx` px wide on screen (so the nearest
+// glass carries fine lines, not broad stripes, and the close fade-out is gone: the strength only grows with the on-screen period, so the
+// bars fade with distance); the mullion bars in from a 0.3 m period of `near[0]` px to full by `near[1]` px (a wider ramp, so a slope's
+// bars fade out along it instead of stopping), and a bar midway between them in from `half[0]` px to `half[1]` px, so the near rows
+// carry a finer rhythm; softer: `lift` and `pane` nearer 1. (Own roof26p6: a bar every half mullion gated on the half period lost S1's
+// near furrow; the mullion bars keep their gate.)
+// Wave 27 (w26 roof p3, S1 to 9: "the far slope, wv-waverley-bridge-east x 380-660 y 450-510, still covers 23-32% (aim <= 10%)"; "the
+// near furrow's cross joints, wv-roof-from-north-bridge x 640-800 y 480-540, read as a light grid"): the bars fade where the slope is
+// seen edge-on, from full where |N.V| is `graze[1]` or more to none by `graze[0]` (MEASURED by projecting the frozen cameras onto the
+// 21.8 degree slopes, the faces toward the eye: wv-waverley-bridge-east's far slope .15-.36; wv-roof-from-north-bridge .42-.66,
+// wv-north-bridge-west .55-.60, wv-calton-hill-d2 .50-.67), as glass seen at grazing takes the sky and hides its bars; and where the
+// bars are in, wave 22's cross joints keep `lap` of their lift, faint laps under the bright fall-line bars, not a grid. Pass 2 (own p1
+// capture: the grid's cross lines are the cassette map's own transoms, waverley-station-textures.ts cassettes: a bar `tex[0]` of the
+// 2.4 m tile wide at u 0 and a secondary `tex[1]` wide at u 0.5, #a9adb0 / #9a9ea1 on a ~#5d6266 pane): their box-filtered share of
+// the pixel is divided down to `lap` of their lift too, taken as `texLift` (MEASURED on the BASE capture: the near transoms read 20-27%
+// over the pane beside them, wv-roof-from-north-bridge x 700-760; pass 2's 2.2, from the map's colours, turned them to dark lines in
+// wv-north-bridge-west).
+// Wave 27 pass 4 (w27 roof p1 score, LAND narrow: "the near-furrow grid, wv-roof-from-north-bridge x 620-820 y 480-545, reads as graph
+// paper - bright continuous transoms at nearly bar brightness and spacing; wv1-a's transoms are dimmer than the bars, about 3x the bar
+// pitch apart, staggered between bays"; own diagnostic capture roof27dbg, each layer drawn in its own colour: the strong cross lines
+// are the cassette map's 1.2 m transoms where wave 22's joints and the transom glint fall on them, continuous across every bay): where
+// the bars are in, the map's transoms and wave 22's joints are divided out whole (`lap` 0), and
+// the slope carries its own transoms, one every `transom.every` m up the slope, `transom.width` m wide (at most `transom.maxPx` px),
+// `transom.lift` over the pane (under the bars' `lift`), shifted half a period on every other `transom.column` m column across the
+// slope (each cassette's pair of panes), so they step from bay to bay instead of running on as a ruled line.
+// Pass 5 (own p5 capture, a diagnostic render of this chunk's factors: the remaining cross lines were this chunk's own bars, whole rows
+// lit along the glazing mesh's UV seams, where fwidth of the map coordinate spikes, so the bars widened to maxPx x that and their gates
+// opened): the bars' and transoms' footprints come from the view-space position along world z and x instead (the map's plan y and x).
+export const WAVERLEY_W26_GLASS_BARS={near:[3,7] as const,half:[8,14] as const,maxPx:1.5,width:.04,lift:1.7,pane:.92,graze:[.3,.42] as const,lap:0,tex:[.02,.012] as const,texLift:.3,
+ transom:{every:1.2,column:.6,width:.03,maxPx:1,lift:.45}} as const;
+function w26GlassBarsChunk():string{
+ const B=WAVERLEY_W26_GLASS_BARS,C=WAVERLEY_W22_CASSETTE,S=WAVERLEY_W25_SUN_FACE,f=(v:number)=>v.toFixed(4);
+ return `// waverley-roof-w26-bars-begin
+#if NUM_DIR_LIGHTS > 0 && defined(USE_MAP)
+{
+  vec2 w26Plan = vMapUv*vec2(${WAVERLEY_STATION_TEXTURES.cassettes.tile.map(v=>v.toFixed(3)).join(',')});
+  float w26U = w26Plan.y/${f(C.mullion)};
+  // wave 27 pass 5: the footprints from the view-space position along plan y (world z) and x, continuous across the glazing's UV seams,
+  // where fwidth of the map coordinate spikes and the bars (sized and gated by it) lit whole seam rows as cross lines
+  vec3 w27Zv = normalize((viewMatrix*vec4(0.0,0.0,1.0,0.0)).xyz);
+  vec3 w27Xv = normalize((viewMatrix*vec4(1.0,0.0,0.0,0.0)).xyz);
+  float w26Fw = max(fwidth(dot(vViewPosition,w27Zv)),1e-5)/${f(C.mullion)};
+  float w26Near = 1.0-smoothstep(${f(1/B.near[1])},${f(1/B.near[0])},w26Fw);
+  float w26Half = 1.0-smoothstep(${f(1/B.half[1])},${f(1/B.half[0])},w26Fw);
+  float w26Wf = min(${f(B.width/C.mullion)},${f(B.maxPx)}*max(w26Fw,1e-4));
+  float w26Old = waverleyRoofBar(w26U,${f(C.width/C.mullion)})*(1.0-smoothstep(${f(C.mullionNear[0])},${f(C.mullionNear[1])},w26Fw))*mix(${f(C.closeFloor)},1.0,smoothstep(${f(C.close[0])},${f(C.close[1])},w26Fw));
+  float w26Sun = smoothstep(${f(S.sun[0])},${f(S.sun[1])},dot(normalize(normal),directionalLights[0].direction));
+  float w26Was = mix(1.0+${f(C.lift)}*w26Old,1.0-${f(S.bar)}*w26Old,w26Sun);
+  float w26Bar = max(waverleyRoofBarFw(w26U,w26Wf,w26Fw),w26Half*waverleyRoofBarFw(w26U+0.5,w26Wf,w26Fw));
+  float w26Face = smoothstep(${f(B.graze[0])},${f(B.graze[1])},abs(dot(normalize(normal),normalize(vViewPosition))));
+  float w26JointU = w26Plan.x/${f(C.joint.every)};
+  float w26Joint = ${f(C.joint.lift)}*waverleyRoofBar(w26JointU,${f(C.joint.width/C.joint.every)})*(1.0-smoothstep(${f(C.mullionNear[0])},${f(C.mullionNear[1])},fwidth(w26JointU)));
+  float w26Tex = ${f(B.texLift)}*max(waverleyRoofBar(w26Plan.x/${f(WAVERLEY_STATION_TEXTURES.cassettes.tile[0])},${f(B.tex[0])}),waverleyRoofBar(w26Plan.x/${f(WAVERLEY_STATION_TEXTURES.cassettes.tile[0])}-0.5,${f(B.tex[1])}));
+  float w27TFw = max(fwidth(dot(vViewPosition,w27Xv)),1e-5)/${f(B.transom.every)};
+  float w27Col = floor(w26Plan.y/${f(B.transom.column)});
+  float w27TU = w26Plan.x/${f(B.transom.every)}+0.5*(w27Col-2.0*floor(0.5*w27Col));
+  float w27T = waverleyRoofBarFw(w27TU,min(${f(B.transom.width/B.transom.every)},${f(B.transom.maxPx)}*w27TFw),w27TFw);
+  float w26Gate = w26Near*w26Face*WAVERLEY_SHEEN_DAY;
+  float w26K = mix(1.0,(${f(B.pane)}+${f(B.lift)}*w26Bar)/w26Was*(1.0+${f(B.lap)}*w26Joint)/(1.0+w26Joint)*(1.0+${f(B.lap)}*w26Tex)/(1.0+w26Tex)*(1.0+${f(B.transom.lift)}*w27T),w26Gate);
+  reflectedLight.directDiffuse *= w26K;
+  reflectedLight.indirectDiffuse *= w26K;
+}
+#endif
+// waverley-roof-w26-bars-end`;
+}
 /** Add the sky sheen to the top cassettes' Lambert program, after the lights (and the roof shade) are summed. */
 export function addRoofSheen(material:THREE.MeshLambertMaterial):void{
  const before=material.onBeforeCompile,key=material.customProgramCacheKey(),S=WAVERLEY_ROOF_SHEEN,G=WAVERLEY_ROOF_GLARE,T=WAVERLEY_ROOF_TRANSOM_GLINT,V=WAVERLEY_ROOF_SILVER,W=WAVERLEY_ROOF_W10_GLASS,B=WAVERLEY_W12_CASSETTE_BARS;
@@ -663,6 +745,13 @@ export function addRoofSheen(material:THREE.MeshLambertMaterial):void{
 // the share of the pixel covered by pulses of width w every 1 (box-filtered), wave 12's fine cassette bars
 float waverleyRoofBar( float u, float w ) {
   float fw = max( fwidth( u ), 1e-4 );
+  float a = u-0.5*fw;
+  float b = u+0.5*fw;
+  return clamp( ( ( floor( b )*w+min( fract( b ), w ) )-( floor( a )*w+min( fract( a ), w ) ) )/fw, 0.0, 1.0 );
+}
+// wave 27 (WAVERLEY_W26_GLASS_BARS.transom): the same pulse share over a given footprint fw (a staggered coordinate's own fwidth
+// jumps at each step)
+float waverleyRoofBarFw( float u, float w, float fw ) {
   float a = u-0.5*fw;
   float b = u+0.5*fw;
   return clamp( ( ( floor( b )*w+min( fract( b ), w ) )-( floor( a )*w+min( fract( a ), w ) ) )/fw, 0.0, 1.0 );
@@ -732,6 +821,7 @@ float waverleyRoofBar( float u, float w ) {
 // waverley-roof-bar-lines-end
 ${w22CassetteChunk()}
 ${w25SunFaceChunk()}
+${w26GlassBarsChunk()}
 // waverley-roof-transom-begin
 #if NUM_DIR_LIGHTS > 0 && defined(USE_MAP)
 {

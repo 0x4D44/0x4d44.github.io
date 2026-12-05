@@ -250,6 +250,23 @@ export const WAVERLEY_ROOF_BAY_ACROSS = { reach: 6, level: .85 } as const;
  *  and withdrawn, as it lit round 21's dark Calton probe and warmed round 22's dark glass between pools). The map feeds only the night
  *  program. ASSUMED reach, level and extent. */
 export const WAVERLEY_W22_ROOF_SPILL = { reach: 20, level: .8, x: [60, 125] as const } as const;
+/** Wave 26, S1 night (station baselines f3184577, s1: "wv-roof-from-north-bridge's near bays glow an opaque warm tan, like planks
+ *  (x 575-1040, y 485-600), while neighbouring bays are dark blue-grey"; MEASURED on BASE there luma median 86, 74,72,74 mean, against
+ *  51 and 34 in the bays behind, x 600-1000 / y 440-470 and x 480-1000 / y 410-440): through the glazing seen from above, where the
+ *  interior light is in the broad mid band (from `from` to `to` of the map, and falling off again from `core[0]` to `core[1]`, so the
+ *  pendant glints and the dark glass between pools keep the round 21-27 pins), the glow is drawn toward `level` of its luminance in a
+ *  paler, less amber glass white (`cool`, linear; still red over green over blue, as WAVERLEY_ROOF_POOL_WHITE's rule), `share` of the
+ *  way, so the near bays sit nearer their neighbours' dark blue-grey and lose the tan. Night program only (the transmission block is the
+ *  night variant's; the day shader is untouched). ASSUMED level and tint. */
+export const WAVERLEY_W26_ROOF_NIGHT_EVEN = { from: .15, to: .35, core: [.45, .55] as const, level: .66, cool: [1, .9, .76] as const, share: .85 } as const;
+export function w26RoofNightEven(): string {
+  const E = WAVERLEY_W26_ROOF_NIGHT_EVEN;
+  return `  // waverley-roof-w26-even-begin (wave 26, WAVERLEY_W26_ROOF_NIGHT_EVEN)
+  float w26Strong = uStationLampLevel*smoothstep(${glsl(E.from)},${glsl(E.to)},interiorLight)*(1.0-smoothstep(${glsl(E.core[0])},${glsl(E.core[1])},interiorLight))*${glsl(E.share)};
+  vec3 w26Cool = vec3(${E.cool.map(glsl).join(',')});
+  totalEmissiveRadiance = mix(totalEmissiveRadiance,w26Cool*${glsl(E.level)}*dot(totalEmissiveRadiance,vec3(0.2126,0.7152,0.0722))/dot(w26Cool,vec3(0.2126,0.7152,0.0722)),w26Strong);
+  // waverley-roof-w26-even-end`;
+}
 /** Wave 22, S1 night (same scorers: "a flat tan wash"; "make the night roof read as lit from below with gradients"): through the glazing
  *  seen from above, each slope's light graded from `fold[0]` at its furrow to `fold[1]` at its ridge (the pendant rows hang under the
  *  ridges). Night program only. ASSUMED. (A per-cassette variation was tried and withdrawn: the round 28, wave 4-5 and W10 night pins hold
@@ -792,6 +809,7 @@ ${w22RoofNightGrade()}
   float roofPoolWarm = uStationLampLevel*smoothstep(0.15,0.5,interiorLight);
   totalEmissiveRadiance = mix(totalEmissiveRadiance,
     roofPoolWhite*dot(totalEmissiveRadiance,vec3(0.2126,0.7152,0.0722))/dot(roofPoolWhite,vec3(0.2126,0.7152,0.0722)),roofPoolWarm);
+${w26RoofNightEven()}
 }
 // waverley-roof-transmission-end`,
     fog: `
