@@ -120,7 +120,10 @@ test('Waverley night programs restore the original day materials and KX and Pert
     // 0a41b3e4, 57ed5906) is withdrawn by the wave 23 brief (waverley-w22-fabric-p3-cmp-s2-score.md HOLD); the remap is BASE's but for
     // one kept line, a ribbon-glazed face (MODERN_GLASS) exempt from the lot's shrink, a deliberate daylight change for the d2 offices
     // only; the ashlar, slates and monuments are unchanged; same assertion; before it, walls d0400bfc
-    '7390a338515af2af248602e68459f500011d9009ec0a38b49051b8fe157c47ea',
+    // re-pinned W26 city (C5): the walls' day program gains FACADE_AGE (waverley-city.ts FACADE_AGE_GLSL: near sash patterns, per-window
+    // glass and blinds fading to the map's far off, graded soot), a deliberate daylight change; the ashlar, slates and monuments are
+    // unchanged; same assertion; before it, walls 7390a338
+    '5d2110d9cc5f68325e32dc2826220e55cf164e27fa38fab793243d9d9a3dafed',
     'c34d314359e38f16abd94d0744345d012765e6f8c14970708a26001635120a06',
     '87df558b65554ec28c5d96906b513ae6b3a17b39ef225bc5ca3987f7b3e04036',
     // re-pinned (Waverley wave 17 Castle, C1: the monuments' day program adds the Castle's rubble courses (waverley-city.ts castleRubble),
