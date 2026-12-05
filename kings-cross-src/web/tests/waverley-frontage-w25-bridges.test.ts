@@ -29,21 +29,23 @@ test('wave 25 F4: Waverley Bridge\'s plate is a lit lower web, a tan near the we
 test('wave 25 F3: North Bridge\'s piers carry a dark bed joint every course and staggered perpends, under a heavier cap lit as the shaft',()=>{
  for(const pier of frontage.northBridge.piers as {vertices:readonly [number,number];bottom:number;caps:{deck:number;crown:number}[]}[]){
   const j:number[]=[];for(let i=pier.vertices[0];i<pier.vertices[1];i++)if(is(i,NORTH_PIER.jointColour))j.push(i);
-  // pass 2 (the p1 HOLD score: plain dark blocks at native size): bed joints only, each a horizontal strip NORTH_PIER.bedJoint deep
-  // a bed joint vertex lies bedJoint/2 over or under a course line (every 0.64 m from the pier's foot)
-  const beds=j.filter(i=>{const r=(P.getY(i)-pier.bottom)/.64,n=Math.round(r);return n>0&&Math.abs(Math.abs(P.getY(i)-pier.bottom-.64*n)-NORTH_PIER.bedJoint/2)<1e-3;});
+  // pass 2 (the p1 HOLD score: plain dark blocks at native size): bed joints only, each a horizontal strip NORTH_PIER.joint deep
+  // a bed joint vertex lies joint/2 over or under a course line (every 0.64 m from the pier's foot)
+  const beds=j.filter(i=>{const r=(P.getY(i)-pier.bottom)/.64,n=Math.round(r);return n>0&&Math.abs(Math.abs(P.getY(i)-pier.bottom-.64*n)-NORTH_PIER.joint/2)<1e-3;});
   assert.ok(beds.length>=4*6,`${beds.length} bed joint vertices`);
   // pass 3 (the p2 HOLD score: without perpends the piers read as stripes): perpends back, so more joint vertices than the beds alone
   assert.ok(j.length>=beds.length+4*6,`${j.length-beds.length} perpend vertices`);
-  assert.ok(NORTH_PIER.bedJoint>=.1,'about 2 px at the near pier');
-  for(const c of pier.caps){const proud=c.crown-c.deck-NORTH_BRIDGE.parapet;assert.ok(proud>=.35&&proud<.42,`crown ${proud.toFixed(2)} m over the parapet`);}
+  assert.ok(NORTH_PIER.joint>=.1,'about 2 px at the near pier');
+  // pass 3b: the crown back under wave 7's pinned 0.2 m over the parapet (pass 1-3's 0.4 broke it), the cap still 0.84 m deep
+  for(const c of pier.caps){const proud=c.crown-c.deck-NORTH_BRIDGE.parapet;assert.ok(proud>.1&&proud<.2,`crown ${proud.toFixed(2)} m over the parapet`);}
+  assert.ok(NORTH_PIER.cornice+NORTH_PIER.blocking>=.8,'a heavy cap');
   // pass 3 (the p2 HOLD score: the unlit cap a near-black slab): the cornice in the shaft's tone, its outward faces lit as the shaft's
   let cornice=0,lit=0;for(let i=pier.vertices[0];i<pier.vertices[1];i++)if(is(i,NORTH_PIER.capStone)){cornice++;if(SUN.getX(i)===Math.fround(NORTH_PIER.capLean))lit++;}
   assert.ok(cornice>=16&&lit>=8,`${cornice} cornice vertices, ${lit} lit`);
  }
  assert.ok(NORTH_PIER.capLean>0&&NORTH_PIER.capLean<NORTH_PIER.lean,'lit, a little less than the shaft');
  assert.ok(luma(NORTH_PIER.capStone)>=Math.min(...NORTH_PIER.stone.map(luma))&&luma(NORTH_PIER.capStone)<=1.1*Math.max(...NORTH_PIER.stone.map(luma)),'the shaft\'s tone, not darker');
- assert.ok(NORTH_PIER.cornice>=.5&&NORTH_PIER.capReach-.7>=.2,'a deep cornice overhanging the rustication');
+ assert.ok(NORTH_PIER.cornice>=.5&&NORTH_PIER.capReach>=.8&&NORTH_PIER.blockReach>.65,'a deep cornice to the footprint\'s reach, the blocking past the shaft');
 });
 
 test('wave 25 F4 pass 2: no dark line across the middle of Waverley Bridge\'s girder face; it sits over the plate\'s foot',()=>{

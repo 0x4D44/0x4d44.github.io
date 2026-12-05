@@ -72,25 +72,28 @@ export const NORTH_PIER={springCourse:0xa29f95,springDepth:.42,stone:[0x625d59,0
   *  crown 0.16 m over the parapet (was 0.06), still inside wave 7's 0.42 m bound (ASSUMED, photo-scaled).
   *  Wave 25 (F3, both frontage baselines 023634bf: the piers' caps thin, x 410-490 y 320-395 of wv-north-bridge-west; R-wv1-a and R-wv2-c2
   *  show a heavy projecting cap standing above the parapet): the shaft stops 0.44 m under the parapet's top, the cornice 0.5 m deep (was
-  *  0.42) and the blocking 0.34 m (was 0.24), so the crown stands 0.4 m over the parapet (was 0.16), still inside wave 7's 0.42 m bound;
-  *  the cornice reaches `capReach` m past the deck edge (was 0.8, so it overhangs the shaft's 0.7 m rustication by about 0.25 m), its bed
-  *  mould `bedReach` (was 0.74) and the blocking `blockReach` (was the shaft's 0.65). ASSUMED, photo-scaled. */
- shaft:-.44,cornice:.5,blocking:.34,capReach:.95,bedReach:.85,blockReach:.78,
+  *  0.42) and the blocking 0.34 m (was 0.24); pass 3b: the shaft stops 0.66 m under the parapet's top (pass 1-3: 0.44, a crown 0.4 m over
+  *  the parapet, which broke wave 7's pinned bound of under 0.2 m, waverley-frontage.test.ts), so the crown stands 0.18 m over it;
+  *  the cornice reaches `capReach` m past the deck edge, its bed mould `bedReach` (was 0.74) and the blocking `blockReach` (was the
+  *  shaft's 0.65); pass 3b: the cornice back to the footprint's 0.8 m (pass 1-3: 0.95, past the pinned footprint and into the city block
+  *  way/293750129 at the south abutment, waverley-frontage.test.ts). ASSUMED, photo-scaled. */
+ shaft:-.66,cornice:.5,blocking:.34,capReach:.8,bedReach:.76,blockReach:.74,
  /** wave 25 pass 2 (the p1 HOLD score: the pale lit cornice stood out on the sooty body, where R-wv1-a's pier tops are near-uniformly
   *  dark): the cornice in this sooty grey-brown, a step under the shaft's courses and unlit; the bed mould under it stays the small lit
   *  edge (ASSUMED tone) */
  capStone:0x645f5b,// pass 3 (the p2 HOLD score: unlit, the cap read as a near-black slab, luminance 19-22 at x 420-490 y 324-339 of wv-north-bridge-west against the shaft's 41-59): the shaft's tone (was 0x5b5652), lit as the shaft, the blocking too
  /** wave 25 pass 2 (the p1 HOLD score: with only the paint's joints the shafts read as plain dark blocks at native size, x 420-480
-  *  y 330-390 of wv-north-bridge-west; R-wv1-a shows clear horizontal banding): a dark bed joint `bedJoint` m deep at every course, about
+  *  y 330-390 of wv-north-bridge-west; R-wv1-a shows clear horizontal banding): a dark bed joint `joint` m deep at every course, about
   *  2 px at the near pier, on each outward face; pass 3: wave 7's perpends back with it. ASSUMED, photo-scaled. */
- bedJoint:.11,
  /** pass 3: the extra sun on the cap's cornice and blocking (the shaft's 0.5 MEASURED the cap at luminance 69 by day, x 420-490 y 324-339
   *  of wv-north-bridge-west, over the shaft's 51 and the 40-55 asked); ASSUMED, scaled from that capture */
  capLean:.3,
+ /** pass 3b: the cornice's dressed top fillet (m), ASSUMED */
+ fillet:.08,
  /** wave 7 (F3, R-wv1-a: rusticated masonry, read as plain dark blocks from the frozen view): a dark sunk joint under every course and
   *  perpends `block` m apart, staggered half a block a course, `joint` m wide, laid on each outward face (ASSUMED, photo-scaled)
-  *  Wave 25: the perpends only (pass 3); the bed joints are `bedJoint` deep. */
- joint:.07,block:1.25,jointColour:0x34302d,
+  *  Wave 25: the bed joints `joint` m deep (pass 2, was 0.07), the perpends `perpend` m wide (pass 3, wave 7's 0.07). */
+ joint:.11,perpend:.07,block:1.25,jointColour:0x34302d,
  /** pass 3b: the extra sun (bridgeSun) on the piers' outward faces, tuned from captures (ASSUMED) */
  lean:.5} as const;// wave 12 (F3, frontage baseline 90b121cd, both scorers: the piers near-black, MEASURED sRGB 45,43,44 at x 415-490, y 335-385 of wv-north-bridge-west, where R-wv1-a shows weathered grey-brown stone about 80-90): 0.75, and the courses a little lighter up to wave 7's sooty bound of 0x80 a channel (were 0x76716b, 0x645f5b, 0x7e7873, 0x5a5552; p1's 0.42 alone MEASURED 66,62,59; ASSUMED, tuned from captures). Wave 7 defect fix: no extra sun (0.12 read pale with the lighter pass-3 stone; br8: 0.3 MEASURED sRGB 69,65,60); wave 11: 0.1
 /** Wave 7 pass 3 (F3, R-wv1-a: ornamental ironwork in the fascia over the spandrel arcade): a dark band from `low` to `high` m under the
@@ -688,13 +691,13 @@ function northPier(b:Batch,f:Frame,deck:Deck,s0:number,s1:number,bottom:number){
    const h=Math.floor(Math.abs(Math.sin((i+1)*12.9898+side*78.233+s0*.37)*43758.5453)*4)%4;
    bridgePrism(b,course,()=>y,()=>Math.min(y+.64,cap),P.stone[i%2?(h%2?3:1):h]);
   }
-  // wave 25 (F3): the joints on the outward faces; pass 2: a bed joint at every course (NORTH_PIER.bedJoint), 6 mm proud of the proud course
+  // wave 25 (F3): the joints on the outward faces; pass 2: a bed joint at every course (NORTH_PIER.joint), 6 mm proud of the proud course
   {const K=NORTH_PIER,out=outwardOf(f,side),jc=C(K.jointColour),face=(s:number,o:number,y:number):V3=>{const [x,z]=f.at(s,side+sign*o/f.width(s));return [x,y,z];};
-   for(let y=bottom+.64;y<cap-.1;y+=.64)b.poly([face(s0+.11,.706,y-K.bedJoint/2),face(s1-.11,.706,y-K.bedJoint/2),face(s1-.11,.706,y+K.bedJoint/2),face(s0+.11,.706,y+K.bedJoint/2)],undefined,{facing:out,color:jc});
+   for(let y=bottom+.64;y<cap-.1;y+=.64)b.poly([face(s0+.11,.706,y-K.joint/2),face(s1-.11,.706,y-K.joint/2),face(s1-.11,.706,y+K.joint/2),face(s0+.11,.706,y+K.joint/2)],undefined,{facing:out,color:jc});
    // pass 3 (the p2 HOLD score: across-joint contrast fell from BASE's 4.05 to 2.59, the piers read as stripes): wave 7's perpends back,
    // `block` m apart and staggered half a block a course, so the shafts read as ashlar
    for(let y=bottom,i=0;y<cap;y+=.64,i++){const e=i%2?0:.05,top=Math.min(y+.64,cap);
-    for(let s=s0+.16+K.block*(1+.5*(i%2));s<s1-.16-.3;s+=K.block)b.poly([face(s-K.joint/2,.656+e,y),face(s+K.joint/2,.656+e,y),face(s+K.joint/2,.656+e,top),face(s-K.joint/2,.656+e,top)],undefined,{facing:out,color:jc});}}
+    for(let s=s0+.16+K.block*(1+.5*(i%2));s<s1-.16-.3;s+=K.block)b.poly([face(s-K.perpend/2,.656+e,y),face(s+K.perpend/2,.656+e,y),face(s+K.perpend/2,.656+e,top),face(s-K.perpend/2,.656+e,top)],undefined,{facing:out,color:jc});}}
   // pass 3b (p1 score: the piers MEASURED sRGB 28-33 from wv-north-bridge-west against R-wv1-a's 45-50): the outward face takes the
   // arcade's extra sun (bridgeSun), as the fill and fascia beside it do
   leanOut(b,litFrom,outwardOf(f,side),NORTH_PIER.lean);
@@ -713,8 +716,9 @@ function northPier(b:Batch,f:Frame,deck:Deck,s0:number,s1:number,bottom:number){
   // wave 6 (F3, R-wv1-a: a modest cap, not a square post): a projecting dressed cornice and a low blocking course over it
   const K=NORTH_PIER;
   // wave 25: past the footprint's reach; pass 2: in the body's sooty stone (NORTH_PIER.capStone); pass 3: it and the blocking lit as the shaft
-  {const from=b.count;bridgePrism(b,bridgeBand(f,s0,s1,side,-sign*.92,sign*K.capReach),()=>cap,()=>cap+K.cornice,C(K.capStone));
-  bridgePrism(b,bridgeBand(f,s0+.16,s1-.16,side,-sign*.63,sign*K.blockReach),()=>cap+K.cornice,()=>cap+K.cornice+K.blocking,P.stone[3]);leanOut(b,from,outwardOf(f,side),K.capLean);}
+  // pass 3b: its top `fillet` m a dressed fillet (the wave-6 rule: a dressed cornice under the blocking), the lighter edge
+  {const from=b.count,band=bridgeBand(f,s0,s1,side,-sign*.92,sign*K.capReach);bridgePrism(b,band,()=>cap,()=>cap+K.cornice-K.fillet,C(K.capStone));bridgePrism(b,band,()=>cap+K.cornice-K.fillet,()=>cap+K.cornice,P.dressing);
+  bridgePrism(b,bridgeBand(f,s0+.16,s1-.16,side,-sign*.63,sign*K.blockReach),()=>cap+K.cornice,()=>cap+K.cornice+K.blocking,C(K.capStone));leanOut(b,from,outwardOf(f,side),K.capLean);}// pass 3b: the blocking in the cap's stone (was a shaft course's, which may take only the shaft's lean)
   // wave 15 (NORTH_PIER.bed): a bed mould under the cornice, between the shaft's face and the cornice's reach, so the cap reads moulded
   // (its 4 cm underside over the shaft is not drawn: a vertical `hidden` drops the bottom face only)
   {const from=b.count;bridgePrism(b,bridgeBand(f,s0+.08,s1-.08,side,-sign*K.bed[1]!,sign*K.bedReach),()=>cap-K.bed[0]!,()=>cap,P.dressing,[0,1,0]);leanOut(b,from,outwardOf(f,side),K.lean);}
