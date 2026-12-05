@@ -289,6 +289,10 @@ export const lobbyNightDepth=(h:number,inner:boolean)=>7.9+6*Math.max(0,Math.min
 /** Wave 14 (F5 item 3, R-wv1-d2): the hazard-warning band at the heads, `depth` m deep and `back` m from the stair's first riser (the
  *  corduroy rule's 800 mm band 400 mm back from the nosing, Approved Document M / BS 8300; ASSUMED here), drawn in `cell` m cells. */
 export const TACTILE={depth:.8,back:.4,cell:.25} as const;
+/** Wave 29 (F5, frontage baseline 47e0174d s2 gap 2: the tactile area one flat yellow slab, wv-waverley-steps x 370-780 y 530-585;
+ *  R-wv1-d2: pale yellow strips at the heads): every other row of cells across each band a paler cream-yellow, so a band reads as strips
+ *  across the walking line, the cell rows' 0.25 m (about 17 px from the head eye). ASSUMED tone. */
+export const TACTILE_STRIPE=0xd8cf9e;
 /** wave 14: the head landing's slab tone at (s, t), rows 1 m long from the landing's foot `foot`, 7 slabs across (ASSUMED, a fixed hash) */
 export const slabTone=(foot:number,s:number,t:number)=>{const r=Math.floor(foot-s),c=Math.floor((t-.03)/(.94/7)),n=STEPS_COLOURS.slabs.length;return STEPS_COLOURS.slabs[(((r*5+c*3+r*c)%n)+n)%n];};
 /** wave 5: the trees' stone bases (ASSUMED). Wave 15: no longer drawn (F5 item 3); kept as the old size for the record */
@@ -1068,7 +1072,7 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
   add(sE-.9-T.depth,sE-.9,E[0][0],E[E.length-1][1]);
   for(const z of tactile){const ns=Math.max(1,Math.round((z.s1-z.s0)/T.cell)),w=f.width((z.s0+z.s1)/2),nt=Math.max(1,Math.round((z.t1-z.t0)*w/T.cell)),a=wb.count;
    for(let i=0;i<ns;i++)for(let j=0;j<nt;j++){const sa=z.s0+(z.s1-z.s0)*i/ns,sb=z.s0+(z.s1-z.s0)*(i+1)/ns,ta=z.t0+(z.t1-z.t0)*j/nt,tb=z.t0+(z.t1-z.t0)*(j+1)/nt,y=headAt((ta+tb)/2)+.0025;
-    const q=(s:number,t:number):V3=>{const p=f.at(s,t);return [p[0],y,p[1]];};wb.poly([q(sa,ta),q(sb,ta),q(sb,tb),q(sa,tb)],undefined,{facing:[0,1,0],color:C(STEPS_COLOURS.tactile)});}
+    const q=(s:number,t:number):V3=>{const p=f.at(s,t);return [p[0],y,p[1]];};wb.poly([q(sa,ta),q(sb,ta),q(sb,tb),q(sa,tb)],undefined,{facing:[0,1,0],color:C(i%2?TACTILE_STRIPE:STEPS_COLOURS.tactile)});}
    v0Tactile.push([a,wb.count]);}}
  // per wall vertex: (s along the strip, depth under the eave), the night's pool coordinates
  const pool=new Float32Array(wb.count*2);

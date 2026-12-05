@@ -20,6 +20,7 @@ import {crownGeometry,crownShape,leafBreakup,leafColour,trunkRadius} from './wav
 import {WAVERLEY_SOUTH_WALL} from './waverley-south-wall.ts';
 import {convexHull} from './waverley-roof.ts';
 import {parapetSkin} from './waverley-bridges-w28.ts';
+import {northRibPlates} from './waverley-bridges-w29.ts';
 
 export const NORTH_BRIDGE={spanLength:53,ribsPerSpan:6,rise:5.8,
  /** Nominal height of the night lighting wash. The actual spring line follows the deck grade. */
@@ -198,7 +199,10 @@ export const WAVERLEY_BRIDGE={/** wave 12: 1.15 m (was 0.95; R-wv2-b2: chest hig
  /** wave 11 (F4, frontage baseline 50760dd3: the girder face read tan where R-wv2-b reads grey-cream): the web, flange and stiffeners less
   *  saturated and a little greyer (were 0xd8bb9e, 0xc4aa8c, 0x927a62; R-wv2-b's sunlit band MEASURED about sRGB 141-155,118-133,100-112,
   *  so this moves part way, not to a pale cream; ASSUMED, tuned from captures) */
- colour:{girder:0xd3c5b0,flange:0xc0b49f,soffit:0x2f2a27,stiffener:0x8f8473,
+ /** wave 29 (F4, frontage baseline 47e0174d s1 gap 3: the girder band read as a second row of stone panels, Mound y 452-487; R-wv2-b: a
+  *  plainer, weathered brown-grey plate girder): the web a darker weathered brown-grey (was 0xd3c5b0) and the stiffeners nearer it (was
+  *  0x8f8473), so the band reads as one plate, not panels (inside the w7/w11/w25 pins). ASSUMED. */
+ colour:{girder:0xc4b29a,flange:0xc0b49f,soffit:0x2f2a27,stiffener:0x9d907d,
   /** wave 5 (R-wv2-b: the panels read as a grid, each sunk face in its frame's shadow): the sunk face a step darker than its frame (ASSUMED) */
   sunk:0xcdc2aa}} as const;
 /** Wave 11 (F3, frontage baseline 50760dd3: North Bridge's carriageway read pale grey, sRGB 162,156,151 at x 0-1150, y 300-350 of
@@ -224,7 +228,7 @@ export const WAVERLEY_GIRDER_SHADOW={top:.16,flange:.14,colour:0x4a3c31} as cons
  *  in a tan a step under the web's (the lower web further under the deck's overhang; was 0x6b6157 in shade), and the web's stiffeners run
  *  down it to its foot, so the girder face reads about 2.4 m deep, the parapet's depth or more as the photo shows. ASSUMED tone. */
 // pass 3 (the p2 HOLD score: the plate a step darker than the web left a seam): the web's tone, one blue step apart so the two stay distinct (was 0xc8b9a2)
-export const WAVERLEY_GIRDER_PLATE={drop:1.05,out:.06,colour:0xd3c5af} as const;
+export const WAVERLEY_GIRDER_PLATE={drop:1.05,out:.06,colour:0xc4b29b} as const;// wave 29: with the web (was 0xd3c5af)
 /** Wave 10 (F4: the bridge's north end stopped in the air, x 0-200 in the Mound view): a dressed-stone end pier casing the girder ends,
  *  `along` m of the deck from its north end on each side, `proud` m past the parapet's face, from `below` m under the girders up to the
  *  coping's height (`over` 0: nothing stands above the coping, the wave-3 rule), with a pale cap; the end face closed in stone. No pier to the ground: the mapped tracks pass 1.8-2.4 m from the end
@@ -730,6 +734,7 @@ function northGirder(b:Batch,f:Frame,deck:Deck,sa:number,sb:number,t:number,oute
  const sections=line.map(({s,y})=>profile.map(([dx,dy]):V3=>{
   const [x,z]=f.at(s,t+dx/f.width(s));return [x,y+dy,z];
  }));
+ const r0=b.count;
  for(let i=0;i<segments;i++)for(let k=0;k<profile.length;k++){
   const a=sections[i],c=sections[i+1],next=(k+1)%profile.length;
   // the outward web (profile edge 9 faces west, 3 east) cream and the flanges maroon on an outer rib; its inner web, every soffit and
@@ -737,6 +742,7 @@ function northGirder(b:Batch,f:Frame,deck:Deck,sa:number,sb:number,t:number,oute
   const face=t<.5?9:3,color=k===0?P.underside:!outer?P.soffit:k===face?P.web:k===3||k===9?P.soffit:P.flange;
   b.poly([a[k],a[next],c[next],c[k]],undefined,{color});
  }
+ if(outer)northRibPlates(b,r0,sections,t<.5?9:3);// wave 29: plates (waverley-bridges-w29.ts)
  // The outer faces carry cast-iron arcading. The four interior girders carry straight posts.
  const bays=outer?20:10,pitch=length/bays;
  const springDrop=.87,headRise=.60,halfDepth=outer?.2:.11;// wave 8 (F3: the spandrel arcade needs depth): the outer arcade 0.4 m deep (was 0.26; ASSUMED)

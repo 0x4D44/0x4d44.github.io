@@ -4,6 +4,7 @@
 // Waverley Bridge column points, from waverley-scene.json and the scene's railway).
 // No bridge clearance is inferred from OSM layer: deck ends sample the unwarped Scottish context DTM, never the railway flattening.
 import { waverleyVoidGlsl } from './waverley-bridges-w28.ts';
+import { stepsSkinRelief } from './waverley-bridges-w29.ts';
 import * as THREE from 'three';
 import type {Pt} from '../../core/geo.ts';
 import type {Terrain} from '../../core/terrain.ts';
@@ -15,7 +16,7 @@ import {BALMORAL_BOW_SLATE,GABLE_SCROLL_W27,BALMORAL_DIAL_OFFSET,BALMORAL_DIAL_S
 import {BRIDGE_DECK_TONE,WAVERLEY_BRIDGE_DECK_POOL,WAVERLEY_BRIDGE_LAMPS,WAVERLEY_BRIDGE_SHADE,WAVERLEY_REAR_COLUMN_NIGHT,abutmentDayLift,bridgeSunAttribute,NORTH_PIER,rearColumnAttribute,paintStoneAttribute,PAINT_MASONRY,northBridge,northBridgeSouthFacades,waverleyBridge,waverleyBridgeDeckRule,waverleyBridgeGarden,waverleyBridgeShade} from './waverley-frontage-bridges.ts';
 import {princesMall} from './waverley-frontage-mall.ts';
 import {balmoralFacade22,balmoralFacade24,balmoralFacade25,balmoralStone27,balmoralStone28,balmoralTone21,frontageSlate27,balmoralWarm26,frontagePaint22,frontagePaint25,frontagePaint26,frontageRelief24} from './waverley-frontage-tone.ts';
-import {waverleySteps,waverleyStepsPlan} from './waverley-frontage-steps.ts';
+import {STEPS_COLOURS,waverleySteps,waverleyStepsPlan} from './waverley-frontage-steps.ts';
 import type {StepsPlan} from './waverley-frontage-steps.ts';
 import data from './data/waverley-frontage.json' with {type:'json'};
 import extra from './data/waverley-frontage-extra.json' with {type:'json'};
@@ -231,7 +232,8 @@ ${balmoralPaintSoot('step(vPaintStone.x,-0.5)',P,'step(1.5,vPaintStone.y)')}
   g?.setAttribute('color',new THREE.BufferAttribute(Float32Array.from({length:3*bridgeShade.glow.length},(_,i)=>bridgeShade.glow[Math.floor(i/3)]!),3));}
  group.add(garden.mesh);ownedGeometries.push(garden.mesh.geometry);ownedMaterials.push(garden.mesh.material as THREE.Material);stats.drawCalls++;stats.triangles+=garden.triangles;
  // the mall's wall down the steps, on its own material: the night lights it in pools from the canopy lamps (waverley-night.ts)
- add(stepsWall,own(new THREE.MeshLambertMaterial({vertexColors:true})),'waverley-steps-wall')?.setAttribute('stepsPool',new THREE.BufferAttribute(steps.pool,2));
+ {const m=own(new THREE.MeshLambertMaterial({vertexColors:true}));stepsSkinRelief(m,STEPS_COLOURS.skin,steps.lining.top,rearNight);// wave 29: the skin's blocks in relief by day (waverley-bridges-w29.ts)
+ add(stepsWall,m,'waverley-steps-wall')?.setAttribute('stepsPool',new THREE.BufferAttribute(steps.pool,2));}
  group.userData.frontage={northBridge:north,southFacades,waverleyBridge:{...waverley,shade:bridgeShade,deck:wbDeck,garden:garden.trees},mall,steps,hotel,hotelPaint:[hotelFrom,hotelTo],P};
  let disposed=false;return {group,stats,omitBuildingIds:[...WAVERLEY_FRONTAGE_OMIT_IDS],dispose(){if(disposed)return;disposed=true;group.removeFromParent();for(const g of ownedGeometries)g.dispose();for(const m of ownedMaterials)m.dispose();for(const t of ownedTextures)t.dispose();group.clear();}};
 }

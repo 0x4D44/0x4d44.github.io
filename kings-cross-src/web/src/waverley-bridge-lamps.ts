@@ -34,8 +34,15 @@ export const NB_STANDARD = {
   /** the finial over the shaft: half-width and tip */
   finial: [0.08, 9.3] as readonly number[],
   iron: 0x1d2023,
-  glass: 0x4f5654,
+  /** wave 29 (F3, frontage baseline 47e0174d s1 gap 2: the lanterns read black by day, where R-wv1-a shows pale glazed lanterns): the
+   *  glass pale, catching the sky (was 0x4f5654). Left out after dark (NB_LANTERN_NIGHT), as before. ASSUMED tone. */
+  glass: 0xc3cdcb,
 } as const;
+/** Wave 29 (F3, frontage baseline 47e0174d s1 gap 2: the standards pure black silhouettes by day, wv-north-bridge-west x 0-30, 210-235,
+ *  545-610 y 150-360; R-wv1-a shows painted iron with a sheen): by day only (off by NB_LANTERN_NIGHT, the night as before) the iron takes
+ *  the painted `day` tone, so its sunlit and shaded faces part, and a `sheen` of the sky on the faces turned across the eye (grazing),
+ *  so each shaft carries a lit edge. ASSUMED, tuned from captures. */
+export const NB_IRON_DAY = { day: 0x4b5258, sheen: 0.09 } as const;
 
 /** A square frustum about the y axis from `y0` (half-width `h0`) to `y1` (`h1`), its four sides only, centred at x `cx`. */
 function frustum(b: Batch, cx: number, y0: number, y1: number, h0: number, h1: number, color: Rgb): void {
@@ -96,11 +103,12 @@ export function northBridgeStandards(spots: readonly LampSpot[]): THREE.Instance
   // pass 2 (landing scorer on cap-w28b2: the opaque lantern hid the halo at its head at night, wv-north-bridge-west (200,105)-(260,140)
   // max 255,255,169 -> 121,81,53): after dark the glass panes are not drawn, so the halo inside the lantern shows through its iron
   // frame (roof and floor) as lit glazing; by day the glass is drawn as before
-  const night = { value: 0 }, [gr, gg, gb] = rgb(NB_STANDARD.glass);
+  const night = { value: 0 }, [gr, gg, gb] = rgb(NB_STANDARD.glass), iron = rgb(NB_STANDARD.iron), ironDay = rgb(NB_IRON_DAY.day);
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uNbLanternNight = night;
     shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNbLanternNight;')
-      .replace('#include <color_fragment>', `#include <color_fragment>\nif (uNbLanternNight > ${NB_LANTERN_NIGHT.toFixed(2)} && length(vColor.rgb - vec3(${[gr, gg, gb].map((v) => v.toFixed(5)).join(',')})) < 0.002) discard;`);
+      .replace('#include <color_fragment>', `#include <color_fragment>\nif (uNbLanternNight > ${NB_LANTERN_NIGHT.toFixed(2)} && length(vColor.rgb - vec3(${[gr, gg, gb].map((v) => v.toFixed(5)).join(',')})) < 0.002) discard;\n${nbIronDayGlsl(iron, ironDay)}`)
+      .replace('#include <opaque_fragment>', `outgoingLight += nbIron*${NB_IRON_DAY.sheen.toFixed(3)}*pow(1.0-max(dot(normal,geometryViewDir),0.0),2.0)*vec3(0.80,0.86,0.95);// wave 29: the sheen\n#include <opaque_fragment>`);
   };
   material.customProgramCacheKey = () => 'north-bridge-lamp-standards';
   const mesh = new THREE.InstancedMesh(geometry, material, spots.length);
@@ -117,6 +125,11 @@ export function northBridgeStandards(spots: readonly LampSpot[]): THREE.Instance
 }
 
 
+/** Wave 29 (NB_IRON_DAY): the iron's day tone, `nbIron` 1 on iron by day and 0 at night (also gates the sheen). */
+export const nbIronDayGlsl = (iron: readonly number[], day: readonly number[]): string => {
+  const v3 = (c: readonly number[]) => `vec3(${c.map((v) => v.toFixed(5)).join(',')})`;
+  return `float nbIron = (1.0-step(0.002,length(vColor.rgb - ${v3(iron)})))*(1.0-smoothstep(0.0,${NB_LANTERN_NIGHT.toFixed(2)},uNbLanternNight));\ndiffuseColor.rgb = mix(diffuseColor.rgb, ${v3(day)}, nbIron);`;
+};
 /** The night level over which the lanterns' glass is left out (the halos are visible from 0.01 on; ASSUMED). */
 export const NB_LANTERN_NIGHT = 0.05;
 /** Set the standards' night level (waverley-lamps.ts's layer setLevel). */
