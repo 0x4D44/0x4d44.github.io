@@ -122,8 +122,8 @@ test('Waverley night programs restore the original day materials and KX and Pert
     // only; the ashlar, slates and monuments are unchanged; same assertion; before it, walls d0400bfc
     // re-pinned W26 city (C5): the walls' day program gains FACADE_AGE (waverley-city.ts FACADE_AGE_GLSL: near sash patterns, per-window
     // glass and blinds fading to the map's far off, graded soot), a deliberate daylight change; the ashlar, slates and monuments are
-    // unchanged; same assertion; before it, walls 7390a338 (pass 1: 5d2110d9; pass 2 adds the far blocked bays and lifts the near glass, bf350f61; pass 2b lifts it again, 8da66ff5; pass 3 darkens the glass on sooty faces and softens the blinds)
-    '190758e3106c1013eba0e0e8aa9c5a49b8c2e0337ad6de1abe3a7cade2011f3d',
+    // unchanged; same assertion; before it, walls 7390a338 (pass 1: 5d2110d9; pass 2 adds the far blocked bays and lifts the near glass, bf350f61; pass 2b lifts it again, 8da66ff5; pass 3 darkens the glass on sooty faces and softens the blinds, 190758e3; pass 3b keeps that off the near drawn sashes)
+    'beba5376497caf5ace74e033ebac40b020f1c2081cfc1a2c635534a98f848f68',
     'c34d314359e38f16abd94d0744345d012765e6f8c14970708a26001635120a06',
     '87df558b65554ec28c5d96906b513ae6b3a17b39ef225bc5ca3987f7b3e04036',
     // re-pinned (Waverley wave 17 Castle, C1: the monuments' day program adds the Castle's rubble courses (waverley-city.ts castleRubble),
