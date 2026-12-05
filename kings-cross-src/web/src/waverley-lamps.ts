@@ -24,7 +24,7 @@ import { urbanLampOptions } from './station-lamps.ts';
 import { registerLights } from '../../core/light-sources.ts';
 import { roadLight } from './light-source-adapters.ts';
 import { createStreetLights, headOf } from './streetlights.ts';
-import { northBridgeSpots, northBridgeStandards } from './waverley-bridge-lamps.ts';
+import { northBridgeSpots, northBridgeStandards, seatOnDeck, standardsNight } from './waverley-bridge-lamps.ts';
 import type { StreetLights } from './streetlights.ts';
 
 /**
@@ -206,6 +206,11 @@ export async function loadWaverleyLamps(drawn: (x: number, z: number) => number,
   const data = unpackWaverleyScene(scene.default);
   const file=roads.default as unknown as LampRoadsFile;
   const spots=waverleyLampSpots(file, drawn, (x, z) => context.heightAt(x, z), sceneFootprints(data));
+  // Wave 28 (F3): North Bridge's lamps on cast-iron standards (waverley-bridge-lamps.ts), their generic posts left out; pass 2: each
+  // seated on the drawn deck (its halo, pool and light source with it), before anything is made from the spots
+  const standardSpots=northBridgeSpots(spots,surfaceRoot?.getObjectByName('waverley-frontage')?.userData.frontage?.northBridge?.frame);
+  if(surfaceRoot)seatOnDeck(standardSpots,surfaceRoot);
+  const standards=northBridgeStandards([...standardSpots]);
   const roadMask=new SegmentGrid();
   // Include the wet footways beside the carriageway. Clipping them out left
   // only a horizontal road-edge sliver of each Princes Street reflection.
@@ -223,9 +228,6 @@ export async function loadWaverleyLamps(drawn: (x: number, z: number) => number,
   const rowSpots=surface&&surfaceRoot?await approachSpots(surfaceRoot,surface,spots):[];
   const approachSet=new Set(rowSpots);
   const princesStreet = (s: LampSpot) => s.x>20&&s.x<80&&s.z>-180&&s.z<-140;
-  // Wave 28 (F3): North Bridge's lamps on cast-iron standards (waverley-bridge-lamps.ts), their generic posts left out
-  const standardSpots=northBridgeSpots(spots,surfaceRoot?.getObjectByName('waverley-frontage')?.userData.frontage?.northBridge?.frame);
-  const standards=northBridgeStandards([...standardSpots]);
   const layer=createStreetLights(spots,nightEffects?{postAt:s=>!standardSpots.has(s),...urbanLampOptions(surface),roughReflections:true,lightFog:true,softFog:true,waverleyStreetFog:true,lowPressureSodium:s=>approachSet.has(s),sourceCoreAt:s=>!approachSet.has(s),fogHaloSpread:18,
     // Princes Street's narrow footway lies almost at eye level in the frozen
     // Balmoral view. A 16 m pool covered the whole road as one horizontal band.
@@ -255,7 +257,7 @@ export async function loadWaverleyLamps(drawn: (x: number, z: number) => number,
   });
   const unregister = surfaceRoot && registerLights(surfaceRoot, sources);
   return {...layer,
-    setLevel(level){layer.setLevel(level);if(rows){rows.setLevel(level);rows.group.visible=level>.01;}},
+    setLevel(level){layer.setLevel(level);standardsNight(standards,level);if(rows){rows.setLevel(level);rows.group.visible=level>.01;}},
     counts(){const a=layer.counts(),b=rows?.counts(),c=standards?{triangles:standards.geometry.index!.count/3*standards.count,draws:1}:{triangles:0,draws:0};
       return {lamps:a.lamps+(b?.lamps??0),triangles:a.triangles+(b?.triangles??0)+c.triangles,draws:a.draws+(b?.draws??0)+c.draws};},
     dispose(){unregister?.();rows?.group.removeFromParent();rows?.dispose();standards?.removeFromParent();standards?.geometry.dispose();(standards?.material as THREE.Material|undefined)?.dispose();standards?.dispose();layer.dispose();surface?.dispose();}};

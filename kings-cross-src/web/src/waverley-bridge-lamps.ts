@@ -93,8 +93,19 @@ export function northBridgeSpots(spots: readonly LampSpot[], frame: { length: nu
 export function northBridgeStandards(spots: readonly LampSpot[]): THREE.InstancedMesh | undefined {
   if (!spots.length) return undefined;
   const geometry = northBridgeStandardGeometry(), material = new THREE.MeshLambertMaterial({ vertexColors: true });
+  // pass 2 (landing scorer on cap-w28b2: the opaque lantern hid the halo at its head at night, wv-north-bridge-west (200,105)-(260,140)
+  // max 255,255,169 -> 121,81,53): after dark the glass panes are not drawn, so the halo inside the lantern shows through its iron
+  // frame (roof and floor) as lit glazing; by day the glass is drawn as before
+  const night = { value: 0 }, [gr, gg, gb] = rgb(NB_STANDARD.glass);
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.uNbLanternNight = night;
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNbLanternNight;')
+      .replace('#include <color_fragment>', `#include <color_fragment>\nif (uNbLanternNight > ${NB_LANTERN_NIGHT.toFixed(2)} && length(vColor.rgb - vec3(${[gr, gg, gb].map((v) => v.toFixed(5)).join(',')})) < 0.002) discard;`);
+  };
+  material.customProgramCacheKey = () => 'north-bridge-lamp-standards';
   const mesh = new THREE.InstancedMesh(geometry, material, spots.length);
   mesh.name = 'north-bridge-lamp-standards';
+  mesh.userData.night = night;
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), at = new THREE.Vector3(), sc = new THREE.Vector3();
   spots.forEach((spot, i) => {
     const s = spot.height / POST_HEIGHT;
@@ -105,3 +116,26 @@ export function northBridgeStandards(spots: readonly LampSpot[]): THREE.Instance
   return mesh;
 }
 
+
+/** The night level over which the lanterns' glass is left out (the halos are visible from 0.01 on; ASSUMED). */
+export const NB_LANTERN_NIGHT = 0.05;
+/** Set the standards' night level (waverley-lamps.ts's layer setLevel). */
+export function standardsNight(mesh: THREE.InstancedMesh | undefined, level: number): void {
+  if (mesh) (mesh.userData.night as { value: number }).value = level;
+}
+
+/** Pass 2 (landing scorer on cap-w28b2: the standards' feet stood above the deck, wv-north-bridge-west x 545-620 ~30 px over the parapet
+ *  rail): the lamp spots' heights are the DTM's deck rule (waverley-lamps.ts deckHeights), 3.6-5.8 m over the drawn North Bridge deck
+ *  (MEASURED, a downward ray onto `waverley-bridge-decks`): each standard's spot is seated on the drawn deck, so its halo, pool and
+ *  light source come down with it. A spot with no deck under it keeps its height. */
+export function seatOnDeck(spots: Iterable<LampSpot>, root: THREE.Object3D): void {
+  const deck = root.getObjectByName('waverley-bridge-decks');
+  if (!deck) return;
+  deck.updateWorldMatrix(true, false);
+  const ray = new THREE.Raycaster(), down = new THREE.Vector3(0, -1, 0), from = new THREE.Vector3();
+  for (const spot of spots) {
+    ray.set(from.set(spot.x, spot.y + 20, spot.z), down);
+    const hit = ray.intersectObject(deck, false)[0];
+    if (hit) spot.y = hit.point.y;
+  }
+}

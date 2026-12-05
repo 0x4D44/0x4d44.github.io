@@ -188,7 +188,8 @@ export const STEPS_COLOURS={stone:0x8c8a86,nosing:0xd9b21a,escalator:0x3b3d40,st
 /** Wave 28 (F5, the brief's item 4: the hotel's face down the steps, wv-waverley-steps x 0-520 y 0-460, read flat stone, its 0.08 m
  *  joints thin lines (MEASURED 102,95,81 on the stone's 160,154,143, 3 px); R-wv1-d2 shows deep rustication, dark channels with strong
  *  shadow): each course's channel `channel` m either side of the course line (0.12 m, was 0.08) in STEPS_COLOURS.skinJoint, now a deep
- *  shadow, its lit arris `arris` m over it (as wave 7's 0.05 m), the perpends `perpend` m either side (was 0.03).
+ *  shadow, its lit arris `arris` m under it, the lower block's top edge catching the light (pass 2, landing scorer: so the channels read
+ *  as cut stone, not bands; wave 7 had it over), the perpends `perpend` m either side (was 0.03).
  *  ASSUMED sizes and tone. */
 export const STEPS_RUSTICATION={channel:.06,arris:.05,perpend:.04} as const;
 /** The mall's wall along the steps: its share of the strip's width (from the west edge) and its panel width; the trees' facets. */
@@ -970,7 +971,7 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
    // Wave 28 (STEPS_RUSTICATION): the channels wider and in shadow, the arris over each
    const R=STEPS_RUSTICATION,J=R.channel;
    for(let y=lining.top+.6*Math.ceil((Math.max(b0,b1)-lining.top)/.6);y<Math.min(t0,t1)-.1;y+=.6){quad(sa,sb,y-J,y-J,y+J,y+J,K+.004,STEPS_COLOURS.skinJoint);
-    quad(sa,sb,y+J,y+J,y+J+R.arris,y+J+R.arris,K+.004,STEPS_COLOURS.skinArris);
+    if(y-J-R.arris>=Math.max(b0,b1))quad(sa,sb,y-J-R.arris,y-J-R.arris,y-J,y-J,K+.004,STEPS_COLOURS.skinArris);// pass 2: the lit arris is the top edge of the block under the channel
     const course=Math.round((y-lining.top)/.6),off=course%2?.6:0;
     for(let v=Math.ceil((sa-off)/1.2)*1.2+off;v<sb-1e-6;v+=1.2)if(v>sa+1e-6&&y+.56<Math.min(t0,t1))quad(v-R.perpend,v+R.perpend,y+J,y+J,y+.6-J,y+.6-J,K+.004,STEPS_COLOURS.skinJoint);}}
   for(let s=1.5;s<=f.length-1;s+=3){if(!beside(s))continue;const sa=s-.55,sb=s+.55,y0=Math.max(lining.top+.4,floorAt(s)+1.6),y1=y0+2.4;
