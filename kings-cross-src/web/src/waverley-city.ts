@@ -157,12 +157,12 @@ export const ringSide=(r:readonly Pt[]):number=>{let s=0;for(let i=0;i<r.length;
  *  ROOF_STOREY's 50 degree pitch, sin and cos). ASSUMED. */
 export const STOREY_DORMER={u:[.22,.78],v:[.18,.97],glass:[.56,.56,.56],cheekNormal:[Math.sin(ROOF_STOREY.pitchDeg*Math.PI/180),Math.cos(ROOF_STOREY.pitchDeg*Math.PI/180)]} as const;
 function storeyDormer(walls:Batch,ashlar:Batch,tops:Batch,d:{x:number;z:number;y:number;n:Pt},at:(x:number,z:number)=>number,color:Rgb,slates:Rgb,
- attrs:{seed:number;wallWindowData:number[];fabricLot:number[];fabricAge:number[]}):void{
+ attrs:{seed:number;wallWindowData:number[];fabricLot:number[];fabricAge:number[];fabricAttic:number[]}):void{
  const front=new Batch({colored:true}),k0=tops.positions.length/3;dormer(front,tops,d,at,color);
  const P=front.positions,V=(i:number):V3=>[P[i*3],P[i*3+1],P[i*3+2]],facing:V3=[d.n[0],0,d.n[1]],t:Pt=[-d.n[1],d.n[0]],hw=DORMER.width/2;
  const quad=[0,1,2,3].map(V),w0=walls.positions.length/3;
  const U=STOREY_DORMER.u,Vv=STOREY_DORMER.v;walls.poly(quad,quad.map(q=>[U[0]+(U[1]-U[0])*((q[0]-d.x)*t[0]+(q[2]-d.z)*t[1]+hw)/DORMER.width,Vv[0]+(Vv[1]-Vv[0])*(q[1]-d.y)/DORMER.height] as [number,number]),{facing,color:[color[0]*STOREY_DORMER.glass[0],color[1]*STOREY_DORMER.glass[1],color[2]*STOREY_DORMER.glass[2]]});
- for(let i=w0;i<walls.positions.length/3;i++){attrs.wallWindowData.push(attrs.seed,0);attrs.fabricLot.push(1,1,1);attrs.fabricAge.push(...FACADE_AGE.off);}
+ for(let i=w0;i<walls.positions.length/3;i++){attrs.wallWindowData.push(attrs.seed,0);attrs.fabricLot.push(1,1,1);attrs.fabricAge.push(...FACADE_AGE.off);attrs.fabricAttic.push(0);}
  ashlar.poly([4,5,6].map(V),undefined,{facing,color});
  const sl=STOREY_DORMER.cheekNormal;
  for(let i=k0;i<tops.positions.length/3;i++){tops.uvs[i*2]=tops.positions[i*3];tops.uvs[i*2+1]=tops.positions[i*3+2];for(let c=0;c<3;c++)tops.colors[i*3+c]*=slates[c];
@@ -1488,13 +1488,42 @@ export const WINDOW_GROUPS_GLSL=(()=>{const G=WINDOW_GROUPS,n=(x:number)=>x.toFi
   fabUv.x -= grpS * grpSh * grpOn * fabGate; }
 #endif
 `;})();
+/** W29 C5 (both 47e0174d city baselines, C5 gap 1: the mid and far ridge, panorama x 300-640, y 360-470, "an even comb of similar
+ *  blocks on one window grid"; R-wv3-c2/-c3: the tenements' heads end at different lines, many under a slate attic storey with dormers):
+ *  on `share` of the Old Town's windowed blocks (by a hash of the block, so every face of a block agrees), each level-headed face at
+ *  least `minStoreys` storeys tall wears its top storey as a slate attic: the storey's stone and windows painted slate (`slate` of the
+ *  map's mean stone, `tint` toward the slates' blue-grey, the block's own brightness kept and its sandstone hue taken out), but for
+ *  dormers, the window and its surround kept on `dormer` of the bays (by a hash of the bay). So about half the blocks' stone heads stop a
+ *  storey lower, each under its own dark band, and the ridge's eaves lines break block by block. No geometry: a shader band over the
+ *  walls' own top storey (the `fabricAttic` attribute: 1 on a chosen face). Only past `far` m from the eye (faded in over the range), so
+ *  a near wall keeps its windows. The band's windows are not lit at night (its emissive is cut), the dormers' are. ASSUMED shares, after
+ *  R-wv3-c2. */
+export const ATTIC={share:.45,minStoreys:3.5,level:.05,dormer:.55,slate:.42,tint:[.9,.98,1.14],far:[250,320]} as const;
+export const atticBlock=(id:string):boolean=>((mixedHash(`${id}#attic`)>>>6)%1000)/1000<ATTIC.share;
+export const ATTIC_GLSL=(()=>{const A=ATTIC,n=(x:number)=>x.toFixed(4),B=FACADE_WINDOWS.block,avg=new THREE.Color(CITY_TEXTURES.stone.average).toArray();return `
+#ifdef FABRIC_LOT
+ float fabAtticSlate = 0.0;
+ { float atOn = step( 0.5, vFabricAttic ) * smoothstep( ${n(A.far[0])}, ${n(A.far[1])}, length( vViewPosition ) );
+  float atRow = floor( vFabricAge.x - 0.02 ) - 1.0;
+  float atBand = step( atRow, fabCell.y );
+  vec2 atF = fract( vMapUv );
+  float atDormer = step( fract( sin( fabCell.x * 7.31 + vFabricAge.z * 41.7 ) * 43758.5453 ), ${n(A.dormer)} ) * step( atRow, fabCell.y ) * step( fabCell.y, atRow + 0.5 ) * step( ${n(B.x[0])}, atF.x ) * step( atF.x, ${n(B.x[1])} ) * step( ${n(B.y[0])}, atF.y );
+  fabAtticSlate = atOn * atBand * ( 1.0 - atDormer );
+  vec3 atSlate = diffuse * vec3( ${avg.map(n).join(', ')} ) * ${n(A.slate)} * vec3( ${A.tint.map(n).join(', ')} );
+#ifdef USE_COLOR
+  atSlate *= dot( vColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ) / max( vColor.rgb, vec3( 0.02 ) );
+#endif
+  diffuseColor.rgb = mix( diffuseColor.rgb, atSlate, fabAtticSlate ); }
+#endif
+`;})();
 /** Patch the walls' material with FACADE_WINDOWS: the `fabricLot` attribute (each vertex its face's width, height and glass tone) remaps the map's UV and tones its glass. */
 export function facadeWindowMaterial<M extends THREE.Material>(m:M):M{
  const before=m.onBeforeCompile,key=m.customProgramCacheKey();
  m.defines={...m.defines,FABRIC_LOT:''};
  m.onBeforeCompile=(sh,r)=>{before.call(m,sh,r);
-  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 fabricLot;\nvarying vec3 vFabricLot;\nattribute vec3 fabricAge;\nvarying vec3 vFabricAge;').replace('#include <begin_vertex>','#include <begin_vertex>\n vFabricLot = fabricLot;\n vFabricAge = fabricAge;');
-  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vFabricLot;\nvarying vec3 vFabricAge;').replace('#include <map_fragment>',`${FACADE_WINDOWS_GLSL}${WINDOW_GROUPS_GLSL}#include <map_fragment>${FACADE_GLASS_TONE_GLSL}${FACADE_AGE_GLSL}`);};
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 fabricLot;\nvarying vec3 vFabricLot;\nattribute vec3 fabricAge;\nvarying vec3 vFabricAge;\nattribute float fabricAttic;\nvarying float vFabricAttic;').replace('#include <begin_vertex>','#include <begin_vertex>\n vFabricLot = fabricLot;\n vFabricAge = fabricAge;\n vFabricAttic = fabricAttic;');
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vFabricLot;\nvarying vec3 vFabricAge;\nvarying float vFabricAttic;').replace('#include <map_fragment>',`${FACADE_WINDOWS_GLSL}${WINDOW_GROUPS_GLSL}#include <map_fragment>${FACADE_GLASS_TONE_GLSL}${FACADE_AGE_GLSL}${ATTIC_GLSL}`)
+   .replace('#include <lights_fragment_begin>','#ifdef FABRIC_LOT\n totalEmissiveRadiance *= 1.0 - fabAtticSlate; // W29 (ATTIC): no lit window in the slate band\n#endif\n#include <lights_fragment_begin>');};
  m.customProgramCacheKey=()=>`${key}+waverley-facade-windows`;
  return m;
 }
@@ -1588,6 +1617,7 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
  const wallWindowData:number[]=[];
  const fabricLot:number[]=[];
  const fabricAge:number[]=[]; // W26 C5 (FACADE_AGE)
+ const fabricAttic:number[]=[]; // W29 C5 (ATTIC)
  const buildings=new Batch({colored:true}),plainWalls=new Batch({colored:true}),buildingTops=new Batch({colored:true}),shops=new Batch(),streets=options.style?.streets??new Streets();
  const foot=ground.heightAt?(p:Pt)=>ground.heightAt!(p[0],p[1]):undefined;
  const ashlar=material('stone').clone() as THREE.MeshLambertMaterial;ashlar.color.setHex(style?.ashlar??WAVERLEY_CITY_ASHLAR);ashlar.vertexColors=true;if(!style)fabricBounce(castleAir(ashlar,'fabric'));
@@ -1642,6 +1672,7 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
   const wallFoot=b.minHeight?base+b.minHeight:base-.15,shopBlock=plan.eave-base>=SHOP_BAND.minWall;
   const lotFrom=wallFrom/3,lots:number[]=new Array(Math.max(0,buildings.positions.length/3-lotFrom)*3).fill(1);
   const ages:number[]=Array.from({length:Math.max(0,buildings.positions.length/3-lotFrom)*3},(_,q)=>FACADE_AGE.off[q%3]); // W26 C5 (FACADE_AGE): each vertex its face's top, soot and id // W20 C5 (FACADE_WINDOWS): each vertex its face's window size
+  const attics:number[]=new Array(Math.max(0,buildings.positions.length/3-lotFrom)).fill(0),attic=oldTown&&!castle&&!modern&&!turret&&!roofStorey(b.id)&&atticBlock(b.id); // W29 C5 (ATTIC)
   let levelTop=Infinity;if(b.id===CALTON_ROAD_BLOCK.id)for(let i=wallFrom/3*2;i<buildings.uvs.length;i+=8){const k=i/2*3;levelTop=Math.min(levelTop,buildings.positions[k+7],buildings.positions[k+10]);} // W28: its lowest wall head
   if(!style&&!plain)for(let i0=wallFrom/3*2,i=i0;i<buildings.uvs.length;i+=8){const face=Math.floor((i-i0)/8),level=b.id===CALTON_ROAD_BLOCK.id&&Math.min(buildings.positions[i/2*3+7],buildings.positions[i/2*3+10])<levelTop+.5,r=facadeRhythm(level?`${b.id}#4`:modern||!face?b.id:`${b.id}#${face}`,oldTown),k=i/2,P=buildings.positions; // W28 (CALTON_ROAD_LEVEL)
    const ends:Pt[]=[[P[k*3],P[k*3+2]],[P[k*3+3],P[k*3+5]]],mid:Pt=[(ends[0][0]+ends[1][0])/2,(ends[0][1]+ends[1][1])/2];
@@ -1682,7 +1713,8 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
     // W27 (STRING_COURSES): each vertex the top of its own upright edge (the vertex above or below it), so a cornice and the head's
     // soot follow a raked head along its slope, not the face's highest corner
     for(let q=0;q<4;q++){const vq=k+q;let top=tv;for(let r=0;r<4;r++){const vr=k+r;if(r!==q&&vr*2+1<buildings.uvs.length&&Math.abs(P[vq*3]-P[vr*3])+Math.abs(P[vq*3+2]-P[vr*3+2])<1e-6){top=Math.max(buildings.uvs[vq*2+1],buildings.uvs[vr*2+1]);break;}}
-     ages.splice((k-lotFrom+q)*3,3,top,a[1],a[2]);}}}
+     ages.splice((k-lotFrom+q)*3,3,top,a[1],a[2]);}
+    if(attic&&tv>=ATTIC.minStoreys&&Math.abs(P[k*3+7]-P[k*3+10])<ATTIC.level)for(let q=0;q<4;q++)attics[k-lotFrom+q]=1;}}
   if(!style&&!plain&&!modern&&cityToned(b)&&area>=FRONTAGE_RUNS.area)frontageRuns(buildings,wallFrom/3,b.id,b.outer,band,stone!,oldTown&&!castle); // the mapped outline: a crease never starts a run
   if(!style&&!plain){
    const phase=cityBlockHash(b.id)*0.61803398875, seed=phase-Math.floor(phase);
@@ -1690,6 +1722,7 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
    for(let i=wallFrom;i<buildings.positions.length;i+=3)wallWindowData.push(seed,windowProfile);
    fabricLot.push(...lots);
    fabricAge.push(...ages);
+   fabricAttic.push(...attics);
   }
   const roofFrom=buildingTops.colors.length;
   if(ruin&&!tomb){const k0=plainWalls.colors.length;fillSurface(plainWalls,b.outer,b.holes,()=>plan.eave);for(let i=k0;i<plainWalls.colors.length;i+=3)plainWalls.colors.splice(i,3,...color);} // W12: a ruin's top is its stone, not slates
@@ -1754,7 +1787,7 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
     const n=Math.floor((l-2*R.dormers.setback-DORMER.width)/R.dormers.spacing);
     for(let q=0;q<=n&&n>=0;q++){const e=l/2+(q-n/2)*R.dormers.spacing,x=a[0]+t[0]*e-o[0]*R.dormers.setback,z=a[1]+t[1]*e-o[1]*R.dormers.setback,y=plan.at(x,z);
      const ok=[-hw,hw].every(w=>[0,back].every(k=>Math.abs(plan.at(x+t[0]*w-o[0]*k,z+t[1]*w-o[1]*k)-(plan.eave+sl*(R.dormers.setback+k)))<.05));
-     if(ok)storeyDormer(buildings,plainWalls,buildingTops,{x,z,y,n:o},plan.at,color,slates,{seed:cityBlockHash(b.id)*.61803398875%1,wallWindowData,fabricLot,fabricAge});}}}
+     if(ok)storeyDormer(buildings,plainWalls,buildingTops,{x,z,y,n:o},plan.at,color,slates,{seed:cityBlockHash(b.id)*.61803398875%1,wallWindowData,fabricLot,fabricAge,fabricAttic});}}}
   // Per-block snow depth follows the existing deterministic slate palette.
   // Height above the eave lets the fragment shader keep a narrow exposed edge;
   // flat roofs have no pitched eave band. No vertices or draws are added.
@@ -1772,6 +1805,7 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
   walls?.geometry.setAttribute('wallWindowData',new THREE.Float32BufferAttribute(wallWindowData,2));
   walls?.geometry.setAttribute('fabricLot',new THREE.Float32BufferAttribute(fabricLot,3));
   walls?.geometry.setAttribute('fabricAge',new THREE.Float32BufferAttribute(fabricAge,3));
+  walls?.geometry.setAttribute('fabricAttic',new THREE.Float32BufferAttribute(fabricAttic,1));
   
  }
  const tops=group.getObjectByName(style?.names.tops??'waverley-building-tops') as THREE.Mesh|undefined;
