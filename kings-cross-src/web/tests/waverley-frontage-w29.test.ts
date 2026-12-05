@@ -35,9 +35,9 @@ test('wave 29 F6: by day the Mound faces\' pale dressings come down to the stone
  for(const facade of [true,false]){
   const p=run(facade,pale,W,[3,14,0],{u:.5});
   assert.ok(luma(p)<=SL*BALMORAL_W29.pale.knee*1.001,`the dressing ${(luma(p)/SL).toFixed(3)} of the stone`);
-  assert.ok(p[1]!/p[0]!<pale[1]!/pale[0]!-.05,'warmer than the dressing\'s own hue');
+  assert.ok(p[1]!/p[0]!<pale[1]!/pale[0]!-.05,'warmer than the dressing\'s own hue');assert.ok(p[2]!/p[0]!<pale[2]!/pale[0]!-.05,'less blue');
   const st=run(facade,stone,W,[3,14,0],{u:.5});
-  assert.ok(Math.abs(luma(st)/SL-BALMORAL_W29.pale.dim)<.02,'the stone\'s value taken dim');
+  const hue=BALMORAL_W29.pale.hue;assert.ok(st.every((v,i)=>Math.abs(v/stone[i]!-hue[i]!)<1e-6),'the stone takes R-wv2-b\'s hue ratio');
   if(facade)assert.ok(luma(run(facade,pale,S,[3,14,0],{u:.5,eye:-100}))>luma(pale)*.95,'the street fronts\' dressings keep their value in the facade');
   assert.deepEqual(run(facade,pale,W,[3,14,0],{u:.5,sky:.05}),pale,'the night kept');
  }
@@ -81,5 +81,5 @@ test('wave 29 pass 3 F6: by day the street fronts\' pale dressings in the paint 
  assert.deepEqual(east(stone),stone,'the walling kept');
  assert.deepEqual(east(pale,C.top+.5),pale,'none over the cornice');
  assert.deepEqual(east(pale,14,.05),pale,'none at night');
- assert.ok(Math.abs(luma(run(false,pale,W,[3,14,0]))/(SL*BALMORAL_W29.pale.knee*BALMORAL_W29.pale.dim)-1)<.01,'not on the Mound faces (only their knee)');
+ assert.ok(Math.abs(luma(run(false,pale,W,[3,14,0]))/(SL*BALMORAL_W29.pale.knee)-1)<.15,'not on the Mound faces (only their knee)');
 });

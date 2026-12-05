@@ -566,12 +566,14 @@ ${O.courses.map(y=>`
  *    at the same value, p75 (186,159,140), G/R 0.85, B/R 0.72-0.75, MEASURED): the same faces, and the courses' and heads' soffits
  *    (world normal y under -`under`) seen from the west, taken `k` of the way to their own luma in R-wv2-b's hue (`tint`, luma 1, linear).
  *    Pass 3 (the p2 capture: k 0.6 moved p75 only to (190,171,149), the linear hue being already warm; R-wv2-b's p75/p50 1.2 against the
- *    model's 1.31): `k` 0.9 and the same faces' value taken `dim` (linear).
+ *    model's 1.31): `k` 0.9 and the same faces' value taken 0.85 (linear). Pass 4 (the p3 capture: the walls went lavender, p75
+ *    (173,158,152), B/R 0.88: the albedo there is more saturated than the lit pixel, so a hue set on the albedo turns blue under the sky
+ *    light): the tint withdrawn; the same faces times `hue` (linear), the ratio that takes p1's p75 (186,172,150) to R-wv2-b's (186,159,140).
  *  - `bands` (F6, s1 gap 2 and s2: the east end's shaded face one flat tone, x 300-940 y 400-600; R-wv2-a2: blackened cornice and sill
  *    horizontals; F1, s1 gap 1: the cornices' shadows 1-2 px): under the main cornice (`cornice`) and the balcony course (`balcony`,
  *    `at` m over P) a hard shadow band, and under each sill course (`sills`) a blackened line (`sill`), each `px` pixels deep on screen
  *    held within `m` [min, max] metres, darkened to `tone`; on the street fronts and the Mound faces alike. The street fronts' stone
- *    lifted `lift` (linear) so their mean holds.
+ *    lifted `lift` (linear) so their mean holds (pass 4: 1.1, was 1.06; the p3 east end's mean fell 2.5 with the blackened dressings).
  *  - `step` (F1, s1 gap 3: the Mound's bay set-backs only at 3x; R-wv2-b: deep vertical bay modelling): at the edge of each set-back bay
  *    group (wave 28's), a hard vertical shadow strip `px` pixels wide within `m` metres, darkened to `tone`; none where a pixel spans
  *    more than `far` m (wv-overview), so no banding far off.
@@ -585,8 +587,8 @@ ${O.courses.map(y=>`
  *    fronts are the paint's canted bays and their moulded bands, sill courses, heads and balconies in the pale dressing, standing in front
  *    of the facade): in the paint's program, on the street fronts, the hotel stone paler than `pale` times the stone's luma (the dressing's
  *    courses, cornice, heads, balusters) up to `top` m over P darkened to `tone`, so they read as R-wv2-a2's blackened horizontals. */
-export const BALMORAL_W29={pale:{knee:1.0,tint:[1.337,.936,.655] as const,k:.9,dim:.85,under:.5},cornice:{px:4,m:[.3,.9] as const,tone:.42},balcony:{at:8.2,px:3.5,m:[.3,.8] as const,tone:.5},
- sills:[12.78,16.48,20.08] as const,sill:{px:2,m:[.12,.4] as const,tone:.55},lift:1.06,step:{px:2.5,m:[.25,.8] as const,tone:.55,far:.8},
+export const BALMORAL_W29={pale:{knee:1.0,hue:[1.0,.84,.86] as const,under:.5},cornice:{px:4,m:[.3,.9] as const,tone:.42},balcony:{at:8.2,px:3.5,m:[.3,.8] as const,tone:.5},
+ sills:[12.78,16.48,20.08] as const,sill:{px:2,m:[.12,.4] as const,tone:.55},lift:1.1,step:{px:2.5,m:[.25,.8] as const,tone:.55,far:.8},
  gable:{tint:[1.1,1.0,.84] as const,from:26.0,below:25.5},courses:{pale:1.05,tone:.5,top:26.6}} as const;
 /** BALMORAL_W29 as GLSL for a Lambert fragment program after balmoralStone28: `gate` (a GLSL float) limits it to the hotel's stone; `P`
  *  the hotel's street level; `stoneLuma` the hotel stone's linear luma; `facade` set in the facade's program (its texel is read again
@@ -609,8 +611,7 @@ ${facade?'':'#ifdef USE_COLOR\n'} {
   float zL = max(dot(${src},vec3(0.2126,0.7152,0.0722)),1e-4);
   float zPale = max(zMound,smoothstep(${f(W.pale.under)},${f(W.pale.under+.2)},-zN.y)*smoothstep(0.3,0.6,-normalize(cameraPosition-zW).x)*step(0.0,zH))${facade?'':`*step(zH,${f(W.gable.below)})`};
   float zK = mix(1.0,min(1.0,${f(W.pale.knee*stoneLuma)}/zL),zPale);
-  vec3 zC0 = diffuseColor.rgb;
-  diffuseColor.rgb = mix(zC0,mix(zC0,dot(zC0,vec3(0.2126,0.7152,0.0722))*vec3(${W.pale.tint.map(f).join(',')}),${f(W.pale.k)}*zPale)*mix(1.0,${f(W.pale.dim)},zPale),zFull);${facade?`
+  diffuseColor.rgb *= mix(vec3(1.0),vec3(${W.pale.hue.map(f).join(',')}),zPale*zFull);${facade?`
   // wave 29 (BALMORAL_W29.bands): hard shadow bands under the main cornice and the balcony course, blackened lines under the sills, each
   // a few pixels deep on screen within its metres
   float zFw = fwidth(zH);
