@@ -47,7 +47,8 @@ test('wave 23 F2: a broad lead ogee dome, 55-65% of the stage face\'s width at i
 test('wave 23 F2: the dome stands on a balustraded platform: a plinth on the stage, 24 or more balusters round the dome\'s foot, a rail',()=>{
  const [l0,l1]=T.lantern;
  assert.ok(Math.abs(l0-T.stage)<1e-6&&Math.abs(l1-T.cornice)<1e-6&&l1-l0>=1.2,'the platform runs from the stage to the dome\'s foot');
- const bal=paint.filter(q=>is(q,BALMORAL_COLOURS.stone)&&Math.abs(q.y-(P+l1-.15))<1e-3&&rad(q)>4.9&&rad(q)<5.4);
+ // Re-pinned (Waverley wave 29 frontage, F2, deliberately under the wave-29 brief and the owner's broad-crown ruling of 2026-12-02 20:11: the dome 9.9 m across needs the balustrade out on a 5.75 m ring to keep the walk round it; same count and walk): balusters found 5.4-6.0 m out (was 4.9-5.4)
+ const bal=paint.filter(q=>is(q,BALMORAL_COLOURS.stone)&&Math.abs(q.y-(P+l1-.15))<1e-3&&rad(q)>5.4&&rad(q)<6.0);
  const dirs=new Set(bal.map(q=>Math.round(Math.atan2(q.z-centre[1],q.x-centre[0])/(Math.PI/16))));
  assert.ok(dirs.size>=24,`${dirs.size} balusters`);
  assert.ok(paint.some(q=>is(q,BALMORAL_COLOURS.cornice)&&Math.abs(q.y-(P+l1))<1e-3&&rad(q)>5.2),'a pale rail over them');
