@@ -818,7 +818,9 @@ export function fitScalp(THREE, root, o = {}) {
   const hm = hair[0].material, col = S.col ? new T.Color(S.col) : hairColour(T, hm).multiplyScalar(S.dim || 1);   /* (col: sRGB, read off the lit strands where the texture's mean is far darker than they render - review 82) */   /* (dim: the texture's mean under a light dyed tint reads lighter and flatter than the shaded strands - a wedge at the parting, review 81) */
   const mat = new T.MeshStandardMaterial({ color: col, roughness: Math.max(0.92, hm.roughness != null ? hm.roughness : 0), metalness: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); mat.name = 'scalp_' + (hm.name || '');
   if (!sparse) {   // the edge of the cap is cut across its outermost triangles, half way between a covered vertex and a bare one, so the hairline is a smooth line and not the saw-teeth of the mesh
-    // ...and at the front it stops at a rounded hairline set back from the brow and curving down to the ears (people review 2: the hair's see-through wisps at the
+    // (low: behind the ears - not at the nape, between them - the cap stops this far below the eyes, in eye widths. Hair drawn up into a ponytail ends there in
+  // see-through tips, and a cap reaching as far as the hair mesh showed under them as flat hair-coloured shapes: user report, a dark mark behind ya_winter's ear)
+  // ...and at the front it stops at a rounded hairline set back from the brow and curving down to the ears (people review 2: the hair's see-through wisps at the
     // temples were filled with flat hair colour, a square notch at each side of the forehead). Behind the temples the covered cut alone decides.
     cg.setAttribute('aScCov', new T.BufferAttribute(cv, 1));
     const U = { uScC: { value: new T.Vector3(cx, ey, cz) }, uScF: { value: new T.Vector2(fx, fz) }, uScD: { value: d } };
@@ -828,8 +830,9 @@ export function fitScalp(THREE, root, o = {}) {
 void main() {
 \tif (vScCov < 0.5) discard;
 \tvec2 scq = vScRest.xz - uScC.xz; float scf = dot(scq, uScF), scs = abs(dot(scq, vec2(uScF.y, -uScF.x))), sct = atan(scs, scf);
-\tif (sct < 1.6 && (vScRest.y - uScC.y) / uScD < mix(${(S.brow + S.lineUp).toFixed(3)}, ${S.ear.toFixed(3)}, smoothstep(1.0, 1.8, sct))) discard;`); };
-    mat.customProgramCacheKey = () => 'scalpedge4:' + (S.brow + S.lineUp).toFixed(3) + ':' + S.ear.toFixed(3);   /* (the numbers are in the shader text: under one key every cap drew with the first one compiled, and sum_crop_bike's brow never reached the GPU - review 83) */
+\tif (sct < 1.6 && (vScRest.y - uScC.y) / uScD < mix(${(S.brow + S.lineUp).toFixed(3)}, ${S.ear.toFixed(3)}, smoothstep(1.0, 1.8, sct))) discard;${S.low != null ? `
+\tif ((vScRest.y - uScC.y) / uScD < mix(-9.0, ${S.low.toFixed(3)}, smoothstep(1.4, 1.7, sct) * (1.0 - smoothstep(2.5, 2.8, sct)))) discard;` : ''}`); };
+    mat.customProgramCacheKey = () => 'scalpedge5:' + (S.brow + S.lineUp).toFixed(3) + ':' + S.ear.toFixed(3) + ':' + (S.low != null ? S.low.toFixed(3) : '-');   /* (the numbers are in the shader text: under one key every cap drew with the first one compiled, and sum_crop_bike's brow never reached the GPU - review 83) */
   }
 
   if (sparse) {   // the hairline, in the head's own (bind) space: high over the brow, down past the temple to just over the ear, down again to the nape behind it
