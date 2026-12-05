@@ -179,7 +179,8 @@ test('W1 station: every part is counted, and dispose frees the owned materials',
  // concourseCarvingTexture; block p1 cmp score, "blocks S5" 1: no carving; the brief's +1 draw, and it cuts 632 triangles).
  // Re-pinned wave 23 footbridge (same form): 6+32 -> 6+33, the lift cases' glass in its own night-lit material (waverley-footbridges.ts
  // caseGlassMaterial; station baseline d752f33c s2: the lift glass in wv-footbridge-p11 unlit at night; the brief's +1 draw).
- assert.ok(s.stats.drawCalls<=6+34,`${s.stats.drawCalls} draws`);// re-pinned wave 24 platforms pass 2: +1, the cess band's own multiply draw (waverleyCessMaterial; the brief's +1)
+ assert.ok(s.stats.drawCalls<=6+35,`${s.stats.drawCalls} draws`);// re-pinned wave 24 platforms pass 2: +1, the cess band's own multiply draw (waverleyCessMaterial; the brief's +1)
+ // re-pinned wave 26 platforms (deliberately): +1, the pedestals' own draw under their relief map (WAVERLEY_W26_PEDESTAL; the brief's +1)
  const m=(s.roof.getObjectByName('waverley-roof-ironwork') as THREE.Mesh).material as THREE.Material;let freed=0;m.addEventListener('dispose',()=>freed++);
  s.dispose();assert.equal(freed,1);
 });
@@ -454,7 +455,10 @@ test('W4 S2: gilt lozenges on the green pedestals (R-wv1-b); W6: the gilt Corint
  // volutes, a square abacus, inside the clearance reach) move to the wave-6 capital test below; the pedestal's stay here, same tolerances.
  // (no ramps: their wave-6 palisades are fittings too, and this counts one column's ornament)
  const S=WAVERLEY_STRUCTURE,c=plan.columns[0],one={...plan,signs:[],screens:[],benches:[],railings:[],offices:[],ramps:[],columns:[c]};
- const {fittings,capitalAt}=waverleyStructureBatches(one,{detail:true}),plainTris=waverleyStructureBatches(one).fittings.triangles;
+ // Re-pinned wave 26 (deliberately; station baselines f3184577, S4 item 3): the detail pedestal moved to its own draw (`pedestals`, for
+ // its relief map), so the pedestal's gilt and roundels are looked for in fittings + pedestals, and the ornament count over both; same tolerances.
+ const built=waverleyStructureBatches(one,{detail:true}),capitalAt=built.capitalAt,plainTris=waverleyStructureBatches(one).fittings.triangles;
+ const fittings={positions:[...built.fittings.positions,...built.pedestals.positions],colors:[...built.fittings.colors,...built.pedestals.colors],triangles:built.fittings.triangles+built.pedestals.triangles};
  const gilt=new THREE.Color(WAVERLEY_CAPITAL_GILT),rs:number[]=[];let giltV=0;
  for(let i=0;i<fittings.positions.length;i+=3){rs.push(Math.hypot(fittings.positions[i]-c.x,fittings.positions[i+2]-c.z));
   if(Math.abs(fittings.colors[i]-gilt.r)<1e-6&&Math.abs(fittings.colors[i+1]-gilt.g)<1e-6&&Math.abs(fittings.colors[i+2]-gilt.b)<1e-6)giltV++;}

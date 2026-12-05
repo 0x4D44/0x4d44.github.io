@@ -99,12 +99,20 @@ export const WAVERLEY_FURNITURE={
   *  `cageEvery`-th gutter girder (6.45 m) where it crosses a track under the roof, `cageOffset` to the side of the track centre (clear of the
   *  wires); the signal head under it, 0.5 x 0.35 x 0.22 m, its bottom above the train envelope (4.8 m), two red aspects on each face.
   *  ASSUMED from R-wv1-b2; placement is a rule, not a signalling plan. */
- cageAcross:1,cageAlong:.9,cageHeight:1.29,cageEvery:3,cageOffset:1,cageBridgeClear:2.5,headWidth:.5,headHeight:.3,headDepth:.22,
+ cageAcross:1,cageAlong:.9,cageHeight:1.25,cageEvery:3,cageOffset:1,cageBridgeClear:2.5,headWidth:.6,headHeight:.34,headDepth:.24,
  /** Wave 5 (fit-out p1 score: pale grey boxes at 50 m, R-wv1-b2's cages tall and open with dark angle frames): 1.29 m tall (1.2 before) over a
   *  0.3 m head (0.35), the most the 6.45 m gutter girder and the 4.8 m envelope leave (head bottom 4.86 m); each face framed in dark angle
   *  `cageFrame` of its 128 px, the frame kept at every distance, the mesh dropped once a face is under ~32 px across so a far cage reads
   *  as an open frame, not a solid box. ASSUMED, R-wv1-b2. */
  cageFrame:10,
+ /** Wave 26, S4 item 2 (station baselines f3184577, both scorers: the cages in wv-platform-11-east x 268-310 and x 722-770, y 275-345
+  *  "carry only small amber dots"; R-wv1-b2 shows a black signal head hung beneath each cage, two red lamps over a white plate): the cage
+  *  1.25 m tall (wave 5's floor; was 1.29) over a head 0.6 x 0.34 x 0.24 m (headWidth, headHeight, headDepth; was 0.5 x 0.3 x 0.22), so its bottom stays 4.86 m
+  *  up, 0.06 m over the train envelope; on each face two lamps `lamp` m square, `lampAt` m either side of the middle and `lampUp` m over
+  *  the head's centre, deep red, and a white plate `plate` [width, height] m centred `plateDown` m under it (R-wv1-b2's number plate,
+  *  blank: no signal ids); the lamps' glow deep red, not wave 4's salmon (cageMaterial). The head's ends are open (the draw is two-sided and the head dark inside), which pays for the plates: 28
+  *  triangles a cage as before. ASSUMED sizes, read off R-wv1-b2 against its 1.0 m cage. */
+ signalHead:{lamp:.16,lampAt:.15,lampUp:.045,plate:[.4,.075] as const,plateDown:.115},
  /** Wave 5 overhead line supports (fit-out p1 score: "OLE registration arms and insulators on the girders", R-wv1-b2's dark ribbed
   *  insulators on the cross girders): where the contact wire crosses a gutter girder and its messenger runs, a drop tube from the girder's
   *  underside `oleOffset` to the side of the track, an insulator at its head (`insulator` long), a stay to the messenger and a registration
@@ -120,7 +128,7 @@ export const WAVERLEY_W12_KIOSK={stall:.45,transom:1.85,head:2.25,pier:.3,bays:3
 // Wave 18, S2 (station baseline 7a84404b s1, defect 4: "salmon-pink blocks on top of vertical hangers" in wv-roof-underside x 275-298,
 // y 205-240; b3 has no such colour): the insulators' brown 0x5b3b2a, lifted by the ironwork's glow, rendered salmon (MEASURED 130,110,100);
 // now a dark neutral grey, a shade off the drop tube's, as R-wv1-b2's dark insulators. ASSUMED shade.
-export const WAVERLEY_FURNITURE_PAINT={tray:0xbec4c8,riser:0xbec4c8,trayLip:0xa3aaae,ole:0x2b2f32,insulator:0x3a3e42,cage:0x9aa1a5,head:0x1b1d1f,aspect:0xd8261c,wire:0x34383b,shade:0xc3c8cb,rod:0x5d6266,globe:0xf6f1df,screen:0x16181a,kiosk:0xd8ccb2,fascia:0x1f3f73,frame:0x2d5aa0,glass:0x3e505b,door:0x22344f,gate:0x9aa1a6,gateTop:0x2b2e31} as const;
+export const WAVERLEY_FURNITURE_PAINT={tray:0xbec4c8,riser:0xbec4c8,trayLip:0xa3aaae,ole:0x2b2f32,insulator:0x3a3e42,cage:0x9aa1a5,head:0x1b1d1f,aspect:0xd8261c,plate:0xe8e8e2,wire:0x34383b,shade:0xc3c8cb,rod:0x5d6266,globe:0xf6f1df,screen:0x16181a,kiosk:0xd8ccb2,fascia:0x1f3f73,frame:0x2d5aa0,glass:0x3e505b,door:0x22344f,gate:0x9aa1a6,gateTop:0x2b2e31} as const;
 
 /** Wave 6: the pendant as R-wv1-b2's white opal globe (not the brown-graded bowl of waves 3-5): 0.34 m across at its equator (`ball`, the
  *  radius), the equator `equator` m over the globe's foot (WAVERLEY_FURNITURE.globeBottom), drawn in to a `neck` round the rod at the old
@@ -511,10 +519,14 @@ export function waverleyFurnitureBatches(fp:WaverleyFurniturePlan):WaverleyFurni
   for(let i=0;i<4;i++){const [u0,v0]=corners[i],[u1,v1]=corners[(i+1)%4];cages.poly([P(u0,v0,bot),P(u1,v1,bot),P(u1,v1,top),P(u0,v0,top)],[[0,0],[1,0],[1,1],[0,1]],{color:C.cage});}
   cages.poly(corners.map(([u,v])=>P(u,v,bot)),[[0,0],[1,0],[1,1],[0,1]],{facing:[0,-1,0],color:C.cage});
   const hy=bot-F.headHeight/2,uv=(k:number)=>Array.from({length:k},()=>solid) as [number,number][];
-  const k0=cages.count;cages.box([c.x,hy,c.z],[F.headWidth,F.headHeight,F.headDepth],{rotY:c.rotY,color:C.head,skip:['+y']});
+  // wave 26 (F.signalHead): the head's ends open, two bigger lamps and a white plate on each face
+  const H=F.signalHead,k0=cages.count;cages.box([c.x,hy,c.z],[F.headWidth,F.headHeight,F.headDepth],{rotY:c.rotY,color:C.head,skip:['+y','+x','-x']});
   for(let k=k0;k<cages.count;k++){cages.uvs[2*k]=solid[0];cages.uvs[2*k+1]=solid[1];}
-  for(const sg of [-1,1])for(const a of [-1,1]){const r=.06,cu=a*.12,cv=sg*(F.headDepth/2+.005),cy=hy+.02;
-   cages.poly([P(cu-r,cv,cy-r),P(cu+r,cv,cy-r),P(cu+r,cv,cy+r),P(cu-r,cv,cy+r)],uv(4),{facing:[d[0]*sg,0,d[1]*sg],color:C.aspect});}
+  for(const sg of [-1,1]){const cv=sg*(F.headDepth/2+.005),face:V3=[d[0]*sg,0,d[1]*sg];
+   for(const a of [-1,1]){const r=H.lamp/2,cu=a*H.lampAt,cy=hy+H.lampUp;
+    cages.poly([P(cu-r,cv,cy-r),P(cu+r,cv,cy-r),P(cu+r,cv,cy+r),P(cu-r,cv,cy+r)],uv(4),{facing:face,color:C.aspect});}
+   const pw=H.plate[0]/2,ph=H.plate[1]/2,py=hy-H.plateDown;
+   cages.poly([P(-pw,cv,py-ph),P(pw,cv,py-ph),P(pw,cv,py+ph),P(-pw,cv,py+ph)],uv(4),{facing:face,color:C.plate});}
  }
  return {overhead,globes,fittings,boards,cages,ole,trays};
 }
@@ -578,8 +590,8 @@ export function cageTexture():THREE.DataTexture{
 export function cageMaterial():THREE.MeshLambertMaterial{
  const m=new THREE.MeshLambertMaterial({vertexColors:true,map:cageTexture(),alphaTest:.02,transparent:true,side:THREE.DoubleSide,emissive:0x2a2d30});
  m.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>',
-  '#include <emissivemap_fragment>\nif (vColor.r > 0.5 && vColor.g < 0.3) totalEmissiveRadiance += vec3(1.6, 0.12, 0.08);');};
- m.customProgramCacheKey=()=>'waverley-signal-cages';
+  '#include <emissivemap_fragment>\nif (vColor.r > 0.5 && vColor.g < 0.3) totalEmissiveRadiance += vec3(1.25, 0.03, 0.02);');};
+ m.customProgramCacheKey=()=>'waverley-signal-cages';// wave 26 (WAVERLEY_FURNITURE.signalHead): the glow 1.6, 0.12, 0.08 -> 1.25, 0.03, 0.02, deep red
  return m;
 }
 /** The pendant clusters' centres as night lamp heads (x, y, z flat): one a cluster, at the globes' height. */

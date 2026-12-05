@@ -753,16 +753,51 @@ export const WAVERLEY_W14_PEDESTAL={
 /** The wave-14 pedestal (WAVERLEY_W14_PEDESTAL) at (x, z) on the deck: each profile piece a ring of eight quads in that piece's paint
  *  (`p` the pedestal's green, `g` the gilt) from its own point to the next, a flat octagon over the top, and four roundels on the die. */
 export function waverleyPedestal(b:Batch,x:number,z:number,deck:number,green:Rgb,gilt:Rgb):void{
- const P=WAVERLEY_W14_PEDESTAL.profile,sides=8;
+ const P=WAVERLEY_W14_PEDESTAL.profile,sides=8,H=P[P.length-1]![0],R=WAVERLEY_W26_PEDESTAL; // wave 26: v = height / the pedestal's, u across each face
  for(let i=0;i+1<P.length;i++){const [y0,r0,k]=P[i]!,[y1,r1]=P[i+1]!,dy=y1-y0,dr=r1-r0,l=Math.hypot(dy,dr),nr=dy/l,ny=-dr/l,color=k==='g'?gilt:green;
   for(let j=0;j<sides;j++){const a0=j/sides*Math.PI*2,a1=(j+1)/sides*Math.PI*2,n=(a:number):V3=>[Math.cos(a)*nr,ny,Math.sin(a)*nr];
    b.poly([[x+r0*Math.cos(a0),deck+y0,z+r0*Math.sin(a0)],[x+r0*Math.cos(a1),deck+y0,z+r0*Math.sin(a1)],[x+r1*Math.cos(a1),deck+y1,z+r1*Math.sin(a1)],[x+r1*Math.cos(a0),deck+y1,z+r1*Math.sin(a0)]],
-    undefined,{color,normals:[n(a0),n(a1),n(a1),n(a0)]});}}
- const [yt,rt]=P[P.length-1]!;b.poly(Array.from({length:sides},(_,j):V3=>{const a=j/sides*Math.PI*2;return [x+rt*Math.cos(a),deck+yt,z+rt*Math.sin(a)];}),undefined,{facing:[0,1,0],color:green});
+    [[0,y0/H],[1,y0/H],[1,y1/H],[0,y1/H]],{color,normals:[n(a0),n(a1),n(a1),n(a0)]});}}
+ const [yt,rt]=P[P.length-1]!,flat=(v:number,k:number)=>Array.from({length:k},():V2=>[.5,v]);b.poly(Array.from({length:sides},(_,j):V3=>{const a=j/sides*Math.PI*2;return [x+rt*Math.cos(a),deck+yt,z+rt*Math.sin(a)];}),flat(R.top,sides),{facing:[0,1,0],color:green});
  // the roundels: on the die's faces, whose centre is the apothem in at the die's radius there
  const B=WAVERLEY_W14_PEDESTAL,die=P.findIndex(p=>p[2]==='g'&&p[0]>.5)-1,[ya,ra]=P[die]!,[yb,rb]=P[die+1]!,rd=ra+(rb-ra)*(B.at-ya)/(yb-ya);
  for(let k=0;k<sides;k+=2){const a=(k+.5)/sides*Math.PI*2,ca=Math.cos(a),sa=Math.sin(a),ap=rd*Math.cos(Math.PI/sides)+B.proud,cx=x+ca*ap,cz=z+sa*ap,h=B.boss/2/Math.cos(Math.PI/6);
-  b.poly(Array.from({length:6},(_,m):V3=>{const t=m/6*Math.PI*2;return [cx-sa*h*Math.cos(t),deck+B.at+h*Math.sin(t),cz+ca*h*Math.cos(t)];}),undefined,{facing:[ca,0,sa],color:gilt});}
+  b.poly(Array.from({length:6},(_,m):V3=>{const t=m/6*Math.PI*2;return [cx-sa*h*Math.cos(t),deck+B.at+h*Math.sin(t),cz+ca*h*Math.cos(t)];}),flat(R.boss,6),{facing:[ca,0,sa],color:gilt});}
+}
+/** Wave 26, S4 item 3 (station baselines f3184577, both scorers: "faceted octagonal drums with flat gold bands", wv-platform-11-east
+ *  x 455-590, y 515-755; R-wv1-b: moulded cast-iron bases with relief panels): a shading map over wave 14's turned pedestal, multiplying
+ *  its paint (linear factors; 1 = the paint as it was), one face's worth across u and the pedestal's height up v. On the die a sunk
+ *  panel (`panel` [u0, u1, y0, y1], y in m over the deck) whose floor is `floor`, its top and left reveals in shadow (`reveal` [top,
+ *  left]), its bottom and right lit, a raised fillet round it (`fillet`); a bead down each arris (`bead`); the stiles and rails `face`.
+ *  The gilt torus, collar and lip shade as rounds (`round` [edge, middle]); the cove over the torus darkens downward (`cove` [foot,
+ *  head]); the neck under the cornice in its shadow (`neck`); the cornice in steps, each a dark line under a lit one at `steps` (fractions
+ *  up it); the plinth a sunk joint `plinthJoint` m up. `top`, `boss`: the v the top octagon and the roundels sample (a plain texel, the
+ *  collar's lit middle). Map `size` [u, v] texels, mipmapped. No triangles; one draw. ASSUMED, read off R-wv1-b. */
+export const WAVERLEY_W26_PEDESTAL={size:[32,128] as const,panel:[.18,.82,.43,.75] as const,floor:.8,reveal:[.5,.66] as const,lit:1,fillet:.995,face:.93,
+ bead:[.05,.09] as const,round:[.7,1] as const,cove:[.72,.95] as const,neck:.62,steps:[.3,.64] as const,plinthJoint:.1,top:.06,boss:.86/1.2} as const;
+export const WAVERLEY_W26_PEDESTAL_MESH='waverley-column-pedestals';
+/** The pedestal's shading map (WAVERLEY_W26_PEDESTAL), linear, a DataTexture so it is built in Node too. Cached. */
+let pedestalMap:THREE.DataTexture|undefined;
+export function waverleyPedestalTexture():THREE.DataTexture{
+ if(pedestalMap)return pedestalMap;
+ const R=WAVERLEY_W26_PEDESTAL,[w,h]=R.size,P=WAVERLEY_W14_PEDESTAL.profile,H=P[P.length-1]![0],data=new Uint8Array(w*h*4),du=1/w,dy=H/h;
+ const k=(u:number,y:number):number=>{
+  const i=Math.max(0,P.findIndex((q,j)=>j+1<P.length&&y>=q[0]&&y<P[j+1]![0])),[y0,,kind]=P[i]!,y1=P[i+1]![0],t=(y-y0)/(y1-y0);
+  if(kind==='g')return R.round[0]+(R.round[1]-R.round[0])*Math.sin(Math.PI*t);
+  const edge=Math.min(u,1-u),bead=edge<R.bead[0]?R.lit:edge<R.bead[1]?R.reveal[1]:1;
+  if(i===0)return Math.abs(y-R.plinthJoint)<dy?R.reveal[0]:Math.abs(y-R.plinthJoint+dy)<dy?R.lit:R.face*bead;
+  if(i===2)return R.cove[0]+(R.cove[1]-R.cove[0])*t;
+  if(i===5)return R.neck;
+  if(i===6){for(const f of R.steps){if(Math.abs(t-f)*(y1-y0)<dy)return R.reveal[0];if(Math.abs(t-f-dy/(y1-y0))*(y1-y0)<dy)return R.lit;}return R.face;}
+  // the die: the sunk panel and its fillet
+  const [u0,u1,p0,p1]=R.panel;
+  if(u>=u0&&u<=u1&&y>=p0&&y<=p1){if(y>p1-1.5*dy)return R.reveal[0];if(u<u0+1.5*du)return R.reveal[1];if(y<p0+1.5*dy||u>u1-1.5*du)return R.lit;return R.floor;}
+  if(u>=u0-1.5*du&&u<=u1+1.5*du&&y>=p0-1.5*dy&&y<=p1+1.5*dy)return R.fillet;
+  return R.face*bead;
+ };
+ for(let j=0;j<h;j++)for(let i=0;i<w;i++){const v=Math.round(255*Math.min(1,k((i+.5)/w,(j+.5)*dy)));data.set([v,v,v,255],4*(j*w+i));}
+ const t=new THREE.DataTexture(data,w,h);t.colorSpace=THREE.NoColorSpace;t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;t.magFilter=THREE.LinearFilter;
+ t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.needsUpdate=true;return pedestalMap=t;
 }
 /** Wave 6, S2 (two scorers running: "faceted bronze cones, not gilt Corinthian"): the capital of R-wv1-b and R-wv1-b3, a nearly upright
  *  bell under two rows of acanthus leaves that bend out and curl over at the tip, a scroll (volute) under each corner of a square abacus
@@ -870,6 +905,9 @@ export interface WaverleyStructureBatches {
  lip:Batch;
  /** Platforms part, drawn with the platform tops (the flags' map, UVs world metres as fillSurface): the end ramps' sloping paving. */
  ramps:Batch;
+ /** Wave 26 (`detail`; empty otherwise, when they are in `fittings`): the turned pedestals (waverleyPedestal), UVs up each face for the
+  *  panel-relief map (waverleyPedestalTexture), in their own draw. */
+ pedestals:Batch;
  /** Wave 6 (`detail`): each column's necking, where one instance of waverleyCapital stands (the capital is then not in `fittings`). */
  capitalAt:V3[];
  /** Wave 6 (`detail`; empty otherwise, when they are in `ironwork`): the clad gables round the roof's outline and along the bridges'
@@ -1085,7 +1123,7 @@ export function waverleyStructureBatches(plan:WaverleyStationPlan,{detail=false}
 function structureBatches(plan:WaverleyStationPlan,detail:boolean):WaverleyStructureBatches{
  const S=WAVERLEY_STRUCTURE,C=Object.fromEntries(Object.entries(WAVERLEY_PAINT).map(([k,v])=>[k,rgb(v)])) as Record<keyof typeof WAVERLEY_PAINT,Rgb>;
  const capitalAt:V3[]=[],cladding=new Batch(),gableCladding=new Batch(),ironwork=new Batch({colored:true,uv:detail});if(detail)shaded=ironwork;
- const secondary=new Batch({colored:true,uv:detail}),fittings=new Batch({colored:true,uv:false}),edges=new Batch({colored:true,uv:false}),faces=new Batch(),tactile=new Batch({colored:true}),guide=new Batch({colored:true}),lip=new Batch({colored:true,uv:false}),ramps=new Batch();
+ const secondary=new Batch({colored:true,uv:detail}),fittings=new Batch({colored:true,uv:false}),pedestals=new Batch({colored:true}),edges=new Batch({colored:true,uv:false}),faces=new Batch(),tactile=new Batch({colored:true}),guide=new Batch({colored:true}),lip=new Batch({colored:true,uv:false}),ramps=new Batch();
  const deck=WAVERLEY_LEVELS.platform,underGirder=S.platformGirderTop-S.platformGirderDepth;
  for(const [x,z0,z1]of plan.gutters)latticeGirder(ironwork,[x,z0],[x,z1],S.gutterGirderTop,S.gutterGirderDepth,C.iron);
  // wave 20 (WAVERLEY_W20_STEEL.gutter): the valley gutter over each gutter girder, the foot of the fold
@@ -1223,7 +1261,7 @@ function structureBatches(plan:WaverleyStationPlan,detail:boolean):WaverleyStruc
   const y1=deck+S.pedestalHeight,y3=underGirder-S.abacus,y2=y3-S.capitalHeight;
   // The moulded pedestal (R-wv1-b): plinth, die, a gilt band, a flared cornice under the shaft.
   const R=S.pedestalRadius,yc=y1-S.corniceHeight,Gc=detail?rgb(WAVERLEY_CAPITAL_GILT):C.gilt;
-  if(detail)waverleyPedestal(fittings,c.x,c.z,deck,C.pedestal,Gc);
+  if(detail)waverleyPedestal(pedestals,c.x,c.z,deck,C.pedestal,Gc); // wave 26: its own draw, for the relief map
   else{
   frustum(fittings,c.x,c.z,R+S.plinthOut,R+S.plinthOut,deck,deck+S.plinthHeight,8,C.pedestal);
   frustum(fittings,c.x,c.z,R,R,deck+S.plinthHeight,yc,8,C.pedestal,false);
@@ -1391,7 +1429,7 @@ function structureBatches(plan:WaverleyStationPlan,detail:boolean):WaverleyStruc
   // The gate's diagonal brace, bottom rail to top rail across the leaf.
   {const p=at(g0+.06),q=at(g1-.06),[r0,r1]=F.rails;bar(fittings,[p[0],y0+r0,p[1]],[q[0],y0+r1,q[1]],.05,.05,col);}
  }
- return {ironwork,secondary,fittings,edges,faces,tactile,lip,ramps,capitalAt,cladding,gableCladding,guide};
+ return {ironwork,secondary,fittings,pedestals,edges,faces,tactile,lip,ramps,capitalAt,cladding,gableCladding,guide};
 }
 /** Wave 7, S2 item 1 (station baseline 8965d8d0: "the glazing bars render dark"): the roof ironwork's glow (sRGB), up from paintMaterial's
  *  0x2a2c2e, so the members' shaded sides read pale steel against the glass as in R-wv1-b3, neutral grey (pass 4; pass 2 was warm 0x5a5650, which the blind scorer read as cream; a cool glow read slate blue,
@@ -1741,9 +1779,19 @@ export const WAVERLEY_W21_SLAB_WEAR={patch:{size:3.6,from:.5,to:.82,dark:.15,war
  *  with the darker paving and goes grey, not khaki (pass 2 capture, wv-platform-5-west y 650-750: the strip 130 luma against the flags'
  *  142, was against 155, MEASURED). No triangles. ASSUMED. */
 export const WAVERLEY_W25_PAVING={tint:[.75,.82,.96] as const,far:[.06,.12] as const,guide:[.8,.84,.88] as const} as const;
+/** Wave 26, S3 item 1 (station baselines f3184577, both scorers: "large flags alternate light and dark", wv-platform-5-west x 400-1280,
+ *  y 520-800, wv-north-bridge-side x 740-800, y 505-520; R-wv1-b2: an even grey with fine joints and a darker worn line about 1-2 m in
+ *  from the tactile strip). `flagTone`: wave 20/21's per-flag tone (WAVERLEY_W21_SLAB_WEAR.flagTone .05 / .03, warm .03) held near even,
+ *  `dark` darker / `light` paler / `warm` browner; the map's fine joints are untouched. `walk`: wave 24's walking line (WAVERLEY_W24_PLATFORM
+ *  .walk, a faint .07 over 1.5-3.4 m of the edge plus worn whole flags a further .12, which read as the patchwork) becomes one soft even
+ *  line, `dark` darker between band[1] and band[2] m of the track edge (soft from band[0], to nothing at band[3]): the tactile strip
+ *  ends 1.0 m from the edge, so the line runs 1-2 m in from it, over and round wave 8's guidance strip (2.17-2.37 m), the trodden route;
+ *  `warm` of a brown tint; `flag` 0: wave 24's worn whole flags there are withdrawn (no whole-flag blocks). Shader only, day and night alike; no triangles. ASSUMED
+ *  tones and sizes, read off R-wv1-b2. */
+export const WAVERLEY_W26_PAVING={flagTone:{dark:.012,light:.008,warm:.006},walk:{band:[1.6,2.0,3.0,3.5] as const,dark:.1,warm:.02,flag:0}} as const;
 export function addFlagWear(material:THREE.MeshLambertMaterial,edges:readonly (readonly [Pt,Pt])[]=[]):void{
  const before=material.onBeforeCompile,key=material.customProgramCacheKey(),W=WAVERLEY_W11_FLAG_WEAR,f=(x:number)=>x.toFixed(4),SW=WAVERLEY_W20_SLAB_WEAR,W21=WAVERLEY_W21_SLAB_WEAR;
- const segs=edges.slice(0,W21.maxEdges).map(([a,b])=>new THREE.Vector4(a[0],a[1],b[0],b[1])),G=W21.grime,P=W21.patch,K=WAVERLEY_W24_PLATFORM.walk;
+ const segs=edges.slice(0,W21.maxEdges).map(([a,b])=>new THREE.Vector4(a[0],a[1],b[0],b[1])),G=W21.grime,P=W21.patch,K=WAVERLEY_W26_PAVING.walk,T=WAVERLEY_W26_PAVING.flagTone;
  material.onBeforeCompile=(shader,renderer)=>{
   before.call(material,shader,renderer);
   if(segs.length)shader.uniforms.uWaverleyCoperEdges={value:segs};
@@ -1788,7 +1836,7 @@ ${segs.length?` // wave 21 (WAVERLEY_W21_SLAB_WEAR.grime): grime behind the cope
   }
   float grime = (1.0 - smoothstep(${f(G.near)}, ${f(G.far)}, coperD)) * mix(${f(WAVERLEY_W22_STEEL.grime.low)}, 1.0, flagWearNoise(wp / ${f(G.streak)} + 63.1)); // wave 22: less broken (WAVERLEY_W22_STEEL.grime.low; was .45)
   diffuseColor.rgb *= (1.0 - ${f(WAVERLEY_W22_STEEL.grime.dark)} * grime) * mix(vec3(1.0), vec3(1.0 + ${f(WAVERLEY_W22_STEEL.grime.warm)}, 1.0, 1.0 - ${f(WAVERLEY_W22_STEEL.grime.warm)}), grime); // wave 22: darker, browner (WAVERLEY_W22_STEEL.grime)
-  // wave 24 p2 (WAVERLEY_W24_PLATFORM.walk): a soft even darkening along the walking line (no noise; the p1 mottle read as cloud blotches)
+  // wave 24 p2: a soft even darkening along the walking line (no noise; the p1 mottle read as cloud blotches); wave 26 (WAVERLEY_W26_PAVING.walk): one narrower, darker line
   float walkBand = smoothstep(${f(K.band[0])}, ${f(K.band[1])}, coperD) * (1.0 - smoothstep(${f(K.band[2])}, ${f(K.band[3])}, coperD));
   waverleyWalk = walkBand;
   float walkWear = walkBand;
@@ -1806,9 +1854,9 @@ ${segs.length?` // wave 21 (WAVERLEY_W21_SLAB_WEAR.grime): grime behind the cope
   float slabNear = 1.0 - smoothstep(${f(SW.fade[0])}, ${f(SW.fade[1])}, slabPx);
   float slabWorn = step(${f(1-SW.worn)}, slabH) * (0.45 + 0.55 * fract(slabH * 37.0));
   float slabFresh = (1.0 - step(${f(SW.fresh)}, slabH)) * (0.5 + 0.5 * fract(slabH * 53.0));
-  float slabK = 1.0 - ${f(W21.flagTone.dark)} * slabWorn + ${f(W21.flagTone.light)} * slabFresh; // wave 21 p2: milder (WAVERLEY_W21_SLAB_WEAR.flagTone)
-  diffuseColor.rgb *= mix(vec3(1.0), slabK * mix(vec3(1.0), vec3(1.0 + ${f(SW.warm)}, 1.0, 1.0 - ${f(SW.warm)}), slabWorn), slabNear);
-  diffuseColor.rgb *= mix(vec3(1.0), vec3(1.0 - ${f(K.flag)} * slabWorn) * vec3(1.0 + ${f(K.warm)}, 1.0, 1.0 - ${f(K.warm)}), slabNear * waverleyWalk); // wave 24 p2: worn flags along the walking line, whole flags only
+  float slabK = 1.0 - ${f(T.dark)} * slabWorn + ${f(T.light)} * slabFresh; // wave 26: near even (WAVERLEY_W26_PAVING.flagTone; wave 21 p2's .05 / .03)
+  diffuseColor.rgb *= mix(vec3(1.0), slabK * mix(vec3(1.0), vec3(1.0 + ${f(T.warm)}, 1.0, 1.0 - ${f(T.warm)}), slabWorn), slabNear);
+  // (wave 24 p2's worn whole flags along the walking line withdrawn in wave 26: they read as the patchwork; WAVERLEY_W26_PAVING.walk.flag 0)
 
  }
 #endif

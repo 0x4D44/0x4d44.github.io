@@ -88,7 +88,9 @@ test('W21 S3: the paving takes coarser worn patches of several flags and grime b
  assert.match(patch,/smoothstep\(0\.0800, 0\.2500, wearPx\)/,'faded with distance');
  assert.ok(P.patch.size>2.4&&P.patch.to-P.patch.from>=.25,'bigger than a 2.4 x 1.2 m group, soft');
  assert.ok(P.flagTone.dark<=.05&&P.flagTone.light<=.05&&P.flagTone.dark<WAVERLEY_W20_SLAB_WEAR.dark,'mild per-flag tone');
- assert.match(code,/slabK = 1\.0 - 0\.0500 \* slabWorn \+ 0\.0300 \* slabFresh/);
+ // Re-pinned wave 26 (deliberately; station baselines f3184577, S3 item 1: "large flags alternate light and dark"): the per-flag tone
+ // now WAVERLEY_W26_PAVING.flagTone (.012 / .008), still mild and under wave 20's; the constant above stays wave 21's record.
+ assert.match(code,/slabK = 1\.0 - 0\.0120 \* slabWorn \+ 0\.0080 \* slabFresh/);
  // darker in patches than wave 20's per-flag tone, the grime darker still, not black; the plain call (no edges) has no grime
  assert.ok(P.patch.dark>WAVERLEY_W20_SLAB_WEAR.dark&&P.grime.dark>=.2&&P.grime.dark<.35,'darker, not black');
  const plain=new THREE.MeshLambertMaterial();addFlagWear(plain);assert.doesNotMatch(compile(plain).fragmentShader,/uWaverleyCoperEdges/);

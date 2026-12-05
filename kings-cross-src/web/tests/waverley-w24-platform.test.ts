@@ -6,7 +6,7 @@ import {unpackWaverleyScene} from '../../core/waverley-data.ts';
 import dataFile from '../src/data/waverley-scene.json' with {type:'json'};
 import {WAVERLEY_FOOTBRIDGE_FOOTPRINTS,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_STATION_ROOF_ID,waverleyStationRoof} from '../src/waverley-station.ts';
 import * as THREE from 'three';
-import {addFlagWear,waverleyBenchesClearOfGuide,waverleyBinsAndHelpPoints,waverleyCessGrime,waverleyCessMaterial,waverleyRailPieces,waverleyStationPlan,waverleyStructureBatches,WAVERLEY_STRUCTURE,WAVERLEY_W5_COLOURS,WAVERLEY_W8_GUIDE,WAVERLEY_W24_FURNITURE,WAVERLEY_W24_PLATFORM} from '../src/waverley-station-structure.ts';
+import {addFlagWear,waverleyBenchesClearOfGuide,waverleyBinsAndHelpPoints,waverleyCessGrime,waverleyCessMaterial,waverleyRailPieces,waverleyStationPlan,waverleyStructureBatches,WAVERLEY_STRUCTURE,WAVERLEY_W5_COLOURS,WAVERLEY_W8_GUIDE,WAVERLEY_W24_FURNITURE,WAVERLEY_W24_PLATFORM,WAVERLEY_W26_PAVING} from '../src/waverley-station-structure.ts';
 import {WAVERLEY_LEVELS} from '../src/waverley-mesh.ts';
 
 const data=unpackWaverleyScene(dataFile as never),roof=waverleyStationRoof(data.roofs.find(r=>r.id===WAVERLEY_STATION_ROOF_ID));
@@ -61,11 +61,15 @@ test('W24 S3: a brake-dusted cess along every platform face, from the wall\'s fo
 
 test('W24 S3 p2: wear along the walking line as an even darkening plus worn whole flags; no world-noise mottle (it read as cloud blotches)',()=>{
  const K=WAVERLEY_W24_PLATFORM.walk,m=new THREE.MeshLambertMaterial();addFlagWear(m,[[[0,0],[10,0]]]);const fs=compile(m).fragmentShader;
- assert.match(fs,/float walkBand = smoothstep\( ?0\.9000, 1\.5000, coperD\) \* \(1\.0 - smoothstep\(3\.4000, 5\.0000, coperD\)\);/);
- assert.match(fs,/diffuseColor\.rgb \*= \(1\.0 - 0\.0700 \* walkWear\)/);
+ // Re-pinned wave 26 (deliberately; station baselines f3184577, S3 item 1: the worn whole flags read as "large flags alternate light and
+ // dark"; R-wv1-b2: a darker worn line 1-2 m in from the tactile strip): the walking line is WAVERLEY_W26_PAVING.walk, one narrower,
+ // darker even band (1.6-3.5 m, .1) and the worn whole flags in it are withdrawn (waverley-w26-platforms.test.ts pins both); same tolerances.
+ const W26=WAVERLEY_W26_PAVING.walk;
+ assert.match(fs,/float walkBand = smoothstep\( ?1\.6000, 2\.0000, coperD\) \* \(1\.0 - smoothstep\(3\.0000, 3\.5000, coperD\)\);/);
+ assert.match(fs,/diffuseColor\.rgb \*= \(1\.0 - 0\.1000 \* walkWear\)/);
  assert.ok(!/walkN\b|141\.7/.test(fs),'the p1 mottle noise is gone');
- assert.match(fs,/vec3\(1\.0 - 0\.1200 \* slabWorn\)[^\n]*slabNear \* waverleyWalk\);/,'worn flags, whole flags, faded with the flags');
- assert.ok(K.dark<=.1&&K.flag<=.15);
+ assert.doesNotMatch(fs,/\* slabWorn\)[^\n]*slabNear \* waverleyWalk\);/,'no worn whole flags (wave 26)');
+ assert.ok(K.dark<=.1&&K.flag<=.15&&W26.dark<=.12&&W26.flag===0);
  const n=new THREE.MeshLambertMaterial();addFlagWear(n);const fn=compile(n).fragmentShader;assert.ok(!fn.includes('walkWear')&&fn.includes('float waverleyWalk = 0.0;'),'no walking line without edges');
 });
 

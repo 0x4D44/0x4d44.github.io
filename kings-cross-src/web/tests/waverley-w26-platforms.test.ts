@@ -1,0 +1,56 @@
+// Wave 26, platforms and furniture (station baselines f3184577 s1 and s2, S3 item 1 and S4 items 2-3).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import {unpackWaverleyScene} from '../../core/waverley-data.ts';
+import dataFile from '../src/data/waverley-scene.json' with {type:'json'};
+import {buildWaverleyStation,WAVERLEY_FOOTBRIDGE_FOOTPRINTS,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_STATION_ROOF_ID,waverleyStationRoof} from '../src/waverley-station.ts';
+import {addFlagWear,waverleyFitClear,waverleyPedestalTexture,waverleyRailPieces,waverleyStationPlan,waverleyStructureBatches,WAVERLEY_STRUCTURE,WAVERLEY_W14_PEDESTAL,WAVERLEY_W26_PAVING,WAVERLEY_W26_PEDESTAL,WAVERLEY_W26_PEDESTAL_MESH} from '../src/waverley-station-structure.ts';
+import {waverleyFurnitureBatches,waverleyFurniturePlan,WAVERLEY_FURNITURE,WAVERLEY_FURNITURE_PAINT} from '../src/waverley-furniture.ts';
+import {WAVERLEY_LEVELS} from '../src/waverley-mesh.ts';
+
+const data=unpackWaverleyScene(dataFile as never),roof=waverleyStationRoof(data.roofs.find(r=>r.id===WAVERLEY_STATION_ROOF_ID));
+const plan=waverleyStationPlan(data,roof,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_FOOTBRIDGE_FOOTPRINTS);
+const compile=(m:THREE.Material)=>{const t={vertexShader:THREE.ShaderLib.lambert.vertexShader,fragmentShader:THREE.ShaderLib.lambert.fragmentShader,uniforms:{}} as unknown as THREE.WebGLProgramParametersWithUniforms;
+ m.onBeforeCompile(t,undefined as never);return t;};
+
+test('W26 S3: the flags near even (no whole-flag blocks), and one soft worn line 1-2 m in from the tactile strip',()=>{
+ const m=new THREE.MeshLambertMaterial();addFlagWear(m,[[[0,0],[10,0]]]);const fs=compile(m).fragmentShader;
+ const T=WAVERLEY_W26_PAVING.flagTone,K=WAVERLEY_W26_PAVING.walk;
+ assert.ok(T.dark<=.015&&T.light<=.01&&T.warm<=.01,'per-flag tone near even');
+ assert.match(fs,/slabK = 1\.0 - 0\.0120 \* slabWorn \+ 0\.0080 \* slabFresh/);
+ assert.doesNotMatch(fs,/\* slabWorn\)[^\n]*waverleyWalk/,'no worn whole flags along the walking line');
+ // the tactile strip ends 1.0 m from the edge (0.6 + 0.4 m): the line's full darkness lies 1-2 m in from it, soft both sides
+ assert.ok(K.band[1]>=2&&K.band[2]<=3&&K.band[0]<K.band[1]&&K.band[2]<K.band[3]&&K.dark>=.08&&K.dark<=.12);
+ assert.match(fs,/float walkBand = smoothstep\(1\.6000, 2\.0000, coperD\) \* \(1\.0 - smoothstep\(3\.0000, 3\.5000, coperD\)\);/);
+});
+
+test('W26 S4: a black signal head hung under every cage, two red lamps over a white plate on each face, above the train envelope',()=>{
+ const fp=waverleyFitClear(waverleyFurniturePlan(waverleyStationPlan(data,roof,WAVERLEY_ROOF_CUTOUTS),waverleyRailPieces(data)),plan,WAVERLEY_FOOTBRIDGE_FOOTPRINTS);
+ const F=WAVERLEY_FURNITURE,H=F.signalHead,b=waverleyFurnitureBatches({...fp,clusters:[],trays:[],columnScreens:[],kiosks:[],gates:[],railings:[],hungScreens:[],signs:[],ole:[]}).cages;
+ assert.ok(F.headWidth>=.6&&F.headHeight>=.34&&H.lamp>=.15&&H.plate[0]>=.35,'a head at R-wv1-b2 scale');
+ assert.ok(b.triangles<=fp.cages.length*28,`${b.triangles} triangles for ${fp.cages.length} cages`);
+ const top=WAVERLEY_STRUCTURE.gutterGirderTop-WAVERLEY_STRUCTURE.gutterGirderDepth,ys=b.positions.filter((_,i)=>i%3===1);
+ assert.ok(Math.min(...ys)>=4.85&&Math.abs(Math.min(...ys)-(top-F.cageHeight-F.headHeight))<1e-6);
+ const col=(hex:number)=>{const c=new THREE.Color(hex);let n=0;for(let i=0;i<b.colors.length;i+=3)if(Math.abs(b.colors[i]!-c.r)<1e-6&&Math.abs(b.colors[i+1]!-c.g)<1e-6&&Math.abs(b.colors[i+2]!-c.b)<1e-6)n++;return n;};
+ assert.equal(col(WAVERLEY_FURNITURE_PAINT.plate),fp.cages.length*8,'a plate on each face');
+ assert.equal(col(WAVERLEY_FURNITURE_PAINT.aspect),fp.cages.length*16,'two lamps on each face');
+});
+
+test('W26 S4: the pedestals in their own draw under a relief map: a sunk die panel with shadowed and lit reveals, round gilt mouldings',()=>{
+ const one={...plan,signs:[],screens:[],benches:[],railings:[],offices:[],columns:[plan.columns.find(c=>!c.ghost)!]};
+ const s=waverleyStructureBatches(one,{detail:true});
+ assert.equal(s.pedestals.triangles,(WAVERLEY_W14_PEDESTAL.profile.length-1)*8*2+6+4*4,'wave 14\'s pedestal, no more triangles');
+ assert.ok(s.pedestals.uvs.length===s.pedestals.count*2&&Math.max(...s.pedestals.uvs)<=1,'UVs up the faces');
+ const t=waverleyPedestalTexture(),[w,h]=WAVERLEY_W26_PEDESTAL.size,d=t.image.data as Uint8Array,H=1.2,at=(u:number,y:number)=>d[4*(Math.floor(y/H*h)*w+Math.floor(u*w))]!/255;
+ const R=WAVERLEY_W26_PEDESTAL,[u0,u1,p0,p1]=R.panel,mu=(u0+u1)/2,my=(p0+p1)/2;
+ assert.ok(at(mu,my)<at(.12,my)-.08,'the panel sunk darker than the stiles');
+ assert.ok(at(mu,p1-.004)<at(mu,my)-.15&&at(mu,p0+.004)>at(mu,my)+.1,'top reveal in shadow, bottom lit');
+ assert.ok(at(.5,.215)>at(.5,.17)+.15,'the gilt torus lit in its middle, darker at its edges');
+ assert.ok(at(.5,.925)<.7,'the neck in the cornice\'s shadow');
+ assert.ok(t.generateMipmaps&&t.minFilter===THREE.LinearMipmapLinearFilter);
+ const st=buildWaverleyStation(data,{rangeUnder:()=>({min:WAVERLEY_LEVELS.ground,max:WAVERLEY_LEVELS.ground,mean:WAVERLEY_LEVELS.ground})});
+ try{const m=st.platforms.getObjectByName(WAVERLEY_W26_PEDESTAL_MESH) as THREE.Mesh;assert.ok(m instanceof THREE.Mesh);
+  const mt=m.material as THREE.MeshLambertMaterial;assert.equal(mt.map,t);assert.ok(mt.vertexColors);assert.equal(mt.emissive.getHex(),0x2a2c2e,'the fittings\' paint glow');}
+ finally{st.dispose();}
+});
