@@ -297,6 +297,12 @@ export const LEAF_SPRITES_KEY='waverley-leaf-sprites';
  *  the eye only, `near.within` m), `weight` of the way (own capture g1: in full the near crowns broke into separate balls), so its
  *  outline opens to sky between leaf masses; its colour and night tone are its own. */
 export const EAST_OPEN={box:[-340,-60,-80,160] as const,weight:.45} as const;
+/** W27 pass 2 C3 (landing scorer, w27 p1: the castle view's crowns before the crag mostly mid-to-dark greens, flat-tone blobs; R-wv3-a:
+ *  sunlit yellow-greens on the sun side, lit and shaded crown halves). By day, a castle-side tree's clumps (vLeafCastle) take a crown
+ *  half: the screen-plane side of the crown toward the sun (the clump's own normal from the crown's centre against the first
+ *  directional light, eased over `at`, the cosine) is drawn `lit` times brighter and toward `tint` (yellow-green: red and green up,
+ *  blue down), the far side `shade` of it. Mean tone about kept ((lit + shade) / 2 about 1). ASSUMED. */
+export const CROWN_HALVES={lit:1.2,shade:.78,tint:[1.06,1.08,.72] as const,at:[-.35,.45] as const} as const;
 export const CANOPY_CLUMPS={spread:1,size:1,tall:{spread:1.22,size:.78},self:.62,under:[.66,-.3,.35],leaf:{world:[.35,.14],shade:[.74,1.12],detailPx:[8,22]},fray:{amp:.26,scale:7},gain:1.3,nearGain:1.15,ragged:.4,bump:.2,near:{within:90,spread:1.5,size:.6}} as const;
 /** W20 C3 (both city scorers, 318381d5: the crowns in wv-castle-from-princes-st and wv-scott-monument flat cut-outs with jagged pixel
  *  fringes): a clump's rim is no longer a hard discard but a coverage ramp `px` pixels wide across the old cut, which the material's
@@ -381,6 +387,11 @@ transformedNormal = normalize( normalize( transformedNormal ) + vec3( leafCorner
    normal = normalize( mix( normal, normalize( vLeafN0 ), leafNear ) ); // own capture (fresh p1: subtracting the tilt left a faint crease): the untilted normal itself
    leafBumpK = mix( 1.0, ${f(K.bump)}, leafNear );
    diffuseColor.rgb *= mix( 1.0, ${f(K.nearGain)}, leafNear * ( 1.0 - clamp( uLeafNight, 0.0, 1.0 ) ) ); // the gains by day only (W18 night tone)
+   // W27 pass 2 C3: the crown's sun half lit yellow-green, the far half shaded, by day only (CROWN_HALVES)
+ #if NUM_DIR_LIGHTS > 0
+   { float leafHalf = smoothstep( ${f(CROWN_HALVES.at[0])}, ${f(CROWN_HALVES.at[1])}, dot( normalize( vLeafN0.xy + vec2( 0.0, 1e-4 ) ), normalize( directionalLights[ 0 ].direction.xy + vec2( 0.0, 1e-4 ) ) ) );
+    diffuseColor.rgb *= mix( vec3( 1.0 ), mix( vec3( ${f(CROWN_HALVES.shade)} ), ${f(CROWN_HALVES.lit)} * vec3( ${CROWN_HALVES.tint.map(f).join(', ')} ), leafHalf ), 1.0 - clamp( uLeafNight, 0.0, 1.0 ) ); }
+ #endif
    // own capture (p1): the world mottle (leafBreakup's LEAF_BREAKUP.shade) out again where the leaves show: no smear
    { float leafM = 0.6 * leafNoise( vLeafW / ${f(LEAF_BREAKUP.clump)} ) + 0.4 * leafNoise( vLeafW / ${f(LEAF_BREAKUP.clump*.42)} + 7.3 );
     diffuseColor.rgb /= mix( 1.0, mix( ${f(LEAF_BREAKUP.shade[0])}, ${f(LEAF_BREAKUP.shade[1])}, leafM ), leafNear ); }

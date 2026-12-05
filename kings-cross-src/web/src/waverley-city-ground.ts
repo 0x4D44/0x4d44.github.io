@@ -340,7 +340,10 @@ export const ROCK_FOOT_THIN={share:.45,vary:[.66,1] as [number,number],crag:[1.1
  *  edge is up to `edge` darker (the shade between trees). The group's lowest-footed crown carries the tree's trunk (`trunk`, `thick` of
  *  the species radius, in the bark palette's lighter grey-brown, BARK_PALETTE[`bark`]), which shows under the full crown down to the shrub bank. ASSUMED cell, pull,
  *  edge, trunk and bark (R-wv3-a: limes and sycamores 20-25 m across, grey-brown boles). */
-export const BELT_SPECIMEN={cell:24,jitter:.6,pull:.35,edge:.3,reach:.75,thick:1.6,bark:1,hue:[.35,1] as const,seed:171} as const; // own capture g1: a whole group at the blue-green end of the hue seed read teal, so a group's hue seed is held in `hue`
+/** Pass 2 (landing scorer, w27 p1: the trunks 2-3 px, no forks): `thick` 1.6 to 2.2, and each specimen trunk forks into two limbs
+ *  (`fork`): from `at` of the bole's height, each `len` of it long, `radius` of the bole's radius, leaning `lean` rad out to either side
+ *  (on the bole's own turn, so neighbours differ); two more instances of the trunks' 8-triangle stem each, no draw added. ASSUMED. */
+export const BELT_SPECIMEN={cell:24,jitter:.6,pull:.35,edge:.3,reach:.75,thick:2.2,fork:{at:.62,len:.55,radius:.55,lean:.5},bark:1,hue:[.35,1] as const,seed:171} as const; // own capture g1: a whole group at the blue-green end of the hue seed read teal, so a group's hue seed is held in `hue`
 /** The specimen group of a belt crown at (x, z) (BELT_SPECIMEN): its centre and a seed in [0, 1). */
 export function beltSpecimen(x:number,z:number):{cx:number;cz:number;seed:number}{
  const S=BELT_SPECIMEN,gx=Math.floor(x/S.cell),gz=Math.floor(z/S.cell);let best={cx:0,cz:0,seed:0},d=Infinity;
@@ -747,8 +750,10 @@ export const STREET_NEAR={near:[50,80],bare:.25,edge:[.015,.05],crisp:.85,cells:
  *  (own capture p3: .28,.275,.265 drew (83,80,67), too warm; MEASURED, a step of .02 in blue moves the lit pixel about 6), and worn patches `wear.amp` lighter and darker on `wear.cell` m cells. ASSUMED. */
 /** W26 C3: `tone` .275,.278,.305 to .22,.222,.244 (sRGB; own capture f: .2 read the path near black by night, luma 2; the Scott view's lawn/path 1.35 against R-wv3-b's 2.5, see LAWN_MOWN.east). */
 /** W27 C3 (both city baselines, 1abe832f: the near path "a flat grey polygon"; R-wv3-b's tarmac carries a worn, lighter edge and
- *  patches): a lighter edge `edge.lift` brighter over its outer `edge.width` m, and broad patches `patch.amp` on `patch.cell` m cells. ASSUMED. */
-export const GARDEN_PATHS={box:[-330,-60,-80,160] as const,width:2.5,half:1.15,tone:[.22,.222,.244] as const,grain:{cell:.45,amp:.07},wear:{cell:3.5,amp:.1},edge:{width:.22,lift:.22},patch:{cell:11,amp:.1}} as const;
+ *  patches): a lighter edge `edge.lift` brighter over its outer `edge.width` m, and broad patches `patch.amp` on `patch.cell` m cells. ASSUMED.
+ *  Pass 2 (landing scorer, w27 p1: the edge a hard parallel lighter strip, a kerb, x 0-600, y 735-770): the wear soft and irregular, its
+ *  inner reach wandering .3-1.5 of `edge.width` over `edge.cell` m and broken along the edge where a `edge.break` m noise is low, lift .22 to .12. ASSUMED. */
+export const GARDEN_PATHS={box:[-330,-60,-80,160] as const,width:2.5,half:1.15,tone:[.22,.222,.244] as const,grain:{cell:.45,amp:.07},wear:{cell:3.5,amp:.1},edge:{width:.5,lift:.12,cell:1.3,break:5},patch:{cell:11,amp:.1}} as const;
 /** Whether a mapped path is one the cover's program draws (GARDEN_PATHS). */
 export const gardenPath=(p:{width:number;line:readonly Pt[]}):boolean=>{const [x0,x1,z0,z1]=GARDEN_PATHS.box;return p.width===GARDEN_PATHS.width&&p.line.every(([x,z])=>x>x0&&x<x1&&z>z0&&z<z1);};
 /** The segments ([ax, az, bx, bz]) of the paths GARDEN_PATHS draws. */
@@ -757,8 +762,11 @@ export const gardenPath=(p:{width:number;line:readonly Pt[]}):boolean=>{const [x
  *  joints further along turn up to 70. Where exactly two segments meet at a point turning `turn[0]` to `turn[1]` degrees, both are cut
  *  back `radius` m (at most `share` of either) and joined by a quadratic curve through the old corner's control in `steps` segments;
  *  only within `reach` m of the Scott view's eye (`eye`, wv-scott-monument's frozen camera), so the program's segments stay under 64.
- *  ASSUMED radius.  */
-export const GARDEN_PATH_CURVE={radius:9,share:.45,turn:[3,80] as const,steps:2,eye:[-240,10] as Pt,reach:75} as const;
+ *  ASSUMED radius.
+ *  Pass 2 (landing scorer, w27 p1: the corner at the Scott view's x 1035-1070, y 740-770 still angular: MEASURED, projected, the joint at
+ *  (-136, -26), 110 m out): `reach` 75 to 115 and `steps` 2 to 3 (60 to 84 segments; the loop now runs only inside the segments' own
+ *  box, GARDEN_PATHS' program).  */
+export const GARDEN_PATH_CURVE={radius:9,share:.45,turn:[3,80] as const,steps:3,eye:[-240,10] as Pt,reach:115} as const;
 export const gardenPathSegments=(L:Landuse=WAVERLEY_LANDUSE):[number,number,number,number][]=>{
  const raw=L.paths.filter(gardenPath).flatMap(p=>p.line.slice(1).map((b,i)=>[p.line[i][0],p.line[i][1],b[0],b[1]] as [number,number,number,number]).filter(([ax,az,bx,bz])=>Math.hypot(bx-ax,bz-az)>.01));
  const C=GARDEN_PATH_CURVE,key=(x:number,z:number)=>`${x.toFixed(2)},${z.toFixed(2)}`,at=new Map<string,[number,0|1][]>();
@@ -776,7 +784,7 @@ export const gardenPathSegments=(L:Landuse=WAVERLEY_LANDUSE):[number,number,numb
 };
 export function groundCrisp<M extends THREE.MeshLambertMaterial>(m:M):M{
  const before=m.onBeforeCompile,key=m.customProgramCacheKey(),C=GROUND_CRISP,T=GRASS_TUFT,S=STREET_NEAR,D=BANK_UNDERGROWTH.detail,f=(v:number)=>v.toFixed(3);
- const P=GARDEN_PATHS,segs=gardenPathSegments(),gardenPaths=segs.map(([ax,az,bx,bz])=>new THREE.Vector4(ax,az,bx,bz));
+ const P=GARDEN_PATHS,segs=gardenPathSegments(),box=[Math.min(...segs.flatMap(g=>[g[0],g[2]]))-P.half-1,Math.min(...segs.flatMap(g=>[g[1],g[3]]))-P.half-1,Math.max(...segs.flatMap(g=>[g[0],g[2]]))+P.half+1,Math.max(...segs.flatMap(g=>[g[1],g[3]]))+P.half+1],gardenPaths=segs.map(([ax,az,bx,bz])=>new THREE.Vector4(ax,az,bx,bz));
  m.onBeforeCompile=(sh,r)=>{before.call(m,sh,r);sh.uniforms.uGardenPaths={value:gardenPaths};
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vCrispW;').replace('#include <begin_vertex>','#include <begin_vertex>\nvCrispW = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>\nuniform vec4 uGardenPaths[ ${segs.length} ];`+'\n#define WAVERLEY_CRISP_LAWN\nvarying vec3 vCrispW;\nfloat crispLawn = 0.0;\nfloat crispGreen( vec3 c ) { return ( c.g - 0.5 * ( c.r + c.b ) ) / ( dot( c, vec3( 0.2126, 0.7152, 0.0722 ) ) + 0.02 ); }\nfloat tuftHash( vec2 p ) { p = fract( p * vec2( 0.3183099, 0.3678794 ) + 0.1 ); p *= 17.0; return fract( p.x * p.y * ( p.x + p.y ) ); }\nfloat tuftNoise( vec2 x ) { vec2 i = floor( x ), f = fract( x ); f = f * f * ( 3.0 - 2.0 * f ); return mix( mix( tuftHash( i ), tuftHash( i + vec2( 1, 0 ) ), f.x ), mix( tuftHash( i + vec2( 0, 1 ) ), tuftHash( i + vec2( 1, 1 ) ), f.x ), f.y ); }')
@@ -786,6 +794,8 @@ export function groundCrisp<M extends THREE.MeshLambertMaterial>(m:M):M{
  vec3 gpTone = vec3( 0.0 );
  {
   float gpD = 1e4;
+  // W27 pass 2: only inside the segments' own box (GARDEN_PATH_CURVE)
+  if ( all( greaterThan( vCrispW.xz, vec2( ${f(box[0])}, ${f(box[1])} ) ) ) && all( lessThan( vCrispW.xz, vec2( ${f(box[2])}, ${f(box[3])} ) ) ) )
   for ( int i = 0; i < ${segs.length}; i ++ ) {
    vec4 gpS = uGardenPaths[ i ];
    vec2 gpAB = gpS.zw - gpS.xy;
@@ -795,7 +805,7 @@ export function groundCrisp<M extends THREE.MeshLambertMaterial>(m:M):M{
   float gpW = max( fwidth( gpD ), 1e-3 );
   gpOn = 1.0 - smoothstep( ${f(P.half)} - gpW, ${f(P.half)} + gpW, gpD );
   float gpPx = fwidth( vCrispW.x ) + fwidth( vCrispW.z );
-  gpTone = vec3( ${P.tone.map(c=>f(Math.pow(c,2.2))).join(', ')} ) * ( 1.0 + ${f(P.edge.lift)} * smoothstep( ${f(P.half-P.edge.width)} - gpW, ${f(P.half-P.edge.width)} + gpW, gpD ) ) * ( 1.0 + ${f(P.patch.amp)} * ( 2.0 * tuftNoise( vCrispW.xz / ${f(P.patch.cell)} + 7.9 ) - 1.0 ) ) * // W27 C3: the worn edge and broad patches (GARDEN_PATHS.edge, .patch)
+  gpTone = vec3( ${P.tone.map(c=>f(Math.pow(c,2.2))).join(', ')} ) * ( 1.0 + ${f(P.edge.lift)} * smoothstep( ${f(P.half)} - ${f(P.edge.width)} * ( 0.3 + 1.2 * tuftNoise( vCrispW.xz / ${f(P.edge.cell)} + 3.3 ) ), ${f(P.half)}, gpD ) * smoothstep( 0.45, 0.8, tuftNoise( vCrispW.xz / ${f(P.edge.break)} + 9.1 ) ) ) * ( 1.0 + ${f(P.patch.amp)} * ( 2.0 * tuftNoise( vCrispW.xz / ${f(P.patch.cell)} + 7.9 ) - 1.0 ) ) * // W27 C3: the worn edge and broad patches (GARDEN_PATHS.edge, .patch)
    ( 1.0 + ${f(P.grain.amp)} * ( 2.0 * tuftNoise( vCrispW.xz / ${f(P.grain.cell)} + 13.1 ) - 1.0 ) * ( 1.0 - smoothstep( 0.03, 0.15, gpPx ) ) ) * ( 1.0 + ${f(P.wear.amp)} * ( 2.0 * tuftNoise( vCrispW.xz / ${f(P.wear.cell)} + 4.7 ) - 1.0 ) * ( 1.0 - smoothstep( 0.4, 1.5, gpPx ) ) );
  }
 #ifdef USE_MAP
@@ -1164,15 +1174,19 @@ q.setFromAxisAngle(up,r*6.283);
   if(clumped.length)crownsOf(clumped,fineG,'waverley-tree-crowns');
   if(massed.length)crownsOf(massed,coarseG,'waverley-wood-crowns');
   if(sprited.length){const gg=spriteCrownGeometry(LEAF_SPRITES.garden);geometries.push(gg);crownsOf(sprited,gg,'waverley-garden-crowns');}
-  if(trunked.length){const trunks=new THREE.InstancedMesh(trunkG,bark,trunked.length);
+  if(trunked.length){const forked=trunked.filter(t=>t.trunk),trunks=new THREE.InstancedMesh(trunkG,bark,trunked.length+2*forked.length);let limb=trunked.length;
    trunked.forEach((t,i)=>{const r=hash(t.x,t.z,7),ch=t.height*crownDepth(t.kind),th=t.height-ch*1.2+.4;q.setFromAxisAngle(up,r*6.283);
     const tr=(wv?trunkRadius(t.height):.15+t.height*.012)*(t.trunk?BELT_SPECIMEN.thick:1);m.compose(new THREE.Vector3(t.x,t.y-.4+th/2,t.z),q,new THREE.Vector3(tr,th,tr));trunks.setMatrixAt(i,m);
+    // W27 pass 2: a specimen's bole forks into two limbs (BELT_SPECIMEN.fork), in its own bark
+    if(t.trunk){const F=BELT_SPECIMEN.fork,y0=t.y-.4+th*F.at,len=th*F.len,[a,b,c]=BARK_PALETTE[BELT_SPECIMEN.bark].rgb;col.setRGB(a,b,c,THREE.SRGBColorSpace);
+     for(const side of [1,-1]){const az=r*6.283+(side>0?0:Math.PI),dir=new THREE.Vector3(Math.sin(F.lean)*Math.cos(az),Math.cos(F.lean),Math.sin(F.lean)*Math.sin(az)),lq=new THREE.Quaternion().setFromUnitVectors(up,dir);
+      m.compose(new THREE.Vector3(t.x,y0,t.z).addScaledVector(dir,len/2),lq,new THREE.Vector3(tr*F.radius,len,tr*F.radius));trunks.setMatrixAt(limb,m);if(wv)trunks.setColorAt(limb,col);limb++;}}
     // W12 C3: a tall narrow crown is a birch on BIRCH_BARK of them, its white bark with it; a conifer's bark is the darkest; the white bark
     // only on a tree a birch's size (own capture: a 21 m tree's white trunk drew a pale column)
     const birch=wv&&!t.trunk&&t.height<=BIRCH.height&&formOf(t).form==='tall'&&(!!t.birch||hash(t.x,t.z,49)<BIRCH_BARK);if(birch){m.compose(new THREE.Vector3(t.x,t.y-.4+th/2,t.z),q,new THREE.Vector3(tr*BIRCH.radius,th,tr*BIRCH.radius));trunks.setMatrixAt(i,m);}
     if(wv){const f=formOf(t).form;if(birch){const [a,b,c]=t.birch?BIRCH_SPECIMEN.bark:BIRCH.tone;col.setRGB(a,b,c,THREE.SRGBColorSpace);}else if(f==='conifer'){const [a,b,c]=BARK_PALETTE[0].rgb;col.setRGB(a,b,c,THREE.SRGBColorSpace);}else if(t.trunk){const [a,b,c]=BARK_PALETTE[BELT_SPECIMEN.bark].rgb;col.setRGB(a,b,c,THREE.SRGBColorSpace);}else barkColour(hash(t.x,t.z,47)*(t.height<=BIRCH.height?1:1-BARK_PALETTE[2].share),col);trunks.setColorAt(i,col);}});
    if(trunks.instanceColor)trunks.instanceColor.needsUpdate=true;
-   trunks.instanceMatrix.needsUpdate=true;trunks.name='waverley-tree-trunks';trunks.computeBoundingSphere();group.add(trunks);stats.triangles+=trunked.length*(trunkG.index?trunkG.index.count:trunkG.getAttribute('position').count)/3;stats.drawCalls++;}
+   trunks.instanceMatrix.needsUpdate=true;trunks.name='waverley-tree-trunks';trunks.computeBoundingSphere();group.add(trunks);stats.triangles+=trunks.count*(trunkG.index?trunkG.index.count:trunkG.getAttribute('position').count)/3;stats.drawCalls++;}
  }
  // W21 C3: park benches along the upper path of East Princes Street Gardens (GARDEN_BENCHES)
  if(LANDUSE===WAVERLEY_LANDUSE){const bs=gardenBenches(ground,trees,LANDUSE);if(bs.length){const bg=benchGeometry(),bm=new THREE.MeshLambertMaterial({color:new THREE.Color(GARDEN_BENCHES.tone)});bm.name='waverley-garden-benches';geometries.push(bg);materials.push(bm);

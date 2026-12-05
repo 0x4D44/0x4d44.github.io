@@ -68,7 +68,9 @@ test('the hanging wood stands on trunks: every wood and park tree has one, so no
   // carries its specimen group's trunk (BELT_SPECIMEN, Tree.trunk) draws one too; every other count as before
   const hanging=trees.filter(t=>t.hanging).length,standing=trees.filter(t=>t.kind!=='scrub'&&(!t.full||t.trunk)).length;assert.ok(CALTON_CREST.depth>=.5,'a full crown reaches its foot');assert.ok(hanging>900,`${hanging} hanging-wood trees`);
   let trunks:THREE.InstancedMesh|undefined;scene.group.traverse(o=>{if(o.name==='waverley-tree-trunks')trunks=o as THREE.InstancedMesh;});
-  assert.equal(trunks?.count,standing,'one trunk for each tree that is not gorse, the hanging wood included');
+  // re-pinned W27 pass 2 (deliberate, exact): a specimen's trunk forks into two limbs (BELT_SPECIMEN.fork), two more instances each
+  const forks=trees.filter(t=>t.trunk).length;
+  assert.equal(trunks?.count,standing+2*forks,'one trunk for each tree that is not gorse, the hanging wood included, and a specimen\'s two limbs');
  }finally{scene.dispose();}
 });
 
