@@ -1168,7 +1168,7 @@ export const FACADE_GLASS_TONE_GLSL=(()=>{const g=FACADE_GLASS.stone,share=(g[1]
  *    is a blocked window (its glass the map's stone average) on `blank` of them, so at most every other bay and never a 1-bay face. (own capture p1: at cornice .3 over .65 storeys, patch .14, the soot did not read in the panorama, and the
  *    procedural sashes reached the panorama's right block, lightening its windows: stronger soot, `near` from .03-.075 to .015-.04); the darkening is capped at `cap` so a sooted head never reads black (wave-25 lesson). */
 export const FACADE_AGE={amount:[.35,1],jitter:.15,cornice:.4,under:1,drip:.25,run:2.2,streak:4,cill:.16,patch:.2,patchScale:[3,2.2],grade:.14,grey:.35,cap:.45,
- panes:[[2,3],[2,1],[1,1],[2,2],[3,3],[3,2]],near:[.015,.04],blank:.2,far:[.12,.3],glass:[.78,1.2],blind:{share:.3,drop:[.25,.6],tone:1.55},off:[1e4,0,0]} as const;
+ panes:[[2,3],[2,1],[1,1],[2,2],[3,3],[3,2]],near:[.015,.04],blank:.2,far:[.12,.3],glass:[.78,1.2],blind:{share:.3,drop:[.25,.6],tone:1.3},glassSoot:.22,off:[1e4,0,0]} as const;
 /** A face's fabricAge: [top in storeys, soot amount, face id 0-1]. */
 export function facadeAge(blockId:string,key:string,top:number):[number,number,number]{
  const A=FACADE_AGE,hf=mixedHash(`${key}#age`),u=(h:number,sh:number)=>((h>>>sh)%1000)/1000;
@@ -1182,8 +1182,14 @@ export const blockSoot=(id:string):number=>{const A=FACADE_AGE;return A.amount[0
  *  windowed block's stone (its walls, stacks, gable heads and parapets alike, so no pale caps on dark walls) is darkened by `dark` times
  *  its blockSoot, in linear light, never under `floor` of linear luminance (a soot-band block stays sooty, not black). Per block, so
  *  blocks spread in tone. ASSUMED, after R-wv3-c3. */
-export const OLD_TOWN_GRIME={dark:.5,floor:.3} as const; // own capture fab3: .45 darkened the panorama ridge's walls 13.6 levels (asked 15-25)
-export const oldTownGrime=(id:string,stone:readonly number[]):number=>{const G=OLD_TOWN_GRIME,l=lumOf(stone);return Math.min(1,Math.max(1-G.dark*blockSoot(id),l>0?G.floor/l:1));};
+/** Pass 3 (landing scorer, waverley-w26-fabric-p2-cmp-score.md: R-wv3-c3 and -c mix cream ashlar among the sooty blocks; the lead's
+ *  ruling: the w3 band, the Castle's walls 1.2-2.4 times the city's, stands, waverley-city-w3.test.ts): a `clean` share of the Old Town
+ *  blocks, by a hash of the block (not in stripes), are cleaned cream ashlar, their stone `cream` times as light; the rest grime by
+ *  `dark` times their blockSoot. Own capture fab4: `dark` .5 on every block put the city at 0.606 against the Castle's 1.591 (2.63). */
+export const OLD_TOWN_GRIME={dark:.32,floor:.3,clean:.3,cream:1.14} as const;
+export const oldTownGrime=(id:string,stone:readonly number[]):number=>{const G=OLD_TOWN_GRIME,l=lumOf(stone);
+ if(((mixedHash(`${id}#clean`)>>>7)%1000)/1000<G.clean)return G.cream;
+ return Math.min(1,Math.max(1-G.dark*blockSoot(id),l>0?G.floor/l:1));};
 export const FACADE_AGE_GLSL=(()=>{const g=FACADE_GLASS.stone,A=FACADE_AGE,n=(x:number)=>x.toFixed(4),P=A.panes;
  const pick=P.map((p,k)=>`  if ( agePk == ${k}.0 ) agePn = vec2( ${p[0].toFixed(1)}, ${p[1].toFixed(1)} );`).join('\n');
  return `
@@ -1221,6 +1227,7 @@ ${pick}
   float ageBlind = step( 1.0 - ${n(A.blind.share)}, fract( ageWin * 3.17 ) ) * step( 1.0 - ( ${n(A.blind.drop[0])} + ${n(A.blind.drop[1]-A.blind.drop[0])} * fract( ageWin * 17.3 ) ), ageG.y );
   float ageGl = mix( mix( ${n(A.glass[0])}, ${n(A.glass[1])}, fract( ageWin * 5.7 ) ), ${n(A.blind.tone)}, ageBlind );
   diffuseColor.rgb *= mix( 1.0, ageGl, ageOn * ageIn * ( 1.0 - ageFar ) );
+  diffuseColor.rgb *= 1.0 - ${n(A.glassSoot)} * ageA * ageIn;
   float ageBlank = step( fract( sin( ageC.x * 3.77 + vFabricAge.z * 61.3 ) * 43758.5453 ), ${n(A.blank)} ) * step( 0.5, ageC.x - 2.0 * floor( ageC.x * 0.5 ) );
   diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( ${new THREE.Color(CITY_TEXTURES.stone.average).toArray().map(n).join(', ')} ) / max( sampledDiffuseColor.rgb, vec3( 0.02 ) ), ageOn * ageIn * ageBlank * ageFar );
   float ageTop = vFabricAge.x - ageU.y;

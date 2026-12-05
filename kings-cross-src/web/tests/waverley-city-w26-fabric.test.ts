@@ -83,10 +83,12 @@ test('W26 C5: the far crest\'s stacks stand at mixed heights, widths and spacing
 });
 
 test('W26 pass 2: an Old Town block\'s stone is grimed block by block (OLD_TOWN_GRIME), never under its floor',()=>{
- const ks=Array.from({length:300},(_,i)=>oldTownGrime(`way/${i}`,[1,1,1]));
- assert.ok(Math.min(...ks)<.6&&Math.max(...ks)>.8,`spread ${Math.min(...ks)}-${Math.max(...ks)}`);
- for(let i=0;i<300;i++){assert.ok(Math.abs(oldTownGrime(`way/${i}`,[1,1,1])-(1-OLD_TOWN_GRIME.dark*blockSoot(`way/${i}`)))<1e-12);
-  const dark=[.5,.48,.46],k=oldTownGrime(`way/${i}`,dark),l=.2126*dark[0]+.7152*dark[1]+.0722*dark[2];assert.ok(l*k>=OLD_TOWN_GRIME.floor-1e-9,'a soot block stays over the floor');}
+ // pass 3: a share of blocks cleaned cream, the rest grimed by their soot (the w3 Castle/city band stands)
+ const ks=Array.from({length:300},(_,i)=>oldTownGrime(`way/${i}`,[1,1,1])),clean=ks.filter(k=>k===OLD_TOWN_GRIME.cream).length/ks.length;
+ assert.ok(clean>.22&&clean<.38,`cleaned share ${clean}`);assert.ok(OLD_TOWN_GRIME.cream>1);
+ const grimed=ks.filter(k=>k<1);assert.ok(Math.min(...grimed)<.75&&Math.max(...grimed)>.85,`spread ${Math.min(...grimed)}-${Math.max(...grimed)}`);
+ for(let i=0;i<300;i++){const k=oldTownGrime(`way/${i}`,[1,1,1]);assert.ok(k===OLD_TOWN_GRIME.cream||Math.abs(k-(1-OLD_TOWN_GRIME.dark*blockSoot(`way/${i}`)))<1e-12);
+  const dark=[.5,.48,.46],kd=Math.min(1,oldTownGrime(`way/${i}`,dark)),l=.2126*dark[0]+.7152*dark[1]+.0722*dark[2];assert.ok(l*kd>=OLD_TOWN_GRIME.floor-1e-9,'a soot block stays over the floor');}
 });
 
 test('W26 pass 2: the far crest\'s stacks carry rows of separate pots (POT_ROWS)',()=>{
