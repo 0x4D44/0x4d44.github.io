@@ -58,12 +58,13 @@ test('wave 28 F6: soot streaks hang from the courses on the Mound faces in colum
 test('wave 28 F1: the facade\'s Mound bays alternately set back with a cast shadow; a hard shadow under the cornice and courses',()=>{
  const B=BALMORAL_W28.bays,x=1000;// x: a column the streaks miss is not needed here, the streak term is the same at both u
  const at=(u:number,h=6.0,n=W)=>luma(run(true,n,[x,h,0],{u}));
- const fwd=at(.5),back=at(B.group+1.5),edge=at(B.group+.01);
+ const fwd=at(.5),back=at(B.group+1.5),edge=at(B.group+.01);// near (fw .002); pass 4e: the Mound's ~0.3 m a pixel keeps them too
+ {DERIVATIVES.width=.35;const m=(u:number)=>luma(run(true,W,[x,6,0],{u,fw:.35}));try{assert.ok(m(B.group+.01)<m(.5)*.75,'the Mound view keeps the bays');}finally{DERIVATIVES.width=.002;}}
  assert.ok(back<fwd*.95,`set-back group darker (${(back/fwd).toFixed(3)})`);
  assert.ok(edge<back*.8,`the forward group's shadow at its edge (${(edge/back).toFixed(3)})`);
  assert.ok(Math.abs(at(.5,6,S)-at(B.group+1.5,6,S))<1e-6,'the street fronts not banded');
- // pass 4d (p3: wv-overview x 590-670 banded by the bays, a dark line at x ~598): far off (a pixel over half a metre) no bays
- const far=(u:number)=>{DERIVATIVES.width=.6;try{return luma(run(true,W,[x,6,0],{u,fw:.6}));}finally{DERIVATIVES.width=.002;}};
+ // pass 4d (p3: wv-overview x 590-670 banded by the bays, a dark line at x ~598): far off (wv-overview, about 1.1 m a pixel) no bays
+ const far=(u:number)=>{DERIVATIVES.width=1.1;try{return luma(run(true,W,[x,6,0],{u,fw:1.1}));}finally{DERIVATIVES.width=.002;}};
  assert.ok(Math.abs(far(.5)-far(B.group+.01))<1e-6,'no bays far off');
  const C=BALMORAL_LEVELS.cornice,O=BALMORAL_W28.soffit;
  assert.ok(at(.5,C-.1,S)<at(.5,C-1.5,S)*.6,'under the cornice a deep shadow on the street fronts');
