@@ -282,7 +282,7 @@ def first_words(text, k):
 
 
 EMB = {"whole": "canon.json", "cuts": "canon-length.json", "probes": "canon-probe.json", "large": "canon-large.json",
-       "facts": "canon-facts.json"}
+       "facts": "canon-facts.json", "attrib": "canon-attrib.json"}
 
 
 def emb_path(kind, data_dir=None):
@@ -293,8 +293,7 @@ def emb_path(kind, data_dir=None):
 def embed():
     import probe
     items, _ = load(need_emb=False)
-    fr = [r for name in ("holdout-wiki.jsonl", "holdout-news.jsonl") if os.path.exists(os.path.join(DATA, "human", name))
-          for r in jl(os.path.join(DATA, "human", name))]
+    fr = [r for name, _ in FRESH if os.path.exists(os.path.join(DATA, "human", name)) for r in jl(os.path.join(DATA, "human", name))]
     embed_into(emb_path("whole"), [(it["id"], it["text"]) for it in items] + [(r["id"], canon(r["text"])) for r in fr], "detect")
     cuts = [(f"{it['id']}@{k}", cut_words(it["text"], k)) for k in LENGTHS for it in items]
     bp = os.path.join(DATA, "human", "bias.jsonl")
@@ -631,12 +630,15 @@ def better_views(items, views):
     return {"genres": genres, "fixed": fixed}
 
 
+FRESH = (("holdout-wiki.jsonl", "wiki"), ("holdout2-wiki.jsonl", "wiki"), ("holdout-news.jsonl", "news"))
+
+
 def fresh(data_dir=None):
     """The fresh human texts (corpus.py holdout): [(kind, row)], their embeddings and their style rows."""
     d = data_dir or DATA
     ep = emb_path("whole", d)
     emb = read_json(ep) if os.path.exists(ep) else {}
-    rows = [(kind, r) for name, kind in (("holdout-wiki.jsonl", "wiki"), ("holdout-news.jsonl", "news"))
+    rows = [(kind, r) for name, kind in FRESH
             if os.path.exists(os.path.join(d, "human", name)) for r in jl(os.path.join(d, "human", name)) if r["id"] in emb]
     if not rows:
         return None

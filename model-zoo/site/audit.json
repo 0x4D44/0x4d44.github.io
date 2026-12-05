@@ -21,58 +21,6 @@
    "stories": 0.4549
   }
  },
- "current": {
-  "auc": 0.9823,
-  "line": 0.6702,
-  "caught": 0.8726,
-  "genres": {
-   "stories": {
-    "auc": 0.999,
-    "caught": 0.9631
-   },
-   "essays": {
-    "auc": 0.9912,
-    "caught": 0.9583
-   },
-   "nf": {
-    "auc": 0.9325,
-    "caught": 0.8625
-   },
-   "news": {
-    "auc": 0.9282,
-    "caught": 0.635
-   }
-  },
-  "humans_called_ai": {
-   "reddit": 0.0,
-   "gutenberg": 0.0,
-   "author": 0.1,
-   "wiki": 0.1,
-   "news": 0.0267
-  },
-  "per_genre_lines": {
-   "stories": {
-    "n_human": 290,
-    "line": 0.3097,
-    "caught": 0.9873
-   },
-   "essays": {
-    "n_human": 10,
-    "line": 0.679,
-    "caught": 0.9583
-   },
-   "nf": {
-    "n_human": 50,
-    "line": 0.9199,
-    "caught": 0.6225
-   },
-   "news": {
-    "n_human": 150,
-    "line": 0.7239,
-    "caught": 0.5775
-   }
-  }
- },
  "before": {
   "auc": 0.9917,
   "line": 0.572,
@@ -130,6 +78,91 @@
     "author": 0.0,
     "wiki": 0.0,
     "news": 0.02
+   }
+  }
+ },
+ "fresh_lines": {
+  "pooled_line": 0.6702,
+  "nf": {
+   "n_human": 300,
+   "n_model": 400,
+   "false_alarms": 0.0733,
+   "false_alarms_range": [
+    0.0467,
+    0.1067
+   ],
+   "line": 0.8201,
+   "caught": 0.7675,
+   "caught_range": [
+    0.6275,
+    0.8375
+   ]
+  },
+  "news": {
+   "n_human": 150,
+   "n_model": 400,
+   "false_alarms": 0.04,
+   "false_alarms_range": [
+    0.0133,
+    0.0733
+   ],
+   "line": 0.7565,
+   "caught": 0.565,
+   "caught_range": [
+    0.4549,
+    0.7325
+   ]
+  }
+ },
+ "current": {
+  "auc": 0.9823,
+  "line": 0.6702,
+  "caught": 0.8726,
+  "genres": {
+   "stories": {
+    "auc": 0.999,
+    "caught": 0.9631
+   },
+   "essays": {
+    "auc": 0.9912,
+    "caught": 0.9583
+   },
+   "nf": {
+    "auc": 0.9325,
+    "caught": 0.8625
+   },
+   "news": {
+    "auc": 0.9282,
+    "caught": 0.635
+   }
+  },
+  "humans_called_ai": {
+   "reddit": 0.0,
+   "gutenberg": 0.0,
+   "author": 0.1,
+   "wiki": 0.1,
+   "news": 0.0267
+  },
+  "per_genre_lines": {
+   "stories": {
+    "n_human": 290,
+    "line": 0.3097,
+    "caught": 0.9873
+   },
+   "essays": {
+    "n_human": 10,
+    "line": 0.679,
+    "caught": 0.9583
+   },
+   "nf": {
+    "n_human": 50,
+    "line": 0.9199,
+    "caught": 0.6225
+   },
+   "news": {
+    "n_human": 150,
+    "line": 0.7239,
+    "caught": 0.5775
    }
   }
  },

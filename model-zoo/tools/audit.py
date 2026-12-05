@@ -94,6 +94,53 @@ def per_genre_lines(items, s):
     return out
 
 
+def fresh_lines(items, x, st):
+    """Encyclopedia and news each with a 2% line read off fresh human passages (corpus.py holdout, holdout2), which
+    the detector trained on every text never saw. The matched model texts of that kind are scored held out, as
+    everywhere else. Reports false alarms at the pooled line, and the catch at the kind's own line, each with a
+    95% range from resampling the human groups of ten and the model topics."""
+    fr = detect.fresh()
+    if not fr:
+        return None
+    rows, fx, fs = fr
+    n = len(items)
+    y = np.array([it["y"] for it in items], dtype=float)
+    s_h = detect.fit_detector(x, st, y)(fx, fs)
+    want = {i for i, it in enumerate(items) if it["y"] == 1 and genre(it) in ("nf", "news")}
+    s_m = np.full(n, np.nan)
+    for train, test in detect.splits(items, list(range(n))):
+        tt = [i for i in test if i in want]
+        if tt:
+            s_m[tt] = detect.fit_detector(x[train], st[train], y[train])(x[tt], st[tt])
+    pooled = detect.read_json(os.path.join(detect.ROOT, "site", "audit.json"))["current"]["line"]   # the published pooled 2% line
+    rng = np.random.default_rng(detect.SEED + 9)
+    out = {"pooled_line": stories.r4(pooled)}
+    for g, kind in (("nf", "wiki"), ("news", "news")):
+        hh = [k for k, (kd, _) in enumerate(rows) if kd == kind]
+        mm = [i for i in sorted(want) if genre(items[i]) == g]
+        hg, mt = {}, {}
+        for k in hh:
+            hg.setdefault(rows[k][1]["group"], []).append(k)
+        for i in mm:
+            mt.setdefault(items[i]["topic"], []).append(i)
+
+        def rates(h, m):
+            t = float(np.sort(s_h[h])[::-1][int(detect.FALSE_ALARMS * len(h))])
+            return float(np.mean(s_h[h] > pooled)), float(np.mean(s_m[m] > t)), t
+        fa, caught, t = rates(hh, mm)
+        draws = []
+        gk, tk = sorted(hg), sorted(mt)
+        for _ in range(BOOT):
+            h = np.concatenate([hg[gk[j]] for j in rng.integers(0, len(gk), len(gk))])
+            m = np.concatenate([mt[tk[j]] for j in rng.integers(0, len(tk), len(tk))])
+            draws.append(rates(h, m)[:2])
+        d = np.array(draws)
+        rr = lambda c: [stories.r4(float(np.percentile(d[:, c], 2.5))), stories.r4(float(np.percentile(d[:, c], 97.5)))]
+        out[g] = {"n_human": len(hh), "n_model": len(mm), "false_alarms": stories.r4(fa), "false_alarms_range": rr(0),
+                  "line": stories.r4(t), "caught": stories.r4(caught), "caught_range": rr(1)}
+    return out
+
+
 def balance_weights(items):
     """Human rows weigh 1. Model rows are reweighted so the model side's genre mix matches the human side's,
     so knowing a text's genre says nothing about its label."""
@@ -244,7 +291,7 @@ def abstracts(items):
     return out
 
 
-STAGES = ("current", "shape", "canonical", "mid_cut", "first_cut", "balanced", "rewriters", "family", "abstracts")
+STAGES = ("current", "shape", "canonical", "mid_cut", "first_cut", "balanced", "rewriters", "family", "abstracts", "fresh_lines")
 BEFORE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", ".scratch", "audit-v1")   # the first run, before canon
 
 
@@ -272,6 +319,8 @@ def stage(name, items, x, st):
         return family(items, x, st)
     if name == "abstracts":
         return abstracts(items)
+    if name == "fresh_lines":
+        return fresh_lines(items, x, st)
     raise ValueError(name)
 
 
@@ -325,7 +374,7 @@ def main(argv):
                 out["before"] = old["before"]
     if "current" in got:
         out["intervals"] = bootstrap(items, got["current"], np.random.default_rng(detect.SEED))
-    for name in ("rewriters", "family", "abstracts"):
+    for name in ("rewriters", "family", "abstracts", "fresh_lines"):
         rp = os.path.join(CACHE, name + ".json")
         if os.path.exists(rp):
             out[name] = detect.read_json(rp)

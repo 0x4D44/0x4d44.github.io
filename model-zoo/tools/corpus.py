@@ -21,7 +21,7 @@
 import glob, json, os, random, re, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-DATA = os.path.join(HERE, "..", "data")
+DATA = os.environ.get("MZ_DATA") or os.path.join(HERE, "..", "data")
 HUMAN = os.path.join(DATA, "human")
 EMB = os.path.join(DATA, "embeddings")
 GUTENBERG = {"pg2776": "O. Henry", "pg13415": "Anton Chekhov", "pg269": "Saki",
@@ -149,11 +149,11 @@ def wiki_passage(text, lo=250, hi=400):
     return " ".join(words)
 
 
-def prep_wiki(n=50, seed=0x4D44, out="wikipedia.jsonl", prefix="wiki", skip=()):
+def prep_wiki(n=50, seed=0x4D44, out="wikipedia.jsonl", prefix="wiki", skip=(), tries=400):
     import time, urllib.request
     rnd = random.Random(seed)
     got, seen = [], set(skip)
-    for off in rnd.sample(range(0, WIKI_TOTAL - 20), 400):
+    for off in rnd.sample(range(0, WIKI_TOTAL - 20), tries):
         for wait in (2, 5, 15, 30, 60, 0):
             try:
                 rows = json.load(urllib.request.urlopen(WIKI_ROWS.format(off), timeout=60))["rows"]
@@ -297,11 +297,19 @@ def prep_bias():
 def prep_holdout():
     """Human texts the detector never sees in training or in setting its line: fresh Wikipedia articles and
     BBC News articles from the same months, none already used. They test the 2% false-alarm line."""
-    def titles(name):
-        p = os.path.join(HUMAN, name)
-        return {json.loads(l)["title"] for l in open(p)} if os.path.exists(p) else set()
     prep_wiki(100, 0x4D44 + 11, "holdout-wiki.jsonl", "hwiki", titles("wikipedia.jsonl"))
     prep_news(150, 0x4D44 + 13, "holdout-news.jsonl", "hnews", titles("news.jsonl"))
+
+
+def prep_holdout2():
+    """200 more fresh Wikipedia passages, so the encyclopedia false-alarm figure rests on 300, not 100."""
+    seen = set().union(*(titles(n) for n in ("wikipedia.jsonl", "holdout-wiki.jsonl")))
+    prep_wiki(200, 0x4D44 + 17, "holdout2-wiki.jsonl", "h2wiki", seen, tries=1500)
+
+
+def titles(name):
+    p = os.path.join(HUMAN, name)
+    return {json.loads(l)["title"] for l in open(p)} if os.path.exists(p) else set()
 
 
 def embed():
@@ -339,4 +347,4 @@ def embed():
 
 if __name__ == "__main__":
     {"prep": lambda: prep(sys.argv[2]), "author": lambda: prep_author(sys.argv[2]), "wiki": prep_wiki,
-     "news": prep_news, "holdout": prep_holdout, "bias": prep_bias, "embed": embed}[sys.argv[1]]()
+     "news": prep_news, "holdout": prep_holdout, "holdout2": prep_holdout2, "bias": prep_bias, "embed": embed}[sys.argv[1]]()

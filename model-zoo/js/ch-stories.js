@@ -1,6 +1,6 @@
 /* Chapter: Stories. Ten free stories per model against ten-story human groups:
    a 2-D map of every story, two sameness measures, and per-model habits. */
-Zoo.chapter("stories", ["stories", "detect", "books", "audit", "facts"], function (el, data) {
+Zoo.chapter("stories", ["stories", "detect", "books", "audit", "facts", "attrib"], function (el, data) {
   var h = Zoo.h, S = data.stories, G = S.groups || {}, NS = "http://www.w3.org/2000/svg";
 
   // detector.html renders only the detector and the library, in full; index.html shows the short version
@@ -397,6 +397,21 @@ Zoo.chapter("stories", ["stories", "detect", "books", "audit", "facts"], functio
         (fGap < 0.06 ? "What it learns from one maker carries over to the other almost whole, so whatever makes the later models harder to catch, it is not who made them." :
           "Some of what it learns belongs to one maker: the other’s texts are caught less often.") }));
     }
+    var AT = data.attrib;
+    if (AT && AT.pairs && AT.family_unseen) {
+      var pr = function (r) { return nmp(r.a) + " and " + nmp(r.b) + " (" + p100(r.right) + ")"; };
+      var close = AT.pairs.filter(function (r) { return r.right < 0.75; }), apart = AT.pairs.filter(function (r) { return r.right >= 0.75; });
+      var un = Object.keys(AT.family_unseen).map(function (m) { return [m, AT.family_unseen[m]]; }).sort(function (a, b) { return a[1] - b[1]; });
+      var unMean = un.reduce(function (s, r) { return s + r[1]; }, 0) / un.length;
+      el.appendChild(h("p", { class: "note", text: "Can the same features tell the models apart, not just from people? " + AT.models.length + " models wrote the same " + AT.per_model +
+        " texts (two of them, Claude Haiku 5.5 and Sonnet 5.5, only for this test), and each text was put to a regression that never saw its topic. It names the right model of the " +
+        AT.models.length + " for " + p100(AT.right) + " of texts, where guessing would manage " + p100(AT.chance) + ", and the right maker for " + p100(AT.family_right) + ". " +
+        "Two models at a time, it tells apart " + apart.map(pr).join(", ") +
+        (close.length ? ", but hardly " + close.map(pr).join(", ") + ", little better than a coin" : "") + ". " +
+        "What it cannot do is name the maker of a model it has never seen. Shown every other model, it gives the right maker for " + p100(unMean) + " of an unseen model’s texts on average, " +
+        "from " + p100(un[un.length - 1][1]) + " for " + nmp(un[un.length - 1][0]) + " down to " + p100(un[0][1]) + " for " + nmp(un[0][0]) +
+        ". Each model has a voice of its own; a house style shared across a maker’s models is too faint to lean on." }));
+    }
     var FX = data.facts, fxN = FX && FX.news, fxW = FX && FX.nf;
     if (fxN && fxW && fxN.drop_range && fxW.drop_range) {
       var noise = function (r) { return r.drop_range[0] <= 0; };
@@ -482,7 +497,9 @@ Zoo.chapter("stories", ["stories", "detect", "books", "audit", "facts"], functio
   }
 
   function nmp(m) {
-    return { "gpt-4.1": "GPT-4.1", "gpt-5": "GPT-5", "claude-haiku-4-5-20251001": "Claude Haiku 4.5", "claude-sonnet-4-6": "Claude Sonnet 4.6" }[m] || m;
+    return { "gpt-4o-mini": "GPT-4o mini", "gpt-4.1": "GPT-4.1", "gpt-5": "GPT-5", "gpt-6.2-sol": "GPT-6.2 Sol", "claude-haiku-4-5-20251001": "Claude Haiku 4.5",
+      "claude-haiku-5-5": "Claude Haiku 5.5", "claude-sonnet-4-6": "Claude Sonnet 4.6", "claude-sonnet-5-5": "Claude Sonnet 5.5", "claude-opus-5-5": "Claude Opus 5.5",
+      "claude-fable-5-2": "Claude Fable 5.2" }[m] || m;
   }
 
   function better(D) {
@@ -529,6 +546,13 @@ Zoo.chapter("stories", ["stories", "detect", "books", "audit", "facts"], functio
       p100(PG.stories.caught) + " of the model stories, " + p100(PG.news.caught) + " of the news and " + p100(PG.nf.caught) + " of the encyclopedia articles. " +
       "That last line rests on " + PG.nf.n_human + " passages, and the second highest of them sets it: draw the writers again and its catch ranges from " + p100(AI.genre_line_nf[0]) + " to " + p100(AI.genre_line_nf[1]) +
       ". To promise " + p100(B.false_alarms) + " on one kind of writing, a detector needs hundreds of people’s examples of that kind." }));
+    var FL = data.audit && data.audit.fresh_lines, flW = FL && FL.nf, flN = FL && FL.news;
+    if (flW && flN) el.appendChild(h("p", { class: "note", text: "So we fetched more, until there were " + flW.n_human + " Wikipedia passages and " + flN.n_human + " BBC News articles that neither trained the detector nor set its line. " +
+      "At the one line for every kind of writing, " + p100(flW.false_alarms) + " of the Wikipedia passages are called model writing (" + p100(flW.false_alarms_range[0]) + " to " + p100(flW.false_alarms_range[1]) +
+      " if drawn again) and " + p100(flN.false_alarms) + " of the news (" + p100(flN.false_alarms_range[0]) + " to " + p100(flN.false_alarms_range[1]) + "). " +
+      "Set each kind’s own " + p100(B.false_alarms) + " line on these fresh texts, and it catches " + p100(flW.caught) + " of the model encyclopedia articles (" + p100(flW.caught_range[0]) + " to " + p100(flW.caught_range[1]) +
+      ") and " + p100(flN.caught) + " of the model news (" + p100(flN.caught_range[0]) + " to " + p100(flN.caught_range[1]) + "). " +
+      "With " + flW.n_human + " passages behind it, the encyclopedia figure is finally narrow enough to mean something; news stays the hardest kind of writing to catch." }));
     var HN = B.hard_negatives;
     if (HN && HN.plain && HN.hard) el.appendChild(h("p", { class: "note", text: "Dedicated detectors attack exactly this with hard negatives: they find the human texts they get wrong and train harder on them. " +
       "In miniature: count the " + p100(HN.share) + " of human texts our detector scored most model-like " + HN.weight + " times over in training, and false alarms on the fresh passages go from " +
