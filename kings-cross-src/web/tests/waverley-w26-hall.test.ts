@@ -44,6 +44,18 @@ test('W26 S5 2: the eye is a stepped lantern - a lower drum, a ledge stepping in
  assert.ok(Math.abs(top-(yc+H.cupolaHeight))<1e-6,'the top where the eye\'s was');
 });
 
+test('W26 S5 1: the shaded copies\' tone laid down before any part\'s modelling, so no part is darkened by its own copy',async()=>{
+ const {bookingHallFriezeTexture}=await import('../src/waverley-booking-hall.ts');
+ const calls=await record(bookingHallFriezeTexture);
+ // The recorder keeps the last style set (restore is only recorded), so the shade pass is the run of fills from the first multiply fill
+ // to the next restore: one fill a relief part, and no part modelled (no gradient made) inside it.
+ const a=calls.findIndex(c=>c.f==='fill'&&c.style.globalCompositeOperation==='multiply'),b=calls.findIndex((c,i)=>i>a&&c.f==='restore');
+ const run=calls.slice(a,b);
+ assert.ok(a>=0&&run.filter(c=>c.f==='fill').length>=bookingHallFriezeParts().filter(p=>p.layer==='relief').length,`${run.filter(c=>c.f==='fill').length} shade fills in one pass`);
+ assert.ok(!run.some(c=>c.f==='createRadialGradient'||c.f==='createLinearGradient'),'no part modelled inside the shade pass');
+ assert.ok(!calls.slice(0,a).some(c=>c.f==='createRadialGradient'),'no part modelled before it');
+});
+
 test('W26 S5 1: chubbier limbs, even streamers, the heads and torsos pale to their shaded edge',()=>{
  assert.ok(WAVERLEY_W26_PUTTI.limb>=1.2&&WAVERLEY_W26_PUTTI.raised>1,'limbs a fifth thicker or more');
  // The built streamers one even width (wave 23's alternated 0.04 and 0.022 wide, a saw-tooth).

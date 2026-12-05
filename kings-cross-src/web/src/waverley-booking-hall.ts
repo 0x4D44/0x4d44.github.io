@@ -956,6 +956,11 @@ export function bookingHallFriezeTexture():THREE.CanvasTexture|null{
  g.save();if('filter' in g)g.filter=`blur(${Z.castBlur}px)`;g.fillStyle=`rgba(0,0,0,${Z.cast})`;
  for(const p of relief){path(p.pts,-2*rf,-2*ro);g.fill();}
  g.restore();
+ // The shaded copies under the parts sample the map at their own place: shade them the rim's tone. Wave 26 (station baselines f3184577
+ // S5 1, "angular gold blobs"; own hall1 capture: each head a dark brown disc with a pale rim): laid down first, under every part's own
+ // modelling - done after each part, a copy dropped only 0.016 x 0.028 overlapped most of its own part and darkened it (the head's middle
+ // to about 0.7), so the lit forms read inside out.
+ g.fillStyle=Z.rim;g.save();g.globalCompositeOperation='multiply';for(const p of relief){path(p.pts,-rf,-ro);g.fill();}g.restore();
  // Each part modelled: lit on the +f, +o side, its rim in shade. Rounded parts (body, head, fruit) by a radial fall; long ones (limbs,
  // ribbon, swag, plinth) across their width.
  for(const p of relief){
@@ -970,7 +975,7 @@ export function bookingHallFriezeTexture():THREE.CanvasTexture|null{
    g.beginPath();g.arc(0,0,1,0,Math.PI*2);g.fillStyle=Z.lit;g.fill();
    const e=g.createRadialGradient(E.light[0],E.light[1],.05,0,0,1);e.addColorStop(0,Z.lit);e.addColorStop(E.mid,Z.mid);e.addColorStop(E.turn,E.turnTone);e.addColorStop(1,E.rim);
    g.translate(d/ex,d/ey);g.beginPath();g.arc(0,0,1,0,Math.PI*2);g.fillStyle=e;g.fill();g.restore();
-   g.fillStyle=Z.rim;g.save();g.globalCompositeOperation='multiply';path(p.pts,-rf,-ro);g.fill();g.restore();continue;}
+   continue;}
   let fill:CanvasGradient;
   if(p.kind==='curl'||p.kind==='fruit'){fill=g.createRadialGradient(cx+.25*w,cy-.25*h,R*.1,cx,cy,R*1.05);fill.addColorStop(0,Z.lit);fill.addColorStop(.6,Z.mid);fill.addColorStop(1,Z.rim);}
   else{// across the part: from its shaded side (-f, -o) to its lit side
@@ -982,8 +987,6 @@ export function bookingHallFriezeTexture():THREE.CanvasTexture|null{
   // down and right, leaving a lit crescent about a screen pixel wide (WAVERLEY_W20_FRIEZE_RIM).
   if(WAVERLEY_W20_FRIEZE_RIM.kinds.includes(p.kind)){const d=Math.max(WAVERLEY_W20_FRIEZE_RIM.min,Math.min(WAVERLEY_W20_FRIEZE_RIM.max,R*WAVERLEY_W20_FRIEZE_RIM.share));
    g.save();path(p.pts);g.clip();g.fillStyle=Z.lit;g.fillRect(cx-R-2,cy-R-2,2*R+4,2*R+4);g.translate(d,d);g.fillStyle=fill;path(p.pts);g.fill();g.restore();}
-  // The shaded copy under it samples the map at its own place: shade it the rim's tone.
-  g.fillStyle=Z.rim;g.save();g.globalCompositeOperation='multiply';path(p.pts,-rf,-ro);g.fill();g.restore();
  }
  // The garland: leaves and round fruit along the swag, a dark gap round each (c2), and a grape cluster on the lowest fruit.
  const swag=bookingHallSwag;
