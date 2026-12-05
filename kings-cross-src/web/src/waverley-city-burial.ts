@@ -43,7 +43,7 @@ export const BURIAL_WALLS:readonly (readonly Pt[])[]=[
  *  grid; tones `tone` of the stone, the grass `grass` (linear multiplier over the grass map; pass 3, landing scorer p2: the lime lawn
  *  (102,141,69) toned toward the hill grass in front (78,92,44)), each cell up to `patch` lighter or darker; the lawn clipped to each plot
  *  inset `inset` m, inside the walls' inner face (0.3 m). */
-export const BURIAL={wall:{height:2.4,thick:.6,step:4},spacing:5.4,clear:1.6,monument:.3,pedestal:[1,1.6],tall:[2,3.6],cap:.9,
+export const BURIAL={wall:{height:2.4,thick:.6,step:4},spacing:5.4,clear:1.6,monument:.3, // W27: the pedestal kind's pedestal, tall and cap gone with it (BURIAL_MONUMENTS)
  stone:{width:[.7,1.1],depth:.25,height:[1,1.7]},turn:.35,tone:[.55,1.05],grass:[.5,.44,.34],patch:.1,patchCell:15,inset:.45,lift:.8} as const; // W16 C4: grass .6,.52,.42 to .5,.44,.34 (both city scorers, 1e96ba5b: bright crest lawn in wv-calton-hill-d2, x 0-240, y 330-400; R-wv3-d2: dark rough cover to the cliff edge). ASSUMED
 
 /** W18 C5 (city scorer 1, 7a84404b, gap 4, and the w17 panorama scorer: the burial ground's stones "identical pale blocks", panorama x
@@ -60,6 +60,14 @@ export const BURIAL={wall:{height:2.4,thick:.6,step:4},spacing:5.4,clear:1.6,mon
  *  ground beside the vault on flat ground); the shaft to 3.8 m, so a monument with its cap stays under 4.5 m, as W14's did. */
 export const BURIAL_STONES={tone:[.34,.78],tint:[[.78,.76,.76],[.86,.92,.8],[1.08,1,.88],[1,1,1]] as readonly (readonly [number,number,number])[],
  monument:.6,share:{obelisk:.4,table:.3,lean:.3},obelisk:{side:[.5,.8],tall:[2.6,3.8],cap:.6},table:{size:[[.9,1.1],[1.8,2.2]],height:[.6,.95]},lean:.12} as const;
+/** W27 C4 (both city baselines, 1abe832f: the monuments at d2 x 0-120, y 285-330 "rows of identical pyramid-capped grey posts reading as
+ *  huts"; R-wv3-d2 and the Old Calton ground, SOURCED general knowledge: obelisks on plinths, wall tablets, round mausolea): each obelisk
+ *  stands on a plinth `plinth` times its shaft's width and `plinthH` m high, its shaft tapering to `taper` of its foot under a pyramidion
+ *  `cap` times the top's half-width high; W18's pedestal-and-pyramid kind (the "hut") is gone: on `drumShare` of them a round mausoleum drum
+ *  (`drum`: `sides` sided, radius `r`, `tall` m, a cone `cap` m), else a wall tablet (`tablet`: `width` by `depth`, `tall` m, under a
+ *  `pediment` m gable). Every kind stays under 4.5 m with its cap (the W18 vault rule). ASSUMED sizes. */
+export const BURIAL_MONUMENTS={obelisk:{plinth:1.7,plinthH:.6,taper:.6,cap:1.6},drumShare:.4,drum:{sides:6,r:[.9,1.3] as const,tall:[2.2,3] as const,cap:.6},
+ tablet:{width:[1.4,2.1] as const,depth:.45,tall:[1.6,2.5] as const,pediment:.35}} as const;
 const pip=(x:number,z:number,p:readonly Pt[]):boolean=>{let y=false;for(let i=0,j=p.length-1;i<p.length;j=i++)if((p[i][1]>z)!==(p[j][1]>z)&&x<(p[j][0]-p[i][0])*(z-p[i][1])/(p[j][1]-p[i][1])+p[i][0])y=!y;return y;};
 const segDist=(x:number,z:number,r:readonly Pt[]):number=>Math.min(...r.map((a,i)=>{const b=r[(i+1)%r.length],dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1)));return Math.hypot(x-a[0]-t*dx,z-a[1]-t*dz);}));
 const hash=(a:number,b:number,k:number)=>{let h=Math.imul((a*73856093)^(b*19349663)^(k*83492791),0x9e3779b1)>>>0;h^=h>>>15;h=Math.imul(h,0x85ebca6b)>>>0;h^=h>>>13;return (h>>>0)/4294967296;};
@@ -87,6 +95,12 @@ function box(batch:Batch,c:Pt,u:Pt,a:number,b:number,y0:number,y1:number,color:R
  if(top)batch.poly([P(-1,-1,y1),P(1,-1,y1),P(1,1,y1),P(-1,1,y1)],undefined,{facing:[0,1,0],color});
 }
 
+/** A tapered box (a frustum) from `y0` to `y1`, half-size `a` at its foot and `b` at its top, turned by `u`: its four sides, no top. */
+function frustum(batch:Batch,c:Pt,u:Pt,a:number,b:number,y0:number,y1:number,color:Rgb):void{
+ const v:Pt=[-u[1],u[0]],P=(s:number,su:number,sv:number,y:number):V3=>[c[0]+(u[0]*su+v[0]*sv)*s,y,c[1]+(u[1]*su+v[1]*sv)*s],k:[number,number][]=[[-1,-1],[1,-1],[1,1],[-1,1]];
+ for(let i=0;i<4;i++){const p=k[i],q=k[(i+1)%4],m:V3=[u[0]*(p[0]+q[0])+v[0]*(p[1]+q[1]),(a-b)/(y1-y0),u[1]*(p[0]+q[0])+v[1]*(p[1]+q[1])];
+  batch.poly([P(a,p[0],p[1],y0),P(a,q[0],q[1],y0),P(b,q[0],q[1],y1),P(b,p[0],p[1],y1)],[[0,0],[2*a,0],[2*b,y1-y0],[0,y1-y0]],{facing:m,color});}
+}
 /** W21 C6 (both city scorers, 8987e54d, and the w20 fabric scorer: the burial ground's wall top "stair-stepped" above the Calton slope,
  *  wv-calton-hill-panorama x 380-530, y 545-575): each BURIAL.wall.step m piece stood level at its centre's ground, so on the slope its cope
  *  broke in 0.5-1 m steps. With `sloped`, a piece's foot and cope run from its one end's ground to the other's, so neighbouring pieces meet
@@ -112,7 +126,7 @@ export function burialPatch(x:number,z:number):number{
  const S=BURIAL.patchCell,gx=Math.floor(x/S),gz=Math.floor(z/S),fx=x/S-gx,fz=z/S-gz,sx=fx*fx*(3-2*fx),sz=fz*fz*(3-2*fz),h=(a:number,b:number)=>hash(a,b,23);
  return (h(gx,gz)*(1-sx)+h(gx+1,gz)*sx)*(1-sz)+(h(gx,gz+1)*(1-sx)+h(gx+1,gz+1)*sx)*sz;
 }
-export function buildBurialGround(stone:Batch,heightAt:(x:number,z:number)=>number,blocks:readonly (readonly Pt[])[],color:Rgb):{grass:Batch;stones:number}{
+export function buildBurialGround(stone:Batch,heightAt:(x:number,z:number)=>number,blocks:readonly (readonly Pt[])[],color:Rgb):{grass:Batch;stones:number;kinds:Record<string,number>}{
  // own capture (pass 2 p4): at 0.2 m the grass lay under the ground cover (0.25 m over the terrain), showing in strips; over a 3 m cell the cover stands up to 0.75 m over the plane (MEASURED), so 0.8
  const grass=new Batch({colored:true}),cell=3,lift=BURIAL.lift;
  // the grass: the plots' cells of `cell` m whose centre is on a plot, each draped on the ground
@@ -131,7 +145,7 @@ export function buildBurialGround(stone:Batch,heightAt:(x:number,z:number)=>numb
    if(!BURIAL_COPE.sloped){const c:Pt=[(p0[0]+p1[0])/2,(p0[1]+p1[1])/2],g=heightAt(...c);box(stone,c,u,len/n/2+.02,W.thick/2,g-.4,g+W.height,color,k===0||k===n-1);continue;} // a run's inner joints are shut in by the next piece
    slopedWall(stone,p0,p1,u,heightAt(...p0),heightAt(...p1),color,k===0,k===n-1);}}
  // the stones
- let stones=0;const S=BURIAL.spacing;
+ let stones=0;const S=BURIAL.spacing,kinds:Record<string,number>={};const kind=(k:string)=>{kinds[k]=(kinds[k]??0)+1;};
  for(const [pi,plot] of BURIAL_PLOTS.entries()){const xs=plot.map(p=>p[0]),zs=plot.map(p=>p[1]);
   for(let gx=Math.floor(Math.min(...xs)/S);gx*S<Math.max(...xs);gx++)for(let gz=Math.floor(Math.min(...zs)/S);gz*S<Math.max(...zs);gz++){
    const r=(k:number)=>hash(gx,gz,k+pi*7),x=(gx+.2+.6*r(1))*S,z=(gz+.2+.6*r(2))*S;
@@ -142,17 +156,29 @@ export function buildBurialGround(stone:Batch,heightAt:(x:number,z:number)=>numb
    const t=(r(3)-.5)*2*BURIAL.turn,u:Pt=[Math.cos(t),Math.sin(t)],g=heightAt(x,z),c:Rgb=[color[0]*tone*tint[0],color[1]*tone*tint[1],color[2]*tone*tint[2]];
    const pyramid=(s:number,top:number,cap:number)=>{const v:Pt=[-u[1],u[0]],P=(su:number,sv:number):V3=>[x+u[0]*s*su+v[0]*s*sv,top,z+u[1]*s*su+v[1]*s*sv],tip:V3=[x,top+cap,z],k:[number,number][]=[[-1,-1],[1,-1],[1,1],[-1,1]];
     for(let i=0;i<4;i++){const p=k[i],q=k[(i+1)%4];stone.tri(P(...p),P(...q),tip,undefined,[u[0]*(p[0]+q[0])+v[0]*(p[1]+q[1]),.5,u[1]*(p[0]+q[0])+v[1]*(p[1]+q[1])]);}};
-   if(r(5)<B.monument){const kind=r(9);
-    if(kind<B.share.obelisk){const s=lerp(B.obelisk.side,6)/2,top=g+lerp(B.obelisk.tall,7);box(stone,[x,z],u,s,s,g-.3,top,c,true,false);pyramid(s,top,B.obelisk.cap);}
-    else if(kind<B.share.obelisk+B.share.table){const T=B.table;box(stone,[x,z],u,lerp(T.size[1],6)/2,lerp(T.size[0],7)/2,g-.3,g+lerp(T.height,10),c);}
-    else{const s=(BURIAL.pedestal[0]+(BURIAL.pedestal[1]-BURIAL.pedestal[0])*r(6))/2,top=g+BURIAL.tall[0]+(BURIAL.tall[1]-BURIAL.tall[0])*r(7);
-     box(stone,[x,z],u,s,s,g-.3,top,c,true,false); // W15: its top is under the cap's base, never seen (2 triangles a monument)
-     pyramid(s,top,BURIAL.cap);}
+   if(r(5)<B.monument){const sort=r(9),M=BURIAL_MONUMENTS;
+    if(sort<B.share.obelisk){
+     // W27 (BURIAL_MONUMENTS.obelisk): a stepped plinth, the shaft tapering to `taper` of its foot, a small pyramidion
+     const s=lerp(B.obelisk.side,6)/2,top=g+lerp(B.obelisk.tall,7),O=M.obelisk,p=s*O.plinth,ph=g+O.plinthH,t=s*O.taper;
+     kind('obelisk');box(stone,[x,z],u,p,p,g-.3,ph,c);frustum(stone,[x,z],u,s,t,ph,top,c);pyramid(t,top,Math.min(B.obelisk.cap,t*O.cap));}
+    else if(sort<B.share.obelisk+B.share.table){const T=B.table;kind('table');box(stone,[x,z],u,lerp(T.size[1],6)/2,lerp(T.size[0],7)/2,g-.3,g+lerp(T.height,10),c);}
+    else if(r(12)<M.drumShare){
+     // W27: a mausoleum drum, `drum.sides` sided, under a low cone
+     kind('drum');const D=M.drum,rad=lerp(D.r,6),top=g+lerp(D.tall,7),ring=Array.from({length:D.sides},(_,k)=>{const a=t+k*2*Math.PI/D.sides;return [x+Math.cos(a)*rad,z+Math.sin(a)*rad] as Pt;});
+     for(let k=0;k<D.sides;k++){const a=ring[k],b=ring[(k+1)%D.sides],len=Math.hypot(b[0]-a[0],b[1]-a[1]);
+      stone.poly([[a[0],g-.3,a[1]],[b[0],g-.3,b[1]],[b[0],top,b[1]],[a[0],top,a[1]]],[[0,0],[len,0],[len,top-g],[0,top-g]],{facing:[(a[0]+b[0])/2-x,0,(a[1]+b[1])/2-z],color:c});
+      stone.tri([a[0],top,a[1]],[b[0],top,b[1]],[x,top+D.cap,z],undefined,[(a[0]+b[0])/2-x,.5,(a[1]+b[1])/2-z]);}}
+    else{
+     // W27: a broad wall tablet under a shallow pediment (a gabled prism along its width)
+     const W=M.tablet,a=lerp(W.width,6)/2,b=W.depth/2,top=g+lerp(W.tall,7),v:Pt=[-u[1],u[0]],P=(su:number,sv:number,y:number):V3=>[x+u[0]*a*su+v[0]*b*sv,y,z+u[1]*a*su+v[1]*b*sv],ridge=top+W.pediment;
+     kind('tablet');box(stone,[x,z],u,a,b,g-.3,top,c,true,false);
+     for(const e of [-1,1])stone.tri(P(e,-1,top),P(e,1,top),[x+u[0]*a*e,ridge,z+u[1]*a*e],undefined,[u[0]*e,0,u[1]*e]);
+     for(const sv of [-1,1])stone.poly([P(-1,sv,top),P(1,sv,top),[x+u[0]*a,ridge,z+u[1]*a],[x-u[0]*a,ridge,z-u[1]*a]],undefined,{facing:[v[0]*sv,.6,v[1]*sv],color:c});}
    }else{const St=BURIAL.stone,w=(St.width[0]+(St.width[1]-St.width[0])*r(6))/2,h=St.height[0]+(St.height[1]-St.height[0])*r(7),k0=stone.positions.length;box(stone,[x,z],u,w,St.depth/2,g-.3,g+h,c);
     // a leaning stone: each vertex pushed back across the stone by its height over the ground times the lean
     if(r(10)<B.share.lean){const v:Pt=[-u[1],u[0]],sgn=r(11)<.5?-1:1;for(let i=k0;i<stone.positions.length;i+=3){const up=stone.positions[i+1]-g;stone.positions[i]+=v[0]*sgn*up*B.lean;stone.positions[i+2]+=v[1]*sgn*up*B.lean;}}}
    stones++;}}
- return {grass,stones};
+ return {grass,stones,kinds};
 }
 /** The grass material: the city's grass map, vertex-coloured. */
 export function burialGrassMaterial():THREE.MeshLambertMaterial{const m=(cityMaterial('grass') as THREE.MeshLambertMaterial).clone();m.vertexColors=true;m.polygonOffset=true;m.polygonOffsetFactor=m.polygonOffsetUnits=-2;return m;}

@@ -691,7 +691,17 @@ export const MODERN_STONE={rgb:[1.62,1.54,1.34] as const, // pass 2: 1.3 still r
 // pass 3 (own capture p2: 1.33,1.16,1.07 read a neutral grey, (83, 80, 78)): browner, aimed at (82, 72, 62)
 // W20 pass 2 (landing scorer, p1 on c65fb595: "slightly over-orange tan", d2 x 0-145, y 290-420; R-wv3-d2 grey-brown): the same value,
 // less saturated: 1.29,.92,.64 (wall (80, 67, 53)) to 1.15,.92,.87, aimed at (76, 68, 61)
-export const CALTON_ROAD_BLOCK={id:'way/119743867',stone:[1.15,.92,.87] as const,at:[239.3,-122.0] as Pt,r:2.4,sides:16,over:3.2,cap:4.2,windowed:3.6,blind:[.8,.84,.88] as const} as const;
+/** W27 C4 (both city baselines, 1abe832f: the turret, d2 x 140-190, y 360-510, "square with a dark pyramid roof"; R-wv3-d2: a round
+ *  turret under a conical roof, its lit side grading into shade): the shaft's 16 faces read as one flat lit face at 130 m, as each took
+ *  its own flat normal and the bounce filled the turned-away ones. The shaft's vertices take the radial normal (roundTurret), so it
+ *  shades round, and the cone's eave stands `flare` m out of the shaft (a lit slate rim over a shadowed soffit), as a turret's roof does.
+ *  ASSUMED flare. */
+export const CALTON_ROAD_BLOCK={id:'way/119743867',stone:[1.15,.92,.87] as const,at:[239.3,-122.0] as Pt,r:2.4,sides:16,over:3.2,cap:4.2,windowed:3.6,blind:[.8,.84,.88] as const,flare:.35} as const;
+/** The turret's shaft vertices (those on its circle, from position index `from` on) given the radial normal (CALTON_ROAD_BLOCK, W27). */
+function roundTurret(b:Batch,from:number):void{
+ const T=CALTON_ROAD_BLOCK,P=b.positions,N=b.normals;
+ for(let i=from;i<P.length;i+=3){const dx=P[i]-T.at[0],dz=P[i+2]-T.at[1],l=Math.hypot(dx,dz);if(Math.abs(l-T.r)<1e-3){N[i]=dx/l;N[i+1]=0;N[i+2]=dz/l;}}
+}
 /** W21 C5 (city scorer s2 and the w20 fabric scorer, 8987e54d: a cream block in the panorama, x ~977-987, y ~410, (131,127,113) on its walls):
  *  MEASURED (Node raycast, .scratch/pick.mts) it is way/289545765, an OSM building=office in the New Town's Georgian blocks west of St
  *  Andrew Square (x -96), so MODERN_STONE's rule by kind gave it new cream sandstone. The rule by kind holds only east of `fromX` (the
@@ -1393,7 +1403,8 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
   // W13 C4: the Calton Road block's corner turret (CALTON_ROAD_BLOCK), windowed with the walls
   const turret=!style&&b.id===CALTON_ROAD_BLOCK.id?(()=>{const T=CALTON_ROAD_BLOCK;return Array.from({length:T.sides},(_,k)=>[T.at[0]+T.r*Math.cos(k*2*Math.PI/T.sides),T.at[1]+T.r*Math.sin(k*2*Math.PI/T.sides)] as Pt);})():undefined;
   const turretBand=wallBatch.uvs.length; // the windowed top storey's faces follow (main's blind shaft goes to plainWalls)
-  if(turret){const top=plan.eave+CALTON_ROAD_BLOCK.over,cut=top-CALTON_ROAD_BLOCK.windowed;{const B=CALTON_ROAD_BLOCK.blind;walls(plainWalls,turret,[],()=>base-.15,()=>cut,[color[0]*B[0],color[1]*B[1],color[2]*B[2]]);}walls(wallBatch,turret,[],()=>cut,()=>top,color);}
+  if(turret){const top=plan.eave+CALTON_ROAD_BLOCK.over,cut=top-CALTON_ROAD_BLOCK.windowed,p0=plainWalls.positions.length,w0=wallBatch.positions.length;{const B=CALTON_ROAD_BLOCK.blind;walls(plainWalls,turret,[],()=>base-.15,()=>cut,[color[0]*B[0],color[1]*B[1],color[2]*B[2]]);}walls(wallBatch,turret,[],()=>cut,()=>top,color);
+   roundTurret(plainWalls,p0);roundTurret(wallBatch,w0);}
   // W8 C5: the block's own window rhythm (FACADE_RHYTHM), its bay width and storey height, the grid shifted along the wall
   // W12 C5: each wall face its own rhythm (FACADE_LOTS), four vertices (eight UV numbers) a face; a modern block keeps one
   // W14 pass 3: each face's grid fitted between its sill anchor (the ground at the face, or a shopfront's top) and its eave (FACE_GRID)
@@ -1450,7 +1461,9 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
   else if(planes)roofSurface(buildingTops,b.outer,b.holes,plan);
   else{fillSurface(buildingTops,b.outer,b.holes,()=>plan.eave);if(plan.shape!=='flat')roofPeak(buildingTops,b.outer,plan);}
   if(oldTown&&!castle&&!ruin&&plan.shape==='flat'&&!b.minHeight&&area>=PARAPET.minArea)parapet(plainWalls,b.outer,plan.eave,color,party,b.id); // W14 C5 (PARAPET)
-  if(turret){const e=plan.eave+CALTON_ROAD_BLOCK.over;roofPeak(buildingTops,turret,{...plan,shape:'pyramid',eave:e,top:e+CALTON_ROAD_BLOCK.cap});}
+  if(turret){const T=CALTON_ROAD_BLOCK,e=plan.eave+T.over,f=(T.r+T.flare)/T.r,cone=turret.map(p=>[T.at[0]+(p[0]-T.at[0])*f,T.at[1]+(p[1]-T.at[1])*f] as Pt);roofPeak(buildingTops,cone,{...plan,shape:'pyramid',eave:e,top:e+T.cap});
+   // W27: the cone's eave stands `flare` m out of the shaft; its soffit closes it from below
+   for(let k=0;k<turret.length;k++){const j=(k+1)%turret.length;buildingTops.quadUV([turret[k][0],e,turret[k][1]],[turret[j][0],e,turret[j][1]],[cone[j][0],e,cone[j][1]],[cone[k][0],e,cone[k][1]],undefined,[0,-1,0]);}}
   // slates vary a little block to block (ASSUMED, R-wv3-c: weathered grey slate, some darker, some bluer)
   const flatTone=!style&&!castle&&plan.shape==='flat'?FLAT_ROOF.tone:1; // W12 C5: flat roofs paler than slate (FLAT_ROOF)
   for(let i=roofFrom;i<buildingTops.colors.length;i+=3){buildingTops.colors[i]*=slates[0]*flatTone;buildingTops.colors[i+1]*=slates[1]*flatTone;buildingTops.colors[i+2]*=slates[2]*flatTone;}

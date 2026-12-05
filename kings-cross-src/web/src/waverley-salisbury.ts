@@ -15,8 +15,14 @@ export const SALISBURY_CREST={z0:260,step:20,y:[55.5,60.5,67.2,74.4,75.4,82.7,84
  x0:1250,slope:-.767} as const;
 // own capture p1: foot 15-27 m and joints 3.2 m across at .55-1.12 read as one brown wash over the whole face, no rock: the band
 // narrower, so the grass shows under it, and its joints wider and stronger, legible at 1.1 km (about a pixel a metre)
-export const SALISBURY_BAND={top:[1.5,4.5] as const,foot:[9,18] as const,footCell:14,joint:[5,18] as const,jointTone:[.42,1.2] as const,
- west:75,ends:30,dir:[-.794,-.609] as const,facing:[.22,.4] as const,tone:[.11,.085,.055] as const,share:.92,
+// W27 C4 (both city baselines, 1abe832f: the band at d2 x 1060-1280, y 300-350, "a soft brown blotch", where R-wv3-d2 shows a distinct dark
+// cliff band): at 1.1 km a pixel is about a metre, so the band reads as a cliff line only as one continuous dark stripe with a crisp top.
+// The top edge crisp (`top` 1.5-4.5 to .5-1.8 m under the crest), the foot deeper and steadier (`foot` 9-18 to 15-21 m over a 40 m
+// `footCell`, was 14), the face rule wider (`facing` .22-.4 to .1-.26, the smooth normal's dips broke the band into patches), the joints
+// gentler and broader (`jointTone` .42-1.2 to .8-1.08, `joint` 5 x 18 to 9 x 32 m: the strong small cells read as blotches) and the tone a
+// darker grey-brown, not umber (.11,.085,.055 to .055,.052,.045). ASSUMED, after R-wv3-d2.
+export const SALISBURY_BAND={top:[.5,1.8] as const,foot:[15,21] as const,footCell:40,joint:[9,32] as const,jointTone:[.8,1.08] as const,
+ west:75,ends:30,dir:[-.794,-.609] as const,facing:[.1,.26] as const,tone:[.055,.052,.045] as const,share:.95,
  /** the trees left off the face: massed (wood, scrub) trees from `treeTop` m under the crest up, out to `treeWest` m west of it
   *  (MEASURED, Node: the speckles are hanging-wood crowns 70-120 m west of the crest, 37-50 m under it) */
  treeTop:55,treeWest:130} as const;

@@ -285,11 +285,19 @@ export const CALTON_CRAG={...CASTLE_CRAG,box:[262,356,-160,-100],
  clumpField:{cell:14,gap:.42,grow:[.55,1.1],satellite:.6},
  /** pass 2 (lead, d2: "uniform dark-green blobs"; R-wv3-d2's scrub varies from dark holly to yellow-green and gorse-olive, the
   *  red-brown rock showing between): fewer clumps, of a wider size range, in a wider range of greens. ASSUMED. */
- clumpTones:['#2e4220','#4f6a2a','#2a3a1e','#67792f','#3d5424','#5a5e2c','#22301a'] as const,from:264,to:354,step:3,north:-160,height:12,jitter:7,reach:24,floor:2,ledgeFall:.4,
+ clumpTones:['#2e4220','#4f6a2a','#2a3a1e','#67792f','#3d5424','#5a5e2c','#22301a'] as const,from:264,to:354,step:3,north:-160,
+ /** W27 C4 (both city baselines, 1abe832f: the crag under the Governor's House, d2 x 230-420, y 350-470, "a grassy incline with flat
+  *  facet slabs"; R-wv3-d2: a steep rock face from the House's foot to the road): the face stands where the ground has fallen `height`
+  *  (12 to 22 m, plus up to `jitter` 7 to 6) under the crest, out to `reach` (24 to 30 m), so the cliff drops to near the road (the 16 m DTM
+  *  falls about 28 m there, MEASURED) instead of stopping half way and leaving the DTM's 50 degree ramp as a grassy slope under it. ASSUMED. */
+ height:22,jitter:6,reach:30,floor:2,ledgeFall:.4,
  /** W26 C4 (both city scorers, f3184577: the crag in wv-calton-hill-d2, x 190-420, y 350-460, "flat brown facet slabs"; R-wv3-d2: a
   *  dark red-brown weathered rock face): the tones darker and redder, about 15% under the old ('#4a3d34','#52443a','#3f352e','#574a3e',
   *  '#463b33'); the ground ramp's rock (CALTON_ROCK_FACE) takes their mean too. ASSUMED. */
- tones:['#46322a','#4e3830','#3a2a24','#543c31','#42302a'] as const,smooth:3,lift:-.25,rough:.4,fall:0,band:1,face:.9,
+ /** W27 C4 (both city baselines, 1abe832f: "flat red-brown facet slabs", d2 x 235-350, y 360-430, MEASURED there (37,19,12), near black
+  *  and red; R-wv3-d2: dark weathered grey-brown rock, MEASURED in the photo at about 0.9 of the Governor's House walls' value, with no red
+  *  cast): grey-brown, red at most 8 over green, about 1.7 times the W26 tones' value, so the face in shade lands near 45-50 luma. ASSUMED. */
+ tones:['#5a5650','#625d55','#4e4b46','#686259','#57534c'] as const,smooth:3,lift:-.25,rough:.4,fall:0,band:1,face:.9,
  /** wave 4 (scorer: a faint brown zig-zag stripe along the crag in wv-overview): the face height swings over a 48 m wave, not from one 3 m
   *  section to the next, so the face's foot (where the ground has fallen that far) no longer zig-zags across the slope. ASSUMED. */
  jitterWave:48,

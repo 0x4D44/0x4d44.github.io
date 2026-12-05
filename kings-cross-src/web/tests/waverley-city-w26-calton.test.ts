@@ -42,11 +42,15 @@ test('W26 C4: no massed tree stands on the Salisbury face (the blue-grey speckle
  const c=salisburyCrest(380);assert.ok(onSalisburyFace(c.x-90,380,c.y-40)&&!onSalisburyFace(c.x+20,380,c.y)&&!onSalisburyFace(c.x-90,380,c.y-70));
 });
 
-test('W26 C4: the Calton crag is darker red-brown rock, broken into patches and half hidden by scrub in its own program',()=>{
+// Re-pinned W27 (deliberate, the scorers' named defect): W26 pinned the crag "darker red-brown" (mean value at most 0.9 of the older
+// tones, red at least 14 over green); both 1abe832f city baselines then named those "flat red-brown facet slabs" (MEASURED (37,19,12) in
+// the slab) against R-wv3-d2's grey-brown rock near the Governor's House walls' value. The same two checks now pin the W27 look: the
+// value within 0.9-2.0 of those older tones (not the near-black slab), and grey-brown, red no more than 8 over green.
+test('W26 C4 (re-pinned W27): the Calton crag is grey-brown rock, broken into patches and half hidden by scrub in its own program',()=>{
  const lin=(h:string)=>{const v=parseInt(h.slice(1),16);return [(v>>16)&255,(v>>8)&255,v&255];};
  const old=['#4a3d34','#52443a','#3f352e','#574a3e','#463b33'].map(lin),now=CALTON_CRAG.tones.map(lin),lum=(c:number[])=>.2126*c[0]+.7152*c[1]+.0722*c[2];
  const mean=(a:number[][])=>a.reduce((s,c)=>s+lum(c),0)/a.length;
- assert.ok(mean(now)<=.9*mean(old),'darker');assert.ok(now.every(c=>c[0]-c[1]>=14),'red-brown: red well over green');
+ assert.ok(mean(now)>=.9*mean(old)&&mean(now)<=2*mean(old),'near the old value, not the near-black slab');assert.ok(now.every(c=>c[0]-c[1]>=0&&c[0]-c[1]<=8),'grey-brown: red at most 8 over green');
  const fs=shader('waverley-calton-crag').fragmentShader,a=fs.indexOf('// calton-crag-breakup-begin');
  assert.ok(a>fs.indexOf('#include <color_fragment>'),'over the vertex tones');
  assert.ok(CALTON_CRAG_BREAKUP.share>=.8&&CALTON_CRAG_BREAKUP.at[0]>=.4&&CALTON_CRAG_BREAKUP.at[1]<=.65,'scrub over about half the face, the rock showing between');
