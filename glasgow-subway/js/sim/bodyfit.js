@@ -539,6 +539,39 @@ export function countWebbing(m) {
   return n;
 }
 
+/** Close the pinholes in the garments: small open loops in a garment's mesh - the holes left where a belt loop or a rivet was cut out of a pair of jeans -
+ *  through which the skin, or nothing, showed as specks (adult_baggy_knit's hips, tools/people_gaps.mjs). Every open loop of at most maxN corners, and less
+ *  than maxD across, is filled with a fan of triangles, wound as the faces round it are. The waistband, the cuffs, a neckline, a pocket mouth are all bigger, and
+ *  stay open. Patches each shared geometry once. Returns the number of holes filled. */
+export function fillPinholes(THREE, root, maxD = 0.015, maxN = 8) {
+  let filled = 0;
+  root.traverse((m) => {
+    if (!m.isMesh || !m.material || !/^cloth_/i.test(m.material.name || '') || !m.geometry.index) return;
+    const g = m.geometry; if (g.userData.pinholes != null) { filled += g.userData.pinholes; return; }
+    const P = g.attributes.position, I = g.index, key = (i) => P.getX(i).toFixed(5) + ',' + P.getY(i).toFixed(5) + ',' + P.getZ(i).toFixed(5), canon = new Map(), cid = new Int32Array(P.count);
+    for (let i = 0; i < P.count; i++) { const k = key(i); if (!canon.has(k)) canon.set(k, i); cid[i] = canon.get(k); }
+    const E = new Map();   // an undirected edge -> [the count of faces on it, the directed a->b of the last face, a vertex of that face's own]
+    for (let t = 0; t < I.count; t += 3) for (let j = 0; j < 3; j++) { const ra = I.getX(t + j), rb = I.getX(t + (j + 1) % 3), a = cid[ra], b = cid[rb], k = a < b ? a + '_' + b : b + '_' + a, e = E.get(k); if (e) e[0]++; else E.set(k, [1, ra, rb]); }
+    const next = new Map();   // along the open edges, the way the faces run: a hole's fill runs the other way
+    for (const [, e] of E) if (e[0] === 1) { const a = cid[e[1]]; if (next.has(a)) next.set(a, -1); else next.set(a, e); }
+    const add = [], done = new Set();
+    for (const [s, e0] of next) {
+      if (done.has(s) || e0 === -1) continue; const loop = []; let a = s, ok = true;
+      while (true) { const e = next.get(a); if (!e || e === -1 || loop.length > maxN) { ok = false; break; } loop.push(e[1]); done.add(a); a = cid[e[2]]; if (a === s) break; if (done.has(a)) { ok = false; break; } }
+      if (!ok || loop.length < 3) continue;
+      let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9; for (const i of loop) { x0 = Math.min(x0, P.getX(i)); x1 = Math.max(x1, P.getX(i)); y0 = Math.min(y0, P.getY(i)); y1 = Math.max(y1, P.getY(i)); z0 = Math.min(z0, P.getZ(i)); z1 = Math.max(z1, P.getZ(i)); }
+      if (Math.hypot(x1 - x0, y1 - y0, z1 - z0) > maxD) continue;
+      for (let k = 1; k + 1 < loop.length; k++) add.push(loop[0], loop[k + 1], loop[k]);   // (reversed: the faces round the hole run a->b along its rim)
+      filled++; g.userData.pinholes = (g.userData.pinholes || 0) + 1;
+    }
+    if (g.userData.pinholes == null) { g.userData.pinholes = 0; return; }
+    const old = I.array, arr = new (old.constructor === Uint16Array && P.count < 65536 ? Uint16Array : Uint32Array)(old.length + add.length); arr.set(old); arr.set(add, old.length);
+    const n0 = old.length; g.setIndex(new THREE.BufferAttribute(arr, 1));
+    for (const gr of g.groups) if (gr.start + gr.count === n0) gr.count += add.length;
+  });
+  return filled;
+}
+
 /** Drop every triangle that has a corner whose heaviest bone is a hand / finger and another whose heaviest bone is a thigh / calf / pelvis / foot. Patches each
  *  shared geometry once. Returns { meshes, dropped } (dropped: triangles) or null when nothing was found. */
 export function trimWebbing(THREE, root) {

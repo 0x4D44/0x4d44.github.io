@@ -1,6 +1,6 @@
 // Instanced low-poly people (platform crowd, boarding/alighting streams).
 import { mulberry32, clamp } from './util.js';
-import { fitHair, fitScalp, fitHoseLegs, fitLegs, legFit, trimUnderSkirt, trimUnderTop, trimUnderTrousers, trimWebbing, countWebbing, fitShoes, armRig, armAxes, armClip, armProbe } from './bodyfit.js';
+import { fitHair, fitScalp, fitHoseLegs, fitLegs, legFit, trimUnderSkirt, trimUnderTop, trimUnderTrousers, trimWebbing, fillPinholes, countWebbing, fitShoes, armRig, armAxes, armClip, armProbe } from './bodyfit.js';
 import { ARM_OUT, ARM_DROP } from './armfit.js';
 import { LEG_RADII } from './legradii.js';
 import * as G from './gait.js';
@@ -239,7 +239,8 @@ export class AnimCrowd {
       this.chars.push({ id: m[1], sex: sexOf(n || lodNode), node: gltf ? n : null, lodNode, outfit: (mt && mt.outfit) || 'trousers', pools, kid, small: /small/.test(m[1]), staff: /staff/.test(m[1]), elder: /elder/.test(m[1]) || (mt && mt.kind) === 'elder', kind: (mt && mt.kind) || '', metaH: mt && mt.heightM, walkSpeed: (mt && mt.walkSpeedMps) || 1.3, rare: (mt && mt.rare) || 0 });
     }
     this.fit = {};   // body-fitting stats per character (bodyfit.js), for the tests
-    for (const c of this.chars) { this.fit[c.id] = { hair: null, hairLod: null, legs: null, legsLod: null, trim: null, trimLod: null, web: null, webLod: null, shoes: null }; if (c.node) this._fitFull(c); if (c.lodNode) this._fitLod(c); }
+    for (const c of this.chars) { this.fit[c.id] = { hair: null, hairLod: null, legs: null, legsLod: null, trim: null, trimLod: null, web: null, webLod: null, shoes: null }; if (c.node) this._fitFull(c); if (c.lodNode) this._fitLod(c);
+      const f = this.fit[c.id]; f.sunk = c.node ? this._sinkSkin(c.node) : 0; f.sunkLod = c.lodNode ? this._sinkSkin(c.lodNode) : 0; }   /* (skin a garment lies on, sunk a little under it: last, as the simplified model's fits are measured against the full model's skin as it came) */
     // a few garments darkened where the build's hue turn left them too loud: woman_mini's tartan turned green came out neon (review 7 asked for another tartan; a dark Black Watch green reads as one)
     this._materialPasses();   // (also run by attachFull: in the game the full model arrives after this, and went without them - review 82)
     // the 21 rigs share bone names; GLTFLoader suffixed the duplicates (hips_5 ...). The shared clips address the plain names -> canonicalise per clone.
@@ -314,6 +315,7 @@ export class AnimCrowd {
     f.underTop = !sk && /trousers|shorts|trews|leggings/.test(c.outfit) ? trimUnderTop(T, n) : null;
     f.under = !sk && /trousers|shorts|trews|leggings/.test(c.outfit) ? trimUnderTrousers(T, n) : null;   // no skin left under trousers to come through the seat
     f.web = trimWebbing(T, n);
+    f.pinholes = fillPinholes(T, n);   // belt-loop and rivet holes in the jeans, closed
     f.skinHid = SKIN_UNDER[c.id] ? this._hideSkinUnder(n, SKIN_UNDER[c.id].re || SKIN_UNDER[c.id], SKIN_UNDER[c.id].back) : 0;
     f.shoeTop = this._pushOut(n, /shoe|sneaker|boot|flats/i, 0.007);   // the sock or boot top held just off the shin, so the calf does not come through it in teeth
     f.shoes = fitShoes(T, n);   // a stiff shoe that bends at the ball of the foot (the full-detail model only: the simplified one's few big faces gain nothing from it, and it is seen from beyond ~11 m)
@@ -336,6 +338,7 @@ export class AnimCrowd {
     f.underTopLod = !sk && /trousers|shorts|trews|leggings/.test(c.outfit) ? trimUnderTop(T, n) : null;
     f.underLod = !sk && /trousers|shorts|trews|leggings/.test(c.outfit) ? trimUnderTrousers(T, n) : null;
     f.webLod = trimWebbing(T, n);
+    f.pinholesLod = fillPinholes(T, n);
     f.skinHidLod = SKIN_UNDER[c.id] ? this._hideSkinUnder(n, SKIN_UNDER[c.id].re || SKIN_UNDER[c.id], SKIN_UNDER[c.id].back) : 0;   // the simplified body has a few triangles joining a hand to a thigh
     f.puffLod = this._puffOuter(n);
   }
@@ -403,6 +406,7 @@ export class AnimCrowd {
       if (c.node) continue; const node = holder.getObjectByName('person_' + c.id); if (!node) continue;
       c.node = node; this._fitFull(c); n++;
       if (c.lodNode) this.fit[c.id].fromFull = this._lodFromFull(c);   // (in the game the full model comes after the far one: review 70 found the kilted children's far jumpers still capes)
+      this.fit[c.id].sunk = this._sinkSkin(node);   // (after the far model has been measured against it, as in the constructor)
       const want = LEG_RADII[c.id], got = this.fit[c.id].legs && this.fit[c.id].legs.radii;
       if (got && JSON.stringify(got) !== JSON.stringify(want)) console.warn('[people] legradii.js is stale for', c.id, '- rerun node tools/legradii.mjs --write');
       for (const k of Object.keys(c)) if (/^_h_/.test(k)) delete c[k];
@@ -850,6 +854,47 @@ export class AnimCrowd {
   /** A garment's surface that lies in or on the skin it covers is drawn through by that skin in a ragged line wherever the two cross: a sock or boot top round the
    *  shin was a row of skin-coloured teeth, standing or sitting (tools/people_gaps.mjs). Each of the garment's outward-facing vertices within 4 cm of the body's skin
    *  is moved out along the nearest skin vertex's normal until it is at least gap off it. Bind pose; once per model. Returns the number of vertices moved. */
+  /** Skin that came through a garment where the two meet without a gap: a bust's tip through adult_cap_shorts' tee (a red dot on the white), and pinpricks like
+   *  it. From each skin vertex a ray along its normal is cast at the garments' faces (those facing the way it faces); where it meets one less than gap out, or
+   *  up to 6 mm behind (the skin already through it), the vertex is sunk along its normal to gap under that face, by at most 6 mm. Skin is the innermost
+   *  layer, so moving it in cannot put one garment through another; skin with no garment out along its normal (beyond a neckline or a cuff) is not touched.
+   *  The head and neck (a collar, a scarf) are left. Returns the number of vertices moved. */
+  _sinkSkin(n, gap = 0.004) {
+    const T = this.THREE, G = 0.03, grid = new Map(), key = (a, b, c) => a + ',' + b + ',' + c, tri = [];   // tri: 9 floats of corners + 3 of the face normal, each
+    const A = new T.Vector3(), B = new T.Vector3(), C = new T.Vector3(), e1 = new T.Vector3(), e2 = new T.Vector3(), nn = new T.Vector3();
+    n.traverse((m) => {
+      if (!m.isSkinnedMesh || !m.material || !/^cloth_/i.test(m.material.name || '') || /shoe|sneaker|boot|flats|bag|hat|cap|fedora|beret|scarf|glove/i.test(m.material.name)) return;
+      const P = m.geometry.attributes.position, I = m.geometry.index, cm = m.bindMatrix, cnt = I ? I.count : P.count;
+      for (let t = 0; t < cnt; t += 3) {
+        A.fromBufferAttribute(P, I ? I.getX(t) : t).applyMatrix4(cm); B.fromBufferAttribute(P, I ? I.getX(t + 1) : t + 1).applyMatrix4(cm); C.fromBufferAttribute(P, I ? I.getX(t + 2) : t + 2).applyMatrix4(cm);
+        nn.crossVectors(e1.subVectors(B, A), e2.subVectors(C, A)); if (nn.lengthSq() < 1e-14) continue; nn.normalize();
+        const j = tri.length / 12; tri.push(A.x, A.y, A.z, B.x, B.y, B.z, C.x, C.y, C.z, nn.x, nn.y, nn.z);
+        const k = key(Math.floor((A.x + B.x + C.x) / 3 / G), Math.floor((A.y + B.y + C.y) / 3 / G), Math.floor((A.z + B.z + C.z) / 3 / G)); let L = grid.get(k); if (!L) grid.set(k, L = []); L.push(j);
+      }
+    });
+    if (!tri.length) return 0;
+    let moved = 0; const v = new T.Vector3(), w = new T.Vector3(), pv = new T.Vector3(), tv = new T.Vector3(), qv = new T.Vector3();
+    const cast = (j) => {   // Moller-Trumbore, both ways along w: the distance from v to the face j, or null
+      A.fromArray(tri, j * 12); B.fromArray(tri, j * 12 + 3); C.fromArray(tri, j * 12 + 6); e1.subVectors(B, A); e2.subVectors(C, A); pv.crossVectors(w, e2);
+      const det = e1.dot(pv); if (Math.abs(det) < 1e-12) return null; const inv = 1 / det; tv.subVectors(v, A); const u = tv.dot(pv) * inv; if (u < -1e-4 || u > 1 + 1e-4) return null;
+      qv.crossVectors(tv, e1); const q = w.dot(qv) * inv; if (q < -1e-4 || u + q > 1 + 1e-4) return null; return e2.dot(qv) * inv; };
+    n.traverse((m) => {
+      if (!m.isSkinnedMesh || !m.material || !/^skin_/i.test(m.material.name || '') || m.geometry.userData.sunk) return;
+      const g = m.geometry, P = g.attributes.position, N = g.attributes.normal, SI = g.attributes.skinIndex, SW = g.attributes.skinWeight; if (!N || !SI) return; g.userData.sunk = true;
+      const names = m.skeleton.bones.map((b) => b.name), bm = m.bindMatrix, bi = bm.clone().invert(), nm = new T.Matrix3().getNormalMatrix(bm); let any = false;
+      for (let i = 0; i < P.count; i++) {
+        let hd = 0; for (let c = 0; c < 4; c++) if (/head|neck|jaw|eye/.test(names[SI.getComponent(i, c)] || '')) hd += SW.getComponent(i, c); if (hd > 0.3) continue;
+        v.fromBufferAttribute(P, i).applyMatrix4(bm); w.fromBufferAttribute(N, i).applyMatrix3(nm).normalize();
+        const gx = Math.floor(v.x / G), gy = Math.floor(v.y / G), gz = Math.floor(v.z / G); let best = null;
+        for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++) { const L = grid.get(key(gx + a, gy + b, gz + c)); if (L) for (const j of L) {
+          if (tri[j * 12 + 9] * w.x + tri[j * 12 + 10] * w.y + tri[j * 12 + 11] * w.z < 0.3) continue; const t = cast(j); if (t != null && t > -0.006 && t < 0.03 && (best == null || t < best)) best = t; } }
+        if (best == null || best >= gap) continue; const s = Math.min(0.006, gap - best);
+        v.addScaledVector(w, -s).applyMatrix4(bi); P.setXYZ(i, v.x, v.y, v.z); moved++; any = true;
+      }
+      if (any) { P.needsUpdate = true; g.computeBoundingSphere(); }
+    });
+    return moved;
+  }
   _pushOut(n, re, gap) {
     const T = this.THREE; let body = null; n.traverse((m) => { if (!body && m.isSkinnedMesh && m.material && /^skin_/i.test(m.material.name || '')) body = m; }); if (!body) return 0;
     const BP = body.geometry.attributes.position, BN = body.geometry.attributes.normal; if (!BN) return 0;
