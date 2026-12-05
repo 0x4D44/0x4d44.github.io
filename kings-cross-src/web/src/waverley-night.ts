@@ -277,7 +277,6 @@ export const WAVERLEY_W28_ROOF_NIGHT_UNEVEN = { from: .3, to: .85, lo: .45, hi: 
 export function w28RoofNightUneven(): string {
   const E = WAVERLEY_W28_ROOF_NIGHT_UNEVEN;
   return `  // waverley-roof-w28-uneven-begin (wave 28, WAVERLEY_W28_ROOF_NIGHT_UNEVEN)
-  float w28Raw = texture2D(uWaverleyRoofLight,roofLightUv).r;
   totalEmissiveRadiance *= mix(1.0,mix(${glsl(E.lo)},${glsl(E.hi)},smoothstep(${glsl(E.from)},${glsl(E.to)},w28Raw)),uStationLampLevel);
   // waverley-roof-w28-uneven-end`;
 }
@@ -797,6 +796,7 @@ if (abs(vStationLampNormal.x) > 0.10 && uStationLampSnow < 1.0) {
   // rows' pools merge into one band while past the last row, with nothing on that side, the glass keeps its own fall-off. Pool cores
   // keep their light. Wave 12 roof p2: the whole roof (the five North Bridge panes' strip kept its raw sample, a gap in the band).
   float interiorLight = texture2D(uWaverleyRoofLight,roofLightUv).r;
+  float w28Raw = interiorLight; // wave 28 (WAVERLEY_W28_ROOF_NIGHT_UNEVEN): the raw sample, before the bay closing
 ${[-1,1].map(sg=>{const t=[1,2,3].map(k=>`${(WAVERLEY_ROOF_BAY_TAPER**(k-1)).toFixed(3)}*texture2D(uWaverleyRoofLight,roofLightUv+vec2(0.0,${(sg*k*WAVERLEY_ROOF_BAY_SPREAD/3).toFixed(3)}*uWaverleyRoofRect.w)).r`);
   return `  float roofBay${sg<0?'Back':'Ahead'} = max(max(${t[0]},${t[1]}),${t[2]});`;}).join('\n')}
   interiorLight = max(interiorLight,min(roofBayBack,roofBayAhead));

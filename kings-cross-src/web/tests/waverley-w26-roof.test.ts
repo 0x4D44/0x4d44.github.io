@@ -126,8 +126,8 @@ test('W28 S1: where the near bars are in, the transom glint is taken back out (n
 
 test('W28 S1 night: the glass over a pool brighter, over an unlit span darker, by the raw light map; one level on a constant map; day untouched',()=>{
  const E=night.WAVERLEY_W28_ROOF_NIGHT_UNEVEN,code=new Glsl('').snippet(between(night.w28RoofNightUneven(),'waverley-roof-w28-uneven'));
- const run=(raw:number,level=1)=>{const vars:Record<string,unknown>={totalEmissiveRadiance:[.3,.25,.18],uStationLampLevel:level,roofLightUv:[0,0],uWaverleyRoofLight:null};
-  code({vars:vars as never,fns:{texture2D:()=>[raw,0,0,1]}});return (vars.totalEmissiveRadiance as number[])[0]!;};
+ const run=(raw:number,level=1)=>{const vars:Record<string,unknown>={totalEmissiveRadiance:[.3,.25,.18],uStationLampLevel:level,w28Raw:raw};
+  code({vars:vars as never});return (vars.totalEmissiveRadiance as number[])[0]!;};
  assert.ok(Math.abs(run(.02)-.3*E.lo)<1e-9&&Math.abs(run(.9)-.3*E.hi)<1e-9&&E.lo<.7&&E.hi>1.1,`${run(.02)} between pools, ${run(.9)} over one`);
  assert.ok(run(.7)>run(.6)&&run(.6)>run(.5),'graded');assert.equal(run(.02,0),.3,'by day nothing');
  // the transmission block carries it after wave 26's (night variant only)
@@ -135,6 +135,6 @@ test('W28 S1 night: the glass over a pool brighter, over an unlit span darker, b
  const top=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshLambertMaterial());top.name='waverley-mapped-roofs';group.add(top);
  const day=compile(new THREE.MeshLambertMaterial()).fragmentShader;assert.ok(!day.includes('waverley-roof-w28-uneven'));
  const glow=night.createWaverleyGlow(scene);glow.setLevel(1);
- try{const fs=compile(top.material).fragmentShader;assert.ok(fs.indexOf('waverley-roof-w28-uneven-begin')>fs.indexOf('waverley-roof-w26-even-end')&&fs.indexOf('waverley-roof-w28-uneven-end')<fs.indexOf('waverley-roof-transmission-end'));}
+ try{const fs=compile(top.material).fragmentShader;assert.match(fs,/float interiorLight = texture2D\(uWaverleyRoofLight,roofLightUv\)\.r;\n  float w28Raw = interiorLight;/,'the raw sample, before the closing');assert.ok(fs.indexOf('waverley-roof-w28-uneven-begin')>fs.indexOf('waverley-roof-w26-even-end')&&fs.indexOf('waverley-roof-w28-uneven-end')<fs.indexOf('waverley-roof-transmission-end'));}
  finally{glow.dispose();}
 });
