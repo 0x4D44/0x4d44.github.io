@@ -64,7 +64,9 @@ test('the hanging wood stands on trunks: every wood and park tree has one, so no
  const scene=buildWaverleyScene({lighting:false});
  try{
   const trees=placeTrees(scene.terrain,new Footprints([...data.buildings,...data.roofs].map(b=>b.outer)));
-  const hanging=trees.filter(t=>t.hanging).length,standing=trees.filter(t=>t.kind!=='scrub'&&!t.full).length;assert.ok(CALTON_CREST.depth>=.5,'a full crown reaches its foot');assert.ok(hanging>900,`${hanging} hanging-wood trees`);
+  // re-pinned W27 (deliberately; both city baselines on 1abe832f: R-wv3-a's specimen trees show their trunks): a full belt crown that
+  // carries its specimen group's trunk (BELT_SPECIMEN, Tree.trunk) draws one too; every other count as before
+  const hanging=trees.filter(t=>t.hanging).length,standing=trees.filter(t=>t.kind!=='scrub'&&(!t.full||t.trunk)).length;assert.ok(CALTON_CREST.depth>=.5,'a full crown reaches its foot');assert.ok(hanging>900,`${hanging} hanging-wood trees`);
   let trunks:THREE.InstancedMesh|undefined;scene.group.traverse(o=>{if(o.name==='waverley-tree-trunks')trunks=o as THREE.InstancedMesh;});
   assert.equal(trunks?.count,standing,'one trunk for each tree that is not gorse, the hanging wood included');
  }finally{scene.dispose();}

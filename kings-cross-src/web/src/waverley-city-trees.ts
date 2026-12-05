@@ -291,6 +291,12 @@ export const LEAF_SPRITES_KEY='waverley-leaf-sprites';
  *  6.5 to 3.5 cells a clump, its shade .72-1.12; (3) the tall near crown read as stacked paddles, not joined to its trunk: a tall
  *  narrow near crown spreads only `tall.spread` and keeps `tall.size` of its clumps, so they overlap into one tree with gaps (own capture
  *  p2: at 1.12 / .85 it closed back to one soft mass, sky in its box 34.9% against p1's 40.8%: 1.22 / .78). */
+/** W27 C3 (both city baselines, 1abe832f: wv-scott-monument's near crowns, x 0-300, y 190-520, "lollipop blob crowns"): a tree (not a
+ *  shrub, CANOPY_NIGHT.tree) in East Princes Street Gardens and the Mound's foot (`box`, [x0, x1, z0, z1], ASSUMED from the mapped
+ *  gardens' extent and the Scott eye at (-240, 10)) has its clumps spread and shrunk as a castle-side crown's (CANOPY_CLUMPS: near
+ *  the eye only, `near.within` m), `weight` of the way (own capture g1: in full the near crowns broke into separate balls), so its
+ *  outline opens to sky between leaf masses; its colour and night tone are its own. */
+export const EAST_OPEN={box:[-340,-60,-80,160] as const,weight:.45} as const;
 export const CANOPY_CLUMPS={spread:1,size:1,tall:{spread:1.22,size:.78},self:.62,under:[.66,-.3,.35],leaf:{world:[.35,.14],shade:[.74,1.12],detailPx:[8,22]},fray:{amp:.26,scale:7},gain:1.3,nearGain:1.15,ragged:.4,bump:.2,near:{within:90,spread:1.5,size:.6}} as const;
 /** W20 C3 (both city scorers, 318381d5: the crowns in wv-castle-from-princes-st and wv-scott-monument flat cut-outs with jagged pixel
  *  fringes): a clump's rim is no longer a hard discard but a coverage ramp `px` pixels wide across the old cut, which the material's
@@ -329,6 +335,8 @@ transformedNormal = normalize( normalize( transformedNormal ) + vec3( leafCorner
    vLeafCastle = leafBox * step( ${f(CANOPY_NIGHT.tree)}, length( leafMI[ 1 ].xyz ) );
    // W19 C3: a castle-side tree's clumps spread and shrunk, sky between them (CANOPY_CLUMPS)
    leafOpenC = vLeafCastle;
+   // W27 C3: the East gardens' near crowns (the Scott view's) opened the same way, their clumps only (EAST_OPEN)
+   leafOpenC = max( leafOpenC, step( ${f(EAST_OPEN.box[0])}, leafO.x ) * step( leafO.x, ${f(EAST_OPEN.box[1])} ) * step( ${f(EAST_OPEN.box[2])}, leafO.z ) * step( leafO.z, ${f(EAST_OPEN.box[3])} ) * step( ${f(CANOPY_NIGHT.tree)}, length( leafMI[ 1 ].xyz ) ) * ${f(EAST_OPEN.weight)} );
    float leafNearC = 1.0 - smoothstep( ${f(CANOPY_CLUMPS.near.within*.7)}, ${f(CANOPY_CLUMPS.near.within)}, length( leafO - cameraPosition ) );
    float leafSpreadC = mix( ${f(CANOPY_CLUMPS.spread)}, mix( ${f(CANOPY_CLUMPS.near.spread)}, ${f(CANOPY_CLUMPS.tall.spread)}, vLeafTall ), leafNearC );
    float leafSizeC = mix( ${f(CANOPY_CLUMPS.size)}, mix( ${f(CANOPY_CLUMPS.near.size)}, ${f(CANOPY_CLUMPS.tall.size)}, vLeafTall ), leafNearC );

@@ -19,7 +19,10 @@ const B=C.CASTLE_BASALT as unknown as Basalt;
 
 test('W26 C6: the crag at the photo\'s ratio to the walls (albedo and fill kept), west faces less in shade, the bared western crest jointed like the face, the wall-foot scrub east of a clean edge',()=>{
  const l=(t:readonly number[])=>.2126*t[0]+.7152*t[1]+.0722*t[2];
- assert.ok(l(B.tone)<95&&B.fill<=.9,`albedo luma ${l(B.tone).toFixed(0)}, fill ${B.fill}: rock/walls held near R-wv3-a's .68 (the lead's ratio rule)`);
+ // re-pinned W27 (deliberately; the wave-27 brief and both city baselines on 1abe832f: the lit crag about half R-wv3-a's, "measure the
+ // photo's rock/walls yourself"; MEASURED there .95-1.1 on the lit rock, not .68): the albedo up to the wave-23 bound (luma 110) and the
+ // fill held at .9, so the lit rock reads about .9 of the walls; the ratio rule (match the photo's ratios, not its numbers) stands
+ assert.ok(l(B.tone)<=110&&B.fill<=.9,`albedo luma ${l(B.tone).toFixed(0)}, fill ${B.fill}: rock/walls near R-wv3-a's lit .95-1.1 (the lead's ratio rule)`);
  assert.ok(B.west>=.5,'the west faces less in shade');
  // pass 2 (landing scorer, w26 p1): no tone or fill keyed to the facet normal on the crest (it drew a band of stretched facets)
  assert.ok(B.topFill===undefined&&B.crestTone!==undefined&&B.crestTone<1&&B.crestTone>=.5&&B.crestBand&&B.crestBand[0]>=48&&B.crestWest,'the crest by height and place');
