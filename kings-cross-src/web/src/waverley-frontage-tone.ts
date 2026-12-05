@@ -479,10 +479,14 @@ export function frontageSlate27(slates:readonly (readonly number[])[]):string{
  *  - `soffit` (F1 gap 1: the cornices shallow, east end x 300-940 y 380-620; R-wv2-a2: deep, shadowed cornices): under the main cornice
  *    (the facade's top `cornice[0]` m, `cornice[1]` of its tone on the street fronts, `mound` on the Mound's sunlit faces) and under each
  *    string course in `courses` (m over P: `course` [depth m, tone]), a hard-topped shadow on the wall, softening downward. */
-export const BALMORAL_W28={gable:[.66,.56,.56] as const,gableFrom:26.0,
- streak:{sources:[8.2,12.78,16.48,20.08,23.6,25.5,29.0,32.5] as const,cell:1.3,on:.5,width:[.45,.8] as const,len:[1.6,4.2] as const,dark:.32,fade:[4,7] as const},
- bays:{group:3,back:.9,shadow:[.7,.42] as const,side:1},
- soffit:{cornice:[.9,.5] as const,mound:.72,courses:[4.3,8.2,12.0,15.6,19.2] as const,course:[.42,.62] as const}} as const;
+// pass 2 (the p1 capture: the gables (122,103,91) at Mound x 300-350 y 150-200, 0.85 of the body's luma but pinker than R-wv2-b's
+// warm grey (G/R 0.92, B/R 0.87); the streaks, bays and soffits faint at native size, the body's median down 7): the gable's tint
+// greyer and a little darker, the streaks wider, longer and darker, the set-back bays and their shadow deeper, the Mound's soffits
+// deeper, and the facade's clean Mound stone lifted `lift` (linear) so the body's median holds.
+export const BALMORAL_W28={gable:[.58,.57,.63] as const,gableFrom:26.0,
+ streak:{sources:[8.2,12.78,16.48,20.08,23.6,25.5,29.0,32.5] as const,cell:1.6,on:.5,width:[.55,.9] as const,len:[2.4,4.6] as const,dark:.48,fade:[4,7] as const},
+ bays:{group:3,back:.8,shadow:[1.0,.5] as const,side:1},
+ soffit:{cornice:[.9,.5] as const,mound:.6,courses:[4.3,8.2,12.0,15.6,19.2] as const,course:[.5,.55] as const},lift:1.1} as const;
 /** BALMORAL_W28 as GLSL for a Lambert fragment program after balmoralStone27: `gate` (a GLSL float) limits it to the hotel's stone (not
  *  the tower's); `P` the hotel's street level; `facade` true in the facade's program (the bays and soffits run on its texture: `cornice`
  *  the facade's top, m over P, `bay` its tile's width, m). Needs vNormal, vViewPosition and the hemisphere light (and vMapUv in the facade's program). */
@@ -521,7 +525,8 @@ export function balmoralStone28(gate:string,P:number,facade:false|{cornice:numbe
   float qSoff = (1.0-${f(O.cornice[1])})*step(0.0,qC)*(1.0-smoothstep(${f(O.cornice[0]*.55)},${f(O.cornice[0])},qC));
 ${O.courses.map(y=>`
   qSoff = max(qSoff,${f(1-O.course[1])}*step(0.0,${f(y)}-qH)*(1.0-smoothstep(${f(O.course[0]*.5)},${f(O.course[0])},${f(y)}-qH)));`).join('')}
-  qK *= 1.0-qSoff*(qStreet+${f((1-O.mound)/(1-O.cornice[1]))}*qMound);`:`
+  qK *= 1.0-qSoff*(qStreet+${f((1-O.mound)/(1-O.cornice[1]))}*qMound);
+  qK *= mix(1.0,${f(W.lift)},qMound);`:`
   // wave 28 (BALMORAL_W28.gable): the Mound faces' gables, dormer cheeks and stacks darker than the walls, a warm grey
   vec3 qG = mix(vec3(1.0),${v3(W.gable)},smoothstep(${f(W.gableFrom)},${f(W.gableFrom+1)},qH)*qMound);
   diffuseColor.rgb *= mix(vec3(1.0),qG,qFull);`}

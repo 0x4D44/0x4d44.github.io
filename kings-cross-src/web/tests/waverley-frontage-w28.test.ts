@@ -37,7 +37,9 @@ test('wave 28 F6: by day the Mound\'s gables, dormers and stacks darker than the
  const x=clearAt(27.5);assert.ok(Number.isFinite(x));
  const g=run(false,W,[x,27.5,0]);
  const r=luma(g)/luma(stone);assert.ok(r>.45&&r<.75,`gable ${r.toFixed(3)} of the stone (linear; about 0.75-0.85 in sRGB)`);
- assert.ok(g[0]!/stone[0]!>g[2]!/stone[2]!,'warmer: red kept more than blue');
+ // pass 2 (p1 MEASURED (122,103,91), pinker than R-wv2-b's warm grey, B/R 0.87): a warm grey, greyer than the honey walls, still red over blue
+ assert.ok(g[0]!>g[1]!&&g[1]!>g[2]!,'still warm');
+ assert.ok(g[2]!/g[0]!>stone[2]!/stone[0]!,'greyer than the walls\' honey');
  assert.deepEqual(run(false,S,[x,27.5,0]).map(v=>+v.toFixed(6)),run(false,S,[x,27.5,0],{sky:.7}).map(v=>+v.toFixed(6)));
  assert.ok(luma(run(false,S,[x,27.5,0]))>luma(g)*1.2,'the street fronts\' gables keep their tone');
  assert.deepEqual(run(false,W,[x,27.5,0],{sky:.05}),stone,'the night kept');
