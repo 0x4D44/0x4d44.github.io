@@ -1827,7 +1827,7 @@ export const WAVERLEY_W26_PAVING={tone:[.965,.92,.88] as const,flagTone:{dark:.0
  *  121 against 140-145 still read as a line and the scuff barely showed, MEASURED wv-platform-11-east y 700: `dark` .18, `breakLow` .55, `guide` up;
  *  pass 3, own capture p2: at 1.2, 1.18, 1.13 the strip went khaki beside the blue-grey flags, so its red lifted least). ASSUMED tones and sizes,
  *  read off R-wv1-b2. Shader and map only; no triangles. */
-export const WAVERLEY_W27_PAVING={walk:{band:[1.7,2.1,2.5,3.0] as const,dark:.18,warm:.025,wobble:.14,wobbleSize:1.7,breakLow:.55,breakSize:2.3},inner:.5,guide:[1.075,1.071,1.08] as const,
+export const WAVERLEY_W27_PAVING={walk:{band:[1.7,2.1,2.5,3.0] as const,dark:.18,warm:.025,wobble:.14,wobbleSize:1.7,breakLow:.55,breakSize:2.3},inner:.4,guide:[1.075,1.071,1.08] as const,
  /** Pass 4 (w27 platforms p1 cmp score, section 4: "paving needs patchy per-slab stain and wear: about +/-8-12 luma of low-frequency
   *  mottling, and darker joints. Today it is a near-uniform grey around 150"; the open island 144.5 -> 155.7, wv-north-bridge-side x 850-1000,
   *  y 560-700): `mottle`: each flag `slab` darker or paler from its index (whole flags, gentle: wave 26's patchwork was .11) times a soft
@@ -1836,8 +1836,10 @@ export const WAVERLEY_W27_PAVING={walk:{band:[1.7,2.1,2.5,3.0] as const,dark:.18
   *  covers fewer than about 1/fade px; `inner` .3 -> .5, so the open island's middle comes back near BASE's level. `guide` cooler and a
   *  step darker (the p1 score: "a soft pale green-grey band, not a scuff"), and the strip itself broken by `strip` (addGuideWear). ASSUMED,
   *  read off R-wv1-b and R-wv1-d. `sun`: the paving's direct (sun) light scaled by this (own capture p4: the open island still 153 against
- *  BASE's 144.5, MEASURED wv-platform-signal's box above; the shaded paving under the roof, lit mostly by the sky, barely moves). */
- mottle:{slab:.05,size:2.2,amp:.1,fade:[.1,.28] as const},sun:.9,joint:{dark:.14,fade:[.1,.2] as const},strip:{size:1.3,low:.72,high:1.04,fine:.45,fineAmp:.08,fade:[.06,.2] as const}} as const;
+ *  BASE's 144.5, MEASURED wv-platform-signal's box above). Pass 2c (own capture p5 at inner .5, sun .9: the island 147.6 but the paving
+ *  under the roof 136.2 -> 127.1, wv-platform-5-west x 800-1200, y 520-800, MEASURED: the roof's paving takes direct light too):
+ *  inner .4, sun .95. */
+ mottle:{slab:.05,size:2.2,amp:.1,fade:[.1,.28] as const},sun:.95,joint:{dark:.14,fade:[.1,.2] as const},strip:{size:1.3,low:.72,high:1.04,fine:.45,fineAmp:.08,fade:[.06,.2] as const}} as const;
 /** Wave 27, S3 item 3 (station baselines 1abe832f s1: "the platform ramps in the Mound view, x 110-950, y 560-670, are clean bright
  *  grey; wv2-b shows them dull and grimy"): `ramp`: a sloping paving face (a platform end's ramp; the platform tops are level) is `dark`
  *  darker and `warm` browner, set by its normal's tilt from `tilt[0]` to `tilt[1]` (1 - n.y; a 1:12 ramp is about .0035). `far`: the open

@@ -22,7 +22,7 @@ test('W27 S3 1: the worn line centred on the guidance strip, its edges wandering
  assert.ok(K.dark>=.08&&K.dark<=.2&&K.breakLow<=.6&&K.wobble>=.1,'a soft, broken scuff');
  assert.match(fs,/float walkD = coperD \+ 0\.2800 \* \(flagWearNoise\(wp \/ 1\.7000 \+ 17\.3\) - 0\.5\);/);
  assert.match(fs,/float walkWear = walkBand \* mix\(0\.5500, 1\.0, flagWearNoise\(wp \/ 2\.3000 \+ 41\.9\)\);/);
- assert.match(fs,/walkWear = max\(walkWear, 0\.5000 \* smoothstep\(2\.5000, 4\.0000, coperD\)\);/);
+ assert.match(fs,/walkWear = max\(walkWear, 0\.4000 \* smoothstep\(2\.5000, 4\.0000, coperD\)\);/);
  assert.ok(WAVERLEY_W27_PAVING.inner>0&&WAVERLEY_W27_PAVING.inner<=.6);
 });
 
@@ -104,7 +104,7 @@ test('W27 pass 4 S3: soft per-flag stain and wear (about +/-10 luma), darker joi
  assert.match(fs,/diffuseColor\.rgb \*= 1\.0 \+ mottleNear \* \(0\.1000 \* mottleN \+ 0\.0500 \* \(fract\(slabH \* 91\.0\) - 0\.5\) \* 2\.0\);/);
  assert.match(fs,/diffuseColor\.rgb \*= 1\.0 - 0\.1400 \* jointLine \* jointNear;/);
  assert.ok(fs.indexOf('mottleNear')>fs.indexOf('#ifdef USE_MAP'),'inside the map block (it keys on the flag index)');
- assert.ok(fs.includes('#include <lights_fragment_end>\nreflectedLight.directDiffuse *= 0.9000;')&&WAVERLEY_W27_PAVING.sun>=.85,'the sunlit paving a shade down, gently');
+ assert.ok(fs.includes('#include <lights_fragment_end>\nreflectedLight.directDiffuse *= 0.9500;')&&WAVERLEY_W27_PAVING.sun>=.85,'the sunlit paving a shade down, gently');
 });
 
 test('W27 pass 4 S3: the guidance strip broken into a worn scuff on its band only, the soffits untouched',()=>{
