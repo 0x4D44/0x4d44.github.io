@@ -28,6 +28,9 @@ import {WAVERLEY_ENCLOSED_SPAN,WAVERLEY_FOOTBRIDGE_DECKS} from './waverley-footb
 import frontageExtra from './data/waverley-frontage-extra.json' with {type:'json'};
 import type {WaverleyPlacement,WaverleyStationPlan} from './waverley-station-structure.ts';
 
+/** Wave 28 (WAVERLEY_FURNITURE.globeBottom): the pendants hung this much lower (m) on longer rods. ASSUMED, R-wv1-b2: its bowls hang
+ *  well clear of the tray, about two of their own heights and more. */
+export const WAVERLEY_W28_PENDANT={drop:.5} as const;
 export const WAVERLEY_FURNITURE={
  /** Cable tray: its underside 5.55 m above the rail (0.55 m over the pendants' rims), hung on rods about every 6 m from the platform girder;
   *  it stops 0.5 m short of each column's capital. ASSUMED, R-wv1-b2. Wave 5 (fit-out p1 score: "add cable trays ... none exist yet": the
@@ -64,7 +67,11 @@ export const WAVERLEY_FURNITURE={
   *  read as a string of beads across wv-footbridge-p11). ASSUMED, R-wv1-b2. 
   *  Wave 7 pass 2 (fit-out p1 score, S4 item 2: "dense rows of identical white balls along every girder ... reads as invented next to
   *  b2's single pendant row"): three a span, 3.1 m apart (a quarter of the 12.4 m span), so the row is spaced as b2's, not a string. */
- clusterCount:3,bridgeCount:3,clusterGap:.9,rowGap:3.1,shadeRadius:.2,shadeHeight:.2,globeRadius:.1,globeBottom:4.0,
+ /** Wave 28, S4 item 4 (station baselines b415d3d0, both scorers: "the bowls hang on short drops. b2 shows a row of long-drop bowls"):
+  *  `globeBottom` 4.0 -> 4.0 - WAVERLEY_W28_PENDANT.drop, so each rod to the tray is that much longer; the night heads follow
+  *  (waverley-station.ts platformLampHeads, clusterLampHeads), the halos stay centred on the globes (station-lamps.ts WV_PENDANT_HALO_LIFT
+  *  is the head-to-globe offset, unchanged) and the pools keep their places (baked by plan position). */
+ clusterCount:3,bridgeCount:3,clusterGap:.9,rowGap:3.1,shadeRadius:.2,shadeHeight:.2,globeRadius:.1,globeBottom:4.0-WAVERLEY_W28_PENDANT.drop,
  /** Wave 3: each pendant one opal bowl lantern, `globeRadius` across its foot widening to `shadeRadius` at its flat top, 0.36 m tall (the
   *  old globe and shade together), on its own 0.03 m drop rod to the tray. ASSUMED, R-wv1-b. Wave 4: a round bowl 0.4 m across (shadeRadius
   *  0.14 -> 0.2) and 0.22 m deep, its rim where the lantern's top was. ASSUMED, R-wv1-b/b2. */
@@ -523,7 +530,9 @@ export function waverleyFurnitureBatches(fp:WaverleyFurniturePlan):WaverleyFurni
   const d=alongOf(c.rotY),n:Pt=[d[1],-d[0]],top=WAVERLEY_STRUCTURE.gutterGirderTop-WAVERLEY_STRUCTURE.gutterGirderDepth,bot=top-F.cageHeight,solid:[number,number]=[.01,.01];
   const P=(u:number,v:number,y:number):V3=>[c.x+n[0]*u+d[0]*v,y,c.z+n[1]*u+d[1]*v],hu=F.cageAcross/2,hv=F.cageAlong/2;
   const corners:[number,number][]=[[-hu,-hv],[hu,-hv],[hu,hv],[-hu,hv]];
-  for(let i=0;i<4;i++){const [u0,v0]=corners[i],[u1,v1]=corners[(i+1)%4];cages.poly([P(u0,v0,bot),P(u1,v1,bot),P(u1,v1,top),P(u0,v0,top)],[[0,0],[1,0],[1,1],[0,1]],{color:C.cage});}
+  // wave 28 (WAVERLEY_W28_CAGE): the cage rises `rise` m up the gutter girder's lattice, `panels` mesh panels tall (the map repeats in v)
+  const T=top+WAVERLEY_W28_CAGE.rise,pv=WAVERLEY_W28_CAGE.panels;
+  for(let i=0;i<4;i++){const [u0,v0]=corners[i],[u1,v1]=corners[(i+1)%4];cages.poly([P(u0,v0,bot),P(u1,v1,bot),P(u1,v1,T),P(u0,v0,T)],[[0,0],[1,0],[1,pv],[0,pv]],{color:C.cage});}
   if(WAVERLEY_W27_CAGE.floor)cages.poly(corners.map(([u,v])=>P(u,v,bot)),[[0,0],[1,0],[1,1],[0,1]],{facing:[0,-1,0],color:C.cage}); // wave 27: no floor (WAVERLEY_W27_CAGE)
   const hy=bot-F.headHeight/2,uv=(k:number)=>Array.from({length:k},()=>solid) as [number,number][];
   // wave 26 (F.signalHead): the head's ends open, two bigger lamps and a white plate on each face
@@ -582,6 +591,14 @@ export const WAVERLEY_CAGE_FAR={tint:.48,farShade:110,veil:.22} as const;
  *  lighter; and the floor face left out (`floor` false), so from the platform a cage is seen through, not as a box over its head
  *  (2 triangles a cage fewer). Wire width and the frame unchanged (no thinner members: the wave-26 beading lesson). ASSUMED, R-wv1-b2. */
 export const WAVERLEY_W27_CAGE={pitch:20,veil:.15,tint:.42,floor:false} as const;
+/** Wave 28, S4 item 3 (station baselines b415d3d0, both scorers: "the signal cages are compact boxes hung close under the beam",
+ *  wv-platform-11-east x 268-310 and x 722-900, y 265-345; R-wv1-b2: tall open mesh cages hung from the beam, the signal head below):
+ *  the head and the cage's foot stay where waves 5 and 26 put them (the 4.8 m envelope, the 1.25 m under the gutter girder: pinned), and
+ *  the cage now rises `rise` m on up the girder's 1.5 m lattice, which it straddles (a cage hung on the beam, the lattice seen through the
+ *  mesh), so it stands 1.25 + rise m tall over a 1.0 m face: tall, not a cube. Its faces carry the mesh map `panels` times up (the map
+ *  repeats in v), so the wire pitch stays square and a frame bar crosses its middle, as R-wv1-b2's framed panels. No triangles. ASSUMED,
+ *  R-wv1-b2. */
+export const WAVERLEY_W28_CAGE={rise:.9,panels:2} as const;
 let cageMap:THREE.DataTexture|undefined;
 export function cageTexture():THREE.DataTexture{
  if(cageMap)return cageMap;
@@ -595,7 +612,7 @@ export function cageTexture():THREE.DataTexture{
   mips.push({data:d,width:w,height:w});
  }
  const t=new THREE.DataTexture(mips[0].data,n,n,THREE.RGBAFormat);
- t.mipmaps=mips as unknown as THREE.DataTexture['mipmaps'];t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=false;t.needsUpdate=true;t.name='waverley-signal-cage';
+ t.mipmaps=mips as unknown as THREE.DataTexture['mipmaps'];t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.wrapT=THREE.RepeatWrapping;t.generateMipmaps=false;t.needsUpdate=true;t.name='waverley-signal-cage';// wave 28: repeats up the taller cage (WAVERLEY_W28_CAGE.panels)
  return cageMap=t;
 }
 /** The cages' material: grey galvanised mesh in vertex colour (the heads black, the aspects red), cut out, both sides. Wave 5 pass 3:
@@ -922,5 +939,15 @@ export function westCanopyBatch(b:Batch,canopies:readonly WaverleyCanopy[],deck:
   // Posts on the middle line.
   const rotY=Math.atan2(-u[1],u[0]),np=Math.max(1,Math.round((L-C.postEvery)/C.postEvery));
   for(let k=0;k<=np;k++){const s=C.postEvery/2+k*(L-C.postEvery)/np,p=P(s,0,deck+(C.eaves)/2);if(bridgeCols.some(q=>Math.hypot(q[0]-p[0],q[1]-p[2])<C.postClear))continue;b.box(p,[C.post,C.eaves,C.post],{rotY,color:tint(C.postColor,s),skip:['+y','-y']});}
+  // Wave 28 (WAVERLEY_W28_CANOPY_LAMPS): a lantern under the canopy at every `every`-th night lamp head, hung just below the valance
+  {const K=WAVERLEY_W28_CANOPY_LAMPS,heads=westCanopyLamps([{a,b:e,halfWidth:h}])[0]!.heads,ly=deck+C.eaves-C.valance-K.drop-K.size/2;
+   heads.forEach((q,i)=>{if(i%K.every!==K.at)return;soffit.box([q[0],ly,q[1]],[K.size,K.size,K.size],{rotY,color:rgb(K.color),skip:['+y','-y']});});}
  }
 }
+/** Wave 28, night (station baseline b415d3d0 s1, section 3: "wv-waverley-bridge-mound: there are no lamps under the canopies"): at
+ *  every `every`-th of the canopy's night lamp heads (WAVERLEY_W11_CANOPY_LAMPS, from `at`), a lantern `size` m square hung `drop` m
+ *  below the valance's foot, so it shows under the valance from the Mound (the eye is about 2.6 degrees above it, MEASURED off the frozen
+ *  camera: a lantern hung 0.1 m low clears the near valance 1.5 m in front of it). Its four sides only (8 triangles), in the soffits'
+ *  draw, so after dark they glow with the soffits (waverley-night.ts WAVERLEY_W8_SOFFIT_NIGHT, faces not looking up); by day a pale
+ *  opal. ASSUMED sizes and shade, R-wv2-b. */
+export const WAVERLEY_W28_CANOPY_LAMPS={every:2,at:1,size:.32,drop:.1,color:0xe6e1d3} as const;

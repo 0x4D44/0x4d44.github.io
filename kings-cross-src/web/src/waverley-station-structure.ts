@@ -1919,9 +1919,24 @@ export const WAVERLEY_W27_PAVING={walk:{band:[1.7,2.1,2.5,3.0] as const,dark:.18
  *  `dark` darker: dull weathered concrete at the Mound's distance, as wv2-b, the near paving unchanged. Positions untouched (the west-end
  *  stagger is a pending ruling). ASSUMED tones. Shader only; no triangles. */
 export const WAVERLEY_W27_ENDS={ramp:{dark:.2,warm:.04,tilt:[.0008,.002] as const},far:{dark:.12,warm:.03,west:[-40,-55] as const}} as const;
+/** Wave 28, S3 (station baselines b415d3d0, both scorers, S3 items 1-2: "the guidance strip is a constant-width, hard-edged dark
+ *  ribbon", wv-platform-5-west x 650-800, y 440-800, wv-platform-signal x 400-640, y 470-800; "the flag joints read as a crisp drawn
+ *  grid in the near field", wv-platform-5-west x 450-1100, y 500-800; R-wv1-b2: a narrow dark line with soft, irregular wear spreading
+ *  beside it, the flags barely separate). MEASURED on BASE wv-platform-5-west y 700-780: the strip 106,109,105 against the flags beside
+ *  it 128-131 and 138-142 a metre off; the joints about 15 levels under the flags.
+ *  `edge` (addGuideWear): the strip's dark core narrowed to `core` of its half-width (plus up to `coreAmp` by world noise `size` m across,
+ *  each side its own), its outer part lifted by `lift` (linear) to the worn flags' tone beside it, through a soft `soft` ramp, and its
+ *  very edge bitten away (discarded) where the noise is high, up to `bite` of the half-width, so the quad's straight sides never show;
+ *  the noise faded out where a pixel covers `fade` m (the far strip a steady narrow line). `halo` (addFlagWear): a wear `dark` darker
+ *  and `warm` browner, full on the strip's line (`centre` m from the edge) and gone `reach` m either side, the reach wandering along the
+ *  line (noise `size` m across) and its strength broken from `low`. `joint`: wave 27's joint darkening (.14, pinned) lifted back by
+ *  `lift` (noise `size` m across picks the share), so the joints are 2-6% under the flags, not 14%. ASSUMED, read off R-wv1-b2.
+ *  Shader only, day and night alike; no triangles. */
+export const WAVERLEY_W28_PLATFORMS={edge:{core:.3,coreAmp:.35,size:.45,soft:.08,lift:[1.4,1.31,1.37] as const,bite:.22,fade:[.02,.06] as const},
+ halo:{centre:2.27,reach:[.55,1.35] as const,size:2.6,low:.35,dark:.09,warm:.03},joint:{lift:[.09,.15] as const,size:1.9}} as const;
 export function addFlagWear(material:THREE.MeshLambertMaterial,edges:readonly (readonly [Pt,Pt])[]=[]):void{
  const before=material.onBeforeCompile,key=material.customProgramCacheKey(),W=WAVERLEY_W11_FLAG_WEAR,f=(x:number)=>x.toFixed(4),SW=WAVERLEY_W20_SLAB_WEAR,W21=WAVERLEY_W21_SLAB_WEAR;
- const segs=edges.slice(0,W21.maxEdges).map(([a,b])=>new THREE.Vector4(a[0],a[1],b[0],b[1])),G=W21.grime,P=W21.patch,K=WAVERLEY_W27_PAVING.walk,T=WAVERLEY_W26_PAVING.flagTone,E=WAVERLEY_W27_ENDS,WM=WAVERLEY_W27_PAVING.mottle,WJ=WAVERLEY_W27_PAVING.joint;
+ const segs=edges.slice(0,W21.maxEdges).map(([a,b])=>new THREE.Vector4(a[0],a[1],b[0],b[1])),G=W21.grime,P=W21.patch,K=WAVERLEY_W27_PAVING.walk,T=WAVERLEY_W26_PAVING.flagTone,E=WAVERLEY_W27_ENDS,WM=WAVERLEY_W27_PAVING.mottle,WJ=WAVERLEY_W27_PAVING.joint,H=WAVERLEY_W28_PLATFORMS.halo;
  material.onBeforeCompile=(shader,renderer)=>{
   before.call(material,shader,renderer);
   if(segs.length)shader.uniforms.uWaverleyCoperEdges={value:segs};
@@ -1984,6 +1999,10 @@ ${segs.length?` // wave 21 (WAVERLEY_W21_SLAB_WEAR.grime): grime behind the cope
   float walkWear = walkBand * mix(${f(K.breakLow)}, 1.0, flagWearNoise(wp / ${f(K.breakSize)} + 41.9));
   walkWear = max(walkWear, ${f(WAVERLEY_W27_PAVING.inner)} * smoothstep(${f(K.band[2])}, ${f(K.band[3]+1)}, coperD));
   diffuseColor.rgb *= (1.0 - ${f(K.dark)} * walkWear) * mix(vec3(1.0), vec3(1.0 + ${f(K.warm)}, 1.0, 1.0 - ${f(K.warm)}), walkWear);
+  // wave 28 (WAVERLEY_W28_PLATFORMS.halo): a wider, low-contrast wear spreading beside the strip, its reach wandering along it
+  float haloReach = ${f(H.reach[0])} + ${f(H.reach[1]-H.reach[0])} * flagWearNoise(wp / ${f(H.size)} + 83.1);
+  float haloWear = (1.0 - smoothstep(0.0, haloReach, abs(coperD - ${f(H.centre)}))) * mix(${f(H.low)}, 1.0, flagWearNoise(wp / ${f(H.size*.45)} + 9.7));
+  diffuseColor.rgb *= (1.0 - ${f(H.dark)} * haloWear) * mix(vec3(1.0), vec3(1.0 + ${f(H.warm)}, 1.0, 1.0 - ${f(H.warm)}), haloWear);
  }
 `:''}#ifdef USE_MAP
  // wave 20 (WAVERLEY_W20_SLAB_WEAR): a tone a flag, keyed on the flag's index in the map
@@ -2011,6 +2030,7 @@ ${segs.length?` // wave 21 (WAVERLEY_W21_SLAB_WEAR.grime): grime behind the cope
   float jointLine = 1.0 - smoothstep(0.5, 1.5, min(jointPx.x, jointPx.y));
   float jointNear = 1.0 - smoothstep(${f(WJ.fade[0])}, ${f(WJ.fade[1])}, max(jointW.x, jointW.y));
   diffuseColor.rgb *= 1.0 - ${f(WJ.dark)} * jointLine * jointNear;
+  diffuseColor.rgb *= 1.0 + mix(${f(WAVERLEY_W28_PLATFORMS.joint.lift[0])}, ${f(WAVERLEY_W28_PLATFORMS.joint.lift[1])}, flagWearNoise(wp / ${f(WAVERLEY_W28_PLATFORMS.joint.size)} + 47.3)) * jointLine * jointNear; // wave 28: the joints mostly lifted back, unevenly (WAVERLEY_W28_PLATFORMS.joint)
 
  }
 #endif
@@ -2046,7 +2066,7 @@ export const WAVERLEY_W27_CAB_ROAD={match:.003,grain:.8,grainAmp:.25,wear:3.4,we
  *  darkened by soft world noise `size` m across, from `low` to `high`, and a finer mottle `fine` m across, +/- `fineAmp`, faded where a
  *  pixel covers `fade` m. The west canopies' soffits (u 0) untouched. Day and night alike. ASSUMED, R-wv1-b2. */
 export function addGuideWear(material:THREE.MeshLambertMaterial):void{
- const before=material.onBeforeCompile,key=material.customProgramCacheKey(),W=WAVERLEY_W27_PAVING.strip,f=(x:number)=>x.toFixed(4),u0=(1.5/(WAVERLEY_W8_GUIDE.stripes+2)).toFixed(4);
+ const before=material.onBeforeCompile,key=material.customProgramCacheKey(),W=WAVERLEY_W27_PAVING.strip,f=(x:number)=>x.toFixed(4),u0=(1.5/(WAVERLEY_W8_GUIDE.stripes+2)).toFixed(4),E=WAVERLEY_W28_PLATFORMS.edge,u1=(2/(WAVERLEY_W8_GUIDE.stripes+2)).toFixed(4);
  material.onBeforeCompile=(shader,renderer)=>{
   before.call(material,shader,renderer);
   shader.fragmentShader=shader.fragmentShader.replace('#include <common>',`#include <common>
@@ -2064,9 +2084,63 @@ if (vMapUv.x > ${u0}) {
  diffuseColor.rgb *= mix(0.5 * (${f(W.low)} + ${f(W.high)}), gWorn + ${f(W.fineAmp)} * gFine, gNear);
 }
 #endif
-// waverley-guide-wear-end`);
+// waverley-guide-wear-end
+// waverley-guide-edge-begin (wave 28, WAVERLEY_W28_PLATFORMS.edge)
+#ifdef USE_MAP
+if (vMapUv.x > ${u0}) {
+ vec2 gep = (cameraPosition - vViewPosition * mat3(viewMatrix)).xz;
+ float geNear = 1.0 - smoothstep(${f(E.fade[0])}, ${f(E.fade[1])}, length(fwidth(gep)));
+ float geA = clamp((vMapUv.x - ${u1}) / (1.0 - ${u1}), 0.0, 1.0);
+ float geEdge = 2.0 * min(geA, 1.0 - geA);
+ float geN = guideWearNoise(gep / ${f(E.size)} + (geA < 0.5 ? 61.3 : 17.9));
+ float geCore = 1.0 - ${f(E.core)} - ${f(E.coreAmp)} * mix(0.5, geN, geNear);
+ float geLift = 1.0 - smoothstep(geCore - ${f(E.soft)}, geCore + ${f(E.soft)}, 1.0 - geEdge);
+ diffuseColor.rgb *= mix(vec3(${E.lift.map(f).join(', ')}), vec3(1.0), geLift);
+ if (geEdge < ${f(E.bite)} * geNear * smoothstep(0.35, 0.85, geN)) discard;
+}
+#endif
+// waverley-guide-edge-end`);
  };
- material.customProgramCacheKey=()=>key+'+waverley-guide-wear';
+ material.customProgramCacheKey=()=>key+'+waverley-guide-wear-w28';
+}
+/** Wave 28, station defect (station baseline b415d3d0 s2, section 4: "wv-waverley-bridge-mound, day: the ground between the track fans
+ *  is flat khaki (x 0-1280, y 560-800), where wv2-b shows red-brown ballast. The sleepers there shimmer (moire) at x 700-1280, y 600-800").
+ *  MEASURED on BASE's Mound view: the bare ground between the fans 144,141,124, the fans 118,117,112, the bridge's parapet 160,156,149;
+ *  in R-wv2-b (in memory only) the ballast 95-121, 73-94, 63-86 against its parapet's 145,138,125, so at the capture's rendering the
+ *  ballast wants about 105-135, 80-105, 70-95. West of the Waverley Bridge throat only (world x under `west[1]`, from nothing at
+ *  `west[0]`), so the platform views east of it are untouched:
+ *  `ground`: the scene ground at track level (under `level[0]` m over WAVERLEY_LEVELS.ground, gone by `level[1]`; the banks and gardens
+ *  above keep their colour) laid as ballast, its linear colour times `tint`, varied +/- `vary` by world noise `size` m across.
+ *  `ballast`: the ballast bed's map times `tint` (warmer). `sleepers`: past `fade` m a pixel each sleeper's colour eases toward `far`
+ *  times its own (dark, warm, near the ballast's tone), so the far fan's sleepers no longer beat against the pixel grid.
+ *  ASSUMED shades, read off R-wv2-b. Shader only; no triangles, no draws. */
+export const WAVERLEY_W28_TRACKBED={west:[-40,-70] as const,ground:{level:[.6,1.6] as const,tint:[.58,.4,.36] as const,vary:.12,size:7},
+ ballast:{tint:[1.12,.8,.66] as const},sleepers:{fade:[.02,.06] as const,far:[.6,.46,.4] as const}} as const;
+export function addTrackbedWarm(material:THREE.MeshLambertMaterial,part:'ground'|'ballast'|'sleepers'):void{
+ const before=material.onBeforeCompile,key=material.customProgramCacheKey(),T=WAVERLEY_W28_TRACKBED,f=(x:number)=>x.toFixed(4),v3=(a:readonly number[])=>`vec3(${a.map(f).join(', ')})`;
+ const body=part==='ground'?` float tbLevel = 1.0 - smoothstep(${f(WAVERLEY_LEVELS.ground+T.ground.level[0])}, ${f(WAVERLEY_LEVELS.ground+T.ground.level[1])}, tbWorld.y);
+ float tbVary = 1.0 + ${f(T.ground.vary)} * (trackbedNoise(tbWorld.xz / ${f(T.ground.size)}) - 0.5) * 2.0;
+ diffuseColor.rgb *= mix(vec3(1.0), ${v3(T.ground.tint)} * tbVary, tbWest * tbLevel);`
+  :part==='ballast'?` diffuseColor.rgb *= mix(vec3(1.0), ${v3(T.ballast.tint)}, tbWest);`
+  :` float tbFar = smoothstep(${f(T.sleepers.fade[0])}, ${f(T.sleepers.fade[1])}, length(fwidth(tbWorld.xz)));
+ diffuseColor.rgb *= mix(vec3(1.0), ${v3(T.sleepers.far)}, tbWest * tbFar);`;
+ material.onBeforeCompile=(shader,renderer)=>{
+  before.call(material,shader,renderer);
+  shader.fragmentShader=shader.fragmentShader.replace('#include <common>',`#include <common>
+float trackbedHash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float trackbedNoise(vec2 p){vec2 i=floor(p),q=fract(p);q=q*q*(3.0-2.0*q);
+ return mix(mix(trackbedHash(i),trackbedHash(i+vec2(1.0,0.0)),q.x),mix(trackbedHash(i+vec2(0.0,1.0)),trackbedHash(i+vec2(1.0,1.0)),q.x),q.y);}`)
+   .replace('#include <map_fragment>',`#include <map_fragment>
+// waverley-trackbed-begin (wave 28, WAVERLEY_W28_TRACKBED.${part})
+{
+ vec3 tbWorld = cameraPosition - vViewPosition * mat3(viewMatrix);
+ float tbWest = smoothstep(${f(T.west[1])}, ${f(T.west[0])}, tbWorld.x);
+ tbWest = 1.0 - tbWest;
+${body}
+}
+// waverley-trackbed-end`);
+ };
+ material.customProgramCacheKey=()=>key+'+waverley-trackbed-'+part;
 }
 export function addCabRoadGrain(material:THREE.MeshLambertMaterial):void{
  const before=material.onBeforeCompile,key=material.customProgramCacheKey(),R=WAVERLEY_W27_CAB_ROAD,f=(x:number)=>x.toFixed(4);

@@ -21,6 +21,7 @@ import {WAVERLEY_LEVELS,meshAdder} from './waverley-mesh.ts';
 import {RAILWAY_OVERLAP_TOLERANCE,addTrackLines,lineSegments,stationGround,stationRailwayFootprint,stationRailwayIntrusions,stationTrackCurves,stationTrackSegments} from './station-railway.ts';
 import type {TrackSegment} from './station-railway.ts';
 import {buildWaverleyStation,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_STATION_ROOF_ID,WAVERLEY_STATION_OMIT_IDS} from './waverley-station.ts';
+import {addTrackbedWarm} from './waverley-station-structure.ts';
 import {buildWaverleyFrontage,waverleyFrontageStepsPlan,WAVERLEY_FRONTAGE_OMIT_IDS} from './waverley-frontage.ts';
 import {stepsCutting} from './waverley-frontage-steps.ts';
 import {buildWaverleyCity,buildWaverleyCityLandmarks,WAVERLEY_CITY_OMIT_IDS,castleAir,blockCovers} from './waverley-city.ts';
@@ -130,13 +131,14 @@ export function buildWaverleyScene(options:WaverleyOptions={}):WaverleyScene {
  const groundMaterial=terrainMaterial('ground').clone() as THREE.MeshLambertMaterial;
  // Neutral warm ground separates sandstone/slate/glazing without inventing land-use
  // polygons; real roads/parks are not classified by this context-only DTM.
- groundMaterial.color.setHex(0x757568);ownedMaterials.add(groundMaterial);castleAir(groundMaterial); // W3 C1: the Castle Rock under clearer air (waverley-city.ts CASTLE_AIR)
+ groundMaterial.color.setHex(0x757568);ownedMaterials.add(groundMaterial);castleAir(groundMaterial);addTrackbedWarm(groundMaterial,'ground'); // wave 28: the west fans' ground laid as ballast (WAVERLEY_W28_TRACKBED). W3 C1: the Castle Rock under clearer air (waverley-city.ts CASTLE_AIR)
  const terrainMesh=new THREE.Mesh(tg,groundMaterial);terrainMesh.name='waverley-ground';terrain.add(terrainMesh);geometries.add(tg);stats.triangles+=tm.triangles;stats.drawCalls++;
  // The drawn centre lines are the live graph's curves (edinburgh-live.ts builds it with {curves: true} on the same rails).
  const ballast=new Batch(),rails=new Batch(),lines:number[]=[],sleepers:V3[]=[],railLines:Pt[][]=[];
  addTrackLines(waverleyTrackLines(data,options.curves!==false),WAVERLEY_LEVELS,{ballast,rails,sleepers,railLines});
  for(const [ax,az,bx,bz]of lineSegments(railLines))lines.push(ax,.004,az,bx,.004,bz);
- add(track,ballast,material('ballast'),'waverley-ballast');add(track,rails,material('steel'),'waverley-rail-heads');
+ {const m=material('ballast').clone() as THREE.MeshLambertMaterial;ownedMaterials.add(m);addTrackbedWarm(m,'ballast');add(track,ballast,m,'waverley-ballast');} // wave 28: Waverley's own, warmed west of the throat (WAVERLEY_W28_TRACKBED)
+ add(track,rails,material('steel'),'waverley-rail-heads');
  if(lines.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(lines,3));geometries.add(g);const lineMaterial=new THREE.LineBasicMaterial({color:0xc3c8cc});ownedMaterials.add(lineMaterial);const m=new THREE.LineSegments(g,lineMaterial);m.name='waverley-distant-rails';track.add(m);stats.drawCalls++;}
  if(sleepers.length){
   // The downward face is buried below the ballast; retain top and four sides. W13 budget: beyond WAVERLEY_SLEEPER_ENDS the open line's
@@ -144,8 +146,9 @@ export function buildWaverleyScene(options:WaverleyOptions={}):WaverleyScene {
   // BoxGeometry's faces, six indices each: 0 +x and 1 -x (the ends), 2 +y, 3 -y (buried), 4 +z, 5 -z.
   const box=(drop:readonly number[])=>{const g=new THREE.BoxGeometry(2.6,.05,.25);g.setIndex(Array.from(g.index!.array).filter((_n,i)=>!drop.includes(Math.floor(i/6))));g.clearGroups();return g;};
   const E=WAVERLEY_SLEEPER_ENDS,ended=(s:V3)=>s[0]>=E.x0&&s[0]<=E.x1;
+  const sleeperMaterial=material('concrete').clone() as THREE.MeshLambertMaterial;ownedMaterials.add(sleeperMaterial);addTrackbedWarm(sleeperMaterial,'sleepers'); // wave 28: the far west fan's sleepers fade into the ballast (WAVERLEY_W28_TRACKBED)
   for(const [list,g,name] of [[sleepers.filter(ended),box([3]),'waverley-sleepers'],[sleepers.filter(s=>!ended(s)),box([0,1,3]),'waverley-sleepers-far']] as const){if(!list.length){g.dispose();continue;}
-   const m=new THREE.InstancedMesh(g,material('concrete'),list.length),matrix=new THREE.Matrix4(),q=new THREE.Quaternion(),up=new THREE.Vector3(0,1,0);
+   const m=new THREE.InstancedMesh(g,sleeperMaterial,list.length),matrix=new THREE.Matrix4(),q=new THREE.Quaternion(),up=new THREE.Vector3(0,1,0);
    list.forEach(([x,yaw,z],i)=>{q.setFromAxisAngle(up,yaw);matrix.compose(new THREE.Vector3(x,-.125,z),q,new THREE.Vector3(1,1,1));m.setMatrixAt(i,matrix);});m.instanceMatrix.needsUpdate=true;m.name=name;track.add(m);geometries.add(g);stats.triangles+=list.length*g.index!.count/3;stats.drawCalls++;}
   stats.sleepers=sleepers.length;
  }
