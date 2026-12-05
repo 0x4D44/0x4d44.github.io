@@ -23,7 +23,7 @@ import { WAVERLEY_W7_IRON_NIGHT ,WAVERLEY_W8_GUIDE_MESH} from './waverley-statio
 import { WAVERLEY_TRAY_NIGHT } from './waverley-furniture.ts';
 import { LAWN_NIGHT } from './waverley-city-ground.ts';
 import { concourseCarvingNight } from './waverley-station-block.ts';
-import { bookingHallFrame, bookingHallLamps, bookingHallNightDomeTexture, bookingHallPendants, WAVERLEY_HALL } from './waverley-booking-hall.ts';
+import { bookingHallFrame, bookingHallLamps, bookingHallNightDomeTexture, bookingHallPendants, WAVERLEY_HALL, WAVERLEY_HALL_PAINT, WAVERLEY_W27_WALLS } from './waverley-booking-hall.ts';
 import { WAVERLEY_ROOF_PROFILE, WAVERLEY_STATION_SOLID } from './waverley-roof.ts';
 
 /** The share of the roof underside's daylight glow left at full night (waverley-underside-night). ASSUMED: dark glass, a trace of sky. */
@@ -540,6 +540,23 @@ export const W27_HALL_DOME_NIGHT = `
 if ( vMapUv.x < 0.25 ) diffuseColor.rgb = mix( diffuseColor.rgb, texture2D( uHallNightDome, vec2( vMapUv.x * 4.0, vMapUv.y ) ).rgb, uStationLampLevel );
 #endif
 // booking-hall-dome-night-end`;
+/** Wave 27 pass 3 (w27 hall p2 cmp score: the lighter day walls lit by the globes read light tan at night, box 280,690-320,750 rgb
+ *  167,103,51 against BASE's 133,71,31): in the night program only, each of the walls' wave-27 paints (WAVERLEY_W27_WALLS, matched by
+ *  its exact vertex colour) is taken back to the paint it replaced, and the station light already added on it corrected to match, so
+ *  after dark the walls read as BASE's while by day they keep the new paint. The room's emission colour is `room`. */
+export function w27HallWallsNight(room:readonly number[]):string {
+  const lin = (hex:number):string => {const c = new THREE.Color(hex);return `vec3(${glsl(c.r)},${glsl(c.g)},${glsl(c.b)})`;};
+  const P = WAVERLEY_HALL_PAINT, K = WAVERLEY_W27_WALLS;
+  const swaps = (['wall','wallPanel','panel','pilaster','dado'] as const).map(k=>`if (length(diffuseColor.rgb-${lin(K[k])}) < 0.002) diffuseColor.rgb = ${lin(P[k])};`).join('\n');
+  return `
+// booking-hall-walls-night-begin
+{
+vec3 w27WallDay = diffuseColor.rgb;
+${swaps}
+totalEmissiveRadiance += uStationLampLevel*vec3(${room.map(glsl).join(',')})*(diffuseColor.rgb-w27WallDay);
+}
+// booking-hall-walls-night-end`;
+}
 /** The hall glass's night emission (waverley-booking-hall-glass): the dome is the glass within 4.4 m of the hall's axis, a window the
  *  upright glass outside it, a laylight the rest. */
 export function bookingHallGlassNight(w9=true):string {
@@ -818,7 +835,8 @@ totalEmissiveRadiance *= mix(1.0,${WAVERLEY_W7_IRON_NIGHT.toFixed(2)},uStationLa
   patch('waverley-booking-hall-eye',[0,0,0],'1.0',false,lit=>bookingHallGlassNight(lit));   // wave 6: the eye's glass, split off for its day gain
   const hallRoom = scene.getObjectByName('waverley-booking-hall');
   const hallFloor = hallRoom?new THREE.Box3().setFromObject(hallRoom).min.y:0;
-  patch('waverley-booking-hall',[.12,.08,.045],'1.0',false,lit=>hallRoom?bookingHallRoomNight(hallFloor,lit):'');
+  // Wave 27 pass 3: the walls' night paint is BASE's (w27HallWallsNight), ahead of the lamps' pools, night program only.
+  {const room=[.12,.08,.045];patch('waverley-booking-hall',room,'1.0',false,lit=>hallRoom?(lit?w27HallWallsNight(room):'')+bookingHallRoomNight(hallFloor,lit):'');}
   patch('waverley-booking-hall-lantern',[.75,.48,.24],'1.0',true);
   // Wave 8 (S4, w8 hall p2 score: the west canopies' undersides dark under their bright tops in the Mound view at night): the faces of
   // that draw that look down or sideways (its soffits and valance backs, not the guidance strip on the floor) glow warm, as lit from the

@@ -797,7 +797,8 @@ export const WAVERLEY_W23_DOME={shoulder:470,tip:650,curve:40,glass:'#ffffff',ed
 // Wave 27 (station baselines 1abe832f s1/s2 S5 2 and the w26 hall p2 cmp score: "in c the ring of clear ribbed panels between the rim
 // lace and the lantern is the brightest part of the hall, close to blown out; here only slightly brighter than the rim", x 470-820,
 // y 180-400; "raise the middle-band glass toward 230-240 day luma, with the lace there thinner or absent"): the rim a step deeper
-// (was '#9db1bb'), and the band's white near opaque across the middle of the radius (peak 0.88, was 0.55; 0.9 at pass 3, w27 hall p1 cmp score), so its lace is only a trace
+// (was '#9db1bb'), and the band's white near opaque across the middle of the radius (peak 0.88, was 0.55; 0.9 at pass 3, w27 hall p1 cmp score; pass 4, the p2 cmp score: R-wv1-c keeps a little lace in the
+// ring's inner half, so the white there 0.66 at y 170, was 0.82), so its lace is only a trace
 // under the radiating bars and ribs; it still fades to nothing at the crown (the lace round the lantern) and out past the petals' tips
 // (the rim's lace); pass 2 (own hall1 capture: the band's edge, out on the petals' tips, drew a white star): it falls off before the
 // petals' shoulders (canvas y 470), so its edge is a soft ring. R-wv1-c, MEASURED in memory: the middle ring about 1.9 times the rim lace's mean. ASSUMED stops.
@@ -805,7 +806,7 @@ export const WAVERLEY_W26_DOME={rim:'#8ea3ae',mid:'#d0dde3',midAt:.5,innerLace:[
  /** Pass 2 (w26 hall p1 cmp score: "R-wv1-c has dense lace in the outer ring, a brighter band of ribbed panels in the middle, and lace
   *  again round the lantern"): over the even `veil`, a second white veil down the petals, strongest (`band`) across the middle of the
   *  radius and fading to nothing at the crown (canvas y 0) and out past ring 3 (the petals' tips): stops [y, alpha]. */
- band:[[0,0],[80,.3],[170,.82],[340,.9],[470,.84],[540,.45],[600,.12],[650,0]] as readonly (readonly [number,number])[]} as const;
+ band:[[0,0],[80,.3],[170,.66],[220,.82],[340,.9],[470,.84],[540,.45],[600,.12],[650,0]] as readonly (readonly [number,number])[]} as const;
 /** Wave 26: the eye's two tiers - the lower drum's share of the eye's height, the upper drum's radius (m), and how far in the ledge
  *  between them maps the oculus (its rim at 1; 0.8 takes its dark frame band, 212-256 of 256 px, and the radial panes). ASSUMED, R-wv1-c. */
 export const WAVERLEY_W26_LANTERN={lower:.6,upperRadius:.4,ledgeIn:.8} as const;
@@ -815,7 +816,9 @@ let atlas:THREE.CanvasTexture|null|undefined;
  *  waverley-night.ts in the night program only): no bright band, the lace at full strength everywhere, and the glass a little darker
  *  toward the eye (`rim` to `mid` to `eye`), against the night glow's own rise toward the axis (WAVERLEY_HALL_NIGHT.dome, 0.03 over
  *  0.022), so the dome reads as even dark glass with its lace in silhouette and only the lantern lit. ASSUMED. */
-export const WAVERLEY_W27_DOME_NIGHT={rim:'#9db1bb',mid:'#8a9ea8',eye:'#7e929c'} as const;
+// Pass 3 (w27 hall p2 cmp score: the lace dim at native size against glass this dark): the glass about 1.3 times lighter in linear light
+// (was '#9db1bb', '#8a9ea8', '#7e929c'), the lace's paint unchanged, so the lace stands darker against it; the ratios kept.
+export const WAVERLEY_W27_DOME_NIGHT={rim:'#b4c6cf',mid:'#a3b6bf',eye:'#97aab4'} as const;
 let nightDome:THREE.CanvasTexture|null|undefined;
 /** Wave 27: the dome strip for the night program, 512 x 1024, the atlas's u 0-0.25 (WAVERLEY_W27_DOME_NIGHT). Null in Node. */
 export function bookingHallNightDomeTexture():THREE.CanvasTexture|null{

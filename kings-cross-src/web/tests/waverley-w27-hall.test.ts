@@ -13,10 +13,10 @@ const lum=(n:number)=>.2126*(n>>16)+.7152*(n>>8&255)+.0722*(n&255);
 
 test('W27 S5 2: the dome\'s middle ring near opaque white over its lace, clear at the crown and past the petals, the rim deeper',()=>{
  const D=WAVERLEY_W26_DOME,peak=Math.max(...D.band.map(([,a])=>a)),cover=1-(1-D.veil)*(1-peak);
- // Across at least 300 px of the strip's middle the white covers 85% or more of what lies under it (the lace a trace).
+ // Across at least 250 px of the strip's middle (300 to pass 3; the p2 cmp score asked a little lace back in the ring's inner half) the white covers 85% or more of what lies under it (the lace a trace).
  const wide=D.band.filter(([,a])=>1-(1-D.veil)*(1-a)>=.85).map(([y])=>y);
  assert.ok(cover>=.88&&cover<=.92,`the band's cover ${cover.toFixed(2)}: near opaque, a trace of lace left`);
- assert.ok(wide.length>=2&&Math.max(...wide)-Math.min(...wide)>=300,`the bright ring spans ${Math.max(...wide)-Math.min(...wide)} px`);
+ assert.ok(wide.length>=2&&Math.max(...wide)-Math.min(...wide)>=250,`the bright ring spans ${Math.max(...wide)-Math.min(...wide)} px`);
  assert.ok(D.band[0]![0]===0&&D.band[0]![1]===0&&D.band[D.band.length-1]![1]===0,'nothing at the crown or out past the tips');
  assert.ok(lum(parseInt(D.rim.slice(1),16))<=lum(0x9db1bb)-10,'the rim a step deeper than wave 26\'s');
 });
@@ -67,4 +67,16 @@ test('W27 S5 night (pass 2, w27 hall p1 cmp score): after dark the dome samples 
  assert.ok(l(N.mid)<l(N.rim)&&l(N.eye)<=l(N.mid)&&l(N.eye)>=.7*l(N.rim),`rim ${N.rim}, mid ${N.mid}, eye ${N.eye}`);
  // Only the dome strip (atlas u 0-0.25), only with a map, and faded in with the lamps' level, so at level 0 it is the day's colour.
  assert.match(W27_HALL_DOME_NIGHT,/#ifdef USE_MAP\nif \( vMapUv\.x < 0\.25 \) diffuseColor\.rgb = mix\( diffuseColor\.rgb, texture2D\( uHallNightDome, vec2\( vMapUv\.x \* 4\.0, vMapUv\.y \) \)\.rgb, uStationLampLevel \);\n#endif/);
+});
+
+test('W27 S5 night (pass 3, w27 hall p2 cmp score): after dark the walls take back the paint they had, the station light corrected to match; other paints untouched',async()=>{
+ const {w27HallWallsNight}=await import('../src/waverley-night.ts');
+ const {Glsl}=await import('./glsl.ts');
+ const room=[.12,.08,.045],code=w27HallWallsNight(room),P=WAVERLEY_HALL_PAINT,K=WAVERLEY_W27_WALLS;
+ const run=(c:readonly number[])=>{const added=room.map((r,i)=>r*c[i]!),vars={diffuseColor:[...c,1],uStationLampLevel:1,totalEmissiveRadiance:[...added]};new Glsl('').run(code,{vars});return vars;};
+ for(const k of ['wall','wallPanel','panel','pilaster','dado'] as const){
+  const v=run(rgb(K[k])),d=v.diffuseColor as number[],e=v.totalEmissiveRadiance as number[],old=rgb(P[k]);
+  for(let i=0;i<3;i++){assert.ok(Math.abs(d[i]!-old[i]!)<.001,`${k} night paint ${d.map(x=>x.toFixed(3))} is wave 26's`);assert.ok(Math.abs(e[i]!-room[i]!*old[i]!)<.001,`${k} station light as wave 26's`);}}
+ // The drum's frieze ground and the floor keep their own paint.
+ for(const hex of [P.drumFrieze,P.floor,P.frame]){const v=run(rgb(hex));assert.deepEqual((v.diffuseColor as number[]).slice(0,3),rgb(hex));}
 });
