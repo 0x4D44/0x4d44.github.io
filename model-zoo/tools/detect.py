@@ -281,7 +281,8 @@ def first_words(text, k):
     return " ".join(text.split()[:k])
 
 
-EMB = {"whole": "canon.json", "cuts": "canon-length.json", "probes": "canon-probe.json", "large": "canon-large.json"}
+EMB = {"whole": "canon.json", "cuts": "canon-length.json", "probes": "canon-probe.json", "large": "canon-large.json",
+       "facts": "canon-facts.json"}
 
 
 def emb_path(kind, data_dir=None):

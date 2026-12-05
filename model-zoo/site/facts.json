@@ -1,0 +1,83 @@
+{
+ "line": 0.6702,
+ "writers": [
+  "gpt-4.1",
+  "gpt-5",
+  "claude-haiku-4-5-20251001",
+  "claude-sonnet-4-6"
+ ],
+ "n_gram": 5,
+ "news": {
+  "n": 199,
+  "topics": 50,
+  "caught_headline": 0.7739,
+  "caught_facts": 0.7186,
+  "median_headline": 0.8959,
+  "median_facts": 0.8416,
+  "drop_range": [
+   -0.005,
+   0.1206
+  ],
+  "caught_facts_low_overlap": 0.78,
+  "overlap_facts": 0.0201,
+  "overlap_headline": 0.0,
+  "overlap_lists": 0.053,
+  "words_facts": 294,
+  "words_headline": 300,
+  "models": {
+   "gpt-4.1": {
+    "headline": 0.66,
+    "facts": 0.6
+   },
+   "gpt-5": {
+    "headline": 0.8367,
+    "facts": 0.7347
+   },
+   "claude-haiku-4-5-20251001": {
+    "headline": 0.94,
+    "facts": 0.9
+   },
+   "claude-sonnet-4-6": {
+    "headline": 0.66,
+    "facts": 0.64
+   }
+  }
+ },
+ "nf": {
+  "n": 198,
+  "topics": 50,
+  "caught_headline": 0.9394,
+  "caught_facts": 0.8434,
+  "median_headline": 0.9815,
+  "median_facts": 0.9053,
+  "drop_range": [
+   0.0505,
+   0.1465
+  ],
+  "caught_facts_low_overlap": 0.8788,
+  "overlap_facts": 0.0223,
+  "overlap_headline": 0.0,
+  "overlap_lists": 0.0761,
+  "words_facts": 311,
+  "words_headline": 305,
+  "models": {
+   "gpt-4.1": {
+    "headline": 0.92,
+    "facts": 0.78
+   },
+   "gpt-5": {
+    "headline": 0.9375,
+    "facts": 0.8333
+   },
+   "claude-haiku-4-5-20251001": {
+    "headline": 0.98,
+    "facts": 0.9
+   },
+   "claude-sonnet-4-6": {
+    "headline": 0.92,
+    "facts": 0.86
+   }
+  }
+ },
+ "cost": 3.0657
+}

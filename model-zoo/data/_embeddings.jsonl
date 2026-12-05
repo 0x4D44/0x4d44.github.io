@@ -728,3 +728,7 @@
 {"n": 100, "tokens": 40007, "cost": 0.00080014, "for": "books"}
 {"n": 100, "tokens": 39068, "cost": 0.00078136, "for": "books"}
 {"n": 26, "tokens": 9604, "cost": 0.00019208000000000002, "for": "books"}
+{"n": 100, "tokens": 35920, "cost": 0.0007184, "for": "facts"}
+{"n": 100, "tokens": 36274, "cost": 0.00072548, "for": "facts"}
+{"n": 100, "tokens": 40384, "cost": 0.0008076800000000001, "for": "facts"}
+{"n": 97, "tokens": 39322, "cost": 0.00078644, "for": "facts"}

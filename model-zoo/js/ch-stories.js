@@ -1,6 +1,6 @@
 /* Chapter: Stories. Ten free stories per model against ten-story human groups:
    a 2-D map of every story, two sameness measures, and per-model habits. */
-Zoo.chapter("stories", ["stories", "detect", "books", "audit"], function (el, data) {
+Zoo.chapter("stories", ["stories", "detect", "books", "audit", "facts"], function (el, data) {
   var h = Zoo.h, S = data.stories, G = S.groups || {}, NS = "http://www.w3.org/2000/svg";
 
   // detector.html renders only the detector and the library, in full; index.html shows the short version
@@ -396,6 +396,16 @@ Zoo.chapter("stories", ["stories", "detect", "books", "audit"], function (el, da
         p100(fC.gpt.caught) + " of OpenAI’s and " + p100(fC.claude.caught) + " of Anthropic’s. " +
         (fGap < 0.06 ? "What it learns from one maker carries over to the other almost whole, so whatever makes the later models harder to catch, it is not who made them." :
           "Some of what it learns belongs to one maker: the other’s texts are caught less often.") }));
+    }
+    var FX = data.facts, fxN = FX && FX.news, fxW = FX && FX.nf;
+    if (fxN && fxW && fxN.drop_range && fxW.drop_range) {
+      var noise = function (r) { return r.drop_range[0] <= 0; };
+      el.appendChild(h("p", { class: "note", text: "Is part of the catch the detector noticing a writer who knew nothing? The models wrote from a headline or title alone; the human passages come from inside reported articles. " +
+        "So a small model listed the facts in each of the " + fxN.topics + " BBC passages and " + fxW.topics + " Wikipedia passages, and four models wrote again from the title plus that list. " +
+        "The same detector scored each pair. Told the facts, these four models are caught " + p100(fxN.caught_facts) + " of the time on news, against " + p100(fxN.caught_headline) + " from the headline alone" +
+        (noise(fxN) ? " (within the noise)" : "") + ", and " + p100(fxW.caught_facts) + " on encyclopedia articles, against " + p100(fxW.caught_headline) + (noise(fxW) ? " (within the noise)" : "") + ". " +
+        "They took little of the wording: about " + p100(Math.max(fxN.overlap_facts, fxW.overlap_facts)) + " of their five-word runs appear in the original passage. " +
+        "Knowing the facts takes off a few points, not most of them: most of what the detector sees is how the models write, not what they know." }));
     }
     var BI = D.bias;
     if (BI && BI.toefl && BI.college && BI.abstract) {
