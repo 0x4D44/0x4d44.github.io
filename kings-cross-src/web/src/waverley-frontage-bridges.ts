@@ -327,7 +327,7 @@ export const WAVERLEY_PARAPET={perBay:2,pilaster:.2,margin:.1,plinth:.2,rail:.08
  *  negative in bridgeSun (the day program's own term, waverley-frontage.ts), so the night's parapet pools (waverley-night.ts: outward at
  *  0.25 and over, deck-side under 0.001) and the night program's bytes are unchanged. Unseen from the Mound, whose eye is under the deck. ASSUMED. */
 export const WAVERLEY_PARAPET_INNER=.25;
-export const WAVERLEY_PARAPET_SKIN={split:.05,upper:0,out:.27,pilaster:.3,rail:.86,base:.14,litMargin:.1,shadeMargin:.16,stone:0xe6e1d3,panel:0xc4c0b0,lit:0xefeade,shade:0x9d9785} as const;
+export const WAVERLEY_PARAPET_SKIN={split:.05,upper:0,out:.27,pilaster:.3,rail:.86,base:.14,litMargin:.1,shadeMargin:.16,stone:0xe6e1d3,panel:0xd8d4c5,lit:0xefeade,shade:0x9d9785} as const;
 const SUN=new WeakMap<Batch,Map<number,number>>();
 /** Mark the outward faces (vertices from `from` on, whose normal points along `out`) to take `k` of extra sun (WAVERLEY_BRIDGE.lean). */
 export function leanOut(b:Batch,from:number,out:V3,k:number=WAVERLEY_BRIDGE.lean.girder):void{

@@ -179,7 +179,7 @@ export const STEPS_COLOURS={stone:0x8c8a86,nosing:0xd9b21a,escalator:0x3b3d40,st
  /** wave 10 (frontage baseline 9ae434f3, F6 item 2: the wall read pale cream, rendered median 181,172,150 at x 0-520, y 0-500 of
   *  wv-waverley-steps, where R-wv1-d2's wall reads grey-buff, median about 147,145,136 with R-B near 11; MEASURED in memory): the stone
   *  greyer and darker (was 0xd9cba8; joints, arris and surrounds with it). ASSUMED tones. */
- skin:0xbdb6a4,/** wave 28 (STEPS_RUSTICATION): a deep shadow, was 0x847d6c */skinJoint:0x5a5347,/** wave 7: the lit top edge of each block (ASSUMED) */skinArris:0xcfcabb,skinSurround:0xc9c4b5,skinGlass:[0x2c3335,0x4d5a5e] as const,skinBar:0xcfc9b8,
+ skin:0xbdb6a4,/** wave 28 (STEPS_RUSTICATION): a deep shadow, was 0x847d6c */skinJoint:0x6a6356,/** wave 7: the lit top edge of each block (ASSUMED) */skinArris:0xcfcabb,skinSurround:0xc9c4b5,skinGlass:[0x2c3335,0x4d5a5e] as const,skinBar:0xcfc9b8,
  /** wave 5 (R-wv1-d2): the east wall's coping, and a blank sign band over each shopfront (no lettering, no brand; ASSUMED tones) */
  liningCoping:0xd9cdb0,/** wave 19 (F5 item 3): the band the shopfronts' orange, its blank panel blue (R-wv1-d2: orange fascias carrying a
   *  blue sign; was a navy band on a pale panel, which read as a dark line over the landing's edge from the head eye; no lettering, no

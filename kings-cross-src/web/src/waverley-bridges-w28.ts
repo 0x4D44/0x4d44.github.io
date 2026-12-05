@@ -3,21 +3,25 @@
 import type { Pt } from '../../core/geo.ts';
 import { rgb } from './materials.ts';
 import type { Batch, V3 } from './materials.ts';
-import { leanOut, WAVERLEY_BRIDGE, WAVERLEY_BRIDGE_END, WAVERLEY_PARAPET_SKIN } from './waverley-frontage-bridges.ts';
+import { leanOut, WAVERLEY_BRIDGE, WAVERLEY_BRIDGE_END, WAVERLEY_BRIDGE_SHADE, WAVERLEY_PARAPET_SKIN } from './waverley-frontage-bridges.ts';
 import { unit } from './waverley-frontage-mesh.ts';
 /** Wave 28 (F4, the brief's item 2: from the Mound the void under Waverley Bridge's girders, wv-waverley-bridge-mound x 400-900 y 490-520,
  *  read (44,52,47), 0.36 of the parapet's luma, where R-wv2-b reads near-black right under the girders, MEASURED 6 against the parapet's
  *  175, 0.03): the veil under the deck (WAVERLEY_BRIDGE_SHADE, waverley-frontage.ts) darkens toward `top` of opacity over its upper part,
  *  graded by the veil's own per-vertex grade (0 at the girders, 1 at its foot), full to `grade[0]` and back to the veil's own by
  *  `grade[1]`, so the platforms and huts low under the deck still read through it (the wave-7 lead ruling). ASSUMED, tuned from captures. */
-export const WAVERLEY_VOID_W28 = { top: 0.9, grade: [0.45, 0.85] as readonly number[] } as const;
-export const waverleyVoidGlsl = (): string =>
-  `diffuseColor.a=max(diffuseColor.a,${WAVERLEY_VOID_W28.top.toFixed(3)}*vShadeAlpha*(1.0-smoothstep(${WAVERLEY_VOID_W28.grade.map((v) => v.toFixed(3)).join(',')},vColor.r)));`;
+// Own capture (p1): at night the darker top hid the lamplit platforms under the deck (wv-waverley-bridge-mound night): by day only, the
+// share taken from the veil's own opacity, which the night thins (WAVERLEY_BRIDGE_SHADE.night): whole at the day's, none at full night.
+export const WAVERLEY_VOID_W28 = { top: 0.95, grade: [0.45, 0.85] as readonly number[] } as const;
+export const waverleyVoidGlsl = (): string => {
+  const day = WAVERLEY_BRIDGE_SHADE.opacity, night = day * (1 - WAVERLEY_BRIDGE_SHADE.night);
+  return `diffuseColor.a=max(diffuseColor.a,${WAVERLEY_VOID_W28.top.toFixed(3)}*vShadeAlpha*(1.0-smoothstep(${WAVERLEY_VOID_W28.grade.map((v) => v.toFixed(3)).join(',')},vColor.r))*clamp((opacity-${night.toFixed(4)})/${(day - night).toFixed(4)},0.0,1.0));`;
+};
 
 /** Wave 28 (F4, frontage baseline b415d3d0 s1 item 2: "the parapet panels are flat", wv-waverley-bridge-mound x 205-1280 y 425-475, plain
  *  rectangles where R-wv2-b shows moulded panels with recessed fields): each bay of the outward elevation (WAVERLEY_PARAPET_SKIN, wave 13)
  *  is now a frame round a sunk field, where it was a raised panel. The frame is the pilasters, widened by `frame` m each side, the top rail
- *  and the bottom band raised by `base` m; inside it the field (the skin's `panel`, 0xc4c0b0 since wave 28, a shade darker than the frame's stone; was 0xdcd8c8) with the
+ *  and the bottom band (raised by `base` m) in the skin's `lit` stone, catching the light; inside it the field (the skin's `panel`, 0xd8d4c5 since wave 28, a shade darker, as pale as the w18 rule lets it be; was 0xdcd8c8; own p1's 0xc4c0b0 broke that rule) with the
  *  frame's shadow along its top (`shadowTop` m) and north side (`shadowSide` m; north is left from the Mound, the side the wave-13 relief
  *  took its light from) in the skin's `shade`, and a lit sill (`sill` m, the skin's `lit`) along its foot, where the sunk field's floor
  *  catches the light. Every part 0.1 m or more but the sill, 1.5 px or more at the Mound's ~15 px a metre. Fewer faces than the raised
@@ -41,7 +45,7 @@ export function parapetSkin(b: Batch, f: Frame, deck: (p: Pt) => number, side: n
     const a = Math.max(first, i * step + half), c = (i + 1) * step - half;
     if (c - a < 1) continue;
     const b0 = lo + S.base + F.base, f0 = b0 + F.sill, f1 = S.rail - F.shadowTop;
-    quad(a, c, S.rail, hi, S.stone); quad(a, c, lo, b0, S.stone);// the frame's top rail and bottom band
+    quad(a, c, S.rail, hi, S.lit); quad(a, c, lo, b0, S.lit);// the frame's top rail and bottom band, lit
     quad(a, c, b0, f0, S.lit);// the field's sill, lit
     quad(a + F.shadowSide, c, f0, f1, S.panel);// the sunk field
     shades.push([a, c, f1, S.rail], [a, a + F.shadowSide, f0, f1]);// the frame's shadow along its top and north side
