@@ -110,7 +110,7 @@ export function buildWaverleyStation(data:Pick<WaverleyData,'platforms'|'roofs'|
  const fit=waverleyFitClear(waverleyFurniturePlan(waverleyStationPlan(data,stationRoof,WAVERLEY_ROOF_CUTOUTS),waverleyRailPieces(data)),plan,WAVERLEY_FOOTBRIDGE_FOOTPRINTS),fitted=waverleyFurnitureBatches(fit),structure=waverleyStructureBatches({...plan,...(block?{holes:[]}:{}),lamps:[],benches:[...plan.benches,...fit.benches]},{detail:true});
  const westCanopies=waverleyWestCanopies(plan);structure.fittings.append(fitted.fittings);westCanopyBatch(structure.fittings,westCanopies,undefined,structure.guide);// wave 8 S4: the west-end canopies (waverley-furniture.ts)
 structure.ironwork.append(fitted.overhead);structure.ironwork.append(fitted.ole);structure.ironwork.append(structure.secondary);
- roofGroup.userData.platformLampHeads=plan.lamps.flatMap(p=>[p.x,WAVERLEY_LEVELS.platform+WAVERLEY_STRUCTURE.lampRim-.02-WAVERLEY_W28_PENDANT.drop,p.z]); // wave 28: with the pendants, lower (waverley-furniture.ts WAVERLEY_W28_PENDANT)
+ {const high=fit.clusters.filter(c=>c.high);roofGroup.userData.platformLampHeads=plan.lamps.flatMap(p=>[p.x,WAVERLEY_LEVELS.platform+WAVERLEY_STRUCTURE.lampRim-.02-(high.some(c=>Math.hypot(c.x-p.x,c.z-p.z)<.01)?0:WAVERLEY_W28_PENDANT.drop),p.z]);} // wave 28: with the pendants, lower, but by the footbridges (waverley-furniture.ts WAVERLEY_W28_PENDANT)
  if(stationRoof)roofGroup.userData.roofFootprint={outer:stationRoof.outer,holes:stationRoof.holes??[]}; // wave 13: the night glow held to the roof's ends (waverley-night.ts WAVERLEY_ROOF_BAY_HOLD)
  const openPlatformLamps=waverleyOpenPlatformLamps(plan);
  roofGroup.userData.openPlatformLamps=openPlatformLamps;

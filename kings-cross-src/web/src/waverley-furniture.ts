@@ -30,7 +30,10 @@ import type {WaverleyPlacement,WaverleyStationPlan} from './waverley-station-str
 
 /** Wave 28 (WAVERLEY_FURNITURE.globeBottom): the pendants hung this much lower (m) on longer rods. ASSUMED, R-wv1-b2: its bowls hang
  *  well clear of the tray, about two of their own heights and more. */
-export const WAVERLEY_W28_PENDANT={drop:.5} as const;
+/** Pass 2 (own capture p1: the dropped globes by the footbridges hung in front of wv-footbridge-p11's truss and balustrade, y 150-195):
+ *  the clusters by a footbridge (closed up or turned across, WaverleyCluster.high) keep the old height; their globes carry `flag` added
+ *  to the uv's x (station x lies within +/-1,000 m), which the globe shader reads back as the raise. */
+export const WAVERLEY_W28_PENDANT={drop:.5,flag:10000} as const;
 export const WAVERLEY_FURNITURE={
  /** Cable tray: its underside 5.55 m above the rail (0.55 m over the pendants' rims), hung on rods about every 6 m from the platform girder;
   *  it stops 0.5 m short of each column's capital. ASSUMED, R-wv1-b2. Wave 5 (fit-out p1 score: "add cable trays ... none exist yet": the
@@ -179,7 +182,9 @@ export const WAVERLEY_GLOBE={ball:.17,equator:.19,neck:.06,foot:.12,gallery:0x8a
   *  mouth's inside reads a shade darker than the outside, not white. Night unchanged. ASSUMED. */
  innerDay:.15} as const;
 /** `sigma`: this cluster's own pool radius (m) where it is not WAVERLEY_CLUSTER_POOL.sigma (wave 12: the west canopies' lamps). */
-export interface WaverleyCluster {x:number;z:number;rotY:number;ref:string;heads:Pt[];sigma?:number}
+export interface WaverleyCluster {x:number;z:number;rotY:number;ref:string;heads:Pt[];sigma?:number;
+ /** Wave 28: a cluster by a footbridge (closed up or turned across) keeps the old height, not WAVERLEY_W28_PENDANT's drop. */
+ high?:boolean}
 export interface WaverleyFurniturePlan {
  /** One cluster a span (the span's lamp), its pendants along the platform. */
  clusters:WaverleyCluster[];
@@ -229,12 +234,12 @@ export function waverleyFurniturePlan(plan:WaverleyStationPlan,tracks:readonly T
   // Wave 4: a cluster by a footbridge turns across the platform (where it fits), so no pendant reaches toward the deck. Wave 7: the row
   // along the tray, closed up to the old cluster where any of it comes within bridgeLampClear of a deck.
   const near=(h:Pt[])=>Math.min(...h.map(bridgeGap))<F.bridgeLampClear;
-  let heads=row(d,F.rowGap);
-  if(near(heads)){
+  let heads=row(d,F.rowGap),high=false;
+  if(near(heads)){high=true;
    heads=row(d,F.clusterGap,F.bridgeCount);
    if(near(heads)){const across=row([d[1],-d[0]],F.clusterGap,F.bridgeCount);if(across.every(q=>onPlatform(q)&&trackDist(q)>=F.envelope+F.shadeRadius))heads=across;}
   }
-  out.clusters.push({x:l.x,z:l.z,rotY:l.rotY,ref:l.ref,heads});
+  out.clusters.push({x:l.x,z:l.z,rotY:l.rotY,ref:l.ref,heads,...high?{high}:{}});
  }
  // Wave 4 overhead line: each track piece under the roof in steps of at most dropperEvery; the messenger and droppers stop short of a footbridge.
  for(const [a,b]of tracks){
@@ -446,7 +451,7 @@ export function waverleyFurnitureBatches(fp:WaverleyFurniturePlan):WaverleyFurni
   rod(ole,[tx,foot,tz],[mx,F.contactWire+.02,mz],F.oleArm,C.ole);
  }
  for(const cl of fp.clusters){
-  const g0=deck+F.globeBottom,s1=g0+2*F.globeRadius-.04+F.shadeHeight,d=alongOf(cl.rotY),n:Pt=[d[1]*F.rodWidth/2,-d[0]*F.rodWidth/2];
+  const g0=deck+F.globeBottom+(cl.high?WAVERLEY_W28_PENDANT.drop:0),s1=g0+2*F.globeRadius-.04+F.shadeHeight,d=alongOf(cl.rotY),n:Pt=[d[1]*F.rodWidth/2,-d[0]*F.rodWidth/2];
   // Each pendant a drop-rod lantern (R-wv1-b: a rod down from the girder to the lamp): one five-sided opal bowl, capped below, widening to
   // a flat top (wave 3: the cones on one wide hanger quad, and then a pale three-sided shade, read as arrows or a house from below), glowing
   // after dark (globeMaterial); its own rod to the tray as two thin quads facing up and down the platform, where the cameras look from.
@@ -460,7 +465,7 @@ export function waverleyFurnitureBatches(fp:WaverleyFurniturePlan):WaverleyFurni
   // x and z in the uv), under a dark metal cap round the rod.
   for(const [x,z]of cl.heads){
    const G=WAVERLEY_GLOBE,cy=g0+G.equator;
-   globeProxy(globes,x,cy,z,G.ball*G.proxy,C.globe);
+   globeProxy(globes,x,cy,z,G.ball*G.proxy,C.globe,cl.high?WAVERLEY_W28_PENDANT.flag:0);
    const top=cy+G.ball,capC=rgb(G.cap);
    for(let i=0;i<G.capSides;i++){
     const a0=i/G.capSides*Math.PI*2,a1=(i+1)/G.capSides*Math.PI*2,at=(r:number,y:number,a:number):V3=>[x+r*Math.cos(a),y,z+r*Math.sin(a)];
@@ -557,8 +562,8 @@ function rod(b:Batch,p:V3,q:V3,w:number,color:Rgb):void{
 }
 /** Wave 7: a globe's proxy, the box `h` either side of (x, y, z) that globeMaterial traces the sphere in: six outward faces, every corner's
  *  uv the centre's (x, z) and its colour `color`. */
-function globeProxy(b:Batch,x:number,y:number,z:number,h:number,color:Rgb):void{
- const c:[number,number][]=[[x,z],[x,z],[x,z],[x,z]],P=(i:number,j:number,k:number):V3=>[x+i*h,y+j*h,z+k*h];
+function globeProxy(b:Batch,x:number,y:number,z:number,h:number,color:Rgb,flag=0):void{
+ const c:[number,number][]=[[x+flag,z],[x+flag,z],[x+flag,z],[x+flag,z]],P=(i:number,j:number,k:number):V3=>[x+i*h,y+j*h,z+k*h];
  for(const [n,q]of [[[1,0,0],[P(1,-1,-1),P(1,1,-1),P(1,1,1),P(1,-1,1)]],[[-1,0,0],[P(-1,-1,-1),P(-1,1,-1),P(-1,1,1),P(-1,-1,1)]],
   [[0,1,0],[P(-1,1,-1),P(1,1,-1),P(1,1,1),P(-1,1,1)]],[[0,-1,0],[P(-1,-1,-1),P(1,-1,-1),P(1,-1,1),P(-1,-1,1)]],
   [[0,0,1],[P(-1,-1,1),P(1,-1,1),P(1,1,1),P(-1,1,1)]],[[0,0,-1],[P(-1,-1,-1),P(1,-1,-1),P(1,1,-1),P(-1,1,-1)]]] as [V3,V3[]][])
@@ -628,7 +633,7 @@ export function cageMaterial():THREE.MeshLambertMaterial{
 /** The pendant clusters' centres as night lamp heads (x, y, z flat): one a cluster, at the globes' height. */
 export function clusterLampHeads(fp:WaverleyFurniturePlan):number[]{
  const y=WAVERLEY_LEVELS.platform+WAVERLEY_FURNITURE.globeBottom+WAVERLEY_FURNITURE.globeRadius;
- return fp.clusters.flatMap(c=>[c.x,y,c.z]);
+ return fp.clusters.flatMap(c=>[c.x,y+(c.high?WAVERLEY_W28_PENDANT.drop:0),c.z]);
 }
 
 /**
@@ -712,7 +717,9 @@ export function globeMaterial():THREE.MeshLambertMaterial{
   const G=WAVERLEY_GLOBE,cy=(WAVERLEY_LEVELS.platform+WAVERLEY_FURNITURE.globeBottom+G.equator).toFixed(4),shoulder=rgb(G.shoulder).map((v,i)=>(v/opal[i]).toFixed(4)).join(', '),
    tint=(c:number)=>rgb(c).map((v,i)=>(v/opal[i]).toFixed(4)).join(', ');
   shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vGlobeC;')
-   .replace('#include <project_vertex>',`#include <project_vertex>\nvGlobeC = ( modelViewMatrix * vec4( uv.x, ${cy}, uv.y, 1.0 ) ).xyz;`);
+   .replace('#include <project_vertex>',`#include <project_vertex>\nvGlobeC = ( modelViewMatrix * vec4( uv.x, ${cy}, uv.y, 1.0 ) ).xyz;
+float globeHigh = step( ${(WAVERLEY_W28_PENDANT.flag/2).toFixed(1)}, uv.x ); // wave 28: a footbridge cluster's globe, flagged in its uv, keeps the old height (WAVERLEY_W28_PENDANT)
+vGlobeC = ( modelViewMatrix * vec4( uv.x - ${WAVERLEY_W28_PENDANT.flag.toFixed(1)} * globeHigh, ${cy} + ${WAVERLEY_W28_PENDANT.drop.toFixed(4)} * globeHigh, uv.y, 1.0 ) ).xyz;`);
   shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nuniform float uGlobeNight;\nuniform mat4 projectionMatrix;\nvarying vec3 vGlobeC;')
    .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
 // waverley-globe-trace-begin
