@@ -138,8 +138,9 @@ export const WAVERLEY_HALL_PAINT={
  *  browner, from a red near-black (screen about 39, 21, 11, luma 24) toward R-wv1-c's warm brown (its walls MEASURED in memory about
  *  1 : 0.85 : 0.55 red to blue, and about a fifth to a third of its frieze's luma; the hall's walls about 44, 33, 20 on screen, a third
  *  of the frieze's); the light in the hall is warm, so the paint sits nearer neutral than the screen colour. Each a lit moulding
- *  (`panel`) round a sunk groove round a field a little lighter than the wall, so the panels still read. ASSUMED. */
-export const WAVERLEY_W27_WALLS={wall:0x5b523b,wallPanel:0x6a5e44,panel:0x8a7150,pilaster:0x62553e,dado:0x3e3324,
+ *  (`panel`) round a sunk groove round a field a little lighter than the wall, so the panels still read. Pass 2 (own hall1 capture:
+ *  0x5b523b and its kin read olive beside the drum's red-brown): a step redder, about 52, 36, 22 on screen. ASSUMED. */
+export const WAVERLEY_W27_WALLS={wall:0x624c37,wallPanel:0x6e563e,panel:0x8c6c4c,pilaster:0x5f4b36,dado:0x40301f,
  /** The dim window's glazing: four panes across and three up each sash (was three by two), twelve over twelve, bars a little lighter
   *  (14, were 18) so the glass keeps its share. R-wv1-c's lower windows are many small panes. ASSUMED. */
  cols:[.25,.5,.75] as readonly number[],rows:[1/6,1/3,2/3,5/6] as readonly number[],bars:14} as const;
@@ -797,12 +798,13 @@ export const WAVERLEY_W23_DOME={shoulder:470,tip:650,curve:40,glass:'#ffffff',ed
 // y 180-400; "raise the middle-band glass toward 230-240 day luma, with the lace there thinner or absent"): the rim a step deeper
 // (was '#9db1bb'), and the band's white near opaque across the middle of the radius (peak 0.88, was 0.55), so its lace is only a trace
 // under the radiating bars and ribs; it still fades to nothing at the crown (the lace round the lantern) and out past the petals' tips
-// (the rim's lace). R-wv1-c, MEASURED in memory: the middle ring about 1.9 times the rim lace's mean. ASSUMED stops.
+// (the rim's lace); pass 2 (own hall1 capture: the band's edge, out on the petals' tips, drew a white star): it falls off before the
+// petals' shoulders (canvas y 470), so its edge is a soft ring. R-wv1-c, MEASURED in memory: the middle ring about 1.9 times the rim lace's mean. ASSUMED stops.
 export const WAVERLEY_W26_DOME={rim:'#8ea3ae',mid:'#d0dde3',midAt:.5,innerLace:[10,9] as readonly number[],veil:.2,
  /** Pass 2 (w26 hall p1 cmp score: "R-wv1-c has dense lace in the outer ring, a brighter band of ribbed panels in the middle, and lace
   *  again round the lantern"): over the even `veil`, a second white veil down the petals, strongest (`band`) across the middle of the
   *  radius and fading to nothing at the crown (canvas y 0) and out past ring 3 (the petals' tips): stops [y, alpha]. */
- band:[[0,0],[80,.3],[170,.82],[340,.88],[500,.84],[580,.4],[650,0]] as readonly (readonly [number,number])[]} as const;
+ band:[[0,0],[80,.3],[170,.82],[340,.88],[470,.84],[540,.45],[600,.12],[650,0]] as readonly (readonly [number,number])[]} as const;
 /** Wave 26: the eye's two tiers - the lower drum's share of the eye's height, the upper drum's radius (m), and how far in the ledge
  *  between them maps the oculus (its rim at 1; 0.8 takes its dark frame band, 212-256 of 256 px, and the radial panes). ASSUMED, R-wv1-c. */
 export const WAVERLEY_W26_LANTERN={lower:.6,upperRadius:.4,ledgeIn:.8} as const;

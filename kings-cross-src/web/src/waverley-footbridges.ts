@@ -669,8 +669,8 @@ export const WAVERLEY_W26_CASE_NIGHT={glass:.8,grey:.4} as const;
 /** Wave 27 (station baseline 1abe832f s2 S6 2, wv-footbridge-p11 night x 100-320, y 490: "each pane is one flat fill, and the warm
  *  cab band has a hard top edge"): after dark only, the cab's light fades out over `cabSoft` m under its roof (was a 0.1 m step) and the
  *  dark roof band's edges soften over `roofSoft` m; and each pane (below or above the transom) shaded from `pane[0]` of its colour at
- *  its foot to `pane[1]` at its head, a faint vertical gradient, so the glass reads as glass, not paint. ASSUMED. */
-export const WAVERLEY_W27_CASE_NIGHT={cabSoft:.45,roofSoft:.1,pane:[1.14,.92] as readonly number[]} as const;
+ *  its foot to `pane[1]` at its head (pass 2, own hall1 capture: 1.14 to 0.92 moved the upper panes only 2-3 levels), a vertical gradient, so the glass reads as glass, not paint. ASSUMED. */
+export const WAVERLEY_W27_CASE_NIGHT={cabSoft:.45,roofSoft:.1,pane:[1.3,.82] as readonly number[]} as const;
 export function caseGlassMaterial():THREE.MeshLambertMaterial{
  const m=paintMaterial(material('whiteSteel')),before=m.onBeforeCompile,key=m.customProgramCacheKey(),I=WAVERLEY_CASE_INTERIOR,f=(v:number)=>v.toFixed(3);
  m.onBeforeCompile=(shader,renderer)=>{
