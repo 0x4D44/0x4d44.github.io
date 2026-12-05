@@ -1366,7 +1366,7 @@ export const SCOTT_SPIRE='way/445166834';
 /** W25 C2 (023634bf city baselines, s1 gap 1: from wv-scott-monument the top needle, x 625-645 y 140-180, squat; R-wv3-b's a long
  *  slender spike): the last stage's top 52 to 50 m, so the needle over it runs 11.1 m (was 9.1) to the same OSM 61.11 m top
  *  (SOURCED, OSM way/39044819; the stage keeps an open arcade 4 m tall), and SCOTT_TIP.scale 0.22 to 0.16. ASSUMED, by eye off R-wv3-b. */
-export const SCOTT_TIERS=[{top:29,scale:.86},{top:38,scale:.7},{top:46,scale:.55},{top:50,scale:.42}] as const;
+export const SCOTT_TIERS=[{top:29,scale:.84},{top:38,scale:.65},{top:46,scale:.5},{top:50,scale:.37}] as const;
 /** W5 C2 (scorer, wave 4: by day the outline is far less spiky than R-wv3-b, whose pinnacles stand well clear of each ledge, the tier
  *  corners' clusters reaching past the next stage's sill): the head pinnacles 3.5 to 5.75 m, the lesser 2.3 to 3.75 m (both exact in a float32, so the height tests stay exact), and the ledge
  *  and shaft spires (SCOTT_PINNACLES) about half as tall again (the buttress towers' corner spires stay 2.6 m, under the towers' own slender spires). ASSUMED, by eye off R-wv3-b. */
@@ -1429,6 +1429,24 @@ export const SCOTT_TIP={scale:.16,collars:[[2,.95,.3],[1.1,.6,.22]] as readonly 
 type V3=[number,number,number];
 export const SCOTT_W25={hood:{rake:.22,out:.45,jamb:.12,soffit:1,shade:.62,under:.8,crockets:[.25,.5,.75],knob:.26,finial:.18},
  pier:{side:.45,out:.3,set:.15,drop:3.2,top:.25,corbel:.5,pitch:.8,knob:.24},last:{sill:1,head:.6},tint:{body:[.95,.96,1],upper:[.68,.77,.89]}} as const;
+/** W26 C2 (f3184577 city baselines; s1 gap 1: from wv-scott-monument the upper faces, x 590-680 y 240-430, (48,52,61), blue above
+ *  red, the arch stage, x 590-690 y 470-590, (44,38,34), warm, where R-wv3-b is one warm-neutral sooty stone about (86,78,81) and
+ *  (98,90,76); s1 gap 2 and s2 gap 1: the upper faces one even dark plane, the openings black voids; s2 gaps 2-3: the stack near
+ *  vertical, the arch surrounds shallow):
+ *  - `day`: by day a last colour gain on the stone, `body` under the canopy's top graded to `upper` by the second stage's top (the
+ *    upper one also takes out SCOTT_W25.tint.upper's blue cast), and the sky's light on it `sky` times as strong (the shaded faces,
+ *    most of the frame, lifted more than the sunlit ones); 1 after dark (the floodlit monument unchanged). ASSUMED gains, measured
+ *    against R-wv3-b on wv-scott-monument (MEASURED on f3184577, sky out: upper (38,36,34), arch stage (44,38,34)).
+ *  - `cornice`: the walks' corbel course and floor band and the balustrades' coping, `coping` the gablets' rakes and `arris` the
+ *    stages' corner piers, in tones over the lit stone (SCOTT_FACES.lit), so the outline reads carved: lit string courses, copings
+ *    and buttress edges against the faces.
+ *  - `transom`: across each open stage lancet but the last stage's (its short lancets under the needle kept open, the lantern) a tracery transom `h` m deep at `at` of the way from the sill to the springing, its
+ *    front in the plane of the face in `tone`, its underside `under` (shade): the openings read as traceried, not voids.
+ *  - the ground arches' roll mouldings and darker reveals: SCOTT_ARCH_ROLL (waverley-city-monuments.ts).
+ *  - taper: SCOTT_TIERS' scales .86/.7/.55/.42 to .84/.65/.5/.37, each stage stepped in at its gallery (R-wv3-b), the needle as it was.
+ *  ASSUMED sizes and tones, by eye off R-wv3-b. */
+export const SCOTT_W26={day:{body:[2.12,2.32,2.51],upper:[2.55,2.5,2.4],sky:1.6},cornice:1.6,coping:1.6,arris:1.5,
+ transom:{h:.14,at:.5,tone:1.3,under:.5}} as const;
 /** W20 C2 (318381d5 baselines, both city scorers: from wv-scott-monument the buttresses end in plain prisms and thin spikes, the plinth,
  *  x 635-690 y 595-625, a plain dark box; R-wv3-b's buttresses rise off a stepped platform, every pinnacle crocketed and finialled):
  *  (pass 2: the slim shafts' and lesser pinnacles' crockets withdrawn, invisible from the frozen view, the w20 p1 landing scorer) each buttress base (the `baseHeight` m OSM blocks under `baseMax` m2) stands in `steps`, each
@@ -1573,14 +1591,15 @@ vec3 scottSoot( vec3 p ) { float streak = scottNoise( vec3( p.x / ${f(S.cell)}, 
  float t = smoothstep( ${f(S.mid-S.contrast/2)}, ${f(S.mid+S.contrast/2)}, clamp( 0.55 * streak + 0.45 * broad, 0.0, 1.0 ) );
  return mix( ${f(S.lift)}${upper?` * mix( 1.0, ${upper.fade!==undefined&&upper.tip!==undefined?`mix( ${f(SCOTT_UPPER.up)}, ${f(SCOTT_UPPER.tip)}, smoothstep( ${f(upper.fade)}, ${f(upper.tip)}, p.y ) )`:f(SCOTT_UPPER.up)}, smoothstep( ${f(upper.from)}, ${f(upper.to)}, p.y ) )`:''}, 1.0, clamp( uScottNight, 0.0, 1.0 ) ) * mix( vec3( ${S.dark.map(f).join(', ')} ), vec3( ${S.warm.map(f).join(', ')} ), t ); }`)
    .replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb *= scottSoot( vScottW );'+(upper?`
-diffuseColor.rgb *= mix( mix( vec3( ${SCOTT_W25.tint.body.map(f).join(', ')} ), vec3( ${SCOTT_W25.tint.upper.map(f).join(', ')} ), smoothstep( ${f(upper.from)}, ${f(upper.to)}, vScottW.y ) ), vec3( 1.0 ), clamp( uScottNight, 0.0, 1.0 ) );`:'')+(facing?`
+diffuseColor.rgb *= mix( mix( vec3( ${SCOTT_W25.tint.body.map(f).join(', ')} ), vec3( ${SCOTT_W25.tint.upper.map(f).join(', ')} ), smoothstep( ${f(upper.from)}, ${f(upper.to)}, vScottW.y ) ), vec3( 1.0 ), clamp( uScottNight, 0.0, 1.0 ) );
+diffuseColor.rgb *= mix( mix( vec3( ${SCOTT_W26.day.body.map(f).join(', ')} ), vec3( ${SCOTT_W26.day.upper.map(f).join(', ')} ), smoothstep( ${f(upper.from)}, ${f(upper.to)}, vScottW.y ) ), vec3( 1.0 ), clamp( uScottNight, 0.0, 1.0 ) );`:'')+(facing?`
 vec3 scottN = normalize( vScottN ); float scottDay = ( 1.0 - clamp( uScottNight, 0.0, 1.0 ) ) * ${facing.foot!==undefined?`smoothstep( ${f(facing.from-F.below)}, ${f(facing.from+F.course)}, vScottW.y )`:`smoothstep( ${f(facing.from)}, ${f(facing.to)}, vScottW.y )`}${facing.axis?` * smoothstep( ${f(F.reach[1])}, ${f(F.reach[0])}, length( vScottW.xz - vec2( ${f(facing.axis[0])}, ${f(facing.axis[1])} ) ) )`:''}, scottHi = smoothstep( ${f(facing.to)}, ${f(facing.fade!)}, vScottW.y ) * ( 1.0 - smoothstep( ${f(facing.fade!+F.walk[0])}, ${f(facing.fade!+F.walk[1])}, vScottW.y ) );
 diffuseColor.rgb *= mix( 1.0, mix( 1.0, ${f(F.top)}, scottHi * clamp( scottN.y, 0.0, 1.0 ) ) * mix( 1.0, ${f(F.east)}, scottHi * clamp( scottN.x, 0.0, 1.0 ) ), scottDay );
 ${facing.foot!==undefined&&facing.tip!==undefined?`float scottLift = mix( 1.0, mix( ${f(SCOTT_UPPER.up)}, ${f(SCOTT_UPPER.tip)}, smoothstep( ${f(facing.fade!)}, ${f(facing.tip)}, vScottW.y ) ), smoothstep( ${f(facing.from)}, ${f(facing.to)}, vScottW.y ) );
 `:''}${facing.foot!==undefined&&facing.tip!==undefined?`float scottUp = scottDay * clamp( 1.0 - scottN.x, 0.0, 1.0 ) * ( 1.0 - clamp( scottN.y, 0.0, 1.0 ) );
 diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( ${F.even.map(f).join(', ')} ) * ( ${f(S.lift)} * scottLift ) / max( scottSoot( vScottW ), vec3( 0.01 ) ), ${f(F.evenness)} * scottUp );
 `:''}vec3 scottSky = mix( vec3( 1.0 ), vec3( ${F.bounce.map(v=>f(v*F.west)).join(', ')} )${facing.foot!==undefined&&facing.tip!==undefined?` * ( ${f(SCOTT_UPPER.up)} / scottLift )`:''}, scottDay * clamp( 1.0 - scottN.x, 0.0, 1.0 ) * ( 1.0 - clamp( scottN.y, 0.0, 1.0 ) ) );`:''))
-   .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>\nreflectedLight.directDiffuse *= mix( ${f(S.sunDay)}, ${f(S.sun)}, clamp( uScottNight, 0.0, 1.0 ) );\nreflectedLight.indirectDiffuse *= mix( ${f(S.sky)}, 1.0, clamp( uScottNight, 0.0, 1.0 ) );${facing?'\nreflectedLight.indirectDiffuse *= scottSky;':''}`);};
+   .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>\nreflectedLight.directDiffuse *= mix( ${f(S.sunDay)}, ${f(S.sun)}, clamp( uScottNight, 0.0, 1.0 ) );\nreflectedLight.indirectDiffuse *= mix( ${f(S.sky)}, 1.0, clamp( uScottNight, 0.0, 1.0 ) );${facing?'\nreflectedLight.indirectDiffuse *= scottSky;':''}${upper?`\nreflectedLight.indirectDiffuse *= mix( ${f(SCOTT_W26.day.sky)}, 1.0, clamp( uScottNight, 0.0, 1.0 ) );`:''}`);};
  m.customProgramCacheKey=()=>`${key}+${SCOTT_SOOT_KEY}`;
  return m;
 }
@@ -1678,7 +1697,7 @@ export function buildWaverleyCityLandmarks(ground:Pick<Terrain,'rangeUnder'|'hei
     const fo=off+.02,bo=off-G.depth;
     scott.poly([P(-hw,fo,yt),P(hw,fo,yt),P(0,fo,yt+rise)],undefined,{facing:[n[0],0,n[1]]});
     scott.poly([P(hw,bo,yt),P(-hw,bo,yt),P(0,bo,yt+rise)],undefined,{facing:[-n[0],0,-n[1]]});
-    for(const k of [-1,1])scott.poly([P(k*hw,fo,yt),P(0,fo,yt+rise),P(0,bo,yt+rise),P(k*hw,bo,yt)],undefined,{facing:[ax[0]*k*rise,hw,ax[1]*k*rise]});
+    for(const k of [-1,1])scott.poly([P(k*hw,fo,yt),P(0,fo,yt+rise),P(0,bo,yt+rise),P(k*hw,bo,yt)],undefined,{facing:[ax[0]*k*rise,hw,ax[1]*k*rise],color:[SCOTT_W26.coping,SCOTT_W26.coping,SCOTT_W26.coping]});
     const a=P(0,(fo+bo)/2,0),e=G.finial/2;stonePyramid(scott,[[a[0]-e,a[2]-e],[a[0]+e,a[2]-e],[a[0]+e,a[2]+e],[a[0]-e,a[2]+e]],yt+rise-.1,yt+rise+G.finial*3);
     // W16: crockets up both rakes (SCOTT_GABLET.rake), standing out of the rake's edge, in the lit stone
     const L=Math.hypot(hw,rise),h=G.rakeCrocket/2;for(const k of [-1,1])for(const f of G.rake){const q=P(k*(hw*(1-f)+rise/L*h),(fo+bo)/2,0),yy=yt+rise*f+hw/L*h;
@@ -1686,13 +1705,14 @@ export function buildWaverleyCityLandmarks(ground:Pick<Terrain,'rangeUnder'|'hei
   // the gallery walk round a stage's top (SCOTT_GALLERY_WALK)
   const walk=(ring:readonly Pt[],yt:number)=>{const G=SCOTT_GALLERY_WALK,R=rectangleOf(ring),v:Pt=[-R.u[1],R.u[0]];
    const rect=(o:number):Pt[]=>[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>[R.c[0]+R.u[0]*a*(R.L+o)+v[0]*b*(R.W+o),R.c[1]+R.u[1]*a*(R.L+o)+v[1]*b*(R.W+o)] as Pt);
-   stoneShell(scott,rect(G.corbelOut),yt-G.floor-G.corbel,yt-G.floor);stoneShell(scott,rect(G.out),yt-G.floor,yt);
+   const cn:[number,number,number]=[SCOTT_W26.cornice,SCOTT_W26.cornice,SCOTT_W26.cornice]; // W26: the cornice lit
+   stoneShell(scott,rect(G.corbelOut),yt-G.floor-G.corbel,yt-G.floor,cn);stoneShell(scott,rect(G.out),yt-G.floor,yt,cn);
    const o=rect(G.out),dark=G.through;
    // W19: the balustrade fretted, not a slab: each side's outer and inner faces built round its pointed lights, which stand open to
    // the walk and the stage behind (their jambs and heads in `through`, the shade in the wall's thickness), under a coping `cope` m
    // proud of both faces and `copeH` m deep
    const oo=rect(G.out+G.cope),ii=rect(G.out-G.wall-G.cope),top=yt+G.parapet-G.head,ys=yt+G.sill,band=yt+G.parapet-G.copeH,dk:[number,number,number]=[dark,dark,dark];
-   for(let k=0;k<4;k++){const a=o[k],b=o[(k+1)%4];stoneShell(scott,[oo[k],oo[(k+1)%4],ii[(k+1)%4],ii[k]],band,yt+G.parapet);
+   for(let k=0;k<4;k++){const a=o[k],b=o[(k+1)%4];stoneShell(scott,[oo[k],oo[(k+1)%4],ii[(k+1)%4],ii[k]],band,yt+G.parapet,cn);
     const len=Math.hypot(b[0]-a[0],b[1]-a[1]),t:Pt=[(b[0]-a[0])/len,(b[1]-a[1])/len],nrm:Pt=[t[1],-t[0]],m:Pt=[(a[0]+b[0])/2,(a[1]+b[1])/2],sgn=Math.sign((m[0]-R.c[0])*nrm[0]+(m[1]-R.c[1])*nrm[1])||1,n:Pt=[nrm[0]*sgn,nrm[1]*sgn];
     const cell=len/G.openings,w=cell*G.open,P=(s:number,y:number,o2=0):[number,number,number]=>[a[0]+t[0]*s-n[0]*o2,y,a[1]+t[1]*s-n[1]*o2];
     const ops=Array.from({length:G.openings},(_,j)=>j*cell+(cell-w)/2),spring=Math.max(ys,top-w*G.point),W2=G.wall;
@@ -1733,7 +1753,11 @@ export function buildWaverleyCityLandmarks(ground:Pick<Terrain,'rangeUnder'|'hei
     // tone (the soot deep in the opening, as the closed tiers' recesses)
     for(const [a,b]of ops){const m=(a+b)/2,dk=G.tone,q=(s0:number,y0:number,s1:number,y1:number,f:[number,number,number])=>scott.poly([P(s0,off,y0),P(s1,off,y1),P(s1,off-T,y1),P(s0,off-T,y0)],undefined,{facing:f,color:[dk,dk,dk]});
      q(a,ys,a,spring,[ax[0],0,ax[1]]);q(b,ys,b,spring,[-ax[0],0,-ax[1]]);q(a,ys,b,ys,[0,1,0]);
-     q(a,spring,m,top,[ax[0]*(top-spring)+0,-(m-a),ax[1]*(top-spring)]);q(m,top,b,spring,[-ax[0]*(top-spring),-(b-m),-ax[1]*(top-spring)]);}
+     q(a,spring,m,top,[ax[0]*(top-spring)+0,-(m-a),ax[1]*(top-spring)]);q(m,top,b,spring,[-ax[0]*(top-spring),-(b-m),-ax[1]*(top-spring)]);
+     // W26: the lancet's tracery transom (SCOTT_W26.transom), its front in the face's plane, its underside back to the inner plane
+     if(!last){const X=SCOTT_W26.transom,yt0=ys+(spring-ys)*X.at,yt1=yt0+X.h,tl:[number,number,number]=[X.tone,X.tone,X.tone],tu:[number,number,number]=[X.under,X.under,X.under];
+     scott.poly([P(a,off,yt0),P(b,off,yt0),P(b,off,yt1),P(a,off,yt1)],undefined,{facing:[n[0],0,n[1]],color:tl});
+     scott.poly([P(a,off,yt0),P(a,off-T,yt0),P(b,off-T,yt0),P(b,off,yt0)],undefined,{facing:[0,-1,0],normal:[n[0],0,n[1]],color:tu});}}
     if(full)for(const e of[-1,1])scott.poly([P(e*half,off,ya),P(e*half,off-T,ya),P(e*half,off-T,yb),P(e*half,off,yb)],undefined,{facing:[ax[0]*e,0,ax[1]*e]});}
    // the stage's floor and its ceiling (seen up through the openings), and the stair core in the middle
    const io:[number,number,number]=[O.inside,O.inside,O.inside];scott.poly(plan.map(q=>[q[0],ya+.01,q[1]] as [number,number,number]),undefined,{facing:[0,1,0],color:io});scott.poly(plan.map(q=>[q[0],yb-.01,q[1]] as [number,number,number]),undefined,{facing:[0,-1,0],color:io});
@@ -1762,7 +1786,7 @@ export function buildWaverleyCityLandmarks(ground:Pick<Terrain,'rangeUnder'|'hei
    for(const [sa,sz]of [[1,1],[1,-1],[-1,1],[-1,-1]])for(const onU of [true,false]){
     // along the face from `set` to `set`+`side` back from the corner, from 0.1 m inside the face to `out` proud of it
     const [a0,a1,b0,b1]=onU?[sa*(R.L-Pr.set-Pr.side),sa*(R.L-Pr.set),sz*(R.W-.1),sz*(R.W+Pr.out)]:[sa*(R.L-.1),sa*(R.L+Pr.out),sz*(R.W-Pr.set-Pr.side),sz*(R.W-Pr.set)];
-    const sq=[at2(a0,b0),at2(a1,b0),at2(a1,b1),at2(a0,b1)];stoneShell(scott,sq,y0,y1);stonePyramid(scott,sq,y0,y0-Pr.corbel);
+    const sq=[at2(a0,b0),at2(a1,b0),at2(a1,b1),at2(a0,b1)];stoneShell(scott,sq,y0,y1,[SCOTT_W26.arris,SCOTT_W26.arris,SCOTT_W26.arris]);stonePyramid(scott,sq,y0,y0-Pr.corbel);
     const c=onU?at2(a1+sa*e*.3,b1-sz*e):at2(a1-sa*e,b1+sz*e*.3); // on the arris nearer the corner, standing toward it, never out past the pier's front
    for(let yy=y0+.4;yy<y1-.3;yy+=Pr.pitch)stonePyramid(scott,[[c[0]-e,c[1]-e],[c[0]+e,c[1]-e],[c[0]+e,c[1]+e],[c[0]-e,c[1]+e]],yy-e,yy+Pr.knob*1.4,lit);}};
   for(const [k,t]of SCOTT_TIERS.entries()){const ring=at(t.scale);if(!openStage(ring,t.scale,sb+y,sb+t.top,k===SCOTT_TIERS.length-1)){stoneShell(scott,ring,sb+y,sb+t.top);gallery(ring,sb+y,sb+t.top);}

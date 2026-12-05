@@ -820,7 +820,16 @@ export function scottArches(b:Batch,supports:{a:readonly Pt[];b:readonly Pt[]}[]
     for(let i=1;i<curve.length;i++)b.poly([P(curve[i-1][0],d,curve[i-1][1]),P(curve[i][0],d,curve[i][1]),P(inner[i][0],d,inner[i][1]),P(inner[i-1][0],d,inner[i-1][1])],undefined,{facing:[v[0]*f,0,v[1]*f]});
     for(const [a,c] of [[s0,s0+io],[s1-io,s1]])b.poly([P(a,d,0),P(c,d,0),P(c,d,spring),P(a,d,spring)],undefined,{facing:[v[0]*f,0,v[1]*f]});}
    for(const [s,f] of [[s0+io,1],[s1-io,-1]] as const)b.poly([P(s,d0+rc,0),P(s,d1-rc,0),P(s,d1-rc,spring),P(s,d0+rc,spring)],undefined,{facing:[u[0]*f,0,u[1]*f],color:rv});
-   for(const [s,f] of [[s0,1],[s1,-1]] as const)for(const [da,db] of [[d0,d0+rc],[d1-rc,d1]])b.poly([P(s,da,0),P(s,db,0),P(s,db,spring),P(s,da,spring)],undefined,{facing:[u[0]*f,0,u[1]*f],color:rv});}
+   for(const [s,f] of [[s0,1],[s1,-1]] as const)for(const [da,db] of [[d0,d0+rc],[d1-rc,d1]])b.poly([P(s,da,0),P(s,db,0),P(s,db,spring),P(s,da,spring)],undefined,{facing:[u[0]*f,0,u[1]*f],color:rv});
+   // W26: the roll moulding round the inner order's head and down its jambs, on a ground arch's outer face (SCOTT_ARCH_ROLL)
+   if(span>A.gableSpan)for(const [d,f] of [[d0+rc,-1],[d1-rc,1]] as const){if(inward(f))continue;
+    const Rl=SCOTT_ARCH_ROLL,dd=d+f*Rl.out,fr:[number,number,number]=[Rl.tone,Rl.tone,Rl.tone],un:[number,number,number]=[Rl.under,Rl.under,Rl.under];
+    const off=(k:number):[number,number]=>{const [s,y,cs]=inner[k],r=Math.hypot(s-cs,y-spring)||1;return [s+(s-cs)/r*Rl.w,y+(y-spring)/r*Rl.w];};
+    for(let i=1;i<inner.length;i++){const [sa,ya,cs]=inner[i-1],[sb2,yb2]=inner[i],oa=off(i-1),ob=off(i),m=(sa+sb2)/2,my=(ya+yb2)/2,fc=[cs-m,spring-my],fl=Math.hypot(fc[0],fc[1])||1;
+     b.poly([P(sa,dd,ya),P(sb2,dd,yb2),P(ob[0],dd,ob[1]),P(oa[0],dd,oa[1])],undefined,{facing:[v[0]*f,0,v[1]*f],color:fr});
+     b.poly([P(sa,d,ya),P(sb2,d,yb2),P(sb2,dd,yb2),P(sa,dd,ya)],undefined,{facing:[u[0]*fc[0]/fl,fc[1]/fl,u[1]*fc[0]/fl],normal:[v[0]*f,0,v[1]*f],color:un});}
+    for(const [s,g] of [[s0+io,1],[s1-io,-1]] as const){b.poly([P(s,dd,0),P(s-g*Rl.w,dd,0),P(s-g*Rl.w,dd,spring),P(s,dd,spring)],undefined,{facing:[v[0]*f,0,v[1]*f],color:fr});
+     b.poly([P(s,d,0),P(s,dd,0),P(s,dd,spring),P(s,d,spring)],undefined,{facing:[u[0]*g,0,u[1]*g],color:un});}}}
   b.poly([P(s0,d0,top),P(s1,d0,top),P(s1,d1,top),P(s0,d1,top)],undefined,{facing:[0,1,0]});
   // the hood mould and the crocketed gablet, on the face(s) seen from outside: the outer face of a ground arch (farther from the
   // crossing), both faces of a flying arch (whose line runs out from the crossing)
@@ -895,7 +904,13 @@ export const SCOTT_SET={weather:.3,gableMin:.3,gablePitch:1.4,gableMax:1.4,finia
  *  the arches' inner faces, the vault's crown, `crown`; all under half the sunlit face's tone, warm so the floodlight keeps them warm. ASSUMED, by eye off R-wv3-b. */
 /** W25 C2 (023634bf city baseline s2, gap 2: the main-stage faces, x 560-735 y 420-600, little carved depth round the arches): the
  *  outer order `recess` 0.3 to 0.42 m deep and its reveals and soffits `reveal` 0.8 to 0.6, so the orders read as cut back in shade. ASSUMED. */
-export const SCOTT_ARCH={inset:.32,recess:.42,hood:.22,hoodOut:.14,gableSpan:3,rake:.24,gableTop:.4,crockets:4,knob:.2,reveal:.6,inner:[.5,.44,.36],crown:[.26,.23,.19]} as const;
+export const SCOTT_ARCH={inset:.32,recess:.42,hood:.22,hoodOut:.14,gableSpan:3,rake:.24,gableTop:.4,crockets:4,knob:.2,reveal:.45,inner:[.5,.44,.36],crown:[.26,.23,.19]} as const;
+/** W26 C2 (f3184577 city baseline s2, gap 3: the main-stage arch surrounds, x 560-735 y 420-600, little carved depth; R-wv3-b's arches
+ *  are moulded in lit orders between shadowed reveals): on each ground arch's outer face (spans over SCOTT_ARCH.gableSpan) a roll
+ *  moulding `w` m wide standing `out` m proud of the inner order, round its head and down its jambs to the ground, its front in `tone`
+ *  (lit), its underside toward the opening in `under`; and SCOTT_ARCH.reveal 0.6 to 0.45, the reveals in deeper shade either side of it
+ *  (the stone itself lighter by day since W26, SCOTT_W26.day). ASSUMED, by eye off R-wv3-b. */
+export const SCOTT_ARCH_ROLL={w:.14,out:.07,tone:1.5,under:.35} as const;
 /** W20 C2 (318381d5 baselines, both city scorers: from wv-scott-monument the lower stage's faces, x 575-735 y 300-610, flat panels where
  *  R-wv3-b shows statue niches under canopies and deep shadowed recesses on every stage; the buttresses' lower blocks plain prisms): a
  *  canopied niche `width` m wide, framed out from the solid face by jambs `jamb` m wide and `deep` m deep, its back in `back` of the
