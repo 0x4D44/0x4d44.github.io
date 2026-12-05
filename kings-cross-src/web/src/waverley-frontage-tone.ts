@@ -461,3 +461,72 @@ export function frontageSlate27(slates:readonly (readonly number[])[]):string{
 #endif
 // frontage-slate-27-end`;
 }
+/** Wave 28 (F6, F1; frontage baseline b415d3d0 s1 and the w27-frontage p2 score; R-wv2-b, R-wv2-a2). Day-only, like BALMORAL_W22:
+ *  compiled into the day programs alone (waverley-frontage.ts), after balmoralStone27, so the night programs keep their bytes. ASSUMED
+ *  values, tuned from captures against the photo's boxes.
+ *  - `gable` (F6 gap 1: from the Mound the gable heads, x 300-350 y 150-200, MEASURED (146,144,129), as light as the body's (147,129,106)
+ *    at x 40-520 y 230-300 and greyer; R-wv2-b MEASURED (by this worker, in memory) attic and gables about (122,112,104) against its body's
+ *    (155,136,115), luma about 0.8 of the body, a warm grey): on the Mound's faces (west, south) the hotel's own paint stone over the
+ *    cornice (`from` m over P, faded in over a metre: gables, dormer cheeks, stacks) times `gable` (linear). It undoes wave 25's lift there
+ *    and darker: wave 25's scorers asked for the heads to meet the walls; both b415d3d0 scorers ask for them darker than the walls.
+ *  - `streak` (F6 gap 2: the soot one smooth grade on the Mound faces and gables; R-wv2-b: mottled streaking under the cornices and
+ *    sills): on the Mound's faces, soot streaks hanging from each course in `sources` (m over P), in world-space columns `cell` m wide
+ *    along the wall (one in `on` of them streaked), each a soft-edged stripe `width` of its column, `len` [min, max] m long, darkening up
+ *    to `dark`; a column at least about 6 px at the Mound's range, faded out where a column falls under `fade` px, so no speckle far off.
+ *  - `bays` (F1 gap: the Mound faces a flat window grid; R-wv2-b: shallow bay projections, a broken, shadowed surface): on the facade's
+ *    Mound faces the bays in groups of `group`, alternately standing forward and set back: a set-back group `back` of its tone, and in it
+ *    a shadow `shadow` [m wide, weight] cast by the forward group on its `side` (+1: higher u), soft over its width.
+ *  - `soffit` (F1 gap 1: the cornices shallow, east end x 300-940 y 380-620; R-wv2-a2: deep, shadowed cornices): under the main cornice
+ *    (the facade's top `cornice[0]` m, `cornice[1]` of its tone on the street fronts, `mound` on the Mound's sunlit faces) and under each
+ *    string course in `courses` (m over P: `course` [depth m, tone]), a hard-topped shadow on the wall, softening downward. */
+export const BALMORAL_W28={gable:[.66,.56,.56] as const,gableFrom:26.0,
+ streak:{sources:[8.2,12.78,16.48,20.08,23.6,25.5,29.0,32.5] as const,cell:1.3,on:.5,width:[.45,.8] as const,len:[1.6,4.2] as const,dark:.32,fade:[4,7] as const},
+ bays:{group:3,back:.9,shadow:[.7,.42] as const,side:1},
+ soffit:{cornice:[.9,.5] as const,mound:.72,courses:[4.3,8.2,12.0,15.6,19.2] as const,course:[.42,.62] as const}} as const;
+/** BALMORAL_W28 as GLSL for a Lambert fragment program after balmoralStone27: `gate` (a GLSL float) limits it to the hotel's stone (not
+ *  the tower's); `P` the hotel's street level; `facade` true in the facade's program (the bays and soffits run on its texture: `cornice`
+ *  the facade's top, m over P, `bay` its tile's width, m). Needs vNormal, vViewPosition and the hemisphere light (and vMapUv in the facade's program). */
+export function balmoralStone28(gate:string,P:number,facade:false|{cornice:number;bay:number}):string{
+ const W=BALMORAL_W28,S=W.streak,B=W.bays,O=W.soffit,f=(v:number)=>v.toFixed(4),v3=(a:readonly number[])=>`vec3(${a.map(f).join(',')})`;
+ const h=(x:string,k:number)=>`fract(sin((${x})*${f(k)})*43758.55)`;
+ return `
+// balmoral-stone-28-begin
+#if NUM_HEMI_LIGHTS > 0
+ {
+  float qFull = smoothstep(0.3,0.45,dot(hemisphereLights[0].skyColor,vec3(0.2126,0.7152,0.0722)))*(${gate});
+  vec3 qN = normalize((vec4(vNormal,0.0)*viewMatrix).xyz);
+  vec3 qW = cameraPosition - vViewPosition*mat3(viewMatrix);
+  float qH = qW.y-${f(P)};
+  float qMound = max(smoothstep(0.45,0.8,-qN.x),smoothstep(0.45,0.8,qN.z))*step(0.0,qH);
+  float qStreet = max(smoothstep(0.45,0.8,-qN.z),smoothstep(0.45,0.8,qN.x))*step(0.0,qH);
+  float qK = 1.0;
+  // wave 28 (BALMORAL_W28.streak): soot streaks hanging from the courses and the gables' ledges, world-space columns
+  float qA = (qW.x+qW.z)/${f(S.cell)};
+  float qCol = floor(qA);
+  float qX = fract(qA)-0.5;
+  float qWid = 0.5*mix(${f(S.width[0])},${f(S.width[1])},${h('qCol',5.17)});
+  float qIn = (1.0-smoothstep(qWid*0.25,qWid,abs(qX)))*step(1.0-${f(S.on)},${h('qCol',9.31)});
+  float qLen = mix(${f(S.len[0])},${f(S.len[1])},${h('qCol',2.71)});
+  float qSt = 0.0;${S.sources.map(y=>`
+  qSt = max(qSt,clamp(1.0-(${f(y)}-qH)/qLen,0.0,1.0)*smoothstep(0.0,0.15,${f(y)}-qH));`).join('')}
+  float qPx = fwidth(qA);
+  qK *= 1.0-${f(S.dark)}*qSt*qIn*qMound*(1.0-smoothstep(${f(1/S.fade[1])},${f(1/S.fade[0])},qPx));${facade?`
+  // wave 28 (BALMORAL_W28.bays): the Mound faces' bays in groups, alternately forward and set back, the forward group's shadow on the next
+  float qU = vMapUv.x/${f(B.group)};
+  float qBack = floor(qU)-2.0*floor(0.5*qU);
+  float qE = ${B.side>0?'fract(qU)':'1.0-fract(qU)'}*${f(B.group*facade.bay)};
+  qK *= mix(1.0,${f(B.back)}*(1.0-${f(B.shadow[1])}*(1.0-smoothstep(0.0,${f(B.shadow[0])},qE))),qBack*qMound);
+  // wave 28 (BALMORAL_W28.soffit): a hard-topped shadow under the main cornice and each string course
+  float qC = ${f(facade.cornice)}-qH;
+  float qSoff = (1.0-${f(O.cornice[1])})*step(0.0,qC)*(1.0-smoothstep(${f(O.cornice[0]*.55)},${f(O.cornice[0])},qC));
+${O.courses.map(y=>`
+  qSoff = max(qSoff,${f(1-O.course[1])}*step(0.0,${f(y)}-qH)*(1.0-smoothstep(${f(O.course[0]*.5)},${f(O.course[0])},${f(y)}-qH)));`).join('')}
+  qK *= 1.0-qSoff*(qStreet+${f((1-O.mound)/(1-O.cornice[1]))}*qMound);`:`
+  // wave 28 (BALMORAL_W28.gable): the Mound faces' gables, dormer cheeks and stacks darker than the walls, a warm grey
+  vec3 qG = mix(vec3(1.0),${v3(W.gable)},smoothstep(${f(W.gableFrom)},${f(W.gableFrom+1)},qH)*qMound);
+  diffuseColor.rgb *= mix(vec3(1.0),qG,qFull);`}
+  diffuseColor.rgb *= mix(1.0,qK,qFull);
+ }
+#endif
+// balmoral-stone-28-end`;
+}
