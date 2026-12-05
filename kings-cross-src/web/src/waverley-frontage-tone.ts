@@ -485,8 +485,12 @@ export function frontageSlate27(slates:readonly (readonly number[])[]):string{
 // deeper, and the facade's clean Mound stone lifted `lift` (linear) so the body's median holds.
 // pass 3 (the p2 capture: the body's median (137,120,98) at Mound x 40-520 y 230-300, down from main's (147,129,106), which matched
 // R-wv2-b): the lift 1.22 (was 1.1) and the set-back bays .85 (was .8).
+// pass 4 (the p3 LAND score's defects: the streaks repeat at an even ~12 px pitch on the Mound gables, x 190-250 y 125-220, and band
+// wv-overview x 590-670 y 290-340): two layers of columns at incommensurate pitches (`cells`, m), each column's centre shifted
+// as far as its width leaves room in the cell, its width, length and darkness its own, and each course a column hangs from kept or skipped per column (`skip`),
+// so the streaks fall unevenly, each tapered across its whole width (width .5-.95 of a cell); faded out where a column falls under `fade` px (was 4-7), so far views take none.
 export const BALMORAL_W28={gable:[.58,.57,.63] as const,gableFrom:26.0,
- streak:{sources:[8.2,12.78,16.48,20.08,23.6,25.5,29.0,32.5] as const,cell:1.6,on:.5,width:[.55,.9] as const,len:[2.4,4.6] as const,dark:.48,fade:[4,7] as const},
+ streak:{sources:[8.2,12.78,16.48,20.08,23.6,25.5,29.0,32.5] as const,cells:[1.6,2.7] as const,on:[.4,.35] as const,skip:.4,width:[.5,.95] as const,len:[1.4,4.6] as const,dark:.48,fade:[6,10] as const},
  bays:{group:3,back:.85,shadow:[1.0,.5] as const,side:1},
  soffit:{cornice:[.9,.5] as const,mound:.6,courses:[4.3,8.2,12.0,15.6,19.2] as const,course:[.5,.55] as const},lift:1.22} as const;
 /** BALMORAL_W28 as GLSL for a Lambert fragment program after balmoralStone27: `gate` (a GLSL float) limits it to the hotel's stone (not
@@ -507,16 +511,19 @@ export function balmoralStone28(gate:string,P:number,facade:false|{cornice:numbe
   float qStreet = max(smoothstep(0.45,0.8,-qN.z),smoothstep(0.45,0.8,qN.x))*step(0.0,qH);
   float qK = 1.0;
   // wave 28 (BALMORAL_W28.streak): soot streaks hanging from the courses and the gables' ledges, world-space columns
-  float qA = (qW.x+qW.z)/${f(S.cell)};
-  float qCol = floor(qA);
-  float qX = fract(qA)-0.5;
-  float qWid = 0.5*mix(${f(S.width[0])},${f(S.width[1])},${h('qCol',5.17)});
-  float qIn = (1.0-smoothstep(qWid*0.25,qWid,abs(qX)))*step(1.0-${f(S.on)},${h('qCol',9.31)});
-  float qLen = mix(${f(S.len[0])},${f(S.len[1])},${h('qCol',2.71)});
-  float qSt = 0.0;${S.sources.map(y=>`
-  qSt = max(qSt,clamp(1.0-(${f(y)}-qH)/qLen,0.0,1.0)*smoothstep(0.0,0.15,${f(y)}-qH));`).join('')}
-  float qPx = fwidth(qA);
-  qK *= 1.0-${f(S.dark)}*qSt*qIn*qMound*(1.0-smoothstep(${f(1/S.fade[1])},${f(1/S.fade[0])},qPx));${facade?`
+  float qK0 = 1.0;${S.cells.map((c,j)=>`
+  {
+   float qA${j} = (qW.x+qW.z)/${f(c)}+${f(.37*j)};
+   float qCol${j} = floor(qA${j})+${f(31*j)};
+   float qWid${j} = 0.5*mix(${f(S.width[0])},${f(S.width[1])},${h(`qCol${j}`,5.17)});
+   float qX${j} = fract(qA${j})-0.5-(0.5-qWid${j})*(2.0*${h(`qCol${j}`,7.77)}-1.0);
+   float qIn${j} = (1.0-smoothstep(0.0,qWid${j},abs(qX${j})))*step(1.0-${f(S.on[j]!)},${h(`qCol${j}`,9.31)});
+   float qLen${j} = mix(${f(S.len[0])},${f(S.len[1])},${h(`qCol${j}`,2.71)});
+   float qSt${j} = 0.0;${S.sources.map((y,i)=>`
+   qSt${j} = max(qSt${j},step(${f(S.skip)},${h(`qCol${j}+${f(i*13.1)}`,3.33)})*clamp(1.0-(${f(y)}-qH)/qLen${j},0.0,1.0)*smoothstep(0.0,0.15,${f(y)}-qH));`).join('')}
+   qK0 = min(qK0,1.0-${f(S.dark)}*(0.6+0.4*${h(`qCol${j}`,4.41)})*qSt${j}*qIn${j}*(1.0-smoothstep(${f(1/S.fade[1])},${f(1/S.fade[0])},fwidth(qA${j}))));
+  }`).join('')}
+  qK *= mix(1.0,qK0,qMound);${facade?`
   // wave 28 (BALMORAL_W28.bays): the Mound faces' bays in groups, alternately forward and set back, the forward group's shadow on the next
   float qU = vMapUv.x/${f(B.group)};
   float qBack = floor(qU)-2.0*floor(0.5*qU);

@@ -1002,6 +1002,8 @@ export const DORMER_PEDIMENT_W27={head:[1.6,1.2] as const,finial:[.2,.8] as cons
 // wave 28 (F1, frontage baseline b415d3d0 s1: the volutes 3-4 px dark specks at native size, east end about (469,303), (520,289),
 // (524,318), where a scroll needs 6-8 px with a lit upper curl): larger, `r` [.34,.5] m and `share` .8 (were .24-.4 and .6), about 6-9 px
 // across at the east end's 9 px/m, and the upper turn (`lit`) in the pale surround stone, its normal tipped `tip` up toward the sky.
+// pass 4 (the p3 score: the pale surround stone read as white flecks far off from the Mound, about (66,180), (200,161), (240,161), and at
+// night): the upper turn in the dressing stone, lit by its tipped normal alone.
 export const GABLE_SCROLL_W27={proud:.16,share:.8,r:[.34,.5] as const,seat:.03,curl:{edges:[165,75,-15,-105] as const,band:[.45,.55,.62,.7] as const,eye:.3},lit:{tip:.8}} as const;
 /** The volutes of a stepped outline (dutchGable's half and ledges, relative heights): [centre across, centre height, radius] each, at
  *  the foot of each scroll, none where a sight-line cap has cut the tier above. */
@@ -1020,12 +1022,12 @@ function scrollsOnSteps(half:readonly [number,number][],steps:readonly (readonly
  return out;
 }
 function gableScrolls(b:BalmoralBatches,scrolls:readonly [number,number,number][],face:(x:number,o:number,y:number)=>V3,n:V3,P:number,sides:readonly number[]=[-1,1]){
- const G=GABLE_SCROLL_W27,dress=C(BALMORAL_COLOURS.cornice),lit=C(BALMORAL_COLOURS.surround),shade=C(BALMORAL_COLOURS.headShade),d=Math.PI/180;
+ const G=GABLE_SCROLL_W27,dress=C(BALMORAL_COLOURS.cornice),shade=C(BALMORAL_COLOURS.headShade),d=Math.PI/180;
  for(const [cx,y,rs] of scrolls){const cy=P+y;
   for(const sd of sides){const at=(a:number,rr:number,o:number)=>face(sd*(cx+rr*Math.cos(a*d)),o,cy+rr*Math.sin(a*d));
    // pass 2: three quads of band, the eye, and the underside of its lowest turn (normal 60 degrees down); open inboard and under
    const A=G.curl.edges,w=G.curl.band;
-   for(let k=0;k<3;k++){const a0=A[k]!,a1=A[k+1]!;b.paint.poly([at(a0,rs*(1-w[k]!),G.proud),at(a1,rs*(1-w[k+1]!),G.proud),at(a1,rs,G.proud),at(a0,rs,G.proud)],undefined,k===0?{normal:unit([n[0],n[1]+G.lit.tip,n[2]]),color:lit}:{normal:n,color:dress});}
+   for(let k=0;k<3;k++){const a0=A[k]!,a1=A[k+1]!;b.paint.poly([at(a0,rs*(1-w[k]!),G.proud),at(a1,rs*(1-w[k+1]!),G.proud),at(a1,rs,G.proud),at(a0,rs,G.proud)],undefined,k===0?{normal:unit([n[0],n[1]+G.lit.tip,n[2]]),color:dress}:{normal:n,color:dress});}
    const e=rs*G.curl.eye;b.paint.poly([0,90,180,270].map(a=>at(a+45,e,G.proud*.4)),undefined,{normal:n,color:shade});
    b.paint.poly([at(A[2]!,rs,0),at(A[3]!,rs,0),at(A[3]!,rs,G.proud),at(A[2]!,rs,G.proud)],undefined,{facing:[0,-1,0],color:shade});}}
 }

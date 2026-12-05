@@ -70,7 +70,7 @@ test('wave 28 F1: the facade\'s Mound bays alternately set back with a cast shad
 
 test('wave 28 F1: volutes 6-8 px across at the east end\'s 9 px/m, the upper turn lit',()=>{
  const G=GABLE_SCROLL_W27;assert.ok(2*G.r[0]*9>=6&&2*G.r[1]*9<=9.5,'diameter 6-9 px');
- const g=(scene().group.getObjectByName('waverley-frontage-structure') as THREE.Mesh).geometry,c=g.getAttribute('color'),nn=g.getAttribute('normal'),k=rgb(BALMORAL_COLOURS.surround);
+ const g=(scene().group.getObjectByName('waverley-frontage-structure') as THREE.Mesh).geometry,c=g.getAttribute('color'),nn=g.getAttribute('normal'),k=rgb(BALMORAL_COLOURS.cornice);// pass 4: the dressing stone, lit by its tipped normal (the pale surround read as white flecks far off)
  let lit=0;for(let i=0;i<c.count;i++)if(Math.abs(c.getX(i)-k[0]!)<1e-3&&Math.abs(c.getY(i)-k[1]!)<1e-3&&Math.abs(c.getZ(i)-k[2]!)<1e-3&&nn.getY(i)>.5)lit++;
  assert.ok(lit/4>=20,`${lit/4} lit upper curls`);
 });
