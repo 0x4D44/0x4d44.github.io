@@ -1680,15 +1680,15 @@ export const SCOTT_W26={day:{body:[.98,1.01,.88],upper:[.95,.86,.79],tip:[.78,.7
  *  - gap 2, the faces between canopies flat (x 590-680 y 180-430): the corner piers (SCOTT_W25.pier) run the stage's height down to
  *    `pierFoot` m over the walk below (were the top 3.2 m), in SCOTT_W26.arris (1.13 to 1.7): lit arrises the stage's height; the stone
  *    beside and over the lancets in `panel`, a recessed panel in shade between the piers and the lit tracery.
- *  - gap 3, the silhouette (R-wv3-b densely crocketed and pinnacled at every stage, flying buttresses from the corner towers): from each
- *    buttress tower's slender spire at `flyer.foot` m a flying buttress `w` m wide and `h` m deep (foot, head; pass 1b: 0.55 m read as a
- *    pole crossing the lancets) in `side` and `under` of the stone (lit by the sun's bounce, never a dark rod) rises to the first open stage's corner
- *    pier at `flyer.head` m, `flyer.crockets` knobs `knob` m up the lower half of its back (clear of the stage under the walk: waverley-city-w7.test.ts); the canopies' finials `finial` m square rising `finialH` m (were
- *    0.18 and 0.54: sub-pixel); the walks' corner pinnacles `walkSpire` m (were SCOTT_GALLERY_WALK.spire, 2.2) with crockets at `walkAt`.
+ *  - gap 3, the silhouette (R-wv3-b densely crocketed and pinnacled at every stage): the stage-foot corner pinnacles' crockets
+ *    `crocket` m (SCOTT_PINNACLE.crocket, 0.38) standing `crocketOut` m out (0.17); the canopies' finials `finial` m square rising
+ *    `finialH` m (were 0.18 and 0.54: sub-pixel); the walks' corner pinnacles `walkSpire` m (were SCOTT_GALLERY_WALK.spire, 2.2) with
+ *    crockets at `walkAt`. (Pass 1 tried a flying buttress from each corner tower's spire to the first stage: straight 0.55 and 1.2 m
+ *    deep struts both read as dark girders across the lancets, so they are withdrawn; the towers' mapped walls end at 20 m.)
  *  - gap 4, the arch surrounds shallow (x 575-735 y 430-600): SCOTT_ARCH and SCOTT_ARCH_ROLL deeper (waverley-city-monuments.ts).
  *  ASSUMED sizes and tones, by eye off R-wv3-b; the triangles inside the wave's +600 allocation. */
 export const SCOTT_W27={reveal:.75,back:.6,ceiling:2,pierFoot:1.1,panel:.8,
- flyer:{foot:25.5,head:28.2,w:.5,h:[1.2,1.1],side:1.25,under:1.3,crockets:[.1,.25],knob:.3},finial:.3,finialH:1.6,walkSpire:3,walkAt:[.3,.65]} as const;
+ crocket:.46,crocketOut:.25,finial:.3,finialH:1.6,walkSpire:3,walkAt:[.3,.65]} as const;
 /** W20 C2 (318381d5 baselines, both city scorers: from wv-scott-monument the buttresses end in plain prisms and thin spikes, the plinth,
  *  x 635-690 y 595-625, a plain dark box; R-wv3-b's buttresses rise off a stepped platform, every pinnacle crocketed and finialled):
  *  (pass 2: the slim shafts' and lesser pinnacles' crockets withdrawn, invisible from the frozen view, the w20 p1 landing scorer) each buttress base (the `baseHeight` m OSM blocks under `baseMax` m2) stands in `steps`, each
@@ -1898,7 +1898,7 @@ export function buildWaverleyCityLandmarks(ground:Pick<Terrain,'rangeUnder'|'hei
    for(const [sx,sz]of [[1,1],[1,-1],[-1,1],[-1,-1]]){const q=ring.reduce((m,v)=>(v[0]-c[0])*sx+(v[1]-c[1])*sz>(m[0]-c[0])*sx+(m[1]-c[1])*sz?v:m),d=Math.hypot(q[0]-c[0],q[1]-c[1])||1,o=[q[0]-(q[0]-c[0])/d*h*1.5,q[1]-(q[1]-c[1])/d*h*1.5];
     const sq:[number,number][]=[[o[0]-h,o[1]-h],[o[0]+h,o[1]-h],[o[0]+h,o[1]+h],[o[0]-h,o[1]+h]];stoneShell(scott,sq,sb+y-.1,sb+y+.6);stonePyramid(scott,sq,sb+y+.6,sb+y+SCOTT_PINNACLE.height);
     // the crockets up its four arrises and the finial at its tip
-    const {crockets,crocket,crocketRise,crocketOut,finial,finialRise,height}=SCOTT_PINNACLE,box=(cx:number,cz:number,e:number):[number,number][]=>[[cx-e,cz-e],[cx+e,cz-e],[cx+e,cz+e],[cx-e,cz+e]];
+    const {crockets,crocketRise,finial,finialRise,height}=SCOTT_PINNACLE,{crocket,crocketOut}=SCOTT_W27,box=(cx:number,cz:number,e:number):[number,number][]=>[[cx-e,cz-e],[cx+e,cz-e],[cx+e,cz+e],[cx-e,cz+e]];
     for(const k of sq)for(const f of crockets){const ax=k[0]+(o[0]-k[0])*f,az=k[1]+(o[1]-k[1])*f,out=Math.hypot(k[0]-o[0],k[1]-o[1])||1,ay=sb+y+.6+(height-.6)*f;
      stonePyramid(scott,box(ax+(k[0]-o[0])/out*crocketOut,az+(k[1]-o[1])/out*crocketOut,crocket/2),ay-.05,ay-.05+crocketRise,LIT);}
     const tip=sb+y+height;stoneShell(scott,box(o[0],o[1],finial/2),tip-.25,tip+.1);stonePyramid(scott,box(o[0],o[1],finial/2),tip+.1,tip+finialRise);
@@ -2045,17 +2045,6 @@ gablets(ring,sb+t.top);pinnacles(below,y,ring,k<SCOTT_TIERS.length-1);if(k<SCOTT
   {const R=rectangleOf(at(T.scale)),v=[-R.u[1],R.u[0]],e=SCOTT_GABLET.crocket/2;
    for(const [sa,sz]of [[1,1],[1,-1],[-1,1],[-1,-1]])for(const f of SCOTT_GABLET.spireCrockets){const k=1-f,x=R.c[0]+(R.u[0]*sa*R.L+v[0]*sz*R.W)*k,z=R.c[1]+(R.u[1]*sa*R.L+v[1]*sz*R.W)*k,yy=sb+y+(p.height-y)*f;
     stonePyramid(scott,[[x-e,z-e],[x+e,z-e],[x+e,z+e],[x-e,z+e]],yy-.1,yy+e*3.5,LIT);}}
-  // W27: a flying buttress from each buttress tower's slender spire up to the first open stage's corner nearest it (SCOTT_W27.flyer)
-  {const Fl=SCOTT_W27.flyer,r0=at(SCOTT_TIERS[0].scale);
-   for(const t of towers){const ct=centre(t),dl=Math.hypot(c[0]-ct[0],c[1]-ct[1])||1,d:Pt=[(c[0]-ct[0])/dl,(c[1]-ct[1])/dl],sd:Pt=[-d[1],d[0]];
-    const q=r0.reduce((m,v)=>(v[0]-c[0])*-d[0]+(v[1]-c[1])*-d[1]>(m[0]-c[0])*-d[0]+(m[1]-c[1])*-d[1]?v:m),a:Pt=[ct[0]+d[0]*.3,ct[1]+d[1]*.3],ya=sb+Fl.foot,yb=sb+Fl.head;
-    const Q=(p:Pt,k:number,y:number):V3=>[p[0]+sd[0]*k*Fl.w/2,y,p[1]+sd[1]*k*Fl.w/2],L=Math.hypot(q[0]-a[0],q[1]-a[1]),up:V3=[-d[0]*(yb-ya),L,-d[1]*(yb-ya)];
-    scott.poly([Q(a,-1,ya),Q(a,1,ya),Q(q,1,yb),Q(q,-1,yb)],undefined,{facing:up,color:LIT});
-    const [ha,hb]=Fl.h,sideC:[number,number,number]=[Fl.side,Fl.side,Fl.side],underC:[number,number,number]=[Fl.under,Fl.under,Fl.under];
-    scott.poly([Q(a,1,ya-ha),Q(a,-1,ya-ha),Q(q,-1,yb-hb),Q(q,1,yb-hb)],undefined,{facing:[-up[0],-up[1],-up[2]],color:underC});
-    for(const k of [-1,1])scott.poly([Q(a,k,ya-ha),Q(q,k,yb-hb),Q(q,k,yb),Q(a,k,ya)],undefined,{facing:[sd[0]*k,0,sd[1]*k],color:sideC});
-    for(const f of Fl.crockets){const x=a[0]+(q[0]-a[0])*f,z=a[1]+(q[1]-a[1])*f,yy=ya+(yb-ya)*f,e=Fl.knob/2;
-     stonePyramid(scott,[[x-e,z-e],[x+e,z-e],[x+e,z+e],[x-e,z+e]],yy-.05,yy+Fl.knob*1.6,LIT);}}}
  }
  const stone=scottSoot(material('stone').clone() as THREE.MeshLambertMaterial,{from:sb+spirePart.minHeight,to:sb+SCOTT_TIERS[1].top,fade:sb+SCOTT_TIERS[2].top,tip:sb+SCOTT_TIERS.at(-1)!.top,foot:sb+spirePart.height-spirePart.roofHeight,axis:centre(ringOf(spirePart.ring))});stone.color.setHex(SCOTT_STONE);stone.vertexColors=true;
  add(group,scott,stone,'waverley-scott-monument');

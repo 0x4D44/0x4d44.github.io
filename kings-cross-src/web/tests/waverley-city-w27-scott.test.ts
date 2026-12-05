@@ -1,5 +1,5 @@
 // Wave 27 city (C2): the 1abe832f baselines' gaps on wv-scott-monument against R-wv3-b: lit reveals and back faces in the stage
-// openings, lit corner piers the stage's height between shaded panels, flying buttresses from the corner towers, finials and walk
+// openings, lit corner piers the stage's height between shaded panels, finials and walk
 // pinnacles that read at native size, deeper arch mouldings. Read through the module namespace, so it runs (and fails) before the change.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -8,7 +8,7 @@ import * as City from '../src/waverley-city.ts';
 import * as Mon from '../src/waverley-city-monuments.ts';
 import {buildWaverleyCityLandmarks,SCOTT_TIERS} from '../src/waverley-city.ts';
 
-type W27={reveal:number;back:number;ceiling:number;pierFoot:number;panel:number;flyer:{foot:number;head:number;w:number;h:readonly [number,number];side:number;under:number;crockets:readonly number[];knob:number};finial:number;finialH:number;walkSpire:number;walkAt:readonly number[]};
+type W27={reveal:number;back:number;ceiling:number;pierFoot:number;panel:number;crocket:number;crocketOut:number;finial:number;finialH:number;walkSpire:number;walkAt:readonly number[]};
 const w27=()=>{const W=(City as unknown as {SCOTT_W27?:W27}).SCOTT_W27;assert.ok(W,'SCOTT_W27');return W;};
 const flat={heightAt:()=>0,rangeUnder:()=>({min:0,max:0,mean:0})};
 const mesh=<T>(fn:(p:THREE.BufferAttribute,c:THREE.BufferAttribute,n:THREE.BufferAttribute)=>T):T=>{const built=buildWaverleyCityLandmarks(flat);
@@ -36,19 +36,15 @@ test('W27 C2 gap 2: the corner piers run the stage\'s height in the lit arris; t
   assert.ok(panel>=4*3*4,`stage ${k}: ${panel} panel corners`);}});
 });
 
-test('W27 C2 gap 3: a flying buttress from each corner tower to the first stage; finials and walk pinnacles at native size',()=>{
- const W=w27(),F=W.flyer;
- assert.ok(F.head>F.foot+2&&F.foot>20&&F.head<SCOTT_TIERS[0].top,`flyer ${F.foot} to ${F.head} m`);
- assert.ok(F.w>=.35&&F.knob>=.25,'about 3 px or more at the frozen view (wave-26: sub-pixel members bead)');
- // pass 1b: 0.55 m deep in the stone's own tone read as a dark pole across the lancets: a deep slab, its sides and underside lit
- assert.ok(F.h.every(h=>h>=1)&&F.side>1&&F.under>1,`flyer ${F.h.join('/')} m deep, side ${F.side}, under ${F.under}`);
- assert.ok(W.finial>=.25&&W.finialH>=1.2,`finial ${W.finial}x${W.finialH}`);
+test('W27 C2 gap 3: the corner pinnacles\' crockets, the canopy finials and the walk pinnacles at native size',()=>{
+ const W=w27(),P=City.SCOTT_PINNACLE;
+ assert.ok(W.crocket>P.crocket&&W.crocketOut>P.crocketOut,`crockets ${W.crocket} out ${W.crocketOut} over ${P.crocket}/${P.crocketOut}`);
+ assert.ok(W.finial>=.25&&W.finialH>=1.2,`finial ${W.finial}x${W.finialH} (wave-26: sub-pixel members bead)`);
  assert.ok(W.walkSpire>City.SCOTT_GALLERY_WALK.spire&&W.walkAt.length>=2,'taller, more crocketed walk pinnacles');
- // sloped faces between the flyer's foot and head: its top (lit) and its underside, one of each for each of the four towers
- mesh((p,c,n)=>{let top=0,under=0;for(let i=0;i<p.count;i++){const y=p.getY(i),ny=n.getY(i),h=Math.hypot(n.getX(i),n.getZ(i));
-   if(y<F.foot-F.h[0]-.01||y>F.head+.01||h<.3||Math.abs(ny)<.3)continue;
-   if(ny>0&&grey(c,i,Mon.SCOTT_FACES.lit))top++;else if(ny<0&&grey(c,i,F.under))under++;}
-  assert.ok(top>=4*4&&under>=4*4,`${top} flyer top, ${under} underside corners`);});
+ // the finials and walk pinnacles built: the monument's highest point over each stage but the last rises past the old walk pinnacles'
+ // tips (the walk at the stage's top, its parapet 0.95 m, a 0.15 m shaft and the 2.2 m spire)
+ mesh(p=>{const Wk=City.SCOTT_GALLERY_WALK;for(const t of SCOTT_TIERS.slice(0,-1)){let top=-Infinity;for(let i=0;i<p.count;i++){const y=p.getY(i);if(y>t.top&&y<t.top+5)top=Math.max(top,y);}
+  assert.ok(top>t.top+Wk.parapet+.15+Wk.spire+.3,`stage to ${t.top}: top ${top.toFixed(2)}`);}});
 });
 
 test('W27 C2 gap 4: the arch orders and hood cut deeper',()=>{
