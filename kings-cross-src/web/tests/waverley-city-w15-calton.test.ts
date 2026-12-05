@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {buildWaverleyScene} from '../src/waverley-scene.ts';
-import {caltonCrag,CALTON_CRAG,NELSON,NELSON_FORM} from '../src/waverley-city-monuments.ts';
+import {caltonCrag,CALTON_CRAG,NELSON,NELSON_FORM,nelsonSeat} from '../src/waverley-city-monuments.ts';
 import {CALTON_ROAD_BLOCK} from '../src/waverley-city.ts';
 import {gorseShare} from '../src/waverley-backdrop.ts';
 import {cragCrowns,CRAG_CROWN} from '../src/waverley-city-ground.ts';
@@ -45,7 +45,7 @@ test('W15 C4: the ground ramp under the Calton crag wears the crag map on a vert
 test('W15 C4: Nelson slimmer than wave 7 and stepping in like a telescope, each of its five stages 0.3 m a side or more narrower',()=>{
  const m=mesh('waverley-city-monuments'),P=m.geometry.getAttribute('position');
  const drum=data.buildings.find(b=>b.id===NELSON.drum)!,c=drum.outer.reduce((a,v)=>[a[0]+v[0]/drum.outer.length,a[1]+v[1]/drum.outer.length],[0,0]);
- const ground=scene.terrain.rangeUnder(data.buildings.find(b=>b.id===NELSON.base)!.outer,1).min,stage=(drum.height-drum.minHeight)/5;
+ const ground=nelsonSeat(scene.terrain,drum.outer.reduce((q,v)=>[q[0]+v[0]/drum.outer.length,q[1]+v[1]/drum.outer.length],[0,0]) as [number,number]) /* re-pinned W29 (deliberate, same tolerance): Nelson seated on the summit (NELSON_SEAT) */,stage=(drum.height-drum.minHeight)/5;
  // each stage's shaft radius just over its foot
  const r=[0,1,2,3,4].map(i=>{const y=ground+drum.minHeight+i*stage+.01;let best=Infinity;for(let k=0;k<P.count;k++)if(Math.abs(P.getY(k)-y)<.02){const d=Math.hypot(P.getX(k)-c[0],P.getZ(k)-c[1]);if(d<10)best=Math.min(best,d);}return best;});
  for(let i=1;i<5;i++)assert.ok(r[i-1]-r[i]>=.3-1e-6,`stage ${i+1} ${r[i].toFixed(2)} m under stage ${i} ${r[i-1].toFixed(2)} m`);

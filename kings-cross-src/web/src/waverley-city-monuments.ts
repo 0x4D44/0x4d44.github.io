@@ -302,9 +302,9 @@ export const CALTON_CRAG={...CASTLE_CRAG,box:[262,356,-160,-100],
   *  cast): grey-brown, red at most 8 over green, about 1.7 times the W26 tones' value, so the face in shade lands near 45-50 luma. ASSUMED. */
  /** W29 C4 (both city baselines, 47e0174d: the crag, d2 x 230-420, y 350-460, (56,58,39) "olive-brown", R-wv3-d2 "warmer reddish-brown
   *  rock"; MEASURED in R-wv3-d2 x 220-520, y 320-450, its rock pixels (red over green) (74,66,47), red 1.13 and blue 0.72 of green, against
-  *  the capture's (62,55,46), blue 0.83 of green): each W27 tone's red 1.14, green 1.06 and blue 0.88 times, red 13-17 over green, the
-  *  blue well under it, about 6% lighter. ASSUMED. */
- tones:['#695b46','#73634b','#5b4e3d','#79684e','#655743'] as const,smooth:3,lift:-.25,rough:.4,fall:0,band:1,face:.9,
+  *  the capture's (62,55,46), blue 0.83 of green): each W27 tone's red 1.14, green 1.06 and blue 0.95 times (own capture p1: at 0.88 the box read yellow,
+  *  blue 32), red 13-17 over green, the blue under it, about 6% lighter. ASSUMED. */
+ tones:['#695b4c','#736351','#5b4e42','#796855','#655748'] as const,smooth:3,lift:-.25,rough:.4,fall:0,band:1,face:.9,
  /** wave 4 (scorer: a faint brown zig-zag stripe along the crag in wv-overview): the face height swings over a 48 m wave, not from one 3 m
   *  section to the next, so the face's foot (where the ground has fallen that far) no longer zig-zags across the slope. ASSUMED. */
  jitterWave:48,
@@ -1154,7 +1154,10 @@ export const CALTON_BUSH={cell:2.6,r:[.3,.56] as const,small:.6,lump:.16,dark:[.
  *  at the d2 eye's ~5 px a metre), each block's value +-`amp` and its warmth +-`warm` (red up and blue down, or the reverse) by hash, the
  *  joints between `dark` deep and `joint` px wide. Faded out while a block spans under `minPx` px tall, so the far views do not speckle.
  *  Zero triangles. ASSUMED sizes and tones, after R-wv3-d2. */
-export const CALTON_BLOCKS={cell:[2.2,1.4] as const,amp:.17,warm:.16,dark:.42,joint:1,minPx:[3,5] as const} as const;
+/** Own capture (p1): blocks 2.2 by 1.4 m, every one outlined at .42, read as crazy paving, a laid wall: the blocks upright columns `cell`
+ *  1.5 by 2.6 m (the Calton andesite's jointing), and only the blocks under `edged` by hash outlined, at `dark` .3, so the joints run
+ *  broken. ASSUMED. */
+export const CALTON_BLOCKS={cell:[1.5,2.6] as const,amp:.17,warm:.16,dark:.3,joint:1,edged:.5,minPx:[3,5] as const} as const;
 /** GLSL for CALTON_BUSH: `vec4 caltonBush( vec2 uv, float t, bool zy, float px, out float shade )` (rgb the bushes' colour, a their cover)
  *  and `float caltonCleft( vec2 uv, float t, float px )` (the rock's multiplier). `noise` names a value noise in [0, 1) declared before it;
  *  `field` is a GLSL expression in `vec3 q` (a world point) giving the scrub field's share there, 0 to 1. */
@@ -1203,6 +1206,7 @@ vec3 caltonBlocks( vec2 uv, float t, float px ) {
  float jw = ${f(K.joint)} * px / ${f(K.cell[1])};
  float jn = 1.0 - smoothstep( jw, 2.0 * jw, d2 - d1 );
  float bt = caltonBushHash( best + floor( t / 8.0 ) + 21.3 ), bw = caltonBushHash( best + 47.9 ) - 0.5;
+ jn *= step( caltonBushHash( best + 63.1 ), ${f(K.edged)} );
  float fade = 1.0 - smoothstep( ${f(K.cell[1]/K.minPx[1])}, ${f(K.cell[1]/K.minPx[0])}, px );
  vec3 m = ( 1.0 + ${f(K.amp)} * ( 2.0 * bt - 1.0 ) ) * ( 1.0 - ${f(K.dark)} * jn ) * vec3( 1.0 + ${f(K.warm)} * bw, 1.0, 1.0 - ${f(K.warm)} * bw );
  return mix( vec3( 1.0 ), m, fade );

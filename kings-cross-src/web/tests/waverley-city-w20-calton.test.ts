@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import {buildWaverleyScene} from '../src/waverley-scene.ts';
 import {GORSE_PATCH} from '../src/waverley-backdrop.ts';
 import {CALTON_SCRUB,CALTON_LAWN,CALTON_ROCK_FACE,CALTON_ROAD_BLOCK} from '../src/waverley-city.ts';
-import {governorsHouse,GOVERNORS_HOUSE,NELSON,NELSON_FORM,OBELISK_FORM} from '../src/waverley-city-monuments.ts';
+import {governorsHouse,GOVERNORS_HOUSE,NELSON,NELSON_FORM,OBELISK_FORM,nelsonSeat} from '../src/waverley-city-monuments.ts';
 import {Batch} from '../src/materials.ts';
 import {unpackWaverleyScene} from '../../core/waverley-data.ts';
 import sceneFile from '../src/data/waverley-scene.json' with {type:'json'};
@@ -47,7 +47,7 @@ test('W20 C4: Nelson broader and in the obelisk\'s sooted stone, its crown still
  const m=scene.group.getObjectByName('waverley-city-monuments') as THREE.Mesh,P=m.geometry.getAttribute('position');
  const drum=data.buildings.find(b=>b.id===NELSON.drum)!,c=drum.outer.reduce((a,v)=>[a[0]+v[0]/drum.outer.length,a[1]+v[1]/drum.outer.length],[0,0]);
  // the first stage's shaft just over its foot (as the W15 telescope test reads it)
- const y=scene.terrain.rangeUnder(data.buildings.find(b=>b.id===NELSON.base)!.outer,1).min+drum.minHeight+.01;
+ const y=nelsonSeat(scene.terrain,drum.outer.reduce((q,v)=>[q[0]+v[0]/drum.outer.length,q[1]+v[1]/drum.outer.length],[0,0]) as [number,number]) /* re-pinned W29 (deliberate, same tolerance): Nelson seated on the summit (NELSON_SEAT) */+drum.minHeight+.01;
  let r=Infinity;for(let i=0;i<P.count;i++)if(Math.abs(P.getY(i)-y)<.02){const d=Math.hypot(P.getX(i)-c[0],P.getZ(i)-c[1]);if(d<10)r=Math.min(r,d);}
  assert.ok(r>=3.4&&r<5,`Nelson's first stage ${r.toFixed(2)} m in radius`);
 });

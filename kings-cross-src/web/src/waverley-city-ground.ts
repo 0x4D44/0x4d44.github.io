@@ -595,7 +595,7 @@ export function placeTrees(ground:Pick<Terrain,'heightAt'>,footprints:Footprints
  if(LANDUSE===WAVERLEY_LANDUSE)for(const t of out)if(t.hanging&&inBox(t,CALTON_SHOULDER.box))t.full=true;
  // W29 C4: fewer, larger crowns on the hillside under the Governor's House (CALTON_THIN)
  if(LANDUSE===WAVERLEY_LANDUSE){const H=CALTON_THIN,keep=out.filter(t=>!(t.hanging&&inBox(t,H.box))||hash(t.x,t.z,H.seed)>=H.share);
-  for(const t of keep)if(t.hanging&&inBox(t,H.box)){const k=lerp(H.grow,hash(t.x,t.z,H.seed+1)),h=Math.min(TREE_SIZE.wood[1],t.height*k);t.crown=Math.min(t.crown*h/t.height,footprints.clearance(t.x,t.z,t.crown*h/t.height));t.height=h;}
+  for(const t of keep)if(t.hanging&&inBox(t,H.box)&&outlookGround(t.x,t.z)===undefined){ /* a viewing place keeps its outlook (OUTLOOK): none grown there */const k=lerp(H.grow,hash(t.x,t.z,H.seed+1)),h=Math.min(TREE_SIZE.wood[1],t.height*k);t.crown=Math.min(t.crown*h/t.height,footprints.clearance(t.x,t.z,t.crown*h/t.height));t.height=h;}
   out.length=0;out.push(...keep);}
  // W26 C4: no massed tree on the Salisbury Crags' face (onSalisburyFace: the blue-grey speckles in wv-calton-hill-d2, x 1215-1260)
  if(LANDUSE===WAVERLEY_LANDUSE)return out.filter(t=>t.kind==='tree'||!onSalisburyFace(t.x,t.z,t.y));
