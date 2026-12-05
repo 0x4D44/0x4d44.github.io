@@ -12,10 +12,12 @@ import { pickBag, fitBody, wearBag, stepBag, dropBag } from './bags.js';
 import { makeHaggis, followStep, poseHaggis, poseLead } from './haggis.js';
 import { BLINK, blinkStep, eyeRig, gazeStep, makeEyes, makeLids } from './blink.js';
 import { buildSmile, smileMesh, mouthParts } from './smile.js';
+import { smoothHead, faceDetail, poreCanvas } from './face.js';
 import { EXPR, moodStep, chatStep } from './expr.js';
 import { PROX, LOOK, chooseSpot, newAttention, attend } from './waiting.js';
 import { LookRig } from './look_three.js';
 export const SKIN_SSS = { wrap: 0.45, col: [0.55, 0.22, 0.14], sheen: 0.22 };   // the skin's subsurface approximation (_skinShader)
+export const SKIN_FACE = { cavity: 0.5, flush: [1.06, 0.84, 0.8], shine: 0.38, bump: 0.45, poreRepeat: 40 };   // how the skin shader uses face.js's terms: darkening in the cavities, the flush's tint, the shine's cut in roughness; the pores
 export const EYE_WET = 0.9;   // how strongly the eyes mirror their small room (_eyeRoom)
 export const PET_OWNER = 'adult_string_vest';   // the man in the string vest walks a haggis (haggis.js)
 import { dressTee, undressTee, takePrint, releasePrint, printAtlas, teeColour, TEE } from './tees.js';
@@ -304,6 +306,7 @@ export class AnimCrowd {
   /** the bodyfit.js fits of the full-detail model (people.glb) */
   _fitFull(c) {
     const T = this.THREE, n = c.node, f = this.fit[c.id], sk = this._skirted(c);
+    f.face = this._faceFit(n);   // first: the scalp and the trims below share the skin's attributes, and should see the smoothed head
     if (/kilt|skirt|highland/.test(c.outfit) && !/trews/.test(c.outfit)) this._extendHem(n);
     f.sleeves = this._sleeveTubes(n);
     f.hair = fitHair(T, n);
@@ -321,6 +324,13 @@ export class AnimCrowd {
     f.skinHid = SKIN_UNDER[c.id] ? this._hideSkinUnder(n, SKIN_UNDER[c.id].re || SKIN_UNDER[c.id], SKIN_UNDER[c.id].back) : 0;
     f.shoeTop = this._pushOut(n, /shoe|sneaker|boot|flats/i, 0.007);   // the sock or boot top held just off the shin, so the calf does not come through it in teeth
     f.shoes = fitShoes(T, n);   // a stiff shoe that bends at the ball of the foot (the full-detail model only: the simplified one's few big faces gain nothing from it, and it is seen from beyond ~11 m)
+  }
+  /** the full model's head: smoothed (face.js smoothHead), and the per-vertex face terms the skin shader reads (faceDetail: cavity, flush, shine) */
+  _faceFit(root) {
+    const T = this.THREE; let skin = null, eye = null;
+    root.traverse((m) => { if (!m.isSkinnedMesh || !m.material || !m.geometry) return; const nm = m.material.name || ''; if (/^skin_/.test(nm)) skin = skin || m; else if (/^eye_/.test(nm)) eye = eye || m; });
+    if (!skin) return null;
+    return { added: smoothHead(T, skin, { eyes: eye }), detail: faceDetail(T, skin, eye) };
   }
   /** the fits of the simplified model (people_lod.glb). Its cloth is made of far bigger flat faces, so its hidden skin gives way more; its own skin is too coarse to
    *  measure the legs on, so it takes the full model's leg radii - measured now when both are here, else the same numbers from legradii.js (tools/legradii.mjs). */
@@ -386,6 +396,8 @@ export class AnimCrowd {
   }
   /** the skin's subsurface approximation (see _materialPasses): wrap lighting, the part past the terminator tinted SKIN_SSS.col, and a faint sheen */
   _skinShader(mt) {
+    if (mt._skinHook) return;   /* (a material's own property, not userData: a clone does not copy it, nor the hook; two crowds can share one loaded model's materials) */
+    mt._skinHook = true;
     const T = this.THREE, S = SKIN_SSS, prev = mt.onBeforeCompile, pk = mt.customProgramCacheKey;
     if (mt.isMeshPhysicalMaterial) { mt.sheen = S.sheen; mt.sheenRoughness = 0.55; mt.sheenColor = new T.Color(1, 0.82, 0.74); }
     const chunk = T.ShaderChunk.lights_physical_pars_fragment, a = 'float dotNL = saturate( dot( geometryNormal, directLight.direction ) );', b = 'reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );';
@@ -393,9 +405,27 @@ export class AnimCrowd {
     const col = 'vec3(' + S.col.map((x) => x.toFixed(3)).join(', ') + ')', w = S.wrap.toFixed(3);
     const patched = chunk.replace(a, 'float rawNL = dot( geometryNormal, directLight.direction ); float dotNL = saturate( rawNL ); vec3 sssIrr = directLight.color * ' + col + ' * ( saturate( ( rawNL + ' + w + ' ) / ( 1.0 + ' + w + ' ) ) - dotNL );')
       .replace(b, 'reflectedLight.directDiffuse += ( irradiance + sssIrr ) * BRDF_Lambert( material.diffuseColor );');
-    mt.onBeforeCompile = function (sh, r) { if (prev) prev.call(this, sh, r); sh.fragmentShader = sh.fragmentShader.replace('#include <lights_physical_pars_fragment>', patched); };
-    mt.customProgramCacheKey = function () { return (pk ? pk.call(this) : '') + '|sss1'; };
+    const F = SKIN_FACE, f3 = (x) => x.toFixed(3);
+    mt.defaultAttributeValues = Object.assign({}, mt.defaultAttributeValues, { aFace: [0, 0, 0] });   // (a mesh without aFace - the simplified model, the legs - reads none)
+    const pores = this._pores(); if (pores && !mt.bumpMap) { mt.bumpMap = pores; mt.bumpScale = F.bump; }
+    mt.onBeforeCompile = function (sh, r) {
+      if (prev) prev.call(this, sh, r);
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aFace;\nvarying vec3 vFace;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvFace = aFace;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vFace;')
+        .replace('#include <lights_physical_pars_fragment>', patched)
+        .replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb *= 1.0 - ' + f3(F.cavity) + ' * vFace.x;\ndiffuseColor.rgb *= mix( vec3( 1.0 ), vec3( ' + F.flush.map(f3).join(', ') + ' ), vFace.y );')
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor *= 1.0 - ' + f3(F.shine) + ' * vFace.z;')
+        .replace('#include <aomap_fragment>', '#include <aomap_fragment>\nreflectedLight.indirectDiffuse *= 1.0 - vFace.x;\nreflectedLight.indirectSpecular *= 1.0 - vFace.x;');
+    };
+    mt.customProgramCacheKey = function () { return (pk ? pk.call(this) : '') + '|sss2'; };
     mt.needsUpdate = true;
+  }
+  /** the pores' bump texture (face.js poreCanvas), made once, tiled finely over the skin's UVs */
+  _pores() {
+    if (this._poreTex !== undefined) return this._poreTex; this._poreTex = null;
+    const cv = poreCanvas(256); if (!cv) return null;
+    const T = this.THREE, t = new T.CanvasTexture(cv); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(SKIN_FACE.poreRepeat, SKIN_FACE.poreRepeat); t.colorSpace = T.NoColorSpace; t.anisotropy = 4;
+    this._poreTex = t; return t;
   }
   /** a small room for the eyes to mirror: dim walls, a pale floor, and two soft bright panels above and in front (a window, a strip light) - the catchlights */
   _eyeRoom() {
@@ -426,7 +456,7 @@ export class AnimCrowd {
       // ch. 16): the direct light wrapped round past the terminator, the wrapped part tinted the colour of blood under skin; and a faint sheen (the down on skin).
       for (const c of this.chars) for (const r of [c.node, c.lodNode]) if (r) r.traverse((m) => { const mt = m.isMesh && m.material; if (!mt || !/^(skin_|legs_skin_)/.test(mt.name || '')) return; const done = this._sssDone || (this._sssDone = new WeakSet()); if (done.has(mt)) return; done.add(mt); this._skinShader(mt); });   /* (a WeakSet, not userData: a material cloned later - the faces' own copies - carries userData over but not the shader hook) */
       // eyes: wet, so they mirror the room - without anything to mirror they were dull painted marbles with no catchlight. A small made-up room (eyeRoom) for them alone
-      for (const c of this.chars) for (const r of [c.node, c.lodNode]) if (r) r.traverse((m) => { const mt = m.isMesh && m.material; if (!mt || !/^eye_/.test(mt.name || '') || mt.userData.wet) return; mt.userData.wet = true; mt.envMap = this._eyeRoom(); mt.envMapIntensity = EYE_WET; mt.roughness = 0.06; mt.needsUpdate = true; });
+      for (const c of this.chars) for (const r of [c.node, c.lodNode]) if (r) r.traverse((m) => { const mt = m.isMesh && m.material; if (!mt || !/^eye_/.test(mt.name || '') || mt.userData.wet) return; mt.userData.wet = true; mt.envMap = this._eyeRoom(); mt.envMapIntensity = EYE_WET; mt.roughness = 0.06; if (mt.isMeshPhysicalMaterial) { mt.clearcoat = 1; mt.clearcoatRoughness = 0.04; } mt.needsUpdate = true; });   /* (a clear coat: the cornea over the iris) */
   }
   /** people.glb has arrived (after a crowd was built from people_lod.glb alone): fit it and let the nearest people swap up to it, a couple a frame, in update().
    *  Measurements so far came from the simplified model; they are dropped so that from now on they come from the full one, as they would have. */
