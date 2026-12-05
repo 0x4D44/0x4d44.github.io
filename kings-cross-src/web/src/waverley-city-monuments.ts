@@ -311,7 +311,9 @@ export const CALTON_CRAG={...CASTLE_CRAG,box:[262,356,-160,-100],
  /** W13 C4 (both city scorers, 30f13284: "smooth tilted panels" under the scrub, wv-calton-hill-d2 x 190-420, y 320-470): each 4 m cell
   *  of the up-facing ledge takes one of these, the ground's scrub green among darker moss and paler grass, so a ledge is mottled, not one
   *  smooth olive slab; all green, so the wave-5 ledge still melts into the slope from above. ASSUMED tones. */
- scrubMottle:['#45502c','#2f3a20','#5e6634','#4b4d2e','#3a4628','#6b7038','#283220'] as const, // pass 2: wider (own capture: p1's read as one olive)
+ // W27 pass 3 (own capture p2: the taller cliff's flatter top shelf, lit full sun, showed its palest mottles '#5e6634' and '#6b7038' as
+ // lime patches in wv-waverley-bridge-mound x 790-900 and wv-overview): those two dropped, the darker five kept
+ scrubMottle:['#45502c','#2f3a20','#4b4d2e','#3a4628','#283220'] as const, // pass 2: wider (own capture: p1's read as one olive)
  /** wave 5: blended corner colours (crisp cells cut the face into dark saw-teeth from above, wv-overview) and a lighter joint lean. */
  crisp:false,jointTilt:.15,endShade:1,
  /** wave 5: scrub only where a corner faces up past `scrubUp`, and the ground's colour on the last `footRows` rows (was 3): at .55 and
