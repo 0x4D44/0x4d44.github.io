@@ -483,10 +483,12 @@ export function frontageSlate27(slates:readonly (readonly number[])[]):string{
 // warm grey (G/R 0.92, B/R 0.87); the streaks, bays and soffits faint at native size, the body's median down 7): the gable's tint
 // greyer and a little darker, the streaks wider, longer and darker, the set-back bays and their shadow deeper, the Mound's soffits
 // deeper, and the facade's clean Mound stone lifted `lift` (linear) so the body's median holds.
+// pass 3 (the p2 capture: the body's median (137,120,98) at Mound x 40-520 y 230-300, down from main's (147,129,106), which matched
+// R-wv2-b): the lift 1.22 (was 1.1) and the set-back bays .85 (was .8).
 export const BALMORAL_W28={gable:[.58,.57,.63] as const,gableFrom:26.0,
  streak:{sources:[8.2,12.78,16.48,20.08,23.6,25.5,29.0,32.5] as const,cell:1.6,on:.5,width:[.55,.9] as const,len:[2.4,4.6] as const,dark:.48,fade:[4,7] as const},
- bays:{group:3,back:.8,shadow:[1.0,.5] as const,side:1},
- soffit:{cornice:[.9,.5] as const,mound:.6,courses:[4.3,8.2,12.0,15.6,19.2] as const,course:[.5,.55] as const},lift:1.1} as const;
+ bays:{group:3,back:.85,shadow:[1.0,.5] as const,side:1},
+ soffit:{cornice:[.9,.5] as const,mound:.6,courses:[4.3,8.2,12.0,15.6,19.2] as const,course:[.5,.55] as const},lift:1.22} as const;
 /** BALMORAL_W28 as GLSL for a Lambert fragment program after balmoralStone27: `gate` (a GLSL float) limits it to the hotel's stone (not
  *  the tower's); `P` the hotel's street level; `facade` true in the facade's program (the bays and soffits run on its texture: `cornice`
  *  the facade's top, m over P, `bay` its tile's width, m). Needs vNormal, vViewPosition and the hemisphere light (and vMapUv in the facade's program). */
