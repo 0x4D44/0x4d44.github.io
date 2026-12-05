@@ -39,7 +39,7 @@ test('W28 C2 silhouette: crockets 0.35 m or more up each stage\'s corner piers f
 });
 
 test('W28 C2 stone: by day the sun on the stone lifted and a broad weathering, both 1 after dark; nothing without the base',()=>{
- const W=w28(),f=(v:number)=>v.toFixed(3);assert.ok(W.sun>1.2&&W.sun<2,`sun ${W.sun}`);assert.ok(W.weather[0]>=.8&&W.weather[1]<=1.2,`weather ${W.weather}`);
+ const W=w28(),f=(v:number)=>v.toFixed(3);assert.ok(W.sun>1.1&&W.sun<2,`sun ${W.sun}`); // pass 3b: 1.9 to 1.2 (the front pier's sunlit strips read as pale flecks)assert.ok(W.weather[0]>=.8&&W.weather[1]<=1.2,`weather ${W.weather}`);
  const s=frag(0),plain=frag();
  assert.ok(s.includes(`reflectedLight.directDiffuse *= mix( ${f(W.sun)}, 1.0, clamp( uScottNight, 0.0, 1.0 ) );`),'the day sun, gated on the night level');
  assert.ok(s.includes(`mix( ${f(W.weather[0])}, ${f(W.weather[1])}, smoothstep( 0.25, 0.75, scottNoise(`)&&s.includes('), 1.0, clamp( uScottNight, 0.0, 1.0 ) );\n#ifdef USE_COLOR'),'the weathering, 1 after dark');

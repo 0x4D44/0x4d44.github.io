@@ -1850,7 +1850,9 @@ export const SCOTT_W27={reveal:.75,back:.6,ceiling:2,pierFoot:1.1,panel:.8,
  *  - the left flyer a dark wedge at 4x: the top `flyerBand` m of each flyer's sides in `flyerEdge`, a lit coping edge.
  *  Pass 3 (w28 p2 scorer: still pale cool 1-2 px flecks up the shaded front pier, x 645-668 y 350-420, 254 pixels 35 over the box's
  *  median against BASE's 54): the source was the crockets' own up-tilted faces taking the sky's light; each now carries the normal of
- *  the pier face it stands on, so it is lit or shaded with that face. And the arcade's sills `edge` 1.3 to 1.5 (the lancets read as
+ *  the pier face it stands on, so it is lit or shaded with that face. Pass 3b (the scott5 capture: the count unchanged, 261; the pixels were not the
+ *    crockets but the front pier's sunlit side strips, 95 on BASE lifted to 125 by `sun` 1.9 over a box median of 76): `sun` 1.9 to
+ *    1.2, the strips about 100, under the median plus 35. And the arcade's sills `edge` 1.3 to 1.5 (the lancets read as
  *  smudges with no lit sill), its clip `gableMargin` 0.35 to 0.7 m round the gablets' rakes (a panel butted the right rake).
  *  Pass 2 (w28 p1 landing scorer, LAND with three new defects): the pier crockets in `pierTone` of the stone, not the lit stone (on
  *  the front pier they read as pale flecks inside the shaded face, x 645-668 y 350-420; against the sky the outline is the same);
@@ -1861,7 +1863,7 @@ export const SCOTT_W27={reveal:.75,back:.6,ceiling:2,pierFoot:1.1,panel:.8,
  *  pass 2c, `minWidth` 1.5 to 1 m: at 1.5 the buttress towers' 1-1.5 m faces, which hold one panel, went plain too, 1,823 m2 of
  *  the band's 3,560 m2 marked, 1,415 at 1 m).
  *  ASSUMED sizes and tones, by eye off R-wv3-b; the triangles inside the wave's +400 allocation. */
-export const SCOTT_W28={sun:1.9,weather:[.84,1.16],cell:2.2,stretch:2.5,pierKnob:.46,pierPitch:1.1,pierOut:.6,rakeCrocket:.38,hoodKnob:.34,
+export const SCOTT_W28={sun:1.2,weather:[.84,1.16],cell:2.2,stretch:2.5,pierKnob:.46,pierPitch:1.1,pierOut:.6,rakeCrocket:.38,hoodKnob:.34,
  relief:{from:3.2,to:19.5,bay:.95,open:.6,tier:2.6,recess:.62,edge:1.5,fade:[.22,.4] as const,minWidth:1,gable:.8,gableMargin:.7,below:.15,marker:.9995},
  flyerBand:.25,flyerEdge:3.2,pierTone:.85} as const;
 /** W20 C2 (318381d5 baselines, both city scorers: from wv-scott-monument the buttresses end in plain prisms and thin spikes, the plinth,
