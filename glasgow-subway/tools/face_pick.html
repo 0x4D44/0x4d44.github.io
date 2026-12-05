@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Face landmarks</title>
+<!-- Marks the landmarks tools/face_project.py needs on a face photo, and writes face.json. The photos stay in the browser: nothing is uploaded. -->
+<style>
+  :root { --bg: #f4f2ee; --fg: #222; --mute: #666; --acc: #c0392b; --line: #ccc; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #1c1c1e; --fg: #eee; --mute: #aaa; --acc: #ff6b5b; --line: #444; } }
+  body { margin: 0; padding: 16px; background: var(--bg); color: var(--fg); font: 15px/1.45 system-ui, sans-serif; }
+  h1 { font-size: 20px; margin: 0 0 8px; }
+  p { margin: 4px 0 12px; color: var(--mute); max-width: 70ch; }
+  .row { display: flex; flex-wrap: wrap; gap: 16px; }
+  .pane { flex: 1 1 320px; min-width: 0; }
+  .pane h2 { font-size: 16px; margin: 8px 0; }
+  canvas { max-width: 100%; border: 1px solid var(--line); cursor: crosshair; display: block; }
+  .ask { font-weight: 600; color: var(--acc); min-height: 1.4em; }
+  textarea { width: 100%; box-sizing: border-box; min-height: 180px; font: 12px/1.4 ui-monospace, monospace; background: transparent; color: var(--fg); border: 1px solid var(--line); }
+  button, select, input { font: inherit; }
+</style>
+</head>
+<body>
+<h1>Face landmarks</h1>
+<p>For <code>tools/face_project.py</code>. Open a front photo (and, if you have one, a side photo at 90&deg;). Click each landmark in turn as asked. Right-click undoes the last one. Then save <code>face.json</code> next to the photos, in <code>&lt;faces folder&gt;/&lt;person id&gt;/</code>.</p>
+<div class="row">
+  <div class="pane">
+    <h2>Front</h2>
+    <input type="file" accept="image/*" id="ff">
+    <div class="ask" id="fa"></div>
+    <canvas id="fc" width="10" height="10"></canvas>
+  </div>
+  <div class="pane">
+    <h2>Side <small>(optional)</small></h2>
+    <input type="file" accept="image/*" id="sf">
+    <label>shows the person's <select id="ss"><option value="left">left</option><option value="right">right</option></select> side</label>
+    <div class="ask" id="sa"></div>
+    <canvas id="sc" width="10" height="10"></canvas>
+  </div>
+</div>
+<h2>face.json</h2>
+<label>texture size <select id="px"><option value="">as the other people (1024)</option><option value="2048">2048 (sharper face, a bigger file)</option></select></label>
+<textarea id="out" readonly></textarea>
+<button id="save">Save face.json</button>
+<script>
+const ASK = {
+  front: [['eye_a', 'the centre of the eye on the LEFT of the picture (the pupil)'], ['eye_b', 'the centre of the eye on the RIGHT of the picture'], ['nose', 'the tip of the nose'],
+          ['mouth', 'the middle of the mouth (where the lips meet)'], ['chin', 'the bottom of the chin, on the middle line']],
+  side: [['eye', 'the centre of the eye'], ['nose', 'the tip of the nose'], ['mouth', 'the corner of the mouth'], ['chin', 'the bottom of the chin'], ['ear', 'the hole of the ear (just behind the flap in front of it)']],
+};
+const S = { front: { img: null, name: '', pts: [] }, side: { img: null, name: '', pts: [] } };
+function draw(kind) {
+  const c = document.getElementById(kind[0] + 'c'), s = S[kind], a = document.getElementById(kind[0] + 'a');
+  if (!s.img) return; const g = c.getContext('2d'); g.drawImage(s.img, 0, 0);
+  const r = Math.max(3, c.width / 150); g.lineWidth = Math.max(1, r / 3);
+  s.pts.forEach(([x, y], i) => { g.strokeStyle = '#ff3b30'; g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke(); g.fillStyle = '#ff3b30'; g.font = (r * 3) + 'px sans-serif'; g.fillText(ASK[kind][i][0], x + r * 1.5, y - r); });
+  a.textContent = s.pts.length < ASK[kind].length ? 'Click: ' + ASK[kind][s.pts.length][1] : 'Done.';
+  json();
+}
+function json() {
+  const o = {};
+  for (const kind of ['front', 'side']) { const s = S[kind]; if (!s.img || s.pts.length < ASK[kind].length) continue;
+    o[kind] = { image: s.name, pts: Object.fromEntries(ASK[kind].map(([k], i) => [k, s.pts[i].map((v) => Math.round(v * 10) / 10)])) };
+    if (kind === 'side') o.side.side = document.getElementById('ss').value; }
+  const px = document.getElementById('px').value; if (px) o.px = +px;
+  document.getElementById('out').value = o.front ? JSON.stringify(o, null, 1) : '(the front photo and its five landmarks are needed)';
+}
+for (const kind of ['front', 'side']) {
+  const k = kind[0], c = document.getElementById(k + 'c');
+  document.getElementById(k + 'f').addEventListener('change', (e) => { const f = e.target.files[0]; if (!f) return; const im = new Image();
+    im.onload = () => { S[kind] = { img: im, name: f.name, pts: [] }; c.width = im.naturalWidth; c.height = im.naturalHeight; draw(kind); }; im.src = URL.createObjectURL(f); });
+  c.addEventListener('click', (e) => { const s = S[kind]; if (!s.img || s.pts.length >= ASK[kind].length) return; const b = c.getBoundingClientRect();
+    s.pts.push([(e.clientX - b.left) * c.width / b.width, (e.clientY - b.top) * c.height / b.height]); draw(kind); });
+  c.addEventListener('contextmenu', (e) => { e.preventDefault(); S[kind].pts.pop(); draw(kind); });
+}
+document.getElementById('ss').addEventListener('change', json); document.getElementById('px').addEventListener('change', json);
+document.getElementById('save').addEventListener('click', () => { const t = document.getElementById('out').value; if (!t.startsWith('{')) return;
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([t + '\n'], { type: 'application/json' })); a.download = 'face.json'; a.click(); });
+json();
+</script>
+</body>
+</html>

@@ -592,13 +592,49 @@ def hair_shows(person):
     out = [base[k] * t[k] for k in range(3)]
     return tuple((v * 12.92 if v <= 0.0031308 else 1.055 * v ** (1 / 2.4) - 0.055) for v in out)
 
+# Photographs of faces to wear (tools/face_project.py): a folder per person id, holding face.json and the photos it names. Outside the repo - a face may be a real
+# person's, or a generator's output the user has not chosen to publish. Leave it empty and every person keeps their MakeHuman face.
+FACES = os.environ.get('PEOPLE_FACES') or os.path.join(SCRATCH, 'faces')
+
+def face_texture(person, skin_tex):
+    """The skin texture with the photographed face projected on to it (tools/face_project.py), or (skin_tex, None) when there is no face folder for this person.
+    Returns (path, px): px is the texture size face.json asks for, if any (the face takes more texels than the default skin, e.g. 2048)."""
+    folder = os.path.join(FACES, person['spec']['id'])
+    if not os.path.exists(os.path.join(folder, 'face.json')): return skin_tex, None
+    import numpy as np
+    from PIL import Image
+    import face_project as FP
+    views, opt = FP.load_views(folder)
+    human = person['human']; me = human.data; getattr(me, 'calc_loop_triangles', lambda: None)(); mw = human.matrix_world; nw = mw.to_3x3().inverted().transposed()
+    hg = human.vertex_groups.get('head')
+    if hg is None: raise RuntimeError('face: %s has no head vertex group' % person['spec']['id'])
+    co = np.array([tuple(mw @ v.co) for v in me.vertices]); no = np.array([tuple((nw @ v.normal).normalized()) for v in me.vertices])
+    hw = np.array([sum(g.weight for g in v.groups if g.group == hg.index) for v in me.vertices])
+    uvd = me.uv_layers.active.data; tri_v = np.array([tuple(t.vertices) for t in me.loop_triangles]); tri_uv = np.array([[tuple(uvd[l].uv) for l in t.loops] for t in me.loop_triangles])
+    eyes = [o for o, r, _ in person['parts'] if r == 'eyes'][0]; ep = np.array([tuple(eyes.matrix_world @ v.co) for v in eyes.data.vertices])
+    eye2 = [ep[ep[:, 0] < 0].mean(0), ep[ep[:, 0] >= 0].mean(0)]
+    px = int(opt.get('px', 0)) or None
+    im = Image.open(skin_tex).convert('RGB'); work = max(1024, px or 1024) * 2   # (worked at twice the size it ships at, then make_material scales it down)
+    if max(im.size) > work: im = im.resize((work, work * im.size[1] // im.size[0]), Image.LANCZOS)
+    tex = np.asarray(im, np.float32) / 255.0
+    # (at this point in the build the body faces -y, +z up: replace_eyes maps the eyes from the front, -y)
+    out, alpha = FP.blend_face(tex, co[tri_v], no[tri_v], tri_uv, hw[tri_v], eye2, views, fwd=(0, -1, 0), up=(0, 0, 1), mask=opt.get('mask'), spread=float(opt.get('spread', 0.6)),
+                               log=lambda m: print('face: %s - %s' % (person['spec']['id'], m)))
+    os.makedirs(TEXDIR, exist_ok=True); path = os.path.join(TEXDIR, 'face_%s.png' % person['spec']['id'])
+    Image.fromarray((out * 255 + 0.5).astype(np.uint8)).save(path)
+    print('face: %s - %d texels from the photos -> %s' % (person['spec']['id'], int((alpha > 0.05).sum()), path))
+    return path, px
+
 def assign_materials(person, maxpx=1024):
     spec = person['spec']; human = person['human']
     sk = spec['skin']; mh = parse_mhmat(P('skins', sk, sk + '.mhmat'))
     human.data.materials.clear()
     skin_tex = os.path.join(mh['_dir'], mh['diffuseTexture'])
+    plain = skin_tex; skin_tex, face_px = face_texture(person, skin_tex)   # (before the beard: the beard is painted over the face)
+    face = '_face_' + spec['id'] if skin_tex != plain else ''   # (a texture of its own: a material of its own)
     if spec.get('beard'): skin_tex = paint_beard(skin_tex, spec['beard'])
-    human.data.materials.append(make_material('skin_' + sk + ('_beard' if spec.get('beard') else ''), skin_tex, None, rough=0.55, spec=0.35, maxpx=maxpx * 2))
+    skin_px = face_px if face_px and not LOD else maxpx * 2   # (the simplified model is only seen from afar: its usual size)
+    human.data.materials.append(make_material('skin_' + sk + ('_beard' if spec.get('beard') else '') + face, skin_tex, None, rough=0.55, spec=0.35, maxpx=skin_px))
     for o, role, mpath in person['parts']:
         mh = parse_mhmat(mpath); tex = mh.get('diffuseTexture'); nor = mh.get('normalmapTexture')
         o.data.materials.clear()
