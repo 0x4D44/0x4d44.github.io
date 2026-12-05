@@ -13,7 +13,9 @@ import type * as THREE from 'three';
 export const SALISBURY_CREST={z0:260,step:20,y:[55.5,60.5,67.2,74.4,75.4,82.7,84.5,90.8,92.4,93.4,98.7,102.4,104.3,105.8,106.8,110.3] as const,
  /** the crest's x at z: x0 + slope (z - z0) (MEASURED, a line through the DTM's highest points, within 10 m from z 260 to 560) */
  x0:1250,slope:-.767} as const;
-export const SALISBURY_BAND={top:[1.5,4.5] as const,foot:[15,27] as const,footCell:14,joint:[3.2,14] as const,jointTone:[.55,1.12] as const,
+// own capture p1: foot 15-27 m and joints 3.2 m across at .55-1.12 read as one brown wash over the whole face, no rock: the band
+// narrower, so the grass shows under it, and its joints wider and stronger, legible at 1.1 km (about a pixel a metre)
+export const SALISBURY_BAND={top:[1.5,4.5] as const,foot:[9,18] as const,footCell:14,joint:[5,18] as const,jointTone:[.42,1.2] as const,
  west:75,ends:30,dir:[-.794,-.609] as const,facing:[.22,.4] as const,tone:[.11,.085,.055] as const,share:.92,
  /** the trees left off the face: massed (wood, scrub) trees from `treeTop` m under the crest up, out to `treeWest` m west of it
   *  (MEASURED, Node: the speckles are hanging-wood crowns 70-120 m west of the crest, 37-50 m under it) */
