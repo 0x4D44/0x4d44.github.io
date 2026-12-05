@@ -1962,16 +1962,18 @@ export const SCOTT_W28={sun:1.2,weather:[.86,1],cell:2.2,stretch:2.5,pierKnob:.4
  *    stand off a darker sooted body), and a second, two-sided weathering, `weather[0]` to `weather[1]` of the tone in tall patches on a
  *    `cell` m lattice `stretch` times taller than wide (soot runs and washed faces, about 12 by 45 px at the frozen view), faded out where
  *    a pixel spans more than `fade` m (far views keep the plain stone, no noise).
- *  - gap 2, black arch voids (x 560-740 y 440-610, 2-13 luma): under the canopy (below `under` m over the base, eased over 2 m) and
- *    within `core` m of the spire's axis (the crossing: the piers' inner faces, the arches' soffits and jambs, the statue and its
- *    pedestal, the vault), every face but those turned out from the axis (`outward`, the dot of the normal with the way out, from
- *    `away` m off the axis: the arches' spandrels and mouldings) takes `inside` times the sky's light by day: the bounce off the lit
- *    stone and lawns that fills R-wv3-b's arches. Pass 1b (the scott1 capture: lifting every face turned in at any height, 6 times,
- *    lit one pier's inner face as a pale slab and the upper stages' inner walls as pale panes, and left the rest of the crossing
- *    black): the crossing whole, under the canopy only, 3.5 times; `sun` 1.3 to 1.2 and `shade` 0.82 to 0.85 (the sunlit column's
- *    strips 131 at the box's p95, R-wv3-b's ratio about 100).
+ *  - gap 2, black arch voids and central pier (x 560-740 y 440-610, 2-13 luma): the lower stage's shaded faces had no sky lift at all
+ *    (SCOTT_FACING's starts over 9 m), so by day, under `low[1]` m over the base (whole under `low[0]`), a face in shade (its direct
+ *    light under `shadeShare` of its whole light, eased) takes `low[2]` times the sky's light: the bounce off the sunlit lawns and stone
+ *    R-wv3-b's lower stage shows. And in the crossing under the canopy (within `core` m of the spire's axis, under `under` m), every face
+ *    but those turned out from the axis (`outward`, from `away` m off it: the arches' spandrels and mouldings) `inside` times again.
+ *    Pass 1b (the scott1 capture: lifting every face turned in at any height, 6 times, lit one pier's inner face as a pale slab and
+ *    the upper stages' inner walls as pale panes): the crossing under the canopy only; `sun` 1.3 to 1.2, `shade` 0.82 to 0.85 (the
+ *    sunlit column's strips 131 at the box's p95, R-wv3-b's ratio about 100). Pass 1c (the scott2 capture: the crossing at 3.5 lit
+ *    its soffits to 167 while the arches' feet stayed 5-13: those are the outer order's west-facing jambs, in shade with no lift):
+ *    the shaded lower stage lifted whole; the crossing 3.5 to 1.8.
  *  All 1 after dark (the floodlit monument unchanged). ASSUMED, by eye off R-wv3-b; no triangles. */
-export const SCOTT_W29={sun:1.2,shade:.85,weather:[.62,1.3],cell:1.3,stretch:3.5,fade:[.2,.35],outward:[.3,.7],away:[1.5,2.5],core:[4.6,5.4],under:16,inside:3.5} as const;
+export const SCOTT_W29={sun:1.2,shade:.85,weather:[.62,1.3],cell:1.3,stretch:3.5,fade:[.2,.35],low:[9,16,3],shadeShare:[.15,.5],outward:[.3,.7],away:[1.5,2.5],core:[4.6,5.4],under:16,inside:1.8} as const;
 /** W20 C2 (318381d5 baselines, both city scorers: from wv-scott-monument the buttresses end in plain prisms and thin spikes, the plinth,
  *  x 635-690 y 595-625, a plain dark box; R-wv3-b's buttresses rise off a stepped platform, every pinnacle crocketed and finialled):
  *  (pass 2: the slim shafts' and lesser pinnacles' crockets withdrawn, invisible from the frozen view, the w20 p1 landing scorer) each buttress base (the `baseHeight` m OSM blocks under `baseMax` m2) stands in `steps`, each
@@ -2154,7 +2156,11 @@ function scottW29Light(axis:readonly [number,number],base:number):string{const W
  float qout = smoothstep( ${f(W.outward[0])}, ${f(W.outward[1])}, - dot( qn.xz, qa / qd ) ) * smoothstep( ${f(W.away[0])}, ${f(W.away[1])}, qd );
  float qin = qc * ( 1.0 - qout );
  float qday = 1.0 - clamp( uScottNight, 0.0, 1.0 );
- reflectedLight.indirectDiffuse *= mix( 1.0, mix( ${f(W.shade)}, ${f(W.inside)}, qin ), qday );
+ float qdl = dot( reflectedLight.directDiffuse, vec3( 0.2126, 0.7152, 0.0722 ) );
+ float qil = dot( reflectedLight.indirectDiffuse, vec3( 0.2126, 0.7152, 0.0722 ) );
+ float qlo = ( 1.0 - smoothstep( ${f(base+W.low[0])}, ${f(base+W.low[1])}, vScottW.y ) ) * ( 1.0 - smoothstep( ${f(W.shadeShare[0])}, ${f(W.shadeShare[1])}, qdl / max( qdl + qil, 0.00001 ) ) );
+ reflectedLight.indirectDiffuse *= mix( 1.0, mix( ${f(W.shade)}, ${f(W.low[2])}, qlo ), qday );
+ reflectedLight.indirectDiffuse *= mix( 1.0, ${f(W.inside)}, qin * qday );
  reflectedLight.directDiffuse *= mix( 1.0, ${f(W.sun)}, qday ); }`;}
 export function scottSoot<M extends THREE.Material>(m:M,upper?:{from:number;to:number;fade?:number;tip?:number;foot?:number;axis?:readonly [number,number];base?:number;gables?:readonly {a:readonly number[];b:readonly number[];z:readonly number[];n:readonly number[]}[]}):M{
  const before=m.onBeforeCompile,key=m.customProgramCacheKey(),S=SCOTT_SOOT,f=(v:number)=>v.toFixed(3);

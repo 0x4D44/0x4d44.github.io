@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import * as City from '../src/waverley-city.ts';
 import {buildWaverleyCityLandmarks,scottSoot} from '../src/waverley-city.ts';
 
-type W29={sun:number;shade:number;weather:readonly number[];cell:number;stretch:number;fade:readonly number[];outward:readonly number[];away:readonly number[];core:readonly number[];under:number;inside:number};
+type W29={sun:number;shade:number;low:readonly number[];shadeShare:readonly number[];weather:readonly number[];cell:number;stretch:number;fade:readonly number[];outward:readonly number[];away:readonly number[];core:readonly number[];under:number;inside:number};
 const w29=()=>{const W=(City as unknown as {SCOTT_W29?:W29}).SCOTT_W29;assert.ok(W,'SCOTT_W29');return W;};
 const frag=(opts:Record<string,unknown>)=>{const m=(scottSoot as (m:THREE.Material,u?:unknown)=>THREE.Material)(new THREE.MeshLambertMaterial(),opts),
  s={vertexShader:THREE.ShaderLib.lambert.vertexShader,fragmentShader:THREE.ShaderLib.lambert.fragmentShader,uniforms:{}};m.onBeforeCompile(s as never,undefined as never);return s.fragmentShader;};
@@ -21,7 +21,7 @@ test('W29 C2 stone: by day the sun up and the sky down on the body, a two-sided 
  assert.ok(W.cell>=.8&&W.cell*W.stretch>W.cell*2,'tall patches, not speckle');
  const s=frag(full);
  assert.ok(s.includes(`reflectedLight.directDiffuse *= mix( 1.0, ${f(W.sun)}, qday );`),'the sun, by day only');
- assert.ok(s.includes(`mix( ${f(W.shade)}, ${f(W.inside)}, qin )`),'the sky down on the body, up on the inward faces');
+ assert.ok(s.includes(`mix( ${f(W.shade)}, ${f(W.low[2])}, qlo )`)&&s.includes(`mix( 1.0, ${f(W.inside)}, qin * qday )`),'the sky down on the body, up on the lower stage\'s shade and in the crossing');
  assert.ok(s.includes('float qday = 1.0 - clamp( uScottNight, 0.0, 1.0 );'),'gated on the night level');
  assert.ok(s.includes(`mix( ${f(W.weather[0])}, ${f(W.weather[1])}, smoothstep( 0.2, 0.8, scottNoise(`)&&s.includes('qk * ( 1.0 - clamp( uScottNight, 0.0, 1.0 ) )'),'the weathering, by day, faded');
  assert.ok(s.includes(`smoothstep( ${f(W.fade[0])}, ${f(W.fade[1])}, length( fwidth( vScottW ) ) )`),'faded where a pixel spans too much');
@@ -31,11 +31,19 @@ test('W29 C2 stone: by day the sun up and the sky down on the body, a two-sided 
 });
 
 test('W29 C2 voids: the crossing under the canopy, within the core\'s reach of the spire\'s axis, all but the faces turned out',()=>{
- const W=w29();assert.ok(W.inside>=2&&W.inside<=5&&W.core[1]<=5.6&&W.under<=18,`inside ${W.inside}, core ${W.core}, under ${W.under}`); // the arches' spandrels 3-4 m out, the buttress towers from 7 m; the canopy's vault from 15 m
+ const W=w29();assert.ok(W.inside>=1.5&&W.inside<=5&&W.core[1]<=5.6&&W.under<=18,`inside ${W.inside}, core ${W.core}, under ${W.under}`); // the arches' spandrels 3-4 m out, the buttress towers from 7 m; the canopy's vault from 15 m
  const s=frag({...full,base:2});
  assert.ok(s.includes('vec2 qa = vec2( 1.000, 2.000 ) - vScottW.xz;'),'about the axis given');
  assert.ok(s.includes(`smoothstep( ${f(W.core[0])}, ${f(W.core[1])}, qd )`)&&s.includes(`smoothstep( ${f(2+W.under)}, ${f(2+W.under+2)}, vScottW.y )`),'within the core, under the canopy over the base');
  assert.ok(s.includes(`smoothstep( ${f(W.outward[0])}, ${f(W.outward[1])}, - dot( qn.xz, qa / qd ) )`)&&s.includes('float qin = qc * ( 1.0 - qout );'),'not the faces turned out');
+});
+
+test('W29 C2 lower stage: the faces in shade under the canopy take the bounce, eased out by the facing lift\'s start',()=>{
+ const W=w29();assert.ok(W.low[2]>1&&W.low[2]<=4&&W.low[0]<W.low[1]&&W.low[1]<=16,`low ${W.low}`);
+ const s=frag({...full,base:2});
+ assert.ok(s.includes(`smoothstep( ${f(2+W.low[0])}, ${f(2+W.low[1])}, vScottW.y )`),'under the canopy, over the base');
+ assert.ok(s.includes(`smoothstep( ${f(W.shadeShare[0])}, ${f(W.shadeShare[1])}, qdl / max( qdl + qil, 0.00001 ) )`),'in shade only (by its direct light\'s share)');
+ assert.ok(s.indexOf('float qdl')<s.indexOf('reflectedLight.indirectDiffuse *= mix( 1.0, mix('),'the share read before the lift');
 });
 
 test('W29 C2: nothing without the base and axis (the other stone callers unchanged); the monument\'s geometry untouched',()=>{
