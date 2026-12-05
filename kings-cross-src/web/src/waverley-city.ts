@@ -1680,15 +1680,16 @@ export const SCOTT_W26={day:{body:[.98,1.01,.88],upper:[.95,.86,.79],tip:[.78,.7
  *  - gap 2, the faces between canopies flat (x 590-680 y 180-430): the corner piers (SCOTT_W25.pier) run the stage's height down to
  *    `pierFoot` m over the walk below (were the top 3.2 m), in SCOTT_W26.arris (1.13 to 1.7): lit arrises the stage's height; the stone
  *    beside and over the lancets in `panel`, a recessed panel in shade between the piers and the lit tracery.
- *  - gap 3, the silhouette (R-wv3-b densely crocketed and pinnacled at every stage): the stage-foot corner pinnacles' crockets
- *    `crocket` m (SCOTT_PINNACLE.crocket, 0.38) standing `crocketOut` m out (0.17; under 0.2, the arris bound waverley-city-crags.test.ts pins); the canopies' finials `finial` m square rising
+ *  - gap 3, the silhouette (R-wv3-b densely crocketed and pinnacled at every stage): the canopies' finials `finial` m square rising
  *    `finialH` m (were 0.18 and 0.54: sub-pixel); the walks' corner pinnacles `walkSpire` m (were SCOTT_GALLERY_WALK.spire, 2.2) with
  *    crockets at `walkAt`. (Pass 1 tried a flying buttress from each corner tower's spire to the first stage: straight 0.55 and 1.2 m
- *    deep struts both read as dark girders across the lancets, so they are withdrawn; the towers' mapped walls end at 20 m.)
+ *    deep struts both read as dark girders across the lancets, so they are withdrawn; the towers' mapped walls end at 20 m. Pass 2's
+ *    larger stage-foot pinnacle crockets are withdrawn too: their corners fell in the bands waverley-city-crags.test.ts and
+ *    waverley-city-w25-scott.test.ts pin.)
  *  - gap 4, the arch surrounds shallow (x 575-735 y 430-600): SCOTT_ARCH and SCOTT_ARCH_ROLL deeper (waverley-city-monuments.ts).
  *  ASSUMED sizes and tones, by eye off R-wv3-b; the triangles inside the wave's +600 allocation. */
 export const SCOTT_W27={reveal:.75,back:.6,ceiling:2,pierFoot:1.1,panel:.8,
- crocket:.46,crocketOut:.19,finial:.3,finialH:1.6,walkSpire:3,walkAt:[.3,.65]} as const;
+ finial:.3,finialH:1.6,walkSpire:3,walkAt:[.3,.65]} as const;
 /** W20 C2 (318381d5 baselines, both city scorers: from wv-scott-monument the buttresses end in plain prisms and thin spikes, the plinth,
  *  x 635-690 y 595-625, a plain dark box; R-wv3-b's buttresses rise off a stepped platform, every pinnacle crocketed and finialled):
  *  (pass 2: the slim shafts' and lesser pinnacles' crockets withdrawn, invisible from the frozen view, the w20 p1 landing scorer) each buttress base (the `baseHeight` m OSM blocks under `baseMax` m2) stands in `steps`, each
@@ -1898,7 +1899,7 @@ export function buildWaverleyCityLandmarks(ground:Pick<Terrain,'rangeUnder'|'hei
    for(const [sx,sz]of [[1,1],[1,-1],[-1,1],[-1,-1]]){const q=ring.reduce((m,v)=>(v[0]-c[0])*sx+(v[1]-c[1])*sz>(m[0]-c[0])*sx+(m[1]-c[1])*sz?v:m),d=Math.hypot(q[0]-c[0],q[1]-c[1])||1,o=[q[0]-(q[0]-c[0])/d*h*1.5,q[1]-(q[1]-c[1])/d*h*1.5];
     const sq:[number,number][]=[[o[0]-h,o[1]-h],[o[0]+h,o[1]-h],[o[0]+h,o[1]+h],[o[0]-h,o[1]+h]];stoneShell(scott,sq,sb+y-.1,sb+y+.6);stonePyramid(scott,sq,sb+y+.6,sb+y+SCOTT_PINNACLE.height);
     // the crockets up its four arrises and the finial at its tip
-    const {crockets,crocketRise,finial,finialRise,height}=SCOTT_PINNACLE,{crocket,crocketOut}=SCOTT_W27,box=(cx:number,cz:number,e:number):[number,number][]=>[[cx-e,cz-e],[cx+e,cz-e],[cx+e,cz+e],[cx-e,cz+e]];
+    const {crockets,crocket,crocketRise,crocketOut,finial,finialRise,height}=SCOTT_PINNACLE,box=(cx:number,cz:number,e:number):[number,number][]=>[[cx-e,cz-e],[cx+e,cz-e],[cx+e,cz+e],[cx-e,cz+e]];
     for(const k of sq)for(const f of crockets){const ax=k[0]+(o[0]-k[0])*f,az=k[1]+(o[1]-k[1])*f,out=Math.hypot(k[0]-o[0],k[1]-o[1])||1,ay=sb+y+.6+(height-.6)*f;
      stonePyramid(scott,box(ax+(k[0]-o[0])/out*crocketOut,az+(k[1]-o[1])/out*crocketOut,crocket/2),ay-.05,ay-.05+crocketRise,LIT);}
     const tip=sb+y+height;stoneShell(scott,box(o[0],o[1],finial/2),tip-.25,tip+.1);stonePyramid(scott,box(o[0],o[1],finial/2),tip+.1,tip+finialRise);

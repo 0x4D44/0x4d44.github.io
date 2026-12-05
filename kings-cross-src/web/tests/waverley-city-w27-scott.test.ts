@@ -8,7 +8,7 @@ import * as City from '../src/waverley-city.ts';
 import * as Mon from '../src/waverley-city-monuments.ts';
 import {buildWaverleyCityLandmarks,SCOTT_TIERS} from '../src/waverley-city.ts';
 
-type W27={reveal:number;back:number;ceiling:number;pierFoot:number;panel:number;crocket:number;crocketOut:number;finial:number;finialH:number;walkSpire:number;walkAt:readonly number[]};
+type W27={reveal:number;back:number;ceiling:number;pierFoot:number;panel:number;finial:number;finialH:number;walkSpire:number;walkAt:readonly number[]};
 const w27=()=>{const W=(City as unknown as {SCOTT_W27?:W27}).SCOTT_W27;assert.ok(W,'SCOTT_W27');return W;};
 const flat={heightAt:()=>0,rangeUnder:()=>({min:0,max:0,mean:0})};
 const mesh=<T>(fn:(p:THREE.BufferAttribute,c:THREE.BufferAttribute,n:THREE.BufferAttribute)=>T):T=>{const built=buildWaverleyCityLandmarks(flat);
@@ -36,9 +36,8 @@ test('W27 C2 gap 2: the corner piers run the stage\'s height in the lit arris; t
   assert.ok(panel>=4*3*4,`stage ${k}: ${panel} panel corners`);}});
 });
 
-test('W27 C2 gap 3: the corner pinnacles\' crockets, the canopy finials and the walk pinnacles at native size',()=>{
- const W=w27(),P=City.SCOTT_PINNACLE;
- assert.ok(W.crocket>P.crocket&&W.crocketOut>P.crocketOut,`crockets ${W.crocket} out ${W.crocketOut} over ${P.crocket}/${P.crocketOut}`);
+test('W27 C2 gap 3: the canopy finials and the walk pinnacles at native size',()=>{
+ const W=w27();
  assert.ok(W.finial>=.25&&W.finialH>=1.2,`finial ${W.finial}x${W.finialH} (wave-26: sub-pixel members bead)`);
  assert.ok(W.walkSpire>City.SCOTT_GALLERY_WALK.spire&&W.walkAt.length>=2,'taller, more crocketed walk pinnacles');
  // the finials and walk pinnacles built: the monument's highest point over each stage but the last rises past the old walk pinnacles'
