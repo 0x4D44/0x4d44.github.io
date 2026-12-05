@@ -18,8 +18,8 @@ const w28=()=>{const W=(City as unknown as {SCOTT_W28?:W28}).SCOTT_W28;assert.ok
 const flat={heightAt:()=>0,rangeUnder:()=>({min:0,max:0,mean:0})};
 const spire=()=>cityData.scott.parts.find(p=>p.id===SCOTT_SPIRE)!;
 const scaled=(k:number):Pt[]=>{const r=spire().ring as Pt[],c=r.reduce((a,q)=>[a[0]+q[0]/r.length,a[1]+q[1]/r.length],[0,0]);return r.map(q=>[c[0]+(q[0]-c[0])*k,c[1]+(q[1]-c[1])*k] as Pt);};
-const mesh=<T>(fn:(p:THREE.BufferAttribute,c:THREE.BufferAttribute)=>T):T=>{const built=buildWaverleyCityLandmarks(flat);
- try{const g=(built.group.getObjectByName('waverley-scott-monument') as THREE.Mesh).geometry;return fn(g.getAttribute('position') as THREE.BufferAttribute,g.getAttribute('color') as THREE.BufferAttribute);}finally{built.dispose();}};
+const mesh=<T>(fn:(p:THREE.BufferAttribute,c:THREE.BufferAttribute,n:THREE.BufferAttribute)=>T):T=>{const built=buildWaverleyCityLandmarks(flat);
+ try{const g=(built.group.getObjectByName('waverley-scott-monument') as THREE.Mesh).geometry;return fn(g.getAttribute('position') as THREE.BufferAttribute,g.getAttribute('color') as THREE.BufferAttribute,g.getAttribute('normal') as THREE.BufferAttribute);}finally{built.dispose();}};
 const frag=(base?:number)=>{const m=(scottSoot as (m:THREE.Material,u?:unknown)=>THREE.Material)(new THREE.MeshLambertMaterial(),{from:21.11,to:38,fade:46,tip:50,foot:21.11,axis:[0,0],...base===undefined?{}:{base}}),
  s={vertexShader:THREE.ShaderLib.lambert.vertexShader,fragmentShader:THREE.ShaderLib.lambert.fragmentShader,uniforms:{}};m.onBeforeCompile(s as never,undefined as never);return s.fragmentShader;};
 
@@ -77,7 +77,9 @@ test('W28 C2 pass 2: no arcade in an arch gablet\'s field nor on a narrow face; 
  const g={a:[0,5,0],b:[4,5,0],z:[2,9,0],n:[0,0,1]},m=(scottSoot as (m:THREE.Material,u?:unknown)=>THREE.Material)(new THREE.MeshLambertMaterial(),{from:21.11,to:38,fade:46,tip:50,foot:21.11,axis:[0,0],base:0,gables:[g]}),
   s={vertexShader:THREE.ShaderLib.lambert.vertexShader,fragmentShader:THREE.ShaderLib.lambert.fragmentShader,uniforms:{}};m.onBeforeCompile(s as never,undefined as never);
  assert.ok(s.fragmentShader.includes('vec3 gd = vScottW - vec3( 0.000, 5.000, 0.000 ); float gh = gd.y / 4.000;')&&s.fragmentShader.includes('if ( !rg && abs( rn.y ) < 0.3'),'the gable clipped');
- mesh((p,c)=>{let marked=0,crock=0;for(let i=0;i<p.count;i++){if(Math.abs(c.getX(i)-W.relief.marker)<1e-6)marked++;if(Math.abs(c.getX(i)-W.pierTone)<1e-6&&p.getY(i)>22)crock++;}
+ mesh((p,c,nm)=>{let marked=0,crock=0;for(let i=0;i<p.count;i++){if(Math.abs(c.getX(i)-W.relief.marker)<1e-6)marked++;if(Math.abs(c.getX(i)-W.pierTone)<1e-6&&p.getY(i)>22)crock++;}
   assert.ok(marked>0,`${marked} narrow-face corners marked`);
+  // pass 3: the pier crockets shaded as their pier face (horizontal normals): their up-tilted faces caught the sky as pale flecks
+  let tilted=0;for(let i=0;i<p.count;i++)if(Math.abs(c.getX(i)-W.pierTone)<1e-6&&Math.abs(nm.getY(i))>1e-6)tilted++;assert.equal(tilted,0,`${tilted} pier crocket corners turned to the sky`);
   const G=(Mon as unknown as {SCOTT_GABLES?:unknown[]}).SCOTT_GABLES;assert.ok((G?.length??0)>=4,`${G?.length} arch gablets recorded`);assert.ok(crock>=4*2*3*4,`${crock} pier crocket corners in the body's stone`);});
 });

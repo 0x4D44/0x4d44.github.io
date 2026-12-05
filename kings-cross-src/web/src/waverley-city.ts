@@ -1848,6 +1848,10 @@ export const SCOTT_W27={reveal:.75,back:.6,ceiling:2,pierFoot:1.1,panel:.8,
  *    `sun` 1.45 to 1.9 (the 95th percentile 95 to 105 only), the pier crockets 0.4 to 0.46 m. Pass 1c (the scott2
  *    capture: the left flyer's edge at 2.1 still in its shaded side's dark): `flyerEdge` 2.1 to 3.2, `flyerBand` 0.2 to 0.25 m.
  *  - the left flyer a dark wedge at 4x: the top `flyerBand` m of each flyer's sides in `flyerEdge`, a lit coping edge.
+ *  Pass 3 (w28 p2 scorer: still pale cool 1-2 px flecks up the shaded front pier, x 645-668 y 350-420, 254 pixels 35 over the box's
+ *  median against BASE's 54): the source was the crockets' own up-tilted faces taking the sky's light; each now carries the normal of
+ *  the pier face it stands on, so it is lit or shaded with that face. And the arcade's sills `edge` 1.3 to 1.5 (the lancets read as
+ *  smudges with no lit sill), its clip `gableMargin` 0.35 to 0.7 m round the gablets' rakes (a panel butted the right rake).
  *  Pass 2 (w28 p1 landing scorer, LAND with three new defects): the pier crockets in `pierTone` of the stone, not the lit stone (on
  *  the front pier they read as pale flecks inside the shaded face, x 645-668 y 350-420; against the sky the outline is the same);
  *  the arcade drawn in whole tiers only (the band's top cut the last tier's panels to a row of dark slots, x 575-645 y 445); and
@@ -1858,7 +1862,7 @@ export const SCOTT_W27={reveal:.75,back:.6,ceiling:2,pierFoot:1.1,panel:.8,
  *  the band's 3,560 m2 marked, 1,415 at 1 m).
  *  ASSUMED sizes and tones, by eye off R-wv3-b; the triangles inside the wave's +400 allocation. */
 export const SCOTT_W28={sun:1.9,weather:[.84,1.16],cell:2.2,stretch:2.5,pierKnob:.46,pierPitch:1.1,pierOut:.6,rakeCrocket:.38,hoodKnob:.34,
- relief:{from:3.2,to:19.5,bay:.95,open:.6,tier:2.6,recess:.62,edge:1.3,fade:[.22,.4] as const,minWidth:1,gable:.8,gableMargin:.35,below:.15,marker:.9995},
+ relief:{from:3.2,to:19.5,bay:.95,open:.6,tier:2.6,recess:.62,edge:1.5,fade:[.22,.4] as const,minWidth:1,gable:.8,gableMargin:.7,below:.15,marker:.9995},
  flyerBand:.25,flyerEdge:3.2,pierTone:.85} as const;
 /** W20 C2 (318381d5 baselines, both city scorers: from wv-scott-monument the buttresses end in plain prisms and thin spikes, the plinth,
  *  x 635-690 y 595-625, a plain dark box; R-wv3-b's buttresses rise off a stepped platform, every pinnacle crocketed and finialled):
@@ -2264,9 +2268,12 @@ export function buildWaverleyCityLandmarks(ground:Pick<Terrain,'rangeUnder'|'hei
     const sq=[at2(a0,b0),at2(a1,b0),at2(a1,b1),at2(a0,b1)];stoneShell(scott,sq,y0,y1,[SCOTT_W26.arris,SCOTT_W26.arris,SCOTT_W26.arris]);stonePyramid(scott,sq,y0,y0-Pr.corbel);
     const c=onU?at2(a1+sa*e*.3,b1-sz*e):at2(a1-sa*e,b1+sz*e*.3); // on the arris nearer the corner, standing toward it, never out past the pier's front
    // W28: crockets the pier's height, out past its corner on the stage's diagonal; in waverley-city-w7.test.ts's band, on the arris as before
+   const fn:Pt=onU?[v[0]*sz,v[1]*sz]:[R.u[0]*sa,R.u[1]*sa]; // the pier face's outward normal
    const W8=SCOTT_W28,e8=W8.pierKnob/2,c8=onU?at2(a1+sa*e8*W8.pierOut,b1+sz*e8*W8.pierOut*.4):at2(a1+sa*e8*W8.pierOut*.4,b1+sz*e8*W8.pierOut);
    for(let yy=y0+.5;yy<y1-.3;yy+=W8.pierPitch){const band=yy+W8.pierKnob*1.4>yb-3.05&&yy-e8<yb-1.45,[q,h]=band?[c,e]:[c8,e8];
-    stonePyramid(scott,[[q[0]-h,q[1]-h],[q[0]+h,q[1]-h],[q[0]+h,q[1]+h],[q[0]-h,q[1]+h]],yy-h,yy+h*2.8,band?lit:[W8.pierTone,W8.pierTone,W8.pierTone]);}}};
+    const k0=scott.count;stonePyramid(scott,[[q[0]-h,q[1]-h],[q[0]+h,q[1]-h],[q[0]+h,q[1]+h],[q[0]-h,q[1]+h]],yy-h,yy+h*2.8,band?lit:[W8.pierTone,W8.pierTone,W8.pierTone]);
+    // W28 pass 3: shaded as the pier face it stands on (its own up-tilted faces took the sky's light: pale cool flecks on the shaded pier)
+    if(!band)for(let i=k0;i<scott.count;i++){scott.normals[3*i]=fn[0];scott.normals[3*i+1]=0;scott.normals[3*i+2]=fn[1];}}}};
   for(const [k,t]of SCOTT_TIERS.entries()){const ring=at(t.scale);if(!openStage(ring,t.scale,sb+y,sb+t.top,k===SCOTT_TIERS.length-1)){stoneShell(scott,ring,sb+y,sb+t.top);gallery(ring,sb+y,sb+t.top);}
    else{stoneShell(scott,ring,sb+t.top-.02,sb+t.top); // the stage's top, as the closed tier's (its cap under the walk and the tier above)
     canopies(ring,sb+t.top,k<SCOTT_TIERS.length-1,sb+y);}
