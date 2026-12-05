@@ -154,6 +154,8 @@ export function buildBurialGround(stone:Batch,heightAt:(x:number,z:number)=>numb
    const r=(k:number)=>hash(gx,gz,k+pi*7),x=(gx+.2+.6*r(1))*S,z=(gz+.2+.6*r(2))*S;
    if(!pip(x,z,plot)||segDist(x,z,plot)<BURIAL.clear)continue;
    if(blocks.some(o=>pip(x,z,o)||segDist(x,z,o)<BURIAL.clear))continue;
+   // W28 (the w21 cope test: a slab tablet stood in an inner wall's line): every stone kept BURIAL.clear m off the walls too
+   if(BURIAL_WALLS.some(r=>r.some((a,i)=>{const b=r[i+1];if(!b)return false;const dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1)));return Math.hypot(x-a[0]-t*dx,z-a[1]-t*dz)<BURIAL.clear;})))continue;
    // W18 (BURIAL_STONES): the tone and tint by hash, the monument's kind by hash
    const B=BURIAL_STONES,lerp=(a:readonly number[],k:number)=>a[0]+(a[1]-a[0])*r(k),tint=B.tint[Math.floor(r(8)*B.tint.length)%B.tint.length],tone=lerp(B.tone,4);
    const t=(r(3)-.5)*2*BURIAL.turn,u:Pt=[Math.cos(t),Math.sin(t)],g=heightAt(x,z),c:Rgb=[color[0]*tone*tint[0],color[1]*tone*tint[1],color[2]*tone*tint[2]];
