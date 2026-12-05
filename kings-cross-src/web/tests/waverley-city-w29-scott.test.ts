@@ -1,0 +1,46 @@
+// Wave 29 city (C2): the 47e0174d baselines' gaps on wv-scott-monument against R-wv3-b: the body one flat grey-brown (lit faces and
+// arrises off a sooted body, broad two-sided weathering) and the arch and stage voids near-black (the faces turned in to the core lit
+// by the bounce). By day only, shader only. Read through the module namespace, so it runs (and fails) before the change.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import * as City from '../src/waverley-city.ts';
+import {buildWaverleyCityLandmarks,scottSoot} from '../src/waverley-city.ts';
+
+type W29={sun:number;shade:number;weather:readonly number[];cell:number;stretch:number;fade:readonly number[];inward:readonly number[];core:readonly number[];inside:number};
+const w29=()=>{const W=(City as unknown as {SCOTT_W29?:W29}).SCOTT_W29;assert.ok(W,'SCOTT_W29');return W;};
+const frag=(opts:Record<string,unknown>)=>{const m=(scottSoot as (m:THREE.Material,u?:unknown)=>THREE.Material)(new THREE.MeshLambertMaterial(),opts),
+ s={vertexShader:THREE.ShaderLib.lambert.vertexShader,fragmentShader:THREE.ShaderLib.lambert.fragmentShader,uniforms:{}};m.onBeforeCompile(s as never,undefined as never);return s.fragmentShader;};
+const full={from:21.11,to:38,fade:46,tip:50,foot:21.11,axis:[1,2],base:0};
+const f=(v:number)=>v.toFixed(3);
+
+test('W29 C2 stone: by day the sun up and the sky down on the body, a two-sided weathering faded with the pixel footprint; 1 after dark',()=>{
+ const W=w29();
+ assert.ok(W.sun>1&&W.sun<=1.5&&W.shade<1&&W.shade>=.7,`sun ${W.sun}, shade ${W.shade}`);
+ assert.ok(W.weather[0]<1&&W.weather[1]>1&&W.weather[0]>=.5&&W.weather[1]<=1.4,`weather ${W.weather}`);
+ assert.ok(W.cell>=.8&&W.cell*W.stretch>W.cell*2,'tall patches, not speckle');
+ const s=frag(full);
+ assert.ok(s.includes(`reflectedLight.directDiffuse *= mix( 1.0, ${f(W.sun)}, qday );`),'the sun, by day only');
+ assert.ok(s.includes(`mix( ${f(W.shade)}, ${f(W.inside)}, qin )`),'the sky down on the body, up on the inward faces');
+ assert.ok(s.includes('float qday = 1.0 - clamp( uScottNight, 0.0, 1.0 );'),'gated on the night level');
+ assert.ok(s.includes(`mix( ${f(W.weather[0])}, ${f(W.weather[1])}, smoothstep( 0.2, 0.8, scottNoise(`)&&s.includes('qk * ( 1.0 - clamp( uScottNight, 0.0, 1.0 ) )'),'the weathering, by day, faded');
+ assert.ok(s.includes(`smoothstep( ${f(W.fade[0])}, ${f(W.fade[1])}, length( fwidth( vScottW ) ) )`),'faded where a pixel spans too much');
+ for(const k of ['{ float qk','{ vec3 qn']){const b=s.slice(s.indexOf(k),s.indexOf('}',s.indexOf(k)+2)+1);assert.ok(b.length>2&&!/\bfloat \w+ = [^;]+, \w+ =/.test(b),`one declaration a statement: ${k}`);}
+ // the W29 lines after the W28 sun line (the pinned lines untouched)
+ assert.ok(s.indexOf('qday')>s.indexOf('reflectedLight.directDiffuse *= mix( '+f((City as unknown as {SCOTT_W28:{sun:number}}).SCOTT_W28.sun)),'after the W28 sun');
+});
+
+test('W29 C2 voids: the faces turned in to the core (or down) within the core\'s reach, about the spire\'s axis',()=>{
+ const W=w29();assert.ok(W.inside>=3&&W.core[0]>=5&&W.core[1]<=7,`inside ${W.inside}, core ${W.core}`); // piers 2.7-5.7 m out, the buttress towers from 7 m
+ const s=frag(full);
+ assert.ok(s.includes('vec2 qa = vec2( 1.000, 2.000 ) - vScottW.xz;'),'about the axis given');
+ assert.ok(s.includes(`smoothstep( ${f(W.core[0])}, ${f(W.core[1])}, qd )`)&&s.includes('dot( qn.xz, qa / qd )')&&s.includes('- qn.y'),'inward or downward, within the core');
+});
+
+test('W29 C2: nothing without the base and axis (the other stone callers unchanged); the monument\'s geometry untouched',()=>{
+ const plain=frag({from:21.11,to:38,fade:46,tip:50,foot:21.11,axis:[1,2]}),noAxis=frag({from:21.11,to:38,fade:46,tip:50,foot:21.11,base:0});
+ for(const s of [plain,noAxis,frag({from:1,to:2})])assert.ok(!s.includes('qday')&&!s.includes('qk *'),'no W29 lines');
+ const flat={heightAt:()=>0,rangeUnder:()=>({min:0,max:0,mean:0})},b=buildWaverleyCityLandmarks(flat);
+ try{const g=(b.group.getObjectByName('waverley-scott-monument') as THREE.Mesh).geometry,t=(g.index?.count??g.getAttribute('position').count)/3;
+  assert.ok(t<=23372+400,`${t} triangles (the w28 cap; W29 adds none)`);}finally{b.dispose();}
+});
