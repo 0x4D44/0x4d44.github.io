@@ -19,6 +19,7 @@ import {ccw,crossV,obox,revolve,unit,wallBox} from './waverley-frontage-mesh.ts'
 import {crownGeometry,crownShape,leafBreakup,leafColour,trunkRadius} from './waverley-city-trees.ts';
 import {WAVERLEY_SOUTH_WALL} from './waverley-south-wall.ts';
 import {convexHull} from './waverley-roof.ts';
+import {parapetSkin} from './waverley-bridges-w28.ts';
 
 export const NORTH_BRIDGE={spanLength:53,ribsPerSpan:6,rise:5.8,
  /** Nominal height of the night lighting wash. The actual spring line follows the deck grade. */
@@ -326,10 +327,10 @@ export const WAVERLEY_PARAPET={perBay:2,pilaster:.2,margin:.1,plinth:.2,rail:.08
  *  negative in bridgeSun (the day program's own term, waverley-frontage.ts), so the night's parapet pools (waverley-night.ts: outward at
  *  0.25 and over, deck-side under 0.001) and the night program's bytes are unchanged. Unseen from the Mound, whose eye is under the deck. ASSUMED. */
 export const WAVERLEY_PARAPET_INNER=.25;
-export const WAVERLEY_PARAPET_SKIN={split:.05,upper:0,out:.27,pilaster:.3,rail:.86,base:.14,litMargin:.1,shadeMargin:.16,stone:0xe6e1d3,panel:0xdcd8c8,lit:0xefeade,shade:0x9d9785} as const;
+export const WAVERLEY_PARAPET_SKIN={split:.05,upper:0,out:.27,pilaster:.3,rail:.86,base:.14,litMargin:.1,shadeMargin:.16,stone:0xe6e1d3,panel:0xc4c0b0,lit:0xefeade,shade:0x9d9785} as const;
 const SUN=new WeakMap<Batch,Map<number,number>>();
 /** Mark the outward faces (vertices from `from` on, whose normal points along `out`) to take `k` of extra sun (WAVERLEY_BRIDGE.lean). */
-function leanOut(b:Batch,from:number,out:V3,k:number=WAVERLEY_BRIDGE.lean.girder):void{
+export function leanOut(b:Batch,from:number,out:V3,k:number=WAVERLEY_BRIDGE.lean.girder):void{
  let m=SUN.get(b);if(!m)SUN.set(b,m=new Map());
  for(let i=from;i<b.count;i++)if(b.normals[3*i]!*out[0]+b.normals[3*i+2]!*out[2]>=.5)m.set(i,k);
 }
@@ -450,29 +451,6 @@ function parapets(b:Batch,f:Frame,deck:Deck):void{
    for(let v=from;v<b.count;v++)if(-(b.normals[3*v]!*o[0]+b.normals[3*v+2]!*o[2])>=.5&&!(Math.abs(b.colors[3*v]!-rc[0])<1e-6&&Math.abs(b.colors[3*v+1]!-rc[1])<1e-6&&Math.abs(b.colors[3*v+2]!-rc[2])<1e-6))m.set(v,-WAVERLEY_PARAPET_INNER);}
   parapetSkin(b,f,deck,side,count,step);
  }
-}
-/** WAVERLEY_PARAPET_SKIN: the outward elevation of one side's parapet and cornice, `count` bays of `step` m. */
-function parapetSkin(b:Batch,f:Frame,deck:Deck,side:number,count:number,step:number):void{
- const S=WAVERLEY_PARAPET_SKIN,W=WAVERLEY_BRIDGE,sign=side?1:-1,out=outwardOf(f,side),lo=-W.cornice,hi=W.parapet-W.coping;
- const at=(s:number,o:number,y:number):V3=>{const [x,z]=f.at(s,side+sign*o/f.width(s));return [x,deck([x,z])+y,z];};
- const face=(s0:number,s1:number,y0:number,y1:number,c:number,o:number)=>{if(s1-s0>1e-3&&y1-y0>1e-4)b.poly([at(s0,o,y0),at(s1,o,y0),at(s1,o,y1),at(s0,o,y1)],undefined,{facing:out,color:C(c)});};
- // pass 2: below `split` on the cornice's plane, above it stepped back under the coping
- const quad=(s0:number,s1:number,y0:number,y1:number,c:number)=>{face(s0,s1,y0,Math.min(y1,S.split),c,S.out);face(s0,s1,Math.max(y0,S.split),y1,c,S.upper);};
- // north is s's low end; the end pier (WAVERLEY_BRIDGE_END) cases the first along m
- const shades:[number,number,number,number][]=[],from=b.count,first=WAVERLEY_BRIDGE_END.along;
- for(let i=0;i<=count;i++){const s=i*step;quad(Math.max(first,s-S.pilaster/2),Math.min(f.length,s+S.pilaster/2),lo,hi,S.stone);}
- for(let i=0;i<count;i++){const a=Math.max(first,i*step+S.pilaster/2),c=(i+1)*step-S.pilaster/2;if(c-a<1)continue;
-  const b0=lo+S.base,r=S.rail,L=S.litMargin,D=S.shadeMargin;
-  quad(a,c,r,hi,S.stone);quad(a,c,lo,b0,S.stone);// the top rail and the bottom band
-  quad(a,a+L,b0,r,S.lit);// the north margin, lit
-  quad(a+L,c-D,r-L,r,S.lit);// the top margin, lit
-  quad(a+L,c-D,b0+D,r-L,S.panel);// the raised panel
-  shades.push([c-D,c,b0,r],[a+L,c-D,b0,b0+D]);// the south and bottom margins, in shade
-  // the step's ledge, so no gap shows from above
-  {const y=S.split,p=[at(a-S.pilaster/2,S.out,y),at(c+S.pilaster/2,S.out,y),at(c+S.pilaster/2,S.upper,y),at(a-S.pilaster/2,S.upper,y)];b.poly(p,undefined,{facing:[0,1,0],color:C(S.stone)});}
- }
- leanOut(b,from,out,W.lean.stone);
- for(const [s0,s1,y0,y1] of shades)quad(s0,s1,y0,y1,S.shade);
 }
 /** The deck's edge plate girders, 0.06 m proud of each long side: web to WAVERLEY_BRIDGE.girder under the deck, a bottom flange, stiffeners. */
 function fascia(b:Batch,f:Frame,deck:Deck,stiffener:number):void{

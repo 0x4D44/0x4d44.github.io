@@ -24,6 +24,7 @@ import { urbanLampOptions } from './station-lamps.ts';
 import { registerLights } from '../../core/light-sources.ts';
 import { roadLight } from './light-source-adapters.ts';
 import { createStreetLights, headOf } from './streetlights.ts';
+import { northBridgeSpots, northBridgeStandards } from './waverley-bridge-lamps.ts';
 import type { StreetLights } from './streetlights.ts';
 
 /**
@@ -222,11 +223,15 @@ export async function loadWaverleyLamps(drawn: (x: number, z: number) => number,
   const rowSpots=surface&&surfaceRoot?await approachSpots(surfaceRoot,surface,spots):[];
   const approachSet=new Set(rowSpots);
   const princesStreet = (s: LampSpot) => s.x>20&&s.x<80&&s.z>-180&&s.z<-140;
-  const layer=createStreetLights(spots,nightEffects?{...urbanLampOptions(surface),roughReflections:true,lightFog:true,softFog:true,waverleyStreetFog:true,lowPressureSodium:s=>approachSet.has(s),sourceCoreAt:s=>!approachSet.has(s),fogHaloSpread:18,
+  // Wave 28 (F3): North Bridge's lamps on cast-iron standards (waverley-bridge-lamps.ts), their generic posts left out
+  const standardSpots=northBridgeSpots(spots,surfaceRoot?.getObjectByName('waverley-frontage')?.userData.frontage?.northBridge?.frame);
+  const standards=northBridgeStandards([...standardSpots]);
+  const layer=createStreetLights(spots,nightEffects?{postAt:s=>!standardSpots.has(s),...urbanLampOptions(surface),roughReflections:true,lightFog:true,softFog:true,waverleyStreetFog:true,lowPressureSodium:s=>approachSet.has(s),sourceCoreAt:s=>!approachSet.has(s),fogHaloSpread:18,
     // Princes Street's narrow footway lies almost at eye level in the frozen
     // Balmoral view. A 16 m pool covered the whole road as one horizontal band.
     // Keep a local soft pool under each head, independently of its wet streak.
-    poolRadiusAt:s=>princesStreet(s)?3.2:castleViewPool(s)?CASTLE_VIEW_POOLS.radius:8,poolAt:s=>Math.hypot(s.x,s.z)<250||castleViewPool(s),reflectionAt:s=>Math.hypot(s.x,s.z)<200}:{});
+    poolRadiusAt:s=>princesStreet(s)?3.2:castleViewPool(s)?CASTLE_VIEW_POOLS.radius:8,poolAt:s=>Math.hypot(s.x,s.z)<250||castleViewPool(s),reflectionAt:s=>Math.hypot(s.x,s.z)<200}:{postAt:s=>!standardSpots.has(s)});
+  if(standards)layer.group.add(standards);
   // The western Market Street receivers project 119–132 m from their heads
   // in the North Bridge camera. Keep these urban runs finite and road-clipped,
   // without discarding their visible wet paving at the generic 96 m limit.
@@ -251,6 +256,7 @@ export async function loadWaverleyLamps(drawn: (x: number, z: number) => number,
   const unregister = surfaceRoot && registerLights(surfaceRoot, sources);
   return {...layer,
     setLevel(level){layer.setLevel(level);if(rows){rows.setLevel(level);rows.group.visible=level>.01;}},
-    counts(){const a=layer.counts(),b=rows?.counts();return b?{lamps:a.lamps+b.lamps,triangles:a.triangles+b.triangles,draws:a.draws+b.draws}:a;},
-    dispose(){unregister?.();rows?.group.removeFromParent();rows?.dispose();layer.dispose();surface?.dispose();}};
+    counts(){const a=layer.counts(),b=rows?.counts(),c=standards?{triangles:standards.geometry.index!.count/3*standards.count,draws:1}:{triangles:0,draws:0};
+      return {lamps:a.lamps+(b?.lamps??0),triangles:a.triangles+(b?.triangles??0)+c.triangles,draws:a.draws+(b?.draws??0)+c.draws};},
+    dispose(){unregister?.();rows?.group.removeFromParent();rows?.dispose();standards?.removeFromParent();standards?.geometry.dispose();(standards?.material as THREE.Material|undefined)?.dispose();standards?.dispose();layer.dispose();surface?.dispose();}};
 }

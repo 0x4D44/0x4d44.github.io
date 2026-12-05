@@ -65,7 +65,7 @@ test('wave 12 F4: the parapet is taller, two raised panels a bay standing proud 
  // wave 13: the prisms keep this relief on the deck side only (three sides and a top, 16 vertices: their outward faces are behind the
  // skin, WAVERLEY_PARAPET_SKIN, and their bottoms on what they stand on), so 16 a prism where wave 12 counted 24; the skin's panels share
  // W.panel's tone, so they are counted apart
- const skinPanel=WAVERLEY_PARAPET_SKIN.panel===W.panel?count*2*4:0;
+ const skinPanel=(WAVERLEY_PARAPET_SKIN.panel as number)===W.panel?count*2*4:0;
  const panel=all(W.panel),recess=all(W.recess);
  assert.ok(panel.length-skinPanel>=2*W.perBay*count*16-48,`${panel.length} panel vertices`);
  assert.ok(recess.length>=2*W.perBay*count*16-48&&recess.every(i=>SUN.getX(i)===0),'every recess in shade (no extra sun)');

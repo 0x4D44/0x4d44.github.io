@@ -179,12 +179,18 @@ export const STEPS_COLOURS={stone:0x8c8a86,nosing:0xd9b21a,escalator:0x3b3d40,st
  /** wave 10 (frontage baseline 9ae434f3, F6 item 2: the wall read pale cream, rendered median 181,172,150 at x 0-520, y 0-500 of
   *  wv-waverley-steps, where R-wv1-d2's wall reads grey-buff, median about 147,145,136 with R-B near 11; MEASURED in memory): the stone
   *  greyer and darker (was 0xd9cba8; joints, arris and surrounds with it). ASSUMED tones. */
- skin:0xbdb6a4,skinJoint:0x847d6c,/** wave 7: the lit top edge of each block (ASSUMED) */skinArris:0xcfcabb,skinSurround:0xc9c4b5,skinGlass:[0x2c3335,0x4d5a5e] as const,skinBar:0xcfc9b8,
+ skin:0xbdb6a4,/** wave 28 (STEPS_RUSTICATION): a deep shadow, was 0x847d6c */skinJoint:0x5a5347,/** wave 7: the lit top edge of each block (ASSUMED) */skinArris:0xcfcabb,skinSurround:0xc9c4b5,skinGlass:[0x2c3335,0x4d5a5e] as const,skinBar:0xcfc9b8,
  /** wave 5 (R-wv1-d2): the east wall's coping, and a blank sign band over each shopfront (no lettering, no brand; ASSUMED tones) */
  liningCoping:0xd9cdb0,/** wave 19 (F5 item 3): the band the shopfronts' orange, its blank panel blue (R-wv1-d2: orange fascias carrying a
   *  blue sign; was a navy band on a pale panel, which read as a dark line over the landing's edge from the head eye; no lettering, no
   *  brand; ASSUMED tones) */signBand:0xc86c26,signPanel:0x2f5584,
  /** wave 5: the tree's foot stands on a stone base (ASSUMED) */treeBase:0x9a9893} as const;
+/** Wave 28 (F5, the brief's item 4: the hotel's face down the steps, wv-waverley-steps x 0-520 y 0-460, read flat stone, its 0.08 m
+ *  joints thin lines (MEASURED 102,95,81 on the stone's 160,154,143, 3 px); R-wv1-d2 shows deep rustication, dark channels with strong
+ *  shadow): each course's channel `channel` m either side of the course line (0.12 m, was 0.08) in STEPS_COLOURS.skinJoint, now a deep
+ *  shadow, its lit arris `arris` m over it (as wave 7's 0.05 m), the perpends `perpend` m either side (was 0.03).
+ *  ASSUMED sizes and tone. */
+export const STEPS_RUSTICATION={channel:.06,arris:.05,perpend:.04} as const;
 /** The mall's wall along the steps: its share of the strip's width (from the west edge) and its panel width; the trees' facets. */
 export const STEPS_WALL={share:.03,/** wave 4: the timber storey round the mall entrance over the head, m over the terrace (ASSUMED) */entranceStorey:2.9,panel:1.2,treeSides:10,/** the head's glazed run, where the timber stops at the terrace (ASSUMED) */headGlass:11,/** wave 7 pass 2: the canopy bays behind the fan framed in dark steel (ASSUMED) */darkBays:2} as const;// (s 0-10.4 is in plain sight of Princes Street past the hotel's north-west corner)
 const C=(h:number):Rgb=>rgb(h);
@@ -961,10 +967,12 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
    // the channelled joints, level courses every 0.6 m from Princes Street, clipped to the panel. Wave 7 (the scorer: "real
    // rustication"): each channel 0.08 m and in the deep joint tone, a pale arris over it where the block's top edge takes the light, and
    // a vertical joint every 1.2 m, staggered course by course (ASSUMED block size)
-   for(let y=lining.top+.6*Math.ceil((Math.max(b0,b1)-lining.top)/.6);y<Math.min(t0,t1)-.1;y+=.6){quad(sa,sb,y-.04,y-.04,y+.04,y+.04,K+.004,STEPS_COLOURS.skinJoint);
-    quad(sa,sb,y+.04,y+.04,y+.09,y+.09,K+.004,STEPS_COLOURS.skinArris);
+   // Wave 28 (STEPS_RUSTICATION): the channels wider and in shadow, the arris over each
+   const R=STEPS_RUSTICATION,J=R.channel;
+   for(let y=lining.top+.6*Math.ceil((Math.max(b0,b1)-lining.top)/.6);y<Math.min(t0,t1)-.1;y+=.6){quad(sa,sb,y-J,y-J,y+J,y+J,K+.004,STEPS_COLOURS.skinJoint);
+    quad(sa,sb,y+J,y+J,y+J+R.arris,y+J+R.arris,K+.004,STEPS_COLOURS.skinArris);
     const course=Math.round((y-lining.top)/.6),off=course%2?.6:0;
-    for(let v=Math.ceil((sa-off)/1.2)*1.2+off;v<sb-1e-6;v+=1.2)if(v>sa+1e-6&&y+.56<Math.min(t0,t1))quad(v-.03,v+.03,y+.04,y+.04,y+.6-.04,y+.6-.04,K+.004,STEPS_COLOURS.skinJoint);}}
+    for(let v=Math.ceil((sa-off)/1.2)*1.2+off;v<sb-1e-6;v+=1.2)if(v>sa+1e-6&&y+.56<Math.min(t0,t1))quad(v-R.perpend,v+R.perpend,y+J,y+J,y+.6-J,y+.6-J,K+.004,STEPS_COLOURS.skinJoint);}}
   for(let s=1.5;s<=f.length-1;s+=3){if(!beside(s))continue;const sa=s-.55,sb=s+.55,y0=Math.max(lining.top+.4,floorAt(s)+1.6),y1=y0+2.4;
    if(y1>Math.min(eave(sa),eave(sb))-.4)continue;
    quad(sa-.12,sb+.12,y0-.12,y0-.12,y1+.12,y1+.12,K+.006,STEPS_COLOURS.skinSurround);
