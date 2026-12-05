@@ -974,6 +974,12 @@ export const OLD_TOWN_STACKS={skip:.12,pots:.75} as const;
  *  common stack, a tall one; `wobble` either way), `across` of its block's length, an inner stack (not a ridge end) moves up to `shift` of
  *  the block's spacing either way along the ridge, and its stone is `tone` either way of the block's. The roofs and walls are unchanged
  *  (no crest height tiers). ASSUMED. */
+/** W26 pass 2 (landing scorer, waverley-w26-fabric-p1-cmp-score.md, C5 gap 2: the far stacks are plain boxes, R-wv3-c2's carry rows of
+ *  pots): the stacks of the crest blocks in `ids` (MEASURED, Node raycast: the panorama's far-ridge comb at x 88-150 and its neighbours on
+ *  the skyline) carry, in place of the one pot slab, a row of up to `max` separate cans `can` m square, `gap` m apart at least, `height` m
+ *  tall (`vary` either way, by a hash of the can), in `tone` of the stone (sooty fireclay, NEAR_POTS'). Real scale: about 1 px each at the
+ *  panorama's 500 m. Only these blocks, inside the triangle allocation. ASSUMED sizes. */
+export const POT_ROWS={ids:['way/70881208','way/70881211'],can:.36,gap:.26,height:.8,vary:.2,max:4,tone:[.6,.48,.42]} as const;
 export const STACK_RHYTHM={tiers:[.42,.8,1.3],wobble:.12,across:[.45,1.6],shift:.33,tone:.1} as const;
 /** An Old Town stack's STACK_RHYTHM, by a hash of its block and its place: its height and width over its block's, its shift along the
  *  ridge in the block's spacings, its stone's tone. */
@@ -1158,16 +1164,26 @@ export const FACADE_GLASS_TONE_GLSL=(()=>{const g=FACADE_GLASS.stone,share=(g[1]
  *    out over `under` storeys, `drip` streaks down from the head over `run` storeys in `streak` columns a bay, `cill` streaks under the
  *    windows, a broad `patch` noise `patchScale` storeys across, and `grey` of the darkening pulled to grey (soot is neutral). Streaks fade
  *    to their mean where a pixel spans `far` of a bay; the patches and the band are broad, so they hold at any distance. ASSUMED values,
- *    after R-wv3-c2/-c3 (own capture p1: at cornice .3 over .65 storeys, patch .14, the soot did not read in the panorama, and the
+ *    after R-wv3-c2/-c3. Pass 2 (landing scorer, w26 p1, C5 gap 4: a uniform grid per face at distance): far off, an odd column of a face
+ *    is a blocked window (its glass the map's stone average) on `blank` of them, so at most every other bay and never a 1-bay face. (own capture p1: at cornice .3 over .65 storeys, patch .14, the soot did not read in the panorama, and the
  *    procedural sashes reached the panorama's right block, lightening its windows: stronger soot, `near` from .03-.075 to .015-.04); the darkening is capped at `cap` so a sooted head never reads black (wave-25 lesson). */
 export const FACADE_AGE={amount:[.35,1],jitter:.15,cornice:.4,under:1,drip:.25,run:2.2,streak:4,cill:.16,patch:.2,patchScale:[3,2.2],grade:.14,grey:.35,cap:.45,
- panes:[[2,3],[2,1],[1,1],[2,2],[3,3],[3,2]],near:[.015,.04],far:[.12,.3],glass:[.78,1.2],blind:{share:.3,drop:[.25,.6],tone:1.55},off:[1e4,0,0]} as const;
+ panes:[[2,3],[2,1],[1,1],[2,2],[3,3],[3,2]],near:[.015,.04],blank:.2,far:[.12,.3],glass:[.78,1.2],blind:{share:.3,drop:[.25,.6],tone:1.55},off:[1e4,0,0]} as const;
 /** A face's fabricAge: [top in storeys, soot amount, face id 0-1]. */
 export function facadeAge(blockId:string,key:string,top:number):[number,number,number]{
- const A=FACADE_AGE,hb=mixedHash(`${blockId}#age`),hf=mixedHash(`${key}#age`),u=(h:number,sh:number)=>((h>>>sh)%1000)/1000;
- const amount=Math.min(1,Math.max(.25,A.amount[0]+(A.amount[1]-A.amount[0])*u(hb,3)+(u(hf,5)-.5)*2*A.jitter));
+ const A=FACADE_AGE,hf=mixedHash(`${key}#age`),u=(h:number,sh:number)=>((h>>>sh)%1000)/1000;
+ const amount=Math.min(1,Math.max(.25,blockSoot(blockId)+(u(hf,5)-.5)*2*A.jitter));
  return [top,amount,u(hf,15)];
 }
+/** A block's soot amount (FACADE_AGE.amount), by a hash of its id: the faces' soot and OLD_TOWN_GRIME share it. */
+export const blockSoot=(id:string):number=>{const A=FACADE_AGE;return A.amount[0]+(A.amount[1]-A.amount[0])*((mixedHash(`${id}#age`)>>>3)%1000)/1000;};
+/** W26 pass 2 (landing scorer, waverley-w26-fabric-p1-cmp-score.md, C5 gap 1: the shader soot moved the walls 1-5 grey levels, where
+ *  R-wv3-c3 shows the Old Town ridge as dark, blackened sandstone, block by block; the lead asks 15-25 levels on the ridge): an Old Town
+ *  windowed block's stone (its walls, stacks, gable heads and parapets alike, so no pale caps on dark walls) is darkened by `dark` times
+ *  its blockSoot, in linear light, never under `floor` of linear luminance (a soot-band block stays sooty, not black). Per block, so
+ *  blocks spread in tone. ASSUMED, after R-wv3-c3. */
+export const OLD_TOWN_GRIME={dark:.45,floor:.3} as const;
+export const oldTownGrime=(id:string,stone:readonly number[]):number=>{const G=OLD_TOWN_GRIME,l=lumOf(stone);return Math.min(1,Math.max(1-G.dark*blockSoot(id),l>0?G.floor/l:1));};
 export const FACADE_AGE_GLSL=(()=>{const g=FACADE_GLASS.stone,A=FACADE_AGE,n=(x:number)=>x.toFixed(4),P=A.panes;
  const pick=P.map((p,k)=>`  if ( agePk == ${k}.0 ) agePn = vec2( ${p[0].toFixed(1)}, ${p[1].toFixed(1)} );`).join('\n');
  return `
@@ -1194,7 +1210,7 @@ ${pick}
   float ageBar = max( 1.0 - smoothstep( 0.011, 0.011 + ageGw.x, ageQd.x ), 1.0 - smoothstep( 0.006, 0.006 + ageGw.y, ageQd.y ) );
   float ageRail = 1.0 - smoothstep( 0.012, 0.012 + ageGw.y, abs( ageG.y - 0.5 ) );
   float ageEdge = step( 0.03, ageG.x ) * step( ageG.x, 0.97 ) * step( 0.015, ageG.y ) * step( ageG.y, 0.985 );
-  vec3 ageSky = mix( mix( vec3( 0.045, 0.06, 0.08 ), vec3( 0.11, 0.19, 0.28 ), smoothstep( 0.0, 0.55, ageG.y ) ), vec3( 0.29, 0.42, 0.55 ), smoothstep( 0.55, 1.0, ageG.y ) );
+  vec3 ageSky = mix( mix( vec3( 0.075, 0.095, 0.12 ), vec3( 0.14, 0.21, 0.29 ), smoothstep( 0.0, 0.55, ageG.y ) ), vec3( 0.29, 0.42, 0.55 ), smoothstep( 0.55, 1.0, ageG.y ) );
   vec2 agePane = floor( vec2( ageG.x * agePn.x, ageG.y * 2.0 * agePn.y ) );
   float agePh = fract( sin( dot( agePane, vec2( 7.13, 3.71 ) ) + ageWin * 19.3 ) * 43758.5453 );
   ageSky *= 0.82 + 0.36 * agePh;
@@ -1205,6 +1221,8 @@ ${pick}
   float ageBlind = step( 1.0 - ${n(A.blind.share)}, fract( ageWin * 3.17 ) ) * step( 1.0 - ( ${n(A.blind.drop[0])} + ${n(A.blind.drop[1]-A.blind.drop[0])} * fract( ageWin * 17.3 ) ), ageG.y );
   float ageGl = mix( mix( ${n(A.glass[0])}, ${n(A.glass[1])}, fract( ageWin * 5.7 ) ), ${n(A.blind.tone)}, ageBlind );
   diffuseColor.rgb *= mix( 1.0, ageGl, ageOn * ageIn * ( 1.0 - ageFar ) );
+  float ageBlank = step( fract( sin( ageC.x * 3.77 + vFabricAge.z * 61.3 ) * 43758.5453 ), ${n(A.blank)} ) * step( 0.5, ageC.x - 2.0 * floor( ageC.x * 0.5 ) );
+  diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( ${new THREE.Color(CITY_TEXTURES.stone.average).toArray().map(n).join(', ')} ) / max( sampledDiffuseColor.rgb, vec3( 0.02 ) ), ageOn * ageIn * ageBlank * ageFar );
   float ageTop = vFabricAge.x - ageU.y;
   float ageCor = 1.0 - smoothstep( 0.0, ${n(A.under)}, ageTop );
   float ageS = fract( sin( floor( ageU.x * ${A.streak.toFixed(1)} ) * 17.17 + vFabricAge.z * 53.1 ) * 43758.5453 );
@@ -1357,6 +1375,7 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
   // W11: the wall's stone and band lifted to STONE_FLOOR, or a modern block's pale stone (MODERN_STONE)
   const modern=!!stone&&modernBlock(b),band=stone?flooredBand(stone,band0):band0,sb:readonly number[]=stone?(modern?MODERN_STONE.rgb:b.id===CALTON_ROAD_BLOCK.id?CALTON_ROAD_BLOCK.stone:sliverBlock(b,h)?SLIVER.stone:namedCool(weatheredStone([stone[0]*band[0],stone[1]*band[1],stone[2]*band[2]],b.id),b.id)):[1,1,1];
   const R=CASTLE_RUBBLE.walls,color:Rgb=castle&&stone?[blockColor[0]*R[0],blockColor[1]*R[1],blockColor[2]*R[2]]:stone?[blockColor[0]*sb[0]*tone[0]*lift,blockColor[1]*sb[1]*tone[1]*lift,blockColor[2]*sb[2]*tone[2]*lift]:blockColor;
+  {const k=oldTown&&!castle&&!modern&&!plain&&!ruin&&stone&&b.id!==CALTON_ROAD_BLOCK.id?oldTownGrime(b.id,[sb[0]*lift,sb[1]*lift,sb[2]*lift]):1;color[0]*=k;color[1]*=k;color[2]*=k;} // W26 pass 2 (OLD_TOWN_GRIME)
   const slates:Rgb=castle?[roofColor[0]*CASTLE_TONE.roof[0],roofColor[1]*CASTLE_TONE.roof[1],roofColor[2]*CASTLE_TONE.roof[2]]:[roofColor[0]*bs[0],roofColor[1]*bs[1],roofColor[2]*bs[2]];
   // One foundation plane, ASSUMED 0.15m rendering sink. Elevated OSM parts keep their real
   // min_height void; terrain never pulls individual wall corners into shards.
@@ -1443,6 +1462,8 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
      // W22 (NEAR_POTS): a stone cope over the stack's head, then a row of separate cans
      chimney(plainWalls,{x:at.x,z:at.z,y:top+N.cope.height},plan.u,top-.05,[color[0]*N.cope.tone,color[1]*N.cope.tone,color[2]*N.cope.tone],{along:size.along+2*N.cope.out,across:size.across+2*N.cope.out,above:0});
      for(let i=0;i<n;i++){const a=size.across*P.row*((i+.5)/n-.5);chimney(plainWalls,{x:at.x+v[0]*a,z:at.z+v[1]*a,y:top+N.cope.height},plan.u,top+N.cope.height-.05,pc,{along:N.can,across:N.can,above:P.height});}}
+    else if((POT_ROWS.ids as readonly string[]).includes(b.id)){const Q=POT_ROWS,v:Pt=[-plan.u[1],plan.u[0]],pc:Rgb=[color[0]*Q.tone[0],color[1]*Q.tone[1],color[2]*Q.tone[2]],n=Math.max(2,Math.min(Q.max,Math.floor(size.across*P.row/(Q.can+Q.gap))));
+     for(let i=0;i<n;i++){const a=size.across*P.row*((i+.5)/n-.5),hh=Q.height*(1+((mixedHash(`${b.id}#${k}#pot${i}`)>>>6)%1000/1000-.5)*2*Q.vary);chimney(plainWalls,{x:at.x+v[0]*a,z:at.z+v[1]*a,y:top},plan.u,top-.05,pc,{along:Q.can,across:Q.can,above:hh});}} // W26 pass 2 (POT_ROWS)
     else{const st=nearPots(at,NEAR_POTS.stone),tn=st?[NEAR_POTS.cope.tone,NEAR_POTS.cope.tone,NEAR_POTS.cope.tone]:P.tone;chimney(plainWalls,{x:at.x,z:at.z,y:top},plan.u,top-.05,[color[0]*tn[0],color[1]*tn[1],color[2]*tn[2]],{along:P.side,across:size.across*P.row,above:P.height});}}}
   // W18 (NEAR_DORMERS): the near houses' gable ends crow-stepped too (R-wv3-c2; own capture p3: visible at panorama x 760-790, y 450-470)
   if((variety&&((mixedHash(b.id)>>>23)%100)/100<CROW_SHARE||!style&&!!nearDormers(b.id))&&plan.chimneys.length&&!plain)crowSteps(plainWalls,plan,b.outer,color);

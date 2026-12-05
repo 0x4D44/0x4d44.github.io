@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import {buildWaverleyCity,FACADE_AGE,FACADE_AGE_GLSL,facadeAge,stackRhythm,STACK_RHYTHM,WAVERLEY_CITY_OMIT_IDS} from '../src/waverley-city.ts';
+import {buildWaverleyCity,FACADE_AGE,FACADE_AGE_GLSL,facadeAge,stackRhythm,STACK_RHYTHM,blockSoot,oldTownGrime,OLD_TOWN_GRIME,POT_ROWS,WAVERLEY_CITY_OMIT_IDS} from '../src/waverley-city.ts';
 import {FACADE_GLASS} from '../src/materials.ts';
 import {createTerrain} from '../../core/terrain.ts';
 import type {TerrainFile} from '../../core/terrain.ts';
@@ -38,7 +38,7 @@ test('W26 C5: far windows keep BASE\'s glass (blinds and per-window glass fade o
  const a=[40,.6,.53],gy=(G[2]+G[3])/2+.02,gx=(G[0]+G[1])/2+.013;
  // far: a window's glass takes only the stone's soot factor, so far window contrast is BASE's
  for(let k=0;k<12;k++){const u=k+gx,v=3+gy,fg=run(u,v,a,glass,FAR),fs=run(u,v,a,stone,FAR);
-  assert.ok(Math.abs(lum(fg)/lum(glass)-lum(fs)/lum(stone))<1e-6,`window ${k} far`);}
+  if(k%2===0)assert.ok(Math.abs(lum(fg)/lum(glass)-lum(fs)/lum(stone))<1e-6,`window ${k} far`);} // pass 2: odd columns may be blocked far off (tested below)
  // mid distance (map panes, per-window glass): windows differ, and none is blanked to stone
  const mids=Array.from({length:24},(_,k)=>lum(run(k+gx,3+gy+.25,a,glass,.08))/lum(run(k+.05,3.05,a,stone,.08)));
  assert.ok(Math.max(...mids)-Math.min(...mids)>.15,`window to window ${Math.min(...mids)}-${Math.max(...mids)}`);
@@ -80,4 +80,29 @@ test('W26 C5: the far crest\'s stacks stand at mixed heights, widths and spacing
  const all=Array.from({length:600},(_,i)=>stackRhythm(`way/${i}`,i%7));
  for(const t of STACK_RHYTHM.tiers)assert.ok(all.filter(x=>Math.abs(x.above/t-1)<=STACK_RHYTHM.wobble+1e-9).length>120,`tier ${t} used`);
  assert.ok(all.every(x=>Math.abs(x.shift)<=STACK_RHYTHM.shift&&x.across>=STACK_RHYTHM.across[0]&&x.across<=STACK_RHYTHM.across[1]));
+});
+
+test('W26 pass 2: an Old Town block\'s stone is grimed block by block (OLD_TOWN_GRIME), never under its floor',()=>{
+ const ks=Array.from({length:300},(_,i)=>oldTownGrime(`way/${i}`,[1,1,1]));
+ assert.ok(Math.min(...ks)<.6&&Math.max(...ks)>.8,`spread ${Math.min(...ks)}-${Math.max(...ks)}`);
+ for(let i=0;i<300;i++){assert.ok(Math.abs(oldTownGrime(`way/${i}`,[1,1,1])-(1-OLD_TOWN_GRIME.dark*blockSoot(`way/${i}`)))<1e-12);
+  const dark=[.5,.48,.46],k=oldTownGrime(`way/${i}`,dark),l=.2126*dark[0]+.7152*dark[1]+.0722*dark[2];assert.ok(l*k>=OLD_TOWN_GRIME.floor-1e-9,'a soot block stays over the floor');}
+});
+
+test('W26 pass 2: the far crest\'s stacks carry rows of separate pots (POT_ROWS)',()=>{
+ const data=unpackWaverleyScene(sceneFile),flat={heightAt:()=>0,rangeUnder:()=>({min:0,max:0,mean:0})};
+ const b=data.buildings.find(x=>x.id===POT_ROWS.ids[0])!,one=buildWaverleyCity({buildings:[b]},flat);
+ try{const a=one.group.getObjectByName('waverley-building-ashlar') as THREE.Mesh,p=a.geometry.getAttribute('position');
+  // a can's top: its top face and its four sides' top edges (12 vertices) at one height, its corners POT_ROWS.can apart
+  const tops=new Map<string,number[]>();for(let i=0;i<p.count;i++){const k=p.getY(i).toFixed(4);(tops.get(k)??tops.set(k,[]).get(k)!).push(i);}
+  let cans=0;for(const ix of tops.values()){if(ix.length!==12)continue;let d=0;for(const i of ix)for(const j of ix)d=Math.max(d,Math.hypot(p.getX(i)-p.getX(j),p.getZ(i)-p.getZ(j)));if(Math.abs(d-POT_ROWS.can*Math.SQRT2)<.02)cans++;}
+  assert.ok(cans>=6,`${cans} separate cans`);}finally{one.dispose();}
+});
+
+test('W26 pass 2: far off, a few odd columns are blocked windows; near and even columns keep their glass',()=>{
+ const gx=(G[0]+G[1])/2+.013,gy=(G[2]+G[3])/2+.03;let blank=0;
+ for(let f=0;f<20;f++)for(let k=0;k<12;k++){const a=[40,.6,(f+.5)/20],far=run(k+gx,3+gy,a,glass,FAR),fs=run(k+gx,3+gy,a,stone,FAR),isBlank=Math.abs(lum(far)/lum(glass)-lum(fs)/lum(stone))>1e-6;
+  if(isBlank){blank++;assert.equal(k%2,1,'only odd columns');assert.ok(lum(far)>lum(glass),'blocked with stone');}
+  if(k%2===1&&isBlank){const near=run(k+gx,3+gy,a,glass,.08);assert.ok(lum(near)<lum(stone)*.75,'a window near the eye');}}
+ assert.ok(blank>=10&&blank<=20*6*.4,`${blank} blocked of 240`);
 });
