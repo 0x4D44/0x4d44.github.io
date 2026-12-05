@@ -1096,9 +1096,9 @@ export function scottStatue(b:Batch,c:Pt,plinth:number,white:[number,number,numb
  *  and lays scrub over it where a two-octave noise on `cells` m passes `at` (soft between), `share` opaque, in CALTON_SCRUB-like greens
  *  between `dark` and `light` (linear) by a `toneCell` m noise, more on up-facing ground (`up`, normal y from up[0] to up[1] lifting the
  *  mask from `ledge` to 1). Zero triangles. ASSUMED shares and tones, after R-wv3-d2. */
-export const CALTON_CRAG_BREAKUP={patch:2.4,fine:.8,tone:[.7,1.18] as const,fade:[260,520] as const,cells:[5.5,2] as const,mix:[.6,.4] as const,at:[.44,.54] as const, // own capture p1: at .5-.6 the scrub hid under a third
+export const CALTON_CRAG_BREAKUP={patch:2.4,fine:.8,tone:[.7,1.18] as const,fade:[260,520] as const,cells:[5.5,2] as const,mix:[.6,.4] as const,at:[.42,.52] as const, // own capture p1: at .5-.6 the scrub hid under a third; p2: the steep central slab still bare, so `ledge` .55 to .85
  
- share:.9,dark:[.016,.024,.009] as const,light:[.05,.062,.02] as const,toneCell:1.6,up:[.25,.65] as const,ledge:.55} as const;
+ share:.9,dark:[.016,.024,.009] as const,light:[.05,.062,.02] as const,toneCell:1.6,up:[.25,.65] as const,ledge:.85} as const;
 export function caltonCragBreakup<M extends THREE.Material>(m:M):M{
  const before=m.onBeforeCompile,key=m.customProgramCacheKey(),B=CALTON_CRAG_BREAKUP,f=(v:number)=>v.toFixed(3);
  m.onBeforeCompile=(sh,r)=>{before.call(m,sh,r);
