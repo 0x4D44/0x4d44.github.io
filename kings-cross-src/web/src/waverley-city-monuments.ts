@@ -1121,14 +1121,14 @@ export const CALTON_CRAG_BREAKUP={patch:2.4,fine:.8,tone:[.7,1.18] as const,fade
  *  eye the scrub is drawn as discrete bushes, not a tint. The face's plane (x-y or z-y, as the normal turns) is cut into `cell` m cells; a
  *  cell holds one bush where its hash falls under the scrub field at its centre (the program's own patch rule, so the bushes gather where
  *  the old tint lay, with bare rock between), of radius `r` of the cell (scaled down to `small` where the field is thin), its edge lumped by
- *  `lump`, crisp to a pixel. Each bush is lit at its upper sunward side and dark under (`dark` to `light`, linear, times a `tone` share by
+ *  `lump`, crisp to a pixel (`px`, the larger of the pixel's two steps across the surface, m). Each bush is lit at its upper sunward side and dark under (`dark` to `light`, linear, times a `tone` share by
  *  hash, with `leaf` m leaf texture while a leaf spans 2 px), and casts a soft shadow `drop` of its radius down and `side` away from the sun
  *  onto the rock (`shadow` deep). The rock between is broken by dark clefts: thin lines up the face where a `cleft.cell` m noise crosses its
- *  middle (`cleft.at` of a `cleft.seg` m field keeps them in runs), `cleft.dark` deep, a pixel or more wide, and by a `grain` m tone noise
+ *  middle (`cleft.at` of a `cleft.seg` m field keeps them in runs), `cleft.dark` deep, about `cleft.width` times 3 px wide, and by a `grain` m tone noise
  *  `grain.amp` either way. Past `far` (the pixel's span, m) the bushes give way to the old tint, so the far views do not speckle. Zero
  *  triangles. ASSUMED sizes and tones, after R-wv3-d2. */
-export const CALTON_BUSH={cell:2.6,r:[.3,.5] as const,small:.6,lump:.16,dark:[.014,.022,.008] as const,light:[.1,.125,.03] as const,tone:[.7,1.25] as const,leaf:.4,
- drop:.5,side:.25,shadow:.55,cleft:{cell:[1.6,5] as const,seg:4.5,at:[.42,.58] as const,dark:.45},grain:{cell:1.1,amp:.14},far:[.3,.6] as const} as const;
+export const CALTON_BUSH={cell:2.6,r:[.26,.56] as const,small:.6,lump:.16,dark:[.012,.02,.007] as const,light:[.15,.18,.042] as const,tone:[.65,1.3] as const,leaf:.4,
+ drop:.5,side:.25,shadow:.55,cleft:{cell:[1.6,5] as const,width:.6,seg:4.5,at:[.36,.52] as const,dark:.55},grain:{cell:1.1,amp:.14},far:[.55,1] as const} as const;
 /** GLSL for CALTON_BUSH: `vec4 caltonBush( vec2 uv, float t, bool zy, float px, out float shade )` (rgb the bushes' colour, a their cover)
  *  and `float caltonCleft( vec2 uv, float t, float px )` (the rock's multiplier). `noise` names a value noise in [0, 1) declared before it;
  *  `field` is a GLSL expression in `vec3 q` (a world point) giving the scrub field's share there, 0 to 1. */
@@ -1159,7 +1159,7 @@ vec4 caltonBush( vec2 uv, float t, bool zy, float px, out float shade ) {
 }
 float caltonCleft( vec2 uv, float t, float px ) {
  float cf = ${noise}( vec3( uv.x / ${f(B.cleft.cell[0])}, uv.y / ${f(B.cleft.cell[1])}, t * 0.3 + 1.7 ) ) - 0.5;
- float ln = 1.0 - smoothstep( 0.0, max( 1.5 * px / ${f(B.cleft.cell[0])}, 0.02 ), abs( cf ) );
+ float ln = 1.0 - smoothstep( 0.0, max( ${f(B.cleft.width)} * px / ${f(B.cleft.cell[0])}, 0.02 ), abs( cf ) );
  float seg = smoothstep( ${f(B.cleft.at[0])}, ${f(B.cleft.at[1])}, ${noise}( vec3( uv / ${f(B.cleft.seg)}, t * 0.2 + 3.3 ) ) );
  float gr = ${noise}( vec3( uv / ${f(B.grain.cell)}, t * 0.5 + 5.9 ) );
  return ( 1.0 - ${f(B.cleft.dark)} * ln * seg ) * ( 1.0 + ${f(B.grain.amp)} * ( 2.0 * gr - 1.0 ) );
@@ -1177,7 +1177,7 @@ float cragBNoise( vec3 x ) { vec3 i = floor( x ), f = fract( x ); f = f * f * ( 
   mix( mix( cragBHash( i + vec3( 0, 0, 1 ) ), cragBHash( i + vec3( 1, 0, 1 ) ), f.x ), mix( cragBHash( i + vec3( 0, 1, 1 ) ), cragBHash( i + vec3( 1, 1, 1 ) ), f.x ), f.y ), f.z ); }
 ${caltonBushGlsl('cragBNoise',`smoothstep( ${f(B.at[0])}, ${f(B.at[1])}, ${f(B.mix[0])} * cragBNoise( q / ${f(B.cells[0])} + 1.7 ) + ${f(B.mix[1])} * cragBNoise( q / ${f(B.cells[1])} + 5.1 ) )`)}`).replace('#include <color_fragment>',`#include <color_fragment>
 // calton-crag-breakup-begin (W26 C4: CALTON_CRAG_BREAKUP)
-{ float cbPx = length( fwidth( vCragBW ) ); // W28: the pixel's span (m), in uniform flow
+{ float cbPx = max( length( dFdx( vCragBW ) ), length( dFdy( vCragBW ) ) ); // W28: the pixel's span (m), in uniform flow
  float near = 1.0 - smoothstep( ${f(B.fade[0])}, ${f(B.fade[1])}, length( vCragBW - cameraPosition ) );
  float wn = 0.65 * cragBNoise( vCragBW / ${f(B.patch)} ) + 0.35 * mix( 0.5, cragBNoise( vCragBW / ${f(B.fine)} + 7.3 ), near );
  diffuseColor.rgb *= mix( ${f(B.tone[0])}, ${f(B.tone[1])}, wn );

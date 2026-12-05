@@ -576,7 +576,7 @@ export function caltonRockFace<M extends THREE.Material>(m:M):M{
 // calton-rock-face-end`).replace('#include <color_fragment>',`#include <color_fragment>
 // calton-scrub-lawn-begin (W20 C4/C6: CALTON_SCRUB, CALTON_LAWN)
 { vec3 n = normalize(vCaltonRockN);
- float cbPx = length(fwidth(vCaltonRockW)); // W28: the pixel's span (m), in uniform flow
+ float cbPx = max(length(dFdx(vCaltonRockW)), length(dFdy(vCaltonRockW))); // W28: the pixel's span (m), in uniform flow
  float zone = smoothstep(${x0}-${e},${x0},vCaltonRockW.x)*(1.0-smoothstep(${x1},${x1}+${e},vCaltonRockW.x))*smoothstep(${z0}-${e},${z0},vCaltonRockW.z)*(1.0-smoothstep(${z1},${z1}+${e},vCaltonRockW.z));
  float steep = zone*(1.0-smoothstep(${F.to.toFixed(2)},${F.from.toFixed(2)},abs(n.y)));
  if (steep > 0.0) {
@@ -751,18 +751,19 @@ export const CALTON_ROAD_BLOCK={id:'way/119743867',stone:[1.15,.92,.87] as const
  *  so it darkens toward its north limb as R-wv3-d2's turret does. ASSUMED. */
 /** W28 C4 (both city baselines, b415d3d0: the turret, d2 x 140-190, y 360-510, "lit evenly on both sides", "still half-reads square";
  *  MEASURED on BASE's capture at y 440: luma about 70 on its left half, 77 at its middle, 100 at its right limb): the window band's grade
- *  steeper (W27's 1.06, .13 to 1.12, .22: its north limb still .93, the W13/W20 lit-stone floor), and the blind shaft below it, which is
+ *  steeper (W27's 1.06, .13 to 1.14, .21: its north limb still .93, the W13/W20 lit-stone floor), and the blind shaft below it, which is
  *  most of what d2 sees, its own steeper grade (`shaft`: .58 on its north limb, 1.29 on its south), so it runs from shade to lit
  *  across the drum. ASSUMED. */
-export const TURRET_SHADE=[1.12,.22] as const; // the north limb .93, so the windowed band's stone stays over 1 (the W13/W20 lit-stone rule)
+export const TURRET_SHADE=[1.14,.21] as const; // the north limb .93, so the windowed band's stone stays over 1 (the W13/W20 lit-stone rule)
 export const TURRET_SHAFT_SHADE=[.935,.355] as const;
 /** W28 C4 (city baseline s2, b415d3d0, d2 defects: "the stone courses on the foreground block step and bend between window bays", x 0-140,
  *  y 435-465): the Calton Road block's faces each took their own rhythm and window size (W12 FACADE_LOTS) and their own ground anchor
  *  (W16) on the sloping road, so its storeys and courses stepped at each corner. This block alone (CALTON_ROAD_BLOCK.id) keys every
  *  face's rhythm and windows to the block and anchors every face's storeys at the block's base, so its courses run level round it. */
 /** W28 C4 (same gap: "the dark cone is faceted"): the cone's 16 faces take the smooth cone's normal at each vertex (its apex the normal of
- *  its face's middle), so it shades round, and its slate is lifted `lift` (it read near black, 25-35 luma, on BASE). ASSUMED. */
-export const TURRET_CONE={lift:1.5} as const;
+ *  its face's middle), eased `flat` times toward the vertical (own capture c1: its shaded side 6 luma, the sky's fill alone), so it
+ *  shades round from a dark to a lit flank, and its slate is lifted `lift` (it read near black, 3-25 luma, on BASE). ASSUMED. */
+export const TURRET_CONE={lift:2.2,flat:1.8} as const;
 /** The turret's shaft vertices (those on its circle, from position index `from` on) given the radial normal and a grade `shade` (W27). */
 function roundTurret(b:Batch,from:number,shade:readonly [number,number]=TURRET_SHADE):void{
  const T=CALTON_ROAD_BLOCK,P=b.positions,N=b.normals,C=b.colors;
@@ -774,7 +775,7 @@ function roundCone(b:Batch,from:number,eave:number,top:number):void{
  const T=CALTON_ROAD_BLOCK,P=b.positions,N=b.normals,R=T.r+T.flare,h=top-eave;
  for(let v=from;v+2<b.count;v+=3){const ang=[0,1,2].map(k=>{const i=(v+k)*3,dx=P[i]-T.at[0],dz=P[i+2]-T.at[1];return Math.hypot(dx,dz)<1e-3?NaN:Math.atan2(dz,dx);});
   const base=ang.filter(a=>!Number.isNaN(a));let mid=base[0];if(base.length===2){let d=base[1]-base[0];while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;mid=base[0]+d/2;}
-  for(let k=0;k<3;k++){const a=Number.isNaN(ang[k])?mid:ang[k],n=[h*Math.cos(a),R,h*Math.sin(a)],l=Math.hypot(n[0],n[1],n[2]),i=(v+k)*3;N[i]=n[0]/l;N[i+1]=n[1]/l;N[i+2]=n[2]/l;}}
+  for(let k=0;k<3;k++){const a=Number.isNaN(ang[k])?mid:ang[k],n=[h*Math.cos(a),R*TURRET_CONE.flat,h*Math.sin(a)],l=Math.hypot(n[0],n[1],n[2]),i=(v+k)*3;N[i]=n[0]/l;N[i+1]=n[1]/l;N[i+2]=n[2]/l;}}
 }
 /** W21 C5 (city scorer s2 and the w20 fabric scorer, 8987e54d: a cream block in the panorama, x ~977-987, y ~410, (131,127,113) on its walls):
  *  MEASURED (Node raycast, .scratch/pick.mts) it is way/289545765, an OSM building=office in the New Town's Georgian blocks west of St
