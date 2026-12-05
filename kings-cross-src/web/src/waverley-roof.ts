@@ -628,7 +628,9 @@ function w22CassetteChunk():string{
 // field, far rows clearly darker than their gables"): the fold's light capped (`fold` 0.8-1.7 -> 0.6-1.15, so a sun face averages under
 // BASE's), and past `far[0]` m the whole term fades by `far[1]` m to `farK`, a darker blue-grey, so the far rows sit under their gables.
 // Pass 4 (p2 HOLD: mid glass 136 -> 145, far 152 -> 157 against BASE): `fold` and `farK` ~7% lower, so mid and far sit at BASE's tone or under.
-export const WAVERLEY_W25_SUN_FACE={sun:[.7,.82] as const,silver:[1.04,1.03,1] as const,furrow:[.9,.95,1.06] as const,fold:[.56,1.07] as const,bar:.38,shade:[.74,.8,.92] as const,
+// Wave 28 (both b415d3d0 station baselines, S1: "the furrows show almost no shade between folds; R-wv1-a2 shows each fold with a lit face
+// and a shaded face"): the face turned from the sun darker, `shade` [.74,.8,.92] -> [.58,.63,.76] (linear), a fold's two faces now ~1.5x apart.
+export const WAVERLEY_W25_SUN_FACE={sun:[.7,.82] as const,silver:[1.04,1.03,1] as const,furrow:[.9,.95,1.06] as const,fold:[.56,1.07] as const,bar:.38,shade:[.58,.63,.76] as const,
  far:[90,220] as const,farK:[.66,.7,.8] as const} as const;
 function w25SunFaceChunk():string{
  const S=WAVERLEY_W25_SUN_FACE,C=WAVERLEY_W22_CASSETTE,P=WAVERLEY_ROOF_PROFILE,f=(v:number)=>v.toFixed(4);
@@ -698,8 +700,15 @@ function w25SunFaceChunk():string{
 // Pass 5 (own p5 capture, a diagnostic render of this chunk's factors: the remaining cross lines were this chunk's own bars, whole rows
 // lit along the glazing mesh's UV seams, where fwidth of the map coordinate spikes, so the bars widened to maxPx x that and their gates
 // opened): the bars' and transoms' footprints come from the view-space position along world z and x instead (the map's plan y and x).
-export const WAVERLEY_W26_GLASS_BARS={near:[3,7] as const,half:[8,14] as const,maxPx:1.5,width:.04,lift:1.7,pane:.92,graze:[.3,.42] as const,lap:0,tex:[.02,.012] as const,texLift:.3,
- transom:{every:1.2,column:.6,width:.03,maxPx:1,lift:.45}} as const;
+// Wave 28 (both b415d3d0 station baselines, S1 gap 1: "the near slopes, x 450-1250 y 440-620, an opaque dull grey sheet with a faint
+// square grid; R-wv1-a: dark blue-grey reflective glass under bright, thick bars packed close down the slope, the panes long down-slope
+// rectangles with staggered laps"): the midway bars dropped (the bars every mullion, thicker: `maxPx` 1.5 -> 2.2), the glass darker
+// (`pane` .92 -> .72) and the bars brighter (`lift` 1.7 -> 2.6); the slope's own staggered laps every 3.6 m, not 1.2 (`transom.every`;
+// a 1.2 m lap over the 0.3 m bars drew square cells once foreshortened), on 0.9 m columns; and where the bars are in, the transom glint
+// (WAVERLEY_ROOF_TRANSOM_GLINT, a lit line every 1.2 m: the BASE capture's cross lines, wv-roof-from-north-bridge x 700 y 497-533,
+// +14-20 luma over the glass) is taken back out after it is added (w28GlintOutChunk).
+export const WAVERLEY_W26_GLASS_BARS={near:[3,7] as const,maxPx:2.2,width:.05,lift:2.6,pane:.72,graze:[.3,.42] as const,lap:0,tex:[.02,.012] as const,texLift:.3,
+ transom:{every:3.6,column:.9,width:.04,maxPx:1.2,lift:.45}} as const;
 function w26GlassBarsChunk():string{
  const B=WAVERLEY_W26_GLASS_BARS,C=WAVERLEY_W22_CASSETTE,S=WAVERLEY_W25_SUN_FACE,f=(v:number)=>v.toFixed(4);
  return `// waverley-roof-w26-bars-begin
@@ -713,12 +722,11 @@ function w26GlassBarsChunk():string{
   vec3 w27Xv = normalize((viewMatrix*vec4(1.0,0.0,0.0,0.0)).xyz);
   float w26Fw = max(fwidth(dot(vViewPosition,w27Zv)),1e-5)/${f(C.mullion)};
   float w26Near = 1.0-smoothstep(${f(1/B.near[1])},${f(1/B.near[0])},w26Fw);
-  float w26Half = 1.0-smoothstep(${f(1/B.half[1])},${f(1/B.half[0])},w26Fw);
   float w26Wf = min(${f(B.width/C.mullion)},${f(B.maxPx)}*max(w26Fw,1e-4));
   float w26Old = waverleyRoofBar(w26U,${f(C.width/C.mullion)})*(1.0-smoothstep(${f(C.mullionNear[0])},${f(C.mullionNear[1])},w26Fw))*mix(${f(C.closeFloor)},1.0,smoothstep(${f(C.close[0])},${f(C.close[1])},w26Fw));
   float w26Sun = smoothstep(${f(S.sun[0])},${f(S.sun[1])},dot(normalize(normal),directionalLights[0].direction));
   float w26Was = mix(1.0+${f(C.lift)}*w26Old,1.0-${f(S.bar)}*w26Old,w26Sun);
-  float w26Bar = max(waverleyRoofBarFw(w26U,w26Wf,w26Fw),w26Half*waverleyRoofBarFw(w26U+0.5,w26Wf,w26Fw));
+  float w26Bar = waverleyRoofBarFw(w26U,w26Wf,w26Fw); // wave 28: no midway bar
   float w26Face = smoothstep(${f(B.graze[0])},${f(B.graze[1])},abs(dot(normalize(normal),normalize(vViewPosition))));
   float w26JointU = w26Plan.x/${f(C.joint.every)};
   float w26Joint = ${f(C.joint.lift)}*waverleyRoofBar(w26JointU,${f(C.joint.width/C.joint.every)})*(1.0-smoothstep(${f(C.mullionNear[0])},${f(C.mullionNear[1])},fwidth(w26JointU)));
@@ -734,6 +742,30 @@ function w26GlassBarsChunk():string{
 }
 #endif
 // waverley-roof-w26-bars-end`;
+}
+/** Wave 28 (WAVERLEY_W26_GLASS_BARS): where the near bars are in (the same gate as w26GlassBarsChunk), the transom glint added by the
+ *  block before (WAVERLEY_ROOF_TRANSOM_GLINT, recomputed here term for term) is taken back out, so the near slopes carry no lit cross line
+ *  every 1.2 m; mid and far rows, and the night program at full night, keep it. */
+function w28GlintOutChunk():string{
+ const B=WAVERLEY_W26_GLASS_BARS,C=WAVERLEY_W22_CASSETTE,T=WAVERLEY_ROOF_TRANSOM_GLINT,f=(v:number)=>v.toFixed(4);
+ return `// waverley-roof-w28-glint-out-begin
+#if NUM_DIR_LIGHTS > 0 && defined(USE_MAP)
+{
+  vec3 w28Zv = normalize((viewMatrix*vec4(0.0,0.0,1.0,0.0)).xyz);
+  float w28Fw = max(fwidth(dot(vViewPosition,w28Zv)),1e-5)/${f(C.mullion)};
+  float w28Gate = (1.0-smoothstep(${f(1/B.near[1])},${f(1/B.near[0])},w28Fw))*smoothstep(${f(B.graze[0])},${f(B.graze[1])},abs(dot(normalize(normal),normalize(vViewPosition))));
+  vec3 w28Half = normalize(directionalLights[0].direction+normalize(vViewPosition));
+  float w28Dot = dot(w28Half,w28Zv);
+  float w28Spec = pow(max(1.0-w28Dot*w28Dot,0.0),${T.power.toFixed(1)})*clamp(4.0*dot(normalize(normal),w28Half-w28Dot*w28Zv),0.0,1.0);
+  float w28U = vMapUv.x*${(WAVERLEY_TRANSOM_TILE/T.spacing).toFixed(3)};
+  float w28W = max(fwidth(w28U),1e-4);
+  float w28Cover = waverleyRoofBarFw(w28U,${(T.width/T.spacing).toFixed(4)},w28W);
+  float w28Near = mix(${T.nearFloor.toFixed(3)},1.0,smoothstep(${T.nearFade[0].toFixed(4)},${T.nearFade[1].toFixed(4)},w28W));
+  float w28Glint = min(w28Spec*w28Cover*${T.gain.toFixed(3)},${T.cap.toFixed(3)})*w28Near;
+  reflectedLight.indirectDiffuse -= directionalLights[0].color*w28Glint*w28Gate*(WAVERLEY_SHEEN_DAY);
+}
+#endif
+// waverley-roof-w28-glint-out-end`;
 }
 /** Add the sky sheen to the top cassettes' Lambert program, after the lights (and the roof shade) are summed. */
 export function addRoofSheen(material:THREE.MeshLambertMaterial):void{
@@ -844,7 +876,8 @@ ${w26GlassBarsChunk()}
   reflectedLight.indirectDiffuse += directionalLights[0].color*transomGlint*(WAVERLEY_SHEEN_DAY);
 }
 #endif
-// waverley-roof-transom-end`);
+// waverley-roof-transom-end
+${w28GlintOutChunk()}`);
  };
  material.customProgramCacheKey=()=>key+'-waverley-roof-sheen';
 }

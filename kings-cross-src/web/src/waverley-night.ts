@@ -267,6 +267,20 @@ export function w26RoofNightEven(): string {
   totalEmissiveRadiance = mix(totalEmissiveRadiance,w26Cool*${glsl(E.level)}*dot(totalEmissiveRadiance,vec3(0.2126,0.7152,0.0722))/dot(w26Cool,vec3(0.2126,0.7152,0.0722)),w26Strong);
   // waverley-roof-w26-even-end`;
 }
+/** Wave 28, S1 night (both b415d3d0 station baselines: "wv-roof-from-north-bridge's near and middle glazed slopes glow one flat, even
+ *  warm tan (x 570-1280, y 480-620): opaque sheets, not glass lit from below"): the bay closing (WAVERLEY_ROOF_BAY_SPREAD) fills the gaps
+ *  between the pendant rows' pools to one band, so the glow is scaled by the RAW light-map sample at the pixel, from `lo` where it is
+ *  under `from` (the glass over an unlit span) to `hi` over `to` (straight over a pool), so the slopes read brighter under the lamps and
+ *  darker between them. A function of the light map alone (the pinned North Bridge pane tests, a constant map, keep one level). Night
+ *  program only. ASSUMED. */
+export const WAVERLEY_W28_ROOF_NIGHT_UNEVEN = { from: .12, to: .6, lo: .5, hi: 1.25 } as const;
+export function w28RoofNightUneven(): string {
+  const E = WAVERLEY_W28_ROOF_NIGHT_UNEVEN;
+  return `  // waverley-roof-w28-uneven-begin (wave 28, WAVERLEY_W28_ROOF_NIGHT_UNEVEN)
+  float w28Raw = texture2D(uWaverleyRoofLight,roofLightUv).r;
+  totalEmissiveRadiance *= mix(1.0,mix(${glsl(E.lo)},${glsl(E.hi)},smoothstep(${glsl(E.from)},${glsl(E.to)},w28Raw)),uStationLampLevel);
+  // waverley-roof-w28-uneven-end`;
+}
 /** Wave 22, S1 night (same scorers: "a flat tan wash"; "make the night roof read as lit from below with gradients"): through the glazing
  *  seen from above, each slope's light graded from `fold[0]` at its furrow to `fold[1]` at its ridge (the pendant rows hang under the
  *  ridges). Night program only. ASSUMED. (A per-cassette variation was tried and withdrawn: the round 28, wave 4-5 and W10 night pins hold
@@ -810,6 +824,7 @@ ${w22RoofNightGrade()}
   totalEmissiveRadiance = mix(totalEmissiveRadiance,
     roofPoolWhite*dot(totalEmissiveRadiance,vec3(0.2126,0.7152,0.0722))/dot(roofPoolWhite,vec3(0.2126,0.7152,0.0722)),roofPoolWarm);
 ${w26RoofNightEven()}
+${w28RoofNightUneven()}
 }
 // waverley-roof-transmission-end`,
     fog: `
