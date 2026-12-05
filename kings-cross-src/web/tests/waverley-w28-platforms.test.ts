@@ -6,8 +6,7 @@ import {unpackWaverleyScene} from '../../core/waverley-data.ts';
 import dataFile from '../src/data/waverley-scene.json' with {type:'json'};
 import {WAVERLEY_FOOTBRIDGE_FOOTPRINTS,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_STATION_ROOF_ID,waverleyStationRoof} from '../src/waverley-station.ts';
 import {addFlagWear,addGuideWear,addTrackbedWarm,waverleyStructureBatches,waverleyFitClear,waverleyRailPieces,waverleyStationPlan,WAVERLEY_STRUCTURE,WAVERLEY_W27_PAVING,WAVERLEY_W28_PLATFORMS,WAVERLEY_W28_TRACKBED} from '../src/waverley-station-structure.ts';
-import {cageTexture,globeMaterial,waverleyFurnitureBatches,waverleyFurniturePlan,waverleyWestCanopies,westCanopyBatch,westCanopyLamps,WAVERLEY_FURNITURE,WAVERLEY_GLOBE,WAVERLEY_W28_CAGE,WAVERLEY_W28_CANOPY_LAMPS,WAVERLEY_W28_PENDANT,WAVERLEY_W8_CANOPY} from '../src/waverley-furniture.ts';
-import {WV_PENDANT_HALO_LIFT} from '../src/station-lamps.ts';
+import {cageTexture,waverleyFurnitureBatches,waverleyFurniturePlan,waverleyWestCanopies,westCanopyBatch,westCanopyLamps,WAVERLEY_FURNITURE,WAVERLEY_W28_CAGE,WAVERLEY_W28_CANOPY_LAMPS,WAVERLEY_W8_CANOPY} from '../src/waverley-furniture.ts';
 import {Batch,rgb} from '../src/materials.ts';
 import {WAVERLEY_LEVELS} from '../src/waverley-mesh.ts';
 import {buildWaverleyScene} from '../src/waverley-scene.ts';
@@ -60,28 +59,6 @@ test('W28 S4 3: the signal cages tall, rising up the girder lattice over the pin
  assert.ok(Math.min(...ys)>=4.85,'the head over the envelope still');assert.ok(b.triangles<=fp.cages.length*26,'no triangles added');
  let v=0;for(let i=1;i<b.uvs.length;i+=2)v=Math.max(v,b.uvs[i]!);assert.equal(v,WAVERLEY_W28_CAGE.panels);
  assert.equal(cageTexture().wrapT,THREE.RepeatWrapping);
-});
-
-test('W28 S4 4: the pendants on longer drops, their night heads and halos following',()=>{
- assert.ok(WAVERLEY_W28_PENDANT.drop>=.4&&WAVERLEY_W28_PENDANT.drop<=.8);
- assert.ok(Math.abs(WAVERLEY_FURNITURE.globeBottom-(4-WAVERLEY_W28_PENDANT.drop))<1e-9);
- // the drop from the tray (rail-relative trayBottom; the deck .915 over the rail) to the shade's top: over a metre now
- const shadeTop=WAVERLEY_LEVELS.platform+WAVERLEY_FURNITURE.globeBottom+WAVERLEY_GLOBE.equator+WAVERLEY_GLOBE.ball;
- assert.ok(WAVERLEY_FURNITURE.trayBottom-shadeTop>=.75,`${(WAVERLEY_FURNITURE.trayBottom-shadeTop).toFixed(2)} m of rod`);
- // the head (lampRim - .02 - drop) stays WV_PENDANT_HALO_LIFT under the globe's centre
- assert.ok(Math.abs(WV_PENDANT_HALO_LIFT-(WAVERLEY_FURNITURE.globeBottom+WAVERLEY_GLOBE.equator-(WAVERLEY_STRUCTURE.lampRim-.02-WAVERLEY_W28_PENDANT.drop)))<1e-9);
-});
-
-test('W28 S4 4 pass 2: the clusters by a footbridge keep the old height (in front of its truss in wv-footbridge-p11 otherwise), the rest drop',()=>{
- const fp=waverleyFitClear(waverleyFurniturePlan(waverleyStationPlan(D,roof,WAVERLEY_ROOF_CUTOUTS),waverleyRailPieces(D)),plan,WAVERLEY_FOOTBRIDGE_FOOTPRINTS),P=WAVERLEY_W28_PENDANT;
- const high=fp.clusters.filter(c=>c.high),low=fp.clusters.filter(c=>!c.high);assert.ok(high.length>=4&&low.length>high.length*3,`${high.length} by bridges, ${low.length} dropped`);
- const g=waverleyFurnitureBatches({...fp,trays:[],columnScreens:[],kiosks:[],gates:[],railings:[],hungScreens:[],signs:[],cages:[],ole:[]}).globes;
- let flagged=0;for(let i=0;i<g.uvs.length;i+=2)if(g.uvs[i]!>P.flag/2)flagged++;
- assert.equal(flagged,high.reduce((n,c)=>n+c.heads.length,0)*24,'every face corner of a high globe flagged');
- const m=globeMaterial(),t={vertexShader:THREE.ShaderLib.lambert.vertexShader,fragmentShader:THREE.ShaderLib.lambert.fragmentShader,uniforms:{}} as unknown as THREE.WebGLProgramParametersWithUniforms;m.onBeforeCompile(t,undefined as never);
- assert.ok(t.vertexShader.includes(`float globeHigh = step( 5000.0, uv.x );`)&&t.vertexShader.includes(`uv.x - 10000.0 * globeHigh`)&&t.vertexShader.includes(`+ ${P.drop.toFixed(4)} * globeHigh`));
- assert.ok(t.vertexShader.indexOf('float globeHigh')>t.vertexShader.indexOf('vGlobeC = ( modelViewMatrix * vec4( uv.x,'),'after the pinned line, which it overrides');
- assert.ok(P.flag>2000,'clear of every station x');
 });
 
 test('W28 Mound: west of the throat the track-level ground laid as red-brown ballast, the ballast warmed, the far sleepers faded into it',()=>{

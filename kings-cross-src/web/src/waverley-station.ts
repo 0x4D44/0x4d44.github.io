@@ -12,7 +12,7 @@ import {addArcadeFarHeads,addArcadeInnerFill,addGableFaces,addRoofSheen,addStrip
 import frontage from './data/waverley-frontage.json' with {type:'json'};
 import {WAVERLEY_LEVELS,fillSurface,meshAdder} from './waverley-mesh.ts';
 import {addCabRoadGrain,addFlagWear,addGuideWear,addIronProfile,capitalTexture,deckFootprints,guideTexture,paintMaterial,WAVERLEY_W8_GUIDE_MESH,WAVERLEY_W7_IRON_GLOW,waverleyCapital,waverleyFitClear,waverleyOpenPlatformLamps,waverleyRailPieces,waverleyStationPlan,waverleyStructureBatches,waverleyCessGrime,waverleyCessMaterial,waverleyPedestalTexture,WAVERLEY_STRUCTURE,WAVERLEY_W25_PAVING,WAVERLEY_W26_PEDESTAL_MESH} from './waverley-station-structure.ts';
-import {boardMaterial,cageMaterial,catenaryLines,globeMaterial,lightClusterPools,trayMaterial,waverleyFurnitureBatches,waverleyFurniturePlan,waverleyWestCanopies,westCanopyBatch,westCanopyLamps,WAVERLEY_W28_PENDANT} from './waverley-furniture.ts';
+import {boardMaterial,cageMaterial,catenaryLines,globeMaterial,lightClusterPools,trayMaterial,waverleyFurnitureBatches,waverleyFurniturePlan,waverleyWestCanopies,westCanopyBatch,westCanopyLamps} from './waverley-furniture.ts';
 import {lightOpenPlatformPaving} from './station-lamps.ts';
 import {centralBlockBatches,concourseBalustradeTexture,concourseCarvingTexture,concourseUnitBatches,shopfrontPools,WAVERLEY_BLOCK_HEIGHT,WAVERLEY_CENTRAL_BLOCK_ID,WAVERLEY_CONCOURSE_UNIT,WAVERLEY_CONCOURSE_UNIT_IDS} from './waverley-station-block.ts';
 import {BOOKING_HALL_EYE_GAIN,bookingHallBatches,bookingHallFriezeTexture,bookingHallGlassTexture,bookingHallWell} from './waverley-booking-hall.ts';
@@ -110,7 +110,7 @@ export function buildWaverleyStation(data:Pick<WaverleyData,'platforms'|'roofs'|
  const fit=waverleyFitClear(waverleyFurniturePlan(waverleyStationPlan(data,stationRoof,WAVERLEY_ROOF_CUTOUTS),waverleyRailPieces(data)),plan,WAVERLEY_FOOTBRIDGE_FOOTPRINTS),fitted=waverleyFurnitureBatches(fit),structure=waverleyStructureBatches({...plan,...(block?{holes:[]}:{}),lamps:[],benches:[...plan.benches,...fit.benches]},{detail:true});
  const westCanopies=waverleyWestCanopies(plan);structure.fittings.append(fitted.fittings);westCanopyBatch(structure.fittings,westCanopies,undefined,structure.guide);// wave 8 S4: the west-end canopies (waverley-furniture.ts)
 structure.ironwork.append(fitted.overhead);structure.ironwork.append(fitted.ole);structure.ironwork.append(structure.secondary);
- {const high=fit.clusters.filter(c=>c.high);roofGroup.userData.platformLampHeads=plan.lamps.flatMap(p=>[p.x,WAVERLEY_LEVELS.platform+WAVERLEY_STRUCTURE.lampRim-.02-(high.some(c=>Math.hypot(c.x-p.x,c.z-p.z)<.01)?0:WAVERLEY_W28_PENDANT.drop),p.z]);} // wave 28: with the pendants, lower, but by the footbridges (waverley-furniture.ts WAVERLEY_W28_PENDANT)
+ roofGroup.userData.platformLampHeads=plan.lamps.flatMap(p=>[p.x,WAVERLEY_LEVELS.platform+WAVERLEY_STRUCTURE.lampRim-.02,p.z]);
  if(stationRoof)roofGroup.userData.roofFootprint={outer:stationRoof.outer,holes:stationRoof.holes??[]}; // wave 13: the night glow held to the roof's ends (waverley-night.ts WAVERLEY_ROOF_BAY_HOLD)
  const openPlatformLamps=waverleyOpenPlatformLamps(plan);
  roofGroup.userData.openPlatformLamps=openPlatformLamps;

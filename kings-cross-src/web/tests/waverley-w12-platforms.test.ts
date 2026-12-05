@@ -32,7 +32,9 @@ test('W12 S4: the west canopies stand taller, toward the deck, and darken toward
    if(s>L-C.under-1e-3&&rgbEq(b.colors,i,roofRgb.map(v=>v*C.shade)))shaded++;}
   // nothing up-facing past the deck's west face keeps the full roof paint
   for(let i=0;i<b.positions.length;i+=3)if(b.normals[i+1]!>.5&&at(i)>L-C.under+1e-3)assert.ok(!rgbEq(b.colors,i,roofRgb),'the roof under the deck is shaded');
-  assert.ok(b.triangles<=160,`${b.triangles} triangles`);}
+  // Re-pinned wave 28 platforms (deliberate, same 160): plus its lanterns, 4 triangles each (WAVERLEY_W28_CANOPY_LAMPS).
+  const K=F.WAVERLEY_W28_CANOPY_LAMPS,lanterns=F.westCanopyLamps([c])[0]!.heads.filter((_,i)=>i%K.every===K.at).length;
+  assert.ok(b.triangles<=160+4*lanterns,`${b.triangles} triangles`);}
  assert.ok(lit>0&&shaded>0,`lit ${lit}, shaded ${shaded}`);
 });
 
