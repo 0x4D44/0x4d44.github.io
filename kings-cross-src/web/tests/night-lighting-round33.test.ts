@@ -129,7 +129,10 @@ test('Waverley night programs restore the original day materials and KX and Pert
     // re-pinned W28 city fabric (C5): WINDOW_GROUPS slides a group's windows further far off (WINDOW_GROUPS.far, the ridge at 250-450 m
     // and beyond) and groups more blocks, a deliberate daylight change to the walls' program, the night code untouched; same assertion;
     // before it, walls dfd5ecf8
-    '16e50ab4f95efd5a443f57db6267844d7708fbf56e9803634ca60b7d69ffe86d',
+    // re-pinned W29 city fabric (C5): the walls' day program gains ATTIC_GLSL (a slate attic storey with dormers on the chosen blocks'
+    // top storey far off, waverley-city.ts ATTIC) and cuts that band's emission, so no lit window shows in the slate; a deliberate
+    // daylight change, the night code untouched; same assertion; before it, walls 16e50ab4
+    '1e041a7d47117c33f9814ffc40618445efd39ab426d139d52c4763543669aaa6',
     'c34d314359e38f16abd94d0744345d012765e6f8c14970708a26001635120a06',
     '87df558b65554ec28c5d96906b513ae6b3a17b39ef225bc5ca3987f7b3e04036',
     // re-pinned (Waverley wave 17 Castle, C1: the monuments' day program adds the Castle's rubble courses (waverley-city.ts castleRubble),
