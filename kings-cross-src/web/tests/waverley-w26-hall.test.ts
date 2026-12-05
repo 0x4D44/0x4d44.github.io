@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {WAVERLEY_BLOCK_HEIGHT} from '../src/waverley-station-block.ts';
 import {bookingHallBatches,bookingHallFrame,bookingHallFriezeParts,bookingHallDomeY,WAVERLEY_HALL,WAVERLEY_HALL_GLASS,WAVERLEY_W23_ROUND,
- WAVERLEY_W26_DOME,WAVERLEY_W26_LANTERN,WAVERLEY_W26_PUTTI} from '../src/waverley-booking-hall.ts';
+ WAVERLEY_W26_DOME,WAVERLEY_W26_LANTERN,WAVERLEY_W26_PUTTI,WAVERLEY_W27_PUTTI} from '../src/waverley-booking-hall.ts';
 import {caseGlassMaterial,WAVERLEY_CASE_INTERIOR,WAVERLEY_W26_CASE_NIGHT} from '../src/waverley-footbridges.ts';
 
 type Call={f:string;a:unknown[];style:Record<string,unknown>};
@@ -31,7 +31,9 @@ test('W26 S5 2: the dome\'s lace runs evenly to the crown under a veiled fan, it
  // Pass 2 (w26 hall p1 cmp score, R-wv1-c's zones): a brighter band across the middle of the radius, the lace clear at the crown and the rim.
  const peak=Math.max(...D.band.map(([,a])=>a)),at=D.band.find(([,a])=>a===peak)![0];
  assert.ok(peak>D.veil&&D.band[0]![1]===0&&D.band[D.band.length-1]![1]===0&&at>128&&at<512,'the veil strongest mid-radius, nothing extra at crown or rim');
- assert.ok(D.veil+peak<=.8,'the lace still shows through the band');
+ // Re-pinned wave 27 (was veil + peak <= 0.8): the 1abe832f baselines and the w26 hall p2 cmp score ask the middle ring near blown out,
+ // "the lace there thinner or absent"; the white now covers at most 92% of what lies under it, so a trace of lace still shows.
+ assert.ok(1-(1-D.veil)*(1-peak)<=.92,'a trace of the lace still shows through the band');
  // Shaded by height: the rim at least 25 under the old rim and 60 under the eye.
  assert.ok(lum(D.rim)<=lum(WAVERLEY_HALL_GLASS.domeRim)-25&&lum(D.rim)<=lum(WAVERLEY_HALL_GLASS.domeEye)-60,`rim ${D.rim}`);
  assert.ok(calls.some(c=>c.f==='stop'&&c.a[1]===D.rim)&&calls.some(c=>c.f==='stop'&&c.a[1]===D.mid),'the strip runs rim, mid, eye');
@@ -55,7 +57,9 @@ test('W26 S5 1: the shaded copies\' tone laid down before any part\'s modelling,
  // to the next restore: one fill a relief part, and no part modelled (no gradient made) inside it.
  const a=calls.findIndex(c=>c.f==='fill'&&c.style.globalCompositeOperation==='multiply'),b=calls.findIndex((c,i)=>i>a&&c.f==='restore');
  const run=calls.slice(a,b);
- assert.ok(a>=0&&run.filter(c=>c.f==='fill').length>=bookingHallFriezeParts().filter(p=>p.layer==='relief').length,`${run.filter(c=>c.f==='fill').length} shade fills in one pass`);
+ // Re-pinned wave 27 (was every relief part): the streamers have no darker copy now (WAVERLEY_W27_PUTTI.copyless; the w26 hall p2 cmp
+ // score's "offset dark shadow copies"), so one fill a relief part but those.
+ assert.ok(a>=0&&run.filter(c=>c.f==='fill').length>=bookingHallFriezeParts().filter(p=>p.layer==='relief'&&!WAVERLEY_W27_PUTTI.copyless.includes(p.kind)).length,`${run.filter(c=>c.f==='fill').length} shade fills in one pass`);
  assert.ok(!run.some(c=>c.f==='createRadialGradient'||c.f==='createLinearGradient'),'no part modelled inside the shade pass');
  assert.ok(!calls.slice(0,a).some(c=>c.f==='createRadialGradient'),'no part modelled before it');
 });

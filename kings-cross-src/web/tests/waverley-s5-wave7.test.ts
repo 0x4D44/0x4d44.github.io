@@ -8,7 +8,7 @@ import dataFile from '../src/data/waverley-scene.json' with {type:'json'};
 import {rgb} from '../src/materials.ts';
 import {buildWaverleyStation} from '../src/waverley-station.ts';
 import {WAVERLEY_BLOCK_HEIGHT} from '../src/waverley-station-block.ts';
-import {bookingHallBatches,bookingHallFrame,bookingHallLamps,WAVERLEY_HALL,WAVERLEY_HALL_GLASS,WAVERLEY_HALL_PAINT} from '../src/waverley-booking-hall.ts';
+import {bookingHallBatches,bookingHallFrame,bookingHallLamps,WAVERLEY_HALL,WAVERLEY_HALL_GLASS,WAVERLEY_HALL_PAINT,WAVERLEY_W27_WALLS} from '../src/waverley-booking-hall.ts';
 import {WAVERLEY_LEVELS} from '../src/waverley-mesh.ts';
 import {bookingHallRoomNight} from '../src/waverley-night.ts';
 import {Glsl} from './glsl.ts';
@@ -76,7 +76,7 @@ test('S5 wave 7: one kind of lamp, hung close under the beams round the dome com
 });
 
 test('S5 wave 7: the walls are panelled between the pilasters, windows and openings',()=>{
- const {interior}=bookingHallBatches(0,WAVERLEY_BLOCK_HEIGHT),field=rgb(WAVERLEY_HALL_PAINT.wallPanel);let n=0;
+ const {interior}=bookingHallBatches(0,WAVERLEY_BLOCK_HEIGHT),field=rgb(WAVERLEY_W27_WALLS.wallPanel);let n=0;// re-pinned wave 27 (was WAVERLEY_HALL_PAINT.wallPanel): the hall walls' own lighter paint (station baseline 1abe832f s1 S5 3), same count
  for(let i=0;i<interior.indices.length;i+=3)if(same(interior.colors.slice(interior.indices[i]!*3,interior.indices[i]!*3+3),field))n++;
  // Four walls of three bays: in each, a panel between the windows (the outer ones' frames reach the pilasters) and one either side of
  // the opening; two triangles a panel.

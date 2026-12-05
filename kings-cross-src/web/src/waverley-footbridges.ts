@@ -666,6 +666,11 @@ export const WAVERLEY_CASE_GLASS_NIGHT=WAVERLEY_CASE_INTERIOR.glow;
  *  changes. Pass 2 (w26 hall p1 cmp score: at 0.18 the upper glass was a near-black slab, luma 23-28 against bars of 20-22): 0.8, for
  *  luma about 38-48 by the backdrop's 48 and 15 or more over the bars. ASSUMED. */
 export const WAVERLEY_W26_CASE_NIGHT={glass:.8,grey:.4} as const;
+/** Wave 27 (station baseline 1abe832f s2 S6 2, wv-footbridge-p11 night x 100-320, y 490: "each pane is one flat fill, and the warm
+ *  cab band has a hard top edge"): after dark only, the cab's light fades out over `cabSoft` m under its roof (was a 0.1 m step) and the
+ *  dark roof band's edges soften over `roofSoft` m; and each pane (below or above the transom) shaded from `pane[0]` of its colour at
+ *  its foot to `pane[1]` at its head, a faint vertical gradient, so the glass reads as glass, not paint. ASSUMED. */
+export const WAVERLEY_W27_CASE_NIGHT={cabSoft:.45,roofSoft:.1,pane:[1.14,.92] as readonly number[]} as const;
 export function caseGlassMaterial():THREE.MeshLambertMaterial{
  const m=paintMaterial(material('whiteSteel')),before=m.onBeforeCompile,key=m.customProgramCacheKey(),I=WAVERLEY_CASE_INTERIOR,f=(v:number)=>v.toFixed(3);
  m.onBeforeCompile=(shader,renderer)=>{
@@ -680,9 +685,9 @@ if ( uWinNight > 0.003 ) {
   float caseH = floor( vCaseUv.x / 4.0 ) / 10.0;
   float caseT = fract( vCaseUv.x );
   float caseY = vCaseUv.y;
-  float inCab = 1.0 - smoothstep( ${f(I.cab-.05)}, ${f(I.cab+.05)}, caseY );
+  float inCab = 1.0 - smoothstep( ${f(I.cab-WAVERLEY_W27_CASE_NIGHT.cabSoft)}, ${f(I.cab+.05)}, caseY );
   float cabLight = mix( 1.0, ${f(I.cabTop)}, clamp( ( caseY - 1.0 ) / ${f(I.cab-1)}, 0.0, 1.0 ) );
-  float roofBand = smoothstep( ${f(I.cab)}, ${f(I.cab+.04)}, caseY ) * ( 1.0 - smoothstep( ${f(I.cab+I.roofBand-.04)}, ${f(I.cab+I.roofBand)}, caseY ) );
+  float roofBand = smoothstep( ${f(I.cab-.04)}, ${f(I.cab+WAVERLEY_W27_CASE_NIGHT.roofSoft)}, caseY ) * ( 1.0 - smoothstep( ${f(I.cab+I.roofBand-WAVERLEY_W27_CASE_NIGHT.roofSoft)}, ${f(I.cab+I.roofBand+.04)}, caseY ) );
   float shaftLight = ${f(I.shaftGlow)} * exp( - max( caseY - ${f(I.cab+I.roofBand)}, 0.0 ) * ${f(I.shaftFall)} ) * ( 1.0 - roofBand );
   float caseLight = inCab * cabLight + ( 1.0 - inCab ) * shaftLight;
   float rail = max( 1.0 - smoothstep( ${f(I.railWidth*.5)}, ${f(I.railWidth)}, abs( caseT - ${f(I.rails[0])} ) ), 1.0 - smoothstep( ${f(I.railWidth*.5)}, ${f(I.railWidth)}, abs( caseT - ${f(I.rails[1])} ) ) );
@@ -693,6 +698,8 @@ if ( uWinNight > 0.003 ) {
   caseLight *= step( caseY, caseH - 0.01 );
   diffuseColor.rgb = mix( diffuseColor.rgb, vec3( dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ) ), ${f(WAVERLEY_W26_CASE_NIGHT.grey)} * uWinNight );
   diffuseColor.rgb *= mix( 1.0, ${f(WAVERLEY_W26_CASE_NIGHT.glass)}, uWinNight );
+  float casePaneT = caseY < ${f(I.transom)} ? caseY / ${f(I.transom)} : clamp( ( caseY - ${f(I.transom)} ) / max( caseH - ${f(I.transom)}, 0.1 ), 0.0, 1.0 );
+  diffuseColor.rgb *= mix( 1.0, mix( ${f(WAVERLEY_W27_CASE_NIGHT.pane[0]!)}, ${f(WAVERLEY_W27_CASE_NIGHT.pane[1]!)}, casePaneT ), uWinNight );
   totalEmissiveRadiance += vec3( ${I.glow.map(f).join(', ')} ) * caseLight * uWinNight;
 }
 // waverley-case-interior-end`);

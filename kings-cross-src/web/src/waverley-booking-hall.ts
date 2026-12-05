@@ -133,6 +133,16 @@ export const WAVERLEY_HALL_PAINT={
   *  3.6 in the scorer's boxes); 0.89 leaves 0.65 of it, about 30% off the pixels. ASSUMED. */
  stencil:0x82653d,stencilLight:0x8d6e43,stencilShade:0x3c2a1d,
 } as const;
+/** Wave 27 (station baseline 1abe832f s1 S5 3: "the lower walls (y 650-800) are near-black panels; c shows warm brown walls with
+ *  many-paned windows"): the hall's four walls only (not the drum, which shares the pilaster and panel paints) a step lighter and
+ *  browner, from a red near-black (screen about 39, 21, 11, luma 24) toward R-wv1-c's warm brown (its walls MEASURED in memory about
+ *  1 : 0.85 : 0.55 red to blue, and about a fifth to a third of its frieze's luma; the hall's walls about 44, 33, 20 on screen, a third
+ *  of the frieze's); the light in the hall is warm, so the paint sits nearer neutral than the screen colour. Each a lit moulding
+ *  (`panel`) round a sunk groove round a field a little lighter than the wall, so the panels still read. ASSUMED. */
+export const WAVERLEY_W27_WALLS={wall:0x5b523b,wallPanel:0x6a5e44,panel:0x8a7150,pilaster:0x62553e,dado:0x3e3324,
+ /** The dim window's glazing: four panes across and three up each sash (was three by two), twelve over twelve, bars a little lighter
+  *  (14, were 18) so the glass keeps its share. R-wv1-c's lower windows are many small panes. ASSUMED. */
+ cols:[.25,.5,.75] as readonly number[],rows:[1/6,1/3,2/3,5/6] as readonly number[],bars:14} as const;
 /** The hall's frame: origin at its south-west corner, `u` along the long axis (s), `n` square to it (t), and the room's extents. */
 export function bookingHallFrame(){
  const [a,b,,d]=WAVERLEY_HALL.corners,lu=Math.hypot(b[0]-a[0],b[1]-a[1]),u:Pt=[(b[0]-a[0])/lu,(b[1]-a[1])/lu],n:Pt=[-u[1],u[0]];
@@ -199,6 +209,12 @@ export const FRIEZE_PUTTO_WIDTH=.9;
 /** Wave 26: the limbs' width over wave 22's (`raised`, the right putto's raised arm) and the built streamers' half-width, even along
  *  their run (0.032 wide, over W22's 0.03). ASSUMED, R-wv1-c2. */
 export const WAVERLEY_W26_PUTTI={limb:1.25,raised:1.12,ribbon:.016} as const;
+/** Wave 27 (station baselines 1abe832f s1/s2 S5 1 and the w26 hall p2 cmp score: "bar-like arms"; "the ribbons are angular strokes
+ *  with offset dark shadow copies; c2 shows soft, continuous looping streamers"): a round joint at each bent arm's elbow (`elbow`, its
+ *  radius over the arm's own half-width there), so the arm turns in a curve, not a mitred corner; and the streamers drawn without their
+ *  hard darker copy (built or painted), keeping only the soft blurred cast shadow, so each reads as one soft band. Head size and the
+ *  streamers' reach are unchanged (pending rulings). ASSUMED, R-wv1-c2. */
+export const WAVERLEY_W27_PUTTI={elbow:1,copyless:['ribbon'] as readonly string[]} as const;
 /** Wave 21: the swag's ends across the panel - the left putto's inner hand (its frame's x -0.1) and the right one's inner hip (x -0.1,
  *  under its raised elbow) - and the height they hang from (o, the hands' height on the full-size figure). ASSUMED. */
 // Pass 2 (w21 hall p1 cmp score, S5 3: "widen it to about 0.55-0.58 of the panel and end it in the right putto's hand"): each end in a
@@ -275,11 +291,13 @@ export function bookingHallFriezeParts():BookingHallFriezePart[]{
   // with a ribbon's end.
   // (Wave 22: the hanging arm and its ribbon 0.008 in, so the putti further out keep 0.04 m of ground to their pilasters.)
   // (Wave 26: the hanging arm and its ribbon 0.006 in, so the chubbier arm keeps the 0.04 m of ground to the pilaster.)
-  if(s<0){lband('arm',[[.05,.8],[.074,.72],[.066,.645]],[.025,.021,.018]);put('arm')(L(ell(.066,.632,.021*WAVERLEY_W26_PUTTI.limb,.021*WAVERLEY_W26_PUTTI.limb,6)));
+  // Wave 27: a round elbow on each bent arm (WAVERLEY_W27_PUTTI.elbow).
+  const elbow=(x:number,o:number,w:number):void=>{const r=w*WAVERLEY_W26_PUTTI.limb*WAVERLEY_W27_PUTTI.elbow;put('arm')(L(ell(x,o,r,r,6)));};
+  if(s<0){lband('arm',[[.05,.8],[.074,.72],[.066,.645]],[.025,.021,.018]);elbow(.074,.72,.021);put('arm')(L(ell(.066,.632,.021*WAVERLEY_W26_PUTTI.limb,.021*WAVERLEY_W26_PUTTI.limb,6)));
    lband('ribbon',[[.066,.625],[.086,.575],[.074,.52],[.09,.47]],[.009,.006,.009,.005]);
-   lband('arm',[[-.06,.79],[-.088,.73],[-.03,.69]],[.025,.021,.018]);put('arm')(L(ell(-.03,.69,.02*WAVERLEY_W26_PUTTI.limb,.02*WAVERLEY_W26_PUTTI.limb,6)));}
+   lband('arm',[[-.06,.79],[-.088,.73],[-.03,.69]],[.025,.021,.018]);elbow(-.088,.73,.021);put('arm')(L(ell(-.03,.69,.02*WAVERLEY_W26_PUTTI.limb,.02*WAVERLEY_W26_PUTTI.limb,6)));}
   // (Wave 26: the right putto's outer elbow 0.006 in, for the chubbier arm.)
-  else{lband('arm',[[.052,.8],[.074,.73],[-.03,.69]],[.025,.021,.018]);put('arm')(L(ell(-.03,.69,.02*WAVERLEY_W26_PUTTI.limb,.02*WAVERLEY_W26_PUTTI.limb,6)));// (wave 22: its elbow 0.01 in, for the pilaster's ground)
+  else{lband('arm',[[.052,.8],[.074,.73],[-.03,.69]],[.025,.021,.018]);elbow(.074,.73,.021);put('arm')(L(ell(-.03,.69,.02*WAVERLEY_W26_PUTTI.limb,.02*WAVERLEY_W26_PUTTI.limb,6)));// (wave 22: its elbow 0.01 in, for the pilaster's ground)
    lband('arm',[[-.055,.8],[-.21,.88]],[.022,.018],WAVERLEY_W26_PUTTI.raised);put('arm')(L(ell(-.21,.88,.018*WAVERLEY_W26_PUTTI.raised,.018*WAVERLEY_W26_PUTTI.raised,6)));
    lband('arm',[[-.21,.88],[-.06,1.0]],[.017,.015],WAVERLEY_W26_PUTTI.raised);put('arm')(L(ell(-.055,1.003,.019,.019,6)));}
   lband('drape',[[-.082,.625],[-.02,.607],[.04,.588],[.082,.57]],[.024,.026,.026,.022]);      // the drape across the hips, high over the weight leg
@@ -460,19 +478,21 @@ export function bookingHallBatches(base:number,roof:number):BookingHallBatches{
   {o:[0,0],d:[1,0],len:lu,grid:gs,inward:[0,1]},{o:[lu,0],d:[0,1],len:lv,grid:gt,inward:[-1,0]},
   {o:[lu,lv],d:[-1,0],len:lu,grid:gs,inward:[0,-1]},{o:[0,lv],d:[0,-1],len:lv,grid:gt,inward:[1,0]},
  ];
+ // Wave 27: the walls' own paints (WAVERLEY_W27_WALLS).
+ const K=Object.fromEntries((['wall','wallPanel','panel','pilaster','dado'] as const).map(k=>[k,rgb(WAVERLEY_W27_WALLS[k])])) as Record<'wall'|'wallPanel'|'panel'|'pilaster'|'dado',Rgb>;
  for(const w of walls){
   const W=(a:number,off:number,y:number):V3=>P(w.o[0]+w.d[0]*a+w.inward[0]*off,w.o[1]+w.d[1]*a+w.inward[1]*off,y),inn=D(w.inward[0],w.inward[1]);
   const wbox=(a:number,off:number,y:number,along:number,dy:number,depth:number,color:Rgb):void=>{const s=w.o[0]+w.d[0]*a+w.inward[0]*off,t=w.o[1]+w.d[1]*a+w.inward[1]*off;w.d[0]?box(s,t,y,along,dy,depth,color):box(s,t,y,depth,dy,along,color);};
   const rect=(a0:number,a1:number,y0:number,y1:number,off:number,color:Rgb):void=>face(interior,[W(a0,off,y0),W(a1,off,y0),W(a1,off,y1),W(a0,off,y1)],inn,color);
-  rect(0,w.len,0,Y,0,C.wall);
-  wbox(w.len/2,.04,H.dado/2,w.len,H.dado,.08,C.dado);
+  rect(0,w.len,0,Y,0,K.wall);
+  wbox(w.len/2,.04,H.dado/2,w.len,H.dado,.08,K.dado);
   wbox(w.len/2,.25,Y-H.entablature/2,w.len,H.entablature,.5,C.entablature);
   wbox(w.len/2,.26,Y-H.entablature+.45,w.len,.3,.52,C.frieze);
   const G=w.d[0]+w.d[1]<0?[...w.grid].map(g=>w.len-g).reverse():w.grid;
   for(const g of G){
    const a=Math.min(w.len-H.pilasterWidth/2,Math.max(H.pilasterWidth/2,g)),top=Y-H.entablature;
-   wbox(a,H.pilasterDepth/2,top/2,H.pilasterWidth,top,H.pilasterDepth,C.pilaster);
-   wbox(a,.2,.25,H.pilasterWidth+.2,.5,.4,C.dado);
+   wbox(a,H.pilasterDepth/2,top/2,H.pilasterWidth,top,H.pilasterDepth,K.pilaster);
+   wbox(a,.2,.25,H.pilasterWidth+.2,.5,.4,K.dado);
    wbox(a,.21,top-.2,H.pilasterWidth+.2,.4,.42,C.capital);
    // Giant Order (HES LB30270): the shaft fluted, four darker flutes on its face, and a gilt necking under the capital (ASSUMED detail).
    for(let f=0;f<H.flutes;f++){const c=a+(f-(H.flutes-1)/2)*H.pilasterWidth/(H.flutes+1);rect(c-H.fluteWidth/2,c+H.fluteWidth/2,.62,top-.55,H.pilasterDepth+.005,C.flute);}
@@ -491,7 +511,7 @@ export function bookingHallBatches(base:number,roof:number):BookingHallBatches{
    // between the pilasters, the window frames and the openings, a light moulding round a mid-tone field (ASSUMED sizes and shades).
    const e0=Math.max(G[k],H.pilasterWidth/2)+H.pilasterWidth/2+.12,e1=Math.min(G[k+1],w.len-H.pilasterWidth/2)-H.pilasterWidth/2-.12;
    // Wave 8 (S5 item 4: "flat wall panels ... no moulded frames"): a dark sunk groove inside the moulding, then the field (panelGroove).
-   const panel=(x0:number,x1:number,y0:number,y1:number):void=>{if(x1-x0<.4)return;const m=H.panelMould,q=m+H.panelGroove;rect(x0,x1,y0,y1,.03,C.panel);rect(x0+m,x1-m,y0+m,y1-m,.04,C.flute);rect(x0+q,x1-q,y0+q,y1-q,.045,C.wallPanel);};
+   const panel=(x0:number,x1:number,y0:number,y1:number):void=>{if(x1-x0<.4)return;const m=H.panelMould,q=m+H.panelGroove;rect(x0,x1,y0,y1,.03,K.panel);rect(x0+m,x1-m,y0+m,y1-m,.04,C.flute);rect(x0+q,x1-q,y0+q,y1-q,.045,K.wallPanel);};
    const fr=Array.from({length:count},(_,i)=>m+(i-(count-1)/2)*bw/count),wf=ww/2+.12+.12,[pl0,pl1]=H.panelLow;
    for(let i=0;i<=count;i++)panel(i===0?e0:fr[i-1]!+wf,i===count?e1:fr[i]!-wf,wy,wy+wh);
    panel(e0,m-ow/2-.32,pl0,pl1);panel(m+ow/2+.32,e1,pl0,pl1);
@@ -618,6 +638,7 @@ export function bookingHallBatches(base:number,roof:number):BookingHallBatches{
   // it crosses a belly it covers it cleanly, not fighting it for depth.
   for(const part of bookingHallFriezeParts()){if(part.layer==='light')flat(part.pts,r-.012,C.giltLight);
    else if(part.kind==='swag'||part.kind==='fruit'){flat(part.pts.map(([f,o])=>[f-H.relief[0],o-H.relief[1]]),r-.009,C.giltShade);flat(part.pts,r-.016,C.gilt);}
+   else if(WAVERLEY_W27_PUTTI.copyless.includes(part.kind))gilt(part.pts);// wave 27: the streamers without their hard dark copy
    else relief(part.pts);}
  }
  // Wave 9 (S5 item 4: "dentil cornice and rosette band legible", c2): the dentils in the frame's paler oak against the dark cornice over
@@ -771,11 +792,17 @@ export const BOOKING_HALL_WINDOW_UV=[.5+.25*BOOKING_HALL_WINDOW_GUARD/512,.75-.2
 export const WAVERLEY_W23_DOME={shoulder:470,tip:650,curve:40,glass:'#ffffff',edge:'#e3eaec',bar:12,midBar:5,midBarTo:400} as const;
 /** Wave 26: the dome glass's shading by height (rim, mid at `midAt` of the strip, the eye white), the inner rings' lace (px, ring 3 then
  *  ring 4) and the petals' white laid over it (`veil`, its alpha). ASSUMED, R-wv1-c. */
-export const WAVERLEY_W26_DOME={rim:'#9db1bb',mid:'#d0dde3',midAt:.5,innerLace:[10,9] as readonly number[],veil:.2,
+// Wave 27 (station baselines 1abe832f s1/s2 S5 2 and the w26 hall p2 cmp score: "in c the ring of clear ribbed panels between the rim
+// lace and the lantern is the brightest part of the hall, close to blown out; here only slightly brighter than the rim", x 470-820,
+// y 180-400; "raise the middle-band glass toward 230-240 day luma, with the lace there thinner or absent"): the rim a step deeper
+// (was '#9db1bb'), and the band's white near opaque across the middle of the radius (peak 0.88, was 0.55), so its lace is only a trace
+// under the radiating bars and ribs; it still fades to nothing at the crown (the lace round the lantern) and out past the petals' tips
+// (the rim's lace). R-wv1-c, MEASURED in memory: the middle ring about 1.9 times the rim lace's mean. ASSUMED stops.
+export const WAVERLEY_W26_DOME={rim:'#8ea3ae',mid:'#d0dde3',midAt:.5,innerLace:[10,9] as readonly number[],veil:.2,
  /** Pass 2 (w26 hall p1 cmp score: "R-wv1-c has dense lace in the outer ring, a brighter band of ribbed panels in the middle, and lace
   *  again round the lantern"): over the even `veil`, a second white veil down the petals, strongest (`band`) across the middle of the
   *  radius and fading to nothing at the crown (canvas y 0) and out past ring 3 (the petals' tips): stops [y, alpha]. */
- band:[[0,0],[200,.4],[340,.55],[512,.35],[650,0]] as readonly (readonly [number,number])[]} as const;
+ band:[[0,0],[80,.3],[170,.82],[340,.88],[500,.84],[580,.4],[650,0]] as readonly (readonly [number,number])[]} as const;
 /** Wave 26: the eye's two tiers - the lower drum's share of the eye's height, the upper drum's radius (m), and how far in the ledge
  *  between them maps the oculus (its rim at 1; 0.8 takes its dark frame band, 212-256 of 256 px, and the radial panes). ASSUMED, R-wv1-c. */
 export const WAVERLEY_W26_LANTERN={lower:.6,upperRadius:.4,ledgeIn:.8} as const;
@@ -876,12 +903,12 @@ export function bookingHallGlassTexture():THREE.CanvasTexture|null{
  g.restore();
  // 3. The window: daylit panes, a sash of six over six in a painted frame.
  // Wave 14: main's window drawn across the whole cell first (the guard columns), then the dim one in its middle (BOOKING_HALL_WINDOW_UV).
- const sashCell=(glass:readonly string[],bars:number,x0:number,w:number,sash:string=GL.sash):void=>{g.save();g.translate(1024+x0,0);g.scale(w/512,2);
+ const sashCell=(glass:readonly string[],bars:number,x0:number,w:number,sash:string=GL.sash,cols:readonly number[]=[1/3,2/3],rows:readonly number[]=[1/4,3/4]):void=>{g.save();g.translate(1024+x0,0);g.scale(w/512,2);
   const day=g.createLinearGradient(0,0,0,512);day.addColorStop(0,glass[0]!);day.addColorStop(1,glass[1]!);g.fillStyle=day;g.fillRect(0,0,512,512);
   g.strokeStyle=sash;g.lineWidth=22;g.strokeRect(11,11,490,490);g.lineWidth=12;g.beginPath();g.moveTo(0,256);g.lineTo(512,256);g.stroke();
-  g.lineWidth=bars;for(const f of [1/3,2/3]){g.beginPath();g.moveTo(512*f,0);g.lineTo(512*f,512);g.stroke();}for(const f of [1/4,3/4]){g.beginPath();g.moveTo(0,512*f);g.lineTo(512,512*f);g.stroke();}
+  g.lineWidth=bars;for(const f of cols){g.beginPath();g.moveTo(512*f,0);g.lineTo(512*f,512);g.stroke();}for(const f of rows){g.beginPath();g.moveTo(0,512*f);g.lineTo(512,512*f);g.stroke();}
   g.restore();};
- sashCell(GL.windowGuard,6,0,512);sashCell(GL.window,18,BOOKING_HALL_WINDOW_GUARD,512-2*BOOKING_HALL_WINDOW_GUARD,GL.windowSash);
+ sashCell(GL.windowGuard,6,0,512);sashCell(GL.window,WAVERLEY_W27_WALLS.bars,BOOKING_HALL_WINDOW_GUARD,512-2*BOOKING_HALL_WINDOW_GUARD,GL.windowSash,WAVERLEY_W27_WALLS.cols,WAVERLEY_W27_WALLS.rows);// wave 27: twelve over twelve
  // 4. The eye.
  const eye=g.createLinearGradient(0,1024,0,0);eye.addColorStop(0,GL.eye[1]);eye.addColorStop(1,GL.eye[0]);g.fillStyle=eye;g.fillRect(1536,0,512,1024);
  // The eye's drum wall (v 0.02-0.1, canvas y 922-1004; a segment 0.128 m wide by 0.6 m high on 512 x 82 px): lozenge leading one
@@ -965,7 +992,8 @@ export function bookingHallFriezeTexture():THREE.CanvasTexture|null{
  // S5 1, "angular gold blobs"; own hall1 capture: each head a dark brown disc with a pale rim): laid down first, under every part's own
  // modelling - done after each part, a copy dropped only 0.016 x 0.028 overlapped most of its own part and darkened it (the head's middle
  // to about 0.7), so the lit forms read inside out.
- g.fillStyle=Z.rim;g.save();g.globalCompositeOperation='multiply';for(const p of relief){path(p.pts,-rf,-ro);g.fill();}g.restore();
+ // (Wave 27: not under the streamers, which have no darker copy now, WAVERLEY_W27_PUTTI.)
+ g.fillStyle=Z.rim;g.save();g.globalCompositeOperation='multiply';for(const p of relief){if(WAVERLEY_W27_PUTTI.copyless.includes(p.kind))continue;path(p.pts,-rf,-ro);g.fill();}g.restore();
  // Each part modelled: lit on the +f, +o side, its rim in shade. Rounded parts (body, head, fruit) by a radial fall; long ones (limbs,
  // ribbon, swag, plinth) across their width.
  for(const p of relief){
@@ -1022,13 +1050,13 @@ export function bookingHallFriezeTexture():THREE.CanvasTexture|null{
  {const K=WAVERLEY_W23_FRIEZE,[k0,k1]=K.rows,Yk=(o:number)=>k1+(k0-k1)*(o-.3)/.85,V=new THREE.Color(K.carrier),[p0,p1]=K.pad;
   const css=(col:THREE.Color,mod?:string):string=>{const m=mod?new THREE.Color(mod):new THREE.Color(1,1,1);return new THREE.Color(Math.min(1,col.r*m.r/V.r),Math.min(1,col.g*m.g/V.g),Math.min(1,col.b*m.b/V.b)).getStyle();};
   const pathK=(pts:readonly [number,number][],df=0,dO=0)=>{g.beginPath();pts.forEach(([f,o],i)=>i?g.lineTo(X(f+df),Yk(o+dO)):g.moveTo(X(f+df),Yk(o+dO)));g.closePath();};
-  const P=WAVERLEY_HALL_PAINT,ground=new THREE.Color(P.drumFrieze),gilt=new THREE.Color(P.gilt),shade=new THREE.Color(P.giltShade);
+  const P=WAVERLEY_HALL_PAINT,ground=new THREE.Color(P.drumFrieze),gilt=new THREE.Color(P.gilt);
   g.fillStyle=css(ground);g.fillRect(0,p0,S,p1-p0);
   const gk=g.createLinearGradient(0,Yk(1.15),0,Yk(.3));gk.addColorStop(0,`rgba(0,0,0,${1-Z.cornice})`);gk.addColorStop(.16,'rgba(0,0,0,0)');gk.addColorStop(.9,'rgba(0,0,0,0)');gk.addColorStop(1,'rgba(0,0,0,.1)');
   g.fillStyle=gk;g.fillRect(0,p0,S,p1-p0);
   const painted=bookingHallStreamers(),cast=(list:readonly BookingHallFriezePart[]):void=>{g.save();if('filter' in g)g.filter=`blur(${Z.castBlur}px)`;g.fillStyle=`rgba(0,0,0,${Z.cast})`;for(const q of list){pathK(q.pts,-2*rf,-2*ro);g.fill();}g.restore();};
   cast(painted);
-  g.fillStyle=css(shade,Z.rim);for(const q of painted){pathK(q.pts,-rf,-ro);g.fill();}
+  // (Wave 27: the painted streamers' hard darker copy, the gilt shade times Z.rim dropped rf, ro, is gone; the soft cast above stays.)
   for(const q of painted){const xs=q.pts.map(([f])=>X(f)),ys=q.pts.map(([,o])=>Yk(o)),cx=(Math.min(...xs)+Math.max(...xs))/2,cy=(Math.min(...ys)+Math.max(...ys))/2;
    const w=Math.max(...xs)-Math.min(...xs),h=Math.max(...ys)-Math.min(...ys),R=Math.max(w,h)/2;let fill:CanvasGradient;
    if(q.pts.length>4){fill=g.createRadialGradient(cx+.25*w,cy-.25*h,R*.1,cx,cy,R*1.05);fill.addColorStop(0,css(gilt,Z.lit));fill.addColorStop(.6,css(gilt,Z.mid));fill.addColorStop(1,css(gilt,Z.rim));}
