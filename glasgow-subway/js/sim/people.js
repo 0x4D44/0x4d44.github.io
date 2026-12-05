@@ -453,7 +453,7 @@ export class AnimCrowd {
   }
   /** A short top over low trousers or shorts left a band of bare waist between them all the way round - adult_cap_shorts' tee over her denim shorts (user report),
    *  and from above and behind on others (tools/people_gaps.mjs). Where, round the body, the top's hem stops less than 8 cm above the legwear's waistband, the
-   *  bottom 10 cm of the top is let down to 2.5 cm over the waistband, and held out just past it (a hip is wider than a waist). A wider band is meant (a crop top's
+   *  bottom 10 cm of the top is let down to 4.5 cm over the waistband, and held just outside it: out past it (a hip is wider than a waist), or drawn in onto it. A wider band is meant (a crop top's
    *  midriff) and is left. In 16 sectors round the body, blended between them. Returns the number of vertices moved. */
   _closeWaist(n) {
     const T = this.THREE, tops = [], legs = [], canon = (nm) => nm.replace(/_\d+$/, '');   // (this.canon is not made yet when the fits run)
@@ -467,18 +467,18 @@ export class AnimCrowd {
       }
       const P = m.geometry.attributes.position, ys = new Float32Array(P.count); for (let i = 0; i < P.count; i++) ys[i] = P.getY(i); ys.sort();
       const hi = ys[Math.floor((P.count - 1) * 0.98)], lo = ys[Math.floor((P.count - 1) * 0.02)];
-      if (hi < hipY + 0.3 && lo < hipY - 0.12) legs.push(m); else if (hi > hipY + 0.3 && lo > hipY - 0.15) tops.push(m);
+      if (hi < hipY + 0.3 && lo < hipY - 0.12) legs.push(m); else if (hi > hipY + 0.3 && lo > hipY - 0.15 && !/crop|tube|bandeau/i.test(m.material.name)) tops.push(m);   /* (a crop top's midriff is meant: they had been let down into tees) */
     });
     if (hipY == null || !tops.length || !legs.length) return 0;
     const S = 16, sec = (x, z) => ((Math.round(Math.atan2(x - cx, z - cz) / (2 * Math.PI) * S) % S) + S) % S, legTop = new Array(S).fill(-1e9), legR = new Array(S).fill(0), hem = new Array(S).fill(1e9);
-    for (const m of legs) { const P = m.geometry.attributes.position; for (let i = 0; i < P.count; i++) { const y = P.getY(i); if (y < hipY - 0.05) continue; const k = sec(P.getX(i), P.getZ(i)); if (y > legTop[k]) legTop[k] = y; } }
+    for (const m of legs) { const P = m.geometry.attributes.position, N = m.geometry.attributes.normal; for (let i = 0; i < P.count; i++) { const y = P.getY(i); if (y < hipY - 0.05) continue; const x = P.getX(i), z = P.getZ(i), r = Math.hypot(x - cx, z - cz) || 1; if (N && (N.getX(i) * (x - cx) + N.getZ(i) * (z - cz)) / r < 0.2) continue; const k = sec(x, z); if (y > legTop[k]) legTop[k] = y; } }   /* (the outside of the waistband: its inner face, turned in, stood higher - adult_camisole's jeans at the back, which left her top's hem 3 cm short) */
     for (const m of legs) { const P = m.geometry.attributes.position; for (let i = 0; i < P.count; i++) { const x = P.getX(i), z = P.getZ(i), k = sec(x, z); if (P.getY(i) > legTop[k] - 0.04) legR[k] = Math.max(legR[k], Math.hypot(x - cx, z - cz)); } }
     const sleeve = (m) => {
       const names = m.skeleton.bones.map((b) => canon(b.name)), SI = m.geometry.attributes.skinIndex, SW = m.geometry.attributes.skinWeight;
       return (i) => { let a = 0; for (let c = 0; c < 4; c++) if (/arm|hand|clavicle/.test(names[SI.getComponent(i, c)] || '')) a += SW.getComponent(i, c); return a > 0.3; };
     };
     for (const m of tops) { const P = m.geometry.attributes.position, sl = sleeve(m); for (let i = 0; i < P.count; i++) { if (sl(i)) continue; const k = sec(P.getX(i), P.getZ(i)); hem[k] = Math.min(hem[k], P.getY(i)); } }
-    const drop = hem.map((h, k) => { const g = h - legTop[k]; return legTop[k] > -1e8 && h < 1e8 && g > -0.025 && g < 0.08 ? g + 0.025 : 0; });
+    const drop = hem.map((h, k) => { const g = h - legTop[k]; return legTop[k] > -1e8 && h < 1e8 && g > -0.045 && g < 0.08 ? g + 0.045 : 0; });   /* (4.5 cm: a waistband's top edge is often cut out of its texture a little below the mesh's - adult_camisole's jeans) */
     if (!drop.some((d) => d > 0)) return 0;
     let moved = 0;
     for (const m of tops) {
@@ -487,7 +487,7 @@ export class AnimCrowd {
         if (sl(i)) continue;
         const x = P.getX(i), y = P.getY(i), z = P.getZ(i), a = Math.atan2(x - cx, z - cz) / (2 * Math.PI) * S, k0 = ((Math.floor(a) % S) + S) % S, k1 = (k0 + 1) % S, fr = a - Math.floor(a);
         const d = drop[k0] * (1 - fr) + drop[k1] * fr, h = Math.min(hem[k0], hem[k1]); if (d <= 0 || y > h + 0.1) continue;
-        const w = Math.max(0, 1 - (y - h) / 0.1), ny = y - d * w, R = Math.hypot(x - cx, z - cz), lr = legR[k0] * (1 - fr) + legR[k1] * fr + 0.006, nr = R + Math.max(0, lr - R) * w;
+        const w = Math.max(0, 1 - (y - h) / 0.1), ny = y - d * w, R = Math.hypot(x - cx, z - cz), lr = legR[k0] * (1 - fr) + legR[k1] * fr + 0.006, nr = R + (lr > R ? lr - R : Math.max(lr - R, -0.04)) * w;   /* (and a loose hem drawn in onto the waistband: one that stood off the back showed the skin under it - adult_camisole) */
         P.setXYZ(i, cx + (x - cx) * nr / (R || 1), ny, cz + (z - cz) * nr / (R || 1)); moved++; any = true;
       }
       if (any) { P.needsUpdate = true; m.geometry.computeBoundingSphere(); }

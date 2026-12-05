@@ -21,7 +21,7 @@ const flag = (k) => process.argv.includes(k);
 const POSES = arg('--poses', 'stand,walk,phone,talk,pole,sit,sitphone,sitalt').split(',');
 const ONLY = arg('--only', null), OUT = arg('--out', null), JSONOUT = arg('--json', null), MAXA = +arg('--max', 1800);
 let BASE = arg('--base', null), server = null;
-if (!BASE) { const port = 8330 + Math.floor(Math.random() * 50); server = spawn('python3', ['-m', 'http.server', String(port), '--directory', root], { stdio: 'ignore' }); BASE = `http://localhost:${port}`; await new Promise((r) => setTimeout(r, 1200)); }
+if (!BASE) { const port = 8330 + Math.floor(Math.random() * 50); server = spawn('python3', ['-I', '-m', 'http.server', String(port), '--directory', root], { stdio: 'ignore' }); BASE = `http://localhost:${port}`; await new Promise((r) => setTimeout(r, 1200)); }
 if (OUT) fs.mkdirSync(OUT, { recursive: true });
 const W = 400, H = 640;
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
