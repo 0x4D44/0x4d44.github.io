@@ -391,10 +391,10 @@ export function frontagePaint26(P:number):string{
  *    darken and lighten about the stone, `street` on the street fronts at every height, and on the Mound faces (west, south) `mound`
  *    over the upper storeys (faded in from `from[0]` to `from[1]` m over P), more on the attic (`attic`, from the cornice `attic[1]` m
  *    over P, its heads `bias` darker on the whole); the Mound faces' stone lifted `lift` (linear), so their median nears R-wv2-b's (s2: Mound wall
- *    median MEASURED (132,120,103) against about (160,141,119)). Every cell is a metre or more (about 7 px at the Mound's range, more at
+ *    median MEASURED (132,120,103) against about (160,141,119); pass 2: 1.5, was 1.06, which MEASURED (128,113,92) at y 230-300; 1.35 MEASURED (145,129,107))). Every cell is a metre or more (about 7 px at the Mound's range, more at
  *    the east end), and the pattern fades out where a cell falls under `fade` px, so no speckle at distance. */
 export const BALMORAL_W27={street:{tint:[1.1,.99,.84] as const,k:.85,dark:.9},
- mottle:{cell:[2.8,2.2] as const,fine:[1.2,1.0] as const,fineShare:.38,street:.38,mound:.3,attic:[.38,26.0] as const,bias:.1,from:[9,20] as const,lift:1.06,fade:[3,6] as const}} as const;
+ mottle:{cell:[2.8,2.2] as const,fine:[1.2,1.0] as const,fineShare:.38,street:.38,mound:.3,attic:[.38,26.0] as const,bias:.1,from:[9,20] as const,lift:1.5,fade:[3,6] as const}} as const;
 /** BALMORAL_W27 as GLSL for a Lambert fragment program after its colour or map step (after balmoralWarm26): `gate` (a GLSL float) limits
  *  it to the hotel's stone; `P` the hotel's street level. Needs vNormal, vViewPosition and the hemisphere light. */
 export function balmoralStone27(gate:string,P:number):string{

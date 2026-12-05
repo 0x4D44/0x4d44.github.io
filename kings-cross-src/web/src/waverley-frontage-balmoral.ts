@@ -127,8 +127,10 @@ export const BALMORAL_NIGHT_26={lead:[.027,.032,.048],spill:[.0005,.0006,.0011]}
  *    tone, east end x 395-450 y 255-320, MEASURED (67,75,95) from y 275 to 315) over `onion` m over P, the west dome over `dome`.
  *  - `stackDark` (s2: from wv-waverley-bridge-east the stacks behind the gables, x 615-725 y 248-290, flat pale cut-outs, MEASURED
  *    median luma 45 against the sky's 15): wave 26's unlit stack shafts take this share of the moon and sky light, so they stand darker
- *    than the sky, still shaded face to face, and well under the floodlit gables. */
-export const BALMORAL_NIGHT_27={lead:{base:[2.3,1.45,.62] as const,top:[.55,.6,.72] as const,onion:[27.6,33.2] as const,dome:[33.6,38.0] as const},stackDark:.07} as const;
+ *    than the sky, still shaded face to face, and well under the floodlit gables.
+ *  Pass 2 (score p1: the onion's foot pale warm stone, x 395-450 y 280-330; pass 1 base 2.3,1.45,.62, top .55,.6,.72): a lead grey
+ *  a little warm at the foot, and green kept over red through the grade, so no mauve mid-band. */
+export const BALMORAL_NIGHT_27={lead:{base:[1.7,1.3,.76] as const,top:[.5,.62,.72] as const,onion:[27.6,33.2] as const,dome:[33.6,38.0] as const},stackDark:.07} as const;
 export const BALMORAL_LEAD_NIGHT=.3;// p1's .45 MEASURED: the bell darker, the pinnacle caps still near the stone
 // wave 24 (F6, the frontage baseline 915006f2 s2: the crown lead reads dark slate, Mound x 115-185 y 25-60 MEASURED (123,127,131), where
 // R-wv2-b shows a paler grey lead): the lead lifted to 0x686c70, linear luma 0.149, as far as the night tower-foot flood allows (it
@@ -989,14 +991,15 @@ function gableBand(b:BalmoralBatches,face:(x:number,o:number,y:number)=>V3,along
 /** Wave 27 (F1, both frontage baselines 1abe832f: the east end's gable heads plain bells, x 380-620 y 220-360, and the Mound's middle bay
  *  head a smooth bell, x 290-430 y 125-160; R-wv2-a2 and R-wv2-b: scrolled, carved Dutch heads): a volute at the foot of each scroll of a
  *  stepped gable (dutchGable), both sides, and on the bay gables' plain shoulders: a boss `proud` m off the gable's face, its radius
- *  `share` of the scroll's (between `r[0]` and `r[1]` m), in the dressing stone, its lower rim turned down into shade, so it reads as a
- *  curl at the east end's 9 px/m (about 6 px across), seated `seat` m over its ledge. Six sides and two rim faces, 8 triangles a volute
- *  (the triangle cap allows no eye). ASSUMED sizes, read off R-wv2-a2. */
+ *  `share` of the scroll's (between `r[0]` and `r[1]` m), seated `seat` m over its ledge. Pass 2 (score p1: the
+ *  six-sided bosses read as flat discs at 3x): `curl` a C in the dressing stone, `edges` degrees from outboard, the band's inner edge
+ *  `band` of the radius in from it, sweeping in over the top and out and under into a dark sunk eye `eye` of the radius, its lowest
+ *  turn's underside in shade; 10 triangles a volute. ASSUMED sizes, read off R-wv2-a2. */
 /** Wave 27 (F1, both frontage baselines 1abe832f: the east end's dormer pediments light, x 380-620 y 220-360; R-wv2-a2: heavy pediments
  *  with finials): a street dormer's segmental pediment `head` [half width, rise] m (was 1.45, 0.95), and a four-sided spike finial on
  *  its crown, [foot half width, height] m. ASSUMED sizes, read off R-wv2-a2. */
 export const DORMER_PEDIMENT_W27={head:[1.6,1.2] as const,finial:[.2,.8] as const} as const;
-export const GABLE_SCROLL_W27={proud:.16,share:.6,r:[.24,.4] as const,seat:.03} as const;
+export const GABLE_SCROLL_W27={proud:.16,share:.6,r:[.24,.4] as const,seat:.03,curl:{edges:[165,75,-15,-105] as const,band:[.45,.55,.62,.7] as const,eye:.3}} as const;
 /** The volutes of a stepped outline (dutchGable's half and ledges, relative heights): [centre across, centre height, radius] each, at
  *  the foot of each scroll, none where a sight-line cap has cut the tier above. */
 function scrollsOf(half:readonly [number,number][],ledges:readonly number[]):[number,number,number][]{
@@ -1014,14 +1017,14 @@ function scrollsOnSteps(half:readonly [number,number][],steps:readonly (readonly
  return out;
 }
 function gableScrolls(b:BalmoralBatches,scrolls:readonly [number,number,number][],face:(x:number,o:number,y:number)=>V3,n:V3,P:number,sides:readonly number[]=[-1,1]){
- const G=GABLE_SCROLL_W27,dress=C(BALMORAL_COLOURS.cornice),shade=C(BALMORAL_COLOURS.headShade),N=6;
+ const G=GABLE_SCROLL_W27,dress=C(BALMORAL_COLOURS.cornice),shade=C(BALMORAL_COLOURS.headShade),d=Math.PI/180;
  for(const [cx,y,rs] of scrolls){const cy=P+y;
-  for(const sd of sides){const ring=(rr:number,o:number)=>Array.from({length:N},(_,k)=>{const t=Math.PI/2+k*2*Math.PI/N;return face(sd*(cx+rr*Math.cos(t)),o,cy+rr*Math.sin(t));});
-   const front=ring(rs,G.proud),back=ring(rs,0);
-   // the boss as two quads (the same four triangles): the batch stays in whole quads, which the course-shadow scans step through by 4
-   b.paint.poly(front.slice(0,4),undefined,{normal:n,color:dress});b.paint.poly([front[3]!,front[4]!,front[5]!,front[0]!],undefined,{normal:n,color:dress});
-   // the lower rim (the two faces turned down and out), so the boss stands proud with a crescent of shade under it
-   for(let k=2;k<=3;k++){const j=(k+1)%N;b.paint.poly([back[k]!,back[j]!,front[j]!,front[k]!],undefined,{facing:[0,-1,0],color:shade});}}}
+  for(const sd of sides){const at=(a:number,rr:number,o:number)=>face(sd*(cx+rr*Math.cos(a*d)),o,cy+rr*Math.sin(a*d));
+   // pass 2: three quads of band, the eye, and the underside of its lowest turn (normal 60 degrees down); open inboard and under
+   const A=G.curl.edges,w=G.curl.band;
+   for(let k=0;k<3;k++){const a0=A[k]!,a1=A[k+1]!;b.paint.poly([at(a0,rs*(1-w[k]!),G.proud),at(a1,rs*(1-w[k+1]!),G.proud),at(a1,rs,G.proud),at(a0,rs,G.proud)],undefined,{normal:n,color:dress});}
+   const e=rs*G.curl.eye;b.paint.poly([0,90,180,270].map(a=>at(a+45,e,G.proud*.4)),undefined,{normal:n,color:shade});
+   b.paint.poly([at(A[2]!,rs,0),at(A[3]!,rs,0),at(A[3]!,rs,G.proud),at(A[2]!,rs,G.proud)],undefined,{facing:[0,-1,0],color:shade});}}
 }
 /** Wave 17 (F1, both frontage baselines 1e96ba5b: from wv-balmoral-east-end, x 300-940 y 210-440, the gables read as stepped stone slabs,
  *  3.2 m (body) and 2.6 m (bay) of solid stone behind every step; R-wv2-a2: thin shaped gable walls fronting steep slate roofs): a street

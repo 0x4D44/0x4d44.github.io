@@ -82,6 +82,7 @@ test('wave 27 night: the lead outside the crown graded up each dome, warm at the
   const foot=run(lead,[0,0],L.onion[0],floor).e,tip=run(lead,[0,0],L.onion[1],floor).e,mid=run(lead,[0,0],(L.onion[0]+L.onion[1])/2,floor).e;
   assert.ok(luma(foot)>luma(mid)&&luma(mid)>luma(tip),'graded top to bottom');
   assert.ok(foot[0]!>foot[2]!&&tip[2]!>tip[0]!,'warm at the foot, cool at the tip');
+  assert.ok(mid[1]!>=mid[0]!,'no mauve mid-band (score p1: the foot read pale warm stone)');
   const dome=run(lead,[0,0],L.dome[0],floor).e,domeTip=run(lead,[0,0],L.dome[1],floor).e;assert.ok(luma(dome)>luma(domeTip),'the west dome graded too');
   assert.deepEqual(run(lead,[0,0],L.onion[0],floor,[.3,.4],1).e,floor,'the crown\'s lead kept');
   assert.deepEqual(run(stone,[-1,0],30,floor).e,floor,'the stone kept');
@@ -118,11 +119,11 @@ test('wave 27 F3: each pier cap a corona over a darker lip set back, then the be
 
 test('wave 27 F1: the stepped street and Mound gables carry scroll volutes at their shoulders; street dormers a heavier pediment and finial',()=>{
  const {p,c,n}=paint(),fr=scene().group.getObjectByName('waverley-frontage')!.userData.frontage,P0=fr.P as number;
- // a volute's lower rim: two dressing-shade faces turned 60 degrees down (normal.y -0.87) over the cornice, eight vertices a volute;
+ // a volute's lowest turn's underside: one dressing-shade face turned 60 degrees down (normal.y -0.87), four vertices a volute (pass 2: a curl, was a disc with two);
  // the Mound's west face stands west of x 30, the street fronts east of it
  let street=0,mound=0;
  for(let i=0;i<p.count;i++){if(!isC(c,i,BALMORAL_COLOURS.headShade)||p.getY(i)<P0+26||Math.abs(n.getY(i)+Math.sqrt(3)/2)>.02)continue;if(p.getX(i)<30)mound++;else street++;}
- street/=8;mound/=8;
+ street/=4;mound/=4;
  assert.ok(street>=16,`${street} volutes on the street fronts`);
  assert.ok(mound>=4,`${mound} volutes on the Mound's bay heads`);
  // main 1abe832f: the Mound's middle bay head a smooth bell (x 290-430 y 125-160): its scrolls now carry volutes (counted above);

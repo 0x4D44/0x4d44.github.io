@@ -92,7 +92,7 @@ export const NORTH_PIER={springCourse:0xa29f95,springDepth:.42,stone:[0x625d59,0
   *  the bed mould, `capShadow` m, leaned as the shaft. ASSUMED. */
  capShadow:.13,capShadowColour:0x4a4541,
  /** wave 27 (F3, R-wv1-a): a shadowed cyma `lip` m tall under the corona, set back to `lipReach`. ASSUMED. */
- lip:.22,lipReach:.71,lipColour:0x5a544f,lipLean:.3,
+ lip:.3,lipReach:.71,lipColour:0x504b46,lipLean:.3,
  /** pass 3b: the cornice's dressed top fillet (m), ASSUMED */
  fillet:.08,
  /** wave 7 (F3, R-wv1-a: rusticated masonry, read as plain dark blocks from the frozen view): a dark sunk joint under every course and
