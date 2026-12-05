@@ -40,17 +40,21 @@ test('W28 C3: the belt\'s specimens fewer, each canopy drawn tighter and shaded 
  const H=Tr.CROWN_HALVES as unknown as {lit:number;shade:number};assert.ok(H.lit>=1.3&&H.shade<=.66,'CROWN_HALVES');
 });
 
-test('W28 C3: part of the rhododendron band in flower, a pale mauve-grey among the dark shrubs',()=>{
- const F=G.GARDEN_FOOT.band as unknown as {tone:readonly number[];bloom?:{share:number;tone:readonly number[]}};assert.ok(F.bloom&&F.bloom.share>.2&&F.bloom.share<.6,'GARDEN_FOOT.band.bloom');
- const [r,g,b]=F.bloom.tone;assert.ok(r>g&&b>g&&.2126*r+.7152*g+.0722*b>2*(.2126*F.tone[0]+.7152*F.tone[1]+.0722*F.tone[2]),'pink-white, paler than the leaves');
- let bloom=0,dark=0;const c=new THREE.Color();
- scene.group.traverse(o=>{if(!(o instanceof THREE.InstancedMesh)||!o.instanceColor)return;for(let i=0;i<o.count;i++){o.getColorAt(i,c);
-  if(Math.abs(c.r-r*.85)<1e-4&&Math.abs(c.g-g*.85)<1e-4)bloom++;else if(Math.abs(c.r-F.tone[0]*.85)<1e-4&&Math.abs(c.g-F.tone[1]*.85)<1e-4)dark++;}});
- assert.ok(bloom>=15&&dark>bloom,`${bloom} in flower, ${dark} dark`);
+// W28 pass 2 (landing scorer on g3): the band's bloom, a per-shrub colour, read as grey-mauve boulders, not flowers: withdrawn
+test('W28 pass 2 C3: the rhododendron band all dark green again, no shrub in a bloom tone',()=>{
+ const F=G.GARDEN_FOOT.band as unknown as {tone:readonly number[];bloom?:unknown};assert.equal(F.bloom,undefined,'GARDEN_FOOT.band.bloom withdrawn');
+ const band=trees.filter(t=>t.tone===G.GARDEN_FOOT.band.tone);assert.ok(band.length>=60);
+ let dark=0;const c=new THREE.Color();
+ scene.group.traverse(o=>{if(!(o instanceof THREE.InstancedMesh)||!o.instanceColor)return;for(let i=0;i<o.count;i++){o.getColorAt(i,c);if(Math.abs(c.r-F.tone[0]*.85)<1e-4&&Math.abs(c.g-F.tone[1]*.85)<1e-4)dark++;}});
+ assert.ok(dark>=band.length,`${dark} drawn dark of ${band.length}`);
 });
 
 test('W28 C3: the Scott path a step paler, warm grey; the East lawn\'s bands out of the middle distance, W25\'s amplitude kept',()=>{
- const t=G.GARDEN_PATHS.tone,l=.2126*t[0]+.7152*t[1]+.0722*t[2];assert.ok(l>=.3&&t[0]>t[1],`path luma ${l.toFixed(3)} (b415d3d0: .224), a pinkish grey`);
+ const t=G.GARDEN_PATHS.tone,l=.2126*t[0]+.7152*t[1]+.0722*t[2];assert.ok(l>=.29,`path luma ${l.toFixed(3)} (b415d3d0: .224)`);
+ // pass 2 (landing scorer on g3: lilac, green under red and blue): green over red and blue under red by at most .03, so the lit tarmac reads neutral
+ assert.ok(t[1]>t[0]&&t[2]-t[0]<=.03,'a neutral grey against the warm sun and blue fill');
+ // and by night near BASE's dark (LAWN_NIGHT.path: the albedo about twice BASE's, so the night lift almost gone)
+ assert.ok(G.LAWN_NIGHT.path<=.1,'LAWN_NIGHT.path');
  const E=G.LAWN_MOWN.east as unknown as {amp:number;near?:readonly number[]};assert.ok(E.near&&E.near[0]>=G.LAWN_MOWN.near[0]&&E.near[1]>G.LAWN_MOWN.near[1]&&E.amp>=.2,'LAWN_MOWN.east.near');
  const fs=fsOf('waverley-ground-cover');assert.ok(fs.includes(`smoothstep( ${E.near[0].toFixed(3)}, ${E.near[1].toFixed(3)}, mownW ), mownEastN ) );`),'in the cover\'s program');
  assert.ok(fs.indexOf('W28 C3: the East lawn\'s bands')>fs.indexOf('W27 C3: no band near the eye'),'after the near fade');

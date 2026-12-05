@@ -301,10 +301,7 @@ export const rockFootLift=(t:{x:number;z:number;y:number;kind:string;hung?:true}
 // x -615 (castle view x ~720), where the lawn is. Landing scorer (p2, 748af4b4): the rock-foot bank's shrubs at x 695-755, y 585-608
 // were uncovered where two BASE bank crowns had stood (MEASURED, Node: x -606, z 240 and x -614, z 248, 7 m crowns on 0.2-2.8 m ground):
 // the box stops at x -600, so they stand again
-/** W28 C3 (city baseline s1, b415d3d0: R-wv3-a's "flowering rhododendron band along the lawn edge", missing): `band.bloom.share` of
- *  the band's shrubs (hashed) in flower, their tone `band.bloom.tone` (linear): the photo's pale pink-white trusses over dark leaves, read
- *  at the castle view's distance as a pale mauve-grey shrub among the dark ones. ASSUMED share and tone. */
-export const GARDEN_FOOT={box:[-600,-430,185,300] as const,lawnTop:6.5,band:{from:10.5,to:14,step:3,gaps:.06,size:[2.6,3.4] as [number,number],spread:.75,tone:[.035,.075,.03] as const,bloom:{share:.4,tone:[.17,.15,.16] as const}}} as const;
+export const GARDEN_FOOT={box:[-600,-430,185,300] as const,lawnTop:6.5,band:{from:10.5,to:14,step:3,gaps:.06,size:[2.6,3.4] as [number,number],spread:.75,tone:[.035,.075,.03] as const}} as const;
 /** W20 C3 (both city scorers, 318381d5: wv-castle-from-princes-st's middle ground, x 100-900, y 560-640, a wall of crowns where R-wv3-a
  *  is mostly open lawn). MEASURED, Node projection from the frozen eye: the front rows standing on that band are the castle bank's fill
  *  trees and the rock-foot belt's trees on ground 7.5-11 m (feet at y 595-617), and the belt's low shrubs. Inside `box` ([x0, x1, z0, z1]),
@@ -740,7 +737,10 @@ export const LAWN_MOWN={box:[-940,-60,-80,490] as const,width:3.5,soft:.2,amp:.1
 /** W25 C3 (both city baselines, 023634bf: at night the Scott lawn stays bright green): after dark a mown lawn near the eye (the cover's
  *  crispLawn mask) keeps `dark` of its albedo, desaturated to `sat` about its luminance, by the night level. ASSUMED; night only
  *  (waverley-night.ts adds it to the night program; the day program only defines WAVERLEY_CRISP_LAWN). */
-export const LAWN_NIGHT={dark:.7,sat:.9,path:.8} as const; // W26 pass 2 (landing scorer, w26 p1: the darker Scott path (1,3,11) by night, its shape barely reading): the gardens' paths `path` lighter by the night level (night only) // pass 2 (landing scorer, w25 crag p1: lawn and path close in tone by night): the lawn keeps its green, so the blue-grey path reads against it // own capture p1: .55/.45 sank the lawn into the paths' tone
+/** W28 pass 2 (landing scorer on g3: the paler path a violet ribbon by night, (15,20,47) against BASE's (3,7,24), Scott view x 0-1070,
+ *  y 540-700): `path` .8 to .05, so the paler albedo (W28 GARDEN_PATHS.tone, about twice BASE's in linear) lands near BASE's night
+ *  value. Night program only. ASSUMED. */
+export const LAWN_NIGHT={dark:.7,sat:.9,path:.05} as const; // W26 pass 2 (landing scorer, w26 p1: the darker Scott path (1,3,11) by night, its shape barely reading): the gardens' paths `path` lighter by the night level (night only) // pass 2 (landing scorer, w25 crag p1: lawn and path close in tone by night): the lawn keeps its green, so the blue-grey path reads against it // own capture p1: .55/.45 sank the lawn into the paths' tone
 /** W25 C6 (both city baselines, 023634bf: the Calton lane, panorama x 310-510, y 555-640, a stretched grey ramp, 100-125 m off and past
  *  STREET_NEAR's reach; MEASURED, Node raycast from the panorama eye): inside CALTON_VERGE's box, out to `far` m (eased between), the bare
  *  ground takes a grain at the lane's range and a darker tone, so it reads as a surfaced lane, not a blurred ramp (own capture p1b: the
@@ -766,9 +766,11 @@ export const STREET_NEAR={near:[50,80],bare:.25,edge:[.015,.05],crisp:.85,cells:
 /** W28 C3 (both city baselines, b415d3d0: wv-scott-monument's near path, x 0-1070, y 630-800, "a flat dark polygon"; R-wv3-b "a smooth
  *  paler curve"). MEASURED in R-wv3-b: the sunlit paths (the curve to the Balmoral, x 790-845, y 575-603, and the bench walk, x 150-400,
  *  y 680-735) read (138-158, 119-135, 112-129), a warm grey about the sunlit lawn's luma (lawn/path ~1); the dark path W26 matched
- *  (51) is the right-hand path in the trees' shade. The Scott view's path lies in sun: `tone` .22,.222,.244 to .345,.315,.34 (sRGB),
- *  a pinkish grey (own capture g1: .345,.32,.305 drew (112,102,86), too brown), still under the painted paths by W22's margin. ASSUMED. */
-export const GARDEN_PATHS={box:[-330,-60,-80,160] as const,width:2.5,half:1.15,tone:[.345,.315,.34] as const,grain:{cell:.45,amp:.07},wear:{cell:3.5,amp:.1},edge:{width:.5,lift:.12,cell:1.3,break:5},patch:{cell:11,amp:.1}} as const;
+ *  (51) is the right-hand path in the trees' shade. The Scott view's path lies in sun: `tone` .22,.222,.244 to .292,.302,.316 (sRGB),
+ *  a neutral grey tarmac (own captures: .345,.32,.305 drew (112,102,86), too brown; pass 2, landing scorer on g3: .345,.315,.34 drew a
+ *  lilac (112,97,104); the sun's warmth and the sky's blue fill taken out per channel, for about (95,95,92) in sun), still under the
+ *  painted paths by W22's margin. ASSUMED. */
+export const GARDEN_PATHS={box:[-330,-60,-80,160] as const,width:2.5,half:1.15,tone:[.292,.302,.316] as const,grain:{cell:.45,amp:.07},wear:{cell:3.5,amp:.1},edge:{width:.5,lift:.12,cell:1.3,break:5},patch:{cell:11,amp:.1}} as const;
 /** Whether a mapped path is one the cover's program draws (GARDEN_PATHS). */
 export const gardenPath=(p:{width:number;line:readonly Pt[]}):boolean=>{const [x0,x1,z0,z1]=GARDEN_PATHS.box;return p.width===GARDEN_PATHS.width&&p.line.every(([x,z])=>x>x0&&x<x1&&z>z0&&z<z1);};
 /** The segments ([ax, az, bx, bz]) of the paths GARDEN_PATHS draws. */
@@ -1174,7 +1176,7 @@ q.setFromAxisAngle(up,r*6.283);
     else m.compose(new THREE.Vector3(t.x,bare?t.y+ch:t.y+t.height-ch,t.z),q,new THREE.Vector3(t.crown,ch,t.crown));crowns.setMatrixAt(i,m);
     // ASSUMED leaf greens (R-wv3-a: fresh lime-greens in sun, darker conifers and holly between)
     if(wv&&form==='conifer'){const [a,b,c]=SPECIES.conifer.leaf,k=.88+hash(t.x,t.z,46)*.24;col.setRGB(a*k,b*k,c*k,THREE.SRGBColorSpace);}
-    else if(t.tone){col.setRGB(t.tone[0],t.tone[1],t.tone[2]);if(t.tone===GARDEN_FOOT.band.tone&&hash(t.x,t.z,173)<GARDEN_FOOT.band.bloom.share){const [a,b,c]=GARDEN_FOOT.band.bloom.tone;col.setRGB(a,b,c);}} // W28 C3: the band's shrubs in flower (GARDEN_FOOT.band.bloom)
+    else if(t.tone)col.setRGB(t.tone[0],t.tone[1],t.tone[2]);
     // W21 C3: the birch at the top of the lift and the full yellow lean, a fresh birch green against the crag (BIRCH_SPECIMEN)
     else if(wv){const b=!!t.birch; // W19: the birch a fresh light green (the lime palette entry, lifted high, toward yellow)
      const g=t.group,gs=(k:number)=>g?(g.seed*k)%1:0; // W27 C3: a belt crown takes its specimen group's leaf colour, shaded toward the group's edge (BELT_SPECIMEN)
