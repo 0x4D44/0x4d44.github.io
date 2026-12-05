@@ -1058,8 +1058,7 @@ function edgeStrip(b:Batch,tactile:Batch,chain:StripChain,detail=false,guideRoom
     const T=[...ts].sort((p,q)=>p-q),P=(t:number,f:number):V3=>{const [lo,hi]=band(t);return base(t,lo+(hi-lo)*f);};
     // One quad a piece, its ribs in the map (guideTexture: u across the band), in its own batch (`strip`).
     const u0=2/(G.stripes+2);
-    if(strip)for(let j=0;j+1<T.length;j++){const ta=T[j]!,tb=T[j+1]!,tm=(ta+tb)/2;if(gaps.some(([g0,g1])=>tm>g0&&tm<g1))continue;const pm=P(tm,.5),sky=!!open?.([pm[0],pm[2]]);
-     strip.poly([P(ta,0),P(tb,0),P(tb,1),P(ta,1)],[[u0,0],[u0,1],[1,1],[1,0]],{normal:[0,1,0],facing:[0,1,0],...sky?{color:[1,1,WAVERLEY_W28_PLATFORMS.edge.openMark] as Rgb}:{}});} // wave 28 pass 5: a piece under open sky marked in its blue (WAVERLEY_W28_PLATFORMS.edge.openMark)
+    if(strip)for(let j=0;j+1<T.length;j++){const ta=T[j]!,tb=T[j+1]!,tm=(ta+tb)/2;if(gaps.some(([g0,g1])=>tm>g0&&tm<g1))continue;strip.poly([P(ta,0),P(tb,0),P(tb,1),P(ta,1)],[[u0,0],[u0,1],[1,1],[1,0]],{normal:[0,1,0],facing:[0,1,0]});}
    }
  }
 }
@@ -1925,29 +1924,16 @@ export const WAVERLEY_W27_ENDS={ramp:{dark:.2,warm:.04,tilt:[.0008,.002] as cons
  *  grid in the near field", wv-platform-5-west x 450-1100, y 500-800; R-wv1-b2: a narrow dark line with soft, irregular wear spreading
  *  beside it, the flags barely separate). MEASURED on BASE wv-platform-5-west y 700-780: the strip 106,109,105 against the flags beside
  *  it 128-131 and 138-142 a metre off; the joints about 15 levels under the flags.
- *  `edge` (addGuideWear): the strip's dark core narrowed to `core` of its half-width (plus up to `coreAmp` by world noise `size` m across,
- *  each side its own), its outer part lifted by `lift` (linear) to the worn flags' tone beside it, through a soft `soft` ramp (pass 2, own capture p1: the core read
- *  green-grey, 107,110,105, MEASURED wv-platform-5-west y 700: the core times `core3`, linear; pass 4, own capture
- *  p3: in the sun the lifted edges 137 against the open paving's 147-156, a step at the quad's side, MEASURED wv-platform-signal
- *  y 650-740, where under the roof they matched: the edges' direct light raised by `sun`, on the pieces under open sky only (pass 5,
- *  own capture p4: applied everywhere it lifted the roofed edges to 136-139 against the paving's 125-130, wv-platform-5-west y 700-780;
- *  the paving's own roof shade has no counterpart in the strip): those pieces' vertex blue is `openMark`; pass 6, own capture p5: on
- *  the open island the edges were 137-139 against 150-160 again, wv-platform-signal y 650-740: the paving beside the strip carries wave
- *  27's broken worn line, so no one lift matches it everywhere. The strip is now cut away past its core's soft rim (`cut` of `soft`
- *  out), so the real paving, with its wear and the halo, shows beside a narrow line; the lift only feathers the rim), and its
- *  very edge bitten away (discarded) where the noise is high, up to `bite` of the half-width, so the quad's straight sides never show;
- *  the noise faded out where a pixel covers `fade` m (the far strip a steady narrow line). `halo` (addFlagWear): a wear `dark` darker
- *  and `warm` browner, full on the strip's line (`centre` m from the edge) and gone `reach` m either side, the reach wandering along the
- *  line (noise `size` m across) and its strength broken from `low`. `joint`: wave 27's joint darkening (.14, pinned) lifted back by
- *  `lift` (noise `size` m across picks the share), so the joints are 1-6% under the flags, not 14%. ASSUMED, read off R-wv1-b2.
- *  Pass 9 (w28 p8 cmp score: "the guidance strip snakes and kinks", the edge wandering 749 -> 742 -> 760 px in wv-platform-5-west
- *  x 740-770, y 720-770): the core's noise was 0.45 m across at up to .35 of the dark half-band (2.5 cm), so each edge wandered on its
- *  own over metres. Now the core sits at `core` .45 (about the old mean), its noise `size` 0.02 m across (a grain, not a wander) at
- *  `coreAmp` .05 and the bite `bite` .04 of the 0.07 m dark half-band, 3-4 mm: 1-2 px at the nearest views, so the line runs straight
- *  and even, its edges only grained. ASSUMED.
- *  Shader only, day and night alike; no triangles. */
-export const WAVERLEY_W28_PLATFORMS={edge:{core:.45,coreAmp:.05,size:.02,soft:.08,lift:[1.4,1.31,1.37] as const,sun:.35,openMark:.996,cut:.5,core3:[1.02,.97,1] as const,bite:.04,fade:[.02,.06] as const},
- halo:{centre:2.27,reach:[.55,1.35] as const,size:2.6,low:.35,dark:.09,warm:.03},joint:{lift:[.09,.15] as const,size:1.9}} as const;
+ *  `halo` (addFlagWear): a wear `dark` darker and `warm` browner, full on the strip's line (`centre` m from the edge) and gone `reach` m
+ *  either side, the reach wandering along the line (noise `size` m across) and its strength broken from `low`. `joint`: wave 27's joint
+ *  darkening (.14, pinned) lifted back by `lift` (noise `size` m across picks the share), so the joints are 1-6% under the flags, not
+ *  14%. ASSUMED, read off R-wv1-b2. Shader only, day and night alike; no triangles.
+ *  The strip itself is BASE's again (pass 9, the lead's fallback on the w28 p8 score: "the guidance strip snakes and kinks", an edge
+ *  749 -> 742 -> 760 px in wv-platform-5-west x 740-770, y 720-770). Passes 1-8 narrowed it to a noisy core across the band's u, but
+ *  each piece is one quad and where the band narrows the quad is a trapezoid, so u across it bends at the quad's diagonal: a core set
+ *  by u kinks there, at any noise (inferred; MEASURED: the p8 and p9 edges near identical with the noise 0.45 then 0.02 m across). A straight
+ *  narrow line wants a true across coordinate on the strip's vertices; not done here. */
+export const WAVERLEY_W28_PLATFORMS={halo:{centre:2.27,reach:[.55,1.35] as const,size:2.6,low:.35,dark:.09,warm:.03},joint:{lift:[.09,.15] as const,size:1.9}} as const;
 export function addFlagWear(material:THREE.MeshLambertMaterial,edges:readonly (readonly [Pt,Pt])[]=[]):void{
  const before=material.onBeforeCompile,key=material.customProgramCacheKey(),W=WAVERLEY_W11_FLAG_WEAR,f=(x:number)=>x.toFixed(4),SW=WAVERLEY_W20_SLAB_WEAR,W21=WAVERLEY_W21_SLAB_WEAR;
  const segs=edges.slice(0,W21.maxEdges).map(([a,b])=>new THREE.Vector4(a[0],a[1],b[0],b[1])),G=W21.grime,P=W21.patch,K=WAVERLEY_W27_PAVING.walk,T=WAVERLEY_W26_PAVING.flagTone,E=WAVERLEY_W27_ENDS,WM=WAVERLEY_W27_PAVING.mottle,WJ=WAVERLEY_W27_PAVING.joint,H=WAVERLEY_W28_PLATFORMS.halo;
@@ -2080,7 +2066,7 @@ export const WAVERLEY_W27_CAB_ROAD={match:.003,grain:.8,grainAmp:.25,wear:3.4,we
  *  darkened by soft world noise `size` m across, from `low` to `high`, and a finer mottle `fine` m across, +/- `fineAmp`, faded where a
  *  pixel covers `fade` m. The west canopies' soffits (u 0) untouched. Day and night alike. ASSUMED, R-wv1-b2. */
 export function addGuideWear(material:THREE.MeshLambertMaterial):void{
- const before=material.onBeforeCompile,key=material.customProgramCacheKey(),W=WAVERLEY_W27_PAVING.strip,f=(x:number)=>x.toFixed(4),u0=(1.5/(WAVERLEY_W8_GUIDE.stripes+2)).toFixed(4),E=WAVERLEY_W28_PLATFORMS.edge,u1=(2/(WAVERLEY_W8_GUIDE.stripes+2)).toFixed(4);
+ const before=material.onBeforeCompile,key=material.customProgramCacheKey(),W=WAVERLEY_W27_PAVING.strip,f=(x:number)=>x.toFixed(4),u0=(1.5/(WAVERLEY_W8_GUIDE.stripes+2)).toFixed(4);
  material.onBeforeCompile=(shader,renderer)=>{
   before.call(material,shader,renderer);
   shader.fragmentShader=shader.fragmentShader.replace('#include <common>',`#include <common>
@@ -2098,32 +2084,9 @@ if (vMapUv.x > ${u0}) {
  diffuseColor.rgb *= mix(0.5 * (${f(W.low)} + ${f(W.high)}), gWorn + ${f(W.fineAmp)} * gFine, gNear);
 }
 #endif
-// waverley-guide-wear-end
-// waverley-guide-edge-begin (wave 28, WAVERLEY_W28_PLATFORMS.edge)
-float geOuter = 0.0;
-#ifdef USE_MAP
-if (vMapUv.x > ${u0}) {
- vec2 gep = (cameraPosition - vViewPosition * mat3(viewMatrix)).xz;
- float geNear = 1.0 - smoothstep(${f(E.fade[0])}, ${f(E.fade[1])}, length(fwidth(gep)));
- float geA = clamp((vMapUv.x - ${u1}) / (1.0 - ${u1}), 0.0, 1.0);
- float geEdge = 2.0 * min(geA, 1.0 - geA);
- float geN = guideWearNoise(gep / ${f(E.size)} + (geA < 0.5 ? 61.3 : 17.9));
- float geCore = 1.0 - ${f(E.core)} - ${f(E.coreAmp)} * mix(0.5, geN, geNear);
- float geLift = 1.0 - smoothstep(geCore - ${f(E.soft)}, geCore + ${f(E.soft)}, 1.0 - geEdge);
- diffuseColor.rgb *= mix(vec3(${E.lift.map(f).join(', ')}), vec3(${E.core3.map(f).join(', ')}), geLift);
- geOuter = 1.0 - geLift;
-#if defined( USE_COLOR )
- geOuter *= step(vColor.b, ${f((1+E.openMark)/2)}); // pass 5: the sun's share only on the pieces under open sky
-#endif
- if (geEdge < ${f(E.bite)} * geNear * smoothstep(0.35, 0.85, geN)) discard;
- if (1.0 - geEdge > geCore + ${f(E.cut)} * ${f(E.soft)}) discard; // pass 6: past the core's soft rim the paving itself shows, its own wear and halo beside the line
-}
-#endif
-// waverley-guide-edge-end`)
-   .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
-reflectedLight.directDiffuse *= 1.0 + ${f(E.sun)} * geOuter; // wave 28 pass 4: the lifted edges take the sun as the paving does (WAVERLEY_W28_PLATFORMS.edge.sun)`);
+// waverley-guide-wear-end`);
  };
- material.customProgramCacheKey=()=>key+'+waverley-guide-wear-w28';
+ material.customProgramCacheKey=()=>key+'+waverley-guide-wear';
 }
 /** Wave 28, station defect (station baseline b415d3d0 s2, section 4: "wv-waverley-bridge-mound, day: the ground between the track fans
  *  is flat khaki (x 0-1280, y 560-800), where wv2-b shows red-brown ballast. The sleepers there shimmer (moire) at x 700-1280, y 600-800").

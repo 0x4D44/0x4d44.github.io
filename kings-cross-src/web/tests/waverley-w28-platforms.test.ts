@@ -17,28 +17,13 @@ const compile=(m:THREE.Material)=>{const t={vertexShader:THREE.ShaderLib.lambert
  m.onBeforeCompile(t,undefined as never);return t;};
 const roof=waverleyStationRoof(D.roofs.find(r=>r.id===WAVERLEY_STATION_ROOF_ID)),plan=waverleyStationPlan(D,roof,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_FOOTBRIDGE_FOOTPRINTS);
 
-test('W28 S3 1: the guidance strip a narrow dark core, its edges lifted to the worn flags and bitten by noise, on its band only',()=>{
- const m=new THREE.MeshLambertMaterial({map:new THREE.Texture()});addGuideWear(m);const fs=compile(m).fragmentShader,E=WAVERLEY_W28_PLATFORMS.edge;
- const a=fs.indexOf('waverley-guide-edge-begin'),b=fs.indexOf('waverley-guide-edge-end');assert.ok(a>fs.indexOf('waverley-guide-wear-end')&&b>a);
- const body=fs.slice(a,b);
- assert.match(body,/if \(vMapUv\.x > 0\.2143\) \{/,'the soffits (u 0) untouched');
- assert.match(body,/float geA = clamp\(\(vMapUv\.x - 0\.2857\) \/ \(1\.0 - 0\.2857\), 0\.0, 1\.0\);/,'across the band (texel 2 to 1)');
- assert.ok(body.includes('discard;')&&body.includes('geNear'),'the edge bitten, faded with distance');
- // the core: at most 1 - core of the band dark at the noise's low, at least core - coreAmp... a narrow line, never the whole band
- assert.ok(E.core>=.2&&E.core+E.coreAmp<=.7&&E.bite<=.3,'a narrow core, the outer part lifted');
- // pass 9 (p8 score: the strip snaked): the edges straight and even, only grained; the dark half-band is (1 - u1) of half the 0.2 m band
- const half=(WAVERLEY_W8_GUIDE.band[1]-WAVERLEY_W8_GUIDE.band[0])/2*(1-2/(WAVERLEY_W8_GUIDE.stripes+2));
- assert.ok(E.size<=.03,'the edge noise a grain, no low-frequency wander');assert.ok(E.coreAmp*half<=.005&&E.bite*half<=.005,'the edges move 5 mm at most (1-2 px near)');
- // the lift takes the strip (MEASURED 106,109,105) to about the worn flags beside it (128-131): sRGB x 1.15-1.25 on each channel
- for(const k of E.lift){const s=Math.pow(k,1/2.2);assert.ok(s>1.08&&s<1.25,`lift ${k} -> sRGB x ${s.toFixed(3)}`);}
- assert.ok(E.lift[1]<E.lift[0]&&E.lift[1]<E.lift[2],'the green lifted least (the strip reads a touch green)');
- assert.ok(fs.includes(`reflectedLight.directDiffuse *= 1.0 + ${E.sun.toFixed(4)} * geOuter;`)&&fs.indexOf('geOuter = 1.0 - geLift;')<fs.indexOf('reflectedLight.directDiffuse *= 1.0 +'),'pass 4: the lifted edges take the sun as the paving does');
- assert.ok(E.sun>0&&E.sun<=.5);
- assert.ok(body.includes(`if (1.0 - geEdge > geCore + ${E.cut.toFixed(4)} * ${E.soft.toFixed(4)}) discard;`)&&E.cut<1,'pass 6: past the soft rim the paving shows');
- assert.ok(fs.includes('geOuter *= step(vColor.b, 0.9980);'),'pass 5: the sun share on the open-sky pieces only');
- {const {guide}=waverleyStructureBatches(plan,{detail:true});let open=0,roofed=0;for(let i=0;i<guide.colors.length/3;i++){const b=guide.colors[i*3+2]!;if(Math.abs(b-E.openMark)<1e-6)open++;else if(b===1&&guide.uvs[i*2]!>.2)roofed++;}
-  assert.ok(open>0&&roofed>0,`${open} open, ${roofed} roofed strip vertices`);}
- assert.notEqual(m.customProgramCacheKey(),new THREE.MeshLambertMaterial().customProgramCacheKey());
+test('W28 S3 1, pass 9: the guidance strip BASE\'s again (the lead\'s fallback: the narrowed core kinked); only its halo is new',()=>{
+ const m=new THREE.MeshLambertMaterial({map:new THREE.Texture()});addGuideWear(m);const fs=compile(m).fragmentShader;
+ assert.ok(fs.includes('waverley-guide-wear-end')&&!fs.includes('waverley-guide-edge')&&!fs.includes('discard'),'no narrowed core, no cut');
+ assert.ok(m.customProgramCacheKey().endsWith('+waverley-guide-wear'),'wave 27\'s program');
+ assert.ok(!('edge' in WAVERLEY_W28_PLATFORMS));
+ const {guide}=waverleyStructureBatches(plan,{detail:true});
+ if(guide.colors.length)assert.ok(guide.colors.every(v=>v===1),'no open-sky mark on the strip pieces');
 });
 
 test('W28 S3 1-2: a wide, wandering, low-contrast halo beside the strip; the joints lifted back to 1-6% under the flags',()=>{
