@@ -26,7 +26,7 @@ import { NORTH_BRIDGE, WAVERLEY_BRIDGE_LAMPS, WAVERLEY_BRIDGE_SHADE, WAVERLEY_RE
 // the wave-11 rule) at `innerGain` 2.5 (was 2), so the warm falls off along the parapet away from the lamp behind the eye over about
 // 11 m, and the moon's share falls with it (own p1 at 8 m read the gradient but lit the parapet between lamps; ASSUMED, tuned)
 export const WAVERLEY_BRIDGE_PARAPET = { reach: 3.2, gain: 0.16, colour: [1.0, 0.5, 0.15], inner: [-0.25, 1.15], innerReach: 6.4, moon: 0.5, innerGain: 2.5 } as const;// p1 fix pass 2: br6 patches peaked at 127,109,108 (base 51,62,85), too bright and pink
-import { WAVERLEY_W7_IRON_NIGHT ,WAVERLEY_W8_GUIDE_MESH, WAVERLEY_W28_TRACKBED} from './waverley-station-structure.ts';
+import { WAVERLEY_W7_IRON_NIGHT ,WAVERLEY_W8_GUIDE_MESH, WAVERLEY_W28_TRACKBED, WAVERLEY_W29_PLATFORMS} from './waverley-station-structure.ts';
 import { WAVERLEY_TRAY_NIGHT } from './waverley-furniture.ts';
 import { WAVERLEY_LEVELS } from './waverley-mesh.ts';
 import { LAWN_NIGHT } from './waverley-city-ground.ts';
@@ -724,7 +724,11 @@ export const WAVERLEY_W27_NIGHT={fill:[.026,.024,.022] as const,rails:0x474d55,f
 /* Pass 2 (own capture p1: the gaps 18,21,31 -> 35,34,40 but the pool at x 600-700, y 600-700 only 58.6, 1.7x the floor, BASE 2.2x; the
  * paler day flags (WAVERLEY_W29_PLATFORMS.tone) lift the floor's moonlight too): the fill warm with no more green, so its hue warms and
  * the floor rises less. */
-export const WAVERLEY_W29_NIGHT={fill:[1.2,1,.7] as const} as const;
+/* Pass 3 (own capture p2: the gaps 31 luma, the pool 58.8, 1.9x, still under BASE's 2.2x: the pools are the lamps' decals, which the
+ * paler flags do not scale, while the moon and sky light on the floor rose with them): `moon`, after dark only, the paving's moon and sky
+ * light (direct and indirect) scaled back by the day lift (WAVERLEY_W29_PLATFORMS.tone), so the floor between the pools keeps BASE's
+ * cool level and the fill, a step up and warm, is what lifts it. */
+export const WAVERLEY_W29_NIGHT={fill:[1.7,1.4,.95] as const,moon:WAVERLEY_W29_PLATFORMS.tone.map(k=>1/k) as unknown as readonly [number,number,number]} as const;
 /* Pass 4 (w27 platforms p1 cmp score: the open platform away from pools, wv-north-bridge-side x 500-800, y 600-800, 15 -> 25 "plausible,
  * but flat"): `fall`: the fill scaled from fall[0] to full by soft world noise fall[1] m across (the paving's own flagWearNoise), so it
  * gathers and thins across the platform, not one even lift. ASSUMED. */
@@ -1067,7 +1071,10 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb,fogColor,castleVeil);
 // waverley-w27-paving-fill-begin
 totalEmissiveRadiance += uStationLampLevel*diffuseColor.rgb*vec3(${WAVERLEY_W27_NIGHT.fill.map(glsl).join(',')})*vec3(${WAVERLEY_W29_NIGHT.fill.map(glsl).join(',')}) // wave 29: warmer, a step up (WAVERLEY_W29_NIGHT)
   *mix(${glsl(WAVERLEY_W27_NIGHT.fall[0])},1.0,smoothstep(0.2,0.8,flagWearNoise(vStationLampWorld.xz/${glsl(WAVERLEY_W27_NIGHT.fall[1])}+5.3))); // pass 4: falls off across the platform (WAVERLEY_W27_NIGHT.fall)
-// waverley-w27-paving-fill-end`:'',true);
+// waverley-w27-paving-fill-end`:'',true,undefined,{diffuse:`// waverley-w29-paving-moon-begin (WAVERLEY_W29_NIGHT.moon)
+reflectedLight.directDiffuse *= mix(vec3(1.0), vec3(${WAVERLEY_W29_NIGHT.moon.map(glsl).join(',')}), uStationLampLevel);
+reflectedLight.indirectDiffuse *= mix(vec3(1.0), vec3(${WAVERLEY_W29_NIGHT.moon.map(glsl).join(',')}), uStationLampLevel);
+// waverley-w29-paving-moon-end`});
   if (!box.isEmpty()) {
     // The hotel cornices share a batch with bridges. Restrict the hotel wash
     // to the hotel's own bounds and upper storeys.
