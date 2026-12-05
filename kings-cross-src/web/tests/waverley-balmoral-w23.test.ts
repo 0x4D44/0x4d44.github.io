@@ -31,8 +31,9 @@ const stageSeen=2*half[0]*Math.abs(along[0]*across[0]!+along[2]*across[1]!)+2*ha
 test('wave 23 F2: a broad lead ogee dome, 55-65% of the stage face\'s width at its shoulder, as tall as it is half wide and more',()=>{
  const shoulder=rAt(T.cornice,T.cornice+1.6),h=T.dome-T.cornice;
  // Re-pinned (Waverley wave 24 crown2, F2, deliberately under the lead ruling of 2026-12-03 03:15, itself under the owner's broad-crown ruling of 2026-12-02 20:11: the clock-gable rise 1.0 m or more, R-wv2-b's heads about P+48.4, ASSUMED; the dome's width measured as 55-60% of the 12.8 m stage face; same tolerances otherwise): was 55-65% of the stage's seen width (about 15.8 m), now of its 12.8 m face, the same band
- const stageFace=2*Math.max(...half);void stageSeen;
- assert.ok(2*shoulder>=.55*stageFace&&2*shoulder<=.65*stageFace,`dome ${(2*shoulder).toFixed(1)} m across on a ${stageFace.toFixed(1)} m stage face`);
+ // Re-pinned again (Waverley wave 29 frontage, F2, deliberately under the wave-29 brief, itself under the owner's broad-crown ruling of 2026-12-02 20:11: both 47e0174d baselines MEASURED the dome at 43% of the clock stage as the Mound sees it, x 123-175 on x 88-208, and the brief asks for 55-60% of that seen width): back to wave 23's measure, 55-65% of the stage's seen width (about 15.8 m), the same band; the 12.8 m face no longer bounds it
+ const stageFace=2*Math.max(...half);void stageFace;
+ assert.ok(2*shoulder>=.55*stageSeen&&2*shoulder<=.65*stageSeen,`dome ${(2*shoulder).toFixed(1)} m across on a ${stageSeen.toFixed(1)} m seen stage`);
  assert.ok(shoulder<=Math.min(...half)-.5,'the dome stands inside the stage\'s faces');
  assert.ok(h>=shoulder,`a ${h.toFixed(1)} m dome on a ${shoulder.toFixed(2)} m shoulder`);
  // the ogee: by 60% of its height drawn in to under 70% of the shoulder, and its neck under a quarter of it

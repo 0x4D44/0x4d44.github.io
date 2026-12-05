@@ -555,3 +555,66 @@ ${O.courses.map(y=>`
 #endif
 // balmoral-stone-28-end`;
 }
+/** Wave 29 (F6, F1; both frontage baselines 47e0174d; R-wv2-b, R-wv2-a2). Day-only, like BALMORAL_W22: compiled into the day programs
+ *  alone (waverley-frontage.ts), after balmoralStone28, so the night programs keep their bytes. ASSUMED values, tuned from captures.
+ *  - `pale` (F6, s2 gap 1: from the Mound the body reads cream with near-white bands, x 20-530 y 200-420: the pale dressings, sills and
+ *    sash paint lifted with the stone (wave 25-28's Mound lifts, about 2.3 linear) to near white; R-wv2-b: an even honey-brown stone, the
+ *    dressings barely parted from the walling): on the Mound's faces any colour (the facade's texel, the paint's vertex colour) paler than
+ *    the hotel's stone (`stone`, linear luma of BALMORAL_COLOURS.stone) is scaled down to `knee` times its luma, keeping its hue; darker
+ *    colours (glass, soot, shade) are untouched, so the body's median (the stone) holds.
+ *  - `bands` (F6, s1 gap 2 and s2: the east end's shaded face one flat tone, x 300-940 y 400-600; R-wv2-a2: blackened cornice and sill
+ *    horizontals; F1, s1 gap 1: the cornices' shadows 1-2 px): under the main cornice (`cornice`) and the balcony course (`balcony`,
+ *    `at` m over P) a hard shadow band, and under each sill course (`sills`) a blackened line (`sill`), each `px` pixels deep on screen
+ *    held within `m` [min, max] metres, darkened to `tone`; on the street fronts and the Mound faces alike. The street fronts' stone
+ *    lifted `lift` (linear) so their mean holds.
+ *  - `step` (F1, s1 gap 3: the Mound's bay set-backs only at 3x; R-wv2-b: deep vertical bay modelling): at the edge of each set-back bay
+ *    group (wave 28's), a hard vertical shadow strip `px` pixels wide within `m` metres, darkened to `tone`; none where a pixel spans
+ *    more than `far` m (wv-overview), so no banding far off.
+ *  - `gable` (F6, s1 gap 1, s2 gap 2: the Mound's gables and stacks darker since wave 28 but a cool grey, (109,100,93) at Mound x 300-350
+ *    y 150-200; R-wv2-b: a sooted warm brown): in the paint's program, on the Mound's faces over `from` m (wave 28's gable rule), the
+ *    stone times `tint` (linear, about luma-neutral: red up, blue down), so they take about (114,100,86), the body's hue at their value.
+ *    The `pale` rule runs in the paint only under `below` m (the main cornice), so the gables' value is wave 28's. */
+export const BALMORAL_W29={pale:{knee:1.06},cornice:{px:4,m:[.3,.9] as const,tone:.42},balcony:{at:8.2,px:3.5,m:[.3,.8] as const,tone:.5},
+ sills:[12.78,16.48,20.08] as const,sill:{px:2,m:[.12,.4] as const,tone:.55},lift:1.06,step:{px:2.5,m:[.25,.8] as const,tone:.55,far:.8},
+ gable:{tint:[1.1,1.0,.84] as const,from:26.0,below:25.5}} as const;
+/** BALMORAL_W29 as GLSL for a Lambert fragment program after balmoralStone28: `gate` (a GLSL float) limits it to the hotel's stone; `P`
+ *  the hotel's street level; `stoneLuma` the hotel stone's linear luma; `facade` set in the facade's program (its texel is read again
+ *  from `map`; `cornice` the facade's top, m over P, `bay` its tile's width, m, `group` the set-back bays' group); otherwise the paint's
+ *  (the vertex colour). Needs vNormal, vViewPosition and the hemisphere light. */
+export function balmoralStone29(gate:string,P:number,stoneLuma:number,facade:false|{cornice:number;bay:number;group:number}):string{
+ const W=BALMORAL_W29,f=(v:number)=>v.toFixed(4);
+ const src=facade?'texture2D(map,vMapUv).rgb':'vColor.rgb';
+ return `
+// balmoral-stone-29-begin
+#if NUM_HEMI_LIGHTS > 0
+${facade?'':'#ifdef USE_COLOR\n'} {
+  float zFull = smoothstep(0.3,0.45,dot(hemisphereLights[0].skyColor,vec3(0.2126,0.7152,0.0722)))*(${gate});
+  vec3 zN = normalize((vec4(vNormal,0.0)*viewMatrix).xyz);
+  vec3 zW = cameraPosition - vViewPosition*mat3(viewMatrix);
+  float zH = zW.y-${f(P)};
+  float zMound = max(smoothstep(0.45,0.8,-zN.x),smoothstep(0.45,0.8,zN.z))*step(0.0,zH);
+  float zStreet = max(smoothstep(0.45,0.8,-zN.z),smoothstep(0.45,0.8,zN.x))*step(0.0,zH);
+  // wave 29 (BALMORAL_W29.pale): the Mound faces' pale dressings down to about the stone's luma, their hue kept
+  float zL = max(dot(${src},vec3(0.2126,0.7152,0.0722)),1e-4);
+  float zK = mix(1.0,min(1.0,${f(W.pale.knee*stoneLuma)}/zL),zMound${facade?'':`*step(zH,${f(W.gable.below)})`});${facade?`
+  // wave 29 (BALMORAL_W29.bands): hard shadow bands under the main cornice and the balcony course, blackened lines under the sills, each
+  // a few pixels deep on screen within its metres
+  float zFw = fwidth(zH);
+  float zC = ${f(facade.cornice)}-zH;
+  float zB = ${f(1-W.cornice.tone)}*step(0.0,zC)*(1.0-step(clamp(${f(W.cornice.px)}*zFw,${f(W.cornice.m[0])},${f(W.cornice.m[1])}),zC));
+  zB = max(zB,${f(1-W.balcony.tone)}*step(0.0,${f(W.balcony.at)}-zH)*(1.0-step(clamp(${f(W.balcony.px)}*zFw,${f(W.balcony.m[0])},${f(W.balcony.m[1])}),${f(W.balcony.at)}-zH)));${W.sills.map(y=>`
+  zB = max(zB,${f(1-W.sill.tone)}*step(0.0,${f(y)}-zH)*(1.0-step(clamp(${f(W.sill.px)}*zFw,${f(W.sill.m[0])},${f(W.sill.m[1])}),${f(y)}-zH)));`).join('')}
+  zK *= mix(1.0,${f(W.lift)},zStreet)*(1.0-zB*max(zStreet,zMound));
+  // wave 29 (BALMORAL_W29.step): a hard shadow strip at the foot of each set-back group's edge on the Mound faces, a few pixels wide
+  float zU = vMapUv.x/${f(facade.group)};
+  float zBack = floor(zU)-2.0*floor(0.5*zU);
+  float zE = fract(zU)*${f(facade.group*facade.bay)};
+  float zFe = fwidth(zE);
+  zK *= mix(1.0,${f(W.step.tone)},zBack*zMound*(1.0-step(clamp(${f(W.step.px)}*zFe,${f(W.step.m[0])},${f(W.step.m[1])}),zE))*(1.0-step(${f(W.step.far)},zFe)));`:''}
+  diffuseColor.rgb *= mix(1.0,zK,zFull);${facade?'':`
+  // wave 29 (BALMORAL_W29.gable): the Mound faces' gables, dormer cheeks and stacks warmed at their value
+  diffuseColor.rgb *= mix(vec3(1.0),vec3(${W.gable.tint.map(f).join(',')}),zFull*zMound*smoothstep(${f(W.gable.from)},${f(W.gable.from+1)},zH));`}
+ }
+${facade?'':'#endif\n'}#endif
+// balmoral-stone-29-end`;
+}
