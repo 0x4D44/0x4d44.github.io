@@ -65,8 +65,9 @@ test('W20 C4: the Governor\'s House towers carry dark openings, the round tower 
  for(let i=0;i<b.colors.length;i+=3)if(Math.abs(b.colors[i]-W.tone)<1e-9)dark++;
  for(let i=1;i<b.positions.length;i+=3)top=Math.max(top,b.positions[i]);
  assert.ok(dark>=(4+W.round)*4,`${dark} opening corners (${4+W.round} openings)`);
- assert.ok(GOVERNORS_HOUSE.towerRise>=5&&GOVERNORS_HOUSE.towerRise<GOVERNORS_HOUSE.square.rise,'the round tower a storey up, under the square one');
+ // re-pinned W26 (same bound): the square tower is now the round west tower (GOVERNORS_HOUSE.west, city scorer 1 at f3184577)
+ assert.ok(GOVERNORS_HOUSE.towerRise>=5&&GOVERNORS_HOUSE.towerRise<GOVERNORS_HOUSE.west.rise,'the round tower a storey up, under the west one');
  // every opening sits on a tower over the parapet
  for(let i=0;i<b.colors.length;i+=3)if(Math.abs(b.colors[i]-W.tone)<1e-9){const y=b.positions[i+1];assert.ok(y>=17+W.sill-1e-6&&y<=17+W.sill+W.h+1e-6);}
- assert.ok(top>=17+GOVERNORS_HOUSE.square.rise);
+ assert.ok(top>=17+GOVERNORS_HOUSE.west.rise);
 });

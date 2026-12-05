@@ -16,12 +16,12 @@ export const NELSON={tower:'way/465938528',drum:'way/465938538',base:'way/151865
 /** Wave 4 (scorer: "a smooth pale cylinder", where R-wv3-d2 shows a darker, battlemented, stepped telescope tower): the stone sooted to
  *  `tone` like the obelisk beside it; each of the five stages `step` narrower than the one below; string courses `course` m proud and
  *  `courseH` m tall, so the steps read at 400 m. ASSUMED, after R-wv3-d2. */
-export const NELSON_FORM={tone:.55,step:.12,course:.35,courseH:.5,
+export const NELSON_FORM={tone:.55,step:.085,course:.35,courseH:.5,
  /** wave 6 (city baseline, C4 1st gap: Nelson "a plain tube" at 400 m in wv-calton-hill-d2, where R-wv3-d2 shows a stepped, battlemented
   *  telescope tower with a dark crown): the fifth stage and the sixth each end in a corbelled parapet, a band `parapetH` m tall standing
   *  `proud` (fifth) and `proud6` (sixth) m out over a corbel course `corbelH` m tall, carrying merlons `battlement` (BATTLEMENT's 0.7 m
   *  merlons are under a pixel there); the sixth stage, its parapet and the mast in the darker `crown` tone. ASSUMED, after R-wv3-d2. */
- proud:1.1,proud6:.7,parapetH:1.1,corbelH:.6,battlement:{merlon:1.3,gap:1,height:1.3,depth:.6},crown:.38,
+ proud:1.1,proud6:1,parapetH:1.1,corbelH:.6,battlement:{merlon:1.3,gap:1,height:1.3,depth:.6},crown:.38,
  /** wave 7 (city baseline, C4 3rd gap: Nelson "too slim", "reads like a lighthouse", where R-wv3-d2 shows a stout tower about as wide
   *  as the obelisk in front of it): every stage's radius `stout` times the OSM part's (OSM's drum, 23 m2, draws a 5.4 m tower; the photo's
   *  is about as wide as the obelisk's 3.2 m shaft some 200 m nearer, so about 7.5 m); the stone `tone` .5 to .4, the sooted dark grey
@@ -37,7 +37,12 @@ export const NELSON_FORM={tone:.55,step:.12,course:.35,courseH:.5,
   *  lighter): `tone` .75, a weathered grey sandstone, still under the pale Calton stone's 1. W20 pass 2 (landing scorer, p1 on c65fb595:
   *  Nelson "noticeably lighter than the obelisk", R-wv3-d2 shows both dark): back to the obelisk's sooted .55 (OBELISK_FORM.tone), the
   *  stouter form and the .38 crown kept. ASSUMED, after R-wv3-d2. */
- stout:1.3} as const;
+  /** W26 C4 (city scorer 2, f3184577: Nelson in wv-calton-hill-d2, x 136-152, y 188-262, "a plain thin turret", where R-wv3-d2 shows a
+  *  broader tower with a stepped telescope top; MEASURED on that capture: the visible shaft 11-14 px beside the obelisk's 20, where the
+  *  photo's is about 0.8 of it): only the upper stages clear the trees, and `step` .12 had drawn them 0.52-0.88 of the first: `step` .12
+  *  to .085 (each draw still 0.3 m a side in, the W15 telescope), `stout` 1.3 to 1.35 (inside W15's 1.35), and the sixth stage's parapet
+  *  `proud6` .7 to 1, so the top steps out as a telescope's eyepiece. ASSUMED, after R-wv3-d2. */
+ stout:1.35} as const;
 /** The National Monument's 12 columns (OSM building:parts, 3 to 13 m on the stylobate): 8 across the west front, 2 returns each side. */
 export const NATIONAL_COLUMNS=['way/465938541','way/465938545','way/465938548','way/465938551','way/465938555','way/465938558','way/465938562','way/465938565','way/465938568','way/465938572','way/465938575','way/465938582'] as const;
 /** Wave 5 (scorer: the National Monument "a thin pergola" at distance, where LB27820 is a Greek Doric colonnade): its OSM architrave
@@ -79,7 +84,11 @@ export const GOVERNORS_HOUSE={id:'way/239888878',towerRise:5,tone:.7,windows:{w:
  /** wave 4 (scorer: R-wv3-d2 shows a square crenellated tower beside the round one; only the round one read): a square tower `side` m on
   *  plan, centred at `at` inside the outline's south-west corner (the corner left of the round bay from the station roof), `rise` m over
   *  the parapet, battlemented. Position, size and rise ASSUMED, after R-wv3-d2 (it stands a little over the round tower there). */
- square:{at:[321.65,-138.15],side:4.5,rise:5.5}} as const;
+ /** W26 C4 (city scorer 1, f3184577: d2 x 300-365, y 258-300 "reads as one square and one round tower", where R-wv3-d2 shows two round
+  *  crenellated towers of different heights, the left the taller and slimmer, about 0.56 the round bay's width and some 22 px of the
+  *  frozen view, about 4.5 m, over it): the square tower is withdrawn and a round one, radius `r` m, stands on its axis `at`, `rise` m
+  *  over the parapet (5.5 to 8.5), battlemented, with W.round openings like the other. ASSUMED, after R-wv3-d2. */
+ west:{at:[321.65,-138.15],r:2.1,rise:8.5}} as const;
 export const MONUMENT_OMIT_IDS:string[]=[NELSON.tower,NELSON.drum,NELSON.base,...NATIONAL_COLUMNS,OBELISK.id,ST_GILES.id];
 /** ASSUMED: merlon width, gap and height on every castellated top (a common Georgian-Gothic battlement, matched to R-wv3-d). */
 export const BATTLEMENT={merlon:.7,gap:.6,height:.8,depth:.45} as const;
@@ -277,7 +286,10 @@ export const CALTON_CRAG={...CASTLE_CRAG,box:[262,356,-160,-100],
  /** pass 2 (lead, d2: "uniform dark-green blobs"; R-wv3-d2's scrub varies from dark holly to yellow-green and gorse-olive, the
   *  red-brown rock showing between): fewer clumps, of a wider size range, in a wider range of greens. ASSUMED. */
  clumpTones:['#2e4220','#4f6a2a','#2a3a1e','#67792f','#3d5424','#5a5e2c','#22301a'] as const,from:264,to:354,step:3,north:-160,height:12,jitter:7,reach:24,floor:2,ledgeFall:.4,
- tones:['#4a3d34','#52443a','#3f352e','#574a3e','#463b33'] as const,smooth:3,lift:-.25,rough:.4,fall:0,band:1,face:.9,
+ /** W26 C4 (both city scorers, f3184577: the crag in wv-calton-hill-d2, x 190-420, y 350-460, "flat brown facet slabs"; R-wv3-d2: a
+  *  dark red-brown weathered rock face): the tones darker and redder, about 15% under the old ('#4a3d34','#52443a','#3f352e','#574a3e',
+  *  '#463b33'); the ground ramp's rock (CALTON_ROCK_FACE) takes their mean too. ASSUMED. */
+ tones:['#46322a','#4e3830','#3a2a24','#543c31','#42302a'] as const,smooth:3,lift:-.25,rough:.4,fall:0,band:1,face:.9,
  /** wave 4 (scorer: a faint brown zig-zag stripe along the crag in wv-overview): the face height swings over a 48 m wave, not from one 3 m
   *  section to the next, so the face's foot (where the ground has fallen that far) no longer zig-zags across the slope. ASSUMED. */
  jitterWave:48,
@@ -354,18 +366,19 @@ export function governorsHouse(b:Batch,house:{outer:Pt[]}|undefined,height:numbe
  const start=b.positions.length/3;
  merlons(b,house.outer,()=>roof,true);
  const bay=roundBays(house.outer).sort((p,q)=>q.r-p.r)[0];
- {const {at:[x,z],side,rise}=G.square,h=side/2,top=roof+rise,sq:Pt[]=[[x-h,z-h],[x+h,z-h],[x+h,z+h],[x-h,z+h]];
-  stoneShell(b,sq,roof-.1,top);merlons(b,sq.map(([px,pz])=>[x+(px-x)*(h-BATTLEMENT.depth/2)/h,z+(pz-z)*(h-BATTLEMENT.depth/2)/h] as Pt),()=>top,true,m=>{const dx=m[0]-x,dz=m[1]-z;return Math.abs(dx)>Math.abs(dz)?[Math.sign(dx),0]:[0,Math.sign(dz)];});}
- if(bay){const top=roof+G.towerRise,N=16;frustum(b,bay.c,bay.r,bay.r,roof-.1,top,N);cap(b,circle(bay.c,bay.r,N),()=>top);
-  merlons(b,circle(bay.c,bay.r-BATTLEMENT.depth/2,12),()=>top,true,m=>{const dx=m[0]-bay.c[0],dz=m[1]-bay.c[1],l=Math.hypot(dx,dz)||1;return [dx/l,dz/l];});}
+ // a round battlemented tower of radius r on c, `rise` m over the roof
+ const tower=(c:Pt,r:number,rise:number)=>{const top=roof+rise,N=16;frustum(b,c,r,r,roof-.1,top,N);cap(b,circle(c,r,N),()=>top);
+  merlons(b,circle(c,r-BATTLEMENT.depth/2,12),()=>top,true,m=>{const dx=m[0]-c[0],dz=m[1]-c[1],l=Math.hypot(dx,dz)||1;return [dx/l,dz/l];});};
+ tower([...G.west.at] as Pt,G.west.r,G.west.rise); // W26 C4: round, not square (GOVERNORS_HOUSE.west)
+ if(bay)tower(bay.c,bay.r,G.towerRise);
  // the batch is toned for the pale Calton stone: this house is the sooted city stone
  for(let i=start*3;i<b.colors.length;i+=3)b.colors.splice(i,3,...col);
  // W20 C4: the towers' openings (GOVERNORS_HOUSE.windows), each a dark quad standing just off its wall
  const W=G.windows,dark:[number,number,number]=[W.tone,W.tone,W.tone],ya=roof+W.sill,yb=ya+W.h;
  const opening=(m:Pt,o:Pt)=>{const t:Pt=[-o[1],o[0]],h=W.w/2,p=(s:number,y:number):V3=>[m[0]+o[0]*W.proud+t[0]*s,y,m[1]+o[1]*W.proud+t[1]*s];
   b.poly([p(-h,ya),p(h,ya),p(h,yb),p(-h,yb)],[[0,0],[W.w,0],[W.w,W.h],[0,W.h]],{facing:[o[0],0,o[1]],color:dark});};
- {const {at:[x,z],side}=G.square,h=side/2;for(const o of [[1,0],[-1,0],[0,1],[0,-1]] as Pt[])opening([x+o[0]*h,z+o[1]*h],o);}
- if(bay)for(let k=0;k<W.round;k++){const a=(k+.5)/W.round*Math.PI*2,o:Pt=[Math.cos(a),Math.sin(a)];opening([bay.c[0]+o[0]*bay.r,bay.c[1]+o[1]*bay.r],o);}
+ const round=(c:readonly number[],r:number)=>{for(let k=0;k<W.round;k++){const a=(k+.5)/W.round*Math.PI*2,o:Pt=[Math.cos(a),Math.sin(a)];opening([c[0]+o[0]*r,c[1]+o[1]*r],o);}};
+ round(G.west.at,G.west.r);if(bay)round(bay.c,bay.r);
 }
 /** The Nelson Monument: star base with a battlemented top; five stages stepping in, each with a string course, the fifth battlemented;
  *  the narrower sixth stage, battlemented, to the OSM 32 m; the mast and time ball above (HES). */
@@ -1074,4 +1087,37 @@ export function scottStatue(b:Batch,c:Pt,plinth:number,white:[number,number,numb
  const y0=plinth,ys=y0+S.pedestal+S.cornice,h=1.2,o=h+S.out;
  block(-h,h,-h,h,y0-.05,y0+S.pedestal,S.stone);block(-o,o,-o,o,y0+S.pedestal,ys,S.stone);
  for(const [x0,x1,z0,z1,ya,yb]of S.blocks)block(x0,x1,z0,z1,ys+ya,ys+yb,1);
+}
+
+/** W26 C4 (both city scorers, f3184577: the Calton crag, d2 x 190-420, y 350-460, "flat brown facet slabs on a green slope"; R-wv3-d2:
+ *  dark red-brown weathered rock, broken up and half hidden by scrub): the crag's own program (its material, the shared jointed-rock one,
+ *  is the Calton crag's alone since W23) breaks each slab's flat tone into weathered patches, `patch` m and `fine` m noise between
+ *  `tone[0]` and `tone[1]` of the vertex tone (the fine octave fading out from `fade[0]` to `fade[1]` m, so the overview sees no shimmer),
+ *  and lays scrub over it where a two-octave noise on `cells` m passes `at` (soft between), `share` opaque, in CALTON_SCRUB-like greens
+ *  between `dark` and `light` (linear) by a `toneCell` m noise, more on up-facing ground (`up`, normal y from up[0] to up[1] lifting the
+ *  mask from `ledge` to 1). Zero triangles. ASSUMED shares and tones, after R-wv3-d2. */
+export const CALTON_CRAG_BREAKUP={patch:2.4,fine:.8,tone:[.7,1.18] as const,fade:[260,520] as const,cells:[5.5,2] as const,mix:[.6,.4] as const,at:[.5,.6] as const,
+ share:.9,dark:[.016,.024,.009] as const,light:[.05,.062,.02] as const,toneCell:1.6,up:[.25,.65] as const,ledge:.55} as const;
+export function caltonCragBreakup<M extends THREE.Material>(m:M):M{
+ const before=m.onBeforeCompile,key=m.customProgramCacheKey(),B=CALTON_CRAG_BREAKUP,f=(v:number)=>v.toFixed(3);
+ m.onBeforeCompile=(sh,r)=>{before.call(m,sh,r);
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vCragBW;').replace('#include <project_vertex>','#include <project_vertex>\nvCragBW = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
+varying vec3 vCragBW;
+float cragBHash( vec3 p ) { p = fract( p * 0.3183099 + 0.1 ); p *= 17.0; return fract( p.x * p.y * p.z * ( p.x + p.y + p.z ) ); }
+float cragBNoise( vec3 x ) { vec3 i = floor( x ), f = fract( x ); f = f * f * ( 3.0 - 2.0 * f );
+ return mix( mix( mix( cragBHash( i ), cragBHash( i + vec3( 1, 0, 0 ) ), f.x ), mix( cragBHash( i + vec3( 0, 1, 0 ) ), cragBHash( i + vec3( 1, 1, 0 ) ), f.x ), f.y ),
+  mix( mix( cragBHash( i + vec3( 0, 0, 1 ) ), cragBHash( i + vec3( 1, 0, 1 ) ), f.x ), mix( cragBHash( i + vec3( 0, 1, 1 ) ), cragBHash( i + vec3( 1, 1, 1 ) ), f.x ), f.y ), f.z ); }`).replace('#include <color_fragment>',`#include <color_fragment>
+// calton-crag-breakup-begin (W26 C4: CALTON_CRAG_BREAKUP)
+{ float near = 1.0 - smoothstep( ${f(B.fade[0])}, ${f(B.fade[1])}, length( vCragBW - cameraPosition ) );
+ float wn = 0.65 * cragBNoise( vCragBW / ${f(B.patch)} ) + 0.35 * mix( 0.5, cragBNoise( vCragBW / ${f(B.fine)} + 7.3 ), near );
+ diffuseColor.rgb *= mix( ${f(B.tone[0])}, ${f(B.tone[1])}, wn );
+ vec3 cbN = normalize( ( vec4( vNormal, 0.0 ) * viewMatrix ).xyz );
+ float sn = ${f(B.mix[0])} * cragBNoise( vCragBW / ${f(B.cells[0])} + 1.7 ) + ${f(B.mix[1])} * cragBNoise( vCragBW / ${f(B.cells[1])} + 5.1 );
+ float sc = smoothstep( ${f(B.at[0])}, ${f(B.at[1])}, sn ) * mix( ${f(B.ledge)}, 1.0, smoothstep( ${f(B.up[0])}, ${f(B.up[1])}, cbN.y ) );
+ vec3 scrub = mix( vec3( ${B.dark.map(f).join(', ')} ), vec3( ${B.light.map(f).join(', ')} ), cragBNoise( vCragBW / ${f(B.toneCell)} + 2.9 ) );
+ diffuseColor.rgb = mix( diffuseColor.rgb, scrub, sc * ${f(B.share)} ); }
+// calton-crag-breakup-end`);};
+ m.customProgramCacheKey=()=>`${key}+calton-crag-breakup`;
+ return m;
 }

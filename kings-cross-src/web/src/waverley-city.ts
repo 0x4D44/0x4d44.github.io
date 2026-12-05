@@ -17,7 +17,8 @@ import type {GroundCover} from './waverley-city-ground.ts';
 export {CITY_HAZE,cityHazeGrade} from './waverley-city-ground.ts';
 import {Streets,shopBand,shopTexture,SHOP_BAND} from './waverley-city-shops.ts';
 import {buildBurialGround,burialGrassMaterial} from './waverley-city-burial.ts';
-import {CRAG_JOINTS,caltonCrag,nelsonMonument,nationalColumns,castleWalls,castleBattery,CASTLE_BATTERY,obelisk,stGilesCrown,governorsHouse,stoneShell,stonePyramid,crocketedPinnacle,scottArches,scottFaces,scottStatue,SCOTT_FACES,MONUMENT_OMIT_IDS,GOVERNORS_HOUSE,CASTLE_CRAG,CALTON_CRAG,NATIONAL_FORM,cragJointTexture,cragMapScale} from './waverley-city-monuments.ts';
+import {salisburyCover} from './waverley-salisbury.ts';
+import {CRAG_JOINTS,caltonCragBreakup,caltonCrag,nelsonMonument,nationalColumns,castleWalls,castleBattery,CASTLE_BATTERY,obelisk,stGilesCrown,governorsHouse,stoneShell,stonePyramid,crocketedPinnacle,scottArches,scottFaces,scottStatue,SCOTT_FACES,MONUMENT_OMIT_IDS,GOVERNORS_HOUSE,CASTLE_CRAG,CALTON_CRAG,NATIONAL_FORM,cragJointTexture,cragMapScale} from './waverley-city-monuments.ts';
 import type {CragClump} from './waverley-city-monuments.ts';
 import {unpackWaverleyScene} from '../../core/waverley-data.ts';
 import {PARK_AIR} from './waverley-backdrop.ts';
@@ -1835,7 +1836,7 @@ gablets(ring,sb+t.top);pinnacles(below,y,ring,k<SCOTT_TIERS.length-1);if(k<SCOTT
  // W23 C1: the Castle's crag in its own basalt material (CASTLE_BASALT); the Calton crag keeps the shared one
  const basalt=castleCragBasalt(castleAir(new THREE.MeshLambertMaterial({vertexColors:true,map:rockMap})));add(group,crag,basalt,'waverley-castle-crag');
  // W13 C4: the Calton crag's clumps leave the domes for the trees' leaf-clump crowns (CragClump, cragCrowns)
- const caltonClumps:CragClump[]=[];{const calton=new Batch({colored:true});caltonCrag(calton,ground,caltonClumps);add(group,calton,rock,'waverley-calton-crag');}
+ const caltonClumps:CragClump[]=[];{const calton=new Batch({colored:true});caltonCrag(calton,ground,caltonClumps);add(group,calton,caltonCragBreakup(rock),'waverley-calton-crag');} // W26 C4: CALTON_CRAG_BREAKUP
  const bush=castleAir(new THREE.MeshLambertMaterial({vertexColors:true}));if(cragScrub.count)add(group,cragScrub,bush,'waverley-crag-scrub');
  // The ground's land use and the trees, over the drawn terrain (a full terrain only: the real scene, not a test stub). Trees keep
  // clear of every mapped building and roof outline, whichever element draws it.
@@ -1847,7 +1848,7 @@ gablets(ring,sb+t.top);pinnacles(below,y,ring,k<SCOTT_TIERS.length-1);if(k<SCOTT
   cover=buildWaverleyCityGround(ground as Terrain,new Footprints([...scene().buildings,...scene().roofs].map(b=>ringOf(b.outer))),LANDUSE,{...steps?{cut:[steps]}:{},crowns:cragCrowns(caltonClumps)});
   group.add(cover.group);stats.triangles+=cover.stats.triangles;stats.drawCalls+=cover.stats.drawCalls;
   // the Castle Rock's grass and paving under the same clearer air (CASTLE_AIR)
-  const covered=cover.group.getObjectByName('waverley-ground-cover') as THREE.Mesh|undefined;if(covered)caltonRockFace(castleRockFace(castleAir(covered.material as THREE.Material)));
+  const covered=cover.group.getObjectByName('waverley-ground-cover') as THREE.Mesh|undefined;if(covered)salisburyCover(caltonRockFace(castleRockFace(castleAir(covered.material as THREE.Material)))); // W26 C4: SALISBURY_BAND
  }
  let disposed=false;
  return {group,stats,omitBuildingIds:[...WAVERLEY_CITY_OMIT_IDS],dispose(){if(disposed)return;disposed=true;cover?.dispose();group.removeFromParent();for(const g of geometries)g.dispose();stone.dispose();pale.dispose();rock.dispose();basalt.dispose();bush.dispose();group.clear();}};

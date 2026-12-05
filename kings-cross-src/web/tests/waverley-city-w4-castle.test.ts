@@ -38,17 +38,22 @@ test('Nelson is a sooted telescope: its stone at NELSON_FORM.tone, its fifth sta
  }finally{built.dispose();}
 });
 
-test('the Governor’s House has a square battlemented tower beside its round one, standing over it',()=>{
+// re-pinned W26 (same counts and tolerances): city scorer 1 (f3184577) read wave 4's square tower beside the round one as the defect,
+// R-wv3-d2 showing two round crenellated towers of different heights; the west tower is round (GOVERNORS_HOUSE.west), still taller
+test('the Governor’s House has a round battlemented west tower beside its round bay tower, standing over it',()=>{
  const house=data.buildings.find(b=>b.id===GOVERNORS_HOUSE.id)!,b=new Batch({colored:true});governorsHouse(b,house,17,flat);
- const {at:[x,z],side,rise}=GOVERNORS_HOUSE.square,P=b.positions;let top=0,merlonTops=0;
- for(let i=0;i<P.length;i+=3){const inSq=Math.abs(P[i]-x)<=side/2+1e-6&&Math.abs(P[i+2]-z)<=side/2+1e-6;
+ const {at:[x,z],r,rise}=GOVERNORS_HOUSE.west,P=b.positions;let top=0,merlonTops=0;
+ for(let i=0;i<P.length;i+=3){const inSq=Math.hypot(P[i]-x,P[i+2]-z)<=r+1e-6;
   if(inSq&&Math.abs(P[i+1]-(17+rise))<1e-6)top++;if(inSq&&Math.abs(P[i+1]-(17+rise+BATTLEMENT.height))<1e-6)merlonTops++;}
- assert.ok(top>=4,`its roof at 17 + ${rise} m (${top} points)`);
+ assert.ok(top>=16,`its round roof at 17 + ${rise} m (${top} points)`);
  assert.ok(merlonTops/4>=8,`merlons round its top (${merlonTops/4})`);
  assert.ok(rise>GOVERNORS_HOUSE.towerRise,'taller than the round tower (R-wv3-d2)');
- // inside the mapped outline, every corner
- const pip=(px:number,pz:number)=>{let y=false;const r=house.outer;for(let i=0,j=r.length-1;i<r.length;j=i++){const a=r[i],q=r[j];if((a[1]>pz)!==(q[1]>pz)&&px<(q[0]-a[0])*(pz-a[1])/(q[1]-a[1])+a[0])y=!y;}return y;};
- for(const [sx,sz]of [[-1,-1],[1,-1],[1,1],[-1,1]])assert.ok(pip(x+sx*side/2,z+sz*side/2),`corner ${sx},${sz} on the house`);
+ // inside the mapped outline, all round
+ const pip=(px:number,pz:number)=>{let y=false;const o=house.outer;for(let i=0,j=o.length-1;i<o.length;j=i++){const a=o[i],q=o[j];if((a[1]>pz)!==(q[1]>pz)&&px<(q[0]-a[0])*(pz-a[1])/(q[1]-a[1])+a[0])y=!y;}return y;};
+ for(let k=0;k<8;k++){const a=k*Math.PI/4;assert.ok(pip(x+Math.cos(a)*r,z+Math.sin(a)*r),`its wall at ${k*45} degrees on the house`);}
+ // round, not square: no wall point stands past r from its axis at its top
+ let square=0;for(let i=0;i<P.length;i+=3)if(Math.abs(P[i+1]-(17+rise))<1e-6&&Math.hypot(P[i]-x,P[i+2]-z)>r+1e-6&&Math.hypot(P[i]-x,P[i+2]-z)<r*1.6)square++;
+ assert.equal(square,0,'no square corners at its top');
 });
 
 test('the Castle’s curtain walls stand 6.5 m and more over the ground inside them, in a paler grey stone',()=>{

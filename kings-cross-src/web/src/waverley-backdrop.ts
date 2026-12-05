@@ -17,6 +17,7 @@ import {project} from '../../core/geo.ts';
 import {flatRing} from './world.ts';
 import type {Pt} from '../../core/geo.ts';
 import file from './data/waverley-backdrop.json' with {type:'json'};
+import {salisburyGlsl} from './waverley-salisbury.ts';
 
 export const WAVERLEY_BACKDROP_FILE=file as unknown as TerrainFile;
 export const WAVERLEY_BACKDROP_EXTENT:Extent={...file.extent};
@@ -91,7 +92,8 @@ export const CRAG_FACE={face:[.158,.124,.074],ledge:[16,2.4],ledgeAt:[.64,.76],l
 export const GORSE_PATCH={patch:42,greenAt:[.58,.68],grassMix:.85,green:[.12,.17,.07],low:[72,80],rockCell:16,rockAt:[.66,.76],rockMix:.75,night:4} as const;
 export const BACKDROP_BREAKUP={bush:[.06,.1,.04],bushCell:22,bushAt:.66,gorseAt:.6,gorseLift:1.22,steep:[.97,.86],band:[55,3.5],bandAt:[.5,.74],farPatch:240,farTone:[.84,1.1],farWood:110,farWoodAt:.68,soft:.22,bushMix:.72,woodMix:.55} as const;
 export const PARK_AIR={depth:.6,cap:.38,shade:.85} as const, // W16 C6: cap .45 to .38 (the d2 ridge at the right a blue-grey olive, 116,132,137; R-wv3-d2: darker green)
- FAR_AIR={depth:.3,cap:.55,shade:.85} as const,FOG_RELAX=[1200,2000] as const;
+ FAR_AIR={depth:.3,cap:.6,shade:.85} as const, // W26 C6: cap .55 to .6 (FAR_COLOURS)
+FOG_RELAX=[1200,2000] as const;
 /** The land beyond (m): to FAR_REACH round the origin (a square: its corners lie past the camera's 9 km far plane), on a FAR_STEP grid. It
  *  replaces the world's flat ring, which is WORLD_HALF m out (world.ts, a 9 km square), so the scene carves that square away. */
 export const FAR_REACH=8500,FAR_STEP=200,WORLD_HALF=4500,FAR_FADE=[7900,8800] as const;
@@ -143,7 +145,13 @@ export const PARK_COVER={grass:[.17,.27,.07],gorse:[.95,.34,0]} as const;
  *  the gorse a saturated yellow-gold in broad patches): the park's air veiled the gold 45% towards the blue-grey fog, to khaki. The gorse
  *  (the vertices PARK_COVER.gorse paints) takes this air, veiled to a lower cap, so its gold holds against the hazed green between. ASSUMED. */
 export const GORSE_AIR={depth:PARK_AIR.depth,cap:.17,shade:PARK_AIR.shade} as const; // W14 C6: .28 to .22, and PARK_RELIEF.gold .35 to .42 (R-wv3-d2: the gorse a saturated gold over much of the hill); W16: .22 to .17 (pass 2), the gold's veil (still over CRAG_AIR's cap and the park's bush program's .16 floor)
-const COLOURS={grass:PARK_COVER.grass,gorse:PARK_COVER.gorse,crag:CRAG_FACE.face,town:[.3,.28,.26],roof:[.22,.23,.25],skirt:[.13,.135,.14],land:[.12,.13,.12],far:[.22,.32,.13],farGold:[.36,.33,.12],farWood:[.1,.16,.08]} as const;
+/** W26 C6 (city scorer 2, f3184577: the far hills in wv-calton-hill-panorama, x 0-400, y 340-380, "flat pale mint with a hard edge";
+ *  R-wv3-c2, -c: bluish, hazed distance; MEASURED on that capture: (164, 178, 171) under a (147, 180, 220) sky): the far hills' own
+ *  colours (`far`, `farGold`, `farWood`, linear) a darker blue-grey for the 3-8 km of air in front of them, their green and gold
+ *  kept only as a lean (they were .22,.32,.13; .36,.33,.12; .1,.16,.08), and FAR_AIR's cap .55 to .6, so they read as a blue-grey
+ *  silhouette a little darker than the horizon sky, its edge soft by low contrast. ASSUMED, after R-wv3-c2. */
+export const FAR_COLOURS={far:[.1,.125,.14],farGold:[.13,.135,.13],farWood:[.075,.092,.1]} as const;
+const COLOURS={grass:PARK_COVER.grass,gorse:PARK_COVER.gorse,crag:CRAG_FACE.face,town:[.3,.28,.26],roof:[.22,.23,.25],skirt:[.13,.135,.14],land:[.12,.13,.12],...FAR_COLOURS} as const;
 /** Smooth value noise in [0, 1) on a `cell` m lattice (the hash at each lattice corner, eased between): broad patches, not per-vertex speckle. */
 const noise=(x:number,z:number,cell:number,k:number):number=>{const fx=x/cell,fz=z/cell,ix=Math.floor(fx),iz=Math.floor(fz),tx=fx-ix,tz=fz-iz,sx=tx*tx*(3-2*tx),sz=tz*tz*(3-2*tz);
  const h=(a:number,b:number)=>hash(a*cell,b*cell,k);return (h(ix,iz)*(1-sx)+h(ix+1,iz)*sx)*(1-sz)+(h(ix,iz+1)*(1-sx)+h(ix+1,iz+1)*sx)*sz;};
@@ -256,12 +264,16 @@ varying vec3 vCragW;
 float cragHash( vec3 p ) { p = fract( p * 0.3183099 + 0.1 ); p *= 17.0; return fract( p.x * p.y * p.z * ( p.x + p.y + p.z ) ); }
 float cragNoise( vec3 x ) { vec3 i = floor( x ), f = fract( x ); f = f * f * ( 3.0 - 2.0 * f );
  return mix( mix( mix( cragHash( i ), cragHash( i + vec3( 1, 0, 0 ) ), f.x ), mix( cragHash( i + vec3( 0, 1, 0 ) ), cragHash( i + vec3( 1, 1, 0 ) ), f.x ), f.y ),
-  mix( mix( cragHash( i + vec3( 0, 0, 1 ) ), cragHash( i + vec3( 1, 0, 1 ) ), f.x ), mix( cragHash( i + vec3( 0, 1, 1 ) ), cragHash( i + vec3( 1, 1, 1 ) ), f.x ), f.y ), f.z ); }`)
+  mix( mix( cragHash( i + vec3( 0, 0, 1 ) ), cragHash( i + vec3( 1, 0, 1 ) ), f.x ), mix( cragHash( i + vec3( 0, 1, 1 ) ), cragHash( i + vec3( 1, 1, 1 ) ), f.x ), f.y ), f.z ); }
+${salisburyGlsl('cragNoise')}`)
    // W5 C6: the crag faces' ledges and joints (CRAG_FACE), where the vertices carry CRAG_AIR's cap
    .replace('#include <color_fragment>',`#include <color_fragment>
  { float cragOn = 1.0 - smoothstep( ${f(CRAG_AIR.cap+.005)}, ${f(CRAG_AIR.cap+.03)}, vAir.x );
   float cragLedge = smoothstep( ${f(C.ledgeAt[0])}, ${f(C.ledgeAt[1])}, cragNoise( vec3( vCragW.x / ${f(C.ledge[0])}, vCragW.y / ${f(C.ledge[1])}, vCragW.z / ${f(C.ledge[0])} ) ) );
   float cragJoint = mix( ${f(C.jointTone[0])}, ${f(C.jointTone[1])}, cragNoise( vec3( vCragW.x / ${f(C.joint)}, vCragW.y / ${f(C.joint*C.jointStretch)}, vCragW.z / ${f(C.joint)} ) ) );
+  // W26 C4: no stretched ledges or bands on the Salisbury Crags' face, which draws its own band (waverley-salisbury.ts)
+  float bkSalis = salisburyZone( vCragW );
+  cragLedge *= 1.0 - bkSalis;
   diffuseColor.rgb = mix( diffuseColor.rgb, mix( diffuseColor.rgb * cragJoint, vec3( ${C.ledgeGreen.map(f).join(', ')} ), ${f(C.ledgeShare)} * cragLedge ), cragOn );
   // W12 C6: the park's bushes, gorse and crag bands, the far hills' patches and woods (BACKDROP_BREAKUP)
   float parkOn = step( ${f(CRAG_AIR.cap+.03)}, vAir.x ) * ( 1.0 - smoothstep( ${f(PARK_AIR.cap+.01)}, ${f(PARK_AIR.cap+.04)}, vAir.x ) );
@@ -273,6 +285,7 @@ float cragNoise( vec3 x ) { vec3 i = floor( x ), f = fract( x ); f = f * f * ( 3
   float bkBand = smoothstep( ${f(B.bandAt[0])}, ${f(B.bandAt[1])}, cragNoise( vec3( vCragW.x / ${f(B.band[0])}, vCragW.y / ${f(B.band[1])}, vCragW.z / ${f(B.band[0])} ) ) ) * bkSteep;
   diffuseColor.rgb *= mix( 1.0, mix( 1.0, ${f(B.gorseLift)}, smoothstep( 0.5, 0.3, bkBush ) ), gorseOn );
   diffuseColor.rgb = mix( diffuseColor.rgb, vec3( ${B.bush.map(f).join(', ')} ), parkOn * smoothstep( mix( ${f(B.bushAt)}, ${f(B.gorseAt)}, gorseOn ) - ${f(B.soft/3)}, mix( ${f(B.bushAt)}, ${f(B.gorseAt)}, gorseOn ) + ${f(B.soft)}, bkBush ) * ${f(B.bushMix)} );
+  bkBand *= 1.0 - bkSalis;
   diffuseColor.rgb = mix( diffuseColor.rgb, vec3( ${C.face.map(v=>f(v*.8)).join(', ')} ), parkOn * bkBand * 0.9 );
   // W20 C4/C6: the gorse broken by grass patches and the green lower slope, with rock outcrops (GORSE_PATCH)
   { float gpN = 0.7 * cragNoise( vec3( vCragW.x, 0.0, vCragW.z ) / ${f(GP.patch)} + 7.7 ) + 0.3 * cragNoise( vCragW / ${f(GP.patch*.4)} + 1.3 );
@@ -282,7 +295,10 @@ float cragNoise( vec3 x ) { vec3 i = floor( x ), f = fract( x ); f = f * f * ( 3
    diffuseColor.rgb = mix( diffuseColor.rgb, vec3( ${C.face.map(f).join(', ')} ), gorseOn * gpRock * ${f(GP.rockMix)} ); }
   float bkFar = cragNoise( vec3( vCragW.x, 0.0, vCragW.z ) / ${f(B.farPatch)} ), bkWood = cragNoise( vec3( vCragW.x, 0.0, vCragW.z ) / ${f(B.farWood)} + 5.3 );
   diffuseColor.rgb *= mix( 1.0, mix( ${f(B.farTone[0])}, ${f(B.farTone[1])}, bkFar ), farOn );
-  diffuseColor.rgb = mix( diffuseColor.rgb, vec3( ${COLOURS.farWood.map(f).join(', ')} ), farOn * smoothstep( ${f(B.farWoodAt-B.soft/3)}, ${f(B.farWoodAt+B.soft)}, bkWood ) * ${f(B.woodMix)} ); }`)
+  diffuseColor.rgb = mix( diffuseColor.rgb, vec3( ${COLOURS.farWood.map(f).join(', ')} ), farOn * smoothstep( ${f(B.farWoodAt-B.soft/3)}, ${f(B.farWoodAt+B.soft)}, bkWood ) * ${f(B.woodMix)} );
+  // W26 C4: the Salisbury Crags' dark cliff band under the crest (SALISBURY_BAND), on the smooth normal
+  vec3 bkSalisN = normalize( ( vec4( vNormal, 0.0 ) * viewMatrix ).xyz );
+  diffuseColor.rgb = mix( diffuseColor.rgb, SALISBURY_TONE * salisburyJoint( vCragW ), salisburyBand( vCragW, bkSalisN ) ); }`)
    .replace('#include <fog_fragment>',`#ifdef USE_FOG
  #ifdef FOG_EXP2
   float airFog = 1.0 - exp( - fogDensity * fogDensity * vFogDepth * vFogDepth );

@@ -11,6 +11,7 @@
 // Trees: the mapped tree nodes, plus woods and scrub (FILL_STEP) filled on a jittered lattice (spacings ASSUMED). Tree sizes are
 // ASSUMED (no OSM height on these nodes): 8 to 14 m, crowns about 0.6 of the height across, as the mature limes, elms and
 // sycamores of R-wv3-a. No tree stands in a building or on the railway; a crown is narrowed to clear the nearest wall.
+import {onSalisburyFace} from './waverley-salisbury.ts';
 import * as THREE from 'three';
 import {leafColour,crownShape,trunkRadius,spriteCrownGeometry,leafSprites,LEAF_SPRITES,barkColour,barkNight,SPECIES,BARK_PALETTE,coniferGeometry,leafBreakup,CONIFER,castleCanopyTone} from './waverley-city-trees.ts';
 import type {Pt} from '../../core/geo.ts';
@@ -535,6 +536,8 @@ export function placeTrees(ground:Pick<Terrain,'heightAt'>,footprints:Footprints
   hang(x,z);});
  // W13 pass 2: the hanging wood on the Calton shoulder is full too (CALTON_SHOULDER)
  if(LANDUSE===WAVERLEY_LANDUSE)for(const t of out)if(t.hanging&&inBox(t,CALTON_SHOULDER.box))t.full=true;
+ // W26 C4: no massed tree on the Salisbury Crags' face (onSalisburyFace: the blue-grey speckles in wv-calton-hill-d2, x 1215-1260)
+ if(LANDUSE===WAVERLEY_LANDUSE)return out.filter(t=>t.kind==='tree'||!onSalisburyFace(t.x,t.z,t.y));
  return out;
 }
 
