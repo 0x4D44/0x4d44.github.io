@@ -216,6 +216,10 @@ export const WAVERLEY_W26_PUTTI={limb:1.25,raised:1.12,ribbon:.016} as const;
  *  radius over the arm's own half-width there), so the arm turns in a curve, not a mitred corner; and the streamers drawn without their
  *  hard darker copy (built or painted), keeping only the soft blurred cast shadow, so each reads as one soft band. Head size and the
  *  streamers' reach are unchanged (pending rulings). ASSUMED, R-wv1-c2. */
+/** Wave 29: the right putto's raised upper arm, a middle point in the putto's frame (a straight line would pass (-0.133, 0.84)) and
+ *  its half-width there before WAVERLEY_W26_PUTTI.raised: the biceps swells and the arm bows up. The forearm stays straight: a point
+ *  in its middle stands within 0.03 of the streamer tied at the wrist (waverley-w21-hall.test.ts). ASSUMED, R-wv1-c2. */
+export const WAVERLEY_W29_ARM={upper:[-.133,.852] as const,widths:[.024] as const} as const;
 export const WAVERLEY_W27_PUTTI={elbow:1,copyless:['ribbon'] as readonly string[]} as const;
 /** Wave 21: the swag's ends across the panel - the left putto's inner hand (its frame's x -0.1) and the right one's inner hip (x -0.1,
  *  under its raised elbow) - and the height they hang from (o, the hands' height on the full-size figure). ASSUMED. */
@@ -300,7 +304,9 @@ export function bookingHallFriezeParts():BookingHallFriezePart[]{
    lband('arm',[[-.06,.79],[-.088,.73],[-.03,.69]],[.025,.021,.018]);elbow(-.088,.73,.021);put('arm')(L(ell(-.03,.69,.02*WAVERLEY_W26_PUTTI.limb,.02*WAVERLEY_W26_PUTTI.limb,6)));}
   // (Wave 26: the right putto's outer elbow 0.006 in, for the chubbier arm.)
   else{lband('arm',[[.052,.8],[.074,.73],[-.03,.69]],[.025,.021,.018]);elbow(.074,.73,.021);put('arm')(L(ell(-.03,.69,.02*WAVERLEY_W26_PUTTI.limb,.02*WAVERLEY_W26_PUTTI.limb,6)));// (wave 22: its elbow 0.01 in, for the pilaster's ground)
-   lband('arm',[[-.055,.8],[-.21,.88]],[.022,.018],WAVERLEY_W26_PUTTI.raised);put('arm')(L(ell(-.21,.88,.018*WAVERLEY_W26_PUTTI.raised,.018*WAVERLEY_W26_PUTTI.raised,6)));
+   // Wave 29 (station baselines 47e0174d S5 1: "bar arms"): the raised arm's upper arm bowed out through a fuller middle
+   // (WAVERLEY_W29_ARM), so the arm swells and curves, not a straight bar.
+   lband('arm',[[-.055,.8],WAVERLEY_W29_ARM.upper,[-.21,.88]],[.022,WAVERLEY_W29_ARM.widths[0],.018],WAVERLEY_W26_PUTTI.raised);put('arm')(L(ell(-.21,.88,.018*WAVERLEY_W26_PUTTI.raised,.018*WAVERLEY_W26_PUTTI.raised,6)));
    lband('arm',[[-.21,.88],[-.06,1.0]],[.017,.015],WAVERLEY_W26_PUTTI.raised);put('arm')(L(ell(-.055,1.003,.019,.019,6)));}
   lband('drape',[[-.082,.625],[-.02,.607],[.04,.588],[.082,.57]],[.024,.026,.026,.022]);      // the drape across the hips, high over the weight leg
   put('drape')(L([[.05,.585],[.098,.57],[.092,.505],[.062,.528]]));                          // its fold falling over the free hip
@@ -342,7 +348,8 @@ export function bookingHallFriezeParts():BookingHallFriezePart[]{
   // stand beside the head (0.075 or more across from its middle) - rising up and away from the arm before its wave to the middle. Its
   // bow sits on the band at f 0.69, clear of the head.)
   [[[.716,.988],[.698,1.024],[.67,1.036],[.643,1.016],[.615,.99],[.59,.963],[.566,.93],[.548,.91],[.534,.92],[.53,.944]],[.69,1.032]]] as const){
-  band('ribbon',run,()=>WAVERLEY_W26_PUTTI.ribbon);// wave 26: one even width (was 0.02 and 0.011 by turns, a saw-toothed band that read as letter strokes)
+  // Wave 29: each built streamer runs WAVERLEY_W29_RIBBONS's smooth stem instead (the same quad count each); its bow unchanged.
+  band('ribbon',run[0]![0]<.5?WAVERLEY_W29_RIBBONS.left:WAVERLEY_W29_RIBBONS.right,()=>WAVERLEY_W26_PUTTI.ribbon);// wave 26: one even width (was 0.02 and 0.011 by turns, a saw-toothed band that read as letter strokes)
   const [bf,bo]=bow,lw=.02,lh=.022;put('ribbon')([[bf,bo],[bf-lw,bo+lh],[bf-lw+.004,bo-.014]]);put('ribbon')([[bf,bo],[bf+lw-.004,bo-.014],[bf+lw,bo+lh]]);
   put('ribbon')(ell(bf,bo,.012,.012,6));}
  // The garland: fourteen segments, its lower edge swelling over each fruit (bookingHallSwag).
@@ -395,8 +402,10 @@ export function bookingHallStreamers():BookingHallFriezePart[]{
  // of two round loops either side of a small knot, together about a putto's head across. Not mirrored (c2's two ribbons differ). The
  // pass 1 plinth tails are gone: they hung behind the swag and the legs and never showed (own hall3-5 captures).
  const S=WAVERLEY_W23_STREAMERS;
- run(S.left,t=>t<.62?S.width:S.width-(S.width-.009)*(t-.62)/.38,false,6);
- run(S.right,()=>S.width,false,6);
+ // Wave 29: along WAVERLEY_W29_RIBBONS's painted runs (each built stem, then a loop and a falling tail), not wave 23's.
+ const R=WAVERLEY_W29_RIBBONS;
+ run(R.paintedLeft,t=>t<.62?S.width:S.width-(S.width-.009)*(t-.62)/.38,false,6);
+ run(R.paintedRight,t=>t<.62?S.width:S.width-(S.width-.009)*(t-.62)/.38,false,6);
  for(const [kf,ko]of S.bows){for(const sd of [-1,1])oval(kf+sd*S.loop[2],ko+S.loop[3],S.loop[0],S.loop[1]);oval(kf,ko,.011,.013,8);}
  return out;
 }
@@ -407,9 +416,31 @@ export const WAVERLEY_W23_STREAMERS={
  left:[[.25,.85],[.28,.9],[.305,.95],[.335,.985],[.368,.975],[.4,.952],[.43,.958],[.448,.957],[.457,.938],[.452,.912],[.44,.885],[.448,.857],[.438,.83]] as const,
  right:[[.716,.988],[.698,1.024],[.67,1.036],[.643,1.016],[.615,.99],[.59,.963],[.566,.93],[.548,.91],[.537,.918],[.533,.94]] as const,
  width:.019,
- bows:[[.39,.955],[.6,.976]] as const,
+ bows:[[.33,.975],[.64,1]] as const,
  loop:[.026,.03,.03,.016] as const,
 } as const;
+/** Wave 29 (station baselines 47e0174d s1/s2 S5 1: "zigzag streamers"; "the ribbons are angular zigzags ... c2 shows looping
+ *  ribbons"): each streamer one smooth stem - the built band (`left`, `right`: the same quad count as wave 22's, each turn under 30
+ *  degrees) rising from its putto in a long, low wave to the upper middle - and on the carrier (`paintedLeft`, `paintedRight`: the stem,
+ *  then one open loop about a putto's head across, then a tail curling down) the loop and tail, free of triangles. The tails no longer
+ *  drop as straight stems. ASSUMED shapes, from R-wv1-c2. */
+export const WAVERLEY_W29_RIBBONS={
+ left:[[.25,.85],[.271,.906],[.299,.945],[.333,.967],[.367,.973],[.396,.967],[.422,.957],[.444,.957],[.466,.961]] as const,
+ right:[[.716,.988],[.699,1.024],[.674,1.04],[.646,1.042],[.622,1.033],[.6,1.029],[.578,1.034],[.559,1.028],[.545,1.011],[.537,.933]] as const,
+ paintedLeft:[[.25,.85],[.271,.906],[.299,.945],[.333,.967],[.367,.973],[.416,.959],[.428,.934],[.428,.904],[.416,.879],[.396,.869],[.376,.879],[.364,.904],[.364,.934],[.376,.959],[.422,.962],[.444,.958],[.462,.955],[.468,.934],[.462,.91],[.45,.89]] as const,
+ paintedRight:[[.716,.988],[.699,1.02],[.674,1.034],[.646,1.036],[.622,1.029],[.58,1.019],[.568,.994],[.568,.964],[.58,.939],[.6,.929],[.62,.939],[.632,.964],[.632,.994],[.62,1.019],[.578,1.034],[.559,1.028],[.545,1.011],[.54,.975],[.542,.948],[.55,.93]] as const,
+} as const;
+/** Wave 29 (station baseline 47e0174d s1 S5 2: "thin brown posts. c2 shows wider panelled timber pilasters"): each drum pilaster's
+ *  face in a mid oak the full height (`face`; was the panels' dark brown, about 44 luma on screen against the ground's 130, where c2's
+ *  oak stands at about two thirds of its ground), and in each sunk field a raised field (`field`), `raised` its half-width in radians
+ *  and its inset up and down in metres, so the dark sunk field shows as a groove round it. Width unchanged: 0.2 m is the widest the
+ *  putti's ground to the pilaster allows (waverley-w19-hall.test.ts, with the putti pinned at 0.182 by waverley-w22-hall.test.ts).
+ *  ASSUMED colours, from R-wv1-c2. */
+export const WAVERLEY_W29_PILASTER={face:0xc49a6a,field:0xa77f55,raised:[.0095,.055] as const} as const;
+/** Wave 29 (station baselines 47e0174d S5 1: "blob heads"; c2's putti have a lit face under a cap of curls): the curls' modelling on
+ *  the frieze map in a darker hair tone (lit, mid, rim; multipliers on the gilt), and the painted bow loops left open in the middle
+ *  (`loopHole`, the hole's size over the loop's). ASSUMED, R-wv1-c2. */
+export const WAVERLEY_W29_HAIR={lit:'#e8dcc6',mid:'#c2b293',rim:'#7e705c',loopHole:.5} as const;
 /** The dome's glass height over the hall floor at plan radius r from its axis (a spherical cap on the drum). */
 export function bookingHallDomeY(r:number):number{
  const H=WAVERLEY_HALL,rd=H.drumRadius-.2,R=(rd*rd+H.domeRise*H.domeRise)/(2*H.domeRise);
@@ -619,9 +650,13 @@ export function bookingHallBatches(base:number,roof:number):BookingHallBatches{
  for(let k=0;k<PN;k++){
   const a=k/PN*Math.PI*2,b=(k+1)/PN*Math.PI*2,r=Rd-.03,lerp=(f:number)=>a+(b-a)*f;
   interior.box(Q(Rd-.07,a,(fy(.3)+fy(1.03))/2),[H.drumPilaster,fy(1.03)-fy(.3),.14],{rotY:rotAt(a),color:C.pilaster});
-  for(const [y0,y1]of [[fy(.38),fy(.66)],[fy(.72),fy(.98)]]){face(interior,[Q(Rd-.15,a-.024,y0),Q(Rd-.15,a+.024,y0),Q(Rd-.15,a+.024,y1),Q(Rd-.15,a-.024,y1)],toAxis(a),C.panel);
+  // Wave 29 (WAVERLEY_W29_PILASTER): one oak face the pilaster's full height (was a face to each panel, the dark box between them).
+  {const P9=WAVERLEY_W29_PILASTER;face(interior,[Q(Rd-.15,a-.024,fy(.3)),Q(Rd-.15,a+.024,fy(.3)),Q(Rd-.15,a+.024,fy(1.03)),Q(Rd-.15,a-.024,fy(1.03))],toAxis(a),rgb(P9.face));
+  for(const [y0,y1]of [[fy(.38),fy(.66)],[fy(.72),fy(.98)]]){
    // Wave 8 (S5 item 4, c2: the drum's pilasters panelled): a sunk field inside each panel's moulding, 3 cm in.
-   face(interior,[Q(Rd-.158,a-.016,y0+.03),Q(Rd-.158,a+.016,y0+.03),Q(Rd-.158,a+.016,y1-.03),Q(Rd-.158,a-.016,y1-.03)],toAxis(a),C.wallPanel);}
+   face(interior,[Q(Rd-.158,a-.016,y0+.03),Q(Rd-.158,a+.016,y0+.03),Q(Rd-.158,a+.016,y1-.03),Q(Rd-.158,a-.016,y1-.03)],toAxis(a),C.wallPanel);
+   // Wave 29: its raised field, the sunk field a dark groove round it.
+   const [fi,yi]=P9.raised;face(interior,[Q(Rd-.162,a-fi,y0+yi),Q(Rd-.162,a+fi,y0+yi),Q(Rd-.162,a+fi,y1-yi),Q(Rd-.162,a-fi,y1-yi)],toAxis(a),rgb(P9.field));}}
   // Wave 6 pass 2 (w6 hall p1 score: flat bottle-shaped putti read as vases, the crescent swag as a plain band): each putto a child's
   // silhouette, its head about a quarter of its height, legs apart and both arms raised to the garland; the garland a string of beads
   // (lozenges, fullest at the middle) slung between the inner hands, a ribbon tail falling either side of each end (R-wv1-c2). Every
@@ -1037,7 +1072,9 @@ export function bookingHallFriezeTexture():THREE.CanvasTexture|null{
    g.translate(d/ex,d/ey);g.beginPath();g.arc(0,0,1,0,Math.PI*2);g.fillStyle=e;g.fill();g.restore();
    continue;}
   let fill:CanvasGradient;
-  if(p.kind==='curl'||p.kind==='fruit'){fill=g.createRadialGradient(cx+.25*w,cy-.25*h,R*.1,cx,cy,R*1.05);fill.addColorStop(0,Z.lit);fill.addColorStop(.6,Z.mid);fill.addColorStop(1,Z.rim);}
+  // Wave 29: the curls in the hair's tone (WAVERLEY_W29_HAIR), a cap darker than the lit face, so the head reads as a face under curls.
+  if(p.kind==='curl'){const Hr=WAVERLEY_W29_HAIR;fill=g.createRadialGradient(cx+.25*w,cy-.25*h,R*.1,cx,cy,R*1.05);fill.addColorStop(0,Hr.lit);fill.addColorStop(.6,Hr.mid);fill.addColorStop(1,Hr.rim);}
+  else if(p.kind==='fruit'){fill=g.createRadialGradient(cx+.25*w,cy-.25*h,R*.1,cx,cy,R*1.05);fill.addColorStop(0,Z.lit);fill.addColorStop(.6,Z.mid);fill.addColorStop(1,Z.rim);}
   else{// across the part: from its shaded side (-f, -o) to its lit side
    const [a,b]=[p.pts[0]!,p.pts[1]!],len=Math.hypot(X(b[0])-X(a[0]),Yc(b[1])-Yc(a[1]))||1,nx=-(Yc(b[1])-Yc(a[1]))/len,ny=(X(b[0])-X(a[0]))/len,sg=nx-ny>=0?1:-1,half=Math.min(w,h,R)/2+2;
    fill=g.createLinearGradient(cx-sg*nx*half,cy-sg*ny*half,cx+sg*nx*half,cy+sg*ny*half);const limb=WAVERLEY_W23_ROUND.limbs.includes(p.kind);fill.addColorStop(0,limb?WAVERLEY_W23_ROUND.rim:Z.rim);if(limb)fill.addColorStop(.3,WAVERLEY_W23_ROUND.turnTone);fill.addColorStop(.55,Z.mid);fill.addColorStop(1,Z.lit);}
@@ -1089,7 +1126,9 @@ export function bookingHallFriezeTexture():THREE.CanvasTexture|null{
    if(q.pts.length>4){fill=g.createRadialGradient(cx+.25*w,cy-.25*h,R*.1,cx,cy,R*1.05);fill.addColorStop(0,css(gilt,Z.lit));fill.addColorStop(.6,css(gilt,Z.mid));fill.addColorStop(1,css(gilt,Z.rim));}
    else{const [a,b]=[q.pts[0]!,q.pts[1]!],len=Math.hypot(X(b[0])-X(a[0]),Yk(b[1])-Yk(a[1]))||1,nx=-(Yk(b[1])-Yk(a[1]))/len,ny=(X(b[0])-X(a[0]))/len,sg=nx-ny>=0?1:-1,half=Math.min(w,h,R)/2+2;
     fill=g.createLinearGradient(cx-sg*nx*half,cy-sg*ny*half,cx+sg*nx*half,cy+sg*ny*half);fill.addColorStop(0,css(gilt,Z.rim));fill.addColorStop(.55,css(gilt,Z.mid));fill.addColorStop(1,css(gilt,Z.lit));}
-   g.fillStyle=fill;pathK(q.pts);g.fill();}
+   g.fillStyle=fill;pathK(q.pts);g.fill();
+   // Wave 29: each bow loop open - its middle the ground again (WAVERLEY_W29_HAIR.loopHole of its size), so it reads as a loop of ribbon.
+   if(q.pts.length===12){const k=WAVERLEY_W29_HAIR.loopHole,mf=q.pts.reduce((a,[f])=>a+f,0)/12,mo=q.pts.reduce((a,[,o])=>a+o,0)/12;g.fillStyle=css(ground);pathK(q.pts.map(([f,o]):[number,number]=>[mf+(f-mf)*k,mo+(o-mo)*k]));g.fill();}}
   cast(relief);}
  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;friezeMap=t;return t;
 }
