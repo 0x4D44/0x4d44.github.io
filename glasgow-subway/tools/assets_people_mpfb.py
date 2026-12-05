@@ -1619,6 +1619,18 @@ def budget_and_join(person, total):
         for o, r in parts:
             if r == 'hair': tgt[id(o)] = lfull * share['hair']
             elif r == 'brows': tgt[id(o)] = ffix['brows']
+    if not LOD:   # the head: some 900 triangles left the jaw, nose and cheekbones faceted in close-up (2026-12), so the full model's skin gets HEADX more
+        # triangles and the head and upper neck a keepW weight a shade under 1 (0 = kept: see paint_lycra; anything much under 1 outweighs the collapse's own error and takes the hands' triangles too) - the collapse spends them there, not on legs under trousers
+        hb = person['rig'].data.bones.get('head'); z0 = (person['rig'].matrix_world @ hb.head_local).z if hb else None
+        for o, r in parts:
+            if r != 'body' or z0 is None: continue
+            tgt[id(o)] += float(os.environ.get('HEADX', '1500'))
+            hw = float(os.environ.get('HEADW', '0.9995')); mw = o.matrix_world
+            vg = o.vertex_groups.get('keepW') or o.vertex_groups.new(name='keepW'); gi = vg.index
+            for v in o.data.vertices:
+                old = next((g.weight for g in v.groups if g.group == gi), 1.0)
+                t = min(1.0, max(0.0, ((mw @ v.co).z - (z0 - 0.06)) / 0.04))   # 0 below the neck's middle, 1 from 2 cm under the skull's base up
+                vg.add([v.index], min(old, 1.0 + (hw - 1.0) * t * t * (3 - 2 * t)), 'REPLACE')
     if os.environ.get('BUDGET_LOG'): print('AREA', person['spec']['id'], [(o.name, round(_area(o), 3)) for o in cl])
     keep = []
     for o, r in parts:
