@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import * as City from '../src/waverley-city.ts';
 import {buildWaverleyCityLandmarks,scottSoot} from '../src/waverley-city.ts';
 
-type W29={sun:number;shade:number;low:readonly number[];fill:number;shadeShare:readonly number[];weather:readonly number[];cell:number;stretch:number;fade:readonly number[];outward:readonly number[];away:readonly number[];core:readonly number[];under:number;inside:number};
+type W29={sun:number;shade:number;low:readonly number[];fill:number;floor:number;shadeShare:readonly number[];weather:readonly number[];cell:number;stretch:number;fade:readonly number[];outward:readonly number[];away:readonly number[];core:readonly number[];under:number;inside:number};
 const w29=()=>{const W=(City as unknown as {SCOTT_W29?:W29}).SCOTT_W29;assert.ok(W,'SCOTT_W29');return W;};
 const frag=(opts:Record<string,unknown>)=>{const m=(scottSoot as (m:THREE.Material,u?:unknown)=>THREE.Material)(new THREE.MeshLambertMaterial(),opts),
  s={vertexShader:THREE.ShaderLib.lambert.vertexShader,fragmentShader:THREE.ShaderLib.lambert.fragmentShader,uniforms:{}};m.onBeforeCompile(s as never,undefined as never);return s.fragmentShader;};
@@ -34,6 +34,7 @@ test('W29 C2 voids: the crossing under the canopy, within the core\'s reach of t
  const W=w29();assert.ok(W.inside>=1.5&&W.inside<=5&&W.core[1]<=5.6&&W.under<=18,`inside ${W.inside}, core ${W.core}, under ${W.under}`); // the arches' spandrels 3-4 m out, the buttress towers from 7 m; the canopy's vault from 15 m
  const s=frag({...full,base:2});
  assert.ok(s.includes('vec2 qa = vec2( 1.000, 2.000 ) - vScottW.xz;'),'about the axis given');
+ assert.ok(W.floor>0&&W.floor<=.03&&s.includes(`reflectedLight.indirectDiffuse = max( reflectedLight.indirectDiffuse, ${f(W.floor)} * vec3( ${City.SCOTT_FACING.bounce.map(f).join(', ')} ) * qin * qday - reflectedLight.directDiffuse );`),`a floor of light in the crossing, ${W.floor}`);
  assert.ok(s.includes(`smoothstep( ${f(W.core[0])}, ${f(W.core[1])}, qd )`)&&s.includes(`smoothstep( ${f(2+W.under)}, ${f(2+W.under+2)}, vScottW.y )`),'within the core, under the canopy over the base');
  assert.ok(s.includes(`smoothstep( ${f(W.outward[0])}, ${f(W.outward[1])}, - dot( qn.xz, qa / qd ) )`)&&s.includes('float qin = qc * ( 1.0 - qout );'),'not the faces turned out');
 });
