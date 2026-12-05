@@ -377,3 +377,87 @@ export function frontagePaint26(P:number):string{
 #endif
 // frontage-26-end`;
 }
+/** Wave 27 (F6; both frontage baselines 1abe832f; R-wv2-a2, R-wv2-b). Day-only, like BALMORAL_W22: compiled into the day programs alone
+ *  (waverley-frontage.ts), on the hotel's stone in the facade, the tower and the paint alike, so walls, bays, gables, stacks and the tower
+ *  take one rule and part at no seam. ASSUMED values, tuned from captures against the photos' boxes.
+ *  - `street` (s2: the east end's street fronts in shade, x 300-950 y 380-700, one flat saturated milk-chocolate brown, wall pixels
+ *    MEASURED median (97,76,61), hue 25, saturation 0.37, b/r 0.63; R-wv2-a2's shaded face MEASURED near-neutral, wall pixels (48,51,54)
+ *    and (41,47,53) under that photo's cool dusk cast, its luma spread (p75-p25)/p50 0.45): on the street fronts (world normal north or
+ *    east) the stone taken `k` of the way to its own luma in a warm grey `tint` (luma 1), then `dark` (linear): about (85,76,70) on that
+ *    wall, b/r 0.83, saturation 0.15, a grey-brown, not the photo's blue cast. Wave 26's `warm` stays under it.
+ *  - `mottle` (both scorers: the soot one smooth grade, Mound x 40-520 y 230-300 and the east face; R-wv2-b: mottled, uneven darkening,
+ *    darker on the gable heads and upper storeys): a two-octave value noise in world space (`cell` and `fine` [along, up] m a cell, the
+ *    fine octave `fineShare` of it), so every wall, gable and stack takes its own patches and adjoining faces meet at no seam. The patches
+ *    darken and lighten about the stone, `street` on the street fronts at every height, and on the Mound faces (west, south) `mound`
+ *    over the upper storeys (faded in from `from[0]` to `from[1]` m over P), more on the attic (`attic`, from the cornice `attic[1]` m
+ *    over P, its heads `bias` darker on the whole); the Mound faces' stone lifted `lift` (linear), so their median nears R-wv2-b's (s2: Mound wall
+ *    median MEASURED (132,120,103) against about (160,141,119)). Every cell is a metre or more (about 7 px at the Mound's range, more at
+ *    the east end), and the pattern fades out where a cell falls under `fade` px, so no speckle at distance. */
+export const BALMORAL_W27={street:{tint:[1.1,.99,.84] as const,k:.85,dark:.9},
+ mottle:{cell:[2.8,2.2] as const,fine:[1.2,1.0] as const,fineShare:.38,street:.38,mound:.3,attic:[.38,26.0] as const,bias:.1,from:[9,20] as const,lift:1.06,fade:[3,6] as const}} as const;
+/** BALMORAL_W27 as GLSL for a Lambert fragment program after its colour or map step (after balmoralWarm26): `gate` (a GLSL float) limits
+ *  it to the hotel's stone; `P` the hotel's street level. Needs vNormal, vViewPosition and the hemisphere light. */
+export function balmoralStone27(gate:string,P:number):string{
+ const W=BALMORAL_W27,S=W.street,M=W.mottle,f=(v:number)=>v.toFixed(4),v3=(a:readonly number[])=>`vec3(${a.map(f).join(',')})`;
+ const h=(p:string)=>`fract(sin(dot(${p},vec2(127.1,311.7)))*43758.55)`;
+ // a value noise at p (a vec2 expression), into the float `out`
+ const noise=(out:string,p:string)=>`
+  vec2 ${out}P = ${p};
+  vec2 ${out}I = floor(${out}P);
+  vec2 ${out}F = fract(${out}P);
+  ${out}F = ${out}F*${out}F*(3.0-2.0*${out}F);
+  float ${out} = mix(mix(${h(`${out}I`)},${h(`${out}I+vec2(1.0,0.0)`)},${out}F.x),mix(${h(`${out}I+vec2(0.0,1.0)`)},${h(`${out}I+vec2(1.0,1.0)`)},${out}F.x),${out}F.y);`;
+ return `
+// balmoral-stone-27-begin
+#if NUM_HEMI_LIGHTS > 0
+ {
+  float kFull = smoothstep(0.3,0.45,dot(hemisphereLights[0].skyColor,vec3(0.2126,0.7152,0.0722)))*(${gate});
+  vec3 kN = normalize((vec4(vNormal,0.0)*viewMatrix).xyz);
+  vec3 kW = cameraPosition - vViewPosition*mat3(viewMatrix);
+  float kH = kW.y-${f(P)};
+  float kStreet = max(smoothstep(0.45,0.8,-kN.z),smoothstep(0.45,0.8,kN.x))*step(0.0,kH);
+  float kMound = max(smoothstep(0.45,0.8,-kN.x),smoothstep(0.45,0.8,kN.z))*step(0.0,kH);
+  // wave 27 (BALMORAL_W27.street): the street fronts a grey-brown in shade
+  vec3 kC = diffuseColor.rgb;
+  float kL = dot(kC,vec3(0.2126,0.7152,0.0722));
+  kC = mix(kC,kL*${v3(S.tint)},${f(S.k)})*${f(S.dark)};
+  // wave 27 (BALMORAL_W27.mottle): world-space patches, faded out where a cell is under a few pixels
+  float kA = kW.x+kW.z;${noise('kN1',`vec2(kA/${f(M.cell[0])},kW.y/${f(M.cell[1])})`)}${noise('kN2',`vec2(kA/${f(M.fine[0])}+7.31,kW.y/${f(M.fine[1])}+3.17)`)}
+  float kPx = max(fwidth(kA)/${f(M.fine[0])},fwidth(kW.y)/${f(M.fine[1])});
+  float kNear = 1.0-smoothstep(${f(1/M.fade[1])},${f(1/M.fade[0])},kPx);
+  float kS = mix(kN1,kN2,${f(M.fineShare)})*2.0-1.0;
+  float kAttic = smoothstep(${f(M.attic[1])},${f(M.attic[1]+1.5)},kH)*kMound;
+  float kAmp = ${f(M.street)}*kStreet+${f(M.mound)}*smoothstep(${f(M.from[0])},${f(M.from[1])},kH)*kMound+${f(M.attic[0]-M.mound)}*kAttic;
+  float kLift = mix(1.0,${f(M.lift)},kMound);
+  vec3 kOut = mix(diffuseColor.rgb,kC,kStreet)*kLift*(1.0-kAmp*kNear*kS-${f(M.bias)}*kAttic);
+  diffuseColor.rgb = mix(diffuseColor.rgb,kOut,kFull);
+ }
+#endif
+// balmoral-stone-27-end`;
+}
+/** Wave 27 (F1 defect, s2: in wv-calton-hill-panorama the Balmoral's stacks read as broad brown slabs floating over grey roof, x 667-762
+ *  y 380-395; MEASURED by raycasting: the grey under them is the east-facing slate of the gable wings' cheeks, world normal
+ *  (0.92,0.31,-0.25), sunlit (72-96 luma) under the stacks' shaded faces (62,55,53), so a pale band parts each stack from its roof).
+ *  By day, on the hotel's slate facing east (world normal x over `east`) and seen from beyond `far` m (the panorama's 340 m; the east
+ *  end's views stand under 150 m), the slate takes `dark` of its tone, so the stacks stand on a roof darker than they are. ASSUMED. */
+export const BALMORAL_SLATE_27={east:.75,far:[200,260] as const,dark:.55} as const;
+/** BALMORAL_SLATE_27 for the shared paint's day program: `slates` the slate vertex colours (linear). Needs vColor, vNormal and
+ *  vViewPosition and the hemisphere light. */
+export function frontageSlate27(slates:readonly (readonly number[])[]):string{
+ const S=BALMORAL_SLATE_27,f=(v:number)=>v.toFixed(3),v3=(a:readonly number[])=>`vec3(${a.map(v=>v.toFixed(4)).join(',')})`;
+ return `
+// frontage-slate-27-begin
+#if NUM_HEMI_LIGHTS > 0
+#ifdef USE_COLOR
+ {
+  float sFull = smoothstep(0.3,0.45,dot(hemisphereLights[0].skyColor,vec3(0.2126,0.7152,0.0722)));
+  float sSlate = 0.0;${slates.map(c=>`
+  sSlate = max(sSlate,1.0-step(0.004,length(vColor.rgb-${v3(c)})));`).join('')}
+  float sEast = smoothstep(${f(S.east)},${f(S.east+.1)},normalize((vec4(vNormal,0.0)*viewMatrix).xyz).x);
+  float sFar = smoothstep(${f(S.far[0])},${f(S.far[1])},length(vViewPosition));
+  diffuseColor.rgb *= 1.0-${f(1-S.dark)}*sSlate*sEast*sFar*sFull;
+ }
+#endif
+#endif
+// frontage-slate-27-end`;
+}

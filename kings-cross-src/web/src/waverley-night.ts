@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { surfaceUniforms } from './atmosphere.ts';
 import { rgb, type WallGrid } from './materials.ts';
 import type { NightLayer } from './night.ts';
-import { BALMORAL_BOW_SLATE, BALMORAL_COLOURS, BALMORAL_LEAD_GREY, BALMORAL_LEAD_NIGHT, BALMORAL_LEVELS, BALMORAL_NIGHT_26 } from './waverley-frontage-balmoral.ts';
+import { BALMORAL_BOW_SLATE, BALMORAL_COLOURS, BALMORAL_LEAD_GREY, BALMORAL_LEAD_NIGHT, BALMORAL_LEVELS, BALMORAL_NIGHT_26, BALMORAL_NIGHT_27 } from './waverley-frontage-balmoral.ts';
 import { NORTH_BRIDGE, WAVERLEY_BRIDGE_LAMPS, WAVERLEY_BRIDGE_SHADE, WAVERLEY_REAR_COLUMN_NIGHT } from './waverley-frontage-bridges.ts';
 /** Wave 6: the warm patch each Waverley Bridge deck lamp lays on the parapet's outward face at night (ASSUMED). */
 // wave 10 (F4 night, frontage baseline 9ae434f3: from the Mound the deck edge read a flat grey-lavender wash, no lamp pools, y 425-470):
@@ -1343,6 +1343,19 @@ if (trimZone > 0.0) {
   totalEmissiveRadiance += vec3(${BALMORAL_NIGHT_26.spill.join(',')})*n26Stack*uStationLampLevel;
 }
 // balmoral-night-26-end
+// balmoral-night-27-begin
+// Wave 27 (both frontage baselines 1abe832f night). Night program only (BALMORAL_NIGHT_27, waverley-frontage-balmoral.ts): the lead
+// outside the crown graded up each dome, warmer at the foot where the floodlight reaches, cooler at the tip; wave 26's unlit stack
+// shafts take a small share of the moon and sky light, so they stand darker than the sky (the same selection as balmoral-night-26)
+if (trimZone > 0.0) {
+  float n27Lead = (1.0-step(0.003,length(vColor.rgb-vec3(${rgb(BALMORAL_COLOURS.lead).join(',')}))))*(1.0-crown)*step(26.0,trimHeight)*uStationLampLevel;
+  float n27G = trimHeight < ${BALMORAL_NIGHT_27.lead.dome[0].toFixed(2)} ? smoothstep(${BALMORAL_NIGHT_27.lead.onion.map(v=>v.toFixed(2)).join(',')},trimHeight) : smoothstep(${BALMORAL_NIGHT_27.lead.dome.map(v=>v.toFixed(2)).join(',')},trimHeight);
+  totalEmissiveRadiance *= mix(vec3(1.0),mix(vec3(${BALMORAL_NIGHT_27.lead.base.join(',')}),vec3(${BALMORAL_NIGHT_27.lead.top.join(',')}),n27G),n27Lead);
+  float n27Stack = step(${(BALMORAL_LEVELS.mansard-1.05).toFixed(2)},trimHeight)*step(0.00001,length(vBalmoralTrimUv))
+    *(1.0-step(0.003,length(vColor.rgb-vec3(${rgb(BALMORAL_COLOURS.stone).join(',')}))))*(1.0-step(0.5,vPaintStone.y));
+  diffuseColor.rgb *= 1.0-${(1-BALMORAL_NIGHT_27.stackDark).toFixed(3)}*n27Stack*uStationLampLevel;
+}
+// balmoral-night-27-end
 // waverley-bridge-parapet-begin
 // Wave 6 (F4 night): Waverley Bridge's outward parapet and cornice stone (bridgeSun's stone lean, waverley-frontage-bridges.ts) faintly
 // lit warm in patches round its deck lamps (WAVERLEY_BRIDGE_LAMPS), nothing between them (p1 score: an even 0.09 wash read mauve-pink

@@ -91,6 +91,8 @@ export const NORTH_PIER={springCourse:0xa29f95,springDepth:.42,stone:[0x625d59,0
  /** wave 26 (F3, frontage baselines f3184577: cap face 55 on shaft 56, no cornice shadow; R-wv1-a): the cap's shadow on the shaft under
   *  the bed mould, `capShadow` m, leaned as the shaft. ASSUMED. */
  capShadow:.13,capShadowColour:0x4a4541,
+ /** wave 27 (F3, R-wv1-a): a shadowed cyma `lip` m tall under the corona, set back to `lipReach`. ASSUMED. */
+ lip:.22,lipReach:.71,lipColour:0x5a544f,lipLean:.3,
  /** pass 3b: the cornice's dressed top fillet (m), ASSUMED */
  fillet:.08,
  /** wave 7 (F3, R-wv1-a: rusticated masonry, read as plain dark blocks from the frozen view): a dark sunk joint under every course and
@@ -658,7 +660,7 @@ function bridgeBand(f:Frame,s0:number,s1:number,t:number,offset0:number,offset1:
 
 /** A coloured prism on an exact plan ring, with independently graded top and bottom. Wave 13: given `hidden`, the side facing that
  *  way and the bottom are not drawn (the parapet's faces behind WAVERLEY_PARAPET_SKIN or on what they stand on). */
-function bridgePrism(b:Batch,ring:Pt[],bottom:Deck,top:Deck,color:Rgb,hidden?:V3):void{
+function bridgePrism(b:Batch,ring:Pt[],bottom:Deck,top:Deck,color:Rgb,hidden?:V3,lid=true):void{
  const lift=(p:Pt,y:Deck):V3=>[p[0],y(p),p[1]];
  const r=ccw(ring),cx=r.reduce((s,p)=>s+p[0],0)/r.length,cz=r.reduce((s,p)=>s+p[1],0)/r.length;
  for(let i=0;i<r.length;i++){
@@ -666,7 +668,7 @@ function bridgePrism(b:Batch,ring:Pt[],bottom:Deck,top:Deck,color:Rgb,hidden?:V3
   if(hidden){const n=unit([q[1]-p[1],0,p[0]-q[0]]),o=(n[0]*((p[0]+q[0])/2-cx)+n[2]*((p[1]+q[1])/2-cz))>0?1:-1;if(o*(n[0]*hidden[0]+n[2]*hidden[2])>.9)continue;}
   b.poly([lift(q,bottom),lift(p,bottom),lift(p,top),lift(q,top)],undefined,{color});
  }
- b.poly(r.map(p=>lift(p,top)),undefined,{normal:[0,1,0],color});
+ if(lid)b.poly(r.map(p=>lift(p,top)),undefined,{normal:[0,1,0],color});
  if(!hidden)b.poly(r.map(p=>lift(p,bottom)),undefined,{normal:[0,-1,0],color});
 }
 
@@ -718,10 +720,10 @@ function northPier(b:Batch,f:Frame,deck:Deck,s0:number,s1:number,bottom:number){
     b.poly([at(s0,y1-I.depth),at(s1,y1-I.depth),at(s1,y1-I.depth+I.shadow),at(s0,y1-I.depth+I.shadow)],undefined,{facing:outwardOf(f,side),color:C(I.shadowColour)});}}
   // wave 6 (F3, R-wv1-a: a modest cap, not a square post): a projecting dressed cornice and a low blocking course over it
   const K=NORTH_PIER;
-  // wave 25: past the footprint's reach; pass 2: in the body's sooty stone (NORTH_PIER.capStone); pass 3: it and the blocking lit as the shaft
-  // pass 3b: its top `fillet` m a dressed fillet (the wave-6 rule: a dressed cornice under the blocking), the lighter edge
-  {const from=b.count,band=bridgeBand(f,s0,s1,side,-sign*.92,sign*K.capReach);bridgePrism(b,band,()=>cap,()=>cap+K.cornice-K.fillet,C(K.capStone));bridgePrism(b,band,()=>cap+K.cornice-K.fillet,()=>cap+K.cornice,P.dressing);
-  bridgePrism(b,bridgeBand(f,s0+.16,s1-.16,side,-sign*.63,sign*K.blockReach),()=>cap+K.cornice,()=>cap+K.cornice+K.blocking,C(K.capStone));leanOut(b,from,outwardOf(f,side),K.capLean);}// pass 3b: the blocking in the cap's stone (was a shaft course's, which may take only the shaft's lean)
+  // wave 25: past the footprint's reach, in capStone, lit as the shaft; pass 3b: a dressed top `fillet`; wave 27: a shadowed `lip` under it
+  {const from=b.count;bridgePrism(b,bridgeBand(f,s0+.04,s1-.04,side,-sign*.9,sign*K.lipReach),()=>cap,()=>cap+K.lip,C(K.lipColour),[0,1,0],false);leanOut(b,from,outwardOf(f,side),K.lipLean);}
+  {const from=b.count,band=bridgeBand(f,s0,s1,side,-sign*.92,sign*K.capReach);bridgePrism(b,band,()=>cap+K.lip,()=>cap+K.cornice-K.fillet,C(K.capStone));bridgePrism(b,band,()=>cap+K.cornice-K.fillet,()=>cap+K.cornice,P.dressing);
+  bridgePrism(b,bridgeBand(f,s0+.16,s1-.16,side,-sign*.63,sign*K.blockReach),()=>cap+K.cornice,()=>cap+K.cornice+K.blocking,C(K.capStone));leanOut(b,from,outwardOf(f,side),K.capLean);}// pass 3b: the blocking in the cap's stone
   // wave 15 (NORTH_PIER.bed): a bed mould under the cornice, between the shaft's face and the cornice's reach, so the cap reads moulded
   // (its 4 cm underside over the shaft is not drawn: a vertical `hidden` drops the bottom face only)
   {const from=b.count;bridgePrism(b,bridgeBand(f,s0+.08,s1-.08,side,-sign*K.bed[1]!,sign*K.bedReach),()=>cap-K.bed[0]!,()=>cap,P.dressing,[0,1,0]);leanOut(b,from,outwardOf(f,side),K.lean);}
