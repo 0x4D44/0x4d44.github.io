@@ -655,9 +655,15 @@ export function lanternMaterial():THREE.MeshLambertMaterial{
  *  darkening by `mullionDark`; each pane (a face's half, below or above the transom `transom` m up) its own strength within `paneVary`.
  *  `glow` is the cab floor's colour at full night, in the balustrade's warm family (WAVERLEY_BRIDGE_NIGHT.balustrade, R-wv1-d), more
  *  saturated than pass 2's 0.08, 0.064, 0.034 (MEASURED a flat beige 140, 132, 115). ASSUMED: no photo shows a Waverley lift case after dark. */
-export const WAVERLEY_CASE_INTERIOR={glow:[.2,.088,.022] as readonly number[],cab:2.4,cabTop:.45,roofBand:.18,shaftGlow:.12,shaftFall:1.1,
+// Wave 26 (station baselines f3184577 s1/s2, wv-footbridge-p11 night x 100-320, y 450-580: "an orange-to-violet dusk-sky gradient - a
+// stray environment reflection inside a roofed station at 22:00"): the shaft's glow 0.03 (was 0.12), so the warm light stops at the cab's
+// roof instead of fading up the blue glass into violet. ASSUMED.
+export const WAVERLEY_CASE_INTERIOR={glow:[.2,.088,.022] as readonly number[],cab:2.4,cabTop:.45,roofBand:.18,shaftGlow:.03,shaftFall:1.1,
  rails:[.17,.83] as readonly number[],railWidth:.025,railDark:.55,mullionShadow:.57,mullionDark:.45,transom:3.1,paneVary:.3} as const;
 export const WAVERLEY_CASE_GLASS_NIGHT=WAVERLEY_CASE_INTERIOR.glow;
+/** Wave 26: after dark the glass's own (diffuse) colour falls to `glass` of its pale blue-grey paint at full night, so above the lit cab
+ *  it reads as dark glass in a dark shed, not a pale sky-blue pane; gated on uWinNight, so by day nothing changes. ASSUMED. */
+export const WAVERLEY_W26_CASE_NIGHT={glass:.18} as const;
 export function caseGlassMaterial():THREE.MeshLambertMaterial{
  const m=paintMaterial(material('whiteSteel')),before=m.onBeforeCompile,key=m.customProgramCacheKey(),I=WAVERLEY_CASE_INTERIOR,f=(v:number)=>v.toFixed(3);
  m.onBeforeCompile=(shader,renderer)=>{
@@ -683,6 +689,7 @@ if ( uWinNight > 0.003 ) {
   float casePane = caseFace * 4.0 + step( 0.5, caseT ) + 2.0 * step( ${f(I.transom)}, caseY );
   caseLight *= ${f(1-I.paneVary/2)} + ${f(I.paneVary)} * fract( sin( casePane * 12.9898 + caseH * 78.233 ) * 43758.5453 );
   caseLight *= step( caseY, caseH - 0.01 );
+  diffuseColor.rgb *= mix( 1.0, ${f(WAVERLEY_W26_CASE_NIGHT.glass)}, uWinNight );
   totalEmissiveRadiance += vec3( ${I.glow.map(f).join(', ')} ) * caseLight * uWinNight;
 }
 // waverley-case-interior-end`);

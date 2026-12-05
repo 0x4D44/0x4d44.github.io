@@ -196,6 +196,9 @@ export const FRIEZE_PUTTO_SCALE=1;
 /** Wave 21: each putto's scale across the panel (FRIEZE_PUTTO_SCALE is up it): 0.9, a little slimmer than its height asks, so two
  *  full-height figures and the swag between them still fit the 1.57 m panel with ground at the pilasters. ASSUMED. */
 export const FRIEZE_PUTTO_WIDTH=.9;
+/** Wave 26: the limbs' width over wave 22's (`raised`, the right putto's raised arm) and the built streamers' half-width, even along
+ *  their run (0.032 wide, over W22's 0.03). ASSUMED, R-wv1-c2. */
+export const WAVERLEY_W26_PUTTI={limb:1.25,raised:1.12,ribbon:.016} as const;
 /** Wave 21: the swag's ends across the panel - the left putto's inner hand (its frame's x -0.1) and the right one's inner hip (x -0.1,
  *  under its raised elbow) - and the height they hang from (o, the hands' height on the full-size figure). ASSUMED. */
 // Pass 2 (w21 hall p1 cmp score, S5 3: "widen it to about 0.55-0.58 of the panel and end it in the right putto's hand"): each end in a
@@ -238,7 +241,9 @@ export function bookingHallFriezeParts():BookingHallFriezePart[]{
  for(const c of FRIEZE_PUTTI){
   // Drawn 0.028 up (dz) so every part's shade copy, H.relief down, stays on the panel (o 0.3 or more).
   const s=c<.5?-1:1,L=(pts:readonly (readonly [number,number])[]):[number,number][]=>pts.map(([x,o])=>friezePuttoAt(c,x,o));// s: the outer side
-  const lband=(kind:BookingHallFriezePart['kind'],line:readonly (readonly [number,number])[],w:readonly number[]):void=>band(kind,line,i=>w[i]!,L);
+  // Wave 26 (station baselines f3184577 s1/s2 S5 1: "angular gold blobs with stick arms"; c2's children are chubby): every limb drawn
+  // WAVERLEY_W26_PUTTI.limb times its wave-22 width (the raised arm `raised`, so the crook by the head stays open).
+  const lband=(kind:BookingHallFriezePart['kind'],line:readonly (readonly [number,number])[],w:readonly number[],k:number=WAVERLEY_W26_PUTTI.limb):void=>band(kind,line,i=>w[i]!*k,L);
   // The weight leg (inner): straight, from the hip to a flat foot; the thigh swells, the knee narrows, the calf swells.
   lband('leg',[[-.028,.335],[-.032,.4],[-.036,.465],[-.04,.53],[-.038,.6]],[.016,.027,.021,.04,.042]);
   put('leg')(L([[-.07,.318],[-.012,.318],[-.014,.342],[-.05,.342]]));
@@ -269,12 +274,14 @@ export function bookingHallFriezeParts():BookingHallFriezePart[]{
   // the left one's inner, brought across the belly to hold the swag's end (FRIEZE_SWAG_ENDS); the left putto's outer arm still hangs
   // with a ribbon's end.
   // (Wave 22: the hanging arm and its ribbon 0.008 in, so the putti further out keep 0.04 m of ground to their pilasters.)
-  if(s<0){lband('arm',[[.056,.8],[.08,.72],[.072,.645]],[.025,.021,.018]);put('arm')(L(ell(.072,.632,.021,.021,6)));
-   lband('ribbon',[[.072,.625],[.092,.575],[.08,.52],[.096,.47]],[.009,.006,.009,.005]);
-   lband('arm',[[-.06,.79],[-.088,.73],[-.03,.69]],[.025,.021,.018]);put('arm')(L(ell(-.03,.69,.02,.02,6)));}
-  else{lband('arm',[[.056,.8],[.08,.73],[-.03,.69]],[.025,.021,.018]);put('arm')(L(ell(-.03,.69,.02,.02,6)));// (wave 22: its elbow 0.01 in, for the pilaster's ground)
-   lband('arm',[[-.055,.8],[-.21,.88]],[.022,.018]);put('arm')(L(ell(-.21,.88,.018,.018,6)));
-   lband('arm',[[-.21,.88],[-.06,1.0]],[.017,.015]);put('arm')(L(ell(-.055,1.003,.019,.019,6)));}
+  // (Wave 26: the hanging arm and its ribbon 0.006 in, so the chubbier arm keeps the 0.04 m of ground to the pilaster.)
+  if(s<0){lband('arm',[[.05,.8],[.074,.72],[.066,.645]],[.025,.021,.018]);put('arm')(L(ell(.066,.632,.021*WAVERLEY_W26_PUTTI.limb,.021*WAVERLEY_W26_PUTTI.limb,6)));
+   lband('ribbon',[[.066,.625],[.086,.575],[.074,.52],[.09,.47]],[.009,.006,.009,.005]);
+   lband('arm',[[-.06,.79],[-.088,.73],[-.03,.69]],[.025,.021,.018]);put('arm')(L(ell(-.03,.69,.02*WAVERLEY_W26_PUTTI.limb,.02*WAVERLEY_W26_PUTTI.limb,6)));}
+  // (Wave 26: the right putto's outer elbow 0.006 in, for the chubbier arm.)
+  else{lband('arm',[[.052,.8],[.074,.73],[-.03,.69]],[.025,.021,.018]);put('arm')(L(ell(-.03,.69,.02*WAVERLEY_W26_PUTTI.limb,.02*WAVERLEY_W26_PUTTI.limb,6)));// (wave 22: its elbow 0.01 in, for the pilaster's ground)
+   lband('arm',[[-.055,.8],[-.21,.88]],[.022,.018],WAVERLEY_W26_PUTTI.raised);put('arm')(L(ell(-.21,.88,.018*WAVERLEY_W26_PUTTI.raised,.018*WAVERLEY_W26_PUTTI.raised,6)));
+   lband('arm',[[-.21,.88],[-.06,1.0]],[.017,.015],WAVERLEY_W26_PUTTI.raised);put('arm')(L(ell(-.055,1.003,.019,.019,6)));}
   lband('drape',[[-.082,.625],[-.02,.607],[.04,.588],[.082,.57]],[.024,.026,.026,.022]);      // the drape across the hips, high over the weight leg
   put('drape')(L([[.05,.585],[.098,.57],[.092,.505],[.062,.528]]));                          // its fold falling over the free hip
   put('plinth')(L([[-.1,.3],[.1,.3],[.1,.322],[-.1,.322]]));                              // the base line under its feet (wave 22: 0.1, was 0.11)
@@ -315,7 +322,7 @@ export function bookingHallFriezeParts():BookingHallFriezePart[]{
   // stand beside the head (0.075 or more across from its middle) - rising up and away from the arm before its wave to the middle. Its
   // bow sits on the band at f 0.69, clear of the head.)
   [[[.716,.988],[.698,1.024],[.67,1.036],[.643,1.016],[.615,.99],[.59,.963],[.566,.93],[.548,.91],[.534,.92],[.53,.944]],[.69,1.032]]] as const){
-  band('ribbon',run,i=>i%2?.02:.011);
+  band('ribbon',run,()=>WAVERLEY_W26_PUTTI.ribbon);// wave 26: one even width (was 0.02 and 0.011 by turns, a saw-toothed band that read as letter strokes)
   const [bf,bo]=bow,lw=.02,lh=.022;put('ribbon')([[bf,bo],[bf-lw,bo+lh],[bf-lw+.004,bo-.014]]);put('ribbon')([[bf,bo],[bf+lw-.004,bo-.014],[bf+lw,bo+lh]]);
   put('ribbon')(ell(bf,bo,.012,.012,6));}
  // The garland: fourteen segments, its lower edge swelling over each fruit (bookingHallSwag).
@@ -685,9 +692,16 @@ export function bookingHallBatches(base:number,roof:number):BookingHallBatches{
  for(let k=0;k<N;k++){
   const a=ang(k),b=ang(k+1);
   const ri=H.cupolaRadius+.005,ro=H.cupolaRadius+H.eyeRing,ring=[Q(ro,a,yc-.04),Q(ro,b,yc-.04),Q(ri,b,yc-.04),Q(ri,a,yc-.04)];face(glass,ring,down,undefined,ring.map(()=>BOOKING_HALL_EYE_RIM_UV));
-  face(eye,[Q(H.cupolaRadius,a,yc),Q(H.cupolaRadius,b,yc),Q(H.cupolaRadius,b,yc+H.cupolaHeight),Q(H.cupolaRadius,a,yc+H.cupolaHeight)],toAxis((a+b)/2),undefined,[[.75,.02],[1,.02],[1,.1],[.75,.1]]);
-  // The eye's top: the disc painted in the atlas's fourth cell, mapped by angle round its centre (.875, .5), radius .125 x .25.
-  face(eye,[P(cs,ct,yc+H.cupolaHeight),Q(H.cupolaRadius,a,yc+H.cupolaHeight),Q(H.cupolaRadius,b,yc+H.cupolaHeight)],down,undefined,[[.875,.5],[.875+.125*Math.cos(a),.5+.25*Math.sin(a)],[.875+.125*Math.cos(b),.5+.25*Math.sin(b)]]);
+  // Wave 26 (station baselines f3184577 s1/s2 S5 2: "c shows ... a stepped lantern"): the eye in two tiers (WAVERLEY_W26_LANTERN):
+  // the lower drum `lower` of the eye's height, a ledge stepping in to `upperRadius` (the oculus's outer frame band and its radial
+  // panes, from its rim in to `ledgeIn` of its radius), and an upper drum on it to the eye's old top, closed by the rest of the oculus.
+  const L26=WAVERLEY_W26_LANTERN,ru=L26.upperRadius,y1=yc+H.cupolaHeight*L26.lower,y2=yc+H.cupolaHeight,oc=(t:number,k:number):[number,number]=>[.875+.125*k*Math.cos(t),.5+.25*k*Math.sin(t)];
+  face(eye,[Q(H.cupolaRadius,a,yc),Q(H.cupolaRadius,b,yc),Q(H.cupolaRadius,b,y1),Q(H.cupolaRadius,a,y1)],toAxis((a+b)/2),undefined,[[.75,.02],[1,.02],[1,.1],[.75,.1]]);
+  face(eye,[Q(H.cupolaRadius,a,y1),Q(H.cupolaRadius,b,y1),Q(ru,b,y1),Q(ru,a,y1)],down,undefined,[oc(a,1),oc(b,1),oc(b,L26.ledgeIn),oc(a,L26.ledgeIn)]);
+  face(eye,[Q(ru,a,y1),Q(ru,b,y1),Q(ru,b,y2),Q(ru,a,y2)],toAxis((a+b)/2),undefined,[[.75,.02],[1,.02],[1,.1],[.75,.1]]);
+  // The eye's top: the disc painted in the atlas's fourth cell, mapped by angle round its centre (.875, .5), radius .125 x .25 (wave 26:
+  // inside the ledge's band, on the upper drum).
+  face(eye,[P(cs,ct,y2),Q(ru,a,y2),Q(ru,b,y2)],down,undefined,[[.875,.5],oc(a,L26.ledgeIn),oc(b,L26.ledgeIn)]);
  }
  // The lantern over the well, on the block's flat roof: a lead curb, then glass hipped up to a flat glass top, with glazing bars.
  const s0=gs[1],s1=gs[2],t0=gt[1],t1=gt[2],c0=roof,c1=roof+H.curb,inset=.3,top=c1+H.lanternRise,ht=H.lanternTop/2;
@@ -755,6 +769,12 @@ export const BOOKING_HALL_WINDOW_UV=[.5+.25*BOOKING_HALL_WINDOW_GUARD/512,.75-.2
  *  the lace; glass `glass` down its middle, `edge` at its sides; bars `bar` px at its edges (half on each neighbour) and a pale
  *  `midBar` down its middle to `midBarTo`. ASSUMED, R-wv1-c. */
 export const WAVERLEY_W23_DOME={shoulder:470,tip:650,curve:40,glass:'#ffffff',edge:'#e3eaec',bar:12,midBar:5,midBarTo:400} as const;
+/** Wave 26: the dome glass's shading by height (rim, mid at `midAt` of the strip, the eye white), the inner rings' lace (px, ring 3 then
+ *  ring 4) and the petals' white laid over it (`veil`, its alpha). ASSUMED, R-wv1-c. */
+export const WAVERLEY_W26_DOME={rim:'#9db1bb',mid:'#d0dde3',midAt:.5,innerLace:[10,9] as readonly number[],veil:.4} as const;
+/** Wave 26: the eye's two tiers - the lower drum's share of the eye's height, the upper drum's radius (m), and how far in the ledge
+ *  between them maps the oculus (its rim at 1; 0.8 takes its dark frame band, 212-256 of 256 px, and the radial panes). ASSUMED, R-wv1-c. */
+export const WAVERLEY_W26_LANTERN={lower:.6,upperRadius:.4,ledgeIn:.8} as const;
 let atlas:THREE.CanvasTexture|null|undefined;
 export function bookingHallGlassTexture():THREE.CanvasTexture|null{
  if(atlas!==undefined)return atlas;atlas=null;
@@ -762,7 +782,9 @@ export function bookingHallGlassTexture():THREE.CanvasTexture|null{
  const c=document.createElement('canvas');c.width=2048;c.height=1024;const g=c.getContext('2d');if(!g)return atlas;
  const GL=WAVERLEY_HALL_GLASS;
  // 1. The dome strip.
- const sky=g.createLinearGradient(0,1024,0,0);sky.addColorStop(0,GL.domeRim);sky.addColorStop(.55,'#dce7ec');sky.addColorStop(1,GL.domeEye);
+ // Wave 26 (station baselines f3184577 s1/s2 S5 2: "the dome reads almost flat"): the glass shaded by height, from a deeper rim
+ // (WAVERLEY_W26_DOME.rim, the old domeRim kept for the windows' rule) through `mid` to the white eye, so the rise reads as tone.
+ const W26=WAVERLEY_W26_DOME,sky=g.createLinearGradient(0,1024,0,0);sky.addColorStop(0,W26.rim);sky.addColorStop(W26.midAt,W26.mid);sky.addColorStop(1,GL.domeEye);
  g.fillStyle=sky;g.fillRect(0,0,512,1024);
  g.strokeStyle=GL.lace;g.lineCap='round';
  // A lace motif in a 256-unit square: frame, lozenge, diagonals, a centre roundel and quarter-roundels at the corners.
@@ -787,9 +809,14 @@ export function bookingHallGlassTexture():THREE.CanvasTexture|null{
  // rings 3 and 4 (canvas y 0-512, the inner half of the radius) a fan of petals, one to a segment (two to a rib bay): clear glass
  // brightest down each petal's middle, a fine radial bar at its edges and down its middle, and a pointed tip reaching out into the
  // lace over a white fill, outlined in the lace's tone (WAVERLEY_W23_DOME). Wave 6's two pale ring bars across them are gone.
+ // Wave 26 (station baselines f3184577 s1/s2 S5 2: "an opaque white petal fan at the centre. c shows a raised dome whose lace reads
+ // evenly up to a stepped lantern"): the lace carried on through rings 3 and 4, one motif a segment as in rings 1 and 2, so it narrows
+ // with the segments towards the eye and reads evenly to the crown; the petals' white laid over it at `veil` only, so the lace shows
+ // through every pane, and their bars and tips kept as the fan's radiating leads. (WAVERLEY_W26_DOME.)
+ for(let ring=2;ring<4;ring++){g.strokeStyle=GL.lace;lace(0,1024-(ring+1)*256,512,256,W26.innerLace[ring-2]!);}
  {const D=WAVERLEY_W23_DOME,sh=D.shoulder,tp=D.tip,pet=(close:boolean):void=>{g.beginPath();g.moveTo(0,0);g.lineTo(0,sh);g.quadraticCurveTo(D.curve,sh+.8*(tp-sh),256,tp);g.quadraticCurveTo(512-D.curve,sh+.8*(tp-sh),512,sh);g.lineTo(512,0);if(close)g.closePath();};
   const pg=g.createLinearGradient(0,0,512,0);pg.addColorStop(0,D.edge);pg.addColorStop(.5,D.glass);pg.addColorStop(1,D.edge);
-  pet(true);g.fillStyle=pg;g.fill();
+  pet(true);g.save();g.globalAlpha=W26.veil;g.fillStyle=pg;g.fill();g.restore();
   g.strokeStyle=GL.lace;g.lineWidth=D.bar;pet(false);g.stroke();
   g.strokeStyle=GL.laceEye;g.lineWidth=D.midBar;g.beginPath();g.moveTo(256,0);g.lineTo(256,D.midBarTo);g.stroke();}
  g.restore();
@@ -906,7 +933,9 @@ export const WAVERLEY_W8_FRIEZE={size:1024,rim:'#b8ac9a',lit:'#ffffff',mid:'#f8f
  *  it (up and to the lit side), and the stops: the mid tone out to `mid`, turning (`turnTone`) at `turn`, the rim at its edge. ASSUMED. */
 // (Pass 2, w23 hall p1 cmp score: "the rounding does not show at 15-20 px; it must read as tone, a visible light-to-dark radial shade":
 // the turn sooner and darker, and the edge `rim` a deep shade, on the head, torso and limbs alike.)
-export const WAVERLEY_W23_ROUND={inset:.96,light:[.3,-.38] as const,mid:.38,turn:.7,turnTone:'#c9bca6',rim:'#857865',limbs:['arm','leg'] as readonly string[]} as const;
+// (Wave 26, station baselines f3184577 S5 1: "angular gold blobs": the heads read as dark balls at native size; the lit middle wider,
+// `mid` 0.52 and `turn` 0.84, were 0.38 and 0.7, so each reads as a pale rounded form shaded only at its edge.)
+export const WAVERLEY_W23_ROUND={inset:.96,light:[.3,-.38] as const,mid:.52,turn:.84,turnTone:'#c9bca6',rim:'#857865',limbs:['arm','leg'] as readonly string[]} as const;
 export const WAVERLEY_W20_FRIEZE_RIM={kinds:['head','arm','leg','curl','body'] as readonly string[],share:.35,min:6,max:18} as const;
 let friezeMap:THREE.CanvasTexture|null|undefined;
 export function bookingHallFriezeTexture():THREE.CanvasTexture|null{
