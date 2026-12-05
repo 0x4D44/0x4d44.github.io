@@ -24,7 +24,6 @@ import type {Rgb,V2,V3} from './materials.ts';
 import {bandAt,crossSection,distanceToEdges,FIGURES,platformFrame,stripChains,worldPoint} from './furniture.ts';
 import type {Frame,StripChain,TrackSegment} from './furniture.ts';
 import {WAVERLEY_LEVELS,cleanRing} from './waverley-mesh.ts';
-import {SOUTH_WALL_PAVING} from './waverley-south-wall.ts';
 import type {WaverleyFurniturePlan} from './waverley-furniture.ts';
 import {footprintRuns,gableEdgePath,roofHeight,WAVERLEY_ROOF_PROFILE} from './waverley-roof.ts';
 
@@ -1874,13 +1873,15 @@ ${segs.length?` // wave 21 (WAVERLEY_W21_SLAB_WEAR.grime): grime behind the cope
 /** Wave 26, S3 item 4 (station baseline f3184577 s1, low confidence: "a khaki strip with no rails runs beside platform 11",
  *  wv-platform-11-east x 0-500, y 540-600; R-wv1-b3: grey asphalt on the old cab road). Verified (MEASURED by a ray from that view): it
  *  is the bare scene ground (waverley-ground, 0x757568) showing between platform 11 and the carriage ramp's walls, the cab road's
- *  place. The station floor under the roof outline (less its central hole) is laid `lift` m over the flattened ground in the south
- *  apron's asphalt (SOUTH_WALL_PAVING, the cab roads' dark grey, ASSUMED), in that draw (offset over the ground); the ballast (-0.14 m),
- *  the ramps' feet (-0.18 m) and every platform stand above it. ASSUMED. */
-export const WAVERLEY_W26_CAB_ROAD={lift:.01} as const;
+ *  place. The station floor under the roof outline (less its central hole) is laid `lift` m over the flattened ground as asphalt, in
+ *  the south apron's draw (offset over the ground); the ballast (-0.14 m),
+ *  the ramps' feet (-0.18 m) and every platform stand above it. Pass 2 (own capture plat3: the apron's paint lit under the roof rendered
+ *  177,171,158 there, paler than the platforms): its own `color`, linear, a dark cool grey for about 98,100,104 under the roof (ASSUMED,
+ *  R-wv1-b3's asphalt). ASSUMED. */
+export const WAVERLEY_W26_CAB_ROAD={lift:.01,color:[.088,.092,.1] as const} as const;
 export function waverleyCabRoad(b:Batch,plan:Pick<WaverleyStationPlan,'outline'|'holes'>):void{
  const rings=[cleanRing(plan.outline),...plan.holes.map(cleanRing)];if(rings[0]!.length<3)return;
- const pts=rings.flat(),y=WAVERLEY_LEVELS.ground+WAVERLEY_W26_CAB_ROAD.lift,c:Rgb=[...SOUTH_WALL_PAVING];
+ const pts=rings.flat(),y=WAVERLEY_LEVELS.ground+WAVERLEY_W26_CAB_ROAD.lift,c:Rgb=[...WAVERLEY_W26_CAB_ROAD.color];
  for(const f of THREE.ShapeUtils.triangulateShape(rings[0]!.map(p=>new THREE.Vector2(...p)),rings.slice(1).map(r=>r.map(p=>new THREE.Vector2(...p)))))
   b.poly(f.map(i=>[pts[i]![0],y,pts[i]![1]] as V3),undefined,{facing:[0,1,0],color:c});
 }

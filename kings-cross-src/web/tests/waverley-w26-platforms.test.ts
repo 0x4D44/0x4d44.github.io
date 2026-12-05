@@ -66,7 +66,8 @@ test('W26 S3 item 4: the floor under the roof is the cab roads\' asphalt over th
  const b=new Batch({colored:true,uv:false});waverleyCabRoad(b,plan);
  assert.ok(b.triangles>=40&&b.triangles<=120,`${b.triangles} triangles`);
  const ys=b.positions.filter((_,i)=>i%3===1);assert.ok(ys.every(y=>Math.abs(y-(WAVERLEY_LEVELS.ground+WAVERLEY_W26_CAB_ROAD.lift))<1e-9)&&WAVERLEY_LEVELS.ground+WAVERLEY_W26_CAB_ROAD.lift<-.18,'over the ground, under the ramp feet and ballast');
- assert.ok(b.colors.every((c,i)=>Math.abs(c-SOUTH_WALL_PAVING[i%3]!)<1e-9),'the apron\'s asphalt');
+ // pass 2 (plat3 capture: the apron's paint rendered paler than the platforms): a dark cool grey, darker than the apron's, blue the most
+ const C=WAVERLEY_W26_CAB_ROAD.color;assert.ok(b.colors.every((c,i)=>Math.abs(c-C[i%3]!)<1e-9)&&C[2]>C[0]&&C.every((c,i)=>c<SOUTH_WALL_PAVING[i]!*.5),'dark asphalt');
  // the strip beside platform 11 (MEASURED from wv-platform-11-east at (31.5, 20.4)) is covered; the central block's hole is not
  const inTri=(p:[number,number],k:number)=>{const q=[0,1,2].map(j=>[b.positions[9*k+3*j]!,b.positions[9*k+3*j+2]!]);let s=0;for(let i=0;i<3;i++){const a=q[i]!,c=q[(i+1)%3]!,x=(c[0]!-a[0]!)*(p[1]-a[1]!)-(c[1]!-a[1]!)*(p[0]-a[0]!);if(s===0)s=Math.sign(x);else if(Math.sign(x)!==s)return false;}return true;};
  const covered=(p:[number,number])=>Array.from({length:b.triangles},(_,k)=>k).some(k=>inTri(p,k));
