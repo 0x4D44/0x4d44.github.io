@@ -18,6 +18,7 @@ import {centralBlockBatches,concourseBalustradeTexture,concourseCarvingTexture,c
 import {BOOKING_HALL_EYE_GAIN,bookingHallBatches,bookingHallFriezeTexture,bookingHallGlassTexture,bookingHallWell} from './waverley-booking-hall.ts';
 import {addWaverleyFootbridges,waverleyCaseSpill,waverleyBridgeDeck,WAVERLEY_ENCLOSED_SPAN,WAVERLEY_FOOTBRIDGE,WAVERLEY_FOOTBRIDGE_DECKS,WAVERLEY_FOOTBRIDGE_SHAFTS,WAVERLEY_FOOTBRIDGE_STAIR} from './waverley-footbridges.ts';
 import {southWallBatches} from './waverley-south-wall.ts';
+import {waverleyCabRoad} from './waverley-station-structure.ts';
 
 /** The mapped Waverley station roof (OSM relation/240040): drawn as the ridge-and-furrow shed, and flattened under by waverley-scene.ts. */
 export const WAVERLEY_STATION_ROOF_ID='relation/240040';
@@ -153,6 +154,7 @@ structure.ironwork.append(fitted.overhead);structure.ironwork.append(fitted.ole)
  // The south retaining wall (waverley-south-wall.ts), on the scene's walled ground; a ground without heights (a test stub) has none.
  if(ground.heightAt){
   const {wall,paving:apron}=southWallBatches(ground as Pick<Terrain,'heightAt'>,WAVERLEY_ROOF_CUTOUTS,waverleyRailPieces(data));
+  waverleyCabRoad(apron,plan); // wave 26 S3 item 4: the floor under the roof asphalt, not the bare ground's khaki (waverley-station-structure.ts)
   // Buff sandstone (R-wv1-b2, b3), its own coursed map (waverley-station-textures.ts `ashlar`); the paving dark grey, offset over the ground.
   if(wall.triangles){const ashlar=stationTexture('ashlar'),m=own(new THREE.MeshLambertMaterial({color:ashlar?0xffffff:0xb3aa98,map:ashlar}));add(platforms,wall,m,'waverley-south-wall');
    const pm=own(new THREE.MeshLambertMaterial({vertexColors:true,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}));add(platforms,apron,pm,'waverley-south-wall-paving');}

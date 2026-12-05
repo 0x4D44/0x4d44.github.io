@@ -5,9 +5,11 @@ import * as THREE from 'three';
 import {unpackWaverleyScene} from '../../core/waverley-data.ts';
 import dataFile from '../src/data/waverley-scene.json' with {type:'json'};
 import {buildWaverleyStation,WAVERLEY_FOOTBRIDGE_FOOTPRINTS,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_STATION_ROOF_ID,waverleyStationRoof} from '../src/waverley-station.ts';
-import {addFlagWear,waverleyFitClear,waverleyPedestalTexture,waverleyRailPieces,waverleyStationPlan,waverleyStructureBatches,WAVERLEY_STRUCTURE,WAVERLEY_W14_PEDESTAL,WAVERLEY_W26_PAVING,WAVERLEY_W26_PEDESTAL,WAVERLEY_W26_PEDESTAL_MESH} from '../src/waverley-station-structure.ts';
+import {addFlagWear,waverleyCabRoad,waverleyFitClear,waverleyPedestalTexture,waverleyRailPieces,waverleyStationPlan,waverleyStructureBatches,WAVERLEY_STRUCTURE,WAVERLEY_W14_PEDESTAL,WAVERLEY_W26_CAB_ROAD,WAVERLEY_W26_PAVING,WAVERLEY_W26_PEDESTAL,WAVERLEY_W26_PEDESTAL_MESH} from '../src/waverley-station-structure.ts';
 import {cageMaterial,waverleyFurnitureBatches,waverleyFurniturePlan,WAVERLEY_FURNITURE,WAVERLEY_FURNITURE_PAINT} from '../src/waverley-furniture.ts';
 import {WAVERLEY_LEVELS} from '../src/waverley-mesh.ts';
+import {Batch} from '../src/materials.ts';
+import {SOUTH_WALL_PAVING} from '../src/waverley-south-wall.ts';
 
 const data=unpackWaverleyScene(dataFile as never),roof=waverleyStationRoof(data.roofs.find(r=>r.id===WAVERLEY_STATION_ROOF_ID));
 const plan=waverleyStationPlan(data,roof,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_FOOTBRIDGE_FOOTPRINTS);
@@ -58,4 +60,16 @@ test('W26 S4: the pedestals in their own draw under a relief map: a sunk die pan
  try{const m=st.platforms.getObjectByName(WAVERLEY_W26_PEDESTAL_MESH) as THREE.Mesh;assert.ok(m instanceof THREE.Mesh);
   const mt=m.material as THREE.MeshLambertMaterial;assert.equal(mt.map,t);assert.ok(mt.vertexColors);assert.equal(mt.emissive.getHex(),0x2a2c2e,'the fittings\' paint glow');}
  finally{st.dispose();}
+});
+
+test('W26 S3 item 4: the floor under the roof is the cab roads\' asphalt over the ground, under the ballast and the ramps\' feet (wv-platform-11-east\'s khaki strip)',()=>{
+ const b=new Batch({colored:true,uv:false});waverleyCabRoad(b,plan);
+ assert.ok(b.triangles>=40&&b.triangles<=120,`${b.triangles} triangles`);
+ const ys=b.positions.filter((_,i)=>i%3===1);assert.ok(ys.every(y=>Math.abs(y-(WAVERLEY_LEVELS.ground+WAVERLEY_W26_CAB_ROAD.lift))<1e-9)&&WAVERLEY_LEVELS.ground+WAVERLEY_W26_CAB_ROAD.lift<-.18,'over the ground, under the ramp feet and ballast');
+ assert.ok(b.colors.every((c,i)=>Math.abs(c-SOUTH_WALL_PAVING[i%3]!)<1e-9),'the apron\'s asphalt');
+ // the strip beside platform 11 (MEASURED from wv-platform-11-east at (31.5, 20.4)) is covered; the central block's hole is not
+ const inTri=(p:[number,number],k:number)=>{const q=[0,1,2].map(j=>[b.positions[9*k+3*j]!,b.positions[9*k+3*j+2]!]);let s=0;for(let i=0;i<3;i++){const a=q[i]!,c=q[(i+1)%3]!,x=(c[0]!-a[0]!)*(p[1]-a[1]!)-(c[1]!-a[1]!)*(p[0]-a[0]!);if(s===0)s=Math.sign(x);else if(Math.sign(x)!==s)return false;}return true;};
+ const covered=(p:[number,number])=>Array.from({length:b.triangles},(_,k)=>k).some(k=>inTri(p,k));
+ assert.ok(covered([31.5,20.4])&&covered([29.8,21.5]),'the khaki strip');
+ const h=plan.holes[0]!,mid:[number,number]=[h.reduce((s,p)=>s+p[0],0)/h.length,h.reduce((s,p)=>s+p[1],0)/h.length];assert.ok(!covered(mid),'not inside the central block');
 });
