@@ -87,7 +87,10 @@ export const NORTH_PIER={springCourse:0xa29f95,springDepth:.42,stone:[0x625d59,0
   *  2 px at the near pier, on each outward face; pass 3: wave 7's perpends back with it. ASSUMED, photo-scaled. */
  /** pass 3: the extra sun on the cap's cornice and blocking (the shaft's 0.5 MEASURED the cap at luminance 69 by day, x 420-490 y 324-339
   *  of wv-north-bridge-west, over the shaft's 51 and the 40-55 asked); ASSUMED, scaled from that capture */
- capLean:.3,
+ capLean:.42,// wave 26: was 0.3
+ /** wave 26 (F3, frontage baselines f3184577: cap face 55 on shaft 56, no cornice shadow; R-wv1-a): the cap's shadow on the shaft under
+  *  the bed mould, `capShadow` m, leaned as the shaft. ASSUMED. */
+ capShadow:.13,capShadowColour:0x4a4541,
  /** pass 3b: the cornice's dressed top fillet (m), ASSUMED */
  fillet:.08,
  /** wave 7 (F3, R-wv1-a: rusticated masonry, read as plain dark blocks from the frozen view): a dark sunk joint under every course and
@@ -722,6 +725,9 @@ function northPier(b:Batch,f:Frame,deck:Deck,s0:number,s1:number,bottom:number){
   // wave 15 (NORTH_PIER.bed): a bed mould under the cornice, between the shaft's face and the cornice's reach, so the cap reads moulded
   // (its 4 cm underside over the shaft is not drawn: a vertical `hidden` drops the bottom face only)
   {const from=b.count;bridgePrism(b,bridgeBand(f,s0+.08,s1-.08,side,-sign*K.bed[1]!,sign*K.bedReach),()=>cap-K.bed[0]!,()=>cap,P.dressing,[0,1,0]);leanOut(b,from,outwardOf(f,side),K.lean);}
+  // wave 26 (NORTH_PIER.capShadow)
+  {const out=outwardOf(f,side),at=(s:number,y:number):V3=>{const [x,z]=f.at(s,side+sign*.712/f.width(s));return [x,y,z];},y=cap-K.bed[0]!,from=b.count;
+   b.poly([at(s0+.08,y-K.capShadow),at(s1-.08,y-K.capShadow),at(s1-.08,y),at(s0+.08,y)],undefined,{facing:out,color:C(K.capShadowColour)});leanOut(b,from,out,K.lean);}
   // wave 15: the east pier's deck-side faces, which the west views see over the parapet, take the outward faces' lean
   if(side===1)leanOut(b,sideFrom,outwardOf(f,0),K.lean);
   caps.push({deck:base,crown:cap+K.cornice+K.blocking,spring});

@@ -275,8 +275,15 @@ export function frontagePaint25(P:number,lead:readonly number[]):string{
  *    on the street fronts the top `head` m and the right `jamb` m of every window opening in the facade texture (`windows`: centre u in
  *    the bay, foot, width, height, m) in the reveal's shadow, `shade` of its tone, the sash frame included, so the glass reads set back. Pass 2 (p1: faint): shade .2, head
  *    .55, jamb .32 (were .35, .45, .28). */
-export const BALMORAL_W25_FACADE={soot:{top:[.55,13.5] as const,course:[.5,1.6] as const,streaks:.45,bands:[8.2,12.78,16.48,20.08,23.6] as const,streak:.8,along:5,lift:1.16},
- reveal:{head:.55,jamb:.32,shade:.2,windows:[[5.3,1.5,1.9],[9.2,1.5,2.6],[13.0,1.45,2.4],[16.7,1.4,2.2],[20.3,1.35,2.0]] as readonly (readonly [number,number,number])[]}} as const;
+// wave 26 (F6, F1; both frontage baselines f3184577: the Mound soot still light and even, x 40-520 y 120-415, R-wv2-b darker upper
+// storeys; the east end's glass still near flush, x 300-940 y 380-620, R-wv2-a2 deep reveals): the soot over the top storeys heavier and
+// from lower down (top .75 from 11 m, was .55 from 13.5), the course stains and streaks heavier (.6, .55; were .5, .45) and the clean
+// stone lifted 1.24 (was 1.16) so the walls' median holds; the reveals deeper and darker (head .8, jamb .46, shade .1; were .55, .32,
+// .2). ASSUMED, tuned from captures.
+// pass 2 (the p1 capture: the soot still faint at native size, the walls' median (127,114,97), under R-wv2-b's (146,129,108)): heavier
+// again (top .95 from 9.5 m, course .7, streaks .65) and the clean stone lifted 1.32.
+export const BALMORAL_W25_FACADE={soot:{top:[.95,9.5] as const,course:[.7,1.6] as const,streaks:.65,bands:[8.2,12.78,16.48,20.08,23.6] as const,streak:.8,along:5,lift:1.32},
+ reveal:{head:.8,jamb:.46,shade:.1,windows:[[5.3,1.5,1.9],[9.2,1.5,2.6],[13.0,1.45,2.4],[16.7,1.4,2.2],[20.3,1.35,2.0]] as readonly (readonly [number,number,number])[]}} as const;
 /** BALMORAL_W25_FACADE as GLSL for the facade's day program: `below` and `cornice` the texture's span (m), `bay` its width (m). */
 export function balmoralFacade25(below:number,cornice:number,bay:number):string{
  const F=BALMORAL_W25_FACADE,S=F.soot,R=F.reveal,f=(v:number)=>v.toFixed(4),span=below+cornice;
@@ -324,4 +331,49 @@ export function balmoralFacade25(below:number,cornice:number,bay:number):string{
 #endif
 // balmoral-facade-25-end
 #endif`;
+}
+/** Wave 26 (F6, F1; both frontage baselines f3184577; R-wv2-a2, R-wv2-b). Day-only, like BALMORAL_W22: compiled into the day programs
+ *  alone (waverley-frontage.ts), so the night programs keep their bytes. ASSUMED values, tuned from captures against the photos' boxes.
+ *  - `warm` (F6, s2: the east end's street fronts in shade, x 300-950 y 380-700, a cool grey-mauve, MEASURED wall median (98,84,74),
+ *    b/r 0.76; R-wv2-a2's shaded face stays a warmer red-brown): on the street fronts (world normal north or east, balmoralTone21's
+ *    tStreet) the hotel's stone, facade and paint alike (so walls, bays, gables and stacks part at no seam), times `warm` (linear).
+ *  - `attic` (F6, both scorers: the soot too light on the gables, Mound x 40-520 y 120-215; R-wv2-b darker gables and stacks): on the
+ *    Mound's faces (west, south) the hotel's paint stone darkened with height over the cornice, from `from` to `to` m over P, to `dark`
+ *    of its tone; one smooth function of height, so a stack and the gable under it part at no seam (wave 22's attic rule). */
+// pass 2 (the p1 capture: the tower's street faces, untinted, b/r 0.72 beside the body's 0.61, east end x 600-700 y 250-380): the warm
+// on the tower's stone too, texture and paint; the attic darker (.64, was .74; the Mound gables MEASURED only 139 -> 134)
+export const BALMORAL_W26={warm:[1.1,.97,.84] as const,attic:{from:28.5,to:36,dark:.64}} as const;
+/** BALMORAL_W26.warm as GLSL for a Lambert fragment program after its colour or map step: `gate` (a GLSL float) limits it to the hotel's
+ *  stone. Needs vNormal and the hemisphere light. */
+export function balmoralWarm26(gate:string):string{
+ const v3=(a:readonly number[])=>`vec3(${a.map(v=>v.toFixed(3)).join(',')})`;
+ return `
+// balmoral-warm-26-begin
+#if NUM_HEMI_LIGHTS > 0
+ {
+  float wFull = smoothstep(0.3,0.45,dot(hemisphereLights[0].skyColor,vec3(0.2126,0.7152,0.0722)))*(${gate});
+  vec3 wN = normalize((vec4(vNormal,0.0)*viewMatrix).xyz);
+  float wStreet = max(smoothstep(0.45,0.8,-wN.z),smoothstep(0.45,0.8,wN.x));
+  diffuseColor.rgb *= mix(vec3(1.0),${v3(BALMORAL_W26.warm)},wStreet*wFull);
+ }
+#endif
+// balmoral-warm-26-end`;
+}
+/** BALMORAL_W26.attic for the shared paint's day program (after frontagePaint25): `P` the hotel's street level. Needs vPaintStone,
+ *  vNormal, vViewPosition and the hemisphere light. */
+export function frontagePaint26(P:number):string{
+ const A=BALMORAL_W26.attic,f=(v:number)=>v.toFixed(3);
+ return `
+// frontage-26-begin
+#if NUM_HEMI_LIGHTS > 0
+ {
+  float aFull = smoothstep(0.3,0.45,dot(hemisphereLights[0].skyColor,vec3(0.2126,0.7152,0.0722)));
+  vec3 aN = normalize((vec4(vNormal,0.0)*viewMatrix).xyz);
+  float aH = (cameraPosition - vViewPosition*mat3(viewMatrix)).y-${f(P)};
+  float aHotel = step(vPaintStone.x,-0.5)*(1.0-step(1.5,vPaintStone.y));
+  float aMound = max(smoothstep(0.45,0.8,-aN.x),smoothstep(0.45,0.8,aN.z));
+  diffuseColor.rgb *= 1.0-${f(1-A.dark)}*smoothstep(${f(A.from)},${f(A.to)},aH)*aHotel*aMound*aFull;
+ }
+#endif
+// frontage-26-end`;
 }

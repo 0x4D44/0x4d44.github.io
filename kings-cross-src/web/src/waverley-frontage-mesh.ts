@@ -50,7 +50,7 @@ export function revolve(b:Batch,x:number,z:number,profile:readonly (readonly [nu
  * A flat slab cut to a 2D outline (any simple polygon, [across, y]) standing in a vertical plane: `origin` at across 0, `across` the in-plane
  * horizontal axis, `out` the plane's outward normal; the slab runs from the plane `depth` back (against `out`) to the plane itself.
  */
-export function slab(b:Batch,outline:readonly [number,number][],origin:V3,across:V3,out:V3,depth:number,color?:Rgb):void{
+export function slab(b:Batch,outline:readonly [number,number][],origin:V3,across:V3,out:V3,depth:number,color?:Rgb,edge?:V3):void{
  const at=(p:readonly [number,number],back:number):V3=>[origin[0]+across[0]*p[0]-out[0]*back,p[1],origin[2]+across[2]*p[0]-out[2]*back];
  const faces=THREE.ShapeUtils.triangulateShape(outline.map(p=>new THREE.Vector2(p[0],p[1])),[]);
  for(const f of faces){
@@ -61,7 +61,8 @@ export function slab(b:Batch,outline:readonly [number,number][],origin:V3,across
  for(let i=0;i<outline.length;i++){
   const p=outline[i],q=outline[(i+1)%outline.length],dx=q[0]-p[0],dy=q[1]-p[1],l=Math.hypot(dx,dy);if(l<1e-6)continue;
   // in-plane edge normal, outward from the outline, lifted into 3D
-  const s=area>0?1:-1,nx=s*dy/l,ny=-s*dx/l,n:V3=unit([across[0]*nx,ny,across[2]*nx]);
+  // `edge`: every edge face shaded with this normal instead (waverley-frontage-balmoral.ts gableWing's `flat`)
+  const s=area>0?1:-1,nx=s*dy/l,ny=-s*dx/l,n:V3=edge??unit([across[0]*nx,ny,across[2]*nx]);
   b.poly([at(p,0),at(q,0),at(q,depth),at(p,depth)],undefined,{normal:n,color});
  }
 }
