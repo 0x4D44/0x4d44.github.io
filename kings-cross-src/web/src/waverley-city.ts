@@ -857,6 +857,10 @@ export class PartyWalls {
 /** ASSUMED: the Old Town (the blocks whose centre lies south of OLD_TOWN_Z, the ridge from the Castle to the Canongate) has crow-stepped
  *  gables on a CROW_SHARE of its pitched tenement roofs, and roofVariety's pitches and stacks (R-wv3-c2, -c3); the New Town's Georgian terraces have none. */
 export const OLD_TOWN_Z=120,CROW_SHARE=.5;
+/** W27 C5 (both city scorers, 1abe832f, C5 gap 2: the far ridge "a regular comb of equal stacks on flat-ish slabs", panorama x 0-640,
+ *  y 340-470; R-wv3-c2: crow-stepped gable ends along the crest): the crest blocks (OLD_TOWN_GABLETS.ids) crow-step their gable ends
+ *  always, not on CROW_SHARE of them. ASSUMED. */
+export const CREST_CROW=true;
 /** W17 C5 (both city scorers, 1e96ba5b, and the w16 oldtown p2 scorer: the panorama's Old Town "does not stack in tiers", its near roofs
  *  flat dark tops, panorama x 0-650, y 370-470; R-wv3-c2, -c3): MEASURED (Node raycast from the panorama eye) the front of that band, y
  *  410-480, is the ridge's north slope east of North Bridge (Market Street, East Market Street and Jeffrey Street, block centres z 72-99,
@@ -959,7 +963,7 @@ const nearDormers=(id:string):RoofVariety|undefined=>{const F=NEAR_DORMERS.facin
  *  heights. Never on a party wall (a neighbour's outline just outside), never within `clear` m of a dormer (which gives way) or a stack.
  *  No storeys are added: the walls stay at LiDAR's heights, a gable is a wall head. ASSUMED layout. */
 export const OLD_TOWN_GABLETS={ids:['relation/1013995','way/294344731','way/289728726','way/42261851','way/5352479','way/694033136','way/70955020','way/70881211','way/70870585','way/289766257','way/827355660','way/70836441','way/70881208','way/69907228','way/934420643','way/42967867','way/288924177','way/70870591','way/289766259','way/288813516','way/69907224','way/69907227','way/289728725','way/1576188744','way/288813522','way/289940593','way/294018002','way/70881220'],
- eye:[365,-301] as Pt,cos:.3,lot:[7,12],share:.85,width:[.42,.6],hw:[1.3,3.2],pitch:1,crow:.5,steps:3,margin:.3,front:3.5,over:[1.2,2.6],roof:.9,warm:[1.1,1,.84],stack:{half:2.2,above:1,across:[1.8,2.6],pots:[3,6],pot:.7},eyes:[[70,17.9,-185],[122,19,-54],[114.4,14.4,-70],[365,45.4,-301],[-600,12.4,30],[345,2.5,-63.5],[38,18,-67],[125.5,16.7,35],[-240,5.8,10],[-57.4,10.5,70],[-296.4,8.6,122.9],[16.6,17.5,-126.3],[85,1.4,-34.8],[73.5,2.5,21.2],[20,2.5,35.3],[290,2.5,-51.6],[119,2.5,5],[-30,2.5,59.5]] as readonly (readonly [number,number,number])[],depth:[1.8,3],height:[1.5,2.4],clear:1.2} as const;
+ eye:[365,-301] as Pt,cos:.3,lot:[7,12],share:.85,dutch:.6,width:[.42,.6],hw:[1.3,3.2],pitch:1,crow:.5,steps:3,margin:.3,front:3.5,over:[1.2,2.6],roof:.9,warm:[1.1,1,.84],stack:{half:2.2,above:1,across:[1.8,2.6],pots:[3,6],pot:.7},eyes:[[70,17.9,-185],[122,19,-54],[114.4,14.4,-70],[365,45.4,-301],[-600,12.4,30],[345,2.5,-63.5],[38,18,-67],[125.5,16.7,35],[-240,5.8,10],[-57.4,10.5,70],[-296.4,8.6,122.9],[16.6,17.5,-126.3],[85,1.4,-34.8],[73.5,2.5,21.2],[20,2.5,35.3],[290,2.5,-51.6],[119,2.5,5],[-30,2.5,59.5]] as readonly (readonly [number,number,number])[],depth:[1.8,3],height:[1.5,2.4],clear:1.2} as const;
 /** A gable-head stack (OLD_TOWN_GABLETS.stack): `across` m wide along the wall, its stone `top` `above` m over the apex and its `foot`
  *  where it meets the head (on a crow gable, on the shoulders of the step under the top one, so it stands one step plus `above` clear;
  *  on a plain one, on the rake under its ends, no more than 1.2 m under the apex), with pots at the offsets `pots`, each 0.25 m wide, at least 0.3 m apart. Landing scorer,
@@ -1010,7 +1014,7 @@ export function oldTownGablets(id:string,plan:RoofPlan,ring:readonly Pt[],holes:
    // and `stack.half` m, a stack's half-length across its ridge, of the eye's line through it) carries a stack with its pots on its head,
    // as Old Town wall-head gables do (R-wv3-c2, -c3); the stack behind stays as on BASE
    const stack=plan.chimneys.some(c=>G.eyes.some(([ex,,ez])=>{const l=Math.hypot(x-ex,z-ez)||1,e:Pt=[(x-ex)/l,(z-ez)/l],dx=c.x-x,dz=c.z-z;return dx*e[0]+dz*e[1]>0&&Math.abs(dx*e[1]-dz*e[0])<hw+G.stack.half;}));
-   out.push(stack?{...g,stack:true}:g);}}
+   out.push({...g,...stack?{stack:true}:{},...!steps&&F(8)<G.dutch?{dutch:true}:{}});}} // W27 (DUTCH_HEAD): a share of the plain heads shaped, a head stack standing on its shoulders
  return out;
 }
 export function oldTownBand(id:string,band:readonly [number,number,number],old:boolean):readonly [number,number,number]{
@@ -1573,7 +1577,8 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
      for(let i=0;i<n;i++){const a=size.across*P.row*((i+.5)/n-.5),hh=Q.height*(1+((mixedHash(`${b.id}#${k}#pot${i}`)>>>6)%1000/1000-.5)*2*Q.vary);chimney(plainWalls,{x:at.x+v[0]*a,z:at.z+v[1]*a,y:top},plan.u,top-.05,pc,{along:Q.can,across:Q.can,above:hh});}} // W26 pass 2 (POT_ROWS)
     else{const st=nearPots(at,NEAR_POTS.stone),tn=st?[NEAR_POTS.cope.tone,NEAR_POTS.cope.tone,NEAR_POTS.cope.tone]:P.tone;chimney(plainWalls,{x:at.x,z:at.z,y:top},plan.u,top-.05,[color[0]*tn[0],color[1]*tn[1],color[2]*tn[2]],{along:P.side,across:size.across*P.row,above:P.height});}}}
   // W18 (NEAR_DORMERS): the near houses' gable ends crow-stepped too (R-wv3-c2; own capture p3: visible at panorama x 760-790, y 450-470)
-  if((variety&&((mixedHash(b.id)>>>23)%100)/100<CROW_SHARE||!style&&!!nearDormers(b.id))&&plan.chimneys.length&&!plain)crowSteps(plainWalls,plan,b.outer,color);
+  // W27 C5 (CREST_CROW): the crest blocks (OLD_TOWN_GABLETS.ids, the panorama's roofline) crow-step every gable end they have
+  if((variety&&(((mixedHash(b.id)>>>23)%100)/100<CROW_SHARE||CREST_CROW&&(OLD_TOWN_GABLETS.ids as readonly string[]).includes(b.id))||!style&&!!nearDormers(b.id))&&plan.chimneys.length&&!plain)crowSteps(plainWalls,plan,b.outer,color);
   // W19 C5 (OLD_TOWN_GABLETS): wall-head gables; a dormer within reach of one gives way
   // own capture p1b (panorama x 147-187, y 400-404): a gable's little roof in the slates read as black slashes between the heads, seen
   // near edge-on: it is drawn in the ashlar at OLD_TOWN_GABLETS.roof of the stone, a stone-capped head (own capture p2: toned stone on the

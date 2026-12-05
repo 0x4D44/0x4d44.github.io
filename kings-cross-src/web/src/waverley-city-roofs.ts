@@ -227,7 +227,12 @@ export function chimney(batch:Batch,at:{x:number;z:number;y:number},u:Pt,eave:nu
  *  to a back gable standing on the roof there, its cheeks closing down onto the roof below. No window (landing scorer, w19 oldtown2
  *  p2: a gable's one dark pane read as a spot, wv-balmoral-east-end x 94-98, y 587-595, wv-north-bridge-west x 844-855, y 94-102). ASSUMED. */
 export const GABLET_CHEEK=1.2;
-export interface Gablet {x:number;z:number;y:number;n:Pt;hw:number;height:number;gable:number;steps:number;depth:number;/** W19: it carries a stack on its head (waverley-city.ts OLD_TOWN_GABLETS.stack) */stack?:boolean}
+/** W27 C5 (both city scorers, 1abe832f, C5 gap 2: the ridge wants "crow-stepped and Dutch gable ends", R-wv3-c2): a Dutch (shaped)
+ *  head, in place of a plain one: full width up `shoulder` of its gable, a neck `neck` of its half-width up to `top` of the gable, and a
+ *  pediment `cap` of its half-width wide to the apex; each tier stands outside the straight rake, so the outline reads shouldered,
+ *  front and back faces as a crow head's. ASSUMED proportions. */
+export const DUTCH_HEAD={shoulder:.35,neck:.55,top:.8,cap:.66} as const;
+export interface Gablet {x:number;z:number;y:number;n:Pt;hw:number;height:number;gable:number;steps:number;depth:number;/** W19: it carries a stack on its head (waverley-city.ts OLD_TOWN_GABLETS.stack) */stack?:boolean;/** W27: a Dutch head (DUTCH_HEAD) */dutch?:boolean}
 /** How far along the plan direction -n from (x, z) the roof `at` first reaches `y` (bisection over `reach` m), or `reach`. */
 // W19 p3 (landing scorer, w19 oldtown2 p2: a 30 m stone fin across a slate slope, wv-overview x 636-643, y 490-524): testing only the
 // reach's far end, which can lie past the ridge on the falling slope, gave up and ran the gable's roof the whole reach; march in to the
@@ -243,7 +248,12 @@ export function gablet(front:Batch,roof:Batch,g:Gablet,at:(x:number,z:number)=>n
  // (86,80,68); wv-balmoral-east-end x 94-98, y 587-595): the cheeks, turned from the sun, at GABLET_CHEEK of the stone, so one head reads one tone
  const side0:Rgb=[color[0]*GABLET_CHEEK,color[1]*GABLET_CHEEK,color[2]*GABLET_CHEEK];
  // the gable's head at the plane k: a triangle, or `steps` crow steps a side (each standing over the roof line at its outer edge)
- const head=(k:number,face:V3,c:Rgb)=>{if(!g.steps){front.poly([P(-hw,k,top),P(hw,k,top),P(0,k,ridge)],[[0,0],[2*hw,0],[hw,g.gable]],{facing:face,color:c});return;}
+ const head=(k:number,face:V3,c:Rgb)=>{if(g.dutch&&!g.steps){const D=DUTCH_HEAD,y1=top+g.gable*D.shoulder,y2=top+g.gable*D.top,a=hw*D.neck,b=hw*D.cap;
+   for(const fc of k===0?[face,behind]:[face]){const cc=fc===face?c:dark;
+    front.poly([P(-hw,k,top),P(hw,k,top),P(hw,k,y1),P(-hw,k,y1)],[[0,0],[2*hw,0],[2*hw,y1-top],[0,y1-top]],{facing:fc,color:cc});
+    front.poly([P(-a,k,y1),P(a,k,y1),P(a,k,y2),P(-a,k,y2)],[[hw-a,y1-top],[hw+a,y1-top],[hw+a,y2-top],[hw-a,y2-top]],{facing:fc,color:cc});
+    front.poly([P(-b,k,y2),P(b,k,y2),P(0,k,ridge)],[[hw-b,y2-top],[hw+b,y2-top],[hw,g.gable]],{facing:fc,color:cc});}return;}
+  if(!g.steps){front.poly([P(-hw,k,top),P(hw,k,top),P(0,k,ridge)],[[0,0],[2*hw,0],[hw,g.gable]],{facing:face,color:c});return;}
   const s=hw/g.steps,r=g.gable/g.steps;for(let i=0;i<g.steps;i++){const a=hw-i*s,y0=top+i*r,y1=y0+r;front.poly([P(-a,k,y0),P(a,k,y0),P(a,k,y1),P(-a,k,y1)],[[0,0],[2*a,0],[2*a,r],[0,r]],{facing:face,color:c});
    if(k===0)front.poly([P(-a,k,y0),P(a,k,y0),P(a,k,y1),P(-a,k,y1)],[[0,0],[2*a,0],[2*a,r],[0,r]],{facing:behind,color:dark});}};
  front.poly([P(-hw,0,g.y),P(hw,0,g.y),P(hw,0,top),P(-hw,0,top)],[[0,0],[2*hw,0],[2*hw,g.height],[0,g.height]],{facing,color});head(0,facing,color);
