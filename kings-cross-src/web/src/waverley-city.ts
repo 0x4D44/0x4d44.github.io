@@ -1043,6 +1043,12 @@ export function stackRhythm(id:string,k:number):{above:number;across:number;shif
  *  show the flat roofs of the offices and deep blocks pale grey, felt, asphalt and lead, lighter than the slates): a flat roof on
  *  Waverley's fabric (not the Castle's) takes `tone` times its slates. ASSUMED. */
 export const FLAT_ROOF={tone:1.7} as const;
+/** W27 C5 (both city scorers, 1abe832f, C5 gap 4 and the w26 fabric p3 scorer: "roofs one even dark slate"; wv-overview: the sooted
+ *  walls merge with the slates; R-wv3-c2, -c3: lead flats and paler slates among the dark): an Old Town block's slates (not the Castle's)
+ *  are paler on some blocks, by a hash of the block (`kinds`: a share and a tone, the rest 1), and a platform roof's level top (a face
+ *  whose normal rises past `level`) is lead, `lead` times its slates, per face, so a slope keeps its slate. ASSUMED shares and tones. */
+export const OLD_TOWN_ROOF_TONES={kinds:[{share:.12,tone:1.45},{share:.25,tone:1.2}],lead:[1.5,1.55,1.62],level:.995} as const;
+export const oldTownRoofTone=(id:string):number=>{const r=((mixedHash(`${id}#roofkind`)>>>9)%1000)/1000;let acc=0;for(const k of OLD_TOWN_ROOF_TONES.kinds){acc+=k.share;if(r<acc)return k.tone;}return 1;};
 /** W12 C5 (both scorers: uniform window grids, panorama x 1030-1280, y 380-480, every bay the same; R-wv3-c3: a frontage is a row of
  *  buildings, each its own bays and storeys): a windowed block's wall edge of `min` m or more is cut into lots `width` m wide (the last
  *  takes the rest), and every wall face, lot or edge, takes its own FACADE_RHYTHM (bay, storey and shift) by a hash of the block and the
@@ -1238,10 +1244,42 @@ export const blockSoot=(id:string):number=>{const A=FACADE_AGE;return A.amount[0
  *  ruling: the w3 band, the Castle's walls 1.2-2.4 times the city's, stands, waverley-city-w3.test.ts): a `clean` share of the Old Town
  *  blocks, by a hash of the block (not in stripes), are cleaned cream ashlar, their stone `cream` times as light; the rest grime by
  *  `dark` times their blockSoot. Own capture fab4: `dark` .5 on every block put the city at 0.606 against the Castle's 1.591 (2.63). */
-export const OLD_TOWN_GRIME={dark:.32,floor:.3,clean:.3,cream:1.14} as const;
+/** W27 C5 (both city scorers, 1abe832f, C5 gap 3: the cream against the soot "barely registers at panorama distance"; R-wv3-c3: the
+ *  Cockburn Street fronts a warm buff beside cold grey-black neighbours): `cream` 1.14 to 1.3, and the hue split: a cleaned block's stone
+ *  takes `buff` (warm), a grimed one's `cold` (grey-black, a touch blue). ASSUMED, after R-wv3-c3; the w3 band holds (the city lighter). */
+export const OLD_TOWN_GRIME={dark:.32,floor:.3,clean:.3,cream:1.3,buff:[1.06,1,.84],cold:[.96,.99,1.05]} as const;
 export const oldTownGrime=(id:string,stone:readonly number[]):number=>{const G=OLD_TOWN_GRIME,l=lumOf(stone);
  if(((mixedHash(`${id}#clean`)>>>7)%1000)/1000<G.clean)return G.cream;
  return Math.min(1,Math.max(1-G.dark*blockSoot(id),l>0?G.floor/l:1));};
+/** W27 C5 (both city scorers, 1abe832f, C5: "one punched window grid on every face", panorama x 1030-1280, y 390-500, the
+ *  wv-north-bridge-west tenements, the near block in wv-calton-hill-from-north-bridge x 0-510; "add string courses, a shopfront band and
+ *  less exact grids"; R-wv3-c2, -c3: Edinburgh's tenements carry a cill course, a band over the ground floor and a cornice under the
+ *  eave): each face with fabricAge takes one of three dressings by its id, so neighbours differ: a cill course under every storey's
+ *  windows (`cill`, `share[0]` of the faces), a heavy band over the ground storey (`floor`, the next `share[1]`) with channelled
+ *  (rusticated) ashlar under it (`rustic`: `lines` joints a storey), or none; and every face a lit cornice in its head (`cornice`). A
+ *  band's stone is `lit` times the wall's, its shadow under it `shade` times, in storeys of the face's map. Every band is box-filtered
+ *  over the pixel's footprint (fwidth), so a band under a pixel fades to its mean and never beads (wave-26 lesson). ASSUMED sizes. */
+export const STRING_COURSES={share:[.4,.35],cill:{band:[.1,.17],shadow:.03},floor:{band:[0,.12],shadow:.035},cornice:{band:.07,shadow:.02},lit:1.16,shade:.7,rustic:{lines:4,width:.06,tone:.8}} as const;
+const STRING_COURSES_GLSL=(()=>{const S=STRING_COURSES,n=(x:number)=>x.toFixed(4);
+ // the share of the pixel's footprint [f-w/2, f+w/2] inside [a, b]
+ const cov=(f:string,w:string,a:string,b:string)=>`clamp( ( min( ${b}, ${f} + 0.5 * ${w} ) - max( ${a}, ${f} - 0.5 * ${w} ) ) / ${w}, 0.0, 1.0 )`;
+ return `  float scS = fract( vFabricAge.z * 5.13 );
+  float scW = max( fwidth( ageU.y ), 0.0001 );
+  float scV = ageU.y;
+  float scRow = floor( scV );
+  float scF = scV - scRow;
+  float scA = step( scS, ${n(S.share[0])} );
+  float scB = step( ${n(S.share[0])}, scS ) * step( scS, ${n(S.share[0]+S.share[1])} );
+  float scLit = scA * ${cov('scF','scW',n(S.cill.band[0]),n(S.cill.band[1]))};
+  float scShade = scA * ${cov('scF','scW',n(S.cill.band[0]-S.cill.shadow),n(S.cill.band[0]))};
+  scLit += scB * ${cov('scV','scW',n(1+S.floor.band[0]),n(1+S.floor.band[1]))};
+  scShade += scB * ${cov('scV','scW',n(1+S.floor.band[0]-S.floor.shadow),n(1+S.floor.band[0]))};
+  float scR = fract( scF * ${n(S.rustic.lines)} );
+  float scRust = scB * step( scRow, 0.0 ) * step( 0.0, scV ) * ( 1.0 - ageIn ) * ( ${cov('scR',`scW * ${n(S.rustic.lines)}`,'0.0',n(S.rustic.width))} );
+  scLit += ${cov('ageTop','scW','0.0',n(S.cornice.band))};
+  scShade += ${cov('ageTop','scW',n(S.cornice.band),n(S.cornice.band+S.cornice.shadow))};
+  diffuseColor.rgb *= 1.0 + ageOn * ( ${n(S.lit-1)} * min( scLit, 1.0 ) - ${n(1-S.shade)} * min( scShade, 1.0 ) - ${n(1-S.rustic.tone)} * scRust );`;
+})();
 export const FACADE_AGE_GLSL=(()=>{const g=FACADE_GLASS.stone,A=FACADE_AGE,n=(x:number)=>x.toFixed(4),P=A.panes;
  const pick=P.map((p,k)=>`  if ( agePk == ${k}.0 ) agePn = vec2( ${p[0].toFixed(1)}, ${p[1].toFixed(1)} );`).join('\n');
  return `
@@ -1283,6 +1321,7 @@ ${pick}
   float ageBlank = step( fract( sin( ageC.x * 3.77 + vFabricAge.z * 61.3 ) * 43758.5453 ), ${n(A.blank)} ) * step( 0.5, ageC.x - 2.0 * floor( ageC.x * 0.5 ) );
   diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( ${new THREE.Color(CITY_TEXTURES.stone.average).toArray().map(n).join(', ')} ) / max( sampledDiffuseColor.rgb, vec3( 0.02 ) ), ageOn * ageIn * ageBlank * ageFar );
   float ageTop = vFabricAge.x - ageU.y;
+${STRING_COURSES_GLSL}
   float ageCor = 1.0 - smoothstep( 0.0, ${n(A.under)}, ageTop );
   float ageS = fract( sin( floor( ageU.x * ${A.streak.toFixed(1)} ) * 17.17 + vFabricAge.z * 53.1 ) * 43758.5453 );
   float ageDrip = mix( smoothstep( 0.5, 1.0, ageS ) * ( 1.0 - smoothstep( 0.0, ${n(A.run)}, ageTop ) ), 0.08 * ( 1.0 - smoothstep( 0.0, ${n(A.run)}, ageTop ) ), ageFar );
@@ -1434,7 +1473,7 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
   // W11: the wall's stone and band lifted to STONE_FLOOR, or a modern block's pale stone (MODERN_STONE)
   const modern=!!stone&&modernBlock(b),band=stone?flooredBand(stone,band0):band0,sb:readonly number[]=stone?(modern?MODERN_STONE.rgb:b.id===CALTON_ROAD_BLOCK.id?CALTON_ROAD_BLOCK.stone:sliverBlock(b,h)?SLIVER.stone:namedCool(weatheredStone([stone[0]*band[0],stone[1]*band[1],stone[2]*band[2]],b.id),b.id)):[1,1,1];
   const R=CASTLE_RUBBLE.walls,color:Rgb=castle&&stone?[blockColor[0]*R[0],blockColor[1]*R[1],blockColor[2]*R[2]]:stone?[blockColor[0]*sb[0]*tone[0]*lift,blockColor[1]*sb[1]*tone[1]*lift,blockColor[2]*sb[2]*tone[2]*lift]:blockColor;
-  {const k=oldTown&&!castle&&!modern&&!plain&&!ruin&&stone&&b.id!==CALTON_ROAD_BLOCK.id?oldTownGrime(b.id,[sb[0]*lift,sb[1]*lift,sb[2]*lift]):1;color[0]*=k;color[1]*=k;color[2]*=k;} // W26 pass 2 (OLD_TOWN_GRIME)
+  {const g=oldTown&&!castle&&!modern&&!plain&&!ruin&&stone&&b.id!==CALTON_ROAD_BLOCK.id,k=g?oldTownGrime(b.id,[sb[0]*lift,sb[1]*lift,sb[2]*lift]):1,hue=!g?[1,1,1]:k===OLD_TOWN_GRIME.cream?OLD_TOWN_GRIME.buff:OLD_TOWN_GRIME.cold;color[0]*=k*hue[0];color[1]*=k*hue[1];color[2]*=k*hue[2];} // W27: the hue split (OLD_TOWN_GRIME.buff, .cold) // W26 pass 2 (OLD_TOWN_GRIME)
   const slates:Rgb=castle?[roofColor[0]*CASTLE_TONE.roof[0],roofColor[1]*CASTLE_TONE.roof[1],roofColor[2]*CASTLE_TONE.roof[2]]:[roofColor[0]*bs[0],roofColor[1]*bs[1],roofColor[2]*bs[2]];
   // One foundation plane, ASSUMED 0.15m rendering sink. Elevated OSM parts keep their real
   // min_height void; terrain never pulls individual wall corners into shards.
@@ -1488,7 +1527,11 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
     const pier=M[0]-(FACADE_GLASS.stone[1]-FACADE_GLASS.stone[0])*M[0]-2*FACE_COLS.frame,ru=facadeRhythm(b.id,oldTown).u,cu=roof<sill?faceCols(2*len,ru):{u:Math.min(ru,pier/(2*len)),shift:-len*Math.min(ru,pier/(2*len))};
     for(let j=i;j<i+8&&j<buildings.uvs.length;j+=2){buildings.uvs[j]=buildings.uvs[j]*cu.u+cu.shift+half*len*cu.u;buildings.uvs[j+1]=buildings.uvs[j+1]*M[1]/st;}continue;}
    for(let j=i;j<i+8&&j<buildings.uvs.length;j+=2){buildings.uvs[j]=buildings.uvs[j]*c.u+c.shift;buildings.uvs[j+1]=(buildings.uvs[j+1]-(anchor-wallFoot))*g.v+g.shift;}
-   if(!modern&&!castle){let tv=-Infinity;for(let j=i+1;j<i+8&&j<buildings.uvs.length;j+=2)tv=Math.max(tv,buildings.uvs[j]);const a=facadeAge(b.id,!face?b.id:`${b.id}#${face}`,tv);for(let q=0;q<4;q++)ages.splice((k-lotFrom+q)*3,3,...a);}}
+   if(!modern&&!castle){let tv=-Infinity;for(let j=i+1;j<i+8&&j<buildings.uvs.length;j+=2)tv=Math.max(tv,buildings.uvs[j]);const a=facadeAge(b.id,!face?b.id:`${b.id}#${face}`,tv);
+    // W27 (STRING_COURSES): each vertex the top of its own upright edge (the vertex above or below it), so a cornice and the head's
+    // soot follow a raked head along its slope, not the face's highest corner
+    for(let q=0;q<4;q++){const vq=k+q;let top=tv;for(let r=0;r<4;r++){const vr=k+r;if(r!==q&&vr*2+1<buildings.uvs.length&&Math.abs(P[vq*3]-P[vr*3])+Math.abs(P[vq*3+2]-P[vr*3+2])<1e-6){top=Math.max(buildings.uvs[vq*2+1],buildings.uvs[vr*2+1]);break;}}
+     ages.splice((k-lotFrom+q)*3,3,top,a[1],a[2]);}}}
   if(!style&&!plain&&!modern&&cityToned(b)&&area>=FRONTAGE_RUNS.area)frontageRuns(buildings,wallFrom/3,b.id,b.outer,band,stone!,oldTown&&!castle); // the mapped outline: a crease never starts a run
   if(!style&&!plain){
    const phase=cityBlockHash(b.id)*0.61803398875, seed=phase-Math.floor(phase);
@@ -1508,7 +1551,9 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
    for(let k=0;k<turret.length;k++){const j=(k+1)%turret.length;buildingTops.quadUV([turret[k][0],e,turret[k][1]],[turret[j][0],e,turret[j][1]],[cone[j][0],e,cone[j][1]],[cone[k][0],e,cone[k][1]],undefined,[0,-1,0]);}}
   // slates vary a little block to block (ASSUMED, R-wv3-c: weathered grey slate, some darker, some bluer)
   const flatTone=!style&&!castle&&plan.shape==='flat'?FLAT_ROOF.tone:1; // W12 C5: flat roofs paler than slate (FLAT_ROOF)
-  for(let i=roofFrom;i<buildingTops.colors.length;i+=3){buildingTops.colors[i]*=slates[0]*flatTone;buildingTops.colors[i+1]*=slates[1]*flatTone;buildingTops.colors[i+2]*=slates[2]*flatTone;}
+  const roofKind=oldTown&&!castle?oldTownRoofTone(b.id):1;if(roofKind!==1)for(let c=0;c<3;c++)slates[c]*=roofKind; // W27 C5 (OLD_TOWN_ROOF_TONES)
+  for(let i=roofFrom;i<buildingTops.colors.length;i+=3){const lead=oldTown&&!castle&&planes&&buildingTops.normals[i+1]>OLD_TOWN_ROOF_TONES.level?OLD_TOWN_ROOF_TONES.lead:[1,1,1];
+   buildingTops.colors[i]*=slates[0]*flatTone*lead[0];buildingTops.colors[i+1]*=slates[1]*flatTone*lead[1];buildingTops.colors[i+2]*=slates[2]*flatTone*lead[2];}
   const gablets=oldTown&&!castle&&!modern&&!plain&&!ruin&&!b.minHeight?oldTownGablets(b.id,plan,outer,holes,party):[]; // W19 (OLD_TOWN_GABLETS)
   if(!pavilion&&!ruin)for(const [k,c]of plan.chimneys.entries()){ // stacks are plain ashlar, not windowed fabric
    if(style){chimney(plainWalls,c,plan.u,plan.eave,color,variety?.stack);continue;}
