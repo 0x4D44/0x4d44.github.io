@@ -20,7 +20,8 @@ test('W29 S3 2: the guidance strip lifted toward the flags, its rims eased into 
  const m=new THREE.MeshLambertMaterial({map:new THREE.Texture()});addGuideWear(m);const fs=compile(m).fragmentShader;
  const body=fs.split('waverley-guide-wear-begin')[1]!.split('waverley-guide-wear-end')[0]!;
  assert.ok(body.indexOf('w29Rim')>body.indexOf('if (vMapUv.x >'),'inside the strip\'s band only');
- assert.ok(P.guide.every(k=>k>1.15&&k<2.2)&&P.guide[0]>=P.guide[1]&&P.guide[1]>=P.guide[2]&&P.guideEdge.edge>1&&P.guideEdge.edge<1.25&&P.guideEdge.soft>0&&P.guideEdge.soft<=.6,'lower contrast, soft rims, a core kept');
+ assert.ok(P.guide.every(k=>k>1.15&&k<2.2)&&P.guide[0]>=P.guide[1]&&P.guide[1]>=P.guide[2]&&P.guideEdge.edge>1&&P.guideEdge.edge<=1.12&&P.guideEdge.soft>0&&P.guideEdge.soft<=.6,'lower contrast, soft rims, a core kept');
+ assert.ok(fs.includes('reflectedLight.directDiffuse *= 0.9500; // wave 29 pass 4'),'the paving\'s sun share');
  assert.match(body,/float w29Rim = 1\.0 - smoothstep\(0\.0, 0\.4500, 2\.0 \* min\(w29Across, 1\.0 - w29Across\)\);/);
 });
 

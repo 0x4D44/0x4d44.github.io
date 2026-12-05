@@ -1965,7 +1965,11 @@ export const WAVERLEY_W28_PLATFORMS={halo:{centre:2.27,reach:[.55,1.35] as const
  * behind the coper 0.84 of the flags, BASE 0.86): `guide` per channel (sRGB-ish warm, red most) for about 0.9 of the paving, so the rims
  * meet the paving rather than standing over it; `joint.pixel`: where the map's joint is under a pixel wide, the pixel joint lifted by `base`
  * plus `cover` times the share of the pixel the 2-texel joint covers; `edge.dark` .12 -> .2. */
-export const WAVERLEY_W29_PLATFORMS={tone:[1.47,1.43,1.37] as const,guide:[1.92,1.8,1.76] as const,guideEdge:{soft:.45,edge:1.18},joint:{lift:.1,near:[1.2,2.4] as const,pixel:{base:.035,cover:.1}},
+/* Pass 4 (own capture p2, MEASURED wv-north-bridge-side y 700, the open island in sun: the strip 167-170 with a 178 rim against the paving
+ * beside it 163-166, a pale line; under the roof it sat at 0.91): the strip takes the paving's sun share (WAVERLEY_W27_PAVING.sun, which
+ * the paving has and the strip had not), `guide` a step down and the rims' `edge` 1.18 -> 1.1, so it stays a shade under the paving in sun
+ * and in shade. */
+export const WAVERLEY_W29_PLATFORMS={tone:[1.47,1.43,1.37] as const,guide:[1.78,1.66,1.62] as const,guideEdge:{soft:.45,edge:1.1},joint:{lift:.1,near:[1.2,2.4] as const,pixel:{base:.035,cover:.1}},
  edge:{band:[.25,.4,1.2,1.7] as const,dark:.2,warm:.035,low:.55,size:2.1}} as const;
 export function addFlagWear(material:THREE.MeshLambertMaterial,edges:readonly (readonly [Pt,Pt])[]=[]):void{
  const before=material.onBeforeCompile,key=material.customProgramCacheKey(),W=WAVERLEY_W11_FLAG_WEAR,f=(x:number)=>x.toFixed(4),SW=WAVERLEY_W20_SLAB_WEAR,W21=WAVERLEY_W21_SLAB_WEAR;
@@ -2116,6 +2120,10 @@ export function addGuideWear(material:THREE.MeshLambertMaterial):void{
 float guideWearHash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float guideWearNoise(vec2 p){vec2 i=floor(p),q=fract(p);q=q*q*(3.0-2.0*q);
  return mix(mix(guideWearHash(i),guideWearHash(i+vec2(1.0,0.0)),q.x),mix(guideWearHash(i+vec2(0.0,1.0)),guideWearHash(i+vec2(1.0,1.0)),q.x),q.y);}`)
+   .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
+#ifdef USE_MAP
+if (vMapUv.x > ${u0}) reflectedLight.directDiffuse *= ${f(WAVERLEY_W27_PAVING.sun)}; // wave 29 pass 4: the strip takes the paving's sun share (WAVERLEY_W29_PLATFORMS)
+#endif`)
    .replace('#include <map_fragment>',`#include <map_fragment>
 // waverley-guide-wear-begin (wave 27 pass 4, WAVERLEY_W27_PAVING.strip)
 #ifdef USE_MAP
