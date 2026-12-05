@@ -150,15 +150,22 @@ export const ringSide=(r:readonly Pt[]):number=>{let s=0;for(let i=0;i<r.length;
  *  windowed walls as one whole bay of the facade map (a sash in its surround, lit at night as the walls' panes are), its gable in the
  *  ashlar, and its cheeks and roof in the slates' map in plan metres, toned as the block's slates (they were drawn after the slates'
  *  tone, on one unlit texel). */
+/** pass 2b (own capture f3: the front, one whole bay at about 5 px, read as plain stone, the sash lost in the mip): the front shows the
+ *  middle `u`, `v` of the bay, the sash filling most of it under a thin surround; the cheeks take the slope's normal (`cheekNormal`:
+ *  ROOF_STOREY's 50 degree pitch, sin and cos). ASSUMED. */
+export const STOREY_DORMER={u:[.22,.78],v:[.18,.97],cheekNormal:[Math.sin(ROOF_STOREY.pitchDeg*Math.PI/180),Math.cos(ROOF_STOREY.pitchDeg*Math.PI/180)]} as const;
 function storeyDormer(walls:Batch,ashlar:Batch,tops:Batch,d:{x:number;z:number;y:number;n:Pt},at:(x:number,z:number)=>number,color:Rgb,slates:Rgb,
  attrs:{seed:number;wallWindowData:number[];fabricLot:number[];fabricAge:number[]}):void{
  const front=new Batch({colored:true}),k0=tops.positions.length/3;dormer(front,tops,d,at,color);
  const P=front.positions,V=(i:number):V3=>[P[i*3],P[i*3+1],P[i*3+2]],facing:V3=[d.n[0],0,d.n[1]],t:Pt=[-d.n[1],d.n[0]],hw=DORMER.width/2;
  const quad=[0,1,2,3].map(V),w0=walls.positions.length/3;
- walls.poly(quad,quad.map(q=>[((q[0]-d.x)*t[0]+(q[2]-d.z)*t[1]+hw)/DORMER.width,(q[1]-d.y)/DORMER.height] as [number,number]),{facing,color});
+ const U=STOREY_DORMER.u,Vv=STOREY_DORMER.v;walls.poly(quad,quad.map(q=>[U[0]+(U[1]-U[0])*((q[0]-d.x)*t[0]+(q[2]-d.z)*t[1]+hw)/DORMER.width,Vv[0]+(Vv[1]-Vv[0])*(q[1]-d.y)/DORMER.height] as [number,number]),{facing,color});
  for(let i=w0;i<walls.positions.length/3;i++){attrs.wallWindowData.push(attrs.seed,0);attrs.fabricLot.push(1,1,1);attrs.fabricAge.push(...FACADE_AGE.off);}
  ashlar.poly([4,5,6].map(V),undefined,{facing,color});
- for(let i=k0;i<tops.positions.length/3;i++){tops.uvs[i*2]=tops.positions[i*3];tops.uvs[i*2+1]=tops.positions[i*3+2];for(let c=0;c<3;c++)tops.colors[i*3+c]*=slates[c];}
+ const sl=STOREY_DORMER.cheekNormal;
+ for(let i=k0;i<tops.positions.length/3;i++){tops.uvs[i*2]=tops.positions[i*3];tops.uvs[i*2+1]=tops.positions[i*3+2];for(let c=0;c<3;c++)tops.colors[i*3+c]*=slates[c];
+  // pass 2b (own capture f3: an upright cheek turned from the sun lit only by the sky, luma 7-12): a cheek shades as the slope it stands in
+  if(Math.abs(tops.normals[i*3+1])<.01){const n=[d.n[0]*sl[0],sl[1],d.n[1]*sl[0]];tops.normals.splice(i*3,3,...n);}}
 }
 export const storeyRoofAt=(ring:readonly Pt[],eave:number):(x:number,z:number)=>number=>{const R=ROOF_STOREY,s=Math.tan(R.pitchDeg*Math.PI/180);return (x,z)=>{let d=Infinity;
  for(let i=0;i<ring.length;i++){const a=ring[i],b=ring[(i+1)%ring.length],dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1)));d=Math.min(d,Math.hypot(a[0]+dx*t-x,a[1]+dz*t-z));}

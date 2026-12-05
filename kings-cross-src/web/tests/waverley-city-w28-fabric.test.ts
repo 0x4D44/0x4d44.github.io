@@ -46,8 +46,10 @@ test('W28 C5: the right group\'s flattened blocks with a roof storey take a slat
   assert.ok(fronts>=48,`dormer front vertices ${fronts}`);
   for(const k of ['wallWindowData','fabricLot','fabricAge'])assert.equal(w.geometry.getAttribute(k).count,p.count,`${k} per vertex`);
   const t=one.group.getObjectByName('waverley-building-tops') as THREE.Mesh,tc=t.geometry.getAttribute('color'),tu=t.geometry.getAttribute('uv'),tn=t.geometry.getAttribute('normal');let cheeks=0;
-  for(let i=0;i<tc.count;i++){assert.ok(tc.getX(i)<.99,'every top toned as the slates');if(Math.abs(tn.getY(i))<.01){cheeks++;assert.ok(Math.abs(tu.getX(i))+Math.abs(tu.getY(i))>1,'a cheek on the slates\' map');}}
-  assert.ok(cheeks>=48,`cheek vertices ${cheeks}`);}finally{one.dispose();}
+  // pass 2b: the cheeks shade as the slope they stand in (no upright, sky-lit face among the tops)
+  for(let i=0;i<tc.count;i++){assert.ok(tc.getX(i)<.99,'every top toned as the slates');assert.ok(Math.abs(tu.getX(i))+Math.abs(tu.getY(i))>1,'every top on the slates\' map');
+   assert.ok(tn.getY(i)>.5,`top ${i} normal ${tn.getY(i)}`);if(tn.getY(i)<.99)cheeks++;}
+  assert.ok(cheeks>=96,`slope-shaded vertices ${cheeks}`);}finally{one.dispose();}
  // a block outside the list keeps its flat top (the Leith block's neighbour part, way/991714253)
  const q=data.buildings.find(x=>x.id==='way/991714253')!,other=buildWaverleyCity({buildings:[q]},flat);
  try{const n=(other.group.getObjectByName('waverley-building-tops') as THREE.Mesh).geometry.getAttribute('normal');for(let i=0;i<n.count;i++)assert.ok(n.getY(i)>.999);}finally{other.dispose();}
