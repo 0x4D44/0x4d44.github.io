@@ -304,7 +304,7 @@ export const rockFootLift=(t:{x:number;z:number;y:number;kind:string;hung?:true}
 /** W28 C3 (city baseline s1, b415d3d0: R-wv3-a's "flowering rhododendron band along the lawn edge", missing): `band.bloom.share` of
  *  the band's shrubs (hashed) in flower, their tone `band.bloom.tone` (linear): the photo's pale pink-white trusses over dark leaves, read
  *  at the castle view's distance as a pale mauve-grey shrub among the dark ones. ASSUMED share and tone. */
-export const GARDEN_FOOT={box:[-600,-430,185,300] as const,lawnTop:6.5,band:{from:10.5,to:14,step:3,gaps:.06,size:[2.6,3.4] as [number,number],spread:.75,tone:[.035,.075,.03] as const,bloom:{share:.4,tone:[.2,.15,.17] as const}}} as const;
+export const GARDEN_FOOT={box:[-600,-430,185,300] as const,lawnTop:6.5,band:{from:10.5,to:14,step:3,gaps:.06,size:[2.6,3.4] as [number,number],spread:.75,tone:[.035,.075,.03] as const,bloom:{share:.4,tone:[.17,.15,.16] as const}}} as const;
 /** W20 C3 (both city scorers, 318381d5: wv-castle-from-princes-st's middle ground, x 100-900, y 560-640, a wall of crowns where R-wv3-a
  *  is mostly open lawn). MEASURED, Node projection from the frozen eye: the front rows standing on that band are the castle bank's fill
  *  trees and the rock-foot belt's trees on ground 7.5-11 m (feet at y 595-617), and the belt's low shrubs. Inside `box` ([x0, x1, z0, z1]),
@@ -766,9 +766,9 @@ export const STREET_NEAR={near:[50,80],bare:.25,edge:[.015,.05],crisp:.85,cells:
 /** W28 C3 (both city baselines, b415d3d0: wv-scott-monument's near path, x 0-1070, y 630-800, "a flat dark polygon"; R-wv3-b "a smooth
  *  paler curve"). MEASURED in R-wv3-b: the sunlit paths (the curve to the Balmoral, x 790-845, y 575-603, and the bench walk, x 150-400,
  *  y 680-735) read (138-158, 119-135, 112-129), a warm grey about the sunlit lawn's luma (lawn/path ~1); the dark path W26 matched
- *  (51) is the right-hand path in the trees' shade. The Scott view's path lies in sun: `tone` .22,.222,.244 to .345,.32,.305 (sRGB),
- *  warm grey, still under the painted paths by W22's margin. ASSUMED. */
-export const GARDEN_PATHS={box:[-330,-60,-80,160] as const,width:2.5,half:1.15,tone:[.345,.32,.305] as const,grain:{cell:.45,amp:.07},wear:{cell:3.5,amp:.1},edge:{width:.5,lift:.12,cell:1.3,break:5},patch:{cell:11,amp:.1}} as const;
+ *  (51) is the right-hand path in the trees' shade. The Scott view's path lies in sun: `tone` .22,.222,.244 to .345,.315,.34 (sRGB),
+ *  a pinkish grey (own capture g1: .345,.32,.305 drew (112,102,86), too brown), still under the painted paths by W22's margin. ASSUMED. */
+export const GARDEN_PATHS={box:[-330,-60,-80,160] as const,width:2.5,half:1.15,tone:[.345,.315,.34] as const,grain:{cell:.45,amp:.07},wear:{cell:3.5,amp:.1},edge:{width:.5,lift:.12,cell:1.3,break:5},patch:{cell:11,amp:.1}} as const;
 /** Whether a mapped path is one the cover's program draws (GARDEN_PATHS). */
 export const gardenPath=(p:{width:number;line:readonly Pt[]}):boolean=>{const [x0,x1,z0,z1]=GARDEN_PATHS.box;return p.width===GARDEN_PATHS.width&&p.line.every(([x,z])=>x>x0&&x<x1&&z>z0&&z<z1);};
 /** The segments ([ax, az, bx, bz]) of the paths GARDEN_PATHS draws. */
