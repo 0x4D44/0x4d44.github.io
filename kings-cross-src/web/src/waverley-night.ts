@@ -717,6 +717,11 @@ export const WAVERLEY_SHOP_FITOUT = {grade:[.08,.3] as const, ceiling:.22, shelf
  * (own capture p9 at 1.9 times p8's fill: 36 luma, over; now 1.43 times, interpolated for about 29). */
 export const WAVERLEY_W28_NIGHT={trackbed:[.072,.057,.043] as const,spill:[.086,.05,.021] as const,spillAt:[-75,-42] as const,sleepers:1.6,rails:0x30343a} as const;
 export const WAVERLEY_W27_NIGHT={fill:[.026,.024,.022] as const,rails:0x474d55,fall:[.3,9] as const} as const;
+/** Wave 29 night (station baseline 47e0174d s1, section 3: "the gaps between pools are very dark for a working station", wv-platform-11-east
+ *  x 0-450, y 600-800, MEASURED 18,21,31 on BASE; "the platform ends are dark" in the Mound view): wave 27's fill on the paving after dark
+ *  times `fill` by channel, warmer, kept gathered and thinned by its noise (WAVERLEY_W27_NIGHT.fall), so the stretches between the pools are a
+ *  low lamp-warm grey, not a flat wash: the pools stay well over twice the floor between. Night program only. ASSUMED, set from captures. */
+export const WAVERLEY_W29_NIGHT={fill:[1.5,1.25,.9] as const} as const;
 /* Pass 4 (w27 platforms p1 cmp score: the open platform away from pools, wv-north-bridge-side x 500-800, y 600-800, 15 -> 25 "plausible,
  * but flat"): `fall`: the fill scaled from fall[0] to full by soft world noise fall[1] m across (the paving's own flagWearNoise), so it
  * gathers and thins across the platform, not one even lift. ASSUMED. */
@@ -1057,7 +1062,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb,fogColor,castleVeil);
   // text is main's ('' at level 0).
   patch('waverley-platform-surfaces',[0,0,0],'1.0',false,lit=>lit?`
 // waverley-w27-paving-fill-begin
-totalEmissiveRadiance += uStationLampLevel*diffuseColor.rgb*vec3(${WAVERLEY_W27_NIGHT.fill.map(glsl).join(',')})
+totalEmissiveRadiance += uStationLampLevel*diffuseColor.rgb*vec3(${WAVERLEY_W27_NIGHT.fill.map(glsl).join(',')})*vec3(${WAVERLEY_W29_NIGHT.fill.map(glsl).join(',')}) // wave 29: warmer, a step up (WAVERLEY_W29_NIGHT)
   *mix(${glsl(WAVERLEY_W27_NIGHT.fall[0])},1.0,smoothstep(0.2,0.8,flagWearNoise(vStationLampWorld.xz/${glsl(WAVERLEY_W27_NIGHT.fall[1])}+5.3))); // pass 4: falls off across the platform (WAVERLEY_W27_NIGHT.fall)
 // waverley-w27-paving-fill-end`:'',true);
   if (!box.isEmpty()) {
