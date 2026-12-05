@@ -808,7 +808,11 @@ export function crocketedPinnacle(b:Batch,ring:readonly Pt[],y0:number,shaft:num
  *  thing over the opening's middle (a stepped part, or the spire part's floor over the crossing), its top the steps' top. A two-centred
  *  pointed arch springs from the gap's ends: equilateral (ASSUMED: R-wv3-b's arches are about as tall in the point as they are wide),
  *  or a steeper lancet from the lowest step where that is lower. Returns the stepped parts it replaces. */
+/** W28 C2 (the w28 p1 landing scorer: the blind arcade doubled the arch gablets' tracery): the crocketed arch gablets scottArches
+ *  drew last, each its two feet, its apex and its face's outward normal (world m), so the arcade can be clipped out of their fields. */
+export const SCOTT_GABLES:{a:V3;b:V3;z:V3;n:V3}[]=[];
 export function scottArches(b:Batch,supports:{a:readonly Pt[];b:readonly Pt[]}[],steps:readonly {id:string;ring:readonly Pt[];minHeight:number;height:number}[],crossing:{ring:readonly Pt[];minHeight:number},base:number):Set<string>{
+ SCOTT_GABLES.length=0;
  const used=new Set<string>(),inRing=(x:number,z:number,p:readonly Pt[])=>{let yes=false;for(let i=0,j=p.length-1;i<p.length;j=i++)if((p[i][1]>z)!==(p[j][1]>z)&&x<(p[j][0]-p[i][0])*(z-p[i][1])/(p[j][1]-p[i][1])+p[i][0])yes=!yes;return yes;};
  // each stepped part belongs to the one arch whose line passes nearest its centroid (between that arch's supports)
  const frame=(sp:typeof supports[number])=>{const ca=centroid(sp.a),cb=centroid(sp.b),L=Math.hypot(cb[0]-ca[0],cb[1]-ca[1]),u:Pt=[(cb[0]-ca[0])/L,(cb[1]-ca[1])/L],v:Pt=[-u[1],u[0]];
@@ -864,6 +868,7 @@ export function scottArches(b:Batch,supports:{a:readonly Pt[];b:readonly Pt[]}[]
    for(let i=1;i<curve.length;i++){const q=(k:number):V3=>{const [s,y,cs]=curve[k],r=Math.hypot(s-cs,y-spring)||1;return P(s+(s-cs)/r*hd/2,out,y+(y-spring)/r*hd/2);};beam(b,q(i-1),q(i),hd);}
    if(span<=A.gableSpan)continue;
    const apex=top-A.gableTop,mid=(s0+s1)/2,ys=spring+rise*.5,feet=[s0-hd*2,s1+hd*2];if(apex-crown<1)continue;
+   SCOTT_GABLES.push({a:P(feet[0],out,ys),b:P(feet[1],out,ys),z:P(mid,out,apex),n:[v[0]*f,0,v[1]*f]});
    for(const fs of feet){const a=P(fs,out,ys),z=P(mid,out,apex);beam(b,a,z,A.rake);
     for(let k=1;k<=A.crockets;k++){const t=k/(A.crockets+1),x=a[0]+(z[0]-a[0])*t,y=a[1]+(z[1]-a[1])*t,zz=a[2]+(z[2]-a[2])*t,h=A.knob/2;
      stonePyramid(b,[[x-h,zz-h],[x+h,zz-h],[x+h,zz+h],[x-h,zz+h]],y+A.rake/2-.05,y+A.rake/2+A.knob*1.6,[SCOTT_FACES.lit,SCOTT_FACES.lit,SCOTT_FACES.lit]);}}

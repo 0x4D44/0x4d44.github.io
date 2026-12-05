@@ -8,11 +8,12 @@ import * as City from '../src/waverley-city.ts';
 import {buildWaverleyCityLandmarks,SCOTT_TIERS,SCOTT_SPIRE,scottSoot} from '../src/waverley-city.ts';
 import {rectangleOf} from '../src/waverley-city-roofs.ts';
 import {SCOTT_FACES} from '../src/waverley-city-monuments.ts';
+import * as Mon from '../src/waverley-city-monuments.ts';
 import type {Pt} from '../../core/geo.ts';
 import cityData from '../src/data/waverley-city.json' with {type:'json'};
 
 type W28={sun:number;weather:readonly number[];pierKnob:number;pierPitch:number;pierOut:number;rakeCrocket:number;hoodKnob:number;
- relief:{from:number;to:number;bay:number;recess:number};flyerBand:number;flyerEdge:number};
+ relief:{from:number;to:number;bay:number;tier:number;recess:number};flyerBand:number;flyerEdge:number};
 const w28=()=>{const W=(City as unknown as {SCOTT_W28?:W28}).SCOTT_W28;assert.ok(W,'SCOTT_W28');return W;};
 const flat={heightAt:()=>0,rangeUnder:()=>({min:0,max:0,mean:0})};
 const spire=()=>cityData.scott.parts.find(p=>p.id===SCOTT_SPIRE)!;
@@ -49,8 +50,10 @@ test('W28 C2 lower stage: a blind arcade on the plain stone faces only, in its h
  const W=w28(),R=W.relief,f=(v:number)=>v.toFixed(3),s=frag(2);
  assert.ok(R.from>=2&&R.to<=21.11-1&&R.recess>=.5&&R.recess<.85&&R.bay>=.8,`relief ${JSON.stringify(R)}`);
  const block=s.slice(s.indexOf('#ifdef USE_COLOR\n{\n vec3 rn'));assert.ok(block.length>0,'the arcade block');
- assert.ok(block.includes('all( lessThan( abs( vColor.rgb - vec3( 1.0 ) ), vec3( 0.004 ) ) )'),'only on the plain stone');
- assert.ok(block.includes(`float rh = vScottW.y - ${f(2)};`)&&block.includes(`rh > ${f(R.from)} && rh < ${f(R.to)}`),'from the base, in the band');
+ assert.ok(block.includes('all( lessThan( abs( vColor.rgb - vec3( 1.0 ) ), vec3( 0.0002 ) ) )'),'only on the plain stone (not the narrow faces\' marker)');
+ // pass 2: whole tiers only (a cut last tier read as a row of dark slots)
+ const tiers=Math.floor((R.to-R.from)/R.tier);assert.ok(tiers>=4,`${tiers} tiers`);
+ assert.ok(block.includes(`float rh = vScottW.y - ${f(2)};`)&&block.includes(`rh > ${f(R.from)} && rh < ${f(R.from+tiers*R.tier)}`),'from the base, in whole tiers');
  assert.ok(block.includes('max( fwidth( rs ), fwidth( rh ) )'),'faded with the pixel footprint');
  assert.ok(!/\bfloat \w+ = [^;]+, \w+ =/.test(block),'one declaration a statement');
 });
@@ -65,4 +68,16 @@ test('W28 C2 flyers: a lit coping edge along the top of each flyer\'s sides',()=
 test('W28 C2: the monument inside the wave\'s +400 triangles over b415d3d0 (23,372, MEASURED)',()=>{
  const b=buildWaverleyCityLandmarks(flat);try{const g=(b.group.getObjectByName('waverley-scott-monument') as THREE.Mesh).geometry,t=(g.index?.count??g.getAttribute('position').count)/3;
   assert.ok(t<=23372+400,`${t} triangles`);}finally{b.dispose();}
+});
+
+test('W28 C2 pass 2: no arcade in an arch gablet\'s field nor on a narrow face; the pier crockets off the outline band in the body\'s stone',()=>{
+ const W=w28() as W28&{relief:{minWidth:number;marker:number};pierTone:number};
+ assert.ok(W.relief.minWidth>=1&&Math.abs(W.relief.marker-1)<.001&&W.relief.marker!==1,`narrow ${W.relief.minWidth}, marker ${W.relief.marker}`);
+ assert.ok(W.pierTone<SCOTT_FACES.lit&&W.pierTone>=.7,`pier crocket tone ${W.pierTone}`);
+ const g={a:[0,5,0],b:[4,5,0],z:[2,9,0],n:[0,0,1]},m=(scottSoot as (m:THREE.Material,u?:unknown)=>THREE.Material)(new THREE.MeshLambertMaterial(),{from:21.11,to:38,fade:46,tip:50,foot:21.11,axis:[0,0],base:0,gables:[g]}),
+  s={vertexShader:THREE.ShaderLib.lambert.vertexShader,fragmentShader:THREE.ShaderLib.lambert.fragmentShader,uniforms:{}};m.onBeforeCompile(s as never,undefined as never);
+ assert.ok(s.fragmentShader.includes('vec3 gd = vScottW - vec3( 0.000, 5.000, 0.000 ); float gh = gd.y / 4.000;')&&s.fragmentShader.includes('if ( !rg && abs( rn.y ) < 0.3'),'the gable clipped');
+ mesh((p,c)=>{let marked=0,crock=0;for(let i=0;i<p.count;i++){if(Math.abs(c.getX(i)-W.relief.marker)<1e-6)marked++;if(Math.abs(c.getX(i)-W.pierTone)<1e-6&&p.getY(i)>22)crock++;}
+  assert.ok(marked>0,`${marked} narrow-face corners marked`);
+  const G=(Mon as unknown as {SCOTT_GABLES?:unknown[]}).SCOTT_GABLES;assert.ok((G?.length??0)>=4,`${G?.length} arch gablets recorded`);assert.ok(crock>=4*2*3*4,`${crock} pier crocket corners in the body's stone`);});
 });
