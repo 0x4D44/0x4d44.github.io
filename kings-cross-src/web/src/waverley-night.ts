@@ -1285,14 +1285,18 @@ if (crown > 0.0) {
 // - the lead outside the crown (the Mound's west dome, the North Bridge corner onion, the bay caps), MEASURED (19,18,21) on the onion at
 //   wv-balmoral-east-end x 400-430 y 270-320 and warm grey (48,46,43) on the west dome, against the crown's cool slate (70,77,98): at
 //   least the crown's lead grey (\`lead\`), so the lead reads as one material;
-// - the hotel's stone over the cornice beyond the floods' reach (the stacks and the far gables, flat grey-blue cut-outs at Mound x 230-500
-//   y 120-180 and wv-waverley-bridge-east x 610-740 y 245-290): at least a dim warm spill (\`spill\`, of its albedo), never over what a
-//   flood already gives it; the tower's stone (paintStone.y 2) keeps its own light
+// - the stack shafts beyond the floods' reach (flat grey-blue cut-outs at Mound x 230-500 y 120-180 and wv-waverley-bridge-east x 610-740
+//   y 245-290): a dim cool fill (\`spill\`, added), so they stand off the sky but stay well under the floodlit gable heads in front of
+//   them. Pass 2 (the w26 frontage p1 HOLD score: a warm spill on all the stone over the cornice, taken as a max, lifted the stacks to the
+//   gables' tone, Mound x 440-500 y 120-180 (73,61,55) against (73,61,52), and greyed the gables' warm flood, east end x 780-830 y 330-390
+//   (68,43,32) -> (70,54,40)): the stack shafts only (the roofline rule's test: UV-mapped stone over the mansard's foot), never the gables,
+//   nor the stacks the tower-foot flood lights (paintStone.y 1)
 if (trimZone > 0.0) {
   float n26Lead = (1.0-step(0.003,length(vColor.rgb-vec3(${rgb(BALMORAL_COLOURS.lead).join(',')}))))*(1.0-crown)*step(26.0,trimHeight);
   totalEmissiveRadiance = mix(totalEmissiveRadiance,max(totalEmissiveRadiance,vec3(${BALMORAL_NIGHT_26.lead.join(',')})),n26Lead*uStationLampLevel);
-  float n26Stone = step(vPaintStone.x,-0.5)*(1.0-step(1.5,vPaintStone.y))*smoothstep(26.2,27.0,trimHeight);
-  totalEmissiveRadiance = max(totalEmissiveRadiance,vec3(${BALMORAL_NIGHT_26.spill.join(',')})*diffuseColor.rgb*n26Stone*uStationLampLevel);
+  float n26Stack = step(${(BALMORAL_LEVELS.mansard-1.05).toFixed(2)},trimHeight)*step(0.00001,length(vBalmoralTrimUv))
+    *(1.0-step(0.003,length(vColor.rgb-vec3(${rgb(BALMORAL_COLOURS.stone).join(',')}))))*(1.0-step(0.5,vPaintStone.y));
+  totalEmissiveRadiance += vec3(${BALMORAL_NIGHT_26.spill.join(',')})*n26Stack*uStationLampLevel;
 }
 // balmoral-night-26-end
 // waverley-bridge-parapet-begin

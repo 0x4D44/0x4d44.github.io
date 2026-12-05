@@ -1,6 +1,6 @@
 // Wave 26 frontage (F1, F3, F6; both frontage baselines f3184577, R-wv2-a2, R-wv2-b, R-wv1-a): string courses and dormer shelves with
 // their shadows on the street gables, the street fronts warmer by day, the Mound attic sooted with height, the roofscape's heights off
-// the street fronts on uneven runs, the lead one material at night and a dim spill on the stacks, the pier caps' shadow line, and the two
+// the street fronts on uneven runs, the lead one material at night and a dim fill on the stack shafts, the pier caps' shadow line, and the two
 // east-end defects (the sunlit rod, the half-sunk ball).
 import assert from 'node:assert/strict';
 import test,{after} from 'node:test';
@@ -58,20 +58,25 @@ test('wave 26: the day rules in the day programs only, the night rule in the nig
  assert.ok(!day.includes('balmoral-night-26'),'no night rule by day');
 });
 
-test('wave 26 night: the lead outside the crown at least the crown\'s cool grey; the stone over the cornice a dim warm spill, never dimmer than its flood',()=>{
+test('wave 26 night: the lead outside the crown at least the crown\'s cool grey; the stack shafts a dim fill, the gables their flood alone',()=>{
  const b=scene();const undo=lightWaverleyNight(b.group,.60),glow=createWaverleyGlow(b.group);glow.setLevel(1);
  try{
   const code=block(shaderOf('waverley-frontage-structure'),'balmoral-night-26');
-  const run=(col:readonly number[],ps:[number,number],h:number,e:number[]=[0,0,0])=>{const vars:Record<string,Value>={trimZone:1,trimHeight:h,crown:0,vColor:[...col],diffuseColor:[...col,1],
-   vPaintStone:ps,uStationLampLevel:1,totalEmissiveRadiance:e};glsl.run(code,{vars});return vars.totalEmissiveRadiance as number[];};
+  const run=(col:readonly number[],ps:[number,number],h:number,e:number[]=[0,0,0],uv:[number,number]=[.3,.4])=>{const vars:Record<string,Value>={trimZone:1,trimHeight:h,crown:0,vColor:[...col],diffuseColor:[...col,1],
+   vPaintStone:ps,vBalmoralTrimUv:uv,uStationLampLevel:1,totalEmissiveRadiance:e};glsl.run(code,{vars});return vars.totalEmissiveRadiance as number[];};
   // main f3184577: the North Bridge onion MEASURED (19,18,21), unlit, against the crown's (70,77,98)
   const ld=run(lead,[0,0],30);
   assert.ok(ld[2]!>ld[0]!&&luma(ld)>=luma(BALMORAL_NIGHT_26.lead)-1e-6,'a cool lead grey');
   // main f3184577: the stacks flat grey-blue cut-outs, MEASURED (34,32,38) at Mound x 230-500 y 120-180
-  const st=run(stone,[-1,0],34);assert.ok(st[0]!>st[2]!&&luma(st)>0,'a warm spill on the stack');
-  const lit=[.2,.1,.05];assert.deepEqual(run(stone,[-1,0],34,[...lit]),lit,'a flooded stone keeps its flood');
+  const near=(a:number[],b:readonly number[])=>a.every((v,i)=>Math.abs(v-b[i]!)<1e-6);
+  const st=run(stone,[-1,0],34);assert.ok(near(st,BALMORAL_NIGHT_26.spill)&&luma(st)>0,'a dim fill on the stack');
+  // pass 2 (the w26 frontage p1 HOLD): p1's warm spill on all the stone over the cornice lifted the stacks to the floodlit gables' tone,
+  // Mound x 440-500 y 120-180 MEASURED (73,61,55) against (73,61,52); the fill is not warm, and dim beside a flood
+  const sp=BALMORAL_NIGHT_26.spill;assert.ok(sp[0]<=sp[2]*1.2&&Math.max(...sp)<.012,'the fill neither warm nor bright');
+  assert.deepEqual(run(stone,[-1,0],34,[0,0,0],[0,0]),[0,0,0],'a gable (no roofline UV) gets no fill: its flood alone');
+  assert.deepEqual(run(stone,[-1,1],34),[0,0,0],'the stacks the tower-foot flood lights keep that light');
   assert.deepEqual(run(stone,[-1,2],34),[0,0,0],'the tower keeps its own light');
-  assert.deepEqual(run(stone,[-1,0],20),[0,0,0],'under the cornice the floods\' own');
+  assert.deepEqual(run(stone,[-1,0],30),[0,0,0],'under the mansard\'s foot the floods\' own');
  }finally{glow.setLevel(0);glow.dispose();undo();}
 });
 
