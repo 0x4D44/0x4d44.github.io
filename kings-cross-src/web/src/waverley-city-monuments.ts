@@ -866,7 +866,7 @@ export function scottArches(b:Batch,supports:{a:readonly Pt[];b:readonly Pt[]}[]
    const apex=top-A.gableTop,mid=(s0+s1)/2,ys=spring+rise*.5,feet=[s0-hd*2,s1+hd*2];if(apex-crown<1)continue;
    for(const fs of feet){const a=P(fs,out,ys),z=P(mid,out,apex);beam(b,a,z,A.rake);
     for(let k=1;k<=A.crockets;k++){const t=k/(A.crockets+1),x=a[0]+(z[0]-a[0])*t,y=a[1]+(z[1]-a[1])*t,zz=a[2]+(z[2]-a[2])*t,h=A.knob/2;
-     stonePyramid(b,[[x-h,zz-h],[x+h,zz-h],[x+h,zz+h],[x-h,zz+h]],y+A.rake/2-.05,y+A.rake/2+A.knob*1.6);}}
+     stonePyramid(b,[[x-h,zz-h],[x+h,zz-h],[x+h,zz+h],[x-h,zz+h]],y+A.rake/2-.05,y+A.rake/2+A.knob*1.6,[SCOTT_FACES.lit,SCOTT_FACES.lit,SCOTT_FACES.lit]);}}
    const z=P(mid,out,apex),h=A.knob*.7;stoneShell(b,[[z[0]-h,z[2]-h],[z[0]+h,z[2]-h],[z[0]+h,z[2]+h],[z[0]-h,z[2]+h]],apex-.1,apex+.25);stonePyramid(b,[[z[0]-h,z[2]-h],[z[0]+h,z[2]-h],[z[0]+h,z[2]+h],[z[0]-h,z[2]+h]],apex+.25,apex+1.1);
    // W20: a canopied statue niche in the gable's field, over the hood's crown (SCOTT_NICHE)
    {const N=SCOTT_NICHE,nw=N.width,hs=(mid-feet[0])/(apex-ys),y0=crown+hd+N.over,yt=apex-(nw/2+N.margin)/hs,ysp=yt-nw*N.point;
@@ -931,9 +931,10 @@ export const SCOTT_SET={weather:.3,gableMin:.3,gablePitch:1.4,gableMax:1.4,finia
 /** W25 C2 (023634bf city baseline s2, gap 2: the main-stage faces, x 560-735 y 420-600, little carved depth round the arches): the
  *  outer order `recess` 0.3 to 0.42 m deep and its reveals and soffits `reveal` 0.8 to 0.6, so the orders read as cut back in shade. ASSUMED. */
 /** W27 C2 (1abe832f city baselines, s1 gap 3: the arch surrounds, x 575-735 y 430-600, shallow carved depth): the inner order
- *  `inset` 0.32 to 0.48 m in and `recess` 0.42 to 0.6 m back, the hood mould `hood` 0.22 to 0.3 m square and `hoodOut` 0.14 to 0.24 m
- *  proud; SCOTT_ARCH_ROLL `w` 0.14 to 0.24, `out` 0.07 to 0.12 and `tone` 1.3 to 1.6 (pass 1b: at 1.3 the deeper orders barely read face on). ASSUMED, by eye off R-wv3-b. */
-export const SCOTT_ARCH={inset:.48,recess:.6,hood:.3,hoodOut:.24,gableSpan:3,rake:.24,gableTop:.4,crockets:4,knob:.2,reveal:.45,inner:[.5,.44,.36],crown:[.26,.23,.19]} as const;
+ *  `inset` 0.32 to 0.48 m in and `recess` 0.42 to 0.6 m back, the hood mould `hood` 0.22 to 0.36 m square and `hoodOut` 0.14 to 0.28 m
+ *  proud (pass 3, the w27 p1 scorer: the gables did not read: and the gablets' rakes `rake` 0.24 to 0.34 m, their crockets `knob`
+ *  0.2 to 0.32 m, lit); SCOTT_ARCH_ROLL `w` 0.14 to 0.24, `out` 0.07 to 0.12 and `tone` 1.3 to 1.6 (pass 1b: at 1.3 the deeper orders barely read face on). ASSUMED, by eye off R-wv3-b. */
+export const SCOTT_ARCH={inset:.48,recess:.6,hood:.36,hoodOut:.28,gableSpan:3,rake:.34,gableTop:.4,crockets:4,knob:.32,reveal:.45,inner:[.5,.44,.36],crown:[.26,.23,.19]} as const;
 /** W26 C2 (f3184577 city baseline s2, gap 3: the main-stage arch surrounds, x 560-735 y 420-600, little carved depth; R-wv3-b's arches
  *  are moulded in lit orders between shadowed reveals): on each ground arch's outer face (spans over SCOTT_ARCH.gableSpan) a roll
  *  moulding `w` m wide standing `out` m proud of the inner order, round its head and down its jambs to the ground, its front in `tone`
