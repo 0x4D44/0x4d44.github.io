@@ -1182,7 +1182,7 @@ export const blockSoot=(id:string):number=>{const A=FACADE_AGE;return A.amount[0
  *  windowed block's stone (its walls, stacks, gable heads and parapets alike, so no pale caps on dark walls) is darkened by `dark` times
  *  its blockSoot, in linear light, never under `floor` of linear luminance (a soot-band block stays sooty, not black). Per block, so
  *  blocks spread in tone. ASSUMED, after R-wv3-c3. */
-export const OLD_TOWN_GRIME={dark:.45,floor:.3} as const;
+export const OLD_TOWN_GRIME={dark:.5,floor:.3} as const; // own capture fab3: .45 darkened the panorama ridge's walls 13.6 levels (asked 15-25)
 export const oldTownGrime=(id:string,stone:readonly number[]):number=>{const G=OLD_TOWN_GRIME,l=lumOf(stone);return Math.min(1,Math.max(1-G.dark*blockSoot(id),l>0?G.floor/l:1));};
 export const FACADE_AGE_GLSL=(()=>{const g=FACADE_GLASS.stone,A=FACADE_AGE,n=(x:number)=>x.toFixed(4),P=A.panes;
  const pick=P.map((p,k)=>`  if ( agePk == ${k}.0 ) agePn = vec2( ${p[0].toFixed(1)}, ${p[1].toFixed(1)} );`).join('\n');
@@ -1210,7 +1210,7 @@ ${pick}
   float ageBar = max( 1.0 - smoothstep( 0.011, 0.011 + ageGw.x, ageQd.x ), 1.0 - smoothstep( 0.006, 0.006 + ageGw.y, ageQd.y ) );
   float ageRail = 1.0 - smoothstep( 0.012, 0.012 + ageGw.y, abs( ageG.y - 0.5 ) );
   float ageEdge = step( 0.03, ageG.x ) * step( ageG.x, 0.97 ) * step( 0.015, ageG.y ) * step( ageG.y, 0.985 );
-  vec3 ageSky = mix( mix( vec3( 0.075, 0.095, 0.12 ), vec3( 0.14, 0.21, 0.29 ), smoothstep( 0.0, 0.55, ageG.y ) ), vec3( 0.29, 0.42, 0.55 ), smoothstep( 0.55, 1.0, ageG.y ) );
+  vec3 ageSky = mix( mix( vec3( 0.12, 0.15, 0.18 ), vec3( 0.19, 0.27, 0.35 ), smoothstep( 0.0, 0.55, ageG.y ) ), vec3( 0.33, 0.46, 0.58 ), smoothstep( 0.55, 1.0, ageG.y ) );
   vec2 agePane = floor( vec2( ageG.x * agePn.x, ageG.y * 2.0 * agePn.y ) );
   float agePh = fract( sin( dot( agePane, vec2( 7.13, 3.71 ) ) + ageWin * 19.3 ) * 43758.5453 );
   ageSky *= 0.82 + 0.36 * agePh;
