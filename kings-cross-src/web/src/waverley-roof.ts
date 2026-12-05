@@ -501,25 +501,10 @@ function w22GableRibChunk():string{
  *  that keeps the gable well over the roof glass round it), in from a period of `near[0]` px to full by `near[1]` px, so a far gable
  *  fades back to its plain tone, never a speckle. Day and night alike (the night program dims the whole face, WAVERLEY_W22_GABLE_NIGHT).
  *  ASSUMED module and tones, read off R-wv1-a and R-wv1-a2; no published section.
- *
- *  Wave 29, station defect (both 47e0174d station baselines, section 4: "wv-platform-signal, day and night: a tall ribbed dark-grey slab
- *  above the roof edge, x 0-1000 y 50-200, matching nothing in the photos"; MEASURED by casting the frozen camera's rays: it is the
- *  ribbed cladding screen round North Bridge's deck cut-out, waverley-station-structure.ts, its face toward the cut-out seen from under
- *  the bridge against the sky): the cut-out screens join this material with their v lifted `cutLift` m (a whole number of the map's
- *  2.4 m tiles, so the map is unchanged), and wherever the lift shows, both faces are drawn as the gables' inward glazed screen (milky
- *  glass with the sky behind, pale bars and lattice), as the roof's end toward the bridge would be glazed. ASSUMED (no photo shows it). */
-export const WAVERLEY_W29_GABLE_GLAZING={period:1,width:.12,maxPx:1.6,near:[3,6] as const,glass:[.6,.64,.72] as const,cutLift:240} as const;
-function w29GableCutChunk():string{
- return `// waverley-gable-w29-cut-begin
-float gableCut = 0.0;
-#ifdef USE_MAP
-gableCut = step( ${(WAVERLEY_W29_GABLE_GLAZING.cutLift/2/WAVERLEY_STATION_TEXTURES.gableCladding.tile[1]).toFixed(1)}, vMapUv.y );
-#endif
-vec3 gableMapColor = diffuseColor.rgb;
-// waverley-gable-w29-cut-end`;
-}
+ */
+export const WAVERLEY_W29_GABLE_GLAZING={period:1,width:.12,maxPx:1.6,near:[3,6] as const,glass:[.6,.64,.72] as const} as const;
 function w29GableGlazingChunk():string{
- const W=WAVERLEY_W29_GABLE_GLAZING,R=WAVERLEY_W22_GABLE_RIBS,F=WAVERLEY_GABLE_FACE,P=WAVERLEY_ROOF_PROFILE,G=WAVERLEY_GABLE_GLAZING,c=new THREE.Color(F.plain),f=(v:number)=>v.toFixed(4);
+ const W=WAVERLEY_W29_GABLE_GLAZING,R=WAVERLEY_W22_GABLE_RIBS,F=WAVERLEY_GABLE_FACE,P=WAVERLEY_ROOF_PROFILE,c=new THREE.Color(F.plain),f=(v:number)=>v.toFixed(4);
  return `// waverley-gable-w29-glazing-begin
 {
   float w29S = dot( vGableWorld.xz, vec2( ${f(F.out[1])}, ${f(-F.out[0])} ) )/${f(W.period)};
@@ -531,14 +516,7 @@ function w29GableGlazingChunk():string{
   float w29Bar = clamp( ( ( floor( w29B )*w29Wf+min( fract( w29B ), w29Wf ) )-( floor( w29A )*w29Wf+min( fract( w29A ), w29Wf ) ) )/w29Fw, 0.0, 1.0 );
   float w29Rake = ${f(P.gutter)}+${f(P.rise)}*( 1.0-2.0*abs( fract( ( vGableWorld.x-${f(P.phase)} )/${f(P.pitch)} )-0.5 ) );
   float w29Pane = step( vGableWorld.y, w29Rake-${f(R.frame)} )*step( ${f(R.foot+R.frame)}, vGableWorld.y )*( 1.0-w29Bar );
-  diffuseColor.rgb = mix( diffuseColor.rgb, vec3( ${f(c.r)}, ${f(c.g)}, ${f(c.b)} )*vec3( ${W.glass.map(f).join(', ')} ), w29Pane*w29In*gableOut*( 1.0-gableCut ) );
-}
-if ( gableCut > 0.5 ) {
-  // the cut-out screens: both faces the inward glazed screen (the glazing block above, on the map's own colour)
-  gableIn = 1.0;
-  gableOut = 0.0;
-  gableGlass = 1.0-waverleyGableBars( gableAlong, vGableWorld.y );
-  diffuseColor.rgb = gableMapColor*mix( ${G.bar.toFixed(3)}*mix( 1.0, ${(G.latticeTone/G.bar).toFixed(3)}, waverleyGableLattice ), ${G.glass.toFixed(3)}, gableGlass );
+  diffuseColor.rgb = mix( diffuseColor.rgb, vec3( ${f(c.r)}, ${f(c.g)}, ${f(c.b)} )*vec3( ${W.glass.map(f).join(', ')} ), w29Pane*w29In*gableOut );
 }
 // waverley-gable-w29-glazing-end`;
 }
@@ -550,7 +528,6 @@ export function addGableFaces(material:THREE.MeshLambertMaterial):void{
  const F=WAVERLEY_GABLE_FACE,G=WAVERLEY_GABLE_GLAZING,c=new THREE.Color(F.plain),before=material.onBeforeCompile;
  material.onBeforeCompile=(shader,renderer)=>{before.call(material,shader,renderer);
   shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
-${w29GableCutChunk()}
 // waverley-gable-face-begin
 vec3 gableWorldN = ( vec4( normal, 0.0 ) * viewMatrix ).xyz;
 float gableOut = step( 0.0, gableWorldN.x * ${F.out[0].toFixed(4)} + gableWorldN.z * ${F.out[1].toFixed(4)} );
@@ -824,24 +801,19 @@ function w28GlintOutChunk():string{
 #endif
 // waverley-roof-w28-glint-out-end`;
 }
-/** Wave 29, S1 item 1 (both 47e0174d station baselines, S1 gap 1: "the near slopes, wv-roof-from-north-bridge x 560-1240 y 440-620,
- *  are dark glass but matte; R-wv1-a shows silver reflective panes with glare toward the sun"; s2: "everything beyond the second fold,
- *  x 430-1240 y 395-470, is one even mid-grey striped band; wv1-a keeps the dark-glass-and-bright-bar contrast to the far slopes"). By day
- *  only (faded with WAVERLEY_SHEEN_DAY, so the night program's output at full night is unchanged), after every earlier glass chunk:
- *  - `sheen`: a broad sun sheen on the glass, the smoothstep of N.H (the sun's half vector) from `lobe[0]` to `lobe[1]`, x `gain` x the
- *    sun's colour x `tint` (linear): the slopes turned toward the sun's reflection read silver, falling off smoothly across each slope
- *    toward the north (MEASURED by projecting the frozen camera on the 21.8 degree slopes at the captures' noon sun: N.H 0.82 at the
- *    near slopes' south end to 0.68 at their north end). One smooth function of the normal and view, so no per-pane checker (wave 22);
- *  - `far`: where wave 26's 0.3 m bars have faded (a period under `near` px, WAVERLEY_W26_GLASS_BARS), coarser bars carry the dark glass
- *    and bright bar contrast on: every `levels[0]` m (every fourth mullion) in from a period of `near[0]` px to full by `near[1]`, then
- *    every `levels[1]` m the same way where those close up. Each bar is at most `maxPx` px wide (never a sub-pixel speckle), and the
- *    factor is normalised by the bar's mean share of the pixel, so a slope keeps its mean tone (BASE's gable-to-glass contrast holds)
- *    and only splits into darker glass (`pane`) between bars `lift` brighter. Faded where the slope is seen edge-on (`graze`, |N.V|).
- *  ASSUMED values, read off R-wv1-a; no published reflectance. */
-export const WAVERLEY_W29_GLASS={sheen:{lobe:[.7,.84] as const,gain:.045,tint:[.92,.96,1] as const},
- far:{levels:[1.2,2.4] as const,near:[3,6] as const,maxPx:1.3,width:.1,pane:.62,lift:1.9,graze:[.12,.28] as const}} as const;
+/** Wave 29, S1 item 1 (station baseline 47e0174d s2, S1 gap 1: "everything beyond the second fold, wv-roof-from-north-bridge x 430-1240
+ *  y 395-470, is one even mid-grey striped band; wv1-a keeps the dark-glass-and-bright-bar contrast to the far slopes"). By day only
+ *  (faded with WAVERLEY_SHEEN_DAY, so the night program's output at full night is unchanged), after every earlier glass chunk: where
+ *  wave 26's 0.3 m bars have faded (a period under its `near` px, WAVERLEY_W26_GLASS_BARS), coarser bars carry the dark glass and bright
+ *  bar contrast on: every `levels[0]` m (every fourth mullion) in from a period of `near[0]` px to full by `near[1]`, only where wave
+ *  26's bars are under half strength, then every `levels[1]` m the same way where those close up. Each bar is at most `maxPx` px wide
+ *  (never a sub-pixel speckle), and the factor is normalised by the bar's mean share of the pixel, so a slope keeps its mean tone
+ *  (BASE's gable-to-glass contrast holds) and only splits into darker glass (`pane`) between bars `lift` brighter. Faded where the slope
+ *  is seen edge-on (`graze`, |N.V|). A broad sun sheen was tried and withdrawn (own r29a capture: it lit wv-calton-hill-d2's whole roof
+ *  a flat pale grey, N.H 0.81-0.92 there against 0.68-0.82 on S1's near slopes). ASSUMED values, read off R-wv1-a. */
+export const WAVERLEY_W29_GLASS={far:{levels:[1.2,2.4] as const,near:[3,6] as const,maxPx:1.2,width:.1,pane:.72,lift:1.5,graze:[.12,.28] as const}} as const;
 function w29GlassChunk():string{
- const S=WAVERLEY_W29_GLASS.sheen,F=WAVERLEY_W29_GLASS.far,B=WAVERLEY_W26_GLASS_BARS,C=WAVERLEY_W22_CASSETTE,f=(v:number)=>v.toFixed(4);
+ const F=WAVERLEY_W29_GLASS.far,B=WAVERLEY_W26_GLASS_BARS,C=WAVERLEY_W22_CASSETTE,f=(v:number)=>v.toFixed(4);
  const level=(name:string,period:number)=>`  float ${name}Fw = max(fwidth(dot(vViewPosition,w29Zv)),1e-5)/${f(period)};
   float ${name}In = 1.0-smoothstep(${f(1/F.near[1])},${f(1/F.near[0])},${name}Fw);
   float ${name}Wf = min(${f(F.width/period)},${f(F.maxPx)}*${name}Fw);
@@ -856,14 +828,11 @@ function w29GlassChunk():string{
 ${level('w29A',F.levels[0])}
 ${level('w29B',F.levels[1])}
   float w29Face = smoothstep(${f(F.graze[0])},${f(F.graze[1])},abs(dot(normalize(normal),normalize(vViewPosition))));
-  float w29SA = w29AIn*(1.0-w29Fine);
+  float w29SA = w29AIn*(1.0-smoothstep(0.0,0.5,w29Fine));
   float w29SB = w29BIn*(1.0-w29AIn);
   float w29K = mix(1.0,mix(1.0,w29AK,w29SA)*mix(1.0,w29BK,w29SB),w29Face*WAVERLEY_SHEEN_DAY);
   reflectedLight.directDiffuse *= w29K;
   reflectedLight.indirectDiffuse *= w29K;
-  vec3 w29Half = normalize(directionalLights[0].direction+normalize(vViewPosition));
-  float w29Sheen = smoothstep(${f(S.lobe[0])},${f(S.lobe[1])},dot(normalize(normal),w29Half));
-  reflectedLight.indirectDiffuse += directionalLights[0].color*vec3(${S.tint.map(f).join(',')})*${f(S.gain)}*w29Sheen*(WAVERLEY_SHEEN_DAY);
 }
 #endif
 // waverley-roof-w29-glass-end`;

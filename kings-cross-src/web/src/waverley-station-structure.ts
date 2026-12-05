@@ -25,7 +25,7 @@ import {bandAt,crossSection,distanceToEdges,FIGURES,platformFrame,stripChains,wo
 import type {Frame,StripChain,TrackSegment} from './furniture.ts';
 import {WAVERLEY_LEVELS,cleanRing} from './waverley-mesh.ts';
 import type {WaverleyFurniturePlan} from './waverley-furniture.ts';
-import {footprintRuns,gableEdgePath,roofHeight,WAVERLEY_ROOF_PROFILE,WAVERLEY_W29_GABLE_GLAZING} from './waverley-roof.ts';
+import {footprintRuns,gableEdgePath,roofHeight,WAVERLEY_ROOF_PROFILE} from './waverley-roof.ts';
 
 export const WAVERLEY_STRUCTURE={
  /** Gutter girders under each furrow: top 0.05 m under the ASSUMED 8 m gutter, 1.5 m deep (ASSUMED from R-wv1-b3, where the main girders are deep
@@ -1062,9 +1062,16 @@ function edgeStrip(b:Batch,tactile:Batch,chain:StripChain,detail=false,guideRoom
    }
  }
 }
+/** Wave 29, station defect (both 47e0174d station baselines, section 4: "wv-platform-signal, day and night: a tall ribbed dark-grey slab
+ *  above the roof edge, x 0-1000 y 50-200, matching nothing in the photos"; MEASURED by casting the frozen camera's rays: it is the
+ *  ribbed cladding screen round North Bridge's deck cut-out, x 137-139, its face toward the cut-out seen from under the bridge against
+ *  the sky): the cut-out screens rise only to `top` m (a fascia strip over the gutter girders, 7.95 m), not to the glazing, so each
+ *  fold's end at a bridge is open, as a roof stopped at the bridge's side. A glazed screen there was tried and withdrawn (own r29a
+ *  capture: a pale opaque sheet with dark lines, as foreign as the slab). ASSUMED (no photo shows it). */
+export const WAVERLEY_W29_CUT_SCREEN={top:8.4} as const;
 /** Vertical pieces of `piece` metres along a-b from `bottom` up to the glazing, both faces (gable cladding, the valance). Each piece is cut
  *  again at every fold (furrow or ridge) it crosses, so its straight top follows the roof's profile and never rises through a furrow. */
-function roofScreen(b:Batch,a:Pt,c:Pt,bottom:number,piece:number,color:Rgb,skip:(p:Pt)=>boolean,vLift=0):void{
+function roofScreen(b:Batch,a:Pt,c:Pt,bottom:number,piece:number,color:Rgb,skip:(p:Pt)=>boolean,cap=Infinity):void{
  const len=Math.hypot(c[0]-a[0],c[1]-a[1]),n=Math.max(1,Math.ceil(len/piece)),p=(t:number):Pt=>[a[0]+(c[0]-a[0])*t,a[1]+(c[1]-a[1])*t];
  const P=WAVERLEY_ROOF_PROFILE,half=P.pitch/2;
  for(let k=0;k<n;k++){
@@ -1075,9 +1082,9 @@ function roofScreen(b:Batch,a:Pt,c:Pt,bottom:number,piece:number,color:Rgb,skip:
   }
   ts.sort((u,v)=>u-v);ts.push(t1);
   for(let i=0;i+1<ts.length;i++){
-   const q0=p(ts[i]),q1=p(ts[i+1]),quad:V3[]=[[q0[0],bottom,q0[1]],[q1[0],bottom,q1[1]],[q1[0],roofHeight(q1[0]),q1[1]],[q0[0],roofHeight(q0[0]),q0[1]]];
+   const q0=p(ts[i]),q1=p(ts[i+1]),quad:V3[]=[[q0[0],bottom,q0[1]],[q1[0],bottom,q1[1]],[q1[0],Math.min(cap,roofHeight(q1[0])),q1[1]],[q0[0],Math.min(cap,roofHeight(q0[0])),q0[1]]];
    // A textured batch (wave 6, the cladding) gets UVs in metres: u along the edge from a, v the height.
-   const uv:[number,number][]|undefined=b.textured?quad.map((v,k):[number,number]=>[(k===0||k===3?ts[i]:ts[i+1])*len,v[1]+vLift]):undefined;
+   const uv:[number,number][]|undefined=b.textured?quad.map((v,k):[number,number]=>[(k===0||k===3?ts[i]:ts[i+1])*len,v[1]]):undefined;
    b.poly(quad,uv,{color});b.poly([...quad].reverse(),uv&&[...uv].reverse(),{color});
   }
  }
@@ -1210,9 +1217,8 @@ function structureBatches(plan:WaverleyStationPlan,detail:boolean):WaverleyStruc
  for(let i=0;i<o.length;i++){const a=o[i],c=o[(i+1)%o.length],m:Pt=[(a[0]+c[0])/2,(a[1]+c[1])/2];
   roofScreen(detail&&([a,m,c].every(onGable)||paleEdge(a,c))?gableCladding:clad,a,c,S.fasciaBottom,S.valancePiece,C.fascia,underDeck);}
  const outsideRoof=(q:Pt):boolean=>!inRing(q,o)||plan.holes.some(h=>inRing(q,h));
- // Wave 29 (waverley-roof.ts WAVERLEY_W29_GABLE_GLAZING, station defect: the ribbed slab over the roof edge in wv-platform-signal): with
- // `detail` the cut-out screens round the bridge decks join the gable infills' material, their v lifted cutLift m, drawn as its glazed screen.
- for(const c of plan.cutouts)for(let i=0;i<c.length;i++)roofScreen(detail?gableCladding:clad,c[i],c[(i+1)%c.length],S.fasciaBottom,S.valancePiece,C.fascia,q=>outsideRoof(q)||edgeDistance(q,o)<.05,detail?WAVERLEY_W29_GABLE_GLAZING.cutLift:0);
+ // Wave 29 (WAVERLEY_W29_CUT_SCREEN): with `detail` the cut-out screens stop at a fascia strip; the folds' ends at a bridge stay open.
+ for(const c of plan.cutouts)for(let i=0;i<c.length;i++)roofScreen(clad,c[i],c[(i+1)%c.length],S.fasciaBottom,S.valancePiece,C.fascia,q=>outsideRoof(q)||edgeDistance(q,o)<.05,detail?WAVERLEY_W29_CUT_SCREEN.top:Infinity);
  // Rafters: a bar up each slope, its top rafterGap under the glazing (measured square to the slope; the drop is the same vertically,
  // divided by the slope's cosine). The top face is left out: it is hidden under the cassettes.
  const pairs=new Set(plan.purlins.map(([x0,,z])=>`${Math.round(x0*1000)}:${Math.round(z*1000)}`));
