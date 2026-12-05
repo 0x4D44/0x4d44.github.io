@@ -1051,7 +1051,7 @@ export const FLAT_ROOF={tone:1.7} as const;
  *  walls merge with the slates; R-wv3-c2, -c3: lead flats and paler slates among the dark): an Old Town block's slates (not the Castle's)
  *  are paler on some blocks, by a hash of the block (`kinds`: a share and a tone, the rest 1), and a platform roof's level top (a face
  *  whose normal rises past `level`) is lead, `lead` times its slates, per face, so a slope keeps its slate. ASSUMED shares and tones. */
-export const OLD_TOWN_ROOF_TONES={kinds:[{share:.12,tone:1.45},{share:.25,tone:1.2}],lead:[1.5,1.55,1.62],level:.995} as const;
+export const OLD_TOWN_ROOF_TONES={kinds:[{share:.12,tone:1.3},{share:.25,tone:1.15}],lead:[1.35,1.35,1.33],level:.995} as const; // pass 3 (landing scorer, w27 p1: a pale bluish roof, wv-overview x 305-330, y 510-560, (82,89,95) by (52,55,56)): paler kinds 1.45, 1.2 to 1.3, 1.15; lead [1.5,1.55,1.62] to a neutral 1.35, in the slates' hue
 export const oldTownRoofTone=(id:string):number=>{const r=((mixedHash(`${id}#roofkind`)>>>9)%1000)/1000;let acc=0;for(const k of OLD_TOWN_ROOF_TONES.kinds){acc+=k.share;if(r<acc)return k.tone;}return 1;};
 /** W12 C5 (both scorers: uniform window grids, panorama x 1030-1280, y 380-480, every bay the same; R-wv3-c3: a frontage is a row of
  *  buildings, each its own bays and storeys): a windowed block's wall edge of `min` m or more is cut into lots `width` m wide (the last
@@ -1235,7 +1235,9 @@ export const FACADE_AGE={amount:[.35,1],jitter:.15,cornice:.4,under:1,drip:.25,r
 export function facadeAge(blockId:string,key:string,top:number):[number,number,number]{
  const A=FACADE_AGE,hf=mixedHash(`${key}#age`),u=(h:number,sh:number)=>((h>>>sh)%1000)/1000;
  const amount=Math.min(1,Math.max(.25,blockSoot(blockId)+(u(hf,5)-.5)*2*A.jitter));
- return [top,amount,u(hf,15)];
+ // W27 pass 3 (landing scorer, w27 fabric p1: the dressing chosen per face put courses out of line round a building's corner): the face
+ // id is one of five per face, offset by the block's own dressing draw, so fract(id * 5.13), the STRING_COURSES pick, is the block's
+ return [top,amount,(Math.floor(u(hf,15)*5)+dressingDraw(blockId))/STRING_COURSES.pick];
 }
 /** A block's soot amount (FACADE_AGE.amount), by a hash of its id: the faces' soot and OLD_TOWN_GRIME share it. */
 export const blockSoot=(id:string):number=>{const A=FACADE_AGE;return A.amount[0]+(A.amount[1]-A.amount[0])*((mixedHash(`${id}#age`)>>>3)%1000)/1000;};
@@ -1251,7 +1253,7 @@ export const blockSoot=(id:string):number=>{const A=FACADE_AGE;return A.amount[0
 /** W27 C5 (both city scorers, 1abe832f, C5 gap 3: the cream against the soot "barely registers at panorama distance"; R-wv3-c3: the
  *  Cockburn Street fronts a warm buff beside cold grey-black neighbours): `cream` 1.14 to 1.3, and the hue split: a cleaned block's stone
  *  takes `buff` (warm), a grimed one's `cold` (grey-black, a touch blue). ASSUMED, after R-wv3-c3; the w3 band holds (the city lighter). */
-export const OLD_TOWN_GRIME={dark:.32,floor:.3,clean:.3,cream:1.4,buff:[1.08,1,.8],cold:[.95,.99,1.06]} as const; // pass 2 (own capture f2: still faint at the panorama): cream 1.3 to 1.4, the hues wider
+export const OLD_TOWN_GRIME={dark:.42,floor:.24,clean:.3,cream:1.5,buff:[1.08,1,.8],cold:[1,.97,.92]} as const; // pass 2 (own capture f2: still faint at the panorama): cream 1.3 to 1.4, the hues wider; pass 3 (landing scorer, w27 p1: the spread about 15 luma at the panorama, R-wv3-c2's sooted blocks near black-brown): dark .32 to .42, floor .3 to .24, cream 1.5, soot a black-brown
 export const oldTownGrime=(id:string,stone:readonly number[]):number=>{const G=OLD_TOWN_GRIME,l=lumOf(stone);
  if(((mixedHash(`${id}#clean`)>>>7)%1000)/1000<G.clean)return G.cream;
  return Math.min(1,Math.max(1-G.dark*blockSoot(id),l>0?G.floor/l:1));};
@@ -1263,7 +1265,12 @@ export const oldTownGrime=(id:string,stone:readonly number[]):number=>{const G=O
  *  (rusticated) ashlar under it (`rustic`: `lines` joints a storey), or none (pass 2: see below); and every face a lit cornice in its head (`cornice`). A
  *  band's stone is `lit` times the wall's, its shadow under it `shade` times, in storeys of the face's map. Every band is box-filtered
  *  over the pixel's footprint (fwidth), so a band under a pixel fades to its mean and never beads (wave-26 lesson). ASSUMED sizes. */
-export const STRING_COURSES={share:[.35,.35],cill:{band:[.08,.21],shadow:.045},lintel:{band:[.9,.98],shadow:.035},floor:{band:[0,.16],shadow:.045},cornice:{band:.085,shadow:.013},lit:1.3,shade:.6,rustic:{lines:4,width:.06,tone:.78}} as const;
+/** W27 pass 3 (landing scorer, w27 fabric p1): a block's dressing draw (0-1), shared by all its faces, so its courses run round its
+ *  corners and across its lots at one height where their storeys line up; the lintel course a light stone over the window heads with a
+ *  thin shadow under it (`lintel`, wrapping the storey line; it read as a dark stripe across the heads, wv-north-bridge-west x 265-320,
+ *  y 465). */
+export const dressingDraw=(blockId:string):number=>((mixedHash(`${blockId}#dress`)>>>11)%1000)/1000;
+export const STRING_COURSES={pick:5.13,share:[.35,.35],cill:{band:[.08,.21],shadow:.045},lintel:{band:[.955,.035],shadow:.015,shade:.82},floor:{band:[0,.16],shadow:.045},cornice:{band:.085,shadow:.013},lit:1.3,shade:.6,rustic:{lines:4,width:.06,tone:.78}} as const;
 /** Pass 2 (own capture f2: at the panorama's right group, 205 m off, a 0.07-storey course at 1.16 did not read): the bands are broader
  *  and brighter, and every face is dressed: `share[0]` a cill course under every storey's windows; `share[1]` a lintel course through
  *  every storey's window heads (`lintel`), a heavy band over the ground storey and channelled ashlar under it; the rest a cill course
@@ -1271,7 +1278,7 @@ export const STRING_COURSES={share:[.35,.35],cill:{band:[.08,.21],shadow:.045},l
 const STRING_COURSES_GLSL=(()=>{const S=STRING_COURSES,n=(x:number)=>x.toFixed(4);
  // the share of the pixel's footprint [f-w/2, f+w/2] inside [a, b]
  const cov=(f:string,w:string,a:string,b:string)=>`clamp( ( min( ${b}, ${f} + 0.5 * ${w} ) - max( ${a}, ${f} - 0.5 * ${w} ) ) / ${w}, 0.0, 1.0 )`;
- return `  float scS = fract( vFabricAge.z * 5.13 );
+ return `  float scS = fract( vFabricAge.z * ${n(S.pick)} );
   float scW = max( fwidth( ageU.y ), 0.0001 );
   float scV = ageU.y;
   float scRow = floor( scV );
@@ -1283,15 +1290,15 @@ const STRING_COURSES_GLSL=(()=>{const S=STRING_COURSES,n=(x:number)=>x.toFixed(4
   float scCill = scA + scC * scOdd;
   float scLit = scCill * ${cov('scF','scW',n(S.cill.band[0]),n(S.cill.band[1]))};
   float scShade = scCill * ${cov('scF','scW',n(S.cill.band[0]-S.cill.shadow),n(S.cill.band[0]))};
-  scLit += scB * ${cov('scF','scW',n(S.lintel.band[0]),n(S.lintel.band[1]))};
-  scShade += scB * ${cov('scF','scW',n(S.lintel.band[0]-S.lintel.shadow),n(S.lintel.band[0]))};
+  scLit += scB * ( ${cov('scF','scW',n(S.lintel.band[0]),'1.0')} + ${cov('scF','scW','0.0',n(S.lintel.band[1]))} );
+  float scLint = scB * ${cov('scF','scW',n(S.lintel.band[0]-S.lintel.shadow),n(S.lintel.band[0]))};
   scLit += ( 1.0 - scA ) * ${cov('scV','scW',n(1+S.floor.band[0]),n(1+S.floor.band[1]))};
   scShade += ( 1.0 - scA ) * ${cov('scV','scW',n(1+S.floor.band[0]-S.floor.shadow),n(1+S.floor.band[0]))};
   float scR = fract( scF * ${n(S.rustic.lines)} );
   float scRust = scB * step( scRow, 0.0 ) * step( 0.0, scV ) * ( 1.0 - ageIn ) * ( ${cov('scR',`scW * ${n(S.rustic.lines)}`,'0.0',n(S.rustic.width))} );
   scLit += ${cov('ageTop','scW','0.0',n(S.cornice.band))};
   scShade += ${cov('ageTop','scW',n(S.cornice.band),n(S.cornice.band+S.cornice.shadow))};
-  diffuseColor.rgb *= 1.0 + ageOn * ( ${n(S.lit-1)} * min( scLit, 1.0 ) - ${n(1-S.shade)} * min( scShade, 1.0 ) - ${n(1-S.rustic.tone)} * scRust );`;
+  diffuseColor.rgb *= 1.0 + ageOn * ( ${n(S.lit-1)} * min( scLit, 1.0 ) - ${n(1-S.shade)} * min( scShade, 1.0 ) - ${n(1-S.rustic.tone)} * scRust - ${n(1-S.lintel.shade)} * scLint );`;
 })();
 export const FACADE_AGE_GLSL=(()=>{const g=FACADE_GLASS.stone,A=FACADE_AGE,n=(x:number)=>x.toFixed(4),P=A.panes;
  const pick=P.map((p,k)=>`  if ( agePk == ${k}.0 ) agePn = vec2( ${p[0].toFixed(1)}, ${p[1].toFixed(1)} );`).join('\n');
