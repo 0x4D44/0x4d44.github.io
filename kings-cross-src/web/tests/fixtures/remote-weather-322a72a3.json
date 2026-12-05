@@ -2,9 +2,10 @@
   "wv/rain": "41637548a3cab08467d41e71d2fd82e208dee5956e2b1571ed9873b4b4a10e71",
   "wv/fog": "028efee42bf059d8148122b2b1ed4d2d40ca3e7a912656174f0ac2e4b88e6fe6",
   "wv/snow": "ac07578d7f51463daf13b08f7a111ec0e91c669114caee13bc66d1ee701d55d9",
-  "wv/clear": "c3e6e58c79237e302257bc4d12c20c70af38408a253fac7686453e5e4f970beb",
+  "wv/clear": "d115955f4728e014ab53c65fd05d222de56c457ebb22e2925028af77393d0b6c",
   "pt/rain": "e027e6028abcbc74d490caf2e6f688d904b5289f9eb1463c51a78606d61414f4",
   "pt/fog": "569d78f472ede886950f605d406c0a08a81e1f8ab492c5ffa97bed766f347b4f",
   "pt/snow": "4936ea1c67da39ebce32e8a65446ca43a57112a3b5b2d20ff87d19eae59384c4",
-  "pt/clear": "bac0ddf9e0542ee96b6d8e37dc3d80933e44f417430c8c4b748593f7420ca7b0"
+  "pt/clear": "bac0ddf9e0542ee96b6d8e37dc3d80933e44f417430c8c4b748593f7420ca7b0",
+  "_note": "wv/clear re-pinned (Waverley wave 29 gardens, C6 deliberately: WAVERLEY_HAZE carries the daylight sky veil, WAVERLEY_SKY_HAZE, so the day-clear rig and dome change; Perth and every night/weather receipt unchanged; was c3e6e58c)"
 }

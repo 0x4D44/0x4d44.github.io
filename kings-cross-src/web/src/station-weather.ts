@@ -206,7 +206,7 @@ export function createWaverleyWeather(view: WaverleyView, weather: WeatherFeedOp
  * grey band (round-8 score, C2). The fade stays Waverley's, so mist and rain keep their own range. ASSUMED, judged by eye against 155.
  */
 export const PERTH_CLEAR_AIR = 24_000;
-export const PERTH_HAZE = { ...WAVERLEY_HAZE, sky: undefined, clear: PERTH_CLEAR_AIR, weatherFar: PERTH_CLEAR_AIR, fogNear:20 } as const;
+export const PERTH_HAZE = { far: WAVERLEY_HAZE.far, fade: WAVERLEY_HAZE.fade, clear: PERTH_CLEAR_AIR, weatherFar: PERTH_CLEAR_AIR, fogNear:20 } as const;
 /** Perth's cloned city materials retain their facade maps but not the palette's
  * compile hooks. Use the existing lit-window grid on those exact textured bays. */
 export function lightPerthNight(scene: THREE.Object3D): () => void {

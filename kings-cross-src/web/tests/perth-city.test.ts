@@ -27,7 +27,7 @@ import { GARDENS, PERTH_RESIDENTIAL, perthGardens, segDist, streetsNear } from '
 import type { GardenRect } from '../src/waverley-city-ground.ts';
 import { clearAir, fogFar } from "../src/atmosphere.ts";
 import type { Haze } from "../src/atmosphere.ts";
-import { PERTH_CLEAR_AIR, PERTH_HAZE, WAVERLEY_HAZE } from '../src/station-weather.ts';
+import { PERTH_CLEAR_AIR, PERTH_HAZE, WAVERLEY_HAZE, WAVERLEY_SKY_HAZE } from '../src/station-weather.ts';
 import { CLEAR_FOG, fogRange } from '../../core/daylight.ts';
 
 const data = unpackWaverleyScene(JSON.parse(readFileSync(new URL('../src/data/perth-scene.json', import.meta.url), 'utf8')));
@@ -1135,7 +1135,8 @@ test('Perth\'s haze: Waverley\'s near the ground, its own clear air from the hil
   assert.ok(hazed(2400, kinnoull) < .2 && hazed(20_000, kinnoull) >= 1, `the town at 2.4 km ${hazed(2400, kinnoull).toFixed(2)} hazed, the hills at 20 km lost`);
   assert.ok(kinnoull > 14_000 && kinnoull < PERTH_CLEAR_AIR && cliff > 8000, `the summit's far plane ${kinnoull}, the cliff's ${cliff}`);
   // Waverley's haze is untouched (lead's ruling: only Perth's value changes)
-  assert.deepEqual(WAVERLEY_HAZE, { far: 2200, fade: [100, 300] }, 'Waverley\'s haze unchanged');
+  // re-pinned (Waverley wave 29 gardens, C6 deliberately: Waverley's haze carries its daylight sky veil, WAVERLEY_SKY_HAZE; the range is unchanged and Perth's haze takes none; same assertion)
+  assert.deepEqual(WAVERLEY_HAZE, { far: 2200, fade: [100, 300], sky: WAVERLEY_SKY_HAZE }, 'Waverley\'s haze unchanged');
   assert.equal(far(3000, 212.7), far(3000, 212.7, WAVERLEY_HAZE), 'mist keeps its own range');
   // round 9, declared: the bound scales with the eased span (round 8: under 700 m a 500 m step, for a 4.4 km span from 2.6 to 7 km;
   // the same 16% of the span, now 21.4 km). The same smoothness, not a looser one.

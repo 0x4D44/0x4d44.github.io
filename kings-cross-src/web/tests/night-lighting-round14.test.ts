@@ -177,7 +177,7 @@ test('high Waverley night fog restores Calton’s sky rise and keeps control sta
       '2753e57e0acc3628d4e61ca4a2cd9d0c33c372c177d1bc92af58abd1fa0b11c5',
       '054e763c6f4071e5b8596095c639aa391799c36bd175241e98484ebb2ea59ef5',
       '1adccdd26b6a56e2982763f9b2e173a08181ce5a314bf16a742c1720b157e146',
-      '08b0d5fd9a98160c6d46da11c7d0cb36dc415027268568b79d0ae58aad206b53',
+      /* re-pinned (Waverley wave 29 gardens, C6 deliberately: the day dome takes Waverley's daylight sky veil, station-weather.ts WAVERLEY_SKY_HAZE via atmosphere.ts Haze.sky; day only, the night rows unchanged; same assertion; was 08b0d5fd) */ '2335599d1cc932d4522d2f30246e5751951300736a7cc2e030417da8a2588501',
     ],
     pt: [
       '799a68967770c8f89e478629db3bd9032f658868613173a4aa0617a215221454',

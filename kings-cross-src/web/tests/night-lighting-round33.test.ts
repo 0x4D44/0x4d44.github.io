@@ -129,17 +129,12 @@ test('Waverley night programs restore the original day materials and KX and Pert
     // re-pinned W28 city fabric (C5): WINDOW_GROUPS slides a group's windows further far off (WINDOW_GROUPS.far, the ridge at 250-450 m
     // and beyond) and groups more blocks, a deliberate daylight change to the walls' program, the night code untouched; same assertion;
     // before it, walls dfd5ecf8
-    // re-pinned W29 city fabric (C5): the walls' day program gains ATTIC_GLSL (a slate attic storey with dormers on the chosen blocks'
-    // top storey far off, waverley-city.ts ATTIC) and cuts that band's emission, so no lit window shows in the slate; a deliberate
-    // daylight change, the night code untouched; same assertion; before it, walls 16e50ab4 (pass 1: 1e041a7d; pass 2 shades the band
-    // as a slope over a gutter, draws regular dormers only where they read, and starts it past 380-420 m: d194d6eb; pass 2b caps
-    // the block brightness the slate keeps, ATTIC.blockLum)
-    '3644998a2e55077175a994ca2185694f7e07066d77e97fba3cf5d8bccc57d52b',
-    'c34d314359e38f16abd94d0744345d012765e6f8c14970708a26001635120a06',
-    '87df558b65554ec28c5d96906b513ae6b3a17b39ef225bc5ca3987f7b3e04036',
+    /* re-pinned (Waverley wave 29 gardens, C6 deliberately: castleAir's day-only Castle lift (waverley-city.ts CASTLE_DAY_LIFT, inside the Castle's box, gated on the key light) enters every castleAir day program; the night output is unchanged; same assertion; was 16e50ab4) */ '2c0d015c88a3a46917fcfb7a551270333cee2bce04daddc83b1f35eb7568270a',
+    /* re-pinned (Waverley wave 29 gardens, C6 deliberately: castleAir's day-only Castle lift (waverley-city.ts CASTLE_DAY_LIFT, inside the Castle's box, gated on the key light) enters every castleAir day program; the night output is unchanged; same assertion; was c34d3143) */ '01eccb3ace0ccc27f9e34bef4d1b723a77f7b83a429f5a8271d37e6951c29955',
+    /* re-pinned (Waverley wave 29 gardens, C6 deliberately: castleAir's day-only Castle lift (waverley-city.ts CASTLE_DAY_LIFT, inside the Castle's box, gated on the key light) enters every castleAir day program; the night output is unchanged; same assertion; was 87df558b) */ 'd6ab98eb08bf7b64645f666b7c72775e12a213829c0db2012c931fa23487e984',
     // re-pinned (Waverley wave 17 Castle, C1: the monuments' day program adds the Castle's rubble courses (waverley-city.ts castleRubble),
     // inside the Castle's box only, so it changes deliberately; same assertion; before it, 87df558b like the tops)
-    'c92849cb38e29e9d8543ce0ea0ab48d3d2f24ad78c09b69c2bbc3c8c19e5abd6',
+    /* re-pinned (Waverley wave 29 gardens, C6 deliberately: castleAir's day-only Castle lift (waverley-city.ts CASTLE_DAY_LIFT, inside the Castle's box, gated on the key light) enters every castleAir day program; the night output is unchanged; same assertion; was c92849cb) */ '53405a31504e574ecd0e0138ea59d0f3caccd1c2093e59d6394f61ab830bc62f',
   ]);
   glow.setLevel(1);
   assert.match(shader(materials[0]!).fragmentShader, /balmoral-amber-rooms-begin/);

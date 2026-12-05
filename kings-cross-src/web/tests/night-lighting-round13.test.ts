@@ -159,7 +159,7 @@ const clearNight = '4b8550fd7e1af5aa9a392ce1401a12290be9f64757adf59d0c08348e64e8
 const snowNightDigest = '7b5f5a97be5e5cc69a56c80538f7ad16cd3d56ea9972e296eaa7db9544b0ce98';
 const digests = {
   kx: [clearNight,'6e21d0c6b09a4cda73147d4c982855367f0bd68d382c94393c66a803c9f9f691',snowNightDigest,'5186f84ee0f663abe386a04d19bc01fdcdb0cd1084e2f72625c8498d5f9d8e7a'],
-  wv: [clearNight,'8ddd64a2643a4df2139a9cb2beac12a708a906e24894e1e46961ad582267d32b',snowNightDigest,'e9471042546afae7986d7c325f365ea56ec859ab7f434b3f3a5bb47e9aba70c2'],
+  wv: [clearNight,'8ddd64a2643a4df2139a9cb2beac12a708a906e24894e1e46961ad582267d32b',snowNightDigest,/* re-pinned (Waverley wave 29 gardens, C6 deliberately: the day dome takes Waverley's daylight sky veil, station-weather.ts WAVERLEY_SKY_HAZE via atmosphere.ts Haze.sky; day only, the night rows unchanged; same assertion; was e9471042) */ '48c9fcb710999cf7844667e2286cd120bf85645a5463a9d9187373b3dc6adfd7'],
   pt: [clearNight,'6aacc32c3177c13457f512797de1ff473c134028bae632be4bff80e83ea219d7',snowNightDigest,'3630be079d501fe08760a86e7bba47a6a124f9fc37ffdf4839e0595d5c6d84a7','210d62682ff7bcb22d5c8c75ae50716ed11a7a049b3139525cd0ca849d1d439c'],
 };
 test('the dome returns to exact baseline bytes after the night-fog grade', () => {
