@@ -55,7 +55,10 @@ test('W27 C2 gap 4: the arch orders and hood cut deeper',()=>{
 
 test('W27 C2: the monument inside the wave\'s +600 triangles over 1abe832f (22,780, MEASURED)',()=>{
  const b=buildWaverleyCityLandmarks(flat);try{const m=b.group.getObjectByName('waverley-scott-monument') as THREE.Mesh,g=m.geometry;
-  const tris=(g.index?.count??g.getAttribute('position').count)/3;assert.ok(tris<=22780+600,`${tris} triangles`);}finally{b.dispose();}
+  const tris=(g.index?.count??g.getAttribute('position').count)/3;
+  // W28 re-pin (deliberate): the wave-28 brief allocates the monument +400 more over b415d3d0 (23,372 MEASURED, the w27 +600 spent
+  // to within 8); waverley-city-w28-scott.test.ts pins that tighter ceiling, this one keeps the w27 ceiling plus that allocation.
+  assert.ok(tris<=22780+600+400,`${tris} triangles`);}finally{b.dispose();}
 });
 
 // Pass 3 (w27 p1 landing scorer): the walk pinnacles twice as wide, the lesser pinnacles crocketed (a ring of 16 at each gallery),
