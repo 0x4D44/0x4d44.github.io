@@ -49,10 +49,9 @@ test('W29 S5 1: the raised upper arm swells and bows up through its middle; the 
  assert.ok(upper.length>=2,`${upper.length} quads in the upper arm (wave 28: one straight bar)`);
  const top=Math.max(...upper.flatMap(q=>q.pts).filter(([f])=>Math.abs(f-mid[0])<.02).map(([,o])=>o));
  assert.ok(top>mid[1]+.03,'the arm bows up over the straight line');
- const H=W29.WAVERLEY_W29_HAIR as {lit:string;mid:string;rim:string;loopHole:number}|undefined;
+ const H=W29.WAVERLEY_W29_HAIR as {lit:string;mid:string;rim:string}|undefined;
  assert.ok(H,'the hair tone');
  assert.ok(luma(H.mid)<.85*luma(WAVERLEY_W8_FRIEZE.mid)&&luma(H.lit)<luma(WAVERLEY_W8_FRIEZE.lit),'the curls darker than the face');
- assert.ok(H.loopHole>=.35&&H.loopHole<=.65,'each bow loop open in its middle');
 });
 
 test('W29 S5 2: each drum pilaster a mid oak face its full height, with a raised field in each of its two sunk fields',()=>{

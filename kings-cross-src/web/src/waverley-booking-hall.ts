@@ -428,19 +428,20 @@ export const WAVERLEY_W29_RIBBONS={
  left:[[.25,.85],[.271,.906],[.299,.945],[.333,.967],[.367,.973],[.396,.967],[.422,.957],[.444,.957],[.466,.961]] as const,
  right:[[.716,.988],[.699,1.024],[.674,1.04],[.646,1.042],[.622,1.033],[.6,1.029],[.578,1.034],[.559,1.028],[.545,1.011],[.537,.933]] as const,
  paintedLeft:[[.25,.85],[.271,.906],[.299,.945],[.333,.967],[.367,.973],[.416,.959],[.428,.934],[.428,.904],[.416,.879],[.396,.869],[.376,.879],[.364,.904],[.364,.934],[.376,.959],[.422,.962],[.444,.958],[.462,.955],[.468,.934],[.462,.91],[.45,.89]] as const,
- paintedRight:[[.716,.988],[.699,1.02],[.674,1.034],[.646,1.036],[.622,1.029],[.58,1.019],[.568,.994],[.568,.964],[.58,.939],[.6,.929],[.62,.939],[.632,.964],[.632,.994],[.62,1.019],[.578,1.034],[.559,1.028],[.545,1.011],[.54,.975],[.542,.948],[.55,.93]] as const,
+ paintedRight:[[.716,.988],[.699,1.02],[.674,1.034],[.646,1.036],[.622,1.029],[.565,1.006],[.553,.981],[.553,.951],[.565,.926],[.585,.916],[.605,.926],[.617,.951],[.617,.981],[.605,1.006],[.578,1.034],[.559,1.028],[.545,1.011],[.54,.975],[.542,.948],[.55,.93]] as const,
 } as const;
 /** Wave 29 (station baseline 47e0174d s1 S5 2: "thin brown posts. c2 shows wider panelled timber pilasters"): each drum pilaster's
  *  face in a mid oak the full height (`face`; was the panels' dark brown, about 44 luma on screen against the ground's 130, where c2's
- *  oak stands at about two thirds of its ground), and in each sunk field a raised field (`field`), `raised` its half-width in radians
+ *  oak stands at about two thirds of its ground; own hall1 capture: 0xc49a6a showed 103 on the ground's 132, a
+ *  shade light, so 0xb08a5e), and in each sunk field a raised field (`field`), `raised` its half-width in radians
  *  and its inset up and down in metres, so the dark sunk field shows as a groove round it. Width unchanged: 0.2 m is the widest the
  *  putti's ground to the pilaster allows (waverley-w19-hall.test.ts, with the putti pinned at 0.182 by waverley-w22-hall.test.ts).
  *  ASSUMED colours, from R-wv1-c2. */
-export const WAVERLEY_W29_PILASTER={face:0xc49a6a,field:0xa77f55,raised:[.0095,.055] as const} as const;
+export const WAVERLEY_W29_PILASTER={face:0xb08a5e,field:0x967048,raised:[.0095,.055] as const} as const;
 /** Wave 29 (station baselines 47e0174d S5 1: "blob heads"; c2's putti have a lit face under a cap of curls): the curls' modelling on
- *  the frieze map in a darker hair tone (lit, mid, rim; multipliers on the gilt), and the painted bow loops left open in the middle
- *  (`loopHole`, the hole's size over the loop's). ASSUMED, R-wv1-c2. */
-export const WAVERLEY_W29_HAIR={lit:'#e8dcc6',mid:'#c2b293',rim:'#7e705c',loopHole:.5} as const;
+ *  the frieze map in a darker hair tone (lit, mid, rim; multipliers on the gilt). (Own hall1 capture: the bow loops left open as well
+ *  read with the streamer's loop as spectacles; they stay filled, and the streamer's loop is the one open ring.) ASSUMED, R-wv1-c2. */
+export const WAVERLEY_W29_HAIR={lit:'#e8dcc6',mid:'#c2b293',rim:'#7e705c'} as const;
 /** The dome's glass height over the hall floor at plan radius r from its axis (a spherical cap on the drum). */
 export function bookingHallDomeY(r:number):number{
  const H=WAVERLEY_HALL,rd=H.drumRadius-.2,R=(rd*rd+H.domeRise*H.domeRise)/(2*H.domeRise);
@@ -1126,9 +1127,7 @@ export function bookingHallFriezeTexture():THREE.CanvasTexture|null{
    if(q.pts.length>4){fill=g.createRadialGradient(cx+.25*w,cy-.25*h,R*.1,cx,cy,R*1.05);fill.addColorStop(0,css(gilt,Z.lit));fill.addColorStop(.6,css(gilt,Z.mid));fill.addColorStop(1,css(gilt,Z.rim));}
    else{const [a,b]=[q.pts[0]!,q.pts[1]!],len=Math.hypot(X(b[0])-X(a[0]),Yk(b[1])-Yk(a[1]))||1,nx=-(Yk(b[1])-Yk(a[1]))/len,ny=(X(b[0])-X(a[0]))/len,sg=nx-ny>=0?1:-1,half=Math.min(w,h,R)/2+2;
     fill=g.createLinearGradient(cx-sg*nx*half,cy-sg*ny*half,cx+sg*nx*half,cy+sg*ny*half);fill.addColorStop(0,css(gilt,Z.rim));fill.addColorStop(.55,css(gilt,Z.mid));fill.addColorStop(1,css(gilt,Z.lit));}
-   g.fillStyle=fill;pathK(q.pts);g.fill();
-   // Wave 29: each bow loop open - its middle the ground again (WAVERLEY_W29_HAIR.loopHole of its size), so it reads as a loop of ribbon.
-   if(q.pts.length===12){const k=WAVERLEY_W29_HAIR.loopHole,mf=q.pts.reduce((a,[f])=>a+f,0)/12,mo=q.pts.reduce((a,[,o])=>a+o,0)/12;g.fillStyle=css(ground);pathK(q.pts.map(([f,o]):[number,number]=>[mf+(f-mf)*k,mo+(o-mo)*k]));g.fill();}}
+   g.fillStyle=fill;pathK(q.pts);g.fill();}
   cast(relief);}
  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;friezeMap=t;return t;
 }
