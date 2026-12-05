@@ -1795,8 +1795,10 @@ export const WAVERLEY_W25_PAVING={tint:[.75,.82,.96] as const,far:[.06,.12] as c
  *  W26 p1 cmp score: (section 3) with the flags even, wave 11's broad stains and wave 21's soft patches read as blue-grey clouds that do
  *  not follow the flags (wv-north-bridge-side x 700-1280, y 520-760; wv-platform-signal x 560-900, y 520-680): both now `clouds` of
  *  their strength (their tints too); (section 4) the worn line "barely visible" at platform eye: `walk.dark` .1 -> .16, warm .02 -> .03,
- *  still soft-edged and even (no stripe). */
-export const WAVERLEY_W26_PAVING={tone:[1,.955,.925] as const,flagTone:{dark:.012,light:.008,warm:.006},walk:{band:[1.6,2.0,3.0,3.5] as const,dark:.16,warm:.03,flag:0},clouds:.25} as const;
+ *  still soft-edged and even (no stripe). Pass 5 (own capture plat5: without the stains the paving rose 3-6 levels, wv-platform-5-west
+ *  x 400-1280, y 520-800 143,141,136 against BASE 140,137,131, MEASURED; the worn line still faint): `tone` .93, .888, .842 (was 1,
+ *  .955, .925); the line's full darkness just inboard of the guidance strip (2.4-3.0 m, soft from 1.9 and to 3.5) and .2 darker. */
+export const WAVERLEY_W26_PAVING={tone:[.93,.888,.842] as const,flagTone:{dark:.012,light:.008,warm:.006},walk:{band:[1.9,2.4,3.0,3.5] as const,dark:.2,warm:.03,flag:0},clouds:.25} as const;
 export function addFlagWear(material:THREE.MeshLambertMaterial,edges:readonly (readonly [Pt,Pt])[]=[]):void{
  const before=material.onBeforeCompile,key=material.customProgramCacheKey(),W=WAVERLEY_W11_FLAG_WEAR,f=(x:number)=>x.toFixed(4),SW=WAVERLEY_W20_SLAB_WEAR,W21=WAVERLEY_W21_SLAB_WEAR;
  const segs=edges.slice(0,W21.maxEdges).map(([a,b])=>new THREE.Vector4(a[0],a[1],b[0],b[1])),G=W21.grime,P=W21.patch,K=WAVERLEY_W26_PAVING.walk,T=WAVERLEY_W26_PAVING.flagTone;

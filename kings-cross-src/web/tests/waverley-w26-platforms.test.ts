@@ -23,11 +23,11 @@ test('W26 S3: the flags near even (no whole-flag blocks), and one soft worn line
  assert.match(fs,/slabK = 1\.0 - 0\.0120 \* slabWorn \+ 0\.0080 \* slabFresh/);
  assert.doesNotMatch(fs,/\* slabWorn\)[^\n]*waverleyWalk/,'no worn whole flags along the walking line');
  // the tactile strip ends 1.0 m from the edge (0.6 + 0.4 m): the line's full darkness lies 1-2 m in from it, soft both sides
- assert.ok(K.band[1]>=2&&K.band[2]<=3&&K.band[0]<K.band[1]&&K.band[2]<K.band[3]&&K.dark>=.14&&K.dark<=.18,'pass 3: a clear band, not a stripe (soft both sides)');
+ assert.ok(K.band[1]>=2&&K.band[2]<=3&&K.band[0]<K.band[1]&&K.band[2]<K.band[3]&&K.dark>=.14&&K.dark<=.22,'pass 3: a clear band, not a stripe (soft both sides)');
  // pass 3 (w26 p1 cmp score: blue-grey clouds that do not follow the flags): the broad stains and soft patches at a quarter strength
  assert.ok(WAVERLEY_W26_PAVING.clouds<=.3);assert.match(fs,/float wear = 0\.0600 \* stain/);assert.match(fs,/\(1\.0 - 0\.0375 \* patchWorn\)/);
- assert.match(fs,/diffuseColor\.rgb \*= vec3\(1\.0000, 0\.9550, 0\.9250\);/,'pass 2: wave 25\'s mean tone kept');
- assert.match(fs,/float walkBand = smoothstep\(1\.6000, 2\.0000, coperD\) \* \(1\.0 - smoothstep\(3\.0000, 3\.5000, coperD\)\);/);
+ assert.match(fs,/diffuseColor\.rgb \*= vec3\(0\.9300, 0\.8880, 0\.8420\);/,'pass 2: wave 25\'s mean tone kept');
+ assert.match(fs,/float walkBand = smoothstep\(1\.9000, 2\.4000, coperD\) \* \(1\.0 - smoothstep\(3\.0000, 3\.5000, coperD\)\);/);
 });
 
 test('W26 S4: a black signal head hung under every cage, two red lamps over a white plate on each face, above the train envelope',()=>{

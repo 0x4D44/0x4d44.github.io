@@ -63,13 +63,13 @@ test('W24 S3 p2: wear along the walking line as an even darkening plus worn whol
  const K=WAVERLEY_W24_PLATFORM.walk,m=new THREE.MeshLambertMaterial();addFlagWear(m,[[[0,0],[10,0]]]);const fs=compile(m).fragmentShader;
  // Re-pinned wave 26 (deliberately; station baselines f3184577, S3 item 1: the worn whole flags read as "large flags alternate light and
  // dark"; R-wv1-b2: a darker worn line 1-2 m in from the tactile strip): the walking line is WAVERLEY_W26_PAVING.walk, one narrower,
- // darker even band (1.6-3.5 m, .16 since w26 pass 3: "a clear darker band") and the worn whole flags in it are withdrawn (waverley-w26-platforms.test.ts pins both); same tolerances.
+ // darker even band (1.9-3.5 m, .2 since w26 pass 5: "a clear darker band") and the worn whole flags in it are withdrawn (waverley-w26-platforms.test.ts pins both); same tolerances.
  const W26=WAVERLEY_W26_PAVING.walk;
- assert.match(fs,/float walkBand = smoothstep\( ?1\.6000, 2\.0000, coperD\) \* \(1\.0 - smoothstep\(3\.0000, 3\.5000, coperD\)\);/);
- assert.match(fs,/diffuseColor\.rgb \*= \(1\.0 - 0\.1600 \* walkWear\)/);
+ assert.match(fs,/float walkBand = smoothstep\( ?1\.9000, 2\.4000, coperD\) \* \(1\.0 - smoothstep\(3\.0000, 3\.5000, coperD\)\);/);
+ assert.match(fs,/diffuseColor\.rgb \*= \(1\.0 - 0\.2000 \* walkWear\)/);
  assert.ok(!/walkN\b|141\.7/.test(fs),'the p1 mottle noise is gone');
  assert.doesNotMatch(fs,/\* slabWorn\)[^\n]*slabNear \* waverleyWalk\);/,'no worn whole flags (wave 26)');
- assert.ok(K.dark<=.1&&K.flag<=.15&&W26.dark<=.18&&W26.flag===0);
+ assert.ok(K.dark<=.1&&K.flag<=.15&&W26.dark<=.22&&W26.flag===0);
  const n=new THREE.MeshLambertMaterial();addFlagWear(n);const fn=compile(n).fragmentShader;assert.ok(!fn.includes('walkWear')&&fn.includes('float waverleyWalk = 0.0;'),'no walking line without edges');
 });
 
