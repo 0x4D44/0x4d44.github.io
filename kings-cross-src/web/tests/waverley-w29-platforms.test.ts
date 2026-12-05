@@ -1,0 +1,45 @@
+// Wave 29, platforms (station baselines 47e0174d s1 and s2: S3 surface tone, guidance strip, joints, edge wear; night fill).
+import assert from 'node:assert/strict';
+import test,{after} from 'node:test';
+import * as THREE from 'three';
+import {addFlagWear,addGuideWear,WAVERLEY_W29_PLATFORMS} from '../src/waverley-station-structure.ts';
+import {buildWaverleyScene} from '../src/waverley-scene.ts';
+import {createWaverleyGlow,WAVERLEY_W29_NIGHT} from '../src/waverley-night.ts';
+
+const compile=(m:THREE.Material)=>{const t={vertexShader:THREE.ShaderLib.lambert.vertexShader,fragmentShader:THREE.ShaderLib.lambert.fragmentShader,uniforms:{}} as unknown as THREE.WebGLProgramParametersWithUniforms;
+ m.onBeforeCompile(t,undefined as never);return t;};
+const P=WAVERLEY_W29_PLATFORMS;
+
+test('W29 S3 1: the flags paler (about 0.75 of the coper, R-wv1-b2 0.80) and a shade warm, red barely over green',()=>{
+ const m=new THREE.MeshLambertMaterial({map:new THREE.Texture()});addFlagWear(m,[[[0,0],[10,0]]]);const fs=compile(m).fragmentShader;
+ assert.ok(fs.includes(`diffuseColor.rgb *= vec3(${P.tone.map(x=>x.toFixed(4)).join(', ')}); // wave 29`));
+ const [r,g,b]=P.tone;assert.ok(g>=1.3&&g<=1.6,'paler: linear 1.3-1.6 (about +15-20% sRGB)');assert.ok(r>=g&&r/g<=1.04&&b<g,'warm, not pink');
+});
+
+test('W29 S3 2: the guidance strip lifted toward the flags, its rims eased into the paving; the soffits\' white texel untouched',()=>{
+ const m=new THREE.MeshLambertMaterial({map:new THREE.Texture()});addGuideWear(m);const fs=compile(m).fragmentShader;
+ const body=fs.split('waverley-guide-wear-begin')[1]!.split('waverley-guide-wear-end')[0]!;
+ assert.ok(body.indexOf('w29Rim')>body.indexOf('if (vMapUv.x >'),'inside the strip\'s band only');
+ assert.ok(P.guide.every(k=>k>1.15&&k<2.2)&&P.guide[0]>=P.guide[1]&&P.guide[1]>=P.guide[2]&&P.guideEdge.edge>1&&P.guideEdge.edge<1.25&&P.guideEdge.soft>0&&P.guideEdge.soft<=.6,'lower contrast, soft rims, a core kept');
+ assert.match(body,/float w29Rim = 1\.0 - smoothstep\(0\.0, 0\.4500, 2\.0 \* min\(w29Across, 1\.0 - w29Across\)\);/);
+});
+
+test('W29 S3 2-3: the map\'s joints eased near the eye only; a soft broken worn band behind the coper',()=>{
+ const m=new THREE.MeshLambertMaterial({map:new THREE.Texture()});addFlagWear(m,[[[0,0],[10,0]]]);const fs=compile(m).fragmentShader;
+ // after wave 28's pinned joint lift, on its own lines
+ const k=fs.indexOf('diffuseColor.rgb *= 1.0 + mix(0.0900, 0.1500,'),l=fs.indexOf('diffuseColor.rgb *= 1.0 + 0.1000 * w29Joint * w29JointNear;');assert.ok(k>0&&l>k);
+ assert.ok(P.joint.lift<=.12&&P.joint.pixel.base+P.joint.pixel.cover<=.15,'a faint line kept (the map joint 7 levels, about 1.11 linear)');
+ assert.ok(fs.includes('* jointLine * jointNear * (1.0 - w29JointNear);'),'far off: the pixel joint, where the near lift is not');
+ assert.match(fs,/float w29Edge = smoothstep\(0\.2500, 0\.4000, coperD\) \* \(1\.0 - smoothstep\(1\.2000, 1\.7000, coperD\)\)/);
+ assert.ok(P.edge.dark<=.22&&P.edge.low<1&&P.edge.band[1]-P.edge.band[0]>=.1&&P.edge.band[3]-P.edge.band[2]>=.3,'soft and broken, no hard stripe');
+ const n=new THREE.MeshLambertMaterial({map:new THREE.Texture()});addFlagWear(n);assert.ok(!compile(n).fragmentShader.includes('w29Edge'),'no edges, no band');
+});
+
+const scene=buildWaverleyScene({lighting:false}),glow=createWaverleyGlow(scene.group);
+after(()=>{glow.dispose();scene.dispose();});
+test('W29 night: the paving fill warmer and a step up, in the night program only',()=>{
+ const m=(scene.group.getObjectByName('waverley-platform-surfaces') as THREE.Mesh).material as THREE.Material;
+ glow.setLevel(0);const day=compile(m).fragmentShader;glow.setLevel(1);const night=compile(m).fragmentShader;glow.setLevel(0);
+ assert.ok(!day.includes('WAVERLEY_W29_NIGHT'));assert.ok(night.includes('*vec3((1.200),(1.000),(0.700)) // wave 29'));
+ const [r,g,b]=WAVERLEY_W29_NIGHT.fill;assert.ok(r>g&&g>b&&r<=1.3&&g<=1,'warm, a step, not a wash');
+});

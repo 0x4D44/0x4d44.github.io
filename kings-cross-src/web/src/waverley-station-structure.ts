@@ -1959,8 +1959,14 @@ export const WAVERLEY_W28_PLATFORMS={halo:{centre:2.27,reach:[.55,1.35] as const
  *  wave 27's pixel joints keep the course. `edge`: a soft worn band behind the coper (`band` m from the track edge: soft from band[0],
  *  full band[1]-band[2], gone by band[3]), `dark` darker and `warm` browner, broken from `low` by noise `size` m across. ASSUMED tones,
  *  set from those numbers. Shader only, day and night alike; no triangles. */
-export const WAVERLEY_W29_PLATFORMS={tone:[1.47,1.43,1.37] as const,guide:1.32,guideEdge:{soft:.45,edge:1.22},joint:{lift:.1,near:[1.2,2.4] as const},
- edge:{band:[.25,.4,1.1,1.6] as const,dark:.12,warm:.035,low:.55,size:2.1}} as const;
+/* Pass 2 (own capture p1, MEASURED wv-platform-5-west y 760: the strip's core 120-122,122,118 against the paving 150-155, still 0.79, a
+ * green-grey, and its lifted rims read as a rounded rod; the joints still 11 levels under the flags at x 900, y 652 and 696, unchanged: there
+ * a 1.2 m flag spans about 45 px, so the map's joint is minified into the pixel joint and the near-field lift never reached it; the worn band
+ * behind the coper 0.84 of the flags, BASE 0.86): `guide` per channel (sRGB-ish warm, red most) for about 0.9 of the paving, so the rims
+ * meet the paving rather than standing over it; `joint.pixel`: where the map's joint is under a pixel wide, the pixel joint lifted by `base`
+ * plus `cover` times the share of the pixel the 2-texel joint covers; `edge.dark` .12 -> .2. */
+export const WAVERLEY_W29_PLATFORMS={tone:[1.47,1.43,1.37] as const,guide:[1.92,1.8,1.76] as const,guideEdge:{soft:.45,edge:1.18},joint:{lift:.1,near:[1.2,2.4] as const,pixel:{base:.035,cover:.1}},
+ edge:{band:[.25,.4,1.2,1.7] as const,dark:.2,warm:.035,low:.55,size:2.1}} as const;
 export function addFlagWear(material:THREE.MeshLambertMaterial,edges:readonly (readonly [Pt,Pt])[]=[]):void{
  const before=material.onBeforeCompile,key=material.customProgramCacheKey(),W=WAVERLEY_W11_FLAG_WEAR,f=(x:number)=>x.toFixed(4),SW=WAVERLEY_W20_SLAB_WEAR,W21=WAVERLEY_W21_SLAB_WEAR;
  const segs=edges.slice(0,W21.maxEdges).map(([a,b])=>new THREE.Vector4(a[0],a[1],b[0],b[1])),G=W21.grime,P=W21.patch,K=WAVERLEY_W27_PAVING.walk,T=WAVERLEY_W26_PAVING.flagTone,E=WAVERLEY_W27_ENDS,WM=WAVERLEY_W27_PAVING.mottle,WJ=WAVERLEY_W27_PAVING.joint,H=WAVERLEY_W28_PLATFORMS.halo;
@@ -2066,6 +2072,8 @@ ${segs.length?` // wave 21 (WAVERLEY_W21_SLAB_WEAR.grime): grime behind the cope
   float w29Joint = 1.0 - smoothstep(1.0, 1.6, min(w29JointT.x, w29JointT.y));
   float w29JointNear = smoothstep(${f(1/WAVERLEY_W29_PLATFORMS.joint.near[1])}, ${f(1/WAVERLEY_W29_PLATFORMS.joint.near[0])}, 1.0 / max(max(jointW.x * 128.0, jointW.y * 42.6667), 1e-5));
   diffuseColor.rgb *= 1.0 + ${f(WAVERLEY_W29_PLATFORMS.joint.lift)} * w29Joint * w29JointNear;
+  float w29Tpp = jointPx.x < jointPx.y ? jointW.x * 128.0 : jointW.y * 42.6667; // texels a pixel across the nearer joint
+  diffuseColor.rgb *= 1.0 + (${f(WAVERLEY_W29_PLATFORMS.joint.pixel.base)} + ${f(WAVERLEY_W29_PLATFORMS.joint.pixel.cover)} * clamp(2.0 / max(w29Tpp, 1e-3), 0.0, 1.0)) * jointLine * jointNear * (1.0 - w29JointNear);
 
  }
 #endif
@@ -2120,7 +2128,7 @@ if (vMapUv.x > ${u0}) {
  // wave 29 (WAVERLEY_W29_PLATFORMS.guide, .guideEdge): the strip lifted toward the flags, its rims eased further into the paving
  float w29Across = clamp((vMapUv.x - ${(2/(WAVERLEY_W8_GUIDE.stripes+2)).toFixed(4)}) / ${(1-2/(WAVERLEY_W8_GUIDE.stripes+2)).toFixed(4)}, 0.0, 1.0);
  float w29Rim = 1.0 - smoothstep(0.0, ${f(WAVERLEY_W29_PLATFORMS.guideEdge.soft)}, 2.0 * min(w29Across, 1.0 - w29Across));
- diffuseColor.rgb *= ${f(WAVERLEY_W29_PLATFORMS.guide)} * mix(1.0, ${f(WAVERLEY_W29_PLATFORMS.guideEdge.edge)}, w29Rim);
+ diffuseColor.rgb *= vec3(${WAVERLEY_W29_PLATFORMS.guide.map(f).join(', ')}) * mix(1.0, ${f(WAVERLEY_W29_PLATFORMS.guideEdge.edge)}, w29Rim);
 }
 #endif
 // waverley-guide-wear-end`);

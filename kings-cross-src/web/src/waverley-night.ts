@@ -721,7 +721,10 @@ export const WAVERLEY_W27_NIGHT={fill:[.026,.024,.022] as const,rails:0x474d55,f
  *  x 0-450, y 600-800, MEASURED 18,21,31 on BASE; "the platform ends are dark" in the Mound view): wave 27's fill on the paving after dark
  *  times `fill` by channel, warmer, kept gathered and thinned by its noise (WAVERLEY_W27_NIGHT.fall), so the stretches between the pools are a
  *  low lamp-warm grey, not a flat wash: the pools stay well over twice the floor between. Night program only. ASSUMED, set from captures. */
-export const WAVERLEY_W29_NIGHT={fill:[1.5,1.25,.9] as const} as const;
+/* Pass 2 (own capture p1: the gaps 18,21,31 -> 35,34,40 but the pool at x 600-700, y 600-700 only 58.6, 1.7x the floor, BASE 2.2x; the
+ * paler day flags (WAVERLEY_W29_PLATFORMS.tone) lift the floor's moonlight too): the fill warm with no more green, so its hue warms and
+ * the floor rises less. */
+export const WAVERLEY_W29_NIGHT={fill:[1.2,1,.7] as const} as const;
 /* Pass 4 (w27 platforms p1 cmp score: the open platform away from pools, wv-north-bridge-side x 500-800, y 600-800, 15 -> 25 "plausible,
  * but flat"): `fall`: the fill scaled from fall[0] to full by soft world noise fall[1] m across (the paving's own flagWearNoise), so it
  * gathers and thins across the platform, not one even lift. ASSUMED. */
