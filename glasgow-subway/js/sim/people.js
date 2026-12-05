@@ -415,9 +415,10 @@ export class AnimCrowd {
         .replace('#include <lights_physical_pars_fragment>', patched)
         .replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb *= 1.0 - ' + f3(F.cavity) + ' * vFace.x;\ndiffuseColor.rgb *= mix( vec3( 1.0 ), vec3( ' + F.flush.map(f3).join(', ') + ' ), vFace.y );')
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor *= 1.0 - ' + f3(F.shine) + ' * vFace.z;')
+        .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n#if defined( USE_NORMALMAP_TANGENTSPACE ) && defined( USE_BUMPMAP )\nnormal = perturbNormalArb( - vViewPosition, normal, dHdxy_fwd(), faceDirection );\n#endif')   /* (three.js takes a normal map or a bump map, not both: the skin's own relief, tools/assets_people_mpfb.py skin_normal, then the pores on it) */
         .replace('#include <aomap_fragment>', '#include <aomap_fragment>\nreflectedLight.indirectDiffuse *= 1.0 - vFace.x;\nreflectedLight.indirectSpecular *= 1.0 - vFace.x;');
     };
-    mt.customProgramCacheKey = function () { return (pk ? pk.call(this) : '') + '|sss2'; };
+    mt.customProgramCacheKey = function () { return (pk ? pk.call(this) : '') + '|sss3'; };
     mt.needsUpdate = true;
   }
   /** the pores' bump texture (face.js poreCanvas), made once, tiled finely over the skin's UVs */

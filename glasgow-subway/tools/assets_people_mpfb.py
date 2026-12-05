@@ -523,6 +523,34 @@ def replace_eyes(person):
     bpy.data.objects.remove(old)
     return ne
 
+def skin_normal(src, size=1024):
+    """A tangent-space normal map for a skin texture, from the texture itself: its fine light and dark (wrinkles, creases, pores, stubble - photographed into
+    MakeHuman's skins, deeper in the old ones) read as height, dark = low, against a local mean taken over the skin alone (so a UV island's edge is no step).
+    Step 2 of the face plan (2026-12): the full model's skin had colour only, flat under a raking light. SKIN_NMK sets the strength (0: none)."""
+    import numpy as np
+    from PIL import Image
+    k = float(os.environ.get('SKIN_NMK', '4')); sg = float(os.environ.get('SKIN_NMS', '2.5'))   # strength; the high-pass's radius in 2048-texel pixels
+    if k <= 0: return None
+    out = os.path.join(TEXDIR, 'nrm_' + os.path.basename(src).rsplit('.', 1)[0] + '_%g_%g.png' % (k, sg))
+    if os.path.exists(out): return out
+    def box(a, r, ax):
+        c = np.cumsum(np.pad(a, [(r + 1, r) if i == ax else (0, 0) for i in range(2)], mode='edge'), axis=ax); n = a.shape[ax]
+        sl = lambda s0, e: tuple(slice(s0, e) if i == ax else slice(None) for i in range(2))
+        return (c[sl(2 * r + 1, 2 * r + 1 + n)] - c[sl(0, n)]) / (2 * r + 1)
+    def blur(a, sg):   # three box passes: near enough a gaussian
+        r = max(1, int(round(sg * 0.93)))
+        for _ in range(3): a = box(box(a, r, 0), r, 1)
+        return a
+    a = np.asarray(Image.open(src).convert('RGB').resize((size * 2, size * 2), Image.LANCZOS)).astype(np.float32) / 255.0
+    bg = np.median(np.concatenate([a[:8, :8].reshape(-1, 3), a[-8:, :8].reshape(-1, 3), a[:8, -8:].reshape(-1, 3)]), 0)   # the unused UV space: one flat colour
+    m = (np.abs(a - bg).sum(-1) > 0.03).astype(np.float32)
+    L = np.log(a @ np.float32([0.3, 0.59, 0.11]) + 0.02)   # (log: a crease darkens dark skin by the same ratio as pale)
+    h = blur(np.clip((L - blur(L * m, sg) / np.maximum(blur(m, sg), 1e-3)) * m, -0.12, 0.12), 0.7)   # (finer and clipped: at 6 texels and 0.25 the texture's blotches came up as lumps and glinting scars (renders 2026-12-05); 2.5 keeps creases, stubble, wrinkles)
+    gx = np.zeros_like(h); gy = np.zeros_like(h); gx[:, 1:-1] = (h[:, 2:] - h[:, :-2]) * 0.5; gy[1:-1] = (h[2:] - h[:-2]) * 0.5
+    s = k * size * 2 / 1024; n = np.dstack([-gx * s, gy * s, np.ones_like(h)]); n /= np.linalg.norm(n, axis=-1, keepdims=True)   # (glTF: +y is up the texture, rows run down it)
+    Image.fromarray(np.uint8(np.clip(n * 127.5 + 127.5, 0, 255))).resize((size, size), Image.LANCZOS).save(out)
+    return out
+
 def paint_beard(src, col):
     """A full short beard and moustache painted on to a copy of a skin texture (MakeHuman's UV: the face lies on its side at the right of the map, chin to the
     right). People review 1: 'man_beard has no beard'. The jartur69 beard skin is CC0 but its stubble washes out to nothing at game texture sizes, so the beard
@@ -634,7 +662,8 @@ def assign_materials(person, maxpx=1024):
     face = '_face_' + spec['id'] if skin_tex != plain else ''   # (a texture of its own: a material of its own)
     if spec.get('beard'): skin_tex = paint_beard(skin_tex, spec['beard'])
     skin_px = face_px if face_px and not LOD else maxpx * 2   # (the simplified model is only seen from afar: its usual size)
-    human.data.materials.append(make_material('skin_' + sk + ('_beard' if spec.get('beard') else '') + face, skin_tex, None, rough=0.55, spec=0.35, maxpx=skin_px))
+    nrm = None if LOD else skin_normal(skin_tex)   # (the simplified model is seen from 6 m and more: no relief to see)
+    human.data.materials.append(make_material('skin_' + sk + ('_beard' if spec.get('beard') else '') + face, skin_tex, nrm, rough=0.55, spec=0.35, maxpx=skin_px, nmaxpx=skin_px))
     for o, role, mpath in person['parts']:
         mh = parse_mhmat(mpath); tex = mh.get('diffuseTexture'); nor = mh.get('normalmapTexture')
         o.data.materials.clear()
