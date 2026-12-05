@@ -8,7 +8,7 @@ import {WAVERLEY_FOOTBRIDGE_FOOTPRINTS,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_STATION_RO
 import {addCabRoadGrain,addFlagWear,addGuideWear,guideTexture,waverleyBenchesClearOfGuide,waverleyBinsAndHelpPoints,waverleyStructureBatches,WAVERLEY_W27_FURNITURE,waverleyFitClear,waverleyRailPieces,waverleyStationPlan,WAVERLEY_W25_PAVING,WAVERLEY_W26_CAB_ROAD,WAVERLEY_W27_CAB_ROAD,WAVERLEY_W27_ENDS,WAVERLEY_W27_PAVING,WAVERLEY_W8_GUIDE} from '../src/waverley-station-structure.ts';
 import {cageTexture,waverleyFurnitureBatches,waverleyFurniturePlan,WAVERLEY_GLOBE,WAVERLEY_W27_CAGE} from '../src/waverley-furniture.ts';
 import {buildWaverleyScene} from '../src/waverley-scene.ts';
-import {createWaverleyGlow,WAVERLEY_W27_NIGHT} from '../src/waverley-night.ts';
+import {createWaverleyGlow,WAVERLEY_W27_NIGHT,WAVERLEY_W28_NIGHT} from '../src/waverley-night.ts';
 
 const D=unpackWaverleyScene(dataFile as never);
 const compile=(m:THREE.Material)=>{const t={vertexShader:THREE.ShaderLib.lambert.vertexShader,fragmentShader:THREE.ShaderLib.lambert.fragmentShader,uniforms:{}} as unknown as THREE.WebGLProgramParametersWithUniforms;
@@ -80,7 +80,9 @@ test('W27 night 7: the distant rails a dim steel line after dark, their day colo
  const rails=scene.group.getObjectByName('waverley-distant-rails') as THREE.LineSegments;assert.ok(rails);
  const m=rails.material as THREE.LineBasicMaterial,day=m.color.getHex();
  glow.setLevel(0);assert.equal(m.color.getHex(),day);
- glow.setLevel(1);assert.equal(m.color.getHexString(),new THREE.Color(WAVERLEY_W27_NIGHT.rails).getHexString());
+ // Re-pinned wave 28 platforms (deliberate, same exact match; the lead's ruling on the w28 p7 score: "rails read as glowing wires" over
+ // the warmed night trackbed): the night colour is now WAVERLEY_W28_NIGHT.rails, a step under this wave's. Was WAVERLEY_W27_NIGHT.rails.
+ glow.setLevel(1);assert.equal(m.color.getHexString(),new THREE.Color(WAVERLEY_W28_NIGHT.rails).getHexString());
  const l=(c:THREE.Color)=>{const s=c.clone().convertLinearToSRGB();return .2126*s.r+.7152*s.g+.0722*s.b;};
  assert.ok(l(m.color)<.4*l(new THREE.Color(day)),'well under the day white');
  glow.setLevel(0);assert.equal(m.color.getHex(),day);

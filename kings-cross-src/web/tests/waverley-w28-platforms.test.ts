@@ -5,8 +5,8 @@ import * as THREE from 'three';
 import {unpackWaverleyScene} from '../../core/waverley-data.ts';
 import dataFile from '../src/data/waverley-scene.json' with {type:'json'};
 import {WAVERLEY_FOOTBRIDGE_FOOTPRINTS,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_STATION_ROOF_ID,waverleyStationRoof} from '../src/waverley-station.ts';
-import {addFlagWear,addGuideWear,addTrackbedWarm,waverleyStructureBatches,waverleyFitClear,waverleyRailPieces,waverleyStationPlan,WAVERLEY_STRUCTURE,WAVERLEY_W27_PAVING,WAVERLEY_W28_PLATFORMS,WAVERLEY_W28_TRACKBED} from '../src/waverley-station-structure.ts';
-import {cageTexture,waverleyFurnitureBatches,waverleyFurniturePlan,waverleyWestCanopies,westCanopyBatch,westCanopyLamps,WAVERLEY_FURNITURE,WAVERLEY_W28_CAGE,WAVERLEY_W28_CANOPY_LAMPS,WAVERLEY_W8_CANOPY} from '../src/waverley-furniture.ts';
+import {addFlagWear,addGuideWear,addTrackbedWarm,waverleyStructureBatches,waverleyStationPlan,WAVERLEY_W27_PAVING,WAVERLEY_W28_PLATFORMS,WAVERLEY_W28_TRACKBED} from '../src/waverley-station-structure.ts';
+import {waverleyWestCanopies,westCanopyBatch,westCanopyLamps,WAVERLEY_W28_CANOPY_LAMPS,WAVERLEY_W8_CANOPY} from '../src/waverley-furniture.ts';
 import {Batch,rgb} from '../src/materials.ts';
 import {WAVERLEY_LEVELS} from '../src/waverley-mesh.ts';
 import {buildWaverleyScene} from '../src/waverley-scene.ts';
@@ -49,18 +49,6 @@ test('W28 S3 1-2: a wide, wandering, low-contrast halo beside the strip; the joi
  const n=new THREE.MeshLambertMaterial();addFlagWear(n);assert.ok(!compile(n).fragmentShader.includes('haloReach'),'no edges, no halo');
 });
 
-test('W28 S4 3: the signal cages tall, rising up the girder lattice over the pinned foot and head; the mesh repeats up the face',()=>{
- const fp=waverleyFitClear(waverleyFurniturePlan(waverleyStationPlan(D,roof,WAVERLEY_ROOF_CUTOUTS),waverleyRailPieces(D)),plan,WAVERLEY_FOOTBRIDGE_FOOTPRINTS);
- const b=waverleyFurnitureBatches({...fp,clusters:[],trays:[],columnScreens:[],kiosks:[],gates:[],railings:[],hungScreens:[],signs:[],ole:[]}).cages,S=WAVERLEY_STRUCTURE,F=WAVERLEY_FURNITURE;
- const under=S.gutterGirderTop-S.gutterGirderDepth,ys:number[]=[];for(let i=1;i<b.positions.length;i+=3)ys.push(b.positions[i]!);
- assert.ok(Math.abs(Math.max(...ys)-(under+WAVERLEY_W28_CAGE.rise))<1e-6,'the top up the lattice');
- assert.ok(under+WAVERLEY_W28_CAGE.rise<=S.gutterGirderTop-S.chordDepth,'under the top chord');
- assert.ok(F.cageHeight+WAVERLEY_W28_CAGE.rise>=2*F.cageAcross,'taller than twice its width: not a cube');
- assert.ok(Math.min(...ys)>=4.85,'the head over the envelope still');assert.ok(b.triangles<=fp.cages.length*26,'no triangles added');
- let v=0;for(let i=1;i<b.uvs.length;i+=2)v=Math.max(v,b.uvs[i]!);assert.equal(v,WAVERLEY_W28_CAGE.panels);
- assert.equal(cageTexture().wrapT,THREE.RepeatWrapping);
-});
-
 test('W28 Mound: west of the throat the track-level ground laid as red-brown ballast, the ballast warmed, the far sleepers faded into it',()=>{
  const T=WAVERLEY_W28_TRACKBED;
  for(const part of ['ground','ballast','sleepers'] as const){
@@ -94,14 +82,24 @@ test('W28 night: lanterns under the west canopies, in the soffits\' draw, the tw
 
 const scene=buildWaverleyScene({lighting:false}),glow=createWaverleyGlow(scene.group);
 after(()=>{glow.dispose();scene.dispose();});
-test('W28 night: an even paving fill on top of wave 27\'s, in the night program only',()=>{
- const mesh=scene.group.getObjectByName('waverley-platform-surfaces') as THREE.Mesh,m=mesh.material as THREE.Material;
- glow.setLevel(0);const day=compile(m).fragmentShader;
- glow.setLevel(1);const night=compile(m).fragmentShader;glow.setLevel(0);
- assert.ok(!day.includes('waverley-w28-paving-fill'),'no fill in the day program');
- assert.ok(night.includes('totalEmissiveRadiance += uStationLampLevel*diffuseColor.rgb*vec3((0.034),(0.031),(0.026));'));
- assert.ok(night.indexOf('waverley-w28-paving-fill-begin')>night.indexOf('waverley-w27-paving-fill-end'));
- assert.ok(WAVERLEY_W28_NIGHT.fill.every(v=>v>0&&v<=.05)&&WAVERLEY_W28_NIGHT.fill[0]>WAVERLEY_W28_NIGHT.fill[2],'warm, still not a wash');
+test('W28 night: the paving fill withdrawn (pools kept); the west trackbed lifted, warmer toward the platform ends, in its night program only; the rails a step dimmer',()=>{
+ const paving=(scene.group.getObjectByName('waverley-platform-surfaces') as THREE.Mesh).material as THREE.Material;
+ glow.setLevel(1);assert.ok(!compile(paving).fragmentShader.includes('waverley-w28-paving-fill'),'no wave-28 paving fill');
+ for(const name of ['waverley-ground','waverley-ballast','waverley-sleepers']){
+  const m=(scene.group.getObjectByName(name) as THREE.Mesh).material as THREE.Material;
+  glow.setLevel(0);const day=compile(m).fragmentShader,dayKey=m.customProgramCacheKey();
+  glow.setLevel(1);const night=compile(m).fragmentShader;
+  assert.ok(!day.includes('waverley-w28-trackbed-night')&&!day.includes('uW28TrackbedLevel'),`${name}: the day program untouched`);
+  assert.ok(night.includes('waverley-w28-trackbed-night-begin')&&night.includes('waverley-trackbed-begin'),`${name}: the night lift over the day tint`);
+  assert.notEqual(m.customProgramCacheKey(),dayKey,`${name}: its own night program`);
+  assert.equal(night.includes('tbnWorld.y))'),name==='waverley-ground',`${name}: only the ground gated to track level`);
+ }
+ glow.setLevel(0);
+ const N=WAVERLEY_W28_NIGHT,l=(c:readonly number[])=>.2126*c[0]!+.7152*c[1]!+.0722*c[2]!;
+ assert.ok(N.trackbed[0]>N.trackbed[2]&&N.spill[0]>N.spill[2],'warm');assert.ok(l(N.trackbed)<=.06&&l(N.spill)<=.06,'a fill, not a wash');
+ assert.ok(N.spillAt[1]>N.spillAt[0]&&N.spillAt[1]<=WAVERLEY_W28_TRACKBED.west[0],'the spill full at the platform ends, east of the ramp');
+ const s=(h:number)=>{const c=new THREE.Color(h).convertLinearToSRGB();return l([c.r,c.g,c.b]);};
+ assert.ok(s(N.rails)<s(0x474d55),'the rails under wave 27\'s');
 });
 
 test('W28 Mound: the scene draws the trackbed on Waverley\'s own clones, the shared materials untouched',()=>{

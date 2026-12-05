@@ -22,8 +22,9 @@ import { NORTH_BRIDGE, WAVERLEY_BRIDGE_LAMPS, WAVERLEY_BRIDGE_SHADE, WAVERLEY_RE
 // wash, 67,68,84, with no lamp pool): the deck-side pool `innerGain` times as strong (its core held at the old peak by the pool's cap), so
 // it reads from the lamp behind the eye and falls off along the parapet, still nothing between lamps (ASSUMED, tuned from captures)
 export const WAVERLEY_BRIDGE_PARAPET = { reach: 3.2, gain: 0.16, colour: [1.0, 0.5, 0.15], inner: [-0.25, 1.15], innerReach: 6, moon: 0.5, innerGain: 2 } as const;// p1 fix pass 2: br6 patches peaked at 127,109,108 (base 51,62,85), too bright and pink
-import { WAVERLEY_W7_IRON_NIGHT ,WAVERLEY_W8_GUIDE_MESH} from './waverley-station-structure.ts';
+import { WAVERLEY_W7_IRON_NIGHT ,WAVERLEY_W8_GUIDE_MESH, WAVERLEY_W28_TRACKBED} from './waverley-station-structure.ts';
 import { WAVERLEY_TRAY_NIGHT } from './waverley-furniture.ts';
+import { WAVERLEY_LEVELS } from './waverley-mesh.ts';
 import { LAWN_NIGHT } from './waverley-city-ground.ts';
 import { concourseCarvingNight } from './waverley-station-block.ts';
 import { bookingHallFrame, bookingHallLamps, bookingHallNightDomeTexture, bookingHallPendants, WAVERLEY_HALL, WAVERLEY_HALL_PAINT, WAVERLEY_W27_WALLS } from './waverley-booking-hall.ts';
@@ -669,11 +670,15 @@ export const WAVERLEY_SHOP_FITOUT = {grade:[.08,.3] as const, ceiling:.22, shelf
  *  (p11-east x 0-450, y 600-800 near black, MEASURED 3,6,17), for about 15-20 sRGB there; `rails`, the distant rails' line colour at
  *  full night (sRGB; by day 0xc3c8cc): a dim steel line a little over the night ballast, not a white glow. Pass 2 (own capture p1: the
  *  fill lifted 3-6 to 15-23 there but cool, the rails at 0x3a3f46 near lost in the Mound's throat): the fill a shade warm, the rails a step up. ASSUMED, set from captures. */
-/** Wave 28 night (station baseline b415d3d0 s1, section 3: "long stretches between pools are near-black (p11-east x 0-450,
- *  y 600-800), which is dim for a working station", MEASURED 22,25,34 on BASE): `fill`, linear, of the paving's own colour added after
- *  dark on top of wave 27's broken fill, warm, for about 32-36 sRGB there; the pools keep their peaks (a few levels on). Night program
- *  only. ASSUMED, set from captures. */
-export const WAVERLEY_W28_NIGHT={fill:[.034,.031,.026] as const} as const;
+/** Wave 28 night (w28 platforms p7 cmp score: "the night Mound trackbed near-black", wv-waverley-bridge-mound x 0-1280, y 650-800
+ *  MEASURED 10,11,20 on p7 against BASE's 18,27,46, the rails "glowing wires" over it): wave 28's warm tint (WAVERLEY_W28_TRACKBED)
+ *  cut the blue night light the west fan's ground, ballast and sleepers had. `trackbed`: after dark, a fill of their own colour, linear,
+ *  where the tint is laid (the same west ramp and, on the ground, the same track-level band), for about 18-25 luma there; `spill`, a
+ *  further share of it warm toward the platform ends, from `spillAt` [x where it starts, x where it is full] m (the platforms' west ends
+ *  are about x -40, the ramp's east foot). `rails`: the distant rails' night colour (wave 27's 0x474d55 read as wires over the darker
+ *  ground), a step down. Night program only. The paving fill p1-p7 carried here is withdrawn (same score: it flattened the pools
+ *  between them, 3.4x to 1.7x). ASSUMED, set from captures. */
+export const WAVERLEY_W28_NIGHT={trackbed:[.05,.04,.03] as const,spill:[.06,.035,.015] as const,spillAt:[-75,-42] as const,rails:0x30343a} as const;
 export const WAVERLEY_W27_NIGHT={fill:[.026,.024,.022] as const,rails:0x474d55,fall:[.3,9] as const} as const;
 /* Pass 4 (w27 platforms p1 cmp score: the open platform away from pools, wv-north-bridge-side x 500-800, y 600-800, 15 -> 25 "plausible,
  * but flat"): `fall`: the fill scaled from fall[0] to full by soft world noise fall[1] m across (the paving's own flagWearNoise), so it
@@ -747,6 +752,33 @@ reflectedLight.directDiffuse *= mix(1.0,0.45,uStationLampLevel);
   const heads = roof?.userData.platformLampHeads as number[] | undefined;
   const roofLight = heads?.length ? roofLightMap(heads, roof?.userData.roofFootprint as RoofFootprint | undefined) : undefined;
   if (roofLight) undo.push(() => roofLight.map.dispose());
+  // Wave 28 (WAVERLEY_W28_NIGHT.trackbed): the west fan's warmed ground, ballast and sleepers a little lamp fill after dark, warmer
+  // toward the platform ends. Its own program after dark only: the day program's bytes are wave 28's day trackbed, unchanged.
+  for (const [name, part] of [['waverley-ground','ground'],['waverley-ballast','ballast'],['waverley-sleepers','sleepers']] as const) {
+    const m = (scene.getObjectByName(name) as THREE.Mesh | undefined)?.material as THREE.MeshLambertMaterial | undefined;
+    if (!m?.isMeshLambertMaterial) continue;
+    const before = m.onBeforeCompile, key = m.customProgramCacheKey, T = WAVERLEY_W28_TRACKBED, N = WAVERLEY_W28_NIGHT;
+    const band = part === 'ground' ? `*(1.0-smoothstep(${glsl(WAVERLEY_LEVELS.ground+T.ground.level[0])},${glsl(WAVERLEY_LEVELS.ground+T.ground.level[1])},tbnWorld.y))` : '';
+    m.onBeforeCompile = (shader, renderer) => {
+      before.call(m, shader, renderer);
+      if (!hasNight()) return;
+      shader.uniforms.uW28TrackbedLevel = level;
+      shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uW28TrackbedLevel;')
+        .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+// waverley-w28-trackbed-night-begin
+{
+  vec3 tbnWorld = cameraPosition - vViewPosition * mat3(viewMatrix);
+  float tbnWest = (1.0-smoothstep(${glsl(T.west[1])},${glsl(T.west[0])},tbnWorld.x))${band};
+  float tbnSpill = smoothstep(${glsl(N.spillAt[0])},${glsl(N.spillAt[1])},tbnWorld.x);
+  totalEmissiveRadiance += uW28TrackbedLevel*tbnWest*diffuseColor.rgb*(vec3(${N.trackbed.map(glsl).join(',')})+tbnSpill*vec3(${N.spill.map(glsl).join(',')}));
+}
+// waverley-w28-trackbed-night-end`);
+    };
+    m.customProgramCacheKey = () => key.call(m) + (hasNight() ? '-w28-trackbed-night' : '');
+    nightPrograms.push(m);
+    m.needsUpdate = true;
+    undo.push(() => { m.onBeforeCompile = before; m.customProgramCacheKey = key; m.needsUpdate = true; });
+  }
   // Wave 22 (WAVERLEY_W22_VALLEY_GLOW): the sheeted slopes lit across the valley by the glass facing them, after dark only.
   const strips = (scene.getObjectByName('waverley-roof-strips') as THREE.Mesh | undefined)?.material as THREE.MeshLambertMaterial | undefined;
   if (strips?.isMeshLambertMaterial && roofLight) {
@@ -988,10 +1020,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb,fogColor,castleVeil);
 // waverley-w27-paving-fill-begin
 totalEmissiveRadiance += uStationLampLevel*diffuseColor.rgb*vec3(${WAVERLEY_W27_NIGHT.fill.map(glsl).join(',')})
   *mix(${glsl(WAVERLEY_W27_NIGHT.fall[0])},1.0,smoothstep(0.2,0.8,flagWearNoise(vStationLampWorld.xz/${glsl(WAVERLEY_W27_NIGHT.fall[1])}+5.3))); // pass 4: falls off across the platform (WAVERLEY_W27_NIGHT.fall)
-// waverley-w27-paving-fill-end
-// waverley-w28-paving-fill-begin
-totalEmissiveRadiance += uStationLampLevel*diffuseColor.rgb*vec3(${WAVERLEY_W28_NIGHT.fill.map(glsl).join(',')}); // wave 28: an even lift between the pools (WAVERLEY_W28_NIGHT.fill)
-// waverley-w28-paving-fill-end`:'',true);
+// waverley-w27-paving-fill-end`:'',true);
   if (!box.isEmpty()) {
     // The hotel cornices share a batch with bridges. Restrict the hotel wash
     // to the hotel's own bounds and upper storeys.
@@ -1437,7 +1466,7 @@ reflectedLight.indirectDiffuse = mix(reflectedLight.indirectDiffuse,vec3(dot(ref
   // night y 560-800): the distant rails' lines (waverley-scene.ts, unlit display colour) toward WAVERLEY_W27_NIGHT.rails after dark, a dim
   // steel sheen, not a glow. A colour, not a program: the day colour is kept at level 0 and restored on dispose.
   const distantRails = (scene.getObjectByName('waverley-distant-rails') as THREE.LineSegments | undefined)?.material as THREE.LineBasicMaterial | undefined;
-  const railsDay = distantRails?.color.clone(), railsNight = new THREE.Color(WAVERLEY_W27_NIGHT.rails);
+  const railsDay = distantRails?.color.clone(), railsNight = new THREE.Color(WAVERLEY_W28_NIGHT.rails); // wave 28: a step under wave 27's (WAVERLEY_W28_NIGHT.rails)
   if (distantRails && railsDay) undo.push(() => distantRails.color.copy(railsDay));
   // wave 11 fix: the bridge decks' night program (Waverley Bridge's deck pools, waverley-frontage.ts) recompiles at the night switch
   {const deck = (scene.getObjectByName('waverley-bridge-decks') as THREE.Mesh | undefined)?.material as THREE.Material | undefined;
@@ -1487,7 +1516,7 @@ vWaverleyRoofAirWorld = (modelMatrix*roofAirPosition).xyz;`);
       WAVERLEY_REAR_COLUMN_NIGHT.level.value = level.value; // wave 7: the rear columns darken after dark
       if (bridgeShade) bridgeShade.color.setRGB(...WAVERLEY_BRIDGE_SHADE.glow.map(v=>v*level.value) as [number,number,number]);
       if (trays) trays.color.setRGB(...WAVERLEY_TRAY_NIGHT.map(v=>1+(v-1)*level.value) as [number,number,number]);
-      if (distantRails && railsDay) distantRails.color.copy(railsDay).lerp(railsNight, level.value); // wave 27 (WAVERLEY_W27_NIGHT.rails)
+      if (distantRails && railsDay) distantRails.color.copy(railsDay).lerp(railsNight, level.value); // wave 27, wave 28's colour (WAVERLEY_W28_NIGHT.rails)
       // These Waverley-owned materials keep their day programs and sort IDs.
       // Select the alternate program only when this layer is lit.
       if (hasNight() !== wasNight) for (const material of nightPrograms) material.needsUpdate = true;

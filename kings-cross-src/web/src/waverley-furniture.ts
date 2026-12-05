@@ -523,9 +523,7 @@ export function waverleyFurnitureBatches(fp:WaverleyFurniturePlan):WaverleyFurni
   const d=alongOf(c.rotY),n:Pt=[d[1],-d[0]],top=WAVERLEY_STRUCTURE.gutterGirderTop-WAVERLEY_STRUCTURE.gutterGirderDepth,bot=top-F.cageHeight,solid:[number,number]=[.01,.01];
   const P=(u:number,v:number,y:number):V3=>[c.x+n[0]*u+d[0]*v,y,c.z+n[1]*u+d[1]*v],hu=F.cageAcross/2,hv=F.cageAlong/2;
   const corners:[number,number][]=[[-hu,-hv],[hu,-hv],[hu,hv],[-hu,hv]];
-  // wave 28 (WAVERLEY_W28_CAGE): the cage rises `rise` m up the gutter girder's lattice, `panels` mesh panels tall (the map repeats in v)
-  const T=top+WAVERLEY_W28_CAGE.rise,pv=WAVERLEY_W28_CAGE.panels;
-  for(let i=0;i<4;i++){const [u0,v0]=corners[i],[u1,v1]=corners[(i+1)%4];cages.poly([P(u0,v0,bot),P(u1,v1,bot),P(u1,v1,T),P(u0,v0,T)],[[0,0],[1,0],[1,pv],[0,pv]],{color:C.cage});}
+  for(let i=0;i<4;i++){const [u0,v0]=corners[i],[u1,v1]=corners[(i+1)%4];cages.poly([P(u0,v0,bot),P(u1,v1,bot),P(u1,v1,top),P(u0,v0,top)],[[0,0],[1,0],[1,1],[0,1]],{color:C.cage});}
   if(WAVERLEY_W27_CAGE.floor)cages.poly(corners.map(([u,v])=>P(u,v,bot)),[[0,0],[1,0],[1,1],[0,1]],{facing:[0,-1,0],color:C.cage}); // wave 27: no floor (WAVERLEY_W27_CAGE)
   const hy=bot-F.headHeight/2,uv=(k:number)=>Array.from({length:k},()=>solid) as [number,number][];
   // wave 26 (F.signalHead): the head's ends open, two bigger lamps and a white plate on each face
@@ -584,14 +582,6 @@ export const WAVERLEY_CAGE_FAR={tint:.48,farShade:110,veil:.22} as const;
  *  lighter; and the floor face left out (`floor` false), so from the platform a cage is seen through, not as a box over its head
  *  (2 triangles a cage fewer). Wire width and the frame unchanged (no thinner members: the wave-26 beading lesson). ASSUMED, R-wv1-b2. */
 export const WAVERLEY_W27_CAGE={pitch:20,veil:.15,tint:.42,floor:false} as const;
-/** Wave 28, S4 item 3 (station baselines b415d3d0, both scorers: "the signal cages are compact boxes hung close under the beam",
- *  wv-platform-11-east x 268-310 and x 722-900, y 265-345; R-wv1-b2: tall open mesh cages hung from the beam, the signal head below):
- *  the head and the cage's foot stay where waves 5 and 26 put them (the 4.8 m envelope, the 1.25 m under the gutter girder: pinned), and
- *  the cage now rises `rise` m on up the girder's 1.5 m lattice, which it straddles (a cage hung on the beam, the lattice seen through the
- *  mesh), so it stands 1.25 + rise m tall over a 1.0 m face: tall, not a cube. Its faces carry the mesh map `panels` times up (the map
- *  repeats in v), so the wire pitch stays square and a frame bar crosses its middle, as R-wv1-b2's framed panels. No triangles. ASSUMED,
- *  R-wv1-b2. */
-export const WAVERLEY_W28_CAGE={rise:.9,panels:2} as const;
 let cageMap:THREE.DataTexture|undefined;
 export function cageTexture():THREE.DataTexture{
  if(cageMap)return cageMap;
@@ -605,7 +595,7 @@ export function cageTexture():THREE.DataTexture{
   mips.push({data:d,width:w,height:w});
  }
  const t=new THREE.DataTexture(mips[0].data,n,n,THREE.RGBAFormat);
- t.mipmaps=mips as unknown as THREE.DataTexture['mipmaps'];t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.wrapT=THREE.RepeatWrapping;t.generateMipmaps=false;t.needsUpdate=true;t.name='waverley-signal-cage';// wave 28: repeats up the taller cage (WAVERLEY_W28_CAGE.panels)
+ t.mipmaps=mips as unknown as THREE.DataTexture['mipmaps'];t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=false;t.needsUpdate=true;t.name='waverley-signal-cage';
  return cageMap=t;
 }
 /** The cages' material: grey galvanised mesh in vertex colour (the heads black, the aspects red), cut out, both sides. Wave 5 pass 3:

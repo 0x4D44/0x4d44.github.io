@@ -8,7 +8,7 @@ import type {Pt} from '../../core/geo.ts';
 import {unpackWaverleyScene} from '../../core/waverley-data.ts';
 import {buildWaverleyStation,WAVERLEY_FOOTBRIDGE_FOOTPRINTS,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_STATION_ROOF_ID,waverleyStationRoof} from '../src/waverley-station.ts';
 import {waverleyFitClear,waverleyRailPieces,waverleyStationPlan,WAVERLEY_STRUCTURE} from '../src/waverley-station-structure.ts';
-import {cageMaterial,cageTexture,globeMaterial,waverleyFurnitureBatches,waverleyFurniturePlan,WAVERLEY_FURNITURE,WAVERLEY_GLOBE,WAVERLEY_GLOBE_DAY,WAVERLEY_W28_CAGE} from '../src/waverley-furniture.ts';
+import {cageMaterial,cageTexture,globeMaterial,waverleyFurnitureBatches,waverleyFurniturePlan,WAVERLEY_FURNITURE,WAVERLEY_GLOBE,WAVERLEY_GLOBE_DAY} from '../src/waverley-furniture.ts';
 import {waverleyBalustradeTexture,waverleyFootbridges,WAVERLEY_BALUSTRADE_PATTERN,WAVERLEY_ENCLOSED_SPAN,WAVERLEY_FOOTBRIDGE,WAVERLEY_FOOTBRIDGE_DECKS} from '../src/waverley-footbridges.ts';
 import {WAVERLEY_LEVELS} from '../src/waverley-mesh.ts';
 
@@ -78,10 +78,7 @@ test('S4 wave 4: signal cages hung from the gutter girders over the tracks, thei
   assert.ok(plan.gutters.some(([x,z0,z1])=>Math.abs(x-c.x)<F.cageOffset+.01&&c.z>=Math.min(z0,z1)-1.5&&c.z<=Math.max(z0,z1)+1.5),`cage at ${p} under a gutter girder`);}
  const b=waverleyFurnitureBatches({...fp,clusters:[],trays:[],columnScreens:[],kiosks:[],gates:[],railings:[],hungScreens:[],signs:[]});
  const top=WAVERLEY_STRUCTURE.gutterGirderTop-WAVERLEY_STRUCTURE.gutterGirderDepth,ys=b.cages.positions.filter((_,i)=>i%3===1);
- // Re-pinned wave 28 platforms (deliberate, same tolerance; NEEDS THE LEAD'S RULING): the cage's foot and head stay under the girder as
- // wave 4 hung them, and it now rises WAVERLEY_W28_CAGE.rise up the girder's lattice (both b415d3d0 station scorers: "compact boxes hung
- // close under the beam; b2 shows tall open mesh cages"). Was Math.max(...ys)<=top+1e-6.
- assert.ok(Math.max(...ys)<=top+WAVERLEY_W28_CAGE.rise+1e-6&&Math.min(...ys)>=ENVELOPE.top+.05,`cages ${Math.min(...ys).toFixed(2)}-${Math.max(...ys).toFixed(2)} m`);
+ assert.ok(Math.max(...ys)<=top+1e-6&&Math.min(...ys)>=ENVELOPE.top+.05,`cages ${Math.min(...ys).toFixed(2)}-${Math.max(...ys).toFixed(2)} m`);
  assert.ok(b.cages.triangles<=fp.cages.length*30);
  const t=cageTexture(),a=t.image.data as Uint8Array;let open=0;for(let i=3;i<a.length;i+=4)if(a[i]<128)open++;
  assert.ok(open/(a.length/4)>.4,'a mesh, mostly open');assert.equal((t.mipmaps as unknown as {data:Uint8Array}[]).at(-1)!.data[3],255,'the last mip is wire');
