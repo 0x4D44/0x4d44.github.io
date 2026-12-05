@@ -1969,6 +1969,10 @@ export const WAVERLEY_W28_PLATFORMS={halo:{centre:2.27,reach:[.55,1.35] as const
  * beside it 163-166, a pale line; under the roof it sat at 0.91): the strip takes the paving's sun share (WAVERLEY_W27_PAVING.sun, which
  * the paving has and the strip had not), `guide` a step down and the rims' `edge` 1.18 -> 1.1, so it stays a shade under the paving in sun
  * and in shade. */
+/* Pass 6 (own capture p4, MEASURED wv-waverley-bridge-mound: the ramped west ends 129 -> 155, wave 27's "dull and grimy" ramps of wv2-b
+ * paled back toward the clean grey wave 27 cured): `tone` is not laid on the end ramps or the far open west platforms (WAVERLEY_W27_ENDS,
+ * by the same ramp and far weights), so the Mound view keeps BASE's paving; the platform views' near paving takes it all; after dark the
+ * moon scaling (WAVERLEY_W29_NIGHT.moon) follows the same share (`waverleyW29Tone`). */
 export const WAVERLEY_W29_PLATFORMS={tone:[1.47,1.43,1.37] as const,guide:[1.78,1.66,1.62] as const,guideEdge:{soft:.45,edge:1.1},joint:{lift:.1,near:[1.2,2.4] as const,pixel:{base:.035,cover:.1}},
  edge:{band:[.25,.4,1.2,1.7] as const,dark:.2,warm:.035,low:.55,size:2.1}} as const;
 export function addFlagWear(material:THREE.MeshLambertMaterial,edges:readonly (readonly [Pt,Pt])[]=[]):void{
@@ -1987,6 +1991,7 @@ float flagWearNoise(vec2 p){vec2 i=floor(p),q=fract(p);q=q*q*(3.0-2.0*q);
    .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
 reflectedLight.directDiffuse *= ${f(WAVERLEY_W27_PAVING.sun)}; // wave 27 pass 4: the sunlit open paving back toward BASE's level (WAVERLEY_W27_PAVING.sun)`)
    .replace('#include <map_fragment>',`#include <map_fragment>
+float waverleyW29Tone = 1.0; // wave 29 pass 6: the share of WAVERLEY_W29_PLATFORMS.tone laid here (0 on the end ramps and the far west; read after dark, waverley-night.ts)
 // waverley-flag-wear-begin
 {
  vec3 wearWorld = cameraPosition - vViewPosition * mat3(viewMatrix);
@@ -2016,6 +2021,8 @@ reflectedLight.directDiffuse *= ${f(WAVERLEY_W27_PAVING.sun)}; // wave 27 pass 4
   float endsFar = (1.0 - waverleyFar) * smoothstep(${f(E.far.west[0])}, ${f(E.far.west[1])}, wp.x);
   diffuseColor.rgb *= (1.0 - ${f(E.ramp.dark)} * endsRamp) * mix(vec3(1.0), vec3(1.0 + ${f(E.ramp.warm)}, 1.0, 1.0 - ${f(E.ramp.warm)}), endsRamp);
   diffuseColor.rgb *= (1.0 - ${f(E.far.dark)} * endsFar) * mix(vec3(1.0), vec3(1.0 + ${f(E.far.warm)}, 1.0, 1.0 - ${f(E.far.warm)}), endsFar);
+  diffuseColor.rgb *= mix(vec3(1.0), vec3(${WAVERLEY_W29_PLATFORMS.tone.map(k=>f(1/k)).join(', ')}), max(endsRamp, endsFar)); // wave 29 pass 6: the ends and far west keep BASE's tone (WAVERLEY_W29_PLATFORMS.tone)
+  waverleyW29Tone = 1.0 - max(endsRamp, endsFar);
  }
 ${segs.length?` // wave 21 (WAVERLEY_W21_SLAB_WEAR.grime): grime behind the coper, by distance to the nearest track edge
  {

@@ -1074,8 +1074,8 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb,fogColor,castleVeil);
 totalEmissiveRadiance += uStationLampLevel*diffuseColor.rgb*vec3(${WAVERLEY_W27_NIGHT.fill.map(glsl).join(',')})*vec3(${WAVERLEY_W29_NIGHT.fill.map(glsl).join(',')}) // wave 29: warmer, a step up (WAVERLEY_W29_NIGHT)
   *mix(${glsl(WAVERLEY_W27_NIGHT.fall[0])},1.0,smoothstep(0.2,0.8,flagWearNoise(vStationLampWorld.xz/${glsl(WAVERLEY_W27_NIGHT.fall[1])}+5.3))); // pass 4: falls off across the platform (WAVERLEY_W27_NIGHT.fall)
 // waverley-w27-paving-fill-end`:'',true,undefined,{diffuse:`// waverley-w29-paving-moon-begin (WAVERLEY_W29_NIGHT.moon)
-reflectedLight.directDiffuse *= mix(vec3(1.0), vec3(${WAVERLEY_W29_NIGHT.moon.map(glsl).join(',')}), uStationLampLevel);
-reflectedLight.indirectDiffuse *= mix(vec3(1.0), vec3(${WAVERLEY_W29_NIGHT.moon.map(glsl).join(',')}), uStationLampLevel);
+reflectedLight.directDiffuse *= mix(vec3(1.0), vec3(${WAVERLEY_W29_NIGHT.moon.map(glsl).join(',')}), uStationLampLevel*waverleyW29Tone);
+reflectedLight.indirectDiffuse *= mix(vec3(1.0), vec3(${WAVERLEY_W29_NIGHT.moon.map(glsl).join(',')}), uStationLampLevel*waverleyW29Tone);
 // waverley-w29-paving-moon-end`});
   if (!box.isEmpty()) {
     // The hotel cornices share a batch with bridges. Restrict the hotel wash

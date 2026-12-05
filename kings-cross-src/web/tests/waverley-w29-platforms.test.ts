@@ -13,6 +13,7 @@ const P=WAVERLEY_W29_PLATFORMS;
 test('W29 S3 1: the flags paler (about 0.75 of the coper, R-wv1-b2 0.80) and a shade warm, red barely over green',()=>{
  const m=new THREE.MeshLambertMaterial({map:new THREE.Texture()});addFlagWear(m,[[[0,0],[10,0]]]);const fs=compile(m).fragmentShader;
  assert.ok(fs.includes(`diffuseColor.rgb *= vec3(${P.tone.map(x=>x.toFixed(4)).join(', ')}); // wave 29`));
+ assert.ok(fs.includes('diffuseColor.rgb *= mix(vec3(1.0), vec3(0.6803, 0.6993, 0.7299), max(endsRamp, endsFar));'),'not on the end ramps or the far west platforms (the Mound view keeps BASE)');
  const [r,g,b]=P.tone;assert.ok(g>=1.3&&g<=1.6,'paler: linear 1.3-1.6 (about +15-20% sRGB)');assert.ok(r>=g&&r/g<=1.04&&b<g,'warm, not pink');
 });
 
@@ -42,6 +43,6 @@ test('W29 night: the paving fill warmer and a step up, in the night program only
  const m=(scene.group.getObjectByName('waverley-platform-surfaces') as THREE.Mesh).material as THREE.Material;
  glow.setLevel(0);const day=compile(m).fragmentShader;glow.setLevel(1);const night=compile(m).fragmentShader;glow.setLevel(0);
  assert.ok(!day.includes('WAVERLEY_W29_NIGHT'));assert.ok(night.includes('*vec3((1.050),(0.870),(0.590)) // wave 29'));
- assert.ok(!day.includes('waverley-w29-paving-moon')&&night.includes('reflectedLight.indirectDiffuse *= mix(vec3(1.0), vec3((0.680),(0.699),(0.730)), uStationLampLevel);'),'the moon and sky light on the paler flags back to BASE\'s after dark only');
+ assert.ok(!day.includes('waverley-w29-paving-moon')&&night.includes('reflectedLight.indirectDiffuse *= mix(vec3(1.0), vec3((0.680),(0.699),(0.730)), uStationLampLevel*waverleyW29Tone);'),'the moon and sky light on the paler flags back to BASE\'s after dark only');
  const [r,g,b]=WAVERLEY_W29_NIGHT.fill;assert.ok(r>g&&g>b&&r<=1.2,'warm, a step, not a wash');
 });
