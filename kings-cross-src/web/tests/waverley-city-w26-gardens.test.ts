@@ -28,7 +28,7 @@ test('W26 C6: the crag at the photo\'s ratio to the walls (albedo and fill kept)
   assert.ok(!/smoothstep\( 0\.5, 0\.88, /.test(fs),`${name}: nothing keyed to the facet normal on the crest`);
   assert.match(fs,/ scL \*= smoothstep\( -0\.3, 0\.3, w\.x - -[\d.]+ \+ [\d.]+\*\( castleBasaltNoise\(/,`${name}: the scrub's clean edge`);
   assert.match(fs,/ steepK = max\( steepK, crestJ \);/,`${name}: the crest jointed`);
-  assert.match(fs,/rock \*= mix\( 1\.0, [\d.]+, crestJ \);/,`${name}: the crest tone`);
+  assert.match(fs,/rock \*= mix\( 1\.0, [\d.]+, smoothstep\( [\d.]+, [\d.]+, w\.y \) \);/,`${name}: the crest tone, by height`);
   assert.ok(fs.indexOf('float crestJ =')<fs.indexOf('castleBasaltCols( q.z'),`${name}: before the columns are drawn`);}
 });
 

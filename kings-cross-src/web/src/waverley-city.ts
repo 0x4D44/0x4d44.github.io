@@ -314,7 +314,7 @@ export function cragPlug(b:Batch,ground:Pick<Terrain,'heightAt'>):void{
  *  `west` .5 of the fill (was .45; the east shoulder, luma 52, .58 of the walls against the photo's shaded rock at .64); the wall-foot
  *  ledge scrub only east of `scrub.edge` (world x, a clean edge wandering `scrub.wander` m; its clumps' edges `ledgeAt` .42-.52 to .45-.49,
  *  so no translucent rim; R-wv3-a has bare rock up to the western walls), and there the bared crest (above `crestBand` m, west of
- *  `crestWest`) takes the face's columns, joints and shelves and `crestTone` of the tone, by height and place only (own capture g: at .85 the
+ *  `crestWest`) takes the face's columns, joints and shelves, and the whole crest `crestTone` of the tone, by height and place only (own capture g: at .85 the
  *  crest read 95, over the walls' 87; R-wv3-a's rock under the walls about .72 of them). ASSUMED.
  *  Pass 2 (landing scorer, w26 p1): pass 1's fill cut and tone on up-facing rock (`topFill` .3, `crestTone` .7 by normal) stepped facet
  *  by facet into a dark band of stretched facets: withdrawn for the jointing. */
@@ -389,7 +389,8 @@ vec3 castleBasalt( vec3 w, vec3 n ) {
  rock *= mix( 1.0, ${B.recess.toFixed(2)}, rec );
  // W26 C6: the bared western crest (crestJ) at crestTone, by height and place only (pass 2, landing scorer, w26 p1: a tone keyed to
  // the normal stepped facet by facet, a dark band of stretched diagonal facets at castle view x 985-1085, y 393-412)
- rock *= mix( 1.0, ${B.crestTone.toFixed(2)}, crestJ );
+ // (own capture w26g3: gated to the west with the jointing, the crest's east side read as pale rock between the kept scrub, x 790-830, y 410-418: the tone on the whole crest)
+ rock *= mix( 1.0, ${B.crestTone.toFixed(2)}, smoothstep( ${B.crestBand[0].toFixed(1)}, ${B.crestBand[1].toFixed(1)}, w.y ) );
  // pass 3 (scorer: soft blotches inside the cells read as stretched texture): the fill flat per column face, under a fine grain
  // (near only, and gone as a grain cell falls under a pixel, so the far rock does not speckle)
  rock *= 1.0 + near*( 1.0 - smoothstep( 0.3, 1.0, fwidth( q.y )/${B.grainCell.toFixed(2)} ) )*${B.grain.toFixed(2)}*( castleBasaltHash( floor( q/${B.grainCell.toFixed(2)} ) ) - 0.5 );
