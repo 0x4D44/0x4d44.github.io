@@ -941,13 +941,15 @@ export function westCanopyBatch(b:Batch,canopies:readonly WaverleyCanopy[],deck:
   for(let k=0;k<=np;k++){const s=C.postEvery/2+k*(L-C.postEvery)/np,p=P(s,0,deck+(C.eaves)/2);if(bridgeCols.some(q=>Math.hypot(q[0]-p[0],q[1]-p[2])<C.postClear))continue;b.box(p,[C.post,C.eaves,C.post],{rotY,color:tint(C.postColor,s),skip:['+y','-y']});}
   // Wave 28 (WAVERLEY_W28_CANOPY_LAMPS): a lantern under the canopy at every `every`-th night lamp head, hung just below the valance
   {const K=WAVERLEY_W28_CANOPY_LAMPS,heads=westCanopyLamps([{a,b:e,halfWidth:h}])[0]!.heads,ly=deck+C.eaves-C.valance-K.drop-K.size/2;
-   heads.forEach((q,i)=>{if(i%K.every!==K.at)return;soffit.box([q[0],ly,q[1]],[K.size,K.size,K.size],{rotY,color:rgb(K.color),skip:['+y','-y']});});}
+   heads.forEach((q,i)=>{if(i%K.every!==K.at)return;const k0=soffit.count;soffit.box([q[0],ly,q[1]],[K.size,K.size,K.size],{rotY,color:rgb(K.color),skip:['+y','-y','+x','-z']});
+    if(soffit.textured)for(let k=k0;k<soffit.count;k++){soffit.uvs[2*k]=0;soffit.uvs[2*k+1]=0;}});} // the soffits' white texel (u 0), clear of the guidance strip's map and wear
  }
 }
 /** Wave 28, night (station baseline b415d3d0 s1, section 3: "wv-waverley-bridge-mound: there are no lamps under the canopies"): at
  *  every `every`-th of the canopy's night lamp heads (WAVERLEY_W11_CANOPY_LAMPS, from `at`), a lantern `size` m square hung `drop` m
  *  below the valance's foot, so it shows under the valance from the Mound (the eye is about 2.6 degrees above it, MEASURED off the frozen
- *  camera: a lantern hung 0.1 m low clears the near valance 1.5 m in front of it). Its four sides only (8 triangles), in the soffits'
+ *  camera: a lantern hung 0.1 m low clears the near valance 1.5 m in front of it). Only its two sides that face west and north (local -x,
+ *  +z: toward the Mound, which looks east and south over them; no other frozen view sees them at a pixel), 4 triangles, in the soffits'
  *  draw, so after dark they glow with the soffits (waverley-night.ts WAVERLEY_W8_SOFFIT_NIGHT, faces not looking up); by day a pale
  *  opal. ASSUMED sizes and shade, R-wv2-b. */
 export const WAVERLEY_W28_CANOPY_LAMPS={every:2,at:1,size:.32,drop:.1,color:0xe6e1d3} as const;

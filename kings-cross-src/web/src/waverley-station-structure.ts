@@ -1925,14 +1925,15 @@ export const WAVERLEY_W27_ENDS={ramp:{dark:.2,warm:.04,tilt:[.0008,.002] as cons
  *  beside it, the flags barely separate). MEASURED on BASE wv-platform-5-west y 700-780: the strip 106,109,105 against the flags beside
  *  it 128-131 and 138-142 a metre off; the joints about 15 levels under the flags.
  *  `edge` (addGuideWear): the strip's dark core narrowed to `core` of its half-width (plus up to `coreAmp` by world noise `size` m across,
- *  each side its own), its outer part lifted by `lift` (linear) to the worn flags' tone beside it, through a soft `soft` ramp, and its
+ *  each side its own), its outer part lifted by `lift` (linear) to the worn flags' tone beside it, through a soft `soft` ramp (pass 2, own capture p1: the core read
+ *  green-grey, 107,110,105, MEASURED wv-platform-5-west y 700: the core times `core3`, linear), and its
  *  very edge bitten away (discarded) where the noise is high, up to `bite` of the half-width, so the quad's straight sides never show;
  *  the noise faded out where a pixel covers `fade` m (the far strip a steady narrow line). `halo` (addFlagWear): a wear `dark` darker
  *  and `warm` browner, full on the strip's line (`centre` m from the edge) and gone `reach` m either side, the reach wandering along the
  *  line (noise `size` m across) and its strength broken from `low`. `joint`: wave 27's joint darkening (.14, pinned) lifted back by
- *  `lift` (noise `size` m across picks the share), so the joints are 2-6% under the flags, not 14%. ASSUMED, read off R-wv1-b2.
+ *  `lift` (noise `size` m across picks the share), so the joints are 1-6% under the flags, not 14%. ASSUMED, read off R-wv1-b2.
  *  Shader only, day and night alike; no triangles. */
-export const WAVERLEY_W28_PLATFORMS={edge:{core:.3,coreAmp:.35,size:.45,soft:.08,lift:[1.4,1.31,1.37] as const,bite:.22,fade:[.02,.06] as const},
+export const WAVERLEY_W28_PLATFORMS={edge:{core:.3,coreAmp:.35,size:.45,soft:.08,lift:[1.4,1.31,1.37] as const,core3:[1.02,.97,1] as const,bite:.22,fade:[.02,.06] as const},
  halo:{centre:2.27,reach:[.55,1.35] as const,size:2.6,low:.35,dark:.09,warm:.03},joint:{lift:[.09,.15] as const,size:1.9}} as const;
 export function addFlagWear(material:THREE.MeshLambertMaterial,edges:readonly (readonly [Pt,Pt])[]=[]):void{
  const before=material.onBeforeCompile,key=material.customProgramCacheKey(),W=WAVERLEY_W11_FLAG_WEAR,f=(x:number)=>x.toFixed(4),SW=WAVERLEY_W20_SLAB_WEAR,W21=WAVERLEY_W21_SLAB_WEAR;
@@ -2095,7 +2096,7 @@ if (vMapUv.x > ${u0}) {
  float geN = guideWearNoise(gep / ${f(E.size)} + (geA < 0.5 ? 61.3 : 17.9));
  float geCore = 1.0 - ${f(E.core)} - ${f(E.coreAmp)} * mix(0.5, geN, geNear);
  float geLift = 1.0 - smoothstep(geCore - ${f(E.soft)}, geCore + ${f(E.soft)}, 1.0 - geEdge);
- diffuseColor.rgb *= mix(vec3(${E.lift.map(f).join(', ')}), vec3(1.0), geLift);
+ diffuseColor.rgb *= mix(vec3(${E.lift.map(f).join(', ')}), vec3(${E.core3.map(f).join(', ')}), geLift);
  if (geEdge < ${f(E.bite)} * geNear * smoothstep(0.35, 0.85, geN)) discard;
 }
 #endif
@@ -2112,14 +2113,17 @@ if (vMapUv.x > ${u0}) {
  *  `ground`: the scene ground at track level (under `level[0]` m over WAVERLEY_LEVELS.ground, gone by `level[1]`; the banks and gardens
  *  above keep their colour) laid as ballast, its linear colour times `tint`, varied +/- `vary` by world noise `size` m across.
  *  `ballast`: the ballast bed's map times `tint` (warmer). `sleepers`: past `fade` m a pixel each sleeper's colour eases toward `far`
- *  times its own (dark, warm, near the ballast's tone), so the far fan's sleepers no longer beat against the pixel grid.
+ *  times its own (dark, warm: the concrete's 142,142,138 to about the warmed ballast's 100,81,68), so the far fan's sleepers no longer
+ *  beat against the pixel grid. Pass 2 (own capture p1: the ground 106,83,65, a chocolate flat, MEASURED Mound x 1000-1280, y 650-800;
+ *  the fan still striped at x 300-600): the ground's tint bluer and a finer `grain` (`grainSize` m), the sleepers' fade sooner.
  *  ASSUMED shades, read off R-wv2-b. Shader only; no triangles, no draws. */
-export const WAVERLEY_W28_TRACKBED={west:[-40,-70] as const,ground:{level:[.6,1.6] as const,tint:[.58,.4,.36] as const,vary:.12,size:7},
- ballast:{tint:[1.12,.8,.66] as const},sleepers:{fade:[.02,.06] as const,far:[.6,.46,.4] as const}} as const;
+export const WAVERLEY_W28_TRACKBED={west:[-40,-70] as const,ground:{level:[.6,1.6] as const,tint:[.7,.52,.58] as const,vary:.12,size:7,grain:.08,grainSize:.9},
+ ballast:{tint:[1.12,.8,.66] as const},sleepers:{fade:[.01,.035] as const,far:[.48,.32,.24] as const}} as const;
 export function addTrackbedWarm(material:THREE.MeshLambertMaterial,part:'ground'|'ballast'|'sleepers'):void{
  const before=material.onBeforeCompile,key=material.customProgramCacheKey(),T=WAVERLEY_W28_TRACKBED,f=(x:number)=>x.toFixed(4),v3=(a:readonly number[])=>`vec3(${a.map(f).join(', ')})`;
  const body=part==='ground'?` float tbLevel = 1.0 - smoothstep(${f(WAVERLEY_LEVELS.ground+T.ground.level[0])}, ${f(WAVERLEY_LEVELS.ground+T.ground.level[1])}, tbWorld.y);
  float tbVary = 1.0 + ${f(T.ground.vary)} * (trackbedNoise(tbWorld.xz / ${f(T.ground.size)}) - 0.5) * 2.0;
+ tbVary += ${f(T.ground.grain)} * (trackbedNoise(tbWorld.xz / ${f(T.ground.grainSize)} + 21.7) - 0.5) * 2.0;
  diffuseColor.rgb *= mix(vec3(1.0), ${v3(T.ground.tint)} * tbVary, tbWest * tbLevel);`
   :part==='ballast'?` diffuseColor.rgb *= mix(vec3(1.0), ${v3(T.ballast.tint)}, tbWest);`
   :` float tbFar = smoothstep(${f(T.sleepers.fade[0])}, ${f(T.sleepers.fade[1])}, length(fwidth(tbWorld.xz)));
