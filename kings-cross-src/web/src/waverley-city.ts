@@ -1051,7 +1051,7 @@ export const FLAT_ROOF={tone:1.7} as const;
  *  walls merge with the slates; R-wv3-c2, -c3: lead flats and paler slates among the dark): an Old Town block's slates (not the Castle's)
  *  are paler on some blocks, by a hash of the block (`kinds`: a share and a tone, the rest 1), and a platform roof's level top (a face
  *  whose normal rises past `level`) is lead, `lead` times its slates, per face, so a slope keeps its slate. ASSUMED shares and tones. */
-export const OLD_TOWN_ROOF_TONES={kinds:[{share:.12,tone:1.3},{share:.25,tone:1.15}],lead:[1.35,1.35,1.33],level:.995} as const; // pass 3 (landing scorer, w27 p1: a pale bluish roof, wv-overview x 305-330, y 510-560, (82,89,95) by (52,55,56)): paler kinds 1.45, 1.2 to 1.3, 1.15; lead [1.5,1.55,1.62] to a neutral 1.35, in the slates' hue
+export const OLD_TOWN_ROOF_TONES={kinds:[{share:.12,tone:1.2},{share:.25,tone:1.1}],lead:[1.25,1.25,1.23],neutral:[1.04,1,.94],level:.995} as const; // pass 3 (landing scorer, w27 p1: a pale bluish roof, wv-overview x 305-330, y 510-560, (82,89,95) by (52,55,56)): paler kinds 1.45, 1.2 to 1.2, 1.1, pulled toward the neighbours' neutral grey (`neutral`, the slate's own blue left over); lead [1.5,1.55,1.62] to a neutral 1.25 (own capture f4: at 1.3 and 1.35 the roof still read (82,89,95))
 export const oldTownRoofTone=(id:string):number=>{const r=((mixedHash(`${id}#roofkind`)>>>9)%1000)/1000;let acc=0;for(const k of OLD_TOWN_ROOF_TONES.kinds){acc+=k.share;if(r<acc)return k.tone;}return 1;};
 /** W12 C5 (both scorers: uniform window grids, panorama x 1030-1280, y 380-480, every bay the same; R-wv3-c3: a frontage is a row of
  *  buildings, each its own bays and storeys): a windowed block's wall edge of `min` m or more is cut into lots `width` m wide (the last
@@ -1268,9 +1268,9 @@ export const oldTownGrime=(id:string,stone:readonly number[]):number=>{const G=O
 /** W27 pass 3 (landing scorer, w27 fabric p1): a block's dressing draw (0-1), shared by all its faces, so its courses run round its
  *  corners and across its lots at one height where their storeys line up; the lintel course a light stone over the window heads with a
  *  thin shadow under it (`lintel`, wrapping the storey line; it read as a dark stripe across the heads, wv-north-bridge-west x 265-320,
- *  y 465). */
+ *  y 465). Own capture f4: the cill course's shadow read as a dark brown stripe under it: shadows .045 to .03 storey, at .72 (was .6). */
 export const dressingDraw=(blockId:string):number=>((mixedHash(`${blockId}#dress`)>>>11)%1000)/1000;
-export const STRING_COURSES={pick:5.13,share:[.35,.35],cill:{band:[.08,.21],shadow:.045},lintel:{band:[.955,.035],shadow:.015,shade:.82},floor:{band:[0,.16],shadow:.045},cornice:{band:.085,shadow:.013},lit:1.3,shade:.6,rustic:{lines:4,width:.06,tone:.78}} as const;
+export const STRING_COURSES={pick:5.13,share:[.35,.35],cill:{band:[.08,.21],shadow:.03},lintel:{band:[.955,.035],shadow:.015,shade:.82},floor:{band:[0,.16],shadow:.03},cornice:{band:.085,shadow:.013},lit:1.3,shade:.72,rustic:{lines:4,width:.06,tone:.78}} as const;
 /** Pass 2 (own capture f2: at the panorama's right group, 205 m off, a 0.07-storey course at 1.16 did not read): the bands are broader
  *  and brighter, and every face is dressed: `share[0]` a cill course under every storey's windows; `share[1]` a lintel course through
  *  every storey's window heads (`lintel`), a heavy band over the ground storey and channelled ashlar under it; the rest a cill course
@@ -1571,7 +1571,7 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
    for(let k=0;k<turret.length;k++){const j=(k+1)%turret.length;buildingTops.quadUV([turret[k][0],e,turret[k][1]],[turret[j][0],e,turret[j][1]],[cone[j][0],e,cone[j][1]],[cone[k][0],e,cone[k][1]],undefined,[0,-1,0]);}}
   // slates vary a little block to block (ASSUMED, R-wv3-c: weathered grey slate, some darker, some bluer)
   const flatTone=!style&&!castle&&plan.shape==='flat'?FLAT_ROOF.tone:1; // W12 C5: flat roofs paler than slate (FLAT_ROOF)
-  const roofKind=oldTown&&!castle?oldTownRoofTone(b.id):1;if(roofKind!==1)for(let c=0;c<3;c++)slates[c]*=roofKind; // W27 C5 (OLD_TOWN_ROOF_TONES)
+  const roofKind=oldTown&&!castle?oldTownRoofTone(b.id):1;if(roofKind!==1)for(let c=0;c<3;c++)slates[c]*=roofKind*OLD_TOWN_ROOF_TONES.neutral[c]; // W27 C5 (OLD_TOWN_ROOF_TONES)
   for(let i=roofFrom;i<buildingTops.colors.length;i+=3){const lead=oldTown&&!castle&&planes&&buildingTops.normals[i+1]>OLD_TOWN_ROOF_TONES.level?OLD_TOWN_ROOF_TONES.lead:[1,1,1];
    buildingTops.colors[i]*=slates[0]*flatTone*lead[0];buildingTops.colors[i+1]*=slates[1]*flatTone*lead[1];buildingTops.colors[i+2]*=slates[2]*flatTone*lead[2];}
   const gablets=oldTown&&!castle&&!modern&&!plain&&!ruin&&!b.minHeight?oldTownGablets(b.id,plan,outer,holes,party):[]; // W19 (OLD_TOWN_GABLETS)
