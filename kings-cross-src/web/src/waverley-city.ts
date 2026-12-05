@@ -1501,11 +1501,7 @@ export const WINDOW_GROUPS_GLSL=(()=>{const G=WINDOW_GROUPS,n=(x:number)=>x.toFi
  *  R-wv3-c2. Pass 2 (own capture f2: at `slate` .42 the band read near-black, luma 37 where the roofs read about 48, and the hash `salt`
  *  '#attic' left every large block facing the panorama, way/289728726, way/70836441, relation/1013995, unchosen, so the mid ridge did not
  *  change): `slate` .56, `share` .45 to .5, and the salt '#attic32', which chooses 8 of the 13 largest ridge-front blocks (a mix, not all). */
-export const ATTIC={share:.5,salt:'#attic32',minStoreys:3.5,level:.3,dormer:.55,slate:.56,tint:[.9,.98,1.14],far:[250,320],rightGroup:[-150,80,-290,-120] as readonly number[]} as const;
-/** Pass 3 (C5 gap 2, s1: the panorama's right group, x 940-1280, y 420-500, "a very regular window grid" against R-wv3-c2's attics):
- *  the New Town blocks whose centres lie in `rightGroup` (x0 x1 z0 z1: Leith Street and the St James blocks behind it, 290-530 m from
- *  the panorama's eye) take the same rule. */
-export const atticPlace=(c:Pt,oldTown:boolean):boolean=>{const [x0,x1,z0,z1]=ATTIC.rightGroup;return oldTown||(c[0]>=x0&&c[0]<=x1&&c[1]>=z0&&c[1]<=z1);};
+export const ATTIC={share:.5,salt:'#attic32',minStoreys:3.5,level:.3,dormer:.55,slate:.56,tint:[.9,.98,1.14],far:[250,320]} as const;
 export const atticBlock=(id:string):boolean=>((mixedHash(`${id}${ATTIC.salt}`)>>>6)%1000)/1000<ATTIC.share;
 export const ATTIC_GLSL=(()=>{const A=ATTIC,n=(x:number)=>x.toFixed(4),B=FACADE_WINDOWS.block,avg=new THREE.Color(CITY_TEXTURES.stone.average).toArray();return `
 #ifdef FABRIC_LOT
@@ -1679,7 +1675,7 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
   const wallFoot=b.minHeight?base+b.minHeight:base-.15,shopBlock=plan.eave-base>=SHOP_BAND.minWall;
   const lotFrom=wallFrom/3,lots:number[]=new Array(Math.max(0,buildings.positions.length/3-lotFrom)*3).fill(1);
   const ages:number[]=Array.from({length:Math.max(0,buildings.positions.length/3-lotFrom)*3},(_,q)=>FACADE_AGE.off[q%3]); // W26 C5 (FACADE_AGE): each vertex its face's top, soot and id // W20 C5 (FACADE_WINDOWS): each vertex its face's window size
-  const attics:number[]=new Array(Math.max(0,buildings.positions.length/3-lotFrom)).fill(0),attic=!style&&!pavilion&&atticPlace(centre([...b.outer]),oldTown)&&!castle&&!modern&&!turret&&!roofStorey(b.id)&&atticBlock(b.id); // W29 C5 (ATTIC)
+  const attics:number[]=new Array(Math.max(0,buildings.positions.length/3-lotFrom)).fill(0),attic=oldTown&&!castle&&!modern&&!turret&&!roofStorey(b.id)&&atticBlock(b.id); // W29 C5 (ATTIC)
   let levelTop=Infinity;if(b.id===CALTON_ROAD_BLOCK.id)for(let i=wallFrom/3*2;i<buildings.uvs.length;i+=8){const k=i/2*3;levelTop=Math.min(levelTop,buildings.positions[k+7],buildings.positions[k+10]);} // W28: its lowest wall head
   if(!style&&!plain)for(let i0=wallFrom/3*2,i=i0;i<buildings.uvs.length;i+=8){const face=Math.floor((i-i0)/8),level=b.id===CALTON_ROAD_BLOCK.id&&Math.min(buildings.positions[i/2*3+7],buildings.positions[i/2*3+10])<levelTop+.5,r=facadeRhythm(level?`${b.id}#4`:modern||!face?b.id:`${b.id}#${face}`,oldTown),k=i/2,P=buildings.positions; // W28 (CALTON_ROAD_LEVEL)
    const ends:Pt[]=[[P[k*3],P[k*3+2]],[P[k*3+3],P[k*3+5]]],mid:Pt=[(ends[0][0]+ends[1][0])/2,(ends[0][1]+ends[1][1])/2];

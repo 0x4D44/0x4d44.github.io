@@ -58,11 +58,3 @@ test('W29 C5: the walls\' program cuts the band\'s night light and declares the 
  const e=sh.fragmentShader.indexOf('totalEmissiveRadiance *= 1.0 - fabAtticSlate'),l=sh.fragmentShader.indexOf('#include <lights_fragment_begin>');
  assert.ok(e>0&&e<l&&sh.fragmentShader.indexOf('#include <emissivemap_fragment>')<e,'cut after the emission is gathered, before the light sums');
 });
-
-test('W29 C5 pass 3: the right group\'s New Town blocks take the attic too (ATTIC.rightGroup); a chosen New Town block outside it does not',()=>{
- const marked=(id:string)=>{const b=data.buildings.find(q=>q.id===id)!,one=buildWaverleyCity({buildings:[b]},flat);
-  try{const a=(one.group.getObjectByName('waverley-building-walls') as THREE.Mesh).geometry.getAttribute('fabricAttic');let n=0;for(let i=0;i<a.count;i++)n+=a.getX(i);return n;}finally{one.dispose();}};
- for(const id of ['way/82411846','way/188190503'])assert.ok(atticBlock(id)&&!inOldTown(centre([...data.buildings.find(q=>q.id===id)!.outer])),id);
- assert.ok(marked('way/82411846')>0,'Leith Street, in the right group');
- assert.equal(marked('way/188190503'),0,'a New Town block west of it');
-});
