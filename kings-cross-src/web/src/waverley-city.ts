@@ -452,7 +452,7 @@ const castleBasaltFill=(weight:string,world:string)=>`#if NUM_DIR_LIGHTS > 0
   float awayK = 1.0 - smoothstep( ${CASTLE_BASALT.away.ease[0].toFixed(2)}, ${CASTLE_BASALT.away.ease[1].toFixed(2)}, dot( normalize( ( vec4( normal, 0.0 ) * viewMatrix ).xz + vec2( 1e-4, 0.0 ) ), normalize( sunW.xz + vec2( 1e-4, 0.0 ) ) ) );
   fillK *= mix( 1.0, ${CASTLE_BASALT.away.k.toFixed(2)}, awayK );
   reflectedLight.directDiffuse *= 1.0 - ${weight} * ${CASTLE_BASALT.topDim.toFixed(2)} * smoothstep( 0.55, 0.9, ( vec4( normal, 0.0 ) * viewMatrix ).y );
-  reflectedLight.indirectDiffuse += ${weight} * fillK * mix( ${CASTLE_BASALT.lit[0].toFixed(2)}, ${CASTLE_BASALT.lit[1].toFixed(2)}, castleBasaltLit ) * ${CASTLE_BASALT.fill.toFixed(3)} * directionalLights[ 0 ].color * vec3( ${CASTLE_BASALT.fillTint.map(v=>v.toFixed(2)).join(', ')} ) * mix( vec3( 1.0 ), vec3( ${CASTLE_BASALT.away.cool.map(v=>v.toFixed(2)).join(', ')} ), awayK ) * BRDF_Lambert( diffuseColor.rgb ); }
+  reflectedLight.indirectDiffuse += ${weight} * fillK * mix( ${CASTLE_BASALT.lit[0].toFixed(2)}, ${CASTLE_BASALT.lit[1].toFixed(2)}, castleBasaltLit ) * ${CASTLE_BASALT.fill.toFixed(3)} * mix( vec3( 1.0 ), vec3( ${CASTLE_BASALT.away.cool.map(v=>v.toFixed(2)).join(', ')} ), awayK ) * directionalLights[ 0 ].color * vec3( ${CASTLE_BASALT.fillTint.map(v=>v.toFixed(2)).join(', ')} ) * BRDF_Lambert( diffuseColor.rgb ); }
 #endif`;
 /** W23 C1: the drawn Castle crag (waverley-castle-crag) in the basalt (CASTLE_BASALT), its scrub kept, its normals' tilt eased. */
 export function castleCragBasalt<M extends THREE.Material>(m:M):M{

@@ -79,7 +79,9 @@ test('W22 C3: the East gardens\' paths are drawn from their mapped lines, narrow
  // joints near the Scott eye are rounded (GARDEN_PATH_CURVE), so the near path's segment runs from (-308, 22) toward (-204, -4) and
  // stops short of it by at most the curve's radius; same mapped line otherwise
  assert.ok(segs.some(([ax,az,bx,bz])=>ax===-308&&az===22&&Math.hypot(bx+204,bz+4)<=G.GARDEN_PATH_CURVE.radius+1e-6&&Math.abs((bz-az)*(-204-ax)-(bx-ax)*(-4-az))<1e-6*Math.hypot(104,26)*Math.hypot(bx-ax,bz-az)+1e-6),'the near path');
- assert.ok(segs.length>=30&&segs.length<=64,`${segs.length} segments`);
+ // re-pinned W27 pass 2 (deliberate): 64 to 96, the far corner by the Scott view rounded (GARDEN_PATH_CURVE reach 115, steps 3: 84);
+ // the program's loop now runs only inside the segments' own box, so the cost is the gardens' pixels alone
+ assert.ok(segs.length>=30&&segs.length<=96,`${segs.length} segments`);
  assert.ok(2*P.half<P.width,'narrower than the painted band');
  const path=new THREE.Color(G.GROUND_COLOURS.path).convertLinearToSRGB();assert.ok(lum(P.tone)<lum([path.r,path.g,path.b])-.03,'darker than the painted path (both sRGB)');
  const cover=scene.group.getObjectByName('waverley-ground-cover') as THREE.Mesh,m=cover.material as THREE.Material;
