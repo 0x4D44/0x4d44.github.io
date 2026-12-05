@@ -10,7 +10,7 @@ import * as Mon from '../src/waverley-city-monuments.ts';
 import {buildWaverleyCityLandmarks,SCOTT_TIERS,scottSoot} from '../src/waverley-city.ts';
 
 const flat={heightAt:()=>0,rangeUnder:()=>({min:0,max:0,mean:0})};
-type W26={day:{body:readonly number[];upper:readonly number[];sky:number};cornice:number;coping:number;arris:number;transom:{h:number;at:number;tone:number;under:number}};
+type W26={day:{body:readonly number[];upper:readonly number[];tip:readonly number[];sky:number};cornice:number;coping:number;arris:number;transom:{h:number;at:number;tone:number;under:number}};
 type Roll={w:number;out:number;tone:number;under:number};
 const w26=()=>{const W=(City as unknown as {SCOTT_W26?:W26}).SCOTT_W26;assert.ok(W,'SCOTT_W26');return W;};
 const roll=()=>{const R=(Mon as unknown as {SCOTT_ARCH_ROLL?:Roll}).SCOTT_ARCH_ROLL;assert.ok(R,'SCOTT_ARCH_ROLL');return R;};
@@ -20,7 +20,10 @@ const grey=(c:THREE.BufferAttribute,i:number,t:number)=>Math.abs(c.getX(i)-t)<1e
 
 test('W26 C2 (s1 gap 1): by day one lighter warm-neutral stone, the upper stages\' blue cast taken out; 1 after dark',()=>{
  const W=w26(),f=(x:number)=>x.toFixed(3);
- assert.ok([...W.day.body,...W.day.upper].every(g=>g>=1.5),'lighter by day');
+ // pass 2 (w26 p1 landing scorer): set against the scene, not R-wv3-b's raw pixels: about the stone's old value, the hue evened,
+ // the needle's top toned down to the body
+ assert.ok([...W.day.body,...W.day.upper].every(g=>g>=.7&&g<=1.2),'about the scene\'s value by day');
+ assert.ok(W.day.tip.every(g=>g<1)&&W.day.tip[2]<W.day.tip[0],'the needle top darker and warmer');
  // the upper gain warms the stages over the canopy against the body (MEASURED on f3184577 the upper box, sky in, (48,52,61), blue
  // over red; the arch stage (44,38,34))
  const up=W.day.upper,body=W.day.body;
@@ -28,7 +31,7 @@ test('W26 C2 (s1 gap 1): by day one lighter warm-neutral stone, the upper stages
  assert.ok(W.day.sky>1,'the shaded faces lifted by the sky');
  const s={vertexShader:THREE.ShaderLib.lambert.vertexShader,fragmentShader:THREE.ShaderLib.lambert.fragmentShader,uniforms:{}};
  (scottSoot as (m:THREE.Material,u?:unknown)=>THREE.Material)(new THREE.MeshLambertMaterial(),{from:15,to:38,fade:46,tip:50}).onBeforeCompile(s as never,undefined as never);
- assert.ok(s.fragmentShader.includes(`diffuseColor.rgb *= mix( mix( vec3( ${W.day.body.map(f).join(', ')} ), vec3( ${W.day.upper.map(f).join(', ')} ), smoothstep( 15.000, 38.000, vScottW.y ) ), vec3( 1.0 ), clamp( uScottNight, 0.0, 1.0 ) );`),'the day gain, graded up, 1 at night');
+ assert.ok(s.fragmentShader.includes(`diffuseColor.rgb *= mix( mix( vec3( ${W.day.body.map(f).join(', ')} ), vec3( ${W.day.upper.map(f).join(', ')} ), smoothstep( 15.000, 38.000, vScottW.y ) ) * mix( vec3( 1.0 ), vec3( ${W.day.tip.map(f).join(', ')} ), smoothstep( 46.000, 50.000, vScottW.y ) ), vec3( 1.0 ), clamp( uScottNight, 0.0, 1.0 ) );`),'the day gain, graded up, the needle toned, 1 at night');
  assert.ok(s.fragmentShader.includes(`reflectedLight.indirectDiffuse *= mix( ${f(W.day.sky)}, 1.0, clamp( uScottNight, 0.0, 1.0 ) );`),'the day sky gain, 1 at night');
  const plain={vertexShader:THREE.ShaderLib.lambert.vertexShader,fragmentShader:THREE.ShaderLib.lambert.fragmentShader,uniforms:{}};
  scottSoot(new THREE.MeshLambertMaterial()).onBeforeCompile(plain as never,undefined as never);

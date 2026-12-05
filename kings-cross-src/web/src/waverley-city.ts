@@ -1438,6 +1438,14 @@ export const SCOTT_W25={hood:{rake:.22,out:.45,jamb:.12,soffit:1,shade:.62,under
  *    most of the frame, lifted more than the sunlit ones); 1 after dark (the floodlit monument unchanged). ASSUMED gains, measured
  *    against R-wv3-b on wv-scott-monument (MEASURED on f3184577, sky out: upper (38,36,34), arch stage (44,38,34); pass 1b: the
  *    first gains, body (2.12,2.32,2.51) and upper (2.55,2.5,2.4), measured (96,92,91) and (100,97,95), grey and a little light).
+ *    Pass 2 (w26 p1 landing scorer, HOLD: matched to R-wv3-b's raw pixels the monument read pale, lighter than the Balmoral beside
+ *    it, (91,84,78) and (97,90,78); the capture renders the scene darker than the photo, its Balmoral 86 against the photo's 137, so
+ *    the monument's faces belong at about (55,50,45), the darkest mass at its distance in the panorama and the roof view): the
+ *    gains about 0.45 of pass 1b's (the hue kept, the sky gain kept so the recesses do not fall to black); over the last stages and
+ *    the needle (SCOTT_UPPER's fade to tip) graded on to `tip` of the upper gain (the needle top, x 600-660 y 130-240, measured
+ *    (108,100,97), cooler and paler than the body); `cornice`, `coping` and `arris` nearer the lit stone (the copings read as pale
+ *    stripes), the walks' corbel courses back in the stone; SCOTT_OPEN.inside 0.18 to 0.26 (the stages' insides, the largest dark
+ *    areas, held off black under the lower gain).
  *  - `cornice`: the walks' corbel course and floor band and the balustrades' coping, `coping` the gablets' rakes and `arris` the
  *    stages' corner piers, in tones over the lit stone (SCOTT_FACES.lit), so the outline reads carved: lit string courses, copings
  *    and buttress edges against the faces.
@@ -1446,7 +1454,7 @@ export const SCOTT_W25={hood:{rake:.22,out:.45,jamb:.12,soffit:1,shade:.62,under
  *  - the ground arches' roll mouldings and darker reveals: SCOTT_ARCH_ROLL (waverley-city-monuments.ts).
  *  - taper: SCOTT_TIERS' scales .86/.7/.55/.42 to .84/.65/.5/.37, each stage stepped in at its gallery (R-wv3-b), the needle as it was.
  *  ASSUMED sizes and tones, by eye off R-wv3-b. */
-export const SCOTT_W26={day:{body:[2.17,2.24,1.95],upper:[2.12,1.92,1.75],sky:1.6},cornice:1.25,coping:1.3,arris:1.22,
+export const SCOTT_W26={day:{body:[.98,1.01,.88],upper:[.95,.86,.79],tip:[.78,.77,.72],sky:1.6},cornice:1.1,coping:1.17,arris:1.13,
  transom:{h:.14,at:.5,tone:1.12,under:.5}} as const;
 /** W20 C2 (318381d5 baselines, both city scorers: from wv-scott-monument the buttresses end in plain prisms and thin spikes, the plinth,
  *  x 635-690 y 595-625, a plain dark box; R-wv3-b's buttresses rise off a stepped platform, every pinnacle crocketed and finialled):
@@ -1466,7 +1474,7 @@ export const SCOTT_GABLET={width:.3,pitch:2,minRise:1,maxRise:3,depth:.35,finial
  *  step under the reveals' soot-free stone, short of pass 2's lit lozenge (0.3 at lift 2.8). ASSUMED. */
 /** W19 C2: `foot`, the stage wall's tone at its floor behind the walk's parapet, rising to the stone's at the lancets' sill
  *  (SCOTT_GALLERY_WALK's open lights). ASSUMED. */
-export const SCOTT_OPEN={wall:.45,width:.72,core:.42,inside:.18,foot:.45} as const;
+export const SCOTT_OPEN={wall:.45,width:.72,core:.42,inside:.26,foot:.45} as const;
 /** W8 pass 3: the recesses' `tone` 0.16 to 0.07, as SCOTT_SOOT.lift lightened the stone by day (2.8 in wave 8, 1.15 since) (they keep about their old shade). */
 export const SCOTT_GALLERY={width:.55,sill:1,head:1.2,proud:.03,tone:.07,lancets:3,mullion:.35,point:.7} as const;
 /** The Scott Monument's stone over the ashlar texture (average 0xa99a7c): to about 0x5d5953, the sooted Binny sandstone's dark
@@ -1593,7 +1601,7 @@ vec3 scottSoot( vec3 p ) { float streak = scottNoise( vec3( p.x / ${f(S.cell)}, 
  return mix( ${f(S.lift)}${upper?` * mix( 1.0, ${upper.fade!==undefined&&upper.tip!==undefined?`mix( ${f(SCOTT_UPPER.up)}, ${f(SCOTT_UPPER.tip)}, smoothstep( ${f(upper.fade)}, ${f(upper.tip)}, p.y ) )`:f(SCOTT_UPPER.up)}, smoothstep( ${f(upper.from)}, ${f(upper.to)}, p.y ) )`:''}, 1.0, clamp( uScottNight, 0.0, 1.0 ) ) * mix( vec3( ${S.dark.map(f).join(', ')} ), vec3( ${S.warm.map(f).join(', ')} ), t ); }`)
    .replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb *= scottSoot( vScottW );'+(upper?`
 diffuseColor.rgb *= mix( mix( vec3( ${SCOTT_W25.tint.body.map(f).join(', ')} ), vec3( ${SCOTT_W25.tint.upper.map(f).join(', ')} ), smoothstep( ${f(upper.from)}, ${f(upper.to)}, vScottW.y ) ), vec3( 1.0 ), clamp( uScottNight, 0.0, 1.0 ) );
-diffuseColor.rgb *= mix( mix( vec3( ${SCOTT_W26.day.body.map(f).join(', ')} ), vec3( ${SCOTT_W26.day.upper.map(f).join(', ')} ), smoothstep( ${f(upper.from)}, ${f(upper.to)}, vScottW.y ) ), vec3( 1.0 ), clamp( uScottNight, 0.0, 1.0 ) );`:'')+(facing?`
+diffuseColor.rgb *= mix( mix( vec3( ${SCOTT_W26.day.body.map(f).join(', ')} ), vec3( ${SCOTT_W26.day.upper.map(f).join(', ')} ), smoothstep( ${f(upper.from)}, ${f(upper.to)}, vScottW.y ) )${upper.fade!==undefined&&upper.tip!==undefined?` * mix( vec3( 1.0 ), vec3( ${SCOTT_W26.day.tip.map(f).join(', ')} ), smoothstep( ${f(upper.fade)}, ${f(upper.tip)}, vScottW.y ) )`:''}, vec3( 1.0 ), clamp( uScottNight, 0.0, 1.0 ) );`:'')+(facing?`
 vec3 scottN = normalize( vScottN ); float scottDay = ( 1.0 - clamp( uScottNight, 0.0, 1.0 ) ) * ${facing.foot!==undefined?`smoothstep( ${f(facing.from-F.below)}, ${f(facing.from+F.course)}, vScottW.y )`:`smoothstep( ${f(facing.from)}, ${f(facing.to)}, vScottW.y )`}${facing.axis?` * smoothstep( ${f(F.reach[1])}, ${f(F.reach[0])}, length( vScottW.xz - vec2( ${f(facing.axis[0])}, ${f(facing.axis[1])} ) ) )`:''}, scottHi = smoothstep( ${f(facing.to)}, ${f(facing.fade!)}, vScottW.y ) * ( 1.0 - smoothstep( ${f(facing.fade!+F.walk[0])}, ${f(facing.fade!+F.walk[1])}, vScottW.y ) );
 diffuseColor.rgb *= mix( 1.0, mix( 1.0, ${f(F.top)}, scottHi * clamp( scottN.y, 0.0, 1.0 ) ) * mix( 1.0, ${f(F.east)}, scottHi * clamp( scottN.x, 0.0, 1.0 ) ), scottDay );
 ${facing.foot!==undefined&&facing.tip!==undefined?`float scottLift = mix( 1.0, mix( ${f(SCOTT_UPPER.up)}, ${f(SCOTT_UPPER.tip)}, smoothstep( ${f(facing.fade!)}, ${f(facing.tip)}, vScottW.y ) ), smoothstep( ${f(facing.from)}, ${f(facing.to)}, vScottW.y ) );
@@ -1707,7 +1715,7 @@ export function buildWaverleyCityLandmarks(ground:Pick<Terrain,'rangeUnder'|'hei
   const walk=(ring:readonly Pt[],yt:number)=>{const G=SCOTT_GALLERY_WALK,R=rectangleOf(ring),v:Pt=[-R.u[1],R.u[0]];
    const rect=(o:number):Pt[]=>[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>[R.c[0]+R.u[0]*a*(R.L+o)+v[0]*b*(R.W+o),R.c[1]+R.u[1]*a*(R.L+o)+v[1]*b*(R.W+o)] as Pt);
    const cn:[number,number,number]=[SCOTT_W26.cornice,SCOTT_W26.cornice,SCOTT_W26.cornice]; // W26: the cornice lit
-   stoneShell(scott,rect(G.corbelOut),yt-G.floor-G.corbel,yt-G.floor,cn);stoneShell(scott,rect(G.out),yt-G.floor,yt,cn);
+   stoneShell(scott,rect(G.corbelOut),yt-G.floor-G.corbel,yt-G.floor);stoneShell(scott,rect(G.out),yt-G.floor,yt,cn);
    const o=rect(G.out),dark=G.through;
    // W19: the balustrade fretted, not a slab: each side's outer and inner faces built round its pointed lights, which stand open to
    // the walk and the stage behind (their jambs and heads in `through`, the shade in the wall's thickness), under a coping `cope` m
