@@ -930,13 +930,16 @@ export const SCOTT_SET={weather:.3,gableMin:.3,gablePitch:1.4,gableMax:1.4,finia
  *  the arches' inner faces, the vault's crown, `crown`; all under half the sunlit face's tone, warm so the floodlight keeps them warm. ASSUMED, by eye off R-wv3-b. */
 /** W25 C2 (023634bf city baseline s2, gap 2: the main-stage faces, x 560-735 y 420-600, little carved depth round the arches): the
  *  outer order `recess` 0.3 to 0.42 m deep and its reveals and soffits `reveal` 0.8 to 0.6, so the orders read as cut back in shade. ASSUMED. */
-export const SCOTT_ARCH={inset:.32,recess:.42,hood:.22,hoodOut:.14,gableSpan:3,rake:.24,gableTop:.4,crockets:4,knob:.2,reveal:.45,inner:[.5,.44,.36],crown:[.26,.23,.19]} as const;
+/** W27 C2 (1abe832f city baselines, s1 gap 3: the arch surrounds, x 575-735 y 430-600, shallow carved depth): the inner order
+ *  `inset` 0.32 to 0.48 m in and `recess` 0.42 to 0.6 m back, the hood mould `hood` 0.22 to 0.3 m square and `hoodOut` 0.14 to 0.24 m
+ *  proud; SCOTT_ARCH_ROLL `w` 0.14 to 0.2 and `out` 0.07 to 0.12. ASSUMED, by eye off R-wv3-b. */
+export const SCOTT_ARCH={inset:.48,recess:.6,hood:.3,hoodOut:.24,gableSpan:3,rake:.24,gableTop:.4,crockets:4,knob:.2,reveal:.45,inner:[.5,.44,.36],crown:[.26,.23,.19]} as const;
 /** W26 C2 (f3184577 city baseline s2, gap 3: the main-stage arch surrounds, x 560-735 y 420-600, little carved depth; R-wv3-b's arches
  *  are moulded in lit orders between shadowed reveals): on each ground arch's outer face (spans over SCOTT_ARCH.gableSpan) a roll
  *  moulding `w` m wide standing `out` m proud of the inner order, round its head and down its jambs to the ground, its front in `tone`
  *  (lit), its underside toward the opening in `under`; and SCOTT_ARCH.reveal 0.6 to 0.45, the reveals in deeper shade either side of it
  *  (the stone itself lighter by day since W26, SCOTT_W26.day). ASSUMED, by eye off R-wv3-b. */
-export const SCOTT_ARCH_ROLL={w:.14,out:.07,tone:1.3,under:.35} as const;
+export const SCOTT_ARCH_ROLL={w:.2,out:.12,tone:1.3,under:.35} as const;
 /** W20 C2 (318381d5 baselines, both city scorers: from wv-scott-monument the lower stage's faces, x 575-735 y 300-610, flat panels where
  *  R-wv3-b shows statue niches under canopies and deep shadowed recesses on every stage; the buttresses' lower blocks plain prisms): a
  *  canopied niche `width` m wide, framed out from the solid face by jambs `jamb` m wide and `deep` m deep, its back in `back` of the

@@ -8,7 +8,7 @@ import {buildWaverleyScene} from '../src/waverley-scene.ts';
 import {Footprints,placeTrees,mownLawns} from '../src/waverley-city-ground.ts';
 import {governorsHouse,roundBays,GOVERNORS_HOUSE} from '../src/waverley-city-monuments.ts';
 import {cityHeight,tinyBlock} from '../src/waverley-city-heights.ts';
-import {buildWaverleyCityLandmarks,SCOTT_GALLERY,SCOTT_TIERS,WAVERLEY_CITY_STONE,WAVERLEY_CITY_ASHLAR,TINY_CLIFF_IDS,onCliff} from '../src/waverley-city.ts';
+import {buildWaverleyCityLandmarks,SCOTT_W27,SCOTT_TIERS,WAVERLEY_CITY_STONE,WAVERLEY_CITY_ASHLAR,TINY_CLIFF_IDS,onCliff} from '../src/waverley-city.ts';
 import {Batch,TEXTURES,CITY_TEXTURES} from '../src/materials.ts';
 import {unpackWaverleyScene} from '../../core/waverley-data.ts';
 import sceneFile from '../src/data/waverley-scene.json' with {type:'json'};
@@ -73,7 +73,9 @@ test('the Scott galleries are arcades: three pointed lancets with mullions betwe
   const scott=built.group.getObjectByName('waverley-scott-monument') as THREE.Mesh,col=scott.geometry.getAttribute('color'),pos=scott.geometry.getAttribute('position');
   // per tier, the dark points at the tier's highest dark level are the lancet apexes: 3 on each of 4 faces
   SCOTT_TIERS.forEach((t,ti)=>{const lo=ti?SCOTT_TIERS[ti-1].top:0,dark:THREE.Vector3[]=[];
-   for(let i=0;i<col.count;i++)if(Math.abs(col.getX(i)-SCOTT_GALLERY.tone)<1e-6&&pos.getY(i)>lo&&pos.getY(i)<=t.top)dark.push(new THREE.Vector3(pos.getX(i),pos.getY(i),pos.getZ(i)));
+   // W27 C2 re-pin (deliberate, the same exact apex count): the open stages' reveals are lit stone, SCOTT_W27.reveal, not the
+   // near-black SCOTT_GALLERY.tone (1abe832f city baselines: the openings read as voids), so the lancets are found by that tone
+   for(let i=0;i<col.count;i++)if(Math.abs(col.getX(i)-SCOTT_W27.reveal)<1e-6&&pos.getY(i)>lo&&pos.getY(i)<=t.top)dark.push(new THREE.Vector3(pos.getX(i),pos.getY(i),pos.getZ(i)));
    assert.ok(dark.length,`tier ${ti} has its gallery`);const top=Math.max(...dark.map(v=>v.y)),apex=new Set(dark.filter(v=>Math.abs(v.y-top)<1e-6).map(v=>`${v.x.toFixed(3)},${v.z.toFixed(3)}`));
    // W8 C2 re-pin (deliberate, still exact): the stages are open (SCOTT_OPEN), so each lancet's dark head reveal runs through the
    // wall and its apex shows on both the outer and the inner plane: 3 lancets x 4 faces x 2 planes

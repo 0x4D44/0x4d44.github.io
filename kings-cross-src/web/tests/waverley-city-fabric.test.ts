@@ -9,7 +9,7 @@ import {roofPlan,dormer,DORMER} from '../src/waverley-city-roofs.ts';
 import {Streets,shopBand,SHOP_BAND,SHOP_STREETS} from '../src/waverley-city-shops.ts';
 import {LANDUSE,Footprints,placeTrees,TREE_SIZE,CROWN_SPREAD,roadColour,GROUND_COLOURS,slopeOf,GARDEN_BANK,SHRUB_BAND,GARDEN_TREE} from '../src/waverley-city-ground.ts';
 import {stoneShell,OBELISK,OBELISK_FORM,ST_GILES} from '../src/waverley-city-monuments.ts';
-import {buildWaverleyCityLandmarks,SCOTT_GALLERY,SCOTT_TIERS} from '../src/waverley-city.ts';
+import {buildWaverleyCityLandmarks,SCOTT_W27,SCOTT_TIERS} from '../src/waverley-city.ts';
 import {Batch} from '../src/materials.ts';
 import {unpackWaverleyScene} from '../../core/waverley-data.ts';
 import sceneFile from '../src/data/waverley-scene.json' with {type:'json'};
@@ -75,7 +75,9 @@ test('the Scott galleries and the Martyrs obelisk: a dark recess on each tier fa
  const g={heightAt:()=>0,rangeUnder:()=>({min:0,max:0,mean:0})},built=buildWaverleyCityLandmarks(g);
  try{
   const scott=built.group.getObjectByName('waverley-scott-monument') as THREE.Mesh,col=scott.geometry.getAttribute('color'),pos=scott.geometry.getAttribute('position');
-  let dark=0;const tiers=new Set<number>();for(let i=0;i<col.count;i++)if(Math.abs(col.getX(i)-SCOTT_GALLERY.tone)<1e-6){dark++;tiers.add(SCOTT_TIERS.findIndex(t=>pos.getY(i)<=t.top+1e-6));}
+  // W27 C2 re-pin (deliberate, the same counts): every stage is open and its lancet reveals are lit stone, SCOTT_W27.reveal, not the
+  // near-black SCOTT_GALLERY.tone (1abe832f city baselines: the openings read as voids); the recesses are found by that tone
+  let dark=0;const tiers=new Set<number>();for(let i=0;i<col.count;i++)if(Math.abs(col.getX(i)-SCOTT_W27.reveal)<1e-6){dark++;tiers.add(SCOTT_TIERS.findIndex(t=>pos.getY(i)<=t.top+1e-6));}
   assert.ok(dark>=4*4*SCOTT_TIERS.length,'four or more recesses (four corners each) on every tier');assert.equal(tiers.size,SCOTT_TIERS.length);
   const m=built.group.getObjectByName('waverley-city-monuments') as THREE.Mesh,p=m.geometry.getAttribute('position');
   const o=data.buildings.find(b=>b.id===OBELISK.id)!,c=o.outer.reduce((a,v)=>[a[0]+v[0]/o.outer.length,a[1]+v[1]/o.outer.length],[0,0]),r0=Math.max(...o.outer.map(v=>Math.hypot(v[0]-c[0],v[1]-c[1])));
