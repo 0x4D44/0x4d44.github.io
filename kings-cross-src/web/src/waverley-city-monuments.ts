@@ -1127,7 +1127,8 @@ export const CALTON_CRAG_BREAKUP={patch:2.4,fine:.8,tone:[.7,1.18] as const,fade
  *  middle (`cleft.at` of a `cleft.seg` m field keeps them in runs), `cleft.dark` deep, about `cleft.width` times 3 px wide, and by a `grain` m tone noise
  *  `grain.amp` either way. Past `far` (the pixel's span, m) the bushes give way to the old tint, so the far views do not speckle. Zero
  *  triangles. ASSUMED sizes and tones, after R-wv3-d2. */
-export const CALTON_BUSH={cell:2.6,r:[.26,.56] as const,small:.6,lump:.16,dark:[.012,.02,.007] as const,light:[.15,.18,.042] as const,tone:[.65,1.3] as const,leaf:.4,
+// own capture c3: light .15,.18,.042 read as lime-olive dots; r from .26 left specks
+export const CALTON_BUSH={cell:2.6,r:[.3,.56] as const,small:.6,lump:.16,dark:[.012,.02,.007] as const,light:[.1,.15,.036] as const,tone:[.65,1.3] as const,leaf:.4,
  drop:.5,side:.25,shadow:.55,cleft:{cell:[1.6,5] as const,width:.6,seg:4.5,at:[.36,.52] as const,dark:.55},grain:{cell:1.1,amp:.14},far:[.55,1] as const} as const;
 /** GLSL for CALTON_BUSH: `vec4 caltonBush( vec2 uv, float t, bool zy, float px, out float shade )` (rgb the bushes' colour, a their cover)
  *  and `float caltonCleft( vec2 uv, float t, float px )` (the rock's multiplier). `noise` names a value noise in [0, 1) declared before it;

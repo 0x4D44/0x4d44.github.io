@@ -759,8 +759,12 @@ export const TURRET_SHAFT_SHADE=[.935,.355] as const;
 /** W28 C4 (city baseline s2, b415d3d0, d2 defects: "the stone courses on the foreground block step and bend between window bays", x 0-140,
  *  y 435-465): the Calton Road block's faces each took their own rhythm and window size (W12 FACADE_LOTS) and their own ground anchor
  *  (W16) on the sloping road, so its storeys and courses stepped at each corner. This block alone (CALTON_ROAD_BLOCK.id) keys every
- *  face's rhythm and windows to the block and fits every face's storeys from the block's base to its eave (no shop band on one face and not the next), so its courses run level
- *  round it. */
+ *  face's rhythm and windows to one key and fits every face's storeys from the block's base to its lowest wall head (no shop band on one face and not the next), so its
+ *  courses run level round it. Own capture c3: fitted to the eave (13 m) the storeys stretched to two and a half in d2 and the block's
+ *  own rhythm's broad windows read oversized: every face takes the rhythm keyed `#4` (storeys about 1.05 m
+ *  of map a metre, MEASURED 0.95, between BASE's 0.89 and 1.08 on the two faces d2 sees) and the narrow windows of the face d2 sees
+ *  beside the turret (its third, `#2`). Only the faces standing to that wall head: the taller east bays (to 19.9 m) keep
+ *  their own grid, so their top windows stay whole (the W15 eave-head rule). */
 /** W28 C4 (same gap: "the dark cone is faceted"): the cone's 16 faces take the smooth cone's normal at each vertex (its apex the normal of
  *  its face's middle), eased `flat` times toward the vertical (own capture c1: its shaded side 6 luma, the sky's fill alone), so it
  *  shades round from a dark to a lit flank, and its slate is lifted `lift` (it read near black, 3-25 luma, on BASE). ASSUMED. */
@@ -1563,7 +1567,8 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
   const wallFoot=b.minHeight?base+b.minHeight:base-.15,shopBlock=plan.eave-base>=SHOP_BAND.minWall;
   const lotFrom=wallFrom/3,lots:number[]=new Array(Math.max(0,buildings.positions.length/3-lotFrom)*3).fill(1);
   const ages:number[]=Array.from({length:Math.max(0,buildings.positions.length/3-lotFrom)*3},(_,q)=>FACADE_AGE.off[q%3]); // W26 C5 (FACADE_AGE): each vertex its face's top, soot and id // W20 C5 (FACADE_WINDOWS): each vertex its face's window size
-  if(!style&&!plain)for(let i0=wallFrom/3*2,i=i0;i<buildings.uvs.length;i+=8){const face=Math.floor((i-i0)/8),level=b.id===CALTON_ROAD_BLOCK.id,r=facadeRhythm(modern||!face||level?b.id:`${b.id}#${face}`,oldTown),k=i/2,P=buildings.positions; // W28 (CALTON_ROAD_LEVEL)
+  let levelTop=Infinity;if(b.id===CALTON_ROAD_BLOCK.id)for(let i=wallFrom/3*2;i<buildings.uvs.length;i+=8){const k=i/2*3;levelTop=Math.min(levelTop,buildings.positions[k+7],buildings.positions[k+10]);} // W28: its lowest wall head
+  if(!style&&!plain)for(let i0=wallFrom/3*2,i=i0;i<buildings.uvs.length;i+=8){const face=Math.floor((i-i0)/8),level=b.id===CALTON_ROAD_BLOCK.id&&Math.min(buildings.positions[i/2*3+7],buildings.positions[i/2*3+10])<levelTop+.5,r=facadeRhythm(level?`${b.id}#4`:modern||!face?b.id:`${b.id}#${face}`,oldTown),k=i/2,P=buildings.positions; // W28 (CALTON_ROAD_LEVEL)
    const ends:Pt[]=[[P[k*3],P[k*3+2]],[P[k*3+3],P[k*3+5]]],mid:Pt=[(ends[0][0]+ends[1][0])/2,(ends[0][1]+ends[1][1])/2];
    const ground=b.minHeight||level?(b.minHeight?wallFoot:base):Math.max(base,...(foot?ends.map(foot):[base]));
    // the shopBand rule's own test for a shop street at this face (its midpoint, half a metre out)
@@ -1571,14 +1576,14 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
    const shop=!b.minHeight&&!level&&shopBlock&&ground+SHOP_BAND.height<=plan.eave-3&&Math.min(streets.kerb([mid[0]+n[0]*.5,mid[1]+n[1]*.5]),streets.kerb([mid[0]-n[0]*.5,mid[1]-n[1]*.5]))<=SHOP_BAND.reach;
    // W15 (landing scorer, w14 p3: in wv-roof-from-north-bridge, x 26-116, y 377-384, way/70826506's top windows squashed to ~5 px under
    // the eave): a face under a LiDAR-planes roof stands to plan.at, over plan.eave, so its grid is fitted to its own top (the lower corner)
-   const top=level?plan.eave:Math.min(P[k*3+7],P[k*3+10]); // W28: the Calton Road block's faces fitted to its eave, one grid round it
+   const top=level?levelTop:Math.min(P[k*3+7],P[k*3+10]); // W28: the Calton Road block's faces fitted to its lowest wall head, one grid round it
    // W16 p2 (landing scorer, w16 oldtown p1: wv-north-bridge-west x 1215-1270, y 60-72, a tower's row over a 20 m deep lower block read half
    // height, hidden from below by the block's roof edge): pass 1 re-fitted 2,531 faces' storeys over a neighbour's roof; a re-fit moves rows
    // but cannot make one row stone, and seen from below the roof in front hides the row it lifted. Each face keeps its ground anchor
    const anchor=shop?ground+SHOP_BAND.height:ground,g=faceGrid(top-anchor,r.v);
    let c=faceCols(len,r.u); // W15 pass 2 (FACE_COLS): whole bays across the face, stone at its corners
    if(modern&&modernGlass(b.id)&&plan.shape==='flat'){const G=MODERN_GLASS;for(let q=0;q<4;q++){lots[(k-lotFrom+q)*3]=G.width;lots[(k-lotFrom+q)*3+1]=G.height;lots[(k-lotFrom+q)*3+2]=G.glass;}} // W21 C5 (MODERN_GLASS)
-   if(!modern&&!castle&&!(turret&&i>=turretBand)){const [fw,fh,fg]=facadeWindows(modern||!face||level?b.id:`${b.id}#${face}`,oldTown),narrow=len<FACADE_RHYTHM.map[0]/r.u*FACE_COLS.narrow;
+   if(!modern&&!castle&&!(turret&&i>=turretBand)){const [fw,fh,fg]=facadeWindows(level?`${b.id}#2`:modern||!face?b.id:`${b.id}#${face}`,oldTown),narrow=len<FACADE_RHYTHM.map[0]/r.u*FACE_COLS.narrow;
     for(let q=0;q<4;q++){lots[(k-lotFrom+q)*3]=narrow?Math.min(1,fw):fw;lots[(k-lotFrom+q)*3+1]=fh;lots[(k-lotFrom+q)*3+2]=fg;}}
    // W18 C5 (OLD_TOWN_FACES): an Old Town face's own brightness
    // keyed by the mapped outline's edge the face stands on, and on an edge of FACADE_LOTS.min or more by 12 m along it, so a crease's

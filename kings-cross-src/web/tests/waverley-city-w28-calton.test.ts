@@ -64,9 +64,12 @@ test('W28 C4: the Calton Road block\'s faces share one storey grid, so its cours
  const T=CALTON_ROAD_BLOCK,b=data.buildings.find(x=>x.id===T.id)!,m=mesh('waverley-building-walls'),P=m.geometry.getAttribute('position'),U=m.geometry.getAttribute('uv');
  const onRing=(x:number,z:number)=>b.outer.some((a,i)=>{const c=b.outer[(i+1)%b.outer.length],dx=c[0]-a[0],dz=c[1]-a[1],L=dx*dx+dz*dz||1,t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/L));return Math.hypot(x-a[0]-t*dx,z-a[1]-t*dz)<1e-3;});
  const same=(a:number,c:number)=>Math.abs(P.getX(a)-P.getX(c))<1e-4&&Math.abs(P.getZ(a)-P.getZ(c))<1e-4;
- let y0=Infinity;for(let i=0;i<P.count;i++)if(onRing(P.getX(i),P.getZ(i)))y0=Math.min(y0,P.getY(i));const at=y0+8;const vs:number[]=[],rates:number[]=[];
+ let y0=Infinity,head=Infinity;for(let i=0;i<P.count;i++)if(onRing(P.getX(i),P.getZ(i)))y0=Math.min(y0,P.getY(i));
+ for(let i=0;i+3<P.count;i++)if(same(i+1,i+2)&&same(i,i+3)&&P.getY(i+2)>P.getY(i+1)&&[i,i+1].every(k=>onRing(P.getX(k),P.getZ(k))))head=Math.min(head,P.getY(i+2));
+ // the faces to the block's wall head (the taller east bays keep their own grid, the W15 eave-head rule)
+ const at=y0+8;const vs:number[]=[],rates:number[]=[];
  for(let i=0;i+3<P.count;i++){if(!(same(i+1,i+2)&&same(i,i+3)&&P.getY(i+2)>P.getY(i+1)))continue;
-  if([i,i+1].every(k=>onRing(P.getX(k),P.getZ(k)))&&P.getY(i+1)<=at&&P.getY(i+2)>=at){const r=(U.getY(i+2)-U.getY(i+1))/(P.getY(i+2)-P.getY(i+1));rates.push(r);vs.push(U.getY(i+1)+(at-P.getY(i+1))*r);}
+  if([i,i+1].every(k=>onRing(P.getX(k),P.getZ(k)))&&P.getY(i+2)<head+.5&&P.getY(i+1)<=at&&P.getY(i+2)>=at){const r=(U.getY(i+2)-U.getY(i+1))/(P.getY(i+2)-P.getY(i+1));rates.push(r);vs.push(U.getY(i+1)+(at-P.getY(i+1))*r);}
   i+=3;}
  assert.ok(vs.length>=4,`${vs.length} faces`);
  assert.ok(Math.max(...rates)-Math.min(...rates)<1e-4,`storey heights ${Math.min(...rates).toFixed(4)}-${Math.max(...rates).toFixed(4)}`);
