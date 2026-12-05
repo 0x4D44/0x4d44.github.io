@@ -50,8 +50,8 @@ test('W27 S3 2: the cab road takes a fine grain and broad wear, only on its own 
  const fs=compile(m).fragmentShader,R=WAVERLEY_W27_CAB_ROAD,c=WAVERLEY_W26_CAB_ROAD.color;
  assert.notEqual(m.customProgramCacheKey(),key);
  assert.ok(fs.includes(`abs(vColor.rgb - vec3(${c.map(x=>x.toFixed(4)).join(', ')}))`),'gated on the cab road paint');
- assert.match(fs,/diffuseColor\.rgb \*= 1\.0 \+ 0\.2500 \* cabGrain \+ 0\.3000 \* cabWear;/);
- assert.ok(R.grainAmp+R.wearAmp<=.6&&R.grainAmp>=.1,'pass 4: visible at native size, about +/-5 sRGB levels at the road\'s 86 (value noise keeps near its middle)');
+ assert.match(fs,/diffuseColor\.rgb \*= 1\.0 \+ 0\.2500 \* cabGrain \+ 0\.4500 \* cabWear;/);
+ assert.ok(R.grainAmp+R.wearAmp<=.75&&R.grainAmp>=.1,'pass 4: visible at native size, about +/-5 sRGB levels at the road\'s 86 (value noise keeps near its middle)');
  assert.ok(fs.indexOf('waverley-cab-road-grain-begin')>fs.indexOf('#include <color_fragment>'),'after the vertex colour');
 });
 
@@ -104,6 +104,7 @@ test('W27 pass 4 S3: soft per-flag stain and wear (about +/-10 luma), darker joi
  assert.match(fs,/diffuseColor\.rgb \*= 1\.0 \+ mottleNear \* \(0\.1000 \* mottleN \+ 0\.0500 \* \(fract\(slabH \* 91\.0\) - 0\.5\) \* 2\.0\);/);
  assert.match(fs,/diffuseColor\.rgb \*= 1\.0 - 0\.1400 \* jointLine \* jointNear;/);
  assert.ok(fs.indexOf('mottleNear')>fs.indexOf('#ifdef USE_MAP'),'inside the map block (it keys on the flag index)');
+ assert.ok(fs.includes('#include <lights_fragment_end>\nreflectedLight.directDiffuse *= 0.9000;')&&WAVERLEY_W27_PAVING.sun>=.85,'the sunlit paving a shade down, gently');
 });
 
 test('W27 pass 4 S3: the guidance strip broken into a worn scuff on its band only, the soffits untouched',()=>{

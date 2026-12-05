@@ -1835,8 +1835,9 @@ export const WAVERLEY_W27_PAVING={walk:{band:[1.7,2.1,2.5,3.0] as const,dark:.18
   *  pixel covers `fade` m so far views stay even; `joint`: the flags' joints `dark` darker, a pixel wide, faded where a flag's short side
   *  covers fewer than about 1/fade px; `inner` .3 -> .5, so the open island's middle comes back near BASE's level. `guide` cooler and a
   *  step darker (the p1 score: "a soft pale green-grey band, not a scuff"), and the strip itself broken by `strip` (addGuideWear). ASSUMED,
-  *  read off R-wv1-b and R-wv1-d. */
- mottle:{slab:.05,size:2.2,amp:.1,fade:[.1,.28] as const},joint:{dark:.14,fade:[.1,.2] as const},strip:{size:1.3,low:.72,high:1.04,fine:.45,fineAmp:.08,fade:[.06,.2] as const}} as const;
+  *  read off R-wv1-b and R-wv1-d. `sun`: the paving's direct (sun) light scaled by this (own capture p4: the open island still 153 against
+ *  BASE's 144.5, MEASURED wv-platform-signal's box above; the shaded paving under the roof, lit mostly by the sky, barely moves). */
+ mottle:{slab:.05,size:2.2,amp:.1,fade:[.1,.28] as const},sun:.9,joint:{dark:.14,fade:[.1,.2] as const},strip:{size:1.3,low:.72,high:1.04,fine:.45,fineAmp:.08,fade:[.06,.2] as const}} as const;
 /** Wave 27, S3 item 3 (station baselines 1abe832f s1: "the platform ramps in the Mound view, x 110-950, y 560-670, are clean bright
  *  grey; wv2-b shows them dull and grimy"): `ramp`: a sloping paving face (a platform end's ramp; the platform tops are level) is `dark`
  *  darker and `warm` browner, set by its normal's tilt from `tilt[0]` to `tilt[1]` (1 - n.y; a 1:12 ramp is about .0035). `far`: the open
@@ -1857,6 +1858,8 @@ float flagWearHash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453
 float flagWearNoise(vec2 p){vec2 i=floor(p),q=fract(p);q=q*q*(3.0-2.0*q);
  return mix(mix(flagWearHash(i),flagWearHash(i+vec2(1.0,0.0)),q.x),mix(flagWearHash(i+vec2(0.0,1.0)),flagWearHash(i+vec2(1.0,1.0)),q.x),q.y);}
 // waverley-flag-wear-functions-end`)
+   .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
+reflectedLight.directDiffuse *= ${f(WAVERLEY_W27_PAVING.sun)}; // wave 27 pass 4: the sunlit open paving back toward BASE's level (WAVERLEY_W27_PAVING.sun)`)
    .replace('#include <map_fragment>',`#include <map_fragment>
 // waverley-flag-wear-begin
 {
@@ -1962,9 +1965,9 @@ export const WAVERLEY_W26_CAB_ROAD={lift:.025,color:[.062,.066,.078] as const} a
  *  `fade` m, over broad worn patches (`wear` m across, +/- `wearAmp`), so it reads as tarmac, not a plane: about +/-3 sRGB levels at
  *  its 86-98 (a linear 7% is about 3 levels there; value noise keeps within about +/-.4 of its middle, so the amplitudes are
  *  set about 2.5x that: pass 2, own capture p1 at .07 / .06 moved the road at most 1 level, MEASURED wv-platform-11-east y 520). Day and night alike (the surface's own colour). ASSUMED sizes, R-wv1-b3. No triangles. */
-export const WAVERLEY_W27_CAB_ROAD={match:.003,grain:.8,grainAmp:.25,wear:3.4,wearAmp:.3,fade:[.1,.4] as const} as const;
+export const WAVERLEY_W27_CAB_ROAD={match:.003,grain:.8,grainAmp:.25,wear:3.4,wearAmp:.45,fade:[.15,.6] as const} as const;
 /* Pass 4 (w27 platforms p1 cmp score: "the cab-road asphalt grain does not show at native size"): grain .5 -> .8 m, +/- .1 -> .25, faded
- * further out (.06-.25 -> .1-.4 m a pixel), wear .16 -> .3: about +/-5 levels at the road's 86. ASSUMED. */
+ * further out (.06-.25 -> .15-.6 m a pixel), wear .16 -> .45 (own capture p4 at .3: 80-87 along wv-platform-11-east y 530, MEASURED). ASSUMED. */
 /** Wave 27 pass 4 (WAVERLEY_W27_PAVING.strip): the guidance strip broken into a worn scuff: its band (UV u over the soffits' white texel)
  *  darkened by soft world noise `size` m across, from `low` to `high`, and a finer mottle `fine` m across, +/- `fineAmp`, faded where a
  *  pixel covers `fade` m. The west canopies' soffits (u 0) untouched. Day and night alike. ASSUMED, R-wv1-b2. */
