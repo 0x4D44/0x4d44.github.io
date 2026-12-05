@@ -28,7 +28,7 @@ import { WAVERLEY_LEVELS } from './waverley-mesh.ts';
 import { LAWN_NIGHT } from './waverley-city-ground.ts';
 import { concourseCarvingNight } from './waverley-station-block.ts';
 import { bookingHallFrame, bookingHallLamps, bookingHallNightDomeTexture, bookingHallPendants, WAVERLEY_HALL, WAVERLEY_HALL_PAINT, WAVERLEY_W27_WALLS } from './waverley-booking-hall.ts';
-import { WAVERLEY_ROOF_PROFILE, WAVERLEY_STATION_SOLID } from './waverley-roof.ts';
+import { WAVERLEY_ROOF_PROFILE, WAVERLEY_STATION_SOLID, WAVERLEY_W29_UNDERSIDE_SKY } from './waverley-roof.ts';
 
 /** The share of the roof underside's daylight glow left at full night (waverley-underside-night). ASSUMED: dark glass, a trace of sky. */
 export const WAVERLEY_UNDERSIDE_NIGHT_GLOW = .1;
@@ -283,6 +283,30 @@ export function w28RoofNightUneven(): string {
   return `  // waverley-roof-w28-uneven-begin (wave 28, WAVERLEY_W28_ROOF_NIGHT_UNEVEN)
   totalEmissiveRadiance *= mix(1.0,mix(${glsl(E.lo)},${glsl(E.hi)},smoothstep(${glsl(E.from)},${glsl(E.to)},w28Raw)),uStationLampLevel);
   // waverley-roof-w28-uneven-end`;
+}
+/** Wave 29, S1 night (both 47e0174d station baselines: "wv-roof-from-north-bridge's near glazed slopes read as opaque tan boards with
+ *  a pane grid / a wash, x 570-1280 y 480-620"; w28 roof p3 s2: "the lit areas need to be mostly dark glass, with only the bars and
+ *  glazing-bar edges catching light under each lamp"): after the transmission block (its pinned North Bridge pane levels untouched: this
+ *  is its own block after it), the glow seen from above is split along the cassettes' fall-line bars (every `period` m along the ridges,
+ *  world z; WAVERLEY_W22_CASSETTE.mullion): the glass between at `pane` of it, each bar (`width` m, at most `maxPx` px wide) `lift`
+ *  brighter, so under a lamp's pool the bars catch the light and the glass stays dark, and between pools both fall dark with the pool.
+ *  Where a bar period closes under `near[0]` px the bars blend to their mean share (no speckle on the far rows), so far slopes take a
+ *  little of the same darkening. Night program only (the day program's bytes are unchanged). ASSUMED. */
+export const WAVERLEY_W29_ROOF_NIGHT_BARS = { period: .3, width: .05, maxPx: 2, near: [3, 7] as const, pane: .5, lift: 2.2 } as const;
+export function w29RoofNightBars(): string {
+  const B = WAVERLEY_W29_ROOF_NIGHT_BARS;
+  return `// waverley-roof-w29-night-bars-begin (wave 29, WAVERLEY_W29_ROOF_NIGHT_BARS)
+if (abs(vStationLampNormal.x) > 0.10 && uStationLampSnow < 1.0) {
+  float w29U = vStationLampWorld.z/${glsl(B.period)};
+  float w29Fw = max(fwidth(w29U),1e-4);
+  float w29Near = 1.0-smoothstep(${glsl(1/B.near[1])},${glsl(1/B.near[0])},w29Fw);
+  float w29Wf = min(${glsl(B.width/B.period)},${glsl(B.maxPx)}*w29Fw);
+  float w29A = w29U-0.5*w29Fw;
+  float w29B = w29U+0.5*w29Fw;
+  float w29Bar = clamp(((floor(w29B)*w29Wf+min(fract(w29B),w29Wf))-(floor(w29A)*w29Wf+min(fract(w29A),w29Wf)))/w29Fw,0.0,1.0);
+  totalEmissiveRadiance *= mix(1.0,${glsl(B.pane)}+${glsl(B.lift)}*mix(w29Wf,w29Bar,w29Near),uStationLampLevel);
+}
+// waverley-roof-w29-night-bars-end`;
 }
 /** Wave 22, S1 night (same scorers: "a flat tan wash"; "make the night roof read as lit from below with gradients"): through the glazing
  *  seen from above, each slope's light graded from `fold[0]` at its furrow to `fold[1]` at its ridge (the pendant rows hang under the
@@ -869,7 +893,8 @@ ${w22RoofNightGrade()}
 ${w26RoofNightEven()}
 ${w28RoofNightUneven()}
 }
-// waverley-roof-transmission-end`,
+// waverley-roof-transmission-end
+${w29RoofNightBars()}`,
     fog: `
 // waverley-roof-fog-begin
 if (abs(vStationLampNormal.x) > 0.10) {
@@ -883,6 +908,7 @@ if (abs(vStationLampNormal.x) > 0.10) {
   patch('waverley-roof-underside',[.02,.025,.035],'1.0',false,lit=>`
 // waverley-underside-night-begin
 totalEmissiveRadiance *= mix(1.0,${WAVERLEY_UNDERSIDE_NIGHT_GLOW},uStationLampLevel);
+totalEmissiveRadiance *= mix(1.0,${(1/WAVERLEY_W29_UNDERSIDE_SKY).toFixed(4)},uStationLampLevel); // wave 29: the day sky lift (waverley-roof.ts WAVERLEY_W29_UNDERSIDE_SKY) taken back out after dark
 // At night the milky glass hides what is behind it (wave 3: the Balmoral crown's violet wash showed through as a blob in wv-platform-5-west).
 diffuseColor.a = mix(diffuseColor.a,${WAVERLEY_UNDERSIDE_NIGHT_OPACITY},uStationLampLevel);
 // waverley-underside-night-end`+(lit?W22_UNDERSIDE_NIGHT+w25UndersideNight():''));

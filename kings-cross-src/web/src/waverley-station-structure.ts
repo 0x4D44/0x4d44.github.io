@@ -25,7 +25,7 @@ import {bandAt,crossSection,distanceToEdges,FIGURES,platformFrame,stripChains,wo
 import type {Frame,StripChain,TrackSegment} from './furniture.ts';
 import {WAVERLEY_LEVELS,cleanRing} from './waverley-mesh.ts';
 import type {WaverleyFurniturePlan} from './waverley-furniture.ts';
-import {footprintRuns,gableEdgePath,roofHeight,WAVERLEY_ROOF_PROFILE} from './waverley-roof.ts';
+import {footprintRuns,gableEdgePath,roofHeight,WAVERLEY_ROOF_PROFILE,WAVERLEY_W29_GABLE_GLAZING} from './waverley-roof.ts';
 
 export const WAVERLEY_STRUCTURE={
  /** Gutter girders under each furrow: top 0.05 m under the ASSUMED 8 m gutter, 1.5 m deep (ASSUMED from R-wv1-b3, where the main girders are deep
@@ -1064,7 +1064,7 @@ function edgeStrip(b:Batch,tactile:Batch,chain:StripChain,detail=false,guideRoom
 }
 /** Vertical pieces of `piece` metres along a-b from `bottom` up to the glazing, both faces (gable cladding, the valance). Each piece is cut
  *  again at every fold (furrow or ridge) it crosses, so its straight top follows the roof's profile and never rises through a furrow. */
-function roofScreen(b:Batch,a:Pt,c:Pt,bottom:number,piece:number,color:Rgb,skip:(p:Pt)=>boolean):void{
+function roofScreen(b:Batch,a:Pt,c:Pt,bottom:number,piece:number,color:Rgb,skip:(p:Pt)=>boolean,vLift=0):void{
  const len=Math.hypot(c[0]-a[0],c[1]-a[1]),n=Math.max(1,Math.ceil(len/piece)),p=(t:number):Pt=>[a[0]+(c[0]-a[0])*t,a[1]+(c[1]-a[1])*t];
  const P=WAVERLEY_ROOF_PROFILE,half=P.pitch/2;
  for(let k=0;k<n;k++){
@@ -1077,7 +1077,7 @@ function roofScreen(b:Batch,a:Pt,c:Pt,bottom:number,piece:number,color:Rgb,skip:
   for(let i=0;i+1<ts.length;i++){
    const q0=p(ts[i]),q1=p(ts[i+1]),quad:V3[]=[[q0[0],bottom,q0[1]],[q1[0],bottom,q1[1]],[q1[0],roofHeight(q1[0]),q1[1]],[q0[0],roofHeight(q0[0]),q0[1]]];
    // A textured batch (wave 6, the cladding) gets UVs in metres: u along the edge from a, v the height.
-   const uv:[number,number][]|undefined=b.textured?quad.map((v,k):[number,number]=>[(k===0||k===3?ts[i]:ts[i+1])*len,v[1]]):undefined;
+   const uv:[number,number][]|undefined=b.textured?quad.map((v,k):[number,number]=>[(k===0||k===3?ts[i]:ts[i+1])*len,v[1]+vLift]):undefined;
    b.poly(quad,uv,{color});b.poly([...quad].reverse(),uv&&[...uv].reverse(),{color});
   }
  }
@@ -1210,7 +1210,9 @@ function structureBatches(plan:WaverleyStationPlan,detail:boolean):WaverleyStruc
  for(let i=0;i<o.length;i++){const a=o[i],c=o[(i+1)%o.length],m:Pt=[(a[0]+c[0])/2,(a[1]+c[1])/2];
   roofScreen(detail&&([a,m,c].every(onGable)||paleEdge(a,c))?gableCladding:clad,a,c,S.fasciaBottom,S.valancePiece,C.fascia,underDeck);}
  const outsideRoof=(q:Pt):boolean=>!inRing(q,o)||plan.holes.some(h=>inRing(q,h));
- for(const c of plan.cutouts)for(let i=0;i<c.length;i++)roofScreen(clad,c[i],c[(i+1)%c.length],S.fasciaBottom,S.valancePiece,C.fascia,q=>outsideRoof(q)||edgeDistance(q,o)<.05);
+ // Wave 29 (waverley-roof.ts WAVERLEY_W29_GABLE_GLAZING, station defect: the ribbed slab over the roof edge in wv-platform-signal): with
+ // `detail` the cut-out screens round the bridge decks join the gable infills' material, their v lifted cutLift m, drawn as its glazed screen.
+ for(const c of plan.cutouts)for(let i=0;i<c.length;i++)roofScreen(detail?gableCladding:clad,c[i],c[(i+1)%c.length],S.fasciaBottom,S.valancePiece,C.fascia,q=>outsideRoof(q)||edgeDistance(q,o)<.05,detail?WAVERLEY_W29_GABLE_GLAZING.cutLift:0);
  // Rafters: a bar up each slope, its top rafterGap under the glazing (measured square to the slope; the drop is the same vertically,
  // divided by the slope's cosine). The top face is left out: it is hidden under the cassettes.
  const pairs=new Set(plan.purlins.map(([x0,,z])=>`${Math.round(x0*1000)}:${Math.round(z*1000)}`));
@@ -1467,7 +1469,11 @@ function structureBatches(plan:WaverleyStationPlan,detail:boolean):WaverleyStruc
 /** Wave 7, S2 item 1 (station baseline 8965d8d0: "the glazing bars render dark"): the roof ironwork's glow (sRGB), up from paintMaterial's
  *  0x2a2c2e, so the members' shaded sides read pale steel against the glass as in R-wv1-b3, neutral grey (pass 4; pass 2 was warm 0x5a5650, which the blind scorer read as cream; a cool glow read slate blue,
  *  round 1). ASSUMED, set against wv-platform-5-west and wv-roof-underside. */
-export const WAVERLEY_W7_IRON_GLOW=0x555553;
+// Wave 29, S2 item 1 (both 47e0174d station baselines: "all lattice members one mid-grey under flat light, wv-platform-5-west x 0-1280
+// y 0-300; wv1-b shows white or cream paint, shade only on the undersides"): 0x555553 -> 0x666258, a brighter, cream glow (the transverse
+// girders' glow stays at their paint's 0.62, WAVERLEY_W28_GIRDER, so they read darker against the pale lattice); WAVERLEY_W7_IRON_NIGHT
+// follows, so the night glow is BASE's. ASSUMED.
+export const WAVERLEY_W7_IRON_GLOW=0x666258;
 /** Wave 7 pass 4 (the w7 p1 blind score, S2 b: "every member a plain cream square stick, no flange or plate depth"): with `detail` the
  *  side faces of every bar in the ironwork (girders, rafters; the secondary steel stays white) are `side` of its colour, so from below a member reads as a pale flange over a shaded web (an I or channel
  *  section), a touch greyer than the cream. S2 a ("no layer of light secondary criss-cross members as b3's"): the braces under the
@@ -1808,7 +1814,7 @@ export const WAVERLEY_W7_MEMBERS={side:.8,brace:.14,coper:0xbebdb7,guide:[1.3,1.
 let shaded:Batch|null=null;// the `detail` ironwork batch while it is built: its bars' sides take WAVERLEY_W7_MEMBERS.side (the secondary steel stays all white iron)
 /** ... and at night that glow (light down through the glazing) falls back to paintMaterial's 0x2a2c2e: about the linear ratio of the two (.23-.34 by channel)
  *  (waverley-night.ts; pass 2's capture showed the ironwork glowing white over the lamplit floor). MEASURED from the two colours. */
-export const WAVERLEY_W7_IRON_NIGHT=.26;
+export const WAVERLEY_W7_IRON_NIGHT=.17; // wave 29: .26 -> .17 with the brighter day glow (WAVERLEY_W7_IRON_GLOW), so the night glow is unchanged (MEASURED: lin 0x2a / lin 0x66 = .174)
 /** The paint material for a coloured batch: the colours are the vertices'; the small emissive term stands in for the light that comes down through the glazing, so an underside is not black (as materials.ts ribPaint). */
 export function paintMaterial(base:THREE.Material):THREE.MeshLambertMaterial{
  const m=base.clone() as THREE.MeshLambertMaterial;m.color.setHex(0xffffff);m.vertexColors=true;m.map=null;m.emissive=new THREE.Color(0x2a2c2e);return m;
