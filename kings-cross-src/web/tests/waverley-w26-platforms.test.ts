@@ -23,7 +23,9 @@ test('W26 S3: the flags near even (no whole-flag blocks), and one soft worn line
  assert.match(fs,/slabK = 1\.0 - 0\.0120 \* slabWorn \+ 0\.0080 \* slabFresh/);
  assert.doesNotMatch(fs,/\* slabWorn\)[^\n]*waverleyWalk/,'no worn whole flags along the walking line');
  // the tactile strip ends 1.0 m from the edge (0.6 + 0.4 m): the line's full darkness lies 1-2 m in from it, soft both sides
- assert.ok(K.band[1]>=2&&K.band[2]<=3&&K.band[0]<K.band[1]&&K.band[2]<K.band[3]&&K.dark>=.08&&K.dark<=.12);
+ assert.ok(K.band[1]>=2&&K.band[2]<=3&&K.band[0]<K.band[1]&&K.band[2]<K.band[3]&&K.dark>=.14&&K.dark<=.18,'pass 3: a clear band, not a stripe (soft both sides)');
+ // pass 3 (w26 p1 cmp score: blue-grey clouds that do not follow the flags): the broad stains and soft patches at a quarter strength
+ assert.ok(WAVERLEY_W26_PAVING.clouds<=.3);assert.match(fs,/float wear = 0\.0600 \* stain/);assert.match(fs,/\(1\.0 - 0\.0375 \* patchWorn\)/);
  assert.match(fs,/diffuseColor\.rgb \*= vec3\(1\.0000, 0\.9550, 0\.9250\);/,'pass 2: wave 25\'s mean tone kept');
  assert.match(fs,/float walkBand = smoothstep\(1\.6000, 2\.0000, coperD\) \* \(1\.0 - smoothstep\(3\.0000, 3\.5000, coperD\)\);/);
 });
@@ -39,7 +41,11 @@ test('W26 S4: a black signal head hung under every cage, two red lamps over a wh
  assert.equal(col(WAVERLEY_FURNITURE_PAINT.plate),fp.cages.length*8,'a plate on each face');
  assert.equal(col(WAVERLEY_FURNITURE_PAINT.aspect),fp.cages.length*16,'two lamps on each face');
  // pass 2: the plate takes its own white, not the frame texel's dark; the lamps' glow deep red (no green or blue to go salmon)
- const fs=compile(cageMaterial()).fragmentShader;assert.match(fs,/if \(vColor\.b > 0\.6\) diffuseColor\.rgb = vec3\(1\.0\);/);
+ // pass 3 (w26 p1 cmp score: "near white with a legible dark ID band"): opaque white off its own UVs, a dark band across the middle, a faint glow
+ const fs=compile(cageMaterial()).fragmentShader;assert.match(fs,/if \(vColor\.b > 0\.6\) \{ waverleyPlateBand = step\(0\.34, vMapUv\.y\)[^\n]*diffuseColor = vec4\(vec3\(1\.0 - 0\.95 \* waverleyPlateBand\), 1\.0\);/);
+ assert.match(fs,/if \(vColor\.b > 0\.6\) totalEmissiveRadiance \+= vec3\(0\.22\) \* \(1\.0 - waverleyPlateBand\);/);
+ {const pl=new THREE.Color(WAVERLEY_FURNITURE_PAINT.plate);const us:number[][]=[];for(let i=0;i<b.count;i++)if(Math.abs(b.colors[3*i]!-pl.r)<1e-6&&Math.abs(b.colors[3*i+2]!-pl.b)<1e-6)us.push([b.uvs[2*i]!,b.uvs[2*i+1]!]);
+  assert.ok(us.some(([u,v])=>u===0&&v===0)&&us.some(([u,v])=>u===1&&v===1),'the plate spans its own 0-1 UVs');}
  assert.match(fs,/totalEmissiveRadiance \+= vec3\(0\.6, 0\.006, 0\.004\)/);
  const blue=[WAVERLEY_FURNITURE_PAINT.cage,WAVERLEY_FURNITURE_PAINT.head,WAVERLEY_FURNITURE_PAINT.aspect].map(h=>new THREE.Color(h).b);assert.ok(blue.every(b=>b<.6)&&new THREE.Color(WAVERLEY_FURNITURE_PAINT.plate).b>.6,'only the plate keyed');
 });
@@ -65,7 +71,9 @@ test('W26 S4: the pedestals in their own draw under a relief map: a sunk die pan
 test('W26 S3 item 4: the floor under the roof is the cab roads\' asphalt over the ground, under the ballast and the ramps\' feet (wv-platform-11-east\'s khaki strip)',()=>{
  const b=new Batch({colored:true,uv:false});waverleyCabRoad(b,plan);
  assert.ok(b.triangles>=40&&b.triangles<=120,`${b.triangles} triangles`);
- const ys=b.positions.filter((_,i)=>i%3===1);assert.ok(ys.every(y=>Math.abs(y-(WAVERLEY_LEVELS.ground+WAVERLEY_W26_CAB_ROAD.lift))<1e-9)&&WAVERLEY_LEVELS.ground+WAVERLEY_W26_CAB_ROAD.lift<-.18,'over the ground, under the ramp feet and ballast');
+ // pass 3 (w26 p1 cmp score, HOLD: the polygon-offset draw carried the floor over the ballast at grazing angles): the floor sits in
+ // the fittings' draw (no offset) at least 0.02 m clear of both the ground under it and the ballast (-0.14 m) over it
+ const fy=WAVERLEY_LEVELS.ground+WAVERLEY_W26_CAB_ROAD.lift,ys=b.positions.filter((_,i)=>i%3===1);assert.ok(ys.every(y=>Math.abs(y-fy)<1e-9)&&fy-WAVERLEY_LEVELS.ground>=.02&&-.14-fy>=.02,'between the ground and the ballast');
  // pass 2 (plat3 capture: the apron's paint rendered paler than the platforms): a dark cool grey, darker than the apron's, blue the most
  const C=WAVERLEY_W26_CAB_ROAD.color;assert.ok(b.colors.every((c,i)=>Math.abs(c-C[i%3]!)<1e-9)&&C[2]>C[0]&&C.every((c,i)=>c<SOUTH_WALL_PAVING[i]!*.5),'dark asphalt');
  // the strip beside platform 11 (MEASURED from wv-platform-11-east at (31.5, 20.4)) is covered; the central block's hole is not
@@ -73,4 +81,8 @@ test('W26 S3 item 4: the floor under the roof is the cab roads\' asphalt over th
  const covered=(p:[number,number])=>Array.from({length:b.triangles},(_,k)=>k).some(k=>inTri(p,k));
  assert.ok(covered([31.5,20.4])&&covered([29.8,21.5]),'the khaki strip');
  const h=plan.holes[0]!,mid:[number,number]=[h.reduce((s,p)=>s+p[0],0)/h.length,h.reduce((s,p)=>s+p[1],0)/h.length];assert.ok(!covered(mid),'not inside the central block');
+ const st=buildWaverleyStation(data,{rangeUnder:()=>({min:WAVERLEY_LEVELS.ground,max:WAVERLEY_LEVELS.ground,mean:WAVERLEY_LEVELS.ground})});
+ try{const m=st.platforms.getObjectByName('waverley-columns-and-furniture') as THREE.Mesh,p=m.geometry.getAttribute('position');let n=0;for(let i=0;i<p.count;i++)if(Math.abs(p.getY(i)-fy)<1e-6)n++;
+  assert.ok(n>=b.count,'the floor is in the fittings\' draw');assert.ok(!(m.material as THREE.Material).polygonOffset,'which has no polygon offset');}
+ finally{st.dispose();}
 });

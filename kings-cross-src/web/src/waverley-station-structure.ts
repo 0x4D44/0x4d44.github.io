@@ -748,7 +748,7 @@ function frustum(b:Batch,x:number,z:number,r0:number,r1:number,y0:number,y1:numb
 export const WAVERLEY_W14_PEDESTAL={
  profile:[[0,.41,'p'],[.16,.41,'g'],[.27,.355,'p'],[.36,.29,'p'],[.82,.27,'g'],[.9,.325,'p'],[.95,.265,'p'],[1.16,.4,'g'],[1.2,.4,'p']] as readonly (readonly [number,number,'p'|'g'])[],
  /** a gilt roundel (a hexagon `boss` m across the flats, `proud` m off the die) on every second face of the die, `at` m over the deck */
- boss:.11,proud:.012,at:.6,
+ boss:.08,proud:.012,at:.6, // wave 26 p2 (w26 p1 cmp score: the bosses straddled the new panels' frames): .11 -> .08, inside WAVERLEY_W26_PEDESTAL.panel
 } as const;
 /** The wave-14 pedestal (WAVERLEY_W14_PEDESTAL) at (x, z) on the deck: each profile piece a ring of eight quads in that piece's paint
  *  (`p` the pedestal's green, `g` the gilt) from its own point to the next, a flat octagon over the top, and four roundels on the die. */
@@ -776,7 +776,7 @@ export function waverleyPedestal(b:Batch,x:number,z:number,deck:number,green:Rgb
  *  green pieces' paint `lift` times brighter in this draw and the green factors scaled down to match, so the face keeps its tone (0.62 x
  *  1.6) and the lit reveals, fillet and beads can rise above it. `top`, `boss`: the v the top octagon and the roundels sample (a plain texel, the
  *  collar's lit middle). Map `size` [u, v] texels, mipmapped. No triangles; one draw. ASSUMED, read off R-wv1-b. */
-export const WAVERLEY_W26_PEDESTAL={size:[32,128] as const,lift:1.6,panel:[.18,.82,.43,.75] as const,floor:.44,reveal:[.22,.34] as const,lit:1,fillet:.86,face:.62,
+export const WAVERLEY_W26_PEDESTAL={size:[32,128] as const,lift:1.6,panel:[.13,.87,.43,.75] as const,floor:.44,reveal:[.22,.34] as const,lit:1,fillet:.86,face:.62,
  bead:[.05,.09] as const,round:[.7,1] as const,cove:[.42,.6] as const,neck:.36,steps:[.3,.64] as const,plinthJoint:.1,top:.06,boss:.86/1.2} as const;
 export const WAVERLEY_W26_PEDESTAL_MESH='waverley-column-pedestals';
 /** The pedestal's shading map (WAVERLEY_W26_PEDESTAL), linear, a DataTexture so it is built in Node too. Cached. */
@@ -1791,8 +1791,12 @@ export const WAVERLEY_W25_PAVING={tint:[.75,.82,.96] as const,far:[.06,.12] as c
  *  ends 1.0 m from the edge, so the line runs 1-2 m in from it, over and round wave 8's guidance strip (2.17-2.37 m), the trodden route;
  *  `warm` of a brown tint; `flag` 0: wave 24's worn whole flags there are withdrawn (no whole-flag blocks). Shader only, day and night alike; no triangles. ASSUMED
  *  tones and sizes, read off R-wv1-b2. Pass 2 (own capture plat1: without the worn flags' warmth the paving went bluer, wv-platform-5-west
- *  x 400-1280, y 520-800 140,137,131 -> 140,141,137, MEASURED): `tone`, linear factors on all of it, so wave 25's mean tone holds. */
-export const WAVERLEY_W26_PAVING={tone:[1,.955,.925] as const,flagTone:{dark:.012,light:.008,warm:.006},walk:{band:[1.6,2.0,3.0,3.5] as const,dark:.1,warm:.02,flag:0}} as const;
+ *  x 400-1280, y 520-800 140,137,131 -> 140,141,137, MEASURED): `tone`, linear factors on all of it, so wave 25's mean tone holds.
+ *  W26 p1 cmp score: (section 3) with the flags even, wave 11's broad stains and wave 21's soft patches read as blue-grey clouds that do
+ *  not follow the flags (wv-north-bridge-side x 700-1280, y 520-760; wv-platform-signal x 560-900, y 520-680): both now `clouds` of
+ *  their strength (their tints too); (section 4) the worn line "barely visible" at platform eye: `walk.dark` .1 -> .16, warm .02 -> .03,
+ *  still soft-edged and even (no stripe). */
+export const WAVERLEY_W26_PAVING={tone:[1,.955,.925] as const,flagTone:{dark:.012,light:.008,warm:.006},walk:{band:[1.6,2.0,3.0,3.5] as const,dark:.16,warm:.03,flag:0},clouds:.25} as const;
 export function addFlagWear(material:THREE.MeshLambertMaterial,edges:readonly (readonly [Pt,Pt])[]=[]):void{
  const before=material.onBeforeCompile,key=material.customProgramCacheKey(),W=WAVERLEY_W11_FLAG_WEAR,f=(x:number)=>x.toFixed(4),SW=WAVERLEY_W20_SLAB_WEAR,W21=WAVERLEY_W21_SLAB_WEAR;
  const segs=edges.slice(0,W21.maxEdges).map(([a,b])=>new THREE.Vector4(a[0],a[1],b[0],b[1])),G=W21.grime,P=W21.patch,K=WAVERLEY_W26_PAVING.walk,T=WAVERLEY_W26_PAVING.flagTone;
@@ -1819,15 +1823,15 @@ float flagWearNoise(vec2 p){vec2 i=floor(p),q=fract(p);q=q*q*(3.0-2.0*q);
  float waverleyFar = 1.0 - smoothstep(${f(WAVERLEY_W25_PAVING.far[0])}, ${f(WAVERLEY_W25_PAVING.far[1])}, wearPx); // wave 25 (WAVERLEY_W25_PAVING.far)
  stain *= waverleyFar;
  float mottle = (flagWearNoise(wp / ${f(W.mottle)} + 31.7) - 0.5) * 2.0;
- float wear = ${f(W.stain)} * stain + fine * ${f(W.mottleDepth)} * mottle;
- diffuseColor.rgb *= clamp(1.0 - wear, 0.0, 1.0) * mix(vec3(1.0), vec3(1.0, 0.985, 0.95), stain);
+ float wear = ${f(W.stain*WAVERLEY_W26_PAVING.clouds)} * stain + fine * ${f(W.mottleDepth)} * mottle; // wave 26 p2: the broad stains at WAVERLEY_W26_PAVING.clouds
+ diffuseColor.rgb *= clamp(1.0 - wear, 0.0, 1.0) * mix(vec3(1.0), vec3(1.0, 0.985, 0.95), stain * ${f(WAVERLEY_W26_PAVING.clouds)});
  // wave 21 p2 (WAVERLEY_W21_SLAB_WEAR.patch): soft worn patches across the flags, low-frequency world noise, faded with distance
  {
   float patchN = 0.6 * flagWearNoise(wp / ${f(P.size)} + 23.7) + 0.4 * flagWearNoise(wp / ${f(P.size*.45)} + 91.3);
   float patchWorn = smoothstep(${f(P.from)}, ${f(P.to)}, patchN);
   float patchNear = 1.0 - smoothstep(${f(P.fade[0])}, ${f(P.fade[1])}, wearPx);
   patchNear *= waverleyFar;
-  diffuseColor.rgb *= mix(vec3(1.0), (1.0 - ${f(P.dark)} * patchWorn) * mix(vec3(1.0), vec3(1.0 + ${f(P.warm)}, 1.0, 1.0 - ${f(P.warm)}), patchWorn), patchNear);
+  diffuseColor.rgb *= mix(vec3(1.0), (1.0 - ${f(P.dark*WAVERLEY_W26_PAVING.clouds)} * patchWorn) * mix(vec3(1.0), vec3(1.0 + ${f(P.warm*WAVERLEY_W26_PAVING.clouds)}, 1.0, 1.0 - ${f(P.warm*WAVERLEY_W26_PAVING.clouds)}), patchWorn), patchNear); // wave 26 p2: at WAVERLEY_W26_PAVING.clouds
  }
 ${segs.length?` // wave 21 (WAVERLEY_W21_SLAB_WEAR.grime): grime behind the coper, by distance to the nearest track edge
  {
@@ -1877,8 +1881,12 @@ ${segs.length?` // wave 21 (WAVERLEY_W21_SLAB_WEAR.grime): grime behind the cope
  *  the south apron's draw (offset over the ground); the ballast (-0.14 m),
  *  the ramps' feet (-0.18 m) and every platform stand above it. Pass 2 (own capture plat3: the apron's paint lit under the roof rendered
  *  177,171,158 there, paler than the platforms): its own `color`, linear, a dark cool grey for about 98,100,104 under the roof (ASSUMED,
- *  R-wv1-b3's asphalt). ASSUMED. */
-export const WAVERLEY_W26_CAB_ROAD={lift:.01,color:[.088,.092,.1] as const} as const;
+ *  R-wv1-b3's asphalt). W26 p1 cmp score (HOLD: past the platform ends the rails lay on bare tarmac, wv-north-bridge-side x 600-700,
+ *  y 410-465): the apron's draw is polygon-offset toward the eye, which at a grazing angle carried the floor in front of the ballast
+ *  0.05 m over it; the floor is now in the fittings' draw (no offset), `lift` 0.025 m over the ground, so the ballast (0.035 m over
+ *  it) and the sleepers stay on top; the colour lowered for the fittings' paint glow (0x2a2c2e) and cooled (pass 3 read 86,83,78).
+ *  ASSUMED. */
+export const WAVERLEY_W26_CAB_ROAD={lift:.025,color:[.062,.066,.078] as const} as const;
 export function waverleyCabRoad(b:Batch,plan:Pick<WaverleyStationPlan,'outline'|'holes'>):void{
  const rings=[cleanRing(plan.outline),...plan.holes.map(cleanRing)];if(rings[0]!.length<3)return;
  const pts=rings.flat(),y=WAVERLEY_LEVELS.ground+WAVERLEY_W26_CAB_ROAD.lift,c:Rgb=[...WAVERLEY_W26_CAB_ROAD.color];

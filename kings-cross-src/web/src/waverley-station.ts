@@ -138,6 +138,7 @@ structure.ironwork.append(fitted.overhead);structure.ironwork.append(fitted.ole)
  // Wave 8: b2's ribbed guidance strip on its own map (waverley-station-structure.ts guideTexture), with the west canopies' undersides
  // (UV 0, the map's white texel, their paint in vertex colour), apart from the fittings so the night lights them (waverley-night.ts).
  const guideMap=guideTexture();add(platforms,structure.guide,own(new THREE.MeshLambertMaterial({map:guideMap,vertexColors:true,emissive:0x2a2c2e})),WAVERLEY_W8_GUIDE_MESH);
+ waverleyCabRoad(structure.fittings,plan); // wave 26 S3 item 4: the floor under the roof asphalt, not the bare ground's khaki; in this draw (no polygon offset), under the ballast (waverley-station-structure.ts)
  add(platforms,structure.fittings,own(paintMaterial(material('whiteSteel'))),'waverley-columns-and-furniture');
  // wave 26 S4: the turned pedestals in their own draw, the fittings' paint under a relief map (waverley-station-structure.ts WAVERLEY_W26_PEDESTAL)
  if(structure.pedestals.triangles){const m=own(paintMaterial(material('whiteSteel')));m.map=waverleyPedestalTexture();add(platforms,structure.pedestals,m,WAVERLEY_W26_PEDESTAL_MESH);}
@@ -154,7 +155,6 @@ structure.ironwork.append(fitted.overhead);structure.ironwork.append(fitted.ole)
  // The south retaining wall (waverley-south-wall.ts), on the scene's walled ground; a ground without heights (a test stub) has none.
  if(ground.heightAt){
   const {wall,paving:apron}=southWallBatches(ground as Pick<Terrain,'heightAt'>,WAVERLEY_ROOF_CUTOUTS,waverleyRailPieces(data));
-  waverleyCabRoad(apron,plan); // wave 26 S3 item 4: the floor under the roof asphalt, not the bare ground's khaki (waverley-station-structure.ts)
   // Buff sandstone (R-wv1-b2, b3), its own coursed map (waverley-station-textures.ts `ashlar`); the paving dark grey, offset over the ground.
   if(wall.triangles){const ashlar=stationTexture('ashlar'),m=own(new THREE.MeshLambertMaterial({color:ashlar?0xffffff:0xb3aa98,map:ashlar}));add(platforms,wall,m,'waverley-south-wall');
    const pm=own(new THREE.MeshLambertMaterial({vertexColors:true,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}));add(platforms,apron,pm,'waverley-south-wall-paving');}

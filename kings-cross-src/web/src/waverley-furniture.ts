@@ -110,7 +110,8 @@ export const WAVERLEY_FURNITURE={
   *  1.25 m tall (wave 5's floor; was 1.29) over a head 0.6 x 0.34 x 0.24 m (headWidth, headHeight, headDepth; was 0.5 x 0.3 x 0.22), so its bottom stays 4.86 m
   *  up, 0.06 m over the train envelope; on each face two lamps `lamp` m square, `lampAt` m either side of the middle and `lampUp` m over
   *  the head's centre, deep red, and a white plate `plate` [width, height] m centred `plateDown` m under it (R-wv1-b2's number plate,
-  *  blank: no signal ids); the lamps' glow deep red, not wave 4's salmon (cageMaterial). The head's ends are open (the draw is two-sided and the head dark inside), which pays for the plates: 28
+  *  blank: no signal ids; pass 2, w26 p1 cmp score: "near white with a legible dark ID band": a dark band across its middle, no lettering,
+  *  and a faint glow so it reads white under the roof); the lamps' glow deep red, not wave 4's salmon (cageMaterial). The head's ends are open (the draw is two-sided and the head dark inside), which pays for the plates: 28
   *  triangles a cage as before. ASSUMED sizes, read off R-wv1-b2 against its 1.0 m cage. */
  signalHead:{lamp:.16,lampAt:.15,lampUp:.045,plate:[.4,.075] as const,plateDown:.115},
  /** Wave 5 overhead line supports (fit-out p1 score: "OLE registration arms and insulators on the girders", R-wv1-b2's dark ribbed
@@ -526,7 +527,7 @@ export function waverleyFurnitureBatches(fp:WaverleyFurniturePlan):WaverleyFurni
    for(const a of [-1,1]){const r=H.lamp/2,cu=a*H.lampAt,cy=hy+H.lampUp;
     cages.poly([P(cu-r,cv,cy-r),P(cu+r,cv,cy-r),P(cu+r,cv,cy+r),P(cu-r,cv,cy+r)],uv(4),{facing:face,color:C.aspect});}
    const pw=H.plate[0]/2,ph=H.plate[1]/2,py=hy-H.plateDown;
-   cages.poly([P(-pw,cv,py-ph),P(pw,cv,py-ph),P(pw,cv,py+ph),P(-pw,cv,py+ph)],uv(4),{facing:face,color:C.plate});}
+   cages.poly([P(-pw,cv,py-ph),P(pw,cv,py-ph),P(pw,cv,py+ph),P(-pw,cv,py+ph)],[[0,0],[1,0],[1,1],[0,1]],{facing:face,color:C.plate});} // p2: its own UVs, for the ID band (cageMaterial)
  }
  return {overhead,globes,fittings,boards,cages,ole,trays};
 }
@@ -589,8 +590,8 @@ export function cageTexture():THREE.DataTexture{
  *  lit lamps, day and night (R-wv1-b2: they read bright red under the roof): the shader adds their own red as emission. */
 export function cageMaterial():THREE.MeshLambertMaterial{
  const m=new THREE.MeshLambertMaterial({vertexColors:true,map:cageTexture(),alphaTest:.02,transparent:true,side:THREE.DoubleSide,emissive:0x2a2d30});
- m.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\nif (vColor.b > 0.6) diffuseColor.rgb = vec3(1.0); // wave 26: the signal plate white (its vertex colour, next), off the map\'s dark frame texel').replace('#include <emissivemap_fragment>',
-  '#include <emissivemap_fragment>\nif (vColor.r > 0.5 && vColor.g < 0.3) totalEmissiveRadiance += vec3(0.6, 0.006, 0.004);');};
+ m.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\nfloat waverleyPlateBand = 0.0;\nif (vColor.b > 0.6) { waverleyPlateBand = step(0.34, vMapUv.y) * step(vMapUv.y, 0.66) * step(0.1, vMapUv.x) * step(vMapUv.x, 0.9); diffuseColor = vec4(vec3(1.0 - 0.95 * waverleyPlateBand), 1.0); } // wave 26: the signal plate white with a dark ID band (its own UVs), off the map\'s frame texel and mesh').replace('#include <emissivemap_fragment>',
+  '#include <emissivemap_fragment>\nif (vColor.r > 0.5 && vColor.g < 0.3) totalEmissiveRadiance += vec3(0.6, 0.006, 0.004);\nif (vColor.b > 0.6) totalEmissiveRadiance += vec3(0.22) * (1.0 - waverleyPlateBand); // wave 26 p2: near white by day (it read mid-grey)');};
  m.customProgramCacheKey=()=>'waverley-signal-cages';// wave 26 (WAVERLEY_FURNITURE.signalHead): the glow 1.6, 0.12, 0.08 -> 0.6, 0.006, 0.004, deep red (tone mapping turned the hot red salmon); the plate (blue > 0.6, the only such paint here) takes its own white, not the frame texel's dark
  return m;
 }
