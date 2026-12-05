@@ -1926,14 +1926,17 @@ export const WAVERLEY_W27_ENDS={ramp:{dark:.2,warm:.04,tilt:[.0008,.002] as cons
  *  it 128-131 and 138-142 a metre off; the joints about 15 levels under the flags.
  *  `edge` (addGuideWear): the strip's dark core narrowed to `core` of its half-width (plus up to `coreAmp` by world noise `size` m across,
  *  each side its own), its outer part lifted by `lift` (linear) to the worn flags' tone beside it, through a soft `soft` ramp (pass 2, own capture p1: the core read
- *  green-grey, 107,110,105, MEASURED wv-platform-5-west y 700: the core times `core3`, linear), and its
+ *  green-grey, 107,110,105, MEASURED wv-platform-5-west y 700: the core times `core3`, linear; pass 4, own capture
+ *  p3: in the sun the lifted edges 137 against the open paving's 147-156, a step at the quad's side, MEASURED wv-platform-signal
+ *  y 650-740, where under the roof they matched (the strip's emissive glow weighs more there): `lift` a shade down and the edges'
+ *  direct light raised by `sun`), and its
  *  very edge bitten away (discarded) where the noise is high, up to `bite` of the half-width, so the quad's straight sides never show;
  *  the noise faded out where a pixel covers `fade` m (the far strip a steady narrow line). `halo` (addFlagWear): a wear `dark` darker
  *  and `warm` browner, full on the strip's line (`centre` m from the edge) and gone `reach` m either side, the reach wandering along the
  *  line (noise `size` m across) and its strength broken from `low`. `joint`: wave 27's joint darkening (.14, pinned) lifted back by
  *  `lift` (noise `size` m across picks the share), so the joints are 1-6% under the flags, not 14%. ASSUMED, read off R-wv1-b2.
  *  Shader only, day and night alike; no triangles. */
-export const WAVERLEY_W28_PLATFORMS={edge:{core:.3,coreAmp:.35,size:.45,soft:.08,lift:[1.4,1.31,1.37] as const,core3:[1.02,.97,1] as const,bite:.22,fade:[.02,.06] as const},
+export const WAVERLEY_W28_PLATFORMS={edge:{core:.3,coreAmp:.35,size:.45,soft:.08,lift:[1.34,1.25,1.31] as const,sun:.35,core3:[1.02,.97,1] as const,bite:.22,fade:[.02,.06] as const},
  halo:{centre:2.27,reach:[.55,1.35] as const,size:2.6,low:.35,dark:.09,warm:.03},joint:{lift:[.09,.15] as const,size:1.9}} as const;
 export function addFlagWear(material:THREE.MeshLambertMaterial,edges:readonly (readonly [Pt,Pt])[]=[]):void{
  const before=material.onBeforeCompile,key=material.customProgramCacheKey(),W=WAVERLEY_W11_FLAG_WEAR,f=(x:number)=>x.toFixed(4),SW=WAVERLEY_W20_SLAB_WEAR,W21=WAVERLEY_W21_SLAB_WEAR;
@@ -2087,6 +2090,7 @@ if (vMapUv.x > ${u0}) {
 #endif
 // waverley-guide-wear-end
 // waverley-guide-edge-begin (wave 28, WAVERLEY_W28_PLATFORMS.edge)
+float geOuter = 0.0;
 #ifdef USE_MAP
 if (vMapUv.x > ${u0}) {
  vec2 gep = (cameraPosition - vViewPosition * mat3(viewMatrix)).xz;
@@ -2097,10 +2101,13 @@ if (vMapUv.x > ${u0}) {
  float geCore = 1.0 - ${f(E.core)} - ${f(E.coreAmp)} * mix(0.5, geN, geNear);
  float geLift = 1.0 - smoothstep(geCore - ${f(E.soft)}, geCore + ${f(E.soft)}, 1.0 - geEdge);
  diffuseColor.rgb *= mix(vec3(${E.lift.map(f).join(', ')}), vec3(${E.core3.map(f).join(', ')}), geLift);
+ geOuter = 1.0 - geLift;
  if (geEdge < ${f(E.bite)} * geNear * smoothstep(0.35, 0.85, geN)) discard;
 }
 #endif
-// waverley-guide-edge-end`);
+// waverley-guide-edge-end`)
+   .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
+reflectedLight.directDiffuse *= 1.0 + ${f(E.sun)} * geOuter; // wave 28 pass 4: the lifted edges take the sun as the paving does (WAVERLEY_W28_PLATFORMS.edge.sun)`);
  };
  material.customProgramCacheKey=()=>key+'+waverley-guide-wear-w28';
 }

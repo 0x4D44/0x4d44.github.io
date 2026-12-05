@@ -28,8 +28,10 @@ test('W28 S3 1: the guidance strip a narrow dark core, its edges lifted to the w
  // the core: at most 1 - core of the band dark at the noise's low, at least core - coreAmp... a narrow line, never the whole band
  assert.ok(E.core>=.2&&E.core+E.coreAmp<=.7&&E.bite<=.3,'a narrow core, the outer part lifted');
  // the lift takes the strip (MEASURED 106,109,105) to about the worn flags beside it (128-131): sRGB x 1.15-1.25 on each channel
- for(const k of E.lift){const s=Math.pow(k,1/2.2);assert.ok(s>1.1&&s<1.25,`lift ${k} -> sRGB x ${s.toFixed(3)}`);}
+ for(const k of E.lift){const s=Math.pow(k,1/2.2);assert.ok(s>1.08&&s<1.25,`lift ${k} -> sRGB x ${s.toFixed(3)}`);}
  assert.ok(E.lift[1]<E.lift[0]&&E.lift[1]<E.lift[2],'the green lifted least (the strip reads a touch green)');
+ assert.ok(fs.includes(`reflectedLight.directDiffuse *= 1.0 + ${E.sun.toFixed(4)} * geOuter;`)&&fs.indexOf('geOuter = 1.0 - geLift;')<fs.indexOf('reflectedLight.directDiffuse *= 1.0 +'),'pass 4: the lifted edges take the sun as the paving does');
+ assert.ok(E.sun>0&&E.sun<=.5);
  assert.notEqual(m.customProgramCacheKey(),new THREE.MeshLambertMaterial().customProgramCacheKey());
 });
 
