@@ -1612,6 +1612,12 @@ def budget_and_join(person, total):
             if not _shoe(o): tgt[id(o)] = max(tgt[id(o)], min(cnt[id(o)], person['spec']['lod_cloth']))
     for o in cl:   # the hi-vis vest's straight cuts need faces to stay straight (review 9: torn edges and holes after the collapse)
         if 'worksuit' in o.name.lower() and person['spec'].get('vest'): tgt[id(o)] = max(tgt[id(o)], min(cnt[id(o)], 3200)) if LOD else cnt[id(o)]   # (the full model keeps the staff suit whole: collapsed, the painted vest's straight edges turned to saw-teeth and the sleeves to shards - review 9; ~9.3k triangles on two people)
+    if LOD:   # hair and brows are cards: collapsed to the far budget they merge into big triangles (Blender 5.2: smeared brows, a bald crown), so they keep the full model's budget
+        ffix = {'eyes': 600, 'brows': 192, 'lashes': 260}
+        lfull = 8000 - sum(min(ffix[r], cnt[id(o)]) for o, r in parts if r in ffix) - sum(cnt[id(o)] for o, r in parts if r == 'kilt')
+        for o, r in parts:
+            if r == 'hair': tgt[id(o)] = lfull * share['hair']
+            elif r == 'brows': tgt[id(o)] = ffix['brows']
     if os.environ.get('BUDGET_LOG'): print('AREA', person['spec']['id'], [(o.name, round(_area(o), 3)) for o in cl])
     keep = []
     for o, r in parts:
