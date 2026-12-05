@@ -631,12 +631,20 @@ export const WAVERLEY_W24_FURNITURE={
  eyes:[[20,35.3],[290,-51.61],[-30,59.52],[345,-63.48],[119,5],[73.5,21.2]] as readonly (readonly [number,number])[],eyeClear:12,
 } as const;
 /** The bins and help points (WAVERLEY_W24_FURNITURE) beside the benches as drawn (`benches`), clear of columns and the track edges. */
-export function waverleyBinsAndHelpPoints(plan:Pick<WaverleyStationPlan,'frames'|'columns'>,benches:WaverleyStationPlan['benches']):{kind:'bin'|'help';x:number;z:number;rotY:number}[]{
- const F=WAVERLEY_W24_FURNITURE,S=WAVERLEY_STRUCTURE,L=S.benchLength,tracks=plan.frames.flatMap(f=>f.edges.filter(e=>e.kind==='track'&&e.length>1e-6)),cols=plan.columns.filter(c=>!c.ghost),out:{kind:'bin'|'help';x:number;z:number;rotY:number}[]=[];
+/** Wave 27 pass 4, S4 (w27 platforms p1 cmp score, section 4: "the platforms still lack furniture density. There are almost no bins, help
+ *  points, cycle racks or customer-information totems compared with wv1-b"): a bin by every second bench (`binEvery` 2, wave 24's: a
+ *  bin by every bench took the scene 1,726 triangles over BASE with the rest, MEASURED, past the item's 600), a help
+ *  point by every second (`helpEvery` 2; 4), and by every fourth bench, on the help side where no help point stands, a slim
+ *  customer-information totem: `w` x `d` x `h` m, dark `body`, a screen `screen` [w, h] m centred `screenAt` m up on both faces across the
+ *  platform, dark with a pale header band `header` m tall (no text). No cycle rack: its 2-3 cm hoops would bead at the frozen views'
+ *  distances (the wave-26 lesson). Placement keeps wave 24's clearances. ASSUMED sizes and spacing, read off R-wv1-b. */
+export const WAVERLEY_W27_FURNITURE={binEvery:2,helpEvery:2,helpAt:1,totem:{w:.5,d:.14,h:1.95,screen:[.4,.7] as const,screenAt:1.3,header:.08,body:0x232b33,face:0x14191f,headerColor:0xd9dde0,gap:.7,every:4,at:2}} as const;
+export function waverleyBinsAndHelpPoints(plan:Pick<WaverleyStationPlan,'frames'|'columns'>,benches:WaverleyStationPlan['benches']):{kind:'bin'|'help'|'totem';x:number;z:number;rotY:number}[]{
+ const F=WAVERLEY_W24_FURNITURE,S=WAVERLEY_STRUCTURE,L=S.benchLength,tracks=plan.frames.flatMap(f=>f.edges.filter(e=>e.kind==='track'&&e.length>1e-6)),cols=plan.columns.filter(c=>!c.ghost),out:{kind:'bin'|'help'|'totem';x:number;z:number;rotY:number}[]=[],W27=WAVERLEY_W27_FURNITURE,TT=W27.totem;
  benches.forEach((b,i)=>{
   const ax=Math.cos(b.rotY),az=-Math.sin(b.rotY),ux=-az,uz=ax;
-  for(const [kind,on,sg,r]of [['bin',i%F.bin.binEvery===0,-1,F.bin.r*1.06],['help',i%F.help.helpEvery===F.help.helpAt,1,Math.hypot(F.help.w,F.help.d)/2]] as const){// p6 capture: the bin at the +end stood in wv-footbridge-p11's foreground over the bench
-   if(!on)continue;const u=sg*(L/2+(kind==='bin'?F.bin.gap:F.help.gap)+r),p:Pt=[b.x+ux*u,b.z+uz*u];
+  for(const [kind,on,sg,r]of [['bin',i%W27.binEvery===0,-1,F.bin.r*1.06],['help',i%W27.helpEvery===W27.helpAt,1,Math.hypot(F.help.w,F.help.d)/2],['totem',i%TT.every===TT.at,1,Math.hypot(TT.w,TT.d)/2]] as const){// wave 27 pass 4: denser (WAVERLEY_W27_FURNITURE)// p6 capture: the bin at the +end stood in wv-footbridge-p11's foreground over the bench
+   if(!on)continue;const u=sg*(L/2+(kind==='bin'?F.bin.gap:kind==='help'?F.help.gap:TT.gap)+r),p:Pt=[b.x+ux*u,b.z+uz*u];
    if(cols.some(c=>Math.hypot(c.x-p[0],c.z-p[1])<S.pedestalRadius+S.plinthOut+r+F.clear))continue;
    if(F.eyes.some(e=>Math.hypot(e[0]-p[0],e[1]-p[1])<F.eyeClear))continue;
    if(benches.some(o=>Math.hypot(o.x-p[0],o.z-p[1])<L/2+.6))continue;// pass 2: a clear gap to every bench's end, a neighbour's too
@@ -1351,6 +1359,11 @@ function structureBatches(plan:WaverleyStationPlan,detail:boolean):WaverleyStruc
  if(detail)for(const f of waverleyBinsAndHelpPoints(plan,waverleyBenchesClearOfGuide(plan))){
   const F=WAVERLEY_W24_FURNITURE;
   if(f.kind==='bin'){const R=F.bin;frustum(fittings,f.x,f.z,R.r,R.r*.96,deck,deck+R.h,R.sides,rgb(R.body),false);frustum(fittings,f.x,f.z,R.r*1.06,R.r*1.02,deck+R.h,deck+R.h+R.lid,R.sides,rgb(R.lidColor));}
+  else if(f.kind==='totem'){const T=WAVERLEY_W27_FURNITURE.totem,n:Pt=[Math.cos(f.rotY),-Math.sin(f.rotY)],ax=-n[1],az=n[0];// wave 27 pass 4: a customer-information totem
+   fittings.box([f.x,deck+T.h/2,f.z],[T.w,T.h,T.d],{rotY:f.rotY+Math.PI/2,color:rgb(T.body),skip:['-y']});
+   for(const sg of [-1,1]){const o=T.d/2+.005,hw=T.screen[0]/2,c:V3=[f.x+n[0]*sg*o,deck+T.screenAt,f.z+n[1]*sg*o],q=(u:number,v:number):V3=>[c[0]+ax*u,c[1]+v,c[2]+az*u],top=T.screen[1]/2;
+    fittings.poly([q(-hw,-top),q(hw,-top),q(hw,top-T.header),q(-hw,top-T.header)],undefined,{facing:[n[0]*sg,0,n[1]*sg],color:rgb(T.face)});
+    fittings.poly([q(-hw,top-T.header),q(hw,top-T.header),q(hw,top),q(-hw,top)],undefined,{facing:[n[0]*sg,0,n[1]*sg],color:rgb(T.headerColor)});}}
   else{const H=F.help,n:Pt=[Math.cos(f.rotY),-Math.sin(f.rotY)],ax=-n[1],az=n[0];// n across the platform, (ax, az) along it (the bench loop's axes)
    fittings.box([f.x,deck+H.h/2,f.z],[H.w,H.h,H.d],{rotY:f.rotY+Math.PI/2,color:rgb(H.post),skip:['-y']});
    // the panel on both faces across the platform, d/2 + 0.005 m proud
@@ -1814,7 +1827,16 @@ export const WAVERLEY_W26_PAVING={tone:[.965,.92,.88] as const,flagTone:{dark:.0
  *  121 against 140-145 still read as a line and the scuff barely showed, MEASURED wv-platform-11-east y 700: `dark` .18, `breakLow` .55, `guide` up;
  *  pass 3, own capture p2: at 1.2, 1.18, 1.13 the strip went khaki beside the blue-grey flags, so its red lifted least). ASSUMED tones and sizes,
  *  read off R-wv1-b2. Shader and map only; no triangles. */
-export const WAVERLEY_W27_PAVING={walk:{band:[1.7,2.1,2.5,3.0] as const,dark:.18,warm:.025,wobble:.14,wobbleSize:1.7,breakLow:.55,breakSize:2.3},inner:.3,guide:[1.12,1.15,1.13] as const} as const;
+export const WAVERLEY_W27_PAVING={walk:{band:[1.7,2.1,2.5,3.0] as const,dark:.18,warm:.025,wobble:.14,wobbleSize:1.7,breakLow:.55,breakSize:2.3},inner:.5,guide:[1.075,1.071,1.08] as const,
+ /** Pass 4 (w27 platforms p1 cmp score, section 4: "paving needs patchy per-slab stain and wear: about +/-8-12 luma of low-frequency
+  *  mottling, and darker joints. Today it is a near-uniform grey around 150"; the open island 144.5 -> 155.7, wv-north-bridge-side x 850-1000,
+  *  y 560-700): `mottle`: each flag `slab` darker or paler from its index (whole flags, gentle: wave 26's patchwork was .11) times a soft
+  *  world stain `size` m across, +/- `amp` linear (about +/-10 luma at 150), neutral (wave 26's blue-grey clouds held it), faded where a
+  *  pixel covers `fade` m so far views stay even; `joint`: the flags' joints `dark` darker, a pixel wide, faded where a flag's short side
+  *  covers fewer than about 1/fade px; `inner` .3 -> .5, so the open island's middle comes back near BASE's level. `guide` cooler and a
+  *  step darker (the p1 score: "a soft pale green-grey band, not a scuff"), and the strip itself broken by `strip` (addGuideWear). ASSUMED,
+  *  read off R-wv1-b and R-wv1-d. */
+ mottle:{slab:.05,size:2.2,amp:.1,fade:[.1,.28] as const},joint:{dark:.14,fade:[.1,.2] as const},strip:{size:1.3,low:.72,high:1.04,fine:.45,fineAmp:.08,fade:[.06,.2] as const}} as const;
 /** Wave 27, S3 item 3 (station baselines 1abe832f s1: "the platform ramps in the Mound view, x 110-950, y 560-670, are clean bright
  *  grey; wv2-b shows them dull and grimy"): `ramp`: a sloping paving face (a platform end's ramp; the platform tops are level) is `dark`
  *  darker and `warm` browner, set by its normal's tilt from `tilt[0]` to `tilt[1]` (1 - n.y; a 1:12 ramp is about .0035). `far`: the open
@@ -1824,7 +1846,7 @@ export const WAVERLEY_W27_PAVING={walk:{band:[1.7,2.1,2.5,3.0] as const,dark:.18
 export const WAVERLEY_W27_ENDS={ramp:{dark:.2,warm:.04,tilt:[.0008,.002] as const},far:{dark:.12,warm:.03,west:[-40,-55] as const}} as const;
 export function addFlagWear(material:THREE.MeshLambertMaterial,edges:readonly (readonly [Pt,Pt])[]=[]):void{
  const before=material.onBeforeCompile,key=material.customProgramCacheKey(),W=WAVERLEY_W11_FLAG_WEAR,f=(x:number)=>x.toFixed(4),SW=WAVERLEY_W20_SLAB_WEAR,W21=WAVERLEY_W21_SLAB_WEAR;
- const segs=edges.slice(0,W21.maxEdges).map(([a,b])=>new THREE.Vector4(a[0],a[1],b[0],b[1])),G=W21.grime,P=W21.patch,K=WAVERLEY_W27_PAVING.walk,T=WAVERLEY_W26_PAVING.flagTone,E=WAVERLEY_W27_ENDS;
+ const segs=edges.slice(0,W21.maxEdges).map(([a,b])=>new THREE.Vector4(a[0],a[1],b[0],b[1])),G=W21.grime,P=W21.patch,K=WAVERLEY_W27_PAVING.walk,T=WAVERLEY_W26_PAVING.flagTone,E=WAVERLEY_W27_ENDS,WM=WAVERLEY_W27_PAVING.mottle,WJ=WAVERLEY_W27_PAVING.joint;
  material.onBeforeCompile=(shader,renderer)=>{
   before.call(material,shader,renderer);
   if(segs.length)shader.uniforms.uWaverleyCoperEdges={value:segs};
@@ -1902,6 +1924,16 @@ ${segs.length?` // wave 21 (WAVERLEY_W21_SLAB_WEAR.grime): grime behind the cope
   float slabK = 1.0 - ${f(T.dark)} * slabWorn + ${f(T.light)} * slabFresh; // wave 26: near even (WAVERLEY_W26_PAVING.flagTone; wave 21 p2's .05 / .03)
   diffuseColor.rgb *= mix(vec3(1.0), slabK * mix(vec3(1.0), vec3(1.0 + ${f(T.warm)}, 1.0, 1.0 - ${f(T.warm)}), slabWorn), slabNear);
   // (wave 24 p2's worn whole flags along the walking line withdrawn in wave 26: they read as the patchwork; WAVERLEY_W26_PAVING.walk.flag 0)
+  // wave 27 pass 4 (WAVERLEY_W27_PAVING.mottle, .joint): soft per-flag stain and wear, and darker joints, both faded with distance
+  float mottleNear = 1.0 - smoothstep(${f(WM.fade[0])}, ${f(WM.fade[1])}, wearPx);
+  float mottleN = (0.6 * flagWearNoise(wp / ${f(WM.size)} + 71.3) + 0.4 * flagWearNoise(wp / ${f(WM.size*.43)} + 12.9) - 0.5) * 2.0;
+  diffuseColor.rgb *= 1.0 + mottleNear * (${f(WM.amp)} * mottleN + ${f(WM.slab)} * (fract(slabH * 91.0) - 0.5) * 2.0);
+  vec2 jointF = vec2(fract(slabUv.x - slabShift), fract(slabUv.y));
+  vec2 jointW = max(fwidth(slabUv), vec2(1e-5));
+  vec2 jointPx = min(jointF, 1.0 - jointF) / jointW;
+  float jointLine = 1.0 - smoothstep(0.5, 1.5, min(jointPx.x, jointPx.y));
+  float jointNear = 1.0 - smoothstep(${f(WJ.fade[0])}, ${f(WJ.fade[1])}, max(jointW.x, jointW.y));
+  diffuseColor.rgb *= 1.0 - ${f(WJ.dark)} * jointLine * jointNear;
 
  }
 #endif
@@ -1930,7 +1962,35 @@ export const WAVERLEY_W26_CAB_ROAD={lift:.025,color:[.062,.066,.078] as const} a
  *  `fade` m, over broad worn patches (`wear` m across, +/- `wearAmp`), so it reads as tarmac, not a plane: about +/-3 sRGB levels at
  *  its 86-98 (a linear 7% is about 3 levels there; value noise keeps within about +/-.4 of its middle, so the amplitudes are
  *  set about 2.5x that: pass 2, own capture p1 at .07 / .06 moved the road at most 1 level, MEASURED wv-platform-11-east y 520). Day and night alike (the surface's own colour). ASSUMED sizes, R-wv1-b3. No triangles. */
-export const WAVERLEY_W27_CAB_ROAD={match:.003,grain:.5,grainAmp:.1,wear:3.4,wearAmp:.16,fade:[.06,.25] as const} as const;
+export const WAVERLEY_W27_CAB_ROAD={match:.003,grain:.8,grainAmp:.25,wear:3.4,wearAmp:.3,fade:[.1,.4] as const} as const;
+/* Pass 4 (w27 platforms p1 cmp score: "the cab-road asphalt grain does not show at native size"): grain .5 -> .8 m, +/- .1 -> .25, faded
+ * further out (.06-.25 -> .1-.4 m a pixel), wear .16 -> .3: about +/-5 levels at the road's 86. ASSUMED. */
+/** Wave 27 pass 4 (WAVERLEY_W27_PAVING.strip): the guidance strip broken into a worn scuff: its band (UV u over the soffits' white texel)
+ *  darkened by soft world noise `size` m across, from `low` to `high`, and a finer mottle `fine` m across, +/- `fineAmp`, faded where a
+ *  pixel covers `fade` m. The west canopies' soffits (u 0) untouched. Day and night alike. ASSUMED, R-wv1-b2. */
+export function addGuideWear(material:THREE.MeshLambertMaterial):void{
+ const before=material.onBeforeCompile,key=material.customProgramCacheKey(),W=WAVERLEY_W27_PAVING.strip,f=(x:number)=>x.toFixed(4),u0=(1.5/(WAVERLEY_W8_GUIDE.stripes+2)).toFixed(4);
+ material.onBeforeCompile=(shader,renderer)=>{
+  before.call(material,shader,renderer);
+  shader.fragmentShader=shader.fragmentShader.replace('#include <common>',`#include <common>
+float guideWearHash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float guideWearNoise(vec2 p){vec2 i=floor(p),q=fract(p);q=q*q*(3.0-2.0*q);
+ return mix(mix(guideWearHash(i),guideWearHash(i+vec2(1.0,0.0)),q.x),mix(guideWearHash(i+vec2(0.0,1.0)),guideWearHash(i+vec2(1.0,1.0)),q.x),q.y);}`)
+   .replace('#include <map_fragment>',`#include <map_fragment>
+// waverley-guide-wear-begin (wave 27 pass 4, WAVERLEY_W27_PAVING.strip)
+#ifdef USE_MAP
+if (vMapUv.x > ${u0}) {
+ vec2 gwp = (cameraPosition - vViewPosition * mat3(viewMatrix)).xz;
+ float gNear = 1.0 - smoothstep(${f(W.fade[0])}, ${f(W.fade[1])}, length(fwidth(gwp)));
+ float gWorn = mix(${f(W.low)}, ${f(W.high)}, guideWearNoise(gwp / ${f(W.size)} + 3.7));
+ float gFine = (guideWearNoise(gwp / ${f(W.fine)} + 29.1) - 0.5) * 2.0;
+ diffuseColor.rgb *= mix(0.5 * (${f(W.low)} + ${f(W.high)}), gWorn + ${f(W.fineAmp)} * gFine, gNear);
+}
+#endif
+// waverley-guide-wear-end`);
+ };
+ material.customProgramCacheKey=()=>key+'+waverley-guide-wear';
+}
 export function addCabRoadGrain(material:THREE.MeshLambertMaterial):void{
  const before=material.onBeforeCompile,key=material.customProgramCacheKey(),R=WAVERLEY_W27_CAB_ROAD,f=(x:number)=>x.toFixed(4);
  material.onBeforeCompile=(shader,renderer)=>{

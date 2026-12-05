@@ -636,7 +636,10 @@ export const WAVERLEY_SHOP_FITOUT = {grade:[.08,.3] as const, ceiling:.22, shelf
  *  (p11-east x 0-450, y 600-800 near black, MEASURED 3,6,17), for about 15-20 sRGB there; `rails`, the distant rails' line colour at
  *  full night (sRGB; by day 0xc3c8cc): a dim steel line a little over the night ballast, not a white glow. Pass 2 (own capture p1: the
  *  fill lifted 3-6 to 15-23 there but cool, the rails at 0x3a3f46 near lost in the Mound's throat): the fill a shade warm, the rails a step up. ASSUMED, set from captures. */
-export const WAVERLEY_W27_NIGHT={fill:[.026,.024,.022] as const,rails:0x474d55} as const;
+export const WAVERLEY_W27_NIGHT={fill:[.026,.024,.022] as const,rails:0x474d55,fall:[.3,9] as const} as const;
+/* Pass 4 (w27 platforms p1 cmp score: the open platform away from pools, wv-north-bridge-side x 500-800, y 600-800, 15 -> 25 "plausible,
+ * but flat"): `fall`: the fill scaled from fall[0] to full by soft world noise fall[1] m across (the paving's own flagWearNoise), so it
+ * gathers and thins across the platform, not one even lift. ASSUMED. */
 export function createWaverleyGlow(scene: THREE.Object3D, sky?: THREE.Mesh): NightLayer & {dispose():void} {
   const level = {value:0}, undo: (()=>void)[] = [];
   const nightPrograms: THREE.Material[] = [];
@@ -942,7 +945,8 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb,fogColor,castleVeil);
   // text is main's ('' at level 0).
   patch('waverley-platform-surfaces',[0,0,0],'1.0',false,lit=>lit?`
 // waverley-w27-paving-fill-begin
-totalEmissiveRadiance += uStationLampLevel*diffuseColor.rgb*vec3(${WAVERLEY_W27_NIGHT.fill.map(glsl).join(',')});
+totalEmissiveRadiance += uStationLampLevel*diffuseColor.rgb*vec3(${WAVERLEY_W27_NIGHT.fill.map(glsl).join(',')})
+  *mix(${glsl(WAVERLEY_W27_NIGHT.fall[0])},1.0,smoothstep(0.2,0.8,flagWearNoise(vStationLampWorld.xz/${glsl(WAVERLEY_W27_NIGHT.fall[1])}+5.3))); // pass 4: falls off across the platform (WAVERLEY_W27_NIGHT.fall)
 // waverley-w27-paving-fill-end`:'',true);
   if (!box.isEmpty()) {
     // The hotel cornices share a batch with bridges. Restrict the hotel wash

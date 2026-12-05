@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import {unpackWaverleyScene} from '../../core/waverley-data.ts';
 import dataFile from '../src/data/waverley-scene.json' with {type:'json'};
 import {WAVERLEY_FOOTBRIDGE_FOOTPRINTS,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_STATION_ROOF_ID,waverleyStationRoof} from '../src/waverley-station.ts';
-import {addCabRoadGrain,addFlagWear,guideTexture,waverleyFitClear,waverleyRailPieces,waverleyStationPlan,WAVERLEY_W25_PAVING,WAVERLEY_W26_CAB_ROAD,WAVERLEY_W27_CAB_ROAD,WAVERLEY_W27_ENDS,WAVERLEY_W27_PAVING,WAVERLEY_W8_GUIDE} from '../src/waverley-station-structure.ts';
+import {addCabRoadGrain,addFlagWear,addGuideWear,guideTexture,waverleyBenchesClearOfGuide,waverleyBinsAndHelpPoints,waverleyStructureBatches,WAVERLEY_W27_FURNITURE,waverleyFitClear,waverleyRailPieces,waverleyStationPlan,WAVERLEY_W25_PAVING,WAVERLEY_W26_CAB_ROAD,WAVERLEY_W27_CAB_ROAD,WAVERLEY_W27_ENDS,WAVERLEY_W27_PAVING,WAVERLEY_W8_GUIDE} from '../src/waverley-station-structure.ts';
 import {cageTexture,waverleyFurnitureBatches,waverleyFurniturePlan,WAVERLEY_GLOBE,WAVERLEY_W27_CAGE} from '../src/waverley-furniture.ts';
 import {buildWaverleyScene} from '../src/waverley-scene.ts';
 import {createWaverleyGlow,WAVERLEY_W27_NIGHT} from '../src/waverley-night.ts';
@@ -22,8 +22,8 @@ test('W27 S3 1: the worn line centred on the guidance strip, its edges wandering
  assert.ok(K.dark>=.08&&K.dark<=.2&&K.breakLow<=.6&&K.wobble>=.1,'a soft, broken scuff');
  assert.match(fs,/float walkD = coperD \+ 0\.2800 \* \(flagWearNoise\(wp \/ 1\.7000 \+ 17\.3\) - 0\.5\);/);
  assert.match(fs,/float walkWear = walkBand \* mix\(0\.5500, 1\.0, flagWearNoise\(wp \/ 2\.3000 \+ 41\.9\)\);/);
- assert.match(fs,/walkWear = max\(walkWear, 0\.3000 \* smoothstep\(2\.5000, 4\.0000, coperD\)\);/);
- assert.ok(WAVERLEY_W27_PAVING.inner>0&&WAVERLEY_W27_PAVING.inner<=.4);
+ assert.match(fs,/walkWear = max\(walkWear, 0\.5000 \* smoothstep\(2\.5000, 4\.0000, coperD\)\);/);
+ assert.ok(WAVERLEY_W27_PAVING.inner>0&&WAVERLEY_W27_PAVING.inner<=.6);
 });
 
 test('W27 S3 1: the guidance strip lifted into the worn line, not a hard dark stripe; its ribs kept',()=>{
@@ -50,8 +50,8 @@ test('W27 S3 2: the cab road takes a fine grain and broad wear, only on its own 
  const fs=compile(m).fragmentShader,R=WAVERLEY_W27_CAB_ROAD,c=WAVERLEY_W26_CAB_ROAD.color;
  assert.notEqual(m.customProgramCacheKey(),key);
  assert.ok(fs.includes(`abs(vColor.rgb - vec3(${c.map(x=>x.toFixed(4)).join(', ')}))`),'gated on the cab road paint');
- assert.match(fs,/diffuseColor\.rgb \*= 1\.0 \+ 0\.1000 \* cabGrain \+ 0\.1600 \* cabWear;/);
- assert.ok(R.grainAmp+R.wearAmp<=.3&&R.grainAmp>=.03,'faint: value noise keeps near its middle, so about +/-7% linear, 3 sRGB levels at the road\'s 90');
+ assert.match(fs,/diffuseColor\.rgb \*= 1\.0 \+ 0\.2500 \* cabGrain \+ 0\.3000 \* cabWear;/);
+ assert.ok(R.grainAmp+R.wearAmp<=.6&&R.grainAmp>=.1,'pass 4: visible at native size, about +/-5 sRGB levels at the road\'s 86 (value noise keeps near its middle)');
  assert.ok(fs.indexOf('waverley-cab-road-grain-begin')>fs.indexOf('#include <color_fragment>'),'after the vertex colour');
 });
 
@@ -91,6 +91,35 @@ test('W27 night 7: a little fill on the paving between the pools, in the night p
  glow.setLevel(0);const day=compile(m).fragmentShader;
  glow.setLevel(1);const night=compile(m).fragmentShader;glow.setLevel(0);
  assert.ok(!day.includes('waverley-w27-paving-fill'),'no fill in the day program');
- assert.ok(night.includes('totalEmissiveRadiance += uStationLampLevel*diffuseColor.rgb*vec3((0.026),(0.024),(0.022));'));
+ assert.ok(night.includes('totalEmissiveRadiance += uStationLampLevel*diffuseColor.rgb*vec3((0.026),(0.024),(0.022))'));
+ // pass 4: it falls off across the platform (soft world noise), not one even lift
+ assert.match(night,/\*mix\(\(0\.300\),1\.0,smoothstep\(0\.2,0\.8,flagWearNoise\(vStationLampWorld\.xz\/\(9\.000\)\+5\.3\)\)\);/);
+ assert.ok(WAVERLEY_W27_NIGHT.fall[0]<=.5,'it thins to under half');
  assert.ok(WAVERLEY_W27_NIGHT.fill.every(v=>v>0&&v<=.04),'a little, not a wash');
+});
+
+test('W27 pass 4 S3: soft per-flag stain and wear (about +/-10 luma), darker joints, both faded with distance',()=>{
+ const m=new THREE.MeshLambertMaterial({map:new THREE.Texture()});addFlagWear(m,[[[0,0],[10,0]]]);const fs=compile(m).fragmentShader,M=WAVERLEY_W27_PAVING.mottle,J=WAVERLEY_W27_PAVING.joint;
+ assert.ok(M.amp>=.06&&M.amp<=.14&&M.slab<=.06,'low-frequency stain, gentle per flag (no patchwork)');assert.ok(M.size>=1.5&&J.dark>=.08&&J.dark<=.2);
+ assert.match(fs,/diffuseColor\.rgb \*= 1\.0 \+ mottleNear \* \(0\.1000 \* mottleN \+ 0\.0500 \* \(fract\(slabH \* 91\.0\) - 0\.5\) \* 2\.0\);/);
+ assert.match(fs,/diffuseColor\.rgb \*= 1\.0 - 0\.1400 \* jointLine \* jointNear;/);
+ assert.ok(fs.indexOf('mottleNear')>fs.indexOf('#ifdef USE_MAP'),'inside the map block (it keys on the flag index)');
+});
+
+test('W27 pass 4 S3: the guidance strip broken into a worn scuff on its band only, the soffits untouched',()=>{
+ const m=new THREE.MeshLambertMaterial({map:new THREE.Texture()});addGuideWear(m);const fs=compile(m).fragmentShader,W=WAVERLEY_W27_PAVING.strip;
+ assert.match(fs,/if \(vMapUv\.x > 0\.2143\) \{/);assert.ok(fs.includes('float gWorn = mix(0.7200, 1.0400,'));
+ assert.ok(W.low<=.8&&W.high<=1.05&&(W.low+W.high)/2<1,'on average darker: a scuff');
+ const K=WAVERLEY_W25_PAVING.guide.map((k,i)=>k*WAVERLEY_W27_PAVING.guide[i]!);assert.ok(K[2]!-K[0]!>=.06&&K[1]!-K[0]!<.06,'cool, not green-grey');
+});
+
+test('W27 pass 4 S4: a bin by every second bench, a help point by every second (was fourth), a customer-information totem by every fourth; drawn',()=>{
+ const roof=waverleyStationRoof(D.roofs.find(r=>r.id===WAVERLEY_STATION_ROOF_ID)),plan=waverleyStationPlan(D,roof,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_FOOTBRIDGE_FOOTPRINTS);
+ const items=waverleyBinsAndHelpPoints(plan,waverleyBenchesClearOfGuide(plan)),n=(k:string)=>items.filter(i=>i.kind===k).length,F=WAVERLEY_W27_FURNITURE;
+ assert.ok(F.binEvery<=2&&F.helpEvery===2&&F.totem.every===4);
+ assert.ok(n('bin')>=8&&n('help')>=8&&n('totem')>=4,`${n('bin')} bins, ${n('help')} help points, ${n('totem')} totems`);
+ for(const a of items)for(const b of items)if(a!==b)assert.ok(Math.hypot(a.x-b.x,a.z-b.z)>.5,'no two on one spot');
+ const {fittings}=waverleyStructureBatches(plan,{detail:true}),k=new THREE.Color(F.totem.headerColor);let h=0;
+ for(let i=0;i<fittings.colors.length/3;i++)if(Math.abs(fittings.colors[i*3]!-k.r)<1e-6&&Math.abs(fittings.colors[i*3+1]!-k.g)<1e-6&&Math.abs(fittings.colors[i*3+2]!-k.b)<1e-6)h++;
+ assert.ok(h>=n('totem')*8,'each totem\'s header band on both faces');
 });
