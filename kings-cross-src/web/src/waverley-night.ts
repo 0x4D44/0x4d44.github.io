@@ -273,7 +273,7 @@ export function w26RoofNightEven(): string {
  *  under `from` (the glass over an unlit span) to `hi` over `to` (straight over a pool), so the slopes read brighter under the lamps and
  *  darker between them. A function of the light map alone (the pinned North Bridge pane tests, a constant map, keep one level). Night
  *  program only. ASSUMED. */
-export const WAVERLEY_W28_ROOF_NIGHT_UNEVEN = { from: .12, to: .6, lo: .5, hi: 1.25 } as const;
+export const WAVERLEY_W28_ROOF_NIGHT_UNEVEN = { from: .3, to: .85, lo: .45, hi: 1.3 } as const; // pass 2 (own roof28p1 capture: .12-.6 left the near bays nearly even)
 export function w28RoofNightUneven(): string {
   const E = WAVERLEY_W28_ROOF_NIGHT_UNEVEN;
   return `  // waverley-roof-w28-uneven-begin (wave 28, WAVERLEY_W28_ROOF_NIGHT_UNEVEN)

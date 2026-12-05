@@ -17,7 +17,7 @@ const compile=(m:THREE.Material)=>{const t={vertexShader:THREE.ShaderLib.lambert
 const between=(s:string,tag:string)=>s.split(`// ${tag}-begin`)[1]!.split(`// ${tag}-end`)[0]!.split('\n').slice(1).join('\n').replace(/^\s*#.*$/gm,'');
 const withWidth=<T>(w:number,f:()=>T):T=>{const b=DERIVATIVES.width;DERIVATIVES.width=w;try{return f();}finally{DERIVATIVES.width=b;}};
 
-test('W26/W28 S2: the webs carry toe lines, the braces paler, the gutter troughs dark; the w26 cuts withdrawn (wave 28), the transverse girders darker',()=>{
+test('W26/W28 S2: the braces paler, the gutter troughs dark; the w26 cuts withdrawn (wave 28), the transverse girders darker',()=>{
  const m=new THREE.MeshLambertMaterial({vertexColors:true});addIronProfile(m);const fs=compile(m).fragmentShader,U=WAVERLEY_W8_IRON_UV,S=WAVERLEY_W26_SECTION;
  assert.ok(fs.indexOf('waverley-iron-w26-begin')<fs.indexOf('if (waverleyIronCut > 0.5) discard;'),'shading before the discard');
  const code=new Glsl('').snippet(between(fs,'waverley-iron-w26'));
@@ -29,10 +29,8 @@ test('W26/W28 S2: the webs carry toe lines, the braces paler, the gutter troughs
  for(const [c,u] of [[flat,0],[U.angle,0],[G.cls,.13/2*.9]] as const)for(const w of [.004,near,.2,far])for(const x of [.02,.1,.5,.9])assert.equal(run(c,x,w,u).cut,0,`class ${c} at ${x}, fwidth ${w}`);
  assert.ok(!/waverleyIronCover|alphaToCoverage/.test(fs)&&m.alphaToCoverage!==true&&m.blending===THREE.NormalBlending,'no coverage ramp');
  assert.equal(run(flat,.1,near).k,1,'a flat keeps its shade');
- // a web: a dark toe line over the bottom flange near; far (re-pinned wave 27, deliberately: the w26 roof p3 score, "chord toe lines
- // along the whole girder" - the lines faded out partway along a receding chord) the lines' mean tone over the whole web, not 1
- const toe=U.flangeBottom+S.toe[0]/2,mean=1-(1-S.toeTone)*(S.toe[0]+S.toe[1]);assert.ok(Math.abs(run(U.web,toe,.01).k-S.toeTone)<1e-6);
- assert.ok(Math.abs(run(U.web,toe,far).k-mean)<1e-6&&Math.abs(run(U.web,.5,far).k-mean)<1e-6,'far: one even tone');assert.equal(run(U.web,.5,near).k,1);
+ // wave 28: the webs keep BASE's plain shade (the toe lines withdrawn with the cuts: their edges were the remaining seam outliers)
+ for(const w of [.01,near,far])for(const x of [U.flangeBottom+.07,.5,.9])assert.equal(run(U.web,x,w).k,1);
  // wave 27 (WAVERLEY_W27_GUTTER; wave 28 deeper, .68 -> .5): the trough's walls and sole darker, its lip as before
  // (the chunk alone, its input shade 1: an offset of d below it; wave 21's own steps are kept, waverley-w21-steel.test.ts)
  {const d=1-WAVERLEY_W27_GUTTER.trough;assert.ok(d>=.45);for(const c of [WAVERLEY_W21_STEEL.gutter.cls[0],WAVERLEY_W21_STEEL.gutter.cls[1]])assert.ok(Math.abs(run(c,.5,near).k-(1-d))<1e-6,`trough class ${c}`);}
@@ -44,6 +42,7 @@ test('W26/W28 S2: the webs carry toe lines, the braces paler, the gutter troughs
  const iron=new THREE.Color(WAVERLEY_PAINT.iron),t=WAVERLEY_W28_GIRDER.transverse,b=waverleyStructureBatches(plan,{detail:true});
  const tones=(c:number[])=>{let dark=0,full=0;for(let i=0;i<c.length;i+=3){if(Math.abs(c[i]!-iron.r*t)<1e-4&&Math.abs(c[i+2]!-iron.b*t)<1e-4)dark++;if(Math.abs(c[i]!-iron.r)<1e-4&&Math.abs(c[i+2]!-iron.b)<1e-4)full++;}return {dark,full};};
  const ir=tones(b.ironwork.colors),sec=tones(b.secondary.colors);
+ assert.match(fs,/w28R > [\d.]+ && w28R < [\d.]+\) \? w28R : 1\.0/,'their glow at the same tone');
  assert.ok(t<.8&&ir.dark>1000&&ir.full>1000,`ironwork: ${ir.dark} dark, ${ir.full} full`);assert.equal(sec.dark,0,'the secondary steel stays the iron white');
 });
 
@@ -130,7 +129,7 @@ test('W28 S1 night: the glass over a pool brighter, over an unlit span darker, b
  const run=(raw:number,level=1)=>{const vars:Record<string,unknown>={totalEmissiveRadiance:[.3,.25,.18],uStationLampLevel:level,roofLightUv:[0,0],uWaverleyRoofLight:null};
   code({vars:vars as never,fns:{texture2D:()=>[raw,0,0,1]}});return (vars.totalEmissiveRadiance as number[])[0]!;};
  assert.ok(Math.abs(run(.02)-.3*E.lo)<1e-9&&Math.abs(run(.9)-.3*E.hi)<1e-9&&E.lo<.7&&E.hi>1.1,`${run(.02)} between pools, ${run(.9)} over one`);
- assert.ok(run(.3)>run(.2)&&run(.2)>run(.1),'graded');assert.equal(run(.02,0),.3,'by day nothing');
+ assert.ok(run(.7)>run(.6)&&run(.6)>run(.5),'graded');assert.equal(run(.02,0),.3,'by day nothing');
  // the transmission block carries it after wave 26's (night variant only)
  const scene=new THREE.Scene(),group=new THREE.Group();group.name='waverley-roof';group.userData.platformLampHeads=[92,7,10];scene.add(group);
  const top=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshLambertMaterial());top.name='waverley-mapped-roofs';group.add(top);

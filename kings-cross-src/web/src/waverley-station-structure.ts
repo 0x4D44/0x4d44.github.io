@@ -1597,24 +1597,20 @@ export const WAVERLEY_W16_GRIME={scale:3.1,low:.12,from:.3,to:.75} as const;
 // px wide, not 1, so the frame's MSAA samples step more finely across it.
 // Wave 28 (w27 roof p2 HOLD: dotted seams at the cut members' outer edges, MEASURED by the scorer's 3x3-median count, roof-underside
 // x 1120-1200 y 0-80 117 -> 330 and four more boxes): the cuts (the lattice flats opened to angle sections, the gusset bars narrowed,
-// the plan braces slimmed) and their coverage ramp are withdrawn; the webs' toe lines, the braces' tone and the trough's shade stay.
+// the plan braces slimmed) and their coverage ramp are withdrawn, and the webs' toe lines too (own roof28p1 capture: with the cuts gone
+// the remaining new outliers in that box, 57 of them, lay along the toe lines on the chords); the braces' tone and the trough's shade stay.
 // The trough's shade deeper, .68 -> .5 (both b415d3d0 baselines, S2: "the valley lines do not read as separate members; dark
 // longitudinal lines in R-wv1-b3").
 export const WAVERLEY_W27_GUTTER={trough:.5} as const;
-export const WAVERLEY_W26_SECTION={toe:[.14,.12] as const,toeTone:.5,toeNear:[.15,.35] as const,braceTone:1.1} as const;
+export const WAVERLEY_W26_SECTION={braceTone:1.1} as const;
 /** Wave 28, S2 item 1 (both b415d3d0 station baselines: "the main transverse and plate girders are the same pale grey as the light
  *  members; R-wv1-b shows darker girders"): the transverse lattice girders over the gutters (plan.gutters) take the iron paint at `transverse`
- *  of its tone (linear), so they lead the lighter purlins, ties and braces. Vertex colour only, no triangles. ASSUMED, read off R-wv1-b. */
+ *  of its tone (linear), and their glow alike (addIronProfile), so they lead the lighter purlins, ties and braces. No triangles. ASSUMED, read off R-wv1-b. */
 export const WAVERLEY_W28_GIRDER={transverse:.62} as const;
 function w26SectionChunk():string{
  const S=WAVERLEY_W26_SECTION,U=WAVERLEY_W8_IRON_UV,K=WAVERLEY_W21_STEEL,F=WAVERLEY_W20_STEEL.flat,f=(x:number)=>x.toFixed(4);
  return `  // waverley-iron-w26-begin (wave 26, WAVERLEY_W26_SECTION)
-  if (abs(ironCls-${f(U.web)}) < 0.5) {
-    float w26ToeNear = 1.0-smoothstep(${f(S.toeNear[0])},${f(S.toeNear[1])},ironW);
-    float w26Lo = smoothstep(${f(U.flangeBottom)}-ironW,${f(U.flangeBottom)}+ironW,ironF)*(1.0-smoothstep(${f(U.flangeBottom+S.toe[0])}-ironW,${f(U.flangeBottom+S.toe[0])}+ironW,ironF));
-    float w26Hi = smoothstep(${f(1-U.flangeTop-S.toe[1])}-ironW,${f(1-U.flangeTop-S.toe[1])}+ironW,ironF)*(1.0-smoothstep(${f(1-U.flangeTop)}-ironW,${f(1-U.flangeTop)}+ironW,ironF));
-    ironK *= 1.0-${f(1-S.toeTone)}*mix(${f(S.toe[0]+S.toe[1])},max(w26Lo,w26Hi),w26ToeNear); // wave 27: far, the toe lines' mean tone (no line ends partway)
-  } else if (abs(ironCls-${f(U.angle)}) < 0.5) {
+  if (abs(ironCls-${f(U.angle)}) < 0.5) {
     ironK *= ${f(S.braceTone)};
   } else if (ironCls > ${f(WAVERLEY_W21_STEEL.gutter.cls[0]-.5)} && ironCls < ${f(WAVERLEY_W21_STEEL.gutter.cls[1]+.5)}) {
     ironK = max(ironK-${f(1-WAVERLEY_W27_GUTTER.trough)},0.05); // wave 27: the trough's walls and sole in its own shade (WAVERLEY_W27_GUTTER)
@@ -1781,6 +1777,7 @@ totalEmissiveRadiance *= waverleyUnderK; // wave 22: the underside's shade dims 
 totalEmissiveRadiance *= waverleyW25K; // wave 25: the fine members' far fade and the paler braces, glow alike (WAVERLEY_W25_STEEL)
 #if defined( USE_COLOR ) || defined( USE_COLOR_ALPHA )
 if (vIronUv.y > 1.5) totalEmissiveRadiance *= mix(${f(WAVERLEY_W16_PLATE_GIRDER.glow)},1.0,smoothstep(${f(WAVERLEY_W16_PLATE_GIRDER.dark[0])},${f(WAVERLEY_W16_PLATE_GIRDER.dark[1])},max(vColor.r,max(vColor.g,vColor.b)))); // wave 16: a dark roof member glows as little (WAVERLEY_W16_PLATE_GIRDER; only the classed members, not the fittings sharing the draw)
+if (vIronUv.y > 1.5) { float w28R = max(vColor.r,max(vColor.g,vColor.b))/${f(Math.max(...rgb(WAVERLEY_PAINT.iron)))}; totalEmissiveRadiance *= (w28R > ${f(WAVERLEY_W28_GIRDER.transverse-.01)} && w28R < ${f(WAVERLEY_W28_GIRDER.transverse+.01)}) ? w28R : 1.0; } // wave 28: the transverse girders' glow at their paint's tone (WAVERLEY_W28_GIRDER)
 #endif`);
  };
  material.customProgramCacheKey=()=>key+'-waverley-iron-profile';
