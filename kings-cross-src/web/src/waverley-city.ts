@@ -1251,7 +1251,7 @@ export const blockSoot=(id:string):number=>{const A=FACADE_AGE;return A.amount[0
 /** W27 C5 (both city scorers, 1abe832f, C5 gap 3: the cream against the soot "barely registers at panorama distance"; R-wv3-c3: the
  *  Cockburn Street fronts a warm buff beside cold grey-black neighbours): `cream` 1.14 to 1.3, and the hue split: a cleaned block's stone
  *  takes `buff` (warm), a grimed one's `cold` (grey-black, a touch blue). ASSUMED, after R-wv3-c3; the w3 band holds (the city lighter). */
-export const OLD_TOWN_GRIME={dark:.32,floor:.3,clean:.3,cream:1.3,buff:[1.06,1,.84],cold:[.96,.99,1.05]} as const;
+export const OLD_TOWN_GRIME={dark:.32,floor:.3,clean:.3,cream:1.4,buff:[1.08,1,.8],cold:[.95,.99,1.06]} as const; // pass 2 (own capture f2: still faint at the panorama): cream 1.3 to 1.4, the hues wider
 export const oldTownGrime=(id:string,stone:readonly number[]):number=>{const G=OLD_TOWN_GRIME,l=lumOf(stone);
  if(((mixedHash(`${id}#clean`)>>>7)%1000)/1000<G.clean)return G.cream;
  return Math.min(1,Math.max(1-G.dark*blockSoot(id),l>0?G.floor/l:1));};
@@ -1260,10 +1260,14 @@ export const oldTownGrime=(id:string,stone:readonly number[]):number=>{const G=O
  *  less exact grids"; R-wv3-c2, -c3: Edinburgh's tenements carry a cill course, a band over the ground floor and a cornice under the
  *  eave): each face with fabricAge takes one of three dressings by its id, so neighbours differ: a cill course under every storey's
  *  windows (`cill`, `share[0]` of the faces), a heavy band over the ground storey (`floor`, the next `share[1]`) with channelled
- *  (rusticated) ashlar under it (`rustic`: `lines` joints a storey), or none; and every face a lit cornice in its head (`cornice`). A
+ *  (rusticated) ashlar under it (`rustic`: `lines` joints a storey), or none (pass 2: see below); and every face a lit cornice in its head (`cornice`). A
  *  band's stone is `lit` times the wall's, its shadow under it `shade` times, in storeys of the face's map. Every band is box-filtered
  *  over the pixel's footprint (fwidth), so a band under a pixel fades to its mean and never beads (wave-26 lesson). ASSUMED sizes. */
-export const STRING_COURSES={share:[.4,.35],cill:{band:[.1,.17],shadow:.03},floor:{band:[0,.12],shadow:.035},cornice:{band:.07,shadow:.02},lit:1.16,shade:.7,rustic:{lines:4,width:.06,tone:.8}} as const;
+export const STRING_COURSES={share:[.35,.35],cill:{band:[.08,.21],shadow:.045},lintel:{band:[.9,.98],shadow:.035},floor:{band:[0,.16],shadow:.045},cornice:{band:.085,shadow:.013},lit:1.3,shade:.6,rustic:{lines:4,width:.06,tone:.78}} as const;
+/** Pass 2 (own capture f2: at the panorama's right group, 205 m off, a 0.07-storey course at 1.16 did not read): the bands are broader
+ *  and brighter, and every face is dressed: `share[0]` a cill course under every storey's windows; `share[1]` a lintel course through
+ *  every storey's window heads (`lintel`), a heavy band over the ground storey and channelled ashlar under it; the rest a cill course
+ *  under every other storey's windows and the ground storey's band. */
 const STRING_COURSES_GLSL=(()=>{const S=STRING_COURSES,n=(x:number)=>x.toFixed(4);
  // the share of the pixel's footprint [f-w/2, f+w/2] inside [a, b]
  const cov=(f:string,w:string,a:string,b:string)=>`clamp( ( min( ${b}, ${f} + 0.5 * ${w} ) - max( ${a}, ${f} - 0.5 * ${w} ) ) / ${w}, 0.0, 1.0 )`;
@@ -1274,10 +1278,15 @@ const STRING_COURSES_GLSL=(()=>{const S=STRING_COURSES,n=(x:number)=>x.toFixed(4
   float scF = scV - scRow;
   float scA = step( scS, ${n(S.share[0])} );
   float scB = step( ${n(S.share[0])}, scS ) * step( scS, ${n(S.share[0]+S.share[1])} );
-  float scLit = scA * ${cov('scF','scW',n(S.cill.band[0]),n(S.cill.band[1]))};
-  float scShade = scA * ${cov('scF','scW',n(S.cill.band[0]-S.cill.shadow),n(S.cill.band[0]))};
-  scLit += scB * ${cov('scV','scW',n(1+S.floor.band[0]),n(1+S.floor.band[1]))};
-  scShade += scB * ${cov('scV','scW',n(1+S.floor.band[0]-S.floor.shadow),n(1+S.floor.band[0]))};
+  float scC = 1.0 - scA - scB;
+  float scOdd = scRow - 2.0 * floor( scRow * 0.5 );
+  float scCill = scA + scC * scOdd;
+  float scLit = scCill * ${cov('scF','scW',n(S.cill.band[0]),n(S.cill.band[1]))};
+  float scShade = scCill * ${cov('scF','scW',n(S.cill.band[0]-S.cill.shadow),n(S.cill.band[0]))};
+  scLit += scB * ${cov('scF','scW',n(S.lintel.band[0]),n(S.lintel.band[1]))};
+  scShade += scB * ${cov('scF','scW',n(S.lintel.band[0]-S.lintel.shadow),n(S.lintel.band[0]))};
+  scLit += ( 1.0 - scA ) * ${cov('scV','scW',n(1+S.floor.band[0]),n(1+S.floor.band[1]))};
+  scShade += ( 1.0 - scA ) * ${cov('scV','scW',n(1+S.floor.band[0]-S.floor.shadow),n(1+S.floor.band[0]))};
   float scR = fract( scF * ${n(S.rustic.lines)} );
   float scRust = scB * step( scRow, 0.0 ) * step( 0.0, scV ) * ( 1.0 - ageIn ) * ( ${cov('scR',`scW * ${n(S.rustic.lines)}`,'0.0',n(S.rustic.width))} );
   scLit += ${cov('ageTop','scW','0.0',n(S.cornice.band))};

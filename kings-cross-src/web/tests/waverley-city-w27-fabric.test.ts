@@ -22,32 +22,33 @@ const NEAR=.002,FAR=.5,S=STRING_COURSES;
 const faceFor=(lo:number,hi:number)=>{for(let i=0;i<1000;i++){const z=i/1000,s=(z*5.13)%1;if(s>lo+.01&&s<hi-.01)return z;}throw new Error('no face');};
 const zA=faceFor(0,S.share[0]),zB=faceFor(S.share[0],S.share[0]+S.share[1]),zC=faceFor(S.share[0]+S.share[1],1);
 
-test('W27 C5: faces differ in dressing: a cill course on some, a band over the ground storey on others, none on the rest',()=>{
+test('W27 C5: faces differ in dressing: a cill course under every storey, a lintel course and a ground-floor band, or courses on alternate storeys',()=>{
  const u=2.05,band=(z:number,v:number,ref:number)=>lum(run(u,v,[8,.4,z],NEAR))/lum(run(u,ref,[8,.4,z],NEAR));
- const cill=(S.cill.band[0]+S.cill.band[1])/2,floor=1+(S.floor.band[0]+S.floor.band[1])/2;
- assert.ok(band(zA,3+cill,3.06)>1.08,`cill course ${band(zA,3+cill,3.06)}`);
- assert.ok(band(zA,3+S.cill.band[0]-S.cill.shadow/2,3.06)<.85,'its shadow under it');
- assert.ok(Math.abs(band(zB,3+cill,3.06)-1)<.03,'no cill course on a banded face');
- assert.ok(band(zB,floor,1.4)>1.08,`ground-floor band ${band(zB,floor,1.4)}`);
- assert.ok(Math.abs(band(zA,floor,1.4)-1)<.04&&Math.abs(band(zC,3+cill,3.06)-1)<.03&&Math.abs(band(zC,floor,1.4)-1)<.04,'a plain face');
+ const cill=(S.cill.band[0]+S.cill.band[1])/2,lintel=(S.lintel.band[0]+S.lintel.band[1])/2,floor=1+S.floor.band[0]+.03; // low in the band, clear of a cill course's shadow
+ assert.ok(band(zA,3+cill,3.5)>1.2&&band(zA,4+cill,4.5)>1.2,`cill course ${band(zA,3+cill,3.5)}`);
+ assert.ok(band(zA,3+S.cill.band[0]-S.cill.shadow/2,3.5)<.75,'its shadow under it');
+ assert.ok(Math.abs(band(zA,3+lintel,3.5)-1)<.05&&Math.abs(band(zA,floor,1.5)-1)<.05,'no lintel course or ground band on a cill-coursed face');
+ assert.ok(band(zB,3+lintel,3.5)>1.2&&Math.abs(band(zB,3+cill,3.5)-1)<.05,`lintel course ${band(zB,3+lintel,3.5)}`);
+ assert.ok(band(zB,floor,1.5)>1.2&&band(zC,floor,1.5)>1.2,'the ground storey\'s band');
+ assert.ok(band(zC,3+cill,3.5)>1.2&&Math.abs(band(zC,4+cill,4.5)-1)<.05,'alternate storeys');
  // channelled ashlar under the band: a joint darker than the course between
  const r=S.rustic,j=(z:number)=>lum(run(.05,.5+r.width/r.lines/2,[8,.4,z],NEAR))/lum(run(.05,.5+1/r.lines/2,[8,.4,z],NEAR));
- assert.ok(j(zB)<.9&&Math.abs(j(zA)-1)<.03,`rustic joint ${j(zB)}`);
+ assert.ok(j(zB)<.85&&Math.abs(j(zA)-1)<.03,`rustic joint ${j(zB)}`);
 });
 
 test('W27 C5: every dressed face a lit cornice in its head; far off a band fades to its mean (box-filtered, no beading)',()=>{
  for(const z of [zA,zB,zC]){const head=lum(run(2.05,8-S.cornice.band/2,[8,.4,z],NEAR)),under=lum(run(2.05,8-S.cornice.band-S.cornice.shadow/2,[8,.4,z],NEAR));
-  assert.ok(head>under*1.3,`cornice ${head} over its shadow ${under}`);}
+  assert.ok(head>under*1.4,`cornice ${head} over its shadow ${under}`);}
  // over a pixel spanning half a storey, the cill course's and its shadow's net is within a few per cent of the wall's (the same face
  // half a storey up, clear of the band)
  const vals=Array.from({length:10},(_,i)=>lum(run(2.05,3.1+i*.01,[8,.4,zA],FAR))/lum(run(2.05,3.6,[8,.4,zA],FAR)));
- assert.ok(Math.max(...vals)<1.06&&Math.min(...vals)>.94,`far ${Math.min(...vals)}-${Math.max(...vals)}`);
+ assert.ok(Math.max(...vals)<1.08&&Math.min(...vals)>.94,`far ${Math.min(...vals)}-${Math.max(...vals)}`);
  // a face without fabricAge is untouched
  assert.deepEqual(run(2.05,3.13,[1e4,0,0],NEAR).map(x=>+x.toFixed(9)),[.5,.45,.36]);
 });
 
 test('W27 C5: cleaned blocks a warm buff, grimed blocks a cold grey-black',()=>{
- assert.ok(OLD_TOWN_GRIME.cream>=1.25,'cleaned lighter');
+ assert.ok(OLD_TOWN_GRIME.cream>=1.35,'cleaned lighter');
  const B=OLD_TOWN_GRIME.buff,C=OLD_TOWN_GRIME.cold;assert.ok(B[2]/B[0]<.85&&C[2]/C[0]>1.05,'buff warm, soot cold');
  const ks=Array.from({length:200},(_,i)=>oldTownGrime(`way/${i}`,[1,1,1]));assert.ok(ks.some(k=>k===OLD_TOWN_GRIME.cream)&&ks.some(k=>k<1));
 });
