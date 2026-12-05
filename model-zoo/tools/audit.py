@@ -15,6 +15,7 @@ Reads the data detect.py reads (MZ_DATA), writes ../site/audit.json.
 import os
 import re
 import json
+import random
 import numpy as np
 
 import detect
@@ -98,8 +99,8 @@ def balance_weights(items):
     so knowing a text's genre says nothing about its label."""
     hum = [genre(it) for it in items if it["y"] == 0]
     mod = [genre(it) for it in items if it["y"] == 1]
-    share_h = {g: hum.count(g) / len(hum) for g in set(hum)}
-    share_m = {g: mod.count(g) / len(mod) for g in set(mod)}
+    share_h = {g: hum.count(g) / len(hum) for g in sorted(set(hum))}
+    share_m = {g: mod.count(g) / len(mod) for g in sorted(set(mod))}
     return np.array([1.0 if it["y"] == 0 else share_h.get(genre(it), 0) / share_m[genre(it)] for it in items]), share_h, share_m
 
 
@@ -109,7 +110,8 @@ def bootstrap(items, s, rng):
     by = {}
     for i, it in enumerate(items):
         by.setdefault(it["group"], []).append(i)
-    keys = ["caught"] + ["fa_" + k for k in ("reddit", "gutenberg", "author", "wiki", "news")]
+    keys = (["caught"] + ["fa_" + k for k in ("reddit", "gutenberg", "author", "wiki", "news")]
+            + ["genre_line_" + g for g in ("stories", "nf", "news")])
     draws = {k: [] for k in keys}
     for _ in range(BOOT):
         ix = np.concatenate([by[g] for g in rng.choice(groups, len(groups))])
@@ -123,6 +125,11 @@ def bootstrap(items, s, rng):
             hk = [i for i in hum if items[i]["kind"] == k[3:]]
             if hk:
                 draws[k].append(np.mean(s[hk] > t))
+        for k in keys[6:]:   # each genre at its own 2% line (essays have 10 human texts: too few for one)
+            hg = [i for i in hum if genre(items[i]) == k[11:]]
+            mg = [i for i in mod if genre(items[i]) == k[11:]]
+            if len(hg) >= 20 and mg:
+                draws[k].append(np.mean(s[mg] > float(np.sort(s[hg])[::-1][int(detect.FALSE_ALARMS * len(hg))])))
     return {k: [stories.r4(float(np.percentile(v, 2.5))), stories.r4(float(np.percentile(v, 97.5)))]
             for k, v in draws.items() if v}
 
@@ -165,7 +172,79 @@ def rewriters(items, x, st):
     return out
 
 
-STAGES = ("current", "shape", "canonical", "mid_cut", "first_cut", "balanced", "rewriters")
+def family(items, x, st):
+    """Does a detector trained on one model family catch the other? Trained on every human text and one
+    family's model texts (grouped splits as ever), it scores the other family's texts; the same-family row
+    is the control, scored by a detector that never saw that model or topic. Each at its own 2% line."""
+    n = len(items)
+    hum = [i for i in range(n) if items[i]["y"] == 0]
+    fam = {f: [i for i in range(n) if items[i]["y"] == 1 and items[i]["kind"] == f] for f in ("gpt", "claude")}
+    out = {"n": {f: len(v) for f, v in fam.items()}}
+    for train in ("gpt", "claude"):
+        s = both(items, x, st, hum + fam[train])
+        t = float(np.sort(s[hum])[::-1][int(detect.FALSE_ALARMS * len(hum))])
+        row = {"line": stories.r4(t)}
+        for test in ("gpt", "claude"):
+            mm = fam[test]
+            row[test] = {"auc": stories.r4(detect.auc(s[hum], s[mm])), "caught": stories.r4(float(np.mean(s[mm] > t))),
+                         "genres": {g: stories.r4(float(np.mean([s[i] > t for i in mm if genre(items[i]) == g])))
+                                    for g in ("stories", "essays", "nf", "news")}}
+        out["trained_" + train] = row
+    return out
+
+
+def abstracts(items):
+    """Which examples fixed the abstract false alarms? detect.bias() shows the detector half the human bias
+    texts and model abstracts on those titles together. Here each is added alone too: four fits, each with
+    the line set from its own held-out human scores, tested on the same kept half. The median kept-abstract
+    score beside the line shows whether the scores moved or only the line."""
+    k = detect.BIAS_WORDS
+    d = detect.DATA
+    emb = detect.read_json(detect.emb_path("cuts", d))
+    rows = [r for r in detect.jl(os.path.join(d, "human", "bias.jsonl")) if f"{r['id']}@{k}" in emb]
+    ap = os.path.join(d, "bias-abstracts.jsonl")
+    model_abs = [r for r in detect.jl(ap) if r.get("ok") and f"abs:{r['model']}:{r['topic']}@{k}" in emb]
+    rnd = random.Random(detect.SEED + 5)     # the same halves as detect.bias()
+    shown, kept = [], []
+    for kind in ("toefl", "college", "abstract"):
+        rs = [r for r in rows if r["kind"] == kind]
+        rnd.shuffle(rs)
+        shown += rs[:len(rs) // 2]
+        kept += rs[len(rs) // 2:]
+    shown_ids = {r["id"] for r in shown}
+    hum_add = [{"id": r["id"], "group": "h:bias-%s-%d" % (r["kind"], j // 10), "kind": "bias", "y": 0, "topic": r["id"],
+                "set": "bias", "text": r["text"]} for j, r in enumerate(shown)]
+    mod_add = [{"id": f"abs:{r['model']}:{r['topic']}", "model": r["model"], "group": detect.model_group(r["model"]),
+                "kind": "abstract", "y": 1, "topic": r["topic"], "set": "bias", "text": r["text"]}
+               for r in model_abs if r["topic"] in shown_ids]
+    test_abs = [{"id": f"abs:{r['model']}:{r['topic']}", "text": r["text"]} for r in model_abs if r["topic"] not in shown_ids]
+
+    def cut(its):
+        return (np.array([emb[f"{it['id']}@{k}"] for it in its], dtype=float),
+                np.array([detect.style_vec(detect.cut_words(it["text"], k)) for it in its], dtype=float))
+    kx, ta = cut(kept), cut(test_abs) if test_abs else None
+    out = {"n_shown": {"human": len(hum_add), "model": len(mod_add)}, "n_kept": {}, "n_model_test": len(test_abs)}
+    for name, h, m in (("neither", False, False), ("human_only", True, False), ("model_only", False, True), ("both", True, True)):
+        ext = items + (hum_add if h else []) + (mod_add if m else [])
+        xe, xs = cut(ext)
+        ye = np.array([it["y"] for it in ext], dtype=float)
+        se = detect.blend(detect.cross_scores(ext, xe, list(range(len(ext)))), detect.cross_scores(ext, xs, list(range(len(ext)))))
+        te = detect.line(ext, se)
+        f = detect.fit_detector(xe, xs, ye)
+        sk = f(*kx)
+        orig = np.arange(len(ext)) < len(items)
+        r = {"line": stories.r4(te), "caught": stories.r4(float(np.mean(se[orig & (ye == 1)] > te)))}
+        for kind in ("toefl", "college", "abstract"):
+            ix = [i for i, kr in enumerate(kept) if kr["kind"] == kind]
+            out["n_kept"][kind] = len(ix)
+            r[kind] = {"above_line": stories.r4(float(np.mean(sk[ix] > te))), "median": stories.r4(float(np.median(sk[ix])))}
+        if ta is not None:
+            r["model_abstracts"] = stories.r4(float(np.mean(f(*ta) > te)))
+        out[name] = r
+    return out
+
+
+STAGES = ("current", "shape", "canonical", "mid_cut", "first_cut", "balanced", "rewriters", "family", "abstracts")
 BEFORE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", ".scratch", "audit-v1")   # the first run, before canon
 
 
@@ -189,6 +268,10 @@ def stage(name, items, x, st):
         return both(items, x, st, None, balance_weights(items)[0])
     if name == "rewriters":
         return rewriters(items, x, st)
+    if name == "family":
+        return family(items, x, st)
+    if name == "abstracts":
+        return abstracts(items)
     raise ValueError(name)
 
 
@@ -242,10 +325,14 @@ def main(argv):
                 out["before"] = old["before"]
     if "current" in got:
         out["intervals"] = bootstrap(items, got["current"], np.random.default_rng(detect.SEED))
-    rp = os.path.join(CACHE, "rewriters.json")
-    if os.path.exists(rp):
-        out["rewriters"] = detect.read_json(rp)
+    for name in ("rewriters", "family", "abstracts"):
+        rp = os.path.join(CACHE, name + ".json")
+        if os.path.exists(rp):
+            out[name] = detect.read_json(rp)
     p = os.path.join(detect.ROOT, "site", "audit.json")
+    if os.path.exists(p):   # a stage not cached in this run keeps its last published numbers
+        for k, v in detect.read_json(p).items():
+            out.setdefault(k, v)
     with open(p, "w") as f:
         json.dump(out, f, indent=1)
     print("wrote", p, sorted(got))

@@ -9,15 +9,15 @@
  },
  "genre_mix": {
   "human": {
-   "nf": 0.1,
    "essays": 0.02,
    "news": 0.3,
+   "nf": 0.1,
    "stories": 0.58
   },
   "model": {
-   "nf": 0.2096,
    "essays": 0.1258,
    "news": 0.2096,
+   "nf": 0.2096,
    "stories": 0.4549
   }
  },
@@ -71,6 +71,236 @@
     "line": 0.7239,
     "caught": 0.5775
    }
+  }
+ },
+ "before": {
+  "auc": 0.9917,
+  "line": 0.572,
+  "caught": 0.9382,
+  "genres": {
+   "stories": {
+    "auc": 0.9998,
+    "caught": 0.9908
+   },
+   "essays": {
+    "auc": 0.9996,
+    "caught": 0.9917
+   },
+   "nf": {
+    "auc": 0.9488,
+    "caught": 0.8925
+   },
+   "news": {
+    "auc": 0.9769,
+    "caught": 0.8375
+   }
+  },
+  "humans_called_ai": {
+   "reddit": 0.0,
+   "gutenberg": 0.0,
+   "author": 0.0,
+   "wiki": 0.1,
+   "news": 0.0333
+  },
+  "shape": {
+   "auc": 0.7613,
+   "line": 0.7634,
+   "caught": 0.2049,
+   "genres": {
+    "stories": {
+     "auc": 0.8448,
+     "caught": 0.3145
+    },
+    "essays": {
+     "auc": 1.0,
+     "caught": 0.2208
+    },
+    "nf": {
+     "auc": 0.5838,
+     "caught": 0.0225
+    },
+    "news": {
+     "auc": 0.7206,
+     "caught": 0.14
+    }
+   },
+   "humans_called_ai": {
+    "reddit": 0.028,
+    "gutenberg": 0.0,
+    "author": 0.0,
+    "wiki": 0.0,
+    "news": 0.02
+   }
+  }
+ },
+ "intervals": {
+  "caught": [
+   0.7896,
+   0.9422
+  ],
+  "fa_reddit": [
+   0.0,
+   0.0
+  ],
+  "fa_gutenberg": [
+   0.0,
+   0.0387
+  ],
+  "fa_author": [
+   0.0,
+   0.2
+  ],
+  "fa_wiki": [
+   0.0333,
+   0.1667
+  ],
+  "fa_news": [
+   0.0071,
+   0.0533
+  ],
+  "genre_line_stories": [
+   0.9723,
+   0.999
+  ],
+  "genre_line_nf": [
+   0.0366,
+   0.8401
+  ],
+  "genre_line_news": [
+   0.3639,
+   0.7778
+  ]
+ },
+ "family": {
+  "n": {
+   "gpt": 988,
+   "claude": 920
+  },
+  "trained_gpt": {
+   "line": 0.6261,
+   "gpt": {
+    "auc": 0.9754,
+    "caught": 0.8269,
+    "genres": {
+     "stories": 0.9167,
+     "essays": 0.8667,
+     "nf": 0.825,
+     "news": 0.595
+    }
+   },
+   "claude": {
+    "auc": 0.9748,
+    "caught": 0.7859,
+    "genres": {
+     "stories": 0.8825,
+     "essays": 0.8667,
+     "nf": 0.81,
+     "news": 0.52
+    }
+   }
+  },
+  "trained_claude": {
+   "line": 0.678,
+   "gpt": {
+    "auc": 0.9815,
+    "caught": 0.8472,
+    "genres": {
+     "stories": 0.9316,
+     "essays": 0.925,
+     "nf": 0.85,
+     "news": 0.6
+    }
+   },
+   "claude": {
+    "auc": 0.9817,
+    "caught": 0.8337,
+    "genres": {
+     "stories": 0.935,
+     "essays": 0.9833,
+     "nf": 0.815,
+     "news": 0.56
+    }
+   }
+  }
+ },
+ "abstracts": {
+  "n_shown": {
+   "human": 152,
+   "model": 288
+  },
+  "n_kept": {
+   "toefl": 46,
+   "college": 35,
+   "abstract": 73
+  },
+  "n_model_test": 292,
+  "neither": {
+   "line": 0.8436,
+   "caught": 0.6766,
+   "toefl": {
+    "above_line": 0.0,
+    "median": 0.0114
+   },
+   "college": {
+    "above_line": 0.2286,
+    "median": 0.4726
+   },
+   "abstract": {
+    "above_line": 0.6027,
+    "median": 0.8894
+   },
+   "model_abstracts": 0.9897
+  },
+  "human_only": {
+   "line": 0.796,
+   "caught": 0.6997,
+   "toefl": {
+    "above_line": 0.0,
+    "median": 0.0041
+   },
+   "college": {
+    "above_line": 0.1429,
+    "median": 0.1828
+   },
+   "abstract": {
+    "above_line": 0.0,
+    "median": 0.0105
+   },
+   "model_abstracts": 0.0274
+  },
+  "model_only": {
+   "line": 0.8228,
+   "caught": 0.6845,
+   "toefl": {
+    "above_line": 0.0,
+    "median": 0.0119
+   },
+   "college": {
+    "above_line": 0.2286,
+    "median": 0.4609
+   },
+   "abstract": {
+    "above_line": 0.9589,
+    "median": 0.9751
+   },
+   "model_abstracts": 1.0
+  },
+  "both": {
+   "line": 0.8435,
+   "caught": 0.6368,
+   "toefl": {
+    "above_line": 0.0,
+    "median": 0.0028
+   },
+   "college": {
+    "above_line": 0.1143,
+    "median": 0.2287
+   },
+   "abstract": {
+    "above_line": 0.0,
+    "median": 0.0639
+   },
+   "model_abstracts": 0.9589
   }
  },
  "shape": {
@@ -176,92 +406,6 @@
     "caught": 0.585
    }
   }
- },
- "before": {
-  "auc": 0.9917,
-  "line": 0.572,
-  "caught": 0.9382,
-  "genres": {
-   "stories": {
-    "auc": 0.9998,
-    "caught": 0.9908
-   },
-   "essays": {
-    "auc": 0.9996,
-    "caught": 0.9917
-   },
-   "nf": {
-    "auc": 0.9488,
-    "caught": 0.8925
-   },
-   "news": {
-    "auc": 0.9769,
-    "caught": 0.8375
-   }
-  },
-  "humans_called_ai": {
-   "reddit": 0.0,
-   "gutenberg": 0.0,
-   "author": 0.0,
-   "wiki": 0.1,
-   "news": 0.0333
-  },
-  "shape": {
-   "auc": 0.7613,
-   "line": 0.7634,
-   "caught": 0.2049,
-   "genres": {
-    "stories": {
-     "auc": 0.8448,
-     "caught": 0.3145
-    },
-    "essays": {
-     "auc": 1.0,
-     "caught": 0.2208
-    },
-    "nf": {
-     "auc": 0.5838,
-     "caught": 0.0225
-    },
-    "news": {
-     "auc": 0.7206,
-     "caught": 0.14
-    }
-   },
-   "humans_called_ai": {
-    "reddit": 0.028,
-    "gutenberg": 0.0,
-    "author": 0.0,
-    "wiki": 0.0,
-    "news": 0.02
-   }
-  }
- },
- "intervals": {
-  "caught": [
-   0.7896,
-   0.9422
-  ],
-  "fa_reddit": [
-   0.0,
-   0.0
-  ],
-  "fa_gutenberg": [
-   0.0,
-   0.0387
-  ],
-  "fa_author": [
-   0.0,
-   0.2
-  ],
-  "fa_wiki": [
-   0.0333,
-   0.1667
-  ],
-  "fa_news": [
-   0.0071,
-   0.0533
-  ]
  },
  "rewriters": {
   "all_models": {

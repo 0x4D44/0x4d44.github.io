@@ -388,6 +388,15 @@ Zoo.chapter("stories", ["stories", "detect", "books", "audit"], function (el, da
       " texts by the " + A.models_new + " later models, against " + p100(A.all.caught_new) + " for the detector that has seen some of those models’ siblings" +
       (A.old.news_new != null ? "; on news, " + p100(A.old.news_new) + " against " + p100(A.all.news_new) : "") + ". The other way round, trained only on the later models, it still catches " +
       p100(A.new.caught_old) + " of the earlier ones. A detector has to keep learning the new models, and the newer ones are harder to see coming." }));
+    var FM = data.audit && data.audit.family, fG = FM && FM.trained_gpt, fC = FM && FM.trained_claude;
+    if (fG && fC) {
+      var fGap = Math.max(fG.gpt.caught - fG.claude.caught, fC.claude.caught - fC.gpt.caught);
+      el.appendChild(h("p", { class: "note", text: "Is that because the newer models come from makers it knows less well? Train it on the human texts and only OpenAI’s models, and at its line it catches " +
+        p100(fG.claude.caught) + " of Anthropic’s texts, against " + p100(fG.gpt.caught) + " of OpenAI’s own (each scored by a detector that never saw that model). Trained on Anthropic’s alone, it catches " +
+        p100(fC.gpt.caught) + " of OpenAI’s and " + p100(fC.claude.caught) + " of Anthropic’s. " +
+        (fGap < 0.06 ? "What it learns from one maker carries over to the other almost whole, so whatever makes the later models harder to catch, it is not who made them." :
+          "Some of what it learns belongs to one maker: the other’s texts are caught less often.") }));
+    }
     var BI = D.bias;
     if (BI && BI.toefl && BI.college && BI.abstract) {
       el.appendChild(h("p", { class: "note", text: "Whose writing does it wrongly accuse? Detectors that measure how predictable a text is have been shown to accuse non-native English writers most " +
@@ -411,6 +420,11 @@ Zoo.chapter("stories", ["stories", "detect", "books", "audit"], function (el, da
           (Math.abs(cost) < 0.03 ? "Its catch of all the other model texts barely moves (" + p100(SH.caught_before) + " to " + p100(SH.caught_after) + " at " + BI.words + " words). " :
             "Its catch of the other model texts moves from " + p100(SH.caught_before) + " to " + p100(SH.caught_after) + " at " + BI.words + " words. ") +
           "Nothing about the method changed. The fix for false alarms on a kind of writing is examples of that kind, from people and from models." }));
+        var AX = data.audit && data.audit.abstracts, axH = AX && AX.human_only, axM = AX && AX.model_only, axB = AX && AX.both;
+        if (axH && axM && axB && axH.model_abstracts != null) el.appendChild(h("p", { class: "note", text: "Which examples did it? Shown only the human texts, it stops accusing the abstracts (" + p100(axH.abstract.above_line) +
+          ") but catches just " + p100(axH.model_abstracts) + " of the model abstracts: it has learned that academic writing means a person. Shown only the model abstracts, it accuses " + p100(axM.abstract.above_line) +
+          " of the human ones: academic writing means a model. Only the two together do both jobs, " + p100(axB.abstract.above_line) + " of human abstracts accused and " + p100(axB.model_abstracts) + " of model ones caught. " +
+          "Each half of the pair teaches it what the other half is not." }));
       }
     }
     var P = D.probes;
@@ -499,6 +513,12 @@ Zoo.chapter("stories", ["stories", "detect", "books", "audit"], function (el, da
     if (AI && AI.caught && AI.fa_wiki) el.appendChild(h("p", { class: "note", text: "These numbers rest on few texts. Draw the writers again at random, a whole model or a whole group of ten Reddit writers at a time, a thousand times over, " +
       "and the share of model texts caught ranges from " + p100(AI.caught[0]) + " to " + p100(AI.caught[1]) + ", and the share of Wikipedia passages above the line from " + p100(AI.fa_wiki[0]) + " to " + p100(AI.fa_wiki[1]) +
       ". Differences of a few points anywhere on this page are within that noise." }));
+    var PG = AC && AC.per_genre_lines;
+    if (PG && PG.nf && PG.news && PG.stories && AI && AI.genre_line_nf) el.appendChild(h("p", { class: "note", text: "One line for every kind of writing lets the false alarms fall where the human texts are hardest: " +
+      "about one Wikipedia passage in " + Math.round(1 / AC.humans_called_ai.wiki) + ", not one in fifty. Give each kind its own " + p100(B.false_alarms) + " line, read off its own human texts, and it catches " +
+      p100(PG.stories.caught) + " of the model stories, " + p100(PG.news.caught) + " of the news and " + p100(PG.nf.caught) + " of the encyclopedia articles. " +
+      "That last line rests on " + PG.nf.n_human + " passages, and the second highest of them sets it: draw the writers again and its catch ranges from " + p100(AI.genre_line_nf[0]) + " to " + p100(AI.genre_line_nf[1]) +
+      ". To promise " + p100(B.false_alarms) + " on one kind of writing, a detector needs hundreds of people’s examples of that kind." }));
     var HN = B.hard_negatives;
     if (HN && HN.plain && HN.hard) el.appendChild(h("p", { class: "note", text: "Dedicated detectors attack exactly this with hard negatives: they find the human texts they get wrong and train harder on them. " +
       "In miniature: count the " + p100(HN.share) + " of human texts our detector scored most model-like " + HN.weight + " times over in training, and false alarms on the fresh passages go from " +
