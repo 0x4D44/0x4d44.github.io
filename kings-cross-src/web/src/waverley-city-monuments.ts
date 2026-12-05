@@ -1116,6 +1116,55 @@ export function scottStatue(b:Batch,c:Pt,plinth:number,white:[number,number,numb
 export const CALTON_CRAG_BREAKUP={patch:2.4,fine:.8,tone:[.7,1.18] as const,fade:[260,520] as const,cells:[5.5,2] as const,mix:[.6,.4] as const,at:[.46,.56] as const, // W27 pass 2 (own capture: olive over most of the deeper cliff): .42-.52 to .46-.56; own capture p1: at .5-.6 the scrub hid under a third; p2: the steep central slab still bare, so `ledge` .55 to .85
  
  share:.9,dark:[.016,.024,.009] as const,light:[.05,.062,.02] as const,toneCell:1.6,up:[.25,.65] as const,ledge:.85} as const;
+/** W28 C4 (both city baselines, b415d3d0: the crag under the Governor's House, d2 x 190-430, y 340-470, "large olive-green smears over a
+ *  low-resolution facet texture"; R-wv3-d2: broken dark rock with scrub GROWING on it in clumps and clefts, not tinted onto it): near the
+ *  eye the scrub is drawn as discrete bushes, not a tint. The face's plane (x-y or z-y, as the normal turns) is cut into `cell` m cells; a
+ *  cell holds one bush where its hash falls under the scrub field at its centre (the program's own patch rule, so the bushes gather where
+ *  the old tint lay, with bare rock between), of radius `r` of the cell (scaled down to `small` where the field is thin), its edge lumped by
+ *  `lump`, crisp to a pixel. Each bush is lit at its upper sunward side and dark under (`dark` to `light`, linear, times a `tone` share by
+ *  hash, with `leaf` m leaf texture while a leaf spans 2 px), and casts a soft shadow `drop` of its radius down and `side` away from the sun
+ *  onto the rock (`shadow` deep). The rock between is broken by dark clefts: thin lines up the face where a `cleft.cell` m noise crosses its
+ *  middle (`cleft.at` of a `cleft.seg` m field keeps them in runs), `cleft.dark` deep, a pixel or more wide, and by a `grain` m tone noise
+ *  `grain.amp` either way. Past `far` (the pixel's span, m) the bushes give way to the old tint, so the far views do not speckle. Zero
+ *  triangles. ASSUMED sizes and tones, after R-wv3-d2. */
+export const CALTON_BUSH={cell:2.6,r:[.3,.5] as const,small:.6,lump:.16,dark:[.014,.022,.008] as const,light:[.1,.125,.03] as const,tone:[.7,1.25] as const,leaf:.4,
+ drop:.5,side:.25,shadow:.55,cleft:{cell:[1.6,5] as const,seg:4.5,at:[.42,.58] as const,dark:.45},grain:{cell:1.1,amp:.14},far:[.3,.6] as const} as const;
+/** GLSL for CALTON_BUSH: `vec4 caltonBush( vec2 uv, float t, bool zy, float px, out float shade )` (rgb the bushes' colour, a their cover)
+ *  and `float caltonCleft( vec2 uv, float t, float px )` (the rock's multiplier). `noise` names a value noise in [0, 1) declared before it;
+ *  `field` is a GLSL expression in `vec3 q` (a world point) giving the scrub field's share there, 0 to 1. */
+export function caltonBushGlsl(noise:string,field:string):string{
+ const B=CALTON_BUSH,f=(v:number)=>v.toFixed(3),v3=(c:readonly number[])=>`vec3( ${c.map(f).join(', ')} )`;
+ return `float caltonBushHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 ); }
+vec4 caltonBush( vec2 uv, float t, bool zy, float px, out float shade ) {
+ vec3 col = vec3( 0.0 ); float cov = 0.0; shade = 0.0;
+ vec2 g = floor( uv / ${f(B.cell)} ); float aa = 0.7 * px;
+ for ( int j = 1; j >= -1; j-- ) { for ( int i = -1; i <= 1; i++ ) {
+  vec2 id = g + vec2( float( i ), float( j ) );
+  float h1 = caltonBushHash( id ), h2 = caltonBushHash( id + 17.31 ), h3 = caltonBushHash( id + 41.7 ), h4 = caltonBushHash( id + 63.9 ), h5 = caltonBushHash( id + 88.1 );
+  vec2 c = ( id + vec2( 0.2 + 0.6 * h1, 0.2 + 0.6 * h2 ) ) * ${f(B.cell)};
+  vec3 q = zy ? vec3( t, c.y, c.x ) : vec3( c.x, c.y, t );
+  float p = clamp( ${field}, 0.0, 1.0 );
+  if ( h3 < p ) {
+   float r = ${f(B.cell)} * mix( ${f(B.r[0])}, ${f(B.r[1])}, h4 ) * mix( ${f(B.small)}, 1.0, p );
+   vec2 d = uv - c; float a = atan( d.y, d.x );
+   float rr = r * ( 1.0 + ${f(B.lump)} * ( 0.6 * sin( 3.0 * a + 6.283 * h5 ) + 0.4 * sin( 5.0 * a + 6.283 * h1 ) ) );
+   float on = 1.0 - smoothstep( rr - aa, rr + aa, length( d ) );
+   shade = max( shade, 1.0 - smoothstep( 0.55 * r, 1.05 * r, length( d + vec2( ${f(B.side)} * r, ${f(B.drop)} * r ) ) ) );
+   float lit = clamp( 0.5 + 0.6 * d.y / r + 0.25 * d.x / r, 0.0, 1.0 );
+   float leaf = mix( 0.5, ${noise}( vec3( uv / ${f(B.leaf)}, t + 9.0 * h5 ) ), 1.0 - smoothstep( 0.5 * ${f(B.leaf)}, ${f(B.leaf)}, px ) );
+   vec3 bc = mix( ${v3(B.dark)}, ${v3(B.light)}, clamp( 0.75 * lit + 0.5 * ( leaf - 0.5 ), 0.0, 1.0 ) ) * mix( ${f(B.tone[0])}, ${f(B.tone[1])}, h2 );
+   col = mix( col, bc, on ); cov = max( cov, on );
+  } } }
+ return vec4( col, cov );
+}
+float caltonCleft( vec2 uv, float t, float px ) {
+ float cf = ${noise}( vec3( uv.x / ${f(B.cleft.cell[0])}, uv.y / ${f(B.cleft.cell[1])}, t * 0.3 + 1.7 ) ) - 0.5;
+ float ln = 1.0 - smoothstep( 0.0, max( 1.5 * px / ${f(B.cleft.cell[0])}, 0.02 ), abs( cf ) );
+ float seg = smoothstep( ${f(B.cleft.at[0])}, ${f(B.cleft.at[1])}, ${noise}( vec3( uv / ${f(B.cleft.seg)}, t * 0.2 + 3.3 ) ) );
+ float gr = ${noise}( vec3( uv / ${f(B.grain.cell)}, t * 0.5 + 5.9 ) );
+ return ( 1.0 - ${f(B.cleft.dark)} * ln * seg ) * ( 1.0 + ${f(B.grain.amp)} * ( 2.0 * gr - 1.0 ) );
+}`;
+}
 export function caltonCragBreakup<M extends THREE.Material>(m:M):M{
  const before=m.onBeforeCompile,key=m.customProgramCacheKey(),B=CALTON_CRAG_BREAKUP,f=(v:number)=>v.toFixed(3);
  m.onBeforeCompile=(sh,r)=>{before.call(m,sh,r);
@@ -1125,16 +1174,23 @@ varying vec3 vCragBW;
 float cragBHash( vec3 p ) { p = fract( p * 0.3183099 + 0.1 ); p *= 17.0; return fract( p.x * p.y * p.z * ( p.x + p.y + p.z ) ); }
 float cragBNoise( vec3 x ) { vec3 i = floor( x ), f = fract( x ); f = f * f * ( 3.0 - 2.0 * f );
  return mix( mix( mix( cragBHash( i ), cragBHash( i + vec3( 1, 0, 0 ) ), f.x ), mix( cragBHash( i + vec3( 0, 1, 0 ) ), cragBHash( i + vec3( 1, 1, 0 ) ), f.x ), f.y ),
-  mix( mix( cragBHash( i + vec3( 0, 0, 1 ) ), cragBHash( i + vec3( 1, 0, 1 ) ), f.x ), mix( cragBHash( i + vec3( 0, 1, 1 ) ), cragBHash( i + vec3( 1, 1, 1 ) ), f.x ), f.y ), f.z ); }`).replace('#include <color_fragment>',`#include <color_fragment>
+  mix( mix( cragBHash( i + vec3( 0, 0, 1 ) ), cragBHash( i + vec3( 1, 0, 1 ) ), f.x ), mix( cragBHash( i + vec3( 0, 1, 1 ) ), cragBHash( i + vec3( 1, 1, 1 ) ), f.x ), f.y ), f.z ); }
+${caltonBushGlsl('cragBNoise',`smoothstep( ${f(B.at[0])}, ${f(B.at[1])}, ${f(B.mix[0])} * cragBNoise( q / ${f(B.cells[0])} + 1.7 ) + ${f(B.mix[1])} * cragBNoise( q / ${f(B.cells[1])} + 5.1 ) )`)}`).replace('#include <color_fragment>',`#include <color_fragment>
 // calton-crag-breakup-begin (W26 C4: CALTON_CRAG_BREAKUP)
-{ float near = 1.0 - smoothstep( ${f(B.fade[0])}, ${f(B.fade[1])}, length( vCragBW - cameraPosition ) );
+{ float cbPx = length( fwidth( vCragBW ) ); // W28: the pixel's span (m), in uniform flow
+ float near = 1.0 - smoothstep( ${f(B.fade[0])}, ${f(B.fade[1])}, length( vCragBW - cameraPosition ) );
  float wn = 0.65 * cragBNoise( vCragBW / ${f(B.patch)} ) + 0.35 * mix( 0.5, cragBNoise( vCragBW / ${f(B.fine)} + 7.3 ), near );
  diffuseColor.rgb *= mix( ${f(B.tone[0])}, ${f(B.tone[1])}, wn );
  vec3 cbN = normalize( ( vec4( vNormal, 0.0 ) * viewMatrix ).xyz );
  float sn = ${f(B.mix[0])} * cragBNoise( vCragBW / ${f(B.cells[0])} + 1.7 ) + ${f(B.mix[1])} * cragBNoise( vCragBW / ${f(B.cells[1])} + 5.1 );
  float sc = smoothstep( ${f(B.at[0])}, ${f(B.at[1])}, sn ) * mix( ${f(B.ledge)}, 1.0, smoothstep( ${f(B.up[0])}, ${f(B.up[1])}, cbN.y ) );
  vec3 scrub = mix( vec3( ${B.dark.map(f).join(', ')} ), vec3( ${B.light.map(f).join(', ')} ), cragBNoise( vCragBW / ${f(B.toneCell)} + 2.9 ) );
- diffuseColor.rgb = mix( diffuseColor.rgb, scrub, sc * ${f(B.share)} ); }
+ vec3 cbTint = mix( diffuseColor.rgb, scrub, sc * ${f(B.share)} ); // the far look
+ // W28 C4 (CALTON_BUSH): near the eye, bushes growing on the rock and dark clefts in it, not a tint
+ bool cbZy = abs( cbN.x ) > abs( cbN.z ); vec2 cbUv = cbZy ? vCragBW.zy : vCragBW.xy; float cbT = cbZy ? vCragBW.x : vCragBW.z;
+ float cbShade; vec4 cbBush = caltonBush( cbUv, cbT, cbZy, cbPx, cbShade );
+ vec3 cbNear = mix( diffuseColor.rgb * caltonCleft( cbUv, cbT, cbPx ) * ( 1.0 - ${f(CALTON_BUSH.shadow)} * cbShade ), cbBush.rgb, cbBush.a );
+ diffuseColor.rgb = mix( cbNear, cbTint, smoothstep( ${f(CALTON_BUSH.far[0])}, ${f(CALTON_BUSH.far[1])}, cbPx ) ); }
 // calton-crag-breakup-end`);};
  m.customProgramCacheKey=()=>`${key}+calton-crag-breakup`;
  return m;

@@ -18,7 +18,7 @@ export {CITY_HAZE,cityHazeGrade} from './waverley-city-ground.ts';
 import {Streets,shopBand,shopTexture,SHOP_BAND} from './waverley-city-shops.ts';
 import {buildBurialGround,burialGrassMaterial} from './waverley-city-burial.ts';
 import {salisburyCover} from './waverley-salisbury.ts';
-import {CRAG_JOINTS,caltonCragBreakup,caltonCrag,nelsonMonument,nationalColumns,castleWalls,castleBattery,CASTLE_BATTERY,obelisk,stGilesCrown,governorsHouse,stoneShell,stonePyramid,crocketedPinnacle,scottArches,scottFaces,scottStatue,SCOTT_FACES,MONUMENT_OMIT_IDS,GOVERNORS_HOUSE,CASTLE_CRAG,CALTON_CRAG,NATIONAL_FORM,cragJointTexture,cragMapScale} from './waverley-city-monuments.ts';
+import {CRAG_JOINTS,caltonCragBreakup,caltonCrag,nelsonMonument,nationalColumns,castleWalls,castleBattery,CASTLE_BATTERY,obelisk,stGilesCrown,governorsHouse,stoneShell,stonePyramid,crocketedPinnacle,scottArches,scottFaces,scottStatue,SCOTT_FACES,MONUMENT_OMIT_IDS,GOVERNORS_HOUSE,CASTLE_CRAG,CALTON_CRAG,NATIONAL_FORM,cragJointTexture,cragMapScale,CALTON_BUSH,caltonBushGlsl} from './waverley-city-monuments.ts';
 import type {CragClump} from './waverley-city-monuments.ts';
 import {unpackWaverleyScene} from '../../core/waverley-data.ts';
 import {PARK_AIR} from './waverley-backdrop.ts';
@@ -562,7 +562,7 @@ export function caltonRockFace<M extends THREE.Material>(m:M):M{
  m.onBeforeCompile=(sh,r)=>{before.call(m,sh,r);sh.uniforms.caltonRockMap={value:rock};
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vCaltonRockW;\nvarying vec3 vCaltonRockN;')
    .replace('#include <project_vertex>','#include <project_vertex>\nvCaltonRockW = (modelMatrix * vec4(transformed,1.0)).xyz;\nvCaltonRockN = normalize(mat3(modelMatrix)*objectNormal);');
-  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D caltonRockMap;\nvarying vec3 vCaltonRockW;\nvarying vec3 vCaltonRockN;\nfloat caltonHash( vec3 p ) { p = fract( p * 0.3183099 + 0.1 ); p *= 17.0; return fract( p.x * p.y * p.z * ( p.x + p.y + p.z ) ); }\nfloat caltonNoise( vec3 x ) { vec3 i = floor( x ), f = fract( x ); f = f * f * ( 3.0 - 2.0 * f );\n return mix( mix( mix( caltonHash( i ), caltonHash( i + vec3( 1, 0, 0 ) ), f.x ), mix( caltonHash( i + vec3( 0, 1, 0 ) ), caltonHash( i + vec3( 1, 1, 0 ) ), f.x ), f.y ),\n  mix( mix( caltonHash( i + vec3( 0, 0, 1 ) ), caltonHash( i + vec3( 1, 0, 1 ) ), f.x ), mix( caltonHash( i + vec3( 0, 1, 1 ) ), caltonHash( i + vec3( 1, 1, 1 ) ), f.x ), f.y ), f.z ); }')
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D caltonRockMap;\nvarying vec3 vCaltonRockW;\nvarying vec3 vCaltonRockN;\nfloat caltonHash( vec3 p ) { p = fract( p * 0.3183099 + 0.1 ); p *= 17.0; return fract( p.x * p.y * p.z * ( p.x + p.y + p.z ) ); }\nfloat caltonNoise( vec3 x ) { vec3 i = floor( x ), f = fract( x ); f = f * f * ( 3.0 - 2.0 * f );\n return mix( mix( mix( caltonHash( i ), caltonHash( i + vec3( 1, 0, 0 ) ), f.x ), mix( caltonHash( i + vec3( 0, 1, 0 ) ), caltonHash( i + vec3( 1, 1, 0 ) ), f.x ), f.y ),\n  mix( mix( caltonHash( i + vec3( 0, 0, 1 ) ), caltonHash( i + vec3( 1, 0, 1 ) ), f.x ), mix( caltonHash( i + vec3( 0, 1, 1 ) ), caltonHash( i + vec3( 1, 1, 1 ) ), f.x ), f.y ), f.z ); }\n'+caltonBushGlsl('caltonNoise',`smoothstep(${SC.at[0].toFixed(3)},${SC.at[1].toFixed(3)},${SC.mix[0].toFixed(3)}*caltonNoise(q/${SC.cells[0].toFixed(2)}) + ${SC.mix[1].toFixed(3)}*caltonNoise(q/${SC.cells[1].toFixed(2)}+3.1))*${SC.share.toFixed(3)}`))
    .replace('#include <map_fragment>',`#include <map_fragment>
 // calton-rock-face-begin
 { vec3 n = normalize(vCaltonRockN);
@@ -576,12 +576,18 @@ export function caltonRockFace<M extends THREE.Material>(m:M):M{
 // calton-rock-face-end`).replace('#include <color_fragment>',`#include <color_fragment>
 // calton-scrub-lawn-begin (W20 C4/C6: CALTON_SCRUB, CALTON_LAWN)
 { vec3 n = normalize(vCaltonRockN);
+ float cbPx = length(fwidth(vCaltonRockW)); // W28: the pixel's span (m), in uniform flow
  float zone = smoothstep(${x0}-${e},${x0},vCaltonRockW.x)*(1.0-smoothstep(${x1},${x1}+${e},vCaltonRockW.x))*smoothstep(${z0}-${e},${z0},vCaltonRockW.z)*(1.0-smoothstep(${z1},${z1}+${e},vCaltonRockW.z));
  float steep = zone*(1.0-smoothstep(${F.to.toFixed(2)},${F.from.toFixed(2)},abs(n.y)));
  if (steep > 0.0) {
   float sn = ${SC.mix[0].toFixed(3)}*caltonNoise(vCaltonRockW/${SC.cells[0].toFixed(2)}) + ${SC.mix[1].toFixed(3)}*caltonNoise(vCaltonRockW/${SC.cells[1].toFixed(2)}+3.1);
   vec3 scrub = mix(vec3(${SC.dark.map(v=>v.toFixed(4)).join(',')}), vec3(${SC.light.map(v=>v.toFixed(4)).join(',')}), caltonNoise(vCaltonRockW/${SC.toneCell.toFixed(2)}+5.0));
-  diffuseColor.rgb = mix(diffuseColor.rgb, scrub, steep*smoothstep(${SC.at[0].toFixed(3)},${SC.at[1].toFixed(3)},sn)*${SC.share.toFixed(3)});
+  vec3 cbTint = mix(diffuseColor.rgb, scrub, steep*smoothstep(${SC.at[0].toFixed(3)},${SC.at[1].toFixed(3)},sn)*${SC.share.toFixed(3)});
+  // W28 C4 (CALTON_BUSH): near the eye, bushes on the rock and clefts in it, not a tint
+  bool cbZy = abs(n.x) > abs(n.z); vec2 cbUv = cbZy ? vCaltonRockW.zy : vCaltonRockW.xy; float cbT = cbZy ? vCaltonRockW.x : vCaltonRockW.z;
+  float cbShade; vec4 cbBush = caltonBush(cbUv, cbT, cbZy, cbPx, cbShade);
+  vec3 cbNear = mix(diffuseColor.rgb*mix(1.0, caltonCleft(cbUv, cbT, cbPx)*(1.0-${CALTON_BUSH.shadow.toFixed(3)}*cbShade), steep), cbBush.rgb, cbBush.a*steep);
+  diffuseColor.rgb = mix(cbNear, cbTint, smoothstep(${CALTON_BUSH.far[0].toFixed(3)},${CALTON_BUSH.far[1].toFixed(3)},cbPx));
  }
  float lnPx = fwidth(vCaltonRockW.x)+fwidth(vCaltonRockW.z); // W25 C6: the pixel's span, taken in uniform flow
  float lawnZone = smoothstep(${(L.box[0]-L.edge).toFixed(1)},${L.box[0].toFixed(1)},vCaltonRockW.x)*(1.0-smoothstep(${L.box[1].toFixed(1)},${(L.box[1]+L.edge).toFixed(1)},vCaltonRockW.x))*smoothstep(${(L.box[2]-L.edge).toFixed(1)},${L.box[2].toFixed(1)},vCaltonRockW.z)*(1.0-smoothstep(${L.box[3].toFixed(1)},${(L.box[3]+L.edge).toFixed(1)},vCaltonRockW.z))*step(${L.flat.toFixed(2)},n.y);
@@ -743,12 +749,32 @@ export const CALTON_ROAD_BLOCK={id:'way/119743867',stone:[1.15,.92,.87] as const
 /** Pass 2 (own capture p1: the radial normals moved the shaft's luma by 2-6 at most, d2 y 470, the bounce filling its turned side): the
  *  shaft's colour graded round it too, `shade[0]` plus `shade[1]` times the normal's south share (z: the sunlit side, screen right in d2),
  *  so it darkens toward its north limb as R-wv3-d2's turret does. ASSUMED. */
-export const TURRET_SHADE=[1.06,.13] as const; // the north limb .93, so the windowed band's stone stays over 1 (the W13/W20 lit-stone rule)
-/** The turret's shaft vertices (those on its circle, from position index `from` on) given the radial normal and TURRET_SHADE (W27). */
-function roundTurret(b:Batch,from:number):void{
+/** W28 C4 (both city baselines, b415d3d0: the turret, d2 x 140-190, y 360-510, "lit evenly on both sides", "still half-reads square";
+ *  MEASURED on BASE's capture at y 440: luma about 70 on its left half, 77 at its middle, 100 at its right limb): the window band's grade
+ *  steeper (W27's 1.06, .13 to 1.12, .22: its north limb still .93, the W13/W20 lit-stone floor), and the blind shaft below it, which is
+ *  most of what d2 sees, its own steeper grade (`shaft`: .58 on its north limb, 1.29 on its south), so it runs from shade to lit
+ *  across the drum. ASSUMED. */
+export const TURRET_SHADE=[1.12,.22] as const; // the north limb .93, so the windowed band's stone stays over 1 (the W13/W20 lit-stone rule)
+export const TURRET_SHAFT_SHADE=[.935,.355] as const;
+/** W28 C4 (city baseline s2, b415d3d0, d2 defects: "the stone courses on the foreground block step and bend between window bays", x 0-140,
+ *  y 435-465): the Calton Road block's faces each took their own rhythm and window size (W12 FACADE_LOTS) and their own ground anchor
+ *  (W16) on the sloping road, so its storeys and courses stepped at each corner. This block alone (CALTON_ROAD_BLOCK.id) keys every
+ *  face's rhythm and windows to the block and anchors every face's storeys at the block's base, so its courses run level round it. */
+/** W28 C4 (same gap: "the dark cone is faceted"): the cone's 16 faces take the smooth cone's normal at each vertex (its apex the normal of
+ *  its face's middle), so it shades round, and its slate is lifted `lift` (it read near black, 25-35 luma, on BASE). ASSUMED. */
+export const TURRET_CONE={lift:1.5} as const;
+/** The turret's shaft vertices (those on its circle, from position index `from` on) given the radial normal and a grade `shade` (W27). */
+function roundTurret(b:Batch,from:number,shade:readonly [number,number]=TURRET_SHADE):void{
  const T=CALTON_ROAD_BLOCK,P=b.positions,N=b.normals,C=b.colors;
  for(let i=from;i<P.length;i+=3){const dx=P[i]-T.at[0],dz=P[i+2]-T.at[1],l=Math.hypot(dx,dz);if(Math.abs(l-T.r)<1e-3){N[i]=dx/l;N[i+1]=0;N[i+2]=dz/l;
-  if(b.colored){const k=TURRET_SHADE[0]+TURRET_SHADE[1]*dz/l;C[i]*=k;C[i+1]*=k;C[i+2]*=k;}}}
+  if(b.colored){const k=shade[0]+shade[1]*dz/l;C[i]*=k;C[i+1]*=k;C[i+2]*=k;}}}
+}
+/** The turret's cone (the triangles from vertex `from` on, apex at `top`): the smooth cone's normal at each vertex (TURRET_CONE, W28). */
+function roundCone(b:Batch,from:number,eave:number,top:number):void{
+ const T=CALTON_ROAD_BLOCK,P=b.positions,N=b.normals,R=T.r+T.flare,h=top-eave;
+ for(let v=from;v+2<b.count;v+=3){const ang=[0,1,2].map(k=>{const i=(v+k)*3,dx=P[i]-T.at[0],dz=P[i+2]-T.at[1];return Math.hypot(dx,dz)<1e-3?NaN:Math.atan2(dz,dx);});
+  const base=ang.filter(a=>!Number.isNaN(a));let mid=base[0];if(base.length===2){let d=base[1]-base[0];while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;mid=base[0]+d/2;}
+  for(let k=0;k<3;k++){const a=Number.isNaN(ang[k])?mid:ang[k],n=[h*Math.cos(a),R,h*Math.sin(a)],l=Math.hypot(n[0],n[1],n[2]),i=(v+k)*3;N[i]=n[0]/l;N[i+1]=n[1]/l;N[i+2]=n[2]/l;}}
 }
 /** W21 C5 (city scorer s2 and the w20 fabric scorer, 8987e54d: a cream block in the panorama, x ~977-987, y ~410, (131,127,113) on its walls):
  *  MEASURED (Node raycast, .scratch/pick.mts) it is way/289545765, an OSM building=office in the New Town's Georgian blocks west of St
@@ -1528,16 +1554,16 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
   const turret=!style&&b.id===CALTON_ROAD_BLOCK.id?(()=>{const T=CALTON_ROAD_BLOCK;return Array.from({length:T.sides},(_,k)=>[T.at[0]+T.r*Math.cos(k*2*Math.PI/T.sides),T.at[1]+T.r*Math.sin(k*2*Math.PI/T.sides)] as Pt);})():undefined;
   const turretBand=wallBatch.uvs.length; // the windowed top storey's faces follow (main's blind shaft goes to plainWalls)
   if(turret){const top=plan.eave+CALTON_ROAD_BLOCK.over,cut=top-CALTON_ROAD_BLOCK.windowed,p0=plainWalls.positions.length,w0=wallBatch.positions.length;{const B=CALTON_ROAD_BLOCK.blind;walls(plainWalls,turret,[],()=>base-.15,()=>cut,[color[0]*B[0],color[1]*B[1],color[2]*B[2]]);}walls(wallBatch,turret,[],()=>cut,()=>top,color);
-   roundTurret(plainWalls,p0);roundTurret(wallBatch,w0);}
+   roundTurret(plainWalls,p0,TURRET_SHAFT_SHADE);roundTurret(wallBatch,w0);}
   // W8 C5: the block's own window rhythm (FACADE_RHYTHM), its bay width and storey height, the grid shifted along the wall
   // W12 C5: each wall face its own rhythm (FACADE_LOTS), four vertices (eight UV numbers) a face; a modern block keeps one
   // W14 pass 3: each face's grid fitted between its sill anchor (the ground at the face, or a shopfront's top) and its eave (FACE_GRID)
   const wallFoot=b.minHeight?base+b.minHeight:base-.15,shopBlock=plan.eave-base>=SHOP_BAND.minWall;
   const lotFrom=wallFrom/3,lots:number[]=new Array(Math.max(0,buildings.positions.length/3-lotFrom)*3).fill(1);
   const ages:number[]=Array.from({length:Math.max(0,buildings.positions.length/3-lotFrom)*3},(_,q)=>FACADE_AGE.off[q%3]); // W26 C5 (FACADE_AGE): each vertex its face's top, soot and id // W20 C5 (FACADE_WINDOWS): each vertex its face's window size
-  if(!style&&!plain)for(let i0=wallFrom/3*2,i=i0;i<buildings.uvs.length;i+=8){const face=Math.floor((i-i0)/8),r=facadeRhythm(modern||!face?b.id:`${b.id}#${face}`,oldTown),k=i/2,P=buildings.positions;
+  if(!style&&!plain)for(let i0=wallFrom/3*2,i=i0;i<buildings.uvs.length;i+=8){const face=Math.floor((i-i0)/8),level=b.id===CALTON_ROAD_BLOCK.id,r=facadeRhythm(modern||!face||level?b.id:`${b.id}#${face}`,oldTown),k=i/2,P=buildings.positions; // W28 (CALTON_ROAD_LEVEL)
    const ends:Pt[]=[[P[k*3],P[k*3+2]],[P[k*3+3],P[k*3+5]]],mid:Pt=[(ends[0][0]+ends[1][0])/2,(ends[0][1]+ends[1][1])/2];
-   const ground=b.minHeight?wallFoot:Math.max(base,...(foot?ends.map(foot):[base]));
+   const ground=b.minHeight||level?(b.minHeight?wallFoot:base):Math.max(base,...(foot?ends.map(foot):[base]));
    // the shopBand rule's own test for a shop street at this face (its midpoint, half a metre out)
    const len=Math.hypot(ends[1][0]-ends[0][0],ends[1][1]-ends[0][1]),n:Pt=len?[(ends[1][1]-ends[0][1])/len,-(ends[1][0]-ends[0][0])/len]:[0,0];
    const shop=!b.minHeight&&shopBlock&&ground+SHOP_BAND.height<=plan.eave-3&&Math.min(streets.kerb([mid[0]+n[0]*.5,mid[1]+n[1]*.5]),streets.kerb([mid[0]-n[0]*.5,mid[1]-n[1]*.5]))<=SHOP_BAND.reach;
@@ -1550,7 +1576,7 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
    const anchor=shop?ground+SHOP_BAND.height:ground,g=faceGrid(top-anchor,r.v);
    let c=faceCols(len,r.u); // W15 pass 2 (FACE_COLS): whole bays across the face, stone at its corners
    if(modern&&modernGlass(b.id)&&plan.shape==='flat'){const G=MODERN_GLASS;for(let q=0;q<4;q++){lots[(k-lotFrom+q)*3]=G.width;lots[(k-lotFrom+q)*3+1]=G.height;lots[(k-lotFrom+q)*3+2]=G.glass;}} // W21 C5 (MODERN_GLASS)
-   if(!modern&&!castle&&!(turret&&i>=turretBand)){const [fw,fh,fg]=facadeWindows(modern||!face?b.id:`${b.id}#${face}`,oldTown),narrow=len<FACADE_RHYTHM.map[0]/r.u*FACE_COLS.narrow;
+   if(!modern&&!castle&&!(turret&&i>=turretBand)){const [fw,fh,fg]=facadeWindows(modern||!face||level?b.id:`${b.id}#${face}`,oldTown),narrow=len<FACADE_RHYTHM.map[0]/r.u*FACE_COLS.narrow;
     for(let q=0;q<4;q++){lots[(k-lotFrom+q)*3]=narrow?Math.min(1,fw):fw;lots[(k-lotFrom+q)*3+1]=fh;lots[(k-lotFrom+q)*3+2]=fg;}}
    // W18 C5 (OLD_TOWN_FACES): an Old Town face's own brightness
    // keyed by the mapped outline's edge the face stands on, and on an edge of FACADE_LOTS.min or more by 12 m along it, so a crease's
@@ -1589,7 +1615,8 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
   else if(planes)roofSurface(buildingTops,b.outer,b.holes,plan);
   else{fillSurface(buildingTops,b.outer,b.holes,()=>plan.eave);if(plan.shape!=='flat')roofPeak(buildingTops,b.outer,plan);}
   if(oldTown&&!castle&&!ruin&&plan.shape==='flat'&&!b.minHeight&&area>=PARAPET.minArea)parapet(plainWalls,b.outer,plan.eave,color,party,b.id); // W14 C5 (PARAPET)
-  if(turret){const T=CALTON_ROAD_BLOCK,e=plan.eave+T.over,f=(T.r+T.flare)/T.r,cone=turret.map(p=>[T.at[0]+(p[0]-T.at[0])*f,T.at[1]+(p[1]-T.at[1])*f] as Pt);roofPeak(buildingTops,cone,{...plan,shape:'pyramid',eave:e,top:e+T.cap});
+  let coneFrom=0,coneTo=0;
+  if(turret){const T=CALTON_ROAD_BLOCK,e=plan.eave+T.over,f=(T.r+T.flare)/T.r,cone=turret.map(p=>[T.at[0]+(p[0]-T.at[0])*f,T.at[1]+(p[1]-T.at[1])*f] as Pt);const c0=buildingTops.count;roofPeak(buildingTops,cone,{...plan,shape:'pyramid',eave:e,top:e+T.cap});roundCone(buildingTops,c0,e,e+T.cap);coneFrom=c0;coneTo=buildingTops.count; // W28 (TURRET_CONE)
    // W27: the cone's eave stands `flare` m out of the shaft; its soffit closes it from below
    for(let k=0;k<turret.length;k++){const j=(k+1)%turret.length;buildingTops.quadUV([turret[k][0],e,turret[k][1]],[turret[j][0],e,turret[j][1]],[cone[j][0],e,cone[j][1]],[cone[k][0],e,cone[k][1]],undefined,[0,-1,0]);}}
   // slates vary a little block to block (ASSUMED, R-wv3-c: weathered grey slate, some darker, some bluer)
@@ -1597,6 +1624,7 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
   const roofKind=oldTown&&!castle?oldTownRoofTone(b.id):1;if(roofKind!==1)for(let c=0;c<3;c++)slates[c]*=roofKind*OLD_TOWN_ROOF_TONES.neutral[c]; // W27 C5 (OLD_TOWN_ROOF_TONES)
   for(let i=roofFrom;i<buildingTops.colors.length;i+=3){const lead=oldTown&&!castle&&planes&&buildingTops.normals[i+1]>OLD_TOWN_ROOF_TONES.level?OLD_TOWN_ROOF_TONES.lead:[1,1,1];
    buildingTops.colors[i]*=slates[0]*flatTone*lead[0];buildingTops.colors[i+1]*=slates[1]*flatTone*lead[1];buildingTops.colors[i+2]*=slates[2]*flatTone*lead[2];}
+  for(let v=coneFrom;v<coneTo;v++)for(let k=0;k<3;k++)buildingTops.colors[v*3+k]*=TURRET_CONE.lift; // W28 C4: the turret's slate lifted (TURRET_CONE)
   const gablets=oldTown&&!castle&&!modern&&!plain&&!ruin&&!b.minHeight?oldTownGablets(b.id,plan,outer,holes,party):[]; // W19 (OLD_TOWN_GABLETS)
   if(!pavilion&&!ruin)for(const [k,c]of plan.chimneys.entries()){ // stacks are plain ashlar, not windowed fabric
    if(style){chimney(plainWalls,c,plan.u,plan.eave,color,variety?.stack);continue;}

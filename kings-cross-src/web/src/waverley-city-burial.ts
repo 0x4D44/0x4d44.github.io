@@ -68,6 +68,9 @@ export const BURIAL_STONES={tone:[.34,.78],tint:[[.78,.76,.76],[.86,.92,.8],[1.0
  *  `pediment` m gable). Every kind stays under 4.5 m with its cap (the W18 vault rule). ASSUMED sizes. */
 export const BURIAL_MONUMENTS={obelisk:{plinth:1.7,plinthH:.6,taper:.6,cap:1.6},drumShare:.4,drum:{sides:6,r:[.9,1.3] as const,tall:[2.2,3] as const,cap:.6},
  tablet:{width:[1.4,2.1] as const,depth:.45,tall:[1.6,2.5] as const,pediment:.35}} as const;
+/** W28 C4 (both city baselines, b415d3d0, and the w27 calton landing scorer: "one gable-topped tablet box still reads like a shed", d2 x
+ *  30-42, y 286-293): a wall tablet is a slab, not a gabled box: `depth` m thick, `tall` m, flat-topped, no pediment. ASSUMED. */
+export const BURIAL_TABLET={depth:.2,tall:[1.3,2] as const} as const;
 const pip=(x:number,z:number,p:readonly Pt[]):boolean=>{let y=false;for(let i=0,j=p.length-1;i<p.length;j=i++)if((p[i][1]>z)!==(p[j][1]>z)&&x<(p[j][0]-p[i][0])*(z-p[i][1])/(p[j][1]-p[i][1])+p[i][0])y=!y;return y;};
 const segDist=(x:number,z:number,r:readonly Pt[]):number=>Math.min(...r.map((a,i)=>{const b=r[(i+1)%r.length],dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1)));return Math.hypot(x-a[0]-t*dx,z-a[1]-t*dz);}));
 const hash=(a:number,b:number,k:number)=>{let h=Math.imul((a*73856093)^(b*19349663)^(k*83492791),0x9e3779b1)>>>0;h^=h>>>15;h=Math.imul(h,0x85ebca6b)>>>0;h^=h>>>13;return (h>>>0)/4294967296;};
@@ -169,11 +172,9 @@ export function buildBurialGround(stone:Batch,heightAt:(x:number,z:number)=>numb
       stone.poly([[a[0],g-.3,a[1]],[b[0],g-.3,b[1]],[b[0],top,b[1]],[a[0],top,a[1]]],[[0,0],[len,0],[len,top-g],[0,top-g]],{facing:[(a[0]+b[0])/2-x,0,(a[1]+b[1])/2-z],color:c});
       stone.tri([a[0],top,a[1]],[b[0],top,b[1]],[x,top+D.cap,z],undefined,[(a[0]+b[0])/2-x,.5,(a[1]+b[1])/2-z]);}}
     else{
-     // W27: a broad wall tablet under a shallow pediment (a gabled prism along its width)
-     const W=M.tablet,a=lerp(W.width,6)/2,b=W.depth/2,top=g+lerp(W.tall,7),v:Pt=[-u[1],u[0]],P=(su:number,sv:number,y:number):V3=>[x+u[0]*a*su+v[0]*b*sv,y,z+u[1]*a*su+v[1]*b*sv],ridge=top+W.pediment;
-     kind('tablet');box(stone,[x,z],u,a,b,g-.3,top,c,true,false);
-     for(const e of [-1,1])stone.tri(P(e,-1,top),P(e,1,top),[x+u[0]*a*e,ridge,z+u[1]*a*e],undefined,[u[0]*e,0,u[1]*e]);
-     for(const sv of [-1,1])stone.poly([P(-1,sv,top),P(1,sv,top),[x+u[0]*a,ridge,z+u[1]*a],[x-u[0]*a,ridge,z-u[1]*a]],undefined,{facing:[v[0]*sv,.6,v[1]*sv],color:c});}
+     // W27: a broad wall tablet; W28 (BURIAL_TABLET): a flat-topped slab, no gabled pediment
+     const W=M.tablet,a=lerp(W.width,6)/2;
+     kind('tablet');box(stone,[x,z],u,a,BURIAL_TABLET.depth/2,g-.3,g+lerp(BURIAL_TABLET.tall,7),c);}
    }else{const St=BURIAL.stone,w=(St.width[0]+(St.width[1]-St.width[0])*r(6))/2,h=St.height[0]+(St.height[1]-St.height[0])*r(7),k0=stone.positions.length;box(stone,[x,z],u,w,St.depth/2,g-.3,g+h,c);
     // a leaning stone: each vertex pushed back across the stone by its height over the ground times the lean
     if(r(10)<B.share.lean){const v:Pt=[-u[1],u[0]],sgn=r(11)<.5?-1:1;for(let i=k0;i<stone.positions.length;i+=3){const up=stone.positions[i+1]-g;stone.positions[i]+=v[0]*sgn*up*B.lean;stone.positions[i+2]+=v[1]*sgn*up*B.lean;}}}
