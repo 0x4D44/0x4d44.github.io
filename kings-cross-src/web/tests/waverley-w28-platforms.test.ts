@@ -32,6 +32,7 @@ test('W28 S3 1: the guidance strip a narrow dark core, its edges lifted to the w
  assert.ok(E.lift[1]<E.lift[0]&&E.lift[1]<E.lift[2],'the green lifted least (the strip reads a touch green)');
  assert.ok(fs.includes(`reflectedLight.directDiffuse *= 1.0 + ${E.sun.toFixed(4)} * geOuter;`)&&fs.indexOf('geOuter = 1.0 - geLift;')<fs.indexOf('reflectedLight.directDiffuse *= 1.0 +'),'pass 4: the lifted edges take the sun as the paving does');
  assert.ok(E.sun>0&&E.sun<=.5);
+ assert.ok(body.includes(`if (1.0 - geEdge > geCore + ${E.cut.toFixed(4)} * ${E.soft.toFixed(4)}) discard;`)&&E.cut<1,'pass 6: past the soft rim the paving shows');
  assert.ok(fs.includes('geOuter *= step(vColor.b, 0.9980);'),'pass 5: the sun share on the open-sky pieces only');
  {const {guide}=waverleyStructureBatches(plan,{detail:true});let open=0,roofed=0;for(let i=0;i<guide.colors.length/3;i++){const b=guide.colors[i*3+2]!;if(Math.abs(b-E.openMark)<1e-6)open++;else if(b===1&&guide.uvs[i*2]!>.2)roofed++;}
   assert.ok(open>0&&roofed>0,`${open} open, ${roofed} roofed strip vertices`);}

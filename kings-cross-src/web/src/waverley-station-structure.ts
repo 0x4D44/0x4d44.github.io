@@ -1931,14 +1931,17 @@ export const WAVERLEY_W27_ENDS={ramp:{dark:.2,warm:.04,tilt:[.0008,.002] as cons
  *  p3: in the sun the lifted edges 137 against the open paving's 147-156, a step at the quad's side, MEASURED wv-platform-signal
  *  y 650-740, where under the roof they matched: the edges' direct light raised by `sun`, on the pieces under open sky only (pass 5,
  *  own capture p4: applied everywhere it lifted the roofed edges to 136-139 against the paving's 125-130, wv-platform-5-west y 700-780;
- *  the paving's own roof shade has no counterpart in the strip): those pieces' vertex blue is `openMark`), and its
+ *  the paving's own roof shade has no counterpart in the strip): those pieces' vertex blue is `openMark`; pass 6, own capture p5: on
+ *  the open island the edges were 137-139 against 150-160 again, wv-platform-signal y 650-740: the paving beside the strip carries wave
+ *  27's broken worn line, so no one lift matches it everywhere. The strip is now cut away past its core's soft rim (`cut` of `soft`
+ *  out), so the real paving, with its wear and the halo, shows beside a narrow line; the lift only feathers the rim), and its
  *  very edge bitten away (discarded) where the noise is high, up to `bite` of the half-width, so the quad's straight sides never show;
  *  the noise faded out where a pixel covers `fade` m (the far strip a steady narrow line). `halo` (addFlagWear): a wear `dark` darker
  *  and `warm` browner, full on the strip's line (`centre` m from the edge) and gone `reach` m either side, the reach wandering along the
  *  line (noise `size` m across) and its strength broken from `low`. `joint`: wave 27's joint darkening (.14, pinned) lifted back by
  *  `lift` (noise `size` m across picks the share), so the joints are 1-6% under the flags, not 14%. ASSUMED, read off R-wv1-b2.
  *  Shader only, day and night alike; no triangles. */
-export const WAVERLEY_W28_PLATFORMS={edge:{core:.3,coreAmp:.35,size:.45,soft:.08,lift:[1.4,1.31,1.37] as const,sun:.35,openMark:.996,core3:[1.02,.97,1] as const,bite:.22,fade:[.02,.06] as const},
+export const WAVERLEY_W28_PLATFORMS={edge:{core:.3,coreAmp:.35,size:.45,soft:.08,lift:[1.4,1.31,1.37] as const,sun:.35,openMark:.996,cut:.5,core3:[1.02,.97,1] as const,bite:.22,fade:[.02,.06] as const},
  halo:{centre:2.27,reach:[.55,1.35] as const,size:2.6,low:.35,dark:.09,warm:.03},joint:{lift:[.09,.15] as const,size:1.9}} as const;
 export function addFlagWear(material:THREE.MeshLambertMaterial,edges:readonly (readonly [Pt,Pt])[]=[]):void{
  const before=material.onBeforeCompile,key=material.customProgramCacheKey(),W=WAVERLEY_W11_FLAG_WEAR,f=(x:number)=>x.toFixed(4),SW=WAVERLEY_W20_SLAB_WEAR,W21=WAVERLEY_W21_SLAB_WEAR;
@@ -2108,6 +2111,7 @@ if (vMapUv.x > ${u0}) {
  geOuter *= step(vColor.b, ${f((1+E.openMark)/2)}); // pass 5: the sun's share only on the pieces under open sky
 #endif
  if (geEdge < ${f(E.bite)} * geNear * smoothstep(0.35, 0.85, geN)) discard;
+ if (1.0 - geEdge > geCore + ${f(E.cut)} * ${f(E.soft)}) discard; // pass 6: past the core's soft rim the paving itself shows, its own wear and halo beside the line
 }
 #endif
 // waverley-guide-edge-end`)
