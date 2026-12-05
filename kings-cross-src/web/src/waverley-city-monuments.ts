@@ -910,7 +910,7 @@ export const SCOTT_ARCH={inset:.32,recess:.42,hood:.22,hoodOut:.14,gableSpan:3,r
  *  moulding `w` m wide standing `out` m proud of the inner order, round its head and down its jambs to the ground, its front in `tone`
  *  (lit), its underside toward the opening in `under`; and SCOTT_ARCH.reveal 0.6 to 0.45, the reveals in deeper shade either side of it
  *  (the stone itself lighter by day since W26, SCOTT_W26.day). ASSUMED, by eye off R-wv3-b. */
-export const SCOTT_ARCH_ROLL={w:.14,out:.07,tone:1.5,under:.35} as const;
+export const SCOTT_ARCH_ROLL={w:.14,out:.07,tone:1.3,under:.35} as const;
 /** W20 C2 (318381d5 baselines, both city scorers: from wv-scott-monument the lower stage's faces, x 575-735 y 300-610, flat panels where
  *  R-wv3-b shows statue niches under canopies and deep shadowed recesses on every stage; the buttresses' lower blocks plain prisms): a
  *  canopied niche `width` m wide, framed out from the solid face by jambs `jamb` m wide and `deep` m deep, its back in `back` of the

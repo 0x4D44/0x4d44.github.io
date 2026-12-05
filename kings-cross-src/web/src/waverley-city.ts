@@ -1436,7 +1436,8 @@ export const SCOTT_W25={hood:{rake:.22,out:.45,jamb:.12,soffit:1,shade:.62,under
  *  - `day`: by day a last colour gain on the stone, `body` under the canopy's top graded to `upper` by the second stage's top (the
  *    upper one also takes out SCOTT_W25.tint.upper's blue cast), and the sky's light on it `sky` times as strong (the shaded faces,
  *    most of the frame, lifted more than the sunlit ones); 1 after dark (the floodlit monument unchanged). ASSUMED gains, measured
- *    against R-wv3-b on wv-scott-monument (MEASURED on f3184577, sky out: upper (38,36,34), arch stage (44,38,34)).
+ *    against R-wv3-b on wv-scott-monument (MEASURED on f3184577, sky out: upper (38,36,34), arch stage (44,38,34); pass 1b: the
+ *    first gains, body (2.12,2.32,2.51) and upper (2.55,2.5,2.4), measured (96,92,91) and (100,97,95), grey and a little light).
  *  - `cornice`: the walks' corbel course and floor band and the balustrades' coping, `coping` the gablets' rakes and `arris` the
  *    stages' corner piers, in tones over the lit stone (SCOTT_FACES.lit), so the outline reads carved: lit string courses, copings
  *    and buttress edges against the faces.
@@ -1445,8 +1446,8 @@ export const SCOTT_W25={hood:{rake:.22,out:.45,jamb:.12,soffit:1,shade:.62,under
  *  - the ground arches' roll mouldings and darker reveals: SCOTT_ARCH_ROLL (waverley-city-monuments.ts).
  *  - taper: SCOTT_TIERS' scales .86/.7/.55/.42 to .84/.65/.5/.37, each stage stepped in at its gallery (R-wv3-b), the needle as it was.
  *  ASSUMED sizes and tones, by eye off R-wv3-b. */
-export const SCOTT_W26={day:{body:[2.12,2.32,2.51],upper:[2.55,2.5,2.4],sky:1.6},cornice:1.6,coping:1.6,arris:1.5,
- transom:{h:.14,at:.5,tone:1.3,under:.5}} as const;
+export const SCOTT_W26={day:{body:[2.17,2.24,1.95],upper:[2.12,1.92,1.75],sky:1.6},cornice:1.25,coping:1.3,arris:1.22,
+ transom:{h:.14,at:.5,tone:1.12,under:.5}} as const;
 /** W20 C2 (318381d5 baselines, both city scorers: from wv-scott-monument the buttresses end in plain prisms and thin spikes, the plinth,
  *  x 635-690 y 595-625, a plain dark box; R-wv3-b's buttresses rise off a stepped platform, every pinnacle crocketed and finialled):
  *  (pass 2: the slim shafts' and lesser pinnacles' crockets withdrawn, invisible from the frozen view, the w20 p1 landing scorer) each buttress base (the `baseHeight` m OSM blocks under `baseMax` m2) stands in `steps`, each
