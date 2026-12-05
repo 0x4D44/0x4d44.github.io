@@ -44,6 +44,10 @@ test('W28 C5: the right group\'s flattened blocks with a roof storey take a slat
  try{const w=one.group.getObjectByName('waverley-building-walls') as THREE.Mesh,n=w.geometry.getAttribute('normal'),p=w.geometry.getAttribute('position'),uv=w.geometry.getAttribute('uv'),h=waverleyHeight(b).height;let fronts=0;
   for(let i=0;i<n.count;i++)if(p.getY(i)>h-ROOF_STOREY.rise+1e-3){fronts++;assert.ok(uv.getX(i)>-1e-3&&uv.getX(i)<1+1e-3&&uv.getY(i)>-1e-3&&uv.getY(i)<1+1e-3,'one bay of the map');}
   assert.ok(fronts>=48,`dormer front vertices ${fronts}`);
+  // pass 2c: the front toned as the glass, darker than the block's walls
+  const wc=w.geometry.getAttribute('color'),L=(i:number)=>.2126*wc.getX(i)+.7152*wc.getY(i)+.0722*wc.getZ(i);let fl=0,wl=0,nw=0;
+  for(let i=0;i<p.count;i++)if(p.getY(i)>h-ROOF_STOREY.rise+1e-3)fl+=L(i)/fronts;else{wl+=L(i);nw++;}
+  assert.ok(fl<.65*wl/nw,`front ${fl} against the walls ${wl/nw}`);
   for(const k of ['wallWindowData','fabricLot','fabricAge'])assert.equal(w.geometry.getAttribute(k).count,p.count,`${k} per vertex`);
   const t=one.group.getObjectByName('waverley-building-tops') as THREE.Mesh,tc=t.geometry.getAttribute('color'),tu=t.geometry.getAttribute('uv'),tn=t.geometry.getAttribute('normal');let cheeks=0;
   // pass 2b: the cheeks shade as the slope they stand in (no upright, sky-lit face among the tops)

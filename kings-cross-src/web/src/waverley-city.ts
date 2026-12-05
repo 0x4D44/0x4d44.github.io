@@ -151,15 +151,16 @@ export const ringSide=(r:readonly Pt[]):number=>{let s=0;for(let i=0;i<r.length;
  *  ashlar, and its cheeks and roof in the slates' map in plan metres, toned as the block's slates (they were drawn after the slates'
  *  tone, on one unlit texel). */
 /** pass 2b (own capture f3: the front, one whole bay at about 5 px, read as plain stone, the sash lost in the mip): the front shows the
- *  middle `u`, `v` of the bay, the sash filling most of it under a thin surround; the cheeks take the slope's normal (`cheekNormal`:
+ *  middle `u`, `v` of the bay, the sash filling most of it under a thin surround, toned `glass` (pass 2c, own capture f4: still luma 87,
+ *  a blank box at 5 px; the glass's blue-grey, so the face reads as a dark sash under its stone gable); the cheeks take the slope's normal (`cheekNormal`:
  *  ROOF_STOREY's 50 degree pitch, sin and cos). ASSUMED. */
-export const STOREY_DORMER={u:[.22,.78],v:[.18,.97],cheekNormal:[Math.sin(ROOF_STOREY.pitchDeg*Math.PI/180),Math.cos(ROOF_STOREY.pitchDeg*Math.PI/180)]} as const;
+export const STOREY_DORMER={u:[.22,.78],v:[.18,.97],glass:[.5,.54,.62],cheekNormal:[Math.sin(ROOF_STOREY.pitchDeg*Math.PI/180),Math.cos(ROOF_STOREY.pitchDeg*Math.PI/180)]} as const;
 function storeyDormer(walls:Batch,ashlar:Batch,tops:Batch,d:{x:number;z:number;y:number;n:Pt},at:(x:number,z:number)=>number,color:Rgb,slates:Rgb,
  attrs:{seed:number;wallWindowData:number[];fabricLot:number[];fabricAge:number[]}):void{
  const front=new Batch({colored:true}),k0=tops.positions.length/3;dormer(front,tops,d,at,color);
  const P=front.positions,V=(i:number):V3=>[P[i*3],P[i*3+1],P[i*3+2]],facing:V3=[d.n[0],0,d.n[1]],t:Pt=[-d.n[1],d.n[0]],hw=DORMER.width/2;
  const quad=[0,1,2,3].map(V),w0=walls.positions.length/3;
- const U=STOREY_DORMER.u,Vv=STOREY_DORMER.v;walls.poly(quad,quad.map(q=>[U[0]+(U[1]-U[0])*((q[0]-d.x)*t[0]+(q[2]-d.z)*t[1]+hw)/DORMER.width,Vv[0]+(Vv[1]-Vv[0])*(q[1]-d.y)/DORMER.height] as [number,number]),{facing,color});
+ const U=STOREY_DORMER.u,Vv=STOREY_DORMER.v;walls.poly(quad,quad.map(q=>[U[0]+(U[1]-U[0])*((q[0]-d.x)*t[0]+(q[2]-d.z)*t[1]+hw)/DORMER.width,Vv[0]+(Vv[1]-Vv[0])*(q[1]-d.y)/DORMER.height] as [number,number]),{facing,color:[color[0]*STOREY_DORMER.glass[0],color[1]*STOREY_DORMER.glass[1],color[2]*STOREY_DORMER.glass[2]]});
  for(let i=w0;i<walls.positions.length/3;i++){attrs.wallWindowData.push(attrs.seed,0);attrs.fabricLot.push(1,1,1);attrs.fabricAge.push(...FACADE_AGE.off);}
  ashlar.poly([4,5,6].map(V),undefined,{facing,color});
  const sl=STOREY_DORMER.cheekNormal;
