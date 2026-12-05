@@ -300,7 +300,11 @@ export const CALTON_CRAG={...CASTLE_CRAG,box:[262,356,-160,-100],
  /** W27 C4 (both city baselines, 1abe832f: "flat red-brown facet slabs", d2 x 235-350, y 360-430, MEASURED there (37,19,12), near black
   *  and red; R-wv3-d2: dark weathered grey-brown rock, MEASURED in the photo at about 0.9 of the Governor's House walls' value, with no red
   *  cast): grey-brown, red at most 8 over green, about 1.7 times the W26 tones' value, so the face in shade lands near 45-50 luma. ASSUMED. */
- tones:['#5c5650','#655d55','#504a45','#6a6259','#59524c'] as const,smooth:3,lift:-.25,rough:.4,fall:0,band:1,face:.9,
+ /** W29 C4 (both city baselines, 47e0174d: the crag, d2 x 230-420, y 350-460, (56,58,39) "olive-brown", R-wv3-d2 "warmer reddish-brown
+  *  rock"; MEASURED in R-wv3-d2 x 220-520, y 320-450, its rock pixels (red over green) (74,66,47), red 1.13 and blue 0.72 of green, against
+  *  the capture's (62,55,46), blue 0.83 of green): each W27 tone's red 1.14, green 1.06 and blue 0.88 times, red 13-17 over green, the
+  *  blue well under it, about 6% lighter. ASSUMED. */
+ tones:['#695b46','#73634b','#5b4e3d','#79684e','#655743'] as const,smooth:3,lift:-.25,rough:.4,fall:0,band:1,face:.9,
  /** wave 4 (scorer: a faint brown zig-zag stripe along the crag in wv-overview): the face height swings over a 48 m wave, not from one 3 m
   *  section to the next, so the face's foot (where the ground has fallen that far) no longer zig-zags across the slope. ASSUMED. */
  jitterWave:48,
@@ -393,12 +397,22 @@ export function governorsHouse(b:Batch,house:{outer:Pt[]}|undefined,height:numbe
  const round=(c:readonly number[],r:number)=>{for(let k=0;k<W.round;k++){const a=(k+.5)/W.round*Math.PI*2,o:Pt=[Math.cos(a),Math.sin(a)];opening([c[0]+o[0]*r,c[1]+o[1]*r],o);}};
  round(G.west.at,G.west.r);if(bay)round(bay.c,bay.r);
 }
+/** W29 C4 (city scorer 2, 47e0174d: Nelson in wv-calton-hill-d2, x 135-155, y 190-260, "should be a taller, slimmer tapering drum";
+ *  MEASURED there: its battlements 33 px under the obelisk's tip, 1.65 obelisk widths, where R-wv3-d2 shows them 0.9 widths under):
+ *  the monument stands "at the highest point of Calton Hill" (SOURCED, Wikipedia, Nelson Monument, Edinburgh; its 32 m height SOURCED
+ *  there too and OSM's), but the 16 m DTM rounds the summit down and the base was seated on the lowest ground under it (3.5 m under
+ *  its highest). It is seated on the highest ground within `reach` m of its centre, the DTM's summit (MEASURED 57.8 m at 512,-256, 30 m
+ *  off), its base carried down to the lowest ground under it. The OSM heights are kept; only the seat changes. ASSUMED reach. */
+export const NELSON_SEAT={reach:32,step:4} as const;
+export function nelsonSeat(ground:Pick<Terrain,'heightAt'>,c:Pt):number{
+ const R=NELSON_SEAT;let top=-Infinity;for(let x=-R.reach;x<=R.reach;x+=R.step)for(let z=-R.reach;z<=R.reach;z+=R.step)if(Math.hypot(x,z)<=R.reach)top=Math.max(top,ground.heightAt(c[0]+x,c[1]+z));return top;
+}
 /** The Nelson Monument: star base with a battlemented top; five stages stepping in, each with a string course, the fifth battlemented;
  *  the narrower sixth stage, battlemented, to the OSM 32 m; the mast and time ball above (HES). */
 export function nelsonMonument(b:Batch,parts:ReadonlyMap<string,Area>,ground:Ground):void{
  const base=parts.get(NELSON.base),drum=parts.get(NELSON.drum),tower=parts.get(NELSON.tower);if(!base||!drum||!tower)return;
- const y0=ground.rangeUnder(base.outer,1).min,c=centroid(drum.outer),r0=Math.sqrt(areaOf(drum.outer)/Math.PI)*NELSON_FORM.stout,r6=Math.sqrt(areaOf(tower.outer)/Math.PI)*NELSON_FORM.stout,N=16,F=NELSON_FORM,start=b.positions.length/3;
- stoneShell(b,base.outer,y0-.15,y0+base.height);
+ const c=centroid(drum.outer),foot=ground.rangeUnder(base.outer,1).min,y0=nelsonSeat(ground,c),r0=Math.sqrt(areaOf(drum.outer)/Math.PI)*NELSON_FORM.stout,r6=Math.sqrt(areaOf(tower.outer)/Math.PI)*NELSON_FORM.stout,N=16,F=NELSON_FORM,start=b.positions.length/3;
+ stoneShell(b,base.outer,foot-.15,y0+base.height); // W29: the base down to the lowest ground under it (NELSON_SEAT)
  const sc=centroid(base.outer);merlons(b,base.outer,()=>y0+base.height,true,m=>{const dx=m[0]-sc[0],dz=m[1]-sc[1],l=Math.hypot(dx,dz)||1;return [dx/l,dz/l];});
  // five stages from the OSM drum's min_height to its height, each NELSON_FORM.step narrower than the one below (the "telescope" of R-wv3-d)
  const s0=drum.minHeight,s1=drum.height,stage=(s1-s0)/5;
@@ -1135,11 +1149,17 @@ export const CALTON_CRAG_BREAKUP={patch:2.4,fine:.8,tone:[.7,1.18] as const,fade
 // own capture c3: light .15,.18,.042 read as lime-olive dots; r from .26 left specks
 export const CALTON_BUSH={cell:2.6,r:[.3,.56] as const,small:.6,lump:.16,dark:[.012,.02,.007] as const,light:[.1,.15,.036] as const,tone:[.65,1.3] as const,leaf:.4,
  drop:.5,side:.25,shadow:.55,cleft:{cell:[1.6,5] as const,width:.6,seg:4.5,at:[.36,.52] as const,dark:.55},grain:{cell:1.1,amp:.14},far:[.55,1] as const} as const;
+/** W29 C4 (city scorer 2, 47e0174d: the crag face, d2 x 190-420, y 350-470, "still a low-resolution faceted texture"; R-wv3-d2: broken
+ *  rock): the rock between the bushes (caltonCleft's) is broken into blocks of a cellular pattern `cell` m across and tall (about 10 by 7 px
+ *  at the d2 eye's ~5 px a metre), each block's value +-`amp` and its warmth +-`warm` (red up and blue down, or the reverse) by hash, the
+ *  joints between `dark` deep and `joint` px wide. Faded out while a block spans under `minPx` px tall, so the far views do not speckle.
+ *  Zero triangles. ASSUMED sizes and tones, after R-wv3-d2. */
+export const CALTON_BLOCKS={cell:[2.2,1.4] as const,amp:.17,warm:.16,dark:.42,joint:1,minPx:[3,5] as const} as const;
 /** GLSL for CALTON_BUSH: `vec4 caltonBush( vec2 uv, float t, bool zy, float px, out float shade )` (rgb the bushes' colour, a their cover)
  *  and `float caltonCleft( vec2 uv, float t, float px )` (the rock's multiplier). `noise` names a value noise in [0, 1) declared before it;
  *  `field` is a GLSL expression in `vec3 q` (a world point) giving the scrub field's share there, 0 to 1. */
 export function caltonBushGlsl(noise:string,field:string):string{
- const B=CALTON_BUSH,f=(v:number)=>v.toFixed(3),v3=(c:readonly number[])=>`vec3( ${c.map(f).join(', ')} )`;
+ const B=CALTON_BUSH,K=CALTON_BLOCKS,f=(v:number)=>v.toFixed(3),v3=(c:readonly number[])=>`vec3( ${c.map(f).join(', ')} )`;
  return `float caltonBushHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 ); }
 vec4 caltonBush( vec2 uv, float t, bool zy, float px, out float shade ) {
  vec3 col = vec3( 0.0 ); float cov = 0.0; shade = 0.0;
@@ -1169,6 +1189,23 @@ float caltonCleft( vec2 uv, float t, float px ) {
  float seg = smoothstep( ${f(B.cleft.at[0])}, ${f(B.cleft.at[1])}, ${noise}( vec3( uv / ${f(B.cleft.seg)}, t * 0.2 + 3.3 ) ) );
  float gr = ${noise}( vec3( uv / ${f(B.grain.cell)}, t * 0.5 + 5.9 ) );
  return ( 1.0 - ${f(B.cleft.dark)} * ln * seg ) * ( 1.0 + ${f(B.grain.amp)} * ( 2.0 * gr - 1.0 ) );
+}
+// W29 C4 (CALTON_BLOCKS): the rock broken into jointed blocks, each its own value and warmth, the joints dark
+vec3 caltonBlocks( vec2 uv, float t, float px ) {
+ vec2 bq = uv / vec2( ${f(K.cell[0])}, ${f(K.cell[1])} ), bi = floor( bq ), bf = fract( bq ), best = bi;
+ float d1 = 8.0, d2 = 8.0;
+ for ( int j = -1; j <= 1; j++ ) { for ( int i = -1; i <= 1; i++ ) {
+  vec2 o = vec2( float( i ), float( j ) ), id = bi + o;
+  vec2 pt = o + 0.15 + 0.7 * vec2( caltonBushHash( id + 3.7 ), caltonBushHash( id + 9.1 ) );
+  float d = length( pt - bf );
+  if ( d < d1 ) { d2 = d1; d1 = d; best = id; } else if ( d < d2 ) { d2 = d; }
+ } }
+ float jw = ${f(K.joint)} * px / ${f(K.cell[1])};
+ float jn = 1.0 - smoothstep( jw, 2.0 * jw, d2 - d1 );
+ float bt = caltonBushHash( best + floor( t / 8.0 ) + 21.3 ), bw = caltonBushHash( best + 47.9 ) - 0.5;
+ float fade = 1.0 - smoothstep( ${f(K.cell[1]/K.minPx[1])}, ${f(K.cell[1]/K.minPx[0])}, px );
+ vec3 m = ( 1.0 + ${f(K.amp)} * ( 2.0 * bt - 1.0 ) ) * ( 1.0 - ${f(K.dark)} * jn ) * vec3( 1.0 + ${f(K.warm)} * bw, 1.0, 1.0 - ${f(K.warm)} * bw );
+ return mix( vec3( 1.0 ), m, fade );
 }`;
 }
 export function caltonCragBreakup<M extends THREE.Material>(m:M):M{
@@ -1195,7 +1232,7 @@ ${caltonBushGlsl('cragBNoise',`smoothstep( ${f(B.at[0])}, ${f(B.at[1])}, ${f(B.m
  // W28 C4 (CALTON_BUSH): near the eye, bushes growing on the rock and dark clefts in it, not a tint
  bool cbZy = abs( cbN.x ) > abs( cbN.z ); vec2 cbUv = cbZy ? vCragBW.zy : vCragBW.xy; float cbT = cbZy ? vCragBW.x : vCragBW.z;
  float cbShade; vec4 cbBush = caltonBush( cbUv, cbT, cbZy, cbPx, cbShade );
- vec3 cbNear = mix( diffuseColor.rgb * caltonCleft( cbUv, cbT, cbPx ) * ( 1.0 - ${f(CALTON_BUSH.shadow)} * cbShade ), cbBush.rgb, cbBush.a );
+ vec3 cbNear = mix( diffuseColor.rgb * caltonCleft( cbUv, cbT, cbPx ) * caltonBlocks( cbUv, cbT, cbPx ) * ( 1.0 - ${f(CALTON_BUSH.shadow)} * cbShade ), cbBush.rgb, cbBush.a );
  diffuseColor.rgb = mix( cbNear, cbTint, smoothstep( ${f(CALTON_BUSH.far[0])}, ${f(CALTON_BUSH.far[1])}, cbPx ) ); }
 // calton-crag-breakup-end`);};
  m.customProgramCacheKey=()=>`${key}+calton-crag-breakup`;

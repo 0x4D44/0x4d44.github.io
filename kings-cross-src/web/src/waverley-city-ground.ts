@@ -375,6 +375,12 @@ const inBox=(t:{x:number;z:number},[x0,x1,z0,z1]:readonly number[])=>t.x>=x0&&t.
  *  the box's south edge at z -245, clear of the panorama eye's foreground. */
 /** Pass 3 (own capture: the d2 face's near crowns, 20-50 px across, still read as the massed wood's lozenge clouds of 6 clumps): the
  *  hanging wood in the box takes the mapped trees' 9-clump crown (LEAF_SPRITES.tree, +6 faces a tree), a broken, lopsided outline. */
+/** W29 C4 (both city baselines, 47e0174d: the hillside under the Governor's House, d2 x 190-520, y 230-480, "densely covered in small
+ *  uniform round tree balls"; R-wv3-d2: open crag faces with scrub patches and fewer, larger, varied trees): the hanging wood on the hill
+ *  above the crag, `box` ([x0, x1, z0, z1]; MEASURED, Node projection from the d2 eye: its crowns fill d2 x 330-520, y 280-360; north of
+ *  the crag strip, z -150, that the W11 face and Calton tests pin), loses `share` of its trees by hash, and each one left grows `grow` times
+ *  (height and crown alike, the species spread), up to woodland's top (TREE_SIZE.wood), its crown clear of every wall. ASSUMED. */
+export const CALTON_THIN={box:[430,690,-295,-151] as const,share:.5,grow:[1.15,1.45] as [number,number],seed:181} as const;
 export const CALTON_CLUMPS={box:[270,720,-245,-90] as const,cells:[30,11] as const,mix:.65,gap:.47,gorse:.35,size:[[5,8],[10,15]] as const,dense:.56} as const;
 const valueNoise=(x:number,z:number,cell:number,k:number):number=>{const fx=x/cell,fz=z/cell,ix=Math.floor(fx),iz=Math.floor(fz),tx=fx-ix,tz=fz-iz,sx=tx*tx*(3-2*tx),sz=tz*tz*(3-2*tz);
  const h=(a:number,b:number)=>hash(a*cell,b*cell,k);return (h(ix,iz)*(1-sx)+h(ix+1,iz)*sx)*(1-sz)+(h(ix,iz+1)*(1-sx)+h(ix+1,iz+1)*sx)*sz;};
@@ -587,6 +593,10 @@ export function placeTrees(ground:Pick<Terrain,'heightAt'>,footprints:Footprints
   hang(x,z);});
  // W13 pass 2: the hanging wood on the Calton shoulder is full too (CALTON_SHOULDER)
  if(LANDUSE===WAVERLEY_LANDUSE)for(const t of out)if(t.hanging&&inBox(t,CALTON_SHOULDER.box))t.full=true;
+ // W29 C4: fewer, larger crowns on the hillside under the Governor's House (CALTON_THIN)
+ if(LANDUSE===WAVERLEY_LANDUSE){const H=CALTON_THIN,keep=out.filter(t=>!(t.hanging&&inBox(t,H.box))||hash(t.x,t.z,H.seed)>=H.share);
+  for(const t of keep)if(t.hanging&&inBox(t,H.box)){const k=lerp(H.grow,hash(t.x,t.z,H.seed+1)),h=Math.min(TREE_SIZE.wood[1],t.height*k);t.crown=Math.min(t.crown*h/t.height,footprints.clearance(t.x,t.z,t.crown*h/t.height));t.height=h;}
+  out.length=0;out.push(...keep);}
  // W26 C4: no massed tree on the Salisbury Crags' face (onSalisburyFace: the blue-grey speckles in wv-calton-hill-d2, x 1215-1260)
  if(LANDUSE===WAVERLEY_LANDUSE)return out.filter(t=>t.kind==='tree'||!onSalisburyFace(t.x,t.z,t.y));
  return out;

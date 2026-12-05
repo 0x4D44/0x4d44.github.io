@@ -648,7 +648,7 @@ export function caltonRockFace<M extends THREE.Material>(m:M):M{
   // W28 C4 (CALTON_BUSH): near the eye, bushes on the rock and clefts in it, not a tint
   bool cbZy = abs(n.x) > abs(n.z); vec2 cbUv = cbZy ? vCaltonRockW.zy : vCaltonRockW.xy; float cbT = cbZy ? vCaltonRockW.x : vCaltonRockW.z;
   float cbShade; vec4 cbBush = caltonBush(cbUv, cbT, cbZy, cbPx, cbShade);
-  vec3 cbNear = mix(diffuseColor.rgb*mix(1.0, caltonCleft(cbUv, cbT, cbPx)*(1.0-${CALTON_BUSH.shadow.toFixed(3)}*cbShade), steep), cbBush.rgb, cbBush.a*steep);
+  vec3 cbNear = mix(diffuseColor.rgb*mix(vec3(1.0), caltonCleft(cbUv, cbT, cbPx)*caltonBlocks(cbUv, cbT, cbPx)*(1.0-${CALTON_BUSH.shadow.toFixed(3)}*cbShade), steep), cbBush.rgb, cbBush.a*steep); // W29: caltonBlocks (CALTON_BLOCKS)
   diffuseColor.rgb = mix(cbNear, cbTint, smoothstep(${CALTON_BUSH.far[0].toFixed(3)},${CALTON_BUSH.far[1].toFixed(3)},cbPx));
  }
  float lnPx = fwidth(vCaltonRockW.x)+fwidth(vCaltonRockW.z); // W25 C6: the pixel's span, taken in uniform flow
