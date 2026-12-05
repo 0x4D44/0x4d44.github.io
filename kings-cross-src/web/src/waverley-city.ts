@@ -1448,7 +1448,11 @@ ${STRING_COURSES_GLSL}
  *  the rest single. In a group each bay's window slides `shift` of a bay toward the group's middle, so the windows stand in pairs or
  *  threes with broad piers between, by sliding the map's UV along the storey (the stone's courses stay level). Only where the far
  *  remap is (FACADE_WINDOWS.near's 110-170 m fade), so a near wall keeps its map. ASSUMED shares. */
-export const WINDOW_GROUPS={pair:.3,triple:.2,shift:.14,draw:7.7} as const;
+/** W28 C5 (both b415d3d0 city baselines, C5 gap 2: the mid ridge, panorama x 300-640, y 380-470, "still one uniform grid"; the pairs and
+ *  threes reached only the right group): at the ridge's 450-650 m a bay is about 5 px and a .14 shift under a pixel, so the shift grows
+ *  to `far.shift` from `far.from` to `far.to` m (never past the window block's stone at the bay's edge, FACADE_WINDOWS.block, .28 of a
+ *  bay, so no window is cut), and more blocks group (`pair` .3 to .4, `triple` .2 to .25). ASSUMED. */
+export const WINDOW_GROUPS={pair:.4,triple:.25,shift:.14,draw:7.7,far:{shift:.24,from:250,to:450}} as const;
 export const WINDOW_GROUPS_GLSL=(()=>{const G=WINDOW_GROUPS,n=(x:number)=>x.toFixed(4);return `
 #ifdef FABRIC_LOT
  { float grpD = fract( fract( vFabricAge.z * ${n(STRING_COURSES.pick)} ) * ${n(G.draw)} );
@@ -1456,7 +1460,8 @@ export const WINDOW_GROUPS_GLSL=(()=>{const G=WINDOW_GROUPS,n=(x:number)=>x.toFi
   float grpN = 1.0 + step( grpD, ${n(G.pair+G.triple)} ) + step( ${n(G.pair)}, grpD ) * step( grpD, ${n(G.pair+G.triple)} );
   float grpK = fabCell.x - grpN * floor( fabCell.x / grpN );
   float grpSh = mix( 0.0, mix( 1.0 - 2.0 * grpK, 1.0 - grpK, step( 2.5, grpN ) ), step( 1.5, grpN ) );
-  fabUv.x -= ${n(G.shift)} * grpSh * grpOn * fabGate; }
+  float grpS = mix( ${n(G.shift)}, ${n(G.far.shift)}, smoothstep( ${n(G.far.from)}, ${n(G.far.to)}, length( vViewPosition ) ) );
+  fabUv.x -= grpS * grpSh * grpOn * fabGate; }
 #endif
 `;})();
 /** Patch the walls' material with FACADE_WINDOWS: the `fabricLot` attribute (each vertex its face's width, height and glass tone) remaps the map's UV and tones its glass. */

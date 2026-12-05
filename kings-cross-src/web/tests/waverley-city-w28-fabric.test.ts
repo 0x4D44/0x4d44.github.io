@@ -1,0 +1,59 @@
+// Wave 28 city fabric (C5): a roof storey on the panorama's right group (web/src/waverley-city.ts ROOF_STOREY; waverley-city-roofs.ts
+// ringInset, ringRoof) and the far window groups (WINDOW_GROUPS.far).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import {ROOF_STOREY,WINDOW_GROUPS,WINDOW_GROUPS_GLSL,FACADE_WINDOWS,FACADE_WINDOWS_GLSL,facadeAge,buildWaverleyCity,waverleyHeight} from '../src/waverley-city.ts';
+import {ringInset} from '../src/waverley-city-roofs.ts';
+import type {Pt} from '../../core/geo.ts';
+import {unpackWaverleyScene} from '../../core/waverley-data.ts';
+import sceneFile from '../src/data/waverley-scene.json' with {type:'json'};
+import {Glsl} from './glsl.ts';
+
+const flat={heightAt:()=>0,rangeUnder:()=>({min:0,max:0,mean:0})};
+
+test('W28 C5: ringInset insets a ring edge by edge, and refuses one too narrow to hold a platform',()=>{
+ const sq:Pt[]=[[0,0],[20,0],[20,10],[0,10]],r=ringInset(sq,3)!;
+ assert.deepEqual(r.map(p=>p.map(x=>+x.toFixed(6))),[[3,3],[17,3],[17,7],[3,7]]);
+ assert.deepEqual(ringInset([...sq].reverse(),3)!.map(p=>p.map(x=>+x.toFixed(6))).sort(),[[3,3],[17,3],[17,7],[3,7]].sort(),'either winding');
+ assert.equal(ringInset(sq,5.5),undefined,'a 10 m deep plan holds no 5.5 m slope each side');
+});
+
+test('W28 C5: the right group\'s flattened blocks with a roof storey take a slate slope, a platform, stacks and dormers (ROOF_STOREY)',()=>{
+ const data=unpackWaverleyScene(sceneFile);
+ for(const id of ROOF_STOREY.ids){const b=data.buildings.find(q=>q.id===id)!;assert.ok(b,id);
+  assert.equal(b.tags['roof:shape'],undefined,`${id} is not mapped flat`);
+  const h=waverleyHeight(b).height,lv=Number(b.tags['building:levels']);assert.ok(h-lv*ROOF_STOREY.storey>=ROOF_STOREY.storey,`${id}: ${h} m over ${lv} levels holds a roof storey`);
+  const one=buildWaverleyCity({buildings:[b]},flat);
+  try{const tops=one.group.getObjectByName('waverley-building-tops') as THREE.Mesh,walls=one.group.getObjectByName('waverley-building-walls') as THREE.Mesh;
+   const n=tops.geometry.getAttribute('normal'),p=tops.geometry.getAttribute('position');let slope=0,level=0,top=-Infinity;
+   for(let i=0;i<n.count;i++){top=Math.max(top,p.getY(i));if(n.getY(i)>.999)level++;else if(n.getY(i)>.5&&n.getY(i)<.75)slope++;}
+   assert.ok(slope>=12&&level>=3,`${id}: ${slope} slope and ${level} platform vertices`);
+   assert.ok(Math.abs(top-h)<1e-3,`${id}: the platform at the block's height`);
+   const wp=walls.geometry.getAttribute('position');let wall=-Infinity;for(let i=0;i<wp.count;i++)wall=Math.max(wall,wp.getY(i));
+   assert.ok(Math.abs(wall-(h-ROOF_STOREY.rise))<1e-3,`${id}: walls stop at the eave ${wall}`);
+   const ash=one.group.getObjectByName('waverley-building-ashlar') as THREE.Mesh,ap=ash.geometry.getAttribute('position');let stacks=0;
+   for(let i=0;i<ap.count;i++)if(ap.getY(i)>h+ROOF_STOREY.stacks.above[0]-1e-3)stacks++;
+   assert.ok(stacks>=8,`${id}: stack heads ${stacks}`);}finally{one.dispose();}}
+ // the near Leith block carries dormers on the slope toward the panorama's eye: the ashlar's front faces looking that way
+ const b=data.buildings.find(q=>q.id==='way/762653926')!,one=buildWaverleyCity({buildings:[b]},flat);
+ try{const a=one.group.getObjectByName('waverley-building-ashlar') as THREE.Mesh,n=a.geometry.getAttribute('normal'),p=a.geometry.getAttribute('position'),h=waverleyHeight(b).height;let fronts=0;
+  for(let i=0;i<n.count;i+=1)if(Math.abs(n.getY(i))<.01&&n.getX(i)*ROOF_STOREY.toward[0]+n.getZ(i)*ROOF_STOREY.toward[1]>ROOF_STOREY.cos&&p.getY(i)<h-.5&&p.getY(i)>h-ROOF_STOREY.rise)fronts++;
+  assert.ok(fronts>=12,`dormer front vertices ${fronts}`);}finally{one.dispose();}
+ // a block outside the list keeps its flat top (the Leith block's neighbour part, way/991714253)
+ const q=data.buildings.find(x=>x.id==='way/991714253')!,other=buildWaverleyCity({buildings:[q]},flat);
+ try{const n=(other.group.getObjectByName('waverley-building-tops') as THREE.Mesh).geometry.getAttribute('normal');for(let i=0;i<n.count;i++)assert.ok(n.getY(i)>.999);}finally{other.dispose();}
+});
+
+const grp=new Glsl(`vec2 grp( vec2 vMapUv, vec3 vFabricLot, vec3 vFabricAge ) {${(FACADE_WINDOWS_GLSL+WINDOW_GROUPS_GLSL).replace(/#.*\n/g,'')} return fabUv; }`);
+const gAt=(u:number,z:number,far:number)=>(grp.call('grp',[[u,3.5],[1,1,1],[8,.5,z]],{vars:{vViewPosition:[0,0,-far]}}) as number[])[0];
+test('W28 C5: far off (the ridge) a group\'s windows slide further toward each other, never past the stone at the bay\'s edge',()=>{
+ const G=WINDOW_GROUPS,B=FACADE_WINDOWS.block;
+ assert.ok(G.far.shift<=Math.min(B.x[0],1-B.x[1]),'a slid window block stays inside its bay');
+ let grouped=0,far=0;
+ for(let b=0;b<60;b++){const z=facadeAge(`way/${b}`,`way/${b}#1`,6)[2],d=[1000,200].map(f=>Math.abs(gAt(.5,z,f)-.5));
+  if(d[1]>1e-6){grouped++;assert.ok(Math.abs(d[1]-G.shift)<1e-4,`${d[1]} at 200 m`);if(Math.abs(d[0]-G.far.shift)<1e-4&&d[0]>=.2)far++;} // over a pixel at the ridge's 5 px bays
+  // the bay's edges show the stone, never a cut window, at any distance
+  for(const f of [200,1000])for(const u of [.001,.999]){const m=gAt(u,z,f),x=m-Math.floor(m);assert.ok(x<B.x[0]||x>B.x[1],`edge ${u} maps to ${x}`);}}
+ assert.ok(grouped>=30&&far===grouped,`${grouped} grouped blocks, ${far} slid further far off`);
+});
