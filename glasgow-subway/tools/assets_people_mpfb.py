@@ -1551,18 +1551,19 @@ def add_garments(person):
 # ------------------------------------------------------------------ decimation budget + join
 def tri_count(o): return sum(max(1, len(p.vertices) - 2) for p in o.data.polygons)
 
-def decimate(o, ratio, weight_group=None, uv=False):
+def decimate(o, ratio, weight_group=None, uv=False, cards=False):
+    # cards: hair and brows in the far model - collapsed the way the full model is (no welding pre-pass, UV seams kept), or neighbouring cards merge into gaps and spikes
     if ratio >= 0.97: return
     select_only([o])
     am = [m for m in o.modifiers if m.type == 'ARMATURE']; rig = am[0].object if am else None
     for m in am: o.modifiers.remove(m)
-    if LOD:
+    if LOD and not cards:
         import bmesh
         bm = bmesh.new(); bm.from_mesh(o.data)
         bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=0.0006)
         bmesh.ops.triangulate(bm, faces=bm.faces[:])
         bm.to_mesh(o.data); bm.free()
-    dm = o.modifiers.new('dec', 'DECIMATE'); dm.decimate_type = 'COLLAPSE'; dm.ratio = max(0.02, ratio); dm.use_collapse_triangulate = True; dm.delimit = ({'MATERIAL'} if 'worksuit' in o.name.lower() else set()) if LOD and not uv else ({'UV', 'MATERIAL'} if 'worksuit' in o.name.lower() else {'UV'})   # (the vest: its bands are a second material, cut on straight lines - review 9 saw them castellated)   # (uv: review 7 - a long coat collapsed across its UV seams drew white wedges of the wrong part of its picture)
+    dm = o.modifiers.new('dec', 'DECIMATE'); dm.decimate_type = 'COLLAPSE'; dm.ratio = max(0.02, ratio); dm.use_collapse_triangulate = True; dm.delimit = ({'MATERIAL'} if 'worksuit' in o.name.lower() else set()) if LOD and not uv and not cards else ({'UV', 'MATERIAL'} if 'worksuit' in o.name.lower() else {'UV'})   # (the vest: its bands are a second material, cut on straight lines - review 9 saw them castellated)   # (uv: review 7 - a long coat collapsed across its UV seams drew white wedges of the wrong part of its picture)
     if weight_group: dm.vertex_group = weight_group; dm.vertex_group_factor = float(os.environ.get('DECF', '2.0')); dm.invert_vertex_group = False
     bpy.ops.object.modifier_apply(modifier='dec')
     if LOD and o.type == 'MESH' and not o.get('_body') and 'eyes_new' not in o.name:
@@ -1625,7 +1626,7 @@ def budget_and_join(person, total):
             bpy.data.objects.remove(o); continue
         wg = 'keepW' if 'keepW' in o.vertex_groups else None   # paint_lycra: a hem the decimation must keep straight
         if os.environ.get('BUDGET_LOG'): print('BUDGET', person['spec']['id'] if 'spec' in person else '?', r, o.name, cnt[id(o)], '->', int(tgt[id(o)]))
-        decimate(o, tgt[id(o)] / max(1, cnt[id(o)]), wg, uv=bool(LOD and r in ('cloth', 'shoe') and person['spec'].get('lod_uv')))
+        decimate(o, tgt[id(o)] / max(1, cnt[id(o)]), wg, uv=bool(LOD and r in ('cloth', 'shoe') and person['spec'].get('lod_uv')), cards=bool(LOD and r in ('hair', 'brows')))
         if wg:
             o.vertex_groups.remove(o.vertex_groups[wg])
         keep.append(o)
