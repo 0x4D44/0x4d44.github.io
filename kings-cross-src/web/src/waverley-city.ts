@@ -1681,14 +1681,14 @@ export const SCOTT_W26={day:{body:[.98,1.01,.88],upper:[.95,.86,.79],tip:[.78,.7
  *    `pierFoot` m over the walk below (were the top 3.2 m), in SCOTT_W26.arris (1.13 to 1.7): lit arrises the stage's height; the stone
  *    beside and over the lancets in `panel`, a recessed panel in shade between the piers and the lit tracery.
  *  - gap 3, the silhouette (R-wv3-b densely crocketed and pinnacled at every stage): the stage-foot corner pinnacles' crockets
- *    `crocket` m (SCOTT_PINNACLE.crocket, 0.38) standing `crocketOut` m out (0.17); the canopies' finials `finial` m square rising
+ *    `crocket` m (SCOTT_PINNACLE.crocket, 0.38) standing `crocketOut` m out (0.17; under 0.2, the arris bound waverley-city-crags.test.ts pins); the canopies' finials `finial` m square rising
  *    `finialH` m (were 0.18 and 0.54: sub-pixel); the walks' corner pinnacles `walkSpire` m (were SCOTT_GALLERY_WALK.spire, 2.2) with
  *    crockets at `walkAt`. (Pass 1 tried a flying buttress from each corner tower's spire to the first stage: straight 0.55 and 1.2 m
  *    deep struts both read as dark girders across the lancets, so they are withdrawn; the towers' mapped walls end at 20 m.)
  *  - gap 4, the arch surrounds shallow (x 575-735 y 430-600): SCOTT_ARCH and SCOTT_ARCH_ROLL deeper (waverley-city-monuments.ts).
  *  ASSUMED sizes and tones, by eye off R-wv3-b; the triangles inside the wave's +600 allocation. */
 export const SCOTT_W27={reveal:.75,back:.6,ceiling:2,pierFoot:1.1,panel:.8,
- crocket:.46,crocketOut:.25,finial:.3,finialH:1.6,walkSpire:3,walkAt:[.3,.65]} as const;
+ crocket:.46,crocketOut:.19,finial:.3,finialH:1.6,walkSpire:3,walkAt:[.3,.65]} as const;
 /** W20 C2 (318381d5 baselines, both city scorers: from wv-scott-monument the buttresses end in plain prisms and thin spikes, the plinth,
  *  x 635-690 y 595-625, a plain dark box; R-wv3-b's buttresses rise off a stepped platform, every pinnacle crocketed and finialled):
  *  (pass 2: the slim shafts' and lesser pinnacles' crockets withdrawn, invisible from the frozen view, the w20 p1 landing scorer) each buttress base (the `baseHeight` m OSM blocks under `baseMax` m2) stands in `steps`, each
