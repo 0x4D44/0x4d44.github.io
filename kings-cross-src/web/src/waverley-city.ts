@@ -1962,11 +1962,16 @@ export const SCOTT_W28={sun:1.2,weather:[.86,1],cell:2.2,stretch:2.5,pierKnob:.4
  *    stand off a darker sooted body), and a second, two-sided weathering, `weather[0]` to `weather[1]` of the tone in tall patches on a
  *    `cell` m lattice `stretch` times taller than wide (soot runs and washed faces, about 12 by 45 px at the frozen view), faded out where
  *    a pixel spans more than `fade` m (far views keep the plain stone, no noise).
- *  - gap 2, black arch and stage voids (x 560-740 y 440-610, 2-13 luma): faces turned in toward the spire's axis (`inward`, the dot of
- *    the face's normal with the way in) or down (vaults and soffits), within `core` m of the axis, take `inside` times the sky's light
- *    by day: the bounce off the lit stone and lawns that fills R-wv3-b's arches.
+ *  - gap 2, black arch voids (x 560-740 y 440-610, 2-13 luma): under the canopy (below `under` m over the base, eased over 2 m) and
+ *    within `core` m of the spire's axis (the crossing: the piers' inner faces, the arches' soffits and jambs, the statue and its
+ *    pedestal, the vault), every face but those turned out from the axis (`outward`, the dot of the normal with the way out, from
+ *    `away` m off the axis: the arches' spandrels and mouldings) takes `inside` times the sky's light by day: the bounce off the lit
+ *    stone and lawns that fills R-wv3-b's arches. Pass 1b (the scott1 capture: lifting every face turned in at any height, 6 times,
+ *    lit one pier's inner face as a pale slab and the upper stages' inner walls as pale panes, and left the rest of the crossing
+ *    black): the crossing whole, under the canopy only, 3.5 times; `sun` 1.3 to 1.2 and `shade` 0.82 to 0.85 (the sunlit column's
+ *    strips 131 at the box's p95, R-wv3-b's ratio about 100).
  *  All 1 after dark (the floodlit monument unchanged). ASSUMED, by eye off R-wv3-b; no triangles. */
-export const SCOTT_W29={sun:1.3,shade:.82,weather:[.62,1.3],cell:1.3,stretch:3.5,fade:[.2,.35],inward:[.2,.6],core:[5.6,6.4],inside:6} as const;
+export const SCOTT_W29={sun:1.2,shade:.85,weather:[.62,1.3],cell:1.3,stretch:3.5,fade:[.2,.35],outward:[.3,.7],away:[1.5,2.5],core:[4.6,5.4],under:16,inside:3.5} as const;
 /** W20 C2 (318381d5 baselines, both city scorers: from wv-scott-monument the buttresses end in plain prisms and thin spikes, the plinth,
  *  x 635-690 y 595-625, a plain dark box; R-wv3-b's buttresses rise off a stepped platform, every pinnacle crocketed and finialled):
  *  (pass 2: the slim shafts' and lesser pinnacles' crockets withdrawn, invisible from the frozen view, the w20 p1 landing scorer) each buttress base (the `baseHeight` m OSM blocks under `baseMax` m2) stands in `steps`, each
@@ -2141,12 +2146,13 @@ function scottW29Weather():string{const W=SCOTT_W29,f=(v:number)=>v.toFixed(3);
  float qw = mix( ${f(W.weather[0])}, ${f(W.weather[1])}, smoothstep( 0.2, 0.8, scottNoise( vScottW / vec3( ${f(W.cell)}, ${f(W.cell*W.stretch)}, ${f(W.cell)} ) + 19.7 ) ) );
  diffuseColor.rgb *= mix( 1.0, qw, qk * ( 1.0 - clamp( uScottNight, 0.0, 1.0 ) ) ); }
 `;}
-/** W29 C2: by day the sun up, the sky down on the body, and up on the faces turned in to the core (SCOTT_W29). Needs vScottW, vScottN. */
-function scottW29Light(axis:readonly [number,number]):string{const W=SCOTT_W29,f=(v:number)=>v.toFixed(3);
+/** W29 C2: by day the sun up, the sky down on the body, and up in the crossing under the canopy (SCOTT_W29). Needs vScottW, vScottN. */
+function scottW29Light(axis:readonly [number,number],base:number):string{const W=SCOTT_W29,f=(v:number)=>v.toFixed(3);
  return `
 { vec3 qn = normalize( vScottN ); vec2 qa = vec2( ${f(axis[0])}, ${f(axis[1])} ) - vScottW.xz; float qd = max( length( qa ), 0.001 );
- float qc = 1.0 - smoothstep( ${f(W.core[0])}, ${f(W.core[1])}, qd );
- float qin = qc * max( smoothstep( ${f(W.inward[0])}, ${f(W.inward[1])}, dot( qn.xz, qa / qd ) ), smoothstep( 0.3, 0.7, - qn.y ) );
+ float qc = ( 1.0 - smoothstep( ${f(W.core[0])}, ${f(W.core[1])}, qd ) ) * ( 1.0 - smoothstep( ${f(base+W.under)}, ${f(base+W.under+2)}, vScottW.y ) );
+ float qout = smoothstep( ${f(W.outward[0])}, ${f(W.outward[1])}, - dot( qn.xz, qa / qd ) ) * smoothstep( ${f(W.away[0])}, ${f(W.away[1])}, qd );
+ float qin = qc * ( 1.0 - qout );
  float qday = 1.0 - clamp( uScottNight, 0.0, 1.0 );
  reflectedLight.indirectDiffuse *= mix( 1.0, mix( ${f(W.shade)}, ${f(W.inside)}, qin ), qday );
  reflectedLight.directDiffuse *= mix( 1.0, ${f(W.sun)}, qday ); }`;}
@@ -2179,7 +2185,7 @@ ${facing.foot!==undefined&&facing.tip!==undefined?`float scottLift = mix( 1.0, m
 diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( ${F.even.map(f).join(', ')} ) * ( ${f(S.lift)} * scottLift ) / max( scottSoot( vScottW ), vec3( 0.01 ) ), ${f(F.evenness)} * scottUp );
 `:''}vec3 scottSky = mix( vec3( 1.0 ), vec3( ${F.bounce.map(v=>f(v*F.west)).join(', ')} )${facing.foot!==undefined&&facing.tip!==undefined?` * ( ${f(SCOTT_UPPER.up)} / scottLift )`:''}, scottDay * clamp( 1.0 - scottN.x, 0.0, 1.0 ) * ( 1.0 - clamp( scottN.y, 0.0, 1.0 ) ) );`:''))
    .replace('#include <emissivemap_fragment>',(facing&&facing.base!==undefined?scottW28(facing.base,facing.gables)+(facing.axis?scottW29Weather():''):'')+'#include <emissivemap_fragment>')
-   .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>\nreflectedLight.directDiffuse *= mix( ${f(S.sunDay)}, ${f(S.sun)}, clamp( uScottNight, 0.0, 1.0 ) );\nreflectedLight.indirectDiffuse *= mix( ${f(S.sky)}, 1.0, clamp( uScottNight, 0.0, 1.0 ) );${facing?'\nreflectedLight.indirectDiffuse *= scottSky;':''}${upper?`\nreflectedLight.indirectDiffuse *= mix( ${f(SCOTT_W26.day.sky)}, 1.0, clamp( uScottNight, 0.0, 1.0 ) );`:''}${upper?.base!==undefined?`\nreflectedLight.directDiffuse *= mix( ${f(SCOTT_W28.sun)}, 1.0, clamp( uScottNight, 0.0, 1.0 ) );`:''}${facing&&upper?.base!==undefined&&upper.axis?scottW29Light(upper.axis):''}`);};
+   .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>\nreflectedLight.directDiffuse *= mix( ${f(S.sunDay)}, ${f(S.sun)}, clamp( uScottNight, 0.0, 1.0 ) );\nreflectedLight.indirectDiffuse *= mix( ${f(S.sky)}, 1.0, clamp( uScottNight, 0.0, 1.0 ) );${facing?'\nreflectedLight.indirectDiffuse *= scottSky;':''}${upper?`\nreflectedLight.indirectDiffuse *= mix( ${f(SCOTT_W26.day.sky)}, 1.0, clamp( uScottNight, 0.0, 1.0 ) );`:''}${upper?.base!==undefined?`\nreflectedLight.directDiffuse *= mix( ${f(SCOTT_W28.sun)}, 1.0, clamp( uScottNight, 0.0, 1.0 ) );`:''}${facing&&upper?.base!==undefined&&upper.axis?scottW29Light(upper.axis,upper.base):''}`);};
  m.customProgramCacheKey=()=>`${key}+${SCOTT_SOOT_KEY}`;
  return m;
 }

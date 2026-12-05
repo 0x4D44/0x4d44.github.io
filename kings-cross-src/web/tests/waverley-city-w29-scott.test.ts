@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import * as City from '../src/waverley-city.ts';
 import {buildWaverleyCityLandmarks,scottSoot} from '../src/waverley-city.ts';
 
-type W29={sun:number;shade:number;weather:readonly number[];cell:number;stretch:number;fade:readonly number[];inward:readonly number[];core:readonly number[];inside:number};
+type W29={sun:number;shade:number;weather:readonly number[];cell:number;stretch:number;fade:readonly number[];outward:readonly number[];away:readonly number[];core:readonly number[];under:number;inside:number};
 const w29=()=>{const W=(City as unknown as {SCOTT_W29?:W29}).SCOTT_W29;assert.ok(W,'SCOTT_W29');return W;};
 const frag=(opts:Record<string,unknown>)=>{const m=(scottSoot as (m:THREE.Material,u?:unknown)=>THREE.Material)(new THREE.MeshLambertMaterial(),opts),
  s={vertexShader:THREE.ShaderLib.lambert.vertexShader,fragmentShader:THREE.ShaderLib.lambert.fragmentShader,uniforms:{}};m.onBeforeCompile(s as never,undefined as never);return s.fragmentShader;};
@@ -30,11 +30,12 @@ test('W29 C2 stone: by day the sun up and the sky down on the body, a two-sided 
  assert.ok(s.indexOf('qday')>s.indexOf('reflectedLight.directDiffuse *= mix( '+f((City as unknown as {SCOTT_W28:{sun:number}}).SCOTT_W28.sun)),'after the W28 sun');
 });
 
-test('W29 C2 voids: the faces turned in to the core (or down) within the core\'s reach, about the spire\'s axis',()=>{
- const W=w29();assert.ok(W.inside>=3&&W.core[0]>=5&&W.core[1]<=7,`inside ${W.inside}, core ${W.core}`); // piers 2.7-5.7 m out, the buttress towers from 7 m
- const s=frag(full);
+test('W29 C2 voids: the crossing under the canopy, within the core\'s reach of the spire\'s axis, all but the faces turned out',()=>{
+ const W=w29();assert.ok(W.inside>=2&&W.inside<=5&&W.core[1]<=5.6&&W.under<=18,`inside ${W.inside}, core ${W.core}, under ${W.under}`); // the arches' spandrels 3-4 m out, the buttress towers from 7 m; the canopy's vault from 15 m
+ const s=frag({...full,base:2});
  assert.ok(s.includes('vec2 qa = vec2( 1.000, 2.000 ) - vScottW.xz;'),'about the axis given');
- assert.ok(s.includes(`smoothstep( ${f(W.core[0])}, ${f(W.core[1])}, qd )`)&&s.includes('dot( qn.xz, qa / qd )')&&s.includes('- qn.y'),'inward or downward, within the core');
+ assert.ok(s.includes(`smoothstep( ${f(W.core[0])}, ${f(W.core[1])}, qd )`)&&s.includes(`smoothstep( ${f(2+W.under)}, ${f(2+W.under+2)}, vScottW.y )`),'within the core, under the canopy over the base');
+ assert.ok(s.includes(`smoothstep( ${f(W.outward[0])}, ${f(W.outward[1])}, - dot( qn.xz, qa / qd ) )`)&&s.includes('float qin = qc * ( 1.0 - qout );'),'not the faces turned out');
 });
 
 test('W29 C2: nothing without the base and axis (the other stone callers unchanged); the monument\'s geometry untouched',()=>{
