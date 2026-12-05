@@ -411,7 +411,7 @@ Zoo.chapter("stories", ["stories", "detect", "books", "audit", "facts", "attrib"
         " makers wrote on the same " + AT.per_model + " prompts, and each text was put to a regression that never saw its topic. It names the right model of the " +
         AT.models.length + " for " + p100(AT.right) + " of texts, where guessing would manage " + p100(AT.chance) + ", and the right maker for " + p100(AT.family_right) + ". " +
         "Two models at a time, a generation apart in one tier is easy: " + gens.map(pr).join(", ") + ". " +
-        (gem ? "Google’s two, a smaller and a larger model, less so (" + p100(gem.right) + "). " : "") +
+        (gem ? "Google’s two, " + nmp(gem.a) + " and " + nmp(gem.b) + ", less so (" + p100(gem.right) + "). " : "") +
         (run.length === 3 ? "Opus releases a few months apart blur more: 4.6 and 4.7 " + p100(run[0].right) + ", 4.7 and 4.8 " + p100(run[1].right) + ", 4.8 and 5.5 " + p100(run[2].right) + ". " : "") +
         (twin ? "Opus 5.5 and Fable 5.2 it can hardly tell apart (" + p100(twin.right) + ", where a coin manages 50%). " : "") +
         "What it cannot do is name the maker of a model it has never seen. Shown every other model, it gives the right maker for " + p100(unMean) + " of an unseen model’s texts on average, " +
