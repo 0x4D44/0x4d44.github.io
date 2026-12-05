@@ -1498,9 +1498,11 @@ export const WINDOW_GROUPS_GLSL=(()=>{const G=WINDOW_GROUPS,n=(x:number)=>x.toFi
  *  walls' own top storey (the `fabricAttic` attribute: 1 on a chosen face; the face's top, fabricAge.x, is in the walls' UV, the map's
  *  tile, CITY_TEXTURES.stone, of metres, so over its 3.6 m it is in storeys). Only past `far` m from the eye (faded in over the range), so
  *  a near wall keeps its windows. The band's windows are not lit at night (its emissive is cut), the dormers' are. ASSUMED shares, after
- *  R-wv3-c2. */
-export const ATTIC={share:.45,minStoreys:3.5,level:.3,dormer:.55,slate:.42,tint:[.9,.98,1.14],far:[250,320]} as const;
-export const atticBlock=(id:string):boolean=>((mixedHash(`${id}#attic`)>>>6)%1000)/1000<ATTIC.share;
+ *  R-wv3-c2. Pass 2 (own capture f2: at `slate` .42 the band read near-black, luma 37 where the roofs read about 48, and the hash `salt`
+ *  '#attic' left every large block facing the panorama, way/289728726, way/70836441, relation/1013995, unchosen, so the mid ridge did not
+ *  change): `slate` .56, `share` .45 to .5, and the salt '#attic32', which chooses 8 of the 13 largest ridge-front blocks (a mix, not all). */
+export const ATTIC={share:.5,salt:'#attic32',minStoreys:3.5,level:.3,dormer:.55,slate:.56,tint:[.9,.98,1.14],far:[250,320]} as const;
+export const atticBlock=(id:string):boolean=>((mixedHash(`${id}${ATTIC.salt}`)>>>6)%1000)/1000<ATTIC.share;
 export const ATTIC_GLSL=(()=>{const A=ATTIC,n=(x:number)=>x.toFixed(4),B=FACADE_WINDOWS.block,avg=new THREE.Color(CITY_TEXTURES.stone.average).toArray();return `
 #ifdef FABRIC_LOT
  float fabAtticSlate = 0.0;
