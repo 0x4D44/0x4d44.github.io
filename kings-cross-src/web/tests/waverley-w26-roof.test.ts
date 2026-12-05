@@ -51,7 +51,11 @@ test('W26 S1 item 2: the near slopes\' cassette bars fine and bright over darker
  assert.ok(fs.indexOf('waverley-roof-w26-bars-begin')>fs.indexOf('waverley-roof-w25-sun-end'),'after wave 25');
  // wave 27 pass 5 (own p5 capture: the bars lit whole rows along the glazing's UV seams, where fwidth of the map coordinate spikes): the
  // bars' and transoms' footprints come from the view-space position (continuous across the seams), never from the map coordinate
- {const chunk=between(fs,'waverley-roof-w26-bars');assert.ok(!/fwidth\(w26U\)/.test(chunk)&&/waverleyRoofBarFw\(w26U,w26Wf,w26Fw\)/.test(chunk)&&(chunk.match(/fwidth\(dot\(vViewPosition/g)??[]).length===2,'seam-free footprints');}
+ {const chunk=between(fs,'waverley-roof-w26-bars');
+  // wave 28 pass 3 (w28 roof p2 score: a dark smudge band where BASE had a lit lap, wv-waverley-bridge-east x 720-1000 y 520-570): the map's
+  // transoms, already at the pane's albedo (wave 12's barAlbedo), are not divided out again
+  assert.ok(!/w26Tex|w26Plan\.x\/2\.4/.test(chunk),'no division by the map transoms');
+ assert.ok(!/fwidth\(w26U\)/.test(chunk)&&/waverleyRoofBarFw\(w26U,w26Wf,w26Fw\)/.test(chunk)&&(chunk.match(/fwidth\(dot\(vViewPosition/g)??[]).length===2,'seam-free footprints');}
  const bars=fs.split('// waverley-roof-bars-begin')[1]!.split('// waverley-roof-bars-end')[0]!;
  const code=new Glsl(bars).snippet(between(fs,'waverley-roof-w26-bars').replaceAll('reflectedLight.directDiffuse','rlDirect').replaceAll('reflectedLight.indirectDiffuse','rlIndirect').replace(/directionalLights\[0\]\.direction/g,'sunDir'));
  const sun=[.293,.816,.497],east=[.371,.928,0],tile=[2.4,.6];

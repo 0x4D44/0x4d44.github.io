@@ -707,7 +707,11 @@ function w25SunFaceChunk():string{
 // a 1.2 m lap over the 0.3 m bars drew square cells once foreshortened), on 0.9 m columns; and where the bars are in, the transom glint
 // (WAVERLEY_ROOF_TRANSOM_GLINT, a lit line every 1.2 m: the BASE capture's cross lines, wv-roof-from-north-bridge x 700 y 497-533,
 // +14-20 luma over the glass) is taken back out after it is added (w28GlintOutChunk).
-export const WAVERLEY_W26_GLASS_BARS={near:[3,7] as const,maxPx:2.2,width:.05,lift:2.6,pane:.72,graze:[.3,.42] as const,lap:0,tex:[.02,.012] as const,texLift:.3,
+// Wave 28 pass 3 (w28 roof p2 score, LAND with one defect: "a soft dark band ~6-9 px wide crosses wv-waverley-bridge-east's near slope,
+// x 720-1000 y 520-570, ~10 luma under the glass, where BASE had a bright lap bar"; MEASURED 59-61 against 69-72 at x 850 y 545-551):
+// the map's transoms are already taken to the pane's albedo by wave 12's barAlbedo (every texel brighter than the pane is scaled to it),
+// so the wave 27 pass 2 division by `texLift` darkened a lap that was no longer lit; that division is withdrawn.
+export const WAVERLEY_W26_GLASS_BARS={near:[3,7] as const,maxPx:2.2,width:.05,lift:2.6,pane:.72,graze:[.3,.42] as const,lap:0,
  transom:{every:3.6,column:.9,width:.04,maxPx:1.2,lift:.45}} as const;
 function w26GlassBarsChunk():string{
  const B=WAVERLEY_W26_GLASS_BARS,C=WAVERLEY_W22_CASSETTE,S=WAVERLEY_W25_SUN_FACE,f=(v:number)=>v.toFixed(4);
@@ -730,13 +734,12 @@ function w26GlassBarsChunk():string{
   float w26Face = smoothstep(${f(B.graze[0])},${f(B.graze[1])},abs(dot(normalize(normal),normalize(vViewPosition))));
   float w26JointU = w26Plan.x/${f(C.joint.every)};
   float w26Joint = ${f(C.joint.lift)}*waverleyRoofBar(w26JointU,${f(C.joint.width/C.joint.every)})*(1.0-smoothstep(${f(C.mullionNear[0])},${f(C.mullionNear[1])},fwidth(w26JointU)));
-  float w26Tex = ${f(B.texLift)}*max(waverleyRoofBar(w26Plan.x/${f(WAVERLEY_STATION_TEXTURES.cassettes.tile[0])},${f(B.tex[0])}),waverleyRoofBar(w26Plan.x/${f(WAVERLEY_STATION_TEXTURES.cassettes.tile[0])}-0.5,${f(B.tex[1])}));
   float w27TFw = max(fwidth(dot(vViewPosition,w27Xv)),1e-5)/${f(B.transom.every)};
   float w27Col = floor(w26Plan.y/${f(B.transom.column)});
   float w27TU = w26Plan.x/${f(B.transom.every)}+0.5*(w27Col-2.0*floor(0.5*w27Col));
   float w27T = waverleyRoofBarFw(w27TU,min(${f(B.transom.width/B.transom.every)},${f(B.transom.maxPx)}*w27TFw),w27TFw);
   float w26Gate = w26Near*w26Face*WAVERLEY_SHEEN_DAY;
-  float w26K = mix(1.0,(${f(B.pane)}+${f(B.lift)}*w26Bar)/w26Was*(1.0+${f(B.lap)}*w26Joint)/(1.0+w26Joint)*(1.0+${f(B.lap)}*w26Tex)/(1.0+w26Tex)*(1.0+${f(B.transom.lift)}*w27T),w26Gate);
+  float w26K = mix(1.0,(${f(B.pane)}+${f(B.lift)}*w26Bar)/w26Was*(1.0+${f(B.lap)}*w26Joint)/(1.0+w26Joint)*(1.0+${f(B.transom.lift)}*w27T),w26Gate);
   reflectedLight.directDiffuse *= w26K;
   reflectedLight.indirectDiffuse *= w26K;
 }
