@@ -292,7 +292,7 @@ export function w28RoofNightUneven(): string {
  *  brighter, so under a lamp's pool the bars catch the light and the glass stays dark, and between pools both fall dark with the pool.
  *  Where a bar period closes under `near[0]` px the bars blend to their mean share (no speckle on the far rows), so far slopes take a
  *  little of the same darkening. Night program only (the day program's bytes are unchanged). ASSUMED. */
-export const WAVERLEY_W29_ROOF_NIGHT_BARS = { period: .3, width: .05, maxPx: 2, near: [3, 7] as const, pane: .5, lift: 2.2 } as const;
+export const WAVERLEY_W29_ROOF_NIGHT_BARS = { period: .3, width: .05, maxPx: 2, near: [3, 7] as const, pane: .35, lift: 2.4 } as const; // pass 3 (own r29a capture: at .5 / 2.2 the glass between the bars stayed tan, x 575-1040 y 485-540 median 91 -> 78)
 export function w29RoofNightBars(): string {
   const B = WAVERLEY_W29_ROOF_NIGHT_BARS;
   return `// waverley-roof-w29-night-bars-begin (wave 29, WAVERLEY_W29_ROOF_NIGHT_BARS)
