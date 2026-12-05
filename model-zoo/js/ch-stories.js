@@ -1,6 +1,6 @@
 /* Chapter: Stories. Ten free stories per model against ten-story human groups:
    a 2-D map of every story, two sameness measures, and per-model habits. */
-Zoo.chapter("stories", ["stories", "detect", "books", "audit", "facts", "attrib"], function (el, data) {
+Zoo.chapter("stories", ["stories", "detect", "books", "audit", "facts", "attrib", "techdoc"], function (el, data) {
   var h = Zoo.h, S = data.stories, G = S.groups || {}, NS = "http://www.w3.org/2000/svg";
 
   // detector.html renders only the detector and the library, in full; index.html shows the short version
@@ -458,6 +458,13 @@ Zoo.chapter("stories", ["stories", "detect", "books", "audit", "facts", "attrib"
           "Each half of the pair teaches it what the other half is not." }));
       }
     }
+    var TD = data.techdoc, tdB = TD && TD.before, tdF = TD && TD.fix;
+    if (tdB && tdF && tdF.after) el.appendChild(h("p", { class: "note", text: "Does that hold for other dry, formal writing? We took " + TD.n_human + " passages of prose from " + TD.books +
+      " printed technical books, " + TD.years[0] + " to " + TD.years[1] + ", and had four models write a passage on each one’s subject, as from the same book. " +
+      "At the " + FA + " line it accuses " + p100(tdB.false_alarms) + " of the human passages and catches " + p100(tdB.caught) + " of the model ones: technical prose is not accused the way the abstracts were, but the models’ technical writing slips past more often than their stories. " +
+      "Most of these books were scanned, and scanning leaves broken words that no model writes; of the " + tdB.n_digital + " passages from the books of 2007 on, which came as clean files, " + p100(tdB.false_alarms_digital) + " were accused, too few to say more. " +
+      "Shown half the books, human and model passages together, it catches " + p100(tdF.after.caught) + " of the model passages on the other half, against " + p100(tdF.before.caught) + " before, and accuses " +
+      p100(tdF.after.false_alarms) + " of their human passages, against " + p100(tdF.before.false_alarms) + ". Again, a few hundred examples of a kind of writing do most of the work." }));
     var P = D.probes;
     if (!P) return;
     function row(p, lv, human) { return P.rows.filter(function (r) { return r.probe === p && r.level === lv && r.human === human && r.set === "all" && !r.by; })[0]; }

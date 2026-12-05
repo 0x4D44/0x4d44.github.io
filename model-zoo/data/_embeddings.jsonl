@@ -747,3 +747,8 @@
 {"n": 100, "tokens": 37702, "cost": 0.00075404, "for": "attrib"}
 {"n": 100, "tokens": 38674, "cost": 0.00077348, "for": "attrib"}
 {"n": 99, "tokens": 36969, "cost": 0.00073938, "for": "attrib"}
+{"n": 100, "tokens": 34901, "cost": 0.0006980199999999999, "for": "techdoc"}
+{"n": 100, "tokens": 32209, "cost": 0.0006441800000000001, "for": "techdoc"}
+{"n": 100, "tokens": 35770, "cost": 0.0007153999999999999, "for": "techdoc"}
+{"n": 100, "tokens": 32535, "cost": 0.0006507, "for": "techdoc"}
+{"n": 94, "tokens": 30384, "cost": 0.0006076800000000001, "for": "techdoc"}

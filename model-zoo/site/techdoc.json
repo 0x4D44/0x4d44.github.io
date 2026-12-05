@@ -1,0 +1,49 @@
+{
+ "line": 0.6702,
+ "books": 28,
+ "n_human": 99,
+ "n_model": 395,
+ "writers": [
+  "gpt-4.1",
+  "gpt-5",
+  "claude-haiku-4-5-20251001",
+  "claude-sonnet-4-6"
+ ],
+ "years": [
+  1979,
+  2017
+ ],
+ "before": {
+  "false_alarms": 0.0303,
+  "caught": 0.7114,
+  "median_human": 0.0413,
+  "median_model": 0.876,
+  "auc": 0.9597,
+  "false_alarms_scanned": 0.0128,
+  "n_scanned": 78,
+  "false_alarms_digital": 0.0952,
+  "n_digital": 21
+ },
+ "fix": {
+  "books_shown": 14,
+  "n_shown": {
+   "human": 52,
+   "model": 207
+  },
+  "n_kept": {
+   "human": 47,
+   "model": 188
+  },
+  "before": {
+   "false_alarms": 0.0638,
+   "caught": 0.7234
+  },
+  "after": {
+   "line": 0.6822,
+   "false_alarms": 0.0426,
+   "caught": 0.9681,
+   "caught_rest": 0.8737
+  }
+ },
+ "cost": 2.8577
+}
