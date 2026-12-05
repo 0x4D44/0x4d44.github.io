@@ -677,11 +677,15 @@ export const LAWN_FLAT={reach:.25,flat:.75,wide:6,clamp:[.8,1.25] as const,soft:
  *  trees 64, path 79 (1.67, 1.35). So the lawn keeps about its value and takes the photo's hue: `east.sat` .78 to 1 (no
  *  desaturation) and `east.gain` (linear) toward (100,121,40); the bands `east.amp` .22 to .25; and the gardens' path darker
  *  (GARDEN_PATHS.tone), so lawn/path rises toward the photo's. ASSUMED gain and tone. */
-export const LAWN_MOWN={box:[-940,-60,-80,490] as const,width:5,soft:.3,amp:.12,fade:[.2,.45] as const,turf:{cells:[.9,2.7] as const,amp:.07,fade:[.6,1.6] as const},east:{x:-330,ease:10,amp:.25,sat:1,gain:[1.24,.98,.95] as const}} as const;
+/** W26 pass 2 (landing scorer, w26 p1: no visible stripes in wv-scott-monument, its lawn profile along y 700 BASE's within 3 levels; MEASURED
+ *  on f2b482e6: the 5 m bands swing over 140-160 px there, read as slope shading): `width` 5 to 3.5 m and `soft` .3 to .2 (within W20/W21's
+ *  pins, 3-6 m and .2-.5), so the bands read as mowing stripes; the East amplitude `east.amp` .25 to .2, W25's floor (own capture g: at .25
+ *  the 3.5 m bands alternated 28% in value, the lead's target 8-12%). ASSUMED. */
+export const LAWN_MOWN={box:[-940,-60,-80,490] as const,width:3.5,soft:.2,amp:.12,fade:[.2,.45] as const,turf:{cells:[.9,2.7] as const,amp:.07,fade:[.6,1.6] as const},east:{x:-330,ease:10,amp:.2,sat:1,gain:[1.24,.98,.95] as const}} as const;
 /** W25 C3 (both city baselines, 023634bf: at night the Scott lawn stays bright green): after dark a mown lawn near the eye (the cover's
  *  crispLawn mask) keeps `dark` of its albedo, desaturated to `sat` about its luminance, by the night level. ASSUMED; night only
  *  (waverley-night.ts adds it to the night program; the day program only defines WAVERLEY_CRISP_LAWN). */
-export const LAWN_NIGHT={dark:.7,sat:.9} as const; // pass 2 (landing scorer, w25 crag p1: lawn and path close in tone by night): the lawn keeps its green, so the blue-grey path reads against it // own capture p1: .55/.45 sank the lawn into the paths' tone
+export const LAWN_NIGHT={dark:.7,sat:.9,path:.8} as const; // W26 pass 2 (landing scorer, w26 p1: the darker Scott path (1,3,11) by night, its shape barely reading): the gardens' paths `path` lighter by the night level (night only) // pass 2 (landing scorer, w25 crag p1: lawn and path close in tone by night): the lawn keeps its green, so the blue-grey path reads against it // own capture p1: .55/.45 sank the lawn into the paths' tone
 /** W25 C6 (both city baselines, 023634bf: the Calton lane, panorama x 310-510, y 555-640, a stretched grey ramp, 100-125 m off and past
  *  STREET_NEAR's reach; MEASURED, Node raycast from the panorama eye): inside CALTON_VERGE's box, out to `far` m (eased between), the bare
  *  ground takes a grain at the lane's range and a darker tone, so it reads as a surfaced lane, not a blurred ramp (own capture p1b: the

@@ -469,6 +469,7 @@ const LAWN_NIGHT_GLSL = `
 // lawn-night-begin
 #ifdef WAVERLEY_CRISP_LAWN
 diffuseColor.rgb = mix( diffuseColor.rgb, ${LAWN_NIGHT.dark.toFixed(2)}*mix( vec3( dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ) ), diffuseColor.rgb, ${LAWN_NIGHT.sat.toFixed(2)} ), crispLawn*uStationLampLevel );
+diffuseColor.rgb *= 1.0 + ${LAWN_NIGHT.path.toFixed(2)}*gpOn*uStationLampLevel; // W26: the gardens' paths a touch lighter by night (LAWN_NIGHT.path)
 #endif
 // lawn-night-end`;
 export const CASTLE_NIGHT_ROCK = {names:['waverley-castle-crag','waverley-crag-scrub','waverley-ground-cover'] as readonly string[], down:[30,64] as const, foot:.45, across:.8, pools:[9,5]} as const;

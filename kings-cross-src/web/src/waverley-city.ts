@@ -241,27 +241,6 @@ export function cragPlug(b:Batch,ground:Pick<Terrain,'heightAt'>):void{
  for(let i=1;i<secs.length;i++)for(let k=1;k<4;k++)b.poly([secs[i-1][k-1],secs[i][k-1],secs[i][k],secs[i-1][k]],undefined,{facing:[0,.6,-1]});
  for(const s of [secs[0],secs.at(-1)!])b.poly(s,undefined,{facing:[s===secs[0]?-1:1,.3,0]});
 }
-/** W26 C1/C6 (city scorer s2, f3184577: the crag's end at castle view x 1157-1180, y 440-500 drops as one near-vertical slab, where
- *  R-wv3-a steps down to the right). MEASURED, Node projection from the frozen eye: that end is the crag's west face at x -745 to -760,
- *  z 295-345 (world y 34-53), where CASTLE_CRAG.box stops the runs and the 16 m DTM falls from 38 to 6 m between x -754 and -778.
- *  West of it, from z `z[0]` to `z[1]` in `sections` sections, a stepped spur in the crag's basalt: each `step` ([x, y]: the tread's
- *  outer edge and its height) behind a near-vertical riser `riser` m out from the tread before it, every point jittered up to `rough` m by
- *  section, its last point at the ground less `sink` m, the north end a face showing the steps (the frozen view looks south at it), the south end pressed into the ground, nothing under world y `floor` (the W7 crag test: the crag on the rock, over 15 m). ASSUMED form, after R-wv3-a. */
-export const CRAG_WEST_STEPS={z:[296,336] as [number,number],sections:6,top:[-744,47.5] as Pt,steps:[[-748,46.6],[-751.5,38.4],[-755,30.4]] as readonly Pt[],riser:.9,rough:.5,sink:1.5,floor:15.6} as const;
-export function cragWestSteps(b:Batch,ground:Pick<Terrain,'heightAt'>):void{
- const S=CRAG_WEST_STEPS,h=(x:number,z:number)=>ground.heightAt(x,z),secs:[number,number,number][][]=[];
- for(let i=0;i<=S.sections;i++){const z=S.z[0]+(S.z[1]-S.z[0])*i/S.sections,end=i===S.sections,j=(k:number)=>((Math.sin(z*12.9898+k*78.233)*43758.5453%1+1)%1-.5)*2*S.rough;
-  // the top, then per step its riser's foot (riser m out from the tread before) and its tread's outer edge, then the foot
-  const prof:Pt[]=[[S.top[0],S.top[1]+j(1)]];
-  for(const [k,[x,y]]of S.steps.entries()){if(k>0)prof.push([S.steps[k-1][0]-S.riser+j(10+k)*.5,y+.6+j(20+k)*.6]);prof.push([x+j(30+k),y+j(40+k)*.6]);}
-  const fx=S.steps.at(-1)![0]-S.riser;prof.push([fx,Math.max(S.floor,h(fx,z)-S.sink)]);
-  secs.push(prof.map(([x,y])=>[x,Math.max(S.floor,end?h(x,z)-S.sink:Math.max(y,h(x,z)-S.sink)),z] as [number,number,number]));}
- for(let i=1;i<secs.length;i++)for(let k=1;k<secs[i].length;k++)b.poly([secs[i-1][k-1],secs[i][k-1],secs[i][k],secs[i-1][k]],undefined,{facing:[-1,.6,0]});
- // own capture (w26g1: the north end pressed into the ground read as a pale leaning slab beside the crag): the north end stands as a
- // face showing the steps' profile, fanned from its inner foot (in the crag), the south end pressed into the ground behind the face;
- // (w26 d: at x -753 the spur stood 29 px clear of the crag's silhouette as a lone stack: its north end set 9 m east, on the crag's corner, its top 2.5 m higher to meet the corner's slope)
- {const n=secs[0],z=n[0][2];b.poly([[S.top[0],Math.max(S.floor,h(S.top[0],z)-S.sink),z],...n],undefined,{facing:[0,0,-1]});}
-}
 /** W23 C1/C6 (owner's ruling 2026-12-02 20:11: the crag rebuilt to R-wv3-a; both city scorers, d752f33c: the crag (30,34,32) at
  *  castle view x 1000-1150, y 420-480 and (48,59,33) at x 690-760, y 430-500, black facet plates at its crest, a brown texture stretched
  *  down the steep faces, a green band at the wall foot, a smeared floodlit band at night). One basalt for the drawn crag
@@ -333,12 +312,15 @@ export function cragWestSteps(b:Batch,ground:Pick<Terrain,'heightAt'>):void{
  *  .70-.80; on f3184577 the capture reads rock 65, walls 87-91, lawn 93 (.73, .70): the albedo and fill stay. A first pass lifted
  *  them (tone 106, fill 1.15) to luma 88, rock/walls 1.0 against the photo's .68: withdrawn. What does change: the west faces keep
  *  `west` .5 of the fill (was .45; the east shoulder, luma 52, .58 of the walls against the photo's shaded rock at .64); the wall-foot
- *  ledge scrub only east of `scrub.east` (world x, eased between; R-wv3-a has bare rock up to the western walls), and there the bared
- *  up-facing crest keeps `topFill` of the fill and above `crestBand` m is `crestTone` as light (it has the sun, and without the scrub
- *  it read over the walls), so it stays rock under the walls. ASSUMED. */
-export const CASTLE_BASALT={tone:[90,89,86] as const,warp:1.2,col:4,colVary:1.4,joint:.14,jointBreak:[.42,.62] as [number,number],jointRun:3.5,cleft:.45,cleftFill:.4,shelf:[4,9] as [number,number],lip:.3,undercut:.4,grade:.15,columnAmp:.1,patch:9,patchAmp:.1,lit:[.55,1.85] as [number,number],litAt:[.4,.65] as [number,number],fill:.85,sunGate:[.5,1.5] as [number,number],fillTint:[.93,.98,1.12] as const,west:.5,topFill:.3,crestTone:.7,crestBand:[51,57] as [number,number],westEase:[-.7,.2] as [number,number],topDim:.6,far:[450,800] as [number,number],wrap:1.2,flatten:.4,crest:45,crestFlat:.97,
+ *  ledge scrub only east of `scrub.edge` (world x, a clean edge wandering `scrub.wander` m; its clumps' edges `ledgeAt` .42-.52 to .45-.49,
+ *  so no translucent rim; R-wv3-a has bare rock up to the western walls), and there the bared crest (above `crestBand` m, west of
+ *  `crestWest`) takes the face's columns, joints and shelves and `crestTone` of the tone, by height and place only (own capture g: at .85 the
+ *  crest read 95, over the walls' 87; R-wv3-a's rock under the walls about .72 of them). ASSUMED.
+ *  Pass 2 (landing scorer, w26 p1): pass 1's fill cut and tone on up-facing rock (`topFill` .3, `crestTone` .7 by normal) stepped facet
+ *  by facet into a dark band of stretched facets: withdrawn for the jointing. */
+export const CASTLE_BASALT={tone:[90,89,86] as const,warp:1.2,col:4,colVary:1.4,joint:.14,jointBreak:[.42,.62] as [number,number],jointRun:3.5,cleft:.45,cleftFill:.4,shelf:[4,9] as [number,number],lip:.3,undercut:.4,grade:.15,columnAmp:.1,patch:9,patchAmp:.1,lit:[.55,1.85] as [number,number],litAt:[.4,.65] as [number,number],fill:.85,sunGate:[.5,1.5] as [number,number],fillTint:[.93,.98,1.12] as const,west:.5,crestTone:.6,crestBand:[51,57] as [number,number],crestWest:[-644,-636] as [number,number],westEase:[-.7,.2] as [number,number],topDim:.6,far:[450,800] as [number,number],wrap:1.2,flatten:.4,crest:45,crestFlat:.97,
  shelfTilt:.2,shelfDrop:.4,shelfThick:[.55,1.5] as [number,number],lipFade:12,jointDrop:.4,colSwing:5,recess:.45,recessShare:.34,recessRun:6,jointWander:[.5,1.8] as [number,number],jointLip:.5,lipBand:[1.15,2.6] as [number,number],grain:.1,grainCell:.6,litFlat:[.4,.35,.2] as [number,number,number],fillFoot:.3,fillFall:[52,68] as [number,number],recessDepth:[.12,.5] as [number,number],recessBand:6.5,recessWander:3,
- scrub:{halo:2.6,cleftCell:[2.5,1.2] as [number,number],cleftAt:[.42,.52] as [number,number],ledgeBias:.8,ledgeMid:.62,ledgeY:[52,56] as [number,number],ledgeCell:2.2,ledgeAt:[.42,.52] as [number,number],east:[-640,-624] as [number,number],tone:.9,dark:[.018,.032,.011] as const,light:[.05,.07,.026] as const}} as const;
+ scrub:{halo:2.6,cleftCell:[2.5,1.2] as [number,number],cleftAt:[.42,.52] as [number,number],ledgeBias:.8,ledgeMid:.62,ledgeY:[52,56] as [number,number],ledgeCell:2.2,ledgeAt:[.45,.49] as [number,number],edge:-636,wander:4,tone:.9,dark:[.018,.032,.011] as const,light:[.05,.07,.026] as const}} as const;
 const castleBasaltTone=()=>CASTLE_BASALT.tone.map(c=>Math.pow(c/255,2.2));
 /** The GLSL helpers both crag materials share (CASTLE_BASALT): a value noise and the basalt colour at a world point and normal. */
 function castleBasaltGlsl(map:string):string{
@@ -391,6 +373,10 @@ vec3 castleBasalt( vec3 w, vec3 n ) {
  vec3 q = w + ${B.warp.toFixed(2)}*vec3( castleBasaltNoise( w/5.0 ) - 0.5, 0.5*( castleBasaltNoise( w/5.0 + 2.3 ) - 0.5 ), castleBasaltNoise( w/5.0 + 7.1 ) - 0.5 );
  float wx = pow( abs( n.x ), 4.0 ), wz = pow( abs( n.z ), 4.0 ), ws = max( wx + wz, 1e-4 );
  float steepK = 1.0 - smoothstep( 0.6, 0.9, abs( n.y ) );
+ // W26 pass 2 (landing scorer, w26 p1: the bared crest under the western walls, x 800-1100, y 393-412, smooth with stretched facets):
+ // above crestBand m and west of crestWest (world x, eased) the crest takes the face's columns, joints and shelves too
+ float crestJ = smoothstep( ${B.crestBand[0].toFixed(1)}, ${B.crestBand[1].toFixed(1)}, w.y )*( 1.0 - smoothstep( ${B.crestWest[0].toFixed(1)}, ${B.crestWest[1].toFixed(1)}, w.x ) );
+ steepK = max( steepK, crestJ );
  // the face's strike: each vertical plane's own pattern, blended by how far the face turns to it
  float recX, recZ;
  vec4 c = ( castleBasaltCols( q.z, q.y, steepK, recX )*wx + castleBasaltCols( q.x + 61.7, q.y, steepK, recZ )*wz )/ws;
@@ -401,9 +387,9 @@ vec3 castleBasalt( vec3 w, vec3 n ) {
  float near = 1.0 - smoothstep( ${B.far[0].toFixed(1)}, ${B.far[1].toFixed(1)}, length( w - cameraPosition ) );
  float rec = near*( recX*wx + recZ*wz )/ws;
  rock *= mix( 1.0, ${B.recess.toFixed(2)}, rec );
- // W26 C6 (own capture p2: the up-facing crest under the walls (106,103,98), over the walls' 93-99, its light mostly the sky's): the
- // up-facing rock above world y crestBand is crestTone as light, eased by normal and height (no edge for a plate to show)
- rock *= mix( 1.0, ${B.crestTone.toFixed(2)}, smoothstep( 0.5, 0.88, n.y )*smoothstep( ${B.crestBand[0].toFixed(1)}, ${B.crestBand[1].toFixed(1)}, w.y ) );
+ // W26 C6: the bared western crest (crestJ) at crestTone, by height and place only (pass 2, landing scorer, w26 p1: a tone keyed to
+ // the normal stepped facet by facet, a dark band of stretched diagonal facets at castle view x 985-1085, y 393-412)
+ rock *= mix( 1.0, ${B.crestTone.toFixed(2)}, crestJ );
  // pass 3 (scorer: soft blotches inside the cells read as stretched texture): the fill flat per column face, under a fine grain
  // (near only, and gone as a grain cell falls under a pixel, so the far rock does not speckle)
  rock *= 1.0 + near*( 1.0 - smoothstep( 0.3, 1.0, fwidth( q.y )/${B.grainCell.toFixed(2)} ) )*${B.grain.toFixed(2)}*( castleBasaltHash( floor( q/${B.grainCell.toFixed(2)} ) ) - 0.5 );
@@ -420,7 +406,8 @@ vec3 castleBasalt( vec3 w, vec3 n ) {
  // (own capture p3b: at ledgeAt .34-.44 noise peaks left dark spots on the vertical faces, so .42-.52)
  float scL = near*smoothstep( ${B.scrub.ledgeY[0].toFixed(1)}, ${B.scrub.ledgeY[1].toFixed(1)}, w.y )*smoothstep( ${B.scrub.ledgeAt[0].toFixed(2)}, ${B.scrub.ledgeAt[1].toFixed(2)}, castleBasaltNoise( q/${B.scrub.ledgeCell.toFixed(2)} + 4.1 ) + ${B.scrub.ledgeBias.toFixed(2)}*( n.y - ${B.scrub.ledgeMid.toFixed(2)} ) );
  // W26 C6 (both city baselines, f3184577: the wall-foot scrub a continuous dark strip with pale chips, x 780-1100, y 405-425): east only
- scL *= smoothstep( ${B.scrub.east[0].toFixed(1)}, ${B.scrub.east[1].toFixed(1)}, w.x );
+ // pass 2 (landing scorer, w26 p1: the fade a translucent pale smear, x 755-785, y 403-417): a clean edge at scrub.edge m, wandering scrub.wander m
+ scL *= smoothstep( -0.3, 0.3, w.x - ${B.scrub.edge.toFixed(1)} + ${B.scrub.wander.toFixed(1)}*( castleBasaltNoise( vec3( w.y/3.0, w.z/3.0, 7.7 ) ) - 0.5 ) );
  vec3 scrub = ${B.scrub.tone.toFixed(2)}*mix( vec3( ${B.scrub.dark.map(v=>v.toFixed(3)).join(', ')} ), vec3( ${B.scrub.light.map(v=>v.toFixed(3)).join(', ')} ), castleBasaltNoise( q/0.9 + 2.0 ) );
  return mix( rock, scrub, max( scC, scL ) );
 }`;
@@ -437,9 +424,6 @@ const castleBasaltFill=(weight:string,world:string)=>`#if NUM_DIR_LIGHTS > 0
   fillK *= smoothstep( ${CASTLE_BASALT.sunGate[0].toFixed(2)}, ${CASTLE_BASALT.sunGate[1].toFixed(2)}, dot( directionalLights[ 0 ].color, vec3( 0.3333 ) ) );
   // W25 (scorers, 023634bf: R-wv3-a's west faces in shade): the faces turned west keep CASTLE_BASALT.west of the fill
   fillK *= mix( ${CASTLE_BASALT.west.toFixed(2)}, 1.0, smoothstep( ${CASTLE_BASALT.westEase[0].toFixed(2)}, ${CASTLE_BASALT.westEase[1].toFixed(2)}, ( vec4( normal, 0.0 ) * viewMatrix ).x ) );
-  // W26 C6 (own capture p1: under the lifted fill the up-facing crest under the walls, x 780-1100, y 405-425, read (120,116,110), over
-  // the walls' 93-99): the up-facing rock keeps CASTLE_BASALT.topFill of the fill (it has the sun), so the lift falls on the faces
-  fillK *= mix( 1.0, ${CASTLE_BASALT.topFill.toFixed(2)}, smoothstep( 0.5, 0.88, ( vec4( normal, 0.0 ) * viewMatrix ).y ) );
   reflectedLight.directDiffuse *= 1.0 - ${weight} * ${CASTLE_BASALT.topDim.toFixed(2)} * smoothstep( 0.55, 0.9, ( vec4( normal, 0.0 ) * viewMatrix ).y );
   reflectedLight.indirectDiffuse += ${weight} * fillK * mix( ${CASTLE_BASALT.lit[0].toFixed(2)}, ${CASTLE_BASALT.lit[1].toFixed(2)}, castleBasaltLit ) * ${CASTLE_BASALT.fill.toFixed(3)} * directionalLights[ 0 ].color * vec3( ${CASTLE_BASALT.fillTint.map(v=>v.toFixed(2)).join(', ')} ) * BRDF_Lambert( diffuseColor.rgb ); }
 #endif`;
@@ -1861,8 +1845,6 @@ gablets(ring,sb+t.top);pinnacles(below,y,ring,k<SCOTT_TIERS.length-1);if(k<SCOTT
  const crag=new Batch({colored:true}),wallsFrom=monuments.positions.length;castleWalls(monuments,LANDUSE.castleWalls,ground,crag,castleBuildingAt(),cragScrub);castleBattery(monuments,ground);
  // W24 C1: the rock ridge over the north curtain's foot (CRAG_PLUG), only where the Castle's crag is drawn (not over a test stub's ground)
  if(crag.count)cragPlug(crag,ground);
- // W26 C1/C6: the stepped spur off the crag's west end (CRAG_WEST_STEPS)
- if(crag.count)cragWestSteps(crag,ground);
  for(let i=wallsFrom;i<monuments.positions.length;i+=3)if(inCastle([monuments.positions[i],monuments.positions[i+2]]))for(let k=0;k<3;k++)monuments.colors[i+k]*=CASTLE_TONE.walls[k]*CASTLE_RUBBLE.curtain[k];
  // (the white marble statue under the Scott canopy is drawn with the monument above; W15 C2, both city scorers: the front arch "a
  // solid dark recess", where in R-wv3-b the statue sits under the open canopy: on the canopy's axis (the spire part's centre), not
