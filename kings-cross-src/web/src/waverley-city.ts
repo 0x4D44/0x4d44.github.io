@@ -152,9 +152,10 @@ export const ringSide=(r:readonly Pt[]):number=>{let s=0;for(let i=0;i<r.length;
  *  tone, on one unlit texel). */
 /** pass 2b (own capture f3: the front, one whole bay at about 5 px, read as plain stone, the sash lost in the mip): the front shows the
  *  middle `u`, `v` of the bay, the sash filling most of it under a thin surround, toned `glass` (pass 2c, own capture f4: still luma 87,
- *  a blank box at 5 px; the glass's blue-grey, so the face reads as a dark sash under its stone gable); the cheeks take the slope's normal (`cheekNormal`:
+ *  a blank box at 5 px; so the face reads as a dark sash under its stone gable; grey, not blue-grey, so the block's walls keep their one
+ *  hue, the W21 named-block rule, waverley-city-w21-fabric.test.ts); the cheeks take the slope's normal (`cheekNormal`:
  *  ROOF_STOREY's 50 degree pitch, sin and cos). ASSUMED. */
-export const STOREY_DORMER={u:[.22,.78],v:[.18,.97],glass:[.5,.54,.62],cheekNormal:[Math.sin(ROOF_STOREY.pitchDeg*Math.PI/180),Math.cos(ROOF_STOREY.pitchDeg*Math.PI/180)]} as const;
+export const STOREY_DORMER={u:[.22,.78],v:[.18,.97],glass:[.56,.56,.56],cheekNormal:[Math.sin(ROOF_STOREY.pitchDeg*Math.PI/180),Math.cos(ROOF_STOREY.pitchDeg*Math.PI/180)]} as const;
 function storeyDormer(walls:Batch,ashlar:Batch,tops:Batch,d:{x:number;z:number;y:number;n:Pt},at:(x:number,z:number)=>number,color:Rgb,slates:Rgb,
  attrs:{seed:number;wallWindowData:number[];fabricLot:number[];fabricAge:number[]}):void{
  const front=new Batch({colored:true}),k0=tops.positions.length/3;dormer(front,tops,d,at,color);
