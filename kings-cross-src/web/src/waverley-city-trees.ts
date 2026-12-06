@@ -134,14 +134,21 @@ export const CONE={from:-.85,top:.1,size:.4} as const;
  *  or cedar), over the unit height -1 to 1; the crowns' program (leafBreakup, CONE) tapers it to a point, so the outline is a tiered cone.
  *  Sides only (drawn double-sided): 2 x sides x tiers faces. ASSUMED. */
 // p2 scorer: a slimmer cone read as a mast, an obelisk sliver or a leaning shard, so a conifer is at most `aspect` times as tall as its foot is wide
-export const CONIFER={tiers:3,sides:6,waist:.45,aspect:3} as const;
+/** W35 C3 (both city baselines, 27fa62cf: the Scott view's conifer, x 890-945, y 505-700, "smooth stacked cones"): the skirts are now
+ *  `tiers` sprays of drooping boughs, one leaf quad each (leafSprites' program, so it wears the same leaves as the trees beside it), up the
+ *  axis: each a ragged tent `tall` of the crown's height, shaded from `shade[0]` under the tent above to `shade[1]` at its fringe, the
+ *  upper ones `stand` radii nearer the eye. Tint (linear, over LEAF_FAMILY) ASSUMED: the darkest, bluest leaf. 32 faces, 36 before. */
+export const CONIFER={tiers:16,sides:1,aspect:3,tall:.2,stand:.35,shade:[.5,1.3],tint:[.34,.5,.8]} as const;
 export function coniferGeometry():THREE.BufferGeometry{
- const C=CONIFER,pos:number[]=[],nor:number[]=[],idx:number[]=[];
- for(let k=0;k<C.tiers;k++){const y0=-1+2*k/C.tiers,y1=-1+2*(k+1)/C.tiers,b=pos.length/3,slope=(1-C.waist)/(y1-y0);
-  for(let i=0;i<=C.sides;i++){const a=i/C.sides*Math.PI*2+k*.5,cx=Math.cos(a),cz=Math.sin(a),l=Math.hypot(1,slope);
-   pos.push(cx,y0,cz,cx*C.waist,y1,cz*C.waist);nor.push(cx/l,slope/l,cz/l,cx/l,slope/l,cz/l);}
-  for(let i=0;i<C.sides;i++){const p=b+i*2;idx.push(p,p+1,p+2,p+1,p+3,p+2);}}
- const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));g.setIndex(idx);
+ const C=CONIFER,pos:number[]=[],nor:number[]=[],cor:number[]=[],idx:number[]=[],n=C.tiers*C.sides;
+ for(let k=0;k<n;k++){const y=-1+2*k/(n-1),u=(y-CONE.from)/(1-CONE.from),s=Math.max(0,Math.min(1,u)),cone=1+(CONE.top-1)*s*s*(3-2*s);
+  // the taper is the sprays' own (straight-sided, no two alike): the program's shrink (CONE) is divided out
+  const size=(.16+.84*(1-y)/2)*(k%2?.86:1)/Math.max(cone,CONE.size),a=k*2.4,r=.14*(1-y)/2,b=k*4;
+  for(const [x,v]of[[-1,-1],[1,-1],[1,1],[-1,1]]){pos.push(Math.cos(a)*r,y,Math.sin(a)*r);nor.push(0,1,0);cor.push(x,v,size);}
+  idx.push(b,b+1,b+2,b,b+2,b+3);}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));
+ g.setAttribute('leafCorner',new THREE.Float32BufferAttribute(cor,3));g.setIndex(idx);
+ g.boundingSphere=new THREE.Sphere(new THREE.Vector3(),1.6);g.boundingBox=new THREE.Box3(new THREE.Vector3(-1.25,-1.25,-1.25),new THREE.Vector3(1.25,1.25,1.25));
  return g;
 } // pass 7 (own capture: at size .15 the tip clump floated free above a conifer in wv-scott-monument)
 /** Trunk radius (m) for a tree's height: a mature park tree is some 0.5-0.8 m across at 10-14 m (ASSUMED), so the trunk shows under the crown. */
@@ -354,7 +361,7 @@ export const LEAF_TIGHT={ragged:.3,fray:.14,inset:.14} as const;
  *  from `px[1]`, so no far speckle. `pull`: the clumps stand that share of the crown's radius toward the eye, at most `pullMax` m, so a
  *  trunk runs up into its leaves, not over them. `skirt`: a near castle-side tall crown `from` m or more in radius (the castle view's giant, on a bare post, x
  *  184-208, y 486-650) has its lower clumps' centres `drop` further down; the slimmer birch keeps its bole. ASSUMED. */
-export const LEAF_MASS={bough:{cell:1.9,bump:.7,lit:1.3,dark:.74,top:.4},sprays:[.8,.27,.09],tone:[.68,1.38],tilt:.9,px:[1.3,3.2],pull:.8,pullMax:2.5,skirt:{drop:.45,from:2.6}} as const;
+export const LEAF_MASS={bough:{cell:1.9,bump:.7,lit:1.3,dark:.74,top:.4},sprays:[.8,.27],tone:[.66,1.4],tilt:.8,px:[1.6,3.6],pull:.8,pullMax:2.5,skirt:{drop:.45,from:2.6}} as const;
 /** W34 C3: the rims. The break is a noise of the angle round the clump alone, so the outline is one star-shaped line: no fleck can stand
  *  off it and no pinhole open in it. `teeth` of the radius, `scale` cells, at the leaf's size. ASSUMED. */
 export const LEAF_RIM={grow:1.08,edge:.05,max:.99,teeth:.14,scale:14,detailPx:[6,16]} as const;
@@ -363,6 +370,11 @@ export const LEAF_RIM={grow:1.08,edge:.05,max:.99,teeth:.14,scale:14,detailPx:[6
  *  `far` m its own luminance again (own capture t3: the overview's woods, all lifted, sank into their lawns). After dark every
  *  crown but the castle side's (CANOPY_NIGHT) falls to `night` of its own grey: no source lights it. ASSUMED. */
 export const LEAF_FAMILY={from:2,pull:.75,hue:[.78,1.14,.25],lum:.13,spread:.38,far:[250,500],night:.3} as const;
+/** W35 C3 (both city baselines, 27fa62cf: the castle view's crowns, x 380-1280, y 430-640, "nearly one bright yellow-green"; R-wv3-a "mixes
+ *  dark, olive and bare trees"). By day a castle-side tree takes a species tint (linear, over LEAF_FAMILY's lime), the trees of one `cell`
+ *  m square alike so a species stands in a group, each tree's own light `vary` either way. Shares by `upTo`. Tints from R-wv3-a, MEASURED (mean
+ *  sRGB): lime 104,127,58; birch 119,135,76; right-hand olive 103,111,63; dark holly 46,67,39; the budding trees 140,147,106. ASSUMED shares. */
+export const LEAF_SPECIES={cell:11,vary:.1,kinds:[{upTo:.28,tint:[.95,.95,1.5]},{upTo:.5,tint:[.66,.78,1.5]},{upTo:.7,tint:[.82,.66,1.35]},{upTo:.9,tint:[.3,.42,.8]},{upTo:1,tint:[1.2,1.02,2.7]}]} as const;
 /** leafBreakup, for spriteCrownGeometry's clouds: each clump's quad turned to face the eye in world space (and mapped back through the
  *  instance, so every later chunk sees an ordinary vertex), its normal tilted out at its corners, its outline cut to leaf clumps. */
 export function leafSprites<M extends THREE.Material>(m:M,tight=false):M{
@@ -371,9 +383,9 @@ export function leafSprites<M extends THREE.Material>(m:M,tight=false):M{
  // own capture (p1b): the rim's alpha was also stored in the frame, so a partly covered rim pixel showed the page through it (a pale
  // outline round every clump, plainest at night). The colour overwrites as an opaque draw would; the frame's alpha is kept as it was
  m.blending=THREE.CustomBlending;m.blendEquation=THREE.AddEquation;m.blendSrc=THREE.OneFactor;m.blendDst=THREE.ZeroFactor;m.blendSrcAlpha=THREE.ZeroFactor;m.blendDstAlpha=THREE.OneFactor;
- const before=m.onBeforeCompile,key=m.customProgramCacheKey(),C=LEAF_CLUMP,K=CANOPY_CLUMPS,A=LEAF_MASS,R=LEAF_RIM,Y=LEAF_FAMILY,f=(v:number)=>v.toFixed(3);
+ const before=m.onBeforeCompile,key=m.customProgramCacheKey(),C=LEAF_CLUMP,K=CANOPY_CLUMPS,A=LEAF_MASS,R=LEAF_RIM,Y=LEAF_FAMILY,Z=LEAF_SPECIES,f=(v:number)=>v.toFixed(3);
  m.onBeforeCompile=(sh,r)=>{before.call(m,sh,r);
-  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 leafCorner;\nvarying vec2 vLeafUV;\nvarying float vLeafSeed;\nvarying float vLeafCastle;\nvarying float vLeafEast;\nvarying float vLeafTree;\nvarying vec3 vLeafCr;')
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 leafCorner;\nvarying vec2 vLeafUV;\nvarying float vLeafSeed;\nvarying float vLeafCastle;\nvarying float vLeafEast;\nvarying float vLeafTree;\nvarying vec3 vLeafCr;\nvarying vec4 vLeafTint;')
    .replace('#include <morphtarget_vertex>',`#include <morphtarget_vertex>
  { mat4 leafMI = modelMatrix;
  #ifdef USE_INSTANCING
@@ -381,6 +393,8 @@ export function leafSprites<M extends THREE.Material>(m:M,tight=false):M{
  #endif
   vec3 leafC = ( leafMI * vec4( transformed, 1.0 ) ).xyz;
   float leafS = 0.5 * ( length( leafMI[ 0 ].xyz ) + length( leafMI[ 2 ].xyz ) ), leafSy = clamp( length( leafMI[ 1 ].xyz ), 0.8 * leafS, 1.6 * leafS );
+  if ( leafCone > 0.5 ) leafSy = ${f(CONIFER.tall)} * length( leafMI[ 1 ].xyz ); // W35 C3: a spray's height
+  vec3 leafC0 = leafC;
   float leafOpenC = 0.0;
   vec3 leafRight = vec3( viewMatrix[ 0 ][ 0 ], viewMatrix[ 1 ][ 0 ], viewMatrix[ 2 ][ 0 ] ), leafUpV = vec3( viewMatrix[ 0 ][ 1 ], viewMatrix[ 1 ][ 1 ], viewMatrix[ 2 ][ 1 ] );
   float leafK = max( leafConeW, ${f(CONE.size)} );
@@ -404,33 +418,51 @@ export function leafSprites<M extends THREE.Material>(m:M,tight=false):M{
    leafK *= mix( 1.0, leafSizeC, leafOpenC );
    // W32 C3: an East crown's clumps a little larger, their rims drawn in (EAST_RIM)
    leafK *= mix( 1.0, ${f(EAST_RIM.grow)}, vLeafEast );
-   leafK *= ${f(R.grow)}; }
+   leafK *= ${f(R.grow)};
+   // W35 C3: the castle side's species (LEAF_SPECIES)
+   { vec3 leafSp = vec3( 1.0 );
+    float leafH = leafHashV( vec3( floor( leafO.xz / ${f(Z.cell)} ) + 0.5, 3.7 ) );
+${[...Z.kinds].reverse().map(k=>`    if ( leafH < ${f(k.upTo)} ) leafSp = vec3( ${k.tint.map(f).join(', ')} );`).join('\n')}
+    leafSp *= 1.0 + ${f(Z.vary)} * ( 2.0 * leafHashV( floor( leafO ) + 0.5 ) - 1.0 );
+    vLeafTint = vec4( mix( vec3( 1.0 ), leafSp, leafBox * step( ${f(Y.from)}, length( leafMI[ 1 ].xyz ) ) ), leafCone ); }
+   // W35 C3: a conifer's sprays keep their own place and size (CONIFER)
+   if ( leafCone > 0.5 ) { leafK = max( leafConeW, ${f(CONE.size)} ); leafC = leafC0; vLeafEast = 0.0; vLeafCastle = 0.0; vLeafTint.rgb = vec3( ${CONIFER.tint.map(f).join(', ')} ); } }
   vec3 leafP = leafC + leafRight * leafCorner.x * leafCorner.z * leafS * leafK + leafUpV * leafCorner.y * leafCorner.z * leafSy * leafK;
   // W34 C3: where the corner stands in its crown, in the crown's own ellipsoid as the eye sees it; one place for every clump (LEAF_MASS)
   leafP += normalize( cameraPosition - leafMI[ 3 ].xyz ) * min( ${f(A.pull)} * leafS, ${f(A.pullMax)} );
+  leafP += leafCone * ${f(CONIFER.stand)} * position.y * leafS * normalize( cameraPosition - leafMI[ 3 ].xyz );
   vec3 leafV = ( viewMatrix * vec4( leafP, 1.0 ) ).xyz;
   vec3 leafVO = ( viewMatrix * leafMI[ 3 ] ).xyz;
   vec2 leafPl = leafV.xy * leafVO.z / min( leafV.z, -0.1 ) - leafVO.xy; // along the eye's ray to the crown's own depth
-  vLeafCr = vec3( leafPl / vec2( leafS, 0.5 * length( leafMI[ 1 ].xyz ) + 0.55 * leafSy ), leafS );
+  vLeafCr = vec3( leafPl / vec2( leafS, mix( 0.5 * length( leafMI[ 1 ].xyz ) + 0.55 * leafSy, 1.1 * length( leafMI[ 1 ].xyz ), leafCone ) ), leafS );
   vLeafTree = step( ${f(Y.from)}, length( leafMI[ 1 ].xyz ) );
   transformed = ( inverse( leafMI ) * vec4( leafP, 1.0 ) ).xyz;
   vLeafW = leafMI[ 3 ].xyz + leafRight * leafPl.x + leafUpV * leafPl.y; vLeafUp = 0.6 * vLeafCr.y; vLeafUV = leafCorner.xy; vLeafSeed = fract( dot( leafC, vec3( 0.1373, 0.2711, 0.4193 ) ) ); }`);
   sh.uniforms.uLeafNight=windowNight;
-  sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>\nvarying vec2 vLeafUV;\nvarying float vLeafSeed;\nvarying float vLeafCastle;\nvarying float vLeafEast;\nvarying float vLeafTree;\nvarying vec3 vLeafCr;\nuniform float uLeafNight;\nfloat leafAlpha = 1.0;
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>\nvarying vec2 vLeafUV;\nvarying float vLeafSeed;\nvarying float vLeafCastle;\nvarying float vLeafEast;\nvarying float vLeafTree;\nvarying vec3 vLeafCr;\nvarying vec4 vLeafTint;\nuniform float uLeafNight;\nfloat leafAlpha = 1.0;
 vec3 leafHash3( vec3 p ) { p = fract( p * vec3( 0.1031, 0.1030, 0.0973 ) ); p += dot( p, p.yxz + 33.33 ); return fract( ( p.xxy + p.yxx ) * p.zyx ); }
 const mat3 leafTurn = mat3( 0.0, 0.8, 0.6, -0.8, 0.36, -0.48, -0.6, -0.48, 0.64 ); // the cells' lattice off the world's axes
-vec4 leafCell( vec3 p, out vec3 id ) { // W34 C3: from the nearest cell's centre (xyz), and how far (w), in cells; the cell's own seeds
+vec4 leafCell( vec3 p, out vec3 id ) { // W34 C3: from the nearest cell's centre (xyz), and how far (w), in cells; the cell's own seeds. W35 C3 (both city baselines: the panorama's near crowns "hard angular facets"): the cells shade into each other, and one is let go before the lattice drops it, so no straight cut shows
  vec3 x = leafTurn * p + 0.3 * sin( p.yzx * 2.3 );
  vec3 b = floor( x - 0.5 );
- vec4 best = vec4( 0.0, 0.0, 0.0, 9.0 );
+ vec3 t = x - 0.5 - b;
+ vec4 sum = vec4( 0.0 );
+ vec3 ids = vec3( 0.0 );
+ float all = 1e-6;
  for ( int k = 0; k < 8; k ++ ) {
-  vec3 c = b + vec3( float( k & 1 ), float( ( k >> 1 ) & 1 ), float( k >> 2 ) );
-  vec3 h = leafHash3( c );
-  vec3 o = x - c - 0.5 - 0.9 * ( h - 0.5 );
+  vec3 g = vec3( float( k & 1 ), float( ( k >> 1 ) & 1 ), float( k >> 2 ) );
+  vec3 h = leafHash3( b + g );
+  vec3 o = t - g - 0.9 * ( h - 0.5 );
+  vec3 a = mix( 1.0 - t, t, g );
   float d = dot( o, o );
-  if ( d < best.w ) { best = vec4( o, d ); id = h; }
+  float w = a.x * a.y * a.z * exp( -14.0 * d );
+  sum += w * vec4( o, d );
+  ids += w * h;
+  all += w;
  }
- return vec4( best.xyz * leafTurn, sqrt( best.w ) ); }`)
+ id = ids / all;
+ sum /= all;
+ return vec4( sum.xyz * leafTurn, sqrt( sum.w ) ); }`)
    // W20 C3: the rim's coverage (LEAF_SOFT) is the fragment's alpha, which alphaToCoverage turns into MSAA samples
    .replace('#include <opaque_fragment>','diffuseColor.a *= leafAlpha;\n#include <opaque_fragment>')
    .replace('#include <color_fragment>',`#include <color_fragment>
@@ -442,6 +474,7 @@ vec4 leafCell( vec3 p, out vec3 id ) { // W34 C3: from the nearest cell's centre
   leafHue = max( vec3( 0.0 ), mix( vec3( 1.0 ), leafHue, 1.0 / ( 1.0 - ${f(TAPER.desat)} * vLeafTall ) ) ); // the tall crowns' later grey (TAPER.desat) made up
   float leafDark = clamp( uLeafNight, 0.0, 1.0 );
   diffuseColor.rgb = mix( diffuseColor.rgb, leafHue * ${f(Y.lum)} * pow( leafL / ${f(Y.lum)}, mix( ${f(Y.spread)}, 1.0, smoothstep( ${f(Y.far[0])}, ${f(Y.far[1])}, length( vLeafW - cameraPosition ) ) ) ), vLeafTree * ( 1.0 - leafDark ) );
+  diffuseColor.rgb *= mix( vec3( 1.0 ), vLeafTint.rgb, 1.0 - leafDark ); // W35 C3: LEAF_SPECIES, CONIFER.tint
   diffuseColor.rgb = mix( diffuseColor.rgb, vec3( leafL * ${f(Y.night)} ), leafDark * ( 1.0 - vLeafCastle ) ); }`)
    .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
  // W8 C3: a clump's leaves, its rim broken into smaller clumps where it is big enough on screen to show them (LEAF_CLUMP)
@@ -470,6 +503,14 @@ vec4 leafCell( vec3 p, out vec3 id ) { // W34 C3: from the nearest cell's centre
   { float leafE = 1.0 - leafR + leafDetail * ${f(rim.ragged)} * ( leafCut - 0.5 ) - ${f(C.edge)};
    leafE = mix( leafE, min( leafE - ${f(rim.inset)}, ${f(EAST_RIM.max)} - length( vLeafUV ) ), vLeafEast );
    leafE = min( leafE - ${f(R.edge)} * leafDetail * ( 1.0 - vLeafEast ), ${f(R.max)} - length( vLeafUV ) ); // W34 C3: no rim past its quad, whose edge would cut it straight (LEAF_RIM). W32 C3: an East clump's rim inside its quad, round (EAST_RIM)
+   // W35 C3: a conifer's spray, a tent of boughs drooping to a ragged fringe (CONIFER)
+   if ( vLeafTint.w > 0.5 ) {
+    vec3 leafT = vec3( vLeafUV * vec2( 5.5, 2.5 ), vLeafSeed * 31.0 );
+    float leafJ = 0.6 * leafNoise( leafT ) + 0.4 * leafNoise( leafT * 2.3 + 4.0 ) - 0.5;
+    leafE = min( 0.06 + 0.44 * ( 1.0 - vLeafUV.y ) - abs( vLeafUV.x ) + 0.3 * leafJ, vLeafUV.y + 0.5 + 0.35 * abs( vLeafUV.x ) + 0.7 * leafJ );
+    leafE = min( leafE, ${f(R.max)} - max( abs( vLeafUV.x ), abs( vLeafUV.y ) ) );
+    diffuseColor.rgb *= mix( ${f(CONIFER.shade[1])}, ${f(CONIFER.shade[0])}, smoothstep( -0.7, 0.4, vLeafUV.y + 0.3 * leafJ ) );
+   }
    leafAlpha = clamp( 0.5 + leafE / ( max( ${f(LEAF_SOFT.px)} * smoothstep( ${f(LEAF_SOFT.radiusPx[0])}, ${f(LEAF_SOFT.radiusPx[1])}, 1.0 / leafPx ), 1e-3 ) * leafPx ), 0.0, 1.0 ); // own capture (p1c): over fwidth( leafE ), the rim noise's own slope, a far crown's small clumps went half see-through (the overview's woods washed out); over the clump radius's span of a pixel the ramp stays px wide
    if ( leafAlpha <= 0.0 ) discard; }
   // W19 C3: a castle-side tree's clumps lit on top, its underside shaded, the near trees' leaves (CANOPY_CLUMPS)

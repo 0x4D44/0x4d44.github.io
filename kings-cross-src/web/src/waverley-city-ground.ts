@@ -14,7 +14,7 @@
 import {onSalisburyFace} from './waverley-salisbury.ts';
 import {hillGrass} from './waverley-hill-grass.ts'; // W34 C6/C3
 import * as THREE from 'three';
-import {leafColour,crownShape,trunkRadius,spriteCrownGeometry,leafSprites,LEAF_SPRITES,barkColour,barkNight,SPECIES,BARK_PALETTE,coniferGeometry,leafBreakup,CONIFER,castleCanopyTone,crownLow,CROWN_LOW,leafBloom} from './waverley-city-trees.ts';
+import {leafColour,crownShape,trunkRadius,spriteCrownGeometry,leafSprites,LEAF_SPRITES,barkColour,barkNight,SPECIES,BARK_PALETTE,coniferGeometry,CONIFER,castleCanopyTone,crownLow,CROWN_LOW,leafBloom} from './waverley-city-trees.ts';
 import type {Pt} from '../../core/geo.ts';
 import {buildTerrainMesh} from '../../core/terrain.ts';
 import type {Terrain} from '../../core/terrain.ts';
@@ -833,6 +833,10 @@ export const STREET_NEAR={near:[50,80],bare:.25,edge:[.015,.05],crisp:.85,cells:
  *  lilac (112,97,104); the sun's warmth and the sky's blue fill taken out per channel, for about (95,95,92) in sun), still under the
  *  painted paths by W22's margin. ASSUMED. */
 export const GARDEN_PATHS={box:[-330,-60,-80,160] as const,width:2.5,half:1.15,tone:[.292,.302,.316] as const,grain:{cell:.45,amp:.07},wear:{cell:3.5,amp:.1},edge:{width:.5,lift:.12,cell:1.3,break:5},patch:{cell:11,amp:.1}} as const;
+/** W35 C3 (both city baselines, 27fa62cf: the Scott path "a flat kerbless ribbon"; R-wv3-b's paths have a thin pale stone edging): a drawn
+ *  path's outer `width` m is a stone edging (`tone`, sRGB), sunk under the turf where a `cell` m noise falls under `sunk`; inside it the
+ *  tarmac is worn `gutter` darker over `in` m; none where a pixel spans more than `fade` m. ASSUMED. */
+export const GARDEN_KERB={width:.17,tone:[.4,.385,.35] as const,cell:1.9,sunk:[.24,.36] as const,gutter:.28,in:.4,fade:[.12,.4] as const} as const;
 /** W33 C3 pass 2: the Scott view's near path (`box`, [x0, x1, z0, z1], eased over `soft` m) drawn `half` m either side. ASSUMED. */
 export const SCOTT_PATH_NARROW={box:[-300,-160,-16,30] as const,soft:8,half:.88} as const;
 /** Whether a mapped path is one the cover's program draws (GARDEN_PATHS). */
@@ -862,7 +866,11 @@ export const GARDEN_PATH_CURVE={radius:9,share:.45,turn:[3,80] as const,steps:3,
 /** W33 C3 (both city baselines, fe31e32c: the stub still "angular", x 1000-1070, y 730-770; MEASURED, Node raycast from the Scott eye: the
  *  near path's band met the branch in a 14 degree kink at `from`, then three more, each a straight-edged facet at that grazing angle):
  *  `via` on the near path's own line past `from` (tangent there, no kink) and `steps` 4 to 7. ASSUMED. */
-export const SCOTT_PATH_BRANCH={from:[-190.4,-8.4] as Pt,via:[-175.2,-13.3] as Pt,to:[-152,4] as Pt,steps:7} as const;
+/** W35 C3 (both city baselines, 27fa62cf: the path still "ends in a point", x 1000-1065, y 745-785). MEASURED, Node raycast from the Scott eye:
+ *  the branch left the near path at the lawn's crest, 53 m out, so both came to a point there and went on as a 1-2 px sliver. It now leaves
+ *  at `from`, 25 m out on the mapped line, tangent to it (`via` the mapped corner), and sweeps down the slope in view, out of the
+ *  frame's foot, to the same mapped path. ASSUMED (the view's departure, as W32's). */
+export const SCOTT_PATH_BRANCH={from:[-217,-.75] as Pt,via:[-204,-4] as Pt,to:[-162,12-8*4/9] as Pt,steps:12} as const;
 /** W32 C3 (both city baselines, 8c4c42f5: the Scott path still "ends in an angular stub", x 1000-1072, y 730-770). MEASURED, Node
  *  raycast from the Scott eye on 8c4c42f5: past the branch (SCOTT_PATH_BRANCH.from) the near path runs 63 m on almost along the line of
  *  sight, dipping twice behind the lawn's crest, and drew a 26 px wedge (x 1036-1062, y 749-765) that ran into the far leg of its
@@ -905,7 +913,7 @@ export const gardenPathSegments=(L:Landuse=WAVERLEY_LANDUSE):[number,number,numb
   for(let s=0;s<B.steps;s++){const a=q(s/B.steps),b=q((s+1)/B.steps);extra.push([a[0],a[1],b[0],b[1]]);}}
  if(L!==WAVERLEY_LANDUSE)return [...out,...extra];
  // W32 C3: the near path's stretch past the branch, which ran into the hairpin's far leg (SCOTT_PATH_TRIM)
- const T=SCOTT_PATH_TRIM,F=SCOTT_PATH_BRANCH.from,line:[Pt,Pt][]=[[F,T.corner],[T.corner,T.until],...T.far.map((p,i):[Pt,Pt]=>[i?T.far[i-1]!:T.until,p])],near=(x:number,z:number)=>line.some(([p,q])=>segDist(x,z,p,q)<T.within);
+ const T=SCOTT_PATH_TRIM,F=SCOTT_PATH_BRANCH.from,line:[Pt,Pt][]=[[F,SCOTT_PATH_BRANCH.via],[SCOTT_PATH_BRANCH.via,T.corner],[T.corner,T.until],...T.far.map((p,i):[Pt,Pt]=>[i?T.far[i-1]!:T.until,p])],near=(x:number,z:number)=>line.some(([p,q])=>segDist(x,z,p,q)<T.within);
  const kept:[number,number,number,number][]=[];
  for(const s of [...out,...extra.slice(0,extra.length-SCOTT_PATH_BRANCH.steps)]){const a=near(s[0],s[1]),b=near(s[2],s[3]);
   if(a&&b)continue;
@@ -941,6 +949,11 @@ export function groundCrisp<M extends THREE.MeshLambertMaterial>(m:M):M{
   float gpPx = fwidth( vCrispW.x ) + fwidth( vCrispW.z );
   gpTone = vec3( ${P.tone.map(c=>f(Math.pow(c,2.2))).join(', ')} ) * ( 1.0 + ${f(P.edge.lift)} * smoothstep( ${f(P.half)} - ${f(P.edge.width)} * ( 0.3 + 1.2 * tuftNoise( vCrispW.xz / ${f(P.edge.cell)} + 3.3 ) ), ${f(P.half)}, gpD ) * smoothstep( 0.45, 0.8, tuftNoise( vCrispW.xz / ${f(P.edge.break)} + 9.1 ) ) ) * ( 1.0 + ${f(P.patch.amp)} * ( 2.0 * tuftNoise( vCrispW.xz / ${f(P.patch.cell)} + 7.9 ) - 1.0 ) ) * // W27 C3: the worn edge and broad patches (GARDEN_PATHS.edge, .patch)
    ( 1.0 + ${f(P.grain.amp)} * ( 2.0 * tuftNoise( vCrispW.xz / ${f(P.grain.cell)} + 13.1 ) - 1.0 ) * ( 1.0 - smoothstep( 0.03, 0.15, gpPx ) ) ) * ( 1.0 + ${f(P.wear.amp)} * ( 2.0 * tuftNoise( vCrispW.xz / ${f(P.wear.cell)} + 4.7 ) - 1.0 ) * ( 1.0 - smoothstep( 0.4, 1.5, gpPx ) ) );
+  // W35 C3: the path's stone edging (GARDEN_KERB)
+  { float gpNear = 1.0 - smoothstep( ${f(GARDEN_KERB.fade[0])}, ${f(GARDEN_KERB.fade[1])}, gpW );
+   float gpKerb = smoothstep( ${f(P.half-GARDEN_KERB.width)} - gpW, ${f(P.half-GARDEN_KERB.width)} + gpW, gpD ) * smoothstep( ${f(GARDEN_KERB.sunk[0])}, ${f(GARDEN_KERB.sunk[1])}, tuftNoise( vCrispW.xz / ${f(GARDEN_KERB.cell)} + 6.1 ) );
+   gpTone *= 1.0 - ${f(GARDEN_KERB.gutter)} * gpNear * smoothstep( ${f(P.half-GARDEN_KERB.width-GARDEN_KERB.in)}, ${f(P.half-GARDEN_KERB.width)}, gpD );
+   gpTone = mix( gpTone, vec3( ${GARDEN_KERB.tone.map(c=>f(Math.pow(c,2.2))).join(', ')} ) * ( 0.85 + 0.3 * tuftNoise( vCrispW.xz / 0.3 ) ), gpKerb * gpNear ); }
  }
 #ifdef USE_MAP
  { float crispNear = 1.0 - smoothstep( ${f(C.near)}, ${f(C.far)}, length( vCrispW - cameraPosition ) );
@@ -1345,7 +1358,7 @@ q.setFromAxisAngle(up,r*6.283);
   // W12 fix (landing scorer: a conifer drawn as leaf clumps read as a stack of dark green balls, wv-scott-monument x 885-930): the
   // conifers leave the clump crowns for a draw of their own, a tiered column (coniferGeometry) the crowns' program tapers to a cone
   const conifer=(t:Tree)=>wv&&formOf(t).form==='conifer',conifers=wv?trees.filter(t=>(round.has(t)||lobed.has(t))&&conifer(t)):[];
-  if(conifers.length){const cg=coniferGeometry(),cm=leafBreakup(new THREE.MeshLambertMaterial({color:0xffffff,side:THREE.DoubleSide}));cm.name='waverley-conifer-crowns';materials.push(cm);geometries.push(cg);
+  if(conifers.length){const cg=coniferGeometry(),cm=leafSprites(new THREE.MeshLambertMaterial({color:0xffffff})) /* W35 C3: sprays of the trees' own leaves */;cm.name='waverley-conifer-crowns';materials.push(cm);geometries.push(cg);
    crownsOf(conifers,cg,'waverley-conifer-crowns',cm);}
   const coned=new Set(conifers),clumped=mapped.filter(t=>!coned.has(t)),sprited=gardens.filter(t=>!coned.has(t));
   // W32 C3: the shrubs in flower in a draw of their own, the same clumps flecked with blossom in their program (SHRUB_BLOOM)

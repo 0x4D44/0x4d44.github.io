@@ -183,5 +183,30 @@ export function buildBurialGround(stone:Batch,heightAt:(x:number,z:number)=>numb
    stones++;}}
  return {grass,stones,kinds};
 }
+/** W35 C6 (both city baselines, 27fa62cf: the burial ground's lawn, panorama x 30-540, y 485-600, "one flat saturated green"): rough cut grass,
+ *  `sat` of its colour, part gone to straw (`dry`, over its luminance) on `cells` m noise, `tone` dark to light. ASSUMED. */
+export const BURIAL_TURF={sat:.72,cells:[7,2.2,.8],dry:[1.12,1,.5],dryMix:.75,tone:[.68,1.3]} as const;
+function burialTurf<M extends THREE.Material>(m:M):M{
+ const before=m.onBeforeCompile,key=m.customProgramCacheKey(),B=BURIAL_TURF,f=(v:number)=>v.toFixed(3);
+ m.onBeforeCompile=(sh,r)=>{before.call(m,sh,r);
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vTurfW;').replace('#include <begin_vertex>','#include <begin_vertex>\nvTurfW = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
+varying vec3 vTurfW;
+float turfHash( vec2 p ) { p = fract( p * vec2( 0.3183099, 0.3678794 ) + 0.1 ); p *= 17.0; return fract( p.x * p.y * ( p.x + p.y ) ); }
+float turfNoise( vec2 x ) { vec2 i = floor( x );
+ vec2 f = fract( x );
+ f = f * f * ( 3.0 - 2.0 * f );
+ return mix( mix( turfHash( i ), turfHash( i + vec2( 1, 0 ) ), f.x ), mix( turfHash( i + vec2( 0, 1 ) ), turfHash( i + vec2( 1, 1 ) ), f.x ), f.y ); }`)
+   .replace('#include <color_fragment>',`#include <color_fragment>
+ { float turfA = turfNoise( vTurfW.xz / ${f(B.cells[0])} );
+  float turfB = turfNoise( vTurfW.xz / ${f(B.cells[1])} + 5.3 );
+  float turfC = turfNoise( vTurfW.xz / ${f(B.cells[2])} + 9.7 );
+  float turfL = dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) );
+  vec3 turfG = mix( vec3( turfL ), diffuseColor.rgb, ${f(B.sat)} );
+  turfG = mix( turfG, turfL * vec3( ${B.dry.map(f).join(', ')} ), ${f(B.dryMix)} * smoothstep( 0.3, 0.75, 0.6 * turfA + 0.4 * turfB ) );
+  diffuseColor.rgb = turfG * mix( ${f(B.tone[0])}, ${f(B.tone[1])}, 0.35 * turfA + 0.35 * turfB + 0.3 * turfC ); }`);};
+ m.customProgramCacheKey=()=>`${key}+burial-turf`;
+ return m;
+}
 /** The grass material: the city's grass map, vertex-coloured. */
-export function burialGrassMaterial():THREE.MeshLambertMaterial{const m=(cityMaterial('grass') as THREE.MeshLambertMaterial).clone();m.vertexColors=true;m.polygonOffset=true;m.polygonOffsetFactor=m.polygonOffsetUnits=-2;return m;}
+export function burialGrassMaterial():THREE.MeshLambertMaterial{const m=(cityMaterial('grass') as THREE.MeshLambertMaterial).clone();m.vertexColors=true;m.polygonOffset=true;m.polygonOffsetFactor=m.polygonOffsetUnits=-2;return burialTurf(m);}

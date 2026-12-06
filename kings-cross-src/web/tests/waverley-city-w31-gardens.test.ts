@@ -36,7 +36,9 @@ test('W31 C3: the Scott view\'s near path branches off in a curve to the mapped 
  assert.ok(has(B.from)&&has(B.to),'from the near path to the mapped path');
  // its ends lie on the mapped lines they join
  const on=(p:readonly number[],a:readonly number[],b:readonly number[])=>Math.abs((b[0]-a[0])*(p[1]-a[1])-(b[1]-a[1])*(p[0]-a[0]))/Math.hypot(b[0]-a[0],b[1]-a[1])<.05;
- assert.ok(on(B.from,[-204,-4],[-136,-26])&&on(B.to,[-170,12],[-134,-4]),'on the mapped lines');
+ // W35 re-pin (deliberate, same tolerance; both baselines on 27fa62cf: the path "ends in a point"): the branch leaves before the mapped
+ // corner (-204, -4), in view, not past it at the lawn's crest, so `from` lies on the leg that runs up to it
+ assert.ok(on(B.from,[-308,22],[-204,-4])&&on(B.to,[-170,12],[-134,-4]),'on the mapped lines');
 });
 
 test('W31 C3: the East gardens\' near crowns frayed at the rim',()=>{
