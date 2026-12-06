@@ -52,7 +52,7 @@ test('W32 S4: each kiosk has a glazed door and a sign on each end, a counter led
   if(is(i,K.signFace)&&Math.abs(u(i))>k.length/2)signEnds.add(Math.sign(u(i)));
   // pass 3 (w32 p1 cmp score: the awning a flat bar past the corner, over the transom lights): its edge and valance over the transom
   // lights' head and never past the kiosk's ends
-  if(Math.abs(Math.abs(v(i))-(F.WAVERLEY_FURNITURE.kioskDepth/2+.04+Q.awning[0]))<1e-6){awning++;assert.ok(y>K.head+.01,`awning or valance at ${y.toFixed(2)} m, over the transom lights`);assert.ok(Math.abs(u(i))<=k.length/2-Q.awning[0]+1e-6,'the outer edge drawn in from the corners');}
+  if(Math.abs(Math.abs(v(i))-(F.WAVERLEY_FURNITURE.kioskDepth/2+.04+Q.awning[0]))<1e-6){awning++;assert.ok(y>K.head+.01,`awning or valance at ${y.toFixed(2)} m, over the transom lights`);assert.ok(Math.abs(u(i))<=k.length/2-Q.awningInset+1e-6&&Q.awningInset>=Q.awning[0],'the outer edge drawn in from the corners');}
   if(is(i,Q.ledgeColor)&&Math.abs(Math.abs(v(i))-(F.WAVERLEY_FURNITURE.kioskDepth/2+Q.ledge[0]))<1e-6)ledge++;}
  assert.equal(glassEnds.size,2,'a glazed door each end');assert.equal(signEnds.size,2,'a sign each end');
  assert.equal(awning,16,`${awning} awning and valance corners at the front`);
