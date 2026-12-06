@@ -75,10 +75,10 @@ test('W12 C5: the Old Town\'s tall and deep blocks keep pitched roofs, with dens
 
 test('W12 C5: flat roofs are paler than the slates; long frontages are cut into lots, each face its own bay rhythm',()=>{
  assert.ok(FLAT_ROOF.tone>1.3);
- // the modern office way/1321444013's flat roof, built alone: its slates' tint times FLAT_ROOF.tone; a pitched block's is not
+ // the flat retail block way/289077671's roof (W34: way/1321444013, the sample until then, is hipped, MID_ROOFS), built alone: its slates' tint times FLAT_ROOF.tone; a pitched block's is not
  const tint=(id:string,shape?:string)=>{const b=block(id),one=buildWaverleyCity({buildings:[shape?{...b,tags:{...b.tags,'roof:shape':shape}}:b]},{rangeUnder:()=>({min:0,max:0,mean:0})});
   try{const c=(one.group.getObjectByName('waverley-building-tops') as THREE.Mesh).geometry.getAttribute('color'),{roofColor}=cityBlockColours(id),bs=cityBandTone(id,cityToned(b)).map(v=>1+(v-1)*CITY_BANDS.slate);return c.getX(0)/(roofColor[0]*bs[0]);}finally{one.dispose();}};
- assert.ok(Math.abs(tint('way/1321444013')-FLAT_ROOF.tone)<1e-5,'flat');assert.ok(Math.abs(tint('way/304084598','gabled')-1)<1e-5,'pitched');
+ assert.ok(Math.abs(tint('way/289077671')-FLAT_ROOF.tone)<1e-5,'flat');assert.ok(Math.abs(tint('way/304084598','gabled')-1)<1e-5,'pitched');
  const ring:[number,number][]=[[0,0],[50,0],[50,10],[0,10]],r=lotRing(ring,'way/1');
  assert.ok(r.length>=8,'the 50 m sides cut into lots');for(const q of r)assert.ok(q[1]===0||q[1]===10||q[0]===0||q[0]===50,'collinear');
  const cuts=r.filter(q=>q[1]===0).map(q=>q[0]).sort((a,b)=>a-b);for(let i=1;i<cuts.length;i++)assert.ok(cuts[i]-cuts[i-1]>=FACADE_LOTS.width[0]-1e-9,'lots at least the narrowest');

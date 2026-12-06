@@ -170,9 +170,9 @@ function storeyDormer(walls:Batch,ashlar:Batch,tops:Batch,d:{x:number;z:number;y
   // pass 2b (own capture f3: an upright cheek turned from the sun lit only by the sky, luma 7-12): a cheek shades as the slope it stands in
   if(Math.abs(tops.normals[i*3+1])<.01){const n=[d.n[0]*sl[0],sl[1],d.n[1]*sl[0]];tops.normals.splice(i*3,3,...n);}}
 }
-export const storeyRoofAt=(ring:readonly Pt[],eave:number):(x:number,z:number)=>number=>{const R=ROOF_STOREY,s=Math.tan(R.pitchDeg*Math.PI/180);return (x,z)=>{let d=Infinity;
+export const storeyRoofAt=(ring:readonly Pt[],eave:number,rise:number=ROOF_STOREY.rise,inset?:number):(x:number,z:number)=>number=>{const s=inset?rise/inset:Math.tan(ROOF_STOREY.pitchDeg*Math.PI/180);return (x,z)=>{let d=Infinity;
  for(let i=0;i<ring.length;i++){const a=ring[i],b=ring[(i+1)%ring.length],dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1)));d=Math.min(d,Math.hypot(a[0]+dx*t-x,a[1]+dz*t-z));}
- return eave+Math.min(R.rise,s*d);};};
+ return eave+Math.min(rise,s*d);};};
 /** W3 C1: the Castle's buildings are dark grey-brown stone, a dark crowning mass on the ridge from Calton Hill (R-wv3-c3) and Princes
  *  Street (R-wv3-a), where the city's sandstone tones read as a pale smudge in the haze. Blocks whose centre lies in the Castle's box
  *  (CASTLE_CRAG.box, the night wash's) take CASTLE_TONE over their walls, stacks and slates. ASSUMED.
@@ -1263,18 +1263,74 @@ export function oldTownGablets(id:string,plan:RoofPlan,ring:readonly Pt[],holes:
  *  edge in `edges` (the index of its first corner in the mapped outline) takes a plain wall-head gable mid-edge, `hw` m half wide, under a
  *  party-wall stack `stack` (m) at the apex with `pots.n` separate pots. Block heights and eaves unchanged. A head and its stack are
  *  `lift` of the block's stone, whole (own capture f2: at 1 they sank into the blocks behind). ASSUMED sizes, real scale
- *  (a 5-7 m gable, the stack 1.6 m over its apex: the w19 tower lesson). */
-export const RIDGE_HEADS={edges:{'relation/1013995':[16,14,12,9,7,5,4,1],'way/69907227':[3,23],'way/616305960':[2]} as Readonly<Record<string,readonly number[]>>,hw:[2.6,3.6],pitch:[1.05,1.3],knee:[.5,1.3],depth:2.6,lift:1.2,stack:{along:.9,across:2.2,above:1.6,under:.9},pots:{n:2,can:.6,height:.9,tone:[.95,.66,.5]}} as const;
+ *  (a 5-7 m gable, the stack 1.6 m over its apex: the w19 tower lesson).
+ *  W34 (w33 landing scorer: from above, "thin plates on flat roofs", wv-overview): over a flat roof a head has a slated pitched return up to
+ *  `reach` m deep behind it, as far as its plan stands on the block. */
+export const RIDGE_HEADS={edges:{'relation/1013995':[16,14,12,9,7,5,4,1],'way/69907227':[3,23],'way/616305960':[2]} as Readonly<Record<string,readonly number[]>>,hw:[2.6,3.6],pitch:[1.05,1.3],knee:[.5,1.3],depth:2.6,reach:9,slate:1.2,lift:1.2,stack:{along:.9,across:2.2,above:1.6,under:.9},pots:{n:2,can:.6,height:.9,tone:[.95,.66,.5]}} as const;
 /** A block's RIDGE_HEADS gables on its mapped outline (an edge index of `ring`), or none. */
-export function ridgeHeads(id:string,plan:RoofPlan,ring:readonly Pt[]):Gablet[]{
+export function ridgeHeads(id:string,plan:RoofPlan,ring:readonly Pt[],holes:readonly (readonly Pt[])[]=[]):Gablet[]{
  const H=RIDGE_HEADS,out:Gablet[]=[];let s=0;ring.forEach((a,i)=>{const b=ring[(i+1)%ring.length];s+=a[0]*b[1]-b[0]*a[1];});const sg=s>0?1:-1;
  for(const e of H.edges[id]??[]){const a=ring[e],b=ring[(e+1)%ring.length];if(!a||!b)continue;const len=Math.hypot(b[0]-a[0],b[1]-a[1]),d:Pt=[(b[0]-a[0])/len,(b[1]-a[1])/len],n:Pt=[sg*d[1],-sg*d[0]];
   const h=mixedHash(`${id}#head${e}`),f=(sh:number)=>((h>>>sh)%1000)/999,mix=(r:readonly [number,number]|readonly number[],t:number)=>r[0]+(r[1]-r[0])*t;
   const hw=Math.min(len/2-.4,mix(H.hw,f(2))),x=(a[0]+b[0])/2,z=(a[1]+b[1])/2,y=plan.at(x-n[0]*.05,z-n[1]*.05);let gable=hw*mix(H.pitch,f(9)),height=mix(H.knee,f(16)),depth=H.depth as number;
   if(plan.shape!=='flat'){const room=plan.top-.2-y;depth=0;gable=Math.min(gable,room-.4);height=Math.min(height,room-gable);}
+  // W34: as deep a pitched return as stands on the block, up to H.reach
+  else{const on=(k:number)=>[-hw,0,hw].every(q=>{const p:Pt=[x+d[0]*q-n[0]*k,z+d[1]*q-n[1]*k];return inside(p,ring)&&!holes.some(w=>inside(p,w));});while(depth<H.reach&&on(depth+.8))depth+=.5;}
   out.push({x,z,y,n,hw,height,gable,steps:0,depth});}
  return out;
 }
+/** W34 C5 (both city baselines, dc25aa63: the right group, panorama x 1030-1280, y 400-495, "one eaves line, one continuous roof"): the Leith
+ *  Street block (way/762653926, one mapped outline over a row of buildings) is drawn as its lots, cut from the mapped outline at party
+ *  walls (a point is an outline index, or [i, t], t along the edge from i; a lot's first two points are its street front). Each lot has its
+ *  own ridge, `drop` m under the block's LiDAR height, its own `rise` from the eave over `inset` m of plan (a front pitch to a lead
+ *  platform), and slate tone; `dormers` on its front pitch. A party wall shows as a stone skew `skew` m over the slates and a broad mutual
+ *  stack across it with a row of pots (R-wv3-c2). The north lot (`rest`), out of every frozen view but wv-overview, keeps ROOF_STOREY's
+ *  roof. The plan is MEASURED (OSM); cuts, drops and rises ASSUMED. */
+type LotPoint=number|readonly [number,number];
+export interface LeithLot {readonly ring:readonly LotPoint[];readonly drop:number;readonly rise:number;readonly slate:number;readonly dormers:number}
+export const LEITH_LOTS={id:'way/762653926',inset:3.8,skew:{over:.45,half:.28,run:4.6},rest:[0,1,2,10,11,12,13,14,15,16,17,18,19,20,21,22] as readonly LotPoint[],lots:[
+ {ring:[2,[2,.5],9,10],drop:1.8,rise:4.2,slate:.85,dormers:0},{ring:[[2,.5],3,8,9],drop:0,rise:4.8,slate:1.15,dormers:3},{ring:[3,4,[7,.45],8],drop:2.6,rise:3.9,slate:.9,dormers:0},
+ {ring:[4,[4,.5],7,[7,.45]],drop:.4,rise:4.8,slate:1.2,dormers:3},{ring:[[4,.5],5,6,7],drop:3,rise:4,slate:.85,dormers:0}] as readonly LeithLot[]} as const;
+const lotPoints=(ring:readonly Pt[],pts:readonly LotPoint[]):Pt[]=>pts.map(q=>{if(typeof q==='number')return ring[q];const a=ring[q[0]],b=ring[(q[0]+1)%ring.length];return [a[0]+(b[0]-a[0])*q[1],a[1]+(b[1]-a[1])*q[1]] as Pt;});
+/** LEITH_LOTS: the block's plan pieces, each its ring and (but for the first, `rest`) its lot and number. */
+export const leithLots=(b:{id:string;outer:readonly Pt[]}):{ring:Pt[];lot?:LeithLot;k:number}[]|undefined=>b.id!==LEITH_LOTS.id?undefined:[{ring:lotPoints(b.outer,LEITH_LOTS.rest),k:0},...LEITH_LOTS.lots.map((lot,k)=>({ring:lotPoints(b.outer,lot.ring),lot,k}))];
+/** A lot's roof over its ring at a ridge height: the front pitch up from the street wall head, level behind. */
+export function lotRoof(ring:readonly Pt[],lot:LeithLot,top:number):Pick<RoofPlan,'at'|'eave'|'creases'>&{out:Pt;t:Pt;len:number}{
+ const [p,q]=ring,len=Math.hypot(q[0]-p[0],q[1]-p[1]),t:Pt=[(q[0]-p[0])/len,(q[1]-p[1])/len],c=centre([...ring]);let n:Pt=[-t[1],t[0]];if((c[0]-p[0])*n[0]+(c[1]-p[1])*n[1]<0)n=[-n[0],-n[1]];
+ const o=n[0]*p[0]+n[1]*p[1],eave=top-lot.rise,I=LEITH_LOTS.inset;
+ return {eave,at:(x,z)=>eave+lot.rise*Math.max(0,Math.min(1,(x*n[0]+z*n[1]-o)/I)),creases:[{n,o:o+I}],out:[-n[0],-n[1]],t,len};
+}
+/** A broad mutual stack, `size.across` m long in plan along `e`, under a cope, with a row of separate pots. ASSUMED sizes, R-wv3-c2. */
+export const MUTUAL_STACK={along:1,across:3.4,above:1.8,cope:{out:.12,height:.25,tone:.8},pots:{n:4,can:.5,height:.95,tone:[.82,.66,.54]}} as const;
+function mutualStack(b:Batch,x:number,z:number,e:Pt,foot:number,top:number,color:Rgb):void{
+ const M=MUTUAL_STACK,u:Pt=[-e[1],e[0]],head=top+M.above,C=M.cope,Q=M.pots,k=(m:number):Rgb=>[color[0]*m,color[1]*m,color[2]*m];
+ chimney(b,{x,z,y:top},u,foot,color,M);chimney(b,{x,z,y:head+C.height},u,head-.02,k(C.tone),{along:M.along+2*C.out,across:M.across+2*C.out,above:0});
+ for(let i=0;i<Q.n;i++){const a=M.across*((i+.5)/Q.n-.5);chimney(b,{x:x+e[0]*a,z:z+e[1]*a,y:head+C.height},u,head+C.height-.03,[color[0]*Q.tone[0],color[1]*Q.tone[1],color[2]*Q.tone[2]],{along:Q.can,across:Q.can,above:Q.height});}
+}
+/** W34 C5 (both city baselines, dc25aa63: the mid blocks, panorama x 490-775, y 412-510, "flat-topped boxes"; R-wv3-c2: hipped slate over
+ *  cornices, and the old General Post Office flat-topped behind its cornice with plant and stacks). MEASURED (Node ray march from the
+ *  panorama's eye): way/84904098 and way/1321444013 take a hipped slate roof to a lead platform (`rise` m over `inset` m; `drop` the
+ *  outline points left out, jogs under 2 m and cut corners, so the hips are clean), way/62065007 (`flat`) keeps its flat roof, `rise` m
+ *  under its LiDAR height (the 90th percentile surface, its plant), behind a parapet. Each has a cornice; `stacks` [x, z, turn] and
+ *  `plant` [x, z, turn, long, deep, height] stand on the roof, and set back on a flat one `attics`, hipped slate roofs (the same). ASSUMED. */
+export const MID_ROOFS:Readonly<Record<string,{rise:number;inset:number;drop:readonly number[];flat?:boolean;cornice:{out:number;under:number;over:number;tone:number};stacks:readonly (readonly [number,number,number])[];attics?:readonly (readonly number[])[];plant:readonly (readonly number[])[]}>>={
+ 'way/84904098':{rise:4.2,inset:4.8,drop:[0,2,3,4,5],cornice:{out:.7,under:.5,over:.4,tone:1.15},stacks:[[231,-188.5,1.28],[226.5,-176,1.28],[231.5,-160.5,1.28]],plant:[]},
+ 'way/1321444013':{rise:3.4,inset:3,drop:[0,3,4,5,6,7,8,9,10,11,13,14,15,16,18,19],cornice:{out:.6,under:.5,over:.4,tone:1.05},stacks:[[187,-174,1.27]],plant:[[176,-163,-.31,9,5,2.2]]},
+ 'way/62065007':{rise:3.4,inset:0,flat:true,drop:[],cornice:{out:.6,under:.6,over:1,tone:1.1},stacks:[[191.5,-147,1.17]],attics:[[181,-131,-.41,36,14,3.6],[134,-120,-.29,44,30,3.6]],plant:[[134,-120,-.29,9,6,5.6]]}};
+const PLANT_TONE:Rgb=[.5,.53,.58];
+/** MID_ROOFS: a cornice (over a flat roof, a parapet with its inner face) round `ring` at `eave`, mitred, on every edge of it: its face, its top and its soffit (own capture f1: without one the sky showed under it, wv-balmoral-east-end). */
+function cornice(batch:Batch,ring:readonly Pt[],eave:number,color:Rgb,C:{out:number;under:number;over:number;tone:number},inner:boolean):void{
+ const r=cleanRing(ring),o=ringInset(r,-C.out);if(!o)return;const y0=eave-C.under,y1=eave+C.over,col:Rgb=[color[0]*C.tone,color[1]*C.tone,color[2]*C.tone],s=ringSide(r);
+ for(let i=0;i<r.length;i++){const j=(i+1)%r.length,a=r[i],b=r[j],c=o[j],d=o[i],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,f:[number,number,number]=[s*(b[1]-a[1])/l,0,-s*(b[0]-a[0])/l],uv=(h:number):[number,number][]=>[[0,0],[l,0],[l,h],[0,h]];
+  batch.poly([[d[0],y0,d[1]],[c[0],y0,c[1]],[c[0],y1,c[1]],[d[0],y1,d[1]]],uv(y1-y0),{facing:f,color:col});
+  batch.poly([[d[0],y1,d[1]],[c[0],y1,c[1]],[b[0],y1,b[1]],[a[0],y1,a[1]]],uv(C.out),{facing:[0,1,0],color:col});
+  batch.poly([[d[0],y0,d[1]],[c[0],y0,c[1]],[b[0],y0,b[1]],[a[0],y0,a[1]]],uv(C.out),{facing:[0,-1,0],color:[col[0]*.6,col[1]*.6,col[2]*.6]});
+  if(inner)batch.poly([[a[0],eave,a[1]],[b[0],eave,b[1]],[b[0],y1,b[1]],[a[0],y1,a[1]]],uv(C.over),{facing:[-f[0],0,-f[2]],color:[color[0]*.8,color[1]*.8,color[2]*.8]});}
+}
+/** W34 C5 (both city baselines, dc25aa63: the panorama's "near gable", x 640-745, y 525-690, blank): it was way/320807241, a mapped shed of
+ *  28 m2 standing the ASSUMED 12 m fallback, and the outhouses beside it the same (footprints under LIDAR_MIN_AREA take no LiDAR height);
+ *  R-wv3-c2 shows a one-storey outhouse there. One storey, ASSUMED. */
+export const OUTHOUSES={ids:['way/320807241','way/320807240','way/320807238'],height:3.6} as const;
 export function oldTownBand(id:string,band:readonly [number,number,number],old:boolean):readonly [number,number,number]{
  const cleaned=CITY_BANDS.tones.find(t=>t.name==='cleaned')!.rgb,greyBrown=CITY_BANDS.tones.find(t=>t.name==='grey-brown')!.rgb;
  return old&&band===cleaned&&((mixedHash(`${id}#soot`)>>>3)%1000)/1000>=OLD_TOWN_SOOT.keep?greyBrown:band;
@@ -1346,7 +1402,8 @@ export const caltonTomb=(b:{id:string}):boolean=>(CALTON_TOMBS.ids as readonly s
 /** Waverley's height rule: cityHeight, but an unmeasured ruin (roofless, basis ASSUMED) at RUIN.height, and a Calton tomb (CALTON_TOMBS) at its own. */
 export function waverleyHeight(b:Parameters<typeof cityHeight>[0]):ReturnType<typeof cityHeight>{
  if(caltonTomb(b))return {height:b.id===CALTON_TOMBS.hume?CALTON_TOMBS.height:CALTON_TOMBS.vault,basis:'ASSUMED'};
- const h=cityHeight(b);return roofless(b as {tags:Record<string,string|undefined>})&&h.basis==='ASSUMED'?{height:RUIN.height,basis:'ASSUMED'}:h;
+ const h=cityHeight(b);if((OUTHOUSES.ids as readonly string[]).includes(b.id)&&h.basis==='ASSUMED')return {height:OUTHOUSES.height,basis:'ASSUMED'}; // W34
+ return roofless(b as {tags:Record<string,string|undefined>})&&h.basis==='ASSUMED'?{height:RUIN.height,basis:'ASSUMED'}:h;
 }
 /** W14 C5 (scorer s2, 7f37b527: a blank prism behind the obelisk, panorama x 272-300, y 405-470): way/293750129, 30 m2 of building=yes
  *  standing 43 m (LiDAR) beside way/294344731 (42 m, LiDAR) on Market Street, wore plain ashlar as every block under PLAIN_AREA does. A
@@ -1550,7 +1607,9 @@ export const RIDGE_W32={tone:{'way/289728726':.68,'way/70836441':1.15,'relation/
 type Lot={readonly bay:number;readonly storey:number;readonly win:readonly [number,number,number];readonly tone:number};
 export const RIGHT_W33={groups:[
  {ids:['way/762653926'],sat:.45,tint:[1,1.03,1.09],stack:[1,1.05,.97],lots:[{bay:2.3,storey:2.9,win:[.82,1,.78],tone:.7},{bay:4.3,storey:4.5,win:[1.35,1,1.15],tone:1.18},{bay:2.9,storey:3.4,win:[1,.82,.85],tone:.82},{bay:3.9,storey:4.2,win:[1.2,.95,1.3],tone:1.04}]},
- {ids:['way/294344731','way/239888879','way/42261851','way/70881211','way/70881208','way/70955020'],sat:1,tint:[1,1,1],lots:[{bay:2.1,storey:2.8,win:[.7,.85,.8],tone:.86},{bay:3.2,storey:3.5,win:[.88,1,1.2],tone:1.16},{bay:2.5,storey:3.1,win:[.95,.75,.85],tone:.9},{bay:3.2,storey:3.4,win:[.8,.95,1.1],tone:1.06}]}]} as const satisfies {groups:readonly {ids:readonly string[];sat:number;tint:readonly [number,number,number];stack?:readonly [number,number,number];lots:readonly Lot[]}[]};
+ {ids:['way/294344731','way/239888879','way/42261851','way/70881211','way/70881208','way/70955020'],sat:1,tint:[1,1,1],lots:[{bay:2.1,storey:2.8,win:[.7,.85,.8],tone:.86},{bay:3.2,storey:3.5,win:[.88,1,1.2],tone:1.16},{bay:2.5,storey:3.1,win:[.95,.75,.85],tone:.9},{bay:3.2,storey:3.4,win:[.8,.95,1.1],tone:1.06}]},
+ // W34 C5 (MID_ROOFS): the mid block's fronts in tall Georgian sashes, each face its own bays
+ {ids:['way/84904098'],sat:1,tint:[1,1,1],lots:[{bay:2.7,storey:4.2,win:[.8,1,.9],tone:1},{bay:3.6,storey:4.6,win:[.95,1,1.05],tone:1},{bay:3,storey:3.7,win:[.85,.9,.85],tone:1}]}]} as const satisfies {groups:readonly {ids:readonly string[];sat:number;tint:readonly [number,number,number];stack?:readonly [number,number,number];lots:readonly Lot[]}[]};
 /** A RIGHT_W33 block's group, or undefined. */
 export const rightGroup=(id:string)=>RIGHT_W33.groups.find(g=>(g.ids as readonly string[]).includes(id));
 /** A RIGHT_W33 face's lot (its key `id` or `id#face`, as facadeRhythm takes it), or undefined. */
@@ -1868,12 +1927,17 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
  const omitted=new Set(options.omitBuildingIds??[]),buildingIds:string[]=[],heightBasis={OSM:0,LiDAR:0,ASSUMED:0};
  // W18 C5 (OLD_TOWN_TIERS): a tiered block drawn as its two tiers, each its own plan and LiDAR level, under the block's id
  const tierOf=new Map<object,{top:number;first:boolean}>();
- const blocks=style||!ground.heightAt?city.buildings:city.buildings.flatMap(b=>{const t=omitted.has(b.id)?undefined:oldTownTiers(b,ground.rangeUnder(b.outer,4).min,ground.heightAt!);
+ const lotOf=new Map<object,{lot:LeithLot;k:number}>(); // W34 (LEITH_LOTS)
+ const blocks=style||!ground.heightAt?city.buildings:city.buildings.flatMap(b=>{
+  const L=omitted.has(b.id)?undefined:leithLots(b);if(L){const top=ground.rangeUnder(b.outer,4).min+waverleyHeight(b).height;return L.map((p,k)=>{const q={...b,outer:p.ring};tierOf.set(q,{top:top-(p.lot?.drop??0),first:!k});if(p.lot)lotOf.set(q,{lot:p.lot,k:p.k});return q;});}
+  const M=MID_ROOFS[b.id];if(M)return [{...b,outer:b.outer.filter((_,i)=>!M.drop.includes(i))}]; // W34
+  const t=omitted.has(b.id)?undefined:oldTownTiers(b,ground.rangeUnder(b.outer,4).min,ground.heightAt!);
   return t?t.map((p,k)=>{const q={...b,outer:p.outer,holes:[]};tierOf.set(q,{top:p.top,first:!k});return q;}):[hubPinnacle(b)];}); // W30 (HUB)
  const heightOf=(b:WaverleyData['buildings'][number]):ReturnType<typeof cityHeight>=>{const t=tierOf.get(b);return t?{height:t.top-ground.rangeUnder(b.outer,4).min,basis:'LiDAR'}:ridgeEave(b.id,waverleyHeight(b));}; // W30 (RIDGE_EAVES)
  // W7 (PARTY_WALL): each drawn block's outline and eave, so a wall on a neighbour's outline that rises no higher than its eave is left out
  const party=style?undefined:new PartyWalls(blocks.filter(b=>!omitted.has(b.id)).map(b=>{const base=ground.rangeUnder(b.outer,4).min,h0=heightOf(b),h=!style&&castleSeated(centre([...b.outer]))?castleSeat(h0,ground.rangeUnder(b.outer,4)):h0,old=inOldTown(centre([...b.outer]))&&!gardenPavilion(b,h.height);
-  return {id:b.id,ring:b.outer,eave:b.minHeight>0?-Infinity:(r=>roofStorey(b.id)&&r.shape==='flat'&&ringInset(b.outer,ROOF_STOREY.rise/Math.tan(ROOF_STOREY.pitchDeg*Math.PI/180))?r.top-ROOF_STOREY.rise:r.eave)(roofPlan({...b,height:h.height},base,old?roofVariety(b.id):undefined))};})); // W28 (ROOF_STOREY)
+  return {id:b.id,ring:b.outer,eave:b.minHeight>0?-Infinity:(r=>lotOf.get(b)?r.top-lotOf.get(b)!.lot.rise:MID_ROOFS[b.id]?r.top-MID_ROOFS[b.id].rise:roofStorey(b.id)&&r.shape==='flat'&&ringInset(b.outer,ROOF_STOREY.rise/Math.tan(ROOF_STOREY.pitchDeg*Math.PI/180))?r.top-ROOF_STOREY.rise:r.eave)(roofPlan({...b,height:h.height},base,old?roofVariety(b.id):undefined))};})); // W28 (ROOF_STOREY)
+ let prevLot:{at:(x:number,z:number)=>number;top:number;eave:number}|undefined;
  for(const b of blocks){
   if(omitted.has(b.id))continue;
   const tier=tierOf.get(b);if(!tier||tier.first)buildingIds.push(b.id);
@@ -1885,8 +1949,10 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
   const oldTown=!style&&inOldTown(centre([...b.outer]))&&!pavilion,variety=oldTown?roofVariety(b.id):undefined;
   const base=ground.rangeUnder(b.outer,caltonTomb(b)?1:4).min,plan=roofPlan({...b,height:h.height,tags:ruin||(!style&&(MODERN_GLASS.flat as readonly string[]).includes(b.id))?{...b.tags,'roof:shape':'flat'}:b.tags},base,variety??(style?undefined:nearDormers(b.id)));
   // W28 C5 (ROOF_STOREY): a flattened block with a roof storey takes a slate slope from every wall head up to a lead platform
-  const storeyIn=!style&&roofStorey(b.id)&&plan.shape==='flat'?ringInset(b.outer,ROOF_STOREY.rise/Math.tan(ROOF_STOREY.pitchDeg*Math.PI/180)):undefined;
-  if(storeyIn){plan.eave=plan.top-ROOF_STOREY.rise;plan.at=storeyRoofAt(cleanRing(b.outer),plan.eave);}
+  const lot=lotOf.get(b),mid=style?undefined:MID_ROOFS[b.id],storeyIn=!style&&!lot&&plan.shape==='flat'&&(roofStorey(b.id)||mid&&!mid.flat)?ringInset(b.outer,mid?mid.inset:ROOF_STOREY.rise/Math.tan(ROOF_STOREY.pitchDeg*Math.PI/180)):undefined;
+  const lr=lot?lotRoof(b.outer,lot.lot,plan.top):undefined;if(lr){plan.shape='planes';plan.at=lr.at;plan.eave=lr.eave;plan.creases=lr.creases;} // W34 (LEITH_LOTS)
+  if(mid?.flat&&plan.shape==='flat'){plan.eave=plan.top-=mid.rise;const e=plan.eave;plan.at=()=>e;} // W34 (MID_ROOFS)
+  if(storeyIn){plan.eave=plan.top-(mid?mid.rise:ROOF_STOREY.rise);plan.at=mid?storeyRoofAt(cleanRing(b.outer),plan.eave,mid.rise,mid.inset):storeyRoofAt(cleanRing(b.outer),plan.eave);}
   const {color:blockColor,roofColor}=cityBlockColours(b.id),stone=style?undefined:waverleySandstone(b.id);
   const castle=!style&&inCastle(centre([...b.outer])),tone=castle?CASTLE_TONE.walls:ruin&&!tomb?RUIN.tone:[1,1,1];
   const lift=oldTown?OLD_TOWN_ROOF.tone[0]+(OLD_TOWN_ROOF.tone[1]-OLD_TOWN_ROOF.tone[0])*((mixedHash(b.id)>>>4)%11)/10:1;
@@ -1920,7 +1986,7 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
   const attics:number[]=new Array(Math.max(0,buildings.positions.length/3-lotFrom)).fill(0),attic=oldTown&&!castle&&!modern&&!turret&&plan.shape!=='flat'&&!roofStorey(b.id)&&atticBlock(b.id); // W29 C5 (ATTIC; pass 2: never under a flat roof's parapet)
   let atticTop=-Infinity;
   let levelTop=Infinity;if(b.id===CALTON_ROAD_BLOCK.id)for(let i=wallFrom/3*2;i<buildings.uvs.length;i+=8){const k=i/2*3;levelTop=Math.min(levelTop,buildings.positions[k+7],buildings.positions[k+10]);} // W28: its lowest wall head
-  if(!style&&!plain)for(let i0=wallFrom/3*2,i=i0;i<buildings.uvs.length;i+=8){const face=Math.floor((i-i0)/8),level=b.id===CALTON_ROAD_BLOCK.id&&Math.min(buildings.positions[i/2*3+7],buildings.positions[i/2*3+10])<levelTop+.5,r=facadeRhythm(level?`${b.id}#4`:modern||!face?b.id:`${b.id}#${face}`,oldTown),k=i/2,P=buildings.positions; // W28 (CALTON_ROAD_LEVEL)
+  if(!style&&!plain)for(let i0=wallFrom/3*2,i=i0;i<buildings.uvs.length;i+=8){const face=lr&&Math.abs(buildings.positions[i/2*3+7]-lr.eave)<1e-6&&Math.abs(buildings.positions[i/2*3+10]-lr.eave)<1e-6?lot!.k:Math.floor((i-i0)/8),level=b.id===CALTON_ROAD_BLOCK.id&&Math.min(buildings.positions[i/2*3+7],buildings.positions[i/2*3+10])<levelTop+.5,r=facadeRhythm(level?`${b.id}#4`:modern||!face?b.id:`${b.id}#${face}`,oldTown),k=i/2,P=buildings.positions; // W28 (CALTON_ROAD_LEVEL)
    const ends:Pt[]=[[P[k*3],P[k*3+2]],[P[k*3+3],P[k*3+5]]],mid:Pt=[(ends[0][0]+ends[1][0])/2,(ends[0][1]+ends[1][1])/2];
    const ground=b.minHeight||level?(b.minHeight?wallFoot:base):Math.max(base,...(foot?ends.map(foot):[base]));
    // the shopBand rule's own test for a shop street at this face (its midpoint, half a metre out)
@@ -2025,12 +2091,32 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
     const ht=headStackTone(g);chimney(plainWalls,at,g.n,h.foot,[color[0]*ht,color[1]*ht,color[2]*ht],{along,across:h.across,above:1});const t:Pt=[-g.n[1],g.n[0]],pc:Rgb=[color[0]*P.tone[0],color[1]*P.tone[1],color[2]*P.tone[2]];
     for(const a of h.pots)chimney(plainWalls,{x:at.x+t[0]*a,z:at.z+t[1]*a,y:h.top},g.n,h.top-.05,pc,{along:.25,across:.25,above:P.height*.8});}}
   // W33 C5 (RIDGE_HEADS): wall-head gables on the comb's boxes, each under a party-wall stack with separate pots
-  if(!style&&RIDGE_HEADS.edges[b.id])for(const g of ridgeHeads(b.id,plan,b.outer)){const hc:Rgb=[color[0]*RIDGE_HEADS.lift,color[1]*RIDGE_HEADS.lift,color[2]*RIDGE_HEADS.lift];gablet(plainWalls,plainWalls,g,plan.at,hc,[color[0]*gr*gw[0],color[1]*gr*gw[1],color[2]*gr*gw[2]]);
+  if(!style&&RIDGE_HEADS.edges[b.id])for(const g of ridgeHeads(b.id,plan,b.outer,b.holes)){const hc:Rgb=[color[0]*RIDGE_HEADS.lift,color[1]*RIDGE_HEADS.lift,color[2]*RIDGE_HEADS.lift];gablet(plainWalls,g.depth?buildingTops:plainWalls,g,plan.at,hc,g.depth?[slates[0]*RIDGE_HEADS.slate,slates[1]*RIDGE_HEADS.slate,slates[2]*RIDGE_HEADS.slate]:[color[0]*gr*gw[0],color[1]*gr*gw[1],color[2]*gr*gw[2]]);
    const S=RIDGE_HEADS.stack,Q=RIDGE_HEADS.pots,apex=g.y+g.height+g.gable,at={x:g.x-g.n[0]*(S.along/2+.05),z:g.z-g.n[1]*(S.along/2+.05),y:apex},t:Pt=[-g.n[1],g.n[0]],top=apex+S.above,pc:Rgb=[color[0]*Q.tone[0],color[1]*Q.tone[1],color[2]*Q.tone[2]];
    chimney(plainWalls,at,g.n,apex-Math.max(S.under,S.across/2*g.gable/g.hw),hc,S);
    for(let i=0;i<Q.n;i++){const k=S.across*((i+.5)/Q.n-.5);chimney(plainWalls,{x:at.x+t[0]*k,z:at.z+t[1]*k,y:top},g.n,top-.05,pc,{along:Q.can,across:Q.can,above:Q.height});}}
   if(style?.dormers!==false)for(const d of plan.dormers??[]){if(gablets.some(g=>Math.abs((d.x-g.x)*g.n[1]-(d.z-g.z)*g.n[0])<g.hw+DORMER.width/2+OLD_TOWN_GABLETS.clear&&Math.abs((d.x-g.x)*g.n[0]+(d.z-g.z)*g.n[1])<(g.depth||4)+1))continue;dormer(plainWalls,buildingTops,d,plan.at,color,!style&&!!nearDormers(b.id),!style&&(!!nearDormers(b.id)||gablets.length>0));} // W19 (landing scorer, w19 oldtown2 p3: a dormer roof by a gable read as a dark dot, wv-overview x 644, y 486): a gabled block's dormer roofs take the slates' map
-  if(storeyIn){const R=ROOF_STOREY,r=cleanRing(b.outer),inw=ringSide(r),sl=Math.tan(R.pitchDeg*Math.PI/180),back=DORMER.height/sl,hw=DORMER.width/2;
+  // W34 C5 (LEITH_LOTS): the lot's party-wall skew and mutual stack with the lot before it, and its dormers
+  if(lr&&lot){const S=LEITH_LOTS.skew,st=RIGHT_W33.groups[0].stack,sc:Rgb=[color[0]*st[0],color[1]*st[1],color[2]*st[2]],r=b.outer,prev=prevLot;prevLot={at:plan.at,top:plan.top,eave:plan.eave};
+   for(let i=roofFrom;i<buildingTops.colors.length;i++)buildingTops.colors[i]*=lot.lot.slate;
+   const ends:[Pt,Pt,typeof prev][]=[];if(prev)ends.push([r[0],r[3],prev]);if(lot.k===LEITH_LOTS.lots.length-1)ends.push([r[1],r[2],undefined]);
+   for(const [p,q,other] of ends){const l=Math.hypot(q[0]-p[0],q[1]-p[1]),e:Pt=[(q[0]-p[0])/l,(q[1]-p[1])/l],w:Pt=[lr.t[0]*S.half,lr.t[1]*S.half],shift=other?0:-S.half;
+    const at=(d:number,f:(x:number,z:number)=>number)=>f(p[0]+e[0]*d,p[1]+e[1]*d),ys=[0,S.run].map(d=>{const a=at(d,plan.at),o=other?at(d,other.at):a;return {hi:Math.max(a,o)+S.over,lo:Math.min(a,o)-.1};});
+    const P=(d:number,s:number,y:number):[number,number,number]=>[p[0]+e[0]*d+w[0]*(s+shift/S.half),y,p[1]+e[1]*d+w[1]*(s+shift/S.half)],uv:[number,number][]=[[0,0],[1,0],[1,1],[0,1]];
+    plainWalls.poly([P(0,-1,ys[0].hi),P(0,1,ys[0].hi),P(S.run,1,ys[1].hi),P(S.run,-1,ys[1].hi)],uv,{facing:[0,1,0],color:sc});
+    plainWalls.poly([P(0,-1,ys[0].lo),P(0,1,ys[0].lo),P(0,1,ys[0].hi),P(0,-1,ys[0].hi)],uv,{facing:[lr.out[0],0,lr.out[1]],color:sc});
+    for(const s of [-1,1])plainWalls.poly([P(0,s,ys[0].lo),P(S.run,s,ys[1].lo),P(S.run,s,ys[1].hi),P(0,s,ys[0].hi)],uv,{facing:[lr.t[0]*s,0,lr.t[1]*s],color:sc});
+    const d=S.run-.2+MUTUAL_STACK.across/2-1.4,top=Math.max(plan.top,other?.top??-Infinity),sx=other?0:-MUTUAL_STACK.along/2;
+    mutualStack(plainWalls,p[0]+e[0]*d+lr.t[0]*sx,p[1]+e[1]*d+lr.t[1]*sx,e,Math.min(plan.eave,other?.eave??Infinity),top,sc);}
+   for(let i=0;i<lot.lot.dormers;i++){const a=lr.len*(i+.5)/lot.lot.dormers,x=r[0][0]+lr.t[0]*a-lr.out[0],z=r[0][1]+lr.t[1]*a-lr.out[1];
+    storeyDormer(buildings,plainWalls,buildingTops,{x,z,y:plan.at(x,z),n:lr.out},plan.at,color,[slates[0]*lot.lot.slate,slates[1]*lot.lot.slate,slates[2]*lot.lot.slate],{seed:cityBlockHash(b.id)*.61803398875%1,wallWindowData,fabricLot,fabricAge,fabricAttic});}}
+  // W34 C5 (MID_ROOFS): the mid blocks' cornices, stacks and plant
+  if(mid&&(storeyIn||mid.flat)){cornice(plainWalls,b.outer,plan.eave,color,mid.cornice,!!mid.flat);
+   for(const [x,z,a] of mid.stacks)mutualStack(plainWalls,x,z,[Math.cos(a),Math.sin(a)],plan.eave,plan.top,color);
+   for(const [x,z,a,long,deep,tall] of mid.attics??[]){const u:Pt=[Math.cos(a),Math.sin(a)],q=([[-1,-1],[1,-1],[1,1],[-1,1]] as const).map(([i,j])=>[x+u[0]*i*long/2-u[1]*j*deep/2,z+u[1]*i*long/2+u[0]*j*deep/2] as Pt),c0=buildingTops.colors.length;
+    ringRoof(buildingTops,q,ringInset(q,tall)!,plan.eave,plan.eave+tall);for(let i=c0;i<buildingTops.colors.length;i++)buildingTops.colors[i]*=slates[(i-c0)%3];}
+   for(const [x,z,a,long,deep,tall] of mid.plant)chimney(plainWalls,{x,z,y:plan.top},[Math.cos(a),Math.sin(a)],plan.top-.1,[color[0]*PLANT_TONE[0]*1.4,color[1]*PLANT_TONE[1]*1.5,color[2]*PLANT_TONE[2]*1.9],{along:long,across:deep,above:tall});}
+  if(storeyIn&&!mid){const R=ROOF_STOREY,r=cleanRing(b.outer),inw=ringSide(r),sl=Math.tan(R.pitchDeg*Math.PI/180),back=DORMER.height/sl,hw=DORMER.width/2;
    // a rank of stacks along the platform's edge, every `stacks.spacing` m round it, on the edges that look toward the eye
    let run=R.stacks.spacing/2;for(let i=0;i<storeyIn.length;i++){const a=storeyIn[i],c=storeyIn[(i+1)%storeyIn.length],l=Math.hypot(c[0]-a[0],c[1]-a[1]),t:Pt=[(c[0]-a[0])/(l||1),(c[1]-a[1])/(l||1)],o:Pt=[t[1]*inw,-t[0]*inw];
     for(;run<l;run+=R.stacks.spacing){if(o[0]*R.toward[0]+o[1]*R.toward[1]<0)continue;const k=mixedHash(`${b.id}#storey${i}.${Math.round(run)}`),above=R.stacks.above[0]+(R.stacks.above[1]-R.stacks.above[0])*((k>>>5)%1000)/999;

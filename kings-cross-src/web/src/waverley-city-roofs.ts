@@ -300,7 +300,7 @@ export function ringInset(ring:readonly Pt[],inset:number):Pt[]|undefined{
  for(let i=0;i<n;i++){const A=lines[(i+n-1)%n],B=lines[i],den=A.t[0]*B.t[1]-A.t[1]*B.t[0];
   if(Math.abs(den)<1e-6){out.push(B.p);continue;}
   const q=((B.p[0]-A.p[0])*B.t[1]-(B.p[1]-A.p[1])*B.t[0])/den,p:Pt=[A.p[0]+A.t[0]*q,A.p[1]+A.t[1]*q];
-  if(Math.hypot(p[0]-r[i][0],p[1]-r[i][1])>inset*4)return undefined;out.push(p);}
+  if(Math.hypot(p[0]-r[i][0],p[1]-r[i][1])>Math.abs(inset)*4)return undefined;out.push(p);}
  for(let i=0;i<n;i++){const a=out[i],b=out[(i+1)%n],t=lines[i].t;if((b[0]-a[0])*t[0]+(b[1]-a[1])*t[1]<=0)return undefined;}
  const cross=(a:Pt,b:Pt,c:Pt,d:Pt)=>{const o=(p:Pt,q:Pt,x:Pt)=>(q[0]-p[0])*(x[1]-p[1])-(q[1]-p[1])*(x[0]-p[0]);return o(a,b,c)*o(a,b,d)<0&&o(c,d,a)*o(c,d,b)<0;};
  for(let i=0;i<n;i++)for(let j=i+2;j<n;j++){if(i===0&&j===n-1)continue;if(cross(out[i],out[(i+1)%n],out[j],out[(j+1)%n]))return undefined;}

@@ -3,8 +3,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import {ROOF_STOREY,WINDOW_GROUPS,WINDOW_GROUPS_GLSL,FACADE_WINDOWS,FACADE_WINDOWS_GLSL,facadeAge,buildWaverleyCity,waverleyHeight} from '../src/waverley-city.ts';
-import {ringInset} from '../src/waverley-city-roofs.ts';
+import {LEITH_LOTS,ROOF_STOREY,WINDOW_GROUPS,WINDOW_GROUPS_GLSL,FACADE_WINDOWS,FACADE_WINDOWS_GLSL,facadeAge,buildWaverleyCity,waverleyHeight} from '../src/waverley-city.ts';
+import {DORMER,ringInset} from '../src/waverley-city-roofs.ts';
 import type {Pt} from '../../core/geo.ts';
 import {unpackWaverleyScene} from '../../core/waverley-data.ts';
 import sceneFile from '../src/data/waverley-scene.json' with {type:'json'};
@@ -21,7 +21,9 @@ test('W28 C5: ringInset insets a ring edge by edge, and refuses one too narrow t
 
 test('W28 C5: the right group\'s flattened blocks with a roof storey take a slate slope, a platform, stacks and dormers (ROOF_STOREY)',()=>{
  const data=unpackWaverleyScene(sceneFile);
- for(const id of ROOF_STOREY.ids){const b=data.buildings.find(q=>q.id===id)!;assert.ok(b,id);
+ // W34 (LEITH_LOTS, both dc25aa63 city baselines: "one eaves line, one continuous roof"): the Leith block's lots step their eaves, so its
+ // tallest wall is no longer the ROOF_STOREY eave, and its fronts and stacks are the lots' (waverley-city-w34-fabric.test.ts)
+ for(const id of ROOF_STOREY.ids){const lots=id===LEITH_LOTS.id,b=data.buildings.find(q=>q.id===id)!;assert.ok(b,id);
   assert.equal(b.tags['roof:shape'],undefined,`${id} is not mapped flat`);
   const h=waverleyHeight(b).height,lv=Number(b.tags['building:levels']);assert.ok(h-lv*ROOF_STOREY.storey>=ROOF_STOREY.storey,`${id}: ${h} m over ${lv} levels holds a roof storey`);
   const one=buildWaverleyCity({buildings:[b]},flat);
@@ -32,7 +34,7 @@ test('W28 C5: the right group\'s flattened blocks with a roof storey take a slat
    assert.ok(Math.abs(top-h)<1e-3,`${id}: the platform at the block's height`);
    // pass 2: the walls stop at the eave but for the dormers' fronts (drawn in the windowed walls), which look toward the eye
    const wp=walls.geometry.getAttribute('position'),wn=walls.geometry.getAttribute('normal');let wall=-Infinity;
-   for(let i=0;i<wp.count;i++){if(wp.getY(i)>h-ROOF_STOREY.rise+1e-3){assert.ok(wn.getX(i)*ROOF_STOREY.toward[0]+wn.getZ(i)*ROOF_STOREY.toward[1]>ROOF_STOREY.cos&&wp.getY(i)<h-.5,`${id}: a wall over the eave`);continue;}wall=Math.max(wall,wp.getY(i));}
+   for(let i=0;i<wp.count;i++){if(wp.getY(i)>h-ROOF_STOREY.rise+1e-3){if(lots)assert.ok(wp.getY(i)<=h+1e-3);else assert.ok(wn.getX(i)*ROOF_STOREY.toward[0]+wn.getZ(i)*ROOF_STOREY.toward[1]>ROOF_STOREY.cos&&wp.getY(i)<h-.5,`${id}: a wall over the eave`);continue;}wall=Math.max(wall,wp.getY(i));}
    assert.ok(Math.abs(wall-(h-ROOF_STOREY.rise))<1e-3,`${id}: walls stop at the eave ${wall}`);
    const ash=one.group.getObjectByName('waverley-building-ashlar') as THREE.Mesh,ap=ash.geometry.getAttribute('position');let stacks=0;
    for(let i=0;i<ap.count;i++)if(ap.getY(i)>h+ROOF_STOREY.stacks.above[0]-1e-3)stacks++;
@@ -42,11 +44,13 @@ test('W28 C5: the right group\'s flattened blocks with a roof storey take a slat
  // map in plan metres, toned as the slates (not white on one texel)
  const b=data.buildings.find(q=>q.id==='way/762653926')!,one=buildWaverleyCity({buildings:[b]},flat);
  try{const w=one.group.getObjectByName('waverley-building-walls') as THREE.Mesh,n=w.geometry.getAttribute('normal'),p=w.geometry.getAttribute('position'),uv=w.geometry.getAttribute('uv'),h=waverleyHeight(b).height;let fronts=0;
-  for(let i=0;i<n.count;i++)if(p.getY(i)>h-ROOF_STOREY.rise+1e-3){fronts++;assert.ok(uv.getX(i)>-1e-3&&uv.getX(i)<1+1e-3&&uv.getY(i)>-1e-3&&uv.getY(i)<1+1e-3,'one bay of the map');}
+  // W34 (LEITH_LOTS): the lots step, so a dormer's front is told by its width (DORMER.width), not by standing over one eave
+  const isFront=(i:number)=>{const k=i-i%4;return k+3<p.count&&Math.abs(Math.hypot(p.getX(k)-p.getX(k+2),p.getZ(k)-p.getZ(k+2))-DORMER.width)<1e-3&&p.getY(k)>h-9&&p.getY(k+2)>h-9;};
+  for(let i=0;i<n.count;i++)if(isFront(i)){fronts++;assert.ok(uv.getX(i)>-1e-3&&uv.getX(i)<1+1e-3&&uv.getY(i)>-1e-3&&uv.getY(i)<1+1e-3,'one bay of the map');}
   assert.ok(fronts>=48,`dormer front vertices ${fronts}`);
   // pass 2c: the front toned as the glass, darker than the block's walls
   const wc=w.geometry.getAttribute('color'),L=(i:number)=>.2126*wc.getX(i)+.7152*wc.getY(i)+.0722*wc.getZ(i);let fl=0,wl=0,nw=0;
-  for(let i=0;i<p.count;i++)if(p.getY(i)>h-ROOF_STOREY.rise+1e-3)fl+=L(i)/fronts;else{wl+=L(i);nw++;}
+  for(let i=0;i<p.count;i++)if(isFront(i))fl+=L(i)/fronts;else{wl+=L(i);nw++;}
   assert.ok(fl<.65*wl/nw,`front ${fl} against the walls ${wl/nw}`);
   for(const k of ['wallWindowData','fabricLot','fabricAge'])assert.equal(w.geometry.getAttribute(k).count,p.count,`${k} per vertex`);
   const t=one.group.getObjectByName('waverley-building-tops') as THREE.Mesh,tc=t.geometry.getAttribute('color'),tu=t.geometry.getAttribute('uv'),tn=t.geometry.getAttribute('normal');let cheeks=0;
