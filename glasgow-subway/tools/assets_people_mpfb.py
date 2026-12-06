@@ -308,6 +308,15 @@ def load_image(path, maxpx, alpha=False, quality=80, srgb=True, lift=False, colo
         rgba[..., 0] = rgba[..., 1] = rgba[..., 2] = g
         im = Image.fromarray(rgba.astype(_np.uint8), 'RGBA')
     if alpha:
+        # the colour bled out under the clear texels (face review 4, 'brows are decals with an outline'): their RGB was black, and filtering mixes it into every
+        # soft edge - a dark rim round each brow, lash and hair card. Each clear texel takes the colour of the opaque texels near it, the soft ones partly.
+        import numpy as _np
+        rgba = _np.asarray(im.convert('RGBA')).astype(_np.float32) / 255.0; a_ = rgba[..., 3]; w = a_ ** 2; fill = rgba[..., :3].copy(); got = _np.zeros_like(a_)
+        for r_ in (1.5, 4.0, 12.0, 40.0):
+            wb = _blur3(w, r_); cb = _np.stack([_blur3(rgba[..., c] * w, r_) for c in range(3)], -1) / _np.maximum(wb, 1e-6)[..., None]
+            k_ = _np.clip(wb * 50, 0, 1) * (1 - got); fill = fill * (1 - k_[..., None]) + cb * k_[..., None]; got = _np.maximum(got, _np.clip(wb * 50, 0, 1))
+        t_ = _np.clip(a_ * 1.25, 0, 1)[..., None]; rgba[..., :3] = rgba[..., :3] * t_ + fill * (1 - t_)
+        im = Image.fromarray((rgba * 255 + 0.5).astype(_np.uint8), 'RGBA')
         out = os.path.join(TEXDIR, base + '.png'); im.convert('RGBA').quantize(colors=colors, method=Image.FASTOCTREE).save(out, optimize=True)
     else:
         out = os.path.join(TEXDIR, base + '.jpg')
@@ -1050,7 +1059,9 @@ def assign_materials(person, maxpx=1024):
                 l_ = 0.299 * hc[0] + 0.587 * hc[1] + 0.114 * hc[2]
                 if l_ > 0.4: hc = tuple(0.7 * (l_ + 0.67 * (c - l_)) for c in hc)
             bt = tuple(min(1.0, lin(c * 1.0) / lin(0.8)) for c in hc) if light else None   # (at the hair colour itself: a shade darker, the thin strips in the shade of the brow ridge read black - review 22)
-            o.data.materials.append(make_material('alpha_' + role + '_' + os.path.basename(tex) + (spec['hair_col'] if light else ''), os.path.join(mh['_dir'], tex), None, alpha=True, rough=0.8, spec=0.0, maxpx=256 if LOD else 512, tint=bt, lift=light))   # (brows, lashes: 512 on the full model - at 256 the brows were painted bars, face review 1)
+            btex = os.path.join(mh['_dir'], tex)
+            if role == 'brows' and not LOD: btex = hair_detail(btex, px=512)[0]   # (face review 4, 'brows are painted decals': strands drawn along the brow's own flow, its edge broken into hairs)
+            o.data.materials.append(make_material('alpha_' + role + '_' + os.path.basename(tex) + ('_s' if role == 'brows' and not LOD else '') + (spec['hair_col'] if light else ''), btex, None, alpha=True, rough=0.8, spec=0.0, maxpx=256 if LOD else 512, tint=bt, lift=light))   # (brows, lashes: 512 on the full model - at 256 the brows were painted bars, face review 1)
         elif role == 'hair':
             hd, hn = (os.path.join(mh['_dir'], tex), None) if LOD else hair_detail(os.path.join(mh['_dir'], tex), person=person, hobj=o)
             person.setdefault('hair_fur', []).append((o, hd, hn, os.path.basename(tex) + spec['hair_col'] + ('_lift' if hair_lifted(spec) else ''), tuple(lin(c) for c in hex_rgb(spec['hair_col'])), hair_lifted(spec)))   # (strands and their relief: the full model only)
