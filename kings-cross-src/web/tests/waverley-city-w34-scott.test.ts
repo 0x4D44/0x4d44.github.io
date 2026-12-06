@@ -30,5 +30,5 @@ test('W34 C2: every corner shaft has its outer arris marked, and the lancets\' h
   const n=(v:number,e:number)=>{let k=0;for(let i=0;i<c.count;i++)if(Math.abs(c.getY(i)-v)<1e-6&&Math.abs(c.getZ(i)-v-e*W.mark)<W.mark*.1)k++;return k;};
   // 3 piered stages, 4 corners, 2 shafts, each four walls: the arris's two vertices on the two walls that meet there, and a cap corner
   assert.ok(n(SCOTT_W26.arris,1)>=24*4,`${n(SCOTT_W26.arris,1)} arris`);assert.ok(n(SCOTT_W26.arris,0)>n(SCOTT_W26.arris,1)*2,'one arris in four');
-  assert.ok(n(SCOTT_FACES.lit,1)>=4*4*3*4,`${n(SCOTT_FACES.lit,1)} head`);assert.ok(g.index!.count/3<=24568);}finally{b.dispose();}
+  assert.ok(n(SCOTT_FACES.lit,3)>=4*4*3*4,`${n(SCOTT_FACES.lit,3)} head`);assert.ok(n(SCOTT_FACES.lit,1)>=4*4*(2*4+6),`${n(SCOTT_FACES.lit,1)} tracery`);assert.ok(g.index!.count/3<=24568,`${g.index!.count/3} triangles`);}finally{b.dispose();}
 });
