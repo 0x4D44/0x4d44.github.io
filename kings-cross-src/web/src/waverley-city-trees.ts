@@ -361,7 +361,7 @@ export const LEAF_TIGHT={ragged:.3,fray:.14,inset:.14} as const;
  *  from `px[1]`, so no far speckle. `pull`: the clumps stand that share of the crown's radius toward the eye, at most `pullMax` m, so a
  *  trunk runs up into its leaves, not over them. `skirt`: a near castle-side tall crown `from` m or more in radius (the castle view's giant, on a bare post, x
  *  184-208, y 486-650) has its lower clumps' centres `drop` further down; the slimmer birch keeps its bole. ASSUMED. */
-export const LEAF_MASS={bough:{cell:1.9,bump:.7,lit:1.3,dark:.74,top:.4},sprays:[.8,.3,.12],tone:[.66,1.4],tilt:.8,px:[1.6,3.6],pull:.8,pullMax:2.5,skirt:{drop:.45,from:2.6}} as const;
+export const LEAF_MASS={bough:{cell:1.9,bump:.7,lit:1.3,dark:.74,top:.4},sprays:[.8,.3,.12,.05],tone:[.66,1.4],tilt:.8,px:[1.6,3.6],pull:.8,pullMax:2.5,skirt:{drop:.45,from:2.6}} as const;
 /** W34 C3: the rims. The break is a noise of the angle round the clump alone, so the outline is one star-shaped line: no fleck can stand
  *  off it and no pinhole open in it. `teeth` of the radius, `scale` cells, at the leaf's size. ASSUMED. */
 export const LEAF_RIM={grow:1.08,edge:.05,max:.99,teeth:.14,scale:14,detailPx:[6,16]} as const;

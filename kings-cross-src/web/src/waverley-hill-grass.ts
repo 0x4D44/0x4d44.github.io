@@ -25,7 +25,7 @@ export function hillGrass<M extends THREE.Material>(m:M):M{
 vec3 hillTurf( vec2 q ) {
  vec2 a = vec2( q.x * 0.8 - q.y * 0.6, q.x * 0.6 + q.y * 0.8 );
  float worn = smoothstep( ${f(H.worn[0])}, ${f(H.worn[1])}, 0.65 * tuftNoise( q / 2.6 + 3.0 ) + 0.35 * tuftNoise( a / 0.9 ) );
- float g = 0.5 * tuftNoise( a / 0.1 ) + 0.5 * tuftNoise( q / 0.04 );
+ float g = 0.5 * tuftNoise( a / 0.08 ) + 0.5 * tuftNoise( q / 0.03 );
  float turf = worn * ( 0.02 + ${f(H.tall)} * smoothstep( 0.2, 0.75, g ) * ( 0.3 + 0.9 * tuftNoise( q / 0.6 + 7.0 ) ) ) + ( 1.0 - worn ) * 0.022 * tuftNoise( a / 0.07 );
  vec2 i = floor( q / ${f(H.stone.cell)} );
  float stone = 0.0;

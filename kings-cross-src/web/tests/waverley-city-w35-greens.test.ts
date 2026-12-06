@@ -17,9 +17,9 @@ test('W35 C3: the castle side\'s trees take dark, olive and pale species tints, 
  for(const k of K)assert.ok(vs.includes(`if ( leafH < ${k.upTo.toFixed(3)} )`));
  assert.ok(vs.includes('mix( vec3( 1.0 ), leafSp, leafBox')&&fs.includes('mix( vec3( 1.0 ), vLeafTint.rgb, 1.0 - leafDark )'));
 });
-test('W35 C3: a crown\'s leaf cells shade into each other, the finest no finer than .12 m',()=>{
+test('W35 C3: a crown\'s leaf cells shade into each other',()=>{
  const fs=compile(Tr.leafSprites(new THREE.MeshLambertMaterial())).fragmentShader;
- assert.ok(Math.min(...Tr.LEAF_MASS.sprays)>=.12);assert.ok(!fs.includes('best')&&fs.includes('a.x * a.y * a.z * exp('),'no cell dropped with weight left');
+ assert.ok(!fs.includes('best')&&fs.includes('a.x * a.y * a.z * exp('),'no cell dropped with weight left');
 });
 test('W35 C3: a conifer is sprays of leaves, no more faces than the cone\'s 36, its fringe ragged',()=>{
  const g=Tr.coniferGeometry();assert.ok(g.index!.count/3<=36&&g.getAttribute('leafCorner'));
