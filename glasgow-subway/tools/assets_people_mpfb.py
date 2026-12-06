@@ -584,6 +584,32 @@ def fur_texture(col, k, n):
     Image.fromarray(np.uint8(np.dstack([rgb, A[..., None]]) * 255), 'RGBA').save(out)
     return out
 
+def hair_shells(person, hobj, hd, hn, name, tint, lift):
+    """Shells over a hair mesh (face review 3: 'hair is flat sheets on every head'): HAIR_SHELLS copies of the (simplified) hair pushed out from the head
+    a step further each (HAIR_SHELL_MM millimetres a step), each with a layer of hair_detail's strands - fewer the further out - so the hair has depth
+    and its surface and outline break into strands and clumps. Pushed away from the middle of the head, not along the normals: hair cards are drawn
+    from both sides and their normals may point in. Returns the new objects (skinned like the hair: copies of it)."""
+    import numpy as np
+    n = int(os.environ.get('HAIR_SHELLS', '3')); step = float(os.environ.get('HAIR_SHELL_MM', '1.6')) / 1000 * person['spec']['H'] / 1.75
+    if n <= 0 or hd is None or not os.path.basename(hd).startswith('strands_'): return []
+    eyes = [o for o, r, _ in person['parts'] if r == 'eyes']
+    if not eyes: return []
+    ep = np.array([tuple(eyes[0].matrix_world @ v.co) for v in eyes[0].data.vertices]); hc = ep.mean(0) + np.array([0, 0.07, 0.03]) * person['spec']['H'] / 1.75   # (behind and above the eyes: the middle of the skull; the body faces -y here)
+    out = []
+    for k in range(n):
+        tex = os.path.join(os.path.dirname(hd), 'strandsl_%s' % os.path.basename(hd)[len('strands_'):])
+        if not os.path.exists(tex): break
+        sh = hobj.copy(); sh.data = hobj.data.copy(); bpy.context.collection.objects.link(sh)
+        mw = sh.matrix_world; inv = mw.inverted()
+        for v in sh.data.vertices:
+            w = mw @ v.co; nn = (mw.to_3x3() @ v.normal).normalized(); d = Vector(tuple(w)) - Vector(tuple(hc))
+            if nn.dot(d) < 0: nn = -nn
+            v.co = inv @ (w + nn * step * (k + 1))
+        sh.data.materials.clear()
+        sh.data.materials.append(make_material('alpha_hairfur_%d_%s' % (k, name), tex, hn, alpha=True, rough=0.55, spec=0.3, maxpx=512, nmaxpx=512, tint=tint, lift=lift, colors=128))
+        out.append(sh)
+    return out
+
 def beard_shells(person, col, n=6, length=0.008, tile=22.0):
     """Fur shells over the beard (face review 1, 2026-12-05: 'the beard is a flat brown decal with a hard edge'): the beard area of the simplified body copied n times,
     each copy pushed out along the normals a step further (to `length` of the body's height, tapered to nothing at the beard's edge) and given a layer of hair
@@ -687,7 +713,8 @@ def hair_detail(src, px=1024, person=None, hobj=None):
     from PIL import Image, ImageFile
     tag = os.path.basename(os.path.dirname(src)) + '_' + os.path.basename(src).rsplit('.', 1)[0] + '_%d' % px + ('_hl' if hobj is not None else '')
     od = os.path.join(TEXDIR, 'strands_' + tag + '.png'); on = os.path.join(TEXDIR, 'strandsn_' + tag + '.png')
-    if os.path.exists(od) and os.path.exists(on): return od, on
+    ol = os.path.join(TEXDIR, 'strandsl_%s.png' % tag)
+    if os.path.exists(od) and os.path.exists(on) and os.path.exists(ol): return od, on
     try: im = Image.open(src); im.load()
     except Exception:
         ImageFile.LOAD_TRUNCATED_IMAGES = True
@@ -726,6 +753,11 @@ def hair_detail(src, px=1024, person=None, hobj=None):
             out[..., 3] *= np.clip(1.0 - f * (1.35 - st), 0, 1)
             print('hairline: %s - %d texels of edge, %.1f texels/cm, fade %.0f texels' % (os.path.basename(src), int((lines > 0.5).sum()), cm, r))
     Image.fromarray((out * 255 + 0.5).astype(np.uint8), 'RGBA').save(od)
+    # the shells' layers (hair_shells): the same picture, keeping in each layer only the strands that stand above a rising threshold - the outer layers
+    # sparse, so the hair's surface breaks up into strands and clumps toward its outside instead of ending on one smooth sheet
+    r01 = np.clip(0.5 + 0.3 * (0.75 * fine + 0.25 * clump), 0, 1)
+    lay = out.copy(); lay[..., 3] = out[..., 3] * r01; lay[..., :3] = np.clip(out[..., :3] * 1.12, 0, 1)   # (one picture for every layer: each layer's material cuts it at its own height, people.js HAIR_SHELL_CUT)
+    Image.fromarray((lay * 255 + 0.5).astype(np.uint8), 'RGBA').save(ol)
     hb = _blur3(hgt, 0.7 * s); gx = np.zeros_like(hb); gy = np.zeros_like(hb); gx[:, 1:-1] = (hb[:, 2:] - hb[:, :-2]) * 0.5; gy[1:-1] = (hb[2:] - hb[:-2]) * 0.5
     k = float(os.environ.get('HAIR_NMK', '0.9')); n = np.dstack([-gx * k, gy * k, np.ones_like(hb)]); n /= np.linalg.norm(n, axis=-1, keepdims=True)
     Image.fromarray(np.uint8(np.clip(n * 127.5 + 127.5, 0, 255))).save(on)
@@ -922,10 +954,15 @@ def assign_materials(person, maxpx=1024):
             # blue-grey under grey: take the colour the hair renders, the mean of its texture times the tint, as the grey-hair lift draws it)
             hc = hair_shows(person) if role == 'brows' else None
             light = hc is not None   # (any hair: dark hair gives dark brows of its own hue, not the texture's flat black - review 21's auburn girl had black brows)
+            if light:   # (face review 3: a blonde's brows at the hair's own colour were 'a yellow smear', a grey-haired woman's 'a white band': brows grow darker and
+                        #  duller than the hair on the head - 70 % of its brightness, a third of its colour washed out, for light hair only)
+                l_ = 0.299 * hc[0] + 0.587 * hc[1] + 0.114 * hc[2]
+                if l_ > 0.4: hc = tuple(0.7 * (l_ + 0.67 * (c - l_)) for c in hc)
             bt = tuple(min(1.0, lin(c * 1.0) / lin(0.8)) for c in hc) if light else None   # (at the hair colour itself: a shade darker, the thin strips in the shade of the brow ridge read black - review 22)
             o.data.materials.append(make_material('alpha_' + role + '_' + os.path.basename(tex) + (spec['hair_col'] if light else ''), os.path.join(mh['_dir'], tex), None, alpha=True, rough=0.8, spec=0.0, maxpx=256 if LOD else 512, tint=bt, lift=light))   # (brows, lashes: 512 on the full model - at 256 the brows were painted bars, face review 1)
         elif role == 'hair':
-            hd, hn = (os.path.join(mh['_dir'], tex), None) if LOD else hair_detail(os.path.join(mh['_dir'], tex), person=person, hobj=o)   # (strands and their relief: the full model only)
+            hd, hn = (os.path.join(mh['_dir'], tex), None) if LOD else hair_detail(os.path.join(mh['_dir'], tex), person=person, hobj=o)
+            person.setdefault('hair_fur', []).append((o, hd, hn, os.path.basename(tex) + spec['hair_col'] + ('_lift' if hair_lifted(spec) else ''), tuple(lin(c) for c in hex_rgb(spec['hair_col'])), hair_lifted(spec)))   # (strands and their relief: the full model only)
             o.data.materials.append(make_material('alpha_hair_' + os.path.basename(tex) + spec['hair_col'] + ('_lift' if hair_lifted(spec) else ''), hd, hn, alpha=True, rough=0.55, spec=0.3, maxpx=512 if LOD else 1024,
                                                   nmaxpx=1024, tint=tuple(lin(c) for c in hex_rgb(spec['hair_col'])), lift=hair_lifted(spec), colors=48 if LOD else 192))
         else:
@@ -1919,6 +1956,9 @@ def budget_and_join(person, total):
             o.vertex_groups.remove(o.vertex_groups[wg])
         keep.append(o)
     if not LOD and person.get('spec', {}).get('beard'): keep.append(beard_shells(person, person['spec']['beard']))
+    if not LOD:
+        for o, hd, hn, nm, tint, lift in person.get('hair_fur', []):
+            if any(o is q for q in keep): keep += hair_shells(person, o, hd, hn, nm, tint, lift)
     # shoes get a floor so they do not turn into blobs
     select_only(keep); bpy.context.view_layer.objects.active = person['human']
     for o in keep: o.select_set(True)

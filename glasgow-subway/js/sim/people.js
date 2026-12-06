@@ -18,6 +18,8 @@ import { PROX, LOOK, chooseSpot, newAttention, attend } from './waiting.js';
 import { LookRig } from './look_three.js';
 export const SKIN_SSS = { wrap: 0.45, col: [0.55, 0.22, 0.14], sheen: 0.22 };   // the skin's subsurface approximation (_skinShader)
 export const SKIN_FACE = { cavity: 0.5, flush: [1.06, 0.84, 0.8], shine: 0.38, bump: 0.45, poreRepeat: 40 };   // how the skin shader uses face.js's terms: darkening in the cavities, the flush's tint, the shine's cut in roughness; the pores
+/** the hair shells' cut-offs: layer k keeps the strands whose height (the shell texture's alpha) passes [0] + [1] * k */
+export const HAIR_SHELL_CUT = [0.42, 0.14];
 export const HAIR_KK = { lobe1: 0.045, exp1: 140, shift1: 0.1, lobe2: 0.07, exp2: 36, shift2: -0.12, edge0: 0.06, edge1: 0.3 };   // the hair's two strand highlights (_hairShader, Kajiya-Kay): a pale narrow one toward the root, a broad one in the hair's own colour toward the tip
 export const SKIN_COAT = { coat: 0.16, rough: 0.36 };   // skin's second, sharper specular lobe (the oil on it), scaled by face.js's shine: forehead, nose, cheekbones, lips
 export const EYE_WET = 0.9;   // how strongly the eyes mirror their small room (_eyeRoom)
@@ -436,7 +438,7 @@ export class AnimCrowd {
     const patched = chunk.replace(b, b + '\n{ vec3 hh = normalize( directLight.direction + geometryViewDir ); float wl = saturate( dot( geometryNormal, directLight.direction ) * 0.6 + 0.4 );' +
       ' vec3 t1 = normalize( hairT + geometryNormal * ' + f3(K.shift1) + ' ), t2 = normalize( hairT + geometryNormal * ' + f3(K.shift2) + ' );' +
       ' reflectedLight.directSpecular += directLight.color * wl * hairBreak * ( ' + f3(K.lobe1) + ' * hkk( t1, hh, ' + f3(K.exp1) + ' ) + ' + f3(K.lobe2) + ' * hkk( t2, hh, ' + f3(K.exp2) + ' ) * material.diffuseColor * 2.0 ); }');
-    const edge = /^alpha_hair/.test(mt.name || '') ? '#include <alphatest_fragment>' : null;   /* (cards seen edge-on are blades past the ears and at a bob's tips (face review 2): fade a card as it turns side-on; not the beard's shells, whose edge-on rim is the fuzz) */
+    const edge = /^alpha_hair(?!fur)/.test(mt.name || '') ? '#include <alphatest_fragment>' : null;   /* (cards seen edge-on are blades past the ears and at a bob's tips (face review 2): fade a card as it turns side-on; not the beard's or the hair's shells, whose edge-on rim is the fuzz) */
     mt.onBeforeCompile = function (sh, r) {
       if (prev) prev.call(this, sh, r);
       if (edge) sh.fragmentShader = sh.fragmentShader.replace(edge, '{ float ndv = abs( dot( normalize( vNormal ), normalize( vViewPosition ) ) ); diffuseColor.a *= smoothstep( ' + f3(HAIR_KK.edge0) + ', ' + f3(HAIR_KK.edge1) + ', ndv ); }\n' + edge);
@@ -469,6 +471,8 @@ export class AnimCrowd {
       // brows and lashes: the texture's hairs are mostly half-transparent, and the export's cut-off at 0.5 kept only their cores - brows of a few black dashes (reviews 31 - 36,
       // 'dotted brows' on most faces). Blended instead, over the skin they lie on, with only the faintest wisps cut.
       for (const c of this.chars) for (const r of [c.node, c.lodNode]) if (r) r.traverse((m) => { const mt = m.isMesh && m.material; if (!mt || !/^alpha_(brows|lashes)/.test(mt.name || '') || mt.userData.soft) return; mt.userData.soft = true; mt.transparent = true; mt.alphaTest = 0.04; if (/^alpha_lashes/.test(mt.name)) mt.opacity = Math.min(mt.opacity, 0.36);   /* (lashes at full strength were false-lash fans: face review 1; still heavy at 0.5 - review 2) */ mt.depthWrite = false; mt.needsUpdate = true; });
+      // hair shells (assets_people_mpfb.py hair_shells): every layer shares one picture whose alpha is the strand's height; layer k keeps only what stands above its cut
+      for (const c of this.chars) for (const r of [c.node, c.lodNode]) if (r) r.traverse((m) => { const mt = m.isMesh && m.material; const k = mt && /^alpha_hairfur_(\d)/.exec(mt.name || ''); if (!k || mt.userData.shellCut) return; mt.userData.shellCut = true; mt.alphaTest = HAIR_SHELL_CUT[0] + HAIR_SHELL_CUT[1] * +k[1]; mt.needsUpdate = true; });
       // hair cards: cut off hard at the export's 0.5, their tips are jagged shards and slabs across the face (reviews 67, 68); with multisampling on, alpha to coverage feathers the cut
       for (const c of this.chars) for (const r of [c.node, c.lodNode]) if (r) r.traverse((m) => { const mt = m.isMesh && m.material; if (!mt || !/^alpha_(hair|beard)/.test(mt.name || '') || mt.alphaToCoverage || !(mt.alphaTest > 0)) return; mt.alphaToCoverage = true; mt.needsUpdate = true; });
       // hair cards: matte. At the export's roughness the car's strip lights ran down the hair as hard white lines, brightest along the seams where two cards' normals
