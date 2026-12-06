@@ -77,9 +77,10 @@ test('W32 C1: the curtains greyer, each wall run its own tone',()=>{
  assert.equal(runs.length,2,'castleWalls reports each drawn run');for(const r of runs)runTone(b,r);
  const tones=new Set<string>();for(let i=0;i<b.colors.length;i+=3)if(b.positions[i+1]<=50.5)tones.add((b.colors[i]/b.colors[i+1]).toFixed(3));
  assert.ok(CASTLE_WALL_RUN.vary>=.1&&tones.size>=2,`two runs, two hues at the foot: ${[...tones]}`);
- // by night the floodlight's gain on the curtains rises most of the way back over the darker stone (night only), not to wave 17's pale cream
+ // by night the floodlit curtains about wave 31's (gain x stone), neither dimmed nor the pale cream wave 17 cut (pass 2: pass 1's gain
+ // .33 over its darker stone withdrawn with it)
  const g=CASTLE_NIGHT_WALLS.gain['waverley-city-monuments'];
- assert.ok(g>.25&&g<.38&&g*luma(...C)>=.8*.25*luma(1.12,1.12,1.1)*.7,`night gain ${g}`);
+ assert.ok(Math.abs(g*luma(...C)/(.25*luma(1.12,1.12,1.1))-1)<=.08,`night gain ${g}`);
 });
 
 test('W32 C6 night: the lower rock falls further under the lit band at the wall foot',()=>{
