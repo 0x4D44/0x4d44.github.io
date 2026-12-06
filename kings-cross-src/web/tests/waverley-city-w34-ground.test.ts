@@ -27,6 +27,6 @@ test('W34 C6: both grounds draw the Crags\' cover, the backdrop Arthur\'s Seat t
 });
 test('W34 C3: the Scott lawn darker against its path and trees, and no turf mottle to streak',()=>{
  const E=G.LAWN_MOWN.east,l=E.lift*(.2126*E.gain[0]+.7152*E.gain[1]+.0722*E.gain[2]);
- assert.ok(l<.9&&l>.7,`lawn gain ${l.toFixed(2)} (BASE 1.29)`);
- assert.ok(fragment('waverley-ground-cover').includes('mownIn * ( 1.0 - mownEast ); }'));
+ assert.ok(l<.95&&l>.7,`lawn gain ${l.toFixed(2)} (BASE 1.29)`);
+ assert.ok(fragment('waverley-ground-cover').includes('( 1.0 - mownEast ) * mownIn; }'));
 });

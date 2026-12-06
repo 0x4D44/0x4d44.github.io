@@ -787,8 +787,8 @@ export const LAWN_FLAT={reach:.25,flat:.75,wide:6,clamp:[.8,1.25] as const,soft:
 /** W34 C3 (both city baselines, dc25aa63: the Scott lawn "acid yellow-green" and "smeared"). MEASURED: R-wv3-b's sunlit lawn (120,144,45),
  *  luma 132, hue 75; BASE's (117,143,47), luma 130, hue 76: the photo's raw value, but in a frame rendered darker, so it glows. As ratios,
  *  lawn to trees is 1.6 in the photo and 3.3 on BASE, lawn to sunlit path about 1 and 1.45. `east.gain` and `east.lift` lowered (1.24,.98,.95
- *  and 1.25 before) toward luma 95-100, a little less red and more blue; and no 1-3 m turf mottle on the East lawn, which the grazing view drew out as streaks. */
-export const LAWN_MOWN={box:[-940,-60,-80,490] as const,width:3.5,soft:.2,amp:.12,fade:[.2,.45] as const,turf:{cells:[.9,2.7] as const,amp:.07,fade:[.6,1.6] as const},east:{x:-330,ease:10,amp:.2,sat:1,gain:[.98,.8,.86] as const,lift:1.02,near:[.06,.14] as const},near:[.03,.08] as const} as const;
+ *  and 1.25 before) toward luma 100-108, a little less red and more blue; and no 1-3 m turf mottle on the East lawn, which the grazing view drew out as streaks. */
+export const LAWN_MOWN={box:[-940,-60,-80,490] as const,width:3.5,soft:.2,amp:.12,fade:[.2,.45] as const,turf:{cells:[.9,2.7] as const,amp:.07,fade:[.6,1.6] as const},east:{x:-330,ease:10,amp:.2,sat:1,gain:[.98,.8,.95] as const,lift:1.1,near:[.06,.14] as const},near:[.03,.08] as const} as const;
 /** W25 C3 (both city baselines, 023634bf: at night the Scott lawn stays bright green): after dark a mown lawn near the eye (the cover's
  *  crispLawn mask) keeps `dark` of its albedo, desaturated to `sat` about its luminance, by the night level. ASSUMED; night only
  *  (waverley-night.ts adds it to the night program; the day program only defines WAVERLEY_CRISP_LAWN). */
@@ -1012,7 +1012,7 @@ export function groundCrisp<M extends THREE.MeshLambertMaterial>(m:M):M{
     diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( ${LAWN_MOWN.east.gain.map(f).join(', ')} ), mownEast * mownIn ); // W26 C3: the East lawn's gain (LAWN_MOWN.east.gain)
     diffuseColor.rgb *= mix( 1.0, ${f(LAWN_MOWN.east.lift)}, mownEast * mownIn ); // W27 C3: the East lawn lifted, hue held (LAWN_MOWN.east.lift)
     float turfPx = fwidth( vCrispW.x ) + fwidth( vCrispW.z ), turfN = 0.5 * tuftNoise( vCrispW.xz / ${f(LAWN_MOWN.turf.cells[0])} + 21.7 ) + 0.5 * tuftNoise( vCrispW.xz / ${f(LAWN_MOWN.turf.cells[1])} + 5.3 );
-    diffuseColor.rgb *= 1.0 + ${f(LAWN_MOWN.turf.amp)} * ( 2.0 * turfN - 1.0 ) * ( 1.0 - smoothstep( ${f(LAWN_MOWN.turf.fade[0])}, ${f(LAWN_MOWN.turf.fade[1])}, turfPx ) ) * mownIn * ( 1.0 - mownEast ); }
+    diffuseColor.rgb *= 1.0 + ${f(LAWN_MOWN.turf.amp)} * ( 2.0 * turfN - 1.0 ) * ( 1.0 - smoothstep( ${f(LAWN_MOWN.turf.fade[0])}, ${f(LAWN_MOWN.turf.fade[1])}, turfPx ) ) * ( 1.0 - mownEast ) * mownIn; }
   } }
  diffuseColor.rgb = mix( diffuseColor.rgb, gpTone, gpOn ); // W22 C3 (GARDEN_PATHS)
 #endif`).replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>

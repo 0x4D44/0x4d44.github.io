@@ -10,8 +10,8 @@ import type * as THREE from 'three';
 /** `depth` m the layer reaches under the drawn surface; `reach` the longest walk, m; `fade` m from the eye; `cos` the grazing cosine the
  *  relief fades in over; `worn` the noise under which the turf is worn to earth; `stone` the stones' cell (m) and share of cells. */
 export const HILL_GRASS={box:[200,720,-560,-140] as const,edge:30,depth:.36,reach:3.6,steps:24,fade:[16,26] as const,cos:[.03,.07] as const,green:[.1,.22] as const,
- worn:[.25,.37] as const,tall:.27,stone:{cell:2.1,share:.3},grass:[.07,.108,.026] as const,dry:[.135,.135,.045] as const,earth:[.105,.084,.052] as const,rock:[.135,.128,.112] as const} as const;
-export const LAWN_BLADES={x:[-340,-320] as const,depth:.07,reach:.9,fade:[12,26] as const,tone:[.74,1.16] as const} as const;
+ worn:[.26,.38] as const,tall:.27,stone:{cell:2.1,share:.3},grass:[.05,.088,.02] as const,dry:[.085,.105,.032] as const,earth:[.075,.06,.037] as const,rock:[.1,.096,.085] as const} as const;
+export const LAWN_BLADES={x:[-340,-320] as const,depth:.07,reach:.9,fade:[16,42] as const,tone:[.74,1.16] as const} as const;
 
 const f=(v:number)=>v.toFixed(3),v3=(c:readonly number[])=>`vec3( ${c.map(v=>v.toFixed(4)).join(', ')} )`;
 /** Needs groundCrisp's tuftHash, tuftNoise, crispGreen, vCrispW and crispLawn: wrap the material after it. */
@@ -41,7 +41,9 @@ float lawnBlade( vec2 q ) { return 0.5 * tuftNoise( q / 0.11 ) + 0.5 * tuftNoise
 { vec3 hgRay = vCrispW - cameraPosition;
  float hgDist = length( hgRay );
  vec3 hgD = hgRay / max( hgDist, 1e-3 );
- vec3 hgN = normalize( ( vec4( vNormal, 0.0 ) * viewMatrix ).xyz );
+ // the drawn facet's own normal: the smooth one closes the angle too early on the slope's far half
+ vec3 hgN = normalize( cross( dFdx( vCrispW ), dFdy( vCrispW ) ) );
+ hgN *= sign( hgN.y );
  float hgCos = - dot( hgD, hgN ) / max( hgN.y, 0.2 );
  float hgSee = smoothstep( ${f(H.cos[0])}, ${f(H.cos[1])}, hgCos );
  float hgOn = smoothstep( ${f(x0-H.edge)}, ${f(x0)}, vCrispW.x ) * ( 1.0 - smoothstep( ${f(x1)}, ${f(x1+H.edge)}, vCrispW.x ) ) * smoothstep( ${f(z0-H.edge)}, ${f(z0)}, vCrispW.z ) * ( 1.0 - smoothstep( ${f(z1)}, ${f(z1+H.edge)}, vCrispW.z ) );

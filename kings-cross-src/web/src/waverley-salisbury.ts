@@ -45,8 +45,8 @@ const f=(v:number)=>v.toFixed(3);
  *  cover's patches are laid out across the view and up the face (hillFace), not in plan, so the slope's foreshortening and the 32 m
  *  lattice no longer draw them into bands. ASSUMED tones and sizes (linear; cells in m). */
 export const HILL_COVER={across:[-.26,.966] as const,deep:.3,seat:{x:[1600,1700,2150,2250] as const,z:[-160,-60,620,720] as const,y:[14,22] as const,cells:[75,24,10,5.5] as const,
- gold:[.6,.265,.012] as const,scrub:[.05,.062,.02] as const,grass:[.15,.17,.05] as const,rock:[.07,.06,.047] as const,share:.95},
- crags:{west:[190,150] as const,y:[18,28] as const,scree:[.1,.092,.074] as const,grass:[.1,.128,.042] as const,scrub:[.035,.047,.018] as const,gorse:[.42,.2,.015] as const,crack:[.55,1.75] as const,share:.95}} as const;
+ gold:[.47,.2,.012] as const,scrub:[.065,.075,.024] as const,grass:[.15,.17,.05] as const,rock:[.07,.06,.047] as const,share:.95},
+ crags:{west:[190,150] as const,y:[18,28] as const,scree:[.1,.092,.074] as const,grass:[.1,.128,.042] as const,scrub:[.05,.063,.026] as const,gorse:[.2,.125,.02] as const,crack:[.55,1.75] as const,share:.95}} as const;
 /** GLSL: `float salisburyBand( vec3 w, vec3 n )`, the band's weight at world point w with world normal n; and `float salisburyJoint( vec3 w )`
  *  and SALISBURY_TONE. Needs a `float salisburyNoise( vec3 )` value noise in [0, 1) declared before it (each program has its own). */
 export function salisburyGlsl(noise:string):string{
@@ -75,10 +75,10 @@ vec3 seatCover( vec3 c, vec3 w ) {
  if ( on <= 0.0 ) return c;
  vec3 p = hillFace( w );
  float m = 0.45 * ${noise}( p / ${f(A.cells[1])} + 5.0 ) + 0.33 * ${noise}( p / ${f(A.cells[2])} + 1.7 ) + 0.22 * ${noise}( p / ${f(A.cells[3])} + 8.3 );
- float gold = smoothstep( 0.4, 0.54, m + 0.5 * ( ${noise}( p / ${f(A.cells[0])} + 2.1 ) - 0.42 ) );
+ float gold = smoothstep( 0.42, 0.62, m + 0.55 * ( ${noise}( p / ${f(A.cells[0])} + 2.1 ) - 0.5 ) );
  vec3 k = mix( ${v3(A.scrub)}, ${v3(A.grass)}, smoothstep( 0.35, 0.65, ${noise}( p / 13.0 + 3.3 ) ) );
  k = mix( k, ${v3(A.gold)} * mix( 0.7, 1.25, ${noise}( p / 4.0 + 6.1 ) ), gold );
- k = mix( k, ${v3(A.rock)}, 0.8 * smoothstep( 0.66, 0.74, ${noise}( vec3( p.x / 26.0, p.y / 10.0, p.z / 26.0 ) + 9.4 ) ) );
+ k = mix( k, ${v3(A.rock)}, 0.6 * smoothstep( 0.56, 0.72, 0.6 * ${noise}( vec3( p.x / 22.0, p.y / 12.0, p.z / 22.0 ) + 9.4 ) + 0.4 * ${noise}( p / 6.0 + 2.7 ) ) );
  return mix( c, k, on * ${f(A.share)} );
 }
 // W34 C6: the Crags: the band's rock cracked, scree under it, then grass with scrub and, low down, gorse (HILL_COVER.crags)
@@ -88,10 +88,10 @@ vec3 cragsCover( vec3 c, vec3 w, float band ) {
  if ( on <= 0.0 ) return c;
 ${crest} vec3 p = hillFace( w );
  float d = sy - w.y;
- float m = 0.45 * ${noise}( p / 15.0 + 2.0 ) + 0.33 * ${noise}( p / 6.5 + 7.1 ) + 0.22 * ${noise}( p / 3.5 + 4.2 );
+ float m = 0.3 * ${noise}( p / 15.0 + 2.0 ) + 0.37 * ${noise}( p / 6.0 + 7.1 ) + 0.33 * ${noise}( p / 3.2 + 4.2 );
  float run = ${noise}( vec3( p.x / 5.0, p.y / 22.0, p.z / 9.0 ) + 1.9 );
- vec3 k = mix( ${v3(G.grass)} * mix( 0.8, 1.2, ${noise}( p / 4.0 + 8.8 ) ), ${v3(G.scrub)}, smoothstep( 0.5, 0.62, m ) );
- k = mix( k, ${v3(G.gorse)}, smoothstep( 0.6, 0.68, 0.6 * ${noise}( p / 11.0 + 5.5 ) + 0.4 * ${noise}( p / 4.0 + 3.1 ) ) * ( 1.0 - smoothstep( 40.0, 58.0, w.y ) ) );
+ vec3 k = mix( ${v3(G.grass)} * mix( 0.8, 1.2, ${noise}( p / 4.0 + 8.8 ) ), ${v3(G.scrub)}, smoothstep( 0.44, 0.68, m ) );
+ k = mix( k, ${v3(G.gorse)}, smoothstep( 0.58, 0.74, 0.6 * ${noise}( p / 9.0 + 5.5 ) + 0.4 * ${noise}( p / 4.0 + 3.1 ) ) * ( 1.0 - smoothstep( 40.0, 58.0, w.y ) ) );
  float scree = smoothstep( 12.0, 17.0, d ) * ( 1.0 - smoothstep( 22.0, 40.0, d + 18.0 * ( run - 0.5 ) ) ) * smoothstep( 0.62, 0.45, m );
  k = mix( k, ${v3(G.scree)} * mix( 0.75, 1.25, run ), scree );
  k = mix( k, c * mix( ${f(G.crack[0])}, ${f(G.crack[1])}, 0.6 * run + 0.4 * ${noise}( vec3( p.x / 3.0, p.y / 7.0, p.z / 6.0 ) + 6.6 ) ), clamp( band * 1.1, 0.0, 1.0 ) );
