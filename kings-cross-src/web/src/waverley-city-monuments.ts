@@ -700,10 +700,10 @@ export function castleCrag(b:Batch,pts:readonly Pt[],out:readonly Pt[],ground:Pi
  *  place), each block below the rim a further +-`blockAmp` m, so the face breaks into upright columns of their own facing, broken at
  *  the ledges; `cleft` of the sections stand `cleftDepth` m back (shared by the whole height): a vertical cleft between columns. The
  *  face cells take `facet` of their own normal (W7's .35 rounded the columns away), so each column and each cleft's sides take the
- *  basalt's fill by their own facing (CASTLE_BASALT.wrap: the vertex colours do not reach the basalt). A scrub clump and a smaller one
- *  under it (`clumpScale` of the crag's) sit on the face rows of `clumps` of the clefts on runs turned north (outward z share under
- *  `north`). Only the Castle's crag (CASTLE_CRAG). ASSUMED, after R-wv3-a. */
-export const CRAG_COLUMNS={amp:2.4,blockAmp:.6,cleft:.25,cleftDepth:4,facet:.85,clumps:.5,north:-.3,clumpScale:[1,.75] as const} as const;
+ *  basalt's fill by their own facing (CASTLE_BASALT.wrap: the vertex colours do not reach the basalt). A scrub clump (`clumpScale` of the
+ *  crag's, sunk `sink` m into the cleft: pass 1's clumps on the face read as shelves from below) sits on one face row of `clumps` of
+ *  the clefts on runs turned north (outward z share under `north`). Only the Castle's crag (CASTLE_CRAG). ASSUMED, after R-wv3-a. */
+export const CRAG_COLUMNS={amp:2.4,blockAmp:.6,cleft:.25,cleftDepth:4,facet:.85,clumps:.5,north:-.3,clumpScale:1.2,sink:1.5} as const;
 const cragColumn=(p:Pt)=>{const K=CRAG_COLUMNS,h=(k:number)=>cragHash(p[0],p[1],k),base=h(90)<K.cleft?-K.cleftDepth*(.75+.25*h(92)):K.amp*(2*h(91)-1);
  return (s:number)=>base+K.blockAmp*(2*h(93+s)-1);};
 /** Wave 16 C1 (both city scorers, 1e96ba5b: "a straight-edged flat black panel", wv-castle-from-princes-st x 553-602, y 383-440, (29,30,26)
@@ -778,8 +778,8 @@ function grid(b:Batch,G:V3[][],o:Pt,C:CragForm,scrub?:ClumpSink):void{
  // W32 (CRAG_COLUMNS): one scrub clump in some of the clefts on the faces turned north (to Princes Street), on one face row of it
  if(cols&&scrub&&o[1]/ol<=CRAG_COLUMNS.north)for(let i=1;i<I-1;i++){const r=Math.floor(K/2),w=G[i][r],h=(s:number)=>cragHash(Math.round(w[0]*4),Math.round(w[2]*4),s);
   if(back[i][r]/ol<CRAG_COLUMNS.cleftDepth*.5||h(58)>=CRAG_COLUMNS.clumps)continue;const k=Math.min(K-2,C.clumpFromRow+Math.floor(h(57)*(K-1-C.clumpFromRow)));
-  scrubClump(scrub,G[i][k],[o[0],0,o[1]],C,h,CRAG_COLUMNS.clumpScale[0]);
-  if(k+1<=K-2)scrubClump(scrub,G[i][k+1],[o[0],0,o[1]],C,s=>h(s+30),CRAG_COLUMNS.clumpScale[1]);}
+  // sunk `sink` m into the cleft (its flat underside, seen from the gardens below, no shelf standing out on the face)
+  const g=G[i][k],d=CRAG_COLUMNS.sink/ol;scrubClump(scrub,[g[0]-o[0]*d,g[1],g[2]-o[1]*d],[o[0],0,o[1]],C,h,CRAG_COLUMNS.clumpScale);}
 }
 /** One scrub clump (CASTLE_CRAG wave 7): a lumpy dome `clumpR` across (two jittered hexagonal rings, the upper turned 30 degrees, a top
  *  and a flat underside), its foot in the rock, set a third of its radius out along the crag's outward direction, in one of

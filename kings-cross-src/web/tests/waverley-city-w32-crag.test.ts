@@ -51,7 +51,7 @@ test('W32 C6: the columns turn their own ways, and the basalt\'s fill follows ea
 
 test('W32 C6: scrub clumps sit in the clefts, inside the wave\'s triangle allocation',()=>{
  const m=scene.group.getObjectByName('waverley-crag-scrub') as THREE.Mesh,g=m.geometry,tris=(g.index?g.index.count:g.attributes.position.count)/3;
- // MEASURED: 744 triangles on 8c4c42f5 (31 clumps); the cleft clumps add 32 at 24 each (768)
+ // MEASURED: 744 triangles on 8c4c42f5 (31 clumps); the cleft clumps add 14 at 24 each (336)
  assert.ok(tris>744&&tris<=744+800,`crag scrub ${tris} triangles`);
 });
 
