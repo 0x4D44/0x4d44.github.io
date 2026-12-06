@@ -59,3 +59,13 @@ test('W33 C3: the lawn under the Scott view\'s near path is smoothed, closed at 
  assert.equal([...uses.values()].filter(n=>n===1).length,40,'no crack: only the sheet\'s own outline is open');
  assert.ok([...uses.values()].every(n=>n<=2));
 });
+
+test('W33 C3 pass 2: the bridge garden\'s clump rims are broken less deep than the gardens\'; the Scott path is drawn narrower',()=>{
+ const fs=(name:string)=>{const sh={vertexShader:THREE.ShaderLib.lambert.vertexShader,fragmentShader:THREE.ShaderLib.lambert.fragmentShader,uniforms:{}};const m=mesh(name).material as THREE.Material;m.onBeforeCompile(sh as never,undefined as never);return {fs:sh.fragmentShader,key:m.customProgramCacheKey()};};
+ const a=fs('waverley-bridge-garden-crowns'),b=fs('waverley-garden-crowns'),L=Tr.LEAF_TIGHT;
+ assert.ok(L.ragged<Tr.LEAF_CLUMP.ragged&&L.fray<Tr.EAST_FRAY.amp,'LEAF_TIGHT');
+ for(const [k,mark] of [[L.ragged,'leafDetail * '],[L.fray,'leafR -= leafEastNear * '],[L.fray,'leafR -= leafEastFar * '],[L.inset,'min( leafE - ']] as const){assert.ok(a.fs.includes(mark+k.toFixed(3)),mark);assert.ok(!b.fs.includes(mark+k.toFixed(3)),`the gardens\' own kept: ${mark}`);}
+ assert.notEqual(a.key,b.key,'a program of its own');
+ const N=G.SCOTT_PATH_NARROW,c=fs('waverley-ground-cover').fs,at=c.indexOf(`gpD *= mix( 1.0, ${(G.GARDEN_PATHS.half/N.half).toFixed(3)}`);
+ assert.ok(N.half<G.GARDEN_PATHS.half&&at>0&&at<c.indexOf('float gpW ='),'narrowed before its edge is drawn');
+});

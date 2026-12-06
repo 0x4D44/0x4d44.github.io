@@ -828,6 +828,8 @@ export const STREET_NEAR={near:[50,80],bare:.25,edge:[.015,.05],crisp:.85,cells:
  *  lilac (112,97,104); the sun's warmth and the sky's blue fill taken out per channel, for about (95,95,92) in sun), still under the
  *  painted paths by W22's margin. ASSUMED. */
 export const GARDEN_PATHS={box:[-330,-60,-80,160] as const,width:2.5,half:1.15,tone:[.292,.302,.316] as const,grain:{cell:.45,amp:.07},wear:{cell:3.5,amp:.1},edge:{width:.5,lift:.12,cell:1.3,break:5},patch:{cell:11,amp:.1}} as const;
+/** W33 C3 pass 2: the Scott view's near path (`box`, [x0, x1, z0, z1], eased over `soft` m) drawn `half` m either side. ASSUMED. */
+export const SCOTT_PATH_NARROW={box:[-300,-160,-16,30] as const,soft:8,half:.88} as const;
 /** Whether a mapped path is one the cover's program draws (GARDEN_PATHS). */
 export const gardenPath=(p:{width:number;line:readonly Pt[]}):boolean=>{const [x0,x1,z0,z1]=GARDEN_PATHS.box;return p.width===GARDEN_PATHS.width&&p.line.every(([x,z])=>x>x0&&x<x1&&z>z0&&z<z1);};
 /** The segments ([ax, az, bx, bz]) of the paths GARDEN_PATHS draws. */
@@ -927,6 +929,8 @@ export function groundCrisp<M extends THREE.MeshLambertMaterial>(m:M):M{
    float gpT = clamp( dot( vCrispW.xz - gpS.xy, gpAB ) / dot( gpAB, gpAB ), 0.0, 1.0 );
    gpD = min( gpD, length( vCrispW.xz - gpS.xy - gpAB * gpT ) );
   }
+  vec2 gpN = smoothstep( vec2( ${f(SCOTT_PATH_NARROW.box[0])}, ${f(SCOTT_PATH_NARROW.box[2])} ), vec2( ${f(SCOTT_PATH_NARROW.box[0]+SCOTT_PATH_NARROW.soft)}, ${f(SCOTT_PATH_NARROW.box[2]+SCOTT_PATH_NARROW.soft)} ), vCrispW.xz ) * ( 1.0 - smoothstep( vec2( ${f(SCOTT_PATH_NARROW.box[1]-SCOTT_PATH_NARROW.soft)}, ${f(SCOTT_PATH_NARROW.box[3]-SCOTT_PATH_NARROW.soft)} ), vec2( ${f(SCOTT_PATH_NARROW.box[1])}, ${f(SCOTT_PATH_NARROW.box[3])} ), vCrispW.xz ) ); // W33 C3: SCOTT_PATH_NARROW
+  gpD *= mix( 1.0, ${f(P.half/SCOTT_PATH_NARROW.half)}, gpN.x * gpN.y );
   float gpW = max( fwidth( gpD ), 1e-3 );
   gpOn = 1.0 - smoothstep( ${f(P.half)} - gpW, ${f(P.half)} + gpW, gpD );
   float gpPx = fwidth( vCrispW.x ) + fwidth( vCrispW.z );
@@ -1211,8 +1215,10 @@ export function benchGeometry():THREE.BufferGeometry{
 /** W33 C3 (both city baselines, fe31e32c: wv-scott-monument's path "a flat grey wedge ending in an angular stub"). MEASURED, the view's path
  *  ray-marched over the drape in Node: the wedge, x 825-1067, y 742-793, is the 8 m terrain grid's facets, seen at a grazing angle from
  *  1 m over the lawn. The drape's triangles within `reach` m of `line` (the near path) are split `split` ways along each edge and eased to
- *  the ground averaged over `sigma` m, in full from `ease` m inside the patch's rim (unmoved at it, so no crack). ASSUMED sizes. */
-export const SCOTT_LAWN_SMOOTH={line:[[-230,2.3],[-212,-2.2],[-190.4,-8.4]] as Pt[],reach:12,split:3,sigma:4,ease:5} as const;
+ *  the ground averaged over `sigma` m, in full from `ease` m inside the patch's rim (unmoved at it, so no crack). ASSUMED sizes.
+ *  Pass 2 (landing scorer: the tip's lower edge scalloped, x 1010-1067, y 768-780; the near sweep wide, x 300-820): `ease` 5 to 9, a
+ *  gentler blend, and the path drawn `half` m either side there (SCOTT_PATH_NARROW). */
+export const SCOTT_LAWN_SMOOTH={line:[[-230,2.3],[-212,-2.2],[-190.4,-8.4]] as Pt[],reach:12,split:3,sigma:4,ease:9} as const;
 /** SCOTT_LAWN_SMOOTH on the drape's positions (x, y, z) and triangles: its new ones. */
 export function smoothDrape(pos:ArrayLike<number>,index:readonly number[],heightAt:(x:number,z:number)=>number,lift:number):{pos:number[];index:number[]}{
  const S=SCOTT_LAWN_SMOOTH,n=S.split,out=Array.from(pos),kept:number[]=[],patch:number[][]=[],uses=new Map<string,number[]>(),made=new Map<string,number>();

@@ -622,7 +622,7 @@ const hash01=(x:number,z:number,k:number)=>{const v=Math.sin(x*12.9898+z*78.233+
 export function waverleyBridgeGarden(paint:Batch,ground:(x:number,z:number)=>number){
  const G=WAVERLEY_BRIDGE_GARDEN,trees=G.trees.map(([x,z,height])=>({x,z,y:ground(x,z),height,crown:height*G.spread,depth:height*G.depth}));
  const shrubs=G.shrubs.map(([x,z,height])=>({x,z,y:ground(x,z),height,crown:height*G.shrubSpread,depth:height*G.shrubDepth}));
- const geo=spriteCrownGeometry(LEAF_SPRITES.garden),mat=leafSprites(new THREE.MeshLambertMaterial({color:0xffffff})),mesh=new THREE.InstancedMesh(geo,mat,trees.length+shrubs.length);
+ const geo=spriteCrownGeometry(LEAF_SPRITES.garden),mat=leafSprites(new THREE.MeshLambertMaterial({color:0xffffff}),true),mesh=new THREE.InstancedMesh(geo,mat,trees.length+shrubs.length);
  const m=new THREE.Matrix4(),col=new THREE.Color(),bark=C(0x4a3f33);
  trees.forEach((t,i)=>{const f=crownShape(hash01(t.x,t.z,1),hash01(t.x,t.z,2),hash01(t.x,t.z,3)*.84,hash01(t.x,t.z,4));// never the tall narrow form
   const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(f.lean.x,hash01(t.x,t.z,5)*6.283,f.lean.z));

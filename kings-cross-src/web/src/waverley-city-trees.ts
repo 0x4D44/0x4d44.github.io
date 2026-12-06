@@ -346,9 +346,13 @@ export const CANOPY_CLUMPS={spread:1,size:1,tall:{spread:1.22,size:.78},self:.62
 // own capture (p1e): far crowns (the overview's and Calton's woods, clumps a few px across) softened read blurred and flatter (luminance
 // std 27.1 to 24.8): the ramp only on a clump `radiusPx[0]` px across its radius or more, in full from `radiusPx[1]`; smaller ones keep the hard cut
 export const LEAF_SOFT={px:2,radiusPx:[5,10] as const} as const;
+/** W33 C3 pass 2 (landing scorer: specks off the bridge garden's crowns, Scott view x 1112, y 638; pinholes in the Mound view's, x 13-46,
+ *  y 354): its crowns' rims broken less deep (LEAF_CLUMP.ragged, EAST_FRAY.amp and EAST_RIM.inset), so no flake stands off a clump. ASSUMED. */
+export const LEAF_TIGHT={ragged:.3,fray:.14,inset:.14} as const;
 /** leafBreakup, for spriteCrownGeometry's clouds: each clump's quad turned to face the eye in world space (and mapped back through the
  *  instance, so every later chunk sees an ordinary vertex), its normal tilted out at its corners, its outline cut to leaf clumps. */
-export function leafSprites<M extends THREE.Material>(m:M):M{
+export function leafSprites<M extends THREE.Material>(m:M,tight=false):M{
+ const rim=tight?LEAF_TIGHT:{ragged:LEAF_CLUMP.ragged,fray:EAST_FRAY.amp,inset:EAST_RIM.inset};
  leafBreakup(m);m.alphaToCoverage=true; // W20 C3: the soft rim (LEAF_SOFT)
  // own capture (p1b): the rim's alpha was also stored in the frame, so a partly covered rim pixel showed the page through it (a pale
  // outline round every clump, plainest at night). The colour overwrites as an opaque draw would; the frame's alpha is kept as it was
@@ -416,13 +420,13 @@ transformedNormal = normalize( normalize( transformedNormal ) + vec3( leafCorner
    leafR -= leafCastleNear * ${f(CANOPY_CLUMPS.fray.amp)} * ( leafNoise( vec3( vLeafUV * ${f(CANOPY_CLUMPS.fray.scale)}, vLeafSeed * 17.0 + 4.4 ) ) - 0.5 ); }
   // W31 C3: the East gardens' near crowns' rims frayed into leaves, no smooth blob outline (EAST_FRAY)
   { float leafEastNear = vLeafEast * ( 1.0 - smoothstep( 1.0 / ${f(CANOPY_CLUMPS.leaf.detailPx[1])}, 1.0 / ${f(CANOPY_CLUMPS.leaf.detailPx[0])}, leafPx ) );
-   leafR -= leafEastNear * ${f(EAST_FRAY.amp)} * ( leafNoise( vec3( vLeafUV * ${f(EAST_FRAY.scale)}, vLeafSeed * 23.0 + 1.7 ) ) - 0.5 ); }
+   leafR -= leafEastNear * ${f(rim.fray)} * ( leafNoise( vec3( vLeafUV * ${f(EAST_FRAY.scale)}, vLeafSeed * 23.0 + 1.7 ) ) - 0.5 ); }
   // W32 C3: the East crowns' far clumps frayed too, down to a few px (EAST_RIM.detailPx)
   { float leafEastFar = vLeafEast * ( 1.0 - smoothstep( 1.0 / ${f(EAST_RIM.detailPx[1])}, 1.0 / ${f(EAST_RIM.detailPx[0])}, leafPx ) ) * smoothstep( 1.0 / ${f(CANOPY_CLUMPS.leaf.detailPx[1])}, 1.0 / ${f(CANOPY_CLUMPS.leaf.detailPx[0])}, leafPx );
-   leafR -= leafEastFar * ${f(EAST_FRAY.amp)} * ( leafNoise( vec3( vLeafUV * ${f(EAST_FRAY.scale)}, vLeafSeed * 23.0 + 1.7 ) ) - 0.5 ); }
+   leafR -= leafEastFar * ${f(rim.fray)} * ( leafNoise( vec3( vLeafUV * ${f(EAST_FRAY.scale)}, vLeafSeed * 23.0 + 1.7 ) ) - 0.5 ); }
   // W20 C3: the rim soft, not a discard's stair-step: coverage ramps over LEAF_SOFT.px pixels across the old cut (alphaToCoverage)
-  { float leafE = 1.0 - leafR + leafDetail * ${f(C.ragged)} * ( leafCut - 0.5 ) - ${f(C.edge)};
-   leafE = mix( leafE, min( leafE - ${f(EAST_RIM.inset)}, ${f(EAST_RIM.max)} - length( vLeafUV ) ), vLeafEast ); // W32 C3: an East clump's rim inside its quad, round (EAST_RIM)
+  { float leafE = 1.0 - leafR + leafDetail * ${f(rim.ragged)} * ( leafCut - 0.5 ) - ${f(C.edge)};
+   leafE = mix( leafE, min( leafE - ${f(rim.inset)}, ${f(EAST_RIM.max)} - length( vLeafUV ) ), vLeafEast ); // W32 C3: an East clump's rim inside its quad, round (EAST_RIM)
    leafAlpha = clamp( 0.5 + leafE / ( max( ${f(LEAF_SOFT.px)} * smoothstep( ${f(LEAF_SOFT.radiusPx[0])}, ${f(LEAF_SOFT.radiusPx[1])}, 1.0 / leafPx ), 1e-3 ) * leafPx ), 0.0, 1.0 ); // own capture (p1c): over fwidth( leafE ), the rim noise's own slope, a far crown's small clumps went half see-through (the overview's woods washed out); over the clump radius's span of a pixel the ramp stays px wide
    if ( leafAlpha <= 0.0 ) discard; }
   diffuseColor.rgb *= mix( 1.0, mix( ${f(C.leaf.shade[0])}, ${f(C.leaf.shade[1])}, leafLeaf ), leafFine );
@@ -448,7 +452,7 @@ transformedNormal = normalize( normalize( transformedNormal ) + vec3( leafCorner
    { float leafM = 0.6 * leafNoise( vLeafW / ${f(LEAF_BREAKUP.clump)} ) + 0.4 * leafNoise( vLeafW / ${f(LEAF_BREAKUP.clump*.42)} + 7.3 );
     diffuseColor.rgb /= mix( 1.0, mix( ${f(LEAF_BREAKUP.shade[0])}, ${f(LEAF_BREAKUP.shade[1])}, leafM ), leafNear ); }
   } }`);};
- m.customProgramCacheKey=()=>`${key}+${LEAF_SPRITES_KEY}`;
+ m.customProgramCacheKey=()=>`${key}+${LEAF_SPRITES_KEY}${tight?'-tight':''}`;
  return m;
 }
 /** W32 C3: a flowering shrub's blossom (waverley-city-ground.ts SHRUB_BLOOM), in its own draw's program: trusses on a `cell` m world
