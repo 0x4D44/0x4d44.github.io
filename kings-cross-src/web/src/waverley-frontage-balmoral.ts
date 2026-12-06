@@ -131,6 +131,17 @@ export const BALMORAL_NIGHT_26={lead:[.027,.032,.048],spill:[.0005,.0006,.0011]}
  *  Pass 2 (score p1: the onion's foot pale warm stone, x 395-450 y 280-330; pass 1 base 2.3,1.45,.62, top .55,.6,.72): a lead grey
  *  a little warm at the foot, and green kept over red through the grade, so no mauve mid-band. */
 export const BALMORAL_NIGHT_27={lead:{base:[1.7,1.3,.76] as const,top:[.5,.62,.72] as const,onion:[27.6,33.2] as const,dome:[33.6,38.0] as const},stackDark:.07} as const;
+/** Wave 35 (F2, both frontage baselines 27fa62cf: "thin corners", Mound x 88-210 y 55-125; R-wv2-b: full-height polygonal shafts): the clock
+ *  stage's corner turrets, `r` m to their corners from the corbel (`foot` m over the shaft's top) past the stage cornice to a shoulder `neck`
+ *  m over it, where the old 0.9 m drum carries the cap; `cap` m the cap's bulb swells past that drum. ASSUMED, read off R-wv2-b. */
+export const BALMORAL_TURRET_35={r:1.5,foot:.5,neck:.6,cap:.42} as const;
+/** Wave 35 night (waverley-night.ts balmoral-night-35; both frontage baselines 27fa62cf, wv-balmoral-east-end x 370-545 y 215-390: the gables
+ *  and turrets one flat orange mass; x 448-537 y 318-353: the bow roofs slate-blue). ASSUMED, tuned from captures.
+ *  - `stone` (linear luma): the body's trim over P+19 glows by its own albedo against this, from `dark` (panes, shadow lines) to 1.2, where
+ *    the older wash lit every colour alike; by the side it turns to the street lamps (`side` away from them, `side`+`key` toward); most at
+ *    the cornice, `high` of it at the gables' heads; in a less saturated hue (`hue`).
+ *  - `bow`: the bow roofs' share of the hotel stone's albedo (they are stone by day, wave 34); `bowGlow` their glow (linear) at the eaves. */
+export const BALMORAL_NIGHT_35={stone:.33,dark:.12,side:.5,key:.65,high:.7,foot:.7,hue:[1,1.12,1.4],bow:.42,bowGlow:[.032,.016,.0068]} as const;
 export const BALMORAL_LEAD_NIGHT=.3;// p1's .45 MEASURED: the bell darker, the pinnacle caps still near the stone
 // wave 24 (F6, the frontage baseline 915006f2 s2: the crown lead reads dark slate, Mound x 115-185 y 25-60 MEASURED (123,127,131), where
 // R-wv2-b shows a paler grey lead): the lead lifted to 0x686c70, linear luma 0.149, as far as the night tower-foot flood allows (it
@@ -674,6 +685,20 @@ export function balmoralTowerTexture(faceWidth:number):THREE.CanvasTexture|null{
   // under the corbel table, as in R-wv2-b (ASSUMED)
   pair(27,4.4);pair(34.2,4.5);
   g.fillStyle=LIGHT;g.fillRect(0,Y(32.6),W,.45*ky);g.fillRect(0,Y(26.4),W,.35*ky);// balcony and string courses
+  // wave 35 (F2, both frontage baselines 27fa62cf: the clock stage flat, Mound x 88-210 y 55-125; R-wv2-b: deep relief): the shade
+  // between the corbels, the clock bay sunk between its pilasters, a tall blind niche each side, and the shade under the stage cornice
+  // and against the corner turrets. ASSUMED sizes and weights, read off R-wv2-b
+  const mid=faceWidth/2;
+  g.fillStyle='rgba(30,23,17,.7)';g.fillRect(0,Y(T.corbel),W,(T.corbel-T.shaft)*ky);
+  g.fillStyle=STONE;g.fillRect(0,Y(T.stage),W,(T.stage-T.corbel)*ky);
+  g.fillStyle='rgba(48,38,29,.4)';g.fillRect((mid-2.1)*kx,Y(T.stage),4.2*kx,(T.stage-T.corbel)*ky);
+  g.fillStyle=LIGHT;g.fillRect(0,Y(43),W,.28*ky);
+  for(const k of [-1,1]){const w=1.1,x=(mid+k*3.55-w/2)*kx,top=Y(46.5),bottom=Y(43.3),r=w*kx/2;
+   const arch=(e:number)=>{g.beginPath();g.moveTo(x-e,bottom);g.lineTo(x-e,top+r);g.arc(x+r,top+r,r+e,Math.PI,0);g.lineTo(x+2*r+e,bottom);g.fill();};
+   g.fillStyle=LIGHT;arch(.2*kx);g.fillStyle='#3d342b';arch(0);
+   const edge=(mid+k*4.75)*kx;
+   const s=g.createLinearGradient(edge,0,edge-k*.9*kx,0);s.addColorStop(0,'rgba(30,23,17,.6)');s.addColorStop(1,'rgba(30,23,17,0)');g.fillStyle=s;g.fillRect(Math.min(edge,edge-k*.9*kx),Y(T.stage),.9*kx,(T.stage-T.corbel)*ky);}
+  {const s=g.createLinearGradient(0,Y(T.stage),0,Y(T.stage-1.1));s.addColorStop(0,'rgba(30,23,17,.75)');s.addColorStop(1,'rgba(30,23,17,0)');g.fillStyle=s;g.fillRect(0,Y(T.stage),W,1.1*ky);}
  });
 }
 
@@ -693,7 +718,7 @@ export function balmoralTower(b:BalmoralBatches,input:BalmoralInput,dialRadius:n
  for(const [n,right,hw,dist]of faces){
   const o:V3=[centre[0]+n[0]*dist,0,centre[1]+n[2]*dist],p=(s:number,y:number):V3=>[o[0]+right[0]*s,y,o[2]+right[2]*s];
   const v=(y:number)=>(y-P)/T.stage;
-  b.tower.poly([p(-hw,y0),p(hw,y0),p(hw,P+T.shaft),p(-hw,P+T.shaft)],[[0,v(y0)],[1,v(y0)],[1,v(P+T.shaft)],[0,v(P+T.shaft)]],{normal:n});
+  b.tower.poly([p(-hw,y0),p(hw,y0),p(hw,P+T.corbel),p(-hw,P+T.corbel)],[[0,v(y0)],[1,v(y0)],[1,v(P+T.corbel)],[0,v(P+T.corbel)]],{normal:n});// wave 35: to the corbel table (it stopped at the shaft's top, and sky showed between the corbels, Mound x 100-210 y 127-130)
   b.tower.poly([p(-hw,P+T.corbel),p(hw,P+T.corbel),p(hw,P+T.stage),p(-hw,P+T.stage)],[[0,v(P+T.corbel)],[1,v(P+T.corbel)],[1,1],[0,1]] as V2[],{normal:n});
   // corbel table: a projecting band with a row of corbels under it (R-wv2-b)
   obox(b.paint,[o[0]+n[0]*.3,P+T.corbel-.45,o[2]+n[2]*.3],right,up,n,[hw+.3,.45,.3],cornice);
@@ -738,16 +763,20 @@ export function balmoralTower(b:BalmoralBatches,input:BalmoralInput,dialRadius:n
   // the cap 2.35 m tall (was 1.7) to P+turretCap, a longer waist and neck, its point still a metre under the bell's cornice; the shaft
   // stays 0.85 m so the near one keeps clear of the sight line to the crown (ASSUMED, R-wv2-a, R-wv2-b)
   const p=at(s*(half[0]-.3),t*(half[1]-.3),0),r=.9;// wave 5: 0.3 m in; wave 7: 0.85 m (see BALMORAL_LEVELS); wave 9 (F2): 0.9 m, as large as the near cap's clearance of the sight line to the crown allows (w5; ASSUMED, R-wv2-a)
-  prism(b.paint,p[0],p[2],r,P+T.shaft,P+T.turret,8,stone,Math.PI/8,false);
+  // wave 35 (BALMORAL_TURRET_35): the broad shaft through the gallery to the stage cornice, then the old drum under the cap
+  const R=BALMORAL_TURRET_35,neck=P+T.stage+R.neck;
+  prism(b.paint,p[0],p[2],R.r,P+T.shaft+R.foot,P+T.stage,8,stone,Math.PI/8,false);
+  prism(b.paint,p[0],p[2],R.r+.12,P+42.72,P+43.02,8,cornice,Math.PI/8,false);// the stage's string course (balmoralTowerTexture) round the shaft
+  prism(b.paint,p[0],p[2],r,neck,P+T.turret,8,stone,Math.PI/8,false);
   // wave 6 (F2, HES "polygonal turrets"; R-wv2-a, R-wv2-b): bartizans, not posts. Each is carried on a corbelled cone of three stepped
   // rings under the shaft's corbel table, out over the corner (ASSUMED sizes: 1.5 m deep, to 0.25 m wider than the turret)
-  revolve(b.paint,p[0],p[2],[[0,P+T.shaft-1.5],[.3,P+T.shaft-1.25],[.45,P+T.shaft-.95],[.62,P+T.shaft-.95],[.7,P+T.shaft-.55],[.9,P+T.shaft-.55],[r+.25,P+T.shaft-.2],[r+.25,P+T.shaft],[r,P+T.shaft]],8,cornice,Math.PI/8);
+  revolve(b.paint,p[0],p[2],[[0,P+T.shaft-1.5],[.4,P+T.shaft-1.2],[.6,P+T.shaft-.95],[.75,P+T.shaft-.95],[.85,P+T.shaft-.6],[r+.25,P+T.shaft-.2],[R.r+.1,P+T.shaft+R.foot]],8,cornice,Math.PI/8);
   // pale bands at the stage cornice and under the cap, so the shaft reads as a turret of its own (R-wv2-b)
-  prism(b.paint,p[0],p[2],r+.1,P+T.stage-.25,P+T.stage,8,cornice,Math.PI/8,false);
+  revolve(b.paint,p[0],p[2],[[R.r+.16,P+T.stage-.4],[R.r+.16,P+T.stage+.15],[r,neck]],8,cornice,Math.PI/8);
   revolve(b.paint,p[0],p[2],[[r,P+T.turret-.3],[r+.09,P+T.turret-.3],[r+.09,P+T.turret],[r,P+T.turret]],8,cornice,Math.PI/8);// wave 9: 0.09 proud (was 0.14) on the larger shaft
   // polygonal: a dark arched slit on every other face of the top stage, so the eight faces read (R-wv2-b)
-  for(let i=0;i<8;i+=2){const a=i*Math.PI/4,nn:V3=[Math.cos(a),0,Math.sin(a)],rr=r*Math.cos(Math.PI/8)+.02;
-   b.paint.poly([[p[0]+nn[0]*rr-nn[2]*.17,P+T.turret-2.0,p[2]+nn[2]*rr+nn[0]*.17],[p[0]+nn[0]*rr+nn[2]*.17,P+T.turret-2.0,p[2]+nn[2]*rr-nn[0]*.17],[p[0]+nn[0]*rr+nn[2]*.17,P+T.turret-.55,p[2]+nn[2]*rr-nn[0]*.17],[p[0]+nn[0]*rr-nn[2]*.17,P+T.turret-.55,p[2]+nn[2]*rr+nn[0]*.17]],undefined,{normal:nn,color:C(BALMORAL_COLOURS.pane)});}
+  for(let i=0;i<8;i+=2){const a=i*Math.PI/4,nn:V3=[Math.cos(a),0,Math.sin(a)],rr=R.r*Math.cos(Math.PI/8)+.02,hw=.24,y0=P+T.stage-3.6,y1=P+T.stage-1.1;// wave 35: on the broad shaft
+   b.paint.poly([[p[0]+nn[0]*rr-nn[2]*hw,y0,p[2]+nn[2]*rr+nn[0]*hw],[p[0]+nn[0]*rr+nn[2]*hw,y0,p[2]+nn[2]*rr-nn[0]*hw],[p[0]+nn[0]*rr+nn[2]*hw,y1,p[2]+nn[2]*rr-nn[0]*hw],[p[0]+nn[0]*rr-nn[2]*hw,y1,p[2]+nn[2]*rr+nn[0]*hw]],undefined,{normal:nn,color:C(BALMORAL_COLOURS.pane)});}
   // the ogee crown spire (R-wv2-a, R-wv2-b; ASSUMED): a convex foot, a long concave waist and a needle, eight-sided like the shaft
   const y=P+T.turret;// pass 3: a short ogee cap to P+turretCap and a 0.6 m point
   // wave 6 (F2): an ogee that reads as one: a convex bulb swelling past the turret's face, a concave waist to a slim neck and a ball under
@@ -759,7 +788,7 @@ export function balmoralTower(b:BalmoralBatches,input:BalmoralInput,dialRadius:n
   // polygonal turrets with domed ogee caps): a full dome swelling 0.25 m past the shaft and rounding over to a short concave neck, then
   // a ball and point (ASSUMED profile, R-wv2-b); the foot ring at the shaft top is unchanged, so the near cap's clearance of the sight
   // line to the crown from Princes Street (w5) holds
-  revolve(b.paint,p[0],p[2],[[0,y],[r+.08,y],[r+.08,y+.1],[r+.2,y+.3],[r+.25,y+.6],[r+.18,y+.95],[r-.05,y+1.25],[r-.35,y+1.5],[.32,y+1.75],[.17,y+1.92],[.13,P+T.turretCap-.25],[.13,P+T.turretCap],[.2,P+T.turretCap+.1],[.2,P+T.turretCap+.2],[.08,P+T.turretCap+.3],[0,P+T.turretCap+.6]],8,lead,Math.PI/8);
+  revolve(b.paint,p[0],p[2],[[0,y],[r+.08,y],[r+.08,y+.1],[r+.3,y+.25],[r+R.cap,y+.6],[r+.32,y+.95],[r+.04,y+1.25],[r-.35,y+1.5],[.32,y+1.75],[.17,y+1.92],[.13,P+T.turretCap-.25],[.13,P+T.turretCap],[.2,P+T.turretCap+.1],[.2,P+T.turretCap+.2],[.08,P+T.turretCap+.3],[0,P+T.turretCap+.6]],8,lead,Math.PI/8);
  }
  // the roof behind the gables and the octagonal lantern on it; wave 5: lead, not the batch's bare white (it read as a pale slab under the drum
  // from the Mound)

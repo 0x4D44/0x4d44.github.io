@@ -187,8 +187,9 @@ ${balmoralPaintSoot('step(vPaintStone.x,-0.5)',P,'step(1.5,vPaintStone.y)')}
  dialMat.emissive.copy(dialMat.color).multiplyScalar(BALMORAL_DIAL_SKY);
  dialMat.polygonOffset=true;dialMat.polygonOffsetFactor=BALMORAL_DIAL_OFFSET;dialMat.polygonOffsetUnits=BALMORAL_DIAL_OFFSET;
  // wave 34 (F2): by day the numeral ring and rim (waverley-frontage-tone.ts BALMORAL_DIAL_34); the night's program keeps main's bytes
- dialMat.onBeforeCompile=shader=>{if(!rearNight())shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>'+balmoralDial34(dials,data.balmoral.clockDiameter/2));};
- dialMat.customProgramCacheKey=()=>'waverley-balmoral-dial'+(rearNight()?'':'+w34');
+ dialMat.userData.dialNight=true;// wave 35: the ring after dark too (BALMORAL_DIAL_35); waverley-night.ts recompiles it at dusk
+ dialMat.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>'+balmoralDial34(dials,data.balmoral.clockDiameter/2,rearNight()));};
+ dialMat.customProgramCacheKey=()=>'waverley-balmoral-dial'+(rearNight()?'+w35-night':'+w34');
  add(decks,deckMat,'waverley-bridge-decks');
  const structure=add(paint,paintMat,'waverley-frontage-structure');
  // A deck height marks receivers in the North Bridge substructure batch.

@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { surfaceUniforms } from './atmosphere.ts';
 import { rgb, type WallGrid } from './materials.ts';
 import type { NightLayer } from './night.ts';
-import { BALMORAL_BOW_SLATE, BALMORAL_COLOURS, BALMORAL_LEAD_GREY, BALMORAL_LEAD_NIGHT, BALMORAL_LEVELS, BALMORAL_NIGHT_26, BALMORAL_NIGHT_27 } from './waverley-frontage-balmoral.ts';
+import { BALMORAL_BOW_SLATE, BALMORAL_COLOURS, BALMORAL_LEAD_GREY, BALMORAL_LEAD_NIGHT, BALMORAL_LEVELS, BALMORAL_NIGHT_26, BALMORAL_NIGHT_27, BALMORAL_NIGHT_35 } from './waverley-frontage-balmoral.ts';
 import { NB_LAMP_HEADS } from './waverley-bridge-lamps.ts';
 import { STEPS_COLOURS } from './waverley-frontage-steps.ts';
 import { NORTH_BRIDGE, WAVERLEY_BRIDGE_LAMPS, WAVERLEY_BRIDGE_SHADE, WAVERLEY_REAR_COLUMN_NIGHT } from './waverley-frontage-bridges.ts';
@@ -1733,6 +1733,21 @@ if (trimZone > 0.0) {
   diffuseColor.rgb *= 1.0-${(1-BALMORAL_NIGHT_27.stackDark).toFixed(3)}*n27Stack*uStationLampLevel;
 }
 // balmoral-night-27-end
+// balmoral-night-35-begin
+// Wave 35 (BALMORAL_NIGHT_35, waverley-frontage-balmoral.ts): light and shade on the hotel's trim over P+19, the bow roofs lit stone
+if (trimZone > 0.0 && trimHeight > 18.0 && vPaintStone.y < 1.5) {
+  vec3 n35N = normalize(vStationLampNormal);
+  float n35Lead = 1.0-step(0.003,length(vColor.rgb-vec3(${rgb(BALMORAL_COLOURS.lead).join(',')})));
+  float n35Bow = (1.0-step(0.003,length(vColor.rgb-vec3(${rgb(BALMORAL_BOW_SLATE.colour).join(',')}))))*step(26.05,trimHeight)*step(trimHeight,29.0);
+  float n35Side = ${BALMORAL_NIGHT_35.side.toFixed(2)}+${BALMORAL_NIGHT_35.key.toFixed(2)}*max(0.0,max(dot(n35N,vec3(-0.34,0.0,-0.94)),dot(n35N,vec3(-0.9,0.0,0.43))));
+  float n35Up = ${BALMORAL_NIGHT_35.high.toFixed(2)}+${BALMORAL_NIGHT_35.foot.toFixed(2)}*exp(-abs(trimHeight-25.5)/2.5);
+  float n35Stone = clamp(dot(vColor.rgb,vec3(0.2126,0.7152,0.0722))/${BALMORAL_NIGHT_35.stone.toFixed(2)},${BALMORAL_NIGHT_35.dark.toFixed(2)},1.2);
+  float n35On = uStationLampLevel*(1.0-n35Lead)*(1.0-n35Bow)*step(0.5,1.0-vPaintStone.y)*smoothstep(18.0,19.5,trimHeight);
+  totalEmissiveRadiance *= mix(vec3(1.0),vec3(${BALMORAL_NIGHT_35.hue.map(v=>v.toFixed(2)).join(',')})*n35Stone*n35Side*n35Up,n35On);
+  totalEmissiveRadiance = mix(totalEmissiveRadiance,vec3(${BALMORAL_NIGHT_35.bowGlow.join(',')})*n35Side*(1.0-0.5*smoothstep(26.0,28.4,trimHeight)),n35Bow*uStationLampLevel);
+  diffuseColor.rgb = mix(diffuseColor.rgb,vec3(${rgb(BALMORAL_COLOURS.stone).map(v=>(v*BALMORAL_NIGHT_35.bow).toFixed(4)).join(',')}),n35Bow*uStationLampLevel);
+}
+// balmoral-night-35-end
 // waverley-bridge-parapet-begin
 // Wave 6 (F4 night): Waverley Bridge's outward parapet and cornice stone (bridgeSun's stone lean, waverley-frontage-bridges.ts) faintly
 // lit warm in patches round its deck lamps (WAVERLEY_BRIDGE_LAMPS), nothing between them (p1 score: an even 0.09 wash read mauve-pink
@@ -1775,6 +1790,10 @@ reflectedLight.indirectDiffuse = mix(reflectedLight.indirectDiffuse,vec3(dot(ref
   // wave 11 fix: the bridge decks' night program (Waverley Bridge's deck pools, waverley-frontage.ts) recompiles at the night switch
   {const deck = (scene.getObjectByName('waverley-bridge-decks') as THREE.Mesh | undefined)?.material as THREE.Material | undefined;
    // the weather layer freezes the deck's cache key when it wraps the material, so the night variant is keyed here (created after it)
+   const dial = (scene.getObjectByName('waverley-balmoral-clock-dials') as THREE.Mesh | undefined)?.material as THREE.Material | undefined;
+   if (dial?.userData.dialNight) {nightPrograms.push(dial);const key = dial.customProgramCacheKey; // wave 35: the dials' night ring, keyed here as the deck's
+    dial.customProgramCacheKey = () => key.call(dial) + (hasNight() ? '+dial-night' : '');
+    undo.push(() => { dial.customProgramCacheKey = key; dial.needsUpdate = true; });}
    if (deck?.userData.wbDeckNight) {nightPrograms.push(deck);const key = deck.customProgramCacheKey;
     deck.customProgramCacheKey = () => key.call(deck) + (hasNight() ? '+wb-deck-pool' : '');
     undo.push(() => { deck.customProgramCacheKey = key; deck.needsUpdate = true; });}}

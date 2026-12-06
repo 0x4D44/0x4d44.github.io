@@ -1054,11 +1054,14 @@ ${kind==='paint'?'':`  vec3 kT = texture2D(map,vMapUv).rgb;
  *  of the radius, in `ink` of the white. `hands` the hands' widening on this dial. ASSUMED sizes, read off R-wv2-b; the bars hold about
  *  2 px at the Mound's 22 px dial. */
 export const BALMORAL_DIAL_34={numerals:[.6,.88] as const,bar:.085,quarter:1.25,tone:.78,circle:[.53,.565] as const,rim:.93,ink:.1,hands:2} as const;
-/** BALMORAL_DIAL_34 as GLSL for the dials' day program: each dial's centre and outward normal (world), and the dials' radius. */
-export function balmoralDial34(dials:readonly {centre:readonly number[];normal:readonly number[]}[],radius:number):string{
- const D=BALMORAL_DIAL_34,f=(v:number)=>v.toFixed(5);
+/** Wave 35 (F2 night, both frontage baselines 27fa62cf: the dials wash to white and lose their numerals): after dark the same ring, its
+ *  `ink` blacker under the dial's own light, on a face at `face` of it, so the glow stays under white. ASSUMED, tuned from captures. */
+export const BALMORAL_DIAL_35={face:.42,ink:.03,tone:.9} as const;
+/** BALMORAL_DIAL_34 as GLSL for the dials' day program (BALMORAL_DIAL_35 over it for the `night`'s): each dial's centre and outward normal (world), and the dials' radius. */
+export function balmoralDial34(dials:readonly {centre:readonly number[];normal:readonly number[]}[],radius:number,night=false):string{
+ const D=night?{...BALMORAL_DIAL_34,...BALMORAL_DIAL_35}:{...BALMORAL_DIAL_34,face:1},tag=night?'balmoral-dial-35':'balmoral-dial-34',f=(v:number)=>v.toFixed(5);
  return `
-// balmoral-dial-34-begin
+// ${tag}-begin
  {
   vec3 dW = cameraPosition - vViewPosition*mat3(viewMatrix);
   vec2 dQ = vec2(0.0);${dials.map(({centre:c,normal:n})=>`
@@ -1074,9 +1077,9 @@ export function balmoralDial34(dials:readonly {centre:readonly number[];normal:r
   float dInk = dBand*clamp(0.5+(dWide-dOff)/dPx,0.0,1.0);
   dInk = max(dInk,clamp(0.5+(dR-${f(D.rim)})/dPx,0.0,1.0));
   dInk = max(dInk,0.7*clamp(0.5+(dR-${f(D.circle[0])})/dPx,0.0,1.0)*clamp(0.5+(${f(D.circle[1])}-dR)/dPx,0.0,1.0));
-  float dTone = mix(1.0,${f(D.tone)},dBand)*mix(1.0,${f(D.ink)},dInk);
+  float dTone = mix(1.0,${f(D.tone)},dBand)*mix(1.0,${f(D.ink)},dInk)${night?`*${f(D.face)}`:''};
   diffuseColor.rgb *= dTone;
   totalEmissiveRadiance *= dTone;
  }
-// balmoral-dial-34-end`;
+// ${tag}-end`;
 }
