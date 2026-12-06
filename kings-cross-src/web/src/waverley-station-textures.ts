@@ -255,8 +255,8 @@ const PAINT:Record<StationTextureName,(g:Ctx,w:number,h:number)=>void>={
   const W7=WAVERLEY_W7_GLAZING,tint=(k:number):string=>`rgb(${Math.min(255,Math.round(178*k))},${Math.min(255,Math.round(208*k))},${Math.min(255,Math.round(230*k))})`;
   const mu=w/WAVERLEY_STATION_TEXTURES.glazing.tile[0],mv=h/WAVERLEY_STATION_TEXTURES.glazing.tile[1];
   g.fillStyle=`rgb(${Math.round(178*W7.pane/W7.sky)},${Math.round(208*W7.pane)},${Math.min(255,Math.round(230*W7.pane*W7.sky))})`;g.fillRect(0,0,w,h);
-  g.strokeStyle=tint(W7.lattice);g.lineWidth=W7.latticeWidth*mu;g.lineCap='butt';
-  for(const [dx,dy]of [[0,0],[-w,0],[w,0],[0,-h],[0,h]]){g.beginPath();g.moveTo(dx,dy);g.lineTo(dx+w,dy+h);g.moveTo(dx+w,dy);g.lineTo(dx,dy+h);g.stroke();}
+  // Wave 31 (station baseline 9f1ab05b s2, defect: "a white X lattice printed in the glazing texture, wv-platform-signal x 0-1080 y 50-240,
+  // with no girders modelled under it"): wave 7's painted criss-cross is gone; the lattice girders under the glass are modelled steel.
   const bar=Math.max(3,Math.round(W7.barWidth*mv)),tr=Math.max(3,Math.round(W7.transomWidth*mu));
   g.fillStyle=tint(W7.bar);
   for(let k=0;k<4;k++)g.fillRect(0,Math.round(k*h/4),w,bar);

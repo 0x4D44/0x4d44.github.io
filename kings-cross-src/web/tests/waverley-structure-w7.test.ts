@@ -49,12 +49,11 @@ test('W7 S2: from below the glazing bars and a criss-cross of light members are 
  // the panes' sky cast is gone (sky 1.08 -> 1, neutral panes), the shaded edge on each bar kept; same edge assertion.
  assert.ok(G.sky===1&&G.edge<G.pane,'neutral panes and a shaded edge on each bar');
  assert.ok(fills.filter(l=>l>pane+15).length>=6,'four long bars and two transoms a tile, light');
- // The criss-cross: both diagonals across the tile, light, continuous from tile to tile (copies drawn either side).
- const [w,h]=WAVERLEY_STATION_TEXTURES.glazing.px,strokes=calls.filter(c=>c.f==='stroke');
- assert.ok(strokes.length>=5&&strokes.every(c=>lum(rgbOf(c.style.strokeStyle as string))>pane+10),`${strokes.length} light lattice strokes`);
- const lines=calls.filter(c=>c.f==='lineTo').map(c=>c.a as number[]),moves=calls.filter(c=>c.f==='moveTo').map(c=>c.a as number[]);
- assert.ok(moves.some((m,i)=>m[0]===0&&m[1]===0&&lines[i]?.[0]===w&&lines[i]?.[1]===h),'a diagonal one way');
- assert.ok(moves.some((m,i)=>m[0]===w&&m[1]===0&&lines[i]?.[0]===0&&lines[i]?.[1]===h),'and the other');
+ // Re-pinned wave 31 roof (deliberately; station baseline 9f1ab05b s2, defect: "a white X lattice printed in the glazing texture,
+ // wv-platform-signal x 0-1080 y 50-240, with no girders modelled under it"): wave 7's painted criss-cross is withdrawn, so the map
+ // draws no diagonal at all; the light lattice members are the modelled girders under the glass.
+ const strokes=calls.filter(c=>c.f==='stroke'||c.f==='lineTo');
+ assert.equal(strokes.length,0,'no painted criss-cross on the glazing');
  // The ironwork's shaded sides: a stronger, warm glow than the paint's 0x2a2c2e (they read as dark bars across the glass).
  const glow=new THREE.Color(WAVERLEY_W7_IRON_GLOW);assert.ok(glow.r>new THREE.Color(0x2a2c2e).r*2&&glow.r>=glow.b,'a warm, stronger glow on the roof ironwork');
  const [tu,tv]=WAVERLEY_STATION_TEXTURES.glazing.tile;assert.ok(Math.abs(tu-2.4)<1e-9&&Math.abs(tv/4-.6)<1e-9,'bars every 0.6 m on the 2.4 m cassette module');

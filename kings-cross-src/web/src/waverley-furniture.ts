@@ -785,8 +785,14 @@ export function trayTexture():THREE.DataTexture{
  *  ASSUMED, tuned to that measurement. */
 export const WAVERLEY_TRAY_NIGHT=[1,.78,.5] as const;
 /** Wave 6: the cable trays' material: the tray map in the tray's vertex grey, lit as the ironwork is. */
+/** Wave 31, S2 (station baseline 9f1ab05b s2 gap 3 and defect: "the white perforated plate above the column, wv-roof-underside x 548-620
+ *  y 0-140 and wv-footbridge-p11 x 530-650 y 0-190, reads as part of the column shaft"): that plate is the cable tray's underside seen
+ *  end on along the platform, as white as the shaft under it. The trays' undersides take this shade (sRGB, multiplying their paint and
+ *  map), a darker galvanised grey, so the tray reads as its own member over the white column (R-wv1-b3: dark galvanised trays across
+ *  the white steel). ASSUMED tone. */
+export const WAVERLEY_W31_TRAY_SHADE=0x9a9a9a;
 export function trayMaterial():THREE.MeshLambertMaterial{
- return new THREE.MeshLambertMaterial({vertexColors:true,map:trayTexture()});
+ return new THREE.MeshLambertMaterial({vertexColors:true,map:trayTexture(),color:WAVERLEY_W31_TRAY_SHADE});
 }
 
 /** The boards' material: the atlas unlit (the screens are lit displays, the signs read as printed faces), so a board is amber on black by day
