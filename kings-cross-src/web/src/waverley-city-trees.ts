@@ -352,15 +352,16 @@ export const LEAF_TIGHT={ragged:.3,fray:.14,inset:.14} as const;
  *  rounded, `lit` to `dark` in the hollows between, more on top) and on them leaf sprays (`sprays`, m: each its own tone, `tone`, and
  *  tilt, `tilt`; own capture t1: sprays rounded like the boughs read as beads). Cells under `px[0]` pixels across are not drawn, in full
  *  from `px[1]`, so no far speckle. `pull`: the clumps stand that share of the crown's radius toward the eye, at most `pullMax` m, so a
- *  trunk runs up into its leaves, not over them. ASSUMED. */
-export const LEAF_MASS={bough:{cell:1.9,bump:.7,lit:1.35,dark:.62,top:.4},sprays:[.6,.22],tone:[.68,1.38],tilt:.9,px:[1.5,4],pull:.8,pullMax:2.5} as const;
+ *  trunk runs up into its leaves, not over them. `skirt`: a near castle-side tall crown `from` m or more in radius (the castle view's giant, on a bare post, x
+ *  184-208, y 486-650) has its lower clumps' centres `drop` further down; the slimmer birch keeps its bole. ASSUMED. */
+export const LEAF_MASS={bough:{cell:1.9,bump:.7,lit:1.3,dark:.74,top:.4},sprays:[.8,.27,.09],tone:[.68,1.38],tilt:.9,px:[1.3,3.2],pull:.8,pullMax:2.5,skirt:{drop:.9,from:2.6}} as const;
 /** W34 C3: the rims. The break is a noise of the angle round the clump alone, so the outline is one star-shaped line: no fleck can stand
  *  off it and no pinhole open in it. `teeth` of the radius, `scale` cells, at the leaf's size. ASSUMED. */
 export const LEAF_RIM={grow:1.08,edge:.05,max:.99,teeth:.14,scale:14,detailPx:[6,16]} as const;
 /** W34 C3: a family of greens. A tree's (or bush's, `from` m deep or more) leaf colour (linear) goes `pull` of the way to one hue (`hue`, over its luminance; MEASURED, R-wv3-a's
  *  limes), its luminance to `lum` times (its own / `lum`) to the power `spread`: no near-black crown beside a lime one. After dark every
  *  crown but the castle side's (CANOPY_NIGHT) falls to `night` of its own grey: no source lights it. ASSUMED. */
-export const LEAF_FAMILY={from:2,pull:.65,hue:[.78,1.14,.25],lum:.13,spread:.5,night:.22} as const;
+export const LEAF_FAMILY={from:2,pull:.75,hue:[.78,1.14,.25],lum:.13,spread:.38,night:.3} as const;
 /** leafBreakup, for spriteCrownGeometry's clouds: each clump's quad turned to face the eye in world space (and mapped back through the
  *  instance, so every later chunk sees an ordinary vertex), its normal tilted out at its corners, its outline cut to leaf clumps. */
 export function leafSprites<M extends THREE.Material>(m:M,tight=false):M{
@@ -398,6 +399,7 @@ export function leafSprites<M extends THREE.Material>(m:M,tight=false):M{
    float leafSpreadC = mix( ${f(CANOPY_CLUMPS.spread)}, mix( ${f(CANOPY_CLUMPS.near.spread)}, ${f(CANOPY_CLUMPS.tall.spread)}, vLeafTall ), leafNearC );
    float leafSizeC = mix( ${f(CANOPY_CLUMPS.size)}, mix( ${f(CANOPY_CLUMPS.near.size)}, ${f(CANOPY_CLUMPS.tall.size)}, vLeafTall ), leafNearC );
    leafC = leafO + ( leafC - leafO ) * mix( 1.0, leafSpreadC, leafOpenC );
+   leafC.y += vLeafTall * vLeafCastle * leafNearC * step( ${f(A.skirt.from)}, leafS ) * ${f(A.skirt.drop)} * min( 0.0, leafC.y - leafO.y ); // W34 C3: LEAF_MASS.skirt
    leafK *= mix( 1.0, leafSizeC, leafOpenC );
    // W32 C3: an East crown's clumps a little larger, their rims drawn in (EAST_RIM)
    leafK *= mix( 1.0, ${f(EAST_RIM.grow)}, vLeafEast );
