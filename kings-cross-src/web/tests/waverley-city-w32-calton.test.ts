@@ -1,5 +1,5 @@
-// Waverley wave 32, city (C4, wv-calton-hill-d2): the Calton crag shaded smoothly across its triangles (CALTON_CRAG.facet, .jointTilt,
-// .joint, .bump) and its program blending its two drawing planes instead of switching between them (CALTON_PROJ); the Calton Road
+// Waverley wave 32, city (C4, wv-calton-hill-d2): the Calton crag shaded smoothly across its triangles (CALTON_CRAG.facet,
+// .bump) and its program blending its two drawing planes instead of switching between them (CALTON_PROJ); the Calton Road
 // turret's blind shaft darker and cooler than its wall (CALTON_ROAD_BLOCK.blind).
 // waverley-city-monuments.ts, waverley-city.ts.
 import test,{after} from 'node:test';
@@ -16,13 +16,15 @@ const fragment=(name:string)=>{const sh={vertexShader:THREE.ShaderLib.lambert.ve
  mesh(name).material.onBeforeCompile(sh as never,undefined as never);return sh.fragmentShader;};
 
 test('W32 C4: the Calton crag\'s face shades smoothly across its cells, its blocks and recesses kept',()=>{
- assert.ok(CALTON_CRAG.facet===0&&CALTON_CRAG.jointTilt===0,'no per-cell normal, no strip lean');
- assert.ok(CALTON_CRAG.bump<=.05&&CALTON_CRAG.joint<=.08,`jitter ${CALTON_CRAG.bump}, strip tone ${CALTON_CRAG.joint} (.1 and .25 on 8c4c42f5)`);
+ assert.ok(CALTON_CRAG.facet===0,'no per-cell normal');
+ assert.ok(CALTON_CRAG.bump<=.05,`jitter ${CALTON_CRAG.bump} (.1 on 8c4c42f5)`);
+ // pass 2: the strips' tone and lean, constant down each strip, kept at 8c4c42f5's (the jointing read from wv-waverley-bridge-mound)
+ assert.ok(CALTON_CRAG.joint>=.25&&CALTON_CRAG.jointTilt>=.08,`strip tone ${CALTON_CRAG.joint}, lean ${CALTON_CRAG.jointTilt}`);
  assert.ok(CALTON_CRAG.steps>=4&&CALTON_CRAG.recess>=3,'the W15 blocks and recesses stand');
- // every corner a cell shares with its neighbours takes one normal: the mesh's normals at one place agree
+ // every corner a cell shares with its neighbours takes one normal, but for the strips' lean (pass 2: within 10 degrees, two leans of .08)
  const g=mesh('waverley-calton-crag').geometry,P=g.getAttribute('position'),N=g.getAttribute('normal'),seen=new Map<string,THREE.Vector3>();let shared=0,split=0;
  for(let i=0;i<P.count;i++){const k=`${P.getX(i).toFixed(3)},${P.getY(i).toFixed(3)},${P.getZ(i).toFixed(3)}`,n=new THREE.Vector3(N.getX(i),N.getY(i),N.getZ(i)),m=seen.get(k);
-  if(!m){seen.set(k,n);continue;}shared++;if(m.dot(n)<Math.cos(2*Math.PI/180))split++;}
+  if(!m){seen.set(k,n);continue;}shared++;if(m.dot(n)<Math.cos(10*Math.PI/180))split++;}
  assert.ok(shared>100&&split/shared<=.02,`${split} of ${shared} shared corners take another normal`);
 });
 
