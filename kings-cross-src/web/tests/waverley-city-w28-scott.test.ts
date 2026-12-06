@@ -69,7 +69,8 @@ test('W28 C2: the monument inside the wave\'s +400 triangles over b415d3d0 (23,3
  const b=buildWaverleyCityLandmarks(flat);try{const g=(b.group.getObjectByName('waverley-scott-monument') as THREE.Mesh).geometry,t=(g.index?.count??g.getAttribute('position').count)/3;
   // W30 re-pin (deliberate): plus the wave-30 brief's +300 for the angle pinnacles (SCOTT_W30.angle); waverley-city-w30-scott.test.ts
   // pins the tighter ceiling over 4a847bfc (23,740 MEASURED).
-  assert.ok(t<=23372+400+300,`${t} triangles`);}finally{b.dispose();}
+  // W31 re-pin (deliberate): plus the wave-31 brief's +400 (SCOTT_W31); waverley-city-w31-scott.test.ts pins it over 9f1ab05b.
+  assert.ok(t<=23372+400+300+400,`${t} triangles`);}finally{b.dispose();}
 });
 
 test('W28 C2 pass 2: no arcade in an arch gablet\'s field nor on a narrow face; the pier crockets off the outline band in the body\'s stone',()=>{

@@ -2044,7 +2044,7 @@ export const SCOTT_W26={day:{body:[.98,1.01,.88],upper:[.95,.86,.79],tip:[.78,.7
  *  - gap 4, the arch surrounds shallow (x 575-735 y 430-600): SCOTT_ARCH and SCOTT_ARCH_ROLL deeper (waverley-city-monuments.ts).
  *  ASSUMED sizes and tones, by eye off R-wv3-b; the triangles inside the wave's +600 allocation. */
 export const SCOTT_W27={reveal:.75,back:.6,ceiling:2,pierFoot:1.1,panel:.8,
- finial:.3,finialH:1.6,walkSpire:3,walkAt:[.3,.65],walkSide:.6,walkKnob:.34,lesser:{at:[29,38],f:.5,size:.3,out:.1},
+ finial:.3,finialH:1.6,walkSpire:3,walkAt:[.3,.65],walkSide:.6,walkKnob:.34,lesser:{at:[29,38,46,50],f:.5,size:.34,out:.1},
  flyer:{body:23.8,tower:22,underBody:22.6,underTower:20.3,lift:.9,w:.45,side:1.15,under:1.3}} as const;
 /** W27 pass 3 (w27 p1 landing scorer, LAND at C2 8.5: the upper-stage arris at 83 over the lower face's 78, the needle sun-bleached;
  *  the stack still a near-straight shaft with sparse small pinnacles; no flying buttresses; the arches shallow), in SCOTT_W27:
@@ -2154,7 +2154,7 @@ export const SCOTT_W30={body:1.1,neutral:.5,plain:[.55,.8,1.01,1.08],trim:[1.16,
    *  out past the walk's reach, which pins that the walk stands out from the stage under it): the crocket low on the spire, at 0.08,
    *  under that band.
    */
-  crocketAt:.08,crocket:.34,finial:.4,
+  crocketAt:.08,crocket:.34,finial:.5, // W31: finial .4 to .5 m (SCOTT_W31.angle: 4 px at native size)
   /** Pass 3 (the w30 p2 landing scorer: smooth cool-grey cones beside the warm brown older pinnacles): the shaft, spire and corbel
    *  in vertex colour `tone`, out of SCOTT_W30's plain-stone band (plain[3] 1.08) and under its trim band (trim[0] 1.16), so not
    *  greyed: the stone's warm brown, about the plain stone's value. */
@@ -2177,6 +2177,24 @@ export const SCOTT_W30={body:1.1,neutral:.5,plain:[.55,.8,1.01,1.08],trim:[1.16,
  *  median 26): the darkening eased back past BASE, `body` 0.55 to 1.1 (about 2 in linear light for the median's 43 to 62), the
  *  greying `neutral` 0.85 to 0.5 (some of the stone's warmth back); the soot pattern, the recesses' tones and the lit arrises kept. */
  shadow:1.3,fill:.3,shadeShare:[.15,.5],weather:[.95,1.35],cell:1.1,stretch:3,fade:[.2,.35]} as const;
+/** W31 C2 (9f1ab05b city baselines, s2 gap 2, and the w30 scott-p3 landing scorer: from wv-scott-monument the W30 angle pinnacles,
+ *  x 588-606 y 245-340, paler and softer than the older pinnacles, smooth blades: MEASURED there on 9f1ab05b, their lit faces luma
+ *  100-170 against the older pinnacles' about 72, (94,86,81) against (78,71,63)): `angle.tone` their vertex colour, the older ones'
+ *  value and warmth (about 0.36 of the W30 tone 1.09 in linear light, red over blue as theirs), under SCOTT_W30.plain[0] so neither
+ *  sooted nor greyed; and crockets on both side arrises, [share of the spire, height m] in `angle.sideAt`, `angle.crocket` m wide
+ *  (3 px at native size), lit, as well as the outer one's: a short pair low on the spire and a pair under the finial, so the tip reads as a crocketed
+ *  finial in outline (waverley-city-w7.test.ts keeps every vertex near the pinnacles out of 1.5-3 m under the walk, the spire's
+ *  middle); the finial's lower knob at most `finialDrop` m deep for the same band. ASSUMED, measured against the older pinnacles. */
+export const SCOTT_W31={angle:{tone:[.43,.39,.35] as const,sideAt:[[.15,.28],[.92,.6]] as const,crocket:.42,finialDrop:.24},
+ /** C2 tone (the scott-p3 landing scorer: the gradient the wrong way). MEASURED on R-wv3-b, the monument's stone (luma under its sky
+  *  less 30) by height band as a ratio to its own sky (182): 46-61 m 0.40, 31-46 m 0.39, 15-31 m 0.42, 0-15 m 0.45, lighter toward the
+  *  base; on 9f1ab05b's wv-scott-monument (sky 153), x 575-735 by the same bands: 0.39, 0.42, 0.44, 0.32, the base stage darkest (p10
+  *  20 where the photo's is 48, p90 100 already the photo's ratio). So by day, on the stone (vertex green under `stone`: not the
+  *  marble, 4.4, or the lit steps, 2.1 and 3) outside the crossing's core: under `low` m over the base the faces in shade (their
+  *  direct light's share under `shadeShare`) take the sky's light `lowShade` times and the albedo `lowBody` times (the shade and
+  *  recesses lifted toward the photo's softer darks, the lit faces barely); between `mid` m the albedo `midBody` times. 1 after dark
+  *  (the floodlit monument unchanged). ASSUMED factors, measured against R-wv3-b. */
+ grade:{stone:[1.7,1.9],low:[13,19],mid:[17,22,44,48],shadeShare:[.15,.5],lowShade:2.4,lowBody:1.15,midBody:.86}} as const;
 /** W20 C2 (318381d5 baselines, both city scorers: from wv-scott-monument the buttresses end in plain prisms and thin spikes, the plinth,
  *  x 635-690 y 595-625, a plain dark box; R-wv3-b's buttresses rise off a stepped platform, every pinnacle crocketed and finialled):
  *  (pass 2: the slim shafts' and lesser pinnacles' crockets withdrawn, invisible from the frozen view, the w20 p1 landing scorer) each buttress base (the `baseHeight` m OSM blocks under `baseMax` m2) stands in `steps`, each
@@ -2379,6 +2397,23 @@ function scottW30Light(axis:readonly [number,number],base:number):string{const W
  reflectedLight.indirectDiffuse *= mix( 1.0, ${f(W.shadow)}, ss * sp );
  reflectedLight.indirectDiffuse += ${f(W.fill)} * vec3( ${SCOTT_FACING.bounce.map(f).join(', ')} ) * diffuseColor.rgb * ss * ( 1.0 - sc ) * sday; }
 #endif`;}
+/** W31 C2: by day the stone graded by height (SCOTT_W31.grade), outside the crossing's core and off the marble and lit steps. Needs vScottW. */
+function scottW31Light(axis:readonly [number,number],base:number):string{const G=SCOTT_W31.grade,C=SCOTT_W29,f=(v:number)=>v.toFixed(3);
+ return `
+#ifdef USE_COLOR
+{ float vday = 1.0 - clamp( uScottNight, 0.0, 1.0 );
+ float vc = ( 1.0 - smoothstep( ${f(C.core[0])}, ${f(C.core[1])}, length( vec2( ${f(axis[0])}, ${f(axis[1])} ) - vScottW.xz ) ) ) * ( 1.0 - smoothstep( ${f(base+C.under)}, ${f(base+C.under+2)}, vScottW.y ) );
+ float vk = ( 1.0 - smoothstep( ${f(G.stone[0])}, ${f(G.stone[1])}, vColor.g ) ) * ( 1.0 - vc ) * vday;
+ float vlo = 1.0 - smoothstep( ${f(base+G.low[0])}, ${f(base+G.low[1])}, vScottW.y );
+ float vmid = smoothstep( ${f(base+G.mid[0])}, ${f(base+G.mid[1])}, vScottW.y ) * ( 1.0 - smoothstep( ${f(base+G.mid[2])}, ${f(base+G.mid[3])}, vScottW.y ) );
+ float vdl = dot( reflectedLight.directDiffuse, vec3( 0.2126, 0.7152, 0.0722 ) );
+ float vil = dot( reflectedLight.indirectDiffuse, vec3( 0.2126, 0.7152, 0.0722 ) );
+ float vss = 1.0 - smoothstep( ${f(G.shadeShare[0])}, ${f(G.shadeShare[1])}, vdl / max( vdl + vil, 0.00001 ) );
+ reflectedLight.indirectDiffuse *= mix( 1.0, ${f(G.lowShade)}, vss * vlo * vk );
+ float va = mix( 1.0, mix( 1.0, ${f(G.lowBody)}, vlo ) * mix( 1.0, ${f(G.midBody)}, vmid ), vk );
+ reflectedLight.directDiffuse *= va;
+ reflectedLight.indirectDiffuse *= va; }
+#endif`;}
 /** W29 C2: by day the sun up, the sky down on the body, and up in the crossing under the canopy (SCOTT_W29). Needs vScottW, vScottN. */
 function scottW29Light(axis:readonly [number,number],base:number):string{const W=SCOTT_W29,f=(v:number)=>v.toFixed(3);
  return `
@@ -2426,7 +2461,7 @@ ${facing.foot!==undefined&&facing.tip!==undefined?`float scottLift = mix( 1.0, m
 diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( ${F.even.map(f).join(', ')} ) * ( ${f(S.lift)} * scottLift ) / max( scottSoot( vScottW ), vec3( 0.01 ) ), ${f(F.evenness)} * scottUp );
 `:''}vec3 scottSky = mix( vec3( 1.0 ), vec3( ${F.bounce.map(v=>f(v*F.west)).join(', ')} )${facing.foot!==undefined&&facing.tip!==undefined?` * ( ${f(SCOTT_UPPER.up)} / scottLift )`:''}, scottDay * clamp( 1.0 - scottN.x, 0.0, 1.0 ) * ( 1.0 - clamp( scottN.y, 0.0, 1.0 ) ) );`:''))
    .replace('#include <emissivemap_fragment>',(facing&&facing.base!==undefined?scottW28(facing.base,facing.gables)+(facing.axis?scottW29Weather()+scottW30(facing.axis,facing.base,facing.from,facing.to):''):'')+'#include <emissivemap_fragment>')
-   .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>\nreflectedLight.directDiffuse *= mix( ${f(S.sunDay)}, ${f(S.sun)}, clamp( uScottNight, 0.0, 1.0 ) );\nreflectedLight.indirectDiffuse *= mix( ${f(S.sky)}, 1.0, clamp( uScottNight, 0.0, 1.0 ) );${facing?'\nreflectedLight.indirectDiffuse *= scottSky;':''}${upper?`\nreflectedLight.indirectDiffuse *= mix( ${f(SCOTT_W26.day.sky)}, 1.0, clamp( uScottNight, 0.0, 1.0 ) );`:''}${upper?.base!==undefined?`\nreflectedLight.directDiffuse *= mix( ${f(SCOTT_W28.sun)}, 1.0, clamp( uScottNight, 0.0, 1.0 ) );`:''}${facing&&upper?.base!==undefined&&upper.axis?scottW29Light(upper.axis,upper.base)+scottW30Light(upper.axis,upper.base):''}`);};
+   .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>\nreflectedLight.directDiffuse *= mix( ${f(S.sunDay)}, ${f(S.sun)}, clamp( uScottNight, 0.0, 1.0 ) );\nreflectedLight.indirectDiffuse *= mix( ${f(S.sky)}, 1.0, clamp( uScottNight, 0.0, 1.0 ) );${facing?'\nreflectedLight.indirectDiffuse *= scottSky;':''}${upper?`\nreflectedLight.indirectDiffuse *= mix( ${f(SCOTT_W26.day.sky)}, 1.0, clamp( uScottNight, 0.0, 1.0 ) );`:''}${upper?.base!==undefined?`\nreflectedLight.directDiffuse *= mix( ${f(SCOTT_W28.sun)}, 1.0, clamp( uScottNight, 0.0, 1.0 ) );`:''}${facing&&upper?.base!==undefined&&upper.axis?scottW29Light(upper.axis,upper.base)+scottW30Light(upper.axis,upper.base)+scottW31Light(upper.axis,upper.base):''}`);};
  m.customProgramCacheKey=()=>`${key}+${SCOTT_SOOT_KEY}`;
  return m;
 }
@@ -2643,14 +2678,20 @@ export function buildWaverleyCityLandmarks(ground:Pick<Terrain,'rangeUnder'|'hei
    // walls; the spire covers its top) and a spire
    {const A=SCOTT_W30.angle,h=A.side/2,ya2=yb-A.under-A.spire-A.shaft;
     for(const [sa,sz]of [[1,1],[1,-1],[-1,1],[-1,-1]]){const o=A.out/Math.SQRT2,c=at2(sa*(R.L+o),sz*(R.W+o)),sq:Pt[]=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b2])=>at2(sa*(R.L+o)+a*h,sz*(R.W+o)+b2*h));
-     const st:V3=[A.tone,A.tone,A.tone];stonePyramid(scott,sq,ya2,ya2-A.corbel,st);
+     const st:V3=[...SCOTT_W31.angle.tone];stonePyramid(scott,sq,ya2,ya2-A.corbel,st); // W31: the older pinnacles' darker warm stone (SCOTT_W31.angle)
      for(let i=0;i<4;i++){const p=sq[i],q=sq[(i+1)%4],m:Pt=[(p[0]+q[0])/2,(p[1]+q[1])/2];scott.poly([[p[0],ya2,p[1]],[q[0],ya2,q[1]],[q[0],ya2+A.shaft,q[1]],[p[0],ya2+A.shaft,p[1]]],undefined,{facing:[m[0]-c[0],0,m[1]-c[1]],color:st});}
      stonePyramid(scott,sq,ya2+A.shaft,ya2+A.shaft+A.spire,st);
      // pass 2: a crocket on the outer arris and a finial knob over the tip, three-sided, in the lit stone
      const lt:V3=[SCOTT_FACES.lit,SCOTT_FACES.lit,SCOTT_FACES.lit],tri=(x:number,z:number,e:number):Pt[]=>[0,1,2].map(i=>{const a=Math.atan2(sz,sa)+i*2*Math.PI/3;return [x+Math.cos(a)*e,z+Math.sin(a)*e] as Pt;});
      const k=at2(sa*(R.L+o+h),sz*(R.W+o+h)),d=Math.hypot(k[0]-c[0],k[1]-c[1])||1,ce=A.crocket/2,yk=ya2+A.shaft+A.spire*A.crocketAt;
      stonePyramid(scott,tri(k[0]+(c[0]-k[0])*A.crocketAt+(k[0]-c[0])/d*ce*.6,k[1]+(c[1]-k[1])*A.crocketAt+(k[1]-c[1])/d*ce*.6,ce),yk-.05,yk+A.crocket*1.6,lt);
-     const tip=ya2+A.shaft+A.spire,fe=A.finial/2;stonePyramid(scott,tri(c[0],c[1],fe),tip-.05,tip-.05-fe*1.2,lt);stonePyramid(scott,tri(c[0],c[1],fe),tip-.05,tip-.05+fe*3,lt);}}};
+     // W31: crockets on the two side arrises too (SCOTT_W31.angle.sideAt), each three-sided and pointing off its arris, so the spire
+     // is crocketed across the outline; none in waverley-city-w7.test.ts's walk band (1.5-3 m under the walk, the pinnacle's middle)
+     for(const K of [at2(sa*(R.L+o+h),sz*(R.W+o-h)),at2(sa*(R.L+o-h),sz*(R.W+o+h))]){const dk=Math.hypot(K[0]-c[0],K[1]-c[1])||1,ux=(K[0]-c[0])/dk,uz=(K[1]-c[1])/dk,a0=Math.atan2(uz,ux);
+      for(const [f,hk] of SCOTT_W31.angle.sideAt){const cs=SCOTT_W31.angle.crocket/2,x=K[0]+(c[0]-K[0])*f+ux*cs*.6,z=K[1]+(c[1]-K[1])*f+uz*cs*.6,yy=ya2+A.shaft+A.spire*f;
+       stonePyramid(scott,[0,1,2].map(i=>[x+Math.cos(a0+i*2*Math.PI/3)*cs,z+Math.sin(a0+i*2*Math.PI/3)*cs] as Pt),yy-.05,yy+hk,lt);}}
+     // (W31: the finial in the pinnacle's own stone, as the older pinnacles' are; a lit knob read as a pale dot on the tip)
+     const tip=ya2+A.shaft+A.spire,fe=A.finial/2;stonePyramid(scott,tri(c[0],c[1],fe),tip-.05,tip-.05-Math.min(fe*1.2,SCOTT_W31.angle.finialDrop),st);stonePyramid(scott,tri(c[0],c[1],fe),tip-.05,tip-.05+fe*3,st);}}};
   for(const [k,t]of SCOTT_TIERS.entries()){const ring=at(t.scale);if(!openStage(ring,t.scale,sb+y,sb+t.top,k===SCOTT_TIERS.length-1)){stoneShell(scott,ring,sb+y,sb+t.top);gallery(ring,sb+y,sb+t.top);}
    else{stoneShell(scott,ring,sb+t.top-.02,sb+t.top); // the stage's top, as the closed tier's (its cap under the walk and the tier above)
     canopies(ring,sb+t.top,k<SCOTT_TIERS.length-1,sb+y);}

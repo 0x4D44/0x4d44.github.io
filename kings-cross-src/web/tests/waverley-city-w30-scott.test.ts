@@ -44,7 +44,8 @@ test('W30 C2 outline: an angle pinnacle out on each corner of every piered stage
  const W=w30(),A=W.angle;assert.ok(A.side>=.4&&A.shaft+A.spire>=3&&A.under>=.8&&A.under<=2,`side ${A.side} (4 px at native size), ${A.shaft + A.spire} m tall, ${A.under} m under the walk`);
  const built=buildWaverleyCityLandmarks(flat);
  try{const g=(built.group.getObjectByName('waverley-scott-monument') as THREE.Mesh).geometry,p=g.getAttribute('position') as THREE.BufferAttribute;
-  const t=(g.index?.count??p.count)/3;assert.ok(t<=23740+300,`${t} triangles (4a847bfc's 23,740 plus the W30 allocation of 300)`);
+  // W31 re-pin (deliberate): plus the wave-31 brief's +400 (SCOTT_W31); waverley-city-w31-scott.test.ts pins it over 9f1ab05b.
+  const t=(g.index?.count??p.count)/3;assert.ok(t<=23740+300+400,`${t} triangles (4a847bfc's 23,740 plus the W30 allocation of 300 and the W31 of 400)`);
   let lo=spire().height-spire().roofHeight;
   for(const T of SCOTT_TIERS.slice(0,-1)){const R=rectangleOf(scaled(T.scale)),v:Pt=[-R.u[1],R.u[0]],ya=T.top-A.under-A.spire-A.shaft;assert.ok(ya-A.corbel>lo+1,`stage to ${T.top} m: the corbel off the floor`);lo=T.top;
    const corners=new Set<string>();
@@ -77,10 +78,13 @@ test('W30 pass 2: each angle pinnacle carries a finial over its tip',()=>{
  }finally{built.dispose();}
 });
 
+// W31 re-pin (deliberate): the 9f1ab05b s2 baseline and the w30 scott-p3 landing scorer named these pinnacles paler and softer than
+// the older ones (luma 100-170 against about 72); they now take SCOTT_W31.angle.tone, darker and still out of the soot and greying
+// band (under plain[0]) and under the trim band, so this pins the W31 tone in the same way (same vertex count).
 test('W30 pass 3: the angle pinnacles in the warm stone, out of the soot and greying band and under the lifted trim',()=>{
- const W=w30(),T=W.angle.tone;assert.ok(T!==undefined&&T>W.plain[3]&&T<W.trim[0],`tone ${T}`);
+ const W=w30(),T3=(City as unknown as {SCOTT_W31:{angle:{tone:readonly number[]}}}).SCOTT_W31.angle.tone,T=T3[0];assert.ok(T3[1]<W.plain[0]&&T<W.trim[0],`tone ${T3}`);
  const built=buildWaverleyCityLandmarks(flat);
  try{const g=(built.group.getObjectByName('waverley-scott-monument') as THREE.Mesh).geometry,c=g.getAttribute('color') as THREE.BufferAttribute;
-  let n=0;for(let i=0;i<c.count;i++)if(Math.abs(c.getX(i)-T)<1e-6)n++;
+  let n=0;for(let i=0;i<c.count;i++)if(Math.abs(c.getX(i)-T)<1e-6&&Math.abs(c.getY(i)-T3[1])<1e-6)n++;
   assert.ok(n>=12*(4*3+4*4+4*3),`${n} vertices in the pinnacles tone (corbel, shaft and spire of each of 12)`);}finally{built.dispose();}
 });
