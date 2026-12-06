@@ -673,11 +673,14 @@ ${facade?'':'#endif\n'}#endif
 // bays barely moved the east end's wall columns, and the Mound's sunward splays rose only to about their fronts, 156/153, 144/167):
 // the sill bands deeper and darker, the streaks darker and longer, the bays' noise wider, the splay gain 1.75 (was 1.32); the Mound's
 // lift 1.02 (was 1.05; its p90 rose 2 where the scorers ask it down) and the street fronts' 1.12 (was 1.08) for the darker soot.
+// pass 3 (the p2 capture 04e2847f: the east end's wall at mid-height only 0.94 of BASE under a streak, as a linear fade from the
+// cornice left little by 8 m down; the sunward splays 1.09, 0.94 and 1.0 of their fronts): the streaks fade as the square root of
+// their run (`fall`), 12-24 m long, to 0.42; the bays +/-0.28; the splay gain 2.2.
 export const BALMORAL_W30={bands:{top:24.5,frieze:23.9,balcony:8.2,sills:[12.78,16.48,20.08] as const,px:[5,5,5] as const,m:[[.3,.7],[.3,.7],[.3,.55]] as const,tone:.4},
  cornice:{face:[25.0,26.5] as const,lift:2.6,frieze:[23.3,25.0] as const,shade:.6},
- streak:{from:25.0,cell:2.1,on:.5,width:[.35,.7] as const,len:[8,20] as const,dark:.5,fade:[6,10] as const},
- bays:{wave:7.3,k:.2},upper:{from:[13,24] as const,dark:.84},lift:{street:1.12,mound:1.02},
- splay:{gain:1.75,shade:.5,match:.97}} as const;
+ streak:{from:25.0,cell:2.1,on:.5,width:[.35,.7] as const,len:[12,24] as const,dark:.42,fall:.5,fade:[6,10] as const},
+ bays:{wave:7.3,k:.28},upper:{from:[13,24] as const,dark:.84},lift:{street:1.12,mound:1.02},
+ splay:{gain:2.2,shade:.5,match:.97}} as const;
 /** BALMORAL_W30 as GLSL for a Lambert fragment program after balmoralStone29: `gate` (a GLSL float) limits it to the hotel's stone; `P`
  *  the hotel's street level; `facade` set in the facade's program; otherwise the paint's, `frieze` the frieze's vertex colour (linear);
  *  `splays` the Mound's canted bays' splay normals, plan [x, z]. Needs vNormal, vViewPosition and the hemisphere light. */
@@ -708,7 +711,7 @@ ${facade?'':'#ifdef USE_COLOR\n'} {
   float yIn = (1.0-smoothstep(0.0,yWid,abs(yX)))*step(1.0-${f(S.on)},${h('yCol+3.1',9.31)});
   float yLen = mix(${f(S.len[0])},${f(S.len[1])},${h('yCol+3.1',2.71)});
   float yDrop = ${f(S.from)}-yH;
-  float ySt = yIn*step(0.0,yDrop)*clamp(1.0-yDrop/yLen,0.0,1.0)*(1.0-smoothstep(${f(1/S.fade[1])},${f(1/S.fade[0])},fwidth(yA)));
+  float ySt = yIn*step(0.0,yDrop)*pow(clamp(1.0-yDrop/yLen,0.0,1.0),${f(S.fall)})*(1.0-smoothstep(${f(1/S.fade[1])},${f(1/S.fade[0])},fwidth(yA)));
   yK *= 1.0-(1.0-${f(S.dark)})*(0.55+0.45*${h('yCol+3.1',4.41)})*ySt*max(yStreet,yMound);
   // wave 30 (BALMORAL_W30.upper): the Mound faces' upper storeys darker
   yK *= mix(1.0,${f(W.upper.dark)},smoothstep(${f(W.upper.from[0])},${f(W.upper.from[1])},yH)*step(yH,${f(BALMORAL_W29.gable.below)})*yMound);${facade?`

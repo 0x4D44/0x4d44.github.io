@@ -66,7 +66,7 @@ test('wave 30 F6: long soot streaks hang from the cornice, and the street fronts
  }
  // under the streaks' reach the street fronts still vary bay to bay; the Mound faces don't take the bays' noise
  const low=[...row(2,S),...row(2,S,20),...row(2,S,40)];assert.ok(Math.min(...low)<Math.max(...low)*.85,`the bays part in value (${(Math.min(...low)/Math.max(...low)).toFixed(3)})`);
- const lowW=row(2,W);assert.ok(Math.min(...lowW)>Math.max(...lowW)*.99,'not on the Mound');
+ const lowW=row(.5,W);// under the longest streak's reachassert.ok(Math.min(...lowW)>Math.max(...lowW)*.99,'not on the Mound');
  // the means hold within a tenth (the lift)
  const mean=(a:number[])=>a.reduce((s,v)=>s+v,0)/a.length,all=[...row(20.6),...row(16),...row(10),...row(3)];
  assert.ok(Math.abs(mean(all)/luma(stone)-1)<.1,`street mean ${(mean(all)/luma(stone)).toFixed(3)}`);
