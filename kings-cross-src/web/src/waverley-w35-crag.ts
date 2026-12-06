@@ -15,7 +15,7 @@ export const CRAG_RELIEF={size:[256,60] as const,y0:20,px:[1024,240] as const,
  big:[6,11,3.4] as const,small:[2.2,5,.55] as const,ledges:{count:9,rise:6.4,out:2.4} as const,
  light:[-.62,.5,.6] as const,shade:[.6,1.85] as const,
  grass:[.1,.112,.042] as const,scrub:[.036,.046,.018] as const,soften:.55,
- night:{soft:.7,face:.4} as const,lit:.5,crest:.72,tread:.58} as const;
+ night:{soft:.42,face:1} as const,lit:.5,crest:.72,tread:.58} as const;
 
 const clamp=(v:number)=>v<0?0:v>1?1:v,ease=(a:number,b:number,v:number)=>{const t=clamp((v-a)/(b-a));return t*t*(3-2*t);};
 // a fixed table of 4096 random values: cheap, and the same on every run
@@ -92,5 +92,7 @@ export const cragReliefNormal=(world:string)=>`{ vec3 reliefW = ( vec4( normal, 
  vec3 broad = normalize( vec3( clamp( ( ${world}.x + 640.0 ) / 140.0, -0.8, 0.8 ), 0.0, -1.0 ) );
  reliefW = normalize( mix( reliefW, broad, ${f(CRAG_RELIEF.soften)} * cragReliefK * ( 1.0 - smoothstep( -0.3, 0.2, reliefW.z ) ) ) );
  normal = normalize( ( viewMatrix * vec4( reliefW, 0.0 ) ).xyz ); }`;
-/** Both city baselines' "hard rock facets" by night (x 540-860, y 385-500): the flood's term for a face's facing, `night.soft` of the way to one even value on the rock. Night only. */
+/** Both city baselines' "hard rock facets" by night (x 540-860, y 385-500): the flood's term for a face's facing, `night.soft` of the way to
+ *  `night.face` on the rock. (The full suite: at .7 toward .4 a face square to the lamps fell to about .06, under the round-7 ruling's .1, waverley-city-monuments-r7.test.ts; so the
+ *  dim faces are lifted toward the lit ones instead.) Night only. */
 export const cragReliefNight=()=>`castleFace = mix(castleFace,${CRAG_RELIEF.night.face.toFixed(2)},${CRAG_RELIEF.night.soft.toFixed(2)}); // W35 C6: no facet plates on the floodlit rock (waverley-w35-crag.ts)`;
