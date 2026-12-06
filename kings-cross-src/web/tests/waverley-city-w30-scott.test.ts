@@ -62,7 +62,7 @@ test('W30 pass 2: by day the plain stone\'s shade lifted and the arrises weather
  const s=frag(full);
  assert.ok(s.includes('float sday = 1.0 - clamp( uScottNight, 0.0, 1.0 );')&&s.includes(`reflectedLight.indirectDiffuse *= mix( 1.0, ${f(W.shadow)}, ss * sp );`),'the shade lifted, by day');
  assert.ok(/float sp = [^;]*\* \( 1\.0 - sc \) \* sday;/.test(s),'on the plain stone, not in the core');
- assert.ok(W.floor!==undefined&&W.floor>0&&W.floor<=.02&&s.includes(`reflectedLight.indirectDiffuse = max( reflectedLight.indirectDiffuse, ${f(W.floor)} * vec3( ${City.SCOTT_FACING.bounce.map(f).join(', ')} ) * ( 1.0 - sc ) * sday - reflectedLight.directDiffuse );`),`a floor under the darkest stone, ${W.floor}, by day, not in the core`);
+ assert.ok(W.floor!==undefined&&W.floor>0&&W.floor<=.04&&s.includes(`reflectedLight.indirectDiffuse = max( reflectedLight.indirectDiffuse, ${f(W.floor)} * vec3( ${City.SCOTT_FACING.bounce.map(f).join(', ')} ) * ( 1.0 - sc ) * sday - reflectedLight.directDiffuse );`),`a floor under the darkest stone, ${W.floor}, by day, not in the core`);
  assert.ok(s.indexOf('float sday')>s.indexOf('reflectedLight.directDiffuse *= mix( 1.0, '),'after the W29 light');
  assert.ok(s.includes(`mix( ${f(W.weather[0])}, ${f(W.weather[1])}, smoothstep( 0.3, 0.7, scottNoise(`)&&s.includes('), wt * wk ); }'),'the arrises weathered, by day (wt carries wday)');
  assert.ok(!frag({from:21.11,to:38,fade:46,tip:50,foot:21.11,axis:[1,2]}).includes('sday'),'not on the other stone callers');

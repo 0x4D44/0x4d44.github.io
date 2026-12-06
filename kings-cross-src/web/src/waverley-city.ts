@@ -2125,8 +2125,9 @@ export const SCOTT_W30={body:.66,neutral:.85,plain:[.55,.8,1.01,1.08],trim:[1.16
   *  between `weather` on `cell` m patches stretched `stretch` times down the height, faded where a pixel spans more than `fade` m.
  *  Pass 2b (the scott2 capture: at 1.8 the upper box's median rose 36 to 45, back to BASE's, while its p10 only 14 to 19, the
  *  darkest pixels the recesses and reveals, not the shaded faces): `shadow` 1.3, and every stone face outside the core given a
- *  floor of `floor` of the warm bounce (SCOTT_FACING.bounce) by day, so only what is darker than it rises. */
- shadow:1.3,floor:.011,shadeShare:[.15,.5],weather:[.95,1.35],cell:1.1,stretch:3,fade:[.2,.35]} as const;
+ *  floor of `floor` of the warm bounce (SCOTT_FACING.bounce) by day, so only what is darker than it rises. Pass 2c (the scott2b
+ *  capture: at 0.011 the upper box's p10 only 14 to 16; the darkest pixels the open stages' insides and the shaded east pier): 0.028. */
+ shadow:1.3,floor:.028,shadeShare:[.15,.5],weather:[.95,1.35],cell:1.1,stretch:3,fade:[.2,.35]} as const;
 /** W20 C2 (318381d5 baselines, both city scorers: from wv-scott-monument the buttresses end in plain prisms and thin spikes, the plinth,
  *  x 635-690 y 595-625, a plain dark box; R-wv3-b's buttresses rise off a stepped platform, every pinnacle crocketed and finialled):
  *  (pass 2: the slim shafts' and lesser pinnacles' crockets withdrawn, invisible from the frozen view, the w20 p1 landing scorer) each buttress base (the `baseHeight` m OSM blocks under `baseMax` m2) stands in `steps`, each
