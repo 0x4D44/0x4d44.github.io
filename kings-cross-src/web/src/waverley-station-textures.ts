@@ -91,7 +91,7 @@ export const WAVERLEY_W7_PAVING={flagSpread:2,joint:7,blister:['#ada27f','#c0b69
  *  brake-dust wash over the blocks and their beds; `soot` uneven blots on it; `fade` how far the coper's shadow (WAVERLEY_W7_PAVING.coperShadow)
  *  takes to clear; `pipe` its centre's depth and radius, a strap every `strap` m, a collar every `collar` m (both whole to the tile).
  *  MEASURED on R-wv1-b, in memory: the shaded face p50 about 28-32, the pipe 60-120, the lit coper about 180. Sizes ASSUMED off it. */
-export const WAVERLEY_W35_FACE={veil:'rgba(44,40,37,0.34)',soot:26,fade:.16,pipe:{at:.6,r:.055,strap:1.8,collar:4.8}} as const;
+export const WAVERLEY_W35_FACE={veil:'rgba(48,44,41,0.26)',soot:26,fade:.16,pipe:{at:.6,r:.055,strap:1.8,collar:4.8}} as const;
 type Ctx=CanvasRenderingContext2D;
 const PAINT:Record<StationTextureName,(g:Ctx,w:number,h:number)=>void>={
  cassettes(g,w,h){
@@ -245,11 +245,11 @@ const PAINT:Record<StationTextureName,(g:Ctx,w:number,h:number)=>void>={
    const cast=g.createLinearGradient(0,y1,0,y1-.16*mh);cast.addColorStop(0,'rgba(16,14,12,0.6)');cast.addColorStop(1,'rgba(8,7,6,0)');g.fillStyle=cast;g.fillRect(0,y1-.16*mh,w,.16*mh);
    const tube=(top:number,bottom:number)=>{const t=g.createLinearGradient(0,top,0,bottom);t.addColorStop(0,'#8d867a');t.addColorStop(.25,'#b9b1a2');t.addColorStop(.6,'#7d766a');t.addColorStop(1,'#2c2823');return t;};
    g.fillStyle=tube(y0,y1);g.fillRect(0,y1,w,tall);
-   for(let k=0;k<14;k++){const x=random()*w,len=(.3+random()*1.2)*px;g.fillStyle=`rgba(40,30,22,${(.15+random()*.25).toFixed(2)})`;for(const o of [0,-w,w])g.fillRect(x+o,y1,len,tall);}// rust and dirt along it
+   for(let k=0;k<14;k++){const x=random()*w,len=(.3+random()*1.2)*px;g.fillStyle=`rgba(40,30,22,${(.06+random()*.14).toFixed(2)})`;for(const o of [0,-w,w])g.fillRect(x+o,y1,len,tall);}// rust and dirt along it
    const c=.016*mh;g.fillStyle=tube(y0+c,y1-c);for(let m=P.collar/2;m<WAVERLEY_STATION_TEXTURES.coursing.tile[0];m+=P.collar)g.fillRect((m-.07)*px,y1-c,.14*px,tall+2*c);
    g.fillStyle='#1f1c19';for(let m=P.strap/2;m<WAVERLEY_STATION_TEXTURES.coursing.tile[0];m+=P.strap)g.fillRect((m-.03)*px,y1-.03*mh,.06*px,tall+.1*mh);}
   const solid=WAVERLEY_W7_PAVING.coperShadow*mh,fade=solid+W35.fade*mh;
-  const grad=g.createLinearGradient(0,h,0,h-fade);grad.addColorStop(0,'rgba(30,27,25,0.95)');grad.addColorStop(solid/fade,'rgba(30,27,25,0.88)');grad.addColorStop(1,'rgba(20,17,15,0)');
+  const grad=g.createLinearGradient(0,h,0,h-fade);grad.addColorStop(0,'rgba(30,27,25,0.95)');grad.addColorStop(solid/fade,'rgba(32,29,27,0.82)');grad.addColorStop(1,'rgba(20,17,15,0)');
   g.fillStyle=grad;g.fillRect(0,h-fade,w,fade);
  },
  cladding(g,w,h){

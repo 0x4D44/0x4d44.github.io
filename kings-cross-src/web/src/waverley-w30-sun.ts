@@ -373,8 +373,8 @@ function waverleyW30AddPaving(text:string):string{
  *  a third of them long and narrow (a service trench). `stain`: spills, one to a `cell` m in `share`, up to `r` m, `dark` darker;
  *  `gum`: trodden spots, the same terms. `streak`: scuffs drawn out along the platform, [along, across] m, `dark`. Everything darkens or
  *  stays, so the deck is never paler. Each fades out by pixel footprint. ASSUMED sizes. No loops, textures or triangles. */
-export const WAVERLEY_W35_DECK={along:[.9681,-.2504] as const,patch:{cell:[4.6,2] as const,share:.68,tone:[.64,.8] as const,seam:.035,keep:.78},
- stain:{cell:1.15,share:.45,r:.22,dark:.32},gum:{cell:.34,share:.45,r:.026,dark:.3},streak:{size:[3.2,.16] as const,dark:.09},
+export const WAVERLEY_W35_DECK={along:[.9681,-.2504] as const,patch:{cell:[4.6,2] as const,share:.68,tone:[.71,.85] as const,seam:.035,keep:.78},
+ stain:{cell:1.15,share:.4,r:.16,dark:.22},gum:{cell:.34,share:.45,r:.026,dark:.3},streak:{size:[3.2,.16] as const,dark:.09},
  /** after dark: the linear tone in place of the flags', about their mean there so the floor's night level holds (ASSUMED from the map's factors) */
  night:[.29,.315,.383] as const} as const;
 /** `w35Deck(p, px)`: the share of the asphalt's tone kept at world plan point `p`, `px` the pixel's footprint (m). Uses flagWearHash, flagWearNoise. */
@@ -403,8 +403,9 @@ float w35Deck(vec2 p, float px) {
  vec2 l = abs((c - i - 0.5) * cell - slip + 0.04 * (flagWearNoise(q * 2.3) - 0.5));
  float d = max(l.x - size.x, l.y - size.y);
  float near = step(${f(1-P.share)}, h) * (1.0 - smoothstep(0.2, 0.6, px));
- float inside = 1.0 - smoothstep(-px, px, d);
- float seam = (1.0 - smoothstep(${f(P.seam/2)}, ${f(P.seam/2)} + px, abs(d))) * min(1.0, ${f(P.seam)} / max(px, 1e-4));
+ float w = max(min(px, fwidth(d)), 0.004); // crisp across the eye's line; px where d jumps from cell to cell
+ float inside = 1.0 - smoothstep(-w, w, d);
+ float seam = (1.0 - smoothstep(${f(P.seam/2)}, ${f(P.seam/2)} + w, abs(d))) * min(1.0, ${f(P.seam)} / w);
  float keep = mix(1.0, mix(${f(P.tone[0])}, ${f(P.tone[1])}, fract(b * 29.3)), inside * near) * mix(1.0, ${f(P.keep)}, seam * near);
  float streak = smoothstep(0.5, 0.85, flagWearNoise(q / vec2(${f(D.streak.size[0])}, ${f(D.streak.size[1])}) + 2.9)) * (1.0 - smoothstep(0.06, 0.2, px));
  float stain = w35Spot(q, ${f(D.stain.cell)}, ${f(D.stain.share)}, ${f(D.stain.r)}, px) * (1.0 - smoothstep(0.08, 0.25, px));
