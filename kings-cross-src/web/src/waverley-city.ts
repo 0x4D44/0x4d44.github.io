@@ -404,9 +404,16 @@ export function cragPlug(b:Batch,ground:Pick<Terrain,'heightAt'>):void{
  *  undercut runs only part of its column, from a per-shelf start (`stamp.start` of the column at most) for `stamp.len` of it, at
  *  `stamp.k` of its strength: shorter ledges of varied length and weight, still crisp (`stamp.edge` of a column; wave 30's smear held).
  *  ASSUMED. */
-export const CASTLE_BASALT={sunFace:1.3,ramp:{cell:2.6,rise:1.6,amp:.12,joint:.8,width:.12},tone:[94,91,82] as const,stamp:{start:.45,len:[.3,.8] as [number,number],k:[.35,1] as [number,number],edge:.06},warp:1.2,col:4,colVary:1.4,joint:.14,jointBreak:[.42,.62] as [number,number],jointRun:3.5,cleft:.45,cleftFill:.4,shelf:[4,9] as [number,number],lip:.3,undercut:.4,grade:.15,columnAmp:.1,patch:9,patchAmp:.1,lit:[.55,1.85] as [number,number],litAt:[.4,.65] as [number,number],fill:.9,sunGate:[.5,1.5] as [number,number],fillTint:[.93,.98,1.12] as const,west:.5,crestTone:.6,crestBand:[51,57] as [number,number],crestWest:[-644,-636] as [number,number],westEase:[-.7,.2] as [number,number],topDim:.6,far:[450,800] as [number,number],wrap:1.2,flatten:.4,crest:45,crestFlat:.97,
- shelfTilt:.2,shelfDrop:.4,shelfThick:[.55,1.5] as [number,number],lipFade:12,jointDrop:.4,colSwing:5,recess:.45,recessShare:.34,recessRun:6,jointWander:[.5,1.8] as [number,number],jointLip:.5,lipBand:[1.15,2.6] as [number,number],grain:.1,grainCell:.6,litFlat:[.4,.35,.2] as [number,number,number],fillFoot:.22,fillFall:[52,68] as [number,number],away:{k:.55,ease:[-.95,-.45] as [number,number],cool:[.9,.97,1.1] as const},recessDepth:[.12,.5] as [number,number],recessBand:6.5,recessWander:3,
- scrub:{halo:2.6,cleftCell:[2.5,1.2] as [number,number],cleftAt:[.42,.52] as [number,number],ledgeBias:.8,ledgeMid:.62,ledgeY:[52,56] as [number,number],ledgeCell:2.2,ledgeAt:[.45,.49] as [number,number],edge:-636,wander:4,top:[69,73] as [number,number],topRock:.85,tone:.9,dark:[.018,.032,.011] as const,light:[.05,.07,.026] as const}} as const;
+/** W31 pass 2 (landing scorer, w31 crag p1, section 4): the rock read slightly khaki-brown (hue 42, sat .23) where R-wv3-a's is a
+ *  neutral olive-grey (hue about 63-77, sat .10-.20): `tone` 94,91,82 to 92,92,86 (hue 60, the reddest-free tone the red >= green rule
+ *  allows; luma 91 to 92, so rock:wall stays ~.67). The pale ledge stamps that remained (x 815-845, y 415-432 and others): the lit lip
+ *  at `stamp.lip` of the stamp's weight, the dark undercut kept (the ledge's shadow, not a pale dash). The low-resolution square block
+ *  pattern across the face (x 600-1180, y 410-520): the 0.6 m `grain` hash, about 2 px a cell at the castle view (MEASURED: the face
+ *  ~275 m from the eye, ~0.29 m a pixel), from .1 to .035. The ramp under the west curtain (x 660-695, y 378-392, 109 against the
+ *  west rock's ~91): `scrub.topRock` .85 to .72. ASSUMED. */
+export const CASTLE_BASALT={sunFace:1.3,ramp:{cell:2.6,rise:1.6,amp:.12,joint:.8,width:.12},tone:[92,92,86] as const,stamp:{start:.45,len:[.3,.8] as [number,number],k:[.35,1] as [number,number],edge:.06,lip:.45},warp:1.2,col:4,colVary:1.4,joint:.14,jointBreak:[.42,.62] as [number,number],jointRun:3.5,cleft:.45,cleftFill:.4,shelf:[4,9] as [number,number],lip:.3,undercut:.4,grade:.15,columnAmp:.1,patch:9,patchAmp:.1,lit:[.55,1.85] as [number,number],litAt:[.4,.65] as [number,number],fill:.9,sunGate:[.5,1.5] as [number,number],fillTint:[.93,.98,1.12] as const,west:.5,crestTone:.6,crestBand:[51,57] as [number,number],crestWest:[-644,-636] as [number,number],westEase:[-.7,.2] as [number,number],topDim:.6,far:[450,800] as [number,number],wrap:1.2,flatten:.4,crest:45,crestFlat:.97,
+ shelfTilt:.2,shelfDrop:.4,shelfThick:[.55,1.5] as [number,number],lipFade:12,jointDrop:.4,colSwing:5,recess:.45,recessShare:.34,recessRun:6,jointWander:[.5,1.8] as [number,number],jointLip:.5,lipBand:[1.15,2.6] as [number,number],grain:.035,grainCell:.6,litFlat:[.4,.35,.2] as [number,number,number],fillFoot:.22,fillFall:[52,68] as [number,number],away:{k:.55,ease:[-.95,-.45] as [number,number],cool:[.9,.97,1.1] as const},recessDepth:[.12,.5] as [number,number],recessBand:6.5,recessWander:3,
+ scrub:{halo:2.6,cleftCell:[2.5,1.2] as [number,number],cleftAt:[.42,.52] as [number,number],ledgeBias:.8,ledgeMid:.62,ledgeY:[52,56] as [number,number],ledgeCell:2.2,ledgeAt:[.45,.49] as [number,number],edge:-636,wander:4,top:[69,73] as [number,number],topRock:.72,tone:.9,dark:[.018,.032,.011] as const,light:[.05,.07,.026] as const}} as const;
 const castleBasaltTone=()=>CASTLE_BASALT.tone.map(c=>Math.pow(c/255,2.2));
 /** The GLSL helpers both crag materials share (CASTLE_BASALT): a value noise and the basalt colour at a world point and normal. */
 function castleBasaltGlsl(map:string):string{
@@ -445,7 +452,7 @@ vec4 castleBasaltCols( float u, float y, float steepK, out float rec ) {
  float stampA = ${B.stamp.start.toFixed(2)}*castleBasaltHash( vec3( ci, bi, 8.3 ) );
  float stampB = stampA + mix( ${B.stamp.len[0].toFixed(2)}, ${B.stamp.len[1].toFixed(2)}, castleBasaltHash( vec3( ci, bi, 3.9 ) ) );
  float stamp = mix( ${B.stamp.k[0].toFixed(2)}, ${B.stamp.k[1].toFixed(2)}, castleBasaltHash( vec3( ci, bi, 5.9 ) ) )*smoothstep( stampA, stampA + ${B.stamp.edge.toFixed(2)}, cf )*( 1.0 - smoothstep( stampB - ${B.stamp.edge.toFixed(2)}, stampB, cf ) );
- lip *= stamp;
+ lip *= stamp*${B.stamp.lip.toFixed(2)}; // pass 2 (w31 p1 scorer: pale stamps remain): the lit lip at stamp.lip of the undercut's weight
  under *= stamp;
  // pass 2: the undercut and the shelf top (the scrub's seat) eased toward the column's sides, so a column-bounded band does not read as a box (the hanging shadow, rec, is the dark)
  under *= smoothstep( 0.0, 0.35, min( cf, 1.0 - cf ) );

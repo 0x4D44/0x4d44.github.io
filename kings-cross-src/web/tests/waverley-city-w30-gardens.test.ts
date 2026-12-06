@@ -17,7 +17,9 @@ const X=(o:unknown)=>o as Record<string,unknown>;
 
 test('W30 C6: the west ramp\'s joints and blocks quiet and its shade eased, so it reads as the rock beside it',()=>{
  const B=C.CASTLE_BASALT;
- assert.ok(B.ramp.joint>=.75&&B.ramp.amp<=.15&&B.scrub.topRock>=.8,'the ramp (city s1: a dark striped facet plate)');
+ // re-pinned W31 pass 2 (deliberately, the lead's go; the w31 crag p1 scorer: the ramp at 109 against the west rock's ~91, still lighter
+ // than the face): the ramp's shade .68-.76 (was >= .8); its joints and blocks stay quiet, so no striped plate
+ assert.ok(B.ramp.joint>=.75&&B.ramp.amp<=.15&&B.scrub.topRock>=.68&&B.scrub.topRock<=.76,'the ramp (city s1: a dark striped facet plate)');
  for(const name of ['waverley-castle-crag','waverley-ground-cover']){const fs=fsOf(name);
   assert.ok(fs.includes(`*mix( 1.0, ${B.ramp.joint.toFixed(2)}, rJ ), rAa ); }`)&&fs.includes(`rock *= mix( 1.0, ${B.scrub.topRock.toFixed(2)}, smoothstep(`),`${name}: the ramp`);}
 });
