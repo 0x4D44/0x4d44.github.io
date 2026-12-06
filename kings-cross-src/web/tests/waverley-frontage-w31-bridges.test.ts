@@ -21,10 +21,10 @@ function quads(hex:number){
 }
 
 test('wave 31 F3: each outer rib\'s west flange edge is a maroon band about a quarter of the rib\'s depth',()=>{
- const q=quads(NORTH_RIB_EDGE.maroon),segments=24;
- assert.equal(q.length,3*segments*4,'top, west edge and the bottom flange\'s two west faces, on three ribs');
- const edges=q.filter(f=>Math.abs(f.ny)<.05);
- assert.ok(edges.length===3*segments*2,`${edges.length} upright maroon faces`);
+ const segments=24,top=quads(NORTH_RIB_EDGE.maroon),edges=quads(NORTH_RIB_EDGE.edge);
+ assert.equal(top.length,3*segments*2,'the top and the bottom flange\'s top, on three ribs');
+ assert.equal(edges.length,3*segments*2,'the two flanges\' upright west edges, on three ribs');
+ assert.ok(edges.every(f=>Math.abs(f.ny)<.05),'upright');
  const deep=edges.filter(f=>f.h>=.28);
  assert.equal(deep.length,3*segments,'the top flange\'s edge 0.28 m or more (BASE 0.12, about 1.5 px)');
  const r=NORTH_RIB_EDGE.top/NORTH_BRIDGE.rib.depth;assert.ok(r>=.2&&r<=.3,`R-wv1-a's band ~0.24 of the depth: ${r.toFixed(2)}`);
@@ -36,11 +36,14 @@ test('wave 31 F3: a shadow line under the top flange, facing down and out, in th
  assert.ok(q.every(f=>f.h>=.15),`at least 0.15 m (2 px at the right span): ${Math.min(...q.map(f=>f.h)).toFixed(3)}`);
 });
 
-test('wave 31 F3: the maroon a dark, low-saturation red-brown, not BASE\'s saturated red',()=>{
- const m=rgb(NORTH_RIB_EDGE.maroon),web=rgb(BRIDGE_COLOURS.cream),base=rgb(0x713c37);
- const c=new THREE.Color().setHex(NORTH_RIB_EDGE.maroon),hsl={h:0,s:0,l:0};c.getHSL(hsl);
- const bc=new THREE.Color().setHex(0x713c37),bh={h:0,s:0,l:0};bc.getHSL(bh);
- assert.ok(hsl.h*360<=15||hsl.h*360>=350,`red-brown hue: ${(hsl.h*360).toFixed(1)}`);
- assert.ok(hsl.s<.8*bh.s,`less saturated than BASE: ${hsl.s.toFixed(2)} vs ${bh.s.toFixed(2)}`);
- assert.ok(luma(m)<luma(base)&&luma(m)/luma(web)<.45,`a step darker; ${(luma(m)/luma(web)).toFixed(3)} of the web`);
+test('wave 31 F3: the maroons dark, low-saturation red-browns, not BASE\'s saturated red; the shaded edges lighter paint than the lit top',()=>{
+ const web=rgb(BRIDGE_COLOURS.cream),base=rgb(0x713c37),bh={h:0,s:0,l:0};new THREE.Color().setHex(0x713c37).getHSL(bh);
+ for(const hex of [NORTH_RIB_EDGE.maroon,NORTH_RIB_EDGE.edge]){
+  const hsl={h:0,s:0,l:0};new THREE.Color().setHex(hex).getHSL(hsl);
+  assert.ok(hsl.h*360<=15||hsl.h*360>=350,`red-brown hue: ${(hsl.h*360).toFixed(1)}`);
+  assert.ok(hsl.s<.8*bh.s,`less saturated than BASE: ${hsl.s.toFixed(2)} vs ${bh.s.toFixed(2)}`);
+ }
+ assert.ok(luma(rgb(NORTH_RIB_EDGE.maroon))<luma(base)&&luma(rgb(NORTH_RIB_EDGE.maroon))/luma(web)<.45,'the lit top a step darker than BASE');
+ // pass 1b: the upright edges sit in the deck's cast shadow (rendered 17,6,6 at 0x5e3d3a), so their paint is lighter, still under the web
+ assert.ok(luma(rgb(NORTH_RIB_EDGE.edge))>1.5*luma(rgb(NORTH_RIB_EDGE.maroon))&&luma(rgb(NORTH_RIB_EDGE.edge))<.5*luma(web),'edge between');
 });

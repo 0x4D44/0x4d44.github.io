@@ -13,16 +13,19 @@ import type { Batch } from './materials.ts';
  *  lit only by the sky. The flange faces (top, edges, the bottom flange) take `maroon`: the photo's band divided by its web's shade cast
  *  (92,101,110 against the cream 228,220,196) is about sRGB 107,76,73, hue ~5 degrees, saturation ~0.19; a step darker so it holds under
  *  the sun on the lit top face (BASE 0x713c37 rendered 129,53,47 there, saturation ~0.47). The east faces keep the W2 flange (unseen
- *  from F3). ASSUMED sizes, photo-scaled; tones tuned from captures. */
-export const NORTH_RIB_EDGE = { top: 0.31, maroon: 0x5e3d3a } as const;
+ *  from F3). Pass 1b (own capture br31a, wv-north-bridge-west x 660 y 354-358 and x 1040 y 308-309: the upright edges sit in the deck's
+ *  cast shadow, so 0x5e3d3a rendered sRGB 17,6,6 against the web's 75-107, a black line, not R-wv1-a's band at ~0.37 of the web): the
+ *  upright edges (7, 11) take the lighter `edge`, which renders a dark maroon in that shade and about 75,47,43 where the sun reaches it;
+ *  the lit top face (6) keeps `maroon`. ASSUMED sizes, photo-scaled; tones tuned from captures. */
+export const NORTH_RIB_EDGE = { top: 0.31, maroon: 0x5e3d3a, edge: 0x9c6a62 } as const;
 
 /** Recolour one west outer rib drawn from vertex `from` (12 four-vertex faces a segment, `segments` segments): the flange faces (profile
- *  edges 6 top, 7 the top flange's west edge, 10-11 the bottom flange's west faces) maroon, the underside (8) in the web's paint (read
+ *  edges 6 top and 10 the bottom flange's top `maroon`, 7 and 11 the flanges' upright west edges `edge`), the underside (8) in the web's paint (read
  *  off the first segment's web, edge 9, before any plate recolours it). */
 export function northRibEdges(b: Batch, from: number, segments: number): void {
-  const m = rgb(NORTH_RIB_EDGE.maroon), w = 3 * (from + 9 * 4), web = [b.colors[w]!, b.colors[w + 1]!, b.colors[w + 2]!];
+  const m = rgb(NORTH_RIB_EDGE.maroon), e = rgb(NORTH_RIB_EDGE.edge), w = 3 * (from + 9 * 4), web = [b.colors[w]!, b.colors[w + 1]!, b.colors[w + 2]!];
   for (let i = 0; i < segments; i++) for (const k of [6, 7, 8, 10, 11]) for (let v = 0; v < 4; v++) {
-    const at = 3 * (from + (i * 12 + k) * 4 + v), c = k === 8 ? web : m;
+    const at = 3 * (from + (i * 12 + k) * 4 + v), c = k === 8 ? web : k === 7 || k === 11 ? e : m;
     b.colors[at] = c[0]!; b.colors[at + 1] = c[1]!; b.colors[at + 2] = c[2]!;
   }
 }
