@@ -1107,7 +1107,7 @@ function w35ShineChunk():string{
   float w35Lit = waverleyRoofBarFw(w35Z,${f(w)},w35Fz)*w35In;
   float w35Shade = waverleyRoofBarFw(w35Z-${f(w)},${f(w)},w35Fz)*w35In;
   float w35Fx = max(fwidth(w35Plan.x),1e-4);
-  float w35R = abs(mod(w35Plan.x-${f(P.phase)},${f(P.pitch)})-${f(P.pitch/2)});
+  float w35R = abs(fract((w35Plan.x-${f(P.phase)})/${f(P.pitch)})*${f(P.pitch)}-${f(P.pitch/2)});
   float w35Near = min(abs(w35R-${f(K.cross.at[0])}),abs(w35R-${f(K.cross.at[1])}));
   float w35Cross = clamp((${f(K.cross.width/2)}+0.5*w35Fx-w35Near)/w35Fx,0.0,min(1.0,${f(K.cross.width)}/w35Fx));
   w35K *= (1.0+${f(K.cap.lit-1)}*w35Lit-${f(1-K.cap.shade)}*w35Shade)*(1.0-${f(1-K.cross.tone)}*w35Cross);
@@ -1259,13 +1259,13 @@ export const WAVERLEY_W35_RIDGE={cap:.21,capTone:1.35,line:.27,lineTone:.3,sheet
 function w35RidgeChunk():string{
  const R=WAVERLEY_W35_RIDGE,P=WAVERLEY_ROOF_PROFILE,f=(v:number)=>v.toFixed(4);
  return `  // waverley-roof-w35-ridge-begin
-  float w35X = mod(vRoofGrateX-${f(P.phase)},${f(P.pitch)});
+  float w35X = fract((vRoofGrateX-${f(P.phase)})/${f(P.pitch)})*${f(P.pitch)}; // mod written out: the Node evaluator has none
   if (w35X > ${f(P.pitch/2)}) {
     float w35D = w35X-${f(P.pitch/2)};
     float w35On = (1.0-smoothstep(${f(R.far[0])},${f(R.far[1])},length(vViewPosition)))*smoothstep(${f(R.eye[0])},${f(R.eye[1])},cameraPosition.y);
     float w35P = max(fwidth(vRoofGrateX),1e-4);
     float w35C = fwidth(vRoofGrateZ);
-    float w35Rib = clamp((${f(R.ribWidth/2)}+0.5*w35C-abs(mod(vRoofGrateZ,${f(R.rib)})-${f(R.rib/2)}))/max(w35C,1e-4),0.0,min(1.0,${f(R.ribWidth)}/max(w35C,1e-4)));
+    float w35Rib = clamp((${f(R.ribWidth/2)}+0.5*w35C-abs(fract(vRoofGrateZ/${f(R.rib)})*${f(R.rib)}-${f(R.rib/2)}))/max(w35C,1e-4),0.0,min(1.0,${f(R.ribWidth)}/max(w35C,1e-4)));
     float w35T = mix(${f(R.sheet)},${f(R.sheet*R.ribTone)},w35Rib);
     w35T = mix(${f(R.lineTone)},w35T,smoothstep(${f(R.line)}-0.5*w35P,${f(R.line)}+0.5*w35P,w35D));
     w35T = mix(${f(R.capTone)},w35T,smoothstep(${f(R.cap)}-0.5*w35P,${f(R.cap)}+0.5*w35P,w35D));
@@ -1304,7 +1304,7 @@ if (dot(vColor.rgb,vec3(1.0/3.0)) < ${G.below.toFixed(3)}) {
 // wave 25 pass 3 (WAVERLEY_W25_RIDGE_LOUVRE.rib): the vent's louvre blades across the strip, dark with a lit edge, box-filtered
 if (min(abs(vColor.r-${L.louvre[0].toFixed(3)}),abs(vColor.r-${L.louvre[1].toFixed(3)})) < 0.004) {
   // wave 35: the slats are drawn 0.12 m wide; this paints wave 6's 0.06 m ones on them, fading to their mean where one is under a pixel
-  float w35Sd = abs(mod(vRoofGrateX-${WAVERLEY_ROOF_PROFILE.phase.toFixed(1)},${WAVERLEY_ROOF_PROFILE.pitch.toFixed(1)})-${(WAVERLEY_ROOF_PROFILE.pitch/2).toFixed(1)});
+  float w35Sd = abs(fract((vRoofGrateX-${WAVERLEY_ROOF_PROFILE.phase.toFixed(1)})/${WAVERLEY_ROOF_PROFILE.pitch.toFixed(1)})*${WAVERLEY_ROOF_PROFILE.pitch.toFixed(1)}-${(WAVERLEY_ROOF_PROFILE.pitch/2).toFixed(1)});
   if (w35Sd < ${WAVERLEY_ROOF_BANDS.ridge.toFixed(2)}) {
     float w35St = mix(${L.louvre[0].toFixed(3)},${L.louvre[1].toFixed(3)},step(0.5,fract((w35Sd-0.12)/0.12)));
     diffuseColor.rgb *= mix(w35St,${((L.louvre[0]+L.louvre[1])/2).toFixed(3)},smoothstep(0.4,1.0,fwidth(vRoofGrateX)/0.06))/vColor.r;
@@ -1509,6 +1509,7 @@ float w35Noise( vec2 p ) {
   w35T *= mix( 1.0, 1.18+0.1*w35Cap, w35Pil )*( 1.0-0.42*w35Shadow );
   w35T *= 1.0-0.4*w35Pil*( 1.0-smoothstep( 0.0, 0.1, ${f(A.capital[0])}-w35Y ) )*step( w35Y, ${f(A.capital[0])} );
   w35T = mix( w35T, ${f(A.ringTone)}*( 1.0-0.3*smoothstep( ${f((A.ring+A.half)/2)}, ${f(A.ring)}, w35R ) ), w35Ring );
+  w35Tint = mix( w35Tint, vec3( 1.0 ), w35Ring );
   float w35Band = step( ${f(A.plinth[0])}, w35Y )*step( w35Y, ${f(A.plinth[1])} );
   w35T *= mix( 1.0, 1.2, w35Band );
   w35T *= 1.0-0.4*step( w35Y, ${f(A.plinth[0])} )*( 1.0-smoothstep( 0.0, 0.12, ${f(A.plinth[0])}-w35Y ) );
