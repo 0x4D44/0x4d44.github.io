@@ -703,7 +703,7 @@ export function castleCrag(b:Batch,pts:readonly Pt[],out:readonly Pt[],ground:Pi
  *  basalt's fill by their own facing (CASTLE_BASALT.wrap: the vertex colours do not reach the basalt). A scrub clump and a smaller one
  *  under it (`clumpScale` of the crag's) sit on the face rows of `clumps` of the clefts on runs turned north (outward z share under
  *  `north`). Only the Castle's crag (CASTLE_CRAG). ASSUMED, after R-wv3-a. */
-export const CRAG_COLUMNS={amp:1.4,blockAmp:.5,cleft:.22,cleftDepth:3,facet:.85,clumps:.5,north:-.3,clumpScale:[1,.75] as const} as const;
+export const CRAG_COLUMNS={amp:2.4,blockAmp:.6,cleft:.25,cleftDepth:4,facet:.85,clumps:.5,north:-.3,clumpScale:[1,.75] as const} as const;
 const cragColumn=(p:Pt)=>{const K=CRAG_COLUMNS,h=(k:number)=>cragHash(p[0],p[1],k),base=h(90)<K.cleft?-K.cleftDepth*(.75+.25*h(92)):K.amp*(2*h(91)-1);
  return (s:number)=>base+K.blockAmp*(2*h(93+s)-1);};
 /** Wave 16 C1 (both city scorers, 1e96ba5b: "a straight-edged flat black panel", wv-castle-from-princes-st x 553-602, y 383-440, (29,30,26)
