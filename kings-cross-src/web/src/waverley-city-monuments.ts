@@ -274,7 +274,7 @@ export const CALTON_CRAG={...CASTLE_CRAG,box:[262,356,-160,-100],
   *  jutting `stepJut` .8 to 2 m, the rim stepped `rimStep` 1 to 2 m, so seen along the run the face breaks into buttresses and gullies;
   *  `facet` .3 to .55, so each block's ledge and face take their own light (the shadowed ledges). (p1 tried sections every 2 m: half
   *  again as many ledge clumps, a bright row at the obelisk's foot in wv-calton-hill-panorama; back to 3.) ASSUMED, after R-wv3-d2. */
- steps:4,stepJut:2,block:4,recess:3,clumpFromRow:0,clumps:.55,faceClumps:.2,clumpR:[2.5,8],facet:.55,rimStep:2,
+ steps:4,stepJut:2,block:4,recess:3,clumpFromRow:0,clumps:.55,faceClumps:.2,clumpR:[2.5,8],rimStep:2, /* facet: W31 below */
  /** W11 C4 (absolute scorer, 50760dd3: the clumps still "rows of same-size lozenges on a smooth slope", x 190-600, y 320-440; R-wv3-d2:
   *  irregular dense clumps of every size, the rock showing between): a clump field, a value noise on a `cell` m lattice. Under `gap` a cell
   *  carries no clump and the rock shows; above it a cell always does, the clump's size scaled from `grow[0]` to `grow[1]` with the field,
@@ -304,7 +304,11 @@ export const CALTON_CRAG={...CASTLE_CRAG,box:[262,356,-160,-100],
   *  rock"; MEASURED in R-wv3-d2 x 220-520, y 320-450, its rock pixels (red over green) (74,66,47), red 1.13 and blue 0.72 of green, against
   *  the capture's (62,55,46), blue 0.83 of green): each W27 tone's red 1.14, green 1.06 and blue 0.95 times (own capture p1: at 0.88 the box read yellow,
   *  blue 32), red 13-17 over green, the blue under it, about 6% lighter. ASSUMED. */
- tones:['#695b4c','#736351','#5b4e42','#796855','#655748'] as const,smooth:3,lift:-.25,rough:.4,fall:0,band:1,face:.9,
+ /** W31 C4 (city baseline s1, 9f1ab05b, C4 gap 2, "triangular facets"; own capture c1: with the softer normals the face still read as pale
+  *  tan triangles, the corner tones of neighbouring strips blended across each cell): the five tones drawn half way to their mean and
+  *  0.88 of it, so the strips differ less and the face sits darker under the lit block (R-wv3-d2: the crag about 0.55 of the block's
+  *  wall, the capture's 0.7). Red 12-14 over green, blue under it, as W29 pinned. ASSUMED. */
+ tones:['#5d5043','#625445','#574b3e','#645647','#5b4f41'] as const,smooth:3,lift:-.25,rough:.4,fall:0,band:1,face:.9,
  /** wave 4 (scorer: a faint brown zig-zag stripe along the crag in wv-overview): the face height swings over a 48 m wave, not from one 3 m
   *  section to the next, so the face's foot (where the ground has fallen that far) no longer zig-zags across the slope. ASSUMED. */
  jitterWave:48,
@@ -319,7 +323,13 @@ export const CALTON_CRAG={...CASTLE_CRAG,box:[262,356,-160,-100],
  // lime patches in wv-waverley-bridge-mound x 790-900 and wv-overview): those two dropped, the darker five kept
  scrubMottle:['#45502c','#2f3a20','#4b4d2e','#3a4628','#283220'] as const, // pass 2: wider (own capture: p1's read as one olive)
  /** wave 5: blended corner colours (crisp cells cut the face into dark saw-teeth from above, wv-overview) and a lighter joint lean. */
- crisp:false,jointTilt:.15,endShade:1,
+ crisp:false,endShade:1, // jointTilt: W31 below (.15 before)
+ /** W31 C4 (city baseline s1, 9f1ab05b, C4 gap 2: the crag face, d2 x 190-420, y 350-470, "built from triangular facets"): the face's
+  *  shading softened. Each cell's own normal mixed in at `facet` .55 (W15), the per-vertex normal jitter `bump` .35 (CASTLE_CRAG's)
+  *  and the strip lean `jointTilt` .15 lit each quad's two triangles and every corner differently at 190 m, so the face read as a
+  *  quilt of lit and shaded triangles; now .2, .1 and .08, so the blocks and ledges keep their own light (the geometry's steps and
+  *  recesses, W15) but the faces shade smoothly. ASSUMED. */
+ facet:.2,bump:.1,jointTilt:.08,
  /** wave 5: scrub only where a corner faces up past `scrubUp`, and the ground's colour on the last `footRows` rows (was 3): at .55 and
   *  3 the scrub and the foot took most of the steep face too (37% of it red-brown); at .65 and 2, 67%, with 97% of the ledges green.
   *  Wave 7: footRows 2 to 1, as the three stepped blocks' last face is one row (two would turn the whole lowest block green). */

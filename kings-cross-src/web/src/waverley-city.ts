@@ -864,7 +864,12 @@ export const MODERN_STONE={rgb:[1.62,1.54,1.34] as const, // pass 2: 1.3 still r
  *  its own flat normal and the bounce filled the turned-away ones. The shaft's vertices take the radial normal (roundTurret), so it
  *  shades round, and the cone's eave stands `flare` m out of the shaft (a lit slate rim over a shadowed soffit), as a turret's roof does.
  *  ASSUMED flare. */
-export const CALTON_ROAD_BLOCK={id:'way/119743867',stone:[1.15,.92,.87] as const,at:[239.3,-122.0] as Pt,r:2.4,sides:16,over:3.2,cap:4.2,windowed:3.6,blind:[.8,.84,.88] as const,flare:.35} as const;
+// W31 C4 (city baseline s1, 9f1ab05b, C4 gap 3, and s2's notes: the block and turret, d2 x 0-190, y 360-520, "too pale and yellow"; R-wv3-d2
+// a darker grey-brown): MEASURED wall between windows d2 x 40-58 and 100-115, y 425-445, (92-96,77-81,66-69), hue 27, saturation .28, luma
+// 80-84; R-wv3-d2's wall x 60-140, y 440-450, (93,88,81), hue 35, saturation .13, at 1.7 times its crag (50-53) where the capture's crag
+// reads 58-62 (ratio 1.37 with the crag at .8 of the photo's value): each channel scaled in linear light to land near (79,72,63), about
+// 9% darker and a third less saturated, still red over green over blue (the W20 test). ASSUMED.
+export const CALTON_ROAD_BLOCK={id:'way/119743867',stone:[.83,.79,.78] as const,at:[239.3,-122.0] as Pt,r:2.4,sides:16,over:3.2,cap:4.2,windowed:3.6,blind:[.8,.84,.88] as const,flare:.35} as const;
 /** Pass 2 (own capture p1: the radial normals moved the shaft's luma by 2-6 at most, d2 y 470, the bounce filling its turned side): the
  *  shaft's colour graded round it too, `shade[0]` plus `shade[1]` times the normal's south share (z: the sunlit side, screen right in d2),
  *  so it darkens toward its north limb as R-wv3-d2's turret does. ASSUMED. */

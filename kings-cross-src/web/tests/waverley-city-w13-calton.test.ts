@@ -73,8 +73,10 @@ test('W13 C4: the Calton Road block is cleaned sandstone with a round turret cap
  // re-pinned W20 (deliberate): city scorer 2 (318381d5) found the walls "pale cream" against R-wv3-d2's dark brownish stone, so the
  // stone is a sooted grey-brown (CALTON_ROAD_BLOCK.stone 1.15, .92, .87): still lifted over the hash's band (at least 1.6 times, was
  // 2) so the face is not the dim 58,56,49 W13 named, and still warm
- const cleaned=CITY_BANDS.tones.find(t=>t.name==='cleaned')!.rgb,was=.5*cleaned[0];assert.ok(T0.stone[0]>=1.6*was&&T0.stone[0]>T0.stone[1]&&T0.stone[1]>T0.stone[2]);
- let ring=0,top=-Infinity,lit=0;for(let i=0;i<P.count;i++){const r=Math.hypot(P.getX(i)-T0.at[0],P.getZ(i)-T0.at[1]);if(Math.abs(r-T0.r)<1e-3){ring++;top=Math.max(top,P.getY(i));if(C.getX(i)>1)lit++;/* re-pinned W20 with the stone above: 1.5 to 1 (the turret's vertices read 1.081 at stone 1.15; the cleaned band alone 0.68) */}}
+ // re-pinned W31 (deliberate, same form): both 9f1ab05b city baselines found the block still too pale and yellow against R-wv3-d2's
+ // darker grey-brown, so CALTON_ROAD_BLOCK.stone is .83, .79, .78: lifted 1.2 times over the hash's band (was 1.6), still warm
+ const cleaned=CITY_BANDS.tones.find(t=>t.name==='cleaned')!.rgb,was=.5*cleaned[0];assert.ok(T0.stone[0]>=1.2*was&&T0.stone[0]>T0.stone[1]&&T0.stone[1]>T0.stone[2]);
+ let ring=0,top=-Infinity,lit=0;for(let i=0;i<P.count;i++){const r=Math.hypot(P.getX(i)-T0.at[0],P.getZ(i)-T0.at[1]);if(Math.abs(r-T0.r)<1e-3){ring++;top=Math.max(top,P.getY(i));if(C.getX(i)>.7)lit++;/* re-pinned W31 with the stone above: 1 to .7 (the turret's vertices read about .78 at stone .83) *//* re-pinned W20 with the stone above: 1.5 to 1 (the turret's vertices read 1.081 at stone 1.15; the cleaned band alone 0.68) */}}
  assert.equal(lit,ring,'the turret in the block\'s lit stone');
  assert.ok(ring>=T0.sides*4,`${ring} turret wall vertices`);
  const tops=scene.group.getObjectByName('waverley-building-tops') as THREE.Mesh,Q=tops.geometry.getAttribute('position');let apex=false;
