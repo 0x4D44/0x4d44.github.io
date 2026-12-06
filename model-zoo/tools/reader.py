@@ -1,0 +1,188 @@
+"""A fine-tuned reader: the detector that reads the text itself, trained on RAID's human texts and the
+zoo's models writing on the same titles. The training runs on a CUDA box (ANVIL); generation and the
+private-text tests run here.
+
+  reader.py pick        RAID human rows -> data/reader/human.jsonl (kept, cut, split by title)
+  reader.py gen         each picked title written by one of the 15 zoo models -> data/reader/mirrors.jsonl
+  reader.py pack OUT    the public training/test set (no private text) -> OUT/pack.jsonl, for the GPU box
+"""
+import hashlib, json, os, re, sys, threading
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import detect  # noqa: E402
+
+DIR = os.path.join(detect.DATA, "human", "reader")   # gitignored with the rest of data/human
+BUDGET = float(os.environ.get("READER_BUDGET", "70"))
+WRITERS = detect.MODELS + ["claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-4-6", "claude-opus-4-7",
+                           "claude-opus-4-8", "gemini-4-neon", "gemini-3.8-flash"]
+HELD_OUT = ("gemini-4-neon", "gemini-3.8-flash", "claude-opus-4-8")   # never trained on: the unseen-model test
+MIN_WORDS, MAX_WORDS = 120, 350
+PROMPTS = {
+    "abstracts": 'Write the abstract of a scientific paper titled "{title}", about {n} words. Reply with only the abstract.',
+    "books": 'Write a plot summary of the book "{title}", about {n} words, as it might appear on Wikipedia. Reply with only the summary.',
+    "news": 'Write a news article headlined "{title}", about {n} words. Reply with only the article body: no headline.',
+    "poetry": 'Write a poem titled "{title}", about {n} words. Reply with only the poem: no title.',
+    "recipes": 'Write a recipe for "{title}", about {n} words: ingredients, then method. Reply with only the recipe: no title.',
+    "reddit": 'Write a Reddit post titled "{title}", about {n} words. Reply with only the post body.',
+    "reviews": 'Write a user review of the film "{title}" for IMDb, about {n} words. Reply with only the review.',
+    "wiki": 'Write the opening of a Wikipedia article titled "{title}", about {n} words. Reply with only the article text: no title.',
+}
+
+
+def h(s):
+    return int(hashlib.sha1(s.encode()).hexdigest(), 16)
+
+
+def split(title):
+    """By title, so a human text and the model texts on its title never straddle train and test."""
+    v = h("split:" + title) % 10
+    return "train" if v < 7 else "dev" if v < 8 else "test"
+
+
+def cut(text, n=MAX_WORDS):
+    w = text.split()
+    return " ".join(w[:n])
+
+
+def jl_write(p, rows, mode="w"):
+    with open(p, mode, encoding="utf-8") as f:
+        for r in rows:
+            f.write(json.dumps(r, ensure_ascii=False) + "\n")
+
+
+def pick():
+    seen, out = set(), []
+    for r in detect.jl(os.path.join(DIR, "raid_human.jsonl")) + detect.jl(os.path.join(DIR, "raid_human2.jsonl")):
+        t = re.sub(r"\s+", " ", r["generation"] or "").strip()
+        if r["domain"] not in PROMPTS or len(t.split()) < MIN_WORDS or not (r["title"] or "").strip():
+            continue
+        k = hashlib.sha1(t[:400].encode()).hexdigest()
+        if k in seen:
+            continue
+        seen.add(k)
+        out.append({"id": "raid:" + r["id"], "domain": r["domain"], "title": r["title"].strip(), "text": cut(t),
+                    "words": min(len(t.split()), MAX_WORDS), "split": split(r["title"].strip())})
+    jl_write(os.path.join(DIR, "human.jsonl"), out)
+    from collections import Counter
+    print(len(out), "human;", dict(Counter(o["domain"] for o in out)), dict(Counter(o["split"] for o in out)))
+
+
+def gen():
+    import run
+    import attrib
+    from concurrent.futures import ThreadPoolExecutor
+    hum = detect.jl(os.path.join(DIR, "human.jsonl"))
+    mp = os.path.join(DIR, "mirrors.jsonl")
+    have = {r["id"] for r in detect.jl(mp) if r.get("ok")} if os.path.exists(mp) else set()
+    spent = {"usd": sum(r.get("cost", 0) for r in detect.jl(mp)) if os.path.exists(mp) else 0.0}
+    pct = int(os.environ.get("READER_PCT", "57"))   # a stable share of the titles: adding rows never reshuffles it
+    rows = [r for r in hum if h("pick:" + r["id"]) % 100 < pct]
+    live = {**run.live_models(), **{m: "openrouter" for m in WRITERS if attrib.maker(m) == "google"}}
+    cap = dict((k, int(v)) for k, v in (c.split(":") for c in os.environ.get("READER_CAP", "gemini-4-neon:250").split(",") if c))
+    n_have = {}
+    for i in have:
+        n_have[i.split(":raid:")[0]] = n_have.get(i.split(":raid:")[0], 0) + 1
+    jobs = []
+    for r in rows:
+        m = WRITERS[h("model:" + r["id"]) % len(WRITERS)]
+        if f"{m}:{r['id']}" not in have and n_have.get(m, 0) < cap.get(m, 10**9):
+            jobs.append((m, r))
+            n_have[m] = n_have.get(m, 0) + 1
+    print(f"{len(jobs)} to write; spent USD {spent['usd']:.2f} of {BUDGET:.2f}", flush=True)
+    lock = threading.Lock()
+
+    def one(j):
+        m, r = j
+        if spent["usd"] > BUDGET:
+            return "budget"
+        p = PROMPTS[r["domain"]].format(title=r["title"], n=round(r["words"], -1))
+        res = attrib.openrouter(m, p) if attrib.maker(m) == "google" else run.call_retry(m, live[m], p, detect.MAX_TOKENS)
+        c = res.get("or_cost") if attrib.maker(m) == "google" else (run.cost(m, res.get("usage", {})) if res["ok"] else 0.0)
+        c = c or 0.0
+        rec = {"id": f"{m}:{r['id']}", "model": m, "topic": r["id"], "domain": r["domain"], "split": r["split"],
+               "ok": res["ok"], "text": detect.prose(res.get("text") or "") if res["ok"] else "", "cost": c,
+               "error": res.get("error", "")[:200] if not res["ok"] else ""}
+        with lock:
+            spent["usd"] += c
+            jl_write(mp, [rec], "a")
+        return "ok" if res["ok"] else f"fail {m} {rec['error'][:100]}"
+    done = 0
+    with ThreadPoolExecutor(12) as ex:
+        for res in ex.map(one, jobs):
+            done += 1
+            if res != "ok" and res != "budget":
+                print("  ", res, flush=True)
+            if done % 250 == 0:
+                print(f"{done}/{len(jobs)}; USD {spent['usd']:.2f}", flush=True)
+    print(f"done; spent USD {spent['usd']:.2f}", flush=True)
+
+
+def zoo_rows():
+    """The zoo's own detector set, public parts only: the user's essays, the book library and anything prompted
+    from them stay here (author, techbook, the essay set)."""
+    import every
+    items, _ = detect.load(need_emb=False)
+    out = []
+    for it in items + [it for it, _, _ in every.extra_items()]:
+        kind = it.get("kind")
+        if kind in ("author", "techbook") or it.get("set") == "essay" or (it["y"] == 1 and kind == "essay"):
+            continue
+        key = str(it.get("topic") or it.get("group") or it["id"])
+        half = "zoo-train" if h("zoo:" + key) % 2 == 0 and os.environ.get("READER_ZOO_TRAIN") else "zoo"
+        out.append({"id": "zoo:" + it["id"], "text": cut(it["text"]), "y": int(it["y"]), "split": half,
+                    "model": it.get("model", "human"), "domain": "zoo-" + str(kind if it["y"] == 0 else it.get("set") or kind)})
+    return out
+
+
+def pack(out_dir):
+    rows = [{"id": r["id"], "text": r["text"], "y": 0, "split": r["split"], "model": "human", "domain": r["domain"], "title": r["title"]}
+            for r in detect.jl(os.path.join(DIR, "human.jsonl"))]
+    for r in detect.jl(os.path.join(DIR, "mirrors.jsonl")):
+        if r.get("ok") and len(r["text"].split()) >= 40:
+            rows.append({"id": r["id"], "text": cut(r["text"]), "y": 1, "model": r["model"], "domain": r["domain"],
+                         "split": "unseen" if r["model"] in HELD_OUT else r["split"]})
+    ap = os.path.join(DIR, "attacked.jsonl")
+    for r in (detect.jl(ap) if os.path.exists(ap) else []):
+        if r.get("ok") and len(r["text"].split()) >= 40:
+            rows.append({"id": r["id"], "text": cut(r["text"]), "y": 1, "model": r["model"], "domain": "attack-" + r["rewriter"], "split": "attack"})
+    rows += zoo_rows()
+    os.makedirs(out_dir, exist_ok=True)
+    jl_write(os.path.join(out_dir, "pack.jsonl"), rows)
+    from collections import Counter
+    print(len(rows), dict(Counter((r["split"], r["y"]) for r in rows)))
+
+
+HUMANIZE = ("Rewrite the text below so that it reads as if a person wrote it, not an AI: vary the sentence lengths, "
+            "prefer plain words, drop stock phrases, and allow a little informality, but keep the meaning and roughly the length. "
+            "Reply with only the rewritten text.\n\n{text}")
+REWRITERS = ("gpt-4o-mini", "claude-haiku-5-5")
+
+
+def attack():
+    """Model texts the reader never trained on, rewritten by a cheap model told to sound human."""
+    import run
+    from concurrent.futures import ThreadPoolExecutor
+    src = [r for r in detect.jl(os.path.join(DIR, "mirrors.jsonl")) if r.get("ok") and r["split"] == "test" or r.get("model") in HELD_OUT and r.get("ok")]
+    src = sorted(src, key=lambda r: h("atk:" + r["id"]))[:int(os.environ.get("READER_ATTACK_N", "300"))]
+    live = run.live_models()
+    p = os.path.join(DIR, "attacked.jsonl")
+    have = {r["id"] for r in detect.jl(p) if r.get("ok")} if os.path.exists(p) else set()
+    lock = threading.Lock()
+
+    def one(j):
+        w, r = j
+        res = run.call_retry(w, live[w], HUMANIZE.format(text=cut(r["text"])), detect.MAX_TOKENS)
+        rec = {"id": f"atk-{w}:{r['id']}", "model": r["model"], "rewriter": w, "ok": res["ok"], "text": detect.prose(res.get("text") or ""),
+               "cost": run.cost(w, res.get("usage", {})) if res["ok"] else 0.0}
+        with lock:
+            jl_write(p, [rec], "a")
+    jobs = [(w, r) for r in src for w in REWRITERS if f"atk-{w}:{r['id']}" not in have]
+    with ThreadPoolExecutor(8) as ex:
+        list(ex.map(one, jobs))
+    rs = detect.jl(p)
+    print(len(rs), "rewritten; USD", round(sum(r["cost"] for r in rs), 2))
+
+
+if __name__ == "__main__":
+    {"pick": pick, "gen": gen, "attack": attack, "pack": lambda: pack(sys.argv[2])}[sys.argv[1]]()
