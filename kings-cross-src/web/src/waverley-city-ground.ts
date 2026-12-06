@@ -1208,6 +1208,36 @@ export function benchGeometry():THREE.BufferGeometry{
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));
  return g;
 }
+/** W33 C3 (both city baselines, fe31e32c: wv-scott-monument's path "a flat grey wedge ending in an angular stub"). MEASURED, the view's path
+ *  ray-marched over the drape in Node: the wedge, x 825-1067, y 742-793, is the 8 m terrain grid's facets, seen at a grazing angle from
+ *  1 m over the lawn. The drape's triangles within `reach` m of `line` (the near path) are split `split` ways along each edge and eased to
+ *  the ground averaged over `sigma` m, in full from `ease` m inside the patch's rim (unmoved at it, so no crack). ASSUMED sizes. */
+export const SCOTT_LAWN_SMOOTH={line:[[-230,2.3],[-212,-2.2],[-190.4,-8.4]] as Pt[],reach:12,split:3,sigma:4,ease:5} as const;
+/** SCOTT_LAWN_SMOOTH on the drape's positions (x, y, z) and triangles: its new ones. */
+export function smoothDrape(pos:ArrayLike<number>,index:readonly number[],heightAt:(x:number,z:number)=>number,lift:number):{pos:number[];index:number[]}{
+ const S=SCOTT_LAWN_SMOOTH,n=S.split,out=Array.from(pos),kept:number[]=[],patch:number[][]=[],uses=new Map<string,number[]>(),made=new Map<string,number>();
+ const key=(a:number,b:number)=>a<b?`${a},${b}`:`${b},${a}`;
+ for(let i=0;i<index.length;i+=3){const t=[index[i],index[i+1],index[i+2]],x=t.reduce((q,v)=>q+pos[v*3]/3,0),z=t.reduce((q,v)=>q+pos[v*3+2]/3,0);
+  if(S.line.slice(1).some((b,k)=>segDist(x,z,S.line[k],b)<S.reach))patch.push(t);else kept.push(...t);}
+ for(const t of patch)for(let k=0;k<3;k++){const a=t[k],b=t[(k+1)%3],e=uses.get(key(a,b));if(e)e.push(a);else uses.set(key(a,b),[a,b]);}
+ const rim=[...uses].filter(([,e])=>e.length===2).map(([,[a,b]])=>[[pos[a*3],pos[a*3+2]],[pos[b*3],pos[b*3+2]]] as [Pt,Pt]);
+ const eased=(x:number,z:number,y:number)=>{const d=Math.min(...rim.map(([a,b])=>segDist(x,z,a,b))),w=Math.min(1,d/S.ease);if(d<1e-4)return y;
+  let sum=0,all=0;for(let i=-6;i<=6;i++)for(let j=-6;j<=6;j++){const g=Math.exp(-(i*i+j*j)/8);sum+=g*heightAt(x+i*S.sigma/2,z+j*S.sigma/2);all+=g;}
+  return y+(sum/all+lift-y)*w*w*(3-2*w);};
+ for(const t of patch){
+  // the point at i, j, k parts of n from the three corners; on a rim edge the nearer corner, so the rim is as it was
+  const at=(w:number[]):number=>{const on=w.findIndex(v=>v===0);
+   if(w.includes(n))return t[w.indexOf(n)];
+   if(on>=0){const a=(on+1)%3,b=(on+2)%3;if(uses.get(key(t[a],t[b]))!.length===2)return w[a]>=w[b]?t[a]:t[b];}
+   const id=t.map((v,k)=>[v,w[k]]).filter(q=>q[1]).sort((p,q)=>p[0]-q[0]).join(';'),had=made.get(id);if(had!==undefined)return had;
+   const [x,y,z]=[0,1,2].map(c=>t.reduce((q,v,k)=>q+pos[v*3+c]*w[k]/n,0)),m=out.length/3;out.push(x,eased(x,z,y),z);made.set(id,m);return m;};
+  const tri=(...w:number[][])=>{const v=w.map(at);if(new Set(v).size===3)kept.push(...v);};
+  for(let i=0;i<n;i++)for(let j=0;j<n-i;j++){const k=n-i-j;tri([k,i,j],[k-1,i+1,j],[k-1,i,j+1]);if(k>1)tri([k-1,i+1,j],[k-2,i+1,j+1],[k-1,i,j+1]);}}
+ // a corner inside the patch is eased too
+ const inner=new Set(patch.flat()),edge=new Set([...uses].filter(([,e])=>e.length===2).flatMap(([,e])=>e));
+ for(const v of inner)if(!edge.has(v))out[v*3+1]=eased(pos[v*3],pos[v*3+2],pos[v*3+1]);
+ return {pos:out,index:kept};
+}
 export interface WaverleyCityGround {group:THREE.Group;stats:{triangles:number;drawCalls:number};trees:Tree[];dispose():void}
 /** The draped land-use cover and the trees; `footprints` are every mapped building and roof outline (trees stand clear of them). */
 /** `options` (another station's ground, Perth's): its wood and scrub fill spacing, and whether a massed wood tree (not a mapped or hanging one) has a trunk, and the drape's tolerance and lift (DRAPE_TOLERANCE). */
@@ -1219,9 +1249,11 @@ export function buildWaverleyCityGround(ground:Terrain,footprints:Footprints,LAN
  const drape=options.drape??DRAPE_TOLERANCE,tm=buildTerrainMesh(ground,{maxLeaf:16,tolerance:()=>drape});
  const P=tm.positions,keep:number[]=[],bed=(i:number)=>Math.abs(P[i*3+1]-WAVERLEY_LEVELS.ground)<.01;
  for(let i=0;i<tm.indices.length;i+=3){const a=tm.indices[i],b=tm.indices[i+1],c=tm.indices[i+2];/* the flattened bed is exactly at the rail datum (natural ground below it is drawn); a triangle touching it is left to the terrain, so the drape never spans the ballast */if(bed(a)||bed(b)||bed(c))continue;if(options.cut&&options.cut.some(r=>triangleOverlaps([[P[a*3],P[a*3+2]],[P[b*3],P[b*3+2]],[P[c*3],P[c*3+2]]],r)))continue;if(options.uncovered&&[a,b,c].some(v=>options.uncovered!(P[v*3],P[v*3+2]))||options.uncovered?.((P[a*3]+P[b*3]+P[c*3])/3,(P[a*3+2]+P[b*3+2]+P[c*3+2])/3))continue;keep.push(a,b,c);}
- const pos=new Float32Array(P.length),uv=new Float32Array(P.length/3*2);
+ let pos=new Float32Array(P.length),uv=new Float32Array(P.length/3*2);
  for(let i=0;i<P.length/3;i++){const x=P[i*3],z=P[i*3+2];pos[i*3]=x;pos[i*3+1]=ground.heightAt(x,z)+(options.drape??DRAPE_LIFT);pos[i*3+2]=z;uv[i*2]=(x-x0)/(x1-x0);uv[i*2+1]=1-(z-z0)/(z1-z0);}
  foldUp(pos,keep,ground);seatDrape(pos,keep,ground);
+ if(LANDUSE===WAVERLEY_LANDUSE){const q=smoothDrape(pos,keep,(x,z)=>ground.heightAt(x,z),options.drape??DRAPE_LIFT),from=uv.length/2;pos=new Float32Array(q.pos);keep.length=0;for(const i of q.index)keep.push(i);
+  const all=new Float32Array(pos.length/3*2);all.set(uv);for(let i=from;i<pos.length/3;i++){all[i*2]=(pos[i*3]-x0)/(x1-x0);all[i*2+1]=1-(pos[i*3+2]-z0)/(z1-z0);}uv=all;} // W33 C3: SCOTT_LAWN_SMOOTH
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('uv',new THREE.BufferAttribute(uv,2));g.setIndex(keep);g.computeVertexNormals();geometries.push(g);
  const slopeAt=(x:number,z:number)=>{const n=ground.normalAt(x,z,4);return Math.acos(Math.min(1,n[1]))*180/Math.PI;};
  const trees=placeTrees(ground,footprints,LANDUSE,options.fillStep,options.woodland),drawn=options.crowns?.length?[...trees,...options.crowns]:trees;
