@@ -99,6 +99,8 @@ with torch.no_grad():
         for r, s in zip(rs, lg):
             out.write(json.dumps({k: r.get(k) for k in ("id", "y", "split", "model", "domain", "attack")} | {"s": s}) + "\n")
 out.close()
+model.save_pretrained(os.path.join(D, f"model-{a.tag}"))
+tok.save_pretrained(os.path.join(D, f"model-{a.tag}"))
 if a.pool:
     pool = jl(a.pool)
     with open(os.path.join(D, f"pool-{a.tag}.jsonl"), "w", encoding="utf-8") as po, torch.no_grad():
@@ -108,6 +110,4 @@ if a.pool:
                 lg = model(**batch(rs)).logits.squeeze(-1).float().tolist()
             for r, s in zip(rs, lg):
                 po.write(json.dumps({"id": r["id"], "split": r["split"], "s": s}) + "\n")
-model.save_pretrained(os.path.join(D, f"model-{a.tag}"))
-tok.save_pretrained(os.path.join(D, f"model-{a.tag}"))
 print("DONE", time.time() - t0, flush=True)
