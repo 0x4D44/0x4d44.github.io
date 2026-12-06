@@ -757,7 +757,9 @@ export const WAVERLEY_W29_NIGHT={strip:.9,fill:[1.05,.87,.59] as const,moon:WAVE
 // pass 2c own capture br30d: by the Calton view's lamp the coping 181,161,139 and panels 159,142,124 (too bright), the roof view's frame in
 // moon shade 7,13,32 (too dark): gain 0.09 (was 0.23), the lamp on upright faces `upright` of that on tops, and a moonlit floor (`floor`
 // of the paint's own colour, added only where the moon and sky give less) so faces in shade stay moonlit blue
-export const NB_PARAPET_NIGHT = { gain: 0.09, upright: 0.5, floor: 0.07, pool: [6, 16] as readonly number[], moon: 0.5, colour: [1.0, 0.69, 0.38] } as const;
+// pass 2d own capture br30e: the frame right (26,52,84 roof, 30,54,82 Calton), but the panels 95,94,89 (roof) and 113,106,92 (Calton) over
+// the 55-65 luma asked and the Calton coping 134,124,105 over ~110,95,75: the floor halved, the uprights 0.35, the gain 0.075
+export const NB_PARAPET_NIGHT = { gain: 0.075, upright: 0.35, floor: 0.035, pool: [6, 16] as readonly number[], moon: 0.5, colour: [1.0, 0.69, 0.38] } as const;
 const NB_PARAPET_NIGHT_GLSL = `
 // north-bridge-parapet-night-begin
 {
