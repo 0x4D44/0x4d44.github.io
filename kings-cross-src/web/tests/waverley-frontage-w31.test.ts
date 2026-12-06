@@ -103,6 +103,22 @@ test('wave 31 F6: the tower\'s street faces take the body\'s red-brown at every 
  assert.deepEqual(go(W,40),stone,'not the Mound faces');assert.deepEqual(go(S,40,.05),stone,'not by night');
 });
 
+test('wave 31 F6 pass 4b: the paint\'s tower stonework (the clock stage) takes the red-brown, not the body\'s other terms',()=>{
+ const go=(n:number[],h:number,col=stone,v=col)=>{const cam=[-100*n[0]!,P+h,-100*n[2]!],vars:Record<string,Value>={diffuseColor:[...col,1],vColor:[...v],vNormal:n,viewMatrix:I4(),cameraPosition:cam,vViewPosition:[cam[0]!,0,cam[2]!],sky:[.7,.7,.7],vMapUv:[.5,.5]};
+  DERIVATIVES.width=BALMORAL_W31.teeth.pitch/14;
+  try{glsl.run(block(balmoralStone31('0.0',P,false,dress,'1.0'),'balmoral-stone-31').replaceAll('hemisphereLights[0].skyColor','sky'),{vars});}finally{DERIVATIVES.width=.002;}
+  return (vars.diffuseColor as number[]).slice(0,3);};
+ const c=go(S,45);assert.ok(rb(c)/luma(c)>1.3*rb(stone)/luma(stone),'the stage red-brown');
+ assert.deepEqual(go(W,30),stone,'no Mound grey on the tower\'s stone');
+ const go2=(x:number)=>{const n=S,h=24.8,dark=frieze.map(v=>v*.6),cam=[x,P+h,100],vars:Record<string,Value>={diffuseColor:[...dark,1],vColor:[...frieze],vNormal:n,viewMatrix:I4(),cameraPosition:cam,vViewPosition:[0,0,100],sky:[.7,.7,.7],vMapUv:[.5,.5]};
+  DERIVATIVES.width=BALMORAL_W31.teeth.pitch/14;
+  try{glsl.run(block(balmoralStone31('0.0',P,false,dress,'1.0'),'balmoral-stone-31').replaceAll('hemisphereLights[0].skyColor','sky'),{vars});}finally{DERIVATIVES.width=.002;}
+  return luma((vars.diffuseColor as number[]).slice(0,3));};
+ const r=Array.from({length:40},(_,i)=>go2(i*.05));assert.ok(Math.max(...r)<luma(cornice)*.5,'no modillions on the tower\'s stone');
+ // the body's own stone with the default gate: unchanged by the new parameter
+ assert.deepEqual(run(false,stone,W,[0,5,0]),stone);
+});
+
 test('wave 31: by night nothing; the facade and the paint carry it by day only, the night programs keep their bytes',()=>{
  for(const facade of [true,false])for(const c of [stone,frieze])for(const n of [S,W])assert.deepEqual(run(facade,c,n,[1.3,20,0],{sky:.05}),c,'the night kept');
  for(const name of ['waverley-balmoral-facade','waverley-frontage-structure']){

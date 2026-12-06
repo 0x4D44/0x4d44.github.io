@@ -776,14 +776,16 @@ ${facade?'':'#endif\n'}#endif
  *  left a grey-taupe 74,66,63 over the red-brown body and tower; and the Mound's upper band, 123,108,93, still about 10 short of R-wv2-b's
  *  133,119,106): `warm.top` raised over the whole roofscape (60 m), so the roofline is the body's one stone, its soot the attic's own
  *  (waves 22-26); `grey` lighter by about the asked 10 (linear 1.19, 1.23, 1.33 more). No per-bay tone on the roofscape: the paint has no
- *  bay index, and a world-space cell would split a gable along a seam. */
+ *  bay index, and a world-space cell would split a gable along a seam.
+ *  Pass 4b (the p5 capture: the clock stage's stonework, the paint's tower stone, 95,83,75 at east end x 580-720 y 170-260, against the
+ *  shaft's 93,73,55 and the gables' 87,68,53): `warmGate`, the paint's warm taken on the tower's own stonework too. */
 export const BALMORAL_W31={warm:{tint:[1.3,1.03,.78] as const,top:60,from:[.04,.12] as const},bays:{k:.42},soot:{from:[20.5,24.2] as const,dark:.72},
  grey:{from:[12,16] as const,tint:[1.19,1.36,1.62] as const},knee:{below:13.5,at:1.2,slope:.4},
  teeth:{band:[24.6,25.0] as const,soffit:[24.9,25.05] as const,pitch:1.05,width:.42,lit:.8,fade:[7,11] as const}} as const;
 /** BALMORAL_W31 as GLSL for a Lambert fragment program after balmoralStone30: `gate` (a GLSL float) limits it to the hotel's stone; `P`
  *  the hotel's street level; `facade` set in the facade's program; otherwise the paint's, `dress` its dressing vertex colours (linear).
  *  Needs vNormal, vViewPosition and the hemisphere light. */
-export function balmoralStone31(gate:string,P:number,facade:boolean|'tower',dress:{frieze:readonly number[];cornice:readonly number[];headShade:readonly number[]}):string{
+export function balmoralStone31(gate:string,P:number,facade:boolean|'tower',dress:{frieze:readonly number[];cornice:readonly number[];headShade:readonly number[]},warmGate=gate):string{
  if(facade==='tower')return balmoralTower31(P);
  const W=BALMORAL_W31,T=W.teeth,f=(v:number)=>v.toFixed(4),v3=(c:readonly number[])=>`vec3(${c.map(v=>v.toFixed(5)).join(',')})`;
  const is=(c:readonly number[])=>`(1.0-step(0.002,length(vColor.rgb-${v3(c)})))`;
@@ -791,7 +793,8 @@ export function balmoralStone31(gate:string,P:number,facade:boolean|'tower',dres
 // balmoral-stone-31-begin
 #if NUM_HEMI_LIGHTS > 0
 ${facade?'':'#ifdef USE_COLOR\n'} {
-  float qFull = smoothstep(0.3,0.45,dot(hemisphereLights[0].skyColor,vec3(0.2126,0.7152,0.0722)))*(${gate});
+  float qFull = smoothstep(0.3,0.45,dot(hemisphereLights[0].skyColor,vec3(0.2126,0.7152,0.0722)))*(${warmGate});
+  float qG = ${gate};
   vec3 qN = normalize((vec4(vNormal,0.0)*viewMatrix).xyz);
   vec3 qW = cameraPosition - vViewPosition*mat3(viewMatrix);
   float qH = qW.y-${f(P)};
@@ -803,22 +806,22 @@ ${facade?'':'#ifdef USE_COLOR\n'} {
   // wave 31 (BALMORAL_W31.warm): the street fronts a red-brown sandstone in their shade
   qC *= mix(vec3(1.0),vec3(${W.warm.tint.map(f).join(',')}),qStreet*step(qH,${f(W.warm.top)})*smoothstep(${f(W.warm.from[0])},${f(W.warm.from[1])},qL));
   // wave 31 (BALMORAL_W31.grey): the Mound faces' upper storeys, attic and gables a greyer, lighter soot
-  qC *= mix(vec3(1.0),vec3(${W.grey.tint.map(f).join(',')}),qMound*smoothstep(${f(W.grey.from[0])},${f(W.grey.from[1])},qH));
+  qC *= mix(vec3(1.0),vec3(${W.grey.tint.map(f).join(',')}),qG*qMound*smoothstep(${f(W.grey.from[0])},${f(W.grey.from[1])},qH));
   // wave 31 (BALMORAL_W31.knee): the Mound faces' lower storeys' highlights held under cream
   float qK = ${f(W.knee.at)}+(qL-${f(W.knee.at)})*${f(W.knee.slope)};
-  qC *= mix(1.0,min(1.0,qK/max(qL,1e-4)),qMound*step(qH,${f(W.knee.below)}));${facade?`
+  qC *= mix(1.0,min(1.0,qK/max(qL,1e-4)),qG*qMound*step(qH,${f(W.knee.below)}));${facade?`
   // wave 31 (BALMORAL_W31.bays): each bay of the street fronts its own tone
   float qI = floor(vMapUv.x)+37.0*step(0.5,qN.x);
   qC *= 1.0+${f(W.bays.k)}*(2.0*fract(sin(qI*12.9898+4.1)*43758.55)-1.0)*qStreet;
   // wave 31 (BALMORAL_W31.soot): the street fronts sooted under the frieze
-  qC *= mix(1.0,${f(W.soot.dark)},qStreet*smoothstep(${f(W.soot.from[0])},${f(W.soot.from[1])},qH));`:`
+  qC *= mix(1.0,${f(W.soot.dark)},qG*qStreet*smoothstep(${f(W.soot.from[0])},${f(W.soot.from[1])},qH));`:`
   // wave 31 (BALMORAL_W31.teeth): a modillion row under the main cornice on the street fronts
   float qA = (qW.x+qW.z)/${f(T.pitch)};
   float qFa = fwidth(qA);
   float qT = (1.0-smoothstep(${f(T.width)}-qFa,${f(T.width)}+qFa,fract(qA)))*(1.0-smoothstep(${f(1/T.fade[1])},${f(1/T.fade[0])},qFa));
   float qSoffit = smoothstep(0.8,0.9,-qN.y)*step(${f(T.soffit[0])},qH)*step(qH,${f(T.soffit[1])})*${is(dress.frieze)};
   qT *= max(qStreet*step(${f(T.band[0])},qH)*step(qH,${f(T.band[1])})*max(max(${is(dress.frieze)},${is(dress.cornice)}),${is(dress.headShade)}),qSoffit);
-  qC = mix(qC,${v3(dress.cornice)}*${f(T.lit)},qT);`}
+  qC = mix(qC,${v3(dress.cornice)}*${f(T.lit)},qT*qG);`}
   diffuseColor.rgb = mix(diffuseColor.rgb,qC,qFull);
  }
 ${facade?'':'#endif\n'}#endif
