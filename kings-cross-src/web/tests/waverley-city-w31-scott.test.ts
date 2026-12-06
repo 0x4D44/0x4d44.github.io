@@ -9,7 +9,7 @@ import {buildWaverleyCityLandmarks,SCOTT_TIERS,SCOTT_W30,SCOTT_W27,scottSoot} fr
 import {SCOTT_FACES} from '../src/waverley-city-monuments.ts';
 
 type W31={angle:{tone:readonly number[];sideAt:readonly (readonly number[])[];crocket:number;finialDrop:number};
- grade:{stone:readonly number[];low:readonly number[];mid:readonly number[];lowSky:number;lowSun:number;midBody:number;west:readonly number[];calm:number;even:readonly number[]}};
+ grade:{stone:readonly number[];low:readonly number[];mid:readonly number[];lowSky:number;lowSun:number;midBody:number;west:readonly number[];sunShare:readonly number[];calm:number;even:readonly number[]}};
 const w31=()=>{const W=(City as unknown as {SCOTT_W31?:W31}).SCOTT_W31;assert.ok(W,'SCOTT_W31');return W;};
 const flat={heightAt:()=>0,rangeUnder:()=>({min:0,max:0,mean:0})};
 const mesh=<T>(fn:(p:THREE.BufferAttribute,c:THREE.BufferAttribute,t:number)=>T):T=>{const b=buildWaverleyCityLandmarks(flat);
@@ -50,7 +50,7 @@ test('W31 C2 tone: by day the base stage\'s sky light lifted and its sun held, t
  assert.ok(s.includes(`reflectedLight.indirectDiffuse *= va * ve * mix( 1.0, ${f(G.lowSky)}, vlo * vk * vw ); }`)&&s.includes(`reflectedLight.directDiffuse *= va * mix( 1.0, ${f(G.lowSun)}, vlo * vk );`)&&s.includes(`float va = mix( 1.0, ${f(G.midBody)}, vmid * vk );`),'the grade');
  assert.ok(s.indexOf('float vday')>s.indexOf('float sday'),'after the W30 light');
  // pass 2 (the w31 p1 landing scorer: the west pier bleached, the base's soot stripes harsh): the sky lift off the west faces, the soot evened
- assert.ok(G.west[0]>0&&G.west[1]<1&&G.calm>0&&G.calm<1&&s.includes(`reflectedLight.indirectDiffuse *= va * ve * mix( 1.0, ${f(G.lowSky)}, vlo * vk * vw ); }`)&&s.includes(`max( scottSoot( vScottW ), vec3( 0.01 ) ), ${f(G.calm)} * vlo * vk );`),`west ${G.west}, calm ${G.calm}`);
+ assert.ok(G.west[0]>0&&G.west[1]<1&&G.sunShare[0]>0&&G.sunShare[1]<1&&s.includes(`vw *= 1.0 - smoothstep( ${f(G.sunShare[0])}, ${f(G.sunShare[1])}, vdl / max( vdl + vil, 0.00001 ) );`)&&G.calm>0&&G.calm<1&&s.includes(`reflectedLight.indirectDiffuse *= va * ve * mix( 1.0, ${f(G.lowSky)}, vlo * vk * vw ); }`)&&s.includes(`max( scottSoot( vScottW ), vec3( 0.01 ) ), ${f(G.calm)} * vlo * vk );`),`west ${G.west}, calm ${G.calm}`);
  const b=s.slice(s.indexOf('{ float vday'),s.indexOf('}',s.indexOf('{ float vday'))+1);assert.ok(b.length>20&&!/\bfloat \w+ = [^;]+, \w+ =/.test(b),'one declaration a statement');
  for(const o of [{from:21.11,to:38,fade:46,tip:50,foot:21.11,axis:[1,2]},{from:1,to:2}])assert.ok(!frag(o).includes('vday'),'not on the other stone callers');
 });
