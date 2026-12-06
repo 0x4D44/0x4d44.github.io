@@ -771,9 +771,14 @@ ${facade?'':'#endif\n'}#endif
  *  x 50-500 y 300-420 p50 fell 127 to 104 luma, as the knee caught the plain lifted stone; its upper band R-B 18 against R-wv2-b's 27):
  *  `warm` 1.06 lighter, `knee` at 1.3 (the lit splays only) and half the excess, `grey` less blue.
  *  Pass 3 (the p2 capture, MEASURED: the Mound's lower band p50 held at 127 luma but its p90 R 206 against the asked 195-200):
- *  `knee` at 1.2 and 0.4 of the excess. */
-export const BALMORAL_W31={warm:{tint:[1.3,1.03,.78] as const,top:26.6,from:[.04,.12] as const},bays:{k:.42},soot:{from:[20.5,24.2] as const,dark:.72},
- grey:{from:[12,16] as const,tint:[1.02,1.13,1.27] as const},knee:{below:13.5,at:1.2,slope:.4},
+ *  `knee` at 1.2 and 0.4 of the excess.
+ *  Pass 4 (the w31 p1 LAND score's new defect: the east end's Dutch gables, dormer heads, stacks and turret drums, x 470-540 y 210-290,
+ *  left a grey-taupe 74,66,63 over the red-brown body and tower; and the Mound's upper band, 123,108,93, still about 10 short of R-wv2-b's
+ *  133,119,106): `warm.top` raised over the whole roofscape (60 m), so the roofline is the body's one stone, its soot the attic's own
+ *  (waves 22-26); `grey` lighter by about the asked 10 (linear 1.19, 1.23, 1.33 more). No per-bay tone on the roofscape: the paint has no
+ *  bay index, and a world-space cell would split a gable along a seam. */
+export const BALMORAL_W31={warm:{tint:[1.3,1.03,.78] as const,top:60,from:[.04,.12] as const},bays:{k:.42},soot:{from:[20.5,24.2] as const,dark:.72},
+ grey:{from:[12,16] as const,tint:[1.19,1.36,1.62] as const},knee:{below:13.5,at:1.2,slope:.4},
  teeth:{band:[24.6,25.0] as const,soffit:[24.9,25.05] as const,pitch:1.05,width:.42,lit:.8,fade:[7,11] as const}} as const;
 /** BALMORAL_W31 as GLSL for a Lambert fragment program after balmoralStone30: `gate` (a GLSL float) limits it to the hotel's stone; `P`
  *  the hotel's street level; `facade` set in the facade's program; otherwise the paint's, `dress` its dressing vertex colours (linear).

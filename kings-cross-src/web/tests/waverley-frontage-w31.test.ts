@@ -41,7 +41,10 @@ test('wave 31 F6: the street fronts a red-brown sandstone at about their luma; t
  const dark=stone.map(v=>v*.05);assert.ok(Math.abs(rb(run(false,dark,S,[0,15,0]))-rb(dark))<1e-4,'a near-black band not warmed');
  // not the Mound faces, not over the cornice's top
  assert.deepEqual(run(false,stone,W,[0,5,0]),stone);
- assert.deepEqual(run(false,stone,S,[0,BALMORAL_W31.warm.top+.5,0]),stone);
+ // pass 4 (the w31 p1 score: the east end's gables, dormer heads and stacks left grey-taupe over the red-brown body): the roofscape too
+ for(const h of [28,33,36]){const c=run(false,stone,S,[0,h,0]);assert.ok(rb(c)/luma(c)>1.3*rb(stone)/luma(stone),`the roofscape at ${h} m red-brown`);}
+ // the Mound's upper band about 10 lighter toward R-wv2-b's 133,119,106 (pass 4)
+ {const up=run(false,stone,W,[0,30,0]);assert.ok(luma(up)>luma(stone)*1.25,`the Mound's upper band lifted (${(luma(up)/luma(stone)).toFixed(2)})`);}
 });
 
 test('wave 31 F6: each bay of the street fronts its own tone, one through the bay; soot under the frieze',()=>{
@@ -84,7 +87,7 @@ test('wave 31 F1: a modillion row under the main cornice on the street fronts, g
  // at distance (a pitch under 5 px) no blocks; not on the plain stone, not off the band, not on the Mound faces
  assert.ok(Math.max(...row(dark,h,{fw:BALMORAL_W31.teeth.pitch/5}))<luma(dark)*1.3,'none at distance');
  assert.ok(Math.max(...row(dark,h-.4))<luma(dark)*1.3&&Math.max(...row(dark,h+.4))<luma(dark)*1.3,'only on the band');
- assert.ok(Math.max(...row(dark,h,{n:W}))<luma(dark)*1.3,'not on the Mound');
+ {const m=row(dark,h,{n:W});assert.ok(Math.max(...m)-Math.min(...m)<1e-6,'not on the Mound (one tone along it; pass 4: its upper band\'s lift reaches the frieze)');}
  const st=row(stone,h);assert.ok(Math.max(...st)-Math.min(...st)<1e-6,'not on the plain stone');
  // and on the cornice's soffit, seen from below
  const so=row(dark,(BALMORAL_W31.teeth.soffit[0]+BALMORAL_W31.teeth.soffit[1])/2,{n:[0,-1,0]});
