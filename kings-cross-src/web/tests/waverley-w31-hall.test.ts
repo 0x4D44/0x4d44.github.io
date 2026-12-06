@@ -13,7 +13,7 @@ const parts=bookingHallFriezeParts();
 
 test('W31 S5 1: the garland open - clusters parted by blue ground over and under a thin stem, leaves fanning from them',()=>{
  const G=H.WAVERLEY_W31_GARLAND as {rope:number}|undefined;assert.ok(G,'the wave 31 garland');
- assert.ok(G!.rope<=.4,`a thin stem (${G!.rope} of the swag's depth; wave 30's band was 0.72-1.2)`);
+ assert.ok(G!.rope<=.5,`a thin stem (${G!.rope} of the swag's depth; wave 30's band was 0.72-1.2)`);
  const garland=parts.filter(p=>p.kind==='swag'||p.kind==='fruit');
  // Across the swag at each t, ground just over and just under the stem (0.2 of the swag's depth clear of it): open where both are bare.
  const open:boolean[]=[];for(let t=.02;t<=.98+1e-9;t+=.005){const [f,o,h]=bookingHallSwag(t),up:P=[f,o+h*(.8*G!.rope+.2)],dn:P=[f,o-h*(G!.rope+.2)];

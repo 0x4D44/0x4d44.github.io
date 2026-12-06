@@ -249,18 +249,18 @@ export const FRIEZE_SWAG_ENDS=[FRIEZE_PUTTI[0]+.032*FRIEZE_PUTTO_WIDTH,FRIEZE_PU
 export const FRIEZE_SWAG_HANG=.79;
 /** Wave 31 (station baselines 9f1ab05b s1/s2 S5 1-2 and the w30 hall p3 cmp score: "a filled crescent of bead-like cells with no blue
  *  ground showing"; c2's garland is open fruit and leaf clusters with blue between them and a pendant bunch): the swag's band a thin
- *  stem (`rope`, a factor on bookingHallSwag's depth, the band below and 0.8 of it above its middle line), and on it five clusters of
+ *  stem (`rope`, half of bookingHallSwag's depth, the band below and 0.8 of it above its middle line), and on it five clusters of
  *  fruit (`fruit`, [t, offset up the band in its depths, radius], the same thirteen six-sided fruit as wave 30, now grouped with blue
  *  ground between the clusters) and leaves (`leaves`, [t, offset in depths, angle in degrees from +f, length, half-width at the base],
  *  one triangle each) fanning out from them, two hanging either side of the pendant bunch. ASSUMED, from R-wv1-c2. */
-export const WAVERLEY_W31_GARLAND={rope:.34,
- fruit:[[.035,.35,.024],[.075,-.4,.027],
-  [.25,.4,.03],[.28,-.35,.033],[.31,.25,.024],
-  [.465,.35,.034],[.53,.45,.04],[.5,-.3,.046],
-  [.71,-.4,.032],[.735,.45,.028],[.76,.05,.03],
-  [.925,.3,.026],[.965,-.35,.023]] as const,
- leaves:[[.075,.5,115,.045,.012],[.235,.6,120,.05,.014],[.3,-.6,-60,.045,.012],[.445,-.7,-118,.045,.015],[.555,-.7,-62,.045,.015],
-  [.5,.9,85,.048,.014],[.72,.6,62,.05,.014],[.775,-.6,-115,.045,.012],[.93,.5,68,.045,.012]] as const,
+export const WAVERLEY_W31_GARLAND={rope:.5,
+ fruit:[[.035,.3,.03],[.075,-.45,.034],
+  [.24,.45,.04],[.275,-.4,.042],[.315,.3,.034],
+  [.455,.45,.044],[.54,.5,.048],[.5,-.3,.056],
+  [.69,-.4,.042],[.72,.5,.036],[.755,0,.04],
+  [.925,.35,.033],[.965,-.4,.03]] as const,
+ leaves:[[.11,.6,100,.04,.02],[.22,.7,125,.042,.022],[.33,-.8,-55,.04,.02],[.44,-.8,-120,.042,.022],[.56,-.8,-60,.042,.022],
+  [.5,1.1,90,.04,.022],[.705,.8,60,.042,.022],[.78,-.8,-120,.04,.02],[.9,.6,80,.04,.02]] as const,
  bunch:{r:[.046,.045] as const,grape:.017,grapes:[[-.024,-.022],[.024,-.022],[0,-.034]] as const}} as const;
 /** Wave 31 (station baselines 9f1ab05b s1 S5 2: "the putti read side-on and lean"; c2's stand frontal): each putto's torso upright and
  *  its head over it on one upright axis (`axis`, the putto's frame's x where wave 30's head stood, so its curls keep their ground to
