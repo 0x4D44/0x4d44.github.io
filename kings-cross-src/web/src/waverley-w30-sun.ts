@@ -41,13 +41,31 @@ import {WAVERLEY_ROOF_PROFILE,WAVERLEY_ROOF_PURLINS} from './waverley-roof.ts';
  *  shade stays about 115 (dark' = 1 - (1 - dark) / lit, roughly); `soft` down to the sun's own disc (0.0047 m a metre, half-width) and a
  *  centimetre, so edges are crisp near the eye; `mean` the pattern's average share far off (about 0.7 of the lit). `coper`: its gain over
  *  the deck's darks, and it takes no `lit` (near white already). ASSUMED, set from those numbers. */
-export const WAVERLEY_W30_SUN={gutter:{half:.15,bottom:6.45,top:7.95,dark:.72},plate:{half:.15,bottom:6.55,top:7.70,dark:.8},
- rafter:{half:.06,depth:.3,drop:.03,dark:.75},purlin:{dark:.55},soft:[.01,.005] as const,far:[.18,.5] as const,mean:.7,cover:1,maxLines:64,coper:1.2,lit:1.8,
+/* Wave 31 (WAVERLEY_W31_SUN): `lit` 1.8 -> 2.4 (the w30 p2 score: lit 196 against b's 230-253, "keep shade near 0.55 of lit"), the darks
+ *  raised to keep the shade there (dark' = 1 - (1 - dark) * 1.8 / 2.4, about), the purlins' shadow a solid member's (.55 -> .75), `far`
+ *  out to 0.9-1.6 m (the fine members now fade to their own means first) and `mean` the near pattern's average under the noon sun (MEASURED
+ *  off this shader, tests/waverley-w31-light.test.ts), so the near and far deck meet without a band. */
+export const WAVERLEY_W30_SUN={gutter:{half:.15,bottom:6.45,top:7.95,dark:.79},plate:{half:.15,bottom:6.55,top:7.70,dark:.85},
+ rafter:{half:.06,depth:.3,drop:.03,dark:.79},purlin:{dark:.75},soft:[.01,.005] as const,far:[.9,1.6] as const,mean:.64,cover:1,maxLines:64,coper:1.2,lit:2.4,
  /** Things on the platforms cast a shadow too (pass 2, the same score: "columns, benches, signal posts, kiosks and the footbridge deck
   *  need simple sun shadows"): each a capsule prism, a plan segment `w` m either side, from y0 to y1 (waverleyW30Casters), `dark` of the
   *  sun lost in it. The `near` casters nearest the eye are sent each frame (a uniform array; the rest are past `fade` m, where the
   *  shadows fade out so none pops). Sizes are the drawn ones (WAVERLEY_STRUCTURE, WAVERLEY_FURNITURE, WAVERLEY_FOOTBRIDGE). */
  casters:{near:64,fade:[35,50] as const,column:{shaft:.2,pedestal:.36,dark:.85},bench:{dark:.6},kiosk:{dark:.85},office:{dark:.85},bridge:{dark:.75},span:{dark:.85}}} as const;
+/** Wave 31, station sunlight (station baselines 9f1ab05b, S3: s2 gap 2 "the deck shadow is broad soft bands, wv-platform-5-west x 300-1280,
+ *  y 500-800; R-wv1-b shows a dense pattern of thin hard bars with bright lit patches between"; s1 gap 2 the same at wv-platform-11-east
+ *  x 0-640, y 560-800; the w30 light p2 score: "about 6-10 thin bars per bay", "lit deck 196 against about 253", "beyond about 18 m the
+ *  deck goes back to a uniform average").
+ *  `frame`: the glazing's cassette frames as casters (the bars of WAVERLEY_W12_CASSETTE_BARS: `transom` m up the slope, `mullion` m across
+ *  it, the same spacing as the painted pane grid; `half` the frame's plan half-width and `depth` its section, ASSUMED: a cassette's two
+ *  edge rails and the bar between them, about 7 cm, set so the bars read 3-6 px wide on the near deck), just under the glass; `soft` its
+ *  edge (soft[1] the sun's disc a metre, as WAVERLEY_W30_SUN.soft); `far` the pixel footprint (m) over which it gives way to its mean
+ *  share, so it never aliases; `transomDark`/`mullionDark` the sun it takes (a frame is solid; the glass beside it scatters some back).
+ *  `purlinFar`: the purlins now fade to their own mean share by this footprint, so the deck's mean is continuous out to the far fade
+ *  (WAVERLEY_W30_SUN.far, moved out to 0.9-1.6 m, about 40-60 m down the platform from eye height). ASSUMED, set against R-wv1-b
+ *  (MEASURED in memory: x 1250-1550, y 900-1150, lit p50 245, shade p50 126, shade : lit about 0.52). */
+export const WAVERLEY_W31_SUN={frame:{transom:.6,mullion:.4,transomPhase:.3,mullionPhase:.2,half:.035,depth:.06,soft:[.006,.005] as const,
+ far:[.05,.14] as const,transomDark:.7,mullionDark:.55},purlinFar:[.15,.35] as const} as const;
 /** The paving's own two (addRoofSun with `paving`): `open`, linear factors on the flags where they are not under the roof (and not on the
  *  ends or the far west, which keep BASE's tone, WAVERLEY_W29_PLATFORMS), so the sunlit open island is neutral to a shade warm, not lilac:
  *  MEASURED on BASE 4a847bfc wv-north-bridge-side x 900-1100, y 650-780, 170,173,183 (blue 13 over red); R-wv1-b's sunlit flags 230,231,226
@@ -55,7 +73,13 @@ export const WAVERLEY_W30_SUN={gutter:{half:.15,bottom:6.45,top:7.95,dark:.72},p
  *  the sky's blue on it more than reckoned; (1.07, 1, .83). `joint`: the joints' share of the sun (WAVERLEY_W29_PLATFORMS.joint.sun,
  *  which is what shows them in sun) kept to `keep` within near[0] m of the eye, back to all of it by near[1] m: faint near, as b2, unchanged
  *  far. ASSUMED, set from those numbers. */
-export const WAVERLEY_W30_PAVING={open:[1.07,1,.83] as const,joint:{keep:.3,near:[6,20] as const}} as const;
+/* Wave 31 (s1 gap 3: "the near-field joint grid is still a little drawn", wv-platform-5-west x 470-1110, y 560-760; b2 shows it faint):
+ *  `joint.keep` .3 -> .1 and its reach 6-20 -> 8-28 m. `ends` (s2 gap 3: "sunlit open islands in the Mound view read slightly cool or
+ *  lilac"): the open end ramps and far west, which keep BASE's tone (waverleyW29Tone 0), take this linear factor. MEASURED on BASE
+ *  9f1ab05b wv-waverley-bridge-mound, grey deck pixels: x 150-210 y 650-665 129,128,132; x 300-360 y 570-600 140,140,145; x 830-900
+ *  y 570-590 146,146,151 (hue 237-258, red and blue both over green); R-wv1-b2's deck (x 20-200, y 900-1150) 156,158,160, about neutral.
+ *  Aimed at red = green = blue (the sky's blue on it takes about half a diffuse factor back, as wave 30 found). ASSUMED, from those. */
+export const WAVERLEY_W30_PAVING={open:[1.07,1,.83] as const,joint:{keep:.1,near:[8,28] as const},ends:[.98,1,.9] as const} as const;
 
 /** The plan's platform girders (spans and bridged spans) chained into straight lines where one starts where the last ended and runs on
  *  within `turn` radians, so the shader loops over a few dozen lines, not a hundred spans. */
@@ -122,7 +146,7 @@ export function waverleyW30Sun(roof:Pick<WaverleyArea,'outer'|'holes'>&{rampSlot
 const f=(x:number)=>x.toFixed(4);
 /** GLSL: `w30RoofSun(p, l)`, the share of the sun reaching world point `p` with `l` the world direction to the sun (l.y > 0). */
 export function waverleyW30SunGlsl(lines:number,casters:number=WAVERLEY_W30_SUN.casters.near):string{
- const S=WAVERLEY_W30_SUN,G=S.gutter,P=S.plate,R=S.rafter,RP=WAVERLEY_ROOF_PROFILE,PU=WAVERLEY_ROOF_PURLINS,half=RP.pitch/2;
+ const S=WAVERLEY_W30_SUN,G=S.gutter,P=S.plate,R=S.rafter,RP=WAVERLEY_ROOF_PROFILE,PU=WAVERLEY_ROOF_PURLINS,half=RP.pitch/2,W31=WAVERLEY_W31_SUN;
  return `// waverley-w30-sun-functions-begin
 uniform sampler2D uW30SunCover;
 uniform vec4 uW30SunRect;
@@ -211,7 +235,24 @@ ${lines?` vec2 p0 = w30SunAt(p, l, ${f(P.bottom)});
  vec2 u1 = w30SunAt(p, l, ph + ${f(PU.depth/2)});
  float ux = ${f(RP.phase)} + ${f(RP.pitch/2/PU.perSlope)} * floor((0.5 * (u0.x + u1.x) - ${f(RP.phase)}) / ${f(RP.pitch/2/PU.perSlope)} + 0.5);
  float occU = w30SunBand(u0.x - ux, u1.x - ux, ${f(PU.width/2)}, soft);
+ // wave 31 (WAVERLEY_W31_SUN): the purlins faded to their own mean share, the glazing's cassette frames (transoms along the slope, mullions across)
+ float w31Fp = length(fwidth(p));
+ float w31Lx = abs(l.x / l.y);
+ float w31Lz = abs(l.z / l.y);
+ occU = mix(occU, clamp((${f(PU.width)} + ${f(PU.depth)} * w31Lx) / ${f(RP.pitch/2/PU.perSlope)}, 0.0, 1.0), smoothstep(${f(W31.purlinFar[0])}, ${f(W31.purlinFar[1])}, w31Fp));
+ float fh = rh + ${f(R.drop+R.depth/2-W31.frame.depth/2)};
+ vec2 f0 = w30SunAt(p, l, fh - ${f(W31.frame.depth/2)});
+ vec2 f1 = w30SunAt(p, l, fh + ${f(W31.frame.depth/2)});
+ float fSoft = ${f(W31.frame.soft[0])} + ${f(W31.frame.soft[1])} * reach;
+ float tx = ${f(W31.frame.transomPhase)} + ${f(W31.frame.transom)} * floor((0.5 * (f0.x + f1.x) - ${f(W31.frame.transomPhase)}) / ${f(W31.frame.transom)} + 0.5);
+ float occT = w30SunBand(f0.x - tx, f1.x - tx, ${f(W31.frame.half)}, fSoft);
+ float mz = ${f(W31.frame.mullionPhase)} + ${f(W31.frame.mullion)} * floor((0.5 * (f0.y + f1.y) - ${f(W31.frame.mullionPhase)}) / ${f(W31.frame.mullion)} + 0.5);
+ float occM = w30SunBand(f0.y - mz, f1.y - mz, ${f(W31.frame.half)}, fSoft);
+ float fFar = smoothstep(${f(W31.frame.far[0])}, ${f(W31.frame.far[1])}, w31Fp);
+ occT = mix(occT, clamp((${f(2*W31.frame.half)} + ${f(W31.frame.depth)} * w31Lx) / ${f(W31.frame.transom)}, 0.0, 1.0), fFar);
+ occM = mix(occM, clamp((${f(2*W31.frame.half)} + ${f(W31.frame.depth)} * w31Lz) / ${f(W31.frame.mullion)}, 0.0, 1.0), fFar);
  float lit = (1.0 - ${f(G.dark)} * occG) * (1.0 - ${f(P.dark)} * occP) * (1.0 - ${f(R.dark)} * occR) * (1.0 - ${f(S.purlin.dark)} * occU);
+ lit *= (1.0 - ${f(W31.frame.transomDark)} * occT) * (1.0 - ${f(W31.frame.mullionDark)} * occM);
  lit = mix(lit, ${f(S.mean)}, smoothstep(${f(S.far[0])}, ${f(S.far[1])}, length(fwidth(p))));
  return mix(1.0, litGain * lit, w30SunCover(w30SunAt(p, l, ${f(RP.gutter)})) * step(p.y, ${f(P.bottom-.3)}));
 }
@@ -251,6 +292,7 @@ export const WAVERLEY_W30_PAVING_GLSL=`// waverley-w30-paving-begin
  vec3 w30Pv = cameraPosition - vViewPosition * mat3(viewMatrix);
  float w30Open = 1.0 - w30SunCover(w30Pv.xz);
  diffuseColor.rgb *= mix(vec3(1.0), vec3(${WAVERLEY_W30_PAVING.open.map(f).join(', ')}), w30Open * waverleyW29Tone);
+ diffuseColor.rgb *= mix(vec3(1.0), vec3(${WAVERLEY_W30_PAVING.ends.map(f).join(', ')}), w30Open * (1.0 - waverleyW29Tone));
  waverleyW29JointSun *= mix(${f(WAVERLEY_W30_PAVING.joint.keep)}, 1.0, smoothstep(${f(WAVERLEY_W30_PAVING.joint.near[0])}, ${f(WAVERLEY_W30_PAVING.joint.near[1])}, length(vViewPosition)));
 }
 // waverley-w30-paving-end
