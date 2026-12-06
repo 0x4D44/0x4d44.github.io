@@ -2257,7 +2257,9 @@ export const SCOTT_W31={angle:{tone:[.71,.64,.55] as const,sideAt:[[.15,.28],[.9
  *  the weathering cap withdrawn (SCOTT_W29.weather back to 1.3); the soot's streaks calmed both ways, the pale side `pale` times and
  *  the dark side `dark` times (the median kept or lifted, the highlights not raised); the spikes in the older pinnacles' darker warm
  *  stone (SCOTT_W31.angle.tone), so they read against the lit mullions behind them. */
-export const SCOTT_W32={walk:{side:.6,rise:1.8,edge:.3},pale:.85,dark:1.35} as const;
+/** Pass 2b (the s2 capture: at 0.85/1.35 the monument's median 61 to 71 against the Balmoral's 106, 0.67 for the photo's 0.55, and
+ *  the base box's p90 107 to 114, max 182 to 187, over BASE): `pale` 0.8 and `dark` 1.12. */
+export const SCOTT_W32={walk:{side:.6,rise:1.8,edge:.3},pale:.8,dark:1.12} as const;
 /** W20 C2 (318381d5 baselines, both city scorers: from wv-scott-monument the buttresses end in plain prisms and thin spikes, the plinth,
  *  x 635-690 y 595-625, a plain dark box; R-wv3-b's buttresses rise off a stepped platform, every pinnacle crocketed and finialled):
  *  (pass 2: the slim shafts' and lesser pinnacles' crockets withdrawn, invisible from the frozen view, the w20 p1 landing scorer) each buttress base (the `baseHeight` m OSM blocks under `baseMax` m2) stands in `steps`, each
