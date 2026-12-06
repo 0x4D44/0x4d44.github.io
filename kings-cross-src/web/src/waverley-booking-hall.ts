@@ -247,13 +247,14 @@ export const FRIEZE_SWAG_ENDS=[FRIEZE_PUTTI[0]+.032*FRIEZE_PUTTO_WIDTH,FRIEZE_PU
 export const FRIEZE_SWAG_HANG=.715;
 /** Wave 30 (station baselines 4a847bfc s2 S5 2: c2's garland is distinct fruit, a pendant bunch at its centre). Pass 2 (w30 hall p1
  *  cmp score: pass 1's waists "a thin beaded cord with three lumps"; c2's swag is "thick fruit and flowers along its whole length,
- *  fattest at the centre"): the band at full depth end to end, its lower edge swelling a little under each fruit (`depth`, a factor on
- *  bookingHallSwag's depth, which itself grows from the hands to the middle); the thirteen fruit [t, offset up the band in its depths,
- *  radius] strung along the whole length, alternately high and low, growing to the middle; and the grape bunch's radii [across, up],
+ *  fattest at the centre"). Pass 3 (w30 hall p2 cmp scores: "one even width"; "thinner at the hands, swelling to the centre"): the band
+ *  with no waist, its depth a factor on bookingHallSwag's (which itself grows from the hands to the middle) rising evenly from 0.72 at
+ *  the hands to 1.2 over the bunch (`depth`); the thirteen fruit [t, offset up the band in its depths,
+ *  radius] strung along the whole length, (pass 3) at irregular heights and of mixed sizes, not mirrored, the largest in the middle; and the grape bunch's radii [across, up],
  *  each grape's radius and place under the bunch's middle. ASSUMED, from R-wv1-c2. */
-export const WAVERLEY_W30_GARLAND={depth:[1,1.15,1,1.15,1,1.15,1.2,1.15,1,1.15,1,1.15,1] as const,
- fruit:[[.03,.1,.03],[.97,.1,.03],[.11,-.3,.032],[.89,-.3,.032],[.19,.3,.034],[.81,.3,.034],[.27,-.35,.036],[.73,-.35,.036],
-  [.35,.3,.037],[.65,.3,.037],[.43,-.4,.04],[.57,-.4,.04],[.5,.15,.046]] as const,
+export const WAVERLEY_W30_GARLAND={depth:[.72,.8,.88,.96,1.04,1.12,1.2,1.12,1.04,.96,.88,.8,.72] as const,
+ fruit:[[.03,.1,.028],[.97,.05,.03],[.12,-.35,.034],[.88,-.2,.028],[.2,.35,.03],[.79,.4,.038],[.29,-.25,.04],[.71,-.45,.034],
+  [.36,.45,.034],[.63,.2,.042],[.44,-.5,.038],[.57,-.3,.044],[.5,.25,.046]] as const,
  bunch:{r:[.046,.045] as const,grape:.017,grapes:[[-.024,-.022],[.024,-.022],[0,-.034]] as const}} as const;
 /** A point of a putto drawn in its own frame (x out towards its pilaster, o up wave 5's frieze) on the panel: mirrored for the right
  *  putto, scaled by FRIEZE_PUTTO_SCALE about the plinth (o 0.3) and drawn 0.028 up so its shade copy stays on the panel. The frieze's
@@ -1077,6 +1078,10 @@ export const WAVERLEY_W30_FRIEZE={lines:false,leaf:'#a89f8f',flat:['leg','arm','
  /** Pass 2: the limbs' shared modelling - its centre up the putto's frame (o), its shift towards +f (the lit side), its radius (in o),
   *  the stops for the mid and turn tones and the edge tone at 1. ASSUMED. */
  model:{centre:.72,shift:.015,radius:.44,stops:[.4,.78] as const,edge:'#a8987e'}} as const;
+/** Wave 30 pass 3: the garland on the frieze map - the gap tone between fruit (darker than BASE's leaves, #7d7466), the leaves' tone and
+ *  count, the fruit's count, its four sizes (radius over the band's depth, in canvas px of its depth) and its lit, mid and rim tones
+ *  (multipliers on the gilt: the rim near BASE's leaf, so the swag reads darker than the pale putti). ASSUMED, from R-wv1-c2. */
+export const WAVERLEY_W30_GARLAND_MAP={gap:'#5f574b',leaf:'#8a806f',leaves:70,fruit:58,sizes:[.2,.27,.34,.42] as const,lit:'#f2ead9',mid:'#cbbfa8',rim:'#7d7466'} as const;
 export const WAVERLEY_W20_FRIEZE_RIM={kinds:['head','arm','leg','curl','body'] as readonly string[],share:.35,min:6,max:18} as const;
 let friezeMap:THREE.CanvasTexture|null|undefined;
 export function bookingHallFriezeTexture():THREE.CanvasTexture|null{
@@ -1145,9 +1150,19 @@ export function bookingHallFriezeTexture():THREE.CanvasTexture|null{
  // The garland: leaves and round fruit along the swag, a dark gap round each (c2), and a grape cluster on the lowest fruit.
  const swag=bookingHallSwag;
  g.save();g.beginPath();for(const p of parts.filter(q=>q.kind==='swag'||q.kind==='fruit')){p.pts.forEach(([f,o],i)=>i?g.lineTo(X(f),Yc(o)):g.moveTo(X(f),Yc(o)));g.closePath();}g.clip();
- for(let i=0;i<=40;i++){const t=i/40,[f,o,h]=swag(t);for(const side of [-.55,0,.55]){const x=X(f),y=Yc(o+side*h),r=Math.max(3,h*S*.42);
-  g.fillStyle=WAVERLEY_W30_FRIEZE.leaf;g.beginPath();g.ellipse(x-1.5,y+1.5,r,r*.7,(i%2?.6:-.6),0,Math.PI*2);g.fill();
-  const fr=g.createRadialGradient(x+r*.3,y-r*.3,r*.1,x,y,r);fr.addColorStop(0,Z.lit);fr.addColorStop(1,'#d2cdc5');g.fillStyle=fr;g.beginPath();g.ellipse(x,y,r*.8,r*.6,(i%2?.6:-.6),0,Math.PI*2);g.fill();}}
+ // Wave 30 pass 3 (w30 hall p2 cmp scores: "a regular bead or honeycomb pattern ... a scaled caterpillar"; "the swag the same pale gold
+ // as the putti, figure and swag merge"; c2's swag is irregular fruit among leaves): the clipped swag filled with the leaves' dark gap
+ // tone (WAVERLEY_W30_GARLAND_MAP.gap), then leaves at jittered places and angles, then fruit of four sizes (`sizes`, of the band's depth
+ // there, so smaller at the hands) at jittered places across the band, each modelled from a lit crown to a darker rim - no two rows
+ // alike, and darker overall, near BASE's garland, so it stands apart from the figures. A fixed hash, so the map is the same each load.
+ {const GM=WAVERLEY_W30_GARLAND_MAP,hash=(n:number):number=>{const v=Math.sin(n*127.1+311.7)*43758.5453;return v-Math.floor(v);};
+  g.fillStyle=GM.gap;g.fillRect(0,0,S,S/2);
+  for(let i=0;i<GM.leaves;i++){const t=(i+hash(i))/GM.leaves,[f,o,h]=swag(t),y=Yc(o+(hash(i+500)*1.6-.8)*h),r=Math.max(3,h*S*.3*(.7+.6*hash(i+900)));
+   g.fillStyle=GM.leaf;g.beginPath();g.ellipse(X(f),y,r,r*.45,hash(i+1300)*Math.PI,0,Math.PI*2);g.fill();}
+  for(let i=0;i<GM.fruit;i++){const t=(i+hash(i+2000))/GM.fruit,[f,o,h]=swag(t),k=GM.sizes[Math.floor(hash(i+2500)*GM.sizes.length)]!,r=Math.max(3,h*S*k);
+   const x=X(f)+(hash(i+3000)-.5)*r,y=Yc(o+(hash(i+3500)*1.5-.75)*h);
+   const fr=g.createRadialGradient(x+r*.3,y-r*.35,r*.1,x,y,r);fr.addColorStop(0,GM.lit);fr.addColorStop(.6,GM.mid);fr.addColorStop(1,GM.rim);
+   g.fillStyle=fr;g.beginPath();g.ellipse(x,y,r,r*(.8+.25*hash(i+4000)),hash(i+4500)*Math.PI,0,Math.PI*2);g.fill();}}
  g.restore();
  // (Wave 30: the grape dots on the bunch only - on every fruit they read as one grainy texture along the swag; each round fruit keeps its
  // own radial modelling above, so the clusters read as fruit.)
