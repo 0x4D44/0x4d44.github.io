@@ -747,3 +747,67 @@ ${facade?'':'#ifdef USE_COLOR\n'} {
 ${facade?'':'#endif\n'}#endif
 // balmoral-stone-30-end`;
 }
+/** Wave 31 (F6, F1; both frontage baselines 9f1ab05b s1/s2 and the w30 p1 landing score; R-wv2-a2, R-wv2-a, R-wv2-b). Day-only, like
+ *  BALMORAL_W30: compiled into the day programs alone (waverley-frontage.ts), after balmoralStone30, so the night programs keep their bytes.
+ *  ASSUMED values, tuned from captures.
+ *  - `warm` (F6 gap 1, both: the east end's shaded street fronts one flat cool taupe, p50 41,35,31 over x 320-940 y 400-680, R-B 9;
+ *    R-wv2-a2 and R-wv2-a: red-brown sandstone even in shade): the street fronts' stone under the cornice's top (`top` m over P) taken
+ *    toward a red-brown at about its luma (linear multipliers), fully from `from` luma up, so the darkest bands do not go a saturated brown.
+ *  - `bays` (F6 gap 1, both: +/- 8-12 luma wanted between adjacent bays): in the facade's program each bay (its tile, floor of u; a bow is
+ *    one tile, so it takes one tone) its own tone, +/- `k` (linear) from a hash, the two street fronts hashed apart.
+ *  - `soot` (F6, s2 gap 1: soot under the cornices in R-wv2-a2): the facade's street fronts darkened to `dark` from `from[0]` m up to
+ *    `from[1]` m, under the frieze.
+ *  - `grey` (F6, s1 gap 2, s2 gap 3: the Mound's upper band too dark and too brown, p50 121,101,82 over x 20-530 y 200-290, against R-wv2-b's
+ *    about 133,119,106, MEASURED here): on the Mound faces from `from[0]` m (fully from `from[1]`) up, through the attic and gables, the
+ *    stone taken by `tint` (linear), so its soot greys and lifts and the drop from the lower storeys is about R-wv2-b's 19-26.
+ *  - `knee` (F6, s2 gap 2: the Mound's lower storeys bleach to cream, p90 216,197,176 over x 50-500 y 300-420, against R-wv2-b's about
+ *    196,179,167 (MEASURED here)): on the Mound faces under `below` m, albedo luma over `at` (linear) compressed to `slope` of its excess.
+ *  - `teeth` (F1 gap 1, both: the cornices thin, R-wv2-a2 a heavy modillion cornice): in the paint's program, on the street fronts, the
+ *    dressings (frieze, cornice and head-shade colours) between `band[0]` and `band[1]` m over P carry a modillion row: a block `width` of
+ *    each `pitch` m drawn in the cornice stone at `lit` of its colour, over the frieze's shadow; gone where a pitch falls under `fade` px,
+ *    so it never beads at distance. */
+export const BALMORAL_W31={warm:{tint:[1.23,.97,.74] as const,top:26.6,from:[.04,.12] as const},bays:{k:.42},soot:{from:[20.5,24.2] as const,dark:.72},
+ grey:{from:[12,16] as const,tint:[.97,1.12,1.36] as const},knee:{below:13.5,at:.34,slope:.35},
+ teeth:{band:[24.6,25.0] as const,pitch:.75,width:.44,lit:.8,fade:[5,8] as const}} as const;
+/** BALMORAL_W31 as GLSL for a Lambert fragment program after balmoralStone30: `gate` (a GLSL float) limits it to the hotel's stone; `P`
+ *  the hotel's street level; `facade` set in the facade's program; otherwise the paint's, `dress` its dressing vertex colours (linear).
+ *  Needs vNormal, vViewPosition and the hemisphere light. */
+export function balmoralStone31(gate:string,P:number,facade:boolean,dress:{frieze:readonly number[];cornice:readonly number[];headShade:readonly number[]}):string{
+ const W=BALMORAL_W31,T=W.teeth,f=(v:number)=>v.toFixed(4),v3=(c:readonly number[])=>`vec3(${c.map(v=>v.toFixed(5)).join(',')})`;
+ const is=(c:readonly number[])=>`(1.0-step(0.002,length(vColor.rgb-${v3(c)})))`;
+ return `
+// balmoral-stone-31-begin
+#if NUM_HEMI_LIGHTS > 0
+${facade?'':'#ifdef USE_COLOR\n'} {
+  float qFull = smoothstep(0.3,0.45,dot(hemisphereLights[0].skyColor,vec3(0.2126,0.7152,0.0722)))*(${gate});
+  vec3 qN = normalize((vec4(vNormal,0.0)*viewMatrix).xyz);
+  vec3 qW = cameraPosition - vViewPosition*mat3(viewMatrix);
+  float qH = qW.y-${f(P)};
+  float qUp = 1.0-smoothstep(0.3,0.5,abs(qN.y));
+  float qMound = max(smoothstep(0.45,0.8,-qN.x),smoothstep(0.45,0.8,qN.z))*step(0.0,qH)*qUp;
+  float qStreet = max(smoothstep(0.45,0.8,-qN.z),smoothstep(0.45,0.8,qN.x))*step(0.0,qH)*qUp;
+  vec3 qC = diffuseColor.rgb;
+  float qL = dot(qC,vec3(0.2126,0.7152,0.0722));
+  // wave 31 (BALMORAL_W31.warm): the street fronts a red-brown sandstone in their shade
+  qC *= mix(vec3(1.0),vec3(${W.warm.tint.map(f).join(',')}),qStreet*step(qH,${f(W.warm.top)})*smoothstep(${f(W.warm.from[0])},${f(W.warm.from[1])},qL));
+  // wave 31 (BALMORAL_W31.grey): the Mound faces' upper storeys, attic and gables a greyer, lighter soot
+  qC *= mix(vec3(1.0),vec3(${W.grey.tint.map(f).join(',')}),qMound*smoothstep(${f(W.grey.from[0])},${f(W.grey.from[1])},qH));
+  // wave 31 (BALMORAL_W31.knee): the Mound faces' lower storeys' highlights held under cream
+  float qK = ${f(W.knee.at)}+(qL-${f(W.knee.at)})*${f(W.knee.slope)};
+  qC *= mix(1.0,min(1.0,qK/max(qL,1e-4)),qMound*step(qH,${f(W.knee.below)}));${facade?`
+  // wave 31 (BALMORAL_W31.bays): each bay of the street fronts its own tone
+  float qI = floor(vMapUv.x)+37.0*step(0.5,qN.x);
+  qC *= 1.0+${f(W.bays.k)}*(2.0*fract(sin(qI*12.9898+4.1)*43758.55)-1.0)*qStreet;
+  // wave 31 (BALMORAL_W31.soot): the street fronts sooted under the frieze
+  qC *= mix(1.0,${f(W.soot.dark)},qStreet*smoothstep(${f(W.soot.from[0])},${f(W.soot.from[1])},qH));`:`
+  // wave 31 (BALMORAL_W31.teeth): a modillion row under the main cornice on the street fronts
+  float qA = (qW.x+qW.z)/${f(T.pitch)};
+  float qFa = fwidth(qA);
+  float qT = (1.0-smoothstep(${f(T.width)}-qFa,${f(T.width)}+qFa,fract(qA)))*(1.0-smoothstep(${f(1/T.fade[1])},${f(1/T.fade[0])},qFa));
+  qT *= qStreet*step(${f(T.band[0])},qH)*step(qH,${f(T.band[1])})*max(max(${is(dress.frieze)},${is(dress.cornice)}),${is(dress.headShade)});
+  qC = mix(qC,${v3(dress.cornice)}*${f(T.lit)},qT);`}
+  diffuseColor.rgb = mix(diffuseColor.rgb,qC,qFull);
+ }
+${facade?'':'#endif\n'}#endif
+// balmoral-stone-31-end`;
+}
