@@ -1080,8 +1080,9 @@ export const WAVERLEY_W30_FRIEZE={lines:false,leaf:'#a89f8f',flat:['leg','arm','
  model:{centre:.72,shift:.015,radius:.44,stops:[.4,.78] as const,edge:'#a8987e'}} as const;
 /** Wave 30 pass 3: the garland on the frieze map - the gap tone between fruit (darker than BASE's leaves, #7d7466), the leaves' tone and
  *  count, the fruit's count, its four sizes (radius over the band's depth, in canvas px of its depth) and its lit, mid and rim tones
- *  (multipliers on the gilt: the rim near BASE's leaf, so the swag reads darker than the pale putti). ASSUMED, from R-wv1-c2. */
-export const WAVERLEY_W30_GARLAND_MAP={gap:'#5f574b',leaf:'#8a806f',leaves:70,fruit:58,sizes:[.2,.27,.34,.42] as const,lit:'#f2ead9',mid:'#cbbfa8',rim:'#7d7466'} as const;
+ *  (multipliers on the gilt, darker than the pale putti). (Own hall6 capture: gap #5f574b and fruit lit #f2ead9 over 0.2-0.42 of the
+ *  depth still read as pale as the putti at 1x; now smaller, denser and a step darker.) ASSUMED, from R-wv1-c2. */
+export const WAVERLEY_W30_GARLAND_MAP={gap:'#4f483e',leaf:'#7a7061',leaves:70,fruit:80,sizes:[.15,.2,.26,.32] as const,lit:'#e2d6bf',mid:'#a99b82',rim:'#6a6153'} as const;
 export const WAVERLEY_W20_FRIEZE_RIM={kinds:['head','arm','leg','curl','body'] as readonly string[],share:.35,min:6,max:18} as const;
 let friezeMap:THREE.CanvasTexture|null|undefined;
 export function bookingHallFriezeTexture():THREE.CanvasTexture|null{
