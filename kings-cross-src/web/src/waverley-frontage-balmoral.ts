@@ -1012,6 +1012,11 @@ export const GABLE_SCROLL_W27={proud:.16,share:.8,r:[.34,.5] as const,seat:.03,c
  *  y 130-200): each of the curl's three band quarters split in `split` (its outline round at 6-9 px, not a square), and the sunk eye a
  *  `eyeSides`-gon `eye` of the radius (was a 0.3 diamond, a 1 px dash), so the curl reads as a lit ring round a dark eye. ASSUMED. */
 export const VOLUTE_W30={split:2,eye:.4,eyeSides:6} as const;
+/** Wave 32 (F1, both frontage baselines 8c4c42f5: the volutes still read as round discs with an eye, east end x 440-560 y 270-350;
+ *  R-wv2-a2: scrolls): the curl's band winds inward, its outer edge `spiral` of the radius in by the end of its 270-degree sweep, so
+ *  the outline is a snail with the open quarter notched in under it, not a disc; the eye `eye` of wave 30's, so the last turn shows
+ *  round it. No new triangles. ASSUMED. */
+export const VOLUTE_W32={spiral:.45,eye:.75} as const;
 /** The volutes of a stepped outline (dutchGable's half and ledges, relative heights): [centre across, centre height, radius] each, at
  *  the foot of each scroll, none where a sight-line cap has cut the tier above. */
 function scrollsOf(half:readonly [number,number][],ledges:readonly number[]):[number,number,number][]{
@@ -1035,10 +1040,12 @@ function gableScrolls(b:BalmoralBatches,scrolls:readonly [number,number,number][
    // pass 2: three quads of band, the eye, and the underside of its lowest turn (normal 60 degrees down); open inboard and under
    const A=G.curl.edges,w=G.curl.band,V=VOLUTE_W30;
    // wave 30 (VOLUTE_W30): each quarter of the band split in `split`, so the curl's outline reads round, not square
-   for(let k=0;k<3;k++)for(let j=0;j<V.split;j++){const t0=j/V.split,t1=(j+1)/V.split,a0=A[k]!+(A[k+1]!-A[k]!)*t0,a1=A[k]!+(A[k+1]!-A[k]!)*t1,w0=w[k]!+(w[k+1]!-w[k]!)*t0,w1=w[k]!+(w[k+1]!-w[k]!)*t1;
-    b.paint.poly([at(a0,rs*(1-w0),G.proud),at(a1,rs*(1-w1),G.proud),at(a1,rs,G.proud),at(a0,rs,G.proud)],undefined,k===0?{normal:unit([n[0],n[1]+G.lit.tip,n[2]]),color:dress}:{normal:n,color:dress});}
-   const e=rs*V.eye;b.paint.poly(Array.from({length:V.eyeSides},(_,i)=>at(90+i*360/V.eyeSides,e,G.proud*.4)),undefined,{normal:n,color:shade});
-   b.paint.poly([at(A[2]!,rs,0),at(A[3]!,rs,0),at(A[3]!,rs,G.proud),at(A[2]!,rs,G.proud)],undefined,{facing:[0,-1,0],color:shade});}}
+   // wave 32 (VOLUTE_W32): the band winds in, its outer edge `spiral` of the radius smaller at its end than at its start
+   const R=(k:number,t:number)=>rs*(1-VOLUTE_W32.spiral*(k+t)/3);
+   for(let k=0;k<3;k++)for(let j=0;j<V.split;j++){const t0=j/V.split,t1=(j+1)/V.split,a0=A[k]!+(A[k+1]!-A[k]!)*t0,a1=A[k]!+(A[k+1]!-A[k]!)*t1,w0=w[k]!+(w[k+1]!-w[k]!)*t0,w1=w[k]!+(w[k+1]!-w[k]!)*t1,r0=R(k,t0),r1=R(k,t1);
+    b.paint.poly([at(a0,r0*(1-w0),G.proud),at(a1,r1*(1-w1),G.proud),at(a1,r1,G.proud),at(a0,r0,G.proud)],undefined,k===0?{normal:unit([n[0],n[1]+G.lit.tip,n[2]]),color:dress}:{normal:n,color:dress});}
+   const e=rs*V.eye*VOLUTE_W32.eye;b.paint.poly(Array.from({length:V.eyeSides},(_,i)=>at(90+i*360/V.eyeSides,e,G.proud*.4)),undefined,{normal:n,color:shade});
+   b.paint.poly([at(A[2]!,R(2,0),0),at(A[3]!,R(3,0),0),at(A[3]!,R(3,0),G.proud),at(A[2]!,R(2,0),G.proud)],undefined,{facing:[0,-1,0],color:shade});}}
 }
 /** Wave 17 (F1, both frontage baselines 1e96ba5b: from wv-balmoral-east-end, x 300-940 y 210-440, the gables read as stepped stone slabs,
  *  3.2 m (body) and 2.6 m (bay) of solid stone behind every step; R-wv2-a2: thin shaped gable walls fronting steep slate roofs): a street

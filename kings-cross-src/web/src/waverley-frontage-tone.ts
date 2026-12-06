@@ -490,7 +490,9 @@ export function frontageSlate27(slates:readonly (readonly number[])[]):string{
 // as far as its width leaves room in the cell, its width, length and darkness its own, and each course a column hangs from kept or skipped per column (`skip`),
 // so the streaks fall unevenly, each tapered across its whole width (width .5-.95 of a cell); faded out where a column falls under `fade` px (was 4-7), so far views take none.
 export const BALMORAL_W28={gable:[.58,.57,.63] as const,gableFrom:26.0,
- streak:{sources:[8.2,12.78,16.48,20.08,23.6,25.5,29.0,32.5] as const,cells:[1.6,2.7] as const,on:[.4,.35] as const,skip:.4,width:[.5,.95] as const,len:[1.4,4.6] as const,dark:.48,fade:[6,10] as const},
+// wave 32 (BALMORAL_W32.mound; the 8c4c42f5 frontage baseline s1: the streaks off the gables' ledges read as blotchy grey smears on
+ // the Mound's gables, x 60-520 y 130-200): no streaks hang from over the cornice (25.5, 29.0, 32.5 dropped); the gables take one even soot
+ streak:{sources:[8.2,12.78,16.48,20.08,23.6] as const,cells:[1.6,2.7] as const,on:[.4,.35] as const,skip:.4,width:[.5,.95] as const,len:[1.4,4.6] as const,dark:.48,fade:[6,10] as const},
  bays:{group:3,back:.85,shadow:[1.0,.5] as const,side:1,far:[.5,.8] as const},
  soffit:{cornice:[.9,.5] as const,mound:.6,courses:[4.3,8.2,12.0,15.6,19.2] as const,course:[.5,.55] as const},lift:1.22} as const;
 /** BALMORAL_W28 as GLSL for a Lambert fragment program after balmoralStone27: `gate` (a GLSL float) limits it to the hotel's stone (not
@@ -844,4 +846,89 @@ function balmoralTower31(P:number):string{
  }
 #endif
 // balmoral-tower-31-end`;
+}
+/** Wave 32 (F6, F1; both frontage baselines 8c4c42f5 s1/s2 and the w31 p2 landing score; R-wv2-a2, R-wv2-a, R-wv2-b). Day-only, like
+ *  BALMORAL_W31: compiled into the day programs alone (waverley-frontage.ts), after balmoralStone31 (the paint's after frontageSlate27),
+ *  so the night programs keep their bytes. ASSUMED values, tuned from captures against the photos' boxes.
+ *  - `pink` (F6 gap 1, both: the east end's shade, x 320-920 y 400-680, an even saturated sepia, MEASURED p50 44,34,25, hue 28, HSV
+ *    saturation 0.43; R-wv2-a2 MEASURED in the same building (x 450-1500 y 250-750) a near-neutral grey, saturation 0.10-0.13, and R-wv2-a's
+ *    graded stone pink, hue 315-337): on the street fronts (and the tower's) the stone over `from` luma taken by `tint` (linear) at its own
+ *    luma, a greyer pink-brown (aim hue 10-18, saturation 0.2-0.3), between the two photos.
+ *  - `ashlar` (F6, s2: no stone-to-stone variation on the east end): on the street fronts' walling (the facade, the paint's own stone)
+ *    coursed blocks `course` m tall and `block` m long, broken joint, each its own tone +/- `k` (linear), faded out where a course falls
+ *    under `fade` px, so far views take no speckle.
+ *  - `soot` (F6, s1: R-wv2-a2 darker soot under the cornices; F1, both: the lower cornices and balcony courses 1-2 px bands): on the
+ *    street fronts' facade a soft soot under each course in `under` (m over P), to `dark` at the course and gone `reach` m down, so each
+ *    band carries a shadow under it, not a line.
+ *  - `mound` (F6, s1: the Mound's lower storeys a cream-to-pink gradient; its upper band only about 5 luma under the lower storeys where
+ *    R-wv2-b's sits 10-14 under; the gables' soot blotchy grey smears, x 60-520 y 130-200): on the Mound faces the stone's chroma taken
+ *    `even` of the way to one hue at its own luma, R-wv2-b's lower storeys' (`low`, MEASURED 150,132,111) under `split` m and its upper
+ *    storeys' (`high`, MEASURED 131,118,106) over it; the band from `drop[0]` to `drop[1]` m darkened to `dark` (linear), and over the
+ *    cornice (`roof` m) one even soot `soot` (linear) in place of wave 28's streaks off the gables' ledges (BALMORAL_W28.streak.sources).
+ *  - `hump` (F1, s2: the bows' slate cones behind the corner balconies a flat black blob, east end x 450-537 y 320-353): the bow slate
+ *    graded up its rise, `foot` to `crown` (linear) from `rise[0]` to `rise[1]` m over P, and lighter on the facets turned east by `turn`,
+ *    so it reads as a rounded lead-grey cap. The cone's form is pending a ruling and is not touched.
+ *  - `corner` (defect, s2 and the w31 p2 score: the corner facets turned between the street and the Mound, east end x 420-440 y 345-420,
+ *    a near-white lilac 120,99,83 against the lit bows' 90,69,52): where a face is both a street face and a Mound face (a diagonal
+ *    facet), wave 31's Mound grey (`BALMORAL_W31.grey.tint`) taken back off and the stone taken to `dark`, the lit bows' tone. */
+export const BALMORAL_W32={pink:{tint:[.9,.95,1.6] as const,from:[.04,.12] as const},
+ ashlar:{course:.62,block:1.25,k:.16,fade:[3,5] as const},
+ soot:{under:[8.2,12.78,16.48,20.08,23.9] as const,dark:.72,reach:1.4},
+ mound:{even:.8,split:[19.6,20.4] as const,low:[150,132,111] as const,high:[131,118,106] as const,drop:[17.0,20.4] as const,dark:.86,roof:25.0,soot:.9},
+ hump:{rise:[26.1,28.5] as const,foot:.95,crown:2.2,turn:.45},
+ corner:{dark:.72}} as const;
+/** BALMORAL_W32 as GLSL for a Lambert fragment program: `gate` (a GLSL float) limits it to the hotel's stone; `P` the hotel's street
+ *  level; `kind` the program ('facade', 'paint' or 'tower'); in the paint's, `paint` the vertex colours (linear) of the hotel's own stone
+ *  and the bows' slate. Needs vNormal, vViewPosition and the hemisphere light (the paint's vColor). */
+export function balmoralStone32(gate:string,P:number,kind:'facade'|'paint'|'tower',paint?:{stone:readonly number[];bowSlate:readonly number[]}):string{
+ const W=BALMORAL_W32,M=W.mound,A=W.ashlar,f=(v:number)=>v.toFixed(4),v3=(c:readonly number[])=>`vec3(${c.map(v=>v.toFixed(5)).join(',')})`;
+ const lin=(c:readonly number[])=>c.map(v=>Math.pow(v/255,2.2)),hue=(c:readonly number[])=>{const l=lin(c),y=.2126*l[0]!+.7152*l[1]!+.0722*l[2]!;return l.map(v=>v/y);};
+ const is=(c:readonly number[])=>`(1.0-step(0.002,length(vColor.rgb-${v3(c)})))`;
+ const stone=kind==='paint'?is(paint!.stone):'1.0';
+ return `
+// balmoral-stone-32-begin
+#if NUM_HEMI_LIGHTS > 0
+${kind==='paint'?'#ifdef USE_COLOR\n':''} {
+  float zFull = smoothstep(0.3,0.45,dot(hemisphereLights[0].skyColor,vec3(0.2126,0.7152,0.0722)))*(${gate});
+  vec3 zN = normalize((vec4(vNormal,0.0)*viewMatrix).xyz);
+  vec3 zW = cameraPosition - vViewPosition*mat3(viewMatrix);
+  float zH = zW.y-${f(P)};
+  float zUp = 1.0-smoothstep(0.3,0.5,abs(zN.y));
+  float zMound = max(smoothstep(0.45,0.8,-zN.x),smoothstep(0.45,0.8,zN.z))*step(0.0,zH)*zUp;
+  float zStreet = max(smoothstep(0.45,0.8,-zN.z),smoothstep(0.45,0.8,zN.x))*step(0.0,zH)*zUp;
+  float zStone = ${stone};
+  vec3 zC = diffuseColor.rgb;
+  float zL = dot(zC,vec3(0.2126,0.7152,0.0722));
+  // wave 32 (BALMORAL_W32.corner): a diagonal facet, both a street face and a Mound face, off wave 31's Mound grey and to the lit bows' tone
+  float zBoth = min(zStreet,zMound)*zStone${kind==='tower'?'*0.0':''};
+  zC *= mix(vec3(1.0),vec3(${BALMORAL_W31.grey.tint.map(v=>f(W.corner.dark/v)).join(',')}),zBoth*smoothstep(${f(BALMORAL_W31.grey.from[0])},${f(BALMORAL_W31.grey.from[1])},zH));
+  zC *= mix(1.0,${f(W.corner.dark)},zBoth*(1.0-smoothstep(${f(BALMORAL_W31.grey.from[0])},${f(BALMORAL_W31.grey.from[1])},zH)));
+  zL = dot(zC,vec3(0.2126,0.7152,0.0722));
+  // wave 32 (BALMORAL_W32.pink): the street fronts' shade a greyer pink-brown at its own luma
+  vec3 zP = zC*vec3(${W.pink.tint.map(f).join(',')});
+  zP *= zL/max(dot(zP,vec3(0.2126,0.7152,0.0722)),1e-5);
+  zC = mix(zC,zP,zStreet*zStone*smoothstep(${f(W.pink.from[0])},${f(W.pink.from[1])},zL));
+  // wave 32 (BALMORAL_W32.mound): the Mound faces one hue below and one above the top storey's course, the top band darker, the gables evenly weathered
+  float zHi = smoothstep(${f(M.split[0])},${f(M.split[1])},zH);
+  zC = mix(zC,zL*mix(${v3(hue(M.low))},${v3(hue(M.high))},zHi),${f(M.even)}*zMound*zStone);
+  zC *= mix(1.0,${f(M.dark)},smoothstep(${f(M.drop[0])},${f(M.drop[1])},zH)*step(zH,${f(M.roof)})*zMound*zStone);
+  zC *= mix(1.0,${f(M.soot)},step(${f(M.roof)},zH)*zMound*zStone);${kind==='facade'?`
+  // wave 32 (BALMORAL_W32.ashlar): the street fronts' walling in coursed blocks, each its own tone
+  float zCo = zH/${f(A.course)};
+  float zAl = mix(zW.x,zW.z,step(0.5,zN.x))/${f(A.block)}+0.5*(floor(zCo)-2.0*floor(0.5*zCo));
+  float zHs = fract(sin(floor(zCo)*17.13+floor(zAl)*7.31+3.7)*43758.55);
+  float zFa = 1.0-smoothstep(${f(1/A.fade[1])},${f(1/A.fade[0])},fwidth(zCo));
+  zC *= 1.0+${f(A.k)}*(2.0*zHs-1.0)*zFa*zStreet;
+  // wave 32 (BALMORAL_W32.soot): a soft soot under each course on the street fronts
+  float zS = 0.0;${W.soot.under.map(y=>`
+  zS = max(zS,step(0.0,${f(y)}-zH)*pow(clamp(1.0-(${f(y)}-zH)/${f(W.soot.reach)},0.0,1.0),1.5));`).join('')}
+  zC *= mix(1.0,${f(W.soot.dark)},zS*zStreet);`:''}${kind==='paint'?`
+  // wave 32 (BALMORAL_W32.hump): the bows' slate cones graded up their rise and lighter on the facets turned east
+  float zBow = ${is(paint!.bowSlate)};
+  float zT = smoothstep(${f(W.hump.rise[0])},${f(W.hump.rise[1])},zH);
+  zC *= mix(1.0,mix(${f(W.hump.foot)},${f(W.hump.crown)},zT)*(1.0+${f(W.hump.turn)}*zN.x),zBow);`:''}
+  diffuseColor.rgb = mix(diffuseColor.rgb,zC,zFull);
+ }
+${kind==='paint'?'#endif\n':''}#endif
+// balmoral-stone-32-end`;
 }
