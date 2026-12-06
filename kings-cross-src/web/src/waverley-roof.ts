@@ -1437,15 +1437,18 @@ export function addArcadeFarHeads(material:THREE.MeshLambertMaterial):void{
 // waverley-arcade-far-end`);};
  material.customProgramCacheKey=()=>key+'-waverley-arcade-far';
 }
+/** Wave 35: the corbels under the gutter girders on the gable wall's inner face: half-width, how far out, bottom and top (the top at the
+ *  girder's underside, 6.45 m), and the depth of the square nose over the sloped foot (m). ASSUMED. */
+export const WAVERLEY_W35_CORBEL={half:.4,out:.4,y:[5.75,6.45] as const,nose:.25} as const;
 /** Wave 35, S2 (both 27fa62cf station baselines: "the wall has oversized flat courses and a blank lower half, wv-roof-underside x 620-1280
  *  y 380-660; b2 has small mottled ashlar and pilasters nearly to the ground"): the gable wall's face toward the station, redrawn under
- *  the painted archivolts and cornice. The blind arches' recess (2.1 m on the 3 m bay) runs down to a plinth course at `plinth` m, with a
+ *  the painted cornice, with plain pale archivolts `ring` m out (the map's, seen close, broke at the keystone). The blind arches' recess (2.1 m on the 3 m bay) runs down to a plinth course at `plinth` m, with a
  *  pilaster `pilaster` m wide between each two on a wider base and under a capital at the springing; all in ashlar of `course` m courses,
  *  blocks `block` m long and `vary` m more by course, each its own tone (+-`tone`) and some a warmer tan, with fine joints that fade
  *  where a joint is under about a third of a pixel and block tones where a course is under about two pixels; broad damp staining, and the plinth
  *  sooty. R-wv1-b2 (form); sizes and tones ASSUMED, the mean stone the map's own. The outer face (S1's) is untouched. No geometry. */
-export const WAVERLEY_W35_WALL={bay:3,height:8.4,half:1.05,spring:6.3,ring:1.34,top:7.58,plinth:[1.5,1.7] as const,pilaster:.5,base:.45,capital:[6.06,6.44] as const,
- course:.28,block:.42,vary:.3,tone:.15,joint:.016,stone:[.49,.43,.315] as const,tan:[1.1,.97,.78] as const,recess:.8,plinthTone:.76} as const;
+export const WAVERLEY_W35_WALL={bay:3,height:8.4,half:1.05,spring:6.3,ring:1.3,ringTone:1.22,top:7.58,plinth:[1.5,1.7] as const,pilaster:.5,base:.45,capital:[6.06,6.44] as const,
+ course:.28,block:.42,vary:.3,tone:.12,joint:.016,stone:[.49,.43,.315] as const,tan:[1.1,.97,.78] as const,recess:.8,plinthTone:.76} as const;
 export function addArcadeAshlar(material:THREE.MeshLambertMaterial):void{
  const before=material.onBeforeCompile,key=material.customProgramCacheKey(),A=WAVERLEY_W35_WALL,F=WAVERLEY_GABLE_FACE,f=(x:number)=>x.toFixed(4);
  material.onBeforeCompile=(shader,renderer)=>{before.call(material,shader,renderer);
@@ -1466,8 +1469,10 @@ float w35Noise( vec2 p ) {
   float w35X = fract( vMapUv.x )*${f(A.bay)}-${f(A.bay/2)};
   float w35R = length( vec2( w35X, w35Y-${f(A.spring)} ) );
   float w35Edge = ${f(A.bay/2)}-abs( w35X );
-  // the painted archivolts over the springing and the cornice stay
-  float w35Keep = max( step( ${f(A.spring)}, w35Y )*step( ${f(A.half)}, w35R )*step( w35R, ${f(A.ring)} ), step( ${f(A.top)}, w35Y ) );
+  // the painted cornice stays; the archivolt is a plain pale ring, a shadow line at each edge
+  float w35Keep = step( ${f(A.top)}, w35Y );
+  float w35Fr = max( fwidth( w35R ), 1e-4 );
+  float w35Ring = step( ${f(A.spring)}, w35Y )*clamp( ( w35R-${f(A.half)} )/w35Fr+0.5, 0.0, 1.0 )*clamp( ( ${f(A.ring)}-w35R )/w35Fr+0.5, 0.0, 1.0 );
   float w35In = step( w35N.x*${f(F.out[0])}+w35N.z*${f(F.out[1])}, 0.0 )*( 1.0-w35Keep );
   float w35Fu = max( fwidth( w35U ), 1e-4 );
   float w35Fy = max( fwidth( w35Y ), 1e-4 );
@@ -1479,7 +1484,7 @@ float w35Noise( vec2 p ) {
   float w35See = 1.0-smoothstep( 0.3, 0.6, max( w35Fy/${f(A.course)}, w35Fu/w35Len ) );
   float w35H = w35Hash( w35Id );
   float w35T = 1.0+${f(A.tone*2)}*( w35H-0.5 )*w35See;
-  vec3 w35Tint = mix( vec3( 1.0 ), vec3( ${A.tan.map(f).join(', ')} ), 0.75*smoothstep( 0.6, 0.95, w35Hash( w35Id+vec2( 17.0, 5.0 ) ) )*w35See );
+  vec3 w35Tint = mix( vec3( 1.0 ), vec3( ${A.tan.map(f).join(', ')} ), 0.55*smoothstep( 0.6, 0.95, w35Hash( w35Id+vec2( 17.0, 5.0 ) ) )*w35See );
   float w35Jy = min( fract( w35Y/${f(A.course)} ), 1.0-fract( w35Y/${f(A.course)} ) )*${f(A.course)};
   float w35Jx = min( fract( w35B ), 1.0-fract( w35B ) )*w35Len;
   float w35J = max( clamp( ( ${f(A.joint/2)}+0.5*w35Fy-w35Jy )/w35Fy, 0.0, min( 1.0, ${f(A.joint)}/w35Fy ) ), clamp( ( ${f(A.joint/2)}+0.5*w35Fu-w35Jx )/w35Fu, 0.0, min( 1.0, ${f(A.joint)}/w35Fu ) ) );
@@ -1495,8 +1500,9 @@ float w35Noise( vec2 p ) {
   float w35Cap = step( ${f(A.capital[0])}, w35Y )*step( w35Y, ${f(A.capital[1])} );
   // each side of a pilaster the wall takes its shadow (the jambs away from the light) or not
   float w35Shadow = ( 1.0-w35Pil )*w35Body*step( w35X, 0.0 )*( 1.0-smoothstep( 0.0, 0.16, w35Edge-w35Half ) );
-  w35T *= mix( 1.0, 1.14+0.1*w35Cap, w35Pil )*( 1.0-0.42*w35Shadow );
+  w35T *= mix( 1.0, 1.18+0.1*w35Cap, w35Pil )*( 1.0-0.42*w35Shadow );
   w35T *= 1.0-0.4*w35Pil*( 1.0-smoothstep( 0.0, 0.1, ${f(A.capital[0])}-w35Y ) )*step( w35Y, ${f(A.capital[0])} );
+  w35T = mix( w35T, ${f(A.ringTone)}*( 1.0-0.3*smoothstep( ${f((A.ring+A.half)/2)}, ${f(A.ring)}, w35R ) ), w35Ring );
   float w35Band = step( ${f(A.plinth[0])}, w35Y )*step( w35Y, ${f(A.plinth[1])} );
   w35T *= mix( 1.0, 1.2, w35Band );
   w35T *= 1.0-0.4*step( w35Y, ${f(A.plinth[0])} )*( 1.0-smoothstep( 0.0, 0.12, ${f(A.plinth[0])}-w35Y ) );
@@ -1554,6 +1560,16 @@ export function gableWallBatches(outer:readonly Pt[],tracks:readonly (readonly [
      const near=Math.min(1,Math.max(0,(at(c,face)[0]-R.near[0])/(R.near[1]-R.near[0])));
      if(near>=.1){const [b0,b1]=clip(c-R.pilaster/2,c+R.pilaster/2);block(b0,b1,Math.max(f,R.sill[1]),R.cornice[0],R.pier*near,R.stone);}
      {const [b0,b1]=clip(c-R.springWidth/2,c+R.springWidth/2);block(b0,b1,R.spring[0],R.spring[1],R.springOut*Math.max(near,R.farSpring),R.course);} // wave 12: the whole wall
+    }}
+   // Wave 35, S2: a stone corbel on the inner face under each gutter girder (x every pitch; waverley-station-structure.ts
+   // waverleyW35GirderEnd seats its end here), so the wall is seen to carry it. ASSUMED sizes.
+   if(f===0){const C=WAVERLEY_W35_CORBEL,P=WAVERLEY_ROOF_PROFILE,xa=at(s0,inner)[0],xb=at(s1,inner)[0];
+    for(let k=Math.ceil((Math.min(xa,xb)+C.half-P.phase)/P.pitch);P.phase+k*P.pitch<Math.max(xa,xb)-C.half;k++){
+     const s=s0+(s1-s0)*(P.phase+k*P.pitch-xa)/(xb-xa),q=(ds:number,o:number,y:number):V3=>{const p=at(s+ds,inner-o);return [p[0],y,p[1]];},[y0,y1]=C.y,h=C.half;
+     relief.poly([q(-h,C.out,y1-C.nose),q(h,C.out,y1-C.nose),q(h,C.out,y1),q(-h,C.out,y1)],undefined,{facing:[-nrm[0],0,-nrm[1]],color:R.stone});
+     relief.poly([q(-h,0,y0),q(h,0,y0),q(h,C.out,y1-C.nose),q(-h,C.out,y1-C.nose)],undefined,{facing:[-nrm[0],-1,-nrm[1]],color:R.stone});
+     for(const e of [-h,h])relief.poly([q(e,0,y0),q(e,C.out,y1-C.nose),q(e,C.out,y1),q(e,0,y1)],undefined,{facing:[d[0]*Math.sign(e),0,d[1]*Math.sign(e)],color:R.stone});
+     relief.poly([q(-h,0,y1),q(h,0,y1),q(h,C.out,y1),q(-h,C.out,y1)],undefined,{facing:[0,1,0],color:R.stone});
     }}
    // The underside of a carried piece, so it is not open from below.
    if(f>0){const c=[at(s0,inner),at(s1,inner),at(s1,outerO),at(s0,outerO)];wall.poly(c.map(p=>[p[0],f,p[1]] as V3),c.map(p=>[p[0],p[1]] as [number,number]),{facing:[0,-1,0]});}
