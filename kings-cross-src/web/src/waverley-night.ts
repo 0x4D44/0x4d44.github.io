@@ -552,11 +552,17 @@ export const CASTLE_NIGHT_WALLS = {gain:{'waverley-city-monuments':.25,'waverley
  *  waverley-scene.json) and the National Monument's columns (x 531.8..542.4, z -331.7..-301.3), each lit from its foot (ground about
  *  56 and 53 m) in warm white, `gain` at the foot falling by e over `reach` m to `floor`. ASSUMED strengths. */
 export const CALTON_NIGHT = {colour:[1.0,0.84,0.62], gain:1.5, reach:16, floor:.45} as const;
+/** W29 C4 (landing scorer, w29 calton p1: seated on the summit (NELSON_SEAT), Nelson's floodlit star base showed through the canopy's
+ *  gaps by night as stray lit specks, d2 x 158-172, y 266-286): the flood lights only the tower, from its drum's foot (`foot` m, MEASURED:
+ *  the seat 57.8 m plus the 3 m base) up and within `r` m of its axis (`at`, the OSM drum's centre; the fifth stage's parapet reaches
+ *  about 4.2 m); the base is left at the dark hill's level. ASSUMED. */
+export const CALTON_NELSON_FLOOD = {at:[488.2,-273.0] as const, r:4.6, foot:60.8} as const;
 const CALTON_FLOOD = `
 // calton-flood-begin
   float nelson = step(477.0,vStationLampWorld.x)*step(vStationLampWorld.x,499.0)*step(-285.0,vStationLampWorld.z)*step(vStationLampWorld.z,-263.0);
   float national = step(529.0,vStationLampWorld.x)*step(vStationLampWorld.x,545.0)*step(-334.0,vStationLampWorld.z)*step(vStationLampWorld.z,-299.0);
-  float caltonFoot = mix(53.0,56.0,nelson);
+  nelson *= step(length(vStationLampWorld.xz-vec2(${CALTON_NELSON_FLOOD.at.map(v=>v.toFixed(1)).join(",")})),${CALTON_NELSON_FLOOD.r.toFixed(1)})*step(${CALTON_NELSON_FLOOD.foot.toFixed(1)}-0.2,vStationLampWorld.y); // W29: the tower only (CALTON_NELSON_FLOOD)
+  float caltonFoot = mix(53.0,${CALTON_NELSON_FLOOD.foot.toFixed(1)},nelson);
   float caltonUp = max(0.0,vStationLampWorld.y-caltonFoot);
   float caltonFace = 1.0-0.85*abs(normalize(vStationLampNormal).y);
   totalEmissiveRadiance += uStationLampLevel*max(nelson,national)*vec3(${CALTON_NIGHT.colour.map(c=>c.toFixed(2)).join(",")})*diffuseColor.rgb

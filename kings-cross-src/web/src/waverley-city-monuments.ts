@@ -1157,7 +1157,9 @@ export const CALTON_BUSH={cell:2.6,r:[.3,.56] as const,small:.6,lump:.16,dark:[.
 /** Own capture (p1): blocks 2.2 by 1.4 m, every one outlined at .42, read as crazy paving, a laid wall: the blocks upright columns `cell`
  *  1.5 by 2.6 m (the Calton andesite's jointing), and only the blocks under `edged` by hash outlined, at `dark` .3, so the joints run
  *  broken. ASSUMED. */
-export const CALTON_BLOCKS={cell:[1.5,2.6] as const,amp:.17,warm:.16,dark:.3,joint:1,edged:.5,minPx:[3,5] as const} as const;
+/** Pass 2 (landing scorer, w29 calton p1: the sunlit lower-left face, d2 x 190-260, y 395-470, still crazy paving at 4x): only the
+ *  upright joints are drawn, where the next block lies `upright` (from 1.2 to 2) times further across than up, so the beds go. ASSUMED. */
+export const CALTON_BLOCKS={cell:[1.5,2.6] as const,amp:.17,warm:.16,dark:.3,joint:1,edged:.5,upright:[1.2,2] as const,minPx:[3,5] as const} as const;
 /** GLSL for CALTON_BUSH: `vec4 caltonBush( vec2 uv, float t, bool zy, float px, out float shade )` (rgb the bushes' colour, a their cover)
  *  and `float caltonCleft( vec2 uv, float t, float px )` (the rock's multiplier). `noise` names a value noise in [0, 1) declared before it;
  *  `field` is a GLSL expression in `vec3 q` (a world point) giving the scrub field's share there, 0 to 1. */
@@ -1195,18 +1197,20 @@ float caltonCleft( vec2 uv, float t, float px ) {
 }
 // W29 C4 (CALTON_BLOCKS): the rock broken into jointed blocks, each its own value and warmth, the joints dark
 vec3 caltonBlocks( vec2 uv, float t, float px ) {
- vec2 bq = uv / vec2( ${f(K.cell[0])}, ${f(K.cell[1])} ), bi = floor( bq ), bf = fract( bq ), best = bi;
+ vec2 bq = uv / vec2( ${f(K.cell[0])}, ${f(K.cell[1])} ), bi = floor( bq ), bf = fract( bq ), best = bi, p1 = vec2( 0.0 ), p2 = vec2( 0.0 );
  float d1 = 8.0, d2 = 8.0;
  for ( int j = -1; j <= 1; j++ ) { for ( int i = -1; i <= 1; i++ ) {
   vec2 o = vec2( float( i ), float( j ) ), id = bi + o;
   vec2 pt = o + 0.15 + 0.7 * vec2( caltonBushHash( id + 3.7 ), caltonBushHash( id + 9.1 ) );
   float d = length( pt - bf );
-  if ( d < d1 ) { d2 = d1; d1 = d; best = id; } else if ( d < d2 ) { d2 = d; }
+  if ( d < d1 ) { d2 = d1; p2 = p1; d1 = d; best = id; p1 = pt; } else if ( d < d2 ) { d2 = d; p2 = pt; }
  } }
  float jw = ${f(K.joint)} * px / ${f(K.cell[1])};
  float jn = 1.0 - smoothstep( jw, 2.0 * jw, d2 - d1 );
  float bt = caltonBushHash( best + floor( t / 8.0 ) + 21.3 ), bw = caltonBushHash( best + 47.9 ) - 0.5;
  jn *= step( caltonBushHash( best + 63.1 ), ${f(K.edged)} );
+ vec2 jd = ( p2 - p1 ) * vec2( ${f(K.cell[0])}, ${f(K.cell[1])} ); // W29 pass 2: the joint runs across this, so only the upright joints are drawn
+ jn *= smoothstep( ${f(K.upright[0])}, ${f(K.upright[1])}, abs( jd.x ) / ( abs( jd.y ) + 1e-3 ) );
  float fade = 1.0 - smoothstep( ${f(K.cell[1]/K.minPx[1])}, ${f(K.cell[1]/K.minPx[0])}, px );
  vec3 m = ( 1.0 + ${f(K.amp)} * ( 2.0 * bt - 1.0 ) ) * ( 1.0 - ${f(K.dark)} * jn ) * vec3( 1.0 + ${f(K.warm)} * bw, 1.0, 1.0 - ${f(K.warm)} * bw );
  return mix( vec3( 1.0 ), m, fade );

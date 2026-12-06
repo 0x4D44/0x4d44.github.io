@@ -98,7 +98,10 @@ test('after dark the Castle is warm amber-white, graded up its walls and onto th
   assert.ok(luma(run('waverley-castle-crag','castle-wash',[-640,52,355]))>.1,'the rock under the walls is lit');
   assert.ok(luma(run('waverley-ground','castle-wash',[-640,52,300],[0,.5,-.87]))>.05,'and the ground the crag stands on, so the lit rock does not float in black');
   const nelson=(y:number)=>luma(run('waverley-city-monuments','calton-flood',[488,y,-273],[0,0,-1]));
-  assert.ok(nelson(60)>.15&&nelson(60)>1.3*nelson(84),`Nelson lit from its foot: ${nelson(60).toFixed(3)} at 60 m, ${nelson(84).toFixed(3)} at 84 m`);
+  // re-pinned W29 (deliberate, same tolerances): Nelson now stands on the summit (NELSON_SEAT), its drum's foot 4.2 m higher, so both
+  // samples move up by that (60 and 84 m to 64.2 and 88.2 m); and its base is left unlit (CALTON_NELSON_FLOOD)
+  assert.ok(nelson(64.2)>.15&&nelson(64.2)>1.3*nelson(88.2),`Nelson lit from its foot: ${nelson(64.2).toFixed(3)} at 64.2 m, ${nelson(88.2).toFixed(3)} at 88.2 m`);
+  assert.ok(luma(run('waverley-city-monuments','calton-flood',[481,59,-273],[-1,0,0]))<.01,'its base unlit (W29)');
   assert.ok(luma(run('waverley-city-monuments','calton-flood',[537,58,-315],[1,0,0]))>.15,'the National Monument lit');
   const foot=new THREE.Box3().setFromObject(mesh(local.group,'waverley-scott-monument')!).min.y;
   const scott=(h:number)=>luma(run('waverley-scott-monument','scott-monument-wash',[-176,foot+h,-40],[0,0,-1]));
