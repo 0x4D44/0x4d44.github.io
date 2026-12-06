@@ -318,13 +318,14 @@ def build_hall(cfg, out_json):
         art.box((HWR - 0.003, 7.0, (wz0 + 0.5 + wz0 + 2.0) / 2 if not coved else (wz0 + 0.2 + wz0 + 1.7) / 2), (0.006, 6.1, 1.6), 'steel_dark')
     # ------------------------------------------------ lighting fixtures + anchors
     lx = [0.0] if (coved and t == 'island') else ([-1.5, 1.5] if t != 'side' else [-6.2, -3.0, 0.0, 3.0, 6.2])
-    anchors = []
+    anchors = []; fixtures = []
     for xx in lx:
         for y in range(-24, 25, 3):
-            lights.box((xx, y, ceil_z(xx) - 0.03), (0.16, 2.1, 0.03), 'strip_light')
+            lights.box((xx, y, ceil_z(xx) - 0.03), (0.16, 2.1, 0.03), 'strip_light'); fixtures.append((xx, y, ceil_z(xx) - 0.045, 'strip'))
             if cfg['soffit'] == 'metal' or t != 'island':
                 for yy in (y - 1.2, y + 1.2):
-                    lights.cyl((xx + 0.7 if xx == 0 else xx * 0.8, yy, ceil_z(xx + 0.7 if xx == 0 else xx * 0.8) - 0.02), 0.07, 0.02, 'lamp_warm', seg=10)
+                    lx_ = xx + 0.7 if xx == 0 else xx * 0.8
+                    lights.cyl((lx_, yy, ceil_z(lx_) - 0.02), 0.07, 0.02, 'lamp_warm', seg=10); fixtures.append((lx_, yy, ceil_z(lx_) - 0.035, 'lamp'))
         anchors.append(xx)
     for k, y in enumerate(range(-21, 22, 7)):
         for xx in (anchors[:1] if len(anchors) == 1 else (anchors[0], anchors[-1])):
@@ -397,14 +398,27 @@ def build_hall(cfg, out_json):
                 prev = b
             if prev < PL: psdm.box((xe, (prev + PL) / 2, PH + 0.9), (0.03, PL - prev, 1.4), 'glass_clear')
     # ------------------------------------------------ export objects
+    objs = {}
     for nm, mm in (('hall_shell', shell), ('hall_trim', trim), ('hall_signs', signs), ('hall_furniture', furn), ('hall_lights', lights), ('end_walls', mouths), ('hall_art', art), ('psd', psdm)):
-        if mm.bm.faces: mm.to_obj(nm, parent=root)
+        if mm.bm.faces: objs[nm] = mm.to_obj(nm, parent=root)
+    # baked lighting (assets_bake.py): everything static that the ceiling fittings light; not the fittings themselves (emissive) nor the PSDs (glass, hidden when open)
+    lm = None
+    if os.environ.get('BAKE_LM', '1') != '0':
+        import assets_bake
+        bo = [objs[k] for k in ('hall_shell', 'hall_trim', 'hall_signs', 'hall_furniture', 'end_walls', 'hall_art') if k in objs]
+        lm_file = f'station_{sid}_lm.jpg'
+        views = [((a + b_) / 2 + dx, y, PH + 1.6) for (a, b_) in plats for dx in (-0.4, 0.4) for y in range(-26, 27, 2)]
+        views += [(tx_, y, FZ + 1.9) for tx_ in tracks for y in range(-29, 30, 2)]
+        scale, med = assets_bake.bake_lightmap(bo, fixtures, os.path.join(OUT, lm_file), views, size=int(os.environ.get('BAKE_SIZE', '2048')), samples=int(os.environ.get('BAKE_SAMPLES', '192')))
+        lm = dict(file=lm_file, scale=round(scale, 5), objects=[o.name for o in bo])
+        print(f'BAKED {lm_file}: scale {scale:.4f} (median {med:.4f})')
     empty('track_left', loc=(tracks[0], 0, 0), parent=root); empty('track_right', loc=(tracks[1], 0, 0), parent=root)
     for k, (xa, xb) in enumerate(plats): empty(f'platform_{k}_centre', loc=((xa + xb) / 2, 0, PH), parent=root)
     empty('exit_marker_a', loc=((plats[0][0] + plats[0][1]) / 2, PL - 1.5, PH), parent=root); empty('exit_marker_b', loc=((plats[-1][0] + plats[-1][1]) / 2, -(PL - 1.5), PH), parent=root)
     info = dict(id=sid, name=name, type=t, hallHalfLength=HL, platformHalfLength=PL, trackX=[tracks[0], tracks[1]], platforms=[[a, b] for a, b in plats],
                 platformTopY=PH, hallHalfWidthLeftRight=[HWL, HWR], ceilingY=soffit_z, coved=coved, outerBandSide='+x', innerBandSide='-x',
                 borePortRadius=BORE_R, boreAxisY=ZC, gapToTrainM=GAPW, psd=cfg['psd'])
+    if lm: info['lightmap'] = lm
     json.dump(info, open(os.path.join(OUT, f'station_{sid}.json'), 'w'), indent=1)
     return export(f'station_{sid}.glb')
 
@@ -584,3 +598,13 @@ if __name__ == '__main__':
         cfg = derive(look)
         if mode in ('hall', 'all'): build_hall(cfg, None)
         if mode in ('ent', 'all'): build_entrance(cfg, look)
+    # the runtime reads each hall's lightmap from stations_index.json: copy it across from the station json the bake wrote
+    ip = os.path.join(OUT, 'stations_index.json')
+    if mode in ('hall', 'all') and os.path.exists(ip):
+        idx = json.load(open(ip))
+        for sid, e in idx['stations'].items():
+            if only and sid not in only: continue
+            info = json.load(open(os.path.join(OUT, f'station_{sid}.json')))
+            if 'lightmap' in info: e['lightmap'] = info['lightmap']
+            else: e.pop('lightmap', None)
+        json.dump(idx, open(ip, 'w'), indent=1)

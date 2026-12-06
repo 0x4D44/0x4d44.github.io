@@ -17,7 +17,7 @@ import { buildStreet } from './street.js';
 import { loadAdvertAtlas, applyAdverts, trackWallAdverts } from './adverts.js';
 import { fitTrainAdverts } from './carcards.js';
 import { setLuggage, luggageNames } from './bags.js';
-import { layoutFor, loadGLB, disposeTemplate, lookHints, fixHallSigns, frontFaceSigns, stripIslandFurniture, measureHallWalls, HALL_FULL } from './hall.js';
+import { layoutFor, loadGLB, disposeTemplate, lookHints, fixHallSigns, frontFaceSigns, stripIslandFurniture, measureHallWalls, HALL_FULL, applyHallLightmap, HALL_BAKE } from './hall.js';
 import { cutStairHoles } from './stairs.js';
 import { Rats } from './rats.js';
 import { Fleet, measureCycle, advanceToLap } from './fleet.js';
@@ -973,7 +973,7 @@ class Sim {
     if (this.halls.has(id)) return Promise.resolve(this.halls.get(id).tpl);
     if (this.hallFailed.has(id) || !this.hallIndex || !this.hallIndex.stations[id]) return Promise.resolve(null);
     if (this.hallLoading.has(id)) return this.hallLoading.get(id);
-    const p = Promise.all([loadGLB(this.THREE, this.GLTFLoader, this.url('models/' + this.hallIndex.stations[id].hall)), this._advertAtlas()]).then(([tpl, ads]) => { try { const hi = this.hallIndex.stations[id]; fixHallSigns(tpl, hi); applyAdverts(tpl, ads.portrait, id); frontFaceSigns(tpl, /^route_map_panel$/); stripIslandFurniture(this.THREE, tpl, hi); tpl.userData.wallX = measureHallWalls(tpl); trackWallAdverts(this.THREE, tpl, hi, ads, id); this.advertAtlases = ads; cutStairHoles(this.THREE, tpl, hi); } catch (e) { console.warn('[sim] hall prepare', e); } this.halls.set(id, { tpl, t: this.time }); this.hallLoading.delete(id); this._evictHalls(id); return tpl; })
+    const p = Promise.all([loadGLB(this.THREE, this.GLTFLoader, this.url('models/' + this.hallIndex.stations[id].hall)), this._advertAtlas()]).then(([tpl, ads]) => { try { const hi = this.hallIndex.stations[id]; fixHallSigns(tpl, hi); applyAdverts(tpl, ads.portrait, id); frontFaceSigns(tpl, /^route_map_panel$/); stripIslandFurniture(this.THREE, tpl, hi); tpl.userData.wallX = measureHallWalls(tpl); trackWallAdverts(this.THREE, tpl, hi, ads, id); this.advertAtlases = ads; cutStairHoles(this.THREE, tpl, hi); } catch (e) { console.warn('[sim] hall prepare', e); } return applyHallLightmap(this.THREE, tpl, this.hallIndex.stations[id], (f) => this.url('models/' + f)).catch((e) => console.warn('[sim] hall lightmap', id, e && e.message)).then(() => { this.halls.set(id, { tpl, t: this.time }); this.hallLoading.delete(id); this._evictHalls(id); return tpl; }); })
       .catch((e) => { console.warn('[sim] hall load failed', id, e && e.message); this.hallFailed.add(id); this.hallLoading.delete(id); return null; });
     this.hallLoading.set(id, p); return p;
   }
@@ -1498,6 +1498,7 @@ class Sim {
       cam.rotation.set(this.look.pitch, w.yaw, 0, 'YXZ');
     }
     this._clearOfPeople(cam);
+    if (underground) this._hallProbe();
     // audio
     const inTrain = this.ctxKind === 'train';
     this.audio.update({ v: tr.v, s: tr.s, traction: tr.tractionAct, brake: tr.brakeAct, curv: track.curvature(tr.s), inTrain, doorsOpen: svc.doors.L > 0.1 || svc.doors.R > 0.1 });
@@ -1549,6 +1550,22 @@ class Sim {
       if (d < 1e-4) { cam.position.x += R; continue; }
       cam.position.x += dx / d * (R - d); cam.position.z += dz / d * (R - d);
     }
+  }
+
+  /** People, trains and anything else not baked take their light in a station from the hall's bake (hall.js hallProbe): a
+   *  hemisphere light, the floor's level from above and the ceiling's from below, in place of the flat ambient, fading back to the
+   *  ambient over 30 - 50 m from the hall (into the tunnel) */
+  _hallProbe() {
+    const THREE = this.THREE;
+    if (!this.hemi) { this.hemi = new THREE.HemisphereLight(0, 0, 0); this.scene.add(this.hemi); }
+    const cam = this.camera.position; let best = null, bd = 1e9;
+    for (const v of this.stationViews.values()) {
+      const ent = v.station && this.halls.get(v.station.id), pr = ent && ent.tpl.userData.probe; if (!pr || !v.group.visible) continue;
+      const d = cam.distanceTo(v.group.position); if (d < bd) { bd = d; best = pr; }
+    }
+    let w = best ? Math.min(1, Math.max(0, (50 - bd) / 20)) : 0; w = w * w * (3 - 2 * w);
+    if (best) { const k = best.level * Math.PI * HALL_BAKE.people; this.hemi.color.setRGB(best.up[0] * k, best.up[1] * k, best.up[2] * k); this.hemi.groundColor.setRGB(best.down[0] * k, best.down[1] * k, best.down[2] * k); }
+    this.hemi.intensity = w; this.ambient.intensity = 2.6 * (1 - w * HALL_BAKE.ambientCut);
   }
 
   _lightPool() {

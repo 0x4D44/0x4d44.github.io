@@ -23,7 +23,18 @@
    "ceilingY": 3.895,
    "coved": true,
    "psd": false,
-   "platformTopY": 0.695
+   "platformTopY": 0.695,
+   "lightmap": {
+    "file": "station_bridge-street_lm.jpg",
+    "scale": 0.14644,
+    "objects": [
+     "hall_shell",
+     "hall_trim",
+     "hall_signs",
+     "hall_furniture",
+     "end_walls"
+    ]
+   }
   },
   "buchanan-street": {
    "hall": "station_buchanan-street.glb",
@@ -51,7 +62,18 @@
    "ceilingY": 3.795,
    "coved": false,
    "psd": false,
-   "platformTopY": 0.695
+   "platformTopY": 0.695,
+   "lightmap": {
+    "file": "station_buchanan-street_lm.jpg",
+    "scale": 0.31632,
+    "objects": [
+     "hall_shell",
+     "hall_trim",
+     "hall_signs",
+     "hall_furniture",
+     "end_walls"
+    ]
+   }
   },
   "cessnock": {
    "hall": "station_cessnock.glb",
@@ -155,7 +177,19 @@
    "ceilingY": 3.895,
    "coved": false,
    "psd": false,
-   "platformTopY": 0.695
+   "platformTopY": 0.695,
+   "lightmap": {
+    "file": "station_hillhead_lm.jpg",
+    "scale": 0.28413,
+    "objects": [
+     "hall_shell",
+     "hall_trim",
+     "hall_signs",
+     "hall_furniture",
+     "end_walls",
+     "hall_art"
+    ]
+   }
   },
   "ibrox": {
    "hall": "station_ibrox.glb",
@@ -335,7 +369,18 @@
    "ceilingY": 4.295,
    "coved": false,
    "psd": false,
-   "platformTopY": 0.695
+   "platformTopY": 0.695,
+   "lightmap": {
+    "file": "station_st-enoch_lm.jpg",
+    "scale": 0.55908,
+    "objects": [
+     "hall_shell",
+     "hall_trim",
+     "hall_signs",
+     "hall_furniture",
+     "end_walls"
+    ]
+   }
   },
   "st-georges-cross": {
    "hall": "station_st-georges-cross.glb",

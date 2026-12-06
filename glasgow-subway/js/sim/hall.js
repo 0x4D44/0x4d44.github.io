@@ -43,7 +43,7 @@ export function disposeTemplate(root) {
   if (!root) return;
   root.traverse((o) => {
     if (o.geometry) o.geometry.dispose();
-    if (o.material) { const ms = Array.isArray(o.material) ? o.material : [o.material]; for (const m of ms) { for (const k of ['map', 'normalMap', 'roughnessMap', 'emissiveMap', 'aoMap']) if (m[k] && !m[k].userData.shared) m[k].dispose(); m.dispose(); } }
+    if (o.material) { const ms = Array.isArray(o.material) ? o.material : [o.material]; for (const m of ms) { for (const k of ['map', 'normalMap', 'roughnessMap', 'emissiveMap', 'aoMap', 'lightMap']) if (m[k] && !m[k].userData.shared) m[k].dispose(); m.dispose(); } }
   });
 }
 
@@ -229,4 +229,89 @@ export function ceilingAtHallX(info, x) {
     const HWs = x < 0 ? hl : hr, u = Math.min(1, (ax - 1.6) / Math.max(0.01, HWs - 1.6)); return 2.3 + (soffit - 2.3) * Math.sqrt(Math.max(0, 1 - u * u));
   }
   const cxx = (hr - hl) / 2, aa = (hl + hr) / 2; return 2.9 + (soffit - 2.9) * Math.sqrt(Math.max(0, 1 - ((x - cxx) / aa) ** 2));
+}
+
+// ---------------------------------------------------------------- baked lighting (tools/assets_bake.py)
+/** Runtime knobs for the baked halls: `gain` scales every hall lightmap (the bake is normalised per hall, `scale` in its json
+ *  undoes that), `direct` is what is left of the moving pool lamps' diffuse light on a baked surface (their light is already in the
+ *  bake, with shadows; the lamps still give the gloss highlights), `ambient` likewise for the flat ambient light. */
+export const HALL_BAKE = { gain: 1.5, adapt: 0.4, direct: 0.0, ambient: 0.0, spec: 0.35, people: 1.0, ambientCut: 1.0, spot: 0.3 };
+
+/** a hall's light level: the bake is normalised per hall (its median texel ~0.45), `scale` takes it back to the bake's absolute level.
+ *  Raised to `adapt` (< 1), the stations keep some of their real difference in brightness but not all of it, as an eye or camera
+ *  adapts between them: St Enoch baked twice as bright as Hillhead and its white walls blew out. */
+export const hallLevel = (lm) => HALL_BAKE.gain * Math.pow(lm.scale, HALL_BAKE.adapt);
+
+/** the pool lamps' (point lights') diffuse and the ambient are taken off a baked surface; spot lights (train headlights) stay */
+function bakedShader(sh) {
+  sh.uniforms.uBakeDirect = { value: HALL_BAKE.direct }; sh.uniforms.uBakeAmb = { value: HALL_BAKE.ambient }; sh.uniforms.uBakeSpec = { value: HALL_BAKE.spec }; sh.uniforms.uBakeSpot = { value: HALL_BAKE.spot };
+  // (the pool lamps hang 0.35 m below their fittings, so their gloss on the enamel ceiling was a hot white blot: toned down by uBakeSpec; the headlight
+  // on top of the baked light blew the white end wall out to flat white 10 m ahead of the cab at St Enoch: its diffuse is scaled by uBakeSpot)
+  sh.fragmentShader = 'uniform float uBakeDirect;\nuniform float uBakeAmb;\nuniform float uBakeSpec;\nuniform float uBakeSpot;\n' + sh.fragmentShader
+    .replace('#include <lights_fragment_begin>', THREE_CHUNK.begin().replace('#if ( NUM_SPOT_LIGHTS > 0 ) && defined( RE_Direct )', 'reflectedLight.directDiffuse *= uBakeDirect;\nreflectedLight.directSpecular *= uBakeSpec;\n#if ( NUM_SPOT_LIGHTS > 0 ) && defined( RE_Direct )').replace('#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )', 'reflectedLight.directDiffuse *= uBakeSpot;\n#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )') + '\nirradiance *= uBakeAmb;\n');
+}
+const THREE_CHUNK = { lib: null, begin() { return this.lib.ShaderChunk.lights_fragment_begin; } };
+
+/**
+ * Puts a hall's baked lightmap on the meshes that were baked (those with a second UV set, uv1). Materials are cloned per hall so a
+ * material shared with an unbaked mesh (no uv1) is left alone. Resolves to the number of meshes lit.
+ */
+export async function applyHallLightmap(THREE, tpl, info, url) {
+  const lm = info && info.lightmap; if (!lm || !tpl) return 0;
+  THREE_CHUNK.lib = THREE;
+  const tex = await new THREE.TextureLoader().loadAsync(url(lm.file));
+  tex.flipY = false; tex.colorSpace = THREE.SRGBColorSpace; tex.channel = 1; tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter;
+  const names = new Set(lm.objects || []), cache = new Map(); let n = 0;
+  tpl.traverse((o) => {
+    if (!o.isMesh || !o.geometry || !o.geometry.attributes.uv1) return;
+    let p = o; while (p && !names.has(p.name)) p = p.parent; if (!p) return;
+    const one = (m) => {
+      if (!m || !m.isMeshStandardMaterial) return m;
+      if (cache.has(m)) return cache.get(m);
+      const c = m.clone(); c.lightMap = tex; c.lightMapIntensity = hallLevel(lm) * Math.PI;
+      c.onBeforeCompile = bakedShader; c.customProgramCacheKey = () => 'hallbake3';
+      c.userData.baked = true; cache.set(m, c); return c;
+    };
+    o.material = Array.isArray(o.material) ? o.material.map(one) : one(o.material); n++;
+  });
+  tpl.userData.lightmap = tex;
+  try { tpl.userData.probe = hallProbe(THREE, tpl, tex, lm); } catch (e) { console.warn('[sim] hall probe', e && e.message); }
+  return n;
+}
+
+/**
+ * The light a person standing in the hall gets, read off the bake: the mean baked level on the platform floor (what an
+ * up-facing surface receives), the ceiling (down-facing) and the walls at body height, area-weighted, linear, in decoded
+ * lightmap units (times level * PI gives three.js irradiance, as for the lightmap). Hall frame, platform zone only.
+ * @returns {{up:number[], down:number[], side:number[]}}
+ */
+export function hallProbe(THREE, tpl, tex, lm) {
+  const img = tex.image, W = img.width, H = img.height;
+  const cv = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(W, H) : Object.assign(document.createElement('canvas'), { width: W, height: H });
+  const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0); const px = g.getImageData(0, 0, W, H).data;
+  const lin = (c) => { c /= 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
+  const acc = { up: [0, 0, 0, 0], down: [0, 0, 0, 0], side: [0, 0, 0, 0] };
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), e1 = new THREE.Vector3(), e2 = new THREE.Vector3(), n = new THREE.Vector3();
+  tpl.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(tpl.matrixWorld).invert(), M = new THREE.Matrix4();
+  tpl.traverse((o) => {
+    if (!o.isMesh || !o.material || !o.geometry.attributes.uv1) return;
+    const mats = Array.isArray(o.material) ? o.material : [o.material]; if (!mats.some((m) => m.userData && m.userData.baked)) return;
+    M.multiplyMatrices(inv, o.matrixWorld);
+    const pos = o.geometry.attributes.position, uv = o.geometry.attributes.uv1, idx = o.geometry.index, T = idx ? idx.count / 3 : pos.count / 3;
+    for (let t = 0; t < T; t++) {
+      const i0 = idx ? idx.getX(3 * t) : 3 * t, i1 = idx ? idx.getX(3 * t + 1) : 3 * t + 1, i2 = idx ? idx.getX(3 * t + 2) : 3 * t + 2;
+      a.fromBufferAttribute(pos, i0).applyMatrix4(M); b.fromBufferAttribute(pos, i1).applyMatrix4(M); c.fromBufferAttribute(pos, i2).applyMatrix4(M);
+      if (Math.abs((a.z + b.z + c.z) / 3) > 22.5) continue;
+      n.crossVectors(e1.subVectors(b, a), e2.subVectors(c, a)); const area = n.length() / 2; if (area < 1e-4) continue; n.normalize();
+      const cy = (a.y + b.y + c.y) / 3, ay = Math.abs(n.y);
+      const k = ay > 0.8 && cy > 0.4 && cy < 1.0 ? 'up' : ay > 0.8 && cy > 2.4 ? 'down' : ay < 0.3 && cy > 1.0 && cy < 2.6 ? 'side' : null; if (!k) continue;
+      const u = (uv.getX(i0) + uv.getX(i1) + uv.getX(i2)) / 3, v = (uv.getY(i0) + uv.getY(i1) + uv.getY(i2)) / 3;
+      const x = Math.min(W - 1, Math.max(0, Math.floor(u * W))), y = Math.min(H - 1, Math.max(0, Math.floor(v * H))), q = (y * W + x) * 4, s = acc[k];
+      s[0] += lin(px[q]) * area; s[1] += lin(px[q + 1]) * area; s[2] += lin(px[q + 2]) * area; s[3] += area;
+    }
+  });
+  const out = {}; for (const k of Object.keys(acc)) { const s = acc[k]; out[k] = s[3] > 0 ? [0, 1, 2].map((i) => s[i] / s[3]) : null; }
+  if (!out.up || !out.down) return null; if (!out.side) out.side = out.up.map((x, i) => (x + out.down[i]) / 2);
+  out.level = hallLevel(lm);
+  return out;
 }
