@@ -23,8 +23,8 @@ test('W24: the basalt has more range - greyer, lighter lit faces, near-black cle
  assert.ok(B.lit[1]-B.lit[0]>=1.1,'the lit faces spread wider (wave 23: .7 to 1.5)');
  // re-pinned W25 (both city baselines, 023634bf, deliberately: the near-black joint cores, p10 luma 11, read as ink slashes; the scorer
  // asks for cores about luma 30-40 with a lit lip): the clefts and recesses dark but not black, the fill only partly kept out of them
- // re-pinned W33 pass 2 (deliberately, the lead's order on the w33 crag p1 score: the slots cut black slashes, floors to about luma 40): ceiling .45 to .7
- assert.ok(B.cleft<=.7&&B.recess<=.5,'clefts and the hanging undercut shadows dark');
+ // re-pinned W33 pass 2 (deliberately, the lead's order on the w33 crag p1 score: the slots cut black slashes, floors to about luma 40): ceiling .45 to .5
+ assert.ok(B.cleft<=.5&&B.recess<=.5,'clefts and the hanging undercut shadows dark');
  assert.ok(B.cleftFill>=.4,'the fill partly kept out of the clefts');
  const fs=compile(mesh('waverley-castle-crag').material).fragmentShader;
  assert.match(fs,/rock \*= mix\( 1\.0, [\d.]+, rec \);/,'the recessed cells darkened');

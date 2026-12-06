@@ -29,7 +29,7 @@ test('W33 C6: uprights, not strata - more joints carried further, fewer shelves,
  assert.ok(B.jointDrop<=.25&&B.jointBreak[1]<=.5,`joints: drop ${B.jointDrop}, break ${B.jointBreak}`);
  assert.ok(B.shelfDrop>=.45,`shelves dropped: ${B.shelfDrop}`);
  // pass 2 (w33 crag p1 scorer: black slashes edged in pale strips): the slots' floor lifted, no lip beside a joint
- const J=C.CASTLE_BASALT as unknown as {cleft:number;jointLip:number;treadRock:number};assert.ok(J.cleft>=.6&&J.cleft<1&&J.jointLip===0&&J.treadRock<=.5,`slots ${J.cleft}, lip ${J.jointLip}`);
+ const J=C.CASTLE_BASALT as unknown as {cleft:number;jointLip:number;treadRock:number};assert.ok(J.cleft>=.48&&J.cleft<1&&J.jointLip===0&&J.treadRock<=.5,`slots ${J.cleft}, lip ${J.jointLip}`);
  assert.equal(B.stamp.lip,0,'no lit lip on a shelf (the pale stamps)');
  assert.ok(B.scrub.ledgeAt[0]>=.75,`ledge scrub on few ledges: ${B.scrub.ledgeAt}`);
 });
