@@ -536,7 +536,11 @@ diffuseColor.rgb = mix( diffuseColor.rgb, ${LAWN_NIGHT.dark.toFixed(2)}*mix( vec
 diffuseColor.rgb *= 1.0 + ${LAWN_NIGHT.path.toFixed(2)}*gpOn*uStationLampLevel; // W26: the gardens' paths a touch lighter by night (LAWN_NIGHT.path)
 #endif
 // lawn-night-end`;
-export const CASTLE_NIGHT_ROCK = {names:['waverley-castle-crag','waverley-crag-scrub','waverley-ground-cover'] as readonly string[], down:[30,64] as const, foot:.45, across:.8, pools:[9,5]} as const;
+/** W31 C6 (both city baselines, 9f1ab05b: the crag lit almost evenly from the wall foot to the treeline, x 480-1180, y 390-520, a flat
+ *  wash nearly as bright as the walls): over the rock's `down` fall, the face under the wall foot keeps `below` of it, rising to the
+ *  full between `crest` m (world y; MEASURED, Node raycast from the castle eye: the rock in view spans 35-72 m, its top under the walls
+ *  57-72 m). Above the wave-3 ruling's 56 m sample, so its grading at 43 and 30 m against 56 m holds. ASSUMED; night only. */
+export const CASTLE_NIGHT_ROCK = {names:['waverley-castle-crag','waverley-crag-scrub','waverley-ground-cover'] as readonly string[], down:[30,64] as const, foot:.45, across:.8, pools:[9,5], crest:[54,66] as const, below:.62} as const;
 export const CASTLE_NIGHT = {colour:[1.0,0.72,0.42], gain:3.3, top:.5, fallFrom:50, fallTo:100, rockFrom:6, rockTo:60, northFrom:215, northTo:290, rock:.6} as const;
 /** Wave 16 C1 (city scorer 1, 1e96ba5b: the floodlit walls "near-white and flat", wv-castle-from-princes-st night x 520-700, y 355-400 and
  *  x 930-1095, y 385-415, the right range (227,216,196); the Castle by night is lit from below, its walls brightest at the foot): on the
@@ -1126,7 +1130,8 @@ ${lit ? `float castleRockZ = smoothstep(${CASTLE_NIGHT.northFrom.toFixed(1)},${C
   ${name in CASTLE_NIGHT_WALLS.gain ? `float castleFall = mix(1.0,${CASTLE_NIGHT_WALLS.top.toFixed(2)},smoothstep(${CASTLE_NIGHT_WALLS.fallFrom.toFixed(1)},${CASTLE_NIGHT_WALLS.fallTo.toFixed(1)},vStationLampWorld.y));`
   : `float castleFall = mix(1.0,${CASTLE_NIGHT.top.toFixed(2)},smoothstep(${CASTLE_NIGHT.fallFrom.toFixed(1)},${CASTLE_NIGHT.fallTo.toFixed(1)},vStationLampWorld.y));`}${CASTLE_NIGHT_ROCK.names.includes(name) ? `
   // castle-rock-flood (W24 C1): the rock's flood falls off down the face and across it in broad pools, under the walls'
-  castleFall *= mix(${CASTLE_NIGHT_ROCK.foot.toFixed(2)},1.0,smoothstep(${CASTLE_NIGHT_ROCK.down[0].toFixed(1)},${CASTLE_NIGHT_ROCK.down[1].toFixed(1)},vStationLampWorld.y))*(1.0-${CASTLE_NIGHT_ROCK.across.toFixed(2)}*(0.5+0.3*sin(vStationLampWorld.x/${CASTLE_NIGHT_ROCK.pools[0].toFixed(1)}+1.3)+0.2*sin(vStationLampWorld.x/${CASTLE_NIGHT_ROCK.pools[1].toFixed(1)}+vStationLampWorld.z/${CASTLE_NIGHT_ROCK.pools[1].toFixed(1)})));` : ''}
+  castleFall *= mix(${CASTLE_NIGHT_ROCK.foot.toFixed(2)},1.0,smoothstep(${CASTLE_NIGHT_ROCK.down[0].toFixed(1)},${CASTLE_NIGHT_ROCK.down[1].toFixed(1)},vStationLampWorld.y))*(1.0-${CASTLE_NIGHT_ROCK.across.toFixed(2)}*(0.5+0.3*sin(vStationLampWorld.x/${CASTLE_NIGHT_ROCK.pools[0].toFixed(1)}+1.3)+0.2*sin(vStationLampWorld.x/${CASTLE_NIGHT_ROCK.pools[1].toFixed(1)}+vStationLampWorld.z/${CASTLE_NIGHT_ROCK.pools[1].toFixed(1)})));
+  castleFall *= mix(${CASTLE_NIGHT_ROCK.below.toFixed(2)},1.0,smoothstep(${CASTLE_NIGHT_ROCK.crest[0].toFixed(1)},${CASTLE_NIGHT_ROCK.crest[1].toFixed(1)},vStationLampWorld.y)); // W31: brightest at the wall foot (CASTLE_NIGHT_ROCK.crest)` : ''}
   totalEmissiveRadiance += uStationLampLevel*vec3(${CASTLE_NIGHT.colour.map(c=>c.toFixed(2)).join(",")})*diffuseColor.rgb*(${(CASTLE_NIGHT.gain*(['waverley-castle-crag','waverley-crag-scrub','waverley-ground','waverley-ground-cover'].includes(name)?CASTLE_NIGHT.rock:1)*(name==='waverley-crag-scrub'?.2:name==='waverley-castle-crag'?.65:1)*(CASTLE_NIGHT_WALLS.gain[name as keyof typeof CASTLE_NIGHT_WALLS.gain]??1)).toFixed(2)}*castleLit*castleFall*castleFace*castleAir);`
   : 'totalEmissiveRadiance += uStationLampLevel*vec3(1.0,0.68,0.37)*diffuseColor.rgb*(0.98*castleZone*castleFace*castleAir);'}
 }

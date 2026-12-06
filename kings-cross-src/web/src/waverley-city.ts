@@ -394,7 +394,16 @@ export function cragPlug(b:Batch,ground:Pick<Terrain,'heightAt'>):void{
  *  under the west curtain): `scrub.topRock` .6 to .85, `ramp.joint` .4 to .8 and `ramp.amp` .22 to .12, so it reads as the rock beside
  *  it. (Wave 30's crag clefts, broken lips, day tint and curtain stone, and the Scott path's verge and join, were withdrawn by the
  *  landing scorers: painted streaks, smeared ledges, verge halos.) ASSUMED. */
-export const CASTLE_BASALT={sunFace:1.3,ramp:{cell:2.6,rise:1.6,amp:.12,joint:.8,width:.12},tone:[110,107,104] as const,warp:1.2,col:4,colVary:1.4,joint:.14,jointBreak:[.42,.62] as [number,number],jointRun:3.5,cleft:.45,cleftFill:.4,shelf:[4,9] as [number,number],lip:.3,undercut:.4,grade:.15,columnAmp:.1,patch:9,patchAmp:.1,lit:[.55,1.85] as [number,number],litAt:[.4,.65] as [number,number],fill:.9,sunGate:[.5,1.5] as [number,number],fillTint:[.93,.98,1.12] as const,west:.5,crestTone:.6,crestBand:[51,57] as [number,number],crestWest:[-644,-636] as [number,number],westEase:[-.7,.2] as [number,number],topDim:.6,far:[450,800] as [number,number],wrap:1.2,flatten:.4,crest:45,crestFlat:.97,
+/** W31 C6 (both city baselines, 9f1ab05b: the crag a pale cool grey, ~104-110 luma, close to the walls' ~129; R-wv3-a's basalt
+ *  darker and warmer, clearly under the masonry): `tone` (sRGB) 110,107,104 to 94,90,82, the albedo .84 of BASE's (luma 107 to 90)
+ *  and warmer (red over blue 6 to 12, hue about 40), by tone only (no bands, clefts or streaks: wave 30's were withdrawn). MEASURED in
+ *  R-wv3-a (in memory): lit rock luma 125-160 at hue 54-62, sat .15-.25, lit walls 140-200; shaded rock and walls both 87-109. On
+ *  9f1ab05b the capture's lit rock reads ~100 against walls ~130 (MEASURED, x 780-1150, y 420-500 and x 720-910, y 385-405), so the
+ *  brief's 15-25 levels darker. And (city s1 defect: repeated pale rectangular ledge stamps, x 700-1180, y 410-500) each shelf's lip and
+ *  undercut runs only part of its column, from a per-shelf start (`stamp.start` of the column at most) for `stamp.len` of it, at
+ *  `stamp.k` of its strength: shorter ledges of varied length and weight, still crisp (`stamp.edge` of a column; wave 30's smear held).
+ *  ASSUMED. */
+export const CASTLE_BASALT={sunFace:1.3,ramp:{cell:2.6,rise:1.6,amp:.12,joint:.8,width:.12},tone:[94,90,82] as const,stamp:{start:.45,len:[.3,.8] as [number,number],k:[.35,1] as [number,number],edge:.06},warp:1.2,col:4,colVary:1.4,joint:.14,jointBreak:[.42,.62] as [number,number],jointRun:3.5,cleft:.45,cleftFill:.4,shelf:[4,9] as [number,number],lip:.3,undercut:.4,grade:.15,columnAmp:.1,patch:9,patchAmp:.1,lit:[.55,1.85] as [number,number],litAt:[.4,.65] as [number,number],fill:.9,sunGate:[.5,1.5] as [number,number],fillTint:[.93,.98,1.12] as const,west:.5,crestTone:.6,crestBand:[51,57] as [number,number],crestWest:[-644,-636] as [number,number],westEase:[-.7,.2] as [number,number],topDim:.6,far:[450,800] as [number,number],wrap:1.2,flatten:.4,crest:45,crestFlat:.97,
  shelfTilt:.2,shelfDrop:.4,shelfThick:[.55,1.5] as [number,number],lipFade:12,jointDrop:.4,colSwing:5,recess:.45,recessShare:.34,recessRun:6,jointWander:[.5,1.8] as [number,number],jointLip:.5,lipBand:[1.15,2.6] as [number,number],grain:.1,grainCell:.6,litFlat:[.4,.35,.2] as [number,number,number],fillFoot:.22,fillFall:[52,68] as [number,number],away:{k:.55,ease:[-.95,-.45] as [number,number],cool:[.9,.97,1.1] as const},recessDepth:[.12,.5] as [number,number],recessBand:6.5,recessWander:3,
  scrub:{halo:2.6,cleftCell:[2.5,1.2] as [number,number],cleftAt:[.42,.52] as [number,number],ledgeBias:.8,ledgeMid:.62,ledgeY:[52,56] as [number,number],ledgeCell:2.2,ledgeAt:[.45,.49] as [number,number],edge:-636,wander:4,top:[69,73] as [number,number],topRock:.85,tone:.9,dark:[.018,.032,.011] as const,light:[.05,.07,.026] as const}} as const;
 const castleBasaltTone=()=>CASTLE_BASALT.tone.map(c=>Math.pow(c/255,2.2));
@@ -431,6 +440,12 @@ vec4 castleBasaltCols( float u, float y, float steepK, out float rec ) {
  float bi = floor( band ), lf = fract( band ), th = mix( ${B.shelfThick[0].toFixed(2)}, ${B.shelfThick[1].toFixed(2)}, castleBasaltHash( vec3( ci, bi, 4.4 ) ) );
  float keep = step( ${B.shelfDrop.toFixed(2)}, castleBasaltHash( vec3( ci, bi, 6.6 ) ) )*smoothstep( 0.3, 0.6, castleBasaltNoise( vec3( u/${B.lipFade.toFixed(1)}, bi*1.7, 2.9 ) ) );
  float lip = smoothstep( 1.0 - 0.16*th, 1.0 - 0.08*th, lf ), under = smoothstep( 0.84 - 0.24*th, 0.84 - 0.06*th, lf )*( 1.0 - smoothstep( 0.82, 0.88, lf ) );
+ // W31 C6 (city s1: repeated pale rectangular ledge stamps): each shelf's lip and undercut over part of its column, varied in weight (CASTLE_BASALT.stamp)
+ float stampA = ${B.stamp.start.toFixed(2)}*castleBasaltHash( vec3( ci, bi, 8.3 ) );
+ float stampB = stampA + mix( ${B.stamp.len[0].toFixed(2)}, ${B.stamp.len[1].toFixed(2)}, castleBasaltHash( vec3( ci, bi, 2.7 ) ) );
+ float stamp = mix( ${B.stamp.k[0].toFixed(2)}, ${B.stamp.k[1].toFixed(2)}, castleBasaltHash( vec3( ci, bi, 5.9 ) ) )*smoothstep( stampA, stampA + ${B.stamp.edge.toFixed(2)}, cf )*( 1.0 - smoothstep( stampB - ${B.stamp.edge.toFixed(2)}, stampB, cf ) );
+ lip *= stamp;
+ under *= stamp;
  // pass 2: the undercut and the shelf top (the scrub's seat) eased toward the column's sides, so a column-bounded band does not read as a box (the hanging shadow, rec, is the dark)
  under *= smoothstep( 0.0, 0.35, min( cf, 1.0 - cf ) );
  float shelf = 1.0 + aaY*steepK*keep*( ${B.lip.toFixed(2)}*lip - ${B.undercut.toFixed(2)}*under - ${B.grade.toFixed(2)}*( 0.5 - lf ) );
