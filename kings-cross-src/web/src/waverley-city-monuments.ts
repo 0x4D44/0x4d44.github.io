@@ -653,7 +653,7 @@ const cragHash=(x:number,z:number,k:number)=>{const v=Math.sin(x*12.9898+z*78.23
  *  smooth-shaded surface, each run's ends closing down onto the ground. */
 export function castleCrag(b:Batch,pts:readonly Pt[],out:readonly Pt[],ground:Pick<Terrain,'heightAt'>,C:CragForm=CASTLE_CRAG,scrub?:ClumpSink):void{
  const half=CASTLE_WALL.thickness/2;
- const section=(p:Pt,o:Pt):V3[]|undefined=>{const at=(t:number):Pt=>[p[0]+o[0]*t,p[1]+o[1]*t],h=(t:number)=>ground.heightAt(...at(t));
+ const section=(p:Pt,o:Pt,plain=false):V3[]|undefined=>{const at=(t:number):Pt=>[p[0]+o[0]*t,p[1]+o[1]*t],h=(t:number)=>ground.heightAt(...at(t));
   const crest=h(half+.5);if(crest-h(half+10.5)<C.edgeDrop)return undefined;
   // the face stands where the ground has fallen H below the crest (or at the reach, where it never does), and never below `floor`
   const H=Math.min(C.height+C.jitter*(C.jitterWave>0?.5+.5*Math.sin((p[0]+p[1])*2*Math.PI/C.jitterWave):cragHash(p[0],p[1],1)),crest-C.floor);let tf=half+C.reach;for(let t=half+1;t<=half+C.reach;t+=.5)if(h(t)<=crest-H){tf=t;break;}
@@ -672,7 +672,7 @@ export function castleCrag(b:Batch,pts:readonly Pt[],out:readonly Pt[],ground:Pi
    // W32 (CRAG_COLUMNS): each section's column stands out or back from the face as one, a cleft section well back (the Castle's crag
    // only), so the cells between two sections stay near-planar upright bands; the rim moves `rim` of it, never back over the ledge
    // behind it (pass 2's full rim shift folded the rim into shards and black slivers under the wall foot)
-   const col=C===CASTLE_CRAG?cragColumn(p):0;
+   const col=C===CASTLE_CRAG&&!plain?cragColumn(p):0;
    prof[2][0]=Math.max(half+.6,prof[1][0]+1,prof[2][0]+col*CRAG_COLUMNS.rim);
    let t=prof[2][0];
    for(let s=0;s<C.steps;s++){const y0=s===0?prof[2][1]:lip+(foot-lip)*cuts[s],y1=lip+(foot-lip)*cuts[s+1],last=s===C.steps-1;
@@ -686,15 +686,19 @@ export function castleCrag(b:Batch,pts:readonly Pt[],out:readonly Pt[],ground:Pi
   return prof.map(([t,y])=>{const q=at(t);return [q[0],y,q[1]] as V3;});};
  // runs of consecutive sections; each closed at both ends by the next point's section pressed down into the ground
  const secs=pts.map((p,i)=>section(p,out[i]));
+ // W32 pass 2: the sections without their columns (CRAG_COLUMNS), which decide the fans and where the wave-7 scrub clumps grow, so
+ // both stay where BASE had them (the moved face set clumps on new cells, floating as green saucers, own capture c9)
+ const plain=C===CASTLE_CRAG?pts.map((p,i)=>section(p,out[i],true)):secs;
  const sink=(s:V3[]):V3[]=>s.map(v=>[v[0],ground.heightAt(v[0],v[2])-C.sink,v[2]] as V3);
  const shift=(s:V3[],d:Pt):V3[]=>s.map(v=>[v[0]+d[0],v[1],v[2]+d[1]] as V3);
  // wave 16 (CRAG_FAN): at a sharp bend in the wall the sections fan apart, so sections fill the fan where their faces stand too far apart
- const fan=(a:number):V3[][]=>{const A=secs[a]!,B=secs[a+1]!,k=CRAG_FAN.row,gap=Math.hypot(A[k][0]-B[k][0],A[k][2]-B[k][2]);if(C!==CASTLE_CRAG||gap<=CRAG_FAN.gap||!CRAG_FAN.at.some(q=>Math.hypot(pts[a][0]-q[0],pts[a][1]-q[1])<=CRAG_FAN.reach))return [];
+ const fan=(a:number,flat=false):V3[][]=>{const A=plain[a]!,B=plain[a+1]!,k=CRAG_FAN.row,gap=Math.hypot(A[k][0]-B[k][0],A[k][2]-B[k][2]);if(C!==CASTLE_CRAG||gap<=CRAG_FAN.gap||!CRAG_FAN.at.some(q=>Math.hypot(pts[a][0]-q[0],pts[a][1]-q[1])<=CRAG_FAN.reach))return [];
   const n=Math.ceil(gap/CRAG_FAN.step)-1,o:V3[][]=[];for(let j=1;j<=n;j++){const f=j/(n+1),d:Pt=[out[a][0]+(out[a+1][0]-out[a][0])*f,out[a][1]+(out[a+1][1]-out[a][1])*f],l=Math.hypot(...d)||1;
-   const s=section([pts[a][0]+(pts[a+1][0]-pts[a][0])*f,pts[a][1]+(pts[a+1][1]-pts[a][1])*f],[d[0]/l,d[1]/l]);if(s)o.push(s);}return o;};
+   const s=section([pts[a][0]+(pts[a+1][0]-pts[a][0])*f,pts[a][1]+(pts[a+1][1]-pts[a][1])*f],[d[0]/l,d[1]/l],flat);if(s)o.push(s);}return o;};
  for(let i=0;i<pts.length;){if(!secs[i]){i++;continue;}let e=i;while(e+1<pts.length&&secs[e+1])e++;
   if(e-i+1>=C.minRun){const run=secs.slice(i,e+1).flatMap((s,k)=>i+k<e?[s!,...fan(i+k)]:[s!]) as V3[][],dir=(a:number,c:number):Pt=>{const l=Math.hypot(pts[c][0]-pts[a][0],pts[c][1]-pts[a][1])||1;return [(pts[c][0]-pts[a][0])/l*C.endTaper,(pts[c][1]-pts[a][1])/l*C.endTaper];};
-   grid(b,[sink(shift(run[0],dir(i+1,i))),...run,sink(shift(run.at(-1)!,dir(e-1,e)))],out[Math.floor((i+e)/2)],C,scrub);}
+   const flat=plain.slice(i,e+1).flatMap((s,k)=>i+k<e?[s!,...fan(i+k,true)]:[s!]) as V3[][],close=(r:V3[][])=>[sink(shift(r[0],dir(i+1,i))),...r,sink(shift(r.at(-1)!,dir(e-1,e)))];
+   grid(b,close(run),out[Math.floor((i+e)/2)],C,scrub,plain===secs?undefined:close(flat));}
   i=e+1;}
 }
 /** W32 C6 (both city baselines, 8c4c42f5: the crag "still flat triangular facets" with painted ledge stamps, x 560-1180, y 395-520;
@@ -730,13 +734,15 @@ const smoothstep=(a:number,b:number,x:number)=>{const t=Math.max(0,Math.min(1,(x
  *  "faceted and smeared", where R-wv3-a shows jointed rock under scrub): each cell takes one colour, so the 3 m vertical strips and the
  *  scrub patches stay crisp instead of blending corner to corner, one tone down each strip; the face cells' normals lean `jointTilt`
  *  either way along the run by a hash of their strip, so neighbouring strips catch the light differently (the vertical joints). */
-function grid(b:Batch,G:V3[][],o:Pt,C:CragForm,scrub?:ClumpSink):void{
+function grid(b:Batch,G:V3[][],o:Pt,C:CragForm,scrub?:ClumpSink,P?:V3[][]):void{
  const lin=(c:number)=>Math.pow(c/255,2.2),rgb=(hex:string,k=1):[number,number,number]=>{const h=parseInt(hex.slice(1),16);return [lin((h>>16)&255)*k,lin((h>>8)&255)*k,lin(h&255)*k];};
  const I=G.length,K=G[0].length,sub=(a:V3,c:V3):V3=>[a[0]-c[0],a[1]-c[1],a[2]-c[2]];
- const normal=(i:number,k:number):V3=>{const u=sub(G[Math.min(I-1,i+1)][k],G[Math.max(0,i-1)][k]),v=sub(G[i][Math.min(K-1,k+1)],G[i][Math.max(0,k-1)]);
+ const normalIn=(G:V3[][])=>(i:number,k:number):V3=>{const u=sub(G[Math.min(I-1,i+1)][k],G[Math.max(0,i-1)][k]),v=sub(G[i][Math.min(K-1,k+1)],G[i][Math.max(0,k-1)]);
   let n:V3=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];if(n[0]*o[0]+n[1]*.3+n[2]*o[1]<0)n=[-n[0],-n[1],-n[2]];let l=Math.hypot(...n)||1;
   const w=G[i][k],q=(s:number)=>(cragHash(Math.round(w[0]*2),Math.round(w[2]*2),s)-.5)*2*C.bump;n=[n[0]/l+q(31),n[1]/l+q(32)*.5,n[2]/l+q(33)];l=Math.hypot(...n)||1;return [n[0]/l,n[1]/l,n[2]/l];};
- const N=G.map((s,i)=>s.map((_,k)=>normal(i,k)));
+ const normal=normalIn(G),N=G.map((s,i)=>s.map((_,k)=>normal(i,k)));
+ // W32 pass 2: the clumps decided on the plain grid (P, the sections without CRAG_COLUMNS), placed on the drawn one
+ const Pg=P??G,NP=P?(()=>{const n=normalIn(P);return P.map((s,i)=>s.map((_,k)=>n(i,k)));})():N;
  const cols=C===CASTLE_CRAG; // W32 (CRAG_COLUMNS)
  // wave 6: the jointed-rock map's u, metres run along the sections' tops (CRAG_JOINTS); its v the section's top height less the metres
  // down its profile, so on a face it is the height and a ledge is not stretched into streaks
@@ -769,7 +775,8 @@ function grid(b:Batch,G:V3[][],o:Pt,C:CragForm,scrub?:ClumpSink):void{
   const at=(c:[number,number]):[number,number,number]=>{const v=at0(c);if(C!==CASTLE_CRAG)return v;const g=G[c[0]][c[1]],k=1+CRAG_SLAB.lift*(1-smoothstep(CRAG_SLAB.full,CRAG_SLAB.fade,Math.hypot(g[0]-CRAG_SLAB.at[0],g[2]-CRAG_SLAB.at[1])));return [v[0]*k,v[1]*k,v[2]*k];};
   for(const t of [[0,1,2],[0,2,3]]){const c=t.map(j=>q[j]);b.poly(c.map(([a,d])=>G[a][d]),c.map(([a,d])=>[U[a],V[a][d]] as [number,number]),{normals:c.map(nrm),colors:c.map(at)});}
   // wave 7: a scrub clump on some up-facing cells (and a few steep ones), off the run's two closing ends and the foot rows
-  if(scrub&&i>1&&i<I-1&&k-1<K-1-C.footRows&&k-1>=C.clumpFromRow){const m=q.map(([a,d])=>G[a][d]),c:V3=[(m[0][0]+m[1][0]+m[2][0]+m[3][0])/4,(m[0][1]+m[1][1]+m[2][1]+m[3][1])/4,(m[0][2]+m[1][2]+m[2][2]+m[3][2])/4];
+  if(scrub&&i>1&&i<I-1&&k-1<K-1-C.footRows&&k-1>=C.clumpFromRow){const m=q.map(([a,d])=>G[a][d]),mp=q.map(([a,d])=>Pg[a][d]),c:V3=[(mp[0][0]+mp[1][0]+mp[2][0]+mp[3][0])/4,(mp[0][1]+mp[1][1]+mp[2][1]+mp[3][1])/4,(mp[0][2]+mp[1][2]+mp[2][2]+mp[3][2])/4];
+   const up=q.reduce((s,[a,d])=>s+NP[a][d][1],0)/4;
    const hsh=(s:number)=>cragHash(Math.round(c[0]*4),Math.round(c[2]*4),s);
    // pass 3 (scorer: "an evenly spaced grid of blob[s]"): each clump at a random point in its cell (bilinear), not the cell's centre
    const fu=hsh(67),fv=hsh(68),lerp=(a:V3,b:V3,t:number):V3=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t],at=lerp(lerp(m[0],m[1],fu),lerp(m[3],m[2],fu),fv);
