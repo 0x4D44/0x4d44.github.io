@@ -977,14 +977,15 @@ totalEmissiveRadiance *= mix(1.0,${WAVERLEY_W7_IRON_NIGHT.toFixed(2)},uStationLa
   // that draw that look down or sideways (its soffits and valance backs, not the guidance strip on the floor) glow warm, as lit from the
   // platform lamps under them (ASSUMED gain, set from captures). Night only.
   // Wave 29 landing pass 2 (w29 platforms p1 cmp score s1: "the strip lighter than the paving at night", wv-platform-11-east x 650-690
-  // y 760 32,36,48 against the fill's 24,23,26): the strip's band takes the paving's night ambient cut and its warm fill (WAVERLEY_W29_NIGHT.strip).
+  // y 760 32,36,48 against the fill's 24,23,26): the strip's band takes the paving's night ambient cut and its warm fill (WAVERLEY_W29_NIGHT.strip)
+  // in place of its paint glow (own capture q2: with the glow kept the strip stayed 31 against the paving's 23-26 beside it, MEASURED y 760).
   // Night program only; the day text is unchanged.
   patch(WAVERLEY_W8_GUIDE_MESH,WAVERLEY_W8_SOFFIT_NIGHT,'(1.0-step(0.5,vStationLampNormal.y))',false,'',false,undefined,{diffuse:`// waverley-w29-strip-night-begin
 #ifdef USE_MAP
 if (vMapUv.x > ${(1.5/(WAVERLEY_W8_GUIDE.stripes+2)).toFixed(4)}) {
  reflectedLight.indirectDiffuse *= mix(1.0, 0.15, uStationLampLevel);
  reflectedLight.directDiffuse *= mix(1.0, 0.45, uStationLampLevel);
- totalEmissiveRadiance += uStationLampLevel*diffuseColor.rgb*vec3(${WAVERLEY_W27_NIGHT.fill.map((k,i)=>glsl(k*WAVERLEY_W29_NIGHT.fill[i]!*WAVERLEY_W29_NIGHT.strip)).join(',')});
+ totalEmissiveRadiance = mix(totalEmissiveRadiance, diffuseColor.rgb*vec3(${WAVERLEY_W27_NIGHT.fill.map((k,i)=>glsl(k*WAVERLEY_W29_NIGHT.fill[i]!*WAVERLEY_W29_NIGHT.strip)).join(',')}), uStationLampLevel); // its paint glow (the glazing's day light) gone after dark
 }
 #endif
 // waverley-w29-strip-night-end`});
