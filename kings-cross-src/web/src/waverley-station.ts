@@ -19,6 +19,7 @@ import {BOOKING_HALL_EYE_GAIN,bookingHallBatches,bookingHallFriezeTexture,bookin
 import {addWaverleyFootbridges,waverleyCaseSpill,waverleyBridgeDeck,WAVERLEY_ENCLOSED_SPAN,WAVERLEY_FOOTBRIDGE,WAVERLEY_FOOTBRIDGE_DECKS,WAVERLEY_FOOTBRIDGE_SHAFTS,WAVERLEY_FOOTBRIDGE_STAIR} from './waverley-footbridges.ts';
 import {southWallBatches} from './waverley-south-wall.ts';
 import {waverleyCabRoad} from './waverley-station-structure.ts';
+import {addRoofSun,waverleyW30Sun} from './waverley-w30-sun.ts';
 
 /** The mapped Waverley station roof (OSM relation/240040): drawn as the ridge-and-furrow shed, and flattened under by waverley-scene.ts. */
 export const WAVERLEY_STATION_ROOF_ID='relation/240040';
@@ -129,15 +130,19 @@ structure.ironwork.append(fitted.overhead);structure.ironwork.append(fitted.ole)
  const units=concourseUnitBatches(data.buildings.filter(b=>WAVERLEY_CONCOURSE_UNIT_IDS.includes(b.id)),u=>ground.rangeUnder(u.outer,4).min);
  const openPoolMap=lightOpenPlatformPaving(paving,openPlatformLamps);// wave 23: the cluster pools are baked after the footbridges, which add the lift cases' spill (below)
  const blister=own(material('platformEdgeStrip').clone() as THREE.MeshLambertMaterial),blisterMap=stationTexture('blister');blister.map=blisterMap;blister.color.setHex(blisterMap?0xffffff:0xcfae3a);blister.vertexColors=true;// wave 8: tinted under open sky (WAVERLEY_W8_OPEN_TACTILE)
+ // Wave 30 (waverley-w30-sun.ts): the roof's steel shades the sun on the platforms, their edges and faces and the south wall, by day.
+ const sun=stationRoof?waverleyW30Sun(stationRoof,WAVERLEY_ROOF_CUTOUTS,plan):undefined;
+ const roofSun=(m:THREE.MeshLambertMaterial,paving=false)=>{if(sun)addRoofSun(m,sun,paving);return m;};
+ roofSun(paving,true);roofSun(faceStone);roofSun(blister);
  add(platforms,platformTops,paving,'waverley-platform-surfaces');add(platforms,structure.faces,faceStone,'waverley-platform-faces');
  structure.edges.append(structure.lip);
  add(platforms,waverleyCessGrime(plan,waverleyRailPieces(data)),own(waverleyCessMaterial()),'waverley-platform-cess');// wave 24 p2: the brake-dusted cess, a multiply over the trackbed (waverley-station-structure.ts)
- add(platforms,structure.edges,own(paintMaterial(material('platformEdgeStrip'))),'waverley-platform-edges');
+ add(platforms,structure.edges,roofSun(own(paintMaterial(material('platformEdgeStrip')))),'waverley-platform-edges');
  add(platforms,structure.tactile,blister,'waverley-platform-tactile');
  // Wave 8, S3: b2's ribbed guidance strip, its own map (waverley-station-structure.ts guideTexture), the edges' paint glow.
  // Wave 8: b2's ribbed guidance strip on its own map (waverley-station-structure.ts guideTexture), with the west canopies' undersides
  // (UV 0, the map's white texel, their paint in vertex colour), apart from the fittings so the night lights them (waverley-night.ts).
- const guideMap=guideTexture();{const m=own(new THREE.MeshLambertMaterial({map:guideMap,vertexColors:true,emissive:0x2a2c2e}));addGuideWear(m);add(platforms,structure.guide,m,WAVERLEY_W8_GUIDE_MESH);} // wave 27 pass 4: the strip broken into a worn scuff (waverley-station-structure.ts addGuideWear)
+ const guideMap=guideTexture();{const m=own(new THREE.MeshLambertMaterial({map:guideMap,vertexColors:true,emissive:0x2a2c2e}));addGuideWear(m);roofSun(m);add(platforms,structure.guide,m,WAVERLEY_W8_GUIDE_MESH);} // wave 27 pass 4: the strip broken into a worn scuff (waverley-station-structure.ts addGuideWear)
  waverleyCabRoad(structure.fittings,plan); // wave 26 S3 item 4: the floor under the roof asphalt, not the bare ground's khaki; in this draw (no polygon offset), under the ballast (waverley-station-structure.ts)
  {const m=own(paintMaterial(material('whiteSteel')));addCabRoadGrain(m);add(platforms,structure.fittings,m,'waverley-columns-and-furniture');} // wave 27 S3: the cab road's tarmac grain (waverley-station-structure.ts)
  // wave 26 S4: the turned pedestals in their own draw, the fittings' paint under a relief map (waverley-station-structure.ts WAVERLEY_W26_PEDESTAL)
@@ -158,7 +163,7 @@ structure.ironwork.append(fitted.overhead);structure.ironwork.append(fitted.ole)
  if(ground.heightAt){
   const {wall,paving:apron}=southWallBatches(ground as Pick<Terrain,'heightAt'>,WAVERLEY_ROOF_CUTOUTS,waverleyRailPieces(data));
   // Buff sandstone (R-wv1-b2, b3), its own coursed map (waverley-station-textures.ts `ashlar`); the paving dark grey, offset over the ground.
-  if(wall.triangles){const ashlar=stationTexture('ashlar'),m=own(new THREE.MeshLambertMaterial({color:ashlar?0xffffff:0xb3aa98,map:ashlar}));add(platforms,wall,m,'waverley-south-wall');
+  if(wall.triangles){const ashlar=stationTexture('ashlar'),m=roofSun(own(new THREE.MeshLambertMaterial({color:ashlar?0xffffff:0xb3aa98,map:ashlar})));add(platforms,wall,m,'waverley-south-wall');
    const pm=own(new THREE.MeshLambertMaterial({vertexColors:true,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}));add(platforms,apron,pm,'waverley-south-wall-paving');}
  }
  // The concourse units under the roof (their stone shares the block's sandstone) and the central block (waverley-station-block.ts),
@@ -230,5 +235,5 @@ structure.ironwork.append(fitted.overhead);structure.ironwork.append(fitted.ole)
  add(roofGroup,fitted.cages,own(cageMaterial()),'waverley-signal-cages');
  {const w=catenaryLines(fit.wires);if(w){geometries.add(w.geometry);own(w.material as THREE.Material);roofGroup.add(w);stats.drawCalls++;}}
  let disposed=false;
- return {platforms,roof:roofGroup,stats,omitBuildingIds:[...WAVERLEY_STATION_OMIT_IDS],dispose(){if(disposed)return;disposed=true;guideMap.dispose();openPoolMap?.dispose();clusterPoolMap?.dispose();for(const g of [platforms,roofGroup]){g.removeFromParent();g.clear();}for(const g of geometries)g.dispose();for(const m of owned)m.dispose();}};
+ return {platforms,roof:roofGroup,stats,omitBuildingIds:[...WAVERLEY_STATION_OMIT_IDS],dispose(){if(disposed)return;disposed=true;guideMap.dispose();sun?.cover.dispose();openPoolMap?.dispose();clusterPoolMap?.dispose();for(const g of [platforms,roofGroup]){g.removeFromParent();g.clear();}for(const g of geometries)g.dispose();for(const m of owned)m.dispose();}};
 }
