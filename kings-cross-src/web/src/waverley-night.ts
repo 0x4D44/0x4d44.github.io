@@ -731,7 +731,9 @@ export const WAVERLEY_W27_NIGHT={fill:[.026,.024,.022] as const,rails:0x474d55,f
 /* Pass 5 (own capture p4, MEASURED wv-platform-11-east night: the gaps x 0-450, y 600-800 35,34,36 against the pool x 600-700, y 600-700
  * at 59.4, 1.7x, BASE 2.2x; the floor there is mostly the fill): `fill` times about 0.62, for gaps near 27, warm. */
 /* Landing pass 2: `strip`, the share of the paving's fill (at its noise's middle) the guidance strip takes after dark, with the paving's night ambient cut. */
-export const WAVERLEY_W29_NIGHT={strip:.65,fill:[1.05,.87,.59] as const,moon:WAVERLEY_W29_PLATFORMS.tone.map(k=>1/k) as unknown as readonly [number,number,number]} as const;
+/* Pass 2c (own capture q2b: at .65 with its glow gone the strip read 11-12 against the paving's 23-26 at wv-platform-11-east y 760, a
+ * near-black stripe, MEASURED): `strip` 1.15, for about 0.8 of the paving beside it (its darker map keeps it under). */
+export const WAVERLEY_W29_NIGHT={strip:1.15,fill:[1.05,.87,.59] as const,moon:WAVERLEY_W29_PLATFORMS.tone.map(k=>1/k) as unknown as readonly [number,number,number]} as const;
 /* Pass 4 (w27 platforms p1 cmp score: the open platform away from pools, wv-north-bridge-side x 500-800, y 600-800, 15 -> 25 "plausible,
  * but flat"): `fall`: the fill scaled from fall[0] to full by soft world noise fall[1] m across (the paving's own flagWearNoise), so it
  * gathers and thins across the platform, not one even lift. ASSUMED. */

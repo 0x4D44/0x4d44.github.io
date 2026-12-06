@@ -55,5 +55,5 @@ test('W29 landing pass 2 night: the strip takes the paving\'s night ambient cut 
  assert.ok(!day.includes('waverley-w29-strip-night')&&night.includes('waverley-w29-strip-night-begin'));
  assert.ok(night.includes('reflectedLight.indirectDiffuse *= mix(1.0, 0.15, uStationLampLevel);'));
  assert.ok(/totalEmissiveRadiance = mix\(totalEmissiveRadiance, diffuseColor\.rgb\*vec3\([^)]*\),[^)]*\),[^)]*\)\), uStationLampLevel\);/.test(night),'its paint glow replaced by the fill after dark');
- assert.ok(WAVERLEY_W29_NIGHT.strip>0&&WAVERLEY_W29_NIGHT.strip<1,'under the paving\'s fill');
+ assert.ok(WAVERLEY_W29_NIGHT.strip>0&&WAVERLEY_W29_NIGHT.strip<=1.3,'about the paving\'s fill: its darker map keeps it under the paving');
 });
