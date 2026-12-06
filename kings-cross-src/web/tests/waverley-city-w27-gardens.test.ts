@@ -45,13 +45,17 @@ test('W27 C1/C6: the city block standing before the west curtain is left out, an
 
 test('W27 C3: the castle belt grouped into specimen trees, each one leaf colour, with a trunk under its front crown',()=>{
  const S=X.BELT_SPECIMEN as {cell:number;pull:number;edge:number;thick:number}|undefined;assert.ok(S,'BELT_SPECIMEN');
- const belt=trees.filter(t=>t.hung&&t.kind==='wood');assert.ok(belt.length>=150);
- type Gt={group?:{seed:number;shade:number};trunk?:true};
- assert.ok(belt.every(t=>(t as Gt).group),'every belt crown in a group');
- const groups=new Map<number,typeof belt>();for(const t of belt){const k=(t as Gt).group!.seed;groups.set(k,[...(groups.get(k)??[]),t]);}
- assert.ok(groups.size>=15&&groups.size<=belt.length/4,`${groups.size} specimen trees of ${belt.length} crowns`);
+ // re-pinned W31 (deliberate; both city baselines on 9f1ab05b: the belt still "a continuous wall of small cut-out blob crowns"): the
+ // belt's crowns are gathered into big park trees (BELT_CANOPY), each its own specimen with its trunk; the grouping below holds for the
+ // crowns left ungathered. MEASURED (Node): 39 park trees and 26 crowns in 15 groups, where 9f1ab05b had 153 crowns in 19 groups
+ type Gt={group?:{seed:number;shade:number};trunk?:true;canopy?:true};
+ const all=trees.filter(t=>t.hung&&t.kind==='wood'),belt=all.filter(t=>!(t as Gt).canopy);assert.ok(all.length>=50&&all.length-belt.length>=30,`${all.length} belt trees`);
+ assert.ok(all.every(t=>(t as Gt).group),'every belt crown in a group');
+ const groups=new Map<number,typeof belt>();for(const t of all){const k=(t as Gt).group!.seed;groups.set(k,[...(groups.get(k)??[]),t]);}
+ assert.ok(all.filter(t=>(t as Gt).canopy).every(t=>groups.get((t as Gt).group!.seed)!.length===1),'a park tree its own specimen');
+ assert.ok(groups.size>=15&&groups.size<=all.length,`${groups.size} specimen trees of ${all.length} crowns`);
  assert.ok(belt.some(t=>(t as Gt).group!.shade<1)&&belt.every(t=>(t as Gt).group!.shade>=1-S.edge-1e-9),'darker toward a group\'s edge');
- const carriers=belt.filter(t=>(t as Gt).trunk);assert.equal(carriers.length,groups.size,'one trunk a specimen');
+ const carriers=all.filter(t=>(t as Gt).trunk);assert.equal(carriers.length,groups.size,'one trunk a specimen');
  for(const [,g]of groups){const c=g.find(t=>(t as Gt).trunk)!;assert.ok(g.every(t=>t.y>=c.y),'the trunk under the front crown');}
  // drawn: the trunk count takes the carriers, and their bark is the palette's grey-brown
  let trunks:THREE.InstancedMesh|undefined;scene.group.traverse(o=>{if(o.name==='waverley-tree-trunks')trunks=o as THREE.InstancedMesh;});
@@ -81,7 +85,8 @@ test('W27 C3: the Scott lawn\'s bands fade out near the eye and the East lawn is
 test('W27 C3: the near path\'s joints by the Scott eye rounded; the tarmac edged and patched',()=>{
  const P=X.GARDEN_PATH_CURVE as {radius:number;eye:readonly number[];reach:number}|undefined;assert.ok(P,'GARDEN_PATH_CURVE');
  // re-pinned pass 2 (deliberate): 64 to 96, the reach and steps raised for the far corner, the program's loop gated to the segments' box
- const segs=G.gardenPathSegments();assert.ok(segs.length<=96);
+ // W31 re-pin (deliberate): 96 to 100, the Scott view's path branch (SCOTT_PATH_BRANCH, 4 pieces) so the near path curves on out of the frame
+ const segs=G.gardenPathSegments();assert.ok(segs.length<=100);
  // the joint at (-204, -4) is gone: no segment ends there, and a curve's pieces run between the cut ends
  assert.ok(!segs.some(([ax,az,bx,bz])=>Math.hypot(ax+204,az+4)<1e-6||Math.hypot(bx+204,bz+4)<1e-6),'the corner point cut');
  assert.ok(segs.some(([ax,az,bx,bz])=>Math.hypot(ax+204,az+4)<=P.radius+1e-6&&Math.hypot(bx+204,bz+4)<=P.radius+1e-6),'a curve piece near it');

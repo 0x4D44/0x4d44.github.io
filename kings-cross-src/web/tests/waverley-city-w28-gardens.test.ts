@@ -34,7 +34,9 @@ test('W28 C6: the crag\'s faces the fill reaches square on lifted, turned and we
 test('W28 C3: the belt\'s specimens fewer, each canopy drawn tighter and shaded toward its edge',()=>{
  const S=G.BELT_SPECIMEN as unknown as {cell:number;pull:number;edge:number};
  assert.ok(S.cell>=26&&S.pull>=.45&&S.edge>=.4,'BELT_SPECIMEN');
- const belt=trees.filter(t=>t.hung&&t.kind==='wood'),groups=new Set(belt.map(t=>t.group!.seed));
+ // re-pinned W31 (deliberate): the belt's park trees (BELT_CANOPY) are each their own specimen, so the count holds for the crowns left
+ // ungathered (MEASURED, Node: 15 groups of 26 crowns), and the park trees are fewer than b415d3d0's 153 crowns
+ const belt=trees.filter(t=>t.hung&&t.kind==='wood'&&!t.canopy),groups=new Set(belt.map(t=>t.group!.seed));
  // MEASURED (Node) on b415d3d0: 23 specimens of 153 belt crowns
  assert.ok(groups.size<23,`${groups.size} specimens of ${belt.length} crowns`);
  const H=Tr.CROWN_HALVES as unknown as {lit:number;shade:number};assert.ok(H.lit>=1.3&&H.shade<=.66,'CROWN_HALVES');

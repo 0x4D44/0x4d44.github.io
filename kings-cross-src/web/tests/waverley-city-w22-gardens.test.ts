@@ -32,7 +32,8 @@ test('W22 C3: the belt thinner and varied on the left and in the foreground; bef
  const H=(G as unknown as {ROCK_FOOT_THIN?:typeof G.ROCK_FOOT_THIN}).ROCK_FOOT_THIN;assert.ok(H,'ROCK_FOOT_THIN');
  const belt=trees.filter(t=>t.kind==='wood'&&t.hung&&inBox(t,G.ROCK_FOOT.box)),open=belt.filter(t=>t.x>H.west||t.y<H.low);
  // MEASURED (Node) with the thinning off: 198 belt trees, 93 of them on the left or the low ground
- assert.ok(open.length>=40&&open.length<=62,`${open.length} belt trees left on the left and low ground`);
+ // re-pinned W31 (deliberate): 40-62 to 20-62, the open belt's crowns gathered into park trees (BELT_CANOPY; MEASURED, Node: 25 left)
+ assert.ok(open.length>=20&&open.length<=62,`${open.length} belt trees left on the left and low ground`);
  const hs=open.map(t=>t.height),mean=hs.reduce((s,h)=>s+h,0)/hs.length,sd=Math.sqrt(hs.reduce((s,h)=>s+(h-mean)**2,0)/hs.length);
  assert.ok(sd>=2,`height spread ${sd.toFixed(2)} m`);
  // pass 2 (landing scorer, G/scores/waverley-w22-gardens-p1-cmp-score.md: the thinning bared the crag, C1 and C6 down): the crowns'
@@ -81,7 +82,8 @@ test('W22 C3: the East gardens\' paths are drawn from their mapped lines, narrow
  assert.ok(segs.some(([ax,az,bx,bz])=>ax===-308&&az===22&&Math.hypot(bx+204,bz+4)<=G.GARDEN_PATH_CURVE.radius+1e-6&&Math.abs((bz-az)*(-204-ax)-(bx-ax)*(-4-az))<1e-6*Math.hypot(104,26)*Math.hypot(bx-ax,bz-az)+1e-6),'the near path');
  // re-pinned W27 pass 2 (deliberate): 64 to 96, the far corner by the Scott view rounded (GARDEN_PATH_CURVE reach 115, steps 3: 84);
  // the program's loop now runs only inside the segments' own box, so the cost is the gardens' pixels alone
- assert.ok(segs.length>=30&&segs.length<=96,`${segs.length} segments`);
+ // W31 re-pin (deliberate): 96 to 100, the Scott view's path branch (SCOTT_PATH_BRANCH, 4 pieces) so the near path curves on out of the frame
+ assert.ok(segs.length>=30&&segs.length<=100,`${segs.length} segments`);
  assert.ok(2*P.half<P.width,'narrower than the painted band');
  const path=new THREE.Color(G.GROUND_COLOURS.path).convertLinearToSRGB();assert.ok(lum(P.tone)<lum([path.r,path.g,path.b])-.03,'darker than the painted path (both sRGB)');
  const cover=scene.group.getObjectByName('waverley-ground-cover') as THREE.Mesh,m=cover.material as THREE.Material;

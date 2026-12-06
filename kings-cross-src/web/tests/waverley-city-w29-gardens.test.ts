@@ -45,7 +45,8 @@ test('W29 C6: the Castle\'s rock and walls lifted by day in one exposure, gated 
 });
 
 test('W29 C3: the Scott path\'s dead end at (-112, -36) is curved into the path it meets',()=>{
- const segs=G.gardenPathSegments();assert.ok(segs.length<=96);
+ // W31 re-pin (deliberate): 96 to 100, the Scott view's path branch (SCOTT_PATH_BRANCH, 4 pieces) so the near path curves on out of the frame
+ const segs=G.gardenPathSegments();assert.ok(segs.length<=100);
  const end=(x:number,z:number)=>segs.some(([ax,az,bx,bz])=>Math.hypot(ax-x,az-z)<1e-6||Math.hypot(bx-x,bz-z)<1e-6);
  assert.ok(!end(-112,-36),'the square end cut back');
  const J=G.GARDEN_PATH_CURVE.join;assert.ok(segs.some(([ax,az,bx,bz])=>Math.hypot(ax+112,az+36)<=J.radius+1&&Math.hypot(bx+112,bz+36)<=J.radius+1),'a curve piece by it');

@@ -297,6 +297,11 @@ export const LEAF_SPRITES_KEY='waverley-leaf-sprites';
  *  the eye only, `near.within` m), `weight` of the way (own capture g1: in full the near crowns broke into separate balls), so its
  *  outline opens to sky between leaf masses; its colour and night tone are its own. */
 export const EAST_OPEN={box:[-340,-60,-80,160] as const,weight:.45} as const;
+/** W31 C3 (both city baselines, 9f1ab05b: wv-scott-monument's near crowns, x 0-300, y 190-520 and x 840-1280, y 600-780, "hard
+ *  polygons", "faceted blobs"): an East gardens' tree (EAST_OPEN) near enough that its leaves show (CANOPY_CLUMPS.leaf.detailPx) has
+ *  each clump's rim frayed `amp` of its radius by a noise `scale` cells across the clump, so the crown's outline breaks into leaf
+ *  sprays. ASSUMED. */
+export const EAST_FRAY={amp:.34,scale:6} as const;
 /** W27 pass 2 C3 (landing scorer, w27 p1: the castle view's crowns before the crag mostly mid-to-dark greens, flat-tone blobs; R-wv3-a:
  *  sunlit yellow-greens on the sun side, lit and shaded crown halves). By day, a castle-side tree's clumps (vLeafCastle) take a crown
  *  half: the screen-plane side of the crown toward the sun (the clump's own normal from the crown's centre against the first
@@ -321,7 +326,7 @@ export function leafSprites<M extends THREE.Material>(m:M):M{
  m.blending=THREE.CustomBlending;m.blendEquation=THREE.AddEquation;m.blendSrc=THREE.OneFactor;m.blendDst=THREE.ZeroFactor;m.blendSrcAlpha=THREE.ZeroFactor;m.blendDstAlpha=THREE.OneFactor;
  const before=m.onBeforeCompile,key=m.customProgramCacheKey(),C=LEAF_CLUMP,K=CANOPY_CLUMPS,f=(v:number)=>v.toFixed(3);
  m.onBeforeCompile=(sh,r)=>{before.call(m,sh,r);
-  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 leafCorner;\nvarying vec3 vLeafN0;\nvarying vec2 vLeafUV;\nvarying float vLeafSeed;\nvarying float vLeafInner;\nvarying float vLeafCastle;')
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 leafCorner;\nvarying vec3 vLeafN0;\nvarying vec2 vLeafUV;\nvarying float vLeafSeed;\nvarying float vLeafInner;\nvarying float vLeafCastle;\nvarying float vLeafEast;')
    .replace('#include <normal_vertex>',`vLeafN0 = normalize( transformedNormal );
 transformedNormal = normalize( normalize( transformedNormal ) + vec3( leafCorner.xy * ${f(C.tilt)}, 0.15 ) );
 #include <normal_vertex>`)
@@ -345,6 +350,8 @@ transformedNormal = normalize( normalize( transformedNormal ) + vec3( leafCorner
    leafOpenC = vLeafCastle;
    // W27 C3: the East gardens' near crowns (the Scott view's) opened the same way, their clumps only (EAST_OPEN)
    leafOpenC = max( leafOpenC, step( ${f(EAST_OPEN.box[0])}, leafO.x ) * step( leafO.x, ${f(EAST_OPEN.box[1])} ) * step( ${f(EAST_OPEN.box[2])}, leafO.z ) * step( leafO.z, ${f(EAST_OPEN.box[3])} ) * step( ${f(CANOPY_NIGHT.tree)}, length( leafMI[ 1 ].xyz ) ) * ${f(EAST_OPEN.weight)} );
+   // W31 C3: an East gardens' crown (EAST_OPEN, not castle-side) frayed at its rim near the eye (EAST_FRAY)
+   vLeafEast = step( 0.01, leafOpenC ) * ( 1.0 - vLeafCastle );
    float leafNearC = 1.0 - smoothstep( ${f(CANOPY_CLUMPS.near.within*.7)}, ${f(CANOPY_CLUMPS.near.within)}, length( leafO - cameraPosition ) );
    float leafSpreadC = mix( ${f(CANOPY_CLUMPS.spread)}, mix( ${f(CANOPY_CLUMPS.near.spread)}, ${f(CANOPY_CLUMPS.tall.spread)}, vLeafTall ), leafNearC );
    float leafSizeC = mix( ${f(CANOPY_CLUMPS.size)}, mix( ${f(CANOPY_CLUMPS.near.size)}, ${f(CANOPY_CLUMPS.tall.size)}, vLeafTall ), leafNearC );
@@ -355,7 +362,7 @@ transformedNormal = normalize( normalize( transformedNormal ) + vec3( leafCorner
   vLeafW = leafP; vLeafUV = leafCorner.xy; vLeafSeed = fract( dot( leafC, vec3( 0.1373, 0.2711, 0.4193 ) ) );
   vLeafInner = clamp( length( position ) / ${f(LEAF_SPRITES.reach)}, 0.0, 1.0 ); }`);
   sh.uniforms.uLeafNight=windowNight;
-  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vLeafN0;\nvarying vec2 vLeafUV;\nvarying float vLeafSeed;\nvarying float vLeafInner;\nvarying float vLeafCastle;\nuniform float uLeafNight;\nfloat leafAlpha = 1.0;')
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vLeafN0;\nvarying vec2 vLeafUV;\nvarying float vLeafSeed;\nvarying float vLeafInner;\nvarying float vLeafCastle;\nvarying float vLeafEast;\nuniform float uLeafNight;\nfloat leafAlpha = 1.0;')
    // W20 C3: the rim's coverage (LEAF_SOFT) is the fragment's alpha, which alphaToCoverage turns into MSAA samples
    .replace('#include <opaque_fragment>','diffuseColor.a *= leafAlpha;\n#include <opaque_fragment>')
    .replace('#include <color_fragment>',`#include <color_fragment>
@@ -374,6 +381,9 @@ transformedNormal = normalize( normalize( transformedNormal ) + vec3( leafCorner
   { float leafCastleNear = vLeafCastle * ( 1.0 - smoothstep( 1.0 / ${f(CANOPY_CLUMPS.leaf.detailPx[1])}, 1.0 / ${f(CANOPY_CLUMPS.leaf.detailPx[0])}, leafPx ) );
    leafCut = 0.5 + ( leafCut - 0.5 ) * mix( 1.0, ${f(CANOPY_CLUMPS.ragged)}, leafCastleNear );
    leafR -= leafCastleNear * ${f(CANOPY_CLUMPS.fray.amp)} * ( leafNoise( vec3( vLeafUV * ${f(CANOPY_CLUMPS.fray.scale)}, vLeafSeed * 17.0 + 4.4 ) ) - 0.5 ); }
+  // W31 C3: the East gardens' near crowns' rims frayed into leaves, no smooth blob outline (EAST_FRAY)
+  { float leafEastNear = vLeafEast * ( 1.0 - smoothstep( 1.0 / ${f(CANOPY_CLUMPS.leaf.detailPx[1])}, 1.0 / ${f(CANOPY_CLUMPS.leaf.detailPx[0])}, leafPx ) );
+   leafR -= leafEastNear * ${f(EAST_FRAY.amp)} * ( leafNoise( vec3( vLeafUV * ${f(EAST_FRAY.scale)}, vLeafSeed * 23.0 + 1.7 ) ) - 0.5 ); }
   // W20 C3: the rim soft, not a discard's stair-step: coverage ramps over LEAF_SOFT.px pixels across the old cut (alphaToCoverage)
   { float leafE = 1.0 - leafR + leafDetail * ${f(C.ragged)} * ( leafCut - 0.5 ) - ${f(C.edge)};
    leafAlpha = clamp( 0.5 + leafE / ( max( ${f(LEAF_SOFT.px)} * smoothstep( ${f(LEAF_SOFT.radiusPx[0])}, ${f(LEAF_SOFT.radiusPx[1])}, 1.0 / leafPx ), 1e-3 ) * leafPx ), 0.0, 1.0 ); // own capture (p1c): over fwidth( leafE ), the rim noise's own slope, a far crown's small clumps went half see-through (the overview's woods washed out); over the clump radius's span of a pixel the ramp stays px wide

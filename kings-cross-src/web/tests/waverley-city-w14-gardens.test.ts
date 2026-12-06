@@ -44,11 +44,13 @@ test('W14 C3: the rock-foot belt screens the lower slope of Castle Rock from Pri
 });
 
 test('W14 C3: the castle side\'s massed crowns come in broad, round and tall forms, none a massed conifer',()=>{
- const m=scene.group.getObjectByName('waverley-tree-crowns') as THREE.InstancedMesh,M=new THREE.Matrix4(),p=new THREE.Vector3(),q=new THREE.Quaternion(),s=new THREE.Vector3();
+ // re-pinned W31 (deliberate): the belt's park trees (BELT_CANOPY) are drawn with the garden crowns, so both draws are read, and the
+ // floor is every belt crown drawn (153 on 9f1ab05b; MEASURED, Node: 65 once gathered into park trees, which are round or broad)
+ const M=new THREE.Matrix4(),p=new THREE.Vector3(),q=new THREE.Quaternion(),s=new THREE.Vector3();
  const belt=trees.filter(t=>t.hung&&t.x<0&&t.kind==='wood');let flat=0,tall=0,n=0;
- for(let i=0;i<m.count;i++){m.getMatrixAt(i,M);M.decompose(p,q,s);const t=belt.find(b=>Math.hypot(b.x-p.x,b.z-p.z)<1e-3);if(!t)continue;n++;
+ for(const m of ['waverley-tree-crowns','waverley-garden-crowns'].map(k=>scene.group.getObjectByName(k) as THREE.InstancedMesh))for(let i=0;i<m.count;i++){m.getMatrixAt(i,M);M.decompose(p,q,s);const t=belt.find(b=>Math.hypot(b.x-p.x,b.z-p.z)<1e-3);if(!t)continue;n++;
   assert.ok(s.x>0,'not mirrored (a conifer)');const aspect=s.y/Math.max(s.x,s.z);/* a round crown is at least 0.85 (crownShape), a broad one from 0.62 */if(aspect<.82)flat++;if(aspect>1.5)tall++;}
- assert.ok(n>=150,`${n} belt crowns drawn`);assert.ok(flat>=.1*n,`${flat} of ${n} broad flat crowns`);assert.ok(tall>=.05*n,`${tall} of ${n} tall crowns`);
+ assert.ok(n>=belt.length&&n>=50,`${n} belt crowns drawn`);assert.ok(flat>=.1*n,`${flat} of ${n} broad flat crowns`);assert.ok(tall>=.05*n,`${tall} of ${n} tall crowns`);
 });
 
 test('W14 C4: bushes hang over the Calton crag\'s lip, where wv-calton-hill-d2 showed tan earth (x 150-235, y 320-360)',()=>{

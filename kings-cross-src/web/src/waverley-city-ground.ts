@@ -348,6 +348,13 @@ export const ROCK_FOOT_THIN={share:.45,vary:[.66,1] as [number,number],crag:[1.1
  *  group's crowns drawn into one canopy, so the gaps between trees open) and `edge` .3 to .42 (the shade inside a canopy, toward
  *  its edge, reads at native size). ASSUMED. */
 export const BELT_SPECIMEN={cell:28,jitter:.6,pull:.48,edge:.42,reach:.75,thick:2.2,fork:{at:.62,len:.55,radius:.55,lean:.5},bark:1,hue:[.35,1] as const,seed:171} as const; // own capture g1: a whole group at the blue-green end of the hue seed read teal, so a group's hue seed is held in `hue`
+/** W31 C3 (both city baselines, 9f1ab05b: the castle view's belt, x 380-1280, y 400-640, still "a continuous wall of small overlapping
+ *  cut-out blob crowns"; R-wv3-a: a few large distinct trees with lit and shaded masses and gaps through to the crag). Every specimen group
+ *  (BELT_SPECIMEN) of at least `min` crowns is replaced by one park tree: at the group's crown-weighted centre, its top the group's highest
+ *  (under ROCK_FOOT.cap), `size` m tall (the bank's limes and sycamores, GARDEN_BANK.size), its crown reaching out to cover the group's
+ *  crowns (`reach` of each member's radius past its centre) up to `spread` of its height (GARDEN_BANK.spread) and clear of every wall,
+ *  drawn with the garden crowns (14 leaf clumps) on the group's trunk. ASSUMED. */
+export const BELT_CANOPY={gather:6,min:2,size:[9,25] as [number,number],spread:.55,reach:.7,shift:.3,least:.8,seed:191} as const;
 /** The specimen group of a belt crown at (x, z) (BELT_SPECIMEN): its centre and a seed in [0, 1). */
 export function beltSpecimen(x:number,z:number):{cx:number;cz:number;seed:number}{
  const S=BELT_SPECIMEN,gx=Math.floor(x/S.cell),gz=Math.floor(z/S.cell);let best={cx:0,cz:0,seed:0},d=Infinity;
@@ -358,7 +365,7 @@ export function beltSpecimen(x:number,z:number):{cx:number;cz:number;seed:number
 export const crownDepth=(kind:'tree'|'wood'|'scrub')=>kind==='tree'?.42:.4;
 /** Ground slope in degrees from central differences over 2 m. */
 export const slopeOf=(ground:Pick<Terrain,'heightAt'>,x:number,z:number)=>{const dx=(ground.heightAt(x+2,z)-ground.heightAt(x-2,z))/4,dz=(ground.heightAt(x,z+2)-ground.heightAt(x,z-2))/4;return Math.atan(Math.hypot(dx,dz))*180/Math.PI;};
-export interface Tree {x:number;z:number;y:number;height:number;crown:number;kind:'tree'|'wood'|'scrub';/** W13: foliage to the ground (CALTON_CREST.depth), no trunk */full?:true;/** W13: a crag clump in its own linear colour (CragClump), drawn as a leaf-clump crown */tone?:readonly [number,number,number];/** W12: OSM leaf_type=needleleaved */needle?:true;/** W7: drawn with the rounded garden crowns (GARDEN_CROWN) */garden?:true;/** a hanging-wood tree (round 6: with its trunk, so the crown stands on the slope, not floats over it) */hanging?:true;/** W14: planted unseated on a crag face (ROCK_FOOT, CALTON_LIP) */hung?:true;/** W19: a birch (BIRCH_SPECIMEN): the tall narrow form and the birch bark */birch?:true;/** W27: a belt crown's specimen group (BELT_SPECIMEN): its seed and its shade toward the group's edge */group?:{seed:number;shade:number};/** W27: a full crown that still draws its trunk (BELT_SPECIMEN) */trunk?:true}
+export interface Tree {x:number;z:number;y:number;height:number;crown:number;kind:'tree'|'wood'|'scrub';/** W13: foliage to the ground (CALTON_CREST.depth), no trunk */full?:true;/** W13: a crag clump in its own linear colour (CragClump), drawn as a leaf-clump crown */tone?:readonly [number,number,number];/** W12: OSM leaf_type=needleleaved */needle?:true;/** W7: drawn with the rounded garden crowns (GARDEN_CROWN) */garden?:true;/** a hanging-wood tree (round 6: with its trunk, so the crown stands on the slope, not floats over it) */hanging?:true;/** W14: planted unseated on a crag face (ROCK_FOOT, CALTON_LIP) */hung?:true;/** W19: a birch (BIRCH_SPECIMEN): the tall narrow form and the birch bark */birch?:true;/** W27: a belt crown's specimen group (BELT_SPECIMEN): its seed and its shade toward the group's edge */group?:{seed:number;shade:number};/** W27: a full crown that still draws its trunk (BELT_SPECIMEN) */trunk?:true;/** W31: a belt specimen group drawn as one park tree (BELT_CANOPY) */canopy?:true}
 /** A scene's own woodland (Perth's Kinnoull Hill; Waverley passes none): a height factor per massed tree (`size`), a veto on a placed
  *  massed tree (`keep`: clumps and gaps, open sightlines), its leaf colour (`tone`), and scrub placed at given points (`gorse`). */
 export interface Woodland {size?(x:number,z:number,kind:'wood'|'scrub'):number;keep?(t:Tree):boolean;tone?(t:Tree,col:THREE.Color):void;gorse?:readonly Pt[]}
@@ -556,6 +563,26 @@ export function placeTrees(ground:Pick<Terrain,'heightAt'>,footprints:Footprints
      if(open(t)&&ny>=R.bottom&&!(inBox({x:nx,z:nz},LAWN_OPEN.box)&&ny<LAWN_OPEN.top)&&footprints.clearance(nx,nz,t.crown)>=Math.min(1,t.crown)&&!beltSegs.some(([p,q])=>segDist(nx,nz,p,q)<near)){t.x=nx;t.z=nz;t.crown=Math.min(t.crown,footprints.clearance(nx,nz,t.crown));t.y=Math.min(t.y,ny);}
      t.group={seed:g.seed,shade:1-S.edge*Math.min(1,Math.max(0,(Math.hypot(t.x-g.cx,t.z-g.cz)/(S.cell*.5)-S.reach*.5)/(1-S.reach*.5)))};
      const f=front.get(g.seed);if(!f||t.y<f.y)front.set(g.seed,t);}
+    for(const t of front.values())t.trunk=true;}
+   // W31 C3: the belt's crowns gathered into big park trees (BELT_CANOPY)
+   {const C=BELT_CANOPY,belt=out.slice(n).filter(t=>t.kind==='wood').sort((p,q)=>q.y+q.height-p.y-p.height||p.x-q.x||p.z-q.z);
+    const gone=new Set<Tree>(),made:Tree[]=[];
+    for(const s of belt){if(gone.has(s))continue;const g=belt.filter(t=>!gone.has(t)&&Math.hypot(t.x-s.x,t.z-s.z)<=C.gather);if(g.length<C.min)continue;
+     let w=0,mx=0,mz=0;for(const t of g){const a=t.crown*t.crown;w+=a;mx+=t.x*a;mz+=t.z*a;}mx/=w;mz/=w;
+     const big=Math.max(...g.map(t=>t.crown)),top=Math.min(R.cap,Math.max(...g.map(t=>t.y+t.height)));
+     // the centre, or (a wall near it) the member's place nearest it that leaves the widest crown
+     let best:{cx:number;cz:number;y:number;height:number;crown:number}|undefined;
+     for(const [cx,cz]of [[mx,mz],...g.map(t=>[t.x,t.z])]){const y=ground.heightAt(cx,cz),height=Math.min(C.size[1],Math.max(C.size[0],top-y));
+      const want=Math.min(height*C.spread,Math.max(big,...g.map(t=>Math.hypot(t.x-cx,t.z-cz)+t.crown*C.reach))),crown=Math.min(want,footprints.clearance(cx,cz,want));
+      if(!best||crown-Math.hypot(cx-mx,cz-mz)*C.shift>best.crown-Math.hypot(best.cx-mx,best.cz-mz)*C.shift)best={cx,cz,y,height,crown};}
+     if(!best||best.crown<big*C.least)continue; // a wall too near: the crowns stay as they were
+     for(const t of g)gone.add(t);
+     const {cx,cz,y,height,crown}=best;
+     made.push({x:cx,z:cz,y,height,crown,kind:'wood',full:true,hung:true,trunk:true,garden:true,canopy:true,group:{seed:hash(cx,cz,C.seed),shade:1}});}
+    const keep=out.slice(n).filter(t=>!gone.has(t));out.length=n;out.push(...keep,...made);
+    // a group whose trunk went into a park tree takes it on its lowest-footed crown left (BELT_SPECIMEN: one trunk a specimen)
+    const front=new Map<number,Tree>();for(const t of keep)if(t.kind==='wood'&&t.group){const f=front.get(t.group.seed);if(!f||t.y<f.y)front.set(t.group.seed,t);}
+    for(const t of keep)if(t.trunk&&t.group&&front.get(t.group.seed)!==t)delete t.trunk;
     for(const t of front.values())t.trunk=true;}}
   // W18 C3: the rhododendron bank along the tree foot (GARDEN_FOOT.band)
   {const F=GARDEN_FOOT,B=F.band,[fx0,fx1,fz0,fz1]=F.box,n=out.length;
@@ -799,6 +826,13 @@ export const gardenPath=(p:{width:number;line:readonly Pt[]}):boolean=>{const [x
  *  `reach` m of the eye, is cut back `radius` m (at most `share` of its last segment) and joined to the other path in a quadratic curve
  *  through the nearest point on it, ending `radius` m along it in the direction it was heading, so the two meet in one smooth fork. ASSUMED. */
 export const GARDEN_PATH_CURVE={radius:9,share:.45,turn:[3,80] as const,steps:3,eye:[-240,10] as Pt,reach:115,join:{snap:4,reach:145,radius:10,steps:3}} as const;
+/** W31 C3 (both city baselines, 9f1ab05b: in wv-scott-monument the near path "ends in an angular stub", x 1000-1072, y 730-770;
+ *  MEASURED, Node raycast from the Scott eye: the mapped path from (-204, -4) runs on toward (-136, -26) almost along the line of sight
+ *  and drops behind the lawn's crest some 60 m out, so its two edges meet in a point; R-wv3-b's path curves on out of the frame). A
+ *  branch leaves the near path at `from` (on its mapped line, past the corner's rounding) and curves through `via` into the mapped path
+ *  from (-170, 12) to (-134, -4) at `to`, in `steps` pieces, drawn as the gardens' paths are: MEASURED, it runs from x 1040, y 758 to
+ *  the frame's foot at x ~1220. The link itself is ASSUMED (not mapped). */
+export const SCOTT_PATH_BRANCH={from:[-190.4,-8.4] as Pt,via:[-168,-12] as Pt,to:[-152,4] as Pt,steps:4} as const;
 export const gardenPathSegments=(L:Landuse=WAVERLEY_LANDUSE):[number,number,number,number][]=>{
  const raw=L.paths.filter(gardenPath).flatMap(p=>p.line.slice(1).map((b,i)=>[p.line[i][0],p.line[i][1],b[0],b[1]] as [number,number,number,number]).filter(([ax,az,bx,bz])=>Math.hypot(bx-ax,bz-az)>.01));
  const C=GARDEN_PATH_CURVE,key=(x:number,z:number)=>`${x.toFixed(2)},${z.toFixed(2)}`,at=new Map<string,[number,0|1][]>();
@@ -825,6 +859,9 @@ export const gardenPathSegments=(L:Landuse=WAVERLEY_LANDUSE):[number,number,numb
   out[i][e*2]=pa[0];out[i][e*2+1]=pa[1];
   const q=(t:number)=>[(1-t)*(1-t)*pa[0]+2*(1-t)*t*c[0]+t*t*pb[0],(1-t)*(1-t)*pa[1]+2*(1-t)*t*c[1]+t*t*pb[1]];
   for(let s=0;s<J.steps;s++){const a=q(s/J.steps),b=q((s+1)/J.steps);extra.push([a[0],a[1],b[0],b[1]]);}}
+ // W31 C3: the near path's branch curving off to the right, out of the Scott view's frame (SCOTT_PATH_BRANCH)
+ if(L===WAVERLEY_LANDUSE){const B=SCOTT_PATH_BRANCH,q=(t:number)=>[0,1].map(k=>(1-t)*(1-t)*B.from[k]+2*(1-t)*t*B.via[k]+t*t*B.to[k]);
+  for(let s=0;s<B.steps;s++){const a=q(s/B.steps),b=q((s+1)/B.steps);extra.push([a[0],a[1],b[0],b[1]]);}}
  return [...out,...extra];
 };
 export function groundCrisp<M extends THREE.MeshLambertMaterial>(m:M):M{
@@ -1189,7 +1226,8 @@ export function buildWaverleyCityGround(ground:Terrain,footprints:Footprints,LAN
   // shows broadleaf only): a mapped or garden tree in West Princes Street Gardens or the rock-foot belt (CASTLE_BROADLEAF) draws no
   // species conifer; an OSM needleleaved tree there is still one (SOURCED)
   const broadleafOnly=(t:Tree)=>wv&&CASTLE_BROADLEAF&&(inBox(t,ROCK_FOOT.box)||inWestGardens(t.x,t.z,LANDUSE));
-  const formOf=(t:Tree)=>t.birch?crownShape(hash(t.x,t.z,41),hash(t.x,t.z,42),.93,.5,SPECIES.conifer.share+SPECIES.broad.share):crownShape(hash(t.x,t.z,41),hash(t.x,t.z,42),hash(t.x,t.z,43),hash(t.x,t.z,44),t.kind==='tree'||t.garden?(broadleafOnly(t)?SPECIES.conifer.share+hash(t.x,t.z,48)*(1-SPECIES.conifer.share):hash(t.x,t.z,48)):castleSide(t)?SPECIES.conifer.share+hash(t.x,t.z,48)*(1-SPECIES.conifer.share):undefined,!!t.needle);
+  // W31 C3: a belt park tree (BELT_CANOPY) is round or broad, never the tall narrow form (its crown is what covers the group it replaced)
+  const formOf=(t:Tree)=>t.birch?crownShape(hash(t.x,t.z,41),hash(t.x,t.z,42),.93,.5,SPECIES.conifer.share+SPECIES.broad.share):crownShape(hash(t.x,t.z,41),hash(t.x,t.z,42),t.canopy?Math.min(hash(t.x,t.z,43),.84):hash(t.x,t.z,43),hash(t.x,t.z,44),t.kind==='tree'||t.garden?(broadleafOnly(t)?SPECIES.conifer.share+hash(t.x,t.z,48)*(1-SPECIES.conifer.share):hash(t.x,t.z,48)):castleSide(t)?SPECIES.conifer.share+hash(t.x,t.z,48)*(1-SPECIES.conifer.share):undefined,!!t.needle);
   const crownsOf=(list:Tree[],geo:THREE.BufferGeometry,name:string,mat:THREE.Material=leaf)=>{
    const crowns=new THREE.InstancedMesh(geo,mat,list.length);
    list.forEach((t,i)=>{const r=hash(t.x,t.z,7),ch=t.height*(t.full&&!t.trunk?CALTON_CREST.depth:crownDepth(t.kind)); // W27: a specimen's trunk carrier (BELT_SPECIMEN) a crown over its bole
