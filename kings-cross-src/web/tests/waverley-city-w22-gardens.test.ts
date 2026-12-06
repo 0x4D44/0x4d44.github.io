@@ -79,7 +79,9 @@ test('W22 C3: the East gardens\' paths are drawn from their mapped lines, narrow
  // re-pinned W27 (deliberately; both city baselines on 1abe832f: the near path's "hard angular kink", R-wv3-b's smooth curve): the
  // joints near the Scott eye are rounded (GARDEN_PATH_CURVE), so the near path's segment runs from (-308, 22) toward (-204, -4) and
  // stops short of it by at most the curve's radius; same mapped line otherwise
- assert.ok(segs.some(([ax,az,bx,bz])=>ax===-308&&az===22&&Math.hypot(bx+204,bz+4)<=G.GARDEN_PATH_CURVE.radius+1e-6&&Math.abs((bz-az)*(-204-ax)-(bx-ax)*(-4-az))<1e-6*Math.hypot(104,26)*Math.hypot(bx-ax,bz-az)+1e-6),'the near path');
+ // W35 re-pin (deliberate; both city baselines on 27fa62cf: the Scott path "ends in a point" at the lawn's crest): the branch now leaves
+ // the near path on this same mapped line at SCOTT_PATH_BRANCH.from, 13 m short of (-204, -4), so the segment may end there instead
+ assert.ok(segs.some(([ax,az,bx,bz])=>ax===-308&&az===22&&(Math.hypot(bx+204,bz+4)<=G.GARDEN_PATH_CURVE.radius+1e-6||Math.hypot(bx-G.SCOTT_PATH_BRANCH.from[0],bz-G.SCOTT_PATH_BRANCH.from[1])<1e-6)&&Math.abs((bz-az)*(-204-ax)-(bx-ax)*(-4-az))<1e-6*Math.hypot(104,26)*Math.hypot(bx-ax,bz-az)+1e-6),'the near path');
  // re-pinned W27 pass 2 (deliberate): 64 to 96, the far corner by the Scott view rounded (GARDEN_PATH_CURVE reach 115, steps 3: 84);
  // the program's loop now runs only inside the segments' own box, so the cost is the gardens' pixels alone
  // W31 re-pin (deliberate): 96 to 100, the Scott view's path branch (SCOTT_PATH_BRANCH, 4 pieces) so the near path curves on out of the frame
