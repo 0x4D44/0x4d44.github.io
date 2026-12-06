@@ -10,13 +10,14 @@ import { WAVERLEY_LEVELS } from './waverley-mesh.ts';
 type Frame = { length: number; west: Pt[]; east: Pt[]; at(s: number, t: number): Pt; width(s: number): number };
 
 /** Both scorers, gap 1 (Mound x 220-1280 y 487-560): R-wv2-b's pale columns under the girder's edge do not read, only dark set-back ones.
- *  One column at the west edge of each of the six support lines, `out` m outside the deck edge so it stands in front of the under-deck veil
+ *  One column at the west edge of five of the six support lines (pass 2, the LAND score: the second line's, at s 28.1, pierced a platform
+ *  canopy and no point the rule allows there clears it, MEASURED 0.23 m at most from its edge; the first moved from 16 off another's valance), `out` m outside the deck edge so it stands in front of the under-deck veil
  *  (WAVERLEY_BRIDGE_SHADE, 0.15 m in), from the platform to the girder plate's foot. Stations `s` (m from the north end): where
  *  WAVERLEY_BRIDGE_COLUMN.allowed holds on the edge (lead ruling 2026-11-09; MEASURED against the drawn platforms and tracks, tested).
  *  R-wv2-b MEASURED: the columns 8-10 px of 1600 wide, median about sRGB 155,130,107 against the girder's 157,133,114, so they take the girder's paint a
  *  little lighter and its extra sun. Radii and heights ASSUMED, photo-scaled; each a tapered octagon (HES LB30270: octagonal, tapering) on
  *  a splayed square foot under a splayed square head: 32 triangles. */
-export const WAVERLEY_FRONT_COLUMN = { s: [16, 28.1, 56.5, 61.9, 75.25, 86] as readonly number[], out: 0.1, foot: 0.27, neck: 0.24, base: 0.4, baseHeight: 0.7, head: 0.42, headHeight: 0.55, colour: 0xd3bca4 } as const;
+export const WAVERLEY_FRONT_COLUMN = { s: [16.3, 56.5, 61.9, 75.25, 86] as readonly number[], out: 0.1, foot: 0.27, neck: 0.24, base: 0.4, baseHeight: 0.7, head: 0.42, headHeight: 0.55, colour: 0xd3bca4 } as const;
 export function frontColumns(b: Batch, f: Frame, deck: (p: Pt) => number): { x: number; z: number; bottom: number; top: number }[] {
   const K = WAVERLEY_FRONT_COLUMN, colour = rgb(K.colour), from = b.count;
   const m0 = f.at(f.length / 2, 0), m1 = f.at(f.length / 2, 1), out = unit([m0[0] - m1[0], 0, m0[1] - m1[1]]), phase = Math.atan2(out[2], out[0]);

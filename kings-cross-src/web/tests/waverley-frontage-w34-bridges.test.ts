@@ -9,6 +9,9 @@ import {buildWaverleyScene,waverleyTrackSegments} from '../src/waverley-scene.ts
 import {createWaverleyGlow} from '../src/waverley-night.ts';
 import {BRIDGE_COLOURS,WAVERLEY_BRIDGE,WAVERLEY_BRIDGE_COLUMN,WAVERLEY_BRIDGE_SHADE,WAVERLEY_GIRDER_PLATE} from '../src/waverley-frontage-bridges.ts';
 import {WAVERLEY_FRONT_COLUMN,WAVERLEY_PARAPET_NIGHT_W34,bridgeWeatherW34,parapetNightW34} from '../src/waverley-bridges-w34.ts';
+import {WAVERLEY_FOOTBRIDGE_FOOTPRINTS,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_STATION_ROOF_ID,waverleyStationRoof} from '../src/waverley-station.ts';
+import {waverleyStationPlan} from '../src/waverley-station-structure.ts';
+import {waverleyWestCanopies} from '../src/waverley-furniture.ts';
 import {WAVERLEY_LEVELS} from '../src/waverley-mesh.ts';
 import {rgb} from '../src/materials.ts';
 import {Glsl,Mat} from './glsl.ts';
@@ -18,10 +21,15 @@ after(()=>scene.dispose());
 const mesh=scene.parts.buildings.getObjectByName('waverley-frontage-structure') as THREE.Mesh;
 const wb=scene.group.getObjectByName('waverley-frontage')!.userData.frontage.waverleyBridge as {frame:{length:number;at(s:number,t:number):Pt;width(s:number):number};deck:(p:Pt)=>number;front:{x:number;z:number;bottom:number;top:number}[]};
 
-test('wave 34 F4: six pale columns at the girder line, in front of the veil, each where the platform rule allows one',()=>{
+test('wave 34 F4: five pale columns at the girder line, in front of the veil, each where the platform rule allows one, clear of the canopies',()=>{
  const data=unpackWaverleyScene(sceneFile as never),platforms=data.platforms.map(p=>p.path as Pt[]),tracks=waverleyTrackSegments(data).map(([a,b,c,d])=>[[a,b],[c,d]] as [Pt,Pt]);
  const K=WAVERLEY_FRONT_COLUMN,f=wb.frame;
- assert.equal(wb.front.length,6,'one a support line');
+ // pass 2 (the LAND score: one column pierced a canopy's roof and one grazed a valance): 0.2 m or more of air between shaft and canopy
+ const roof=waverleyStationRoof(data.roofs.find(r=>r.id===WAVERLEY_STATION_ROOF_ID))!,canopies=waverleyWestCanopies(waverleyStationPlan(data,roof,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_FOOTBRIDGE_FOOTPRINTS));
+ assert.equal(canopies.length,5);
+ for(const c of wb.front)for(const {a,b,halfWidth} of canopies){const L=Math.hypot(b[0]-a[0],b[1]-a[1]),u=[(b[0]-a[0])/L,(b[1]-a[1])/L],along=(c.x-a[0])*u[0]!+(c.z-a[1])*u[1]!,across=Math.abs((c.z-a[1])*u[0]!-(c.x-a[0])*u[1]!),gap=Math.max(-along,along-L,across-halfWidth);
+  assert.ok(gap>=K.foot+.2,`column at ${c.x.toFixed(1)},${c.z.toFixed(1)}: axis ${gap.toFixed(2)} m from a canopy's edge`);}
+ assert.equal(wb.front.length,5,'five of the six support lines');
  assert.ok(K.base<=WAVERLEY_BRIDGE_COLUMN.base,'its base inside the rule\'s');
  wb.front.forEach((c,i)=>{
   assert.ok(WAVERLEY_BRIDGE_COLUMN.allowed([c.x,c.z],platforms,tracks),`column ${i}: on a platform, off the edge zone, clear of the trains`);
@@ -32,7 +40,7 @@ test('wave 34 F4: six pale columns at the girder line, in front of the veil, eac
  });
  const c=mesh.geometry.getAttribute('color'),sun=mesh.geometry.getAttribute('bridgeSun'),want=rgb(K.colour);let n=0,lit=0;
  for(let i=0;i<c.count;i++)if([c.getX(i),c.getY(i),c.getZ(i)].every((v,k)=>Math.abs(v-want[k]!)<1e-5)){n++;if(Math.abs(sun.getX(i)-WAVERLEY_BRIDGE.lean.girder)<1e-6)lit++;}
- assert.equal(n,6*64,'192 triangles in all');assert.ok(lit>=6*12,'the faces toward the Mound take the girder\'s sun');
+ assert.equal(n,5*64,'160 triangles in all');assert.ok(lit>=5*12,'the faces toward the Mound take the girder\'s sun');
  assert.ok(rgb(K.colour).every((v,k)=>v>3*rgb(BRIDGE_COLOURS.column)[k]!),'pale against the dark set-back columns');
 });
 
