@@ -402,12 +402,13 @@ function bar(batch:Batch,a:V3,b:V3,w:number,h:number,color:Rgb,skip:readonly ('u
  }
 }
 /** A Warren lattice girder from a to b (plan), its top at `top`: two chords and diagonals at 45 degrees. */
-export function latticeGirder(batch:Batch,a:Pt,b:Pt,top:number,depth:number,color:Rgb):void{
+export function latticeGirder(batch:Batch,a:Pt,b:Pt,top:number,depth:number,color:Rgb,panelled?:number):void{
  const S=WAVERLEY_STRUCTURE,len=Math.hypot(b[0]-a[0],b[1]-a[1]);if(len<.5)return;
  const yt=top-S.chordDepth/2,yb=top-depth+S.chordDepth/2,p=(s:number,y:number):V3=>[a[0]+(b[0]-a[0])*s,y,a[1]+(b[1]-a[1])*s];
  // Square panels, each crossed by both diagonals, a vertical at every panel point (the doubled lattice of R-wv1-b3). The verticals sit
  // between the chords; the diagonals run chord face to chord face.
- const n=Math.max(1,Math.round(len/(depth-S.chordDepth))),yi=yt-S.chordDepth/2,yo=yb+S.chordDepth/2;
+ // Wave 35: as many as a girder `panelled` m long has, so a girder run on into its wall (waverleyW35GirderEnd) costs no more steel.
+ const n=Math.max(1,Math.round((panelled??len)/(depth-S.chordDepth))),yi=yt-S.chordDepth/2,yo=yb+S.chordDepth/2;
  // Wave 12 (WAVERLEY_W12_RIVETS): the chords' u counts panels (n along the chord), so their rivet groups sit on the panel points.
  bar(batch,p(0,yt),p(1,yt),S.chordWidth,S.chordDepth,color,[],'rivet',n);bar(batch,p(0,yb),p(1,yb),S.chordWidth,S.chordDepth,color,[],'rivet',n);
  // The flats are thin plates: their two broad faces only (their 0.08 m edges are left out, which halves the lattice's triangles).
@@ -1173,7 +1174,7 @@ function structureBatches(plan:WaverleyStationPlan,detail:boolean):WaverleyStruc
  const capitalAt:V3[]=[],cladding=new Batch(),gableCladding=new Batch(),ironwork=new Batch({colored:true,uv:detail});if(detail)shaded=ironwork;
  const secondary=new Batch({colored:true,uv:detail}),fittings=new Batch({colored:true,uv:false}),pedestals=new Batch({colored:true}),edges=new Batch({colored:true,uv:detail}),faces=new Batch(),tactile=new Batch({colored:true}),guide=new Batch({colored:true}),lip=new Batch({colored:true,uv:detail}),ramps=new Batch();
  const deck=WAVERLEY_LEVELS.platform,underGirder=S.platformGirderTop-S.platformGirderDepth;
- {const t=WAVERLEY_W28_GIRDER.transverse,dark:Rgb=[C.iron[0]*t,C.iron[1]*t,C.iron[2]*t];for(const [x,z0,z1]of plan.gutters)latticeGirder(ironwork,[x,z0],[x,detail?waverleyW35GirderEnd(plan,x,z1):z1],S.gutterGirderTop,S.gutterGirderDepth,dark);} // wave 28 (WAVERLEY_W28_GIRDER)
+ {const t=WAVERLEY_W28_GIRDER.transverse,dark:Rgb=[C.iron[0]*t,C.iron[1]*t,C.iron[2]*t];for(const [x,z0,z1]of plan.gutters)latticeGirder(ironwork,[x,z0],[x,detail?waverleyW35GirderEnd(plan,x,z1):z1],S.gutterGirderTop,S.gutterGirderDepth,dark,z1-z0);} // wave 28 (WAVERLEY_W28_GIRDER)
  // wave 20 (WAVERLEY_W20_STEEL.gutter): the valley gutter over each gutter girder, the foot of the fold
  // (in the secondary steel: all white iron, its sides not shaded as the girders' webs; each end drawn back from a bridge's cut-out or
  // the roof's holes until both its corners clear them, as the gutter is wider than the girder whose run ends on that edge)

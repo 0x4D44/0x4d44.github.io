@@ -52,12 +52,13 @@ test('W35 S1: rails on the near ridges and a railed deck round a taller hut, und
 });
 
 test('W35 S2: every gutter girder at the gable wall runs into the wall, and no further',()=>{
- const plan=waverleyStationPlan(data,roof,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_FOOTBRIDGE_FOOTPRINTS),relief=gableWallBatches(roof.outer,waverleyRailPieces(data),WAVERLEY_ROOF_CUTOUTS).relief.positions;
+ const plan=waverleyStationPlan(data,roof,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_FOOTBRIDGE_FOOTPRINTS),relief=gableWallBatches(roof.outer,waverleyRailPieces(data),WAVERLEY_ROOF_CUTOUTS).corbels.positions;
  const q=waverleyStructureBatches(plan,{detail:true}).ironwork.positions,S=WAVERLEY_STRUCTURE;let n=0;
  for(const [x,,z1]of plan.gutters){const end=waverleyW35GirderEnd(plan,x,z1);if(end===z1)continue;n++;
   const past=end-z1;assert.ok(past>.7&&past<1.3,`x ${x} runs on ${past}`);
   let m=-Infinity;for(let i=0;i<q.length;i+=3)if(Math.abs(Math.abs(q[i]!-x)-S.chordWidth/2)<1e-3&&Math.abs(q[i+2]!-end)<1)m=Math.max(m,q[i+2]!);
   assert.ok(Math.abs(m-end)<1e-3,`the girder at x ${x} is drawn to ${m}, wanted ${end}`);}
+ assert.equal(waverleyStructureBatches(plan,{detail:true}).ironwork.triangles,57616,'no more steel than wave 34 (MEASURED)');
  let corbels=0;for(let i=1;i<relief.length;i+=3)if(Math.abs(relief[i]!-WAVERLEY_W35_CORBEL.profile[0][1])<1e-9)corbels++;
  assert.equal(corbels%4,0);assert.ok(corbels>=8*4,`corbels under the girders: ${corbels}`);
  assert.equal(n,14,'every girder along the wall, x -48 to 108');

@@ -467,7 +467,7 @@ export function roofFurnitureBatch(outer:readonly Pt[],holes:readonly (readonly 
  // Wave 35: the near ridges' rails
  {const R=WAVERLEY_W35_ROOF_KIT.ridge,foot=profile.gutter+profile.rise,y=foot+R.height;
   for(const x of R.at)for(const [f0,f1]of footprintRuns(outer,blocked,x)){
-   const za=f0+U.edge,zb=f1-U.edge,gap=[Kg.z-R.clear,Kg.z+R.clear] as const;
+   const za=f0+U.edge+R.bar/2,zb=f1-U.edge-R.bar/2,gap=[Kg.z-R.clear,Kg.z+R.clear] as const;
    for(const [a,b]of za<gap[0]&&zb>gap[1]?[[za,gap[0]],[gap[1],zb]]:[[za,zb]]){
     if(b!-a!<2)continue;
     rails.poly([[x,y-R.bar,a!],[x,y-R.bar,b!],[x,y,b!],[x,y,a!]],undefined,{facing:[1,0,0],color:R.tone});
@@ -1541,10 +1541,10 @@ float w35Noise( vec2 p ) {
 }
 /** The gable-edge wall (WAVERLEY_GABLE_WALL): `wall` textured in plan metres (u along the wall, v the height: waverley-station-textures.ts
  *  `arcade`), `rail` the railing, vertex-coloured; `relief` the arcade's mouldings on the outer face (WAVERLEY_W11_ARCADE_RELIEF),
- *  vertex-coloured. `tracks` are the track centrelines the wall keeps clear of. */
-export function gableWallBatches(outer:readonly Pt[],tracks:readonly (readonly [Pt,Pt])[],cutouts:readonly (readonly Pt[])[]=[]):{wall:Batch;rail:Batch;relief:Batch}{
- const W=WAVERLEY_GABLE_WALL,R=WAVERLEY_W11_ARCADE_RELIEF,wall=new Batch(),rail=new Batch({colored:true}),relief=new Batch({colored:true}),ring=clean(outer),path=gableEdgePath(outer);
- if(!path.length)return {wall,rail,relief};
+ *  vertex-coloured; `corbels` the girders' seats on the inner face (WAVERLEY_W35_CORBEL). `tracks` are the track centrelines the wall keeps clear of. */
+export function gableWallBatches(outer:readonly Pt[],tracks:readonly (readonly [Pt,Pt])[],cutouts:readonly (readonly Pt[])[]=[]):{wall:Batch;rail:Batch;relief:Batch;corbels:Batch}{
+ const W=WAVERLEY_GABLE_WALL,R=WAVERLEY_W11_ARCADE_RELIEF,wall=new Batch(),rail=new Batch({colored:true}),relief=new Batch({colored:true}),corbels=new Batch({colored:true}),ring=clean(outer),path=gableEdgePath(outer);
+ if(!path.length)return {wall,rail,relief,corbels};
  const segDist=(p:Pt,[a,b]:readonly [Pt,Pt])=>{const dx=b[0]-a[0],dz=b[1]-a[1],L=dx*dx+dz*dz,t=L?Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dz)/L)):0;return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dz);};
  const clearAt=(p:Pt)=>tracks.every(s=>segDist(p,s)>=W.envelope);
  let u=0;
@@ -1592,8 +1592,8 @@ export function gableWallBatches(outer:readonly Pt[],tracks:readonly (readonly [
    if(f===0){const C=WAVERLEY_W35_CORBEL,P=WAVERLEY_ROOF_PROFILE,xa=at(s0,inner)[0],xb=at(s1,inner)[0];
     for(let k=Math.ceil((Math.min(xa,xb)+C.half-P.phase)/P.pitch);P.phase+k*P.pitch<Math.max(xa,xb)-C.half;k++){
      const s=s0+(s1-s0)*(P.phase+k*P.pitch-xa)/(xb-xa),q=(ds:number,o:number,y:number):V3=>{const p=at(s+ds,inner-o);return [p[0],y,p[1]];},h=C.half,pf=C.profile,last=pf[pf.length-1]!;
-     for(let j=1;j<pf.length;j++){const [o0,ya]=pf[j-1]!,[o1,yb]=pf[j]!,k=yb-ya,m=o0-o1;relief.poly([q(-h,o0,ya),q(h,o0,ya),q(h,o1,yb),q(-h,o1,yb)],undefined,{facing:[-nrm[0]*k,m,-nrm[1]*k],color:R.stone});}
-     for(const e of [-h,h])relief.poly([...pf.map(([o,y])=>q(e,o,y)),q(e,0,last[1])],undefined,{facing:[d[0]*Math.sign(e),0,d[1]*Math.sign(e)],color:R.stone});
+     for(let j=1;j<pf.length;j++){const [o0,ya]=pf[j-1]!,[o1,yb]=pf[j]!,k=yb-ya,m=o0-o1;corbels.poly([q(-h,o0,ya),q(h,o0,ya),q(h,o1,yb),q(-h,o1,yb)],undefined,{facing:[-nrm[0]*k,m,-nrm[1]*k],color:R.stone});}
+     for(const e of [-h,h])corbels.poly([...pf.map(([o,y])=>q(e,o,y)),q(e,0,last[1])],undefined,{facing:[d[0]*Math.sign(e),0,d[1]*Math.sign(e)],color:R.stone});
     }}
    // The underside of a carried piece, so it is not open from below.
    if(f>0){const c=[at(s0,inner),at(s1,inner),at(s1,outerO),at(s0,outerO)];wall.poly(c.map(p=>[p[0],f,p[1]] as V3),c.map(p=>[p[0],p[1]] as [number,number]),{facing:[0,-1,0]});}
@@ -1611,5 +1611,5 @@ export function gableWallBatches(outer:readonly Pt[],tracks:readonly (readonly [
   for(let j=0;j<=np;j++){const p=at(sa+(len-sa)*j/np,W.out),h=W.bar/2;rail.poly([[p[0]-d[0]*h,W.top,p[1]-d[1]*h],[p[0]+d[0]*h,W.top,p[1]+d[1]*h],[p[0]+d[0]*h,W.top+W.rail,p[1]+d[1]*h],[p[0]-d[0]*h,W.top+W.rail,p[1]-d[1]*h]],undefined,{facing:face,color:W.railTone});}
   u+=full;
  }
- return {wall,rail,relief};
+ return {wall,rail,relief,corbels};
 }
