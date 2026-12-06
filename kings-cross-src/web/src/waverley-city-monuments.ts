@@ -338,7 +338,10 @@ export const CALTON_CRAG={...CASTLE_CRAG,box:[262,356,-160,-100],
  // Pass 2 (landing scorer, w32 calton p1: in wv-waverley-bridge-mound, crag x 700-860, y 380-410, the darker red-brown rock strips
  // went olive-tan): the strips' own tone and lean are the rock's vertical jointing seen from the side, constant down each strip, not the
  // triangles; `joint` .25 and `jointTilt` .08 back (8c4c42f5's), only the cell normal and the jitter stay eased
- facet:0,bump:.04,jointTilt:.08,
+ // Pass 2b (own capture c3: the mound view's dark red-brown shaded planes, 74 pixels under luma 80 in x 700-860, y 380-410 on 8c4c42f5,
+ // still 50 with the cells' own normal gone): those are the cells turned from the sun, so `facet` .2 (8c4c42f5's) back; the d2 seams were
+ // the plane switch (CALTON_PROJ), not the cells' light
+ facet:.2,bump:.04,jointTilt:.08,
  /** wave 5: scrub only where a corner faces up past `scrubUp`, and the ground's colour on the last `footRows` rows (was 3): at .55 and
   *  3 the scrub and the foot took most of the steep face too (37% of it red-brown); at .65 and 2, 67%, with 97% of the ledges green.
   *  Wave 7: footRows 2 to 1, as the three stepped blocks' last face is one row (two would turn the whole lowest block green). */
