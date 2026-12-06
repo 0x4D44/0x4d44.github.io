@@ -1074,8 +1074,9 @@ export const WAVERLEY_W8_FRIEZE={size:1024,rim:'#b8ac9a',lit:'#ffffff',mid:'#f8f
 export const WAVERLEY_W23_ROUND={inset:.96,light:[.3,-.38] as const,mid:.52,turn:.84,turnTone:'#c9bca6',rim:'#857865',limbs:['arm','leg'] as readonly string[]} as const;
 /** Wave 30 (station baselines 4a847bfc S5 1-2; own hall2 capture: dark specks over the putti and along the garland at native size):
  *  the putti's shade lines off (`lines`), and the garland's leaves between its fruit a mid tone (`leaf`, was WAVERLEY_W8_FRIEZE.leaf
- *  #7d7466), so the clusters read as rounded fruit on a leafy rope, not a grainy sausage. ASSUMED, from R-wv1-c2. */
-export const WAVERLEY_W30_FRIEZE={lines:false,leaf:'#a89f8f'} as const;
+ *  #7d7466), so the clusters read as rounded fruit on a leafy rope, not a grainy sausage; the limbs and drape one even tone (`flat`).
+ *  ASSUMED, from R-wv1-c2. */
+export const WAVERLEY_W30_FRIEZE={lines:false,leaf:'#a89f8f',flat:['leg','arm','drape'] as readonly string[]} as const;
 export const WAVERLEY_W20_FRIEZE_RIM={kinds:['head','arm','leg','curl','body'] as readonly string[],share:.35,min:6,max:18} as const;
 let friezeMap:THREE.CanvasTexture|null|undefined;
 export function bookingHallFriezeTexture():THREE.CanvasTexture|null{
@@ -1117,6 +1118,10 @@ export function bookingHallFriezeTexture():THREE.CanvasTexture|null{
    const e=g.createRadialGradient(E.light[0],E.light[1],.05,0,0,1);e.addColorStop(0,Z.lit);e.addColorStop(E.mid,Z.mid);e.addColorStop(E.turn,E.turnTone);e.addColorStop(1,E.rim);
    g.translate(d/ex,d/ey);g.beginPath();g.arc(0,0,1,0,Math.PI*2);g.fillStyle=e;g.fill();g.restore();
    continue;}
+  // Wave 30 (own hall2/hall3 captures: each limb's short quads, each shaded across itself from a dark rim, read at native size as a
+  // chain of dark specks down every leg and arm): the limbs and the drape one even pale tone (WAVERLEY_W30_FRIEZE.flat), so a figure
+  // reads as one smooth gilt form; its darker copy still shades its lower left edge, and the torso and head keep their round shading.
+  if(WAVERLEY_W30_FRIEZE.flat.includes(p.kind)){g.fillStyle=Z.mid;path(p.pts);g.fill();continue;}
   let fill:CanvasGradient;
   // Wave 29: the curls in the hair's tone (WAVERLEY_W29_HAIR), a cap darker than the lit face, so the head reads as a face under curls.
   if(p.kind==='curl'){const Hr=WAVERLEY_W29_HAIR;fill=g.createRadialGradient(cx+.25*w,cy-.25*h,R*.1,cx,cy,R*1.05);fill.addColorStop(0,Hr.lit);fill.addColorStop(.6,Hr.mid);fill.addColorStop(1,Hr.rim);}
