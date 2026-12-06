@@ -302,6 +302,31 @@ export const EAST_OPEN={box:[-340,-60,-80,160] as const,weight:.45} as const;
  *  each clump's rim frayed `amp` of its radius by a noise `scale` cells across the clump, so the crown's outline breaks into leaf
  *  sprays. ASSUMED. */
 export const EAST_FRAY={amp:.34,scale:6} as const;
+/** W32 C3 (both city baselines, 8c4c42f5: wv-scott-monument's crowns, x 840-1280, y 600-780, "hard polygons"). MEASURED on that capture
+ *  at 4x: the East crowns 64-142 m out draw octagons with straight sides, where a clump's frayed and ragged rim (W8 ragged, W31 fray)
+ *  reaches past its quad (rim at up to 1.2-1.35 of the quad's half-width) and the quad's square edge cuts it. An East crown (EAST_OPEN)
+ *  has its rim drawn `inset` further in and never past `max` of the quad's half-width, round, so no quad edge shows; its clumps `grow`
+ *  times larger to keep the crown's size; and it is frayed (EAST_FRAY) down to a clump `detailPx` px across its radius, not only near the
+ *  eye. ASSUMED. */
+export const EAST_RIM={inset:.24,max:.97,grow:1.15,detailPx:[3,9] as const} as const;
+/** W32 C3 (both city baselines, 8c4c42f5: the castle view's belt, x 380-1280, y 400-640, "same-style blob crowns"; R-wv3-a: large trees
+ *  with lit and shaded masses). By day a castle-side tree's clumps (vLeafCastle) take a lobe tone: a value noise at each clump's centre
+ *  on a `cell` m lattice (so neighbouring clumps of one crown share a lobe, and the crown breaks into two or three masses) draws a clump
+ *  `lit` times brighter and toward `tint` (sunlit yellow-green), or `shade` of its tone (the hollows between the masses), eased over
+ *  `at`. Day only (the night tone is W18's). ASSUMED. */
+export const CROWN_LOBES_TONE={cell:4.5,lit:1.2,shade:.74,at:[.35,.65] as const,tint:[1.04,1.05,.85] as const} as const;
+/** W32 C3 (both baselines, and the w31 landing scorer: R-wv3-a's park crowns hang low and spread, not lollipops on bare trunks, e.g.
+ *  castle view x 1100-1180, y 520-570). A castle-side broadleaf crown (not the birch, the tall narrow form or a shrub) is deepened
+ *  downward, its top held, until its clumps reach down to `foot` of the tree's height; `top` and `bottom` are where the garden crown's
+ *  clumps reach in its unit height (MEASURED from spriteCrownGeometry: top clump centre about .45 plus half a clump, the lowest -.3
+ *  less half a clump). ASSUMED foot. */
+export const CROWN_LOW={foot:.2,top:.95,bottom:.8} as const;
+/** The vertical scale a castle-side crown takes (CROWN_LOW), and how far its centre drops: from its centre `c` and vertical half-height
+ *  `h` (world m) over ground `y0`, a tree `height` m tall. */
+export function crownLow(c:number,h:number,y0:number,height:number):{h:number;c:number}{
+ const L=CROWN_LOW,top=c+L.top*h,need=(top-(y0+L.foot*height))/(L.top+L.bottom);
+ if(need<=h)return {h,c};return {h:need,c:top-L.top*need};
+}
 /** W27 pass 2 C3 (landing scorer, w27 p1: the castle view's crowns before the crag mostly mid-to-dark greens, flat-tone blobs; R-wv3-a:
  *  sunlit yellow-greens on the sun side, lit and shaded crown halves). By day, a castle-side tree's clumps (vLeafCastle) take a crown
  *  half: the screen-plane side of the crown toward the sun (the clump's own normal from the crown's centre against the first
@@ -326,7 +351,7 @@ export function leafSprites<M extends THREE.Material>(m:M):M{
  m.blending=THREE.CustomBlending;m.blendEquation=THREE.AddEquation;m.blendSrc=THREE.OneFactor;m.blendDst=THREE.ZeroFactor;m.blendSrcAlpha=THREE.ZeroFactor;m.blendDstAlpha=THREE.OneFactor;
  const before=m.onBeforeCompile,key=m.customProgramCacheKey(),C=LEAF_CLUMP,K=CANOPY_CLUMPS,f=(v:number)=>v.toFixed(3);
  m.onBeforeCompile=(sh,r)=>{before.call(m,sh,r);
-  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 leafCorner;\nvarying vec3 vLeafN0;\nvarying vec2 vLeafUV;\nvarying float vLeafSeed;\nvarying float vLeafInner;\nvarying float vLeafCastle;\nvarying float vLeafEast;')
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 leafCorner;\nvarying vec3 vLeafN0;\nvarying vec2 vLeafUV;\nvarying float vLeafSeed;\nvarying float vLeafInner;\nvarying float vLeafCastle;\nvarying float vLeafEast;\nvarying float vLeafLobe;')
    .replace('#include <normal_vertex>',`vLeafN0 = normalize( transformedNormal );
 transformedNormal = normalize( normalize( transformedNormal ) + vec3( leafCorner.xy * ${f(C.tilt)}, 0.15 ) );
 #include <normal_vertex>`)
@@ -356,13 +381,17 @@ transformedNormal = normalize( normalize( transformedNormal ) + vec3( leafCorner
    float leafSpreadC = mix( ${f(CANOPY_CLUMPS.spread)}, mix( ${f(CANOPY_CLUMPS.near.spread)}, ${f(CANOPY_CLUMPS.tall.spread)}, vLeafTall ), leafNearC );
    float leafSizeC = mix( ${f(CANOPY_CLUMPS.size)}, mix( ${f(CANOPY_CLUMPS.near.size)}, ${f(CANOPY_CLUMPS.tall.size)}, vLeafTall ), leafNearC );
    leafC = leafO + ( leafC - leafO ) * mix( 1.0, leafSpreadC, leafOpenC );
-   leafK *= mix( 1.0, leafSizeC, leafOpenC ); }
+   leafK *= mix( 1.0, leafSizeC, leafOpenC );
+   // W32 C3: an East crown's clumps a little larger, their rims drawn in (EAST_RIM)
+   leafK *= mix( 1.0, ${f(EAST_RIM.grow)}, vLeafEast );
+   // W32 C3: the clump's lobe, a noise at its centre shared with its neighbours (CROWN_LOBES_TONE)
+   vLeafLobe = leafNoiseV( leafC / ${f(CROWN_LOBES_TONE.cell)} + 5.7 ); }
   vec3 leafP = leafC + leafRight * leafCorner.x * leafCorner.z * leafS * leafK + leafUpV * leafCorner.y * leafCorner.z * leafSy * leafK;
   transformed = ( inverse( leafMI ) * vec4( leafP, 1.0 ) ).xyz;
   vLeafW = leafP; vLeafUV = leafCorner.xy; vLeafSeed = fract( dot( leafC, vec3( 0.1373, 0.2711, 0.4193 ) ) );
   vLeafInner = clamp( length( position ) / ${f(LEAF_SPRITES.reach)}, 0.0, 1.0 ); }`);
   sh.uniforms.uLeafNight=windowNight;
-  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vLeafN0;\nvarying vec2 vLeafUV;\nvarying float vLeafSeed;\nvarying float vLeafInner;\nvarying float vLeafCastle;\nvarying float vLeafEast;\nuniform float uLeafNight;\nfloat leafAlpha = 1.0;')
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vLeafN0;\nvarying vec2 vLeafUV;\nvarying float vLeafSeed;\nvarying float vLeafInner;\nvarying float vLeafCastle;\nvarying float vLeafEast;\nvarying float vLeafLobe;\nuniform float uLeafNight;\nfloat leafAlpha = 1.0;')
    // W20 C3: the rim's coverage (LEAF_SOFT) is the fragment's alpha, which alphaToCoverage turns into MSAA samples
    .replace('#include <opaque_fragment>','diffuseColor.a *= leafAlpha;\n#include <opaque_fragment>')
    .replace('#include <color_fragment>',`#include <color_fragment>
@@ -384,8 +413,12 @@ transformedNormal = normalize( normalize( transformedNormal ) + vec3( leafCorner
   // W31 C3: the East gardens' near crowns' rims frayed into leaves, no smooth blob outline (EAST_FRAY)
   { float leafEastNear = vLeafEast * ( 1.0 - smoothstep( 1.0 / ${f(CANOPY_CLUMPS.leaf.detailPx[1])}, 1.0 / ${f(CANOPY_CLUMPS.leaf.detailPx[0])}, leafPx ) );
    leafR -= leafEastNear * ${f(EAST_FRAY.amp)} * ( leafNoise( vec3( vLeafUV * ${f(EAST_FRAY.scale)}, vLeafSeed * 23.0 + 1.7 ) ) - 0.5 ); }
+  // W32 C3: the East crowns' far clumps frayed too, down to a few px (EAST_RIM.detailPx)
+  { float leafEastFar = vLeafEast * ( 1.0 - smoothstep( 1.0 / ${f(EAST_RIM.detailPx[1])}, 1.0 / ${f(EAST_RIM.detailPx[0])}, leafPx ) ) * smoothstep( 1.0 / ${f(CANOPY_CLUMPS.leaf.detailPx[1])}, 1.0 / ${f(CANOPY_CLUMPS.leaf.detailPx[0])}, leafPx );
+   leafR -= leafEastFar * ${f(EAST_FRAY.amp)} * ( leafNoise( vec3( vLeafUV * ${f(EAST_FRAY.scale)}, vLeafSeed * 23.0 + 1.7 ) ) - 0.5 ); }
   // W20 C3: the rim soft, not a discard's stair-step: coverage ramps over LEAF_SOFT.px pixels across the old cut (alphaToCoverage)
   { float leafE = 1.0 - leafR + leafDetail * ${f(C.ragged)} * ( leafCut - 0.5 ) - ${f(C.edge)};
+   leafE = mix( leafE, min( leafE - ${f(EAST_RIM.inset)}, ${f(EAST_RIM.max)} - length( vLeafUV ) ), vLeafEast ); // W32 C3: an East clump's rim inside its quad, round (EAST_RIM)
    leafAlpha = clamp( 0.5 + leafE / ( max( ${f(LEAF_SOFT.px)} * smoothstep( ${f(LEAF_SOFT.radiusPx[0])}, ${f(LEAF_SOFT.radiusPx[1])}, 1.0 / leafPx ), 1e-3 ) * leafPx ), 0.0, 1.0 ); // own capture (p1c): over fwidth( leafE ), the rim noise's own slope, a far crown's small clumps went half see-through (the overview's woods washed out); over the clump radius's span of a pixel the ramp stays px wide
    if ( leafAlpha <= 0.0 ) discard; }
   diffuseColor.rgb *= mix( 1.0, mix( ${f(C.leaf.shade[0])}, ${f(C.leaf.shade[1])}, leafLeaf ), leafFine );
@@ -398,6 +431,9 @@ transformedNormal = normalize( normalize( transformedNormal ) + vec3( leafCorner
    // W19 (p3 scorer): no crease, the corner tilt out again on the near clumps
    normal = normalize( mix( normal, normalize( vLeafN0 ), leafNear ) ); // own capture (fresh p1: subtracting the tilt left a faint crease): the untilted normal itself
    leafBumpK = mix( 1.0, ${f(K.bump)}, leafNear );
+   // W32 C3: the crown's lit masses and shaded hollows, clump by clump, by day only (CROWN_LOBES_TONE)
+   { float leafLobe = smoothstep( ${f(CROWN_LOBES_TONE.at[0])}, ${f(CROWN_LOBES_TONE.at[1])}, vLeafLobe );
+    diffuseColor.rgb *= mix( vec3( 1.0 ), mix( vec3( ${f(CROWN_LOBES_TONE.shade)} ), ${f(CROWN_LOBES_TONE.lit)} * vec3( ${CROWN_LOBES_TONE.tint.map(f).join(', ')} ), leafLobe ), 1.0 - clamp( uLeafNight, 0.0, 1.0 ) ); }
    diffuseColor.rgb *= mix( 1.0, ${f(K.nearGain)}, leafNear * ( 1.0 - clamp( uLeafNight, 0.0, 1.0 ) ) ); // the gains by day only (W18 night tone)
    // W27 pass 2 C3: the crown's sun half lit yellow-green, the far half shaded, by day only (CROWN_HALVES)
  #if NUM_DIR_LIGHTS > 0
