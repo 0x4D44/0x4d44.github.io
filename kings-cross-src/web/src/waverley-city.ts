@@ -869,7 +869,13 @@ export const MODERN_STONE={rgb:[1.62,1.54,1.34] as const, // pass 2: 1.3 still r
 // 80-84; R-wv3-d2's wall x 60-140, y 440-450, (93,88,81), hue 35, saturation .13, at 1.7 times its crag (50-53) where the capture's crag
 // reads 58-62 (ratio 1.37 with the crag at .8 of the photo's value): each channel scaled in linear light to land near (79,72,63), about
 // 9% darker and a third less saturated, still red over green over blue (the W20 test). ASSUMED.
-export const CALTON_ROAD_BLOCK={id:'way/119743867',stone:[.83,.79,.78] as const,at:[239.3,-122.0] as Pt,r:2.4,sides:16,over:3.2,cap:4.2,windowed:3.6,blind:[.8,.84,.88] as const,flare:.35} as const;
+// W32 C4 (both 8c4c42f5 city baselines, C4 gap 3: the block and turret, d2 x 0-190, y 360-520, still "paler and yellower" than R-wv3-d2's
+// grey-brown): MEASURED on 8c4c42f5's d2 capture, the turret's shaft (x 148-185, y 420-480) luma 71, 1.06 times the wall between the
+// windows (x 0-140, y 400-500, 67); in R-wv3-d2 the turret (x 152-182, y 420-455) is 0.80 times its wall (x 0-150, y 370-500). The blind
+// shaft (`blind`, .8,.84,.88) about a fifth darker and cooler, so the turret stands darker than its wall as in the photo. ASSUMED. The
+// wall's own stone stays: darker or more neutral breaks the W13 floor (stone red at least 1.2 times half the cleaned band's, .816) and
+// the W13/W20/W31 red-over-green-over-blue rule; left to the lead.
+export const CALTON_ROAD_BLOCK={id:'way/119743867',stone:[.83,.79,.78] as const,at:[239.3,-122.0] as Pt,r:2.4,sides:16,over:3.2,cap:4.2,windowed:3.6,blind:[.64,.67,.71] as const,flare:.35} as const;
 /** Pass 2 (own capture p1: the radial normals moved the shaft's luma by 2-6 at most, d2 y 470, the bounce filling its turned side): the
  *  shaft's colour graded round it too, `shade[0]` plus `shade[1]` times the normal's south share (z: the sunlit side, screen right in d2),
  *  so it darkens toward its north limb as R-wv3-d2's turret does. ASSUMED. */

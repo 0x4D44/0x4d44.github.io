@@ -329,7 +329,13 @@ export const CALTON_CRAG={...CASTLE_CRAG,box:[262,356,-160,-100],
   *  and the strip lean `jointTilt` .15 lit each quad's two triangles and every corner differently at 190 m, so the face read as a
   *  quilt of lit and shaded triangles; now .2, .1 and .08, so the blocks and ledges keep their own light (the geometry's steps and
   *  recesses, W15) but the faces shade smoothly. ASSUMED. */
- facet:.2,bump:.1,jointTilt:.08,
+ /** W32 C4 (both 8c4c42f5 city baselines, C4 gap 2: the same box, still "visible triangular facets"): each cell's own normal at `facet`
+  *  .2, the strip lean .08 and the strips' tone `joint` .25 (CASTLE_CRAG's: each 3 m strip's corners a quarter lighter or darker than
+  *  the next, so every quad blended its four corners into two triangles of different tone) still drew the triangles at 190 m. The cell
+  *  normal and strip lean go (the vertex normals, from the grid's neighbours, shade the steps and recesses round, W15's form kept),
+  *  the jitter to .04 and the strip tone to .06: the face's tone variation is the program's world-space patches (CALTON_CRAG_BREAKUP)
+  *  and blocks, not the triangles. ASSUMED. */
+ facet:0,bump:.04,jointTilt:0,joint:.06,
  /** wave 5: scrub only where a corner faces up past `scrubUp`, and the ground's colour on the last `footRows` rows (was 3): at .55 and
   *  3 the scrub and the foot took most of the steep face too (37% of it red-brown); at .65 and 2, 67%, with 97% of the ledges green.
   *  Wave 7: footRows 2 to 1, as the three stepped blocks' last face is one row (two would turn the whole lowest block green). */
@@ -1169,6 +1175,12 @@ export const CALTON_BUSH={cell:2.6,r:[.3,.56] as const,small:.6,lump:.16,dark:[.
  *  broken. ASSUMED. */
 /** Pass 2 (landing scorer, w29 calton p1: the sunlit lower-left face, d2 x 190-260, y 395-470, still crazy paving at 4x): only the
  *  upright joints are drawn, where the next block lies `upright` (from 1.2 to 2) times further across than up, so the beds go. ASSUMED. */
+/** W32 C4 (both 8c4c42f5 city baselines, C4 gap 2: the crag face, d2 x 190-420, y 350-470, "built from visible triangular facets";
+ *  MEASURED, a Node raycast from the d2 eye: the crag program picked the x-y or z-y plane per pixel by the normal, and that switch ran in
+ *  diagonal bands along the triangles over 29% of the box, each band's bushes, clefts and blocks jumping at its edge; the blocks' hash
+ *  also sliced the face every 8 m of depth): on the crag both planes are drawn and blended by the normal's x share of its x and z, from
+ *  `blend[0]` to `blend[1]`, and the blocks keyed in the plane alone. Zero triangles. ASSUMED blend. */
+export const CALTON_PROJ={blend:[.35,.65] as const} as const;
 export const CALTON_BLOCKS={cell:[1.5,2.6] as const,amp:.17,warm:.16,dark:.3,joint:1,edged:.5,upright:[1.2,2] as const,minPx:[3,5] as const} as const;
 /** GLSL for CALTON_BUSH: `vec4 caltonBush( vec2 uv, float t, bool zy, float px, out float shade )` (rgb the bushes' colour, a their cover)
  *  and `float caltonCleft( vec2 uv, float t, float px )` (the rock's multiplier). `noise` names a value noise in [0, 1) declared before it;
@@ -1248,9 +1260,16 @@ ${caltonBushGlsl('cragBNoise',`smoothstep( ${f(B.at[0])}, ${f(B.at[1])}, ${f(B.m
  vec3 scrub = mix( vec3( ${B.dark.map(f).join(', ')} ), vec3( ${B.light.map(f).join(', ')} ), cragBNoise( vCragBW / ${f(B.toneCell)} + 2.9 ) );
  vec3 cbTint = mix( diffuseColor.rgb, scrub, sc * ${f(B.share)} ); // the far look
  // W28 C4 (CALTON_BUSH): near the eye, bushes growing on the rock and dark clefts in it, not a tint
- bool cbZy = abs( cbN.x ) > abs( cbN.z ); vec2 cbUv = cbZy ? vCragBW.zy : vCragBW.xy; float cbT = cbZy ? vCragBW.x : vCragBW.z;
- float cbShade; vec4 cbBush = caltonBush( cbUv, cbT, cbZy, cbPx, cbShade );
- vec3 cbNear = mix( diffuseColor.rgb * caltonCleft( cbUv, cbT, cbPx ) * caltonBlocks( cbUv, cbT, cbPx ) * ( 1.0 - ${f(CALTON_BUSH.shadow)} * cbShade ), cbBush.rgb, cbBush.a );
+ // W32 C4 (CALTON_PROJ): both planes drawn and blended by the normal, not one picked per pixel, so no seam runs along the triangles
+ float cbW = smoothstep( ${f(CALTON_PROJ.blend[0])}, ${f(CALTON_PROJ.blend[1])}, abs( cbN.x ) / ( abs( cbN.x ) + abs( cbN.z ) + 1e-4 ) );
+ float cbShade; float cbShadeZ; vec4 cbBush = caltonBush( vCragBW.xy, vCragBW.z, false, cbPx, cbShade );
+ vec4 cbBushZ = caltonBush( vCragBW.zy, vCragBW.x, true, cbPx, cbShadeZ );
+ cbBush = mix( cbBush, cbBushZ, cbW ); cbShade = mix( cbShade, cbShadeZ, cbW );
+ vec2 cbUv = vCragBW.xy; float cbT = 0.0; // the clefts and blocks keyed in the plane alone (cbT 0)
+ vec3 cbRockX = caltonCleft( cbUv, cbT, cbPx ) * caltonBlocks( cbUv, cbT, cbPx );
+ cbUv = vCragBW.zy;
+ vec3 cbRockZ = caltonCleft( cbUv, cbT, cbPx ) * caltonBlocks( cbUv, cbT, cbPx );
+ vec3 cbNear = mix( diffuseColor.rgb * mix( cbRockX, cbRockZ, cbW ) * ( 1.0 - ${f(CALTON_BUSH.shadow)} * cbShade ), cbBush.rgb, cbBush.a );
  diffuseColor.rgb = mix( cbNear, cbTint, smoothstep( ${f(CALTON_BUSH.far[0])}, ${f(CALTON_BUSH.far[1])}, cbPx ) ); }
 // calton-crag-breakup-end`);};
  m.customProgramCacheKey=()=>`${key}+calton-crag-breakup`;
