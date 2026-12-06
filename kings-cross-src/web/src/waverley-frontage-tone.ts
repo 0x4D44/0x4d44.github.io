@@ -941,3 +941,135 @@ ${kind==='paint'?'#ifdef USE_COLOR\n':''} {
 ${kind==='paint'?'#endif\n':''}#endif
 // balmoral-stone-32-end`;
 }
+/** Wave 34 (F1, F2, F6; both frontage baselines dc25aa63; R-wv2-a2, R-wv2-b). Day-only, like BALMORAL_W32: compiled into the day programs
+ *  alone (waverley-frontage.ts), last in each, so the night programs keep their bytes. ASSUMED values, tuned from captures.
+ *  - `hue` (F6, both: the hotel mauve from the east end, MEASURED hue 15-22, peach-pink at the Mound's gables and tower, 18-23, pink-red in
+ *    wv-north-bridge-side, 19-22; R-wv2-b MEASURED hue 23-35, saturation 0.17-0.27): all the hotel's stone, dressings with it, `even` of the
+ *    way to one tan (`street`, `mound` sRGB; the Mound's a little stronger, as the sky's blue fill greys it) at its own luma; the Mound
+ *    faces `dark` (linear), R-wv2-b's weathered stone.
+ *  - `glass` (F1, both: the street windows black voids with floating jambs; R-wv2-a2: pale sashes, glass holding the sky): each opening of
+ *    the facade tile on the street fronts and their bows (`windows`: foot, width, height m, arched) redrawn: glass holding `sky` (linear
+ *    radiance) varied by window and by pane (`vary`), `blind` of the windows with a pale blind in the upper sash, pale sashes (`sash`
+ *    albedo), a soft shade under the head only, the jambs one dressed stone (`jamb` albedo luma) `reach` m wide. The openings keep their
+ *    size. `pane` the same sky, fainter, in the tower's lancets and the attic's panes.
+ *  - `bow` (F1, both: dark smooth half-domes before the gables; R-wv2-a2 has stone there): the bow roofs' slate drawn as coursed stone
+ *    (`stone` albedo, `course` and `block` m, joints to `joint`). The cone's form is pending a ruling and is not touched.
+ *  - `lead` (F6, s1: the lead flat blue): the lead's blue taken down (linear). */
+export const BALMORAL_W34={hue:{even:.85,street:[150,131,107] as const,mound:[150,130,102] as const,dark:.84},
+ glass:{windows:[[.6,2.4,3.7,1],[5.3,1.5,1.9,0],[9.2,1.5,2.6,0],[13.0,1.45,2.4,0],[16.7,1.4,2.2,0],[20.3,1.35,2.0,1]] as readonly (readonly [number,number,number,number])[],
+  sky:[.12,.158,.21] as const,vary:[.4,1.15] as const,blind:.25,cream:[.2,.18,.145] as const,sash:[.8,.75,.66] as const,jamb:.3,reach:.4,pane:.4},
+ bow:{stone:[.42,.325,.215] as const,course:.42,block:.95,joint:.5},lead:[1.06,1.0,.84] as const} as const;
+/** BALMORAL_W34 as GLSL for a Lambert fragment program after balmoralStone32: `gate` (a GLSL float) limits it to the hotel's stone; `P` the
+ *  hotel's street level; `kind` the program; `tile` the facade texture's bay, foot and cornice (m); `paint` the paint's vertex colours
+ *  (linear) and the hotel's plan box. Needs vNormal, vViewPosition and the hemisphere light (vMapUv, or the paint's vColor). */
+export function balmoralStone34(gate:string,P:number,kind:'facade'|'paint'|'tower',o:{tile?:{bay:number;below:number;cornice:number};paint?:{bowSlate:readonly number[];lead:readonly number[];pane:readonly number[];box:readonly number[]}}={}):string{
+ const W=BALMORAL_W34,G=W.glass,B=W.bow,f=(v:number)=>v.toFixed(4),v3=(c:readonly number[])=>`vec3(${c.map(v=>v.toFixed(5)).join(',')})`;
+ const tan=(c:readonly number[])=>{const l=c.map(v=>Math.pow(v/255,2.2)),y=.2126*l[0]!+.7152*l[1]!+.0722*l[2]!;return l.map(v=>v/y);};
+ const is=(c:readonly number[])=>`(1.0-step(0.002,length(vColor.rgb-${v3(c)})))`;
+ const tile=o.tile,paint=o.paint;
+ return `
+// balmoral-stone-34-begin
+#if NUM_HEMI_LIGHTS > 0
+${kind==='paint'?'#ifdef USE_COLOR\n':kind==='tower'||kind==='facade'?'#ifdef USE_MAP\n':''} {
+  float kDay = smoothstep(0.3,0.45,dot(hemisphereLights[0].skyColor,vec3(0.2126,0.7152,0.0722)));
+  vec3 kN = normalize((vec4(vNormal,0.0)*viewMatrix).xyz);
+  vec3 kW = cameraPosition - vViewPosition*mat3(viewMatrix);
+  float kH = kW.y-${f(P)};
+  float kMound = max(smoothstep(0.45,0.8,-kN.x),smoothstep(0.45,0.8,kN.z))*(1.0-smoothstep(0.02,0.1,-kN.y));
+${kind==='paint'?'':`  vec3 kT = texture2D(map,vMapUv).rgb;
+  float kPale = smoothstep(0.0,0.02,kT.r-kT.b);
+`}  // wave 34 (BALMORAL_W34.hue): the hotel's stone one tan in every view, at its own luma; the Mound faces weathered darker
+  vec3 kC = diffuseColor.rgb;
+  float kL = dot(kC,vec3(0.2126,0.7152,0.0722));
+  kC = mix(kC,kL*mix(${v3(tan(W.hue.street))},${v3(tan(W.hue.mound))},kMound),${f(W.hue.even)});
+  kC *= mix(1.0,${f(W.hue.dark)},kMound);
+  diffuseColor.rgb = mix(diffuseColor.rgb,kC,kDay*(${gate})${kind==='paint'?'':'*kPale'});${kind==='facade'?`
+  // wave 34 (BALMORAL_W34.glass): the street fronts' openings, sky in the glass behind pale sashes
+  float kStreet = max(max(smoothstep(0.45,0.8,-kN.z),smoothstep(0.45,0.8,kN.x)),smoothstep(0.02,0.1,-kN.y))*kDay;
+  float kY = vMapUv.y*${f(tile!.below+tile!.cornice)}-${f(tile!.below)};
+  float kU = (fract(vMapUv.x)-0.5)*${f(tile!.bay)};
+  float kA = abs(kU);
+  float kPu = max(fwidth(vMapUv.x)*${f(tile!.bay)},0.001);
+  float kPy = max(fwidth(vMapUv.y)*${f(tile!.below+tile!.cornice)},0.001);
+  float kP = max(kPu,kPy);
+  vec4 kO = vec4(-99.0,1.0,1.0,0.0);${G.windows.map(([y,w,h,a])=>`
+  kO = mix(kO,vec4(${[y,w,h,a].map(f).join(',')}),step(${f(y-.35)},kY)*step(kY,${f(y+h+.36)}));`).join('')}
+  float kTop = kO.x+kO.z;
+  float kHalf = 0.5*kO.y;
+  float kSpring = kTop-kHalf;
+  float kD = max(kA-kHalf,max(kO.x-kY,kY-kTop));
+  kD = mix(kD,max(kD,length(vec2(kU,max(kY-kSpring,0.0)))-kHalf),kO.w);
+  float kOpen = clamp(0.5-kD/kP,0.0,1.0)*step(-50.0,kO.x);
+  float kGround = step(2.0,kO.y);
+  float kRail = mix(kO.x+0.52*kO.z,2.0,kGround);
+  float kCross = max(clamp(0.5-(kA-0.055)/kPu,0.0,1.0),clamp(0.5-(abs(kY-kRail)-0.06)/kPy,0.0,1.0));
+  kCross = max(kCross,kGround*max(clamp(0.5-(abs(kA-0.6)-0.05)/kPu,0.0,1.0),clamp(0.5-(abs(kY-kSpring)-0.06)/kPy,0.0,1.0)));
+  float kSash = max(kCross,clamp(0.5-(-kD-0.1)/kP,0.0,1.0));
+  // the jambs: one dressed stone, no dark cut round them
+  float kJ = clamp(0.5-max(kA-kHalf-${f(G.reach)},max(kO.x-0.3-kY,kY-kTop-0.02))/kP,0.0,1.0)*(1.0-kGround)*step(-50.0,kO.x);
+  diffuseColor.rgb = mix(diffuseColor.rgb,${v3(tan(W.hue.street).map(v=>v*G.jamb))},0.85*kJ*(1.0-kOpen)*kStreet);
+  float kId = floor(vMapUv.x)+57.0*step(0.5,kN.x)+kO.x*3.7;
+  float kR1 = fract(sin(kId*12.9898+1.7)*43758.55);
+  float kR2 = fract(sin(kId*7.233+5.1)*43758.55);
+  float kR3 = fract(sin(kId*3.117+2.3*step(0.0,kU)+4.9*step(kRail,kY))*43758.55);
+  float kUp = clamp((kY-kO.x)/kO.z,0.0,1.0);
+  float kBright = mix(${f(G.vary[0])},${f(G.vary[1])},kR1)*(0.8+0.4*kR3)*mix(0.7,1.1,kUp);
+  float kBlind = step(kR2,${f(G.blind)})*step(kRail,kY)*(1.0-kGround);
+  float kHead = 1.0-0.55*clamp(0.5-(kTop-0.2-kY)/kPy,0.0,1.0)*(1.0-kO.w);
+  vec3 kGlass = mix(${v3(G.sky)}*kBright,${v3(G.cream)}*mix(0.7,1.0,kR1),kBlind);
+  diffuseColor.rgb = mix(diffuseColor.rgb,mix(vec3(0.02),${v3(G.sash)},kSash)*kHead,kOpen*kStreet);
+  totalEmissiveRadiance += kGlass*(1.0-kSash)*kHead*kOpen*kStreet;`:kind==='tower'?`
+  // wave 34 (BALMORAL_W34.glass.pane): sky in the tower's lancets
+  totalEmissiveRadiance += ${v3(G.sky.map(v=>v*G.pane))}*(1.0-smoothstep(0.02,0.06,kT.r))*kDay;`:`
+  // wave 34 (BALMORAL_W34.bow): the bow roofs as coursed stone
+  float kBow = ${is(paint!.bowSlate)}*kDay;
+  float kCo = (kH-26.1)/${f(B.course)};
+  float kRow = floor(kCo);
+  float kBl = kW.x/${f(B.block)}+0.5*(kRow-2.0*floor(0.5*kRow));
+  float kJt = max(1.0-smoothstep(0.06,0.18,fract(kCo)),(1.0-smoothstep(0.03,0.09,fract(kBl)))*0.6);
+  float kTn = 1.0+0.16*(2.0*fract(sin(kRow*17.13+floor(kBl)*7.31)*43758.55)-1.0);
+  diffuseColor.rgb = mix(diffuseColor.rgb,${v3(B.stone)}*kTn*mix(1.0,${f(B.joint)},kJt),kBow);
+  // wave 34 (BALMORAL_W34.lead): the lead greyer
+  float kLead = (1.0-step(0.004,length(vColor.rgb-${v3(paint!.lead)})))*kDay;
+  diffuseColor.rgb *= mix(vec3(1.0),${v3(W.lead)},kLead);
+  totalEmissiveRadiance *= mix(vec3(1.0),${v3(W.lead)},kLead);
+  // wave 34 (BALMORAL_W34.glass.pane): sky in the hotel's attic panes
+  float kIn = step(${f(paint!.box[0]!-4)},kW.x)*step(kW.x,${f(paint!.box[2]!+4)})*step(${f(paint!.box[1]!-4)},kW.z)*step(kW.z,${f(paint!.box[3]!+4)})*step(19.0,kH)*step(kH,45.0);
+  totalEmissiveRadiance += ${v3(G.sky.map(v=>v*G.pane))}*${is(paint!.pane)}*kIn*kDay;`}
+ }
+#endif
+#endif
+// balmoral-stone-34-end`;
+}
+/** Wave 34 (F2, both frontage baselines dc25aa63: the dials blank white discs, east end x 658-692 y 200-235, Mound x 122-148 y 80-105;
+ *  R-wv2-b: a strong numeral ring in a dark rim). By day the dial carries twelve numeral bars (`bar` half width, from `numerals[0]` to
+ *  `numerals[1]`, every third `quarter` wider) on a ring `tone` of the dial's white, a fine circle inside them and a dark rim, all shares
+ *  of the radius, in `ink` of the white. `hands` the hands' widening on this dial. ASSUMED sizes, read off R-wv2-b; the bars hold about
+ *  2 px at the Mound's 22 px dial. */
+export const BALMORAL_DIAL_34={numerals:[.6,.88] as const,bar:.085,quarter:1.25,tone:.78,circle:[.53,.565] as const,rim:.93,ink:.1,hands:2} as const;
+/** BALMORAL_DIAL_34 as GLSL for the dials' day program: each dial's centre and outward normal (world), and the dials' radius. */
+export function balmoralDial34(dials:readonly {centre:readonly number[];normal:readonly number[]}[],radius:number):string{
+ const D=BALMORAL_DIAL_34,f=(v:number)=>v.toFixed(5);
+ return `
+// balmoral-dial-34-begin
+ {
+  vec3 dW = cameraPosition - vViewPosition*mat3(viewMatrix);
+  vec2 dQ = vec2(0.0);${dials.map(({centre:c,normal:n})=>`
+  dQ = mix(dQ,vec2(dot(dW.xz-vec2(${f(c[0]!)},${f(c[2]!)}),vec2(${f(n[2]!)},${f(-n[0]!)})),dW.y-${f(c[1]!)}),step(length(dW-vec3(${c.map(f).join(',')})),${f(radius+.1)}));`).join('')}
+  dQ /= ${f(radius)};
+  float dR = length(dQ);
+  float dPx = max(fwidth(dW.y)/${f(radius)},0.002);
+  float dT = atan(dQ.x,dQ.y)*${f(6/Math.PI)};
+  float dK = floor(dT+0.5);
+  float dWide = ${f(D.bar)}*(1.0+${f(D.quarter-1)}*(1.0-step(0.1,abs(dK-3.0*floor(dK/3.0+0.5)))));
+  float dOff = abs(dR*sin((dT-dK)*${f(Math.PI/6)}));
+  float dBand = clamp(0.5+(dR-${f(D.numerals[0])})/dPx,0.0,1.0)*clamp(0.5+(${f(D.numerals[1])}-dR)/dPx,0.0,1.0);
+  float dInk = dBand*clamp(0.5+(dWide-dOff)/dPx,0.0,1.0);
+  dInk = max(dInk,clamp(0.5+(dR-${f(D.rim)})/dPx,0.0,1.0));
+  dInk = max(dInk,0.7*clamp(0.5+(dR-${f(D.circle[0])})/dPx,0.0,1.0)*clamp(0.5+(${f(D.circle[1])}-dR)/dPx,0.0,1.0));
+  float dTone = mix(1.0,${f(D.tone)},dBand)*mix(1.0,${f(D.ink)},dInk);
+  diffuseColor.rgb *= dTone;
+  totalEmissiveRadiance *= dTone;
+ }
+// balmoral-dial-34-end`;
+}

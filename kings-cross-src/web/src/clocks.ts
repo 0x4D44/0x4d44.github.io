@@ -23,6 +23,8 @@ export interface ClockDial {
   radius: number;
   /** what the dial shows for a scene time, epoch ms (default: the scene time) */
   show?: (sceneMs: number) => number;
+  /** how many times broader than HANDS this dial's hands are drawn (default 1) */
+  handWide?: number;
 }
 
 const LONDON = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric', hourCycle: 'h23' });
@@ -73,7 +75,7 @@ export function handMatrix(dial: ClockDial, shape: HandShape, angle: number, out
   const across = right.clone().multiplyScalar(Math.cos(angle)).addScaledVector(up, -Math.sin(angle));
   const len = (shape.length + shape.tail) * r;
   const origin = new THREE.Vector3(...dial.centre).addScaledVector(n, shape.lift).addScaledVector(along, -shape.tail * r);
-  return out.makeBasis(across.multiplyScalar(shape.width * r), along.multiplyScalar(len), n.multiplyScalar(shape.depth)).setPosition(origin);
+  return out.makeBasis(across.multiplyScalar(shape.width * r * (dial.handWide ?? 1)), along.multiplyScalar(len), n.multiplyScalar(shape.depth)).setPosition(origin);
 }
 
 /**
