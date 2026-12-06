@@ -2372,9 +2372,10 @@ export const SCOTT_W32={walk:{side:.6,rise:1.8,edge:.3},pale:.8,dark:1.12} as co
  *  - the collar (x 648-685 y 425-450, a soot patch ended short against the wall): the towers' soot in the band `collar` m
  *    [in from, whole from, whole to, out] drawn `feather` of the way up to `share` (only ever lighter).
  *  Pass 2b (the s2 capture: at `amp` 0.6 the soot's steep ramp made the blocks a checkerboard; the upper box's p90 1 under BASE; the
- *  gable wall 62 for a wanted 50-60): `amp` 0.12, `arris` 1.12 to 1.28, `upper` 0.85 to 0.9, `wall` 0.48 to 0.45.
+ *  gable wall 62 for a wanted 50-60): `amp` 0.12, `arris` 1.12 to 1.28, `upper` 0.85 to 0.9, `wall` 0.48 to 0.45. Pass 2c (the s2b
+ *  capture: the whole monument's median 62.0 to 55.3, past the lead's 6): `upper` 0.97, `pier` 0.66, `back` 0.52.
  *  ASSUMED, set by a simulation on the BASE capture over the projected faces. */
-export const SCOTT_W33={plain:[.03,.05],slope:[.04,.07],top:[21,21.11],body:[6.4,7.6],wall:.45,pier:.58,back:.5,east:[4,5.5],upper:.9,arris:1.28,
+export const SCOTT_W33={plain:[.03,.05],slope:[.04,.07],top:[21,21.11],body:[6.4,7.6],wall:.45,pier:.66,back:.52,east:[4,5.5],upper:.97,arris:1.28,
  block:[1.1,.55],amp:.12,fade:[.2,.35],collar:[14,18,23,26],feather:.6,share:.35} as const;
 /** W20 C2 (318381d5 baselines, both city scorers: from wv-scott-monument the buttresses end in plain prisms and thin spikes, the plinth,
  *  x 635-690 y 595-625, a plain dark box; R-wv3-b's buttresses rise off a stepped platform, every pinnacle crocketed and finialled):
