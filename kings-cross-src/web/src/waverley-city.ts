@@ -1509,8 +1509,11 @@ export const WINDOW_GROUPS_GLSL=(()=>{const G=WINDOW_GROUPS,n=(x:number)=>x.toFi
  *    gutter at its foot (`gutter`: `storey` of a storey or `px` pixels, whichever is more, at `tone`);
  *  - dormers on every `every`-th bay, regular, drawn only where the window stands at least `px` pixels (wide, tall): a lighter cheek
  *    (`cheek` of the slate) round a dark window (`glass` of the stone); smaller, the band is plain slate;
- *  - only past `far` 380-420 m, so it works the far ridge, not the mid-ground. */
-export const ATTIC={share:.5,salt:'#attic32',minStoreys:3.5,minFace:2,level:.12,slate:.5,tint:[.82,.97,1.24],lean:[.86,1.06],gutter:{storey:.12,px:1.5,tone:.5},dormer:{every:2,px:[3,4],cheek:1.7,glass:.22},far:[380,420]} as const;
+ *  - only past `far` 380-420 m, so it works the far ridge, not the mid-ground;
+ *  - own capture f5: a pale block's band (way/70955020, the WEATHERED_NAMED lift, x 121-170 y 438-452) read luma 89 against the drawn
+ *    slates' 65, as the band kept the block's brightness: it keeps it only within `blockLum` (the walls' vertex luminance runs .17-1.9),
+ *    so every band is about the drawn slate's tone. */
+export const ATTIC={share:.5,salt:'#attic32',minStoreys:3.5,minFace:2,level:.12,slate:.5,tint:[.82,.97,1.24],lean:[.86,1.06],blockLum:[.4,.62],gutter:{storey:.12,px:1.5,tone:.5},dormer:{every:2,px:[3,4],cheek:1.7,glass:.22},far:[380,420]} as const;
 export const atticBlock=(id:string):boolean=>((mixedHash(`${id}${ATTIC.salt}`)>>>6)%1000)/1000<ATTIC.share;
 export const ATTIC_GLSL=(()=>{const A=ATTIC,n=(x:number)=>x.toFixed(4),B=FACADE_WINDOWS.block,D=A.dormer,avg=new THREE.Color(CITY_TEXTURES.stone.average).toArray();return `
 #ifdef FABRIC_LOT
@@ -1528,7 +1531,7 @@ export const ATTIC_GLSL=(()=>{const A=ATTIC,n=(x:number)=>x.toFixed(4),B=FACADE_
   fabAtticSlate = atOn * atBand * ( 1.0 - atGlass );
   vec3 atSlate = diffuse * vec3( ${avg.map(n).join(', ')} ) * ${n(A.slate)} * vec3( ${A.tint.map(n).join(', ')} );
 #ifdef USE_COLOR
-  atSlate *= dot( vColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ) / max( vColor.rgb, vec3( 0.02 ) );
+  atSlate *= clamp( dot( vColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ), ${n(A.blockLum[0])}, ${n(A.blockLum[1])} ) / max( vColor.rgb, vec3( 0.02 ) );
 #endif
   float atTop = max( vFabricAge.x / ${n(CITY_TEXTURES.stone.tile[1])} - atRow, 0.5 );
   atSlate *= mix( ${n(A.lean[0])}, ${n(A.lean[1])}, clamp( atUp / atTop, 0.0, 1.0 ) );

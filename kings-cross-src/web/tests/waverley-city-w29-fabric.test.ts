@@ -44,6 +44,10 @@ test('W29 C5: far off a marked face\'s top storey is slate; below it, near the e
  // the slate takes the block's brightness but not its sandstone hue: after the vertex colour it is the tint's hue
  const c=at(.02,5.5,1000).slice(1),col=[.9,.8,.6].map((v,i)=>c[i]*v),t=ATTIC.tint,dif=[.3,.32,.38];
  const avg=new THREE.Color(CITY_TEXTURES.stone.average).toArray(),r=col.map((v,i)=>v/(dif[i]*avg[i]*t[i]));assert.ok(Math.max(...r)-Math.min(...r)<1e-3*Math.max(...r),`hue ${col} ratio ${r}`);
+ // pass 2b: a pale block's band is no paler than ATTIC.blockLum's top allows: the slate keeps the block's brightness only within it
+ const pale=atc.call('atc',[[.02,5.5],[1,1,1],[6.1*3.6,.5,.37],1],{vars:{vViewPosition:[0,0,-1000],diffuse:[.3,.32,.38],vColor:[1.8,1.7,1.5]},fns:{fwidth:(x)=>(x as number[]).map(()=>.05)}}) as number[];
+ const mid=at(.02,5.5,1000),pl=[1.8,1.7,1.5].map((v,i)=>pale[i+1]*v),ml=[.9,.8,.6].map((v,i)=>mid[i+1]*v),lm=(c:number[])=>.2126*c[0]+.7152*c[1]+.0722*c[2];
+ assert.ok(lm(pl)<=lm(ml)*ATTIC.blockLum[1]/ATTIC.blockLum[0]+1e-9,`pale ${lm(pl)} against ${lm(ml)}`);
 });
 test('W29 C5 pass 2: the band shades as a slope over a dark gutter, and its dormers keep a regular rhythm only where they read',()=>{
  assert.ok(lum(at(.02,5.01,1000))<lum(at(.02,5.5,1000))*.7,'a dark gutter at the band\'s foot');
