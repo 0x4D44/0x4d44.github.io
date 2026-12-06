@@ -828,6 +828,9 @@ export const WAVERLEY_W29_NIGHT={strip:.9,fill:[1.05,.87,.59] as const,moon:WAVE
 // (`west`, `east`: each a line x = a + b z through the roof footprint's end corners, MEASURED from waverley-roof userData.roofFootprint),
 // feathered `feather` m inside them.
 export const WAVERLEY_W32_PAVING_LIFT = { lift: 1.0, west: [-74.75, .269] as const, east: [314.67, .2652] as const, feather: 6 } as const;
+/** Wave 34: the shares of the night sky's and moon's light the platform edges and warning strip keep after dark: the paving's
+ *  (station-platform-ambient above, 0.15 and 0.45), the moon's cut further for their paler paint. ASSUMED. */
+export const WAVERLEY_W34_EDGE_NIGHT = { sky: .1, moon: .2 } as const;
 export const w32PavingLift = (share: string): string => {
   const L = WAVERLEY_W32_PAVING_LIFT, x = (e: readonly number[]) => `(${glsl(e[0]!)}+${glsl(e[1]!)}*vStationLampWorld.z)`;
   return `totalEmissiveRadiance += uStationLampLevel*diffuseColor.rgb*vec3(${WAVERLEY_W27_NIGHT.fill.map((k,i)=>glsl(k*WAVERLEY_W29_NIGHT.fill[i]!*L.lift)).join(',')})*${share}`
@@ -1003,6 +1006,33 @@ reflectedLight.directDiffuse *= mix(1.0,0.45,uStationLampLevel);
 // waverley-w28-trackbed-night-end`);
     };
     m.customProgramCacheKey = () => key.call(m) + (hasNight() ? '-w28-trackbed-night' : '');
+    nightPrograms.push(m);
+    m.needsUpdate = true;
+    undo.push(() => { m.onBeforeCompile = before; m.customProgramCacheKey = key; m.needsUpdate = true; });
+  }
+  // Wave 34 (station baselines dc25aa63, both: "copers glow blue against the dark deck", wv-platform-signal x 170-380, y 450-800, MEASURED
+  // 72,88,127 against the deck's 36,35,40; "yellow tactile strips turn grey-green"): the edges and the warning strip take the paving's own
+  // night light in place of the whole sky's: its ambient cut, its warm fill and lift for their paint glow. Their own program after dark only.
+  for (const name of ['waverley-platform-edges','waverley-platform-tactile']) {
+    const m = (scene.getObjectByName(name) as THREE.Mesh | undefined)?.material as THREE.MeshLambertMaterial | undefined;
+    if (!m?.isMeshLambertMaterial) continue;
+    const before = m.onBeforeCompile, key = m.customProgramCacheKey;
+    m.onBeforeCompile = (shader, renderer) => {
+      before.call(m, shader, renderer);
+      if (!hasNight()) return;
+      shader.uniforms.uStationLampLevel = level;
+      shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vStationLampWorld;')
+        .replace('#include <project_vertex>', '#include <project_vertex>\nvStationLampWorld = (modelMatrix * vec4(transformed,1.0)).xyz;');
+      shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uStationLampLevel;\nvarying vec3 vStationLampWorld;')
+        .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+// waverley-w34-edge-night-begin
+reflectedLight.indirectDiffuse *= mix(1.0, ${glsl(WAVERLEY_W34_EDGE_NIGHT.sky)}, uStationLampLevel);
+reflectedLight.directDiffuse *= mix(1.0, ${glsl(WAVERLEY_W34_EDGE_NIGHT.moon)}, uStationLampLevel);
+totalEmissiveRadiance = mix(totalEmissiveRadiance, diffuseColor.rgb*vec3(${WAVERLEY_W27_NIGHT.fill.map((k,i)=>glsl(k*WAVERLEY_W29_NIGHT.fill[i]!)).join(',')}), uStationLampLevel);
+${w32PavingLift('1.0')}
+// waverley-w34-edge-night-end`);
+    };
+    m.customProgramCacheKey = () => key.call(m) + (hasNight() ? '-w34-edge-night' : '');
     nightPrograms.push(m);
     m.needsUpdate = true;
     undo.push(() => { m.onBeforeCompile = before; m.customProgramCacheKey = key; m.needsUpdate = true; });

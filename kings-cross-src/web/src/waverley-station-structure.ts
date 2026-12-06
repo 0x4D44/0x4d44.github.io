@@ -982,6 +982,10 @@ export function waverleyGuideChain(chain:Pick<StripChain,'outer'|'inner'>):Pick<
  }
  return eased?{outer,inner,eased:on}:chain;
 }
+/** Wave 34: the coper's slabs, about this long (m; ASSUMED off R-wv1-b): the UVs that count them along one edge `l` m long, for a quad a-b-b'-a'
+ *  (`v` 1 the coper, 2 its nosing's top; waverley-w30-sun.ts addCoperSlabs). A whole number to an edge, so a joint falls at every corner. */
+export const WAVERLEY_COPER_SLAB=.9;
+const coperSlabs=(l:number,v:number):V2[]=>{const n=Math.max(1,Math.round(l/WAVERLEY_COPER_SLAB));return [[0,v],[n,v],[n,v],[0,v]];};
 function edgeStrip(b:Batch,tactile:Batch,chain:StripChain,detail=false,guideRoom?:(p:Pt)=>number,open?:(p:Pt)=>boolean,obstacles?:readonly Pt[],strip?:Batch):void{
  const y=WAVERLEY_LEVELS.platform+WAVERLEY_STRUCTURE.stripLift,w=FIGURES.stripWidth;
  const at=(k:number,u:number):V3=>{const o=chain.outer[k],i=chain.inner[k],f=Math.min(1,u/w);return [o[0]+(i[0]-o[0])*f,y,o[1]+(i[1]-o[1])*f];};
@@ -1008,7 +1012,7 @@ function edgeStrip(b:Batch,tactile:Batch,chain:StripChain,detail=false,guideRoom
  for(let k=0;k+1<chain.outer.length;k++){
   // wave 22 (WAVERLEY_W22_STEEL.coperEdge): in the detail the coper's track edge brake-dusted brown, shading to its own grey at the back
   // wave 24 (WAVERLEY_W24_PLATFORM.coper): withdrawn, the top one crisp pale tone; the brake dust is the cess's (waverleyCessGrime)
-  b.poly([at(k,coper.from),at(k+1,coper.from),at(k+1,coper.to),at(k,coper.to)],undefined,{normal:[0,1,0],facing:[0,1,0],color});
+  b.poly([at(k,coper.from),at(k+1,coper.from),at(k+1,coper.to),at(k,coper.to)],detail?coperSlabs(Math.hypot(chain.outer[k+1][0]-chain.outer[k][0],chain.outer[k+1][1]-chain.outer[k][1]),1):undefined,{normal:[0,1,0],facing:[0,1,0],color});
   if(!(detail&&guideRoom)&&detail)b.poly([at(k,M.guide[0]),at(k+1,M.guide[0]),at(k+1,M.guide[1]),at(k,M.guide[1])],undefined,{normal:[0,1,0],facing:[0,1,0],color:guide});
   const s0=along,s1=along+Math.hypot(chain.outer[k+1][0]-chain.outer[k][0],chain.outer[k+1][1]-chain.outer[k][1]);along=s1;
   const m0=at(k,warning.from),m1=at(k+1,warning.to),tint=detail&&open?.([(m0[0]+m1[0])/2,(m0[2]+m1[2])/2])?rgb(WAVERLEY_W8_OPEN_TACTILE):undefined;
@@ -1152,7 +1156,7 @@ export function waverleyStructureBatches(plan:WaverleyStationPlan,{detail=false}
 function structureBatches(plan:WaverleyStationPlan,detail:boolean):WaverleyStructureBatches{
  const S=WAVERLEY_STRUCTURE,C=Object.fromEntries(Object.entries(WAVERLEY_PAINT).map(([k,v])=>[k,rgb(v)])) as Record<keyof typeof WAVERLEY_PAINT,Rgb>;
  const capitalAt:V3[]=[],cladding=new Batch(),gableCladding=new Batch(),ironwork=new Batch({colored:true,uv:detail});if(detail)shaded=ironwork;
- const secondary=new Batch({colored:true,uv:detail}),fittings=new Batch({colored:true,uv:false}),pedestals=new Batch({colored:true}),edges=new Batch({colored:true,uv:false}),faces=new Batch(),tactile=new Batch({colored:true}),guide=new Batch({colored:true}),lip=new Batch({colored:true,uv:false}),ramps=new Batch();
+ const secondary=new Batch({colored:true,uv:detail}),fittings=new Batch({colored:true,uv:false}),pedestals=new Batch({colored:true}),edges=new Batch({colored:true,uv:detail}),faces=new Batch(),tactile=new Batch({colored:true}),guide=new Batch({colored:true}),lip=new Batch({colored:true,uv:detail}),ramps=new Batch();
  const deck=WAVERLEY_LEVELS.platform,underGirder=S.platformGirderTop-S.platformGirderDepth;
  {const t=WAVERLEY_W28_GIRDER.transverse,dark:Rgb=[C.iron[0]*t,C.iron[1]*t,C.iron[2]*t];for(const [x,z0,z1]of plan.gutters)latticeGirder(ironwork,[x,z0],[x,z1],S.gutterGirderTop,S.gutterGirderDepth,dark);} // wave 28 (WAVERLEY_W28_GIRDER)
  // wave 20 (WAVERLEY_W20_STEEL.gutter): the valley gutter over each gutter girder, the foot of the fold
@@ -1416,7 +1420,7 @@ function structureBatches(plan:WaverleyStationPlan,detail:boolean):WaverleyStruc
     const nose=detail?rgb(WAVERLEY_W5_COLOURS.nosing):cl;
     lip.poly([[e.a[0]+o[0],bot,e.a[1]+o[1]],[e.b[0]+o[0],bot,e.b[1]+o[1]],[e.b[0]+o[0],top,e.b[1]+o[1]],[e.a[0]+o[0],top,e.a[1]+o[1]]],undefined,{facing:[-e.inward[0],0,-e.inward[1]],color:nose});
     lip.poly([[e.a[0],bot,e.a[1]],[e.b[0],bot,e.b[1]],[e.b[0]+o[0],bot,e.b[1]+o[1]],[e.a[0]+o[0],bot,e.a[1]+o[1]]],undefined,{facing:[0,-1,0],color:nose});
-    lip.poly([[e.a[0],top,e.a[1]],[e.b[0],top,e.b[1]],[e.b[0]+o[0],top,e.b[1]+o[1]],[e.a[0]+o[0],top,e.a[1]+o[1]]],undefined,{facing:[0,1,0],color:cl});
+    lip.poly([[e.a[0],top,e.a[1]],[e.b[0],top,e.b[1]],[e.b[0]+o[0],top,e.b[1]+o[1]],[e.a[0]+o[0],top,e.a[1]+o[1]]],detail?coperSlabs(e.length,2):undefined,{facing:[0,1,0],color:cl});
    }
    if(e.kind!=='shared'&&e.length>1e-6){
     const g=WAVERLEY_LEVELS.ground;

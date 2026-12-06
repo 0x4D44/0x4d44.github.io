@@ -17,7 +17,7 @@
 import * as THREE from 'three';
 import type {Pt} from '../../core/geo.ts';
 import type {WaverleyArea} from '../../core/waverley-data.ts';
-import {underRoof,WAVERLEY_STRUCTURE,WAVERLEY_W27_ENDS,WAVERLEY_W8_GUIDE,type WaverleyStationPlan} from './waverley-station-structure.ts';
+import {underRoof,WAVERLEY_COPER_SLAB,WAVERLEY_STRUCTURE,WAVERLEY_W27_ENDS,WAVERLEY_W8_GUIDE,type WaverleyStationPlan} from './waverley-station-structure.ts';
 import {WAVERLEY_ROOF_PROFILE,WAVERLEY_ROOF_PURLINS} from './waverley-roof.ts';
 
 /** The shadow's members and strengths.
@@ -82,6 +82,25 @@ export const WAVERLEY_W31_SUN={frame:{transom:.6,mullion:.4,transomPhase:.3,mull
  *  down every face (S3 gap 2, wv-platform-11-east x 680-1280, y 470-650); the girders' and rafters' broad shadows stay. ASSUMED, set
  *  against R-wv1-b (in memory). Day only, like the rest of this page: no triangles, no draws. */
 export const WAVERLEY_W33_SUN={bay:3,jitter:.8,width:[.5,1.6] as const,soft:[1,1] as const,keep:.95,face:.36,overlap:.8} as const;
+/** Wave 34, platform decks (station baselines dc25aa63, S3, both scorers: "the roof shadow still reads as a grid", wv-platform-11-east
+ *  x 0-480, y 520-760, where R-wv1-b has broad, broken patches). The grid was two sets of fine bars crossing. Now `mullion` (the share of
+ *  mullions that cast, was .95) all but drops one set and `transom` thins the other, its bars `width` [from, span] and `soft` [from, span]
+ *  (as WAVERLEY_W33_SUN's, broader and softer); the light they gave back goes into `pane`: dirty or sheeted panes, broad soft shadows from
+ *  world noise `size` m along the furrows' run (x) and across it (z), from[0] to from[1] of the noise, `dark` of the sun lost; `mean` their
+ *  average share lost (MEASURED off this shader), for the faces, which take the fine members at their mean. The steel's own shadows,
+ *  the sun's `lit` and the far mean stay waves 30-31's. ASSUMED, set against R-wv1-b. */
+export const WAVERLEY_W34_SUN={transom:.72,mullion:.15,width:[.3,2.6] as const,soft:[.7,2] as const,pane:{size:[1.7,2.6] as const,from:[.59,.75] as const,dark:.7,mean:.13}} as const;
+/** Wave 34, the same baselines (S3 gap 1, both: "near-white lilac paving; b2 shows mid-grey asphalt inboard with a paler edge"): inboard
+ *  of the warning strip (from `from` m off the edge, under the strip's inner rim, WAVERLEY_EDGE_BANDS) the deck is asphalt by day, `tone`
+ *  its linear albedo (ASSUMED, about 0.55 of the flags'), no flag joints, worn by soft noise `wear` at `size` m and a fine grain `grain`
+ *  at `grainSize` m near the eye. MEASURED on R-wv1-b2: asphalt 154,156,159, coper 191,200,206 (0.78), column 197 (0.79), strip 0.93 of
+ *  the asphalt; R-wv1-b: shaded asphalt 116, all its asphalt 155 against its edge slabs' 179. The end ramps and far west keep their own
+ *  tone (waverleyW29Tone); `guide` the guidance strip's factor with it. Day only (the marked blocks). */
+export const WAVERLEY_W34_DECK={from:.95,tone:[.155,.171,.214] as const,wear:.1,size:2.4,grain:.12,grainSize:.05,guide:.6} as const;
+/** Wave 34 (both: "the coper is a seamless band", wv-platform-signal x 170-380, y 450-800; b and b2 show jointed slabs): the coper in slabs
+ *  about `slab` m long (the edge's length in a whole number of them: the geometry's u, waverley-station-structure.ts waverleyCoperSlabs),
+ *  each `spread` up or down in tone, with a dark joint `joint` m wide keeping `keep` of the tone. ASSUMED sizes, off R-wv1-b. */
+export const WAVERLEY_W34_COPER={spread:.07,joint:.035,keep:.3} as const;
 /** The paving's own two (addRoofSun with `paving`): `open`, linear factors on the flags where they are not under the roof (and not on the
  *  ends or the far west, which keep BASE's tone, WAVERLEY_W29_PLATFORMS), so the sunlit open island is neutral to a shade warm, not lilac:
  *  MEASURED on BASE 4a847bfc wv-north-bridge-side x 900-1100, y 650-780, 170,173,183 (blue 13 over red); R-wv1-b's sunlit flags 230,231,226
@@ -162,7 +181,7 @@ export function waverleyW30Sun(roof:Pick<WaverleyArea,'outer'|'holes'>&{rampSlot
 const f=(x:number)=>x.toFixed(4);
 /** GLSL: `w30RoofSun(p, l)`, the share of the sun reaching world point `p` with `l` the world direction to the sun (l.y > 0). */
 export function waverleyW30SunGlsl(lines:number,casters:number=WAVERLEY_W30_SUN.casters.near,coarse=false):string{
- const S=WAVERLEY_W30_SUN,G=S.gutter,P=S.plate,R=S.rafter,RP=WAVERLEY_ROOF_PROFILE,PU=WAVERLEY_ROOF_PURLINS,half=RP.pitch/2,W31=WAVERLEY_W31_SUN,W33=WAVERLEY_W33_SUN;
+ const S=WAVERLEY_W30_SUN,G=S.gutter,P=S.plate,R=S.rafter,RP=WAVERLEY_ROOF_PROFILE,PU=WAVERLEY_ROOF_PURLINS,half=RP.pitch/2,W31=WAVERLEY_W31_SUN,W33=WAVERLEY_W33_SUN,W34=WAVERLEY_W34_SUN;
  return `// waverley-w30-sun-functions-begin
 uniform sampler2D uW30SunCover;
 uniform vec4 uW30SunRect;
@@ -225,16 +244,27 @@ float w33Band(float s0, float s1, float halfWidth, float w) {
  return 1.0 - smoothstep(-w, w, d);
 }
 // frame bar i of a run (its run's seed): s0, s1 the ray's section across the bars, in m from bar 0
-float w33Bar(float s0, float s1, float i, float pitch, float seed, float w) {
+float w33Bar(float s0, float s1, float i, float pitch, float seed, float w, float keep) {
  float h = w33Hash(i * 7.13 + seed * 1.37);
  float k = w33Hash(h * 31.7 + 1.3);
  float at = pitch * (i + ${f(W33.jitter)} * (h - 0.5));
- return step(${f(1-W33.keep)}, w33Hash(h * 17.3 + 2.9)) * w33Band(s0 - at, s1 - at, ${f(W31.frame.half)} * (${f(W33.width[0])} + ${f(W33.width[1])} * k), w * (${f(W33.soft[0])} + ${f(W33.soft[1])} * k));
+ return step(1.0 - keep, w33Hash(h * 17.3 + 2.9)) * w33Band(s0 - at, s1 - at, ${f(W31.frame.half)} * (${f(W34.width[0])} + ${f(W34.width[1])} * k), w * (${f(W34.soft[0])} + ${f(W34.soft[1])} * k));
 }
 // the bar nearest and its neighbours (a moved bar may reach into the next one's place)
-float w33Bars(float s0, float s1, float pitch, float seed, float w) {
+float w33Bars(float s0, float s1, float pitch, float seed, float w, float keep) {
  float i = floor(0.5 * (s0 + s1) / pitch + 0.5);
- return max(w33Bar(s0, s1, i, pitch, seed, w), max(w33Bar(s0, s1, i - 1.0, pitch, seed, w), w33Bar(s0, s1, i + 1.0, pitch, seed, w)));
+ return max(w33Bar(s0, s1, i, pitch, seed, w, keep), max(w33Bar(s0, s1, i - 1.0, pitch, seed, w, keep), w33Bar(s0, s1, i + 1.0, pitch, seed, w, keep)));
+}
+// wave 34 (WAVERLEY_W34_SUN.pane): the dirty panes' shade over the glazing's plan point q, 0-1
+float w34Cell(vec2 i) { return w33Hash(i.x * 3.17 + w33Hash(i.y * 1.93 + 4.7) * 57.0); }
+float w34Pane(vec2 q) {
+ vec2 c = q / vec2(${f(W34.pane.size[0])}, ${f(W34.pane.size[1])});
+ vec2 i = floor(c);
+ vec2 u = fract(c);
+ u = u * u * (vec2(3.0) - 2.0 * u);
+ float a = mix(w34Cell(i), w34Cell(i + vec2(1.0, 0.0)), u.x);
+ float b = mix(w34Cell(i + vec2(0.0, 1.0)), w34Cell(i + vec2(1.0, 1.0)), u.x);
+ return smoothstep(${f(W34.pane.from[0])}, ${f(W34.pane.from[1])}, mix(a, b, u.y));
 }
 float w30RoofSun(vec3 p, vec3 l, float litGain) {
  float reach = (${f(G.top)} - p.y) / l.y;
@@ -284,17 +314,18 @@ ${coarse?` w31Fp = max(w31Fp, ${f(W33.face)});
  vec2 f1 = w30SunAt(p, l, fh + ${f(W31.frame.depth/2)});
  float fSoft = ${f(W31.frame.soft[0])} + ${f(W31.frame.soft[1])} * reach;
  // wave 33: each transom decided in its rafter bay, each mullion in its furrow-to-furrow bay, so every break lies in a rafter's or a gutter girder's shadow
- float occT = w33Bars(f0.x - ${f(W31.frame.transomPhase)}, f1.x - ${f(W31.frame.transomPhase)}, ${f(W31.frame.transom)}, floor(0.5 * (f0.y + f1.y) / ${f(W33.bay)}), fSoft + fwidth(f0.x));
- float occM = w33Bars(f0.y - ${f(W31.frame.mullionPhase)}, f1.y - ${f(W31.frame.mullionPhase)}, ${f(W31.frame.mullion)}, 0.5 + floor((0.5 * (g0.x + g1.x) - ${f(RP.phase)}) / ${f(RP.pitch)}), fSoft + fwidth(f0.y));
+ float occT = w33Bars(f0.x - ${f(W31.frame.transomPhase)}, f1.x - ${f(W31.frame.transomPhase)}, ${f(W31.frame.transom)}, floor(0.5 * (f0.y + f1.y) / ${f(W33.bay)}), fSoft + fwidth(f0.x), ${f(W34.transom)});
+ float occM = w33Bars(f0.y - ${f(W31.frame.mullionPhase)}, f1.y - ${f(W31.frame.mullionPhase)}, ${f(W31.frame.mullion)}, 0.5 + floor((0.5 * (g0.x + g1.x) - ${f(RP.phase)}) / ${f(RP.pitch)}), fSoft + fwidth(f0.y), ${f(W34.mullion)});
  float fFar = smoothstep(${f(W31.frame.far[0])}, ${f(W31.frame.far[1])}, w31Fp);
- float mT = clamp(${f(W33.keep*W33.overlap)} * (${f(2*W31.frame.half*(W33.width[0]+W33.width[1]/2))} + ${f(W31.frame.depth)} * w31Lx) / ${f(W31.frame.transom)}, 0.0, 1.0);
- float mM = clamp(${f(W33.keep*W33.overlap)} * (${f(2*W31.frame.half*(W33.width[0]+W33.width[1]/2))} + ${f(W31.frame.depth)} * w31Lz) / ${f(W31.frame.mullion)}, 0.0, 1.0);
+ float mT = clamp(${f(W34.transom*W33.overlap)} * (${f(2*W31.frame.half*(W34.width[0]+W34.width[1]/2))} + ${f(W31.frame.depth)} * w31Lx) / ${f(W31.frame.transom)}, 0.0, 1.0);
+ float mM = clamp(${f(W34.mullion*W33.overlap)} * (${f(2*W31.frame.half*(W34.width[0]+W34.width[1]/2))} + ${f(W31.frame.depth)} * w31Lz) / ${f(W31.frame.mullion)}, 0.0, 1.0);
  // a ray stopped by one member is stopped: the shade keeps the darkest member's share (wave 30's product darkened crossings twice);
  // a pattern too fine for the pixel gives way to its mean share (the frames first, then the purlins), so the deck's mean never steps
  float dSteel = max(max(${f(G.dark)} * occG, ${f(P.dark)} * occP), ${f(R.dark)} * occR);
  float dU = ${f(S.purlin.dark)} * occU;
- float dF = max(${f(W31.frame.transomDark)} * occT, ${f(W31.frame.mullionDark)} * occM);
- float fMean = (1.0 - ${f(W31.frame.transomDark)} * mT) * (1.0 - ${f(W31.frame.mullionDark)} * mM);
+${coarse?'':` dSteel = max(dSteel, ${f(W34.pane.dark)} * w34Pane(0.5 * (f0 + f1))); // wave 34: the dirty panes' broad patches
+`} float dF = max(${f(W31.frame.transomDark)} * occT, ${f(W31.frame.mullionDark)} * occM);
+ float fMean = ${coarse?`${f(1-W34.pane.mean)} * `:''}(1.0 - ${f(W31.frame.transomDark)} * mT) * (1.0 - ${f(W31.frame.mullionDark)} * mM);
  float lit = mix(1.0 - max(max(dSteel, dU), dF), (1.0 - max(dSteel, dU)) * fMean, fFar);
  lit = mix(lit, (1.0 - dSteel) * (1.0 - ${f(S.purlin.dark)} * mU) * fMean, uFar);
  lit = mix(lit, ${f(S.mean)}, smoothstep(${f(S.far[0])}, ${f(S.far[1])}, length(fwidth(p))));
@@ -328,7 +359,45 @@ export const WAVERLEY_W30_DAY_BLOCK=/\/\/ waverley-w30-([a-z-]+)-begin[\s\S]*?\/
  *  strings never touches, so the cut sits here, outside the hook (tools/tests/three-squeeze.test.ts holds a hook's own matches to three's text). */
 export function waverleyW30CutDay(text:string):string{ return text.replace(WAVERLEY_W30_DAY_BLOCK,''); }
 /** `text` with the paving's day tone after wave 29's flag wear block (its end mark is this page's own text, so, as above, the match sits outside the hook). */
-function waverleyW30AddPaving(text:string):string{ return text.replace('// waverley-flag-wear-end',`${WAVERLEY_W30_PAVING_GLSL}// waverley-flag-wear-end`); }
+function waverleyW30AddPaving(text:string):string{
+ return text.replace('// waverley-flag-wear-begin\n','// waverley-w30-coper-distance-begin\nfloat w34Inboard = 1e9; // wave 34: metres in from the nearest track edge\n// waverley-w30-coper-distance-end\n// waverley-flag-wear-begin\n')
+  .replace('  float grime = ','// waverley-w30-coper-read-begin\n  w34Inboard = coperD;\n// waverley-w30-coper-read-end\n  float grime = ')
+  .replace('// waverley-flag-wear-end',`${WAVERLEY_W34_DECK_GLSL}${WAVERLEY_W30_PAVING_GLSL}// waverley-flag-wear-end`);
+}
+/** GLSL at the end of the paving's flag wear, before wave 30's open tone: the asphalt (WAVERLEY_W34_DECK). Reads w34Inboard (the block above). */
+export const WAVERLEY_W34_DECK_GLSL=`// waverley-w30-asphalt-begin
+{
+ vec3 w34P = cameraPosition - vViewPosition * mat3(viewMatrix);
+ float w34In = smoothstep(${f(WAVERLEY_W34_DECK.from-.03)}, ${f(WAVERLEY_W34_DECK.from+.03)}, w34Inboard) * waverleyW29Tone;
+ float w34Wear = 0.6 * flagWearNoise(w34P.xz / ${f(WAVERLEY_W34_DECK.size)} + 19.1) + 0.4 * flagWearNoise(w34P.xz / ${f(WAVERLEY_W34_DECK.size*.31)} + 5.7) - 0.5;
+ float w34Near = 1.0 - smoothstep(0.02, 0.06, length(fwidth(w34P.xz)));
+ float w34Grain = flagWearNoise(w34P.xz / ${f(WAVERLEY_W34_DECK.grainSize)}) - 0.5;
+ vec3 w34Asphalt = vec3(${WAVERLEY_W34_DECK.tone.map(f).join(', ')}) * (1.0 + ${f(2*WAVERLEY_W34_DECK.wear)} * w34Wear + ${f(2*WAVERLEY_W34_DECK.grain)} * w34Near * w34Grain);
+ diffuseColor.rgb = mix(diffuseColor.rgb, w34Asphalt, w34In);
+ waverleyW29JointSun *= 1.0 - w34In; // asphalt has no flag joints
+}
+// waverley-w30-asphalt-end
+`;
+/** The coper's slabs (WAVERLEY_W34_COPER) on the edges' material: u counts slabs along, v is 1 on the coper, 2 on its nosing's top, 0 elsewhere. */
+export function addCoperSlabs(material:THREE.MeshLambertMaterial):void{
+ const before=material.onBeforeCompile,key=material.customProgramCacheKey(),C=WAVERLEY_W34_COPER;
+ material.onBeforeCompile=(shader,renderer)=>{
+  before.call(material,shader,renderer);
+  shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vCoperSlab;').replace('#include <begin_vertex>','#include <begin_vertex>\nvCoperSlab = uv;');
+  shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 vCoperSlab;').replace('#include <color_fragment>',`#include <color_fragment>
+// waverley-coper-slabs-begin (wave 34, WAVERLEY_W34_COPER)
+float coperPx = max(fwidth(vCoperSlab.x), 1e-5);
+if (vCoperSlab.y > 0.5) {
+ float coperTone = (fract(sin(floor(vCoperSlab.x) * 12.9898 + 4.1) * 43758.5453) - 0.5) * step(vCoperSlab.y, 1.5) * (1.0 - smoothstep(0.2, 0.5, coperPx));
+ float coperD = abs(fract(vCoperSlab.x + 0.5) - 0.5);
+ // the share of this pixel's width the joint covers
+ float coperJoint = clamp((min(coperD + 0.5 * coperPx, ${f(C.joint/2/WAVERLEY_COPER_SLAB)}) - max(coperD - 0.5 * coperPx, ${f(-C.joint/2/WAVERLEY_COPER_SLAB)})) / coperPx, 0.0, 1.0);
+ diffuseColor.rgb *= (1.0 + ${f(2*C.spread)} * coperTone) * mix(1.0, ${f(C.keep)}, coperJoint * (1.0 - smoothstep(0.35, 0.6, coperPx)));
+}
+// waverley-coper-slabs-end`);
+ };
+ material.customProgramCacheKey=()=>key+'+waverley-coper-slabs';
+}
 
 /** GLSL at the end of the paving's flag wear (addFlagWear): WAVERLEY_W30_PAVING. */
 export const WAVERLEY_W30_PAVING_GLSL=`// waverley-w30-paving-begin
@@ -350,6 +419,7 @@ if (vMapUv.x > ${(1.5/(WAVERLEY_W8_GUIDE.stripes+2)).toFixed(4)}) {
  vec3 w30Pg = cameraPosition - vViewPosition * mat3(viewMatrix);
  float w30OpenG = (1.0 - w30SunCover(w30Pg.xz)) * (1.0 - smoothstep(${f(WAVERLEY_W27_ENDS.far.west[0])}, ${f(WAVERLEY_W27_ENDS.far.west[1])}, w30Pg.x));
  diffuseColor.rgb *= mix(vec3(1.0), vec3(${WAVERLEY_W30_PAVING.open.map(f).join(', ')}), w30OpenG);
+ diffuseColor.rgb *= mix(1.0, ${f(WAVERLEY_W34_DECK.guide)}, 1.0 - smoothstep(${f(WAVERLEY_W27_ENDS.far.west[0])}, ${f(WAVERLEY_W27_ENDS.far.west[1])}, w30Pg.x)); // wave 34: on the asphalt
 }
 #endif
 // waverley-w30-guide-end

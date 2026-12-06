@@ -19,7 +19,7 @@ import {BOOKING_HALL_EYE_GAIN,bookingHallBatches,bookingHallFriezeTexture,bookin
 import {addWaverleyFootbridges,waverleyCaseSpill,waverleyBridgeDeck,WAVERLEY_ENCLOSED_SPAN,WAVERLEY_FOOTBRIDGE,WAVERLEY_FOOTBRIDGE_DECKS,WAVERLEY_FOOTBRIDGE_SHAFTS,WAVERLEY_FOOTBRIDGE_STAIR} from './waverley-footbridges.ts';
 import {southWallBatches} from './waverley-south-wall.ts';
 import {waverleyCabRoad} from './waverley-station-structure.ts';
-import {addRoofSun,waverleyW30Casters,waverleyW30Sun,waverleyW30Watch,WAVERLEY_W30_SUN} from './waverley-w30-sun.ts';
+import {addCoperSlabs,addRoofSun,waverleyW30Casters,waverleyW30Sun,waverleyW30Watch,WAVERLEY_W30_SUN} from './waverley-w30-sun.ts';
 
 /** The mapped Waverley station roof (OSM relation/240040): drawn as the ridge-and-furrow shed, and flattened under by waverley-scene.ts. */
 export const WAVERLEY_STATION_ROOF_ID='relation/240040';
@@ -144,7 +144,7 @@ structure.ironwork.append(fitted.overhead);structure.ironwork.append(fitted.ole)
  add(platforms,platformTops,paving,'waverley-platform-surfaces');add(platforms,structure.faces,faceStone,'waverley-platform-faces');
  structure.edges.append(structure.lip);
  add(platforms,waverleyCessGrime(plan,waverleyRailPieces(data)),own(waverleyCessMaterial()),'waverley-platform-cess');// wave 24 p2: the brake-dusted cess, a multiply over the trackbed (waverley-station-structure.ts)
- add(platforms,structure.edges,roofSun(own(paintMaterial(material('platformEdgeStrip'))),false,WAVERLEY_W30_SUN.coper),'waverley-platform-edges');
+ {const m=own(paintMaterial(material('platformEdgeStrip')));addCoperSlabs(m);add(platforms,structure.edges,roofSun(m,false,WAVERLEY_W30_SUN.coper),'waverley-platform-edges');} // wave 34: the coper in jointed slabs
  add(platforms,structure.tactile,blister,'waverley-platform-tactile');
  // Wave 8, S3: b2's ribbed guidance strip, its own map (waverley-station-structure.ts guideTexture), the edges' paint glow.
  // Wave 8: b2's ribbed guidance strip on its own map (waverley-station-structure.ts guideTexture), with the west canopies' undersides
