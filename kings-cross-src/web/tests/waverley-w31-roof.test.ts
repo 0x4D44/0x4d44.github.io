@@ -3,9 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import {addGableFaces,addRoofSheen,addUndersideSky,WAVERLEY_W30_GABLE,WAVERLEY_W31_GABLE_LOUVRE,WAVERLEY_W31_GLARE,WAVERLEY_W31_UNDERSIDE_SKY,WAVERLEY_W22_GABLE_RIBS,WAVERLEY_ROOF_PROFILE} from '../src/waverley-roof.ts';
-import {WAVERLEY_GABLE_FACE} from '../src/waverley-station-textures.ts';
-import {DERIVATIVES,Glsl} from './glsl.ts';
+import {addGableFaces,addRoofSheen,addUndersideSky,WAVERLEY_W31_GABLE_BUFF,WAVERLEY_W31_GLARE,WAVERLEY_W31_UNDERSIDE_SKY,WAVERLEY_ROOF_PROFILE} from '../src/waverley-roof.ts';
 
 const compile=(m:THREE.Material)=>{const t={vertexShader:THREE.ShaderLib.lambert.vertexShader,fragmentShader:THREE.ShaderLib.lambert.fragmentShader,uniforms:{}} as unknown as THREE.WebGLProgramParametersWithUniforms;
  m.onBeforeCompile(t,{} as THREE.WebGLRenderer);return t;};
@@ -17,8 +15,12 @@ test('W31 S1: the glare is a gain toward the mirrored sun on the sun-facing slop
  const block=between(fs,'waverley-roof-w31-glare');
  assert.ok(!/\+=/.test(block)&&!/directionalLights\[0\]\.color/.test(block),'a gain, no added tone (w30 p1 HOLD)');
  assert.match(block,/reflect\(-w31V,w31N\)/,'on the mirrored view ray');
- assert.match(block,/w31Sun\*w31Near\*WAVERLEY_SHEEN_DAY\)/,'sun-facing, near and by day only');
+ assert.match(block,/float w31Gate = w31Sun\*w31Near\*WAVERLEY_SHEEN_DAY;/,'sun-facing, near and by day only');
  assert.ok(G.peak>1.5&&G.peak<=2.5,`peak ${G.peak}: legible, under clipping`);
+ // roof2: a narrow near-white core inside the broad lobe, the product capped under clipping
+ assert.match(block,/float w31K = min\(/,'capped');
+ assert.ok(G.core[0]>G.lobe[0]&&G.core[1]-G.core[0]<(G.lobe[1]-G.lobe[0])/2,'the core is the lobe\'s narrow upper end');
+ assert.ok(G.cap<=4.5&&G.cap>G.peak*1.5,`cap ${G.cap}`);
 });
 
 test('W31 S1: from the frozen wv-roof-from-north-bridge camera the lobe sweeps the near slopes, full at the lower left, off at the far right',()=>{
@@ -31,19 +33,16 @@ test('W31 S1: from the frozen wv-roof-from-north-bridge camera the lobe sweeps t
  assert.ok(near>.6,`near slopes ${near.toFixed(2)}`);assert.ok(far<.05,`far right ${far.toFixed(2)}`);
 });
 
-test('W31 S1: the gables\' outward face carries a louvred foot under a dark frame rail, legible near, faded far',()=>{
- const m=new THREE.MeshLambertMaterial();addGableFaces(m);const fs=compile(m).fragmentShader,L=WAVERLEY_W31_GABLE_LOUVRE,R=WAVERLEY_W22_GABLE_RIBS,F=WAVERLEY_GABLE_FACE;
- assert.ok(fs.indexOf('waverley-gable-w31-louvre-begin')>fs.indexOf('waverley-gable-w30-end'),'after wave 30');
- const code=new Glsl('float waverleyGablePulse( float u, float w ) {\n  float fw = max( fwidth( u ), 1e-4 );\n  float a = u-0.5*fw;\n  float b = u+0.5*fw;\n  return clamp( ( ( floor( b )*w+min( fract( b ), w ) )-( floor( a )*w+min( fract( a ), w ) ) )/fw, 0.0, 1.0 );\n}').snippet(between(fs,'waverley-gable-w31-louvre'));
- const plain=new THREE.Color(F.plain),white=plain.r*WAVERLEY_W30_GABLE.white;
- const run=(y:number,fw:number,x=6)=>{const vars:Record<string,unknown>={vGableWorld:[x,y,0],diffuseColor:[white,white,white,1],gableOut:1};
-  const was=DERIVATIVES.width;DERIVATIVES.width=fw;try{code({vars:vars as never});}finally{DERIVATIVES.width=was;}return (vars.diffuseColor as number[])[0]!;};
- const foot=R.foot+R.frame,top=foot+L.band,n=120,fw=.05;let sum=0;
- for(let i=0;i<n;i++)sum+=run(foot+.01+(L.band-.02)*i/n,fw);
- assert.ok(sum/n<white*.85,`louvre band mean ${(sum/n/white).toFixed(2)} of the white`);
- assert.ok(run(top+.05,fw)<white*.5,'the frame rail over the band is dark');
- assert.ok(Math.abs(run(top+.35,fw)-white)<1e-6,'the field between the rails keeps wave 30\'s look');
- assert.ok(Math.abs(run(foot+.1,1)-white)<1e-6,'a far gable keeps its plain tone');
+// Re-pinned wave 31 roof2 (deliberately; w31 roof p1 score, section 4: the louvres read as soft stripes over the mullions, "draw separate
+// slats or drop them"): the louvre band is withdrawn and its test with it; the outward face takes R-wv1-a2's warmer buff at the same luma.
+test('W31 roof2 S1: the gables\' outward face is a2\'s warm buff at its own luma, with no louvre band',()=>{
+ const m=new THREE.MeshLambertMaterial();addGableFaces(m);const fs=compile(m).fragmentShader,B=WAVERLEY_W31_GABLE_BUFF;
+ assert.ok(!fs.includes('waverley-gable-w31-louvre'),'no louvre band');
+ assert.ok(fs.indexOf('waverley-gable-w31-buff-begin')>fs.indexOf('waverley-gable-w30-end'),'after wave 30');
+ assert.match(between(fs,'waverley-gable-w31-buff'),/mix\( vec3\( 1\.0 \), vec3\( [\d., ]+ \), gableOut \)/,'outward face only');
+ const luma=.2126*B[0]+.7152*B[1]+.0722*B[2];
+ assert.ok(Math.abs(luma-1)<.005,`luma ${luma.toFixed(3)}: the gable-vs-glass contrast kept`);
+ assert.ok(B[0]>B[2]+.08,'warmer: red over blue, as a2 (211,207,188 MEASURED)');
 });
 
 test('W31 S2: the underside glazing\'s day glow is lifted where seen square on and toward the sun, and is BASE\'s at night',()=>{

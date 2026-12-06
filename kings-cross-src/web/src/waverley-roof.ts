@@ -579,37 +579,18 @@ function w30GableChunk():string{
 }
 // waverley-gable-w30-end`;
 }
-/** Wave 31, S1 gap 3-4 (station baselines 9f1ab05b s1 and s2, both: "the gable faces carry bars but no frame or louvre banding, x 500-700
- *  y 440-600 of wv-roof-from-north-bridge; wv1-a and a2 show it"): on the outward face, across the foot of wave 30's white field, a
- *  louvre band `band` m deep: blades every `pitch` m, each a lit top over a shaded underside `shade` of the pitch at `shadeTone` x the
- *  white, under a frame rail `rail` m deep at `railTone` (each at least `minPx` px on screen, box-filtered); and a second rail at
- *  `upper` m over the band's top where the field reaches it. Faded in from a blade pitch of `near[0]` px to full by `near[1]` px, so a
- *  far gable keeps its plain tone. Day and night alike (a paint, not a light). ASSUMED sizes and tones, read off R-wv1-a (the near
- *  gable's louvred foot under its ribbed field) and R-wv1-a2; no published section. */
-// Pass 2 (own r31a capture: the band's foot sat behind the arcade balustrade and the blades read as faint pale lines): a deeper band,
-// darker blades and rails.
-export const WAVERLEY_W31_GABLE_LOUVRE={band:1,pitch:.25,shade:.55,shadeTone:.3,rail:.12,railTone:.25,upper:.45,minPx:2,near:[3,5] as const} as const;
-function w31GableLouvreChunk():string{
- const L=WAVERLEY_W31_GABLE_LOUVRE,G=WAVERLEY_W30_GABLE,R=WAVERLEY_W22_GABLE_RIBS,P=WAVERLEY_ROOF_PROFILE,F=WAVERLEY_GABLE_FACE,c=new THREE.Color(F.plain),f=(v:number)=>v.toFixed(4);
- const foot=R.foot+R.frame,top=foot+L.band;
- return `// waverley-gable-w31-louvre-begin
-{
-  float w31Rake = ${f(P.gutter)}+${f(P.rise)}*( 1.0-2.0*abs( fract( ( vGableWorld.x-${f(P.phase)} )/${f(P.pitch)} )-0.5 ) );
-  float w31Field = step( vGableWorld.y, w31Rake-${f(R.frame)} )*step( ${f(foot)}, vGableWorld.y );
-  float w31Y = vGableWorld.y/${f(L.pitch)};
-  float w31Fw = max( fwidth( w31Y ), 1e-4 );
-  float w31In = 1.0-smoothstep( ${f(1/L.near[1])}, ${f(1/L.near[0])}, w31Fw );
-  float w31Blade = waverleyGablePulse( w31Y, ${f(L.shade)} );
-  float w31Band = step( vGableWorld.y, ${f(top)} );
-  float w31RailW = max( ${f(L.rail)}, ${f(L.minPx)}*w31Fw*${f(L.pitch)} );
-  float w31Rail = clamp( ( min( vGableWorld.y+0.5*w31Fw*${f(L.pitch)}, ${f(top)}+w31RailW )-max( vGableWorld.y-0.5*w31Fw*${f(L.pitch)}, ${f(top)} ) )/( w31Fw*${f(L.pitch)} ), 0.0, 1.0 );
-  w31Rail = max( w31Rail, clamp( ( min( vGableWorld.y+0.5*w31Fw*${f(L.pitch)}, ${f(top+L.upper)}+w31RailW )-max( vGableWorld.y-0.5*w31Fw*${f(L.pitch)}, ${f(top+L.upper)} ) )/( w31Fw*${f(L.pitch)} ), 0.0, 1.0 ) );
-  vec3 w31White = vec3( ${f(c.r)}, ${f(c.g)}, ${f(c.b)} )*${f(G.white)};
-  vec3 w31Louvre = w31White*mix( 1.0, ${f(L.shadeTone)}, w31Blade );
-  diffuseColor.rgb = mix( diffuseColor.rgb, w31Louvre, w31Band*w31Field*w31In*gableOut );
-  diffuseColor.rgb = mix( diffuseColor.rgb, w31White*${f(L.railTone)}, w31Rail*w31Field*w31In*gableOut );
-}
-// waverley-gable-w31-louvre-end`;
+/** Wave 31 roof2 (w31 roof p1 score, section 4: "draw the louvres as separate slats or drop them; the gable fields are still flatter and
+ *  whiter than the grey-buff gables in R-wv1-a2"): pass 1's louvre band is withdrawn (it read as soft stripes over the mullions, and a2
+ *  shows plain gables at this scale). The outward face takes R-wv1-a2's buff instead: its colour times `buff` (linear, luma 1, so the
+ *  gable keeps its tone against the glass: a2's gable-to-glass luma ratio is 1.49, MEASURED at x 545-690 y 680-790 against x 700-1500
+ *  y 700-800, and the w30 gable-vs-glass contrast is not reopened). a2's gables read rgb ~211,207,188 (MEASURED there), a warmer white
+ *  than the model's ~190,187,181. Day and night alike (a paint). */
+export const WAVERLEY_W31_GABLE_BUFF=[1.03,1,.9] as const;
+function w31GableBuffChunk():string{
+ const f=(v:number)=>v.toFixed(4);
+ return `// waverley-gable-w31-buff-begin
+diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( ${WAVERLEY_W31_GABLE_BUFF.map(f).join(', ')} ), gableOut );
+// waverley-gable-w31-buff-end`;
 }
 /** Wave 9 fix (w9 fixes p1 score, item 1): the gable infills' material: its map (the ribbed stone-grey) on the face toward the station,
  *  and on the outward face (the world normal along WAVERLEY_GABLE_FACE.out) a plain near-white, so from above the gables read opaque
@@ -633,7 +614,7 @@ diffuseColor.rgb *= mix( 1.0, mix( ${G.bar.toFixed(3)}*mix( 1.0, ${(G.latticeTon
 // waverley-gable-glazing-end
 ${w29GableGlazingChunk()}
 ${w30GableChunk()}
-${w31GableLouvreChunk()}`)
+${w31GableBuffChunk()}`)
    .replace('#include <common>',`#include <common>
 varying vec3 vGableWorld;
 float waverleyGableLattice;
@@ -977,7 +958,13 @@ function w30GlareChunk():string{
  *  is beyond `far`. ASSUMED gains, read off R-wv1-a; no published reflectance. */
 // Pass 2 (own r31a capture: at lobe .2-.8 / peak 2.2 the near glass x 620-680 y 500-530 rose only 116 -> 124, the slopes' R.L reading
 // about 0.2 under the plan figure above): the lobe from 0 to .6, peak 2.4.
-export const WAVERLEY_W31_GLARE={lobe:[0,.6] as const,peak:2.4,far:[150,260] as const} as const;
+// Wave 31 roof2 (w31 roof p1 score, section 4: "a broad, low-contrast lift; R-wv1-a shows a tight, near-white hot spot fading out along
+// the glazing bars over one or two slopes"): the broad lobe eased to `peak` 1.8 and a narrow core, smoothstep(`core`, R.L) squared, up to
+// `coreGain` more on the glass's own light, the product capped at `cap` (under clipping), so the near slopes at the lower left go
+// near-white while the rest of the roof keeps a gentle gradient. The panes' bars, a gain like the panes', read as bright streaks through
+// it. Glass only: the solid strips are their own draw. ASSUMED gains; `core` set on the r31a/r31b captures (R.L about 0.44 on the near
+// glass at x 620-680 y 500-530, MEASURED by inverting the pass 1 gain).
+export const WAVERLEY_W31_GLARE={lobe:[0,.6] as const,peak:1.8,core:[.4,.56] as const,coreGain:2.6,cap:4.2,far:[150,260] as const} as const;
 function w31GlareChunk():string{
  const G=WAVERLEY_W31_GLARE,S=WAVERLEY_W25_SUN_FACE,f=(v:number)=>v.toFixed(4);
  return `// waverley-roof-w31-glare-begin
@@ -989,7 +976,9 @@ function w31GlareChunk():string{
   float w31Sun = smoothstep(${f(S.sun[0])},${f(S.sun[1])},dot(w31N,directionalLights[0].direction));
   float w31Near = 1.0-smoothstep(${f(G.far[0])},${f(G.far[1])},length(vViewPosition));
   float w31Lobe = smoothstep(${f(G.lobe[0])},${f(G.lobe[1])},dot(w31R,directionalLights[0].direction));
-  float w31K = mix(1.0,${f(G.peak)},w31Lobe*w31Lobe*w31Sun*w31Near*WAVERLEY_SHEEN_DAY);
+  float w31Core = smoothstep(${f(G.core[0])},${f(G.core[1])},dot(w31R,directionalLights[0].direction));
+  float w31Gate = w31Sun*w31Near*WAVERLEY_SHEEN_DAY;
+  float w31K = min(mix(1.0,${f(G.peak)},w31Lobe*w31Lobe*w31Gate)*mix(1.0,${f(G.coreGain)},w31Core*w31Core*w31Gate),${f(G.cap)});
   reflectedLight.directDiffuse *= w31K;
   reflectedLight.indirectDiffuse *= w31K;
 }
