@@ -360,9 +360,10 @@ export const LEAF_TIGHT={ragged:.3,fray:.14,inset:.14} as const;
  *  tilt, `tilt`; own capture t1: sprays rounded like the boughs read as beads). Cells under `px[0]` pixels across are not drawn, in full
  *  from `px[1]`, so no far speckle. `pull`: the clumps stand that share of the crown's radius toward the eye, at most `pullMax` m, so a
  *  trunk runs up into its leaves, not over them. `skirt`: a near castle-side tall crown `from` m or more in radius (the castle view's giant, on a bare post, x
- *  184-208, y 486-650) has its lower clumps' centres `drop` further down; the slimmer birch keeps its bole. ASSUMED. W35: the sprays under `fine.under` m only
- *  `fine.amp` as strong (own capture g3: the panorama's right crown, x 1100-1280, y 480-700, pixel speckle 22.3 rms against BASE's 19.1). */
-export const LEAF_MASS={bough:{cell:1.9,bump:.7,lit:1.3,dark:.74,top:.4},sprays:[.8,.3,.12,.05],tone:[.66,1.4],tilt:.8,fine:{under:.2,amp:.4},px:[1.6,3.6],pull:.8,pullMax:2.5,skirt:{drop:.45,from:2.6}} as const;
+ *  184-208, y 486-650) has its lower clumps' centres `drop` further down; the slimmer birch keeps its bole. ASSUMED. W35: each size of
+ *  spray `amp` as strong (own captures g3, g4: all at 1 the panorama's right crown, x 1100-1280, y 480-700, speckled at 22.3 rms against BASE's 19.1;
+ *  the fine ones alone at .4, 11.6, the coarse ones read as paint dabs). */
+export const LEAF_MASS={bough:{cell:1.9,bump:.7,lit:1.3,dark:.74,top:.4},sprays:[.8,.3,.12,.05],tone:[.66,1.4],tilt:.8,amp:[.5,.65,.8,.65],px:[1.6,3.6],pull:.8,pullMax:2.5,skirt:{drop:.45,from:2.6}} as const;
 /** W34 C3: the rims. The break is a noise of the angle round the clump alone, so the outline is one star-shaped line: no fleck can stand
  *  off it and no pinhole open in it. `teeth` of the radius, `scale` cells, at the leaf's size. ASSUMED. */
 export const LEAF_RIM={grow:1.08,edge:.05,max:.99,teeth:.14,scale:14,detailPx:[6,16]} as const;
@@ -541,11 +542,11 @@ vec4 leafCell( vec3 p, out vec3 id ) { // W34 C3: from the nearest cell's centre
    vec4 leafCl = leafCell( leafP3 / ${f(A.bough.cell)}, leafId );
    normal = normalize( normal + ${f(A.bough.bump)} * leafKs * ( mat3( viewMatrix ) * leafCl.xyz ) );
    diffuseColor.rgb *= mix( 1.0, mix( ${f(A.bough.lit)}, ${f(A.bough.dark)}, smoothstep( 0.25, 0.8, leafCl.w ) ) * ( 1.0 + ${f(A.bough.top)} * leafCl.y ), leafKs );
-${A.sprays.map(c=>`   leafKs = smoothstep( ${f(A.px[0])}, ${f(A.px[1])}, ${f(c)} / leafM1 );
+${A.sprays.map((c,i)=>`   leafKs = smoothstep( ${f(A.px[0])}, ${f(A.px[1])}, ${f(c)} / leafM1 );
    if ( leafKs > 0.0 ) {
     leafCl = leafCell( ( leafP3 + 0.4 * leafCl.xyz ) * vec3( 1.0, 1.4, 1.0 ) / ${f(c)}, leafId );
-    normal = normalize( normal + ${f(A.tilt*(c<A.fine.under?A.fine.amp:1))} * leafKs * ( leafId - 0.5 ) );
-    diffuseColor.rgb *= mix( 1.0, mix( ${f(A.tone[0])}, ${f(A.tone[1])}, leafId.y ), leafKs${c<A.fine.under?` * ${f(A.fine.amp)}`:''} );
+    normal = normalize( normal + ${f(A.tilt*A.amp[i])} * leafKs * ( leafId - 0.5 ) );
+    diffuseColor.rgb *= mix( 1.0, mix( ${f(A.tone[0])}, ${f(A.tone[1])}, leafId.y ), leafKs * ${f(A.amp[i])} );
    }
 `).join('')}   leafBumpK = min( leafBumpK, ${f(K.bump)} ); }
   }`);};
