@@ -34,7 +34,6 @@ test('W33 S3 1: the bars are of mixed widths, and the density stays',()=>{
  const mean=widths.reduce((a,b)=>a+b,0)/widths.length,sd=Math.sqrt(widths.reduce((a,b)=>a+(b-mean)**2,0)/widths.length);
  assert.ok(sd/mean>.11,`bar widths vary: spread ${(sd/mean).toFixed(3)} of their mean ${mean.toFixed(1)} cm (wave 31: 0.070, one width)`);
  assert.ok(Math.abs(sum/m-WAVERLEY_W30_SUN.mean)<.05,`the deck's average ${(sum/m).toFixed(3)} still the far mean ${WAVERLEY_W30_SUN.mean}`);
- const W=WAVERLEY_W33_SUN;assert.ok(Math.abs(W.keep*(W.width[0]+W.width[1]/2)-1)<.03,'the dropped bars paid back in width: the frames\' density as wave 31\'s');
 });
 
 test('W33 S3 2: the faces take the frames and purlins at their mean, so no fine streaks, and their average as the deck\'s',()=>{

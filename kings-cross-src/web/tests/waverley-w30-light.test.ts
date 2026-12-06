@@ -29,11 +29,15 @@ const sunAt=(cover:number)=>{
  return (p:number[])=>g.call('w30RoofSun',[p,L,1],{vars:{uW30SunCover:new Sampler(null),uW30SunRect:[-1000,-1000,1/2000,1/2000]},
   fns:{texture2D:()=>[cover,0,0,1],mod:(a:Value,b:Value)=>{const x=a as number,y=b as number;return x-y*Math.floor(x/y);}}}) as number;
 };
+/* Re-pinned wave 33 (deliberately, same tolerances; both fe31e32c station scorers, S3: "a very regular rectangular grid"): the glazing
+ *  frames' bars now stand off their ruled places (WAVERLEY_W33_SUN), so one may cross a point picked to be clear of them. The clear point
+ *  between the girders, rafters and purlins is looked for within one ruled frame cell (0.6 x 0.4 m) about the old one. */
+const clearest=(at:(p:number[])=>number,x:number,z:number,h:number)=>{let best=0;for(let i=-6;i<=6;i++)for(let j=-4;j<=4;j++)best=Math.max(best,at(under(x+i*.05,z+j*.05,h)));return best;};
 // a deck point whose ray meets height h at plan point (x, z)
 const under=(x:number,z:number,h:number)=>[x-L[0]!*(h-deck)/L[1]!,deck,z-L[2]!*(h-deck)/L[1]!];
 test('W30 S2/S3 1: the sun under the roof is shaded where the ray meets a gutter girder or a rafter, and full between',()=>{
  const sun=sunAt(1),gMid=(S.gutter.top+S.gutter.bottom)/2;DERIVATIVES.width=.002;
- const clear=sun(under(WAVERLEY_ROOF_PROFILE.pitch*3+6.5,1.5,WAVERLEY_ROOF_PROFILE.gutter+WAVERLEY_ROOF_PROFILE.rise-S.rafter.drop-S.rafter.depth/2));
+ const clear=clearest(sun,WAVERLEY_ROOF_PROFILE.pitch*3+6.5,1.5,WAVERLEY_ROOF_PROFILE.gutter+WAVERLEY_ROOF_PROFILE.rise-S.rafter.drop-S.rafter.depth/2);
  // between: half a bay from the furrow, half a purlin spacing off the ridge's, half a rafter spacing from the nearest rafter
  assert.ok(clear>.97,`full sun between the members: ${clear}`);
  const gutter=sun(under(WAVERLEY_ROOF_PROFILE.pitch*3,1.5,gMid));
@@ -42,7 +46,7 @@ test('W30 S2/S3 1: the sun under the roof is shaded where the ray meets a gutter
  const x=WAVERLEY_ROOF_PROFILE.pitch*3+1,h=WAVERLEY_ROOF_PROFILE.gutter+WAVERLEY_ROOF_PROFILE.rise/6-S.rafter.drop-S.rafter.depth/2;
  const rafter=sun(under(x,3,h));
  assert.ok(rafter<1-.8*S.rafter.dark,`a rafter's shadow: ${rafter}`);
- assert.ok(sun(under(x+.5,4.5,h))>.97,'and full sun half a spacing off it (and off the purlins)');
+ assert.ok(clearest(sun,x+.5,4.5,h)>.97,'and full sun half a spacing off it (and off the purlins)');
  const ph=h+S.rafter.drop+S.rafter.depth/2-.05-.06;
  const pv=sun(under(x,4.5,ph));assert.ok(pv<1-.4*S.purlin.dark,`${pv}: a purlin's fainter, softer shadow (a 0.1 m member under a 0.13 m blur) (one a metre along the slope: x a whole metre)`);
  // pass 2 (the lead, from the p1 cmp score: lit 190-200 against shade 110-120): the darks raised from pass 1's .4-.7 with the shafts' lift (S.lit)
@@ -85,7 +89,7 @@ test('W30 pass 2: under the roof the sun\'s shafts are taken WAVERLEY_W30_SUN.li
  assert.ok(S.soft[0]<=.015&&S.soft[1]<=.006,'crisp edges near the eye: the sun\'s disc and a centimetre');
  const sun=sunAt(1),gMid=(S.gutter.top+S.gutter.bottom)/2,g=new Glsl(waverleyW30SunGlsl(0,0)),env={vars:{uW30SunCover:new Sampler(null),uW30SunRect:[-1000,-1000,1/2000,1/2000]},fns:{texture2D:()=>[1,0,0,1],mod:(a:Value,b:Value)=>{const x=a as number,y=b as number;return x-y*Math.floor(x/y);}}};
  void sun;const at=(p:number[],k:number)=>g.call('w30RoofSun',[p,L,k],env) as number;
- const lit=at(under(WAVERLEY_ROOF_PROFILE.pitch*3+6.5,1.5,WAVERLEY_ROOF_PROFILE.gutter+WAVERLEY_ROOF_PROFILE.rise-S.rafter.drop-S.rafter.depth/2),S.lit);
+ const lit=clearest(p=>at(p,S.lit),WAVERLEY_ROOF_PROFILE.pitch*3+6.5,1.5,WAVERLEY_ROOF_PROFILE.gutter+WAVERLEY_ROOF_PROFILE.rise-S.rafter.drop-S.rafter.depth/2);
  assert.ok(Math.abs(lit-S.lit)<.05,`a shaft: the sun ${S.lit} times: ${lit}`);
  assert.ok(at(under(WAVERLEY_ROOF_PROFILE.pitch*3,1.5,gMid),S.lit)<.55,'under a gutter girder: about half the unshaded sun at most');
  assert.ok(waverleyW30SunApply(1).includes(`w30RoofSun(w30P, w30Ls, ${S.lit.toFixed(4)})`)&&waverleyW30SunApply(1.2,1).includes('w30RoofSun(w30P, w30Ls, 1.0000)'),'the coper takes no lift');

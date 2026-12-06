@@ -72,15 +72,16 @@ export const WAVERLEY_W31_SUN={frame:{transom:.6,mullion:.4,transomPhase:.3,mull
  *  wv-platform-5-west x 300-1280, y 480-800; R-wv1-b's is irregular bars"). The cassette frames' shadows (WAVERLEY_W31_SUN.frame) were
  *  one bar every 0.6 m and every 0.4 m, unbroken across the whole roof, so the deck drew a ruled grid. Each frame bar is now its own:
  *  the transoms (lines along z) decided afresh in every rafter bay (`bay` m in z, WAVERLEY_STRUCTURE.purlinSpacing), the mullions (lines
- *  along x) afresh on every slope (half the roof's pitch), so no line runs on past a rafter or a ridge; in each, the bar moves up to
+ *  along x) afresh from gutter girder to gutter girder, so every break lies in a rafter's or a girder's shadow; in each, the bar moves up to
  *  `jitter`/2 of its spacing off its place, its width is `width` [from, span] times the frame's (cassettes of several sizes, doubled bars,
  *  b's bars of mixed width), its edge `soft` [from, span] times as soft (wider bars softer, their blur from the glass), and a share
- *  1 - `keep` of them casts nothing (a clean pane run, an open vent). `keep` x the mean width is about 1, so the density and the far mean
- *  stay as wave 31's (tests/waverley-w31-light.test.ts). `face`: the platform faces (addRoofSun `coarse`) take the fine members (frames,
+ *  1 - `keep` of them casts nothing (a clean pane run). The bars now overlap here
+ *  and there, so `keep` x the mean width is a little over 1 and the far mean counts `overlap` of them: the density stays wave 31's. The steel's own shadows stay
+ *  where the steel is. `face`: the platform faces (addRoofSun `coarse`) take the fine members (frames,
  *  purlins) at their mean share from the start, as a far deck does: on the upright face the 0.6 m bars drew diagonal streaks repeating
  *  down every face (S3 gap 2, wv-platform-11-east x 680-1280, y 470-650); the girders' and rafters' broad shadows stay. ASSUMED, set
  *  against R-wv1-b (in memory). Day only, like the rest of this page: no triangles, no draws. */
-export const WAVERLEY_W33_SUN={bay:3,jitter:.3,width:[.45,1.6] as const,soft:[1,1] as const,keep:.8,face:.36} as const;
+export const WAVERLEY_W33_SUN={bay:3,jitter:.8,width:[.5,1.6] as const,soft:[1,1] as const,keep:.95,face:.36,overlap:.8} as const;
 /** The paving's own two (addRoofSun with `paving`): `open`, linear factors on the flags where they are not under the roof (and not on the
  *  ends or the far west, which keep BASE's tone, WAVERLEY_W29_PLATFORMS), so the sunlit open island is neutral to a shade warm, not lilac:
  *  MEASURED on BASE 4a847bfc wv-north-bridge-side x 900-1100, y 650-780, 170,173,183 (blue 13 over red); R-wv1-b's sunlit flags 230,231,226
@@ -218,6 +219,23 @@ ${casters?` for (int i = 0; i < ${casters}; i++) {
 float w33Hash(float n) {
  return fract(sin(n * 12.9898 + 78.233) * 43758.5453);
 }
+// as w30SunBand, its edge w given: a bar's place and width jump from bar to bar, so a derivative taken of them would speckle where they do
+float w33Band(float s0, float s1, float halfWidth, float w) {
+ float d = max(min(s0, s1) - halfWidth, -max(s0, s1) - halfWidth);
+ return 1.0 - smoothstep(-w, w, d);
+}
+// frame bar i of a run (its run's seed): s0, s1 the ray's section across the bars, in m from bar 0
+float w33Bar(float s0, float s1, float i, float pitch, float seed, float w) {
+ float h = w33Hash(i * 7.13 + seed * 1.37);
+ float k = w33Hash(h * 31.7 + 1.3);
+ float at = pitch * (i + ${f(W33.jitter)} * (h - 0.5));
+ return step(${f(1-W33.keep)}, w33Hash(h * 17.3 + 2.9)) * w33Band(s0 - at, s1 - at, ${f(W31.frame.half)} * (${f(W33.width[0])} + ${f(W33.width[1])} * k), w * (${f(W33.soft[0])} + ${f(W33.soft[1])} * k));
+}
+// the bar nearest and its neighbours (a moved bar may reach into the next one's place)
+float w33Bars(float s0, float s1, float pitch, float seed, float w) {
+ float i = floor(0.5 * (s0 + s1) / pitch + 0.5);
+ return max(w33Bar(s0, s1, i, pitch, seed, w), max(w33Bar(s0, s1, i - 1.0, pitch, seed, w), w33Bar(s0, s1, i + 1.0, pitch, seed, w)));
+}
 float w30RoofSun(vec3 p, vec3 l, float litGain) {
  float reach = (${f(G.top)} - p.y) / l.y;
  float soft = ${f(S.soft[0])} + ${f(S.soft[1])} * reach;
@@ -265,20 +283,12 @@ ${coarse?` w31Fp = max(w31Fp, ${f(W33.face)});
  vec2 f0 = w30SunAt(p, l, fh - ${f(W31.frame.depth/2)});
  vec2 f1 = w30SunAt(p, l, fh + ${f(W31.frame.depth/2)});
  float fSoft = ${f(W31.frame.soft[0])} + ${f(W31.frame.soft[1])} * reach;
- // wave 33: each transom decided in its rafter bay, each mullion on its slope (place, width, edge, and whether it casts at all)
- float tI = floor((0.5 * (f0.x + f1.x) - ${f(W31.frame.transomPhase)}) / ${f(W31.frame.transom)} + 0.5);
- float tH = w33Hash(tI * 7.13 + floor(0.5 * (f0.y + f1.y) / ${f(W33.bay)}) * 1.37);
- float tW = w33Hash(tH * 31.7 + 1.3);
- float tx = ${f(W31.frame.transomPhase)} + ${f(W31.frame.transom)} * (tI + ${f(W33.jitter)} * (tH - 0.5));
- float occT = step(${f(1-W33.keep)}, w33Hash(tH * 17.3 + 2.9)) * w30SunBand(f0.x - tx, f1.x - tx, ${f(W31.frame.half)} * (${f(W33.width[0])} + ${f(W33.width[1])} * tW), fSoft * (${f(W33.soft[0])} + ${f(W33.soft[1])} * tW));
- float mI = floor((0.5 * (f0.y + f1.y) - ${f(W31.frame.mullionPhase)}) / ${f(W31.frame.mullion)} + 0.5);
- float mH = w33Hash(mI * 5.71 + floor((0.5 * (f0.x + f1.x) - ${f(RP.phase)}) / ${f(half)}) * 2.33);
- float mW = w33Hash(mH * 23.9 + 4.7);
- float mz = ${f(W31.frame.mullionPhase)} + ${f(W31.frame.mullion)} * (mI + ${f(W33.jitter)} * (mH - 0.5));
- float occM = step(${f(1-W33.keep)}, w33Hash(mH * 13.1 + 6.1)) * w30SunBand(f0.y - mz, f1.y - mz, ${f(W31.frame.half)} * (${f(W33.width[0])} + ${f(W33.width[1])} * mW), fSoft * (${f(W33.soft[0])} + ${f(W33.soft[1])} * mW));
+ // wave 33: each transom decided in its rafter bay, each mullion in its furrow-to-furrow bay, so every break lies in a rafter's or a gutter girder's shadow
+ float occT = w33Bars(f0.x - ${f(W31.frame.transomPhase)}, f1.x - ${f(W31.frame.transomPhase)}, ${f(W31.frame.transom)}, floor(0.5 * (f0.y + f1.y) / ${f(W33.bay)}), fSoft + fwidth(f0.x));
+ float occM = w33Bars(f0.y - ${f(W31.frame.mullionPhase)}, f1.y - ${f(W31.frame.mullionPhase)}, ${f(W31.frame.mullion)}, 0.5 + floor((0.5 * (g0.x + g1.x) - ${f(RP.phase)}) / ${f(RP.pitch)}), fSoft + fwidth(f0.y));
  float fFar = smoothstep(${f(W31.frame.far[0])}, ${f(W31.frame.far[1])}, w31Fp);
- float mT = clamp(${f(W33.keep)} * (${f(2*W31.frame.half*(W33.width[0]+W33.width[1]/2))} + ${f(W31.frame.depth)} * w31Lx) / ${f(W31.frame.transom)}, 0.0, 1.0);
- float mM = clamp(${f(W33.keep)} * (${f(2*W31.frame.half*(W33.width[0]+W33.width[1]/2))} + ${f(W31.frame.depth)} * w31Lz) / ${f(W31.frame.mullion)}, 0.0, 1.0);
+ float mT = clamp(${f(W33.keep*W33.overlap)} * (${f(2*W31.frame.half*(W33.width[0]+W33.width[1]/2))} + ${f(W31.frame.depth)} * w31Lx) / ${f(W31.frame.transom)}, 0.0, 1.0);
+ float mM = clamp(${f(W33.keep*W33.overlap)} * (${f(2*W31.frame.half*(W33.width[0]+W33.width[1]/2))} + ${f(W31.frame.depth)} * w31Lz) / ${f(W31.frame.mullion)}, 0.0, 1.0);
  // a ray stopped by one member is stopped: the shade keeps the darkest member's share (wave 30's product darkened crossings twice);
  // a pattern too fine for the pixel gives way to its mean share (the frames first, then the purlins), so the deck's mean never steps
  float dSteel = max(max(${f(G.dark)} * occG, ${f(P.dark)} * occP), ${f(R.dark)} * occR);
