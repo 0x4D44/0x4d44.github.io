@@ -9,7 +9,7 @@ import {buildWaverleyCityLandmarks,SCOTT_TIERS,SCOTT_W30,SCOTT_W27,scottSoot} fr
 import {SCOTT_FACES} from '../src/waverley-city-monuments.ts';
 
 type W31={angle:{tone:readonly number[];sideAt:readonly (readonly number[])[];crocket:number;finialDrop:number};
- grade:{stone:readonly number[];low:readonly number[];mid:readonly number[];shadeShare:readonly number[];lowShade:number;lowBody:number;midBody:number}};
+ grade:{stone:readonly number[];low:readonly number[];mid:readonly number[];lowSky:number;lowSun:number;midBody:number}};
 const w31=()=>{const W=(City as unknown as {SCOTT_W31?:W31}).SCOTT_W31;assert.ok(W,'SCOTT_W31');return W;};
 const flat={heightAt:()=>0,rangeUnder:()=>({min:0,max:0,mean:0})};
 const mesh=<T>(fn:(p:THREE.BufferAttribute,c:THREE.BufferAttribute,t:number)=>T):T=>{const b=buildWaverleyCityLandmarks(flat);
@@ -22,7 +22,7 @@ const lum=(c:readonly number[])=>.2126*c[0]+.7152*c[1]+.0722*c[2];
 
 test('W31 C2: the angle pinnacles in the older pinnacles\' darker warm stone, finial and all, out of the soot band',()=>{
  const T=w31().angle.tone,A=SCOTT_W30.angle;
- assert.ok(lum(T)<=.45*A.tone&&lum(T)>=.25*A.tone&&T[0]>T[1]&&T[1]>T[2]&&T[1]<SCOTT_W30.plain[0],`tone ${T}: about 0.36 of W30's ${A.tone} in linear light, warm, not sooted or greyed`);
+ assert.ok(lum(T)<=.65*A.tone&&lum(T)>=.5*A.tone&&T[0]>T[1]&&T[1]>T[2]&&T[1]<(SCOTT_W30.plain[0]+SCOTT_W30.plain[1])/2,`tone ${T}: about 0.6 of W30's ${A.tone}, warm, low in the soot and greying ramp`);
  mesh((p,c)=>{for(const t of SCOTT_TIERS.slice(0,-1)){const tip=t.top-A.under;let n=0;
   for(let i=0;i<p.count;i++)if(Math.abs(p.getY(i)-(tip-.05+A.finial/2*3))<1e-4&&Math.abs(c.getY(i)-T[1])<1e-6)n++;
   assert.ok(n>=4,`stage to ${t.top} m: ${n} finial tips in the pinnacles' tone`);}});
@@ -42,12 +42,12 @@ test('W31 C2: the lesser pinnacles crocketed on the upper ledges too',()=>{
   assert.ok(k>=8*4*4,`${k} crocket apex vertices over the 46 m ledge`);});
 });
 
-test('W31 C2 tone: by day the base stage\'s shade lifted and its stone lighter, the middle stages darker; 1 after dark',()=>{
- const G=w31().grade;assert.ok(G.lowShade>1&&G.lowShade<=3&&G.lowBody>=1&&G.lowBody<=1.3&&G.midBody<1&&G.midBody>=.8,`${G.lowShade}, ${G.lowBody}, ${G.midBody}`);
+test('W31 C2 tone: by day the base stage\'s sky light lifted and its sun held, the middle stages darker; 1 after dark',()=>{
+ const G=w31().grade;assert.ok(G.lowSky>1&&G.lowSky<=2&&G.lowSun<=1&&G.lowSun>=.8&&G.midBody<1&&G.midBody>=.85,`${G.lowSky}, ${G.lowSun}, ${G.midBody}`);
  assert.ok(G.low[1]<=G.mid[1]+2&&G.mid[3]<=SCOTT_TIERS[2].top+2&&G.stone[1]<2.1,'the base under the canopy\'s top, the middle stages to the third walk; not the lit steps or marble');
  const s=frag(full),f=(v:number)=>v.toFixed(3);
  assert.ok(s.includes('float vday = 1.0 - clamp( uScottNight, 0.0, 1.0 );')&&/float vk = [^;]*\* \( 1\.0 - vc \) \* vday;/.test(s),'gated on the night level, out of the core');
- assert.ok(s.includes(`reflectedLight.indirectDiffuse *= mix( 1.0, ${f(G.lowShade)}, vss * vlo * vk );`)&&s.includes(`float va = mix( 1.0, mix( 1.0, ${f(G.lowBody)}, vlo ) * mix( 1.0, ${f(G.midBody)}, vmid ), vk );`),'the grade');
+ assert.ok(s.includes(`reflectedLight.indirectDiffuse *= va * mix( 1.0, ${f(G.lowSky)}, vlo * vk ); }`)&&s.includes(`reflectedLight.directDiffuse *= va * mix( 1.0, ${f(G.lowSun)}, vlo * vk );`)&&s.includes(`float va = mix( 1.0, ${f(G.midBody)}, vmid * vk );`),'the grade');
  assert.ok(s.indexOf('float vday')>s.indexOf('float sday'),'after the W30 light');
  const b=s.slice(s.indexOf('{ float vday'),s.indexOf('}',s.indexOf('{ float vday'))+1);assert.ok(b.length>20&&!/\bfloat \w+ = [^;]+, \w+ =/.test(b),'one declaration a statement');
  for(const o of [{from:21.11,to:38,fade:46,tip:50,foot:21.11,axis:[1,2]},{from:1,to:2}])assert.ok(!frag(o).includes('vday'),'not on the other stone callers');

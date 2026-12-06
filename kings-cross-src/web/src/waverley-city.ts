@@ -2044,7 +2044,9 @@ export const SCOTT_W26={day:{body:[.98,1.01,.88],upper:[.95,.86,.79],tip:[.78,.7
  *  - gap 4, the arch surrounds shallow (x 575-735 y 430-600): SCOTT_ARCH and SCOTT_ARCH_ROLL deeper (waverley-city-monuments.ts).
  *  ASSUMED sizes and tones, by eye off R-wv3-b; the triangles inside the wave's +600 allocation. */
 export const SCOTT_W27={reveal:.75,back:.6,ceiling:2,pierFoot:1.1,panel:.8,
- finial:.3,finialH:1.6,walkSpire:3,walkAt:[.3,.65],walkSide:.6,walkKnob:.34,lesser:{at:[29,38,46,50],f:.5,size:.34,out:.1},
+ finial:.3,finialH:1.6,walkSpire:3,walkAt:[.3,.65],walkSide:.6,walkKnob:.34,lesser:{at:[29,38,46],f:.5,size:.34,out:.1},
+ // (W31 C2, both 9f1ab05b city scorers: the upper ledges' outline clean where R-wv3-b's bristles: the lesser pinnacles crocketed at
+ // the third walk, 46 m, too (none stand on the spire's 50 m ledge), the knobs .3 to .34 m, 2.5 px at native size. ASSUMED.)
  flyer:{body:23.8,tower:22,underBody:22.6,underTower:20.3,lift:.9,w:.45,side:1.15,under:1.3}} as const;
 /** W27 pass 3 (w27 p1 landing scorer, LAND at C2 8.5: the upper-stage arris at 83 over the lower face's 78, the needle sun-bleached;
  *  the stack still a near-straight shaft with sparse small pinnacles; no flying buttresses; the arches shallow), in SCOTT_W27:
@@ -2180,21 +2182,24 @@ export const SCOTT_W30={body:1.1,neutral:.5,plain:[.55,.8,1.01,1.08],trim:[1.16,
 /** W31 C2 (9f1ab05b city baselines, s2 gap 2, and the w30 scott-p3 landing scorer: from wv-scott-monument the W30 angle pinnacles,
  *  x 588-606 y 245-340, paler and softer than the older pinnacles, smooth blades: MEASURED there on 9f1ab05b, their lit faces luma
  *  100-170 against the older pinnacles' about 72, (94,86,81) against (78,71,63)): `angle.tone` their vertex colour, the older ones'
- *  value and warmth (about 0.36 of the W30 tone 1.09 in linear light, red over blue as theirs), under SCOTT_W30.plain[0] so neither
- *  sooted nor greyed; and crockets on both side arrises, [share of the spire, height m] in `angle.sideAt`, `angle.crocket` m wide
+ *  value and warmth (pass 1b: at 0.36 of the W30 tone 1.09 the s1 capture's shaded faces fell 88 to 33, near-black blades, the
+ *  capture's luma about linear in it; so about 0.6 of it, the shaded faces about 52 as the older pinnacles', red over blue as
+ *  theirs, low in SCOTT_W30.plain's ramp so only half sooted and greyed); and crockets on both side arrises, [share of the spire, height m] in `angle.sideAt`, `angle.crocket` m wide
  *  (3 px at native size), lit, as well as the outer one's: a short pair low on the spire and a pair under the finial, so the tip reads as a crocketed
  *  finial in outline (waverley-city-w7.test.ts keeps every vertex near the pinnacles out of 1.5-3 m under the walk, the spire's
  *  middle); the finial's lower knob at most `finialDrop` m deep for the same band. ASSUMED, measured against the older pinnacles. */
-export const SCOTT_W31={angle:{tone:[.43,.39,.35] as const,sideAt:[[.15,.28],[.92,.6]] as const,crocket:.42,finialDrop:.24},
+export const SCOTT_W31={angle:{tone:[.71,.64,.55] as const,sideAt:[[.15,.28],[.92,.6]] as const,crocket:.42,finialDrop:.24},
  /** C2 tone (the scott-p3 landing scorer: the gradient the wrong way). MEASURED on R-wv3-b, the monument's stone (luma under its sky
   *  less 30) by height band as a ratio to its own sky (182): 46-61 m 0.40, 31-46 m 0.39, 15-31 m 0.42, 0-15 m 0.45, lighter toward the
   *  base; on 9f1ab05b's wv-scott-monument (sky 153), x 575-735 by the same bands: 0.39, 0.42, 0.44, 0.32, the base stage darkest (p10
   *  20 where the photo's is 48, p90 100 already the photo's ratio). So by day, on the stone (vertex green under `stone`: not the
-  *  marble, 4.4, or the lit steps, 2.1 and 3) outside the crossing's core: under `low` m over the base the faces in shade (their
-  *  direct light's share under `shadeShare`) take the sky's light `lowShade` times and the albedo `lowBody` times (the shade and
-  *  recesses lifted toward the photo's softer darks, the lit faces barely); between `mid` m the albedo `midBody` times. 1 after dark
-  *  (the floodlit monument unchanged). ASSUMED factors, measured against R-wv3-b. */
- grade:{stone:[1.7,1.9],low:[13,19],mid:[17,22,44,48],shadeShare:[.15,.5],lowShade:2.4,lowBody:1.15,midBody:.86}} as const;
+  *  marble, 4.4, or the lit steps, 2.1 and 3) outside the crossing's core: under `low` m over the base the sky's light `lowSky`
+  *  times and the sun's `lowSun` times (the shade and recesses lifted toward the photo's softer darks, the sunlit faces held);
+  *  between `mid` m the albedo `midBody` times. 1 after dark (the floodlit monument unchanged). Pass 1b (the s1 capture: the
+  *  shade 2.4 and albedo 1.15 took the base box's median 49 to 63 but its p90 100 to 146, pale sky-lit west faces, while the mid
+  *  bands fell to 0.36; the capture's luma runs about linear in the light here): the sky lift on every face, the sun held down, the
+  *  middle eased. ASSUMED factors, measured against R-wv3-b. */
+ grade:{stone:[1.7,1.9],low:[13,19],mid:[17,22,44,48],lowSky:1.5,lowSun:.88,midBody:.93}} as const;
 /** W20 C2 (318381d5 baselines, both city scorers: from wv-scott-monument the buttresses end in plain prisms and thin spikes, the plinth,
  *  x 635-690 y 595-625, a plain dark box; R-wv3-b's buttresses rise off a stepped platform, every pinnacle crocketed and finialled):
  *  (pass 2: the slim shafts' and lesser pinnacles' crockets withdrawn, invisible from the frozen view, the w20 p1 landing scorer) each buttress base (the `baseHeight` m OSM blocks under `baseMax` m2) stands in `steps`, each
@@ -2406,13 +2411,9 @@ function scottW31Light(axis:readonly [number,number],base:number):string{const G
  float vk = ( 1.0 - smoothstep( ${f(G.stone[0])}, ${f(G.stone[1])}, vColor.g ) ) * ( 1.0 - vc ) * vday;
  float vlo = 1.0 - smoothstep( ${f(base+G.low[0])}, ${f(base+G.low[1])}, vScottW.y );
  float vmid = smoothstep( ${f(base+G.mid[0])}, ${f(base+G.mid[1])}, vScottW.y ) * ( 1.0 - smoothstep( ${f(base+G.mid[2])}, ${f(base+G.mid[3])}, vScottW.y ) );
- float vdl = dot( reflectedLight.directDiffuse, vec3( 0.2126, 0.7152, 0.0722 ) );
- float vil = dot( reflectedLight.indirectDiffuse, vec3( 0.2126, 0.7152, 0.0722 ) );
- float vss = 1.0 - smoothstep( ${f(G.shadeShare[0])}, ${f(G.shadeShare[1])}, vdl / max( vdl + vil, 0.00001 ) );
- reflectedLight.indirectDiffuse *= mix( 1.0, ${f(G.lowShade)}, vss * vlo * vk );
- float va = mix( 1.0, mix( 1.0, ${f(G.lowBody)}, vlo ) * mix( 1.0, ${f(G.midBody)}, vmid ), vk );
- reflectedLight.directDiffuse *= va;
- reflectedLight.indirectDiffuse *= va; }
+ float va = mix( 1.0, ${f(G.midBody)}, vmid * vk );
+ reflectedLight.directDiffuse *= va * mix( 1.0, ${f(G.lowSun)}, vlo * vk );
+ reflectedLight.indirectDiffuse *= va * mix( 1.0, ${f(G.lowSky)}, vlo * vk ); }
 #endif`;}
 /** W29 C2: by day the sun up, the sky down on the body, and up in the crossing under the canopy (SCOTT_W29). Needs vScottW, vScottN. */
 function scottW29Light(axis:readonly [number,number],base:number):string{const W=SCOTT_W29,f=(v:number)=>v.toFixed(3);
