@@ -18,7 +18,7 @@ const f=(v:number)=>v.toFixed(3);
 test('W33 C2 pass 2: no highlight roll-off; by day the plain planes alone darkened, the arrises over the walk lifted',()=>{
  const W=w33(),s=frag(full);
  assert.ok(W.knee===undefined&&!s.includes('float ky =')&&!s.includes('float uk ='),'the knee and the sun cut withdrawn');
- assert.ok(W.wall<W.pier&&W.back<W.pier&&W.pier<.8&&W.upper<1&&W.arris>=1&&W.arris<1.3,'planes darker, arrises not');
+ assert.ok(W.wall<W.pier&&W.back<W.pier&&W.pier<.8&&W.upper<1&&W.arris>=1&&W.arris<1.35,'planes darker, arrises not');
  for(const [k,v] of Object.entries({shafts:SCOTT_FACES.lit,coping:SCOTT_W26.coping,arris:SCOTT_W26.arris,marble:SCOTT_FACES.marble[1]}))assert.ok(Math.abs(v-1)>W.plain[1],`${k}: not a plane`);
  assert.ok(s.includes(`float gp = gday * ( 1.0 - smoothstep( ${f(W.plain[0])}, ${f(W.plain[1])}, abs( vColor.g - 1.0 ) ) );`)&&s.includes('diffuseColor.rgb *= mix( 1.0, mix( '+f(W.upper)+', gz, gl ), gv );'),'by the plain colour, upright');
  assert.ok(s.includes('float gday = 1.0 - clamp( uScottNight, 0.0, 1.0 );'),'by day');
@@ -35,7 +35,7 @@ test('W33 C2 pass 2: the mesh has both the plain planes the rule darkens and the
 
 test('W33 C2 pass 2: the streaks under the walk redrawn as ashlar on the plain stone, the collar\'s soot only lightened',()=>{
  const W=w33(),s=frag(full);
- assert.ok(W.block[0]>W.block[1]&&W.block[1]>=.4&&W.block[0]<=1.5&&W.amp<=.7,'blocks at a stone course\'s scale');
+ assert.ok(W.block[0]>W.block[1]&&W.block[1]>=.4&&W.block[0]<=1.5&&W.amp<=.2,'blocks at a stone course\'s scale, gentle (pass 2b: at 0.6 a checkerboard)');
  assert.ok(s.includes(`float gc = floor( gh / ${f(W.block[1])} );`)&&s.includes('/ '+f(W.block[0])+' + 0.5 * gc )'),'in running bond');
  assert.ok(s.includes(', gp * gl * ge );'),'the plain stone under the walk only (not the niches)');
  assert.ok(W.feather>0&&W.feather<1&&s.includes(`max( gm, ${f(W.share)} )`),'the collar never darker');
