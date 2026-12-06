@@ -54,7 +54,7 @@ test('wave 30 F3 night: the North Bridge parapet\'s deck-side faces lit grey-war
   assert.ok(luma(pool)>3*luma(off),`a pool by the lamp ${pool.map(v=>v.toFixed(3))}, moonlit between ${off.map(v=>v.toFixed(3))}`);
   assert.ok(pool[0]!>pool[2]!&&luma(pool)<.25,'warm, well under noon');
   assert.ok(frame[0]!>.1*frame[2]!&&frame[2]!>2*frame[0]!,`the frame moonlit blue between lamps, not saturated (BASE red 0): ${frame.map(v=>v.toFixed(3))}`);
-  assert.ok(luma(run(rgb(NORTH_PARAPET.border),-18))>.02,'the border dark paint by a lamp, not black');
+  assert.ok(luma(run(rgb(0xd6d6cf),-18))<luma(pool),'the panels under the coping');
   assert.deepEqual(run(rgb(NORTH_PARAPET.frame),18),moon,'the arches (positive deck) untouched');
   const outward=run(rgb(NORTH_PARAPET.frame),-18,.3);
   assert.ok(Math.abs(luma(outward)-luma(moon))<1e-6&&outward[0]!>0,'the outward faces only the moon, greyed alike');

@@ -746,13 +746,15 @@ export const WAVERLEY_W29_NIGHT={strip:.9,fill:[1.05,.87,.59] as const,moon:WAVE
  *  Bridge parapet renders saturated blue, 0,41,119, with pure black panels, flat and unlit): on every parapet face (marked by a negative
  *  northBridgeDeck, waverley-frontage.ts) the moon and sky light is taken `moon` of the way to its own luminance, so the blue paint reads
  *  moonlit blue, not saturated; on the deck-side and top faces (no extra sun) each standard's lantern (NB_LAMP_HEADS) throws a warm pool
- *  falling off over `reach` m across the ground, at `gain` on the paint a third greyed (`grey`), its albedo capped at `cap` so the cream
- *  coping and panels do not glow brighter than noon, over a `floor` so the dark border reads as dark paint, not a hole. Both parapets
- *  alike. Night program only (the diffuse hook).
+ *  falling off across the ground (`pool`), at `gain`. Both parapets alike. Night program only (the diffuse hook).
  *  Pass 2 (the w30 bridges p1 HOLD score: pass 1's uniform lamplight read a flat warm wash brighter than noon, the coping 151,128,98 all
  *  along, the frame a slate 62,67,74; asked: pools peaking about 110,95,75 by a lamp, 30-40,38-45,55-70 between, the frame about
  *  30,45,80, the panels 55-65 luma). ASSUMED, tuned from captures. */
-export const NB_PARAPET_NIGHT = { gain: 1.0, reach: 9, grey: 0.3, cap: 0.35, moon: 0.5, floor: 0.08, colour: [1.0, 0.69, 0.38] } as const;
+// pass 2 own capture br30c (gaussian pools over 9 m at gain 1.0 on a greyed albedo capped at 0.35): by a lamp the Calton view's
+// panels read 197,179,157 and its frame posts a slate 158,164,147, and the roof view's frame 58,63,61: the pool now flat to `pool[0]` m
+// and gone by `pool[1]` m, the lamp taken on the paint in proportion to its own lightness (albedo times its luma), so the pale coping
+// and panels catch it and the blue frame stays moonlit blue
+export const NB_PARAPET_NIGHT = { gain: 0.23, pool: [6, 16] as readonly number[], moon: 0.5, colour: [1.0, 0.69, 0.38] } as const;
 const NB_PARAPET_NIGHT_GLSL = `
 // north-bridge-parapet-night-begin
 {
@@ -761,8 +763,8 @@ const NB_PARAPET_NIGHT_GLSL = `
   reflectedLight.directDiffuse = mix(reflectedLight.directDiffuse,vec3(dot(reflectedLight.directDiffuse,vec3(0.2126,0.7152,0.0722))),nbAll*${NB_PARAPET_NIGHT.moon.toFixed(2)});
   reflectedLight.indirectDiffuse = mix(reflectedLight.indirectDiffuse,vec3(dot(reflectedLight.indirectDiffuse,vec3(0.2126,0.7152,0.0722))),nbAll*${NB_PARAPET_NIGHT.moon.toFixed(2)});
   float nbPool = 0.0;${NB_LAMP_HEADS.map(([x,,z],i)=>`
-  vec2 nbL${i} = vStationLampWorld.xz-vec2(${x.toFixed(2)},${z.toFixed(2)}); nbPool += exp(-dot(nbL${i},nbL${i})/${(NB_PARAPET_NIGHT.reach**2).toFixed(1)});`).join('')}
-  vec3 nbAlbedo = clamp(mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(0.2126,0.7152,0.0722))),${NB_PARAPET_NIGHT.grey.toFixed(2)}),vec3(${NB_PARAPET_NIGHT.floor.toFixed(3)}),vec3(${NB_PARAPET_NIGHT.cap.toFixed(3)}));
+  vec2 nbL${i} = vStationLampWorld.xz-vec2(${x.toFixed(2)},${z.toFixed(2)}); nbPool += 1.0-smoothstep(${NB_PARAPET_NIGHT.pool.map(v=>v.toFixed(1)).join(',')},length(nbL${i}));`).join('')}
+  vec3 nbAlbedo = diffuseColor.rgb*dot(diffuseColor.rgb,vec3(0.2126,0.7152,0.0722));
   totalEmissiveRadiance += nbPar*min(nbPool,1.0)*${NB_PARAPET_NIGHT.gain.toFixed(3)}*vec3(${NB_PARAPET_NIGHT.colour.map(v=>v.toFixed(2)).join(',')})*nbAlbedo;
 }
 // north-bridge-parapet-night-end`;
