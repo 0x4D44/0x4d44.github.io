@@ -11,7 +11,7 @@ test('W34 C3: every clump of a crown takes the crown\'s own normal and leaf patt
  assert.ok(fs.includes('normal = leafNc;')&&vs.includes('vLeafUp = 0.6 * vLeafCr.y'),'one mass');
  assert.ok(vs.lastIndexOf('vLeafW = leafMI[ 3 ].xyz + leafRight')>vs.indexOf('vLeafW = ( modelMatrix'),'one place for every clump');
  assert.ok(!/vLeafInner|vLeafLobe|vLeafN0/.test(vs+fs),'no per-clump shade');
- assert.equal(fs.match(/leafCl = leafCell\(/g)?.length,Tr.LEAF_MASS.cells.length);
+ assert.equal(fs.match(/leafCl = leafCell\(/g)?.length,1+Tr.LEAF_MASS.sprays.length);
  assert.ok(fs.indexOf('normal = leafNc;')<fs.indexOf('leafCl = leafCell('),'the leaves over the crown');
 });
 
