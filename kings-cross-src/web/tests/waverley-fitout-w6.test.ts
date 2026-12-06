@@ -30,7 +30,11 @@ test('S4 wave 6: each pendant is a white opal globe (R-wv1-b2), widest at its eq
  // point sat under the sphere), its top under the rod's foot; white by vertex colour; the grey gallery is now the dark metal cap (w7 test).
  const G=waverleyFurnitureBatches({...fp,trays:[],columnScreens:[],kiosks:[],gates:[],railings:[],hungScreens:[],signs:[],cages:[],ole:[]}).globes;
  const deck=WAVERLEY_LEVELS.platform,g0=deck+F.globeBottom,cy=g0+WAVERLEY_GLOBE.equator,[hx,hz]=fp.clusters[0].heads[0];
- assert.ok(WAVERLEY_GLOBE.ball<=F.shadeRadius&&cy-WAVERLEY_GLOBE.ball-g0<.025&&cy-WAVERLEY_GLOBE.ball>=g0,'the sphere\'s foot at the globe bottom');
+ // Re-pinned wave 32 (deliberately; station baselines 8c4c42f5, S4: "large short-drop globes"): the sphere narrower (ball .17 -> .13)
+ // round the same centre, `equator` 0.19 m over the globe bottom (the night heads, halo lift and pools pinned there), so its foot now
+ // stands 0.06 m over the globe bottom, not within 0.025 m of it; the same 0.025 m band, moved up by the 0.04 m the radius shrank.
+ assert.ok(Math.abs(WAVERLEY_GLOBE.equator-.19)<1e-9,'the centre where it was');
+ assert.ok(WAVERLEY_GLOBE.ball<=F.shadeRadius&&cy-WAVERLEY_GLOBE.ball-g0<.065&&cy-WAVERLEY_GLOBE.ball>=g0+.04,'the sphere\'s foot just over the globe bottom');
  const rodFoot=g0+2*F.globeRadius-.04+F.shadeHeight;assert.ok(Math.abs(cy+WAVERLEY_GLOBE.ball-rodFoot)<1e-9,'its top at the rod\'s foot');
  let n=0;for(let i=0;i<G.positions.length;i+=3){if(Math.hypot(G.positions[i]-hx,G.positions[i+2]-hz)>.3)continue;n++;
   assert.ok(Math.abs(G.uvs[i/3*2]-hx)<1e-9&&Math.abs(G.uvs[i/3*2+1]-hz)<1e-9,'the box carries its globe\'s centre');
@@ -64,7 +68,10 @@ test('S4 wave 6: the cable trays are a ladder tray of cables, mapped along their
  // Re-pinned wave 11 (deliberately, same 60-wide band, 80-140 -> 190-250; station baseline 50760dd3, S4 item 2: the dark-cabled map
  // rendered the trays as near-black ladders where R-wv1-b3's are pale galvanised mesh): the mean is pale; the tint still keeps it under
  // the white girders (waverley-fitout-w5.test.ts).
- let sum=0;for(let i=0;i<d.length;i+=4)sum+=d[i];const mean=sum/(w*h);assert.ok(mean>190&&mean<250,`mean ${mean.toFixed(0)}`);
+ // Re-pinned wave 32 (deliberately, same 60-wide band, 190-250 -> 110-170; station baselines 8c4c42f5, S2: the pale mesh tray read as
+ // "a white perforated plate" over the column, and s1 found "almost no cable trays"): a mid-grey ladder of cables (about 138), between
+ // wave 6's dark map and wave 11's white one, still under the white girders.
+ let sum=0;for(let i=0;i<d.length;i+=4)sum+=d[i];const mean=sum/(w*h);assert.ok(mean>110&&mean<170,`mean ${mean.toFixed(0)}`);
  const st=buildWaverleyStation(data,flat);
  try{const m=st.roof.getObjectByName('waverley-cable-trays') as THREE.Mesh;assert.ok(m&&(m.material as THREE.MeshLambertMaterial).map===t);}finally{st.dispose();}
 });

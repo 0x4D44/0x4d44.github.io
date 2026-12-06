@@ -73,7 +73,9 @@ test('W11 S4: the footbridge deck lamps are smooth round globes (R-wv1-d)',()=>{
 test('W11 S4 pass 3: the tray map reads as mesh with edged rails: a dark outer rail line, pale rail tops, a pale wire grid over darker cables',()=>{
  const t=trayTexture(),d=t.image.data as Uint8Array,w=t.image.width,T=WAVERLEY_TRAY_MAP,px=(i:number,j:number)=>d[4*(j*w+i)]!;
  assert.ok(px(1,10)-px(0,10)>=80&&px(w-2,10)-px(w-1,10)>=80,'a dark line along each rail\'s outer edge');
- // across a mesh row the wires stand at least 50 over the cables between them
- const row=7,vals=Array.from({length:w-6},(_,k)=>px(k+3,row)),wires=vals.filter(v=>v===T.wire).length,low=Math.min(...vals);
- assert.ok(wires>=4&&T.wire-low>=50,`${wires} wires, cables down to ${low}`);
+ // Re-pinned wave 32 (deliberately, the same 50 margin; station baselines 8c4c42f5, S2: the wire grid read as "a white perforated
+ // plate" over the column): no mesh, a ladder of cables laid along the tray (waverley-w32-fitout.test.ts); across a row the pale rungs
+ // and rail tops stand at least 50 over every cable between them.
+ const row=7,vals=Array.from({length:w-6},(_,k)=>px(k+3,row)),high=Math.max(...vals);
+ assert.ok(T.rung-high>=50&&T.railTop-high>=50,`rungs ${T.rung}, rail tops ${T.railTop} over cables up to ${high}`);
 });

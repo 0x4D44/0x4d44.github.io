@@ -72,9 +72,12 @@ test('W12 S4: the second tray run turns straight up at its own width, not wider 
 
 test('W12 S4: the tray mesh reads hard: near-white wires a few pixels apart over cables well darker, still pale overall',()=>{
  const t=F.trayTexture(),d=t.image.data as Uint8Array,w=t.image.width,h=t.image.height,M=F.WAVERLEY_TRAY_MAP;
- const row=7,vals=Array.from({length:w-6},(_,k)=>d[4*(row*w+k+3)]!),hi=Math.max(...vals),lo=Math.min(...vals);
- assert.ok(hi-lo>=100,`wires ${hi} over cables ${lo}`);assert.ok(M.mesh>=6&&M.wireWidth>=2,'a coarse grid');
- let sum=0;for(let i=0;i<d.length;i+=4)sum+=d[i]!;assert.ok(sum/(w*h)>190,`mean ${(sum/(w*h)).toFixed(0)}`);
+ // Re-pinned wave 32 (deliberately; station baselines 8c4c42f5, S2: the hard wire grid read as "a white perforated plate" over the
+ // column): the hard edge now the rungs over the cables, the rung at least 100 over the darkest cable line in a row (the same margin),
+ // each cable at least 3 px (a texel or more at the platforms), and the mean mid grey, over 110 (waverley-fitout-w6.test.ts).
+ const row=7,vals=Array.from({length:w-6},(_,k)=>d[4*(row*w+k+3)]!),lo=Math.min(...vals);
+ assert.ok(M.rung-lo>=100,`rungs ${M.rung} over cables ${lo}`);assert.ok(M.cable>=3,'cables a few texels wide');
+ let sum=0;for(let i=0;i<d.length;i+=4)sum+=d[i]!;assert.ok(sum/(w*h)>110,`mean ${(sum/(w*h)).toFixed(0)}`);
 });
 
 test('W12 S3: the flags are paler and a shade warmer; the guidance band is thinner (R-wv1-b, b2)',async()=>{

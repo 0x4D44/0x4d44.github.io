@@ -39,7 +39,11 @@ export const WAVERLEY_FURNITURE={
   *  starts behind it: the capital stands clear between two tray ends (MEASURED by projection through the frozen camera: the near end at
   *  y 204 inside the capital's 179-226 before, above its abacus after). The pendants hang 3.1 m from the column, still under the tray.
   *  ASSUMED, R-wv1-b3 (the trays stop at the columns). */
- trayWidth:.45,trayLip:.1,trayBottom:5.55,trayHanger:6,trayEnd:1.5,trayRod:.04,
+ /** Wave 32, S4 item 3 (station baselines 8c4c42f5, both scorers: "large short-drop globes", wv-footbridge-p11 x 420-720, y 70-130;
+  *  R-wv1-b, b2: long-drop bell lamps in rows): the tray's underside 5.55 -> 6.1 m, 0.05 m under the second run's limit (its lip under
+  *  the girder's 6.55 m underside), so each pendant's rod to it is 0.87 m where it was 0.27 m. The lamps and their night heads stay where
+  *  they were (WAVERLEY_FURNITURE.globeBottom). ASSUMED, R-wv1-b2. */
+ trayWidth:.45,trayLip:.1,trayBottom:6.1,trayHanger:6,trayEnd:1.5,trayRod:.04,
  /** Wave 6: the cable-tray map's tile along the tray, two rungs to a tile (a ladder tray's usual 0.3 m rung pitch). ASSUMED, R-wv1-b3. */
  trayTile:.6,
  /** Wave 7 (station baseline 8965d8d0, S4 item 2: "one straight light run. b3 shows darker galvanised trays that snake, with drops and
@@ -64,11 +68,14 @@ export const WAVERLEY_FURNITURE={
   *  read as a string of beads across wv-footbridge-p11). ASSUMED, R-wv1-b2. 
   *  Wave 7 pass 2 (fit-out p1 score, S4 item 2: "dense rows of identical white balls along every girder ... reads as invented next to
   *  b2's single pendant row"): three a span, 3.1 m apart (a quarter of the 12.4 m span), so the row is spaced as b2's, not a string. */
- clusterCount:3,bridgeCount:3,clusterGap:.9,rowGap:3.1,shadeRadius:.2,shadeHeight:.2,globeRadius:.1,globeBottom:4.0,
+ /** Wave 32: `shadeHeight` .2 -> .16, so the rod's foot comes down to the narrower bell's top (WAVERLEY_GLOBE.ball .17 -> .13 round the
+  *  same centre). ASSUMED. */
+ clusterCount:3,bridgeCount:3,clusterGap:.9,rowGap:3.1,shadeRadius:.2,shadeHeight:.16,globeRadius:.1,globeBottom:4.0,
  /** Wave 3: each pendant one opal bowl lantern, `globeRadius` across its foot widening to `shadeRadius` at its flat top, 0.36 m tall (the
   *  old globe and shade together), on its own 0.03 m drop rod to the tray. ASSUMED, R-wv1-b. Wave 4: a round bowl 0.4 m across (shadeRadius
   *  0.14 -> 0.2) and 0.22 m deep, its rim where the lantern's top was. ASSUMED, R-wv1-b/b2. */
- rodWidth:.03,
+ /** Wave 32: the drop rod .03 -> .04 m, about 3 px at the platforms' 10 m, so the longer drop reads (R-wv1-b2's dark drop rods). ASSUMED. */
+ rodWidth:.04,
  /** Column screens: 1.1 x 0.42 x 0.1 m, bottom 2.9 m up, back to back on the column's two faces along the platform, on every third column
   *  (offset from the signs'). ASSUMED, R-wv1-b. */
  screenWidth:1.1,screenHeight:.42,screenDepth:.1,screenBottom:2.9,screenEvery:3,
@@ -126,6 +133,11 @@ export const WAVERLEY_FURNITURE={
  *  solid `pier` at each end of a long side, `bays` lights, the frame `bar`, the fascia sign's plaque [w, h] m; tones sRGB. ASSUMED, R-wv1-b. */
 export const WAVERLEY_W12_KIOSK={stall:.45,transom:1.85,head:2.25,pier:.3,bays:3,bar:.07,sign:[1.3,.22] as const,
  stallColor:0x4a4f53,glassLow:0x56707c,glassHigh:0xa7bcc4,signFace:0xf1efe8} as const;
+/** Wave 32, S4 item 4 (station baselines 8c4c42f5, both scorers: "the kiosks are plain boxes"; R-wv1-b's booths): on each end the door
+ *  glazed (`doorGlass` [bottom, top, width] m) and a fascia sign `endSign` m wide (a plaque with one navy rule, no lettering); on each long
+ *  side a counter ledge `ledge` [projection, thickness] m at the stall riser's top, and an awning `awning` [projection, thickness] m at the
+ *  glass head with a `valance` m deep front in `valanceColor`. Sizes and tones ASSUMED, R-wv1-b. */
+export const WAVERLEY_W32_KIOSK={doorGlass:[.35,1.85,.6] as const,endSign:1,ledge:[.18,.05] as const,ledgeColor:0xb9bdbf,awning:[.45,.05] as const,valance:.2,valanceColor:0x2d5aa0} as const;
 // Wave 18, S2 (station baseline 7a84404b s1, defect 4: "salmon-pink blocks on top of vertical hangers" in wv-roof-underside x 275-298,
 // y 205-240; b3 has no such colour): the insulators' brown 0x5b3b2a, lifted by the ironwork's glow, rendered salmon (MEASURED 130,110,100);
 // now a dark neutral grey, a shade off the drop tube's, as R-wv1-b2's dark insulators. ASSUMED shade.
@@ -136,7 +148,7 @@ export const WAVERLEY_FURNITURE_PAINT={tray:0xbec4c8,riser:0xbec4c8,trayLip:0xa3
  *  lantern's top and rounded through a `foot` ring 5 cm up to a point. The neck is the fitting's grey gallery, the shoulder a pale warm
  *  grey, the rest the opal white (WAVERLEY_FURNITURE_PAINT.globe): white by day, and after dark the glow (globeMaterial, by the vertex
  *  colour over the opal's) is full below the equator and falls off up the shoulder. Sizes and shades ASSUMED from R-wv1-b2. */
-export const WAVERLEY_GLOBE={ball:.17,equator:.19,neck:.06,foot:.12,gallery:0x8a8d8f,shoulder:0xd8d3c6,
+export const WAVERLEY_GLOBE={ball:.13,equator:.19,neck:.06,foot:.12,gallery:0x8a8d8f,shoulder:0xd8d3c6,
  /** Wave 7 (station baseline 8965d8d0, S4 item 1: "the globes are faceted 7-gon blobs ... b2's are smooth. They need 16 or more segments
   *  and a metal cap"; at night "flat cream polygons with no gradient"): the globe is a true sphere, `ball` round its centre `equator` over
   *  the foot, traced per pixel (globeMaterial) inside a box `proxy` x its diameter, so its outline is round at every size and its normal is
@@ -145,7 +157,12 @@ export const WAVERLEY_GLOBE={ball:.17,equator:.19,neck:.06,foot:.12,gallery:0x8a
   *  `capRim` at `capDrop` m under the top, a skirt just proud of the glass. Shades and sizes ASSUMED, R-wv1-b2. 
   *  Wave 7 pass 2 (fit-out p1 score: "each globe with a small dark cap or drop rod"; the 0.045 m skirt barely showed): the skirt down to
   *  `capDrop` 0.07 m, its rim just proud of the glass there, and taller over the top (`capRise` 0.08). */
- proxy:1.03,capSides:6,capTop:.045,capRise:.08,capRim:.138,capDrop:.07,cap:0x34383b,
+ /** Wave 32, S4 item 3 (station baselines 8c4c42f5, both scorers: "large short-drop spheres"; R-wv1-b, b2: bell lamps on long drops):
+  *  the fitting a dark bell over a smaller opal bowl. The traced sphere `ball` .17 -> .13 round the same centre (the night heads, halo
+  *  and pools unchanged), and the dark cap the bell: from `capTop` .035 m round the rod, `capRise` .12 m over the sphere's top, flaring
+  *  to `capRim` .129 m at `capDrop` .11 m under it, 2 cm over the equator, just proud of the glass there. 0.26 m across and about 0.37 m
+  *  from the bell's crown to the bowl's foot, where the globe was 0.34 m round; no new triangles. ASSUMED, R-wv1-b2. */
+ proxy:1.03,capSides:6,capTop:.035,capRise:.12,capRim:.129,capDrop:.11,cap:0x34383b,
  /** The night glow's share at the globe's top (the cap's shadow), against 1 below the shoulder. ASSUMED. */
  nightTop:.5,
  /** Wave 9 (station baseline 06b3b692, S4 item 1: "bare opal spheres; b, b2 and b3 show capped, bell-shaped pendants on drop rods"): the
@@ -161,7 +178,9 @@ export const WAVERLEY_GLOBE={ball:.17,equator:.19,neck:.06,foot:.12,gallery:0x8a
   *  wave 9's limit), a shallower cap over it. The fitting's height, its rod to the tray (about 1.2 m) and the night heads and pools are
   *  unchanged (a lower globe moves the pinned halo and pool heights, station-lamps.ts). Inside the 12-triangle box; no triangles.
   *  ASSUMED, R-wv1-b2. */
- shadeCut:0,bowl:.125,bowlDrop:.04,shade:0x9da2a5,reflector:0xeeebe2,innerGlow:.45,shadeDay:.45,
+ /** Wave 32: with the narrower `ball`, the bowl .125 -> .12 m round a centre `bowlDrop` .04 -> .005 m under the shade's: it fills the
+  *  bell's mouth and hangs 0.125 m out of it. ASSUMED. */
+ shadeCut:0,bowl:.12,bowlDrop:.005,shade:0x9da2a5,reflector:0xeeebe2,innerGlow:.45,shadeDay:.45,
  /** Wave 9 fix (w9 fixes p1 score, item 2: in wv-platform-5-west, about (1030,170) and (920,250), the far shades low in contrast against the
   *  pale lattice and the far shade's lip ragged): the shade a step darker (0xb4b9bc -> 0x9da2a5, its day share .55 -> .45), and its lip
   *  widened with distance: the cut drops `lip` m per metre from the eye (about a pixel at the capture's 60-degree, 800-pixel view), so a
@@ -501,6 +520,15 @@ export function waverleyFurnitureBatches(fp:WaverleyFurniturePlan):WaverleyFurni
   for(const r of [-1,1])side(-K.sign[0]*.12,H-.35/2+r*K.sign[1]*.2-.02,H-.35/2+r*K.sign[1]*.2+.02,K.sign[0]*(r<0?.5:.68),.1,C.fascia);
   fittings.box([k.x,deck+1.05,k.z],[L+.04,2.1,.9],{rotY:along,color:C.door,skip:['+y','-y','+z','-z']});
   fittings.box([k.x,deck+2.17,k.z],[L+.06,.08,1.06],{rotY:along,color:C.frame,skip:['+y','-y','+z','-z']});
+  // Wave 32, S4 item 4 (station baselines 8c4c42f5, both scorers: "the kiosks are plain boxes", wv-roof-underside x 30-190, y 455-590):
+  // a glazed door and a fascia sign on each end, a counter ledge under the long sides' glass, and a shallow awning over it with a deep
+  // valance (WAVERLEY_W32_KIOSK). Generic: no brand, no lettering. 32 triangles a kiosk.
+  const Q=WAVERLEY_W32_KIOSK,end=(y0:number,y1:number,w:number,d:number,color:Rgb)=>fittings.box([k.x,deck+(y0+y1)/2,k.z],[L+d,y1-y0,w],{rotY:along,color,skip:['+y','-y','+z','-z']});
+  end(Q.doorGlass[0],Q.doorGlass[1],Q.doorGlass[2],.08,rgb(K.glassLow));
+  end(H-.35/2-K.sign[1]/2,H-.35/2+K.sign[1]/2,Q.endSign,.1,rgb(K.signFace));end(H-.35/2-.02,H-.35/2+.02,Q.endSign*.6,.12,C.fascia);
+  fittings.box([k.x,deck+K.stall+Q.ledge[1]/2,k.z],[gw,Q.ledge[1],D+2*Q.ledge[0]],{rotY:along,color:rgb(Q.ledgeColor),skip:['+x','-x']});
+  fittings.box([k.x,deck+K.head+Q.awning[1]/2,k.z],[L-.1,Q.awning[1],D+2*Q.awning[0]],{rotY:along,color:C.fascia,skip:['+x','-x']});
+  fittings.box([k.x,deck+K.head-Q.valance/2,k.z],[L-.1,Q.valance,D+2*Q.awning[0]],{rotY:along,color:rgb(Q.valanceColor),skip:['+x','-x','+y','-y']});
  }
  for(const g of fp.gates){
   // A ticket-gate cabinet: grey body along the platform (local z), a dark top.
@@ -765,13 +793,21 @@ totalEmissiveRadiance += (1.0 - uGlobeNight) * bowlGrade * vec3(${WAVERLEY_GLOBE
  *  little mesh"): a coarser, harder grid, wires `wireWidth` px wide every `mesh` px each way (at about a texel a pixel there, 4 px cells
  *  of cable between 2 px wires), the wires near white and the cables through the holes well darker, so the mesh reads at native size;
  *  the mean held pale (about 196). ASSUMED, R-wv1-b3. */
-export const WAVERLEY_TRAY_MAP={rail:120,railTop:248,rung:246,wire:250,mesh:6,wireWidth:2,wireAt:3,cables:[128,112,140,118,134,108,124,138,116]} as const;
+/** Wave 32, S2 items 1-2 (station baselines 8c4c42f5: s1 "almost no cable trays or conduit, which b3 shows prominently"; both scorers
+ *  "a white perforated plate above the column reads as part of the shaft", wv-roof-underside x 548-620, y 0-140, and wv-footbridge-p11
+ *  x 530-650, y 0-190: that strip is the near tray, seen end-on over the column, and its pale wire grid over pale cables read as a
+ *  perforated white plate): a ladder tray of cables, as R-wv1-b3's, not a mesh. The pale galvanised rails (`railTop`, the dark outer line
+ *  `rail`) and a pale rung every 32 rows (0.3 m) over cables laid along the tray, `cable` px each, every one its own mid-grey shade
+ *  (`cables`) with a dark `gap` line between: lengthwise stripes read as cable in a tray, where a grid reads as perforated plate. The mean
+ *  is about 135 (it was about 196), so the tray renders a mid-grey band under the white steel, not wave 11's near-black ladder (20-65).
+ *  ASSUMED shades, R-wv1-b3. */
+export const WAVERLEY_TRAY_MAP={rail:120,railTop:236,rung:226,cable:4,gap:78,cables:[118,140,104,132,112,146]} as const;
 let trayMap:THREE.DataTexture|undefined;
 export function trayTexture():THREE.DataTexture{
  if(trayMap)return trayMap;
  const w=32,h=64,d=new Uint8Array(w*h*4),T=WAVERLEY_TRAY_MAP;
  for(let j=0;j<h;j++)for(let i=0;i<w;i++){
-  const q=4*(j*w+i),c=i-3,wire=(k:number)=>(k%T.mesh+T.mesh-T.wireAt)%T.mesh<T.wireWidth,v=i===0||i===w-1?T.rail:i<3||i>=w-3?T.railTop:j%32<3?T.rung:wire(j)||wire(c)?T.wire:T.cables[(Math.floor(c/T.mesh)+3*Math.floor(j/T.mesh))%T.cables.length];
+  const q=4*(j*w+i),c=i-3,v=i===0||i===w-1?T.rail:i<3||i>=w-3?T.railTop:j%32<3?T.rung:c%T.cable===T.cable-1?T.gap:T.cables[Math.floor(c/T.cable)%T.cables.length];
   d[q]=d[q+1]=d[q+2]=v;d[q+3]=255;
  }
  const t=new THREE.DataTexture(d,w,h,THREE.RGBAFormat);t.wrapS=THREE.ClampToEdgeWrapping;t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;

@@ -48,7 +48,9 @@ test('W9 S4: the traced pendant: a ray at the side meets the dark-glowing shade,
   const side=run([0,0,-5],[0,.1,-5]);assert.equal(side[1],0,'a hit');assert.equal(side[0],0,'the shade\'s outside does not glow');
   assert.ok(side[2]>.3&&side[2]<.85,`tinted to the shade's grey (${side[2]} of the opal)`);void opal;
   const below=run([0,3,-3],[0,3-G.bowlDrop,-3]);assert.equal(below[1],0);assert.equal(below[0],1,'the bowl glows full');
-  const past=run([0,3,-.5],[.14,3,-.5]);assert.equal(past[1],0,'the inside of the shade, seen through its mouth');
+  // Re-pinned wave 32 (deliberately; the bell's narrower bowl, WAVERLEY_GLOBE.ball .17 -> .13): the ray past the bowl now aims between
+  // the bowl's and the shade's radii, as the fixed .14 did for the old sizes (the 0.125 bowl, the 0.17 shade).
+  const past=run([0,3,-.5],[(G.bowl+G.ball)/2,3,-.5]);assert.equal(past[1],0,'the inside of the shade, seen through its mouth');
   assert.ok(Math.abs(past[0]-G.innerGlow)<1e-9,'the reflector glows by innerGlow');
   assert.ok(G.innerDay<G.shadeDay,'by day the mouth\'s inside darker than the shade\'s outside (no white bite out of the lip)');
  }finally{m.dispose();}
