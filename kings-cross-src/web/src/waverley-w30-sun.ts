@@ -239,6 +239,11 @@ export const waverleyW30SunApply=(gain=1,litGain:number=WAVERLEY_W30_SUN.lit)=>`
 
 /** Mark of the day-only blocks: waverley-night.ts cuts every one of them from the night program. */
 export const WAVERLEY_W30_DAY_BLOCK=/\/\/ waverley-w30-([a-z-]+)-begin[\s\S]*?\/\/ waverley-w30-\1-end\n?/g;
+/** The night program's text: `text` less every day-only block. The marks are this page's own text, which the build's squeeze of three's
+ *  strings never touches, so the cut sits here, outside the hook (tools/tests/three-squeeze.test.ts holds a hook's own matches to three's text). */
+export function waverleyW30CutDay(text:string):string{ return text.replace(WAVERLEY_W30_DAY_BLOCK,''); }
+/** `text` with the paving's day tone after wave 29's flag wear block (its end mark is this page's own text, so, as above, the match sits outside the hook). */
+function waverleyW30AddPaving(text:string):string{ return text.replace('// waverley-flag-wear-end',`${WAVERLEY_W30_PAVING_GLSL}// waverley-flag-wear-end`); }
 
 /** GLSL at the end of the paving's flag wear (addFlagWear): WAVERLEY_W30_PAVING. */
 export const WAVERLEY_W30_PAVING_GLSL=`// waverley-w30-paving-begin
@@ -275,7 +280,7 @@ export function addRoofSun(material:THREE.MeshLambertMaterial,sun:WaverleyW30Sun
   shader.fragmentShader=shader.fragmentShader.replace('#include <common>',`#include <common>\n${waverleyW30SunGlsl(sun.lines.length)}`)
    .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>\n${waverleyW30SunApply(gain,gain===1?WAVERLEY_W30_SUN.lit:1)}`);
   if(guide)shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>\n${WAVERLEY_W30_GUIDE_GLSL}`);
-  if(paving)shader.fragmentShader=shader.fragmentShader.replace('// waverley-flag-wear-end',`${WAVERLEY_W30_PAVING_GLSL}// waverley-flag-wear-end`);
+  if(paving)shader.fragmentShader=waverleyW30AddPaving(shader.fragmentShader);
  };
  material.customProgramCacheKey=()=>key+'+waverley-w30-sun'+(paving?'-paving':'')+(gain===1?'':`-${gain}`)+(guide?'-guide':'');
  material.userData.w30RoofSun=true;
