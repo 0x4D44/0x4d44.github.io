@@ -2122,8 +2122,11 @@ export const SCOTT_W30={body:.66,neutral:.85,plain:[.55,.8,1.01,1.08],trim:[1.16
  /** Pass 2 (the w30 p1 landing scorer: the shadows crushed, p10 15-16 in the upper box, where R-wv3-b's darker patches sit about
   *  40-50 photo (about 25-30 at the capture's rendering); more pale weathering on the arrises; not darker): by day the plain stone in
   *  shade (its direct light's share under `shadeShare`) takes the sky's light `shadow` times, and the arrises and copings a weathering
-  *  between `weather` on `cell` m patches stretched `stretch` times down the height, faded where a pixel spans more than `fade` m. */
- shadow:1.8,shadeShare:[.15,.5],weather:[.95,1.35],cell:1.1,stretch:3,fade:[.2,.35]} as const;
+  *  between `weather` on `cell` m patches stretched `stretch` times down the height, faded where a pixel spans more than `fade` m.
+ *  Pass 2b (the scott2 capture: at 1.8 the upper box's median rose 36 to 45, back to BASE's, while its p10 only 14 to 19, the
+ *  darkest pixels the recesses and reveals, not the shaded faces): `shadow` 1.3, and every stone face outside the core given a
+ *  floor of `floor` of the warm bounce (SCOTT_FACING.bounce) by day, so only what is darker than it rises. */
+ shadow:1.3,floor:.011,shadeShare:[.15,.5],weather:[.95,1.35],cell:1.1,stretch:3,fade:[.2,.35]} as const;
 /** W20 C2 (318381d5 baselines, both city scorers: from wv-scott-monument the buttresses end in plain prisms and thin spikes, the plinth,
  *  x 635-690 y 595-625, a plain dark box; R-wv3-b's buttresses rise off a stepped platform, every pinnacle crocketed and finialled):
  *  (pass 2: the slim shafts' and lesser pinnacles' crockets withdrawn, invisible from the frozen view, the w20 p1 landing scorer) each buttress base (the `baseHeight` m OSM blocks under `baseMax` m2) stands in `steps`, each
@@ -2323,7 +2326,8 @@ function scottW30Light(axis:readonly [number,number],base:number):string{const W
  float sdl = dot( reflectedLight.directDiffuse, vec3( 0.2126, 0.7152, 0.0722 ) );
  float sil = dot( reflectedLight.indirectDiffuse, vec3( 0.2126, 0.7152, 0.0722 ) );
  float ss = 1.0 - smoothstep( ${f(W.shadeShare[0])}, ${f(W.shadeShare[1])}, sdl / max( sdl + sil, 0.00001 ) );
- reflectedLight.indirectDiffuse *= mix( 1.0, ${f(W.shadow)}, ss * sp ); }
+ reflectedLight.indirectDiffuse *= mix( 1.0, ${f(W.shadow)}, ss * sp );
+ reflectedLight.indirectDiffuse = max( reflectedLight.indirectDiffuse, ${f(W.floor)} * vec3( ${SCOTT_FACING.bounce.map(f).join(', ')} ) * ( 1.0 - sc ) * sday - reflectedLight.directDiffuse ); }
 #endif`;}
 /** W29 C2: by day the sun up, the sky down on the body, and up in the crossing under the canopy (SCOTT_W29). Needs vScottW, vScottN. */
 function scottW29Light(axis:readonly [number,number],base:number):string{const W=SCOTT_W29,f=(v:number)=>v.toFixed(3);
