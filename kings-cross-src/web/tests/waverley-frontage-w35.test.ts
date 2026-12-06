@@ -39,6 +39,8 @@ test('wave 35 F1: an arched window between each two dormers, its glass lit; plai
    assert.equal(luma(run(wall,n,on(e,s+.4,A.window[2]+.45,-A.wall.inset))[1]),0,'round-headed');
    assert.equal(luma(run(wall,n,on(e,s+sp/2,1.2,-A.wall.inset))[1]),0,'plain behind the dormer');}
   assert.ok(luma(run(pane,n,on(e,sp/2+.3,1.2,-.3))[1])>.02&&luma(run(pane,n,on(e,sp/2,1.2,-.3))[0])>.3,'the dormer\'s pane glass behind a bar');
+  for(let s=0;s<4;s+=.1)assert.deepEqual([...run(pane,n,on(e,s,1.2,-50))[0]],[...run(pane,n,on(e,.5,1.2,-50))[0]],'no bars on panes far behind the front (the North Bridge turret)');
+  assert.equal(luma(run(pane,n,on(e,sp/2,1.2,-50))[1]),0);
   assert.equal(luma(run(stone,n,on(e,sp+.25,1.2,-A.wall.inset))[1]),0,'no window on other stone');}
 });
 
@@ -50,7 +52,7 @@ test('wave 35 F1: both Mound domes stone: the west one\'s lead turned tan by day
  const near=(i:number,s:number,o:number,r:number)=>Math.hypot(p.getX(i)-(e.a[0]+e.along[0]*s-e.n[0]*o),p.getZ(i)-(e.a[1]+e.along[1]*s-e.n[1]*o))<r;
  const can=rgb(0x7a6a5c);let ring=0;
  for(let i=0;i<p.count;i++){if(!near(i,4,4,3.6))continue;
-  if(Math.abs(p.getY(i)-y1-5.7)<1e-3&&Math.abs(col.getX(i)-stone[0]!)<1e-3)ring++;
+  if(Math.abs(p.getY(i)-y1-5.7)<1e-3&&Math.abs(col.getX(i)-lead[0]!)<1e-3)ring++;
   assert.ok(Math.hypot(col.getX(i)-can[0]!,col.getY(i)-can[1]!,col.getZ(i)-can[2]!)>1e-3,'a can in the dome');}
  assert.ok(ring>=A.dome.sides*2,`${ring}`);
 });

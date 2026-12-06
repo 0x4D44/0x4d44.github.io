@@ -25,7 +25,7 @@ export function atticMansardFoot(roof:readonly Pt[],slope:number):((i:number)=>{
 /** The south-west dome's axis, where the two fronts meet. */
 export function atticDomeAxis(roof:readonly Pt[]):Pt{const west=moundEdges(roof)[0]!;return insetRing(roof,BALMORAL_W35_ATTIC.dome.inset)[west.i]!;}
 /** The attic wall and the dome; `y1` the attic's foot, `slope` the mansard's rise per metre in. */
-export function atticW35(b:Batch,roof:readonly Pt[],y1:number,slope:number,bay:number,stone:Rgb,shade:Rgb):AtticEdge[]{
+export function atticW35(b:Batch,roof:readonly Pt[],y1:number,slope:number,bay:number,stone:Rgb,shade:Rgb,lead:Rgb):AtticEdge[]{
  const A=BALMORAL_W35_ATTIC,W=A.wall,wall=rgb(A.colour),lip=insetRing(roof,W.inset-W.proud),face=insetRing(roof,W.inset),back=insetRing(roof,W.h/slope+.05);
  const yt=y1+W.h,yc=yt-W.cope,v=(p:Pt,y:number):V3=>[p[0],y,p[1]],out:AtticEdge[]=[];
  for(const {i,a,len,along,n} of moundEdges(roof)){
@@ -40,7 +40,9 @@ export function atticW35(b:Batch,roof:readonly Pt[],y1:number,slope:number,bay:n
   out.push({a,along,n,len,bays:Math.max(1,Math.floor(len/bay))});
  }
  const c=atticDomeAxis(roof),D=A.dome,up=(p:readonly (readonly [number,number])[])=>p.map(([r,y])=>[r,y1+y] as const);
- revolve(b,c[0],c[1],up(D.profile),D.sides,stone,Math.PI/D.sides);
+ // pass 2 (the p1 score: yellower and chequered beside the left dome): its bell the left dome's lead, so both take one tone by day and night
+ revolve(b,c[0],c[1],up(D.profile.slice(0,4)),D.sides,stone,Math.PI/D.sides);
+ revolve(b,c[0],c[1],up(D.profile.slice(3)),D.sides,lead,Math.PI/D.sides);
  revolve(b,c[0],c[1],up(D.finial),4,stone);
  return out;
 }
@@ -51,7 +53,7 @@ export function atticW35(b:Batch,roof:readonly Pt[],y1:number,slope:number,bay:n
  *    a flat brown, 0.72 of BASE; R-wv2-b's attic is 0.9 of its wall, MEASURED): two milder ones.
  *  - `lead` (s1, s2: the left dome smooth blue-grey lead, R-wv2-b's is stone): the west dome in the Mound's tan at `lead` of its own luma,
  *    in `course` m courses, `even` of the way
- *    (R-wv2-b's dome saturation 0.17, MEASURED; whole, 0.36); the south-west dome in the same courses.
+ *    (R-wv2-b's dome saturation 0.17, MEASURED; whole, 0.36); the south-west dome, of the same lead, with it.
  *  - `sky` (both: the Mound windows black): the attic and dormer panes' glass (linear radiance), `sash` their bars' albedo,
  *    `shade` times on the west front, which takes no noon sun. */
 export const BALMORAL_W35_TONE={band:{knee:.58,south:.38,keep:.3},attic:{knee:.7,keep:.25},lead:.95,even:.6,course:.62,joint:.82,sky:[.052,.058,.066] as const,sash:[.5,.46,.38] as const,shade:2.2,tan:[150,130,102] as const} as const;
@@ -80,11 +82,10 @@ export function balmoralStone35(gate:string,o:{P:number;y1:number;edges:readonly
   float qK = (qKn+mix(${f(T.band.keep)},${f(T.attic.keep)},qUp)*(qL-qKn))/max(qL,0.001);
   diffuseColor.rgb *= mix(1.0,min(1.0,qK),qMound*(${gate})*step(${f(o.P+8)},qW.y));
   // the west dome stone
-  float qDome = (1.0-step(0.004,length(vColor.rgb-${v3(o.lead)})))*step(length(qW.xz-vec2(${f(o.west[0]!)},${f(o.west[1]!)})),4.0)*step(${f(o.P+o.dome-.05)},qW.y)*qDay;
+  float qDome = (1.0-step(0.004,length(vColor.rgb-${v3(o.lead)})))*max(step(length(qW.xz-vec2(${f(o.west[0]!)},${f(o.west[1]!)})),4.0)*step(${f(o.P+o.dome-.05)},qW.y),step(length(qW.xz-vec2(${o.axis.map(f).join(',')})),4.0))*qDay;
   float qC = fract(qW.y/${f(T.course)});
   float qJ = ${f(T.lead)}*mix(1.0,${f(T.joint)},1.0-smoothstep(0.1,0.3,qC));
   diffuseColor.rgb = mix(diffuseColor.rgb,qJ*mix(diffuseColor.rgb,qL*${v3(tan)},${f(T.even)}),qDome);
-  diffuseColor.rgb *= mix(1.0,qJ,step(length(qW.xz-vec2(${o.axis.map(f).join(',')})),3.3)*step(${f(o.y1+3.5)},qW.y)*(${gate})*qDay);
   totalEmissiveRadiance = mix(totalEmissiveRadiance,qJ*mix(totalEmissiveRadiance,dot(totalEmissiveRadiance,vec3(0.2126,0.7152,0.0722))*${v3(tan)},${f(T.even)}),qDome);
   // the attic's windows: arched between the dormers on the attic wall, and the dormers' and gables' panes
   float qWall = ${is(rgb(A.colour))}*qMound;
@@ -94,6 +95,7 @@ export function balmoralStone35(gate:string,o:{P:number;y1:number;edges:readonly
    vec2 qR = qW.xz-${pick(e=>e.a)};
    float qS = dot(qR,${pick(e=>e.along)});
    float qO = dot(qR,${pick(e=>e.n)});
+   qPane *= step(-8.0,qO); // pass 2: the Mound fronts' own panes only (the p1 score: the North Bridge turret's lancet filled with sash)
    float qSp = mix(${f(S.len/S.bays)},${f(W.len/W.bays)},qWest);
    float qT = qS/qSp+0.5*qWall;
    float qU = (fract(qT)-0.5)*qSp;
