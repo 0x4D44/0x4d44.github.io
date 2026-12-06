@@ -23,7 +23,7 @@ const f=(v:number)=>v.toFixed(3);
 
 test('W30 C2 stone: by day the plain stone sooted and greyed over the canopy, the lit trim lifted, the crossing\'s core kept; 1 after dark',()=>{
  const W=w30();
- assert.ok(W.body>=.6&&W.body<.9&&W.neutral>0&&W.neutral<=.9&&W.lift>1&&W.lift<=1.35,`body ${W.body}, neutral ${W.neutral}, lift ${W.lift}`);
+ assert.ok(W.body>=.5&&W.body<.9&&W.neutral>0&&W.neutral<=.9&&W.lift>1&&W.lift<=1.35,`body ${W.body}, neutral ${W.neutral}, lift ${W.lift}`);
  // the classes by vertex colour: plain 1 (and the panels' .8) sooted; the arrises (1.35) and copings (1.17) lifted; the lit stone
  // (SCOTT_FACES.lit 1.15) left as it was; never the marble (4.4) or the lit steps (2.1, 3)
  const ramp=(a:number,b:number,x:number)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);};
@@ -62,7 +62,7 @@ test('W30 pass 2: by day the plain stone\'s shade lifted and the arrises weather
  const s=frag(full);
  assert.ok(s.includes('float sday = 1.0 - clamp( uScottNight, 0.0, 1.0 );')&&s.includes(`reflectedLight.indirectDiffuse *= mix( 1.0, ${f(W.shadow)}, ss * sp );`),'the shade lifted, by day');
  assert.ok(/float sp = [^;]*\* \( 1\.0 - sc \) \* sday;/.test(s),'on the plain stone, not in the core');
- assert.ok(W.fill!==undefined&&W.fill>0&&W.fill<=.3&&s.includes(`reflectedLight.indirectDiffuse += ${f(W.fill)} * vec3( ${City.SCOTT_FACING.bounce.map(f).join(', ')} ) * diffuseColor.rgb * ( 1.0 - sc ) * sday; }`),`the shade filled with the stone's own albedo (its soot pattern kept), ${W.fill}, by day, not in the core`);
+ assert.ok(W.fill!==undefined&&W.fill>0&&W.fill<=.4&&s.includes(`reflectedLight.indirectDiffuse += ${f(W.fill)} * vec3( ${City.SCOTT_FACING.bounce.map(f).join(', ')} ) * diffuseColor.rgb * ss * ( 1.0 - sc ) * sday; }`),`the shade filled with the stone's own albedo (its soot pattern kept), in shade only, ${W.fill}, by day, not in the core`);
  assert.ok(s.indexOf('float sday')>s.indexOf('reflectedLight.directDiffuse *= mix( 1.0, '),'after the W29 light');
  assert.ok(s.includes(`mix( ${f(W.weather[0])}, ${f(W.weather[1])}, smoothstep( 0.3, 0.7, scottNoise(`)&&s.includes('), wt * wk ); }'),'the arrises weathered, by day (wt carries wday)');
  assert.ok(!frag({from:21.11,to:38,fade:46,tip:50,foot:21.11,axis:[1,2]}).includes('sday'),'not on the other stone callers');

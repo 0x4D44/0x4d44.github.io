@@ -2108,7 +2108,7 @@ export const SCOTT_W29={sun:1.2,shade:.85,weather:[.62,1.3],cell:1.3,stretch:3.5
  *  `trim`: SCOTT_W26.arris and .coping; not the lit stone, SCOTT_FACES.lit, the tracery and crockets) `lift` times. Pass 1b (the
  *  scott1 capture: body .8, neutral .55 and the lit stone lifted moved the upper median 44 to 42 and its saturation .13 to .10 only,
  *  not legible at native size): body .66, neutral .85, the lift on the arrises and copings only. ASSUMED, measured against R-wv3-b. */
-export const SCOTT_W30={body:.62,neutral:.85,plain:[.55,.8,1.01,1.08],trim:[1.16,1.2,1.4,1.6],lift:1.3,
+export const SCOTT_W30={body:.55,neutral:.85,plain:[.55,.8,1.01,1.08],trim:[1.16,1.2,1.4,1.6],lift:1.3,
  /** W30 C2 (both scorers, gap 2: the upper stages, x 590-680 y 140-440, clean and slim between the ledges; R-wv3-b a bristling
   *  pinnacle forest): on each piered open stage a pinnacle `side` m square at every corner, set `out` m out on the stage's diagonal
   *  beyond the piers on a corbel, its shaft `shaft` m and spire `spire` m, the tip `under` m below the stage's top: the upper part of
@@ -2130,8 +2130,9 @@ export const SCOTT_W30={body:.62,neutral:.85,plain:[.55,.8,1.01,1.08],trim:[1.16
  *  Pass 2d (the scott2c capture: the flat floor clamped every dark pixel to one value, 33, so the shaded east pier read a flat
  *  cut-out slab and the openings lost their depth): no floor; instead `fill` of the stone's own albedo in the warm bounce added to
  *  every face outside the core, so the shade rises with its soot pattern and the near-black recesses (SCOTT_GALLERY.tone) stay
- *  dark; `body` 0.66 to 0.62 to hold the median. */
- shadow:1.3,fill:.22,shadeShare:[.15,.5],weather:[.95,1.35],cell:1.1,stretch:3,fade:[.2,.35]} as const;
+ *  dark; `body` 0.66 to 0.62 to hold the median. Pass 2e (the scott2d capture: the upper box p10 14 to 21, p95 98 to 114, but its
+ *  median 36 to 46, BASE's): the fill on faces in shade only (as `shadow`), `fill` 0.3, `body` 0.55. */
+ shadow:1.3,fill:.3,shadeShare:[.15,.5],weather:[.95,1.35],cell:1.1,stretch:3,fade:[.2,.35]} as const;
 /** W20 C2 (318381d5 baselines, both city scorers: from wv-scott-monument the buttresses end in plain prisms and thin spikes, the plinth,
  *  x 635-690 y 595-625, a plain dark box; R-wv3-b's buttresses rise off a stepped platform, every pinnacle crocketed and finialled):
  *  (pass 2: the slim shafts' and lesser pinnacles' crockets withdrawn, invisible from the frozen view, the w20 p1 landing scorer) each buttress base (the `baseHeight` m OSM blocks under `baseMax` m2) stands in `steps`, each
@@ -2332,7 +2333,7 @@ function scottW30Light(axis:readonly [number,number],base:number):string{const W
  float sil = dot( reflectedLight.indirectDiffuse, vec3( 0.2126, 0.7152, 0.0722 ) );
  float ss = 1.0 - smoothstep( ${f(W.shadeShare[0])}, ${f(W.shadeShare[1])}, sdl / max( sdl + sil, 0.00001 ) );
  reflectedLight.indirectDiffuse *= mix( 1.0, ${f(W.shadow)}, ss * sp );
- reflectedLight.indirectDiffuse += ${f(W.fill)} * vec3( ${SCOTT_FACING.bounce.map(f).join(', ')} ) * diffuseColor.rgb * ( 1.0 - sc ) * sday; }
+ reflectedLight.indirectDiffuse += ${f(W.fill)} * vec3( ${SCOTT_FACING.bounce.map(f).join(', ')} ) * diffuseColor.rgb * ss * ( 1.0 - sc ) * sday; }
 #endif`;}
 /** W29 C2: by day the sun up, the sky down on the body, and up in the crossing under the canopy (SCOTT_W29). Needs vScottW, vScottN. */
 function scottW29Light(axis:readonly [number,number],base:number):string{const W=SCOTT_W29,f=(v:number)=>v.toFixed(3);
