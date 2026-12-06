@@ -2203,7 +2203,9 @@ export const SCOTT_W31={angle:{tone:[.71,.64,.55] as const,sideAt:[[.15,.28],[.9
   *  p90 155 and peaks 213; the central pier's soot, x 640-665 y 480-597, harsh pale and dark stripes; the midtones still dark): the
   *  sky lift off faces turned west (their outward normal's -x past `west`, the sky-lit faces the view sees), the base stage's soot
   *  streaks drawn `calm` of the way to their even tone `even` (SCOTT_SOOT's own 0.9 times its dark-warm middle), and the middle
-  *  stages' albedo `midBody` 0.93 to 0.97. ASSUMED factors, measured against R-wv3-b. */
+  *  stages' albedo `midBody` 0.93 to 0.97. Pass 2b (the s5 capture: a sunlit jamb right of the west arch, x 636 y 489-496, peaked
+  *  212 where the evening lifted its dark streak): the soot evened in the sky's light only, the sunlit faces as they were.
+  *  ASSUMED factors, measured against R-wv3-b. */
  grade:{stone:[1.7,1.9],low:[13,19],mid:[17,22,44,48],lowSky:2,lowSun:.8,midBody:.97,west:[.2,.6],calm:.6,even:[.869,.799,.693]}} as const;
 /** W20 C2 (318381d5 baselines, both city scorers: from wv-scott-monument the buttresses end in plain prisms and thin spikes, the plinth,
  *  x 635-690 y 595-625, a plain dark box; R-wv3-b's buttresses rise off a stepped platform, every pinnacle crocketed and finialled):
@@ -2419,7 +2421,7 @@ function scottW31Light(axis:readonly [number,number],base:number):string{const G
  float va = mix( 1.0, ${f(G.midBody)}, vmid * vk );
  float vw = 1.0 - smoothstep( ${f(G.west[0])}, ${f(G.west[1])}, - normalize( vScottN ).x );
  vec3 ve = mix( vec3( 1.0 ), vec3( ${G.even.map(f).join(', ')} ) / max( scottSoot( vScottW ), vec3( 0.01 ) ), ${f(G.calm)} * vlo * vk );
- reflectedLight.directDiffuse *= va * ve * mix( 1.0, ${f(G.lowSun)}, vlo * vk );
+ reflectedLight.directDiffuse *= va * mix( 1.0, ${f(G.lowSun)}, vlo * vk );
  reflectedLight.indirectDiffuse *= va * ve * mix( 1.0, ${f(G.lowSky)}, vlo * vk * vw ); }
 #endif`;}
 /** W29 C2: by day the sun up, the sky down on the body, and up in the crossing under the canopy (SCOTT_W29). Needs vScottW, vScottN. */

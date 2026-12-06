@@ -47,7 +47,7 @@ test('W31 C2 tone: by day the base stage\'s sky light lifted and its sun held, t
  assert.ok(G.low[1]<=G.mid[1]+2&&G.mid[3]<=SCOTT_TIERS[2].top+2&&G.stone[1]<2.1,'the base under the canopy\'s top, the middle stages to the third walk; not the lit steps or marble');
  const s=frag(full),f=(v:number)=>v.toFixed(3);
  assert.ok(s.includes('float vday = 1.0 - clamp( uScottNight, 0.0, 1.0 );')&&/float vk = [^;]*\* \( 1\.0 - vc \) \* vday;/.test(s),'gated on the night level, out of the core');
- assert.ok(s.includes(`reflectedLight.indirectDiffuse *= va * ve * mix( 1.0, ${f(G.lowSky)}, vlo * vk * vw ); }`)&&s.includes(`reflectedLight.directDiffuse *= va * ve * mix( 1.0, ${f(G.lowSun)}, vlo * vk );`)&&s.includes(`float va = mix( 1.0, ${f(G.midBody)}, vmid * vk );`),'the grade');
+ assert.ok(s.includes(`reflectedLight.indirectDiffuse *= va * ve * mix( 1.0, ${f(G.lowSky)}, vlo * vk * vw ); }`)&&s.includes(`reflectedLight.directDiffuse *= va * mix( 1.0, ${f(G.lowSun)}, vlo * vk );`)&&s.includes(`float va = mix( 1.0, ${f(G.midBody)}, vmid * vk );`),'the grade');
  assert.ok(s.indexOf('float vday')>s.indexOf('float sday'),'after the W30 light');
  // pass 2 (the w31 p1 landing scorer: the west pier bleached, the base's soot stripes harsh): the sky lift off the west faces, the soot evened
  assert.ok(G.west[0]>0&&G.west[1]<1&&G.calm>0&&G.calm<1&&s.includes(`reflectedLight.indirectDiffuse *= va * ve * mix( 1.0, ${f(G.lowSky)}, vlo * vk * vw ); }`)&&s.includes(`max( scottSoot( vScottW ), vec3( 0.01 ) ), ${f(G.calm)} * vlo * vk );`),`west ${G.west}, calm ${G.calm}`);
