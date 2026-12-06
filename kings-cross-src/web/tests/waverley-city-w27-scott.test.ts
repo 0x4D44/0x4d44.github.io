@@ -58,7 +58,9 @@ test('W27 C2: the monument inside the wave\'s +600 triangles over 1abe832f (22,7
   const tris=(g.index?.count??g.getAttribute('position').count)/3;
   // W28 re-pin (deliberate): the wave-28 brief allocates the monument +400 more over b415d3d0 (23,372 MEASURED, the w27 +600 spent
   // to within 8); waverley-city-w28-scott.test.ts pins that tighter ceiling, this one keeps the w27 ceiling plus that allocation.
-  assert.ok(tris<=22780+600+400,`${tris} triangles`);}finally{b.dispose();}
+  // W30 re-pin (deliberate): the wave-30 brief allocates the monument +300 more over 4a847bfc (23,740 MEASURED);
+  // waverley-city-w30-scott.test.ts pins that tighter ceiling, this one keeps the w27 ceiling plus both allocations.
+  assert.ok(tris<=22780+600+400+300,`${tris} triangles`);}finally{b.dispose();}
 });
 
 // Pass 3 (w27 p1 landing scorer): the walk pinnacles twice as wide, the lesser pinnacles crocketed (a ring of 16 at each gallery),

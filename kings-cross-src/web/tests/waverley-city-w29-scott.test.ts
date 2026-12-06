@@ -53,5 +53,6 @@ test('W29 C2: nothing without the base and axis (the other stone callers unchang
  for(const s of [plain,noAxis,frag({from:1,to:2})])assert.ok(!s.includes('qday')&&!s.includes('qk *'),'no W29 lines');
  const flat={heightAt:()=>0,rangeUnder:()=>({min:0,max:0,mean:0})},b=buildWaverleyCityLandmarks(flat);
  try{const g=(b.group.getObjectByName('waverley-scott-monument') as THREE.Mesh).geometry,t=(g.index?.count??g.getAttribute('position').count)/3;
-  assert.ok(t<=23372+400,`${t} triangles (the w28 cap; W29 adds none)`);}finally{b.dispose();}
+  // W30 re-pin (deliberate): plus the wave-30 brief's +300 for the angle pinnacles (SCOTT_W30.angle); W29 itself added none.
+  assert.ok(t<=23372+400+300,`${t} triangles (the w28 cap and the w30 allocation; W29 adds none)`);}finally{b.dispose();}
 });
