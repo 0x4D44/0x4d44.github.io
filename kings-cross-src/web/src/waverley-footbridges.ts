@@ -436,7 +436,9 @@ export function waverleyFootbridges(input:WaverleyFootbridgeInput):{plan:Waverle
      const into=(c:Pt):Pt=>{const d=unit([m[0]-c[0],0,m[1]-c[1]]),dx=q[0]-p[0],dz=q[1]-p[1],nx=-dz/l,nz=dx/l,k=Math.sign(nx*d[0]+nz*d[2])*F.inset;return [c[0]+nx*k,c[1]+nz*k];};
      const a=into(p),c=into(q),y0=ya+F.deck,y1=y0+F.balustrade;
      // wave 35: u the distance along the bridge in bays, so the night's light can be graded to the deck lamps (balustradeMaterial); a spur's, which has none, negative
-     const u0=width===F.spur?-dist[i]/F.bay-1:dist[i-1]/F.bay,u1=width===F.spur?-dist[i-1]/F.bay-1:dist[i]/F.bay;
+     // Each corner's own place along the bridge's line: a mitred corner stands up to 2 m short of or past the bend, and taking the bend's
+     // distance there slid the light off 22 of 78 lamps (MEASURED, half a metre or more).
+     const bay=(c:Pt)=>(width===F.spur?-1000:0)+Math.max(0,dist[i-1]+((c[0]-path[i-1][0])*(path[i][0]-path[i-1][0])+(c[1]-path[i-1][1])*(path[i][1]-path[i-1][1]))/(dist[i]-dist[i-1]))/F.bay,u0=bay(a),u1=bay(c);
      balustrade.poly([v(a,y0),v(c,y0),v(c,y1),v(a,y1)],[[u0,0],[u1,0],[u1,1],[u0,1]],{normal:unit([m[0]-a[0],0,m[1]-a[1]])});}}
    else for(const [p,q]of [[l0,l1],[r0,r1]] as [Pt,Pt][]){const d=unit([q[0]-p[0],0,q[1]-p[1]]);beam(paint,v(p,ya+.5),v(q,yb+.5),[-d[2],0,d[0]],.12,1.1,iron);}
   }
