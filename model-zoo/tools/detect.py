@@ -283,7 +283,7 @@ def first_words(text, k):
 
 EMB = {"whole": "canon.json", "cuts": "canon-length.json", "probes": "canon-probe.json", "large": "canon-large.json",
        "facts": "canon-facts.json", "attrib": "canon-attrib.json",
-       "techdoc": "canon-techdoc.json"}
+       "techdoc": "canon-techdoc.json", "every": "canon-every.json"}
 
 
 def emb_path(kind, data_dir=None):
