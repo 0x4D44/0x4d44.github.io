@@ -452,7 +452,10 @@ transformedNormal = normalize( normalize( transformedNormal ) + vec3( leafCorner
  *  shrub is in flower; the trusses `tone` (sRGB, near white, a pink tint), lit as the leaves are; the shrub's own density (its instance's
  *  colour is the leaf tone, so the density rides on a seed per clump) from `dense[0]` to `dense[1]` of the cover. Faded to the dark
  *  leaves after dark. ASSUMED (R-wv3-a; the W28 landing scorer's "sparse pale flecks under 20% of the shrub area"). */
-export const LEAF_BLOOM={cell:.42,cut:.66,soft:.06,area:.2,tone:[.93,.86,.88] as const,dense:[.6,1] as const} as const;
+// own capture g2 (MEASURED, castle view x 90-380, y 568-592: median 34, p90 126, against R-wv3-a's band at 0.73 and 1.77 of the lawn,
+// 65 and 155 on this capture): at .42 m the flecks were single grey-pink pixels at native size, so larger (`cell` .6 m), a little more
+// of the shrub (`cut` .64, still about a fifth), and `gain` brighter than the sunlit tone, as the trusses catch the light through the leaves
+export const LEAF_BLOOM={cell:.6,cut:.64,soft:.06,area:.2,tone:[.93,.86,.88] as const,gain:1.5,dense:[.6,1] as const} as const;
 export const LEAF_BLOOM_KEY='waverley-leaf-bloom';
 export function leafBloom<M extends THREE.Material>(m:M):M{
  const before=m.onBeforeCompile,key=m.customProgramCacheKey(),B=LEAF_BLOOM,f=(v:number)=>v.toFixed(3);
@@ -461,7 +464,7 @@ export function leafBloom<M extends THREE.Material>(m:M):M{
  // W32 C3: blossom trusses over the leaves (LEAF_BLOOM)
  { float bloomN = 0.65 * leafNoise( vLeafW / ${f(B.cell)} + 2.3 ) + 0.35 * leafNoise( vLeafW / ${f(B.cell*.45)} + 8.1 );
   float bloomK = smoothstep( ${f(B.cut)}, ${f(B.cut+B.soft)}, bloomN ) * mix( ${f(B.dense[0])}, ${f(B.dense[1])}, vLeafSeed ) * ( 1.0 - clamp( uLeafNight, 0.0, 1.0 ) );
-  diffuseColor.rgb = mix( diffuseColor.rgb, pow( vec3( ${B.tone.map(f).join(', ')} ), vec3( 2.2 ) ), bloomK ); }`);};
+  diffuseColor.rgb = mix( diffuseColor.rgb, ${f(B.gain)} * pow( vec3( ${B.tone.map(f).join(', ')} ), vec3( 2.2 ) ), bloomK ); }`);};
  m.customProgramCacheKey=()=>`${key}+${LEAF_BLOOM_KEY}`;
  return m;
 }

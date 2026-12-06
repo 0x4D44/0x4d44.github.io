@@ -315,7 +315,7 @@ export const GARDEN_FOOT={box:[-600,-430,185,300] as const,lawnTop:6.5,band:{fro
  *  and was withdrawn (its landing scorer: "sparse pale flecks, near white, tinted pink, inside dark-green shrub masses, under 20% of the
  *  shrub area"): so the shrubs keep their dark leaf tone and their own draw's program (waverley-city-trees.ts leafBloom) flecks them with
  *  blossom. ASSUMED share and mix. */
-export const SHRUB_BLOOM={share:.55,mix:[.45,.85] as [number,number],seed:201} as const;
+export const SHRUB_BLOOM={share:.7,mix:[.45,.85] as [number,number],seed:201} as const;
 const bloomOf=(x:number,z:number):number|undefined=>hash(x,z,SHRUB_BLOOM.seed)<SHRUB_BLOOM.share?lerp(SHRUB_BLOOM.mix,hash(x,z,SHRUB_BLOOM.seed+1)):undefined;
 export const LAWN_OPEN={box:[-640,-430,185,300] as const,top:11.5} as const;
 /** W22 C3 (both city scorers, d2579a64: wv-castle-from-princes-st x 735-880, y 555-605, a row of small dark-green clumps hangs over the
@@ -858,13 +858,6 @@ export const SCOTT_PATH_BRANCH={from:[-190.4,-8.4] as Pt,via:[-168,-12] as Pt,to
  *  the far leg leaves the crest, hidden from the eye), is not drawn, so the near path flows into the branch and out of the frame, and the
  *  far leg reads as a path coming over the crest beyond. Segments lying within `within` m of the mapped line from the branch to `until`
  *  are dropped, and the one the branch leaves cut at it. ASSUMED (the mapped path is SOURCED; this departure is the view's). */
-/** W32 C3 (both city baselines, 8c4c42f5: wv-scott-monument's near path "a flat grey polygon" ending "in an angular stub", x 1000-1072,
- *  y 730-770). MEASURED, Node raycast from the Scott eye: the wide grey polygon is not a path but the unmapped strip between two OSM lawns
- *  (4.2-4.7 m wide, x -262 to -116), painted as paving under the 2.3 m path the cover's program draws (GARDEN_PATHS), and its stub is
- *  where the two lawns' edges meet in a point at (-116, -32). R-wv3-b: narrow tarmac paths in continuous lawn. Inside `box` (GARDEN_PATHS'),
- *  every mapped lawn is painted `gap` m wider (a round-joined stroke) under the footways and the land use, so a strip under `gap` m between
- *  two lawns is lawn and only the drawn path shows. ASSUMED gap. */
-export const EAST_LAWN_CLOSE={box:[-330,-60,-80,160] as const,gap:5.5} as const;
 export const SCOTT_PATH_TRIM={until:[-127.7,-29.5] as Pt,corner:[-136,-26] as Pt,within:.5} as const;
 export const gardenPathSegments=(L:Landuse=WAVERLEY_LANDUSE):[number,number,number,number][]=>{
  const raw=L.paths.filter(gardenPath).flatMap(p=>p.line.slice(1).map((b,i)=>[p.line[i][0],p.line[i][1],b[0],b[1]] as [number,number,number,number]).filter(([ax,az,bx,bz])=>Math.hypot(bx-ax,bz-az)>.01));
@@ -1087,9 +1080,6 @@ function paintGround(ground:Pick<Terrain,'normalAt'|'heightAt'>,slopeAt:(x:numbe
   const [pr,pg,pb]=[1,3,5].map(i=>parseInt(CALTON_VERGE.paint.slice(i,i+2),16)),M=CALTON_VERGE;
   for(let x=vx0;x<vx1;x+=M.cell)for(let z=vz0;z<vz1;z+=M.cell){const k=1+(hash(x,z,77)-.5)*2*M.mottle,o=(hash(x,z,78)-.5)*M.mottle*40;
    g.fillStyle=`rgb(${Math.round(pr*k+o)},${Math.round(pg*k)},${Math.round(pb*k-o*.5)})`;g.fillRect((x-x0)*s,(z-z0)*s,M.cell*s+.5,M.cell*s+.5);}}
- // W32 C3: the East gardens' lawns closed over the unmapped strips between them (EAST_LAWN_CLOSE), under the footways and the land use
- if(wvStreets){const [bx0,bx1,bz0,bz1]=EAST_LAWN_CLOSE.box;g.save();g.beginPath();g.rect((bx0-x0)*s,(bz0-z0)*s,(bx1-bx0)*s,(bz1-bz0)*s);g.clip();
-  g.strokeStyle=GROUND_COLOURS.grass;g.lineWidth=EAST_LAWN_CLOSE.gap*s;g.lineJoin='round';for(const rs of LANDUSE.areas.grass){path(rs);g.stroke();}g.restore();g.lineJoin='miter';}
  // the footways (STREET_EDGE) under the land use, so a garden beside the street paints over its own side
  if(wvStreets){g.lineCap='round';g.lineJoin='round';g.strokeStyle=STREET_PAINT.footway;for(const r of LANDUSE.roads){const e=streetEdges(r.width);if(!e)continue;g.lineWidth=e.footway*s;line(r.line);g.stroke();}g.lineCap='butt';g.lineJoin='miter';}
  const A=LANDUSE.areas;
