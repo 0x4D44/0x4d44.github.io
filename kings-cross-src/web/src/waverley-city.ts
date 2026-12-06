@@ -1094,6 +1094,17 @@ export function oldTownTiers(b:{id:string;outer:readonly Pt[];holes:readonly (re
  *  had windows in wv-overview (x 156-196, y 612-637; x 1191-1238, y 711-770): the blind-gable rule is withdrawn, and every wall keeps its
  *  window pattern as on BASE; only the per-face `tone` stays. ASSUMED. */
 export const OLD_TOWN_FACES={tone:.14} as const;
+/** W31 C5 (city baseline s2, 9f1ab05b, C5 gap 2: "one window grid runs across the whole" right group, panorama x 940-1280, y 390-500;
+ *  s1 gap 3: the ridge's stone "a uniform light beige"; R-wv3-c2, -c3: a frontage is a row of buildings, each its own stone, some
+ *  sooted dark beside cleaned ones): MEASURED (own probe) the right group is one mapped block, way/762653926 (3,987 m2, 200 m off), whose
+ *  FACADE_LOTS lots each take their own bays and storeys but one tone, so the lot seams barely read. The OLD_TOWN_FACES rule (a face's
+ *  own brightness, by 12 m along its edge) reaches the blocks in `ids` too, and every such face swings `tone` either way of its block's
+ *  (was OLD_TOWN_FACES.tone, 0.14), so neighbouring lots read as separate buildings in their own stone. Brightness only, no hue (the
+ *  WEATHERED_NAMED rule). ASSUMED. */
+export const FACE_TONES={ids:['way/762653926'],tone:.2} as const;
+/** A face's own brightness (OLD_TOWN_FACES, FACE_TONES): by a hash of its block, its mapped edge and its 12 m step along that edge. */
+export const faceTone=(id:string,edge:number,along:number):number=>1+((mixedHash(`${id}#edge${edge}.${along}`)%1000)/1000-.5)*2*FACE_TONES.tone;
+export const faceToned=(id:string,oldTown:boolean):boolean=>oldTown||(FACE_TONES.ids as readonly string[]).includes(id);
 /** W17 C5 (city scorer 1, 1e96ba5b, gap 3: the panorama's near roofs, x 640-1280, y 430-560, have "no dormers, gables or crow-steps;
  *  wv3-c2 has many"): MEASURED (Node raycast from the panorama eye) the nearest roofs there are the houses on the slope under the Dugald
  *  Stewart Monument, 48-68 m off, OSM gabled with an attic storey (roof:levels 1, so a 2.5 m rise, under DORMER.minRise). These `ids`
@@ -1814,10 +1825,10 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
    // W18 C5 (OLD_TOWN_FACES): an Old Town face's own brightness
    // keyed by the mapped outline's edge the face stands on, and on an edge of FACADE_LOTS.min or more by 12 m along it, so a crease's
    // cut never splits one wall's tone at the ridge line
-   if(oldTown&&!castle&&!modern&&!turret){const R0=b.outer;let j=0,bd=Infinity,along=0;
+   if(faceToned(b.id,oldTown)&&!castle&&!modern&&!turret){const R0=b.outer;let j=0,bd=Infinity,along=0; // W31 (FACE_TONES): the named blocks too
     for(let e=0;e<R0.length;e++){const p0=R0[e],p1=R0[(e+1)%R0.length],dx=p1[0]-p0[0],dz=p1[1]-p0[1],L2=dx*dx+dz*dz||1,tt=Math.max(0,Math.min(1,((mid[0]-p0[0])*dx+(mid[1]-p0[1])*dz)/L2)),d=Math.hypot(mid[0]-p0[0]-tt*dx,mid[1]-p0[1]-tt*dz);
      if(d<bd){bd=d;j=e;along=Math.sqrt(L2)>=FACADE_LOTS.min?Math.floor(tt*Math.sqrt(L2)/12):0;}}
-    const fh=mixedHash(`${b.id}#edge${j}.${along}`),F=OLD_TOWN_FACES,t=1+((fh%1000)/1000-.5)*2*F.tone;
+    const t=faceTone(b.id,j,along); // W31: OLD_TOWN_FACES.tone to FACE_TONES.tone
     for(let q=k*3;q<k*3+12;q++)buildings.colors[q]*=t;}
    if(turret&&i>=turretBand){const M=FACADE_RHYTHM.map,T=CALTON_ROAD_BLOCK,cut=top-T.windowed,st=T.windowed/(1+EAVE_HEAD.at),f=(i-turretBand)/8,half=f%2;
     // W16 (ROOF_JUNCTION; landing scorer, w15 oldtown p3: the turret's left window ran into its block's roof, wv-calton-hill-from-north-bridge

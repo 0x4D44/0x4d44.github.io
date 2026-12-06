@@ -2,7 +2,7 @@
 // oldTownGablets), so the panorama's mid and left ridge reads as stepped and shaped gable ends, not a comb of boxes.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {oldTownGablets,oldTownTiers,OLD_TOWN_GABLETS,RIDGE_GABLES,waverleyHeight,roofVariety} from '../src/waverley-city.ts';
+import {oldTownGablets,oldTownTiers,OLD_TOWN_GABLETS,RIDGE_GABLES,FACE_TONES,OLD_TOWN_FACES,faceTone,faceToned,waverleyHeight,roofVariety} from '../src/waverley-city.ts';
 import {roofPlan,withCreases,gablet} from '../src/waverley-city-roofs.ts';
 import {Batch} from '../src/materials.ts';
 import {createTerrain} from '../../core/terrain.ts';
@@ -34,4 +34,13 @@ test('W31 C5: the crest gables stand at a tenement gable\'s scale, legible at th
 
 test('W31 C5: the crest gables stay inside the wave-19 gable budget',()=>{
  const tris=crestGables().reduce((s,q)=>s+q.tris,0);assert.ok(tris>0&&tris<=1500,`${tris}`);
+});
+
+test('W31 C5: the right group\'s faces each take their own stone, and the Old Town\'s swing wider, so a block reads as a row of buildings',()=>{
+ // BASE (9f1ab05b): only Old Town faces took a tone, 0.14 either way; way/762653926 (New Town, panorama x 1036-1276) one tone a run
+ const id=FACE_TONES.ids[0];assert.ok(faceToned(id,false),'the right group\'s block is toned');assert.ok(!faceToned('way/1',false),'not every New Town block');
+ const ts=Array.from({length:40},(_,k)=>faceTone(id,k%6,Math.floor(k/6)));
+ assert.ok(Math.max(...ts)-Math.min(...ts)>=.3,`faces ${Math.min(...ts).toFixed(2)}-${Math.max(...ts).toFixed(2)}`);
+ for(const t of ts)assert.ok(Math.abs(t-1)<=FACE_TONES.tone+1e-9);
+ assert.ok(FACE_TONES.tone>OLD_TOWN_FACES.tone&&FACE_TONES.tone<=.2,'wider than wave 18\'s, inside its bound');
 });
