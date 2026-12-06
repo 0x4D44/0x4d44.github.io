@@ -30,8 +30,9 @@ test('W35 S3: the deck carries squared repairs, stains and scuffs, never paler, 
 test('W35 S3 night: the deck is asphalt after dark too, with no flag joints; other programs untouched',()=>{
  const night=fragment(1),day=fragment(0);
  assert.ok(!day.includes('waverley-w35-night-deck'),'the day program keeps its own asphalt');
- const order=['float w35Inboard = 1e9;','w35Inboard = coperD;','waverley-w35-night-deck-begin','waverleyW29JointSun *= 1.0 - w35In;','// waverley-flag-wear-end'].map(s=>night.indexOf(s));
+ const order=['float flagWearNoise(','float w35Deck(','float w35Inboard = 1e9;','w35Inboard = coperD;','waverley-w35-night-deck-begin','waverleyW29JointSun *= 1.0 - w35In;','// waverley-flag-wear-end'].map(s=>night.indexOf(s));
  assert.ok(order.every((v,i)=>v>0&&(i===0||v>order[i-1]!)),`declared, read, then laid: ${order}`);
+ assert.equal(night.split('float w35Deck(').length,2,'its functions there once');
  assert.equal(waverleyW35NightDeck('void main() {}'),'void main() {}');
 });
 

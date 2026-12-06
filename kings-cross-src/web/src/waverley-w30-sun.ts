@@ -362,7 +362,7 @@ export const WAVERLEY_W30_DAY_BLOCK=/\/\/ waverley-w30-([a-z-]+)-begin[\s\S]*?\/
 export function waverleyW30CutDay(text:string):string{ return text.replace(WAVERLEY_W30_DAY_BLOCK,''); }
 /** `text` with the paving's day tone after wave 29's flag wear block (its end mark is this page's own text, so, as above, the match sits outside the hook). */
 function waverleyW30AddPaving(text:string):string{
- return text.replace('// waverley-flag-wear-functions-end',()=>`// waverley-flag-wear-functions-end\n${WAVERLEY_W35_DECK_GLSL}`).replace('// waverley-flag-wear-begin\n','// waverley-w30-coper-distance-begin\nfloat w34Inboard = 1e9; // wave 34: metres in from the nearest track edge\n// waverley-w30-coper-distance-end\n// waverley-flag-wear-begin\n')
+ return text.replace('// waverley-flag-wear-functions-end',()=>`// waverley-flag-wear-functions-end\n// waverley-w30-deck-wear-begin\n${WAVERLEY_W35_DECK_GLSL}// waverley-w30-deck-wear-end`).replace('// waverley-flag-wear-begin\n','// waverley-w30-coper-distance-begin\nfloat w34Inboard = 1e9; // wave 34: metres in from the nearest track edge\n// waverley-w30-coper-distance-end\n// waverley-flag-wear-begin\n')
   .replace('  float grime = ','// waverley-w30-coper-read-begin\n  w34Inboard = coperD;\n// waverley-w30-coper-read-end\n  float grime = ')
   .replace('// waverley-flag-wear-end',`${WAVERLEY_W34_DECK_GLSL}${WAVERLEY_W30_PAVING_GLSL}// waverley-flag-wear-end`);
 }
@@ -415,9 +415,10 @@ float w35Deck(vec2 p, float px) {
 /** Wave 35: the night program's text (after waverleyW30CutDay) with the asphalt in place of the flags, at their level, so day and night
  *  show one deck; `text` unchanged where it is not the paving's. The marks are this page's own (see waverleyW30CutDay). */
 export function waverleyW35NightDeck(text:string):string{
- if(!text.includes('// waverley-flag-wear-begin\n')||!text.includes('float w35Deck('))return text;
+ if(!text.includes('// waverley-flag-wear-begin\n'))return text;
  const D=WAVERLEY_W35_DECK,A=WAVERLEY_W34_DECK;
- return text.replace('// waverley-flag-wear-begin\n','float w35Inboard = 1e9; // metres in from the nearest track edge\n// waverley-flag-wear-begin\n')
+ // the wear's functions, which the day cut took out with its own blocks, put back
+ return text.replace('// waverley-flag-wear-functions-end',()=>`// waverley-flag-wear-functions-end\n${WAVERLEY_W35_DECK_GLSL}`).replace('// waverley-flag-wear-begin\n','float w35Inboard = 1e9; // metres in from the nearest track edge\n// waverley-flag-wear-begin\n')
   .replace('  float grime = ','  w35Inboard = coperD;\n  float grime = ')
   .replace('// waverley-flag-wear-end',()=>`// waverley-w35-night-deck-begin
 {
