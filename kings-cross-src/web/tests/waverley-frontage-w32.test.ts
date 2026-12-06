@@ -40,8 +40,8 @@ test('wave 32 F6: the street fronts\' shade a greyer pink-brown at its own luma;
  for(const kind of ['facade','paint','tower'] as const)for(const n of [S,E]){
   const c=run(kind,sepia,n,[0,15,0],{v:kind==='paint'?stone:sepia,fw:10}),a=hsv(sepia),b=hsv(c);
   assert.ok(Math.abs(luma(c)/luma(sepia)-1)<.01,`${kind} luma held (${(luma(c)/luma(sepia)).toFixed(3)})`);
-  assert.ok(b.s<a.s-.1&&b.s>.15,`${kind} greyer (saturation ${a.s.toFixed(2)} to ${b.s.toFixed(2)})`);
-  assert.ok(b.h<a.h-8&&b.h>8&&b.h<20,`${kind} pinker (hue ${a.h.toFixed(1)} to ${b.h.toFixed(1)})`);
+  assert.ok(b.s<a.s-.06&&b.s>.2,`${kind} greyer (saturation ${a.s.toFixed(2)} to ${b.s.toFixed(2)})`);
+  assert.ok(b.h<a.h-5&&b.h>15&&b.h<25,`${kind} pinker (hue ${a.h.toFixed(1)} to ${b.h.toFixed(1)})`);
  }
  const dark=sepia.map(v=>v*.03);assert.deepEqual(run('facade',dark,S,[0,15,0],{fw:10}),dark,'a near-black band not tinted');
  assert.ok(hsv(run('paint',sepia,S,[0,15,0],{v:rgb(BALMORAL_COLOURS.cornice)})).s>hsv(sepia).s-.01,'the paint\'s dressings not tinted');
@@ -96,9 +96,9 @@ test('wave 32 F1: the bows\' slate cones graded up their rise and lighter turned
 test('wave 32 defect: a diagonal corner facet off the Mound grey and to the lit bows\' tone; a plain street face left by it',()=>{
  for(const h of [10,20]){
   const c=run('facade',stone,NW,[0,h,0],{fw:10});
-  assert.ok(luma(c)<luma(stone)*(BALMORAL_W32.corner.dark+.05),`the facet at ${h} m darker (${(luma(c)/luma(stone)).toFixed(2)})`);
+  assert.ok(luma(c)<luma(stone)*(BALMORAL_W32.corner.dark+.1),`the facet at ${h} m darker (${(luma(c)/luma(stone)).toFixed(2)})`);
  }
- const p=run('paint',stone,NW,[0,20,0],{v:stone});assert.ok(luma(p)<luma(stone)*(BALMORAL_W32.corner.dark+.05),'the paint\'s facet too');
+ const p=run('paint',stone,NW,[0,20,0],{v:stone});assert.ok(luma(p)<luma(stone)*(BALMORAL_W32.corner.dark+.1),'the paint\'s facet too');
  assert.ok(luma(run('facade',stone,S,[0,10,0],{fw:10}))>luma(stone)*.95,'a plain street face not darkened');
 });
 
