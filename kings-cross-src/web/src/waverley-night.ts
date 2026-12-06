@@ -747,13 +747,15 @@ export const WAVERLEY_W29_NIGHT={strip:.9,fill:[1.05,.87,.59] as const,moon:WAVE
  *  the blue paint is not lit bluer, and the deck lamps' warm light (the north-bridge-wash colour) falls on the paint at `gain`, half
  *  greyed (`grey`), over an albedo floor (`floor`, so the dark border reads as dark paint, not a hole). Night program only (the diffuse
  *  hook). ASSUMED, tuned from captures. */
-export const NB_PARAPET_NIGHT = { gain: 0.3, grey: 0.5, floor: 0.08, colour: [1.0, 0.69, 0.38] } as const;
+// own capture br30a: gain 0.3, grey 0.5 and the moon fully greyed lost the blue paint (frame grey-beige) and lit the coping a near-white
+// cream (195,174,139): the moon greyed `moon` of the way, the lamp at 0.12 and a third greyed, so the paint stays a muted blue
+export const NB_PARAPET_NIGHT = { gain: 0.12, grey: 0.3, moon: 0.6, floor: 0.08, colour: [1.0, 0.69, 0.38] } as const;
 const NB_PARAPET_NIGHT_GLSL = `
 // north-bridge-parapet-night-begin
 {
   float nbPar = (1.0-step(-0.5,vNorthBridgeDeck))*(1.0-step(0.001,vBridgeSun))*uStationLampLevel;
-  reflectedLight.directDiffuse = mix(reflectedLight.directDiffuse,vec3(dot(reflectedLight.directDiffuse,vec3(0.2126,0.7152,0.0722))),nbPar);
-  reflectedLight.indirectDiffuse = mix(reflectedLight.indirectDiffuse,vec3(dot(reflectedLight.indirectDiffuse,vec3(0.2126,0.7152,0.0722))),nbPar);
+  reflectedLight.directDiffuse = mix(reflectedLight.directDiffuse,vec3(dot(reflectedLight.directDiffuse,vec3(0.2126,0.7152,0.0722))),nbPar*${NB_PARAPET_NIGHT.moon.toFixed(2)});
+  reflectedLight.indirectDiffuse = mix(reflectedLight.indirectDiffuse,vec3(dot(reflectedLight.indirectDiffuse,vec3(0.2126,0.7152,0.0722))),nbPar*${NB_PARAPET_NIGHT.moon.toFixed(2)});
   vec3 nbAlbedo = max(mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(0.2126,0.7152,0.0722))),${NB_PARAPET_NIGHT.grey.toFixed(2)}),vec3(${NB_PARAPET_NIGHT.floor.toFixed(3)}));
   totalEmissiveRadiance += nbPar*${NB_PARAPET_NIGHT.gain.toFixed(3)}*vec3(${NB_PARAPET_NIGHT.colour.map(v=>v.toFixed(2)).join(',')})*nbAlbedo;
 }
