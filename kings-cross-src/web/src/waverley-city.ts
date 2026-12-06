@@ -1981,6 +1981,8 @@ export const SCOTT_W28={sun:1.2,weather:[.86,1],cell:2.2,stretch:2.5,pierKnob:.4
  *    crossing the stone's light is at least `floor` (linear, warm by `bounce`), whatever its colour: a soft fill in the deep recesses.
  *    Pass 1g (the scott6 capture: the west arch 27-29, but the south-east flying arch's reveals, 6.8-7.3 m out, still 3-15): the
  *    floor out to `floorCore` m (the flying arches to the buttress towers' inner faces), under the canopy, not on the faces turned out.
+ *    Pass 1h (the scott7 capture: the south-east buttress base's half-lit faces, x 716-736 y 560-600, 23-33 to 13-21 under `shade`):
+ *    `shade` over the lower stage's band only, eased in as its lift eases out; the lower stage's half-lit faces keep their sky.
  *  All 1 after dark (the floodlit monument unchanged). ASSUMED, by eye off R-wv3-b; no triangles. */
 export const SCOTT_W29={sun:1.2,shade:.85,weather:[.62,1.3],cell:1.3,stretch:3.5,fade:[.2,.35],low:[9,16,2.5],fill:.15,floor:.014,floorCore:[7.6,8.4],shadeShare:[.15,.5],outward:[.3,.7],away:[1.5,2.5],core:[4.6,5.4],under:16,inside:1.8} as const;
 /** W20 C2 (318381d5 baselines, both city scorers: from wv-scott-monument the buttresses end in plain prisms and thin spikes, the plinth,
@@ -2167,8 +2169,9 @@ function scottW29Light(axis:readonly [number,number],base:number):string{const W
  float qday = 1.0 - clamp( uScottNight, 0.0, 1.0 );
  float qdl = dot( reflectedLight.directDiffuse, vec3( 0.2126, 0.7152, 0.0722 ) );
  float qil = dot( reflectedLight.indirectDiffuse, vec3( 0.2126, 0.7152, 0.0722 ) );
- float qlo = ( 1.0 - smoothstep( ${f(base+W.low[0])}, ${f(base+W.low[1])}, vScottW.y ) ) * ( 1.0 - smoothstep( ${f(W.shadeShare[0])}, ${f(W.shadeShare[1])}, qdl / max( qdl + qil, 0.00001 ) ) );
- reflectedLight.indirectDiffuse *= mix( vec3( 1.0 ), mix( vec3( ${f(W.shade)} ), ${f(W.low[2])} * vec3( ${SCOTT_FACING.bounce.map(f).join(', ')} ), qlo ), qday );
+ float qh = 1.0 - smoothstep( ${f(base+W.low[0])}, ${f(base+W.low[1])}, vScottW.y );
+ float qlo = qh * ( 1.0 - smoothstep( ${f(W.shadeShare[0])}, ${f(W.shadeShare[1])}, qdl / max( qdl + qil, 0.00001 ) ) );
+ reflectedLight.indirectDiffuse *= mix( vec3( 1.0 ), mix( vec3( mix( ${f(W.shade)}, 1.0, qh ) ), ${f(W.low[2])} * vec3( ${SCOTT_FACING.bounce.map(f).join(', ')} ), qlo ), qday );
  reflectedLight.indirectDiffuse += ${f(W.fill)} * vec3( ${SCOTT_FACING.bounce.map(f).join(', ')} ) * diffuseColor.rgb * max( qlo, qin ) * qday;
  float qfl = ( 1.0 - smoothstep( ${f(W.floorCore[0])}, ${f(W.floorCore[1])}, qd ) ) * ( 1.0 - smoothstep( ${f(base+W.under)}, ${f(base+W.under+2)}, vScottW.y ) ) * ( 1.0 - qout );
  reflectedLight.indirectDiffuse = max( reflectedLight.indirectDiffuse, ${f(W.floor)} * vec3( ${SCOTT_FACING.bounce.map(f).join(', ')} ) * qfl * qday - reflectedLight.directDiffuse );

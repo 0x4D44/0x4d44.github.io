@@ -21,7 +21,7 @@ test('W29 C2 stone: by day the sun up and the sky down on the body, a two-sided 
  assert.ok(W.cell>=.8&&W.cell*W.stretch>W.cell*2,'tall patches, not speckle');
  const s=frag(full);
  assert.ok(s.includes(`reflectedLight.directDiffuse *= mix( 1.0, ${f(W.sun)}, qday );`),'the sun, by day only');
- assert.ok(s.includes(`mix( vec3( ${f(W.shade)} ), ${f(W.low[2])} * vec3( ${City.SCOTT_FACING.bounce.map(f).join(', ')} ), qlo )`)&&s.includes(`mix( 1.0, ${f(W.inside)}, qin * qday )`),'the sky down on the body, up on the lower stage\'s shade and in the crossing');
+ assert.ok(s.includes(`mix( vec3( mix( ${f(W.shade)}, 1.0, qh ) ), ${f(W.low[2])} * vec3( ${City.SCOTT_FACING.bounce.map(f).join(', ')} ), qlo )`)&&s.includes(`mix( 1.0, ${f(W.inside)}, qin * qday )`),'the sky down on the body, up on the lower stage\'s shade and in the crossing');
  assert.ok(s.includes('float qday = 1.0 - clamp( uScottNight, 0.0, 1.0 );'),'gated on the night level');
  assert.ok(s.includes(`mix( ${f(W.weather[0])}, ${f(W.weather[1])}, smoothstep( 0.2, 0.8, scottNoise(`)&&s.includes('qk * ( 1.0 - clamp( uScottNight, 0.0, 1.0 ) )'),'the weathering, by day, faded');
  assert.ok(s.includes(`smoothstep( ${f(W.fade[0])}, ${f(W.fade[1])}, length( fwidth( vScottW ) ) )`),'faded where a pixel spans too much');
