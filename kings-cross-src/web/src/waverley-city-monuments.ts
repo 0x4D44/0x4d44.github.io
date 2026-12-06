@@ -669,10 +669,11 @@ export function castleCrag(b:Batch,pts:readonly Pt[],out:readonly Pt[],ground:Pi
    // the rim stepped up or down by block (`rimStep`), so its line breaks at every gully instead of running on as one slab's edge
    {const d=(kb(45)-.5)*2*C.rimStep;prof[2][1]=Math.max(prof[2][1]+d,lip-C.rimStep);prof[1][1]+=Math.min(0,d)/2;}
    const cuts=[0];for(let s=1;s<C.steps;s++)cuts.push((s+(kb(41+s)-.5)*.6)/C.steps);cuts.push(1);
-   // W32 (CRAG_COLUMNS): each section's column, from its rim down, stands out or back from the face as one, a cleft section well back
-   // (the Castle's crag only), so the cells between two sections stay near-planar upright bands
+   // W32 (CRAG_COLUMNS): each section's column stands out or back from the face as one, a cleft section well back (the Castle's crag
+   // only), so the cells between two sections stay near-planar upright bands; the rim moves `rim` of it, never back over the ledge
+   // behind it (pass 2's full rim shift folded the rim into shards and black slivers under the wall foot)
    const col=C===CASTLE_CRAG?cragColumn(p):0;
-   prof[2][0]=Math.max(half+.6,prof[2][0]+col);
+   prof[2][0]=Math.max(half+.6,prof[1][0]+1,prof[2][0]+col*CRAG_COLUMNS.rim);
    let t=prof[2][0];
    for(let s=0;s<C.steps;s++){const y0=s===0?prof[2][1]:lip+(foot-lip)*cuts[s],y1=lip+(foot-lip)*cuts[s+1],last=s===C.steps-1;
     // (never past the original foot line: the last block lands on its foot, so the mass keeps its old reach and the precinct)
@@ -704,9 +705,10 @@ export function castleCrag(b:Batch,pts:readonly Pt[],out:readonly Pt[],ground:Pi
  *  columns away), so each column and each cleft's sides take the basalt's fill by their own facing (CASTLE_BASALT.wrap: the vertex
  *  colours do not reach the basalt). Pass 2 (landing scorer, w32 crag p1): the scrub clumps in the clefts read as green saucers with a
  *  dark rim and were withdrawn; the per-block offset (+-.6 m) and the rim left in place twisted the cells into wide triangular wedges,
- *  so a section now moves as one, by +-1.6 m (was 2.4), its clefts 3 m back (was 4). Only the Castle's crag (CASTLE_CRAG). ASSUMED,
+ *  so a section now moves as one, by +-1.6 m (was 2.4), its clefts 3 m back (was 4), its rim by `rim` of that and never back
+ *  over the ledge behind it (moving the rim fully folded it into shards under the wall foot, own capture c7). Only the Castle's crag (CASTLE_CRAG). ASSUMED,
  *  after R-wv3-a. */
-export const CRAG_COLUMNS={amp:1.6,cleft:.25,cleftDepth:3,facet:.85} as const;
+export const CRAG_COLUMNS={amp:1.6,cleft:.25,cleftDepth:3,facet:.85,rim:.5} as const;
 const cragColumn=(p:Pt)=>{const K=CRAG_COLUMNS,h=(k:number)=>cragHash(p[0],p[1],k);return h(90)<K.cleft?-K.cleftDepth*(.75+.25*h(92)):K.amp*(2*h(91)-1);};
 /** Wave 16 C1 (both city scorers, 1e96ba5b: "a straight-edged flat black panel", wv-castle-from-princes-st x 553-602, y 383-440, (29,30,26)
  *  by day and lit beige at night). MEASURED by a Node raycast from that eye: one quad of the crag under the summit curtain (OSM castle_wall,
