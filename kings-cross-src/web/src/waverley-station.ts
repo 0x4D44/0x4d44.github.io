@@ -9,6 +9,7 @@ import {Batch,material} from './materials.ts';
 import type {WaverleyArea} from '../../core/waverley-data.ts';
 import {setWaverleyBoardTime,stationTexture,WAVERLEY_STATION_TEXTURES,WAVERLEY_W7_GLAZING} from './waverley-station-textures.ts';
 import {addArcadeFarHeads,addArcadeInnerFill,addGableFaces,addRoofSheen,addStripGrating,addUndersideSky,convexHull,gableWallBatches,ridgeRoofBatches,roofFurnitureBatch,WAVERLEY_GLAZING_MILK,WAVERLEY_W29_UNDERSIDE_SKY,WAVERLEY_ROOF_PROFILE,WAVERLEY_ROOF_SHEEN,WAVERLEY_STATION_ROOF_LOOK} from './waverley-roof.ts';
+import {w34FrontMaterial,waverleyW34Fronts} from './waverley-w34-fronts.ts';
 import frontage from './data/waverley-frontage.json' with {type:'json'};
 import {WAVERLEY_LEVELS,fillSurface,meshAdder} from './waverley-mesh.ts';
 import {addCabRoadGrain,addFlagWear,addGuideWear,addIronProfile,capitalTexture,deckFootprints,guideTexture,paintMaterial,WAVERLEY_W8_GUIDE_MESH,WAVERLEY_W7_IRON_GLOW,waverleyCapital,waverleyFitClear,waverleyOpenPlatformLamps,waverleyRailPieces,waverleyStationPlan,waverleyStructureBatches,waverleyCessGrime,waverleyCessMaterial,waverleyPedestalTexture,WAVERLEY_STRUCTURE,WAVERLEY_W25_PAVING,WAVERLEY_W26_PEDESTAL_MESH} from './waverley-station-structure.ts';
@@ -164,6 +165,8 @@ structure.ironwork.append(fitted.overhead);structure.ironwork.append(fitted.ole)
  }
  // Wave 3: the screens' departures and the signs' platform numbers (waverley-furniture.ts boards), one draw.
  add(platforms,fitted.boards,own(boardMaterial()),'waverley-departure-boards');
+ // Wave 34 S4: the kiosks' and offices' painted fronts (waverley-w34-fronts.ts), one draw.
+ add(platforms,waverleyW34Fronts(fit.kiosks,plan.offices),own(w34FrontMaterial()),'waverley-platform-fronts');
  // wave 30 S4: the departures follow the scene's time (clocks.ts calls the hook each frame; waverley-station-textures.ts setWaverleyBoardTime)
  {const boards=platforms.getObjectByName('waverley-departure-boards');if(boards)boards.userData.sceneTime=setWaverleyBoardTime;}
  // The south retaining wall (waverley-south-wall.ts), on the scene's walled ground; a ground without heights (a test stub) has none.

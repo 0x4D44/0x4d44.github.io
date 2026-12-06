@@ -753,6 +753,24 @@ export function w32HallCeiling(floor:number):string {
 }
 // waverley-w32-hall-ceiling-end`;
 }
+/** Wave 34, S5 day (station baselines dc25aa63, both scorers: the ceiling round the dome "crushes to black", wv-booking-hall x 100-380 and
+ *  900-1180, y 0-480, "c is dark but keeps its panelling"; "globes are unlit by day; c's are lit"): R-wv1-c's ceiling MEASURED at luma
+ *  12-15, an eighth of its frieze's 112; BASE's 1.6 to its frieze's 71 (own h1 capture: a gain of 0.17 left 18 and the ornament loud at 40). By day, over the entablature (`from` m over the floor), the faces
+ *  looking down take a fill of `gain` over their paint, `grey` of it neutral (the paint alone reads red), the uprights `upright` of that,
+ *  and the globes shine (`globe`, the share at their sides `rim`). It all goes with the daylight (1 - the night level). ASSUMED gains. */
+export const WAVERLEY_W34_HALL_DAY = { from: 6.9, gain: .105, grey: .4, upright: .2, globe: [2.4,2.15,1.7], rim: .5 } as const;
+export function w34HallDay(floor:number):string {
+  const D = WAVERLEY_W34_HALL_DAY;
+  return `
+// waverley-w34-hall-day-begin
+float w34Day = 1.0-uStationLampLevel;
+float w34Globe = step(0.75,diffuseColor.r);
+float w34Down = mix(${glsl(D.upright)},1.0,smoothstep(0.3,0.9,-vStationLampNormal.y))*step(${glsl(floor+D.from)},vStationLampWorld.y);
+vec3 w34Paint = mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(0.2126,0.7152,0.0722))),${glsl(D.grey)});
+totalEmissiveRadiance += w34Day*(1.0-w34Globe)*w34Down*${glsl(D.gain)}*w34Paint;
+totalEmissiveRadiance += w34Day*w34Globe*mix(${glsl(D.rim)},1.0,max(0.0,-vStationLampNormal.y))*vec3(${D.globe.map(glsl).join(',')});
+// waverley-w34-hall-day-end`;
+}
 /** The shopfronts' glass (waverley-concourse-units, the one trim colour bluer than green), lit from within, graded up the glass from a
  *  floor at world y `floor`. */
 export function shopfrontNight(floor:number,w14=true):string {
@@ -1180,7 +1198,7 @@ totalEmissiveRadiance *= mix(1.0,${WAVERLEY_W7_IRON_NIGHT.toFixed(2)},uStationLa
   const hallRoom = scene.getObjectByName('waverley-booking-hall');
   const hallFloor = hallRoom?new THREE.Box3().setFromObject(hallRoom).min.y:0;
   // Wave 27 pass 3: the walls' night paint is BASE's (w27HallWallsNight), ahead of the lamps' pools, night program only.
-  {const room=[.12,.08,.045];patch('waverley-booking-hall',room,'1.0',false,lit=>hallRoom?(lit?w27HallWallsNight(room):'')+bookingHallRoomNight(hallFloor,lit):'',false,undefined,
+  {const room=[.12,.08,.045];patch('waverley-booking-hall',room,'1.0',false,lit=>hallRoom?(lit?w27HallWallsNight(room):'')+bookingHallRoomNight(hallFloor,lit)+w34HallDay(hallFloor):'',false,undefined,
     hallRoom?{diffuse:w32HallCeiling(hallFloor)}:undefined);} // wave 32: the ceiling graded from the globes (WAVERLEY_W32_HALL_CEILING), night program only
   patch('waverley-booking-hall-lantern',[.75,.48,.24],'1.0',true);
   // Wave 8 (S4, w8 hall p2 score: the west canopies' undersides dark under their bright tops in the Mound view at night): the faces of

@@ -147,6 +147,9 @@ export const WAVERLEY_CAPITAL_GILT=0xf2c34a;
 // in wv-platform-11-east y 0-250), and the glow (WAVERLEY_W7_IRON_GLOW) carries part of it, so the paint is about 13% bluer. ASSUMED shade.
 export const WAVERLEY_PAINT={iron:0xd8e3f4,column:0xeeece4,gilt:0xc9a032,pedestal:0x24493a,lamp:0xf1f0ea,bench:0x5b6266,sign:0x1f4a96,signFace:0xf4f4f0,screen:0x1b1d20,valance:0xe6dcc0,fascia:0xa9afb4,railing:0x2c5a3f,render:0xd8ccb2,office:0x34465a,officeRoof:0x6d7175,door:0x24493a} as const;
 
+/** Wave 34: the platform offices' fascia band and frame paints (the kiosks', waverley-furniture.ts), the glazing's frame [sill, head], and
+ *  the wall lantern's cap [width, height over the deck, how far across the west end]; metres. ASSUMED, R-wv1-b. */
+export const WAVERLEY_W34_OFFICE={fascia:0x1f3f73,frame:0x2d5aa0,fasciaDepth:.45,glazing:[.7,2.45],cap:[.36,2.55,1.29]} as const;
 /** `ghost`: a column the footbridge displaced (WAVERLEY_STRUCTURE.bridgeClear). It is not drawn, but it keeps its place in the run, so the
  *  signs, screens and benches counted along the run (every second or third) stay where they were. */
 /** `slotBefore`: column places in the south ramp's open slot counted before this one (wave 3), so every-n-th choices keep their places. */
@@ -1359,13 +1362,14 @@ function structureBatches(plan:WaverleyStationPlan,detail:boolean):WaverleyStruc
   const along=o.rotY+Math.PI/2,H=S.buildingHeight,D=S.buildingDepth;
   fittings.box([o.x,deck+H/2,o.z],[o.length,H,D],{rotY:along,color:C.render,skip:['-y']});
   fittings.box([o.x,deck+H+.075,o.z],[o.length+.3,.15,D+.3],{rotY:along,color:C.officeRoof});
-  // Framed windows (a pale frame box, the dark glass 0.02 m proud of it) every S.windowEvery on both long sides after the door bay, and a
-  // door at the west end of each (sizes in WAVERLEY_STRUCTURE, ASSUMED from R-wv1-b).
-  const ax=Math.cos(along),az=-Math.sin(along),at=(u:number):[number,number]=>[o.x+ax*u,o.z+az*u],n=Math.max(1,Math.floor((o.length-S.doorBay)/S.windowEvery));
-  for(let k=0;k<n;k++){const u=-o.length/2+S.doorBay+(k+.5)*(o.length-S.doorBay)/n,[x,z]=at(u);
-   fittings.box([x,deck+S.windowCentre,z],[S.windowFrame,S.windowFrame,D+.06],{rotY:along,color:C.signFace,skip:['+y','-y','+x','-x']});
-   fittings.box([x,deck+S.windowCentre,z],[S.windowGlass,S.windowGlass,D+.1],{rotY:along,color:C.office,skip:['+y','-y','+x','-x']});}
-  {const [dw,dh]=S.doorSize,[x,z]=at(-o.length/2+S.doorAt);fittings.box([x,deck+dh/2,z],[dw,dh,D+.06],{rotY:along,color:C.door,skip:['+y','-y','+x','-x']});}
+  // Wave 34 (station baselines dc25aa63 S4, both scorers: "plain boxes"; R-wv1-b's office): a navy fascia under the slab, on each long
+  // side one blue frame behind the painted glazing (waverley-w34-fronts.ts; three small windows before) and a blue door at the west end,
+  // and on the west end the wall lantern's dark cap. Sizes ASSUMED.
+  const W=WAVERLEY_W34_OFFICE,ax=Math.cos(along),az=-Math.sin(along),at=(u:number,v=0):[number,number]=>[o.x+ax*u-az*v,o.z+az*u+ax*v],frame=rgb(W.frame);
+  fittings.box([o.x,deck+H-W.fasciaDepth/2,o.z],[o.length+.06,W.fasciaDepth,D+.06],{rotY:along,color:rgb(W.fascia),skip:['+y','-y']});
+  {const [x,z]=at(S.doorBay/2),[y0,y1]=W.glazing;fittings.box([x,deck+(y0+y1)/2,z],[o.length-S.doorBay-.3,y1-y0,D+.06],{rotY:along,color:frame,skip:['+y','-y','+x','-x']});}
+  {const [dw,dh]=S.doorSize,[x,z]=at(-o.length/2+S.doorAt);fittings.box([x,deck+dh/2,z],[dw,dh,D+.06],{rotY:along,color:frame,skip:['+y','-y','+x','-x']});}
+  {const [w,y,v]=W.cap,[x,z]=at(-o.length/2-w/2,v);fittings.box([x,deck+y,z],[w,.1,w],{rotY:along,color:C.screen,skip:['+x']});}
  }
  for(const s of detail?waverleyBenchesClearOfGuide(plan):plan.benches){
   // The bench runs along the platform (local x along the axis): a seat of slats with gaps, a back of slats leaning 10 degrees, and a cast
