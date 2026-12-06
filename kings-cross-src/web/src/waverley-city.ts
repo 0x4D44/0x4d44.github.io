@@ -1566,6 +1566,28 @@ export const ATTIC_GLSL=(()=>{const A=ATTIC,n=(x:number)=>x.toFixed(4),B=FACADE_
   diffuseColor.rgb = mix( diffuseColor.rgb, atSlate, atOn * atBand ); }
 #endif
 `;})();
+/** W30 C5 (both 4a847bfc city baselines, C5 gap 1: the mid ridge, panorama x 300-640, y 360-470, "an even comb of similar blocks";
+ *  R-wv3-c2/-c3: each tenement's head at its own line): the mid ridge's blocks (MEASURED, Node raycast from the panorama eye over that
+ *  box; none tiered, OLD_TOWN_TIERS, and none with an OSM height) stand `offsets` m over or under their LiDAR height, block by block, so
+ *  neighbours' eaves and parapets step: no more than a storey down or a third of one up (small offsets inside the ridge's own range, not
+ *  tiers), and no block in front of St Giles' crown or the Hub raised. ASSUMED offsets. */
+export const RIDGE_EAVES={offsets:{'way/70870593':-1.8,'way/69907224':1.2,'way/288813518':-3.2,'way/288813521':-2,'way/288512455':1.2,'way/295108222':-3,
+ 'way/288352163':-1,'way/304084598':-2.4,'way/304084599':1.2,'way/43013024':-1.6,'way/70881220':-2.6,'way/289728725':1.2,'way/70870585':-3.2,
+ 'relation/1013995':-2.2,'way/288813522':1,'way/288352158':-2,'way/70836441':-1.6,'way/289919558':1,'way/69907228':-2.4} as Readonly<Record<string,number>>} as const;
+/** A block's height with its RIDGE_EAVES offset. */
+export const ridgeEave=<H extends {height:number}>(id:string,h:H):H=>{const o=RIDGE_EAVES.offsets[id];return o===undefined?h:{...h,height:h.height+o};};
+/** W30 C1 (both 4a847bfc city baselines, C1 gap 4/5: the Hub, panorama x ~557, y 333-380, "a thin pale shaft"; R-wv3-c2/-c3: a dark,
+ *  broad, pinnacled tower): MEASURED (Node raycast from the panorama eye) the shaft is the OSM building:parts of the Tolbooth tower round
+ *  its spire (way/827337396, 74 m under a 36 m pyramid), every one within `reach` m of `at`, plain ashlar (luma 118 against the spire's
+ *  80 and the ridge walls' 75-100). Their stone takes `tone`: R-wv3-c3's tower is near its spire's dark grey, about .65 of the ridge's
+ *  walls (MEASURED, tower 80-100 against walls 130-150). The four corner pinnacles (`pinnacles`, OSM 45 m posts under a 3 m pyramid,
+ *  sub-pixel at the panorama's 900 m) rise to `top` m under a `spire` m pyramid, so they stand clear of the tower's head beside the spire's
+ *  foot, as R-wv3-c3 shows them: ASSUMED heights, by eye. No new geometry. */
+export const HUB={at:[-271.6,335.4] as Pt,reach:7.6,tone:.4,pinnacles:['way/1494610813','way/1494610814','way/1494610815','way/1494610816'],top:52,spire:7} as const;
+/** Whether a block is one of the Hub tower's parts (HUB). */
+export const hubTower=(b:{outer:readonly Pt[];tags:Record<string,string|undefined>}):boolean=>!!b.tags['building:part']&&(c=>Math.hypot(c[0]-HUB.at[0],c[1]-HUB.at[1])<=HUB.reach)(centre([...b.outer]));
+/** A Hub corner pinnacle raised to HUB.top under its HUB.spire pyramid; any other block as it is. */
+export const hubPinnacle=<B extends {id:string;height:number;tags:Record<string,string|undefined>}>(b:B):B=>(HUB.pinnacles as readonly string[]).includes(b.id)?{...b,height:HUB.top,tags:{...b.tags,'roof:height':String(HUB.spire)}}:b;
 /** Patch the walls' material with FACADE_WINDOWS: the `fabricLot` attribute (each vertex its face's width, height and glass tone) remaps the map's UV and tones its glass. */
 export function facadeWindowMaterial<M extends THREE.Material>(m:M):M{
  const before=m.onBeforeCompile,key=m.customProgramCacheKey();
@@ -1675,8 +1697,8 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
  // W18 C5 (OLD_TOWN_TIERS): a tiered block drawn as its two tiers, each its own plan and LiDAR level, under the block's id
  const tierOf=new Map<object,{top:number;first:boolean}>();
  const blocks=style||!ground.heightAt?city.buildings:city.buildings.flatMap(b=>{const t=omitted.has(b.id)?undefined:oldTownTiers(b,ground.rangeUnder(b.outer,4).min,ground.heightAt!);
-  return t?t.map((p,k)=>{const q={...b,outer:p.outer,holes:[]};tierOf.set(q,{top:p.top,first:!k});return q;}):[b];});
- const heightOf=(b:WaverleyData['buildings'][number]):ReturnType<typeof cityHeight>=>{const t=tierOf.get(b);return t?{height:t.top-ground.rangeUnder(b.outer,4).min,basis:'LiDAR'}:waverleyHeight(b);};
+  return t?t.map((p,k)=>{const q={...b,outer:p.outer,holes:[]};tierOf.set(q,{top:p.top,first:!k});return q;}):[hubPinnacle(b)];}); // W30 (HUB)
+ const heightOf=(b:WaverleyData['buildings'][number]):ReturnType<typeof cityHeight>=>{const t=tierOf.get(b);return t?{height:t.top-ground.rangeUnder(b.outer,4).min,basis:'LiDAR'}:ridgeEave(b.id,waverleyHeight(b));}; // W30 (RIDGE_EAVES)
  // W7 (PARTY_WALL): each drawn block's outline and eave, so a wall on a neighbour's outline that rises no higher than its eave is left out
  const party=style?undefined:new PartyWalls(blocks.filter(b=>!omitted.has(b.id)).map(b=>{const base=ground.rangeUnder(b.outer,4).min,h0=heightOf(b),h=!style&&castleSeated(centre([...b.outer]))?castleSeat(h0,ground.rangeUnder(b.outer,4)):h0,old=inOldTown(centre([...b.outer]))&&!gardenPavilion(b,h.height);
   return {id:b.id,ring:b.outer,eave:b.minHeight>0?-Infinity:(r=>roofStorey(b.id)&&r.shape==='flat'&&ringInset(b.outer,ROOF_STOREY.rise/Math.tan(ROOF_STOREY.pitchDeg*Math.PI/180))?r.top-ROOF_STOREY.rise:r.eave)(roofPlan({...b,height:h.height},base,old?roofVariety(b.id):undefined))};})); // W28 (ROOF_STOREY)
@@ -1704,6 +1726,7 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
   const modern=!!stone&&modernBlock(b),band=stone?flooredBand(stone,band0):band0,sb:readonly number[]=stone?(modern?MODERN_STONE.rgb:b.id===CALTON_ROAD_BLOCK.id?CALTON_ROAD_BLOCK.stone:sliverBlock(b,h)?SLIVER.stone:namedCool(weatheredStone([stone[0]*band[0],stone[1]*band[1],stone[2]*band[2]],b.id),b.id)):[1,1,1];
   const R=CASTLE_RUBBLE.walls,color:Rgb=castle&&stone?[blockColor[0]*R[0],blockColor[1]*R[1],blockColor[2]*R[2]]:stone?[blockColor[0]*sb[0]*tone[0]*lift,blockColor[1]*sb[1]*tone[1]*lift,blockColor[2]*sb[2]*tone[2]*lift]:blockColor;
   {const g=oldTown&&!castle&&!modern&&!plain&&!ruin&&stone&&b.id!==CALTON_ROAD_BLOCK.id,k=g?oldTownGrime(b.id,[sb[0]*lift,sb[1]*lift,sb[2]*lift]):1,hue=!g?[1,1,1]:k===OLD_TOWN_GRIME.cream?OLD_TOWN_GRIME.buff:OLD_TOWN_GRIME.cold;color[0]*=k*hue[0];color[1]*=k*hue[1];color[2]*=k*hue[2];} // W27: the hue split (OLD_TOWN_GRIME.buff, .cold) // W26 pass 2 (OLD_TOWN_GRIME)
+  if(!style&&hubTower(b))for(let c=0;c<3;c++)color[c]*=HUB.tone; // W30 C1 (HUB)
   const slates:Rgb=castle?[roofColor[0]*CASTLE_TONE.roof[0],roofColor[1]*CASTLE_TONE.roof[1],roofColor[2]*CASTLE_TONE.roof[2]]:[roofColor[0]*bs[0],roofColor[1]*bs[1],roofColor[2]*bs[2]];
   // One foundation plane, ASSUMED 0.15m rendering sink. Elevated OSM parts keep their real
   // min_height void; terrain never pulls individual wall corners into shards.
