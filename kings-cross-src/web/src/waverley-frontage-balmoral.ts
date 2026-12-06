@@ -11,6 +11,7 @@ import type {Batch,Rgb,V2,V3} from './materials.ts';
 import {rgb} from './materials.ts';
 import {cap} from './waverley-mesh.ts';
 import {ccw,insetRing,obox,prism,revolve,simplifyRing,slab,unit,wallBox} from './waverley-frontage-mesh.ts';
+import {atticDomeAxis,atticW35,BALMORAL_W35_ATTIC} from './waverley-frontage-w35.ts';
 
 /** Heights above P (m). ASSUMED unless marked: see the file header for the scaling. */
 export const BALMORAL_LEVELS={
@@ -1253,7 +1254,7 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
  // corbelled cope, a row of cans (as wave 6-12's single stacks; ASSUMED sizes)
  // wave 16 (the w16 material p1 LAND score): each stack's paint vertex range, so the night's tower-foot flood can take the stacks round the
  // tower without the gables beside them (waverley-frontage.ts marks them in paintStone.y)
- const stacks:[number,number][]=[];
+ const stacks:[number,number][]=[],pavilion=atticDomeAxis(roof);// wave 35: the south-west dome's axis (waverley-frontage-w35.ts)
  const chimney=(s0:V3,along:V3,n:V3,ch:number,hw:number,cans:readonly number[],from=y2-1,deep=STACK_DEEP)=>{
   const s0n=b.paint.count;
   obox(b.paint,[s0[0],(from+ch)/2,s0[2]],along,[0,1,0],n,[hw,(ch-from)/2,deep],stone);
@@ -1376,6 +1377,7 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
     // pass 3 (F1, R-wv2-a2, R-wv2-b): a second, smaller dormer high on the steep slate over the first, beside it, so the slate band is
     // broken in two rows (ASSUMED sizes; its foot on the slate 1.65 m in, its back buried in it)
     const side=toward||(k%2?1:-1),cu=st?BALMORAL_W21.dormer.upper:2.15,c1:V3=[m[0]-n[0]*cu+along[0]*side*.9,0,m[1]-n[2]*cu+along[2]*side*.9],yu=y1+4.7;
+    if(Math.hypot(c1[0]-pavilion[0],c1[2]-pavilion[1])<BALMORAL_W35_ATTIC.dome.dormer)return;// wave 35: none through the south-west dome
     // wave 7: 1.2 m wide (was 1), its window with it (ASSUMED)
     if(street){b.paint.poly([dq(c1,.5)(-.6,0,yu-.6),dq(c1,.5)(.6,0,yu-.6),dq(c1,.5)(.6,0,yu+.6),dq(c1,.5)(-.6,0,yu+.6)],undefined,{normal:n,color:stone});
      mansardCheeks(b,dq(c1,.5),.6,0,1.0,yu-.6,yu+.6,n,along);}
@@ -1399,7 +1401,7 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
    const onTop=slide!==undefined;if(onTop){s0[0]+=along[0]*slide;s0[1]+=along[2]*slide;}
    // wave 9 (F1): off the street fronts only the pairs, one every third bay with the dormers between (a stack in two bays of three read
    // as a comb of battlements from Waverley Bridge); the street fronts keep a stack by each gable (R-wv2-a2)
-   if((k%3===2||(k%3===0&&k>0&&street)||behind)&&onTop&&roofCap(...s0)>=P+L.chimney+1.05){
+   if((k%3===2||(k%3===0&&k>0&&street)||behind)&&onTop&&roofCap(...s0)>=P+L.chimney+1.05&&Math.hypot(s0[0]-pavilion[0],s0[1]-pavilion[1])>BALMORAL_W35_ATTIC.dome.clear){
     // a chimney stack on the attic behind the bay, inboard of the mansard, with its cope and pots (R-wv2-b: a stack beside every gable)
     const pair=k%3===2;
     features.push({kind:'stack',x:m[0],z:m[1],n:[n[0],n[2]],sx:s0[0],sz:s0[1],pair});
@@ -1437,6 +1439,7 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
    }
   }
  }
+ const attic=atticW35(b.paint,roof,y1,(y2-y1)/L.mansardInset,L.bay,stone,frieze);// wave 35: the Mound fronts' stone attic and dome
  // wave 33 (F1, s1 fe31e32c: from wv-overview the roof inside the mansard ring a near-white slab, x 593-655 y 258-295): the deck took
  // cap()'s default white; it is laid in the mansard's slate (one face, as before), its stored normal leaned as the gable wings' slates
  // (GABLE_WING.ny), so the night's slate rule (normal.y under 0.6) keeps the flood off it
@@ -1770,5 +1773,5 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
  // shaft and its lamps keep their heights)
  neTurretWindows(b,ne,P,ring);
  revolve(b.paint,ne[0],ne[1],NE_TURRET.cap.map(([r,y])=>[r,P+L.cornice+y] as [number,number]),8,lead,Math.PI/8);
- return {features,corners:{west,ne},bayGables,oriels,stacks,splays,towerStacks:[] as {min:[number,number];max:[number,number]}[]};
+ return {features,attic,corners:{west,ne},bayGables,oriels,stacks,splays,towerStacks:[] as {min:[number,number];max:[number,number]}[]};
 }
