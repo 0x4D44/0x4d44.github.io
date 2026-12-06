@@ -272,10 +272,10 @@ def mhclo_material(mhclo_path):
 IMG_CACHE = {}
 TEXDIR = os.path.join(SCRATCH, 'out', 'tex_lod' if LOD else 'tex')
 os.makedirs(TEXDIR, exist_ok=True)
-def load_image(path, maxpx, alpha=False, quality=80, srgb=True, lift=False):
+def load_image(path, maxpx, alpha=False, quality=80, srgb=True, lift=False, colors=48):
     """resized copy (PIL) -> bpy image; opaque maps become JPEG, alpha maps PNG; cached so shared textures are embedded once"""
     from PIL import Image
-    key = (path, maxpx, alpha, lift)
+    key = (path, maxpx, alpha, lift, colors)
     if key in IMG_CACHE: return IMG_CACHE[key]
     if not os.path.exists(path): return None
     try:
@@ -293,7 +293,7 @@ def load_image(path, maxpx, alpha=False, quality=80, srgb=True, lift=False):
         finally: ImageFile.LOAD_TRUNCATED_IMAGES = False
     if max(im.size) > maxpx:
         s = maxpx / max(im.size); im = im.resize((max(8, int(im.size[0] * s)), max(8, int(im.size[1] * s))), Image.LANCZOS)
-    base = os.path.splitext(os.path.relpath(path, DATA).replace(os.sep, '_'))[0] + f'_{maxpx}' + ('_lift' if lift else '')
+    base = os.path.splitext(os.path.relpath(path, DATA).replace(os.sep, '_'))[0] + f'_{maxpx}' + ('_lift' if lift else '') + ('_c%d' % colors if colors != 48 else '')
     if lift:
         # grey hair: the material tint multiplies the texture, and the short MakeHuman hairs are near black, so a grey tint stayed black (man_elder
         # had black hair at 88). Keep the strand shading but make it grey and light: luma over its own mean, to a mean of 0.8. The tint is done in
@@ -308,7 +308,7 @@ def load_image(path, maxpx, alpha=False, quality=80, srgb=True, lift=False):
         rgba[..., 0] = rgba[..., 1] = rgba[..., 2] = g
         im = Image.fromarray(rgba.astype(_np.uint8), 'RGBA')
     if alpha:
-        out = os.path.join(TEXDIR, base + '.png'); im.convert('RGBA').quantize(colors=48, method=Image.FASTOCTREE).save(out, optimize=True)
+        out = os.path.join(TEXDIR, base + '.png'); im.convert('RGBA').quantize(colors=colors, method=Image.FASTOCTREE).save(out, optimize=True)
     else:
         out = os.path.join(TEXDIR, base + '.jpg')
         if im.mode in ('RGBA', 'LA', 'P'):
@@ -324,15 +324,15 @@ def load_image(path, maxpx, alpha=False, quality=80, srgb=True, lift=False):
     return img
 
 MAT_CACHE = {}
-def make_material(name, diffuse=None, normal=None, alpha=False, rough=0.6, tint=None, color=(0.8, 0.8, 0.8), spec=0.3, maxpx=1024, nmaxpx=512, metal=0.0, cull=False, lift=False):
-    key = (name, diffuse, normal, alpha, rough, tint, color, maxpx, lift)
+def make_material(name, diffuse=None, normal=None, alpha=False, rough=0.6, tint=None, color=(0.8, 0.8, 0.8), spec=0.3, maxpx=1024, nmaxpx=512, metal=0.0, cull=False, lift=False, colors=48):
+    key = (name, diffuse, normal, alpha, rough, tint, color, maxpx, lift, colors)
     if key in MAT_CACHE: return MAT_CACHE[key]
     m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; bs = nt.nodes['Principled BSDF']
     bs.inputs['Roughness'].default_value = rough; bs.inputs['Metallic'].default_value = metal
     for nm in ('Specular IOR Level', 'Specular'):
         if nm in bs.inputs: bs.inputs[nm].default_value = spec
     m.use_backface_culling = False
-    img = load_image(diffuse, maxpx, alpha=alpha, lift=lift) if diffuse else None
+    img = load_image(diffuse, maxpx, alpha=alpha, lift=lift, colors=colors) if diffuse else None
     if img:
         t = nt.nodes.new('ShaderNodeTexImage'); t.image = img
         if tint:
@@ -551,6 +551,74 @@ def skin_normal(src, size=1024):
     Image.fromarray(np.uint8(np.clip(n * 127.5 + 127.5, 0, 255))).resize((size, size), Image.LANCZOS).save(out)
     return out
 
+def beard_mask(u, v):
+    """paint_beard's beard area (without its noise) at skin UV (u, v), image rows: 0 out, 1 in"""
+    import numpy as np
+    ss = lambda e0, e1, x: np.clip((x - e0) / (e1 - e0), 0, 1) ** 2 * (3 - 2 * np.clip((x - e0) / (e1 - e0), 0, 1))
+    dy = np.abs(v - 0.515)
+    u0 = 0.887 + 0.013 * np.exp(-((dy - 0.058) / 0.022) ** 2) - 0.022 * ss(0.088, 0.108, dy)
+    lips = np.sqrt(((u - 0.906) / 0.018) ** 2 + (dy / 0.044) ** 2)   # (the lips: paint_beard finds them by their colour; the shells must keep off them too - face review 3, fur over the mouth)
+    return ss(u0 - 0.002, u0 + 0.010, u) * (1 - ss(0.112, 0.13, dy)) * (1 - ss(0.985, 0.998, u)) * ss(0.95, 1.25, lips)
+
+def fur_texture(col, k, n):
+    """layer k of n of a beard's fur, tileable: each hair a short stroke lying along the face (MakeHuman's face lies on its side in the UV map, chin toward +u, so
+    'down the face' is +x here), shifted further down the face layer by layer so the hairs lean, thinning toward their tips"""
+    import numpy as np
+    from PIL import Image
+    out = os.path.join(TEXDIR, 'fur4_%s_%d_%d.png' % (col.strip('#'), k, n))
+    if os.path.exists(out): return out
+    # (face review 3: 1900 short dark strokes read as pepper specks - more, longer, finer hairs, lighter than the skin's painted beard under them)
+    S = 256; N = 2100; rng = np.random.default_rng(11); P = rng.random((N, 2)) * S; shade = 0.8 + 0.5 * rng.random(N); life = rng.random(N)
+    ang = (rng.random(N) - 0.5) * 0.7; t = k / max(1, n - 1)
+    yy, xx = np.mgrid[0:S, 0:S].astype(np.float32); A = np.zeros((S, S), np.float32); C = np.zeros((S, S), np.float32)
+    w = 0.9 * (1 - 0.5 * t) + 0.35; L = 7.0
+    for (x, y), sh, lf, an in zip(P, shade, life, ang):
+        if lf < t * 0.65: continue   # (shorter hairs end before the outer layers)
+        cx = x + 3.2 * k * np.cos(an); cy = y + 3.2 * k * np.sin(an)
+        dx = (xx - cx + S / 2) % S - S / 2; dy = (yy - cy + S / 2) % S - S / 2
+        ca, sa = np.cos(an), np.sin(an); px = dx * ca + dy * sa; py = -dx * sa + dy * ca
+        a = np.clip(1.0 - np.sqrt((px / L) ** 2 + (py / w) ** 2), 0, 1) * 2.0; a = np.minimum(a, 1.0)
+        C = np.where(a > A, sh * (0.85 + 0.3 * np.clip(px / L * 0.5 + 0.5, 0, 1)), C); A = np.maximum(A, a)
+    c = np.array([int(col[1:3], 16), int(col[3:5], 16), int(col[5:7], 16)], np.float32) / 255.0
+    rgb = np.clip(c[None, None, :] * C[..., None] * (1.1 + 0.5 * t), 0, 1)   # (the outer ends catch more light)
+    Image.fromarray(np.uint8(np.dstack([rgb, A[..., None]]) * 255), 'RGBA').save(out)
+    return out
+
+def beard_shells(person, col, n=6, length=0.008, tile=22.0):
+    """Fur shells over the beard (face review 1, 2026-12-05: 'the beard is a flat brown decal with a hard edge'): the beard area of the simplified body copied n times,
+    each copy pushed out along the normals a step further (to `length` of the body's height, tapered to nothing at the beard's edge) and given a layer of hair
+    cross-sections - the way games draw short fur and stubble. Returns the new object (skinned like the body: a copy of it)."""
+    import bmesh, numpy as np
+    body = person['human']
+    sh = body.copy(); sh.data = body.data.copy(); bpy.context.collection.objects.link(sh)
+    if sh.data.shape_keys: sh.shape_key_clear()
+    bm = bmesh.new(); bm.from_mesh(sh.data); uvl = bm.loops.layers.uv.active; bm.normal_update()
+    H = max(v.co.z for v in bm.verts) - min(v.co.z for v in bm.verts)
+    fm = {f: float(np.mean([beard_mask(l[uvl].uv.x, 1.0 - l[uvl].uv.y) for l in f.loops])) for f in bm.faces}
+    bmesh.ops.delete(bm, geom=[f for f, m in fm.items() if m < 0.12], context='FACES')
+    vm = {}
+    for f in bm.faces:
+        for l in f.loops: vm[l.vert] = max(vm.get(l.vert, 0.0), float(beard_mask(l[uvl].uv.x, 1.0 - l[uvl].uv.y)))
+    base = list(bm.faces); bverts = list(bm.verts); nrm = {v: v.normal.copy() for v in bverts}; co = {v: v.co.copy() for v in bverts}
+    for k in range(n):
+        geom = bmesh.ops.duplicate(bm, geom=base + bverts + list({e for f in base for e in f.edges}))
+        vmap = geom['vert_map']; d = length * H / 1.75 * (k + 1) / n
+        for v0 in bverts:
+            v1 = vmap[v0]; v1.co = co[v0] + nrm[v0] * (d * (0.25 + 0.75 * vm.get(v0, 0.0)) + 0.0004 * H / 1.75)
+        thin = [f for f0, f in geom['face_map'].items() if fm.get(f0, 1.0) < 0.12 + 0.6 * k / n]   # (the outer layers only inside the beard: toward its edge the fur thins layer by layer - face review 3, a slab with a jagged edge)
+        for f in geom['face_map'].values():
+            f.material_index = k
+            for l in f.loops: l[uvl].uv = l[uvl].uv * tile
+        if thin: bmesh.ops.delete(bm, geom=thin, context='FACES')
+    bmesh.ops.delete(bm, geom=base, context='FACES')
+    sh.data.materials.clear()   # (before the mesh is written: its faces' material indices are clamped to the slots there are)
+    for k in range(n): sh.data.materials.append(make_material('alpha_beard_%d_%s' % (k, col.strip('#')), fur_texture(col, k, n), None, alpha=True, rough=0.6, spec=0.2, maxpx=256))
+    bm.to_mesh(sh.data); bm.free()
+    for m in sh.data.materials:
+        for nd in m.node_tree.nodes:
+            if nd.type == 'TEX_IMAGE': nd.extension = 'REPEAT'
+    return sh
+
 def paint_beard(src, col):
     """A full short beard and moustache painted on to a copy of a skin texture (MakeHuman's UV: the face lies on its side at the right of the map, chin to the
     right). People review 1: 'man_beard has no beard'. The jartur69 beard skin is CC0 but its stubble washes out to nothing at game texture sizes, so the beard
@@ -572,6 +640,178 @@ def paint_beard(src, col):
     beard = c[None, None, :] * (0.7 + 0.6 * n[..., None])
     k = (m * 0.92)[..., None]
     Image.fromarray((np.clip(a * (1 - k) + beard * k, 0, 1) * 255).astype(np.uint8)).save(out)
+    return out
+
+def _blur3(a, r):
+    """three box passes (near enough a gaussian of sigma ~ r), edges clamped"""
+    import numpy as np
+    r = max(1, int(round(r)))
+    for _ in range(3):
+        for ax in (0, 1):
+            n = a.shape[ax]; c = np.cumsum(np.pad(a, [(r + 1, r) if i == ax else (0, 0) for i in range(a.ndim)], mode='edge'), axis=ax)
+            sl = lambda s0, e: tuple(slice(s0, e) if i == ax else slice(None) for i in range(a.ndim))
+            a = ((c[sl(2 * r + 1, 2 * r + 1 + n)] - c[sl(0, n)]) / (2 * r + 1)).astype(np.float32)
+    return a
+
+def hairline_edges(person, hobj, W, H):
+    """The hair mesh's open edges that lie on the scalp (within ~1.2 cm of the skin: the hairline, the temples, the nape - not the cards' free ends, which hang
+    away from it), drawn as lines on a WxH picture of the hair's UV map; and how many texels a centimetre of hair spans there. (None, 0) if there are none."""
+    import bmesh, numpy as np
+    from PIL import Image, ImageDraw
+    from mathutils.bvhtree import BVHTree
+    human = person['human']; mw = human.matrix_world; sc = person['spec']['H'] / 1.75
+    bvh = BVHTree.FromPolygons([tuple(mw @ v.co) for v in human.data.vertices], [tuple(p.vertices) for p in human.data.polygons])
+    dg = bpy.context.evaluated_depsgraph_get(); ev = hobj.evaluated_get(dg); me = ev.to_mesh()
+    bm = bmesh.new(); bm.from_mesh(me); ev.to_mesh_clear(); uvl = bm.loops.layers.uv.active
+    if uvl is None: bm.free(); return None, 0
+    hw = hobj.matrix_world; im = Image.new('L', (W, H), 0); dr = ImageDraw.Draw(im); dens = []; n = 0
+    for e in bm.edges:
+        if not e.is_boundary or not e.link_loops: continue
+        a, b = (hw @ v.co for v in e.verts)
+        if any(bvh.find_nearest(tuple(p), 0.012 * sc)[0] is None for p in (a, b, (a + b) * 0.5)): continue
+        l = e.link_loops[0]; ua = l[uvl].uv; ub = l.link_loop_next[uvl].uv
+        pa = (ua.x * W, (1 - ua.y) * H); pb = (ub.x * W, (1 - ub.y) * H)
+        dr.line([pa, pb], fill=255, width=2); n += 1
+        wl = (a - b).length
+        if wl > 1e-5: dens.append(math.hypot(pa[0] - pb[0], pa[1] - pb[1]) / (wl / sc * 100))
+    bm.free()
+    if not n: return None, 0
+    return np.asarray(im, np.float32) / 255.0, float(np.median(dens))
+
+def hair_detail(src, px=1024, person=None, hobj=None):
+    """Strands for a hair texture (face plan, hair: review 'flat plastic sheets, hard cut edges'). MakeHuman's hair pictures are soft at game size; this finds the
+    way the strands run in the picture itself (its structure tensor), smears noise along that flow (line-integral convolution) into fine strands and broader
+    clumps, and lays them over the picture: +-25 % brightness, and the half-transparent fringe of each card broken into strand ends instead of one soft cut.
+    The same strand field gives a tangent-space normal map, so a raking light catches the strands. Returns (diffuse path, normal path)."""
+    import numpy as np
+    from PIL import Image, ImageFile
+    tag = os.path.basename(os.path.dirname(src)) + '_' + os.path.basename(src).rsplit('.', 1)[0] + '_%d' % px + ('_hl' if hobj is not None else '')
+    od = os.path.join(TEXDIR, 'strands_' + tag + '.png'); on = os.path.join(TEXDIR, 'strandsn_' + tag + '.png')
+    if os.path.exists(od) and os.path.exists(on): return od, on
+    try: im = Image.open(src); im.load()
+    except Exception:
+        ImageFile.LOAD_TRUNCATED_IMAGES = True
+        try: im = Image.open(src); im.load()
+        finally: ImageFile.LOAD_TRUNCATED_IMAGES = False
+    im = im.convert('RGBA'); im = im.resize((px, max(8, px * im.size[1] // im.size[0])), Image.LANCZOS)
+    rgba = np.asarray(im, np.float32) / 255.0; H, W = rgba.shape[:2]; s = W / 1024.0
+    a = rgba[..., 3]; L = rgba[..., :3] @ np.float32([0.299, 0.587, 0.114])
+    gy, gx = np.gradient(_blur3(L, s))
+    jxx = _blur3(gx * gx * a, 6 * s); jyy = _blur3(gy * gy * a, 6 * s); jxy = _blur3(gx * gy * a, 6 * s)
+    th = 0.5 * np.arctan2(2 * jxy, jxx - jyy); tx = (-np.sin(th)).astype(np.float32); ty = np.cos(th).astype(np.float32)   # (the gradient runs across the strands)
+    coh = np.clip(1.5 * np.sqrt((jxx - jyy) ** 2 + 4 * jxy ** 2) / (jxx + jyy + 1e-8), 0, 1)
+    rng = np.random.default_rng(11)
+    def lic(noise, steps, h):
+        acc = noise.copy(); n = 1
+        for sgn in (1, -1):
+            x = np.tile(np.arange(W, dtype=np.float32), (H, 1)); y = np.tile(np.arange(H, dtype=np.float32)[:, None], (1, W)); px_, py_ = tx, ty
+            for _ in range(steps):
+                xi = np.clip(x.astype(np.int32), 0, W - 1); yi = np.clip(y.astype(np.int32), 0, H - 1); dx = tx[yi, xi]; dy = ty[yi, xi]
+                fl = (dx * px_ + dy * py_) < 0; dx = np.where(fl, -dx, dx); dy = np.where(fl, -dy, dy); px_, py_ = dx, dy   # (an orientation, not a direction: keep heading the same way)
+                x = x + sgn * dx * h; y = y + sgn * dy * h
+                acc += noise[np.clip(y.astype(np.int32), 0, H - 1), np.clip(x.astype(np.int32), 0, W - 1)]; n += 1
+        acc /= n; return (acc - acc.mean()) / (acc.std() + 1e-6)
+    fine = lic(rng.random((H, W), dtype=np.float32), int(14 * s) + 6, 1.0)
+    clump = lic(np.asarray(Image.fromarray(rng.random((H // 6 + 1, W // 6 + 1), dtype=np.float32)).resize((W, H), Image.BILINEAR), np.float32), int(20 * s) + 6, 2.0)
+    hgt = (0.65 * fine + 0.35 * clump) * coh
+    out = rgba.copy(); out[..., :3] = np.clip(rgba[..., :3] * np.exp(0.22 * hgt)[..., None], 0, 1)
+    out[..., 3] = np.clip(a + np.clip(1 - np.abs(a - 0.5) * 2, 0, 1) * 0.35 * np.tanh(0.9 * fine) * coh, 0, 1)
+    if person is not None and hobj is not None:
+        # the hairline: where the mesh stops on the scalp, thin the hair out over about a centimetre into strand ends, rather than one hard cut (face review 2:
+        # 'hairlines are hard cuts'; the roots painted on the scalp under it - scalp_paint - carry on where it thins)
+        lines, cm = hairline_edges(person, hobj, W, H)
+        if lines is not None and cm > 0:
+            r = max(2.0, min(40.0, 1.0 * cm)); f = _blur3(lines, r / 2.2); f = np.clip(f / max(1e-4, float(np.percentile(f[lines > 0.5], 50))), 0, 1) if (lines > 0.5).any() else f
+            st = np.clip(0.5 + 0.35 * fine, 0, 1)
+            out[..., 3] *= np.clip(1.0 - f * (1.35 - st), 0, 1)
+            print('hairline: %s - %d texels of edge, %.1f texels/cm, fade %.0f texels' % (os.path.basename(src), int((lines > 0.5).sum()), cm, r))
+    Image.fromarray((out * 255 + 0.5).astype(np.uint8), 'RGBA').save(od)
+    hb = _blur3(hgt, 0.7 * s); gx = np.zeros_like(hb); gy = np.zeros_like(hb); gx[:, 1:-1] = (hb[:, 2:] - hb[:, :-2]) * 0.5; gy[1:-1] = (hb[2:] - hb[:-2]) * 0.5
+    k = float(os.environ.get('HAIR_NMK', '0.9')); n = np.dstack([-gx * k, gy * k, np.ones_like(hb)]); n /= np.linalg.norm(n, axis=-1, keepdims=True)
+    Image.fromarray(np.uint8(np.clip(n * 127.5 + 127.5, 0, 255))).save(on)
+    return od, on
+
+def scalp_paint(person, src):
+    """The hair's roots painted on to the scalp under it (face plan, hair: 'hairline a hard cut, no soft fade into the skin'): skin within a couple of centimetres
+    of the hair mesh, on the top, sides and back of the head (not the forehead, so a fringe leaves it alone), is blended toward the colour the hair shows, densest
+    where the hair sits closest, with a fine speckle of roots at the edge. Where the cards part, scalp-coloured hair shows through instead of bare skin.
+    Returns the new file's path, or src if the person has no hair."""
+    import numpy as np
+    from PIL import Image, ImageDraw
+    from mathutils.bvhtree import BVHTree
+    spec = person['spec']; hc = hair_shows(person)
+    hp = [o for o, r, _ in person['parts'] if r == 'hair']
+    if not hp or hc is None or spec.get('hair_col') is None: return src
+    out = os.path.join(TEXDIR, 'scalp_%s_%s.png' % (spec['id'], os.path.basename(src).rsplit('.', 1)[0][-24:]))
+    if os.path.exists(out): return out
+    H = spec['H']; sc = H / 1.75
+    dg = bpy.context.evaluated_depsgraph_get(); vs = []; ps = []
+    for o in hp:
+        ev = o.evaluated_get(dg); me = ev.to_mesh(); b = len(vs)
+        vs += [tuple(o.matrix_world @ v.co) for v in me.vertices]; ps += [tuple(b + i for i in p.vertices) for p in me.polygons]; ev.to_mesh_clear()
+    bvh = BVHTree.FromPolygons(vs, ps)
+    human = person['human']; me = human.data; getattr(me, 'calc_loop_triangles', lambda: None)(); mw = human.matrix_world
+    co = np.array([tuple(mw @ v.co) for v in me.vertices], np.float32)
+    eyes = [o for o, r, _ in person['parts'] if r == 'eyes'][0]; ep = np.array([tuple(eyes.matrix_world @ v.co) for v in eyes.data.vertices]); ec = ep.mean(0)
+    # (the body faces -y here, +z up: the forehead's hairline sits ~5 cm above the brows; behind the face's front plane the hair comes down to the ears and nape)
+    up = np.clip((co[:, 2] - (ec[2] + 0.045 * sc)) / (0.02 * sc), 0, 1)
+    back = np.clip((co[:, 1] - (ec[1] + 0.065 * sc)) / (0.02 * sc), 0, 1) * np.clip((co[:, 2] - (ec[2] - 0.075 * sc)) / (0.02 * sc), 0, 1)
+    region = np.maximum(up, back); w = np.zeros(len(co), np.float32)
+    lim = 0.022 * sc
+    for i in np.nonzero(region > 0)[0]:
+        hit = bvh.find_nearest(tuple(co[i]), lim)
+        if hit[0] is not None: w[i] = region[i] * (1 - np.clip((hit[3] - 0.004 * sc) / (lim - 0.004 * sc), 0, 1)) ** 1.5
+    if w.max() <= 0: return src
+    im = Image.open(src).convert('RGB'); Wd, Hd = im.size; mk = Image.new('F', (Wd, Hd), 0.0); dr = ImageDraw.Draw(mk)
+    uvd = me.uv_layers.active.data
+    for t in me.loop_triangles:
+        ww = float(w[list(t.vertices)].mean())
+        if ww <= 0.01: continue
+        dr.polygon([(uvd[l].uv[0] * Wd, (1 - uvd[l].uv[1]) * Hd) for l in t.loops], fill=ww)
+    m = _blur3(np.asarray(mk, np.float32), 3 * Wd / 2048)
+    rng = np.random.default_rng(5); n = rng.random((Hd, Wd)).astype(np.float32)
+    roots = np.clip((m * 1.6 - n * 0.9), 0, 1)   # (at the edge, where m is small, only some texels get a root: a speckled hairline, not a soft smudge)
+    k = np.clip(np.maximum(m * 0.8, roots) * 0.85, 0, 0.85)[..., None]
+    a = np.asarray(im, np.float32) / 255.0; c = np.float32(hc)[None, None, :] * (0.55 + 0.3 * n[..., None])   # (roots a shade darker than the lit hair: in its shadow)
+    Image.fromarray((np.clip(a * (1 - k) + c * k, 0, 1) * 255 + 0.5).astype(np.uint8)).save(out)
+    print('scalp: %s - %d head vertices under the hair' % (spec['id'], int((w > 0.05).sum())))
+    return out
+
+def skin_ao(person, src, px=1024):
+    """Short-range ambient occlusion baked from the body's own shape (Cycles, the AO node's 'only local': other people in the scene cast none) and laid into a copy
+    of the skin texture: the contact shadow in the corners of the mouth, the nostrils, the folds of the ears, the eye sockets and the crease of the lids - the baked
+    occlusion every game head carries (face review 2: 'corners with no tuck shadow', 'nostrils with no depth', 'ears simple shells'). Returns the new path."""
+    import numpy as np
+    from PIL import Image
+    spec = person['spec']; human = person['human']; sc = spec['H'] / 1.75
+    out = os.path.join(TEXDIR, 'ao2_%s_%s.png' % (spec['id'], os.path.basename(src).rsplit('.', 1)[0][-24:]))
+    if os.path.exists(out): return out
+    scn = bpy.context.scene; eng = scn.render.engine; scn.render.engine = 'CYCLES'; scn.cycles.samples = 4
+    try: scn.cycles.device = 'CPU'
+    except Exception: pass
+    img = bpy.data.images.new('ao_' + spec['id'], px, px, float_buffer=True)
+    m = bpy.data.materials.new('ao_bake'); m.use_nodes = True; nt = m.node_tree
+    for nd in list(nt.nodes): nt.nodes.remove(nd)
+    ao = nt.nodes.new('ShaderNodeAmbientOcclusion'); ao.only_local = True; ao.samples = 24; ao.inputs['Distance'].default_value = 0.025 * sc
+    em = nt.nodes.new('ShaderNodeEmission'); outn = nt.nodes.new('ShaderNodeOutputMaterial'); tx = nt.nodes.new('ShaderNodeTexImage'); tx.image = img; nt.nodes.active = tx
+    nt.links.new(ao.outputs['AO'], em.inputs['Color']); nt.links.new(em.outputs['Emission'], outn.inputs['Surface'])
+    human.data.materials.clear(); human.data.materials.append(m)
+    hidden = [o for o in scn.objects if o is not human and not o.hide_render]
+    for o in hidden: o.hide_render = True
+    select_only([human]); bpy.context.view_layer.objects.active = human
+    try:
+        bpy.ops.object.bake(type='EMIT', margin=8, use_clear=True)
+    finally:
+        for o in hidden: o.hide_render = False
+        scn.render.engine = eng; human.data.materials.clear(); bpy.data.materials.remove(m)
+    a = np.array(img.pixels[:], np.float32).reshape(px, px, 4)[::-1, :, 0]; bpy.data.images.remove(img)
+    a = np.clip(_blur3(a, 0.6), 0, 1) ** 2.5   # (a little soft: 4 samples of 24 rays is noisy; ^2.5: within 2.5 cm the occlusion is shallow, ~0.9 in the mouth corners - steepened, or only the nostrils showed)
+    im = Image.open(src).convert('RGB'); W, H = im.size
+    occ = np.asarray(Image.fromarray(a).resize((W, H), Image.BILINEAR), np.float32)
+    k = float(os.environ.get('SKIN_AO', '0.65'))
+    t = np.asarray(im, np.float32) / 255.0 * (1 - k * (1 - occ))[..., None]
+    Image.fromarray((np.clip(t, 0, 1) * 255 + 0.5).astype(np.uint8)).save(out)
+    print('ao: %s - mean %.3f, min %.3f' % (spec['id'], float(a.mean()), float(a.min())))
     return out
 
 def hue_shift(src, deg, sat=1.0):
@@ -661,8 +901,14 @@ def assign_materials(person, maxpx=1024):
     plain = skin_tex; skin_tex, face_px = face_texture(person, skin_tex)   # (before the beard: the beard is painted over the face)
     face = '_face_' + spec['id'] if skin_tex != plain else ''   # (a texture of its own: a material of its own)
     if spec.get('beard'): skin_tex = paint_beard(skin_tex, spec['beard'])
+    relief = skin_tex   # (the normal map from the skin before the roots: shared between people who share a skin)
+    sc_tex = skin_tex if LOD else scalp_paint(person, skin_tex)   # (the full model: its own skin texture with the hair's roots on the scalp)
+    if sc_tex != skin_tex: skin_tex = sc_tex; face = face + '_scalp_' + spec['id']
+    if not LOD and float(os.environ.get('SKIN_AO', '0.65')) > 0:
+        skin_tex = skin_ao(person, skin_tex)
+        if '_scalp_' not in face: face = face + '_ao_' + spec['id']
     skin_px = face_px if face_px and not LOD else maxpx * 2   # (the simplified model is only seen from afar: its usual size)
-    nrm = None if LOD else skin_normal(skin_tex)   # (the simplified model is seen from 6 m and more: no relief to see)
+    nrm = None if LOD else skin_normal(relief)   # (the simplified model is seen from 6 m and more: no relief to see)
     human.data.materials.append(make_material('skin_' + sk + ('_beard' if spec.get('beard') else '') + face, skin_tex, nrm, rough=0.55, spec=0.35, maxpx=skin_px, nmaxpx=skin_px))
     for o, role, mpath in person['parts']:
         mh = parse_mhmat(mpath); tex = mh.get('diffuseTexture'); nor = mh.get('normalmapTexture')
@@ -677,10 +923,11 @@ def assign_materials(person, maxpx=1024):
             hc = hair_shows(person) if role == 'brows' else None
             light = hc is not None   # (any hair: dark hair gives dark brows of its own hue, not the texture's flat black - review 21's auburn girl had black brows)
             bt = tuple(min(1.0, lin(c * 1.0) / lin(0.8)) for c in hc) if light else None   # (at the hair colour itself: a shade darker, the thin strips in the shade of the brow ridge read black - review 22)
-            o.data.materials.append(make_material('alpha_' + role + '_' + os.path.basename(tex) + (spec['hair_col'] if light else ''), os.path.join(mh['_dir'], tex), None, alpha=True, rough=0.8, spec=0.0, maxpx=256, tint=bt, lift=light))
+            o.data.materials.append(make_material('alpha_' + role + '_' + os.path.basename(tex) + (spec['hair_col'] if light else ''), os.path.join(mh['_dir'], tex), None, alpha=True, rough=0.8, spec=0.0, maxpx=256 if LOD else 512, tint=bt, lift=light))   # (brows, lashes: 512 on the full model - at 256 the brows were painted bars, face review 1)
         elif role == 'hair':
-            o.data.materials.append(make_material('alpha_hair_' + os.path.basename(tex) + spec['hair_col'] + ('_lift' if hair_lifted(spec) else ''), os.path.join(mh['_dir'], tex), None, alpha=True, rough=0.55, spec=0.3, maxpx=512,
-                                                  tint=tuple(lin(c) for c in hex_rgb(spec['hair_col'])), lift=hair_lifted(spec)))
+            hd, hn = (os.path.join(mh['_dir'], tex), None) if LOD else hair_detail(os.path.join(mh['_dir'], tex), person=person, hobj=o)   # (strands and their relief: the full model only)
+            o.data.materials.append(make_material('alpha_hair_' + os.path.basename(tex) + spec['hair_col'] + ('_lift' if hair_lifted(spec) else ''), hd, hn, alpha=True, rough=0.55, spec=0.3, maxpx=512 if LOD else 1024,
+                                                  nmaxpx=1024, tint=tuple(lin(c) for c in hex_rgb(spec['hair_col'])), lift=hair_lifted(spec), colors=48 if LOD else 192))
         else:
             if spec.get('net') and spec['net'] in o.name.lower():   # a string vest: the garment's own shape, our net for its texture (alpha-tested)
                 o.data.materials.append(make_material('alpha_stringvest', net_texture(), None, alpha=True, rough=0.85, spec=0.05, maxpx=1024)); continue
@@ -1671,6 +1918,7 @@ def budget_and_join(person, total):
         if wg:
             o.vertex_groups.remove(o.vertex_groups[wg])
         keep.append(o)
+    if not LOD and person.get('spec', {}).get('beard'): keep.append(beard_shells(person, person['spec']['beard']))
     # shoes get a floor so they do not turn into blobs
     select_only(keep); bpy.context.view_layer.objects.active = person['human']
     for o in keep: o.select_set(True)

@@ -124,6 +124,31 @@ export function makeLids(THREE, obj, rig) {
   return { lids, c: 0, set(c) { this.c = c; for (const l of lids) { l.pivot.visible = c > 0.01; l.swing.rotation.x = -(1 - c) * BLINK.swing; } } };
 }
 
+/** how the lids and the socket shade the eye they cover (ballMaterial): games lay a soft dark film over the top of the eyeball (MetaHuman's 'eye occlusion' mesh,
+ *  Character Creator's 'occlusion' shader) - without it an eye sits on the face like a marble, lit all over (face review 1, 2026-12-05: 'no occlusion under the upper
+ *  lid'). Here in the eyeball's own frame (y up, z out of the face; it turns a little with the gaze, too little to see). upper/lower/corner: how dark at most; glint: a catchlight, a small bright window mirrored in
+ *  the cornea from up and to one side of whoever looks (the eye light games hang by the camera): the room the eyes mirror is low dynamic range, and its window
+ *  lands under the upper lid - face review 2, 'no wet highlight'. glintDir in view space, glintExp its size; sat:
+ *  the iris's colour kept (painted irises are bright: 'cartoon blue') */
+export const EYE_OCC = { upper: 0.7, upperFrom: 0.1, upperTo: 0.42, lower: 0.25, corner: 0.5, sat: 0.72, sclera: [0.97, 0.89, 0.84], spec: 0.25, glint: 0.9, glintDir: [-0.22, 0.2, 1], glintExp: 350 };   // (sclera: the white of the eye is not paper-white but warm, veined)
+const ballMats = new WeakMap();
+/** the eyeball's material: the eye's own, cloned once per model, with the occlusion above (its positions are in the eyeball's frame; the skinned eye's are not) */
+export function ballMaterial(rig) {
+  let m = ballMats.get(rig); if (m) return m;
+  const src = rig.eyeMat, E = EYE_OCC, f = (x) => x.toFixed(3); m = src.clone();
+  m.onBeforeCompile = function (sh, r) {
+    if (src.onBeforeCompile && src.onBeforeCompile !== m.onBeforeCompile) src.onBeforeCompile.call(this, sh, r);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vBall;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvBall = normalize( position );');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vBall;')
+      .replace('#include <map_fragment>', '#include <map_fragment>\n{ float l = dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ); diffuseColor.rgb = mix( vec3( l ), diffuseColor.rgb, ' + f(E.sat) + ' ); diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( ' + E.sclera.map(f).join(', ') + ' ), smoothstep( 0.45, 0.75, l ) ); }')
+      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n{ float o = ' + f(E.upper) + ' * smoothstep( ' + f(E.upperFrom) + ', ' + f(E.upperTo) + ', vBall.y ) + ' + f(E.lower) + ' * smoothstep( 0.1, 0.35, - vBall.y ) + ' + f(E.corner) + ' * smoothstep( 0.3, 0.65, abs( vBall.x ) );' +
+        ' o = clamp( o, 0.0, 0.85 ); { vec3 rv = reflect( - normalize( vViewPosition ), normalize( normal ) ); reflectedLight.indirectSpecular += vec3( ' + f(E.glint) + ' * pow( max( dot( rv, normalize( vec3( ' + E.glintDir.map(f).join(', ') + ' ) ) ), 0.0 ), ' + f(E.glintExp) + ' ) ); }' +
+        ' reflectedLight.directDiffuse *= 1.0 - o; reflectedLight.indirectDiffuse *= 1.0 - o; reflectedLight.directSpecular *= 1.0 - ' + f(E.spec) + ' * o; reflectedLight.indirectSpecular *= 1.0 - ' + f(E.spec) + ' * o;\n#ifdef USE_CLEARCOAT\nclearcoatSpecularDirect *= 1.0 - ' + f(E.spec) + ' * o; clearcoatSpecularIndirect *= 1.0 - ' + f(E.spec) + ' * o;\n#endif\n}');   /* (spec: the cornea's catchlight mostly survives the lid's shadow - at 0.7 - 0.8 the eyes had none, face review 2) */
+  };
+  m.customProgramCacheKey = function () { return 'ballocc6'; };
+  ballMats.set(rig, m); return m;
+}
+
 /** eyes that look about. GAZE: how far (rad) and how often. */
 export const GAZE = { yaw: 0.24, pitch: 0.09, gapMin: 0.5, gapMax: 3.2, rate: 34, phonePitch: -0.3, lead: 0.4 };
 /** advance one person's gaze: g = {} to start; o = { phone, want (rad: how far the thing they look at is to the side of where the head points now) }.
@@ -140,7 +165,7 @@ export function gazeStep(g, dt, rng, o = {}) {
 export function makeEyes(THREE, obj, rig) {
   if (!rig || !rig.balls) return null; const T = THREE; let head = null, eye = null;
   obj.traverse((o) => { if (o.isBone && o.name === rig.head && !head) head = o; if (o.isSkinnedMesh && o.material && /^eye_/.test(o.material.name || '')) eye = o; }); if (!head || !eye) return null;
-  const piv = rig.eyes.map((e, k) => { const g = new T.Group(); g.name = 'eyeball'; g.position.fromArray(e.c); g.quaternion.fromArray(rig.q); const sw = new T.Group(), m = new T.Mesh(rig.balls[k], rig.eyeMat); m.name = 'eyeball_mesh'; m.userData.eyelid = true; m.frustumCulled = false; sw.add(m); g.add(sw); head.add(g); return sw; });
+  const piv = rig.eyes.map((e, k) => { const g = new T.Group(); g.name = 'eyeball'; g.position.fromArray(e.c); g.quaternion.fromArray(rig.q); const sw = new T.Group(), m = new T.Mesh(rig.balls[k], ballMaterial(rig)); m.name = 'eyeball_mesh'; m.userData.eyelid = true; m.frustumCulled = false; sw.add(m); g.add(sw); head.add(g); return sw; });
   eye.visible = false;
   return { y: 0, p: 0, set(y, p) { this.y = y; this.p = p; for (const s of piv) s.rotation.set(-p, y, 0, 'YXZ'); } };
 }

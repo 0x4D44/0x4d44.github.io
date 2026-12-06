@@ -18,6 +18,8 @@ import { PROX, LOOK, chooseSpot, newAttention, attend } from './waiting.js';
 import { LookRig } from './look_three.js';
 export const SKIN_SSS = { wrap: 0.45, col: [0.55, 0.22, 0.14], sheen: 0.22 };   // the skin's subsurface approximation (_skinShader)
 export const SKIN_FACE = { cavity: 0.5, flush: [1.06, 0.84, 0.8], shine: 0.38, bump: 0.45, poreRepeat: 40 };   // how the skin shader uses face.js's terms: darkening in the cavities, the flush's tint, the shine's cut in roughness; the pores
+export const HAIR_KK = { lobe1: 0.045, exp1: 140, shift1: 0.1, lobe2: 0.07, exp2: 36, shift2: -0.12, edge0: 0.06, edge1: 0.3 };   // the hair's two strand highlights (_hairShader, Kajiya-Kay): a pale narrow one toward the root, a broad one in the hair's own colour toward the tip
+export const SKIN_COAT = { coat: 0.16, rough: 0.36 };   // skin's second, sharper specular lobe (the oil on it), scaled by face.js's shine: forehead, nose, cheekbones, lips
 export const EYE_WET = 0.9;   // how strongly the eyes mirror their small room (_eyeRoom)
 export const PET_OWNER = 'adult_string_vest';   // the man in the string vest walks a haggis (haggis.js)
 import { dressTee, undressTee, takePrint, releasePrint, printAtlas, teeColour, TEE } from './tees.js';
@@ -399,7 +401,7 @@ export class AnimCrowd {
     if (mt._skinHook) return;   /* (a material's own property, not userData: a clone does not copy it, nor the hook; two crowds can share one loaded model's materials) */
     mt._skinHook = true;
     const T = this.THREE, S = SKIN_SSS, prev = mt.onBeforeCompile, pk = mt.customProgramCacheKey;
-    if (mt.isMeshPhysicalMaterial) { mt.sheen = S.sheen; mt.sheenRoughness = 0.55; mt.sheenColor = new T.Color(1, 0.82, 0.74); }
+    if (mt.isMeshPhysicalMaterial) { mt.sheen = S.sheen; mt.sheenRoughness = 0.55; mt.sheenColor = new T.Color(1, 0.82, 0.74); mt.clearcoat = SKIN_COAT.coat; mt.clearcoatRoughness = SKIN_COAT.rough; }
     const chunk = T.ShaderChunk.lights_physical_pars_fragment, a = 'float dotNL = saturate( dot( geometryNormal, directLight.direction ) );', b = 'reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );';
     if (!chunk.includes(a) || !chunk.includes(b)) return;   // (another three.js: left as it was)
     const col = 'vec3(' + S.col.map((x) => x.toFixed(3)).join(', ') + ')', w = S.wrap.toFixed(3);
@@ -415,10 +417,35 @@ export class AnimCrowd {
         .replace('#include <lights_physical_pars_fragment>', patched)
         .replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb *= 1.0 - ' + f3(F.cavity) + ' * vFace.x;\ndiffuseColor.rgb *= mix( vec3( 1.0 ), vec3( ' + F.flush.map(f3).join(', ') + ' ), vFace.y );')
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor *= 1.0 - ' + f3(F.shine) + ' * vFace.z;')
+        .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat *= 0.25 + 1.5 * vFace.z;\n#endif')
         .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n#if defined( USE_NORMALMAP_TANGENTSPACE ) && defined( USE_BUMPMAP )\nnormal = perturbNormalArb( - vViewPosition, normal, dHdxy_fwd(), faceDirection );\n#endif')   /* (three.js takes a normal map or a bump map, not both: the skin's own relief, tools/assets_people_mpfb.py skin_normal, then the pores on it) */
         .replace('#include <aomap_fragment>', '#include <aomap_fragment>\nreflectedLight.indirectDiffuse *= 1.0 - vFace.x;\nreflectedLight.indirectSpecular *= 1.0 - vFace.x;');
     };
-    mt.customProgramCacheKey = function () { return (pk ? pk.call(this) : '') + '|sss3'; };
+    mt.customProgramCacheKey = function () { return (pk ? pk.call(this) : '') + '|sss4'; };
+    mt.needsUpdate = true;
+  }
+  /** hair: light runs along a strand, not off a surface - lit as a surface the cards were plastic shells (face review 1, 2026-12-05: hair 2.5 of 10). Kajiya-Kay's two
+   *  highlights, as games do it: the strand's direction taken as straight down the head (the cards' UVs run every way), a pale narrow band shifted toward the root and a
+   *  broad one in the hair's colour toward the tip, each broken up by the strands painted in the texture */
+  _hairShader(mt) {
+    if (mt._hairHook) return; mt._hairHook = true;
+    const T = this.THREE, K = HAIR_KK, prev = mt.onBeforeCompile, pk = mt.customProgramCacheKey, f3 = (x) => x.toFixed(3);
+    const chunk = T.ShaderChunk.lights_physical_pars_fragment, b = 'reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );';
+    if (!chunk.includes(b)) return;
+    const kk = 'float hkk( vec3 t, vec3 h, float e ) { float th = dot( t, h ); return pow( sqrt( max( 0.0, 1.0 - th * th ) ), e ); }\n';
+    const patched = chunk.replace(b, b + '\n{ vec3 hh = normalize( directLight.direction + geometryViewDir ); float wl = saturate( dot( geometryNormal, directLight.direction ) * 0.6 + 0.4 );' +
+      ' vec3 t1 = normalize( hairT + geometryNormal * ' + f3(K.shift1) + ' ), t2 = normalize( hairT + geometryNormal * ' + f3(K.shift2) + ' );' +
+      ' reflectedLight.directSpecular += directLight.color * wl * hairBreak * ( ' + f3(K.lobe1) + ' * hkk( t1, hh, ' + f3(K.exp1) + ' ) + ' + f3(K.lobe2) + ' * hkk( t2, hh, ' + f3(K.exp2) + ' ) * material.diffuseColor * 2.0 ); }');
+    const edge = /^alpha_hair/.test(mt.name || '') ? '#include <alphatest_fragment>' : null;   /* (cards seen edge-on are blades past the ears and at a bob's tips (face review 2): fade a card as it turns side-on; not the beard's shells, whose edge-on rim is the fuzz) */
+    mt.onBeforeCompile = function (sh, r) {
+      if (prev) prev.call(this, sh, r);
+      if (edge) sh.fragmentShader = sh.fragmentShader.replace(edge, '{ float ndv = abs( dot( normalize( vNormal ), normalize( vViewPosition ) ) ); diffuseColor.a *= smoothstep( ' + f3(HAIR_KK.edge0) + ', ' + f3(HAIR_KK.edge1) + ', ndv ); }\n' + edge);
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvec3 hairT; float hairBreak;\n' + kk)
+        .replace('#include <lights_physical_pars_fragment>', patched)
+        .replace('#include <map_fragment>', '#include <map_fragment>\nhairBreak = smoothstep( 0.02, 0.5, dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) / max( 0.04, dot( diffuse, vec3( 0.3, 0.59, 0.11 ) ) ) );')
+        .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n{ vec3 dn = ( viewMatrix * vec4( 0.0, -1.0, 0.0, 0.0 ) ).xyz; hairT = dn - normal * dot( dn, normal ); hairT = length( hairT ) > 1e-3 ? normalize( hairT ) : vec3( 0.0, -1.0, 0.0 ); }');
+    };
+    mt.customProgramCacheKey = function () { return (pk ? pk.call(this) : '') + '|hairkk2' + (edge ? 'e' : ''); };
     mt.needsUpdate = true;
   }
   /** the pores' bump texture (face.js poreCanvas), made once, tiled finely over the skin's UVs */
@@ -441,12 +468,13 @@ export class AnimCrowd {
   _materialPasses() {
       // brows and lashes: the texture's hairs are mostly half-transparent, and the export's cut-off at 0.5 kept only their cores - brows of a few black dashes (reviews 31 - 36,
       // 'dotted brows' on most faces). Blended instead, over the skin they lie on, with only the faintest wisps cut.
-      for (const c of this.chars) for (const r of [c.node, c.lodNode]) if (r) r.traverse((m) => { const mt = m.isMesh && m.material; if (!mt || !/^alpha_(brows|lashes)/.test(mt.name || '') || mt.userData.soft) return; mt.userData.soft = true; mt.transparent = true; mt.alphaTest = 0.04; mt.depthWrite = false; mt.needsUpdate = true; });
+      for (const c of this.chars) for (const r of [c.node, c.lodNode]) if (r) r.traverse((m) => { const mt = m.isMesh && m.material; if (!mt || !/^alpha_(brows|lashes)/.test(mt.name || '') || mt.userData.soft) return; mt.userData.soft = true; mt.transparent = true; mt.alphaTest = 0.04; if (/^alpha_lashes/.test(mt.name)) mt.opacity = Math.min(mt.opacity, 0.36);   /* (lashes at full strength were false-lash fans: face review 1; still heavy at 0.5 - review 2) */ mt.depthWrite = false; mt.needsUpdate = true; });
       // hair cards: cut off hard at the export's 0.5, their tips are jagged shards and slabs across the face (reviews 67, 68); with multisampling on, alpha to coverage feathers the cut
-      for (const c of this.chars) for (const r of [c.node, c.lodNode]) if (r) r.traverse((m) => { const mt = m.isMesh && m.material; if (!mt || !/^alpha_hair/.test(mt.name || '') || mt.alphaToCoverage || !(mt.alphaTest > 0)) return; mt.alphaToCoverage = true; mt.needsUpdate = true; });
+      for (const c of this.chars) for (const r of [c.node, c.lodNode]) if (r) r.traverse((m) => { const mt = m.isMesh && m.material; if (!mt || !/^alpha_(hair|beard)/.test(mt.name || '') || mt.alphaToCoverage || !(mt.alphaTest > 0)) return; mt.alphaToCoverage = true; mt.needsUpdate = true; });
       // hair cards: matte. At the export's roughness the car's strip lights ran down the hair as hard white lines, brightest along the seams where two cards' normals
       // part (user report: a young man's short black curls on the train). Hair scatters light; it does not mirror it
-      for (const c of this.chars) for (const r of [c.node, c.lodNode]) if (r) r.traverse((m) => { const mt = m.isMesh && m.material; if (!mt || !/^alpha_hair/.test(mt.name || '') || mt.userData.matte || mt.roughness == null) return; mt.userData.matte = true; mt.roughness = Math.max(0.8, mt.roughness); mt.metalness = 0; if (mt.specularIntensity != null) mt.specularIntensity = Math.min(mt.specularIntensity, 0.35); if (mt.envMapIntensity != null) mt.envMapIntensity = Math.min(mt.envMapIntensity, 0.4); mt.needsUpdate = true; });
+      for (const c of this.chars) for (const r of [c.node, c.lodNode]) if (r) r.traverse((m) => { const mt = m.isMesh && m.material; if (!mt || !/^alpha_(hair|beard)/.test(mt.name || '') || mt.userData.matte || mt.roughness == null) return; mt.userData.matte = true; mt.roughness = Math.max(0.8, mt.roughness); mt.metalness = 0; if (mt.specularIntensity != null) mt.specularIntensity = Math.min(mt.specularIntensity, 0.35); if (mt.envMapIntensity != null) mt.envMapIntensity = Math.min(mt.envMapIntensity, 0.4); mt.needsUpdate = true; });
+      for (const c of this.chars) for (const r of [c.node, c.lodNode]) if (r) r.traverse((m) => { const mt = m.isMesh && m.material; if (mt && /^alpha_(hair|beard)/.test(mt.name || '')) this._hairShader(mt); });   /* (after the tints: they clone, and a clone does not keep the hook) */
       // { swap: name }: wear another character's material from the same file, untouched (an iris tinted by multiplying stays the hue it was painted, only darker - adult_vneck's
       // 'darker eyes' still read blue, review 76). Looked up before any tint runs, so the material lent is the file's own.
       const byName = [new Map(), new Map()]; for (const c of this.chars) [c.node, c.lodNode].forEach((r, k) => { if (r) r.traverse((m) => { const mt = m.isMesh && m.material; if (mt && mt.name && !mt.userData.tintOf && !byName[k].has(mt.name)) byName[k].set(mt.name, mt); }); });
