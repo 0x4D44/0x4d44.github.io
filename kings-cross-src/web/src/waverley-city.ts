@@ -203,7 +203,7 @@ export const CASTLE_TONE={walls:[1.52,1.5,1.47],roof:[1.9,1.9,1.94]} as const;
  *  ~94; R-wv3-a's curtains ~1.2-1.3 of the lit rock, cool grey): `curtain` .62,.66,.62 to 1.02,1.08,1.02 (own capture c7: 1.12,1.18,1.12
  *  read 132 over the rock's 98, 1.35), a little under wave 31's brightness, green over red and blue to pull the buff toward grey; blue no more than red (the W17 pin), so the stone's own warm
  *  cast stays (R over B ~25, MEASURED c6), and the run-to-run variation (CASTLE_WALL_RUN) is kept. ASSUMED. */
-export const CASTLE_RUBBLE={walls:[1.72,1.78,1.78],curtain:[1.02,1.08,1.02]} as const;
+export const CASTLE_RUBBLE={walls:[1.72,1.78,1.78],curtain:[.5,.52,.5]} as const;
 /** Wave 17 C1 (city scorer, w16 castle p1: R-wv3-a's baronial ranges rise over the north curtain across the middle; the frozen view
  *  showed one roof tip, x 867-900): a Castle range stands its height over the highest ground under its outline, its walls down to the
  *  lowest (as the Calton vaults do, CALTON_TOMBS), where the city seats a block on its lowest. The 16 m DTM rounds the summit's
@@ -225,7 +225,7 @@ export const castleSeat=<H extends {height:number}>(h:H,under:{min:number;max:nu
  *  stones `stone` m long (shortest to longest, by course), each stone's tone +-`tone` and its hue between grey and `warm`, under broad
  *  weathering patches `patch` m across of +-`weather`: tone and hue only, on the faces' world position, so no geometry. ASSUMED, after
  *  R-wv3-a (the north curtains' rubble, read at about 0.3 m a pixel from Princes Street). */
-export const CASTLE_RUBBLE_FACE={course:.9,stone:[1.3,2.6],tone:.13,warm:[1.05,1,.92],weather:.1,patch:[7,5]} as const;
+export const CASTLE_RUBBLE_FACE={course:.9,stone:[1.3,2.6],tone:.2,warm:[1.05,1,.92],weather:.14,patch:[7,5],courseTone:.1,bed:.7} as const;
 export function castleRubble<M extends THREE.Material>(m:M):M{
  const before=m.onBeforeCompile,key=m.customProgramCacheKey(),[x0,x1,z0,z1]=CASTLE_CRAG.box.map(v=>v.toFixed(1)),e=CASTLE_AIR.edge.toFixed(1),R=CASTLE_RUBBLE_FACE,f=(v:number)=>v.toFixed(3);
  m.onBeforeCompile=(sh,r)=>{before.call(m,sh,r);
@@ -247,6 +247,10 @@ float castleRubHash(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.54
   vec2 c = q/vec2(${f(R.patch[0])},${f(R.patch[1])}), i = floor(c), t = smoothstep(0.0,1.0,fract(c));
   float w = mix(mix(castleRubHash(i),castleRubHash(i+vec2(1.0,0.0)),t.x),mix(castleRubHash(i+vec2(0.0,1.0)),castleRubHash(i+vec2(1.0,1.0)),t.x),t.y);
   vec3 rub = mix(vec3(1.0),vec3(${R.warm.map(f).join(',')}),castleRubHash(vec2(row,col)+0.5))*(1.0+${f(R.tone)}*(2.0*h-1.0))*(1.0+${f(R.weather)}*(2.0*w-1.0));
+  // W33 C1: each course its own tone and a shadowed bed joint under it, faded as a course falls under a few pixels (CASTLE_RUBBLE_FACE)
+  float cAa = 1.0 - smoothstep(0.25,0.5,fwidth(q.y/${f(R.course)}));
+  rub *= 1.0 + cAa*${f(R.courseTone)}*(2.0*castleRubHash(vec2(row,11.0))-1.0);
+  rub *= mix(1.0, ${f(R.bed)}, cAa*(1.0-smoothstep(0.0,0.22,fract(q.y/${f(R.course)}))));
   diffuseColor.rgb *= mix(vec3(1.0),rub,zone); } }
 // castle-rubble-end`);};
  m.customProgramCacheKey=()=>`${key}+castle-rubble`;
@@ -427,9 +431,9 @@ export function cragPlug(b:Batch,ground:Pick<Terrain,'heightAt'>):void{
  *  fill, the even mid-grey face the scorers name) while the faces square to it keep wave 31's lit tone. Pass 2 (landing scorer, w32
  *  crag p1: painted green streak stamps on the left crag, x 600-720, y 395-440): the cleft scrub's noise gate `scrub.cleftAt` .42-.52
  *  to .52-.62, fewer and shorter streaks. ASSUMED. */
-export const CASTLE_BASALT={sunFace:1.3,ramp:{cell:2.6,rise:1.6,amp:.12,joint:.8,width:.12},tone:[92,92,86] as const,stamp:{start:.45,len:[.3,.8] as [number,number],k:[.35,1] as [number,number],edge:.06,lip:.2},warp:1.2,col:4,colVary:1.4,joint:.14,jointBreak:[.42,.62] as [number,number],jointRun:3.5,cleft:.45,cleftFill:.4,shelf:[4,9] as [number,number],lip:.3,undercut:.4,grade:.15,columnAmp:.1,patch:9,patchAmp:.1,lit:[.55,1.85] as [number,number],litAt:[.4,.65] as [number,number],fill:.9,sunGate:[.5,1.5] as [number,number],fillTint:[.93,.98,1.12] as const,west:.5,crestTone:.6,crestBand:[51,57] as [number,number],crestWest:[-644,-636] as [number,number],westEase:[-.7,.2] as [number,number],topDim:.6,far:[450,800] as [number,number],wrap:.5,flatten:.4,crest:45,crestFlat:.97,
- shelfTilt:.2,shelfDrop:.4,shelfThick:[.55,1.5] as [number,number],lipFade:12,jointDrop:.4,colSwing:5,recess:.45,recessShare:.34,recessRun:6,jointWander:[.5,1.8] as [number,number],jointLip:.5,lipBand:[1.15,2.6] as [number,number],grain:.035,grainCell:.6,litFlat:[.4,.35,.2] as [number,number,number],fillFoot:.22,fillFall:[52,68] as [number,number],away:{k:.55,ease:[-.95,-.45] as [number,number],cool:[.9,.97,1.1] as const},recessDepth:[.12,.5] as [number,number],recessBand:6.5,recessWander:3,
- scrub:{halo:2.6,cleftCell:[2.5,1.2] as [number,number],cleftAt:[.52,.62] as [number,number],ledgeBias:.8,ledgeMid:.62,ledgeY:[52,56] as [number,number],ledgeCell:2.2,ledgeAt:[.45,.49] as [number,number],edge:-636,wander:4,top:[69,73] as [number,number],topRock:.72,tone:.9,dark:[.018,.032,.011] as const,light:[.05,.07,.026] as const}} as const;
+export const CASTLE_BASALT={sunFace:1.3,ramp:{cell:2.6,rise:1.6,amp:.12,joint:.8,width:.12},tone:[92,92,86] as const,stamp:{start:.45,len:[.3,.8] as [number,number],k:[.35,1] as [number,number],edge:.06,lip:0},warp:1.2,col:4,colVary:1.4,joint:.14,jointBreak:[.3,.5] as [number,number],jointRun:3.5,cleft:.35,cleftFill:.4,shelf:[4,9] as [number,number],lip:.3,undercut:.4,grade:.15,columnAmp:.1,patch:9,patchAmp:.1,lit:[.55,1.85] as [number,number],litAt:[.4,.65] as [number,number],fill:.55,sunGate:[.5,1.5] as [number,number],fillTint:[.93,.98,1.12] as const,west:.5,crestTone:.6,crestBand:[51,57] as [number,number],crestWest:[-644,-636] as [number,number],westEase:[-.7,.2] as [number,number],topDim:.6,far:[450,800] as [number,number],wrap:.5,flatten:.4,crest:45,crestFlat:.97,
+ shelfTilt:.2,shelfDrop:.55,shelfThick:[.55,1.5] as [number,number],lipFade:12,jointDrop:.2,colSwing:5,recess:.45,recessShare:.34,recessRun:6,jointWander:[.5,1.8] as [number,number],jointLip:.5,lipBand:[1.15,2.6] as [number,number],grain:.035,grainCell:.6,litFlat:[.4,.35,.2] as [number,number,number],fillFoot:.22,fillFall:[52,68] as [number,number],away:{k:.55,ease:[-.95,-.45] as [number,number],cool:[.9,.97,1.1] as const},recessDepth:[.12,.5] as [number,number],recessBand:6.5,recessWander:3,
+ scrub:{halo:2.6,cleftCell:[2.5,1.2] as [number,number],cleftAt:[.52,.62] as [number,number],ledgeBias:.8,ledgeMid:.62,ledgeY:[52,56] as [number,number],ledgeCell:2.2,ledgeAt:[.6,.64] as [number,number],edge:-636,wander:4,top:[69,73] as [number,number],topRock:.72,tone:.7,dark:[.018,.032,.011] as const,light:[.05,.07,.026] as const}} as const;
 const castleBasaltTone=()=>CASTLE_BASALT.tone.map(c=>Math.pow(c/255,2.2));
 /** The GLSL helpers both crag materials share (CASTLE_BASALT): a value noise and the basalt colour at a world point and normal. */
 function castleBasaltGlsl(map:string):string{

@@ -500,7 +500,7 @@ export const walkSlopeDeg=(a:Pt,ha:number,q:Pt,hq:number)=>Math.atan2(Math.abs(h
  *  cuts) takes its own tone, +-`vary` by a hash of its first point, and a hue +-`hue` between warmer and greyer (red up, blue down, or
  *  the reverse), the whole run alike so no run splits along a seam (castleWalls reports its runs; the city tones them). ASSUMED,
  *  after R-wv3-a. */
-export const CASTLE_WALL_RUN={vary:.14,hue:.05} as const;
+export const CASTLE_WALL_RUN={vary:.22,hue:.05} as const;
 /** One drawn wall run's colours in its batch (`from` to `to`, colour indices) and its first point, as castleWalls reports them. */
 export interface WallRun {from:number;to:number;at:Pt}
 /** The run's tone (CASTLE_WALL_RUN) over its colours: the city applies it with the Castle's tone (waverley-city.ts). */
