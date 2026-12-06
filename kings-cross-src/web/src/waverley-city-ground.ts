@@ -836,7 +836,7 @@ export const GARDEN_PATHS={box:[-330,-60,-80,160] as const,width:2.5,half:1.15,t
 /** W35 C3 (both city baselines, 27fa62cf: the Scott path "a flat kerbless ribbon"; R-wv3-b's paths have a thin pale stone edging): a drawn
  *  path's outer `width` m is a stone edging (`tone`, sRGB), sunk under the turf where a `cell` m noise falls under `sunk`; inside it the
  *  tarmac is worn `gutter` darker over `in` m; none where a pixel spans more than `fade` m. ASSUMED. */
-export const GARDEN_KERB={width:.17,tone:[.4,.385,.35] as const,cell:1.9,sunk:[.24,.36] as const,gutter:.28,in:.4,fade:[.12,.4] as const} as const;
+export const GARDEN_KERB={width:.13,tone:[.4,.385,.35] as const,cell:1.9,sunk:[.24,.36] as const,gutter:.28,in:.4,fade:[.12,.4] as const} as const;
 /** W33 C3 pass 2: the Scott view's near path (`box`, [x0, x1, z0, z1], eased over `soft` m) drawn `half` m either side. ASSUMED. */
 export const SCOTT_PATH_NARROW={box:[-300,-160,-16,30] as const,soft:8,half:.88} as const;
 /** Whether a mapped path is one the cover's program draws (GARDEN_PATHS). */
