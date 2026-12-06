@@ -2250,7 +2250,9 @@ export const SCOTT_W31={angle:{tone:[.71,.64,.55] as const,sideAt:[[.15,.28],[.9
  *    bleached it): the soot pattern's pale side `pale` times (SCOTT_SOOT.warm stays pinned by waverley-city-w6.test.ts; this scales
  *    it by day on its own line), SCOTT_W29.weather's pale side 1.3 to `weather`, and the sun `sun` times on all but the lit trim.
  *  ASSUMED, by eye off R-wv3-b; measured on the capture against BASE in the brief's boxes. */
-export const SCOTT_W32={walk:{side:.6,rise:1.8,edge:.3},pale:.75,weather:1.1,sun:.85} as const;
+/** Pass 1b (the s1 capture: box x 575-735 y 180-600, sky out, median 61 to 54, p90 106 to 94, max 182 to 173; the base box's p90
+ *  107 to 93 and max 182 to 173; the lit faces still the palest stone): `pale` 0.75 to 0.68 and `sun` 0.85 to 0.78. */
+export const SCOTT_W32={walk:{side:.6,rise:1.8,edge:.3},pale:.68,weather:1.1,sun:.78} as const;
 /** W20 C2 (318381d5 baselines, both city scorers: from wv-scott-monument the buttresses end in plain prisms and thin spikes, the plinth,
  *  x 635-690 y 595-625, a plain dark box; R-wv3-b's buttresses rise off a stepped platform, every pinnacle crocketed and finialled):
  *  (pass 2: the slim shafts' and lesser pinnacles' crockets withdrawn, invisible from the frozen view, the w20 p1 landing scorer) each buttress base (the `baseHeight` m OSM blocks under `baseMax` m2) stands in `steps`, each
