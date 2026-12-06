@@ -1,5 +1,6 @@
 // Waverley's own luminous glazing and architectural floodlights. Existing
 // geometry and materials only.
+import { cragReliefNight } from './waverley-w35-crag.ts';
 import { parapetNightW34 } from './waverley-bridges-w34.ts';
 import * as THREE from 'three';
 import { surfaceUniforms } from './atmosphere.ts';
@@ -1312,6 +1313,7 @@ ${lit ? `float castleRockZ = smoothstep(${CASTLE_NIGHT.northFrom.toFixed(1)},${C
   ${lit ? `float castleLit = castleX*castleRockZ*smoothstep(${CASTLE_NIGHT.rockFrom.toFixed(1)},${CASTLE_NIGHT.rockTo.toFixed(1)},vStationLampWorld.y);
   ${name in CASTLE_NIGHT_WALLS.gain ? `float castleFall = mix(1.0,${CASTLE_NIGHT_WALLS.top.toFixed(2)},smoothstep(${CASTLE_NIGHT_WALLS.fallFrom.toFixed(1)},${CASTLE_NIGHT_WALLS.fallTo.toFixed(1)},vStationLampWorld.y));`
   : `float castleFall = mix(1.0,${CASTLE_NIGHT.top.toFixed(2)},smoothstep(${CASTLE_NIGHT.fallFrom.toFixed(1)},${CASTLE_NIGHT.fallTo.toFixed(1)},vStationLampWorld.y));`}${CASTLE_NIGHT_ROCK.names.includes(name) ? `
+  ${cragReliefNight()}
   // castle-rock-flood (W24 C1): the rock's flood falls off down the face and across it in broad pools, under the walls'
   castleFall *= mix(${CASTLE_NIGHT_ROCK.foot.toFixed(2)},1.0,smoothstep(${CASTLE_NIGHT_ROCK.down[0].toFixed(1)},${CASTLE_NIGHT_ROCK.down[1].toFixed(1)},vStationLampWorld.y))*(1.0-${CASTLE_NIGHT_ROCK.across.toFixed(2)}*(0.5+0.3*sin(vStationLampWorld.x/${CASTLE_NIGHT_ROCK.pools[0].toFixed(1)}+1.3)+0.2*sin(vStationLampWorld.x/${CASTLE_NIGHT_ROCK.pools[1].toFixed(1)}+vStationLampWorld.z/${CASTLE_NIGHT_ROCK.pools[1].toFixed(1)})));
   castleFall *= mix(${CASTLE_NIGHT_ROCK.below.toFixed(2)},1.0,smoothstep(${CASTLE_NIGHT_ROCK.crest[0].toFixed(1)},${CASTLE_NIGHT_ROCK.crest[1].toFixed(1)},vStationLampWorld.y)); // W31: brightest at the wall foot (CASTLE_NIGHT_ROCK.crest)` : ''}

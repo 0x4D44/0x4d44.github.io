@@ -627,6 +627,10 @@ export const CASTLE_BATTERY={line:[[-612,311],[-622,307.5],[-632,305],[-642,305]
   *  over it on a corbelled cone `corbel` m deep, under a conical cap `cap` m tall (`capTone` of the coping's tone). ASSUMED, after
   *  R-wv3-a (the Castle's bartizans on the north and west curtains). */
  bartizan:{at:[2,4,6] as readonly number[],r:1.1,sides:8,drum:2.6,over:.9,corbel:1.4,cap:2.4,capTone:.72}} as const;
+/** W35 C1 (both 27fa62cf city baselines: a "pale slot between walls", castle view x 921-933, y 385-412). MEASURED, a Node raycast: a
+ *  3.6 m gap between the battery's west end (-674.7, 295.5) and the mapped curtain's east end (-678.5, 297.1), roofs and grass behind. One
+ *  length of wall face closes it, a little under both copings (68-69 m), its top `deep` m. ASSUMED. */
+export const CASTLE_SLOT={line:[[-674.4,295.55],[-679,297.15]] as readonly [Pt,Pt],foot:57.5,top:67.9,deep:1.6} as const;
 export function castleBattery(b:Batch,ground:Ground):void{
  const L=CASTLE_BATTERY.line,pts:Pt[]=[],seg:number[]=[];
  for(let i=1;i<L.length;i++){const a=L[i-1],q=L[i],n=Math.max(1,Math.ceil(Math.hypot(q[0]-a[0],q[1]-a[1])/3));for(let k=0;k<n;k++){pts.push([a[0]+(q[0]-a[0])*k/n,a[1]+(q[1]-a[1])*k/n]);seg.push(i-1);}}
@@ -642,6 +646,10 @@ export function castleBattery(b:Batch,ground:Ground):void{
   else{P.push(p);N.push(normals[i]);H.push(level[i===pts.length-1?L.length-2:k]);}});
  const tops=P.map((p,i)=>({hi:H[i],lo:castleWallSection(ground,p,N[i],0).lo}));
  wallRun(b,P,N,tops,true,ground);
+ // W35 C1: the slot between the battery's end and the next curtain (CASTLE_SLOT), two quads
+ {const [[ax,az],[bx,bz]]=CASTLE_SLOT.line,y=CASTLE_SLOT.top,y0=CASTLE_SLOT.foot,w=CASTLE_SLOT.deep,G=CASTLE_COURSE.top,g:[number,number,number]=[G,G,G],l:[number,number,number]=[1,1,.98],u=Math.hypot(bx-ax,bz-az);
+  b.poly([[ax,y0,az],[bx,y0,bz],[bx,y,bz],[ax,y,az]],[[0,y0],[u,y0],[u,y],[0,y]],{facing:[0,0,-1],colors:[l,l,g,g]});
+  b.poly([[ax,y,az],[bx,y,bz],[bx,y,bz+w],[ax,y,az+w]],undefined,{facing:[0,1,0],color:g});}
  // the bartizans (wave 17), on the outer face (the lower ground's side)
  const B=CASTLE_BATTERY.bartizan,half=CASTLE_WALL.thickness/2;
  for(const j of B.at){const p=L[j],i=P.findIndex(q=>q[0]===p[0]&&q[1]===p[1]),n=N[i],y=Math.min(H[i],H[Math.min(H.length-1,i+1)]),so=ground.heightAt(p[0]+n[0]*(half+3),p[1]+n[1]*(half+3))<=ground.heightAt(p[0]-n[0]*(half+3),p[1]-n[1]*(half+3))?1:-1;
@@ -738,6 +746,11 @@ const cragColumn=(p:Pt)=>{const K=CRAG_COLUMNS,h=(k:number)=>cragHash(p[0],p[1],
  *  cells): two cells 14 and 15 m wide where the curtain behind bends (at -598, 340), their ledges running diagonally from one
  *  section to the next: the same fan, so the same fill; no scrub clump within `bare` (x, z, m) of them (wave 32's clumps on the face read as saucers). */
 export const CRAG_FAN={gap:10,step:4,row:3,at:[[-582,352],[-598,340]] as readonly Pt[],reach:4,bare:[-595,310,16],plain:10} as const;
+/** W35 C6 (both 27fa62cf city baselines: "scrub discs that seem to float off the rock", castle view 715,409; 745,448; 1173,473): the
+ *  clumps that stand clear of the rock in that view, left out by their place (x, z; MEASURED, a Node raycast from the frozen eye: the eleven
+ *  whose domes stand at or beside these places), within CRAG_SCRUB_OUT_REACH m. The rock's own map carries the scrub (waverley-w35-crag.ts). */
+export const CRAG_SCRUB_OUT:readonly Pt[]=[[-625,291.7],[-617.7,306],[-685.8,273.2],[-743,297.5],[-744.3,298],[-753.8,302.7],[-527.5,342.1],[-533,339.8]];
+export const CRAG_SCRUB_OUT_REACH=2.2;
 /** Wave 17 C1 (city scorer, w16 castle p1: the slab remnant at wv-castle-from-princes-st x 553-602, y 383-440, still (33,36,30), near-
  *  black with a straight edge at x 601, where the crag's lit faces read (50-55,52-54,44-46)): the crag's tone within `full` m (plan) of
  *  `at` (the slab's middle, MEASURED: its faces at -584..-568, 318..329) is lifted by `lift` (linear; pass 1's .6 read (43,46,40)), eased back to the crag's own over `fade`
@@ -796,7 +809,7 @@ function grid(b:Batch,G:V3[][],o:Pt,C:CragForm,scrub?:ClumpSink,P?:V3[][]):void{
    // pass 3 (scorer: "an evenly spaced grid of blob[s]"): each clump at a random point in its cell (bilinear), not the cell's centre
    const fu=hsh(67),fv=hsh(68),lerp=(a:V3,b:V3,t:number):V3=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t],at=lerp(lerp(m[0],m[1],fu),lerp(m[3],m[2],fu),fv);
    const F=C.clumpField;
-   if(!F){if(!(cols&&Math.hypot(c[0]-CRAG_FAN.bare[0],c[2]-CRAG_FAN.bare[1])<CRAG_FAN.bare[2])&&hsh(60)<(up>C.scrubUp?C.clumps:C.faceClumps))scrubClump(scrub,at,[o[0],0,o[1]],C,hsh);}
+   if(!F){if(!(cols&&(Math.hypot(c[0]-CRAG_FAN.bare[0],c[2]-CRAG_FAN.bare[1])<CRAG_FAN.bare[2]||CRAG_SCRUB_OUT.some(q=>Math.hypot(at[0]-q[0],at[2]-q[1])<CRAG_SCRUB_OUT_REACH)))&&hsh(60)<(up>C.scrubUp?C.clumps:C.faceClumps))scrubClump(scrub,at,[o[0],0,o[1]],C,hsh);}
    else{const f=clumpField(at[0],at[2],F.cell);if(f>=F.gap&&up>C.scrubUp){const g=Math.min(1,(f-F.gap)/(1-F.gap-.2)),k=F.grow[0]+(F.grow[1]-F.grow[0])*g;
     scrubClump(scrub,at,[o[0],0,o[1]],C,hsh,k);
     if(f>=F.satellite){const a=hsh(69)*Math.PI*2,r=(C.clumpR[0]+(C.clumpR[1]-C.clumpR[0])*hsh(62))/2*k*.7;scrubClump(scrub,[at[0]+Math.cos(a)*r,at[1]-r*.15,at[2]+Math.sin(a)*r],[o[0],0,o[1]],C,s=>hsh(s+40),k*.6);}}}}}

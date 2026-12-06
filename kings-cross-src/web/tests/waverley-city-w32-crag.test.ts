@@ -65,7 +65,9 @@ test('W32 C6 pass 2: no drawn scrub added (pass 1\'s cleft clumps read as green 
  const m=scene.group.getObjectByName('waverley-crag-scrub') as THREE.Mesh,g=m.geometry,tris=(g.index?g.index.count:g.attributes.position.count)/3;
  // MEASURED: 744 triangles on 8c4c42f5 (31 clumps); the wave-7 ledge clumps are decided on the face without its columns, so the same 31 grow
  // (own capture c9: decided on the moved face, they fell on new cells and two floated as saucers)
- assert.equal(tris,744,'BASE\'s clumps, no more and no fewer');
+ // re-pinned W35 (deliberately, the wave-35 brief and both 27fa62cf city baselines: "scrub discs that seem to float off the rock"): the eleven
+ // clumps standing clear of the rock in the castle view left out (CRAG_SCRUB_OUT), 744 to 480
+ assert.equal(tris,480,'BASE\'s clumps less the floating eleven, no more and no fewer');
  const crag=scene.group.getObjectByName('waverley-castle-crag') as THREE.Mesh,cg=crag.geometry;
  // re-pinned W33 (deliberately, the wave-33 brief: the left slab's two 14-15 m cells filled with sections, CRAG_FAN at -598, 340): 2992 to 3118
  assert.equal((cg.index?cg.index.count:cg.attributes.position.count)/3,3118,'MEASURED: 2992 and the W33 fan\'s 126 (the fans decided without the columns too)');
