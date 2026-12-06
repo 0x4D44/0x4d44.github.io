@@ -447,6 +447,24 @@ transformedNormal = normalize( normalize( transformedNormal ) + vec3( leafCorner
  m.customProgramCacheKey=()=>`${key}+${LEAF_SPRITES_KEY}`;
  return m;
 }
+/** W32 C3: a flowering shrub's blossom (waverley-city-ground.ts SHRUB_BLOOM), in its own draw's program: trusses on a `cell` m world
+ *  lattice (two octaves), the clump's leaves covered where the noise passes `cut` (eased over `soft`), so at most about `area` of the
+ *  shrub is in flower; the trusses `tone` (sRGB, near white, a pink tint), lit as the leaves are; the shrub's own density (its instance's
+ *  colour is the leaf tone, so the density rides on a seed per clump) from `dense[0]` to `dense[1]` of the cover. Faded to the dark
+ *  leaves after dark. ASSUMED (R-wv3-a; the W28 landing scorer's "sparse pale flecks under 20% of the shrub area"). */
+export const LEAF_BLOOM={cell:.42,cut:.66,soft:.06,area:.2,tone:[.93,.86,.88] as const,dense:[.6,1] as const} as const;
+export const LEAF_BLOOM_KEY='waverley-leaf-bloom';
+export function leafBloom<M extends THREE.Material>(m:M):M{
+ const before=m.onBeforeCompile,key=m.customProgramCacheKey(),B=LEAF_BLOOM,f=(v:number)=>v.toFixed(3);
+ m.onBeforeCompile=(sh,r)=>{before.call(m,sh,r);
+  sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+ // W32 C3: blossom trusses over the leaves (LEAF_BLOOM)
+ { float bloomN = 0.65 * leafNoise( vLeafW / ${f(B.cell)} + 2.3 ) + 0.35 * leafNoise( vLeafW / ${f(B.cell*.45)} + 8.1 );
+  float bloomK = smoothstep( ${f(B.cut)}, ${f(B.cut+B.soft)}, bloomN ) * mix( ${f(B.dense[0])}, ${f(B.dense[1])}, vLeafSeed ) * ( 1.0 - clamp( uLeafNight, 0.0, 1.0 ) );
+  diffuseColor.rgb = mix( diffuseColor.rgb, pow( vec3( ${B.tone.map(f).join(', ')} ), vec3( 2.2 ) ), bloomK ); }`);};
+ m.customProgramCacheKey=()=>`${key}+${LEAF_BLOOM_KEY}`;
+ return m;
+}
 /** W8 C3 (scorer: R-wv3-a shows light trunks, the birch at its centre; ours were one dark brown, 0x4a3f33, lost in shade): bark tones
  *  (sRGB) and shares: the grey-brown of sycamore and lime, the paler grey of beech, and the white of birch. ASSUMED from R-wv3-a. */
 /** W22 C3 (city scorer, d2579a64: the near trunks read grey-violet; R-wv3-a's limes and sycamores are dark grey-brown in the shade of

@@ -1,0 +1,94 @@
+// Waverley wave 32, city (C3; both city baselines on 8c4c42f5): the castle view's park crowns hung low, broken into lit masses and shaded
+// hollows, over a lawn-edge shrub band in flower; the Scott view's lawn keeping faint near mown bands, its near path flowing into the
+// branch, and its East crowns' clump rims round and frayed (web/src/waverley-city-ground.ts CROWN_LOW via crownLow, SHRUB_BLOOM,
+// LAWN_MOWN_EAST_NEAR, SCOTT_PATH_TRIM; waverley-city-trees.ts CROWN_LOW, CROWN_LOBES_TONE, LEAF_BLOOM, EAST_RIM).
+import test,{after} from 'node:test';
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import {buildWaverleyScene} from '../src/waverley-scene.ts';
+import * as G from '../src/waverley-city-ground.ts';
+import * as Tr from '../src/waverley-city-trees.ts';
+import {unpackWaverleyScene} from '../../core/waverley-data.ts';
+import sceneFile from '../src/data/waverley-scene.json' with {type:'json'};
+
+const scene=buildWaverleyScene({lighting:false}),data=unpackWaverleyScene(sceneFile),T=scene.terrain;
+after(()=>scene.dispose());
+const X=(o:unknown)=>o as Record<string,unknown>;
+const trees=G.placeTrees(T,new G.Footprints([...data.buildings,...data.roofs].map(b=>b.outer)));
+const program=(m:THREE.Material)=>{const sh={vertexShader:THREE.ShaderLib.lambert.vertexShader,fragmentShader:THREE.ShaderLib.lambert.fragmentShader,uniforms:{} as Record<string,THREE.IUniform>};
+ m.onBeforeCompile(sh as never,undefined as never);return sh;};
+const mesh=(name:string)=>{const m=scene.group.getObjectByName(name) as THREE.Mesh|undefined;assert.ok(m,name);return m;};
+
+test('W32 C3: a castle-side park crown reaches down to a fifth of its tree, its top held',()=>{
+ const L=X(Tr).CROWN_LOW as typeof Tr.CROWN_LOW|undefined;assert.ok(L,'CROWN_LOW');
+ assert.ok(L.foot>=.15&&L.foot<=.3,'CROWN_LOW.foot');
+ // a broad crown (the w31 belt's flat heads): centre 11.6, half-height 5.8 over ground 0 on a 20 m tree
+ const r=Tr.crownLow(11.6,5.8,0,20);assert.ok(r.h>5.8,'deepened');
+ assert.ok(Math.abs(r.c+L.top*r.h-(11.6+L.top*5.8))<1e-9,'its top held');
+ assert.ok(Math.abs(r.c-L.bottom*r.h-L.foot*20)<1e-9,'its clumps down to the foot');
+ // a crown already reaching lower is left alone
+ assert.deepEqual(Tr.crownLow(8,8,0,20),{h:8,c:8});
+ // drawn: every park tree (BELT_CANOPY) in the garden crowns' draw reaches its foot
+ const parks=trees.filter(t=>t.canopy),m=mesh('waverley-garden-crowns') as THREE.InstancedMesh,M=new THREE.Matrix4(),p=new THREE.Vector3(),q=new THREE.Quaternion(),s=new THREE.Vector3();
+ let n=0;for(let i=0;i<m.count;i++){m.getMatrixAt(i,M);M.decompose(p,q,s);const t=parks.find(t=>Math.hypot(t.x-p.x,t.z-p.z)<1e-3);if(!t)continue;n++;
+  assert.ok(p.y-L.bottom*s.y<=t.y+L.foot*t.height+1e-3,`park tree at (${t.x.toFixed(0)}, ${t.z.toFixed(0)}): clumps from ${(p.y-L.bottom*s.y-t.y).toFixed(1)} m of ${t.height.toFixed(1)}`);}
+ assert.equal(n,parks.length);
+});
+
+test('W32 C3: a castle-side crown\'s clumps take lit masses and shaded hollows by day',()=>{
+ const K=X(Tr).CROWN_LOBES_TONE as typeof Tr.CROWN_LOBES_TONE|undefined;assert.ok(K,'CROWN_LOBES_TONE');
+ assert.ok(K.lit>1&&K.shade<1&&(K.lit+K.shade)/2>.9&&(K.lit+K.shade)/2<1.05,'the canopy\'s mean tone about kept');
+ const sh=program(mesh('waverley-garden-crowns').material as THREE.Material);
+ assert.ok(sh.vertexShader.includes(`vLeafLobe = leafNoiseV( leafC / ${K.cell.toFixed(3)} + 5.7 );`),'a lobe per clump centre');
+ const fs=sh.fragmentShader,at=fs.indexOf('W32 C3: the crown\'s lit masses');
+ assert.ok(at>fs.indexOf('if ( vLeafCastle > 0.5 ) {'),'castle-side crowns only');
+ assert.ok(fs.slice(at,at+600).includes('1.0 - clamp( uLeafNight, 0.0, 1.0 )'),'by day only');
+});
+
+test('W32 C3: the lawn-edge shrubs part in flower, flecked in their own draw, their leaf tone kept (W28 pass 2)',()=>{
+ const B=X(G).SHRUB_BLOOM as typeof G.SHRUB_BLOOM|undefined;assert.ok(B,'SHRUB_BLOOM');
+ const band=trees.filter(t=>t.tone===G.GARDEN_FOOT.band.tone),bloom=trees.filter(t=>t.bloom!==undefined);
+ assert.ok(bloom.length>=.35*band.length,`${bloom.length} in flower`);
+ assert.ok(bloom.every(t=>t.tone===G.GARDEN_FOOT.band.tone||t.tone===G.ROCK_FOOT.bank.tone),'only the rhododendron and rock-foot banks');
+ assert.ok(bloom.filter(t=>t.tone===G.ROCK_FOOT.bank.tone).every(t=>t.y<G.GARDEN_FOOT.band.to+1e-6),'the rock-foot bank\'s lowest only');
+ const m=mesh('waverley-bloom-shrubs') as THREE.InstancedMesh;assert.equal(m.count,bloom.length);
+ const c=new THREE.Color();for(let i=0;i<m.count;i++){m.getColorAt(i,c);const t=G.GARDEN_FOOT.band.tone,r=G.ROCK_FOOT.bank.tone;
+  assert.ok([t,r].some(k=>Math.abs(c.r-k[0]*.85)<1e-4&&Math.abs(c.g-k[1]*.85)<1e-4),'the dark leaf tone');}
+ const L=X(Tr).LEAF_BLOOM as typeof Tr.LEAF_BLOOM|undefined;assert.ok(L,'LEAF_BLOOM');
+ assert.ok(L.area<=.2&&L.tone.every(v=>v>.8)&&L.tone[0]>L.tone[1],'sparse near-white pink flecks');
+ const fs=program(m.material as THREE.Material).fragmentShader;
+ assert.ok(fs.includes('W32 C3: blossom trusses over the leaves (LEAF_BLOOM)')&&fs.includes('( 1.0 - clamp( uLeafNight, 0.0, 1.0 ) )'),'flecked, by day');
+ assert.ok(!program(mesh('waverley-tree-crowns').material as THREE.Material).fragmentShader.includes('LEAF_BLOOM'),'not the other crowns');
+});
+
+test('W32 C3: the East lawn keeps faint mown bands near the Scott eye',()=>{
+ const N=X(G).LAWN_MOWN_EAST_NEAR as typeof G.LAWN_MOWN_EAST_NEAR|undefined;assert.ok(N,'LAWN_MOWN_EAST_NEAR');
+ // the lead's 8-12% alternation (W26 pass 2): (1 + a) / (1 - a) for a = east.amp x keep
+ const a=G.LAWN_MOWN.east.amp*N.keep;assert.ok((1+a)/(1-a)>=1.08&&(1+a)/(1-a)<=1.14,`alternation ${((1+a)/(1-a)).toFixed(3)}`);
+ assert.ok(N.px[0]<N.px[1]&&N.px[1]<G.LAWN_MOWN.east.near[0],'faded again by the eye');
+ const fs=program(mesh('waverley-ground-cover').material as THREE.Material).fragmentShader;
+ assert.ok(fs.includes('float mownSq0 = mownSq;')&&fs.indexOf('float mownSq0 = mownSq;')<fs.indexOf('mownSq = mix( 0.5, mownSq, smoothstep('),'the band kept before the near fades');
+ assert.ok(fs.includes(`mownSq = mix( mownSq, 0.5 + ( mownSq0 - 0.5 ) * ${N.keep.toFixed(3)}, mownEastN *`),'East only, after them');
+});
+
+test('W32 C3: the Scott view\'s near path flows into its branch; the stretch past it is not drawn',()=>{
+ const P=X(G).SCOTT_PATH_TRIM as typeof G.SCOTT_PATH_TRIM|undefined;assert.ok(P,'SCOTT_PATH_TRIM');
+ const segs=G.gardenPathSegments(),F=G.SCOTT_PATH_BRANCH.from;
+ const on=(x:number,z:number,a:readonly number[],b:readonly number[])=>{const dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz)));return Math.hypot(x-a[0]-t*dx,z-a[1]-t*dz);};
+ const inside=(x:number,z:number)=>Math.min(on(x,z,F,P.corner),on(x,z,P.corner,P.until))<.5&&Math.hypot(x-F[0],z-F[1])>.1;
+ // MEASURED on 8c4c42f5 (Node): the near leg to (-144.6, -23.2) and the corner's three curve pieces to (-127.7, -29.5) were drawn
+ for(const [ax,az,bx,bz]of segs)assert.ok(!(inside(ax,az)&&inside(bx,bz))&&!inside((ax+bx)/2,(az+bz)/2),`segment (${ax.toFixed(1)}, ${az.toFixed(1)})-(${bx.toFixed(1)}, ${bz.toFixed(1)}) on the trimmed stretch`);
+ const ends=segs.filter(([ax,az,bx,bz])=>Math.hypot(ax-F[0],az-F[1])<1e-6||Math.hypot(bx-F[0],bz-F[1])<1e-6);
+ assert.equal(ends.length,2,'the near path and the branch meet at its start');
+ assert.ok(segs.some(([ax,az,bx,bz])=>Math.hypot(ax-P.until[0],az-P.until[1])<.1||Math.hypot(bx-P.until[0],bz-P.until[1])<.1),'the far leg still drawn from the crest');
+});
+
+test('W32 C3: an East crown\'s clump rims stay inside their quads, round, and fray further out',()=>{
+ const E=X(Tr).EAST_RIM as typeof Tr.EAST_RIM|undefined;assert.ok(E,'EAST_RIM');
+ assert.ok(E.max<1&&E.inset>0&&E.grow>1&&E.grow<1.3,'EAST_RIM');
+ const sh=program(mesh('waverley-tree-crowns').material as THREE.Material);
+ assert.ok(sh.vertexShader.includes(`leafK *= mix( 1.0, ${E.grow.toFixed(3)}, vLeafEast );`),'the clumps grown');
+ assert.ok(sh.fragmentShader.includes(`leafE = mix( leafE, min( leafE - ${E.inset.toFixed(3)}, ${E.max.toFixed(3)} - length( vLeafUV ) ), vLeafEast );`),'inside the quad');
+ assert.ok(sh.fragmentShader.indexOf('leafE = mix( leafE, min(')<sh.fragmentShader.indexOf('leafAlpha = clamp( 0.5 + leafE /'),'before the coverage ramp');
+ assert.ok(sh.fragmentShader.includes('W32 C3: the East crowns\' far clumps frayed too'),'frayed further out');
+});
