@@ -89,9 +89,15 @@ export function handGeometry(): THREE.BufferGeometry {
 }
 
 interface Placed { dial: ClockDial; world: THREE.Matrix4 }
+/** What an object hangs on `userData.sceneTime` to be told the scene time (epoch ms) each frame its scene is on show. */
+export type SceneTimeHook = (sceneMs: number) => void;
 
 export interface Clocks {
-  /** Turn the hands of `scene` to the scene time `sceneMs` (epoch ms); draws nothing for a scene with no dials. Call once a frame with the scene on show. */
+  /**
+   * Turn the hands of `scene` to the scene time `sceneMs` (epoch ms); draws nothing for a scene with no dials. Call once a frame with the scene on show.
+   * Waverley wave 30: also calls every `object.userData.sceneTime` (a SceneTimeHook) in the scene with that time, so a display the scene
+   * declares (Waverley's departure boards, waverley-station-textures.ts) shows the scene's time as the dials do.
+   */
   frame(scene: THREE.Object3D, sceneMs: number): void;
   /** the hands' mesh in a scene, if it has dials */
   hands(scene: THREE.Object3D): THREE.InstancedMesh | null;
@@ -104,7 +110,7 @@ export function createClocks(): Clocks {
   // black hands (hist-c: "black Roman numerals and hands"), unlit like the Midland's dial so they read on it at night; pulled forward like the dial is
   const material = new THREE.MeshBasicMaterial({ color: 0x1d1b18, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
   const watch = createAdditionsWatch();
-  const scenes = new Map<THREE.Object3D, { mesh: THREE.InstancedMesh | null; placed: Placed[]; carriers: THREE.Object3D[] }>();
+  const scenes = new Map<THREE.Object3D, { mesh: THREE.InstancedMesh | null; placed: Placed[]; carriers: THREE.Object3D[]; hooks: SceneTimeHook[] }>();
   const m = new THREE.Matrix4();
   const under = (o: THREE.Object3D, root: THREE.Object3D): boolean => { for (let p: THREE.Object3D | null = o; p; p = p.parent) if (p === root) return true; return false; };
 
@@ -112,7 +118,9 @@ export function createClocks(): Clocks {
     const old = scenes.get(root);
     const placed: Placed[] = [];
     const carriers: THREE.Object3D[] = [];
+    const hooks: SceneTimeHook[] = [];
     root.traverse((o) => {
+      if (typeof o.userData.sceneTime === 'function') { hooks.push(o.userData.sceneTime as SceneTimeHook); carriers.push(o); }
       const dials = o.userData.clockDials as ClockDial[] | undefined;
       if (!dials?.length) return;
       o.updateWorldMatrix(true, false);
@@ -120,7 +128,7 @@ export function createClocks(): Clocks {
       for (const dial of dials) placed.push({ dial, world: o.matrixWorld.clone() });
     });
     const same = old && old.placed.length === placed.length && old.placed.every((p, i) => p.dial === placed[i]?.dial && p.world.equals((placed[i] as Placed).world));
-    if (same) { old.carriers = carriers; return; }
+    if (same) { old.carriers = carriers; old.hooks = hooks; return; }
     if (old?.mesh) { old.mesh.removeFromParent(); old.mesh.dispose(); }
     let mesh: THREE.InstancedMesh | null = null;
     if (placed.length) {
@@ -130,7 +138,7 @@ export function createClocks(): Clocks {
       mesh.castShadow = false;
       root.add(mesh);
     }
-    scenes.set(root, { mesh, placed, carriers });
+    scenes.set(root, { mesh, placed, carriers, hooks });
   };
 
   return {
@@ -138,6 +146,7 @@ export function createClocks(): Clocks {
       const known = scenes.get(scene);
       if (watch(scene) || !known || known.carriers.some((o) => !under(o, scene))) scan(scene);
       const s = scenes.get(scene);
+      for (const hook of s?.hooks ?? []) hook(sceneMs);
       if (!s?.mesh) return;
       const memo = new Map<number, { hour: number; minute: number }>();
       s.placed.forEach(({ dial, world }, i) => {

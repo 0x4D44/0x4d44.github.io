@@ -304,6 +304,46 @@ export function boardAtlasUV(n?:number):[number,number,number,number]{
  const i=n-1,x=(i%10)*A.cell[0],y=A.cellsTop+Math.floor(i/10)*A.cell[1];
  return [x/W,1-(y+A.cell[1])/H,(x+A.cell[0])/W,1-y/H];
 }
+/**
+ * Wave 30, S4 (station baseline 4a847bfc s1: "the large board shows fixed times from 10:04 to 10:36 in both the noon and 22:00 captures",
+ * wv-platform-5-west x 1150-1280, y 70-155): the board lists the next WAVERLEY_DEPARTURES.rows departures after the scene's time (UK
+ * local time), from a made-up hourly pattern (`pattern`: minutes past the hour, destination, platform). No timetable or Network Rail data:
+ * the pattern is synthetic and generic, its places only the kind of destinations Waverley serves. None leave between `quiet[0]` and
+ * `quiet[1]` o'clock, so a board after midnight shows the first of the morning. One service a board is `late` minutes late, the
+ * `lateRow`-th. ASSUMED.
+ */
+export const WAVERLEY_DEPARTURES={rows:5,quiet:[0,6] as readonly number[],late:3,lateRow:2,
+ pattern:[[0,'London',5],[4,'Glasgow',12],[12,'Aberdeen',7],[18,'Dunblane',14],[21,'North Berwick',3],[30,'Glasgow',13],[36,'Dundee',19],[42,'Tweedbank',8],[45,'Inverness',6],[50,'Helensburgh',11]] as readonly (readonly [number,string,number])[]} as const;
+/** The board's time before the scene first tells it one (clocks.ts SceneTimeHook): 10:00 UK time, as the board read before wave 30. */
+export const WAVERLEY_BOARD_DEFAULT_MS=Date.UTC(2026,0,15,10,0);
+const BOARD_CLOCK=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',hour:'numeric',minute:'numeric',hourCycle:'h23'});
+/** The departures the board shows at scene time `ms` (epoch ms): [time, destination, platform, status] for each row. */
+export function waverleyDepartures(ms:number):string[][]{
+ const D=WAVERLEY_DEPARTURES,f:Record<string,number>={};for(const p of BOARD_CLOCK.formatToParts(ms))if(p.type!=='literal')f[p.type]=Number(p.value);
+ const now=(f.hour??0)*60+(f.minute??0),hm=(m:number)=>`${String(Math.floor(m/60)%24).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`,rows:string[][]=[];
+ for(let t=now+1;rows.length<D.rows&&t<now+1+48*60;t++){const h=Math.floor(t/60)%24,m=t%60;if(h>=D.quiet[0]!&&h<D.quiet[1]!)continue;
+  const s=D.pattern.find(p=>p[0]===m);if(!s)continue;
+  rows.push([hm(t),s[1],String(s[2]),rows.length===D.lateRow?`Exp ${hm(t+D.late)}`:'On time']);}
+ return rows;
+}
+let boardCanvas:CanvasRenderingContext2D|undefined,boardShown='';
+/** Paint the board's rows into the atlas's board rectangle (amber on black). */
+function paintBoardRows(g:CanvasRenderingContext2D,rows:readonly (readonly string[])[]):void{
+ const [bx,by,bw,bh]=BOARD_ATLAS.board;g.fillStyle='#0b0c0d';g.fillRect(bx,by,bw,bh);
+ g.textBaseline='middle';const lh=bh/(WAVERLEY_DEPARTURES.rows+.6);
+ g.fillStyle='#f39a2c';g.font=`bold ${Math.round(lh*.62)}px monospace`;
+ rows.forEach((r,i)=>{const y=by+lh*(i+.8);g.fillText(r[0]!,bx+24,y);g.fillText(r[1]!,bx+190,y);g.fillText(r[2]!,bx+700,y);g.fillText(r[3]!,bx+790,y);});
+ g.fillStyle='rgba(243,154,44,0.35)';g.fillRect(bx+16,by+lh*.3,bw-32,3);
+ boardShown=JSON.stringify(rows);
+}
+/** The boards' clocks.ts SceneTimeHook: repaint the departures when the scene's time changes what they list (at most once a minute). */
+let boardMinute=NaN;
+export function setWaverleyBoardTime(ms:number):void{
+ if(!boardCanvas||!boardCache||Math.floor(ms/60000)===boardMinute)return;
+ boardMinute=Math.floor(ms/60000);
+ const rows=waverleyDepartures(ms),key=JSON.stringify(rows);if(key===boardShown)return;
+ paintBoardRows(boardCanvas,rows);boardCache.needsUpdate=true;
+}
 let boardCache:THREE.CanvasTexture|null|undefined;
 /** The atlas as a texture; null in Node. Cached (one per page). */
 export function boardTexture():THREE.CanvasTexture|null{
@@ -311,13 +351,7 @@ export function boardTexture():THREE.CanvasTexture|null{
  boardCache=null;
  if(typeof document==='undefined')return null;
  const A=BOARD_ATLAS,c=document.createElement('canvas');[c.width,c.height]=A.px;const g=c.getContext('2d');if(!g)return null;
- const [bx,by,bw,bh]=A.board;g.fillStyle='#0b0c0d';g.fillRect(bx,by,bw,bh);
- // Synthetic departures (no real data): time, destination, platform, status.
- const rows=[['10:04','Glasgow','12','On time'],['10:12','Aberdeen','7','On time'],['10:21','North Berwick','3','Exp 10:24'],['10:30','London','5','On time'],['10:36','Dundee','19','On time']];
- g.textBaseline='middle';const lh=bh/(rows.length+.6);
- g.fillStyle='#f39a2c';g.font=`bold ${Math.round(lh*.62)}px monospace`;
- rows.forEach((r,i)=>{const y=by+lh*(i+.8);g.fillText(r[0],bx+24,y);g.fillText(r[1],bx+190,y);g.fillText(r[2],bx+700,y);g.fillText(r[3],bx+790,y);});
- g.fillStyle='rgba(243,154,44,0.35)';g.fillRect(bx+16,by+lh*.3,bw-32,3);
+ boardCanvas=g;paintBoardRows(g,waverleyDepartures(WAVERLEY_BOARD_DEFAULT_MS));
  for(let n=1;n<=A.numbers;n++){
   const i=n-1,x=(i%10)*A.cell[0],y=A.cellsTop+Math.floor(i/10)*A.cell[1],[w,h]=A.cell;
   g.fillStyle='#1f4a96';g.fillRect(x,y,w,h);g.strokeStyle='#f4f4f0';g.lineWidth=5;g.strokeRect(x+7,y+7,w-14,h-14);
