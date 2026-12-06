@@ -42,7 +42,11 @@ export const NB_STANDARD = {
  *  545-610 y 150-360; R-wv1-a shows painted iron with a sheen): by day only (off by NB_LANTERN_NIGHT, the night as before) the iron takes
  *  the painted `day` tone, so its sunlit and shaded faces part, and a `sheen` of the sky on the faces turned across the eye (grazing),
  *  so each shaft carries a lit edge. ASSUMED, tuned from captures. */
-export const NB_IRON_DAY = { day: 0x4b5258, sheen: 0.09 } as const;
+// Pass 2 (both p1 landing scorers: the far standards faded into sky and stone, wv-waverley-bridge-east x 1095-1105 y 350-385 darkest
+// 46,54,63 against BASE's 11,14,18; wv-calton-hill-panorama, wv-overview, wv-north-bridge-west x ~1130): the painted tone and sheen
+// only on standards within `fade[0]` m of the eye, gone by `fade[1]` (F3's near standards stand 70-100 m off, its far ones 160 m), so a
+// far standard keeps BASE's black iron. ASSUMED, from the F3 camera's distances.
+export const NB_IRON_DAY = { day: 0x4b5258, sheen: 0.09, fade: [100, 140] as readonly number[] } as const;
 
 /** A square frustum about the y axis from `y0` (half-width `h0`) to `y1` (`h1`), its four sides only, centred at x `cx`. */
 function frustum(b: Batch, cx: number, y0: number, y1: number, h0: number, h1: number, color: Rgb): void {
@@ -125,10 +129,10 @@ export function northBridgeStandards(spots: readonly LampSpot[]): THREE.Instance
 }
 
 
-/** Wave 29 (NB_IRON_DAY): the iron's day tone, `nbIron` 1 on iron by day and 0 at night (also gates the sheen). */
+/** Wave 29 (NB_IRON_DAY): the iron's day tone, `nbIron` 1 on near iron by day and 0 at night or far off (also gates the sheen). */
 export const nbIronDayGlsl = (iron: readonly number[], day: readonly number[]): string => {
   const v3 = (c: readonly number[]) => `vec3(${c.map((v) => v.toFixed(5)).join(',')})`;
-  return `float nbIron = (1.0-step(0.002,length(vColor.rgb - ${v3(iron)})))*(1.0-smoothstep(0.0,${NB_LANTERN_NIGHT.toFixed(2)},uNbLanternNight));\ndiffuseColor.rgb = mix(diffuseColor.rgb, ${v3(day)}, nbIron);`;
+  return `float nbIron = (1.0-step(0.002,length(vColor.rgb - ${v3(iron)})))*(1.0-smoothstep(0.0,${NB_LANTERN_NIGHT.toFixed(2)},uNbLanternNight))*(1.0-smoothstep(${NB_IRON_DAY.fade[0]!.toFixed(1)},${NB_IRON_DAY.fade[1]!.toFixed(1)},length(vViewPosition)));\ndiffuseColor.rgb = mix(diffuseColor.rgb, ${v3(day)}, nbIron);`;
 };
 /** The night level over which the lanterns' glass is left out (the halos are visible from 0.01 on; ASSUMED). */
 export const NB_LANTERN_NIGHT = 0.05;

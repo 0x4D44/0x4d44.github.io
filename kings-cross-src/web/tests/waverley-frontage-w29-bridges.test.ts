@@ -23,11 +23,14 @@ test('wave 29 F3: by day the standards\' iron takes a painted tone and a sheen a
  assert.ok(luma(NB_STANDARD.glass)>.5,'pale glass');
  assert.ok(luma(NB_IRON_DAY.day)>3*luma(NB_STANDARD.iron)&&luma(NB_IRON_DAY.day)<.12&&NB_IRON_DAY.sheen>0,'painted dark iron, not black');
  const iron=rgb(NB_STANDARD.iron),day=rgb(NB_IRON_DAY.day);
- const run=(c:readonly number[],level:number)=>{const vars={vColor:[...c],diffuseColor:[...c,1],uNbLanternNight:level};const out=new Glsl('').run(nbIronDayGlsl(iron,day),{vars});return {rgb:vars.diffuseColor as number[],iron:out.nbIron as number};};
+ const run=(c:readonly number[],level:number,far=70)=>{const vars={vColor:[...c],diffuseColor:[...c,1],uNbLanternNight:level,vViewPosition:[0,0,far]};const out=new Glsl('').run(nbIronDayGlsl(iron,day),{vars});return {rgb:vars.diffuseColor as number[],iron:out.nbIron as number};};
  assert.deepEqual(run(iron,0).rgb.slice(0,3).map(v=>+v.toFixed(5)),day.map(v=>+v!.toFixed(5)),'the day tone on iron');
  assert.equal(run(iron,NB_LANTERN_NIGHT).iron,0,'none at night');
  assert.deepEqual(run(iron,1).rgb.slice(0,3),[...iron],'the night iron unchanged');
  assert.equal(run(rgb(NB_STANDARD.glass),0).iron,0,'the glass is not iron');
+ // pass 2 (the p1 landing scorers: far standards faded into the sky): BASE's black iron past fade[1] m, the day tone near
+ assert.deepEqual(run(iron,0,NB_IRON_DAY.fade[1]!+1).rgb.slice(0,3),[...iron],'far iron black as BASE');
+ assert.ok(run(iron,0,NB_IRON_DAY.fade[0]!).iron===1&&NB_IRON_DAY.fade[0]!>=90&&NB_IRON_DAY.fade[1]!<=150,'near standards painted, gone by 150 m');
  const h=(x:number,z:number)=>scene.terrain.heightAt(x,z),lamps=await loadWaverleyLamps(h,false,scene.group);
  try{
   const st=lamps.group.getObjectByName('north-bridge-lamp-standards') as THREE.InstancedMesh;
