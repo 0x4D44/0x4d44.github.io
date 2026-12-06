@@ -327,7 +327,7 @@ if (abs(vStationLampNormal.x) > 0.10 && uStationLampSnow < 1.0) {
  *  x -55 to 308), from `lo` of itself at `from` m in to all of it at `to` m in: the glass over the outer wall sees the least of the lit
  *  platforms below, the glass over the middle of the station the most, so the near slopes darken toward their outer edge. After the
  *  wave 29 bars, its own block. Night program only. ASSUMED. */
-export const WAVERLEY_W32_ROOF_EDGE = { edge: [58.3, -0.2737] as const, from: 2, to: 20, lo: .5 } as const;
+export const WAVERLEY_W32_ROOF_EDGE = { edge: [58.3, -0.2737] as const, from: 0, to: 30, lo: .35 } as const; // pass 2 (own n1 capture: 2-20 m / 0.5 left the slopes past 20 m in, x 960-1250, unchanged and the grade faint)
 export function w32RoofEdgeGrade(): string {
   const E = WAVERLEY_W32_ROOF_EDGE;
   return `// waverley-roof-w32-edge-begin (wave 32, WAVERLEY_W32_ROOF_EDGE)
@@ -532,12 +532,12 @@ export const STEPS_POOL = {spread:[.3,.12], floor:.10, peak:1.6, fall:3.2} as co
 export const STEPS_WALL_FILL = .35;
 /** Wave 32, F5 night (frontage baselines 8c4c42f5: "wv-waverley-steps' left ashlar wall a near-uniform bright cream wash, x 0-720 y 0-500";
  *  MEASURED on BASE: luma 85-195 there at 22:00 against 124-145 at noon, the near pier brighter than noon): on the wall's stone only (its
- *  skin, arris, surround and joint vertex colours, STEPS_COLOURS) the canopy lamps' pools (stepsPoolGain's light, and the scene's cut fill)
+ *  skin, arris, surround, joint and window-bar vertex colours, STEPS_COLOURS; pass 2, own n1 capture: the bars left out read as bright crosses on the dimmed stone) the canopy lamps' pools (stepsPoolGain's light, and the scene's cut fill)
  *  are taken to `level`, and fall a further `low` of the way to dark over `fall` m down from the lamps' line, so the stone is lit from the
  *  lamps at its head and dims down the wall and between the pools, under its noon level everywhere. Night program only. ASSUMED. */
 export const WAVERLEY_W32_STEPS_SKIN = { level: .55, low: .6, fall: 2.5 } as const;
 export function w32StepsSkinGrade(): string {
-  const G = WAVERLEY_W32_STEPS_SKIN, tones = [STEPS_COLOURS.skin, STEPS_COLOURS.skinArris, STEPS_COLOURS.skinSurround, STEPS_COLOURS.skinJoint]
+  const G = WAVERLEY_W32_STEPS_SKIN, tones = [STEPS_COLOURS.skin, STEPS_COLOURS.skinArris, STEPS_COLOURS.skinSurround, STEPS_COLOURS.skinJoint, STEPS_COLOURS.skinBar]
     .map(h => `step(length(vColor.rgb-vec3(${rgb(h).map(v => v.toFixed(5)).join(',')})),0.002)`).join('+');
   return `// waverley-w32-steps-skin-begin (WAVERLEY_W32_STEPS_SKIN)
 #ifdef USE_COLOR
@@ -727,7 +727,7 @@ totalEmissiveRadiance *= 1.0-${glsl(N.ornament)}*uStationLampLevel*hallOrn;
  *  compartment and the 8 pendants, at their modelled heights): far from every globe its light (the scene's and the station's warm fill)
  *  falls to `dark`, and near one it gains a warm pool, `gain` over the paint in the halo's warm white (WAVERLEY_HALL_NIGHT.halo.colour),
  *  so the ceiling reads lit from the globes and darker away from them. Night program only (the patch's night diffuse hook). ASSUMED. */
-export const WAVERLEY_W32_HALL_CEILING = { from: 6.9, sigma: 1.5, dark: .45, gain: .5 } as const;
+export const WAVERLEY_W32_HALL_CEILING = { from: 6.9, sigma: .9, dark: .4, gain: .12 } as const; // pass 2 (own n1 capture: sigma 1.5 / gain 0.5 lit the whole dome surround, the hall box's luma median 20 -> 49)
 export function w32HallCeiling(floor:number):string {
   const C = WAVERLEY_W32_HALL_CEILING, H = WAVERLEY_HALL, k = glsl(1/(2*C.sigma*C.sigma));
   const ly = floor+H.height-H.beamDepth-.04-H.lampDrop-H.globeRadius, gy = floor+H.height-H.pendantDrop-.05-H.globeRadius;
