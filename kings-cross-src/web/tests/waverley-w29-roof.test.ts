@@ -1,4 +1,4 @@
-// Wave 29, station roof (station baselines 47e0174d s1 and s2): far bars on the glazing, glazed gables, dark gutters, lit bars on
+// Wave 29, station roof (station baselines 47e0174d s1 and s2): far bars on the glazing, glazed gables, lit bars on
 // dark glass at night, paler steel and brighter glass from below, and the bridge cut-out screens cut to a fascia strip.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import {unpackWaverleyScene} from '../../core/waverley-data.ts';
 import {WAVERLEY_FOOTBRIDGE_FOOTPRINTS,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_STATION_ROOF_ID,waverleyStationRoof} from '../src/waverley-station.ts';
 import {waverleyStationPlan,waverleyStructureBatches,WAVERLEY_W7_IRON_GLOW,WAVERLEY_W7_IRON_NIGHT,WAVERLEY_W29_CUT_SCREEN} from '../src/waverley-station-structure.ts';
-import {addGableFaces,addRoofSheen,addStripGrating,WAVERLEY_ROOF_GRATE,WAVERLEY_W29_GABLE_GLAZING,WAVERLEY_W29_GLASS,WAVERLEY_W29_GUTTER,WAVERLEY_W29_UNDERSIDE_SKY} from '../src/waverley-roof.ts';
+import {addGableFaces,addRoofSheen,WAVERLEY_W29_GABLE_GLAZING,WAVERLEY_W29_GLASS,WAVERLEY_W29_UNDERSIDE_SKY} from '../src/waverley-roof.ts';
 import {WAVERLEY_GABLE_FACE} from '../src/waverley-station-textures.ts';
 import * as night from '../src/waverley-night.ts';
 import {DERIVATIVES,Glsl} from './glsl.ts';
@@ -55,13 +55,6 @@ test('W29 defect: the bridge cut-out screens stop at a fascia strip, so no slab 
  let n=0,top=0;for(let i=0;i<p.length;i+=3)if(Math.abs(p[i]!-138)<2&&p[i+2]!>-10&&p[i+2]!<2){n++;top=Math.max(top,p[i+1]!);}
  assert.ok(n>0,'the North Bridge east cut-out screen is still there');
  assert.ok(top<=WAVERLEY_W29_CUT_SCREEN.top+1e-9,`it rises to ${top} m, not to the glazing`);
-});
-
-test('W29 S1 gutters: far off the walkway grating\'s lift falls back to about the strip\'s own tone',()=>{
- const m=new THREE.MeshLambertMaterial();addStripGrating(m);const block=between(compile(m).fragmentShader,'waverley-roof-grate'),G=WAVERLEY_ROOF_GRATE;
- const mean=(1+(G.gain-1)*G.width/G.spacing)*(1+(G.seamGain-1)*G.seamWidth/G.seam),k=WAVERLEY_W29_GUTTER.far/mean;
- assert.ok(block.includes(`mix(1.0,${k.toFixed(4)},smoothstep(`),'the far factor in the grating block');
- assert.ok(mean*k<1&&mean>1.4,`far mean ${mean*k} (was ${mean})`);
 });
 
 test('W29 S1 night: the glow from above splits into dark glass and lit bars, in the night program only, after the pinned transmission block',()=>{

@@ -502,7 +502,9 @@ function w22GableRibChunk():string{
  *  fades back to its plain tone, never a speckle. Day and night alike (the night program dims the whole face, WAVERLEY_W22_GABLE_NIGHT).
  *  ASSUMED module and tones, read off R-wv1-a and R-wv1-a2; no published section.
  */
-export const WAVERLEY_W29_GABLE_GLAZING={period:1,width:.12,maxPx:1.6,near:[3,6] as const,glass:[.6,.64,.72] as const} as const;
+// Pass 4 (own r29c capture: the gables are seen near edge-on from S1's camera, so at a 3-6 px gate only the nearest one showed bars,
+// faintly): in from 2.5 px to full by 4.5, the glass darker.
+export const WAVERLEY_W29_GABLE_GLAZING={period:1,width:.12,maxPx:1.6,near:[2.5,4.5] as const,glass:[.5,.54,.62] as const} as const;
 function w29GableGlazingChunk():string{
  const W=WAVERLEY_W29_GABLE_GLAZING,R=WAVERLEY_W22_GABLE_RIBS,F=WAVERLEY_GABLE_FACE,P=WAVERLEY_ROOF_PROFILE,c=new THREE.Color(F.plain),f=(v:number)=>v.toFixed(4);
  return `// waverley-gable-w29-glazing-begin
@@ -965,12 +967,6 @@ ${w29GlassChunk()}`);
 // reads as a fine grating run along the ridge, not as dashes across it; the bars' gain 4.5 -> 3.2 so with the seams (x1.15 on average)
 // the far rows still average ~1.6x the strip's tone. ASSUMED, read off R-wv1-a.
 export const WAVERLEY_ROOF_GRATE={below:.115,spacing:.2,width:.035,gain:3.2,seam:.3,seamWidth:.03,seamGain:2.5} as const;
-/** Wave 29, S1 item 3 (both 47e0174d station baselines: "the eaves and the edges between folds are thin pale lines, x 1040-1280
- *  y 425-445 of wv-roof-from-north-bridge; wv1-a and a3 show a distinct gutter and flashing band"): where the grating's bars close under
- *  a pixel (WAVERLEY_ROOF_GRATE's period spans from `fade[0]` to `fade[1]` of a pixel), its mean lift (bars and seams, ~1.6x) falls back
- *  to `far` x the walkway's own tone, so each furrow reads as a dark gutter between the pale flashing strips either side, not a pale
- *  line. Near rows keep the grating. ASSUMED, read off R-wv1-a. */
-export const WAVERLEY_W29_GUTTER={far:.9,fade:[.3,1] as const} as const;
 /** Add the grating's cross-bars (WAVERLEY_ROOF_GRATE) to the roof strips' vertex-coloured Lambert program. */
 export function addStripGrating(material:THREE.MeshLambertMaterial):void{
  const before=material.onBeforeCompile,key=material.customProgramCacheKey(),G=WAVERLEY_ROOF_GRATE,L=WAVERLEY_W25_RIDGE_LOUVRE;
@@ -998,8 +994,6 @@ if (dot(vColor.rgb,vec3(1.0/3.0)) < ${G.below.toFixed(3)}) {
   float seamZ = seamU+0.5*seamW;
   float seamCover = clamp(((floor(seamZ)*seamB+min(fract(seamZ),seamB))-(floor(seamA)*seamB+min(fract(seamA),seamB)))/seamW,0.0,1.0);
   diffuseColor.rgb *= 1.0+${(G.seamGain-1).toFixed(3)}*seamCover;
-  // wave 29 (WAVERLEY_W29_GUTTER): far off, the grating's lift falls back, so the walkway reads as a dark gutter under its pale flashing
-  diffuseColor.rgb *= mix(1.0,${(WAVERLEY_W29_GUTTER.far/((1+(G.gain-1)*G.width/G.spacing)*(1+(G.seamGain-1)*G.seamWidth/G.seam))).toFixed(4)},smoothstep(${WAVERLEY_W29_GUTTER.fade[0].toFixed(3)},${WAVERLEY_W29_GUTTER.fade[1].toFixed(3)},grateW));
 }
 // wave 25 pass 3 (WAVERLEY_W25_RIDGE_LOUVRE.rib): the vent's louvre blades across the strip, dark with a lit edge, box-filtered
 if (min(abs(vColor.r-${L.louvre[0].toFixed(3)}),abs(vColor.r-${L.louvre[1].toFixed(3)})) < 0.004) {
