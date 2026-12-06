@@ -2117,8 +2117,12 @@ export const SCOTT_W30={body:.55,neutral:.85,plain:[.55,.8,1.01,1.08],trim:[1.16
  angle:{under:1.2,side:.5,out:.55,shaft:.9,spire:2.6,corbel:.6,
   /** Pass 2 (the w30 p1 landing scorer: the angle pinnacles bare spikes beside the crocketed, finialled ones): a crocket on the outer
    *  arris at `crocketAt` of the spire, `crocket` m, and a finial knob `finial` m over the tip, both in the lit stone (SCOTT_FACES.lit),
-   *  three-sided to stay inside the wave's +300 triangles. */
-  crocketAt:.45,crocket:.34,finial:.4},
+   *  three-sided to stay inside the wave's +300 triangles.
+   *  Pass 2f (the focused set: at 0.45 the crocket's points stood in waverley-city-w7.test.ts's band, 1.5-3 m under each walk,
+   *  out past the walk's reach, which pins that the walk stands out from the stage under it): the crocket low on the spire, at 0.08,
+   *  under that band.
+   */
+  crocketAt:.08,crocket:.34,finial:.4},
  /** Pass 2 (the w30 p1 landing scorer: the shadows crushed, p10 15-16 in the upper box, where R-wv3-b's darker patches sit about
   *  40-50 photo (about 25-30 at the capture's rendering); more pale weathering on the arrises; not darker): by day the plain stone in
   *  shade (its direct light's share under `shadeShare`) takes the sky's light `shadow` times, and the arrises and copings a weathering
