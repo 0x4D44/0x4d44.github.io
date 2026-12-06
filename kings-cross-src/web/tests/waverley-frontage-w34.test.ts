@@ -20,10 +20,10 @@ const paint={bowSlate:slate,lead:rgb(BALMORAL_COLOURS.lead),pane:rgb(BALMORAL_CO
 let built:ReturnType<typeof buildWaverleyScene>|undefined;after(()=>built?.dispose());
 const scene=()=>built??=buildWaverleyScene({lighting:false});
 /** the chunk on one fragment: albedo col, normal n, m over P, u (bays); returns [albedo, emissive] */
-const run=(kind:'facade'|'paint'|'tower',col:readonly number[],n:readonly number[],h:number,u=.02,o:{sky?:number;tex?:readonly number[]}={})=>{
+const run=(kind:'facade'|'paint'|'tower',col:readonly number[],n:readonly number[],h:number,u=.02,o:{sky?:number;tex?:readonly number[];eastFrom?:number}={})=>{
  DERIVATIVES.width=.0005;const g=new Glsl(''),s=o.sky??.7;
  const vars:Record<string,Value>={diffuseColor:[...col,1],totalEmissiveRadiance:[0,0,0],vColor:[...col],vNormal:[...n],viewMatrix:I4(),cameraPosition:[3,P+h,0],vViewPosition:[0,0,0],vMapUv:[u,(h+L.below)/(L.below+L.cornice)],map:0 as never,sky:[s,s,s]};
- const code=block(balmoralStone34('1.0',P,kind,{tile:L,paint}),'balmoral-stone-34').replaceAll('hemisphereLights[0].skyColor','sky').replaceAll('texture2D(map,vMapUv)',`vec4(${(o.tex??[.5,.4,.3]).join(',')},1.0)`);
+ const code=block(balmoralStone34('1.0',P,kind,{tile:{...L,eastFrom:o.eastFrom??-99},paint}),'balmoral-stone-34').replaceAll('hemisphereLights[0].skyColor','sky').replaceAll('texture2D(map,vMapUv)',`vec4(${(o.tex??[.5,.4,.3]).join(',')},1.0)`);
  try{g.run(code,{vars});}finally{DERIVATIVES.width=.002;}
  return [(vars.diffuseColor as number[]).slice(0,3),vars.totalEmissiveRadiance as number[]] as const;};
 const hue=(c:readonly number[])=>{const [r,g,b]=c.map(v=>Math.pow(Math.max(v,0),1/2.2)) as [number,number,number];return 60*(g-b)/(r-b);};
@@ -45,6 +45,15 @@ test('wave 34 F1: every street window holds the sky behind a pale sash, varied w
   const wall=run('facade',stone,S,ry,.02);assert.equal(luma(wall[1]),0,'the wall not glazed');
   assert.equal(luma(run('facade',[.01,.01,.01],W,ry,.5+du)[1]),0,'not on the Mound');
  }
+});
+
+test('wave 34 F1 pass 2: a window wrapping onto a narrow return of the Princes Street front stays one window, without upright bars',()=>{
+ const E=[.97,0,-.24],dark=[.01,.01,.01];// the fragment stands at x 3; `eastFrom` 50 puts it on a return
+ for(let i=0;i<6;i++){const u=i+.6;
+  const front=luma(run('facade',dark,S,9.9,u)[1]),ret=luma(run('facade',dark,E,9.9,u,{eastFrom:50})[1]);
+  assert.ok(Math.abs(front-ret)<1e-9&&ret>.005,`lit as the front (${front} ${ret})`);}
+ assert.ok([0,1,2,3].some(i=>Math.abs(luma(run('facade',dark,E,9.9,i+.6)[1])-luma(run('facade',dark,S,9.9,i+.6)[1]))>1e-3),'the east front its own windows');
+ assert.ok(luma(run('facade',dark,E,9.9,.5)[0])>.5&&luma(run('facade',dark,E,9.9,.5,{eastFrom:50})[0])<.1,'no centre bar on the return');
 });
 
 test('wave 34 F1: the bow roofs a stone well over their slate; the mansard left',()=>{

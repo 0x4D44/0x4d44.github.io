@@ -962,9 +962,9 @@ export const BALMORAL_W34={hue:{even:.85,street:[150,136,117] as const,mound:[15
   sky:[.1,.122,.15] as const,vary:[.3,1.1] as const,ground:.55,blind:.25,cream:[.15,.135,.11] as const,sash:[.8,.75,.66] as const,jamb:.3,reach:.4,pane:.28},
  bow:{stone:[.2,.168,.124] as const,course:.62,block:1.7,joint:.72},lead:[1.06,1.0,.84] as const} as const;
 /** BALMORAL_W34 as GLSL for a Lambert fragment program after balmoralStone32: `gate` (a GLSL float) limits it to the hotel's stone; `P` the
- *  hotel's street level; `kind` the program; `tile` the facade texture's bay, foot and cornice (m); `paint` the paint's vertex colours
+ *  hotel's street level; `kind` the program; `tile` the facade texture's bay, foot and cornice (m), and the east front's least x; `paint` the paint's vertex colours
  *  (linear) and the hotel's plan box. Needs vNormal, vViewPosition and the hemisphere light (vMapUv, or the paint's vColor). */
-export function balmoralStone34(gate:string,P:number,kind:'facade'|'paint'|'tower',o:{tile?:{bay:number;below:number;cornice:number};paint?:{bowSlate:readonly number[];lead:readonly number[];pane:readonly number[];box:readonly number[]}}={}):string{
+export function balmoralStone34(gate:string,P:number,kind:'facade'|'paint'|'tower',o:{tile?:{bay:number;below:number;cornice:number;eastFrom:number};paint?:{bowSlate:readonly number[];lead:readonly number[];pane:readonly number[];box:readonly number[]}}={}):string{
  const W=BALMORAL_W34,G=W.glass,B=W.bow,f=(v:number)=>v.toFixed(4),v3=(c:readonly number[])=>`vec3(${c.map(v=>v.toFixed(5)).join(',')})`;
  const tan=(c:readonly number[])=>{const l=c.map(v=>Math.pow(v/255,2.2)),y=.2126*l[0]!+.7152*l[1]!+.0722*l[2]!;return l.map(v=>v/y);};
  const is=(c:readonly number[])=>`(1.0-step(0.002,length(vColor.rgb-${v3(c)})))`;
@@ -1004,13 +1004,18 @@ ${kind==='paint'?'':`  vec3 kT = texture2D(map,vMapUv).rgb;
   float kOpen = clamp(0.5-kD/kP,0.0,1.0)*step(-50.0,kO.x);
   float kGround = step(2.0,kO.y);
   float kRail = mix(kO.x+0.52*kO.z,2.0,kGround);
-  float kCross = max(clamp(0.5-(kA-0.055)/kPu,0.0,1.0),clamp(0.5-(abs(kY-kRail)-0.06)/kPy,0.0,1.0));
-  kCross = max(kCross,kGround*max(clamp(0.5-(abs(kA-0.6)-0.05)/kPu,0.0,1.0),clamp(0.5-(abs(kY-kSpring)-0.06)/kPy,0.0,1.0)));
+  // pass 2 (the p1 LAND score: panes seen edge-on at the left corner hatched, x 330-355 y 660-715): no upright bars on a wall seen edge-on
+  // and (the same score: a sliver of window at x 527-533 y 665-715) none on the Princes Street front's narrow returns, where the tile's
+  // window wraps the corner: there it is the same window, lit as the front's part of it
+  float kReturn = step(0.7,kN.x)*step(-0.02,kN.y)*step(kW.x,${f(tile!.eastFrom)});
+  float kFace = (1.0-smoothstep(1.6,2.2,kPu/kPy))*(1.0-kReturn);
+  float kCross = max(kFace*clamp(0.5-(kA-0.055)/kPu,0.0,1.0),clamp(0.5-(abs(kY-kRail)-0.06)/kPy,0.0,1.0));
+  kCross = max(kCross,kGround*max(kFace*clamp(0.5-(abs(kA-0.6)-0.05)/kPu,0.0,1.0),clamp(0.5-(abs(kY-kSpring)-0.06)/kPy,0.0,1.0)));
   float kSash = max(kCross,clamp(0.5-(-kD-0.1)/kP,0.0,1.0));
   // the jambs: one dressed stone, no dark cut round them
   float kJ = clamp(0.5-max(kA-kHalf-${f(G.reach)},max(kO.x-0.3-kY,kY-kTop-0.02))/kP,0.0,1.0)*(1.0-kGround)*step(-50.0,kO.x);
   diffuseColor.rgb = mix(diffuseColor.rgb,${v3(tan(W.hue.street).map(v=>v*G.jamb))},0.85*kJ*(1.0-kOpen)*kStreet);
-  float kId = floor(vMapUv.x)+57.0*step(0.5,kN.x)+kO.x*3.7;
+  float kId = floor(vMapUv.x)+57.0*step(0.5,kN.x)*(1.0-kReturn)+kO.x*3.7;
   float kR1 = fract(sin(kId*12.9898+1.7)*43758.55);
   float kR2 = fract(sin(kId*7.233+5.1)*43758.55);
   float kR3 = fract(sin(kId*3.117+2.3*step(0.0,kU)+4.9*step(kRail,kY))*43758.55);
