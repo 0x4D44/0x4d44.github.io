@@ -864,6 +864,7 @@ export function groundCrisp<M extends THREE.MeshLambertMaterial>(m:M):M{
   float gpW = max( fwidth( gpD ), 1e-3 );
   gpOn = 1.0 - smoothstep( ${f(P.half)} - gpW, ${f(P.half)} + gpW, gpD );
   gpVerge = ( 1.0 - smoothstep( ${f(P.half+P.verge.width/2)} - gpW, ${f(P.half+P.verge.width)} + gpW, gpD ) ) * ( 1.0 - gpOn ); // W30 C3: the cut edge (GARDEN_PATHS.verge)
+  gpVerge *= smoothstep( 1.0, 2.0, ${f(P.verge.width)} / gpW ); // own capture g3: gone where it falls under 2 px (the overview drew every path outlined)
   float gpPx = fwidth( vCrispW.x ) + fwidth( vCrispW.z );
   gpTone = vec3( ${P.tone.map(c=>f(Math.pow(c,2.2))).join(', ')} ) * ( 1.0 + ${f(P.edge.lift)} * smoothstep( ${f(P.half)} - ${f(P.edge.width)} * ( 0.3 + 1.2 * tuftNoise( vCrispW.xz / ${f(P.edge.cell)} + 3.3 ) ), ${f(P.half)}, gpD ) * smoothstep( 0.45, 0.8, tuftNoise( vCrispW.xz / ${f(P.edge.break)} + 9.1 ) ) ) * ( 1.0 + ${f(P.patch.amp)} * ( 2.0 * tuftNoise( vCrispW.xz / ${f(P.patch.cell)} + 7.9 ) - 1.0 ) ) * // W27 C3: the worn edge and broad patches (GARDEN_PATHS.edge, .patch)
    ( 1.0 + ${f(P.grain.amp)} * ( 2.0 * tuftNoise( vCrispW.xz / ${f(P.grain.cell)} + 13.1 ) - 1.0 ) * ( 1.0 - smoothstep( 0.03, 0.15, gpPx ) ) ) * ( 1.0 + ${f(P.wear.amp)} * ( 2.0 * tuftNoise( vCrispW.xz / ${f(P.wear.cell)} + 4.7 ) - 1.0 ) * ( 1.0 - smoothstep( 0.4, 1.5, gpPx ) ) );

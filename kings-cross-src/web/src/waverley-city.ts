@@ -221,7 +221,7 @@ export const castleSeat=<H extends {height:number}>(h:H,under:{min:number;max:nu
  *  (CASTLE_COURSE.top) read by the sun. By day only (gated on the key light as CASTLE_BASALT.sunGate), a face's foot-ness is read from its
  *  vertex colour's luminance against the curtain's (foot 1, top CASTLE_COURSE.top, each +-CASTLE_FACE.mottle; eased over `day.at`), and
  *  its light scaled from `day.top` under the coping to `day.foot` at the foot, in `day.tint` (linear): a greyer stone darkening down to a
- *  weathered base. The night grade is unchanged. ASSUMED, after R-wv3-a. */
+ *  weathered base. Faded past CASTLE_BASALT.far (the panorama's far Castle keeps its tone); the night grade is unchanged. ASSUMED, after R-wv3-a. */
 export const CASTLE_RUBBLE_FACE={course:.9,stone:[1.3,2.6],tone:.13,warm:[1.05,1,.92],weather:.1,patch:[7,5],day:{tint:[.85,1.04,1.12],top:1.2,foot:.62,at:[.68,.86]}} as const;
 export function castleRubble<M extends THREE.Material>(m:M):M{
  const before=m.onBeforeCompile,key=m.customProgramCacheKey(),[x0,x1,z0,z1]=CASTLE_CRAG.box.map(v=>v.toFixed(1)),e=CASTLE_AIR.edge.toFixed(1),R=CASTLE_RUBBLE_FACE,f=(v:number)=>v.toFixed(3);
@@ -249,7 +249,7 @@ float castleRubHash(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.54
 #if NUM_DIR_LIGHTS > 0 && ( defined( USE_COLOR ) || defined( USE_COLOR_ALPHA ) )
   // W30 C6/C1: by day a greyer stone, darker down to a weathered foot (CASTLE_RUBBLE_FACE.day)
   { float footK = smoothstep(${f(R.day.at[0])},${f(R.day.at[1])},dot(vColor.rgb,vec3(0.2126,0.7152,0.0722))/${f(curtainLum)});
-   float dayK = zone*smoothstep(${CASTLE_BASALT.sunGate[0].toFixed(2)},${CASTLE_BASALT.sunGate[1].toFixed(2)},dot(directionalLights[ 0 ].color,vec3(0.3333)));
+   float dayK = zone*smoothstep(${CASTLE_BASALT.sunGate[0].toFixed(2)},${CASTLE_BASALT.sunGate[1].toFixed(2)},dot(directionalLights[ 0 ].color,vec3(0.3333)))*(1.0-smoothstep(${CASTLE_BASALT.far[0].toFixed(1)},${CASTLE_BASALT.far[1].toFixed(1)},length(vCastleRubW-cameraPosition)));
    diffuseColor.rgb *= mix(vec3(1.0),vec3(${R.day.tint.map(f).join(',')})*mix(${f(R.day.top)},${f(R.day.foot)},footK),dayK); }
 #endif
  } }
@@ -410,7 +410,8 @@ export function cragPlug(b:Batch,ground:Pick<Terrain,'heightAt'>):void{
  *  (cap-w29done, 4a847bfc), rock pixels only (no green, no sky) in x 560-1180, y 410-520: lit (137,129,119) hue 32, sat .13; mid
  *  (97,91,85) hue 32. MEASURED in R-wv3-a, the same kind of pixel on the crag (x 820-1200, y 410-540 of the photo): lit (191,190,162) hue
  *  59, sat .15; the shaded faces cool (86,94,91), hue 158. So: by day the rock's light takes `dayTint` (linear, gated on the sun as the
- *  fill), lit rock to about hue 55-60 at its luma, and the faces turned from the sun `shadeCool` more; the shelves' lit lips `lip` .3
+ *  fill, and as it faded past CASTLE_BASALT.far, so the panorama's far Castle keeps its tone), lit rock to about hue 55-60 at its
+ *  luma, and the faces turned from the sun `shadeCool` more; the shelves' lit lips `lip` .3
  *  to .12 and their grade `grade` .15 to .05, each lip eased at its column's sides and broken along the strike over a `lipBreak` m
  *  noise (no pale rectangle bounded by two joints); and deep clefts (`gully`): every `cell` m along the strike a gully `width` (a range,
  *  of a cell, half-width) wide, wandering, broken down its height in `run` m runs (a noise passing `at`), its core darkened to `tone`
@@ -557,7 +558,7 @@ const castleBasaltFill=(weight:string,world:string)=>`#if NUM_DIR_LIGHTS > 0
   reflectedLight.directDiffuse *= 1.0 - ${weight} * ${CASTLE_BASALT.topDim.toFixed(2)} * smoothstep( 0.55, 0.9, ( vec4( normal, 0.0 ) * viewMatrix ).y );
   reflectedLight.indirectDiffuse += ${weight} * fillK * mix( ${CASTLE_BASALT.lit[0].toFixed(2)}, ${CASTLE_BASALT.lit[1].toFixed(2)}, castleBasaltLit ) * ${CASTLE_BASALT.fill.toFixed(3)} * mix( vec3( 1.0 ), vec3( ${CASTLE_BASALT.away.cool.map(v=>v.toFixed(2)).join(', ')} ), awayK ) * directionalLights[ 0 ].color * vec3( ${CASTLE_BASALT.fillTint.map(v=>v.toFixed(2)).join(', ')} ) * BRDF_Lambert( diffuseColor.rgb );
   // W30 C6: by day the rock's light toward R-wv3-a's hue (CASTLE_BASALT.dayTint), the faces turned from the sun cooler (.shadeCool)
-  vec3 dayTint = mix( vec3( 1.0 ), vec3( ${CASTLE_BASALT.dayTint.map(v=>v.toFixed(2)).join(', ')} )*mix( vec3( 1.0 ), vec3( ${CASTLE_BASALT.shadeCool.map(v=>v.toFixed(2)).join(', ')} ), awayK ), ${weight} * smoothstep( ${CASTLE_BASALT.sunGate[0].toFixed(2)}, ${CASTLE_BASALT.sunGate[1].toFixed(2)}, dot( directionalLights[ 0 ].color, vec3( 0.3333 ) ) ) );
+  vec3 dayTint = mix( vec3( 1.0 ), vec3( ${CASTLE_BASALT.dayTint.map(v=>v.toFixed(2)).join(', ')} )*mix( vec3( 1.0 ), vec3( ${CASTLE_BASALT.shadeCool.map(v=>v.toFixed(2)).join(', ')} ), awayK ), ${weight} * smoothstep( ${CASTLE_BASALT.sunGate[0].toFixed(2)}, ${CASTLE_BASALT.sunGate[1].toFixed(2)}, dot( directionalLights[ 0 ].color, vec3( 0.3333 ) ) ) * ( 1.0 - smoothstep( ${CASTLE_BASALT.far[0].toFixed(1)}, ${CASTLE_BASALT.far[1].toFixed(1)}, length( ${world} - cameraPosition ) ) ) );
   reflectedLight.directDiffuse *= dayTint;
   reflectedLight.indirectDiffuse *= dayTint; }
 #endif`;
