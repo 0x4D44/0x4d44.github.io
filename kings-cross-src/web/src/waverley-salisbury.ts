@@ -39,10 +39,19 @@ export function onSalisburyFace(x:number,z:number,y:number):boolean{
  return x<=c.x+4&&x>=c.x-B.treeWest&&c.y-y<=B.treeTop;
 }
 const f=(v:number)=>v.toFixed(3);
+/** W34 C6 (both city baselines, dc25aa63: wv-calton-hill-d2 x 690-1280, y 295-392 "horizontal orange-brown blur bands"; R-wv3-d2: gold gorse
+ *  speckled with dark scrub on Arthur's Seat, and a dark crag over scree and grass on the Salisbury Crags). MEASURED, Node raycast from
+ *  the d2 eye: Arthur's Seat is 1.6-1.9 km out (x 1600-2100), the Crags' face 1.0-1.2 km (x 1020-1265, z 180-420), so a pixel is 1-1.8 m. The
+ *  cover's patches are laid out across the view and up the face (hillFace), not in plan, so the slope's foreshortening and the 32 m
+ *  lattice no longer draw them into bands. ASSUMED tones and sizes (linear; cells in m). */
+export const HILL_COVER={across:[-.26,.966] as const,deep:.3,seat:{x:[1600,1700,2150,2250] as const,z:[-160,-60,620,720] as const,y:[14,22] as const,cells:[75,24,10,5.5] as const,
+ gold:[.6,.265,.012] as const,scrub:[.05,.062,.02] as const,grass:[.15,.17,.05] as const,rock:[.07,.06,.047] as const,share:.95},
+ crags:{west:[190,150] as const,y:[18,28] as const,scree:[.1,.092,.074] as const,grass:[.1,.128,.042] as const,scrub:[.035,.047,.018] as const,gorse:[.42,.2,.015] as const,crack:[.55,1.75] as const,share:.95}} as const;
 /** GLSL: `float salisburyBand( vec3 w, vec3 n )`, the band's weight at world point w with world normal n; and `float salisburyJoint( vec3 w )`
  *  and SALISBURY_TONE. Needs a `float salisburyNoise( vec3 )` value noise in [0, 1) declared before it (each program has its own). */
 export function salisburyGlsl(noise:string):string{
- const C=SALISBURY_CREST,B=SALISBURY_BAND;
+ const C=SALISBURY_CREST,B=SALISBURY_BAND,H=HILL_COVER,A=H.seat,G=H.crags,v3=(c:readonly number[])=>`vec3( ${c.map(v=>v.toFixed(4)).join(', ')} )`;
+ const ramp=(v:string,r:readonly number[])=>`smoothstep( ${f(r[0])}, ${f(r[1])}, ${v} ) * ( 1.0 - smoothstep( ${f(r[2])}, ${f(r[3])}, ${v} ) )`;
  let crest=` float sy = ${f(C.y[0])};\n`;for(let i=0;i<C.y.length-1;i++)crest+=` sy += ${f(C.y[i+1]-C.y[i])} * clamp( ( w.z - ${f(C.z0+i*C.step)} ) / ${f(C.step)}, 0.0, 1.0 );\n`;
  return `const vec3 SALISBURY_TONE = vec3( ${B.tone.map(f).join(', ')} );
 float salisburyBand( vec3 w, vec3 n ) {
@@ -58,6 +67,35 @@ float salisburyJoint( vec3 w ) { return mix( ${f(B.jointTone[0])}, ${f(B.jointTo
 float salisburyZone( vec3 w ) {
  float sx = ${f(C.x0)} + ${f(C.slope)} * ( w.z - ${f(C.z0)} );
  return smoothstep( ${f(C.z0-B.ends)}, ${f(C.z0)}, w.z ) * ( 1.0 - smoothstep( ${f(zEnd())}, ${f(zEnd()+B.ends)}, w.z ) ) * smoothstep( sx - ${f(B.west+40)}, sx - ${f(B.west)}, w.x ) * ( 1.0 - smoothstep( sx + 20.0, sx + 60.0, w.x ) );
+}
+vec3 hillFace( vec3 w ) { return vec3( dot( w.xz, vec2( ${f(H.across[0])}, ${f(H.across[1])} ) ), w.y, ${f(H.deep)} * dot( w.xz, vec2( ${f(H.across[1])}, ${f(-H.across[0])} ) ) ); }
+// W34 C6: Arthur's Seat's gorse, scrub, grass and outcrops (HILL_COVER.seat)
+vec3 seatCover( vec3 c, vec3 w ) {
+ float on = ${ramp('w.x',A.x)} * ${ramp('w.z',A.z)} * smoothstep( ${f(A.y[0])}, ${f(A.y[1])}, w.y );
+ if ( on <= 0.0 ) return c;
+ vec3 p = hillFace( w );
+ float m = 0.45 * ${noise}( p / ${f(A.cells[1])} + 5.0 ) + 0.33 * ${noise}( p / ${f(A.cells[2])} + 1.7 ) + 0.22 * ${noise}( p / ${f(A.cells[3])} + 8.3 );
+ float gold = smoothstep( 0.4, 0.54, m + 0.5 * ( ${noise}( p / ${f(A.cells[0])} + 2.1 ) - 0.42 ) );
+ vec3 k = mix( ${v3(A.scrub)}, ${v3(A.grass)}, smoothstep( 0.35, 0.65, ${noise}( p / 13.0 + 3.3 ) ) );
+ k = mix( k, ${v3(A.gold)} * mix( 0.7, 1.25, ${noise}( p / 4.0 + 6.1 ) ), gold );
+ k = mix( k, ${v3(A.rock)}, 0.8 * smoothstep( 0.66, 0.74, ${noise}( vec3( p.x / 26.0, p.y / 10.0, p.z / 26.0 ) + 9.4 ) ) );
+ return mix( c, k, on * ${f(A.share)} );
+}
+// W34 C6: the Crags: the band's rock cracked, scree under it, then grass with scrub and, low down, gorse (HILL_COVER.crags)
+vec3 cragsCover( vec3 c, vec3 w, float band ) {
+ float sx = ${f(C.x0)} + ${f(C.slope)} * ( w.z - ${f(C.z0)} );
+ float on = smoothstep( 180.0, 215.0, w.z ) * ( 1.0 - smoothstep( ${f(zEnd()-20)}, ${f(zEnd()+30)}, w.z ) ) * smoothstep( sx - ${f(G.west[0])}, sx - ${f(G.west[1])}, w.x ) * ( 1.0 - smoothstep( sx + 20.0, sx + 60.0, w.x ) ) * smoothstep( ${f(G.y[0])}, ${f(G.y[1])}, w.y );
+ if ( on <= 0.0 ) return c;
+${crest} vec3 p = hillFace( w );
+ float d = sy - w.y;
+ float m = 0.45 * ${noise}( p / 15.0 + 2.0 ) + 0.33 * ${noise}( p / 6.5 + 7.1 ) + 0.22 * ${noise}( p / 3.5 + 4.2 );
+ float run = ${noise}( vec3( p.x / 5.0, p.y / 22.0, p.z / 9.0 ) + 1.9 );
+ vec3 k = mix( ${v3(G.grass)} * mix( 0.8, 1.2, ${noise}( p / 4.0 + 8.8 ) ), ${v3(G.scrub)}, smoothstep( 0.5, 0.62, m ) );
+ k = mix( k, ${v3(G.gorse)}, smoothstep( 0.6, 0.68, 0.6 * ${noise}( p / 11.0 + 5.5 ) + 0.4 * ${noise}( p / 4.0 + 3.1 ) ) * ( 1.0 - smoothstep( 40.0, 58.0, w.y ) ) );
+ float scree = smoothstep( 12.0, 17.0, d ) * ( 1.0 - smoothstep( 22.0, 40.0, d + 18.0 * ( run - 0.5 ) ) ) * smoothstep( 0.62, 0.45, m );
+ k = mix( k, ${v3(G.scree)} * mix( 0.75, 1.25, run ), scree );
+ k = mix( k, c * mix( ${f(G.crack[0])}, ${f(G.crack[1])}, 0.6 * run + 0.4 * ${noise}( vec3( p.x / 3.0, p.y / 7.0, p.z / 6.0 ) + 6.6 ) ), clamp( band * 1.1, 0.0, 1.0 ) );
+ return mix( c, k, on * ${f(G.share)} );
 }`;
 }
 /** The main ground's drape (waverley-ground-cover, whose east edge at x 1088 crosses the face) draws the same band over its map. */
@@ -74,7 +112,8 @@ float salisburyNoise( vec3 x ) { vec3 i = floor( x ), f = fract( x ); f = f * f 
 ${salisburyGlsl('salisburyNoise')}`).replace('#include <color_fragment>',`#include <color_fragment>
 // salisbury-band-begin (W26 C4: SALISBURY_BAND)
 { vec3 salisN = normalize( ( vec4( vNormal, 0.0 ) * viewMatrix ).xyz );
- diffuseColor.rgb = mix( diffuseColor.rgb, SALISBURY_TONE * salisburyJoint( vSalisW ), salisburyBand( vSalisW, salisN ) ); }
+ diffuseColor.rgb = mix( diffuseColor.rgb, SALISBURY_TONE * salisburyJoint( vSalisW ), salisburyBand( vSalisW, salisN ) );
+ diffuseColor.rgb = cragsCover( diffuseColor.rgb, vSalisW, salisburyBand( vSalisW, salisN ) ); }
 // salisbury-band-end`);};
  m.customProgramCacheKey=()=>`${key}+salisbury-band`;
  return m;

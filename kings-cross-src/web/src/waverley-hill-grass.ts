@@ -1,0 +1,93 @@
+// W34 C6/C3: the near grass drawn as relief, at no geometry cost. Both city baselines (dc25aa63): the panorama's near slope
+// (wv-calton-hill-panorama x 0-850, y 575-800) "a blurred olive smear" and the Scott lawn (x 0-1100, y 470-790) "smeared".
+// MEASURED, Node raycast: both lie 4-25 m from the eye and are seen at a grazing 4-17 degrees, so any pattern painted on the plane is
+// stretched 3-15 times sideways. The cover's program walks each near view ray on into a layer of turf under the drawn surface and stops at
+// the first blade, stone or bare earth it meets, so a tuft has an upright face and hides what lies behind it.
+// Calton Hill (HILL_GRASS.box): rough tussocks, worn earth and half-buried stones. The East gardens' mown lawn (LAWN_BLADES): short even
+// blades, the tone's mean held. All sizes and tones ASSUMED (no photo shows the slope under grass).
+import type * as THREE from 'three';
+
+/** `depth` m the layer reaches under the drawn surface; `reach` the longest walk, m; `fade` m from the eye; `cos` the grazing cosine the
+ *  relief fades in over; `worn` the noise under which the turf is worn to earth; `stone` the stones' cell (m) and share of cells. */
+export const HILL_GRASS={box:[200,720,-560,-140] as const,edge:30,depth:.36,reach:3.6,steps:24,fade:[16,26] as const,cos:[.03,.07] as const,green:[.1,.22] as const,
+ worn:[.25,.37] as const,tall:.27,stone:{cell:2.1,share:.3},grass:[.07,.108,.026] as const,dry:[.135,.135,.045] as const,earth:[.105,.084,.052] as const,rock:[.135,.128,.112] as const} as const;
+export const LAWN_BLADES={x:[-340,-320] as const,depth:.07,reach:.9,fade:[12,26] as const,tone:[.74,1.16] as const} as const;
+
+const f=(v:number)=>v.toFixed(3),v3=(c:readonly number[])=>`vec3( ${c.map(v=>v.toFixed(4)).join(', ')} )`;
+/** Needs groundCrisp's tuftHash, tuftNoise, crispGreen, vCrispW and crispLawn: wrap the material after it. */
+export function hillGrass<M extends THREE.Material>(m:M):M{
+ const before=m.onBeforeCompile,key=m.customProgramCacheKey(),H=HILL_GRASS,L=LAWN_BLADES,[x0,x1,z0,z1]=H.box;
+ m.onBeforeCompile=(sh,r)=>{before.call(m,sh,r);
+  sh.fragmentShader=sh.fragmentShader.replace('#include <color_pars_fragment>',`#include <color_pars_fragment>
+// hill-grass: x the turf's height (m), y a stone's, z 1 on turf and 0 on worn earth
+vec3 hillTurf( vec2 q ) {
+ vec2 a = vec2( q.x * 0.8 - q.y * 0.6, q.x * 0.6 + q.y * 0.8 );
+ float worn = smoothstep( ${f(H.worn[0])}, ${f(H.worn[1])}, 0.65 * tuftNoise( q / 2.6 + 3.0 ) + 0.35 * tuftNoise( a / 0.9 ) );
+ float g = 0.45 * tuftNoise( a / 0.3 ) + 0.35 * tuftNoise( q / 0.12 ) + 0.2 * tuftNoise( a / 0.045 );
+ float turf = worn * ( 0.02 + ${f(H.tall)} * smoothstep( 0.2, 0.75, g ) * ( 0.3 + 0.9 * tuftNoise( q / 1.1 + 7.0 ) ) );
+ vec2 i = floor( q / ${f(H.stone.cell)} );
+ float stone = 0.0;
+ if ( tuftHash( i + vec2( 11.0, 2.0 ) ) < ${f(H.stone.share)} ) {
+  vec2 c = ( i + 0.35 + 0.3 * vec2( tuftHash( i + vec2( 3.0, 0.0 ) ), tuftHash( i + vec2( 0.0, 5.0 ) ) ) ) * ${f(H.stone.cell)};
+  float d = length( ( q - c ) * vec2( 1.0, 1.25 ) ) + 0.22 * ( tuftNoise( q / 0.22 ) - 0.5 );
+  float s = clamp( 1.0 - d / ( 0.22 + 0.36 * tuftHash( i + vec2( 7.0, 1.0 ) ) ), 0.0, 1.0 );
+  stone = min( s * 2.0, 0.8 + 0.2 * s ) * ( 0.16 + 0.2 * tuftHash( i + vec2( 2.0, 9.0 ) ) );
+ }
+ return vec3( turf, stone, worn );
+}
+float lawnBlade( vec2 q ) { return 0.5 * tuftNoise( q / 0.11 ) + 0.5 * tuftNoise( vec2( q.x * 0.8 - q.y * 0.6, q.x * 0.6 + q.y * 0.8 ) / 0.035 ); }`).replace('#include <color_fragment>',`#include <color_fragment>
+// hill-grass-begin (W34 C6/C3: HILL_GRASS, LAWN_BLADES)
+#if defined( USE_MAP ) && defined( WAVERLEY_CRISP_LAWN )
+{ vec3 hgRay = vCrispW - cameraPosition;
+ float hgDist = length( hgRay );
+ vec3 hgD = hgRay / max( hgDist, 1e-3 );
+ vec3 hgN = normalize( ( vec4( vNormal, 0.0 ) * viewMatrix ).xyz );
+ float hgCos = - dot( hgD, hgN ) / max( hgN.y, 0.2 );
+ float hgSee = smoothstep( ${f(H.cos[0])}, ${f(H.cos[1])}, hgCos );
+ float hgOn = smoothstep( ${f(x0-H.edge)}, ${f(x0)}, vCrispW.x ) * ( 1.0 - smoothstep( ${f(x1)}, ${f(x1+H.edge)}, vCrispW.x ) ) * smoothstep( ${f(z0-H.edge)}, ${f(z0)}, vCrispW.z ) * ( 1.0 - smoothstep( ${f(z1)}, ${f(z1+H.edge)}, vCrispW.z ) );
+ hgOn *= hgSee * ( 1.0 - smoothstep( ${f(H.fade[0])}, ${f(H.fade[1])}, hgDist ) ) * smoothstep( ${f(H.green[0])}, ${f(H.green[1])}, crispGreen( diffuseColor.rgb ) );
+ if ( hgOn > 0.0 ) {
+  vec2 q0 = vCrispW.xz - vec2( 360.0, -295.0 );
+  float far = min( ${f(H.depth)} / max( hgCos, 0.02 ), ${f(H.reach)} );
+  float lo = 0.0;
+  float hi = far;
+  for ( int i = 1; i <= ${H.steps}; i ++ ) {
+   float s = far * float( i ) / ${f(H.steps)};
+   vec3 t = hillTurf( q0 + hgD.xz * s );
+   if ( ${f(H.depth)} - s * hgCos <= max( t.x, t.y ) ) { hi = s; break; }
+   lo = s;
+  }
+  for ( int i = 0; i < 4; i ++ ) {
+   float s = 0.5 * ( lo + hi );
+   vec3 t = hillTurf( q0 + hgD.xz * s );
+   if ( ${f(H.depth)} - s * hgCos <= max( t.x, t.y ) ) hi = s;
+   else lo = s;
+  }
+  vec2 q = q0 + hgD.xz * hi;
+  vec3 t = hillTurf( q );
+  vec3 t2 = hillTurf( q + vec2( 0.02, 0.045 ) );
+  float lean = ( max( t.x, t.y ) - max( t2.x, t2.y ) ) / 0.05;
+  float tip = smoothstep( 0.0, 0.2, ${f(H.depth)} - hi * hgCos );
+  vec3 turf = mix( ${v3(H.grass)}, ${v3(H.dry)}, tuftNoise( q / 0.5 + 4.0 ) * ( 0.35 + 0.65 * tip ) ) * ( 0.3 + 1.0 * tip ) * ( 0.72 + 0.56 * tuftNoise( q / 0.03 ) );
+  vec3 earth = ${v3(H.earth)} * ( 0.6 + 0.8 * tuftNoise( q / 0.06 ) ) * ( 0.85 + 0.3 * tuftNoise( q / 0.4 ) );
+  vec3 hg = mix( earth, turf, t.z );
+  if ( t.y > t.x ) hg = ${v3(H.rock)} * ( 0.65 + 0.7 * tuftNoise( q / 0.08 ) ) * clamp( 0.75 + 0.28 * lean, 0.35, 1.5 );
+  diffuseColor.rgb = mix( diffuseColor.rgb, hg * clamp( 0.95 + 0.04 * lean, 0.8, 1.15 ), hgOn );
+ }
+ float lbOn = crispLawn * hgSee * smoothstep( ${f(L.x[0])}, ${f(L.x[1])}, vCrispW.x ) * step( vCrispW.x, -60.0 ) * ( 1.0 - smoothstep( ${f(L.fade[0])}, ${f(L.fade[1])}, hgDist ) );
+ if ( lbOn > 0.0 ) {
+  vec2 q0 = vCrispW.xz - vec2( -230.0, 0.0 );
+  float far = min( ${f(L.depth)} / max( hgCos, 0.02 ), ${f(L.reach)} );
+  float hi = far;
+  for ( int i = 1; i <= 16; i ++ ) {
+   float s = far * float( i ) / 16.0;
+   if ( ${f(L.depth)} - s * hgCos <= ${f(L.depth)} * lawnBlade( q0 + hgD.xz * s ) ) { hi = s; break; }
+  }
+  float tip = 1.0 - hi * hgCos / ${f(L.depth)};
+  diffuseColor.rgb *= mix( 1.0, mix( ${f(L.tone[0])}, ${f(L.tone[1])}, smoothstep( 0.2, 0.8, tip ) ) * ( 0.93 + 0.14 * tuftNoise( ( q0 + hgD.xz * hi ) / 0.025 ) ), lbOn );
+ } }
+#endif
+// hill-grass-end`);};
+ m.customProgramCacheKey=()=>`${key}+hill-grass`;
+ return m;
+}

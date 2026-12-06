@@ -298,7 +298,9 @@ ${salisburyGlsl('cragNoise')}`)
   diffuseColor.rgb = mix( diffuseColor.rgb, vec3( ${COLOURS.farWood.map(f).join(', ')} ), farOn * smoothstep( ${f(B.farWoodAt-B.soft/3)}, ${f(B.farWoodAt+B.soft)}, bkWood ) * ${f(B.woodMix)} );
   // W26 C4: the Salisbury Crags' dark cliff band under the crest (SALISBURY_BAND), on the smooth normal
   vec3 bkSalisN = normalize( ( vec4( vNormal, 0.0 ) * viewMatrix ).xyz );
-  diffuseColor.rgb = mix( diffuseColor.rgb, SALISBURY_TONE * salisburyJoint( vCragW ), salisburyBand( vCragW, bkSalisN ) ); }`)
+  diffuseColor.rgb = mix( diffuseColor.rgb, SALISBURY_TONE * salisburyJoint( vCragW ), salisburyBand( vCragW, bkSalisN ) );
+  // W34 C6: Arthur's Seat and the Crags (waverley-salisbury.ts HILL_COVER)
+  diffuseColor.rgb = seatCover( cragsCover( diffuseColor.rgb, vCragW, salisburyBand( vCragW, bkSalisN ) ), vCragW ); }`)
    .replace('#include <fog_fragment>',`#ifdef USE_FOG
  #ifdef FOG_EXP2
   float airFog = 1.0 - exp( - fogDensity * fogDensity * vFogDepth * vFogDepth );
