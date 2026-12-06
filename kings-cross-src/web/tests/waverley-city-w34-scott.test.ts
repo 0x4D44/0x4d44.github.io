@@ -7,18 +7,18 @@ import * as City from '../src/waverley-city.ts';
 import {scottSoot,buildWaverleyCityLandmarks,SCOTT_W26,SCOTT_W27} from '../src/waverley-city.ts';
 import {SCOTT_FACES} from '../src/waverley-city-monuments.ts';
 
-type W34={mark:number;shaft:number;edge:number;at:number[];plane:number;planes:number[];cornice:number;head:number;headAt:number[]};
+type W34={mark:number;shaft:number;edge:number;at:number[];plane:number;planes:number[];cornice:number;head:number[];headAt:number[];tracery:number;recess:number};
 const w34=()=>{const W=(City as unknown as {SCOTT_W34?:W34}).SCOTT_W34;assert.ok(W,'SCOTT_W34');return W;};
 const frag=(opts:Record<string,unknown>)=>{const m=(scottSoot as (m:THREE.Material,u?:unknown)=>THREE.Material)(new THREE.MeshLambertMaterial(),opts),
  s={vertexShader:THREE.ShaderLib.lambert.vertexShader,fragmentShader:THREE.ShaderLib.lambert.fragmentShader,uniforms:{}};m.onBeforeCompile(s as never,undefined as never);return s.fragmentShader;};
 
 test('W34 C2: by day over the walk the shafts and planes sooted, their thin edges and the lancets\' heads lit; other callers as before',()=>{
  const W=w34(),s=frag({from:21.11,to:38,fade:46,tip:50,foot:21.11,axis:[1,2],base:0});
- assert.ok(W.shaft<.5&&W.plane<.8&&W.edge>=1&&W.cornice>=1&&W.head>1);
+ assert.ok(W.shaft<.5&&W.plane<.8&&W.edge>=1&&W.cornice>=1&&Math.min(...W.head)>1&&W.tracery>1&&W.recess<1&&W.recess>.4);
  assert.ok(W.planes[0]>SCOTT_W27.reveal&&W.planes[1]<SCOTT_W27.panel&&W.planes[3]<SCOTT_W26.cornice,'the panels and faces, not the reveals or cornices');
  assert.equal(s.split('float hk = ').length,2);assert.ok(s.includes('float hk = ( 1.0 - clamp( uScottNight, 0.0, 1.0 ) )'),'by day');
  const body=s.slice(s.indexOf('float hk = '),s.indexOf('#endif',s.indexOf('float hk = ')));
- for(const l of body.split('\n').filter(l=>l.includes('diffuseColor')))assert.match(l,/diffuseColor\.rgb \*= mix\( 1\.0, .*\bhk\b/,l);
+ for(const l of body.split('\n').filter(l=>l.includes('diffuseColor')))assert.match(l,/diffuseColor\.rgb \*= mix\( (1\.0|vec3\( 1\.0 \)), .*\bhk\b/,l);
  assert.ok(s.indexOf('float hk')>s.indexOf('float gday'),'after W33');
  assert.ok(!frag({from:1,to:2}).includes('float hk')&&!frag({from:21.11,to:38,fade:46,tip:50,foot:21.11,axis:[1,2]}).includes('float hk'));
 });

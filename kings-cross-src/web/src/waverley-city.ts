@@ -2378,9 +2378,11 @@ export const SCOTT_W33={plain:[.03,.05],slope:[.04,.07],low:[12,15],top:[21,21.1
  *    mesh marks by `mark` more blue than green in the vertex colour (under a third of a level: the night as before).
  *  - the upright planes and bands (vertex colour inside the ramps `planes`: the faces and SCOTT_W27.panel) `plane` times, the
  *    walks' thin cornices and copings (SCOTT_W26.cornice) `cornice` times.
- *  - the lancets' pointed heads, marked the same way, traced `head` times within `headAt` of the opening's edge.
+ *  - the lancets' upright mullions and spandrels (SCOTT_FACES.lit) `tracery` times, their pointed heads, marked the same way, traced
+ *    `head` (a warm colour) within `headAt` of the opening's edge; the reveals, walls' backs and stair core behind `recess` times.
+ *    (`slope`: the planes' normal's rise, the pinnacles' steep spires with their shafts.)
  *  ASSUMED, measured on wv-scott-monument; no triangles. */
-export const SCOTT_W34={mark:.001,shaft:.18,edge:1.1,at:[.45,.85],plane:.55,planes:[.76,.79,1.03,1.05],cornice:1.3,head:2.6,headAt:[.35,.7]} as const;
+export const SCOTT_W34={mark:.001,shaft:.18,edge:1.35,at:[.3,.7],plane:.6,planes:[.76,.79,1.03,1.05],slope:[.1,.14],cornice:1.9,head:[1.7,1.55,1.35],headAt:[.5,.85],tracery:1.45,recess:.6} as const;
 /** W20 C2 (318381d5 baselines, both city scorers: from wv-scott-monument the buttresses end in plain prisms and thin spikes, the plinth,
  *  x 635-690 y 595-625, a plain dark box; R-wv3-b's buttresses rise off a stepped platform, every pinnacle crocketed and finialled):
  *  (pass 2: the slim shafts' and lesser pinnacles' crockets withdrawn, invisible from the frozen view, the w20 p1 landing scorer) each buttress base (the `baseHeight` m OSM blocks under `baseMax` m2) stands in `steps`, each
@@ -2634,11 +2636,14 @@ function scottW34(base:number):string{const W=SCOTT_W34,f=(v:number)=>v.toFixed(
  return `#ifdef USE_COLOR
 { float hk = ( 1.0 - clamp( uScottNight, 0.0, 1.0 ) ) * smoothstep( ${f(base+SCOTT_W33.top[0])}, ${f(base+SCOTT_W33.top[1])}, vScottW.y );
  float he = clamp( ( vColor.b - vColor.g ) / ${W.mark.toFixed(4)}, 0.0, 1.0 );
- float hp = smoothstep( ${f(W.planes[0])}, ${f(W.planes[1])}, vColor.g ) * ( 1.0 - smoothstep( ${f(W.planes[2])}, ${f(W.planes[3])}, vColor.g ) ) * ( 1.0 - smoothstep( ${f(SCOTT_W33.slope[0])}, ${f(SCOTT_W33.slope[1])}, abs( normalize( vScottN ).y ) ) );
+ float hu = 1.0 - smoothstep( ${f(W.slope[0])}, ${f(W.slope[1])}, abs( normalize( vScottN ).y ) );
+ float hp = smoothstep( ${f(W.planes[0])}, ${f(W.planes[1])}, vColor.g ) * ( 1.0 - smoothstep( ${f(W.planes[2])}, ${f(W.planes[3])}, vColor.g ) ) * hu;
  diffuseColor.rgb *= mix( 1.0, mix( ${f(W.shaft)}, ${f(W.edge)}, smoothstep( ${f(W.at[0])}, ${f(W.at[1])}, he ) ), hk * ${is(SCOTT_W26.arris)} );
  diffuseColor.rgb *= mix( 1.0, ${f(W.plane)}, hk * hp );
  diffuseColor.rgb *= mix( 1.0, ${f(W.cornice)}, hk * ${is(SCOTT_W26.cornice)} );
- diffuseColor.rgb *= mix( 1.0, ${f(W.head)}, hk * ${is(SCOTT_FACES.lit)} * smoothstep( ${f(W.headAt[0])}, ${f(W.headAt[1])}, he ) ); }
+ diffuseColor.rgb *= mix( 1.0, ${f(W.tracery)}, hk * hu * ${is(SCOTT_FACES.lit)} );
+ diffuseColor.rgb *= mix( 1.0, ${f(W.recess)}, hk * ( ${[SCOTT_W27.reveal,SCOTT_W27.back,SCOTT_OPEN.inside].map(is).join(' + ')} ) );
+ diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( ${W.head.map(f).join(', ')} ), hk * ${is(SCOTT_FACES.lit)} * smoothstep( ${f(W.headAt[0])}, ${f(W.headAt[1])}, he ) ); }
 #endif
 `;}
 export function scottSoot<M extends THREE.Material>(m:M,upper?:{from:number;to:number;fade?:number;tip?:number;foot?:number;axis?:readonly [number,number];base?:number;gables?:readonly {a:readonly number[];b:readonly number[];z:readonly number[];n:readonly number[]}[]}):M{
