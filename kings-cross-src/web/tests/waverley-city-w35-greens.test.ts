@@ -28,8 +28,8 @@ test('W35 C3: a conifer is sprays of leaves, no more faces than the cone\'s 36, 
 test('W35 C3: the Scott path leaves the view by the frame\'s foot, not at a point on the crest; its edge is kerbed',()=>{
  const c=new THREE.PerspectiveCamera(50,1.6,.1,1000);c.position.set(-240,5.81,10);c.lookAt(-176,40,-51);c.updateMatrixWorld();
  const B=G.SCOTT_PATH_BRANCH,q=(t:number)=>[0,1].map(k=>(1-t)*(1-t)*B.from[k]+2*(1-t)*t*B.via[k]+t*t*B.to[k]);
- // MEASURED (Node raycast on the drawn lawn): (-203.3, 3.8, -1.6) is at x 1100, y 790
- const [x,z]=q(.5),v=new THREE.Vector3(x,3.8,z).project(c);assert.ok((1-v.y)*400>800,'out of the frame half way');
+ // MEASURED (Node raycast on the drawn lawn): at (-201.5, -1) the lawn stands 3.32 m, at x 1136, y 803
+ const [x,z]=q(.4),v=new THREE.Vector3(x,3.32,z).project(c);assert.ok(Math.abs(x+201.5)<1&&(1-v.y)*400>800,'out of the frame two fifths of the way');
  assert.ok(Math.hypot(B.from[0]+240,B.from[1]-10)<30,'leaves before the crest');
  const m=G.groundCrisp(new THREE.MeshLambertMaterial());assert.ok(compile(m).fragmentShader.includes('gpKerb * gpNear'));
 });
