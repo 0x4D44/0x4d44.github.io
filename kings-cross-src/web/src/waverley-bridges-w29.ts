@@ -3,6 +3,7 @@
 import type * as THREE from 'three';
 import { rgb } from './materials.ts';
 import type { Batch, V3 } from './materials.ts';
+import { northRibEdges } from './waverley-bridges-w31.ts';
 
 /** Wave 29 (F3, frontage baseline 47e0174d s2 gap 2: the right span's arch ribs plain grey bands, wv-north-bridge-west x 930-1120
  *  y 305-370, with no plate or rivet detail; R-wv1-a: a riveted plate rib, its web in plates butted at cover-plate joints): each outer
@@ -20,6 +21,7 @@ export const NORTH_RIB_PLATES = { segments: 2, strapEvery: 1, alt: 0xc7bea4, str
  *  `face`), its cross-sections `sections` (12 profile points each). West webs only (profile edge 9). */
 export function northRibPlates(b: Batch, from: number, sections: readonly V3[][], face: number): void {
   if (face !== 9) return;
+  northRibEdges(b, from, sections.length - 1);// wave 31: the flanges' maroon band and shadow line
   const P = NORTH_RIB_PLATES, alt = rgb(P.alt), strap = rgb(P.strap), n = sections.length - 1;
   for (let i = 0; i < n; i++) if (Math.floor(i / P.segments) % 2) for (let v = 0; v < 4; v++) {
     const at = from + (i * 12 + face) * 4 + v;

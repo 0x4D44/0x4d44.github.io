@@ -21,6 +21,7 @@ import {WAVERLEY_SOUTH_WALL} from './waverley-south-wall.ts';
 import {convexHull} from './waverley-roof.ts';
 import {parapetSkin} from './waverley-bridges-w28.ts';
 import {northRibPlates} from './waverley-bridges-w29.ts';
+import {NORTH_RIB_EDGE} from './waverley-bridges-w31.ts';
 
 export const NORTH_BRIDGE={spanLength:53,ribsPerSpan:6,rise:5.8,
  /** Nominal height of the night lighting wash. The actual spring line follows the deck grade. */
@@ -729,7 +730,7 @@ function northGirder(b:Batch,f:Frame,deck:Deck,sa:number,sb:number,t:number,oute
  const F=R.flangeWidth/2,W=R.webWidth/2,D=R.flangeDepth,H=R.depth;
  const profile=[
   [-F,0],[F,0],[F,D],[W,D],[W,H-D],[F,H-D],
-  [F,H],[-F,H],[-F,H-D],[-W,H-D],[-W,D],[-F,D],
+  [F,H],[-F,H],[-F,H-(outer&&t<.5?NORTH_RIB_EDGE.top:D)],[-W,H-D],[-W,D],[-F,D],// wave 31: the west flange's edge deeper (waverley-bridges-w31.ts)
  ];
  const sections=line.map(({s,y})=>profile.map(([dx,dy]):V3=>{
   const [x,z]=f.at(s,t+dx/f.width(s));return [x,y+dy,z];

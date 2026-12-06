@@ -1,0 +1,28 @@
+// Wave 31 bridges (frontage baselines 9f1ab05b, F3): North Bridge's outer ribs' west flanges stand proud of the web with a shadow line,
+// in a dark maroon matched to R-wv1-a. Kept out of waverley-frontage-bridges.ts, which sits at its compressed-size budget.
+import { rgb } from './materials.ts';
+import type { Batch } from './materials.ts';
+
+/** Wave 31 (F3, frontage baseline 9f1ab05b s1 gaps 2-3: the rib straps read as surface lines, wv-north-bridge-west x 610-870 y 340-380 and
+ *  x 930-1120 y 305-370; the red rib edge a thin saturated line, brighter and thinner than R-wv1-a at x 730-890 y 330-375).
+ *  R-wv1-a, MEASURED in memory over the west and middle ribs (x 0-280 y 415-480, x 480-960 y 380-500): a maroon band along the rib's
+ *  extrados 5-7 px over a 14-18 px web, so about 0.24 of the rib's depth, median sRGB 43,35,41 against the web's 92,101,110 (luma
+ *  ratio about 0.37, both in shade). On each outer rib's west face (the F3 eye's), the top flange's outer edge drops to `top` m
+ *  (0.24 x 1.3 m; was the 0.12 m plate), and the flange's underside runs from that edge back up to the web's top (the profile point the
+ *  W2 girder test pins), so it faces down and out: a shadow line about 0.2 m (2-3 px) under the maroon band, in the web's paint and
+ *  lit only by the sky. The flange faces (top, edges, the bottom flange) take `maroon`: the photo's band divided by its web's shade cast
+ *  (92,101,110 against the cream 228,220,196) is about sRGB 107,76,73, hue ~5 degrees, saturation ~0.19; a step darker so it holds under
+ *  the sun on the lit top face (BASE 0x713c37 rendered 129,53,47 there, saturation ~0.47). The east faces keep the W2 flange (unseen
+ *  from F3). ASSUMED sizes, photo-scaled; tones tuned from captures. */
+export const NORTH_RIB_EDGE = { top: 0.31, maroon: 0x5e3d3a } as const;
+
+/** Recolour one west outer rib drawn from vertex `from` (12 four-vertex faces a segment, `segments` segments): the flange faces (profile
+ *  edges 6 top, 7 the top flange's west edge, 10-11 the bottom flange's west faces) maroon, the underside (8) in the web's paint (read
+ *  off the first segment's web, edge 9, before any plate recolours it). */
+export function northRibEdges(b: Batch, from: number, segments: number): void {
+  const m = rgb(NORTH_RIB_EDGE.maroon), w = 3 * (from + 9 * 4), web = [b.colors[w]!, b.colors[w + 1]!, b.colors[w + 2]!];
+  for (let i = 0; i < segments; i++) for (const k of [6, 7, 8, 10, 11]) for (let v = 0; v < 4; v++) {
+    const at = 3 * (from + (i * 12 + k) * 4 + v), c = k === 8 ? web : m;
+    b.colors[at] = c[0]!; b.colors[at + 1] = c[1]!; b.colors[at + 2] = c[2]!;
+  }
+}
