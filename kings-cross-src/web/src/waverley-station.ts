@@ -139,8 +139,8 @@ structure.ironwork.append(fitted.overhead);structure.ironwork.append(fitted.ole)
   bridge:{soffit:B.soffit,top:B.soffit+B.deck+B.girder}});
  const sun=stationRoof?waverleyW30Sun(stationRoof,WAVERLEY_ROOF_CUTOUTS,plan,casters):undefined;
  platforms.userData.w30Sun=sun;// waverley-scene.ts lays it on the trackbed
- const roofSun=(m:THREE.MeshLambertMaterial,paving=false,gain=1,guide=false)=>{if(sun)addRoofSun(m,sun,paving,gain,guide);return m;};
- roofSun(paving,true);roofSun(faceStone);roofSun(blister);
+ const roofSun=(m:THREE.MeshLambertMaterial,paving=false,gain=1,guide=false,coarse=false)=>{if(sun)addRoofSun(m,sun,paving,gain,guide,coarse);return m;};
+ roofSun(paving,true);roofSun(faceStone,false,1,false,true);roofSun(blister);// wave 33 S3: the faces take the fine members at their mean (WAVERLEY_W33_SUN.face)
  add(platforms,platformTops,paving,'waverley-platform-surfaces');add(platforms,structure.faces,faceStone,'waverley-platform-faces');
  structure.edges.append(structure.lip);
  add(platforms,waverleyCessGrime(plan,waverleyRailPieces(data)),own(waverleyCessMaterial()),'waverley-platform-cess');// wave 24 p2: the brake-dusted cess, a multiply over the trackbed (waverley-station-structure.ts)

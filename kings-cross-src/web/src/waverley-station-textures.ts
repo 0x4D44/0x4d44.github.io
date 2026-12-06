@@ -29,7 +29,7 @@ export const WAVERLEY_STATION_TEXTURES={
  cassettes:{tile:[2.4,.6],px:[256,64]},
  blister:{tile:[.4,.4],px:[96,96]},
  flags:{tile:[4.8,4.8],px:[512,512]},
- coursing:{tile:[3.6,1.2],px:[384,128]},
+ coursing:{tile:[14.4,1.2],px:[1536,128]},// wave 33 (S3 gap 2): was 3.6 m (384 px), whose streaks repeated down every face
  glazing:{tile:[2.4,2.4],px:[256,256]},
  cladding:{tile:[2.4,2.4],px:[128,128]},
  gableCladding:{tile:[2.4,2.4],px:[128,128]},
@@ -208,7 +208,7 @@ const PAINT:Record<StationTextureName,(g:Ctx,w:number,h:number)=>void>={
   // Wave 7 (S3 item 3, "the coper lacks a shadow line, so the face coursing fades at distance"): pale mortar beds (WAVERLEY_W7_PAVING.bed,
   // were dark joints that averaged into the stone at distance), and the shadow under the coper solid to coperShadow below the deck, so
   // ~6 cm of it shows under the 0.15 m nosing (v = 0 is the deck's level: the wave-6 band was mostly hidden behind the nosing).
-  const random=rng(5150),mh=h/1.2,course=.36*mh,shadow=.1*mh,px=w/3.6,bed=Math.max(2,WAVERLEY_W7_PAVING.bed*mh)/2;
+  const random=rng(5150),mh=h/1.2,course=.36*mh,shadow=.1*mh,px=w/WAVERLEY_STATION_TEXTURES.coursing.tile[0],bed=Math.max(2,WAVERLEY_W7_PAVING.bed*mh)/2;
   g.fillStyle='#a39a88';g.fillRect(0,0,w,h);
   for(let c=0;c<3;c++){const top=h-shadow-(c+1)*course;let x=-random()*px;
    while(x<w){const len=(.9+random()*.6)*px,t=random(),r=100+Math.floor(t*26),gg=95+Math.floor(t*22),b=87+Math.floor(t*18);
@@ -219,7 +219,17 @@ const PAINT:Record<StationTextureName,(g:Ctx,w:number,h:number)=>void>={
   // Soot rising from the ballast (the canvas's top rows are the foot of the wall).
   const soot=g.createLinearGradient(0,0,0,h*.75);soot.addColorStop(0,'rgba(22,20,18,0.78)');soot.addColorStop(.45,'rgba(26,23,20,0.32)');soot.addColorStop(1,'rgba(30,26,22,0)');
   g.fillStyle=soot;g.fillRect(0,0,w,h*.75);
-  for(let k=0;k<12;k++){const x=random()*w,sw=2+random()*5;g.fillStyle=`rgba(24,22,20,${(.10+random()*.14).toFixed(2)})`;const len=h*(.3+random()*.5);g.fillRect(x,h-len,sw,len);} // damp streaks from the coper down
+  // Wave 33 (station baselines fe31e32c, S3 gap 2, both scorers: "the faces carry a streaky repeating texture", wv-platform-11-east
+  // x 680-1280, y 470-650): the tile 14.4 m long, not 3.6 m, so a face's pattern repeats four times less often; the soot along the
+  // foot in long uneven drifts, 3-9 m, not one even band; and the damp streaks fewer a metre (12 in 3.6 m were 3.3 a metre, now about
+  // 1.2), clustered under a few wet joints, each fading out downward and fainter. ASSUMED, read off R-wv1-b's left platform wall.
+  for(let k=0;k<6;k++){const x=random()*w,len=(3+random()*6)*px,deep=h*(.25+random()*.3),a=.10+random()*.12;
+   const d=g.createLinearGradient(0,0,0,deep);d.addColorStop(0,`rgba(24,22,20,${a.toFixed(2)})`);d.addColorStop(1,'rgba(24,22,20,0)');g.fillStyle=d;
+   for(const o of [0,-w,w])g.fillRect(x+o,0,len,deep);} // soot drifts (wrapped at the tile's ends)
+  for(let c=0;c<6;c++){const cx=random()*w,n=1+Math.floor(random()*4);
+   for(let k=0;k<n;k++){const x=cx+(random()-.5)*.8*px,sw=2+random()*4,len=h*(.25+random()*.45),top=h-shadow*.5;
+    const d=g.createLinearGradient(0,top,0,top-len);d.addColorStop(0,`rgba(24,22,20,${(.08+random()*.10).toFixed(2)})`);d.addColorStop(1,'rgba(24,22,20,0)');g.fillStyle=d;
+    for(const o of [0,-w,w])g.fillRect(x+o,top-len,sw,len);}} // damp streaks from the coper down, under a few wet joints
   const solid=WAVERLEY_W7_PAVING.coperShadow*mh,fade=solid+.08*mh;
   const grad=g.createLinearGradient(0,h,0,h-fade);grad.addColorStop(0,'rgba(12,10,9,1)');grad.addColorStop(solid/fade,'rgba(12,10,9,0.95)');grad.addColorStop(1,'rgba(20,17,15,0)');
   g.fillStyle=grad;g.fillRect(0,h-fade,w,fade);
