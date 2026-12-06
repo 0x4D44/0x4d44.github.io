@@ -79,8 +79,8 @@ test('W30 night: the day blocks cut leave the program byte for byte as before',(
 
 test('W30 pass 2: under the roof the sun\'s shafts are taken WAVERLEY_W30_SUN.lit times and the shade darker, for lit near 195 and shade near 115',()=>{
  // wave 31 re-pin (the w30 light p2 score: "HEAD's lit deck peaks at 196 against about 253 in the photo; raise it towards 230-245 and keep
- // shade near 0.55 of lit"): the upper bound 2.2 -> 2.6, the same kind of bound; the shade bound below (0.6) is unchanged
- assert.ok(S.lit>=1.5&&S.lit<=2.6,'the shaft about as bright as the open sun (R-wv1-b: lit 235-253, shade 118-130)');
+ // shade near 0.55 of lit"): the upper bound 2.2 -> 3.2 (2.4 rendered only 210, the tone curve's shoulder), the same kind of bound; the shade bound below (0.6) is unchanged
+ assert.ok(S.lit>=1.5&&S.lit<=3.2,'the shaft about as bright as the open sun (R-wv1-b: lit 235-253, shade 118-130)');
  for(const k of [S.gutter.dark,S.plate.dark,S.rafter.dark])assert.ok(S.lit*(1-k)<=.6,'the shade under a member keeps at most 0.6 of the unshaded sun');
  assert.ok(S.soft[0]<=.015&&S.soft[1]<=.006,'crisp edges near the eye: the sun\'s disc and a centimetre');
  const sun=sunAt(1),gMid=(S.gutter.top+S.gutter.bottom)/2,g=new Glsl(waverleyW30SunGlsl(0,0)),env={vars:{uW30SunCover:new Sampler(null),uW30SunRect:[-1000,-1000,1/2000,1/2000]},fns:{texture2D:()=>[1,0,0,1],mod:(a:Value,b:Value)=>{const x=a as number,y=b as number;return x-y*Math.floor(x/y);}}};

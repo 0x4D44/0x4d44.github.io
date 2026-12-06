@@ -41,12 +41,14 @@ import {WAVERLEY_ROOF_PROFILE,WAVERLEY_ROOF_PURLINS} from './waverley-roof.ts';
  *  shade stays about 115 (dark' = 1 - (1 - dark) / lit, roughly); `soft` down to the sun's own disc (0.0047 m a metre, half-width) and a
  *  centimetre, so edges are crisp near the eye; `mean` the pattern's average share far off (about 0.7 of the lit). `coper`: its gain over
  *  the deck's darks, and it takes no `lit` (near white already). ASSUMED, set from those numbers. */
-/* Wave 31 (WAVERLEY_W31_SUN): `lit` 1.8 -> 2.4 (the w30 p2 score: lit 196 against b's 230-253, "keep shade near 0.55 of lit"), the darks
- *  raised to keep the shade there (dark' = 1 - (1 - dark) * 1.8 / 2.4, about), the purlins' shadow a solid member's (.55 -> .75), `far`
+/* Wave 31 (WAVERLEY_W31_SUN): `lit` 1.8 -> 3 (the w30 p2 score: lit 196 against b's 230-253, "keep shade near 0.55 of lit"; capture l1:
+ *  2.4 rendered the shafts only 199 -> 210, MEASURED wv-platform-5-west x 800-1280 y 600-800 p99, the tone curve's shoulder), the darks
+ *  raised so a member's shade keeps about half the unshaded sun (3 * (1 - .83)), the members' shadows combined as the darkest one (l1's
+ *  product took crossings to 59, under b's shade p10 118), the purlins' shadow a solid member's (.55 -> .8), `far`
  *  out to 0.9-1.6 m (the fine members now fade to their own means first) and `mean` the near pattern's average under the noon sun (MEASURED
  *  off this shader, tests/waverley-w31-light.test.ts), so the near and far deck meet without a band. */
-export const WAVERLEY_W30_SUN={gutter:{half:.15,bottom:6.45,top:7.95,dark:.79},plate:{half:.15,bottom:6.55,top:7.70,dark:.85},
- rafter:{half:.06,depth:.3,drop:.03,dark:.79},purlin:{dark:.75},soft:[.01,.005] as const,far:[.9,1.6] as const,mean:.64,cover:1,maxLines:64,coper:1.2,lit:2.4,
+export const WAVERLEY_W30_SUN={gutter:{half:.15,bottom:6.45,top:7.95,dark:.83},plate:{half:.15,bottom:6.55,top:7.70,dark:.85},
+ rafter:{half:.06,depth:.3,drop:.03,dark:.83},purlin:{dark:.8},soft:[.01,.005] as const,far:[.9,1.6] as const,mean:.64,cover:1,maxLines:64,coper:1.2,lit:3,
  /** Things on the platforms cast a shadow too (pass 2, the same score: "columns, benches, signal posts, kiosks and the footbridge deck
   *  need simple sun shadows"): each a capsule prism, a plan segment `w` m either side, from y0 to y1 (waverleyW30Casters), `dark` of the
   *  sun lost in it. The `near` casters nearest the eye are sent each frame (a uniform array; the rest are past `fade` m, where the
@@ -65,7 +67,7 @@ export const WAVERLEY_W30_SUN={gutter:{half:.15,bottom:6.45,top:7.95,dark:.79},p
  *  (WAVERLEY_W30_SUN.far, moved out to 0.9-1.6 m, about 40-60 m down the platform from eye height). ASSUMED, set against R-wv1-b
  *  (MEASURED in memory: x 1250-1550, y 900-1150, lit p50 245, shade p50 126, shade : lit about 0.52). */
 export const WAVERLEY_W31_SUN={frame:{transom:.6,mullion:.4,transomPhase:.3,mullionPhase:.2,half:.035,depth:.06,soft:[.006,.005] as const,
- far:[.05,.14] as const,transomDark:.7,mullionDark:.55},purlinFar:[.15,.35] as const} as const;
+ far:[.05,.14] as const,transomDark:.8,mullionDark:.7},purlinFar:[.15,.35] as const} as const;
 /** The paving's own two (addRoofSun with `paving`): `open`, linear factors on the flags where they are not under the roof (and not on the
  *  ends or the far west, which keep BASE's tone, WAVERLEY_W29_PLATFORMS), so the sunlit open island is neutral to a shade warm, not lilac:
  *  MEASURED on BASE 4a847bfc wv-north-bridge-side x 900-1100, y 650-780, 170,173,183 (blue 13 over red); R-wv1-b's sunlit flags 230,231,226
@@ -239,7 +241,8 @@ ${lines?` vec2 p0 = w30SunAt(p, l, ${f(P.bottom)});
  float w31Fp = length(fwidth(p));
  float w31Lx = abs(l.x / l.y);
  float w31Lz = abs(l.z / l.y);
- occU = mix(occU, clamp((${f(PU.width)} + ${f(PU.depth)} * w31Lx) / ${f(RP.pitch/2/PU.perSlope)}, 0.0, 1.0), smoothstep(${f(W31.purlinFar[0])}, ${f(W31.purlinFar[1])}, w31Fp));
+ float uFar = smoothstep(${f(W31.purlinFar[0])}, ${f(W31.purlinFar[1])}, w31Fp);
+ float mU = clamp((${f(PU.width)} + ${f(PU.depth)} * w31Lx) / ${f(RP.pitch/2/PU.perSlope)}, 0.0, 1.0);
  float fh = rh + ${f(R.drop+R.depth/2-W31.frame.depth/2)};
  vec2 f0 = w30SunAt(p, l, fh - ${f(W31.frame.depth/2)});
  vec2 f1 = w30SunAt(p, l, fh + ${f(W31.frame.depth/2)});
@@ -249,10 +252,16 @@ ${lines?` vec2 p0 = w30SunAt(p, l, ${f(P.bottom)});
  float mz = ${f(W31.frame.mullionPhase)} + ${f(W31.frame.mullion)} * floor((0.5 * (f0.y + f1.y) - ${f(W31.frame.mullionPhase)}) / ${f(W31.frame.mullion)} + 0.5);
  float occM = w30SunBand(f0.y - mz, f1.y - mz, ${f(W31.frame.half)}, fSoft);
  float fFar = smoothstep(${f(W31.frame.far[0])}, ${f(W31.frame.far[1])}, w31Fp);
- occT = mix(occT, clamp((${f(2*W31.frame.half)} + ${f(W31.frame.depth)} * w31Lx) / ${f(W31.frame.transom)}, 0.0, 1.0), fFar);
- occM = mix(occM, clamp((${f(2*W31.frame.half)} + ${f(W31.frame.depth)} * w31Lz) / ${f(W31.frame.mullion)}, 0.0, 1.0), fFar);
- float lit = (1.0 - ${f(G.dark)} * occG) * (1.0 - ${f(P.dark)} * occP) * (1.0 - ${f(R.dark)} * occR) * (1.0 - ${f(S.purlin.dark)} * occU);
- lit *= (1.0 - ${f(W31.frame.transomDark)} * occT) * (1.0 - ${f(W31.frame.mullionDark)} * occM);
+ float mT = clamp((${f(2*W31.frame.half)} + ${f(W31.frame.depth)} * w31Lx) / ${f(W31.frame.transom)}, 0.0, 1.0);
+ float mM = clamp((${f(2*W31.frame.half)} + ${f(W31.frame.depth)} * w31Lz) / ${f(W31.frame.mullion)}, 0.0, 1.0);
+ // a ray stopped by one member is stopped: the shade keeps the darkest member's share (wave 30's product darkened crossings twice);
+ // a pattern too fine for the pixel gives way to its mean share (the frames first, then the purlins), so the deck's mean never steps
+ float dSteel = max(max(${f(G.dark)} * occG, ${f(P.dark)} * occP), ${f(R.dark)} * occR);
+ float dU = ${f(S.purlin.dark)} * occU;
+ float dF = max(${f(W31.frame.transomDark)} * occT, ${f(W31.frame.mullionDark)} * occM);
+ float fMean = (1.0 - ${f(W31.frame.transomDark)} * mT) * (1.0 - ${f(W31.frame.mullionDark)} * mM);
+ float lit = mix(1.0 - max(max(dSteel, dU), dF), (1.0 - max(dSteel, dU)) * fMean, fFar);
+ lit = mix(lit, (1.0 - dSteel) * (1.0 - ${f(S.purlin.dark)} * mU) * fMean, uFar);
  lit = mix(lit, ${f(S.mean)}, smoothstep(${f(S.far[0])}, ${f(S.far[1])}, length(fwidth(p))));
  return mix(1.0, litGain * lit, w30SunCover(w30SunAt(p, l, ${f(RP.gutter)})) * step(p.y, ${f(P.bottom-.3)}));
 }

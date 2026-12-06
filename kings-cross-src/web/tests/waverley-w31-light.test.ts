@@ -27,9 +27,15 @@ test('W31 S3 1: the near deck carries many thin hard bars a bay, not two or thre
 });
 
 test('W31 S3 1: shafts brighter, shade near 0.55 of lit',()=>{
- assert.ok(S.lit>=2.3&&S.lit<=2.6,'the shaft lifted from wave 30\'s 1.8 (lit 196 against b\'s 230-253)');
+ assert.ok(S.lit>=2.3&&S.lit<=3.2,'the shaft lifted from wave 30\'s 1.8 (lit 196 against b\'s 230-253)');
  for(const k of [S.gutter.dark,S.plate.dark,S.rafter.dark])assert.ok(S.lit*(1-k)<=.55,'a full member keeps at most 0.55 of the shaft');
  assert.ok(F.half*2<=.08&&F.soft[1]<=S.soft[1],'thin frames, edges as hard as the sun\'s disc allows');
+});
+
+test('W31 S3 1: where two members cross, the shade is the darker one\'s, not their product',()=>{
+ DERIVATIVES.width=.002;let min=1;for(let z=.05;z<6;z+=.11)for(const v of strip(z))min=Math.min(min,v);
+ const darkest=Math.max(S.gutter.dark,S.plate.dark,S.rafter.dark,S.purlin.dark,F.transomDark,F.mullionDark);
+ assert.ok(min>=1-darkest-1e-6,`the darkest point keeps ${min.toFixed(3)}, at least 1 - ${darkest}`);
 });
 
 test('W31 S3 1: the fine members fade to their mean share, so the far deck meets the near pattern without a band',()=>{
