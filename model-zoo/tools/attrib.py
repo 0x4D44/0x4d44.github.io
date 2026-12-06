@@ -158,6 +158,61 @@ def topic_range(topics, hit, rng):
     return [stories.r4(float(np.percentile(d, 2.5))), stories.r4(float(np.percentile(d, 97.5)))]
 
 
+def detector_unseen():
+    """Does the detector catch writers it never met? The models here never trained it; each text is scored by
+    the detector trained on every text off its topic fold, at the published line. For comparison: the eight
+    models that did train it, each scored by a detector that never saw that model (detect.splits), and each of
+    those models' makers left out whole."""
+    items, x = detect.load()
+    st = detect.style_matrix(items)
+    y = np.array([it["y"] for it in items], dtype=float)
+    t = detect.read_json(os.path.join(detect.ROOT, "site", "audit.json"))["current"]["line"]
+    fold = np.array([-1 if it["topic"] is None else detect.topic_fold(it["topic"]) for it in items])
+    emb = detect.read_json(detect.emb_path("attrib"))
+    new = [r for r in rows() if detect.gen_id(r) in emb]
+    nx = np.array([emb[detect.gen_id(r)] for r in new], dtype=float)
+    ns = np.array([detect.style_vec(detect.canon(detect.prose(r["text"]))) for r in new], dtype=float)
+    nf = np.array([detect.topic_fold(r["topic"]) for r in new])
+    sn = np.full(len(new), np.nan)
+    matched = np.array([it["y"] == 1 and it["set"] != "base" for it in items])
+    so = np.full(len(items), np.nan)                 # a trained model's text, its model left out
+    sk = np.full(len(items), np.nan)                 # the same, its whole maker left out
+    gm = {it["group"]: maker(it["model"]) for it in items if it["y"] == 1}
+    for f in range(detect.K_TOPIC):
+        tr = fold != f
+        p = detect.fit_detector(x[tr], st[tr], y[tr])
+        sn[nf == f] = p(nx[nf == f], ns[nf == f])
+        for g in sorted(gm):
+            te = matched & (fold == f) & np.array([it["group"] == g for it in items])
+            tr2 = tr & np.array([it["group"] != g for it in items])
+            so[te] = detect.fit_detector(x[tr2], st[tr2], y[tr2])(x[te], st[te])
+        for mk in sorted(set(gm.values())):
+            out_g = np.array([gm.get(it["group"]) == mk for it in items])
+            te = matched & (fold == f) & out_g
+            tr3 = tr & ~out_g
+            sk[te] = detect.fit_detector(x[tr3], st[tr3], y[tr3])(x[te], st[te])
+    r4 = stories.r4
+    sets = sorted({r["set"] for r in new})
+
+    def block(score, model_of, set_of, sel):
+        out = {}
+        for m in sorted({model_of(i) for i in sel}):
+            ix = [i for i in sel if model_of(i) == m]
+            out[m] = {"caught": r4(float(np.mean(score[ix] > t))), "n": len(ix),
+                      "by_set": {s: r4(float(np.mean(score[[i for i in ix if set_of(i) == s]] > t))) for s in sets
+                                 if any(set_of(i) == s for i in ix)}}
+        return out
+    ti = [i for i in range(len(items)) if matched[i]]
+    res = {"line": t,
+           "new": block(sn, lambda i: new[i]["model"], lambda i: new[i]["set"], list(range(len(new)))),
+           "trained_model_out": block(so, lambda i: items[i]["model"], lambda i: items[i]["set"], ti),
+           "trained_maker_out": block(sk, lambda i: items[i]["model"], lambda i: items[i]["set"], ti)}
+    for k in ("trained_model_out", "trained_maker_out"):
+        sc = so if k == "trained_model_out" else sk
+        res[k + "_all"] = {mk: r4(float(np.mean(sc[[i for i in ti if gm[items[i]["group"]] == mk]] > t))) for mk in sorted(set(gm.values()))}
+    return res
+
+
 def score():
     t = texts()
     models = sorted({m for m, *_ in t})
@@ -209,6 +264,7 @@ def score():
                       "auc": stories.r4(detect.auc(p[yy == 0], p[yy == 1]))})
     out["pairs"] = pairs
     out["cost"] = round(sum(r.get("cost", 0) for r in detect.jl(out_path())), 4) if os.path.exists(out_path()) else 0
+    out["detector"] = detector_unseen()
     p = os.path.join(detect.ROOT, "site", "attrib.json")
     with open(p, "w") as f:
         json.dump(out, f, indent=1)

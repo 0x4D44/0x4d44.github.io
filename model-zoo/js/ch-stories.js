@@ -418,6 +418,20 @@ Zoo.chapter("stories", ["stories", "detect", "books", "audit", "facts", "attrib"
         "from " + p100(un[un.length - 1][1]) + " for " + nmp(un[un.length - 1][0]) + " down to " + p100(un[0][1]) + " for " + nmp(un[0][0]) +
         ". Each model has a voice of its own; a house style shared across a maker’s models is too faint to lean on." }));
     }
+    var DU = AT && AT.detector;
+    if (DU && DU.new && DU.trained_model_out_all && DU.trained_maker_out_all) {
+      var nw = Object.keys(DU.new).map(function (m) { return [m, DU.new[m].caught]; }).sort(function (a, b) { return b[1] - a[1]; });
+      var gm = nw.filter(function (r) { return /^gemini/.test(r[0]); }), cl = nw.filter(function (r) { return !/^gemini/.test(r[0]); });
+      var tm = DU.trained_model_out, tmAll = (DU.trained_model_out_all.anthropic + DU.trained_model_out_all.openai) / 2;
+      var hard = Object.keys(tm).map(function (m) { return [m, tm[m].caught]; }).sort(function (a, b) { return a[1] - b[1]; }).slice(0, 2);
+      el.appendChild(h("p", { class: "note", text: "Does it catch writers it never met? None of these " + nw.length + " newer models trained it. Scored on prompts it had not seen, at the same " + FA + " line, it catches " +
+        gm.map(function (r) { return p100(r[1]) + " of " + nmp(r[0]); }).join(" and ") + ", from a maker it had never seen, and " +
+        p100(cl[cl.length - 1][1]) + " (" + nmp(cl[cl.length - 1][0]) + ") to " + p100(cl[0][1]) + " (" + nmp(cl[0][0]) + ") of the five newer Claudes. " +
+        "The eight models that did train it, each scored by a detector that never saw that model, average " + p100(tmAll) + ". Leaving out a whole maker costs more: trained without any Claude, it catches " +
+        p100(DU.trained_maker_out_all.anthropic) + " of the Claudes (" + p100(DU.trained_model_out_all.anthropic) + " otherwise); without any GPT, " + p100(DU.trained_maker_out_all.openai) +
+        " of the GPTs (" + p100(DU.trained_model_out_all.openai) + "). So a new maker is not, by itself, the danger. What slips past is particular models, " +
+        hard.map(function (r) { return nmp(r[0]) + " (" + p100(r[1]) + ")"; }).join(" and ") + ", and news writing above all." }));
+    }
     var FX = data.facts, fxN = FX && FX.news, fxW = FX && FX.nf;
     if (fxN && fxW && fxN.drop_range && fxW.drop_range) {
       var noise = function (r) { return r.drop_range[0] <= 0; };
@@ -462,9 +476,18 @@ Zoo.chapter("stories", ["stories", "detect", "books", "audit", "facts", "attrib"
     if (tdB && tdF && tdF.after) el.appendChild(h("p", { class: "note", text: "Does that hold for other dry, formal writing? We took " + TD.n_human + " passages of prose from " + TD.books +
       " printed technical books, " + TD.years[0] + " to " + TD.years[1] + ", and had four models write a passage on each one’s subject, as from the same book. " +
       "At the " + FA + " line it accuses " + p100(tdB.false_alarms) + " of the human passages and catches " + p100(tdB.caught) + " of the model ones: technical prose is not accused the way the abstracts were, but the models’ technical writing slips past more often than their stories. " +
-      "Most of these books were scanned, and scanning leaves broken words that no model writes; of the " + tdB.n_digital + " passages from the books of 2007 on, which came as clean files, " + p100(tdB.false_alarms_digital) + " were accused, too few to say more. " +
+      "Most of these books were scanned, and scanning leaves broken words that no model writes; of the " + tdB.n_digital + " passages from the books of 2007 on, which came as clean files, " + p100(tdB.false_alarms_digital) + " were accused. " +
       "Shown half the books, human and model passages together, it catches " + p100(tdF.after.caught) + " of the model passages on the other half, against " + p100(tdF.before.caught) + " before, and accuses " +
       p100(tdF.after.false_alarms) + " of their human passages, against " + p100(tdF.before.false_alarms) + ". Again, a few hundred examples of a kind of writing do most of the work." }));
+    var TC = TD && TD.clean;
+    if (TC && TC.fix && TC.after_books) el.appendChild(h("p", { class: "note", text: "Was the scanning flattering it? We took clean digital text instead: " + TC.n_human + " passages from " + TC.docs +
+      " Internet RFCs and Python PEPs, " + TC.years[0] + " to " + TC.years[1] + " (an RFC never changes once published; PEPs are kept as living files, so a few may carry later edits), and four models wrote on each one’s subject in the same way. " +
+      "Now it accuses " + p100(TC.before.false_alarms) + " of the human passages (" + Math.round(TC.before.false_alarms * TC.n_human) + " of " + TC.n_human + "; RFCs " + p100(TC.before.by_src.rfc.false_alarms) +
+      ", PEPs " + p100(TC.before.by_src.pep.false_alarms) + ") and catches " + p100(TC.before.caught) + " of the model ones. " +
+      "So the books’ low rate was mostly the scanning: clean, formal technical prose looks like a model’s to it. " +
+      "Showing it all " + TD.books + " books does not cure that (it still accuses " + p100(TC.after_books.false_alarms) + ", though it now catches " + p100(TC.after_books.caught) + "). " +
+      "Shown half the RFCs and PEPs themselves, it accuses " + p100(TC.fix.after.false_alarms) + " of the other half (" + Math.round(TC.fix.after.false_alarms * TC.fix.n_kept.human) + " of " + TC.fix.n_kept.human +
+      ") and catches " + p100(TC.fix.after.caught) + ". The examples have to be the writing itself as it reaches the detector, not a cousin of it." }));
     var P = D.probes;
     if (!P) return;
     function row(p, lv, human) { return P.rows.filter(function (r) { return r.probe === p && r.level === lv && r.human === human && r.set === "all" && !r.by; })[0]; }
@@ -595,17 +618,25 @@ Zoo.chapter("stories", ["stories", "detect", "books", "audit", "facts", "attrib"
   // The detector section in five lines, from the data; each line only when its numbers exist.
   function SHORT(D) {
     var p100 = function (x) { return Math.round(x * 100) + "%"; }, B = D.better || {}, C = B.fixed && B.fixed.both, out = [];
-    if (C) out.push(["It works on what it was trained for.", "Set to wrongly accuse " + p100(B.false_alarms) + " of its human texts, it catches " + p100(C.caught) + " of the model texts."]);
-    var HO = B.holdout, BI = D.bias;
-    if (HO && HO.wiki && HO.news && BI && BI.abstract) out.push(["It accuses the writing it was not shown.", "About one fresh encyclopedia or news passage in " +
-      Math.round((HO.wiki.n + HO.news.n) / (HO.wiki.above_line * HO.wiki.n + HO.news.above_line * HO.news.n)) + ", and " + p100(BI.abstract.above_line) + " of student project abstracts."]);
-    var L = D.lengths, P = D.probes;
+    var L = D.lengths, P = D.probes, HO = B.holdout, BI = D.bias, SH = BI && BI.shown_half;
     var m50 = P && P.rows.filter(function (r) { return r.probe === "mix" && r.level === "50%" && r.set === "all" && !r.by; })[0];
-    if (L && m50) out.push(["Short and mixed texts slip through.", "At " + L[1].words + " words it catches " + p100(L[1].caught) + "; a text half by a model, half by a person, crosses its line " + p100(m50.after) + " of the time."]);
     var hh = P && P.rows.filter(function (r) { return r.probe === "polish" && r.level === "heavy" && r.human && r.set === "all" && !r.by; })[0];
-    if (hh) out.push(["A model’s rewrite makes human writing look like a model’s.", p100(hh.after) + " of human texts rewritten by a small model cross the line."]);
-    var SH = BI && BI.shown_half;
-    if (SH && SH.abstract) out.push(["The fix is examples.", "Shown half the abstracts, it accuses " + p100(SH.abstract.after) + " of the rest. Matched examples narrowed every gap we found."]);
+    if (C) out.push(["How well does it work?", "Set to wrongly accuse " + p100(B.false_alarms) + " of its human texts, it catches " + p100(C.caught) + " of the model texts" +
+      (L && m50 ? ". Short and mixed texts slip through: at " + L[1].words + " words it catches " + p100(L[1].caught) + ", and a text half by a model, half by a person, crosses its line " + p100(m50.after) + " of the time." : ".")]);
+    var TC = data.techdoc && data.techdoc.clean;
+    if (HO && HO.wiki && HO.news && BI && BI.abstract) out.push(["Whom does it wrongly accuse, and what fixes it?", "About one fresh encyclopedia or news passage in " +
+      Math.round((HO.wiki.n + HO.news.n) / (HO.wiki.above_line * HO.wiki.n + HO.news.above_line * HO.news.n)) + ", " + p100(BI.abstract.above_line) + " of student project abstracts" +
+      (TC ? " and " + p100(TC.before.false_alarms) + " of technical documents (RFCs and Python PEPs)" : "") + ". " +
+      (SH && SH.abstract ? "The fix is examples of that kind of writing: shown half the abstracts, it accuses " + p100(SH.abstract.after) + " of the rest" +
+        (TC && TC.fix ? "; shown half the documents, " + p100(TC.fix.after.false_alarms) + " of the rest" : "") + "." : "")]);
+    var FX = data.facts, AT = data.attrib;
+    if (FX && FX.news && AT && AT.right) out.push(["What is it actually detecting?", "Mostly how the models write, not what they know: told the facts of a news story, models are caught " + p100(FX.news.caught_facts) +
+      " of the time, against " + p100(FX.news.caught_headline) + " from the headline alone. Each model has a voice: the same features name the right one of " + AT.models.length +
+      " models for " + p100(AT.right) + " of texts, where guessing manages " + p100(AT.chance) + "."]);
+    var A = D.aging, DN = AT && AT.detector && AT.detector.new;
+    if (A && A.old && DN && DN["gemini-4-neon"]) out.push(["Will it keep working?", "Trained only on models from before 2026, it catches " + p100(A.old.caught_new) + " of the later models’ texts, against " +
+      p100(A.all.caught_new) + " once it has seen their siblings. A new maker is not the danger: it never saw Google’s models and catches " + p100(DN["gemini-4-neon"].caught) + " of Gemini 4 Neon’s texts. " +
+      (hh ? "What does hurt it is a model’s rewrite: " + p100(hh.after) + " of human texts rewritten by a small model cross the line." : "")]);
     return out;
   }
 

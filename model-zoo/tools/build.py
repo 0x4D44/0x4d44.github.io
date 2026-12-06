@@ -215,7 +215,8 @@ def bill():
     extra = {}
     for k, pat in (("images", "_images.jsonl"), ("probes", "_probe.jsonl"), ("embeddings", "_embeddings.jsonl"),
                    ("relay", "relay-*.jsonl"), ("detector", ("detect-*.jsonl", "probe.jsonl", "human/probe.jsonl", "bias-abstracts.jsonl",
-                                 "human/bias-titles.jsonl", "human/facts-lists.jsonl", "human/facts-texts.jsonl", "attrib.jsonl", "human/techdoc-subjects.jsonl", "human/techdoc-texts.jsonl")),
+                                 "human/bias-titles.jsonl", "human/facts-lists.jsonl", "human/facts-texts.jsonl", "attrib.jsonl", "human/techdoc-subjects.jsonl", "human/techdoc-texts.jsonl",
+                                 "human/techclean-subjects.jsonl", "human/techclean-texts.jsonl")),
                    ("stochasticity", "stoch-*.jsonl")):
         fs = sorted(f for p in ([pat] if isinstance(pat, str) else pat) for f in glob.glob(os.path.join(DATA, p)))
         if fs:

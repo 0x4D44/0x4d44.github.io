@@ -422,5 +422,252 @@
    "auc": 0.8296
   }
  ],
- "cost": 20.3729
+ "cost": 20.3729,
+ "detector": {
+  "line": 0.6702,
+  "new": {
+   "claude-haiku-5-5": {
+    "caught": 0.8667,
+    "n": 180,
+    "by_set": {
+     "essay": 1.0,
+     "news": 0.66,
+     "nf": 0.88,
+     "wp": 0.98
+    }
+   },
+   "claude-opus-4-6": {
+    "caught": 0.9,
+    "n": 180,
+    "by_set": {
+     "essay": 1.0,
+     "news": 0.76,
+     "nf": 0.9,
+     "wp": 0.98
+    }
+   },
+   "claude-opus-4-7": {
+    "caught": 0.8389,
+    "n": 180,
+    "by_set": {
+     "essay": 1.0,
+     "news": 0.58,
+     "nf": 0.86,
+     "wp": 0.98
+    }
+   },
+   "claude-opus-4-8": {
+    "caught": 0.9056,
+    "n": 180,
+    "by_set": {
+     "essay": 1.0,
+     "news": 0.74,
+     "nf": 0.92,
+     "wp": 1.0
+    }
+   },
+   "claude-sonnet-5-5": {
+    "caught": 0.8222,
+    "n": 180,
+    "by_set": {
+     "essay": 0.9667,
+     "news": 0.6,
+     "nf": 0.8,
+     "wp": 0.98
+    }
+   },
+   "gemini-3.8-flash": {
+    "caught": 0.9556,
+    "n": 180,
+    "by_set": {
+     "essay": 1.0,
+     "news": 0.9,
+     "nf": 0.96,
+     "wp": 0.98
+    }
+   },
+   "gemini-4-neon": {
+    "caught": 0.9274,
+    "n": 179,
+    "by_set": {
+     "essay": 1.0,
+     "news": 0.82,
+     "nf": 0.94,
+     "wp": 0.9796
+    }
+   }
+  },
+  "trained_model_out": {
+   "claude-fable-5-2": {
+    "caught": 0.6667,
+    "n": 180,
+    "by_set": {
+     "essay": 0.9667,
+     "news": 0.24,
+     "nf": 0.68,
+     "wp": 0.9
+    }
+   },
+   "claude-haiku-4-5-20251001": {
+    "caught": 0.9667,
+    "n": 180,
+    "by_set": {
+     "essay": 1.0,
+     "news": 0.94,
+     "nf": 0.98,
+     "wp": 0.96
+    }
+   },
+   "claude-opus-5-5": {
+    "caught": 0.8333,
+    "n": 180,
+    "by_set": {
+     "essay": 1.0,
+     "news": 0.62,
+     "nf": 0.82,
+     "wp": 0.96
+    }
+   },
+   "claude-sonnet-4-6": {
+    "caught": 0.8556,
+    "n": 180,
+    "by_set": {
+     "essay": 1.0,
+     "news": 0.66,
+     "nf": 0.92,
+     "wp": 0.9
+    }
+   },
+   "gpt-4.1": {
+    "caught": 0.8778,
+    "n": 180,
+    "by_set": {
+     "essay": 1.0,
+     "news": 0.66,
+     "nf": 0.92,
+     "wp": 0.98
+    }
+   },
+   "gpt-4o-mini": {
+    "caught": 0.8778,
+    "n": 180,
+    "by_set": {
+     "essay": 1.0,
+     "news": 0.8,
+     "nf": 0.94,
+     "wp": 0.82
+    }
+   },
+   "gpt-5": {
+    "caught": 0.9333,
+    "n": 180,
+    "by_set": {
+     "essay": 1.0,
+     "news": 0.84,
+     "nf": 0.92,
+     "wp": 1.0
+    }
+   },
+   "gpt-6.2-sol": {
+    "caught": 0.6444,
+    "n": 180,
+    "by_set": {
+     "essay": 0.7,
+     "news": 0.32,
+     "nf": 0.72,
+     "wp": 0.86
+    }
+   }
+  },
+  "trained_maker_out": {
+   "claude-fable-5-2": {
+    "caught": 0.5167,
+    "n": 180,
+    "by_set": {
+     "essay": 0.7,
+     "news": 0.16,
+     "nf": 0.6,
+     "wp": 0.68
+    }
+   },
+   "claude-haiku-4-5-20251001": {
+    "caught": 0.9444,
+    "n": 180,
+    "by_set": {
+     "essay": 0.9667,
+     "news": 0.92,
+     "nf": 0.98,
+     "wp": 0.92
+    }
+   },
+   "claude-opus-5-5": {
+    "caught": 0.6389,
+    "n": 180,
+    "by_set": {
+     "essay": 0.8333,
+     "news": 0.38,
+     "nf": 0.72,
+     "wp": 0.7
+    }
+   },
+   "claude-sonnet-4-6": {
+    "caught": 0.6833,
+    "n": 180,
+    "by_set": {
+     "essay": 0.8667,
+     "news": 0.44,
+     "nf": 0.86,
+     "wp": 0.64
+    }
+   },
+   "gpt-4.1": {
+    "caught": 0.8167,
+    "n": 180,
+    "by_set": {
+     "essay": 1.0,
+     "news": 0.56,
+     "nf": 0.9,
+     "wp": 0.88
+    }
+   },
+   "gpt-4o-mini": {
+    "caught": 0.7778,
+    "n": 180,
+    "by_set": {
+     "essay": 1.0,
+     "news": 0.7,
+     "nf": 0.88,
+     "wp": 0.62
+    }
+   },
+   "gpt-5": {
+    "caught": 0.9278,
+    "n": 180,
+    "by_set": {
+     "essay": 1.0,
+     "news": 0.84,
+     "nf": 0.9,
+     "wp": 1.0
+    }
+   },
+   "gpt-6.2-sol": {
+    "caught": 0.6667,
+    "n": 180,
+    "by_set": {
+     "essay": 0.7333,
+     "news": 0.36,
+     "nf": 0.72,
+     "wp": 0.88
+    }
+   }
+  },
+  "trained_model_out_all": {
+   "anthropic": 0.8306,
+   "openai": 0.8333
+  },
+  "trained_maker_out_all": {
+   "anthropic": 0.6958,
+   "openai": 0.7972
+  }
+ }
 }
