@@ -21,7 +21,7 @@ const mesh=(name:string)=>{const m=scene.group.getObjectByName(name) as THREE.Me
 
 test('W32 C3: a castle-side park crown reaches down to a fifth of its tree, its top held',()=>{
  const L=X(Tr).CROWN_LOW as typeof Tr.CROWN_LOW|undefined;assert.ok(L,'CROWN_LOW');
- assert.ok(L.foot>=.15&&L.foot<=.3,'CROWN_LOW.foot');
+ assert.ok(L.foot>=.15&&L.foot<=.3&&L.park<L.foot,'CROWN_LOW.foot, .park (pass 2: the park trees down to the shrub bank)');
  // a broad crown (the w31 belt's flat heads): centre 11.6, half-height 5.8 over ground 0 on a 20 m tree
  const r=Tr.crownLow(11.6,5.8,0,20);assert.ok(r.h>5.8,'deepened');
  assert.ok(Math.abs(r.c+L.top*r.h-(11.6+L.top*5.8))<1e-9,'its top held');
@@ -31,7 +31,7 @@ test('W32 C3: a castle-side park crown reaches down to a fifth of its tree, its 
  // drawn: every park tree (BELT_CANOPY) in the garden crowns' draw reaches its foot
  const parks=trees.filter(t=>t.canopy),m=mesh('waverley-garden-crowns') as THREE.InstancedMesh,M=new THREE.Matrix4(),p=new THREE.Vector3(),q=new THREE.Quaternion(),s=new THREE.Vector3();
  let n=0;for(let i=0;i<m.count;i++){m.getMatrixAt(i,M);M.decompose(p,q,s);const t=parks.find(t=>Math.hypot(t.x-p.x,t.z-p.z)<1e-3);if(!t)continue;n++;
-  assert.ok(p.y-L.bottom*s.y<=t.y+L.foot*t.height+1e-3,`park tree at (${t.x.toFixed(0)}, ${t.z.toFixed(0)}): clumps from ${(p.y-L.bottom*s.y-t.y).toFixed(1)} m of ${t.height.toFixed(1)}`);}
+  assert.ok(p.y-L.bottom*s.y<=t.y+L.park*t.height+1e-3,`park tree at (${t.x.toFixed(0)}, ${t.z.toFixed(0)}): clumps from ${(p.y-L.bottom*s.y-t.y).toFixed(1)} m of ${t.height.toFixed(1)}`);}
  assert.equal(n,parks.length);
 });
 
@@ -55,9 +55,13 @@ test('W32 C3: the lawn-edge shrubs part in flower, flecked in their own draw, th
  const c=new THREE.Color();for(let i=0;i<m.count;i++){m.getColorAt(i,c);const t=G.GARDEN_FOOT.band.tone,r=G.ROCK_FOOT.bank.tone;
   assert.ok([t,r].some(k=>Math.abs(c.r-k[0]*.85)<1e-4&&Math.abs(c.g-k[1]*.85)<1e-4),'the dark leaf tone');}
  const L=X(Tr).LEAF_BLOOM as typeof Tr.LEAF_BLOOM|undefined;assert.ok(L,'LEAF_BLOOM');
- assert.ok(L.area<=.2&&L.tone.every(v=>v>.8)&&L.tone[0]>L.tone[1],'sparse near-white pink flecks');
+ assert.ok(L.area<=.2&&L.tone.every(v=>v>.8)&&L.pink.every(v=>v>.8)&&L.pink[0]>L.pink[1]&&L.peak<1,'cream and pale pink heads, moderate contrast');
+ // pass 2 (landing scorer, w32 p1): heads clustered on one octave about a metre across (3-6 px at 150-200 m), not 1-3 px salt
+ assert.ok(L.cell>=.8&&L.cell<=1.3,'LEAF_BLOOM.cell');
+ // the shrubs' leaves lifted by day toward R-wv3-a's band (0.73 of the lawn; the capture's band 35 against the lawn's 89)
+ assert.ok(L.lift>=2.5&&L.lift<=4.5&&L.tint[1]>L.tint[2],'LEAF_BLOOM.lift, .tint');
  const fs=program(m.material as THREE.Material).fragmentShader;
- assert.ok(fs.includes('W32 C3: blossom trusses over the leaves (LEAF_BLOOM)')&&fs.includes('( 1.0 - clamp( uLeafNight, 0.0, 1.0 ) )'),'flecked, by day');
+ assert.ok(fs.includes('W32 C3: the shrubs\' sunlit mid-green leaves by day, and blossom heads over them (LEAF_BLOOM)')&&fs.includes('float bloomDay = 1.0 - clamp( uLeafNight, 0.0, 1.0 );')&&fs.includes(`diffuseColor.rgb *= mix( vec3( 1.0 ), ${L.lift.toFixed(3)} *`),'lifted and flowering, by day only');
  assert.ok(!program(mesh('waverley-tree-crowns').material as THREE.Material).fragmentShader.includes('LEAF_BLOOM'),'not the other crowns');
 });
 

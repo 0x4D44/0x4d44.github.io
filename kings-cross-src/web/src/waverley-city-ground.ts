@@ -13,7 +13,7 @@
 // sycamores of R-wv3-a. No tree stands in a building or on the railway; a crown is narrowed to clear the nearest wall.
 import {onSalisburyFace} from './waverley-salisbury.ts';
 import * as THREE from 'three';
-import {leafColour,crownShape,trunkRadius,spriteCrownGeometry,leafSprites,LEAF_SPRITES,barkColour,barkNight,SPECIES,BARK_PALETTE,coniferGeometry,leafBreakup,CONIFER,castleCanopyTone,crownLow,leafBloom} from './waverley-city-trees.ts';
+import {leafColour,crownShape,trunkRadius,spriteCrownGeometry,leafSprites,LEAF_SPRITES,barkColour,barkNight,SPECIES,BARK_PALETTE,coniferGeometry,leafBreakup,CONIFER,castleCanopyTone,crownLow,CROWN_LOW,leafBloom} from './waverley-city-trees.ts';
 import type {Pt} from '../../core/geo.ts';
 import {buildTerrainMesh} from '../../core/terrain.ts';
 import type {Terrain} from '../../core/terrain.ts';
@@ -315,7 +315,9 @@ export const GARDEN_FOOT={box:[-600,-430,185,300] as const,lawnTop:6.5,band:{fro
  *  and was withdrawn (its landing scorer: "sparse pale flecks, near white, tinted pink, inside dark-green shrub masses, under 20% of the
  *  shrub area"): so the shrubs keep their dark leaf tone and their own draw's program (waverley-city-trees.ts leafBloom) flecks them with
  *  blossom. ASSUMED share and mix. */
-export const SHRUB_BLOOM={share:.7,mix:[.45,.85] as [number,number],seed:201} as const;
+// pass 2 (landing scorer, w32 p1: the band's shrubs near-black, median 35): every lawn-edge shrub in the bloom draw, whose program lifts its
+// leaves by day (LEAF_BLOOM.lift), so `share` 1; the flower heads' density per clump stays seeded
+export const SHRUB_BLOOM={share:1,mix:[.45,.85] as [number,number],seed:201} as const;
 const bloomOf=(x:number,z:number):number|undefined=>hash(x,z,SHRUB_BLOOM.seed)<SHRUB_BLOOM.share?lerp(SHRUB_BLOOM.mix,hash(x,z,SHRUB_BLOOM.seed+1)):undefined;
 export const LAWN_OPEN={box:[-640,-430,185,300] as const,top:11.5} as const;
 /** W22 C3 (both city scorers, d2579a64: wv-castle-from-princes-st x 735-880, y 555-605, a row of small dark-green clumps hangs over the
@@ -1277,7 +1279,7 @@ q.setFromAxisAngle(up,r*6.283);
      const sy=f.form==='conifer'?Math.min(f.sy,CONIFER.aspect*t.crown*Math.min(f.sx,f.sz)/ch):t.birch?Math.min(f.sy,BIRCH_SPECIMEN.depth*t.height/2/ch):f.sy,lift=Math.max(1,Math.min(rockFootLift(t),ROCK_FOOT_EMERGENT.aspect*t.crown*Math.min(f.sx,f.sz)/(ch*sy))); // W19 C3: an emergent head (ROCK_FOOT_EMERGENT), its underside where it was
      let cy=t.birch?t.y+t.height-ch*sy:t.y+t.height-ch+ch*Math.max(0,sy-1)*.7+ch*sy*(lift-1),hy=ch*sy*lift;
      // W32 C3: a castle-side broadleaf crown hangs low, its top held (CROWN_LOW)
-     if((broadleafOnly(t)||t.canopy)&&t.kind!=='scrub'&&!t.birch&&f.form!=='tall'&&f.form!=='conifer'&&!t.tone){const L=crownLow(cy,hy,t.y,t.height);cy=L.c;hy=L.h;}
+     if((broadleafOnly(t)||t.canopy)&&t.kind!=='scrub'&&!t.birch&&f.form!=='tall'&&f.form!=='conifer'&&!t.tone){const L=crownLow(cy,hy,t.y,t.height,t.canopy?CROWN_LOW.park:CROWN_LOW.foot);cy=L.c;hy=L.h;}
      m.compose(new THREE.Vector3(t.x,cy,t.z),q,new THREE.Vector3(t.crown*f.sx*(f.form==='conifer'?-1:1),hy,t.crown*f.sz));} // W12: a conifer mirrored (CONE) // a deeper crown grows upward, clear of the ground
     else m.compose(new THREE.Vector3(t.x,bare?t.y+ch:t.y+t.height-ch,t.z),q,new THREE.Vector3(t.crown,ch,t.crown));crowns.setMatrixAt(i,m);
     // ASSUMED leaf greens (R-wv3-a: fresh lime-greens in sun, darker conifers and holly between)

@@ -320,11 +320,13 @@ export const CROWN_LOBES_TONE={cell:4.5,lit:1.2,shade:.74,at:[.35,.65] as const,
  *  downward, its top held, until its clumps reach down to `foot` of the tree's height; `top` and `bottom` are where the garden crown's
  *  clumps reach in its unit height (MEASURED from spriteCrownGeometry: top clump centre about .45 plus half a clump, the lowest -.3
  *  less half a clump). ASSUMED foot. */
-export const CROWN_LOW={foot:.2,top:.95,bottom:.8} as const;
+// pass 2 (landing scorer, w32 p1: bare trunks still at castle view x 1085-1095, y 545-600 and x 1160, y 525-560, the belt's park trees
+// (-703, 265) and (-728, 278), 20-25 m): a park tree (BELT_CANOPY) hangs to `park` of its height, its crown down to the shrub bank
+export const CROWN_LOW={foot:.2,park:.04,top:.95,bottom:.8} as const;
 /** The vertical scale a castle-side crown takes (CROWN_LOW), and how far its centre drops: from its centre `c` and vertical half-height
  *  `h` (world m) over ground `y0`, a tree `height` m tall. */
-export function crownLow(c:number,h:number,y0:number,height:number):{h:number;c:number}{
- const L=CROWN_LOW,top=c+L.top*h,need=(top-(y0+L.foot*height))/(L.top+L.bottom);
+export function crownLow(c:number,h:number,y0:number,height:number,foot:number=CROWN_LOW.foot):{h:number;c:number}{
+ const L=CROWN_LOW,top=c+L.top*h,need=(top-(y0+foot*height))/(L.top+L.bottom);
  if(need<=h)return {h,c};return {h:need,c:top-L.top*need};
 }
 /** W27 pass 2 C3 (landing scorer, w27 p1: the castle view's crowns before the crag mostly mid-to-dark greens, flat-tone blobs; R-wv3-a:
@@ -455,16 +457,23 @@ transformedNormal = normalize( normalize( transformedNormal ) + vec3( leafCorner
 // own capture g2 (MEASURED, castle view x 90-380, y 568-592: median 34, p90 126, against R-wv3-a's band at 0.73 and 1.77 of the lawn,
 // 65 and 155 on this capture): at .42 m the flecks were single grey-pink pixels at native size, so larger (`cell` .6 m), a little more
 // of the shrub (`cut` .64, still about a fifth), and `gain` brighter than the sunlit tone, as the trusses catch the light through the leaves
-export const LEAF_BLOOM={cell:.6,cut:.64,soft:.06,area:.2,tone:[.93,.86,.88] as const,gain:1.5,dense:[.6,1] as const} as const;
+// pass 2 (landing scorer, w32 p1: the blossom "salt noise", hard near-white 1-3 px dots on near-black shrubs, median 37): flower heads
+// clustered on one `cell` m octave (about 3-6 px across at the band's 150-200 m), softer edged (`soft`), cream and pale pink (`tone`,
+// `gain` 1), at most `peak` of the way over the leaves (moderate contrast); and by day the shrubs' leaves `lift` times brighter, tinted
+// `tint` (the sunlit mid-greens of R-wv3-a: its band reads 0.73 of the lawn, MEASURED x 170-500, y 750-830; the capture's lawn 89, band 35)
+export const LEAF_BLOOM={cell:1,cut:.6,soft:.12,area:.2,tone:[.96,.9,.82] as const,pink:[.95,.84,.86] as const,gain:1,peak:.8,dense:[.6,1] as const,lift:3.4,tint:[1.08,1.04,.8] as const} as const;
 export const LEAF_BLOOM_KEY='waverley-leaf-bloom';
 export function leafBloom<M extends THREE.Material>(m:M):M{
  const before=m.onBeforeCompile,key=m.customProgramCacheKey(),B=LEAF_BLOOM,f=(v:number)=>v.toFixed(3);
  m.onBeforeCompile=(sh,r)=>{before.call(m,sh,r);
   sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
- // W32 C3: blossom trusses over the leaves (LEAF_BLOOM)
- { float bloomN = 0.65 * leafNoise( vLeafW / ${f(B.cell)} + 2.3 ) + 0.35 * leafNoise( vLeafW / ${f(B.cell*.45)} + 8.1 );
-  float bloomK = smoothstep( ${f(B.cut)}, ${f(B.cut+B.soft)}, bloomN ) * mix( ${f(B.dense[0])}, ${f(B.dense[1])}, vLeafSeed ) * ( 1.0 - clamp( uLeafNight, 0.0, 1.0 ) );
-  diffuseColor.rgb = mix( diffuseColor.rgb, ${f(B.gain)} * pow( vec3( ${B.tone.map(f).join(', ')} ), vec3( 2.2 ) ), bloomK ); }`);};
+ // W32 C3: the shrubs' sunlit mid-green leaves by day, and blossom heads over them (LEAF_BLOOM)
+ { float bloomDay = 1.0 - clamp( uLeafNight, 0.0, 1.0 );
+  diffuseColor.rgb *= mix( vec3( 1.0 ), ${f(B.lift)} * vec3( ${B.tint.map(f).join(', ')} ), bloomDay );
+  float bloomN = leafNoise( vLeafW / ${f(B.cell)} + 2.3 );
+  float bloomK = ${f(B.peak)} * smoothstep( ${f(B.cut)}, ${f(B.cut+B.soft)}, bloomN ) * mix( ${f(B.dense[0])}, ${f(B.dense[1])}, vLeafSeed ) * bloomDay;
+  vec3 bloomTone = mix( vec3( ${B.tone.map(f).join(', ')} ), vec3( ${B.pink.map(f).join(', ')} ), step( 0.5, fract( vLeafSeed * 7.0 ) ) );
+  diffuseColor.rgb = mix( diffuseColor.rgb, ${f(B.gain)} * pow( bloomTone, vec3( 2.2 ) ), bloomK ); }`);};
  m.customProgramCacheKey=()=>`${key}+${LEAF_BLOOM_KEY}`;
  return m;
 }
