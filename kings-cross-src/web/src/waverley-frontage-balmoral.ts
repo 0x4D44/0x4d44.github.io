@@ -724,9 +724,9 @@ export function balmoralTower(b:BalmoralBatches,input:BalmoralInput,dialRadius:n
   obox(b.paint,[o[0]+n[0]*.3,P+T.corbel-.45,o[2]+n[2]*.3],right,up,n,[hw+.3,.45,.3],cornice);
   for(let s=-hw+.6;s<=hw-.5;s+=.9)obox(b.paint,[o[0]+n[0]*.2+right[0]*s,P+T.shaft+.25,o[2]+n[2]*.2+right[2]*s],right,up,n,[.18,.3,.2],stone);
   // the gallery round the dials on the corbel table (R-wv2-b): a slab 0.9 m proud, balusters (front faces only) and a rail
-  obox(b.paint,[o[0]+n[0]*.45,P+T.corbel+.12,o[2]+n[2]*.45],right,up,n,[hw-.6,.12,.45],cornice);// wave 35: the gallery ends inside the corner turrets
-  obox(b.paint,[o[0]+n[0]*.82,P+T.corbel+1.02,o[2]+n[2]*.82],right,up,n,[hw-.6,.07,.08],cornice);
-  for(let s=-hw+.6;s<=hw-.6;s+=.4){const q:V3=[o[0]+n[0]*.86+right[0]*s,0,o[2]+n[2]*.86+right[2]*s];
+  obox(b.paint,[o[0]+n[0]*.45,P+T.corbel+.12,o[2]+n[2]*.45],right,up,n,[hw-.85,.12,.45],cornice);// wave 35: the gallery ends inside the corner turrets
+  obox(b.paint,[o[0]+n[0]*.82,P+T.corbel+1.02,o[2]+n[2]*.82],right,up,n,[hw-.85,.07,.08],cornice);
+  for(let s=-hw+.9;s<=hw-.9;s+=.4){const q:V3=[o[0]+n[0]*.86+right[0]*s,0,o[2]+n[2]*.86+right[2]*s];
    b.paint.poly([[q[0]-right[0]*.06,P+T.corbel+.24,q[2]-right[2]*.06],[q[0]+right[0]*.06,P+T.corbel+.24,q[2]+right[2]*.06],[q[0]+right[0]*.06,P+T.corbel+.95,q[2]+right[2]*.06],[q[0]-right[0]*.06,P+T.corbel+.95,q[2]-right[2]*.06]],undefined,{normal:n,color:stone});}
   // clock-stage cornice and the Dutch gable over the dial (HES "Dutch gabled bays"; outline ASSUMED from R-wv2-b)
   obox(b.paint,[o[0]+n[0]*.15,P+T.stage-.2,o[2]+n[2]*.15],right,up,n,[hw+.15,.25,.25],cornice);
@@ -775,7 +775,7 @@ export function balmoralTower(b:BalmoralBatches,input:BalmoralInput,dialRadius:n
   revolve(b.paint,p[0],p[2],[[R.r+.16,P+T.stage-.4],[R.r+.16,P+T.stage+.15],[r,neck]],8,cornice,Math.PI/8);
   revolve(b.paint,p[0],p[2],[[r,P+T.turret-.3],[r+.09,P+T.turret-.3],[r+.09,P+T.turret],[r,P+T.turret]],8,cornice,Math.PI/8);// wave 9: 0.09 proud (was 0.14) on the larger shaft
   // polygonal: a dark arched slit on every other face of the top stage, so the eight faces read (R-wv2-b)
-  for(let i=0;i<8;i+=2){const a=i*Math.PI/4,nn:V3=[Math.cos(a),0,Math.sin(a)],rr=R.r*Math.cos(Math.PI/8)+.02,hw=.2,y0=P+T.stage-2.55,y1=P+T.stage-.85;// wave 35: on the broad shaft
+  for(let i=0;i<8;i+=2){const a=i*Math.PI/4,nn:V3=[Math.cos(a),0,Math.sin(a)],rr=R.r*Math.cos(Math.PI/8)+.13,hw=.2,y0=P+T.stage-2.55,y1=P+T.stage-.85;// wave 35: on the broad shaft, proud of it by more than a depth step at the Mound (0.11 m, BALMORAL_DIAL_OFFSET)
    b.paint.poly([[p[0]+nn[0]*rr-nn[2]*hw,y0,p[2]+nn[2]*rr+nn[0]*hw],[p[0]+nn[0]*rr+nn[2]*hw,y0,p[2]+nn[2]*rr-nn[0]*hw],[p[0]+nn[0]*rr+nn[2]*hw,y1,p[2]+nn[2]*rr-nn[0]*hw],[p[0]+nn[0]*rr-nn[2]*hw,y1,p[2]+nn[2]*rr+nn[0]*hw]],undefined,{normal:nn,color:C(BALMORAL_COLOURS.pane)});}
   // the ogee crown spire (R-wv2-a, R-wv2-b; ASSUMED): a convex foot, a long concave waist and a needle, eight-sided like the shaft
   const y=P+T.turret;// pass 3: a short ogee cap to P+turretCap and a 0.6 m point
