@@ -669,14 +669,16 @@ export function castleCrag(b:Batch,pts:readonly Pt[],out:readonly Pt[],ground:Pi
    // the rim stepped up or down by block (`rimStep`), so its line breaks at every gully instead of running on as one slab's edge
    {const d=(kb(45)-.5)*2*C.rimStep;prof[2][1]=Math.max(prof[2][1]+d,lip-C.rimStep);prof[1][1]+=Math.min(0,d)/2;}
    const cuts=[0];for(let s=1;s<C.steps;s++)cuts.push((s+(kb(41+s)-.5)*.6)/C.steps);cuts.push(1);
+   // W32 (CRAG_COLUMNS): each section's column, from its rim down, stands out or back from the face as one, a cleft section well back
+   // (the Castle's crag only), so the cells between two sections stay near-planar upright bands
+   const col=C===CASTLE_CRAG?cragColumn(p):0;
+   prof[2][0]=Math.max(half+.6,prof[2][0]+col);
    let t=prof[2][0];
-   // W32 (CRAG_COLUMNS): each section's column stands out or back from the face, a cleft section well back (the Castle's crag only)
-   const col=C===CASTLE_CRAG?cragColumn(p):()=>0;
    for(let s=0;s<C.steps;s++){const y0=s===0?prof[2][1]:lip+(foot-lip)*cuts[s],y1=lip+(foot-lip)*cuts[s+1],last=s===C.steps-1;
     // (never past the original foot line: the last block lands on its foot, so the mass keeps its old reach and the precinct)
-    if(s>0){t=Math.min(Math.max(t+C.minLedge,line(y0)+(kb(50+s)-.5)*2*C.stepJut+col(s)),tb-.5);prof.push([t,y0]);}
+    if(s>0){t=Math.min(Math.max(t+C.minLedge,line(y0)+(kb(50+s)-.5)*2*C.stepJut+col),tb-.5);prof.push([t,y0]);}
     if(last)prof.push([Math.max(t+.3,tb),foot]);
-    else{const yb=y1+C.stepLedge;t=Math.max(half+.6,t+C.stepLean*(y0-yb)+(s===0?col(0):0));prof.push([t,yb]);}}
+    else{const yb=y1+C.stepLedge;t+=C.stepLean*(y0-yb);prof.push([t,yb]);}}
   }else{
    for(const f of [.22,.42,.62,.82])prof.push([edge+(tb-edge)*f+j(5+f*10),lip+(foot-lip)*f+j(6+f*10)]);
    prof.push([tb,foot]);}
@@ -697,15 +699,15 @@ export function castleCrag(b:Batch,pts:readonly Pt[],out:readonly Pt[],ground:Pi
 /** W32 C6 (both city baselines, 8c4c42f5: the crag "still flat triangular facets" with painted ledge stamps, x 560-1180, y 395-520;
  *  owner's ruling 2026-12-02: "lit grey-brown jointed basalt in vertical ledges with scrub in the clefts"): the columns in geometry.
  *  Each of the crag's sections (every 3 m or less along its wall) stands its face out or back by up to +-`amp` m (by a hash of its
- *  place), each block below the rim a further +-`blockAmp` m, so the face breaks into upright columns of their own facing, broken at
- *  the ledges; `cleft` of the sections stand `cleftDepth` m back (shared by the whole height): a vertical cleft between columns. The
- *  face cells take `facet` of their own normal (W7's .35 rounded the columns away), so each column and each cleft's sides take the
- *  basalt's fill by their own facing (CASTLE_BASALT.wrap: the vertex colours do not reach the basalt). A scrub clump (`clumpScale` of the
- *  crag's, sunk `sink` m into the cleft: pass 1's clumps on the face read as shelves from below) sits on one face row of `clumps` of
- *  the clefts on runs turned north (outward z share under `north`). Only the Castle's crag (CASTLE_CRAG). ASSUMED, after R-wv3-a. */
-export const CRAG_COLUMNS={amp:2.4,blockAmp:.6,cleft:.25,cleftDepth:4,facet:.85,clumps:.5,north:-.3,clumpScale:1.2,sink:1.5} as const;
-const cragColumn=(p:Pt)=>{const K=CRAG_COLUMNS,h=(k:number)=>cragHash(p[0],p[1],k),base=h(90)<K.cleft?-K.cleftDepth*(.75+.25*h(92)):K.amp*(2*h(91)-1);
- return (s:number)=>base+K.blockAmp*(2*h(93+s)-1);};
+ *  place), rim and all, so the face breaks into upright columns of their own facing, broken at the ledges; `cleft` of the sections
+ *  stand `cleftDepth` m back: a vertical cleft between columns. The face cells take `facet` of their own normal (W7's .35 rounded the
+ *  columns away), so each column and each cleft's sides take the basalt's fill by their own facing (CASTLE_BASALT.wrap: the vertex
+ *  colours do not reach the basalt). Pass 2 (landing scorer, w32 crag p1): the scrub clumps in the clefts read as green saucers with a
+ *  dark rim and were withdrawn; the per-block offset (+-.6 m) and the rim left in place twisted the cells into wide triangular wedges,
+ *  so a section now moves as one, by +-1.6 m (was 2.4), its clefts 3 m back (was 4). Only the Castle's crag (CASTLE_CRAG). ASSUMED,
+ *  after R-wv3-a. */
+export const CRAG_COLUMNS={amp:1.6,cleft:.25,cleftDepth:3,facet:.85} as const;
+const cragColumn=(p:Pt)=>{const K=CRAG_COLUMNS,h=(k:number)=>cragHash(p[0],p[1],k);return h(90)<K.cleft?-K.cleftDepth*(.75+.25*h(92)):K.amp*(2*h(91)-1);};
 /** Wave 16 C1 (both city scorers, 1e96ba5b: "a straight-edged flat black panel", wv-castle-from-princes-st x 553-602, y 383-440, (29,30,26)
  *  by day and lit beige at night). MEASURED by a Node raycast from that eye: one quad of the crag under the summit curtain (OSM castle_wall,
  *  its bend at -582, 352), 19 m wide by 6 m, where the curtain turns about 90 degrees and the two sections either side of the bend fan apart
@@ -732,9 +734,7 @@ function grid(b:Batch,G:V3[][],o:Pt,C:CragForm,scrub?:ClumpSink):void{
   let n:V3=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];if(n[0]*o[0]+n[1]*.3+n[2]*o[1]<0)n=[-n[0],-n[1],-n[2]];let l=Math.hypot(...n)||1;
   const w=G[i][k],q=(s:number)=>(cragHash(Math.round(w[0]*2),Math.round(w[2]*2),s)-.5)*2*C.bump;n=[n[0]/l+q(31),n[1]/l+q(32)*.5,n[2]/l+q(33)];l=Math.hypot(...n)||1;return [n[0]/l,n[1]/l,n[2]/l];};
  const N=G.map((s,i)=>s.map((_,k)=>normal(i,k)));
- // W32 (CRAG_COLUMNS): how far each vertex stands back from its two neighbours along the run (m, plan, along the outward o)
- const cols=C===CASTLE_CRAG,back=G.map((s,i)=>s.map((v,k)=>{if(!cols||i===0||i===I-1)return 0;const a=G[i-1][k],c=G[i+1][k];return ((a[0]+c[0])/2-v[0])*o[0]+((a[2]+c[2])/2-v[2])*o[1];}));
- const ol=Math.hypot(o[0],o[1])||1;
+ const cols=C===CASTLE_CRAG; // W32 (CRAG_COLUMNS)
  // wave 6: the jointed-rock map's u, metres run along the sections' tops (CRAG_JOINTS); its v the section's top height less the metres
  // down its profile, so on a face it is the height and a ledge is not stretched into streaks
  const U=[0];for(let i=1;i<I;i++)U.push(U[i-1]+Math.hypot(G[i][0][0]-G[i-1][0][0],G[i][0][2]-G[i-1][0][2]));
@@ -775,11 +775,6 @@ function grid(b:Batch,G:V3[][],o:Pt,C:CragForm,scrub?:ClumpSink):void{
    else{const f=clumpField(at[0],at[2],F.cell);if(f>=F.gap&&up>C.scrubUp){const g=Math.min(1,(f-F.gap)/(1-F.gap-.2)),k=F.grow[0]+(F.grow[1]-F.grow[0])*g;
     scrubClump(scrub,at,[o[0],0,o[1]],C,hsh,k);
     if(f>=F.satellite){const a=hsh(69)*Math.PI*2,r=(C.clumpR[0]+(C.clumpR[1]-C.clumpR[0])*hsh(62))/2*k*.7;scrubClump(scrub,[at[0]+Math.cos(a)*r,at[1]-r*.15,at[2]+Math.sin(a)*r],[o[0],0,o[1]],C,s=>hsh(s+40),k*.6);}}}}}
- // W32 (CRAG_COLUMNS): one scrub clump in some of the clefts on the faces turned north (to Princes Street), on one face row of it
- if(cols&&scrub&&o[1]/ol<=CRAG_COLUMNS.north)for(let i=1;i<I-1;i++){const r=Math.floor(K/2),w=G[i][r],h=(s:number)=>cragHash(Math.round(w[0]*4),Math.round(w[2]*4),s);
-  if(back[i][r]/ol<CRAG_COLUMNS.cleftDepth*.5||h(58)>=CRAG_COLUMNS.clumps)continue;const k=Math.min(K-2,C.clumpFromRow+Math.floor(h(57)*(K-1-C.clumpFromRow)));
-  // sunk `sink` m into the cleft (its flat underside, seen from the gardens below, no shelf standing out on the face)
-  const g=G[i][k],d=CRAG_COLUMNS.sink/ol;scrubClump(scrub,[g[0]-o[0]*d,g[1],g[2]-o[1]*d],[o[0],0,o[1]],C,h,CRAG_COLUMNS.clumpScale);}
 }
 /** One scrub clump (CASTLE_CRAG wave 7): a lumpy dome `clumpR` across (two jittered hexagonal rings, the upper turned 30 degrees, a top
  *  and a flat underside), its foot in the rock, set a third of its radius out along the crag's outward direction, in one of

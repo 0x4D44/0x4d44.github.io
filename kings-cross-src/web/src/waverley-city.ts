@@ -199,7 +199,11 @@ export const CASTLE_TONE={walls:[1.52,1.5,1.47],roof:[1.9,1.9,1.94]} as const;
  *  the lit rock's ~120 (rock:wall about 1.2; the sunlit west wall alone 170). `curtain` 1.12,1.12,1.1 to .62,.66,.62 (linear): the
  *  buff to a darker grey-brown about the lit rock's tone, blue still no more than red (the W17 pin); varied run to run by
  *  CASTLE_WALL_RUN (waverley-city-monuments.ts). ASSUMED within that. */
-export const CASTLE_RUBBLE={walls:[1.72,1.78,1.78],curtain:[.62,.66,.62]} as const;
+/** Pass 2 (landing scorer, w32 crag p1: the walls overshot, warm brown (98,91,77) and darker than the rock under them, ~89 against
+ *  ~94; R-wv3-a's curtains ~1.2-1.3 of the lit rock, cool grey): `curtain` .62,.66,.62 to 1.12,1.18,1.12, back to about wave 31's
+ *  brightness, green over red and blue to pull the buff toward grey; blue no more than red (the W17 pin), so the stone's own warm
+ *  cast stays (R over B ~25, MEASURED c6), and the run-to-run variation (CASTLE_WALL_RUN) is kept. ASSUMED. */
+export const CASTLE_RUBBLE={walls:[1.72,1.78,1.78],curtain:[1.12,1.18,1.12]} as const;
 /** Wave 17 C1 (city scorer, w16 castle p1: R-wv3-a's baronial ranges rise over the north curtain across the middle; the frozen view
  *  showed one roof tip, x 867-900): a Castle range stands its height over the highest ground under its outline, its walls down to the
  *  lowest (as the Calton vaults do, CALTON_TOMBS), where the city seats a block on its lowest. The 16 m DTM rounds the summit's
@@ -420,10 +424,12 @@ export function cragPlug(b:Batch,ground:Pick<Terrain,'heightAt'>):void{
 /** W32 C6 (city s2, 8c4c42f5: "repeated pale rectangular ledge stamps", x 700-1160, y 410-500): `stamp.lip` .45 to .2, the painted lips
  *  near the rock's tone, now that the columns and clefts stand in the geometry (waverley-city-monuments.ts CRAG_COLUMNS); and the fill's
  *  `wrap` 1.2 to .5, so a column or a cleft's side turned from the fill falls into shade (with 1.2 every facing took about the same
- *  fill, the even mid-grey face the scorers name) while the faces square to it keep wave 31's lit tone. ASSUMED. */
+ *  fill, the even mid-grey face the scorers name) while the faces square to it keep wave 31's lit tone. Pass 2 (landing scorer, w32
+ *  crag p1: painted green streak stamps on the left crag, x 600-720, y 395-440): the cleft scrub's noise gate `scrub.cleftAt` .42-.52
+ *  to .52-.62, fewer and shorter streaks. ASSUMED. */
 export const CASTLE_BASALT={sunFace:1.3,ramp:{cell:2.6,rise:1.6,amp:.12,joint:.8,width:.12},tone:[92,92,86] as const,stamp:{start:.45,len:[.3,.8] as [number,number],k:[.35,1] as [number,number],edge:.06,lip:.2},warp:1.2,col:4,colVary:1.4,joint:.14,jointBreak:[.42,.62] as [number,number],jointRun:3.5,cleft:.45,cleftFill:.4,shelf:[4,9] as [number,number],lip:.3,undercut:.4,grade:.15,columnAmp:.1,patch:9,patchAmp:.1,lit:[.55,1.85] as [number,number],litAt:[.4,.65] as [number,number],fill:.9,sunGate:[.5,1.5] as [number,number],fillTint:[.93,.98,1.12] as const,west:.5,crestTone:.6,crestBand:[51,57] as [number,number],crestWest:[-644,-636] as [number,number],westEase:[-.7,.2] as [number,number],topDim:.6,far:[450,800] as [number,number],wrap:.5,flatten:.4,crest:45,crestFlat:.97,
  shelfTilt:.2,shelfDrop:.4,shelfThick:[.55,1.5] as [number,number],lipFade:12,jointDrop:.4,colSwing:5,recess:.45,recessShare:.34,recessRun:6,jointWander:[.5,1.8] as [number,number],jointLip:.5,lipBand:[1.15,2.6] as [number,number],grain:.035,grainCell:.6,litFlat:[.4,.35,.2] as [number,number,number],fillFoot:.22,fillFall:[52,68] as [number,number],away:{k:.55,ease:[-.95,-.45] as [number,number],cool:[.9,.97,1.1] as const},recessDepth:[.12,.5] as [number,number],recessBand:6.5,recessWander:3,
- scrub:{halo:2.6,cleftCell:[2.5,1.2] as [number,number],cleftAt:[.42,.52] as [number,number],ledgeBias:.8,ledgeMid:.62,ledgeY:[52,56] as [number,number],ledgeCell:2.2,ledgeAt:[.45,.49] as [number,number],edge:-636,wander:4,top:[69,73] as [number,number],topRock:.72,tone:.9,dark:[.018,.032,.011] as const,light:[.05,.07,.026] as const}} as const;
+ scrub:{halo:2.6,cleftCell:[2.5,1.2] as [number,number],cleftAt:[.52,.62] as [number,number],ledgeBias:.8,ledgeMid:.62,ledgeY:[52,56] as [number,number],ledgeCell:2.2,ledgeAt:[.45,.49] as [number,number],edge:-636,wander:4,top:[69,73] as [number,number],topRock:.72,tone:.9,dark:[.018,.032,.011] as const,light:[.05,.07,.026] as const}} as const;
 const castleBasaltTone=()=>CASTLE_BASALT.tone.map(c=>Math.pow(c/255,2.2));
 /** The GLSL helpers both crag materials share (CASTLE_BASALT): a value noise and the basalt colour at a world point and normal. */
 function castleBasaltGlsl(map:string):string{

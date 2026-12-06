@@ -49,16 +49,29 @@ test('W32 C6: the columns turn their own ways, and the basalt\'s fill follows ea
  assert.ok(fs.includes(`( dot( normal, fillV ) + ${w.toFixed(2)} ) / ${(1+w).toFixed(2)}`),'the crag\'s fill uses it');
 });
 
-test('W32 C6: scrub clumps sit in the clefts, inside the wave\'s triangle allocation',()=>{
- const m=scene.group.getObjectByName('waverley-crag-scrub') as THREE.Mesh,g=m.geometry,tris=(g.index?g.index.count:g.attributes.position.count)/3;
- // MEASURED: 744 triangles on 8c4c42f5 (31 clumps); the cleft clumps add 14 at 24 each (336)
- assert.ok(tris>744&&tris<=744+800,`crag scrub ${tris} triangles`);
+test('W32 C6 pass 2: each section moves as one, rim to foot, so the cells stay upright bands, not twisted wedges',()=>{
+ // (pass 1's per-block offsets with the rim left in place twisted the cells into wide dark triangular wedges, the w32 crag p1 scorer)
+ const cols=build(CASTLE_CRAG),plain=build({...CASTLE_CRAG}),by=new Map<number,number[]>();
+ for(let i=0;i<cols.positions.length;i+=3){const x=Math.round(plain.positions[i]),y=plain.positions[i+1];if(y>=79||y<45||!pts.some(p=>Math.abs(p[0]-x)<.5))continue;
+  (by.get(x)??by.set(x,[]).get(x)!).push(cols.positions[i+2]-plain.positions[i+2]);}
+ // (the wall foot and the ledge behind the rim stay, and the foot lands on its old line: the moved points are the rim and the face)
+ const spans=[...by.values()].map(d=>d.filter(v=>Math.abs(v)>.05)).filter(d=>d.length).map(d=>Math.max(...d)-Math.min(...d)),moved=spans.length;
+ assert.ok(moved>=.5*by.size,`most sections moved: ${moved} of ${by.size}`);
+ assert.ok(spans.filter(v=>v<=.6).length>=.8*spans.length,`a section's rim and face move together: spans ${spans.map(v=>v.toFixed(1))}`);
 });
 
-test('W32 C1: the curtains a darker grey-brown, each wall run its own tone',()=>{
+test('W32 C6 pass 2: no drawn scrub added (pass 1\'s cleft clumps read as green saucers and were withdrawn)',()=>{
+ const m=scene.group.getObjectByName('waverley-crag-scrub') as THREE.Mesh,g=m.geometry,tris=(g.index?g.index.count:g.attributes.position.count)/3;
+ // MEASURED: 744 triangles on 8c4c42f5 (31 clumps); the wave-7 ledge clumps sit by the hash of their cells' places, so the columns move a few
+ assert.ok(tris<=744+48,`crag scrub ${tris} triangles: at most two clumps more than BASE`);
+});
+
+test('W32 C1: the curtains greyer, each wall run its own tone',()=>{
  const C=CASTLE_RUBBLE.curtain;
- assert.ok(luma(...C)<=.7*luma(1.12,1.12,1.1),`darker than wave 31's buff: ${C}`);
- assert.ok(C[2]<=C[0]&&C[0]<=C[1],`grey-brown, not blue or red: ${C}`);
+ // pass 2 (w32 crag p1 scorer: pass 1's .62,.66,.62 read darker than the rock; R-wv3-a's walls ~1.2-1.3 of the lit rock): about wave 31's
+ // brightness, green over red and blue (toward grey from the buff), blue no more than red (the W17 pin)
+ assert.ok(Math.abs(luma(...C)/luma(1.12,1.12,1.1)-1)<=.06,`about wave 31's brightness: ${C}`);
+ assert.ok(C[2]<=C[0]&&C[0]<C[1],`greyer, not blue or red: ${C}`);
  const ground={heightAt:()=>50,rangeUnder:()=>({min:50,max:50})} as never,b=new Batch({colored:true});
  const runs:WallRun[]=[];castleWalls(b,[{curtain:true,line:[[-700,300],[-640,300]]},{curtain:true,line:[[-600,330],[-540,330]]}],ground,undefined,undefined,undefined,runs);
  assert.equal(runs.length,2,'castleWalls reports each drawn run');for(const r of runs)runTone(b,r);
