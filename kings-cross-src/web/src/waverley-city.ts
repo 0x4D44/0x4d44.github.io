@@ -2175,7 +2175,7 @@ export const SCOTT_W28={sun:1.2,weather:[.86,1],cell:2.2,stretch:2.5,pierKnob:.4
  *    Pass 1h (the scott7 capture: the south-east buttress base's half-lit faces, x 716-736 y 560-600, 23-33 to 13-21 under `shade`):
  *    `shade` over the lower stage's band only, eased in as its lift eases out; the lower stage's half-lit faces keep their sky.
  *  All 1 after dark (the floodlit monument unchanged). ASSUMED, by eye off R-wv3-b; no triangles. */
-export const SCOTT_W29={sun:1.2,shade:.85,weather:[.62,1.1] /* W32: the pale side 1.3 to 1.1 (SCOTT_W32.weather) */,cell:1.3,stretch:3.5,fade:[.2,.35],low:[9,16,2.5],fill:.15,floor:.014,floorCore:[7.6,8.4],shadeShare:[.15,.5],outward:[.3,.7],away:[1.5,2.5],core:[4.6,5.4],under:16,inside:1.8} as const;
+export const SCOTT_W29={sun:1.2,shade:.85,weather:[.62,1.3],cell:1.3,stretch:3.5,fade:[.2,.35],low:[9,16,2.5],fill:.15,floor:.014,floorCore:[7.6,8.4],shadeShare:[.15,.5],outward:[.3,.7],away:[1.5,2.5],core:[4.6,5.4],under:16,inside:1.8} as const;
 /** W30 C2 (4a847bfc city baselines, both scorers, gap 1: from wv-scott-monument the stone mid brown and even, x 575-735 y 180-600;
  *  R-wv3-b a dense soot-dark silhouette, lighter only on its weathered arrises). MEASURED on 4a847bfc (sky out): upper stages x 590-680
  *  y 180-440 median luma 44, p95 90, hue 24-31 deg at saturation 0.13; lower stage x 575-735 y 440-600 median 49, p95 100, hue 34-38
@@ -2248,11 +2248,16 @@ export const SCOTT_W31={angle:{tone:[.71,.64,.55] as const,sideAt:[[.15,.28],[.9
  *    arrises), and s1's "stretched streaking on the lower piers" (x 600-700 y 450-600: the soot's pale streaks, SCOTT_SOOT's 0.9 by
  *    5.4 m lattice, and SCOTT_W29's tall weathered patches): by day only, and only ever darker (the w31 passes that lifted the base
  *    bleached it): the soot pattern's pale side `pale` times (SCOTT_SOOT.warm stays pinned by waverley-city-w6.test.ts; this scales
- *    it by day on its own line), SCOTT_W29.weather's pale side 1.3 to `weather`, and the sun `sun` times on all but the lit trim.
+ *    it by day on its own line). (The pass-1 sun cut and weathering cap are withdrawn: pass 2 below.)
  *  ASSUMED, by eye off R-wv3-b; measured on the capture against BASE in the brief's boxes. */
 /** Pass 1b (the s1 capture: box x 575-735 y 180-600, sky out, median 61 to 54, p90 106 to 94, max 182 to 173; the base box's p90
  *  107 to 93 and max 182 to 173; the lit faces still the palest stone): `pale` 0.75 to 0.68 and `sun` 0.85 to 0.78. */
-export const SCOTT_W32={walk:{side:.6,rise:1.8,edge:.3},pale:.68,weather:1.1,sun:.78} as const;
+/** Pass 2 (the w32 p1 landing scorer, HOLD: measured against the Balmoral facade in the same frame, R-wv3-b's monument median 0.55
+ *  of it and its base 0.57, BASE 0.56 and 0.49, HEAD 0.49 and 0.39: too dark; the spikes barely visible by day): the sun cut and
+ *  the weathering cap withdrawn (SCOTT_W29.weather back to 1.3); the soot's streaks calmed both ways, the pale side `pale` times and
+ *  the dark side `dark` times (the median kept or lifted, the highlights not raised); the spikes in the older pinnacles' darker warm
+ *  stone (SCOTT_W31.angle.tone), so they read against the lit mullions behind them. */
+export const SCOTT_W32={walk:{side:.6,rise:1.8,edge:.3},pale:.85,dark:1.35} as const;
 /** W20 C2 (318381d5 baselines, both city scorers: from wv-scott-monument the buttresses end in plain prisms and thin spikes, the plinth,
  *  x 635-690 y 595-625, a plain dark box; R-wv3-b's buttresses rise off a stepped platform, every pinnacle crocketed and finialled):
  *  (pass 2: the slim shafts' and lesser pinnacles' crockets withdrawn, invisible from the frozen view, the w20 p1 landing scorer) each buttress base (the `baseHeight` m OSM blocks under `baseMax` m2) stands in `steps`, each
@@ -2473,20 +2478,13 @@ function scottW29Light(axis:readonly [number,number],base:number):string{const W
  reflectedLight.indirectDiffuse = max( reflectedLight.indirectDiffuse, ${f(W.floor)} * vec3( ${SCOTT_FACING.bounce.map(f).join(', ')} ) * qfl * qday - reflectedLight.directDiffuse );
  reflectedLight.indirectDiffuse *= mix( 1.0, ${f(W.inside)}, qin * qday );
  reflectedLight.directDiffuse *= mix( 1.0, ${f(W.sun)}, qday ); }`;}
-/** W32 C2: by day the soot pattern's pale weathered streaks `pale` times (SCOTT_W32). Needs vScottW. */
+/** W32 C2: by day the soot pattern's streaks calmed: its pale side `pale` times, its dark side `dark` times (SCOTT_W32). Needs vScottW. */
 function scottW32Tone():string{const W=SCOTT_W32,S=SCOTT_SOOT,f=(v:number)=>v.toFixed(3);
  return `{ float zday = 1.0 - clamp( uScottNight, 0.0, 1.0 );
  float zs = 0.55 * scottNoise( vec3( vScottW.x / ${f(S.cell)}, vScottW.y / ${f(S.cell*S.streak)}, vScottW.z / ${f(S.cell)} ) ) + 0.45 * scottNoise( vScottW / ${f(S.patch)} + 3.1 );
  float zt = smoothstep( ${f(S.mid-S.contrast/2)}, ${f(S.mid+S.contrast/2)}, clamp( zs, 0.0, 1.0 ) );
- diffuseColor.rgb *= mix( 1.0, ${f(W.pale)}, zt * zday ); }
+ diffuseColor.rgb *= mix( 1.0, mix( ${f(W.dark)}, ${f(W.pale)}, zt ), zday ); }
 `;}
-/** W32 C2: by day the sun on the stone `sun` times, but not on the lit trim (SCOTT_W30.trim's band: the arrises and copings). */
-function scottW32Light():string{const W=SCOTT_W32,T=SCOTT_W30.trim,f=(v:number)=>v.toFixed(3);
- return `
-#ifdef USE_COLOR
-{ float zl = ( 1.0 - clamp( uScottNight, 0.0, 1.0 ) ) * ( 1.0 - smoothstep( ${f(T[0])}, ${f(T[1])}, vColor.g ) * ( 1.0 - smoothstep( ${f(T[2])}, ${f(T[3])}, vColor.g ) ) );
- reflectedLight.directDiffuse *= mix( 1.0, ${f(W.sun)}, zl ); }
-#endif`;}
 export function scottSoot<M extends THREE.Material>(m:M,upper?:{from:number;to:number;fade?:number;tip?:number;foot?:number;axis?:readonly [number,number];base?:number;gables?:readonly {a:readonly number[];b:readonly number[];z:readonly number[];n:readonly number[]}[]}):M{
  const before=m.onBeforeCompile,key=m.customProgramCacheKey(),S=SCOTT_SOOT,f=(v:number)=>v.toFixed(3);
  m.onBeforeCompile=(sh,r)=>{before.call(m,sh,r);
@@ -2516,7 +2514,7 @@ ${facing.foot!==undefined&&facing.tip!==undefined?`float scottLift = mix( 1.0, m
 diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( ${F.even.map(f).join(', ')} ) * ( ${f(S.lift)} * scottLift ) / max( scottSoot( vScottW ), vec3( 0.01 ) ), ${f(F.evenness)} * scottUp );
 `:''}vec3 scottSky = mix( vec3( 1.0 ), vec3( ${F.bounce.map(v=>f(v*F.west)).join(', ')} )${facing.foot!==undefined&&facing.tip!==undefined?` * ( ${f(SCOTT_UPPER.up)} / scottLift )`:''}, scottDay * clamp( 1.0 - scottN.x, 0.0, 1.0 ) * ( 1.0 - clamp( scottN.y, 0.0, 1.0 ) ) );`:''))
    .replace('#include <emissivemap_fragment>',(facing&&facing.base!==undefined?scottW28(facing.base,facing.gables)+(facing.axis?scottW29Weather()+scottW30(facing.axis,facing.base,facing.from,facing.to)+scottW32Tone():''):'')+'#include <emissivemap_fragment>')
-   .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>\nreflectedLight.directDiffuse *= mix( ${f(S.sunDay)}, ${f(S.sun)}, clamp( uScottNight, 0.0, 1.0 ) );\nreflectedLight.indirectDiffuse *= mix( ${f(S.sky)}, 1.0, clamp( uScottNight, 0.0, 1.0 ) );${facing?'\nreflectedLight.indirectDiffuse *= scottSky;':''}${upper?`\nreflectedLight.indirectDiffuse *= mix( ${f(SCOTT_W26.day.sky)}, 1.0, clamp( uScottNight, 0.0, 1.0 ) );`:''}${upper?.base!==undefined?`\nreflectedLight.directDiffuse *= mix( ${f(SCOTT_W28.sun)}, 1.0, clamp( uScottNight, 0.0, 1.0 ) );`:''}${facing&&upper?.base!==undefined&&upper.axis?scottW29Light(upper.axis,upper.base)+scottW30Light(upper.axis,upper.base)+scottW32Light():''}`);};
+   .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>\nreflectedLight.directDiffuse *= mix( ${f(S.sunDay)}, ${f(S.sun)}, clamp( uScottNight, 0.0, 1.0 ) );\nreflectedLight.indirectDiffuse *= mix( ${f(S.sky)}, 1.0, clamp( uScottNight, 0.0, 1.0 ) );${facing?'\nreflectedLight.indirectDiffuse *= scottSky;':''}${upper?`\nreflectedLight.indirectDiffuse *= mix( ${f(SCOTT_W26.day.sky)}, 1.0, clamp( uScottNight, 0.0, 1.0 ) );`:''}${upper?.base!==undefined?`\nreflectedLight.directDiffuse *= mix( ${f(SCOTT_W28.sun)}, 1.0, clamp( uScottNight, 0.0, 1.0 ) );`:''}${facing&&upper?.base!==undefined&&upper.axis?scottW29Light(upper.axis,upper.base)+scottW30Light(upper.axis,upper.base):''}`);};
  m.customProgramCacheKey=()=>`${key}+${SCOTT_SOOT_KEY}`;
  return m;
 }
@@ -2629,7 +2627,7 @@ export function buildWaverleyCityLandmarks(ground:Pick<Terrain,'rangeUnder'|'hei
     for(const [ax,uh,n,off]of [[R.u,U.L,v,R.W],[R.u,U.L,[-v[0],-v[1]],R.W],[v,U.W,R.u,R.L],[v,U.W,[-R.u[0],-R.u[1]],R.L]] as [Pt,number,Pt,number][]){
      const hg=uh*SCOTT_OPEN.width,lw=(2*hg-(Gl.lancets-1)*Gl.mullion)/Gl.lancets,o=off+G.out-G.wall/2;if(lw<=0)continue;
      for(const sa of [-hg-K.edge,...Array.from({length:Gl.lancets-1},(_,k)=>-hg+(k+1)*lw+(k+.5)*Gl.mullion),hg+K.edge]){const q:Pt=[R.c[0]+ax[0]*sa+n[0]*o,R.c[1]+ax[1]*sa+n[1]*o];
-      stonePyramid(scott,[[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>[q[0]+(ax[0]*i+n[0]*j)*e,q[1]+(ax[1]*i+n[1]*j)*e] as Pt),y0,y0+K.rise);}}}
+      stonePyramid(scott,[[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>[q[0]+(ax[0]*i+n[0]*j)*e,q[1]+(ax[1]*i+n[1]*j)*e] as Pt),y0,y0+K.rise,[...SCOTT_W31.angle.tone]);}}}
    const rect=(o:number):Pt[]=>[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>[R.c[0]+R.u[0]*a*(R.L+o)+v[0]*b*(R.W+o),R.c[1]+R.u[1]*a*(R.L+o)+v[1]*b*(R.W+o)] as Pt);
    const cn:[number,number,number]=[SCOTT_W26.cornice,SCOTT_W26.cornice,SCOTT_W26.cornice]; // W26: the cornice lit
    stoneShell(scott,rect(G.corbelOut),yt-G.floor-G.corbel,yt-G.floor);stoneShell(scott,rect(G.out),yt-G.floor,yt,cn);
