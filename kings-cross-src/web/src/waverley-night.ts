@@ -584,7 +584,10 @@ diffuseColor.rgb *= 1.0 + ${LAWN_NIGHT.path.toFixed(2)}*gpOn*uStationLampLevel; 
  *  wash nearly as bright as the walls): over the rock's `down` fall, the face under the wall foot keeps `below` of it, rising to the
  *  full between `crest` m (world y; MEASURED, Node raycast from the castle eye: the rock in view spans 35-72 m, its top under the walls
  *  57-72 m). Above the wave-3 ruling's 56 m sample, so its grading at 43 and 30 m against 56 m holds. ASSUMED; night only. */
-export const CASTLE_NIGHT_ROCK = {names:['waverley-castle-crag','waverley-crag-scrub','waverley-ground-cover'] as readonly string[], down:[30,64] as const, foot:.45, across:.8, pools:[9,5], crest:[54,66] as const, below:.62} as const;
+/** W32 C6 night (both city baselines, 8c4c42f5: the face still lit "fairly evenly from the wall foot down", x 480-1180, y 390-500;
+ *  the brief: keep the graded flood, darken the lower rock): `foot` .45 to .25 and `below` .62 to .55, so the lower face falls well under
+ *  the lit band at the wall foot (the wave-3 ruling's 43 m and 30 m samples still over .45 and .2 of the 56 m one). ASSUMED; night only. */
+export const CASTLE_NIGHT_ROCK = {names:['waverley-castle-crag','waverley-crag-scrub','waverley-ground-cover'] as readonly string[], down:[30,64] as const, foot:.25, across:.8, pools:[9,5], crest:[54,66] as const, below:.55} as const;
 export const CASTLE_NIGHT = {colour:[1.0,0.72,0.42], gain:3.3, top:.5, fallFrom:50, fallTo:100, rockFrom:6, rockTo:60, northFrom:215, northTo:290, rock:.6} as const;
 /** Wave 16 C1 (city scorer 1, 1e96ba5b: the floodlit walls "near-white and flat", wv-castle-from-princes-st night x 520-700, y 355-400 and
  *  x 930-1095, y 385-415, the right range (227,216,196); the Castle by night is lit from below, its walls brightest at the foot): on the

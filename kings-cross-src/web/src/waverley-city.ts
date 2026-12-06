@@ -193,7 +193,12 @@ export const CASTLE_TONE={walls:[1.52,1.5,1.47],roof:[1.9,1.9,1.94]} as const;
  *  "darker, warmer grey-brown"): the curtains' `curtain` 1.22,1.3,1.34 to 1.12,1.12,1.1 (pass 2: 1.04 with the warm stones read
  *  (90,83,73), browner than the photo's grey-brown), under the rubble's own warm stones
  *  (CASTLE_RUBBLE_FACE). ASSUMED. */
-export const CASTLE_RUBBLE={walls:[1.72,1.78,1.78],curtain:[1.12,1.12,1.1]} as const;
+/** W32 C1 (both city baselines, 8c4c42f5: the curtains a clean buff, ~139,127,113 (luma ~129) at the castle view x 720-910, y 385-405,
+ *  over the lit rock's ~100): MEASURED in R-wv3-a (in memory) the curtains in shade read ~100 luma, grey (88-95,103-105,109-110), under
+ *  the lit rock's ~120 (rock:wall about 1.2; the sunlit west wall alone 170). `curtain` 1.12,1.12,1.1 to .62,.66,.62 (linear): the
+ *  buff to a darker grey-brown about the lit rock's tone, blue still no more than red (the W17 pin); varied run to run by
+ *  CASTLE_WALL_RUN (waverley-city-monuments.ts). ASSUMED within that. */
+export const CASTLE_RUBBLE={walls:[1.72,1.78,1.78],curtain:[.62,.66,.62]} as const;
 /** Wave 17 C1 (city scorer, w16 castle p1: R-wv3-a's baronial ranges rise over the north curtain across the middle; the frozen view
  *  showed one roof tip, x 867-900): a Castle range stands its height over the highest ground under its outline, its walls down to the
  *  lowest (as the Calton vaults do, CALTON_TOMBS), where the city seats a block on its lowest. The 16 m DTM rounds the summit's
