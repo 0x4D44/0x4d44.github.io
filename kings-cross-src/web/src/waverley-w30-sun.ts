@@ -30,16 +30,19 @@ import {WAVERLEY_ROOF_PROFILE,WAVERLEY_ROOF_PURLINS} from './waverley-roof.ts';
  *  `soft`: the shadow's edge, half-width (m): soft[0] plus soft[1] per metre from the member to the point (the sun's 0.53-degree disc,
  *  about 0.0093 m a metre, and the glass's own blur; ASSUMED). `far`: past this pixel footprint (m) the pattern gives way to its mean
  *  (`mean`), so it does not alias into moire at distance. `cover`: the coverage map's texel (m).
+ *  `coper`: the shade's gain on the near-white coper (pass 3: the pass-2 capture's coper dipped 215 -> 201 where the deck beside it fell
+ *  about 160 -> 117, MEASURED wv-platform-11-east x 830-1090, y 620-790; it sits on the tone curve's shoulder).
  *  The strengths are ASSUMED, set against R-wv1-b and R-wv1-b3 (shade about 0.75-0.85 of the lit flags in b; MEASURED in memory). */
 export const WAVERLEY_W30_SUN={gutter:{half:.15,bottom:6.45,top:7.95,dark:.5},plate:{half:.15,bottom:6.55,top:7.70,dark:.62},
- rafter:{half:.06,depth:.3,drop:.03,dark:.55},purlin:{dark:.45},soft:[.03,.012] as const,far:[.18,.5] as const,mean:.9,cover:1,maxLines:64} as const;
+ rafter:{half:.06,depth:.3,drop:.03,dark:.55},purlin:{dark:.45},soft:[.03,.012] as const,far:[.18,.5] as const,mean:.9,cover:1,maxLines:64,coper:1.8} as const;
 /** The paving's own two (addRoofSun with `paving`): `open`, linear factors on the flags where they are not under the roof (and not on the
  *  ends or the far west, which keep BASE's tone, WAVERLEY_W29_PLATFORMS), so the sunlit open island is neutral to a shade warm, not lilac:
  *  MEASURED on BASE 4a847bfc wv-north-bridge-side x 900-1100, y 650-780, 170,173,183 (blue 13 over red); R-wv1-b's sunlit flags 230,231,226
- *  and 177,180,173 (blue 4-5 under red); aimed at about 174,173,172. `joint`: the joints' share of the sun (WAVERLEY_W29_PLATFORMS.joint.sun,
+ *  and 177,180,173 (blue 4-5 under red); aimed at about 174,173,172. Pass 3: (1.05, 1, .875) rendered 173,173,176 (MEASURED, capture l2),
+ *  the sky's blue on it more than reckoned; (1.07, 1, .83). `joint`: the joints' share of the sun (WAVERLEY_W29_PLATFORMS.joint.sun,
  *  which is what shows them in sun) kept to `keep` within near[0] m of the eye, back to all of it by near[1] m: faint near, as b2, unchanged
  *  far. ASSUMED, set from those numbers. */
-export const WAVERLEY_W30_PAVING={open:[1.05,1,.875] as const,joint:{keep:.3,near:[6,20] as const}} as const;
+export const WAVERLEY_W30_PAVING={open:[1.07,1,.83] as const,joint:{keep:.3,near:[6,20] as const}} as const;
 
 /** The plan's platform girders (spans and bridged spans) chained into straight lines where one starts where the last ended and runs on
  *  within `turn` radians, so the shader loops over a few dozen lines, not a hundred spans. */
@@ -133,8 +136,9 @@ ${lines?` vec2 p0 = w30SunAt(p, l, ${f(P.bottom)});
 }
 // waverley-w30-sun-functions-end`;
 }
-/** GLSL after lights_fragment_end: the brightest directional light (the sun by day) taken as the key, its direct light shaded. */
-export const WAVERLEY_W30_SUN_APPLY=`// waverley-w30-sun-apply-begin
+/** GLSL after lights_fragment_end: the brightest directional light (the sun by day) taken as the key, its direct light shaded; `gain`
+ *  scales the shade (a pale surface high on the tone curve's shoulder shows a given loss of light less: WAVERLEY_W30_SUN.coper). */
+export const waverleyW30SunApply=(gain=1)=>`// waverley-w30-sun-apply-begin
 #if NUM_DIR_LIGHTS > 0
 {
  vec3 w30Key = vec3(0.0);
@@ -145,7 +149,7 @@ export const WAVERLEY_W30_SUN_APPLY=`// waverley-w30-sun-apply-begin
  }
  vec3 w30L = normalize((vec4(w30Key, 0.0) * viewMatrix).xyz);
  vec3 w30P = cameraPosition - vViewPosition * mat3(viewMatrix);
- float w30Sun = w30RoofSun(w30P, vec3(w30L.x, max(w30L.y, 0.08), w30L.z));
+ float w30Sun = ${gain===1?'':`max(0.0, 1.0 - ${f(gain)} * (1.0 - `}w30RoofSun(w30P, vec3(w30L.x, max(w30L.y, 0.08), w30L.z))${gain===1?'':'))'};
  reflectedLight.directDiffuse *= mix(1.0, w30Sun, step(0.08, w30L.y));
 }
 #endif
@@ -166,16 +170,16 @@ export const WAVERLEY_W30_PAVING_GLSL=`// waverley-w30-paving-begin
 `;
 /** Shade `material`'s direct light under the roof's steel (WAVERLEY_W30_SUN); with `paving` (after addFlagWear) also WAVERLEY_W30_PAVING.
  *  Day program only (see the header). */
-export function addRoofSun(material:THREE.MeshLambertMaterial,sun:WaverleyW30Sun,paving=false):void{
+export function addRoofSun(material:THREE.MeshLambertMaterial,sun:WaverleyW30Sun,paving=false,gain=1):void{
  const before=material.onBeforeCompile,key=material.customProgramCacheKey();
  material.onBeforeCompile=(shader,renderer)=>{
   before.call(material,shader,renderer);
   shader.uniforms.uW30SunCover={value:sun.cover};shader.uniforms.uW30SunRect={value:sun.rect};
   if(sun.lines.length)shader.uniforms.uW30SunLines={value:sun.lines};
   shader.fragmentShader=shader.fragmentShader.replace('#include <common>',`#include <common>\n${waverleyW30SunGlsl(sun.lines.length)}`)
-   .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>\n${WAVERLEY_W30_SUN_APPLY}`);
+   .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>\n${waverleyW30SunApply(gain)}`);
   if(paving)shader.fragmentShader=shader.fragmentShader.replace('// waverley-flag-wear-end',`${WAVERLEY_W30_PAVING_GLSL}// waverley-flag-wear-end`);
  };
- material.customProgramCacheKey=()=>key+'+waverley-w30-sun'+(paving?'-paving':'');
+ material.customProgramCacheKey=()=>key+'+waverley-w30-sun'+(paving?'-paving':'')+(gain===1?'':`-${gain}`);
  material.userData.w30RoofSun=true;
 }

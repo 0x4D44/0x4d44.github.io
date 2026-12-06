@@ -60,7 +60,8 @@ test('W30 S3 2-3: the open paving neutral to a shade warm, the joints faint near
  assert.deepEqual((roofed.diffuseColor as number[]).slice(0,3),[.5,.5,.5],'under the roof: as before');
  const lin=(c:number)=>Math.pow(c/255,2.2),srgb=(c:number)=>255*Math.pow(c,1/2.2),base=[170,173,183],k=(open.diffuseColor as number[]).map(c=>c/.5);
  const after=base.map((c,i)=>srgb(lin(c)*k[i]!));
- assert.ok(after[2]!-after[0]!<=2&&after[2]!-after[0]!>=-6,`BASE's lilac island (blue 13 over red) neutral to a shade warm: ${after.map(Math.round)}`);
+ // as a pure diffuse factor; the sky's blue light on it takes about half of the shift back (pass 2: 173,173,176 for a predicted 174,173,172)
+ assert.ok(after[2]!-after[0]!<=-4&&after[2]!-after[0]!>=-10,`BASE's lilac island (blue 13 over red) toward neutral to a shade warm: ${after.map(Math.round)}`);
  assert.ok(Math.abs(.2126*after[0]!+.7152*after[1]!+.0722*after[2]!-(.2126*170+.7152*173+.0722*183))<3,'its brightness kept');
  assert.equal(near.waverleyW29JointSun,WAVERLEY_W30_PAVING.joint.keep,'near: the joints keep a share of their sun darkening');
  assert.equal(open.waverleyW29JointSun,1,'far: unchanged');
@@ -85,6 +86,8 @@ test('W30 scene: the deck, its strips, edges and faces and the south wall take t
   const lines=(day.uniforms as Record<string,THREE.IUniform>).uW30SunLines?.value as THREE.Vector4[];
   assert.ok(lines.length>10&&lines.length<=S.maxLines,`the platform girders, chained: ${lines.length}`);
  }
+ const coper=compile((scene.group.getObjectByName('waverley-platform-edges') as THREE.Mesh).material as THREE.Material).fragmentShader;
+ assert.ok(coper.includes(`float w30Sun = max(0.0, 1.0 - ${S.coper.toFixed(4)} * (1.0 - w30RoofSun(`)&&S.coper>1&&S.coper<2.5,'the near-white coper\'s shade scaled up (on the tone curve\'s shoulder)');
  const m=(scene.group.getObjectByName('waverley-platform-surfaces') as THREE.Mesh).material as THREE.Material,u=compile(m).uniforms as Record<string,THREE.IUniform>;
  const cover=u.uW30SunCover!.value as THREE.DataTexture,rect=(u.uW30SunRect!.value as THREE.Vector4).toArray(),{width,height,data}=cover.image as {width:number;height:number;data:Uint8Array};
  const at=(x:number,z:number)=>data[Math.floor((z-rect[1]!)*rect[3]!*height)*width+Math.floor((x-rect[0]!)*rect[2]!*width)];
