@@ -28,7 +28,7 @@ import { NORTH_BRIDGE, WAVERLEY_BRIDGE_LAMPS, WAVERLEY_BRIDGE_SHADE, WAVERLEY_RE
 // 11 m, and the moon's share falls with it (own p1 at 8 m read the gradient but lit the parapet between lamps; ASSUMED, tuned)
 // wave 32 (F4 night, both frontage baselines 8c4c42f5: the Mound view's parapet an even pinkish wash, x 205-1280 y 425-445): the
 // deck-side pool lit the outward elevation's unleaned shade strips too (every panel's top and north frame, 6.4 m round each lamp at
-// 2.5 times), so it now lights only faces not turned away from its lamp (the normal against the lamp's offset, under 0.5 m); the outward pool a tighter
+// 2.5 times), so it now skips faces turned outward from the deck (the normal against the lamp's outward direction, over 0.5); the outward pool a tighter
 // core (`reach` 2.8, was 3.2), amber (was 1.0,0.5,0.15, pink over the moonlit stone) and the moon's share in it cut further (`moon`
 // 0.8, was 0.5), so each lamp reads as a warm pool falling off into the moonlit stone. ASSUMED, tuned from captures.
 export const WAVERLEY_BRIDGE_PARAPET = { reach: 2.8, gain: 0.16, colour: [1.0, 0.58, 0.22], inner: [-0.25, 1.15], innerReach: 6.4, moon: 0.8, innerGain: 2.5 } as const;// p1 fix pass 2: br6 patches peaked at 127,109,108 (base 51,62,85), too bright and pink
@@ -1174,6 +1174,8 @@ reflectedLight.indirectDiffuse *= mix(vec3(1.0), vec3(${WAVERLEY_W29_NIGHT.moon.
     // wave 6: the Waverley Bridge deck lamps' feet, for the parapet patches (waverley-bridge-parapet below)
     const wbFrame=scene.getObjectByName('waverley-frontage')?.userData.frontage?.waverleyBridge?.frame as {length:number;at:(s:number,t:number)=>[number,number]}|undefined;
     const wbLamps=wbFrame?WAVERLEY_BRIDGE_LAMPS.at(wbFrame.length).flatMap(s=>WAVERLEY_BRIDGE_LAMPS.sides.map(t=>wbFrame.at(s,t))):[];
+    // wave 32: each lamp's outward direction, across the bridge toward its own parapet (the deck-side pool skips faces turned that way)
+    const wbOutward=wbFrame?WAVERLEY_BRIDGE_LAMPS.at(wbFrame.length).flatMap(s=>WAVERLEY_BRIDGE_LAMPS.sides.map(t=>{const a=wbFrame.at(s,.5),b=wbFrame.at(s,t<.5?0:1),l=Math.hypot(b[0]-a[0],b[1]-a[1])||1;return `vec2(${((b[0]-a[0])/l).toFixed(3)},${((b[1]-a[1])/l).toFixed(3)})`;})):[];
     // wave 11: the deck's height at each lamp, for the parapet's deck-side faces
     const wbDeck=scene.getObjectByName('waverley-frontage')?.userData.frontage?.waverleyBridge?.deck as ((p:[number,number])=>number)|undefined;
     const wbInner=(i:number)=>{const [x,z]=wbLamps[i]!,y=wbDeck?.([x,z]);if(y===undefined)return '0.0';const [lo,hi]=WAVERLEY_BRIDGE_PARAPET.inner;
@@ -1578,7 +1580,7 @@ if (trimZone > 0.0) {
 float wbPoolLit = 0.0;
 if (uStationLampLevel > 0.0) {
   float wbOut = step(0.25,vBridgeSun);
-  float wbPool = 0.0;${wbLamps.map(([x,z],i)=>`\n  vec2 wbLamp${i} = vStationLampWorld.xz-vec2(${x.toFixed(2)},${z.toFixed(2)}); wbPool += max(0.0,exp(-dot(wbLamp${i},wbLamp${i})/${(WAVERLEY_BRIDGE_PARAPET.reach**2).toFixed(1)})-0.01)*wbOut+max(0.0,exp(-dot(wbLamp${i},wbLamp${i})/${(WAVERLEY_BRIDGE_PARAPET.innerReach**2).toFixed(1)})-0.03)*(1.0-step(0.001,vBridgeSun))*step(dot(vStationLampNormal.xz,wbLamp${i}),0.5)*${wbInner(i)}*${WAVERLEY_BRIDGE_PARAPET.innerGain.toFixed(1)};`).join('')}
+  float wbPool = 0.0;${wbLamps.map(([x,z],i)=>`\n  vec2 wbLamp${i} = vStationLampWorld.xz-vec2(${x.toFixed(2)},${z.toFixed(2)}); wbPool += max(0.0,exp(-dot(wbLamp${i},wbLamp${i})/${(WAVERLEY_BRIDGE_PARAPET.reach**2).toFixed(1)})-0.01)*wbOut+max(0.0,exp(-dot(wbLamp${i},wbLamp${i})/${(WAVERLEY_BRIDGE_PARAPET.innerReach**2).toFixed(1)})-0.03)*(1.0-step(0.001,vBridgeSun))*step(dot(vStationLampNormal.xz,${wbOutward[i]}),0.5)*${wbInner(i)}*${WAVERLEY_BRIDGE_PARAPET.innerGain.toFixed(1)};`).join('')}
   totalEmissiveRadiance += uStationLampLevel*vec3(${WAVERLEY_BRIDGE_PARAPET.colour.join(',')})*diffuseColor.rgb*${WAVERLEY_BRIDGE_PARAPET.gain.toFixed(3)}*min(wbPool,1.0);
   wbPoolLit = uStationLampLevel*min(wbPool,1.0);
 }

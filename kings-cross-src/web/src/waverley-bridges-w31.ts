@@ -17,7 +17,9 @@ import type { Batch } from './materials.ts';
  *  cast shadow, so 0x5e3d3a rendered sRGB 17,6,6 against the web's 75-107, a black line, not R-wv1-a's band at ~0.37 of the web): the
  *  upright edges (7, 11) take the lighter `edge`, which renders a dark maroon in that shade and about 75,47,43 where the sun reaches it;
  *  the lit top face (6) keeps `maroon`. ASSUMED sizes, photo-scaled; tones tuned from captures. */
-export const NORTH_RIB_EDGE = { top: 0.31, maroon: 0x5e3d3a, edge: 0x9c6a62, night: 0.85 } as const;
+// Wave 32 (frontage baseline 8c4c42f5 s1 gap c: the rib edge a thin saturated red line, x 610-870 y 340-380): with the edges now lit
+// (waverley-bridges-w32.ts NORTH_RIB_LIGHT.edge) the paint is the photo's dull maroon, HSL saturation 0.16 (was 0x9c6a62, 0.23).
+export const NORTH_RIB_EDGE = { top: 0.31, maroon: 0x5e3d3a, edge: 0x8c6a66, night: 0.85 } as const;
 /** Pass 1c (own capture br31d, night wv-north-bridge-west x 760 y 338-341 and x 1040 y 308-309: under the floodlight the lighter edge
  *  read sRGB 142,72,56, luma about 86 against the web's 95, a lit red band where BASE showed a dark 87,24,19 line): after dark the
  *  upright edges take the rear-column night darkening (waverley-frontage.ts, night program only) at `night` of its strength, a factor of

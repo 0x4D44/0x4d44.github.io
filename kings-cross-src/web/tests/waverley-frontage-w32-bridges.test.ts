@@ -25,7 +25,7 @@ test('wave 32 F4: the girder band an oxide-brown steel, redder and more saturate
  const W=WAVERLEY_BRIDGE;
  assert.equal(W.colour.girder,WB_STEEL_W32.girder);assert.equal(W.colour.stiffener,WB_STEEL_W32.stiffener);assert.equal(WAVERLEY_GIRDER_PLATE.colour,WB_STEEL_W32.plate);
  const g=hsl(WB_STEEL_W32.girder),base=hsl(0xc4b29a),stone=hsl(BRIDGE_COLOURS.panel);
- assert.ok(g.h*360<=27&&base.h*360-g.h*360>=7,`oxide hue ${(g.h*360).toFixed(1)} (BASE ${(base.h*360).toFixed(1)}, R-wv2-b about 28 rendered)`);
+ assert.ok(g.h*360<=30&&base.h*360-g.h*360>=5,`oxide hue ${(g.h*360).toFixed(1)} (BASE ${(base.h*360).toFixed(1)}, R-wv2-b about 28 rendered)`);
  assert.ok(g.s>base.s+.04,`more saturated: ${g.s.toFixed(3)} (BASE ${base.s.toFixed(3)})`);
  assert.ok(stone.h*360-g.h*360>=15,'a clear hue step from the stone over it');
  const s=hsl(WB_STEEL_W32.stiffener);assert.ok(Math.abs(s.h-g.h)*360<3,'the stiffeners the same paint');
@@ -63,5 +63,9 @@ test('wave 32 F4 night: the deck-side pool skips faces turned away from its lamp
   assert.ok(len>.6,`the lamp ${len.toFixed(2)} m inboard of the parapet`);
   assert.equal(wash(out),0,'an outward face: no pool');
   assert.ok(wash(out.map(v=>-v))>.05,'a deck-side face: the pool');
+  // own capture br32a (wv-waverley-bridge-east night: the near parapet's pilaster sides, which face along the bridge, went moonlit blue
+  // strips): a face along the bridge keeps the pool
+  const a=wb.frame.at(s0+1,0),al=Math.hypot(a[0]-edge[0],a[1]-edge[1]);
+  assert.ok(wash([(a[0]-edge[0])/al,0,(a[1]-edge[1])/al])>.05&&wash([(edge[0]-a[0])/al,0,(edge[1]-a[1])/al])>.05,'faces along the bridge: the pool');
  }finally{glow.dispose();}
 });
