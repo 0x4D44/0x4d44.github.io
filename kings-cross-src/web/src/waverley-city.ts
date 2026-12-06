@@ -1134,17 +1134,30 @@ export const OLD_TOWN_GABLETS={ids:['relation/1013995','way/294344731','way/2897
  *  at x 88-150 is way/70881208's head stacks, every top within 0.15 m, ridge + OLD_TOWN_GABLETS.stack.above): each head stack stands its
  *  own `above` m over its apex (by a hash of its place, never over the w19 cap of stack.above) and takes `tone` either way of the stone.
  *  ASSUMED. */
-export const HEAD_STACK_RHYTHM={above:[.2,1],tone:.1} as const;
+export const HEAD_STACK_RHYTHM={above:[.2,1],tone:.1,foot:2.2} as const;
 const headHash=(g:Pick<Gablet,'x'|'z'>)=>mixedHash(`${g.x.toFixed(1)},${g.z.toFixed(1)}#head`);
 export const headStackAbove=(g:Pick<Gablet,'x'|'z'>):number=>{const A=HEAD_STACK_RHYTHM.above;return Math.min(OLD_TOWN_GABLETS.stack.above,A[0]+(A[1]-A[0])*((headHash(g)>>>4)%1000)/999);};
 export const headStackTone=(g:Pick<Gablet,'x'|'z'>):number=>1+(((headHash(g)>>>14)%1000)/999-.5)*2*HEAD_STACK_RHYTHM.tone;
 export function headStack(g:Gablet):{across:number;top:number;foot:number;pots:number[]}{
- const S=OLD_TOWN_GABLETS.stack,ridge=g.y+g.height+g.gable,top=ridge+headStackAbove(g); // W26 (HEAD_STACK_RHYTHM): was ridge+S.above
+ const S=OLD_TOWN_GABLETS.stack,ridge=g.y+g.height+g.gable;
  const across=g.steps?Math.min(S.across[1],Math.max(S.across[0],2*g.hw*(g.steps-1)/g.steps)):Math.min(S.across[1],2.4*g.hw/g.gable,Math.max(S.across[0],1.4*g.hw)),foot=g.steps?ridge-g.gable/g.steps:ridge-across/2*g.gable/g.hw;
+ // W26 (HEAD_STACK_RHYTHM): was ridge+S.above. W31 (RIDGE_GABLES): a real-scale crow step is up to 1.4 m tall, so the stack stands at
+ // most HEAD_STACK_RHYTHM.foot m from its foot (the w19 c3 rule: broad and low, never a chimney tower)
+ const top=Math.min(ridge+headStackAbove(g),foot+HEAD_STACK_RHYTHM.foot);
  const n=Math.max(S.pots[0],Math.min(S.pots[1],Math.floor(across/S.pot)));return {across,top,foot,pots:Array.from({length:n},(_,i)=>across*((i+.5)/n-.5))};
 }
+/** W31 C5 (both city baselines, 9f1ab05b, C5 gap 1: the mid and left ridge, panorama x 0-660, y 350-470, "an even comb of light beige
+ *  boxes" with no crow-stepped or Dutch gable ends facing the camera; R-wv3-c2, -c3: Jeffrey Street's and the High Street's tenements
+ *  each end in a tall stepped or shaped gable): MEASURED (own probe, .scratch/tools/gab.mts) BASE drew 27 wall-head gables on 5 of the
+ *  28 crest blocks, 2.6-6.4 m wide under 1.3-3.2 m heads: 3-6 px at the panorama's 420-650 m, read as the comb's teeth. A crest gable
+ *  is now a tenement's gable at real scale: cut from lots `lot` m long, `width` of the lot wide (half-width within `hw`), its head at
+ *  `pitch` (rise over half-width; a Scots crow-stepped gable stands about 50 degrees) of `steps` crow steps. Under a sharp ridge its
+ *  apex stays under the ridge as before, and a ridge stack behind it no longer stops it (`stackBehind`: the stack stands over the ridge,
+ *  so over the apex, and stays in view); a platform gable still gives way to a stack. ASSUMED sizes, after R-wv3-c3 (gables of three
+ *  to four bays, 8-10 m). */
+export const RIDGE_GABLES={lot:[9,14],width:[.62,.82],hw:[2.6,4.6],pitch:1.25,steps:4,stackBehind:true} as const;
 export function oldTownGablets(id:string,plan:RoofPlan,ring:readonly Pt[],holes:readonly (readonly Pt[])[],party:PartyWalls|undefined):Gablet[]{
- const f=plan.frame,G=OLD_TOWN_GABLETS,out:Gablet[]=[];if(plan.shape!=='planes'||!f||!(G.ids as readonly string[]).includes(id))return out;
+ const f=plan.frame,G={...OLD_TOWN_GABLETS,...RIDGE_GABLES},out:Gablet[]=[];if(plan.shape!=='planes'||!f||!(G.ids as readonly string[]).includes(id))return out;
  const c0=centre([...ring]),el=Math.hypot(G.eye[0]-c0[0],G.eye[1]-c0[1]),toward:Pt=[(G.eye[0]-c0[0])/el,(G.eye[1]-c0[1])/el];
  const r=[...ring];let signed=0;for(let i=0;i<r.length;i++){const p=r[i],q=r[(i+1)%r.length];signed+=p[0]*q[1]-q[0]*p[1];}
  const sg=signed>0?1:-1,on=(q:Pt)=>inside(q,ring)&&!holes.some(h=>inside(q,h)),platform=f.w>.01;
@@ -1168,7 +1181,7 @@ export function oldTownGablets(id:string,plan:RoofPlan,ring:readonly Pt[],holes:
    if(depth&&[P(-hw,depth),P(hw,depth),P(0,depth)].some(q=>Math.abs(plan.at(q[0],q[1])-plan.top)>.02))continue;
    if(!depth&&[P(-hw,back/2),P(hw,back/2)].some(q=>Math.abs(plan.at(q[0],q[1])-plan.at(x-o[0]*back/2,z-o[1]*back/2))>.05))continue;
    if(party&&party.shelter(id,[[x,z]],[x+o[0]*.5,z+o[1]*.5])>-Infinity)continue;
-   if(plan.chimneys.some(c=>Math.hypot(c.x-x+o[0]*back,c.z-z+o[1]*back)<hw+G.clear+1.5))continue;
+   if((depth||!G.stackBehind)&&plan.chimneys.some(c=>Math.hypot(c.x-x+o[0]*back,c.z-z+o[1]*back)<hw+G.clear+1.5))continue; // W31 (RIDGE_GABLES.stackBehind): under a sharp ridge the stack stands clear over the apex
    // landing scorer (w19 oldtown2 p2, p3: BASE stacks and pots hidden behind new gables, wv-north-bridge-side x 195-202, panorama x 12-19,
    // y 381-388 and x 147-170, y 398-407, wv-balmoral-east-end x 113-117, y 585-590; lifting the stacks 0.6 m over the heads showed only a
    // sliver, and leaving out every gable in front of a stack left 1 of the Market Street block's 8): a gable standing in front of a stack
