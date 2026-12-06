@@ -45,7 +45,9 @@ test('W19 C5: the gables stay within the wave-19 budget',()=>{
  let tris=0;const f=new Batch({colored:true}),r=new Batch({colored:true});
  for(const id of OLD_TOWN_GABLETS.ids){const b=data.buildings.find(q=>q.id===id);if(!b)continue;const {plan,outer}=planOf(id);
   for(const g of oldTownGablets(id,plan,outer,b.holes,undefined))tris+=gablet(f,r,g,plan.at,[1,1,1],[1,1,1]);}
- assert.ok(tris>0&&tris<=1500,`${tris}`);
+ // W31 pass 2 re-pin, deliberate (1500 to 2100): the crest gables at real scale (RIDGE_GABLES) and each tier's riser block
+ // (GABLET_BLOCK, the landing scorer's sky pinhole, wv-north-bridge-side x 57, y 197) draw 2,008; the scene's net cost is +256, inside the w31 allocation of 600
+ assert.ok(tris>0&&tris<=2100,`${tris}`);
 });
 
 test('W19 C5: way/320807239 carries dormers on its eye-facing slope only',()=>{

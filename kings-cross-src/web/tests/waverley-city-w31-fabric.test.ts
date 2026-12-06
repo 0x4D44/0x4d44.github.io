@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {oldTownGablets,oldTownTiers,OLD_TOWN_GABLETS,RIDGE_GABLES,FACE_TONES,OLD_TOWN_FACES,faceTone,faceToned,waverleyHeight,roofVariety} from '../src/waverley-city.ts';
-import {roofPlan,withCreases,gablet,GABLET_SEAM} from '../src/waverley-city-roofs.ts';
+import {roofPlan,withCreases,gablet,GABLET_SEAM,GABLET_BLOCK} from '../src/waverley-city-roofs.ts';
 import {Batch} from '../src/materials.ts';
 import {createTerrain} from '../../core/terrain.ts';
 import type {TerrainFile} from '../../core/terrain.ts';
@@ -38,8 +38,8 @@ test('W31 C5: the crest gables stand at a tenement gable\'s scale, legible at th
  assert.ok(gs.filter(q=>q.g.steps).length>=10&&gs.filter(q=>q.g.dutch).length>=5,'crow-stepped and Dutch heads');
 });
 
-test('W31 C5: the crest gables stay inside the wave-19 gable budget',()=>{
- const tris=crestGables().reduce((s,q)=>s+q.tris,0);assert.ok(tris>0&&tris<=1500,`${tris}`);
+test('W31 C5: the crest gables stay inside the gable budget (w19\'s 1500, re-pinned to 2100 for pass 2\'s riser blocks)',()=>{
+ const tris=crestGables().reduce((s,q)=>s+q.tris,0);assert.ok(tris>0&&tris<=2100,`${tris}`);
 });
 
 test('W31 C5: the right group\'s faces each take their own stone, and the Old Town\'s swing wider, so a block reads as a row of buildings',()=>{
@@ -62,4 +62,13 @@ test('W31 pass 2: a crow step and a Dutch neck reach into the tier below, so no 
    // the tier's foot never lies on a wider tier's top edge (a T-junction): on BASE each step's foot stood at the level of the top of the step below
    const lo=Math.min(...ys),wider=front.filter(([x])=>Math.abs(x)>Number(a)+1e-4).map(([,y])=>y);assert.ok(!wider.some(y=>Math.abs(y-lo)<1e-6),`${kind.steps?'crow':'dutch'} tier at ${a}`);
    if(kind.steps)assert.ok(wider.some(y=>y>=lo+GABLET_SEAM-1e-6),'reaches GABLET_SEAM into the step below');}}
+});
+
+test('W31 pass 2: every crow step and Dutch tier carries a riser block at its outer edge (no see-through notch from the side)',()=>{
+ // own capture f3: the step seams closed, the sky still showed through a notch seen from the side, wv-north-bridge-side x 54-55, y 198
+ for(const kind of [{steps:4},{steps:0,dutch:true}]){const g={x:0,z:0,y:0,n:[0,1] as [number,number],hw:4,height:2,gable:5,depth:0,...kind},f=new Batch({colored:true});
+  gablet(f,f,g,(_x,z)=>-z*1.2,[1,1,1],[1,1,1]);const P=f.positions,N=f.normals;let risers=0;
+  // a riser: a side-facing (normal along x) face standing over the wall head, behind the front plane
+  for(let i=0;i<P.length;i+=3)if(Math.abs(Math.abs(N[i])-1)<1e-6&&P[i+1]>g.height+1e-6&&P[i+2]<-GABLET_BLOCK+1e-6&&Math.abs(P[i])<g.hw+1e-6)risers++;
+  assert.ok(risers>=(kind.steps?4*2:2*2),`${kind.steps?'crow':'dutch'} riser corners ${risers}`);}
 });
