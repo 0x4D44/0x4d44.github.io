@@ -100,7 +100,9 @@ test('W24 pass 3: a cooler lit rock under the walls, shaded down the face; reces
  // the scorer (w24 crag p2): lit rock (96,97,72) chalky khaki and the brightest mass over the walls' ~94 luma; ink-black uniform joints;
  // soft blotches in the cells read as stretched texture
  const B=CASTLE_BASALT,[r,g,b]=B.tone;
- assert.ok(r-b<=6&&r>=g,'cooler: less yellow');
+ // re-pinned W31 (deliberately; the wave-31 brief and both city baselines on 9f1ab05b: the crag a pale cool grey close to the walls,
+ // R-wv3-a's basalt darker and warmer grey-brown): red over blue up to 12, W24 pass 1's own ceiling (was 6)
+ assert.ok(r-b<=12&&r>=g,'cooler than wave 23\'s khaki: less yellow');
  assert.ok(B.lit[1]<=2&&B.fillFoot<=.6&&B.fillFall[1]>B.fillFall[0],'the fill eased and falling down the face');
  assert.ok(B.cleft>=.18,'a cleft is dark, not ink');
  assert.ok(B.jointWander[1]>=3*B.jointWander[0]&&B.jointLip>0,'width varies down a joint; a lit lip beside it');

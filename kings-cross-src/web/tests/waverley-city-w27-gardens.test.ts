@@ -27,7 +27,10 @@ const px=(x:number,y:number,z:number)=>{const p=new THREE.Vector3(x,y,z).project
 test('W27 C6: the crag\'s albedo lifted, warm-neutral; no ledge scrub up the west curtain\'s foot and the rock there in its shade',()=>{
  const B=C.CASTLE_BASALT as unknown as {tone:readonly number[];fill:number;scrub:{top?:readonly number[];topRock?:number}};
  const [r,g,b]=B.tone,l=.2126*r+.7152*g+.0722*b;
- assert.ok(l>=100&&l<=110&&r>=g&&g>=b&&r-b<=6,`albedo luma ${l.toFixed(0)} (1abe832f: 89), red >= green >= blue`);
+ // re-pinned W31 (deliberately; the wave-31 brief and both city baselines on 9f1ab05b: the lit crag ~104-110 luma, close to the
+ // walls' ~129, where R-wv3-a's basalt sits clearly under the masonry, warmer grey-brown): the albedo window, 10 wide as before,
+ // moved down to 85-95 (the W24 floor 84 under it) and red over blue up to 12 (was 100-110 and 6)
+ assert.ok(l>=85&&l<=95&&r>=g&&g>=b&&r-b<=12,`albedo luma ${l.toFixed(0)} (1abe832f: 89; 9f1ab05b: 107), red >= green >= blue`);
  assert.ok(B.scrub.top&&B.scrub.top[0]>=60&&B.scrub.top[1]<=77&&B.scrub.topRock!==undefined&&B.scrub.topRock<1,'scrub.top under the ramp\'s 77-81 m');
  for(const name of ['waverley-castle-crag','waverley-ground-cover']){const fs=shOf(name).fragmentShader;
   assert.ok(fs.includes(`scL *= 1.0 - smoothstep( ${B.scrub.top[0].toFixed(1)}, ${B.scrub.top[1].toFixed(1)}, w.y );`),`${name}: the scrub's top`);
