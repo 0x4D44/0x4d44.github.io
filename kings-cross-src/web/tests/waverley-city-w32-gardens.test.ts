@@ -43,7 +43,8 @@ test('W32 C3: a castle-side crown\'s clumps take lit masses and shaded hollows b
  const K=X(Tr).CROWN_LOBES_TONE as typeof Tr.CROWN_LOBES_TONE|undefined;assert.ok(K,'CROWN_LOBES_TONE');
  assert.ok(K.lit>1&&K.shade<1&&(K.lit+K.shade)/2>.9&&(K.lit+K.shade)/2<1.05,'the canopy\'s mean tone about kept');
  const sh=program(mesh('waverley-garden-crowns').material as THREE.Material);
- assert.ok(sh.vertexShader.includes(`vLeafLobe = leafNoiseV( leafC / ${K.cell.toFixed(3)} + 5.7 );`),'a lobe per clump centre');
+ // W34 C3 re-pin (deliberate; both dc25aa63 city baselines: flat cut-out ovals): the lobe tone runs across the clumps, not one tone a disc
+ assert.ok(sh.fragmentShader.includes(`leafNoise( vLeafW / ${K.cell.toFixed(3)} + 5.7 )`)&&!sh.vertexShader.includes('vLeafLobe'),'a lobe across the clumps');
  const fs=sh.fragmentShader,at=fs.indexOf('W32 C3: the crown\'s lit masses');
  assert.ok(at>fs.indexOf('if ( vLeafCastle > 0.5 ) {'),'castle-side crowns only');
  assert.ok(fs.slice(at,at+600).includes('1.0 - clamp( uLeafNight, 0.0, 1.0 )'),'by day only');

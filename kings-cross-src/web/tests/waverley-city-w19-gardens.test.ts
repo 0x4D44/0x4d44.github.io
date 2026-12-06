@@ -37,7 +37,8 @@ test('W19 C3: a castle-side tree\'s crown is open clumps, each lit on top, its u
  // landing scorer (p2, deliberate): the holes read as painted dabs and left pale shards, so none is cut; the near rim is cut shallower
  assert.ok(!fs.includes('vLeafSeed * 53.0'),'no holes in the clumps');
  // landing scorer (p3): no crease (the corner tilt out), no dark rim, leaves running across clumps, a fine fray a few px deep
- assert.ok(fs.includes('normal = normalize( mix( normal, normalize( vLeafN0 ), leafNear ) )'),'the near clumps untilted');
+ // W34 C3 re-pin (deliberate; both dc25aa63 city baselines: flat cut-out ovals): no clump's own normal at all, so no crease: the crown's
+ assert.ok(fs.includes('normal = leafNc;')&&!vs.includes('leafCorner.xy *')&&!fs.includes('vLeafN0'),'the crown\'s normal, untilted');
  assert.ok(fs.includes(`vLeafW / ${f(K.leaf.world[0])}`)&&K.leaf.world[0]<=.5,'world-space leaves');
  assert.ok(K.fray.amp>0&&K.fray.amp<=.3&&K.fray.amp+K.ragged*.6<1-.12,'a fray at the rim, never a hole (the cut stays inside the edge band)');
  assert.ok(K.ragged>0&&K.ragged<1&&fs.includes(`leafCut = 0.5 + ( leafCut - 0.5 ) * mix( 1.0, ${f(K.ragged)}, leafCastleNear )`)&&fs.includes(`leafR -= leafCastleNear * ${f(K.fray.amp)} *`),'a shallower rim on the near castle-side clumps');
