@@ -1,0 +1,37 @@
+// Wave 33 city (C2): the fe31e32c baselines' two gaps both scorers name on wv-scott-monument against R-wv3-b: broad pale lit faces
+// where the photo's soot-dark stone is lit only on its arrises; stretched vertical streaks on the lower piers. Read through the module
+// namespace, so it runs (and fails) before the change.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import * as City from '../src/waverley-city.ts';
+import {scottSoot,SCOTT_W30} from '../src/waverley-city.ts';
+
+type W33={knee:number;slope:number;up:readonly number[];lower:readonly number[];grain:{cell:number;stretch:number};weatherStretch:number};
+const w33=()=>{const W=(City as unknown as {SCOTT_W33?:W33}).SCOTT_W33;assert.ok(W,'SCOTT_W33');return W;};
+const frag=(opts:Record<string,unknown>)=>{const m=(scottSoot as (m:THREE.Material,u?:unknown)=>THREE.Material)(new THREE.MeshLambertMaterial(),opts),
+ s={vertexShader:THREE.ShaderLib.lambert.vertexShader,fragmentShader:THREE.ShaderLib.lambert.fragmentShader,uniforms:{}};m.onBeforeCompile(s as never,undefined as never);return s.fragmentShader;};
+const full={from:21.11,to:38,fade:46,tip:50,foot:21.11,axis:[1,2],base:0};
+const f=(v:number)=>v.toFixed(3);
+
+test('W33 C2 tone: by day the light over the knee rolled off after the tone map, on every face but the upright arrises',()=>{
+ const W=w33();
+ assert.ok(W.knee>=.06&&W.knee<=.1&&W.slope>=.3&&W.slope<=.6,`knee ${W.knee}, slope ${W.slope}`);
+ const s=frag(full),i=s.indexOf('float ky = dot( gl_FragColor.rgb');
+ assert.ok(i>s.indexOf('#include <tonemapping_fragment>')&&i<s.indexOf('#include <colorspace_fragment>'),'after the tone map, before the colour space');
+ assert.ok(s.includes(`float kf = ky > ${f(W.knee)} ? ( ${f(W.knee)} + ( ky - ${f(W.knee)} ) * ${f(W.slope)} ) / ky : 1.0;`),'a soft knee');
+ assert.ok(s.includes('gl_FragColor.rgb *= mix( 1.0, kf, ka * kday );')&&s.includes('float kday = 1.0 - clamp( uScottNight, 0.0, 1.0 );'),'by day only');
+ const T=SCOTT_W30.trim;assert.ok(s.includes(`ka = 1.0 - smoothstep( ${f(T[0])}, ${f(T[1])}, vColor.g )`),'the arrises (SCOTT_W30.trim) kept lit');
+ for(const o of [{from:21.11,to:38,fade:46,tip:50,foot:21.11,axis:[1,2]},{from:1,to:2}])assert.ok(!frag(o).includes('float ky ='),'not on the other stone callers');
+});
+
+test('W33 C2 grain: under the canopy walk, by day, the soot and weathering redrawn on near-square cells, the tones kept',()=>{
+ const W=w33();
+ assert.ok(W.grain.cell<=.7&&W.grain.stretch<=2&&W.weatherStretch<=1.5,'near-square cells');
+ assert.ok(W.lower[0]<W.lower[1]&&W.lower[1]<=21.11,'under the canopy walk (21.11 m)');
+ const s=frag(full);
+ assert.ok(s.includes(`vScottW.y / ${f(W.grain.cell*W.grain.stretch)}`),'the finer soot cells');
+ assert.ok(s.includes('float gk = gday * ( 1.0 - smoothstep( 19.000, 21.000, vScottW.y ) ) * ( 1.0 - clamp( scottUp, 0.0, 1.0 ) );'),'by day, under the walk, not where the W17 evening is');
+ assert.ok(s.indexOf('float gk =')>s.indexOf('zt ), zday'),'after W32\'s line (the pinned lines untouched)');
+ for(const o of [{from:21.11,to:38,fade:46,tip:50,foot:21.11,axis:[1,2]},{from:1,to:2}])assert.ok(!frag(o).includes('float gk ='),'not on the other stone callers');
+});
