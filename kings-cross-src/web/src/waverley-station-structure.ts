@@ -1632,16 +1632,19 @@ function w26SectionChunk():string{
 /** Wave 30, S2 item 3 (station baselines 4a847bfc s1 and s2, both: "the gutter and valley lines do not read as separate darker
  *  longitudinal members; R-wv1-b and b3 show them clearly against the bright glass"): wave 27 shaded the trough's walls and sole
  *  (WAVERLEY_W27_GUTTER) but its glow kept wave 21's lighter tone (waverleyIronGlowK is set before that shade), and the paint's glow is
- *  most of what a downward face shows, so the trough read mid-grey with a bolt grid. Here the trough's walls and sole take one flat
- *  `wall` / `sole` x the paint, with no bolt dots, and the same factor on their glow, so each gutter reads from below as a dark line
- *  edged by its lit lip (unchanged). Shading only, the paint stays the white iron (W5). ASSUMED tones, read off R-wv1-b, R-wv1-b3. */
-export const WAVERLEY_W30_GUTTER={wall:.22,sole:.3} as const;
+ *  most of what a downward face shows, so the trough read mid-grey (MEASURED ~88-99 luma, wv-roof-underside x 90-480 y 85-120).
+ *  Here the trough's glow alone takes `wall` / `sole` x its own tone, so wave 21's shading inside it (the shadow band under the
+ *  lit lip, the crease, the sole's darker edges and the splice bolt groups, which the glow carries) is kept, only deeper, and the
+ *  sole (the soffit seen from below) darker than the wall. The lip is unchanged. Shading only, the paint stays the white iron (W5).
+ *  ASSUMED tones, read off R-wv1-b, R-wv1-b3. */
+// Pass 2 (w30 roof p1 HOLD: pass 1 set the walls and sole to one flat .22 / .3, glow alike, with no bolts: flat near-black strips,
+// luma ~35, and the perforated plate's bolt groups lost at x 90-150 y 100-120): the glow scaled, not replaced, aiming at 70-100 luma.
+export const WAVERLEY_W30_GUTTER={wall:.72,sole:.5} as const;
 function w30GutterChunk():string{
  const G=WAVERLEY_W30_GUTTER,K=WAVERLEY_W21_STEEL,f=(x:number)=>x.toFixed(4);
  return `  // waverley-iron-w30-gutter-begin (wave 30, WAVERLEY_W30_GUTTER)
   if (ironCls > ${f(K.gutter.cls[0]-.5)} && ironCls < ${f(K.gutter.cls[1]+.5)}) {
-    ironK = ironCls < ${f(K.gutter.cls[0]+.5)} ? ${f(G.wall)} : ${f(G.sole)};
-    waverleyIronGlowK = ironK;
+    waverleyIronGlowK *= ironCls < ${f(K.gutter.cls[0]+.5)} ? ${f(G.wall)} : ${f(G.sole)};
   }
   // waverley-iron-w30-gutter-end`;
 }

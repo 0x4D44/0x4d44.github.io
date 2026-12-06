@@ -529,7 +529,9 @@ function w29GableGlazingChunk():string{
  *  sheet (linear), and the bars are dark, `bar` x the plain sheet, each at least `minPx` px wide on screen (box-filtered, so no bead
  *  under a pixel), so the near gables read as bright white faces ruled by grey verticals. Day and night alike (a paint, not a light).
  *  ASSUMED tones, read off R-wv1-a2. */
-export const WAVERLEY_W30_GABLE={white:1.12,bar:.3,minPx:1.2} as const;
+// Pass 2 (w30 roof p1 HOLD: the bars read only at night; by day ~1 px at 140-165 luma on a 214 field, wv-roof-from-north-bridge
+// x 620-720 y 545-605): each bar at least 2 px on screen, darker.
+export const WAVERLEY_W30_GABLE={white:1.12,bar:.22,minPx:2} as const;
 function w30GableChunk():string{
  const G=WAVERLEY_W30_GABLE,W=WAVERLEY_W29_GABLE_GLAZING,R=WAVERLEY_W22_GABLE_RIBS,F=WAVERLEY_GABLE_FACE,P=WAVERLEY_ROOF_PROFILE,c=new THREE.Color(F.plain),f=(v:number)=>v.toFixed(4);
  return `// waverley-gable-w30-begin
@@ -874,11 +876,15 @@ ${level('w29B',F.levels[1])}
  *  ~0.84 at the lower left (toward the sun, which stands behind the viewer's left shoulder) to ~0.66 at the upper right (MEASURED by
  *  projecting the frozen camera onto the 21.8 degree east faces), so the slopes grade from silver toward the sun to dark reflective glass
  *  away from it: the glass takes `dark` (linear) of its light where the lobe is out and its own light where it is in, and the lobe adds
- *  `gain` x lobe^2 x the sun's colour (a soft glare, no disc: a smoothstep on a quantity that varies only with the view). The faces the
+ *  (pass 2) up to `peak` x its light at lobe^2 (a soft glare, no disc: a smoothstep on a quantity that varies only with the view). The faces the
  *  other near views see (wv-calton-hill-d2, wv-north-bridge-west, wv-waverley-bridge-east look east at the west faces, N.L ~0.65) fail
  *  the sun gate, and the far views that see east faces (wv-calton-hill-panorama, wv-overview, 300 m and more) are past `far`; wave 29's
  *  broad sheen, ungated, lit wv-calton-hill-d2's whole roof flat. ASSUMED gains, read off R-wv1-a; no published reflectance. */
-export const WAVERLEY_W30_GLARE={lobe:[.68,.88] as const,dark:.7,gain:.07,far:[150,260] as const} as const;
+// Pass 2 (w30 roof p1 HOLD: the added sun colour washed the near glass, x 620-680 y 500-530 114 -> 159 luma, pane SD 30 -> 16, with a
+// warm cast, so the white gables lost their edge, gable-to-glass 60 -> 35): the glare is a gain on the glass's own light, `peak` x at
+// the lobe's centre, not an added tone, so the panes keep their bars and ribbing and take no sun tint; capped so the near glass stays
+// 50+ luma under the gable white. ASSUMED.
+export const WAVERLEY_W30_GLARE={lobe:[.68,.88] as const,dark:.7,peak:1.3,far:[150,260] as const} as const;
 function w30GlareChunk():string{
  const G=WAVERLEY_W30_GLARE,S=WAVERLEY_W25_SUN_FACE,f=(v:number)=>v.toFixed(4);
  return `// waverley-roof-w30-glare-begin
@@ -890,10 +896,9 @@ function w30GlareChunk():string{
   float w30Near = 1.0-smoothstep(${f(G.far[0])},${f(G.far[1])},length(vViewPosition));
   float w30Lobe = smoothstep(${f(G.lobe[0])},${f(G.lobe[1])},dot(w30N,w30H));
   float w30G = w30Sun*w30Near*WAVERLEY_SHEEN_DAY;
-  float w30K = mix(1.0,mix(${f(G.dark)},1.0,w30Lobe),w30G);
+  float w30K = mix(1.0,mix(${f(G.dark)},${f(G.peak)},w30Lobe*w30Lobe),w30G);
   reflectedLight.directDiffuse *= w30K;
   reflectedLight.indirectDiffuse *= w30K;
-  reflectedLight.indirectDiffuse += directionalLights[0].color*${f(G.gain)}*w30Lobe*w30Lobe*w30G;
 }
 #endif
 // waverley-roof-w30-glare-end`;
