@@ -3,7 +3,7 @@
 // pilaster face read as two-tone wood against the drum's other woodwork, whose paints older tests pin; withdrawn pending the lead.)
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {bookingHallFriezeParts,FRIEZE_PUTTI,friezePuttoAt,WAVERLEY_HALL} from '../src/waverley-booking-hall.ts';
+import {bookingHallFriezeParts,bookingHallSwag,FRIEZE_PUTTI,friezePuttoAt,WAVERLEY_HALL} from '../src/waverley-booking-hall.ts';
 import * as hall from '../src/waverley-booking-hall.ts';
 
 type P=readonly [number,number];
@@ -26,19 +26,25 @@ test('W30 S5 1: each putto\'s legs stand apart - open blue ground between them, 
 
 // Pass 2 (w30 hall p1 cmp score: pass 1's waists read as "a thin beaded cord with three lumps"; c2's swag is "thick fruit and flowers
 // along its whole length, fattest at the centre").
-// Wave 31 (re-pin, deliberate): the station baselines 9f1ab05b s1/s2 S5 1-2 and the w30 hall p3 cmp score named this test's look - a
-// band at least 1.26 of the swag's depth deep, fruit no further than 0.1 of t apart, a map overpainted darker than the putti - as the
-// defect ("a filled crescent of bead-like cells with no blue ground showing"; "the garland darker gold than the putti"). The band is
-// now a thin stem with open clusters (waverley-w31-hall.test.ts pins that); kept here, at the same tolerances: the irregular fruit
-// (four or more sizes, the halves not mirrored, the largest over the bunch) and the large pendant bunch.
-test('W30 S5 2: irregular fruit along the garland, a large pendant bunch',()=>{
- const G=H.WAVERLEY_W31_GARLAND as {fruit:readonly (readonly [number,number,number])[]}|undefined;
- assert.ok(G,'the wave 31 garland');
- const fruit=bookingHallFriezeParts().filter(p=>p.kind==='fruit');
+test('W30 S5 2: the garland unbroken end to end, thinner at the hands, irregular fruit along its whole length, a large pendant bunch',()=>{
+ const G=H.WAVERLEY_W30_GARLAND as {depth:readonly number[];fruit:readonly (readonly [number,number,number])[]}|undefined;
+ assert.ok(G,'the wave 30 garland');
+ const parts=bookingHallFriezeParts(),swag=parts.filter(p=>p.kind==='swag'),fruit=parts.filter(p=>p.kind==='fruit');
+ // Pass 3 (w30 hall p2 cmp scores: "one even width"; asked "thinner at the hands, swelling to the centre"): no waist - the depth
+ // factor rises at every point from the hands to the middle - and thinner at the hands than over the bunch by a fifth or more.
+ const D=G!.depth,mid=(D.length-1)/2;for(let i=0;i<mid;i++)assert.ok(D[i]!<D[i+1]!&&D[D.length-1-i]!<D[D.length-2-i]!,`band depths ${D.join(' ')}`);
+ assert.ok(D[0]!>=.7&&D[mid]!>=1.2*D[0]!,'thinner at the hands, fuller over the bunch');
+ const lo=swag.map(p=>p.pts[0]![1]),hi=swag.map(p=>p.pts[3]![1]);
+ for(let i=0;i<swag.length;i++)assert.ok(hi[i]!-lo[i]!>=1.8*.7*bookingHallSwag(i/swag.length)[2]-1e-9,`segment ${i} ${(hi[i]!-lo[i]!).toFixed(3)} deep`);
+ // Fruit along the whole length: no stretch of the swag wider than 0.1 of t without one.
+ const ts=G!.fruit.map(([t])=>t).sort((a,b)=>a-b);for(let i=0;i+1<ts.length;i++)assert.ok(ts[i+1]!-ts[i]!<=.1,`a gap from t ${ts[i]} to ${ts[i+1]}`);
  // Irregular, not a lattice (pass 3): three or more sizes, the halves not mirror images, the largest at the middle.
  const F=G!.fruit;assert.ok(new Set(F.map(([,,r])=>r)).size>=4,'four or more fruit sizes');
  assert.ok(F.some(([t,dr,r])=>!F.some(([u,er,q])=>Math.abs(u-(1-t))<1e-9&&er===dr&&q===r)),'the halves differ');
  assert.ok(F.every(([t,,r])=>t===.5||r<F.find(([u])=>u===.5)![2]),'the largest fruit over the bunch');
+ // Pass 3: the map's fruit in four sizes, its gaps darker than BASE's leaves (#7d7466), so the swag stands apart from the pale putti.
+ const M=H.WAVERLEY_W30_GARLAND_MAP as {gap:string;sizes:readonly number[]}|undefined;assert.ok(M&&M.sizes.length>=4,'the garland map');
+ assert.ok(parseInt(M!.gap.slice(1,3),16)<0x7d,'darker gaps than BASE\'s leaves');
  // The bunch at least 0.09 across (wave 21-29: 0.08).
  const bunch=fruit.find(p=>p.pts.length===8)!,bf=bunch.pts.map(([f])=>f);assert.ok(Math.max(...bf)-Math.min(...bf)>=.09-1e-9,'a large bunch');
 });

@@ -244,33 +244,25 @@ export const WAVERLEY_W27_PUTTI={elbow:1,copyless:['ribbon'] as readonly string[
 // 0.56 of the panel and passes in front of the figures (bookingHallBatches draws it proud of them).
 // Wave 22: 0.032 in (was 0.03), so with the putti further out the swag spans 0.578 of the panel, the hands where they were on the figures.
 export const FRIEZE_SWAG_ENDS=[FRIEZE_PUTTI[0]+.032*FRIEZE_PUTTO_WIDTH,FRIEZE_PUTTI[1]-.032*FRIEZE_PUTTO_WIDTH] as const;
-// Wave 31 (station baselines 9f1ab05b s1 S5 2: "the garland meets them at the hip"; c2's putti hold the swag up at the chest): 0.79,
-// the hands at the lower chest (WAVERLEY_W31_PUTTI.hand), as high as the shallow-U pin lets the sag stand (waverley-w20-hall.test.ts).
-export const FRIEZE_SWAG_HANG=.79;
-/** Wave 31 (station baselines 9f1ab05b s1/s2 S5 1-2 and the w30 hall p3 cmp score: "a filled crescent of bead-like cells with no blue
- *  ground showing"; c2's garland is open fruit and leaf clusters with blue between them and a pendant bunch): the swag's band a thin
- *  stem (`rope`, half of bookingHallSwag's depth, the band below and 0.8 of it above its middle line), and on it five clusters of
- *  fruit (`fruit`, [t, offset up the band in its depths, radius], the same thirteen six-sided fruit as wave 30, now grouped with blue
- *  ground between the clusters) and leaves (`leaves`, [t, offset in depths, angle in degrees from +f, length, half-width at the base],
- *  one triangle each) fanning out from them, two hanging either side of the pendant bunch. ASSUMED, from R-wv1-c2. */
-export const WAVERLEY_W31_GARLAND={rope:.5,
- fruit:[[.035,.3,.03],[.075,-.45,.034],
-  [.24,.45,.04],[.275,-.4,.042],[.315,.3,.034],
-  [.455,.45,.044],[.54,.5,.048],[.5,-.3,.056],
-  [.69,-.4,.042],[.72,.5,.036],[.755,0,.04],
-  [.925,.35,.033],[.965,-.4,.03]] as const,
- leaves:[[.11,.6,100,.04,.02],[.22,.7,125,.042,.022],[.33,-.8,-55,.04,.02],[.44,-.8,-120,.042,.022],[.56,-.8,-60,.042,.022],
-  [.5,1.1,90,.04,.022],[.705,.8,60,.042,.022],[.78,-.8,-120,.04,.02],[.9,.6,80,.04,.02]] as const,
+export const FRIEZE_SWAG_HANG=.715;
+/** Wave 30 (station baselines 4a847bfc s2 S5 2: c2's garland is distinct fruit, a pendant bunch at its centre). Pass 2 (w30 hall p1
+ *  cmp score: pass 1's waists "a thin beaded cord with three lumps"; c2's swag is "thick fruit and flowers along its whole length,
+ *  fattest at the centre"). Pass 3 (w30 hall p2 cmp scores: "one even width"; "thinner at the hands, swelling to the centre"): the band
+ *  with no waist, its depth a factor on bookingHallSwag's (which itself grows from the hands to the middle) rising evenly from 0.72 at
+ *  the hands to 1.2 over the bunch (`depth`); the thirteen fruit [t, offset up the band in its depths,
+ *  radius] strung along the whole length, (pass 3) at irregular heights and of mixed sizes, not mirrored, the largest in the middle; and the grape bunch's radii [across, up],
+ *  each grape's radius and place under the bunch's middle. ASSUMED, from R-wv1-c2. */
+export const WAVERLEY_W30_GARLAND={depth:[.72,.8,.88,.96,1.04,1.12,1.2,1.12,1.04,.96,.88,.8,.72] as const,
+ fruit:[[.03,.1,.028],[.97,.05,.03],[.12,-.35,.034],[.88,-.2,.028],[.2,.35,.03],[.79,.4,.038],[.29,-.25,.04],[.71,-.45,.034],
+  [.36,.45,.034],[.63,.2,.042],[.44,-.5,.038],[.57,-.3,.044],[.5,.25,.046]] as const,
  bunch:{r:[.046,.045] as const,grape:.017,grapes:[[-.024,-.022],[.024,-.022],[0,-.034]] as const}} as const;
-/** Wave 31 (station baselines 9f1ab05b s1 S5 2: "the putti read side-on and lean"; c2's stand frontal): each putto's torso upright and
- *  its head over it on one upright axis (`axis`, the putto's frame's x where wave 30's head stood, so its curls keep their ground to
- *  the pilaster; the torso leaned back 0.07 rad from x 0.002), its legs a frontal pair, the outer one about the inner's mirror about
- *  that axis, the inner leg drawn `inset` further in, so blue shows between them (`free`, its foot `foot`; was a bent knee and a lifted heel), and the hand that holds the swag's end at the lower chest
- *  (`hand`, in the putto's frame; was over the belly, o 0.69), the arm bent out at the elbow (`arm`, the left putto's inner arm and the
- *  right one's outer). ASSUMED, from R-wv1-c2. */
-export const WAVERLEY_W31_PUTTI={axis:-.012,inset:.012,free:[[.02,.585],[.05,.53],[.064,.465],[.064,.4],[.062,.335]] as const,
- foot:[[.032,.318],[.09,.318],[.081,.342],[.04,.342]] as [number,number][],hand:[-.032,FRIEZE_SWAG_HANG-.028] as const,
- arm:{left:[[-.065,.8],[-.1,.72]] as const,right:[[.052,.8],[.074,.72]] as const}} as const;
+/** Wave 31 (station baselines 9f1ab05b s1/s2 S5 1-2: "a filled crescent of even bead-like fruit"; "darker gold than the putti"; the
+ *  w31 hall p1 cmp score: keep the garland continuous and dense, as c2's, its fruit gilt and round at about 20 px): wave 30's band and
+ *  thirteen fruit, each fruit `fruit` times its radius so they overlap into heavy clusters; on the frieze map the leaves denser and
+ *  larger (`leaves`, `leafSize` times their radius), so the dark gap tone shows only in the crevices; the map's leaves and fruit in
+ *  lighter gilt tones (`leaf`, `lit`, `mid`, `rim`, were WAVERLEY_W30_GARLAND_MAP's #6b6254, #d4c7ac, #968871, #5a5246), and the built
+ *  fruit modelled last in the putti's own tones, so each reads as a round gilt fruit over the leaves. No new triangles. ASSUMED, c2. */
+export const WAVERLEY_W31_GARLAND={fruit:1.2,leaves:150,leafSize:1.3,leaf:'#b3a891',lit:'#fbf6ea',mid:'#e2d8c4',rim:'#a99c85'} as const;
 /** A point of a putto drawn in its own frame (x out towards its pilaster, o up wave 5's frieze) on the panel: mirrored for the right
  *  putto, scaled by FRIEZE_PUTTO_SCALE about the plinth (o 0.3) and drawn 0.028 up so its shade copy stays on the panel. The frieze's
  *  geometry and its map both place the figures through this. */
@@ -299,6 +291,7 @@ export function bookingHallFriezeParts():BookingHallFriezePart[]{
  // leaning back over them; the outer arm raised to the head holding a ribbon that streams over it, the inner hand at the hip holding the
  // garland; a drape across the hips falling in a fold over the free hip; chubby thighs and a round belly. Drawn in the putto's own frame
  // (x out towards the pilaster, o up) and mirrored for the right-hand putto, so the pair is symmetric about the panel's middle. ASSUMED.
+ const tilt=(cx:number,co:number,rx:number,ro:number,th:number,n:number):[number,number][]=>Array.from({length:n},(_,k)=>{const a=Math.PI/2-k/n*Math.PI*2,x=rx*Math.cos(a),y=ro*Math.sin(a);return [cx+x*Math.cos(th)-y*Math.sin(th),co+x*Math.sin(th)+y*Math.cos(th)];});
  // Wave 19: the figures drawn for wave 8-11's 16-panel drum, squeezed across by FRIEZE_SQUEEZE so each keeps its size in metres on the
  // wider panels; the putti a little in from their pilasters (FRIEZE_PUTTI), so blue ground shows between each and its pilaster (c2).
  for(const c of FRIEZE_PUTTI){
@@ -310,22 +303,16 @@ export function bookingHallFriezeParts():BookingHallFriezePart[]{
   // The weight leg (inner): straight, from the hip to a flat foot; the thigh swells, the knee narrows, the calf swells.
   // Wave 30 (WAVERLEY_W30_PUTTI.legs): the legs splayed from the crotch, so blue ground shows between them from the knees down.
   const LG=WAVERLEY_W30_PUTTI.legs;
-  // (Wave 31: drawn WAVERLEY_W31_PUTTI.inset further in, so the pair stands even about the figure's axis with blue between them.)
-  const IN=WAVERLEY_W31_PUTTI.inset;lband('leg',LG.weight.map(([x,o]):[number,number]=>[x-IN,o]),LG.weightW);
-  put('leg')(L(LG.foot.map(([x,o]):[number,number]=>[x-IN,o])));
+  lband('leg',LG.weight,LG.weightW);
+  put('leg')(L(LG.foot));
   // The free leg (outer): bent, the knee out, the heel lifted and the toe on the plinth.
-  // Wave 31 (WAVERLEY_W31_PUTTI): the outer leg the inner's mirror, both feet flat, so the figure stands frontal.
-  lband('leg',WAVERLEY_W31_PUTTI.free,LG.freeW);
-  put('leg')(L(WAVERLEY_W31_PUTTI.foot));
+  lband('leg',LG.free,LG.freeW);
+  put('leg')(L([[.066,.35],[.088,.356],[.1,.322],[.078,.318]]));                            // (wave 22: the toe to x 0.1, was 0.112)
   // Wave 22 (station baselines d2579a64 S5 2: "blocky square heads and slab torsos; c2 shows rounded figures with curly heads"): the
   // torso pear-shaped, 16 sides, its chest narrowed to 0.72 and its belly swelled to 1.06 of wave 21's (the ground to the pilaster holds); the head round in metres (0.08 across, 0.085 up, the panel's
   // units differing), still 8 sides (about 10 px across at the hall camera, where a 14-gon differs by under half a pixel); five larger curls (0.03, was 0.022) ringing the crown so its outline is bumped. ASSUMED, R-wv1-c2.
-  // Wave 31: upright on the putto's axis (was an ellipse tilted -0.07 rad about x 0.002, leaning back over the weight leg).
-  // (Its sixteen points half a step round from the poles, so none stands on the waist line: the belly widest under it, the chest over.)
-  const AX=WAVERLEY_W31_PUTTI.axis;
-  put('body')(L(Array.from({length:16},(_,k):[number,number]=>{const a=Math.PI/2-(k+.5)/16*Math.PI*2,x=.078*Math.cos(a),o=.69+.152*Math.sin(a);
-   const m=o>.69?1-.28*Math.min(1,(o-.69)/.12):1+WAVERLEY_W30_PUTTI.belly*Math.min(1,(.69-o)/.12);return [AX+x*m,o];})));// the belly and chest
-  const hx=AX;
+  put('body')(L(tilt(.002,.69,.078,.152,-.07,16).map(([x,o]):[number,number]=>{const k=o>.69?1-.28*Math.min(1,(o-.69)/.12):1+WAVERLEY_W30_PUTTI.belly*Math.min(1,(.69-o)/.12);return [.002+(x-.002)*k,o];})));// the belly and chest, leaning back over the weight leg
+  const hx=-.012;
   // Wave 23 (S5 1, c2's chubby, large-headed figures): the head and its ring of curls 1.1 times wave 22's.
   // (Pass 2, w23 hall p1 cmp score: "heads clearly larger, about a third of the figure's height": 0.1 up, 0.094 across, as large as
   // waverley-s5-wave6.test.ts's head rule lets it stand, 0.3 m tall at most; about 0.26 of the figure.)
@@ -350,11 +337,9 @@ export function bookingHallFriezeParts():BookingHallFriezePart[]{
   const elbow=(x:number,o:number,w:number):void=>{const r=w*WAVERLEY_W26_PUTTI.limb*WAVERLEY_W27_PUTTI.elbow;put('arm')(L(ell(x,o,r,r,6)));};
   if(s<0){lband('arm',[[.05,.8],[.074,.72],[.066,.645]],[.025,.021,.018]);elbow(.074,.72,.021);put('arm')(L(ell(.066,.632,.021*WAVERLEY_W26_PUTTI.limb,.021*WAVERLEY_W26_PUTTI.limb,6)));
    lband('ribbon',[[.066,.625],[.086,.575],[.074,.52],[.09,.47]],[.009,.006,.009,.005]);
-   // Wave 31 (WAVERLEY_W31_PUTTI): the inner hand up at the lower chest holding the swag's end (was across the belly at o 0.69).
-   {const A=WAVERLEY_W31_PUTTI.arm.left,P=WAVERLEY_W31_PUTTI.hand;lband('arm',[A[0],A[1],P],[.025,.021,.018]);elbow(A[1][0],A[1][1],.021);put('arm')(L(ell(P[0],P[1],.02*WAVERLEY_W26_PUTTI.limb,.02*WAVERLEY_W26_PUTTI.limb,6)));}}
+   lband('arm',[[-.06,.79],[-.088,.73],[-.03,.69]],[.025,.021,.018]);elbow(-.088,.73,.021);put('arm')(L(ell(-.03,.69,.02*WAVERLEY_W26_PUTTI.limb,.02*WAVERLEY_W26_PUTTI.limb,6)));}
   // (Wave 26: the right putto's outer elbow 0.006 in, for the chubbier arm.)
-  // (Wave 31, WAVERLEY_W31_PUTTI: the outer hand up at the lower chest holding the swag's end, was across the belly at o 0.69.)
-  else{{const A=WAVERLEY_W31_PUTTI.arm.right,P=WAVERLEY_W31_PUTTI.hand;lband('arm',[A[0],A[1],P],[.025,.021,.018]);elbow(A[1][0],A[1][1],.021);put('arm')(L(ell(P[0],P[1],.02*WAVERLEY_W26_PUTTI.limb,.02*WAVERLEY_W26_PUTTI.limb,6)));}// (wave 22: its elbow 0.01 in, for the pilaster's ground)
+  else{lband('arm',[[.052,.8],[.074,.73],[-.03,.69]],[.025,.021,.018]);elbow(.074,.73,.021);put('arm')(L(ell(-.03,.69,.02*WAVERLEY_W26_PUTTI.limb,.02*WAVERLEY_W26_PUTTI.limb,6)));// (wave 22: its elbow 0.01 in, for the pilaster's ground)
    // Wave 29 (station baselines 47e0174d S5 1: "bar arms"): the raised arm's upper arm bowed out through a fuller middle
    // (WAVERLEY_W29_ARM), so the arm swells and curves, not a straight bar.
    lband('arm',[[-.055,.8],WAVERLEY_W29_ARM.upper,[-.21,.88]],[.022,WAVERLEY_W29_ARM.widths[0],.018],WAVERLEY_W26_PUTTI.raised);put('arm')(L(ell(-.21,.88,.018*WAVERLEY_W26_PUTTI.raised,.018*WAVERLEY_W26_PUTTI.raised,6)));
@@ -365,7 +350,7 @@ export function bookingHallFriezeParts():BookingHallFriezePart[]{
   put('drape')(L([[.05,.585],[.098,.57],[.092,.505],[.062,.528]]));                          // its fold falling over the free hip
   put('plinth')(L([[-.1,.3],[.1,.3],[.1,.322],[-.1,.322]]));                              // the base line under its feet (wave 22: 0.1, was 0.11)
   // The lit middle of the belly, tapered at both ends, and a lozenge on the head.
-  put('bodyLight')(L([[0,.6],[.032,.645],[.032,.77],[0,.818],[-.032,.77],[-.032,.645]].map(([x,o]):[number,number]=>[AX+x,o])));// (wave 31: centred on the upright torso, was 0.01 to +x)
+  put('bodyLight')(L([[.012,.6],[.044,.645],[.044,.77],[.012,.818],[-.024,.77],[-.024,.645]]));
   put('headLight')(L([[hx+.026,.89],[hx+.052,.93],[hx+.026,.975],[hx,.93]]));
  }
  // Wave 21 (station baselines 8987e54d S5 3: "the ribbons meet at a single bow at top centre; c2 has two separate S-shaped ribbons, each
@@ -407,18 +392,15 @@ export function bookingHallFriezeParts():BookingHallFriezePart[]{
   put('ribbon')(ell(bf,bo,.012,.012,6));}
  // The garland: fourteen segments, its lower edge swelling over each fruit (bookingHallSwag).
  // Wave 30 (station baselines 4a847bfc s2 S5 2: "a uniform textured sausage; c2 shows distinct fruit clusters with a pendant bunch at
- // the centre"): the band swells under each cluster and draws in between them (a depth factor at each of its 13
+ // the centre"): the band swells under each cluster and draws in between them (WAVERLEY_W30_GARLAND.depth, a factor at each of its 13
  // points; was a lower edge 1.3 times deeper at every other point), so the swag reads as bunches strung on a leafy rope.
- // Wave 31 (WAVERLEY_W31_GARLAND): the band a thin stem (`rope`), so blue ground shows between the clusters, and leaves fanning from them.
- const SW=12,sw=Array.from({length:SW+1},(_,i)=>bookingHallSwag(i/SW)),G=WAVERLEY_W31_GARLAND,m=G.rope;
- for(let i=0;i<SW;i++){const [fa,oa,ha]=sw[i]!,[fb,ob,hb]=sw[i+1]!;put('swag')([[fa,oa-ha*m],[fb,ob-hb*m],[fb,ob+hb*.8*m],[fa,oa+ha*.8*m]]);}
- for(const [t,dr,deg,len,w]of G.leaves){const [f,o0,h]=bookingHallSwag(t),o=o0+h*dr,a=deg*Math.PI/180,c=Math.cos(a),s=Math.sin(a);
-  put('swag')([[f+w*s,o-w*c],[f+len*c,o+len*s],[f-w*s,o+w*c]]);}
+ const SW=12,sw=Array.from({length:SW+1},(_,i)=>bookingHallSwag(i/SW)),GD=WAVERLEY_W30_GARLAND.depth;
+ for(let i=0;i<SW;i++){const [fa,oa,ha]=sw[i]!,[fb,ob,hb]=sw[i+1]!,ma=GD[i]!,mb=GD[i+1]!;put('swag')([[fa,oa-ha*ma],[fb,ob-hb*mb],[fb,ob+hb*.8*mb],[fa,oa+ha*.8*ma]]);}
  // The fruit in three clusters (c2): a pair near each hand and three round the sag, each fruit proud of the swag (six-sided).
  // Wave 20 (c2's fruit-heavy swag): two more round the sag and each a little larger.
  // Wave 22 (S5 3: fuller, hand to hand): four more, one at each hand over its putto's belly and one by each, so the swag reads heavy to its ends.
- // Wave 30: the thirteen fruit regrouped into clusters (wave 31: WAVERLEY_W31_GARLAND) (same count, same six sides).
- for(const [t,dr,r]of G.fruit){const [f,o,h]=bookingHallSwag(t);put('fruit')(ell(f,o+h*dr,r,r*1.07,6));}
+ // Wave 30: the thirteen fruit regrouped into WAVERLEY_W30_GARLAND.fruit's clusters (same count, same six sides).
+ for(const [t,dr,r0]of WAVERLEY_W30_GARLAND.fruit){const [f,o,h]=bookingHallSwag(t),r=r0*WAVERLEY_W31_GARLAND.fruit;put('fruit')(ell(f,o+h*dr,r,r*1.07,6));}// (wave 31: larger)
  // A large bunch of grapes hanging under the sag, to just above the base line.
  // Wave 21 (S5 4: "a hanging fruit cluster (pendant) at its centre", c2): the bunch larger, 0.09 across and down to o 0.34, with three
  // grapes proud of it, so it reads as a pendant under the sag, clear of the plinth line.
@@ -427,8 +409,8 @@ export function bookingHallFriezeParts():BookingHallFriezePart[]{
  // at its foot; the frieze map rings it in shade (bookingHallFriezeTexture).
  {const [f,o,h]=bookingHallSwag(.5),y=o-h*1.3,cy=y-.04;// (wave 22: 0.04 under, was 0.045, for the deeper swag)
  put('fruit')([[f-.008,y+.01],[f+.008,y+.01],[f+.006,cy],[f-.006,cy]]);
-  // Wave 30 (now WAVERLEY_W31_GARLAND.bunch): the bunch larger and its grapes fuller, so the pendant reads at native size.
- {const B=G.bunch;put('fruit')(ell(f,cy,B.r[0],B.r[1],8));
+  // Wave 30 (WAVERLEY_W30_GARLAND.bunch): the bunch larger and its grapes fuller, so the pendant reads at native size.
+ {const B=WAVERLEY_W30_GARLAND.bunch;put('fruit')(ell(f,cy,B.r[0],B.r[1],8));
   for(const [df,dy]of B.grapes)put('fruit')(ell(f+df,cy+dy,B.grape,B.grape,6));}}
  return parts;
 }
@@ -501,10 +483,9 @@ export const WAVERLEY_W29_RIBBONS={
 // (Wave 30 pass 2: pass 1 repainted the face and field to c2's oak, 0xbfa79a and 0xaf988a, but the w30 hall p1 cmp score read the
 // pilasters as two-tone wood against the drum's dark capitals, dentils, corbels and bands; those paints are pinned by the wave 9-12
 // and 20 hall tests, so the face is back to wave 29's tone until the lead rules on recolouring the band's woodwork together.)
-// Wave 31 (station baselines 9f1ab05b s1/s2 S5 3-4: "darker and more orange than c2's mid oak"): halfway from wave 29's tone (0xb08a5e,
-// 0x967048, hue 32 degrees) towards pass 1's c2 oak (0xbfa79a), so the pilasters read as a cooler, lighter mid oak (hue 24 degrees, the
-// face's luma 156, was 144) without standing apart from the drum's darker capitals and dentils (pinned, waverley-w13-hall.test.ts).
-export const WAVERLEY_W29_PILASTER={face:0xb59580,field:0x9f806c,raised:[.0095,.055] as const} as const;
+// Wave 31 (station baselines 9f1ab05b s1/s2 S5 3-4: "darker and more orange than c2's mid oak"; the w31 hall p1 cmp score: 0xb59580
+// read mauve, hue 19 at 41% saturation, ask hue 22-25): a lighter, less orange oak, hue 28 by paint (wave 29: 32), which renders near 24.
+export const WAVERLEY_W29_PILASTER={face:0xb89270,field:0xa27f62,raised:[.0095,.055] as const} as const;
 /** Wave 29 (station baselines 47e0174d S5 1: "blob heads"; c2's putti have a lit face under a cap of curls): the curls' modelling on
  *  the frieze map in a darker hair tone (lit, mid, rim; multipliers on the gilt). (Own hall1 capture: the bow loops left open as well
  *  read with the streamer's loop as spectacles; they stay filled, and the streamer's loop is the one open ring.) ASSUMED, R-wv1-c2. */
@@ -1106,6 +1087,11 @@ export const WAVERLEY_W30_FRIEZE={lines:false,leaf:'#a89f8f',flat:['leg','arm','
  /** Pass 2: the limbs' shared modelling - its centre up the putto's frame (o), its shift towards +f (the lit side), its radius (in o),
   *  the stops for the mid and turn tones and the edge tone at 1. ASSUMED. */
  model:{centre:.72,shift:.015,radius:.44,stops:[.4,.78] as const,edge:'#a8987e'}} as const;
+/** Wave 30 pass 3: the garland on the frieze map - the gap tone between fruit (darker than BASE's leaves, #7d7466), the leaves' tone and
+ *  count, the fruit's count, its four sizes (radius over the band's depth, in canvas px of its depth) and its lit, mid and rim tones
+ *  (multipliers on the gilt, darker than the pale putti). (Own hall6 capture: gap #5f574b and fruit lit #f2ead9 over 0.2-0.42 of the
+ *  depth still read as pale as the putti at 1x, swag 105 luma against BASE's 90; hall7, a step darker, 99; now two steps.) ASSUMED, from R-wv1-c2. */
+export const WAVERLEY_W30_GARLAND_MAP={gap:'#3f3932',leaf:'#6b6254',leaves:70,fruit:80,sizes:[.15,.2,.26,.32] as const,lit:'#d4c7ac',mid:'#968871',rim:'#5a5246'} as const;
 export const WAVERLEY_W20_FRIEZE_RIM={kinds:['head','arm','leg','curl','body'] as readonly string[],share:.35,min:6,max:18} as const;
 let friezeMap:THREE.CanvasTexture|null|undefined;
 export function bookingHallFriezeTexture():THREE.CanvasTexture|null{
@@ -1171,10 +1157,27 @@ export function bookingHallFriezeTexture():THREE.CanvasTexture|null{
   if(WAVERLEY_W20_FRIEZE_RIM.kinds.includes(p.kind)){const d=Math.max(WAVERLEY_W20_FRIEZE_RIM.min,Math.min(WAVERLEY_W20_FRIEZE_RIM.max,R*WAVERLEY_W20_FRIEZE_RIM.share));
    g.save();path(p.pts);g.clip();g.fillStyle=Z.lit;g.fillRect(cx-R-2,cy-R-2,2*R+4,2*R+4);g.translate(d,d);g.fillStyle=fill;path(p.pts);g.fill();g.restore();}
  }
- // The garland: wave 30 pass 3 overpainted the clipped swag with a dark gap tone, jittered leaves and fruit. Wave 31 (station baselines
- // 9f1ab05b s1/s2 S5 1-2, the w30 hall p3 cmp score: "a filled crescent of bead-like cells"; "the garland darker gold than the putti,
- // separate the two by relief and cast shadow"): no overpaint - the stem and leaves keep their modelling across their width and each fruit
- // its round fall in the putti's own gilt (the loop above), the clusters parted by blue ground and their cast shadows (WAVERLEY_W31_GARLAND).
+ // The garland: leaves and round fruit along the swag, a dark gap round each (c2), and a grape cluster on the lowest fruit.
+ const swag=bookingHallSwag;
+ g.save();g.beginPath();for(const p of parts.filter(q=>q.kind==='swag'||q.kind==='fruit')){p.pts.forEach(([f,o],i)=>i?g.lineTo(X(f),Yc(o)):g.moveTo(X(f),Yc(o)));g.closePath();}g.clip();
+ // Wave 30 pass 3 (w30 hall p2 cmp scores: "a regular bead or honeycomb pattern ... a scaled caterpillar"; "the swag the same pale gold
+ // as the putti, figure and swag merge"; c2's swag is irregular fruit among leaves): the clipped swag filled with the leaves' dark gap
+ // tone (WAVERLEY_W30_GARLAND_MAP.gap), then leaves at jittered places and angles, then fruit of four sizes (`sizes`, of the band's depth
+ // there, so smaller at the hands) at jittered places across the band, each modelled from a lit crown to a darker rim - no two rows
+ // alike, and darker overall, near BASE's garland, so it stands apart from the figures. A fixed hash, so the map is the same each load.
+ // Wave 31 (WAVERLEY_W31_GARLAND): the leaves denser, larger and lighter, the painted fruit in lighter gilt.
+ {const GM=WAVERLEY_W30_GARLAND_MAP,G1=WAVERLEY_W31_GARLAND,hash=(n:number):number=>{const v=Math.sin(n*127.1+311.7)*43758.5453;return v-Math.floor(v);};
+  g.fillStyle=GM.gap;g.fillRect(0,0,S,S/2);
+  for(let i=0;i<G1.leaves;i++){const t=(i+hash(i))/G1.leaves,[f,o,h]=swag(t),y=Yc(o+(hash(i+500)*1.6-.8)*h),r=Math.max(3,h*S*.3*G1.leafSize*(.7+.6*hash(i+900)));
+   g.fillStyle=G1.leaf;g.beginPath();g.ellipse(X(f),y,r,r*.45,hash(i+1300)*Math.PI,0,Math.PI*2);g.fill();}
+  for(let i=0;i<GM.fruit;i++){const t=(i+hash(i+2000))/GM.fruit,[f,o,h]=swag(t),k=GM.sizes[Math.floor(hash(i+2500)*GM.sizes.length)]!,r=Math.max(3,h*S*k);
+   const x=X(f)+(hash(i+3000)-.5)*r,y=Yc(o+(hash(i+3500)*1.5-.75)*h);
+   const fr=g.createRadialGradient(x+r*.3,y-r*.35,r*.1,x,y,r);fr.addColorStop(0,G1.lit);fr.addColorStop(.6,G1.mid);fr.addColorStop(1,G1.rim);
+   g.fillStyle=fr;g.beginPath();g.ellipse(x,y,r,r*(.8+.25*hash(i+4000)),hash(i+4500)*Math.PI,0,Math.PI*2);g.fill();}}
+ g.restore();
+ // Wave 31: the built fruit modelled again over the overpaint, lit crown to the putti's rim tone, so each reads as one round gilt fruit.
+ for(const p of parts.filter(q=>q.kind==='fruit'&&q.pts.length===6)){const xs=p.pts.map(([f])=>X(f)),ys=p.pts.map(([,o])=>Yc(o)),w=Math.max(...xs)-Math.min(...xs),h=Math.max(...ys)-Math.min(...ys),cx=Math.min(...xs)+w/2,cy=Math.min(...ys)+h/2,R=Math.max(w,h)/2;
+  const fr=g.createRadialGradient(cx+.25*w,cy-.25*h,R*.1,cx,cy,R*1.05);fr.addColorStop(0,Z.lit);fr.addColorStop(.6,Z.mid);fr.addColorStop(1,Z.rim);g.fillStyle=fr;path(p.pts);g.fill();}
  // (Wave 30: the grape dots on the bunch only - on every fruit they read as one grainy texture along the swag; each round fruit keeps its
  // own radial modelling above, so the clusters read as fruit.)
  for(const p of parts.filter(q=>q.kind==='fruit'&&q.pts.length===8)){const xs=p.pts.map(([f])=>X(f)),ys=p.pts.map(([,o])=>Yc(o)),cx=(Math.min(...xs)+Math.max(...xs))/2,cy=(Math.min(...ys)+Math.max(...ys))/2,r=(Math.max(...xs)-Math.min(...xs))/5;
