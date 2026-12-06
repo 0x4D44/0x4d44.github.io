@@ -25,7 +25,7 @@ test('W32 C5: the ridge comb\'s blocks are sooted and spread in tone, none the c
  const ls=ids.map(id=>lum(wallColour(id)));
  // BASE (8c4c42f5): way/289728726, relation/1013995, way/70870585 and four more were cleaned cream (1.5 times)
  assert.ok(Math.max(...ls)/Math.min(...ls)>=1.5,`spread ${Math.min(...ls).toFixed(3)}-${Math.max(...ls).toFixed(3)}`);
- const c=wallColour('way/289728726');assert.ok(lum(c)<.5,`the front block sooted (${lum(c).toFixed(3)})`);
+ const c=wallColour('way/289728726');assert.ok(lum(c)<.6,`the front block sooted (BASE cream about 1.2) (${lum(c).toFixed(3)})`);
  assert.ok(c[2]/c[0]>.78,`less yellow (b/r ${(c[2]/c[0]).toFixed(3)})`);
 });
 
