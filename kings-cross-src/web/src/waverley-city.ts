@@ -215,17 +215,9 @@ export const castleSeat=<H extends {height:number}>(h:H,under:{min:number;max:nu
  *  stones `stone` m long (shortest to longest, by course), each stone's tone +-`tone` and its hue between grey and `warm`, under broad
  *  weathering patches `patch` m across of +-`weather`: tone and hue only, on the faces' world position, so no geometry. ASSUMED, after
  *  R-wv3-a (the north curtains' rubble, read at about 0.3 m a pixel from Princes Street). */
-/** W30 C6/C1 (both city baselines, 4a847bfc: the curtains "a uniform pale beige", castle view x 720-910, y 385-405, (139,127,113) hue
- *  33, sat .18; R-wv3-a "grey-brown rubble with a darker weathered base", its lit curtains (155,157,144), hue 71, sat .08). MEASURED, the
- *  BASE capture: the faces brighten down to the foot by day (x 820: 109 under the coping to 144 at the foot), the night flood's grade
- *  (CASTLE_COURSE.top) read by the sun. By day only (gated on the key light as CASTLE_BASALT.sunGate), a face's foot-ness is read from its
- *  vertex colour's luminance against the curtain's (foot 1, top CASTLE_COURSE.top, each +-CASTLE_FACE.mottle; eased over `day.at`), and
- *  its light scaled from `day.top` under the coping to `day.foot` at the foot, in `day.tint` (linear): a greyer stone darkening down to a
- *  weathered base. Faded past CASTLE_BASALT.far (the panorama's far Castle keeps its tone); the night grade is unchanged. ASSUMED, after R-wv3-a. */
-export const CASTLE_RUBBLE_FACE={course:.9,stone:[1.3,2.6],tone:.13,warm:[1.05,1,.92],weather:.1,patch:[7,5],day:{tint:[.85,1.04,1.12],top:1.6,foot:.8,at:[.68,.86]}} as const;
+export const CASTLE_RUBBLE_FACE={course:.9,stone:[1.3,2.6],tone:.13,warm:[1.05,1,.92],weather:.1,patch:[7,5]} as const;
 export function castleRubble<M extends THREE.Material>(m:M):M{
  const before=m.onBeforeCompile,key=m.customProgramCacheKey(),[x0,x1,z0,z1]=CASTLE_CRAG.box.map(v=>v.toFixed(1)),e=CASTLE_AIR.edge.toFixed(1),R=CASTLE_RUBBLE_FACE,f=(v:number)=>v.toFixed(3);
- const curtainLum=[0,1,2].map(k=>CASTLE_TONE.walls[k]*CASTLE_RUBBLE.curtain[k]).reduce((s,c,k)=>s+c*[.2126,.7152,.0722][k],0);
  m.onBeforeCompile=(sh,r)=>{before.call(m,sh,r);
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vCastleRubW;\nvarying vec3 vCastleRubN;')
    .replace('#include <project_vertex>','#include <project_vertex>\nvCastleRubW = (modelMatrix * vec4(transformed,1.0)).xyz;\nvCastleRubN = normalize(mat3(modelMatrix)*objectNormal);');
@@ -245,14 +237,7 @@ float castleRubHash(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.54
   vec2 c = q/vec2(${f(R.patch[0])},${f(R.patch[1])}), i = floor(c), t = smoothstep(0.0,1.0,fract(c));
   float w = mix(mix(castleRubHash(i),castleRubHash(i+vec2(1.0,0.0)),t.x),mix(castleRubHash(i+vec2(0.0,1.0)),castleRubHash(i+vec2(1.0,1.0)),t.x),t.y);
   vec3 rub = mix(vec3(1.0),vec3(${R.warm.map(f).join(',')}),castleRubHash(vec2(row,col)+0.5))*(1.0+${f(R.tone)}*(2.0*h-1.0))*(1.0+${f(R.weather)}*(2.0*w-1.0));
-  diffuseColor.rgb *= mix(vec3(1.0),rub,zone);
-#if NUM_DIR_LIGHTS > 0 && ( defined( USE_COLOR ) || defined( USE_COLOR_ALPHA ) )
-  // W30 C6/C1: by day a greyer stone, darker down to a weathered foot (CASTLE_RUBBLE_FACE.day)
-  { float footK = smoothstep(${f(R.day.at[0])},${f(R.day.at[1])},dot(vColor.rgb,vec3(0.2126,0.7152,0.0722))/${f(curtainLum)});
-   float dayK = zone*smoothstep(${CASTLE_BASALT.sunGate[0].toFixed(2)},${CASTLE_BASALT.sunGate[1].toFixed(2)},dot(directionalLights[ 0 ].color,vec3(0.3333)))*(1.0-smoothstep(${CASTLE_BASALT.far[0].toFixed(1)},${CASTLE_BASALT.far[1].toFixed(1)},length(vCastleRubW-cameraPosition)));
-   diffuseColor.rgb *= mix(vec3(1.0),vec3(${R.day.tint.map(f).join(',')})*mix(${f(R.day.top)},${f(R.day.foot)},footK),dayK); }
-#endif
- } }
+  diffuseColor.rgb *= mix(vec3(1.0),rub,zone); } }
 // castle-rubble-end`);};
  m.customProgramCacheKey=()=>`${key}+castle-rubble`;
  return m;
@@ -405,27 +390,16 @@ export function cragPlug(b:Batch,ground:Pick<Terrain,'heightAt'>):void{
  *  upright plane the castle eye looks at (its height drawn `ramp.rise` times; own captures g1, g2: laid on the ground plane, or leaning with depth, the
  *  grazing ramp spanned a cell a pixel and the pattern faded out; its fade eased to .6-1.2 cells a pixel; the columns' strike stretches on a gentle face, W25's ladder), each block `ramp.amp` lighter or darker, its joints
  *  `ramp.joint` dark over `ramp.width` of a cell, faded as a cell falls under a few pixels. ASSUMED. */
-/** W30 C6 (both city baselines, 4a847bfc: the crag "a cool pinkish/lilac neutral grey with pale rectangular ledge stamps repeating",
- *  castle view x 560-1180, y 400-520; R-wv3-a "warmer grey-brown basalt with deep shadowed clefts"). MEASURED, the BASE capture
- *  (cap-w29done, 4a847bfc), rock pixels only (no green, no sky) in x 560-1180, y 410-520: lit (137,129,119) hue 32, sat .13; mid
- *  (97,91,85) hue 32. MEASURED in R-wv3-a, the same kind of pixel on the crag (x 820-1200, y 410-540 of the photo): lit (191,190,162) hue
- *  59, sat .15; the shaded faces cool (86,94,91), hue 158. So: by day the rock's light takes `dayTint` (linear, gated on the sun as the
- *  fill, and as it faded past CASTLE_BASALT.far, so the panorama's far Castle keeps its tone), lit rock to about hue 55-60 at its
- *  luma, and the faces turned from the sun `shadeCool` more; the shelves' lit lips `lip` .3
- *  to .12 and their grade `grade` .15 to .05, each lip eased at its column's sides and broken along the strike over a `lipBreak` m
- *  noise (no pale rectangle bounded by two joints); and deep clefts (`gully`): every `cell` m along the strike a gully `width` (a range,
- *  of a cell, half-width) wide, wandering, broken down its height in `run` m runs (a noise passing `at`), its core darkened to `tone`
- *  and kept out of the fill, faded as it falls under 1.5 px and past the far fade, so the far Castle stays one mass. ASSUMED, after
- *  R-wv3-a. And the ramp under the west curtain (castle view x 660-695, y 378-392, city s1: "a dark grey striped facet plate"):
- *  `scrub.topRock` .6 to .85, `ramp.joint` .4 to .8 and `ramp.amp` .22 to .12, so it reads as the rock beside it.
- *  Pass 2 (landing scorer, w30 p1: three dark parallel-sided bars that read painted on, x 1118-1128 y 445-515, x 577-584 y 410-437,
- *  x 594-602 y 383-407; the walls, 130, no lighter than the lit rock, where R-wv3-a's are): each cleft's width wanders over 2.5 m and
- *  tapers to a point at its run's ends, its centre line jagged `jag` of a cell and its edge ragged, its core between `tone` and
- *  `toneHi`, scrub in some (`scrubAt`); none east of `east` (world x, the slab under the west curtain). The turned faces' fill `away.k`
- *  .55 to .45 and the curtains' day `top` 1.2 to 1.6, `foot` .62 to .8 (CASTLE_RUBBLE_FACE.day; own capture p2a: 1.32 lifted them only 130 to 137): MEASURED in R-wv3-a, lit curtains 150-163 against lit
- *  rock 135-139 (1.1-1.2) and the whole crag face about 108-136 (about 1.25). */
-export const CASTLE_BASALT={sunFace:1.3,ramp:{cell:2.6,rise:1.6,amp:.12,joint:.8,width:.12},dayTint:[.96,1.05,.92] as const,shadeCool:[.92,.98,1.12] as const,lipBreak:2.5,gully:{cell:16,width:[.07,.14] as [number,number],run:14,at:[.38,.58] as [number,number],tone:.3,toneHi:.55,jag:.12,east:-596,scrubAt:[.55,.7] as [number,number]},tone:[110,107,104] as const,warp:1.2,col:4,colVary:1.4,joint:.14,jointBreak:[.42,.62] as [number,number],jointRun:3.5,cleft:.45,cleftFill:.4,shelf:[4,9] as [number,number],lip:.12,undercut:.4,grade:.05,columnAmp:.1,patch:9,patchAmp:.1,lit:[.55,1.85] as [number,number],litAt:[.4,.65] as [number,number],fill:.9,sunGate:[.5,1.5] as [number,number],fillTint:[.93,.98,1.12] as const,west:.5,crestTone:.6,crestBand:[51,57] as [number,number],crestWest:[-644,-636] as [number,number],westEase:[-.7,.2] as [number,number],topDim:.6,far:[450,800] as [number,number],wrap:1.2,flatten:.4,crest:45,crestFlat:.97,
- shelfTilt:.2,shelfDrop:.4,shelfThick:[.55,1.5] as [number,number],lipFade:12,jointDrop:.4,colSwing:5,recess:.45,recessShare:.34,recessRun:6,jointWander:[.5,1.8] as [number,number],jointLip:.5,lipBand:[1.15,2.6] as [number,number],grain:.1,grainCell:.6,litFlat:[.4,.35,.2] as [number,number,number],fillFoot:.22,fillFall:[52,68] as [number,number],away:{k:.45,ease:[-.95,-.45] as [number,number],cool:[.9,.97,1.1] as const},recessDepth:[.12,.5] as [number,number],recessBand:6.5,recessWander:3,
+/** W30 C6 (both city baselines, 4a847bfc: the crag "a cool pinkish/lilac neutral grey"; R-wv3-a "warmer grey-brown basalt"). MEASURED,
+ *  the BASE capture (cap-w29done), rock pixels only in castle view x 560-1180, y 410-520: lit (137,129,119), hue 32. By day the rock's
+ *  light takes `dayTint` (linear; gated on the sun as the fill and faded past `far`, so the panorama's far Castle keeps its tone), and
+ *  the faces turned from the sun `shadeCool` of it: lit rock toward a grey-brown, hue about 45. Pass 3 (landing scorer, w30 p2): the
+ *  pass-1/2 clefts, broken lips and deeper turned-face shade read as paint and smeared BASE's stepped ledges: withdrawn, the ledges and
+ *  jointing exactly BASE's; pass 2's hue (57) read olive: `dayTint` eased back. And the ramp under the west curtain (castle view x 660-695,
+ *  y 378-392, city s1: "a dark grey striped facet plate"): `scrub.topRock` .6 to .85, `ramp.joint` .4 to .8 and `ramp.amp` .22 to .12, so
+ *  it reads as the rock beside it. ASSUMED, after R-wv3-a. */
+export const CASTLE_BASALT={sunFace:1.3,ramp:{cell:2.6,rise:1.6,amp:.12,joint:.8,width:.12},dayTint:[.98,1.025,.95] as const,shadeCool:[.97,1.0,1.05] as const,tone:[110,107,104] as const,warp:1.2,col:4,colVary:1.4,joint:.14,jointBreak:[.42,.62] as [number,number],jointRun:3.5,cleft:.45,cleftFill:.4,shelf:[4,9] as [number,number],lip:.3,undercut:.4,grade:.15,columnAmp:.1,patch:9,patchAmp:.1,lit:[.55,1.85] as [number,number],litAt:[.4,.65] as [number,number],fill:.9,sunGate:[.5,1.5] as [number,number],fillTint:[.93,.98,1.12] as const,west:.5,crestTone:.6,crestBand:[51,57] as [number,number],crestWest:[-644,-636] as [number,number],westEase:[-.7,.2] as [number,number],topDim:.6,far:[450,800] as [number,number],wrap:1.2,flatten:.4,crest:45,crestFlat:.97,
+ shelfTilt:.2,shelfDrop:.4,shelfThick:[.55,1.5] as [number,number],lipFade:12,jointDrop:.4,colSwing:5,recess:.45,recessShare:.34,recessRun:6,jointWander:[.5,1.8] as [number,number],jointLip:.5,lipBand:[1.15,2.6] as [number,number],grain:.1,grainCell:.6,litFlat:[.4,.35,.2] as [number,number,number],fillFoot:.22,fillFall:[52,68] as [number,number],away:{k:.55,ease:[-.95,-.45] as [number,number],cool:[.9,.97,1.1] as const},recessDepth:[.12,.5] as [number,number],recessBand:6.5,recessWander:3,
  scrub:{halo:2.6,cleftCell:[2.5,1.2] as [number,number],cleftAt:[.42,.52] as [number,number],ledgeBias:.8,ledgeMid:.62,ledgeY:[52,56] as [number,number],ledgeCell:2.2,ledgeAt:[.45,.49] as [number,number],edge:-636,wander:4,top:[69,73] as [number,number],topRock:.85,tone:.9,dark:[.018,.032,.011] as const,light:[.05,.07,.026] as const}} as const;
 const castleBasaltTone=()=>CASTLE_BASALT.tone.map(c=>Math.pow(c/255,2.2));
 /** The GLSL helpers both crag materials share (CASTLE_BASALT): a value noise and the basalt colour at a world point and normal. */
@@ -463,8 +437,6 @@ vec4 castleBasaltCols( float u, float y, float steepK, out float rec ) {
  float lip = smoothstep( 1.0 - 0.16*th, 1.0 - 0.08*th, lf ), under = smoothstep( 0.84 - 0.24*th, 0.84 - 0.06*th, lf )*( 1.0 - smoothstep( 0.82, 0.88, lf ) );
  // pass 2: the undercut and the shelf top (the scrub's seat) eased toward the column's sides, so a column-bounded band does not read as a box (the hanging shadow, rec, is the dark)
  under *= smoothstep( 0.0, 0.35, min( cf, 1.0 - cf ) );
- // W30 (both city baselines, 4a847bfc: pale rectangular ledge stamps): the lip eased at the column's sides and broken along the strike
- lip *= smoothstep( 0.0, 0.35, min( cf, 1.0 - cf ) )*smoothstep( 0.35, 0.65, castleBasaltNoise( vec3( u/${B.lipBreak.toFixed(2)}, bi*2.7, 8.1 ) ) );
  float shelf = 1.0 + aaY*steepK*keep*( ${B.lip.toFixed(2)}*lip - ${B.undercut.toFixed(2)}*under - ${B.grade.toFixed(2)}*( 0.5 - lf ) );
  // W24: some column-and-shelf cells stand back in shadow (darkest under the overhang above, easing down), their sides on the joints
  // pass 2 (scorer, w24 crag p1: the set-back cells read as rectangular dark boxes): an undercut shadow hanging under the shelf's lip,
@@ -476,17 +448,6 @@ vec4 castleBasaltCols( float u, float y, float steepK, out float rec ) {
  rec = aaU*aaY*steepK*run*smoothstep( 0.8 - hang, 0.84 - hang, gf )*( 1.0 - smoothstep( 0.82, 0.86, gf ) );
  // W25 pass 2: z, the cleft and its halo (the scrub's seat in the clefts)
  return vec4( shelf*( 1.0 + ${B.jointLip.toFixed(2)}*jointLip )*( 1.0 + aaU*${B.columnAmp.toFixed(3)}*( 2.0*ch - 1.0 ) ), joint, aaU*jStr*( 1.0 - smoothstep( jw, ${B.scrub.halo.toFixed(2)}*jw, jd ) ), mix( 0.5, ch, aaU ) );
-}
-// W30: a deep cleft every gully.cell m along the strike u, wandering, broken down its height y; 0 off it, 1 in its core
-float castleBasaltGully( float u, float y ) {
- float g = u/${B.gully.cell.toFixed(1)} + 0.4*castleBasaltNoise( vec3( u/23.0, y/40.0, 2.9 ) ) + ${B.gully.jag.toFixed(2)}*( castleBasaltNoise( vec3( u/4.0, y/3.0, 7.3 ) ) - 0.5 );
- float gi = floor( g + 0.5 ), gd = abs( g - gi );
- float on = smoothstep( ${B.gully.at[0].toFixed(2)}, ${B.gully.at[1].toFixed(2)}, castleBasaltNoise( vec3( gi*2.1, y/${B.gully.run.toFixed(1)}, 6.4 ) ) );
- // pass 2 (landing scorer, w30 p1: parallel-sided dark bars with rounded tops): the width wanders down the cleft and tapers to a point
- // where its run ends, and its edge is ragged, so no cleft reads as a painted bar
- float gw = max( mix( ${B.gully.width[0].toFixed(3)}, ${B.gully.width[1].toFixed(3)}, castleBasaltHash( vec3( gi, 1.7, 9.1 ) ) )*( 0.3 + 1.1*castleBasaltNoise( vec3( gi*1.3, y/2.5, 3.3 ) ) )*on, 1e-4 );
- gd += 0.6*gw*( castleBasaltNoise( vec3( u/0.7, y/0.7, 4.4 ) ) - 0.5 );
- return smoothstep( 1.0, 2.5, gw/max( fwidth( g ), 1e-4 ) )*( 1.0 - smoothstep( 0.3*gw, gw, gd ) );
 }
 vec3 castleBasalt( vec3 w, vec3 n ) {
  vec3 q = w + ${B.warp.toFixed(2)}*vec3( castleBasaltNoise( w/5.0 ) - 0.5, 0.5*( castleBasaltNoise( w/5.0 + 2.3 ) - 0.5 ), castleBasaltNoise( w/5.0 + 7.1 ) - 0.5 );
@@ -502,11 +463,6 @@ vec3 castleBasalt( vec3 w, vec3 n ) {
  float p = 0.65*castleBasaltNoise( q/${B.patch.toFixed(2)} ) + 0.35*castleBasaltNoise( q/${(B.patch/2.7).toFixed(2)} + 4.7 );
  vec3 rock = vec3( ${t} )*c.x*( 1.0 + ${B.patchAmp.toFixed(3)}*( 2.0*p - 1.0 ) );
  rock *= mix( 1.0, ${B.cleft.toFixed(2)}, c.y );
- // W30 C6: the deep clefts (CASTLE_BASALT.gully), on the steep faces and near only
- float gully = steepK*( 1.0 - smoothstep( ${B.far[0].toFixed(1)}, ${B.far[1].toFixed(1)}, length( w - cameraPosition ) ) )*( castleBasaltGully( q.z, q.y )*wx + castleBasaltGully( q.x + 61.7, q.y )*wz )/ws;
- // pass 2: none east of gully.east (world x: the slab under the west curtain, castle view x 550-605, y 383-440)
- gully *= 1.0 - smoothstep( ${(B.gully.east-4).toFixed(1)}, ${(B.gully.east+4).toFixed(1)}, w.x );
- rock *= mix( 1.0, mix( ${B.gully.tone.toFixed(2)}, ${B.gully.toneHi.toFixed(2)}, castleBasaltNoise( q/6.0 + 2.2 ) ), gully );
  // W24: the recessed cells near black and unlit (gone with the fill past the far fade, so the far Castle stays one dark mass)
  float near = 1.0 - smoothstep( ${B.far[0].toFixed(1)}, ${B.far[1].toFixed(1)}, length( w - cameraPosition ) );
  float rec = near*( recX*wx + recZ*wz )/ws;
@@ -518,7 +474,7 @@ vec3 castleBasalt( vec3 w, vec3 n ) {
  // pass 3 (scorer: soft blotches inside the cells read as stretched texture): the fill flat per column face, under a fine grain
  // (near only, and gone as a grain cell falls under a pixel, so the far rock does not speckle)
  rock *= 1.0 + near*( 1.0 - smoothstep( 0.3, 1.0, fwidth( q.y )/${B.grainCell.toFixed(2)} ) )*${B.grain.toFixed(2)}*( castleBasaltHash( floor( q/${B.grainCell.toFixed(2)} ) ) - 0.5 );
- castleBasaltLit = ( ${B.litFlat[0].toFixed(2)} + ${B.litFlat[1].toFixed(2)}*c.w + ${B.litFlat[2].toFixed(2)}*( p - 0.5 ) )*( 1.0 - ${B.cleftFill.toFixed(2)}*max( max( c.y, rec ), gully ) );
+ castleBasaltLit = ( ${B.litFlat[0].toFixed(2)} + ${B.litFlat[1].toFixed(2)}*c.w + ${B.litFlat[2].toFixed(2)}*( p - 0.5 ) )*( 1.0 - ${B.cleftFill.toFixed(2)}*max( c.y, rec ) );
  // W25 (scorers, 023634bf: soft dark blotches and a stretched scrub smear): no soft scrub masses or ivy over the open face.
  // Pass 2 (landing scorer, w25 crag p1: the face bare where the owner's ruling and R-wv3-a put scrub in the clefts; a dark facet plate
  // exposed on the ledge under the wall foot, x 825-857, y 411-428): dark-green scrub in runs along some clefts and their halo (a noise
@@ -546,8 +502,6 @@ vec3 castleBasalt( vec3 w, vec3 n ) {
   float rJ = 1.0 - smoothstep( ${B.ramp.width.toFixed(2)}, ${(2*B.ramp.width).toFixed(2)}, d2 - d1 );
   rock *= mix( 1.0, ( 1.0 + ${B.ramp.amp.toFixed(2)}*( 2.0*rh - 1.0 ) )*mix( 1.0, ${B.ramp.joint.toFixed(2)}, rJ ), rAa ); }
  vec3 scrub = ${B.scrub.tone.toFixed(2)}*mix( vec3( ${B.scrub.dark.map(v=>v.toFixed(3)).join(', ')} ), vec3( ${B.scrub.light.map(v=>v.toFixed(3)).join(', ')} ), castleBasaltNoise( q/0.9 + 2.0 ) );
- // W30 pass 2: dark scrub seated in some clefts (the landing scorer: "clefts of varying width with scrub in them")
- scC = max( scC, near*gully*smoothstep( ${B.gully.scrubAt[0].toFixed(2)}, ${B.gully.scrubAt[1].toFixed(2)}, castleBasaltNoise( q/2.2 + 5.5 ) ) );
  return mix( rock, scrub, max( scC, scL ) );
 }`;
 }
@@ -570,8 +524,8 @@ const castleBasaltFill=(weight:string,world:string)=>`#if NUM_DIR_LIGHTS > 0
   fillK *= mix( ${CASTLE_BASALT.sunFace.toFixed(2)}, 1.0, max( awayK, 1.0 - smoothstep( ${CASTLE_BASALT.westEase[0].toFixed(2)}, ${CASTLE_BASALT.westEase[1].toFixed(2)}, ( vec4( normal, 0.0 ) * viewMatrix ).x ) ) );
   reflectedLight.directDiffuse *= 1.0 - ${weight} * ${CASTLE_BASALT.topDim.toFixed(2)} * smoothstep( 0.55, 0.9, ( vec4( normal, 0.0 ) * viewMatrix ).y );
   reflectedLight.indirectDiffuse += ${weight} * fillK * mix( ${CASTLE_BASALT.lit[0].toFixed(2)}, ${CASTLE_BASALT.lit[1].toFixed(2)}, castleBasaltLit ) * ${CASTLE_BASALT.fill.toFixed(3)} * mix( vec3( 1.0 ), vec3( ${CASTLE_BASALT.away.cool.map(v=>v.toFixed(2)).join(', ')} ), awayK ) * directionalLights[ 0 ].color * vec3( ${CASTLE_BASALT.fillTint.map(v=>v.toFixed(2)).join(', ')} ) * BRDF_Lambert( diffuseColor.rgb );
-  // W30 C6: by day the rock's light toward R-wv3-a's hue (CASTLE_BASALT.dayTint), the faces turned from the sun cooler (.shadeCool)
-  vec3 dayTint = mix( vec3( 1.0 ), vec3( ${CASTLE_BASALT.dayTint.map(v=>v.toFixed(2)).join(', ')} )*mix( vec3( 1.0 ), vec3( ${CASTLE_BASALT.shadeCool.map(v=>v.toFixed(2)).join(', ')} ), awayK ), ${weight} * smoothstep( ${CASTLE_BASALT.sunGate[0].toFixed(2)}, ${CASTLE_BASALT.sunGate[1].toFixed(2)}, dot( directionalLights[ 0 ].color, vec3( 0.3333 ) ) ) * ( 1.0 - smoothstep( ${CASTLE_BASALT.far[0].toFixed(1)}, ${CASTLE_BASALT.far[1].toFixed(1)}, length( ${world} - cameraPosition ) ) ) );
+  // W30 C6: by day the rock's light toward R-wv3-a's grey-brown (CASTLE_BASALT.dayTint), the faces turned from the sun a touch cooler (.shadeCool)
+  vec3 dayTint = mix( vec3( 1.0 ), vec3( ${CASTLE_BASALT.dayTint.map(v=>v.toFixed(3)).join(', ')} )*mix( vec3( 1.0 ), vec3( ${CASTLE_BASALT.shadeCool.map(v=>v.toFixed(2)).join(', ')} ), awayK ), ${weight} * smoothstep( ${CASTLE_BASALT.sunGate[0].toFixed(2)}, ${CASTLE_BASALT.sunGate[1].toFixed(2)}, dot( directionalLights[ 0 ].color, vec3( 0.3333 ) ) ) * ( 1.0 - smoothstep( ${CASTLE_BASALT.far[0].toFixed(1)}, ${CASTLE_BASALT.far[1].toFixed(1)}, length( ${world} - cameraPosition ) ) ) );
   reflectedLight.directDiffuse *= dayTint;
   reflectedLight.indirectDiffuse *= dayTint; }
 #endif`;

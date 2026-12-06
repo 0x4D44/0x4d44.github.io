@@ -1,7 +1,6 @@
-// Waverley wave 30, city (C6, C3; both city baselines on 4a847bfc): the Castle crag's day light toward R-wv3-a's hue with cooler shade,
-// deep clefts, broken shelf lips and a quieter west ramp; the curtains greyer by day with a darker weathered foot; the Scott path's join
-// curved on round the bend it meets, in finer chords, with a cut verge (web/src/waverley-city.ts CASTLE_BASALT, CASTLE_RUBBLE_FACE.day;
-// waverley-city-ground.ts GARDEN_PATHS.verge, GARDEN_PATH_CURVE).
+// Waverley wave 30, city (C6, C3; both city baselines on 4a847bfc): the Castle crag's day light toward R-wv3-a's grey-brown and its
+// west ramp quieter; the Scott path's join curved on round the bend it meets, in finer chords, with a cut verge (web/src/waverley-city.ts
+// CASTLE_BASALT; waverley-city-ground.ts GARDEN_PATHS.verge, GARDEN_PATH_CURVE). Pass 3 withdrew the clefts and the curtains' day stone.
 import test,{after} from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
@@ -17,39 +16,24 @@ const fsOf=(name:string)=>{const m=scene.group.getObjectByName(name) as THREE.Me
 const X=(o:unknown)=>o as Record<string,unknown>;
 const sunGate='dot( directionalLights[ 0 ].color, vec3( 0.3333 ) )';
 
-test('W30 C6: by day the crag\'s light toward R-wv3-a\'s hue (less red, less blue) and its turned faces cooler, gated on the sun',()=>{
- const B=X(C.CASTLE_BASALT) as {dayTint?:readonly number[];shadeCool?:readonly number[]};
- assert.ok(B.dayTint&&B.dayTint[1]>B.dayTint[0]&&B.dayTint[0]<1&&B.dayTint[2]<1,'CASTLE_BASALT.dayTint');
+test('W30 C6: by day the crag\'s light toward R-wv3-a\'s grey-brown, its turned faces a touch cooler, gated on the sun and the far fade',()=>{
+ const B=X(C.CASTLE_BASALT) as {dayTint?:readonly number[];shadeCool?:readonly number[];far:readonly number[]};
+ // pass 3 (landing scorer, w30 p2: hue 57 read olive): green over red only a little, blue held down
+ assert.ok(B.dayTint&&B.dayTint[1]>B.dayTint[0]&&B.dayTint[1]-B.dayTint[0]<=.05&&B.dayTint[2]<1,'CASTLE_BASALT.dayTint');
  assert.ok(B.shadeCool&&B.shadeCool[2]>B.shadeCool[0],'CASTLE_BASALT.shadeCool');
  for(const name of ['waverley-castle-crag','waverley-ground-cover']){const fs=fsOf(name),i=fs.indexOf('vec3 dayTint = ');
   assert.ok(i>0,`${name}: the day tint`);const line=fs.slice(i,fs.indexOf('\n',i));
-  assert.ok(line.includes(B.dayTint.map(v=>v.toFixed(2)).join(', '))&&line.includes(sunGate)&&line.includes('awayK'),`${name}: by day, cooler on the turned faces`);
+  assert.ok(line.includes(B.dayTint.map(v=>v.toFixed(3)).join(', '))&&line.includes(sunGate)&&line.includes('awayK')&&line.includes(`smoothstep( ${B.far[0].toFixed(1)}, ${B.far[1].toFixed(1)}, length(`),`${name}: by day, near only`);
   assert.ok(fs.includes('reflectedLight.directDiffuse *= dayTint;')&&fs.includes('reflectedLight.indirectDiffuse *= dayTint;'),name);}
 });
 
-test('W30 C6: deep clefts on the steep faces, kept out of the fill and faded far off; the shelves\' lips quieter and broken; the west ramp near the rock',()=>{
- const B=X(C.CASTLE_BASALT) as {gully?:{cell:number;width:readonly number[];tone:number;toneHi:number;east:number};lip:number;grade:number;lipBreak?:number;ramp:{joint:number;amp:number};scrub:{topRock:number};far:readonly number[]};
- assert.ok(B.gully&&B.gully.cell>=8&&B.gully.tone<=.35&&B.gully.width[1]*B.gully.cell>=1.5,'CASTLE_BASALT.gully: a cleft some metres wide every few columns, dark');
- assert.ok(B.lip<=.15&&B.grade<=.06&&B.lipBreak,'quieter lips and grade');
- assert.ok(B.ramp.joint>=.75&&B.ramp.amp<=.15&&B.scrub.topRock>=.8,'the ramp near the rock beside it');
- for(const name of ['waverley-castle-crag','waverley-ground-cover']){const fs=fsOf(name);
-  assert.ok(fs.includes('float castleBasaltGully( float u, float y )'),`${name}: the cleft`);
-  assert.ok(fs.includes(`float gully = steepK*( 1.0 - smoothstep( ${B.far[0].toFixed(1)}, ${B.far[1].toFixed(1)}, length( w - cameraPosition ) ) )*`),`${name}: steep faces, near only`);
-  assert.ok(fs.includes(`rock *= mix( 1.0, mix( ${B.gully.tone.toFixed(2)}, ${B.gully.toneHi.toFixed(2)}, castleBasaltNoise(`)&&fs.includes('max( max( c.y, rec ), gully )'),`${name}: dark, its core varying, and unlit`);
-  // pass 2 (landing scorer, w30 p1: parallel-sided bars with rounded tops; a bar on the slab under the west curtain): tapered, ragged, not on the slab
-  assert.ok(fs.includes(')*on, 1e-4 );')&&fs.includes('gd += 0.6*gw*( castleBasaltNoise('),`${name}: each cleft tapers to its run's ends, its edge ragged`);
-  assert.ok(fs.includes(`gully *= 1.0 - smoothstep( ${(B.gully.east-4).toFixed(1)}, ${(B.gully.east+4).toFixed(1)}, w.x );`)&&B.gully.east<-590,`${name}: none on the slab`);
-  assert.ok(fs.includes(`lip *= smoothstep( 0.0, 0.35, min( cf, 1.0 - cf ) )*smoothstep( 0.35, 0.65, castleBasaltNoise( vec3( u/${B.lipBreak.toFixed(2)},`),`${name}: lips eased and broken`);}
-});
-
-test('W30 C6/C1: by day the curtains greyer, darker down to a weathered foot; the night unchanged (gated on the sun, vColor guarded)',()=>{
- const D=(X(C.CASTLE_RUBBLE_FACE).day) as {tint:readonly number[];top:number;foot:number;at:readonly number[]}|undefined;
- assert.ok(D&&D.foot<1&&D.top>1&&D.tint[2]>D.tint[0]&&D.at[0]<D.at[1],'CASTLE_RUBBLE_FACE.day');
- const fs=fsOf('waverley-city-monuments'),b=fs.split('// castle-rubble-begin')[1]?.split('// castle-rubble-end')[0];assert.ok(b,'the rubble');
- const i=b.indexOf('#if NUM_DIR_LIGHTS > 0 && ( defined( USE_COLOR ) || defined( USE_COLOR_ALPHA ) )');assert.ok(i>0,'guarded');
- const day=b.slice(i,b.indexOf('#endif',i));
- assert.ok(day.includes('vColor.rgb')&&day.includes(`smoothstep(${C.CASTLE_BASALT.sunGate[0].toFixed(2)},${C.CASTLE_BASALT.sunGate[1].toFixed(2)},dot(directionalLights[ 0 ].color,vec3(0.3333)))`),'by day, from the vertex grade');
- assert.ok(day.includes(`mix(${D.top.toFixed(3)},${D.foot.toFixed(3)},footK)`),'top to foot');
+test('W30 C6: the west ramp near the rock beside it; pass 3 withdrew the painted clefts, keeping BASE\'s ledges and the walls\' stone',()=>{
+ const B=X(C.CASTLE_BASALT) as {ramp:{joint:number;amp:number};scrub:{topRock:number};lip:number;grade:number;away:{k:number}};
+ assert.ok(B.ramp.joint>=.75&&B.ramp.amp<=.15&&B.scrub.topRock>=.8,'the ramp (city s1: a dark striped facet plate)');
+ // pass 3 (landing scorer, w30 p2: the clefts read as paint and BASE's stepped light ledges smeared): BASE's lips, grade and shade
+ assert.ok(B.lip===.3&&B.grade===.15&&B.away.k===.55,'BASE ledges');
+ for(const name of ['waverley-castle-crag','waverley-ground-cover']){const fs=fsOf(name);assert.ok(!fs.includes('castleBasaltGully'),`${name}: no painted clefts`);}
+ assert.equal(X(C.CASTLE_RUBBLE_FACE).day,undefined,'the curtains keep BASE\'s stone (pass 2\'s grey split them from the ranges)');
 });
 
 test('W30 C3: the Scott path\'s join runs on round the bend at (-112, -38) in fine chords; corners in chords by their turn; a cut verge',()=>{
