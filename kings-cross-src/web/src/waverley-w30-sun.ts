@@ -33,8 +33,21 @@ import {WAVERLEY_ROOF_PROFILE,WAVERLEY_ROOF_PURLINS} from './waverley-roof.ts';
  *  `coper`: the shade's gain on the near-white coper (pass 3: the pass-2 capture's coper dipped 215 -> 201 where the deck beside it fell
  *  about 160 -> 117, MEASURED wv-platform-11-east x 830-1090, y 620-790; it sits on the tone curve's shoulder).
  *  The strengths are ASSUMED, set against R-wv1-b and R-wv1-b3 (shade about 0.75-0.85 of the lit flags in b; MEASURED in memory). */
-export const WAVERLEY_W30_SUN={gutter:{half:.15,bottom:6.45,top:7.95,dark:.5},plate:{half:.15,bottom:6.55,top:7.70,dark:.62},
- rafter:{half:.06,depth:.3,drop:.03,dark:.55},purlin:{dark:.45},soft:[.03,.012] as const,far:[.18,.5] as const,mean:.9,cover:1,maxLines:64,coper:1.8} as const;
+/* Pass 2 (w30 light p1 cmp score, section 4: "in wv1-b and b3 the sunlit shafts are near-white with crisp edges against mid-grey shade;
+ *  HEAD runs about 160 lit against 117 shade, every edge blurred; aim lit flags 190-200, shade 110-120, edges sharp within about 10 m").
+ *  MEASURED on R-wv1-b (in memory), the sunlit platform x 1150-1600, y 850-1200: p25 130, p75 235, p10 118, p90 253, shade : lit about
+ *  0.5-0.55. `lit`: under the roof the sun's light is taken this many times (the glass lets the sun through; the shaft is as bright as the
+ *  open platform's sun, the shade lit only by the sky through the glass), so the lit flags render about 195; the `dark`s raised so the
+ *  shade stays about 115 (dark' = 1 - (1 - dark) / lit, roughly); `soft` down to the sun's own disc (0.0047 m a metre, half-width) and a
+ *  centimetre, so edges are crisp near the eye; `mean` the pattern's average share far off (about 0.7 of the lit). `coper`: its gain over
+ *  the deck's darks, and it takes no `lit` (near white already). ASSUMED, set from those numbers. */
+export const WAVERLEY_W30_SUN={gutter:{half:.15,bottom:6.45,top:7.95,dark:.72},plate:{half:.15,bottom:6.55,top:7.70,dark:.8},
+ rafter:{half:.06,depth:.3,drop:.03,dark:.75},purlin:{dark:.55},soft:[.01,.005] as const,far:[.18,.5] as const,mean:.7,cover:1,maxLines:64,coper:1.2,lit:1.8,
+ /** Things on the platforms cast a shadow too (pass 2, the same score: "columns, benches, signal posts, kiosks and the footbridge deck
+  *  need simple sun shadows"): each a capsule prism, a plan segment `w` m either side, from y0 to y1 (waverleyW30Casters), `dark` of the
+  *  sun lost in it. The `near` casters nearest the eye are sent each frame (a uniform array; the rest are past `fade` m, where the
+  *  shadows fade out so none pops). Sizes are the drawn ones (WAVERLEY_STRUCTURE, WAVERLEY_FURNITURE, WAVERLEY_FOOTBRIDGE). */
+ casters:{near:64,fade:[35,50] as const,column:{shaft:.2,pedestal:.36,dark:.85},bench:{dark:.6},kiosk:{dark:.85},office:{dark:.85},bridge:{dark:.75},span:{dark:.85}}} as const;
 /** The paving's own two (addRoofSun with `paving`): `open`, linear factors on the flags where they are not under the roof (and not on the
  *  ends or the far west, which keep BASE's tone, WAVERLEY_W29_PLATFORMS), so the sunlit open island is neutral to a shade warm, not lilac:
  *  MEASURED on BASE 4a847bfc wv-north-bridge-side x 900-1100, y 650-780, 170,173,183 (blue 13 over red); R-wv1-b's sunlit flags 230,231,226
@@ -62,22 +75,53 @@ export function waverleyW30GirderLines(plan:Pick<WaverleyStationPlan,'spans'|'br
  return lines;
 }
 
-export interface WaverleyW30Sun{cover:THREE.DataTexture;rect:THREE.Vector4;lines:THREE.Vector4[]}
+/** One caster: plan segment a-b, half-width w, from y0 to y1, `dark`. */
+export interface WaverleyW30Caster{a:Pt;b:Pt;w:number;y0:number;y1:number;dark:number}
+export interface WaverleyW30Sun{cover:THREE.DataTexture;rect:THREE.Vector4;lines:THREE.Vector4[];
+ /** the `near` casters nearest the eye, two vec4 each (a, b; w, y0, y1, dark), refilled by update */
+ casters:THREE.Vector4[];all:WaverleyW30Caster[];update(eye:THREE.Vector3):void}
+/** The casters on the platforms (WAVERLEY_W30_SUN.casters): columns (shaft and pedestal), benches, kiosks, offices, the footbridge decks
+ *  and the enclosed span. A placement's long axis is (sin, cos) of its rotY (waverley-furniture.ts alongOf). */
+export function waverleyW30Casters(o:{deck:number;columns:readonly {x:number;z:number;ghost?:true}[];benches:readonly {x:number;z:number;rotY:number}[];
+ kiosks:readonly {x:number;z:number;rotY:number;length:number}[];offices:readonly {x:number;z:number;rotY:number;length:number}[];
+ bridges:readonly {width:number;path:readonly Pt[]}[];span?:readonly Pt[];column:{top:number;pedestal:number};bench:{length:number;depth:number;back:number;seat:number};
+ kiosk:{depth:number;height:number};office:{depth:number;height:number};bridge:{soffit:number;top:number}}):WaverleyW30Caster[]{
+ const C=WAVERLEY_W30_SUN.casters,out:WaverleyW30Caster[]=[],d=o.deck;
+ const box=(x:number,z:number,rotY:number,length:number,depth:number,y0:number,y1:number,dark:number)=>{
+  const u:Pt=[Math.sin(rotY),Math.cos(rotY)],h=Math.max(0,length/2-depth/2);out.push({a:[x-u[0]*h,z-u[1]*h],b:[x+u[0]*h,z+u[1]*h],w:depth/2,y0,y1,dark});};
+ for(const c of o.columns)if(!c.ghost){out.push({a:[c.x,c.z],b:[c.x,c.z],w:C.column.shaft,y0:d,y1:o.column.top,dark:C.column.dark});
+  out.push({a:[c.x,c.z],b:[c.x,c.z],w:C.column.pedestal,y0:d,y1:d+o.column.pedestal,dark:C.column.dark});}
+ for(const b of o.benches)box(b.x,b.z,b.rotY,o.bench.length,o.bench.depth,d+o.bench.seat-.05,d+o.bench.back,C.bench.dark);
+ for(const k of o.kiosks)box(k.x,k.z,k.rotY,k.length,o.kiosk.depth,d,d+o.kiosk.height,C.kiosk.dark);
+ for(const k of o.offices)box(k.x,k.z,k.rotY,k.length,o.office.depth,d,d+o.office.height,C.office.dark);
+ for(const br of o.bridges)for(let i=1;i<br.path.length;i++)out.push({a:[...br.path[i-1]!] as Pt,b:[...br.path[i]!] as Pt,w:br.width/2,y0:o.bridge.soffit,y1:o.bridge.top,dark:C.bridge.dark});
+ if(o.span?.length){const r=o.span,mid=(i:number,j:number):Pt=>[(r[i]![0]+r[j]![0])/2,(r[i]![1]+r[j]![1])/2],a=mid(0,5),b=mid(1,4);
+  out.push({a,b,w:Math.hypot(r[0]![0]-r[5]![0],r[0]![1]-r[5]![1])/2,y0:o.bridge.soffit,y1:o.bridge.top+1.5,dark:C.span.dark});}
+ return out;
+}
 /** The roof's coverage map (1 under the glazing, 0 outside it, its hole, the bridges' cutouts and the ramp slot), one texel a
  *  WAVERLEY_W30_SUN.cover metres, linearly filtered, and the girder lines. */
-export function waverleyW30Sun(roof:Pick<WaverleyArea,'outer'|'holes'>&{rampSlot?:readonly Pt[]|null},cutouts:readonly (readonly Pt[])[],plan:Pick<WaverleyStationPlan,'spans'|'bridged'>):WaverleyW30Sun{
+export function waverleyW30Sun(roof:Pick<WaverleyArea,'outer'|'holes'>&{rampSlot?:readonly Pt[]|null},cutouts:readonly (readonly Pt[])[],plan:Pick<WaverleyStationPlan,'spans'|'bridged'>,all:WaverleyW30Caster[]=[]):WaverleyW30Sun{
  const xs=roof.outer.map(p=>p[0]),zs=roof.outer.map(p=>p[1]),c=WAVERLEY_W30_SUN.cover,x0=Math.min(...xs)-2,z0=Math.min(...zs)-2;
  const w=Math.ceil((Math.max(...xs)+2-x0)/c),h=Math.ceil((Math.max(...zs)+2-z0)/c),data=new Uint8Array(w*h),cuts=[...cutouts,...(roof.rampSlot?[roof.rampSlot]:[])];
  for(let j=0;j<h;j++)for(let i=0;i<w;i++)data[j*w+i]=underRoof(roof,[x0+(i+.5)*c,z0+(j+.5)*c],0,cuts)?255:0;
  const cover=new THREE.DataTexture(data,w,h,THREE.RedFormat,THREE.UnsignedByteType);
  cover.minFilter=cover.magFilter=THREE.LinearFilter;cover.wrapS=cover.wrapT=THREE.ClampToEdgeWrapping;cover.generateMipmaps=false;cover.needsUpdate=true;cover.name='waverley-w30-roof-cover';
  const lines=waverleyW30GirderLines(plan).slice(0,WAVERLEY_W30_SUN.maxLines).map(([a,b])=>new THREE.Vector4(a[0],a[1],b[0],b[1]));
- return {cover,rect:new THREE.Vector4(x0,z0,1/(w*c),1/(h*c)),lines};
+ const casters=Array.from({length:2*WAVERLEY_W30_SUN.casters.near},()=>new THREE.Vector4()),last=new THREE.Vector3(NaN,NaN,NaN);
+ const segD=(e:THREE.Vector3,k:WaverleyW30Caster)=>{const dx=k.b[0]-k.a[0],dz=k.b[1]-k.a[1],l=dx*dx+dz*dz,t=l?Math.max(0,Math.min(1,((e.x-k.a[0])*dx+(e.z-k.a[1])*dz)/l)):0;return Math.hypot(e.x-k.a[0]-t*dx,e.z-k.a[1]-t*dz);};
+ const update=(eye:THREE.Vector3)=>{
+  if(eye.equals(last))return;last.copy(eye);
+  const near=all.map(k=>({k,d:segD(eye,k)})).sort((p,q)=>p.d-q.d).slice(0,WAVERLEY_W30_SUN.casters.near);
+  casters.forEach(v=>v.set(0,0,0,0));
+  near.forEach(({k},i)=>{casters[2*i]!.set(k.a[0],k.a[1],k.b[0],k.b[1]);casters[2*i+1]!.set(k.w,k.y0,k.y1,k.dark);});
+ };
+ return {cover,rect:new THREE.Vector4(x0,z0,1/(w*c),1/(h*c)),lines,casters,all,update};
 }
 
 const f=(x:number)=>x.toFixed(4);
 /** GLSL: `w30RoofSun(p, l)`, the share of the sun reaching world point `p` with `l` the world direction to the sun (l.y > 0). */
-export function waverleyW30SunGlsl(lines:number):string{
+export function waverleyW30SunGlsl(lines:number,casters:number=WAVERLEY_W30_SUN.casters.near):string{
  const S=WAVERLEY_W30_SUN,G=S.gutter,P=S.plate,R=S.rafter,RP=WAVERLEY_ROOF_PROFILE,PU=WAVERLEY_ROOF_PURLINS,half=RP.pitch/2;
  return `// waverley-w30-sun-functions-begin
 uniform sampler2D uW30SunCover;
@@ -94,7 +138,44 @@ float w30SunCover(vec2 q) {
  float inside = step(0.0, uv.x) * step(uv.x, 1.0) * step(0.0, uv.y) * step(uv.y, 1.0);
  return inside * texture2D(uW30SunCover, uv).r;
 }
-float w30RoofSun(vec3 p, vec3 l) {
+${casters?`uniform vec4 uW30Casters[${2*casters}];`:''}
+float w30PtSeg(vec2 p, vec2 a, vec2 b) {
+ vec2 ab = b - a;
+ float t = clamp(dot(p - a, ab) / max(dot(ab, ab), 1e-6), 0.0, 1.0);
+ return length(p - a - ab * t);
+}
+float w30Cross(vec2 u, vec2 v) { return u.x * v.y - u.y * v.x; }
+// the plan distance between segments p0-p1 and a-b (0 where they cross)
+float w30SegSeg(vec2 p0, vec2 p1, vec2 a, vec2 b) {
+ float d = min(min(w30PtSeg(p0, a, b), w30PtSeg(p1, a, b)), min(w30PtSeg(a, p0, p1), w30PtSeg(b, p0, p1)));
+ float s1 = w30Cross(p1 - p0, a - p0);
+ float s2 = w30Cross(p1 - p0, b - p0);
+ float s3 = w30Cross(b - a, p0 - a);
+ float s4 = w30Cross(b - a, p1 - a);
+ // a proper crossing only (signs strictly opposite): a column is a point, and a ray heading at it is collinear, not crossing
+ return d * (1.0 - (1.0 - step(0.0, s1 * s2)) * (1.0 - step(0.0, s3 * s4)));
+}
+// one caster (a: plan segment; k: half-width, y0, y1, dark): the share of the sun it leaves at p, px the pixel's footprint (m)
+float w30Caster(vec3 p, vec3 l, vec4 a, vec4 k, float px) {
+ float y0 = max(k.y, p.y);
+ vec2 q0 = w30SunAt(p, l, y0);
+ vec2 q1 = w30SunAt(p, l, max(k.z, y0));
+ float soft = ${f(WAVERLEY_W30_SUN.soft[0])} + ${f(WAVERLEY_W30_SUN.soft[1])} * (k.z - p.y) / l.y + px;
+ float occ = 1.0 - smoothstep(-soft, soft, w30SegSeg(q0, q1, a.xy, a.zw) - k.x);
+ return 1.0 - k.w * occ * step(p.y + 0.02, k.z);
+}
+float w30Casters(vec3 p, vec3 l) {
+ float px = length(fwidth(p));
+ float fade = 1.0 - smoothstep(${f(WAVERLEY_W30_SUN.casters.fade[0])}, ${f(WAVERLEY_W30_SUN.casters.fade[1])}, length(cameraPosition - p));
+ float lit = 1.0;
+${casters?` for (int i = 0; i < ${casters}; i++) {
+  vec4 k = uW30Casters[2 * i + 1];
+  if (k.w <= 0.0) continue;
+  lit *= w30Caster(p, l, uW30Casters[2 * i], k, px);
+ }
+`:''} return mix(1.0, lit, fade);
+}
+float w30RoofSun(vec3 p, vec3 l, float litGain) {
  float reach = (${f(G.top)} - p.y) / l.y;
  float soft = ${f(S.soft[0])} + ${f(S.soft[1])} * reach;
  // the gutter girders, under every furrow
@@ -132,13 +213,13 @@ ${lines?` vec2 p0 = w30SunAt(p, l, ${f(P.bottom)});
  float occU = w30SunBand(u0.x - ux, u1.x - ux, ${f(PU.width/2)}, soft);
  float lit = (1.0 - ${f(G.dark)} * occG) * (1.0 - ${f(P.dark)} * occP) * (1.0 - ${f(R.dark)} * occR) * (1.0 - ${f(S.purlin.dark)} * occU);
  lit = mix(lit, ${f(S.mean)}, smoothstep(${f(S.far[0])}, ${f(S.far[1])}, length(fwidth(p))));
- return mix(1.0, lit, w30SunCover(w30SunAt(p, l, ${f(RP.gutter)})) * step(p.y, ${f(P.bottom-.3)}));
+ return mix(1.0, litGain * lit, w30SunCover(w30SunAt(p, l, ${f(RP.gutter)})) * step(p.y, ${f(P.bottom-.3)}));
 }
 // waverley-w30-sun-functions-end`;
 }
 /** GLSL after lights_fragment_end: the brightest directional light (the sun by day) taken as the key, its direct light shaded; `gain`
  *  scales the shade (a pale surface high on the tone curve's shoulder shows a given loss of light less: WAVERLEY_W30_SUN.coper). */
-export const waverleyW30SunApply=(gain=1)=>`// waverley-w30-sun-apply-begin
+export const waverleyW30SunApply=(gain=1,litGain:number=WAVERLEY_W30_SUN.lit)=>`// waverley-w30-sun-apply-begin
 #if NUM_DIR_LIGHTS > 0
 {
  vec3 w30Key = vec3(0.0);
@@ -149,7 +230,8 @@ export const waverleyW30SunApply=(gain=1)=>`// waverley-w30-sun-apply-begin
  }
  vec3 w30L = normalize((vec4(w30Key, 0.0) * viewMatrix).xyz);
  vec3 w30P = cameraPosition - vViewPosition * mat3(viewMatrix);
- float w30Sun = ${gain===1?'':`max(0.0, 1.0 - ${f(gain)} * (1.0 - `}w30RoofSun(w30P, vec3(w30L.x, max(w30L.y, 0.08), w30L.z))${gain===1?'':'))'};
+ vec3 w30Ls = vec3(w30L.x, max(w30L.y, 0.08), w30L.z);
+ float w30Sun = ${gain===1?'':`max(0.0, 1.0 - ${f(gain)} * (1.0 - `}w30RoofSun(w30P, w30Ls, ${f(litGain)})${gain===1?'':'))'} * w30Casters(w30P, w30Ls);
  reflectedLight.directDiffuse *= mix(1.0, w30Sun, step(0.08, w30L.y));
 }
 #endif
@@ -189,11 +271,17 @@ export function addRoofSun(material:THREE.MeshLambertMaterial,sun:WaverleyW30Sun
   before.call(material,shader,renderer);
   shader.uniforms.uW30SunCover={value:sun.cover};shader.uniforms.uW30SunRect={value:sun.rect};
   if(sun.lines.length)shader.uniforms.uW30SunLines={value:sun.lines};
+  shader.uniforms.uW30Casters={value:sun.casters};
   shader.fragmentShader=shader.fragmentShader.replace('#include <common>',`#include <common>\n${waverleyW30SunGlsl(sun.lines.length)}`)
-   .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>\n${waverleyW30SunApply(gain)}`);
+   .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>\n${waverleyW30SunApply(gain,gain===1?WAVERLEY_W30_SUN.lit:1)}`);
   if(guide)shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>\n${WAVERLEY_W30_GUIDE_GLSL}`);
   if(paving)shader.fragmentShader=shader.fragmentShader.replace('// waverley-flag-wear-end',`${WAVERLEY_W30_PAVING_GLSL}// waverley-flag-wear-end`);
  };
  material.customProgramCacheKey=()=>key+'+waverley-w30-sun'+(paving?'-paving':'')+(gain===1?'':`-${gain}`)+(guide?'-guide':'');
  material.userData.w30RoofSun=true;
+}
+/** Refill `sun`'s near casters from the eye before each draw of a mesh under `root` that takes the sun shadow. */
+export function waverleyW30Watch(root:THREE.Object3D,sun:WaverleyW30Sun):void{
+ const eye=new THREE.Vector3();
+ root.traverse(o=>{const m=o as THREE.Mesh;if(m.isMesh&&!Array.isArray(m.material)&&(m.material as THREE.Material).userData.w30RoofSun)m.onBeforeRender=(_r,_s,camera)=>sun.update(eye.setFromMatrixPosition(camera.matrixWorld));});
 }

@@ -12,14 +12,14 @@ import {addArcadeFarHeads,addArcadeInnerFill,addGableFaces,addRoofSheen,addStrip
 import frontage from './data/waverley-frontage.json' with {type:'json'};
 import {WAVERLEY_LEVELS,fillSurface,meshAdder} from './waverley-mesh.ts';
 import {addCabRoadGrain,addFlagWear,addGuideWear,addIronProfile,capitalTexture,deckFootprints,guideTexture,paintMaterial,WAVERLEY_W8_GUIDE_MESH,WAVERLEY_W7_IRON_GLOW,waverleyCapital,waverleyFitClear,waverleyOpenPlatformLamps,waverleyRailPieces,waverleyStationPlan,waverleyStructureBatches,waverleyCessGrime,waverleyCessMaterial,waverleyPedestalTexture,WAVERLEY_STRUCTURE,WAVERLEY_W25_PAVING,WAVERLEY_W26_PEDESTAL_MESH} from './waverley-station-structure.ts';
-import {boardMaterial,cageMaterial,catenaryLines,globeMaterial,lightClusterPools,trayMaterial,waverleyFurnitureBatches,waverleyFurniturePlan,waverleyWestCanopies,westCanopyBatch,westCanopyLamps} from './waverley-furniture.ts';
+import {WAVERLEY_FURNITURE,boardMaterial,cageMaterial,catenaryLines,globeMaterial,lightClusterPools,trayMaterial,waverleyFurnitureBatches,waverleyFurniturePlan,waverleyWestCanopies,westCanopyBatch,westCanopyLamps} from './waverley-furniture.ts';
 import {lightOpenPlatformPaving} from './station-lamps.ts';
 import {centralBlockBatches,concourseBalustradeTexture,concourseCarvingTexture,concourseUnitBatches,shopfrontPools,WAVERLEY_BLOCK_HEIGHT,WAVERLEY_CENTRAL_BLOCK_ID,WAVERLEY_CONCOURSE_UNIT,WAVERLEY_CONCOURSE_UNIT_IDS} from './waverley-station-block.ts';
 import {BOOKING_HALL_EYE_GAIN,bookingHallBatches,bookingHallFriezeTexture,bookingHallGlassTexture,bookingHallWell} from './waverley-booking-hall.ts';
 import {addWaverleyFootbridges,waverleyCaseSpill,waverleyBridgeDeck,WAVERLEY_ENCLOSED_SPAN,WAVERLEY_FOOTBRIDGE,WAVERLEY_FOOTBRIDGE_DECKS,WAVERLEY_FOOTBRIDGE_SHAFTS,WAVERLEY_FOOTBRIDGE_STAIR} from './waverley-footbridges.ts';
 import {southWallBatches} from './waverley-south-wall.ts';
 import {waverleyCabRoad} from './waverley-station-structure.ts';
-import {addRoofSun,waverleyW30Sun,WAVERLEY_W30_SUN} from './waverley-w30-sun.ts';
+import {addRoofSun,waverleyW30Casters,waverleyW30Sun,waverleyW30Watch,WAVERLEY_W30_SUN} from './waverley-w30-sun.ts';
 
 /** The mapped Waverley station roof (OSM relation/240040): drawn as the ridge-and-furrow shed, and flattened under by waverley-scene.ts. */
 export const WAVERLEY_STATION_ROOF_ID='relation/240040';
@@ -131,7 +131,12 @@ structure.ironwork.append(fitted.overhead);structure.ironwork.append(fitted.ole)
  const openPoolMap=lightOpenPlatformPaving(paving,openPlatformLamps);// wave 23: the cluster pools are baked after the footbridges, which add the lift cases' spill (below)
  const blister=own(material('platformEdgeStrip').clone() as THREE.MeshLambertMaterial),blisterMap=stationTexture('blister');blister.map=blisterMap;blister.color.setHex(blisterMap?0xffffff:0xcfae3a);blister.vertexColors=true;// wave 8: tinted under open sky (WAVERLEY_W8_OPEN_TACTILE)
  // Wave 30 (waverley-w30-sun.ts): the roof's steel shades the sun on the platforms, their edges and faces and the south wall, by day.
- const sun=stationRoof?waverleyW30Sun(stationRoof,WAVERLEY_ROOF_CUTOUTS,plan):undefined;
+ const S=WAVERLEY_STRUCTURE,F=WAVERLEY_FURNITURE,B=WAVERLEY_FOOTBRIDGE;
+ const casters=waverleyW30Casters({deck:WAVERLEY_LEVELS.platform,columns:plan.columns,benches:[...plan.benches,...fit.benches],kiosks:fit.kiosks,offices:plan.offices,
+  bridges:WAVERLEY_FOOTBRIDGE_DECKS,span:WAVERLEY_ENCLOSED_SPAN.ring,column:{top:S.platformGirderTop-S.platformGirderDepth,pedestal:S.pedestalHeight},
+  bench:{length:S.benchLength,depth:S.benchDepth,seat:S.benchSeat,back:S.benchBack},kiosk:{depth:F.kioskDepth,height:F.kioskHeight},office:{depth:S.buildingDepth,height:S.buildingHeight},
+  bridge:{soffit:B.soffit,top:B.soffit+B.deck+B.girder}});
+ const sun=stationRoof?waverleyW30Sun(stationRoof,WAVERLEY_ROOF_CUTOUTS,plan,casters):undefined;
  platforms.userData.w30Sun=sun;// waverley-scene.ts lays it on the trackbed
  const roofSun=(m:THREE.MeshLambertMaterial,paving=false,gain=1,guide=false)=>{if(sun)addRoofSun(m,sun,paving,gain,guide);return m;};
  roofSun(paving,true);roofSun(faceStone);roofSun(blister);
@@ -236,5 +241,7 @@ structure.ironwork.append(fitted.overhead);structure.ironwork.append(fitted.ole)
  add(roofGroup,fitted.cages,own(cageMaterial()),'waverley-signal-cages');
  {const w=catenaryLines(fit.wires);if(w){geometries.add(w.geometry);own(w.material as THREE.Material);roofGroup.add(w);stats.drawCalls++;}}
  let disposed=false;
+ // Wave 30 pass 2: the casters nearest the eye are refilled before each sun-shaded draw (WAVERLEY_W30_SUN.casters; waverley-scene.ts does the trackbed's)
+ if(sun)waverleyW30Watch(platforms,sun);
  return {platforms,roof:roofGroup,stats,omitBuildingIds:[...WAVERLEY_STATION_OMIT_IDS],dispose(){if(disposed)return;disposed=true;guideMap.dispose();sun?.cover.dispose();openPoolMap?.dispose();clusterPoolMap?.dispose();for(const g of [platforms,roofGroup]){g.removeFromParent();g.clear();}for(const g of geometries)g.dispose();for(const m of owned)m.dispose();}};
 }

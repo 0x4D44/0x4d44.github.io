@@ -8,7 +8,7 @@
 // 40 m to the physical context. Those widths, 0.915 m platform height, rail/sleeper dimensions,
 // and fallback building heights are ASSUMED, not measured Waverley dimensions. The station's
 // ridge-and-furrow type is sourced; its numeric profile is ASSUMED (waverley-roof.ts).
-import {addRoofSun,type WaverleyW30Sun} from './waverley-w30-sun.ts';
+import {addRoofSun,waverleyW30Watch,type WaverleyW30Sun} from './waverley-w30-sun.ts';
 import * as THREE from 'three';
 import type {Pt} from '../../core/geo.ts';
 import type {WaverleyScene as WaverleyData} from '../../core/waverley-data.ts';
@@ -156,7 +156,8 @@ export function buildWaverleyScene(options:WaverleyOptions={}):WaverleyScene {
  const station=buildWaverleyStation(data,ground,contextTerrain);
  // Wave 30 (waverley-w30-sun.ts): the roof's steel shades the sun on the ballast and sleepers too, so the stripes run on across the tracks.
  {const sun=station.platforms.userData.w30Sun as WaverleyW30Sun|undefined,done=new Set<THREE.Material>();
-  if(sun)for(const name of ['waverley-ballast','waverley-sleepers','waverley-sleepers-far']){const m=(track.getObjectByName(name) as THREE.Mesh|undefined)?.material as THREE.MeshLambertMaterial|undefined;if(m&&!done.has(m)){done.add(m);addRoofSun(m,sun);}}}
+  if(sun)for(const name of ['waverley-ballast','waverley-sleepers','waverley-sleepers-far']){const m=(track.getObjectByName(name) as THREE.Mesh|undefined)?.material as THREE.MeshLambertMaterial|undefined;if(m&&!done.has(m)){done.add(m);addRoofSun(m,sun);}}
+  if(sun)waverleyW30Watch(track,sun);}
  const parts={terrain,track,platforms:station.platforms,roof:station.roof,buildings};
  for(const [key,value]of Object.entries(parts)){value.name=`waverley-${key}`;group.add(value);}
  parts.roof.visible=options.roofVisible!==false;parts.buildings.visible=options.cityVisible!==false;
