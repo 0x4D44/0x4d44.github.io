@@ -473,11 +473,11 @@ export const WAVERLEY_W29_RIBBONS={
 // MEASURED on R-wv1-c2: the oak frames and fields about 125,104,99 (hue 11-17 degrees, luma about 110), 0.88 of the blue ground's
 // luma in the same frame (106,129,140, luma 124). MEASURED on BASE 4a847bfc's wv-booking-hall: the face showed 114,81,48 (hue 30,
 // luma 88, 0.67 of the ground's 132) from paint 0xb08a5e. Paint for about 0.88 of the ground at hue 15 on screen (the capture's tone
-// curve darkens low channels more: fitted on BASE's face, field and ground, screen ~ paint^1.37): the face 0xbea69e, the raised field a
+// curve darkens low channels more: fitted on BASE's face, field and ground, screen ~ paint^1.37): the face 0xbfa79a (own hall2 capture: 0xbea69e showed 128,107,104, hue 8, a touch pink), the raised field a
 // step under it (both in WAVERLEY_W29_PILASTER; the sunk groove keeps the walls' panel paint, pinned by waverley-w8-hall.test.ts
 // and waverley-w27-hall.test.ts). ASSUMED fit.
 // (Wave 30: was 0xb08a5e and 0x967048.)
-export const WAVERLEY_W29_PILASTER={face:0xbea69e,field:0xae978f,raised:[.0095,.055] as const} as const;
+export const WAVERLEY_W29_PILASTER={face:0xbfa79a,field:0xaf988a,raised:[.0095,.055] as const} as const;
 /** Wave 29 (station baselines 47e0174d S5 1: "blob heads"; c2's putti have a lit face under a cap of curls): the curls' modelling on
  *  the frieze map in a darker hair tone (lit, mid, rim; multipliers on the gilt). (Own hall1 capture: the bow loops left open as well
  *  read with the streamer's loop as spectacles; they stay filled, and the streamer's loop is the one open ring.) ASSUMED, R-wv1-c2. */
@@ -1072,6 +1072,10 @@ export const WAVERLEY_W8_FRIEZE={size:1024,rim:'#b8ac9a',lit:'#ffffff',mid:'#f8f
 // (Wave 26, station baselines f3184577 S5 1: "angular gold blobs": the heads read as dark balls at native size; the lit middle wider,
 // `mid` 0.52 and `turn` 0.84, were 0.38 and 0.7, so each reads as a pale rounded form shaded only at its edge.)
 export const WAVERLEY_W23_ROUND={inset:.96,light:[.3,-.38] as const,mid:.52,turn:.84,turnTone:'#c9bca6',rim:'#857865',limbs:['arm','leg'] as readonly string[]} as const;
+/** Wave 30 (station baselines 4a847bfc S5 1-2; own hall2 capture: dark specks over the putti and along the garland at native size):
+ *  the putti's shade lines off (`lines`), and the garland's leaves between its fruit a mid tone (`leaf`, was WAVERLEY_W8_FRIEZE.leaf
+ *  #7d7466), so the clusters read as rounded fruit on a leafy rope, not a grainy sausage. ASSUMED, from R-wv1-c2. */
+export const WAVERLEY_W30_FRIEZE={lines:false,leaf:'#a89f8f'} as const;
 export const WAVERLEY_W20_FRIEZE_RIM={kinds:['head','arm','leg','curl','body'] as readonly string[],share:.35,min:6,max:18} as const;
 let friezeMap:THREE.CanvasTexture|null|undefined;
 export function bookingHallFriezeTexture():THREE.CanvasTexture|null{
@@ -1131,7 +1135,7 @@ export function bookingHallFriezeTexture():THREE.CanvasTexture|null{
  const swag=bookingHallSwag;
  g.save();g.beginPath();for(const p of parts.filter(q=>q.kind==='swag'||q.kind==='fruit')){p.pts.forEach(([f,o],i)=>i?g.lineTo(X(f),Yc(o)):g.moveTo(X(f),Yc(o)));g.closePath();}g.clip();
  for(let i=0;i<=40;i++){const t=i/40,[f,o,h]=swag(t);for(const side of [-.55,0,.55]){const x=X(f),y=Yc(o+side*h),r=Math.max(3,h*S*.42);
-  g.fillStyle=Z.leaf;g.beginPath();g.ellipse(x-1.5,y+1.5,r,r*.7,(i%2?.6:-.6),0,Math.PI*2);g.fill();
+  g.fillStyle=WAVERLEY_W30_FRIEZE.leaf;g.beginPath();g.ellipse(x-1.5,y+1.5,r,r*.7,(i%2?.6:-.6),0,Math.PI*2);g.fill();
   const fr=g.createRadialGradient(x+r*.3,y-r*.3,r*.1,x,y,r);fr.addColorStop(0,Z.lit);fr.addColorStop(1,'#d2cdc5');g.fillStyle=fr;g.beginPath();g.ellipse(x,y,r*.8,r*.6,(i%2?.6:-.6),0,Math.PI*2);g.fill();}}
  g.restore();
  // (Wave 30: the grape dots on the bunch only - on every fruit they read as one grainy texture along the swag; each round fruit keeps its
@@ -1145,11 +1149,14 @@ export function bookingHallFriezeTexture():THREE.CanvasTexture|null{
  // crease under the chest, the navel, and the line where each thigh meets the belly. In each putto's frame (x out, o up), as the parts.
  g.strokeStyle=Z.rim;g.lineCap='round';
  for(const c of FRIEZE_PUTTI){const k=FRIEZE_PUTTO_SCALE,x=(lx:number)=>X(friezePuttoAt(c,lx,.3)[0]),y=(o:number)=>Yc(friezePuttoAt(c,0,o)[1]),line=(w:number,pts:readonly (readonly [number,number])[]):void=>{g.lineWidth=w;g.beginPath();pts.forEach(([lx,o],i)=>i?g.lineTo(x(lx),y(o)):g.moveTo(x(lx),y(o)));g.stroke();};
-  for(const d of [-.045,0,.045])line(4,[[d-.004,.632-.45*(d+.045)*.4],[d+.012,.585-.45*(d+.045)*.4]]);
+  // Wave 30 (station baselines 4a847bfc s1/s2 S5 1: "blocky ... c2 shows smooth shading"; own hall2 capture: at native size these
+  // lines broke each figure into dark specks): the drape folds, chest crease, navel and thigh lines are gone (WAVERLEY_W30_FRIEZE.lines
+  // false); the round shading of each part carries the form. The curls' arcs stay.
+  if(WAVERLEY_W30_FRIEZE.lines){for(const d of [-.045,0,.045])line(4,[[d-.004,.632-.45*(d+.045)*.4],[d+.012,.585-.45*(d+.045)*.4]]);
   line(4,[[.064,.565],[.08,.52]]);
   line(4,[[-.05,.79],[.0,.776],[.05,.79]]);
   line(3,[[.006,.695],[.006,.705]]);
-  line(3,[[-.07,.655],[-.03,.615]]);line(3,[[.074,.64],[.035,.6]]);
+  line(3,[[-.07,.655],[-.03,.615]]);line(3,[[.074,.64],[.035,.6]]);}
   g.lineWidth=4;for(const d of [-.042,-.012,.018]){g.beginPath();g.arc(x(d),y(.975),6*k,Math.PI*.1,Math.PI*.9);g.stroke();}}
  g.restore();
  // Wave 23: the streamers' carrier (WAVERLEY_W23_FRIEZE): the ground, its shade under the cornice and the figures' cast shadows, as the
