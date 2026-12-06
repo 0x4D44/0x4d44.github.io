@@ -1045,7 +1045,7 @@ function gableScrolls(b:BalmoralBatches,scrolls:readonly [number,number,number][
    for(let k=0;k<3;k++)for(let j=0;j<V.split;j++){const t0=j/V.split,t1=(j+1)/V.split,a0=A[k]!+(A[k+1]!-A[k]!)*t0,a1=A[k]!+(A[k+1]!-A[k]!)*t1,w0=w[k]!+(w[k+1]!-w[k]!)*t0,w1=w[k]!+(w[k+1]!-w[k]!)*t1,r0=R(k,t0),r1=R(k,t1);
     b.paint.poly([at(a0,r0*(1-w0),G.proud),at(a1,r1*(1-w1),G.proud),at(a1,r1,G.proud),at(a0,r0,G.proud)],undefined,k===0?{normal:unit([n[0],n[1]+G.lit.tip,n[2]]),color:dress}:{normal:n,color:dress});}
    const e=rs*V.eye*VOLUTE_W32.eye;b.paint.poly(Array.from({length:V.eyeSides},(_,i)=>at(90+i*360/V.eyeSides,e,G.proud*.4)),undefined,{normal:n,color:shade});
-   b.paint.poly([at(A[2]!,R(2,0),0),at(A[3]!,R(3,0),0),at(A[3]!,R(3,0),G.proud),at(A[2]!,R(2,0),G.proud)],undefined,{facing:[0,-1,0],color:shade});}}
+   {const ru=R(2,.5);b.paint.poly([at(A[2]!,ru,0),at(A[3]!,ru,0),at(A[3]!,ru,G.proud),at(A[2]!,ru,G.proud)],undefined,{facing:[0,-1,0],color:shade});}}}// the underside on one radius, its last turn's middle, so it stays turned 60 degrees down
 }
 /** Wave 17 (F1, both frontage baselines 1e96ba5b: from wv-balmoral-east-end, x 300-940 y 210-440, the gables read as stepped stone slabs,
  *  3.2 m (body) and 2.6 m (bay) of solid stone behind every step; R-wv2-a2: thin shaped gable walls fronting steep slate roofs): a street
