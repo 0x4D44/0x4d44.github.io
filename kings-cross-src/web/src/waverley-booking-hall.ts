@@ -228,12 +228,14 @@ export const WAVERLEY_W29_ARM={upper:[-.133,.852] as const,widths:[.024] as cons
  *  apart, blue ground between them from the crotch to the feet): each putto's legs in its own frame (x out, o up), the weight leg's foot
  *  drawn in and the free knee out, so the gap between the legs opens from the thighs to about 0.06 across at the knees (4 px or more at
  *  the front panels); the widths before WAVERLEY_W26_PUTTI.limb. The hip drape slimmer (`drape`, its half-widths), a sash, not a block
- *  across the hips; the right putto's raised forearm fuller (`forearm`). ASSUMED shapes, from R-wv1-c2. */
+ *  across the hips; the right putto's raised forearm fuller (`forearm`). Pass 2 (w30 hall p1 cmp score: "the legs read as thin
+ *  stilts"; c2's are chubby): the thighs and calves fuller again, still apart, and the belly swelled to `belly` over the chest's line
+ *  (was 0.06). ASSUMED shapes, from R-wv1-c2. */
 export const WAVERLEY_W30_PUTTI={legs:{
- weight:[[-.03,.585],[-.048,.53],[-.06,.465],[-.064,.4],[-.064,.335]] as const,weightW:[.034,.024,.016,.019,.013] as const,
- foot:[[-.098,.318],[-.038,.318],[-.044,.342],[-.083,.342]] as [number,number][],
- free:[[.036,.585],[.055,.53],[.07,.465],[.072,.405],[.082,.352]] as const,freeW:[.042,.032,.02,.024,.015] as const},
- drape:[.016,.018,.018,.015] as const,forearm:[.02,.017] as const} as const;
+ weight:[[-.032,.585],[-.058,.53],[-.07,.465],[-.073,.4],[-.072,.335]] as const,weightW:[.04,.034,.022,.027,.016] as const,
+ foot:[[-.106,.318],[-.046,.318],[-.052,.342],[-.091,.342]] as [number,number][],
+ free:[[.036,.585],[.055,.53],[.07,.465],[.072,.405],[.082,.352]] as const,freeW:[.046,.038,.022,.024,.015] as const},
+ drape:[.016,.018,.018,.015] as const,forearm:[.02,.017] as const,belly:.12} as const;
 export const WAVERLEY_W27_PUTTI={elbow:1,copyless:['ribbon'] as readonly string[]} as const;
 /** Wave 21: the swag's ends across the panel - the left putto's inner hand (its frame's x -0.1) and the right one's inner hip (x -0.1,
  *  under its raised elbow) - and the height they hang from (o, the hands' height on the full-size figure). ASSUMED. */
@@ -243,14 +245,15 @@ export const WAVERLEY_W27_PUTTI={elbow:1,copyless:['ribbon'] as readonly string[
 // Wave 22: 0.032 in (was 0.03), so with the putti further out the swag spans 0.578 of the panel, the hands where they were on the figures.
 export const FRIEZE_SWAG_ENDS=[FRIEZE_PUTTI[0]+.032*FRIEZE_PUTTO_WIDTH,FRIEZE_PUTTI[1]-.032*FRIEZE_PUTTO_WIDTH] as const;
 export const FRIEZE_SWAG_HANG=.715;
-/** Wave 30 (station baselines 4a847bfc s2 S5 2: c2's garland is distinct fruit clusters strung along a leafy rope, a pendant bunch at its
- *  centre): the band's depth at each of its 13 points (a factor on bookingHallSwag's depth: full under the clusters at t 1/6, 1/2 and
- *  5/6 and at the hands, drawn in to 0.55 between them); the thirteen fruit [t, offset up the band in its depths, radius] - one in each
- *  hand, three in each side cluster, five in the heavy middle one; and the grape bunch's radii [across, up], each grape's radius and
- *  place under the bunch's middle. ASSUMED, from R-wv1-c2. */
-export const WAVERLEY_W30_GARLAND={depth:[1,.75,1.05,.75,.55,.8,1.05,.8,.55,.75,1.05,.75,1] as const,
- fruit:[[.03,.1,.03],[.97,.1,.03],[.135,.25,.036],[.2,.25,.036],[.165,-.5,.038],[.8,.25,.036],[.865,.25,.036],[.835,-.5,.038],
-  [.44,.15,.038],[.56,.15,.038],[.5,-.3,.046],[.405,-.35,.033],[.595,-.35,.033]] as const,
+/** Wave 30 (station baselines 4a847bfc s2 S5 2: c2's garland is distinct fruit, a pendant bunch at its centre). Pass 2 (w30 hall p1
+ *  cmp score: pass 1's waists "a thin beaded cord with three lumps"; c2's swag is "thick fruit and flowers along its whole length,
+ *  fattest at the centre"): the band at full depth end to end, its lower edge swelling a little under each fruit (`depth`, a factor on
+ *  bookingHallSwag's depth, which itself grows from the hands to the middle); the thirteen fruit [t, offset up the band in its depths,
+ *  radius] strung along the whole length, alternately high and low, growing to the middle; and the grape bunch's radii [across, up],
+ *  each grape's radius and place under the bunch's middle. ASSUMED, from R-wv1-c2. */
+export const WAVERLEY_W30_GARLAND={depth:[1,1.15,1,1.15,1,1.15,1.2,1.15,1,1.15,1,1.15,1] as const,
+ fruit:[[.03,.1,.03],[.97,.1,.03],[.11,-.3,.032],[.89,-.3,.032],[.19,.3,.034],[.81,.3,.034],[.27,-.35,.036],[.73,-.35,.036],
+  [.35,.3,.037],[.65,.3,.037],[.43,-.4,.04],[.57,-.4,.04],[.5,.15,.046]] as const,
  bunch:{r:[.046,.045] as const,grape:.017,grapes:[[-.024,-.022],[.024,-.022],[0,-.034]] as const}} as const;
 /** A point of a putto drawn in its own frame (x out towards its pilaster, o up wave 5's frieze) on the panel: mirrored for the right
  *  putto, scaled by FRIEZE_PUTTO_SCALE about the plinth (o 0.3) and drawn 0.028 up so its shade copy stays on the panel. The frieze's
@@ -300,7 +303,7 @@ export function bookingHallFriezeParts():BookingHallFriezePart[]{
   // Wave 22 (station baselines d2579a64 S5 2: "blocky square heads and slab torsos; c2 shows rounded figures with curly heads"): the
   // torso pear-shaped, 16 sides, its chest narrowed to 0.72 and its belly swelled to 1.06 of wave 21's (the ground to the pilaster holds); the head round in metres (0.08 across, 0.085 up, the panel's
   // units differing), still 8 sides (about 10 px across at the hall camera, where a 14-gon differs by under half a pixel); five larger curls (0.03, was 0.022) ringing the crown so its outline is bumped. ASSUMED, R-wv1-c2.
-  put('body')(L(tilt(.002,.69,.078,.152,-.07,16).map(([x,o]):[number,number]=>{const k=o>.69?1-.28*Math.min(1,(o-.69)/.12):1+.06*Math.min(1,(.69-o)/.12);return [.002+(x-.002)*k,o];})));// the belly and chest, leaning back over the weight leg
+  put('body')(L(tilt(.002,.69,.078,.152,-.07,16).map(([x,o]):[number,number]=>{const k=o>.69?1-.28*Math.min(1,(o-.69)/.12):1+WAVERLEY_W30_PUTTI.belly*Math.min(1,(.69-o)/.12);return [.002+(x-.002)*k,o];})));// the belly and chest, leaning back over the weight leg
   const hx=-.012;
   // Wave 23 (S5 1, c2's chubby, large-headed figures): the head and its ring of curls 1.1 times wave 22's.
   // (Pass 2, w23 hall p1 cmp score: "heads clearly larger, about a third of the figure's height": 0.1 up, 0.094 across, as large as
@@ -469,15 +472,10 @@ export const WAVERLEY_W29_RIBBONS={
  *  and its inset up and down in metres, so the dark sunk field shows as a groove round it. Width unchanged: 0.2 m is the widest the
  *  putti's ground to the pilaster allows (waverley-w19-hall.test.ts, with the putti pinned at 0.182 by waverley-w22-hall.test.ts).
  *  ASSUMED colours, from R-wv1-c2. */
-// Wave 30 (station baselines 4a847bfc s1/s2 S5: "the pilasters darker and more orange than c2's mid oak"): the drum pilasters' paint.
-// MEASURED on R-wv1-c2: the oak frames and fields about 125,104,99 (hue 11-17 degrees, luma about 110), 0.88 of the blue ground's
-// luma in the same frame (106,129,140, luma 124). MEASURED on BASE 4a847bfc's wv-booking-hall: the face showed 114,81,48 (hue 30,
-// luma 88, 0.67 of the ground's 132) from paint 0xb08a5e. Paint for about 0.88 of the ground at hue 15 on screen (the capture's tone
-// curve darkens low channels more: fitted on BASE's face, field and ground, screen ~ paint^1.37): the face 0xbfa79a (own hall2 capture: 0xbea69e showed 128,107,104, hue 8, a touch pink), the raised field a
-// step under it (both in WAVERLEY_W29_PILASTER; the sunk groove keeps the walls' panel paint, pinned by waverley-w8-hall.test.ts
-// and waverley-w27-hall.test.ts). ASSUMED fit.
-// (Wave 30: was 0xb08a5e and 0x967048.)
-export const WAVERLEY_W29_PILASTER={face:0xbfa79a,field:0xaf988a,raised:[.0095,.055] as const} as const;
+// (Wave 30 pass 2: pass 1 repainted the face and field to c2's oak, 0xbfa79a and 0xaf988a, but the w30 hall p1 cmp score read the
+// pilasters as two-tone wood against the drum's dark capitals, dentils, corbels and bands; those paints are pinned by the wave 9-12
+// and 20 hall tests, so the face is back to wave 29's tone until the lead rules on recolouring the band's woodwork together.)
+export const WAVERLEY_W29_PILASTER={face:0xb08a5e,field:0x967048,raised:[.0095,.055] as const} as const;
 /** Wave 29 (station baselines 47e0174d S5 1: "blob heads"; c2's putti have a lit face under a cap of curls): the curls' modelling on
  *  the frieze map in a darker hair tone (lit, mid, rim; multipliers on the gilt). (Own hall1 capture: the bow loops left open as well
  *  read with the streamer's loop as spectacles; they stay filled, and the streamer's loop is the one open ring.) ASSUMED, R-wv1-c2. */
@@ -672,7 +670,7 @@ export function bookingHallBatches(base:number,roof:number):BookingHallBatches{
   const ring=(r0:number,r1:number,y:number,color:Rgb,f:V3):void=>face(interior,[Q(r0,a,y),Q(r0,b,y),Q(r1,b,y),Q(r1,a,y)],f,color);
   // Wave 20 (S5 1-2: the lower band "a flat dotted strip"): the rosette band in mid oak (was the entablature's near-black), so its
   // carved rosettes read as relief in the wood, as c2's; its soffit stays dark.
-  band(Rd-.12,Y,f0,C.panel);ring(Rd-.12,Rd,Y,C.entablature,down);
+ band(Rd-.12,Y,f0,C.panel);ring(Rd-.12,Rd,Y,C.entablature,down);
   band(Rd-.2,f1,Y+H.drumHeight,C.beam);ring(Rd-.2,Rd,f1,C.beam,down);
  }
  // The frieze's ground, panel by panel (wave 19: 12 panels do not divide the ring's 64 segments), `n` quads to a panel, each mapped
@@ -692,7 +690,6 @@ export function bookingHallBatches(base:number,roof:number):BookingHallBatches{
   const a=k/PN*Math.PI*2,b=(k+1)/PN*Math.PI*2,r=Rd-.03,lerp=(f:number)=>a+(b-a)*f;
   interior.box(Q(Rd-.07,a,(fy(.3)+fy(1.03))/2),[H.drumPilaster,fy(1.03)-fy(.3),.14],{rotY:rotAt(a),color:C.pilaster});
   // Wave 29 (WAVERLEY_W29_PILASTER): one oak face the pilaster's full height (was a face to each panel, the dark box between them).
-  // Wave 30: c2's greyer mid oak (WAVERLEY_W29_PILASTER, repainted).
   {const P9=WAVERLEY_W29_PILASTER;face(interior,[Q(Rd-.15,a-.024,fy(.3)),Q(Rd-.15,a+.024,fy(.3)),Q(Rd-.15,a+.024,fy(1.03)),Q(Rd-.15,a-.024,fy(1.03))],toAxis(a),rgb(P9.face));
   for(const [y0,y1]of [[fy(.38),fy(.66)],[fy(.72),fy(.98)]]){
    // Wave 8 (S5 item 4, c2: the drum's pilasters panelled): a sunk field inside each panel's moulding, 3 cm in.
@@ -1076,7 +1073,10 @@ export const WAVERLEY_W23_ROUND={inset:.96,light:[.3,-.38] as const,mid:.52,turn
  *  the putti's shade lines off (`lines`), and the garland's leaves between its fruit a mid tone (`leaf`, was WAVERLEY_W8_FRIEZE.leaf
  *  #7d7466), so the clusters read as rounded fruit on a leafy rope, not a grainy sausage; the limbs and drape one even tone (`flat`).
  *  ASSUMED, from R-wv1-c2. */
-export const WAVERLEY_W30_FRIEZE={lines:false,leaf:'#a89f8f',flat:['leg','arm','drape'] as readonly string[]} as const;
+export const WAVERLEY_W30_FRIEZE={lines:false,leaf:'#a89f8f',flat:['leg','arm','drape'] as readonly string[],
+ /** Pass 2: the limbs' shared modelling - its centre up the putto's frame (o), its shift towards +f (the lit side), its radius (in o),
+  *  the stops for the mid and turn tones and the edge tone at 1. ASSUMED. */
+ model:{centre:.72,shift:.015,radius:.44,stops:[.4,.78] as const,edge:'#a8987e'}} as const;
 export const WAVERLEY_W20_FRIEZE_RIM={kinds:['head','arm','leg','curl','body'] as readonly string[],share:.35,min:6,max:18} as const;
 let friezeMap:THREE.CanvasTexture|null|undefined;
 export function bookingHallFriezeTexture():THREE.CanvasTexture|null{
@@ -1121,7 +1121,13 @@ export function bookingHallFriezeTexture():THREE.CanvasTexture|null{
   // Wave 30 (own hall2/hall3 captures: each limb's short quads, each shaded across itself from a dark rim, read at native size as a
   // chain of dark specks down every leg and arm): the limbs and the drape one even pale tone (WAVERLEY_W30_FRIEZE.flat), so a figure
   // reads as one smooth gilt form; its darker copy still shades its lower left edge, and the torso and head keep their round shading.
-  if(WAVERLEY_W30_FRIEZE.flat.includes(p.kind)){g.fillStyle=Z.mid;path(p.pts);g.fill();continue;}
+  // Pass 2 (w30 hall p1 cmp score: "the figures lost their internal shading ... flat-yellow cutouts"): each limb shaded by one soft
+  // gradient shared by its whole putto (WAVERLEY_W30_FRIEZE.model: a circle lit at the chest, a little towards +f, falling to the
+  // turn's tone at the feet), so the figure reads as one modelled body with no seams between its quads.
+  if(WAVERLEY_W30_FRIEZE.flat.includes(p.kind)){const M=WAVERLEY_W30_FRIEZE.model,fm=p.pts.reduce((a,[f])=>a+f,0)/p.pts.length,c=fm<.5?FRIEZE_PUTTI[0]:FRIEZE_PUTTI[1];
+   const [lf,lo]=friezePuttoAt(c,0,M.centre),cxl=X(lf+M.shift),cyl=Yc(lo),R=S*.5*M.radius/.85;
+   const e=g.createRadialGradient(cxl,cyl,R*.05,cxl,cyl,R);e.addColorStop(0,Z.lit);e.addColorStop(M.stops[0],Z.mid);e.addColorStop(M.stops[1],WAVERLEY_W23_ROUND.turnTone);e.addColorStop(1,M.edge);
+   g.fillStyle=e;path(p.pts);g.fill();continue;}
   let fill:CanvasGradient;
   // Wave 29: the curls in the hair's tone (WAVERLEY_W29_HAIR), a cap darker than the lit face, so the head reads as a face under curls.
   if(p.kind==='curl'){const Hr=WAVERLEY_W29_HAIR;fill=g.createRadialGradient(cx+.25*w,cy-.25*h,R*.1,cx,cy,R*1.05);fill.addColorStop(0,Hr.lit);fill.addColorStop(.6,Hr.mid);fill.addColorStop(1,Hr.rim);}
