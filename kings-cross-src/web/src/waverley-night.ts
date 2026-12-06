@@ -327,7 +327,7 @@ if (abs(vStationLampNormal.x) > 0.10 && uStationLampSnow < 1.0) {
  *  x -55 to 308), from `lo` of itself at `from` m in to all of it at `to` m in: the glass over the outer wall sees the least of the lit
  *  platforms below, the glass over the middle of the station the most, so the near slopes darken toward their outer edge. After the
  *  wave 29 bars, its own block. Night program only. ASSUMED. */
-export const WAVERLEY_W32_ROOF_EDGE = { edge: [58.3, -0.2737] as const, from: 0, to: 30, lo: .35 } as const; // pass 2 (own n1 capture: 2-20 m / 0.5 left the slopes past 20 m in, x 960-1250, unchanged and the grade faint)
+export const WAVERLEY_W32_ROOF_EDGE = { edge: [58.3, -0.2737] as const, from: 0, to: 40, lo: .35 } as const; // pass 2 (own n1 capture: 2-20 m / 0.5 left the slopes past 20 m in, x 960-1250, unchanged and the grade faint); pass 3 (own n2: at 30 m the slopes right of the hut, 22-34 m in, still flat 85-89): 40 m
 export function w32RoofEdgeGrade(): string {
   const E = WAVERLEY_W32_ROOF_EDGE;
   return `// waverley-roof-w32-edge-begin (wave 32, WAVERLEY_W32_ROOF_EDGE)
@@ -727,7 +727,7 @@ totalEmissiveRadiance *= 1.0-${glsl(N.ornament)}*uStationLampLevel*hallOrn;
  *  compartment and the 8 pendants, at their modelled heights): far from every globe its light (the scene's and the station's warm fill)
  *  falls to `dark`, and near one it gains a warm pool, `gain` over the paint in the halo's warm white (WAVERLEY_HALL_NIGHT.halo.colour),
  *  so the ceiling reads lit from the globes and darker away from them. Night program only (the patch's night diffuse hook). ASSUMED. */
-export const WAVERLEY_W32_HALL_CEILING = { from: 6.9, sigma: .9, dark: .4, gain: .12 } as const; // pass 2 (own n1 capture: sigma 1.5 / gain 0.5 lit the whole dome surround, the hall box's luma median 20 -> 49)
+export const WAVERLEY_W32_HALL_CEILING = { from: 6.9, sigma: .9, dark: .35, gain: .3 } as const; // pass 2 (own n1 capture: sigma 1.5 / gain 0.5 lit the whole dome surround, the hall box's luma median 20 -> 49); pass 3 (own n2: at 0.12 the pools hardly read): 0.3
 export function w32HallCeiling(floor:number):string {
   const C = WAVERLEY_W32_HALL_CEILING, H = WAVERLEY_HALL, k = glsl(1/(2*C.sigma*C.sigma));
   const ly = floor+H.height-H.beamDepth-.04-H.lampDrop-H.globeRadius, gy = floor+H.height-H.pendantDrop-.05-H.globeRadius;

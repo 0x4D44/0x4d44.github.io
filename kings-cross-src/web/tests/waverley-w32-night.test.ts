@@ -67,7 +67,7 @@ test('wave 32: North Bridge piers under the station roof keep only a trace of th
     assert.deepEqual(at(night, p, [-.96, 0, .27]), at(base, p, [-.96, 0, .27]), `over or outside the roof at ${p}: unchanged`);
 });
 
-test('wave 32: the roof glass seen from above darkens toward the roof\'s south edge and keeps its light 20 m in', () => {
+test('wave 32: the roof glass seen from above darkens toward the roof\'s south edge and keeps its light far in', () => {
   const run = (p: RGB) => {
     const vars = { vStationLampWorld: p, vStationLampNormal: [.37, .93, 0], uStationLampLevel: 1, uStationLampSnow: 0, totalEmissiveRadiance: [1, 1, 1] };
     glsl.run(block(fragment('waverley-mapped-roofs', 1), 'waverley-roof-w32-edge'), { vars });
@@ -75,7 +75,7 @@ test('wave 32: the roof glass seen from above darkens toward the roof\'s south e
   };
   const edge = (x: number) => WAVERLEY_W32_ROOF_EDGE.edge[0] + WAVERLEY_W32_ROOF_EDGE.edge[1] * x;
   assert.ok(Math.abs(run([93.1, 9.2, edge(93.1) + WAVERLEY_W32_ROOF_EDGE.from]) - WAVERLEY_W32_ROOF_EDGE.lo) < 1e-3, 'at the edge');
-  assert.ok(run([104, 9.6, 26.4]) < .6 && run([105.4, 9, 12.7]) > run([93.1, 9.2, 27.2]) + .2, 'the near slopes graded (MEASURED by ray: x 800 y 580, x 1200 y 590, x 700 y 520)');
+  assert.ok(run([104, 9.6, 26.4]) < .6 && run([105.4, 9, 12.7]) > run([93.1, 9.2, 27.2]) + .15, 'the near slopes graded (MEASURED by ray: x 800 y 580, x 1200 y 590, x 700 y 520)');
   assert.equal(run([60, 9, edge(60) - WAVERLEY_W32_ROOF_EDGE.to - 2]), 1, 'far in: all of it');
   glow.setLevel(0);
 });
