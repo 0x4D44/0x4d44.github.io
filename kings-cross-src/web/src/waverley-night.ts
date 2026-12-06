@@ -766,7 +766,11 @@ export const WAVERLEY_W29_NIGHT={strip:.9,fill:[1.05,.87,.59] as const,moon:WAVE
 // uprights, held to the panels' share. The coping's band (`coping` m over the deck to the top) takes the tops' full lamp
 // pass 2g own capture br30h: the Calton coping front by its lamp 146,129,118, over ~110,95,75 and cool: the band at `band` 0.4 of the
 // tops' lamp, and the moon greyed 0.7 of the way (was 0.5)
-export const NB_PARAPET_NIGHT = { gain: 0.12, upright: 0.22, coping: [0.85, 1.0] as readonly number[], band: 0.4, floor: 0.07, pool: [6, 16] as readonly number[], moon: 0.7, colour: [1.0, 0.69, 0.38] } as const;
+// pass 3 (the w30 bridges p2 HOLD score: in wv-calton-hill-from-north-bridge night the coping face, x 0-1280 y 636-650, ~109 luma all
+// along, at or over its own noon ~106, a flat pink-beige with no falloff): the greyed moon lifted the pale coping's sRGB luma (86 with no
+// lamp, BASE 64), so on the coping's paint (luma over ~0.75; the panels 0.67 and frame 0.3 untouched) the moon and sky keep `copingMoon`
+// 0.4, the band takes 0.08 of the tops' lamp (was 0.4), and the pool is full only to 2 m and gone by 12 m (was 6-16), so it falls off
+export const NB_PARAPET_NIGHT = { gain: 0.12, upright: 0.22, coping: [0.85, 1.0] as readonly number[], band: 0.08, floor: 0.07, copingMoon: 0.4, pool: [2, 12] as readonly number[], moon: 0.7, colour: [1.0, 0.69, 0.38] } as const;
 const NB_PARAPET_NIGHT_GLSL = `
 // north-bridge-parapet-night-begin
 {
@@ -774,6 +778,9 @@ const NB_PARAPET_NIGHT_GLSL = `
   float nbPar = nbAll*(1.0-step(0.001,vBridgeSun));
   reflectedLight.directDiffuse = mix(reflectedLight.directDiffuse,vec3(dot(reflectedLight.directDiffuse,vec3(0.2126,0.7152,0.0722))),nbAll*${NB_PARAPET_NIGHT.moon.toFixed(2)});
   reflectedLight.indirectDiffuse = mix(reflectedLight.indirectDiffuse,vec3(dot(reflectedLight.indirectDiffuse,vec3(0.2126,0.7152,0.0722))),nbAll*${NB_PARAPET_NIGHT.moon.toFixed(2)});
+  float nbCoping = smoothstep(0.72,0.78,dot(diffuseColor.rgb,vec3(0.2126,0.7152,0.0722)))*nbAll;
+  reflectedLight.directDiffuse *= 1.0-${(1-NB_PARAPET_NIGHT.copingMoon).toFixed(2)}*nbCoping;
+  reflectedLight.indirectDiffuse *= 1.0-${(1-NB_PARAPET_NIGHT.copingMoon).toFixed(2)}*nbCoping;
   totalEmissiveRadiance += nbAll*max(vec3(0.0),${NB_PARAPET_NIGHT.floor.toFixed(3)}*clamp(1.5-1.5*dot(diffuseColor.rgb,vec3(0.2126,0.7152,0.0722)),0.5,1.0)*diffuseColor.rgb-reflectedLight.directDiffuse-reflectedLight.indirectDiffuse);
   float nbPool = 0.0;${NB_LAMP_HEADS.map(([x,,z],i)=>`
   vec2 nbL${i} = vStationLampWorld.xz-vec2(${x.toFixed(2)},${z.toFixed(2)}); nbPool += 1.0-smoothstep(${NB_PARAPET_NIGHT.pool.map(v=>v.toFixed(1)).join(',')},length(nbL${i}));`).join('')}
