@@ -130,7 +130,7 @@ export function makeLids(THREE, obj, rig) {
  *  the cornea from up and to one side of whoever looks (the eye light games hang by the camera): the room the eyes mirror is low dynamic range, and its window
  *  lands under the upper lid - face review 2, 'no wet highlight'. glintDir in view space, glintExp its size; sat:
  *  the iris's colour kept (painted irises are bright: 'cartoon blue') */
-export const EYE_OCC = { upper: 0.7, upperFrom: 0.1, upperTo: 0.42, lower: 0.25, corner: 0.5, sat: 0.72, sclera: [0.97, 0.89, 0.84], spec: 0.25, glint: 0.9, glintDir: [-0.22, 0.2, 1], glintExp: 350 };   // (sclera: the white of the eye is not paper-white but warm, veined)
+export const EYE_OCC = { upper: 0.82, upperFrom: 0.1, upperTo: 0.5, lower: 0.25, corner: 0.5, sat: 0.72, sclera: [0.97, 0.89, 0.84], spec: 0.25, glint: 0.9, glintDir: [-0.22, 0.2, 1], glintExp: 350 };   // (sclera: the white of the eye is not paper-white but warm, veined)
 const ballMats = new WeakMap();
 /** the eyeball's material: the eye's own, cloned once per model, with the occlusion above (its positions are in the eyeball's frame; the skinned eye's are not) */
 export function ballMaterial(rig) {

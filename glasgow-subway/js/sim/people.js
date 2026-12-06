@@ -19,8 +19,10 @@ import { LookRig } from './look_three.js';
 export const SKIN_SSS = { wrap: 0.45, col: [0.55, 0.22, 0.14], sheen: 0.22 };   // the skin's subsurface approximation (_skinShader)
 export const SKIN_FACE = { cavity: 0.5, flush: [1.06, 0.84, 0.8], shine: 0.38, bump: 0.45, poreRepeat: 40 };   // how the skin shader uses face.js's terms: darkening in the cavities, the flush's tint, the shine's cut in roughness; the pores
 /** the hair shells' cut-offs: layer k keeps the strands whose height (the shell texture's alpha) passes [0] + [1] * k */
+/** the hair's blended second pass (_materialPasses): on, the faintest alpha it keeps, and its strength */
+export const HAIR_FRINGE = { on: true, cut: 0.03, opacity: 1.0, beard: 0.3 };
 export const HAIR_SHELL_CUT = [0.42, 0.14];
-export const HAIR_KK = { lobe1: 0.045, exp1: 140, shift1: 0.1, lobe2: 0.07, exp2: 36, shift2: -0.12, edge0: 0.06, edge1: 0.3 };   // the hair's two strand highlights (_hairShader, Kajiya-Kay): a pale narrow one toward the root, a broad one in the hair's own colour toward the tip
+export const HAIR_KK = { lobe1: 0.07, exp1: 140, shift1: 0.1, lobe2: 0.11, exp2: 36, shift2: -0.12, edge0: 0.06, edge1: 0.3 };   // the hair's two strand highlights (_hairShader, Kajiya-Kay): a pale narrow one toward the root, a broad one in the hair's own colour toward the tip
 export const SKIN_COAT = { coat: 0.16, rough: 0.36 };   // skin's second, sharper specular lobe (the oil on it), scaled by face.js's shine: forehead, nose, cheekbones, lips
 export const EYE_WET = 0.9;   // how strongly the eyes mirror their small room (_eyeRoom)
 export const PET_OWNER = 'adult_string_vest';   // the man in the string vest walks a haggis (haggis.js)
@@ -479,6 +481,17 @@ export class AnimCrowd {
       // part (user report: a young man's short black curls on the train). Hair scatters light; it does not mirror it
       for (const c of this.chars) for (const r of [c.node, c.lodNode]) if (r) r.traverse((m) => { const mt = m.isMesh && m.material; if (!mt || !/^alpha_(hair|beard)/.test(mt.name || '') || mt.userData.matte || mt.roughness == null) return; mt.userData.matte = true; mt.roughness = Math.max(0.8, mt.roughness); mt.metalness = 0; if (mt.specularIntensity != null) mt.specularIntensity = Math.min(mt.specularIntensity, 0.35); if (mt.envMapIntensity != null) mt.envMapIntensity = Math.min(mt.envMapIntensity, 0.4); mt.needsUpdate = true; });
       for (const c of this.chars) for (const r of [c.node, c.lodNode]) if (r) r.traverse((m) => { const mt = m.isMesh && m.material; if (mt && /^alpha_(hair|beard)/.test(mt.name || '')) this._hairShader(mt); });   /* (after the tints: they clone, and a clone does not keep the hook) */
+      // hair: two passes, as games draw hair cards (face review 4: 'opaque cutout sheets', 'the beard is alpha-test speckle'). Alpha to coverage under 4x multisampling has
+      // a handful of levels - the cut stays a dither. The cards as they are draw the solid core; a copy sharing their geometry and bones draws again after the opaque
+      // world, blended and without writing depth, everything the cut threw away - the soft ends of the strands, the hairline's fade, the beard's edge
+      if (HAIR_FRINGE.on) for (const c of this.chars) for (const r of [c.node, c.lodNode]) if (r) {
+        const add = []; r.traverse((m) => { const mt = m.isSkinnedMesh && m.material; if (!mt || m.userData.fringe || m.userData.isFringe || !/^alpha_(hair(?!fur)|beard)/.test(mt.name || '')) return; m.userData.fringe = true; add.push(m); });
+        for (const m of add) {
+          const f = m.material.clone(); f.transparent = true; f.alphaToCoverage = false; f.depthWrite = false; f.alphaTest = HAIR_FRINGE.cut; f.opacity = /^alpha_beard/.test(f.name || '') ? HAIR_FRINGE.beard : HAIR_FRINGE.opacity;   /* (the beard's six shell layers, each blended in full, piled up into a dark slab) */ this._hairShader(f);
+          const s = new this.THREE.SkinnedMesh(m.geometry, f); s.name = m.name + '_fringe'; s.userData.isFringe = true; s.position.copy(m.position); s.quaternion.copy(m.quaternion); s.scale.copy(m.scale);
+          s.bind(m.skeleton, m.bindMatrix); s.bindMode = m.bindMode; s.frustumCulled = m.frustumCulled; s.castShadow = false; s.receiveShadow = m.receiveShadow; s.renderOrder = m.renderOrder + 1; m.parent.add(s);
+        }
+      }
       // { swap: name }: wear another character's material from the same file, untouched (an iris tinted by multiplying stays the hue it was painted, only darker - adult_vneck's
       // 'darker eyes' still read blue, review 76). Looked up before any tint runs, so the material lent is the file's own.
       const byName = [new Map(), new Map()]; for (const c of this.chars) [c.node, c.lodNode].forEach((r, k) => { if (r) r.traverse((m) => { const mt = m.isMesh && m.material; if (mt && mt.name && !mt.userData.tintOf && !byName[k].has(mt.name)) byName[k].set(mt.name, mt); }); });

@@ -373,6 +373,7 @@ def macro_dict(spec):
     return md
 
 REST_MOUTH_UP = 0.3
+REST_MOUTH_SHAPE = (('mouth-upperlip-volume-decr', 0.45), ('mouth-cupidsbow-incr', 0.4), ('mouth-dimples-in', 0.3))
 FACE_REGIONS = dict(nose=0.5, mouth=0.3, chin=0.5, cheek=0.5, eyebrows=0.4, forehead=0.45, ears=0.5, eyes=0.35)   # region -> the largest weight used there   # (mouth 0.3, was 0.45: lopsided mouths and smirks at rest on ya_smile_polo, ya_tattoo_tank, teen_runner, woman_student, ya_ginger_braid ... - reviews 36 - 40)
 
 def face_targets(human, seed):
@@ -403,6 +404,8 @@ def face_targets(human, seed):
             for path in groups[key][way]: TargetService.load_target(human, path, weight=w); n += 1
     # a resting mouth a little up at the corners: with the seeded corner targets gone, the base mesh's neutral mouth read as glum on nearly everyone (reviews 53 - 57)
     TargetService.load_target(human, os.path.join(root, 'mouth', 'mouth-angles-up.target.gz'), weight=REST_MOUTH_UP); n += 1
+    # (face review 4: 'swollen, pillowy upper lips', 'no corner tucks in'): every face's upper lip a little thinner, its bow drawn, the corners set in
+    for t, w in REST_MOUTH_SHAPE: TargetService.load_target(human, os.path.join(root, 'mouth', t + '.target.gz'), weight=w); n += 1
     print('face: %s %d targets' % (seed, n))
 
 def shape_targets(human, spec):
@@ -476,6 +479,29 @@ def build_person(spec):
     replace_eyes(person)
     return person
 
+def iris_detail(crop):
+    """The iris of a 256 px eye crop (pupil radius ~12 px, iris ~50) redrawn over its own detail (face review 3: 'dead eyes', 'the girl's large dark irises'):
+    MakeHuman's brown iris is near black (sRGB ~30) and every iris is flat from pupil to rim. Lifted to a believable brightness, with the structure a real iris
+    shows at a glance - a lighter ring round the pupil (the collarette), radial fibres, and a dark limbal ring at the rim - and a crisp pupil."""
+    import numpy as np
+    from PIL import Image
+    a = np.asarray(crop.convert('RGB')).astype(np.float32) / 255.0; H, W = a.shape[:2]
+    yy, xx = np.mgrid[0:H, 0:W]; cx, cy = (W - 1) / 2, (H - 1) / 2; r = np.hypot(xx - cx, yy - cy) * 256.0 / W; th = np.arctan2(yy - cy, xx - cx)
+    P, R = 12.5, 50.0; t = np.clip((r - P) / (R - P), 0, 1); ring = (r > P) & (r < R)
+    L = a @ np.float32([0.299, 0.587, 0.114]); m = a[ring & (t > 0.15) & (t < 0.8)].mean(0); mL = float(m @ np.float32([0.299, 0.587, 0.114]))
+    base = m * (max(mL, 0.30) / max(mL, 1e-3))
+    dark = mL < 0.2
+    if dark: base = np.float32([0.31, 0.21, 0.14])   # (the brown: an umber of believable brightness - at 0.44 it read amber)
+    det = np.clip(L / np.maximum(_blur3(L, 6.0 * W / 256), 1e-3), 0.6, 1.5)
+    rng = np.random.default_rng(5); nb = 240; fib = rng.random(nb).astype(np.float32); fib = (fib + np.roll(fib, 1) + np.roll(fib, -1)) / 3
+    fn = fib[((th + np.pi) / (2 * np.pi) * nb).astype(int) % nb]
+    prof = 1.0 + 0.3 * np.exp(-((t - 0.22) / 0.12) ** 2) - 0.5 * np.clip((t - 0.78) / 0.22, 0, 1) ** 1.5   # (collarette up, limbal ring down)
+    iris = base[None, None, :] * (prof * (0.8 + 0.4 * fn) * det)[..., None]
+    k = ((1.0 if dark else 0.7) * np.clip((r - P) / 1.2, 0, 1) * np.clip((R + 1.5 - r) / 2.0, 0, 1))[..., None]   # (crisp at the pupil, a soft step into the white; the light irises keep some of their own colour)
+    a = a * (1 - k) + np.clip(iris, 0, 1) * k
+    a = np.where((r <= P)[..., None], a * 0.25, a)   # (the pupil black)
+    return Image.fromarray((np.clip(a, 0, 1) * 255 + 0.5).astype(np.uint8))
+
 def replace_eyes(person):
     """MPFB's png eyes only texture a front dome (the rest maps to a transparent texel): rebuild two plain eyeballs at the same positions / size and map the iris + sclera crop of the MakeHuman eye texture onto them."""
     import bmesh
@@ -487,7 +513,7 @@ def replace_eyes(person):
         sv = [c for c in vs if c.x * side > 0]
         mn = Vector((min(c.x for c in sv), min(c.y for c in sv), min(c.z for c in sv))); mx = Vector((max(c.x for c in sv), max(c.y for c in sv), max(c.z for c in sv)))
         ctr = (mn + mx) / 2; r = max(mx.x - mn.x, mx.z - mn.z) / 2 * 0.86
-        ctr.y += 0.30 * r                      # sit a little deeper so the lids overlap the ball
+        ctr.y += 0.36 * r                      # sit a little deeper so the lids overlap the ball (0.36, was 0.30: face review 4, "the eyes sit proud of the lids")
         balls.append((ctr, r))
     bm = bmesh.new(); uvl = bm.loops.layers.uv.new('UVMap')
     for ctr, r in balls:
@@ -517,7 +543,8 @@ def replace_eyes(person):
         k = np.clip((r - np.maximum(g, b)) / np.maximum(r, 1e-3) * 2.2, 0, 1)[..., None]
         umber = r[..., None] * np.array([0.52, 0.33, 0.20], np.float32)
         crop = Image.fromarray((np.clip(a * (1 - k) + umber * k, 0, 1) * 255).astype(np.uint8))
-    out = os.path.join(TEXDIR, f'eye_{spec["eye"]}_crop.jpg'); crop.save(out, quality=88)
+    crop = iris_detail(crop)
+    out = os.path.join(TEXDIR, f'eye_{spec["eye"]}_crop2.jpg'); crop.save(out, quality=90)
     person['eye_crop'] = out
     old = eyes; person['parts'] = [(ne if o is old else o, r, m) for o, r, m in person['parts']]
     bpy.data.objects.remove(old)
@@ -565,13 +592,13 @@ def fur_texture(col, k, n):
     'down the face' is +x here), shifted further down the face layer by layer so the hairs lean, thinning toward their tips"""
     import numpy as np
     from PIL import Image
-    out = os.path.join(TEXDIR, 'fur4_%s_%d_%d.png' % (col.strip('#'), k, n))
+    out = os.path.join(TEXDIR, 'fur5_%s_%d_%d.png' % (col.strip('#'), k, n))
     if os.path.exists(out): return out
     # (face review 3: 1900 short dark strokes read as pepper specks - more, longer, finer hairs, lighter than the skin's painted beard under them)
-    S = 256; N = 2100; rng = np.random.default_rng(11); P = rng.random((N, 2)) * S; shade = 0.8 + 0.5 * rng.random(N); life = rng.random(N)
+    S = 256; N = 1500; rng = np.random.default_rng(11); P = rng.random((N, 2)) * S; shade = 0.8 + 0.5 * rng.random(N); life = rng.random(N)
     ang = (rng.random(N) - 0.5) * 0.7; t = k / max(1, n - 1)
     yy, xx = np.mgrid[0:S, 0:S].astype(np.float32); A = np.zeros((S, S), np.float32); C = np.zeros((S, S), np.float32)
-    w = 0.9 * (1 - 0.5 * t) + 0.35; L = 7.0
+    w = 0.9 * (1 - 0.5 * t) + 0.35; L = 13.0   # (13, was 7: hairs a few millimetres long, not dots - face review 3)
     for (x, y), sh, lf, an in zip(P, shade, life, ang):
         if lf < t * 0.65: continue   # (shorter hairs end before the outer layers)
         cx = x + 3.2 * k * np.cos(an); cy = y + 3.2 * k * np.sin(an)
@@ -580,7 +607,7 @@ def fur_texture(col, k, n):
         a = np.clip(1.0 - np.sqrt((px / L) ** 2 + (py / w) ** 2), 0, 1) * 2.0; a = np.minimum(a, 1.0)
         C = np.where(a > A, sh * (0.85 + 0.3 * np.clip(px / L * 0.5 + 0.5, 0, 1)), C); A = np.maximum(A, a)
     c = np.array([int(col[1:3], 16), int(col[3:5], 16), int(col[5:7], 16)], np.float32) / 255.0
-    rgb = np.clip(c[None, None, :] * C[..., None] * (1.1 + 0.5 * t), 0, 1)   # (the outer ends catch more light)
+    rgb = np.clip(c[None, None, :] * C[..., None] * (1.3 + 0.5 * t), 0, 1)   # (the outer ends catch more light)
     Image.fromarray(np.uint8(np.dstack([rgb, A[..., None]]) * 255), 'RGBA').save(out)
     return out
 
@@ -651,7 +678,7 @@ def paint_beard(src, col):
     area (below the nose, within the jaw, lips left alone) is blended toward the beard colour with a fine noise for texture. Returns the new file's path."""
     import numpy as np
     from PIL import Image
-    out = os.path.join(TEXDIR, 'beard_' + os.path.basename(src).rsplit('.', 1)[0] + col.strip('#') + '.png')
+    out = os.path.join(TEXDIR, 'beard2_' + os.path.basename(src).rsplit('.', 1)[0] + col.strip('#') + '.png')
     if os.path.exists(out): return out
     im = Image.open(src).convert('RGB'); W, H = im.size; a = np.asarray(im).astype(np.float32) / 255.0
     yy, xx = np.mgrid[0:H, 0:W]; u = xx / W; v = yy / H
@@ -661,12 +688,72 @@ def paint_beard(src, col):
     u0 = 0.887 + 0.013 * np.exp(-((dy - 0.058) / 0.022) ** 2) - 0.022 * ss(0.088, 0.108, dy) + (n - 0.5) * 0.005
     m = ss(u0 - 0.002, u0 + 0.010, u) * (1 - ss(0.112, 0.13, dy)) * (1 - ss(0.985, 0.998, u))
     lip = np.clip(((a[..., 0] - a[..., 1]) - 0.17) * 8, 0, 1) * (np.abs(u - 0.906) < 0.02) * (dy < 0.045)
+    hw = 0.0195 * np.sqrt(np.clip(1 - ((u - 0.9095) / 0.0175) ** 2, 0, 1))   # (lip_paint's lips, a little larger: the colour test missed the lower lip - face review 3)
+    lip = np.maximum(lip, (1 - ss(hw, hw + 0.003, dy)) * ss(0.8905, 0.8935, u) * (1 - ss(0.9265, 0.9295, u)))
     m = m * (1 - lip)
+    # (face review 3, 'a flat wash with pepper specks': the hairs as streaks down the face - noise drawn out along +u, the way the hair grows - and the skin
+    #  showing between them, the cover heaviest inside the beard and breaking up into separate hairs toward its edge)
+    st = rng.random((H, W)).astype(np.float32)
+    for _ in range(3): st = (st + np.roll(st, 1, 1) + np.roll(st, 2, 1) + np.roll(st, 3, 1) + np.roll(st, -1, 1) + np.roll(st, -2, 1) + np.roll(st, -3, 1)) / 7
+    st = np.clip((st - st.mean()) / (st.std() + 1e-6) * 0.5 + 0.5, 0, 1)
     c = np.array([int(col[1:3], 16), int(col[3:5], 16), int(col[5:7], 16)], np.float32) / 255.0
-    beard = c[None, None, :] * (0.7 + 0.6 * n[..., None])
-    k = (m * 0.92)[..., None]
+    beard = c[None, None, :] * (0.6 + 0.8 * st[..., None])
+    k = (np.clip(m * (0.55 + 0.6 * st) - (1 - m) * 0.3 * st, 0, 0.95))[..., None]
     Image.fromarray((np.clip(a * (1 - k) + beard * k, 0, 1) * 255).astype(np.uint8)).save(out)
     return out
+
+def skin_balance(src, q_max=0.35):
+    """A light skin's colour cast taken down (face review 4: 'the elders are orange overall'): MakeHuman's old light skins are painted far more saturated than its
+    young ones - over the face, (r - b) / r 0.44 against 0.31. Their chroma is scaled so the face's mean comes to q_max; other skins come back untouched."""
+    import numpy as np
+    from PIL import Image
+    im = Image.open(src).convert('RGB'); a = np.asarray(im).astype(np.float32) / 255.0; H, W = a.shape[:2]
+    r = a[int(.42 * H):int(.6 * H), int(.8 * W):int(.88 * W)].reshape(-1, 3).mean(0); q = (r[0] - r[2]) / max(r[0], 1e-3)
+    if q <= q_max or float(r @ np.float32([0.299, 0.587, 0.114])) < 0.5: return src
+    out = os.path.join(TEXDIR, 'bal_' + os.path.basename(src).rsplit('.', 1)[0] + '.png')
+    if os.path.exists(out): return out
+    L = (a @ np.float32([0.299, 0.587, 0.114]))[..., None]; a = L + (a - L) * (q_max / q)
+    Image.fromarray((np.clip(a, 0, 1) * 255 + 0.5).astype(np.uint8)).save(out)
+    print('skin balance: %s (r-b)/r %.2f -> %.2f' % (os.path.basename(src), q, q_max))
+    return out
+
+def lip_paint(src):
+    """The mouth painted into a copy of a skin texture (face review 3: 'smeared mouths, no corner shadow or lip border', 'the girl's lips swollen', 'a pale streak
+    under the girl's nose'). MakeHuman's skins give the lips a faint pink rim around the inside of the mouth, so at game size the lips read as pale swollen skin.
+    In the UV (the face on its side, chin to the right) the upper lip runs u 0.894 - 0.905, the line where the lips meet 0.905 - 0.913, the lower lip 0.913 - 0.926,
+    across v 0.497 - 0.535 (measured by rendering the UV as colour). Deepens the lips toward rose, draws the closure line darker with the corners tucked into
+    shadow, a faint light border above the upper lip, a little shade under the lower one, and takes the highlight out of the philtrum."""
+    import numpy as np
+    from PIL import Image
+    out = os.path.join(TEXDIR, 'lips2_' + os.path.basename(src).rsplit('.', 1)[0] + '.png')
+    if os.path.exists(out): return out
+    im = Image.open(src).convert('RGB'); W, H = im.size; a = np.asarray(im).astype(np.float32) / 255.0
+    yy, xx = np.mgrid[0:H, 0:W]; u = (xx + 0.5) / W; v = (yy + 0.5) / H
+    ss = lambda e0, e1, x: np.clip((x - e0) / (e1 - e0), 0, 1) ** 2 * (3 - 2 * np.clip((x - e0) / (e1 - e0), 0, 1))
+    uc, vc = 0.9095, 0.516; dv = np.abs(v - vc)
+    hw = 0.0195 * np.sqrt(np.clip(1 - ((u - uc) / 0.0175) ** 2, 0, 1))   # (the lips' half width at each u: an ellipse, widest at the closure line)
+    lips = (1 - ss(hw - 0.003, hw + 0.001, dv)) * ss(0.8915, 0.8955, u) * (1 - ss(0.9245, 0.9285, u))
+    rose = np.float32([0.94, 0.82, 0.81])
+    lipc = np.clip(a * rose, 0, 1)   # (a shade deeper and rosier - at (0.86, 0.64, 0.64) and 75 % every mouth was coral lipstick, the old man's too)
+    k = (0.6 * lips)[..., None]; a = a * (1 - k) + lipc * k
+    seam = np.exp(-((u - 0.9092) / 0.0022) ** 2) * (1 - ss(0.017, 0.024, dv))
+    corner = np.exp(-(((u - 0.9095) / 0.004) ** 2 + ((dv - 0.0205) / 0.004) ** 2))   # (the corners: where the lips tuck in, the darkest point of the mouth)
+    a = a * (1 - 0.55 * np.maximum(seam, 0.8 * corner))[..., None]
+    border = np.exp(-((u - (0.8935 - 0.0016)) / 0.0011) ** 2) * (1 - ss(0.012, 0.019, dv))   # (the vermilion border: a fine light line along the top of the upper lip)
+    a = a * (1 + 0.05 * border)[..., None]
+    under = np.exp(-((u - 0.9305) / 0.0035) ** 2) * (1 - ss(0.010, 0.018, dv))   # (the shade under the lower lip)
+    a = a * (1 - 0.12 * under)[..., None]
+    phil = ss(0.874, 0.879, u) * (1 - ss(0.889, 0.8925, u)) * (1 - ss(0.006, 0.011, dv))   # (the philtrum: MakeHuman's skins have a pale highlight streak there)
+    r = max(1.0, 0.01 * W); m = np.stack([_blur3(a[..., c], r) for c in range(3)], -1)
+    ex = np.clip(a - m, 0, None); a = a - ex * (0.85 * phil)[..., None]
+    Image.fromarray((np.clip(a, 0, 1) * 255 + 0.5).astype(np.uint8)).save(out)
+    return out
+
+def _srckey(src):
+    """a short file-name key for a derived texture: the source's name ends, and a hash of the whole name (the ends alone hid the 'lips_' prefix: a stale cache)"""
+    import hashlib
+    b = os.path.basename(src).rsplit('.', 1)[0]
+    return b[-16:] + '_' + hashlib.md5(b.encode()).hexdigest()[:6]
 
 def _blur3(a, r):
     """three box passes (near enough a gaussian of sigma ~ r), edges clamped"""
@@ -711,7 +798,7 @@ def hair_detail(src, px=1024, person=None, hobj=None):
     The same strand field gives a tangent-space normal map, so a raking light catches the strands. Returns (diffuse path, normal path)."""
     import numpy as np
     from PIL import Image, ImageFile
-    tag = os.path.basename(os.path.dirname(src)) + '_' + os.path.basename(src).rsplit('.', 1)[0] + '_%d' % px + ('_hl' if hobj is not None else '')
+    tag = os.path.basename(os.path.dirname(src)) + '_' + os.path.basename(src).rsplit('.', 1)[0] + '_%d' % px + ('_hl' if hobj is not None else '') + 'f'
     od = os.path.join(TEXDIR, 'strands_' + tag + '.png'); on = os.path.join(TEXDIR, 'strandsn_' + tag + '.png')
     ol = os.path.join(TEXDIR, 'strandsl_%s.png' % tag)
     if os.path.exists(od) and os.path.exists(on) and os.path.exists(ol): return od, on
@@ -723,8 +810,10 @@ def hair_detail(src, px=1024, person=None, hobj=None):
     im = im.convert('RGBA'); im = im.resize((px, max(8, px * im.size[1] // im.size[0])), Image.LANCZOS)
     rgba = np.asarray(im, np.float32) / 255.0; H, W = rgba.shape[:2]; s = W / 1024.0
     a = rgba[..., 3]; L = rgba[..., :3] @ np.float32([0.299, 0.587, 0.114])
-    gy, gx = np.gradient(_blur3(L, s))
-    jxx = _blur3(gx * gx * a, 6 * s); jyy = _blur3(gy * gy * a, 6 * s); jxy = _blur3(gx * gy * a, 6 * s)
+    Lf = L * a + (1 - a) * _blur3(L * a, 8 * s) / np.maximum(_blur3(a, 8 * s), 1e-3)   # (the clear texels filled from their neighbours: else the edge of every opaque patch
+    #  dominates the flow, and a flat patch - the cap of an updo - gets strands running round its outline in rings, 'woodgrain' (face review 3))
+    gy, gx = np.gradient(_blur3(Lf, s)); wa = np.clip((a - 0.5) * 2, 0, 1) ** 2
+    jxx = _blur3(gx * gx * wa, 6 * s); jyy = _blur3(gy * gy * wa, 6 * s); jxy = _blur3(gx * gy * wa, 6 * s)
     th = 0.5 * np.arctan2(2 * jxy, jxx - jyy); tx = (-np.sin(th)).astype(np.float32); ty = np.cos(th).astype(np.float32)   # (the gradient runs across the strands)
     coh = np.clip(1.5 * np.sqrt((jxx - jyy) ** 2 + 4 * jxy ** 2) / (jxx + jyy + 1e-8), 0, 1)
     rng = np.random.default_rng(11)
@@ -774,7 +863,7 @@ def scalp_paint(person, src):
     spec = person['spec']; hc = hair_shows(person)
     hp = [o for o, r, _ in person['parts'] if r == 'hair']
     if not hp or hc is None or spec.get('hair_col') is None: return src
-    out = os.path.join(TEXDIR, 'scalp_%s_%s.png' % (spec['id'], os.path.basename(src).rsplit('.', 1)[0][-24:]))
+    out = os.path.join(TEXDIR, 'scalp_%s_%s.png' % (spec['id'], _srckey(src)))
     if os.path.exists(out): return out
     H = spec['H']; sc = H / 1.75
     dg = bpy.context.evaluated_depsgraph_get(); vs = []; ps = []
@@ -816,7 +905,7 @@ def skin_ao(person, src, px=1024):
     import numpy as np
     from PIL import Image
     spec = person['spec']; human = person['human']; sc = spec['H'] / 1.75
-    out = os.path.join(TEXDIR, 'ao2_%s_%s.png' % (spec['id'], os.path.basename(src).rsplit('.', 1)[0][-24:]))
+    out = os.path.join(TEXDIR, 'ao2_%s_%s.png' % (spec['id'], _srckey(src)))
     if os.path.exists(out): return out
     scn = bpy.context.scene; eng = scn.render.engine; scn.render.engine = 'CYCLES'; scn.cycles.samples = 4
     try: scn.cycles.device = 'CPU'
@@ -930,9 +1019,11 @@ def assign_materials(person, maxpx=1024):
     sk = spec['skin']; mh = parse_mhmat(P('skins', sk, sk + '.mhmat'))
     human.data.materials.clear()
     skin_tex = os.path.join(mh['_dir'], mh['diffuseTexture'])
+    skin_tex = skin_balance(skin_tex)
     plain = skin_tex; skin_tex, face_px = face_texture(person, skin_tex)   # (before the beard: the beard is painted over the face)
     face = '_face_' + spec['id'] if skin_tex != plain else ''   # (a texture of its own: a material of its own)
     if spec.get('beard'): skin_tex = paint_beard(skin_tex, spec['beard'])
+    if not LOD: skin_tex = lip_paint(skin_tex)   # (the mouth: the full model only - from afar it does not show)
     relief = skin_tex   # (the normal map from the skin before the roots: shared between people who share a skin)
     sc_tex = skin_tex if LOD else scalp_paint(person, skin_tex)   # (the full model: its own skin texture with the hair's roots on the scalp)
     if sc_tex != skin_tex: skin_tex = sc_tex; face = face + '_scalp_' + spec['id']
