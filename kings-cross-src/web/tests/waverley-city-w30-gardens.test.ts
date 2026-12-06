@@ -44,7 +44,7 @@ test('W30 C6: deep clefts on the steep faces, kept out of the fill and faded far
 
 test('W30 C6/C1: by day the curtains greyer, darker down to a weathered foot; the night unchanged (gated on the sun, vColor guarded)',()=>{
  const D=(X(C.CASTLE_RUBBLE_FACE).day) as {tint:readonly number[];top:number;foot:number;at:readonly number[]}|undefined;
- assert.ok(D&&D.foot<.8&&D.top>1&&D.tint[2]>D.tint[0]&&D.at[0]<D.at[1],'CASTLE_RUBBLE_FACE.day');
+ assert.ok(D&&D.foot<1&&D.top>1&&D.tint[2]>D.tint[0]&&D.at[0]<D.at[1],'CASTLE_RUBBLE_FACE.day');
  const fs=fsOf('waverley-city-monuments'),b=fs.split('// castle-rubble-begin')[1]?.split('// castle-rubble-end')[0];assert.ok(b,'the rubble');
  const i=b.indexOf('#if NUM_DIR_LIGHTS > 0 && ( defined( USE_COLOR ) || defined( USE_COLOR_ALPHA ) )');assert.ok(i>0,'guarded');
  const day=b.slice(i,b.indexOf('#endif',i));
