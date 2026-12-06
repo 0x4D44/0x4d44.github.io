@@ -29,7 +29,9 @@ test('wave 29 F3: by day the standards\' iron takes a painted tone and a sheen a
  assert.deepEqual(run(iron,1).rgb.slice(0,3),[...iron],'the night iron unchanged');
  assert.equal(run(rgb(NB_STANDARD.glass),0).iron,0,'the glass is not iron');
  // pass 2 (the p1 landing scorers: far standards faded into the sky): BASE's black iron past fade[1] m, the day tone near
- assert.deepEqual(run(iron,0,NB_IRON_DAY.fade[1]!+1).rgb.slice(0,3),[...iron],'far iron black as BASE');
+ // Re-pinned (wave 30, F3, both 4a847bfc frontage baselines: the far standards pure black against the near slate, where distant iron
+ // reads lighter): past fade[1] m the iron keeps NB_IRON_DAY.far of the day tone (waverley-frontage-w30-bridges.test.ts pins its bounds)
+ assert.deepEqual(run(iron,0,NB_IRON_DAY.fade[1]!+1).rgb.slice(0,3).map(v=>+v.toFixed(5)),iron.map((v,k)=>+(v!+(day[k]!-v!)*NB_IRON_DAY.far).toFixed(5)),'far iron a share of the day tone');
  assert.ok(run(iron,0,NB_IRON_DAY.fade[0]!).iron===1&&NB_IRON_DAY.fade[0]!>=90&&NB_IRON_DAY.fade[1]!<=150,'near standards painted, gone by 150 m');
  const h=(x:number,z:number)=>scene.terrain.heightAt(x,z),lamps=await loadWaverleyLamps(h,false,scene.group);
  try{
@@ -44,7 +46,9 @@ test('wave 29 F3: by day the standards\' iron takes a painted tone and a sheen a
 
 test('wave 29 F3: each outer rib\'s west web is laid in plates, every other a step darker, with a cover plate at each joint',()=>{
  const c=(scene.parts.buildings.getObjectByName('waverley-frontage-structure') as THREE.Mesh).geometry.getAttribute('color');
- const P=NORTH_RIB_PLATES,joints=Math.ceil(24/P.segments)-1;
+ // re-pinned (wave 30, F3, frontage baseline 4a847bfc s1 gap 2: the ribs still plain bands): a strap every P.strapEvery segments (was
+ // every plate joint, P.segments)
+ const P=NORTH_RIB_PLATES,joints=Math.ceil(24/P.strapEvery)-1;
  assert.ok(luma(P.alt)<luma(BRIDGE_COLOURS.cream)&&luma(P.alt)>.7*luma(BRIDGE_COLOURS.cream),'a step darker than the cream web');
  assert.ok(luma(P.strap)<luma(P.alt),'the joint a shade');
  // three spans, one west outer rib each: half the plates (24 / segments / 2, four vertices a segment face) and one strap a joint

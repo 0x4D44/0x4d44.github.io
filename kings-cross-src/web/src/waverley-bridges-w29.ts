@@ -10,7 +10,11 @@ import type { Batch, V3 } from './materials.ts';
  *  `alt` darker (own p1's 0xd3cab1 and 0xaba391 read only at 4x), and a cover plate `half` m either side of each joint and `proud` m proud of the web, between the flanges, in `strap`
  *  (a shade, so the joint line reads at the right span's ~9 px a metre: 0.3 m, about 3 px). The east webs keep their plain web (unseen
  *  from F3). ASSUMED sizes and tones (photo-scaled off R-wv1-a). */
-export const NORTH_RIB_PLATES = { segments: 2, alt: 0xcbc2a8, strap: 0x9c9483, half: 0.15, proud: 0.04 } as const;
+// Wave 30 (F3, frontage baseline 4a847bfc s1 gap 2: the rib faces still plain uniform bands at native size, x 930-1120 y 305-370 and
+// x 610-870 y 340-380): a cover strap at every segment joint (`strapEvery` 1, about 2.2 m; was every plate joint, 4.5 m), wider (`half`
+// 0.2, about 3.6 px a strap on the right span; was 0.15) and darker (was 0x9c9483), and the alternate plates a clearer step (was
+// 0xcbc2a8), so the web reads as plates and stiffeners. ASSUMED sizes and tones.
+export const NORTH_RIB_PLATES = { segments: 2, strapEvery: 1, alt: 0xc7bea4, strap: 0x857e6f, half: 0.2, proud: 0.04 } as const;
 
 /** Lay the plates on one outer rib whose faces were drawn from vertex `from` (12 four-vertex faces a segment, the web at profile edge
  *  `face`), its cross-sections `sections` (12 profile points each). West webs only (profile edge 9). */
@@ -22,7 +26,7 @@ export function northRibPlates(b: Batch, from: number, sections: readonly V3[][]
     b.colors[3 * at] = alt[0]; b.colors[3 * at + 1] = alt[1]; b.colors[3 * at + 2] = alt[2];
   }
   const unit = (d: V3): V3 => { const l = Math.hypot(d[0], d[1], d[2]) || 1; return [d[0] / l, d[1] / l, d[2] / l]; };
-  for (let i = P.segments; i < n; i += P.segments) {
+  for (let i = P.strapEvery; i < n; i += P.strapEvery) {
     const sec = sections[i]!, top = sec[9]!, low = sec[10]!, opp = sec[4]!;
     const out = unit([top[0] - opp[0], 0, top[2] - opp[2]]), along = unit([sections[i + 1]![9]![0] - sections[i - 1]![9]![0], 0, sections[i + 1]![9]![2] - sections[i - 1]![9]![2]]);
     const p = (q: V3, k: number): V3 => [q[0] + out[0] * P.proud + along[0] * k, q[1], q[2] + out[2] * P.proud + along[2] * k];

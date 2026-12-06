@@ -73,6 +73,7 @@ export function buildWaverleyFrontage(ground:Pick<Terrain,'heightAt'|'rangeUnder
  const seat=ringOf(extra.northBridgePierSeat.ring);
  const northDeck=deckOf(nb);
  const north=northBridge(paint,{ring:nb,deck:northDeck,ground:r=>ground.rangeUnder(r,2).min,seatTop:ground.rangeUnder(seat,4).min+extra.northBridgePierSeat.height});
+ const northParapetEnd=paint.count;// wave 30: the parapet is the last part northBridge draws (archEnd on)
  // wave 13 (F3): windowed storeys at the bridge's south end (waverley-frontage-bridges.ts northBridgeSouthFacades)
  const southFacades=northBridgeSouthFacades(paint,nb,ground);
  const waverley=waverleyBridge(paint,{ring:wb,deck:wbDeck,columns:extra.waverleyBridgeColumns,ground:(x,z)=>ground.heightAt(x,z)});
@@ -188,6 +189,9 @@ ${balmoralPaintSoot('step(vPaintStone.x,-0.5)',P,'step(1.5,vPaintStone.y)')}
  // The parapet and later additions to the shared mesh carry zero.
  const northBridgeDeck=new Float32Array(paint.count);
  for(let i=0;i<north.archEnd;i++)northBridgeDeck[i]=northDeck([paint.positions[3*i]!,paint.positions[3*i+2]!]);
+ // Wave 30 (F3 night, frontage baseline 4a847bfc s2: the near North Bridge parapet saturated blue with black panels in
+ // wv-roof-from-north-bridge): the parapet marked by its deck height negated, for the night's north-bridge-parapet-night block
+ for(let i=north.archEnd;i<northParapetEnd;i++)northBridgeDeck[i]=-northDeck([paint.positions[3*i]!,paint.positions[3*i+2]!]);
  structure?.setAttribute('northBridgeDeck',new THREE.BufferAttribute(northBridgeDeck,1));
  structure?.setAttribute('bridgeSun',new THREE.BufferAttribute(bridgeSunAttribute(paint),1));
  structure?.setAttribute('rearColumn',new THREE.BufferAttribute(rearColumnAttribute(paint),1));

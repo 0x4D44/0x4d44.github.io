@@ -741,6 +741,23 @@ export const WAVERLEY_W29_NIGHT={strip:.9,fill:[1.05,.87,.59] as const,moon:WAVE
 /* Pass 4 (w27 platforms p1 cmp score: the open platform away from pools, wv-north-bridge-side x 500-800, y 600-800, 15 -> 25 "plausible,
  * but flat"): `fall`: the fill scaled from fall[0] to full by soft world noise fall[1] m across (the paving's own flagWearNoise), so it
  * gathers and thins across the platform, not one even lift. ASSUMED. */
+/** Wave 30 (F3 night, frontage baseline 4a847bfc s2, section 3: in wv-roof-from-north-bridge, x 1000-1280 y 600-800, the near North
+ *  Bridge parapet renders saturated blue, 0,41,119, with pure black panels, flat and unlit): on the parapet's deck-side and top faces
+ *  (marked by a negative northBridgeDeck, waverley-frontage.ts; no extra sun) the moon and sky light is taken to its own luminance, so
+ *  the blue paint is not lit bluer, and the deck lamps' warm light (the north-bridge-wash colour) falls on the paint at `gain`, half
+ *  greyed (`grey`), over an albedo floor (`floor`, so the dark border reads as dark paint, not a hole). Night program only (the diffuse
+ *  hook). ASSUMED, tuned from captures. */
+export const NB_PARAPET_NIGHT = { gain: 0.3, grey: 0.5, floor: 0.08, colour: [1.0, 0.69, 0.38] } as const;
+const NB_PARAPET_NIGHT_GLSL = `
+// north-bridge-parapet-night-begin
+{
+  float nbPar = (1.0-step(-0.5,vNorthBridgeDeck))*(1.0-step(0.001,vBridgeSun))*uStationLampLevel;
+  reflectedLight.directDiffuse = mix(reflectedLight.directDiffuse,vec3(dot(reflectedLight.directDiffuse,vec3(0.2126,0.7152,0.0722))),nbPar);
+  reflectedLight.indirectDiffuse = mix(reflectedLight.indirectDiffuse,vec3(dot(reflectedLight.indirectDiffuse,vec3(0.2126,0.7152,0.0722))),nbPar);
+  vec3 nbAlbedo = max(mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(0.2126,0.7152,0.0722))),${NB_PARAPET_NIGHT.grey.toFixed(2)}),vec3(${NB_PARAPET_NIGHT.floor.toFixed(3)}));
+  totalEmissiveRadiance += nbPar*${NB_PARAPET_NIGHT.gain.toFixed(3)}*vec3(${NB_PARAPET_NIGHT.colour.map(v=>v.toFixed(2)).join(',')})*nbAlbedo;
+}
+// north-bridge-parapet-night-end`;
 export function createWaverleyGlow(scene: THREE.Object3D, sky?: THREE.Mesh): NightLayer & {dispose():void} {
   const level = {value:0}, undo: (()=>void)[] = [];
   const nightPrograms: THREE.Material[] = [];
@@ -1521,7 +1538,7 @@ if (uStationLampLevel > 0.0) {
       declaration:'attribute float northBridgeDeck;',
       get varying() {return 'varying float vNorthBridgeDeck;'+(hasNight() ? '\nvarying vec2 vBalmoralTrimUv;' : '');},
       get assignment() {return 'vNorthBridgeDeck = northBridgeDeck;'+(hasNight() ? '\nvBalmoralTrimUv = uv;' : '');},
-    },{diffuse:(towerPaint ? towerDiffuse : '')+(wbLamps.length ? `
+    },{diffuse:(towerPaint ? towerDiffuse : '')+NB_PARAPET_NIGHT_GLSL+(wbLamps.length ? `
 // waverley-bridge-parapet-moon-begin
 // wave 11: inside a Waverley Bridge lamp pool the moon and sky light on the stone falls (WAVERLEY_BRIDGE_PARAPET.moon)
 reflectedLight.directDiffuse *= 1.0-${WAVERLEY_BRIDGE_PARAPET.moon.toFixed(2)}*wbPoolLit;
