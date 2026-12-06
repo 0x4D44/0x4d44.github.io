@@ -5,7 +5,7 @@ import test,{after} from 'node:test';
 import * as THREE from 'three';
 import {buildWaverleyScene} from '../src/waverley-scene.ts';
 import {NORTH_RIB_EDGE} from '../src/waverley-bridges-w31.ts';
-import {BRIDGE_COLOURS,NORTH_BRIDGE} from '../src/waverley-frontage-bridges.ts';
+import {BRIDGE_COLOURS,NORTH_BRIDGE,WAVERLEY_REAR_COLUMN_NIGHT} from '../src/waverley-frontage-bridges.ts';
 import {rgb} from '../src/materials.ts';
 const scene=buildWaverleyScene({lighting:false});
 after(()=>scene.dispose());
@@ -46,4 +46,14 @@ test('wave 31 F3: the maroons dark, low-saturation red-browns, not BASE\'s satur
  assert.ok(luma(rgb(NORTH_RIB_EDGE.maroon))<luma(base)&&luma(rgb(NORTH_RIB_EDGE.maroon))/luma(web)<.45,'the lit top a step darker than BASE');
  // pass 1b: the upright edges sit in the deck's cast shadow (rendered 17,6,6 at 0x5e3d3a), so their paint is lighter, still under the web
  assert.ok(luma(rgb(NORTH_RIB_EDGE.edge))>1.5*luma(rgb(NORTH_RIB_EDGE.maroon))&&luma(rgb(NORTH_RIB_EDGE.edge))<.5*luma(web),'edge between');
+});
+
+test('wave 31 F3 pass 1c: after dark the upright edges darken by the rear-column program, not the lit top, not by day',()=>{
+ const g=mesh().geometry,c=g.getAttribute('color'),f=g.getAttribute('rearColumn'),[r,gg,b]=rgb(NORTH_RIB_EDGE.edge);
+ let edge=0,flagged=0;for(let i=0;i<c.count;i++)if(Math.abs(c.getX(i)-r!)<1e-4&&Math.abs(c.getY(i)-gg!)<1e-4&&Math.abs(c.getZ(i)-b!)<1e-4){edge++;if(Math.abs(f.getX(i)-NORTH_RIB_EDGE.night)<1e-6)flagged++;}
+ assert.ok(edge===3*24*2*4&&flagged===edge,`${flagged} of ${edge} edge vertices flagged`);
+ let other=0;for(let i=0;i<f.count;i++)if(Math.abs(f.getX(i)-NORTH_RIB_EDGE.night)<1e-6)other++;
+ assert.equal(other,edge,'only the edges');
+ assert.ok(NORTH_RIB_EDGE.night<1.5,'under the arcade backs\' discard flag');
+ const k=1-NORTH_RIB_EDGE.night*(1-WAVERLEY_REAR_COLUMN_NIGHT.dark);assert.ok(k>.15&&k<.35,`night factor ${k.toFixed(2)}`);
 });

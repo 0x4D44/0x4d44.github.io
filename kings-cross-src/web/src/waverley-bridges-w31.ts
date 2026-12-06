@@ -17,12 +17,24 @@ import type { Batch } from './materials.ts';
  *  cast shadow, so 0x5e3d3a rendered sRGB 17,6,6 against the web's 75-107, a black line, not R-wv1-a's band at ~0.37 of the web): the
  *  upright edges (7, 11) take the lighter `edge`, which renders a dark maroon in that shade and about 75,47,43 where the sun reaches it;
  *  the lit top face (6) keeps `maroon`. ASSUMED sizes, photo-scaled; tones tuned from captures. */
-export const NORTH_RIB_EDGE = { top: 0.31, maroon: 0x5e3d3a, edge: 0x9c6a62 } as const;
+export const NORTH_RIB_EDGE = { top: 0.31, maroon: 0x5e3d3a, edge: 0x9c6a62, night: 0.85 } as const;
+/** Pass 1c (own capture br31d, night wv-north-bridge-west x 760 y 338-341 and x 1040 y 308-309: under the floodlight the lighter edge
+ *  read sRGB 142,72,56, luma about 86 against the web's 95, a lit red band where BASE showed a dark 87,24,19 line): after dark the
+ *  upright edges take the rear-column night darkening (waverley-frontage.ts, night program only) at `night` of its strength, a factor of
+ *  about 0.25 (1 - 0.85 x 0.88), so the band sits near 0.4 of the web's luma as by day. The day program is untouched (that code is not in
+ *  it). ASSUMED, tuned from captures. */
+const EDGE_NIGHT = new WeakMap<Batch, number[]>();
+/** Write `NORTH_RIB_EDGE.night` into the batch's `rearColumn` flags at the upright edges' vertices. */
+export function ribEdgeNight(b: Batch, flags: Float32Array): void {
+  for (const at of EDGE_NIGHT.get(b) ?? []) flags.fill(NORTH_RIB_EDGE.night, at, at + 4);
+}
 
 /** Recolour one west outer rib drawn from vertex `from` (12 four-vertex faces a segment, `segments` segments): the flange faces (profile
  *  edges 6 top and 10 the bottom flange's top `maroon`, 7 and 11 the flanges' upright west edges `edge`), the underside (8) in the web's paint (read
  *  off the first segment's web, edge 9, before any plate recolours it). */
 export function northRibEdges(b: Batch, from: number, segments: number): void {
+  let night = EDGE_NIGHT.get(b); if (!night) EDGE_NIGHT.set(b, night = []);
+  for (let i = 0; i < segments; i++) for (const k of [7, 11]) night.push(from + (i * 12 + k) * 4);
   const m = rgb(NORTH_RIB_EDGE.maroon), e = rgb(NORTH_RIB_EDGE.edge), w = 3 * (from + 9 * 4), web = [b.colors[w]!, b.colors[w + 1]!, b.colors[w + 2]!];
   for (let i = 0; i < segments; i++) for (const k of [6, 7, 8, 10, 11]) for (let v = 0; v < 4; v++) {
     const at = 3 * (from + (i * 12 + k) * 4 + v), c = k === 8 ? web : k === 7 || k === 11 ? e : m;

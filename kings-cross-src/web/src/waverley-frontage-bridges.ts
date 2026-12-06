@@ -21,7 +21,7 @@ import {WAVERLEY_SOUTH_WALL} from './waverley-south-wall.ts';
 import {convexHull} from './waverley-roof.ts';
 import {parapetSkin} from './waverley-bridges-w28.ts';
 import {northRibPlates} from './waverley-bridges-w29.ts';
-import {NORTH_RIB_EDGE} from './waverley-bridges-w31.ts';
+import {NORTH_RIB_EDGE,ribEdgeNight} from './waverley-bridges-w31.ts';
 
 export const NORTH_BRIDGE={spanLength:53,ribsPerSpan:6,rise:5.8,
  /** Nominal height of the night lighting wash. The actual spring line follows the deck grade. */
@@ -351,7 +351,7 @@ export const NORTH_ARCADE_BACK_FLAG=2;
 const ARCADE_BACK=new WeakMap<Batch,[number,number][]>();
 /** The batch's per-vertex `rearColumn` flags (1 on a support line's rear columns), for waverley-frontage.ts's material. */
 export function rearColumnAttribute(b:Batch):Float32Array{
- const a=new Float32Array(b.count);for(const [f,t] of REAR.get(b)??[])a.fill(1,f,t);for(const [f,t] of ARCADE_BACK.get(b)??[])a.fill(NORTH_ARCADE_BACK_FLAG,f,t);return a;
+ const a=new Float32Array(b.count);for(const [f,t] of REAR.get(b)??[])a.fill(1,f,t);for(const [f,t] of ARCADE_BACK.get(b)??[])a.fill(NORTH_ARCADE_BACK_FLAG,f,t);ribEdgeNight(b,a);return a;
 }
 export function bridgeSunAttribute(b:Batch):Float32Array{
  const a=new Float32Array(b.count);for(const [i,k] of SUN.get(b)??[])a[i]=k;return a;
