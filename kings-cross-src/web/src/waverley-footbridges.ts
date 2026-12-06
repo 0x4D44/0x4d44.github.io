@@ -203,27 +203,49 @@ function beam(b:Batch,p:V3,q:V3,side:V3,w:number,h:number,color:Rgb):void{
 /** Wave 30, S6 (station baselines 4a847bfc, s1 gap 1: "the side truss and soffit are one flat dark grey ... d shows riveted members"): a
  *  lattice member as `beam` draws it (the same six faces, twelve triangles), each long face carrying UVs the ironwork's shader
  *  (footbridgeIronMaterial) reads: u the distance along the member in metres, v the face's width in whole centimetres plus the fraction
- *  across it (so v >= 2 marks a truss face; every other face of the ironwork keeps UV 0). The ends sit mid-face (no edge, no rivet). */
-function member(b:Batch,p:V3,q:V3,side:V3,w:number,h:number,color:Rgb):void{
+ *  across it (so v >= 2 marks a truss face; every other face of the ironwork keeps UV 0). The ends sit mid-face (no edge, no rivet).
+ *  Wave 35: `ends` false leaves out end faces buried in a chord; `run` is u at the far end in place of the length (a chord's, so its cover plates
+ *  fall on the panel points). */
+function member(b:Batch,p:V3,q:V3,side:V3,w:number,h:number,color:Rgb,ends=true,run?:number):void{
  const d:V3=[q[0]-p[0],q[1]-p[1],q[2]-p[2]],l=Math.hypot(...d);if(l<1e-4)return;
  const ax=unit(d),ay=unit(crossV(side,ax)),az=unit(crossV(ax,ay));
  const pt=(s:number,n:V3,hn:number,e:V3,t:number):V3=>[p[0]+d[0]*s+n[0]*hn+e[0]*t,p[1]+d[1]*s+n[1]*hn+e[1]*t,p[2]+d[2]*s+n[2]*hn+e[2]*t];
  const neg=(v:V3):V3=>[-v[0],-v[1],-v[2]];
  for(const [n,hn,e,he] of [[ay,h/2,az,w/2],[neg(ay),h/2,az,w/2],[az,w/2,ay,h/2],[neg(az),w/2,ay,h/2]] as [V3,number,V3,number][]){
   const W=Math.max(2,Math.round(he*200));
-  b.poly([pt(0,n,hn,e,-he),pt(1,n,hn,e,-he),pt(1,n,hn,e,he),pt(0,n,hn,e,he)],[[0,W],[l,W],[l,W+.999],[0,W+.999]],{normal:n,color});
+  b.poly([pt(0,n,hn,e,-he),pt(1,n,hn,e,-he),pt(1,n,hn,e,he),pt(0,n,hn,e,he)],[[0,W],[run??l,W],[run??l,W+.999],[0,W+.999]],{normal:n,color});
  }
- for(const s of [0,1]){const n=s?ax:neg(ax),W=Math.max(2,Math.round(w*100))+.5,c=(j:number,k:number):V3=>pt(s,ay,j*h/2,az,k*w/2);
+ if(ends)for(const s of [0,1]){const n=s?ax:neg(ax),W=Math.max(2,Math.round(w*100))+.5,c=(j:number,k:number):V3=>pt(s,ay,j*h/2,az,k*w/2);
   b.poly([c(-1,-1),c(1,-1),c(1,1),c(-1,1)],[[0,W],[0,W],[0,W],[0,W]],{normal:n,color});}
 }
-/** A lattice girder along a plan line a-b, bottom y0, depth h: two chords, a vertical at each panel point and both diagonals of each panel. */
-function lattice(b:Batch,a:Pt,p:Pt,y0:number,h:number,color:Rgb):void{
+/** Wave 35, S6 (both 27fa62cf station baselines: "the truss is smooth tube-like bars with no plates or rivets", wv-footbridge-p11 x 0-1280,
+ *  y 145-280). Sizes in metres, ASSUMED: usual riveted lattice practice, drawn large enough to read at that camera's ~85 px a metre.
+ *  - `gusset`: a plate at every panel point on both chords, half-width `foot` at the chord tapering to `head` over `rise`, `proud` of the centre line;
+ *  - `cross`: a square plate where the diagonals cross, half-size `half`, on the girder's outer face.
+ *  The triangles come from the verticals' and diagonals' buried end faces, so the bridge draws fewer than before.
+ *  The rest is the ironwork's shader: each member a flat web under a crisp `lip` (chord: `flange` m) and its shadow line, in place of wave 30's
+ *  soft tube gradient; rivets of radius `rivet`; a chord's cover plate `cover` m either side of a panel point. Detail fades past `fade` m a pixel. */
+export const WAVERLEY_W35_TRUSS={gusset:{foot:.42,head:.11,rise:.27,proud:.07},cross:{half:.13,proud:.055},
+ flange:.045,lip:.28,web:.95,plate:1.14,rivet:.021,rivetLift:1.75,rivetShade:.45,cover:.3,fade:[.016,.032] as const} as const;
+/** v codes the ironwork's shader reads over the truss members' (2-99): the gussets (lower, upper; plus the height off the chord), the crossing
+ *  plates (plus the height up the plate) and the covered walkway's roof (plus 10 x the fraction across it); the .005 keeps an interpolated v off the integer below. */
+const W35_CODE={lower:101.005,upper:103.005,cross:105.005,roof:200.005} as const;
+/** A lattice girder along a plan line a-b, bottom y0, depth h: two chords, a vertical at each panel point, both diagonals of each panel, and the
+ *  riveted plates (WAVERLEY_W35_TRUSS). `out`: which side of a-b is the bridge's outside (+1: the left normal, -dz, dx). */
+function lattice(b:Batch,a:Pt,p:Pt,y0:number,h:number,color:Rgb,out:number):void{
  const l=Math.hypot(p[0]-a[0],p[1]-a[1]);if(l<.2)return;
- const side:V3=[-(p[1]-a[1])/l,0,(p[0]-a[0])/l],c=F.chord,m=F.member,y1=y0+h,n=Math.max(1,Math.round(l/F.panel));
+ const side:V3=[-(p[1]-a[1])/l,0,(p[0]-a[0])/l],c=F.chord,m=F.member,y1=y0+h,n=Math.max(1,Math.round(l/F.panel)),G=WAVERLEY_W35_TRUSS.gusset,X=WAVERLEY_W35_TRUSS.cross;
  const P3=(t:number,y:number):V3=>{const q=lerp(a,p,t);return [q[0],y,q[1]];};
- member(b,P3(0,y0+c/2),P3(1,y0+c/2),side,c,c,color);member(b,P3(0,y1-c/2),P3(1,y1-c/2),side,c,c,color);
- for(let i=0;i<=n;i++)member(b,P3(i/n,y0+c),P3(i/n,y1-c),side,m*1.4,m,color);
- for(let i=0;i<n;i++){member(b,P3(i/n,y0+c),P3((i+1)/n,y1-c),side,m,m,color);member(b,P3(i/n,y1-c),P3((i+1)/n,y0+c),side,m,m,color);}
+ member(b,P3(0,y0+c/2),P3(1,y0+c/2),side,c,c,color,true,n*F.panel);member(b,P3(0,y1-c/2),P3(1,y1-c/2),side,c,c,color,true,n*F.panel);
+ for(let i=0;i<=n;i++)member(b,P3(i/n,y0+c),P3(i/n,y1-c),side,m*1.4,m,color,false);
+ for(let i=0;i<n;i++){member(b,P3(i/n,y0+c),P3((i+1)/n,y1-c),side,m,m,color,false);member(b,P3(i/n,y1-c),P3((i+1)/n,y0+c),side,m,m,color,false);}
+ const plate=(s:number,sgn:number,off:number,pts:readonly Pt[],uv:(x:number,y:number)=>[number,number]):void=>{
+  const at3=(x:number,y:number):V3=>{const q=P3((s+x)/l,y);return [q[0]+side[0]*off*sgn,y,q[2]+side[2]*off*sgn];};
+  b.poly(pts.map(([x,y])=>at3(x,y)),pts.map(([x,y])=>uv(x,y)),{normal:[side[0]*sgn,0,side[2]*sgn],color});};
+ for(let i=0;i<=n;i++){const s=l*i/n,lo=i===0?0:1,hi=i===n?0:1;
+  for(const sgn of [1,-1])for(const up of [false,true]){const base=up?y1-c:y0+c,k=up?-1:1;
+   plate(s,sgn,G.proud,[[-G.foot*lo,base],[G.foot*hi,base],[G.head*hi,base+k*G.rise],[-G.head*lo,base+k*G.rise]],(x,y)=>[x+.5,(up?W35_CODE.upper:W35_CODE.lower)+Math.abs(y-base)]);}}
+ for(let i=0;i<n;i++){const y=(y0+y1)/2,r=X.half;plate(l*(i+.5)/n,out,X.proud,[[-r,y-r],[r,y-r],[r,y+r],[-r,y+r]],(x,yy)=>[x+.5,W35_CODE.cross+yy-y+r]);}
 }
 /** A Roman Doric column from y0 to y1 (the girder's underside): square base, tapering shaft, echinus and abacus. ASSUMED proportions. */
 function doric(b:Batch,x:number,z:number,y0:number,y1:number,color:Rgb):void{
@@ -408,12 +430,14 @@ export function waverleyFootbridges(input:WaverleyFootbridgeInput):{plan:Waverle
      if(i<n)paint.poly([q(t1,0,ya),q(t1,1,ya),q(t1,1,yr),q(t1,0,yr)],undefined,{facing:dir,color:iron});}}
    else soffit.poly([v(l0,ya),v(l1,yb),v(r1,yb),v(r0,ya)],undefined,{facing:[0,-1,0],color:iron});
    // the girders, one along each edge, their bottom chord at the soffit; a sloping run (the stair) gets solid stringers instead
-   if(Math.abs(yb-ya)<.01){lattice(paint,l0,l1,ya,F.girder,iron);lattice(paint,r0,r1,ya,F.girder,iron);
+   if(Math.abs(yb-ya)<.01){lattice(paint,l0,l1,ya,F.girder,iron,-1);lattice(paint,r0,r1,ya,F.girder,iron,1);
     // the balustrade behind the lattice, a cut-out quad a side, inset from the girder line toward the deck's centre
     for(const [p,q]of [[l0,l1],[r0,r1]] as [Pt,Pt][]){const l=Math.hypot(q[0]-p[0],q[1]-p[1]),m:Pt=[(l0[0]+r0[0]+l1[0]+r1[0])/4,(l0[1]+r0[1]+l1[1]+r1[1])/4];
      const into=(c:Pt):Pt=>{const d=unit([m[0]-c[0],0,m[1]-c[1]]),dx=q[0]-p[0],dz=q[1]-p[1],nx=-dz/l,nz=dx/l,k=Math.sign(nx*d[0]+nz*d[2])*F.inset;return [c[0]+nx*k,c[1]+nz*k];};
-     const a=into(p),c=into(q),y0=ya+F.deck,y1=y0+F.balustrade,u=Math.max(1,Math.round(l/F.bay));
-     balustrade.poly([v(a,y0),v(c,y0),v(c,y1),v(a,y1)],[[0,0],[u,0],[u,1],[0,1]],{normal:unit([m[0]-a[0],0,m[1]-a[1]])});}}
+     const a=into(p),c=into(q),y0=ya+F.deck,y1=y0+F.balustrade;
+     // wave 35: u the distance along the bridge in bays, so the night's light can be graded to the deck lamps (balustradeMaterial); a spur's, which has none, negative
+     const u0=width===F.spur?-dist[i]/F.bay-1:dist[i-1]/F.bay,u1=width===F.spur?-dist[i-1]/F.bay-1:dist[i]/F.bay;
+     balustrade.poly([v(a,y0),v(c,y0),v(c,y1),v(a,y1)],[[u0,0],[u1,0],[u1,1],[u0,1]],{normal:unit([m[0]-a[0],0,m[1]-a[1]])});}}
    else for(const [p,q]of [[l0,l1],[r0,r1]] as [Pt,Pt][]){const d=unit([q[0]-p[0],0,q[1]-p[1]]);beam(paint,v(p,ya+.5),v(q,yb+.5),[-d[2],0,d[0]],.12,1.1,iron);}
   }
   if(!withColumns)return;
@@ -462,7 +486,11 @@ export function waverleyFootbridges(input:WaverleyFootbridgeInput):{plan:Waverle
   const eaves=F.enclosureTop,grow=(p:Pt,o:number):Pt=>{const d=unit([p[0]-cx,0,p[1]-cz]),q:Pt=[p[0]+d[0]*o,p[1]+d[2]*o];return underRoof(q)?p:q;},roofRing=ring.map(p=>grow(p,F.eaves));
   for(const f of THREE.ShapeUtils.triangulateShape(ring.map(p=>new THREE.Vector2(...p)),[]))soffit.poly(f.map(i=>[ring[i][0],F.soffit,ring[i][1]] as V3),undefined,{facing:[0,-1,0],color:iron});
   fillRing(ring,F.soffit+F.deck,true,C(P.deck));
-  fillRing(roofRing,eaves+.1,true,C(P.roof));fillRing(roofRing,eaves,false,C(P.roof));
+  // wave 35: the roof's top sheeted in the ironwork's shader (WAVERLEY_W35_ROOF): u metres along it, v the code plus 10 x the fraction across
+  {const e0=ring[0],e1=ring[1],L=Math.hypot(e1[0]-e0[0],e1[1]-e0[1]),d:Pt=[(e1[0]-e0[0])/L,(e1[1]-e0[1])/L],al=(p:Pt)=>p[0]*d[0]+p[1]*d[1],ac=(p:Pt)=>p[0]*d[1]-p[1]*d[0];
+   const a0=Math.min(...roofRing.map(al)),c0=Math.min(...roofRing.map(ac)),c1=Math.max(...roofRing.map(ac));
+   for(const f of THREE.ShapeUtils.triangulateShape(roofRing.map(p=>new THREE.Vector2(...p)),[]))paint.poly(f.map(i=>[roofRing[i][0],eaves+.1,roofRing[i][1]] as V3),f.map(i=>[al(roofRing[i])-a0,W35_CODE.roof+10*(ac(roofRing[i])-c0)/(c1-c0)] as [number,number]),{facing:[0,1,0],color:C(P.roof)});}
+  fillRing(roofRing,eaves,false,C(P.roof));
   for(let i=0;i<n;i++){
    const a=ring[i],b=ring[(i+1)%n],l=Math.hypot(b[0]-a[0],b[1]-a[1]),mid:Pt=[(a[0]+b[0])/2,(a[1]+b[1])/2],out:V3=unit([mid[0]-cx,0,mid[1]-cz]);
    const v=(p:Pt,y:number,o=0):V3=>[p[0]+out[0]*o,y,p[1]+out[2]*o];
@@ -475,7 +503,7 @@ export function waverleyFootbridges(input:WaverleyFootbridgeInput):{plan:Waverle
    for(let j=0;j<=m;j++)beam(paint,P3(j/m,top),P3(j/m,eaves),side,.07,.09,iron);
    for(const y of [top+.04,eaves-.04,top+(eaves-top)*.55])beam(paint,P3(0,y),P3(1,y),side,.07,.07,iron);
    if(l>15){
-    lattice(paint,[a[0]+out[0]*.15,a[1]+out[2]*.15],[b[0]+out[0]*.15,b[1]+out[2]*.15],F.soffit,F.girder,iron);
+    lattice(paint,[a[0]+out[0]*.15,a[1]+out[2]*.15],[b[0]+out[0]*.15,b[1]+out[2]*.15],F.soffit,F.girder,iron,Math.sign(-(b[1]-a[1])*out[0]+(b[0]-a[0])*out[2]));
     const k=Math.max(1,Math.round(l/F.columnEvery));for(let j=0;j<=k;j++){const p=lerp(a,b,j/k),q:Pt=[p[0]-out[0]*.4,p[1]-out[2]*.4];column(q);}
    }
   }
@@ -576,40 +604,112 @@ export const WAVERLEY_LANTERN_GLOW=[1.5,.38,.06] as const;
 export const WAVERLEY_BRIDGE_NIGHT={soffit:[.014,.011,.008],balustrade:[.10,.05,.014]} as const;
 /** Wave 30, S6 (station baselines 4a847bfc: s1 gap 1, "the side truss and soffit are one flat dark grey with a plain tan deck underside
  *  (wv-footbridge-p11 x 0-1280, y 140-345). d shows riveted members and a darker, ribbed soffit"). Shader only, no triangles:
- *  - `truss`: each lattice face (member's UVs) darkened to `web` of its paint in its middle and lifted to `lit` along both arrises, over the
- *    `band` fractions of its width from the edge, so each member reads as a built-up iron section with lit flange edges and a darker web;
- *    a row of rivet heads `row` m in from each edge, `pitch` m apart, `rivet` m round, lifted `rivetLift`, faded out where a pixel covers
- *    more than `fade` m (so far off the rows go, and never sparkle);
+ *  - `web`, `lit`: a lattice member's shadow line and lit lip (wave 35 draws them crisp, WAVERLEY_W35_TRUSS);
  *  - `rib`: the deck plate between the cross girders ribbed along the bridge every `rib` m (a stringer's lit face `ribTone[1]`, its shadow
- *    side `ribTone[0]`, the plate between at `plate`), faded to `plate` where a pixel covers more than `fade[1]` m.
+ *    side `ribTone[0]`, the plate between at `plate`), faded to `plate` by `ribFade` metres a pixel across the bridge.
  *  Day and night alike (a surface's own colour). ASSUMED, R-wv1-d, R-wv1-b. */
-export const WAVERLEY_W30_TRUSS={web:.72,lit:1.42,band:[.14,.32] as readonly number[],row:.03,pitch:.12,rivet:.013,rivetLift:1.35,fade:[.005,.011] as readonly number[],
- rib:.55,ribWidth:.16,ribTone:[.5,1.6] as readonly number[],plate:.78,
- /** pass 2 (own p1 capture: the ribs faded out at wv-footbridge-p11's 6-10 m, where a pixel covers ~0.05 m across the deck): the ribs'
-  *  own fade, by metres a pixel across the bridge. */
- ribFade:[.06,.14] as readonly number[]} as const;
+export const WAVERLEY_W30_TRUSS={web:.55,lit:1.4,rib:.55,ribWidth:.16,ribTone:[.5,1.6] as readonly number[],plate:.78,ribFade:[.06,.14] as readonly number[]} as const;
+/** Wave 35, S6 (both 27fa62cf station baselines: "the covered walkway roof is a blank slab", wv-roof-from-north-bridge x 0-555, y 520-620): the
+ *  enclosed span's roof in sheet metal (R-wv1-a3's ribbed, stained platform and walkway roofs; sizes and tones ASSUMED): a standing seam every `seam` m, a lit
+ *  upstand and its shadow; a capping along the middle, the two falls either side a little apart in tone (`falls`: west, east); a gutter
+ *  `gutter` m wide along each long edge; each sheet its own tone within `sheet`; run-off stains and broad patches up to `stain` darker,
+ *  browner toward the gutters. */
+export const WAVERLEY_W35_ROOF={seam:.75,line:.05,shadow:.1,lit:1.3,dark:.62,falls:[1.06,.92] as const,cap:.24,gutter:.5,gutterTone:.42,sheet:.1,stain:.3} as const;
 const glslF=(v:number)=>v.toFixed(3);
-/** The footbridges' ironwork: the roof steel's paint (paintMaterial), the lattice members finished as WAVERLEY_W30_TRUSS. */
+/** The footbridges' ironwork: the roof steel's paint (paintMaterial), the lattice members and plates finished as WAVERLEY_W35_TRUSS, the covered
+ *  walkway's roof as WAVERLEY_W35_ROOF. */
 export function footbridgeIronMaterial():THREE.MeshLambertMaterial{
- const m=paintMaterial(material('whiteSteel')),before=m.onBeforeCompile,key=m.customProgramCacheKey(),T=WAVERLEY_W30_TRUSS;
+ const m=paintMaterial(material('whiteSteel')),before=m.onBeforeCompile,key=m.customProgramCacheKey(),T=WAVERLEY_W30_TRUSS,W=WAVERLEY_W35_TRUSS,G=W.gusset,X=W.cross,R=WAVERLEY_W35_ROOF,f=glslF;
  m.onBeforeCompile=(shader,renderer)=>{
   before.call(m,shader,renderer);
   shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vW30Truss;').replace('#include <uv_vertex>','#include <uv_vertex>\nvW30Truss = uv;');
-  shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 vW30Truss;').replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
-float w30Px = fwidth( vW30Truss.x );
+  shader.fragmentShader=shader.fragmentShader.replace('#include <common>',`#include <common>
+varying vec2 vW30Truss;
+float w35Hash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 ); }
+float w35Noise( vec2 p ) { vec2 i = floor( p ); vec2 q = fract( p ); q = q * q * ( 3.0 - 2.0 * q ); return mix( mix( w35Hash( i ), w35Hash( i + vec2( 1.0, 0.0 ) ), q.x ), mix( w35Hash( i + vec2( 0.0, 1.0 ) ), w35Hash( i + vec2( 1.0, 1.0 ) ), q.x ), q.y ); }
+// a rivet head lit from above: p from its centre, up the face in y
+float w35Rivet( vec2 p ) { float shade = 1.0 - smoothstep( ${f(W.rivet*.7)}, ${f(W.rivet*1.15)}, length( p - vec2( 0.0, ${f(-W.rivet*.6)} ) ) ); float head = 1.0 - smoothstep( ${f(W.rivet*.6)}, ${f(W.rivet)}, length( p ) ); return mix( mix( 1.0, ${f(W.rivetShade)}, shade ), ${f(W.rivetLift)}, head ); }`).replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+float w35Pu = fwidth( vW30Truss.x );
+float w35Pv = fwidth( vW30Truss.y );
 if ( vW30Truss.y >= 2.0 ) {
-  float w30W = floor( vW30Truss.y ) * 0.01;
-  float w30A = fract( vW30Truss.y );
-  float w30E = min( w30A, 1.0 - w30A ) * w30W;
-  float w30Tone = mix( ${glslF(T.web)}, ${glslF(T.lit)}, 1.0 - smoothstep( ${glslF(T.band[0]!)} * w30W, ${glslF(T.band[1]!)} * w30W, w30E ) );
-  vec2 w30R = vec2( ( fract( vW30Truss.x / ${glslF(T.pitch)} ) - 0.5 ) * ${glslF(T.pitch)}, w30E - ${glslF(T.row)} );
-  float w30Rivet = ( 1.0 - smoothstep( ${glslF(T.rivet*.55)}, ${glslF(T.rivet)}, length( w30R ) ) ) * ( 1.0 - smoothstep( ${glslF(T.fade[0]!)}, ${glslF(T.fade[1]!)}, w30Px ) );
-  w30Tone *= mix( 1.0, ${glslF(T.rivetLift)}, w30Rivet );
+  float w30Tone = 1.0;
+  if ( vW30Truss.y >= ${f(W35_CODE.roof)} ) {
+    vec2 rp = vec2( vW30Truss.x, vW30Truss.y - ${f(W35_CODE.roof)} );
+    float pu = max( w35Pu, 0.004 );
+    float pv = max( w35Pv, 0.004 );
+    float near = 1.0 - smoothstep( ${f(R.seam*.25)}, ${f(R.seam*.5)}, pu );
+    float s = ( fract( rp.x / ${f(R.seam)} ) - 0.5 ) * ${f(R.seam)};
+    float up = smoothstep( ${f(-R.line)} - pu, ${f(-R.line)} + pu, s ) * ( 1.0 - smoothstep( -pu * 0.5, pu * 0.5, s ) );
+    float shade = smoothstep( -pu * 0.5, pu * 0.5, s ) * ( 1.0 - smoothstep( ${f(R.shadow)} - pu, ${f(R.shadow)} + pu, s ) );
+    float edge = min( rp.y, 10.0 - rp.y );
+    float sheetTone = 1.0 + ${f(R.sheet)} * ( 2.0 * w35Hash( vec2( floor( rp.x / ${f(R.seam)} ), step( 5.0, rp.y ) ) ) - 1.0 ) * near;
+    float runoff = w35Noise( vec2( rp.x * 1.9, rp.y * 0.35 ) ) * ( 1.0 - smoothstep( 0.5, 4.5, edge ) );
+    float patchy = smoothstep( 0.45, 0.8, w35Noise( rp * vec2( 0.23, 0.3 ) + 7.3 ) );
+    float stain = clamp( 0.7 * runoff + 0.55 * patchy, 0.0, 1.0 );
+    w30Tone = mix( ${f(R.falls[0])}, ${f(R.falls[1])}, smoothstep( 5.0 - pv, 5.0 + pv, rp.y ) ) * sheetTone * ( 1.0 - ${f(R.stain)} * stain );
+    w30Tone *= mix( 1.0, ( 1.0 + ${f(R.lit-1)} * up ) * ( 1.0 - ${f(1-R.dark)} * shade ), near );
+    float cap = 1.0 - smoothstep( ${f(R.cap)} - pv, ${f(R.cap)} + pv, abs( rp.y - 5.0 ) );
+    float capShade = 1.0 - smoothstep( ${f(R.cap*.6)} - pv * 0.5, ${f(R.cap*.6)} + pv * 0.5, abs( rp.y - 5.0 - ${f(R.cap*1.6)} ) );
+    w30Tone = mix( w30Tone * ( 1.0 - 0.35 * capShade ), 1.22, cap );
+    float gutter = ( 1.0 - smoothstep( ${f(R.gutter)} - pv, ${f(R.gutter)} + pv, edge ) ) * smoothstep( 0.1, 0.1 + pv, edge );
+    w30Tone = mix( w30Tone, ${f(R.gutterTone)}, gutter );
+    diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( 1.06, 0.99, 0.9 ), stain * 0.8 );
+  } else if ( vW30Truss.y >= 100.0 ) {
+    float code = floor( vW30Truss.y );
+    vec2 gp = vec2( vW30Truss.x - 0.5, vW30Truss.y - code );
+    float k = 1.0 - smoothstep( ${f(W.fade[0])}, ${f(W.fade[1])}, max( w35Pu, w35Pv ) );
+    float e = 0.0;
+    float rivet = 1.0;
+    if ( code > ${f(W35_CODE.cross-.5)} ) {
+      gp.y -= ${f(X.half)};
+      e = ${f(X.half)} - max( abs( gp.x ), abs( gp.y ) );
+      rivet = w35Rivet( vec2( abs( gp.x ) - ${f(X.half*.52)}, gp.y - sign( gp.y ) * ${f(X.half*.52)} ) );
+    } else {
+      float upper = step( ${f(W35_CODE.upper-.5)}, code );
+      float wide = mix( ${f(G.foot)}, ${f(G.head)}, gp.y / ${f(G.rise)} );
+      e = min( ( wide - abs( gp.x ) ) * ${f(G.rise/Math.hypot(G.rise,G.foot-G.head))}, ${f(G.rise)} - gp.y );
+      float row = floor( gp.y / 0.09 );
+      vec2 c = vec2( ( floor( abs( gp.x ) / 0.1 ) + 0.5 ) * 0.1, ( row + 0.5 ) * 0.09 );
+      float fits = step( c.x + 0.03, mix( ${f(G.foot)}, ${f(G.head)}, c.y / ${f(G.rise)} ) );
+      rivet = mix( 1.0, w35Rivet( vec2( abs( gp.x ) - c.x, ( gp.y - c.y ) * ( 1.0 - 2.0 * upper ) ) ), fits );
+    }
+    w30Tone = ${f(W.plate)} * mix( 1.0, rivet * mix( ${f(T.web)}, 1.0, smoothstep( 0.008, 0.022, e ) ), k );
+  } else {
+    float w30W = floor( vW30Truss.y ) * 0.01;
+    float a = fract( vW30Truss.y );
+    float soft = clamp( w35Pv, 0.02, 0.3 );
+    float k = 1.0 - smoothstep( 0.15, 0.35, w35Pv );
+    if ( w30W > 0.18 ) {
+      float h = a * w30W;
+      float hs = soft * w30W * 0.5;
+      float top = smoothstep( w30W - ${f(W.flange)} - hs, w30W - ${f(W.flange)} + hs, h );
+      float under = smoothstep( w30W - ${f(W.flange+.022)} - hs, w30W - ${f(W.flange+.022)} + hs, h ) * ( 1.0 - top );
+      float foot = 1.0 - smoothstep( ${f(W.flange)} - hs, ${f(W.flange)} + hs, h );
+      float over = ( 1.0 - smoothstep( ${f(W.flange+.016)} - hs, ${f(W.flange+.016)} + hs, h ) ) * ( 1.0 - foot );
+      float q = ( fract( vW30Truss.x / ${f(F.panel)} + 0.5 ) - 0.5 ) * ${f(F.panel)};
+      float kr = 1.0 - smoothstep( ${f(W.fade[0])}, ${f(W.fade[1])}, w35Pu );
+      float cover = 1.0 - smoothstep( ${f(W.cover)} - w35Pu, ${f(W.cover)} + w35Pu, abs( q ) );
+      float joint = 1.0 - smoothstep( 0.006, 0.006 + max( w35Pu, 0.012 ), abs( abs( q ) - ${f(W.cover)} ) );
+      float pitch = abs( q ) < ${f(W.cover)} ? 0.1 : 0.2;
+      vec2 rp = vec2( ( fract( vW30Truss.x / pitch + 0.5 ) - 0.5 ) * pitch, abs( h - 0.5 * w30W ) - 0.027 );
+      rp.y *= sign( h - 0.5 * w30W );
+      float web = mix( ${f(W.web)}, ${f(W.plate)}, cover ) * mix( 1.0, ${f(T.web)}, joint * kr ) * mix( 1.0, w35Rivet( rp ), kr );
+      w30Tone = mix( web, ${f(T.lit)}, top );
+      w30Tone = mix( w30Tone, 1.15, foot );
+      w30Tone *= 1.0 - ${f(1-T.web)} * under;
+      w30Tone *= 1.0 - ${f((1-T.web)*.7)} * over;
+    } else {
+      float lip = smoothstep( ${f(1-W.lip)} - soft * 0.5, ${f(1-W.lip)} + soft * 0.5, a );
+      float line = smoothstep( ${f(1-W.lip*1.7)} - soft * 0.5, ${f(1-W.lip*1.7)} + soft * 0.5, a ) * ( 1.0 - lip );
+      w30Tone = mix( ${f(W.web)}, ${f(T.lit)}, lip ) * ( 1.0 - ${f(1-T.web)} * line );
+    }
+    w30Tone = mix( 1.0, w30Tone, k );
+  }
   diffuseColor.rgb *= w30Tone;
   totalEmissiveRadiance *= w30Tone;
 }`);
  };
- m.customProgramCacheKey=()=>key+'+waverley-footbridge-ironwork-w30';
+ m.customProgramCacheKey=()=>key+'+waverley-footbridge-ironwork-w35';
  return m;
 }
 /** The deck soffit's paint: the ironwork's own (paintMaterial over whiteSteel, vertex colour P.iron), and a warm lift after dark (WAVERLEY_BRIDGE_NIGHT).
@@ -635,15 +735,27 @@ if ( vW30Plate.y >= 2.0 ) {
  m.customProgramCacheKey=()=>key+'+waverley-footbridge-soffit-night+w30-ribs';
  return m;
 }
+/** Wave 35, night (both 27fa62cf station baselines: "the balustrade is one uniform amber", wv-footbridge-p11 x 0-1280, y 185-265): the balustrade's
+ *  warm light graded to the deck lamps: `floor` of it between them, `peak` more at a lamp, falling as 1 / (1 + d^2 / `reach`) with the distance
+ *  d (m) along the railing and up it from the lamp (`lampY` m over the deck). A spur's railing, with no lamps, keeps `floor`. ASSUMED, R-wv1-d. */
+export const WAVERLEY_W35_LAMPLIGHT={floor:.2,peak:1.25,reach:.6,lampY:F.girder-F.deck-F.chord-F.lampDrop-F.globe} as const;
 /** The balustrade: the cut-out pattern on dark iron, both sides, the paint's emissive floor, and the deck lamps' warm light on it after dark. */
 export function balustradeMaterial():THREE.MeshLambertMaterial{
- const m=new THREE.MeshLambertMaterial({color:P.balustrade,emissive:0x1c1e20,map:waverleyBalustradeTexture(),alphaTest:.5,side:THREE.DoubleSide});
+ const m=new THREE.MeshLambertMaterial({color:P.balustrade,emissive:0x1c1e20,map:waverleyBalustradeTexture(),alphaTest:.5,side:THREE.DoubleSide}),L=WAVERLEY_W35_LAMPLIGHT;
  m.onBeforeCompile=shader=>{
   shader.uniforms.uWinNight=windowNight;
   shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nuniform float uWinNight;').replace('#include <emissivemap_fragment>',
-   `#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3( ${WAVERLEY_BRIDGE_NIGHT.balustrade.map(v=>v.toFixed(3)).join(', ')} ) * uWinNight;`);
+   `#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3( ${WAVERLEY_BRIDGE_NIGHT.balustrade.map(v=>v.toFixed(3)).join(', ')} ) * uWinNight * w35Lamp;`.replace('\ntotal',`
+float w35Lamp = ${glslF(L.floor)};
+#ifdef USE_MAP
+if ( vMapUv.x >= 0.0 ) {
+  vec2 w35D = vec2( ( fract( vMapUv.x * ${glslF(F.bay)} / ${glslF(F.deckLampEvery)} ) - 0.5 ) * ${glslF(F.deckLampEvery)}, vMapUv.y * ${glslF(F.balustrade)} - ${glslF(L.lampY)} );
+  w35Lamp += ${glslF(L.peak)} / ( 1.0 + dot( w35D, w35D ) / ${glslF(L.reach)} );
+}
+#endif
+total`));
  };
- m.customProgramCacheKey=()=>'waverley-footbridge-balustrade-night';
+ m.customProgramCacheKey=()=>'waverley-footbridge-balustrade-night-w35';
  return m;
 }
 /** Wave 5 ramps (w5 bridges p1 / fitout p1 scores: from the Mound eye the ramps read as plain tan walls; R-wv2-b, HES "ashlar retaining
@@ -742,16 +854,64 @@ export const WAVERLEY_W26_CASE_NIGHT={glass:.8,grey:.4} as const;
 /** Wave 27 (station baseline 1abe832f s2 S6 2, wv-footbridge-p11 night x 100-320, y 490: "each pane is one flat fill, and the warm
  *  cab band has a hard top edge"): after dark only, the cab's light fades out over `cabSoft` m under its roof (was a 0.1 m step) and the
  *  dark roof band's edges soften over `roofSoft` m; and each pane (below or above the transom) shaded from `pane[0]` of its colour at
- *  its foot to `pane[1]` at its head (pass 2, own hall1 capture: 1.14 to 0.92 moved the upper panes only 2-3 levels), a vertical gradient, so the glass reads as glass, not paint. ASSUMED. */
-export const WAVERLEY_W27_CASE_NIGHT={cabSoft:.45,roofSoft:.1,pane:[1.3,.82] as readonly number[]} as const;
+ *  its foot to `pane[1]` at its head (pass 2, own hall1 capture: 1.14 to 0.92 moved the upper panes only 2-3 levels), a vertical gradient, so the glass reads as glass, not paint. ASSUMED.
+ *  Wave 35 (both 27fa62cf baselines: "hard glow cut-off", lift x 100-320, y 480-575): `cabSoft` 0.45 -> 1.25, the light dying up the whole car. */
+export const WAVERLEY_W27_CASE_NIGHT={cabSoft:1.25,roofSoft:.1,pane:[1.3,.82] as readonly number[]} as const;
+/** Wave 35, S6 (both 27fa62cf station baselines: "the lift is an opaque two-tone box", wv-footbridge-p11 x 70-340, y 315-660): what stands behind the
+ *  glass, traced per pixel through each pane from its UVs (no triangles, no loop), metres: the lift car (half-width `car`, its roof `carTop` up, a pair of
+ *  glazed doors) `carIn` behind the glass; guide rails at `rail` either side and the hoist ropes over the car; and the case's far glazing, its
+ *  posts, mullion and transom moving with the eye. Tones are shares of the glass's own colour; all ASSUMED (no photo shows a Waverley lift case close to). */
+export const WAVERLEY_W35_CASE={half:F.shaftHalf-.06,car:.82,carIn:.3,carTop:2.35,rail:.98,far:[.78,1.15] as const,carTone:.62,carSide:.36,window:.3,frame:[.05,.11,.08] as const,steel:.2,sheen:.16} as const;
 export function caseGlassMaterial():THREE.MeshLambertMaterial{
- const m=paintMaterial(material('whiteSteel')),before=m.onBeforeCompile,key=m.customProgramCacheKey(),I=WAVERLEY_CASE_INTERIOR,f=(v:number)=>v.toFixed(3);
+ const m=paintMaterial(material('whiteSteel')),before=m.onBeforeCompile,key=m.customProgramCacheKey(),I=WAVERLEY_CASE_INTERIOR,V=WAVERLEY_W35_CASE,f=(v:number)=>v.toFixed(3);
  m.onBeforeCompile=(shader,renderer)=>{
   before.call(m,shader,renderer);
   shader.uniforms.uWinNight=windowNight;
   shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vCaseUv;').replace('#include <uv_vertex>','#include <uv_vertex>\nvCaseUv = uv;');
-  shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nuniform float uWinNight;\nvarying vec2 vCaseUv;').replace('#include <emissivemap_fragment>',
+  shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nuniform float uWinNight;\nvarying vec2 vCaseUv;\nfloat caseBar( float x, float w ) { return 1.0 - smoothstep( w - 0.015, w + 0.015, abs( x ) ); }').replace('#include <emissivemap_fragment>',
    `#include <emissivemap_fragment>
+// waverley-case-view-begin
+float viewFace = mod( floor( vCaseUv.x ), 4.0 );
+vec2 viewN = viewFace < 0.5 ? vec2( 1.0, 0.0 ) : viewFace < 1.5 ? vec2( 0.0, 1.0 ) : viewFace < 2.5 ? vec2( -1.0, 0.0 ) : vec2( 0.0, -1.0 );
+vec3 viewRay = - vViewPosition * mat3( viewMatrix );
+float viewIn = max( - dot( viewRay.xz, viewN ), 0.05 * length( viewRay ) );
+float viewS = dot( viewRay.xz, vec2( - viewN.y, viewN.x ) ) / viewIn;
+float viewUp = viewRay.y / viewIn;
+float viewA = ( fract( vCaseUv.x ) / 0.999 * 2.0 - 1.0 ) * ${f(V.half)};
+float viewH = floor( vCaseUv.x / 4.0 ) / 10.0;
+// the far pane, or the side pane the ray meets first
+float viewSign = viewS < 0.0 ? -1.0 : 1.0;
+float viewFar = ${f(2*V.half)};
+float viewSide = ( viewSign * ${f(V.half)} - viewA ) / ( viewSign * max( abs( viewS ), 0.001 ) );
+float viewD = min( viewFar, viewSide );
+float viewB = viewSide < viewFar ? viewSide - ${f(V.half)} : viewA + viewS * viewFar;
+float viewY = vCaseUv.y + viewUp * viewD;
+float viewFrame = max( max( caseBar( viewB, 0.05 ), smoothstep( ${f(V.half-.16)}, ${f(V.half-.12)}, abs( viewB ) ) ), max( caseBar( viewY - ${f(I.transom)}, 0.06 ), max( 1.0 - smoothstep( 1.1, 1.14, viewY ), smoothstep( viewH - 0.54, viewH - 0.5, viewY ) ) ) );
+vec3 viewTone = mix( vec3( mix( ${f(V.far[0])}, ${f(V.far[1])}, smoothstep( 1.0, 4.5, viewY ) ) ), vec3( ${V.frame.map(f).join(', ')} ), viewFrame );
+// the rails and ropes, half way in
+float viewM = viewA + viewS * ${f(V.half)};
+float viewMy = vCaseUv.y + viewUp * ${f(V.half)};
+float viewSteel = max( caseBar( abs( viewM ) - ${f(V.rail)}, 0.035 ), caseBar( abs( viewM ) - 0.07, 0.016 ) * step( ${f(V.carTop)}, viewMy ) );
+viewTone = mix( viewTone, vec3( ${f(V.steel)} ), viewSteel );
+// the car: its near face, or the side the ray meets
+float viewC = viewA + viewS * ${f(V.carIn)};
+float viewCy = vCaseUv.y + viewUp * ${f(V.carIn)};
+float viewK = ( - viewSign * ${f(V.car)} - viewA ) / ( viewSign * max( abs( viewS ), 0.001 ) );
+float viewKy = vCaseUv.y + viewUp * viewK;
+float carSide = step( ${f(V.car)}, - viewSign * viewC ) * step( viewK, ${f(2*V.half-V.carIn)} ) * ( 1.0 - smoothstep( ${f(V.carTop-.02)}, ${f(V.carTop+.02)}, viewKy ) );
+float carFace = ( 1.0 - smoothstep( ${f(V.car-.015)}, ${f(V.car+.015)}, abs( viewC ) ) ) * ( 1.0 - smoothstep( ${f(V.carTop-.02)}, ${f(V.carTop+.02)}, viewCy ) );
+float carPane = caseBar( abs( viewC ) - 0.39, 0.27 ) * caseBar( viewCy - 1.6, 0.46 );
+float carLine = max( caseBar( viewC, 0.012 ), caseBar( viewCy - ${f(V.carTop-.09)}, 0.02 ) );
+vec3 carTone = vec3( mix( mix( ${f(V.carTone)}, ${f(V.window)}, carPane ), 0.1, carLine ) );
+viewTone = mix( viewTone, vec3( ${f(V.carSide)} ), carSide );
+viewTone = mix( viewTone, carTone, carFace );
+// far off the detail goes to its mean; a soft sheen of the roof's light lies over it, stronger up the pane and toward grazing
+float viewNear = 1.0 - smoothstep( 0.04, 0.1, fwidth( vCaseUv.y ) );
+viewTone = mix( vec3( 0.62 ), viewTone, viewNear );
+float viewSheen = ${f(V.sheen)} * ( 0.6 + 0.8 * smoothstep( 1.0, viewH, vCaseUv.y ) ) + 0.3 * pow( 1.0 - viewIn / length( viewRay ), 4.0 );
+diffuseColor.rgb *= viewTone + viewSheen;
+float viewGlow = mix( 1.0, mix( mix( 1.0, 0.25, viewFrame ) * mix( 1.0, 0.5, viewSteel ), mix( mix( 0.62, 1.25, carPane ), 0.3, carLine ), carFace ), viewNear );
+// waverley-case-view-end
 // waverley-case-interior-begin
 if ( uWinNight > 0.003 ) {
   float caseFace = mod( floor( vCaseUv.x ), 4.0 );
@@ -769,6 +929,7 @@ if ( uWinNight > 0.003 ) {
   float casePane = caseFace * 4.0 + step( 0.5, caseT ) + 2.0 * step( ${f(I.transom)}, caseY );
   caseLight *= ${f(1-I.paneVary/2)} + ${f(I.paneVary)} * fract( sin( casePane * 12.9898 + caseH * 78.233 ) * 43758.5453 );
   caseLight *= step( caseY, caseH - 0.01 );
+  caseLight *= viewGlow; // wave 35: the car's panes bright, its doors and the frames dim (WAVERLEY_W35_CASE)
   diffuseColor.rgb = mix( diffuseColor.rgb, vec3( dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ) ), ${f(WAVERLEY_W26_CASE_NIGHT.grey)} * uWinNight );
   diffuseColor.rgb *= mix( 1.0, ${f(WAVERLEY_W26_CASE_NIGHT.glass)}, uWinNight );
   float casePaneT = caseY < ${f(I.transom)} ? caseY / ${f(I.transom)} : clamp( ( caseY - ${f(I.transom)} ) / max( caseH - ${f(I.transom)}, 0.1 ), 0.0, 1.0 );
@@ -777,7 +938,7 @@ if ( uWinNight > 0.003 ) {
 }
 // waverley-case-interior-end`);
  };
- m.customProgramCacheKey=()=>key+'+waverley-footbridge-case-interior';
+ m.customProgramCacheKey=()=>key+'+waverley-footbridge-case-interior-w35';
  return m;
 }
 /** Wave 23 pass 3 (w23 footbridge p1 cmp score: "no spill onto the floor"): the lit cases' spill, as the platform pendants' pools
