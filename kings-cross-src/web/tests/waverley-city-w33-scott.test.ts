@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import * as City from '../src/waverley-city.ts';
-import {scottSoot,SCOTT_W30} from '../src/waverley-city.ts';
+import {scottSoot,SCOTT_W30,SCOTT_W26} from '../src/waverley-city.ts';
 
 type W33={knee:number;slope:number;up:readonly number[];lower:readonly number[];grain:{cell:number;stretch:number};weatherStretch:number};
 const w33=()=>{const W=(City as unknown as {SCOTT_W33?:W33}).SCOTT_W33;assert.ok(W,'SCOTT_W33');return W;};
@@ -21,13 +21,16 @@ test('W33 C2 tone: by day the light over the knee rolled off after the tone map,
  assert.ok(i>s.indexOf('#include <tonemapping_fragment>')&&i<s.indexOf('#include <colorspace_fragment>'),'after the tone map, before the colour space');
  assert.ok(s.includes(`float kf = ky > ${f(W.knee)} ? ( ${f(W.knee)} + ( ky - ${f(W.knee)} ) * ${f(W.slope)} ) / ky : 1.0;`),'a soft knee');
  assert.ok(s.includes('gl_FragColor.rgb *= mix( 1.0, kf, ka * kday );')&&s.includes('float kday = 1.0 - clamp( uScottNight, 0.0, 1.0 );'),'by day only');
- const T=SCOTT_W30.trim;assert.ok(s.includes(`ka = 1.0 - smoothstep( ${f(T[0])}, ${f(T[1])}, vColor.g )`),'the arrises (SCOTT_W30.trim) kept lit');
+ const A=(W as W33&{arris:readonly number[]}).arris;assert.ok(A&&A[0]>SCOTT_W26.coping&&A[1]<SCOTT_W26.arris&&SCOTT_W30.trim[2]>SCOTT_W26.arris,'between the copings and the arrises');
+ assert.ok(s.includes(`ka = 1.0 - smoothstep( ${f(A[0])}, ${f(A[1])}, vColor.g )`),'the arrises (SCOTT_W26.arris) kept lit, not the copings (pass 1b)');
  for(const o of [{from:21.11,to:38,fade:46,tip:50,foot:21.11,axis:[1,2]},{from:1,to:2}])assert.ok(!frag(o).includes('float ky ='),'not on the other stone callers');
 });
 
 test('W33 C2 grain: under the canopy walk, by day, the soot and weathering redrawn on near-square cells, the tones kept',()=>{
  const W=w33();
  assert.ok(W.grain.cell<=.7&&W.grain.stretch<=2&&W.weatherStretch<=1.5,'near-square cells');
+ const amp=(W.grain as {amp?:number}).amp;assert.ok(amp!==undefined&&amp>0&&amp<=.6,'at a gentler contrast than the old streaks (pass 1b: full contrast read leopard-spotted)');
+ assert.ok(frag(full).includes(`mix( 0.5, scottNoise( vec3( vScottW.x / ${f(W.grain.cell)}`),'the fine soot cells drawn toward the middle');
  assert.ok(W.lower[0]<W.lower[1]&&W.lower[1]<=21.11,'under the canopy walk (21.11 m)');
  const s=frag(full);
  assert.ok(s.includes(`vScottW.y / ${f(W.grain.cell*W.grain.stretch)}`),'the finer soot cells');

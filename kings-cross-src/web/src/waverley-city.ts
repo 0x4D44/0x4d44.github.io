@@ -2372,7 +2372,11 @@ export const SCOTT_W32={walk:{side:.6,rise:1.8,edge:.3},pale:.8,dark:1.12} as co
  *    near-square cells: the soot's on `grain.cell` m stretched `grain.stretch` times, the weathering's stretched `weatherStretch`
  *    times; the same tones and mix, so the median holds (each face multiplied by the ratio of the new pattern to the old).
  *  ASSUMED, measured against R-wv3-b by ratio to the Balmoral in the same frame. */
-export const SCOTT_W33={knee:.075,slope:.4,up:[.5,.8],lower:[19,21],grain:{cell:.6,stretch:1.5},weatherStretch:1.2} as const;
+/** Pass 1b (the s1 capture: the base box's median 52 to 59 and the lower piers a leopard-spotted mottle, x 690-735 y 450-600, the
+ *  square cells at the old streaks' full contrast; the ledge bands, x 600-680 y 300-330, p90 111 to 110, their coping fronts kept
+ *  lit as trim): the new cells' noise drawn `grain.amp` of the way from its middle (0.5), the soot's and the weathering's; the knee
+ *  spares the arrises (vertex colour over `arris`, SCOTT_W26.arris 1.35) only, not the copings (1.17); `knee` 0.075 to 0.068. */
+export const SCOTT_W33={knee:.068,slope:.4,up:[.5,.8],arris:[1.25,1.3],lower:[19,21],grain:{cell:.6,stretch:1.5,amp:.5},weatherStretch:1.2} as const;
 /** W20 C2 (318381d5 baselines, both city scorers: from wv-scott-monument the buttresses end in plain prisms and thin spikes, the plinth,
  *  x 635-690 y 595-625, a plain dark box; R-wv3-b's buttresses rise off a stepped platform, every pinnacle crocketed and finialled):
  *  (pass 2: the slim shafts' and lesser pinnacles' crockets withdrawn, invisible from the frozen view, the w20 p1 landing scorer) each buttress base (the `baseHeight` m OSM blocks under `baseMax` m2) stands in `steps`, each
@@ -2603,20 +2607,20 @@ function scottW32Tone():string{const W=SCOTT_W32,S=SCOTT_SOOT,f=(v:number)=>v.to
 /** W33 C2 gap 2: under the canopy walk, by day, the soot's and the weathering's streaks redrawn on near-square cells (SCOTT_W33).
  *  Needs vScottW (and scottUp, the W17 evening's share, when `evened`: where it evens the soot, the swap eases off). */
 function scottW33Grain(base:number,evened:boolean):string{const W=SCOTT_W33,S=SCOTT_SOOT,Q=SCOTT_W29,P=SCOTT_W32,f=(v:number)=>v.toFixed(3);
- const sootT=(cell:number,stretch:number)=>`smoothstep( ${f(S.mid-S.contrast/2)}, ${f(S.mid+S.contrast/2)}, clamp( 0.55 * scottNoise( vec3( vScottW.x / ${f(cell)}, vScottW.y / ${f(cell*stretch)}, vScottW.z / ${f(cell)} ) ) + 0.45 * scottNoise( vScottW / ${f(S.patch)} + 3.1 ), 0.0, 1.0 ) )`;
+ const sootT=(cell:number,stretch:number,amp=1)=>`smoothstep( ${f(S.mid-S.contrast/2)}, ${f(S.mid+S.contrast/2)}, clamp( 0.55 * ${amp<1?`mix( 0.5, scottNoise( vec3( vScottW.x / ${f(cell)}, vScottW.y / ${f(cell*stretch)}, vScottW.z / ${f(cell)} ) ), ${f(amp)} )`:`scottNoise( vec3( vScottW.x / ${f(cell)}, vScottW.y / ${f(cell*stretch)}, vScottW.z / ${f(cell)} ) )`} + 0.45 * scottNoise( vScottW / ${f(S.patch)} + 3.1 ), 0.0, 1.0 ) )`;
  const sootC=(t:string)=>`mix( vec3( ${S.dark.map(f).join(', ')} ), vec3( ${S.warm.map(f).join(', ')} ), ${t} ) * mix( ${f(P.dark)}, ${f(P.pale)}, ${t} )`;
- const weather=(stretch:number)=>`mix( ${f(Q.weather[0])}, ${f(Q.weather[1])}, smoothstep( 0.2, 0.8, scottNoise( vScottW / vec3( ${f(Q.cell)}, ${f(Q.cell*stretch)}, ${f(Q.cell)} ) + 19.7 ) ) )`;
+ const weather=(stretch:number,amp=1)=>`mix( ${f(Q.weather[0])}, ${f(Q.weather[1])}, smoothstep( 0.2, 0.8, ${amp<1?`mix( 0.5, scottNoise( vScottW / vec3( ${f(Q.cell)}, ${f(Q.cell*stretch)}, ${f(Q.cell)} ) + 19.7 ), ${f(amp)} )`:`scottNoise( vScottW / vec3( ${f(Q.cell)}, ${f(Q.cell*stretch)}, ${f(Q.cell)} ) + 19.7 )`} ) )`;
  return `{ float gday = 1.0 - clamp( uScottNight, 0.0, 1.0 );
  float gk = gday * ( 1.0 - smoothstep( ${f(base+W.lower[0])}, ${f(base+W.lower[1])}, vScottW.y ) )${evened?' * ( 1.0 - clamp( scottUp, 0.0, 1.0 ) )':''};
  float gt0 = ${sootT(S.cell,S.streak)};
- float gt1 = ${sootT(W.grain.cell,W.grain.stretch)};
+ float gt1 = ${sootT(W.grain.cell,W.grain.stretch,W.grain.amp)};
  float gq = 1.0 - smoothstep( ${f(Q.fade[0])}, ${f(Q.fade[1])}, length( fwidth( vScottW ) ) );
  float gw0 = mix( 1.0, ${weather(Q.stretch)}, gq );
- float gw1 = mix( 1.0, ${weather(W.weatherStretch)}, gq );
+ float gw1 = mix( 1.0, ${weather(W.weatherStretch,W.grain.amp)}, gq );
  diffuseColor.rgb *= mix( vec3( 1.0 ), ( ${sootC('gt1')} * gw1 ) / max( ${sootC('gt0')} * gw0, vec3( 0.01 ) ), gk ); }
 `;}
-/** W33 C2 gap 1: by day, after the tone map, the light over SCOTT_W33.knee rolled off on every face but the upright arrises. Needs vScottN. */
-function scottW33Knee():string{const W=SCOTT_W33,T=SCOTT_W30.trim,f=(v:number)=>v.toFixed(3);
+/** W33 C2 gap 1: by day, after the tone map, the light over SCOTT_W33.knee rolled off on every face but the upright arrises (pass 1b: not the copings). Needs vScottN. */
+function scottW33Knee():string{const W=SCOTT_W33,T=[W.arris[0],W.arris[1],SCOTT_W30.trim[2],SCOTT_W30.trim[3]],f=(v:number)=>v.toFixed(3);
  return `
 { float kday = 1.0 - clamp( uScottNight, 0.0, 1.0 );
  float ka = 1.0;
