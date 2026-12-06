@@ -85,13 +85,13 @@ export const WAVERLEY_W8_ARCADE={pilaster:.36,sill:4.1,course:.14,ring:.16,ringW
 export const WAVERLEY_W12_FLAGS={base:150,red:-4,blue:4} as const;
 // Wave 25 (station baselines 023634bf, s2 S3 item 2: "the flags are still evenly jointed and clean at distance"): `joint` 10 -> 7 levels,
 // inside wave 7's pinned 6-12, so the joints' grid fades sooner into the flags at distance. ASSUMED.
-export const WAVERLEY_W7_PAVING={flagSpread:2,joint:7,blister:['#ada27f','#c0b693','#837a5d'] as const,bed:.03,coperShadow:.3} as const; // wave 35: coperShadow .21 -> .3 (WAVERLEY_W35_FACE)
+export const WAVERLEY_W7_PAVING={flagSpread:2,joint:7,blister:['#ada27f','#c0b693','#837a5d'] as const,bed:.03,coperShadow:.26} as const; // wave 35: coperShadow .21 -> .26 (WAVERLEY_W35_FACE)
 /** Wave 35 (station baselines 27fa62cf, S3, both scorers: "faces are large clean blocks", wv-platform-5-west x 0-560 y 440-620; R-wv1-b has
  *  an overhanging lip with deep shadow, a pipe run and grime): painted into the coursing map, depths in metres under the deck. `veil` a
  *  brake-dust wash over the blocks and their beds; `soot` uneven blots on it; `fade` how far the coper's shadow (WAVERLEY_W7_PAVING.coperShadow)
  *  takes to clear; `pipe` its centre's depth and radius, a strap every `strap` m, a collar every `collar` m (both whole to the tile).
  *  MEASURED on R-wv1-b, in memory: the shaded face p50 about 28-32, the pipe 60-120, the lit coper about 180. Sizes ASSUMED off it. */
-export const WAVERLEY_W35_FACE={veil:'rgba(30,27,25,0.50)',soot:26,fade:.13,pipe:{at:.6,r:.055,strap:1.8,collar:4.8}} as const;
+export const WAVERLEY_W35_FACE={veil:'rgba(44,40,37,0.34)',soot:26,fade:.16,pipe:{at:.6,r:.055,strap:1.8,collar:4.8}} as const;
 type Ctx=CanvasRenderingContext2D;
 const PAINT:Record<StationTextureName,(g:Ctx,w:number,h:number)=>void>={
  cassettes(g,w,h){
@@ -239,17 +239,17 @@ const PAINT:Record<StationTextureName,(g:Ctx,w:number,h:number)=>void>={
   // Wave 35 (WAVERLEY_W35_FACE): brake dust over the blocks, sooty blots, then the pipe with its own shadow on the wall.
   const W35=WAVERLEY_W35_FACE,P=W35.pipe,D=(d:number)=>h-d*mh;
   g.fillStyle=W35.veil;g.fillRect(0,0,w,h);
-  for(let k=0;k<W35.soot;k++){const bw=(.4+random()*1.4)*px,bh=(.2+random()*.5)*mh,x=random()*w,y=D(.3+random()*.8),a=.18+random()*.25;
+  for(let k=0;k<W35.soot;k++){const bw=(.4+random()*1.4)*px,bh=(.2+random()*.5)*mh,x=random()*w,y=D(.3+random()*.8),a=.08+random()*.17;
    for(const o of [0,-w,w]){g.save();g.translate(x+o,y);g.scale(bw,bh);const b=g.createRadialGradient(0,0,0,0,0,1);b.addColorStop(0,`rgba(14,12,11,${a.toFixed(2)})`);b.addColorStop(1,'rgba(14,12,11,0)');g.fillStyle=b;g.fillRect(-1,-1,2,2);g.restore();}}
   {const y0=D(P.at-P.r),y1=D(P.at+P.r),tall=y0-y1;// canvas rows run down the wall: y0 (the pipe's top) is the larger
-   const cast=g.createLinearGradient(0,y1,0,y1-.16*mh);cast.addColorStop(0,'rgba(8,7,6,0.85)');cast.addColorStop(1,'rgba(8,7,6,0)');g.fillStyle=cast;g.fillRect(0,y1-.16*mh,w,.16*mh);
+   const cast=g.createLinearGradient(0,y1,0,y1-.16*mh);cast.addColorStop(0,'rgba(16,14,12,0.6)');cast.addColorStop(1,'rgba(8,7,6,0)');g.fillStyle=cast;g.fillRect(0,y1-.16*mh,w,.16*mh);
    const tube=(top:number,bottom:number)=>{const t=g.createLinearGradient(0,top,0,bottom);t.addColorStop(0,'#8d867a');t.addColorStop(.25,'#b9b1a2');t.addColorStop(.6,'#7d766a');t.addColorStop(1,'#2c2823');return t;};
    g.fillStyle=tube(y0,y1);g.fillRect(0,y1,w,tall);
    for(let k=0;k<14;k++){const x=random()*w,len=(.3+random()*1.2)*px;g.fillStyle=`rgba(40,30,22,${(.15+random()*.25).toFixed(2)})`;for(const o of [0,-w,w])g.fillRect(x+o,y1,len,tall);}// rust and dirt along it
    const c=.016*mh;g.fillStyle=tube(y0+c,y1-c);for(let m=P.collar/2;m<WAVERLEY_STATION_TEXTURES.coursing.tile[0];m+=P.collar)g.fillRect((m-.07)*px,y1-c,.14*px,tall+2*c);
    g.fillStyle='#1f1c19';for(let m=P.strap/2;m<WAVERLEY_STATION_TEXTURES.coursing.tile[0];m+=P.strap)g.fillRect((m-.03)*px,y1-.03*mh,.06*px,tall+.1*mh);}
   const solid=WAVERLEY_W7_PAVING.coperShadow*mh,fade=solid+W35.fade*mh;
-  const grad=g.createLinearGradient(0,h,0,h-fade);grad.addColorStop(0,'rgba(12,10,9,1)');grad.addColorStop(solid/fade,'rgba(12,10,9,0.95)');grad.addColorStop(1,'rgba(20,17,15,0)');
+  const grad=g.createLinearGradient(0,h,0,h-fade);grad.addColorStop(0,'rgba(30,27,25,0.95)');grad.addColorStop(solid/fade,'rgba(30,27,25,0.88)');grad.addColorStop(1,'rgba(20,17,15,0)');
   g.fillStyle=grad;g.fillRect(0,h-fade,w,fade);
  },
  cladding(g,w,h){

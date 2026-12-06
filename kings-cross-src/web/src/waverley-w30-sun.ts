@@ -373,10 +373,10 @@ function waverleyW30AddPaving(text:string):string{
  *  a third of them long and narrow (a service trench). `stain`: spills, one to a `cell` m in `share`, up to `r` m, `dark` darker;
  *  `gum`: trodden spots, the same terms. `streak`: scuffs drawn out along the platform, [along, across] m, `dark`. Everything darkens or
  *  stays, so the deck is never paler. Each fades out by pixel footprint. ASSUMED sizes. No loops, textures or triangles. */
-export const WAVERLEY_W35_DECK={along:[.9681,-.2504] as const,patch:{cell:[6.2,2.1] as const,share:.5,tone:[.74,.9] as const,seam:.035,keep:.6},
- stain:{cell:1.15,share:.4,r:.24,dark:.2},gum:{cell:.34,share:.45,r:.026,dark:.3},streak:{size:[3.2,.16] as const,dark:.13},
+export const WAVERLEY_W35_DECK={along:[.9681,-.2504] as const,patch:{cell:[4.6,2] as const,share:.68,tone:[.64,.8] as const,seam:.035,keep:.78},
+ stain:{cell:1.15,share:.45,r:.22,dark:.32},gum:{cell:.34,share:.45,r:.026,dark:.3},streak:{size:[3.2,.16] as const,dark:.09},
  /** after dark: the linear tone in place of the flags', about their mean there so the floor's night level holds (ASSUMED from the map's factors) */
- night:[.25,.272,.33] as const} as const;
+ night:[.29,.315,.383] as const} as const;
 /** `w35Deck(p, px)`: the share of the asphalt's tone kept at world plan point `p`, `px` the pixel's footprint (m). Uses flagWearHash, flagWearNoise. */
 export const WAVERLEY_W35_DECK_GLSL=(()=>{const D=WAVERLEY_W35_DECK,P=D.patch,[ax,az]=D.along;return `// waverley-w35-deck-begin
 float w35Spot(vec2 q, float cell, float share, float r, float px) {
@@ -398,7 +398,7 @@ float w35Deck(vec2 p, float px) {
  float a = flagWearHash(i + 17.9);
  float b = flagWearHash(i + 41.3);
  float trench = step(0.67, b);
- vec2 size = mix(vec2(0.45 + 1.3 * a, 0.32 + 0.5 * fract(a * 13.7)), vec2(1.6 + 1.3 * a, 0.17), trench);
+ vec2 size = mix(vec2(0.45 + 1.1 * a, 0.32 + 0.5 * fract(a * 13.7)), vec2(1.3 + 0.8 * a, 0.17), trench);
  vec2 slip = (vec2(fract(h * 37.1), fract(h * 71.9)) - 0.5) * (cell - 2.0 * size - 0.15);
  vec2 l = abs((c - i - 0.5) * cell - slip + 0.04 * (flagWearNoise(q * 2.3) - 0.5));
  float d = max(l.x - size.x, l.y - size.y);
