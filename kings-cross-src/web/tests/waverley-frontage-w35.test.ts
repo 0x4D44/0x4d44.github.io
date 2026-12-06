@@ -12,9 +12,9 @@ import {DERIVATIVES,Glsl,Mat,type Value} from './glsl.ts';
 
 const built=buildWaverleyScene({lighting:false});after(()=>built.dispose());
 const frontage=built.group.getObjectByName('waverley-frontage')!.userData.frontage,P=frontage.P as number,y1=P+BALMORAL_LEVELS.cornice+.6;
-const hotel=frontage.hotel as {attic:AtticEdge[];pavilion:number[];corners:{west:number[]}},lead=rgb(BALMORAL_COLOURS.lead),pane=rgb(BALMORAL_COLOURS.pane),stone=rgb(BALMORAL_COLOURS.stone),wall=rgb(A.colour);
+const hotel=frontage.hotel as {attic:AtticEdge[];corners:{west:number[]}},lead=rgb(BALMORAL_COLOURS.lead),pane=rgb(BALMORAL_COLOURS.pane),stone=rgb(BALMORAL_COLOURS.stone),wall=rgb(A.colour),bell=rgb(A.dome.colour);
 const luma=(c:readonly number[])=>.2126*c[0]!+.7152*c[1]!+.0722*c[2]!;
-const code=balmoralStone35('1.0',{P,y1,edges:hotel.attic,west:hotel.corners.west,axis:hotel.pavilion,dome:BALMORAL_LEVELS.westDome,lead,pane}).split('// balmoral-stone-35-begin')[1]!.split('// balmoral-stone-35-end')[0]!.replace(/^\s*#.*$/gm,'').replaceAll('hemisphereLights[0].skyColor','sky');
+const code=balmoralStone35('1.0',{P,y1,edges:hotel.attic,west:hotel.corners.west,dome:BALMORAL_LEVELS.westDome,lead,pane}).split('// balmoral-stone-35-begin')[1]!.split('// balmoral-stone-35-end')[0]!.replace(/^\s*#.*$/gm,'').replaceAll('hemisphereLights[0].skyColor','sky');
 const run=(col:readonly number[],n:readonly number[],at:readonly number[],o:{albedo?:readonly number[];sky?:number}={})=>{DERIVATIVES.width=.002;
  const s=o.sky??.7,vars:Record<string,Value>={diffuseColor:[...o.albedo??col,1],totalEmissiveRadiance:[0,0,0],vColor:[...col],vNormal:[...n],viewMatrix:new Mat(4,[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]),cameraPosition:[...at],vViewPosition:[0,0,0],sky:[s,s,s]};
  new Glsl('').run(code,{vars});return [(vars.diffuseColor as number[]).slice(0,3),vars.totalEmissiveRadiance as number[]] as const;};
@@ -47,12 +47,13 @@ test('wave 35 F1: an arched window between each two dormers, its glass lit; plai
 test('wave 35 F1: both Mound domes stone: the west one\'s lead turned tan by day, a stone one over the south-west corner, no can through it',()=>{
  const w=hotel.corners.west,at=[w[0]!-3,P+35,w[1]!],cold=[.14,.15,.17],[c]=run(lead,[-.8,.6,0],at,{albedo:cold});
  assert.ok(c[0]!>1.15*c[2]!&&luma(c)>.7*luma(cold));
+ {const [d,em]=run(bell,[-.8,.6,0],on(hotel.attic[0]!,4,6,-2));assert.ok(d[0]!>1.15*d[2]!&&luma(d)<.13&&luma(em)>0,'the south-west one the same tone');}
  assert.deepEqual([...run(lead,[-.8,.6,0],[w[0]!+30,P+50,w[1]!],{albedo:cold})[0]],cold,'the tower\'s lead kept');
  const g=(built.group.getObjectByName('waverley-frontage-structure') as THREE.Mesh).geometry,p=g.getAttribute('position'),col=g.getAttribute('color'),e=hotel.attic[0]!;
  const near=(i:number,s:number,o:number,r:number)=>Math.hypot(p.getX(i)-(e.a[0]+e.along[0]*s-e.n[0]*o),p.getZ(i)-(e.a[1]+e.along[1]*s-e.n[1]*o))<r;
  const can=rgb(0x7a6a5c);let ring=0;
  for(let i=0;i<p.count;i++){if(!near(i,4,4,3.6))continue;
-  if(Math.abs(p.getY(i)-y1-5.7)<1e-3&&Math.abs(col.getX(i)-lead[0]!)<1e-3)ring++;
+  if(Math.abs(p.getY(i)-y1-5.7)<1e-3&&Math.abs(col.getX(i)-bell[0]!)+Math.abs(col.getZ(i)-bell[2]!)<1e-3)ring++;
   assert.ok(Math.hypot(col.getX(i)-can[0]!,col.getY(i)-can[1]!,col.getZ(i)-can[2]!)>1e-3,'a can in the dome');}
  assert.ok(ring>=A.dome.sides*2,`${ring}`);
 });
@@ -64,7 +65,7 @@ test('wave 35 F6: the Mound\'s pale bands come down toward the wall, in order; d
 });
 
 test('wave 35: by day only; the night program keeps its bytes',()=>{
- for(const [col,n] of [[stone,[-1,0,0]],[wall,[-1,0,0]],[pane,[-1,0,0]],[lead,[-1,0,0]]] as const){const [c,e]=run(col,n,[hotel.corners.west[0]!-3,P+35,hotel.corners.west[1]!],{sky:.05});assert.deepEqual([...c],[...col]);assert.deepEqual([...e],[0,0,0]);}
+ for(const [col,n] of [[stone,[-1,0,0]],[wall,[-1,0,0]],[pane,[-1,0,0]],[lead,[-1,0,0]],[bell,[-1,0,0]]] as const){const [c,e]=run(col,n,[hotel.corners.west[0]!-3,P+35,hotel.corners.west[1]!],{sky:.05});assert.deepEqual([...c],[...col]);assert.deepEqual([...e],[0,0,0]);}
  const m=(built.group.getObjectByName('waverley-frontage-structure') as THREE.Mesh).material as THREE.Material;
  const text=(level:number)=>{WAVERLEY_REAR_COLUMN_NIGHT.level.value=level;const s={vertexShader:THREE.ShaderLib.lambert.vertexShader,fragmentShader:THREE.ShaderLib.lambert.fragmentShader,uniforms:{}};
   try{m.onBeforeCompile(s as never,undefined as never);return s.fragmentShader;}finally{WAVERLEY_REAR_COLUMN_NIGHT.level.value=0;}};

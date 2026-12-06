@@ -1440,7 +1440,7 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
    }
   }
  }
- const attic=atticW35(b.paint,roof,y1,(y2-y1)/L.mansardInset,L.bay,stone,frieze,lead);// wave 35: the Mound fronts' stone attic and dome
+ const attic=atticW35(b.paint,roof,y1,(y2-y1)/L.mansardInset,L.bay,stone,frieze);// wave 35: the Mound fronts' stone attic and dome
  // wave 33 (F1, s1 fe31e32c: from wv-overview the roof inside the mansard ring a near-white slab, x 593-655 y 258-295): the deck took
  // cap()'s default white; it is laid in the mansard's slate (one face, as before), its stored normal leaned as the gable wings' slates
  // (GABLE_WING.ny), so the night's slate rule (normal.y under 0.6) keeps the flood off it
@@ -1774,5 +1774,5 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
  // shaft and its lamps keep their heights)
  neTurretWindows(b,ne,P,ring);
  revolve(b.paint,ne[0],ne[1],NE_TURRET.cap.map(([r,y])=>[r,P+L.cornice+y] as [number,number]),8,lead,Math.PI/8);
- return {features,attic,pavilion,corners:{west,ne},bayGables,oriels,stacks,splays,towerStacks:[] as {min:[number,number];max:[number,number]}[]};
+ return {features,attic,corners:{west,ne},bayGables,oriels,stacks,splays,towerStacks:[] as {min:[number,number];max:[number,number]}[]};
 }
