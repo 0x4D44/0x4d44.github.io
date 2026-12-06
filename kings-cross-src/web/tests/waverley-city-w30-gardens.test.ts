@@ -28,14 +28,17 @@ test('W30 C6: by day the crag\'s light toward R-wv3-a\'s hue (less red, less blu
 });
 
 test('W30 C6: deep clefts on the steep faces, kept out of the fill and faded far off; the shelves\' lips quieter and broken; the west ramp near the rock',()=>{
- const B=X(C.CASTLE_BASALT) as {gully?:{cell:number;width:readonly number[];tone:number};lip:number;grade:number;lipBreak?:number;ramp:{joint:number;amp:number};scrub:{topRock:number};far:readonly number[]};
+ const B=X(C.CASTLE_BASALT) as {gully?:{cell:number;width:readonly number[];tone:number;toneHi:number;east:number};lip:number;grade:number;lipBreak?:number;ramp:{joint:number;amp:number};scrub:{topRock:number};far:readonly number[]};
  assert.ok(B.gully&&B.gully.cell>=8&&B.gully.tone<=.35&&B.gully.width[1]*B.gully.cell>=1.5,'CASTLE_BASALT.gully: a cleft some metres wide every few columns, dark');
  assert.ok(B.lip<=.15&&B.grade<=.06&&B.lipBreak,'quieter lips and grade');
  assert.ok(B.ramp.joint>=.75&&B.ramp.amp<=.15&&B.scrub.topRock>=.8,'the ramp near the rock beside it');
  for(const name of ['waverley-castle-crag','waverley-ground-cover']){const fs=fsOf(name);
   assert.ok(fs.includes('float castleBasaltGully( float u, float y )'),`${name}: the cleft`);
   assert.ok(fs.includes(`float gully = steepK*( 1.0 - smoothstep( ${B.far[0].toFixed(1)}, ${B.far[1].toFixed(1)}, length( w - cameraPosition ) ) )*`),`${name}: steep faces, near only`);
-  assert.ok(fs.includes(`rock *= mix( 1.0, ${B.gully.tone.toFixed(2)}, gully );`)&&fs.includes('max( max( c.y, rec ), gully )'),`${name}: dark and unlit`);
+  assert.ok(fs.includes(`rock *= mix( 1.0, mix( ${B.gully.tone.toFixed(2)}, ${B.gully.toneHi.toFixed(2)}, castleBasaltNoise(`)&&fs.includes('max( max( c.y, rec ), gully )'),`${name}: dark, its core varying, and unlit`);
+  // pass 2 (landing scorer, w30 p1: parallel-sided bars with rounded tops; a bar on the slab under the west curtain): tapered, ragged, not on the slab
+  assert.ok(fs.includes(')*on, 1e-4 );')&&fs.includes('gd += 0.6*gw*( castleBasaltNoise('),`${name}: each cleft tapers to its run's ends, its edge ragged`);
+  assert.ok(fs.includes(`gully *= 1.0 - smoothstep( ${(B.gully.east-4).toFixed(1)}, ${(B.gully.east+4).toFixed(1)}, w.x );`)&&B.gully.east<-590,`${name}: none on the slab`);
   assert.ok(fs.includes(`lip *= smoothstep( 0.0, 0.35, min( cf, 1.0 - cf ) )*smoothstep( 0.35, 0.65, castleBasaltNoise( vec3( u/${B.lipBreak.toFixed(2)},`),`${name}: lips eased and broken`);}
 });
 
