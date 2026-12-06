@@ -801,11 +801,22 @@ export function segHead(hw:number,h:number):[number,number][]{
 }
 /** An attic window on a gable face o m proud of plan point m: a pale stone frame round the glass, a mullion and a sill (wave 5, F1: the
  *  gables' windows were bare black squares; R-wv2-a2, R-wv2-b; ASSUMED 0.15 m frame). */
+/** Wave 33 (F6/F1, both frontage baselines fe31e32c: torn panes from the Mound, x 75-92 y 185-205 and x 210-225 y 180-202): z-fighting. The
+ *  captures' near plane is 0.1 m, so a 24-bit depth step at the Mound eye's 330 m is about 6.5 cm, and the panes stood 2-3 cm before their
+ *  faces (10 cm still tore). On the faces the Mound sees (moundFace) a pane is one front face `proud` m off, and the attic window's bar is
+ *  the dressing left showing between two leaves, `bar` m, not a third layer. The street fronts keep their boxes. ASSUMED sizes. */
+export const PANE_PROUD_W33={proud:.3,bar:.12} as const;
+const moundFace=(n:V3)=>n[0]<-.5||n[2]>.5;
+/** One pane face `hw` by `hh` (half sizes) about c, facing n. */
+function paneFace(b:BalmoralBatches,c:V3,along:V3,n:V3,hw:number,hh:number){
+ b.paint.poly([[-hw,-hh],[hw,-hh],[hw,hh],[-hw,hh]].map(([x,y])=>[c[0]+along[0]*x!,c[1]+y!,c[2]+along[2]*x!] as V3),undefined,{facing:n,normal:n,color:C(BALMORAL_COLOURS.pane)});
+}
 function atticWindow(b:BalmoralBatches,m:V3,along:V3,n:V3,o:number,y:number,hw:number,hh:number){
  const q=(x:number,oo:number,yy:number):V3=>[m[0]+along[0]*x+n[0]*oo,yy,m[2]+along[2]*x+n[2]*oo],up:V3=[0,1,0],dress=C(BALMORAL_COLOURS.cornice);
  obox(b.paint,q(0,o,y),along,up,n,[hw+.15,hh+.15,.02],dress);
- obox(b.paint,q(0,o+.03,y),along,up,n,[hw,hh,.02],C(BALMORAL_COLOURS.pane));
- obox(b.paint,q(0,o+.06,y),along,up,n,[.05,hh,.02],dress);
+ if(moundFace(n)){const D=PANE_PROUD_W33,w=(hw-D.bar/2)/2;for(const sd of [-1,1])paneFace(b,q(sd*(hw-w),o+.02+D.proud,y),along,n,w,hh);}
+ else{obox(b.paint,q(0,o+.03,y),along,up,n,[hw,hh,.02],C(BALMORAL_COLOURS.pane));
+  obox(b.paint,q(0,o+.06,y),along,up,n,[.05,hh,.02],dress);}
  obox(b.paint,q(0,o+.08,y-hh-.12),along,up,n,[hw+.25,.08,.1],dress);
 }
 /** Wave 14 (F1, both frontage baselines 7f37b527: wv-balmoral-east-end x 275-300 y 450-610, on the North Bridge front the window heads, 0.8 m
@@ -1017,6 +1028,10 @@ export const VOLUTE_W30={split:2,eye:.4,eyeSides:6} as const;
  *  the outline is a snail with the open quarter notched in under it, not a disc; the eye `eye` of wave 30's, so the last turn shows
  *  round it. No new triangles. ASSUMED. */
 export const VOLUTE_W32={spiral:.45,eye:.75} as const;
+/** Wave 33 (F1, both frontage baselines fe31e32c: the volutes read as discs, east end x 440-560 y 270-350): on the street fronts the
+ *  curl's band `band` of its width, over an octagon `back` of the radius in a sooted `ground` behind it (pass 2's near-black read as
+ *  black coils), so a pale spiral stands on shade. ASSUMED. */
+export const VOLUTE_W33={back:1.06,band:.65,proud:.3,ground:0x6b5e4d} as const;
 /** The volutes of a stepped outline (dutchGable's half and ledges, relative heights): [centre across, centre height, radius] each, at
  *  the foot of each scroll, none where a sight-line cap has cut the tier above. */
 function scrollsOf(half:readonly [number,number][],ledges:readonly number[]):[number,number,number][]{
@@ -1038,13 +1053,14 @@ function gableScrolls(b:BalmoralBatches,scrolls:readonly [number,number,number][
  for(const [cx,y,rs] of scrolls){const cy=P+y;
   for(const sd of sides){const at=(a:number,rr:number,o:number)=>face(sd*(cx+rr*Math.cos(a*d)),o,cy+rr*Math.sin(a*d));
    // pass 2: three quads of band, the eye, and the underside of its lowest turn (normal 60 degrees down); open inboard and under
-   const A=G.curl.edges,w=G.curl.band,V=VOLUTE_W30;
+   const A=G.curl.edges,street=n[2]<-.8||n[0]>.8,w=street?G.curl.band.map(v=>v*VOLUTE_W33.band):G.curl.band,V=VOLUTE_W30;
    // wave 30 (VOLUTE_W30): each quarter of the band split in `split`, so the curl's outline reads round, not square
    // wave 32 (VOLUTE_W32): the band winds in, its outer edge `spiral` of the radius smaller at its end than at its start
    const R=(k:number,t:number)=>rs*(1-VOLUTE_W32.spiral*(k+t)/3);
    for(let k=0;k<3;k++)for(let j=0;j<V.split;j++){const t0=j/V.split,t1=(j+1)/V.split,a0=A[k]!+(A[k+1]!-A[k]!)*t0,a1=A[k]!+(A[k+1]!-A[k]!)*t1,w0=w[k]!+(w[k+1]!-w[k]!)*t0,w1=w[k]!+(w[k+1]!-w[k]!)*t1,r0=R(k,t0),r1=R(k,t1);
     b.paint.poly([at(a0,r0*(1-w0),G.proud),at(a1,r1*(1-w1),G.proud),at(a1,r1,G.proud),at(a0,r0,G.proud)],undefined,k===0?{normal:unit([n[0],n[1]+G.lit.tip,n[2]]),color:dress}:{normal:n,color:dress});}
    const e=rs*V.eye*VOLUTE_W32.eye;b.paint.poly(Array.from({length:V.eyeSides},(_,i)=>at(90+i*360/V.eyeSides,e,G.proud*.4)),undefined,{normal:n,color:shade});
+   if(street)b.paint.poly(Array.from({length:8},(_,i)=>at(22.5+i*45,rs*VOLUTE_W33.back,G.proud*VOLUTE_W33.proud)),undefined,{normal:n,color:C(VOLUTE_W33.ground)});
    {const ru=R(2,.5);b.paint.poly([at(A[2]!,ru,0),at(A[3]!,ru,0),at(A[3]!,ru,G.proud),at(A[2]!,ru,G.proud)],undefined,{facing:[0,-1,0],color:shade});}}}// the underside on one radius, its last turn's middle, so it stays turned 60 degrees down
 }
 /** Wave 17 (F1, both frontage baselines 1e96ba5b: from wv-balmoral-east-end, x 300-940 y 210-440, the gables read as stepped stone slabs,
@@ -1305,7 +1321,8 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
     if(street){b.paint.poly([dq(c0,1.0)(-1.2,0,y1),dq(c0,1.0)(1.2,0,y1),dq(c0,1.0)(1.2,0,y1+3.0),dq(c0,1.0)(-1.2,0,y1+3.0)],undefined,{normal:n,color:stone});
      mansardCheeks(b,dq(c0,1.0),1.2,0,2.0,y1,y1+3.0,n,along);}
     else obox(b.paint,[c0[0],y1+1.5,c0[2]],along,[0,1,0],n,[1.2,1.5,1.0],stone);
-    obox(b.paint,[c0[0]+n[0]*1.01,y1+1.45,c0[2]+n[2]*1.01],along,[0,1,0],n,[.75,1.0,.01],pane);
+    if(moundFace(n)){const o=1+PANE_PROUD_W33.proud;paneFace(b,[c0[0]+n[0]*o,y1+1.45,c0[2]+n[2]*o],along,n,.75,1.0);}// wave 33
+    else obox(b.paint,[c0[0]+n[0]*1.01,y1+1.45,c0[2]+n[2]*1.01],along,[0,1,0],n,[.75,1.0,.01],pane);
     for(const side of [-1,1])b.paint.poly([[c0[0]+along[0]*side*1.35+n[0]*1.05,y1+3.0,c0[2]+along[2]*side*1.35+n[2]*1.05],[c0[0]+n[0]*1.05,y1+3.9,c0[2]+n[2]*1.05],[c0[0]-n[0]*1.0,y1+3.9,c0[2]-n[2]*1.0],[c0[0]+along[0]*side*1.35-n[0]*1.0,y1+3.0,c0[2]+along[2]*side*1.35-n[2]*1.0]],undefined,{facing:[along[0]*side,1,along[2]*side],color:slate});
     // a stone pediment over the dormer face (R-wv2-a2: pedimented dormers), a little wider than the cheeks and proud of them
     // wave 12 (F1, the frontage baseline 90b121cd s2: the Mound view's gables and dormers, x 60-530 y 140-215, are plain triangles; R-wv2-b:
@@ -1324,7 +1341,8 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
     if(street){b.paint.poly([dq(c1,.5)(-.6,0,yu-.6),dq(c1,.5)(.6,0,yu-.6),dq(c1,.5)(.6,0,yu+.6),dq(c1,.5)(-.6,0,yu+.6)],undefined,{normal:n,color:stone});
      mansardCheeks(b,dq(c1,.5),.6,0,1.0,yu-.6,yu+.6,n,along);}
     else obox(b.paint,[c1[0],yu,c1[2]],along,[0,1,0],n,[.6,.6,.5],stone);
-    obox(b.paint,[c1[0]+n[0]*.51,yu-.05,c1[2]+n[2]*.51],along,[0,1,0],n,[.36,.42,.01],pane);
+    if(moundFace(n)){const o=.5+PANE_PROUD_W33.proud;paneFace(b,[c1[0]+n[0]*o,yu-.05,c1[2]+n[2]*o],along,n,.36,.42);}// wave 33
+    else obox(b.paint,[c1[0]+n[0]*.51,yu-.05,c1[2]+n[2]*.51],along,[0,1,0],n,[.36,.42,.01],pane);
     for(const side of [-1,1])b.paint.poly([[c1[0]+along[0]*side*.7+n[0]*.55,yu+.6,c1[2]+along[2]*side*.7+n[2]*.55],[c1[0]+n[0]*.55,yu+1.15,c1[2]+n[2]*.55],[c1[0]-n[0]*.5,yu+1.15,c1[2]-n[2]*.5],[c1[0]+along[0]*side*.7-n[0]*.5,yu+.6,c1[2]+along[2]*side*.7-n[2]*.5]],undefined,{facing:[along[0]*side,1,along[2]*side],color:slate});
     b.paint.poly(segHead(.72,.5).map(([x,y])=>[c1[0]+along[0]*x+n[0]*.56,yu+.6+y,c1[2]+along[2]*x+n[2]*.56] as V3),undefined,{normal:n,color:cornice});
     },m,along,street]);
@@ -1380,7 +1398,9 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
    }
   }
  }
- cap(b.paint,inner,()=>y2);
+ // wave 33 (F1, s1 fe31e32c: from wv-overview the roof inside the mansard ring a near-white slab, x 593-655 y 258-295): the deck took
+ // cap()'s default white; it is laid in the mansard's slate (one face, as before)
+ for(const f of THREE.ShapeUtils.triangulateShape(inner.map(p=>new THREE.Vector2(...p)),[]))b.paint.poly(f.map(i=>[inner[i]![0],y2,inner[i]![1]] as V3),undefined,{facing:[0,1,0],color:slate});
  // wave 19 (BALMORAL_W19.upper): the street fronts' upper slate stage, a ridge over the mansard's top, run by run of street edges
  {for(let i=0;i<roof.length;i++){const span=upperSpan(i);if(!span)continue;const j=(i+1)%roof.length,ia=inner[i]!,ic=inner[j]!,{t0,t1,yr}=span;
    const I0=lerp(ia,ic,t0),I1=lerp(ia,ic,t1),M0=lerp(mid[i]!,mid[j]!,t0),M1=lerp(mid[i]!,mid[j]!,t1),B0=lerp(back[i]!,back[j]!,t0),B1=lerp(back[i]!,back[j]!,t1);

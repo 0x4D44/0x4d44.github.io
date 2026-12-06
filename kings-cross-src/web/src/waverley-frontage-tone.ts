@@ -874,8 +874,11 @@ function balmoralTower31(P:number):string{
  *    a near-white lilac 120,99,83 against the lit bows' 90,69,52): where a face is both a street face and a Mound face (a diagonal
  *    facet), wave 31's Mound grey (`BALMORAL_W31.grey.tint`) taken back off and the stone taken to `dark`, the lit bows' tone.
  *    Pass 3 (the p2 capture: the facet 106,86,72, luma 91 against the lit bows' about 73): `dark` 0.45 (was 0.62). */
-export const BALMORAL_W32={pink:{tint:[.95,.97,1.3] as const,grey:.15,from:[.04,.12] as const},
- ashlar:{course:.62,block:1.25,k:.16,fade:[3,5] as const},
+/** Wave 33 (F6, both frontage baselines fe31e32c: the lit east-end stone pink-lilac, x 560-730 y 160-400, and one even tone): `pink` less
+ *  blue and greyer (was .95,.97,1.3 and .15); `ashlar.k` .26 (was .16). R-wv2-a2's wall (x 450-1500 y 250-750) reads hue 215 raw, a dusk
+ *  cast; balanced on its asphalt hue 17-18 and saturation about 0.22-0.26, on its road paint neutral (MEASURED; which neutral is right is ASSUMED). */
+export const BALMORAL_W32={pink:{tint:[.97,.98,1.17] as const,grey:.4,from:[.04,.12] as const},
+ ashlar:{course:.62,block:1.25,k:.26,fade:[3,5] as const},
  soot:{under:[8.2,12.78,16.48,20.08,23.9] as const,dark:.72,reach:1.4},
  mound:{even:.8,split:[19.6,20.4] as const,low:[150,132,111] as const,high:[131,118,106] as const,chroma:1.6,drop:[15.5,20.4] as const,dark:.78,roof:25.0,soot:.9},
  hump:{rise:[26.1,28.5] as const,foot:.95,crown:2.2,turn:.45},
