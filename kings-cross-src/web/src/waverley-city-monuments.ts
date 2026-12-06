@@ -680,6 +680,10 @@ export function castleCrag(b:Batch,pts:readonly Pt[],out:readonly Pt[],ground:Pi
     if(s>0){t=Math.min(Math.max(t+C.minLedge,line(y0)+(kb(50+s)-.5)*2*C.stepJut+col),tb-.5);prof.push([t,y0]);}
     if(last)prof.push([Math.max(t+.3,tb),foot]);
     else{const yb=y1+C.stepLedge;t+=C.stepLean*(y0-yb);prof.push([t,yb]);}}
+   // W33 (own capture c3: the filled slab's treads a dark S-shaped band across it by night): no treads on the sections within CRAG_FAN.plain m of its bend, each
+   // section one straight fall from rim to foot, out or back by its column
+   if(C===CASTLE_CRAG&&!plain&&Math.hypot(p[0]-CRAG_FAN.at[1][0],p[1]-CRAG_FAN.at[1][1])<CRAG_FAN.plain){const [t0,y0]=prof[2],[t1,y1]=prof.at(-1)!;
+    for(let k=3;k<prof.length-1;k++){const f=(y0-prof[k][1])/((y0-y1)||1);prof[k][0]=Math.max(t0,Math.min(t1,t0+(t1-t0)*f+col*Math.min(1,4*f,4*(1-f))));}}
   }else{
    for(const f of [.22,.42,.62,.82])prof.push([edge+(tb-edge)*f+j(5+f*10),lip+(foot-lip)*f+j(6+f*10)]);
    prof.push([tb,foot]);}
@@ -725,7 +729,7 @@ const cragColumn=(p:Pt)=>{const K=CRAG_COLUMNS,h=(k:number)=>cragHash(p[0],p[1],
 /** W33 C6 (both fe31e32c city baselines: the left slab, castle view x 615-690, y 390-445, "inclined strata"). MEASURED (Node, the mesh's
  *  cells): two cells 14 and 15 m wide where the curtain behind bends (at -598, 340), their ledges running diagonally from one
  *  section to the next: the same fan, so the same fill; no scrub clump within `bare` (x, z, m) of them (wave 32's clumps on the face read as saucers). */
-export const CRAG_FAN={gap:10,step:4,row:3,at:[[-582,352],[-598,340]] as readonly Pt[],reach:4,bare:[-595,310,16]} as const;
+export const CRAG_FAN={gap:10,step:4,row:3,at:[[-582,352],[-598,340]] as readonly Pt[],reach:4,bare:[-595,310,16],plain:10} as const;
 /** Wave 17 C1 (city scorer, w16 castle p1: the slab remnant at wv-castle-from-princes-st x 553-602, y 383-440, still (33,36,30), near-
  *  black with a straight edge at x 601, where the crag's lit faces read (50-55,52-54,44-46)): the crag's tone within `full` m (plan) of
  *  `at` (the slab's middle, MEASURED: its faces at -584..-568, 318..329) is lifted by `lift` (linear; pass 1's .6 read (43,46,40)), eased back to the crag's own over `fade`
