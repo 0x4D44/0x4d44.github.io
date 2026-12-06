@@ -770,10 +770,11 @@ export const WAVERLEY_W29_NIGHT={strip:.9,fill:[1.05,.87,.59] as const,moon:WAVE
 // along, at or over its own noon ~106, a flat pink-beige with no falloff): the greyed moon lifted the pale coping's sRGB luma (86 with no
 // lamp, BASE 64), so on the coping's paint (luma over ~0.75; the panels 0.67 and frame 0.3 untouched) the moon and sky keep `copingMoon`
 // 0.4, the band takes 0.08 of the tops' lamp (was 0.4), and the pool is full only to 2 m and gone by 12 m (was 6-16), so it falls off
+// pass 3c own capture br30l: the Calton coping 72-82 luma across the frame (noon 101-116), over the ~60-70 asked: copingMoon 0.3 (was 0.4)
 // pass 3 own capture br30k: with the pool measured round the lantern's foot the near parapet (about 8 m across) fell out of every pool and
 // wv-roof-from-north-bridge's coping went flat (65,62,54 p10 to p90): the distance is taken along the bridge (`axis`, MEASURED from the
 // frame's ends) with the across part at `across` 0.7 (0.5 let the lamp across the road, ~16 m, light the far parapet a third), so the pool falls off along the parapet and still reaches it
-export const NB_PARAPET_NIGHT = { gain: 0.12, upright: 0.22, coping: [0.85, 1.0] as readonly number[], band: 0.08, floor: 0.07, copingMoon: 0.4, pool: [2, 12] as readonly number[], axis: [0.272, 0.962] as readonly number[], across: 0.7, moon: 0.7, colour: [1.0, 0.69, 0.38] } as const;
+export const NB_PARAPET_NIGHT = { gain: 0.12, upright: 0.22, coping: [0.85, 1.0] as readonly number[], band: 0.08, floor: 0.07, copingMoon: 0.3, pool: [2, 12] as readonly number[], axis: [0.272, 0.962] as readonly number[], across: 0.7, moon: 0.7, colour: [1.0, 0.69, 0.38] } as const;
 const NB_PARAPET_NIGHT_GLSL = `
 // north-bridge-parapet-night-begin
 {
