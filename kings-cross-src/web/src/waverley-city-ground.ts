@@ -783,7 +783,7 @@ export const STREET_NEAR={near:[50,80],bare:.25,edge:[.015,.05],crisp:.85,cells:
 /** W30 C3 (both city baselines, 4a847bfc: the Scott path "flat uniform grey with hard edges and no verge"; R-wv3-b's paths carry a
  *  dark cut edge where the turf meets the tarmac): the grass within `verge.width` m of a drawn path's edge takes `verge.tone` (linear),
  *  full in its inner half and eased out over the outer, antialiased over a pixel. ASSUMED width and tone. */
-export const GARDEN_PATHS={box:[-330,-60,-80,160] as const,width:2.5,half:1.15,tone:[.292,.302,.316] as const,grain:{cell:.45,amp:.07},wear:{cell:3.5,amp:.1},edge:{width:.5,lift:.12,cell:1.3,break:5},patch:{cell:11,amp:.1},verge:{width:.4,tone:[.55,.55,.45] as const}} as const;
+export const GARDEN_PATHS={box:[-330,-60,-80,160] as const,width:2.5,half:1.15,tone:[.292,.302,.316] as const,grain:{cell:.45,amp:.07},wear:{cell:3.5,amp:.1},edge:{width:.5,lift:.12,cell:1.3,break:5},patch:{cell:11,amp:.1},verge:{width:.8,tone:[.55,.55,.42] as const}} as const;
 /** Whether a mapped path is one the cover's program draws (GARDEN_PATHS). */
 export const gardenPath=(p:{width:number;line:readonly Pt[]}):boolean=>{const [x0,x1,z0,z1]=GARDEN_PATHS.box;return p.width===GARDEN_PATHS.width&&p.line.every(([x,z])=>x>x0&&x<x1&&z>z0&&z<z1);};
 /** The segments ([ax, az, bx, bz]) of the paths GARDEN_PATHS draws. */
