@@ -855,13 +855,16 @@ export const WAVERLEY_W26_CASE_NIGHT={glass:.8,grey:.4} as const;
  *  cab band has a hard top edge"): after dark only, the cab's light fades out over `cabSoft` m under its roof (was a 0.1 m step) and the
  *  dark roof band's edges soften over `roofSoft` m; and each pane (below or above the transom) shaded from `pane[0]` of its colour at
  *  its foot to `pane[1]` at its head (pass 2, own hall1 capture: 1.14 to 0.92 moved the upper panes only 2-3 levels), a vertical gradient, so the glass reads as glass, not paint. ASSUMED.
- *  Wave 35 (both 27fa62cf baselines: "hard glow cut-off", lift x 100-320, y 480-575): `cabSoft` 0.45 -> 1.25, the light dying up the whole car. */
-export const WAVERLEY_W27_CASE_NIGHT={cabSoft:1.25,roofSoft:.1,pane:[1.3,.82] as readonly number[]} as const;
+ *  Wave 35 (both 27fa62cf baselines: "hard glow cut-off", lift x 100-320, y 480-575): `cabSoft` 0.45 -> 1, the light dying up the whole car. */
+export const WAVERLEY_W27_CASE_NIGHT={cabSoft:1,roofSoft:.1,pane:[1.3,.82] as readonly number[]} as const;
 /** Wave 35, S6 (both 27fa62cf station baselines: "the lift is an opaque two-tone box", wv-footbridge-p11 x 70-340, y 315-660): what stands behind the
  *  glass, traced per pixel through each pane from its UVs (no triangles, no loop), metres: the lift car (half-width `car`, its roof `carTop` up, a pair of
  *  glazed doors) `carIn` behind the glass; guide rails at `rail` either side and the hoist ropes over the car; and the case's far glazing, its
  *  posts, mullion and transom moving with the eye. Tones are shares of the glass's own colour; all ASSUMED (no photo shows a Waverley lift case close to). */
-export const WAVERLEY_W35_CASE={half:F.shaftHalf-.06,car:.82,carIn:.3,carTop:2.35,rail:.98,far:[.78,1.15] as const,carTone:.62,carSide:.36,window:.3,frame:[.05,.11,.08] as const,steel:.2,sheen:.16} as const;
+export const WAVERLEY_W35_CASE={half:F.shaftHalf-.06,car:.82,carIn:.3,carTop:2.55,rail:.98,far:[.5,.95] as const,carTone:.22,carSide:.12,window:.8,frame:[.05,.11,.08] as const,steel:.12,sheen:.1,
+ /** By day the pane is lit `even` of the way as if it faced up: what shows through it stands in the shed's light, not on the pane, so a shaded and a
+  *  sunlit face show the same room (own fb1 capture: one face 60 luma, the next 175, still two-tone). */
+ even:.55} as const;
 export function caseGlassMaterial():THREE.MeshLambertMaterial{
  const m=paintMaterial(material('whiteSteel')),before=m.onBeforeCompile,key=m.customProgramCacheKey(),I=WAVERLEY_CASE_INTERIOR,V=WAVERLEY_W35_CASE,f=(v:number)=>v.toFixed(3);
  m.onBeforeCompile=(shader,renderer)=>{
@@ -870,6 +873,7 @@ export function caseGlassMaterial():THREE.MeshLambertMaterial{
   shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vCaseUv;').replace('#include <uv_vertex>','#include <uv_vertex>\nvCaseUv = uv;');
   shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nuniform float uWinNight;\nvarying vec2 vCaseUv;\nfloat caseBar( float x, float w ) { return 1.0 - smoothstep( w - 0.015, w + 0.015, abs( x ) ); }').replace('#include <emissivemap_fragment>',
    `#include <emissivemap_fragment>
+normal = normalize( mix( normal, ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz, ${f(V.even)} * ( 1.0 - uWinNight ) ) ); // wave 35: the panes lit alike by day
 // waverley-case-view-begin
 float viewFace = mod( floor( vCaseUv.x ), 4.0 );
 vec2 viewN = viewFace < 0.5 ? vec2( 1.0, 0.0 ) : viewFace < 1.5 ? vec2( 0.0, 1.0 ) : viewFace < 2.5 ? vec2( -1.0, 0.0 ) : vec2( 0.0, -1.0 );
@@ -910,7 +914,7 @@ float viewNear = 1.0 - smoothstep( 0.04, 0.1, fwidth( vCaseUv.y ) );
 viewTone = mix( vec3( 0.62 ), viewTone, viewNear );
 float viewSheen = ${f(V.sheen)} * ( 0.6 + 0.8 * smoothstep( 1.0, viewH, vCaseUv.y ) ) + 0.3 * pow( 1.0 - viewIn / length( viewRay ), 4.0 );
 diffuseColor.rgb *= viewTone + viewSheen;
-float viewGlow = mix( 1.0, mix( mix( 1.0, 0.25, viewFrame ) * mix( 1.0, 0.5, viewSteel ), mix( mix( 0.62, 1.25, carPane ), 0.3, carLine ), carFace ), viewNear );
+float viewGlow = mix( 1.0, mix( 0.4, mix( 0.45, 1.3, carPane ), carFace ), viewNear );
 // waverley-case-view-end
 // waverley-case-interior-begin
 if ( uWinNight > 0.003 ) {
