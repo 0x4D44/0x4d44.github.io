@@ -55,3 +55,23 @@ test('W30 C2 outline: an angle pinnacle out on each corner of every piered stage
    assert.equal(corners.size,4,`stage to ${T.top} m: ${[...corners]}`);}
  }finally{built.dispose();}
 });
+
+test('W30 pass 2: by day the plain stone\'s shade lifted and the arrises weathered paler, faded with the pixel footprint; 1 after dark',()=>{
+ const W=w30() as W30&{shadow?:number;shadeShare?:readonly number[];weather?:readonly number[];cell?:number;stretch?:number;fade?:readonly number[]};
+ assert.ok(W.shadow!==undefined&&W.shadow>1&&W.shadow<=2.5&&W.weather!==undefined&&W.weather[1]>1&&W.weather[1]<=1.4&&W.weather[0]>=.9,`shadow ${W.shadow}, weather ${W.weather}`);
+ const s=frag(full);
+ assert.ok(s.includes('float sday = 1.0 - clamp( uScottNight, 0.0, 1.0 );')&&s.includes(`reflectedLight.indirectDiffuse *= mix( 1.0, ${f(W.shadow)}, ss * sp );`),'the shade lifted, by day');
+ assert.ok(/float sp = [^;]*\* \( 1\.0 - sc \) \* sday;/.test(s),'on the plain stone, not in the core');
+ assert.ok(s.indexOf('float sday')>s.indexOf('reflectedLight.directDiffuse *= mix( 1.0, '),'after the W29 light');
+ assert.ok(s.includes(`mix( ${f(W.weather[0])}, ${f(W.weather[1])}, smoothstep( 0.3, 0.7, scottNoise(`)&&s.includes('), wt * wk ); }'),'the arrises weathered, by day (wt carries wday)');
+ assert.ok(!frag({from:21.11,to:38,fade:46,tip:50,foot:21.11,axis:[1,2]}).includes('sday'),'not on the other stone callers');
+});
+
+test('W30 pass 2: each angle pinnacle carries a finial over its tip',()=>{
+ const A=w30().angle as W30['angle']&{finial?:number};assert.ok(A.finial!==undefined&&A.finial>=.3,`finial ${A.finial} (3 px at native size)`);
+ const built=buildWaverleyCityLandmarks(flat);
+ try{const p=(built.group.getObjectByName('waverley-scott-monument') as THREE.Mesh).geometry.getAttribute('position') as THREE.BufferAttribute;
+  for(const T of SCOTT_TIERS.slice(0,-1)){const tip=T.top-A.under;let n=0;for(let i=0;i<p.count;i++)if(Math.abs(p.getY(i)-(tip-.05+A.finial/2*3))<1e-4)n++;
+   assert.ok(n>=4,`stage to ${T.top} m: ${n} finial tips`);}
+ }finally{built.dispose();}
+});
