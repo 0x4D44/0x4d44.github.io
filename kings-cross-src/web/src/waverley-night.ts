@@ -602,6 +602,8 @@ export const CASTLE_NIGHT = {colour:[1.0,0.72,0.42], gain:3.3, top:.5, fallFrom:
  *  the whole wash. The fall starts lower and ends sooner (58-90 to 40-82 m) and leaves a little more at the top (.35 to .4), so the low
  *  curtains fall up their faces as the summit's do; pass 2 (own capture: the battery still (195,170,131)): the monuments' gain .38 to
  *  .25; pass 2b (still (169,142,109) against the summit's (125,103,80)): the fall from 50-84 to 40-82 m. ASSUMED. */
+/** W33 C1: the curtains' day stone about half its linear brightness (waverley-city.ts CASTLE_RUBBLE.curtain), so the monuments' gain
+ *  .25 to .52 keeps their floodlit night (gain x stone within 2% of fe31e32c's; own capture c1: walls 131-133 against 134-137). */
 export const CASTLE_NIGHT_WALLS = {gain:{'waverley-city-monuments':.52,'waverley-building-walls':.22,'waverley-building-ashlar':.22,'waverley-building-tops':.7}, top:.4, fallFrom:40, fallTo:82} as const;
 /** Calton Hill's floodlit monuments (round 7): the Nelson Monument (its OSM base, x 479.9..496.4, z -282.0..-265.7, MEASURED off
  *  waverley-scene.json) and the National Monument's columns (x 531.8..542.4, z -331.7..-301.3), each lit from its foot (ground about

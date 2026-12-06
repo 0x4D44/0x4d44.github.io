@@ -135,7 +135,7 @@ test('Waverley night programs restore the original day materials and KX and Pert
     /* re-pinned (Waverley wave 29 gardens, C6 deliberately: castleAir's day-only Castle lift (waverley-city.ts CASTLE_DAY_LIFT, inside the Castle's box, gated on the key light) enters every castleAir day program; the night output is unchanged; same assertion; was 87df558b) */ 'd6ab98eb08bf7b64645f666b7c72775e12a213829c0db2012c931fa23487e984',
     // re-pinned (Waverley wave 17 Castle, C1: the monuments' day program adds the Castle's rubble courses (waverley-city.ts castleRubble),
     // inside the Castle's box only, so it changes deliberately; same assertion; before it, 87df558b like the tops)
-    /* re-pinned (Waverley wave 29 gardens, C6 deliberately: castleAir's day-only Castle lift (waverley-city.ts CASTLE_DAY_LIFT, inside the Castle's box, gated on the key light) enters every castleAir day program; the night output is unchanged; same assertion; was c92849cb) */ '53405a31504e574ecd0e0138ea59d0f3caccd1c2093e59d6394f61ab830bc62f',
+    /* re-pinned (Waverley wave 29 gardens, C6 deliberately: castleAir's day-only Castle lift (waverley-city.ts CASTLE_DAY_LIFT, inside the Castle's box, gated on the key light) enters every castleAir day program; the night output is unchanged; same assertion; was c92849cb) */ /* re-pinned (Waverley wave 33 crag, C1 deliberately: the monuments' day program's Castle rubble adds a tone per course and a shadowed bed joint, faded with distance, and greyer stones (waverley-city.ts CASTLE_RUBBLE_FACE); same assertion; was 53405a31) */ 'c7f848497876cde9a2083aef9078352998154743ecee8e173f3eab264da07c46',
   ]);
   glow.setLevel(1);
   assert.match(shader(materials[0]!).fragmentShader, /balmoral-amber-rooms-begin/);

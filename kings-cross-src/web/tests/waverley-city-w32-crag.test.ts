@@ -74,7 +74,10 @@ test('W32 C1: the curtains greyer, each wall run its own tone',()=>{
  const C=CASTLE_RUBBLE.curtain;
  // pass 2 (w32 crag p1 scorer: pass 1's .62,.66,.62 read darker than the rock; R-wv3-a's walls ~1.2-1.3 of the lit rock): about wave 31's
  // brightness, green over red and blue (toward grey from the buff), blue no more than red (the W17 pin)
- assert.ok(Math.abs(luma(...C)/luma(1.12,1.12,1.1)-1)<=.06,`about wave 31's brightness: ${C}`);
+ // re-pinned W33 (deliberately; the wave-33 brief and both fe31e32c city baselines: the walls "a clean level buff band", wall/rock
+ // ~1.5 where R-wv3-a's shaded curtains and rock read about 1.0 (MEASURED in memory, 91-101 against 91-100)): the curtains about half
+ // wave 31's linear brightness, near the rock (waverley-city-w33-crag.test.ts), same tolerance; was within .06 of wave 31's
+ assert.ok(Math.abs(luma(...C)/(.47*luma(1.12,1.12,1.1))-1)<=.06,`near the rock's tone: ${C}`);
  assert.ok(C[2]<=C[0]&&C[0]<C[1],`greyer, not blue or red: ${C}`);
  const ground={heightAt:()=>50,rangeUnder:()=>({min:50,max:50})} as never,b=new Batch({colored:true});
  const runs:WallRun[]=[];castleWalls(b,[{curtain:true,line:[[-700,300],[-640,300]]},{curtain:true,line:[[-600,330],[-540,330]]}],ground,undefined,undefined,undefined,runs);
