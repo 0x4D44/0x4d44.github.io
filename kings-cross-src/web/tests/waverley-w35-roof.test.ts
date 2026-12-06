@@ -46,7 +46,7 @@ test('W35 S1: rails on the near ridges and a railed deck round a taller hut, und
  for(let i=0;i<b.positions.length;i+=3)v.push([b.positions[i]!,b.positions[i+1]!,b.positions[i+2]!,b.colors[i]!]);
  for(const x of K.ridge.at)assert.ok(v.filter(q=>q[0]===x&&Math.abs(q[1]!-P.gutter-P.rise-K.ridge.height)<1e-6&&q[3]===K.ridge.tone[0]).length>=8,`a rail on the ridge at ${x}`);
  const [cx,cz]=WAVERLEY_W22_ROOF_KIT.cabin.at,deck=v.filter(q=>q[3]===K.hut.deck[0]&&Math.abs(q[1]!-K.hut.y)<1e-9);
- assert.equal(deck.length,4,'the deck');for(const [x,,z]of deck)assert.ok(roofHeight(x!)<K.hut.y&&Math.abs(x!-cx)>WAVERLEY_W22_ROOF_KIT.cabin.size[0]/2&&Math.abs(z!-cz)>WAVERLEY_W22_ROOF_KIT.cabin.size[2]/2,'over the glass, round the hut');
+ assert.equal(deck.length,4,'the deck');for(const [x,,z]of deck)assert.ok(roofHeight(x!)<K.hut.y&&Math.abs(x!-cx)>WAVERLEY_W22_ROOF_KIT.cabin.size[0]/2-1e-9&&Math.abs(z!-cz)>WAVERLEY_W22_ROOF_KIT.cabin.size[2]/2-1e-9,'over the glass, by the hut');
  assert.ok(v.some(q=>q[3]===K.hut.railTone[0]&&Math.abs(q[1]!-K.hut.y-K.hut.rail)<1e-9),'its handrail');
  assert.ok(Math.max(...v.map(q=>q[1]!))<12.8);
 });
@@ -58,20 +58,21 @@ test('W35 S2: every gutter girder at the gable wall runs into the wall, and no f
   const past=end-z1;assert.ok(past>.7&&past<1.3,`x ${x} runs on ${past}`);
   let m=-Infinity;for(let i=0;i<q.length;i+=3)if(Math.abs(Math.abs(q[i]!-x)-S.chordWidth/2)<1e-3&&Math.abs(q[i+2]!-end)<1)m=Math.max(m,q[i+2]!);
   assert.ok(Math.abs(m-end)<1e-3,`the girder at x ${x} is drawn to ${m}, wanted ${end}`);}
- let corbels=0;for(let i=1;i<relief.length;i+=3)if(Math.abs(relief[i]!-WAVERLEY_W35_CORBEL.y[0])<1e-9)corbels++;
- assert.ok(corbels>=8*4,`corbels under the girders: ${corbels}`);
+ let corbels=0;for(let i=1;i<relief.length;i+=3)if(Math.abs(relief[i]!-WAVERLEY_W35_CORBEL.profile[0][1])<1e-9)corbels++;
+ assert.equal(corbels%4,0);assert.ok(corbels>=8*4,`corbels under the girders: ${corbels}`);
  assert.equal(n,14,'every girder along the wall, x -48 to 108');
 });
 
 test('W35 S2: the wall toward the station has small varied blocks, pilasters to the plinth and recessed bays; the outer face is untouched',()=>{
  const m=new THREE.MeshLambertMaterial();addArcadeInnerFill(m);addArcadeAshlar(m);const fs=compile(m),A=WAVERLEY_W35_WALL;
  const fns=fs.slice(fs.indexOf('float w35Hash'),fs.indexOf('}',fs.indexOf('return mix( mix( w35Hash'))+1);
- const at=(u:number,y:number,inner=true,w=.0005)=>{const was=DERIVATIVES.width;DERIVATIVES.width=w;const vars:Record<string,unknown>={w35N:inner?[-.2641,0,-.9645]:[.2641,0,.9645],vMapUv:[u/A.bay,y/A.height],diffuseColor:[9,9,9,1]};
+ const at=(u:number,y:number,inner=true,w=.0005)=>{const was=DERIVATIVES.width;DERIVATIVES.width=w;const vars:Record<string,unknown>={w35N:inner?[-.2641,0,-.9645]:[.2641,0,.9645],w35World:[u,y,0],vMapUv:[u/A.bay,y/A.height],diffuseColor:[9,9,9,1]};
   try{stripped({vars:vars as never});return (vars.diffuseColor as number[])[0]!;}finally{DERIVATIVES.width=was;}};
- const stripped=new Glsl(fns).snippet(plain(between(fs,'waverley-arcade-w35')).replace(/vec3 w35N = [^\n]*/,''));
+ const stripped=new Glsl(fns).snippet(plain(between(fs,'waverley-arcade-w35')).replace(/vec3 w35N = [^\n]*/,'').replace(/vec3 w35World = [^\n]*/,''));
  const mean=(x:number,y0:number,y1:number)=>{let s=0,n=0;for(let b=0;b<40;b++)for(let y=y0;y<y1;y+=.07){s+=at(b*A.bay+x,y);n++;}return s/n;};
  assert.ok(mean(.1,2.4,4)>1.15*mean(1.5,2.4,4),'the pilaster stands out of the recess in the lower half');
  const tones=Array.from({length:60},(_,i)=>at(1.5+A.bay*i,3.01));assert.ok(Math.max(...tones)-Math.min(...tones)>.06,'the blocks vary');
+ assert.equal(WAVERLEY_ROOF_PROFILE.pitch%A.bay,0,'a pilaster under every girder');const pier=at(12,4),jamb=at(13.5,4);assert.ok(pier!==jamb&&Math.abs(at(12,6.1)-at(12.4,6.1))<.12,'the impost spans the pier');
  assert.ok(A.course<.35&&A.block+A.vary<1,'small blocks');
  assert.equal(at(1.5,3,false),9,'the outer face');assert.equal(at(1.5,A.top+.1),9,'the cornice');const ring=Array.from({length:20},(_,i)=>at(1.5+A.bay*i,A.spring+A.half+.06));assert.ok(Math.max(...ring)-Math.min(...ring)<1e-6&&ring[0]!<9,'a plain archivolt');
 });

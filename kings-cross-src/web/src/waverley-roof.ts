@@ -177,18 +177,21 @@ export const WAVERLEY_ROOF_PLANT={size:[1.5,1.9,2.8],boxes:[[36,10],[60,-46],[20
  *  the furrow at 96, whose foot the ridge at 102 hides from North Bridge, so its upper 1.7 m shows. */
 export const WAVERLEY_W22_ROOF_KIT={
  gantry:{z:10,x:[84,105] as const,width:.8,lift:.15,toe:.12,skirt:grey(.36),knee:.5,handrail:1.05,bar:.045,post:1.5,deck:grey(.2),rail:grey(.66)},
- cabin:{at:[96,17] as const,size:[2.4,3.7,3.2] as const,tone:[.48,.44,.38] as Rgb,door:[.9,2] as const,louvre:[.9,.5] as const,doorTone:[.74,.74,.72] as Rgb,lid:.12,lidTone:grey(.36)},
+ cabin:{at:[96,17] as const,size:[2.4,3.4,3.2] as const,tone:[.48,.44,.38] as Rgb,door:[.9,2] as const,louvre:[.9,.5] as const,doorTone:[.74,.74,.72] as Rgb,lid:.12,lidTone:grey(.36)},
 } as const;
 /** Wave 35, S1 (station baselines 27fa62cf s1 and s2, both: "near ridges are thick dark strips; wv1-a's are slim, pale and railed"; "the
  *  hut is a blank box set on the glass slope; wv1-a's stands on a railed flat roof").
  *  `ridge`: on the near ridges (plan x `at`) a low pale rail, its top `height` over the crest, `bar` m deep on posts about `post` m apart,
  *  broken round the wave 22 gantry (`clear` m each side of its line).
- *  `hut`: a flat railed deck across the valley round the wave 22 cabin: plan half-size `half` [x, z], at `y`, closed at its ends;
- *  a handrail and a knee rail; on the cabin (now 1 m taller, buff-grey) a framed pale door, and louvres of pale slats on a dark opening.
+ *  `hut`: a flat railed deck by the wave 22 cabin: its reach `half` [east, north] of the cabin's middle, at `y`;
+ *  a handrail and a knee rail; the deck lies in front of the cabin's door and north
+ *  of it (pass 2: round it, its near-left corner read as a blank wedge over the glass);
+ *  on the cabin (now 0.7 m taller, buff-grey) a framed pale door, and on all four faces louvres
+ *  of pale slats on a dark opening (wv-north-bridge-west sees the west and north ones).
  *  R-wv1-a (form only); every size and tone ASSUMED. */
 export const WAVERLEY_W35_ROOF_KIT={
  ridge:{at:[78,90,102] as const,height:.5,bar:.06,post:3,tone:grey(.72),clear:.7},
- hut:{half:[2.8,4] as const,y:9.25,rail:1,bar:.05,deck:grey(.37),side:grey(.28),railTone:grey(.7),frame:grey(.18),slat:grey(.6)},
+ hut:{half:[2.8,4] as const,y:9.15,rail:1,bar:.05,deck:grey(.37),side:grey(.28),railTone:grey(.7),frame:grey(.18),slat:grey(.6)},
 } as const;
 /** The roof's height (y) at east coordinate x: gutter at each furrow, ridge midway, straight slopes. */
 export function roofHeight(x:number,profile:RidgeRoofProfile=WAVERLEY_ROOF_PROFILE):number{
@@ -436,6 +439,8 @@ export function roofFurnitureBatch(outer:readonly Pt[],holes:readonly (readonly 
    // its door and louvres (wave 35: framed, slatted), on the faces North Bridge sees: the east and the south
    const H=WAVERLEY_W35_ROOF_KIT.hut,top=profile.gutter+ey,
     east=(o:number,z0:number,z1:number,y0:number,y1:number,color:Rgb)=>{const fx=cx+ex/2+o;rails.poly([[fx,y0,z0],[fx,y0,z1],[fx,y1,z1],[fx,y1,z0]],undefined,{facing:[1,0,0],color});},
+    west=(o:number,z0:number,z1:number,y0:number,y1:number,color:Rgb)=>{const fx=cx-ex/2-o;rails.poly([[fx,y0,z0],[fx,y0,z1],[fx,y1,z1],[fx,y1,z0]],undefined,{facing:[-1,0,0],color});},
+    north=(o:number,x0:number,x1:number,y0:number,y1:number,color:Rgb)=>{const fz=cz-ez/2-o;rails.poly([[x0,y0,fz],[x1,y0,fz],[x1,y1,fz],[x0,y1,fz]],undefined,{facing:[0,0,-1],color});},
     south=(o:number,x0:number,x1:number,y0:number,y1:number,color:Rgb)=>{const fz=cz+ez/2+o;rails.poly([[x0,y0,fz],[x1,y0,fz],[x1,y1,fz],[x0,y1,fz]],undefined,{facing:[0,0,1],color});};
    const door0=cz-Kc.door[0]/2-.5,door1=cz+Kc.door[0]/2-.5;
    // the frame in three strips beside and over the leaf, not behind it
@@ -444,16 +449,17 @@ export function roofFurnitureBatch(outer:readonly Pt[],holes:readonly (readonly 
    east(.01,door0,door1,H.y,H.y+Kc.door[1],Kc.doorTone);
    const louvre=(face:typeof east,a0:number,a1:number,y0:number,y1:number)=>{const n=4,d=(y1-y0)/n;for(let i=0;i<n;i++){face(.01,a0,a1,y0+i*d,y0+(i+.5)*d,H.frame);face(.01,a0,a1,y0+(i+.5)*d,y0+(i+1)*d,H.slat);}};
    louvre(east,cz+.45,cz+.45+Kc.louvre[0],top-1.35,top-.45);louvre(south,cx-.75,cx+.75,top-1.35,top-.45);
-   // the railed deck it stands on
-   const [hx,hz]=H.half,x0=cx-hx,x1=cx+hx,z0=cz-hz,z1=cz+hz;
+   louvre(west,cz-1,cz+1,top-1.35,top-.45);louvre(north,cx-.75,cx+.75,top-1.35,top-.45);
+   // the railed deck: an L in front of the door and north of the cabin
+   const [hx,hz]=H.half,x0=cx-ex/2,x1=cx+hx,xm=cx+ex/2,z0=cz-hz,zm=cz-ez/2,z1=cz+ez/2;
    if(over(x0,z0,z1)&&over(x1,z0,z1)){
-    rails.poly([[x0,H.y,z0],[x1,H.y,z0],[x1,H.y,z1],[x0,H.y,z1]],undefined,{facing:[0,1,0],color:H.deck});
-    for(const [z,f]of [[z0,-1],[z1,1]] as const)rails.poly([[x0,H.y,z],[x1,H.y,z],[cx,profile.gutter,z]],undefined,{facing:[0,0,f],color:H.side});
-    for(const x of [x0,x1])rails.poly([[x,height(x),z0],[x,height(x),z1],[x,H.y,z1],[x,H.y,z0]],undefined,{facing:[x-cx,0,0],color:H.side});
+    rails.poly([[x0,H.y,z0],[x1,H.y,z0],[x1,H.y,z1],[x0,H.y,z1]],undefined,{facing:[0,1,0],color:H.deck}); // runs through under the cabin
+    rails.poly([[xm,height(xm),z1],[x1,height(x1),z1],[x1,H.y,z1],[xm,H.y,z1]],undefined,{facing:[0,0,1],color:H.side});
+    rails.poly([[x0,height(x0),z0],[x0,height(x0),zm],[x0,H.y,zm],[x0,H.y,z0]],undefined,{facing:[-1,0,0],color:H.side});
     for(const h of [H.rail,H.rail/2]){const y=H.y+h;
-     for(const x of [x0,x1])rails.poly([[x,y-H.bar,z0],[x,y-H.bar,z1],[x,y,z1],[x,y,z0]],undefined,{facing:[1,0,0],color:H.railTone});
-     for(const z of [z0,z1])rails.poly([[x0,y-H.bar,z],[x1,y-H.bar,z],[x1,y,z],[x0,y,z]],undefined,{facing:[0,0,1],color:H.railTone});}
-    for(const x of [x0,x1])for(let i=0;i<=4;i++){const z=z0+(z1-z0)*i/4;rails.poly([[x,H.y,z-H.bar/2],[x,H.y,z+H.bar/2],[x,H.y+H.rail,z+H.bar/2],[x,H.y+H.rail,z-H.bar/2]],undefined,{facing:[1,0,0],color:H.railTone});}
+     for(const [x,a,b]of [[x0,z0,zm],[x1,z0,z1]] as const)rails.poly([[x,y-H.bar,a],[x,y-H.bar,b],[x,y,b],[x,y,a]],undefined,{facing:[1,0,0],color:H.railTone});
+     for(const [z,a,b]of [[z0,x0,x1],[z1,xm,x1]] as const)rails.poly([[a,y-H.bar,z],[b,y-H.bar,z],[b,y,z],[a,y,z]],undefined,{facing:[0,0,1],color:H.railTone});}
+    for(const [x,a,b,n]of [[x0,z0,zm,1],[x1,z0,z1,4]] as const)for(let i=0;i<=n;i++){const z=a+(b-a)*i/n;rails.poly([[x,H.y,z-H.bar/2],[x,H.y,z+H.bar/2],[x,H.y+H.rail,z+H.bar/2],[x,H.y+H.rail,z-H.bar/2]],undefined,{facing:[1,0,0],color:H.railTone});}
    }
    // a lid slab, a shade darker, overhanging
    rails.box([cx,profile.gutter+ey+Kc.lid/2,cz],[ex+.2,Kc.lid,ez+.2],{skip:['-y'],color:Kc.lidTone});
@@ -1443,17 +1449,21 @@ export function addArcadeFarHeads(material:THREE.MeshLambertMaterial):void{
 // waverley-arcade-far-end`);};
  material.customProgramCacheKey=()=>key+'-waverley-arcade-far';
 }
-/** Wave 35: the corbels under the gutter girders on the gable wall's inner face: half-width, how far out, bottom and top (the top at the
- *  girder's underside, 6.45 m), and the depth of the square nose over the sloped foot (m). ASSUMED. */
-export const WAVERLEY_W35_CORBEL={half:.4,out:.4,y:[5.75,6.45] as const,nose:.25} as const;
-/** Wave 35, S2 (both 27fa62cf station baselines: "the wall has oversized flat courses and a blank lower half, wv-roof-underside x 620-1280
+/** Wave 35: the corbels under the gutter girders on the gable wall's inner face, each on a pilaster (WAVERLEY_W35_WALL's bays are set out
+ *  from the girders): half-width, and the moulded profile [out, y], an ovolo under a square nose, its top at the girder's underside,
+ *  6.45 m. ASSUMED. */
+export const WAVERLEY_W35_CORBEL={half:.3,profile:[[0,5.75],[.22,5.9],[.4,6.15],[.4,6.45]] as const} as const;
+/** Pass 2 (the 67005c50 score): the bays are set out along world x, `bay` m a bay (four to the girders' 12 m pitch; `across` m along the
+ *  wall, 3 / cos of its skew), so a pilaster stands under every gutter girder; the impost spans the pier from jamb to jamb with its top
+ *  at the springing, so the archivolt stands on it; and every edge is box-filtered.
+ *  Wave 35, S2 (both 27fa62cf station baselines: "the wall has oversized flat courses and a blank lower half, wv-roof-underside x 620-1280
  *  y 380-660; b2 has small mottled ashlar and pilasters nearly to the ground"): the gable wall's face toward the station, redrawn under
  *  the painted cornice, with plain pale archivolts `ring` m out (the map's, seen close, broke at the keystone). The blind arches' recess (2.1 m on the 3 m bay) runs down to a plinth course at `plinth` m, with a
  *  pilaster `pilaster` m wide between each two on a wider base and under a capital at the springing; all in ashlar of `course` m courses,
  *  blocks `block` m long and `vary` m more by course, each its own tone (+-`tone`) and some a warmer tan, with fine joints that fade
  *  where a joint is under about a third of a pixel and block tones where a course is under about two pixels; broad damp staining, and the plinth
  *  sooty. R-wv1-b2 (form); sizes and tones ASSUMED, the mean stone the map's own. The outer face (S1's) is untouched. No geometry. */
-export const WAVERLEY_W35_WALL={bay:3,height:8.4,half:1.05,spring:6.3,ring:1.3,ringTone:1.22,top:7.58,plinth:[1.5,1.7] as const,pilaster:.5,base:.45,capital:[6.06,6.44] as const,
+export const WAVERLEY_W35_WALL={bay:3,across:3.111,height:8.4,half:1.05,spring:6.3,ring:1.3,ringTone:1.22,top:7.58,plinth:[1.5,1.7] as const,pilaster:.5,base:.45,capital:[6.04,6.3] as const,
  course:.28,block:.42,vary:.3,tone:.12,joint:.016,stone:[.49,.43,.315] as const,tan:[1.1,.97,.78] as const,recess:.8,plinthTone:.76} as const;
 export function addArcadeAshlar(material:THREE.MeshLambertMaterial):void{
  const before=material.onBeforeCompile,key=material.customProgramCacheKey(),A=WAVERLEY_W35_WALL,F=WAVERLEY_GABLE_FACE,f=(x:number)=>x.toFixed(4);
@@ -1472,16 +1482,18 @@ float w35Noise( vec2 p ) {
   vec3 w35N = ( vec4( normal, 0.0 ) * viewMatrix ).xyz;
   float w35U = vMapUv.x*${f(A.bay)};
   float w35Y = vMapUv.y*${f(A.height)};
-  float w35X = fract( vMapUv.x )*${f(A.bay)}-${f(A.bay/2)};
+  vec3 w35World = cameraPosition+transpose( mat3( viewMatrix ) )*( -vViewPosition );
+  float w35X = ( fract( w35World.x/${f(A.bay)} )-0.5 )*${f(A.across)};
   float w35R = length( vec2( w35X, w35Y-${f(A.spring)} ) );
-  float w35Edge = ${f(A.bay/2)}-abs( w35X );
+  float w35Edge = ${f(A.across/2)}-abs( w35X );
   // the painted cornice stays; the archivolt is a plain pale ring, a shadow line at each edge
   float w35Keep = step( ${f(A.top)}, w35Y );
-  float w35Fr = max( fwidth( w35R ), 1e-4 );
-  float w35Ring = step( ${f(A.spring)}, w35Y )*clamp( ( w35R-${f(A.half)} )/w35Fr+0.5, 0.0, 1.0 )*clamp( ( ${f(A.ring)}-w35R )/w35Fr+0.5, 0.0, 1.0 );
   float w35In = step( w35N.x*${f(F.out[0])}+w35N.z*${f(F.out[1])}, 0.0 )*( 1.0-w35Keep );
   float w35Fu = max( fwidth( w35U ), 1e-4 );
   float w35Fy = max( fwidth( w35Y ), 1e-4 );
+  float w35Fr = max( w35Fu, w35Fy );
+  float w35Over = clamp( ( w35Y-${f(A.spring)} )/w35Fy+0.5, 0.0, 1.0 );
+  float w35Ring = w35Over*clamp( ( w35R-${f(A.half)} )/w35Fr+0.5, 0.0, 1.0 )*clamp( ( ${f(A.ring)}-w35R )/w35Fr+0.5, 0.0, 1.0 );
   // the ashlar
   float w35Row = floor( w35Y/${f(A.course)} );
   float w35Len = ${f(A.block)}+${f(A.vary)}*w35Hash( vec2( w35Row, 3.0 ) );
@@ -1497,23 +1509,30 @@ float w35Noise( vec2 p ) {
   w35T *= 1.0-0.38*w35J;
   w35T *= 0.86+0.26*w35Noise( vec2( w35U*0.45, w35Y*0.8 ) );
   // the recess, shaded at one jamb and under its head; the pilaster, its base and its capital; the plinth
-  float w35Rec = step( abs( w35X ), ${f(A.half)} )*step( ${f(A.plinth[1])}, w35Y )*step( w35Y, w35Y < ${f(A.spring)} ? 100.0 : ${f(A.spring)}+sqrt( max( ${f(A.half*A.half)}-w35X*w35X, 0.0 ) ) );
-  float w35Jamb = 1.0-smoothstep( 0.0, 0.2, w35Y < ${f(A.spring)} ? w35X+${f(A.half)} : ${f(A.half)}-w35R );
+  float w35Above = clamp( ( w35Y-${f(A.plinth[1])} )/w35Fy+0.5, 0.0, 1.0 );
+  float w35Cap = clamp( ( w35Y-${f(A.capital[0])} )/w35Fy+0.5, 0.0, 1.0 )*( 1.0-w35Over );
+  float w35Base = 1.0-clamp( ( w35Y-${f(A.plinth[1]+A.base)} )/w35Fy+0.5, 0.0, 1.0 );
+  float w35Jd = mix( ${f(A.half)}-abs( w35X ), ${f(A.half)}-w35R, step( ${f(A.spring)}, w35Y ) );
+  float w35Rec = clamp( w35Jd/mix( w35Fu, w35Fr, w35Over )+0.5, 0.0, 1.0 )*w35Above;
+  float w35Jamb = 1.0-smoothstep( 0.0, 0.2, mix( w35X+${f(A.half)}, ${f(A.half)}-w35R, step( ${f(A.spring)}, w35Y ) ) );
   w35T *= mix( 1.0, ${f(A.recess)}*( 1.0-0.4*w35Jamb ), w35Rec );
-  float w35Body = step( ${f(A.plinth[1])}, w35Y )*step( w35Y, ${f(A.top)} );
-  float w35Half = ${f(A.pilaster/2)}+0.08*max( step( w35Y, ${f(A.plinth[1]+A.base)} ), step( ${f(A.capital[0])}, w35Y )*step( w35Y, ${f(A.capital[1])} ) );
-  float w35Pil = clamp( ( w35Half-w35Edge )/w35Fu+0.5, 0.0, 1.0 )*w35Body;
-  float w35Cap = step( ${f(A.capital[0])}, w35Y )*step( w35Y, ${f(A.capital[1])} );
-  // each side of a pilaster the wall takes its shadow (the jambs away from the light) or not
-  float w35Shadow = ( 1.0-w35Pil )*w35Body*step( w35X, 0.0 )*( 1.0-smoothstep( 0.0, 0.16, w35Edge-w35Half ) );
-  w35T *= mix( 1.0, 1.18+0.1*w35Cap, w35Pil )*( 1.0-0.42*w35Shadow );
-  w35T *= 1.0-0.4*w35Pil*( 1.0-smoothstep( 0.0, 0.1, ${f(A.capital[0])}-w35Y ) )*step( w35Y, ${f(A.capital[0])} );
+  float w35Shaft = clamp( ( ${f(A.pilaster/2)}-w35Edge )/w35Fu+0.5, 0.0, 1.0 );
+  float w35Wide = clamp( ( ${f(A.pilaster/2+.08)}-w35Edge )/w35Fu+0.5, 0.0, 1.0 );
+  // the impost's width: jamb to jamb, a hair into the recess
+  float w35Imp = clamp( ( ${f(A.across/2-A.half+.04)}-w35Edge )/w35Fu+0.5, 0.0, 1.0 );
+  float w35Pil = mix( w35Shaft, w35Wide, w35Base )*w35Above;
+  // the wall beside a pilaster takes its shadow on the side away from the light, clear of the arch over the springing
+  float w35Shadow = ( 1.0-w35Pil )*w35Above*( 1.0-w35Over )*step( w35X, 0.0 )*( 1.0-smoothstep( 0.0, 0.16, w35Edge-${f(A.pilaster/2)} ) );
+  w35T *= mix( 1.0, 1.18, w35Pil )*( 1.0-0.42*w35Shadow );
+  // the impost: one pale block over recess and pier alike, its shadow under it
+  w35T = mix( w35T, 1.26, w35Cap*w35Imp );
+  w35T *= 1.0-0.4*w35Imp*( 1.0-w35Cap )*( 1.0-w35Over )*( 1.0-smoothstep( 0.0, 0.1, ${f(A.capital[0])}-w35Y ) );
   w35T = mix( w35T, ${f(A.ringTone)}*( 1.0-0.3*smoothstep( ${f((A.ring+A.half)/2)}, ${f(A.ring)}, w35R ) ), w35Ring );
-  w35Tint = mix( w35Tint, vec3( 1.0 ), w35Ring );
-  float w35Band = step( ${f(A.plinth[0])}, w35Y )*step( w35Y, ${f(A.plinth[1])} );
-  w35T *= mix( 1.0, 1.2, w35Band );
-  w35T *= 1.0-0.4*step( w35Y, ${f(A.plinth[0])} )*( 1.0-smoothstep( 0.0, 0.12, ${f(A.plinth[0])}-w35Y ) );
-  w35T *= mix( ${f(A.plinthTone)}, 1.0, step( ${f(A.plinth[0])}, w35Y ) );
+  w35Tint = mix( w35Tint, vec3( 1.0 ), max( w35Ring, w35Cap*w35Imp ) );
+  float w35Up = clamp( ( w35Y-${f(A.plinth[0])} )/w35Fy+0.5, 0.0, 1.0 );
+  w35T *= mix( 1.0, 1.2, w35Up*( 1.0-w35Above ) );
+  w35T *= 1.0-0.4*( 1.0-w35Up )*( 1.0-smoothstep( 0.0, 0.12, ${f(A.plinth[0])}-w35Y ) );
+  w35T *= mix( ${f(A.plinthTone)}, 1.0, w35Up );
   diffuseColor.rgb = mix( diffuseColor.rgb, vec3( ${A.stone.map(f).join(', ')} )*w35Tint*w35T, w35In );
 }
 #endif
@@ -1572,11 +1591,9 @@ export function gableWallBatches(outer:readonly Pt[],tracks:readonly (readonly [
    // waverleyW35GirderEnd seats its end here), so the wall is seen to carry it. ASSUMED sizes.
    if(f===0){const C=WAVERLEY_W35_CORBEL,P=WAVERLEY_ROOF_PROFILE,xa=at(s0,inner)[0],xb=at(s1,inner)[0];
     for(let k=Math.ceil((Math.min(xa,xb)+C.half-P.phase)/P.pitch);P.phase+k*P.pitch<Math.max(xa,xb)-C.half;k++){
-     const s=s0+(s1-s0)*(P.phase+k*P.pitch-xa)/(xb-xa),q=(ds:number,o:number,y:number):V3=>{const p=at(s+ds,inner-o);return [p[0],y,p[1]];},[y0,y1]=C.y,h=C.half;
-     relief.poly([q(-h,C.out,y1-C.nose),q(h,C.out,y1-C.nose),q(h,C.out,y1),q(-h,C.out,y1)],undefined,{facing:[-nrm[0],0,-nrm[1]],color:R.stone});
-     relief.poly([q(-h,0,y0),q(h,0,y0),q(h,C.out,y1-C.nose),q(-h,C.out,y1-C.nose)],undefined,{facing:[-nrm[0],-1,-nrm[1]],color:R.stone});
-     for(const e of [-h,h])relief.poly([q(e,0,y0),q(e,C.out,y1-C.nose),q(e,C.out,y1),q(e,0,y1)],undefined,{facing:[d[0]*Math.sign(e),0,d[1]*Math.sign(e)],color:R.stone});
-     relief.poly([q(-h,0,y1),q(h,0,y1),q(h,C.out,y1),q(-h,C.out,y1)],undefined,{facing:[0,1,0],color:R.stone});
+     const s=s0+(s1-s0)*(P.phase+k*P.pitch-xa)/(xb-xa),q=(ds:number,o:number,y:number):V3=>{const p=at(s+ds,inner-o);return [p[0],y,p[1]];},h=C.half,pf=C.profile,last=pf[pf.length-1]!;
+     for(let j=1;j<pf.length;j++){const [o0,ya]=pf[j-1]!,[o1,yb]=pf[j]!,k=yb-ya,m=o0-o1;relief.poly([q(-h,o0,ya),q(h,o0,ya),q(h,o1,yb),q(-h,o1,yb)],undefined,{facing:[-nrm[0]*k,m,-nrm[1]*k],color:R.stone});}
+     for(const e of [-h,h])relief.poly([...pf.map(([o,y])=>q(e,o,y)),q(e,0,last[1])],undefined,{facing:[d[0]*Math.sign(e),0,d[1]*Math.sign(e)],color:R.stone});
     }}
    // The underside of a carried piece, so it is not open from below.
    if(f>0){const c=[at(s0,inner),at(s1,inner),at(s1,outerO),at(s0,outerO)];wall.poly(c.map(p=>[p[0],f,p[1]] as V3),c.map(p=>[p[0],p[1]] as [number,number]),{facing:[0,-1,0]});}
