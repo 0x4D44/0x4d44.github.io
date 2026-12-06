@@ -21,7 +21,8 @@ test('W34 S3 1: asphalt inboard of the warning strip by day, about half the flag
  assert.ok(at('waverley-w30-paving-begin')>at('waverley-w30-asphalt-end'),'before wave 30\'s open tone, which it takes');
  const [r,g,b]=WAVERLEY_W34_DECK.tone;assert.ok(g>.12&&g<.24&&r<g&&b>g,'mid-grey, a shade cool before the warm sun');
  const strip=WAVERLEY_EDGE_BANDS[1];assert.ok(WAVERLEY_W34_DECK.from-.03>strip.from&&WAVERLEY_W34_DECK.from+.03<strip.to,'under the strip');
- assert.ok(!compile('waverley-platform-surfaces',1).fragmentShader.includes('w34'),'day only');
+ // Wave 35 (deliberate): the night deck is asphalt too, in a block of its own (w35, waverley-w35-platforms.test.ts); wave 34's stays out of it.
+ assert.ok(!compile('waverley-platform-surfaces',1).fragmentShader.includes('w34'),'wave 34\'s block by day only');
 });
 
 test('W34 S3 2: the coper in whole slabs of about 0.9 m along every edge',()=>{
