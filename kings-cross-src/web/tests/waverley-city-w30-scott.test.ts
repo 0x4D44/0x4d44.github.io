@@ -23,13 +23,13 @@ const f=(v:number)=>v.toFixed(3);
 
 test('W30 C2 stone: by day the plain stone sooted and greyed over the canopy, the lit trim lifted, the crossing\'s core kept; 1 after dark',()=>{
  const W=w30();
- assert.ok(W.body>=.7&&W.body<.9&&W.neutral>0&&W.neutral<=.7&&W.lift>1&&W.lift<=1.35,`body ${W.body}, neutral ${W.neutral}, lift ${W.lift}`);
- // the classes by vertex colour: plain 1 (and the panels' .8) sooted; the lit stone (SCOTT_FACES.lit 1.15) and the arrises (1.35)
- // lifted; never the marble (4.4) or the lit steps (2.1, 3)
+ assert.ok(W.body>=.6&&W.body<.9&&W.neutral>0&&W.neutral<=.9&&W.lift>1&&W.lift<=1.35,`body ${W.body}, neutral ${W.neutral}, lift ${W.lift}`);
+ // the classes by vertex colour: plain 1 (and the panels' .8) sooted; the arrises (1.35) and copings (1.17) lifted; the lit stone
+ // (SCOTT_FACES.lit 1.15) left as it was; never the marble (4.4) or the lit steps (2.1, 3)
  const ramp=(a:number,b:number,x:number)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);};
  const plain=(v:number)=>ramp(W.plain[0],W.plain[1],v)*(1-ramp(W.plain[2],W.plain[3],v)),trim=(v:number)=>ramp(W.trim[0],W.trim[1],v)*(1-ramp(W.trim[2],W.trim[3],v));
  assert.ok(plain(1)===1&&plain(.8)===1&&plain(1.15)===0&&plain(.45)===0,'plain stone');
- assert.ok(trim(1.15)===1&&trim(1.35)>.9&&trim(1)===0&&trim(2.1)===0&&trim(4.4)===0,'lit trim');
+ assert.ok(trim(1.15)===0&&plain(1.15)===0&&trim(1.35)===1&&trim(1.17)>0&&trim(1)===0&&trim(2.1)===0&&trim(4.4)===0,'lit trim');
  const s=frag(full);
  assert.ok(s.includes('float wday = 1.0 - clamp( uScottNight, 0.0, 1.0 );'),'gated on the night level');
  assert.ok(s.includes(`diffuseColor.rgb *= mix( 1.0, ${f(W.body)}, wp ) * mix( 1.0, ${f(W.lift)}, wt );`),'soot and lift');

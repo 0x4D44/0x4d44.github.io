@@ -2104,9 +2104,11 @@ export const SCOTT_W29={sun:1.2,shade:.85,weather:[.62,1.3],cell:1.3,stretch:3.5
  *  even" is the brown cast up the spire and the narrow spread between soot and lit edge (photo p95/median 1.75, ours 2.0 but at a
  *  dimmer top). So by day only, on the plain stone (vertex colour within `plain` of 1: the faces, panels and pier stone, not the lit
  *  trim, the reveals or the marble; soft ramps `plain` and `trim`, so a face graded across a class has no line): the albedo `body` times (soot), and over the canopy (`upper` from-to) drawn `neutral` of the way
- *  to its own grey; outside the crossing's core (SCOTT_W29.core, the lit vaults kept). The lit trim (vertex colour in `trim`: the
- *  arrises, copings, cornices and crockets) `lift` times. ASSUMED, measured against R-wv3-b. */
-export const SCOTT_W30={body:.8,neutral:.55,plain:[.55,.8,1.01,1.08],trim:[1.05,1.12,1.4,1.6],lift:1.25,
+ *  to its own grey; outside the crossing's core (SCOTT_W29.core, the lit vaults kept). The arrises and copings (vertex colour in
+ *  `trim`: SCOTT_W26.arris and .coping; not the lit stone, SCOTT_FACES.lit, the tracery and crockets) `lift` times. Pass 1b (the
+ *  scott1 capture: body .8, neutral .55 and the lit stone lifted moved the upper median 44 to 42 and its saturation .13 to .10 only,
+ *  not legible at native size): body .66, neutral .85, the lift on the arrises and copings only. ASSUMED, measured against R-wv3-b. */
+export const SCOTT_W30={body:.66,neutral:.85,plain:[.55,.8,1.01,1.08],trim:[1.16,1.2,1.4,1.6],lift:1.3,
  /** W30 C2 (both scorers, gap 2: the upper stages, x 590-680 y 140-440, clean and slim between the ledges; R-wv3-b a bristling
   *  pinnacle forest): on each piered open stage a pinnacle `side` m square at every corner, set `out` m out on the stage's diagonal
   *  beyond the piers on a corbel, its shaft `shaft` m and spire `spire` m, the tip `under` m below the stage's top: the upper part of
