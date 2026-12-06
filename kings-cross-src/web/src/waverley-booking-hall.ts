@@ -228,12 +228,12 @@ export const WAVERLEY_W29_ARM={upper:[-.133,.852] as const,widths:[.024] as cons
  *  apart, blue ground between them from the crotch to the feet): each putto's legs in its own frame (x out, o up), the weight leg's foot
  *  drawn in and the free knee out, so the gap between the legs opens from the thighs to about 0.06 across at the knees (4 px or more at
  *  the front panels); the widths before WAVERLEY_W26_PUTTI.limb. The hip drape slimmer (`drape`, its half-widths), a sash, not a block
- *  across the hips. ASSUMED shapes, from R-wv1-c2. */
+ *  across the hips; the right putto's raised forearm fuller (`forearm`). ASSUMED shapes, from R-wv1-c2. */
 export const WAVERLEY_W30_PUTTI={legs:{
- weight:[[-.03,.585],[-.045,.53],[-.058,.465],[-.064,.4],[-.064,.335]] as const,weightW:[.034,.028,.016,.019,.013] as const,
+ weight:[[-.03,.585],[-.048,.53],[-.06,.465],[-.064,.4],[-.064,.335]] as const,weightW:[.034,.024,.016,.019,.013] as const,
  foot:[[-.098,.318],[-.038,.318],[-.044,.342],[-.083,.342]] as [number,number][],
- free:[[.036,.585],[.05,.53],[.066,.465],[.072,.405],[.082,.352]] as const,freeW:[.042,.038,.021,.025,.015] as const},
- drape:[.016,.018,.018,.015] as const} as const;
+ free:[[.036,.585],[.055,.53],[.07,.465],[.072,.405],[.082,.352]] as const,freeW:[.042,.032,.02,.024,.015] as const},
+ drape:[.016,.018,.018,.015] as const,forearm:[.02,.017] as const} as const;
 export const WAVERLEY_W27_PUTTI={elbow:1,copyless:['ribbon'] as readonly string[]} as const;
 /** Wave 21: the swag's ends across the panel - the left putto's inner hand (its frame's x -0.1) and the right one's inner hip (x -0.1,
  *  under its raised elbow) - and the height they hang from (o, the hands' height on the full-size figure). ASSUMED. */
@@ -332,7 +332,9 @@ export function bookingHallFriezeParts():BookingHallFriezePart[]{
    // Wave 29 (station baselines 47e0174d S5 1: "bar arms"): the raised arm's upper arm bowed out through a fuller middle
    // (WAVERLEY_W29_ARM), so the arm swells and curves, not a straight bar.
    lband('arm',[[-.055,.8],WAVERLEY_W29_ARM.upper,[-.21,.88]],[.022,WAVERLEY_W29_ARM.widths[0],.018],WAVERLEY_W26_PUTTI.raised);put('arm')(L(ell(-.21,.88,.018*WAVERLEY_W26_PUTTI.raised,.018*WAVERLEY_W26_PUTTI.raised,6)));
-   lband('arm',[[-.21,.88],[-.06,1.0]],[.017,.015],WAVERLEY_W26_PUTTI.raised);put('arm')(L(ell(-.055,1.003,.019,.019,6)));}
+   // Wave 30 (WAVERLEY_W30_PUTTI.forearm): the raised forearm fuller (was 0.017 and 0.015), so it reads at native size as an arm, not a
+   // hairline beside the streamer; the crook under it stays open (waverley-w21-hall.test.ts).
+   lband('arm',[[-.21,.88],[-.06,1.0]],WAVERLEY_W30_PUTTI.forearm,WAVERLEY_W26_PUTTI.raised);put('arm')(L(ell(-.055,1.003,.019,.019,6)));}
   lband('drape',[[-.082,.625],[-.02,.607],[.04,.588],[.082,.57]],WAVERLEY_W30_PUTTI.drape);// (wave 30: slimmer, was 0.024-0.026)      // the drape across the hips, high over the weight leg
   put('drape')(L([[.05,.585],[.098,.57],[.092,.505],[.062,.528]]));                          // its fold falling over the free hip
   put('plinth')(L([[-.1,.3],[.1,.3],[.1,.322],[-.1,.322]]));                              // the base line under its feet (wave 22: 0.1, was 0.11)
@@ -467,16 +469,15 @@ export const WAVERLEY_W29_RIBBONS={
  *  and its inset up and down in metres, so the dark sunk field shows as a groove round it. Width unchanged: 0.2 m is the widest the
  *  putti's ground to the pilaster allows (waverley-w19-hall.test.ts, with the putti pinned at 0.182 by waverley-w22-hall.test.ts).
  *  ASSUMED colours, from R-wv1-c2. */
-// (Wave 30: face and field repainted to WAVERLEY_W30_PILASTER's, was 0xb08a5e and 0x967048.)
+// Wave 30 (station baselines 4a847bfc s1/s2 S5: "the pilasters darker and more orange than c2's mid oak"): the drum pilasters' paint.
+// MEASURED on R-wv1-c2: the oak frames and fields about 125,104,99 (hue 11-17 degrees, luma about 110), 0.88 of the blue ground's
+// luma in the same frame (106,129,140, luma 124). MEASURED on BASE 4a847bfc's wv-booking-hall: the face showed 114,81,48 (hue 30,
+// luma 88, 0.67 of the ground's 132) from paint 0xb08a5e. Paint for about 0.88 of the ground at hue 15 on screen (the capture's tone
+// curve darkens low channels more: fitted on BASE's face, field and ground, screen ~ paint^1.37): the face 0xbea69e, the raised field a
+// step under it (both in WAVERLEY_W29_PILASTER; the sunk groove keeps the walls' panel paint, pinned by waverley-w8-hall.test.ts
+// and waverley-w27-hall.test.ts). ASSUMED fit.
+// (Wave 30: was 0xb08a5e and 0x967048.)
 export const WAVERLEY_W29_PILASTER={face:0xbea69e,field:0xae978f,raised:[.0095,.055] as const} as const;
-/** Wave 30 (station baselines 4a847bfc s1/s2 S5: "the pilasters darker and more orange than c2's mid oak"): the drum pilasters' paint.
- *  MEASURED on R-wv1-c2: the oak frames and fields about 125,104,99 (hue 11-17 degrees, luma about 110), 0.88 of the blue ground's
- *  luma in the same frame (106,129,140, luma 124). MEASURED on BASE 4a847bfc's wv-booking-hall: the face showed 114,81,48 (hue 30,
- *  luma 88, 0.67 of the ground's 132) from paint 0xb08a5e. Paint for about 0.88 of the ground at hue 15 on screen (the capture's tone
- *  curve darkens low channels more: fitted on BASE's face, field and ground, screen ~ paint^1.37): the face 0xbea69e, the raised field a
- *  step under it (both in WAVERLEY_W29_PILASTER), and the sunk groove round it a dark grey-brown (`groove`, was the walls'
- *  orange-brown panel paint). ASSUMED fit. */
-export const WAVERLEY_W30_PILASTER={groove:0x5e4c46} as const;
 /** Wave 29 (station baselines 47e0174d S5 1: "blob heads"; c2's putti have a lit face under a cap of curls): the curls' modelling on
  *  the frieze map in a darker hair tone (lit, mid, rim; multipliers on the gilt). (Own hall1 capture: the bow loops left open as well
  *  read with the streamer's loop as spectacles; they stay filled, and the streamer's loop is the one open ring.) ASSUMED, R-wv1-c2. */
@@ -691,11 +692,11 @@ export function bookingHallBatches(base:number,roof:number):BookingHallBatches{
   const a=k/PN*Math.PI*2,b=(k+1)/PN*Math.PI*2,r=Rd-.03,lerp=(f:number)=>a+(b-a)*f;
   interior.box(Q(Rd-.07,a,(fy(.3)+fy(1.03))/2),[H.drumPilaster,fy(1.03)-fy(.3),.14],{rotY:rotAt(a),color:C.pilaster});
   // Wave 29 (WAVERLEY_W29_PILASTER): one oak face the pilaster's full height (was a face to each panel, the dark box between them).
-  // Wave 30: c2's greyer mid oak (WAVERLEY_W29_PILASTER, WAVERLEY_W30_PILASTER).
-  {const P9=WAVERLEY_W29_PILASTER,P0=WAVERLEY_W30_PILASTER;face(interior,[Q(Rd-.15,a-.024,fy(.3)),Q(Rd-.15,a+.024,fy(.3)),Q(Rd-.15,a+.024,fy(1.03)),Q(Rd-.15,a-.024,fy(1.03))],toAxis(a),rgb(P9.face));
+  // Wave 30: c2's greyer mid oak (WAVERLEY_W29_PILASTER, repainted).
+  {const P9=WAVERLEY_W29_PILASTER;face(interior,[Q(Rd-.15,a-.024,fy(.3)),Q(Rd-.15,a+.024,fy(.3)),Q(Rd-.15,a+.024,fy(1.03)),Q(Rd-.15,a-.024,fy(1.03))],toAxis(a),rgb(P9.face));
   for(const [y0,y1]of [[fy(.38),fy(.66)],[fy(.72),fy(.98)]]){
    // Wave 8 (S5 item 4, c2: the drum's pilasters panelled): a sunk field inside each panel's moulding, 3 cm in.
-   face(interior,[Q(Rd-.158,a-.016,y0+.03),Q(Rd-.158,a+.016,y0+.03),Q(Rd-.158,a+.016,y1-.03),Q(Rd-.158,a-.016,y1-.03)],toAxis(a),rgb(P0.groove));
+   face(interior,[Q(Rd-.158,a-.016,y0+.03),Q(Rd-.158,a+.016,y0+.03),Q(Rd-.158,a+.016,y1-.03),Q(Rd-.158,a-.016,y1-.03)],toAxis(a),C.wallPanel);
    // Wave 29: its raised field, the sunk field a dark groove round it.
    const [fi,yi]=P9.raised;face(interior,[Q(Rd-.162,a-fi,y0+yi),Q(Rd-.162,a+fi,y0+yi),Q(Rd-.162,a+fi,y1-yi),Q(Rd-.162,a-fi,y1-yi)],toAxis(a),rgb(P9.field));}}
   // Wave 6 pass 2 (w6 hall p1 score: flat bottle-shaped putti read as vases, the crescent swag as a plain band): each putto a child's
