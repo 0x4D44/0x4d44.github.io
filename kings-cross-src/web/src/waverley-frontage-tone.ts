@@ -573,7 +573,8 @@ ${O.courses.map(y=>`
  *    (143,126,108), about 31 deg; the course faces in the paint a mauve (150,132,127) where shadowed sandstone is about (120,104,86)):
  *    `hue` only on colours paler than the stone (faded in over `split` times its luma); the stone itself takes `mid`, the ratio from p50
  *    (144,119,103) to the photo's; in the paint the pale dressings (the courses' faces) take `course` in place of `hue`, the ratio from
- *    (147,128,124) to (120,104,86). The bands and set-back strips darken warm: each channel by the band's darkness to the power `warm`,
+ *    (147,128,124) to (120,104,86) (pass 6b: the p7 capture measured (114,96,76) at Mound x 260-320 y 252-254, so (0.72,0.6,0.48), was
+ *    (0.64,0.53,0.38)). The bands and set-back strips darken warm: each channel by the band's darkness to the power `warm`,
  *    so a shadow goes brown, not grey (the set-back strip 3.5 px, was 2.5).
  *  - `bands` (F6, s1 gap 2 and s2: the east end's shaded face one flat tone, x 300-940 y 400-600; R-wv2-a2: blackened cornice and sill
  *    horizontals; F1, s1 gap 1: the cornices' shadows 1-2 px): under the main cornice (`cornice`) and the balcony course (`balcony`,
@@ -593,7 +594,7 @@ ${O.courses.map(y=>`
  *    fronts are the paint's canted bays and their moulded bands, sill courses, heads and balconies in the pale dressing, standing in front
  *    of the facade): in the paint's program, on the street fronts, the hotel stone paler than `pale` times the stone's luma (the dressing's
  *    courses, cornice, heads, balusters) up to `top` m over P darkened to `tone`, so they read as R-wv2-a2's blackened horizontals. */
-export const BALMORAL_W29={pale:{knee:1.0,hue:[1.0,.84,.86] as const,mid:[1.0,.95,.955] as const,course:[.64,.53,.38] as const,split:[1.0,1.3] as const,under:.5},warm:[.85,1.0,1.35] as const,cornice:{px:4,m:[.3,.9] as const,tone:.42},balcony:{at:8.2,px:3.5,m:[.3,.8] as const,tone:.5},
+export const BALMORAL_W29={pale:{knee:1.0,hue:[1.0,.84,.86] as const,mid:[1.0,.95,.955] as const,course:[.72,.6,.48] as const,split:[1.0,1.3] as const,under:.5},warm:[.85,1.0,1.35] as const,cornice:{px:4,m:[.3,.9] as const,tone:.42},balcony:{at:8.2,px:3.5,m:[.3,.8] as const,tone:.5},
  sills:[12.78,16.48,20.08] as const,sill:{px:2,m:[.12,.4] as const,tone:.55},lift:1.1,step:{px:3.5,m:[.25,.8] as const,tone:.55,far:.8},
  gable:{tint:[1.1,1.0,.84] as const,from:26.0,below:25.5},courses:{pale:1.05,tone:.5,top:26.6}} as const;
 /** BALMORAL_W29 as GLSL for a Lambert fragment program after balmoralStone28: `gate` (a GLSL float) limits it to the hotel's stone; `P`
