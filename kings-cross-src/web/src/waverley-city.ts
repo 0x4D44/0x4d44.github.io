@@ -1359,6 +1359,7 @@ export const FACADE_RHYTHM={map:[3,3.6],old:{bay:[2,3.4],storey:[2.8,3.5]},new:{
 export function facadeRhythm(id:string,oldTown:boolean):{u:number;v:number;shift:number}{
  const h=mixedHash(`${id}#rhythm`),f=(sh:number)=>((h>>>sh)%1000)/1000,R=oldTown?FACADE_RHYTHM.old:FACADE_RHYTHM.new,w=RIDGE_W32.rhythm[id.split('#')[0]],j=(sh:number)=>1+(f(sh)-.5)*2*RIDGE_W32.jitter; // W32 C5 (RIDGE_W32.rhythm)
  const bay=w?w[0]*j(0):R.bay[0]+(R.bay[1]-R.bay[0])*f(0),storey=w?w[1]*j(10):R.storey[0]+(R.storey[1]-R.storey[0])*f(10);
+ const lot=rightLot(id);if(lot)return {u:FACADE_RHYTHM.map[0]/lot.bay,v:FACADE_RHYTHM.map[1]/lot.storey,shift:f(20)*FACADE_RHYTHM.map[0]}; // W33 C5 (RIGHT_W33)
  return {u:FACADE_RHYTHM.map[0]/bay,v:FACADE_RHYTHM.map[1]/storey,shift:f(20)*FACADE_RHYTHM.map[0]};
 }
 /** W20 C5 (both city scorers, 318381d5, C5 gap 1: "one repeated grid on every block", panorama x 900-1280, y 390-500 and the left half;
@@ -1388,6 +1389,7 @@ export const FACADE_WINDOWS={old:{width:[.6,1.15],height:[.66,1]},new:{width:[.7
  block:(()=>{const g=FACADE_GLASS.stone,[w,h]=CITY_TEXTURES.stone.px;return {x:[g[0]-11/w,g[1]+11/w],y:[g[2]-13/h,g[3]+19/h]};})()} as const;
 export function facadeWindows(key:string,oldTown:boolean):[number,number,number]{
  const h=mixedHash(`${key}#windows`),f=(sh:number)=>((h>>>sh)%1000)/1000,R=oldTown?FACADE_WINDOWS.old:FACADE_WINDOWS.new;
+ const lot=rightLot(key);if(lot)return [lot.win[0],lot.win[1],lot.win[2]]; // W33 C5 (RIGHT_W33)
  const G=FACADE_WINDOWS.glass;return [R.width[0]+(R.width[1]-R.width[0])*f(3),R.height[0]+(R.height[1]-R.height[0])*f(14),G[0]+(G[1]-G[0])*((mixedHash(`${key}#glass`)>>>5)%1000)/1000];
 }
 /** The walls' map UV remapped bay by bay (FACADE_WINDOWS): `vFabricLot` the face's (width, height, glass). Piecewise linear in each axis, so
@@ -1485,6 +1487,28 @@ export const oldTownGrime=(id:string,stone:readonly number[]):number=>{const G=O
 export const RIDGE_W32={tone:{'way/289728726':.68,'way/70836441':1.15,'relation/1013995':.82,'way/70870585':.66,'way/827355660':.62,'way/288813522':.86,'way/694033136':.8,'way/288924177':.6,'way/616305960':.76,'way/43013024':.66,'way/762653926':.84} as Readonly<Record<string,number>>,
  hue:[1.03,.95,.94] as const,gables:{ids:['way/289728726'],share:1,lot:[8,11]},
  rhythm:{'way/289728726':[2,2.8],'way/70836441':[3.6,3.9],'relation/1013995':[3.3,4.4],'way/70870585':[2.3,3.1],'way/288813522':[3,3.5],'way/694033136':[2.1,3.3],'way/288924177':[2.8,2.9],'way/616305960':[4,4.2]} as Readonly<Record<string,readonly [number,number]>>,jitter:.06} as const;
+/** W33 C5 (both city baselines, fe31e32c, C5 gap 2: the right group, panorama x 1030-1280, y 395-500, "one pale grid", "uniform light
+ *  sandstone"; the w32 landing scorer: "give it per-block bays and storey heights; desaturate the wall to about .10"). MEASURED (own capture
+ *  of fe31e32c, wall pixels without glass): x 1030-1110 hue 46, saturation .21, 94 luma; x 1180-1250 hue 25, saturation .19, 68 luma; R-wv3-c3
+ *  hue ~27, saturation ~.10. The block's FACADE_LOTS faces (way/762653926, one mapped outline over a row of Leith Street buildings) drew
+ *  hashed rhythms inside FACADE_RHYTHM.new, whose storeys (3.5-4.5 m) fit the same whole rows to a face, so the lots read as one grid. Each
+ *  face now takes `lots[face % lots.length]` in turn (consecutive faces are neighbours along the outline, so no two neighbours share a
+ *  lot): its bay and storey m (a narrow sooty tenement of low storeys beside a broad Georgian front of tall ones), its window width,
+ *  height and glass (FACADE_WINDOWS' order), and its brightness `tone` (in place of FACE_TONES' hash); and the block's walls keep `sat`
+ *  of their chroma about their luminance (vertex colour, per block, never per pixel). ASSUMED lots, after R-wv3-c2, -c3.
+ *  The comb (gap 1, both baselines: "an even comb of boxes on one window grid", x 0-660, y 360-470): its front blocks not already given
+ *  one block-wide rhythm by RIDGE_W32 (MEASURED by a software id-buffer from the frozen eye: way/294344731, the Market Street front at
+ *  x 134-272, and its neighbours) cycle the `old` lots the same way, from a start by a hash of the block, so a long front reads as a row
+ *  of tenements, each its own bays, storeys, sashes and soot. Their chroma is kept (the comb measured saturation .12-.14 already). */
+type Lot={readonly bay:number;readonly storey:number;readonly win:readonly [number,number,number];readonly tone:number};
+export const RIGHT_W33={groups:[
+ {ids:['way/762653926'],sat:.45,lots:[{bay:2.3,storey:2.9,win:[.82,1,.78],tone:.7},{bay:4.3,storey:4.5,win:[1.35,1,1.15],tone:1.18},{bay:2.9,storey:3.4,win:[1,.82,.85],tone:.82},{bay:3.9,storey:4.2,win:[1.2,.95,1.3],tone:1.04}]},
+ {ids:['way/294344731','way/239888879','way/42261851','way/70881211','way/70881208','way/70955020'],sat:1,lots:[{bay:2.1,storey:2.8,win:[.7,.85,.8],tone:.78},{bay:3.2,storey:3.5,win:[1.1,1,1.2],tone:1.16},{bay:2.5,storey:3.1,win:[.85,.75,.9],tone:.9},{bay:3.2,storey:3.4,win:[1,.95,1.1],tone:1.06}]}]} as const satisfies {groups:readonly {ids:readonly string[];sat:number;lots:readonly Lot[]}[]};
+/** A RIGHT_W33 block's group, or undefined. */
+export const rightGroup=(id:string)=>RIGHT_W33.groups.find(g=>(g.ids as readonly string[]).includes(id));
+/** A RIGHT_W33 face's lot (its key `id` or `id#face`, as facadeRhythm takes it), or undefined. */
+export const rightLot=(key:string):Lot|undefined=>{const [id,face]=key.split('#'),g=rightGroup(id);if(!g)return undefined;
+ const k=face===undefined?0:Number(face),o=g.ids.length>1?(mixedHash(`${id}#lots`)>>>3)%g.lots.length:0;return Number.isInteger(k)&&k>=0?g.lots[(k+o)%g.lots.length]:undefined;};
 /** A RIDGE_W32 block's stone multiplier (its tone times the hue), or undefined. */
 export const ridgeTone=(id:string):[number,number,number]|undefined=>{const t=RIDGE_W32.tone[id];return t===undefined?undefined:[t*RIDGE_W32.hue[0],t*RIDGE_W32.hue[1],t*RIDGE_W32.hue[2]];};
 /** W27 C5 (both city scorers, 1abe832f, C5: "one punched window grid on every face", panorama x 1030-1280, y 390-500, the
@@ -1872,7 +1896,7 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
    if(faceToned(b.id,oldTown)&&!castle&&!modern&&!turret){const R0=b.outer;let j=0,bd=Infinity,along=0; // W31 (FACE_TONES): the named blocks too
     for(let e=0;e<R0.length;e++){const p0=R0[e],p1=R0[(e+1)%R0.length],dx=p1[0]-p0[0],dz=p1[1]-p0[1],L2=dx*dx+dz*dz||1,tt=Math.max(0,Math.min(1,((mid[0]-p0[0])*dx+(mid[1]-p0[1])*dz)/L2)),d=Math.hypot(mid[0]-p0[0]-tt*dx,mid[1]-p0[1]-tt*dz);
      if(d<bd){bd=d;j=e;along=Math.sqrt(L2)>=FACADE_LOTS.min?Math.floor(tt*Math.sqrt(L2)/12):0;}}
-    const t=faceTone(b.id,j,along); // W31: OLD_TOWN_FACES.tone to FACE_TONES.tone
+    const t=rightLot(!face?b.id:`${b.id}#${face}`)?.tone??faceTone(b.id,j,along); // W31: OLD_TOWN_FACES.tone to FACE_TONES.tone; W33 (RIGHT_W33): a right-group lot's own
     for(let q=k*3;q<k*3+12;q++)buildings.colors[q]*=t;}
    if(turret&&i>=turretBand){const M=FACADE_RHYTHM.map,T=CALTON_ROAD_BLOCK,cut=top-T.windowed,st=T.windowed/(1+EAVE_HEAD.at),f=(i-turretBand)/8,half=f%2;
     // W16 (ROOF_JUNCTION; landing scorer, w15 oldtown p3: the turret's left window ran into its block's roof, wv-calton-hill-from-north-bridge
@@ -1893,6 +1917,7 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
     if(attic&&tv>=ATTIC.minFace*CITY_TEXTURES.stone.tile[1]&&Math.abs(P[k*3+7]-P[k*3+10])<ATTIC.level*len)for(let q=0;q<4;q++)attics[k-lotFrom+q]=1;}}
   if(atticTop<ATTIC.minStoreys*CITY_TEXTURES.stone.tile[1])attics.fill(0); // pass 2: the block's height decides, so its faces agree
   if(!style&&!plain&&!modern&&cityToned(b)&&area>=FRONTAGE_RUNS.area)frontageRuns(buildings,wallFrom/3,b.id,b.outer,band,stone!,oldTown&&!castle); // the mapped outline: a crease never starts a run
+  {const g=style?undefined:rightGroup(b.id);if(g&&g.sat<1)for(let i=wallFrom;i<buildings.colors.length;i+=3){const C=buildings.colors,l=lumOf([C[i],C[i+1],C[i+2]]);for(let q=0;q<3;q++)C[i+q]=l+(C[i+q]-l)*g.sat;}} // W33 C5 (RIGHT_W33): the block's chroma cut
   if(!style&&!plain){
    const phase=cityBlockHash(b.id)*0.61803398875, seed=phase-Math.floor(phase);
    const windowProfile=b.id===EAST_STATION_OFFICE?2:Number(b.id===WEST_STATION_OFFICE);
