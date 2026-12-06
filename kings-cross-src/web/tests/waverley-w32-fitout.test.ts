@@ -50,9 +50,13 @@ test('W32 S4: each kiosk has a glazed door and a sign on each end, a counter led
  for(let i=0;i<P.length;i+=3){const y=P[i+1]!-deck;
   if(is(i,K.glassHigh)&&Math.abs(u(i))>k.length/2)glassEnds.add(Math.sign(u(i)));
   if(is(i,K.signFace)&&Math.abs(u(i))>k.length/2)signEnds.add(Math.sign(u(i)));
-  if(Math.abs(Math.abs(v(i))-(F.WAVERLEY_FURNITURE.kioskDepth/2+Q.awning[0]))<1e-6&&y>=K.head-Q.valance-1e-6)awning++;
+  // pass 3 (w32 p1 cmp score: the awning a flat bar past the corner, over the transom lights): its edge and valance over the transom
+  // lights' head and never past the kiosk's ends
+  if(Math.abs(Math.abs(v(i))-(F.WAVERLEY_FURNITURE.kioskDepth/2+.04+Q.awning[0]))<1e-6){awning++;assert.ok(y>K.head+.01,`awning or valance at ${y.toFixed(2)} m, over the transom lights`);assert.ok(Math.abs(u(i))<=k.length/2+1e-6,'not past the corner');}
   if(is(i,Q.ledgeColor)&&Math.abs(Math.abs(v(i))-(F.WAVERLEY_FURNITURE.kioskDepth/2+Q.ledge[0]))<1e-6)ledge++;}
  assert.equal(glassEnds.size,2,'a glazed door each end');assert.equal(signEnds.size,2,'a sign each end');
- assert.ok(awning>=16,`${awning} awning and valance corners at the front`);assert.ok(ledge>=8,`${ledge} ledge corners`);
+ assert.equal(awning,16,`${awning} awning and valance corners at the front`);
+ assert.ok(Q.awning[2]-Q.awning[1]>K.head&&Q.awning[2]<F.WAVERLEY_FURNITURE.kioskHeight-.35/2-K.sign[1]/2,'sloped, between the transom head and the fascia sign');
+ assert.notEqual(Q.awningTop,Q.awningUnder,'a darker underside');assert.notEqual(Q.valanceColor,Q.awningTop,'a separate valance');assert.ok(ledge>=8,`${ledge} ledge corners`);
  assert.ok(Q.awning[0]<WAVERLEY_STRUCTURE.officeRail,'the awning inside the railing');
 });

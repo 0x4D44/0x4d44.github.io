@@ -142,8 +142,14 @@ export const WAVERLEY_W12_KIOSK={stall:.45,transom:1.85,head:2.25,pier:.3,bays:3
  *  glass head with a `valance` m deep front in `valanceColor`. Sizes and tones ASSUMED, R-wv1-b.
  *  Pass 2 (own p1 capture, wv-roof-underside x 30-190, y 455-590: the blue valance merged with the blue frames and fascia, the door's
  *  glass read dark in the end's shade, the ledge a hairline): the valance 0.25 m deep in the station's railing green, the door glass the
- *  pale transom glass, the ledge 0.08 m thick. */
-export const WAVERLEY_W32_KIOSK={doorGlass:[.35,1.85,.6] as const,endSign:1,ledge:[.18,.08] as const,ledgeColor:0xb9bdbf,awning:[.45,.05] as const,valance:.25,valanceColor:0x1f5a3c} as const;
+ *  pale transom glass, the ledge 0.08 m thick.
+ *  Pass 3 (w32 fit-out p1 cmp score, wv-roof-underside x 175-210, y 478-492, day and night: "a flat single-tone green bar" over the
+ *  transom lights, running about 20 px past the kiosk's corner): the awning a sloped canopy the kiosk's length, corner to corner, from
+ *  `awning[2]` m over the deck at the fascia (under its sign) down `awning[1]` m over its `awning[0]` m projection, its top the railing
+ *  green (lit) and its underside a darker green, with a separate `valance` m strip in the canopies' cream (WAVERLEY_PAINT.valance) at
+ *  its edge; all of it over the transom lights' 2.25 m head. The same 12 triangles a kiosk. */
+export const WAVERLEY_W32_KIOSK={doorGlass:[.35,1.85,.6] as const,endSign:1,ledge:[.18,.08] as const,ledgeColor:0xb9bdbf,awning:[.3,.07,2.4] as const,valance:.06,
+ awningTop:0x2c5a3f,awningUnder:0x15301f,valanceColor:0xe6dcc0} as const;
 // Wave 18, S2 (station baseline 7a84404b s1, defect 4: "salmon-pink blocks on top of vertical hangers" in wv-roof-underside x 275-298,
 // y 205-240; b3 has no such colour): the insulators' brown 0x5b3b2a, lifted by the ironwork's glow, rendered salmon (MEASURED 130,110,100);
 // now a dark neutral grey, a shade off the drop tube's, as R-wv1-b2's dark insulators. ASSUMED shade.
@@ -533,8 +539,12 @@ export function waverleyFurnitureBatches(fp:WaverleyFurniturePlan):WaverleyFurni
   end(Q.doorGlass[0],Q.doorGlass[1],Q.doorGlass[2],.08,rgb(K.glassHigh));
   end(H-.35/2-K.sign[1]/2,H-.35/2+K.sign[1]/2,Q.endSign,.1,rgb(K.signFace));end(H-.35/2-.02,H-.35/2+.02,Q.endSign*.6,.12,C.fascia);
   fittings.box([k.x,deck+K.stall+Q.ledge[1]/2,k.z],[gw,Q.ledge[1],D+2*Q.ledge[0]],{rotY:along,color:rgb(Q.ledgeColor),skip:['+x','-x']});
-  fittings.box([k.x,deck+K.head+Q.awning[1]/2,k.z],[L-.1,Q.awning[1],D+2*Q.awning[0]],{rotY:along,color:C.fascia,skip:['+x','-x']});
-  fittings.box([k.x,deck+K.head-Q.valance/2,k.z],[L-.1,Q.valance,D+2*Q.awning[0]],{rotY:along,color:rgb(Q.valanceColor),skip:['+x','-x','+y','-y']});
+  // pass 3: per long side a sloped canopy (lit top, darker underside) from the fascia's face, and a cream valance strip at its edge
+  {const P=(u:number,v:number,y:number):V3=>[k.x+ax*u-az*v,deck+y,k.z+az*u+ax*v],v0=D/2+.04,v1=v0+Q.awning[0],y0=Q.awning[2],y1=y0-Q.awning[1],l=Math.hypot(Q.awning[0],Q.awning[1]);
+   for(const sg of [-1,1]){const top:V3=[-az*sg*Q.awning[1]/l,Q.awning[0]/l,ax*sg*Q.awning[1]/l],quad=[P(-L/2,sg*v0,y0),P(L/2,sg*v0,y0),P(L/2,sg*v1,y1),P(-L/2,sg*v1,y1)];
+    fittings.poly(quad,undefined,{facing:top,color:rgb(Q.awningTop)});
+    fittings.poly(quad,undefined,{facing:[-top[0],-top[1],-top[2]],color:rgb(Q.awningUnder)});
+    fittings.poly([P(-L/2,sg*v1,y1-Q.valance),P(L/2,sg*v1,y1-Q.valance),P(L/2,sg*v1,y1),P(-L/2,sg*v1,y1)],undefined,{facing:[-az*sg,0,ax*sg],color:rgb(Q.valanceColor)});}}
  }
  for(const g of fp.gates){
   // A ticket-gate cabinet: grey body along the platform (local z), a dark top.
