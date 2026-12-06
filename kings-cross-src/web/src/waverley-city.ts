@@ -1172,7 +1172,8 @@ export function headStack(g:Gablet):{across:number;top:number;foot:number;pots:n
  *  steps within `steps`, by a hash of the head. ASSUMED ranges. */
 export const RIDGE_GABLES={lot:[9,14],width:[.42,.82],hw:[2.4,4.6],pitch:[1.05,1.45],steps:[3,5],stackBehind:true} as const;
 export function oldTownGablets(id:string,plan:RoofPlan,ring:readonly Pt[],holes:readonly (readonly Pt[])[],party:PartyWalls|undefined):Gablet[]{
- const f=plan.frame,G={...OLD_TOWN_GABLETS,...RIDGE_GABLES},out:Gablet[]=[];if(plan.shape!=='planes'||!f||!(G.ids as readonly string[]).includes(id))return out;
+ const f=plan.frame,W=RIDGE_W32.gables,G={...OLD_TOWN_GABLETS,...RIDGE_GABLES,...(W.ids as readonly string[]).includes(id)?{share:W.share,lot:W.lot}:{}},out:Gablet[]=[]; // W32 C5 (RIDGE_W32.gables)
+ if(plan.shape!=='planes'||!f||!(G.ids as readonly string[]).includes(id))return out;
  const c0=centre([...ring]),el=Math.hypot(G.eye[0]-c0[0],G.eye[1]-c0[1]),toward:Pt=[(G.eye[0]-c0[0])/el,(G.eye[1]-c0[1])/el];
  const r=[...ring];let signed=0;for(let i=0;i<r.length;i++){const p=r[i],q=r[(i+1)%r.length];signed+=p[0]*q[1]-q[0]*p[1];}
  const sg=signed>0?1:-1,on=(q:Pt)=>inside(q,ring)&&!holes.some(h=>inside(q,h)),platform=f.w>.01;
@@ -1334,8 +1335,8 @@ export function blockCovers(city:Pick<WaverleyData,'buildings'>,ground:Pick<Terr
  *  3.5-4.5 m), so neighbouring frontages differ by up to a half in bay and a quarter in storey and read apart at the panorama's distance. ASSUMED. */
 export const FACADE_RHYTHM={map:[3,3.6],old:{bay:[2,3.4],storey:[2.8,3.5]},new:{bay:[2.6,4.4],storey:[3.5,4.5]}} as const;
 export function facadeRhythm(id:string,oldTown:boolean):{u:number;v:number;shift:number}{
- const h=mixedHash(`${id}#rhythm`),f=(sh:number)=>((h>>>sh)%1000)/1000,R=oldTown?FACADE_RHYTHM.old:FACADE_RHYTHM.new;
- const bay=R.bay[0]+(R.bay[1]-R.bay[0])*f(0),storey=R.storey[0]+(R.storey[1]-R.storey[0])*f(10);
+ const h=mixedHash(`${id}#rhythm`),f=(sh:number)=>((h>>>sh)%1000)/1000,R=oldTown?FACADE_RHYTHM.old:FACADE_RHYTHM.new,w=RIDGE_W32.rhythm[id.split('#')[0]],j=(sh:number)=>1+(f(sh)-.5)*2*RIDGE_W32.jitter; // W32 C5 (RIDGE_W32.rhythm)
+ const bay=w?w[0]*j(0):R.bay[0]+(R.bay[1]-R.bay[0])*f(0),storey=w?w[1]*j(10):R.storey[0]+(R.storey[1]-R.storey[0])*f(10);
  return {u:FACADE_RHYTHM.map[0]/bay,v:FACADE_RHYTHM.map[1]/storey,shift:f(20)*FACADE_RHYTHM.map[0]};
 }
 /** W20 C5 (both city scorers, 318381d5, C5 gap 1: "one repeated grid on every block", panorama x 900-1280, y 390-500 and the left half;
@@ -1447,6 +1448,22 @@ export const OLD_TOWN_GRIME={dark:.42,floor:.24,clean:.3,cream:1.5,buff:[1.08,1,
 export const oldTownGrime=(id:string,stone:readonly number[]):number=>{const G=OLD_TOWN_GRIME,l=lumOf(stone);
  if(((mixedHash(`${id}#clean`)>>>7)%1000)/1000<G.clean)return G.cream;
  return Math.min(1,Math.max(1-G.dark*blockSoot(id),l>0?G.floor/l:1));};
+/** W32 C5 (both city baselines, 8c4c42f5, C5 gaps 1-2: the panorama's mid ridge, x 0-660, y 360-470, "an even comb of light beige
+ *  blocks on one shared window grid", the stone "uniform light beige" where the photos show "darker, varied, sooty sandstone"; s2's
+ *  gap: the right group, x 1030-1280, y 395-500, "one pale grid"). MEASURED (own software id-buffer from the panorama's frozen eye,
+ *  .scratch/tools/idbuf.mts, over the BASE capture): the comb's pale faces are the blocks in `tone`, seven of them OLD_TOWN_GRIME's
+ *  cleaned cream (1.5 times), reading 85-129 luma at hue 41-48, saturation .15-.25; R-wv3-c3's ridge tenements (x 0-440, y 190-280)
+ *  MEASURED median (115,108,103), hue 25, saturation .10, about 69 luma at the capture's ~0.63 rendering. Each of these blocks takes
+ *  its own grime `tone` (linear, in place of the hashed clean or soot: per block, never per pixel, so the blocks spread from soot to
+ *  one paler cleaned front) and `hue` (linear, the yellow cut toward R-wv3-c3's grey-brown, luminance about kept), on its walls,
+ *  stacks, gable heads and parapets alike; and its own window rhythm `rhythm` (bay, storey m, inside FACADE_RHYTHM's Old and New
+ *  ranges; each face `jitter` either way by a hash of the face), so neighbouring blocks no longer share one grid. Block heights
+ *  unchanged (the crest tiers wait on a ruling). ASSUMED tones, after R-wv3-c3. */
+export const RIDGE_W32={tone:{'way/289728726':.62,'way/70836441':1.12,'relation/1013995':.78,'way/70870585':.6,'way/827355660':.62,'way/288813522':.82,'way/694033136':.7,'way/288924177':.58,'way/616305960':.72,'way/43013024':.66,'way/762653926':.8} as Readonly<Record<string,number>>,
+ hue:[1,.96,1.2] as const,gables:{ids:['way/289728726'],share:1,lot:[8,11]},
+ rhythm:{'way/289728726':[2,2.8],'way/70836441':[3.6,3.9],'relation/1013995':[3.3,4.4],'way/70870585':[2.3,3.1],'way/288813522':[3,3.5],'way/694033136':[2.1,3.3],'way/288924177':[2.8,2.9],'way/616305960':[4,4.2]} as Readonly<Record<string,readonly [number,number]>>,jitter:.06} as const;
+/** A RIDGE_W32 block's stone multiplier (its tone times the hue), or undefined. */
+export const ridgeTone=(id:string):[number,number,number]|undefined=>{const t=RIDGE_W32.tone[id];return t===undefined?undefined:[t*RIDGE_W32.hue[0],t*RIDGE_W32.hue[1],t*RIDGE_W32.hue[2]];};
 /** W27 C5 (both city scorers, 1abe832f, C5: "one punched window grid on every face", panorama x 1030-1280, y 390-500, the
  *  wv-north-bridge-west tenements, the near block in wv-calton-hill-from-north-bridge x 0-510; "add string courses, a shopfront band and
  *  less exact grids"; R-wv3-c2, -c3: Edinburgh's tenements carry a cill course, a band over the ground floor and a cornice under the
@@ -1786,7 +1803,7 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
   // W11: the wall's stone and band lifted to STONE_FLOOR, or a modern block's pale stone (MODERN_STONE)
   const modern=!!stone&&modernBlock(b),band=stone?flooredBand(stone,band0):band0,sb:readonly number[]=stone?(modern?MODERN_STONE.rgb:b.id===CALTON_ROAD_BLOCK.id?CALTON_ROAD_BLOCK.stone:sliverBlock(b,h)?SLIVER.stone:namedCool(weatheredStone([stone[0]*band[0],stone[1]*band[1],stone[2]*band[2]],b.id),b.id)):[1,1,1];
   const R=CASTLE_RUBBLE.walls,color:Rgb=castle&&stone?[blockColor[0]*R[0],blockColor[1]*R[1],blockColor[2]*R[2]]:stone?[blockColor[0]*sb[0]*tone[0]*lift,blockColor[1]*sb[1]*tone[1]*lift,blockColor[2]*sb[2]*tone[2]*lift]:blockColor;
-  {const g=oldTown&&!castle&&!modern&&!plain&&!ruin&&stone&&b.id!==CALTON_ROAD_BLOCK.id,k=g?oldTownGrime(b.id,[sb[0]*lift,sb[1]*lift,sb[2]*lift]):1,hue=!g?[1,1,1]:k===OLD_TOWN_GRIME.cream?OLD_TOWN_GRIME.buff:OLD_TOWN_GRIME.cold;color[0]*=k*hue[0];color[1]*=k*hue[1];color[2]*=k*hue[2];} // W27: the hue split (OLD_TOWN_GRIME.buff, .cold) // W26 pass 2 (OLD_TOWN_GRIME)
+  {const w32=castle||!stone?undefined:ridgeTone(b.id),g=!w32&&oldTown&&!castle&&!modern&&!plain&&!ruin&&stone&&b.id!==CALTON_ROAD_BLOCK.id,k=g?oldTownGrime(b.id,[sb[0]*lift,sb[1]*lift,sb[2]*lift]):1,hue=!g?[1,1,1]:k===OLD_TOWN_GRIME.cream?OLD_TOWN_GRIME.buff:OLD_TOWN_GRIME.cold;color[0]*=k*hue[0];color[1]*=k*hue[1];color[2]*=k*hue[2];if(w32)for(let c=0;c<3;c++)color[c]*=w32[c];} // W32 C5 (RIDGE_W32): the ridge comb's own grime and hue // W27: the hue split (OLD_TOWN_GRIME.buff, .cold) // W26 pass 2 (OLD_TOWN_GRIME)
   if(!style&&hubTower(b))for(let c=0;c<3;c++)color[c]*=HUB.tone; // W30 C1 (HUB)
   const slates:Rgb=castle?[roofColor[0]*CASTLE_TONE.roof[0],roofColor[1]*CASTLE_TONE.roof[1],roofColor[2]*CASTLE_TONE.roof[2]]:[roofColor[0]*bs[0],roofColor[1]*bs[1],roofColor[2]*bs[2]];
   // One foundation plane, ASSUMED 0.15m rendering sink. Elevated OSM parts keep their real
