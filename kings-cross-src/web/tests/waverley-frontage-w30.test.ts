@@ -42,6 +42,8 @@ test('wave 30 F1: on the street fronts a hard shadow a few pixels deep under the
   assert.ok(at(y-.85*depth)<ref*.6,`${y} m: the band's foot still dark (${(at(y-.85*depth)/ref).toFixed(2)})`);
   // wave 29's own band (2-3.5 px) is not darkened again: the top stays at the tone
   assert.ok(at(y-.02)>ref*B.tone*.85,`${y} m: no darker than its tone at the top`);
+  // pass 5: the band nearly neutral, not wave 29's warm power at this depth (the p4 capture's (42,33,22) on the bows)
+  {const c=run(true,stone,S,[1.3,y-.5*depth,0],{fw});assert.ok(c[2]!/c[0]!>.85*stone[2]!/stone[0]!,`${y} m: the band not a saturated brown (wave 29's warm power gives 0.63)`);}
  }
  // the bows' head shade: from B.top down
  assert.ok(at(B.top-.1)<at(B.top+.3)*.6,'the bows take the band from their head shade down');
