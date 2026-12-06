@@ -2205,10 +2205,11 @@ export const SCOTT_W31={angle:{tone:[.71,.64,.55] as const,sideAt:[[.15,.28],[.9
   *  streaks drawn `calm` of the way to their even tone `even` (SCOTT_SOOT's own 0.9 times its dark-warm middle), and the middle
   *  stages' albedo `midBody` 0.93 to 0.97. Pass 2b (the s5 capture: a sunlit jamb right of the west arch, x 636 y 489-496, peaked
   *  212 where the evening lifted its dark streak): the soot evened in the sky's light only, the sunlit faces as they were.
-  *  Pass 2c (the s6 capture: that jamb, sunlit, still 200-207 against BASE's 157-162, its sky light lifted): the sky lift off
-  *  faces whose direct light's share is over `sunShare`, so it lifts the shade, not the lit faces.
+  *  Pass 2d (s6 and s7: that jamb still 200-208 against BASE's 157-162 with the sky lift off sunlit faces too, and the base box
+  *  median back to 52: the cause the evening, a near-black soot streak's sky light raised 2.3 times): the evening's ratio held
+  *  within `calmRange`, the sky lift back on every face not turned west, `lowSky` 2 to 2.4.
   *  ASSUMED factors, measured against R-wv3-b. */
- grade:{stone:[1.7,1.9],low:[13,19],mid:[17,22,44,48],lowSky:2,lowSun:.8,midBody:.97,west:[.2,.6],sunShare:[.3,.6],calm:.6,even:[.869,.799,.693]}} as const;
+ grade:{stone:[1.7,1.9],low:[13,19],mid:[17,22,44,48],lowSky:2.4,lowSun:.8,midBody:.97,west:[.2,.6],calm:.6,calmRange:[.75,1.3],even:[.869,.799,.693]}} as const;
 /** W20 C2 (318381d5 baselines, both city scorers: from wv-scott-monument the buttresses end in plain prisms and thin spikes, the plinth,
  *  x 635-690 y 595-625, a plain dark box; R-wv3-b's buttresses rise off a stepped platform, every pinnacle crocketed and finialled):
  *  (pass 2: the slim shafts' and lesser pinnacles' crockets withdrawn, invisible from the frozen view, the w20 p1 landing scorer) each buttress base (the `baseHeight` m OSM blocks under `baseMax` m2) stands in `steps`, each
@@ -2422,10 +2423,7 @@ function scottW31Light(axis:readonly [number,number],base:number):string{const G
  float vmid = smoothstep( ${f(base+G.mid[0])}, ${f(base+G.mid[1])}, vScottW.y ) * ( 1.0 - smoothstep( ${f(base+G.mid[2])}, ${f(base+G.mid[3])}, vScottW.y ) );
  float va = mix( 1.0, ${f(G.midBody)}, vmid * vk );
  float vw = 1.0 - smoothstep( ${f(G.west[0])}, ${f(G.west[1])}, - normalize( vScottN ).x );
- float vdl = dot( reflectedLight.directDiffuse, vec3( 0.2126, 0.7152, 0.0722 ) );
- float vil = dot( reflectedLight.indirectDiffuse, vec3( 0.2126, 0.7152, 0.0722 ) );
- vw *= 1.0 - smoothstep( ${f(G.sunShare[0])}, ${f(G.sunShare[1])}, vdl / max( vdl + vil, 0.00001 ) );
- vec3 ve = mix( vec3( 1.0 ), vec3( ${G.even.map(f).join(', ')} ) / max( scottSoot( vScottW ), vec3( 0.01 ) ), ${f(G.calm)} * vlo * vk );
+ vec3 ve = mix( vec3( 1.0 ), clamp( vec3( ${G.even.map(f).join(', ')} ) / max( scottSoot( vScottW ), vec3( 0.01 ) ), ${f(G.calmRange[0])}, ${f(G.calmRange[1])} ), ${f(G.calm)} * vlo * vk );
  reflectedLight.directDiffuse *= va * mix( 1.0, ${f(G.lowSun)}, vlo * vk );
  reflectedLight.indirectDiffuse *= va * ve * mix( 1.0, ${f(G.lowSky)}, vlo * vk * vw ); }
 #endif`;}
