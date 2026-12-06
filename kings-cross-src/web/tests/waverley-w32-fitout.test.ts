@@ -48,7 +48,7 @@ test('W32 S4: each kiosk has a glazed door and a sign on each end, a counter led
  // the end glass and sign: on both end faces (|u| past half the length)
  let glassEnds=new Set<number>(),signEnds=new Set<number>(),awning=0,ledge=0;
  for(let i=0;i<P.length;i+=3){const y=P[i+1]!-deck;
-  if(is(i,K.glassLow)&&Math.abs(u(i))>k.length/2)glassEnds.add(Math.sign(u(i)));
+  if(is(i,K.glassHigh)&&Math.abs(u(i))>k.length/2)glassEnds.add(Math.sign(u(i)));
   if(is(i,K.signFace)&&Math.abs(u(i))>k.length/2)signEnds.add(Math.sign(u(i)));
   if(Math.abs(Math.abs(v(i))-(F.WAVERLEY_FURNITURE.kioskDepth/2+Q.awning[0]))<1e-6&&y>=K.head-Q.valance-1e-6)awning++;
   if(is(i,Q.ledgeColor)&&Math.abs(Math.abs(v(i))-(F.WAVERLEY_FURNITURE.kioskDepth/2+Q.ledge[0]))<1e-6)ledge++;}

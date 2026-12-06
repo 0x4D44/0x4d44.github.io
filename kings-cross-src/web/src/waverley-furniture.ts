@@ -43,7 +43,10 @@ export const WAVERLEY_FURNITURE={
   *  R-wv1-b, b2: long-drop bell lamps in rows): the tray's underside 5.55 -> 6.1 m, 0.05 m under the second run's limit (its lip under
   *  the girder's 6.55 m underside), so each pendant's rod to it is 0.87 m where it was 0.27 m. The lamps and their night heads stay where
   *  they were (WAVERLEY_FURNITURE.globeBottom). ASSUMED, R-wv1-b2. */
- trayWidth:.45,trayLip:.1,trayBottom:6.1,trayHanger:6,trayEnd:1.5,trayRod:.04,
+ /** Wave 32 pass 2 (own p1 capture, wv-roof-underside x 555-605, y 100-150: the raised, darker tray's near end stood straight over the
+  *  abacus, a dark block on the shaft): `trayEnd` 1.5 -> 2.3 m, so each tray stops 2.72 m from the column's axis, 0.38 m short of the
+  *  first pendant's rod (3.1 m), and the capital stands clear under open steel. ASSUMED, R-wv1-b3 (the trays stop short of the columns). */
+ trayWidth:.45,trayLip:.1,trayBottom:6.1,trayHanger:6,trayEnd:2.3,trayRod:.04,
  /** Wave 6: the cable-tray map's tile along the tray, two rungs to a tile (a ladder tray's usual 0.3 m rung pitch). ASSUMED, R-wv1-b3. */
  trayTile:.6,
  /** Wave 7 (station baseline 8965d8d0, S4 item 2: "one straight light run. b3 shows darker galvanised trays that snake, with drops and
@@ -136,8 +139,11 @@ export const WAVERLEY_W12_KIOSK={stall:.45,transom:1.85,head:2.25,pier:.3,bays:3
 /** Wave 32, S4 item 4 (station baselines 8c4c42f5, both scorers: "the kiosks are plain boxes"; R-wv1-b's booths): on each end the door
  *  glazed (`doorGlass` [bottom, top, width] m) and a fascia sign `endSign` m wide (a plaque with one navy rule, no lettering); on each long
  *  side a counter ledge `ledge` [projection, thickness] m at the stall riser's top, and an awning `awning` [projection, thickness] m at the
- *  glass head with a `valance` m deep front in `valanceColor`. Sizes and tones ASSUMED, R-wv1-b. */
-export const WAVERLEY_W32_KIOSK={doorGlass:[.35,1.85,.6] as const,endSign:1,ledge:[.18,.05] as const,ledgeColor:0xb9bdbf,awning:[.45,.05] as const,valance:.2,valanceColor:0x2d5aa0} as const;
+ *  glass head with a `valance` m deep front in `valanceColor`. Sizes and tones ASSUMED, R-wv1-b.
+ *  Pass 2 (own p1 capture, wv-roof-underside x 30-190, y 455-590: the blue valance merged with the blue frames and fascia, the door's
+ *  glass read dark in the end's shade, the ledge a hairline): the valance 0.25 m deep in the station's railing green, the door glass the
+ *  pale transom glass, the ledge 0.08 m thick. */
+export const WAVERLEY_W32_KIOSK={doorGlass:[.35,1.85,.6] as const,endSign:1,ledge:[.18,.08] as const,ledgeColor:0xb9bdbf,awning:[.45,.05] as const,valance:.25,valanceColor:0x1f5a3c} as const;
 // Wave 18, S2 (station baseline 7a84404b s1, defect 4: "salmon-pink blocks on top of vertical hangers" in wv-roof-underside x 275-298,
 // y 205-240; b3 has no such colour): the insulators' brown 0x5b3b2a, lifted by the ironwork's glow, rendered salmon (MEASURED 130,110,100);
 // now a dark neutral grey, a shade off the drop tube's, as R-wv1-b2's dark insulators. ASSUMED shade.
@@ -524,7 +530,7 @@ export function waverleyFurnitureBatches(fp:WaverleyFurniturePlan):WaverleyFurni
   // a glazed door and a fascia sign on each end, a counter ledge under the long sides' glass, and a shallow awning over it with a deep
   // valance (WAVERLEY_W32_KIOSK). Generic: no brand, no lettering. 32 triangles a kiosk.
   const Q=WAVERLEY_W32_KIOSK,end=(y0:number,y1:number,w:number,d:number,color:Rgb)=>fittings.box([k.x,deck+(y0+y1)/2,k.z],[L+d,y1-y0,w],{rotY:along,color,skip:['+y','-y','+z','-z']});
-  end(Q.doorGlass[0],Q.doorGlass[1],Q.doorGlass[2],.08,rgb(K.glassLow));
+  end(Q.doorGlass[0],Q.doorGlass[1],Q.doorGlass[2],.08,rgb(K.glassHigh));
   end(H-.35/2-K.sign[1]/2,H-.35/2+K.sign[1]/2,Q.endSign,.1,rgb(K.signFace));end(H-.35/2-.02,H-.35/2+.02,Q.endSign*.6,.12,C.fascia);
   fittings.box([k.x,deck+K.stall+Q.ledge[1]/2,k.z],[gw,Q.ledge[1],D+2*Q.ledge[0]],{rotY:along,color:rgb(Q.ledgeColor),skip:['+x','-x']});
   fittings.box([k.x,deck+K.head+Q.awning[1]/2,k.z],[L-.1,Q.awning[1],D+2*Q.awning[0]],{rotY:along,color:C.fascia,skip:['+x','-x']});
