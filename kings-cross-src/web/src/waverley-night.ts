@@ -759,7 +759,10 @@ export const WAVERLEY_W29_NIGHT={strip:.9,fill:[1.05,.87,.59] as const,moon:WAVE
 // of the paint's own colour, added only where the moon and sky give less) so faces in shade stay moonlit blue
 // pass 2d own capture br30e: the frame right (26,52,84 roof, 30,54,82 Calton), but the panels 95,94,89 (roof) and 113,106,92 (Calton) over
 // the 55-65 luma asked and the Calton coping 134,124,105 over ~110,95,75: the floor halved, the uprights 0.35, the gain 0.075
-export const NB_PARAPET_NIGHT = { gain: 0.075, upright: 0.35, floor: 0.035, pool: [6, 16] as readonly number[], moon: 0.5, colour: [1.0, 0.69, 0.38] } as const;
+// pass 2e own capture br30f: the panels right (55 roof, 71 Calton) but the frame dark (11,27,48 roof, 23,34,64 Calton) and the copings
+// not warm (Calton 90,86,95, roof by a lamp 68,65,56): the floor back to 0.07 on dark paint, falling to half on the pale (the paint's
+// luma, `floor` times 1.5-1.5 luma, clamped), and the lamp on tops 0.12 with the uprights 0.22 of that
+export const NB_PARAPET_NIGHT = { gain: 0.12, upright: 0.22, floor: 0.07, pool: [6, 16] as readonly number[], moon: 0.5, colour: [1.0, 0.69, 0.38] } as const;
 const NB_PARAPET_NIGHT_GLSL = `
 // north-bridge-parapet-night-begin
 {
@@ -767,7 +770,7 @@ const NB_PARAPET_NIGHT_GLSL = `
   float nbPar = nbAll*(1.0-step(0.001,vBridgeSun));
   reflectedLight.directDiffuse = mix(reflectedLight.directDiffuse,vec3(dot(reflectedLight.directDiffuse,vec3(0.2126,0.7152,0.0722))),nbAll*${NB_PARAPET_NIGHT.moon.toFixed(2)});
   reflectedLight.indirectDiffuse = mix(reflectedLight.indirectDiffuse,vec3(dot(reflectedLight.indirectDiffuse,vec3(0.2126,0.7152,0.0722))),nbAll*${NB_PARAPET_NIGHT.moon.toFixed(2)});
-  totalEmissiveRadiance += nbAll*max(vec3(0.0),${NB_PARAPET_NIGHT.floor.toFixed(3)}*diffuseColor.rgb-reflectedLight.directDiffuse-reflectedLight.indirectDiffuse);
+  totalEmissiveRadiance += nbAll*max(vec3(0.0),${NB_PARAPET_NIGHT.floor.toFixed(3)}*clamp(1.5-1.5*dot(diffuseColor.rgb,vec3(0.2126,0.7152,0.0722)),0.5,1.0)*diffuseColor.rgb-reflectedLight.directDiffuse-reflectedLight.indirectDiffuse);
   float nbPool = 0.0;${NB_LAMP_HEADS.map(([x,,z],i)=>`
   vec2 nbL${i} = vStationLampWorld.xz-vec2(${x.toFixed(2)},${z.toFixed(2)}); nbPool += 1.0-smoothstep(${NB_PARAPET_NIGHT.pool.map(v=>v.toFixed(1)).join(',')},length(nbL${i}));`).join('')}
   vec3 nbAlbedo = diffuseColor.rgb*dot(diffuseColor.rgb,vec3(0.2126,0.7152,0.0722));
