@@ -2360,23 +2360,18 @@ export const SCOTT_W31={angle:{tone:[.71,.64,.55] as const,sideAt:[[.15,.28],[.9
  *  the base box's p90 107 to 114, max 182 to 187, over BASE): `pale` 0.8 and `dark` 1.12. */
 export const SCOTT_W32={walk:{side:.6,rise:1.8,edge:.3},pale:.8,dark:1.12} as const;
 /** W33 C2 (fe31e32c city baselines, both scorers, on wv-scott-monument against R-wv3-b: broad pale lit faces where the photo is
- *  soot-dark and lit on its arrises; stretched streaks on the lower piers). Pass 2 (the w33 p1 landing scorer, HOLD: pass 1's roll-off
- *  of the highlights flattened it, upper stages' std 26 to 23 where the photo's is 30; withdrawn whole). By day only, by face:
- *  - the plain upright planes (vertex colour within `plain` of 1: walls and pier faces, not the shafts 1.15, the arrises 1.35, the
- *    sloping rakes, the niches or the marble) under the canopy walk (`top` m, the spire part's walls' top): the body's (within
- *    `body` m of the axis) `wall` times, the buttress towers' `pier`, their returns turned from the sun's side (north) `back`; the
- *    south-east buttress (over `east` m east of the axis), already dark, as it was. Over the walk, the open stages' planes `upper`
- *    times and their arrises `arris` times, so the spread widens both ways.
- *  - the plain stone under the walk loses the stretched streaks for ashlar: the soot's fine noise and the weathering give way to one
- *    tone a block, `block` m [long, high] in running bond, `amp` of the way from the middle, gone where a pixel spans `fade` m.
- *  - the collar (x 648-685 y 425-450, a soot patch ended short against the wall): the towers' soot in the band `collar` m
- *    [in from, whole from, whole to, out] drawn `feather` of the way up to `share` (only ever lighter).
- *  Pass 2b (the s2 capture: at `amp` 0.6 the soot's steep ramp made the blocks a checkerboard; the upper box's p90 1 under BASE; the
- *  gable wall 62 for a wanted 50-60): `amp` 0.12, `arris` 1.12 to 1.28, `upper` 0.85 to 0.9, `wall` 0.48 to 0.45. Pass 2c (the s2b
- *  capture: the whole monument's median 62.0 to 55.3, past the lead's 6): `upper` 0.97, `pier` 0.66, `back` 0.52.
- *  ASSUMED, set by a simulation on the BASE capture over the projected faces. */
-export const SCOTT_W33={plain:[.03,.05],slope:[.04,.07],top:[21,21.11],body:[6.4,7.6],wall:.45,pier:.66,back:.52,east:[4,5.5],upper:.97,arris:1.28,
- block:[1.1,.55],amp:.12,fade:[.2,.35],collar:[14,18,23,26],feather:.6,share:.35} as const;
+ *  soot-dark and lit on its arrises). By day only, by face (passes 1 and 2, a highlight roll-off, darker lower piers and their streaks
+ *  redrawn as ashlar, flattened the stone or read as pixel patches: withdrawn, the lower piers BASE):
+ *  - the plain upright planes (vertex colour within `plain` of 1, the normal's rise under `slope`: the gable walls and arch
+ *    spandrels, not the shafts 1.15, the arrises 1.35 or the sloping rakes) of the body (within `body` m of the axis; the buttress
+ *    towers start at 7.3) from the springing (`low` m) to the canopy walk (`top` m) `wall` times; over the walk the open stages'
+ *    planes `upper` times and their arrises `arris` times.
+ *  - the collar (x 648-685 y 425-450, a soot patch ended short against the wall): on the south-west tower's west faces the soot in
+ *    the band `collar` m [in from, whole from, whole to, out] drawn `feather` of the way up to `share` (only ever lighter).
+ *  - the base niches' backs (vertex colour `niche`, under `nicheTop` m) `nicheDark` times: a recess darker than its jambs.
+ *  ASSUMED, measured on wv-scott-monument and wv-roof-from-north-bridge. */
+export const SCOTT_W33={plain:[.03,.05],slope:[.04,.07],low:[12,15],top:[21,21.11],body:[7,7.3],wall:.45,upper:.97,arris:1.28,
+ collar:[14,18,23,26],feather:.6,share:.35,niche:.9,nicheTop:7,nicheDark:.45} as const;
 /** W20 C2 (318381d5 baselines, both city scorers: from wv-scott-monument the buttresses end in plain prisms and thin spikes, the plinth,
  *  x 635-690 y 595-625, a plain dark box; R-wv3-b's buttresses rise off a stepped platform, every pinnacle crocketed and finialled):
  *  (pass 2: the slim shafts' and lesser pinnacles' crockets withdrawn, invisible from the frozen view, the w20 p1 landing scorer) each buttress base (the `baseHeight` m OSM blocks under `baseMax` m2) stands in `steps`, each
@@ -2604,37 +2599,25 @@ function scottW32Tone():string{const W=SCOTT_W32,S=SCOTT_SOOT,f=(v:number)=>v.to
  float zt = smoothstep( ${f(S.mid-S.contrast/2)}, ${f(S.mid+S.contrast/2)}, clamp( zs, 0.0, 1.0 ) );
  diffuseColor.rgb *= mix( 1.0, mix( ${f(W.dark)}, ${f(W.pale)}, zt ), zday ); }
 `;}
-/** W33 C2: by day the plain planes darkened, the arrises over the walk lifted, the streaks redrawn as ashlar, the collar feathered
- *  (SCOTT_W33). Needs vScottW, vScottN (and scottUp, the W17 evening's share, when `evened`: the redrawing eases off there). */
-function scottW33(axis:readonly [number,number],base:number,evened:boolean):string{const W=SCOTT_W33,S=SCOTT_SOOT,Q=SCOTT_W29,P=SCOTT_W32,A=SCOTT_W26.arris,f=(v:number)=>v.toFixed(3);
- const share=(fine:string)=>`smoothstep( ${f(S.mid-S.contrast/2)}, ${f(S.mid+S.contrast/2)}, clamp( 0.55 * ${fine} + 0.45 * gb, 0.0, 1.0 ) )`;
+/** W33 C2: by day the gable walls' planes darkened, the arrises over the walk lifted, the collar feathered, the base niches deepened
+ *  (SCOTT_W33). Needs vScottW, vScottN (and scottUp, the W17 evening's share, when `evened`: no feathering there). */
+function scottW33(axis:readonly [number,number],base:number,evened:boolean):string{const W=SCOTT_W33,S=SCOTT_SOOT,P=SCOTT_W32,A=SCOTT_W26.arris,f=(v:number)=>v.toFixed(3);
  const soot=(t:string)=>`( mix( vec3( ${S.dark.map(f).join(', ')} ), vec3( ${S.warm.map(f).join(', ')} ), ${t} ) * mix( ${f(P.dark)}, ${f(P.pale)}, ${t} ) )`;
- const weather=(n:string)=>`mix( 1.0, mix( ${f(Q.weather[0])}, ${f(Q.weather[1])}, smoothstep( 0.2, 0.8, ${n} ) ), gq )`;
  return `#ifdef USE_COLOR
 { float gday = 1.0 - clamp( uScottNight, 0.0, 1.0 );
  vec3 gn = normalize( vScottN );
  vec2 ga = vScottW.xz - vec2( ${f(axis[0])}, ${f(axis[1])} );
  float gh = vScottW.y - ${f(base)};
  float gl = 1.0 - smoothstep( ${f(W.top[0])}, ${f(W.top[1])}, gh );
- float gp = gday * ( 1.0 - smoothstep( ${f(W.plain[0])}, ${f(W.plain[1])}, abs( vColor.g - 1.0 ) ) );
- float gv = gp * ( 1.0 - smoothstep( ${f(W.slope[0])}, ${f(W.slope[1])}, abs( gn.y ) ) );
+ float gv = gday * ( 1.0 - smoothstep( ${f(W.plain[0])}, ${f(W.plain[1])}, abs( vColor.g - 1.0 ) ) ) * ( 1.0 - smoothstep( ${f(W.slope[0])}, ${f(W.slope[1])}, abs( gn.y ) ) );
  float go = smoothstep( ${f(W.body[0])}, ${f(W.body[1])}, length( ga ) );
- float ge = ${evened?'1.0 - clamp( scottUp, 0.0, 1.0 )':'1.0'};
- float gq = 1.0 - smoothstep( ${f(Q.fade[0])}, ${f(Q.fade[1])}, length( fwidth( vScottW ) ) );
- float gb = scottNoise( vScottW / ${f(S.patch)} + 3.1 );
- float gt = ${share(`scottNoise( vec3( vScottW.x / ${f(S.cell)}, vScottW.y / ${f(S.cell*S.streak)}, vScottW.z / ${f(S.cell)} ) )`)};
- float gc = floor( gh / ${f(W.block[1])} );
- float gs = floor( dot( vScottW.xz, normalize( vec2( - gn.z, gn.x ) + vec2( 0.00001 ) ) ) / ${f(W.block[0])} + 0.5 * gc );
- float gr = mix( 0.5, scottHash( vec3( gs, gc, floor( gn.x * 4.0 + 0.5 ) ) + 0.37 ), ${f(W.amp)} * ( 1.0 - smoothstep( ${f(W.fade[0])}, ${f(W.fade[1])}, length( fwidth( vScottW ) ) ) ) );
- float gu = ${share('gr')};
- float gw = ${weather('gr')} / ${weather(`scottNoise( vScottW / vec3( ${f(Q.cell)}, ${f(Q.cell*Q.stretch)}, ${f(Q.cell)} ) + 19.7 )`)};
- diffuseColor.rgb *= mix( vec3( 1.0 ), gw * ${soot('gu')} / ${soot('gt')}, gp * gl * ge );
- float gm = mix( gt, gu, gp * gl * ge );
- float gf = gday * go * ge * ${f(W.feather)} * smoothstep( ${f(W.collar[0])}, ${f(W.collar[1])}, gh ) * ( 1.0 - smoothstep( ${f(W.collar[2])}, ${f(W.collar[3])}, gh ) );
- diffuseColor.rgb *= mix( vec3( 1.0 ), ${soot(`max( gm, ${f(W.share)} )`)} / ${soot('gm')}, gf );
- float gz = mix( ${f(W.wall)}, mix( mix( ${f(W.pier)}, ${f(W.back)}, smoothstep( 0.1, 0.3, - gn.z ) ), 1.0, smoothstep( ${f(W.east[0])}, ${f(W.east[1])}, ga.x ) ), go );
+ float gz = mix( 1.0, ${f(W.wall)}, ( 1.0 - go ) * smoothstep( ${f(W.low[0])}, ${f(W.low[1])}, gh ) );
  diffuseColor.rgb *= mix( 1.0, mix( ${f(W.upper)}, gz, gl ), gv );
- diffuseColor.rgb *= mix( 1.0, ${f(W.arris)}, gday * ( 1.0 - gl ) * ( 1.0 - smoothstep( 0.02, 0.05, abs( vColor.g - ${f(A)} ) ) ) ); }
+ diffuseColor.rgb *= mix( 1.0, ${f(W.arris)}, gday * ( 1.0 - gl ) * ( 1.0 - smoothstep( 0.02, 0.05, abs( vColor.g - ${f(A)} ) ) ) );
+ float gt = smoothstep( ${f(S.mid-S.contrast/2)}, ${f(S.mid+S.contrast/2)}, clamp( 0.55 * scottNoise( vec3( vScottW.x / ${f(S.cell)}, vScottW.y / ${f(S.cell*S.streak)}, vScottW.z / ${f(S.cell)} ) ) + 0.45 * scottNoise( vScottW / ${f(S.patch)} + 3.1 ), 0.0, 1.0 ) );
+ float gf = gday * go${evened?' * ( 1.0 - clamp( scottUp, 0.0, 1.0 ) )':''} * step( ga.x, 0.0 ) * step( 0.0, ga.y ) * smoothstep( 0.1, 0.3, - gn.x ) * ${f(W.feather)} * smoothstep( ${f(W.collar[0])}, ${f(W.collar[1])}, gh ) * ( 1.0 - smoothstep( ${f(W.collar[2])}, ${f(W.collar[3])}, gh ) );
+ diffuseColor.rgb *= mix( vec3( 1.0 ), ${soot(`max( gt, ${f(W.share)} )`)} / ${soot('gt')}, gf );
+ diffuseColor.rgb *= mix( 1.0, ${f(W.nicheDark)}, gday * ( 1.0 - smoothstep( 0.01, 0.02, abs( vColor.g - ${f(W.niche)} ) ) ) * step( gh, ${f(W.nicheTop)} ) ); }
 #endif
 `;}
 export function scottSoot<M extends THREE.Material>(m:M,upper?:{from:number;to:number;fade?:number;tip?:number;foot?:number;axis?:readonly [number,number];base?:number;gables?:readonly {a:readonly number[];b:readonly number[];z:readonly number[];n:readonly number[]}[]}):M{
